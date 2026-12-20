@@ -1,0 +1,1733 @@
+{
+"08.12": {
+"tests": [
+"crates/forge-core/tests/core.rs:470",
+"crates/forge-core/tests/core.rs:478",
+"crates/forge-core/tests/core.rs:485",
+"crates/forge-tests/README.md:105"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-core/src/lines.rs:1",
+"crates/forge-check/src/change.rs:227",
+"crates/forge-check/src/change.rs:394",
+"crates/forge-sdk/src/action.rs:146",
+"crates/forge-sdk/src/action.rs:187",
+"crates/forge-extensions/src/support/mod.rs:157"
+],
+"codetxt": [
+"crates/forge-core/src/lines.rs:1://! Line diffs (08.12): git's Myers diff with its line heuristics, the one diff that says which lines a change added",
+"crates/forge-check/src/change.rs:227:    /// The coverage of `request` (08.7\u201308.12).",
+"crates/forge-check/src/change.rs:394:/// The lines of `now` added against `before` (08.12): git's Myers diff with its line heuristics; every line when the",
+"crates/forge-sdk/src/action.rs:146:    /// Each existing changed file's added lines (08.12)."
+]
+},
+"03.65": {
+"tests": [
+"crates/forge-tests/tests/forge/s03_conditions/roles.rs:202"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/hook/runtime/planning.rs:130",
+"crates/forge-model/src/ports.rs:12",
+"crates/forge-model/src/ports.rs:31",
+"crates/forge-model/src/ports.rs:76",
+"crates/forge-model/src/memory.rs:1",
+"crates/forge-model/src/facts.rs:109",
+"crates/forge-model/src/files.rs:72",
+"crates/forge-model/src/files.rs:114"
+],
+"codetxt": [
+"crates/forge-app/src/hook/runtime/planning.rs:130:    /// The repository's files as git lists them, with what Forge observed of them kept between commands (03.65).",
+"crates/forge-model/src/ports.rs:12://! - [`RepoMemory`]: where what Forge observed of the files is kept between commands (03.64, 03.65).",
+"crates/forge-model/src/ports.rs:31:    /// What the file system says of the file at `path` without reading it (03.65); `None` when it does not exist or",
+"crates/forge-model/src/ports.rs:76:/// Where what Forge observed of the repository's files is kept between commands (03.64, 03.65): the bytes of the"
+]
+},
+"08.44": {
+"tests": [],
+"c11": "untested",
+"c11ev": "crates/forge-check/src/base_tree.rs:1 base_tree.rs:1 `//! A copy of the base tree (08.44)`",
+"code": [
+"crates/forge-packs/src/model/environment.rs:47",
+"crates/forge-check/src/base_tree.rs:1",
+"crates/forge-check/src/base_tree.rs:22",
+"crates/forge-check/src/base_tree.rs:148",
+"crates/forge-check/src/exec/mod.rs:44",
+"crates/forge-check/src/exec/mod.rs:48",
+"crates/forge-check/src/run/base.rs:1",
+"crates/forge-check/src/run/base.rs:39"
+],
+"codetxt": [
+"crates/forge-packs/src/model/environment.rs:47:    /// How a base tree copy takes it (08.44).",
+"crates/forge-check/src/base_tree.rs:1://! A copy of the base tree (08.44), where an action runs again to tell what the change caused from what was already",
+"crates/forge-check/src/base_tree.rs:22:/// The most bytes of ignored files a copy takes: past it the comparison is not made (08.44's `why`).",
+"crates/forge-check/src/base_tree.rs:148:    /// Builds the copy at `dest`; `Err` says why it cannot be made (for 08.44's note)."
+]
+},
+"08.63": {
+"tests": [
+"crates/forge-tests/tests/forge/s08_runs/steps.rs:805"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-check/src/scratch.rs:1",
+"crates/forge-check/src/exec/mod.rs:59"
+],
+"codetxt": [
+"crates/forge-check/src/scratch.rs:1://! The run scratch directory (08.63): `<state>/<repo-id>/runs/<run-id>/`, removed when the run ends.",
+"crates/forge-check/src/exec/mod.rs:59:    /// The run scratch directory (08.63)."
+]
+},
+"08.6": {
+"tests": [
+"crates/forge-tests/tests/forge/s08_runs/change.rs:127",
+"crates/forge-tests/tests/forge/s08_runs/change.rs:139",
+"crates/forge-tests/tests/forge/s08_runs/change.rs:151",
+"crates/forge-tests/tests/forge/s08_runs/change.rs:163",
+"crates/forge-tests/tests/forge/s08_runs/change.rs:174",
+"crates/forge-tests/tests/forge/s08_runs/change.rs:186",
+"crates/forge-tests/tests/forge/s08_runs/change.rs:201",
+"crates/forge-tests/tests/forge/s08_runs/change.rs:215",
+"crates/forge-tests/tests/forge/s08_runs/change.rs:225",
+"crates/forge-tests/tests/forge/s08_runs/change.rs:240",
+"crates/forge-tests/tests/forge/s08_runs/change.rs:261",
+"crates/forge-tests/tests/forge/s08_runs/steps.rs:467"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/pack/judge.rs:244",
+"crates/forge-packs/src/load/items/enforce.rs:248",
+"crates/forge-check/src/policy.rs:1",
+"crates/forge-check/src/policy.rs:20",
+"crates/forge-check/src/policy.rs:95",
+"crates/forge-check/src/policy.rs:104",
+"crates/forge-check/src/policy.rs:184",
+"crates/forge-check/src/policy.rs:244"
+],
+"codetxt": [
+"crates/forge-app/src/pack/judge.rs:244:/// turn-end run's formatter or fixer rewrote (08.6), as a commit run's finding would say it (08.35).",
+"crates/forge-packs/src/load/items/enforce.rs:248:/// A `run` enforcement's timeout when it gives none (04, 08.6).",
+"crates/forge-check/src/policy.rs:1://! The run policy (spec 08.6) and the phase traits (08.24): every power a run has follows from its trigger through",
+"crates/forge-check/src/policy.rs:20:/// What a run judges as the change (08.6 `change`; 08.36)."
+]
+},
+"12.49": {
+"tests": [
+"crates/forge-tests/tests/forge/s12_distribution/roots.rs:145"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-capabilities/src/config.rs:66"
+],
+"codetxt": [
+"crates/forge-capabilities/src/config.rs:66:    /// such file or no config root (05.47, 12.49)."
+]
+},
+"12.41": {
+"tests": [
+"crates/forge-tests/tests/forge/s12_distribution/roots.rs:33"
+],
+"c11": null,
+"c11ev": "",
+"code": [],
+"codetxt": []
+},
+"12.42": {
+"tests": [
+"crates/forge-tests/tests/forge/s12_distribution/roots.rs:46"
+],
+"c11": null,
+"c11ev": "",
+"code": [],
+"codetxt": []
+},
+"12.44": {
+"tests": [],
+"c11": "tested-elsewhere",
+"c11ev": "crates/forge-tests/tests/forge/s12_distribution/roots.rs s12_41_the_cache_root, s12_42_the_state_root; .github/workflows/ci.yml `os: [ubuntu-latest, macos-latest]` and `cargo t --profile ci -E 'binary",
+"code": [],
+"codetxt": []
+},
+"12.47": {
+"tests": [
+"crates/forge-tests/tests/forge/s12_distribution/roots.rs:121"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-launcher/src/lib.rs:51"
+],
+"codetxt": [
+"crates/forge-launcher/src/lib.rs:51:    /// The pinned release's executable in the first tool cache layer holding it (spec 12.47)."
+]
+},
+"09.103": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/state.rs:59"
+],
+"c11": null,
+"c11ev": "",
+"code": [],
+"codetxt": []
+},
+"04.131": {
+"tests": [
+"crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:448"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-packs/src/load/support/versions.rs:221",
+"crates/forge-check/src/exec/shell.rs:202",
+"crates/forge-check/src/exec/mod.rs:61"
+],
+"codetxt": [
+"crates/forge-packs/src/load/support/versions.rs:221:        // the calling rule's state directory (04.131)",
+"crates/forge-check/src/exec/shell.rs:202:/// The rule's state directory (04.131), created.",
+"crates/forge-check/src/exec/mod.rs:61:    /// `<state>/<repo-id>/rules/` (04.131)."
+]
+},
+"09.20": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/plan.rs:40",
+"crates/forge-tests/tests/forge/s09_session/plan.rs:60"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/hook/cache.rs:1",
+"crates/forge-app/src/hook/cache.rs:142",
+"crates/forge-app/src/hook/cache.rs:152",
+"crates/forge-app/src/hook/cache.rs:155",
+"crates/forge-app/src/hook/cache.rs:410",
+"crates/forge-app/src/hook/runtime/planning.rs:3",
+"crates/forge-app/src/hook/runtime/planning.rs:35",
+"crates/forge-app/src/hook/runtime/planning.rs:157"
+],
+"codetxt": [
+"crates/forge-app/src/hook/cache.rs:1://! The hook cache (09.18\u201309.20): what the hooks read of the session plan, kept under the state root with what it was",
+"crates/forge-app/src/hook/cache.rs:142:    /// The globs the conditions of packs and items read (09.20): a file that matches them now and did not when",
+"crates/forge-app/src/hook/cache.rs:152:    /// What the plan read of the repository's files, with what it found (09.20).",
+"crates/forge-app/src/hook/cache.rs:155:    /// The tool table's answers the plan was built with (09.20)."
+]
+},
+"09.55": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/post_tool.rs:39"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/hook/decide/post.rs:1",
+"crates/forge-app/src/hook/decide/post.rs:22",
+"crates/forge-app/src/hook/decide/post.rs:27",
+"crates/forge-app/src/hook/decide/post.rs:168",
+"crates/forge-app/src/hook/decide/mod.rs:423",
+"crates/forge-app/src/hook/decide/pre.rs:235",
+"crates/forge-app/src/hook/snapshot.rs:1"
+],
+"codetxt": [
+"crates/forge-app/src/hook/decide/post.rs:1://! PostToolUse and the asynchronous type check after a call (09.51, 09.55\u201309.68).",
+"crates/forge-app/src/hook/decide/post.rs:22:/// The id of a call whose changes a snapshot collects: a shell call, or a server's edit tool (09.55).",
+"crates/forge-app/src/hook/decide/post.rs:27:/// The files a call changed (09.55, 09.56).",
+"crates/forge-app/src/hook/decide/post.rs:168:/// PostToolUse / PostToolUseFailure (09.51, 09.55\u201309.63, 09.95, 05.60, 05.101\u201305.104)."
+]
+},
+"09.35": {
+"tests": [],
+"c11": "untested",
+"c11ev": "crates/forge-app/src/hook/snapshot.rs:18 snapshot.rs:18 `/// Paths a snapshot leaves out besides ignored files (09.35).`; turn.rs:34 `/// Larger than the copy budget: not copied (09.35).`",
+"code": [
+"crates/forge-app/src/hook/turn.rs:34",
+"crates/forge-app/src/hook/snapshot.rs:1",
+"crates/forge-app/src/hook/snapshot.rs:18",
+"crates/forge-app/src/hook/snapshot.rs:96"
+],
+"codetxt": [
+"crates/forge-app/src/hook/turn.rs:34:    /// Larger than the copy budget: not copied (09.35).",
+"crates/forge-app/src/hook/snapshot.rs:1://! The working tree, read through git (spec 09 \"Turn snapshot\", \"Tree hash\", 09.35, 09.52\u201309.55): the uncommitted",
+"crates/forge-app/src/hook/snapshot.rs:18:/// Paths a snapshot leaves out besides ignored files (09.35).",
+"crates/forge-app/src/hook/snapshot.rs:96:/// Writes the turn base for `st` under `bases/<id>/` (09.35): a copy of each uncommitted file up to the copy budget."
+]
+},
+"09.95": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/review.rs:250"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/hook/review.rs:176",
+"crates/forge-app/src/hook/review.rs:191",
+"crates/forge-app/src/hook/decide/post.rs:168"
+],
+"codetxt": [
+"crates/forge-app/src/hook/review.rs:176:/// The texts of routing and review the agent reads (09.83, 09.90\u201309.95).",
+"crates/forge-app/src/hook/review.rs:191:    /// 09.95.",
+"crates/forge-app/src/hook/decide/post.rs:168:/// PostToolUse / PostToolUseFailure (09.51, 09.55\u201309.63, 09.95, 05.60, 05.101\u201305.104)."
+]
+},
+"04.118": {
+"tests": [
+"crates/forge-tests/tests/forge/s04_rules/policies/behaviours.rs:77"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-packs/src/model/guard.rs:309",
+"crates/forge-guard/src/behaviour.rs:1"
+],
+"codetxt": [
+"crates/forge-packs/src/model/guard.rs:309:/// A behaviour policy (spec 04.118\u201304.124): counts of the session's calls per agent, a decision when a count is",
+"crates/forge-guard/src/behaviour.rs:1://! Behaviour policies (spec 04.118\u201304.124): counts of the session's calls per agent, a decision when a count is"
+]
+},
+"09.47": {
+"tests": [
+"crates/forge-tests/README.md:120",
+"crates/forge-tests/tests/forge/s09_session/pre_tool.rs:117"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-guard/src/guard.rs:31",
+"crates/forge-guard/src/behaviour.rs:5",
+"crates/forge-guard/src/behaviour.rs:184"
+],
+"codetxt": [
+"crates/forge-guard/src/guard.rs:31:/// The agent's behaviour states, read only for the policies a call touches (09.47). Implemented by the caller.",
+"crates/forge-guard/src/behaviour.rs:5://! counts, resets or decides, 09.47) and records the state the decision returns.",
+"crates/forge-guard/src/behaviour.rs:184:    /// Not counted, reset or decided: no state is read (09.47)."
+]
+},
+"09.61": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/post_tool.rs:165"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/hook/decide/post.rs:94",
+"crates/forge-app/src/hook/store.rs:24"
+],
+"codetxt": [
+"crates/forge-app/src/hook/decide/post.rs:94:/// `tool_use_id` (09.61, 09.62).",
+"crates/forge-app/src/hook/store.rs:24:/// Findings held for a batch (09.61): each file judged and its finding lines."
+]
+},
+"09.64": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/post_tool.rs:228"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/hook/decide/events.rs:179"
+],
+"codetxt": [
+"crates/forge-app/src/hook/decide/events.rs:179:/// PostToolBatch (09.64, 09.65)."
+]
+},
+"08.11": {
+"tests": [
+"crates/forge-tests/tests/forge/s08_runs/change.rs:356"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-check/src/change.rs:35"
+],
+"codetxt": [
+"crates/forge-check/src/change.rs:35:    /// The content of each path when the turn opened (08.11): its copy when it was uncommitted, else HEAD's then; a"
+]
+},
+"09.33": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/turn.rs:19"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/hook/turn.rs:253",
+"crates/forge-app/src/hook/turn.rs:268"
+],
+"codetxt": [
+"crates/forge-app/src/hook/turn.rs:253:    /// A new turn opened (09.33); the earlier base, if any, can go.",
+"crates/forge-app/src/hook/turn.rs:268:/// A person's prompt (09.33\u201309.38). `snapshot` is taken only when a turn opens."
+]
+},
+"10.72": {
+"tests": [
+"crates/forge-tests/tests/forge/s10_apply/remove.rs:204"
+],
+"c11": null,
+"c11ev": "",
+"code": [],
+"codetxt": []
+},
+"08.10": {
+"tests": [
+"crates/forge-tests/tests/forge/s08_runs/change.rs:341"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-check/src/change.rs:154"
+],
+"codetxt": [
+"crates/forge-check/src/change.rs:154:    /// The whole project: every file (08.10), no base."
+]
+},
+"08.37": {
+"tests": [
+"crates/forge-tests/tests/forge/s08_runs/steps.rs:514"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-check/src/error.rs:1",
+"crates/forge-check/src/error.rs:35",
+"crates/forge-check/src/run.rs:164",
+"crates/forge-check/src/writes.rs:1"
+],
+"codetxt": [
+"crates/forge-check/src/error.rs:1://! Why a run could not run (run status `not-run`, 08.3, 08.9, 08.37). Everything else a run meets is a rule run's",
+"crates/forge-check/src/error.rs:35:    /// The staged content could not be set up, or the person's edits could not be put back (08.36, 08.37).",
+"crates/forge-check/src/run.rs:164:    /// Runs `request`. A run that cannot run is `Err` (its status `not-run`, 08.3, 08.9, 08.37).",
+"crates/forge-check/src/writes.rs:1://! A commit run judges the staged content (08.36, 08.37): unstaged edits of tracked files are saved as a patch, the"
+]
+},
+"04.59": {
+"tests": [
+"crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:69"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-packs/src/load/checks.rs:107",
+"crates/forge-packs/src/load/checks.rs:121",
+"crates/forge-check/src/exec/files/pair.rs:176"
+],
+"codetxt": [
+"crates/forge-packs/src/load/checks.rs:107:/// 04.59: a companion's `first` templates take only `{file}` and `{dir}`.",
+"crates/forge-packs/src/load/checks.rs:121:                format!(\"{{{name}}}: a companion template takes only {{file}} and {{dir}} (04.59)\"),",
+"crates/forge-check/src/exec/files/pair.rs:176:/// A pair of each file of `changed` and its companion (04.59)."
+]
+},
+"08.13": {
+"tests": [],
+"c11": "untested",
+"c11ev": "crates/forge-check/src/run/added.rs:1 added.rs:1 `//! The lines a change added, against its base copies as their formatters write them (08.13).`; s08_runs.rs:8 header",
+"code": [
+"crates/forge-check/src/change.rs:379",
+"crates/forge-check/src/exec/filter.rs:2",
+"crates/forge-check/src/run/added.rs:1",
+"crates/forge-check/src/run/added.rs:13"
+],
+"codetxt": [
+"crates/forge-check/src/change.rs:379:/// The lines in both sets of ranges (08.13: added against the base copy and against its formatted copy).",
+"crates/forge-check/src/exec/filter.rs:2://! formatted (a tool's `format` operation, through forge-tools' formatters, or a shell command), as `{file}` would be. Runs use it on base copies (08.13); a fi",
+"crates/forge-check/src/run/added.rs:1://! The lines a change added, against its base copies as their formatters write them (08.13).",
+"crates/forge-check/src/run/added.rs:13:    /// 08.13: each changed file with a base copy, where a `run` in its scope has `format_stdin`, counts as added"
+]
+},
+"03.15": {
+"tests": [
+"crates/forge-tests/tests/forge/s03_conditions/files_units.rs:50"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-model/src/plan/scope.rs:142",
+"crates/forge-model/src/facts.rs:332",
+"crates/forge-model/src/files.rs:90",
+"crates/forge-model/src/files.rs:196"
+],
+"codetxt": [
+"crates/forge-model/src/plan/scope.rs:142:        // scope's job (03.15/03.16).",
+"crates/forge-model/src/facts.rs:332:/// The directories inside which a path is a file of a role marked `vendored` (03.15).",
+"crates/forge-model/src/files.rs:90:    /// The vendored directories (03.15): directories a path inside which matches a role marked `vendored`.",
+"crates/forge-model/src/files.rs:196:    /// Whether `glob`, as written, reaches the repository path `path` under the vendored rule (03.15, 03.16): each"
+]
+},
+"08.16": {
+"tests": [
+"crates/forge-tests/tests/forge/s08_runs/change.rs:426"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-check/src/change.rs:292"
+],
+"codetxt": [
+"crates/forge-check/src/change.rs:292:    /// What a `base: branch` enforcement judges in a run whose policy compares it with branch-start (08.15, 08.16):"
+]
+},
+"06.85": {
+"tests": [
+"crates/forge-tests/tests/forge/s06_tools/provisioning.rs:77"
+],
+"c11": null,
+"c11ev": "",
+"code": [],
+"codetxt": []
+},
+"09.97": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/review.rs:272"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/hook/decide/agents.rs:37",
+"crates/forge-app/src/hook/decide/mod.rs:352"
+],
+"codetxt": [
+"crates/forge-app/src/hook/decide/agents.rs:37:/// A reviewer's answer (09.92\u201309.94, 09.97).",
+"crates/forge-app/src/hook/decide/mod.rs:352:    /// Log a verdict line (09.97)."
+]
+},
+"09.105": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/state.rs:90"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/host/wire.rs:58",
+"crates/forge-app/src/host/wire.rs:67",
+"crates/forge-app/src/hook/event.rs:327"
+],
+"codetxt": [
+"crates/forge-app/src/host/wire.rs:58:/// `s` as one safe path component: characters outside `[A-Za-z0-9_-]` replaced by `_` (09.105).",
+"crates/forge-app/src/host/wire.rs:67:/// The session's id as a directory name; `default` when absent (09.105).",
+"crates/forge-app/src/hook/event.rs:327:    /// The session, safe as a directory name (09.105)."
+]
+},
+"12.46": {
+"tests": [
+"crates/forge-tests/tests/forge/s12_distribution/roots.rs:108"
+],
+"c11": null,
+"c11ev": "",
+"code": [],
+"codetxt": []
+},
+"12.43": {
+"tests": [
+"crates/forge-tests/tests/forge/s12_distribution/roots.rs:62"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/exit.rs:85",
+"crates/forge-cli/src/main.rs:47"
+],
+"codetxt": [
+"crates/forge-app/src/exit.rs:85:    /// The machine has no cache or state root (12.43).",
+"crates/forge-cli/src/main.rs:47:/// Whether the arguments are a hook call: a hook without a home exits 0 silently (12.43)."
+]
+},
+"04.96": {
+"tests": [
+"crates/forge-guard/tests/guard.rs:581",
+"crates/forge-tests/tests/forge/s04_rules/policies/permissions.rs:77"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-core/src/glob.rs:5",
+"crates/forge-packs/src/model/items.rs:737",
+"crates/forge-guard/src/permission.rs:1"
+],
+"codetxt": [
+"crates/forge-core/src/glob.rs:5://! `*` and `?` stay within one path segment everywhere (spec 03 Formats; 04.96 for permission paths); only `**`",
+"crates/forge-packs/src/model/items.rs:737:    /// The tools a permission rule naming this tool covers (04.96): `Read` covers the reads, `Edit` every edit.",
+"crates/forge-guard/src/permission.rs:1://! Claude Code permission rules (`Tool` or `Tool(specifier)`), read the way Claude Code reads them (spec 04.96), so"
+]
+},
+"04.65": {
+"tests": [
+"crates/forge-cli/tests/refusals.rs:833"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-packs/src/load/checks.rs:83",
+"crates/forge-packs/src/load/checks.rs:95",
+"crates/forge-packs/src/load/checks.rs:102"
+],
+"codetxt": [
+"crates/forge-packs/src/load/checks.rs:83:/// 04.65: a rule's `files` enforcements share one phase and one base, and `forbidden` mixes with no other form.",
+"crates/forge-packs/src/load/checks.rs:95:        ctx.issues.error(file, \"/enforce\", \"a rule's files enforcements share one phase and one base (04.65)\");",
+"crates/forge-packs/src/load/checks.rs:102:            \"a rule's files enforcements do not mix forbidden with another form (04.65)\","
+]
+},
+"06.83": {
+"tests": [
+"crates/forge-tests/tests/forge/s06_tools/reading.rs:340"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-packs/src/model/tool_reader.rs:1",
+"crates/forge-check/src/exec/action.rs:78",
+"crates/forge-check/src/exec/action.rs:82",
+"crates/forge-check/src/exec/mod.rs:329",
+"crates/forge-check/src/exec/mod.rs:334",
+"crates/forge-check/src/exec/mod.rs:412",
+"crates/forge-check/src/exec/action/check.rs:154",
+"crates/forge-check/src/exec/action/check.rs:175"
+],
+"codetxt": [
+"crates/forge-packs/src/model/tool_reader.rs:1://! A tool's readers (spec 06 `read.<op>`, 06.70\u201306.83): how one operation's output becomes findings. The same",
+"crates/forge-check/src/exec/action.rs:78:    /// Each finding's attribution key, when its reader compares with a run on the base (06.83).",
+"crates/forge-check/src/exec/action.rs:82:/// The attribution keys of a reader's findings (`attribute.key`, 06.83), in the findings' order.",
+"crates/forge-check/src/exec/mod.rs:329:    /// Its candidates' attribution keys, when its reader compares with a run on the base (06.83)."
+]
+},
+"06.94": {
+"tests": [
+"crates/forge-tests/tests/forge/s06_tools/provisioning.rs:208",
+"crates/forge-tests/tests/forge/s06_tools/provisioning.rs:221",
+"crates/forge-tests/tests/forge/s06_tools/provisioning.rs:233"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-tools/src/provision.rs:87",
+"crates/forge-tools/src/provision.rs:110",
+"crates/forge-tools/src/provision.rs:240",
+"crates/forge-tools/src/provision.rs:317",
+"crates/forge-tools/src/provision.rs:406"
+],
+"codetxt": [
+"crates/forge-tools/src/provision.rs:87:/// A failed install, as remembered (06.94) and reported.",
+"crates/forge-tools/src/provision.rs:110:    /// The last install failed with this error (06.94).",
+"crates/forge-tools/src/provision.rs:240:    /// The last install failed, and this invocation does not retry (06.94).",
+"crates/forge-tools/src/provision.rs:317:    /// The repository whose failure memory it keeps (06.94)."
+]
+},
+"05.22": {
+"tests": [
+"crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:167"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-capabilities/src/triggers.rs:205",
+"crates/forge-capabilities/src/digest.rs:103",
+"crates/forge-capabilities/src/digest.rs:113"
+],
+"codetxt": [
+"crates/forge-capabilities/src/triggers.rs:205:    /// message is none (05.22); a `once` value already fired for fires nothing (05.24, 05.25).",
+"crates/forge-capabilities/src/digest.rs:103:/// Claude Code's own messages, sent as prompts: never a request, never the start of a turn (05.22).",
+"crates/forge-capabilities/src/digest.rs:113:/// Whether a prompt is Claude Code's own message rather than the person's (05.22)."
+]
+},
+"09.32": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/turn.rs:8"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/hook/decide/events.rs:138"
+],
+"codetxt": [
+"crates/forge-app/src/hook/decide/events.rs:138:/// UserPromptSubmit (09.32\u201309.40)."
+]
+},
+"08.5": {
+"tests": [
+"crates/forge-tests/tests/forge/s08_runs/change.rs:114",
+"crates/forge-tests/tests/forge/s08_runs/change.rs:84",
+"crates/forge-tests/tests/forge/s08_runs/change.rs:97"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-model/src/files.rs:18"
+],
+"codetxt": [
+"crates/forge-model/src/files.rs:18:/// project source, never part of a change, never collected after an edit (03.52, 08.5, 08.30, 09.57)."
+]
+},
+"01.24": {
+"tests": [],
+"c11": "tested-elsewhere",
+"c11ev": "crates/forge-tests/tests/forge/s10_apply/apply.rs:23 s10_1; s10_33_server_files_are_owned_and_its_state_is_runtime; s06_122_a_server_logs_under_the_state_root_and_writes_nothing_in_the_repository",
+"code": [],
+"codetxt": []
+},
+"01.31": {
+"tests": [],
+"c11": "untested",
+"c11ev": "crates/forge-check/src/run.rs:55 `/// This machine, for deferred gates.`; crates/forge-tests/tests/forge/s08_runs/change.rs s08_6_a..s08_6_l",
+"code": [],
+"codetxt": []
+},
+"03.14": {
+"tests": [
+"crates/forge-tests/tests/forge/s03_conditions/files_units.rs:36"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-model/src/facts.rs:107",
+"crates/forge-model/src/files.rs:26",
+"crates/forge-core/src/world/git.rs:137"
+],
+"codetxt": [
+"crates/forge-model/src/facts.rs:107:    /// Reads the facts of a repository whose files are `files` (03.14), against the catalog, with `forge.yaml`'s",
+"crates/forge-model/src/files.rs:26:/// The repository's files, read once per command: tracked files and untracked files git does not ignore (03.14),",
+"crates/forge-core/src/world/git.rs:137:    /// The repository files (03.14): the files present in the working tree, tracked or untracked, not ignored. A"
+]
+},
+"03.16": {
+"tests": [
+"crates/forge-tests/tests/forge/s03_conditions/files_units.rs:61"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-model/src/plan/scope.rs:142",
+"crates/forge-model/src/files.rs:196",
+"crates/forge-core/src/glob.rs:8",
+"crates/forge-packs/src/load/globs.rs:33"
+],
+"codetxt": [
+"crates/forge-model/src/plan/scope.rs:142:        // scope's job (03.15/03.16).",
+"crates/forge-model/src/files.rs:196:    /// Whether `glob`, as written, reaches the repository path `path` under the vendored rule (03.15, 03.16): each",
+"crates/forge-core/src/glob.rs:8://! files they may not; a hidden segment is reached only by naming it literally (03.16), and that literal opens the",
+"crates/forge-packs/src/load/globs.rs:33:/// `.gitlab-ci.yml`); reaching a hidden path stays the scope's job (03.16)."
+]
+},
+"03.17": {
+"tests": [
+"crates/forge-tests/tests/forge/s03_conditions/files_units.rs:73"
+],
+"c11": null,
+"c11ev": "",
+"code": [],
+"codetxt": []
+},
+"03.18": {
+"tests": [
+"crates/forge-tests/tests/forge/s03_conditions/files_units.rs:84"
+],
+"c11": null,
+"c11ev": "",
+"code": [],
+"codetxt": []
+},
+"03.64": {
+"tests": [
+"crates/forge-tests/tests/forge/s03_conditions/roles.rs:170"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-model/src/ports.rs:12",
+"crates/forge-model/src/ports.rs:76",
+"crates/forge-model/src/memory.rs:1",
+"crates/forge-model/src/facts.rs:108",
+"crates/forge-core/src/world/home.rs:233"
+],
+"codetxt": [
+"crates/forge-model/src/ports.rs:12://! - [`RepoMemory`]: where what Forge observed of the files is kept between commands (03.64, 03.65).",
+"crates/forge-model/src/ports.rs:76:/// Where what Forge observed of the repository's files is kept between commands (03.64, 03.65): the bytes of the",
+"crates/forge-model/src/memory.rs:1://! What Forge observed of the repository's files, kept between commands (03.64, 03.65): each file's identity and",
+"crates/forge-model/src/facts.rs:108:    /// role changes (07.34) and the ecosystem code; what the files' memory kept stands while it holds (03.64,"
+]
+},
+"03.52": {
+"tests": [
+"crates/forge-tests/tests/forge/s03_conditions/roles.rs:294"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/hook/runtime/planning.rs:177",
+"crates/forge-model/src/roles.rs:1",
+"crates/forge-model/src/files.rs:14",
+"crates/forge-model/src/files.rs:18",
+"crates/forge-model/src/files.rs:55"
+],
+"codetxt": [
+"crates/forge-app/src/hook/runtime/planning.rs:177:            // The repository files as the plan reads them (03.52 leaves Forge's own trees out).",
+"crates/forge-model/src/roles.rs:1://! File roles' effective patterns (spec 03.43\u201303.52): each role's tool-config parts that apply (else its default",
+"crates/forge-model/src/files.rs:14:/// The directories whose files are Forge's, git's or Claude Code's own, never the project's (03.52).",
+"crates/forge-model/src/files.rs:18:/// project source, never part of a change, never collected after an edit (03.52, 08.5, 08.30, 09.57)."
+]
+},
+"03.68": {
+"tests": [
+"crates/forge-tests/tests/forge/s03_conditions/environments.rs:100",
+"crates/forge-tests/tests/forge/s03_conditions/managers.rs:122",
+"crates/forge-tests/tests/forge/s03_conditions/managers.rs:52"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/environments.rs:47",
+"crates/forge-app/src/environments.rs:277",
+"crates/forge-packs/src/model/environment.rs:113",
+"crates/forge-packs/src/model/environment.rs:135",
+"crates/forge-tools/src/versions.rs:2",
+"crates/forge-tools/src/versions.rs:106"
+],
+"codetxt": [
+"crates/forge-app/src/environments.rs:47:/// change what is found; nothing else can, but a manager's answer kept by its own inputs (03.68).",
+"crates/forge-app/src/environments.rs:277:    /// A manager's answer: kept while its inputs are unchanged and the path it gave exists (03.68); a failure is",
+"crates/forge-packs/src/model/environment.rs:113:    /// The path a command prints, kept across runs with its inputs (03.68).",
+"crates/forge-packs/src/model/environment.rs:135:/// What an `ask` answer depends on (spec 03.68)."
+]
+},
+"04.24": {
+"tests": [
+"crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:51"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-check/src/exec/pattern.rs:1",
+"crates/forge-check/src/exec/pattern.rs:165",
+"crates/forge-check/src/exec/pattern.rs:204"
+],
+"codetxt": [
+"crates/forge-check/src/exec/pattern.rs:1://! `grep` enforcements (04.30\u201304.42) and the ratchet of either pattern kind (04.24, 04.25).",
+"crates/forge-check/src/exec/pattern.rs:165:/// change is not applicable (08.28); with a change it compares the per-file counts before and after (04.24, 04.25,",
+"crates/forge-check/src/exec/pattern.rs:204:/// first file whose count moved that way, the others related (04.24, 04.25)."
+]
+},
+"04.31": {
+"tests": [
+"crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:142"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-check/src/exec/mod.rs:379"
+],
+"codetxt": [
+"crates/forge-check/src/exec/mod.rs:379:/// Whether `bytes` read as binary (04.31: they hold a NUL byte)."
+]
+},
+"04.32": {
+"tests": [
+"crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:150"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-check/src/run/jobs.rs:224"
+],
+"codetxt": [
+"crates/forge-check/src/run/jobs.rs:224:    /// Files of roles marked `prose` are left out unless the grep reads prose (04.32)."
+]
+},
+"04.51": {
+"tests": [
+"crates/forge-tests/tests/forge/s04_rules/rules/tool_keys.rs:143"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-packs/src/model/keys.rs:64",
+"crates/forge-packs/src/model/keys.rs:291",
+"crates/forge-check/src/exec/keys.rs:3",
+"crates/forge-check/src/exec/keys/compare.rs:1",
+"crates/forge-check/src/exec/keys/ops/entries.rs:1",
+"crates/forge-check/src/exec/keys/ops.rs:1"
+],
+"codetxt": [
+"crates/forge-packs/src/model/keys.rs:64:/// How a file missing on one side of a comparison is read (04.51).",
+"crates/forge-packs/src/model/keys.rs:291:/// What a comparison of a changed file with its base copy asserts (04.51, 04.52).",
+"crates/forge-check/src/exec/keys.rs:3://! Two kinds of operation: the **comparisons** compare each changed file with its base copy (04.51, 04.52); the",
+"crates/forge-check/src/exec/keys/compare.rs:1://! The comparisons (04.51, 04.52): each changed file compared with its base copy."
+]
+},
+"04.52": {
+"tests": [
+"crates/forge-tests/tests/forge/s04_rules/rules/tool_keys.rs:169"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-packs/src/model/keys.rs:291",
+"crates/forge-check/src/exec/keys.rs:3",
+"crates/forge-check/src/exec/keys/compare.rs:1",
+"crates/forge-check/src/exec/keys/ops/values.rs:1",
+"crates/forge-check/src/exec/keys/ops.rs:1"
+],
+"codetxt": [
+"crates/forge-packs/src/model/keys.rs:291:/// What a comparison of a changed file with its base copy asserts (04.51, 04.52).",
+"crates/forge-check/src/exec/keys.rs:3://! Two kinds of operation: the **comparisons** compare each changed file with its base copy (04.51, 04.52); the",
+"crates/forge-check/src/exec/keys/compare.rs:1://! The comparisons (04.51, 04.52): each changed file compared with its base copy.",
+"crates/forge-check/src/exec/keys/ops/values.rs:1://! The comparisons of values (04.52): `stays-on`, `stays-off`, `unchanged`, `no-loosen`."
+]
+},
+"04.53": {
+"tests": [
+"crates/forge-tests/tests/forge/s04_rules/rules/tool_keys.rs:191"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-packs/src/model/keys.rs:310",
+"crates/forge-check/src/exec/keys.rs:5",
+"crates/forge-check/src/exec/keys/require.rs:1",
+"crates/forge-check/src/exec/keys/ops/requirements.rs:1",
+"crates/forge-check/src/exec/keys/ops.rs:2"
+],
+"codetxt": [
+"crates/forge-packs/src/model/keys.rs:310:/// What a requirement asks of each file now and at its base (04.53, 04.128).",
+"crates/forge-check/src/exec/keys.rs:5://! fails in a file the change created, is the change's (04.53, 04.128). Findings are taken as they are",
+"crates/forge-check/src/exec/keys/require.rs:1://! The requirements (04.53, 04.128): asked of each file now and at its base; what fails now and did not at the",
+"crates/forge-check/src/exec/keys/ops/requirements.rs:1://! The requirements on values (04.53, 04.128): `at-least`, `contains-any`, `present`, `in-set`."
+]
+},
+"04.56": {
+"tests": [
+"crates/forge-cli/tests/refusals.rs:821"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-packs/src/model/files.rs:1",
+"crates/forge-check/src/exec/files.rs:1"
+],
+"codetxt": [
+"crates/forge-packs/src/model/files.rs:1://! A `files` enforcement (spec 04.56\u201304.66): its one form and the file sets it reads, as the rule file writes them,",
+"crates/forge-check/src/exec/files.rs:1://! `files` enforcements (04.56\u201304.66): pairs, immutable files, forbidden files, related names. Each form's fields"
+]
+},
+"04.57": {
+"tests": [
+"crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:25"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-packs/src/model/files.rs:292",
+"crates/forge-check/src/exec/files/sets.rs:1"
+],
+"codetxt": [
+"crates/forge-packs/src/model/files.rs:292:/// A file set (04.57): globs and `@role`s narrowed by `matching` and `content`, a change counted as `compare`",
+"crates/forge-check/src/exec/files/sets.rs:1://! What the forms share (04.57, 04.64): file sets (globs, `@role`, `!`, narrowed by `matching` and `content`), what"
+]
+},
+"04.58": {
+"tests": [
+"crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:45"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-packs/src/model/files.rs:337",
+"crates/forge-check/src/exec/mod.rs:161",
+"crates/forge-check/src/exec/files/pair.rs:1",
+"crates/forge-check/src/exec/files/pair.rs:14",
+"crates/forge-check/src/exec/files/pair.rs:50",
+"crates/forge-check/src/exec/files/sets.rs:68",
+"crates/forge-check/src/run/unit_data.rs:85"
+],
+"codetxt": [
+"crates/forge-packs/src/model/files.rs:337:/// `pair` (04.58\u201304.60).",
+"crates/forge-check/src/exec/mod.rs:161:    /// Those of them whose patterns name nothing (no config here): they hold nothing (04.58).",
+"crates/forge-check/src/exec/files/pair.rs:1://! `pair` (04.58\u201304.60): a changed file of a set comes with the files its needs name, or its companion.",
+"crates/forge-check/src/exec/files/pair.rs:14:/// A pair (04.58\u201304.60)."
+]
+},
+"04.61": {
+"tests": [
+"crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:114"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-check/src/exec/files/immutable.rs:1",
+"crates/forge-check/src/exec/files/immutable.rs:8"
+],
+"codetxt": [
+"crates/forge-check/src/exec/files/immutable.rs:1://! `immutable` (04.61): files the base had that the change may not modify or delete.",
+"crates/forge-check/src/exec/files/immutable.rs:8:/// Files the base had that the change modified or deleted (04.61)."
+]
+},
+"04.62": {
+"tests": [
+"crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:131"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-packs/src/model/files.rs:378",
+"crates/forge-packs/src/model/files.rs:410",
+"crates/forge-check/src/exec/files/forbidden.rs:1",
+"crates/forge-check/src/exec/files/forbidden.rs:10"
+],
+"codetxt": [
+"crates/forge-packs/src/model/files.rs:378:/// `forbidden` (04.62).",
+"crates/forge-packs/src/model/files.rs:410:/// Where a `forbidden` finding is placed (04.62).",
+"crates/forge-check/src/exec/files/forbidden.rs:1://! `forbidden` (04.62): files that do not belong in the change, each placed once (04.66).",
+"crates/forge-check/src/exec/files/forbidden.rs:10:/// Files that do not belong in the change (04.62): each finding with the file it judged (its attribution), a path"
+]
+},
+"04.66": {
+"tests": [
+"crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:217"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-packs/src/model/files.rs:1",
+"crates/forge-check/src/exec/files.rs:1",
+"crates/forge-check/src/exec/files.rs:4",
+"crates/forge-check/src/exec/files/forbidden.rs:1",
+"crates/forge-check/src/exec/files/forbidden.rs:11"
+],
+"codetxt": [
+"crates/forge-packs/src/model/files.rs:1://! A `files` enforcement (spec 04.56\u201304.66): its one form and the file sets it reads, as the rule file writes them,",
+"crates/forge-check/src/exec/files.rs:1://! `files` enforcements (04.56\u201304.66): pairs, immutable files, forbidden files, related names. Each form's fields",
+"crates/forge-check/src/exec/files.rs:4://! with the base themselves (self-attributed); a forbidden file is attributed by the file it names (04.66).",
+"crates/forge-check/src/exec/files/forbidden.rs:1://! `forbidden` (04.62): files that do not belong in the change, each placed once (04.66)."
+]
+},
+"04.77": {
+"tests": [
+"crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:398"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-packs/src/load/checks.rs:289",
+"crates/forge-packs/src/load/checks.rs:293"
+],
+"codetxt": [
+"crates/forge-packs/src/load/checks.rs:289:/// 04.77: `base: branch` takes no rule `fix`.",
+"crates/forge-packs/src/load/checks.rs:293:        ctx.issues.error(file, \"/fix\", \"a rule with a base: branch enforcement has no fix (04.77)\");"
+]
+},
+"05.40": {
+"tests": [
+"crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:197"
+],
+"c11": null,
+"c11ev": "",
+"code": [],
+"codetxt": []
+},
+"06.12": {
+"tests": [
+"crates/forge-tests/tests/forge/s06_tools/resolution.rs:36"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/check.rs:182",
+"crates/forge-packs/src/model/tool_version.rs:1",
+"crates/forge-packs/src/model/tool_version.rs:49",
+"crates/forge-tools/src/versions.rs:1",
+"crates/forge-tools/src/versions.rs:56"
+],
+"codetxt": [
+"crates/forge-app/src/check.rs:182:    // 06.12: the versions read in this run are kept for the next.",
+"crates/forge-packs/src/model/tool_version.rs:1://! How a tool's version is read (spec 06 `version`, 06.12\u201306.15, 06.28). The same type is the file's schema and",
+"crates/forge-packs/src/model/tool_version.rs:49:    /// Whether the answer is kept in `<state>/facts/` while the executable's identity holds (06.12, 06.13); else",
+"crates/forge-tools/src/versions.rs:1://! The version cache (06.12): what each executable identity reports (and the other answers kept by identity:"
+]
+},
+"06.77": {
+"tests": [
+"crates/forge-tests/tests/forge/s06_tools/reading.rs:200",
+"crates/forge-tests/tests/forge/s06_tools/reading.rs:213"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-check/src/exec/action/once.rs:131",
+"crates/forge-tools/src/read/mod.rs:229",
+"crates/forge-tools/src/read/mod.rs:238"
+],
+"codetxt": [
+"crates/forge-check/src/exec/action/once.rs:131:            // the reader made the paths the repository's (06.77)",
+"crates/forge-tools/src/read/mod.rs:229:    /// A value without Forge's and the repository's directories (06.77).",
+"crates/forge-tools/src/read/mod.rs:238:    /// A path as the repository's (06.77): relative to it; relative to the run's directory when the tool printed"
+]
+},
+"06.122": {
+"tests": [
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:89"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-services/src/server.rs:30",
+"crates/forge-services/src/server.rs:34",
+"crates/forge-services/src/server.rs:66",
+"crates/forge-services/src/server.rs:132",
+"crates/forge-services/src/child.rs:18"
+],
+"codetxt": [
+"crates/forge-services/src/server.rs:30:/// The type service's `<server>` in its state files (06.122).",
+"crates/forge-services/src/server.rs:34:    /// The `<server>` of its state files (`<state>/<repo-id>/<server>.log`, 06.122).",
+"crates/forge-services/src/server.rs:66:    /// Its log (06.122).",
+"crates/forge-services/src/server.rs:132:/// A server's log (06.122): each line after the seconds since the server started."
+]
+},
+"08.7": {
+"tests": [
+"crates/forge-tests/tests/forge/s08_runs/change.rs:274"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-check/src/change.rs:1",
+"crates/forge-check/src/change.rs:227",
+"crates/forge-check/src/change.rs:325"
+],
+"codetxt": [
+"crates/forge-check/src/change.rs:1://! What a run judges (08.7\u201308.18): the request that starts it, the change against its base (or the whole project),",
+"crates/forge-check/src/change.rs:227:    /// The coverage of `request` (08.7\u201308.12).",
+"crates/forge-check/src/change.rs:325:    /// Every path whose content differs from the turn snapshot (08.7)."
+]
+},
+"08.8": {
+"tests": [
+"crates/forge-tests/tests/forge/s08_runs/change.rs:288",
+"crates/forge-tests/tests/forge/s08_runs/change.rs:300"
+],
+"c11": null,
+"c11ev": "",
+"code": [],
+"codetxt": []
+},
+"08.9": {
+"tests": [
+"crates/forge-tests/tests/forge/s08_runs/change.rs:310",
+"crates/forge-tests/tests/forge/s08_runs/change.rs:324"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-check/src/error.rs:1",
+"crates/forge-check/src/error.rs:21",
+"crates/forge-check/src/run.rs:164",
+"crates/forge-check/src/change.rs:281"
+],
+"codetxt": [
+"crates/forge-check/src/error.rs:1://! Why a run could not run (run status `not-run`, 08.3, 08.9, 08.37). Everything else a run meets is a rule run's",
+"crates/forge-check/src/error.rs:21:    /// A pull-request run whose reference has no merge base with HEAD (08.9).",
+"crates/forge-check/src/run.rs:164:    /// Runs `request`. A run that cannot run is `Err` (its status `not-run`, 08.3, 08.9, 08.37).",
+"crates/forge-check/src/change.rs:281:    /// The change since `rev` (committed, uncommitted, untracked), plus `also` (08.9, 08.15)."
+]
+},
+"08.14": {
+"tests": [],
+"c11": "untested",
+"c11ev": "crates/forge-check/src/change.rs:379 s08_runs.rs:8 `//! - 08.12, 08.13, 08.14 (how added lines are computed and formatted base copies kept: internal to attribution),`",
+"code": [],
+"codetxt": []
+},
+"08.15": {
+"tests": [
+"crates/forge-tests/tests/forge/s08_runs/change.rs:415"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-check/src/policy.rs:139",
+"crates/forge-check/src/run.rs:151",
+"crates/forge-check/src/change.rs:281",
+"crates/forge-check/src/change.rs:292",
+"crates/forge-check/src/run/steps.rs:60",
+"crates/forge-check/src/run/base.rs:1",
+"crates/forge-check/src/run/base.rs:17",
+"crates/forge-check/src/run/base.rs:286"
+],
+"codetxt": [
+"crates/forge-check/src/policy.rs:139:/// What a `base: branch` enforcement compares with (08.15).",
+"crates/forge-check/src/run.rs:151:    /// Whether it judges the change since branch-start (`base: branch` in a run whose policy says so, 08.15).",
+"crates/forge-check/src/change.rs:281:    /// The change since `rev` (committed, uncommitted, untracked), plus `also` (08.9, 08.15).",
+"crates/forge-check/src/change.rs:292:    /// What a `base: branch` enforcement judges in a run whose policy compares it with branch-start (08.15, 08.16):"
+]
+},
+"08.17": {
+"tests": [
+"crates/forge-tests/tests/forge/s08_runs/change.rs:441"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-check/src/run/base.rs:227"
+],
+"codetxt": [
+"crates/forge-check/src/run/base.rs:227:/// 08.17: a branch-start finding about a file the run itself did not change is dropped; one with no path stays."
+]
+},
+"08.18": {
+"tests": [
+"crates/forge-tests/tests/forge/s08_runs/change.rs:453"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-check/src/change.rs:1",
+"crates/forge-check/src/change.rs:294",
+"crates/forge-check/src/run/base.rs:1",
+"crates/forge-check/src/run/base.rs:17",
+"crates/forge-check/src/run/base.rs:286"
+],
+"codetxt": [
+"crates/forge-check/src/change.rs:1://! What a run judges (08.7\u201308.18): the request that starts it, the change against its base (or the whole project),",
+"crates/forge-check/src/change.rs:294:    /// Without a default branch or a merge base with it, why it judges the run's own change instead (08.18).",
+"crates/forge-check/src/run/base.rs:1://! Comparisons with a base (08.15\u201308.18, 08.43, 08.44): the branch's change for `base: branch` enforcements, and a",
+"crates/forge-check/src/run/base.rs:17:    /// plan has one (08.15\u201308.18): the branch's change, or why the run's own change stands in."
+]
+},
+"08.36": {
+"tests": [
+"crates/forge-tests/tests/forge/s08_runs/steps.rs:501"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-check/src/policy.rs:20",
+"crates/forge-check/src/error.rs:35",
+"crates/forge-check/src/writes.rs:1"
+],
+"codetxt": [
+"crates/forge-check/src/policy.rs:20:/// What a run judges as the change (08.6 `change`; 08.36).",
+"crates/forge-check/src/error.rs:35:    /// The staged content could not be set up, or the person's edits could not be put back (08.36, 08.37).",
+"crates/forge-check/src/writes.rs:1://! A commit run judges the staged content (08.36, 08.37): unstaged edits of tracked files are saved as a patch, the"
+]
+},
+"08.41": {
+"tests": [
+"crates/forge-tests/tests/forge/s08_runs/steps.rs:632"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-check/src/outcome.rs:8",
+"crates/forge-check/src/exec/action.rs:2",
+"crates/forge-check/src/exec/mod.rs:135",
+"crates/forge-check/src/exec/action/check.rs:1",
+"crates/forge-check/src/exec/action/check.rs:20",
+"crates/forge-sdk/src/action.rs:480"
+],
+"codetxt": [
+"crates/forge-check/src/outcome.rs:8:/// Why a candidate is the change's (08 Definitions, 08.41\u201308.49).",
+"crates/forge-check/src/exec/action.rs:2://! enforcement or a fix; their output read into candidates (08.41\u201308.49), their rewrites kept or restored as the run",
+"crates/forge-check/src/exec/mod.rs:135:    /// The origin of a candidate at `path` (repository-relative), attributed by the file it names (08.41, 08.42).",
+"crates/forge-check/src/exec/action/check.rs:1://! A `run` enforcement (08.41\u201308.47): its action performed, what it gave judged into candidates."
+]
+},
+"08.42": {
+"tests": [
+"crates/forge-tests/tests/forge/s08_runs/steps.rs:643"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-check/src/exec/mod.rs:135"
+],
+"codetxt": [
+"crates/forge-check/src/exec/mod.rs:135:    /// The origin of a candidate at `path` (repository-relative), attributed by the file it names (08.41, 08.42)."
+]
+},
+"08.43": {
+"tests": [
+"crates/forge-tests/tests/forge/s08_runs/steps.rs:654"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-check/src/base_tree.rs:2",
+"crates/forge-check/src/outcome.rs:13",
+"crates/forge-check/src/policy.rs:126",
+"crates/forge-check/src/policy.rs:377",
+"crates/forge-check/src/exec/mod.rs:412",
+"crates/forge-check/src/exec/action/check.rs:104",
+"crates/forge-check/src/exec/action/check.rs:175",
+"crates/forge-check/src/run/base.rs:1"
+],
+"codetxt": [
+"crates/forge-check/src/base_tree.rs:2://! there (08.43). It holds the files git sees with the change undone: every tracked and untracked file not ignored",
+"crates/forge-check/src/outcome.rs:13:    /// It names only unchanged files: the run policy decides (08.43).",
+"crates/forge-check/src/policy.rs:126:/// What becomes of findings that name only unchanged files (08.43).",
+"crates/forge-check/src/policy.rs:377:/// How a phase's findings in unchanged files are compared with the base (08.43)."
+]
+},
+"08.45": {
+"tests": [
+"crates/forge-tests/tests/forge/s08_runs/steps.rs:677"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-check/src/exec/mod.rs:170",
+"crates/forge-check/src/exec/mod.rs:281",
+"crates/forge-check/src/exec/action/tool.rs:83",
+"crates/forge-check/src/exec/action/tool.rs:120",
+"crates/forge-check/src/run/unit_data.rs:41"
+],
+"codetxt": [
+"crates/forge-check/src/exec/mod.rs:170:    /// The unit's declared dependencies (a tool run's, 08.45; an extension's request): normalised name \u2192 version, by ecosystem.",
+"crates/forge-check/src/exec/mod.rs:281:    /// The unit it runs as: the one at `dir`, with every judged unit's dependencies (08.45).",
+"crates/forge-check/src/exec/action/tool.rs:83:        // Every finding was the machine's: the tool's failing exit was theirs too, so the run passes (08.45).",
+"crates/forge-check/src/exec/action/tool.rs:120:/// 08.45: a type check's unresolved import (06.82) of a module a declared dependency of its ecosystem provides is"
+]
+},
+"08.46": {
+"tests": [
+"crates/forge-tests/tests/forge/s08_runs/steps.rs:698"
+],
+"c11": null,
+"c11ev": "",
+"code": [],
+"codetxt": []
+},
+"08.48": {
+"tests": [],
+"c11": "untested",
+"c11ev": "crates/forge-check/src/exec/mod.rs:145 exec/mod.rs:145 `/// A candidate whose origin is decided by its producer, not by its file (08.48)`",
+"code": [
+"crates/forge-check/src/exec/keys.rs:6",
+"crates/forge-check/src/exec/mod.rs:145",
+"crates/forge-sdk/src/action.rs:477",
+"crates/forge-extensions/src/python/whole.rs:5"
+],
+"codetxt": [
+"crates/forge-check/src/exec/keys.rs:6://! (self-attributed, 08.48). The engine knows formats, paths and operations; which files, keys and values matter is",
+"crates/forge-check/src/exec/mod.rs:145:    /// A candidate whose origin is decided by its producer, not by its file (08.48): self-attributed in a change,",
+"crates/forge-sdk/src/action.rs:477:    /// Taken as they are: the code compared with the base itself (08.48).",
+"crates/forge-extensions/src/python/whole.rs:5://! answers `attribution: self` (spec 08.48):"
+]
+},
+"08.49": {
+"tests": [
+"crates/forge-tests/tests/forge/s08_runs/steps.rs:722"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-check/src/outcome.rs:8",
+"crates/forge-check/src/exec/action.rs:2"
+],
+"codetxt": [
+"crates/forge-check/src/outcome.rs:8:/// Why a candidate is the change's (08 Definitions, 08.41\u201308.49).",
+"crates/forge-check/src/exec/action.rs:2://! enforcement or a fix; their output read into candidates (08.41\u201308.49), their rewrites kept or restored as the run"
+]
+},
+"09.31": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/start.rs:147"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/hook/decide/events.rs:109",
+"crates/forge-app/src/hook/decide/mod.rs:381",
+"crates/forge-app/src/hook/runtime/effects.rs:117"
+],
+"codetxt": [
+"crates/forge-app/src/hook/decide/events.rs:109:/// SessionStart (09.23\u201309.31, 09.113).",
+"crates/forge-app/src/hook/decide/mod.rs:381:    /// Sweep old snapshots and other sessions' stores (09.31).",
+"crates/forge-app/src/hook/runtime/effects.rs:117:/// The SessionStart sweep (09.31): other sessions' stores and old Bash snapshots."
+]
+},
+"09.34": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/turn.rs:29"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/hook/turn.rs:251"
+],
+"codetxt": [
+"crates/forge-app/src/hook/turn.rs:251:    /// The open turn continues; the prompt was appended (09.34)."
+]
+},
+"09.36": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/turn.rs:40"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/hook/turn.rs:260"
+],
+"codetxt": [
+"crates/forge-app/src/hook/turn.rs:260:    /// The snapshot could not be taken: the turn is none, the earlier base is kept (09.36)."
+]
+},
+"09.37": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/turn.rs:48"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/hook/decide/mod.rs:375",
+"crates/forge-app/src/hook/store.rs:356",
+"crates/forge-capabilities/src/session.rs:1",
+"crates/forge-capabilities/src/session.rs:46"
+],
+"codetxt": [
+"crates/forge-app/src/hook/decide/mod.rs:375:    /// Empty the outside mirror (09.37).",
+"crates/forge-app/src/hook/store.rs:356:    /// Empties the outside mirror (09.37).",
+"crates/forge-capabilities/src/session.rs:1://! Capabilities in a session (05.21\u201305.61, 09.37, 09.40, 09.99): what a hook call gives the agent at a trigger,",
+"crates/forge-capabilities/src/session.rs:46:    /// The memory once a turn opens: the turn's capabilities are forgotten (09.37)."
+]
+},
+"09.38": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/turn.rs:67"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/hook/turn.rs:268"
+],
+"codetxt": [
+"crates/forge-app/src/hook/turn.rs:268:/// A person's prompt (09.33\u201309.38). `snapshot` is taken only when a turn opens."
+]
+},
+"09.52": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/pre_tool.rs:191"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/hook/decide/mod.rs:423",
+"crates/forge-app/src/hook/store.rs:33",
+"crates/forge-app/src/hook/snapshot.rs:1",
+"crates/forge-app/src/hook/snapshot.rs:161"
+],
+"codetxt": [
+"crates/forge-app/src/hook/decide/mod.rs:423:    /// Whether the call changes the tree in ways only a snapshot sees (09.52, 09.55): Bash, or a server's edit tool.",
+"crates/forge-app/src/hook/store.rs:33:/// A Bash or server edit call's snapshot before it ran (09.52, 09.53).",
+"crates/forge-app/src/hook/snapshot.rs:1://! The working tree, read through git (spec 09 \"Turn snapshot\", \"Tree hash\", 09.35, 09.52\u201309.55): the uncommitted",
+"crates/forge-app/src/hook/snapshot.rs:161:/// Bash snapshots of one session (09.52): a private index copy per call and a private object directory, with the"
+]
+},
+"09.56": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/post_tool.rs:57"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/hook/decide/post.rs:27"
+],
+"codetxt": [
+"crates/forge-app/src/hook/decide/post.rs:27:/// The files a call changed (09.55, 09.56)."
+]
+},
+"09.57": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/post_tool.rs:72"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/hook/decide/post.rs:65",
+"crates/forge-app/src/hook/decide/mod.rs:87",
+"crates/forge-model/src/files.rs:18"
+],
+"codetxt": [
+"crates/forge-app/src/hook/decide/post.rs:65:/// edit-files budget (09.57, 09.58).",
+"crates/forge-app/src/hook/decide/mod.rs:87:    /// Whether a repository path is never collected after an edit (09.57: a role marked `excluded`).",
+"crates/forge-model/src/files.rs:18:/// project source, never part of a change, never collected after an edit (03.52, 08.5, 08.30, 09.57)."
+]
+},
+"09.69": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/stop.rs:30"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/hook/decide/stop.rs:1",
+"crates/forge-app/src/hook/turn.rs:2",
+"crates/forge-app/src/hook/turn.rs:361"
+],
+"codetxt": [
+"crates/forge-app/src/hook/decide/stop.rs:1://! Stop (09.69\u201309.79): the turn's transition, with the run asked for only when nothing settles the stop first.",
+"crates/forge-app/src/hook/turn.rs:2://! transitions. Its base is the turn snapshot; its stop record decides Stop (09.69\u201309.77).",
+"crates/forge-app/src/hook/turn.rs:361:/// Stop (09.69\u201309.77). `run` judges the turn's change against its base (or every uncommitted change without one)"
+]
+},
+"09.70": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/stop.rs:47"
+],
+"c11": null,
+"c11ev": "",
+"code": [],
+"codetxt": []
+},
+"09.71": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/stop.rs:57"
+],
+"c11": null,
+"c11ev": "",
+"code": [],
+"codetxt": []
+},
+"09.72": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/stop.rs:70"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/hook/turn.rs:113"
+],
+"codetxt": [
+"crates/forge-app/src/hook/turn.rs:113:    /// Let through with the findings left (09.72, 09.73)."
+]
+},
+"09.73": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/stop.rs:81"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/hook/turn.rs:113"
+],
+"codetxt": [
+"crates/forge-app/src/hook/turn.rs:113:    /// Let through with the findings left (09.72, 09.73)."
+]
+},
+"09.74": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/stop.rs:97"
+],
+"c11": null,
+"c11ev": "",
+"code": [],
+"codetxt": []
+},
+"09.75": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/stop.rs:128"
+],
+"c11": null,
+"c11ev": "",
+"code": [],
+"codetxt": []
+},
+"09.76": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/stop.rs:139"
+],
+"c11": null,
+"c11ev": "",
+"code": [],
+"codetxt": []
+},
+"09.77": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/stop.rs:159"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/hook/turn.rs:2",
+"crates/forge-app/src/hook/turn.rs:152",
+"crates/forge-app/src/hook/turn.rs:361",
+"crates/forge-check/src/change.rs:77"
+],
+"codetxt": [
+"crates/forge-app/src/hook/turn.rs:2://! transitions. Its base is the turn snapshot; its stop record decides Stop (09.69\u201309.77).",
+"crates/forge-app/src/hook/turn.rs:152:    /// No turn yet, or its snapshot could not be taken: Stop judges every uncommitted change (09.77).",
+"crates/forge-app/src/hook/turn.rs:361:/// Stop (09.69\u201309.77). `run` judges the turn's change against its base (or every uncommitted change without one)",
+"crates/forge-check/src/change.rs:77:        /// The turn snapshot; `None`: every uncommitted change (09.77)."
+]
+},
+"09.78": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/stop.rs:166"
+],
+"c11": null,
+"c11ev": "",
+"code": [],
+"codetxt": []
+},
+"09.79": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/stop.rs:176"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/hook/decide/stop.rs:1"
+],
+"codetxt": [
+"crates/forge-app/src/hook/decide/stop.rs:1://! Stop (09.69\u201309.79): the turn's transition, with the run asked for only when nothing settles the stop first."
+]
+},
+"09.104": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/state.rs:75"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/hook/store.rs:2",
+"crates/forge-app/src/hook/store.rs:132"
+],
+"codetxt": [
+"crates/forge-app/src/hook/store.rs:2://! per item, each item one type. Every write goes through a temporary file and a rename (09.104); updates of the",
+"crates/forge-app/src/hook/store.rs:132:/// Creates `dir` and its missing parents readable by the user only (09.104)."
+]
+},
+"09.106": {
+"tests": [],
+"c11": "untested",
+"c11ev": "crates/forge-app/src/hook/store.rs:4 store.rs:4 `//! they change. No item is meant by a file's existence alone (09.106): a missing file is the item's default value.`",
+"code": [
+"crates/forge-app/src/hook/store.rs:4"
+],
+"codetxt": [
+"crates/forge-app/src/hook/store.rs:4://! they change. No item is meant by a file's existence alone (09.106): a missing file is the item's default value."
+]
+},
+"09.107": {
+"tests": [
+"crates/forge-tests/tests/forge/s09_session/post_tool.rs:364"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/hook/store.rs:3",
+"crates/forge-app/src/hook/event.rs:63"
+],
+"codetxt": [
+"crates/forge-app/src/hook/store.rs:3://! store are made under an exclusive file lock on the session's `lock` file (09.107), always re-reading the item",
+"crates/forge-app/src/hook/event.rs:63:    /// Whether the session store stays locked while the event is decided (09.107): every event whose decision"
+]
+},
+"10.52": {
+"tests": [
+"crates/forge-tests/tests/forge/s10_apply/record.rs:8"
+],
+"c11": null,
+"c11ev": "",
+"code": [],
+"codetxt": []
+},
+"10.53": {
+"tests": [
+"crates/forge-tests/tests/forge/s10_apply/record.rs:22"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-apply/src/desired/meta.rs:17"
+],
+"codetxt": [
+"crates/forge-apply/src/desired/meta.rs:17:/// the same on every machine (10.53)."
+]
+},
+"10.55": {
+"tests": [
+"crates/forge-tests/tests/forge/s10_apply/record.rs:45"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/exit.rs:67",
+"crates/forge-apply/src/record.rs:135"
+],
+"codetxt": [
+"crates/forge-app/src/exit.rs:67:    /// A record that cannot be read or is refused (10.55, 10.56).",
+"crates/forge-apply/src/record.rs:135:/// A record that cannot be used (10.55, 10.56)."
+]
+},
+"10.57": {
+"tests": [
+"crates/forge-tests/tests/forge/s10_apply/record.rs:81"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-app/src/remove.rs:1",
+"crates/forge-app/src/project.rs:67",
+"crates/forge-apply/src/record.rs:3"
+],
+"codetxt": [
+"crates/forge-app/src/remove.rs:1://! `forge remove` (10.57\u201310.68): the change set of the empty desired state, read from the record and the disk",
+"crates/forge-app/src/project.rs:67:/// A level's places, without its packs: what `forge remove` reads (10.57).",
+"crates/forge-apply/src/record.rs:3://! here; `forge remove` reads nothing else (10.57). The launcher reads the shared record's first key, `forge`."
+]
+},
+"10.71": {
+"tests": [
+"crates/forge-tests/tests/forge/s10_apply/remove.rs:180"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-apply/src/place.rs:83"
+],
+"codetxt": [
+"crates/forge-apply/src/place.rs:83:    /// The form a record writes (10.71): relative to the base, or `~/.claude/<rel>`."
+]
+},
+"12.19": {
+"tests": [],
+"c11": "code-missing",
+"c11ev": "crates/forge-app/src/self_update.rs:54 `let hint = match method(&world.home.install_marker()) {`; install.sh:110 `printf 'method = \"script\"\\n'`; npm/claude-forge/bin/claude-forge.js (no marker write);",
+"code": [],
+"codetxt": []
+},
+"12.32": {
+"tests": [
+"crates/forge-tests/tests/forge/s12_distribution/launcher.rs:172"
+],
+"c11": null,
+"c11ev": "",
+"code": [
+"crates/forge-core/src/release.rs:1",
+"crates/forge-launcher/src/download.rs:71",
+"crates/forge-launcher/src/download.rs:82"
+],
+"codetxt": [
+"crates/forge-core/src/release.rs:1://! Installing a pinned release into the tool cache, for Forge's own releases (spec 12.31\u201312.32) and the tools' pins",
+"crates/forge-launcher/src/download.rs:71:    /// Another download holds the release's lock; nothing was done (spec 12.32).",
+"crates/forge-launcher/src/download.rs:82:/// The detached download's own work (spec 12.32): installs `version` unless another download holds its lock."
+]
+},
+"12.45": {
+"tests": [
+"crates/forge-tests/tests/forge/s12_distribution/roots.rs:82"
+],
+"c11": null,
+"c11ev": "",
+"code": [],
+"codetxt": []
+},
+"12.48": {
+"tests": [
+"crates/forge-tests/tests/forge/s12_distribution/roots.rs:133"
+],
+"c11": null,
+"c11ev": "",
+"code": [],
+"codetxt": []
+}
+}

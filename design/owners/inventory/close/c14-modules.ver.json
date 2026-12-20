@@ -1,0 +1,144 @@
+{
+ "verdicts": [
+  {
+   "claim": "Completeness: every duplicated type name, every module and every crate's dependency direction has a verdict",
+   "verdict": "confirmed",
+   "evidence": "v14/types.tsv: 226 names defined in >1 file over crates/*/src (struct|enum|type|trait); comm with items 'type name *' = 0 missing, 0 extra; find crates/*/src -name '*.rs' = 451, all present as 'module' items (+83 crates/*/tests modules, +16 'dependency direction' items)",
+   "why": "Computed by command; nothing missing."
+  },
+  {
+   "claim": "INV1 drift crates/forge-packs/src/wire/tool.rs:10: model types are their own serde wire form and leave the crate; two wire->model patterns coexist",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/wire/tool.rs:10 `use crate::model::tool_audit::Audit;`; crates/forge-packs/src/model/setup.rs:1 `the same types are the file's schema and the model`; crates/forge-packs/src/model/values.rs:13 `pub use crate::wire::True;`; crates/forge-packs/src/model/mod.rs:1 `The domain: what the loader produces from the wire types, once`; grep -c Deserialize derives in model/ = 233 in 23 files",
+   "why": "ARCHITECTURE.md Owns row 'Wire ... as serde types. Private: never leaves the crate' and DR1; the public model is the serde shape for most tool/setup sections, and model/mod.rs doc says otherwise. Could not refute."
+  },
+  {
+   "claim": "DUP smell crates/forge-packs/src/wire/tool.rs:159 wire::tool::Errors == model::support::Errors",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/wire/tool.rs:159 `pub(crate) struct Errors { pub(crate) stream: crate::model::support::Stream, pub(crate) lines: Option<crate::model::values::Pattern>, }`; crates/forge-packs/src/model/support.rs:393 `pub struct Errors {` stream: Stream, lines: Option<Pattern>; crates/forge-packs/src/load/support/tool.rs:115 `Errors { stream: e.stream, lines: e.lines }`",
+   "why": "Field-for-field identical; conversion is a pure copy."
+  },
+  {
+   "claim": "DUP drift crates/forge-sdk/src/types.rs:20 OneOrMany<T> copies forge-packs wire::OneOrMany<T>",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-sdk/src/types.rs:20 `pub enum OneOrMany<T> {` One(T)/Many(Vec<T>) #[serde(untagged)]; crates/forge-packs/src/wire/mod.rs:38 `pub(crate) enum OneOrMany<T> {` same; forge-sdk/Cargo.toml:17 `forge-packs.workspace = true`",
+   "why": "Same untagged enum; sdk adds Serialize and as_slice, packs into_vec; same deserialization for every input; nothing keeps them in step."
+  },
+  {
+   "claim": "DR2 drift crates/forge-packs/src/catalog.rs:98 cycle {catalog, load, model, wire} against the wire->load->model pipeline",
+   "verdict": "confirmed",
+   "evidence": "catalog.rs:98 `crate::load::load(inputs, inventory)`; load/mod.rs:24 `use crate::catalog::Catalog;`; model/project.rs:168 `crate::load::globs::files(&[g])`; model/keys.rs:11 `use crate::wire::rule::Assert;`; wire/policy.rs:9 `use crate::model::guard::{Behaviour, CommandMatcher};`; model/command.rs:18 `use crate::wire::{OneOrMany, True};`",
+   "why": "Every edge read; model depends on loader and wire, wire on model."
+  },
+  {
+   "claim": "DR2 smells: sibling-module cycles in forge-app, forge-apply, forge-check, forge-cli, forge-ecosystems, forge-model, forge-packs, forge-sdk, forge-services, forge-tests, forge-tools (19 findings)",
+   "verdict": "confirmed",
+   "evidence": "Independent recomputation v14/cyc2.py (crate::/super:: paths, comments and test mods stripped) gives the same SCCs; the two it does not see (forge-model memory<->ports, forge-sdk ecosystem<->registry) go through re-exports: crates/forge-model/src/lib.rs:47 `pub use memory::{Identity, LineAnswer, Trace};` + ports.rs:33 `Option<crate::Identity>`; crates/forge-sdk/src/lib.rs:52 `pub use registry::{Built, Grammars, Registry, RegistryIssue};` + ecosystem.rs:217 `impl forge_model::EcosystemCode for crate::Registry`. Edges read: forge-apply artifact.rs:10/record.rs:12, forge-model eval.rs:20/facts.rs:17, forge-services error.rs:7/lifecycle.rs:14/server.rs:15, forge-sdk action.rs:18/ports.rs:11/tools.rs:12, forge-tools launch.rs:66/provided.rs:61/ops.rs:366/served.rs:14, forge-cli terminal.rs:97/tour.rs:19, forge-app activate.rs:16/hook/decide/mod.rs:114",
+   "why": "A cruder graph that also counts doc links shows extra cycles (forge-app environments<->wiring, forge-sdk error<->files, forge-services control/lock/start, forge-model files/memory/roles/units, forge-packs schemas); each extra edge is a rustdoc link only (e.g. environments.rs:6 `//! [`FactsUnits`]: crate::wiring::FactsUnits`), so the closer was right to leave them out. The code DR2 fits loosely (no DR names module direction), as the findings say."
+  },
+  {
+   "claim": "NAME smell crates/forge-ecosystems/src/type_server.rs:17: two tuple aliases named Item in forge-ecosystems (type_server.rs:17 and tsscan/mod.rs:72)",
+   "verdict": "refuted",
+   "evidence": "crates/forge-ecosystems/src/typescript/tsscan/mod.rs:71-72 `impl Iterator for Code<'_> {` / `    type Item = (usize, u8);`",
+   "why": "tsscan's Item is the Iterator associated type, not a second alias. No homonym. Only type_server.rs:17 `pub(crate) type Item = (usize, String, usize, usize);` remains, a positional tuple behind a generic name, at most a smell of its own. The item row 'type name Item' repeats the same mistake."
+  },
+  {
+   "claim": "NAME smell crates/forge-check/src/change.rs:105 alias Lines = LineRange vs sets::Lines",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/change.rs:105 `pub type Lines = LineRange;`; crates/forge-check/src/exec/files/sets.rs:108 `pub(super) struct Lines<'a> {`",
+   "why": "As stated."
+  },
+  {
+   "claim": "NAME smell crates/forge-services/src/lifecycle.rs:48 Event vs mcp/proxy.rs:37 Event",
+   "verdict": "confirmed",
+   "evidence": "lifecycle.rs:48 `pub enum Event {`; mcp/proxy.rs:37 `enum Event {`",
+   "why": "As stated."
+  },
+  {
+   "claim": "NAME smell crates/forge-app/src/port.rs:75 Prompt/Read/Tally homonyms",
+   "verdict": "confirmed",
+   "evidence": "port.rs:75 `pub trait Prompt: Sync {`; hook/event.rs:249 `pub(crate) enum Prompt {`; catalogue.rs:132 `pub(crate) type Read<'a> = &'a dyn Fn(&str) -> Option<String>;`; environments.rs:49 `pub(crate) struct Read {`",
+   "why": "As stated."
+  },
+  {
+   "claim": "NAME smell crates/forge-packs/src/wire/mod.rs:220 homonyms inside forge-packs (Content, Kind, ...)",
+   "verdict": "confirmed",
+   "evidence": "source.rs:26 `pub enum Content {`; model/files.rs:138 `pub struct Content {`",
+   "why": "Checked Content; others share the same pattern."
+  },
+  {
+   "claim": "SIZE smell crates/forge-packs/src/model/items.rs:1",
+   "verdict": "confirmed",
+   "evidence": "wc -l = 1188; grep -c '^pub (struct|enum|type)' = 55",
+   "why": "As stated."
+  },
+  {
+   "claim": "NAME smell crates/forge-extensions/src/support/mod.rs:1 util-style support/",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/support/text.rs:1 `//! Small text helpers: repository paths, whole-word matches.` and :3 `pub(crate) use forge_core::relpath::{ancestors, dir_of, join};`",
+   "why": "As stated."
+  },
+  {
+   "claim": "NAME smell crates/forge-tests/src/files.rs:94 wait_until in files",
+   "verdict": "confirmed",
+   "evidence": "files.rs:94 `pub fn wait_until(secs: u64, f: impl FnMut() -> bool) -> bool {`",
+   "why": "As stated."
+  },
+  {
+   "claim": "Fine items: all evidence quotes in c14-modules.items.jsonl",
+   "verdict": "confirmed",
+   "evidence": "v14/chk.py: 1125 `path:line `quote`` citations, 1125 match the cited line, 0 mismatch",
+   "why": "Evidence is accurate."
+  },
+  {
+   "claim": "Fine items: sample of 'homonym' type verdicts (every 4th of 140 listed; 18 read with their doc lines: Anchor, Audience, Builder, Change, Config, Ctx, Dialect, Ended, Exec, Format, Held, Inputs, Internal, Keep, Layout, Lookup, Names, Origin)",
+   "verdict": "confirmed",
+   "evidence": "e.g. crates/forge-packs/src/model/values.rs:88 `/// Where a scope glob is anchored (spec 04.8).` vs crates/forge-guard/src/permission.rs:29 `/// Where a path pattern is anchored.`; crates/forge-apply/src/artifact.rs:14 `/// Who an artifact is for` vs crates/forge-model/src/decisions.rs:53 `/// Whom an item binds`",
+   "why": "Each pair answers different questions."
+  },
+  {
+   "claim": "Fine items: 'wire/model pair adds meaning' (sample Needs, TestDep, ToolOff, Rename, Usage)",
+   "verdict": "confirmed",
+   "evidence": "wire/setup.rs:29 Needs{ecosystem: String} -> model/items.rs:1163 {ecosystem: EcosystemId}; wire/pack.rs:85 ToolOff{tool: String} -> model/items.rs:48 {tool: ToolId}; wire/tool.rs:189 Rename{since: String} -> model/support.rs:350 {since: Version}; wire/tool.rs:166 Usage{exit,pattern:String} -> model/support.rs:334 enum Usage{Default,None,Signature}",
+   "why": "Model parses ids/versions; the meaning added is small but real."
+  },
+  {
+   "claim": "Fine items: DUP-labelled type items (Coverage, DepVersion, Identity, Locked, Note, NoteKind, Severity, Server, ToolsConfigured, Os, KeyPath, Globs, FormInput) rely on earlier findings",
+   "verdict": "confirmed",
+   "evidence": "p1/close findings present: DUP crates/forge-sdk/src/action.rs:196, DUP crates/forge-sdk/src/version.rs:12, DUP crates/forge-sdk/src/action.rs:34, DUP crates/forge-sdk/src/ecosystem.rs:250, DUP crates/forge-app/src/hook/cache.rs:75, DR5 crates/forge-app/src/pipeline.rs:108, DR1 values.rs:259, c04-pairs item 'whether a path matches a glob list' (copy); FormInput is in the fam ledgers (ecosystem.rs:226 Text->Value::String erasure)",
+   "why": "No unledgered DUP."
+  },
+  {
+   "claim": "Fine item 'module crates/forge-tests/src/paths.rs': one concept (where things are)",
+   "verdict": "refuted",
+   "evidence": "crates/forge-tests/src/paths.rs:177 `pub fn clear_old_runs() {` (removes stale run dirs and test projects older than TEST_PROJECT_DAYS=2, :172); :196 `pub fn base_path() -> String {` (the PATH Forge runs with); :234 `pub const PASSED_THROUGH: &[&str] = &[` (env vars passed to Forge); :134 run_root with a shared lock",
+   "why": "The module holds three concepts besides locations: test-run lifecycle and cleanup, and the process environment of the forge under test. Header '//! Where things are' covers none of them. Missed NAME smell."
+  },
+  {
+   "claim": "Fine items: test chapter 'support.rs' modules (s06_tools/support.rs, s09_session/support.rs)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/tests/forge/s06_tools/support.rs:1 `//! Chapter 06's own setup (actionlint, ruff), and the harness modules its tests use`",
+   "why": "Name is generic but the content is one concept (a chapter's fixtures); acceptable."
+  }
+ ],
+ "missed": [
+  {
+   "code": "NAME",
+   "family": "test-harness",
+   "concept": "where the test harness's things are",
+   "at": "crates/forge-tests/src/paths.rs:177",
+   "others": [
+    "crates/forge-tests/src/paths.rs:1",
+    "crates/forge-tests/src/paths.rs:196",
+    "crates/forge-tests/src/paths.rs:234",
+    "crates/forge-tests/src/paths.rs:134"
+   ],
+   "what": "paths.rs ('Where things are') also owns the test-run lifecycle (run_root's shared lock, clear_old_runs removing unlocked run directories and test projects older than TEST_PROJECT_DAYS) and the process environment of the forge under test (base_path, machine_path, machine_docker_config, PASSED_THROUGH). Three concepts sit in one module named for one, and clear_old_runs is what makes the pack_test<->paths cycle.",
+   "evidence": "paths.rs:1 `//! Where things are: the binary under test, the target directory, the shared tool cache, the temp roots.`; :177 `pub fn clear_old_runs() {`; :234 `pub const PASSED_THROUGH: &[&str] = &[`",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G14"
+  }
+ ]
+}

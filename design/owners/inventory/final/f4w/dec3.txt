@@ -1,0 +1,75 @@
+225|a:Budgets||c{product}[crates/forge-app/src/hook/budgets.rs]:const STANDARD: DigestLimits
+226|d:schemas/rule.schema.json `files` mode over the change's files of a role (`{role: sql-migrations, changed: true}`) is the one engine selection; crates/forge-packs/src/load/checks.rs::files_action refuses a run.shell that sorts role files to pick the newest||c{packs}[]:sort \| tail -n 1
+227|d:schemas/pack.schema.json gains a pack-level `codes: {<tool>: [...]}` declaration merged by the engine into the tool's select list; crates/forge-packs/src/load refuses a rules/ruff.yaml whose only content is a code list (the boilerplate description "The ruff checks switched on in <pack> code" disappears)||c{packs}[]:The ruff checks switched on in \w+ code
+228|c{tests}[crates/forge-tests/src/run.rs]:fn (issues|load_errors)\(&self\)
+229|a:TypesError||c{product}[crates/forge-sdk/src/types.rs]:^\s*Loading,
+230|A
+231|A
+232|a:Lock||d:crates/forge-packs/src/load/eco.rs::lock is the one reader of lock files; a load check refuses a `data` lock list, a role `lockfiles` glob or a policy lock path that names a lock file absent from the managers' ecosystem.yaml `locks` entries||c{product}[crates/forge-packs/src/model/ecosystem.rs]:pub struct Lock \{
+233|a:DepVersion||c{product}[crates/forge-sdk/src/version.rs]:pub struct Locked \{
+234|a:RecordSyntax||c{product}[crates/forge-sdk/src]:fn (records|stages)\(text
+235|c{product}[crates/forge-ecosystems/src/python/requirements.rs]:fn table_spec\b
+236|c{tests}[crates/forge-ecosystems/src/docker]:\.docker/config|DOCKER_CONFIG
+237|a:EvalTime||c{product}[crates/forge-packs/src/model/condition.rs]:reads_machine
+238|a:Majors||e:scripts/ci/architecture.py criterion count_lines(r"pub fn holds\(&self", ["crates/forge-packs/src/model/tool_serve.rs"]) target 1 (today 2: tool_serve.rs:35 PackageVersion::holds and :253 Majors::holds); PackageVersion keeps a Majors and delegates
+239|a:Manager||c{product}[crates/forge-packs/src/model/command]:m\.sync\.as_deref\(\)
+240|c{product}[crates/forge-packs/src/wire]:fn marker<'de
+241|c{tests}[crates/forge-tests/src/fixtures.rs]:fn needs_dep\b
+242|d:one parameterised capability packs/code/capabilities/pulumi-import.yaml (source command as a capability parameter); a forge-tests bundled-pack test fails when two capability texts share a paragraph of 200+ characters||c{packs}[packs/terraform/capabilities/pulumi-migration.yaml]:# Adapted from \S+-to-pulumi
+243|d:an engine function `migration-present` (crates/forge-check/src/functions, beside locks.rs) over the ORM's schema and migrations roles; packs reference it by `function: migration-present` and crates/forge-packs/src/load refuses a run.shell rule restating it||perpack
+244|d:crates/forge-packs/src/load/migrations.rs warns when a migration's `when` equals its pack's `when` (the migration inherits it) — a load check enumerating every bundled pack's migrations; today adal, appdirs, aws-xray-sdk, boto repeat it (packs/python/adal/pack.yaml:4 ...)
+245|c{product}[crates/forge-core/src]:as_millis\(\)\)\.unwrap_or
+246|c[packs/toolchain/roles/toolchain-files.yaml]:\.mise\.toml|tool-versions
+247|e:scripts/ci/architecture.py gets a module-order criterion for crates/forge-tests/src: a declared order (paths < process < run < project < session < ...) and a count of `use crate::<m>` lines where <m> is later than the importing module, target 0; today pack_test.rs/paths.rs import each other||C{tests}[crates/forge-tests/src/pack_test.rs]:crate::pack_test::
+248|A
+249|e:a forge-tests bundled-pack test asserts the three module-state rules (svelte/kit no-module-state-from-request, no-shared-module-state, vue/nuxt no-shared-module-state) declare the same severity (one decision)||C{packs}[]:no-shared-module-state
+250|c[packs/python/roles/python-config-exempt.yaml]:"!\*\*/settings/\*\*"|"!\*\*/settings\.py"
+251|e:a forge-capabilities test asserts each trigger id of crates/forge-capabilities/data/triggers.yaml appears in Config::disclosure() and the consent hash covers the triggers file||C{product}[crates/forge-capabilities/src/triggers]:fn disclosure\(
+252|d:packs/python/mypy/tools/mypy.yaml declares config.locations (mypy.ini, .mypy.ini, setup.cfg [mypy], pyproject [tool.mypy]); the ratchet and policies take files from it (`{tool: mypy}` config reference), so no rule restates the names||c{packs}[packs/python/mypy/tools/mypy.yaml]:mypy\.ini
+253|c[packs/code/data/money-names.yaml]:\^\(float\|float
+254|c[packs/code/data/secret-names.yaml]:password\|passwd
+255|c{product}[crates/forge-core/src/relpath.rs]:fn (nearest|find_lock)\(start
+256|e:scripts/ci/architecture.py criterion count_lines(r"fn create\(&self, (at|_): &IncludeAt", ["crates/forge-tools/src/config/dialect.rs"]) target 1 (today 3: dialect.rs:123, :459, :610): one default create on the Dialect trait, overridden by none||C{product}[]:fn create\(&self, (at|_): &IncludeAt
+257|a:HomeError||c{product}[crates/forge-core/src/world/home.rs]:\bNoHome\b
+258|c{product}[crates/forge-packs/src/load/mod.rs]:fn check_\w*cycles?\b|fn check_whens\b
+259|A
+260|A
+261|e:crates/forge-tests/src/lib.rs carries `#[cfg(not(unix))] compile_error!("forge-tests is unix-only")`; scripts/ci/architecture.py counts `cfg(not(unix))` in crates/forge-tests, target 0||c{tests}[]:cfg\(not\(unix\)\)
+262|d:crates/forge-packs/src/load/items (norm items) warns on a norm text naming an enforcer ("Forge checks", "enforced by", a rule id); a forge-tests bundled-pack test asserts no bundled norm triggers it||C{packs}[]:Forge checks
+263|a:NormsName||c{product}[crates/forge-apply/src/desired/norms.rs]:format!\("forge-\{
+264|c{tests}[crates/forge-apply/src/desired/norms]:starts_with\("forge-"\)
+265|c{product}[crates/forge-model/src/plan]:fn (pack_norms|by_file)\(plan
+266|a:Note||c{product}[crates/forge-core/src/output]:pub struct Note \{
+267|a:NoteKind||c{product}[crates/forge-core/src/output]:pub enum NoteKind\b
+268|a:ConfigNote||c{product}[crates/forge-packs/src/model/project]:n\.pointer, n\.message
+269|a:Unavailable||c{product}[crates/forge-tools/src/resolve]:why: u\.to_string\(\)
+270|c{tests}[crates/forge-tests/src/report.rs]:fn (take_notes_of|selector_notes)\(
+271|c{product}[crates/forge-app/src/status.rs]:fn print_notes\(
+272|c{tests}[crates/forge-tests/src/report.rs]:fn notes_text\(|fn notes\(&self\)
+273|a:Waiting||c{product}[crates/forge-app/src/hook/notes]:fn session_line\(
+274|a:Output||c{product}[crates/forge-core/src/output]:notes\.retain\(\|t\| \*t != n\.text\)|!record\.notes\(\)\.contains
+275|e:a release.yml step (scripts/ci) parses npm/stage.mjs's platform table and fails when npm/claude-forge/package.json optionalDependencies, npm/claude-forge/bin/claude-forge.js platform map or python/pyproject.toml name a package or version absent from it||A
+276|c{product}[]:registry\\\.npmjs\\\.
+277|a:Budgets||c{product}[crates/forge-app/src/hook/budgets.rs]:const STANDARD: DigestLimits
+278|c{tests}[crates/forge-tests/src/paths.rs]:\.modified\(\)
+279|c{tests}[crates/forge-tests/src/fixtures.rs]:"selector":\s*\{|on_demand
+280|d:schemas/tool.schema.json lets a tool reference a reader by name (`reader: flake8-lines`) declared once per format; crates/forge-packs/src/load/support/tool.rs refuses two `lines:` readers with equal patterns in one pack||c{packs}[]:\(\?P<path>\[\^\\s:\]\[\^:\]\*\):\(\?P<line>
+281|a:OneOrMany||c{product}[crates/forge-core/src]:fn as_array\(v|fn list\(v: &Value\)
+282|e:scripts/ci/architecture.py criterion count_lines(r"as_bytes\(\)\[1\]|bytes\(\)\.skip\(1\)\.all", ["crates/forge-guard/src/line/args.rs"]) target 0: cluster reading only through Opt::letters (args.rs:31), today args.rs:97 and :158 re-read the letters||C{product}[crates/forge-guard/src/line/args.rs]:fn letters\(&self
+283|a:Os||c{product}[crates/forge-core/src/platform.rs]:pub enum Os\b
+284|e:authoring rule 01.30 enforced by a bundled-pack test: for every rule, the order of its enforcement entries matches the order 01.30 prescribes (tool, ast-grep, grep, function); the test enumerates all rules of all bundled packs||C{docs}[spec/01-principles.md]:01\.30
+285|d:crates/forge-packs/src/load/packs.rs::check_whens warns when a child pack's `when` file list repeats its parent's (parent `when: {any: [packs: [child]]}` or nesting instead); today azure/bicep and shopify/theme||c{packs}[packs/shopify/theme/pack.yaml]:layout/theme\.liquid
+286|e:a spec lint (scripts/ci) lists the storage terms of spec/12 and the glossary and fails on a term with no forge_core::world::home method (Home::<term>); "pack cache" is dropped or gets Home::pack_cache||C{docs}[]:[Pp]ack cache
+287|A
+288|a:ItemKind||c{product}[crates/forge-packs/src/load/layout.rs]:"(rules|policies|norms|capabilities|commands|tools|roles|setups)",
+289|c{product}[crates/forge-packs/src/model]:fn pack_of\(
+290|a:UnitRequest||c{product}[crates/forge-check/src/exec/action/code.rs]:settings: pack_of\(
+291|c{tests}[crates/forge-tests/src/pack.rs]:struct Load\b|fn items\(&self
+292|A
+293|a:Settings||c{product}[crates/forge-packs/src]:pub\(super\) struct Settings \{
+294|c{product}[crates/forge-ecosystems/src/python/probe.rs]:fn (site_files|site_packages)\(
+295|A
+296|A
+297|c{packs}[packs/python/roles/python-manifests.yaml]:"(\*\*/)?pdm\.lock"
+298|a:Atom||c{product}[crates/forge-packs/src/model/condition.rs]:fn (walk|packs_named)\(&self
+299|a:Issue||c{product}[crates/forge-app/src/exit.rs]:Packs\(String\)

@@ -1,0 +1,1031 @@
+### CI command lines  -- the CI command lines of a machine report
+   owner    crates/forge-app/src/report/sources/machine.rs:242  Sources::ci [CI command lines] default_branch error and none -> "main"; claude-forge literal instead of PROGRAM || crates/forge-app/src/report/sources/machine.rs:242 Sources::ci (owner)
+   copy     crates/forge-check/src/change.rs:296  
+   copy     crates/forge-core/src/world/git.rs:298  
+   F ERR smell crates/forge-app/src/report/sources/machine.rs:246 :: A git error and 'no default branch' both become main; forge check says 'there is no default branch' for the same repository.
+### Out port  -- the port through which a use case prints to standard output and error
+   owner    crates/forge-cli/src/terminal.rs:58  None [stdout/stderr Out port]  || crates/forge-cli/src/terminal.rs:58  (owner)
+   owner    crates/forge-app/src/port.rs:20  None [writing a use case's text to stdout] Out port; one impl forge-cli Std (crates/forge-cli/src/terminal.rs:60); 20 callers in forge-app
+   F DR6 smell crates/forge-app/src/activate.rs:124 :: Library code writes std::io::stdout and reads std::io::stdin itself instead of through the context's output (ctx.out) or a stream given by the edge.
+### a change as forge diff shows it  -- a change rendered as forge diff shows it
+   owner    crates/forge-app/src/report/sources/mod.rs:177  change_lines [a change as forge diff shows it] round.rs shown() diffs setup changes without the machine marker || crates/forge-app/src/report/sources/mod.rs:177 change_lines (owner: marks machine-only changes '(this machine, not committed)')
+   copy     crates/forge-app/src/apply/round.rs:140  crates/forge-app/src/apply/round.rs:140 shown (copy: calls unified() directly, no marker)
+   owner    crates/forge-app/src/report/mod.rs:312  None [change line]  || crates/forge-app/src/report/mod.rs:312  (owner)
+   local    crates/forge-app/src/writing.rs:25  crates/forge-app/src/writing.rs:25/88 diff_text / stuck (delegates)
+   M fam/g06:M22: now=forge-app report::sources::change_lines should=forge-app report::sources::change_lines
+     diff: a setup change to a machine-only file: forge diff header '<path> (this machine, not committed)'; apply's setup proposal shows '<path>' alone
+   F DUP drift crates/forge-app/src/report/sources/mod.rs:183 :: change_lines marks machine-only changes in the diff header; apply's setup preview calls unified() directly without the marker.
+### a line told to the person  -- a line told to the person with the forge: prefix
+   local    crates/forge-app/src/hook/decide/ask.rs:47  person_reason [ask reason shown to a person]  || crates/forge-app/src/hook/decide/ask.rs:47 person_reason (local)
+   copy     crates/forge-cli/src/main.rs:52  say [a line told to the person before the ports exist] same as Std::tell without holding; error ignored || crates/forge-cli/src/main.rs:52 say (copy: writes outside the port, ignores holding)
+   owner    crates/forge-cli/src/terminal.rs:69  Std::tell [tell of a line to the person] Out port impl; main::say is a copy || crates/forge-cli/src/terminal.rs:69 Std::tell (owner)
+   owner    crates/forge-cli/src/terminal.rs:52  person_lines [person line prefix forge:] 11.13 owner; Console::show writes the prefix itself || crates/forge-cli/src/terminal.rs:52 person_lines (owner of 'forge: ' prefix)
+   copy     crates/forge-cli/src/terminal.rs:88  Console::show [question shown to the person] writes 'forge: {text} ' itself instead of person_lines || crates/forge-cli/src/terminal.rs:88 Console::show (copy: writes 'forge: {text} ' itself)
+   copy     crates/forge-app/src/hook/decide/ask.rs:53  crates/forge-app/src/hook/decide/ask.rs:53 person_reason (writes 'forge: {rule}' in a hook reason)
+   M fam/g06:M31: now=forge-cli Std::tell + person_lines should=forge-cli terminal (Out port only)
+     diff: multi-line question: Console::show prefixes only the first line; person_lines prefixes each
+     diff: a line said while the tour holds lines: say() prints immediately, tell() holds it
+   F DUP smell crates/forge-cli/src/main.rs:52 :: say() writes person_lines to stderr outside the Out port (bypassing holding); Console::show rebuilds the 'forge: ' prefix itself.
+### a note as the notes file holds it  -- the stored form of a note in the notes file
+   copy     crates/forge-app/src/hook/notes.rs:20  None [note as the notes file holds it] Note already serializes with about; this second format loses the subject kind || crates/forge-app/src/hook/notes.rs:20 StoredNote (copy: about as plain string, kind as String)
+   owner    crates/forge-core/src/output.rs:273  crates/forge-core/src/output.rs:273 Note (owner, serialises {kind, about, text, next})
+   local    crates/forge-app/src/hook/notes.rs:63  crates/forge-app/src/hook/notes.rs:63 NoteStore::read (folds about into text, subject always None)
+   local    crates/forge-app/src/check.rs:432  crates/forge-app/src/check.rs:432 json_report notes ({kind, rule, text}: a third JSON shape, spec 11.26)
+   M fam/g06:M11: now=forge-app hook::notes StoredNote (second format beside forge-core Note) should=forge-core Note (Serialize + Deserialize, subject kept typed) with `at` beside it
+     diff: hook records Note(NotEnforced, about rule r, 'x'): forge status --json shows {"about": null, "text": "r: x"} instead of {"about": "r", "text": "x"}
+     diff: statusline dedupes by subject, which is always None after read, so two texts about one rule count as two rules not checked
+     diff: forge check --json writes 'rule' where every other note JSON writes 'about'
+### a rule's findings in the full report  -- a rule's findings tallied and grouped by message in the full report
+   local    crates/forge-app/src/check.rs:328  Tally::add [counting a finding into a rule's tally] blocking: bool || crates/forge-app/src/check.rs:328 Tally::add (local)
+   local    crates/forge-app/src/check.rs:335  Tally::text [a rule's findings grouped by message]  || crates/forge-app/src/check.rs:335 Tally::text (local)
+   local    crates/forge-app/src/check.rs:354  by_rule [findings by rule section]  || crates/forge-app/src/check.rs:354 by_rule (local)
+   local    crates/forge-app/src/check.rs:320  None [a rule's findings in the full report]  || crates/forge-app/src/check.rs:320  (local)
+   F DR4 smell crates/forge-app/src/check.rs:328 :: counting a finding into a rule's tally: blocking: bool
+### accept entries  -- the accept entries of forge.yaml
+   glue     crates/forge-model/src/decisions.rs:150  Decisions::accepts [accept entries of forge.yaml]  || crates/forge-model/src/decisions.rs:150 Decisions::accepts (glue)
+   dead     crates/forge-model/src/decisions.rs:168  Accepts::entries [every accept entry] no caller in crates/ || crates/forge-model/src/decisions.rs:168 Accepts::entries (dead)
+   owner    crates/forge-model/src/decisions.rs:162  None [accept entries]  || crates/forge-model/src/decisions.rs:162  (owner)
+   F DEAD smell crates/forge-model/src/decisions.rs:168 :: No caller in crates/.
+### advice shown this turn  -- advice already shown in this turn
+   owner    crates/forge-app/src/hook/turn.rs:204  Turn::advice [advice shown this turn] 
+   owner    crates/forge-app/src/hook/turn.rs:227  Turn::with_advice [turn with advice added] 
+   local    crates/forge-check/src/settle.rs:24  AdviceLedger::new [empty advice ledger]  || crates/forge-check/src/settle.rs:24 AdviceLedger::new (local)
+   owner    crates/forge-check/src/settle.rs:29  AdviceLedger::holds [whether advice was shown this turn] keyed by rule and message || crates/forge-check/src/settle.rs:29 AdviceLedger::holds (owner)
+   owner    crates/forge-check/src/settle.rs:34  AdviceLedger::add [record of shown advice]  || crates/forge-check/src/settle.rs:34 AdviceLedger::add (owner)
+   local    crates/forge-check/src/settle.rs:39  AdviceLedger::extend [union of advice ledgers]  || crates/forge-check/src/settle.rs:39 AdviceLedger::extend (local)
+   local    crates/forge-check/src/settle.rs:44  AdviceLedger::is_empty [whether the ledger is empty]  || crates/forge-check/src/settle.rs:44 AdviceLedger::is_empty (local)
+   owner    crates/forge-check/src/settle.rs:20  None [advice shown this turn]  || crates/forge-check/src/settle.rs:20  (owner)
+### agent hint text of a removed public API  -- the agent hint when a public API is removed (major version)
+   owner    crates/forge-extensions/src/python/public_api.rs:23  None [major-version hint text]  || crates/forge-extensions/src/python/public_api.rs:23 MAJOR
+   copy     crates/forge-extensions/src/typescript/public_api.rs:18  None [major-version hint text]  || crates/forge-extensions/src/typescript/public_api.rs:18 MAJOR
+   M fam/g06:M67: now=none should=forge-extensions support (one const)
+     diff: identical
+   F DUP drift crates/forge-extensions/src/python/public_api.rs:23 :: Identical constants repeated per module: MAJOR text (2), role test-files (4), role helm-charts (2).
+### area of an after-edit run  -- the area an after-edit run covers
+   owner    crates/forge-sdk/src/action.rs:58  None [area of an after-edit run] re-exported as forge-check policy's || crates/forge-sdk/src/action.rs:58  (owner)
+   owner    crates/forge-check/src/policy.rs:13  None [whether phases run as after an edit] RunPolicy field type; built only in TriggerPolicy::policy, read only inside forge-check; re-exported pub from lib.rs:32-36 though no other crate names
+### assertion a note of a kind  -- test assertion that a note of a kind was recorded, containing a text
+   test     crates/forge-tests/src/project.rs:480  Project::assert_note [assertion a note of a kind was recorded] 
+   copy     crates/forge-tests/src/report.rs:10  
+   copy     crates/forge-tests/src/state.rs:190  
+   test     crates/forge-tests/src/run.rs:353  Run::has_note_with [assertion a note of a kind containing a text] 
+### attribution key of a finding  -- the keys a run uses to attribute a finding to its reader or rerun
+   owner    crates/forge-check/src/exec/action/once.rs:187  attribution_key [attribution key of a finding (06.83)]  || crates/forge-check/src/exec/action/once.rs:187 attribution_key (owner)
+   owner    crates/forge-check/src/exec/mod.rs:336  None [attribution keys of a run's candidates] near-twin of Keyed (Vec<Option<String>> vs Vec<String>) || crates/forge-check/src/exec/mod.rs:336 Rerun (Vec<Option<String>>)
+   copy     crates/forge-check/src/exec/action.rs:84  None [attribution keys of a reader's findings] same fields as Rerun || crates/forge-check/src/exec/action.rs:84 Keyed (Vec<String>)
+   M fam/g06:M54: now=none should=forge-check exec (one struct)
+     diff: same fields, different optionality
+### audit status text  -- an audit status as its word and text
+   copy     crates/forge-app/src/report/sources/rules.rs:195  Sources::audit [audit status text of a rule's tool] Satisfied text written by hand, the others via Into<&str> || crates/forge-app/src/report/sources/rules.rs:195 audit (copy: Satisfied written by hand, others via Into<&str>)
+   local    crates/forge-app/src/report/text.rs:109  AuditLine::text [audit line as text]  || crates/forge-app/src/report/text.rs:109 AuditLine::text (local)
+   owner    crates/forge-app/src/report/mod.rs:201  None [audit line] status as &'static str, matched by text in progress() || crates/forge-app/src/report/mod.rs:201  (owner)
+   dead     crates/forge-tools/src/audit.rs:40  AuditStatus::line [status line of an audit status] no caller; report/sources/rules.rs re-renders word + text itself || crates/forge-tools/src/audit.rs:40 AuditStatus::line (dead)
+   local    crates/forge-app/src/report/sources/mod.rs:266  crates/forge-app/src/report/sources/mod.rs:266 progress (matches the produced text 'unsatisfied')
+   M fam/g06:M20: now=none (AuditStatus::line dead; report renders itself) should=forge-tools AuditStatus (one word + text, IntoStaticStr for all variants)
+     diff: Agree today; progress counts by the text 'unsatisfied', so renaming the strum word silently zeroes the progress count
+   F LIT smell crates/forge-app/src/report/sources/rules.rs:197 :: Satisfied's text is hand-written while the other statuses use Into<&str>.
+   F DUP smell crates/forge-app/src/report/sources/rules.rs:197 :: AuditStatus::line has no caller; the report renders word and text itself.
+   F DEAD smell crates/forge-tools/src/audit.rs:40 :: AuditStatus::line has no caller.
+### branch-start findings kept for the run's own change  -- the branch-start findings kept because they are the run's own change
+   owner    crates/forge-check/src/run/base.rs:228  only_the_runs [branch-start findings kept for the run's own change] 08.17; inline run.changed.iter().any(|x| x==p) instead of Change::is_changed || crates/forge-check/src/run/base.rs:228 only_the_runs (owner)
+   copy     crates/forge-sdk/src/action.rs:159  
+### candidate at a location  -- a candidate built at a line, a file, a location or the run as a whole
+   local    crates/forge-check/src/exec/action/check.rs:79  Judge::about_run [candidate about a run as a whole] WholeProject/Unlocated choice parallels Exec::self_origin (WholeProject/SelfAttributed)
+   copy     crates/forge-check/src/exec/mod.rs:147  
+   local    crates/forge-extensions/src/docker/compose/advice.rs:63  at_first [candidate at the first run file else nowhere]  || crates/forge-extensions/src/docker/compose/advice.rs:63 at_first (local)
+   owner    crates/forge-extensions/src/support/mod.rs:226  Call::at_line [candidate at a line of a file] 
+   owner    crates/forge-extensions/src/support/mod.rs:235  Call::at_file [candidate about a file]  || crates/forge-extensions/src/support/mod.rs:235 Call::at_file (owner)
+   owner    crates/forge-extensions/src/support/mod.rs:241  candidate [candidate at a location]  || crates/forge-extensions/src/support/mod.rs:241 candidate (owner)
+### cap of a rule run's findings  -- the most findings one rule run reports and the count of the rest
+   owner    crates/forge-check/src/settle.rs:210  Dispositions::count_beyond [count beyond the cap] appends '... and <n> more' prose to the finding message instead of a typed field || crates/forge-check/src/settle.rs:210 Dispositions::count_beyond (owner)
+   owner    crates/forge-check/src/policy.rs:152  None [most findings one rule run reports] RunPolicy field type; built only in TriggerPolicy::policy, read only inside forge-check; re-exported pub from lib.rs:32-36 though no other crate names
+   F DR8 smell crates/forge-check/src/settle.rs:216 :: The capped count is appended as prose to the finding's message rather than carried as a typed field. 'and N more' wording is also re-made in other places.
+   F DUP defect crates/forge-extensions/src/typescript/snapshot_stale.rs:60 :: Extensions cap their own findings although the run's disposition owns the cap and its count (08.50 step 6, 08.51): snapshot-stale keeps the first 10 (MAX_SHOWN)
+### capabilities section  -- the capabilities section of the report
+   copy     crates/forge-app/src/report/sources/machine.rs:59  Sources::capabilities [capabilities section] selector state re-derived: bad config shows its error here, NoConsent in the hook; capability log error -> zero counts || crates/forge-app/src/report/sources/machine.rs:59 Sources::capabilities (copy)
+   owner    crates/forge-app/src/hook/runtime/mod.rs:149  
+   owner    crates/forge-app/src/apply/ask.rs:82  
+   owner    crates/forge-app/src/pack/judge.rs:36  
+   owner    crates/forge-app/src/report/mod.rs:147  None [capabilities section]  || crates/forge-app/src/report/mod.rs:147  (owner)
+   F ERR smell crates/forge-app/src/report/sources/machine.rs:74 :: An unreadable capability log shows zero counts; an unreadable catalogue counts zero entries.
+   F SIZE smell crates/forge-app/src/report/sources/machine.rs:59 :: 52 lines: selector state, counts and inactive reasons in one function.
+   F ERR smell crates/forge-app/src/report/sources/machine.rs:59 :: capabilities section: selector state re-derived: bad config shows its error here, NoConsent in the hook; capability log error -> zero counts
+### catalogue entry line  -- one catalogue line with reach and entry count
+   delegate crates/forge-app/src/report/sources/machine.rs:23  Sources::catalogues [active catalogues with reach and entry count] count error -> 0 || crates/forge-app/src/report/sources/machine.rs:23 Sources::catalogues (delegate)
+   owner    crates/forge-app/src/report/mod.rs:158  None [one catalogue line]  || crates/forge-app/src/report/mod.rs:158  (owner)
+   owner    crates/forge-check/src/catalogue.rs:27  Entry::line_text [entry line of a catalogue entry]  || crates/forge-check/src/catalogue.rs:27 Entry::line_text (owner)
+   F ERR smell crates/forge-app/src/report/sources/machine.rs:23 :: active catalogues with reach and entry count: count error -> 0
+### command line shown from a unit's directory  -- a command line as the person runs it from the unit
+   owner    crates/forge-check/src/exec/action.rs:215  command_line [command line as the person runs it from the unit]  || crates/forge-check/src/exec/action.rs:215 command_line (owner) || crates/forge-check/src/exec/action.rs:215 command_line (owner; used by crates/forge-check/src/exec/shell.rs:39 and crates/forg
+   copy     crates/forge-app/src/apply/round.rs:135  None [command line shown from a unit's directory] answers `tool op (in pkg)` where forge-check answers `(cd pkg && line)`
+   F DUP drift crates/forge-app/src/apply/round.rs:135 :: Two answers to how a command run in a unit is shown. For unit `pkg`, apply shows `ruff lint (in pkg)` (tool id and op name, not a runnable line), while a run's 
+   F DUP defect crates/forge-check/src/exec/action.rs:215 :: DEFECT: the unit directory is put into the shown command unquoted while the line itself is shell-quoted. Input: a unit at `my pkg` (a directory with a space hol
+### counts of the report  -- the counts the report shows (active rules, not enforced)
+   local    crates/forge-app/src/report/mod.rs:420  Report::not_enforced [count of active rules not enforced]  || crates/forge-app/src/report/mod.rs:420 Report::not_enforced (local)
+   local    crates/forge-app/src/report/sources/rules.rs:18  Counts::add [active rule counted]  || crates/forge-app/src/report/sources/rules.rs:18 Counts::add (local)
+   owner    crates/forge-app/src/report/mod.rs:30  None [counts section]  || crates/forge-app/src/report/mod.rs:30  (owner)
+### decision text of a binding  -- the decision word of a binding
+   owner    crates/forge-app/src/report/sources/rules.rs:24  decision [decision text of a binding] tour maps the same ProjectSays to Bind || crates/forge-app/src/report/sources/rules.rs:24 decision
+   copy     crates/forge-app/src/apply/tour.rs:17  crates/forge-app/src/apply/tour.rs:17 (maps the same ProjectSays to Bind)
+   M fam/g06:M61: now=forge-app report::sources::rules::decision should=forge-model Binding (one Display/word)
+     diff: not verified to differ
+### dependency role words  -- the words naming a dependency role
+   owner    crates/forge-packs/src/model/items.rs:1182  NeedRole::words [words naming a setup's dependency role] user-facing English in forge-packs || crates/forge-packs/src/model/items.rs:1182 NeedRole::words
+   copy     crates/forge-apply/src/setup/propose.rs:264  crates/forge-apply/src/setup/propose.rs:264 waiting (uses its own words)
+   M fam/g06:M65: now=forge-packs NeedRole::words should=forge-apply (edge text) or pack data
+     diff: not verified to differ
+   F LIT smell crates/forge-packs/src/model/items.rs:1182 :: User-facing English ('test dependencies') lives in the Layer-1 model; rendering belongs at the edge.
+### disposition of a candidate  -- what a candidate becomes, decided in one fixed order (scope, attribution, accept, severity, once)
+   owner    crates/forge-check/src/settle.rs:171  Dispositions::one [disposition of one candidate] fixed order scope, attribution, accept, severity, once || crates/forge-check/src/settle.rs:171 Dispositions::one (owner)
+   owner    crates/forge-check/src/settle.rs:51  None [what a candidate becomes]  || crates/forge-check/src/settle.rs:51  (owner)
+   owner    crates/forge-check/src/settle.rs:124  None [disposition inputs]  || crates/forge-check/src/settle.rs:124  (owner)
+   owner    crates/forge-check/src/settle.rs:1  None [The disposition of every candidate: one function, one fixed order] module, 220 lines (c14 module map)
+   F INV2 drift crates/forge-app/src/hook/runtime/checks.rs:106 :: The session fills the advice ledger from a finding's severity instead of from its Disposition (Disposition::Advice is decided in forge-check settle.rs); the led
+### drift lines told to the person  -- the words and lines telling the person about drift
+   local    crates/forge-app/src/apply/mod.rs:195  say_drift [drift lines told to the person]  || crates/forge-app/src/apply/mod.rs:195 say_drift (local)
+   owner    crates/forge-apply/src/change.rs:215  Drift::fmt [report wording of a drift] Display; IncludeMissing and EntryOverridden share one wording. || crates/forge-apply/src/change.rs:215 Drift::fmt (owner)
+   F GAP smell crates/forge-apply/src/change.rs:218 :: 10.73: entry missing/overridden, block, include and not-forge's lines are pinned word for word; the `<path>: missing` line has no test and `modified` is matched
+### enforcement line  -- one enforcement line of the report
+   local    crates/forge-app/src/report/sources/rules.rs:34  kind_of [kind text of an enforcement] same name as host::kind_of (tool kind) || crates/forge-app/src/report/sources/rules.rs:34 kind_of (local)
+   owner    crates/forge-app/src/report/sources/rules.rs:86  Sources::enforcement [an enforcement's line] unsatisfied why read from the tool spec instead of AuditStatus::Unsatisfied's reason
+   local    crates/forge-app/src/report/text.rs:64  EnforcementLine::text [enforcement line as text]  || crates/forge-app/src/report/text.rs:64 EnforcementLine::text (local)
+   owner    crates/forge-app/src/report/mod.rs:72  None [one enforcement line] enforced bool beside why Option || crates/forge-app/src/report/mod.rs:72  (owner)
+   F NAME smell crates/forge-app/src/report/sources/rules.rs:34 :: kind_of here is an enforcement's label; host::kind_of is a tool's ToolKind.
+   F DR2 smell crates/forge-app/src/report/sources/rules.rs:86 :: an enforcement's line: unsatisfied why read from the tool spec instead of AuditStatus::Unsatisfied's reason
+### exit code of a run status  -- the process exit code a run status maps to
+   owner    crates/forge-check/src/policy.rs:175  RunStatus::exit_code [exit code of a run status] forge-app maps RunStatus to Exit separately; this i32 only reaches the JSON 'exit' field || crates/forge-check/src/policy.rs:175 RunStatus::exit_code (owner, i32, reaches only the JSON 'exit' field)
+   copy     crates/forge-app/src/check.rs:118  crates/forge-app/src/check.rs:118 check (copy: match RunStatus -> Exit, the real process code)
+   copy     crates/forge-app/src/exit.rs:24  crates/forge-app/src/exit.rs:24 Exit::code (owner of the process code of Exit)
+   delegate crates/forge-check/src/run.rs:103  RunResult::exit_code [exit code of a run result] RunStatus::exit_code || crates/forge-check/src/run.rs:103 RunResult::exit_code (delegate)
+   M fam/g06:M0: now=none (two owners: forge-check RunStatus::exit_code and forge-app check's own match) should=forge-check RunStatus (maps to an exit enum that forge-app's Exit is built from; forge-app only converts)
+     diff: Agree today: Pass/AdviceOnly->0, Fail->1, NotRun->2 in both maps; nothing ties RunStatus::exit_code to Exit: changing one leaves `exit` in --json disagreeing with the process exit code
+   F DUP drift crates/forge-app/src/check.rs:118 :: check re-maps RunStatus to Exit and json_report re-names statuses; RunStatus::exit_code and its serde names own both. JSON says 'pass' for AdviceOnly while the 
+   F DUP drift crates/forge-check/src/policy.rs:175 :: RunStatus is mapped to an exit code twice: RunStatus::exit_code (i32, used only for the JSON 'exit' field) and forge-app's own match to Exit (the real process c
+### exit of an error  -- which Exit an application error ends the command with
+   owner    crates/forge-app/src/exit.rs:105  AppError::exit [exit of an error] `_ => CouldNotRun` catch-all || crates/forge-app/src/exit.rs:105 AppError::exit (owner; `_ => CouldNotRun` catch-all, DR5)
+   copy     crates/forge-cli/src/main.rs:175  crates/forge-cli/src/main.rs:175 render (copy: StdoutClosed arm repeats the mapping to skip the tell)
+   M fam/g06:M2: now=forge-app AppError::exit should=forge-app AppError::exit
+     diff: Agree today; a new AppError variant with its own exit would need both edited
+   F DR5 smell crates/forge-app/src/exit.rs:105 :: exit of an error: `_ => CouldNotRun` catch-all
+### exit status of a command  -- the Exit a Forge command ends with and its process code
+   owner    crates/forge-app/src/exit.rs:24  Exit::code [process exit code of an outcome] 
+   copy     crates/forge-check/src/policy.rs:175  
+   owner    crates/forge-app/src/exit.rs:11  None [status a command ends with] exec/activate return raw u8 beside it || crates/forge-app/src/exit.rs:11  (owner)
+   copy     crates/forge-check/src/policy.rs:162  
+   local    crates/forge-check/src/exec/shell.rs:98  crates/forge-check/src/exec/shell.rs:98
+   M fam/g12:M45: now=crates/forge-check/src/exec/shell.rs:98 should=spec 08.33; 04.130 cites
+     diff: shell action exiting 3 with stderr 'boom': 04.130 note 'r: the shell command exited 3'; 08.33 and code 'r: the shell command exited 3 (boom)'
+### finding  -- a finding: rule, location, message, severity, related locations, tool code
+   owner    crates/forge-core/src/output.rs:100  Finding::new [finding of a rule]  || crates/forge-core/src/output.rs:100 Finding::new (owner)
+   owner    crates/forge-core/src/output.rs:111  Finding::also [finding with a related location]  || crates/forge-core/src/output.rs:111 Finding::also (owner)
+   owner    crates/forge-core/src/output.rs:122  Finding::with_code [finding with a tool code]  || crates/forge-core/src/output.rs:122 Finding::with_code (owner)
+   owner    crates/forge-core/src/output.rs:82  None [finding]  || crates/forge-core/src/output.rs:82  (owner)
+### findings and notes of a piece of work  -- the output of a piece of work: findings for the agent, notes for the person
+   owner    crates/forge-core/src/output.rs:332  Output::finding [finding added to an output]  || crates/forge-core/src/output.rs:332 Output::finding (owner)
+   owner    crates/forge-core/src/output.rs:345  Output::extend [outputs merged]  || crates/forge-core/src/output.rs:345 Output::extend (owner)
+   owner    crates/forge-core/src/output.rs:323  None [findings and notes of a piece of work]  || crates/forge-core/src/output.rs:323  (owner)
+   owner    crates/forge-core/src/output.rs:1  None [What Forge says, typed by its reader: a Finding for the agent, a Note for the person] module, 362 lines (c14 module map)
+### findings of a rule (test support)  -- the paths and messages of a rule's findings in a test run
+   copy     crates/forge-tests/src/report.rs:35  finding_tuples [findings of a rule as tuples]  || crates/forge-tests/src/report.rs:35 finding_tuples
+   test     crates/forge-tests/src/run.rs:385  Run::finding_paths [sorted finding paths of a rule]  || crates/forge-tests/src/run.rs:385 finding_paths
+   test     crates/forge-tests/src/run.rs:394  Run::finding_messages [finding messages of a rule]  || crates/forge-tests/src/run.rs:394 finding_messages
+   local    crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:30  crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:30 sorted_messages
+   local    crates/forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:201  crates/forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:201/341, s08_runs/change.rs:97/324/341/441, s08_runs/steps.rs:133/265/301, s06_tools/servers.rs:404 (inline re-writes)
+   M fam/g06:M71: now=forge-tests run::finding_paths/finding_messages should=forge-tests Run
+     diff: none
+### forge diff's text  -- the text forge diff prints
+   local    crates/forge-app/src/report/mod.rs:449  Report::diff [forge diff's sections]  || crates/forge-app/src/report/mod.rs:449 Report::diff (local)
+   owner    crates/forge-app/src/report/text.rs:27  diff_text [forge diff's text]  || crates/forge-app/src/report/text.rs:27 diff_text (owner)
+### forge section  -- the forge line of the report
+   local    crates/forge-app/src/report/text.rs:43  ForgeLine::text [forge line as text]  || crates/forge-app/src/report/text.rs:43 ForgeLine::text (local)
+   owner    crates/forge-app/src/report/mod.rs:17  None [forge section] level: &'static str instead of Level || crates/forge-app/src/report/mod.rs:17  (owner)
+### forge-failure note  -- Forge-failure note of a failure, as Forge decides it
+   owner    crates/forge-app/src/hook/decide/mod.rs:465  failed [forge-failure note of a failure] many sites build ForgeFailure notes by hand instead || crates/forge-app/src/hook/decide/mod.rs:465 failed (owner, '{what}: {e}') || crates/forge-app/src/hook/decide/mod.rs:465 failed
+   copy     crates/forge-app/src/hook/mod.rs:102  crates/forge-app/src/hook/mod.rs:102 (copy 'The {name} hook failed inside Forge.') || crates/forge-app/src/hook/mod.rs:102,124,142
+   copy     crates/forge-app/src/hook/mod.rs:124  crates/forge-app/src/hook/mod.rs:124 / :130 (copies 'The session store could not be locked/read: {e}')
+   copy     crates/forge-app/src/hook/runtime/effects.rs:19  crates/forge-app/src/hook/runtime/effects.rs:19 (copy 'The session store: {e}') || crates/forge-app/src/hook/runtime/effects.rs:19
+   copy     crates/forge-app/src/hook/runtime/mod.rs:376  crates/forge-app/src/hook/runtime/mod.rs:376 / :431 (copies)
+   copy     crates/forge-app/src/hook/turn.rs:294  crates/forge-app/src/hook/turn.rs:294 / :401 (copies) || crates/forge-app/src/hook/turn.rs:294,401
+   owner    crates/forge-check/src/exec/action.rs:173  failure [forge-failure note about a rule] shell.rs builds the same Note(ForgeFailure).about(Rule) inline instead of calling it || crates/forge-check/src/exec/action.rs:173 failure (owner for rule runs)
+   copy     crates/forge-check/src/exec/shell.rs:96  crates/forge-check/src/exec/shell.rs:96 (copy of failure: Note::new(ForgeFailure).about(Rule))
+   local    crates/forge-app/src/hook/runtime/mod.rs:431  crates/forge-app/src/hook/runtime/mod.rs:431
+   local    spec/01-principles.md:36  spec/01-principles.md:36 (01.4)
+   local    spec/08-runs.md:276  spec/08-runs.md:276 (08.60)
+   local    spec/05-norms-capabilities-setups.md:293  spec/05-norms-capabilities-setups.md:293 (05.104)
+   local    spec/11-outputs-and-cli.md:49  spec/11-outputs-and-cli.md:49 (11.7)
+   M fam/g06:M8: now=forge-app hook::decide::failed (session), forge-check exec::action::failure (rule runs) should=forge-core Note constructor `Note::failure(what, err)` (and `.about(rule)` for rule runs)
+     diff: Same note shape; texts differ only by wording; nothing stops a new site building a ForgeFailure note with no subject or a Machine kind
+   M fam/g07:M57: now=forge-app hook decide::failed should=decide::failed
+     diff: texts formatted per site
+   M fam/g12:M81: now=none (stated in 01.4, 08.60, 05.104, 11.7) should=spec item 08.60
+     diff: none found: same behaviour restated (text-compared)
+   F DUP smell crates/forge-app/src/hook/mod.rs:124 :: failed() exists; ForgeFailure notes still built by hand.
+   F DUP drift crates/forge-check/src/exec/shell.rs:96 :: Rule-run failure notes are built by hand beside action::failure(job, text). Their texts differ in form: the hand-built ones start with '<rule>: ', failure()'s c
+### group missing a need  -- Group missing a need, as Forge decides it (crates/forge-check/src/exec/files/pair.rs:12)
+   local    crates/forge-check/src/exec/files/pair.rs:148  report [findings of groups missing a need (report)] 'unset' literal; {file} unit-relative in Each but repository paths in Once || crates/forge-check/src/exec/files/pair.rs:148 report (local)
+   local    crates/forge-check/src/exec/files/pair.rs:12  None [group missing a need] 
+### heading and list as text  -- a heading followed by its entries one per line
+   copy     crates/forge-app/src/check.rs:298  notes_text [Notes section text] own 'Notes:' heading list beside report's heading_list || crates/forge-app/src/check.rs:298 notes_text (copy: own 'Notes:' heading, nothing when empty)
+   owner    crates/forge-app/src/report/text.rs:221  
+   owner    crates/forge-app/src/report/text.rs:10  heading_list [heading and list as text]  || crates/forge-app/src/report/text.rs:10 heading_list (owner: 'Heading: none' when empty)
+   M fam/g06:M4: now=forge-app report::text heading_list should=forge-app report::text heading_list
+     diff: no notes: report -> 'Notes: none'; forge check text -> no Notes line at all
+     diff: multi-line note: heading_list indents continuation lines by 4; notes_text writes '  {n}' so continuation lines of the note text get no indent
+   F DUP drift crates/forge-app/src/check.rs:298 :: forge check's notes_text re-implements heading_list: no 'Notes: none' line when empty and no continuation indent for multi-line notes.
+### hint of a rule  -- the hint of a rule shown with its findings
+   owner    crates/forge-check/src/run/finish.rs:109  Check::hints [hints of the rules with shown findings] 04.18; app reads result.hints (delegate) || crates/forge-check/src/run/finish.rs:109 Check::hints (owner)
+   copy     crates/forge-app/src/hook/runtime/checks.rs:99  
+### how a report is printed  -- the form (text or JSON) a report is printed in and its printing
+   local    crates/forge-app/src/status.rs:76  print_report [printing a report]  || crates/forge-app/src/status.rs:76 print_report (local)
+   owner    crates/forge-app/src/status.rs:21  None [how a report is printed]  || crates/forge-app/src/status.rs:21  (owner)
+   owner    crates/forge-cli/src/terminal.rs:61  Std::print [print of a report to stdout] Out port impl || crates/forge-cli/src/terminal.rs:61 Std::print (owner)
+   F DR4 smell crates/forge-app/src/check.rs:43 :: `forge check` and `forge pack test` carry the output form as `json: bool` while forge-app has the Render {Text, Json} enum for the same choice.
+### how bad a rule's finding is  -- a rule's severity
+   owner    crates/forge-packs/src/model/items.rs:126  None [how bad a rule's finding is] NAME: three Severity types; mapped by hand in forge-check exec/mod.rs:372 || None [how bad a rule's finding is] three values; mapped to the finding severity once in forge-check exec/mod.rs:370 (rule_severity); finding Severit
+   copy     crates/forge-core/src/output.rs:17  
+   copy     crates/forge-sdk/src/action.rs:27  
+### how notes name the type service  -- the label notes use for the type service
+   copy     crates/forge-app/src/hook/runtime/types.rs:124  label_of [type service label capitalised]  || crates/forge-app/src/hook/runtime/types.rs:124 label_of (capitalises it itself)
+   owner    crates/forge-services/src/types/client.rs:252  label [how notes name the type service] a function returning a constant; app capitalises it itself || crates/forge-services/src/types/client.rs:252 label (fn returning a constant)
+   M fam/g06:M49: now=forge-services types::client::label should=a constant in forge-services (and capitalised by one helper)
+     diff: none today
+   F LIT smell crates/forge-services/src/types/client.rs:252 :: A function returning a fixed text; the app capitalises it with its own code.
+   F NAME smell crates/forge-services/src/types/client.rs:252 :: how notes name the type service: a function returning a constant; app capitalises it itself
+### identifier at the start of a text  -- the identifier a text starts with, and identifier characters
+   local    crates/forge-extensions/src/docs/mentions.rs:259  ident [identifier at the start of a text]  || crates/forge-extensions/src/docs/mentions.rs:259 ident
+   owner    crates/forge-ecosystems/src/lsp.rs:264  crates/forge-ecosystems/src/lsp.rs:264 is_word
+   copy     crates/forge-extensions/src/support/text.rs:6  is_word [whether a char is part of an identifier] includes '$'; forge-check related::has_word does not
+   owner    crates/forge-check/src/exec/files/related.rs:44  
+   M fam/g06:M59: now=none should=forge-ecosystems lsp (exposed via forge-sdk)
+     diff: word class differs ($ in extensions)
+### identity of a note  -- what makes two notes the same note
+   owner    crates/forge-app/src/hook/notes.rs:32  StoredNote::same_note [same note identity]  || crates/forge-app/src/hook/notes.rs:32 StoredNote::same_note (owner)
+   owner    crates/forge-core/src/output.rs:306  Note::identity [identity of a note]  || crates/forge-core/src/output.rs:306 Note::identity (owner)
+### item and reason  -- an item with its reason as a report line
+   local    crates/forge-app/src/report/text.rs:33  why_lines [item-and-reason lines]  || crates/forge-app/src/report/text.rs:33 why_lines (local)
+   owner    crates/forge-app/src/report/mod.rs:123  None [item and reason]  || crates/forge-app/src/report/mod.rs:123  (owner)
+### items not applicable here and why  -- the report's items not applicable here with their reasons
+   copy     crates/forge-app/src/report/sources/rules.rs:222  Sources::not_applicable [items not applicable here and why] recomputes the check's deferred gate (Deferred && !holds)
+   owner    crates/forge-check/src/run/plan.rs:151  
+   owner    crates/forge-app/src/pack/judge.rs:36  
+   owner    crates/forge-app/src/report/sources/machine.rs:94  
+   F INV2 smell crates/forge-app/src/report/sources/rules.rs:222 :: items not applicable here and why: recomputes the check's deferred gate (Deferred && !holds)
+### key path joined for display  -- a key path joined with dots for display
+   owner    crates/forge-apply/src/place.rs:134  crates/forge-apply/src/place.rs:134 KeyPath::fmt (owner)
+   local    crates/forge-apply/src/change.rs:92  crates/forge-apply/src/change.rs:92 Edit::fmt (joins segments itself)
+   M fam/g06:M69: now=forge-apply KeyPath Display should=forge-apply KeyPath Display
+     diff: identical today
+   F DUP drift crates/forge-apply/src/change.rs:96 :: Edit::fmt joins KeyPath segments itself instead of using KeyPath's Display.
+### line number of a byte offset  -- the line a byte offset falls on (1- or 0-based)
+   copy     crates/forge-extensions/src/support/text.rs:25  line_no [1-based line number of an index]  || crates/forge-extensions/src/support/text.rs:25 line_no
+   owner    crates/forge-packs/src/model/files.rs:492  crates/forge-packs/src/model/files.rs:492
+   owner    crates/forge-check/src/exec/records.rs:21  crates/forge-check/src/exec/records.rs:21
+   owner    crates/forge-check/src/exec/pattern.rs:130  crates/forge-check/src/exec/pattern.rs:130
+   owner    crates/forge-tools/src/read/lines.rs:57  crates/forge-tools/src/read/lines.rs:57
+   owner    crates/forge-extensions/src/supply_chain/new_deps/mod.rs:176  crates/forge-extensions/src/supply_chain/new_deps/mod.rs:176 line_of
+   local    crates/forge-extensions/src/typescript/public_api.rs:292  crates/forge-extensions/src/typescript/public_api.rs:292 line_at (0-based)
+   local    crates/forge-extensions/src/python/alembic/fk_index.rs:37  crates/forge-extensions/src/python/alembic/fk_index.rs:37
+   M fam/g06:M37: now=none should=forge-core text helper
+     diff: Same u32::try_from(i+1) idiom; public_api line_at is 0-based
+   F DUP smell crates/forge-extensions/src/support/text.rs:25 :: u32::try_from(i + 1) line conversion written in five places; new_deps does not use the crate's own line_no.
+### line of a key in a config text  -- the line a key is on in a config text
+   owner    crates/forge-check/src/exec/keys/doc.rs:47  locate [line of a key in a config text] regex build failure -> None || crates/forge-check/src/exec/keys/doc.rs:47 (owner) || crates/forge-check/src/exec/keys/doc.rs:47 locate (owner: '"name"\s*:')
+   copy     crates/forge-extensions/src/supply_chain/new_deps/mod.rs:176  line_of [line of the first matching line] npm caller locates a JSON key by any line containing "name"; locate requires `"name"\s*:` || crates/forge-extensions/src/supply_chain/new_deps/mod.rs:176 (copy) || crates/forge-extensions/src/supply_chain/new_deps/mod.
+   local    crates/forge-extensions/src/supply_chain/new_deps/npm.rs:144  crates/forge-extensions/src/supply_chain/new_deps/npm.rs:144 (caller: l.contains("\"name\"")) || crates/forge-extensions/src/supply_chain/new_deps/npm.rs:144 via line_of (copy: first line containing '"name"')
+   M fam/g02:M37: now=forge-check keys::doc::locate (crates/forge-check/src/exec/keys/doc.rs:47), regex-based should=forge-core parsers (JSONC node spans, YAML marks, TOML spans) giving a key's line, exposed to pack code through forge-sdk
+     diff: package.json whose `"bundleDependencies": ["lodash"]` precedes `"dependencies": {"lodash": ...}`: line_of points at the bundle line; locate requires `"lodash"\s*:`
+   M fam/g06:M38: now=forge-check keys::doc::locate should=forge-check keys::doc::locate (exposed to pack code through forge-sdk)
+     diff: package.json with '"keywords": ["react"]' above '"dependencies": {"react": ...}': npm finding points at the keywords line; locate gives the dependency line
+   F DUP defect crates/forge-extensions/src/supply_chain/new_deps/npm.rs:144 :: The dependency's line is the first line containing `"name"` anywhere; the engine's locate requires `"name"\s*:`.
+### lines held while the tour has the terminal  -- printed and told lines held while the tour has the terminal
+   owner    crates/forge-cli/src/terminal.rs:18  hold [start holding printed and told lines] 10.79 || crates/forge-cli/src/terminal.rs:18 hold (owner)
+   owner    crates/forge-cli/src/terminal.rs:25  release [print held lines and stop holding] Std.print StdoutClosed dropped: held stdout failure never reaches exit 141 || crates/forge-cli/src/terminal.rs:25 release (owner)
+   owner    crates/forge-cli/src/terminal.rs:38  held [whether a line is held] poisoned mutex -> not held || crates/forge-cli/src/terminal.rs:38 held (owner)
+   owner    crates/forge-cli/src/terminal.rs:9  None [a line held while the tour has the terminal]  || crates/forge-cli/src/terminal.rs:9  (owner)
+   owner    crates/forge-cli/src/terminal.rs:15  None [held lines (process global)] static Mutex<Option<Vec>>: None means not holding (DR4) || crates/forge-cli/src/terminal.rs:15  (owner)
+   F ERR defect crates/forge-cli/src/terminal.rs:30 :: Held stdout lines are printed at release with the StdoutClosed result discarded; while held, print() returned Ok, so the use case never learns stdout was closed
+### list of names for a person (a, b and c)  -- names joined as 'a, b and c'
+   owner    crates/forge-extensions/src/support/text.rs:30  and_list [list joined for a person (a, b and c)]  || crates/forge-extensions/src/support/text.rs:30 and_list
+   copy     crates/forge-guard/src/decider/package.rs:152  list [list of names for a person (a, b and c)] identical to forge-extensions and_list || crates/forge-guard/src/decider/package.rs:152 list
+   local    crates/forge-guard/src/guard.rs:225  crates/forge-guard/src/guard.rs:225 package-add detail ('it adds <list>', also in package.rs:164)
+   M fam/g06:M39: now=none should=forge-core text helper
+     diff: Identical today
+   M fam/g07:M26: now=none should=forge-core text
+     diff: identical today
+   F DUP drift crates/forge-guard/src/guard.rs:225 :: The 'it adds <names>' detail is formatted in the guard for edits and in package_add for commands.
+   F DUP drift crates/forge-guard/src/decider/package.rs:152 :: Same 'a, b and c' joiner in two crates.
+   F DUP smell crates/forge-app/src/hook/decide/post.rs:244 :: A third 'a, b and c' joiner, inline in the post-edit formatting note; the recorded DUP names only text.rs and forge-guard's list().
+   F DUP smell crates/forge-app/src/catalogue.rs:151 :: DUP smell: forge-app/src/catalogue.rs:151 joins added names with ', ' (names.join(", ")) where and_list / decider::list give 'a, b and c' (M39).
+### list shortened with a count of the rest  -- a list cut to a few items plus 'and N more'
+   copy     crates/forge-app/src/hook/review.rs:243  listed [list with overflow count] same take(max)+'(n more)' pattern || crates/forge-app/src/hook/review.rs:243 listed ('  (n more)')
+   owner    crates/forge-app/src/hook/decide/events.rs:46  crates/forge-app/src/hook/decide/events.rs:46 git_facts ('  (n more)')
+   owner    crates/forge-app/src/catalogue.rs:158  crates/forge-app/src/catalogue.rs:158 given_text ('(n more: claude-forge use <cat> <dir>)')
+   owner    crates/forge-model/src/plan.rs:161  crates/forge-model/src/plan.rs:161 SpanMiss::fmt (' (and n more)')
+   owner    crates/forge-extensions/src/docs/mentions.rs:113  crates/forge-extensions/src/docs/mentions.rs:113 message ('\n  (and n more)', SHOWN=5)
+   copy     crates/forge-check/src/exec/files/sets.rs:230  few [list shortened for the agent (N then 'and M more')] bare 3; each copy words the tail differently || crates/forge-check/src/exec/files/sets.rs:230 few (' and n more', bare 3)
+   owner    crates/forge-check/src/settle.rs:216  crates/forge-check/src/settle.rs:216 count_beyond ('\n... and n more' appended to a finding message)
+   owner    crates/forge-app/src/hook/decide/events.rs:104  crates/forge-app/src/hook/decide/events.rs:104 session_line ('Forge: and n more (forge status)', bare 2)
+   M fam/g06:M7: now=none should=forge-core text helper returning the shown items and the overflow count (typed), each surface rendering its tail from it
+     diff: 8 items over a cap of 3: few -> 'a, b, c and 5 more'; listed -> '  a\n  b\n  c\n  (5 more)'; settle -> '...\n... and 5 more'; mentions -> '(and 5 more)'
+     diff: caps: Budgets (start_paths, cap) in two, bare 2/3/5 in three
+   F DUP smell crates/forge-app/src/hook/review.rs:243 :: take(max) + '(n more)' written in four places.
+   F DUP smell crates/forge-check/src/exec/files/sets.rs:230 :: Five 'and N more' truncations with different counts and wording.
+   F DR13 smell crates/forge-check/src/exec/files/sets.rs:231 :: A behaviour number is a bare literal in logic, not a cell of RunPolicy, PhaseTraits or Budgets.
+   F DR13 smell crates/forge-check/src/functions/locks.rs:164 :: A behaviour number is a bare literal in logic, not a cell of RunPolicy, PhaseTraits or Budgets.
+   F LIT smell crates/forge-check/src/exec/files/sets.rs:230 :: list shortened for the agent (N then 'and M more'): bare 3; each copy words the tail differently
+### missing tool line  -- a missing tool as a report line
+   local    crates/forge-app/src/report/text.rs:116  MissingTool::text [missing tool as text]  || crates/forge-app/src/report/text.rs:116 MissingTool::text (local)
+   owner    crates/forge-app/src/report/mod.rs:215  None [missing tool line]  || crates/forge-app/src/report/mod.rs:215  (owner)
+### move line  -- a move line (open or declined)
+   owner    crates/forge-app/src/report/sources/machine.rs:43  Sources::moves [open and declined moves]  || crates/forge-app/src/report/sources/machine.rs:43 Sources::moves (owner)
+   owner    crates/forge-app/src/report/mod.rs:287  None [move line] state as &'static str matched by text || crates/forge-app/src/report/mod.rs:287  (owner)
+### name a capability is used by  -- the name a capability is used by
+   owner    crates/forge-capabilities/src/gates.rs:51  crates/forge-capabilities/src/gates.rs:51 gather (owner: last segment when unique, else whole id)
+   copy     crates/forge-app/src/report/text.rs:176  crates/forge-app/src/report/text.rs:176 Moves line (copy: always last segment via rsplit)
+   M fam/g06:M25: now=forge-capabilities Capabilities::gather should=forge-capabilities Capabilities::gather (ActiveCapability.name)
+     diff: active move python/migrate-uv plus project capability .forge/capabilities/migrate-uv.md: gates names it python/migrate-uv; status Moves tells 'claude-forge use migrate-uv', which names the project capability
+   F DUP defect crates/forge-app/src/report/text.rs:176 :: The Moves line tells the agent/person `claude-forge use <last id segment>` while the name `use` answers to is decided in Capabilities::gather: the last segment 
+### name of a run status in the check report  -- the word a run status is written as in the check JSON report
+   local    crates/forge-check/src/policy.rs:162  crates/forge-check/src/policy.rs:162 RunStatus derive(Serialize, kebab-case) -> pass|fail|advice-only|not-run
+   copy     crates/forge-app/src/check.rs:432  crates/forge-app/src/check.rs:432 json_report (copy: own match AdviceOnly -> "pass")
+   M fam/g06:M1: now=none (serde kebab-case of RunStatus and forge-app json_report's own match) should=forge-check RunStatus serde names
+     diff: RunStatus::AdviceOnly: serde -> "advice-only", forge check --json -> "status": "pass"
+   F DEAD smell crates/forge-check/src/policy.rs:160 :: RunStatus derives Serialize with kebab-case names that nothing serialises (RunResult is not Serialize; json_report has its own match), so the derive and its 'ad
+### next step of a note  -- the next step a note gives and who takes it
+   owner    crates/forge-app/src/check.rs:291  with_step [note line with its next step] '\n    {step}'; port: '  {step}' on own line; report/text: '\n{step}' || crates/forge-app/src/check.rs:291 with_step ('{n}\n    {step}')
+   owner    crates/forge-app/src/check.rs:397  crates/forge-app/src/check.rs:397 full_report not-covered block ('  {n}' + '    {step}')
+   copy     crates/forge-app/src/port.rs:26  Out::note [note line with its next step] 'note: ' + '  {step}' line || crates/forge-app/src/port.rs:26 Out::note ('forge: note: {n}' + 'forge:   {step}')
+   owner    crates/forge-app/src/report/text.rs:224  crates/forge-app/src/report/text.rs:224 Section::Notes ('{n}\n{step}', indented by heading_list to '  {n}'/'    {step}')
+   owner    crates/forge-app/src/hook/decide/events.rs:99  crates/forge-app/src/hook/decide/events.rs:99 session_line ('Forge: {n}' + '  {step}')
+   local    crates/forge-app/src/report/text.rs:38  with_notes [line with notes]  || crates/forge-app/src/report/text.rs:38 with_notes (local)
+   owner    crates/forge-core/src/output.rs:263  NextStep::fmt [text of a next step]  || crates/forge-core/src/output.rs:263 NextStep::fmt (owner)
+   owner    crates/forge-core/src/output.rs:293  Note::next [note with a next step]  || crates/forge-core/src/output.rs:293 Note::next (owner)
+   owner    crates/forge-core/src/output.rs:313  Note::fmt [person line of a note]  || crates/forge-core/src/output.rs:313 Note::fmt (owner)
+   owner    crates/forge-core/src/output.rs:246  None [who takes a next step]  || crates/forge-core/src/output.rs:246  (owner)
+   owner    crates/forge-core/src/output.rs:255  None [next step of a note]  || crates/forge-core/src/output.rs:255  (owner)
+   local    crates/forge-app/src/remove.rs:92  crates/forge-app/src/remove.rs:92 remove (writes 'note: ...' by hand through tell, no Note, no kind)
+   M fam/g06:M3: now=none should=forge-core Note (one `fn lines(&self) -> (String, Option<String>)` or a Display for the note+step pair) used by every renderer
+     diff: note with next step 'next: run x': check/report text -> '  note\n    next: run x'; stderr (Out::note) -> 'forge: note: note\nforge:   next: run x'; session line -> 'Forge: note\n  next: run x'
+     diff: remove's machine-record note is not a Note: it never reaches the notes of status/JSON and has no kind
+   F DUP drift crates/forge-app/src/check.rs:291 :: Five renderings of 'a note and its next step' with different indents; remove writes a 'note: ' prefix by hand.
+### norms defaults line  -- norms defaults line — at ft/tests/forge/s05_norms_capabilities_setups.rs:41
+   owner    crates/forge-apply/src/desired/norms.rs:14  None [defaults line of norms files] pub, crate-only use. || crates/forge-apply/src/desired/norms.rs:14  (owner)
+   copy     crates/forge-tests/tests/forge/s05_norms_capabilities_setups.rs:41  None [norms defaults line] pins the spec text
+   owner    spec/05-norms-capabilities-setups.md:23  
+### not-enforced rules line  -- the line telling the agent which rules were not enforced
+   owner    crates/forge-app/src/hook/decide/post.rs:130  not_enforced [not-enforced rules line]  || crates/forge-app/src/hook/decide/post.rs:130 not_enforced (owner)
+   owner    crates/forge-app/src/hook/store.rs:270  SessionStore::set_not_enforced [not-enforced rules recorded] 
+### note  -- a note for the person: kind, subject, text, next step
+   owner    crates/forge-core/src/output.rs:288  Note::new [note of a kind]  || crates/forge-core/src/output.rs:288 Note::new (owner)
+   owner    crates/forge-core/src/output.rs:273  None [note]  || crates/forge-core/src/output.rs:273 Note (owner: kind, about, text, next)
+   owner    crates/forge-extensions/src/support/mod.rs:246  note [note of a kind]  || crates/forge-extensions/src/support/mod.rs:246 note (owner)
+   copy     crates/forge-sdk/src/action.rs:517  crates/forge-sdk/src/action.rs:517 Note (copy: kind, text only)
+   M fam/g06:M13: now=forge-core output::Note should=forge-core output::Note
+     diff: pack code cannot give a note a subject or a next step; forge-check finish re-stamps every action note's subject to the rule
+### note kinds  -- A note has one kind:
+   owner    crates/forge-core/src/output.rs:191  None [kind of note]  || crates/forge-core/src/output.rs:191 NoteKind (owner) || crates/forge-core/src/output.rs:191
+   copy     crates/forge-sdk/src/action.rs:487  crates/forge-sdk/src/action.rs:487 NoteKind (copy, six identical variants) || crates/forge-sdk/src/action.rs:487
+   glue     crates/forge-sdk/src/action.rs:503  crates/forge-sdk/src/action.rs:503 From<sdk NoteKind> (glue)
+   local    crates/forge-tools/src/sdk.rs:219  crates/forge-tools/src/sdk.rs:219 sdk_note (inverse mapping written again) || crates/forge-tools/src/sdk.rs:219 (inverse)
+   M fam/g06:M12: now=forge-core output::NoteKind should=forge-core output::NoteKind (derive JsonSchema behind the sdk feature, used by forge-sdk directly)
+     diff: Identical today; a 7th kind added to forge-core compiles in forge-tools only when the inverse match is non-exhaustive, and the SDK schema lags
+   M fam/g12:M35: now=crates/forge-core/src/output.rs:191 should=forge-core output::NoteKind; forge-sdk re-exports it
+     diff: none today (same six variants); drift kept only by the From match
+   F DRIFT drift spec/11-outputs-and-cli.md (11.6) :: 11.6 defines one list of note kinds; code holds two enums with the same six variants (forge-sdk's copy converted by a From impl), kept equal by nothing but the 
+### note of a check that did not check  -- the forge-failure note of a check that did not compile or check
+   owner    crates/forge-check/src/outcome.rs:76  crates/forge-check/src/outcome.rs:76 Skip::DoesNotCompile -> ForgeFailure `not checked: {why}` (owner of skip notes)
+   copy     crates/forge-check/src/exec/astgrep.rs:190  crates/forge-check/src/exec/astgrep.rs:190 Verdict::Unchecked -> NotEnforced `not checked: {why}` (copy, built outside outcome)
+   F DUP smell crates/forge-check/src/outcome.rs:76 :: DUP/DR2: the same `not checked:` sentence maps to two note kinds, and astgrep builds its note itself instead of through outcome's skip-to-note function. Input: 
+### note of a rule not applicable here  -- the note and rule list for rules whose every enforcement was not applicable
+   owner    crates/forge-check/src/run/finish.rs:146  not_applicable [rules whose every enforcement was not applicable] 08.28; Fix part excluded || crates/forge-check/src/run/finish.rs:146 not_applicable (owner)
+   owner    crates/forge-check/src/run/finish.rs:159  None [note of a rule not applicable to the whole project] 08.28 text || crates/forge-check/src/run/finish.rs:159  (owner)
+### note that the pinned release was not downloaded  -- the launcher note that the pinned release was not downloaded
+   local    crates/forge-launcher/src/lib.rs:230  not_downloaded [note that the pinned release was not downloaded] uses FORGE_VERSION while decide() uses Situation.running: two sources of the running version
+   copy     crates/forge-launcher/src/lib.rs:95  
+### notes a hook recorded  -- the notes hooks recorded so far in the state, as texts or of a kind
+   test     crates/forge-tests/src/state.rs:196  Project::take_note_texts [texts of every note recorded so far]  || crates/forge-tests/src/state.rs:196 Project::take_note_texts (test)
+   owner    crates/forge-tests/src/project.rs:472  crates/forge-tests/src/project.rs:472 owner take_notes
+   copy     crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:44  crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:44 copy reads <state>/<repo>/notes on disk
+   copy     crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:215  crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:215 copy reads notes dir
+   local    spec/09-session.md:401  spec/09-session.md:401 (09.110)
+   local    spec/11-outputs-and-cli.md:57  spec/11-outputs-and-cli.md:57 (11.9)
+   M fam/g10:M31: now=crates/forge-tests/src/project.rs:472 take_notes (through forge status) should=forge-tests harness (crates/forge-tests/src): Project::take_notes (black box)
+     diff: s07_3_b/s07_13_c read the store files on disk: a second reader of the notes format (DR9) and of internal state (forge-tests boundary)
+   M fam/g12:M102: now=none (stated in 09.110, 11.9) should=spec item 11.9
+     diff: none found: same behaviour restated (text-compared)
+   F DUP smell crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:205 :: s07_13_b filters status_json()['notes'] by kind by hand, which is what take_notes_of and array_at already do.
+   F DUP smell crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:53 :: s07_3_b and s07_13_c read <state>/<repo-id>/notes/ on disk. The harness reads notes through forge status (take_notes, assert_note), so these tests are a second 
+### notes meaning a rule is not covered here  -- the note kinds that mean a rule is not covered here
+   local    crates/forge-app/src/check.rs:391  crates/forge-app/src/check.rs:391 uncovered = [MissingTool, NotEnforced, ForgeFailure] (forge check --all report)
+   copy     crates/forge-app/src/hook/statusline.rs:33  crates/forge-app/src/hook/statusline.rs:33-37 unchecked = MissingTool | NotEnforced, ForgeFailure apart (copy)
+   F DR7 smell crates/forge-app/src/check.rs:391 :: The full report classifies notes by an inline NoteKind list.
+   F DUP smell crates/forge-app/src/check.rs:391 :: DUP with DIFFERENCE: which note kinds mean 'a rule is not covered here' is listed twice and the lists differ. Input: a ForgeFailure note (a pattern that does no
+### notes of a kind in a report  -- the texts of a report's notes of one kind
+   copy     crates/forge-tests/src/report.rs:10  note_texts [texts of a report's notes of a kind] notes filtered by kind in three helpers || crates/forge-tests/src/report.rs:10 note_texts || crates/forge-tests/src/report.rs:10 owner note_texts
+   copy     crates/forge-tests/src/state.rs:190  Project::take_notes_of [notes of a kind recorded so far]  || crates/forge-tests/src/state.rs:190 take_notes_of || crates/forge-tests/src/state.rs:190 copy Project::take_notes_of
+   copy     crates/forge-tests/src/run.rs:353  crates/forge-tests/src/run.rs:353 has_note_with || crates/forge-tests/src/run.rs:353 copy Run::has_note_with
+   local    crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:76  selector_notes [recorded notes mentioning the selector] filters by text contains "selector" rather than kind; consumes notes via take_notes || crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:76 selector_notes (by text, not kind) ||
+   local    crates/forge-tests/src/report.rs:29  crates/forge-tests/src/report.rs:29 assert_note_starts
+   local    crates/forge-tests/src/project.rs:480  crates/forge-tests/src/project.rs:480 assert_note || crates/forge-tests/src/project.rs:480 copy Project::assert_note
+   local    crates/forge-tests/tests/forge/s04_rules/rules.rs:47  crates/forge-tests/tests/forge/s04_rules/rules.rs:47 notes_text || crates/forge-tests/tests/forge/s04_rules/rules.rs:47 copy notes_text (no kind filter)
+   local    crates/forge-tests/tests/forge/s06_tools/reading.rs:54  crates/forge-tests/tests/forge/s06_tools/reading.rs:54/64/75/140, resolution.rs:338 (inline re-writes) || crates/forge-tests/tests/forge/s06_tools/reading.rs:54 copy inline (4 tests)
+   local    crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:44  crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:44/198/215 (read notes dir on disk / re-filter by hand)
+   copy     crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:198  crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:198 copy inline status filter
+   copy     crates/forge-tests/tests/forge/s06_tools/resolution.rs:338  crates/forge-tests/tests/forge/s06_tools/resolution.rs:338 copy inline note check
+   M fam/g06:M70: now=none should=forge-tests report::note_texts
+     diff: selector_notes filters by text 'selector' rather than kind; file_and_decisions reads the notes file on disk instead of through the binary
+   M fam/g10:M30: now=crates/forge-tests/src/report.rs:10 note_texts should=forge-tests harness (crates/forge-tests/src): report::note_texts over any report Value (run or status)
+     diff: notes_text returns notes of every kind joined; note_texts filters by kind
+     diff: selector_notes filters by text contains 'selector' (DR7): a reworded note makes s05_34/36/42 pass with a call made
+   F DUP smell crates/forge-tests/src/report.rs:10 :: Notes filtered by kind in four helpers over two sources (a run's report, status --json).
+   F DUP smell crates/forge-tests/tests/forge/s06_tools/reading.rs:60 :: note_texts(..).iter().any(|t| t.contains(x)) re-implements Run::has_note_with(kind, x).
+   F DUP smell crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:76 :: Note filtering is written in five harness helpers. selector_notes filters by text, not kind, and two s07 tests read Forge's notes directory on disk instead of g
+### notes of a level shown to the person  -- the notes a command shows the person beyond its own output
+   copy     crates/forge-app/src/apply/mod.rs:233  print_notes [notes of a level shown to the person] apply: hook notes, desired warnings, setup notes, OS notes; status: launcher, hook notes, unknown ids, setup notes, OS notes || crates/forge-app/src/apply/mod.rs:233 print_notes (hook notes taken, desired warn
+   owner    crates/forge-app/src/status.rs:44  extra_notes [notes a report shows beyond the plan's]  || crates/forge-app/src/status.rs:44 extra_notes (launcher note, hook notes Take/Read/Leave, unknown ids, setup notes, OS notes)
+   M fam/g06:M5: now=none should=forge-app status::extra_notes (one function: launcher, hook notes by HookNotes mode, unknown ids, setup notes, desired warnings, OS notes)
+     diff: forge.yaml naming an unknown id: forge status shows a config note, forge apply does not
+     diff: desired-state warnings: forge apply shows them as config notes, forge status does not
+     diff: launcher note: in status's list; apply relies on the CLI's own routing
+### notes of a report  -- the notes of a run's report (test support)
+   delegate crates/forge-tests/src/run.rs:314  Run::notes [notes of a report]  || crates/forge-tests/src/run.rs:314 Run::notes (delegate)
+   copy     crates/forge-tests/src/run.rs:414  
+   copy     crates/forge-tests/tests/forge/s04_rules/rules.rs:47  notes_text [texts of a run report's notes] copy of report::note_texts without the kind filter, joined by newlines
+   owner    crates/forge-tests/src/report.rs:10  
+   F DUP smell crates/forge-tests/tests/forge/s04_rules/rules.rs:47 :: notes_text re-implements report::note_texts without the kind filter.
+### notes the person is told are waiting  -- the session line telling the person notes are waiting
+   owner    crates/forge-app/src/hook/decide/events.rs:93  session_line [session line of waiting notes] filters NoteKind::NotApplicable; take(2) not in Budgets || crates/forge-app/src/hook/decide/events.rs:93 session_line (newest two, NotApplicable aside, bare 2)
+   copy     crates/forge-app/src/hook/statusline.rs:16  crates/forge-app/src/hook/statusline.rs:16 statusline (MissingTool|NotEnforced counted by subject; ForgeFailure flagged)
+   M fam/g06:M16: now=none should=forge-app hook::notes (one `Waiting` summary: notes to mention, count, failed/unchecked flags)
+     diff: notes [ForgeFailure]: session line names it; status line says 'forge ⚠ failed'
+     diff: two NotEnforced notes about rule r with different texts: session line shows both; status line counts '2 not checked' (subject is None after NoteStore::read)
+   F DR7 smell crates/forge-app/src/hook/decide/events.rs:95 :: Filters notes by kind.
+   F LIT smell crates/forge-app/src/hook/decide/events.rs:97 :: take(2) notes and take(3) load errors not in Budgets.
+   F DR13 smell crates/forge-app/src/hook/decide/events.rs:97 :: A behaviour number is a bare literal in logic, not a cell of RunPolicy, PhaseTraits or Budgets.
+### notes waiting in the notes file  -- the notes read from the notes file
+   local    crates/forge-app/src/hook/notes.rs:49  NoteStore::stored [stored notes]  || crates/forge-app/src/hook/notes.rs:49 NoteStore::stored (local)
+   owner    crates/forge-app/src/hook/notes.rs:63  NoteStore::read [notes read from the notes file] unreadable file -> no notes; unknown kinds dropped; about folded into text so Note.subject is always None
+   delegate crates/forge-app/src/hook/runtime/mod.rs:210  Live::waiting_notes [waiting notes port]  || crates/forge-app/src/hook/runtime/mod.rs:210 Live::waiting_notes (delegate)
+   delegate crates/forge-app/src/hook/decide/mod.rs:104  None [notes waiting in the notes file] Live::waiting_notes -> scope.notes.read(); caller events.rs:115
+   F DR9 defect crates/forge-app/src/hook/notes.rs:70 :: The notes file has its own StoredNote format whose about is a plain string folded into the text on read, so Note.subject is always None; statusline dedupes not-
+   F ERR smell crates/forge-app/src/hook/notes.rs:65 :: Unreadable notes file reads as no notes, is overwritten by record, and take ignores a failed remove.
+   F COMPAT smell crates/forge-app/src/hook/notes.rs:68 :: Unknown note kinds (another Forge version's) skipped.
+### notes without repeats  -- notes kept once each, by identity
+   owner    crates/forge-app/src/hook/notes.rs:81  NoteStore::record [note recorded once, newest kept] corrupt notes file silently replaced || crates/forge-app/src/hook/notes.rs:81 NoteStore::record (keep newest by kind/about/text)
+   owner    crates/forge-core/src/output.rs:337  Output::note [note added to an output]  || crates/forge-core/src/output.rs:337 Output::note (owner)
+   local    crates/forge-services/src/lifecycle.rs:172  crates/forge-services/src/lifecycle.rs:172 (keep newest)
+   local    crates/forge-services/src/start.rs:206  crates/forge-services/src/start.rs:206
+   local    crates/forge-services/src/types/service/connections.rs:121  crates/forge-services/src/types/service/connections.rs:121
+   local    crates/forge-app/src/servers.rs:124  crates/forge-app/src/servers.rs:124 (keep first)
+   M fam/g06:M48: now=none (NoteStore::record for the notes file; four local dedups) should=forge-core Output/Note identity (one `push_once`)
+     diff: same note twice: lifecycle keeps the newest at the end; servers.rs keeps the first in place; dedup by text vs by identity
+   F DUP smell crates/forge-services/src/lifecycle.rs:172 :: Removing repeated notes is re-done at four sites, each slightly differently (keep newest, keep first).
+   F DUP drift crates/forge-app/src/hook/notes.rs:32 :: DUP drift: forge-core/src/output.rs:337 Output::note is the owner of 'notes without repeats' (11.10: identity, replace in place), missing from M48 whose owner_n
+### origin of a candidate  -- why a candidate is the change's (changed file, unchanged file, self-attributed, whole project)
+   owner    crates/forge-check/src/outcome.rs:10  None [why a candidate is the change's]  || None [why a candidate is the change's] all six variants used in forge-check || crates/forge-check/src/outcome.rs:10  (owner)
+   owner    crates/forge-check/src/exec/action/check.rs:105  Judge::origin [origin of a run finding by attribution and phase traits]  || crates/forge-check/src/exec/action/check.rs:105 Judge::origin (owner)
+   local    crates/forge-check/src/exec/files.rs:229  self_attributed [self-attributed candidates of a form]  || crates/forge-check/src/exec/files.rs:229 self_attributed (local)
+   owner    crates/forge-check/src/exec/mod.rs:136  Exec::origin_by_file [origin of a candidate by its file]  || crates/forge-check/src/exec/mod.rs:136 origin_by_file (owner: location only)
+   owner    crates/forge-check/src/exec/mod.rs:147  Exec::self_origin [origin of a self-attributed candidate]  || crates/forge-check/src/exec/mod.rs:147 self_origin (owner)
+   owner    crates/forge-check/src/run/base.rs:242  mapped_are_the_changes [origin of findings naming files mapped via data] 04.129; re-attributes InUnchangedFile to InChangedFile by any path among job.files || crates/forge-check/src/run/base.rs:242 mapped_are_the_changes (copy: any path among job.files)
+   copy     crates/forge-check/src/run/finish.rs:125  attribute [origin of a job's candidates after the steps] re-attributes any candidate naming any changed path (location+related) to InChangedFile; origin_by_file uses location only; doc says 'a file a fix rew || crates/forge-check/src/run/finish.rs:125 attribut
+   local    crates/forge-check/src/exec/action/check.rs:79  crates/forge-check/src/exec/action/check.rs:79 Judge::about_run (parallel WholeProject/Unlocated choice)
+   M fam/g06:M27: now=forge-check Exec::origin_by_file / self_origin should=forge-check Exec::origin_by_file (one attribution function, rewritten files passed in)
+     diff: after-edit run, lint finding located in unchanged a.py with related location in edited b.py: origin_by_file -> InUnchangedFile (dropped with note); finish -> InChangedFile (blocks)
+   F DUP defect crates/forge-check/src/run/finish.rs:130 :: At finish every candidate naming ANY changed path (its location or a related location) is re-attributed InChangedFile; origin_by_file decided it on the location
+   F DOC smell crates/forge-check/src/run/finish.rs:129 :: Comment says the re-attribution is for a file a fix rewrote; the code applies it to every changed path.
+### pack line  -- one pack as a report line
+   local    crates/forge-app/src/report/mod.rs:63  PackLine::id [id of a pack line]  || crates/forge-app/src/report/mod.rs:63 PackLine::id (local)
+   local    crates/forge-app/src/report/text.rs:55  PackLine::text [pack line as text]  || crates/forge-app/src/report/text.rs:55 PackLine::text (local)
+   owner    crates/forge-app/src/report/mod.rs:42  None [one pack of packs] explain_only bool || crates/forge-app/src/report/mod.rs:42  (owner)
+### pin line  -- a pin as a report line
+   local    crates/forge-app/src/report/text.rs:123  PinLine::text [pin line as text]  || crates/forge-app/src/report/text.rs:123 PinLine::text (local)
+   owner    crates/forge-app/src/report/mod.rs:226  None [pin line]  || crates/forge-app/src/report/mod.rs:226  (owner)
+   owner    crates/forge-tools/src/provision.rs:286  ProvisionReport::installed_line [line of the pins installed]  || crates/forge-tools/src/provision.rs:286 ProvisionReport::installed_line (owner)
+### position of the bracket closing an opening one  -- where the bracket closing an opening one is
+   copy     crates/forge-extensions/src/python/alembic/fk_index.rs:124  close_of [position of the closing bracket (strings skipped)]  || crates/forge-extensions/src/python/alembic/fk_index.rs:124 close_of
+   owner    crates/forge-ecosystems/src/python/imports.rs:15  crates/forge-ecosystems/src/python/imports.rs:15
+   owner    crates/forge-ecosystems/src/typescript/tsscan/mod.rs:86  crates/forge-ecosystems/src/typescript/tsscan/mod.rs:86
+   M fam/g06:M41: now=none should=forge-ecosystems scanner helper exposed via forge-sdk
+     diff: string-skipping rules differ per language (not verified to be identical)
+### pretty JSON text  -- a value as pretty JSON text
+   local    crates/forge-app/src/status.rs:84  pretty [pretty JSON text] unwrap_or_default -> empty output || crates/forge-app/src/status.rs:84 pretty (unwrap_or_default -> empty output)
+   copy     crates/forge-app/src/hook/review.rs:256  crates/forge-app/src/hook/review.rs:256 (to_string_pretty().unwrap_or_else(to_string))
+   M fam/g06:M56: now=forge-app status::pretty should=forge-app status::pretty
+     diff: serialisation failure: status prints nothing; review falls back to compact JSON
+   F ERR smell crates/forge-app/src/status.rs:84 :: pretty JSON text: unwrap_or_default -> empty output
+### product texts restated in tests  -- product texts that tests restate
+   local    crates/forge-tests/src/fixtures.rs:243  crates/forge-tests/src/fixtures.rs:243 BY_HAND || crates/forge-tests/src/fixtures.rs:243 copy BY_HAND
+   local    crates/forge-tests/src/fixtures.rs:246  crates/forge-tests/src/fixtures.rs:246 STOPPED || crates/forge-tests/src/fixtures.rs:246 copy
+   local    crates/forge-tests/src/fixtures.rs:248  crates/forge-tests/src/fixtures.rs:248 RERUN_YES || crates/forge-tests/src/fixtures.rs:248 copy
+   local    crates/forge-tests/tests/forge/s09_session/support.rs:16  crates/forge-tests/tests/forge/s09_session/support.rs:16 INTERNALS (= forge-app hook/decide/pre.rs:23) || crates/forge-tests/tests/forge/s09_session/support.rs:16 copy
+   local    crates/forge-tests/tests/forge/s05_norms_capabilities_setups.rs:41  crates/forge-tests/tests/forge/s05_norms_capabilities_setups.rs:41 DEFAULTS_LINE (= forge-apply desired/norms.rs:14)
+   copy     crates/forge-tests/src/fixtures.rs:260  crates/forge-tests/src/fixtures.rs:260 copy TODO_MSG
+   copy     crates/forge-tests/src/fixtures.rs:272  crates/forge-tests/src/fixtures.rs:272 copy NOTE_MSG
+   copy     crates/forge-tests/src/fixtures.rs:286  crates/forge-tests/src/fixtures.rs:286 copy SHIPIT_REASON
+   copy     crates/forge-tests/tests/forge/s09_session/support.rs:18  crates/forge-tests/tests/forge/s09_session/support.rs:18 copy
+   copy     crates/forge-tests/tests/forge/s09_session/support.rs:20  crates/forge-tests/tests/forge/s09_session/support.rs:20 copy
+   copy     crates/forge-tests/tests/forge/s09_session/support.rs:22  crates/forge-tests/tests/forge/s09_session/support.rs:22 copy
+   copy     crates/forge-tests/tests/forge/s09_session/support.rs:24  crates/forge-tests/tests/forge/s09_session/support.rs:24 copy
+   copy     crates/forge-tests/tests/forge/s09_session/support.rs:26  crates/forge-tests/tests/forge/s09_session/support.rs:26 copy
+   copy     crates/forge-tests/tests/forge/s09_session/support.rs:28  crates/forge-tests/tests/forge/s09_session/support.rs:28 copy
+   copy     crates/forge-tests/tests/forge/s09_session/support.rs:30  crates/forge-tests/tests/forge/s09_session/support.rs:30 copy
+   copy     crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:21  crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:21 copy ON_DEMAND_HEADING
+   copy     crates/forge-tests/tests/forge/s10_apply/entries.rs:226  crates/forge-tests/tests/forge/s10_apply/entries.rs:226 copy
+   copy     crates/forge-tests/tests/forge/s10_apply/tools.rs:164  crates/forge-tests/tests/forge/s10_apply/tools.rs:164 copy
+   copy     crates/forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:201  crates/forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:201 copy given_for
+   copy     crates/forge-tests/tests/forge/s08_runs.rs:25  crates/forge-tests/tests/forge/s08_runs.rs:25 copy SAYS
+   copy     crates/forge-tests/tests/forge/s03_conditions/environments.rs:14  crates/forge-tests/tests/forge/s03_conditions/environments.rs:14 copy RULE
+   owner    crates/forge-tests/src/fixtures.rs:173  crates/forge-tests/src/fixtures.rs:173 owner RULE
+   M fam/g06:M73: now=the product constants should=the product (tests assert spec text; product constants are the code side)
+     diff: identical by design: tests pin the spec text
+   M fam/g10:M102: now=product consts (forge-app hook/review.rs, decide/pre.rs, turn.rs, capabilities deliver.rs, apply desired/commit.rs, host should=spec text, written once in the harness per spec item
+     diff: TODO_MSG/NOTE_MSG/SHIPIT_REASON repeat TODO_RULE/NOTE_RULE/SHIPIT_DENY text by hand
+     diff: same const name NOT_INSTALLED means two texts (entries.rs vs managers.rs)
+### program name in output text  -- the program name written in output text
+   owner    crates/forge-core/src/lib.rs:38  crates/forge-core/src/lib.rs:38 PROGRAM (owner)
+   local    crates/forge-app/src/report/sources/machine.rs:248  crates/forge-app/src/report/sources/machine.rs:248 CI lines (literal)
+   local    crates/forge-app/src/apply/tour.rs:151  crates/forge-app/src/apply/tour.rs:151/155 (literal)
+   local    crates/forge-app/src/apply/round.rs:87  crates/forge-app/src/apply/round.rs:87 (literal)
+   local    crates/forge-app/src/catalogue.rs:158  crates/forge-app/src/catalogue.rs:158, crates/forge-app/src/report/text.rs:178, crates/forge-packs/src/load/migrations.rs:168 (literal)
+   local    crates/forge-app/src/servers.rs:413  crates/forge-app/src/servers.rs:413 (literal in a shell line)
+   M fam/g06:M55: now=forge-core PROGRAM should=forge-core PROGRAM
+     diff: PROGRAM changed: these texts keep 'claude-forge'
+   F LIT smell crates/forge-app/src/report/sources/machine.rs:248 :: claude-forge written as a literal where forge_core::PROGRAM exists.
+   F DUP drift crates/forge-app/src/self_update.rs:78 :: DUP/LIT: program name literals missing from M55: forge-app/src/self_update.rs:78 and :89 ('claude-forge {version} is up to date'), forge-apply/src/desired/commi
+### progress states  -- the named progress states and their line
+   owner    crates/forge-app/src/report/sources/mod.rs:266  progress [named progress states] counts by matching state text "open" and status text "unsatisfied"
+   owner    crates/forge-app/src/report/mod.rs:275  None [progress state line]  || crates/forge-app/src/report/mod.rs:275  (owner)
+   F DR2 smell crates/forge-app/src/report/sources/mod.rs:274 :: Progress counts by matching the text of other lines' state fields; MoveLine.state and AuditLine.status are &'static str, not enums (DR4/DR7).
+   F DR7 drift crates/forge-app/src/report/sources/mod.rs:266 :: Progress counts by the produced text of other lines ('open', 'unsatisfied').
+### regex escaping of a text  -- a text escaped for a regex
+   copy     crates/forge-check/src/exec/pattern.rs:52  regex_escape [regex escaping of a text] fancy_regex::escape used elsewhere; this also escapes #&-~ || crates/forge-check/src/exec/pattern.rs:52 regex_escape (copy: also escapes # & - ~)
+   owner    crates/forge-check/src/exec/keys/doc.rs:51  crates/forge-check/src/exec/keys/doc.rs:51 locate (fancy_regex::escape)
+   owner    crates/forge-core/src/glob.rs:346  crates/forge-core/src/glob.rs:346 (escape in glob translation)
+   M fam/g06:M34: now=none (fancy_regex::escape used in places; a hand escaper in pattern.rs) should=fancy_regex::escape (third-party) behind one forge-core wrapper
+     diff: text 'a-b': regex_escape -> 'a\-b'; fancy_regex::escape -> 'a-b' (both match the same, outside character classes)
+   F DUP smell crates/forge-check/src/exec/pattern.rs:52 :: Hand-written escaper beside fancy_regex::escape.
+### report as JSON  -- the report rendered as JSON
+   owner    crates/forge-app/src/check.rs:432  json_report [run report as JSON] status names re-decided: AdviceOnly -> 'pass' while RunStatus serializes 'advice-only'
+   copy     crates/forge-check/src/policy.rs:160  
+   local    crates/forge-app/src/report/mod.rs:438  Report::json [report as JSON] a section that fails to serialise vanishes || crates/forge-app/src/report/mod.rs:438 Report::json (local)
+   F ERR smell crates/forge-app/src/report/mod.rs:438 :: report as JSON: a section that fails to serialise vanishes
+### report as text  -- the report rendered as text, each section under its heading
+   owner    crates/forge-app/src/check.rs:374  full_report [full report text] partitions notes by a NoteKind list inline; next-step lines written again inline || crates/forge-app/src/check.rs:374 full_report (owner)
+   copy     crates/forge-app/src/check.rs:291  
+   glue     crates/forge-app/src/report/mod.rs:431  Report::text [report as text]  || crates/forge-app/src/report/mod.rs:431 Report::text (glue)
+   local    crates/forge-app/src/report/mod.rs:454  Report::for_status [report as forge status shows it] explain_only bool || crates/forge-app/src/report/mod.rs:454 Report::for_status (local)
+   owner    crates/forge-app/src/report/text.rs:155  Section::text [a section as text] 76 lines; move's use name = last id segment always (gates.rs: full id when ambiguous); claude-forge literal || crates/forge-app/src/report/text.rs:155 Section::text (owner)
+   copy     crates/forge-capabilities/src/gates.rs:51  
+   copy     crates/forge-app/src/catalogue.rs:26  
+   owner    crates/forge-app/src/report/text.rs:1  None [The report as text: each section under its heading, a list one entry a line] module, 232 lines (c14 module map)
+   F SIZE smell crates/forge-app/src/report/text.rs:155 :: 76-line match.
+   F DR7 smell crates/forge-app/src/check.rs:374 :: full report text: partitions notes by a NoteKind list inline; next-step lines written again inline
+   F DR4 smell crates/forge-app/src/report/mod.rs:454 :: report as forge status shows it: explain_only bool
+   F LIT smell crates/forge-app/src/report/text.rs:155 :: a section as text: 76 lines; move's use name = last id segment always (gates.rs: full id when ambiguous); claude-forge literal
+### report entries about an item  -- the report entries about one item
+   owner    crates/forge-app/src/report/mod.rs:385  Section::about [a section's entries about an item] emptiness decided by serialising itself; setup notes kept by bare starts_with(item), no / boundary || crates/forge-app/src/report/mod.rs:385 Section::about (owner)
+   copy     crates/forge-app/src/report/mod.rs:467  
+   owner    crates/forge-app/src/report/mod.rs:465  Report::about [report entries about an item]  || crates/forge-app/src/report/mod.rs:465 Report::about (owner)
+   copy     crates/forge-app/src/pack/test.rs:41  
+   F DUP defect crates/forge-app/src/report/mod.rs:401 :: Section::about keeps setup notes by bare prefix, without the `/` boundary every other 'about this id' test uses, so `forge explain <id>` shows notes of an item 
+   F ERR smell crates/forge-app/src/report/mod.rs:409 :: Emptiness is decided by serialising the section and a serialisation error becomes Null; Report::json drops a section that fails to serialise.
+   F ERR smell crates/forge-app/src/report/mod.rs:385 :: a section's entries about an item: emptiness decided by serialising itself; setup notes kept by bare starts_with(item), no / boundary
+   F DR8 smell crates/forge-app/src/report/mod.rs:385 :: a section's entries about an item: emptiness decided by serialising itself; setup notes kept by bare starts_with(item), no / boundary
+### report of one level  -- the one report model of a level, built once for status, explain and diff
+   glue     crates/forge-app/src/status.rs:60  report_of [report of an analysed level]  || crates/forge-app/src/status.rs:60 report_of (glue)
+   owner    crates/forge-app/src/report/sources/mod.rs:198  build [report of one level] 64 lines || crates/forge-app/src/report/sources/mod.rs:198 build (owner)
+   owner    crates/forge-app/src/report/mod.rs:376  None [report of one level] pub tuple field; module pub but used only in crate || crates/forge-app/src/report/mod.rs:376  (owner)
+   owner    crates/forge-app/src/report/mod.rs:1  None [The one report model behind `forge status`, `forge explain` and `forge diff`: built once per command (build), rendered a] module, 471 lines (c14 module map)
+   owner    crates/forge-app/src/report/sources/mod.rs:1  None [Building the Report once from the plan, the decisions, the record, the change set and this machine] module, 300 lines (c14 module map)
+   owner    crates/forge-app/src/status.rs:1  None [`forge status`, `forge explain` and `forge diff`: one report, built once, rendered whole, for one item, or as the change] module, 177 lines (c14 module map)
+   F SIZE smell crates/forge-app/src/report/sources/mod.rs:198 :: 64 lines.
+   F VIS smell crates/forge-app/src/report/mod.rs:17 :: report is `pub mod` and every line type/method is pub, but nothing outside forge-app uses them (forge-cli does not).
+### report section  -- one section of the report
+   owner    crates/forge-app/src/report/mod.rs:327  None [report section]  || crates/forge-app/src/report/mod.rs:327  (owner)
+   owner    crates/forge-app/src/report/sources/machine.rs:1  None [What this machine has: capabilities, open setups, roles, servers, the commit check and CI] module, 251 lines (c14 module map)
+### report wording of a change's edit  -- an edit of a change worded for the report
+   owner    crates/forge-apply/src/change.rs:92  Edit::fmt [report wording of a change's edit] Joins key.segments() with '.' itself instead of KeyPath's Display (place.rs:134); same output today.
+   copy     crates/forge-apply/src/place.rs:134  
+### repository facts SessionStart gives  -- the repository facts SessionStart gives the agent
+   owner    crates/forge-app/src/hook/decide/events.rs:38  git_facts [SessionStart repository facts text] '(n more)' overflow listing re-done here || crates/forge-app/src/hook/decide/events.rs:38 git_facts (owner)
+   copy     crates/forge-app/src/hook/review.rs:243  
+   copy     crates/forge-app/src/catalogue.rs:158  
+   delegate crates/forge-app/src/hook/decide/mod.rs:44  None [repository facts SessionStart gives] Live::summary -> snapshot::summary; caller events.rs:117
+### response for a tool call the runner skipped  -- the action response for a tool call the runner skipped
+   owner    crates/forge-extensions/src/support/mod.rs:72  ExtError::into_response [response of an extension's failure] tool Skipped -> ran+note; engine function maps ToolAnswer::Skipped to ActionResponse::skipped || crates/forge-extensions/src/support/mod.rs:72 ExtError::into_response (Skipped -> ran + note)
+   copy     crates/forge-check/src/functions/locks.rs:88  crates/forge-check/src/functions/locks.rs:88 (Skipped -> ActionResponse::skipped)
+   M fam/g06:M52: now=none should=forge-sdk (one ActionResponse for ToolAnswer::Skipped)
+     diff: tool answers Skipped: extension rule counts as ran (checked) with a note; engine function rule counts as skipped (not checked)
+   F DUP drift crates/forge-extensions/src/support/mod.rs:77 :: A ToolAnswer::Skipped becomes `ran(no candidates).with_note(n)` in extensions but `ActionResponse::skipped(note.text)` in engine functions: the same tool outcom
+### result of a run  -- what a check run produced: its status, findings, notes, attribution and disposition
+   owner    crates/forge-check/src/run.rs:75  None [run result]  || crates/forge-check/src/run.rs:75  (owner)
+   owner    crates/forge-check/src/run/finish.rs:19  Check::finish [result of a run: attribution, disposition, notes] 84 lines; groups NeedsTypeService notes with its own text, duplicating Skip::note's text for that skip || crates/forge-check/src/run/finish.rs:19 Check::finish (owner)
+   copy     crates/forge-check/src/outcome.rs:77  
+   F SIZE smell crates/forge-check/src/run/finish.rs:19 :: 84 code lines, mixes note grouping, records, settlement and sorting.
+### role pattern line  -- one role pattern as a report line
+   local    crates/forge-app/src/report/text.rs:101  RoleLine::text [role line as text]  || crates/forge-app/src/report/text.rs:101 RoleLine::text (local)
+   owner    crates/forge-app/src/report/mod.rs:178  None [role pattern line]  || crates/forge-app/src/report/mod.rs:178  (owner)
+   owner    crates/forge-app/src/report/mod.rs:187  None [role line]  || crates/forge-app/src/report/mod.rs:187  (owner)
+### routing and review texts  -- the texts of the review routing and review-needed messages
+   owner    crates/forge-app/src/hook/review.rs:179  review_needed [review-needed text]  || crates/forge-app/src/hook/review.rs:179 review_needed (owner)
+   owner    crates/forge-app/src/hook/review.rs:177  None [routing and review texts]  || crates/forge-app/src/hook/review.rs:177  (owner)
+### rule or policy line  -- one rule or policy line of the report
+   local    crates/forge-app/src/report/sources/rules.rs:146  Sources::policy_line [an active or replaced policy's line]  || crates/forge-app/src/report/sources/rules.rs:146 Sources::policy_line (local)
+   local    crates/forge-app/src/report/text.rs:72  RuleLine::text [rule line as text]  || crates/forge-app/src/report/text.rs:72 RuleLine::text (local)
+   owner    crates/forge-app/src/report/mod.rs:87  None [one rule or policy line] kind/origin as &'static str || crates/forge-app/src/report/mod.rs:87  (owner)
+### rule run of an action that read its output  -- how an action's output becomes a rule run (unread failure, only warnings, Forge files)
+   owner    crates/forge-check/src/exec/action/check.rs:121  Judge::read [rule run of an action that read its output (unread failure, only warnings, Forge files)] 'ok: only warnings' note text literal || crates/forge-check/src/exec/action/check.rs:121 Judge::read (owner)
+   local    crates/forge-check/src/exec/action/check.rs:69  None [judging of a run enforcement's output]  || crates/forge-check/src/exec/action/check.rs:69  (local)
+### rule run outcome  -- what one rule run became (ran with candidates, or skipped)
+   owner    crates/forge-check/src/outcome.rs:88  None [what a rule run gave]  || crates/forge-check/src/outcome.rs:88  (owner)
+   owner    crates/forge-check/src/outcome.rs:101  None [rule run outcome]  || crates/forge-check/src/outcome.rs:101  (owner)
+   owner    crates/forge-check/src/outcome.rs:1  None [What one rule run became, and the candidates it gave: values, never a pass plus a note] module, 142 lines (c14 module map)
+### rules section  -- the rules and policies sections, their audits and what is not applicable
+   owner    crates/forge-app/src/report/sources/rules.rs:113  Sources::rules [rules section and counts]  || crates/forge-app/src/report/sources/rules.rs:113 Sources::rules (owner)
+   owner    crates/forge-app/src/report/sources/rules.rs:1  None [The rules and policies sections, their audits, and what is not applicable here] module, 266 lines (c14 module map)
+### run result as the session reads it  -- the summary of a finished run that the hook session keeps
+   owner    crates/forge-app/src/hook/runtime/checks.rs:84  summary [run result as the session reads it] re-derives where a rule's hint goes (after its last finding) || crates/forge-app/src/hook/runtime/checks.rs:84 summary (owner)
+   copy     crates/forge-check/src/run/finish.rs:115  
+   owner    crates/forge-app/src/hook/turn.rs:313  None [finished run as the session reads it]  || crates/forge-app/src/hook/turn.rs:313  (owner)
+   F DR2 smell crates/forge-app/src/hook/runtime/checks.rs:84 :: run result as the session reads it: re-derives where a rule's hint goes (after its last finding)
+### run status  -- the pass, fail, advice-only or not-run status a check run ends with
+   owner    crates/forge-check/src/policy.rs:236  RunPolicy::ends [status a run ends with]  || crates/forge-check/src/policy.rs:236 RunPolicy::ends (owner)
+   owner    crates/forge-check/src/settle.rs:112  Settlement::status [run status of a settlement] status itself owned here; downstream mappings of the status are separate copies (see exit_code) || crates/forge-check/src/settle.rs:112 Settlement::status (owner)
+   copy     crates/forge-app/src/check.rs:432  
+   copy     crates/forge-app/src/hook/runtime/checks.rs:84  
+   owner    crates/forge-check/src/policy.rs:162  None [run status] derive(Serialize) kebab-case gives advice-only; forge-app json writes 'pass' for it || crates/forge-check/src/policy.rs:162 RunStatus{Pass,Fail,AdviceOnly,NotRun} (owner)
+   copy     crates/forge-app/src/hook/turn.rs:302  crates/forge-app/src/hook/turn.rs:302 RunVerdict{Fails,Advises,Passes} via crates/forge-app/src/hook/runtime/checks.rs:85-89 (copy: NotRun folded into Passes)
+   F ERR smell crates/forge-check/src/policy.rs:162 :: ERR/DUP: the session re-types the run status and maps NotRun to Passes, so a run that could not run would be recorded as StopOutcome::Passed and let the agent s
+### separator of parts  -- the blank line joining parts of a request or context
+   owner    crates/forge-capabilities/src/triggers.rs:273  join [parts joined by a blank line] blank-line join decided here, in deliver (BLANK_LINE) and twice in session.rs
+   copy     crates/forge-capabilities/src/session.rs:127  
+   copy     crates/forge-capabilities/src/session.rs:54  crates/forge-capabilities/src/session.rs:54,127 "\n\n"
+   copy     crates/forge-capabilities/src/deliver.rs:135  
+   local    crates/forge-capabilities/src/triggers.rs:19  crates/forge-capabilities/src/triggers.rs:19,273 PART_SEPARATOR/join
+   local    crates/forge-capabilities/src/deliver.rs:19  crates/forge-capabilities/src/deliver.rs:19 BLANK_LINE
+   local    crates/forge-app/src/hook/decide/events.rs:32  crates/forge-app/src/hook/decide/events.rs:32 join (drops blank parts), :231 join_lines
+   M fam/g07:M69: now=none (four in forge-capabilities, one in forge-app) should=forge-core text (or one const in forge-capabilities)
+     diff: events::join drops whitespace-only parts, join_lines keeps them
+   F DUP drift crates/forge-capabilities/src/triggers.rs:19 :: The blank-line separator is decided four times in one crate: two named constants (PART_SEPARATOR, BLANK_LINE) and two bare literals in session.rs.
+### server as forge status shows it  -- a server's state and line as forge status shows it
+   local    crates/forge-app/src/report/text.rs:130  ServerLine::text [server line as text]  || crates/forge-app/src/report/text.rs:130 ServerLine::text (local)
+   owner    crates/forge-app/src/report/mod.rs:261  None [server line]  || crates/forge-app/src/report/mod.rs:261  (owner)
+   owner    crates/forge-services/src/start.rs:197  Starter::status [state forge status reports for a server] MCP servers never have a record, so always absent || crates/forge-services/src/start.rs:197 Starter::status (owner)
+   owner    crates/forge-services/src/start.rs:51  None [a server as forge status shows it]  || crates/forge-services/src/start.rs:51  (owner)
+### settlement of a run  -- the settled candidates of a run's rule runs and the status they give
+   owner    crates/forge-check/src/settle.rs:144  Dispositions::settle [settlement of rule runs] cap per rule run, ledger additions || crates/forge-check/src/settle.rs:144 Dispositions::settle (owner)
+   owner    crates/forge-check/src/settle.rs:89  None [settled candidate]  || crates/forge-check/src/settle.rs:89  (owner)
+   owner    crates/forge-check/src/settle.rs:98  None [settlement]  || crates/forge-check/src/settle.rs:98  (owner)
+### setups section  -- the setups section: open setups and declined include notes
+   owner    crates/forge-app/src/report/sources/machine.rs:112  Sources::setups [open setups and declined include notes] "add forge's include to {path}" written in both || crates/forge-app/src/report/sources/machine.rs:112 Sources::setups (owner)
+   copy     crates/forge-app/src/apply/round.rs:91  
+   owner    crates/forge-app/src/report/mod.rs:169  None [setups section]  || crates/forge-app/src/report/mod.rs:169  (owner)
+### severity of a finding  -- how bad a finding is (rule severity and finding severity, and the map between them)
+   owner    crates/forge-check/src/exec/mod.rs:370  rule_severity [severity of a rule's match before the run policy] AdviceInTurn read as Error here, weighed again in settle || crates/forge-check/src/exec/mod.rs:370 rule_severity (owner of rule->finding severity; AdviceInTurn read as Error, weighed again in set
+   copy     crates/forge-check/src/settle.rs:189  
+   copy     crates/forge-check/src/exec/action/code.rs:170  crates/forge-check/src/exec/action/code.rs:170 (inverse mapping core->sdk written inline)
+   owner    crates/forge-core/src/output.rs:17  None [weight of a finding]  || crates/forge-core/src/output.rs:17 Severity (owner)
+   copy     crates/forge-sdk/src/action.rs:27  crates/forge-sdk/src/action.rs:27 Severity (copy: identical mirror) + From at :35
+   local    crates/forge-tools/src/sdk.rs:156  crates/forge-tools/src/sdk.rs:156 (inverse mapping again)
+   local    crates/forge-packs/src/model/items.rs:126  crates/forge-packs/src/model/items.rs:126 rule Severity (Error, Advice, AdviceInTurn: a different concept)
+   M fam/g06:M14: now=forge-core output::Severity should=forge-core output::Severity (rule severity stays a pack-model enum, mapped in one function)
+     diff: sdk and core Severity identical today; three hand-written conversions between them
+### short form of a commit id  -- the short form of a commit id, as a run's base label
+   owner    crates/forge-sdk/src/action.rs:117  Base::label [label of a run's base in notes] short commit = 12 chars here, 7 chars in snapshot.rs || crates/forge-sdk/src/action.rs:117 Base::label (12 chars)
+   copy     crates/forge-app/src/hook/snapshot.rs:144  crates/forge-app/src/hook/snapshot.rs:144 detached head (7 chars)
+   M fam/g06:M50: now=none should=forge-core git (one short_rev with its length in policy)
+     diff: rev abcdef1234567890: base label 'HEAD (abcdef123456)'; SessionStart '(detached at abcdef1)'
+   F LIT smell crates/forge-sdk/src/action.rs:118 :: A commit is shortened to 12 characters in base labels and to 7 in the snapshot's detached-HEAD text; both bare numbers.
+### status entry by id  -- the entry of a status/report section by item id
+   owner    crates/forge-tests/src/fixtures.rs:156  status_entry [entry of a status section by id (asserted)]  || crates/forge-tests/src/fixtures.rs:156 status_entry || crates/forge-tests/src/fixtures.rs:156 delegate status_entry
+   test     crates/forge-tests/src/report.rs:63  entry [entry of a report section by id]  || crates/forge-tests/src/report.rs:63 entry || crates/forge-tests/src/report.rs:63 owner entry
+   test     crates/forge-tests/src/report.rs:72  find_id [first object with an id anywhere below a value] deep variant of entry() || crates/forge-tests/src/report.rs:72 find_id (deep) || crates/forge-tests/src/report.rs:72 owner find_id (deep)
+   copy     crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:70  capability_status [status entry of a capability] copy of fixtures::status_entry; differs: find_id (deep search) instead of report::entry || crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:70 capability_status (deep search) || crate
+   owner    crates/forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:290  
+   copy     crates/forge-tests/tests/forge/s06_tools/audit.rs:31  crates/forge-tests/tests/forge/s06_tools/audit.rs:31 copy eval_audit_is (by rule id)
+   copy     crates/forge-tests/tests/forge/s04_rules/rules/tool_keys.rs:27  crates/forge-tests/tests/forge/s04_rules/rules/tool_keys.rs:27 copy first_enforced
+   copy     crates/forge-tests/tests/forge/s04_rules/rules/fix_tests.rs:124  crates/forge-tests/tests/forge/s04_rules/rules/fix_tests.rs:124 copy inline enforcements[0]
+   M fam/g06:M72: now=forge-tests report::entry should=forge-tests report::entry
+     diff: capability_status searches the whole JSON; status_entry one section
+   M fam/g10:M34: now=crates/forge-tests/src/report.rs:63 entry should=forge-tests harness (crates/forge-tests/src): report::entry (exact) and report::find_id (deep) with distinct names
+     diff: capability_status searches deep (find_id): an id nested anywhere matches; status_entry looks in the section only
+   F DUP smell crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:70 :: capability_status copies fixtures::status_entry but searches with find_id instead of report::entry; catalogues s05_105 inlines the find_id lookup.
+   F DUP smell crates/forge-tests/src/report.rs:72 :: A status entry is looked up in one section (entry) or anywhere in the JSON (find_id, which capability_status uses). The deep form can return an object of anothe
+### status line segment  -- Forge's segment of Claude Code's status line
+   owner    crates/forge-app/src/hook/statusline.rs:16  statusline [status line segment] parses Claude Code status line JSON outside host; dedupes by Note.subject which NoteStore never sets
+   copy     crates/forge-app/src/hook/decide/events.rs:93  
+   owner    crates/forge-app/src/hook/statusline.rs:1  None [`forge statusline`: the person's status line segment, from the session store and the notes file only; it never plans and] module, 47 lines (c14 module map)
+   F DOC smell None :: 
+   F INV7 smell crates/forge-app/src/hook/statusline.rs:18 :: Claude Code's status line JSON parsed outside the host module.
+   F DR7 smell crates/forge-app/src/hook/statusline.rs:35 :: Matches note kinds to compute the status.
+   F DOC smell ARCHITECTURE.md:42 :: forge-app: concept with no row in the Owns table nor in invariant 2: status line (hook/statusline.rs, 11.43).
+   F DR7 smell crates/forge-app/src/hook/statusline.rs:16 :: status line segment: parses Claude Code status line JSON outside host; dedupes by Note.subject which NoteStore never sets
+### stopped write message  -- the message when writing stopped
+   copy     crates/forge-tests/src/fixtures.rs:246  None [spec text: apply stopped] product text restated
+   local    crates/forge-apply/src/write.rs:34  crates/forge-apply/src/write.rs:36 WriteError::Stopped ('forge: stopped. ...')
+   copy     crates/forge-app/src/writing.rs:93  crates/forge-app/src/writing.rs:93 (copy: tells 'stopped. ...')
+   M fam/g06:M53: now=forge-apply WriteError::Stopped should=forge-apply WriteError::Stopped Display (without the 'forge: ' prefix, which the edge adds)
+     diff: if WriteError::Stopped is ever rendered through tell: 'forge: forge: stopped. ...'
+   F DUP drift crates/forge-apply/src/write.rs:34 :: WriteError::Stopped's text is re-spelled by forge-app instead of rendering the error.
+   note crates/forge-apply/src/write.rs:36 resolved to enum WriteError at crates/forge-apply/src/write.rs:34
+   note crates/forge-apply/src/write.rs:36 resolved to enum WriteError at crates/forge-apply/src/write.rs:34
+### subject of a note  -- the item a note is about and its id
+   owner    crates/forge-core/src/output.rs:221  NoteSubject::as_str [id of a note subject]  || crates/forge-core/src/output.rs:221 NoteSubject::as_str (owner)
+   glue     crates/forge-core/src/output.rs:232  NoteSubject::fmt [id of a note subject]  || crates/forge-core/src/output.rs:232 NoteSubject::fmt (glue)
+   glue     crates/forge-core/src/output.rs:238  NoteSubject::serialize [id of a note subject]  || crates/forge-core/src/output.rs:238 NoteSubject::serialize (glue)
+   owner    crates/forge-core/src/output.rs:299  Note::about [note about a subject]  || crates/forge-core/src/output.rs:299 Note::about (owner)
+   owner    crates/forge-core/src/output.rs:208  None [subject of a note]  || crates/forge-core/src/output.rs:208  (owner)
+### summary of what a process printed  -- the lines of a process output shown when it fails
+   owner    crates/forge-core/src/failure.rs:11  reason [reason a failed process gives] check.rs excerpt renders a run output as its FIRST N lines and "(it printed nothing)"; reason keeps the LAST 5 and "it printed nothing" || crates/forge-core/src/failure.rs:11 reason (owner: declared lines, else LAST 5 non
+   owner    crates/forge-core/src/failure.rs:4  None [lines a failure shows] excerpt_lines of PhaseTraits is the other count for run output || crates/forge-core/src/failure.rs:4  (owner)
+   copy     crates/forge-check/src/policy.rs:401  
+   owner    crates/forge-core/src/failure.rs:6  None [declared error lines a failure shows]  || crates/forge-core/src/failure.rs:6  (owner)
+   copy     crates/forge-tools/src/audit.rs:63  crates/forge-tools/src/audit.rs:63 AuditStatus::unreadable (copy: FIRST 3 non-empty, ' / ', 'no output')
+   copy     crates/forge-tools/src/provided.rs:70  crates/forge-tools/src/provided.rs:70 items (copy: LAST non-empty line by position)
+   copy     crates/forge-tools/src/provision.rs:562  crates/forge-tools/src/provision.rs:562 install_package (copy: last stderr line, 'no error message')
+   delegate crates/forge-packs/src/model/support.rs:402  crates/forge-packs/src/model/support.rs:402 Errors::failure (delegate to reason)
+   M fam/g06:M10: now=forge-core failure::reason (06.73) should=forge-core failure::reason with the excerpt length as a parameter (PhaseTraits.excerpt_lines) and one empty text
+     diff: output 'banner\nerr1\nerr2' with nothing declared: reason -> 'banner | err1 | err2'; excerpt -> 'banner\nerr1\nerr2'; unreadable -> 'banner / err1 / err2'; provision/provided -> 'err2'
+     diff: empty output: 'it printed nothing' vs '(it printed nothing)' vs 'no output' vs 'no error message'
+   F DR13 smell crates/forge-tools/src/audit.rs:65 :: A behaviour number is a bare literal in logic, not a cell of RunPolicy, PhaseTraits or Budgets.
+   F DUP drift crates/forge-tools/src/audit.rs:63 :: Process-output summaries beside failure::reason: unreadable takes the first 3 lines ' / '-joined ('no output'); provided and install_package take the last line 
+   F DRIFT drift crates/forge-tools/src/audit.rs:63 :: SPECCODE drift: forge-tools/src/audit.rs:63 AuditStatus::unreadable writes the first 3 non-empty lines joined ' / ' ('no output' when empty), while spec 06-tool
+   note crates/forge-check/src/policy.rs:413 resolved to struct PhaseTraits at crates/forge-check/src/policy.rs:401
+### template with named values filled  -- a text template with its named placeholders filled
+   owner    crates/forge-check/src/exec/files/sets.rs:240  fact_data [{data[fact].key} placeholders filled]  || crates/forge-check/src/exec/files/sets.rs:240 fact_data (owner)
+   owner    crates/forge-check/src/exec/keys/ops.rs:150  render [says with its placeholders filled]  || crates/forge-check/src/exec/keys/ops.rs:150 render (owner)
+   local    crates/forge-check/src/exec/keys/ops.rs:154  fill [value of one placeholder of says]  || crates/forge-check/src/exec/keys/ops.rs:154 fill (local)
+   local    crates/forge-check/src/exec/pattern.rs:34  render [record placeholders rendered in a pattern or message]  || crates/forge-check/src/exec/pattern.rs:34 render (local)
+   copy     crates/forge-services/src/launch.rs:102  fill [template with named values filled] same as template::fill but with owned (String,String) pairs; app's mcp_entry fills by str::replace || crates/forge-services/src/launch.rs:102 delegate fill (owned pairs) || crates/forge-services/src/launch.rs:102 fill (
+   owner    crates/forge-core/src/template.rs:83  crates/forge-core/src/template.rs:83 owner fill || crates/forge-core/src/template.rs:83 fill (owner)
+   owner    crates/forge-app/src/servers.rs:405  crates/forge-app/src/servers.rs:405 mcp_entry (copy by str::replace, no template parsing)
+   owner    crates/forge-app/src/servers.rs:421  crates/forge-app/src/servers.rs:421 owner project_files || crates/forge-app/src/servers.rs:421 copy project_files ({name} replace, per-line {languages})
+   owner    crates/forge-tools/src/served.rs:247  crates/forge-tools/src/served.rs:247 owner filled || crates/forge-tools/src/served.rs:247 copy filled (lone placeholder inline)
+   copy     crates/forge-app/src/servers.rs:388  crates/forge-app/src/servers.rs:388 copy mcp_entry fold-replace
+   copy     crates/forge-services/src/types/config.rs:230  crates/forge-services/src/types/config.rs:230 copy lone_placeholder
+   M fam/g05:M36: now=crates/forge-core/src/template.rs:83 (fill/render/per_value) should=forge-core template
+     diff: replace-fold fills inside already-filled text in fold order (a runtime value holding '{package}' is filled again); template::fill fills once
+     diff: project_files repeats a '{languages}' line as '- <id>' items itself; template::per_value repeats a line filling the placeholder
+     diff: 'only one placeholder' decided twice (config.rs lone_placeholder, served.rs filled)
+   M fam/g06:M44: now=forge-core template::fill should=forge-core template::fill
+     diff: '{{x}}' with x=1: template::fill keeps '{x}' literal; str::replace('{x}') replaces inside '{{x}}' -> '{1}'
+   F DUP drift crates/forge-services/src/launch.rs:102 :: launch::fill is template::fill over owned pairs; the app's mcp_entry fills the same kind of start words with str::replace (no template parsing).
+   F VIS smell crates/forge-check/src/exec/keys/ops.rs:150 :: says with its placeholders filled
+### text cut to a character cap  -- a text cut to a cap of lines or characters
+   owner    crates/forge-app/src/hook/budgets.rs:17  TextCap::apply [text cut to a line and character cap] the 'chars' cap counts bytes (l.len()+1); keep_prompt and notification cut by chars: same cap kind, two units || crates/forge-app/src/hook/budgets.rs:17 TextCap::apply (counts BYTES as 'chars'; '(n more lin
+   owner    crates/forge-app/src/hook/turn.rs:264  keep_prompt [prompt cut to its cap] cuts by chars; TextCap cuts by bytes || crates/forge-app/src/hook/turn.rs:264 keep_prompt (chars)
+   copy     crates/forge-app/src/hook/decide/events.rs:216  crates/forge-app/src/hook/decide/events.rs:216 notification (chars, control chars removed)
+   owner    crates/forge-app/src/hook/budgets.rs:8  None [cap on text the agent reads] chars measured in bytes by apply || crates/forge-app/src/hook/budgets.rs:8  (owner)
+   copy     crates/forge-capabilities/src/digest.rs:156  first [first n characters of a text] chars().take(n) truncation re-written inline in several crates; no shared owner || crates/forge-capabilities/src/digest.rs:156 first (chars)
+   owner    crates/forge-app/src/hook/snapshot.rs:154  
+   owner    crates/forge-cli/src/tour.rs:774  fit [text cut to a width with ellipsis] audit::cut cuts to 60 with '...'; different width and marker || crates/forge-cli/src/tour.rs:774 fit (width, '…')
+   local    crates/forge-tools/src/audit.rs:95  cut [display cut of an audit test text] 60/57 bare numbers; pub but only used in audit.rs || crates/forge-tools/src/audit.rs:95 cut (60 chars, '...' after 57, newlines escaped)
+   local    crates/forge-app/src/hook/snapshot.rs:144  crates/forge-app/src/hook/snapshot.rs:144/154 commit lines and detached head (chars, bare 7)
+   M fam/g06:M9: now=none (TextCap::apply for agent text; 6 other cutters) should=forge-core text helper `cut(text, chars, marker)` counting chars; TextCap uses it
+     diff: text 'é'×4000 with chars cap 6000: TextCap counts 8000 bytes and cuts to ~3000 characters; keep_prompt keeps 4000
+     diff: one line of 7000 bytes under a 6000 cap: TextCap returns '\n(1 more lines)' (nothing of the text)
+     diff: 70-char text: audit::cut -> 57 chars + '...'; tour::fit(…,60) -> 59 chars + '…'
+   F NAME defect crates/forge-app/src/hook/budgets.rs:22 :: TextCap.chars is documented as characters but apply counts bytes (l.len()); keep_prompt and notification cap by chars. A single line longer than the cap empties
+   F DUP smell crates/forge-capabilities/src/digest.rs:156 :: Cutting a text to n characters is re-written inline in several crates, with no shared owner.
+   F DR13 smell crates/forge-check/src/functions/tests.rs:182 :: A behaviour number is a bare literal in logic, not a cell of RunPolicy, PhaseTraits or Budgets.
+   F DR13 smell crates/forge-sdk/src/types.rs:218 :: A behaviour number is a bare literal in logic, not a cell of RunPolicy, PhaseTraits or Budgets.
+   F DR13 smell crates/forge-tools/src/audit.rs:97 :: A behaviour number is a bare literal in logic, not a cell of RunPolicy, PhaseTraits or Budgets.
+   F LIT smell crates/forge-tools/src/audit.rs:95 :: display cut of an audit test text: 60/57 bare numbers; pub but only used in audit.rs
+### text given after an edit adds a catalogue entry  -- the text given when an edit adds a catalogue entry
+   owner    crates/forge-app/src/catalogue.rs:136  given_text [text given after an edit adds a catalogue entry] 'claude-forge' literal (PROGRAM); '.' for the root dir shown as elsewhere || crates/forge-app/src/catalogue.rs:136 given_text (owner)
+   copy     crates/forge-app/src/wiring.rs:193  
+   F LIT smell crates/forge-app/src/catalogue.rs:136 :: text given after an edit adds a catalogue entry: 'claude-forge' literal (PROGRAM); '.' for the root dir shown as elsewhere
+### text of a location  -- a location written as text or JSON
+   owner    crates/forge-core/src/output.rs:57  Location::fmt [text of a location]  || crates/forge-core/src/output.rs:57 Location::fmt (owner)
+   owner    crates/forge-core/src/output.rs:68  Location::serialize [json of a location]  || crates/forge-core/src/output.rs:68 Location::serialize (owner)
+### text of a skipped rule run  -- the note text a skipped rule run gives, per skip reason
+   copy     crates/forge-app/src/pack/judge.rs:234  skipped [text of a skipped rule run] invents Unmet(None)'s text outside Skip::note || crates/forge-app/src/pack/judge.rs:234 skipped (copy: invents 'skipped: its condition does not hold' for Unmet(None))
+   owner    crates/forge-check/src/outcome.rs:59  Skip::note [note of a skipped rule run] Skip variants carry prose Strings (CouldNotStart, DoesNotCompile, ByAction, Unserved) || crates/forge-check/src/outcome.rs:59 Skip::note (owner; Unmet(None) -> None)
+   owner    crates/forge-check/src/outcome.rs:37  None [why a rule run did not judge]  || crates/forge-check/src/outcome.rs:37  (owner)
+   copy     crates/forge-check/src/run/finish.rs:64  crates/forge-check/src/run/finish.rs:64 finish untyped grouping (copy: own NeedsTypeService text, note without subject)
+   M fam/g06:M18: now=forge-check Skip::note should=forge-check Skip::note (total: every Skip gives its text, Unmet(None) included)
+     diff: Skip::NeedsTypeService('down'): Skip::note -> 'not enforced: the type service is not available (down)' about the rule; finish -> 'not enforced: the type service is not available (down); the rules whose matches need it are not checked: r1, r2' about nothing; pack test shows the first
+     diff: Skip::Unmet(None): run -> no note; pack test -> 'skipped: its condition does not hold'
+   F DUP smell crates/forge-app/src/pack/judge.rs:237 :: Skip::note returns None for Unmet(None) and pack test writes that case's text itself.
+   F DUP drift crates/forge-check/src/run/finish.rs:64 :: finish groups NeedsTypeService skips with its own text; Skip::note has another text for the same skip.
+   F DR7 smell crates/forge-check/src/outcome.rs:59 :: note of a skipped rule run: Skip variants carry prose Strings (CouldNotStart, DoesNotCompile, ByAction, Unserved)
+   F DUP drift crates/forge-check/src/run/base.rs:69 :: DUP drift: forge-check/src/run/base.rs:69 a third fallback text for Skip::note == None: 'it did not run there' (judge.rs:237 says 'skipped: its condition does n
+### text of a unit  -- a unit as text in notes and logs
+   owner    crates/forge-model/src/units.rs:90  Unit::fmt [text of a unit]  || crates/forge-model/src/units.rs:90 Unit::fmt (owner)
+   local    crates/forge-services/src/types/service/host.rs:256  Host::label [how logs name a unit] empty unit = repository || crates/forge-services/src/types/service/host.rs:256 Host::label (local)
+   F DR4 smell crates/forge-services/src/types/service/host.rs:256 :: how logs name a unit: empty unit = repository
+### text of a version  -- a dependency or declared version as text (unreadable included)
+   glue     crates/forge-core/src/version.rs:67  Version::serialize [version as text] 
+   glue     crates/forge-core/src/version.rs:80  Version::fmt [version as text] 
+   owner    crates/forge-model/src/deps.rs:39  DepVersion::fmt [text of a dependency version] 'an unreadable version' also written by Declared::fmt || crates/forge-model/src/deps.rs:39 DepVersion::fmt ('an unreadable version')
+   copy     crates/forge-model/src/ports.rs:203  Declared::fmt [text of a declared version] 'an unreadable version' also in DepVersion::fmt || crates/forge-model/src/ports.rs:203 Declared::fmt ('an unreadable version' again)
+   owner    crates/forge-model/src/deps.rs:58  Dependency::shown [dependency version as a reason shows it]  || crates/forge-model/src/deps.rs:58 Dependency::shown (owner)
+   local    crates/forge-sdk/src/version.rs:44  crates/forge-sdk/src/version.rs:44 DepVersion::fmt ('unknown')
+   M fam/g06:M46: now=none should=forge-sdk DepVersion (the pack-facing type) used by forge-model
+     diff: unreadable version: forge-model -> 'an unreadable version'; forge-sdk -> 'unknown'
+   F DUP drift crates/forge-model/src/deps.rs:42 :: 'an unreadable version' written by DepVersion::fmt and Declared::fmt.
+### text of an open include setup  -- the text of an open include setup
+   local    crates/forge-app/src/report/sources/machine.rs:120  crates/forge-app/src/report/sources/machine.rs:120 setups ("add forge's include to {path}")
+   local    crates/forge-app/src/apply/round.rs:91  crates/forge-app/src/apply/round.rs:91 (same text written again)
+   M fam/g06:M23: now=none should=forge-apply setup (the proposal's own question/why text)
+     diff: Identical today
+   F DUP drift crates/forge-app/src/report/sources/machine.rs:120 :: "add forge's include to {path}" written in the report and in apply's question.
+### text without surrounding quotes  -- a text with its surrounding quotes removed
+   local    crates/forge-check/src/functions/tests.rs:94  unquote [text without surrounding quotes]  || crates/forge-check/src/functions/tests.rs:94 unquote
+   copy     crates/forge-extensions/src/typescript/prisma_drops.rs:199  crates/forge-extensions/src/typescript/prisma_drops.rs:199
+   M fam/g06:M58: now=none should=forge-core text helper
+     diff: not verified to differ
+### texts joined by a blank line  -- texts joined with a blank line or newline between them
+   owner    crates/forge-app/src/hook/decide/events.rs:32  join [texts joined by blank lines] drops blank parts; join_lines does not || crates/forge-app/src/hook/decide/events.rs:32 join (drops blank parts, '\n\n')
+   copy     crates/forge-app/src/hook/decide/events.rs:231  join_lines [texts joined by newline] keeps whitespace-only parts, join drops them || crates/forge-app/src/hook/decide/events.rs:231 join_lines (keeps whitespace-only parts, '\n')
+   copy     crates/forge-capabilities/src/triggers.rs:273  crates/forge-capabilities/src/triggers.rs:273 join + PART_SEPARATOR (keeps blank parts)
+   owner    crates/forge-capabilities/src/deliver.rs:19  None [separator of context parts]  || crates/forge-capabilities/src/deliver.rs:19 BLANK_LINE const + render:131
+   copy     crates/forge-capabilities/src/triggers.rs:19  None [separator of request parts]  || crates/forge-capabilities/src/triggers.rs:19 PART_SEPARATOR const
+   owner    crates/forge-capabilities/src/session.rs:54  crates/forge-capabilities/src/session.rs:54 after_compaction (bare "\n\n")
+   owner    crates/forge-capabilities/src/session.rs:127  crates/forge-capabilities/src/session.rs:127 trigger request join (bare "\n\n")
+   M fam/g06:M6: now=none should=forge-core text helper (one `join_parts`), or forge-capabilities triggers::join exported
+     diff: parts ["a", "  "]: events::join -> "a"; triggers::join -> "a\n\n  "; events::join_lines -> "a\n  "
+     diff: four separators of the same blank line in one crate (two named constants, two literals)
+   F DUP smell crates/forge-app/src/hook/decide/events.rs:231 :: join_lines and join differ in separator and in dropping blank parts.
+   F DUP drift crates/forge-capabilities/src/triggers.rs:19 :: Two consts of the same crate name the blank-line separator, and the rest of the code joins with a bare "\n\n".
+### tools section  -- the tools section: missing tools, versions, pins, replaced tool files
+   owner    crates/forge-app/src/report/sources/tools.rs:15  Sources::tools [tools section]  || crates/forge-app/src/report/sources/tools.rs:15 Sources::tools (owner)
+   local    crates/forge-app/src/report/text.rs:137  ToolsSection::text [tools section as text]  || crates/forge-app/src/report/text.rs:137 ToolsSection::text (local)
+   owner    crates/forge-app/src/report/mod.rs:237  None [tools section]  || crates/forge-app/src/report/mod.rs:237  (owner)
+   owner    crates/forge-app/src/report/sources/tools.rs:1  None [The tools section: missing tools, versions, pins, replaced tool files, and releases that leave rules not enforced] module, 100 lines (c14 module map)
+### tour step of a setup  -- a setup or proposal as a tour step
+   owner    crates/forge-app/src/apply/tour.rs:147  proposal_step [tour step of a proposal] tool name via rsplit('/') of setup id (id.last()); 'claude-forge' literal twice
+   copy     crates/forge-core/src/ids.rs:202  
+   local    crates/forge-app/src/apply/tour.rs:210  setup_step [tour step of a setup]  || crates/forge-app/src/apply/tour.rs:210 setup_step (local)
+   F LIT smell crates/forge-app/src/apply/tour.rs:147 :: tour step of a proposal: tool name via rsplit('/') of setup id (id.last()); 'claude-forge' literal twice
+### unified diff of two texts  -- a unified diff of two texts
+   owner    crates/forge-app/src/report/unified.rs:6  unified [unified diff of two texts]  || crates/forge-app/src/report/unified.rs:6 unified (owner)
+   owner    crates/forge-app/src/report/unified.rs:1  None [A unified diff of two texts, as `forge diff` shows a change] module, 16 lines (c14 module map)
+### version problem lines  -- Spec 06.42: the lines a tool version problem is shown as.
+   owner    crates/forge-tools/src/resolve.rs:682  ToolTable::version_lines [version problem lines of a table] re-words VersionUnreadable ('its version could not be read' vs Display 'the version of T could not be read')
+   copy     crates/forge-tools/src/resolve.rs:204  
+### what a job gave  -- the outcome one job of a run gives back (done or skipped)
+   local    crates/forge-check/src/exec/mod.rs:351  Done::of [done of a rule run]  || crates/forge-check/src/exec/mod.rs:351 Done::of (local)
+   local    crates/forge-check/src/exec/mod.rs:355  Done::skipped [done of a skip]  || crates/forge-check/src/exec/mod.rs:355 Done::skipped (local)
+   owner    crates/forge-check/src/exec/mod.rs:321  None [what a job gave]  || crates/forge-check/src/exec/mod.rs:321  (owner)
+### what becomes of findings only in unchanged files  -- the policy for findings only in unchanged files and its application
+   owner    crates/forge-check/src/run/finish.rs:164  elsewhere [fate of candidates only in unchanged files under the policy] 08.43/44 table; only_elsewhere predicate also in compare_with_base || crates/forge-check/src/run/finish.rs:164 elsewhere (owner)
+   copy     crates/forge-check/src/run/base.rs:54  
+   owner    crates/forge-check/src/policy.rs:128  None [what becomes of findings only in unchanged files] RunPolicy field type; built only in TriggerPolicy::policy, read only inside forge-check; re-exported pub from lib.rs:32-36 though no other crate names
+### what keeps a tool release from an operation (text)  -- the text of why a tool release cannot do an operation
+   copy     crates/forge-app/src/report/sources/tools.rs:70  Sources::cannot [what keeps a release from an operation (text)] Refusal/Unavailable Display minus the 'not enforced:' prefix || crates/forge-app/src/report/sources/tools.rs:70 cannot (copy without prefix)
+   owner    crates/forge-tools/src/ops.rs:98  
+   owner    crates/forge-tools/src/resolve.rs:207  
+   copy     crates/forge-app/src/report/sources/tools.rs:90  covered_line [no tool file covers a release (text)]  || crates/forge-app/src/report/sources/tools.rs:90 covered_line (copy: 'T V: no Forge tool file covers it (...)')
+   owner    crates/forge-model/src/plan.rs:158  SpanMiss::fmt [text of a span miss] wording drift: '{by} needs {from} and later' vs '{tool} {from} or later' || crates/forge-model/src/plan.rs:158 SpanMiss::fmt (same fact worded 'Forge covers O and later' / '{by} needs O and later' / 'needs T O or later')
+   owner    crates/forge-tools/src/ops.rs:95  crates/forge-tools/src/ops.rs:95 Refusal::fmt (owner: 'not enforced: T V cannot op (it needs T N or later)')
+   owner    crates/forge-tools/src/resolve.rs:190  crates/forge-tools/src/resolve.rs:190 Unavailable::fmt (owner: 'not enforced: no Forge tool file covers T V (Forge drives T O and later)')
+   copy     crates/forge-tools/src/resolve.rs:682  crates/forge-tools/src/resolve.rs:682 version_lines (copy: VersionUnreadable as 'T: its version could not be read' vs Display 'skipped: the version of T could not be read')
+   M fam/g06:M19: now=forge-tools Refusal/Unavailable Display should=forge-tools Refusal/Unavailable (one Display per variant, a prefix-free `reason()` for the report)
+     diff: NotCovered{ruff,0.1,Some(0.4)}: note -> 'not enforced: no Forge tool file covers ruff 0.1 (Forge drives ruff 0.4 and later)'; status tools -> 'ruff 0.1: no Forge tool file covers it (Forge drives ruff 0.4 and later)'; plan inactive -> 'the project's ruff is 0.1; Forge covers 0.4 and later'
+   F DUP drift crates/forge-app/src/report/sources/tools.rs:78 :: The Cannot and NotCovered sentences are the Display of Refusal/Unavailable minus the 'not enforced:' prefix, written again here.
+### where a finding is (location)  -- the location of a finding: path, line, column, whole file or nowhere
+   copy     crates/forge-check/src/exec/files.rs:219  located [finding of a files form placed at its path] same Location::line/file choice as finding_at || crates/forge-check/src/exec/files.rs:219 located (copy of finding_at's Location choice)
+   owner    crates/forge-check/src/exec/mod.rs:361  finding_at [finding at a path and line]  || crates/forge-check/src/exec/mod.rs:361 finding_at (owner of 'finding at path and optional line')
+   copy     crates/forge-check/src/exec/keys.rs:239  
+   copy     crates/forge-check/src/exec/keys.rs:225  
+   local    crates/forge-check/src/exec/files.rs:184  None [finding of a files form]  || crates/forge-check/src/exec/files.rs:184  (local)
+   owner    crates/forge-core/src/output.rs:45  Location::file [location of a whole file]  || crates/forge-core/src/output.rs:45 Location::file (owner)
+   owner    crates/forge-core/src/output.rs:50  Location::line [location at a line]  || crates/forge-core/src/output.rs:50 Location::line (owner)
+   owner    crates/forge-core/src/output.rs:105  Finding::at [finding at a location]  || crates/forge-core/src/output.rs:105 Finding::at (owner)
+   owner    crates/forge-core/src/output.rs:26  None [line and column]  || crates/forge-core/src/output.rs:26  (owner)
+   owner    crates/forge-core/src/output.rs:36  None [location of a finding]  || crates/forge-core/src/output.rs:36 Location (owner)
+   local    crates/forge-sdk/src/action.rs:429  crates/forge-sdk/src/action.rs:429 Location (unit-relative Line/File/Files/Nowhere: wire form)
+   local    crates/forge-check/src/exec/keys.rs:214  crates/forge-check/src/exec/keys.rs:214 unparsed / :230 finding (copies: Location built inline)
+   owner    crates/forge-extensions/src/support/mod.rs:226  crates/forge-extensions/src/support/mod.rs:226/235/241 Call::at_line/at_file/candidate (owner for pack code)
+   copy     crates/forge-check/src/functions/mod.rs:134  crates/forge-check/src/functions/mod.rs:134 at_file (copy of extensions at_file)
+   M fam/g06:M15: now=forge-core output::Location should=forge-core output::Location for findings; SDK candidate location stays a wire shape converted once
+     diff: Agree today: line -> Location::line, none -> Location::file; files.rs additionally allows no path (finding with no location)
+   F DUP smell crates/forge-check/src/exec/files.rs:219 :: Location::line/file choice re-done instead of finding_at.
+### whether a disposition is shown  -- whether a candidate's disposition is shown to a reader
+   owner    crates/forge-check/src/settle.rs:72  Disposition::shown [whether a disposition is shown] forge-app filters Disposition::Advice itself for its advice list || crates/forge-check/src/settle.rs:72 Disposition::shown (owner)
+   copy     crates/forge-app/src/check.rs:281  
+### whether a finding's path is in its rule's scope  -- whether a finding's path lies in the units its rule is placed in
+   owner    crates/forge-check/src/run/steps.rs:224  Check::settle [settlement of candidates] in_scope: path in no active unit of the rule -> in scope; absolute -> any unit (files_in_scope: ROOT only) || crates/forge-check/src/run/steps.rs:224 settle in_scope
+   copy     crates/forge-check/src/run/plan.rs:93  crates/forge-check/src/run/plan.rs:93 files_in_scope
+   copy     crates/forge-model/src/plan.rs:270  crates/forge-model/src/plan.rs:270 at_path
+   M fam/g06:M29: now=none (disposition's in_scope and the plan's files_in_scope) should=forge-model rule placement (one `in_scope(rule, path)` on the plan)
+     diff: path in a unit where the rule is inactive (rule active at root only, member pkg its own unit): in_scope -> true (at_path None -> is_none_or), files_in_scope would not give the file
+     diff: absolute path: in_scope -> any unit's scope; files_in_scope -> root unit only
+   F DUP defect crates/forge-check/src/run/steps.rs:227 :: Disposition's in_scope classifies paths differently from files_in_scope: a path in a unit where the rule is not active counts as in scope (at_path None -> is_no
+### whether a name occurs as a whole word  -- whether a name occurs as a whole word in a text
+   owner    crates/forge-check/src/exec/files/related.rs:44  has_word [whether a name is a whole word of a text] '$' is a word char there, not here: text '$foo' name 'foo' -> true here, false there || crates/forge-check/src/exec/files/related.rs:44 has_word (alnum + _) || crates/forge-check/src/exec/files/related.rs:44 
+   copy     crates/forge-extensions/src/support/text.rs:20  has_word [whether a whole word occurs in a text] '$foo' holds 'foo' for forge-check, not here || crates/forge-extensions/src/support/text.rs:20 has_word (copy)
+   copy     crates/forge-extensions/src/support/text.rs:11  occurrences [offsets of a whole word in a text]  || crates/forge-extensions/src/support/text.rs:11 occurrences (copy) || crates/forge-extensions/src/support/text.rs:11 occurrences/has_word ($ is a word char)
+   owner    crates/forge-extensions/src/support/text.rs:1  None [Small text helpers: repository paths, whole-word matches] module, 37 lines (c14 module map)
+   local    crates/forge-extensions/src/support/text.rs:6  crates/forge-extensions/src/support/text.rs:6/11/20 is_word/occurrences/has_word (alnum + _ + $)
+   local    crates/forge-ecosystems/src/lsp.rs:264  crates/forge-ecosystems/src/lsp.rs:264 is_word (ASCII)
+   test     crates/forge-packs/src/load/items/catalogue.rs:18  crates/forge-packs/src/load/items/catalogue.rs:18 (third word test)
+   M fam/g06:M36: now=none should=forge-core text helper (word chars as a parameter or one definition)
+     diff: text '$foo', name 'foo': forge-check -> true; extensions -> false
+   M fam/g09:M20: now=forge-extensions support/text.rs occurrences/has_word; forge-check files/related.rs has_word should=forge-sdk text helper (same identifier rule as above)
+     diff: name 'x' in text '$x': extensions -> not a whole word; forge-check related -> a whole word
+   F DUP drift crates/forge-check/src/exec/files/related.rs:44 :: Word-boundary test written three times with different word characters.
+   F DUP drift crates/forge-extensions/src/support/text.rs:20 :: Word-boundary match exists in three crates with different word characters: the extension counts '$' as a word char, forge-check's related does not.
+   F DUP drift crates/forge-ecosystems/src/lsp.rs:264 :: DUP: forge-ecosystems/src/lsp.rs:264 is_word(b, dollar) already parameterises the '$' choice that forge-check related.rs:45 and forge-extensions support/text.rs
+### whether a rule run counts as checked  -- whether a rule run counts as having checked its rule
+   copy     crates/forge-app/src/check.rs:286  ran [rules whose enforcements ran]  || crates/forge-app/src/check.rs:286 ran (copy: matches!(RuleRun::Ran(_)))
+   owner    crates/forge-check/src/outcome.rs:114  RuleRun::counts_as_checked [whether a rule run counts as checked] forge-app ran() re-tests matches!(RuleRun::Ran(_)) instead of RunResult.checked || crates/forge-check/src/outcome.rs:114 counts_as_checked (owner)
+   delegate crates/forge-check/src/run/finish.rs:78  crates/forge-check/src/run/finish.rs:78 checked set (delegate)
+   M fam/g06:M26: now=forge-check RuleRun::counts_as_checked (RunResult.checked) should=forge-check RunResult.checked
+     diff: Identical today
+   F DUP drift crates/forge-check/src/outcome.rs:114 :: forge-app's ran() re-tests matches!(RuleRun::Ran(_)) instead of reading RunResult.checked, which counts_as_checked already computes.
+### whether a run's candidates are only in unchanged files  -- whether every candidate of a run is in a file the change did not touch
+   local    crates/forge-check/src/run/finish.rs:167  crates/forge-check/src/run/finish.rs:167 elsewhere
+   local    crates/forge-check/src/run/base.rs:56  crates/forge-check/src/run/base.rs:56 compare_with_base
+   M fam/g06:M28: now=none should=forge-check (a method on the candidates, e.g. RunCandidates::only_elsewhere)
+     diff: Identical today (non-empty and all InUnchangedFile)
+   F DUP drift crates/forge-check/src/run/finish.rs:167 :: The 'only elsewhere' predicate is written twice (compare_with_base and elsewhere).
+### whether an accept entry holds a finding  -- whether an accept entry covers a finding
+   owner    crates/forge-model/src/decisions.rs:174  Accepts::holding [accept entry holding a finding]  || crates/forge-model/src/decisions.rs:174 Accepts::holding (owner)
+   owner    crates/forge-model/src/decisions.rs:181  holds [whether an accept entry holds a finding] accept_suggestion writes file: <path> as an unescaped glob and names only the location's path, while holds needs every related path || crates/forge-model/src/decisions.rs:181 holds (owner)
+   copy     crates/forge-app/src/check.rs:412  crates/forge-app/src/check.rs:412 accept_suggestion (copy of the entry shape: file = location path as a glob)
+   M fam/g06:M30: now=forge-model decisions::holds should=forge-model decisions (holds, plus `Accept::for_finding(&Finding)` producing an entry holds() accepts)
+     diff: finding at app/[slug]/page.tsx: suggested file: "app/[slug]/page.tsx" is a glob whose [slug] is a class: the entry does not hold the finding
+     diff: finding with a related location in another file: suggestion names only the location's path; holds needs every path to match
+   F DUP defect crates/forge-model/src/decisions.rs:181 :: The accept suggestion forge-app prints does not hold the finding by holds()' rules: it writes the path as an unescaped glob and names only the location, while h
+### whether an id is within an item (subtree)  -- whether an id is the item or below it
+   owner    crates/forge-core/src/ids.rs:253  crates/forge-core/src/ids.rs:253 PackId::is_within (owner)
+   copy     crates/forge-app/src/report/mod.rs:467  crates/forge-app/src/report/mod.rs:467 Report::about `is` (copy, '/' boundary)
+   copy     crates/forge-app/src/report/mod.rs:387  crates/forge-app/src/report/mod.rs:387 Section::about Packs (copy: ancestor test)
+   copy     crates/forge-app/src/report/mod.rs:401  crates/forge-app/src/report/mod.rs:401 Section::about Setups notes (copy WITHOUT boundary: starts_with(item))
+   copy     crates/forge-app/src/pack/test.rs:42  crates/forge-app/src/pack/test.rs:42 named (copy, '/' boundary)
+   copy     crates/forge-packs/src/load/checks.rs:364  crates/forge-packs/src/load/checks.rs:364 of_pack (copy, '/' boundary)
+   M fam/g06:M21: now=forge-core PackId::is_within should=forge-core ids (is_within on the id types / a str helper with the '/' boundary)
+     diff: setups python/ruff and python/ruff-include both declined: forge explain python/ruff lists python/ruff-include's notes (no '/' boundary); the other copies do not
+### whether status lists a pack as active  -- whether forge status lists a pack as active (test support)
+   test     crates/forge-tests/src/fixtures.rs:165  pack_active [whether status lists a pack as active] derives activeness from `active` and `why` fields of the JSON || crates/forge-tests/src/fixtures.rs:165 pack_active (test)
+   local    spec/02-packs.md:53  spec/02-packs.md:53 (02.16)
+   local    spec/03-conditions-and-facts.md:50  spec/03-conditions-and-facts.md:50 (03.11)
+   M fam/g12:M83: now=none (stated in 02.16, 03.11) should=spec item 03.11
+     diff: none found: same behaviour restated (text-compared)
+### whether the capability selector is on here  -- whether the capability selector is on here
+   local    crates/forge-app/src/report/sources/machine.rs:62  crates/forge-app/src/report/sources/machine.rs:62 capabilities
+   local    crates/forge-app/src/hook/runtime/mod.rs:149  crates/forge-app/src/hook/runtime/mod.rs:149
+   local    crates/forge-app/src/apply/ask.rs:82  crates/forge-app/src/apply/ask.rs:82
+   M fam/g06:M64: now=none should=forge-capabilities (one SelectorHere from config+consent+switch)
+     diff: unreadable selector configuration: status shows its error; the hook treats it as NoConsent (Off)
+   F DUP drift crates/forge-app/src/report/sources/machine.rs:62 :: Selector state is derived three times: an unreadable selector configuration shows its error in status but is treated as NoConsent by the hook; the FORGE_CAPABIL
+### whitespace collapsed  -- a text with runs of whitespace collapsed
+   local    crates/forge-app/src/hook/review.rs:60  squeeze [input with whitespace collapsed]  || crates/forge-app/src/hook/review.rs:60 squeeze
+   copy     crates/forge-check/src/exec/files/sets.rs:146  crates/forge-check/src/exec/files/sets.rs:146
+   M fam/g06:M57: now=none should=forge-core text helper
+     diff: not verified to differ
+   F DUP smell crates/forge-app/src/hook/review.rs:61 :: The same whitespace collapse is written in two crates.
+### whole days of a cooldown in a message  -- seconds of a cooldown as whole days in a message
+   owner    crates/forge-extensions/src/supply_chain/new_deps/mod.rs:189  days_half_even [whole days of seconds, half to even] PyPI rounds half to even, npm half up: same cooldown, different day counts || crates/forge-extensions/src/supply_chain/new_deps/mod.rs:189 days_half_even (PyPI)
+   copy     crates/forge-extensions/src/supply_chain/new_deps/mod.rs:199  days_half_up [whole days of seconds, half up]  || crates/forge-extensions/src/supply_chain/new_deps/mod.rs:199 days_half_up (npm)
+   M fam/g06:M42: now=none should=forge-extensions new_deps (one rounding)
+     diff: cooldown_seconds 216000 (2.5 days): PyPI 'less than 2 days ago', npm 'less than 3 days ago'
+   F DUP defect crates/forge-extensions/src/supply_chain/new_deps/mod.rs:189 :: The same cooldown is rendered in days by two roundings: PyPI half-to-even, npm half-up.
+### why a rule was not enforced  -- the reason a rule that ran was not enforced
+   owner    crates/forge-app/src/hook/runtime/checks.rs:118  enforced [rules not enforced and why] matches NoteKind::ForgeFailure; Skip variants re-sorted here || crates/forge-app/src/hook/runtime/checks.rs:118 enforced (owner)
+   copy     crates/forge-check/src/run/base.rs:69  
+   copy     crates/forge-check/src/run/finish.rs:42  
+   F DR7 smell crates/forge-app/src/hook/runtime/checks.rs:127 :: Matches a note kind to learn why a rule was not enforced.
+   F DR2 smell crates/forge-app/src/hook/runtime/checks.rs:118 :: rules not enforced and why: matches NoteKind::ForgeFailure; Skip variants re-sorted here
+### why an enforcement is not in effect  -- the reason an enforcement is not in effect in a unit
+   owner    crates/forge-app/src/report/sources/rules.rs:41  not_in_effect [why an enforcement is not in effect (text)]  || crates/forge-app/src/report/sources/rules.rs:41 not_in_effect (owner)
+   owner    crates/forge-app/src/report/sources/rules.rs:73  Sources::why_not_in [why an enforcement is not enforced in a unit] uses Enforcement::tools, which omits extension and {op:} tools || crates/forge-app/src/report/sources/rules.rs:73 why_not_in (uses Enforcement::tools, omits extension and {op:} tools)
+   copy     crates/forge-app/src/pack/project.rs:75  crates/forge-app/src/pack/project.rs:75
+   owner    crates/forge-model/src/plan.rs:125  None [why an enforcement is not in effect] 
+   local    crates/forge-app/src/report/sources/rules.rs:86  crates/forge-app/src/report/sources/rules.rs:86 Sources::enforcement (unsatisfied reason read from the tool spec, not AuditStatus::Unsatisfied)
+   M fam/g06:M62: now=forge-app report::sources::rules::why_not_in should=forge-model/forge-tools (one reason from Enforcement + ToolTable)
+     diff: unsatisfied audit whose tool spec has no audit text: reason falls to 'not active here' instead of the AuditStatus reason
+   F DUP smell crates/forge-app/src/report/sources/rules.rs:105 :: For an unsatisfied audit the reason is read from the tool spec's audit text instead of AuditStatus::Unsatisfied's own reason; if the spec has none it falls to '
+### why an item is inactive (text)  -- the text of why an item is inactive
+   copy     crates/forge-app/src/pack/judge.rs:36  inactive [why an item is inactive (text)] Condition says 'its pack's condition holds in no unit' (it is the item's own when); PackInactive worded differently from rules.rs:240 || crates/forge-app/src/pack/judge.rs:36 inactive
+   owner    crates/forge-app/src/report/sources/rules.rs:239  crates/forge-app/src/report/sources/rules.rs:239 not_applicable
+   owner    crates/forge-app/src/report/sources/machine.rs:94  crates/forge-app/src/report/sources/machine.rs:94 capabilities inactive
+   local    crates/forge-app/src/report/sources/mod.rs:131  crates/forge-app/src/report/sources/mod.rs:131 packs inactive (Inactive enum of activation)
+   M fam/g06:M17: now=none should=forge-model Inactivity (one Display, or one renderer fn in forge-app report) with the failing branch
+     diff: Inactivity::PackInactive(p): judge -> 'its pack p is not active'; rules.rs -> 'pack p is not active'; machine.rs -> omitted
+     diff: Inactivity::Condition: judge -> 'its pack's condition holds in no unit' (wrong: it is the item's own when); rules/machine/mod -> the failing branch via because(), fallback 'its condition does not hold'
+     diff: Inactivity::Replaced: judge -> 'items replacing it cover every unit'; rules.rs -> omitted; machine.rs -> 'replaced by X, Y'
+   F DOC defect crates/forge-app/src/pack/judge.rs:43 :: pack test explains Inactivity::Condition as the pack's condition, but the variant is the item's own `when` holding in none of its pack's units.
+   F DUP drift crates/forge-app/src/pack/judge.rs:36 :: Inactivity is turned into text in three places with different words (pack test, not_applicable, capabilities); the fallback 'its condition does not hold' is wri
+### words joined by spaces  -- words joined by spaces without quoting
+   local    crates/forge-guard/src/line/walk/run.rs:227  join_texts [words joined by spaces] unquoted join for nested text (eval arguments); differs from text_from by design
+   copy     crates/forge-guard/src/line/mod.rs:151  
+   copy     crates/forge-core/src/shell.rs:14  
+### {file} placeholder of files forms  -- the value of {file} and its siblings in files-form messages
+   local    crates/forge-check/src/exec/files/forbidden.rs:110  Check::vars [message values of a forbidden file ({file}, {original})] {file} is the repository path here; immutable and pair Each fill {file} with the unit-relative path || crates/forge-check/src/exec/files/forbidden.rs:110 vars (repository path)
+   copy     crates/forge-check/src/exec/files/immutable.rs:26  crates/forge-check/src/exec/files/immutable.rs:26 (unit-relative)
+   copy     crates/forge-check/src/exec/files/pair.rs:154  crates/forge-check/src/exec/files/pair.rs:154 report Each (unit-relative)
+   local    crates/forge-check/src/exec/files/related.rs:167  crates/forge-check/src/exec/files/related.rs:167 say (repository path)
+   local    crates/forge-check/src/exec/files/pair.rs:200  crates/forge-check/src/exec/files/pair.rs:200 companion ({file} unit-relative, {companion} repository path)
+   M fam/g06:M45: now=none should=forge-check exec::files (one `vars(f)` giving file as the repository path)
+     diff: rule placed in unit web, file web/a.ts: immutable '{file} was {what}' -> 'a.ts was modified'; forbidden -> 'web/a.ts ...'
+   F DUP defect crates/forge-check/src/exec/files/forbidden.rs:111 :: {file} is the repository path in forbidden and related, but the unit-relative path in immutable, pair report:each and companion (whose {companion} is a reposito
+### {name} template of a pack  -- a one-line {name} template a pack writes, as written and displayed
+   local    crates/forge-packs/src/model/values.rs:228  Template::as_str [template as written]  || crates/forge-packs/src/model/values.rs:228 Template::as_str (local)
+   glue     crates/forge-packs/src/model/values.rs:234  Template::fmt [display of a template]  || crates/forge-packs/src/model/values.rs:234 Template::fmt (glue)
+   owner    crates/forge-packs/src/model/values.rs:210  None [one-line text with placeholders]  || crates/forge-packs/src/model/values.rs:210  (owner)
+   owner    crates/forge-core/src/template.rs:1  None [`{name}` templates: the one reading and filling of every `{name}` a pack writes (an operation word, a message, a script,] module, 100 lines (c14 module map)
+   F DR1 drift crates/forge-core/src/template.rs:16 :: Templates stay String in the Catalog and parts() re-scans them at every fill (66 call sites in 23 product files). Placeholder names are matched as strings in at

@@ -1,0 +1,3077 @@
+{
+"where test as the type service's question": [
+"fam",
+"p1/p05.jsonl"
+],
+"forbid-with-where matches confirmed by the type service": [
+"fam",
+"p1/p05.jsonl"
+],
+"file uri of a path": [
+"fam",
+"p1/p07.jsonl"
+],
+"path of a file uri": [
+"fam",
+"fam-multi",
+"p1/p07.findings.jsonl",
+"p1/p07.jsonl"
+],
+"temporary directory": [
+"fam",
+"p1/p07.findings.jsonl",
+"p1/p07.jsonl"
+],
+"whether servers are switched off": [
+"fam",
+"fam-multi",
+"p1/p07.jsonl",
+"p1/p15.findings.jsonl"
+],
+"bytes percent-encoded in a file uri": [
+"fam",
+"p1/p07.jsonl"
+],
+"one Content-Length framed message read": [
+"p1/h17.findings.jsonl",
+"p1/h17.jsonl"
+],
+"LSP request answered within a wait": [
+"p1/h17.findings.jsonl",
+"p1/h17.jsonl"
+],
+"notifications an LSP client read": [
+"p1/h17.findings.jsonl"
+],
+"type service socket of the repository": [
+"p1/h17.findings.jsonl",
+"p1/h17.jsonl"
+],
+"settings entries and files of active servers": [
+"fam",
+"p1/p03.jsonl"
+],
+"a server's tools by kind": [
+"p1/p03.jsonl"
+],
+"a server as apply writes it": [
+"fam",
+"p1/p03.jsonl"
+],
+"paths a server tool call names": [
+"fam",
+"p1/p01.jsonl"
+],
+"kind of a server's tool": [
+"p1/p01.findings.jsonl",
+"p1/p01.jsonl"
+],
+"hooks' view of a tool's serve.mcp": [
+"p1/p01.jsonl"
+],
+"kind of a server tool call": [
+"fam",
+"p1/p01.jsonl"
+],
+"type errors port": [
+"fam",
+"p1/p01.jsonl"
+],
+"type service of a unit": [
+"fam",
+"p1/p01.findings.jsonl",
+"p1/p01.jsonl"
+],
+"type service told of the session": [
+"close/c07-err-1.findings.jsonl",
+"fam",
+"p1/p01.findings.jsonl",
+"p1/p01.jsonl"
+],
+"type service started and registered": [
+"p1/p01.findings.jsonl",
+"p1/p01.jsonl"
+],
+"language a type-service tool serves": [
+"p1/p01.findings.jsonl",
+"p1/p01.jsonl"
+],
+"units and languages whose type service judges files": [
+"p1/p01.findings.jsonl",
+"p1/p01.jsonl"
+],
+"new type errors after an edit": [
+"fam",
+"p1/p01.jsonl"
+],
+"refusal of a server's tools": [
+"fam",
+"p1/p01.jsonl"
+],
+"server as the hooks see it": [
+"p1/p01.jsonl"
+],
+"how a server's tool counts": [
+"fam",
+"p1/p01.jsonl"
+],
+"type service answer after an edit": [
+"fam",
+"p1/p01.jsonl"
+],
+"what the type service is told": [
+"fam",
+"p1/p01.jsonl"
+],
+"hook waits on the type service": [
+"fam",
+"p1/p01.findings.jsonl",
+"p1/p01.jsonl"
+],
+"whether the base can be shown to a served operation": [
+"fam",
+"p1/p06.jsonl"
+],
+"base texts of a change's files": [
+"p1/p06.findings.jsonl",
+"p1/p06.jsonl"
+],
+"one Content-Length framed message written": [
+"p1/h17.jsonl"
+],
+"LSP notification sent": [
+"p1/h17.jsonl"
+],
+"LSP initialize handshake": [
+"p1/h17.jsonl"
+],
+"LSP client process killed on drop": [
+"p1/h17.jsonl"
+],
+"forge serve started for one test": [
+"fam",
+"p1/h17.jsonl"
+],
+"process of a served command": [
+"fam",
+"p1/h17.jsonl"
+],
+"whether the server ended within a wait": [
+"fam",
+"p1/h17.jsonl"
+],
+"type service socket answering": [
+"fam",
+"p1/h17.jsonl"
+],
+"server stopped (TERM then KILL)": [
+"p1/h17.jsonl"
+],
+"JSON line exchange on a Unix socket": [
+"p1/h17.jsonl"
+],
+"LSP client of a Forge command": [
+"p1/h17.jsonl"
+],
+"start wait of a server": [
+"fam",
+"p1/h17.jsonl"
+],
+"forge serve for one test": [
+"fam",
+"p1/h17.jsonl"
+],
+"type services of a run": [
+"fam",
+"p1/p04.jsonl"
+],
+"verdicts of matches from the type service": [
+"p1/p04.jsonl"
+],
+"project's servers from a checker": [
+"fam",
+"p1/p00.jsonl"
+],
+"starting type services": [
+"p1/p00.jsonl"
+],
+"forge serve command": [
+"fam",
+"p1/p00.jsonl"
+],
+"project's servers prepared when asked": [
+"fam",
+"p1/p00.jsonl"
+],
+"type service configs of units": [
+"fam",
+"p1/p00.jsonl"
+],
+"MCP server config": [
+"p1/p00.jsonl"
+],
+"project facts of the servers": [
+"fam",
+"p1/p00.jsonl"
+],
+"starting type services that none answers": [
+"p1/p00.jsonl"
+],
+"how tools resolve in a unit for a server": [
+"fam",
+"p1/p00.jsonl"
+],
+"a unit's type service config": [
+"fam",
+"p1/p00.jsonl"
+],
+"LSP tools a type service relays": [
+"p1/p00.jsonl"
+],
+"an MCP server's config": [
+"p1/p00.jsonl"
+],
+"languages of an MCP server that hold here": [
+"p1/p00.findings.jsonl",
+"p1/p00.jsonl"
+],
+"active tools with an MCP server set up": [
+"p1/p00.jsonl"
+],
+"tools MCP servers run on": [
+"p1/p00.jsonl"
+],
+"MCP servers apply writes": [
+"p1/p00.jsonl"
+],
+"environment files of a unit as globs": [
+"fam",
+"fam-multi",
+"p1/p00.jsonl"
+],
+"directory of an installed package": [
+"fam",
+"p1/p00.jsonl"
+],
+"installed version of a package": [
+"p1/p00.jsonl"
+],
+"an MCP server's .mcp.json entry": [
+"close/c07-err-1.findings.jsonl",
+"p1/p00.findings.jsonl",
+"p1/p00.jsonl"
+],
+"an MCP server's project files": [
+"p1/p00.jsonl"
+],
+"forge types command": [
+"p1/p00.jsonl"
+],
+"servers read from the project when asked": [
+"fam",
+"p1/p00.jsonl"
+],
+"what a project's servers are prepared from": [
+"fam",
+"p1/p00.jsonl"
+],
+"type service socket of a case repository": [
+"p1/p02.jsonl"
+],
+"wait while a case's type service loads": [
+"p1/p02.findings.jsonl",
+"p1/p02.jsonl"
+],
+"changed case files told to the type service": [
+"fam",
+"p1/p02.jsonl"
+],
+"type service test project of a case": [
+"p1/p02.findings.jsonl",
+"p1/p02.jsonl"
+],
+"type services start unless closing": [
+"fam",
+"p1/p02.jsonl"
+],
+"whether the pack test is closing": [
+"fam",
+"p1/p02.jsonl"
+],
+"one case repository's type service stopped": [
+"fam",
+"p1/p02.jsonl"
+],
+"every started type service stopped": [
+"fam",
+"p1/p02.jsonl"
+],
+"started services closed on drop": [
+"fam",
+"p1/p02.jsonl"
+],
+"servers a project uses and their state": [
+"fam",
+"p1/p02.jsonl"
+],
+"type services a pack test started": [
+"fam",
+"p1/p02.jsonl"
+],
+"wait for a case type service to load": [
+"fam",
+"p1/p02.jsonl"
+],
+"whether a major version is in a range": [
+"fam",
+"fam-multi",
+"p1/p13.findings.jsonl"
+],
+"type service slot of a tool's server": [
+"fam",
+"fam-multi",
+"p1/p13.findings.jsonl",
+"p1/p13.jsonl"
+],
+"whether a path is a type server's watched file": [
+"fam",
+"fam-multi",
+"p1/p06.findings.jsonl"
+],
+"whether a tool operation is served": [
+"p1/p06.findings.jsonl"
+],
+"sink of a supervised child's stderr": [
+"fam",
+"p1/p15.jsonl"
+],
+"next message of a framed stream": [
+"p1/p15.jsonl"
+],
+"writing one message in a stream's framing": [
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"closing a child's input": [
+"fam",
+"p1/p15.jsonl"
+],
+"starting a supervised piped child": [
+"p1/p15.jsonl"
+],
+"whether a child has exited": [
+"fam",
+"p1/p15.jsonl"
+],
+"ending a child gracefully": [
+"p1/p15.jsonl"
+],
+"health of the server on a socket": [
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"stopping the server on a socket": [
+"fam",
+"fam-multi",
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"waiting for a socket to go away": [
+"p1/p15.jsonl"
+],
+"service error a lifecycle refusal is": [
+"p1/p15.jsonl"
+],
+"state-file error of a path": [
+"fam",
+"p1/p15.jsonl"
+],
+"a new absent supervisor": [
+"fam",
+"p1/p15.jsonl"
+],
+"lifecycle transition of a server": [
+"fam",
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"performing a supervisor's effects": [
+"fam",
+"p1/p15.jsonl"
+],
+"notes a supervisor kept": [
+"fam",
+"p1/p15.jsonl"
+],
+"restart or give-up of an exited ready server": [
+"fam",
+"p1/p15.jsonl"
+],
+"how notes name a server": [
+"fam",
+"fam-multi",
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"tool serving an MCP server": [
+"p1/p15.jsonl"
+],
+"a tool's MCP server section": [
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"MCP server configuration": [
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"starting an MCP server child": [
+"p1/p15.jsonl"
+],
+"stopping an MCP server child": [
+"p1/p15.jsonl"
+],
+"where an MCP proxy's notes go": [
+"p1/p15.jsonl"
+],
+"writing one line to Claude Code": [
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"error of a server that is not running": [
+"fam",
+"fam-multi",
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"Claude Code's stdin lines as events": [
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"id a server line answers": [
+"p1/p15.jsonl"
+],
+"handshake and in-flight calls of an MCP session": [
+"p1/p15.jsonl"
+],
+"whether a server line reaches Claude Code": [
+"p1/p15.jsonl"
+],
+"replaying the MCP handshake": [
+"p1/p15.jsonl"
+],
+"MCP server restart within a session": [
+"p1/p15.jsonl"
+],
+"MCP pass-through of a session": [
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"one Content-Length framed body": [
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"one Content-Length framed JSON message": [
+"p1/p15.jsonl"
+],
+"writing one Content-Length framed message": [
+"p1/p15.jsonl"
+],
+"writing one JSON line": [
+"fam",
+"fam-multi",
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"starting a language-server connection": [
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"sending a numbered language-server message": [
+"fam",
+"p1/p15.jsonl"
+],
+"whether a language server still runs": [
+"fam",
+"p1/p15.jsonl"
+],
+"stopping a language server": [
+"fam",
+"p1/p15.jsonl"
+],
+"a language-server request's pending answer": [
+"fam",
+"p1/p15.jsonl"
+],
+"sending a language-server notification": [
+"fam",
+"p1/p15.jsonl"
+],
+"hearing a language server's notifications": [
+"fam",
+"p1/p15.jsonl"
+],
+"starting a language client for pack code": [
+"fam",
+"p1/p15.jsonl"
+],
+"starter of a serve world": [
+"fam",
+"p1/p15.jsonl"
+],
+"place of a server in a serve world": [
+"fam",
+"p1/p15.jsonl"
+],
+"running a forge serve target": [
+"fam",
+"p1/p15.jsonl"
+],
+"state-file stem of a server": [
+"fam",
+"p1/p15.jsonl"
+],
+"forge serve words of a server": [
+"fam",
+"fam-multi",
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"display name of a server": [
+"fam",
+"p1/p15.jsonl"
+],
+"fingerprint of a server configuration": [
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"hex text of a fingerprint": [
+"fam",
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"display of a fingerprint": [
+"fam",
+"p1/p15.jsonl"
+],
+"opening a server log": [
+"fam",
+"p1/p15.jsonl"
+],
+"writing a server log line": [
+"fam",
+"p1/p15.jsonl"
+],
+"identity of a socket file": [
+"fam",
+"p1/p15.jsonl"
+],
+"binding a server socket once": [
+"fam",
+"p1/p15.jsonl"
+],
+"whether a bound socket is still ours": [
+"fam",
+"p1/p15.jsonl"
+],
+"whether a server's repository and socket remain": [
+"fam",
+"p1/p15.jsonl"
+],
+"releasing a bound socket": [
+"fam",
+"p1/p15.jsonl"
+],
+"address of a bound socket": [
+"fam",
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"one JSON-line call on a socket": [
+"fam",
+"fam-multi",
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"one JSON-line call waited in slices": [
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"one JSON-line call keeping the connection": [
+"p1/p15.jsonl"
+],
+"serving JSON-line requests on a connection": [
+"fam",
+"fam-multi",
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"starter spawning a server": [
+"fam",
+"p1/p15.jsonl"
+],
+"starter stopping a stale server": [
+"p1/p15.jsonl"
+],
+"starter's notes": [
+"fam",
+"p1/p15.jsonl"
+],
+"the World's starter": [
+"p1/p15.jsonl"
+],
+"ensuring the server with a fingerprint answers": [
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"starting a server detached under its lock": [
+"p1/p15.jsonl"
+],
+"type-service error of a call error": [
+"fam",
+"p1/p15.jsonl"
+],
+"a type-service client for a unit": [
+"fam",
+"p1/p15.jsonl"
+],
+"a request addressed to the client's unit": [
+"fam",
+"p1/p15.jsonl"
+],
+"raw answer to a type-service request": [
+"fam",
+"p1/p15.jsonl"
+],
+"a type-service answer with its failure typed": [
+"fam",
+"p1/p15.jsonl"
+],
+"type-service error of an answer's failure": [
+"fam",
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"loading a unit into the type service": [
+"fam",
+"p1/p15.jsonl"
+],
+"status of a unit in the type service": [
+"p1/p15.jsonl"
+],
+"registering a session with the type service": [
+"fam",
+"p1/p15.jsonl"
+],
+"holding the type service for a session": [
+"fam",
+"p1/p15.jsonl"
+],
+"unregistering a session": [
+"fam",
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"telling the type service files changed": [
+"fam",
+"p1/p15.jsonl"
+],
+"type verdicts of matches": [
+"p1/p15.jsonl"
+],
+"diagnostics a change added, asked": [
+"fam",
+"p1/p15.jsonl"
+],
+"served-operation diagnostics, asked": [
+"fam",
+"p1/p15.jsonl"
+],
+"restarting the type service's servers": [
+"fam",
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"stopping the type service": [
+"p1/p15.jsonl"
+],
+"timeout while a language loads": [
+"fam",
+"fam-multi",
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"ensuring a unit's type service": [
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"relaying stdio to the type service": [
+"p1/p15.jsonl"
+],
+"copying bytes between streams": [
+"fam",
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"a tool's type-service language": [
+"fam",
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"a unit's type service configuration": [
+"fam",
+"p1/p15.jsonl"
+],
+"configuration of one instance": [
+"p1/p15.jsonl"
+],
+"whether a diagnostic counts": [
+"p1/p15.jsonl"
+],
+"identity of a diagnostic without location": [
+"fam",
+"p1/p15.jsonl"
+],
+"diagnostics beyond the base, one for one": [
+"fam",
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"a failed type-service answer": [
+"fam",
+"p1/p15.jsonl"
+],
+"the repository's running type service": [
+"fam",
+"p1/p15.jsonl"
+],
+"socket serving a unit, looked up once": [
+"fam",
+"p1/p15.jsonl"
+],
+"whether the type service has a unit prepared": [
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"repository of the running servers": [
+"fam",
+"p1/p15.jsonl"
+],
+"whether a unit is served": [
+"fam",
+"p1/p15.jsonl"
+],
+"served answer within a deadline": [
+"p1/p15.jsonl"
+],
+"marking service activity": [
+"fam",
+"p1/p15.jsonl"
+],
+"status of a unit's or the service's servers": [
+"fam",
+"p1/p15.jsonl"
+],
+"accepting type-service connections": [
+"fam",
+"p1/p15.jsonl"
+],
+"answering a connection's JSON lines": [
+"p1/p15.jsonl"
+],
+"relaying an LSP client connection": [
+"p1/p15.jsonl"
+],
+"whether the asker closed its connection": [
+"fam",
+"p1/p15.jsonl"
+],
+"answer of a type-service request on its connection": [
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"opening a relayed document": [
+"fam",
+"p1/p15.jsonl"
+],
+"applying a relayed document change": [
+"fam",
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"releasing a client's document": [
+"fam",
+"p1/p15.jsonl"
+],
+"documents a client has open": [
+"fam",
+"p1/p15.jsonl"
+],
+"every open document's text": [
+"fam",
+"p1/p15.jsonl"
+],
+"one LSP content change applied": [
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"byte offset of an LSP position": [
+"p1/p08.findings.jsonl",
+"p1/p08.jsonl",
+"p1/p14.findings.jsonl",
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"fingerprint of the type service": [
+"fam",
+"p1/p15.jsonl"
+],
+"serving the repository's type service": [
+"fam",
+"p1/p15.jsonl"
+],
+"host loop of the type service": [
+"fam",
+"p1/p15.jsonl"
+],
+"whether the type service ends (idle, orphan)": [
+"fam",
+"p1/p15.jsonl"
+],
+"handling one host job": [
+"p1/p15.jsonl"
+],
+"instance a request goes to": [
+"p1/p15.jsonl"
+],
+"configuration of a prepared unit": [
+"fam",
+"p1/p15.jsonl"
+],
+"instances a unit uses": [
+"close/c07-err-3.findings.jsonl",
+"fam",
+"p1/p15.jsonl"
+],
+"handing a job to an instance": [
+"fam",
+"p1/p15.jsonl"
+],
+"preparing units again when stale": [
+"fam",
+"p1/p15.jsonl"
+],
+"instances started and stopped to match units": [
+"fam",
+"p1/p15.jsonl"
+],
+"starting an instance thread": [
+"fam",
+"p1/p15.jsonl"
+],
+"what a changed file does to instances": [
+"p1/p15.jsonl"
+],
+"stopping every instance": [
+"fam",
+"p1/p15.jsonl"
+],
+"why a slot's server is not running": [
+"p1/p15.jsonl"
+],
+"now since the epoch": [
+"fam",
+"p1/p15.jsonl"
+],
+"instance loop": [
+"fam",
+"p1/p15.jsonl"
+],
+"handling one instance job": [
+"p1/p15.jsonl"
+],
+"starting a slot's configured servers": [
+"fam",
+"p1/p15.jsonl"
+],
+"publishing an instance's view": [
+"fam",
+"p1/p15.jsonl"
+],
+"an instance's note": [
+"fam",
+"p1/p15.jsonl"
+],
+"running server of a slot": [
+"p1/p15.jsonl"
+],
+"stepping a slot's supervisor": [
+"p1/p15.jsonl"
+],
+"starting a slot's server through its code": [
+"fam",
+"p1/p15.jsonl"
+],
+"stopping a slot's server": [
+"fam",
+"p1/p15.jsonl"
+],
+"stopping all slots": [
+"fam",
+"p1/p15.jsonl"
+],
+"preloading one file": [
+"fam",
+"p1/p15.jsonl"
+],
+"answer of an instance request": [
+"fam",
+"p1/p15.jsonl"
+],
+"why a slot's server is not the one named": [
+"p1/p15.jsonl"
+],
+"failure kind of an unavailable slot": [
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"what a changed file does to a slot": [
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"slot runtime spawn": [
+"fam",
+"p1/p15.jsonl"
+],
+"slot runtime stop": [
+"fam",
+"p1/p15.jsonl"
+],
+"slot runtime note": [
+"fam",
+"p1/p15.jsonl"
+],
+"type verdicts answered file by file": [
+"fam",
+"p1/p15.jsonl"
+],
+"failure answer of a server error": [
+"fam",
+"p1/p15.jsonl"
+],
+"writing a frame to a relayed client": [
+"fam",
+"p1/p15.jsonl"
+],
+"relayed client hearing notifications": [
+"p1/p15.jsonl"
+],
+"a relayed client connecting": [
+"fam",
+"p1/p15.jsonl"
+],
+"a relayed client leaving": [
+"fam",
+"p1/p15.jsonl"
+],
+"one relayed client message": [
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"a relayed client's initialize": [
+"p1/p15.jsonl"
+],
+"restarted server shown relayed documents": [
+"fam",
+"p1/p15.jsonl"
+],
+"whether a client is relayed to a slot": [
+"fam",
+"p1/p15.jsonl"
+],
+"showing a document to a slot's server": [
+"fam",
+"p1/p15.jsonl"
+],
+"a slot's LSP connection, started": [
+"p1/p15.jsonl"
+],
+"a slot's running LSP connection": [
+"p1/p15.jsonl"
+],
+"where a child's stderr goes": [
+"fam",
+"p1/p15.jsonl"
+],
+"how messages are delimited on a stream": [
+"fam",
+"p1/p15.jsonl"
+],
+"a child's shared input": [
+"fam",
+"p1/p15.jsonl"
+],
+"how a child is started": [
+"fam",
+"p1/p15.jsonl"
+],
+"a started supervised child": [
+"fam",
+"p1/p15.jsonl"
+],
+"a control request": [
+"fam",
+"p1/p15.jsonl"
+],
+"a server's ping answer": [
+"p1/p15.jsonl"
+],
+"a ping answer envelope": [
+"p1/p15.jsonl"
+],
+"why a server could not start or be reached": [
+"fam",
+"p1/p15.jsonl"
+],
+"why a socket call gave no answer": [
+"fam",
+"p1/p15.jsonl"
+],
+"lifecycle state of a server": [
+"fam",
+"p1/p15.jsonl"
+],
+"what happened to a server": [
+"close/c14-modules.findings.jsonl",
+"fam",
+"p1/p15.jsonl"
+],
+"what the runtime does after a step": [
+"fam",
+"p1/p15.jsonl"
+],
+"why a start is refused": [
+"fam",
+"p1/p15.jsonl"
+],
+"one server's lifecycle and restarts": [
+"fam",
+"p1/p15.jsonl"
+],
+"what performs a supervisor's effects": [
+"fam",
+"p1/p15.jsonl"
+],
+"supervision numbers": [
+"close/c11-spec.findings.jsonl",
+"fam",
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"client wait numbers": [
+"fam",
+"p1/p15.jsonl"
+],
+"the supervision table": [
+"fam",
+"p1/p15.jsonl"
+],
+"the clients' waits table": [
+"fam",
+"p1/p15.jsonl"
+],
+"pending answers by request id": [
+"fam",
+"p1/p15.jsonl"
+],
+"notification listeners": [
+"fam",
+"p1/p15.jsonl"
+],
+"what a language connection needs": [
+"fam",
+"p1/p15.jsonl"
+],
+"a language server process and its messages": [
+"fam",
+"p1/p15.jsonl"
+],
+"the LanguageClients port": [
+"p1/p15.jsonl"
+],
+"what each server runs with, from the root": [
+"fam",
+"p1/p15.jsonl"
+],
+"what forge serve needs from the root": [
+"fam",
+"p1/p15.jsonl"
+],
+"which server of a repository": [
+"fam",
+"p1/p15.jsonl"
+],
+"the type service's state-file stem": [
+"fam",
+"p1/p15.jsonl"
+],
+"what a server runs with, hashed": [
+"fam",
+"p1/p15.jsonl"
+],
+"a server's log": [
+"fam",
+"p1/p15.jsonl"
+],
+"longest socket path": [
+"p1/p15.jsonl"
+],
+"a socket this server bound": [
+"fam",
+"p1/p15.jsonl"
+],
+"what starting a server needs": [
+"fam",
+"p1/p15.jsonl"
+],
+"a server that answers": [
+"fam",
+"p1/p15.jsonl"
+],
+"a starter performing effects": [
+"fam",
+"p1/p15.jsonl"
+],
+"the {project} placeholder": [
+"p1/p15.jsonl"
+],
+"the root placeholder": [
+"fam",
+"p1/p15.jsonl"
+],
+"the {command} placeholder": [
+"fam",
+"p1/p15.jsonl"
+],
+"what an MCP server runs with": [
+"p1/p15.jsonl"
+],
+"what preparing an MCP server needs": [
+"p1/p15.jsonl"
+],
+"id of a replayed initialize": [
+"fam",
+"p1/p15.jsonl"
+],
+"what the MCP proxy needs": [
+"p1/p15.jsonl"
+],
+"an MCP proxy event": [
+"p1/p15.jsonl"
+],
+"proxy performing its server's effects": [
+"fam",
+"p1/p15.jsonl"
+],
+"handshake and in-flight calls of a session": [
+"fam",
+"p1/p15.jsonl"
+],
+"why the type service gave no answer": [
+"fam",
+"p1/p15.jsonl"
+],
+"a session's hold on the type service": [
+"fam",
+"p1/p15.jsonl"
+],
+"whether the service stays after a session left": [
+"fam",
+"p1/p15.jsonl"
+],
+"a type-service client for one unit": [
+"fam",
+"p1/p15.jsonl"
+],
+"a language server as resolved": [
+"fam",
+"p1/p15.jsonl"
+],
+"one language of a unit's type service": [
+"fam",
+"p1/p15.jsonl"
+],
+"what preparing a unit's service needs": [
+"fam",
+"p1/p15.jsonl"
+],
+"why preparing failed outright": [
+"fam",
+"p1/p15.jsonl"
+],
+"a type-service request for a unit": [
+"fam",
+"p1/p15.jsonl"
+],
+"a type-service request": [
+"fam",
+"p1/p15.jsonl"
+],
+"kind of a type-service failure": [
+"fam",
+"p1/p15.jsonl"
+],
+"the type service's status": [
+"p1/p15.jsonl"
+],
+"a type-service answer": [
+"fam",
+"p1/p15.jsonl"
+],
+"what the connections hand the host": [
+"fam",
+"p1/p15.jsonl"
+],
+"what an instance says of its server": [
+"fam",
+"p1/p15.jsonl"
+],
+"an instance's state as connections read it": [
+"fam",
+"p1/p15.jsonl"
+],
+"a unit as the host prepared it": [
+"fam",
+"p1/p15.jsonl"
+],
+"what connections share with the host": [
+"fam",
+"p1/p15.jsonl"
+],
+"one relayed document": [
+"fam",
+"p1/p15.jsonl"
+],
+"a slot's open documents": [
+"fam",
+"p1/p15.jsonl"
+],
+"prepared units or why not": [
+"fam",
+"p1/p15.jsonl"
+],
+"what the host needs from the World": [
+"p1/p15.jsonl"
+],
+"a running instance's handle": [
+"fam",
+"p1/p15.jsonl"
+],
+"the repository's type service host": [
+"fam",
+"p1/p15.jsonl"
+],
+"what an instance needs": [
+"fam",
+"p1/p15.jsonl"
+],
+"what the host hands an instance": [
+"fam",
+"p1/p15.jsonl"
+],
+"one language's server and lifecycle": [
+"fam",
+"p1/p15.jsonl"
+],
+"one instance of a server": [
+"fam",
+"p1/p15.findings.jsonl",
+"p1/p15.jsonl"
+],
+"an instance performing a slot's effects": [
+"fam",
+"p1/p15.jsonl"
+],
+"where a relayed client's messages go": [
+"fam",
+"p1/p15.jsonl"
+],
+"one relayed client": [
+"fam",
+"p1/p15.jsonl"
+],
+"relayed clients and their documents": [
+"fam",
+"p1/p15.jsonl"
+],
+"base copy written for a check": [
+"p1/p01.findings.jsonl"
+],
+"what a server is told when a file changed on disk": [
+"fam",
+"fam-multi",
+"p1/p14.findings.jsonl",
+"p1/p14.jsonl"
+],
+"text with LSP edits applied": [
+"p1/p14.findings.jsonl",
+"p1/p14.jsonl"
+],
+"JSON value as a list": [
+"fam",
+"fam-multi",
+"p1/p14.findings.jsonl",
+"p1/p14.jsonl"
+],
+"each file's pulled diagnostics": [
+"p1/p14.findings.jsonl",
+"p1/p14.jsonl"
+],
+"what a served operation asks": [
+"p1/p14.findings.jsonl",
+"p1/p14.jsonl"
+],
+"framing of messages to a server": [
+"fam",
+"p1/p14.findings.jsonl",
+"p1/p14.jsonl"
+],
+"formatting options of a served formatting ask": [
+"p1/p14.findings.jsonl"
+],
+"started, initialized language server": [
+"p1/p14.findings.jsonl",
+"p1/p14.jsonl"
+],
+"stopped language server": [
+"fam",
+"p1/p14.findings.jsonl",
+"p1/p14.jsonl"
+],
+"documented roles that the code does not have": [
+"p1/p14.findings.jsonl"
+],
+"name and version of a server": [
+"fam",
+"p1/p14.findings.jsonl",
+"p1/p14.jsonl"
+],
+"JSON-RPC message of a result or notification": [
+"p1/p14.findings.jsonl"
+],
+"identity hash of a text": [
+"p1/p14.findings.jsonl",
+"p1/p14.jsonl"
+],
+"served diagnostics of a type service's server": [
+"fam",
+"fam-multi",
+"p1/p08.findings.jsonl",
+"p1/p08.jsonl"
+],
+"LSP connection of a type service's server": [
+"p1/p08.jsonl"
+],
+"start of a language server with its syntax-error test": [
+"fam",
+"p1/p08.jsonl"
+],
+"request to a language server": [
+"fam",
+"p1/p08.jsonl"
+],
+"pull diagnostics request of a file": [
+"fam",
+"fam-multi",
+"p1/p08.findings.jsonl",
+"p1/p08.jsonl"
+],
+"LSP request at a position of a file": [
+"p1/p08.jsonl"
+],
+"name and version of a type service's server": [
+"fam",
+"p1/p08.jsonl"
+],
+"whether a server still runs": [
+"close/c06-items.rows.jsonl",
+"fam",
+"p1/p08.jsonl",
+"p1/p14.jsonl"
+],
+"stop of a server": [
+"fam",
+"p1/p08.jsonl"
+],
+"file shown to a server in memory": [
+"fam",
+"p1/p08.jsonl"
+],
+"whether a file was shown to a server": [
+"close/c06-items.rows.jsonl",
+"fam",
+"p1/p08.jsonl"
+],
+"server told a file changed on disk": [
+"fam",
+"p1/p08.jsonl",
+"p1/p14.jsonl"
+],
+"SDK diagnostics of a file from a language server": [
+"p1/p08.jsonl"
+],
+"syntax error positions of a file": [
+"fam",
+"p1/p08.jsonl"
+],
+"declaration locations a server gives at a position": [
+"fam",
+"p1/p08.jsonl"
+],
+"LSP JSON of a position": [
+"p1/p08.jsonl"
+],
+"position from LSP JSON": [
+"p1/p08.jsonl"
+],
+"LSP position of a byte offset": [
+"p1/p08.jsonl"
+],
+"UTF-16 offset of a byte offset": [
+"p1/p08.jsonl"
+],
+"value as a list": [
+"p1/p08.findings.jsonl",
+"p1/p08.jsonl"
+],
+"SDK diagnostic of an LSP diagnostic": [
+"p1/p08.findings.jsonl",
+"p1/p08.jsonl"
+],
+"start of the ty type service": [
+"fam",
+"p1/p08.findings.jsonl",
+"p1/p08.jsonl"
+],
+"declaration a definition names (Python)": [
+"p1/p08.jsonl"
+],
+"whether an offset is inside a Python import": [
+"p1/p08.jsonl"
+],
+"a type question begins (Python)": [
+"p1/p08.jsonl"
+],
+"whether a file can see a package's types": [
+"fam",
+"p1/p08.jsonl"
+],
+"why packages cannot be imported where the server checks": [
+"fam",
+"p1/p08.jsonl"
+],
+"type definitions of expressions (Python)": [
+"p1/p08.findings.jsonl",
+"p1/p08.jsonl"
+],
+"declarations of a type and its supertypes (Python)": [
+"p1/p08.jsonl"
+],
+"whether a declaration says nothing of a type": [
+"fam",
+"p1/p08.jsonl"
+],
+"type definitions of bound ranges": [
+"p1/p08.jsonl"
+],
+"type definitions of ranges bound to probe names": [
+"fam",
+"p1/p08.jsonl"
+],
+"text with probe bindings": [
+"fam",
+"p1/p08.jsonl"
+],
+"byte offsets of the syntax errors of a shown text": [
+"fam",
+"fam-multi",
+"p1/p08.findings.jsonl",
+"p1/p08.jsonl"
+],
+"ranges whose binding alone adds syntax errors": [
+"fam",
+"p1/p08.jsonl"
+],
+"package and module of a declaration file (Python)": [
+"p1/p08.jsonl"
+],
+"library file's path under its import root": [
+"fam",
+"p1/p08.jsonl"
+],
+"typeshed file's path under its import root": [
+"fam",
+"p1/p08.jsonl"
+],
+"overlay binding each range to a fresh name (Python)": [
+"p1/p08.jsonl"
+],
+"start of the last name of a name expression": [
+"p1/p08.jsonl"
+],
+"declared name at a position (Python)": [
+"p1/p08.jsonl"
+],
+"a type question begins": [
+"fam",
+"p1/p08.jsonl"
+],
+"whether a name is called": [
+"fam",
+"p1/p08.jsonl"
+],
+"deprecated questions of a file": [
+"fam",
+"p1/p08.findings.jsonl",
+"p1/p08.jsonl"
+],
+"project of a file loaded": [
+"fam",
+"p1/p08.findings.jsonl",
+"p1/p08.jsonl"
+],
+"type service of a server": [
+"fam",
+"p1/p08.jsonl"
+],
+"file shown to a server as on disk": [
+"p1/p08.jsonl"
+],
+"what type questions find of ranges": [
+"fam",
+"p1/p08.jsonl"
+],
+"declarations locations name": [
+"fam",
+"p1/p08.jsonl"
+],
+"declarations each expression's last name refers to": [
+"fam",
+"p1/p08.jsonl"
+],
+"known-ness of found declarations": [
+"fam",
+"p1/p08.jsonl"
+],
+"server failure of a message": [
+"p1/p08.findings.jsonl",
+"p1/p08.jsonl"
+],
+"distinct ranges of items": [
+"fam",
+"p1/p08.jsonl"
+],
+"text with ranges wrapped": [
+"fam",
+"p1/p08.jsonl"
+],
+"server told of a changed file": [
+"close/c07-err-3.findings.jsonl",
+"p1/p08.findings.jsonl",
+"p1/p08.jsonl"
+],
+"answers of code questions grouped by file": [
+"fam",
+"p1/p08.jsonl"
+],
+"diagnostics of files with and without the change": [
+"fam",
+"p1/p08.jsonl"
+],
+"module separator of a language": [
+"fam",
+"p1/p08.jsonl"
+],
+"files to load once started": [
+"fam",
+"p1/p08.jsonl"
+],
+"packages a question is only about": [
+"fam",
+"p1/p08.jsonl"
+],
+"tsserver wire: line framing": [
+"fam",
+"p1/p08.jsonl"
+],
+"tsserver wire: request message": [
+"fam",
+"p1/p08.jsonl"
+],
+"tsserver wire: incoming answer": [
+"fam",
+"p1/p08.jsonl"
+],
+"LSP position of a tsserver location": [
+"p1/p08.jsonl"
+],
+"tsserver location of an LSP position": [
+"p1/p08.jsonl"
+],
+"declaration location of a tsserver span": [
+"fam",
+"p1/p08.jsonl"
+],
+"start of tsserver": [
+"p1/p08.jsonl"
+],
+"request to tsserver": [
+"fam",
+"p1/p08.jsonl"
+],
+"tsserver line/offset of a byte offset": [
+"fam",
+"p1/p08.jsonl"
+],
+"document sync to tsserver by changed span": [
+"p1/p08.jsonl"
+],
+"SDK diagnostics of a file from tsserver": [
+"p1/p08.jsonl"
+],
+"inlay hints of a range": [
+"close/c06-items.rows.jsonl",
+"fam",
+"p1/p08.jsonl"
+],
+"ranges of deprecated diagnostics": [
+"fam",
+"p1/p08.jsonl"
+],
+"whether a position is deprecated": [
+"fam",
+"p1/p08.jsonl"
+],
+"file adopted into a tsserver project": [
+"fam",
+"p1/p08.jsonl"
+],
+"start of the typescript type service": [
+"fam",
+"p1/p08.findings.jsonl",
+"p1/p08.jsonl"
+],
+"one source file per tsconfig project": [
+"fam",
+"p1/p08.jsonl"
+],
+"file adopted into a project": [
+"fam",
+"p1/p08.jsonl"
+],
+"declaration a definition names (TypeScript)": [
+"p1/p08.jsonl"
+],
+"whether an offset is in an import clause (TypeScript)": [
+"p1/p08.jsonl"
+],
+"type definitions of expressions (TypeScript)": [
+"p1/p08.jsonl"
+],
+"declarations of a type and its supertypes (TypeScript)": [
+"p1/p08.jsonl"
+],
+"overlay wrapping of a range (TypeScript)": [
+"p1/p08.jsonl"
+],
+"where a wrapped range's name is": [
+"p1/p08.jsonl"
+],
+"type definitions of wrapped ranges": [
+"fam",
+"p1/p08.jsonl"
+],
+"first range whose wrapping the parser rejects": [
+"fam",
+"p1/p08.jsonl"
+],
+"declaration file path without extension": [
+"fam",
+"p1/p08.jsonl"
+],
+"TypeScript lib file name": [
+"p1/p08.jsonl"
+],
+"package and module of a declaration file (TypeScript)": [
+"p1/p08.jsonl"
+],
+"names a declaration's type is made of": [
+"fam",
+"p1/p08.jsonl"
+],
+"declarations of an intersection's members from its inlay hint": [
+"fam",
+"p1/p08.jsonl"
+],
+"an answer to come from a server": [
+"fam",
+"p1/p08.jsonl"
+],
+"locations a request gives": [
+"fam",
+"p1/p08.jsonl"
+],
+"a type service's server whatever its protocol": [
+"fam",
+"p1/p08.jsonl"
+],
+"language server with its syntax-error test": [
+"fam",
+"p1/p08.findings.jsonl",
+"p1/p08.jsonl"
+],
+"LSP position": [
+"p1/p08.jsonl"
+],
+"declaration location as a server answers it": [
+"fam",
+"p1/p08.jsonl"
+],
+"one question's metavariable range": [
+"fam",
+"p1/p08.jsonl"
+],
+"what a language adds to the type server skeleton": [
+"fam",
+"p1/p08.jsonl"
+],
+"a language's server and what it was shown": [
+"p1/p08.jsonl"
+],
+"type-service code ty": [
+"fam",
+"p1/p08.jsonl"
+],
+"ty server's language state": [
+"fam",
+"p1/p08.jsonl"
+],
+"in-memory module packages are imported in": [
+"fam",
+"p1/p08.jsonl"
+],
+"syntax errors and type definitions of a shown text": [
+"fam",
+"p1/p08.jsonl"
+],
+"probe ask result": [
+"fam",
+"p1/p08.jsonl"
+],
+"tsserver wire": [
+"fam",
+"p1/p08.jsonl"
+],
+"tsserver connection and shown texts": [
+"p1/p08.jsonl"
+],
+"type-service code typescript": [
+"fam",
+"p1/p08.jsonl"
+],
+"inlay hint": [
+"fam",
+"p1/p08.jsonl"
+],
+"what the TS service asks beyond both languages": [
+"p1/p08.jsonl"
+],
+"TypeScript language state (deprecated codes)": [
+"p1/p08.jsonl"
+],
+"waiting by polling until a deadline": [
+"p1/p15.findings.jsonl"
+],
+"how notes name an MCP server": [
+"p1/p15.findings.jsonl"
+],
+"JSON-RPC message envelope": [
+"fam",
+"fam-multi",
+"p1/p15.findings.jsonl"
+],
+"kind of a JSON-RPC message": [
+"fam",
+"fam-multi",
+"p1/p15.findings.jsonl"
+],
+"waits capped by a deadline": [
+"fam",
+"fam-multi",
+"p1/p15.findings.jsonl"
+],
+"slot of a type server": [
+"p1/p15.findings.jsonl"
+],
+"unit of a type-service request": [
+"p1/p15.findings.jsonl"
+],
+"whether the type service is stopping": [
+"p1/p15.findings.jsonl"
+],
+"the crate's servers": [
+"p1/p15.findings.jsonl"
+],
+"type-service clients": [
+"p1/p15.findings.jsonl"
+],
+"crate-internal modules": [
+"p1/p15.findings.jsonl"
+],
+"a server's supervision record": [
+"p1/p15.findings.jsonl"
+],
+"a running server": [
+"p1/p15.findings.jsonl"
+],
+"whether a rule in a unit needs the type service": [
+"p1/p11.jsonl"
+],
+"tools whose type service a rule in a unit needs": [
+"p1/p11.findings.jsonl",
+"p1/p11.jsonl"
+],
+"unit directories whose type service a run loads": [
+"p1/p11.jsonl"
+],
+"what a server was shown": [
+"fam",
+"fam-multi",
+"p1/p08.findings.jsonl"
+],
+"which diagnostic severities count": [
+"fam",
+"fam-multi",
+"p1/p08.findings.jsonl"
+],
+"start of a server: name and failure": [
+"p1/p08.findings.jsonl"
+],
+"SDK diagnostic of a tsserver diagnostic": [
+"p1/p08.findings.jsonl"
+],
+"module an unresolved-import line names": [
+"p1/p08.findings.jsonl"
+],
+"fresh binding name of a range": [
+"fam",
+"fam-multi",
+"p1/p08.findings.jsonl"
+],
+"declarations of a type and its supertypes": [
+"fam",
+"fam-multi",
+"p1/p08.findings.jsonl"
+],
+"whether an operation is answered by its server": [
+"fam",
+"fam-multi",
+"p1/p12.findings.jsonl",
+"p1/p12.jsonl"
+],
+"tools whose server answers an enforcement's operations": [
+"p1/p13.jsonl"
+],
+"whether an enforcement asks the type service": [
+"p1/p13.jsonl"
+],
+"whether a served ask goes file by file": [
+"fam",
+"p1/p13.jsonl"
+],
+"whether an installed package version satisfies a major range": [
+"p1/p13.jsonl"
+],
+"platform names of their file form": [
+"fam",
+"p1/p13.jsonl"
+],
+"release name of a Forge platform name": [
+"p1/p13.jsonl"
+],
+"launch candidate of its file form": [
+"fam",
+"p1/p13.jsonl"
+],
+"type server for a package major": [
+"fam",
+"p1/p13.jsonl"
+],
+"type server by name": [
+"fam",
+"p1/p13.jsonl"
+],
+"whether a major is in a range": [
+"p1/p13.jsonl"
+],
+"whether a major range is unbounded": [
+"fam",
+"p1/p13.jsonl"
+],
+"tools Forge provides an MCP language through": [
+"close/c07-err-3.ver.json",
+"p1/p13.jsonl"
+],
+"how a server answers an operation": [
+"fam",
+"p1/p13.jsonl"
+],
+"JSON a served operation writes": [
+"p1/p13.jsonl"
+],
+"LSP method a server is asked": [
+"p1/p13.jsonl"
+],
+"major condition on an installed package": [
+"p1/p13.jsonl"
+],
+"platform names with release names": [
+"fam",
+"p1/p13.jsonl"
+],
+"launch candidate": [
+"fam",
+"p1/p13.jsonl"
+],
+"what Forge serves from a tool": [
+"p1/p13.jsonl"
+],
+"type service language": [
+"fam",
+"p1/p13.jsonl"
+],
+"package type servers come from": [
+"fam",
+"p1/p13.jsonl"
+],
+"range of major versions": [
+"fam",
+"p1/p13.jsonl"
+],
+"folder a type server opens": [
+"fam",
+"p1/p13.jsonl"
+],
+"type server": [
+"fam",
+"p1/p13.jsonl"
+],
+"type service test project": [
+"fam",
+"p1/p13.jsonl"
+],
+"file of a type test project": [
+"fam",
+"p1/p13.jsonl"
+],
+"LSP relay languages": [
+"p1/p13.jsonl"
+],
+"file a server's templates name": [
+"fam",
+"p1/p13.jsonl"
+],
+"MCP server": [
+"p1/p13.jsonl"
+],
+"MCP server language": [
+"p1/p13.jsonl"
+],
+"who provides an MCP language server": [
+"p1/p13.jsonl"
+],
+"Forge-provided language server tools": [
+"p1/p13.jsonl"
+],
+"server-provided word": [
+"fam",
+"p1/p13.jsonl"
+],
+"how an MCP server starts": [
+"p1/p13.jsonl"
+],
+"MCP server home": [
+"p1/p13.jsonl"
+],
+"MCP settings section": [
+"p1/p13.jsonl"
+],
+"how other agent tools are treated": [
+"fam",
+"p1/p13.jsonl"
+],
+"MCP server tools as the agent sees them": [
+"p1/p13.jsonl"
+],
+"MCP tools refused": [
+"p1/p13.jsonl"
+],
+"what an MCP server conflicts with": [
+"p1/p13.jsonl"
+],
+"request sent to a language server": [
+"fam",
+"p1/p14.jsonl"
+],
+"notification sent to a language server": [
+"fam",
+"p1/p14.jsonl"
+],
+"listener of a server's notifications": [
+"fam",
+"p1/p14.jsonl"
+],
+"initialize answer of a server": [
+"fam",
+"p1/p14.jsonl"
+],
+"document shown to a server in memory": [
+"p1/p14.jsonl"
+],
+"document closed for a server": [
+"fam",
+"p1/p14.jsonl"
+],
+"document shown as it is on disk": [
+"p1/p14.jsonl"
+],
+"whether a document was shown": [
+"p1/p14.jsonl"
+],
+"diagnostics a served ask gives": [
+"fam",
+"p1/p14.jsonl"
+],
+"every file's diagnostics (workspace/diagnostic)": [
+"fam",
+"p1/p14.jsonl"
+],
+"text a server formats a file to": [
+"p1/p14.jsonl"
+],
+"refusal of a code question by a protocol-only server": [
+"fam",
+"p1/p14.jsonl"
+],
+"diagnostics a served operation asks": [
+"p1/p14.jsonl"
+],
+"module path separator of a server's language": [
+"fam",
+"p1/p14.jsonl"
+],
+"project loaded for a file": [
+"fam",
+"p1/p14.jsonl"
+],
+"LSP connection a client is relayed to": [
+"p1/p14.jsonl"
+],
+"served operation's files made absolute": [
+"fam",
+"p1/p14.jsonl"
+],
+"LSP language id of a path": [
+"p1/p14.jsonl"
+],
+"start of a types request": [
+"fam",
+"p1/p14.jsonl"
+],
+"served diagnostics of a server without serving": [
+"fam",
+"p1/p14.jsonl"
+],
+"files to preload": [
+"fam",
+"p1/p14.jsonl"
+],
+"debug text of a pending answer": [
+"fam",
+"p1/p14.jsonl"
+],
+"pending answer of a request": [
+"fam",
+"p1/p14.jsonl"
+],
+"answer of a pending request": [
+"fam",
+"p1/p14.jsonl"
+],
+"workspace folder object of a server": [
+"fam",
+"p1/p14.jsonl"
+],
+"answer to a server's own request": [
+"fam",
+"p1/p14.jsonl"
+],
+"JSON-RPC error answer": [
+"p1/p14.jsonl"
+],
+"JSON-RPC message of a request or notification": [
+"p1/p14.jsonl"
+],
+"what a JSON-RPC message from a server is": [
+"p1/p14.jsonl"
+],
+"started language server with shown documents": [
+"fam",
+"p1/p14.jsonl"
+],
+"changed file a diagnostics question names": [
+"fam",
+"p1/p14.jsonl"
+],
+"weight of a server diagnostic": [
+"fam",
+"p1/p14.jsonl"
+],
+"one server diagnostic": [
+"fam",
+"p1/p14.jsonl"
+],
+"a file's diagnostics now and at base": [
+"fam",
+"p1/p14.jsonl"
+],
+"server failure": [
+"fam",
+"p1/p14.jsonl"
+],
+"a language's server as the type service asks it": [
+"fam",
+"p1/p14.jsonl"
+],
+"file read as another text": [
+"fam",
+"p1/p14.jsonl"
+],
+"one file's served diagnostics": [
+"fam",
+"p1/p14.jsonl"
+],
+"the repository's running servers port": [
+"fam",
+"p1/p14.jsonl"
+],
+"how a server is started": [
+"fam",
+"p1/p14.jsonl"
+],
+"answer a server owes": [
+"fam",
+"p1/p14.jsonl"
+],
+"what a server message is": [
+"fam",
+"p1/p14.jsonl"
+],
+"how a server's messages are written and read": [
+"fam",
+"p1/p14.jsonl"
+],
+"LSP JSON-RPC wire": [
+"p1/p14.jsonl"
+],
+"started language server connection": [
+"fam",
+"p1/p14.jsonl"
+],
+"hearer of a server's notifications": [
+"fam",
+"p1/p14.jsonl"
+],
+"port opening language clients": [
+"fam",
+"p1/p14.jsonl"
+],
+"type-service start signature": [
+"fam",
+"p1/p14.jsonl"
+],
+"type-service code": [
+"fam",
+"p1/p14.jsonl"
+],
+"forbid-with-where matches": [
+"p1/p05.findings.jsonl"
+],
+"tools whose type service a rule needs": [
+"p1/p02.findings.jsonl"
+],
+"label of a server": [
+"p1/p02.findings.jsonl"
+],
+"first file matching a segment-glob path": [
+"close/c07-err-3.findings.jsonl",
+"p1/p16.jsonl"
+],
+"first available launch candidate": [
+"fam",
+"p1/p16.jsonl"
+],
+"launch of a tool candidate": [
+"fam",
+"p1/p16.jsonl"
+],
+"native candidate file for this machine": [
+"fam",
+"p1/p16.jsonl"
+],
+"script candidate launch": [
+"fam",
+"p1/p16.jsonl"
+],
+"output a server gives for an operation": [
+"fam",
+"p1/p16.jsonl"
+],
+"command-line output of a formatting answer": [
+"fam",
+"p1/p16.jsonl"
+],
+"files an operation lists": [
+"fam",
+"p1/p16.jsonl"
+],
+"command-line output of served diagnostics": [
+"p1/p16.jsonl"
+],
+"placeholder of a served diagnostic": [
+"fam",
+"p1/p16.jsonl"
+],
+"JSON template filled": [
+"p1/p16.jsonl"
+],
+"level word of an LSP diagnostic": [
+"p1/p16.jsonl"
+],
+"available launch candidate": [
+"fam",
+"p1/p16.jsonl"
+],
+"context of choosing a candidate": [
+"p1/p16.jsonl"
+],
+"reason no candidate is available": [
+"fam",
+"p1/p16.jsonl"
+],
+"time limit of a served ask": [
+"fam",
+"p1/p16.jsonl"
+],
+"placeholders of a served diagnostic": [
+"fam",
+"p1/p16.jsonl"
+],
+"served operations name a server of serve.types": [
+"fam",
+"p1/p12.jsonl"
+],
+"MCP tool name of a server": [
+"p1/p03.findings.jsonl"
+],
+"diagnostic of an LSP diagnostic": [
+"fam",
+"fam-multi",
+"p1/p16.findings.jsonl"
+],
+"whether a server has a file's current text": [
+"close/c05-unsure-b.findings.jsonl",
+"close/c05-unsure-b.rows.jsonl"
+],
+"public surface of forge-services": [
+"close/c08-api.findings.jsonl",
+"close/c08-api.rows.jsonl"
+],
+"A project's servers, prepared from its plan, in one place: what `forge serve` runs, the type services `forge check` star": [
+"close/c14-modules.rows.jsonl"
+],
+"`forge types <op>`: one question to the unit's running type service, JSON in and out": [
+"close/c14-modules.rows.jsonl"
+],
+"Whether a run has types, and their answers: the one owner of a run's type-service questions": [
+"close/c14-modules.rows.jsonl"
+],
+"`file://` URIs of paths, as language servers write them": [
+"close/c14-modules.rows.jsonl"
+],
+"A supervised child with piped standard streams (a language server, an MCP server), the one relay every server kind sits": [
+"close/c14-modules.rows.jsonl"
+],
+"The control requests every socket server answers, whatever its kind: `ping` (its health: process id and fingerprint, the": [
+"close/c14-modules.rows.jsonl"
+],
+"The crate's failures, typed until the edge renders them (ARCHITECTURE.md design rule 7)": [
+"close/c14-modules.rows.jsonl"
+],
+"Resolving what a server runs: launch candidates through the tool table, under the invocation's network policy": [
+"close/c14-modules.rows.jsonl"
+],
+"Layer 4 of Forge: supervised long-running servers: the type service per unit, which also serves the LSP clients relayed": [
+"close/c14-modules.rows.jsonl"
+],
+"The one supervision lifecycle every server follows, whatever its kind: a state enum and one transition function, Supervi": [
+"close/c14-modules.rows.jsonl"
+],
+"Starters of one server are serialised by an exclusive lock on a file; the system releases it when its holder exits, so a": [
+"close/c14-modules.rows.jsonl"
+],
+"`forge serve mcp <server>`: the MCP server a bundled tool's `serve.mcp` declares, for one Claude Code session": [
+"close/c14-modules.rows.jsonl"
+],
+"The pass-through between Claude Code and the MCP server: lines both ways, the server started again by its Supervisor whe": [
+"close/c14-modules.rows.jsonl"
+],
+"The numbers of supervision and of the clients' waits: policy, one table for every server kind": [
+"close/c14-modules.rows.jsonl"
+],
+"Messages to and from a language server: `Content-Length` framing, and a Connection that numbers requests, waits for thei": [
+"close/c14-modules.rows.jsonl"
+],
+"`forge serve <server>`: the one hidden command that runs every supervised server": [
+"close/c14-modules.rows.jsonl"
+],
+"Which server: its kind and name, where it lives on disk (socket, log, start lock, supervision record), the `forge serve`": [
+"close/c14-modules.rows.jsonl"
+],
+"A server's Unix socket: its address, binding it once, knowing whether it is still the server's own (an orphan stops), an": [
+"close/c14-modules.rows.jsonl"
+],
+"The starter side of a socket server (the type service): make sure the server with the wanted fingerprint answers, starti": [
+"close/c14-modules.rows.jsonl"
+],
+"Asking the type service for a unit: what forge-check, forge-hooks and `forge types` use": [
+"close/c14-modules.rows.jsonl"
+],
+"What a unit's type service runs with (TypesConfig), prepared from the tools whose `serve.types` the unit's active rules": [
+"close/c14-modules.rows.jsonl"
+],
+"The diagnostics a change added: a file's diagnostics now, less those its base copy already had": [
+"close/c14-modules.rows.jsonl"
+],
+"The type service: one per repository, on its socket, keeping each unit's servers running (one instance per server and fo": [
+"close/c14-modules.rows.jsonl"
+],
+"The repository's running type service, as every tool run reaches it: each unit's place in it looked up once (its socket": [
+"close/c14-modules.rows.jsonl"
+],
+"The service's socket: each connection served on a thread of its own, where `ping`, `register` and `unregister` are answe": [
+"close/c14-modules.rows.jsonl"
+],
+"The documents relayed clients have open: one text per document, open while any client has it open, each change applied t": [
+"close/c14-modules.rows.jsonl"
+],
+"The repository's type service: it prepares the units a request names, runs one instance of each server per folder on a t": [
+"close/c14-modules.rows.jsonl"
+],
+"`forge serve types`: the repository's type service": [
+"close/c14-modules.rows.jsonl"
+],
+"LSP clients relayed to a slot's server: an editor's or an MCP server's language client speaks to the very server the uni": [
+"close/c14-modules.rows.jsonl"
+],
+"max socket path length": [
+"close/c06-consts.rows.jsonl"
+],
+"type service state stem": [
+"close/c06-consts.rows.jsonl"
+],
+"next connection id": [
+"close/c06-consts.rows.jsonl"
+],
+"start.args project placeholder": [
+"close/c06-consts.findings.jsonl",
+"close/c06-consts.rows.jsonl"
+],
+"root placeholder": [
+"close/c06-consts.rows.jsonl"
+],
+"command placeholder": [
+"close/c06-consts.rows.jsonl"
+],
+"server supervision table": [
+"close/c06-consts.rows.jsonl"
+],
+"server client waits table": [
+"close/c06-consts.rows.jsonl"
+],
+"replayed initialize id": [
+"close/c06-consts.rows.jsonl"
+],
+"type errors an edit added": [
+"close/c06-items.rows.jsonl"
+],
+"a server's name and version": [
+"close/c06-items.rows.jsonl"
+],
+"stopping a server": [
+"close/c06-items.rows.jsonl"
+],
+"repository root of the running servers": [
+"close/c06-items.rows.jsonl"
+],
+"whether the running service has a unit prepared": [
+"close/c06-items.findings.jsonl",
+"close/c06-items.rows.jsonl"
+],
+"a served operation asked of a running server": [
+"close/c06-items.rows.jsonl"
+],
+"message written to a language server": [
+"close/c06-items.rows.jsonl"
+],
+"what a message from a server is": [
+"close/c06-items.rows.jsonl"
+],
+"whether a server connection still runs": [
+"close/c06-items.rows.jsonl"
+],
+"ending a server connection": [
+"close/c06-items.rows.jsonl"
+],
+"request sent to a server connection": [
+"close/c06-items.rows.jsonl"
+],
+"language-server client opened": [
+"close/c06-items.rows.jsonl"
+],
+"type service configuration prepared": [
+"close/c06-items.rows.jsonl"
+],
+"MCP server configuration prepared": [
+"close/c06-items.rows.jsonl"
+],
+"starting a supervised server": [
+"close/c06-items.rows.jsonl"
+],
+"stopping a supervised server": [
+"close/c06-items.rows.jsonl"
+],
+"declaration a definition names": [
+"close/c06-items.rows.jsonl"
+],
+"type and declared questions of one file": [
+"close/c06-items.rows.jsonl"
+],
+"text shown to a server in memory": [
+"close/c06-items.rows.jsonl"
+],
+"file changed on disk told to a server": [
+"close/c06-items.rows.jsonl"
+],
+"diagnostics of what a server has for a file": [
+"close/c06-items.rows.jsonl"
+],
+"syntax errors of what a server has": [
+"close/c06-items.rows.jsonl"
+],
+"ranges of diagnostics with given codes": [
+"close/c06-items.rows.jsonl"
+],
+"crate root of supervised servers": [
+"close/c06-items.rows.jsonl"
+],
+"server still loading": [
+"close/c09-errtypes.rows.jsonl"
+],
+"language server failed (stringified)": [
+"close/c09-errtypes.findings.jsonl",
+"close/c09-errtypes.rows.jsonl"
+],
+"servers switched off": [
+"close/c09-errtypes.rows.jsonl"
+],
+"server gave up after restarts": [
+"close/c09-errtypes.rows.jsonl"
+],
+"server did not start": [
+"close/c09-errtypes.findings.jsonl",
+"close/c09-errtypes.rows.jsonl"
+],
+"socket already served": [
+"close/c09-errtypes.rows.jsonl"
+],
+"socket not bound": [
+"close/c09-errtypes.rows.jsonl"
+],
+"start lock held": [
+"close/c09-errtypes.rows.jsonl"
+],
+"server not ready in time": [
+"close/c09-errtypes.rows.jsonl"
+],
+"process failure": [
+"close/c09-errtypes.rows.jsonl"
+],
+"repository unreadable": [
+"close/c09-errtypes.rows.jsonl"
+],
+"server name invalid": [
+"close/c09-errtypes.rows.jsonl"
+],
+"no bundled tool serves it": [
+"close/c09-errtypes.rows.jsonl"
+],
+"server executable unavailable": [
+"close/c09-errtypes.findings.jsonl",
+"close/c09-errtypes.rows.jsonl"
+],
+"server state file io failure": [
+"close/c09-errtypes.findings.jsonl",
+"close/c09-errtypes.rows.jsonl"
+],
+"socket call: nothing answers": [
+"close/c09-errtypes.rows.jsonl"
+],
+"socket call timed out": [
+"close/c09-errtypes.rows.jsonl"
+],
+"socket call closed": [
+"close/c09-errtypes.rows.jsonl"
+],
+"socket answer unreadable": [
+"close/c09-errtypes.rows.jsonl"
+],
+"type service failed": [
+"close/c09-errtypes.rows.jsonl"
+],
+"type service lacks the language": [
+"close/c09-errtypes.rows.jsonl"
+],
+"type service stopping": [
+"close/c09-errtypes.rows.jsonl"
+],
+"type service preparation failed": [
+"close/c09-errtypes.findings.jsonl",
+"close/c09-errtypes.rows.jsonl"
+],
+"syntax error positions of a file over LSP": [
+"close/c04-pairs.rows.jsonl"
+],
+"syntax error positions of a file over tsserver": [
+"close/c04-pairs.rows.jsonl"
+],
+"declaration locations a server gives at a position over LSP": [
+"close/c04-pairs.rows.jsonl"
+],
+"declaration locations a server gives at a position over tsserver": [
+"close/c04-pairs.rows.jsonl"
+],
+"server told a file changed on disk over tsserver": [
+"close/c04-pairs.rows.jsonl"
+],
+"server told a file changed on disk over LSP": [
+"close/c04-pairs.rows.jsonl"
+],
+"inlay hints of a range over LSP": [
+"close/c04-pairs.rows.jsonl"
+],
+"inlay hints of a range over tsserver": [
+"close/c04-pairs.rows.jsonl"
+],
+"ranges of deprecated diagnostics over LSP": [
+"close/c04-pairs.rows.jsonl"
+],
+"ranges of deprecated diagnostics over tsserver": [
+"close/c04-pairs.rows.jsonl"
+],
+"whether a position is deprecated over LSP": [
+"close/c04-pairs.rows.jsonl"
+],
+"whether a position is deprecated over tsserver": [
+"close/c04-pairs.rows.jsonl"
+],
+"relayed client's number": [
+"close/c12-conc.rows.jsonl"
+],
+"how long a server request is waited for": [
+"close/c06-adr.findings.jsonl",
+"close/c06-adr.rows.jsonl"
+],
+"type service socket": [
+"close/c06-files.findings.jsonl"
+],
+"server supervision lifecycle": [
+"close/c11-spec.findings.jsonl"
+],
+"start lock of a server": [
+"close/c11-spec.findings.jsonl",
+"fam",
+"fam-multi"
+],
+"server with another fingerprint": [
+"close/c11-spec.findings.jsonl"
+],
+"notes of a server's supervision": [
+"close/c11-spec.findings.jsonl"
+],
+"server fingerprint": [
+"close/c11-spec.findings.jsonl"
+],
+"server chosen for a language": [
+"close/c11-spec.findings.jsonl"
+],
+"restart on a type-environment file change": [
+"close/c11-spec.findings.jsonl"
+],
+"loading answer of a type question": [
+"close/c11-spec.findings.jsonl"
+],
+"relayed LSP client lifecycle messages": [
+"close/c11-spec.findings.jsonl"
+],
+"relay of client requests and server messages": [
+"close/c11-spec.findings.jsonl"
+],
+"forge serve mcp start": [
+"close/c11-spec.findings.jsonl"
+],
+"MCP server settings file": [
+"close/c11-spec.findings.jsonl",
+"close/c12-conc.findings.jsonl"
+],
+"MCP proxy restart": [
+"close/c11-spec.findings.jsonl"
+],
+"language of an MCP server holding": [
+"close/c11-spec.findings.jsonl"
+],
+"type-service code entry of a types section": [
+"close/c11-spec.findings.jsonl"
+],
+"launch of a type-service language": [
+"close/c07-err-3.findings.jsonl"
+],
+"diagnostics a running server gives for a served operation": [
+"close/c07-err-3.findings.jsonl"
+],
+"instance a unit's request goes to": [
+"close/c07-err-3.findings.jsonl"
+],
+"why a server did not start": [
+"close/c07-err-3.findings.jsonl"
+],
+"MCP settings of a language server Forge provides": [
+"close/c07-err-3.findings.jsonl"
+],
+"answer of the type service": [
+"close/c07-err-3.findings.jsonl",
+"close/c10-dr.findings.jsonl"
+],
+"start of the type service": [
+"close/c12-conc.findings.jsonl"
+],
+"supervision record update": [
+"close/c12-conc.findings.jsonl"
+],
+"server failure of an unreadable file": [
+"close/c05-unsure-b.findings.jsonl",
+"fam",
+"fam-multi"
+],
+"type service told of a session's units": [
+"close/c05-unsure-b.findings.jsonl"
+],
+"text of a server not ready in time": [
+"close/c05-unsure-b.findings.jsonl"
+],
+"whether expected codes are on in effective config": [
+"close/c07-err-1.findings.jsonl"
+],
+"module dependency direction in forge-services::types": [
+"close/c14-modules.findings.jsonl"
+],
+"module dependency direction in forge-services::(root)": [
+"close/c14-modules.findings.jsonl"
+],
+"modules of the type service": [
+"close/c14-modules.findings.jsonl"
+],
+"unresolved-import line of a type server": [
+"close/c10-dr.findings.jsonl"
+],
+"file a served tool's pattern names": [
+"close/c10-dr.findings.jsonl"
+],
+"files a lister operation names": [
+"close/c10-dr.findings.jsonl"
+],
+"monotonic clock read": [
+"close/c10-dr.findings.jsonl"
+],
+"failure of a library function": [
+"close/c10-dr.findings.jsonl"
+],
+"poll interval of a connection": [
+"close/c10-dr.findings.jsonl"
+],
+"socket call failure": [
+"close/c09-errtypes.findings.jsonl"
+],
+"server answers no served operation": [
+"close/c09-errtypes.findings.jsonl"
+],
+"name `Resolution` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"name `Running` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"name `unavailable` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"public path of an item of forge-services": [
+"close/c08-api.findings.jsonl"
+],
+"kind of a server's tool (read, edit, refused)": [
+"fam",
+"fam-multi"
+],
+"type service client of a unit": [
+"fam",
+"fam-multi"
+],
+"starting the type service under its lifecycle": [
+"fam",
+"fam-multi"
+],
+"whether a rule needs the type service, and which tools' servers": [
+"fam",
+"fam-multi"
+],
+"text of a file a server is shown": [
+"fam",
+"fam-multi"
+],
+"Content-Length framed message read": [
+"fam",
+"fam-multi"
+],
+"Content-Length framed message written": [
+"fam",
+"fam-multi"
+],
+"lsp initialize handshake": [
+"fam"
+],
+"lsp client process killed on drop": [
+"fam"
+],
+"server stopped (term then kill)": [
+"fam"
+],
+"place of a server on disk": [
+"fam",
+"fam-multi"
+],
+"lsp client of a forge command": [
+"fam"
+],
+"mcp server config": [
+"fam"
+],
+"MCP servers set up in a project": [
+"fam",
+"fam-multi"
+],
+"an mcp server's config": [
+"fam"
+],
+"languages of an mcp server that hold here": [
+"fam"
+],
+"tools mcp servers run on": [
+"fam"
+],
+"mcp servers apply writes": [
+"fam"
+],
+"installed version of a package from its manifest": [
+"fam",
+"fam-multi"
+],
+"MCP server's start arguments ({project} expansion)": [
+"fam",
+"fam-multi"
+],
+"template with named values filled": [
+"fam",
+"fam-multi"
+],
+"polling until a deadline": [
+"fam",
+"fam-multi"
+],
+"starting a supervised child for a server": [
+"fam",
+"fam-multi"
+],
+"health of a server on its socket (ping)": [
+"fam",
+"fam-multi"
+],
+"tool serving an mcp server": [
+"fam"
+],
+"MCP server section of a tool": [
+"fam",
+"fam-multi"
+],
+"stopping an mcp server child": [
+"fam"
+],
+"where an mcp proxy's notes go": [
+"fam"
+],
+"claude code's stdin lines as events": [
+"fam"
+],
+"whether a server line reaches claude code": [
+"fam"
+],
+"replaying the mcp handshake": [
+"fam"
+],
+"mcp server restart within a session": [
+"fam"
+],
+"mcp pass-through of a session": [
+"fam"
+],
+"hash of bytes as hex": [
+"fam",
+"fam-multi"
+],
+"the world's starter": [
+"fam"
+],
+"what a changed file does to the type service's servers": [
+"fam",
+"fam-multi"
+],
+"relaying an lsp client connection": [
+"fam"
+],
+"one lsp content change applied": [
+"fam"
+],
+"LSP position and its byte offset": [
+"fam",
+"fam-multi"
+],
+"failure of a request for a slot no server serves": [
+"fam",
+"fam-multi"
+],
+"a slot's lsp connection, started": [
+"fam"
+],
+"a slot's running lsp connection": [
+"fam"
+],
+"the languageclients port": [
+"fam"
+],
+"socket address of a server": [
+"fam",
+"fam-multi"
+],
+"what an mcp server runs with": [
+"fam"
+],
+"what preparing an mcp server needs": [
+"fam"
+],
+"what the mcp proxy needs": [
+"fam"
+],
+"an mcp proxy event": [
+"fam"
+],
+"what the host needs from the world": [
+"fam"
+],
+"lsp connection of a type service's server": [
+"fam"
+],
+"lsp request at a position of a file": [
+"fam"
+],
+"lsp json of a position": [
+"fam"
+],
+"declaration a definition names (python)": [
+"fam"
+],
+"whether an offset is inside a python import": [
+"fam"
+],
+"a type question begins (python)": [
+"fam"
+],
+"type definitions of expressions (python)": [
+"fam"
+],
+"declarations of a type and its supertypes (python)": [
+"fam"
+],
+"package and module of a declaration file (python)": [
+"fam"
+],
+"identifier character of a type-service language": [
+"fam",
+"fam-multi"
+],
+"name and version of a server, and its did-not-start failure": [
+"fam",
+"fam-multi"
+],
+"declaration a definition names (typescript)": [
+"fam"
+],
+"whether an offset is in an import clause (typescript)": [
+"fam"
+],
+"declarations of a type and its supertypes (typescript)": [
+"fam"
+],
+"typescript lib file name": [
+"fam"
+],
+"package and module of a declaration file (typescript)": [
+"fam"
+],
+"what the ts service asks beyond both languages": [
+"fam"
+],
+"typescript language state (deprecated codes)": [
+"fam"
+],
+"release name of a forge platform name": [
+"fam"
+],
+"tools forge provides an mcp language through": [
+"fam"
+],
+"json a served operation writes": [
+"fam"
+],
+"lsp method a server is asked": [
+"fam"
+],
+"what forge serves from a tool": [
+"fam"
+],
+"lsp relay languages": [
+"fam"
+],
+"mcp server": [
+"fam"
+],
+"mcp server language": [
+"fam"
+],
+"who provides an mcp language server": [
+"fam"
+],
+"forge-provided language server tools": [
+"fam"
+],
+"how an mcp server starts": [
+"fam"
+],
+"mcp server home": [
+"fam"
+],
+"mcp settings section": [
+"fam"
+],
+"mcp server tools as the agent sees them": [
+"fam"
+],
+"mcp tools refused": [
+"fam"
+],
+"what an mcp server conflicts with": [
+"fam"
+],
+"lsp connection a client is relayed to": [
+"fam"
+],
+"lsp language id of a path": [
+"fam"
+],
+"lsp json-rpc wire": [
+"fam"
+],
+"first file matching a one-segment glob path": [
+"fam",
+"fam-multi"
+],
+"how tools are found for a server": [
+"fam",
+"fam-multi"
+],
+"MCP tool name of a server tool": [
+"fam",
+"fam-multi"
+],
+"placeholder values of a pinned package": [
+"fam",
+"fam-multi"
+],
+"shell quoting of a word": [
+"fam",
+"fam-multi"
+],
+"lexical normal form of a path": [
+"fam",
+"fam-multi"
+],
+"files that restart a unit's servers": [
+"close/c13-perf.ver.json"
+],
+"length of a Content-Length framed body": [
+"close/c07-err-3.ver.json"
+],
+"rendering of a server start refusal": [
+"close/c09-errtypes.ver.json"
+],
+"socket bind failure": [
+"close/c09-errtypes.ver.json"
+],
+"type service answer (wire response)": [
+"fresh"
+],
+"type service stopping and asker gone answers": [
+"fresh"
+],
+"the service (supervision) lifecycle's record writers": [
+"fresh"
+],
+"how a language server is launched": [
+"fresh"
+],
+"lifecycle of a type service's server": [
+"fresh"
+],
+"did-not-start text of a language server": [
+"fresh"
+],
+"LSP methods of served asks": [
+"fresh"
+]
+}

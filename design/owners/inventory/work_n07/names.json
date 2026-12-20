@@ -1,0 +1,5329 @@
+{
+"test edits approved this turn": [
+"close/c04-pairs.findings.jsonl",
+"p1/p05.jsonl",
+"fam"
+],
+"whether the plan has a type check": [
+"close/c05-unsure-a.findings.jsonl",
+"p1/p01.findings.jsonl",
+"fam",
+"fam-multi"
+],
+"id of a call a snapshot collects": [
+"close/c05-unsure-a.findings.jsonl",
+"p1/p01.findings.jsonl",
+"p1/p01.jsonl",
+"fam",
+"fam-multi"
+],
+"crate description of forge-capabilities": [
+"close/c05-unsure-a.findings.jsonl"
+],
+"a pack's own name (last id segment)": [
+"close/c05-unsure-a.findings.jsonl",
+"close/c05-unsure-a.rows.jsonl"
+],
+"caller's role in the session": [
+"close/c05-unsure-a.findings.jsonl"
+],
+"performing one effect": [
+"close/c05-unsure-a.findings.jsonl"
+],
+"hook module public surface": [
+"close/c05-unsure-a.findings.jsonl"
+],
+"session id as a directory name": [
+"close/c05-unsure-a.findings.jsonl"
+],
+"digest of a first prompt": [
+"close/c05-unsure-a.findings.jsonl",
+"p1/p04.findings.jsonl",
+"p1/p04.jsonl",
+"fam"
+],
+"tree of a command line": [
+"close/c05-unsure-a.findings.jsonl"
+],
+"the guard's command models": [
+"close/c05-unsure-a.findings.jsonl"
+],
+"consent to the capability selector and its key": [
+"close/c05-unsure-a.findings.jsonl",
+"p1/p00.jsonl"
+],
+"behaviour state after a call": [
+"close/c05-unsure-a.findings.jsonl"
+],
+"command line that loads a capability": [
+"close/c05-unsure-a.findings.jsonl"
+],
+"paths a snapshot leaves out": [
+"close/c05-unsure-b.findings.jsonl"
+],
+"forge-failure note of a failure": [
+"close/c05-unsure-b.findings.jsonl",
+"fam",
+"fam-multi"
+],
+"line appended to a log file": [
+"close/c05-unsure-b.findings.jsonl",
+"close/c05-unsure-b.rows.jsonl"
+],
+"hook entry timeouts": [
+"close/c06-adr.findings.jsonl",
+"close/c06-adr.rows.jsonl",
+"p1/p01.findings.jsonl",
+"p1/p01.findings.jsonl"
+],
+"hook entry timeout": [
+"close/c06-consts.findings.jsonl"
+],
+"claude -p entrypoint": [
+"close/c06-consts.findings.jsonl",
+"close/c06-consts.rows.jsonl"
+],
+"Claude Code entrypoint values": [
+"close/c06-consts.findings.jsonl",
+"p1/p01.findings.jsonl"
+],
+"reviewer agent name": [
+"close/c06-consts.findings.jsonl",
+"p1/p02.findings.jsonl"
+],
+"session-start hook name": [
+"close/c06-consts.findings.jsonl"
+],
+"setup-only shell statements": [
+"close/c06-consts.findings.jsonl"
+],
+"selector prompt wording": [
+"close/c06-consts.findings.jsonl"
+],
+"Claude Code own prompt markers": [
+"close/c06-consts.findings.jsonl",
+"close/c06-consts.rows.jsonl"
+],
+"transcript records the digest skips": [
+"close/c06-consts.rows.jsonl",
+"p1/p02.jsonl",
+"fam"
+],
+"hook entries table": [
+"close/c06-consts.rows.jsonl"
+],
+"trigger entry hook name": [
+"close/c06-consts.rows.jsonl"
+],
+"trigger entry timeout": [
+"close/c06-consts.rows.jsonl",
+"p1/p02.jsonl",
+"fam"
+],
+"installer line of the not-installed message": [
+"close/c06-consts.rows.jsonl"
+],
+"Claude Code shell tool name": [
+"close/c06-consts.rows.jsonl"
+],
+"Claude Code non-file tools by kind": [
+"close/c06-consts.rows.jsonl"
+],
+"shell tool input command key": [
+"close/c06-consts.rows.jsonl"
+],
+"file tool input path keys": [
+"close/c06-consts.rows.jsonl",
+"p1/p02.jsonl",
+"fam"
+],
+"reviewer agent type name": [
+"close/c06-consts.rows.jsonl"
+],
+"exit code that wakes the agent": [
+"close/c06-consts.rows.jsonl"
+],
+"default session id": [
+"close/c06-consts.rows.jsonl"
+],
+"Claude Code streamed-input argv words": [
+"close/c06-consts.rows.jsonl"
+],
+"notes file name": [
+"close/c06-consts.rows.jsonl"
+],
+".forge output directories excluded from plan inputs": [
+"close/c06-consts.rows.jsonl"
+],
+"unattended session entrypoints": [
+"close/c06-consts.rows.jsonl"
+],
+"reviewer no-changes instruction text": [
+"close/c06-consts.rows.jsonl"
+],
+"reviewer time-up text": [
+"close/c06-consts.rows.jsonl"
+],
+"reviewer answer-recorded text": [
+"close/c06-consts.rows.jsonl"
+],
+"review retry text": [
+"close/c06-consts.rows.jsonl"
+],
+"reviewer no-messages text": [
+"close/c06-consts.rows.jsonl"
+],
+"reviewer answer shape text": [
+"close/c06-consts.rows.jsonl"
+],
+"pre-tool hook entry timeout": [
+"close/c06-consts.rows.jsonl"
+],
+"post-tool hook entry timeout": [
+"close/c06-consts.rows.jsonl"
+],
+"review margin under pre-tool timeout": [
+"close/c06-consts.rows.jsonl"
+],
+"seconds per hour": [
+"close/c06-consts.rows.jsonl"
+],
+"seconds per day": [
+"close/c06-consts.rows.jsonl"
+],
+"session budgets table": [
+"close/c06-consts.rows.jsonl",
+"p1/p01.jsonl",
+"fam"
+],
+"private directory mode": [
+"close/c06-consts.rows.jsonl"
+],
+"private file mode": [
+"close/c06-consts.rows.jsonl"
+],
+"terminals that read OSC 9": [
+"close/c06-consts.rows.jsonl"
+],
+"stop check shown-once note text": [
+"close/c06-consts.rows.jsonl"
+],
+"files that make a directory a project": [
+"close/c06-consts.rows.jsonl"
+],
+"type errors wake text": [
+"close/c06-consts.rows.jsonl"
+],
+"hook waits on a type service": [
+"close/c06-consts.rows.jsonl"
+],
+"session store dir of type-check base copies": [
+"close/c06-consts.rows.jsonl"
+],
+"attention notification text": [
+"close/c06-consts.rows.jsonl"
+],
+"internal files read refusal text": [
+"close/c06-consts.rows.jsonl"
+],
+"test-edit ask reason prefix": [
+"close/c06-consts.rows.jsonl"
+],
+"post-tool-types collect poll interval": [
+"close/c06-consts.rows.jsonl"
+],
+"ancestors looked at for streamed input": [
+"close/c06-consts.rows.jsonl",
+"p1/p01.jsonl",
+"fam"
+],
+"process lister program": [
+"close/c06-consts.rows.jsonl"
+],
+"process lister timeout": [
+"close/c06-consts.rows.jsonl"
+],
+"largest selector reply read": [
+"close/c06-consts.rows.jsonl"
+],
+"selector HTTP status OK": [
+"close/c06-consts.rows.jsonl"
+],
+"selector HTTP status unauthorized": [
+"close/c06-consts.rows.jsonl"
+],
+"selector HTTP status forbidden": [
+"close/c06-consts.rows.jsonl"
+],
+"selector HTTP status rate limited": [
+"close/c06-consts.rows.jsonl"
+],
+"selector HTTP status unavailable": [
+"close/c06-consts.rows.jsonl"
+],
+"selector HTTP status overloaded": [
+"close/c06-consts.rows.jsonl"
+],
+"selector prompt situation text": [
+"close/c06-consts.rows.jsonl"
+],
+"selector prompt task text": [
+"close/c06-consts.rows.jsonl"
+],
+"selector prompt true criterion": [
+"close/c06-consts.rows.jsonl"
+],
+"selector prompt false criterion": [
+"close/c06-consts.rows.jsonl"
+],
+"shipped selector configuration": [
+"close/c06-consts.rows.jsonl"
+],
+"shipped selector configuration name": [
+"close/c06-consts.rows.jsonl"
+],
+"capability log file mode": [
+"close/c06-consts.rows.jsonl"
+],
+"embedded triggers": [
+"close/c06-consts.rows.jsonl",
+"p1/p04.jsonl",
+"fam"
+],
+"embedded triggers name": [
+"close/c06-consts.rows.jsonl"
+],
+"separator of request parts": [
+"close/c06-consts.rows.jsonl"
+],
+"selector digest limits": [
+"close/c06-consts.rows.jsonl"
+],
+"on-demand capabilities heading": [
+"close/c06-consts.rows.jsonl"
+],
+"forge use subcommand name": [
+"close/c06-consts.rows.jsonl"
+],
+"separator of context parts": [
+"close/c06-consts.rows.jsonl"
+],
+"consent file name": [
+"close/c06-consts.rows.jsonl"
+],
+"selector key file name": [
+"close/c06-consts.rows.jsonl"
+],
+"selector store directory mode": [
+"close/c06-consts.rows.jsonl"
+],
+"selector store file mode": [
+"close/c06-consts.rows.jsonl"
+],
+"default capability threshold": [
+"close/c06-consts.rows.jsonl",
+"p1/p04.jsonl",
+"fam"
+],
+"permission path glob dialect": [
+"close/c06-consts.rows.jsonl"
+],
+"thread-local bash parser": [
+"close/c06-consts.rows.jsonl"
+],
+"guard deciders registry": [
+"close/c06-consts.rows.jsonl"
+],
+"bash nested script max depth": [
+"close/c06-consts.rows.jsonl"
+],
+"directory-changing commands": [
+"close/c06-consts.rows.jsonl"
+],
+"directory-forgetting command": [
+"close/c06-consts.rows.jsonl"
+],
+"echo command": [
+"close/c06-consts.rows.jsonl"
+],
+"variable-declaring commands": [
+"close/c06-consts.rows.jsonl"
+],
+"setup-only statements": [
+"close/c06-consts.rows.jsonl"
+],
+"definition of a command model": [
+"close/c06-files.findings.jsonl"
+],
+"gates of a capability": [
+"close/c06-files.findings.jsonl"
+],
+"test cases of a capability": [
+"close/c06-files.findings.jsonl"
+],
+"shipped capability selector configuration": [
+"close/c06-files.rows.jsonl",
+"close/c06-items.rows.jsonl"
+],
+"capability triggers": [
+"close/c06-files.rows.jsonl",
+"close/c06-items.rows.jsonl",
+"close/c13-perf.findings.jsonl",
+"p1/p04.jsonl",
+"fam"
+],
+"effects performed while a hook decides": [
+"close/c06-items.findings.jsonl"
+],
+"Claude Code tools of the agent kind": [
+"close/c06-items.findings.jsonl"
+],
+"behaviour state of a policy for the calling agent": [
+"close/c06-items.findings.jsonl",
+"close/c06-items.rows.jsonl"
+],
+"session plan of this level": [
+"close/c06-items.rows.jsonl"
+],
+"command line parsed with the command models": [
+"close/c06-items.rows.jsonl"
+],
+"every active policy's verdict on a call": [
+"close/c06-items.rows.jsonl"
+],
+"repository facts SessionStart gives": [
+"close/c06-items.rows.jsonl"
+],
+"after-edit run of repository files": [
+"close/c06-items.rows.jsonl"
+],
+"after-edit run of a file outside the repository": [
+"close/c06-items.rows.jsonl"
+],
+"turn-end run": [
+"close/c06-items.rows.jsonl"
+],
+"tests a change of a test file edits": [
+"close/c06-items.rows.jsonl"
+],
+"files a shell call changed, once collected": [
+"close/c06-items.rows.jsonl"
+],
+"whether Claude Code reads the session input as a stream": [
+"close/c06-items.rows.jsonl"
+],
+"what a call gives at the capability triggers": [
+"close/c06-items.rows.jsonl"
+],
+"capability loads a Bash line makes": [
+"close/c06-items.rows.jsonl"
+],
+"catalogues an edit gives": [
+"close/c06-items.rows.jsonl",
+"p1/p01.jsonl",
+"fam"
+],
+"whether a simple command only reads": [
+"close/c06-items.rows.jsonl"
+],
+"whether an option takes a value": [
+"close/c06-items.rows.jsonl"
+],
+"whether options may start with +": [
+"close/c06-items.rows.jsonl",
+"p1/p13.jsonl",
+"fam"
+],
+"whether short options cluster": [
+"close/c06-items.rows.jsonl",
+"p1/p13.jsonl",
+"fam"
+],
+"capability selector's values for statements": [
+"close/c06-items.rows.jsonl"
+],
+"trigger of a run the hook asks": [
+"close/c06-items.rows.jsonl"
+],
+"what a permission, guard or behaviour decides": [
+"close/c06-items.rows.jsonl"
+],
+"files part of a call matcher": [
+"close/c06-items.rows.jsonl"
+],
+"one counted kind of a behaviour": [
+"close/c06-items.rows.jsonl"
+],
+"a request a capability trigger made": [
+"close/c06-items.rows.jsonl"
+],
+"file shape of a command model's shell option": [
+"close/c06-items.rows.jsonl"
+],
+"crate root of capabilities": [
+"close/c06-items.rows.jsonl"
+],
+"crate root of the guard": [
+"close/c06-items.rows.jsonl"
+],
+"manager command for what an install would have done": [
+"close/c07-err-0.findings.jsonl",
+"p1/p10.jsonl",
+"fam"
+],
+"ephemeral finding for what a launcher was seen to run (installed check and message)": [
+"close/c07-err-0.findings.jsonl",
+"p1/p10.jsonl",
+"fam"
+],
+"envelope of hook stdin": [
+"close/c07-err-1.findings.jsonl",
+"p1/p02.jsonl"
+],
+"capability loads of a line": [
+"close/c07-err-1.findings.jsonl",
+"p1/p01.jsonl"
+],
+"public surface of forge-app": [
+"close/c08-api.findings.jsonl",
+"close/c08-api.findings.jsonl",
+"close/c08-api.findings.jsonl",
+"close/c08-api.findings.jsonl",
+"close/c08-api.findings.jsonl",
+"close/c08-api.findings.jsonl",
+"close/c08-api.findings.jsonl",
+"close/c08-api.findings.jsonl",
+"close/c08-api.rows.jsonl"
+],
+"public surface of forge-capabilities": [
+"close/c08-api.findings.jsonl",
+"close/c08-api.findings.jsonl",
+"close/c08-api.findings.jsonl",
+"close/c08-api.findings.jsonl",
+"close/c08-api.rows.jsonl",
+"close/c08-api.ver.json:missed"
+],
+"public surface of forge-guard": [
+"close/c08-api.findings.jsonl",
+"close/c08-api.findings.jsonl",
+"close/c08-api.findings.jsonl",
+"close/c08-api.rows.jsonl"
+],
+"name `Action` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"name `Context` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"name `Counts` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"name `Decision` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"name `Exit` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"name `Install` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"name `Level` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"name `Moment` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"name `Origin` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"name `Places` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"name `Question` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"name `Reason` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"name `Reply` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"name `Report` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"name `Request` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"name `Scope` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"name `Settings` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"name `Terminal` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"name `ToolCall` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"name `Trigger` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"name `Verdict` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"name `decide` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"name `diff` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"name `run` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"name `schemas` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"name `serve` across crates": [
+"close/c08-api.findings.jsonl"
+],
+"public path of an item of forge-app": [
+"close/c08-api.findings.jsonl"
+],
+"public path of an item of forge-capabilities": [
+"close/c08-api.findings.jsonl"
+],
+"public path of an item of forge-guard": [
+"close/c08-api.findings.jsonl"
+],
+"repository unreadable": [
+"close/c09-errtypes.findings.jsonl",
+"close/c09-errtypes.rows.jsonl"
+],
+"planning failure (stringified)": [
+"close/c09-errtypes.findings.jsonl",
+"close/c09-errtypes.rows.jsonl"
+],
+"hook state file io failure": [
+"close/c09-errtypes.rows.jsonl"
+],
+"hook state file not json": [
+"close/c09-errtypes.rows.jsonl"
+],
+"git failure": [
+"close/c09-errtypes.rows.jsonl"
+],
+"process failure": [
+"close/c09-errtypes.rows.jsonl"
+],
+"packs do not load": [
+"close/c09-errtypes.rows.jsonl"
+],
+"project config refused": [
+"close/c09-errtypes.rows.jsonl"
+],
+"project facts not gathered": [
+"close/c09-errtypes.rows.jsonl"
+],
+"guard not built": [
+"close/c09-errtypes.rows.jsonl"
+],
+"check run failure": [
+"close/c09-errtypes.rows.jsonl"
+],
+"snapshot over its time budget": [
+"close/c09-errtypes.rows.jsonl"
+],
+"no session plan here": [
+"close/c09-errtypes.rows.jsonl"
+],
+"file unreadable at a path": [
+"close/c09-errtypes.rows.jsonl",
+"close/c09-errtypes.rows.jsonl"
+],
+"capability config not yaml": [
+"close/c09-errtypes.rows.jsonl"
+],
+"capability config wrong shape": [
+"close/c09-errtypes.rows.jsonl"
+],
+"file unwritable at a path": [
+"close/c09-errtypes.rows.jsonl"
+],
+"selector call timed out": [
+"close/c09-errtypes.rows.jsonl"
+],
+"selector unreachable": [
+"close/c09-errtypes.rows.jsonl"
+],
+"selector rate limited": [
+"close/c09-errtypes.rows.jsonl"
+],
+"selector overloaded": [
+"close/c09-errtypes.rows.jsonl"
+],
+"selector key refused": [
+"close/c09-errtypes.rows.jsonl"
+],
+"selector call refused": [
+"close/c09-errtypes.rows.jsonl"
+],
+"selector answer unparsable": [
+"close/c09-errtypes.rows.jsonl"
+],
+"capability not available here": [
+"close/c09-errtypes.rows.jsonl"
+],
+"two command models name one command": [
+"close/c09-errtypes.rows.jsonl"
+],
+"policy invalid": [
+"close/c09-errtypes.rows.jsonl"
+],
+"policy glob invalid": [
+"close/c09-errtypes.rows.jsonl"
+],
+"permission rule invalid": [
+"close/c09-errtypes.rows.jsonl"
+],
+"tool a refused server call belongs to": [
+"close/c10-dr.findings.jsonl"
+],
+"calls a behaviour decides": [
+"close/c10-dr.findings.jsonl"
+],
+"whether the selector is asked here": [
+"close/c10-dr.findings.jsonl"
+],
+"inputs of the plan cache": [
+"close/c10-dr.findings.jsonl"
+],
+"monotonic clock read": [
+"close/c10-dr.findings.jsonl"
+],
+"failure of a library function": [
+"close/c10-dr.findings.jsonl"
+],
+"whether Forge was applied here": [
+"close/c10-dr.findings.jsonl"
+],
+"effects of a hook decision": [
+"close/c10-dr.findings.jsonl"
+],
+"time limit of a git diff-tree": [
+"close/c10-dr.findings.jsonl"
+],
+"selector limits": [
+"close/c10-dr.findings.jsonl"
+],
+"what a command does": [
+"close/c10-dr.findings.jsonl"
+],
+"the agent's process ancestry": [
+"close/c10-inv.findings.jsonl"
+],
+"file system reads in a pure layer": [
+"close/c10-inv.findings.jsonl"
+],
+"package-add judging an edit": [
+"close/c10-inv.findings.jsonl"
+],
+"Claude Code hook event names": [
+"close/c10-inv.findings.jsonl"
+],
+"Claude Code entrypoints": [
+"close/c10-inv.findings.jsonl"
+],
+"Claude Code's worktree directory": [
+"close/c10-inv.findings.jsonl"
+],
+"Claude Code's injected prompt markers": [
+"close/c10-inv.findings.jsonl"
+],
+"Claude Code file tool names": [
+"close/c10-inv.findings.jsonl"
+],
+"Claude Code environment variables": [
+"close/c10-inv.findings.jsonl"
+],
+"decision code reading the world": [
+"close/c10-inv.findings.jsonl"
+],
+"port questions that write": [
+"close/c10-inv.findings.jsonl"
+],
+"shell comment in a command line": [
+"close/c11-spec.findings.jsonl"
+],
+"sandbox value of this machine": [
+"close/c11-spec.findings.jsonl"
+],
+"command models a hook reads": [
+"close/c11-spec.findings.jsonl"
+],
+"hook scope resolved once": [
+"close/c11-spec.findings.jsonl"
+],
+"files told to the type service at a turn": [
+"close/c11-spec.findings.jsonl"
+],
+"panic inside a hook": [
+"close/c11-spec.findings.jsonl"
+],
+"session store item update": [
+"close/c12-conc.findings.jsonl"
+],
+"hook plan cache freshness": [
+"close/c12-conc.findings.jsonl"
+],
+"hook plan cache reader": [
+"close/c12-conc.findings.jsonl"
+],
+"session store sweep": [
+"close/c12-conc.findings.jsonl"
+],
+"review lifecycle transition": [
+"close/c12-conc.findings.jsonl"
+],
+"test blocks compiled from the catalog": [
+"close/c13-perf.findings.jsonl"
+],
+"session plan cache freshness": [
+"close/c13-perf.findings.jsonl"
+],
+"file text at the turn's base": [
+"close/c13-perf.findings.jsonl"
+],
+"session plan cache fingerprint": [
+"close/c13-perf.findings.jsonl"
+],
+"capabilities of a plan": [
+"close/c13-perf.findings.jsonl"
+],
+"selector configuration": [
+"close/c13-perf.findings.jsonl"
+],
+"session plan cache freshness (tool table answers unchanged)": [
+"close/c13-perf.rows.jsonl"
+],
+"homonym types inside forge-app": [
+"close/c14-modules.findings.jsonl"
+],
+"`claude-forge use <name> [<path>]`: an active capability's text, else an active catalogue's entries in reach of a path; ": [
+"close/c14-modules.rows.jsonl"
+],
+"Catalogues: the active ones and their names, the entries in reach of a path, the text the agent is given after an edit a": [
+"close/c14-modules.rows.jsonl"
+],
+"Every cap of the session in one table": [
+"close/c14-modules.rows.jsonl"
+],
+"The hook cache: what the hooks read of the session plan, kept under the state root with what it was built from": [
+"close/c14-modules.rows.jsonl"
+],
+"The reviewer's lifecycle and permission requests": [
+"close/c14-modules.rows.jsonl"
+],
+"Where an ask goes: denied to the reviewer itself, to the person, or to the reviewer, whose settled verdict answers it on": [
+"close/c14-modules.rows.jsonl"
+],
+"SessionStart, UserPromptSubmit, PostToolUse, PostToolBatch, capability triggers and Notification": [
+"close/c14-modules.rows.jsonl"
+],
+"`decide`: one hook event \u2192 a Response and the Effects the runtime performs (ARCHITECTURE invariant 7, design rule 12, AR": [
+"close/c14-modules.rows.jsonl"
+],
+"Norm updates: what the agent is told, once per session, when the norms that hold differ from the norms files the session": [
+"close/c14-modules.rows.jsonl"
+],
+"PostToolUse and the asynchronous type check after a call": [
+"close/c14-modules.rows.jsonl"
+],
+"PreToolUse: the reviewer lifecycle first, then the internals refusal and the command-line refusal, then every policy of ": [
+"close/c14-modules.rows.jsonl"
+],
+"Stop: the turn's transition, with the run asked for only when nothing settles the stop first": [
+"close/c14-modules.rows.jsonl"
+],
+"The session's failures, typed until they become a `forge-failure` note: a failure inside Forge never denies, asks or blo": [
+"close/c14-modules.rows.jsonl"
+],
+"A hook call as Forge's types: the event, the tool call and its kind, who made it, and the prompt": [
+"close/c14-modules.rows.jsonl"
+],
+"Layer 5 of Forge: the session": [
+"close/c14-modules.rows.jsonl"
+],
+"Notes hooks leave for the person: never printed, recorded for `forge status` and `forge apply`, the newest notes-budget ": [
+"close/c14-modules.rows.jsonl"
+],
+"What one hook process answers, before crate::host::wire writes it as Claude Code reads it": [
+"close/c14-modules.rows.jsonl"
+],
+"Routing an ask and the reviewer: where an ask goes, the review lifecycle as one state enum, and reading a reviewer's ans": [
+"close/c14-modules.rows.jsonl"
+],
+"The catalogues given after an edit: for each active catalogue not given this turn, the first edited file of its scope th": [
+"close/c14-modules.rows.jsonl"
+],
+"The runs the session asks for (after-edit, turn-end), composed over forge-check": [
+"close/c14-modules.rows.jsonl"
+],
+"The setup edits of 04.54, made before a run asserts, and the run itself": [
+"close/c14-modules.rows.jsonl"
+],
+"The effects decision code returns, performed against the session store, the state root and the services": [
+"close/c14-modules.rows.jsonl"
+],
+"The runtime: the ports decision code asks, and the effects it returns, performed against the session store, the state ro": [
+"close/c14-modules.rows.jsonl"
+],
+"The session plan, built lazily: the catalog, `forge.yaml` and the personal file, the project facts and the plan are each": [
+"close/c14-modules.rows.jsonl"
+],
+"The type service as the session uses it: registered with at SessionStart (started detached when none answers, then waite": [
+"close/c14-modules.rows.jsonl"
+],
+"What a hook process knows about where it runs, resolved once: its level, the project of the call, the session store, and": [
+"close/c14-modules.rows.jsonl"
+],
+"The working tree, read through git: the uncommitted state and its tree hash, the turn base with its copies, and Bash sna": [
+"close/c14-modules.rows.jsonl"
+],
+"`forge statusline`: the person's status line segment, from the session store and the notes file only; it never plans and": [
+"close/c14-modules.rows.jsonl"
+],
+"The session store: one directory per session under the state root, one file per item, each item one type": [
+"close/c14-modules.rows.jsonl"
+],
+"The turn: from a person's prompt to the stop Forge lets through, as one state enum with its transitions": [
+"close/c14-modules.rows.jsonl"
+],
+"The hook entries Forge registers and the hook wrapper each runs": [
+"close/c14-modules.rows.jsonl"
+],
+"Claude Code, the host: the one module that knows its tool names, its tools' input keys, its hook JSON (wire), the hook e": [
+"close/c14-modules.rows.jsonl"
+],
+"Claude Code's session transcript (JSON lines): the last turn the capability digest reads": [
+"close/c14-modules.rows.jsonl"
+],
+"Claude Code's hook JSON: the only module that knows it (ARCHITECTURE invariant 7)": [
+"close/c14-modules.rows.jsonl"
+],
+"The selector configuration: which implementation of the port speaks to which service, with which model, the variable its": [
+"close/c14-modules.rows.jsonl"
+],
+"Delivery: what the agent reads of the capabilities selected at one trigger": [
+"close/c14-modules.rows.jsonl"
+],
+"The digest: what the capability selector reads about the task": [
+"close/c14-modules.rows.jsonl"
+],
+"The failures of this crate, typed until the edge renders them (ARCHITECTURE.md design rule 7)": [
+"close/c14-modules.rows.jsonl"
+],
+"The gate a capability passes before the selector is asked about it: **active** (the plan decides it)": [
+"close/c14-modules.rows.jsonl"
+],
+"Layer 4 of Forge: capabilities": [
+"close/c14-modules.rows.jsonl"
+],
+"The capability log, `<state>/<repo-id>/capabilities.log`: one tab-separated line per selector decision and per load": [
+"close/c14-modules.rows.jsonl"
+],
+"The relevant gate: one selector call for every statement of every candidate, then one decision per candidate from the va": [
+"close/c14-modules.rows.jsonl"
+],
+"The capability selector: the port that decides the relevant gate": [
+"close/c14-modules.rows.jsonl"
+],
+"Capabilities in a session: what a hook call gives the agent at a trigger, decided purely from the call, the session's ca": [
+"close/c14-modules.rows.jsonl"
+],
+"This machine's consent and key: `<state>/user/selector/` (directory 0700, files 0600), never in a repository or under `~": [
+"close/c14-modules.rows.jsonl"
+],
+"Capability triggers: the hook events at which Forge asks the capability selector, read from their input": [
+"close/c14-modules.rows.jsonl"
+],
+"`claude-forge use <name>`: the text of an active capability, selected or not": [
+"close/c14-modules.rows.jsonl"
+],
+"Catalogue entries: what one catalogue's entry rule matches in a file, and where a path's reach lies": [
+"close/c14-modules.rows.jsonl"
+],
+"What a policy says about a call, and the one function combining every answer: deny wins over ask, ask over no opinion, w": [
+"close/c14-modules.rows.jsonl"
+],
+"Behaviour policies: counts of the session's calls per agent, a decision when a count is reached, then a quiet period": [
+"close/c14-modules.rows.jsonl"
+],
+"What the guard reads of the project and the machine, given by the caller": [
+"close/c14-modules.rows.jsonl"
+],
+"`pre-turn-changes`: a command whose pathspecs reach a path that had uncommitted changes when the turn opened": [
+"close/c14-modules.rows.jsonl"
+],
+"`ephemeral-exec`: a package launcher that would fetch what it runs from a registry, as the command models' `does: exec |": [
+"close/c14-modules.rows.jsonl"
+],
+"The engine deciders: pure functions of the parsed line, the command models and what the caller's Surroundings(crate::Sur": [
+"close/c14-modules.rows.jsonl"
+],
+"`package-add` and `package-manager`: commands that install packages, read through their models": [
+"close/c14-modules.rows.jsonl"
+],
+"What can go wrong while the guard is built": [
+"close/c14-modules.rows.jsonl"
+],
+"The active policies, compiled, and the decision on a tool call": [
+"close/c14-modules.rows.jsonl"
+],
+"Layer 2 of Forge: the command model and the policy deciders": [
+"close/c14-modules.rows.jsonl"
+],
+"A command's arguments read through its option vocabulary: the one tokenizer every reading of options uses (subcommands, ": [
+"close/c14-modules.rows.jsonl"
+],
+"A command at a command position, read through its model: its options before the subcommand (some move the directory it r": [
+"close/c14-modules.rows.jsonl"
+],
+"The plain tokenizer used when tree-sitter finds a syntax error": [
+"close/c14-modules.rows.jsonl"
+],
+"A Bash command line as the simple commands it runs": [
+"close/c14-modules.rows.jsonl"
+],
+"The walk from tree-sitter-bash's tree to SimpleCommands, following what runs": [
+"close/c14-modules.rows.jsonl"
+],
+"Redirections, heredocs and here-strings: what they hold, and the command they go to": [
+"close/c14-modules.rows.jsonl"
+],
+"Reading a command: its wrappers and runners, the directory it moves to, and the command lines it runs": [
+"close/c14-modules.rows.jsonl"
+],
+"A word's text without its quotes, and the command substitutions in it": [
+"close/c14-modules.rows.jsonl"
+],
+"Command matchers held against a parsed line: a matcher holds when every field it gives holds at one command position": [
+"close/c14-modules.rows.jsonl"
+],
+"Command models, as forge-packs reads them, found by command name": [
+"close/c14-modules.rows.jsonl"
+],
+"Claude Code permission rules (`Tool` or `Tool`), read the way Claude Code reads them, so the hook can decide a `via: hoo": [
+"close/c14-modules.rows.jsonl"
+],
+"behaviour counts as the session store keeps them": [
+"close/c14-modules.rows.jsonl"
+],
+"hook event of a Forge hook wrapper command": [
+"p1/h17.findings.jsonl",
+"p1/h17.jsonl",
+"p1/h17.jsonl"
+],
+"command line as the agent's Bash runs it": [
+"p1/h17.findings.jsonl",
+"p1/h17.jsonl"
+],
+"field of the shipped selector configuration": [
+"p1/h17.findings.jsonl",
+"p1/h17.jsonl"
+],
+"decision lines of the capability log": [
+"p1/h17.findings.jsonl",
+"p1/h17.jsonl"
+],
+"wake exit code": [
+"p1/h17.findings.jsonl",
+"p1/p02.jsonl"
+],
+"assertion a Stop block": [
+"p1/h17.findings.jsonl",
+"p1/h17.jsonl"
+],
+"SessionStart hook": [
+"p1/h17.findings.jsonl",
+"p1/h17.jsonl"
+],
+"user level settings.json": [
+"p1/h17.jsonl"
+],
+"Forge hook entries of a settings file": [
+"p1/h17.jsonl"
+],
+"script of a sh -c wrapper command": [
+"p1/h17.jsonl",
+"fam"
+],
+"user level directory (~/.claude)": [
+"p1/h17.jsonl"
+],
+"session of the project": [
+"p1/h17.jsonl",
+"fam"
+],
+"run as from an agent (CLAUDECODE=1)": [
+"p1/h17.jsonl"
+],
+"path of the shipped selector configuration": [
+"p1/h17.jsonl",
+"p1/h17.jsonl",
+"fam"
+],
+"scripted value of a statement": [
+"p1/h17.jsonl",
+"fam"
+],
+"loopback selector reply to a call": [
+"p1/h17.jsonl",
+"fam"
+],
+"loopback selector started": [
+"p1/h17.jsonl",
+"fam"
+],
+"statement answered for matching requests": [
+"p1/h17.jsonl",
+"fam"
+],
+"statement answered for every call": [
+"p1/h17.jsonl",
+"fam"
+],
+"statement left out of every answer": [
+"p1/h17.jsonl",
+"fam"
+],
+"selector answering a status": [
+"p1/h17.jsonl",
+"fam"
+],
+"selector answering a body": [
+"p1/h17.jsonl",
+"fam"
+],
+"requests the selector got": [
+"p1/h17.jsonl",
+"fam"
+],
+"selector call bodies": [
+"p1/h17.jsonl",
+"fam"
+],
+"the one selector call": [
+"p1/h17.jsonl",
+"fam"
+],
+"project pointed at the loopback selector": [
+"p1/h17.jsonl",
+"fam"
+],
+"consent to the loopback selector": [
+"p1/h17.jsonl",
+"fam"
+],
+"committed applied project with selector consent": [
+"p1/h17.jsonl",
+"fam"
+],
+"selector configuration file written": [
+"p1/h17.jsonl",
+"fam"
+],
+"unattended session (CLAUDE_CODE_ENTRYPOINT=sdk-cli)": [
+"p1/h17.jsonl"
+],
+"session permission mode": [
+"p1/h17.jsonl",
+"fam"
+],
+"session as a subagent": [
+"p1/h17.jsonl",
+"fam"
+],
+"tool call with a fresh tool_use_id": [
+"p1/h17.jsonl",
+"fam"
+],
+"tool call without id": [
+"p1/h17.jsonl",
+"fam"
+],
+"Bash tool call": [
+"p1/h17.jsonl"
+],
+"Write tool call": [
+"p1/h17.jsonl"
+],
+"Edit tool call": [
+"p1/h17.jsonl"
+],
+"Read tool call": [
+"p1/h17.jsonl"
+],
+"UserPromptSubmit hook": [
+"p1/h17.jsonl"
+],
+"PreToolUse hook": [
+"p1/h17.jsonl"
+],
+"PostToolUse hook": [
+"p1/h17.jsonl"
+],
+"PostToolUseFailure hook": [
+"p1/h17.jsonl"
+],
+"post-tool-types hook": [
+"p1/h17.jsonl",
+"fam"
+],
+"PostToolBatch hook": [
+"p1/h17.jsonl"
+],
+"Stop hook": [
+"p1/h17.jsonl"
+],
+"Stop hook continuing a block": [
+"p1/h17.jsonl"
+],
+"PermissionRequest hook": [
+"p1/h17.jsonl"
+],
+"SubagentStart hook": [
+"p1/h17.jsonl"
+],
+"SubagentStop hook": [
+"p1/h17.jsonl"
+],
+"Notification hook": [
+"p1/h17.jsonl"
+],
+"SessionEnd hook": [
+"p1/h17.jsonl"
+],
+"trigger hook": [
+"p1/h17.jsonl",
+"fam"
+],
+"hook of a Claude Code event": [
+"p1/h17.jsonl"
+],
+"hook input JSON of an event": [
+"p1/h17.jsonl"
+],
+"transcript path of the session": [
+"p1/h17.jsonl",
+"fam"
+],
+"transcript written": [
+"p1/h17.jsonl",
+"fam"
+],
+"hook run with exact stdin": [
+"p1/h17.jsonl",
+"fam"
+],
+"hooks run at the same moment": [
+"p1/h17.jsonl",
+"fam"
+],
+"PostToolUse hooks run at the same moment": [
+"p1/h17.jsonl"
+],
+"Claude Code dispatch of an event to Forge hook entries": [
+"p1/h17.jsonl"
+],
+"dispatch of a tool call event": [
+"p1/h17.jsonl",
+"fam"
+],
+"hook process of the session": [
+"p1/h17.jsonl",
+"fam"
+],
+"Write carried through the hooks": [
+"p1/h17.jsonl"
+],
+"Bash command carried through the hooks": [
+"p1/h17.jsonl"
+],
+"added context of responses joined": [
+"p1/h17.jsonl",
+"fam"
+],
+"whether a settings matcher matches a tool": [
+"p1/h17.jsonl",
+"fam"
+],
+"tool call fields of a hook input": [
+"p1/h17.jsonl",
+"fam"
+],
+"hook stdout as JSON": [
+"p1/h17.jsonl"
+],
+"hookSpecificOutput field": [
+"p1/h17.jsonl"
+],
+"hookSpecificOutput text field": [
+"p1/h17.jsonl"
+],
+"permissionDecision of a response": [
+"p1/h17.jsonl"
+],
+"permissionDecisionReason of a response": [
+"p1/h17.jsonl"
+],
+"updatedInput of a response": [
+"p1/h17.jsonl"
+],
+"additionalContext of a response": [
+"p1/h17.jsonl"
+],
+"systemMessage of a response": [
+"p1/h17.jsonl"
+],
+"subagent block reason of a response": [
+"p1/h17.jsonl",
+"fam"
+],
+"permission request verdict of a response": [
+"p1/h17.jsonl",
+"fam"
+],
+"terminalSequence of a response": [
+"p1/h17.jsonl"
+],
+"assertion a hook has no opinion": [
+"p1/h17.jsonl",
+"fam"
+],
+"assertion of a permission decision": [
+"p1/h17.jsonl",
+"fam"
+],
+"assertion a deny": [
+"p1/h17.jsonl",
+"fam"
+],
+"assertion an ask": [
+"p1/h17.jsonl",
+"fam"
+],
+"assertion an allow": [
+"p1/h17.jsonl",
+"fam"
+],
+"assertion neither deny nor ask": [
+"p1/h17.jsonl",
+"fam"
+],
+"assertion added context contains a text": [
+"p1/h17.jsonl",
+"fam"
+],
+"assertion context lacks a text": [
+"p1/h17.jsonl",
+"fam"
+],
+"assertion a subagent block": [
+"p1/h17.jsonl",
+"fam"
+],
+"assertion a message for the person": [
+"p1/h17.jsonl",
+"fam"
+],
+"assertion a wake": [
+"p1/h17.jsonl"
+],
+"assertion the hook exited 0": [
+"p1/h17.jsonl",
+"fam"
+],
+"Forge hook entry of a settings file": [
+"p1/h17.jsonl"
+],
+"variable holding the dummy selector key": [
+"p1/h17.jsonl",
+"fam"
+],
+"dummy selector key": [
+"p1/h17.jsonl",
+"fam"
+],
+"path selector calls are posted to": [
+"p1/h17.jsonl",
+"fam"
+],
+"selector protocol the harness speaks": [
+"p1/h17.jsonl",
+"fam"
+],
+"one scripted selector value": [
+"p1/h17.jsonl",
+"fam"
+],
+"what the loopback selector answers": [
+"p1/h17.jsonl",
+"fam"
+],
+"loopback capability selector": [
+"p1/h17.jsonl",
+"fam"
+],
+"decision line of the capability log": [
+"p1/h17.jsonl",
+"fam"
+],
+"one Claude Code session": [
+"p1/h17.jsonl"
+],
+"one tool call": [
+"p1/h17.jsonl",
+"p1/p01.jsonl",
+"fam"
+],
+"responses of a tool call carried through": [
+"p1/h17.jsonl",
+"fam"
+],
+"one hook process answer": [
+"p1/h17.jsonl",
+"fam"
+],
+"export lines of an activated environment": [
+"p1/p00.findings.jsonl",
+"p1/p00.jsonl"
+],
+"whether this Claude Code is new enough": [
+"p1/p00.findings.jsonl"
+],
+"active items and their short names": [
+"p1/p00.findings.jsonl"
+],
+"catalogue reading place": [
+"p1/p00.findings.jsonl"
+],
+"key of the session plan": [
+"p1/p00.findings.jsonl",
+"p1/p00.jsonl",
+"fam",
+"fam-multi"
+],
+"plugins the person's user settings enable": [
+"p1/p00.findings.jsonl",
+"p1/p00.jsonl"
+],
+"pub items used only in the crate": [
+"p1/p00.findings.jsonl"
+],
+"environments found now": [
+"p1/p00.findings.jsonl"
+],
+"ecosystem by id": [
+"p1/p00.findings.jsonl"
+],
+"activatable environments of the root unit": [
+"p1/p00.jsonl",
+"fam"
+],
+"line that activates environments before each command": [
+"p1/p00.jsonl",
+"fam"
+],
+"identities of what environment finding read": [
+"p1/p00.jsonl",
+"fam"
+],
+"forge activate command": [
+"p1/p00.jsonl",
+"fam"
+],
+"environments found now with what finding read": [
+"p1/p00.jsonl",
+"fam"
+],
+"shell lines moving PATH and variables from before to now": [
+"p1/p00.jsonl"
+],
+"forge use command": [
+"p1/p00.jsonl",
+"fam"
+],
+"text forge use prints": [
+"p1/p00.jsonl",
+"fam"
+],
+"active catalogues and their agent names": [
+"p1/p00.jsonl"
+],
+"entry reader of a catalogue's language": [
+"p1/p00.jsonl",
+"fam"
+],
+"catalogue entries in reach of a directory": [
+"p1/p00.jsonl",
+"fam"
+],
+"count of a catalogue's entries": [
+"p1/p00.jsonl",
+"fam"
+],
+"whether a catalogue's scope holds a path": [
+"p1/p00.jsonl",
+"fam"
+],
+"entries a file adds since its turn base": [
+"p1/p00.jsonl",
+"fam"
+],
+"whether the agent may run a forge command": [
+"p1/p00.jsonl",
+"fam"
+],
+"refusing a command the agent runs": [
+"p1/p00.jsonl",
+"fam"
+],
+"Claude Code's configuration directory": [
+"p1/p00.jsonl"
+],
+"an activated environment": [
+"p1/p00.jsonl",
+"fam"
+],
+"an active catalogue and its agent name": [
+"p1/p00.jsonl"
+],
+"where a catalogue is read": [
+"p1/p00.jsonl",
+"fam"
+],
+"how catalogue files are read": [
+"p1/p00.jsonl",
+"fam"
+],
+"forge commands the agent may run": [
+"p1/p00.jsonl"
+],
+"default reviewer model": [
+"p1/p00.jsonl",
+"fam"
+],
+"default reviewer effort": [
+"p1/p00.jsonl",
+"fam"
+],
+"Claude Code event of a hook word": [
+"p1/p01.findings.jsonl",
+"p1/p01.findings.jsonl",
+"p1/p01.jsonl",
+"p1/p02.findings.jsonl",
+"fam",
+"fam-multi"
+],
+"whether this level is applied": [
+"p1/p01.findings.jsonl",
+"p1/p01.jsonl"
+],
+"whether the session store is used here": [
+"p1/p01.findings.jsonl",
+"p1/p01.jsonl"
+],
+"whether a trigger listens to a call": [
+"p1/p01.findings.jsonl"
+],
+"capability selector state here": [
+"p1/p01.findings.jsonl"
+],
+"test file judged by test-edits": [
+"p1/p01.findings.jsonl"
+],
+"session settings from the environment": [
+"p1/p01.findings.jsonl",
+"p1/p01.findings.jsonl",
+"p1/p01.jsonl",
+"p1/p01.jsonl",
+"fam"
+],
+"terminal notification sequence": [
+"p1/p01.findings.jsonl",
+"p1/p01.jsonl",
+"fam"
+],
+"deny response with a reason": [
+"p1/p01.findings.jsonl",
+"p1/p01.jsonl",
+"p1/p01.jsonl",
+"fam",
+"fam-multi"
+],
+"test-edit gate of an edit call": [
+"p1/p01.findings.jsonl",
+"fam",
+"fam-multi"
+],
+"value made once per process": [
+"p1/p01.findings.jsonl",
+"p1/p01.jsonl",
+"fam"
+],
+"hook process entry": [
+"p1/p01.findings.jsonl",
+"p1/p01.jsonl",
+"fam"
+],
+"decide and perform under the store lock": [
+"p1/p01.findings.jsonl",
+"p1/p01.jsonl",
+"fam"
+],
+"embedded capability triggers": [
+"p1/p01.findings.jsonl",
+"p1/p01.jsonl",
+"p1/p04.findings.jsonl",
+"p1/p04.findings.jsonl",
+"p1/p04.jsonl",
+"fam"
+],
+"policies' answer on a call": [
+"p1/p01.findings.jsonl",
+"p1/p01.findings.jsonl",
+"p1/p01.jsonl",
+"fam"
+],
+"session failures": [
+"p1/p01.findings.jsonl",
+"p1/p01.jsonl",
+"fam"
+],
+"inputs of one decision": [
+"p1/p01.findings.jsonl",
+"p1/p01.jsonl",
+"fam"
+],
+"whether the store stays locked while deciding": [
+"p1/p01.findings.jsonl",
+"p1/p01.jsonl"
+],
+"reviewer answer transition": [
+"p1/p01.findings.jsonl",
+"p1/p01.jsonl",
+"fam"
+],
+"files a call changed once collected": [
+"p1/p01.findings.jsonl",
+"p1/p01.jsonl",
+"fam"
+],
+"whether Claude Code streams input": [
+"p1/p01.findings.jsonl",
+"p1/p01.jsonl"
+],
+"Bash snapshot budget": [
+"p1/p01.findings.jsonl"
+],
+"PostToolUse decision": [
+"p1/p01.findings.jsonl",
+"p1/p01.jsonl"
+],
+"one effect performed": [
+"p1/p01.findings.jsonl",
+"p1/p01.jsonl",
+"fam"
+],
+"what an ask is about": [
+"p1/p01.findings.jsonl",
+"p1/p01.jsonl",
+"fam"
+],
+"hook public surface": [
+"p1/p01.findings.jsonl"
+],
+"review linked to the calling reviewer": [
+"p1/p01.jsonl",
+"fam"
+],
+"how a reviewer's answer is sent back": [
+"p1/p01.jsonl",
+"fam"
+],
+"reviewer's own call decision": [
+"p1/p01.jsonl",
+"fam"
+],
+"main agent call to the reviewer lifecycle": [
+"p1/p01.jsonl",
+"fam"
+],
+"review linked at SubagentStart": [
+"p1/p01.jsonl"
+],
+"review closing at SubagentStop": [
+"p1/p01.jsonl"
+],
+"permission request verdict": [
+"p1/p01.jsonl",
+"fam"
+],
+"where an ask goes": [
+"p1/p01.jsonl",
+"fam"
+],
+"ask routed to the reviewer": [
+"p1/p01.jsonl",
+"fam"
+],
+"whether this level is applied (project of an applied project-level entry)": [
+"p1/p01.jsonl"
+],
+"capability trigger call of a hook call": [
+"p1/p01.jsonl",
+"fam"
+],
+"how the session's commands reach exposed tools and personal layers": [
+"p1/p01.jsonl"
+],
+"SessionStart decision": [
+"p1/p01.jsonl"
+],
+"UserPromptSubmit decision": [
+"p1/p01.jsonl"
+],
+"findings released at batch end": [
+"p1/p01.jsonl",
+"fam"
+],
+"capability trigger entry decision": [
+"p1/p01.jsonl",
+"fam"
+],
+"whether a call needs a working-tree snapshot": [
+"p1/p01.jsonl",
+"fam"
+],
+"decision of a response": [
+"p1/p01.jsonl",
+"fam"
+],
+"no-opinion decision": [
+"p1/p01.jsonl",
+"fam"
+],
+"decision with effects added": [
+"p1/p01.jsonl",
+"fam"
+],
+"capability effects as session effects": [
+"p1/p01.jsonl",
+"fam"
+],
+"hook decision dispatch": [
+"p1/p01.jsonl",
+"fam"
+],
+"norm updates against norms files": [
+"p1/p01.jsonl",
+"fam"
+],
+"norm updates not told yet": [
+"p1/p01.jsonl",
+"fam"
+],
+"whether a call's changed files are kept for the type check": [
+"p1/p01.jsonl"
+],
+"files of a call an after-edit run judges": [
+"p1/p01.jsonl",
+"fam"
+],
+"test edits approved by a call that ran": [
+"p1/p01.jsonl"
+],
+"how after-edit findings reach the agent": [
+"p1/p01.jsonl",
+"fam"
+],
+"after-edit judgement of a file outside the repository": [
+"p1/p01.jsonl",
+"fam"
+],
+"whether the asynchronous type check runs": [
+"p1/p01.jsonl",
+"fam"
+],
+"post-tool-types decision": [
+"p1/p01.jsonl",
+"fam"
+],
+"behaviour state of a policy for the agent": [
+"p1/p01.jsonl",
+"fam"
+],
+"paths a call names and how it touches each": [
+"p1/p01.jsonl"
+],
+"internals refusal": [
+"p1/p01.jsonl",
+"fam"
+],
+"command-line refusal of forge commands": [
+"p1/p01.jsonl"
+],
+"guard act of a call": [
+"p1/p01.jsonl"
+],
+"packages an edit adds to a manifest (gate)": [
+"p1/p01.jsonl",
+"fam"
+],
+"test-edit ask": [
+"p1/p01.jsonl"
+],
+"parsed command line of a shell call": [
+"p1/p01.jsonl",
+"fam"
+],
+"response of the policies' answer": [
+"p1/p01.jsonl",
+"fam"
+],
+"what is kept before a call": [
+"p1/p01.jsonl",
+"fam"
+],
+"PreToolUse decision": [
+"p1/p01.jsonl"
+],
+"Stop decision": [
+"p1/p01.jsonl"
+],
+"state file error": [
+"p1/p01.jsonl",
+"fam"
+],
+"tool use id as written": [
+"p1/p01.jsonl",
+"fam"
+],
+"file text after an edit": [
+"p1/p01.jsonl",
+"fam"
+],
+"behaviour counts key of an actor": [
+"p1/p01.jsonl",
+"fam"
+],
+"context response or no opinion": [
+"p1/p01.jsonl",
+"fam"
+],
+"concern a reviewer weighs": [
+"p1/p01.jsonl",
+"fam"
+],
+"question a reviewer is asked": [
+"p1/p01.jsonl",
+"fam"
+],
+"identity of an ask": [
+"p1/p01.jsonl",
+"p1/p01.jsonl",
+"fam"
+],
+"whether a person attends the session": [
+"p1/p01.jsonl",
+"fam"
+],
+"ask routing policy": [
+"p1/p01.jsonl",
+"fam"
+],
+"reviewer linked to a review": [
+"p1/p01.jsonl",
+"fam"
+],
+"whether a reviewer is past the review budget": [
+"p1/p01.jsonl",
+"fam"
+],
+"reviewer answer parsed": [
+"p1/p01.jsonl",
+"fam"
+],
+"performing effects": [
+"p1/p01.jsonl",
+"fam"
+],
+"live ports of one hook process": [
+"p1/p01.jsonl",
+"fam"
+],
+"project of the process": [
+"p1/p01.jsonl",
+"fam"
+],
+"capability path at a trigger": [
+"p1/p01.jsonl"
+],
+"fact of the root for the guard": [
+"p1/p01.jsonl",
+"fam"
+],
+"turn changes for the guard": [
+"p1/p01.jsonl",
+"fam"
+],
+"whether a path has a role (guard)": [
+"p1/p01.jsonl",
+"fam"
+],
+"whether a role holds no file (guard)": [
+"p1/p01.jsonl",
+"fam"
+],
+"session plan port": [
+"p1/p01.jsonl",
+"fam"
+],
+"whether a command only reads": [
+"p1/p01.jsonl"
+],
+"command line parse port": [
+"p1/p01.jsonl"
+],
+"guard decision port": [
+"p1/p01.jsonl",
+"fam"
+],
+"test edits of a file": [
+"p1/p01.jsonl"
+],
+"capabilities at a trigger (trigger listens)": [
+"p1/p01.jsonl"
+],
+"catalogues port": [
+"p1/p01.jsonl",
+"fam"
+],
+"what a path is to Forge's internals": [
+"p1/p01.jsonl",
+"p1/p01.jsonl"
+],
+"home directory port": [
+"p1/p01.jsonl",
+"fam"
+],
+"planning of one hook process": [
+"p1/p01.jsonl",
+"fam"
+],
+"project root of the level": [
+"p1/p01.jsonl",
+"fam"
+],
+"command models": [
+"p1/p01.jsonl",
+"fam"
+],
+"guard over active policies where the call is made": [
+"p1/p01.jsonl",
+"fam"
+],
+"level holding the duties": [
+"p1/p01.jsonl",
+"p1/p01.jsonl",
+"fam"
+],
+"whether this level holds the duties": [
+"p1/p01.jsonl",
+"fam"
+],
+"scope of a hook call": [
+"p1/p01.jsonl",
+"fam"
+],
+"scope of a hook process": [
+"p1/p01.jsonl"
+],
+"pre-tool entry timeout": [
+"p1/p01.jsonl"
+],
+"post-tool entry timeout": [
+"p1/p01.jsonl"
+],
+"review margin under the pre-tool timeout": [
+"p1/p01.jsonl",
+"fam"
+],
+"spec 09 budgets values": [
+"p1/p01.jsonl",
+"fam"
+],
+"how a reviewer answer is sent back": [
+"p1/p01.jsonl",
+"fam"
+],
+"narrow world questions of decision code": [
+"p1/p01.jsonl",
+"fam"
+],
+"file written outside the repository": [
+"p1/p01.jsonl",
+"fam"
+],
+"area of a file outside the repository": [
+"p1/p01.jsonl",
+"fam"
+],
+"text a test-edit question compares": [
+"p1/p01.jsonl",
+"fam"
+],
+"test edits of a file and its rule": [
+"p1/p01.jsonl",
+"fam"
+],
+"terminal notification sequence kind": [
+"p1/p01.jsonl",
+"fam"
+],
+"how Claude Code runs an async hook": [
+"p1/p01.jsonl"
+],
+"whether SessionStart has an env file": [
+"p1/p01.jsonl"
+],
+"change to the reviews": [
+"p1/p01.jsonl",
+"fam"
+],
+"what the catalogues give after an edit": [
+"p1/p01.jsonl",
+"fam"
+],
+"effects the runtime performs": [
+"p1/p01.jsonl",
+"fam"
+],
+"process constants of a decision": [
+"p1/p01.jsonl",
+"fam"
+],
+"a response and its effects": [
+"p1/p01.jsonl",
+"fam"
+],
+"behaviour counts of the calling agent": [
+"p1/p01.jsonl"
+],
+"how a call touches a path": [
+"p1/p01.jsonl",
+"fam"
+],
+"hook word and its Claude Code event": [
+"p1/p01.jsonl"
+],
+"tool call id": [
+"p1/p01.jsonl",
+"fam"
+],
+"kind of a tool call": [
+"p1/p01.jsonl",
+"fam"
+],
+"what an edit does to a file's text": [
+"p1/p01.jsonl",
+"fam"
+],
+"one replacement of an edit": [
+"p1/p01.jsonl",
+"fam"
+],
+"occurrences a replacement replaces": [
+"p1/p01.jsonl",
+"fam"
+],
+"how a tool call ended": [
+"p1/p01.jsonl",
+"fam"
+],
+"who made a call": [
+"p1/p01.jsonl",
+"fam"
+],
+"subagent type as the session cares": [
+"p1/p01.jsonl",
+"fam"
+],
+"UserPromptSubmit text": [
+"p1/p01.jsonl"
+],
+"how a session started": [
+"p1/p01.jsonl",
+"fam"
+],
+"whether a Stop continues a blocked one": [
+"p1/p01.jsonl"
+],
+"permission mode for routing": [
+"p1/p01.jsonl",
+"fam"
+],
+"event and what it carries": [
+"p1/p01.jsonl",
+"fam"
+],
+"one hook call parsed": [
+"p1/p01.jsonl",
+"fam"
+],
+"entrypoint of claude -p": [
+"p1/p01.jsonl"
+],
+"terminals reading OSC 9": [
+"p1/p01.jsonl"
+],
+"PreToolUse answer that decides": [
+"p1/p01.jsonl"
+],
+"reviewer verdict decision": [
+"p1/p01.jsonl",
+"fam"
+],
+"verdict with its reason": [
+"p1/p01.jsonl",
+"fam"
+],
+"answer of one hook process": [
+"p1/p01.jsonl",
+"fam"
+],
+"where asks go": [
+"p1/p01.jsonl",
+"fam"
+],
+"whether a person can answer": [
+"p1/p01.jsonl",
+"fam"
+],
+"entrypoints of an unattended session": [
+"p1/p01.jsonl"
+],
+"review lifecycle state": [
+"p1/p01.jsonl",
+"fam"
+],
+"ask under review": [
+"p1/p01.jsonl",
+"fam"
+],
+"what a review prompt holds": [
+"p1/p01.jsonl",
+"fam"
+],
+"collect poll interval": [
+"p1/p01.jsonl",
+"fam"
+],
+"process lister": [
+"p1/p01.jsonl",
+"fam"
+],
+"ps timeout": [
+"p1/p01.jsonl",
+"fam"
+],
+"ports over the World for one hook": [
+"p1/p01.jsonl"
+],
+"guard surroundings": [
+"p1/p01.jsonl"
+],
+"values made once per hook process": [
+"p1/p01.jsonl",
+"fam"
+],
+"lazy planning of one hook process": [
+"p1/p01.jsonl"
+],
+"project a call is made in": [
+"p1/p01.jsonl",
+"fam"
+],
+"whether a level's record exists": [
+"p1/p01.jsonl",
+"fam"
+],
+"scope of one hook process": [
+"p1/p01.jsonl",
+"fam"
+],
+"what the guard reads a call as": [
+"p1/p02.findings.jsonl",
+"p1/p02.findings.jsonl",
+"p1/p02.jsonl"
+],
+"spinner text of a hook event": [
+"p1/p02.findings.jsonl",
+"p1/p02.jsonl"
+],
+"shell wrapper running Forge when installed": [
+"p1/p02.findings.jsonl"
+],
+"MCP tool name of a server tool": [
+"p1/p02.findings.jsonl"
+],
+"Claude Code knowledge outside host": [
+"p1/p02.findings.jsonl"
+],
+"whether a prompt is the person's": [
+"p1/p02.findings.jsonl",
+"p1/p02.jsonl",
+"fam",
+"fam-multi"
+],
+"what a tool call names": [
+"p1/p02.findings.jsonl",
+"p1/p02.jsonl"
+],
+"Forge tool of a Claude Code call": [
+"p1/p02.findings.jsonl",
+"p1/p02.findings.jsonl",
+"p1/p02.jsonl"
+],
+"matcher tool names of a tool kind": [
+"p1/p02.findings.jsonl",
+"p1/p02.jsonl",
+"fam"
+],
+"whether a trigger entry is answered by a row": [
+"p1/p02.findings.jsonl"
+],
+"safe path component of a host id": [
+"p1/p02.findings.jsonl",
+"p1/p02.jsonl",
+"fam"
+],
+"hook output of a response": [
+"p1/p02.findings.jsonl",
+"p1/p02.jsonl",
+"fam"
+],
+"tool and specifier of a Tool(specifier) text": [
+"p1/p02.findings.jsonl",
+"p1/p02.jsonl"
+],
+"whether a role is empty, for a guard": [
+"p1/p02.findings.jsonl",
+"p1/p02.jsonl",
+"fam"
+],
+"behaviour state of a policy in a case": [
+"p1/p02.findings.jsonl",
+"p1/p02.jsonl",
+"fam"
+],
+"hook entry row of the registered table": [
+"p1/p02.jsonl",
+"fam"
+],
+"matcher text of a hook row": [
+"p1/p02.jsonl",
+"fam"
+],
+"hook wrapper command of a hook event": [
+"p1/p02.jsonl"
+],
+"hook matcher group JSON": [
+"p1/p02.jsonl"
+],
+"hook entries registered for a level": [
+"p1/p02.jsonl",
+"fam"
+],
+"tool kind of a file tool": [
+"p1/p02.jsonl",
+"fam"
+],
+"tool kind of a Claude Code tool name": [
+"p1/p02.jsonl"
+],
+"Claude Code tools of a tool kind": [
+"p1/p02.jsonl"
+],
+"command line of a shell call input": [
+"p1/p02.jsonl",
+"fam"
+],
+"paths a file tool input names": [
+"p1/p02.jsonl"
+],
+"reviewer agent definition text": [
+"p1/p02.jsonl",
+"fam"
+],
+"tool call of a transcript record, once per id": [
+"p1/p02.jsonl",
+"fam"
+],
+"answer and calls of an assistant record": [
+"p1/p02.jsonl",
+"fam"
+],
+"last turn of a session transcript": [
+"p1/p02.jsonl",
+"fam"
+],
+"session id of a hook input": [
+"p1/p02.jsonl",
+"fam"
+],
+"server and tool of an MCP tool name": [
+"p1/p02.jsonl"
+],
+"string field of a JSON object": [
+"p1/p02.jsonl"
+],
+"non-empty paths a tool input names": [
+"p1/p02.jsonl"
+],
+"one replacement of an edit input": [
+"p1/p02.jsonl",
+"fam"
+],
+"what an edit tool input writes": [
+"p1/p02.jsonl",
+"fam"
+],
+"call of a hook input": [
+"p1/p02.jsonl",
+"fam"
+],
+"call of a batch entry": [
+"p1/p02.jsonl",
+"fam"
+],
+"call from tool name, input and id": [
+"p1/p02.jsonl",
+"fam"
+],
+"tool use id of a batch entry": [
+"p1/p02.jsonl",
+"fam"
+],
+"whether a Claude Code process streams its input": [
+"p1/p02.jsonl"
+],
+"agent kind of a subagent type": [
+"p1/p02.jsonl",
+"fam"
+],
+"hook event of a hook input": [
+"p1/p02.jsonl",
+"fam"
+],
+"agent input rewritten for the reviewer": [
+"p1/p02.jsonl",
+"fam"
+],
+"emitted stdout of a JSON value": [
+"p1/p02.jsonl"
+],
+"fact value for a guard in a policy case": [
+"p1/p02.jsonl",
+"fam"
+],
+"turn changes for a guard in a policy case": [
+"p1/p02.jsonl",
+"fam"
+],
+"whether a path has a role, for a guard": [
+"p1/p02.jsonl",
+"fam"
+],
+"shell call of a policy case": [
+"p1/p02.jsonl",
+"fam"
+],
+"calls of a policy case": [
+"p1/p02.jsonl",
+"fam"
+],
+"case lines of a policy": [
+"p1/p02.jsonl",
+"fam"
+],
+"matcher of a hook row": [
+"p1/p02.jsonl",
+"fam"
+],
+"levels a hook row registers at": [
+"p1/p02.jsonl",
+"fam"
+],
+"extra hook fields of a row": [
+"p1/p02.jsonl",
+"fam"
+],
+"hook entry row": [
+"p1/p02.jsonl",
+"fam"
+],
+"hook entries table (spec 09)": [
+"p1/p02.jsonl"
+],
+"hook word of a trigger entry": [
+"p1/p02.jsonl"
+],
+"installer command line": [
+"p1/p02.jsonl",
+"fam"
+],
+"class of a tool call": [
+"p1/p02.jsonl",
+"fam"
+],
+"Claude Code's shell tool name": [
+"p1/p02.jsonl"
+],
+"Claude Code's non-file tools by kind": [
+"p1/p02.jsonl"
+],
+"shell input key": [
+"p1/p02.jsonl",
+"fam"
+],
+"reviewer agent type": [
+"p1/p02.jsonl"
+],
+"last turn being read": [
+"p1/p02.jsonl",
+"fam"
+],
+"hook input as Claude Code writes it": [
+"p1/p02.jsonl"
+],
+"hook process output": [
+"p1/p02.jsonl",
+"fam"
+],
+"session id when absent": [
+"p1/p02.jsonl",
+"fam"
+],
+"command-line words of streamed input": [
+"p1/p02.jsonl",
+"fam"
+],
+"guard surroundings of a policy case": [
+"p1/p02.jsonl"
+],
+"behaviour counts of a policy case": [
+"p1/p02.jsonl"
+],
+"one call of a policy case": [
+"p1/p02.jsonl",
+"fam"
+],
+"what a policy's cases run with": [
+"p1/p02.jsonl",
+"fam"
+],
+"permission for the use command": [
+"p1/p03.findings.jsonl",
+"p1/p03.jsonl",
+"fam"
+],
+"use command permission": [
+"p1/p03.jsonl"
+],
+"whether a prompt is Claude Code's own message": [
+"p1/p04.findings.jsonl",
+"p1/p04.jsonl"
+],
+"disclosure text of the selector": [
+"p1/p04.findings.jsonl",
+"p1/p04.jsonl"
+],
+"whether a trigger reads a hook call": [
+"p1/p04.findings.jsonl",
+"p1/p04.jsonl",
+"fam",
+"fam-multi"
+],
+"program and subcommand of a command line": [
+"p1/p04.findings.jsonl",
+"p1/p04.jsonl"
+],
+"whether a word reads as a subcommand": [
+"p1/p04.findings.jsonl",
+"p1/p04.jsonl"
+],
+"active capabilities of a plan and their names": [
+"p1/p04.findings.jsonl",
+"p1/p04.jsonl"
+],
+"active capability named by the agent": [
+"p1/p04.findings.jsonl",
+"p1/p04.jsonl"
+],
+"context text of a delivery": [
+"p1/p04.findings.jsonl",
+"p1/p04.jsonl"
+],
+"whether a prompt runs Forge (load pre-check)": [
+"p1/p04.findings.jsonl"
+],
+"note for a selector configuration error": [
+"p1/p04.findings.jsonl",
+"p1/p04.jsonl",
+"fam"
+],
+"whether the selector is asked on this machine": [
+"p1/p04.findings.jsonl",
+"p1/p04.jsonl"
+],
+"answer of the configured selector": [
+"p1/p04.findings.jsonl",
+"p1/p04.jsonl",
+"fam"
+],
+"milliseconds serialisation of a selector timeout": [
+"p1/p04.findings.jsonl",
+"p1/p04.jsonl",
+"fam"
+],
+"capabilities given in a session": [
+"p1/p04.findings.jsonl",
+"p1/p04.jsonl",
+"fam"
+],
+"text of a trigger id": [
+"p1/p04.findings.jsonl",
+"p1/p04.jsonl",
+"fam"
+],
+"selection internals": [
+"p1/p04.findings.jsonl"
+],
+"limits of the digest": [
+"p1/p04.findings.jsonl",
+"p1/p04.jsonl",
+"fam"
+],
+"on-demand line of a capability": [
+"p1/p04.jsonl"
+],
+"notes of a delivery": [
+"p1/p04.jsonl",
+"fam"
+],
+"delivery of selected capabilities within the budget": [
+"p1/p04.jsonl",
+"fam"
+],
+"character length of a text": [
+"p1/p04.jsonl",
+"fam"
+],
+"length of the on-demand section": [
+"p1/p04.jsonl"
+],
+"length of the injected texts": [
+"p1/p04.jsonl",
+"fam"
+],
+"length of a delivery's context": [
+"p1/p04.jsonl",
+"fam"
+],
+"digest of a request and the last turn": [
+"p1/p04.jsonl",
+"fam"
+],
+"target of a tool call as the digest shows it": [
+"p1/p04.jsonl",
+"fam"
+],
+"note kind of a selector failure": [
+"p1/p04.jsonl",
+"fam"
+],
+"note for a selector failure": [
+"p1/p04.jsonl",
+"fam"
+],
+"id of an active capability": [
+"p1/p04.jsonl",
+"fam"
+],
+"delivery mode of an active capability": [
+"p1/p04.jsonl",
+"fam"
+],
+"every active capability": [
+"p1/p04.jsonl",
+"fam"
+],
+"active capability by id": [
+"p1/p04.jsonl",
+"fam"
+],
+"candidate capabilities": [
+"p1/p04.jsonl",
+"fam"
+],
+"capability log line": [
+"p1/p04.jsonl",
+"p1/p04.jsonl",
+"fam"
+],
+"capability counts from the log": [
+"p1/p04.jsonl"
+],
+"threshold of a capability": [
+"p1/p04.jsonl",
+"fam"
+],
+"selector call for candidates": [
+"p1/p04.jsonl",
+"fam"
+],
+"values text of a decision": [
+"p1/p04.jsonl",
+"fam"
+],
+"decisions on candidates": [
+"p1/p04.jsonl",
+"fam"
+],
+"decision on one capability": [
+"p1/p04.jsonl",
+"fam"
+],
+"key of a selector statement": [
+"p1/p04.jsonl",
+"fam"
+],
+"text of a statement key": [
+"p1/p04.jsonl",
+"fam"
+],
+"display of a statement key": [
+"p1/p04.jsonl",
+"fam"
+],
+"debug view of the model selector": [
+"p1/p04.jsonl",
+"fam"
+],
+"model selector construction": [
+"p1/p04.jsonl",
+"fam"
+],
+"noul request body": [
+"p1/p04.jsonl",
+"fam"
+],
+"noul answer values": [
+"p1/p04.jsonl",
+"fam"
+],
+"on-demand lines offered in a session": [
+"p1/p04.jsonl",
+"fam"
+],
+"capability memory once a turn opens": [
+"p1/p04.jsonl",
+"fam"
+],
+"capabilities given again after a compaction": [
+"p1/p04.jsonl",
+"fam"
+],
+"debug view of selector presence": [
+"p1/p04.jsonl",
+"fam"
+],
+"what a hook call gives at its triggers": [
+"p1/p04.jsonl",
+"fam"
+],
+"memory effect when memory changed": [
+"p1/p04.jsonl",
+"fam"
+],
+"capability loads of a command line": [
+"p1/p04.jsonl",
+"fam",
+"fam-multi"
+],
+"selector key from text": [
+"p1/p04.jsonl",
+"fam"
+],
+"selector key exposure": [
+"p1/p04.jsonl",
+"fam"
+],
+"debug view of a selector key": [
+"p1/p04.jsonl",
+"fam"
+],
+"whether consent was given to a disclosure": [
+"p1/p04.jsonl",
+"fam"
+],
+"record of consent": [
+"p1/p04.jsonl",
+"fam"
+],
+"store of the selector key": [
+"p1/p04.jsonl",
+"fam"
+],
+"display of a trigger id": [
+"p1/p04.jsonl",
+"fam"
+],
+"every trigger": [
+"p1/p04.jsonl",
+"fam"
+],
+"hook entries the triggers need": [
+"p1/p04.jsonl",
+"fam"
+],
+"requests a hook call fires": [
+"p1/p04.jsonl",
+"fam"
+],
+"items a trigger reads": [
+"p1/p04.jsonl",
+"fam"
+],
+"whether a trigger's match holds": [
+"p1/p04.jsonl",
+"fam"
+],
+"what a trigger does on one item": [
+"p1/p04.jsonl",
+"fam"
+],
+"request text of a trigger": [
+"p1/p04.jsonl",
+"fam"
+],
+"selector port implementations": [
+"p1/p04.jsonl",
+"fam"
+],
+"heading of on-demand lines": [
+"p1/p04.jsonl",
+"fam"
+],
+"delivery budget": [
+"p1/p04.jsonl",
+"fam"
+],
+"what one trigger gives": [
+"p1/p04.jsonl",
+"fam"
+],
+"delivery parts": [
+"p1/p04.jsonl",
+"fam"
+],
+"tool call in the digest": [
+"p1/p04.jsonl",
+"fam"
+],
+"digest": [
+"p1/p04.jsonl",
+"fam"
+],
+"where digest paths are shown from": [
+"p1/p04.jsonl",
+"fam"
+],
+"Claude Code's own message markers": [
+"p1/p04.jsonl"
+],
+"last turn as the host reads it": [
+"p1/p04.jsonl",
+"fam"
+],
+"raw tool call": [
+"p1/p04.jsonl",
+"fam"
+],
+"raw tool call target": [
+"p1/p04.jsonl",
+"fam"
+],
+"selector configuration failure": [
+"p1/p04.jsonl",
+"fam"
+],
+"selector call failure": [
+"p1/p04.jsonl",
+"close/c09-errtypes.ver.json:missed",
+"close/c09-errtypes.ver.json:missed",
+"fam"
+],
+"active capability with its name": [
+"p1/p04.jsonl"
+],
+"active capabilities of a plan": [
+"p1/p04.jsonl",
+"fam"
+],
+"capability log counts": [
+"p1/p04.jsonl",
+"fam"
+],
+"selector verdict": [
+"p1/p04.jsonl",
+"fam"
+],
+"selector decision": [
+"p1/p04.jsonl",
+"fam"
+],
+"largest selector reply": [
+"p1/p04.jsonl",
+"fam"
+],
+"statement key": [
+"p1/p04.jsonl",
+"fam"
+],
+"statement": [
+"p1/p04.jsonl",
+"fam"
+],
+"selector call": [
+"p1/p04.jsonl",
+"fam"
+],
+"selector answer": [
+"p1/p04.jsonl",
+"fam"
+],
+"selector port": [
+"p1/p04.jsonl",
+"fam"
+],
+"configured selector": [
+"p1/p04.jsonl",
+"fam"
+],
+"HTTP statuses of the selector": [
+"p1/p04.jsonl"
+],
+"noul protocol texts": [
+"p1/p04.jsonl",
+"fam"
+],
+"capability memory of a session": [
+"p1/p04.jsonl",
+"fam"
+],
+"selector presence": [
+"p1/p04.jsonl",
+"fam"
+],
+"what a trigger needs": [
+"p1/p04.jsonl",
+"fam"
+],
+"capability effect": [
+"p1/p04.jsonl",
+"fam"
+],
+"trigger outcome": [
+"p1/p04.jsonl",
+"fam"
+],
+"selector key": [
+"p1/p04.jsonl",
+"fam"
+],
+"why the selector is off": [
+"p1/p04.jsonl",
+"fam"
+],
+"selector state": [
+"p1/p04.jsonl",
+"fam"
+],
+"trigger id": [
+"p1/p04.jsonl",
+"fam"
+],
+"request part": [
+"p1/p04.jsonl",
+"fam"
+],
+"kept text": [
+"p1/p04.jsonl",
+"fam"
+],
+"capability trigger": [
+"p1/p04.jsonl",
+"fam"
+],
+"hook entry of the triggers": [
+"p1/p04.jsonl",
+"fam"
+],
+"hook call as triggers read it": [
+"p1/p04.jsonl",
+"fam"
+],
+"request a trigger made": [
+"p1/p04.jsonl",
+"fam"
+],
+"trigger memory": [
+"p1/p04.jsonl",
+"fam"
+],
+"what a hook call fired": [
+"p1/p04.jsonl",
+"fam"
+],
+"triggers file shape": [
+"p1/p04.jsonl",
+"fam"
+],
+"what the data says of an install": [
+"p1/p05.findings.jsonl"
+],
+"logical records of a file": [
+"p1/p05.jsonl"
+],
+"file line of an offset in a record": [
+"p1/p05.jsonl",
+"fam"
+],
+"findings of a records grep": [
+"p1/p05.jsonl",
+"fam"
+],
+"matches and installs in a record body": [
+"p1/p05.jsonl",
+"fam"
+],
+"fact for a detached record (nothing known)": [
+"p1/p05.jsonl",
+"fam"
+],
+"existence of a path for a detached record (nothing known)": [
+"p1/p05.jsonl",
+"fam"
+],
+"executability of a path for a detached record (nothing known)": [
+"p1/p05.jsonl",
+"fam"
+],
+"turn changes for a detached record (nothing known)": [
+"p1/p05.jsonl",
+"fam"
+],
+"role membership for a detached record (nothing known)": [
+"p1/p05.jsonl",
+"fam"
+],
+"role emptiness for a detached record (nothing known)": [
+"p1/p05.jsonl",
+"fam"
+],
+"installs of a record's commands": [
+"p1/p05.jsonl",
+"fam"
+],
+"what the data says of an install it reports": [
+"p1/p05.jsonl",
+"fam"
+],
+"install that may not take the lock as it is": [
+"p1/p05.jsonl",
+"fam"
+],
+"no approved test edits": [
+"p1/p05.jsonl",
+"fam"
+],
+"test edit approved": [
+"p1/p05.jsonl",
+"fam"
+],
+"whether a test edit was approved": [
+"p1/p05.jsonl",
+"fam"
+],
+"test-edits engine function": [
+"p1/p05.jsonl"
+],
+"logical record": [
+"p1/p05.jsonl",
+"fam"
+],
+"what a records grep asks": [
+"p1/p05.jsonl",
+"fam"
+],
+"surroundings with nothing known": [
+"p1/p05.jsonl"
+],
+"exit code of a hook call": [
+"p1/p06.findings.jsonl",
+"fam",
+"fam-multi"
+],
+"answer of one hook call": [
+"p1/p06.jsonl"
+],
+"snapshot budget of the environment": [
+"p1/p07.findings.jsonl",
+"p1/p07.findings.jsonl",
+"p1/p07.jsonl",
+"fam"
+],
+"claude config directory": [
+"p1/p07.findings.jsonl",
+"p1/p07.jsonl"
+],
+"whether a command name runs forge": [
+"p1/p07.jsonl"
+],
+"caller of this process": [
+"p1/p07.jsonl",
+"fam"
+],
+"claude code entrypoint": [
+"p1/p07.jsonl",
+"fam"
+],
+"scratch directories of the session": [
+"p1/p07.jsonl",
+"fam"
+],
+"terminal program": [
+"p1/p07.jsonl",
+"fam"
+],
+"project directory of claude code": [
+"p1/p07.jsonl",
+"fam"
+],
+"session environment file": [
+"p1/p07.jsonl",
+"fam"
+],
+"whether capabilities are switched off": [
+"p1/p07.jsonl",
+"fam"
+],
+"reviewer model": [
+"p1/p07.jsonl",
+"fam"
+],
+"reviewer effort": [
+"p1/p07.jsonl",
+"fam"
+],
+"forced ask routing": [
+"p1/p07.jsonl",
+"fam"
+],
+"forced edit typecheck": [
+"p1/p07.jsonl",
+"fam"
+],
+"reply to a json post": [
+"p1/p07.jsonl",
+"fam"
+],
+"session id": [
+"p1/p07.jsonl",
+"fam"
+],
+"who started forge": [
+"p1/p07.jsonl",
+"fam"
+],
+"forced choice": [
+"p1/p07.jsonl",
+"fam"
+],
+"json post request": [
+"p1/p07.jsonl",
+"fam"
+],
+"post reply": [
+"p1/p07.jsonl",
+"fam"
+],
+"whether a read option is of a class": [
+"p1/p10.findings.jsonl"
+],
+"install at a command position": [
+"p1/p10.findings.jsonl"
+],
+"where a wrapper's command starts": [
+"p1/p10.findings.jsonl",
+"p1/p10.jsonl",
+"fam"
+],
+"operand and package option of a launcher": [
+"p1/p10.findings.jsonl",
+"p1/p10.jsonl",
+"fam"
+],
+"first command after a runner's options": [
+"p1/p10.findings.jsonl",
+"p1/p10.jsonl",
+"fam"
+],
+"what a command at a position does": [
+"p1/p10.findings.jsonl",
+"p1/p10.jsonl",
+"fam",
+"fam-multi"
+],
+"subcommand of a command line": [
+"p1/p10.findings.jsonl"
+],
+"repository paths a command's pathspecs discard": [
+"p1/p10.findings.jsonl",
+"p1/p10.findings.jsonl",
+"p1/p10.jsonl",
+"fam"
+],
+"a command's arguments read through its option vocabulary": [
+"p1/p10.findings.jsonl",
+"p1/p10.findings.jsonl",
+"p1/p10.jsonl",
+"fam",
+"fam-multi"
+],
+"whether a word is written as an option": [
+"p1/p10.findings.jsonl",
+"p1/p10.jsonl",
+"fam",
+"fam-multi"
+],
+"one-letter options a single-sign word is written as": [
+"p1/p10.findings.jsonl",
+"p1/p10.jsonl"
+],
+"permission rule read": [
+"p1/p10.findings.jsonl",
+"p1/p10.jsonl",
+"fam"
+],
+"permission rule syntax": [
+"p1/p10.findings.jsonl"
+],
+"a controls policy's own decision on a call": [
+"p1/p10.findings.jsonl",
+"p1/p10.findings.jsonl",
+"p1/p10.jsonl",
+"fam"
+],
+"compiled guard entry": [
+"p1/p10.findings.jsonl",
+"p1/p10.jsonl",
+"fam",
+"fam-multi"
+],
+"commands a guard entry judges": [
+"p1/p10.findings.jsonl"
+],
+"decider and behaviour results": [
+"p1/p10.findings.jsonl"
+],
+"decider run by name": [
+"p1/p10.findings.jsonl",
+"p1/p10.jsonl",
+"fam"
+],
+"whether an install changes the project's packages": [
+"p1/p10.findings.jsonl",
+"p1/p10.jsonl",
+"fam",
+"fam-multi"
+],
+"words of a simple command that may name a file": [
+"p1/p10.findings.jsonl",
+"fam",
+"fam-multi"
+],
+"variables a declaration command sets": [
+"p1/p10.findings.jsonl",
+"p1/p10.jsonl"
+],
+"quote removal of a shell word": [
+"p1/p10.findings.jsonl"
+],
+"whether a line's text names a launcher": [
+"p1/p10.findings.jsonl",
+"p1/p10.jsonl",
+"fam",
+"fam-multi"
+],
+"whether a command is installed from its dir up to the repository": [
+"p1/p10.findings.jsonl"
+],
+"whether a word names a local path or package": [
+"p1/p10.findings.jsonl",
+"p1/p10.jsonl",
+"fam",
+"fam-multi"
+],
+"remote spec text of a launcher": [
+"p1/p10.findings.jsonl"
+],
+"setup statements": [
+"p1/p10.findings.jsonl"
+],
+"milliseconds in a second": [
+"p1/p10.findings.jsonl"
+],
+"whether a permission rule covers a call": [
+"p1/p10.findings.jsonl",
+"p1/p10.findings.jsonl",
+"p1/p10.jsonl",
+"fam"
+],
+"package-manager bypass at a command position": [
+"p1/p10.findings.jsonl"
+],
+"command names at a command's positions": [
+"p1/p10.findings.jsonl",
+"p1/p10.jsonl",
+"fam"
+],
+"whether some active policy is a behaviour": [
+"p1/p10.findings.jsonl",
+"p1/p10.jsonl",
+"fam"
+],
+"how a line was read": [
+"p1/p10.findings.jsonl",
+"p1/p10.jsonl",
+"fam"
+],
+"pub API used only by forge-guard's own tests": [
+"p1/p10.findings.jsonl"
+],
+"crate-internal items declared pub": [
+"p1/p10.findings.jsonl"
+],
+"command models re-exported": [
+"p1/p10.findings.jsonl"
+],
+"errors building the guard": [
+"p1/p10.findings.jsonl",
+"p1/p10.jsonl",
+"fam"
+],
+"which permissions the guard decides": [
+"p1/p10.findings.jsonl",
+"p1/p10.jsonl",
+"fam"
+],
+"source text of a node / tree of a script": [
+"p1/p10.findings.jsonl"
+],
+"reason text of a policy entry": [
+"p1/p10.findings.jsonl",
+"fam",
+"fam-multi"
+],
+"command lines a command runs": [
+"p1/p10.findings.jsonl"
+],
+"reason of a verdict without a detail": [
+"p1/p10.jsonl",
+"fam"
+],
+"verdict of a combined answer": [
+"p1/p10.jsonl",
+"fam"
+],
+"strength order of a policy decision (deny over ask)": [
+"p1/p10.jsonl",
+"fam"
+],
+"combined answer of verdicts (deny > ask > no opinion, first by origin)": [
+"p1/p10.jsonl",
+"fam"
+],
+"moment some seconds later": [
+"p1/p10.jsonl"
+],
+"whether a behaviour is in its quiet period": [
+"p1/p10.jsonl",
+"fam"
+],
+"whether a path a call names matches a call matcher's files (globs or roles)": [
+"p1/p10.jsonl",
+"fam"
+],
+"call matcher files made only of roles holding no file": [
+"p1/p10.jsonl",
+"fam"
+],
+"words of a simple command that may name a file (non-position words)": [
+"p1/p10.jsonl"
+],
+"whether a call matcher holds for a tool call": [
+"p1/p10.jsonl",
+"fam"
+],
+"class of a call for a behaviour (reset, counted kind, untouched)": [
+"p1/p10.jsonl",
+"fam"
+],
+"behaviour state after a call and whether it decides": [
+"p1/p10.jsonl",
+"fam"
+],
+"pre-turn-changes decider finding": [
+"p1/p10.jsonl",
+"fam"
+],
+"ephemeral-exec decider finding": [
+"p1/p10.jsonl",
+"fam"
+],
+"value of a dynamic command name's variable, and whether it launches": [
+"p1/p10.jsonl",
+"fam"
+],
+"whether a command is installed in a launcher's places from its dir up to the repository": [
+"p1/p10.jsonl"
+],
+"what a launcher at a command position runs": [
+"p1/p10.jsonl",
+"fam"
+],
+"whether a launcher spec is a bare package name": [
+"p1/p10.jsonl",
+"fam"
+],
+"ephemeral finding of a package launcher": [
+"p1/p10.jsonl",
+"fam"
+],
+"whether a launched spec is a name, a path or a remote spec": [
+"p1/p10.jsonl",
+"fam"
+],
+"initializer package a create command runs": [
+"p1/p10.jsonl",
+"fam"
+],
+"whether a module launcher fetches its module": [
+"p1/p10.jsonl",
+"fam"
+],
+"decider finding with a detail only": [
+"p1/p10.jsonl",
+"fam"
+],
+"declarations of the engine deciders": [
+"p1/p10.jsonl",
+"fam"
+],
+"installs a command line runs (public)": [
+"p1/p10.jsonl",
+"fam"
+],
+"whether an install gives an option of a class": [
+"p1/p10.jsonl",
+"fam"
+],
+"whether a command runs in an environment outside the repository": [
+"p1/p10.jsonl",
+"fam"
+],
+"install at a command position (packages, requirements, source, elsewhere)": [
+"p1/p10.jsonl",
+"fam"
+],
+"whether a command runs in a known directory outside the repository": [
+"p1/p10.jsonl",
+"fam"
+],
+"installs of commands at every command position": [
+"p1/p10.jsonl",
+"fam"
+],
+"package-add decider finding": [
+"p1/p10.jsonl"
+],
+"package-manager bypass at a command position (reason, detail)": [
+"p1/p10.jsonl",
+"fam"
+],
+"detail of a declaration's refusal": [
+"p1/p10.jsonl",
+"fam"
+],
+"package-manager decider finding": [
+"p1/p10.jsonl",
+"fam"
+],
+"behaviour state of a fresh session": [
+"p1/p10.jsonl",
+"fam"
+],
+"compiled guard of the active policies": [
+"p1/p10.jsonl",
+"fam"
+],
+"command models of a guard": [
+"p1/p10.jsonl",
+"p1/t18.findings.jsonl",
+"fam"
+],
+"command line parsed from a directory": [
+"p1/p10.jsonl"
+],
+"every policy's verdict on a call, combined": [
+"p1/p10.jsonl",
+"fam"
+],
+"whether a guard entry holds for a line": [
+"p1/p10.jsonl",
+"fam"
+],
+"whether a permission rule covers a tool call": [
+"p1/p10.jsonl",
+"fam"
+],
+"whether an option takes a value (vocabulary of a model)": [
+"p1/p10.jsonl",
+"fam"
+],
+"whether options may start with + (vocabulary of a model)": [
+"p1/p10.jsonl",
+"fam"
+],
+"whether short options cluster (vocabulary of a model)": [
+"p1/p10.jsonl",
+"fam"
+],
+"options and positionals of words": [
+"p1/p10.jsonl",
+"fam"
+],
+"whether an option is given (clusters, attached values)": [
+"p1/p10.jsonl",
+"fam"
+],
+"whether a read option is of a class (by name or by its letters)": [
+"p1/p10.jsonl"
+],
+"command at a position read through its model (options before the subcommand, dir, subcommand)": [
+"p1/p10.jsonl"
+],
+"subcommand of a call": [
+"p1/p10.jsonl",
+"fam"
+],
+"option vocabulary of what a call does": [
+"p1/p10.jsonl",
+"fam"
+],
+"what a call launches": [
+"p1/p10.jsonl",
+"fam"
+],
+"whether a call runs a project binary in its subcommand's place": [
+"p1/p10.jsonl",
+"fam"
+],
+"command position a runner runs": [
+"p1/p10.jsonl",
+"fam"
+],
+"whether a command runs its stdin as its program": [
+"p1/p10.jsonl",
+"fam"
+],
+"commands of a line read by the plain tokenizer": [
+"p1/p10.jsonl"
+],
+"end of a word (tokenizer)": [
+"p1/p10.jsonl",
+"fam"
+],
+"end of a command and its pipeline stage (tokenizer)": [
+"p1/p10.jsonl"
+],
+"character appended to the current word (tokenizer)": [
+"p1/p10.jsonl",
+"fam"
+],
+"tokenizer main loop": [
+"p1/p10.jsonl",
+"fam"
+],
+"character k places ahead (tokenizer)": [
+"p1/p10.jsonl",
+"fam"
+],
+"end of the current text line (tokenizer)": [
+"p1/p10.jsonl",
+"fam"
+],
+"single-quote removal": [
+"p1/p10.jsonl"
+],
+"double-quote escape removal": [
+"p1/p10.jsonl",
+"fam"
+],
+"unquoted character reading with escapes": [
+"p1/p10.jsonl",
+"fam"
+],
+"redirection operator and target reading": [
+"p1/p10.jsonl"
+],
+"heredoc delimiter reading": [
+"p1/p10.jsonl",
+"fam"
+],
+"heredoc bodies, tabs stripped for <<-": [
+"p1/p10.jsonl",
+"fam"
+],
+"unquoted literal word": [
+"p1/p10.jsonl",
+"fam"
+],
+"whether a redirection writes a file": [
+"p1/p10.jsonl",
+"fam"
+],
+"command its wrappers run (position)": [
+"p1/p10.jsonl",
+"fam"
+],
+"command name at a position (basename)": [
+"p1/p10.jsonl",
+"fam"
+],
+"parsed command line": [
+"p1/p10.jsonl",
+"p1/p10.jsonl",
+"fam"
+],
+"next pipeline stage of a command": [
+"p1/p10.jsonl",
+"fam"
+],
+"value of a variable assigned as a statement": [
+"p1/p10.jsonl",
+"fam"
+],
+"whether a word is NAME=value": [
+"p1/p10.jsonl"
+],
+"tree-sitter tree of a script": [
+"p1/p10.jsonl",
+"fam"
+],
+"text that would crash tree-sitter-bash 0.25.1's brace scanner": [
+"p1/p10.jsonl",
+"fam"
+],
+"parsed line from text (walk set-up)": [
+"p1/p10.jsonl"
+],
+"raw command of words only": [
+"p1/p10.jsonl",
+"fam"
+],
+"script parsed and walked at its depth": [
+"p1/p10.jsonl",
+"fam"
+],
+"script read by the tokenizer": [
+"p1/p10.jsonl",
+"fam"
+],
+"scope of a nested script (dir, pending, stage saved)": [
+"p1/p10.jsonl",
+"fam"
+],
+"statement walked by node kind": [
+"p1/p10.jsonl",
+"fam"
+],
+"named children walked": [
+"p1/p10.jsonl",
+"fam"
+],
+"next pipeline id": [
+"p1/p10.jsonl"
+],
+"pipeline stage walked": [
+"p1/p10.jsonl",
+"fam"
+],
+"pipeline walked": [
+"p1/p10.jsonl",
+"fam"
+],
+"name and value of an assignment node": [
+"p1/p10.jsonl",
+"fam"
+],
+"words and variables of a declaration command": [
+"p1/p10.jsonl"
+],
+"raw command of a command node": [
+"p1/p10.jsonl",
+"fam"
+],
+"index as u32, saturating": [
+"p1/p10.jsonl",
+"fam"
+],
+"named children of a node": [
+"p1/p10.jsonl",
+"fam"
+],
+"source text of a node": [
+"p1/p10.jsonl",
+"fam"
+],
+"UTF-8 slice of the source": [
+"p1/p10.jsonl"
+],
+"redirected statement walked": [
+"p1/p10.jsonl",
+"fam"
+],
+"command a statement's redirections go to": [
+"p1/p10.jsonl",
+"fam"
+],
+"heredoc parts (body, redirects, continuation)": [
+"p1/p10.jsonl",
+"fam"
+],
+"here-string text": [
+"p1/p10.jsonl",
+"fam"
+],
+"redirection operator and target": [
+"p1/p10.jsonl"
+],
+"simple command with positions, dir and the lines it runs": [
+"p1/p10.jsonl",
+"fam"
+],
+"command lines a command runs besides its positions": [
+"p1/p10.jsonl",
+"fam"
+],
+"text piped into a stage": [
+"p1/p10.jsonl",
+"fam"
+],
+"script text or file a shell is given": [
+"p1/p10.jsonl",
+"fam"
+],
+"text a pipeline stage writes": [
+"p1/p10.jsonl",
+"fam"
+],
+"assignment words moved to assigns": [
+"p1/p10.jsonl",
+"fam"
+],
+"words between delimiters (find -exec \u2026 ;)": [
+"p1/p10.jsonl",
+"fam"
+],
+"word text without quotes": [
+"p1/p10.jsonl",
+"fam"
+],
+"word parts read by node kind": [
+"p1/p10.jsonl",
+"fam"
+],
+"concatenation parts read": [
+"p1/p10.jsonl",
+"fam"
+],
+"command substitutions walked": [
+"p1/p10.jsonl",
+"fam"
+],
+"text without its first and last characters": [
+"p1/p10.jsonl",
+"fam"
+],
+"unquoted word escapes removed": [
+"p1/p10.jsonl"
+],
+"double-quoted escapes removed": [
+"p1/p10.jsonl",
+"fam"
+],
+"ANSI-C quoted escapes removed": [
+"p1/p10.jsonl"
+],
+"whether a matcher holds at some position": [
+"p1/p10.jsonl",
+"fam"
+],
+"command positions a command matcher holds at": [
+"p1/p10.jsonl",
+"fam"
+],
+"whether a command assigns a matcher's variable": [
+"p1/p10.jsonl",
+"fam"
+],
+"whether a statement sets a matcher's variable": [
+"p1/p10.jsonl",
+"fam"
+],
+"whether a matcher's argument conditions hold at a position": [
+"p1/p10.jsonl",
+"fam"
+],
+"whether a command's arguments meet a matcher's conditions": [
+"p1/p10.jsonl",
+"fam"
+],
+"whether an option takes a value for a matcher": [
+"p1/p10.jsonl",
+"fam"
+],
+"whether options start with + for a matcher": [
+"p1/p10.jsonl",
+"fam"
+],
+"whether options cluster for a matcher": [
+"p1/p10.jsonl",
+"fam"
+],
+"whether a name pattern names a command (versioned names too)": [
+"p1/p10.jsonl",
+"fam"
+],
+"no command models": [
+"p1/p10.jsonl",
+"fam"
+],
+"command models of a catalog": [
+"p1/p10.jsonl",
+"fam"
+],
+"command models by name and alias": [
+"p1/p10.jsonl",
+"fam"
+],
+"model of a command name": [
+"p1/p10.jsonl",
+"fam"
+],
+"unversioned name of a versioned command": [
+"p1/p10.jsonl",
+"fam"
+],
+"model of an exact name or alias": [
+"p1/p10.jsonl",
+"fam"
+],
+"every command model in name order": [
+"p1/p10.jsonl",
+"fam"
+],
+"command models managing a fact": [
+"p1/p10.jsonl",
+"fam"
+],
+"permission rule read (tool, anchor, glob)": [
+"p1/p10.jsonl"
+],
+"reason the agent reads": [
+"p1/p10.jsonl",
+"fam"
+],
+"who answered a call": [
+"p1/p10.jsonl",
+"fam"
+],
+"one answer deciding a call": [
+"p1/p10.jsonl",
+"fam"
+],
+"combined answer on a call": [
+"p1/p10.jsonl",
+"fam"
+],
+"moment in ms since the epoch": [
+"p1/p10.jsonl",
+"fam"
+],
+"quiet period of a behaviour": [
+"p1/p10.jsonl",
+"fam"
+],
+"state of a behaviour policy for an agent": [
+"p1/p10.jsonl",
+"fam"
+],
+"tool call as policies see it": [
+"p1/p10.jsonl",
+"fam"
+],
+"what a tool call does": [
+"p1/p10.jsonl",
+"fam"
+],
+"what a call is to one behaviour": [
+"p1/p10.jsonl",
+"fam"
+],
+"tracked paths changed before the turn": [
+"p1/p10.jsonl",
+"fam"
+],
+"lookups the guard makes of project and machine": [
+"p1/p10.jsonl"
+],
+"where a call is judged": [
+"p1/p10.jsonl",
+"fam"
+],
+"what in a permission rule does not compile": [
+"p1/p10.jsonl",
+"fam"
+],
+"port to read behaviour states": [
+"p1/p10.jsonl"
+],
+"behaviour counts of a fresh session": [
+"p1/p10.jsonl"
+],
+"behaviour state to record": [
+"p1/p10.jsonl",
+"fam"
+],
+"decision on a call with verdicts and effects": [
+"p1/p10.jsonl",
+"fam"
+],
+"compiled permission entry": [
+"p1/p10.jsonl",
+"fam"
+],
+"compiled policy body": [
+"p1/p10.jsonl",
+"fam"
+],
+"compiled policy": [
+"p1/p10.jsonl",
+"fam"
+],
+"the compiled guard": [
+"p1/p10.jsonl",
+"fam"
+],
+"how a command matcher holds": [
+"p1/p10.jsonl",
+"fam"
+],
+"matcher reading vocabulary": [
+"p1/p10.jsonl",
+"fam"
+],
+"command models by name": [
+"p1/p10.jsonl",
+"fam"
+],
+"glob dialect of permission paths": [
+"p1/p10.jsonl",
+"fam"
+],
+"anchor of a permission path pattern": [
+"p1/p10.jsonl",
+"fam"
+],
+"what a permission specifier matches": [
+"p1/p10.jsonl",
+"fam"
+],
+"tool part of a permission rule": [
+"p1/p10.jsonl",
+"fam"
+],
+"call as a permission rule sees it": [
+"p1/p10.jsonl",
+"fam"
+],
+"what a decider found": [
+"p1/p10.jsonl",
+"fam"
+],
+"what a decider reads": [
+"p1/p10.jsonl",
+"fam"
+],
+"decider function type": [
+"p1/p10.jsonl",
+"fam"
+],
+"table of engine deciders": [
+"p1/p10.jsonl",
+"fam"
+],
+"what a launcher was seen to run": [
+"p1/p10.jsonl",
+"fam"
+],
+"launcher reading state": [
+"p1/p10.jsonl",
+"fam"
+],
+"one install a line runs": [
+"p1/p10.jsonl",
+"fam"
+],
+"what an install takes besides named packages": [
+"p1/p10.jsonl",
+"fam"
+],
+"nesting depth followed": [
+"p1/p10.jsonl",
+"fam"
+],
+"shell builtins that move the directory": [
+"p1/p10.jsonl"
+],
+"popd builtin": [
+"p1/p10.jsonl",
+"fam"
+],
+"echo builtin": [
+"p1/p10.jsonl",
+"fam"
+],
+"declaration builtins": [
+"p1/p10.jsonl",
+"fam"
+],
+"setup statements (05.30)": [
+"p1/p10.jsonl"
+],
+"where a command runs": [
+"p1/p10.jsonl",
+"fam"
+],
+"word with quoting removed": [
+"p1/p10.jsonl",
+"fam"
+],
+"redirection and target": [
+"p1/p10.jsonl",
+"fam"
+],
+"pipeline stage": [
+"p1/p10.jsonl",
+"fam"
+],
+"one simple command": [
+"p1/p10.jsonl",
+"fam"
+],
+"where a line starts running": [
+"p1/p10.jsonl",
+"fam"
+],
+"one option as read": [
+"p1/p10.jsonl",
+"fam"
+],
+"one word of the arguments": [
+"p1/p10.jsonl",
+"fam"
+],
+"what tells option words apart": [
+"p1/p10.jsonl",
+"fam"
+],
+"options and positionals": [
+"p1/p10.jsonl",
+"fam"
+],
+"command at a position read through its model": [
+"p1/p10.jsonl",
+"fam"
+],
+"plain tokenizer state": [
+"p1/p10.jsonl",
+"fam"
+],
+"thread-local tree-sitter parser": [
+"p1/p10.jsonl",
+"fam"
+],
+"command before wrappers and runners are read": [
+"p1/p10.jsonl",
+"fam"
+],
+"redirections waiting for their command": [
+"p1/p10.jsonl",
+"fam"
+],
+"how a nested script runs": [
+"p1/p10.jsonl",
+"fam"
+],
+"tree walk state": [
+"p1/p10.jsonl",
+"fam"
+],
+"where heredoc parts go": [
+"p1/p10.jsonl",
+"fam"
+],
+"command line a command runs": [
+"p1/p10.jsonl",
+"fam"
+],
+"what a shell is given": [
+"p1/p10.jsonl",
+"fam"
+],
+"tool of a permission rule": [
+"p1/p12.findings.jsonl"
+],
+"permissions of a policy": [
+"p1/p12.findings.jsonl"
+],
+"two sandbox entries at one depth conflict": [
+"p1/p12.findings.jsonl",
+"p1/p12.jsonl"
+],
+"command models compiled": [
+"p1/p12.findings.jsonl"
+],
+"migrations desugared into norms and on-demand capabilities": [
+"p1/p12.findings.jsonl",
+"p1/p12.jsonl",
+"fam"
+],
+"moves a tool file declares": [
+"p1/p12.findings.jsonl"
+],
+"policy compiled": [
+"p1/p12.jsonl",
+"fam"
+],
+"whether a policy asks": [
+"p1/p12.jsonl",
+"fam"
+],
+"permissions, guards and sandbox of a policy": [
+"p1/p12.jsonl"
+],
+"one guard": [
+"p1/p12.jsonl",
+"fam"
+],
+"guard's decider": [
+"p1/p12.jsonl",
+"fam"
+],
+"one sandbox entry ({name} found or literal)": [
+"p1/p12.jsonl",
+"fam"
+],
+"capability compiled": [
+"p1/p12.jsonl",
+"fam"
+],
+"command models compiled with their facts": [
+"p1/p12.jsonl",
+"fam"
+],
+"one migration with its declaration": [
+"p1/p12.jsonl",
+"fam"
+],
+"what a command does with its arguments": [
+"p1/p13.findings.jsonl",
+"p1/p13.jsonl"
+],
+"Claude Code file tools": [
+"p1/p13.findings.jsonl"
+],
+"fact name of a command-model field": [
+"p1/p13.findings.jsonl",
+"p1/p13.jsonl",
+"fam",
+"fam-multi"
+],
+"behaviour of its file form": [
+"p1/p13.findings.jsonl",
+"p1/p13.jsonl",
+"fam"
+],
+"subcommand names split into words": [
+"p1/p13.findings.jsonl",
+"p1/p13.jsonl",
+"fam"
+],
+"compiled regular expression of a command-model field": [
+"p1/p13.jsonl"
+],
+"whether a command action installs packages": [
+"p1/p13.jsonl",
+"fam"
+],
+"whether a command action launches a package": [
+"p1/p13.jsonl",
+"fam"
+],
+"whether an option class takes the next word": [
+"p1/p13.jsonl",
+"fam"
+],
+"default option vocabulary": [
+"p1/p13.jsonl",
+"fam"
+],
+"options of an option class": [
+"p1/p13.jsonl",
+"fam"
+],
+"whether an option is of a class": [
+"p1/p13.jsonl"
+],
+"whether an option takes the next word": [
+"p1/p13.jsonl",
+"fam"
+],
+"adding a class's options to the vocabulary": [
+"p1/p13.jsonl",
+"fam"
+],
+"option vocabulary of a model's options": [
+"p1/p13.jsonl",
+"fam"
+],
+"initializer package a create runs": [
+"p1/p13.jsonl",
+"fam"
+],
+"first name of a subcommand as written": [
+"p1/p13.jsonl",
+"fam"
+],
+"longest subcommand matching the start of words": [
+"p1/p13.jsonl",
+"fam"
+],
+"whether a command or its subcommands launch packages": [
+"p1/p13.jsonl",
+"fam"
+],
+"first words of launching subcommands": [
+"p1/p13.jsonl",
+"fam"
+],
+"command model of a command file": [
+"p1/p13.jsonl",
+"fam"
+],
+"wildcard name pattern": [
+"p1/p13.jsonl",
+"p1/p13.jsonl",
+"fam"
+],
+"whether a name matches a wildcard pattern whole": [
+"p1/p13.jsonl",
+"fam"
+],
+"compiled guard regular expression with dotall": [
+"p1/p13.jsonl"
+],
+"positional argument pattern": [
+"p1/p13.jsonl",
+"p1/p13.jsonl",
+"fam"
+],
+"whether an argument matches a positional pattern": [
+"p1/p13.jsonl",
+"fam"
+],
+"whether a command matcher reads arguments": [
+"p1/p13.jsonl",
+"fam"
+],
+"whether a variable setting is one a matcher names": [
+"p1/p13.jsonl",
+"fam"
+],
+"command matcher of its file form": [
+"p1/p13.jsonl",
+"fam"
+],
+"call matcher of its file form": [
+"p1/p13.jsonl",
+"fam"
+],
+"whether a file tool edits": [
+"p1/p13.jsonl",
+"fam"
+],
+"file tools a permission rule covers": [
+"p1/p13.jsonl",
+"fam"
+],
+"what a command or subcommand does": [
+"p1/p13.jsonl",
+"fam"
+],
+"class of a command option": [
+"p1/p13.jsonl",
+"fam"
+],
+"option vocabulary of a command": [
+"p1/p13.jsonl",
+"fam"
+],
+"place a launcher binary is installed": [
+"p1/p13.jsonl",
+"fam"
+],
+"initializer package templates of a create": [
+"p1/p13.jsonl",
+"fam"
+],
+"what a launcher runs and where": [
+"p1/p13.jsonl",
+"fam"
+],
+"a subcommand of a command model": [
+"p1/p13.jsonl",
+"fam"
+],
+"what a command does with no subcommand": [
+"p1/p13.jsonl",
+"fam"
+],
+"wrapper command operand": [
+"p1/p13.jsonl",
+"fam"
+],
+"package manager owning installs": [
+"p1/p13.jsonl",
+"fam"
+],
+"dependencies declared in files for fact values": [
+"p1/p13.jsonl",
+"fam"
+],
+"command line a command runs besides its positions": [
+"p1/p13.jsonl",
+"fam"
+],
+"how a command reads its program from stdin": [
+"p1/p13.jsonl",
+"fam"
+],
+"command model": [
+"p1/p13.jsonl",
+"fam"
+],
+"structural command matcher": [
+"p1/p13.jsonl",
+"fam"
+],
+"what a call matcher names": [
+"p1/p13.jsonl",
+"fam"
+],
+"call matcher": [
+"p1/p13.jsonl",
+"fam"
+],
+"counted call kind of a behaviour": [
+"p1/p13.jsonl",
+"fam"
+],
+"quiet period after a behaviour decides": [
+"p1/p13.jsonl",
+"fam"
+],
+"behaviour policy": [
+"p1/p13.jsonl",
+"fam"
+],
+"Claude Code file tool a permission names": [
+"p1/p13.jsonl"
+],
+"how a capability reaches the agent": [
+"p1/p13.jsonl",
+"fam"
+],
+"capability": [
+"p1/p13.jsonl",
+"fam"
+],
+"which entries a catalogue lists": [
+"p1/p13.jsonl",
+"fam"
+],
+"catalogue entry rule": [
+"p1/p13.jsonl",
+"fam"
+],
+"catalogue test case": [
+"p1/p13.jsonl",
+"fam"
+],
+"catalogue": [
+"p1/p13.jsonl",
+"fam"
+],
+"command model item": [
+"p1/p13.jsonl",
+"fam"
+],
+"parse of a command line from a directory": [
+"p1/t18.findings.jsonl"
+],
+"refusal text of use for an unavailable name": [
+"p1/t19.findings.jsonl",
+"fam",
+"fam-multi"
+],
+"Bash snapshot budget from FORGE_SNAPSHOT_TIMEOUT": [
+"p1/t21.findings.jsonl",
+"p1/t21.findings.jsonl"
+],
+"reviewer agent type and its definition path": [
+"p1/t21.findings.jsonl"
+],
+"candidate capabilities sent to the selector": [
+"close/c11-spec.ver.json:missed"
+],
+"session plan read without planning": [
+"close/c13-perf.ver.json:missed"
+],
+"hook's type-service waits": [
+"close/c06-consts.ver.json:missed"
+],
+"reviewer agent model and effort": [
+"close/c06-consts.ver.json:missed"
+],
+"packages an edit adds to a dependency manifest": [
+"close/c07-err-0.ver.json:missed"
+],
+"manager command that installs the project": [
+"close/c07-err-0.ver.json:missed"
+],
+"what a package or launcher call does": [
+"close/c06-adr.ver.json:missed"
+],
+"whether an option word is of an option class": [
+"fam",
+"fam-multi"
+],
+"command position after a runner's module option": [
+"fam",
+"fam-multi"
+],
+"one-letter options a single-sign word is written as (option cluster)": [
+"fam",
+"fam-multi"
+],
+"program and subcommand of a command line (shown to the selector)": [
+"fam",
+"fam-multi"
+],
+"whether a call matcher's variable is set by a declaration command": [
+"fam",
+"fam-multi"
+],
+"quote and escape removal of a shell word": [
+"fam",
+"fam-multi"
+],
+"redirection and heredoc reading": [
+"fam",
+"fam-multi"
+],
+"setup statements of the shell (05.30)": [
+"fam",
+"fam-multi"
+],
+"directory a cd moves to": [
+"fam",
+"fam-multi"
+],
+"absolute path of a path a call names": [
+"fam",
+"fam-multi"
+],
+"whether a repository path is at or under another": [
+"fam",
+"fam-multi"
+],
+"permission rule syntax (Tool(specifier))": [
+"fam",
+"fam-multi"
+],
+"what the guard reads a call as (Act)": [
+"fam",
+"fam-multi"
+],
+"lookups the guard makes of project and machine (Surroundings)": [
+"fam",
+"fam-multi"
+],
+"behaviour state of a policy for an agent": [
+"fam",
+"fam-multi"
+],
+"moment in milliseconds from seconds": [
+"fam",
+"fam-multi"
+],
+"nearest directory at or above holding something": [
+"fam",
+"fam-multi"
+],
+"package-add detail text (it adds a, b and c)": [
+"fam",
+"fam-multi"
+],
+"list of names for a person (a, b and c)": [
+"fam",
+"fam-multi"
+],
+"parse of a command line run from a directory": [
+"fam",
+"fam-multi"
+],
+"compiled regular expression of pack data": [
+"fam",
+"fam-multi"
+],
+"command text shown in a finding (shell quoting of command words)": [
+"fam",
+"fam-multi"
+],
+"two sandbox entries at one depth conflict (merge of sandbox values)": [
+"fam",
+"fam-multi"
+],
+"logical records of a file (continuations joined)": [
+"fam",
+"fam-multi"
+],
+"forge commands the agent may run / name of the use subcommand": [
+"fam",
+"fam-multi"
+],
+"command line that loads a capability or catalogue (claude-forge use <name>)": [
+"fam",
+"fam-multi"
+],
+"program name in messages to the person": [
+"fam",
+"fam-multi"
+],
+"timeout of a hook entry": [
+"fam",
+"fam-multi"
+],
+"per-hook-word behaviour (spinner, not-installed message, locks while deciding)": [
+"fam",
+"fam-multi"
+],
+"hook wrapper command (run Forge when installed)": [
+"fam",
+"fam-multi"
+],
+"hook event of a Forge hook wrapper command (test harness)": [
+"fam",
+"fam-multi"
+],
+"whether this level is applied (store used, opinion held)": [
+"fam",
+"fam-multi"
+],
+"whether a person attends / Claude Code entrypoint values": [
+"fam",
+"fam-multi"
+],
+"MCP tool name of a server tool (mcp__<server>__<tool>)": [
+"fam",
+"fam-multi"
+],
+"what a tool call names (target)": [
+"fam",
+"fam-multi"
+],
+"reviewer agent name and definition path": [
+"fam",
+"fam-multi"
+],
+"working repository of a run (scope root)": [
+"fam",
+"fam-multi"
+],
+"lazy planning of one hook process (catalog, configs, decisions, facts, plan of a level)": [
+"fam",
+"fam-multi"
+],
+"export lines of the agent's shell (shell quoting of a word)": [
+"fam",
+"fam-multi"
+],
+"test file a test-edits rule judges": [
+"fam",
+"fam-multi"
+],
+"Claude Code configuration directory and user settings": [
+"fam",
+"fam-multi"
+],
+"command line as the agent's Bash runs it (test harness)": [
+"fam",
+"fam-multi"
+],
+"whether the agent woke (exit 2) (test harness)": [
+"fam",
+"fam-multi"
+],
+"internals of Forge a path belongs to": [
+"fam",
+"fam-multi"
+],
+"active items and the name the agent uses for them": [
+"fam",
+"fam-multi"
+],
+"active item named by the agent (use resolution)": [
+"fam",
+"fam-multi"
+],
+"whether the capability selector is asked on this machine": [
+"fam",
+"fam-multi"
+],
+"context text of a delivery (on-demand section)": [
+"fam",
+"fam-multi"
+],
+"parts joined by a blank line": [
+"fam",
+"fam-multi"
+],
+"moments that call the selector (disclosure vs triggers)": [
+"fam",
+"fam-multi"
+],
+"numbers of the capability path (digest limits vs session budgets)": [
+"fam",
+"fam-multi"
+],
+"capability log line format": [
+"fam",
+"fam-multi"
+],
+"selector configuration shape": [
+"fam",
+"fam-multi"
+],
+"optional user configuration file (absent means default)": [
+"fam",
+"fam-multi"
+],
+"catalogue reading place (Here assembly)": [
+"fam",
+"fam-multi"
+],
+"display form of a path for the selector": [
+"fam",
+"fam-multi"
+],
+"forge hook entries of a settings file": [
+"fam"
+],
+"run as from an agent (claudecode=1)": [
+"fam"
+],
+"unattended session (claude_code_entrypoint=sdk-cli)": [
+"fam"
+],
+"bash tool call": [
+"fam"
+],
+"write tool call": [
+"fam"
+],
+"edit tool call": [
+"fam"
+],
+"read tool call": [
+"fam"
+],
+"sessionstart hook": [
+"fam"
+],
+"userpromptsubmit hook": [
+"fam"
+],
+"pretooluse hook": [
+"fam"
+],
+"posttooluse hook": [
+"fam"
+],
+"posttoolusefailure hook": [
+"fam"
+],
+"posttoolbatch hook": [
+"fam"
+],
+"stop hook": [
+"fam"
+],
+"stop hook continuing a block": [
+"fam"
+],
+"permissionrequest hook": [
+"fam"
+],
+"subagentstart hook": [
+"fam"
+],
+"subagentstop hook": [
+"fam"
+],
+"notification hook": [
+"fam"
+],
+"sessionend hook": [
+"fam"
+],
+"hook of a claude code event": [
+"fam"
+],
+"hook input json of an event": [
+"fam"
+],
+"posttooluse hooks run at the same moment": [
+"fam"
+],
+"claude code dispatch of an event to forge hook entries": [
+"fam"
+],
+"write carried through the hooks": [
+"fam"
+],
+"hook stdout as json": [
+"fam"
+],
+"hookspecificoutput field": [
+"fam"
+],
+"hookspecificoutput text field": [
+"fam"
+],
+"permissiondecision of a response": [
+"fam"
+],
+"permissiondecisionreason of a response": [
+"fam"
+],
+"updatedinput of a response": [
+"fam"
+],
+"additionalcontext of a response": [
+"fam"
+],
+"systemmessage of a response": [
+"fam"
+],
+"terminalsequence of a response": [
+"fam"
+],
+"assertion a stop block": [
+"fam"
+],
+"forge hook entry of a settings file": [
+"fam"
+],
+"one claude code session": [
+"fam"
+],
+"shell lines moving path and variables from before to now": [
+"fam"
+],
+"review linked at subagentstart": [
+"fam"
+],
+"review closing at subagentstop": [
+"fam"
+],
+"sessionstart decision": [
+"fam"
+],
+"userpromptsubmit decision": [
+"fam"
+],
+"posttooluse decision": [
+"fam"
+],
+"pretooluse decision": [
+"fam"
+],
+"stop decision": [
+"fam"
+],
+"claude code event of a hook word": [
+"fam"
+],
+"whether claude code streams input": [
+"fam"
+],
+"what a path is to forge's internals": [
+"fam"
+],
+"how claude code runs an async hook": [
+"fam"
+],
+"whether sessionstart has an env file": [
+"fam"
+],
+"userpromptsubmit text": [
+"fam"
+],
+"whether a stop continues a blocked one": [
+"fam"
+],
+"pretooluse answer that decides": [
+"fam"
+],
+"ports over the world for one hook": [
+"fam"
+],
+"hook matcher group json": [
+"fam"
+],
+"tool kind of a claude code tool name": [
+"fam"
+],
+"claude code tools of a tool kind": [
+"fam"
+],
+"string field of a json object": [
+"fam"
+],
+"forge tool of a claude code call": [
+"fam"
+],
+"whether a claude code process streams its input": [
+"fam"
+],
+"emitted stdout of a json value": [
+"fam"
+],
+"claude code's shell tool name": [
+"fam"
+],
+"claude code's non-file tools by kind": [
+"fam"
+],
+"hook input as claude code writes it": [
+"fam"
+],
+"claude code's own message markers": [
+"fam"
+],
+"http statuses of the selector": [
+"fam"
+],
+"utf-8 slice of the source": [
+"fam"
+],
+"ansi-c quoted escapes removed": [
+"fam"
+],
+"claude code file tool a permission names": [
+"fam"
+],
+"spec: hook that cannot do its work": [
+"fam"
+],
+"spec: silent success of a hook": [
+"fam"
+],
+"spec: structural matching of enforcements": [
+"fam"
+],
+"spec: capability never enforces": [
+"fam"
+],
+"spec: place a model takes part": [
+"fam"
+],
+"spec: selector failure outcome": [
+"fam"
+],
+"spec: agent refused forge's cache and state roots": [
+"fam"
+],
+"spec: activatable environment": [
+"fam"
+],
+"spec: review question of a rule": [
+"fam"
+],
+"spec: installs read from records": [
+"fam"
+],
+"spec: precedence of policy decisions": [
+"fam"
+],
+"spec: review question of a policy": [
+"fam"
+],
+"spec: settings permission and bash prefix matching": [
+"fam"
+],
+"spec: hook permission allowed tools": [
+"fam"
+],
+"spec: hook permission path matching": [
+"fam"
+],
+"spec: tool server reads and edits as read and edit": [
+"fam"
+],
+"spec: guard matches parsed simple commands": [
+"fam"
+],
+"spec: what the guard follows": [
+"fam"
+],
+"spec: command positions": [
+"fam"
+],
+"spec: directory a command runs in": [
+"fam"
+],
+"spec: command read through its model": [
+"fam"
+],
+"spec: subcommand selection and versioned names": [
+"fam"
+],
+"spec: option word-taking": [
+"fam"
+],
+"spec: run and exec subcommands": [
+"fam"
+],
+"spec: nested command lines": [
+"fam"
+],
+"spec: program read from stdin": [
+"fam"
+],
+"spec: syntax error fallback": [
+"fam"
+],
+"spec: guard entry command and decider": [
+"fam"
+],
+"spec: command matcher": [
+"fam"
+],
+"spec: decision of each decider": [
+"fam"
+],
+"spec: ephemeral-exec decider": [
+"fam"
+],
+"spec: package-add decider": [
+"fam"
+],
+"spec: package-manager decider": [
+"fam"
+],
+"spec: pre-turn-changes decider": [
+"fam"
+],
+"spec: behaviour counting per agent": [
+"fam"
+],
+"spec: behaviour limit and total": [
+"fam"
+],
+"spec: behaviour reset and gap": [
+"fam"
+],
+"spec: behaviour without count": [
+"fam"
+],
+"spec: behaviour quiet period": [
+"fam"
+],
+"spec: call matcher files": [
+"fam"
+],
+"spec: call matching no kind": [
+"fam"
+],
+"spec: norm update for a newly active pack": [
+"fam"
+],
+"spec: norm update for norms no longer holding": [
+"fam"
+],
+"spec: order of norm updates": [
+"fam"
+],
+"spec: hooks never write norms files": [
+"fam"
+],
+"spec: active gate of a capability": [
+"fam"
+],
+"spec: selection by threshold": [
+"fam"
+],
+"spec: statement omitted or out of range": [
+"fam"
+],
+"spec: prompt trigger": [
+"fam"
+],
+"spec: claude code's own messages not a prompt trigger": [
+"fam"
+],
+"spec: task-created keep trigger": [
+"fam"
+],
+"spec: task-started trigger": [
+"fam"
+],
+"spec: todo-started trigger": [
+"fam"
+],
+"spec: plan-approved trigger": [
+"fam"
+],
+"spec: subagent-started trigger": [
+"fam"
+],
+"spec: command-failed trigger": [
+"fam"
+],
+"spec: digest of a trigger": [
+"fam"
+],
+"spec: target of a call in the digest": [
+"fam"
+],
+"spec: digest on first prompt": [
+"fam"
+],
+"spec: transcript records left out of the digest": [
+"fam"
+],
+"spec: no selector call without candidates": [
+"fam"
+],
+"spec: capabilities switched off by variable": [
+"fam"
+],
+"spec: one selector call per trigger": [
+"fam"
+],
+"spec: selector asked only with consent and key": [
+"fam"
+],
+"spec: consent at apply --user": [
+"fam"
+],
+"spec: new disclosure asks consent again": [
+"fam"
+],
+"spec: selector key read and replaced": [
+"fam"
+],
+"spec: key confined to authorization": [
+"fam"
+],
+"spec: hooks never read key from environment": [
+"fam"
+],
+"spec: selector timeout and unreachable outcome": [
+"fam"
+],
+"spec: refused selector key outcome": [
+"fam"
+],
+"spec: other selector failure outcome": [
+"fam"
+],
+"spec: selector failure never reaches agent": [
+"fam"
+],
+"spec: yields_to suppression": [
+"fam"
+],
+"spec: capability given once per session": [
+"fam"
+],
+"spec: capabilities given again after compaction": [
+"fam"
+],
+"spec: size budget of capabilities at a trigger": [
+"fam"
+],
+"spec: on-demand line that does not fit": [
+"fam"
+],
+"spec: capability load logged from a guarded command": [
+"fam"
+],
+"spec: capabilities never block a hook": [
+"fam"
+],
+"spec: active gate of a catalogue": [
+"fam"
+],
+"spec: entries of a catalogue": [
+"fam"
+],
+"spec: order of entries in reach": [
+"fam"
+],
+"spec: inherited reach": [
+"fam"
+],
+"spec: name of a catalogue and use resolution": [
+"fam"
+],
+"spec: catalogue given after an edit": [
+"fam"
+],
+"spec: catalogue given once per turn": [
+"fam"
+],
+"spec: unreadable catalogue": [
+"fam"
+],
+"spec: setups never in hooks": [
+"fam"
+],
+"spec: command models read by a hook": [
+"fam"
+],
+"spec: personal layer given to the agent": [
+"fam"
+],
+"spec: tools exposed to a session": [
+"fam"
+],
+"spec: capability decisions": [
+"fam"
+],
+"spec: triggers started by hooks": [
+"fam"
+],
+"spec: advice ledger": [
+"fam"
+],
+"spec: matchers generated from tool kinds": [
+"fam"
+],
+"spec: server tool calls reach kind entries": [
+"fam"
+],
+"spec: hook input parsing": [
+"fam"
+],
+"spec: missing input fields": [
+"fam"
+],
+"spec: unknown hook event": [
+"fam"
+],
+"spec: project hook outside a project": [
+"fam"
+],
+"spec: hook exit status": [
+"fam"
+],
+"spec: what judges a reviewer call": [
+"fam"
+],
+"spec: policies judged per level": [
+"fam"
+],
+"spec: internals refusal duty with user level": [
+"fam"
+],
+"spec: internals refusal duty without user level": [
+"fam"
+],
+"spec: permission review duty": [
+"fam"
+],
+"spec: reviewer lifecycle duty": [
+"fam"
+],
+"spec: hook scope resolved once": [
+"fam"
+],
+"spec: session plan follows the repository": [
+"fam"
+],
+"spec: package manager change in a session": [
+"fam"
+],
+"spec: hook cost independent of repository size": [
+"fam"
+],
+"spec: no record means no active policy": [
+"fam"
+],
+"spec: session plan build failure": [
+"fam"
+],
+"spec: sessionstart git context limits": [
+"fam"
+],
+"spec: sessionstart context holds repository facts only": [
+"fam"
+],
+"spec: launcher path for exposed tools": [
+"fam"
+],
+"spec: personal layer given to the session": [
+"fam"
+],
+"spec: variables without claude_env_file": [
+"fam"
+],
+"spec: launcher note at sessionstart": [
+"fam"
+],
+"spec: session line at sessionstart": [
+"fam"
+],
+"spec: environment activated at sessionstart": [
+"fam"
+],
+"spec: activation before each command": [
+"fam"
+],
+"spec: prompt as capability trigger": [
+"fam"
+],
+"spec: order of pretooluse decisions": [
+"fam"
+],
+"spec: internals refusal": [
+"fam"
+],
+"spec: record files readable": [
+"fam"
+],
+"spec: path directories readable": [
+"fam"
+],
+"spec: internals path matching": [
+"fam"
+],
+"spec: command-line refusal": [
+"fam"
+],
+"spec: behaviour counts per agent": [
+"fam"
+],
+"spec: hook permission reason": [
+"fam"
+],
+"spec: server tool refused by its facet": [
+"fam"
+],
+"spec: test-edit ask": [
+"fam"
+],
+"spec: approved test edits": [
+"fam"
+],
+"spec: files judged per call": [
+"fam"
+],
+"spec: after-edit run of collected files": [
+"fam"
+],
+"spec: outside and scratch files judged": [
+"fam"
+],
+"spec: findings held for the batch": [
+"fam"
+],
+"spec: findings without tool_use_id": [
+"fam"
+],
+"spec: held findings given at batch end": [
+"fam"
+],
+"spec: empty batch and held sweep": [
+"fam"
+],
+"spec: type check in unattended sessions": [
+"fam"
+],
+"spec: ask route": [
+"fam"
+],
+"spec: ask routed to the person": [
+"fam"
+],
+"spec: settled ask": [
+"fam"
+],
+"spec: ask routed to the reviewer": [
+"fam"
+],
+"spec: reviewer's own ask": [
+"fam"
+],
+"spec: verdicts expire with the turn request": [
+"fam"
+],
+"spec: permission request routing": [
+"fam"
+],
+"spec: reviewer agent call rewritten": [
+"fam"
+],
+"spec: review prompt": [
+"fam"
+],
+"spec: reviewer linked to review": [
+"fam"
+],
+"spec: reviewer edits denied": [
+"fam"
+],
+"spec: review time budget": [
+"fam"
+],
+"spec: reviewer answer validation": [
+"fam"
+],
+"spec: verdict recorded and review closing": [
+"fam"
+],
+"spec: reviewer hand-back": [
+"fam"
+],
+"spec: review recorded context": [
+"fam"
+],
+"spec: messages to reviewers denied": [
+"fam"
+],
+"spec: review without verdict": [
+"fam"
+],
+"spec: trigger answered by the existing entry": [
+"fam"
+],
+"spec: permission request answer": [
+"fam"
+],
+"spec: notification terminal sequence": [
+"fam"
+],
+"spec: session end": [
+"fam"
+],
+"spec: failure inside forge in a hook": [
+"fam"
+],
+"spec: panic in a hook": [
+"fam"
+],
+"spec: bash pre-tool fails closed": [
+"fam"
+],
+"spec: capability reaches agent as context": [
+"fam"
+],
+"spec: capability text unchanged": [
+"fam"
+],
+"spec: hook exit codes": [
+"fam"
+],
+"kind of a Claude Code tool call": [
+"fresh"
+],
+"the bundled command models": [
+"fresh"
+],
+"Claude Code knowledge outside the host module": [
+"fresh"
+],
+"layout of a session store": [
+"fresh"
+],
+"turn held in the session store while a hook decides": [
+"fresh"
+],
+"the turn's transitions": [
+"fresh"
+],
+"hook decisions performing state writes": [
+"fresh"
+],
+"value at a dot path of a hook's input": [
+"fresh"
+],
+"repository path of the hook's working directory": [
+"fresh"
+],
+"session directory from Claude Code's input": [
+"fresh"
+],
+"name of the selector configuration file": [
+"fresh"
+]
+}

@@ -1,0 +1,2334 @@
+[
+ {
+  "code": "COMPAT",
+  "at": "crates/forge-services/src/lifecycle.rs:100",
+  "others": [
+   "crates/forge-services/src/lifecycle.rs:105",
+   "crates/forge-services/src/control.rs:31",
+   "crates/forge-services/src/types/mod.rs:144",
+   "crates/forge-services/src/types/mod.rs:147"
+  ],
+  "what": "serde(default) on fields this Forge always writes only serves records/answers from other Forge versions.",
+  "evidence": "#[serde(default)]\n    restarts: Vec<u64>,",
+  "severity": "smell",
+  "input": "",
+  "concept": "a server's supervision record"
+ },
+ {
+  "code": "DEAD",
+  "at": "crates/forge-services/src/lifecycle.rs:234",
+  "others": [],
+  "what": "Supervisor::label has no caller.",
+  "evidence": "pub fn label(&self) -> &str {",
+  "severity": "smell",
+  "input": "",
+  "concept": "how notes name a server"
+ },
+ {
+  "code": "DEAD",
+  "at": "crates/forge-services/src/mcp/proxy.rs:249",
+  "others": [],
+  "what": "The same Stopped step is applied twice to a supervisor that is dropped right after; neither step has any effect.",
+  "evidence": "sup.step(Life::Stopped, clock.since_epoch(), policy);\nsup.step(Life::Stopped, clock.since_epoch(), policy);",
+  "severity": "smell",
+  "input": "",
+  "concept": "MCP pass-through of a session"
+ },
+ {
+  "code": "DEAD",
+  "at": "crates/forge-services/src/server.rs:113",
+  "others": [],
+  "what": "Fingerprint::as_str has no caller.",
+  "evidence": "pub fn as_str(&self) -> &str {",
+  "severity": "smell",
+  "input": "",
+  "concept": "hex text of a fingerprint"
+ },
+ {
+  "code": "DEAD",
+  "at": "crates/forge-services/src/socket.rs:168",
+  "others": [
+   "crates/forge-services/src/types/service/connections.rs:145"
+  ],
+  "what": "serve_lines has no caller; connections::serve is a hand-written copy of it.",
+  "evidence": "pub fn serve_lines<Q, A>(stream: UnixStream, mut answer: impl FnMut(Q) -> A, unreadable: impl Fn(String) -> A)",
+  "severity": "smell",
+  "input": "",
+  "concept": "serving JSON-line requests on a connection"
+ },
+ {
+  "code": "DEAD",
+  "at": "crates/forge-services/src/socket.rs:99",
+  "others": [],
+  "what": "Bound::path has no caller.",
+  "evidence": "pub fn path(&self) -> &Path {",
+  "severity": "smell",
+  "input": "",
+  "concept": "address of a bound socket"
+ },
+ {
+  "code": "DEAD",
+  "at": "crates/forge-services/src/types/client.rs:163",
+  "others": [
+   "crates/forge-app/src/hook/runtime/types.rs:82"
+  ],
+  "what": "Leaving is computed but its only caller discards it.",
+  "evidence": "let _ = service.client.unregister(session);",
+  "severity": "smell",
+  "input": "",
+  "concept": "unregistering a session"
+ },
+ {
+  "code": "DEAD",
+  "at": "crates/forge-services/src/types/client.rs:213",
+  "others": [
+   "crates/forge-app/src/types.rs:21"
+  ],
+  "what": "TypesClient::restart has no caller; `forge types restart` goes through question().",
+  "evidence": "pub fn restart(&self) -> Result<(), TypesError> {",
+  "severity": "smell",
+  "input": "",
+  "concept": "restarting the type service's servers"
+ },
+ {
+  "code": "DEAD",
+  "at": "crates/forge-services/src/types/service/mod.rs:399",
+  "others": [
+   "crates/forge-services/src/types/config.rs:295",
+   "crates/forge-services/src/types/service/host.rs:390"
+  ],
+  "what": "An instance's config always has an empty environment (TypesConfig::instance), so Service::changed's environment branch can never fire; Host::changed owns the reset decision (Job::Reset).",
+  "evidence": "environment: Globs::default(),  /  if paths.iter().any(|p| self.config.environment.is_match(p)) {",
+  "severity": "smell",
+  "input": "",
+  "concept": "what a changed file does to a slot"
+ },
+ {
+  "code": "DEAD",
+  "at": "crates/forge-services/src/types/service/relay.rs:93",
+  "others": [
+   "crates/forge-sdk/src/lsp.rs:44"
+  ],
+  "what": "The utf-8 position branch needs a server that chose utf-8, but the SDK's initialize offers only utf-16, so a conforming server never does.",
+  "evidence": "\"general\": {\"positionEncodings\": [\"utf-16\"]},",
+  "severity": "smell",
+  "input": "",
+  "concept": "one relayed client message"
+ },
+ {
+  "code": "DEAD",
+  "at": "crates/forge-tests/src/lsp.rs:20",
+  "others": [],
+  "what": "pub field `notices` is filled and never read by any test.",
+  "evidence": "pub notices: Vec<Value>,",
+  "severity": "smell",
+  "input": "",
+  "concept": "notifications an LSP client read"
+ },
+ {
+  "code": "DOC",
+  "at": "crates/forge-core/src/world/env.rs:148",
+  "others": [
+   "crates/forge-app/src/pack/test.rs:56"
+  ],
+  "what": "The doc limits tmpdir to too-long socket paths, but pack test uses it as its scratch root.",
+  "evidence": "`/// \\`TMPDIR\\` when absolute, else \\`/tmp\\`: where a socket path too long for its own directory goes.`",
+  "severity": "smell",
+  "input": "",
+  "concept": "temporary directory"
+ },
+ {
+  "code": "DOC",
+  "at": "crates/forge-sdk/src/lsp.rs:25",
+  "others": [
+   "crates/forge-sdk/src/ecosystem.rs:207",
+   "crates/forge-sdk/src/types.rs:376"
+  ],
+  "what": "Lsp.root is documented as 'the workspace folder's' URI but holds the repository's (launch.root, not launch.folder); the ecosystem port section says 'no adapter in between' above an adapter that converts types; Servers::served's doc names parameters `by` and `slot` that do not exist.",
+  "evidence": "`/// The repository, and its URI (the workspace folder's).` with `let root = uri(&launch.root);`",
+  "severity": "smell",
+  "input": "",
+  "concept": "documented roles that the code does not have"
+ },
+ {
+  "code": "DOC",
+  "at": "crates/forge-services/src/lib.rs:1",
+  "others": [
+   "crates/forge-services/src/types/mod.rs:1",
+   "crates/forge-services/src/types/service/host.rs:1"
+  ],
+  "what": "Says the type service is per unit; it is one per repository.",
+  "evidence": "//! the type service per unit, which also",
+  "severity": "smell",
+  "input": "",
+  "concept": "the crate's servers"
+ },
+ {
+  "code": "DOC",
+  "at": "crates/forge-services/src/policy.rs:6",
+  "others": [
+   "crates/forge-services/src/policy.rs:27",
+   "crates/forge-services/src/control.rs:3",
+   "crates/forge-services/src/lifecycle.rs:3"
+  ],
+  "what": "Docs name an LSP hub / the hub's shim / a hub that tells control lines by '{'; no hub exists (clients are relayed by the type service).",
+  "evidence": "/// The supervision table: one for the type service, the LSP hub and MCP servers alike (06.117).",
+  "severity": "smell",
+  "input": "",
+  "concept": "supervision numbers"
+ },
+ {
+  "code": "DOC",
+  "at": "crates/forge-services/src/types/client.rs:1",
+  "others": [
+   "crates/forge-services/src/types/mod.rs:8"
+  ],
+  "what": "Names a forge-hooks crate that does not exist (the session is forge-app's hook).",
+  "evidence": "//! Asking the type service for a unit: what forge-check, forge-hooks and `forge types` use.",
+  "severity": "smell",
+  "input": "",
+  "concept": "type-service clients"
+ },
+ {
+  "code": "DR1",
+  "at": "crates/forge-app/src/servers.rs:240",
+  "others": [
+   "crates/forge-app/src/servers.rs:244",
+   "crates/forge-app/src/servers.rs:280",
+   "crates/forge-app/src/servers.rs:330"
+  ],
+  "what": "Pack ids, globs, tool ids and ecosystem ids from pack data parsed at use with errors dropped instead of at load.",
+  "evidence": "lang.pack.as_deref().and_then(|p| PackId::parse(p).ok()) ... Glob::new(g, Dialect::FILES).is_ok_and(...)",
+  "severity": "smell",
+  "input": "",
+  "concept": "languages of an MCP server that hold here"
+ },
+ {
+  "code": "DR10",
+  "at": "crates/forge-app/src/hook/runtime/types.rs:91",
+  "others": [
+   "crates/forge-services/src/start.rs:163"
+  ],
+  "what": "Service lifecycle transitions outside the Service state enum.",
+  "evidence": "while std::time::Instant::now() < until { if service.client.register(session).is_ok() {",
+  "severity": "smell",
+  "input": "",
+  "concept": "type service started and registered"
+ },
+ {
+  "code": "DR10",
+  "at": "crates/forge-services/src/lifecycle.rs:137",
+  "others": [
+   "crates/forge-services/src/start.rs:129",
+   "crates/forge-services/src/start.rs:209"
+  ],
+  "what": "`disabled` is persisted in the per-repository supervision record and the transition function has no way out of it, so one FORGE_SERVERS=off run disables the type service for every later run with servers on.",
+  "evidence": "(State::Disabled, Event::StartRequested) => (State::Disabled, vec![Effect::Refuse(Refusal::Disabled)]),\n(State::Disabled, _) => (State::Disabled, Vec::new()),",
+  "severity": "defect",
+  "input": "FORGE_SERVERS=off forge check in a repo with a type-service tool, then forge check with servers on: Starter::ensure loads the Disabled record and refuses (ensure_types silently drops ServiceError::Disabled); forge status then reports types 'disabled' though servers are on",
+  "concept": "lifecycle transition of a server"
+ },
+ {
+  "code": "DR10",
+  "at": "crates/forge-services/src/lifecycle.rs:140",
+  "others": [
+   "crates/forge-services/src/start.rs:59",
+   "crates/forge-services/src/start.rs:152"
+  ],
+  "what": "`gave-up` is persisted in the per-repository record and never left; spec 06.118 limits it to 'that session'. Only a server ending on its own (save_ended) resets it, and a refused server never runs.",
+  "evidence": "(State::GaveUp { why }, Event::StartRequested) => { let refusal = Effect::Refuse(Refusal::GaveUp(why.clone()));",
+  "severity": "defect",
+  "input": "type service killed 6 times within 5 minutes across forge check runs: every later forge check, in any later session, fails with 'the type service stopped too often and is not started again' until the record file is deleted",
+  "concept": "lifecycle transition of a server"
+ },
+ {
+  "code": "DR10",
+  "at": "crates/forge-services/src/types/service/connections.rs:245",
+  "others": [
+   "crates/forge-services/src/types/service/host.rs:92",
+   "crates/forge-services/src/types/service/host.rs:162"
+  ],
+  "what": "The service's stopping state is an AtomicBool set from three places, not a lifecycle state with one transition.",
+  "evidence": "shared.stopping.store(true, Ordering::SeqCst);",
+  "severity": "smell",
+  "input": "",
+  "concept": "whether the type service is stopping"
+ },
+ {
+  "code": "DR3",
+  "at": "crates/forge-ecosystems/src/typescript/types.rs:33",
+  "others": [
+   "crates/forge-packs/src/model/tool_serve.rs:296"
+  ],
+  "what": "The server protocol is an Option<String> branched on by text; any other or misspelt value silently means LSP",
+  "evidence": "if launch.server.protocol.as_deref() == Some(\"tsserver\") {",
+  "severity": "defect",
+  "input": "a tool file with `protocol: ts-server` loads and starts tsserver as an LSP server, which then fails to initialize with no load issue",
+  "concept": "start of the typescript type service"
+ },
+ {
+  "code": "DR4",
+  "at": "crates/forge-sdk/src/types.rs:345",
+  "others": [
+   "crates/forge-sdk/src/lsp.rs:329",
+   "crates/forge-ecosystems/src/type_server.rs:372",
+   "crates/forge-tools/src/served.rs:76"
+  ],
+  "what": "Asked.ask is Option<ServedAsk> with None meaning WorkspaceDiagnostic (itself a variant); the only producer always sets Some, and both consumers re-decide the default.",
+  "evidence": "`pub ask: Option<ServedAsk>`; `asked.ask.unwrap_or(ServedAsk::WorkspaceDiagnostic)` twice; served.rs:76 `Asked { ask: Some(served.ask), ... }`",
+  "severity": "drift",
+  "input": "",
+  "concept": "what a served operation asks"
+ },
+ {
+  "code": "DR4",
+  "at": "crates/forge-sdk/src/types.rs:451",
+  "others": [
+   "crates/forge-services/src/rpc.rs:116"
+  ],
+  "what": "Wire::lines() returns a bool for a framing choice that forge-services turns into its Framing enum.",
+  "evidence": "`fn lines(&self) -> bool { false }`; rpc.rs `writes: if wire.lines() { Framing::Line } else { Framing::Frame }`",
+  "severity": "smell",
+  "input": "",
+  "concept": "framing of messages to a server"
+ },
+ {
+  "code": "DR4",
+  "at": "crates/forge-services/src/types/running.rs:44",
+  "others": [
+   "crates/forge-services/src/server.rs:97",
+   "crates/forge-services/src/types/service/connections.rs:94"
+  ],
+  "what": "Fingerprint::default() means 'unit not prepared'.",
+  "evidence": "if status.fingerprint == Fingerprint::default() {",
+  "severity": "smell",
+  "input": "",
+  "concept": "whether the type service has a unit prepared"
+ },
+ {
+  "code": "DR4",
+  "at": "crates/forge-services/src/types/service/docs.rs:30",
+  "others": [
+   "crates/forge-services/src/types/service/docs.rs:83",
+   "crates/forge-services/src/types/config.rs:51",
+   "crates/forge-services/src/types/config.rs:54",
+   "crates/forge-services/src/types/mod.rs:57",
+   "crates/forge-services/src/types/service/relay.rs:31",
+   "crates/forge-services/src/rpc.rs:164"
+  ],
+  "what": "Booleans carry meaning: utf8 (position encoding), lazy, preload, held, ready, awaited.",
+  "evidence": "pub(super) fn change(&mut self, msg: &Value, utf8: bool)",
+  "severity": "smell",
+  "input": "",
+  "concept": "applying a relayed document change"
+ },
+ {
+  "code": "DR4",
+  "at": "crates/forge-services/src/types/service/host.rs:168",
+  "others": [
+   "crates/forge-services/src/types/mod.rs:33",
+   "crates/forge-services/src/types/service/host.rs:257",
+   "crates/forge-services/src/types/config.rs:72"
+  ],
+  "what": "The root unit is both None and \"\"; a folder of \"\" means the repository.",
+  "evidence": "let unit = unit.unwrap_or_default();",
+  "severity": "smell",
+  "input": "",
+  "concept": "unit of a type-service request"
+ },
+ {
+  "code": "DR5",
+  "at": "crates/forge-ecosystems/src/lsp.rs:320",
+  "others": [
+   "crates/forge-ecosystems/src/lsp.rs:134"
+  ],
+  "what": "The Info arm cannot be reached from the only caller, which keeps severity <= 2 (or none); the severities that count are also decided by forge-services diag::counts",
+  "evidence": ".filter(|d| d[\"severity\"].as_u64().is_none_or(|s| s <= 2))  ...  Some(3 | 4) => DiagSeverity::Info,",
+  "severity": "smell",
+  "input": "",
+  "concept": "SDK diagnostic of an LSP diagnostic"
+ },
+ {
+  "code": "DR5",
+  "at": "crates/forge-ecosystems/src/type_server.rs:64",
+  "others": [
+   "crates/forge-sdk/src/types.rs:191"
+  ],
+  "what": "The default answers a deprecated question with Found::Decls, a variant that cannot answer it; holds() fails it by variant mismatch",
+  "evidence": "Ok(items.iter().map(|(n, v, ..)| ((*n, v.clone()), decls_found(Vec::new(), |_| false))).collect())",
+  "severity": "smell",
+  "input": "",
+  "concept": "deprecated questions of a file"
+ },
+ {
+  "code": "DR5",
+  "at": "crates/forge-services/src/start.rs:126",
+  "others": [
+   "crates/forge-services/src/types/service/host.rs:59",
+   "crates/forge-services/src/error.rs:70"
+  ],
+  "what": "A server without a socket is reported with ServiceError::Unknown, whose text is 'no bundled tool serves \u2026'.",
+  "evidence": "ServiceError::Unknown(\"the type service's socket\".to_owned())",
+  "severity": "smell",
+  "input": "",
+  "concept": "ensuring the server with a fingerprint answers"
+ },
+ {
+  "code": "DR5",
+  "at": "crates/forge-services/src/types/config.rs:190",
+  "others": [
+   "crates/forge-services/src/types/config.rs:261"
+  ],
+  "what": "language() fills lazy/folder/key with placeholder values that prepare() always overwrites.",
+  "evidence": "lazy: false, folder: String::new(), key: Fingerprint::default(),",
+  "severity": "smell",
+  "input": "",
+  "concept": "a tool's type-service language"
+ },
+ {
+  "code": "DR6",
+  "at": "crates/forge-services/src/mcp/proxy.rs:114",
+  "others": [
+   "crates/forge-services/src/mcp/proxy.rs:216",
+   "crates/forge-services/src/types/client.rs:293",
+   "crates/forge-services/src/types/client.rs:296"
+  ],
+  "what": "Library code reads and writes the process's stdin/stdout directly instead of receiving them from the edge.",
+  "evidence": "for line in std::io::stdin().lock().lines() {",
+  "severity": "smell",
+  "input": "",
+  "concept": "Claude Code's stdin lines as events"
+ },
+ {
+  "code": "DR7",
+  "at": "crates/forge-services/src/types/client.rs:272",
+  "others": [
+   "crates/forge-services/src/serve.rs:105",
+   "crates/forge-services/src/serve.rs:97",
+   "crates/forge-services/src/types/service/host.rs:30",
+   "crates/forge-services/src/types/config.rs:48",
+   "crates/forge-app/src/servers.rs:190"
+  ],
+  "what": "Typed failures (TypesError, PrepareError, ServiceError) are turned into Strings before the edge.",
+  "evidence": "client.load(...).map_err(|e| crate::error::ServiceError::Unavailable(e.to_string()))?;",
+  "severity": "smell",
+  "input": "",
+  "concept": "ensuring a unit's type service"
+ },
+ {
+  "code": "DR9",
+  "at": "crates/forge-ecosystems/src/type_server.rs:81",
+  "others": [
+   "crates/forge-sdk/src/lsp.rs:27",
+   "crates/forge-ecosystems/src/typescript/tsserver.rs:49"
+  ],
+  "what": "Three records of the text a server has: TypeService.texts, the SDK Lsp's versions (hash per URI) and TsServer.shown. Python::check, ask_types, probed, errors_of, unimportable and diagnose call server.show directly, so texts is not updated",
+  "evidence": "s.server.show(path, &shown.text);  // python/types.rs:225 ; texts only updated in TypeService::show/sync",
+  "severity": "defect",
+  "input": "a typeDefinition/syntax request fails (timeout) inside Python::check after the overlay was shown; `?` returns early; the next question on the unchanged file calls sync, texts still equals the disk text, so the server keeps answering on the overlay with __forge_t bindings and shifted positions",
+  "concept": "what a server was shown"
+ },
+ {
+  "code": "DR9",
+  "at": "crates/forge-services/src/mcp/proxy.rs:217",
+  "others": [
+   "crates/forge-services/src/start.rs:197",
+   "crates/forge-services/src/server.rs:91",
+   "crates/forge-app/src/report/sources/machine.rs:195"
+  ],
+  "what": "The MCP proxy keeps its Supervisor only in memory; Place gives MCP servers a record path that only forge status reads, so status never sees an MCP server's state or notes (06.118 says they come from its supervision record).",
+  "evidence": "let mut sup = Supervisor::new(config.label.clone());",
+  "severity": "defect",
+  "input": "an MCP server that restarted or gave up during a session: forge status shows mcp-<server> 'absent' with no notes",
+  "concept": "MCP pass-through of a session"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-app/src/hook/cache.rs:75",
+  "others": [
+   "crates/forge-apply/src/desired/mod.rs:44"
+  ],
+  "what": "Server read/edit lists kept a second time beside forge-apply's ServerTools.",
+  "evidence": "pub read: Vec<String>, pub edit: Vec<String>,",
+  "severity": "drift",
+  "input": "",
+  "concept": "kind of a server's tool"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-app/src/hook/runtime/types.rs:131",
+  "others": [
+   "crates/forge-check/src/run/jobs.rs:160",
+   "crates/forge-packs/src/model/support.rs:475"
+  ],
+  "what": "serve.types.language looked up by hand again.",
+  "evidence": "Some(catalog.tool(tool)?.serve.as_ref()?.types.as_ref()?.language.clone())",
+  "severity": "smell",
+  "input": "",
+  "concept": "language a type-service tool serves"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-app/src/hook/runtime/types.rs:166",
+  "others": [
+   "crates/forge-model/src/plan.rs:239",
+   "crates/forge-model/src/plan.rs:521"
+  ],
+  "what": "Which rule-in-unit uses the type service is re-derived (own typecheck-phase test, audience re-filter) beside RuleInUnit::type_tools/Plan::type_units.",
+  "evidence": "e.in_effect() && e.enforcement.runs_phase(Phase::Typecheck) && e.enforcement.tools().contains(&tool)",
+  "severity": "drift",
+  "input": "",
+  "concept": "units and languages whose type service judges files"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-app/src/hook/runtime/types.rs:42",
+  "others": [
+   "crates/forge-services/src/types/running.rs:29",
+   "crates/forge-app/src/types.rs:17",
+   "crates/forge-app/src/pack/judge.rs:90"
+  ],
+  "what": "Place::of + TypesClient::new assembled again.",
+  "evidence": "let place = Place::of(&world.home, &project.root, &ServerName::Types, &world.env.tmpdir()).ok()?;",
+  "severity": "smell",
+  "input": "",
+  "concept": "type service of a unit"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-app/src/hook/runtime/types.rs:91",
+  "others": [
+   "crates/forge-services/src/start.rs:119",
+   "crates/forge-services/src/start.rs:163"
+  ],
+  "what": "SessionStart starts the type service with its own lock/spawn/poll loop instead of forge-services' one lifecycle (Starter): no fingerprint check, no supervision record, no restart limits.",
+  "evidence": "let lock = StartLock::take(&service.place.lock, until, &HOOK_WAITS).ok(); ... world.proc.spawn_detached(&inv)",
+  "severity": "defect",
+  "input": "a type service of another Forge build still answering: SessionStart registers with it (register() succeeds) where Starter::ensure would replace it | after a Forge upgrade with the old version's type service still running: SessionStart's register succeeds on the stale service and it is never replaced (Starter::ensure would stop it on fingerprint mismatch); a gave-up record is ignored and the service is started anyway",
+  "concept": "type service started and registered"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-app/src/pack/project.rs:130",
+  "others": [
+   "crates/forge-model/src/plan.rs:239"
+  ],
+  "what": "type_project takes only the language's types tool; plan.type_tools also counts tools a served operation calls, so a rule asking only a served operation gets no serve.types.tests project.",
+  "evidence": "let asks = rule.enforce.iter().any(|e| e.asks_types(true));\nlet Some((tool, _)) = language.and_then(|l| l.types.as_ref()).filter(|_| asks) else {",
+  "severity": "drift",
+  "input": "",
+  "concept": "tools whose type service a rule needs"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-app/src/report/sources/machine.rs:187",
+  "others": [
+   "crates/forge-app/src/report/sources/machine.rs:186",
+   "crates/forge-services/src/mcp/mod.rs:35",
+   "crates/forge-services/src/mcp/mod.rs:89"
+  ],
+  "what": "status invents 'the {m} MCP server' while forge-services names the server by its tool's serve.mcp.label; the server's records and notes use the pack label. forge status names an MCP server 'the <server> MCP server' while its supervision names it serve.mcp.label, so the same server has two names in notes.",
+  "evidence": "names.push((ServerName::Mcp { server }, format!(\"the {m} MCP server\")));",
+  "severity": "drift",
+  "input": "",
+  "concept": "label of a server"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-check/src/run/base.rs:201",
+  "others": [
+   "crates/forge-tools/src/served.rs:51",
+   "crates/forge-services/src/types/service/mod.rs:410"
+  ],
+  "what": "Extension-in-watch predicate copied three times; the services copy treats an empty watch list as 'every file', the two others as 'no file'. Verified: TypesServe.watch is documented 'empty: any' (forge-packs tool_serve.rs:195, forge-services config.rs:52); only the service honours it.",
+  "evidence": "types.watch.iter().any(|w| w == e)  vs services: watch.is_empty() || ext.is_some_and(|e| watch.iter().any(|w| w == e))",
+  "severity": "defect",
+  "input": "a tool whose serve.types.watch is []: the service forwards every change, while shown() finds no watched changed file and asks the server for the base with an empty overlay, and served.rs drops every overlay entry.",
+  "concept": "whether a path is a type server's watched file"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-core/src/file_uri.rs:19",
+  "others": [
+   "crates/forge-ecosystems/src/python/modules.rs:61"
+  ],
+  "what": "modules.rs re-implements percent-decoding of a file:// URL (direct_url.json) into a lossy String, although forge-ecosystems may use forge-core.",
+  "evidence": "modules.rs: `strip_prefix(\"file://\").map(unescape)` ... `String::from_utf8_lossy(&out).into_owned()`",
+  "severity": "drift",
+  "input": "\"file:///x%FF\": path_of gives byte 0xFF, unescape gives U+FFFD",
+  "concept": "path of a file uri"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-ecosystems/src/lsp.rs:134",
+  "others": [
+   "crates/forge-services/src/types/diag.rs:8"
+  ],
+  "what": "Ecosystems drops info/hint before diagnose answers; forge-services diag::counts drops Info again; two places decide which severities count",
+  "evidence": "d[\"severity\"].as_u64().is_none_or(|s| s <= 2)  vs  DiagSeverity::Info => false,",
+  "severity": "drift",
+  "input": "",
+  "concept": "which diagnostic severities count"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-ecosystems/src/python/types.rs:324",
+  "others": [
+   "crates/forge-ecosystems/src/python/types.rs:232",
+   "crates/forge-ecosystems/src/python/types.rs:261",
+   "crates/forge-ecosystems/src/typescript/types.rs:280"
+  ],
+  "what": "The same syntax_errors()->index_of collection written four times",
+  "evidence": "s.server.syntax_errors(path)()?.into_iter().map(|p| index_of(text, p)).collect()",
+  "severity": "smell",
+  "input": "",
+  "concept": "byte offsets of the syntax errors of a shown text"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-ecosystems/src/python/types.rs:97",
+  "others": [
+   "crates/forge-packs/src/model/tool_diagnostics.rs:111"
+  ],
+  "what": "unimportable rebuilds the tool's line as `[code] message` and matches the pattern itself; forge-packs ToolDiagnostics::unresolved owns it and applies `relative`, which this copy ignores; the pattern is recompiled with the regex crate while the catalog holds it as a parsed Pattern (DR1)",
+  "evidence": "let said = format!(\"[{}] {}\", d.code.as_deref().unwrap_or(\"\"), d.message); pattern.captures(&said).and_then(|c| c.name(\"module\"))",
+  "severity": "drift",
+  "input": "",
+  "concept": "module an unresolved-import line names"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-ecosystems/src/type_server.rs:370",
+  "others": [
+   "crates/forge-sdk/src/lsp.rs:327"
+  ],
+  "what": "Identical bodies: the default served ask (WorkspaceDiagnostic) and the absolute file list are decided twice",
+  "evidence": "let (files, overlay) = forge_sdk::lsp::absolute(&self.root, asked); self.server.served(asked.ask.unwrap_or(ServedAsk::WorkspaceDiagnostic), &files, &overlay)",
+  "severity": "drift",
+  "input": "",
+  "concept": "served diagnostics of a type service's server"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-ecosystems/src/typescript/tsserver.rs:164",
+  "others": [
+   "crates/forge-ecosystems/src/lsp.rs:316"
+  ],
+  "what": "Message newline join and 0/1-based conversion repeated from lsp::diagnostic",
+  "evidence": "message: d[\"text\"].as_str().unwrap_or(\"\").split('\\n').collect::<Vec<_>>().join(\" \"),",
+  "severity": "smell",
+  "input": "",
+  "concept": "SDK diagnostic of a tsserver diagnostic"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-ecosystems/src/typescript/types.rs:171",
+  "others": [
+   "crates/forge-ecosystems/src/type_server.rs:95",
+   "crates/forge-ecosystems/src/type_server.rs:207"
+  ],
+  "what": "TS check reads the file and builds the 'cannot read' failure inline, then sync reads it again; TypeService::sync owns both",
+  "evidence": "let text = read_text(file).ok_or_else(|| ServerError::Failed(format!(\"cannot read {}\", file.display())))?;",
+  "severity": "smell",
+  "input": "",
+  "concept": "server failure of a message"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-model/src/plan.rs:244",
+  "others": [],
+  "what": "dedup() only removes adjacent duplicates. Verified: its only list consumer (forge-app servers.rs:165) de-duplicates again, so no output differs today.",
+  "evidence": "out.dedup();",
+  "severity": "drift",
+  "input": "language types tool T, an enforcement serving U, another serving T: [T, U, T]",
+  "concept": "tools whose type service a rule in a unit needs"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-packs/src/load/checks.rs:257",
+  "others": [
+   "crates/forge-check/src/run/base.rs:197",
+   "crates/forge-packs/src/load/checks.rs:262",
+   "crates/forge-packs/src/model/items.rs:487"
+  ],
+  "what": "'Served' is decided inline three times as operations[op].served.is_some(), with no Operation::is_served owner. Served-operation predicate rewritten inline.",
+  "evidence": ".is_some_and(|(_, o)| o.served.is_some())",
+  "severity": "drift",
+  "input": "",
+  "concept": "whether an operation is answered by its server"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-packs/src/model/support.rs:474",
+  "others": [
+   "crates/forge-services/src/types/config.rs:262"
+  ],
+  "what": "forge-services re-falls-back to types.language when server_slot is None, re-deciding part of the slot rule (unreachable there since types is Some).",
+  "evidence": "let slot = tool.server_slot().unwrap_or_else(|| types.language.clone());",
+  "severity": "smell",
+  "input": "",
+  "concept": "type service slot of a tool's server"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-packs/src/model/tool_serve.rs:35",
+  "others": [
+   "crates/forge-packs/src/model/tool_serve.rs:253"
+  ],
+  "what": "PackageVersion::holds repeats Majors::holds (min..=max) with its own min/max fields instead of holding a Majors.",
+  "evidence": "self.min.is_none_or(|m| major >= m) && self.max.is_none_or(|m| major <= m)  (both)",
+  "severity": "drift",
+  "input": "",
+  "concept": "whether a major version is in a range"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-sdk/src/lsp.rs:207",
+  "others": [
+   "crates/forge-ecosystems/src/lsp.rs:82"
+  ],
+  "what": "The textDocument/diagnostic request for a file is built in the SDK Lsp::asked and again in forge-ecosystems Lsp::report over the same SDK connection. The textDocument/diagnostic request is built in both the wrapper and the SDK Lsp",
+  "evidence": "`self.request(\"textDocument/diagnostic\", json!({\"textDocument\": {\"uri\": uri(f)}}))` in both",
+  "severity": "smell",
+  "input": "",
+  "concept": "each file's pulled diagnostics"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-sdk/src/lsp.rs:253",
+  "others": [
+   "crates/forge-ecosystems/src/lsp.rs:213",
+   "crates/forge-ecosystems/src/lsp.rs:237",
+   "crates/forge-services/src/types/service/docs.rs:83"
+  ],
+  "what": "The byte offset of an LSP (line, character) is computed three times. They differ: a missing line/character makes the SDK refuse the whole edit list (None) while docs.rs uses 0; docs.rs honours a server's utf-8 position encoding (relay.rs:93 reads it) while the SDK assumes UTF-16 because Lsp::start offers only utf-16. Three implementations of LSP (line, UTF-16 character) to byte offset: ecosystems index_of, the closure in sdk edited(), services docs offset(); they agree today (clamped to the line, past the last line = text end) but nothing ties them Three implementations of LSP position -> byte offset (and a fourth floor-to-char-boundary loop). They differ: docs::offset reads a missing line/character as 0, sdk's edited returns None and drops the edit.",
+  "evidence": "lsp.rs:254 `let line = usize::try_from(p[\"line\"].as_u64()?).ok()?;` vs docs.rs:84 `pos[\"line\"].as_u64()...unwrap_or(0)`; docs.rs `if utf8 {...}`",
+  "severity": "drift",
+  "input": "",
+  "concept": "byte offset of an LSP position"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-sdk/src/lsp.rs:276",
+  "others": [
+   "crates/forge-services/src/types/service/docs.rs:65"
+  ],
+  "what": "edited() applies TextEdits from the last start backwards with a stable sort; edits inserting at the same position keep array order and are then applied in that order at one offset, so the later one lands before the earlier one. LSP says same-position inserts apply in array order.",
+  "evidence": "`spans.sort_by(|a, b| b.0.cmp(&a.0));` then `out.replace_range(from..to, new)` per span",
+  "severity": "defect",
+  "input": "formatting answer [{range 0:0-0:0, newText \"a\"}, {range 0:0-0:0, newText \"b\"}] on text \"x\": LSP gives \"abx\", edited() gives \"bax\"",
+  "concept": "text with LSP edits applied"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-sdk/src/lsp.rs:288",
+  "others": [
+   "crates/forge-core/src/hash.rs:51"
+  ],
+  "what": "lsp.rs hashes texts with std DefaultHasher; forge-core owns hashing utilities.",
+  "evidence": "`let mut h = std::collections::hash_map::DefaultHasher::new();`",
+  "severity": "smell",
+  "input": "",
+  "concept": "identity hash of a text"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-sdk/src/lsp.rs:309",
+  "others": [
+   "crates/forge-ecosystems/src/type_server.rs:296"
+  ],
+  "what": "Two implementations of TypeServer::changed answer differently for a document that was shown and is now deleted: the SDK closes it (didClose), forge-ecosystems leaves it open with its last text. TypeService::changed and the SDK Lsp's TypeServer::changed decide the same reaction differently: for a shown file that no longer exists the SDK closes the document, TypeService sends nothing and keeps its text in `texts`",
+  "evidence": "sdk: `(true, false) => self.close(path),`; ecosystems: `if self.server.is_open(file) { if file.exists() { let _ = self.sync(file); } return; }`",
+  "severity": "defect",
+  "input": "the type service showed src/a.py, then the agent deletes it: a language with type-service code keeps a.py open in the server, which still resolves imports/types from the deleted file | a file shown to ty or the TS server (asked a question once) is deleted; changed(file) leaves the server holding its old in-memory text, so other files still resolve imports of the deleted module",
+  "concept": "what a server is told when a file changed on disk"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-sdk/src/lsp.rs:356",
+  "others": [
+   "crates/forge-ecosystems/src/lsp.rs:307"
+  ],
+  "what": "forge_sdk::lsp::list and forge-ecosystems as_array are the same function; list is pub but only used inside forge-sdk (VIS). as_array is a byte-for-byte copy of forge_sdk::lsp::list (doc comment included), although the crate already imports forge_sdk::lsp",
+  "evidence": "both: `Value::Array(a) => a.clone(), Value::Null => Vec::new(), other => vec![other.clone()]`",
+  "severity": "drift",
+  "input": "",
+  "concept": "JSON value as a list"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-sdk/src/lsp.rs:82",
+  "others": [
+   "crates/forge-ecosystems/src/typescript/tsserver.rs:68",
+   "crates/forge-ecosystems/src/typescript/tsserver.rs:69",
+   "crates/forge-sdk/src/lsp.rs:52"
+  ],
+  "what": "The server's short name (entry name's first word) and the `{name} did not start: {e}` failure are written in both Lsp::start/describe and TsServer::start. tsserver start repeats the SDK's first-word server name and its \"{name} did not start: {e}\" failure",
+  "evidence": "`self.name.split(' ').next().unwrap_or(\"\")` / `server.name.split(' ').next().unwrap_or(\"\")`",
+  "severity": "smell",
+  "input": "",
+  "concept": "name and version of a server"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-sdk/src/types.rs:501",
+  "others": [
+   "crates/forge-sdk/src/types.rs:513",
+   "crates/forge-services/src/types/service/relay.rs:112",
+   "crates/forge-services/src/types/service/relay.rs:140",
+   "crates/forge-services/src/types/service/relay.rs:48",
+   "crates/forge-services/src/types/service/relay.rs:84"
+  ],
+  "what": "JsonRpc owns JSON-RPC messages (message, error, incoming's result) but relay.rs builds notification and result messages inline four times. Notification and result envelopes are built inline four times while JsonRpc builds the same ones (only error() is shared).",
+  "evidence": "relay.rs `json!({\"jsonrpc\": \"2.0\", \"id\": id, \"result\": result})`",
+  "severity": "drift",
+  "input": "",
+  "concept": "JSON-RPC message of a result or notification"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-services/src/child.rs:154",
+  "others": [
+   "crates/forge-services/src/control.rs:63",
+   "crates/forge-services/src/lock.rs:29",
+   "crates/forge-services/src/start.rs:179",
+   "crates/forge-app/src/hook/runtime/types.rs:104",
+   "crates/forge-app/src/pack/judge.rs:99"
+  ],
+  "what": "Six hand-written poll-until-deadline loops, each with its own sleep.",
+  "evidence": "while Instant::now() < until { ... std::thread::sleep(poll); }",
+  "severity": "smell",
+  "input": "",
+  "concept": "waiting by polling until a deadline"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-services/src/child.rs:77",
+  "others": [
+   "crates/forge-services/src/rpc.rs:55"
+  ],
+  "what": "Content-Length framing is written in two places.",
+  "evidence": "Framing::Frame => write!(w, \"Content-Length: {}\\r\\n\\r\\n{body}\", body.len()),",
+  "severity": "drift",
+  "input": "",
+  "concept": "writing one message in a stream's framing"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-services/src/control.rs:44",
+  "others": [
+   "crates/forge-services/src/types/client.rs:144",
+   "crates/forge-services/src/control.rs:25",
+   "crates/forge-services/src/types/mod.rs:126"
+  ],
+  "what": "Pinging the type service socket is done by control::ping (reading Health) and TypesClient::ping (reading Status); Health is a hand-kept subset of Status, two readers of one answer format.",
+  "evidence": "pub struct Health { pub pid: u32, pub fingerprint: Fingerprint, pub notes: Vec<String> }",
+  "severity": "drift",
+  "input": "",
+  "concept": "health of the server on a socket"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-services/src/control.rs:54",
+  "others": [
+   "crates/forge-services/src/types/client.rs:218"
+  ],
+  "what": "Stop-then-wait_gone is implemented twice with different request shapes.",
+  "evidence": "self.checked(&Request::Stop)?; crate::control::wait_gone(&self.socket, ...)",
+  "severity": "drift",
+  "input": "stop while the service is already stopping: control::stop returns Ok after waiting for the socket; TypesClient::stop returns Err(Stopping) without waiting",
+  "concept": "stopping the server on a socket"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-services/src/mcp/mod.rs:65",
+  "others": [
+   "crates/forge-app/src/servers.rs:265",
+   "crates/forge-app/src/hook/cache.rs:267",
+   "crates/forge-app/src/report/sources/machine.rs:183"
+  ],
+  "what": "serve.as_ref()?.mcp.as_ref() is spelled inline at three app sites instead of mcp_of.",
+  "evidence": "mcp.extend(tool.serve.as_ref().and_then(|s| s.mcp.as_ref()).map(|m| m.server.clone()));",
+  "severity": "smell",
+  "input": "",
+  "concept": "a tool's MCP server section"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-services/src/mcp/mod.rs:97",
+  "others": [
+   "crates/forge-app/src/servers.rs:407"
+  ],
+  "what": "Expanding start.args with the {project} placeholder is done in mcp::prepare (PROJECT const) and in the app's mcp_entry (literal \"{project}\" with from_cwd).",
+  "evidence": "let args = mcp.start.args.iter().flat_map(|a| if a == \"{project}\" { from_cwd } ...",
+  "severity": "drift",
+  "input": "a start.args word '{root}': prepare fills it with the repository; mcp_entry leaves it literal in the .mcp.json fallback command",
+  "concept": "MCP server configuration"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-services/src/mcp/proxy.rs:125",
+  "others": [
+   "crates/forge-sdk/src/types.rs:509",
+   "crates/forge-services/src/mcp/proxy.rs:140",
+   "crates/forge-services/src/types/service/relay.rs:81"
+  ],
+  "what": "Request/answer/notification is classified in JsonRpc::incoming, answer_id, Session::client_line and relay's match. answer_id differs: it takes id null as an answer.",
+  "evidence": "msg.get(\"method\").is_none().then(|| msg.get(\"id\").cloned()).flatten()",
+  "severity": "drift",
+  "input": "server line {\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{...}} while starting: answer_id gives Some(Null), the proxy marks the server ready; JsonRpc::incoming would treat it as Other",
+  "concept": "kind of a JSON-RPC message"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-services/src/rpc.rs:63",
+  "others": [
+   "crates/forge-services/src/mcp/proxy.rs:98",
+   "crates/forge-services/src/socket.rs:120",
+   "crates/forge-services/src/socket.rs:148",
+   "crates/forge-services/src/socket.rs:191",
+   "crates/forge-services/src/child.rs:78"
+  ],
+  "what": "A JSON line (serialise, push \\n, write, flush) is written by hand in five places beside write_line.",
+  "evidence": "let mut line = serde_json::to_vec(request)...; line.push(b'\\n');",
+  "severity": "drift",
+  "input": "",
+  "concept": "writing one JSON line"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-services/src/serve.rs:90",
+  "others": [
+   "crates/forge-services/src/start.rs:129",
+   "crates/forge-services/src/start.rs:198",
+   "crates/forge-app/src/hook/runtime/types.rs:93"
+  ],
+  "what": "FORGE_SERVERS=off is checked at four sites, outside the lifecycle's SwitchedOff event except at one.",
+  "evidence": "if sw.world.env.servers() == Switch::Off { return Err(ServiceError::Disabled); }",
+  "severity": "smell",
+  "input": "",
+  "concept": "whether servers are switched off"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-services/src/server.rs:105",
+  "others": [
+   "crates/forge-core/src/hash.rs:47"
+  ],
+  "what": "Hand-rolled Sha256 + hex where Sha256Hex::of_bytes exists; the crate also depends on sha2 directly for it.",
+  "evidence": "let mut h = Sha256::new(); h.update(FORGE_VERSION.as_bytes());",
+  "severity": "smell",
+  "input": "",
+  "concept": "fingerprint of a server configuration"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-services/src/server.rs:43",
+  "others": [
+   "crates/forge-services/src/serve.rs:41",
+   "crates/forge-services/src/mcp/mod.rs:122",
+   "crates/forge-app/src/servers.rs:413"
+  ],
+  "what": "The words of `forge serve ...` are decided in four places: ServerName::serve_args (no lsp variant), ServeTarget::parse, mcp::prepare's hand-built 'serve lsp <id>', and the app's .mcp.json shell string.",
+  "evidence": "vec![forge.to_string_lossy().into_owned(), \"serve\".to_owned(), \"lsp\".to_owned(), id]",
+  "severity": "drift",
+  "input": "",
+  "concept": "forge serve words of a server"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-services/src/socket.rs:111",
+  "others": [
+   "crates/forge-services/src/socket.rs:140",
+   "crates/forge-services/src/types/client.rs:278"
+  ],
+  "what": "call_while and opened repeat connect/timeouts/write/read; client::relay does the same exchange a third time. They differ: opened drops its BufReader (bytes read past the answer are lost), relay keeps it, call_while loops on timeouts.",
+  "evidence": "let stream = UnixStream::connect(addr).map_err(|e| CallError::NotRunning(e.to_string()))?;",
+  "severity": "drift",
+  "input": "",
+  "concept": "one JSON-line call on a socket"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-services/src/start.rs:149",
+  "others": [
+   "crates/forge-services/src/mcp/proxy.rs:103",
+   "crates/forge-services/src/error.rs:87",
+   "crates/forge-services/src/types/service/mod.rs:234",
+   "crates/forge-services/src/types/service/mod.rs:72"
+  ],
+  "what": "State/Refusal -> error is decided four times; Service::supervise renders Disabled as 'servers are switched off' while ServiceError says 'servers are switched off (FORGE_SERVERS=off)'.",
+  "evidence": "Refusal::Disabled => \"servers are switched off\".to_owned(),",
+  "severity": "drift",
+  "input": "",
+  "concept": "error of a server that is not running"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-services/src/types/client.rs:186",
+  "others": [
+   "crates/forge-services/src/types/client.rs:224"
+  ],
+  "what": "types() re-decides the Timeout->Loading rule inline instead of using loading_aware.",
+  "evidence": "Err(TypesError::Timeout) if self.ping().is_ok_and(|s| s.loading.iter().any(|l| l == lang)) =>",
+  "severity": "drift",
+  "input": "",
+  "concept": "timeout while a language loads"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-services/src/types/config.rs:262",
+  "others": [
+   "crates/forge-packs/src/model/support.rs:474",
+   "crates/forge-app/src/hook/runtime/types.rs:131"
+  ],
+  "what": "server_slot is Some whenever serve.types is, so the fallback is unreachable; the hook asks diagnostics by serve.types.language, which is not the slot for a tool without type-service code.",
+  "evidence": "let slot = tool.server_slot().unwrap_or_else(|| types.language.clone());",
+  "severity": "drift",
+  "input": "a type-service tool with serve.types and no type_service code under a typecheck rule: the hook asks diagnostics for its language, the host keys it by tool id and answers UnknownLanguage, and the hook shows a forge-failure note",
+  "concept": "slot of a type server"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-services/src/types/diag.rs:23",
+  "others": [
+   "crates/forge-check/src/exec/mod.rs:413",
+   "crates/forge-extensions/src/python/whole.rs:40"
+  ],
+  "what": "The same count-the-base-then-consume multiset difference as forge-check's drop_seen (documented there as the base comparison) and python whole's counted.",
+  "evidence": "*left.entry(key(d)).or_default() += 1;",
+  "severity": "drift",
+  "input": "",
+  "concept": "diagnostics beyond the base, one for one"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-services/src/types/running.rs:62",
+  "others": [
+   "crates/forge-check/src/types.rs:35"
+  ],
+  "what": "The waits-capped-by-remaining-time rule is copied between Running::served and RunTypes::verdicts.",
+  "evidence": "waits.question = waits.question.min(within); waits.ping = waits.ping.min(within);",
+  "severity": "drift",
+  "input": "",
+  "concept": "waits capped by a deadline"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-services/src/types/service/host.rs:236",
+  "others": [
+   "crates/forge-services/src/types/service/mod.rs:193",
+   "crates/forge-services/src/types/service/mod.rs:379",
+   "crates/forge-services/src/types/service/mod.rs:388",
+   "crates/forge-services/src/types/service/host.rs:185",
+   "crates/forge-services/src/types/service/mod.rs:135"
+  ],
+  "what": "Whether a missing slot is Failed or UnknownLanguage, and its text, is decided by Host::route (by request type), Service::server/not_by/unavailable (by config), and 'no server serves X here' in both on_job's.",
+  "evidence": "None if matches!(req, Request::Served { .. }) => { return Some(Response::failed(Failure::Failed, ...",
+  "severity": "drift",
+  "input": "",
+  "concept": "failure kind of an unavailable slot"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-tests/src/lsp.rs:44",
+  "others": [
+   "crates/forge-services/src/rpc.rs:23",
+   "crates/forge-services/src/rpc.rs:50"
+  ],
+  "what": "The test LSP client reads frames differently from Forge: header name is case-sensitive, a blank line before any header ends the headers, and a non-JSON body ends the whole stream (product reads it as null).",
+  "evidence": "line.strip_prefix(\"Content-Length:\")  vs  k.eq_ignore_ascii_case(\"content-length\")",
+  "severity": "drift",
+  "input": "a frame \"content-length: 2\\r\\n\\r\\n{}\": product reads {}, the harness reads a 0-byte body, fails JSON, and its reader thread stops: every later request panics \"no answer\"",
+  "concept": "one Content-Length framed message read"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-tests/src/state.rs:83",
+  "others": [
+   "crates/forge-core/src/world/home.rs:212",
+   "crates/forge-services/src/socket.rs:22"
+  ],
+  "what": "The long-path fallback returns any forge-<16 hex>.sock in TMPDIR instead of the hash of this repository's socket path, which socket::address decides.",
+  "evidence": "find(|path| ... re.is_match(n))  vs  tmpdir.join(format!(\"forge-{}.sock\", hex(&digest[..8])))",
+  "severity": "drift",
+  "input": "cache path long enough for the 103-byte fallback and a second server (LSP hub) also falling back in the same TMPDIR: types_socket may return the hub's socket",
+  "concept": "type service socket of the repository"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-tools/src/served.rs:186",
+  "others": [
+   "crates/forge-ecosystems/src/lsp.rs:316",
+   "crates/forge-ecosystems/src/typescript/tsserver.rs:164",
+   "crates/forge-tools/src/served.rs:184",
+   "crates/forge-tools/src/served.rs:272"
+  ],
+  "what": "The served output reads LSP diagnostics (position, code, message, severity) inline; forge-ecosystems lsp::diagnostic reads the same JSON differently. Reading an LSP diagnostic's 1-based position, code (string or number) and message is done in ecosystems and in forge-tools served; the message differs: joined lines here, first line only in served",
+  "evidence": "d[\"message\"].as_str()\u2026.lines().next()  vs  .split('\\n').collect::<Vec<_>>().join(\" \")",
+  "severity": "defect",
+  "input": "a diagnostic with message \"Type X\\nis not assignable\": the served run shows `Type X`, the type service `Type X is not assignable` | a diagnostic message \"Cannot find name\\nDid you mean x?\": type-service diagnose reports \"Cannot find name Did you mean x?\", a served operation reports \"Cannot find name\"",
+  "concept": "diagnostic of an LSP diagnostic"
+ },
+ {
+  "code": "ERR",
+  "at": "crates/forge-app/src/hook/runtime/types.rs:159",
+  "others": [],
+  "what": "A failed base copy means no base: every type error of the file reads as new.",
+  "evidence": "private_dir(at.parent()?).ok()?; std::fs::write(&at, bytes).ok().map(|()| at)",
+  "severity": "smell",
+  "input": "",
+  "concept": "base copy written for a check"
+ },
+ {
+  "code": "ERR",
+  "at": "crates/forge-app/src/hook/runtime/types.rs:67",
+  "others": [],
+  "what": "TypesEffect::Start returns on the first unit whose registration fails, so later units are never loaded; load/changed/unregister results are dropped.",
+  "evidence": "if !started { return; }  ...  let _ = service.client.load(None);",
+  "severity": "defect",
+  "input": "type_units ['a','b'] and the service not answering within types_start: neither unit is loaded; with 'a' failing only transiently 'b' is skipped for the whole session",
+  "concept": "type service told of the session"
+ },
+ {
+  "code": "ERR",
+  "at": "crates/forge-check/src/run/base.rs:213",
+  "others": [
+   "crates/forge-check/src/change.rs:147"
+  ],
+  "what": "A base copy that cannot be read or is not UTF-8 is silently left out of the overlay; the server then reads the current file as the base, so the change's own diagnostics look 'already there'. change::text reads lossily, so the two readers of a base copy disagree.",
+  "evidence": "let text = std::fs::read_to_string(change.base_copy(path)?).ok()?;",
+  "severity": "defect",
+  "input": "a .py file whose base copy holds a Latin-1 byte (non-UTF-8): it is not overlaid, the rerun 'at base' sees the edited text, the new diagnostic is dropped as caused at base.",
+  "concept": "base texts of a change's files"
+ },
+ {
+  "code": "ERR",
+  "at": "crates/forge-ecosystems/src/python/types.rs:38",
+  "others": [],
+  "what": "An unresolved pattern the regex crate cannot compile (look-around is legal in the tool file's Pattern) silently turns unimportable off",
+  "evidence": "let unresolved = launch.unresolved.as_deref().and_then(|p| regex::Regex::new(p).ok());",
+  "severity": "defect",
+  "input": "a tool file whose unresolved pattern uses (?=\u2026) or a backreference: every 06.164 question is asked as if the package were importable",
+  "concept": "module an unresolved-import line names"
+ },
+ {
+  "code": "ERR",
+  "at": "crates/forge-ecosystems/src/typescript/types.rs:226",
+  "others": [
+   "crates/forge-ecosystems/src/type_server.rs:69",
+   "crates/forge-ecosystems/src/type_server.rs:299"
+  ],
+  "what": "warm and changed discard the server's errors",
+  "evidence": "let _ = s.server.locations(\"typeDefinition\", file, Pos::default())();  let _ = s.sync(file);",
+  "severity": "smell",
+  "input": "",
+  "concept": "project of a file loaded"
+ },
+ {
+  "code": "ERR",
+  "at": "crates/forge-sdk/src/lsp.rs:96",
+  "others": [],
+  "what": "The shutdown request's Pending is dropped unawaited and exit is sent at once; LSP wants exit after the shutdown answer.",
+  "evidence": "`let _ = self.request(\"shutdown\", Value::Null); self.conn.notify(\"exit\", Value::Null);`",
+  "severity": "smell",
+  "input": "",
+  "concept": "stopped language server"
+ },
+ {
+  "code": "ERR",
+  "at": "crates/forge-services/src/mcp/proxy.rs:99",
+  "others": [
+   "crates/forge-services/src/mcp/proxy.rs:61",
+   "crates/forge-services/src/child.rs:128"
+  ],
+  "what": "Write errors to Claude Code's stdout and the home dir creation error are ignored.",
+  "evidence": "let _ = w.write_all(line.as_bytes())...",
+  "severity": "smell",
+  "input": "",
+  "concept": "writing one line to Claude Code"
+ },
+ {
+  "code": "ERR",
+  "at": "crates/forge-services/src/rpc.rs:40",
+  "others": [
+   "crates/forge-services/src/rpc.rs:51",
+   "crates/forge-services/src/rpc.rs:122"
+  ],
+  "what": "An unparsable Content-Length silently skips to the next header block; a non-JSON body becomes null.",
+  "evidence": "len = v.trim().parse().ok();",
+  "severity": "smell",
+  "input": "",
+  "concept": "one Content-Length framed body"
+ },
+ {
+  "code": "ERR",
+  "at": "crates/forge-services/src/socket.rs:118",
+  "others": [
+   "crates/forge-services/src/socket.rs:146"
+  ],
+  "what": "set_read_timeout/set_write_timeout failures are ignored; the call then blocks without a bound.",
+  "evidence": "let _ = stream.set_read_timeout(Some(slice));",
+  "severity": "smell",
+  "input": "",
+  "concept": "one JSON-line call waited in slices"
+ },
+ {
+  "code": "ERR",
+  "at": "crates/forge-services/src/types/service/docs.rs:75",
+  "others": [],
+  "what": "A change whose range ends before it starts is silently dropped, leaving the relayed text out of sync.",
+  "evidence": "if start <= end { self.text.replace_range(start..end, text); }",
+  "severity": "smell",
+  "input": "",
+  "concept": "one LSP content change applied"
+ },
+ {
+  "code": "ERR",
+  "at": "crates/forge-tests/src/lsp.rs:88",
+  "others": [],
+  "what": "A server-to-client request (has id and method) is neither returned, kept in notices, nor answered; a server waiting on it blocks and the test sees a timeout.",
+  "evidence": "if msg.get(\"id\") == Some(&json!(id)) && msg.get(\"method\").is_none() { return msg; } if msg.get(\"id\").is_none() { self.notices.push(msg); }",
+  "severity": "smell",
+  "input": "",
+  "concept": "LSP request answered within a wait"
+ },
+ {
+  "code": "INV3",
+  "at": "crates/forge-sdk/src/lsp.rs:40",
+  "others": [],
+  "what": "Lsp::start reads the process id from std directly instead of a forge-core port.",
+  "evidence": "`\"processId\": std::process::id(),`",
+  "severity": "smell",
+  "input": "",
+  "concept": "started, initialized language server"
+ },
+ {
+  "code": "INV7",
+  "at": "crates/forge-app/src/servers.rs:416",
+  "others": [],
+  "what": "Claude Code's .mcp.json entry shape is written outside the host module.",
+  "evidence": "serde_json::json!({\"command\": \"sh\", \"args\": [\"-c\", command], \"alwaysLoad\": true})",
+  "severity": "smell",
+  "input": "",
+  "concept": "an MCP server's .mcp.json entry"
+ },
+ {
+  "code": "INV7",
+  "at": "crates/forge-apply/src/desired/mod.rs:334",
+  "others": [
+   "crates/forge-app/src/host/hooks.rs:95",
+   "crates/forge-app/src/host/wire.rs:75",
+   "crates/forge-guard/src/permission.rs:5"
+  ],
+  "what": "Claude Code's MCP tool naming is built in forge-apply; INV7 keeps Claude Code tool names in forge-app's host module, which already builds `mcp__{server}__{tool}`.",
+  "evidence": "one(format!(\"mcp__{name}\"))",
+  "severity": "drift",
+  "input": "",
+  "concept": "MCP tool name of a server"
+ },
+ {
+  "code": "LIT",
+  "at": "crates/forge-app/src/hook/runtime/types.rs:30",
+  "others": [
+   "crates/forge-services/src/policy.rs:55",
+   "crates/forge-app/src/hook/runtime/mod.rs:52"
+  ],
+  "what": "Waits and poll numbers outside Budgets/WAITS.",
+  "evidence": "Waits { ping: Duration::from_millis(300), question: Duration::from_secs(2), ..WAITS }",
+  "severity": "smell",
+  "input": "",
+  "concept": "hook waits on the type service"
+ },
+ {
+  "code": "LIT",
+  "at": "crates/forge-app/src/pack/judge.rs:100",
+  "others": [
+   "crates/forge-services/src/policy.rs:55"
+  ],
+  "what": "Poll interval, load wait and retry count are bare numbers in forge-app, outside forge_services::policy::WAITS (DR13).",
+  "evidence": "std::thread::sleep(Duration::from_millis(500));  const TYPES_LOADED_WAIT: Duration = Duration::from_secs(180);  for _ in 0..2 {",
+  "severity": "smell",
+  "input": "",
+  "concept": "wait while a case's type service loads"
+ },
+ {
+  "code": "LIT",
+  "at": "crates/forge-ecosystems/src/python/types.rs:32",
+  "others": [
+   "crates/forge-ecosystems/src/python/types.rs:209",
+   "crates/forge-ecosystems/src/python/types.rs:28"
+  ],
+  "what": "ty-specific knowledge in Rust (its settings path, invalid-syntax code, ty_extensions, typing.Any): a second Python type checker needs Rust changes, not a tool file",
+  "evidence": "let env = &launch.settings[\"ty\"][\"configuration\"][\"environment\"];  d.module.as_deref().unwrap_or(\"\").starts_with(\"ty_extensions\")",
+  "severity": "smell",
+  "input": "",
+  "concept": "start of the ty type service"
+ },
+ {
+  "code": "LIT",
+  "at": "crates/forge-ecosystems/src/python/types.rs:413",
+  "others": [
+   "crates/forge-ecosystems/src/typescript/types.rs:347",
+   "crates/forge-ecosystems/src/typescript/tsscan/names.rs:78",
+   "crates/forge-ecosystems/src/typescript/tsscan/names.rs:119"
+  ],
+  "what": "Bare limits in logic: 64 hierarchy entries in both languages, 64- and 200-byte look-backs in the TS scanner",
+  "evidence": "while let Some(item) = todo.pop().filter(|_| seen.len() < 64) {",
+  "severity": "smell",
+  "input": "",
+  "concept": "declarations of a type and its supertypes"
+ },
+ {
+  "code": "LIT",
+  "at": "crates/forge-ecosystems/src/python/types.rs:429",
+  "others": [
+   "crates/forge-ecosystems/src/typescript/types.rs:233",
+   "crates/forge-ecosystems/src/typescript/types.rs:238",
+   "crates/forge-ecosystems/src/python/types.rs:161",
+   "crates/forge-ecosystems/src/python/types.rs:230"
+  ],
+  "what": "`__forge_t{n}` is formatted in three places and its offsets hard-coded (+3, +2, c + 2 for \"))\") coupled to the wrapping texts",
+  "evidence": "(format!(\"(__forge_t{n} := (\"), \"))\".to_owned())  ;  o <= at && at < c + 2  ;  position(&shown.text, open + 3)  ;  o + 2 + format!(\"__forge_t{n}\").len()",
+  "severity": "drift",
+  "input": "",
+  "concept": "fresh binding name of a range"
+ },
+ {
+  "code": "LIT",
+  "at": "crates/forge-sdk/src/lsp.rs:218",
+  "others": [
+   "crates/forge-sdk/src/lsp.rs:147",
+   "crates/forge-sdk/src/types.rs:218",
+   "crates/forge-sdk/src/types.rs:496"
+  ],
+  "what": "Bare literals in logic: formatting options tabSize 4 / insertSpaces true decided by code for every server; FileChangeType 2/3; binding text cut at 40 chars in verdicts; JSON-RPC -32603.",
+  "evidence": "`json!({\"tabSize\": 4, \"insertSpaces\": true})`; `if file.exists() { 2 } else { 3 }`; `.chars().take(40)`",
+  "severity": "smell",
+  "input": "",
+  "concept": "formatting options of a served formatting ask"
+ },
+ {
+  "code": "LIT",
+  "at": "crates/forge-services/src/types/client.rs:302",
+  "others": [],
+  "what": "Bare buffer size.",
+  "evidence": "let mut buf = [0u8; 8192];",
+  "severity": "smell",
+  "input": "",
+  "concept": "copying bytes between streams"
+ },
+ {
+  "code": "LIT",
+  "at": "crates/forge-services/src/types/service/connections.rs:259",
+  "others": [
+   "crates/forge-services/src/policy.rs:55"
+  ],
+  "what": "Bare 200 ms poll in logic; Waits has a poll entry.",
+  "evidence": "match rx.recv_timeout(Duration::from_millis(200)) {",
+  "severity": "smell",
+  "input": "",
+  "concept": "answer of a type-service request on its connection"
+ },
+ {
+  "code": "NAME",
+  "at": "crates/forge-ecosystems/src/lsp.rs:60",
+  "others": [
+   "crates/forge-sdk/src/lsp.rs:20"
+  ],
+  "what": "The crate's wrapper is named Lsp like the SDK type it wraps; code refers to both as Lsp and forge_sdk::lsp::Lsp",
+  "evidence": "pub(crate) struct Lsp { core: forge_sdk::lsp::Lsp, syntax: fn(&Value) -> bool }",
+  "severity": "smell",
+  "input": "",
+  "concept": "language server with its syntax-error test"
+ },
+ {
+  "code": "NAME",
+  "at": "crates/forge-services/src/start.rs:42",
+  "others": [
+   "crates/forge-services/src/types/running.rs:18"
+  ],
+  "what": "Two pub types named Running with different meanings (a started server's socket+notes vs the repository's running type service).",
+  "evidence": "pub struct Running {",
+  "severity": "smell",
+  "input": "",
+  "concept": "a running server"
+ },
+ {
+  "code": "NAME",
+  "at": "crates/forge-services/src/types/client.rs:124",
+  "others": [],
+  "what": "failure() returns Ok(response) when there is none.",
+  "evidence": "fn failure(r: Response) -> Result<Response, TypesError> {",
+  "severity": "smell",
+  "input": "",
+  "concept": "type-service error of an answer's failure"
+ },
+ {
+  "code": "NAME",
+  "at": "crates/forge-services/src/types/service/mod.rs:81",
+  "others": [
+   "crates/forge-services/src/types/service/host.rs:107"
+  ],
+  "what": "Service is one instance; the service is Host.",
+  "evidence": "/// One instance: a server and the units' questions to it (06.124).\nstruct Service<'w> {",
+  "severity": "smell",
+  "input": "",
+  "concept": "one instance of a server"
+ },
+ {
+  "code": "SIZE",
+  "at": "crates/forge-app/src/pack/project.rs:123",
+  "others": [],
+  "what": "58 lines mixing selection, package defaults and file filling.",
+  "evidence": "pub(super) fn type_project(",
+  "severity": "smell",
+  "input": "",
+  "concept": "type service test project of a case"
+ },
+ {
+  "code": "SIZE",
+  "at": "crates/forge-check/src/exec/astgrep.rs:136",
+  "others": [],
+  "what": "66 code lines.",
+  "evidence": "fn typed(",
+  "severity": "smell",
+  "input": "",
+  "concept": "forbid-with-where matches"
+ },
+ {
+  "code": "SIZE",
+  "at": "crates/forge-ecosystems/src/python/types.rs:118",
+  "others": [
+   "crates/forge-ecosystems/src/python/types.rs:244",
+   "crates/forge-ecosystems/src/type_server.rs:306"
+  ],
+  "what": "Python::check is 78 code lines with a labelled loop, closures and three levels of nesting; probed and TypeService::find are over 40",
+  "evidence": "let results = loop { ... let unparsable = if errors.len() <= base.len() { ... } else if blamed.is_empty() { ... } else { blamed };",
+  "severity": "smell",
+  "input": "",
+  "concept": "type definitions of expressions (Python)"
+ },
+ {
+  "code": "SIZE",
+  "at": "crates/forge-services/src/mcp/mod.rs:107",
+  "others": [],
+  "what": "Settings built in a closure with a loop and a find_map closure resolving tools, four levels deep.",
+  "evidence": "let settings = mcp.home.as_ref().and_then(|h| h.settings.as_ref()).map(|s| {",
+  "severity": "smell",
+  "input": "",
+  "concept": "MCP server configuration"
+ },
+ {
+  "code": "SIZE",
+  "at": "crates/forge-services/src/rpc.rs:100",
+  "others": [],
+  "what": "62 code lines with two inline closures.",
+  "evidence": "pub fn start(launch: &ServerLaunch, wire: Box<dyn Wire>, world: ClientWorld<'_>)",
+  "severity": "smell",
+  "input": "",
+  "concept": "starting a language-server connection"
+ },
+ {
+  "code": "SIZE",
+  "at": "crates/forge-services/src/types/config.rs:122",
+  "others": [],
+  "what": "70 code lines with an immediately-called closure holding the launch logic.",
+  "evidence": "let launch = (|| { ... })();",
+  "severity": "smell",
+  "input": "",
+  "concept": "a tool's type-service language"
+ },
+ {
+  "code": "VIS",
+  "at": "crates/forge-services/src/lib.rs:21",
+  "others": [
+   "crates/forge-services/src/lib.rs:22",
+   "crates/forge-services/src/lib.rs:29",
+   "crates/forge-services/src/lib.rs:32",
+   "crates/forge-services/src/launch.rs:61",
+   "crates/forge-services/src/mcp/mod.rs:142",
+   "crates/forge-services/src/types/mod.rs:25",
+   "crates/forge-services/src/types/service/mod.rs:35",
+   "crates/forge-services/src/lib.rs:36"
+  ],
+  "what": "child, control, rpc, socket are pub modules used by no other crate; command_of/path_of/unavailable, settings_text, added, HostWorld/serve, CallError are pub but crate-only.",
+  "evidence": "pub mod child; pub mod control; pub mod rpc; pub mod socket;",
+  "severity": "smell",
+  "input": "",
+  "concept": "crate-internal modules"
+ },
+ {
+  "code": "ARCHGAP",
+  "at": "ARCHITECTURE.md (Crates: servers of a project prepared from the plan)",
+  "others": [],
+  "what": "servers of a project prepared from the plan",
+  "evidence": "crates/forge-app/src module list",
+  "severity": "smell",
+  "input": "",
+  "concept": "servers of a project prepared from the plan"
+ },
+ {
+  "code": "ARCHGAP",
+  "at": "ARCHITECTURE.md (Crates: served operations)",
+  "others": [],
+  "what": "served operations",
+  "evidence": "crates/forge-tools/src module list",
+  "severity": "smell",
+  "input": "",
+  "concept": "served operations"
+ },
+ {
+  "code": "ARCHGAP",
+  "at": "ARCHITECTURE.md (Crates: MCP pass-through proxy)",
+  "others": [],
+  "what": "MCP pass-through proxy",
+  "evidence": "crates/forge-services/src module list",
+  "severity": "smell",
+  "input": "",
+  "concept": "MCP pass-through proxy"
+ },
+ {
+  "code": "ARCHGAP",
+  "at": "ARCHITECTURE.md (Crates: server host per repo / instance identity, sockets, lock)",
+  "others": [],
+  "what": "server host per repo / instance identity, sockets, lock",
+  "evidence": "crates/forge-services/src module list",
+  "severity": "smell",
+  "input": "",
+  "concept": "server host per repo / instance identity, sockets, lock"
+ },
+ {
+  "code": "ARCHGAP",
+  "at": "ARCHITECTURE.md (Crates: LSP relay for external clients)",
+  "others": [],
+  "what": "LSP relay for external clients",
+  "evidence": "crates/forge-services/src module list",
+  "severity": "smell",
+  "input": "",
+  "concept": "LSP relay for external clients"
+ },
+ {
+  "code": "ARCHGAP",
+  "at": "ARCHITECTURE.md (Crates: type-server skeleton for pack type-service code)",
+  "others": [],
+  "what": "type-server skeleton for pack type-service code",
+  "evidence": "crates/forge-ecosystems/src module list",
+  "severity": "smell",
+  "input": "",
+  "concept": "type-server skeleton for pack type-service code"
+ },
+ {
+  "code": "ARCHWRONG",
+  "at": "ARCHITECTURE.md (Crates: world access (clock, sockets, processes))",
+  "others": [],
+  "what": "world access (clock, sockets, processes)",
+  "evidence": "grep Instant::now / UnixStream outside forge-core",
+  "severity": "drift",
+  "input": "",
+  "concept": "world access (clock, sockets, processes)"
+ },
+ {
+  "code": "DEAD",
+  "at": "crates/forge-services/src/socket.rs:31",
+  "others": [
+   "crates/forge-check/src/base_tree.rs:92"
+  ],
+  "what": "socket::link has no caller anywhere.",
+  "evidence": "pub fn link(at: &Path, to: &Path) -> std::io::Result<()> {",
+  "severity": "smell",
+  "input": "",
+  "concept": "link to a socket"
+ },
+ {
+  "code": "DOC",
+  "at": "crates/forge-tests/tests/forge/s06_tools.rs:21",
+  "others": [
+   "crates/forge-tests/tests/forge/s06_tools/servers.rs:37",
+   "crates/forge-tests/tests/forge/s06_tools/servers.rs:217",
+   "crates/forge-tests/tests/forge/s06_tools/servers.rs:233",
+   "crates/forge-tests/tests/forge/s06_tools/servers.rs:261",
+   "crates/forge-tests/tests/forge/s06_tools/servers.rs:467",
+   "crates/forge-tests/tests/forge/s06_tools/servers.rs:579",
+   "crates/forge-tests/tests/forge/s06_tools/servers.rs:606",
+   "crates/forge-tests/tests/forge/s06_tools/servers.rs:629"
+  ],
+  "what": "Chapter 06's module doc lists 06.123, 06.126, 06.133 and 06.137 as needing LSP/MCP clients and untested, yet servers.rs tests each of them.",
+  "evidence": "//   driven over time: 06.114, 06.115, 06.116, 06.118, 06.120, 06.121, 06.123, 06.125, 06.126, ... 06.133, ... 06.137",
+  "severity": "drift",
+  "input": "",
+  "concept": "spec items left untested"
+ },
+ {
+  "code": "DOC",
+  "at": "crates/forge-tools/src/ops.rs:129",
+  "others": [
+   "crates/forge-tools/src/provided.rs:54",
+   "crates/forge-tools/src/served.rs:77"
+  ],
+  "what": "OpInputs.timeout is documented as 'from the run's policy'; providers pass a module const and the served ask falls back to another const.",
+  "evidence": "/// The timeout, from the run's policy.   timeout: Some(LIMIT),",
+  "severity": "smell",
+  "input": "",
+  "concept": "timeout of an operation run"
+ },
+ {
+  "code": "DR1",
+  "at": "crates/forge-tools/src/provided.rs:34",
+  "others": [
+   "crates/forge-tools/src/served.rs:160",
+   "crates/forge-tools/src/resolve.rs:450"
+  ],
+  "what": "Ids in tool data (provided.from.tool/op, served.files, a launch's program word) are parsed at run time; a bad id silently gives nothing instead of a load error.",
+  "evidence": "let (Ok(tool), Ok(op)) = (ToolId::parse(&provided.from.tool), OpName::parse(&provided.from.op)) else { return Vec::new(); };",
+  "severity": "smell",
+  "input": "",
+  "concept": "items of a provided value"
+ },
+ {
+  "code": "DR5",
+  "at": "crates/forge-app/src/host/hooks.rs:93",
+  "others": [],
+  "what": "`_ => Vec::new()` swallows every other kind; a new server-facing kind would silently get no server tools.",
+  "evidence": "ToolKind::ServerOther => vec![\".*\".to_owned()],\n_ => Vec::new(),",
+  "severity": "smell",
+  "input": "",
+  "concept": "matcher tool names of a tool kind"
+ },
+ {
+  "code": "DR5",
+  "at": "crates/forge-app/src/host/wire.rs:110",
+  "others": [],
+  "what": "Catch-all arm for pairs that cannot occur: kind_of never yields ServerOther, and Read/Edit kinds come only from a FileTool parse that just succeeded.",
+  "evidence": "(ToolKind::Read | ToolKind::Edit | ToolKind::ServerOther, _) => Tool::Other,",
+  "severity": "smell",
+  "input": "",
+  "concept": "Forge tool of a Claude Code call"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-app/src/host/hooks.rs:95",
+  "others": [
+   "crates/forge-app/src/host/wire.rs:75",
+   "crates/forge-apply/src/desired/mod.rs:334",
+   "crates/forge-guard/src/permission.rs:139"
+  ],
+  "what": "The `mcp__<server>__<tool>` naming is composed in host/hooks.rs, parsed in host/wire.rs, and also composed (mcp__<server>) in forge-apply and parsed (prefix + __) in forge-guard: INV7 says Claude Code's tool names are known only in host.",
+  "evidence": "format!(\"mcp__{}__{t}\", s.server)   |   one(format!(\"mcp__{name}\"))   |   tool.strip_prefix(rt.as_str()).is_some_and(|r| r.starts_with(\"__\"))",
+  "severity": "drift",
+  "input": "",
+  "concept": "MCP tool name of a server tool"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-app/src/servers.rs:335",
+  "others": [
+   "crates/forge-core/src/relpath.rs:74",
+   "crates/forge-app/src/environments.rs:272",
+   "crates/forge-app/src/environments.rs:79",
+   "crates/forge-app/src/environments.rs:166"
+  ],
+  "what": "ProjectServers::up is relpath::ancestors; environments walks paths and unit parents twice by hand.",
+  "evidence": "std::iter::successors(Some(dir), |d| d.rsplit_once('/').map(|(head, _)| head))",
+  "severity": "smell",
+  "input": "",
+  "concept": "directories up to the root"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-app/src/servers.rs:388",
+  "others": [
+   "crates/forge-tools/src/provision.rs:704"
+  ],
+  "what": "mcp_entry recomputes package/version/runtime of a pin with its own replace-based fill.",
+  "evidence": "let fill = |w: &str| vars.iter().fold(w.to_owned(), |t, (k, v)| t.replace(&format!(\"{{{k}}}\"), v));",
+  "severity": "defect",
+  "input": "without_forge word '{name}' (package_vars' name of the tool) stays literal in .mcp.json; mcp_entry names it {tool}. A release pin gets {package}=tool id in mcp_entry and no value in package_vars.",
+  "concept": "placeholder values of a pinned package"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-app/src/wiring.rs:122",
+  "others": [
+   "crates/forge-app/src/servers.rs:372"
+  ],
+  "what": "Two readers of the installed manifest's version: wiring parses strictly, servers coerces.",
+  "evidence": "return Version::parse(&v).ok();  vs  .and_then(|v| Version::coerce(&v))",
+  "severity": "defect",
+  "input": "tool installed as a Python dist with 'Version: 0.6.0.post1' (or npm '2.0'): manifest_version -> None (06.15 version unknown), servers::installed -> 0.6.0",
+  "concept": "version of an installed package from its manifest"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-apply/src/record.rs:289",
+  "others": [
+   "crates/forge-apply/src/desired/mod.rs:336",
+   "crates/forge-apply/src/desired/commit.rs:81",
+   "crates/forge-apply/src/desired/norms.rs:11"
+  ],
+  "what": "The record refuses an owned file outside a dot directory, a commit hook or Claude's directory; the builder writes server files at any repository path the pack's serve.mcp `files` names. A pack server file not under a dot directory is written, recorded, then the record is refused.",
+  "evidence": "let in_dot_dir = rel.starts_with('.') && rel.contains('/');",
+  "severity": "drift",
+  "input": "a serve.mcp facet with files {serena.yml: \u2026}: apply writes and records it; the next read fails `serena.yml: Forge writes no owned file there`",
+  "concept": "places Forge writes owned files"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-core/src/relpath.rs:50",
+  "others": [
+   "crates/forge-tools/src/served.rs:138"
+  ],
+  "what": "served.rs normal() re-implements lexical normalisation and pops on `..` even when there is nothing to pop, so a leading `..` is dropped instead of kept.",
+  "evidence": "served.rs: `std::path::Component::ParentDir => { out.pop(); }`; relpath.rs: `_ => out.push(c)` when no Normal component precedes",
+  "severity": "defect",
+  "input": "\"../a\": served.rs normal gives \"a\", normalize_lexically gives \"../a\"",
+  "concept": "lexical normal form of a path"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-core/src/shell.rs:4",
+  "others": [
+   "crates/forge-app/src/activate.rs:171",
+   "crates/forge-app/src/exec.rs:93",
+   "crates/forge-app/src/servers.rs:441"
+  ],
+  "what": "Three shell quoting copies in forge-app. servers.rs shell_word has a different safe set; exec.rs and activate.rs always quote. Three local shell quoters beside forge_core::shell::quote. activate/exec always single-quote; servers::shell_word's safe set lacks '%'.",
+  "evidence": "shell.rs: `\"@%+=:,./_-\".contains(c)`; servers.rs: `matches!(c, '-' | '_' | '.' | '/' | '=' | ':' | ',' | '+' | '@')` (no %)",
+  "severity": "drift",
+  "input": "\"50%\": shell::quote leaves it bare, servers.rs quotes it | word '50%': core -> 50%, shell_word -> '50%' (both valid shell; answers differ)",
+  "concept": "shell quoting of a word"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-ecosystems/src/lsp.rs:264",
+  "others": [
+   "crates/forge-ecosystems/src/python/types.rs:441",
+   "crates/forge-ecosystems/src/python/types.rs:451",
+   "crates/forge-extensions/src/support/text.rs:6"
+  ],
+  "what": "ASCII identifiers in lsp.rs (used for Python too: DOLLAR=false), Unicode in python last_name; the two disagree for non-ASCII Python names",
+  "evidence": "b.is_ascii_alphanumeric() || b == b'_'  vs  c.next().is_some_and(|f| f.is_alphabetic() || f == '_')",
+  "severity": "defect",
+  "input": "Python `class Caf\u00e9: ...`; ty's definition location points at it; word_at (next_word, ASCII) names it `Caf`, so a spec `name: Caf\u00e9` never holds; last_name accepts `caf\u00e9.x` but declared() (last_word, ASCII) finds no name in `caf\u00e9`",
+  "concept": "identifier character"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-sdk/src/lsp.rs:132",
+  "others": [
+   "crates/forge-sdk/src/lsp.rs:238",
+   "crates/forge-sdk/src/files.rs:55",
+   "crates/forge-ecosystems/src/lsp.rs:254"
+  ],
+  "what": "Within lsp.rs a file is read lossily for sync and strictly for formatting; FileView reads strictly; forge-ecosystems reads lossily.",
+  "evidence": "sync: `String::from_utf8_lossy(&bytes)`; formatted: `std::fs::read_to_string(f)`",
+  "severity": "smell",
+  "input": "a file with one invalid UTF-8 byte: diagnostics asks show it (lossy), a formatting ask fails with an io error",
+  "concept": "text of a file"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-services/src/launch.rs:102",
+  "others": [
+   "crates/forge-core/src/template.rs:83",
+   "crates/forge-app/src/servers.rs:405"
+  ],
+  "what": "launch::fill is template::fill over owned pairs; the app's mcp_entry fills the same kind of start words with str::replace (no template parsing).",
+  "evidence": "forge_core::template::render(template, |n| values.iter().find(|(k, _)| k == n)...)",
+  "severity": "drift",
+  "input": "",
+  "concept": "template with named values filled"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-services/src/launch.rs:15",
+  "others": [
+   "crates/forge-tools/src/serve.rs:38"
+  ],
+  "what": "Resolution mirrors LaunchContext field for field and is rebuilt into it on every choose.",
+  "evidence": "let mut cx = LaunchContext { table: &mut *self.table, resolver: self.resolver, ...",
+  "severity": "smell",
+  "input": "",
+  "concept": "how tools and packages are found for a server"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-services/src/lock.rs:20",
+  "others": [
+   "crates/forge-core/src/release.rs:41"
+  ],
+  "what": "The lock file's opening (dir made, create, no truncate, write) is release::lock_file verbatim.",
+  "evidence": "File::options().create(true).truncate(false).write(true).open(path)",
+  "severity": "drift",
+  "input": "",
+  "concept": "taking a server's start lock"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-services/src/server.rs:90",
+  "others": [
+   "crates/forge-core/src/world/home.rs:274",
+   "crates/forge-core/src/world/home.rs:212"
+  ],
+  "what": "Home owns the state layout (log, socket) but the .starting lock and .supervision.json record paths of spec 12 are decided here.",
+  "evidence": "lock: state.join(format!(\"{stem}.starting\")), record: state.join(format!(\"{stem}.supervision.json\")),",
+  "severity": "drift",
+  "input": "",
+  "concept": "place of a server on disk"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-services/src/socket.rs:26",
+  "others": [
+   "crates/forge-core/src/world/home.rs:34"
+  ],
+  "what": "First 16 hex digits of sha256 of a path's bytes, computed exactly as RepoId::of_physical_path.",
+  "evidence": "let digest = Sha256::digest(path.as_os_str().as_encoded_bytes()); ... hex(&digest[..8])",
+  "severity": "drift",
+  "input": "",
+  "concept": "address of a server socket"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-services/src/start.rs:189",
+  "others": [
+   "crates/forge-services/src/error.rs:46"
+  ],
+  "what": "'not ready within N s; see LOG' is written twice.",
+  "evidence": "\"not ready within {} s; see {}\"",
+  "severity": "smell",
+  "input": "",
+  "concept": "text of a server not ready in time"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-tests/tests/forge/s06_tools/servers.rs:138",
+  "others": [
+   "crates/forge-tests/src/state.rs:83",
+   "crates/forge-core/src/world/home.rs:212",
+   "crates/forge-services/src/socket.rs:22"
+  ],
+  "what": "type_sockets re-implements Project::types_socket as a list, with a looser TMPDIR filter: any forge-*.sock, against the harness regex ^forge-[0-9a-f]{16}\\.sock$. s06_124_b re-types the regex a third time.",
+  "evidence": "chain(in_tmp.filter(|f| ... .is_some_and(|n| n.starts_with(\"forge-\"))))  vs  Regex::new(r\"^forge-[0-9a-f]{16}\\.sock$\")",
+  "severity": "drift",
+  "input": "a file forge-old.sock in the test's TMPDIR is counted by type_sockets and ignored by Project::types_socket",
+  "concept": "type service sockets of a repository"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-tests/tests/forge/s06_tools/servers.rs:586",
+  "others": [
+   "crates/forge-tests/tests/forge/s06_tools/servers.rs:612"
+  ],
+  "what": "s06_133_a and s06_137 share the same initialize, didOpen and diagnostic steps and the same code extraction. s06_133_a also re-parses ping servers, which running_servers does.",
+  "evidence": "lsp.notify(\"textDocument/didOpen\", json!({\"textDocument\": {\"uri\": uri, \"languageId\": \"python\", ...",
+  "severity": "smell",
+  "input": "",
+  "concept": "LSP client with an open document asked diagnostics"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-tests/tests/forge/s06_tools/servers.rs:94",
+  "others": [
+   "crates/forge-tests/tests/forge/s06_tools/servers.rs:662",
+   "crates/forge-tests/tests/forge/s06_tools/servers.rs:942",
+   "crates/forge-core/src/world/home.rs:274"
+  ],
+  "what": "Three tests find the type service log three ways: any *.log under repo_state, files starting 'types' under state_root/repo_id, and repo_state/types.log.",
+  "evidence": "fs::read_to_string(p.repo_state().join(\"types.log\"))",
+  "severity": "smell",
+  "input": "",
+  "concept": "log file of a repository's server"
+ },
+ {
+  "code": "ERR",
+  "at": "crates/forge-packs/src/model/environment.rs:26",
+  "others": [
+   "crates/forge-app/src/wiring.rs:122",
+   "crates/forge-app/src/servers.rs:372"
+  ],
+  "what": "A manifest that does not parse reads as 'no version' with no note; its two callers then read the text differently (wiring: strict Version::parse, servers: Version::coerce).",
+  "evidence": "let doc = self.format.parse(text).ok()?;",
+  "severity": "drift",
+  "input": "installed METADATA `Version: 2.1`: servers.rs gets 2.1.0, wiring.rs manifest_version gets None for the same file",
+  "concept": "version an installed package manifest gives"
+ },
+ {
+  "code": "ERR",
+  "at": "crates/forge-sdk/src/types.rs:227",
+  "others": [],
+  "what": "A question the server left unanswered counts as holding, so the match stands silently.",
+  "evidence": "`found.get(&(n, v.clone())).is_none_or(|f| holds(f, q, sep))`",
+  "severity": "smell",
+  "input": "",
+  "concept": "verdict of each type-question match"
+ },
+ {
+  "code": "ERR",
+  "at": "crates/forge-services/src/start.rs:59",
+  "others": [
+   "crates/forge-services/src/start.rs:77"
+  ],
+  "what": "An unreadable record reads as a never-started server and a failed write of 'ended' is dropped.",
+  "evidence": ".and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| Supervisor::new(label))",
+  "severity": "smell",
+  "input": "",
+  "concept": "a server's supervision record"
+ },
+ {
+  "code": "LIT",
+  "at": "crates/forge-tests/src/serve.rs:68",
+  "others": [
+   "crates/forge-tests/src/lsp.rs:103",
+   "crates/forge-tests/src/selector.rs:186",
+   "crates/forge-tests/src/terminal.rs:156",
+   "crates/forge-tests/src/process.rs:100",
+   "crates/forge-tests/src/serve.rs:77"
+  ],
+  "what": "Bare durations: 10 s stop, 120 s initialize, 3000 ms selector timeout, 40 ms key pause, 2 s drain; ask_socket reuses START_SECS (a start wait) as a per-answer read timeout.",
+  "evidence": "if self.running.exited_within(Duration::from_secs(10))",
+  "severity": "smell",
+  "input": "",
+  "concept": "harness timeouts"
+ },
+ {
+  "code": "LIT",
+  "at": "crates/forge-tests/tests/forge/s06_tools/servers.rs:123",
+  "others": [
+   "crates/forge-services/src/socket.rs:22"
+  ],
+  "what": "s06_124_a re-types the 103-byte socket path limit that forge-services names SUN_PATH_MAX.",
+  "evidence": "assert!(sock.display().to_string().len() <= 103, ...)",
+  "severity": "smell",
+  "input": "",
+  "concept": "socket path limit"
+ },
+ {
+  "code": "LIT",
+  "at": "crates/forge-tools/src/served.rs:19",
+  "others": [
+   "crates/forge-check/src/policy.rs:246",
+   "crates/forge-services/src/policy.rs:44"
+  ],
+  "what": "A number set as a module const in forge-tools, not in a policy value (DR13: numbers are policy).",
+  "evidence": "const ASK_LIMIT: Duration = Duration::from_secs(60);",
+  "severity": "smell",
+  "input": "",
+  "concept": "served ask time limit"
+ },
+ {
+  "code": "PACKDUP",
+  "at": "packs/code/roles/serena-code.yaml:1",
+  "others": [
+   "packs/code/tools/serena.yaml:4"
+  ],
+  "what": "serena-code holds 11 entries that repeat the same capture regex and differ only by language. Its extension list restates serena's mcp.languages, as the tool file's comment admits. It also depends on a template header string ('# Written by the project's tooling').",
+  "evidence": "serena.yaml comment: 'the role serena-code lists the same files'",
+  "severity": "drift",
+  "input": "Adding a language to serena.yaml mcp.languages without editing serena-code: use-serena does not steer grep on that language's files to Serena.",
+  "concept": "Serena's languages"
+ },
+ {
+  "code": "PACKDUP",
+  "at": "packs/typescript/tools/tsc.yaml:121",
+  "others": [
+   "packs/typescript/tools/typescript-native.yaml:32",
+   "packs/typescript/tools/typescript-language-server.yaml:39"
+  ],
+  "what": "The same extension\u2192languageId map ({ts: typescript, tsx: typescriptreact, \u2026, \"*\": javascript}) is written in three tool files. It is a fact of the language, not of each server.",
+  "evidence": "languages: {ts: typescript, \u2026, \"*\": javascript} \u00d73",
+  "severity": "smell",
+  "input": "Adding .mts to one map only: that server is sent .mts files as javascript.",
+  "concept": "LSP language ids of TS/JS files"
+ },
+ {
+  "code": "SIZE",
+  "at": "crates/forge-tools/src/served.rs:26",
+  "others": [],
+  "what": "64 code lines in one function.",
+  "evidence": "",
+  "severity": "smell",
+  "input": "",
+  "concept": "output a server gives for an operation"
+ },
+ {
+  "code": "SPECCODE",
+  "at": "spec/12-distribution.md (Formats, State root)",
+  "others": [
+   "crates/forge-check/src/run.rs:205",
+   "crates/forge-check/src/scratch.rs:16",
+   "crates/forge-app/src/activate.rs:109",
+   "crates/forge-services/src/server.rs:90",
+   "crates/forge-tools/src/provision.rs:408",
+   "ARCHITECTURE.md (forge-core owns 'the cache and state paths')"
+  ],
+  "what": "The state-root layout of 12 Formats is owned by forge-core's Home per ARCHITECTURE, but `<repo-id>/rules/`, `<repo-id>/runs/`, `<repo-id>/activation.json`, `<server>.starting`, `<server>.supervision.json` and `tools/failures.json` are joined in forge-check, forge-app, forge-services and forge-tools.",
+  "evidence": "rules_state: self.repo_state.join(\"rules\"); repo_state.join(\"runs\").join(id); state.join(format!(\"{stem}.starting\")); repo_state_dir(self.repo).join(\"tools\").join(\"failures.json\")",
+  "severity": "drift",
+  "input": "",
+  "concept": "state root paths owned by one place"
+ },
+ {
+  "code": "SPECCONFLICT",
+  "at": "spec/06-tools.md (Definitions: 'There are two server kinds: types ... mcp')",
+  "others": [
+   "spec/01-principles.md (glossary: Server 'of a server kind `types`, `lsp` or `mcp`')"
+  ],
+  "what": "Chapter 06 defines two server kinds (types, mcp; LSP clients are relayed through the type service); the glossary defines three, including `lsp`.",
+  "evidence": "quoted definitions",
+  "severity": "drift",
+  "input": "",
+  "concept": "server kinds"
+ },
+ {
+  "code": "SPECDUP",
+  "at": "spec/06-tools.md (06.142)",
+  "others": [
+   "spec/10-apply.md",
+   "spec/09-session.md"
+  ],
+  "what": "06.142 states no observable behaviour; it points to chapters 09 and 10. README requires each behaviour to become one test.",
+  "evidence": "'What apply writes for an MCP server ... and how hooks treat its tools ... are in 10 and 09.'",
+  "severity": "smell",
+  "input": "",
+  "concept": "pointer to MCP apply and hooks"
+ },
+ {
+  "code": "ERR",
+  "at": "crates/forge-services/src/types/client.rs:280",
+  "others": [],
+  "what": "client::relay (forge serve lsp) connects and reads the relay answer with no read or write timeout, unlike socket::opened; a service that accepts but never answers leaves the LSP client's process blocked forever.",
+  "evidence": "let stream = UnixStream::connect(&client.socket).map_err(unavailable)?; ... from_service.read_line(&mut line)",
+  "severity": "defect",
+  "input": "type service busy or hung on its host thread: `forge serve lsp python` never returns and the editor waits indefinitely",
+  "concept": "one JSON-line call on a socket"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-app/src/hook/cache.rs:265",
+  "others": [
+   "crates/forge-app/src/servers.rs:258",
+   "crates/forge-app/src/report/sources/machine.rs:179",
+   "crates/forge-app/src/servers.rs:195"
+  ],
+  "what": "Which MCP servers a project has is selected three ways: apply (mcp_holding: active pack and a holding language), hooks (every catalog tool with serve.mcp), status (tools the plan's table resolves), and the type service's relays (every catalog tool's serve.mcp languages).",
+  "evidence": "catalog.tools().filter_map(|t| Some(server_of(t.id.to_string(), t.serve.as_ref()?.mcp.as_ref()?)))",
+  "severity": "drift",
+  "input": "a serve.mcp tool of an inactive pack: no .mcp.json entry, yet hooks classify and refuse its tools by name and the type service relays its languages",
+  "concept": "MCP servers set up in a project"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-services/src/types/config.rs:230",
+  "others": [
+   "crates/forge-tools/src/served.rs:250",
+   "crates/forge-core/src/template.rs:83"
+  ],
+  "what": "'A string that is only one placeholder' is decided in config.rs lone_placeholder and inline in served.rs filled; forge-core template owns placeholders.",
+  "evidence": "s.strip_prefix('{').and_then(|s| s.strip_suffix('}')).filter(|n| !n.contains(['{', '}']))",
+  "severity": "drift",
+  "input": "",
+  "concept": "template with named values filled"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-app/src/servers.rs:421",
+  "others": [
+   "crates/forge-core/src/template.rs:83"
+  ],
+  "what": "project_files fills {name} by str::replace and repeats a {languages} line itself instead of template::fill / per_value.",
+  "evidence": "text.replace(\"{name}\", &quoted)",
+  "severity": "drift",
+  "input": "",
+  "concept": "template with named values filled"
+ },
+ {
+  "code": "INV3",
+  "at": "crates/forge-services/src/start.rs:164",
+  "others": [
+   "crates/forge-services/src/child.rs:153",
+   "crates/forge-services/src/control.rs:62",
+   "crates/forge-services/src/lock.rs:33",
+   "crates/forge-app/src/hook/runtime/types.rs:96",
+   "crates/forge-app/src/pack/judge.rs:95",
+   "crates/forge-services/src/types/service/connections.rs:259"
+  ],
+  "what": "The clock enters library crates outside the Clock port: Instant::now and thread::sleep in poll loops, although Starter itself holds &Clock.",
+  "evidence": "let until = Instant::now() + self.supervision.start_wait;",
+  "severity": "smell",
+  "input": "",
+  "concept": "polling until a deadline"
+ },
+ {
+  "code": "ERR",
+  "at": "crates/forge-app/src/pack/test.rs:156",
+  "others": [
+   "crates/forge-app/src/pack/test.rs:136",
+   "crates/forge-app/src/pack/test.rs:164"
+  ],
+  "what": "Pack test's started type services: a poisoned gate reads as closed (None) and stop errors are dropped.",
+  "evidence": "stop error ignored; poisoned gate -> None",
+  "severity": "smell",
+  "input": "",
+  "concept": ""
+ },
+ {
+  "code": "LIT",
+  "at": "crates/forge-app/src/servers.rs:288",
+  "others": [
+   "crates/forge-app/src/servers.rs:347"
+  ],
+  "what": "'project' fallback repository name and the 'packages' probe key are text literals in engine code.",
+  "evidence": "map_or_else(|| \"project\".to_owned(), ...); r.values.get(\"packages\")",
+  "severity": "smell",
+  "input": "",
+  "concept": ""
+ },
+ {
+  "code": "ERR",
+  "at": "crates/forge-app/src/report/sources/machine.rs:185",
+  "others": [],
+  "what": "forge status skips an MCP server whose name does not parse as a PathComponent and any server whose Place cannot be made, silently.",
+  "evidence": "if let Ok(server) = forge_core::ids::PathComponent::parse(&m) { ... } let Ok(place) = Place::of(..) else { continue; };",
+  "severity": "smell",
+  "input": "",
+  "concept": ""
+ },
+ {
+  "code": "ERR",
+  "at": "crates/forge-app/src/hook/decide/mod.rs:407",
+  "others": [
+   "crates/forge-app/src/hook/decide/mod.rs:416"
+  ],
+  "what": "When the session plan cannot be read, a server tool call is Other and names no paths: its refusal (09.49) and the internals refusal on its paths are skipped.",
+  "evidence": "(Tool::Server { server, tool, .. }, Ok(plan)) => plan.server_tool(server, tool), _ => ServerTool::Other",
+  "severity": "defect",
+  "input": "a corrupted session plan cache: a refused serena tool (09.49) is allowed",
+  "concept": "kind of a server's tool (read, edit, refused)"
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-check/src/exec/astgrep.rs:136",
+  "others": [
+   "crates/forge-check/src/exec/pattern.rs:173"
+  ],
+  "what": "typed() reads files with its own read+is_binary closure (copy of pattern::run's read); an unreadable file is skipped silently.",
+  "evidence": "own read + is_binary closure",
+  "severity": "drift",
+  "input": "",
+  "concept": ""
+ },
+ {
+  "code": "LIT",
+  "at": "crates/forge-ecosystems/src/typescript/types.rs:46",
+  "others": [
+   "crates/forge-ecosystems/src/typescript/types.rs:292"
+  ],
+  "what": "TypeScript source/declaration extension lists written twice in Rust (preload, without_ext): language data in an engine-side crate.",
+  "evidence": "extension lists",
+  "severity": "smell",
+  "input": "",
+  "concept": ""
+ },
+ {
+  "code": "ERR",
+  "at": "crates/forge-ecosystems/src/python/types.rs:413",
+  "others": [],
+  "what": "A hierarchy item without a uri is read as the empty path (declared_in of '').",
+  "evidence": "item[\"uri\"].as_str().unwrap_or(\"\")",
+  "severity": "smell",
+  "input": "",
+  "concept": ""
+ },
+ {
+  "code": "NAME",
+  "at": "crates/forge-ecosystems/src/python/types.rs:254",
+  "others": [
+   "crates/forge-sdk/src/types.rs:342"
+  ],
+  "what": "A fn-local alias named Asked shadows forge_sdk::types::Asked.",
+  "evidence": "type Asked = ...",
+  "severity": "smell",
+  "input": "",
+  "concept": ""
+ },
+ {
+  "code": "ERR",
+  "at": "crates/forge-sdk/src/lsp.rs:350",
+  "others": [],
+  "what": "language_id gives an empty language id when neither the extension nor '*' is in the server's languages; didOpen is then sent with languageId ''.",
+  "evidence": "cloned().unwrap_or_default()",
+  "severity": "smell",
+  "input": "a .pyi file with a server entry listing only py",
+  "concept": ""
+ },
+ {
+  "code": "ERR",
+  "at": "crates/forge-services/src/child.rs:35",
+  "others": [
+   "crates/forge-services/src/child.rs:128",
+   "crates/forge-services/src/child.rs:146"
+  ],
+  "what": "A child's stderr log that cannot be opened silently becomes io::sink; stderr copy errors are ignored; a poisoned process lock counts as exited.",
+  "evidence": "append(path).map_or_else(io::sink...)",
+  "severity": "smell",
+  "input": "",
+  "concept": ""
+ },
+ {
+  "code": "ERR",
+  "at": "crates/forge-services/src/mcp/proxy.rs:167",
+  "others": [
+   "crates/forge-services/src/mcp/proxy.rs:180"
+  ],
+  "what": "The replayed MCP handshake's send results and the restart's drive result are ignored; a failed restart is read back from state.",
+  "evidence": "let _ = ... ; result of drive ignored",
+  "severity": "smell",
+  "input": "",
+  "concept": ""
+ },
+ {
+  "code": "ERR",
+  "at": "crates/forge-services/src/server.rs:143",
+  "others": [],
+  "what": "Server log write errors are ignored.",
+  "evidence": "let _ = writeln!(...)",
+  "severity": "smell",
+  "input": "",
+  "concept": ""
+ },
+ {
+  "code": "ERR",
+  "at": "crates/forge-services/src/start.rs:97",
+  "others": [],
+  "what": "Stopping a stale server: the stop error is dropped, then the start proceeds against a socket that may still answer.",
+  "evidence": "let _ = control::stop(self.socket, ...)",
+  "severity": "smell",
+  "input": "",
+  "concept": ""
+ },
+ {
+  "code": "DR4",
+  "at": "crates/forge-services/src/types/client.rs:201",
+  "others": [
+   "crates/forge-services/src/types/diag.rs:8",
+   "crates/forge-services/src/types/mod.rs:57"
+  ],
+  "what": "`warnings: bool` carries which severities count.",
+  "evidence": "pub fn diagnostics(&self, lang: &str, files: &[DiagFile], warnings: bool)",
+  "severity": "smell",
+  "input": "",
+  "concept": ""
+ },
+ {
+  "code": "ERR",
+  "at": "crates/forge-services/src/types/service/connections.rs:90",
+  "others": [],
+  "what": "A poisoned lock makes ping answer no status and 0 sessions.",
+  "evidence": "poisoned lock -> None status / 0 sessions",
+  "severity": "smell",
+  "input": "",
+  "concept": ""
+ },
+ {
+  "code": "ERR",
+  "at": "crates/forge-core/src/file_uri.rs:13",
+  "others": [],
+  "what": "uri() falls back to the path as given when canonicalize fails (documented): two spellings of one file give two URIs.",
+  "evidence": "canonicalize(..).unwrap_or(path)",
+  "severity": "smell",
+  "input": "a file not yet created: its uri is not canonical, a later one is",
+  "concept": ""
+ },
+ {
+  "code": "NAME",
+  "at": "crates/forge-packs/src/model/tool_serve.rs:59",
+  "others": [
+   "crates/forge-packs/src/model/files.rs:447"
+  ],
+  "what": "Two pub types named Names in one crate (platform names vs file names); tuple field pub.",
+  "evidence": "pub struct Names(pub Vec<(String, String)>);",
+  "severity": "smell",
+  "input": "",
+  "concept": ""
+ },
+ {
+  "code": "INV7",
+  "at": "crates/forge-packs/src/model/tool_serve.rs:511",
+  "others": [
+   "crates/forge-app/src/host/hooks.rs:93"
+  ],
+  "what": "OtherTools variants name Claude Code tool kinds (MultiEdit/Read) in forge-packs model.",
+  "evidence": "enum OtherTools { ... }",
+  "severity": "smell",
+  "input": "",
+  "concept": ""
+ },
+ {
+  "code": "DR3",
+  "at": "crates/forge-apply/src/desired/mod.rs:330",
+  "others": [
+   "crates/forge-apply/src/desired/mod.rs:343"
+  ],
+  "what": "Builder::servers branches inline on SettingsTarget::Shared and parses plugin ids with split('@').",
+  "evidence": "if self.inputs.settings == SettingsTarget::Shared { ... plugin.split('@').next()",
+  "severity": "smell",
+  "input": "",
+  "concept": ""
+ },
+ {
+  "code": "DUP",
+  "at": "crates/forge-tools/src/serve.rs:67",
+  "others": [
+   "crates/forge-app/src/environments.rs:221",
+   "crates/forge-tools/src/launch.rs:141"
+  ],
+  "what": "Sorted read_dir + one-segment glob match written three times, with different hidden-file rules.",
+  "evidence": "Hidden::Matched vs Dialect::FILES",
+  "severity": "drift",
+  "input": "a hidden candidate file '.x/bin': first_match finds it, launch::identities does not",
+  "concept": ""
+ },
+ {
+  "code": "ERR",
+  "at": "crates/forge-app/src/servers.rs:325",
+  "others": [
+   "crates/forge-core/src/relpath.rs:84"
+  ],
+  "what": "environment_files: Globs::new(..).unwrap_or_default() drops every environment file when one role glob is invalid; the unit prefix is built with format! instead of relpath::join (DR5 arm `_ if unit.is_empty()`).",
+  "evidence": "Globs::new(&patterns, Dialect::FILES).unwrap_or_default()",
+  "severity": "defect",
+  "input": "one type_environment role glob invalid in a unit: the type service is never restarted when pyproject.toml changes (06.128)",
+  "concept": "environment files of a unit as globs"
+ },
+ {
+  "code": "VIS",
+  "at": "crates/forge-services/src/rpc.rs:50",
+  "others": [
+   "crates/forge-services/src/rpc.rs:55",
+   "crates/forge-services/src/rpc.rs:63",
+   "crates/forge-services/src/socket.rs:105",
+   "crates/forge-services/src/error.rs:102",
+   "crates/forge-services/src/child.rs:62",
+   "crates/forge-services/src/child.rs:91",
+   "crates/forge-services/src/child.rs:106",
+   "crates/forge-services/src/types/service/host.rs:34",
+   "crates/forge-services/src/types/service/mod.rs:39"
+  ],
+  "what": "rpc read/write fns, socket::call, CallError, child Input/Spawn/Child, HostWorld and ServiceWorld are pub but used only inside forge-services (rows; complements the lib.rs VIS finding).",
+  "evidence": "pub fn read_frame / pub fn write_frame / pub struct Input",
+  "severity": "smell",
+  "input": "",
+  "concept": ""
+ },
+ {
+  "code": "DOC",
+  "at": "crates/forge-sdk/src/lsp.rs:190",
+  "others": [],
+  "what": "workspace(): the comment says the held previousResultId is the workspace folder's, but it uses self.root.1, the repository URI (and the value 'forge' is a bare literal).",
+  "evidence": "let held = [json!({\"uri\": self.root.1, \"value\": \"forge\"})];",
+  "severity": "smell",
+  "input": "",
+  "concept": ""
+ }
+]

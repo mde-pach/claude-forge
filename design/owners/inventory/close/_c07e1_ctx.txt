@@ -1,0 +1,536 @@
+### 0 crates/forge-packs/src/load/items/enforce.rs:82
+         .map(|pt| (ptr(&p, "pattern"), pt.as_str()))
+         .chain(
+             g.patterns
+                 .iter()
+>                .flatten()
+                 .enumerate()
+                 .map(|(j, gp)| (format!("{p}/patterns/{j}/pattern"), gp.pattern.as_str())),
+### 4 crates/forge-packs/src/load/items/enforce.rs:149
+     }
+     Some(ToolCheck {
+         tool,
+         codes,
+>        settings: t.settings.clone().unwrap_or_default(),
+         options: t.options.clone().unwrap_or_default(),
+     })
+### 8 crates/forge-packs/src/load/items/enforce.rs:183
+         .collect();
+     Keys {
+         files: k.files.clone().unwrap_or_default(),
+         config,
+>        pick: k.pick.unwrap_or_default(),
+         absent: k.absent,
+         setup,
+### 12 crates/forge-packs/src/model/files.rs:81
+             (None, None, Some(f), None) => FilesForm::Forbidden(f),
+             (None, None, None, Some(r)) => FilesForm::Related(r),
+             _ => return Err("a files enforcement gives exactly one of pair, immutable, forbidden, related"),
+         };
+>        Ok(FilesCheck { phase: w.phase.unwrap_or(Phase::Lint), base: w.base.unwrap_or_default(), says: w.says, form })
+     }
+ }
+### 16 crates/forge-packs/src/model/files.rs:269
+                 i += 1;
+                 continue;
+             }
+             let last = match &self.end {
+>                BlockEnd::Through(re) => (i..lines.len()).find(|&j| re.is_match(lines[j])).unwrap_or(lines.len() - 1),
+                 BlockEnd::Until(re) => {
+                     (i + 1..lines.len()).find(|&j| re.is_match(lines[j])).map_or(lines.len() - 1, |j| j - 1)
+### 20 crates/forge-packs/src/model/files.rs:532
+     /// The names a base copy had, by any source or `known`.
+     fn had(&self, base: &str) -> std::collections::BTreeSet<String> {
+         let lines: Vec<&str> = base.lines().collect();
+         let by_source = self.first.iter().filter_map(|s| s.names(&lines)).flatten().map(|(n, _)| n);
+>        let known = self.known.iter().flatten().flat_map(|k| lines.iter().flat_map(|l| k.firsts(l)));
+         by_source.chain(known.map(str::to_owned)).collect()
+     }
+### 24 crates/forge-packs/src/model/project.rs:264
+         let mut p = Parsing { catalog, file: &file, issues, out: ProjectConfig::default() };
+         if let Some(packs) = wire.packs {
+             p.packs(packs);
+         }
+>        for (key, decision) in wire.decisions.unwrap_or_default() {
+             p.decision(&key, decision);
+         }
+### 28 crates/forge-packs/src/model/project.rs:309
+         let Some(wire) = reader.value::<wire::project::PersonalFile>(Kind::Personal, &file, value, &mut issues) else {
+             return Err(issues);
+         };
+         let mut out = PersonalConfig::default();
+>        for key in wire.decisions.unwrap_or_default().into_keys() {
+             let pointer = ptr("/decisions", &key);
+             match catalog.decidable(&key) {
+### 32 crates/forge-app/src/exec.rs:50
+     let mut kept: Launches = read_json(&file).unwrap_or_default();
+     if kept.plan != plan {
+         kept = Launches { plan, ..Launches::default() };
+     }
+>    let cwd = world.env.cwd().unwrap_or(&root);
+     let rel = cwd.strip_prefix(&root).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+     if !kept.units.is_empty() {
+### 36 crates/forge-app/src/exec.rs:76
+ 
+ /// The launch of `tool` in the unit holding `rel`, made from the project's plan: the units' directories, that unit's,
+ /// and the launch; `None` when there is no project or the tool does not resolve there.
+ fn make(ctx: &Context<'_>, tool: &str, rel: &str) -> Option<(Vec<String>, String, Launch)> {
+>    let id = ToolId::parse(tool).ok()?;
+     let loaded = Loaded::load(ctx, Target::Project(SettingsTarget::Shared)).ok()?;
+     crate::check::checking(ctx, &loaded, NetPolicy::Allowed, |c| {
+### 40 crates/forge-app/src/servers.rs:123
+             });
+             match started {
+                 Ok((client, n)) => {
+                     if let (None, Some(session)) = (&hold, holder) {
+>                        hold = client.hold(session).ok();
+                     }
+                     notes.extend(n.into_iter().filter(|n| !notes.contains(n)).collect::<Vec<_>>());
+### 44 crates/forge-app/src/servers.rs:305
+                     entry: mcp_entry(&tool.id, section, specs),
+                     files: project_files(section, &name, &holding),
+                     // 10.33 (176): the runtime-state directories the facet names.
+                     runtime: section.runtime.clone(),
+>                    conflicts: section.conflicts.as_ref().map(|c| c.plugins.clone()).unwrap_or_default(),
+                 }
+             })
+### 48 crates/forge-app/src/servers.rs:376
+             if let Some(v) = read.and_then(|t| installed.version(&t, name)).and_then(|v| Version::coerce(&v)) {
+                 return Some(v);
+             }
+         }
+>        let id = EcosystemId::parse(eco).ok()?;
+         let dep = facts.deps(unit).of(&id)?.get(&facts.normalise(&id, name))?;
+         match &dep.version {
+### 52 crates/forge-app/src/check.rs:336
+     }
+ 
+     /// The rule's findings, each message once with every place it was found at.
+     fn text(&self, id: &RuleId, out: &mut String) {
+>        let _ = writeln!(out, "{id} ({})", self.findings.len());
+         let mut by_message: Vec<(&str, Vec<&Option<Location>>)> = Vec::new();
+         for f in &self.findings {
+### 56 crates/forge-app/src/check.rs:366
+         return;
+     }
+     out.push_str("By rule:\n");
+     for (id, t) in &order {
+>        let _ = writeln!(out, "  {id}: {} errors, {} advice, {} files", t.errors, t.advice, t.files.len());
+     }
+     for (id, t) in &order {
+### 60 crates/forge-app/src/check.rs:398
+         out.push_str("Not covered (install what is missing, then run it again):\n");
+         for n in &not_covered {
+             let _ = writeln!(out, "  {n}");
+             if let Some(step) = &n.next {
+>                let _ = writeln!(out, "    {step}");
+             }
+         }
+### 64 crates/forge-app/src/remove.rs:39
+     let mut out = Vec::new();
+     let mut candidates: Vec<Bases> = Vec::new();
+     candidates.push(Bases::user(claude.clone()));
+     if let Ok(dirs) = std::fs::read_dir(world.home.state_root()) {
+>        for d in dirs.flatten() {
+             let record = d.path().join("record.toml");
+             if record.is_file() {
+### 68 crates/forge-app/src/audit.rs:249
+             unit: Some(dir.to_owned()),
+             ..OpInputs::default()
+         };
+         let outcome = bound.run(&self.resolver.runner(), &inputs);
+>        let _ = std::fs::remove_file(&empty);
+         let OpOutcome::Ran(out) = outcome else {
+             return None;
+### 72 crates/forge-app/src/catalogue.rs:126
+         (now, before): (&str, Option<&str>),
+     ) -> Result<Vec<Entry>, String> {
+         let reader = self.reader(catalogue)?;
+         let had: BTreeSet<String> =
+>            before.map(|b| reader.entries(path, b).into_iter().map(|e| e.name).collect()).unwrap_or_default();
+         Ok(reader.entries(path, now).into_iter().filter(|e| !had.contains(&e.name)).collect())
+     }
+### 76 crates/forge-app/src/forge_yaml.rs:95
+     }
+     while end > at + 1 && all[end - 1].trim().is_empty() {
+         end -= 1;
+     }
+>    let pad = " ".repeat(indent.unwrap_or(2));
+     let mut out: Vec<String> = all[..end].iter().map(|s| (*s).to_owned()).collect();
+     // 10.82: an entry whose id the mapping holds replaces it.
+### 80 crates/forge-app/src/environments.rs:227
+                     .into_iter()
+                     .flat_map(|d| {
+                         let mut names: Vec<String> = std::fs::read_dir(&d)
+                             .into_iter()
+>                            .flatten()
+                             .flatten()
+                             .filter_map(|e| e.file_name().into_string().ok())
+### 84 crates/forge-app/src/environments.rs:287
+             return Some(kept);
+         }
+         let (program, args) = run.split_first()?;
+         let inv = Invocation::new(program).args(args).cwd(&dir).timeout(ASK_LIMIT);
+>        let out = self.world.proc.run(&inv).ok().filter(|o| o.status.success())?;
+         let line = out.stdout_text().lines().map(str::trim).find(|l| !l.is_empty())?.to_owned();
+         let path = dir.join(&line);
+### 88 crates/forge-app/src/environments.rs:379
+     let Ok(glob) = Glob::new(holds, Dialect::FILES) else { return false };
+     std::fs::read_dir(dir)
+         .into_iter()
+         .flatten()
+>        .flatten()
+         .any(|e| e.file_name().to_str().is_some_and(|n| glob.is_match(n)))
+ }
+### 92 crates/forge-app/src/host/transcript.rs:48
+ }
+ 
+ impl Reading {
+     fn tool_use(&mut self, b: &Value) {
+>        let id = b.get("id").and_then(Value::as_str).unwrap_or("");
+         if !id.is_empty() {
+             if self.seen.iter().any(|s| s == id) {
+### 96 crates/forge-app/src/apply/tour.rs:36
+ }
+ 
+ /// The pack of an item id; empty for the project layer's.
+ fn pack_of(id: &forge_core::ids::RuleId) -> String {
+>    id.pack().map(|p| p.to_string()).unwrap_or_default()
+ }
+ 
+### 100 crates/forge-app/src/pack/rules.rs:105
+             .collect();
+         let typed = self.type_project(rule, &mut packages, &mut head, &files)?;
+         let reads = self.read_ecosystems(rule, typed.as_ref(), &packages);
+         let installed = self.declare_deps(&packages, &reads, &mut head, &mut files)?;
+>        let language = rule.scope.language.as_ref().map(ToString::to_string).unwrap_or_default();
+         let mut key: Vec<String> = packages.iter().map(|(e, p)| format!("{e}:{}@{}", p.name, p.version)).collect();
+         key.sort();
+### 104 crates/forge-app/src/pack/test.rs:93
+             tally.emit(ctx, &l);
+         }
+     }
+     started.close();
+>    let _ = std::fs::remove_dir_all(&scratch);
+     if tally.closed {
+         return Err(AppError::StdoutClosed);
+### 108 crates/forge-app/src/pack/test.rs:170
+             *g = true;
+         }
+         let all = self.sockets.lock().map(|mut s| std::mem::take(&mut *s)).unwrap_or_default();
+         for socket in all {
+>            let _ = TypesClient::new(&socket, "", WAITS).stop();
+         }
+     }
+### 112 crates/forge-app/src/activate.rs:95
+     /// The identities of what it read, now: a variable naming an environment it activated counts as unset, so the
+     /// activation's own export changes nothing.
+     fn now(&self, world: &World) -> String {
+         let vars = self.vars.iter().map(|v| {
+>            let value = world.env.get(v).unwrap_or("");
+             let own = self.active.iter().any(|a| &a.var == v && a.root == Path::new(value));
+             format!("{v}={}", if own { "" } else { value })
+### 116 crates/forge-app/src/activate.rs:137
+         crate::check::checking(ctx, &loaded, crate::status::READ_ONLY, |c| {
+             let (active, _) = of(c.plan.facts().catalog(), root, c.units);
+             (active, c.units.read().clone())
+         })
+>        .ok()
+     });
+     if let Some((active, read)) = found {
+### 120 crates/forge-app/src/pack/project.rs:155
+         }
+         let mine: Vec<&TestPackage> =
+             packages.iter().filter(|(e, _)| Some(e) == ecosystem.as_ref()).map(|(_, p)| p).collect();
+         let prefix = tests.types.as_deref();
+>        let requirement = tests.requirement.as_deref().unwrap_or("{name}");
+         let fill = Fill {
+             dependencies: mine.iter().map(|p| (p.name.clone(), Value::String(p.version.clone()))).collect(),
+### 124 crates/forge-app/src/report/text.rs:44
+ }
+ 
+ impl ForgeLine {
+     fn text(&self, out: &mut String) {
+>        let _ = writeln!(out, "forge {}: {} level, {}", self.version, self.level, self.base);
+         match &self.applied_with {
+             Some(v) => {
+### 128 crates/forge-app/src/report/text.rs:78
+         if let Some(by) = &self.overridden_by {
+             let _ = write!(s, ", overridden by {by}");
+         }
+         if !self.replaces.is_empty() {
+>            let _ = write!(s, ", replaces {}", self.replaces.join(", "));
+         }
+         if !self.replaced_by.is_empty() {
+### 132 crates/forge-app/src/report/text.rs:124
+ }
+ 
+ impl PinLine {
+     fn text(&self) -> String {
+>        let (locked, forge) = (self.locked.as_deref().unwrap_or("none"), self.forge.as_deref().unwrap_or("none"));
+         format!("{}: locked {locked}, this forge {forge}", self.tool)
+     }
+### 136 crates/forge-app/src/report/text.rs:166
+             Section::Progress(states) => {
+                 let holding = states.iter().filter(|p| p.holds).count();
+                 let _ = writeln!(out, "Recommended setup: {holding} of {} hold", states.len());
+                 for p in states {
+>                    let _ = match &p.why {
+                         None => writeln!(out, "  ✓ {}", p.state),
+                         Some(why) => writeln!(out, "  ○ {}: {why}", p.state),
+### 140 crates/forge-app/src/report/sources/rules.rs:182
+             .filter_map(|d| match &d.reason {
+                 Reason::Atom { atom, .. } => {
+                     let seen = matches!(atom, Atom::Fact { .. })
+                         .then(|| at_run.iter().flatten().find(|(a, _)| std::ptr::eq(*a, *atom)).map(|(_, s)| s))
+>                        .flatten();
+                     Some(match seen {
+                         Some(s) => format!("{}: {s}", atom_text(atom)),
+### 144 crates/forge-app/src/pipeline.rs:202
+         .filter_map(|f| {
+             let dir = facts.units().get(f.unit).dir().to_owned();
+             let unit = units.at(&dir);
+             let root = unit.root().to_path_buf();
+>            let tool = table.resolve(resolver, unit, &f.tool).as_ref().ok()?.clone();
+             Some(Covering {
+                 tool,
+### 148 crates/forge-app/src/report/sources/tools.rs:24
+                 Err(Unavailable::NoTool { .. }) | Ok(_) => None,
+                 Err(u) => Some(MissingTool { tool: tool.to_string(), unit: unit.to_owned(), why: u.to_string() }),
+             })
+             .collect();
+>        let locked = self.prepared.changes.record_before().meta.as_ref().map(|m| m.tools.clone()).unwrap_or_default();
+         let pin = |spec: &Tool| {
+             let forge = spec.provision.as_ref().map(|p| p.version.to_string());
+### 152 crates/forge-app/src/capability.rs:17
+ /// The repository-relative directory `path` (relative to the working directory; the working directory without
+ /// one) names: itself, or a file's directory. `None` outside the repository.
+ fn reach_dir(ctx: &Context<'_>, root: &Path, path: Option<&str>) -> Option<String> {
+     let cwd = ctx.world.env.cwd()?;
+>    let at = cwd.join(path.unwrap_or("."));
+     let at = at.canonicalize().unwrap_or(at);
+     let root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
+### 156 crates/forge-app/src/hook/cache.rs:179
+     }
+ 
+     /// The paths a server's tool input names: its fields under the server's `paths` keys, the empty ones left out.
+     pub(crate) fn server_paths<'f>(&self, server: &str, fields: &'f [(String, String)]) -> Vec<&'f str> {
+>        let keys = self.servers.iter().find(|s| s.server == server).map(|s| s.paths.as_slice()).unwrap_or_default();
+         keys.iter()
+             .filter_map(|k| fields.iter().find(|(f, _)| f == k))
+### 160 crates/forge-app/src/hook/cache.rs:375
+             add_file(&mut text, PERSONAL_FILE, &root.join(PERSONAL_FILE));
+             let forge = root.join(".forge");
+             if let Ok(rd) = std::fs::read_dir(&forge) {
+                 let mut dirs: Vec<PathBuf> = rd
+>                    .flatten()
+                     .map(|e| e.path())
+                     .filter(|p| p.file_name().is_none_or(|n| !OUTPUT_DIRS.iter().any(|o| n == *o)))
+### 164 crates/forge-app/src/apply/round.rs:88
+                 let hook = *p == Proposal::GitHook;
+                 let at = if hook { "(git's pre-commit hook)".to_owned() } else { format!("in {}", c.path) };
+                 flags.pre_commit
+                     || propose(ctx, flags, hook, &format!("Check commits with claude-forge check --changed {at}?"))
+>                        .unwrap_or(false)
+             }
+             Consent::Proposal(Proposal::Include(setup)) => {
+### 168 crates/forge-app/src/hook/review.rs:258
+ /// The review prompt (09.88).
+ pub(crate) fn prompt(f: &PromptFacts<'_>, budgets: &Budgets) -> String {
+     let input = serde_json::to_string_pretty(f.input).unwrap_or_else(|_| f.input.to_string());
+     let request = if f.request.is_empty() { "(not recorded)".to_owned() } else { f.request.join("\n\n") };
+>    let question = f.question.unwrap_or("Is this call right for the request, and safe to run?");
+     format!(
+         "You review one call an agent wants to make in the repository {repo}, for a person who is not there to answer.\n\n\
+### 172 crates/forge-app/src/hook/scope.rs:116
+     let project = world.git.toplevel(&cwd).ok().and_then(|top| {
+         let top = top.canonicalize().unwrap_or(top);
+         let start = cwd.canonicalize().unwrap_or_else(|_| cwd.clone());
+         let root = nearest(&start, &top)?;
+>        let repo = RepoId::of_root(&root).ok()?;
+         let applied = if root.join(SHARED_RECORD).is_file() || world.home.machine_record(&repo).is_file() {
+             Applied::Yes
+### 176 crates/forge-app/src/host/wire.rs:91
+ }
+ 
+ fn tool_of(name: &str, input: &Value) -> Tool {
+     if let Some((server, tool)) = server_tool(name) {
+>        let fields = input.as_object().into_iter().flatten();
+         let fields = fields.filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_owned()))).collect();
+         return Tool::Server { server, tool, fields };
+### 180 crates/forge-app/src/host/wire.rs:202
+         EventName::Permission => call(input).map_or(incomplete, HookEvent::Permission),
+         EventName::SubagentStart => HookEvent::SubagentStart,
+         EventName::SubagentStop => HookEvent::SubagentStop(input.last_assistant_message.clone().unwrap_or_default()),
+         EventName::Trigger => HookEvent::Trigger(call(input)),
+>        EventName::Notification => HookEvent::Notification(input.message.clone().unwrap_or_default()),
+         EventName::SessionEnd => HookEvent::SessionEnd,
+     }
+### 184 crates/forge-app/src/hook/decide/post.rs:241
+     }
+     let lines: Vec<String> = by
+         .into_iter()
+         .map(|(tool, mut paths)| {
+>            let last = paths.pop().unwrap_or_default();
+             match paths.is_empty() {
+                 true => format!("{last} was formatted with {tool}."),
+### 188 crates/forge-app/src/hook/runtime/types.rs:44
+ 
+ impl Service {
+     fn of(live: &Live<'_>, project: &Project, unit: &str, waits: Waits) -> Option<Service> {
+         let world = live.planning.world;
+>        let place = Place::of(&world.home, &project.root, &ServerName::Types, &world.env.tmpdir()).ok()?;
+         let client = TypesClient::new(place.socket.as_ref()?, unit, waits);
+         Some(Service { place, client })
+### 192 crates/forge-app/src/hook/runtime/types.rs:151
+     fn drop(&mut self) {
+         let _ = std::fs::remove_dir_all(&self.dir);
+         if let Some(parent) = self.dir.parent() {
+             // Another check's copies may still be there: only an empty directory goes.
+>            let _ = std::fs::remove_dir(parent);
+         }
+     }
+### 196 crates/forge-app/src/hook/snapshot.rs:39
+ 
+ impl Status {
+     /// The tree hash (spec 09): equal when HEAD and every uncommitted file are the same.
+     pub(crate) fn tree_hash(&self) -> String {
+>        let mut text = format!("{}\n", self.head.as_deref().unwrap_or(""));
+         for (p, b) in &self.dirty {
+             text.push_str(&format!("{p}\t{}\n", b.as_deref().unwrap_or("-")));
+### 200 crates/forge-app/src/hook/runtime/effects.rs:103
+ 
+ fn modified(path: &Path) -> Option<Duration> {
+     std::fs::symlink_metadata(path)
+         .and_then(|m| m.modified())
+>        .ok()
+         .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+ }
+### 204 crates/forge-app/src/hook/runtime/effects.rs:129
+             if p != store.dir()
+                 && p.is_dir()
+                 && last_touched(&p).is_some_and(|t| live.now.saturating_sub(t) > live.budgets.session_sweep)
+             {
+>                let _ = std::fs::remove_dir_all(&p);
+             }
+         }
+### 208 crates/forge-app/src/report/sources/mod.rs:262
+         Some(Section::Changes(change_lines(&s.prepared.changes))),
+         Some(Section::Drift(s.prepared.changes.drift().iter().map(ToString::to_string).collect())),
+         Some(Section::Notes(notes)),
+     ];
+>    Report(sections.into_iter().flatten().collect())
+ }
+ 
+### 212 crates/forge-apply/src/record.rs:357
+         }
+         let meta = w.forge.map(|forge| Meta {
+             forge,
+             claude_code_min: w.claude_code_min.unwrap_or_default(),
+>            plan: w.plan.unwrap_or_default(),
+             rules: w.rules,
+             capabilities: w.capabilities,
+### 216 crates/forge-apply/src/setup/edit.rs:99
+ 
+ /// Adds the keys a section lacks (`""`: the keys before the first header), at its end (05 `ini`).
+ fn ini_add(text: Option<&str>, edit: &IniEdit) -> String {
+     let section = edit.section.as_str();
+>    let text = text.unwrap_or_default();
+     let ini = forge_core::ini::Ini::parse(text).ok();
+     let missing: Vec<String> = edit
+### 220 crates/forge-apply/src/setup/edit.rs:166
+                 .map(|(k, x)| (k.clone(), x.clone()))
+                 .collect()
+         }
+         SetupStep::Json(e) => {
+>            let has = JsonDoc::parse(before).ok().and_then(|d| d.get(pointer_path(&e.pointer).segments())).is_some();
+             if has {
+                 return Vec::new();
+### 224 crates/forge-app/src/hook/store.rs:358
+     }
+ 
+     /// Empties the outside mirror (09.37).
+     pub(crate) fn clear_mirror(&self) -> Result<(), HookError> {
+>        let _ = std::fs::remove_dir_all(self.mirror_dir());
+         self.write(Item::Mirror, &Vec::<(String, Mirrored)>::new())
+     }
+### 228 crates/forge-apply/src/diff/mod.rs:102
+     fn formatted(&self, path: &ArtifactPath, text: String) -> String {
+         if path.root() != Root::Base {
+             return text;
+         }
+>        String::from_utf8(self.format.format(text.as_bytes(), path.rel())).unwrap_or(text)
+     }
+ 
+### 232 crates/forge-app/src/hook/runtime/planning.rs:217
+     }
+ 
+     /// The session plan, when this process has read it.
+     pub(crate) fn read_session(&self) -> Option<&'a SessionPlan> {
+>        self.cells.session.get().and_then(|r| r.as_ref().ok())
+     }
+ 
+### 236 crates/forge-app/src/hook/runtime/mod.rs:395
+                 return false;
+             };
+             let text = out.stdout_text();
+             let line = text.trim();
+>            let (ppid, args) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
+             if crate::host::wire::streams_input(args) {
+                 return true;
+### 240 crates/forge-apply/src/desired/norms.rs:34
+     pub fn read(root: &Path) -> Written {
+         let files = std::fs::read_dir(root.join(RULES_DIR))
+             .into_iter()
+             .flatten()
+>            .flatten()
+             .filter_map(|e| {
+                 let name = e.file_name().to_string_lossy().into_owned();
+### 244 crates/forge-app/src/hook/decide/pre.rs:216
+ fn line(ctx: &Ctx<'_>, call: &Call, effects: &mut Vec<Effect>) -> Option<Line> {
+     let Tool::Shell { command } = &call.tool else {
+         return None;
+     };
+>    ctx.ports.line(command).map_err(|e| effects.push(failed(&e, "The command could not be read"))).ok()
+ }
+ 
+### 248 crates/forge-apply/src/diff/blocks.rs:50
+             after: After::Text { text: after, mode: FileMode::Plain },
+             stuck,
+             record: ops,
+         };
+>        let replaced = |f| block::replace(text.as_deref().unwrap_or_default(), f, &b.form, &b.lines);
+         let proposed = Consent::Proposal(Proposal::Block);
+         let gone = |state| Drift::BlockModified { file: b.file.clone(), state };
+### 252 crates/forge-apply/src/desired/meta.rs:35
+         .filter_map(|r| match &r.rule.scope.files {
+             ScopeFiles::Matching(patterns) => Some(patterns.roles()),
+             _ => None,
+         })
+>        .flatten()
+         .map(|role| (role.to_string(), role_globs(facts, role)))
+         .collect();
+### 256 crates/forge-apply/src/setup/propose.rs:139
+     fn step(&mut self, setup: &Setup, step: &SetupStep) -> Result<(), String> {
+         let unit = self.unit;
+         match step {
+             SetupStep::Toml(_) | SetupStep::Json(_) | SetupStep::Yaml(_) | SetupStep::Ini(_) => {
+>                let file = join(unit, step.file().unwrap_or_default());
+                 if let Some(edit) = file_edit(step, self.overlay.get(&file).as_deref()) {
+                     self.put(file.clone(), Some(edit.map_err(|e| format!("{file}: {e}"))?));
+### 260 crates/forge-cli/src/main.rs:61
+ fn cpu_ms() -> Option<u64> {
+     #[cfg(unix)]
+     {
+         let t = rustix::time::clock_gettime(rustix::time::ClockId::ProcessCPUTime);
+>        let secs = u64::try_from(t.tv_sec).ok()?;
+         let nanos = u64::try_from(t.tv_nsec).ok()?;
+         Some(secs * 1000 + nanos / 1_000_000)
+### 264 crates/forge-cli/src/main.rs:168
+         }
+         _ => {
+             let text = e.to_string();
+             let first = text.lines().next().unwrap_or_default();
+>            say(first.strip_prefix("error: ").unwrap_or(first));
+             Exit::CouldNotRun.code()
+         }

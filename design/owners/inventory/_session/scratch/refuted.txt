@@ -1,0 +1,393 @@
+## 1 g01-paths-state.json | M0 D4 cwd reached through a symlink: exec.rs rel '' while reach_dir 'pkg'
+   WHY current_dir() is getcwd(), which returns the physical path, and git --show-toplevel prints the real path; both sides are physical, so the stated symlink input cannot occur through the product's Env (only via Env::from_vars).
+   EV crates/forge-core/src/world/env.rs:75 `let cwd = std::env::current_dir().ok();`; crates/forge-app/src/project.rs:45 `world.git.toplevel(&cwd)`
+## 2 g01-paths-state.json | M1 D1 Edit '~/notes.md': events::absolute_path -> <cwd>/~/notes.md, repo_path None, mirror copies a non-existent file
+   WHY With the call's cwd inside the repository (the usual case) <cwd>/~/notes.md IS under the root: repo_path gives Some("~/notes.md") (a bogus repository path), not None, and nothing is mirrored. The two readings do differ, but not as stated (see missed).
+   EV events.rs:170-171 `normalize_lexically(&if p.is_absolute() { p } else { ctx.scope.cwd.join(p) })`; events.rs:176 `relative_to(root, &absolute_path(..))`; pre.rs:254 mirror only when `repo_path(..).is_none()`
+## 3 g01-paths-state.json | M1 D2 Edit ~/proj/pyproject.toml, root /home/u/proj: matchers see pyproject.toml; repo_path None
+   WHY With cwd /home/u/proj the forge-app side gives "~/proj/pyproject.toml", not None; the difference exists but the stated answer is wrong.
+   EV context.rs:75 resolve expands `~`; events.rs:176 relative_to(root, <cwd>/~/proj/pyproject.toml)
+## 4 g01-paths-state.json | M1 D3 relative 'a.txt' with cwd /r/sub: permission path_matches joins to the root
+   WHY path_matches is only ever reached with an absolute path; the relative branch is dead, so no input produces the difference (the ledger's own F23 says so).
+   EV crates/forge-guard/src/permission.rs:158-159 `if p.is_absolute() {..} else { root.join(p) }`; only caller crates/forge-guard/src/guard.rs:261 `PermissionCall::File(*tool, &abs.to_string_lossy())`
+## 5 g01-paths-state.json | M9 whether a path is at or under a directory: all 15 are one question
+   WHY Two questions are merged: 'at or under' and 'strictly below' (units under a unit, a member below a selected one). Within each group they are copies; the 'equal' difference is between the two questions, not a drift.
+   EV place.rs:74 / cache.rs:50 / discard.rs:56 / launch.rs:175 / exec/mod.rs:293 (equal counts) vs steps.rs:153 `d != top && ..`, propose.rs:324, units.rs:122, facts.rs:344, parts.rs:109, keys/tree.rs:97 (strictly below)
+## 6 g01-paths-state.json | M18 D3 two hooks appending at once: effects::append interleaves lines of a batch
+   WHY The verdicts log is always appended one line per call, so nothing interleaves there; only CLAUDE_ENV_FILE gets several lines, and that is Claude Code's file, not a shared Forge log.
+   EV effects.rs:74-75 `Effect::LogVerdict(line) => append(.., &[line])`; :86-88 Export appends to CLAUDE_ENV_FILE
+## 7 g01-paths-state.json | M36 D3 .git/x or .claude/worktrees/x: scan drops, status_paths keeps
+   WHY git status never lists paths inside .git, so the '.git/x' half has no input; only the .claude/worktrees/ half holds.
+   EV snapshot.rs:20; git.rs:211
+## 8 g01-paths-state.json | M49 D import-linter with a module generated into an untracked, non-ignored file: engine base tree has it, extension's does not
+   WHY An untracked, non-ignored file is a repository file (03.14) and so in the unit's listing the extension copies. The copies do differ, but for ignored files (generated into an ignored dir, environments) and excluded/outside-unit files (see missed).
+   EV crates/forge-extensions/src/python/whole.rs:105-121 writes `files` (the unit listing) via call.before; base_tree.rs:176-180 copies ls-files tracked+untracked
+## 9 g01-paths-state.json | M55 D1 kept_by {environment.packages}/.*.pth: launch identities (hidden skipped) match nothing
+   WHY '.*.pth' starts with a literal '.', so no guard applies and Dialect::FILES matches '.x.pth'. The dialects do differ, but not for this input.
+   EV crates/forge-core/src/glob.rs:23 `A wildcard never matches a segment starting with '.'; such a segment must be written literally` and :255 the guard only `if seg_start && self.dialect.hidden == Hidden::Skipped`; launch.rs:141 `Glob::new(name, Dialect::FILES)`
+## 10 g01-paths-state.json | M58 D matching ['*.py','!test_*.py'] excludes nothing
+   WHY `matching` is specified as plain globs, without '!'; it is not the same list language as Globs::new. What is true is that a '!' entry is accepted silently instead of refused at load (see missed).
+   EV spec/04-rules-and-policies.md:230,635 `matching` (globs) vs `files` (globs, `@role`, `!`); crates/forge-packs/src/model/files.rs:98-105
+## 11 g01-paths-state.json | M64 whether a directory holds an entry: activate.rs copies holds_entry
+   WHY Different fields with different specified meanings: activate.holds is a file by spec, so is_file answers it; no copy and no defect.
+   EV spec/03-conditions-and-facts.md:150-151 03.71 `an environment found whose root holds the file holds`; crates/forge-packs/src/model/environment.rs:61 `The file a root holds when it can be activated`; holds_entry serves the `dir` way's `holds` (03.67: file, folder or pattern)
+## 12 g01-paths-state.json | F38 DUP defect activate checks holds with is_file
+   WHY activate.holds is a file by spec; holds_entry answers the dir way's holds (03.67). Different question, no defect.
+   EV spec 03.71 (spec/03-conditions-and-facts.md:150-151) `holds the file holds`; environment.rs:61
+## 13 g01-paths-state.json | F44 DUP defect forge exec cwd through a symlink falls to ''
+   WHY Both are physical paths on macOS and Linux, so the symlink case does not arise. What is real: a cwd outside the root (CLAUDE_PROJECT_DIR chosen first) silently becomes the root unit ''.
+   EV env.rs:75 `std::env::current_dir()`; project.rs:58 git toplevel
+## 14 g01-paths-state.json | F73 DUP defect catalogue::dir_of without trailing-slash trim
+   WHY The copy is real (drift), but no file path ends with '/', so dir_of("src/lib/") is not a product input and nothing observable goes wrong: drift, not a defect.
+   EV catalogue.rs:67-69; callers pass catalogue entry and edited file paths
+## 15 g01-paths-state.json | F90 DUP defect Moments::base None for an unchanged file
+   WHY No engine function asks base() of an unchanged path, so nothing observable goes wrong today. It is a drift (a latent copy with another contract), not a defect.
+   EV functions/mod.rs:107-110; callers tests.rs:250 (change.changed), locks.rs:151 (change.existing), locks.rs:156 (only when m.changed(&lock_path))
+## 16 g01-paths-state.json | F106 DUP defect served normal drops a leading '..'
+   WHY normal() is only given cwd.join(f), an absolute path, where popping at '/' is what normalize_lexically does too. The function-level copy is real (drift), but no input shows a defect.
+   EV served.rs:35 `normal(&cwd.join(f))`, served.rs:144
+## 17 g01-paths-state.json | F150 DUP defect matching compiles '!' literally
+   WHY `matching` is specified without '!'. It is not a copy of the exclusion-list language. The gap is that '!' is not refused at load (see missed).
+   EV spec/04-rules-and-policies.md:230,635 (`matching` (globs)); files.rs:98-105
+## 18 g01-paths-state.json | F187 DUP defect 'under' predicate in six places, equal answered differently
+   WHY Two questions are merged (at-or-under vs strictly-below), and Units::of_path takes file paths while unit_of takes directories. No input shows a wrong answer: drift within each question, not a defect.
+   EV served.rs:153; steps.rs:153; cache.rs:50; parts.rs:109; propose.rs:324; launch.rs:175; units.rs:122
+## 19 g02-documents.json | M0 DIFF: keys enforcement {setup} for TOML setup key `timeout = 30.0` says "30.0" while {value} says "30"
+   WHY A setup step's `30.0` is written in pack YAML, so it is already the integer 30 when keys.rs as_text renders it: {setup} says "30", the same as keypath::text of the TOML 30.0. The other M0 differences stand.
+   EV forge-packs reads pack YAML with forge_core::yaml::parse_strict (wire/mod.rs:231); yaml.rs:360 float(): `if f.fract() == 0.0 && f.abs() <= SAFE { return Value::Number((f as i64).into()) }`
+## 20 g02-documents.json | M36 DIFF: CRLF Dockerfile gives one record for nonroot and two for the engine
+   WHY The engine never sees the \r: `RUN apt-get update \\\r\n` becomes `RUN apt-get update \\`, which `\\[ \t]*$` matches. Both read one record. The second DIFF (comments in a continuation dropped by both) is right.
+   EV records.rs:20 `for (i, line) in text.lines().enumerate()`; Rust str::lines splits on \n and strips a trailing \r
+## 21 g02-documents.json | M25 DIFF: undeclared data name -> forge-check Null (file gets "null") vs SDK SdkError; missing key -> "null"
+   WHY A catalog cannot hold a reader naming an undeclared data or a missing key, so neither difference is observable; the two run-time splits remain copies (and the Null fallback is unreachable, DR1/DEAD). The only reachable case is a key whose value is null, which writes the text "null".
+   EV forge-packs load/mod.rs:169 data_entry: `if !self.names.data.get(&name).is_some_and(|entries| entries.contains_key(key)) { self.issues.error(..., "the data {name} has no key {key} (02.54)") }`, called for every WrittenFrom::Data and keep at load/support/tool.rs:313-321
+## 22 g02-documents.json | F21 input: setup.cfg `xfail_strict = yes ` with a trailing space -> key_true off
+   WHY INI values are trimmed by forge-core's Ini, so key_true sees "yes" -> on. The difference needs a TOML string (`xfail_strict = " yes"`), or a TOML integer 1 (truthy off, key_true on).
+   EV ini.rs:162 `let v = stripped[pos + 1..].trim().to_owned();`; INI settings reach key_true through ConfigPlace::read -> Ini::items
+## 23 g02-documents.json | F34 input: shell {setting.timeout} of settings {timeout: 30.0} gives "30.0"
+   WHY A YAML 30.0 is the integer 30, so shell.rs prints "30", the same as keypath::text. Only a float from TOML/JSON (not a forge.yaml setting) shows the difference.
+   EV unit settings come from forge.yaml (YAML, parse_strict); yaml.rs:360 float() integerises whole floats
+## 24 g02-documents.json | F40 input: CRLF continuation gives one record for nonroot, two for the engine
+   WHY str::lines strips the \r before a \n, so `\\[ \t]*$` matches; both give one record.
+   EV records.rs:20 `text.lines()`
+## 25 g02-documents.json | F58 input: comment line `// import from ./.forge/tools/eslint.config.mjs` is dropped
+   WHY A trimmed `// import ...` does not start with "import " and has no require(, so imports() is false for it.
+   EV dialect.rs:713 `(t.starts_with("import ") || t.contains("require(")) && ...`
+## 26 g02-documents.json | F97 ERR defect reader writes from a missing data entry get "null"
+   WHY The stated input (data `tools.missing`) cannot load. Remaining reachable case: a present key whose value is null still writes the text "null" (tool.rs:238 `other => other.to_string()`).
+   EV load/mod.rs:169-180 data_entry refuses a missing data or key at load; load/support/tool.rs:313
+## 27 g02-documents.json | F37 DEAD Ini::get only called by forge-core tests
+   WHY Ini::get has two product callers.
+   EV forge-apply setup/edit.rs:104 `i.get(section, &k.to_lowercase())` and edit.rs:161 `i.get(&e.section, &k.to_lowercase())`
+## 28 g02-documents.json | F93 VIS config::holds no caller outside forge-tools
+   WHY It has an outside caller; pub is needed.
+   EV forge-apply diff/includes.rs:76 `forge_tools::config::holds(found.as_ref(), value)`
+## 29 g03-model.json | M0 / F9: Units::parent is dead
+   WHY Units::parent has two product callers (environment record inheritance and env entry lookup). Not dead.
+   EV crates/forge-app/src/environments.rs:79 `std::iter::successors(Some(unit.id()), |id| units.parent(*id))` and :166 the same
+## 30 g03-model.json | M2 diff: unknown ecosystem: Manifests::normalise -> name unchanged vs depends_on -> false
+   WHY Compared with depends_on, which is another concept. The two normalisers agree on an unknown ecosystem: both give the name unchanged. The copy itself (string scan vs EcosystemId, F55) stands as a smell.
+   EV crates/forge-check/src/manifest.rs:30-35 `None => name.to_owned()`; crates/forge-model/src/deps.rs:259-263 `None => name.to_owned()`
+## 31 g03-model.json | M20 diff: a substitute condition not precomputed -> FactsUnit::holds false silently
+   WHY Every condition asked is precomputed today, with the same Debug text. Only the Debug-keyed, false-on-miss design remains (F30 smell confirmed).
+   EV crates/forge-app/src/wiring.rs:254-259 substitutes_hold covers `facts.catalog().tools().flat_map(|t| &t.substitutes)`; crates/forge-tools/src/spec.rs:19-25 ToolSpecs::from_catalog clones the same catalog tools; resolve.rs:339 is the only holds caller
+## 32 g04-tools.json | concept 'version in a tool's output text' difference `v01.02`: version_in → None
+   WHY version_in(`v01.02`) parses `01.02.0` to 1.2.0, the same as coerce.
+   EV nodejs-semver-7.0.0/src/version_fast.rs:11 `let (major, next) = number(bytes, i)?;` and scan.rs:58-71 number() accepts leading zeros
+## 33 g04-tools.json | concept 'installed version of a package from its manifest' difference `v1.2.3`: wiring → None
+   WHY Version::parse accepts the v prefix, so wiring gives 1.2.3 too. The real missed difference is a pre-release (1.2.3-rc.1 vs 1.2.3).
+   EV nodejs-semver-7.0.0/src/version_fast.rs:6 `let mut i = usize::from(matches!(bytes.first(), Some(b'v' | b'V')));`
+## 34 g04-tools.json | concept 'whether a tool is configured for a unit': forge-check/src/tools.rs:104 is a delegate and the copies give the same answers today
+   WHY It is a copy with a different answer for a tool with no spec (false vs true).
+   EV crates/forge-check/src/tools.rs:104 `self.spec(tool).is_some_and(|s| forge_tools::config::configured(s, self.root, unit))` vs wiring.rs:377 `self.specs.get(tool).is_none_or(...)`
+## 35 g04-tools.json | concept 'placeholders an operation template may name': crates/forge-check/src/exec/shell.rs:179 is a copy
+   WHY A shell action's script placeholders are a different vocabulary for a different template, not the operation-template vocabulary.
+   EV shell.rs:177-205 value(): files, file, base, tmp, state_dir, role:, fact:, setting., op: (04.73 shell placeholders)
+## 36 g04-tools.json | concept 'sha256 checksum': crates/forge-core/src/world/http.rs:299 copy_limited is a copy
+   WHY It computes no checksum. At most it repeats of_file's read loop.
+   EV http.rs:299-325 copy_limited: a bounded read loop that feeds a sink
+## 37 g04-tools.json | concept 'launcher script' difference: two concurrent hook runs writing the same scratch launcher
+   WHY Runs never share a scratch directory. The race exists only between parallel jobs of one run (see missed).
+   EV crates/forge-check/src/scratch.rs:1 `The run scratch directory (08.63): <state>/<repo-id>/runs/<run-id>/`; run.rs:170 Scratch::create(self.repo_state, &run_id)
+## 38 g04-tools.json | concept 'launcher script' difference: provision's interrupted fs::write leaves a truncated script that sh then runs
+   WHY An interrupted provision launcher is never used, because the install is not complete without the marker. This is true only of forge-check's scratch launcher.
+   EV crates/forge-tools/src/provision.rs:622 MARKER written after the launcher; :401 `PinSource::Package(_) => dir.join(MARKER).is_file() && is_executable(&exe)`
+## 39 g04-tools.json | concept 'install failure remembered of a provision error' difference: from_provision also wraps Offline
+   WHY from_provision runs only under Allowed, where ProvisionError::Offline is not produced. The copy stays, but the difference cannot be reached.
+   EV crates/forge-tools/src/resolve.rs:564-565 `Err(e) if self.net() == NetPolicy::Allowed => { return Some(Search::Failed(Unavailable::from_provision(pin, &e, self.platform))); }`
+## 40 g04-tools.json | finding #41 input: two concurrent after-edit runs writing the same scratch launcher
+   WHY There is a per-run scratch directory. The mechanism holds between parallel jobs within one run.
+   EV scratch.rs:1, run.rs:170
+## 41 g05-servers.json | M39 implementation sdk/lsp.rs:288 hash listed as copy of 'hash of bytes as hex'
+   WHY Different question: whether a document's text changed within one process, returns u64, never hex nor persisted.
+   EV sdk/lsp.rs:288-293 `DefaultHasher::new(); text.hash(&mut h); h.finish()` used only at :106 and :134 to compare texts in memory
+## 42 g05-servers.json | M43 implementation forge-launcher/src/download.rs:87 listed as copy
+   WHY Calls the owner; kind is delegate.
+   EV download.rs:90 `let lock = release::lock_file(&lock_path).map_err(..)?;`
+## 43 g05-servers.json | M58 implementation crates/forge-guard/src/permission.rs:139 listed as copy of 'MCP tool name of a server tool'
+   WHY Answers 'does a permission rule name cover a tool name' (Claude Code's '__' prefix rule), has no 'mcp__' literal and does not compose a server tool name; a different question (still Claude Code knowledge outside host, INV7).
+   EV permission.rs:139 `let tool_ok = rt == tool || tool.strip_prefix(rt.as_str()).is_some_and(|r| r.starts_with("__"));`
+## 44 g06-output.json | M0 implementation hook/turn.rs:302 RunVerdict is a copy of the exit-code map
+   WHY Different question (what Stop does): it separates AdviceOnly from Pass and folds NotRun into Passes, which no exit code does.
+   EV forge-app/src/hook/runtime/checks.rs:86-88 `Fail => Fails, AdviceOnly => Advises, Pass | NotRun => Passes`
+## 45 g06-output.json | M5/F5 apply and status assemble notes separately and differ (unknown ids, desired warnings, launcher note)
+   WHY All three stated differences do not happen: apply stops on unknown ids, status does show desired warnings (in build), and apply's launcher note is printed by the CLI. The two assemblies (NoteStore + warnings + setup_notes + os_notes) remain a DUP smell that agrees today.
+   EV apply/mod.rs:71 `loaded.refuse_unknown_ids()?;`; report/sources/mod.rs:218 `notes.extend(s.prepared.built.warnings.iter().map(..Config..))`; forge-cli/src/main.rs:142-146 prints the launcher note for every command that does not render a report (cli.rs:272 only Check|Status|Explain)
+## 46 g06-output.json | M10/F58/F69 excerpt (exec/action/check.rs:15) is a copy of failure::reason
+   WHY Different question: the text of a finding made from an unattributed failure's output (spec-mandated first lines), not the reason a process failed.
+   EV check.rs:14 `/// The excerpt of an output: its first non-empty lines, at most lines (08.47)`; spec 08.47 'one candidate holding the phase's header and an excerpt ... an empty output reads (it printed nothing)'
+## 47 g06-output.json | M12 sdk NoteKind copy; a 7th core kind compiles in forge-tools only with a non-exhaustive match
+   WHY Both conversions are exhaustive matches, so the compiler forces both enums to move together; the DUP (two enums, two conversions) stands but the stated drift does not.
+   EV forge-sdk/src/action.rs:502-511 exhaustive From; forge-tools/src/sdk.rs:220-227 exhaustive `match n.kind`
+## 48 g06-output.json | M25 apply/tour.rs:147 proposal_step is a copy of 'name a capability is used by'
+   WHY It names a tool from a setup id for a title: a different question (a re-implementation of id.last(), LIT/DUP of last segment, not of the use name).
+   EV apply/tour.rs:157 `let tool = setup.as_str().rsplit('/').next()` for Proposal::Include(setup)
+## 49 g06-output.json | F105 two NoteKind enums kept equal by nothing but the match
+   WHY The exhaustive matches are a compiler guard; DUP remains.
+   EV forge-sdk action.rs:502 and forge-tools sdk.rs:220 are exhaustive
+## 50 g06-output.json | F58/F69 excerpt vs failure::reason
+   WHY Different question (08.47 finding excerpt).
+   EV see M10 excerpt verdict
+## 51 g07-session.json | F130 NAME defect crates/forge-capabilities/src/store.rs:52: OffReason and KeyRefused texts tell the person to run `forge apply --user`, but the binary is `claude-forge` (PROGRAM). deliver.rs uses PROGRAM for the same pur
+   WHY `forge apply --user` exists on every install by spec; at most a smell (literal not built from PROGRAM), not a defect.
+   EV forge-core lib.rs:40-42 `is_forge`: "either name every install provides (12.5)"; spec/12-*.md:37 "Every install provides two names, claude-forge and forge"
+## 52 g07-session.json | F146 DR1 defect crates/forge-guard/src/guard.rs:123: A permission rule stays a String in the catalog and is parsed when the guard is built, not at load: the load only splits the tool name, the schema regex is not 
+   WHY "Read(src" fails the schema at load for project packs, so the stated "loads clean then Guard::new fails on every call" does not happen; only trusted bundled files skip the check. Parsing at guard build (DR1) remains a smell, not a defect.
+   EV forge-packs wire/mod.rs:316-329 Reader::value validates every non-trusted file against the kind schema (Kind::Policy -> PolicyFile, wire/policy.rs:21 Vec<Permission>); items.rs:752 regex `^[A-Za-z][A-Za-z0-9_*-]*(\(.+\))?$`
+## 53 g07-session.json | M7 whether a call matcher's variable is set by a declaration command
+   WHY The only stated difference is wrong: `export PATH+=:/x` gives word PATH=:/x so exports_any matches PATH. Two readings of the same words remain a smell. (Missed: the walk records `+=` as a plain set.)
+   EV walk.rs ~214-226 declaration pushes `Word::plain(format!("{name}={value}"))` for each variable_assignment; matcher.rs:88
+## 54 g07-session.json | M33 logical records of a file (continuations joined)
+   WHY Rust str::lines already strips a trailing \r of \r\n, so the engine never sees \r before `\`; the CRLF difference does not exist. Two record readers remain a copy (smell).
+   EV forge-check records.rs:20 `text.lines()`; nonroot.rs:111 `raw.strip_suffix('\r')`
+## 55 g08-packs-apply.json | M33 related-file rules: diff 'no issue and empty rules at run'
+   WHY A related list that does not deserialise is always reported, so the load fails and the run never sees FilesVia::Data(name, []). The double deserialisation (DUP) stands; the defect does not.
+   EV enforce.rs:216-236 files_via -> ctx.data_entry -> data_name inserts into data_consumed (load/mod.rs:164) and ctx.related_data; load/data.rs:77 check_data runs after items (load/mod.rs:296) and calls check_related for every related_data name
+## 56 g08-packs-apply.json | F66 DR5 catch-alls in Enforcement accessors
+   WHY These accessors answer 'is it this variant'; None is the right answer for every other variant, present or future. DR5 forbids catch-alls for kinds that cannot be there; here they can.
+   EV model/items.rs:452 `match self { Enforcement::Tool(t) => Some(t), _ => None }`
+## 57 g08-packs-apply.json | F189 related rules .ok().unwrap_or_default()
+   WHY The swallowed error is always reported by check_related (every files_via data is consumed and in related_data), so nothing is lost; at most a redundant second parse.
+   EV see M33
+## 58 g09-code-cli.json | M50 concept 'graph has no cycle, rendered a -> b': implementations are copies answering one question; stated differences hold
+   WHY They are delegates of the owner find_cycle; only the edge build and the ` → ` join are repeated glue, not a second decision of 'has a cycle'. At most a smell (repeated driver loop).
+   EV forge-packs load/eco.rs:160-170, load/packs.rs:139-147, load/support.rs:55-65 each call `find_cycle(..)` (load/mod.rs:345)
+## 59 g09-code-cli.json | M54 concept 'a level read and made ready for commands': implementations are copies answering one question; stated differences hold
+   WHY Analysis is built from the Checker through the owner (a delegate holding its references), not a second reading of the level. Only the root tool-version map at analysis.rs:83-87 is local logic, with no second copy found.
+   EV forge-app/src/analysis.rs:64-71 analyse calls `checking(ctx, loaded, net, |c| ...)` (check.rs:188) and takes plan/tools/resolver/units from the Checker
+## 60 g09-code-cli.json | M19 difference: `$x` in a TypeScript type alias head is not a name because type_heads passes dollar=false
+   WHY The name is read with dollar=true, so `type $x = ...` yields `$x`. The real quirk is the other way: `$type Foo` passes the boundary test, since `$` is not a word char there.
+   EV crates/forge-ecosystems/src/typescript/tsscan/names.rs:32 `let name = word_at_index(head, i, true)`; only the boundary test before `type` (:29) uses is_word(.., false)
+## 61 g09-code-cli.json | M45 difference: CRLF `RUN a \\\r\n  b` cuts the engine's record because the continued regex does not match before \r
+   WHY str::lines strips a trailing \r of each \r\n line, so the engine's line is `RUN a \\` and '\\[ \t]*$' matches; nonroot.rs:113 strip_suffix('\r') is redundant. No difference for CRLF.
+   EV crates/forge-check/src/exec/records.rs:20 `for (i, line) in text.lines().enumerate()`
+## 62 g09-code-cli.json | M8 difference: `forge activate`/`statusline` launched to the pin while agent_may_run allows activate
+   WHY Different questions (whether to launch the pinned release vs whether the agent may run it); no contradiction between the two answers.
+   EV forge-launcher/src/command.rs:43 `_ => Command::Other`; forge-app/src/check.rs:53 AGENT_COMMANDS
+## 63 g09-code-cli.json | F64 [defect] DUP crates/forge-check/src/exec/records.rs:17: logical records and stages of a Dockerfile: decided in 5 places; owner should be forge-check records over pack data.
+   WHY The copy exists (drift), but its defect input (CRLF record cut) is wrong: str::lines drops the \r. Severity should be drift.
+   EV crates/forge-check/src/exec/records.rs:20 text.lines()
+## 64 g09-code-cli.json | F93 [drift] DUP crates/forge-app/src/check.rs:128: a level read and made ready for commands: decided in 3 places; owner should be forge-app check.rs.
+   WHY Delegate, not a copy.
+   EV see M54
+## 65 g09-code-cli.json | F143 [smell] DUP crates/forge-packs/src/load/eco.rs:160: The same edges+state+find_cycle+join(" → ") block is written three times.
+   WHY Delegates of find_cycle; repeated glue only (keep as a small smell, not a DUP).
+   EV see M50
+## 66 g10-tests.json | F137 DUP defect steps.rs:527 pid file read differently; s08_38_b/s08_68 pass vacuously on an empty pid file
+   WHY The DUP (4 copies, 3 with unwrap_or_default) is real, but the stated input cannot happen: `started` only appears through `mv` after echo succeeded, so it always holds the pid when wait_for_file returns; if echo fails the file never appears and wait_for_file fails the test. The unwrap_or_default is an ERR smell, not a defect.
+   EV steps.rs:538 action `echo $$ > {w} && mv {w} {s} && exec sleep 300`; steps.rs:544 `running.wait_for_file(&started, 120)`; process.rs:189 wait_for_file panics when the file never appears
+## 67 g10-tests.json | F272 ERR defect steps.rs:572 empty pid file parses to 0; s08_38_b/s08_68/s06_126_d pass vacuously
+   WHY Same as F137: unreachable input; keep as ERR smell (unwrap_or_default on a value that is always present).
+   EV steps.rs:572/594 and servers.rs:255 read `started` only after wait_for_file(&started,120); the action creates `started` by `mv` after `echo $$` succeeded
+## 68 g10-tests.json | M9 difference: 'unreadable entry: ... files_below panics'
+   WHY files_below cannot panic on an unreadable entry; the symlink-following difference in the same concept is confirmed.
+   EV files.rs:23-35 files_below never reads file contents and drops read_dir errors (`if let Ok(entries)` / `.flatten()`)
+## 69 g10-tests.json | M12 'text of a project file, empty when absent' owned by Project::read
+   WHY Project::read answers 'text of a file that must exist' (panics on absence); it is not the owner of 'empty when absent'. file_or_empty and the inline unwrap_or_default copies are copies of each other; the owner row is wrong.
+   EV project.rs:222-224 `fs::read_to_string(self.path(rel)).unwrap_or_else(|e| panic!(...))`
+## 70 g10-tests.json | M52 difference 'refusals/conditions FileTree::bundled'
+   WHY conditions.rs uses an empty bundled tree like guard.rs; only refusals.rs uses FileTree::bundled(). The DUP itself stands.
+   EV crates/forge-model/tests/conditions.rs:68 `bundled: FileTree::empty()`
+## 71 g10-tests.json | M96 background pid: s08_38_b/s08_68/s06_126_d pass vacuously on an empty pid file
+   WHY The empty-file input is unreachable (atomic mv + wait_for_file).
+   EV see F137/F272
+## 72 g11-pack-data.json | cluster 'git checkout and restore value options' difference: files_from is declared only for restore, so git-discard sees no paths for checkout --pathspec-from-file
+   WHY Both subcommands declare files_from.
+   EV packs/git/commands/git.yaml:10 checkout options files_from: [--pathspec-from-file]; :14 restore same
+## 73 g11-pack-data.json | cluster 'read and recursive-grep commands steered to Serena' difference: `rg foo src/` with files in @serena-code is not matched by the files-scoped branch
+   WHY rg is counted by its own unscoped branch, so it is matched for any files; no behavioural gap.
+   EV packs/code/policies/use-serena.yaml:14 - command: {name: [rg, ag]} (no files condition)
+## 74 g12-spec-docs.json | multi[6] norms file name of a pack: differences pack active only in a narrower unit set: forge-apply writes `forge-<id>-<8 hex>.md` (05.3); docs page always shows `.claude/rules/forge-<id>.md`; a norms file in a unit's own directory is not shown at
+   WHY The stated input (pack active in a narrower unit set) still gets forge-<id>.md; the docs page mentions per-unit files. The DUP of the stem (finding 94) stands; the stated difference does not.
+   EV crates/forge-apply/src/desired/norms.rs:101-104 `if dirs == pack_dirs { return forge-<stem>.md }` (hash only when a norm holds in a subset of the pack's units); docs [...id].astro:172 `to {normsFile} (or a per-unit norms file)`
+## 75 g12-spec-docs.json | multi[20] static musl build of claude-forge: differences run.sh documents cargo zigbuild; workflows use apt musl-tools + cargo build: two recipes
+   WHY run.sh documents zigbuild for macOS hosts and points to release.yml's recipe for Linux: two hosts, not two recipes for one. The workflow-to-workflow step copy (finding 100) stands.
+   EV tests/e2e-cc/run.sh:22-27 `Building the binary on macOS ... cargo-zigbuild` and `On Linux: musl-tools and plain cargo build ..., as release.yml`
+## 76 c06-adr.ver.json | Item ADR0009.1 exit codes 0,1,2 only: follows
+   WHY ADR says every command ends 0, 1 or 2; 11.16 added 141 and the ADR is not amended: a departure like the closer's other 'ADR reversed by spec' findings (missed finding added).
+   EV crates/forge-app/src/exit.rs:30 `Exit::StdoutClosed => 141,`
+## 77 c06-consts.ver.json | ok: crates/forge-capabilities/src/select.rs:11 DEFAULT_THRESHOLD 'single definition; others refer to it by name'
+   WHY pub and re-exported but used only in select.rs:15: VIS (DR16).
+   EV crates/forge-capabilities/src/lib.rs:38 `pub use select::{DEFAULT_THRESHOLD, Decision, Verdict};`; grep finds no use outside forge-capabilities/src (only README)
+## 78 c06-consts.ver.json | ok/F16-only: crates/forge-check/src/exec/keys.rs:31 COOLDOWN_SECONDS filed only as 'seconds per day'
+   WHY Its meaning (Forge's release cooldown) is also defined in pack data: a DUP the closer missed.
+   EV keys.rs:30 `/// Forge's release cooldown (at_least: cooldown)` `const COOLDOWN_SECONDS: u64 = 3 * 86_400;` / packs/supply-chain/rules/new-npm-dep-exists.yaml:6 `cooldown_seconds: 259200`
+## 79 c06-consts.ver.json | ok: crates/forge-app/src/hook/runtime/types.rs:30 HOOK_WAITS
+   WHY The hook's type-service waits are split between Budgets and a private const; DR13 names Budgets as the owner.
+   EV types.rs:30 `const HOOK_WAITS: Waits = Waits { ping: Duration::from_millis(300), question: Duration::from_secs(2), ..WAITS };` / budgets.rs `types_answer: Duration::from_secs(120)`, `types_start: Duration::from_secs(5)`; types.rs:206 `Waits { question: live.budgets.types_answer, ..HOOK_WAITS }`
+## 80 c06-consts.ver.json | ok: crates/forge-app/src/hook/notes.rs:16 FILE and crates/forge-tools/src/versions.rs:18 FILE
+   WHY forge-core owns state paths (ARCHITECTURE Owns table); these state file names live in consumers.
+   EV notes.rs:46 `home.notes_dir(repo).join(FILE)`; versions.rs:71 `home.facts_dir().join(FILE)`; Home itself names memory (home.rs:235), record.toml (:250), verdicts.log (:260), capabilities.log (:270)
+## 81 c06-consts.ver.json | ok: crates/forge-app/src/pipeline.rs:49-50 REVIEW_MODEL/REVIEW_EFFORT
+   WHY Claude Code subagent model/effort values outside host, same class as the closer's INV7 on entrypoint values.
+   EV pipeline.rs:48 `/// The default reviewer model and effort (10.37).` `const REVIEW_MODEL: &str = "inherit"; const REVIEW_EFFORT: &str = "medium";`
+## 82 c06-files.ver.json | ok: crates/forge-guard/README.md
+   WHY The README claims purity the code breaks (same shape as the forge-model README DOC the closer recorded). Missed DOC added.
+   EV crates/forge-guard/README.md:8 'Pure: no file system, process, environment or clock.'; crates/forge-guard/src/context.rs:24-33 default methods `path.exists()` and `std::fs::metadata(path)`
+## 83 c06-files.ver.json | ok: crates/forge-tools/README.md concerns (closer recorded only missing modules)
+   WHY False claim missed by the closer. Missed DOC added.
+   EV crates/forge-tools/README.md:9 '`ToolTable` ... and it can be saved and loaded.'; crates/forge-tools/src/resolve.rs:655-700 ToolTable has new/resolve/get/iter/version_lines only; spec/06-tools.md:262 '06.32 Resolutions are made per process and never stored'
+## 84 c06-files.ver.json | ok: design/adr/0018-tool-table-and-network-policy-once.md
+   WHY The closer judged it from the README. The drift is already recorded by sibling closer c06-adr (close/c06-adr.findings.jsonl), so it is not re-added here.
+   EV design/adr/0018:10 'written to the run scratch directory, where child Forge processes read it (06.32)'; spec/06-tools.md:262 06.32 'never stored'; no save/load on ToolTable
+## 85 c06-files.ver.json | ok: SPECS.md
+   WHY Two indexes of the spec that already differ. Missed DUP added.
+   EV SPECS.md:7-20 chapter table; spec/README.md:10-23 a second chapter table; SPECS.md:13 '05 Norms, capabilities, catalogues, setups' vs spec/README.md:16 '05 Norms, capabilities, setups'; SPECS.md:4-5 tests 'in crates/forge-tests' vs spec/README.md:5-7 'or ... in the tests of the crate that owns it (0
+## 86 c06-files.ver.json | ok: docs/scripts/data.ts ('two local roots, same answer')
+   WHY The closer saw the copy and filed no finding. They differ: run from a cwd outside the repository (`bun /repo/docs/scripts/check-pages.ts` from /tmp), findRoot throws 'run from inside the repository' while data.ts works. Missed DUP added.
+   EV docs/scripts/data.ts:11-12 `root = join(import.meta.dir, "..", "..")`, `out = join(root, "docs", ".data")`; docs/src/lib/data.ts:12-19 findRoot() walks up from process.cwd(), DATA = join(ROOT, "docs", ".data")
+## 87 c06-files.ver.json | ok: python/pyproject.toml (only the 12.19 marker GAP)
+   WHY The wheel holds one executable: after `uv tool install claude-forge`, `forge` is not found. Missed GAP added.
+   EV spec/12-distribution.md:74 '12.18 PyPI: `claude-forge` ships platform wheels holding both executables'; python/pyproject.toml:25-27 `bindings = "bin"`, manifest-path forge-cli; crates/forge-cli/Cargo.toml:12-13 the one [[bin]] `claude-forge`; npm/claude-forge/package.json:9-11 gives both `claude-for
+## 88 c06-items.ver.json | Completeness (d): the lib.rs crate roots of every product crate have rows
+   WHY closer took the critic's list of 11 instead of every product crate; judged here: forge-core's module map gap is already the DOC finding 'module map of a crate' (omits failure, lines, template); forge-ecosystems, forge-extensions, forge-launcher roots match their modules: fine
+   EV items cover forge-app, apply (+edit/mod.rs), capabilities, check, guard, model, packs, sdk, services, tools; crates/forge-core/src/lib.rs, crates/forge-ecosystems/src/lib.rs, crates/forge-extensions/src/lib.rs, crates/forge-launcher/src/lib.rs exist and have no crate-root row
+## 89 c06-items.ver.json | fine: forge-apply/src/lib.rs ok (edit module undocumented in the list)
+   WHY a module map that omits two public modules is the DOC smell already filed for forge-core/tools/packs ('module map of a crate'), which does not list forge-apply; missed finding below
+   EV lib.rs:9-18 doc list names place, artifact, desired, actual, record, diff, write, setup; lib.rs:24 `pub mod change;` and :27 `pub mod edit;` are not in it
+## 90 c07-err-0.ver.json | legit item facts.rs:252: 'documented: an unparsable candidate declares nothing'
+   WHY documented at the function, but at its one caller an unparsable 'before' reads as no declarations, so every dependency of the fixed manifest counts as added and the package-add policy fires: a defaulted error (missed finding below)
+   EV crates/forge-model/src/facts.rs:252 `.filter_map(|source| Some((source, source.format.parse(text).ok()?)))`; forge-app hook/runtime/mod.rs:308-309 `let had = before.map(|b| facts.declared_in(within, &b)).unwrap_or_default(); Ok(facts.declared_in(within, &after).into_iter().filter(|d| !had.contains(d
+## 91 c07-err-1.ver.json | ERR defect propose.rs:57 - accepting the proposal overwrites an existing non-UTF-8 setup.cfg with only the setup's keys
+   WHY perform_all compares the file on disk with Change.before before writing: before is None, current is Some(lossy text), so the write is refused with WriteError::Changed and nothing is overwritten. The swallowed error is real but its consequence is different: see the corrected finding in missed.
+   EV crates/forge-apply/src/write.rs:145 `Ok(now) if now == c.before => {}` / write.rs:73 `Ok(b) => Ok(Some(String::from_utf8_lossy(&b).into_owned()))`
+## 92 c07-err-1.ver.json | legit edit.rs:158 - 'unparsable file -> all keys lacking; the edit itself then returns None and is refused'
+   WHY For INI the edit is never refused: ini_add always returns a text and appends every key again. TOML/YAML/JSON refuse an unparsable file. Missed finding written.
+   EV crates/forge-apply/src/setup/edit.rs:57 `SetupStep::Ini(e) => Ok(ini_add(before, e))` / :100 `let ini = forge_core::ini::Ini::parse(text).ok();` / forge-core ini.rs:40 `Err(IniError::DuplicateSection{..})`
+## 93 c07-err-3.ver.json | ERR defect sdk.rs:202 absent data key or entry without a dot is Null, so keep filters every finding silently
+   WHY The claimed input (`keep: squawk.blockng` or `keep: squawk`) is refused at pack load, so sdk.rs:200/202 fallbacks are unreachable for loaded packs. Items 256 and 257 (defaulted) fall with it. What remains is a DR1 smell (the entry kept as a String and split again at run), added under missed.
+   EV crates/forge-packs/src/load/mod.rs:169-179 `let Some((name, key)) = s.split_once('.') else { self.issues.error(file, pointer, format!("{s:?} is not <data>.<key>")); ...}; if !self.names.data.get(&name).is_some_and(|entries| entries.contains_key(key)) { self.issues.error(..., "the data {name} has no 
+## 94 c08-api.ver.json | Completeness: associated items (pub methods/consts of pub types) are in the surface
+   WHY About 1,170 pub methods were never given rows. The task item is 'pub items of pub modules reachable'; methods of a used type are reachable and several are the actual VIS cause (see missed): crates/forge-capabilities/src/triggers.rs:206 `pub fn fire(...) -> Fired` is called only at crates/forge-capabilities/src/session.rs:125; crates/forge-packs/src/model/support.rs:532 `pub fn code_places` only at
+   EV awk count of `^    pub (const )?fn` in non-test src: forge-core 214, forge-packs 168, forge-model 139, forge-tools 87, forge-sdk 74, forge-apply 53, forge-services 48, forge-capabilities 40, forge-check 33, forge-guard 33, forge-app 20, forge-launcher 5, forge-tests 255
+## 95 c08-api.ver.json | VIS crates/forge-packs/src/model/files.rs:193: model::files::Block and model::files::Names are named by no other crate and should be pub(crate)
+   WHY Both types are used by forge-check through fields and methods of used types without being named; they must stay pub. The closer's own row for NameSource says 'exposed through the public signature of `Names`, which other crates use', contradicting its 'unused' for Names.
+   EV crates/forge-packs/src/model/files.rs:431 `pub names: Names,` (in Related, used by forge-check); crates/forge-check/src/exec/files/related.rs:68 `let names = t.names.names(&now, base.as_deref());`; crates/forge-packs/src/model/files.rs:171 `pub blocks: Option<Vec<Block>>,` (Compare); crates/forge-ch
+## 96 c08-api.ver.json | VIS crates/forge-sdk/src/action.rs:22 (CheckFn), ecosystem.rs:37 (FormFn, LockReaderFn, PrepareFn, ProbeFn, WriteDepsFn), sandbox.rs:27 (SandboxValueFn), setup.rs:85 (SetupActionFn) should be pub(crate)
+   WHY These aliases are the documented per-kind contract of the SDK that pack code (forge-extensions, forge-ecosystems) writes against (INV5); extensions pass closures that coerce to K::Code, so they need not name them. Narrowing them breaks the lib.rs doc table links and hides the contract from pack authors. Not a VIS defect. (action::schemas in the same finding is a separate item and stays confirmed.)
+   EV crates/forge-sdk/src/registry.rs:71 `contracts!( Check => CheckFn, Form => FormFn, ...` makes each the `Contract::Code` of a public kind; registry.rs:179 `pub fn add<K: Contract>(&mut self, name: &str, code: K::Code)`; crates/forge-sdk/src/lib.rs:8 doc table `| check | [action::CheckFn]: ...`
+## 97 c08-api.ver.json | NAME `Area`: different items exported under the same name across crates
+   WHY forge_check/forge_app's `Area` is a re-export of the very item it is compared with; the tool could not resolve re-exports from private modules ('outside the public modules'). For Level, forge-cli renames it (`Level as HookLevel`, crates/forge-cli/src/main.rs:20) because of its own crate::cli::Level, a bin-local type, not a second export.
+   EV crates/forge-check/src/policy.rs:9 `pub use forge_sdk::action::{Area, Downloads, Trigger};`
+## 98 c08-api.ver.json | NAME `Downloads`: different items exported under the same name across crates
+   WHY forge_check/forge_app's `Downloads` is a re-export of the very item it is compared with; the tool could not resolve re-exports from private modules ('outside the public modules'). For Level, forge-cli renames it (`Level as HookLevel`, crates/forge-cli/src/main.rs:20) because of its own crate::cli::Level, a bin-local type, not a second export.
+   EV crates/forge-check/src/policy.rs:9 `pub use forge_sdk::action::{Area, Downloads, Trigger};`
+## 99 c08-api.ver.json | NAME `Level`: different items exported under the same name across crates
+   WHY forge_check/forge_app's `Level` is a re-export of the very item it is compared with; the tool could not resolve re-exports from private modules ('outside the public modules'). For Level, forge-cli renames it (`Level as HookLevel`, crates/forge-cli/src/main.rs:20) because of its own crate::cli::Level, a bin-local type, not a second export.
+   EV crates/forge-app/src/hook/scope.rs:11 `pub use forge_packs::model::items::Level;`
+## 100 c08-api.ver.json | NAME `Step`: different items exported under the same name across crates
+   WHY forge_check/forge_app's `Step` is a re-export of the very item it is compared with; the tool could not resolve re-exports from private modules ('outside the public modules'). For Step, the remaining pair items::Step vs role_config::Step is inside forge-packs only, not across crates.
+   EV crates/forge-check/src/policy.rs:8 `pub use forge_packs::model::items::Step;`
+## 101 c09-errtypes.ver.json | items 53-59 SelectorError fine
+   WHY Unreachable flattens Insecure/TooLarge/Mirror/Write into 'could not be reached' with note kind Machine; Unparsable is used for a request-serialisation failure. See missed findings.
+   EV crates/forge-capabilities/src/selector.rs:125-128 `HttpError::TimedOut => SelectorError::TimedOut(..), other => SelectorError::Unreachable(other.to_string())`; selector.rs:115 `serde_json::to_vec(&body).map_err(|e| SelectorError::Unparsable(e.to_string()))`
+## 102 c09-errtypes.ver.json | item 61 CheckError.Git fine (cosmetic)
+   WHY Renders 'git: git is not installed'; a smell the closer saw and did not record. See missed.
+   EV crates/forge-check/src/error.rs:10 `#[error("git: {0}")] Git(#[from] GitError)` over git.rs:18 'git is not installed' and :24 'git {args} failed'
+## 103 c09-errtypes.ver.json | items 91-93/204-206 FetchError and ProvisionError.Download/Checksum/Extract fine
+   WHY Two consumers word one failure differently; see missed DUP smell.
+   EV crates/forge-tools/src/provision.rs:511-517 destructures FetchError into four ProvisionError variants; crates/forge-launcher/src/download.rs:48 `Archive { asset, source: FetchError }` wraps it
+## 104 c09-errtypes.ver.json | item 104 HttpError.Mirror fine
+   WHY Stringifies io/YamlError/serde errors (DR7, like finding 13) and repeats Insecure's text; see missed.
+   EV crates/forge-core/src/world/http.rs:161-167 `why(format!("cannot be read: {e}"))`, `is not valid YAML: {e}`, `only https:// URLs are allowed`; :173 `Err(HttpError::Mirror(why.clone()))`
+## 105 c09-errtypes.ver.json | item 146 DecisionError.PersonalSetup fine
+   WHY Hand-renders an Issue line (file: pointer: message) that forge-packs issues.rs:72-78 owns, with the file name as a literal; see missed.
+   EV crates/forge-model/src/error.rs:23 `#[error("forge.yaml: /decisions/{0}: a setup is decided project or off, never personal")]`
+## 106 c09-errtypes.ver.json | items 168-175 ServiceError fine
+   WHY Bind stores a stringified io::Error, the same DR7 pattern finding 13 records for State/Repository/Name; see missed. Disabled, AlreadyServing, Locked, NotReady, Proc confirmed fine.
+   EV crates/forge-services/src/socket.rs:62-63 `let bind_error = |why: String| ServiceError::Bind {...}; ... map_err(|e| bind_error(e.to_string()))`
+## 107 c09-errtypes.ver.json | items 208, 211 ProvisionError.Installer/Cache fine
+   WHY Installer stringifies a typed ProcError (same as finding 32); Cache fabricates an io::Error for a non-io failure; see missed.
+   EV crates/forge-tools/src/provision.rs:560 `self.proc.run(&inv).map_err(|e| failed(e.to_string()))?`; :524 `Self::cache_err(pin, "it is incomplete after its install")(io::Error::other("missing executable"))`
+## 108 c10-dr.ver.json | DR5 defect forge-app/src/hook/runtime/mod.rs:158: a consent-store read error becomes OffReason::NoConsent, so the person is told nobody consented
+   WHY The catch-all exists, but the hook never renders the Off reason, so nobody is told 'nobody consented'. The stated input does not produce the stated output. What does happen (the store and config errors are dropped silently in the hook while `forge status` shows them) is already filed as ERR at store.rs:86 and runtime/mod.rs:149, and as DUP at runtime/mod.rs:149 vs report/sources/machine.rs:62. At 
+   EV runtime/mod.rs:157-158 `(_, Some(Ok(SelectorState::Off(why)))) => SelectorHere::Off(why), _ => SelectorHere::Off(OffReason::NoConsent)`; forge-capabilities/src/session.rs:129-131 `SelectorHere::On(s) if ... => s, _ => return remember(outcome, memory, next)`; the only other read of the reason is the 
+## 109 c10-dr.ver.json | DR6 drift clippy.toml:10: Instant::now not disallowed, the clock enters 28 times outside forge-core
+   WHY Leaving Instant::now out of the port was a deliberate, recorded simplification decision (7.14), not something the code drifted into. The real defect is ARCHITECTURE.md DR6 and the Owns row ('the clock'), which state no carve-out. p1 already filed that as ARCHWRONG ('forge-core is said to be the only crate that touches ... the clock'). The count is 33 call sites outside forge-core and forge-tests, 
+   EV crates/forge-core/src/world/clock.rs:1-2 `Monotonic time (budgets, timings) is not the world's state: code reads Instant::now directly.`; commit 02272c0f subject: 'monotonic time is Instant::now (Clock::instant gone) ... (7.14)'
+## 110 c10-dr.ver.json | DR6 smell forge-services/src/start.rs:164 (and the twin smells forge-app hook/runtime/types.rs:96, forge-check run.rs:226): Instant::now read directly
+   WHY Same reason as the clippy.toml finding: the documented decision says monotonic time is read directly. The doc conflict is the finding to keep.
+   EV crates/forge-services/src/start.rs:164 `let until = Instant::now() + self.supervision.start_wait;`; clock.rs:1-2 as above
+## 111 c10-dr.ver.json | fine-claim DR2 'no branching on reason text found'
+   WHY One branch on message text does exist. It is already filed as DR7 (p1/p03 and close/c10-inv record.rs:380), so the 'none found' wording is wrong but no finding is missing. Other searches (`.contains/.starts_with` on why/reason/message/note) hit only third-party output in helm/lint.rs:107-120, which DR8 allows.
+   EV crates/forge-apply/src/record.rs:380 `if message.starts_with("unknown field") { RecordError::Refused {...} } else { RecordError::Unreadable {...} }`
+## 112 c10-inv.ver.json | [4] INV2 drift crates/forge-app/src/hook/runtime/checks.rs:106: The session fills the advice ledger from a finding's severity instead of from its Disposition (Disposition::Advice is decided in forge-check settle.rs); the led
+   WHY settle writes the finding's severity as part of the disposition's output ('severity after the policy', Settled doc); output findings are only shown ones, so on them severity==Advice is exactly Disposition::Advice. The session reads the carried output, it does not decide again.
+   EV crates/forge-check/src/settle.rs:194-205 `if weight == Weight::Blocks { finding.severity = Severity::Error; return (finding, Disposition::Blocks); } finding.severity = Severity::Advice;` and settle.rs:72 `matches!(self, Disposition::Blocks | Disposition::Advice)` (shown) 
+## 113 c10-inv.ver.json | INV4 fine: 'ast-grep grammars linked at build (astgrep.rs LINKED) are code, not data'
+   WHY The set of languages is chosen inside an engine crate (forge-check), not in the composition root; the closer counted FileTool enum variants as names under INV7, so the same standard makes this an INV4 site. Filed in missed.
+   EV crates/forge-check/src/exec/astgrep.rs:19 `const LINKED: [SupportLang; 4] = [SupportLang::Python, SupportLang::Tsx, SupportLang::TypeScript, SupportLang::Yaml];`
+## 114 c10-inv.ver.json | INV3 fine: 'forge-services Unix sockets (its own IPC)' and enforcement '#[expect] only in forge-core ... and forge-packs build.rs'
+   WHY forge-core's own stated invariant (connections only in world, no expect outside forge-core) is contradicted by two sites the closer judged fine without noting the contradiction; at least a DOC finding, and the socket exception is unruled while the docker socket was flagged. Filed in missed.
+   EV crates/forge-core/README.md:14-15 'Only `world` reads the environment, starts processes, opens connections ... nothing outside this crate has one'; crates/forge-packs/build.rs:31-32 `#[expect(clippy::disallowed_methods` ; crates/forge-services/src/socket.rs:7 `use std::os::unix::net::{UnixListener, 
+## 115 c11-spec.ver.json | tested-elsewhere 01.12 (s05_33, s05_35)
+   WHY only the 'not yet given' half of the candidate set is pinned (s05_33); 'only active' is not: wrong fine, see missed
+   EV s05_norms_capabilities_setups/selection.rs:402-421: s05_35 asserts both candidates' statements are sent; no test asserts an inactive capability's statements are left out of the selector call; crates/forge-capabilities/src/gates.rs:76 candidates()
+## 116 c11-spec.ver.json | tested-elsewhere 03.69
+   WHY the closer itself notes 'a file found without a probe is no environment has no case'; worse, the code answers differently from the spec there (parent directory made the root): a defect, see missed
+   EV crates/forge-app/src/environments.rs:348-351 `let Some(code) = eco.probe.as_ref() else { let root = if path.is_dir() { path.to_path_buf() } else { path.parent()?.to_path_buf() }; return Some(Probed{root, ...}) }`
+## 117 c11-spec.ver.json | tested-elsewhere 10.74
+   WHY the closer admits count, sort and dedup are unpinned: 'done in part' judged fine; see missed
+   EV crates/forge-app/src/apply/mod.rs:133-143 sort, dedup, `applied {} change(s)`; tests: tour.rs:38 `stdout_has("forge: applied ")`, setups.rs:315 s05_76 only `contains(".gitignore")`
+## 118 c12-conc.ver.json | item 46 fine: self-update binary replacement
+   WHY The copy+rename happens after background_download returned and its release lock was dropped; the temp name is fixed, so two concurrent `forge self update` runs (second finds the release already installed) truncate/write the same temp and one may rename a partial copy over the installed binary. Missed RACE smell (below).
+   EV crates/forge-app/src/self_update.rs:85-87 `let temp = installed.with_extension("update"); std::fs::copy(&binary, &temp)...; std::fs::rename(&temp, &installed)`
+## 119 c12-conc.ver.json | items 1/16/102/103 fine individually: lock files
+   WHY Each lock is sound, but opening a lock file is implemented four times beside the owner release::lock_file: missed DUP drift (below).
+   EV crates/forge-core/src/release.rs:41 `pub fn lock_file`; crates/forge-services/src/lock.rs:23 `File::options().create(true).truncate(false).write(true).open(path)`; crates/forge-app/src/hook/store.rs:185 same; crates/forge-tools/src/provision.rs:423 `File::create(...)`
+## 120 c13-perf.ver.json | item 'catalog-load crates/forge-app/src/project.rs:114' says the hook copy planning.rs:71-81 is a 'finding DUP'
+   WHY The DUP was named in the item but never written; added to missed (also forge-cli/src/internal.rs:46-51 and pack/mod.rs:30-38).
+   EV c13-perf.findings.jsonl has no DUP for project::catalog; crates/forge-app/src/hook/runtime/planning.rs:73-78 repeats project.rs:108-114 line for line
+## 121 c13-perf.ver.json | item 'catalog-load crates/forge-cli/src/internal.rs:51' judged fine: 'once per internal command'
+   WHY Once per process, but it is a third copy of the level-catalog load; part of missed DUP.
+   EV crates/forge-cli/src/internal.rs:46-51 'Inputs::with_project(&root)... Err(_) => Inputs::bundled_only(), }.trusting_bundled(); let catalog = Catalog::load(&inputs, &ctx.inventory())'
+## 122 c13-perf.ver.json | item 'hook-fn crates/forge-app/src/hook/runtime/mod.rs trigger' (per trigger: full plan ...) carries no finding for the full planning
+   WHY Every prompt builds the full Plan whatever the session cache says; missed DRIFT of 09.20.
+   EV crates/forge-app/src/hook/runtime/mod.rs:147 'let plan = self.planning.plan()?;' runs before the selector consent is read (mod.rs:149-158); triggers.yaml:7 'event: UserPromptSubmit' with no tools filter
+## 123 c13-perf.ver.json | item 'glob-compile crates/forge-app/src/servers.rs:325' judged fine
+   WHY Pack data recompiled per call with silent failure; DR1 smell added to missed.
+   EV crates/forge-app/src/servers.rs:315-325 role patterns re-joined as text then 'Globs::new(&patterns, Dialect::FILES).unwrap_or_default()'
+## 124 c13-perf.ver.json | item 'keypath-parse crates/forge-check/src/exec/keys/ops.rs:159' judged fine ('message rendering')
+   WHY A pack-written key path inside a message parsed per fill, failure empty; same defect class as the KeyPath DR1, not listed in its others.
+   EV crates/forge-check/src/exec/keys/ops.rs:159 'let (Some(e), Ok(path)) = (entry, KeyPath::parse(p)) else { return Some(String::new()); };'
+## 125 c13-perf.ver.json | items 'catalog-load crates/forge-app/src/exec.rs:77' and 'activate.rs:132' noted as ERR smell but not written
+   WHY Silent swallow of a load failure; added to missed.
+   EV crates/forge-app/src/exec.rs:77 'let loaded = Loaded::load(ctx, Target::Project(SettingsTarget::Shared)).ok()?;' -> exec.rs:26 falls back to on_path; activate.rs:132 '.ok().and_then(..)'
+## 126 c14-modules.ver.json | NAME smell crates/forge-ecosystems/src/type_server.rs:17: two tuple aliases named Item in forge-ecosystems (type_server.rs:17 and tsscan/mod.rs:72)
+   WHY tsscan's Item is the Iterator associated type, not a second alias. No homonym. Only type_server.rs:17 `pub(crate) type Item = (usize, String, usize, usize);` remains, a positional tuple behind a generic name, at most a smell of its own. The item row 'type name Item' repeats the same mistake.
+   EV crates/forge-ecosystems/src/typescript/tsscan/mod.rs:71-72 `impl Iterator for Code<'_> {` / `    type Item = (usize, u8);`
+## 127 c14-modules.ver.json | Fine item 'module crates/forge-tests/src/paths.rs': one concept (where things are)
+   WHY The module holds three concepts besides locations: test-run lifecycle and cleanup, and the process environment of the forge under test. Header '//! Where things are' covers none of them. Missed NAME smell.
+   EV crates/forge-tests/src/paths.rs:177 `pub fn clear_old_runs() {` (removes stale run dirs and test projects older than TEST_PROJECT_DAYS=2, :172); :196 `pub fn base_path() -> String {` (the PATH Forge runs with); :234 `pub const PASSED_THROUGH: &[&str] = &[` (env vars passed to Forge); :134 run_root w
+## 128 c15-packs.ver.json | Completeness: every p12-p14 row of crates/forge-packs/src has a verdict
+   WHY Missed rows: ids.rs:107,113,119,125,131,137,143,149 (name_type! instances), litter.rs:4 DESKTOP_LITTER, source.rs:21 PROJECT_DIRS, load/code.rs:122 KEYS/TYPES, load/layout.rs:13 RESERVED, load/items.rs:257 RELATED_KEY, load/items/enforce.rs:249 DEFAULT_TIMEOUT_SECS, load/support/versions.rs:114 READER_NAMES, model/items.rs:563 Step::ORDER. The closer's join (c15/emit.py) keyed rows on `label` and 
+   EV command: join of p1/p12-p14 rows on (file,line) against c15-packs.items.jsonl item keys -> 16 rows without an item (rows that carry `type` and no `label`)
+## 129 c15-ts.ver.json | agree: jest/rules/no-matcher-override.yaml, no-exit-zero, no-tautological-expect, no-conditional-expect, jest/policies/config-file.yaml and their vitest twins (p1 same_as links jest only to bun/node-test and vitest only to playwright, or is empty)
+   WHY The p1 same_as lists are incomplete and c15 agreed with them. The cross-runner DUP is already in the ledgers as conv's 'test integrity rules of a test runner' (~45 files), so no new finding is filed.
+   EV diff jest/rules/no-matcher-override.yaml vitest/rules/no-matcher-override.yaml: same ast-grep apart from receiver detection (jest regex ^expect\.extend$ vs vitest type ExpectStatic); difflib ratio 0.91-0.95 for 5 pairs; diff jest/policies/config-file.yaml vitest/policies/config-file.yaml: only the n
+## 130 c15-ts.ver.json | agree: bun/setups/environment/setup.yaml (p1 same_as [])
+   WHY bun is the fourth copy of the per-manager environment setup that p1 grouped for npm, pnpm and yarn only. The lock-name restating is already in the ledgers.
+   EV bun/setups/environment/setup.yaml vs npm/pnpm/yarn setups/environment/setup.yaml: same comment, title pattern, not:{environment: npm}, and operation sync with only manager and lock names substituted
+## 131 c15-ts.ver.json | agree: react/rules/passive-listeners.yaml (no note)
+   WHY The rule never looks at the handler, so a listener that calls preventDefault is reported. See missed.
+   EV react/rules/passive-listeners.yaml:1 "A touchstart, touchmove or wheel listener that does not call preventDefault() …" vs :12-13 only "has: {nthChild: 1, … touchstart|touchmove|wheel|mousewheel}" and "not: {has: {nthChild: 3}}"

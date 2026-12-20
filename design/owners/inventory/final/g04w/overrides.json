@@ -1,0 +1,1955 @@
+{
+ "interrupt during a run": {
+  "impl_set": {
+   "crates/forge-core/src/world/proc.rs:261": "owner",
+   "crates/forge-core/src/world/interrupt.rs:58": "delegate",
+   "crates/forge-check/src/error.rs:8": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-core/src/world/proc.rs:261"
+ },
+ "download mirror": {
+  "impl_set": {
+   "crates/forge-core/src/world/http.rs:125": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-core/src/world/http.rs:125"
+ },
+ "preferred-tool migration norm and capability": {
+  "impl_set": {
+   "crates/forge-packs/src/load/migrations.rs:52": "owner",
+   "crates/forge-app/src/report/sources/machine.rs:43": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-packs/src/load/migrations.rs:52"
+ },
+ "environment entry chosen for a unit": {
+  "impl_set": {
+   "crates/forge-app/src/environments.rs:99": "owner",
+   "crates/forge-app/src/wiring.rs:144": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-app/src/environments.rs:99"
+ },
+ "launcher call of a tool": {
+  "impl_set": {
+   "crates/forge-tools/src/launch.rs:1": "owner",
+   "crates/forge-app/src/exec.rs:92": "delegate",
+   "crates/forge-tools/src/resolve.rs:443": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/launch.rs:1"
+ },
+ "engine functions": {
+  "impl_set": {
+   "crates/forge-check/src/functions/mod.rs:60": "owner",
+   "crates/forge-check/src/functions/locks.rs:55": "delegate",
+   "crates/forge-check/src/functions/locks.rs:131": "delegate",
+   "crates/forge-check/src/functions/tests.rs:226": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-check/src/functions/mod.rs:60"
+ },
+ "pass of a test case": {
+  "impl_set": {
+   "crates/forge-app/src/pack/judge.rs:266": "owner",
+   "crates/forge-app/src/pack/judge.rs:146": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-app/src/pack/judge.rs:266"
+ },
+ "capability has no test cases": {
+  "impl_set": {
+   "crates/forge-packs/src/wire/capability.rs:12": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-packs/src/wire/capability.rs:12"
+ },
+ "uncovered version note": {
+  "impl_set": {
+   "crates/forge-packs/src/model/tool_version.rs:23": "local",
+   "crates/forge-tools/src/resolve.rs:80": "delegate",
+   "crates/forge-tools/src/resolve.rs:208": "owner",
+   "crates/forge-app/src/report/sources/tools.rs:96": "copy"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/resolve.rs:208",
+  "same_as": {
+   "crates/forge-app/src/report/sources/tools.rs:96": [
+    "crates/forge-tools/src/resolve.rs:208"
+   ]
+  },
+  "owner_should": "forge_tools::resolve (one Display of Unavailable::NotCovered; the report uses it)",
+  "status": "multi-differ",
+  "differences": [
+   {
+    "input": "one uncovered tool (ruff 0.1, Forge drives 0.4 and later)",
+    "answers": [
+     "hook/check note (resolve.rs:208): `not enforced: no Forge tool file covers ruff 0.1 ...`",
+     "status/apply line (report/sources/tools.rs:96): `ruff 0.1: no Forge tool file covers it (Forge drives ruff ... and later)`"
+    ]
+   }
+  ]
+ },
+ "pins installed by apply": {
+  "impl_set": {
+   "crates/forge-app/src/apply/mod.rs:202": "owner",
+   "crates/forge-tools/src/provision.rs:635": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-app/src/apply/mod.rs:202",
+  "differences": []
+ },
+ "bundled-only pack powers": {
+  "impl_set": {
+   "crates/forge-packs/src/load/code.rs:30": "owner",
+   "crates/forge-packs/src/load/code.rs:48": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-packs/src/load/code.rs:30"
+ },
+ "project's own tool choices followed": {
+  "impl_set": {
+   "crates/forge-tools/src/resolve.rs:471": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/resolve.rs:471"
+ },
+ "where downloads may happen": {
+  "impl_set": {
+   "crates/forge-tools/src/provision.rs:76": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/provision.rs:76"
+ },
+ "how a rule or policy test case runs": {
+  "impl_set": {
+   "crates/forge-app/src/pack/rules.rs:83": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-app/src/pack/rules.rs:83"
+ },
+ "one environment for every reader in a run": {
+  "impl_set": {
+   "crates/forge-app/src/wiring.rs:227": "owner",
+   "crates/forge-app/src/environments.rs:59": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-app/src/wiring.rs:227"
+ },
+ "locks engine data": {
+  "impl_set": {
+   "crates/forge-packs/src/model/data.rs:22": "owner",
+   "crates/forge-check/src/functions/locks.rs:55": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-packs/src/model/data.rs:22"
+ },
+ "test-blocks engine data": {
+  "impl_set": {
+   "crates/forge-packs/src/model/data.rs:161": "owner",
+   "crates/forge-check/src/functions/tests.rs:226": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-packs/src/model/data.rs:161"
+ },
+ "forbid-mode findings": {
+  "impl_set": {
+   "crates/forge-check/src/exec/pattern.rs:167": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-check/src/exec/pattern.rs:167"
+ },
+ "grep enforcement line match": {
+  "impl_set": {
+   "crates/forge-check/src/exec/pattern.rs:122": "owner",
+   "crates/forge-check/src/exec/pattern.rs:167": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-check/src/exec/pattern.rs:122"
+ },
+ "unless group drop of a grep match": {
+  "impl_set": {
+   "crates/forge-check/src/exec/pattern.rs:63": "owner",
+   "crates/forge-packs/src/model/grep.rs:83": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-check/src/exec/pattern.rs:63"
+ },
+ "record key and stage filters": {
+  "impl_set": {
+   "crates/forge-check/src/exec/records.rs:17": "owner",
+   "crates/forge-packs/src/model/grep.rs:93": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-check/src/exec/records.rs:17"
+ },
+ "tool enforcement codes and settings": {
+  "impl_set": {
+   "crates/forge-packs/src/load/items/enforce.rs:112": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-packs/src/load/items/enforce.rs:112"
+ },
+ "findings of a tool enforcement in a run": {
+  "impl_set": {
+   "crates/forge-check/src/run/jobs.rs:25": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-check/src/run/jobs.rs:25"
+ },
+ "run enforcement phase and actions": {
+  "impl_set": {
+   "crates/forge-check/src/exec/action.rs:113": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-check/src/exec/action.rs:113"
+ },
+ "kinds of action": {
+  "impl_set": {
+   "crates/forge-packs/src/model/items.rs:299": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-packs/src/model/items.rs:299"
+ },
+ "files action must take files": {
+  "impl_set": {
+   "crates/forge-packs/src/load/checks.rs:227": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-packs/src/load/checks.rs:227"
+ },
+ "shell command action environment and placeholders": {
+  "impl_set": {
+   "crates/forge-check/src/exec/shell.rs:164": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-check/src/exec/shell.rs:164"
+ },
+ "shell command output lines": {
+  "impl_set": {
+   "crates/forge-check/src/exec/shell.rs:123": "owner",
+   "crates/forge-check/src/exec/shell.rs:116": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-check/src/exec/shell.rs:123"
+ },
+ "files mapping of a run": {
+  "impl_set": {
+   "crates/forge-check/src/exec/files/related.rs:178": "owner",
+   "crates/forge-packs/src/load/items/enforce.rs:216": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-check/src/exec/files/related.rs:178"
+ },
+ "fix action order": {
+  "impl_set": {
+   "crates/forge-check/src/exec/action/fix.rs:12": "owner",
+   "crates/forge-check/src/run/jobs.rs:81": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-check/src/exec/action/fix.rs:12"
+ },
+ "fix result as lint result": {
+  "impl_set": {
+   "crates/forge-check/src/exec/action/fix.rs:12": "owner",
+   "crates/forge-packs/src/load/checks.rs:298": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-check/src/exec/action/fix.rs:12"
+ },
+ "shape and install of a rule test case": {
+  "impl_set": {
+   "crates/forge-app/src/pack/rules.rs:83": "owner",
+   "crates/forge-app/src/pack/install.rs:55": "delegate",
+   "crates/forge-packs/src/load/items/rule.rs:186": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-app/src/pack/rules.rs:83"
+ },
+ "apply rounds after a setup": {
+  "impl_set": {
+   "crates/forge-app/src/apply/round.rs:236": "owner",
+   "crates/forge-app/src/apply/mod.rs:24": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-app/src/apply/round.rs:236"
+ },
+ "declined include and the audit": {
+  "impl_set": {
+   "crates/forge-app/src/project.rs:240": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-app/src/project.rs:240"
+ },
+ "pinned entry of a project tool": {
+  "impl_set": {
+   "crates/forge-packs/src/load/support/tool.rs:59": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-packs/src/load/support/tool.rs:59"
+ },
+ "one resolution per tool and unit in a run": {
+  "impl_set": {
+   "crates/forge-tools/src/resolve.rs:655": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/resolve.rs:655"
+ },
+ "uncached version query": {
+  "impl_set": {
+   "crates/forge-tools/src/resolve.rs:594": "owner",
+   "crates/forge-packs/src/model/tool_version.rs:42": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/resolve.rs:594"
+ },
+ "version of a pin": {
+  "impl_set": {
+   "crates/forge-tools/src/resolve.rs:590": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/resolve.rs:590"
+ },
+ "project source entry and its provenance": {
+  "impl_set": {
+   "crates/forge-tools/src/resolve.rs:509": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/resolve.rs:509"
+ },
+ "project tool run by the environment's launch": {
+  "impl_set": {
+   "crates/forge-tools/src/resolve.rs:443": "owner",
+   "crates/forge-tools/src/resolve.rs:355": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/resolve.rs:443"
+ },
+ "project entry yields only the project's": {
+  "impl_set": {
+   "crates/forge-tools/src/resolve.rs:509": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/resolve.rs:509"
+ },
+ "declared tool missing from environment note": {
+  "impl_set": {
+   "crates/forge-tools/src/resolve.rs:536": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/resolve.rs:536"
+ },
+ "runtime of a launched tool": {
+  "impl_set": {
+   "crates/forge-tools/src/resolve.rs:509": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/resolve.rs:509"
+ },
+ "path source entry": {
+  "impl_set": {
+   "crates/forge-tools/src/resolve.rs:471": "owner",
+   "crates/forge-tools/src/resolve.rs:436": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/resolve.rs:471"
+ },
+ "pinned source entry": {
+  "impl_set": {
+   "crates/forge-tools/src/resolve.rs:561": "owner",
+   "crates/forge-tools/src/provision.rs:459": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/resolve.rs:561"
+ },
+ "substitute selection": {
+  "impl_set": {
+   "crates/forge-tools/src/resolve.rs:332": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/resolve.rs:332"
+ },
+ "id carried after substitution": {
+  "impl_set": {
+   "crates/forge-tools/src/resolve.rs:51": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/resolve.rs:51"
+ },
+ "note of an unavailable reason": {
+  "impl_set": {
+   "crates/forge-tools/src/resolve.rs:162": "owner",
+   "crates/forge-tools/src/resolve.rs:149": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/resolve.rs:162"
+ },
+ "resolutions never stored across processes": {
+  "impl_set": {
+   "crates/forge-tools/src/resolve.rs:655": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/resolve.rs:655"
+ },
+ "layout of version ranges": {
+  "impl_set": {
+   "crates/forge-packs/src/load/support/versions.rs:118": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-packs/src/load/support/versions.rs:118"
+ },
+ "range of an operation call": {
+  "impl_set": {
+   "crates/forge-tools/src/ops.rs:419": "owner",
+   "crates/forge-tools/src/ops.rs:431": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/ops.rs:419"
+ },
+ "cannot refusal": {
+  "impl_set": {
+   "crates/forge-tools/src/ops.rs:41": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/ops.rs:41"
+ },
+ "uncovered refusal": {
+  "impl_set": {
+   "crates/forge-tools/src/ops.rs:447": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/ops.rs:447"
+ },
+ "version newer than verified": {
+  "impl_set": {
+   "crates/forge-packs/src/model/support.rs:480": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-packs/src/model/support.rs:480"
+ },
+ "operation parameters and placeholders": {
+  "impl_set": {
+   "crates/forge-packs/src/load/support/versions.rs:161": "owner",
+   "crates/forge-packs/src/load/support/versions.rs:114": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-packs/src/load/support/versions.rs:161"
+ },
+ "fixed output form of an operation": {
+  "impl_set": {
+   "crates/forge-packs/src/model/support.rs:172": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-packs/src/model/support.rs:172"
+ },
+ "whole-unit operation leaves ignored files": {
+  "impl_set": {
+   "crates/forge-check/src/exec/action/tool.rs:21": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-check/src/exec/action/tool.rs:21"
+ },
+ "formatter operation": {
+  "impl_set": {
+   "crates/forge-tools/src/format.rs:17": "owner",
+   "crates/forge-packs/src/load/support/versions.rs:29": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/format.rs:17"
+ },
+ "environment and provided placeholders": {
+  "impl_set": {
+   "crates/forge-tools/src/resolve.rs:548": "owner",
+   "crates/forge-tools/src/ops.rs:319": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/resolve.rs:548"
+ },
+ "server configuration templates": {
+  "impl_set": {
+   "crates/forge-services/src/types/config.rs:200": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-services/src/types/config.rs:200"
+ },
+ "one runner for every tool process": {
+  "impl_set": {
+   "crates/forge-tools/src/runner.rs:132": "owner",
+   "crates/forge-tools/src/ops.rs:365": "delegate",
+   "crates/forge-tools/src/resolve.rs:627": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/runner.rs:132"
+ },
+ "environment of an invocation": {
+  "impl_set": {
+   "crates/forge-tools/src/runner.rs:122": "owner",
+   "crates/forge-tools/src/ops.rs:347": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/runner.rs:122"
+ },
+ "personal layer argument": {
+  "impl_set": {
+   "crates/forge-tools/src/config/mod.rs:177": "owner",
+   "crates/forge-tools/src/ops.rs:284": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/config/mod.rs:177"
+ },
+ "stdin operation never a usage error": {
+  "impl_set": {
+   "crates/forge-tools/src/ops.rs:395": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/ops.rs:395"
+ },
+ "tool that cannot start": {
+  "impl_set": {
+   "crates/forge-tools/src/runner.rs:80": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/runner.rs:80"
+ },
+ "killed or timed-out tool": {
+  "impl_set": {
+   "crates/forge-tools/src/runner.rs:80": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/runner.rs:80"
+ },
+ "operation named in a shell command": {
+  "impl_set": {
+   "crates/forge-check/src/exec/shell.rs:210": "owner",
+   "crates/forge-packs/src/load/checks.rs:256": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-check/src/exec/shell.rs:210"
+ },
+ "code newer than the installed release": {
+  "impl_set": {
+   "crates/forge-tools/src/ops.rs:480": "owner",
+   "crates/forge-model/src/plan.rs:868": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/ops.rs:480"
+ },
+ "audit refused as code-too-new": {
+  "impl_set": {
+   "crates/forge-tools/src/audit.rs:55": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/audit.rs:55"
+ },
+ "renamed codes": {
+  "impl_set": {
+   "crates/forge-tools/src/ops.rs:499": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/ops.rs:499"
+ },
+ "code not listed in codes": {
+  "impl_set": {
+   "crates/forge-tools/src/ops.rs:480": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/ops.rs:480"
+ },
+ "where codes go in a config": {
+  "impl_set": {
+   "crates/forge-tools/src/config/mod.rs:372": "owner",
+   "crates/forge-packs/src/model/support.rs:313": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/config/mod.rs:372"
+ },
+ "reader turns output into findings": {
+  "impl_set": {
+   "crates/forge-tools/src/read/mod.rs:1": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/read/mod.rs:1"
+ },
+ "reader preconditions": {
+  "impl_set": {
+   "crates/forge-check/src/run/jobs.rs:166": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-check/src/run/jobs.rs:166"
+ },
+ "shared reader": {
+  "impl_set": {
+   "crates/forge-check/src/exec/mod.rs:77": "owner",
+   "crates/forge-check/src/exec/action.rs:136": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-check/src/exec/mod.rs:77"
+ },
+ "line patterns of a reader": {
+  "impl_set": {
+   "crates/forge-tools/src/read/lines.rs:62": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/read/lines.rs:62"
+ },
+ "summary lines": {
+  "impl_set": {
+   "crates/forge-packs/src/model/tool_diagnostics.rs:80": "owner",
+   "crates/forge-tools/src/read/diagnostics.rs:38": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-packs/src/model/tool_diagnostics.rs:80"
+ },
+ "install lock": {
+  "impl_set": {
+   "crates/forge-tools/src/provision.rs:459": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/provision.rs:459"
+ },
+ "extraction and atomic install": {
+  "impl_set": {
+   "crates/forge-core/src/release.rs:51": "owner",
+   "crates/forge-tools/src/provision.rs:499": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-core/src/release.rs:51"
+ },
+ "repackaged binary check": {
+  "impl_set": {
+   "crates/forge-tools/src/provision.rs:528": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/provision.rs:528"
+ },
+ "install without executable": {
+  "impl_set": {
+   "crates/forge-tools/src/provision.rs:492": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/provision.rs:492"
+ },
+ "cache-only forbids downloads everywhere": {
+  "impl_set": {
+   "crates/forge-tools/src/provision.rs:76": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/provision.rs:76"
+ },
+ "apply note when downloads are off": {
+  "impl_set": {
+   "crates/forge-app/src/apply/mod.rs:202": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-app/src/apply/mod.rs:202"
+ },
+ "where audits run": {
+  "impl_set": {
+   "crates/forge-app/src/audit.rs:28": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-app/src/audit.rs:28"
+ },
+ "units an audit runs in": {
+  "impl_set": {
+   "crates/forge-packs/src/model/tool_audit.rs:185": "owner",
+   "crates/forge-app/src/audit.rs:96": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-packs/src/model/tool_audit.rs:185"
+ },
+ "audit of an unavailable tool": {
+  "impl_set": {
+   "crates/forge-tools/src/audit.rs:50": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/audit.rs:50"
+ },
+ "effective reading of a code": {
+  "impl_set": {
+   "crates/forge-app/src/audit.rs:226": "owner",
+   "crates/forge-tools/src/audit.rs:172": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-app/src/audit.rs:226"
+ },
+ "audit examples": {
+  "impl_set": {
+   "crates/forge-packs/src/model/tool_audit.rs:51": "owner",
+   "crates/forge-app/src/audit.rs:136": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-packs/src/model/tool_audit.rs:51"
+ },
+ "audit output reading": {
+  "impl_set": {
+   "crates/forge-app/src/audit.rs:196": "owner",
+   "crates/forge-tools/src/audit.rs:63": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-app/src/audit.rs:196",
+  "add_findings": [
+   {
+    "code": "DRIFT",
+    "at": "crates/forge-tools/src/audit.rs:63",
+    "others": [
+     "spec/06-tools.md:632"
+    ],
+    "what": "AuditStatus::unreadable writes the first 3 non-empty lines joined ' / ' ('no output' when empty) while 06.110 says `could not read <tool>'s output: <first line>`.",
+    "evidence": "audit.rs:63",
+    "severity": "drift",
+    "src": "ver/g06:missed4",
+    "gap": "G2"
+   }
+  ]
+ },
+ "audit skipped without match test": {
+  "impl_set": {
+   "crates/forge-tools/src/audit.rs:113": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/audit.rs:113"
+ },
+ "server executables resolution": {
+  "impl_set": {
+   "crates/forge-tools/src/serve.rs:57": "owner",
+   "crates/forge-services/src/launch.rs:15": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-tools/src/serve.rs:57"
+ },
+ "two-part tool version": {
+  "impl_set": {
+   "crates/forge-packs/src/load/support/versions.rs:15": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-packs/src/load/support/versions.rs:15"
+ },
+ "readers of pack settings": {
+  "impl_set": {
+   "crates/forge-check/src/exec/shell.rs:164": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-check/src/exec/shell.rs:164"
+ },
+ "stop after a blocking step": {
+  "impl_set": {
+   "crates/forge-check/src/run/steps.rs:243": "owner",
+   "crates/forge-check/src/run/steps.rs:224": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-check/src/run/steps.rs:243"
+ },
+ "concurrency within a phase": {
+  "impl_set": {
+   "crates/forge-check/src/run/steps.rs:104": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-check/src/run/steps.rs:104"
+ },
+ "run enforcement due": {
+  "impl_set": {
+   "crates/forge-check/src/run/plan.rs:22": "owner",
+   "crates/forge-check/src/run/jobs.rs:234": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-check/src/run/plan.rs:22"
+ },
+ "files or whole action chosen": {
+  "impl_set": {
+   "crates/forge-check/src/run/jobs.rs:234": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-check/src/run/jobs.rs:234"
+ },
+ "lint codes of a scratch run": {
+  "impl_set": {
+   "crates/forge-check/src/run/plan.rs:76": "owner",
+   "crates/forge-check/src/run/plan.rs:127": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-check/src/run/plan.rs:76"
+ },
+ "when fixes apply": {
+  "impl_set": {
+   "crates/forge-check/src/policy.rs:79": "owner",
+   "crates/forge-check/src/run/jobs.rs:81": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-check/src/policy.rs:79"
+ },
+ "candidates from unread output": {
+  "impl_set": {
+   "crates/forge-check/src/exec/action/check.rs:21": "owner",
+   "crates/forge-check/src/exec/action/check.rs:15": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-check/src/exec/action/check.rs:21"
+ },
+ "run budget shared by actions": {
+  "impl_set": {
+   "crates/forge-check/src/exec/mod.rs:116": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-check/src/exec/mod.rs:116"
+ },
+ "process group of an action": {
+  "impl_set": {
+   "crates/forge-core/src/world/proc.rs:303": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-core/src/world/proc.rs:303"
+ },
+ "extension runs tools by operation": {
+  "impl_set": {
+   "crates/forge-extensions/src/support/tools.rs:11": "owner",
+   "crates/forge-extensions/src/support/tools.rs:21": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-extensions/src/support/tools.rs:11"
+ },
+ "hook cost independent of repository size": {
+  "impl_set": {},
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "keep_no_owner": true,
+  "owner_now": "none",
+  "status": "no-owner",
+  "owner_should": "no single code owner: a property of every hook (budgets in forge-check RunPolicy and forge-app hook budgets)",
+  "enforce": "the behaviour test of 09.112 is the only guard; no code decision to own"
+ },
+ "release assets": {
+  "impl_set": {
+   ".github/workflows/release.yml:6": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": ".github/workflows/release.yml:6"
+ },
+ "install.sh download source": {
+  "impl_set": {
+   "install.sh:21": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "install.sh:21"
+ },
+ "install.sh checksum": {
+  "impl_set": {
+   "install.sh:57": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "install.sh:57"
+ },
+ "pinned version not cached": {
+  "impl_set": {
+   "crates/forge-launcher/src/command.rs:50": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-launcher/src/command.rs:50"
+ },
+ "downloads turned off for releases": {
+  "impl_set": {
+   "crates/forge-launcher/src/note.rs:57": "owner",
+   "crates/forge-launcher/src/lib.rs:42": "delegate"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "owner_now": "crates/forge-launcher/src/note.rs:57"
+ },
+ "ast-grep-ignore suppression": {
+  "impl_set": {
+   "crates/forge-check/src/exec/astgrep.rs:68": "owner"
+  },
+  "sources": [
+   "spec citations: code citing the item number, read (g04 final)"
+  ],
+  "keep_no_owner": false,
+  "owner_now": "crates/forge-check/src/exec/astgrep.rs:68",
+  "owner_should": "forge_check::exec::astgrep (hits: ast-grep's CombinedScan applies the suppression comments)",
+  "enforce": "single owner: the linked ast-grep scan; no suppression parsing of Forge's own"
+ },
+ "an operation's resolved command line": {
+  "impl_set": {
+   "crates/forge-core/src/world/proc.rs:152": "owner"
+  },
+  "differences": [
+   {
+    "input": "a reader with `copies` (the run goes from the copies directory)",
+    "answers": [
+     "shell {op:} line (shell.rs:210 op_line, shell::join of argv+words): names the original command line, no copies or overlay",
+     "run message (once.rs:69 invocation().display()): the invocation actually run, from the copies directory"
+    ]
+   }
+  ],
+  "status": "multi-differ",
+  "sources": [
+   "fam/g04:M35 difference re-read (it was filed under \"same quoting today\")"
+  ]
+ },
+ "audit status of a rule in a unit": {
+  "impl_set": {
+   "crates/forge-tools/src/audit.rs:63": "local",
+   "crates/forge-tools/src/audit.rs:113": "owner"
+  },
+  "owner_now": "crates/forge-tools/src/audit.rs:113",
+  "status": "single",
+  "impl_drop": [
+   "crates/forge-core/src/failure.rs:11"
+  ]
+ },
+ "call directory of an operation": {
+  "impl_set": {
+   "crates/forge-check/src/exec/action/tool.rs:95": "owner"
+  },
+  "owner_now": "crates/forge-check/src/exec/action/tool.rs:95",
+  "owner_should": "forge_check::exec::action::tool (call_dir), the name built from typed ids with an injective encoding"
+ },
+ "column of a finding relayed by pack code": {
+  "impl_set": {
+   "crates/forge-core/src/output.rs:26": "owner",
+   "crates/forge-tools/src/read/mod.rs:140": "delegate",
+   "crates/forge-sdk/src/tools.rs:91": "local",
+   "crates/forge-sdk/src/action.rs:429": "copy",
+   "crates/forge-extensions/src/support/mod.rs:226": "copy"
+  },
+  "same_as": {
+   "crates/forge-sdk/src/action.rs:429": [
+    "crates/forge-core/src/output.rs:26"
+   ],
+   "crates/forge-extensions/src/support/mod.rs:226": [
+    "crates/forge-core/src/output.rs:26"
+   ]
+  },
+  "owner_now": "crates/forge-core/src/output.rs:26",
+  "status": "multi-differ",
+  "owner_should": "forge_core::output (Position) carried unchanged through forge_sdk::action::Location",
+  "differences": [
+   {
+    "input": "a kubeconform/openapi finding read by a tool reader with a column, relayed by an extension",
+    "answers": [
+     "tools reader (read/mod.rs:140 Hit::finding): Position{line, column}",
+     "SDK Candidate Location::Line{file,line} (action.rs:429) via Call::at_line (support/mod.rs:226): the column is dropped"
+    ]
+   }
+  ],
+  "enforce": "forge_sdk::action::Location::Line holds forge_core::output::Position (one type); Call::at_line takes a Position"
+ },
+ "config files of a tool": {
+  "impl_set": {
+   "crates/forge-extensions/src/openapi/specs.rs:28": "copy",
+   "packs/openapi/tools/spectral.yaml:33": "owner",
+   "packs/openapi/tools/redocly.yaml:34": "owner",
+   "packs/openapi/rules/config-ratchet.yaml:6": "copy"
+  },
+  "same_as": {
+   "crates/forge-extensions/src/openapi/specs.rs:28": [
+    "packs/openapi/tools/spectral.yaml:33",
+    "packs/openapi/tools/redocly.yaml:34"
+   ],
+   "packs/openapi/rules/config-ratchet.yaml:6": [
+    "packs/openapi/tools/redocly.yaml:34"
+   ]
+  },
+  "owner_now": "none",
+  "status": "multi-differ",
+  "owner_should": "forge_packs::model (the tool file config places, 06.56), read by pack code through forge_sdk",
+  "differences": [
+   {
+    "input": "a project whose only Spectral ruleset is .spectral.js",
+    "answers": [
+     "spectral.yaml expose.when: Spectral exposed as the linter",
+     "openapi specs.rs:28 list: no ruleset found, runs `redocly lint` with recommended rules"
+    ]
+   },
+   {
+    "input": "a project with .redocly.yaml",
+    "answers": [
+     "config-ratchet.yaml: counts it",
+     "specs.rs: knows redocly.yaml only"
+    ]
+   }
+  ],
+  "enforce": "the extension asks the tool file's config places through the SDK (no list in Rust); a pack-data check (scripts/ci) refusing config-file lists in rules that a tool file declares"
+ },
+ "earlier on-disk layouts and older state files": {
+  "impl_set": {
+   "crates/forge-tools/src/provision/path.rs:34": "dead",
+   "crates/forge-app/src/hook/turn.rs:125": "dead",
+   "crates/forge-app/src/hook/turn.rs:141": "dead",
+   "crates/forge-app/src/hook/turn.rs:144": "dead",
+   "crates/forge-services/src/lifecycle.rs:100": "dead",
+   "crates/forge-services/src/lifecycle.rs:105": "dead"
+  },
+  "keep_no_owner": true,
+  "owner_now": "none",
+  "status": "no-owner",
+  "owner_should": "nothing: INV8 and ADR 0003 forbid this code",
+  "enforce": "delete; CI pattern check for \"earlier layout\" and #[serde(default)] on fields of state Forge always writes"
+ },
+ "environment root shown from the repository": {
+  "impl_set": {
+   "crates/forge-app/src/activate.rs:56": "copy",
+   "crates/forge-tools/src/unit.rs:40": "owner"
+  },
+  "same_as": {
+   "crates/forge-app/src/activate.rs:56": [
+    "crates/forge-tools/src/unit.rs:40"
+   ]
+  },
+  "owner_now": "crates/forge-tools/src/unit.rs:40",
+  "status": "multi-differ",
+  "owner_should": "forge_tools::unit (EnvironmentRecord::place, with a form without the launch suffix)",
+  "differences": [
+   {
+    "input": "an environment entered through a manager launch (record with launch)",
+    "answers": [
+     "EnvironmentRecord::place: root plus the launch suffix",
+     "activate.rs:56: root relative to the repository, no suffix (activation rightly omits it)"
+    ]
+   }
+  ]
+ },
+ "failure of a library function": {
+  "keep_no_owner": true,
+  "owner_now": "none",
+  "status": "no-owner",
+  "impl_set": {
+   "crates/forge-app/src/catalogue.rs:67": "local",
+   "crates/forge-apply/src/desired/mod.rs:74": "local",
+   "crates/forge-capabilities/src/triggers.rs:47": "local",
+   "crates/forge-check/src/base_tree.rs:149": "local",
+   "crates/forge-core/src/keypath.rs:73": "local",
+   "crates/forge-packs/src/catalog.rs:133": "local",
+   "crates/forge-sdk/src/registry.rs:289": "local",
+   "crates/forge-services/src/rpc.rs:164": "local",
+   "crates/forge-tools/src/ops.rs:160": "local"
+  },
+  "owner_should": "one thiserror enum per library crate (<crate>::error), DR16; prose only at the edge (forge-app render / forge-cli)",
+  "enforce": "clippy: a CI pattern check refusing `-> Result<.*, String>` in library crates (scripts/ci/architecture.py)"
+ },
+ "fields made the repository's": {
+  "impl_set": {
+   "crates/forge-check/src/exec/mod.rs:188": "owner",
+   "crates/forge-check/src/functions/tests.rs:243": "copy",
+   "crates/forge-tools/src/read/lines.rs:94": "delegate"
+  },
+  "same_as": {
+   "crates/forge-check/src/functions/tests.rs:243": [
+    "crates/forge-check/src/exec/mod.rs:188"
+   ]
+  },
+  "owner_now": "crates/forge-check/src/exec/mod.rs:188",
+  "status": "multi-differ",
+  "owner_should": "forge_check::exec (UnitData::repo_path); test_edits calls it",
+  "differences": [
+   {
+    "input": "an absolute path with unit `pkg`",
+    "answers": [
+     "UnitData::repo_path (exec/mod.rs:188): the path unchanged",
+     "test_edits closure (functions/tests.rs:243): `pkg//abs/...` (never given an absolute path today)"
+    ]
+   }
+  ]
+ },
+ "first executable on PATH": {
+  "impl_set": {
+   "crates/forge-tools/src/resolve.rs:436": "delegate",
+   "crates/forge-app/src/wiring.rs:300": "copy",
+   "crates/forge-tests/tests/forge/s10_apply/entries.rs:292": "copy"
+  },
+  "same_as": {
+   "crates/forge-app/src/wiring.rs:300": [
+    "crates/forge-app/src/exec.rs:112"
+   ],
+   "crates/forge-tests/tests/forge/s10_apply/entries.rs:292": [
+    "crates/forge-core/src/world/env.rs:128"
+   ]
+  },
+  "sources": [
+   "ver/g04:missed1 (ask.rs copy, now at ask.rs:40)"
+  ]
+ },
+ "installed version of a package": {
+  "drop_diffs": [
+   "manifest version `v1.2.3`"
+  ],
+  "add_diffs": [
+   {
+    "input": "manifest version `1.2.3-rc.1`",
+    "answers": [
+     "wiring.rs:122 (Version::parse): 1.2.3-rc.1",
+     "servers.rs:372 (Version::coerce): 1.2.3 (pre-release dropped)"
+    ]
+   }
+  ],
+  "sources": [
+   "ver/g04:V147 refuted the `v1.2.3` difference",
+   "ver/g04:missed3"
+  ]
+ },
+ "launcher script running a tool's argv": {
+  "differences": [
+   {
+    "input": "argv word `ruff`",
+    "answers": [
+     "forge-app exec.rs:92: writes `'ruff'` (always quoted)",
+     "forge-check shell.rs:243 and provision.rs:591: write `ruff` (quoted as needed)"
+    ]
+   },
+   {
+    "input": "write interrupted (kill during the write)",
+    "answers": [
+     "forge-app: atomic write leaves the old script",
+     "forge-check scratch launcher: fs::write leaves a truncated script that a later exec runs",
+     "provision: truncated script never used (install incomplete without the marker)"
+    ]
+   },
+   {
+    "input": "two parallel jobs of one step (different rules, same unit and tool) in one run",
+    "answers": [
+     "forge-check tool_path rewrites <scratch>/bin/<unit>/<tool> while another job execs it (ETXTBSY or truncated script)",
+     "forge-app: one writer, compare-then-atomic-write"
+    ]
+   }
+  ],
+  "patch_findings": {
+   "DUP@crates/forge-check/src/exec/shell.rs:243": {
+    "input": "two parallel jobs of one step (two rules running ruff in one unit) both write <scratch>/bin/<unit>/ruff with fs::write while the other execs it: ETXTBSY or a truncated script runs (runs never share a scratch directory, 08.63, so the race is within one run)"
+   }
+  },
+  "sources": [
+   "ver/g04:V151",
+   "ver/g04:V152",
+   "ver/g04:V156",
+   "ver/g04:missed8"
+  ]
+ },
+ "lifecycle of an install": {
+  "impl_set": {
+   "crates/forge-launcher/src/download.rs:103": "copy"
+  }
+ },
+ "named groups of a regex match": {
+  "impl_set": {
+   "crates/forge-check/src/exec/action/once.rs:173": "copy"
+  },
+  "same_as": {
+   "crates/forge-check/src/exec/action/once.rs:173": [
+    "crates/forge-tools/src/read/lines.rs:23"
+   ]
+  },
+  "sources": [
+   "ver/g04:missed6",
+   "ver/g04:V155 unsure: two questions (named groups; field with empty default)"
+  ],
+  "status": "multi-differ",
+  "add_diffs": [
+   {
+    "input": "an audit skip `on` template naming {tool}",
+    "answers": [
+     "audit.rs: renders '' (no such field)",
+     "reader message (read/mod.rs): renders the tool id"
+    ]
+   }
+  ]
+ },
+ "personal layers directory": {
+  "impl_set": {
+   "crates/forge-tools/src/config/mod.rs:21": "owner",
+   "crates/forge-app/src/hook/runtime/mod.rs:214": "delegate",
+   "crates/forge-app/src/hook/decide/mod.rs:102": "glue",
+   "crates/forge-app/src/hook/decide/mod.rs:300": "local"
+  },
+  "owner_now": "crates/forge-tools/src/config/mod.rs:21",
+  "status": "single"
+ },
+ "placeholders an operation template may name": {
+  "impl_drop": [
+   "crates/forge-check/src/exec/shell.rs:179"
+  ],
+  "add_findings": [
+   {
+    "code": "DUP",
+    "at": "crates/forge-check/src/exec/action/tool.rs:72",
+    "others": [
+     "crates/forge-check/src/exec/action/tool.rs:36",
+     "crates/forge-check/src/exec/action/once.rs:49"
+    ],
+    "what": "`{dir}` has two meanings in one tool run: tool.rs:36 sets it to the absolute unit directory, and for `each: dir` readers tool.rs:72 replaces it with the unit-relative subdirectory while once.rs:49 runs from that subdirectory.",
+    "evidence": "placeholders.extend(extra...) (tool.rs:72) over dir = unit directory (tool.rs:36)",
+    "severity": "defect",
+    "input": "an `each: dir` reader whose template names `{dir}` (e.g. [\"--root\", \"{dir}\"]) on files under pkg/sub: the tool runs from <unit>/pkg/sub with `--root pkg/sub`, which resolves to <unit>/pkg/sub/pkg/sub",
+    "src": "ver/g04:missed4",
+    "gap": "G2"
+   }
+  ],
+  "sources": [
+   "ver/g04:V149 (shell.rs:179 is another vocabulary, dropped)",
+   "ver/g04:missed4"
+  ]
+ },
+ "process run failure": {
+  "impl_set": {
+   "crates/forge-app/src/hook/error.rs:30": "delegate",
+   "crates/forge-core/src/world/git.rs:35": "delegate",
+   "crates/forge-services/src/error.rs:57": "delegate"
+  },
+  "owner_now": "crates/forge-core/src/world/proc.rs:22"
+ },
+ "pins installed for tools": {
+  "impl_set": {
+   "crates/forge-app/src/apply/mod.rs:202": "delegate"
+  },
+  "owner_now": "crates/forge-tools/src/provision.rs:635"
+ },
+ "regex compiled once": {
+  "impl_set": {
+   "crates/forge-extensions/src/support/mod.rs:24": "owner",
+   "crates/forge-ecosystems/src/python/mod.rs:49": "copy",
+   "crates/forge-ecosystems/src/python/requirements.rs:13": "copy",
+   "crates/forge-ecosystems/src/typescript/mod.rs:73": "copy",
+   "crates/forge-check/src/exec/shell.rs:117": "copy",
+   "crates/forge-check/src/exec/shell.rs:108": "copy",
+   "crates/forge-tools/src/output.rs:9": "copy",
+   "crates/forge-tools/src/versions.rs:151": "copy",
+   "crates/forge-tools/src/read/diagnostics.rs:14": "copy"
+  },
+  "impl_drop": [
+   "LazyLock<Regex>"
+  ],
+  "owner_now": "crates/forge-extensions/src/support/mod.rs:24",
+  "status": "multi-same",
+  "differences": [],
+  "owner_should": "forge_core: one `regex!` macro (LazyLock + expect) every crate uses",
+  "enforce": "move the macro to forge-core; CI pattern check refusing `LazyLock<Regex>`/`OnceLock<Option<Regex>>` outside it"
+ },
+ "release cooldown": {
+  "impl_set": {
+   "crates/forge-check/src/exec/keys.rs:31": "owner",
+   "crates/forge-extensions/src/supply_chain/new_deps/mod.rs:132": "local",
+   "packs/supply-chain/rules/new-npm-dep-exists.yaml:6": "copy",
+   "packs/supply-chain/rules/new-pypi-dep-exists.yaml:6": "copy",
+   "packs/typescript/npm/rules/release-age.yaml:1": "copy",
+   "packs/typescript/bun/rules/release-age.yaml:1": "copy",
+   "packs/typescript/pnpm/rules/release-age.yaml:1": "copy",
+   "packs/typescript/yarn/rules/release-age.yaml:1": "copy",
+   "packs/typescript/npm/setups/setup/setup.yaml:1": "copy",
+   "packs/typescript/bun/setups/setup/setup.yaml:12": "copy",
+   "packs/typescript/pnpm/setups/setup/setup.yaml:9": "copy",
+   "packs/typescript/yarn/setups/setup/setup.yaml:10": "copy",
+   "packs/python/uv/rules/exclude-newer.yaml:1": "copy",
+   "packs/python/uv/setups/setup/setup.yaml:18": "copy",
+   "packs/python/uv/pack.yaml:8": "copy",
+   "packs/typescript/npm/policies/release-age-command.yaml": "copy"
+  },
+  "owner_now": "crates/forge-check/src/exec/keys.rs:31",
+  "status": "multi-differ",
+  "owner_should": "pack data: one `cooldown` value in a supply-chain data file that the engine reads by name (DR13/DR14), not an engine const"
+ },
+ "release pin": {
+  "impl_set": {
+   "crates/forge-tests/src/npm.rs:42": "copy",
+   "crates/forge-tests/src/npm.rs:21": "copy",
+   "crates/forge-tests/src/uv.rs:31": "copy",
+   "crates/forge-packs/src/model/tool_provision.rs:30": "owner"
+  },
+  "same_as": {
+   "crates/forge-tests/src/npm.rs:42": [
+    "crates/forge-packs/src/model/tool_provision.rs:30"
+   ],
+   "crates/forge-tests/src/npm.rs:21": [
+    "crates/forge-packs/src/model/tool_provision.rs:30"
+   ],
+   "crates/forge-tests/src/uv.rs:31": [
+    "crates/forge-packs/src/model/tool_provision.rs:30"
+   ]
+  },
+  "owner_now": "crates/forge-packs/src/model/tool_provision.rs:30",
+  "status": "multi-same",
+  "differences": []
+ },
+ "pinned release unpacked into a directory once": {
+  "status": "multi-same",
+  "differences": []
+ },
+ "test keys of an item holding cases": {
+  "status": "multi-differ",
+  "differences": [
+   {
+    "input": "a rule with `tests.fails` (packs/python/pytest/rules/run.yaml)",
+    "answers": [
+     "items.rs:1017 (product): fails is a case kind, pack test runs it",
+     "pack_test.rs:30 CASE_KEYS: no `fails`, names() lists no trial for it"
+    ]
+   }
+  ]
+ },
+ "timeout of a run action": {
+  "impl_set": {
+   "crates/forge-packs/src/load/items/enforce.rs:191": "delegate"
+  },
+  "owner_now": "crates/forge-check/src/policy.rs:249",
+  "status": "multi-same",
+  "differences": []
+ },
+ "verified download into a file": {
+  "impl_set": {
+   "crates/forge-core/src/world/http.rs:275": "owner"
+  },
+  "owner_now": "crates/forge-core/src/world/http.rs:275",
+  "status": "single"
+ },
+ "whether a job rewrites files and runs alone": {
+  "owner_should": "forge_check::policy (PhaseTraits / a Job method `restores_rewrites`) read by run_step and the check action"
+ },
+ "version in a tool's --version text": {
+  "drop_diffs": [
+   "`v01.02`"
+  ],
+  "sources": [
+   "ver/g04:V146 refuted the `v01.02` difference"
+  ]
+ },
+ "unresolved-import line": {
+  "impl_set": {
+   "crates/forge-check/src/exec/action/tool.rs:125": "copy"
+  },
+  "same_as": {
+   "crates/forge-check/src/exec/action/tool.rs:125": [
+    "crates/forge-packs/src/model/tool_diagnostics.rs:111"
+   ]
+  },
+  "add_diffs": [
+   {
+    "input": "a diagnostic with no code",
+    "answers": [
+     "tool.rs:125: matches the bare message only",
+     "types.rs:97: matches `[] message`"
+    ]
+   },
+   {
+    "input": "an import the pattern marks `relative`",
+    "answers": [
+     "Diagnostics::unresolved (tool_diagnostics.rs:115): excluded",
+     "types.rs:97: not excluded"
+    ]
+   }
+  ],
+  "sources": [
+   "ver/g04:missed5"
+  ]
+ },
+ "version read from a written text": {
+  "add_findings": [
+   {
+    "code": "DOC",
+    "at": "crates/forge-core/src/version.rs:26",
+    "others": [
+     "crates/forge-packs/src/load/support/versions.rs:17",
+     "crates/forge-core/src/ids.rs:339"
+    ],
+    "what": "Version::parse is documented 'Parses an exact semver version' but nodejs-semver 7 accepts a leading v/V and leading zeros; the loader therefore accepts tool-file versions `v1.2.3` and `01.2.3`; only ReleaseVersion::parse re-checks the canonical text.",
+    "evidence": "version.rs:26 doc; ids.rs:339 `version.to_string() == s`",
+    "severity": "drift",
+    "src": "ver/g04:missed7",
+    "gap": "G2"
+   }
+  ]
+ },
+ "version cache": {
+  "add_findings": [
+   {
+    "code": "ERR",
+    "at": "crates/forge-tools/src/versions.rs:77",
+    "others": [],
+    "what": "load() turns an unreadable or unparsable tool-versions.json into an empty cache with no note, and a poisoned mutex skips the load.",
+    "evidence": "versions.rs:77-80",
+    "severity": "smell",
+    "src": "ver/g01:missed14",
+    "gap": "G2"
+   }
+  ]
+ },
+ "terminal escape sequences removed": {
+  "add_findings": [
+   {
+    "code": "ERR",
+    "at": "crates/forge-tools/src/output.rs:12",
+    "others": [],
+    "what": "strip_ansi compiles its regex with .ok() into OnceLock<Option<Regex>>; a failed compile silently skips stripping.",
+    "evidence": "output.rs:12",
+    "severity": "smell",
+    "src": "ver/g06:missed9",
+    "gap": "G2"
+   }
+  ]
+ },
+ "run of a bound tool operation with its reader": {
+  "drop_diffs": [
+   "reader `keep` naming a data entry"
+  ],
+  "drop_findings_at": [
+   "ERR@crates/forge-check/src/exec/action/once.rs:114"
+  ],
+  "sources": [
+   "ver/g02:V57 and close/c07-err-3.ver refuted the missing-data `keep` difference (the catalog cannot hold it)"
+  ]
+ },
+ "monotonic clock read": {
+  "drop_findings_at": [
+   "DR6@clippy.toml:10",
+   "DR6@crates/forge-app/src/hook/runtime/types.rs:96",
+   "DR6@crates/forge-check/src/run.rs:226",
+   "DR6@crates/forge-services/src/start.rs:164",
+   "DR6@crates/forge-check/src/exec/mod.rs:117"
+  ],
+  "impl_set": {
+   "crates/forge-check/src/exec/mod.rs:117": "local",
+   "crates/forge-app/src/hook/runtime/types.rs:96": "local",
+   "crates/forge-check/src/run.rs:226": "local",
+   "crates/forge-services/src/start.rs:164": "local"
+  },
+  "keep_no_owner": true,
+  "owner_now": "none",
+  "status": "no-owner",
+  "owner_should": "by recorded decision 7.14 monotonic time is read directly (std::time::Instant); ARCHITECTURE DR6 and the forge-core Owns row must say so",
+  "add_findings": [
+   {
+    "code": "DOC",
+    "at": "ARCHITECTURE.md:85",
+    "others": [
+     "ARCHITECTURE.md:44",
+     "clippy.toml:10"
+    ],
+    "what": "DR6 and the forge-core Owns row say no clock in library crates, but the recorded decision 7.14 reads monotonic time directly (Instant::now, 33 call sites outside forge-core and forge-tests); the doc states no carve-out.",
+    "evidence": "ARCHITECTURE.md:85 `No std::env::var, Command::new, HTTP client, Home::from_env, clock in library crates`",
+    "severity": "drift",
+    "src": "close/c10-dr.ver (refuted DR6 claims; the doc conflict is the finding to keep)",
+    "gap": "G10"
+   }
+  ],
+  "enforce": "state the 7.14 carve-out in ARCHITECTURE DR6; keep SystemTime::now in clippy disallowed_methods"
+ },
+ "name `Area` across crates": {
+  "drop_findings_at": [
+   "NAME@crates/forge-check/src/lib.rs:32"
+  ],
+  "impl_set": {
+   "crates/forge-check/src/lib.rs:32": "glue"
+  },
+  "status": "single",
+  "owner_now": "crates/forge-check/src/lib.rs:32",
+  "owner_should": "the item's defining crate; forge-check/forge-app re-export the same item",
+  "enforce": "no action: one item re-exported (close/c08-api.ver refuted the NAME claim)",
+  "sources": [
+   "close/c08-api.ver: NAME claim refuted (re-export of the very item)"
+  ]
+ },
+ "name `Downloads` across crates": {
+  "drop_findings_at": [
+   "NAME@crates/forge-check/src/lib.rs:32"
+  ],
+  "impl_set": {
+   "crates/forge-check/src/lib.rs:32": "glue"
+  },
+  "status": "single",
+  "owner_now": "crates/forge-check/src/lib.rs:32",
+  "owner_should": "the item's defining crate; forge-check/forge-app re-export the same item",
+  "enforce": "no action: one item re-exported (close/c08-api.ver refuted the NAME claim)",
+  "sources": [
+   "close/c08-api.ver: NAME claim refuted (re-export of the very item)"
+  ]
+ },
+ "name `Step` across crates": {
+  "drop_findings_at": [
+   "NAME@crates/forge-check/src/lib.rs:32"
+  ],
+  "impl_set": {
+   "crates/forge-check/src/lib.rs:32": "glue"
+  },
+  "status": "single",
+  "owner_now": "crates/forge-check/src/lib.rs:32",
+  "owner_should": "the item's defining crate; forge-check/forge-app re-export the same item",
+  "enforce": "no action: one item re-exported (close/c08-api.ver refuted the NAME claim)",
+  "sources": [
+   "close/c08-api.ver: NAME claim refuted (re-export of the very item)"
+  ]
+ },
+ "download transport": {
+  "impl_set": {
+   "crates/forge-core/src/world/http.rs:200": "local"
+  },
+  "impl_drop": [
+   "crates/forge-core/src/lib.rs:35",
+   "crates/forge-core/src/lib.rs:38"
+  ],
+  "status": "single",
+  "differences": [],
+  "owner_now": "crates/forge-core/src/world/http.rs:70",
+  "add_findings": [
+   {
+    "code": "DUP",
+    "at": "crates/forge-core/src/world/http.rs:215",
+    "others": [
+     "crates/forge-core/src/lib.rs:35",
+     "crates/forge-core/src/lib.rs:38"
+    ],
+    "what": "The user agent is spelled concat!(\"claude-forge/\", env!(\"CARGO_PKG_VERSION\")) beside PROGRAM and FORGE_VERSION that hold the same two values; agree today, nothing ties them.",
+    "evidence": "http.rs:215 `.user_agent(concat!(\"claude-forge/\", env!(\"CARGO_PKG_VERSION\")))`",
+    "severity": "smell",
+    "src": "p1 row rule DUP at http.rs:200, confirmed by reading",
+    "gap": "G2"
+   }
+  ]
+ },
+ "tool resolution": {
+  "impl_set": {
+   "crates/forge-app/src/wiring.rs:296": "glue",
+   "crates/forge-app/src/wiring.rs:312": "glue",
+   "crates/forge-app/src/wiring.rs:279": "glue"
+  },
+  "owner_now": "crates/forge-tools/src/resolve.rs:332"
+ },
+ "table of resolutions": {
+  "impl_set": {
+   "crates/forge-app/src/pipeline.rs:215": "delegate"
+  },
+  "owner_now": "crates/forge-tools/src/resolve.rs:655"
+ },
+ "environments of a unit": {
+  "impl_set": {
+   "crates/forge-app/src/wiring.rs:144": "glue",
+   "crates/forge-app/src/wiring.rs:242": "glue",
+   "crates/forge-check/src/tools.rs:44": "glue",
+   "crates/forge-tools/src/unit.rs:56": "owner",
+   "crates/forge-tools/src/unit.rs:16": "owner",
+   "crates/forge-app/src/environments.rs:59": "owner"
+  },
+  "owner_now": "crates/forge-app/src/environments.rs:59"
+ },
+ "unit view for tool resolution": {
+  "impl_set": {
+   "crates/forge-app/src/wiring.rs:164": "glue",
+   "crates/forge-app/src/wiring.rs:77": "glue",
+   "crates/forge-check/src/tools.rs:39": "glue",
+   "crates/forge-check/src/tools.rs:41": "glue"
+  },
+  "owner_now": "crates/forge-tools/src/unit.rs:48"
+ },
+ "who reports a finding": {
+  "impl_set": {
+   "crates/forge-check/src/exec/action.rs:91": "local"
+  },
+  "owner_now": "crates/forge-tools/src/read/mod.rs:30"
+ },
+ "tool exposed on the agent's PATH": {
+  "impl_set": {
+   "crates/forge-app/src/hook/cache.rs:92": "local"
+  },
+  "owner_now": "crates/forge-tools/src/resolve.rs:642"
+ },
+ "launch of a tool for the agent's calls": {
+  "impl_set": {
+   "crates/forge-app/src/exec.rs:40": "delegate",
+   "crates/forge-app/src/exec.rs:75": "delegate"
+  },
+  "owner_now": "crates/forge-tools/src/launch.rs:44"
+ },
+ "inputs of an operation run": {
+  "impl_set": {
+   "crates/forge-check/src/exec/action.rs:194": "delegate"
+  },
+  "owner_now": "crates/forge-tools/src/ops.rs:117"
+ },
+ "whether a tool is pinned": {
+  "sources": [
+   "ver/g04:V154 unsure: the pinned-source-without-provision difference may be unreachable after load"
+  ]
+ },
+ "whether an invocation may download": {
+  "patch_findings": {
+   "DUP@crates/forge-check/src/policy.rs:204": {
+    "input": "FORGE_NO_DOWNLOAD=1 and `forge check --all` on a repository with a helm chart: NetPolicy is CacheOnly(Disabled) but request.downloads is Allowed, so helm/lint runs `kubeconform validate`, which downloads its schemas"
+   }
+  },
+  "add_diffs": [
+   {
+    "input": "FORGE_NO_DOWNLOAD=1 `forge check --all` with a helm chart",
+    "answers": [
+     "NetPolicy::decide (provision.rs:76): CacheOnly(Disabled), no pin downloaded",
+     "RunPolicy.downloads (policy.rs:204/323) handed to pack code: Allowed, kubeconform downloads its schemas"
+    ]
+   }
+  ]
+ },
+ "run budget of a trigger": {
+  "impl_set": {
+   "crates/forge-check/src/policy.rs:246": "owner",
+   "crates/forge-check/src/policy.rs:247": "local",
+   "crates/forge-check/src/policy.rs:248": "local",
+   "crates/forge-check/src/policy.rs:268": "delegate"
+  },
+  "owner_now": "crates/forge-check/src/policy.rs:246",
+  "status": "single",
+  "owner_should": "forge_check::policy (RunPolicy.budget per trigger)",
+  "sources": [
+   "p1 rows \"priv const\" with no file resolved to policy.rs:246-248 (G16)"
+  ]
+ },
+ "forge failure in a rule run": {
+  "impl_set": {
+   "crates/forge-check/src/run/steps.rs:133": "copy",
+   "crates/forge-check/src/exec/action/code.rs:61": "copy"
+  },
+  "same_as": {
+   "crates/forge-check/src/run/steps.rs:133": [
+    "crates/forge-check/src/exec/action/code.rs:61"
+   ],
+   "crates/forge-check/src/exec/action/code.rs:61": [
+    "crates/forge-check/src/run/steps.rs:133"
+   ]
+  },
+  "owner_now": "none",
+  "status": "multi-differ",
+  "owner_should": "forge_check::exec (one panic-to-Ended::Failed mapping wrapped around every job, concurrent or alone)",
+  "differences": [
+   {
+    "input": "a panicking job",
+    "answers": [
+     "concurrent job (steps.rs:133): Ran::Clean with a note (counts as checked, 08.32)",
+     "extension call (code.rs:61): Ended::Failed",
+     "a job run alone (fix, formatter): not wrapped, the panic propagates"
+    ]
+   }
+  ],
+  "enforce": "one catch_unwind wrapper in exec that every job goes through; steps.rs and code.rs call it"
+ },
+ "name `Base` across crates": {
+  "from_finding_impls": "local",
+  "keep_no_owner": true,
+  "owner_now": "none",
+  "status": "no-owner",
+  "owner_should": "one meaning for the exported name `Base`: rename all but one item (crate-qualified names in prose are not enough)",
+  "enforce": "a CI check over crate roots refusing two different pub items with the same name (scripts/ci/architecture.py)"
+ },
+ "name `Candidate` across crates": {
+  "from_finding_impls": "local",
+  "keep_no_owner": true,
+  "owner_now": "none",
+  "status": "no-owner",
+  "owner_should": "one meaning for the exported name `Candidate`: rename all but one item (crate-qualified names in prose are not enough)",
+  "enforce": "a CI check over crate roots refusing two different pub items with the same name (scripts/ci/architecture.py)"
+ },
+ "name `Coverage` across crates": {
+  "from_finding_impls": "local",
+  "keep_no_owner": true,
+  "owner_now": "none",
+  "status": "no-owner",
+  "owner_should": "one meaning for the exported name `Coverage`: rename all but one item (crate-qualified names in prose are not enough)",
+  "enforce": "a CI check over crate roots refusing two different pub items with the same name (scripts/ci/architecture.py)"
+ },
+ "name `Fixes` across crates": {
+  "from_finding_impls": "local",
+  "keep_no_owner": true,
+  "owner_now": "none",
+  "status": "no-owner",
+  "owner_should": "one meaning for the exported name `Fixes`: rename all but one item (crate-qualified names in prose are not enough)",
+  "enforce": "a CI check over crate roots refusing two different pub items with the same name (scripts/ci/architecture.py)"
+ },
+ "name `Part` across crates": {
+  "from_finding_impls": "local",
+  "keep_no_owner": true,
+  "owner_now": "none",
+  "status": "no-owner",
+  "owner_should": "one meaning for the exported name `Part`: rename all but one item (crate-qualified names in prose are not enough)",
+  "enforce": "a CI check over crate roots refusing two different pub items with the same name (scripts/ci/architecture.py)"
+ },
+ "name `Skip` across crates": {
+  "from_finding_impls": "local",
+  "keep_no_owner": true,
+  "owner_now": "none",
+  "status": "no-owner",
+  "owner_should": "one meaning for the exported name `Skip`: rename all but one item (crate-qualified names in prose are not enough)",
+  "enforce": "a CI check over crate roots refusing two different pub items with the same name (scripts/ci/architecture.py)"
+ },
+ "name `Tools` across crates": {
+  "from_finding_impls": "local",
+  "keep_no_owner": true,
+  "owner_now": "none",
+  "status": "no-owner",
+  "owner_should": "one meaning for the exported name `Tools`: rename all but one item (crate-qualified names in prose are not enough)",
+  "enforce": "a CI check over crate roots refusing two different pub items with the same name (scripts/ci/architecture.py)"
+ },
+ "name `dir_of` across crates": {
+  "from_finding_impls": "local",
+  "keep_no_owner": true,
+  "owner_now": "none",
+  "status": "no-owner",
+  "owner_should": "one meaning for the exported name `dir_of`: rename all but one item (crate-qualified names in prose are not enough)",
+  "enforce": "a CI check over crate roots refusing two different pub items with the same name (scripts/ci/architecture.py)"
+ },
+ "name `register` across crates": {
+  "from_finding_impls": "local",
+  "keep_no_owner": true,
+  "owner_now": "none",
+  "status": "no-owner",
+  "owner_should": "one meaning for the exported name `register`: rename all but one item (crate-qualified names in prose are not enough)",
+  "enforce": "a CI check over crate roots refusing two different pub items with the same name (scripts/ci/architecture.py)"
+ },
+ "process id": {
+  "from_finding_impls": "local",
+  "keep_no_owner": true,
+  "owner_now": "none",
+  "status": "no-owner",
+  "owner_should": "forge_core::world (a process-identity accessor on the Proc or Env port, INV3)",
+  "enforce": "clippy disallowed_methods: std::process::id outside forge-core"
+ },
+ "pack data regex of an extension": {
+  "from_finding_impls": "local",
+  "keep_no_owner": true,
+  "owner_now": "none",
+  "status": "no-owner",
+  "owner_should": "forge_packs load (extension data regexes compiled once at load into a typed Regex, DR1)",
+  "enforce": "extension data types hold a compiled Regex built by the loader; CI pattern refusing Regex::new in forge-extensions outside the regex! macro"
+ },
+ "test cases pack test runs": {
+  "impl_set": {
+   "crates/forge-tools/src/audit.rs:74": "local"
+  },
+  "owner_should": "forge_app::pack (rules.rs/catalogue.rs: the cases `pack test` runs); the harness reads the trial list from pack test output"
+ },
+ "order of the steps of a run": {
+  "drop_findings_at": [
+   "DR6@crates/forge-check/src/run/steps.rs:49"
+  ],
+  "sources": [
+   "close/c10-dr.ver: DR6 Instant claims refuted (decision 7.14)"
+  ]
+ },
+ "run of a request": {
+  "patch_findings": {
+   "DR6@crates/forge-check/src/run.rs:169": {
+    "others": [
+     "crates/forge-app/src/check.rs:97"
+    ],
+    "what": "The run reads process identity outside the World ports: std::process::id() for the run id (run.rs:169) and the lock holder (forge-app check.rs:97). (The Instant::now part of the claim is dropped: decision 7.14 reads monotonic time directly.)"
+   }
+  }
+ }
+}

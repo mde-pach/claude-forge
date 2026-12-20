@@ -1,0 +1,640 @@
+#### packs/typescript/vue/rules/no-vue2-template-syntax.yaml
+1 description: "No Vue 2 template syntax, which Vue 3 compiles without a word and ignores: the .sync modifier (v-model:p
+2 scope: {files: ["**/*.vue"]}
+3 enforce:
+4   - grep:
+5       pattern: "\\s(:|v-bind:)[a-zA-Z-]+\\.sync\\s*=|\\sslot-scope\\s*=|\\s(@|v-on:)[a-zA-Z-]+(\\.[a-z]+)*\\.native([.
+9   deps: [{ecosystem: npm, name: vue, version: 3.0.0}]
+#### packs/typescript/vue/rules/typecheck.yaml
+1 description: The project passes vue-tsc, which type-checks .vue files (vue-tsc --build for a tsconfig with references)
+2 scope: {files: ["**/*.vue", "**/*.ts", "**/*.tsx", "**/*.mts"]}
+3 enforce:
+4   - run:
+5       phase: typecheck
+6       whole:
+7         shell: |
+8           if grep -q '\.nuxt/' tsconfig.json 2>/dev/null && [ ! -d .nuxt ]; then echo 'no .nuxt/ (run nuxt prepare)'; 
+9           if grep -q '"references"' tsconfig.json 2>/dev/null; then {op:vue-tsc/typecheck-build}; else {op:vue-tsc/typ
+10           s=$?; if [ $s -eq 2 ]; then exit 1; fi; exit $s
+18   deps: [{ecosystem: npm, name: vue, version: 3.5.47}, {ecosystem: npm, name: typescript, version: 5.9.3}, {ecosystem
+19 tools: [vue-tsc]
+#### packs/typescript/vue/tools/vue-tsc.yaml
+1 # vue-tsc, the project's own (§16): tsc's command line run with Vue's language plugin on the
+2 # project's JavaScript TypeScript (peer `typescript: "*"` up to 2.x, `>=5.0.0` in 3.3).
+3 # What Forge asks of it (`--noEmit`, `--build`) is tsc's own command line, unchanged across the
+4 # covered releases:
+5 #
+6 # - 1.0.0 is the oldest covered: the first stable release (language-tools
+7 #   changelogs/CHANGELOG-v1.md, 1.0.0), Vue 3's type checker since; 0.x was the "Volar"
+8 #   preview. 1.0.0 already passes `--noEmit` and `--build` to tsc (verified on 1.0.0 with
+9 #   TypeScript 4.8.4). 2.0.0 is a broken npm release (its `index.js` is missing:
+10 #   `Cannot find module '../index.js'`); 2.0.1 runs.
+11 # - 3.0.0 (CHANGELOG.md, 3.0.0) and later: same command line (verified 3.0.0, 3.3.13).
+12 # - vue-tsc runs on TypeScript's JavaScript API: with TypeScript 7 (native, no `lib/tsc`) it
+13 #   crashes (`ERR_PACKAGE_PATH_NOT_EXPORTED: Package subpath './lib/tsc'`, vue-tsc 3.3.13);
+14 #   with TypeScript 6.0.3 it runs.
+15 # - Usage errors are tsc's: exit 1 and `error TS5023: Unknown compiler option`, or under
+16 #   `--build` `error TS5072: Unknown build option`, on stdout.
+17 #
+18 # VERSION: `vue-tsc --version` prints TypeScript's version (`Version 5.9.3`), not vue-tsc's;
+19 # no argument prints vue-tsc's own. The engine has to read it from the package
+20 # (node_modules/vue-tsc/package.json "version"): see vue-tsc.md.
+22 description: vue-tsc, the project's own
+23 source:
+24   - project
+25 packages: {npm: "vue-tsc"}
+26 versions:
+27   verified: "3.3.13"
+28   ranges:
+29     - from: "1.0.0"
+30       source: "vuejs/language-tools changelogs/CHANGELOG-v1.md 1.0.0 (first stable); CHANGELOG.md 3.0.0: unchanged ts
+31       ops:
+32         "typecheck": [--noEmit]
+33         "typecheck-build": [--build]
+34 operations:
+35   "typecheck": {rest: true}
+36   "typecheck-build": {rest: true}
+37 usage: {exit: [1], pattern: "^error TS(5023|5025|5072|5073|6044|6046): "}
+38 errors: {stream: stdout, lines: 'error TS[0-9]+'}
+39 diagnostics:
+40   lines:
+41     - {pattern: '^(?P<path>[^\s:(]+)\((?P<line>[0-9]+),(?P<column>[0-9]+)\)'}
+#### packs/typescript/vue/vue-cli/pack.yaml
+1 description: Vue CLI, in maintenance mode (the move to a Vite project scaffolded by create-vue).
+2 when:
+3   dep: {ecosystem: npm, name: ['@vue/cli-service', '@vue/cli']}
+4 migrations:
+5   - name: vite-from-vue-cli
+6     from: Vue CLI (@vue/cli-service, webpack)
+7     to: Vite (create-vue)
+8     when:
+9       dep: {ecosystem: npm, name: ['@vue/cli-service', '@vue/cli']}
+10     guide: |
+11       Vue CLI is in maintenance mode; Vue's tooling guide recommends starting Vite-powered projects with `create-vue`
+12       (`npm create vue@latest`). Scaffold a reference project with it, carry the app over to its Vite setup, and remo
+13       `@vue/cli-service` and the `@vue/cli-plugin-*` packages once the Vite build and the tests pass.
+14     sources:
+15       - "https://github.com/vuejs/vue-cli#readme"
+16       - "https://vuejs.org/guide/scaling-up/tooling.html"
+#### packs/typescript/vue/vuex/pack.yaml
+1 description: Vuex, replaced by Pinia as Vue's official store (the move).
+2 when:
+3   dep: {ecosystem: npm, name: vuex}
+4 migrations:
+5   - name: pinia-from-vuex
+6     from: Vuex 3 or 4
+7     to: Pinia
+8     when:
+9       dep: {ecosystem: npm, name: vuex}
+10     guide: |
+11       Pinia is now Vue's official state management library. Vuex 3 and 4 are maintained but unlikely to gain features
+12       Both can be installed together, so the move can go one module at a time.
+13       - Install Pinia (latest needs Vue 3.5; on Vue 2.7 use pinia 3.0, whose peer range still includes `vue ^2.7.0`).
+14       - Each Vuex module becomes a store; its namespace becomes the store id (camelCase helps `mapStores()`). Nested
+15         modules become their own stores and import each other.
+16       - `state` becomes a function; getters that only return state go away; other getters use `this`. Replace
+17         `rootState`/`rootGetters` with an import of the other store.
+18       - Actions drop the `context` argument and use `this`. Mutations go away: turn them into actions or assign on th
+19         store. A reset mutation becomes `$reset()` (option stores only).
+20       - Components: `useStore()` from vuex becomes the store's own `useXStore()`. Outside components, call it inside
+21         the function (e.g. inside a router guard), never at module top level.
+22     sources:
+23       - "https://vuex.vuejs.org/"
+24       - "https://pinia.vuejs.org/cookbook/migration-vuex.html"
+#### packs/typescript/xmldom/pack.yaml
+1 description: xmldom, no longer published under that name and with unfixed advisories (the move to @xmldom/xmldom).
+2 when:
+3   dep: {ecosystem: npm, name: xmldom}
+4 migrations:
+5   - name: xmldom-scoped
+6     from: xmldom (0.6.0 or older)
+7     to: "@xmldom/xmldom"
+8     when:
+9       dep: {ecosystem: npm, name: xmldom}
+10     guide: |
+11       Since 0.7.0 the project publishes only as `@xmldom/xmldom`; its maintainers can no longer publish `xmldom`.
+12       xmldom 0.6.0 and older carry 16 advisories with no fixed `xmldom` release (GHSA-crh6-fp67-6883, critical:
+13       multiple root nodes accepted; plus 2026 injection and DoS advisories). They are fixed only in @xmldom/xmldom
+14       0.8.15 / 0.9.12.
+15       - Replace `xmldom` with `@xmldom/xmldom` and change `require('xmldom')` / `from 'xmldom'` to the new name.
+16       - Read the CHANGELOG's BREAKING CHANGE entries for each minor you cross: 0.7.0 (namespaces, features),
+17         0.8.0 (line-break normalization), 0.9.0 (non-well-formed documents are a fatalError, `parseFromString` can
+18         return `undefined`, HTML rules need the `text/html` mimeType).
+19       - Parse untrusted XML only on a fixed release, and run the tests that parse real documents.
+20     sources:
+21       - "https://github.com/xmldom/xmldom#readme"
+22       - "https://github.com/xmldom/xmldom/blob/master/CHANGELOG.md"
+23       - "https://osv.dev/vulnerability/GHSA-crh6-fp67-6883"
+#### packs/typescript/xmldom/rules/no-xmldom-import.yaml
+1 description: "No new import of xmldom: 0.6.0 and older have 16 advisories with no fixed xmldom release (GHSA-crh6-fp67
+2 # api.osv.dev query npm/xmldom@0.6.0: 16 advisories, every one last_affected 0.6.0 for xmldom, fixed only in @xmldom/x
+3 scope: {language: typescript}
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         any:
+8           - {kind: import_statement, has: {field: source, regex: "^[\"']xmldom(/.*)?[\"']$"}}
+9           - kind: call_expression
+10             all:
+11               - has: {field: function, regex: "^(require|import)$"}
+12               - has: {field: arguments, has: {kind: string, regex: "^[\"']xmldom(/.*)?[\"']$"}}
+22   deps: [{ecosystem: npm, name: xmldom, version: 0.6.0}]
+#### packs/typescript/yarn/commands/yarn.yaml
+1 local: ["file:", "link:"]
+2 options:
+3   dir: [--cwd]
+4       # yarn alone installs (alone): from the lock as it is with one of these
+5   locked: [--immutable, --frozen-lockfile]
+6 managed_by: js.pm
+7 manager:
+8   fact: js.pm
+9   reason: "This project's packages are managed with yarn: `yarn install` (`yarn add <pkg>` to add one); installing wit
+10   detail: "`{command}` installs with {other}"
+11 subcommands:
+12   - sub: [add]
+13     does: add
+14     options:
+15       value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --ca
+16       elsewhere: [-g, --global]
+17   - sub: [install, i]
+18     does: sync
+19     options:
+20       value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --ca
+21       elsewhere: [-g, --global]
+22       locked: [--immutable, --frozen-lockfile]
+23   - sub: [up, upgrade, remove]
+24     does: change
+25     options:
+26       value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --ca
+27       elsewhere: [-g, --global]
+28   - sub: ["global add"]
+29     does: add
+30     options:
+31       value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --ca
+32       elsewhere: [-g, --global]
+33     elsewhere: true
+34   - sub: [exec]
+35     does: run
+36     options:
+37       value: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
+38       package: [-p, --package, -c, --call]
+39   - sub: [dlx]
+40     does: exec
+41     options:
+42       value: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
+43       package: [-p, --package, -c, --call]
+44     exec: {always: true}
+45   - sub: [create]
+46     does: create
+47     options:
+48       value: [-w, --workspace, --scope, --init-module]
+49     exec: {always: true, initializer: {name: "create-{name}", scope: "@{scope}/create", scoped: "@{scope}/create-{nam
+50   - sub: [run, run-script]
+51     does: run
+52   - sub: [rm, uninstall, un, update, test, t, start, init, list, ls, why, outdated, audit, publish, pack, link, unlin
+53 bins: true
+54 alone: {does: sync, options: [--immutable, --frozen-lockfile]}
+#### packs/typescript/yarn/data/locks.yaml
+1 # What forge_lock <tool> (and forge_lock alone) read of this package manager (§6.4, §10.5): its lock files
+2 # (in the order it reads them), the one it creates, the manifest the lock derives from, and the
+3 # command that writes it, said to the agent; for forge_lock alone (typescript/lockfile-updated), the rank its lock is
+4 # looked for in, the install that updates it and the rule that keeps it in sync itself; how it
+5 # runs a package's command (`exec`, which texts name as `{locks[js.pm].exec}`). A
+6 # project's .forge/builtins/lock.yaml replaces a key.
+7 yarn:
+8   files: [yarn.lock]
+9   default: yarn.lock
+10   manifest: package.json
+11   command: yarn install --mode=update-lockfile
+12   rank: 3
+13   install: yarn install
+14   exec: yarn
+15   kept_by: typescript/yarn/lock-sync
+#### packs/typescript/yarn/ecosystem.yaml
+1 signals:
+2   js.pm:
+3     - {rank: 22, value: yarn, when: {files: [yarn.lock]}}
+4     - {rank: 32, value: yarn, when: {files: {globs: [yarn.lock], in: [project]}}}
+5     - {rank: 41, value: yarn, when: {files: [.yarnrc.yml]}}
+6     - {rank: 51, value: yarn, when: {files: {globs: [.yarnrc.yml], in: [project]}}}
+7   js.yarn:
+8     - rank: 10
+9       value: berry
+10       when:
+11         any:
+13           - dep: {source: package-manager, name: yarn, version: ">=2", in: [unit, project]}
+14         facts: {js.pm: yarn}
+15     - {rank: 20, value: classic, when: {facts: {js.pm: yarn}}}
+16 locks:
+17   - {rank: 30, ecosystem: npm, lock: yarn.lock, reader: yarn-lock}
+18 environments:
+19   # Yarn 2 and later link with Plug'n'Play unless .yarnrc.yml says otherwise: no node_modules/.bin
+20   # ("the PnP installs don't generate [it] at all", yarnpkg.com/migration/pnp); the project's
+21   # tools run through Yarn, from the workspace that declares them (yarnpkg.com/cli/run)
+22   - ecosystem: npm
+23     manager: yarn
+24     when:
+25       all:
+26         - facts: {js.yarn: berry}
+27         - not: {key: {file: .yarnrc.yml, at: nodeLinker, equals: node-modules}}
+28         - not: {key: {file: .yarnrc.yml, at: nodeLinker, equals: pnpm}}
+29     launch: [yarn, run, "{tool}"]
+#### packs/typescript/yarn/pack.yaml
+1 description: Yarn is the package manager (Berry, 2 and later, gets the checks; Yarn 1 is pointed to Berry).
+2 when:
+3   # any Yarn: Yarn 1 (classic) gets the norm and the move to Berry
+4   facts: {js.pm: yarn}
+5 norms:
+6   - text: |
+7       Yarn (Berry) is the package manager: `yarn add`, `yarn install`; npm, pnpm and bun installs ask.
+8     when:
+9       facts: {js.yarn: berry}
+10   - text: |
+11       Yarn 1 (classic) is the package manager: `yarn add`, `yarn install`; npm, pnpm and bun installs ask.
+12     when:
+13       facts: {js.yarn: classic}
+14 migrations:
+15   - name: yarn-berry
+16     from: Yarn 1 (classic)
+17     to: Yarn Berry (Yarn 4)
+18     when:
+19       facts: {js.yarn: classic}
+20     guide: |
+21       Yarn 1 only gets security fixes. With Node 18+, once for the whole project: `corepack enable`,
+22       `yarn set version berry`, convert `.npmrc`/`.yarnrc` into `.yarnrc.yml`, then `yarn install` (migrates the lock
+23       - `.yarnrc.yml` is the only config read (not `.npmrc`): registry `npmRegistryServer`, token `npmAuthToken`;
+24         `nodeLinker: node-modules` keeps a node_modules install (Plug'n'Play is the default).
+25       - CI: `--frozen-lockfile` is `--immutable`.
+26       - Custom `pre*`/`post*` scripts no longer run: call them (`"start": "yarn prestart && …"`).
+27       - `yarn global` is gone (use `yarn dlx`); `nohoist` becomes `nmHoistingLimits` in `.yarnrc.yml`; drop `bundleDe
+28     sources:
+29       - "https://yarnpkg.com/migration/guide"
+30       - "https://github.com/yarnpkg/yarn"
+#### packs/typescript/yarn/rules/lock-sync.yaml
+1 description: "yarn.lock matches the package.json files; a stale lock is updated with yarn install --mode=update-lockfi
+2 # a workspace member's lock is its project root's (03.23): judged there, with the members' manifests
+3 when:
+4   facts: {js.yarn: berry}
+5   not: {unit: member}
+6 enforce:
+7   # Forge keeps the lock in sync (forge_lock relocks a stale one; §10.5), after the lint
+8   # stage's new-dependency checks
+9   - run:
+10       phase: codegen
+11       whole: {function: lock-sync, with: {tool: yarn}}
+12       when_changed: ["**/package.json", "yarn.lock", ".yarnrc.yml"]
+14   # a stale lock needs the package manager: crates/forge-cli/tests/check.rs::the_js_lock_is_kept_in_sync
+22     # a lock the project never had is setup (forge apply), not the change's
+#### packs/typescript/yarn/rules/release-age.yaml
+1 description: "Yarn installs only versions published at least 3 days ago (.yarnrc.yml npmMinimalAgeGate, in minutes, 43
+2 when:
+3   facts: {js.yarn: berry}
+4 enforce:
+5   - keys:
+6       files: [file: .yarnrc.yml]
+7       assert:
+8       # a duration such as 7d from Yarn 4.11
+9         - {key: npmMinimalAgeGate, op: at-least, at_least: cooldown, unit: minutes, durations: true, says: "{key} is {
+10         - file: package.json
+11           key: ["devEngines.packageManager[name=yarn].version", packageManager]
+12           op: version-at-least
+13           version: "4.10.0"
+14           pattern: '^(?:yarn@)?([^a-z+][^+]*)'
+15           says: "yarn is required as {pins}; require yarn >= 4.10 (packageManager \"yarn@4.10.0\" or later): older Ya
+26     # already missing before the change: the project's setup, not the change's
+#### packs/typescript/yarn/rules/scripts-ratchet.yaml
+1 description: "Install scripts stay a decision of the user: .yarnrc.yml enableScripts is not turned on (Yarn 4 defaults
+2 hint: Restore it, or ask the user to accept this change.
+3 when:
+4   facts: {js.yarn: berry}
+5 enforce:
+6   - keys:
+7       files: [file: .yarnrc.yml]
+8       absent: empty
+9       assert:
+10         - {key: enableScripts, op: stays-off, value: true, says: "enableScripts: true runs every dependency's install
+11   - keys:
+12       files: [file: "**/package.json"]
+13       absent: empty
+14       assert:
+15         - {key: "dependenciesMeta.*.built", op: stays-off, value: true, says: "dependenciesMeta lets {1} build (built
+#### packs/typescript/yarn/setups/environment/setup.yaml
+1 # The project's environment, made from its lock by yarn's sync (which never changes the lock) where this
+2 # machine has none: the type checks run only in it (python/typecheck, typescript/typecheck), and the project's
+3 # own tools come from it. A workspace has one lock, at its root. Without a lock nothing is proposed: forge status
+4 # says no environment was found and which rules do not run. Yarn 1 (classic) is no release yarn's tool file
+5 # drives: nothing is proposed there (its move to Berry is).
+6 title: yarn environment
+7 order: 5
+8 when:
+9   facts: {js.yarn: berry}
+10   files: {globs: [yarn.lock], in: [unit, project]}
+11   not: {environment: npm}
+12 actions:
+13   - operation: {tool: yarn, op: sync}
+14     what: create the project's environment from its lock
+15     why: the type checks and the project's own tools run in it
+16     failed: install the project's dependencies from its lock with yarn yourself
+#### packs/typescript/yarn/setups/setup/setup.yaml
+1 # Yarn's cooldown (typescript/yarn/release-age: .yarnrc.yml's npmMinimalAgeGate, in minutes),
+2 # only where package.json pins Yarn 4.10 or later: an older Yarn rejects a setting it does not
+3 # know. A yarn.lock where there is none (typescript/yarn/lock-sync).
+4 title: yarn
+5 order: 20
+6 actions:
+7   - when:
+8       rules: [typescript/yarn/release-age]
+9       dep: {source: package-manager, name: yarn, version: ">=4.10.0"}
+10     yaml: {file: .yarnrc.yml, key: npmMinimalAgeGate, value: 10080}
+11     what: add yarn's cooldown to {files}
+12     why: yarn then installs only versions published at least 7 days ago
+13   - when:
+14       rules: [typescript/yarn/lock-sync]
+15       files: [package.json]
+16       not:
+17         files: [yarn.lock]
+18     operation: {tool: yarn, op: lock}
+19     what: create yarn.lock with `yarn install --mode=update-lockfile`
+20     failed: run it yourself once package.json resolves
+#### packs/typescript/yarn/tools/yarn.yaml
+1 # Yarn (Berry, 2 and later), the project's package manager, found on PATH (§16). Yarn 1 is
+2 # another tool: forge_has_tool treats it as absent, so no range
+3 # covers 0.x/1.x. Forge asks two things of it, for `typescript/yarn/lock-sync`: is yarn.lock in
+4 # sync with the package.json files (`lock-check`), and bring it in sync (`lock`), without running
+5 # the packages' build scripts; and `sync`: make the install what yarn.lock says, never changing
+6 # the lock. The
+7 # scripts-ratchet check reads files (a keys target) and never runs Yarn. What changed between
+8 # releases, for that (yarnpkg/berry CHANGELOG.md):
+9 #
+10 # - 2.0.0: `--immutable` (the new name of `--frozen-lockfile`) fails when the install would
+11 #   change the lock file ("will now properly report when the lockfile would be changed because
+12 #   of entry removals"). But there is no way to skip build scripts: `install --immutable` alone
+13 #   runs every dependency's postinstall, so 2.0.0 to 2.3.x cannot lock-check (2.3.3:
+14 #   `Unknown Syntax Error: Unsupported option name ("--skip-builds").`).
+15 # - 2.4.0 added `--skip-builds` ("A new `--skip-builds` option on `yarn install` will let you
+16 #   skip the build scripts without impacting the generated Yarn artifacts").
+17 # - 3.0.0 renamed it ("The `--skip-builds` flag from `yarn install` got renamed into
+18 #   `--mode=skip-build`"): 2.4.x rejects `--mode=skip-build` (`Invalid option name`), 3.0.0
+19 #   rejects `--skip-builds` (`Unsupported option name`).
+20 # - `lock`: `install --mode=update-lockfile` (3.0.0: "skip the link step altogether, and only
+21 #   fetch packages that are missing from the lockfile") writes yarn.lock and links nothing, so no
+22 #   build script runs. Verified with @yarnpkg/cli-dist 3.0.0 and 4.12.0 (an added dependency
+23 #   lands in the lock, no node_modules, no postinstall); 2.4.2 rejects it (prints the usage).
+24 # - `sync`: `install --immutable` on every covered release (2.0.0, above; `yarn install --help`:
+25 #   "Yarn will abort with an error exit code if the lockfile was to be modified"). It is a real
+26 #   install: build scripts run. Yarn 1's equivalent, `install --frozen-lockfile`, is not here: no
+27 #   range covers Yarn 1 (see the top).
+28 # - Nothing since changes the invocation (4.0.0, 4.18.1 verified).
+29 #
+30 # Usage error: exit 1 and clipanion's `Unknown Syntax Error: …` (unknown option, which 3.x/4.x
+31 # report as `Command not found; did you mean one of:`) or `Usage Error: …` (bad value: `Invalid
+32 # value for --mode`). Yarn colours these even when piped (`ESC[31mESC[1mUnknown Syntax
+33 # ErrorESC[22mESC[39m:`), so the pattern is not anchored and stops before the colon.
+35 description: Yarn, the project's package manager, from PATH, else Forge's pin
+36 label: "yarn 2 or later"
+37 source:
+38   - path
+39   - pinned
+40 provision:
+41   # on the agent's PATH only where the project uses it itself (06.101): the project's package manager
+42   expose:
+43     when: {facts: {js.pm: yarn}}
+44   version: 4.18.1
+45   package:
+46     from: npm
+47     name: '@yarnpkg/cli-dist'
+48     binary: yarn
+49 version: {uncovered: absent}
+50 versions:
+51   verified: "4.18.1"
+52   ranges:
+53     - from: "2.0.0"
+54       to: "2.4.0"
+55       source: "yarnpkg/berry CHANGELOG.md 2.4.0 (--skip-builds is new: before, an immutable install runs build script
+56       ops:
+57         "lock":
+58         "lock-check":
+59         "sync": [install, --immutable]
+60     - from: "2.4.0"
+61       to: "3.0.0"
+62       source: "yarnpkg/berry CHANGELOG.md 2.4.0 (new --skip-builds option on yarn install)"
+63       ops:
+64         "lock":
+65         "lock-check": [install, --immutable, --skip-builds]
+66         "sync": [install, --immutable]
+67     - from: "3.0.0"
+68       source: "yarnpkg/berry CHANGELOG.md 3.0.0 (--skip-builds renamed into --mode=skip-build; --mode=update-lockfile
+69       ops:
+70         "lock": [install, --mode=update-lockfile]
+71         "lock-check": [install, --immutable, --mode=skip-build]
+72         "sync": [install, --immutable]
+73 operations:
+74   "lock": {rest: true}
+75   "lock-check": {rest: true}
+76   "sync": {rest: true}
+77 usage: {exit: [1], pattern: "(Unknown Syntax Error|Usage Error)"}
+78 errors: {stream: stdout, lines: '(Usage Error|YN[0-9]{4}.*Error|Internal Error)'}
+#### packs/typescript/zod/pack.yaml
+1 description: Zod validation at boundaries.
+2 when:
+3   dep: {ecosystem: npm, name: zod}
+4 norms:
+5   - text: |
+6       Zod validates untrusted input at boundaries; types derive from schemas with `z.infer<typeof Schema>`.
+7   - text: |
+8       Zod 4: string formats are top-level (`z.email()`, `z.uuid()`, `z.url()`, `z.iso.datetime()`), not `z.string().em
+9     when:
+10       dep: {ecosystem: npm, name: zod, version: '>=4.0.0'}
+11   - text: |
+12       Zod 4: custom messages use the single `error` parameter (not `message`, `required_error`, `invalid_type_error` 
+13     when:
+14       dep: {ecosystem: npm, name: zod, version: '>=4.0.0'}
+15   - text: |
+16       Zod 4: object strictness is `z.strictObject()` and `z.looseObject()`; errors are read with `error.issues`, `z.t
+17     when:
+18       dep: {ecosystem: npm, name: zod, version: '>=4.0.0'}
+#### packs/typescript/zod/rules/error-param.yaml
+1 description: Zod 4 custom messages use the single error parameter ({ error }), not message, required_error, invalid_ty
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: pair
+7         has: {field: key, regex: "^[\"']?(message|required_error|invalid_type_error|errorMap)[\"']?$"}
+8         inside:
+9           kind: object
+10           inside:
+11             kind: arguments
+12             inside:
+13               kind: call_expression
+14               has: {field: function, regex: "^z\\."}
+15 when:
+16   dep: {ecosystem: npm, name: zod, version: '>=4.0.0'}
+18   match: [files: {example.ts: "const S = z.string().min(5, { message: \"too short\" });"}, files: {example.ts: "const
+19   no_match: [files: {example.ts: "const S = z.string().min(5, { error: \"too short\" });"}, files: {example.ts: "cons
+20   deps: [{ecosystem: npm, name: zod, version: 4.0.0}]
+#### packs/typescript/zod/rules/function-input-output.yaml
+1 description: "Zod 4 function schemas take their arguments and result in one call, z.function({ input: [z.string()], ou
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         has:
+8           field: function
+9           kind: member_expression
+10           all:
+11             - has: {field: property, regex: "^(args|returns)$"}
+12             - has: {field: object, pattern: $F}
+13     # the receiver is a Zod 4 function schema
+14       where:
+15         F: {type: {module: zod/v4, name: ZodFunction}}
+16 when:
+17   dep: {ecosystem: npm, name: zod, version: '>=4.0.0'}
+29   deps: [{ecosystem: npm, name: zod, version: "4.1.12"}]
+#### packs/typescript/zod/rules/no-coerce-boolean.yaml
+1 description: "No z.coerce.boolean(): it applies Boolean(), so every non-empty string, \"false\" and \"0\" included, pa
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - pattern: $CALL
+9           - has:
+10               field: function
+11               kind: member_expression
+12               all:
+13                 - has: {field: property, regex: "^boolean$"}
+14                 - has: {field: object, kind: member_expression, has: {field: property, regex: "^coerce$"}}
+15     # the call builds a Zod schema (Zod 3's ZodBoolean, Zod 4's ZodCoercedBoolean), not a
+16     # project helper that happens to be called coerce.boolean()
+17       where:
+18         CALL: {type: {package: zod}}
+32   deps: [{ecosystem: npm, name: zod, version: "4.1.12"}]
+#### packs/typescript/zod/rules/no-deep-partial.yaml
+1 description: Zod 4 has no .deepPartial(). Make the nested fields optional where they are declared, or apply .partial()
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         has:
+8           field: function
+9           kind: member_expression
+10           all:
+11             - has: {field: property, regex: "^deepPartial$"}
+12             - has: {field: object, pattern: $S}
+13     # the receiver is a Zod 4 object schema, not a project helper with a deepPartial() method
+14       where:
+15         S: {type: {module: zod/v4, name: ZodObject}}
+16 when:
+17   dep: {ecosystem: npm, name: zod, version: '>=4.0.0'}
+29   deps: [{ecosystem: npm, name: zod, version: "4.1.12"}]
+#### packs/typescript/zod/rules/no-loose-request-schema.yaml
+1 description: "A Zod schema that parses request input (a JSON or form body, search params) keeps unknown keys (.passthr
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       utils:
+7       # a read of the request: await req.json() / req.formData() (of a Request, not a fetch Response), x.body, x.query
+8         request-read:
+9           any:
+10             - kind: await_expression
+11               has: {kind: call_expression, has: {field: function, kind: member_expression, all: [has: {field: propert
+12             - kind: member_expression
+13               has: {field: property, regex: "^(body|query|searchParams)$"}
+14             - {kind: identifier, regex: "^searchParams$"}
+15           # Object.fromEntries(formData): bound only there, since a binding is type-checked after the match
+16             - kind: call_expression
+17               all:
+18                 - has: {field: function, regex: "^Object\\.fromEntries$"}
+19                 - has: {field: arguments, has: {nthChild: 1, kind: identifier, pattern: $FD}}
+20       # request input, or a variable declared from it in the same file
+21         from-request:
+22           any:
+23             - matches: request-read
+24             - has: {stopBy: end, matches: request-read}
+25             - kind: identifier
+26               pattern: $I
+27               inside:
+28                 stopBy: end
+29                 kind: program
+30                 has:
+31                   stopBy: end
+32                   kind: variable_declarator
+33                   all:
+34                     - has: {field: name, kind: identifier, pattern: $I}
+35                     - has: {field: value, any: [matches: request-read, has: {stopBy: end, matches: request-read}]}
+36       # schema.parse(<request input>), and the safe / async forms
+37         parses-request:
+38           kind: call_expression
+39           all:
+40             - has: {field: function, kind: member_expression, has: {field: property, regex: "^(parse|safeParse|parseA
+41             - has: {field: arguments, has: {nthChild: 1, matches: from-request}}
+42       rule:
+43         kind: call_expression
+44         all:
+45           - pattern: $CALL
+46           - has:
+47               field: function
+48               kind: member_expression
+49               has: {field: property, regex: "^(passthrough|catchall|looseObject)$"}
+50           - any:
+51             # z.object({…}).passthrough().parse(await req.json())
+52               - inside: {stopBy: end, matches: parses-request}
+53             # const Body = z.looseObject({…}); … Body.parse(await req.json())
+54               - inside:
+55                   stopBy: end
+56                   kind: variable_declarator
+57                   all:
+58                     - has: {field: name, kind: identifier, pattern: $N}
+59                     - inside:
+60                         stopBy: end
+61                         kind: program
+62                         has:
+63                           stopBy: end
+64                           matches: parses-request
+65                           has: {field: function, has: {field: object, pattern: $N}}
+66     # the call builds a Zod schema; Request and FormData are the platform's
+67       where:
+68         CALL: {type: {package: zod}}
+69         R: {type: {package: [typescript, undici-types], name: Request}}
+70         FD: {type: {package: [typescript, undici-types], name: FormData}}
+88   deps: [{ecosystem: npm, name: zod, version: "4.1.12"}, {ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+#### packs/typescript/zod/rules/record-key-value.yaml
+1 description: "Zod 4's z.record() takes the key schema and the value schema, z.record(z.string(), z.number()); the one-
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - has: {field: function, pattern: $F}
+9           - has: {field: arguments, kind: arguments, not: {has: {nthChild: 2}}}
+10     # the callee is Zod 4's record(), however it was imported
+11       where:
+12         F: {declared: {module: zod/v4, name: record}}
+13 when:
+14   dep: {ecosystem: npm, name: zod, version: '>=4.0.0'}
+28   deps: [{ecosystem: npm, name: zod, version: "4.1.12"}]
+#### packs/typescript/zod/rules/v4-string-formats.yaml
+1 description: Zod 4 string formats are top-level (z.email(), z.uuid(), z.iso.datetime()), not z.string().email().
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         has:
+8           field: function
+9           kind: member_expression
+10           all:
+11             - has: {field: property, regex: "^(email|uuid|guid|url|cuid|cuid2|ulid|ipv4|ipv6|ip|datetime|date|time|du
+12             - has: {field: object, pattern: $S}
+13     # The receiver is a Zod 4 string schema by its type (§15.1), however it was built or
+14     # imported (z, a namespace import, a variable, a parameter); not an object of the
+15     # project's with an email() method, nor Zod 3's ZodString.
+16       where:
+17         S: {type: {module: zod/v4, name: ZodString}}
+39   deps: [{ecosystem: npm, name: zod, version: "4.1.12"}]

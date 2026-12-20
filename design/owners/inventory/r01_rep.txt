@@ -1,0 +1,532 @@
+33 8 'Option::is_none'
+     crates/forge-apply/src/record.rs:161
+     crates/forge-apply/src/record.rs:163
+     crates/forge-apply/src/record.rs:165
+     crates/forge-apply/src/record.rs:199
+     crates/forge-apply/src/record.rs:201
+     crates/forge-apply/src/record.rs:221
+     crates/forge-apply/src/record.rs:223
+     crates/forge-app/src/report/mod.rs:78
+     crates/forge-app/src/report/mod.rs:81
+     crates/forge-app/src/report/mod.rs:105
+     crates/forge-app/src/report/mod.rs:108
+     crates/forge-app/src/report/mod.rs:209
+     crates/forge-app/src/report/mod.rs:267
+     crates/forge-app/src/report/mod.rs:281
+     crates/forge-app/src/report/mod.rs:297
+     crates/forge-app/src/hook/notes.rs:26
+     crates/forge-services/src/types/mod.rs:32
+     crates/forge-services/src/types/mod.rs:48
+     crates/forge-services/src/types/mod.rs:155
+     crates/forge-services/src/types/mod.rs:158
+     crates/forge-services/src/types/mod.rs:161
+     crates/forge-services/src/types/mod.rs:164
+     crates/forge-services/src/types/mod.rs:167
+     crates/forge-services/src/types/mod.rs:170
+     crates/forge-core/src/output.rs:282
+     crates/forge-sdk/src/action.rs:467
+     crates/forge-sdk/src/types.rs:41
+     crates/forge-sdk/src/types.rs:44
+     crates/forge-sdk/src/types.rs:47
+     crates/forge-sdk/src/types.rs:267
+     crates/forge-sdk/src/types.rs:363
+     crates/forge-capabilities/src/digest.rs:37
+     crates/forge-capabilities/src/digest.rs:47
+13 9 ', rename_all = '
+     crates/forge-services/src/control.rs:15
+     crates/forge-services/src/lifecycle.rs:18
+     crates/forge-app/src/report/mod.rs:41
+     crates/forge-app/src/hook/review.rs:120
+     crates/forge-app/src/hook/store.rs:35
+     crates/forge-app/src/hook/store.rs:53
+     crates/forge-app/src/hook/turn.rs:91
+     crates/forge-app/src/hook/turn.rs:150
+     crates/forge-services/src/types/mod.rs:41
+     crates/forge-sdk/src/action.rs:69
+     crates/forge-sdk/src/action.rs:88
+     crates/forge-sdk/src/action.rs:220
+     crates/forge-sdk/src/setup.rs:40
+10 4 '].as_str().unwrap_or('
+     crates/forge-sdk/src/lsp.rs:84
+     crates/forge-ecosystems/src/python/types.rs:414
+     crates/forge-ecosystems/src/python/types.rs:418
+     crates/forge-ecosystems/src/typescript/types.rs:103
+     crates/forge-ecosystems/src/typescript/types.rs:135
+     crates/forge-ecosystems/src/typescript/tsserver.rs:36
+     crates/forge-ecosystems/src/typescript/tsserver.rs:170
+     crates/forge-ecosystems/src/typescript/tsserver.rs:199
+     crates/forge-ecosystems/src/typescript/tsserver.rs:201
+     crates/forge-ecosystems/src/typescript/tsserver.rs:219
+5 3 'one field per command-line flag (11 Formats)'
+     crates/forge-app/src/remove.rs:18
+     crates/forge-app/src/apply/mod.rs:28
+     crates/forge-cli/src/cli.rs:99
+     crates/forge-cli/src/cli.rs:148
+     crates/forge-cli/src/cli.rs:165
+5 4 ').and_then(Value::as_str).unwrap_or('
+     crates/forge-ecosystems/src/lsp.rs:328
+     crates/forge-app/src/host/transcript.rs:48
+     crates/forge-sdk/src/types.rs:519
+     crates/forge-ecosystems/src/typescript/mod.rs:78
+     crates/forge-ecosystems/src/typescript/mod.rs:150
+5 1 'crate::wire::one_or_many'
+     crates/forge-packs/src/model/items.rs:186
+     crates/forge-packs/src/model/items.rs:190
+     crates/forge-packs/src/model/items.rs:205
+     crates/forge-packs/src/model/items.rs:209
+     crates/forge-packs/src/model/items.rs:213
+4 3 'cannot read {}: {source}'
+     crates/forge-apply/src/actual.rs:11
+     crates/forge-launcher/src/pin.rs:22
+     crates/forge-capabilities/src/error.rs:31
+     crates/forge-capabilities/src/error.rs:76
+4 1 'BTreeMap::is_empty'
+     crates/forge-apply/src/record.rs:167
+     crates/forge-apply/src/record.rs:169
+     crates/forge-apply/src/record.rs:171
+     crates/forge-apply/src/record.rs:173
+4 3 ').and_then(Value::as_str) == Some('
+     crates/forge-app/src/host/transcript.rs:19
+     crates/forge-app/src/host/transcript.rs:24
+     crates/forge-ecosystems/src/python/types.rs:28
+     crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:87
+4 1 ', Matcher::None, '
+     crates/forge-app/src/host/hooks.rs:71
+     crates/forge-app/src/host/hooks.rs:72
+     crates/forge-app/src/host/hooks.rs:73
+     crates/forge-app/src/host/hooks.rs:78
+4 3 'unreadable request: {e}'
+     crates/forge-services/src/types/client.rs:240
+     crates/forge-services/src/types/client.rs:246
+     crates/forge-services/src/types/service/connections.rs:174
+     crates/forge-cli/src/internal.rs:45
+4 4 'cannot write {}: {source}'
+     crates/forge-core/src/fs.rs:10
+     crates/forge-launcher/src/download.rs:56
+     crates/forge-capabilities/src/error.rs:85
+     crates/forge-core/src/world/http.rs:50
+4 4 '^[a-z][a-z0-9-]*$'
+     crates/forge-packs/src/wire/policy.rs:35
+     crates/forge-packs/src/wire/pack.rs:68
+     crates/forge-packs/src/wire/setup.rs:43
+     crates/forge-packs/src/model/guard.rs:290
+3 2 '{label} did not start: {why}'
+     crates/forge-services/src/error.rs:24
+     crates/forge-services/src/types/service/mod.rs:200
+     crates/forge-services/src/types/service/mod.rs:205
+3 3 'textDocument/diagnostic'
+     crates/forge-ecosystems/src/lsp.rs:83
+     crates/forge-sdk/src/lsp.rs:207
+     crates/forge-packs/src/model/support.rs:243
+3 1 'permissionDecisionReason'
+     crates/forge-app/src/host/wire.rs:265
+     crates/forge-app/src/host/wire.rs:266
+     crates/forge-app/src/host/wire.rs:267
+3 3 'its condition does not hold'
+     crates/forge-app/src/report/sources/rules.rs:243
+     crates/forge-app/src/report/sources/mod.rs:131
+     crates/forge-app/src/report/sources/machine.rs:98
+3 2 'cannot create its directory'
+     crates/forge-core/src/release.rs:54
+     crates/forge-core/src/release.rs:63
+     crates/forge-tools/src/provision.rs:534
+3 2 '--exclude-standard'
+     crates/forge-check/src/base_tree.rs:191
+     crates/forge-core/src/world/git.rs:183
+     crates/forge-core/src/world/git.rs:184
+3 2 'devDependencies'
+     crates/forge-ecosystems/src/typescript/mod.rs:146
+     crates/forge-ecosystems/src/typescript/mod.rs:202
+     crates/forge-extensions/src/supply_chain/new_deps/npm.rs:12
+3 2 'optionalDependencies'
+     crates/forge-ecosystems/src/typescript/mod.rs:146
+     crates/forge-ecosystems/src/typescript/mod.rs:202
+     crates/forge-extensions/src/supply_chain/new_deps/npm.rs:12
+3 1 ').join(format!('
+     crates/forge-core/src/world/home.rs:89
+     crates/forge-core/src/world/home.rs:94
+     crates/forge-core/src/world/home.rs:213
+3 1 'Option<crate::wire::OneOrMany<String>>'
+     crates/forge-packs/src/model/items.rs:206
+     crates/forge-packs/src/model/items.rs:210
+     crates/forge-packs/src/model/items.rs:214
+3 1 'variable_assignment'
+     crates/forge-guard/src/line/walk.rs:155
+     crates/forge-guard/src/line/walk.rs:224
+     crates/forge-guard/src/line/walk.rs:253
+3 1 '{}: lock-sync: {e}'
+     crates/forge-check/src/functions/locks.rs:58
+     crates/forge-check/src/functions/locks.rs:87
+     crates/forge-check/src/functions/locks.rs:92
+3 1 'include {path} (the tool file names no including key)'
+     crates/forge-tools/src/config/dialect.rs:244
+     crates/forge-tools/src/config/dialect.rs:348
+     crates/forge-tools/src/config/dialect.rs:441
+3 1 '/versions/ranges'
+     crates/forge-packs/src/load/support/versions.rs:68
+     crates/forge-packs/src/load/support/versions.rs:125
+     crates/forge-packs/src/load/support/versions.rs:170
+3 2 '/scope/language'
+     crates/forge-packs/src/load/items/catalogue.rs:30
+     crates/forge-packs/src/load/items/catalogue.rs:47
+     crates/forge-packs/src/load/items/rule.rs:123
+2 1 '{} cannot be audited'
+     crates/forge-app/src/audit.rs:86
+     crates/forge-app/src/audit.rs:89
+2 2 'cancelled; nothing written'
+     crates/forge-app/src/writing.rs:54
+     crates/forge-app/src/apply/mod.rs:96
+2 2 'stdout is closed'
+     crates/forge-app/src/port.rs:14
+     crates/forge-app/src/exit.rs:44
+2 1 '{path} could not be read'
+     crates/forge-app/src/catalogue.rs:91
+     crates/forge-app/src/catalogue.rs:104
+2 2 'export PATH={}:$PATH'
+     crates/forge-app/src/activate.rs:38
+     crates/forge-app/src/hook/decide/events.rs:62
+2 2 'git is not installed'
+     crates/forge-app/src/exit.rs:53
+     crates/forge-core/src/world/git.rs:18
+2 2 'cannot find a home directory: set HOME or FORGE_HOME to an absolute path'
+     crates/forge-app/src/exit.rs:86
+     crates/forge-core/src/world/home.rs:19
+2 2 'No capability named \\"{name}\\" is available here.'
+     crates/forge-app/src/capability.rs:39
+     crates/forge-capabilities/src/use_cmd.rs:8
+2 2 'an unreadable version'
+     crates/forge-model/src/ports.rs:207
+     crates/forge-model/src/deps.rs:42
+2 2 '{name} {version}'
+     crates/forge-model/src/eval.rs:202
+     crates/forge-sdk/src/lsp.rs:85
+2 2 'compose-services'
+     crates/forge-extensions/src/lib.rs:79
+     crates/forge-extensions/src/docker/compose/services.rs:17
+2 1 ', key.segments().join('
+     crates/forge-apply/src/change.rs:96
+     crates/forge-apply/src/change.rs:97
+2 1 ').or_else(|| l.get('
+     crates/forge-ecosystems/src/lsp.rs:156
+     crates/forge-ecosystems/src/lsp.rs:160
+2 2 ").split('\\n').collect::<Vec<_>>().join("
+     crates/forge-ecosystems/src/lsp.rs:328
+     crates/forge-ecosystems/src/typescript/tsserver.rs:170
+2 2 "add forge's include to {}"
+     crates/forge-app/src/apply/round.rs:91
+     crates/forge-app/src/report/sources/machine.rs:120
+2 2 ') } else { format!('
+     crates/forge-app/src/apply/round.rs:136
+     crates/forge-extensions/src/typescript/test_runners/edit.rs:72
+2 1 ', Matcher::Fixed('
+     crates/forge-app/src/host/hooks.rs:52
+     crates/forge-app/src/host/hooks.rs:77
+2 2 'UserPromptSubmit'
+     crates/forge-app/src/host/hooks.rs:53
+     crates/forge-app/src/hook/event.rs:21
+2 2 'PostToolUseFailure'
+     crates/forge-app/src/host/hooks.rs:70
+     crates/forge-app/src/host/wire.rs:188
+2 2 'PermissionRequest'
+     crates/forge-app/src/host/hooks.rs:74
+     crates/forge-app/src/hook/event.rs:39
+2 1 ', Matcher::Fixed(REVIEWER), '
+     crates/forge-app/src/host/hooks.rs:75
+     crates/forge-app/src/host/hooks.rs:76
+2 2 ").replace('\\'', "
+     crates/forge-app/src/host/hooks.rs:130
+     crates/forge-check/src/functions/tests.rs:91
+2 1 '.into(), json!('
+     crates/forge-app/src/host/hooks.rs:151
+     crates/forge-app/src/host/hooks.rs:160
+2 1 ').or_else(|| text(input, '
+     crates/forge-app/src/host/wire.rs:107
+     crates/forge-app/src/host/wire.rs:109
+2 1 'hookSpecificOutput'
+     crates/forge-app/src/host/wire.rs:259
+     crates/forge-app/src/host/wire.rs:281
+2 2 '.forge-installed'
+     crates/forge-app/src/pack/install.rs:27
+     crates/forge-tools/src/provision.rs:39
+2 1 "the ecosystem {id} gives no install and environment: the case's tests.deps cannot be installed"
+     crates/forge-app/src/pack/install.rs:115
+     crates/forge-app/src/pack/install.rs:120
+2 2 'Forge has no tool {tool}'
+     crates/forge-app/src/pack/install.rs:141
+     crates/forge-tools/src/resolve.rs:192
+2 2 '--untracked-files=all'
+     crates/forge-app/src/hook/snapshot.rs:55
+     crates/forge-core/src/world/git.rs:211
+2 2 'core.quotePath=false'
+     crates/forge-app/src/hook/snapshot.rs:188
+     crates/forge-core/src/world/git.rs:99
+2 2 'maintenance.auto=false'
+     crates/forge-app/src/hook/snapshot.rs:188
+     crates/forge-core/src/world/git.rs:99
+2 2 'GIT_OPTIONAL_LOCKS'
+     crates/forge-app/src/hook/snapshot.rs:191
+     crates/forge-core/src/world/git.rs:102
+2 2 'the type service is stopping'
+     crates/forge-services/src/types/client.rs:39
+     crates/forge-services/src/types/service/connections.rs:252
+2 1 ': tool.id.as_str(), '
+     crates/forge-services/src/types/config.rs:179
+     crates/forge-services/src/types/config.rs:181
+2 1 'std::ops::Not::not'
+     crates/forge-services/src/types/mod.rs:56
+     crates/forge-services/src/types/mod.rs:173
+2 2 ' (it needs {tool} {n} or later)'
+     crates/forge-app/src/report/sources/tools.rs:77
+     crates/forge-tools/src/ops.rs:101
+2 1 'The after-edit check could not run'
+     crates/forge-app/src/hook/decide/post.rs:164
+     crates/forge-app/src/hook/decide/post.rs:224
+2 2 'no server serves {language} here'
+     crates/forge-services/src/types/service/host.rs:185
+     crates/forge-services/src/types/service/mod.rs:135
+2 2 'the type service has no {slot} server'
+     crates/forge-services/src/types/service/host.rs:241
+     crates/forge-services/src/types/service/mod.rs:381
+2 2 'its asker stopped waiting'
+     crates/forge-services/src/types/service/connections.rs:264
+     crates/forge-services/src/types/service/mod.rs:478
+2 1 'the type environment changed: restarting the servers'
+     crates/forge-services/src/types/service/mod.rs:150
+     crates/forge-services/src/types/service/mod.rs:400
+2 2 'textDocument/didOpen'
+     crates/forge-services/src/types/service/relay.rs:88
+     crates/forge-sdk/src/lsp.rs:110
+2 2 'textDocument/didChange'
+     crates/forge-services/src/types/service/relay.rs:92
+     crates/forge-sdk/src/lsp.rs:115
+2 2 'textDocument/didClose'
+     crates/forge-services/src/types/service/relay.rs:97
+     crates/forge-sdk/src/lsp.rs:125
+2 2 '{what}: {source}'
+     crates/forge-core/src/release.rs:30
+     crates/forge-check/src/error.rs:13
+2 1 'cannot write the download'
+     crates/forge-core/src/release.rs:55
+     crates/forge-core/src/release.rs:57
+2 2 'CARGO_PKG_VERSION'
+     crates/forge-core/src/lib.rs:35
+     crates/forge-core/src/world/http.rs:215
+2 1 'it printed nothing'
+     crates/forge-core/src/failure.rs:25
+     crates/forge-core/src/failure.rs:44
+2 2 ").replace('/', "
+     crates/forge-packs/src/issues.rs:173
+     crates/forge-tools/src/config/mod.rs:353
+2 2 ') || path.ends_with('
+     crates/forge-packs/src/source.rs:62
+     crates/forge-extensions/src/kubernetes/manifests.rs:84
+2 2 'FORGE_LAUNCHED_VERSION'
+     crates/forge-launcher/src/lib.rs:34
+     crates/forge-core/src/world/env.rs:215
+2 1 "Forge's own tools"
+     crates/forge-cli/src/tour.rs:369
+     crates/forge-cli/src/tour.rs:614
+2 1 '{label:>answer_col$}'
+     crates/forge-cli/src/tour.rs:513
+     crates/forge-cli/src/tour.rs:520
+2 1 ', dim), Span::raw(format!('
+     crates/forge-cli/src/tour.rs:545
+     crates/forge-cli/src/tour.rs:561
+2 1 ', Style::new().fg(Color::Green), '
+     crates/forge-cli/src/tour.rs:721
+     crates/forge-cli/src/tour.rs:722
+2 2 'not checked: {why}'
+     crates/forge-check/src/outcome.rs:76
+     crates/forge-check/src/exec/astgrep.rs:190
+2 1 'creating the base copies'
+     crates/forge-check/src/change.rs:111
+     crates/forge-check/src/change.rs:352
+2 2 'this Forge has no grammar {grammar_name}'
+     crates/forge-check/src/catalogue.rs:42
+     crates/forge-check/src/exec/astgrep.rs:113
+2 1 "the unstaged edits' patch"
+     crates/forge-check/src/writes.rs:43
+     crates/forge-check/src/writes.rs:55
+2 1 'workspaceFolders'
+     crates/forge-sdk/src/lsp.rs:42
+     crates/forge-sdk/src/lsp.rs:46
+2 2 '{name} did not start: {e}'
+     crates/forge-sdk/src/lsp.rs:52
+     crates/forge-ecosystems/src/typescript/tsserver.rs:70
+2 2 'workspace/diagnostic'
+     crates/forge-sdk/src/lsp.rs:193
+     crates/forge-packs/src/model/support.rs:240
+2 2 'textDocument/formatting'
+     crates/forge-sdk/src/lsp.rs:225
+     crates/forge-packs/src/model/support.rs:246
+2 1 '{} answers no code questions'
+     crates/forge-sdk/src/lsp.rs:320
+     crates/forge-sdk/src/lsp.rs:324
+2 1 'cannot remove an incomplete install'
+     crates/forge-tools/src/provision.rs:520
+     crates/forge-tools/src/provision.rs:532
+2 2 '#!/bin/sh\\nexec {} \\"$@\\"\\n'
+     crates/forge-tools/src/provision.rs:591
+     crates/forge-check/src/exec/shell.rs:244
+2 1 '/site-packages/'
+     crates/forge-ecosystems/src/python/types.rs:58
+     crates/forge-ecosystems/src/python/types.rs:372
+2 2 ') && name.ends_with('
+     crates/forge-ecosystems/src/python/environment.rs:92
+     crates/forge-apply/src/desired/norms.rs:37
+2 2 ') || text.contains('
+     crates/forge-ecosystems/src/typescript/types.rs:137
+     crates/forge-extensions/src/typescript/env_example.rs:14
+2 1 'projectRootPath'
+     crates/forge-ecosystems/src/typescript/tsserver.rs:113
+     crates/forge-ecosystems/src/typescript/tsserver.rs:148
+2 1 'syntacticDiagnosticsSync'
+     crates/forge-ecosystems/src/typescript/tsserver.rs:154
+     crates/forge-ecosystems/src/typescript/tsserver.rs:177
+2 2 'peerDependencies'
+     crates/forge-ecosystems/src/typescript/mod.rs:202
+     crates/forge-extensions/src/supply_chain/new_deps/npm.rs:12
+2 1 'FORGE_SNAPSHOT_TIMEOUT'
+     crates/forge-core/src/world/env.rs:263
+     crates/forge-core/src/world/env.rs:267
+2 2 'a whole number of seconds'
+     crates/forge-core/src/world/env.rs:269
+     crates/forge-check/src/exec/keys/ops/requirements.rs:72
+2 1 'the Proc port is the one place processes start'
+     crates/forge-core/src/world/proc.rs:268
+     crates/forge-core/src/world/proc.rs:586
+2 1 'unreachable_code'
+     crates/forge-extensions/src/python/condor.rs:110
+     crates/forge-extensions/src/python/condor.rs:121
+2 2 ') || f.ends_with('
+     crates/forge-extensions/src/python/condor.rs:205
+     crates/forge-extensions/src/kubernetes/manifests.rs:49
+2 1 ') || t.starts_with('
+     crates/forge-extensions/src/python/condor.rs:320
+     crates/forge-extensions/src/python/condor.rs:323
+2 2 '(^|/)migrations/'
+     crates/forge-extensions/src/python/drf_permissions.rs:30
+     crates/forge-extensions/src/python/public_api.rs:36
+2 2 'if the removal is intended for a major version, ask the user to accept this change'
+     crates/forge-extensions/src/python/public_api.rs:23
+     crates/forge-extensions/src/typescript/public_api.rs:18
+2 1 '|[A-Z_][A-Z0-9_]*)'
+     crates/forge-extensions/src/typescript/prisma_drops.rs:142
+     crates/forge-extensions/src/typescript/prisma_drops.rs:151
+2 2 'import_statement'
+     crates/forge-extensions/src/typescript/snapshot_stale.rs:26
+     crates/forge-tools/src/config/dialect.rs:539
+2 1 "'`\\n]*/)?(?:testdata|golden|__golden__)/|["
+     crates/forge-extensions/src/typescript/snapshot_stale.rs:80
+     crates/forge-extensions/src/typescript/snapshot_stale.rs:83
+2 1 "'`\\n]*\\.golden(?:[."
+     crates/forge-extensions/src/typescript/snapshot_stale.rs:80
+     crates/forge-extensions/src/typescript/snapshot_stale.rs:83
+2 2 'export_statement'
+     crates/forge-extensions/src/typescript/snapshot_stale.rs:121
+     crates/forge-tools/src/config/dialect.rs:516
+2 1 ') || rel.ends_with('
+     crates/forge-extensions/src/openapi/specs.rs:63
+     crates/forge-extensions/src/openapi/specs.rs:63
+2 1 'decorated_definition'
+     crates/forge-extensions/src/support/pyast.rs:44
+     crates/forge-extensions/src/support/pyast.rs:84
+2 1 'keyword_argument'
+     crates/forge-extensions/src/support/pyast.rs:170
+     crates/forge-extensions/src/support/pyast.rs:185
+2 1 'dictionary_splat'
+     crates/forge-extensions/src/support/pyast.rs:173
+     crates/forge-extensions/src/support/pyast.rs:185
+2 1 'parenthesized_expression'
+     crates/forge-extensions/src/support/pyast.rs:196
+     crates/forge-extensions/src/support/pyast.rs:258
+2 2 '{p}/patterns/{j}/pattern'
+     crates/forge-packs/src/load/checks.rs:168
+     crates/forge-packs/src/load/items/enforce.rs:84
+2 2 'no role {role} is loaded'
+     crates/forge-packs/src/load/globs.rs:55
+     crates/forge-packs/src/model/project.rs:199
+2 1 'values_matching'
+     crates/forge-packs/src/model/keys.rs:380
+     crates/forge-packs/src/model/keys.rs:408
+2 2 'one field per flag of the tool file (06 Formats)'
+     crates/forge-packs/src/model/support.rs:169
+     crates/forge-packs/src/model/tool_reader.rs:496
+2 1 'one field per marker of the file (06 Formats)'
+     crates/forge-packs/src/model/command.rs:291
+     crates/forge-packs/src/model/command.rs:464
+2 1 'OneOrMany<String>'
+     crates/forge-packs/src/model/role_config.rs:86
+     crates/forge-packs/src/model/role_config.rs:118
+2 1 'crate::wire::OneOrMany<TypeSpec>'
+     crates/forge-packs/src/model/items.rs:187
+     crates/forge-packs/src/model/items.rs:191
+2 1 'no pack {id} is loaded'
+     crates/forge-packs/src/model/project.rs:128
+     crates/forge-packs/src/model/project.rs:222
+2 1 'the reason is empty'
+     crates/forge-packs/src/model/project.rs:146
+     crates/forge-packs/src/model/project.rs:160
+2 1 'no pack or item {key} is loaded'
+     crates/forge-packs/src/model/project.rs:152
+     crates/forge-packs/src/model/project.rs:315
+2 1 'only personal is decided here'
+     crates/forge-packs/src/model/project.rs:292
+     crates/forge-packs/src/model/project.rs:298
+2 1 'Option<OneOrMany<String>>'
+     crates/forge-packs/src/model/data.rs:138
+     crates/forge-packs/src/model/data.rs:150
+2 1 'forge-test-scope'
+     crates/forge-packs/src/model/data.rs:194
+     crates/forge-packs/src/model/data.rs:195
+2 1 'forge-test-support'
+     crates/forge-packs/src/model/data.rs:198
+     crates/forge-packs/src/model/data.rs:199
+2 2 'command_substitution'
+     crates/forge-guard/src/line/walk.rs:152
+     crates/forge-guard/src/line/walk/word.rs:64
+2 2 'process_substitution'
+     crates/forge-guard/src/line/walk.rs:152
+     crates/forge-guard/src/line/walk/word.rs:64
+2 2 'herestring_redirect'
+     crates/forge-guard/src/line/walk.rs:265
+     crates/forge-guard/src/line/walk/redirect.rs:30
+2 1 'all of it counts'
+     crates/forge-check/src/run/base.rs:92
+     crates/forge-check/src/run/base.rs:146
+2 1 'add \\"{path}\\" to \\"{key}\\" ({e})'
+     crates/forge-tools/src/config/dialect.rs:352
+     crates/forge-tools/src/config/dialect.rs:376
+2 1 'call_expression'
+     crates/forge-tools/src/config/dialect.rs:522
+     crates/forge-tools/src/config/dialect.rs:540
+2 1 '{FORGE_LAYERS}/{}'
+     crates/forge-tools/src/config/mod.rs:162
+     crates/forge-tools/src/config/mod.rs:459
+2 1 ' if !fields.contains_key('
+     crates/forge-tools/src/read/mod.rs:200
+     crates/forge-tools/src/read/mod.rs:201
+2 1 ' => found.finding(call, format!('
+     crates/forge-extensions/src/kubernetes/helm/lint.rs:106
+     crates/forge-extensions/src/kubernetes/helm/lint.rs:124
+2 1 ' if msg.starts_with('
+     crates/forge-extensions/src/kubernetes/helm/lint.rs:107
+     crates/forge-extensions/src/kubernetes/helm/lint.rs:120
+2 1 "{} is not a server of this tool's serve.types"
+     crates/forge-packs/src/load/support/tool.rs:189
+     crates/forge-packs/src/load/support/tool.rs:195
+2 1 '/operations/{op}/served/files'
+     crates/forge-packs/src/load/support/tool.rs:209
+     crates/forge-packs/src/load/support/tool.rs:213
+2 2 'the operation {name} is not declared in operations'
+     crates/forge-packs/src/load/support/tool.rs:308
+     crates/forge-packs/src/load/support/versions.rs:98
+2 1 '.into(), format!('
+     crates/forge-check/src/exec/keys/ops.rs:67
+     crates/forge-check/src/exec/keys/ops.rs:74
+2 1 '.to_owned() } else { values.join('
+     crates/forge-check/src/exec/keys/ops/versions.rs:46
+     crates/forge-check/src/exec/keys/ops/versions.rs:55
+2 1 'seconds of a duration'
+     crates/forge-check/src/exec/keys/ops/requirements.rs:77
+     crates/forge-check/src/exec/keys/ops/requirements.rs:88

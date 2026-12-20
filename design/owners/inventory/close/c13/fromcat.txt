@@ -1,0 +1,13 @@
+crates/forge-check/src/functions/tests.rs:232:    let blocks = match TestBlocks::of_catalog(engine.catalog) {
+crates/forge-app/src/pack/judge.rs:65:    let specs = ToolSpecs::from_catalog(&loaded.catalog);
+crates/forge-app/src/hook/runtime/planning.rs:149:                    let specs = ToolSpecs::from_catalog(catalog);
+crates/forge-app/src/hook/runtime/planning.rs:186:                    let specs = ToolSpecs::from_catalog(catalog);
+crates/forge-app/src/hook/runtime/planning.rs:222:        kept(&self.cells.models, || Ok(CommandModels::from_catalog(self.catalog()?)?))
+crates/forge-app/src/check.rs:165:    let tools = ToolBase::new(world, level.plan.facts().catalog(), (level.repo.clone(), level.root));
+crates/forge-app/src/pack/test.rs:77:        specs: ToolSpecs::from_catalog(&catalog),
+crates/forge-app/src/pack/test.rs:81:    let models = CommandModels::from_catalog(&catalog).map_err(|e| AppError::Other(e.to_string()))?;
+crates/forge-app/src/hook/runtime/mod.rs:334:        let blocks = TestBlocks::of_catalog(self.planning.catalog()?).map_err(HookError::Packs)?;
+crates/forge-app/src/hook/runtime/mod.rs:497:        let tools = crate::wiring::ToolBase::new(world, catalog, (project.repo.clone(), root));
+crates/forge-app/src/project.rs:233:                let specs = forge_tools::ToolSpecs::from_catalog(&self.catalog);
+crates/forge-check/src/exec/pattern.rs:143:        Some(r) if r.installs.is_some() => match forge_guard::CommandModels::from_catalog(exec.catalog) {
+crates/forge-app/src/wiring.rs:292:        ToolBase::of_specs(world, ToolSpecs::from_catalog(catalog), (repo, root))

@@ -1,0 +1,452 @@
+===== crates/forge-model/src/memory.rs [113, 115]
+ 104         f.debug_struct("Memory").field("files", &self.kept.files.len()).field("changed", &self.changed).finish()
+ 105     }
+ 106 }
+ 107 
+ 108 impl Memory {
+ 109     /// What `port` kept, when this Forge kept it.
+ 110     pub(crate) fn recall(port: Box<dyn RepoMemory>) -> Memory {
+ 111         let kept = port
+ 112             .recall()
+>113             .and_then(|(b, written_ns)| Some(Kept { written_ns, ..serde_json::from_slice::<Kept>(&b).ok()? }))
+ 114             .filter(|k| k.version == forge_core::FORGE_VERSION)
+>115             .unwrap_or_default();
+ 116         Memory { port, kept, checked: HashMap::new(), changed: false }
+ 117     }
+ 118 
+ 119     /// Makes `path`'s observation valid now: kept as it is when its identity holds, its answers kept when its bytes
+  --
+===== crates/forge-model/src/roles.rs [188]
+ 179                 // `set` replaces them all (03.43).
+ 180                 Some(RoleChange::Set(globs)) => patterns.extend(globs.patterns().map(project)),
+ 181                 change => {
+ 182                     gather(catalog, &own, &role.name, &mut patterns, &mut Vec::new());
+ 183                     if let Some(RoleChange::Add(globs)) = change {
+ 184                         patterns.extend(globs.patterns().map(project));
+ 185                     }
+ 186                 }
+ 187             }
+>188             let mut notes = own.get(&role.name).map(|(_, n)| n.clone()).unwrap_or_default();
+ 189             let mut seen = BTreeSet::new();
+ 190             let patterns = patterns
+ 191                 .into_iter()
+ 192                 .filter(|(g, _, anchor)| seen.insert((g.clone(), *anchor)))
+  --
+===== crates/forge-model/src/facts.rs [215, 252]
+ 206     }
+ 207 
+ 208     /// The repository files of `role` in `unit` (the deepest unit holding each), sorted.
+ 209     pub fn role_files_in(&self, role: &RoleName, unit: UnitId) -> impl Iterator<Item = &str> {
+ 210         self.role_files(role).filter(move |p| self.units.of_path(p) == unit)
+ 211     }
+ 212 
+ 213     /// The position of a repository file in [`RepoFiles::paths`].
+ 214     fn at(&self, path: &str) -> Option<usize> {
+>215         self.files.paths().binary_search_by(|p| p.as_str().cmp(path)).ok()
+ 216     }
+ 217 
+ 218     /// The units.
+ 219     pub fn units(&self) -> &Units {
+  --
+ 243 
+ 244     /// The packages a manifest's text declares (03.24), as `<ecosystem>:<name>` normalised: every dependency source
+ 245     /// whose files name `path` (relative to its unit) read from `text`; none when no source reads it or it does not
+ 246     /// parse.
+ 247     pub fn declared_in(&self, path: &str, text: &str) -> BTreeSet<(EcosystemId, String)> {
+ 248         let eco = self.catalog.ecosystems();
+ 249         eco.dependencies
+ 250             .iter()
+ 251             .filter(|source| crate::deps::reads_file(source, path))
+>252             .filter_map(|source| Some((source, source.format.parse(text).ok()?)))
+ 253             .flat_map(|(source, value)| {
+ 254                 let (found, _) = crate::deps::declarations(eco, self.code, source, &value);
+ 255                 found.into_iter().map(move |d| (source.ecosystem.clone(), d.name))
+ 256             })
+  --
+===== crates/forge-model/src/roles/parts.rs [32, 102, 173]
+ 23 pub(super) fn from_config(role: &Role, files: &RepoFiles, notes: &mut Vec<String>) -> Option<Patterns> {
+ 24     let mut out = Vec::new();
+ 25     let mut applied = false;
+ 26     for part in &role.config {
+ 27         let given = read_part(part, files, notes).or_else(|| {
+ 28             (!part.otherwise.is_empty())
+ 29                 .then(|| part.otherwise.iter().map(|g| (g.clone(), PatternSource::Default)).collect())
+ 30         });
+ 31         applied |= given.is_some();
+>32         out.extend(given.into_iter().flatten());
+ 33     }
+ 34     applied.then_some(out)
+ 35 }
+ 36 
+  --
+ 93 
+ 94 /// Each manifest whose key equals the value selects its directory, down to the manifests below it that do not
+ 95 /// (excluded). Templates without `{dir}` are given once.
+ 96 fn nearest(n: &Nearest, templates: &[String], files: &RepoFiles) -> Option<Patterns> {
+ 97     let suffix = format!("/{}", n.file);
+ 98     let skipped = |f: &str| dirname(f).split('/').any(|seg| n.skip.iter().any(|s| s == seg));
+ 99     let manifests: Vec<&String> =
+ 100         files.paths().iter().filter(|f| (**f == n.file || f.ends_with(&suffix)) && !skipped(f)).collect();
+ 101     let selects = |f: &&&String| {
+>102         let value = files.text(f).and_then(|t| n.format.parse(&t).ok()).and_then(|v| doc::navigate(&v, &n.key));
+ 103         value.is_some_and(|v| v.as_str() == Some(n.equals.as_str()))
+ 104     };
+ 105     let selected: BTreeSet<String> = manifests.iter().filter(selects).map(|f| dirname(f).to_owned()).collect();
+ 106     if selected.is_empty() {
+  --
+ 164     templates: &'a [String],
+ 165 }
+ 166 
+ 167 /// Values, `needs` and templates against one source; `None`: they do not apply.
+ 168 fn apply_values(files: &RepoFiles, doc: &Doc, recipe: Recipe<'_>, notes: &mut Vec<String>) -> Option<Read> {
+ 169     let Recipe { values, needs, templates } = recipe;
+ 170     let mut read = BTreeMap::new();
+ 171     let mut nonempty = Vec::new();
+ 172     for (name, spec) in values {
+>173         let items = read_value(files, doc, spec, notes).ok()?;
+ 174         if !items.is_empty() {
+ 175             nonempty.push(name.clone());
+ 176             read.insert(name.clone(), items);
+ 177         } else if let Some(d) = &spec.default {
+  --
+===== crates/forge-model/src/doc.rs [11]
+ 2 //! walked by the one key-path language (`forge_core::keypath`).
+ 3 
+ 4 use forge_core::keypath::KeyPath;
+ 5 use forge_packs::model::condition::ValueKind;
+ 6 use serde_json::Value;
+ 7 
+ 8 /// The value at a key path: a wildcard path gives the list of what it reached. A key that is not a key path reaches
+ 9 /// nothing.
+ 10 pub(crate) fn navigate(doc: &Value, key: &str) -> Option<Value> {
+>11     KeyPath::parse(key).ok()?.value(doc)
+ 12 }
+ 13 
+ 14 /// Whether a value is of a kind (`is`).
+ 15 pub(crate) fn is_kind(v: &Value, kind: ValueKind) -> bool {
+  --
+===== crates/forge-model/src/ports.rs [53, 57, 59, 61, 67, 102, 103, 104, 105, 114, 178]
+ 44 impl WorkTree {
+ 45     /// The checkout whose root directory is `root`.
+ 46     pub fn new(root: impl Into<PathBuf>) -> WorkTree {
+ 47         WorkTree { root: root.into() }
+ 48     }
+ 49 }
+ 50 
+ 51 impl ReadFile for WorkTree {
+ 52     fn read(&self, path: &str) -> Option<Vec<u8>> {
+>53         std::fs::read(self.root.join(path)).ok()
+ 54     }
+ 55 
+ 56     fn identity(&self, path: &str) -> Option<crate::Identity> {
+>57         let m = std::fs::metadata(self.root.join(path)).ok().filter(std::fs::Metadata::is_file)?;
+ 58         let ns = |t: std::io::Result<std::time::SystemTime>| {
+>59             t.ok()
+ 60                 .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+>61                 .map_or(0, |d| u64::try_from(d.as_nanos()).unwrap_or(u64::MAX))
+ 62         };
+ 63         #[cfg(unix)]
+ 64         let (changed_ns, inode, mode) = {
+ 65             use std::os::unix::fs::MetadataExt;
+ 66             let changed =
+>67                 u64::try_from(m.ctime()).unwrap_or(0) * 1_000_000_000 + u64::try_from(m.ctime_nsec()).unwrap_or(0);
+ 68             (changed, m.ino(), m.mode())
+ 69         };
+ 70         #[cfg(not(unix))]
+ 71         let (changed_ns, inode, mode) = (ns(m.created()), 0, 0);
+  --
+ 93 impl MemoryFile {
+ 94     /// The memory kept at `path`.
+ 95     pub fn new(path: impl Into<PathBuf>) -> MemoryFile {
+ 96         MemoryFile { path: path.into() }
+ 97     }
+ 98 }
+ 99 
+ 100 impl RepoMemory for MemoryFile {
+ 101     fn recall(&self) -> Option<(Vec<u8>, u64)> {
+>102         let bytes = std::fs::read(&self.path).ok()?;
+>103         let modified = std::fs::metadata(&self.path).and_then(|m| m.modified()).ok()?;
+>104         let ns = modified.duration_since(std::time::UNIX_EPOCH).ok()?.as_nanos();
+>105         Some((bytes, u64::try_from(ns).unwrap_or(u64::MAX)))
+ 106     }
+ 107 
+ 108     fn keep(&self, bytes: &[u8]) {
+ 109         // Written aside then renamed: a concurrent command reads the old memory or the new one, never half of one.
+ 110         let Some(dir) = self.path.parent() else { return };
+ 111         let aside = dir.join(format!(".memory.{}", std::process::id()));
+ 112         let written = std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&aside, bytes));
+ 113         if written.and_then(|()| std::fs::rename(&aside, &self.path)).is_err() {
+>114             let _ = std::fs::remove_file(&aside);
+ 115         }
+ 116     }
+ 117 }
+ 118 
+  --
+ 169     }
+ 170 }
+ 171 
+ 172 impl Machine for ThisMachine<'_> {
+ 173     fn env(&self, var: &str) -> Option<String> {
+ 174         self.env.get(var).map(str::to_owned)
+ 175     }
+ 176 
+ 177     fn read_local(&self, path: &str) -> Option<Vec<u8>> {
+>178         std::fs::read(self.root.join(path)).ok()
+ 179     }
+ 180 }
+ 181 
+ 182 /// What a `form` is given to read: the value at one key of a parsed manifest, or a text manifest whole.
+  --
+===== crates/forge-model/src/units.rs [134, 158, 164, 275]
+ 125     }
+ 126 
+ 127     /// The unit of a directory, if one is.
+ 128     pub fn of_dir(&self, dir: &str) -> Option<UnitId> {
+ 129         self.units.iter().find(|u| u.dir == dir).map(|u| u.id)
+ 130     }
+ 131 
+ 132     /// The unit of a directory, else the root.
+ 133     pub fn owning(&self, dir: &str) -> UnitId {
+>134         self.of_dir(dir).unwrap_or(UnitId::ROOT)
+ 135     }
+ 136 
+ 137     /// The unit holding `id`'s directory, one level up; `None` at the root.
+ 138     pub fn parent(&self, id: UnitId) -> Option<UnitId> {
+  --
+ 149                 kind: UnitKind::Root,
+ 150                 files: files.paths().to_vec(),
+ 151             }],
+ 152         }
+ 153     }
+ 154 
+ 155     /// Finds the units (03.19–03.21).
+ 156     pub(crate) fn discover(eco: &EcosystemIndex, files: &RepoFiles) -> Result<Units, FactsError> {
+ 157         let found = unit_dirs(eco, files)?;
+>158         let id = |i: usize| UnitId(u32::try_from(i + 1).unwrap_or(u32::MAX));
+ 159         let index: BTreeMap<&str, UnitId> = found.iter().enumerate().map(|(i, (d, _))| (d.as_str(), id(i))).collect();
+ 160         let mut units = vec![Unit { id: UnitId::ROOT, dir: String::new(), kind: UnitKind::Root, files: Vec::new() }];
+ 161         for (i, (dir, root)) in found.iter().enumerate() {
+ 162             let kind = match root {
+ 163                 None => UnitKind::Project,
+>164                 Some(r) => UnitKind::Member { project_root: index.get(r.as_str()).copied().unwrap_or(UnitId::ROOT) },
+ 165             };
+ 166             units.push(Unit { id: id(i), dir: dir.clone(), kind, files: Vec::new() });
+ 167         }
+ 168         let mut out = Units { units };
+  --
+ 266     for m in members {
+ 267         let Some(text) = files.text(&join(base, &m.file)) else {
+ 268             continue;
+ 269         };
+ 270         let Ok(value) = m.format.parse(&text) else {
+ 271             continue;
+ 272         };
+ 273         let globs: Vec<String> = match doc::navigate(&value, &m.key) {
+ 274             Some(serde_json::Value::Array(a)) => a.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect(),
+>275             _ => m.default.clone().unwrap_or_default(),
+ 276         };
+ 277         for g in globs {
+ 278             let (list, text) = match g.strip_prefix('!') {
+ 279                 Some(rest) => (&mut exclude, clean(rest)),
+  --
+===== crates/forge-model/src/deps.rs [244, 335]
+ 235         }
+ 236         self.locks.insert(root.dir().to_owned(), out.clone());
+ 237         out
+ 238     }
+ 239 
+ 240     /// The entries of a lock at `path`: none when it is missing, the reader's error noted when it cannot be read.
+ 241     fn lock_entries(&mut self, lock: &Lock, path: &str) -> Option<Vec<Locked>> {
+ 242         let text = self.files.text(path)?;
+ 243         let read = self.code.read_lock(&lock.reader, &text);
+>244         read.map_err(|e| self.notes.push(FactNote { file: path.to_owned(), message: e.message })).ok()
+ 245     }
+ 246 }
+ 247 
+ 248 /// A dependency with the version its project root's locks give it, if they hold it (03.25).
+  --
+ 326 
+ 327 /// The values a `read` entry's `form` code reads in a manifest: the whole of it for a text form or without a key,
+ 328 /// else what its key reaches (each value, for a wildcard key).
+ 329 fn read_inputs(read: &DepRead, value: &Value) -> Vec<Value> {
+ 330     match (&read.key, read.shape) {
+ 331         (_, FormShape::Text) | (None, _) => vec![value.clone()],
+ 332         (Some(key), _) => match KeyPath::parse(key) {
+ 333             Ok(path) if path.is_wild() => path.matches(value).into_iter().map(|m| m.value).collect(),
+ 334             Ok(path) => path.value(value).into_iter().collect(),
+>335             Err(_) => Vec::new(),
+ 336         },
+ 337     }
+ 338 }
+ 339 /// A declaration's version without a lock: the lowest it allows (03.25), unreadable when it names none.
+  --
+===== crates/forge-model/src/eval.rs [303, 308]
+ 294         // 03.3: a unit's kind and a fact are the unit's own: the root's do not stand for the other units'
+ 295         let spreads = !condition.atoms().iter().any(|a| matches!(a, Atom::Unit(_) | Atom::Fact { .. }));
+ 296         PerUnit { verdicts, spreads }
+ 297     }
+ 298 
+ 299     fn node(&self, node: &'c Node, unit: UnitId) -> Verdict<'c> {
+ 300         match node {
+ 301             Node::All(children) => {
+ 302                 let verdicts: Vec<Verdict<'c>> = children.iter().map(|c| self.node(c, unit)).collect();
+>303                 let truth = verdicts.iter().map(|v| v.truth).min().unwrap_or(Truth::True);
+ 304                 Verdict { truth, reason: Reason::All(verdicts) }
+ 305             }
+ 306             Node::Any(children) => {
+ 307                 let verdicts: Vec<Verdict<'c>> = children.iter().map(|c| self.node(c, unit)).collect();
+>308                 let truth = verdicts.iter().map(|v| v.truth).max().unwrap_or(Truth::False);
+ 309                 Verdict { truth, reason: Reason::Any(verdicts) }
+ 310             }
+ 311             Node::Not(child) => {
+ 312                 let v = self.node(child, unit);
+  --
+===== crates/forge-model/src/roles/index.rs [141, 146, 159, 161, 165, 168]
+ 132                 .map(|(p, s)| (p.clone(), s.ones().map(position).collect()))
+ 133                 .collect(),
+ 134         }
+ 135     }
+ 136 }
+ 137 
+ 138 /// The memberships kept: each file's roles, by path, the roles read back by name.
+ 139 fn recalled(kept: KeptRoles, position: &BTreeMap<RoleName, usize>) -> BTreeMap<String, RoleSet> {
+ 140     let names: Vec<Option<usize>> =
+>141         kept.names.iter().map(|n| RoleName::parse(n).ok().and_then(|n| position.get(&n).copied())).collect();
+ 142     kept.files
+ 143         .into_iter()
+ 144         .map(|(path, roles)| {
+ 145             let mut set = RoleSet::default();
+>146             for r in roles.into_iter().filter_map(|r| names.get(usize::from(r)).copied().flatten()) {
+ 147                 set.insert(r);
+ 148             }
+ 149             (path, set)
+ 150         })
+ 151         .collect()
+ 152 }
+ 153 
+ 154 /// What a file's roles depend on, besides its path: every role's effective patterns and markers, the units and
+ 155 /// the vendored directories.
+ 156 fn key(roles: &Roles, files: &RepoFiles, units: &Units) -> String {
+ 157     let mut text = format!("forge {}\n", forge_core::FORGE_VERSION);
+ 158     for role in roles.all() {
+>159         let _ = writeln!(text, "role {} {:?}", role.name(), role.markers());
+ 160         for p in role.patterns() {
+>161             let _ = writeln!(text, "  {:?} {:?} {}", p.polarity, p.anchor, p.glob);
+ 162         }
+ 163     }
+ 164     for unit in units.all() {
+>165         let _ = writeln!(text, "unit {}", unit.dir());
+ 166     }
+ 167     for dir in files.vendored() {
+>168         let _ = writeln!(text, "vendored {dir}");
+ 169     }
+ 170     Sha256Hex::of_bytes(text.as_bytes()).as_str().to_owned()
+ 171 }
+ 172 
+  --
+===== crates/forge-model/src/eval/atoms.rs [205]
+ 196                 KeyFound::Value(v) => key.tests.iter().all(|t| key_test(t, v)),
+ 197                 KeyFound::Missing | KeyFound::Unparsable(_) => false,
+ 198             };
+ 199             let seen = Seen::Key { path, found };
+ 200             if holds {
+ 201                 return (Truth::True, seen);
+ 202             }
+ 203             first.get_or_insert(seen);
+ 204         }
+>205         (Truth::False, first.unwrap_or(Seen::NoFile))
+ 206     }
+ 207 }
+ 208 
+ 209 fn key_test(test: &KeyTest, v: &Value) -> bool {
+  --
+===== crates/forge-model/src/plan.rs [788, 813, 881, 941]
+ 779         .flat_map(|s| std::iter::once(&s.when).chain(s.actions.iter().map(|a| &a.when)))
+ 780         .flat_map(|c| c.atoms());
+ 781     let norms = catalog.packs().flat_map(|p| p.norms.iter().flat_map(|n| n.when.atoms()));
+ 782     let named: BTreeSet<&ToolId> = setups
+ 783         .chain(norms)
+ 784         .filter_map(|a| match a {
+ 785             forge_packs::model::condition::Atom::Configured(tools) => Some(tools.iter()),
+ 786             _ => None,
+ 787         })
+>788         .flatten()
+ 789         .collect();
+ 790     let units = facts.units();
+ 791     named
+ 792         .into_iter()
+  --
+ 804         ru.enforcements
+ 805             .iter()
+ 806             .any(|h| h.in_effect() && matches!(h.enforcement, Enforcement::Run(r) if r.phase == Phase::Format))
+ 807     };
+ 808     let mut formatters: BTreeMap<UnitId, Vec<UnitScope<'c>>> = BTreeMap::new();
+ 809     for ru in rules.values().flat_map(|r| &r.units).filter(|ru| formats(ru)) {
+ 810         formatters.entry(ru.unit).or_default().push(ru.scope.clone());
+ 811     }
+ 812     for ru in rules.values_mut().filter(|r| r.rule.scope.unformatted).flat_map(|r| r.units.iter_mut()) {
+>813         ru.scope.leave_formatted(formatters.get(&ru.unit).cloned().unwrap_or_default());
+ 814     }
+ 815 }
+ 816 
+ 817 fn within_spans<'c>(facts: &ProjectFacts<'c>, placement: &mut Placement<'c>, tools: &[&'c ToolId]) {
+  --
+ 872 ) {
+ 873     let Placement::Active { at, .. } = placement else { return };
+ 874     let checks: Vec<_> = rule.enforce.iter().map(|e| e.tool_check()).collect();
+ 875     if checks.is_empty() || checks.iter().any(Option::is_none) {
+ 876         return;
+ 877     }
+ 878     let catalog = facts.catalog();
+ 879     let miss = |unit: UnitId| -> Option<SpanMiss<'c>> {
+ 880         let mut found = None;
+>881         for check in checks.iter().flatten() {
+ 882             let spec = catalog.tool(&check.tool)?;
+ 883             let dep = tool_dep(facts, spec, unit)?;
+ 884             let too_new: Vec<(&'c str, &'c forge_core::version::Version)> = check
+ 885                 .codes
+  --
+ 932 /// The releases from `from` (to before `to`), as a range.
+ 933 fn from_on(
+ 934     from: &forge_core::version::Version,
+ 935     to: Option<&forge_core::version::Version>,
+ 936 ) -> Option<forge_core::version::VersionRange> {
+ 937     let text = match to {
+ 938         Some(to) => format!(">={from} <{to}"),
+ 939         None => format!(">={from}"),
+ 940     };
+>941     forge_core::version::VersionRange::parse(&text).ok()
+ 942 }
+ 943 
+  --
+===== crates/forge-model/src/roles/source.rs [25, 50]
+ 16 
+ 17 /// The first of `s`'s file that exists, at its key, of its kind, through its steps; `None` when it gives nothing.
+ 18 pub(super) fn read_source(s: &Source, files: &RepoFiles) -> Option<Doc> {
+ 19     if let Some(path) = &s.exists {
+ 20         let prefix = format!("{}/", path.trim_end_matches('/'));
+ 21         let exists = files.contains(path) || files.paths().iter().any(|f| f.starts_with(&prefix));
+ 22         return exists.then(|| Doc { file: path.clone(), value: Value::String(path.clone()) });
+ 23     }
+ 24     let file = s.file.as_ref()?;
+>25     let parsed = s.format.unwrap_or(DataFormat::Text).parse(&files.text(file)?).ok()?;
+ 26     let value = match at_keys(parsed, &s.key) {
+ 27         Some(v) => v,
+ 28         None if s.even_empty => Value::Object(serde_json::Map::new()),
+ 29         None => return None,
+  --
+ 41 
+ 42 /// The value at a source's key: the whole document without one, the tables found merged in order with several.
+ 43 fn at_keys(parsed: Value, keys: &[String]) -> Option<Value> {
+ 44     match keys {
+ 45         [] => Some(parsed),
+ 46         [k] => doc::navigate(&parsed, k),
+ 47         keys => {
+ 48             let tables: Vec<serde_json::Map<String, Value>> =
+ 49                 keys.iter().filter_map(|k| doc::navigate(&parsed, k)).filter_map(|v| v.as_object().cloned()).collect();
+>50             (!tables.is_empty()).then(|| Value::Object(tables.into_iter().flatten().collect()))
+ 51         }
+ 52     }
+ 53 }
+ 54 
+  --

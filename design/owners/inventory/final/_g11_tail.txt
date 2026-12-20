@@ -1,0 +1,968 @@
+1101: public names missing from mirroring .pyi stubs
+1102: public Server Actions and route handlers
+1103: pycrypto pack activation and its replacement migration
+1104: pydantic deprecation warnings as pytest errors
+1105: pydantic v1 configuration and Field arguments
+1106: pydantic v2 pack activation and norm
+1107: pydantic-settings field missing from the .env template
+1108: pydantic-settings pack activation
+1109: pydantic-settings rules and the BaseSettings field chain
+1110: pyjwt pack activation, norm and pyjwt 2 migration
+1111: pyopenssl pack activation and the move to cryptography
+1112: pypdf2 pack activation and the move to pypdf
+1113: pypi ecosystem: names, modules, import names, environment lookup, test install, python.pm fact, pyproject/setup.cfg/setup.py dependency sources,
+1114: pyppeteer pack activation and the move to playwright
+1115: pyproject [project] table with requires-python
+1116: pyspark pack activation and pyspark 4 migration
+1117: pytest as a tool: ops, config locations, failure lines
+1118: pytest configuration files
+1119: pytest options sources (pytest.ini, pyproject, tox.ini, setup.cfg)
+1120: pytest pack activation and its settings setup-action code entry
+1121: pytest plugins, strictness and filterwarnings setup
+1122: pytest run mode (testmon or files)
+1123: pytest settings setup action
+1124: pytest test files (test-files umbrella)
+1125: pytest test files from pytest's config
+1126: pytest-asyncio pack activation, norms and 1.0 migration
+1127: python capability: procedure 'profile'
+1128: python catalogue: helpers the agent reuses
+1129: python code using postgresql (service pack) and the psycopg2 to psycopg3 migration
+1130: python code using rabbitmq (service pack)
+1131: python directories holding no project source
+1132: python environment and cache directories
+1133: Python environment and cache directories
+1134: python environments skipped by the dead-code scan
+1135: python environments, installed packages and bytecode (vendored)
+1136: python files formatted with ruff
+1137: python files pass ruff check
+1138: python formatter config files
+1139: python helper modules
+1140: python line-comment syntax and files for compare: {comments: true}
+1141: Python manager tool asked only for sync (pdm, pipenv)
+1142: Python manifests and lock files
+1143: python manifests and locks
+1144: python packaging files at the root
+1145: python per-row polars calls
+1146: Python project type-checked with ty (fixture)
+1147: Python projects: activation, norms, python-level migrations, untyped-packages setting, python code entries (forms, lock readers, probe, prepare,
+1148: python tool caches
+1149: Python tool definition boilerplate
+1150: Python tool pin and package stated twice
+1151: Python version of rule-test environments
+1152: python-multipart pack activation and import rename migration
+1153: python/adal: deprecated/renamed package and its migration guide
+1154: python/airflow capability: procedure 'dag test'
+1155: python/airflow policy: confirm dag trigger
+1156: python/airflow rule: airflow3
+1157: python/airflow rule: ruff
+1158: python/airflow: pack activation, norms and migrations
+1159: python/anthropic rule: no budget tokens
+1160: python/anthropic rule: no version header
+1161: python/anthropic rule: stream long requests
+1162: python/anthropic: pack activation, norms and migrations
+1163: python/appdirs: deprecated/renamed package and its migration guide
+1164: python/asyncpg rule: pool acquire ctx
+1165: python/asyncpg: pack activation, norms and migrations
+1166: python/attrs rule: banned api
+1167: python/attrs: pack activation, norms and migrations
+1168: python/aws-xray-sdk: deprecated/renamed package and its migration guide
+1169: python/black rule: format
+1170: python/black: pack activation, norms and migrations
+1171: python/boto: deprecated/renamed package and its migration guide
+1172: python/cassandra: service pack (Python code talks to the cassandra service)
+1173: python/celery rule: bounded retries
+1174: python/celery rule: enqueue on commit
+1175: python/celery rule: new setting names
+1176: python/celery rule: no model args
+1177: python/celery rule: no pickle
+1178: python/celery rule: no result get in task
+1179: python/celery rule: no sqlalchemy model args
+1180: python/celery: pack activation, norms and migrations
+1181: python/clickhouse: service pack (Python code talks to the clickhouse service)
+1182: python/cx-oracle: deprecated/renamed package and its migration guide
+1183: python/dagster capability: procedure 'dg defs'
+1184: python/dagster: pack activation, norms and migrations
+1185: python/databricks-cli: deprecated/renamed package and its migration guide
+1186: python/django catalogue: models the agent reuses
+1187: python/django policy: migrate guard
+1188: python/django rule: allowed hosts wildcard
+1189: python/django rule: applied migrations
+1190: python/django rule: async orm
+1191: python/django rule: cors allow all
+1192: python/django rule: csrf exempt
+1193: python/django rule: mailers setting
+1194: python/django rule: migration imports models
+1195: python/django rule: migration reversible
+1196: python/django rule: no atomic in async
+1197: python/django rule: no deprecated api
+1198: python/django rule: no index together
+1199: python/django rule: no template unescape
+1200: python/django rule: production settings
+1201: python/django rule: queryset len
+1202: python/django rule: ruff
+1203: python/django rule: storages setting
+1204: python/django rule: user model ref
+1205: python/django/drf rule: no allowany write
+1206: python/django/drf rule: no csrf exempt session auth
+1207: python/django/drf rule: permission classes
+1208: python/django/drf rule: serializer fields
+1209: python/django/drf: pack activation, norms and migrations
+1210: python/django/ninja rule: schema fields
+1211: python/django/ninja: pack activation, norms and migrations
+1212: python/django: pack activation, norms and migrations
+1213: python/duckduckgo-search: deprecated/renamed package and its migration guide
+1214: python/elasticsearch: service pack (Python code talks to the elasticsearch service)
+1215: python/eventlet: deprecated/renamed package and its migration guide
+1216: python/fastapi catalogue: routers the agent reuses
+1217: python/fastapi rule: basic auth compare digest
+1218: python/fastapi rule: bounded pagination
+1219: python/fastapi rule: cors credentials wildcard
+1220: python/fastapi rule: cors explicit origins
+1221: python/fastapi rule: deprecated params
+1222: python/fastapi rule: input extra forbid
+1223: python/fastapi rule: no debug true
+1224: python/fastapi rule: no httpexception in services
+1225: python/fastapi rule: no on event
+1226: python/fastapi rule: no raw request body
+1227: python/fastapi rule: no secret fields in response
+1228: python/fastapi rule: no session in background task
+1229: python/fastapi rule: no testclient in async test
+1230: python/fastapi rule: pagination default bound
+1231: python/fastapi rule: ruff
+1232: python/fastapi rule: set cookie flags
+1233: python/fastapi rule: shared http client
+1234: python/fastapi rule: testclient lifespan
+1235: python/fastapi: pack activation, norms and migrations
+1236: python/flake8 rule: lint
+1237: python/flake8: pack activation, norms and migrations
+1238: python/flask rule: no template string injection
+1239: python/flask rule: ruff
+1240: python/flask/sqlalchemy rule: no model query
+1241: python/flask/sqlalchemy: pack activation, norms and migrations
+1242: python/flask: pack activation, norms and migrations
+1243: python/fuzzywuzzy: deprecated/renamed package and its migration guide
+1244: python/google-adk capability: procedure 'adk eval'
+1245: python/google-adk: pack activation, norms and migrations
+1246: python/google-generativeai: deprecated/renamed package and its migration guide
+1247: python/httpx: deprecated/renamed package and its migration guide
+1248: python/huggingface capability: procedure 'hub inspect'
+1249: python/huggingface policy: no huggingface cli command
+1250: python/huggingface policy: no literal hf token
+1251: python/huggingface rule: no huggingface cli
+1252: python/huggingface rule: no pickle weights
+1253: python/huggingface rule: no trust remote code
+1254: python/huggingface: pack activation, norms and migrations
+1255: python/influxdb: deprecated/renamed package and its migration guide
+1256: python/isort rule: format
+1257: python/isort: pack activation, norms and migrations
+1258: python/jupyter capability: procedure 'run notebook'
+1259: python/jupyter rule: no outputs
+1260: python/jupyter: pack activation, norms and migrations
+1261: python/kafka: service pack (Python code talks to the kafka service)
+1262: python/langchain rule: banned api
+1263: python/langchain rule: no dangerous flags
+1264: python/langchain rule: safe load
+1265: python/langchain: pack activation, norms and migrations
+1266: python/library rule: all exports
+1267: python/library rule: deprecation shim
+1268: python/library rule: no logging config
+1269: python/library rule: no python cap
+1270: python/library rule: spdx license
+1271: python/library: pack activation, norms and migrations
+1272: python/litestar rule: no debug true
+1273: python/litestar rule: sync to thread
+1274: python/litestar: pack activation, norms and migrations
+1275: python/llamaindex rule: banned api
+1276: python/llamaindex: pack activation, norms and migrations
+1277: python/localstack: service pack (Python code talks to the localstack service)
+1278: python/loguru rule: no fstring with args
+1279: python/loguru: pack activation, norms and migrations
+1280: python/mariadb: service pack (Python code talks to the mariadb service)
+1281: python/marshmallow: deprecated/renamed package and its migration guide
+1282: python/mcp rule: dns rebinding protection
+1283: python/mcp rule: no fastmcp
+1284: python/mcp rule: no mcperror in tool
+1285: python/mcp: pack activation, norms and migrations
+1286: python/memcached: service pack (Python code talks to the memcached service)
+1287: python/minio: service pack (Python code talks to the minio service)
+1288: python/mongodb: service pack (Python code talks to the mongodb service)
+1289: python/msgspec rule: typed decode
+1290: python/msgspec: pack activation, norms and migrations
+1291: python/mssql: service pack (Python code talks to the mssql service)
+1292: python/mypy rule: typecheck
+1293: python/mypy: pack activation, norms and migrations
+1294: python/mysql: service pack (Python code talks to the mysql service)
+1295: python/nats: service pack (Python code talks to the nats service)
+1296: python/neo4j: service pack (Python code talks to the neo4j service)
+1297: python/nose: deprecated/renamed package and its migration guide
+1298: python/numpy rule: no allow pickle
+1299: python/numpy rule: ruff
+1300: python/numpy: pack activation, norms and migrations
+1301: python/oauth2client: deprecated/renamed package and its migration guide
+1302: python/opencensus: deprecated/renamed package and its migration guide
+1303: python/opensearch: service pack (Python code talks to the opensearch service)
+1304: python/opentelemetry rule: batch processor
+1305: python/opentelemetry: pack activation, norms and migrations
+1306: python/orjson rule: no orjson import
+1307: python/orjson: pack activation, norms and migrations
+1308: python/pandas rule: no chained assignment
+1309: python/pandas rule: no chained inplace
+1310: python/pandas rule: no deprecated inplace
+1311: python/pandas rule: no object dtype check
+1312: python/pandas rule: no removed freq aliases
+1313: python/pandas rule: no row loops
+1314: python/pandas-profiling: deprecated/renamed package and its migration guide
+1315: python/pandas: pack activation, norms and migrations
+1316: python/pandera rule: banned api
+1317: python/pandera: pack activation, norms and migrations
+1318: python/pdm ecosystem data: python.pm signal, dependency source, lock, environment lookup
+1319: python/pdm/environment setup: environment
+1320: python/pdm: pack activation, norms and migrations
+1321: python/piccolo rule: no run sync in async
+1322: python/piccolo: pack activation, norms and migrations
+1323: python/pinecone-client: deprecated/renamed package and its migration guide
+1324: python/pip ecosystem data: python.pm signal, dependency source, lock, environment lookup
+1325: python/pip rule: pinned requirements
+1326: python/pip: pack activation, norms and migrations
+1327: python/pipenv ecosystem data: python.pm signal, dependency source, lock, environment lookup
+1328: python/pipenv/environment setup: environment
+1329: python/pipenv: pack activation, norms and migrations
+1330: python/poetry ecosystem data: python.pm signal, dependency source, lock, environment lookup
+1331: python/poetry/environment setup: environment
+1332: python/poetry: pack activation, norms and migrations
+1333: query in loop
+1334: quoted model-id match
+1335: raven pack activation and the move to sentry-sdk
+1336: raw SQL import check
+1337: raw sql string passed to execute()
+1338: React components as Astro islands.
+1339: React Server and Client Components in the App Router.
+1340: read and recursive-grep commands steered to Serena
+1341: reader fixture of path:line:message
+1342: reader fixture of whole lines
+1343: reader fixture with severity levels
+1344: Reading an Expo project's SDK state and its SDK-versioned docs with Expo's agent CLI, and running the app, in Expo Go when it can.
+1345: Reading how MongoDB runs a query (its plan, the index used, keys and documents examined) with explain.
+1346: reason of the shipit guard
+1347: redirect() and permanentRedirect() are not given a URL taken straight from the request (searchParams, formData.get(), a ?next= / callbackUrl val
+1348: redirect(), permanentRedirect(), notFound(), forbidden() and unauthorized() from next/navigation are not called in a try block whose catch does 
+1349: redis client created in a request handler
+1350: redis KEYS call
+1351: redis pack activation, norms, aioredis and redis-py 8 migrations
+1352: regexes of generated OpenAPI code
+1353: registry URL of the new-deps check
+1354: registry URL override for tests
+1355: relationship without explicit loading strategy
+1356: relationship(backref=)
+1357: release cooldown
+1358: release cooldown duration
+1359: release ecosystem facts/signals
+1360: release pack: activation — Releases whose changelog and versions are written by release tooling (Changesets, release-please, semantic-release, t
+1361: release policy no-hand-changelog: CHANGELOG.md is written by the release tooling, never by hand: add a changeset, a news fragment or a conventio
+1362: release role changesets: Changesets' change files: .changeset/*.md where .changeset/config.json is
+1363: release role towncrier-fragments: towncrier's news fragments: [tool.towncrier] directory
+1364: release rule changeset-present: With Changesets, a change to a package whose package.json is not \"private\": true adds a .changeset/*.md; with 
+1365: release rule no-hand-version: A changed package.json version or pyproject.toml [project] version, which the release tooling sets; revert it unle
+1366: RemovalPolicy.DESTROY and autoDeleteObjects: true in a Bucket's props: they let cdk destroy (or a replacement) delete the data; keep them to thr
+1367: removed Kubernetes APIs
+1368: removed Kubernetes APIs table
+1369: repository committing its session
+1370: request input (what a handler reads from the caller)
+1371: request input of a Node handler
+1372: request input of a Python web handler
+1373: request input of a web handler
+1374: request-input util
+1375: requirements file globs
+1376: requirements*.txt written in a uv project
+1377: result-rewriting pytest hooks
+1378: revalidateTag takes a cacheLife profile (revalidateTag(tag, "max")); use updateTag(tag) in Server Actions for read-your-writes.
+1379: role e2e-tests: end-to-end tests
+1380: role esm-modules: ES module files
+1381: role fixture of every file
+1382: role generated-clients: generated API and database clients
+1383: role id of every file fixture
+1384: role js-formatter-configs: JavaScript formatters' configs at the root
+1385: role js-packaging-files: npm packaging files at the root: the manifest, lock files, workspace and package-manager configs
+1386: role js-test-files: JavaScript and TypeScript test files whose deletion fails the check
+1387: role js-test-setup: JS/TS test runners' setup files by their usual names (vitest setupFiles, jest setupFilesAfterEach, bun preload)
+1388: role js-tool-caches: caches of JavaScript test and lint runs
+1389: role js-type-environment: npm manifests, lock files and tsconfig files: what TypeScript resolves types from
+1390: role names no file
+1391: role node-modules: installed npm packages
+1392: role prisma-migration-sql: Prisma migrations' SQL: each migration directory's migration.sql
+1393: role prisma-migrations: Prisma migrations
+1394: role ts-helpers: TypeScript and JavaScript helper modules: the helpers of the directory they sit in and of every directory below it
+1395: role ts-tests: TypeScript and JavaScript test files
+1396: role typeorm-datasource: the TypeORM data source file
+1397: roles condor does not scan
+1398: ros2 capability ros2-inspect-running: Launching a ROS 2 system in the background, reading its output, and inspecting its nodes, topics and QoS.
+1399: ros2 pack: activation — ROS 2 packages, nodes and launch files.
+1400: route handler decorators
+1401: route handler decorators (Python web frameworks)
+1402: ruff added as dev dependency
+1403: ruff and ty codes for silently wrong code
+1404: ruff as a tool: ops, served ops, codes, config, audit, provision, server
+1405: ruff banned-api rule shape
+1406: ruff codes enforced in pytest code
+1407: ruff codes enforced in python code
+1408: ruff codes switched on by a framework pack
+1409: ruff config file names
+1410: ruff json lint operation
+1411: ruff's default rule selection
+1412: rule fixture running a shell action
+1413: rule fixture running a tool op
+1414: rule fixture running one shell command
+1415: rule granularity for one intent across linters
+1416: rule id of the gg rules
+1417: rule ids named in comments
+1418: rule test case of one file
+1419: rule test cases for non-Python scopes
+1420: rule test cases that put other file kinds into one placeholder file
+1421: rule typescript/biome-a11y: Biome's accessibility checks hold in JSX and in Vue, Svelte, Astro and HTML templates: fix what Biome says.
+1422: rule typescript/biome-checks: The Biome checks switched on report as errors: fix what Biome says.
+1423: rule typescript/biome-secrets: No secret (an API key, a token, a private key) written in source code: Biome's noSecrets reports it.
+1424: rule typescript/bounded-retry: A retry loop (while (true) or for (;;) around a try that exits on success) gives up after a maximum number of att
+1425: rule typescript/config-ratchet: Biome, tsconfig and package.json test scripts are not loosened (rules lowered or turned off, strict flags remove
+1426: rule typescript/cors-credentials-wildcard: CORS with credentials true names its allowed origins. origin "*" is refused by browsers with credenti
+1427: rule typescript/env-example: A key of a Zod env schema (t3-env createEnv, or z.object(...) parsed from process.env) in a changed file is listed 
+1428: rule typescript/eslint-checks: The ESLint checks switched on report as errors: fix what ESLint says.
+1429: rule typescript/lockfile-updated: A package.json whose dependencies, devDependencies, optionalDependencies or peerDependencies (the sections the
+1430: rule typescript/log-pii: A log call (console, logger) does not write passwords, tokens, secrets, API keys, cookies, Authorization headers, card 
+1431: rule typescript/max-params: A function takes at most four parameters: with more, call sites pass positional values that are easy to swap and har
+1432: rule typescript/money-intl-format: An amount is formatted by gluing toFixed(…) to a currency symbol or code: the symbol's position, the decimal 
+1433: rule typescript/money-no-float: A money value (a price, amount, total, tax, fee or cost) is parsed with parseFloat / Number() or multiplied by a
+1434: rule typescript/no-barrel-files: A folder inside src/ has no index file that re-exports everything (export * from): barrels load every module fo
+1435: rule typescript/no-blind-throws: An assertion that code throws names what it expects (toThrow(NotFound), toThrow(/missing/), assert.throws(fn, N
+1436: rule typescript/no-commented-out-code: No commented-out code: version control keeps old code, and a commented line rots unseen. Delete it, or re
+1437: rule typescript/no-deprecated: No use of a declaration marked @deprecated (the project's, a library's, @types/node's): a call, construction, pro
+1438: rule typescript/no-double-assertion: No double type assertions (x as unknown as T). Parse with a schema or narrow with a type guard.
+1439: rule typescript/no-dynamic-regexp: A RegExp built from a non-literal pattern (new RegExp(input), RegExp(`^${p}`)) escapes it (RegExp.escape() wh
+1440: rule typescript/no-eval: No eval(). Parse data with JSON.parse or a schema; never run strings as code.
+1441: rule typescript/no-explicit-any: No explicit any. Use unknown with narrowing, or a Zod schema.
+1442: rule typescript/no-focused-tests: No focused tests (.only). They silently turn every other test into a pass.
+1443: rule typescript/no-hardcoded-session-secret: No string literal as a signing secret (express-session, cookie-parser, better-auth, hono/jwt, jsonw
+1444: rule typescript/no-html-sinks: No HTML built from a value written into the DOM (XSS): no innerHTML or outerHTML assigned anything but a constant
+1445: rule typescript/no-ignore-deprecations: No "ignoreDeprecations" in tsconfig files. TypeScript 7 removes the options it silences; migrate them in
+1446: rule typescript/no-insecure-random: Math.random() is predictable, so it never produces a token, secret, nonce, salt, password, API key, session 
+1447: rule typescript/no-localhost-in-src: Application code does not hard-code a localhost URL (http://localhost:3000, http://127.0.0.1:8000, redis://
+1448: rule typescript/no-nested-ternary: A ternary does not hold another ternary in its branches (JSX included): chained conditions are hard to read a
+1449: rule typescript/no-network-opt-out: Tests are not let back onto the network: no new nock.enableNetConnect() or nock.restore() in tests. A test t
+1450: rule typescript/no-network-setup: The tests' no-network setup file keeps its nock.disableNetConnect(): without it every test may reach the netwo
+1451: rule typescript/no-new-suppressions: No new suppression comments (biome-ignore, eslint-disable and oxlint-disable in any form, deno-lint-ignore,
+1452: rule typescript/no-non-null-assertion: No non-null assertions (x!). Check for null, use optional chaining, or narrow the type.
+1453: rule typescript/no-object-literal-assertion: No type assertion on an object or array literal ({ … } as T, [x] as T[]); it hides missing and miss
+1454: rule typescript/no-removed-ts-options: No tsconfig option TypeScript 6 deprecates and 7 removes: target es3/es5, downlevelIteration, moduleResol
+1455: rule typescript/no-stub: No stub left behind. A throw of "Not implemented" (or "TODO", "unimplemented"), or a named function or method with an e
+1456: rule typescript/no-swallowed-catch: A catch block rethrows or uses the error it caught; .catch(() => {}) is not allowed either. Handle the error
+1457: rule typescript/no-test-setup-opt-out: Test commands in CI and scripts do not switch off what makes hidden test problems fail: the random order 
+1458: rule typescript/no-test-sleep: A test does not wait a fixed time (await new Promise((r) => setTimeout(r, 500)), await setTimeout(500) from node:
+1459: rule typescript/no-ts-ignore: No @ts-ignore. Fix the type, or use @ts-expect-error with a reason.
+1460: rule typescript/no-ts-nocheck: No @ts-nocheck. It turns off type checking for the whole file.
+1461: rule typescript/no-unchecked-json: The result of JSON.parse() or a fetch Response's .json() is not asserted (as T) or annotated (const x: T =) t
+1462: rule typescript/node-version-file: The root .nvmrc / .node-version is a Node version (not an alias like lts/*) that satisfies package.json engin
+1463: rule typescript/openapi/no-generated-edits: Generated client files (their header names openapi-typescript, orval or @hey-api/openapi-ts) change 
+1464: rule typescript/openapi/regenerate: A change to a tracked OpenAPI document comes with the regenerated client (a file whose header names openapi-
+1465: rule typescript/opentelemetry/init-before-imports: A file that imports @opentelemetry/sdk-node does not also import a library the Node auto-inst
+1466: rule typescript/opentelemetry/semconv-stable-keys: span.setAttribute(s) uses the stable semantic convention keys, not the old ones: http.request
+1467: rule typescript/oxlint-checks: The oxlint checks switched on report as errors: fix what oxlint says.
+1468: rule typescript/oxlint/lint: oxlint passes on the added lines with its type-aware rules and no warning (oxlint --type-aware --deny-warnings); wi
+1469: rule typescript/playwright/axe: When @axe-core/playwright is a dependency, at least one end-to-end test scans pages with AxeBuilder.
+1470: rule typescript/playwright/locators: Use locators (getByRole, getByLabel, locator()), not element handles or waitForSelector/waitForNavigation.
+1471: rule typescript/playwright/no-conditional-expect: Assertions in an end-to-end test run on every path: no expect() only in a catch block, a .catc
+1472: rule typescript/playwright/no-fewer-expects: Assertions are not removed from end-to-end tests.
+1473: rule typescript/playwright/no-new-skip: End-to-end tests are not skipped, marked fixme or fail, or focused.
+1474: rule typescript/playwright/no-tautological-expect: Assertions in end-to-end tests test something. No expect() on a literal, such as expect(true)
+1475: rule typescript/playwright/no-wait-for-timeout: No fixed waits (waitForTimeout). Wait for a condition with a web-first assertion or waitForURL.
+1476: rule typescript/playwright/run: End-to-end tests pass.
+1477: rule typescript/playwright/web-first-assertions: Assert on the locator with a web-first matcher, which retries until it holds (await expect(loca
+1478: rule typescript/pnpm/allow-builds: No new build approvals in pnpm-workspace.yaml: no allowBuilds entry set to true (pnpm 11) or onlyBuiltDepende
+1479: rule typescript/pnpm/catalog: A dependency added or changed in a package.json whose name is in the pnpm catalog (catalog or catalogs in pnpm-wor
+1480: rule typescript/pnpm/lock-sync: pnpm-lock.yaml matches the package.json files; a stale lock is updated with pnpm install --lockfile-only --ignor
+1481: rule typescript/pnpm/no-removed-settings: No pnpm-workspace.yaml settings removed in pnpm 11: onlyBuiltDependencies, neverBuiltDependencies, ign
+1482: rule typescript/pnpm/overrides: Each overrides entry added or changed in pnpm-workspace.yaml is reported once, so Claude says why (a security fi
+1483: rule typescript/pnpm/release-age: pnpm installs only versions published at least 3 days ago (pnpm-workspace.yaml minimumReleaseAge, in minutes, 
+1484: rule typescript/pnpm/settings-location: pnpm settings are in pnpm-workspace.yaml: no pnpm field in package.json, and no pnpm settings in .npmrc 
+1485: rule typescript/pnpm/workspace-protocol: A dependency on a package of the pnpm workspace (pnpm-workspace.yaml packages) uses the workspace: prot
+1486: rule typescript/postmessage-origin: window.postMessage is never sent to targetOrigin \"*\": the message reaches whatever page the frame has navi
+1487: rule typescript/prettier/format: Files are formatted with the project's Prettier (prettier --check; a changed file is written with prettier --wr
+1488: rule typescript/prisma/applied-migrations: Prisma migrations already on the default branch (file role @prisma-migrations) are not modified or de
+1489: rule typescript/prisma/client-generator: The Prisma schema uses the prisma-client generator (Prisma 7), not prisma-client-js.
+1490: rule typescript/prisma/destructive-migration: A new Prisma migration does not drop a column or table (a SQLite table redefinition that leaves co
+1491: rule typescript/prisma/generated-client-import: Import the Prisma client from the generator output path, not @prisma/client.
+1492: rule typescript/prisma/generator-output: A prisma-client generator block sets output (output = \"../src/generated/prisma\"): the generator write
+1493: rule typescript/prisma/migration-lint: New migrations do not break the running app during a deploy (no column or table renames, type changes, ne
+1494: rule typescript/prisma/migration-present: Schema changes come with a migration (not in a db push workflow - no prisma/migrations and a package.j
+1495: rule typescript/prisma/no-float-money: A Prisma model field holding money (named price, amount, total, subtotal, tax, fee, balance or cost) is n
+1496: rule typescript/prisma/no-metrics-preview: No \"metrics\" in previewFeatures: Prisma 7 removed the metrics feature. Read pool metrics from the d
+1497: rule typescript/prisma/no-middleware: No Prisma middleware ($use). Use Client Extensions.
+1498: rule typescript/prisma/no-network-in-transaction: An interactive transaction callback ($transaction(async (tx) => ...)) makes no HTTP calls: the
+1499: rule typescript/prisma/no-query-in-loop: A Prisma query whose result type is PrismaPromise (findMany, count, aggregate, groupBy, the *Many metho
+1500: rule typescript/prisma/no-raw-input-data: A Prisma create / update / upsert writes the request body as it came (data: await req.json(), data: re
+1501: rule typescript/prisma/no-raw-interpolation: No Prisma.raw() built from a template with ${} or a concatenation, directly or through a variable d
+1502: rule typescript/prisma/no-raw-unsafe: No $queryRawUnsafe / $executeRawUnsafe. Use the tagged $queryRaw`...` form, which binds parameters.
+1503: rule typescript/prisma/no-unscoped-bulk-write: A Prisma deleteMany() / updateMany() without a where: it deletes or rewrites the whole table (see
+1504: rule typescript/prisma/ownership-scope: A Prisma findUnique / findFirst / update / delete selects a record by an id taken from the request (rout
+1505: rule typescript/prisma/validate: The Prisma schema is valid.
+1506: rule typescript/pulumi/component-register-outputs: A ComponentResource's constructor ends with this.registerOutputs({ ... }) (an empty object wh
+1507: rule typescript/pulumi/no-output-in-string: An Output<T> is not put in a template literal or concatenated with a string: it is a promise-like va
+1508: rule typescript/pulumi/no-resource-in-apply: No resource created inside an .apply() callback: preview cannot see it, it may never be created whe
+1509: rule typescript/pulumi/protect-ratchet: A changed file keeps its protect: true resource options (their count does not decrease): removing protec
+1510: rule typescript/react-router/route-types: Route modules type their exports with the generated Route types (Route.LoaderArgs, Route.ActionArgs, R
+1511: rule typescript/react/act-from-react: act comes from react, not react-dom/test-utils (deprecated in React 19).
+1512: rule typescript/react/biome: The Biome checks switched on in react code report as errors: fix what Biome says.
+1513: rule typescript/react/image-size: An <img> without width and height attributes shifts the layout when it loads (CLS). Give it its intrinsic widt
+1514: rule typescript/react/lazy-state-init: useState(compute()) runs compute() on every render and throws the result away after the first: pass the f
+1515: rule typescript/react/no-context-provider: In React 19 a context is rendered as its own provider, <ThemeContext value={theme}>, not <ThemeContex
+1516: rule typescript/react/no-create-react-app: No new react-scripts (Create React App) dependency: CRA is deprecated and unmaintained. Start a React
+1517: rule typescript/react/no-dangerous-html: No dangerouslySetInnerHTML. Render text as children, or a sanitizing Markdown component.
+1518: rule typescript/react/no-effect-notify-parent: An effect whose only job is to call a parent's callback (onChange(value)) runs a render late and 
+1519: rule typescript/react/no-fetch-in-effect: An effect that fetches and then sets state needs a cleanup: without an AbortController or an ignore fl
+1520: rule typescript/react/no-forward-ref: No forwardRef. In React 19, ref is a regular prop.
+1521: rule typescript/react/no-leaked-render: No {items.length && <X />} in JSX: when the length is 0, React renders the 0 (and React Native crashes o
+1522: rule typescript/react/no-locale-dependent-render: toLocaleString(), toLocaleDateString() and toLocaleTimeString() without a locale, or a date wi
+1523: rule typescript/react/no-manual-memo-with-compiler: The project compiles components with React Compiler, which memoizes them itself: new useMemo
+1524: rule typescript/react/no-manual-start-view-transition: A file using React's <ViewTransition> does not call document.startViewTransition() itself
+1525: rule typescript/react/no-prop-types: No propTypes or defaultProps assignments. React 19 ignores them on function components; use types and defau
+1526: rule typescript/react/oxlint: The oxlint checks switched on in react code report as errors: fix what oxlint says.
+1527: rule typescript/react/passive-listeners: A touchstart, touchmove or wheel listener that does not call preventDefault() is registered with { pass
+1528: rule typescript/react/react-hook-form/watch-all: Watch named fields (useWatch({ control, name: \"email\" }) or watch(\"email\")), not watch() wi
+1529: rule typescript/react/use-action-state: Form action state comes from useActionState in react, not useFormState from react-dom.
+1530: rule typescript/react/use-sync-external-store: An effect that subscribes to a browser value (window resize, online/offline, storage, visibilityc
+1531: rule typescript/react/view-transition-reduced-motion: A project animating with React's <ViewTransition> has a prefers-reduced-motion rule for it
+1532: rule typescript/react/zustand/stable-selector: A zustand store hook's selector does not return a new object or array literal (useStore((s) => ({
+1533: rule typescript/redis/no-keys: No KEYS command on a Redis client (client.keys(pattern) / client.KEYS(…)): it walks the whole keyspace in O(N) an
+1534: rule typescript/request/no-request-import: No new import of request, request-promise or request-promise-native: request is deprecated and 2.88.2
+1535: rule typescript/resend/check-error: The result of resend.emails.send(…) / resend.batch.send(…) is used (const { data, error } = await …, then er
+1536: rule typescript/resend/no-batch-attachments: resend.batch.send() takes no attachments and no scheduledAt: send those emails one by one with rese
+1537: rule typescript/resend/server-only: A 'use client' module does not import resend: the Resend API refuses browser requests (no CORS) and the API 
+1538: rule typescript/silent-errors: No code that runs but computes something other than it says or hides an error: fix what the linter or type checke
+1539: rule typescript/snapshot-stale: Output-producing code changed but its snapshots did not: a source file whose added lines hold a string literal i
+1540: rule typescript/solid/biome: The Biome checks switched on in solid code report as errors: fix what Biome says.
+1541: rule typescript/storybook/consolidated-deps: package.json does not depend on the packages Storybook 9 folded into storybook (@storybook/test, ad
+1542: rule typescript/storybook/consolidated-imports: No imports from the packages Storybook 9 folded into storybook (@storybook/test, addon-actions, 
+1543: rule typescript/stripe/api-idempotency-key: A Stripe call that moves money (paymentIntents, charges, refunds, transfers, payouts or subscription
+1544: rule typescript/stripe/no-charges-api: New payments go through PaymentIntents (stripe.paymentIntents.create) or Checkout Sessions, not the legac
+1545: rule typescript/stripe/no-client-price: The amount or unit_amount given to a Stripe create or update call comes from the request (its JSON or fo
+1546: rule typescript/stripe/no-created-ordering: A Stripe event's created timestamp is not compared to order or deduplicate events: Stripe does not d
+1547: rule typescript/stripe/no-payment-method-types: Stripe calls do not pass payment_method_types (except card_present / interac_present for Termina
+1548: rule typescript/stripe/webhook-idempotent: A Stripe webhook handler that verifies the event with webhooks.constructEvent / constructEventAsync n
+1549: rule typescript/stripe/webhook-raw-body: The payload given to stripe.webhooks.constructEvent / constructEventAsync is the raw request body (text
+1550: rule typescript/stripe/webhook-verify-signature: A Stripe event is not taken from the parsed request body (await req.json(), req.body or JSON.pa
+1551: rule typescript/svelte/biome: The Biome checks switched on in svelte code report as errors: fix what Biome says.
+1552: rule typescript/svelte/kit/external-redirect: SvelteKit 3: redirect() to a literal http(s):// URL passes a third argument ({ external: true } or
+1553: rule typescript/svelte/kit/load-returns-serializable: A server load (+page.server.ts, +layout.server.ts) returns data devalue can serialize: no 
+1554: rule typescript/svelte/kit/no-app-stores: No imports of $app/stores (deprecated since SvelteKit 2.12, removed in 3): use page, navigating and up
+1555: rule typescript/svelte/kit/no-csrf-off: The SvelteKit config (svelte.config, or the sveltekit() Vite plugin options in vite.config from SvelteKi
+1556: rule typescript/svelte/kit/no-env-modules: No imports of $env/static/private, $env/static/public, $env/dynamic/private or $env/dynamic/public on
+1557: rule typescript/svelte/kit/no-module-state-from-request: Server code does not keep per-request data (cookies, locals, the user, the session) in 
+1558: rule typescript/svelte/kit/no-shared-module-state: A shared module (src/lib) does not export mutable module-level state (export let, or a $state
+1559: rule typescript/svelte/no-at-html: No {@html ...} in .svelte files; it renders unescaped HTML (XSS). Render the content as text, or sanitise it 
+1560: rule typescript/svelte/runes-only: Svelte components use runes, not legacy syntax that silently switches the component to legacy mode: no export
+1561: rule typescript/t3-env/biome: The Biome checks switched on in t3-env code report as errors: fix what Biome says.
+1562: rule typescript/t3-env/oxlint: The oxlint checks switched on in t3-env code report as errors: fix what oxlint says.
+1563: rule typescript/tailwind/apply-reference: A .vue, .svelte or .astro file, or a CSS module, that uses @apply also has @reference (or @import \"ta
+1564: rule typescript/tailwind/config-referenced: A tailwind.config.js, .ts, .mjs or .cjs at the root is loaded by a CSS file with @config: Tailwind 4
+1565: rule typescript/tailwind/no-double-wrapped-color: A CSS variable that already holds a full color (--primary: hsl(220 90% 56%) or oklch(...)) is 
+1566: rule typescript/tailwind/no-removed-utilities: No Tailwind 3 utilities removed in v4, which generate nothing: *-opacity-N (bg-black/50), flex-sh
+1567: rule typescript/tailwind/no-tailwind-directives: Tailwind CSS 4 is loaded with @import \"tailwindcss\", not the v3 directives @tailwind base, @t
+1568: rule typescript/tailwind/plugin-directive: A Tailwind CSS 4 plugin (@tailwindcss/typography, @tailwindcss/forms, daisyui, ...) is loaded in the 
+1569: rule typescript/temporal/workflow-determinism: A workflow file (one with a value import of @temporalio/workflow) imports no Node built-in (fs, p
+1570: rule typescript/testing-library/eslint: The ESLint checks switched on in testing-library code report as errors: fix what ESLint says.
+1571: rule typescript/testing-library/no-container-queries: A test queries what the user sees through screen (getByRole, getByLabelText, getByText), n
+1572: rule typescript/testing-library/no-empty-wait-for: waitFor() is given an assertion to retry (await waitFor(() => expect(...).toBe(...))), not an
+1573: rule typescript/testing-library/no-hooks-lib: No imports from @testing-library/react-hooks (React 16 and 17 only); renderHook comes from @testin
+1574: rule typescript/testing-library/no-manual-cleanup: Tests do not import or call Testing Library's cleanup(): it runs after each test on its own w
+1575: rule typescript/throws-single-statement: The function an assertion expects to throw holds only the call expected to throw (expect(() => parse(\"
+1576: rule typescript/timing-safe-compare: A signature, HMAC, digest, token, secret or API key is compared in constant time, not with === or !==, whic
+1577: rule typescript/trpc/input-validate: A procedure's .input() validates. No .input(z.any()), .input(z.unknown()), .input(z.custom<T>()) without a 
+1578: rule typescript/trpc/trpc-error: A procedure resolver (the function passed to .query(), .mutation() or .subscription(), in a file importing @trp
+1579: rule typescript/ts-expect-error-reason: Every @ts-expect-error says why, after the directive.
+1580: rule typescript/tsc: The tsc checks switched on report as errors: fix what tsc says.
+1581: rule typescript/turbo/biome: The Biome checks switched on in turbo code report as errors: fix what Biome says.
+1582: rule typescript/turbo/no-env-loose: turbo.json keeps the strict env mode (no \"envMode\": \"loose\"): in loose mode tasks see every variable and
+1583: rule typescript/turbo/tasks-key: turbo.json declares its tasks under tasks; Turborepo 2 rejects the old pipeline key.
+1584: rule typescript/typecheck: The project passes tsc.
+1585: rule typescript/typeorm/migration-present: Entity changes come with a migration: once the migrations have run on the local database, TypeORM's m
+1586: rule typescript/typeorm/no-qb-where-interpolation: No TypeORM query builder where / andWhere / orWhere / having / andHaving / orHaving / orderBy
+1587: rule typescript/typeorm/no-query-in-loop: A TypeORM Repository or EntityManager call (find, findOne, findOneBy, count, save, update, delete, que
+1588: rule typescript/typeorm/no-raw-query-interpolation: No TypeORM .query() (DataSource, EntityManager, QueryRunner, Repository) whose SQL is a temp
+1589: rule typescript/typeorm/no-synchronize: No literal synchronize: true or dropSchema: true in new DataSource({...}), TypeOrmModule.forRoot({...}) 
+1590: rule typescript/typeorm/synchronize-expression: synchronize or dropSchema set from an expression in new DataSource({...}), TypeOrmModule.forRoot
+1591: rule typescript/upstash-ratelimit/check-limit: The result of ratelimit.limit(id) is used and its success checked, not discarded: limit() never t
+1592: rule typescript/vite/no-define-process-env: define in vite.config.* does not inline the whole process.env (\"process.env\": process.env or JSON.
+1593: rule typescript/vite/no-open-dev-host: No server.allowedHosts: true or preview.allowedHosts: true in vite.config.*; it lets any site reach the d
+1594: rule typescript/vite/no-public-secret-env-file: No VITE_ variable named as a secret (SECRET, PRIVATE, PASSWORD, SERVICE_ROLE, DATABASE_URL) in .
+1595: rule typescript/vite/no-public-secret-env: Secrets are never VITE_ variables, which Vite inlines into the client bundle (import.meta.env.VITE_… 
+1596: rule typescript/vitest/no-conditional-expect: Assertions run on every path of a test: no expect() only in a catch block, a .catch() callback or 
+1597: rule typescript/vitest/no-exit-zero: Test, setup and mock files never call process.exit(0): the run reports success whatever the tests did.
+1598: rule typescript/vitest/no-fewer-expects: Assertions are not removed from tests.
+1599: rule typescript/vitest/no-jest-api: A Vitest test uses vi (vi.fn(), vi.mock(), vi.spyOn(), vi.useFakeTimers()), not the jest object, which Vites
+1600: rule typescript/vitest/no-matcher-override: expect.extend does not redefine a built-in matcher (toBe, toEqual, toStrictEqual, toMatchObject, toT
+1601: rule typescript/vitest/no-mock-increase: A test file may not gain mocks: vi.mock, vi.doMock, vi.spyOn, vi.fn, also through an import alias (impo
+1602: rule typescript/vitest/no-new-skip: Tests are not skipped, made conditional, left as todo or focused with .only.
+1603: rule typescript/vitest/no-shuffle-opt-out: Test suites do not opt out of the random test order ({ shuffle: false } on a describe or test): a tes
+1604: rule typescript/vitest/no-tautological-expect: Assertions test something. No expect() on a literal, such as expect(true).toBe(true).
+1605: rule typescript/vitest/no-test-env-branch: Application code does not branch on whether it runs under Vitest.
+1606: rule typescript/vitest/no-workspace-file: No vitest.workspace file. Vitest 4 ignores it silently; declare test.projects in vitest.config instead
+1607: rule typescript/vitest/run: Tests pass.
+1608: rule typescript/vitest/setup-ratchet: Vitest's config keeps what makes hidden test problems fail: a changed config may not drop the no-network s
+1609: rule typescript/vue/biome: The Biome checks switched on in vue code report as errors: fix what Biome says.
+1610: rule typescript/vue/no-v-html: No v-html or :innerHTML in .vue files; they render unescaped HTML (XSS). Render text with {{ }}, or sanitise in o
+1611: rule typescript/vue/no-vue2-template-syntax: No Vue 2 template syntax, which Vue 3 compiles without a word and ignores: the .sync modifier (v-mo
+1612: rule typescript/vue/nuxt/no-process-flags: In .vue files, use import.meta.client, .server, .browser and .dev, not process.client, process.server
+1613: rule typescript/vue/nuxt/no-public-secret: runtimeConfig.public is sent to the browser; no key there names a secret, private key, password, cred
+1614: rule typescript/vue/nuxt/no-shared-module-state: No ref(), reactive(), shallowRef() or shallowReactive() at module level in composables/ or util
+1615: rule typescript/vue/nuxt/server-validate: Nuxt server handlers read input with readValidatedBody, getValidatedQuery or getValidatedRouterParams 
+1616: rule typescript/vue/pinia/store-to-refs: State and getters destructured from a Pinia store go through storeToRefs(); a plain destructure copies 
+1617: rule typescript/vue/typecheck: The project passes vue-tsc, which type-checks .vue files (vue-tsc --build for a tsconfig with references). Skippe
+1618: rule typescript/xmldom/no-xmldom-import: No new import of xmldom: 0.6.0 and older have 16 advisories with no fixed xmldom release (GHSA-crh6-fp6
+1619: rule typescript/yarn/lock-sync: yarn.lock matches the package.json files; a stale lock is updated with yarn install --mode=update-lockfile, Yarn
+1620: rule typescript/yarn/release-age: Yarn installs only versions published at least 3 days ago (.yarnrc.yml npmMinimalAgeGate, in minutes, 4320 or 
+1621: rule typescript/yarn/scripts-ratchet: Install scripts stay a decision of the user: .yarnrc.yml enableScripts is not turned on (Yarn 4 defaults i
+1622: rule typescript/zod/error-param: Zod 4 custom messages use the single error parameter ({ error }), not message, required_error, invalid_type_err
+1623: rule typescript/zod/function-input-output: Zod 4 function schemas take their arguments and result in one call, z.function({ input: [z.string()],
+1624: rule typescript/zod/no-coerce-boolean: No z.coerce.boolean(): it applies Boolean(), so every non-empty string, \"false\" and \"0\" included, par
+1625: rule typescript/zod/no-deep-partial: Zod 4 has no .deepPartial(). Make the nested fields optional where they are declared, or apply .partial() t
+1626: rule typescript/zod/no-loose-request-schema: A Zod schema that parses request input (a JSON or form body, search params) keeps unknown keys (.pa
+1627: rule typescript/zod/record-key-value: Zod 4's z.record() takes the key schema and the value schema, z.record(z.string(), z.number()); the one-ar
+1628: rule typescript/zod/v4-string-formats: Zod 4 string formats are top-level (z.email(), z.uuid(), z.iso.datetime()), not z.string().email().
+1629: rule: change keeps the project's import-linter contracts (extension import-linter)
+1630: rules about pydantic-settings classes
+1631: Running Inngest functions on the local dev server, sending them events and reading their runs, steps and outputs.
+1632: Running Mastra agents and workflows locally, through the dev server's API and Studio or a short script, and reading their results.
+1633: rust pack: activation — Rust crates and Cargo workspaces.
+1634: safety command model aws
+1635: safety command model doctl
+1636: safety command model fly
+1637: safety command model gcloud
+1638: safety command model railway
+1639: safety command model redis-cli
+1640: safety pack: activation — Protects secrets, git history and the machine from destructive commands.
+1641: safety policy cdk-destructive: cdk deploy --require-approval never (deploys IAM and security changes unreviewed) and cdk destroy (deletes stacks
+1642: safety policy chmod-777: No world-writable permissions (chmod 777, 0777, a+rwx, ugo+rwx, =rwx) and no recursive chown of /, ~ or $HOME: give the
+1643: safety policy cloud-destructive: Claude asks before a cloud CLI deletes resources: aws delete-*, terminate-instances, deregister-*, s3 rb and s3
+1644: safety policy datastore-reset: Claude asks before wiping a local datastore (redis-cli FLUSHALL or FLUSHDB, supabase db reset, manage.py flush); 
+1645: safety policy docker-privileged: Containers started by Claude never get the host (--privileged, host pid/ipc/userns, ALL or SYS_ADMIN capabiliti
+1646: safety policy docker-push: Claude asks before pushing an image to a registry (docker push, docker image push, docker compose push, buildx --push
+1647: safety policy docker-volumes: Docker volumes are never deleted by Claude (docker compose down -v, docker volume rm/prune, system prune --volumes
+1648: safety policy dropdb: Databases are never dropped by Claude (dropdb): ask the user to run it.
+1649: safety policy ephemeral-exec: Claude asks before running a package fetched from a registry on the fly (pnpm dlx, pipx run, a launcher given --pa
+1650: safety policy git-branch-force-delete: Force-deleting a branch needs confirmation; unmerged commits on it are lost.
+1651: safety policy git-clean: git clean deletes untracked files for good, the user's new files included: remove the files you created by name (rm <fi
+1652: safety policy git-discard: Discarding working-tree changes (git checkout -- / git checkout . / git restore) loses the uncommitted work in those 
+1653: safety policy git-force-push: Force-pushing overwrites remote history. Use --force-with-lease if you must.
+1654: safety policy git-force-with-lease: git push --force-with-lease still rewrites remote history; confirm it.
+1655: safety policy git-history-rewrite: Rewriting history (git filter-branch, git filter-repo) and destroying what recovers it (git reflog expire, gi
+1656: safety policy git-no-verify: Commit hooks are never bypassed: no git commit --no-verify or -n, no SKIP=, PRE_COMMIT_ALLOW_NO_CONFIG=, HUSKY=, HU
+1657: safety policy git-reset-hard: git reset --hard discards every uncommitted change, the user's own included, and cannot be undone: undo your own e
+1658: safety policy git-stash-drop: Dropping a stash needs confirmation; it deletes work that no branch references.
+1659: safety policy kubernetes-change: Claude asks before changing a cluster outside the manifests (kubectl delete, drain, edit, patch, replace, scale
+1660: safety policy kubernetes-destructive: No kubectl delete of namespaces, persistent volumes or their claims, or custom resource definitions, and n
+1661: safety policy lockfile-bash-write: A lock file is never rewritten through Bash: sed -i / perl -i (perl -0pi included), a redirect or tee into on
+1662: safety policy lockfile-hand-edit: Lock files are written by their package manager, never by hand: change the manifest (package.json, pyproject.t
+1663: safety policy no-break-system-packages: Packages are never installed into the system: no --break-system-packages or PIP_BREAK_SYSTEM_PACKAGES (t
+1664: safety policy no-vendored-edits: Installed packages are not edited (node_modules/, .venv/, site-packages/): an edit there vanishes on the next i
+1665: safety policy package-add: Adding a named package through any package manager needs confirmation (npm, pnpm, yarn and bun install / i / add, yar
+1666: safety policy prisma-ai-consent: Claude never sets PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION, the variable through which only the user consent
+1667: safety policy publish: Packages are published by a person, not by Claude: build and check the package (npm pack, uv build), then tell the user i
+1668: safety policy pulumi-destructive: Unpreviewed or destructive Pulumi commands need confirmation - pulumi up / refresh with --yes, -y or --skip-pr
+1669: safety policy remote-script: Remote scripts are never piped into an interpreter that runs them.
+1670: safety policy rm-root: No recursive rm on /, ~, $HOME or the parent directory, nor on a bare variable followed by / or /* ($DIR/, ${OUT}/*), whi
+1671: safety policy secret-files: Secret files are never read or edited by Claude. Sandboxed commands cannot read ~/.ssh at all; Claude's Read tool an
+1672: safety policy secret-read-bash: Secret files are not read or copied through Bash.
+1673: safety policy sql-destructive: No data-destroying database commands: DROP TABLE / DATABASE / SCHEMA, TRUNCATE or a DELETE FROM without WHERE thr
+1674: safety policy terraform-destroy: terraform / tofu destroy, unattended applies, state surgery (state rm, mv, push, replace-provider, force-unlock
+1675: same pattern written twice in one rule
+1676: schema push/update without migration (guard)
+1677: schema-parse heuristics
+1678: script reporting a BROKEN text file first
+1679: script written twice for whole and files mode
+1680: scripts directories
+1681: secret dotenv files
+1682: secret made with the random module
+1683: secret or personal value logged
+1684: secret settings field typed str instead of SecretStr
+1685: secret-looking names
+1686: Secrets are never NEXT_PUBLIC_ variables, which are inlined into the browser bundle.
+1687: secrets data gitleaks
+1688: secrets pack: activation — Credentials stay out of the repository, whatever the language.
+1689: secrets role credential-files: credential containers never committed: keystores, private keys, auth files
+1690: secrets rule env-not-committed: No dotenv file (file role @env-files: .env, .env.*) is tracked or added; templates (@env-template: .env.example,
+1691: secrets rule gitleaks: No file the change touches holds a secret gitleaks recognises (its provider rules, without generic-api-key, plus LangSmit
+1692: secrets rule no-credential-files: No keystore, private key or auth file is committed (file role @credential-files: *.p12, *.pfx, *.jks, *.keysto
+1693: secrets tool gitleaks: gitleaks, Forge's own pinned secret scanner
+1694: security name lists
+1695: sentry pack activation, norm, sdk 2 and 3 migrations
+1696: sentry sdk 2 deprecated scope apis
+1697: sentry sdk 3 removed apis
+1698: Serena's languages
+1699: serializer/schema Meta exposing every field
+1700: Server Action detection
+1701: Server Action utils
+1702: server-side request to a user-supplied url
+1703: service pack (code talks to a Compose service)
+1704: service pack (code talks to service X)
+1705: service pack (Python code talks to service X)
+1706: session not opened in a with block
+1707: session query per loop item (N+1)
+1708: settings and script modules exempt from config rules
+1709: settings that moved out of .npmrc / package.json into pnpm-workspace.yaml
+1710: setup fixture adding one ignore line
+1711: setup npm/environment: npm environment
+1712: setup pnpm/environment: pnpm environment
+1713: setup proposing mypy + django-stubs where no type checker is declared
+1714: setup template file biome.json
+1715: setup template file setup.yaml
+1716: setup titles
+1717: setup titles and conditions
+1718: setup typescript/install-typescript: TypeScript
+1719: setup typescript/npm/setup: npm's release-age cooldown (.npmrc, devEngines npm>=11.10) and lock creation/update
+1720: setup typescript/pnpm/setup: pnpm's release-age cooldown (pnpm-workspace.yaml minimumReleaseAge) and pnpm-lock.yaml creation
+1721: setup typescript/test-runner: test runner
+1722: setup typescript/tsconfig: TypeScript
+1723: setup typescript/yarn/setup: yarn's release-age cooldown (.yarnrc.yml npmMinimalAgeGate) and yarn.lock creation
+1724: setup yarn/environment: yarn environment
+1725: setups with the same title
+1726: shared ast-grep utilities
+1727: shell check passing without BROKEN lines
+1728: shopify capability shopify-app-dev: Running the Shopify app, its extensions and Functions against a development store with the Shopify CLI, and 
+1729: shopify pack: activation — Shopify apps, their extensions and Functions, and Shopify themes.
+1730: Shopify theme / Azure ARM detection in parent and child pack
+1731: Shopify theme detection
+1732: shopify/theme capability shopify-theme-dev: Previewing the Shopify theme locally with the Shopify CLI and checking its sections and blocks in th
+1733: shopify/theme pack: activation — Shopify themes, their Liquid sections and blocks.
+1734: Signing in to a Clerk app from Playwright or Cypress with Clerk's testing helpers, to drive or test its signed-in pages.
+1735: skip/xfail/importorskip added
+1736: sklearn placeholder package and the move to scikit-learn
+1737: slackclient pack activation and the move to slack_sdk
+1738: solana capability solana-mainnet-fork: Running the program against a local Surfpool network that forks mainnet, sending it transactions and read
+1739: solana pack: activation — Solana programs (Anchor, native, Pinocchio) and their clients.
+1740: sourcing bin/activate
+1741: spec reference of the hook-managers data
+1742: spec references in pack comments
+1743: SQL built by interpolation
+1744: SQL built by interpolation (tainted SQL argument)
+1745: sql capability query-plan: Reading a query's execution plan with EXPLAIN on a development database, to see how it runs and which index it uses.
+1746: sql command model mysql
+1747: sql command model psql
+1748: sql data squawk
+1749: sql ecosystem facts/signals
+1750: sql pack: activation — Plain SQL, its migrations (Flyway, Supabase, dbmate, sqitch, Atlas) and its sqlfluff style.
+1751: sql placeholder style passed to execute
+1752: sql placeholder style passed to psycopg execute
+1753: sql role sql-migrations: plain SQL migrations
+1754: sql rule applied-migrations: SQL migrations already on the default branch (file role @sql-migrations) are not modified or deleted; they may alre
+1755: sql rule migration-lint: New or changed Postgres migrations of Flyway, Supabase, dbmate, sqitch and Atlas (file role @sql-migrations) do not bre
+1756: sql rule no-grant-all: A migration does not grant every privilege on every object of a schema (GRANT ALL [PRIVILEGES] ON ALL TABLES / SEQUENCES 
+1757: sql rule sqlfluff: Changed .sql files pass the project's sqlfluff lint when the project configures it (.sqlfluff, [tool.sqlfluff] in pyproject.t
+1758: SQL text passed to execute() (raw SQL vs placeholder style)
+1759: sql tool sqlfluff: sqlfluff, the project's own
+1760: sql tool squawk: Squawk, Forge's own pinned Postgres migration linter
+1761: sql/atlas capability migrations: Changing a database schema managed by Atlas, through generated versioned migrations.
+1762: sql/atlas pack: activation — Atlas, the project's database schema and migration tool.
+1763: sql/atlas/versioned pack: activation — Atlas with versioned migrations (a migration block in atlas.hcl).
+1764: sql/atlas/versioned policy no-schema-apply: This project changes its database schema through versioned migrations, so atlas schema apply (which 
+1765: sqlalchemy 2.0 api gate
+1766: sqlalchemy asyncio pack activation and norms
+1767: sqlalchemy pack activation, norms and 2.0/2.1 migrations
+1768: sqlalchemy[asyncio] extra declared
+1769: sqlalchemy[asyncio] extra declared where the asyncio ext is imported
+1770: squawk lint of rendered revision SQL
+1771: ssl verification turned off on an SSLContext
+1772: stale data override path
+1773: stale engine function names in tool comments
+1774: stale helper names in comments
+1775: stale references in pack comments
+1776: stale references in pack comments and descriptions
+1777: stale references in tool comments
+1778: state files never committed
+1779: strawberry pack activation
+1780: strawberry Schema without depth limiter
+1781: Stripe on Cloudflare Workers (async webhook verification).
+1782: structlog event built by formatting
+1783: structlog pack activation and norms
+1784: stub function bodies left behind
+1785: substitutes vs pick
+1786: supabase capability supabase-schema-sync: Changing the Supabase schema on the local stack, then generating the migration from it and checking th
+1787: supabase pack: activation — Supabase projects, their local stack, database migrations and client libraries.
+1788: Supabase project location
+1789: supply-chain data new-deps
+1790: supply-chain pack: activation — Package sources and their verification (TLS, package indexes, vulnerability audits).
+1791: supply-chain policy insecure-download: Claude asks before downloading without certificate checks (curl -k / --insecure, wget --no-check-certific
+1792: supply-chain policy no-dependency-confusion-command: Claude asks before pip install with --extra-index-url or a uv command with an unsafe index 
+1793: supply-chain policy no-tls-disable-command: Commands never turn TLS verification off: no npm / pnpm / yarn config set strict-ssl false or --stri
+1794: supply-chain rule audit-ignore-ratchet: No new advisory ids (GHSA-…, CVE-…, PYSEC-…, RUSTSEC-…) in vulnerability-audit ignore lists (osv-scanner
+1795: supply-chain rule new-npm-dep-exists: Each dependency a package.json gains (dependencies, devDependencies, optionalDependencies, peerDependencie
+1796: supply-chain rule new-pypi-dep-exists: Each dependency a pyproject.toml gains ([project] dependencies and optional-dependencies, [dependency-gro
+1797: supply-chain rule no-dependency-confusion: No pip --extra-index-url (requirements files, pip.conf / pip.ini, PIP_EXTRA_INDEX_URL, pip install in
+1798: supply-chain rule no-tls-disable: Committed files never turn TLS verification off: no strict-ssl=false (.npmrc), enableStrictSsl: false (.yarnrc
+1799: supply-chain rule vuln-audit: A changed lock file brings in no known vulnerability (OSV, through osv-scanner) that its base version did not alre
+1800: supply-chain tool osv-scanner: osv-scanner, Forge's own pinned vulnerability scanner
+1801: swift pack: activation — Swift packages and Xcode projects.
+1802: swift/apollo-ios capability apollo-ios-codegen: Regenerating Apollo iOS's Swift code after a GraphQL operation or schema change, and reading wha
+1803: swift/apollo-ios pack: activation — Apollo iOS, the GraphQL client, and its Swift code generation.
+1804: t3-env env files
+1805: tag word `shell` of a hook block
+1806: tailwind @reference check script
+1807: tainted SQL argument
+1808: tar extraction without filter=
+1809: task argument is an ORM instance (celery)
+1810: task argument is an ORM instance (Celery)
+1811: task group error caught without except*
+1812: tautological assertion in a test
+1813: tautological expect
+1814: template of forge's starting ruff.toml
+1815: Templates use built-in control flow (@if, @for (...; track ...), @switch), not the deprecated *ngIf, *ngFor, [ngSwitch], *ngSwitchCase or *ngSwi
+1816: temporal pack activation and norms
+1817: tensorflow-addons pack activation and move to keras
+1818: Terraform and OpenTofu tool contract
+1819: terraform capability pulumi-migration: Moving a Terraform or OpenTofu project and its state to Pulumi, until the Pulumi preview shows no change.
+1820: terraform data tflint
+1821: Terraform files
+1822: terraform pack: activation — Terraform and OpenTofu modules, formatted, validated and linted.
+1823: terraform rule ephemeral-secret: A secret read through data \"aws_secretsmanager_secret_version\" is stored in clear text in the state. Where th
+1824: terraform rule fmt: Terraform and OpenTofu files are formatted (terraform fmt; tofu fmt in an OpenTofu project).
+1825: terraform rule iam-no-wildcard-resource: An IAM policy statement names the resources it applies to (ARNs, or ARN patterns scoped to the project)
+1826: terraform rule misconfig: A change introduces no new HIGH or CRITICAL Terraform misconfiguration found by trivy (public buckets, ingress open to
+1827: terraform rule no-cancel-in-progress-apply: A workflow job that runs terraform (or tofu) apply or destroy does not set concurrency cancel-in-pro
+1828: terraform rule no-dynamodb-lock: The s3 backend locks the state with use_lockfile = true (Terraform 1.11+, OpenTofu 1.10+), not a dynamodb_table
+1829: terraform rule no-literal-state-passphrase: An OpenTofu state encryption key provider never holds its passphrase as a literal: anyone who reads 
+1830: terraform rule no-new-suppressions: No new inline IaC scanner suppressions (#trivy:ignore:, #tfsec:ignore:, #checkov:skip=, # tflint-ignore:); a
+1831: terraform rule no-unprotect: No force_destroy = true, skip_final_snapshot = true or deletion_protection = false: they clear the way for destroyi
+1832: terraform rule protection-ratchet: Deletion protections are not removed: a changed file may not have fewer prevent_destroy = true or deletion_pr
+1833: terraform rule state-not-committed: No Terraform state is committed or added (*.tfstate, *.tfstate.backup, .terraform/, crash.log): state holds 
+1834: terraform rule tflint: Changed modules pass tflint's terraform ruleset (recommended preset: required_version, required_providers, pinned module 
+1835: terraform rule validate: Each changed Terraform or OpenTofu module passes validate (arguments and attributes checked against the provider schema
+1836: terraform tool terraform: Terraform, from PATH, else Forge's pin
+1837: terraform tool tflint-ruleset-aws: tflint's AWS ruleset, a plugin the tflint extension enables where the AWS provider is used
+1838: terraform tool tflint-ruleset-azurerm: tflint's AzureRM ruleset, a plugin the tflint extension enables where the AzureRM provider is used
+1839: terraform tool tflint-ruleset-google: tflint's Google ruleset, a plugin the tflint extension enables where the Google provider is used
+1840: terraform tool tflint: tflint, Forge's own pinned Terraform linter
+1841: terraform tool tofu: OpenTofu, from PATH
+1842: terraform tool trivy: Trivy, Forge's own pinned misconfiguration scanner
+1843: terraform/tofu reader
+1844: test dependency versions of a pack's rule tests
+1845: test files excluded from a rule's scope
+1846: test files of a python project
+1847: test files pytest runs for a changed file
+1848: test fixture names
+1849: test fixtures
+1850: test runner ownership of a file
+1851: test runner ownership per rule
+1852: test support blocks of a language
+1853: Test, setup and mock files never call process.exit(0): the run reports success whatever the tests did.
+1854: test-file scope
+1855: test-files role literal
+1856: test-framework packs
+1857: test-integrity rule set per JS test runner
+1858: test-integrity rules for a JS test runner
+1859: test-runner integrity rule set
+1860: test-runner setup coupling
+1861: test-runner setup template names
+1862: test-runner setup template: CommonJS no-network guard blocking outbound hosts in tests
+1863: test-runner setup template: TypeScript no-network guard blocking outbound hosts in tests
+1864: testcontainers data compose-services
+1865: testcontainers pack: activation — Tests that start the services they need with Testcontainers, so they need a Docker daemon.
+1866: testcontainers policy sandbox-docker: On macOS, Claude's sandboxed test runs reach Docker through the project's .claude/settings.local.json: the
+1867: Testcontainers setup per language
+1868: tests let back onto the network
+1869: tests pass (pytest run, testmon or file mapping)
+1870: Tests pass.
+1871: Tests that import from bun:test are not skipped, made conditional, marked failing or todo, or focused with .only.
+1872: Tests that import from bun:test pass (bun test on those files).
+1873: Tests that import from node:test are not skipped, left as todo or focused: no .skip, .todo or .only (it.skip, t.skip(), describe.only), and no s
+1874: text naming a remote launch spec
+1875: text parsing of tool output
+1876: text() sql built by string formatting
+1877: tflint ruleset tools
+1878: the `wrangler types` output
+1879: The Angular compiler type-checks the templates: ngc -p <tsconfig> --noEmit for each tsconfig of file role @angular-tsconfig (each angular.json p
+1880: the Better Auth config (the auth CLI's search paths)
+1881: The Biome checks switched on in nextjs code report as errors: fix what Biome says.
+1882: The Biome checks switched on in nextjs react code report as errors: fix what Biome says.
+1883: The change keeps the import rules the project's dependency-cruiser config declares: a rule of `error` severity it breaks (an import the rule for
+1884: The ESLint checks switched on in eslint code report as errors: fix what ESLint says.
+1885: The ESLint checks switched on in nextjs code report as errors: fix what ESLint says.
+1886: The files GraphQL Code Generator writes match the schema and the operations (graphql-codegen --check): regenerate after a change, never edit the
+1887: The Jest config (test paths, coverage thresholds, setup files) decides which tests run and what passes: editing it needs the user's confirmation
+1888: The JS/TS code uses AWS services, which LocalStack emulates where the project's Compose files run it, through a client it declares (and the move
+1889: The JS/TS code uses Cassandra or ScyllaDB, through a client it declares.
+1890: The JS/TS code uses ClickHouse, through a client it declares.
+1891: The JS/TS code uses Elasticsearch, through a client it declares.
+1892: The JS/TS code uses Kafka, through a client it declares.
+1893: The JS/TS code uses MariaDB, through a MariaDB or MySQL client, through a client it declares.
+1894: The JS/TS code uses Memcached, through a client it declares.
+1895: The JS/TS code uses MinIO, through MinIO's client, through a client it declares.
+1896: The JS/TS code uses MongoDB, through a driver or an ODM, through a client it declares.
+1897: The JS/TS code uses MySQL, through a client it declares.
+1898: The JS/TS code uses NATS, through a client it declares.
+1899: The JS/TS code uses Neo4j, through a client it declares.
+1900: The JS/TS code uses SQL Server, through a client it declares.
+1901: The migration journal and snapshots (meta/_journal.json, meta/*_snapshot.json) are written by drizzle-kit generate, never edited by hand.
+1902: The NestJS core packages (@nestjs/common, core, testing, microservices, websockets and the platform-* adapters) in one package.json are on the s
+1903: The oxlint checks switched on in nextjs code report as errors: fix what oxlint says.
+1904: The oxlint checks switched on in nextjs react code report as errors: fix what oxlint says.
+1905: The project passes astro check (types in .astro files).
+1906: the project tool taking over from Forge's default tool (format, lint, typecheck)
+1907: the project's .venv (excluded from changes)
+1908: the project's environment made from its lock by the manager's sync (setup)
+1909: The project's own dependency-cruiser rules (which modules may import which), as its config declares them.
+1910: The project's own knip (unused files, exports and dependencies), as its config sets it up.
+1911: the project's python interpreter as a tool
+1912: The root layout exports metadata (or generateMetadata) with at least a title and description: without it every page ships with no <title> and no
+1913: the tsconfig each Angular application is built with
+1914: The type of a @Body(), @Query() or @Param() parameter (from @nestjs/common) is not imported with import type / { type X }: a type-only import er
+1915: The typescript package that typescript-eslint resolves has the compiler API (TypeScript below 6.1); TypeScript 7 ships none, so typescript-eslin
+1916: The Vercel AI SDK (ai).
+1917: The Workers ExecutionContext is not destructured (const { waitUntil } = ctx): a method taken off it loses its this and throws Illegal invocation
+1918: The wrangler types output (file role @wrangler-types) was generated from the current wrangler config: wrangler types <file> --check (wrangler 4.
+1919: timeout of the pytest run
+1920: timeout=None on anthropic/openai sdk
+1921: TODO pack fixture
+1922: TODO rule fixture
+1923: toml pack: activation — TOML files, checked to read as TOML.
+1924: toml rule valid: TOML files read as TOML: no syntax error and no key defined twice.
+1925: toml tool taplo: taplo, Forge's own pinned TOML checker
+1926: tool black: how Forge runs and reads it
+1927: tool flake8: how Forge runs and reads it
+1928: tool isort: how Forge runs and reads it
+1929: tool lockfile-lint: lockfile-lint, Forge's own pinned npm lock file linter
+1930: tool mypy: how Forge runs and reads it
+1931: tool npm: npm, the project's package manager, found on PATH
+1932: tool output text pinned
+1933: tool oxlint: oxlint, the project's own
+1934: tool pdm: how Forge runs and reads it
+1935: tool pipenv: how Forge runs and reads it
+1936: tool playwright: Playwright Test
+1937: tool pnpm: pnpm, the project's package manager, from PATH, else Forge's pin
+1938: tool prettier: Prettier, the project's own
+1939: tool prisma: Prisma CLI, validate and migrations-check (migrate diff against the migrations)
+1940: tool tsc: tsc, the TypeScript compiler of the project's `typescript` package
+1941: tool typeorm-ts-node-commonjs: TypeORM's CLI, the project's own
+1942: tool typeorm-ts-node-esm: TypeORM's CLI, the project's own
+1943: tool typeorm: TypeORM's CLI, the project's own
+1944: tool typescript-language-server: TypeScript's language server for Serena, through Forge's type service
+1945: tool typescript-native: TypeScript 7, the native compiler, and its language server
+1946: tool typescript: The last TypeScript with tsserver
+1947: tool version ranges
+1948: tool version ranges restating the whole ops table
+1949: tool vitest: Vitest, the project's own
+1950: tool vue-tsc: vue-tsc, the project's own
+1951: tool yarn: Yarn, the project's package manager, from PATH, else Forge's pin
+1952: tool: the project's lint-imports (import-linter)
+1953: toolchain pack: activation — Tool versions pinned for every machine (mise, asdf .tool-versions, dev containers).
+1954: toolchain rule devcontainer-pinned: devcontainer.json names an image with a version tag (or a digest), never latest or nothing, and its lifecycl
+1955: toolchain rule pinned-versions: mise.toml, .mise.toml, mise.*.toml and .tool-versions pin versions, never latest: latest gives every machine and
+1956: tools a rule is about
+1957: tools overlapping ruff declared
+1958: torch pack activation
+1959: torch weights_only protection
+1960: torch.load without weights_only before 2.6
+1961: torch.save of a whole module
+1962: TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD set
+1963: tortoise generate_schemas outside tests
+1964: tortoise pack activation and 1.0 migration
+1965: tortoise pk=True keyword
+1966: trustedOrigins in betterAuth({...}) has no "*" entry and is not a function returning the request's own Origin header (alone, or with a ?? /
+1967: trustProxy: true in Fastify({...}) (fastify's default or named import, any local name) trusts every X-Forwarded-For hop, so the client sets requ
+1968: tsconfig setup template: the strict tsconfig.json Forge writes
+1969: Turning on cacheComponents in a Next.js app route by route, with the instant-false codemod and next dev.
+1970: ty as a tool: ops, served op, reader, config, audit, provision, type service
+1971: ty codes enforced
+1972: ty proposed where no type checker is declared
+1973: ty typecheck rule fixture
+1974: type bindings of a library's receiver (ast-grep where)
+1975: TypeAdapter built inside a function body
+1976: TypeGuard used where TypeIs fits
+1977: TypeORM CLI tool
+1978: TypeORM CLI tool and command model per binary
+1979: TypeORM DataSource / TypeOrmModule options matcher
+1980: TypeORM DataSource/TypeOrmModule options matcher
+1981: typer Option/Argument as default value
+1982: typer pack activation and norm
+1983: TypeScript and JavaScript files, the Vue, Svelte, Astro and HTML templates and the JSON files Biome reads, are formatted and linted with Biome.
+1984: TypeScript compiler tool per TypeScript generation (tsc, typescript, typescript-native)
+1985: typescript pack code entries
+1986: UI source files
+1987: ujson pack activation and move to json/jiter
+1988: unannotated structlog.get_logger()
+1989: units pack fixture (unit.toml)
+1990: unpinned container image reference
+1991: unpinned image reference
+1992: untested tool options
+1993: unused python code (condor extension)
+1994: update hint for a PyPI install of forge
+1995: update_current_span data= keyword
+1996: updateTag() and refresh() from next/cache work only in a Server Action; called while rendering a page or layout, in a route handler or in the pr
+1997: upgrade-capability closing instruction
+1998: Upgrading the Expo SDK with the Expo CLI, then reading which packages it changed and checking the project with expo-doctor.
+1999: url-params util
+2000: use cache directive
+2001: use client directive
+2002: uv as a tool: ops, provision release and installer
+2003: uv command model for the guard
+2004: uv cooldown settings and uv.lock creation
+2005: uv detection signal, dev deps, lock reader, environment, workspace members
+2006: uv lock files, manifest and lock command (engine locks data)
+2007: uv pack activation and norms
+2008: uv project fixture declaring six
+2009: uv release cooldown and required-version
+2010: uv tool comment
+2011: uv's project environment path
+2012: uv.lock matches pyproject.toml
+2013: uvicorn pack activation
+2014: ValidationPipe option rule
+2015: ValidationPipe option rules
+2016: value read from the URL (Next.js)
+2017: value-taking options of a Python manager's add/install/run subcommands
+2018: vertexai pack activation and move to google-genai
+2019: vitest config/setup files excluded from app code
+2020: vitest test-files operation
+2021: vue-tsc version
+2022: websockets pack activation and 14 migration
+2023: weights_only=False
+2024: what a MySQL-family client stands for (python/mysql vs python/mariadb)
+2025: what a python name refers to
+2026: what a Python name refers to
+2027: what a setup action does
+2028: what a test file is
+2029: what a TS/JS name refers to (import alias resolution)
+2030: what migration-present does with prisma's exit codes
+2031: what pnpm's usage error covers
+2032: where a launched package's binary is installed (exec.installed layout)
+2033: where a tool is configured (pack activation condition)
+2034: where the Django project's manage.py is
+2035: where the stale-lock path is tested
+2036: whether a Python unit is a published library
+2037: whether a Python unit publishes a library
+2038: whether a YAML file is a Kubernetes manifest
+2039: whether pytest-testmon is used
+2040: whether the project declares a type checker
+2041: whether the project declares sqlalchemy[asyncio]
+2042: whether the project has its own python formatter
+2043: whether the project type-checks with ty
+2044: whether the project type-checks with ty / declares a type checker
+2045: whether the project uses ruff
+2046: which files are tests
+2047: which files are tests (cross-language)
+2048: which JS files are production code (not tests)
+2049: which JS/TS files are tests
+2050: which Python files are tests
+2051: windmill capability wmill-preview: Running a Windmill script or flow from the local files with the wmill CLI, and seeing what a sync would deplo
+2052: windmill pack: activation — Windmill scripts, flows and apps kept in a repository synced with the wmill CLI.
+2053: With cacheComponents, cache with the 'use cache' directive and cacheTag() / cacheLife(), not unstable_cache from next/cache.
+2054: With cacheComponents, route files under app/ export no dynamic, revalidate, fetchCache or experimental_ppr (next build rejects them); use 'use c
+2055: With the postgresql dialect, new migrations in the out folder do not break the running app during a deploy (no column or table renames, type cha
+2056: workflow and action files
+2057: workflow sandbox switched off
+2058: workspace ecosystem pack fixture
+2059: Wrangler configs
+2060: wrangler, the project's own
+2061: write without where
+2062: YAML ast-grep idioms
+2063: YAML ast-grep idioms (quoted key, scalar kinds, top-level chain)
+2064: yaml pack: activation — YAML files, checked to read as YAML.
+2065: yaml rule valid: YAML files read as YAML: no syntax error and no key twice in a mapping.
+2066: yaml tool yamllint: yamllint, Forge's own pinned YAML checker
+2067: yarn command-line grammar
+2068: yarn tool absent-version wording

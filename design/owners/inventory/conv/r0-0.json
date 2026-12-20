@@ -1,0 +1,308 @@
+{
+ "modality": "types",
+ "candidates": [
+  {
+   "concept": "weight of a finding (severity)",
+   "implementations": [
+    "crates/forge-core/src/output.rs:17 Severity {Error, Advice} (owner)",
+    "crates/forge-sdk/src/action.rs:27 Severity {Error, Advice} (copy, same_as core Severity) + From<sdk> for core at :34",
+    "crates/forge-packs/src/model/items.rs:126 Severity {Error, Advice, AdviceInTurn} (rule severity, distinct but overlapping)",
+    "crates/forge-check/src/exec/mod.rs:370 rule_severity packs->core (glue)",
+    "crates/forge-check/src/exec/action/code.rs:171 inline core->sdk match (copy of conversion)",
+    "crates/forge-tools/src/sdk.rs:157 inline core->sdk match (copy of conversion)"
+   ],
+   "what": "DUP/DR2: the same two-variant enum exists in forge-core and forge-sdk, kept in step by hand; the sdk->core direction is a From impl, the core->sdk direction is re-written inline in two crates (forge-check and forge-tools). core Severity derives only Serialize; adding Deserialize+JsonSchema would let the sdk reuse it. A third variant added to either enum compiles in one direction and not the other.",
+   "severity": "drift"
+  },
+  {
+   "concept": "note kind and note for the person",
+   "implementations": [
+    "crates/forge-core/src/output.rs:191 NoteKind (owner) and :273 Note {kind, subject, text, next}",
+    "crates/forge-sdk/src/action.rs:487 NoteKind (copy, same_as core NoteKind) + From<sdk> for core at :502",
+    "crates/forge-sdk/src/action.rs:517 Note {kind, text} (copy, subset of core Note)",
+    "crates/forge-tools/src/sdk.rs:219 sdk_note: inline core->sdk NoteKind match (copy of conversion)",
+    "crates/forge-check/src/exec/action/code.rs:189 sdk Note -> core Note (glue)"
+   ],
+   "what": "DUP: core NoteKind already derives Serialize+Deserialize; the sdk re-declares the same six variants and two hand-written conversions (From in forge-sdk, a match in forge-tools) keep them in step. The sdk Note drops subject and next step, so a tool note relayed through PackTools (e.g. Unavailable::note() with NextBy::Person \"forge apply\") loses its next step on its way to pack code.",
+   "severity": "drift"
+  },
+  {
+   "concept": "where a finding is (finding location)",
+   "implementations": [
+    "crates/forge-core/src/output.rs:36 Location {path, position: Option<Position>} + Finding.related (owner)",
+    "crates/forge-sdk/src/action.rs:429 Location {Line, File, Files, Nowhere} (copy, other shape)",
+    "crates/forge-sdk/src/tools.rs ToolFinding {file: Option, line: Option, column: Option} (copy, third shape)",
+    "crates/forge-tools/src/read/mod.rs:87 Hit {path: Option, line: Option, column: Option} (copy, fourth shape)",
+    "crates/forge-check/src/exec/action/code.rs:206 sdk Location -> core Location (glue)",
+    "crates/forge-extensions/src/support/mod.rs:227 at_line: line 0 means whole file (local, LIT)"
+   ],
+   "what": "DUP: four models of a finding's place. The sdk Location has no column and cannot say 'line of a file plus related files'; ToolFinding/Hit carry column but sdk Candidate cannot, so a column read by a tool reader through PackTools is dropped when pack code turns it into a Candidate. forge-extensions encodes 'whole file' as line 0 (magic value) instead of the variant.",
+   "severity": "drift"
+  },
+  {
+   "concept": "finding before the run decides what it means (candidate)",
+   "implementations": [
+    "crates/forge-check/src/outcome.rs:28 Candidate {finding: core Finding, origin} (owner)",
+    "crates/forge-sdk/src/action.rs:461 Candidate {location, message, code, severity} (copy over the process boundary)",
+    "crates/forge-sdk/src/tools.rs ToolFinding (copy)",
+    "crates/forge-tools/src/read/mod.rs:87 Hit (copy)",
+    "crates/forge-tools/src/sdk.rs:147 Hit -> ToolFinding field-by-field (glue)"
+   ],
+   "what": "DUP: Hit, ToolFinding, sdk Candidate and core Finding hold the same fields (path, line, column, code, message, severity, fields) with field-by-field conversions; Hit additionally has `lists` and `once`, ToolFinding drops them. Two types named Candidate mean different things (check: finding+origin, sdk: raw finding) - NAME.",
+   "severity": "drift"
+  },
+  {
+   "concept": "a dependency's version (declared or locked)",
+   "implementations": [
+    "crates/forge-model/src/deps.rs:21 DepVersion {Known, Unreadable} (owner of the fact)",
+    "crates/forge-sdk/src/version.rs:12 DepVersion {Known, Unknown} (copy, same_as model DepVersion)",
+    "crates/forge-model/src/ports.rs:193 Declared {Range, Exact, Unreadable} (copy, third model)",
+    "crates/forge-sdk/src/ecosystem.rs:26 Declared {name, version: DepVersion, range} vs crates/forge-model/src/ports.rs FormEntry {name, version: Declared, range} (copy)",
+    "crates/forge-sdk/src/ecosystem.rs:41 Locked {name, version: DepVersion} vs crates/forge-model/src/ports.rs:225 Locked {name, version: String} (copy)",
+    "crates/forge-sdk/src/ecosystem.rs:210 declared() and :239 read_lock adapter (glue)",
+    "crates/forge-model/src/deps.rs:251 resolved(): Version::coerce of the stringified version (copy, round trip)"
+   ],
+   "what": "DUP+DEAD+DIFFERENCE. satisfies() is written twice identically. Display differs for the same value: model prints 'an unreadable version', sdk prints 'unknown'. model ports Declared::Range is never constructed (the adapter maps Known->Exact, Unknown->Unreadable), so deps.rs:342 Range arm and ports.rs:205 are dead. A locked version is Version -> to_string() -> String -> Version::coerce again (round trip through text); a lock entry whose version is Unknown is silently dropped by the adapter (filter_map) so the dependency falls back to its declaration's lowest version instead of being Unreadable: input lock entry `{name: x, version: null}` with manifest `x>=1.0` gives version 1.0 (Declaration) instead of Unreadable from the lock.",
+   "severity": "defect"
+  },
+  {
+   "concept": "what a form code reads (form input)",
+   "implementations": [
+    "crates/forge-model/src/ports.rs:184 FormInput {Value(&Value), Text(&str)}",
+    "crates/forge-sdk/src/ecosystem.rs:19 FormInput {value: &Value} (copy)",
+    "crates/forge-sdk/src/ecosystem.rs:218 read_form: Text(t) -> Value::String(t) (glue)"
+   ],
+   "what": "DUP: two input types for the same call; the model distinguishes text from value (DR3) and the adapter erases it by wrapping text in a JSON string, so the form code re-decides it by inspecting the value type.",
+   "severity": "smell"
+  },
+  {
+   "concept": "where a tool's settings are in a project (config place)",
+   "implementations": [
+    "crates/forge-packs/src/model/tool_config.rs:100 Location {file, within: Within, always, ends_search} (owner)",
+    "crates/forge-sdk/src/action.rs:244 ConfigPlace {file, table: Option, section: Option, always} (copy; drops ends_search; two Options for one Within, DR4/DR5)",
+    "crates/forge-tools/src/config/mod.rs:95 places(): Location -> ConfigPlace (glue)",
+    "crates/forge-sdk/src/action.rs:259 ConfigPlace::read (copy of crates/forge-tools/src/config/mod.rs:54 holds_part)",
+    "crates/forge-packs/src/model/keys.rs:41 KeysFile {file, format, table: Option<String>, always: Option<True>} (copy, wire-shaped, pub)",
+    "crates/forge-check/src/exec/keys/tree.rs:18 Place {file, format, table, always} (copy, converted from KeysFile at run time)",
+    "crates/forge-extensions/src/python/pytest_settings/file.rs:88 read_settings (copy of crates/forge-tools/src/config/mod.rs:66 location search)"
+   ],
+   "what": "DUP: four types for 'a file, the part of it holding a tool's settings, and whether the file alone counts'. DIFFERENCES: ConfigPlace::read parses a table as TOML only when the file ends in .toml and as strict serde_json otherwise, while holds_part uses DialectKind::of_file (json/jsonc/yaml): a `tsconfig.json` with comments or a `.yaml` place with a table is found by location() and read as None by ConfigPlace::read. The extension's search reads only the unit's own file and ignores ends_search and the walk up to the root that location() does (06.56), so for a unit whose config lives in a parent directory the extension finds none. keys' Place stores an INI section and a TOML table in the same `table` field and compiles its glob at run time (is_ok_and: an invalid glob silently matches nothing, ERR).",
+   "severity": "defect"
+  },
+  {
+   "concept": "key path into a document",
+   "implementations": [
+    "crates/forge-core/src/keypath.rs:56 KeyPath (parsed, owner of the language)",
+    "crates/forge-packs/src/model/values.rs:259 KeyPath(String) 'kept as written' (copy, unparsed in the Catalog, DR1)",
+    "crates/forge-apply/src/place.rs:112 KeyPath(Vec<String>) (copy, segments)",
+    "crates/forge-packs/src/model/tool_config.rs Within::Table(Vec<String>), OwnedKeys.table (copy, segments)",
+    "crates/forge-capabilities/src/triggers.rs DotPath(Vec<String>) (copy, fifth form)",
+    "crates/forge-model/src/doc.rs:11 navigate: parse().ok()? (copy of parse, ERR)",
+    "crates/forge-check/src/exec/keys.rs:64 parse -> Skip::DoesNotCompile",
+    "crates/forge-check/src/exec/keys/ops.rs:97 paths(): filter_map(parse.ok) (ERR)",
+    "crates/forge-check/src/exec/keys/ops/requirements.rs:144 filter_map(parse.ok) (ERR)",
+    "crates/forge-check/src/exec/files/sets.rs:260 parse().ok()? (ERR)",
+    "crates/forge-model/src/deps.rs:332 Err(_) => Vec::new() (ERR)",
+    "crates/forge-tools/src/read/json.rs:22 unwrap_or_default (ERR)"
+   ],
+   "what": "DR1/DUP/ERR: key paths are not parsed at load (forge-packs never calls forge_core::keypath), they stay strings in the Catalog and every consumer re-parses and decides on its own what an invalid one means. DIFFERENCE for input `at: \"tool..ruff\"` (empty segment) or `/[/` (bad regex): a `key` condition atom reads it as Missing (the condition silently fails), a keys enforcement skips with DoesNotCompile, keys/ops and requirements silently drop it, a dependency source reads nothing, a JSON reader reads no items. Five more types (apply KeyPath, Within::Table, OwnedKeys.table, DotPath) hold key paths as segments.",
+   "severity": "defect"
+  },
+  {
+   "concept": "what a rule's `where` asks of a metavariable (type question)",
+   "implementations": [
+    "crates/forge-packs/src/model/items.rs:184 TypeTest {Type(Vec<TypeSpec>), Declared(..), Deprecated} and :203 TypeSpec (owner)",
+    "crates/forge-sdk/src/types.rs:54 Question {Type(OneOrMany<Spec>), Declared(..), Deprecated(bool)} and :39 Spec {Option<OneOrMany<String>> x3} (copy)",
+    "crates/forge-sdk/src/types.rs:18 OneOrMany (copy of crates/forge-packs/src/wire/mod.rs:38 wire OneOrMany)",
+    "crates/forge-check/src/exec/astgrep.rs:98 question(): TypeTest -> Question (glue)"
+   ],
+   "what": "DUP/DR1/DR5: the parsed packs model is converted back into a YAML-shaped wire form (OneOrMany, Option for 'any') to cross to the type service; Question::Deprecated(false) is representable but never produced; an empty TypeSpec part becomes None in one place and an empty Vec in the other. The sdk re-declares the wire module's OneOrMany.",
+   "severity": "drift"
+  },
+  {
+   "concept": "resolved tool command line",
+   "implementations": [
+    "crates/forge-tools/src/resolve.rs:51 ResolvedTool {requested, tool, argv, provenance, version: Option<Version>, ...} (owner)",
+    "crates/forge-sdk/src/action.rs:233 ResolvedTool {program, args, version: Option<String>} (copy, same name)",
+    "crates/forge-check/src/exec/action/code.rs:120 argv.split_first -> program/args (glue; empty argv becomes program \"\")"
+   ],
+   "what": "DUP/NAME: two pub types named ResolvedTool for one resolution; the conversion maps an empty argv to an empty program path instead of making it unrepresentable; version goes from Version to String. Pack code that runs `tool.program` with an empty argv runs \"\".",
+   "severity": "smell"
+  },
+  {
+   "concept": "what a run judges (coverage)",
+   "implementations": [
+    "crates/forge-check/src/change.rs:153 Coverage {Whole(Vec<String>), Change(Change)} (owner)",
+    "crates/forge-sdk/src/action.rs:196 Coverage {Whole, Change(Change)} (copy)",
+    "crates/forge-check/src/exec/action/code.rs:136 check->sdk (glue)",
+    "crates/forge-extensions/src/support/mod.rs:130 change()/is_changed (copy of crates/forge-check/src/change.rs:169 Coverage::change/is_changed)",
+    "crates/forge-check/src/functions/mod.rs:88 Coverage::Whole => None (copy)"
+   ],
+   "what": "DUP: two Coverage enums of the same name, the sdk one without the file list; the accessors change()/is_changed are re-written per consumer because the sdk type has none. Trigger/Area/Base/Change are shared correctly (re-exported), Coverage is not.",
+   "severity": "drift"
+  },
+  {
+   "concept": "trigger of a run",
+   "implementations": [
+    "crates/forge-sdk/src/action.rs:70 Trigger {AfterEdit{area}, TurnEnd, Commit, PullRequest, FullReport} (owner, re-exported by forge-check policy)",
+    "crates/forge-packs/src/model/code.rs:165 RunsAt {AfterEdit, TurnEnd, Commit, PullRequest, FullReport} (copy)",
+    "crates/forge-check/src/exec/action/code.rs:68 runs_at() (glue)",
+    "crates/forge-check/src/change.rs:65 Request (input-carrying copy) and crates/forge-app/src/check.rs:32 Scope {Changed, Since, All} (edge copy)"
+   ],
+   "what": "DUP: RunsAt mirrors Trigger's five variants by hand; a new trigger must be added to both enums and the mapping. Also the model of the trigger lives in forge-sdk (pack API crate) while the run policy owning it is forge-check. Option<Vec<RunsAt>> on CodeEntry.runs means 'every trigger' (DR4).",
+   "severity": "drift"
+  },
+  {
+   "concept": "this machine's operating system",
+   "implementations": [
+    "crates/forge-core/src/platform.rs:7 Os {Linux, Darwin} (owner)",
+    "crates/forge-packs/src/model/items.rs:790 Os {Macos, Linux} (copy)",
+    "crates/forge-app/src/pipeline.rs:108 this_os(): Platform::current None -> Linux (copy, ERR)",
+    "crates/forge-app/src/environments.rs:335 cfg!(target_os = \"macos\") (copy)"
+   ],
+   "what": "DUP/ERR: two OS enums with different variant names; the conversion turns 'unknown platform' (Platform::current() == None, e.g. macOS on an architecture Forge does not publish, or any other OS) into Linux, so Linux sandbox entries and notes are applied there; environments.rs decides the OS a third time with cfg!.",
+   "severity": "drift"
+  },
+  {
+   "concept": "who an item binds (decision)",
+   "implementations": [
+    "crates/forge-packs/src/model/project.rs:22 Decision {Project, Personal, Off(String)} (owner of the file form)",
+    "crates/forge-model/src/decisions.rs:17 ProjectSays {Undecided, Project(by), Personal(by), Off{by, reason}} (owner of the decision)",
+    "crates/forge-app/src/port.rs:85 Bind {Project, Me, Off(String)} (copy)",
+    "crates/forge-app/src/forge_yaml.rs:17 Entry {Project(String), Personal(String), Off(String, String)} (copy, ids as String)",
+    "crates/forge-app/src/apply/mod.rs:169 DecidedEntry {entry, personal_too: bool} (DR4: bool redundant with Entry::Personal)",
+    "crates/forge-app/src/apply/tour.rs:20 and :123 conversions (glue)",
+    "crates/forge-cli/src/tour.rs:121 pack_bind(): own, else parent's, else project (copy of the enclosing-pack inheritance decided in forge-model decisions, 07.10)",
+    "crates/forge-cli/src/tour.rs:30 OFF \"off at forge apply\" vs crates/forge-app/src/forge_yaml.rs:13 DECLINED \"declined at forge apply\" (LIT)"
+   ],
+   "what": "DUP: four enums for project/personal/off plus a bool; the CLI (which must hold no logic) re-derives inheritance from the parent pack; two different default reason texts for an off answered at apply. Entry ids are Strings, not Decidable.",
+   "severity": "drift"
+  },
+  {
+   "concept": "hook manager block form",
+   "implementations": [
+    "crates/forge-packs/src/model/data.rs:109 Block {Shell, Yaml{YamlBlock{map, list: Option, key: Option, entry: Option, item: Option, unless}}} (wire-shaped model)",
+    "crates/forge-apply/src/artifact.rs:112 BlockForm {Shell, YamlList{list}, YamlMap{map}} (the parsed form, built at apply)",
+    "crates/forge-apply/src/desired/commit.rs:39 block_of(): parse at apply with `?` (ERR)"
+   ],
+   "what": "DR1/DR4/ERR: the data is validated at apply time, not load: a `hook-managers` entry with `list` but no `item`, or with neither `list` nor `key`+`entry`, makes block_of return None and the commit-time check is silently not proposed (no load issue, no note); a manager file that is not strict YAML also returns None silently.",
+   "severity": "defect"
+  },
+  {
+   "concept": "kind of a Claude Code tool call",
+   "implementations": [
+    "crates/forge-app/src/host/mod.rs:15 ToolKind {Shell, Read, Edit, ServerOther, Agent, Handback, Message}",
+    "crates/forge-app/src/hook/event.rs:85 Tool {Shell, Read, Edit, Server, Agent, Handback, Message, Other} (parallel enum)",
+    "crates/forge-app/src/host/wire.rs:110 catch-all (Read|Edit|ServerOther, _) => Tool::Other (DR5)",
+    "crates/forge-packs/src/model/items.rs:712 FileTool (Claude Code tool names Read, MultiEdit, NotebookEdit... outside host, INV7)"
+   ],
+   "what": "DUP/DR5/INV7: ToolKind and Tool enumerate the same kinds in step by hand; ToolKind::ServerOther is never produced by kind_of and exists only for matcher expansion; the catch-all arm covers combinations that cannot happen. Claude Code's file tool names are an enum in forge-packs and parsed by forge-guard permission.rs, outside forge-app's host module (INV7).",
+   "severity": "smell"
+  },
+  {
+   "concept": "Claude Code hook event names",
+   "implementations": [
+    "crates/forge-app/src/hook/event.rs:16 EventName strum props claude=\"SessionStart\"... (outside host, INV7)",
+    "crates/forge-app/src/host/hooks.rs Row.event strings (host)",
+    "crates/forge-capabilities/src/triggers.rs:92 Trigger.event: String, TriggerEntry.event: String, DotPath into hook input (copy, INV7)",
+    "crates/forge-capabilities/src/digest.rs:114 is_claude_code_message (INV7)"
+   ],
+   "what": "INV7/DUP: Claude Code's event names and hook JSON shape are known in three places: an enum's string properties in hook/event.rs, string rows in host/hooks.rs, and free strings in forge-capabilities' triggers (compared by string equality in host/hooks.rs groups()). A typo in triggers.yaml's event is not caught by any type.",
+   "severity": "drift"
+  },
+  {
+   "concept": "the Forge version a repository pins (forge.lock)",
+   "implementations": [
+    "crates/forge-apply/src/record.rs:20 Meta.forge: String, read by the record reader (owner of the format)",
+    "crates/forge-launcher/src/pin.rs:89 read_pin -> ReleaseVersion (copy reader, DR9)",
+    "crates/forge-launcher/src/pin.rs:13 LOCK_FILE vs crates/forge-apply/src/place.rs:225 SHARED_RECORD (LIT copy)"
+   ],
+   "what": "DR9/DUP: two readers of forge.lock with different acceptance: the record keeps `forge` as any String, the launcher refuses a version that is not exact (NotExact). Input `forge = \"1.2\"` (or a hand edit) reads fine for apply/status (applied_with = \"1.2\") while the launcher reports the lock unreadable. The file name is a constant in both crates.",
+   "severity": "drift"
+  },
+  {
+   "concept": "turn snapshot as a run reads it",
+   "implementations": [
+    "crates/forge-app/src/hook/turn.rs:50 TurnBase {id, head, tree, uncommitted: BaseEntry{state: Deleted|Copied|TooLarge, tracking}} (owner, session store)",
+    "crates/forge-check/src/change.rs:28 TurnStart {head, uncommitted: AtTurnStart{Deleted, Copy}} (copy)",
+    "crates/forge-app/src/hook/turn.rs:68 turn_start(): TooLarge => None (glue, drops a state)"
+   ],
+   "what": "Parallel models with a lossy conversion: a path uncommitted at the turn's start but too large to copy (09.35) is dropped from TurnStart.uncommitted, so TurnStart::contents reads HEAD's copy as its base: lines changed before the turn in that file are attributed to the agent's change. Nothing in the type says 'base unknown'.",
+   "severity": "defect"
+  },
+  {
+   "concept": "type service answer (wire response)",
+   "implementations": [
+    "crates/forge-services/src/types/mod.rs:153 Response {error: Option, failure: Option, status: Option, verdicts: Option, diagnostics: Option, served: Option, stopping: bool}",
+    "crates/forge-services/src/types/mod.rs:126 Status {servers, failed, loading: three per-language collections}"
+   ],
+   "what": "DR4/DR5: one-of answers modelled as independent Options (error without failure, or verdicts and served together, are representable); a language's state is spread over three collections that can disagree (a language in both `servers` and `failed`); notes cross as Vec<String> losing their NoteKind.",
+   "severity": "smell"
+  },
+  {
+   "concept": "model types that are their wire format",
+   "implementations": [
+    "crates/forge-packs/src/model/environment.rs:35 Environment (Deserialize; probe: Option<String>, base.prepare: Option<String> kept beside the resolved CodeRefs on crates/forge-packs/src/model/ecosystem.rs:40 Ecosystem.prepare/probe)",
+    "crates/forge-packs/src/model/keys.rs:41 KeysFile (pub wire struct used by forge-check)",
+    "crates/forge-packs/src/model/data.rs:135 YamlBlock (Option fields)",
+    "crates/forge-packs/src/model/tool_provision.rs:84 Runtime {name: String, version: String}, :94 Installs.ecosystem: String, :147 Package.ecosystem: String",
+    "crates/forge-tools/src/unit.rs:16 EnvironmentRecord {ecosystem: String, runtime: Option<String>, inside: bool}",
+    "crates/forge-packs/src/model/items.rs:779 Guard.commands Option<Vec> 'absent: every command' (DR4 exact example)"
+   ],
+   "what": "INV1/DR1/DR4: many Catalog types derive Deserialize and are the file shape itself (\"the file format and the model are one type\"), so downstream reads ids as Strings (ecosystem, runtime tool, version), code names as strings next to their resolved CodeRef (Environment.probe vs Ecosystem.probe: two representations of one reference), Options for meaning, and wire structs like KeysFile and YamlBlock that consumers re-parse at run time.",
+   "severity": "smell"
+  },
+  {
+   "concept": "copies of a reader's run (neutralised files)",
+   "implementations": [
+    "crates/forge-packs/src/model/tool_reader.rs:190 Copies {neutralise} (owner)",
+    "crates/forge-tools/src/ops.rs:144 Copies {texts, dir} (runtime form)",
+    "crates/forge-check/src/exec/action/once.rs:51 packs Copies -> tools Copies, dir = work/copies/<each dir> (copy of conversion)",
+    "crates/forge-tools/src/sdk.rs:92 packs Copies -> tools Copies, dir = work/copies/<read_dir> (copy of conversion)",
+    "crates/forge-check/src/exec/action/once.rs:103 ReadContext build vs crates/forge-tools/src/sdk.rs:120 ReadContext build (copy)"
+   ],
+   "what": "DUP: the conversion from the reader's copies, the report placeholder and the ReadContext are built twice (rule runs in forge-check, pack-code calls in forge-tools), with keep-code filtering also done twice (once.rs data_list vs sdk.rs kept_codes). They agree today; nothing keeps them so.",
+   "severity": "drift"
+  },
+  {
+   "concept": "language server protocol client",
+   "implementations": [
+    "crates/forge-sdk/src/lsp.rs:20 Lsp (owner) implementing crates/forge-sdk/src/types.rs TypeServer",
+    "crates/forge-ecosystems/src/lsp.rs:60 Lsp wrapper + :21 Protocol trait (parallel trait: describe/alive/stop/show/is_open/changed_on_disk/served/relay delegating one to one)",
+    "crates/forge-ecosystems/src/lsp.rs:307 as_array (copy of crates/forge-sdk/src/lsp.rs:356 list)"
+   ],
+   "what": "DUP/NAME: two types named Lsp and a Protocol trait mirroring the sdk Lsp's methods by hand; as_array is a verbatim copy of sdk::lsp::list.",
+   "severity": "smell"
+  },
+  {
+   "concept": "a sandbox value found on this machine",
+   "implementations": [
+    "crates/forge-sdk/src/sandbox.rs:19 SandboxValue {Found(Vec<PathBuf>), Missing(String)} inside Result<_, SdkError>",
+    "crates/forge-apply/src/desired/mod.rs:71 SandboxValues::find -> Result<Vec<String>, String> (copy)",
+    "crates/forge-app/src/wiring.rs:59 glue",
+    "crates/forge-packs/src/model/items.rs:799 SandboxValue {Literal, Found(CodeRef)} (same name, other concept, NAME)"
+   ],
+   "what": "Parallel result types: the sdk enum re-invents Result inside a Result, converted to a third Result<Vec<String>, String> (paths to lossy strings); two pub enums named SandboxValue mean different things.",
+   "severity": "smell"
+  },
+  {
+   "concept": "an MCP server's tools by kind",
+   "implementations": [
+    "crates/forge-packs/src/model/tool_serve.rs:523 McpTools {read, edit, own, refused, other} (owner)",
+    "crates/forge-apply/src/desired/mod.rs:44 ServerTools {server, read, edit} (copy, projection)",
+    "crates/forge-app/src/servers.rs:296 field copy (glue)"
+   ],
+   "what": "Projection of McpTools (server name, read, edit) copied field by field into an apply type that host/hooks.rs builds hook matchers from; own/refused/other stay on McpTools. Agrees today; nothing keeps the two lists in step.",
+   "severity": "smell"
+  },
+  {
+   "concept": "guard's file system lookups",
+   "implementations": [
+    "crates/forge-guard/src/context.rs:24 Surroundings::exists / is_executable default bodies on std::fs (INV3, crate declared pure)",
+    "crates/forge-core/src/fs.rs is_executable (owner, used by crates/forge-tools/src/resolve.rs)"
+   ],
+   "what": "INV3/DUP: the trait's default methods touch the file system in forge-guard (a pure crate) and re-implement forge-core's is_executable (mode & 0o111).",
+   "severity": "smell"
+  }
+ ]
+}

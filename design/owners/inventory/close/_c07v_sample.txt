@@ -1,0 +1,679 @@
+=== #0 crates/forge-core/src/jsonc.rs:156 | parser cursor past the end reads an empty rest; no error exists
+151      fn err(&self, problem: JsoncProblem) -> JsoncError {
+152          JsoncError { offset: self.i, problem }
+153      }
+154  
+155      fn rest(&self) -> &[u8] {
+156>         self.b.get(self.i..).unwrap_or_default()
+157      }
+158  
+159      /// Skips blanks, comments and a byte-order mark.
+=== #1 crates/forge-core/src/keypath.rs:89 | flatten of segment lists, not an error site
+84          self.alts.iter().any(|a| a.last().is_some_and(Seg::wild))
+85      }
+86  
+87      /// Whether a segment is a wildcard (`*`, a regex, `[k=*]`): it may reach several values.
+88      pub fn is_wild(&self) -> bool {
+89>         self.alts.iter().flatten().any(Seg::wild)
+90      }
+91  
+92      /// The value it reaches in `doc`, as one: a wildcard path gives the list of what it reached, any other the
+=== #2 crates/forge-core/src/yaml.rs:95 | documented: an empty text is null
+90      open: Vec<usize>,
+91  }
+92  
+93  /// Parses `text` strictly, as JSON (`null` for an empty text).
+94  pub fn parse_strict(text: &str) -> Result<Value, YamlError> {
+95>     parse(text, false).map(|docs| docs.into_iter().next().unwrap_or(Value::Null))
+96  }
+97  
+98  /// The documents of a text as people write YAML, as JSON: aliases resolved, tags ignored, a repeated key's last
+=== #3 crates/forge-core/src/yaml.rs:296 | an unsigned scalar is the scalar itself; not an error
+291      }
+292  }
+293  
+294  /// A plain scalar under the YAML 1.2 core schema, as JSON.
+295  pub fn resolve_plain(s: &str) -> Value {
+296>     let unsigned = s.strip_prefix(['-', '+']).unwrap_or(s);
+297      match s {
+298          "" | "~" | "null" | "Null" | "NULL" | ".nan" | ".NaN" | ".NAN" => Value::Null,
+299          _ if matches!(unsigned, ".inf" | ".Inf" | ".INF") => Value::Null,
+=== #4 crates/forge-core/src/yaml.rs:353 | an integer that overflows u64 is read as a float, as the YAML core schema allows
+348  }
+349  
+350  fn radix(digits: &str, base: u32) -> Value {
+351      match u64::from_str_radix(digits, base) {
+352          Ok(u) => Value::Number(u.into()),
+353>         Err(_) => {
+354              float(digits.chars().fold(0f64, |acc, c| acc * f64::from(base) + f64::from(c.to_digit(base).unwrap_or(0))))
+355          }
+356      }
+=== #5 crates/forge-core/src/world/interrupt.rs:45 | signal registration fails only for forbidden signals; without flags the guard is not taken and signals keep their default (end the process), a safe degradation
+40                  signal: Arc::new(AtomicUsize::new(0)),
+41              };
+42              for s in SIGNALS {
+43                  signal_hook::flag::register_conditional_default(s, Arc::clone(&flags.idle)).ok()?;
+44                  signal_hook::flag::register_usize(s, Arc::clone(&flags.signal), usize::try_from(s).ok()?).ok()?;
+45>                 signal_hook::flag::register(s, Arc::clone(&flags.interrupted)).ok()?;
+46              }
+47              Some(flags)
+48          })
+=== #6 crates/forge-core/src/world/clock.rs:19 | documented: zero for a clock set before 1970
+14          SystemTime::now()
+15      }
+16  
+17      /// The current wall-clock time since the Unix epoch (zero for a clock set before 1970).
+18      pub fn since_epoch(&self) -> Duration {
+19>         self.now().duration_since(UNIX_EPOCH).unwrap_or_default()
+20      }
+21  }
+22  
+=== #7 crates/forge-core/src/world/env.rs:76 | an unknown executable path is None; the two users decide (launcher: NoExecutable error; cli: falls back to the program name)
+71      /// Reads the process environment and working directory, once. Only the composition root calls this.
+72      #[expect(clippy::disallowed_methods, reason = "the one place the process environment is read")]
+73      pub fn from_process() -> Env {
+74          let vars = std::env::vars_os().collect();
+75          let cwd = std::env::current_dir().ok();
+76>         let exe = std::env::current_exe().ok();
+77          Env(Arc::new(Snapshot { vars, cwd, exe }))
+78      }
+79  
+=== #8 crates/forge-core/src/world/http.rs:90 | split().next() always yields an item; unwrap_or is unreachable
+85  fn transport(url: &str) -> Option<Transport> {
+86      if url.starts_with("https://") {
+87          return Some(Transport::Https);
+88      }
+89      let rest = url.strip_prefix("http://")?;
+90>     let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+91      let host = match authority.strip_prefix('[') {
+92          Some(v6) => v6.split(']').next().unwrap_or(""),
+93          None => authority.split(':').next().unwrap_or(""),
+=== #9 crates/forge-core/src/release.rs:53 | a place without a parent directory is in the current one
+48  /// Downloads the asset at `url` beside `place`, checks it against `sha256`, and takes the executables `files` out of
+49  /// it into a new stage directory beside `place` (mode `0777` less the umask, as `create_dir` gives). The caller holds
+50  /// the release's lock and renames what it needs from the stage into place.
+51  pub fn fetch(http: &Http, url: &str, sha256: &Sha256Hex, files: &[&str], place: &Path) -> Result<TempDir, FetchError> {
+52      let cache = |what| move |source| FetchError::Cache { what, source };
+53>     let dir = place.parent().unwrap_or(Path::new("."));
+54      fs::create_dir_all(dir).map_err(cache("cannot create its directory"))?;
+55      let download = tempfile::NamedTempFile::new_in(dir).map_err(cache("cannot write the download"))?.into_temp_path();
+56      http.download_verified(url, &download, MAX_DOWNLOAD, sha256).map_err(|e| match e {
+=== #10 crates/forge-core/src/world/git.rs:90 | commented cache write: failing only costs the lookup next time
+85                  },
+86              );
+87          match real {
+88              Some(r) => {
+89                  // A cache: failing to write it only costs the lookup next time.
+90>                 let _ = write_atomic(&self.0.fact, r.as_os_str().as_encoded_bytes());
+91                  Some(r)
+92              }
+93              None => Some(git),
+=== #11 crates/forge-core/src/world/proc.rs:250 | a poisoned lock only follows a panic in the capture thread; empty output is the only answer left
+245          });
+246          Capture { bytes }
+247      }
+248  
+249      fn take(&self) -> Vec<u8> {
+250>         self.bytes.lock().map(|mut b| std::mem::take(&mut *b)).unwrap_or_default()
+251      }
+252  }
+253  
+=== #12 crates/forge-core/src/world/proc.rs:406 | reaping a detached child; its result has no reader
+401          cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+402          let mut child = Self::spawn(&mut cmd, inv)?;
+403          let pid = child.id();
+404          // Reaped while this process lives; re-parented when it exits.
+405          thread::spawn(move || {
+406>             let _ = child.wait();
+407          });
+408          Ok(pid)
+409      }
+=== #13 crates/forge-core/src/world/proc.rs:512 | kill/wait after the group kill; a child already reaped is the normal case
+507  
+508  /// Kills the child's whole process group, then reaps the child.
+509  fn end(child: &mut Child) {
+510      kill_group(child.id());
+511      let _ = child.kill();
+512>     let _ = child.wait();
+513  }
+514  
+515  /// Waits for the child until `deadline`; `Ok(None)` when it is still running then.
+=== #14 crates/forge-core/src/world/proc.rs:598 | reaping the watcher process; no reader of its status
+593              .stdout(Stdio::null())
+594              .stderr(Stdio::null())
+595              .process_group(0);
+596          let mut child = cmd.spawn().ok()?;
+597          thread::spawn(move || {
+598>             let _ = child.wait();
+599          });
+600          Some(writer)
+601      }
+=== #15 crates/forge-guard/src/decider/ephemeral.rs:99 | split_whitespace().next() of an assignment value: empty value is no command
+94      let value = var.and_then(|v| {
+95          cmd.assigns.iter().rev().find(|(n, _)| n == v).map(|(_, x)| x.as_str()).or_else(|| inputs.line.variable(v))
+96      });
+97      let found = match value {
+98          Some(v) => {
+99>             let first = v.split_whitespace().next().unwrap_or("");
+100              inputs.models.get(basename(first)).is_some_and(|m| m.launches())
+101          }
+102          None => names_launcher(inputs),
+=== #16 crates/forge-guard/src/permission.rs:167 | no home or a path outside it: a ~/ rule does not match
+162          let abs_s = text(&abs);
+163          let abs_s = abs_s.trim_start_matches('/');
+164          match anchor {
+165              Anchor::Anywhere => rel.is_some_and(|r| glob.is_match(&r)) || glob.is_match(abs_s),
+166              Anchor::Root => rel.is_some_and(|r| glob.is_match(&r)),
+167>             Anchor::Home => home.and_then(|h| abs.strip_prefix(h).ok()).is_some_and(|r| glob.is_match(&text(r))),
+168              Anchor::Absolute => glob.is_match(abs_s),
+169          }
+170      }
+=== #17 crates/forge-launcher/src/pin.rs:96 | an optional byte-order mark
+91      let reader = BufReader::new(File::open(path).map_err(io_err)?);
+92      let mut line_no = 0;
+93      for line in reader.lines() {
+94          let line = line.map_err(io_err)?;
+95          line_no += 1;
+96>         let text = line.strip_prefix('\u{feff}').unwrap_or(&line).trim();
+97          if text.is_empty() || text.starts_with('#') {
+98              continue;
+99          }
+=== #18 crates/forge-model/src/facts.rs:215 | binary_search Err means the path is not a repository file: None is the answer
+210          self.role_files(role).filter(move |p| self.units.of_path(p) == unit)
+211      }
+212  
+213      /// The position of a repository file in [`RepoFiles::paths`].
+214      fn at(&self, path: &str) -> Option<usize> {
+215>         self.files.paths().binary_search_by(|p| p.as_str().cmp(path)).ok()
+216      }
+217  
+218      /// The units.
+=== #19 crates/forge-guard/src/line/walk/run.rs:170 | a split option without an inline value takes the following words
+165  /// words after it), or a positional word (a script file).
+166  fn given(words: &[Word], from: usize, options: &Options) -> Given {
+167      for arg in args::tokens(words, from, options) {
+168          match arg {
+169              Arg::Opt(o) if options.is(OptionClass::Split, o.name) => {
+170>                 let mut text = o.value.unwrap_or_default().to_owned();
+171                  for w in &words[o.next.min(words.len())..] {
+172                      text.push(' ');
+173                      text.push_str(&w.text);
+=== #20 crates/forge-guard/src/decider/package.rs:178 | reached only when m.requirements is Some (guard on line 174) or requirements is empty; the default never shows
+173      }
+174      if requirements.is_empty() || m.requirements.is_some() {
+175          let mut c = add.to_owned();
+176          for r in requirements {
+177              c.push(' ');
+178>             c.push_str(m.requirements.as_deref().unwrap_or_default());
+179              c.push(' ');
+180              c.push_str(r);
+181          }
+=== #21 crates/forge-model/src/ports.rs:59 | file identity for the memory cache: a missing timestamp or overflow gives a value that only weakens the cache hit, never a wrong answer (bytes are re-hashed)
+54      }
+55  
+56      fn identity(&self, path: &str) -> Option<crate::Identity> {
+57          let m = std::fs::metadata(self.root.join(path)).ok().filter(std::fs::Metadata::is_file)?;
+58          let ns = |t: std::io::Result<std::time::SystemTime>| {
+59>             t.ok()
+60                  .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+61                  .map_or(0, |d| u64::try_from(d.as_nanos()).unwrap_or(u64::MAX))
+62          };
+=== #22 crates/forge-model/src/ports.rs:103 | the memory file is a cache: unreadable means rebuilt
+98  }
+99  
+100  impl RepoMemory for MemoryFile {
+101      fn recall(&self) -> Option<(Vec<u8>, u64)> {
+102          let bytes = std::fs::read(&self.path).ok()?;
+103>         let modified = std::fs::metadata(&self.path).and_then(|m| m.modified()).ok()?;
+104          let ns = modified.duration_since(std::time::UNIX_EPOCH).ok()?.as_nanos();
+105          Some((bytes, u64::try_from(ns).unwrap_or(u64::MAX)))
+106      }
+=== #23 crates/forge-packs/src/load/checks.rs:150 | a table name that does not parse is reported by ctx.data_name (enforce.rs:62); fields None skips only this check
+145      }
+146      let Some(table) = g.table.as_deref() else {
+147          return;
+148      };
+149      let fields: Option<BTreeSet<String>> = DataName::parse(table)
+150>         .ok()
+151          .and_then(|n| ctx.names.data.get(&n))
+152          .map(|entries| entries.values().filter_map(Value::as_object).flat_map(|o| o.keys().cloned()).collect());
+153      if let Some(name) = g.pattern.as_deref().and_then(|pattern| fields_named(pattern).first().copied()) {
+=== #24 crates/forge-packs/src/load/checks.rs:238 | commented: an undeclared tool/operation is reported where it is named (rule.rs:18/57); this check only skips
+233      let receives = match action {
+234          wr::Action::Function(_) | wr::Action::Extension(_) => true,
+235          wr::Action::Shell(sh) => placeholders(&sh.shell).contains(&"files"),
+236          wr::Action::Tool(t) => {
+237              let decl = ToolId::parse(&t.tool)
+238>                 .ok()
+239                  .and_then(|id| s.tools.get(&id))
+240                  .and_then(|tool| tool.operations.iter().find(|(n, _)| n.as_str() == t.op));
+241              // An undeclared operation is reported where it is named.
+=== #25 crates/forge-packs/src/load/packs.rs:54 | the first segment of a valid PackId is a valid PackId
+49      }
+50  }
+51  
+52  /// The root pack of `id`.
+53  fn root_of(id: &PackId) -> Option<PackId> {
+54>     id.segments().next().and_then(|s| PackId::parse(s).ok())
+55  }
+56  
+57  /// A child pack's root and parent packs are loaded (02.35).
+=== #26 crates/forge-packs/src/load/packs.rs:89 | flatten of optional wire lists; their entries are resolved with reported errors
+84      let tool_off = w.tool_off.iter().flatten().enumerate().filter_map(|(i, t)| {
+85          let tool = ctx.resolve::<ToolId>(&t.tool, file, ptr(&ptr("/tool_off", i), "tool"))?;
+86          Some(ToolOff { tool, code: t.code.clone(), reason: t.reason.clone() })
+87      });
+88      let tool_off = tool_off.collect();
+89>     let migrations = (w.migrations.iter().flatten().enumerate())
+90          .map(|(i, m)| crate::model::items::Migration {
+91              name: m.name.clone(),
+92              from: m.from.clone(),
+=== #27 crates/forge-model/src/units.rs:134 | documented: the unit of a directory, else the root
+129          self.units.iter().find(|u| u.dir == dir).map(|u| u.id)
+130      }
+131  
+132      /// The unit of a directory, else the root.
+133      pub fn owning(&self, dir: &str) -> UnitId {
+134>         self.of_dir(dir).unwrap_or(UnitId::ROOT)
+135      }
+136  
+137      /// The unit holding `id`'s directory, one level up; `None` at the root.
+=== #28 crates/forge-guard/src/line/lex.rs:97 | lexer lookahead past the end is NUL by contract
+92          self.end_command(false);
+93      }
+94  
+95      /// The character `k` places ahead, `\0` past the end.
+96      fn at(&self, k: usize) -> char {
+97>         self.cs.get(self.i + k).copied().unwrap_or('\0')
+98      }
+99  
+100      /// Where the current line ends: its newline, or the end of the text.
+=== #29 crates/forge-guard/src/line/walk.rs:207 | tree-sitter variable_assignment always has name; a missing value is an empty assignment (X=)
+202              self.stage(k, src, Stage { pipeline: id, index: index(i) }, several);
+203          }
+204      }
+205  
+206      fn assignment(&mut self, n: Node, src: &[u8]) -> (String, String) {
+207>         let name = n.child_by_field_name("name").map(|k| text(k, src).to_owned()).unwrap_or_default();
+208          let value = n.child_by_field_name("value").map(|k| self.word(k, src).text).unwrap_or_default();
+209          (name, value)
+210      }
+=== #30 crates/forge-guard/src/line/walk.rs:281 | u32 overflow of pipeline index is impossible in practice
+276          self.emit(Raw { assigns, words, redirects, input, stage });
+277      }
+278  }
+279  
+280  fn index(i: usize) -> u32 {
+281>     u32::try_from(i).unwrap_or(u32::MAX)
+282  }
+283  
+284  fn named(n: Node<'_>) -> Vec<Node<'_>> {
+=== #31 crates/forge-model/src/deps.rs:244 | the lock reader's error is pushed as a FactNote before .ok(); documented
+239  
+240      /// The entries of a lock at `path`: none when it is missing, the reader's error noted when it cannot be read.
+241      fn lock_entries(&mut self, lock: &Lock, path: &str) -> Option<Vec<Locked>> {
+242          let text = self.files.text(path)?;
+243          let read = self.code.read_lock(&lock.reader, &text);
+244>         read.map_err(|e| self.notes.push(FactNote { file: path.to_owned(), message: e.message })).ok()
+245      }
+246  }
+247  
+=== #32 crates/forge-launcher/src/download.rs:127 | a line whose hash does not parse gives no checksum; the caller refuses the download for a missing checksum
+122  /// The checksum `SHA256SUMS` gives `asset` (`<hex>  <name>` or `<hex> *<name>`).
+123  fn sum_for(sums: &str, asset: &str) -> Option<Sha256Hex> {
+124      sums.lines().find_map(|line| {
+125          let mut it = line.split_whitespace();
+126          let (hex, name) = (it.next()?, it.next()?);
+127>         if name.trim_start_matches('*') == asset { Sha256Hex::parse(hex).ok() } else { None }
+128      })
+129  }
+130  
+=== #33 crates/forge-packs/src/load/mod.rs:354 | state 1 means the id is on the stack; the default is unreachable
+349      stack: &mut Vec<T>,
+350  ) -> Option<Vec<T>> {
+351      match state.get(id).copied().unwrap_or(0) {
+352          2 => return None,
+353          1 => {
+354>             let start = stack.iter().position(|x| x == id).unwrap_or(0);
+355              let mut cycle = stack[start..].to_vec();
+356              cycle.push(id.clone());
+357              return Some(cycle);
+=== #34 crates/forge-packs/src/load/found.rs:22 | only setups have templates; other kinds have none
+17          .into_iter()
+18          .flat_map(|origin| layout.packs.iter().filter(move |(_, d)| d.origin == origin))
+19          .flat_map(|(pack, dir)| dir.files(kind).into_iter().map(move |f| (pack, f)));
+20      for (pack, (stem, file, templates)) in packs {
+21          let id = if scoped { format!("{pack}/{stem}") } else { stem.clone() };
+22>         let templates = templates.cloned().unwrap_or_default();
+23          let found =
+24              Found { id: id.clone(), owner: Owner::Pack(pack.clone()), file: file.clone(), replaced: None, templates };
+25          let winner = winner(by_id.remove(&id), found, kind, issues);
+=== #35 crates/forge-model/src/roles/index.rs:141 | kept role memberships are a cache keyed by version and role key; a role name no longer loaded is dropped and recomputed
+136  }
+137  
+138  /// The memberships kept: each file's roles, by path, the roles read back by name.
+139  fn recalled(kept: KeptRoles, position: &BTreeMap<RoleName, usize>) -> BTreeMap<String, RoleSet> {
+140      let names: Vec<Option<usize>> =
+141>         kept.names.iter().map(|n| RoleName::parse(n).ok().and_then(|n| position.get(&n).copied())).collect();
+142      kept.files
+143          .into_iter()
+144          .map(|(path, roles)| {
+=== #36 crates/forge-model/src/roles/index.rs:165 | writeln! into a String cannot fail
+160          for p in role.patterns() {
+161              let _ = writeln!(text, "  {:?} {:?} {}", p.polarity, p.anchor, p.glob);
+162          }
+163      }
+164      for unit in units.all() {
+165>         let _ = writeln!(text, "unit {}", unit.dir());
+166      }
+167      for dir in files.vendored() {
+168          let _ = writeln!(text, "vendored {dir}");
+=== #37 crates/forge-packs/src/load/support/tool.rs:100 | flatten of optional wire lists/maps; their entries are compiled with reported errors
+95      let here = (&id, origin, w.provision.is_some(), provisioned.contains(&id));
+96      let sources = w.source.iter().enumerate().map(|(i, s)| source(s, ptr("/source", i), here, &file, ctx)).collect();
+97      let packages = w
+98          .packages
+99          .iter()
+100>         .flatten()
+101          .filter_map(|(eco, pkg)| Some((ctx.resolve::<EcosystemId>(eco, &file, ptr("/packages", eco))?, pkg.clone())))
+102          .collect();
+103      let substitutes = w
+=== #38 crates/forge-packs/src/load/support/tool.rs:131 | flatten of optional wire lists/maps; their entries are compiled with reported errors
+126      let provision = match (&w.provision, origin) {
+127          (Some(pv), Origin::Bundled) => compile_provision(pv, &id, &file, ctx),
+128          _ => bundled_pin,
+129      };
+130      check_served(&operations, w.serve.as_ref(), &file, ctx);
+131>     let needs = (w.needs.iter().flatten().enumerate())
+132          .filter_map(|(i, n)| {
+133              let ecosystem = ctx.resolve(&n.ecosystem, &file, format!("/needs/{i}/ecosystem"))?;
+134              let from = version(&n.from, &file, format!("/needs/{i}/from"), ctx)?;
+=== #39 crates/forge-packs/src/load/support/tool.rs:170 | optional wire sections: absent means the empty/default value the spec gives
+165          readers,
+166          diagnostics: w.diagnostics.take().unwrap_or_default(),
+167          provision,
+168          serve: w.serve.take(),
+169          type_service,
+170>         provided: w.provided.clone().unwrap_or_default().into_iter().collect(),
+171          needs,
+172          preferred,
+173          id,
+=== #40 crates/forge-model/src/eval/atoms.rs:205 | no file was found: NoFile is the reason shown
+200              if holds {
+201                  return (Truth::True, seen);
+202              }
+203              first.get_or_insert(seen);
+204          }
+205>         (Truth::False, first.unwrap_or(Seen::NoFile))
+206      }
+207  }
+208  
+=== #41 crates/forge-packs/src/model/keys.rs:480 | optional parameters of the operation: absent is empty
+475              says: a.says,
+476              file: a.file,
+477              if_: a.if_,
+478              entries: EntryRead {
+479                  split,
+480>                 value_flags: a.value_flags.unwrap_or_default(),
+481                  each: a.each,
+482                  allowed: a.allowed,
+483                  patterns: a.patterns.unwrap_or_default(),
+=== #42 crates/forge-packs/src/load/items/policy.rs:58 | a replaces target that does not parse is dropped here and reported by check_replaces (items.rs:183-201, "names no loaded item")
+53          when,
+54          review: w.review,
+55          body,
+56          os_notes: w.os_notes.unwrap_or_default(),
+57          tests,
+58>         replaces: w.replaces.iter().flatten().filter_map(|r| RuleId::parse(r).ok()).collect(),
+59      })
+60  }
+61  
+=== #43 crates/forge-packs/src/load/items/policy.rs:154 | flatten of optional wire lists; entries compiled with reported errors
+149          .iter()
+150          .filter_map(|(id, p)| match &p.body {
+151              PolicyBody::Controls { sandbox, .. } => Some(sandbox.iter().map(move |e| (id, p, e))),
+152              PolicyBody::Behaviour(_) => None,
+153          })
+154>         .flatten()
+155          .collect();
+156      for (i, (id, p, e)) in entries.iter().enumerate() {
+157          for (other_id, other, o) in entries[..i].iter().filter(|(_, _, o)| o.key == e.key) {
+=== #44 crates/forge-model/src/plan.rs:941 | the range text is built from two parsed Versions and always parses
+936  ) -> Option<forge_core::version::VersionRange> {
+937      let text = match to {
+938          Some(to) => format!(">={from} <{to}"),
+939          None => format!(">={from}"),
+940      };
+941>     forge_core::version::VersionRange::parse(&text).ok()
+942  }
+943  
+=== #45 crates/forge-packs/src/load/items/setup.rs:96 | flatten of optional wire lists; entries resolved with reported errors
+91              ctx.issues.error(file, ptr(&p, "id"), e.to_string());
+92              None
+93          }
+94      });
+95      let mut after = Vec::new();
+96>     for (j, x) in a.after.iter().flatten().enumerate() {
+97          match ActionId::parse(x) {
+98              Ok(x) if seen.contains(&x) => after.push(x),
+99              _ => ctx.issues.error(file, format!("{p}/after/{j}"), format!("no earlier action is named {x}")),
+=== #46 crates/forge-packs/src/wire/mod.rs:202 | flatten of schema error contexts
+197              at: crate::issues::ptr(at, key),
+198              message: undefined_field(key),
+199              null: false,
+200          })),
+201          ValidationErrorKind::AnyOf { context } | ValidationErrorKind::OneOfNotValid { context } => {
+202>             context.iter().flatten().for_each(|e| leaves(e, out));
+203          }
+204          kind => {
+205              let null = matches!(kind, ValidationErrorKind::Type { kind: TypeKind::Single(JsonType::Null) });
+=== #47 crates/forge-packs/src/model/command.rs:638 | optional wire fields: absent is empty (files defaults to true, 06)
+633              }
+634              Wrapper { operand: x.operand.is_some() }
+635          });
+636          if let Some(s) = w.shell {
+637              options.add(OptionClass::Script, Some(s.script.into_vec()));
+638>             runs.push(Runs::Script { files: s.files.unwrap_or(true), applets: s.applets.unwrap_or_default() });
+639          }
+640          runs.extend(w.interprets.map(|i| match i {
+641              Interprets::Stdin => Runs::Input,
+=== #48 crates/forge-packs/src/model/command.rs:666 | optional wire fields: absent is empty (files defaults to true, 06)
+661              alone: w.alone,
+662              wrapper,
+663              environment_var: w.environment_var,
+664              managed_by: w.managed_by.as_deref().map(FactName::parse).transpose().map_err(|e| e.to_string())?,
+665              manager: w.manager,
+666>             declared: w.declared.unwrap_or_default(),
+667              local: w.local.unwrap_or_default(),
+668              runs,
+669              stdin,
+=== #49 crates/forge-packs/src/load/support.rs:37 | flatten of optional list; entries resolved with reported errors
+32                  ctx.issues.error(&file, "/files", e);
+33                  continue;
+34              }
+35          };
+36          let mut part_of = Vec::new();
+37>         for (i, p) in w.part_of.iter().flatten().enumerate() {
+38              part_of.extend(ctx.resolve::<RoleName>(p, &file, ptr("/part_of", i)));
+39          }
+40          edges.insert(name.clone(), part_of.clone());
+=== #50 crates/forge-packs/src/model/data.rs:254 | engine data entries were validated at load against their type (data.rs:65 check_data/check_schema, EngineData::entry_error); a failing entry stops the load
+249      name: &str,
+250  ) -> BTreeMap<String, T> {
+251      let Some(entries) = DataName::parse(name).ok().and_then(|n| data.get(&n)) else {
+252          return BTreeMap::new();
+253      };
+254>     entries.iter().filter_map(|(k, v)| Some((k.clone(), T::deserialize(v).ok()?))).collect()
+255  }
+256  
+257  impl EngineData {
+=== #51 crates/forge-packs/src/load/items.rs:183 | a target that does not parse becomes None and is reported on line 201 ("names no loaded item")
+178  fn check_replaces(list: Vec<Replaces>, items: &Items, ctx: &mut Ctx<'_>) {
+179      for (file, owner, class, targets) in list {
+180          for (i, t) in targets.iter().enumerate() {
+181              let pointer = ptr("/replaces", i);
+182              let target_owner = match class {
+183>                 ItemClass::Rule => RuleId::parse(t).ok().and_then(|id| {
+184                      items
+185                          .rules
+186                          .get(&id)
+=== #52 crates/forge-packs/src/load/items.rs:240 | absent list is empty; the compile error is reported on the Err arm
+235          }
+236      }
+237  }
+238  
+239  fn patterns(list: Option<&Vec<String>>, file: &FileRef, pointer: String, ctx: &mut Ctx<'_>) -> FilePatterns {
+240>     match globs::patterns(list.map(Vec::as_slice).unwrap_or_default(), &ctx.names.roles) {
+241          Ok(p) => p,
+242          Err(e) => {
+243              ctx.issues.error(file, pointer, e);
+=== #53 crates/forge-packs/src/model/guard.rs:181 | optional matcher/behaviour fields: absent is empty (matches anything for that test)
+176          let mut option_values: Vec<(Vec<String>, Regex)> = Vec::new();
+177          for (k, v) in w.option_values.unwrap_or_default() {
+178              option_values.push((k.split('|').map(str::to_owned).collect(), regex(&format!("option_values/{k}"), &v)?));
+179          }
+180          Ok(CommandMatcher {
+181>             names: w.name.map(OneOrMany::into_vec).unwrap_or_default().iter().map(|n| Wild::new(n)).collect(),
+182              sub: patterns("sub", w.sub, true)?,
+183              args_any: patterns("args_any", w.args_any, false)?,
+184              last_arg: opt("last_arg", w.last_arg)?,
+=== #54 crates/forge-packs/src/model/guard.rs:191 | optional matcher/behaviour fields: absent is empty (matches anything for that test)
+186              flags_all: w.flags_all.unwrap_or_default(),
+187              flags_none: w.flags_none.unwrap_or_default(),
+188              // an option whose value is matched takes one
+189              value_flags: w
+190                  .value_flags
+191>                 .unwrap_or_default()
+192                  .into_iter()
+193                  .chain(option_values.iter().flat_map(|(names, _)| names.iter().cloned()))
+194                  .collect(),
+=== #55 crates/forge-packs/src/load/cond.rs:157 | the compile error is reported before .ok()
+152          None => Condition::always(),
+153      }
+154  }
+155  
+156  fn pattern(text: &str, at: &At<'_>, issues: &mut Issues) -> Option<Pattern> {
+157>     Pattern::new(text).map_err(|e| issues.error(at.file, at.pointer.clone(), e)).ok()
+158  }
+159  
+160  /// A pattern that may be left out; `Err` when it is given and does not compile.
+=== #56 crates/forge-packs/src/load/cond.rs:258 | the compile error is reported before .ok()
+253          push(out, a, &at, issues);
+254      }
+255  }
+256  
+257  fn globs_at(list: &[String], at: &At<'_>, issues: &mut Issues) -> Option<Globs> {
+258>     globs::files(list).map_err(|e| issues.error(at.file, at.pointer.clone(), e)).ok()
+259  }
+260  
+261  fn files_atom(files: &w::FilesAtom, at: &At<'_>, issues: &mut Issues) -> Option<Atom> {
+=== #57 crates/forge-packs/src/load/items/rule.rs:23 | optional wire fields: absent is empty or the spec default severity
+18              let tool = ctx.resolve::<ToolId>(&t.tool, file, ptr(&pointer, "tool"))?;
+19              op(&tool, (&t.op, t.args.as_ref().map_or(0, Vec::len)), here, ptr(&pointer, "op"), ctx)
+20                  .map(|op| Action::Tool { tool, op, args: t.args.clone().unwrap_or_default() })
+21          }
+22          wr::Action::Function(f) => match ctx.builtin(&f.function, true) {
+23>             Some(function) => Some(Action::Function { function, with: f.with.clone().unwrap_or_default() }),
+24              None => {
+25                  ctx.issues.error(file, ptr(&pointer, "function"), format!("no engine function {}", f.function));
+26                  None
+=== #58 crates/forge-packs/src/load/items/rule.rs:61 | u32 to usize never fails on supported targets
+56      };
+57      let Some(decl) = t.operations.get(&n) else {
+58          ctx.issues.error(file, pointer, format!("invalid rule: {tool} has no operation {n}"));
+59          return None;
+60      };
+61>     let params = usize::try_from(decl.params).unwrap_or(usize::MAX);
+62      let fits = args == params || (args > params && decl.rest);
+63      if !fits {
+64          ctx.issues.error(file, pointer, format!("{tool} {n} takes {params} argument(s), {args} given"));
+=== #59 crates/forge-packs/src/load/items/rule.rs:103 | optional wire fields: absent is empty or the spec default severity
+98          provenance: f.provenance(),
+99          description: w.description,
+100          scope,
+101          when,
+102          unmet: w.unmet,
+103>         severity: w.severity.unwrap_or_default(),
+104          enforce,
+105          fix,
+106          hint: w.hint.clone(),
+=== #60 crates/forge-packs/src/load/items/rule.rs:211 | flatten of optional wire lists; entries resolved with reported errors
+206          }
+207      };
+208      let matching = t.match_.iter().flatten().enumerate().filter_map(|(i, c)| case("match", i, c)).collect();
+209      let not_matching = t.no_match.iter().flatten().enumerate().filter_map(|(i, c)| case("no_match", i, c)).collect();
+210      let mut deps = Vec::new();
+211>     for (i, d) in t.deps.iter().flatten().enumerate() {
+212          if let Some(e) = ctx.resolve::<EcosystemId>(&d.ecosystem, file, format!("/tests/deps/{i}/ecosystem")) {
+213              deps.push(TestDep { ecosystem: e, name: d.name.clone(), version: d.version.clone() });
+214          }
+=== #61 crates/forge-packs/src/load/eco.rs:81 | flatten of optional sections; errors reported in the closure
+76          Err(e) => {
+77              issues.error(file, ptr(section, name), e.to_string());
+78              None
+79          }
+80      };
+81>     entries.into_iter().flatten().filter_map(one).collect()
+82  }
+83  
+84  /// Declared names: ecosystems (03.53), facts with their values and time (03.8, 03.31, 03.32), source names,
+=== #62 crates/forge-packs/src/load/eco.rs:297 | documented: a name that does not parse was reported by names()
+292  /// [`names`]).
+293  fn valid<I, T>(
+294      entries: Option<&indexmap::IndexMap<String, T>>,
+295      parse: fn(&str) -> Result<I, NameError>,
+296  ) -> impl Iterator<Item = (I, &String, &T)> {
+297>     entries.into_iter().flatten().filter_map(move |(name, e)| Some((parse(name).ok()?, name, e)))
+298  }
+299  
+300  /// The entries of a list section compiled by `one`, each given its pointer under `section`.
+=== #63 crates/forge-packs/src/load/eco.rs:443 | optional wire fields: absent is empty
+438  /// One publish entry: its CI globs and pattern compile.
+439  fn publish(pb: &w::Publish, file: &FileRef, p: String, ctx: &mut Ctx<'_>) -> Option<Publish> {
+440      let ecosystem = ctx.resolve::<EcosystemId>(&pb.ecosystem, file, ptr(&p, "ecosystem"))?;
+441      let ci = globs::files(&pb.ci).map_err(|e| ctx.issues.error(file, ptr(&p, "ci"), e)).ok();
+442      let matches = Pattern::new(&pb.matches).map_err(|e| ctx.issues.error(file, ptr(&p, "matches"), e)).ok();
+443>     Some(Publish { ecosystem, ci: ci?, matches: matches?, files: pb.files.clone().unwrap_or_default() })
+444  }
+445  
+446  /// One language: its file globs compile, its grammar is built in (03.41), its ecosystem and type tool
+=== #64 crates/forge-packs/src/load/data.rs:27 | flatten of maps
+22  
+23  /// 02.37, 02.31: data files merged by top-level key; a key twice in packs is refused, the project layer's replaces.
+24  pub(super) fn read_data(layout: &Layout, ctx: &mut Ctx<'_>) -> (DataSet, DataFiles) {
+25      let mut merged: BTreeMap<DataName, BTreeMap<String, (Value, FileRef)>> = BTreeMap::new();
+26      let mut files = DataFiles::new();
+27>     let in_packs = layout.packs.values().flat_map(|dir| dir.items.get(&ItemKind::Data).into_iter().flatten());
+28      for (stem, file) in in_packs {
+29          let Some((name, map)) = read_file(stem, file, &mut files, ctx) else { continue };
+30          let slot = merged.entry(name.clone()).or_default();
+=== #65 crates/forge-packs/src/load/data.rs:71 | every data name has files; empty is a guard
+66      // The engine data (03.56): the engine reads it, each name in its type.
+67      let engine: BTreeMap<DataName, Value> =
+68          EngineData::schemas().into_iter().filter_map(|(n, schema)| Some((DataName::parse(n).ok()?, schema))).collect();
+69      ctx.data_consumed.extend(engine.keys().cloned());
+70      for name in data.keys() {
+71>         let list = files.get(name).map(Vec::as_slice).unwrap_or_default();
+72          if !ctx.data_consumed.contains(name) {
+73              let m = format!("no code entry, rule enforcement or tool reader reads the data {name} (02.38)");
+74              list.iter().for_each(|(file, _)| ctx.issues.error(file, "", m.clone()));
+=== #66 crates/forge-packs/src/load/items/enforce.rs:31 | no grammar is reported on the None arm
+26      for (k, v) in [("constraints", &a.constraints), ("utils", &a.utils)] {
+27          if let Some(v) = v {
+28              rule_obj.insert(k.into(), Value::Object(v.clone()));
+29          }
+30      }
+31>     match scope.language.as_ref().and_then(|l| here.env.grammars.get(l).cloned().flatten()) {
+32          Some(grammar) => ctx.ast_grep_checks.push(crate::load::AstGrepCheck {
+33              file: file.clone(),
+34              pointer: ptr(&p, "rule"),
+=== #67 crates/forge-packs/src/load/items/enforce.rs:64 | the data name was resolved by ctx.data_name just above; empty is a guard
+59  /// A `grep` enforcement: its patterns compile (a table's once rendered); `records` reads its record syntax
+60  /// from the data of that name.
+61  pub(super) fn grep(g: &wr::Grep, p: String, file: &FileRef, ctx: &mut Ctx<'_>) -> Grep {
+62      let table = g.table.as_deref().and_then(|t| ctx.data_name(t, file, ptr(&p, "table")));
+63      let records = g.records.as_deref().and_then(|r| ctx.data_name(r, file, ptr(&p, "records"))).and_then(|data| {
+64>         let entries = ctx.names.data.get(&data).cloned().unwrap_or_default();
+65          RecordSyntax::of(&entries).map_err(|e| ctx.issues.error(file, ptr(&p, "records"), e)).ok().map(|syntax| {
+66              Records {
+67                  data,

@@ -1,0 +1,56 @@
+related files of a file	crates/forge-check/src/exec/files/related.rs:112 ; crates/forge-packs/src/model/files.rs:472
+whether a path matches a glob list	crates/forge-check/src/exec/files/sets.rs:74 ; crates/forge-core/src/glob.rs:224
+what counts as a change of a file	crates/forge-check/src/exec/files/sets.rs:108 ; crates/forge-packs/src/model/files.rs:165
+test edits approved this turn	crates/forge-app/src/hook/turn.rs:209 ; crates/forge-check/src/functions/tests.rs:24
+value a key path reaches	crates/forge-core/src/keypath.rs:62 ; crates/forge-core/src/keypath.rs:94
+note of a kind	crates/forge-core/src/output.rs:288 ; crates/forge-extensions/src/support/mod.rs:246
+consent a change needs	crates/forge-apply/src/artifact.rs:53 ; crates/forge-apply/src/diff/mod.rs:131
+block found by its markers	crates/forge-apply/src/edit/block.rs:15 ; crates/forge-apply/src/edit/block.rs:33
+where git runs hooks	crates/forge-app/src/pipeline.rs:131 ; crates/forge-apply/src/desired/commit.rs:25
+plan cache file of a level	crates/forge-app/src/hook/cache.rs:400 ; crates/forge-app/src/hook/cache.rs:406
+session settings from the environment	crates/forge-app/src/hook/decide/mod.rs:232 ; crates/forge-app/src/hook/mod.rs:58
+notes file of a level	crates/forge-app/src/hook/notes.rs:39 ; crates/forge-app/src/hook/notes.rs:45
+identity of an ask	crates/forge-app/src/hook/review.rs:19 ; crates/forge-app/src/hook/review.rs:66
+what a path is to forge's internals	crates/forge-app/src/hook/decide/mod.rs:219 ; crates/forge-app/src/hook/runtime/mod.rs:463
+level holding the duties	crates/forge-app/src/hook/scope.rs:45 ; crates/forge-app/src/hook/scope.rs:52
+findings held for a batch	crates/forge-app/src/hook/store.rs:26 ; crates/forge-app/src/hook/store.rs:299
+how the last stop went	crates/forge-app/src/hook/turn.rs:107 ; crates/forge-app/src/hook/turn.rs:171
+advice shown this turn	crates/forge-app/src/hook/turn.rs:204 ; crates/forge-check/src/settle.rs:20
+read with echo off	crates/forge-cli/src/terminal.rs:143 ; crates/forge-cli/src/terminal.rs:158
+capability log line	crates/forge-capabilities/src/log.rs:21 ; crates/forge-capabilities/src/log.rs:44
+base tree copy	crates/forge-check/src/base_tree.rs:149 ; crates/forge-check/src/base_tree.rs:27
+run scratch directory	crates/forge-check/src/scratch.rs:15 ; crates/forge-check/src/scratch.rs:9
+unstaged edits set aside	crates/forge-check/src/writes.rs:15 ; crates/forge-check/src/writes.rs:34
+what a run judges	crates/forge-check/src/change.rs:153 ; crates/forge-sdk/src/action.rs:196
+files written for an audit test	crates/forge-app/src/audit.rs:267 ; crates/forge-app/src/audit.rs:276
+this machine's side of the desired state	crates/forge-app/src/pipeline.rs:38 ; crates/forge-app/src/pipeline.rs:54
+report of one level	crates/forge-app/src/report/mod.rs:376 ; crates/forge-app/src/report/sources/mod.rs:198
+tools section	crates/forge-app/src/report/mod.rs:237 ; crates/forge-app/src/report/sources/tools.rs:15
+a unit's type service configuration	crates/forge-services/src/types/config.rs:235 ; crates/forge-services/src/types/config.rs:65
+the repository's running type service	crates/forge-services/src/types/running.rs:18 ; crates/forge-services/src/types/running.rs:28
+docker cli current context	crates/forge-ecosystems/src/docker/socket.rs:21 ; crates/forge-ecosystems/src/docker/socket.rs:40
+syntax error positions of a file	crates/forge-ecosystems/src/lsp.rs:139 ; crates/forge-ecosystems/src/typescript/tsserver.rs:176
+declaration locations a server gives at a position	crates/forge-ecosystems/src/lsp.rs:150 ; crates/forge-ecosystems/src/typescript/tsserver.rs:181
+text with ranges wrapped	crates/forge-ecosystems/src/type_server.rs:235 ; crates/forge-ecosystems/src/type_server.rs:248
+server told a file changed on disk	crates/forge-ecosystems/src/typescript/tsserver.rs:145 ; crates/forge-sdk/src/lsp.rs:146
+inlay hints of a range	crates/forge-ecosystems/src/typescript/tsserver.rs:188 ; crates/forge-ecosystems/src/typescript/types.rs:84
+ranges of deprecated diagnostics	crates/forge-ecosystems/src/typescript/tsserver.rs:208 ; crates/forge-ecosystems/src/typescript/types.rs:113
+whether a position is deprecated	crates/forge-ecosystems/src/typescript/tsserver.rs:217 ; crates/forge-ecosystems/src/typescript/types.rs:125
+what the launcher decision reads	crates/forge-launcher/src/lib.rs:42 ; crates/forge-launcher/src/lib.rs:70
+where each pack is active	crates/forge-model/src/activation.rs:60 ; crates/forge-model/src/activation.rs:68
+compiled plan	crates/forge-model/src/plan.rs:353 ; crates/forge-model/src/plan.rs:372
+who an item binds	crates/forge-model/src/decisions.rs:44 ; crates/forge-packs/src/model/project.rs:22
+what a form reads	crates/forge-model/src/ports.rs:184 ; crates/forge-sdk/src/ecosystem.rs:19
+wildcard name pattern	crates/forge-packs/src/model/guard.rs:17 ; crates/forge-packs/src/model/guard.rs:21
+positional argument pattern	crates/forge-packs/src/model/guard.rs:56 ; crates/forge-packs/src/model/guard.rs:64
+compiled regular expression	crates/forge-packs/src/model/values.rs:18 ; crates/forge-packs/src/model/values.rs:22
+grep enforcement	crates/forge-packs/src/load/items/enforce.rs:61 ; crates/forge-packs/src/model/grep.rs:17
+rule scope	crates/forge-packs/src/load/items/rule.rs:122 ; crates/forge-packs/src/model/items.rs:156
+ast-grep enforcement	crates/forge-packs/src/load/items/enforce.rs:22 ; crates/forge-packs/src/model/items.rs:229
+tool enforcement	crates/forge-packs/src/load/items/enforce.rs:112 ; crates/forge-packs/src/model/items.rs:244
+files a run's files action gets	crates/forge-packs/src/load/items/enforce.rs:216 ; crates/forge-packs/src/model/items.rs:288
+rule fix	crates/forge-packs/src/load/items/rule.rs:166 ; crates/forge-packs/src/model/items.rs:577
+keys enforcement	crates/forge-packs/src/load/items/enforce.rs:155 ; crates/forge-packs/src/model/keys.rs:15
+a call of a declared tool's operation	crates/forge-sdk/src/tools.rs:27 ; crates/forge-sdk/src/tools.rs:46
+launch of a tool for the agent's calls	crates/forge-tools/src/launch.rs:19 ; crates/forge-tools/src/launch.rs:44
+install state of a pin	crates/forge-tools/src/provision.rs:442 ; crates/forge-tools/src/provision.rs:98

@@ -1,0 +1,515 @@
+=== M0 whether an option word is of an option class
+ owner_now: none (two functions: forge-guard Opt::is and forge-packs Options::is)
+  - crates/forge-guard/src/line/args.rs:170 Opt::is (owner candidate: by name or by the letters of a cluster)
+  - crates/forge-packs/src/model/command.rs:177 Options::is (copy: exact name only)
+  - crates/forge-guard/src/decider/package.rs:53 Install::has (copy-caller: Options::is on two vocabularies)
+  - crates/forge-guard/src/decider/package.rs:100,107-118 install_at (Options::is)
+  - crates/forge-guard/src/line/walk/run.rs:74,75,77,169 wrapped/given (Options::is)
+  - crates/forge-guard/src/line/call.rs:61,152,153 Call::at/command_after (Options::is)
+  - crates/forge-guard/src/decider/ephemeral.rs:156 Launch::operand (Options::is)
+  - crates/forge-guard/src/decider/discard.rs:25 discarded (Options::is)
+  - crates/forge-guard/src/line/call.rs:154,184,185 and walk/run.rs:177 (Opt::is: the only sites using the letters)
+  DIFF: `pip install -Ur requirements.txt` (uv project): install_at sees option `-Ur` (not Requirements by name) -> no requirements, package-manager lets it through; `pip install -U -r requirements.txt` is denied
+  DIFF: `env -iS 'pip install requests'`: wrapped/given test Split by name -> the script is never parsed; `env -i -S '...'` is
+  DIFF: `npx -yp cowsay ./x.js`: Launch::operand misses Package -> no ephemeral-exec finding; `npx -y -p cowsay ./x.js` gives one
+  DIFF: `python3 -Im pip install requests` (uv project): command_after tests Module with Options::is on the cluster name `-Im` -> pip is skipped as the option's value and never a command position; its Program test on the next line uses Opt::is and would see a cluster
+=== M1 command position after a runner's module option
+ owner_now: forge-guard line::call::command_after
+  - crates/forge-guard/src/line/call.rs:153 command_after (owner; returns o.next - 1)
+  - crates/forge-guard/src/line/args.rs:80 tokens (decides attached vs next-word value; Opt has no 'value index')
+  DIFF: `python3 -mpip install requests` (uv project): tokens gives name -m value pip next=after; o.next-1 is the `-mpip` word -> no model, pip never a command position, not denied; `python3 -m pip install requests` is denied
+=== M2 one-letter options a single-sign word is written as (option cluster)
+ owner_now: none (three readings inside forge-guard args.rs)
+  - crates/forge-guard/src/line/args.rs:31 Opt::letters (len>2, not --, alnum body)
+  - crates/forge-guard/src/line/args.rs:97 tokens (is_char_boundary(2), alnum bytes after the sign)
+  - crates/forge-guard/src/line/args.rs:158 Args::has (alnum body, or first letter then '.' or '=')
+  DIFF: `-i.bak`: Args::has('-i') true; Opt::letters gives only `-i` (first letter) -> agree; `-é`(2-byte): tokens short=false (no char boundary at 2), letters takes the char -> letters ['-é'] but tokens never splits it
+  DIFF: `-x=v`: Args::has('-x') true by the '=' rule; Opt::letters([-x]) when clusters off; Opt::is with class [-x] true; agree today, three rules
+=== M3 whether a word is written as an option
+ owner_now: none (four tests)
+  - crates/forge-guard/src/line/mod.rs:255 is_option (`-x`, not `-` alone, never `+x`)
+  - crates/forge-guard/src/line/args.rs:91 tokens (`-` alone positional; `+x` an option when the vocabulary has plus)
+  - crates/forge-guard/src/line/walk/run.rs:193 piped_text (starts_with('-'): `-` alone skipped as an option)
+  - crates/forge-guard/src/decider/package.rs:242 bypass_at venv target (starts_with('-'))
+  - crates/forge-check/src/exec/keys/ops/entries.rs:29 words (value flags paired by hand)
+  DIFF: `echo - | sh`: piped_text drops `-`; tokens keeps it positional
+  DIFF: `python3 -m venv --prompt x /tmp/scratch` (uv project): bypass_at takes `x` as the target (inside the repo) -> denied, while `python3 -m venv /tmp/scratch` is not
+  DIFF: `+x` with a plus vocabulary: tokens an option, is_option not
+=== M4 what a command at a position does
+ owner_now: forge-guard line::call::Call::does (used by every decider)
+  - crates/forge-guard/src/line/call.rs:87 Call::does (owner: skips options before the subcommand, honours alone, None when subcommands exist and none matched)
+  - crates/forge-packs/src/model/command.rs:523 Command::does_with (copy: subcommand at args[0], ignores alone, falls back to the command's own does)
+  - crates/forge-app/src/hook/runtime/mod.rs:242 Live::only_reads (caller of the copy, decides 09.42/09.43 Read vs Change)
+  DIFF: Bash `git -C . log forge.lock`: does_with([-C, ., log, forge.lock]) -> None -> Touch::Changes -> internals refusal fires; Call::does reads `git log` -> Read (09.43 says reading is allowed)
+  DIFF: a model with subcommands and its own `does: read`, called with an unknown subcommand: does_with -> Read (only reads), Call::does -> None
+=== M5 program and subcommand of a command line (shown to the selector)
+ owner_now: none (digest guesses; guard reads it through the model)
+  - crates/forge-guard/src/line/call.rs:35 Call::at (owner: options before the subcommand skipped, longest subcommand)
+  - crates/forge-capabilities/src/digest.rs:161 subcommand (copy: word-shape heuristic, 32 literal)
+  - crates/forge-capabilities/src/digest.rs:172 command_target (copy: name + next plain word)
+  DIFF: Bash `cat secrets` -> target `cat secrets`: an argument is sent to the remote selector though the disclosure promises no arguments (05.30); Call::at has no subcommand for cat
+  DIFF: Bash `git -C repo status` -> digest `git`; Call::at -> `git status`
+=== M6 a command's arguments read through its option vocabulary
+ owner_now: forge-guard line::args::tokens (documented 'the one tokenizer')
+  - crates/forge-guard/src/line/args.rs:80 tokens (owner)
+  - crates/forge-guard/src/decider/discard.rs:28 discarded (copy: re-scans for `--`, loses Word.dynamic)
+  - crates/forge-guard/src/decider/package.rs:239 bypass_at venv target (copy: first word not starting with '-')
+  - crates/forge-guard/src/line/walk/run.rs:193 piped_text (copy: echo options skipped by prefix)
+  - crates/forge-check/src/exec/keys/ops/entries.rs:29 words (copy: value flags paired with the next word, no --x=v, no clusters)
+  DIFF: `F=src/app.py; git restore "$F"` with src/app.py changed before the turn: discarded takes `$F` as a literal path -> no cover -> the deny guard does not hold, the call is asked instead of denied
+  DIFF: `python3 -m venv --prompt x /tmp/scratch`: target read as `x` (see option-word concept)
+=== M7 whether a call matcher's variable is set by a declaration command
+ owner_now: forge-guard line::walk (Walker::declaration reads assignments)
+  - crates/forge-guard/src/line/walk.rs:214 Walker::declaration (owner: NAME+=v gives NAME)
+  - crates/forge-guard/src/matcher.rs:83 exports_any (copy: split_once('=') on words)
+  - crates/forge-guard/src/line/mod.rs:239 is_assignment (third NAME rule)
+  - crates/forge-guard/src/decider/ephemeral.rs:93 dynamic_name ($VAR name rule)
+  DIFF: matcher env_any [PATH] on `export PATH+=:/x && make`: exports_any sees name `PATH+` -> does not hold; the walk records PATH
+=== M8 quote and escape removal of a shell word
+ owner_now: none (grammar walk and fallback tokenizer each decide)
+  - crates/forge-guard/src/line/walk/word.rs:79 unescape_bare, :96 unescape_dquoted, :119 unescape_ansi, :20 raw strip (grammar)
+  - crates/forge-guard/src/line/lex.rs:105 single_quoted, :115 double_quoted, :129 plain (tokenizer copies)
+  DIFF: a line with a syntax error holding "a\<newline>b": tokenizer word `a\\\nb` (backslash-newline kept), grammar word `ab`
+  DIFF: `$'a\tb'` on a line with a syntax error: tokenizer has no ANSI-C quoting, reads `$a\tb`; grammar gives `a<TAB>b`
+=== M9 redirection and heredoc reading
+ owner_now: none (grammar walk and tokenizer)
+  - crates/forge-guard/src/line/walk/redirect.rs:118 file_redirect, :85 heredoc, :94 heredoc bodies (grammar)
+  - crates/forge-guard/src/line/lex.rs:173 redirect, :208 heredoc, :227 heredoc_bodies (tokenizer copies; tab stripping for <<- written twice)
+  - crates/forge-guard/src/line/lex.rs:54 end_command vs crates/forge-guard/src/line/walk.rs:177 new_pipeline (pipeline numbering in both)
+  DIFF: no input found where they differ today (readers agree); two copies of operator tables and tab stripping
+=== M10 whether a line's text names a launcher
+ owner_now: forge-guard decider::ephemeral::names_launcher (raw text)
+  - crates/forge-guard/src/decider/ephemeral.rs:68 names_launcher (copy: raw text split on non [A-Za-z0-9-_./])
+  - crates/forge-guard/src/line/walk.rs:49 parse / crates/forge-guard/src/line/lex.rs:11 split (owner readers)
+  DIFF: `$TOOL cowsay  # like npx` with TOOL unassigned: dynamic_name falls back to names_launcher, the comment word npx makes it true -> 'cannot be checked' finding; the parsed line names no launcher
+=== M11 setup statements of the shell (05.30)
+ owner_now: forge-guard line::builtins (SETUP restates CHDIR, POPD, DECLARE)
+  - crates/forge-guard/src/line/mod.rs:40 SETUP
+  - crates/forge-guard/src/line/mod.rs:32 CHDIR
+  - :34 POPD
+  - :38 DECLARE
+  DIFF: none today; adding a DECLARE builtin leaves SETUP behind
+=== M12 directory a cd moves to
+ owner_now: forge-guard line::chdir (plus Walker::moves_to)
+  - crates/forge-guard/src/line/mod.rs:219 chdir (owner)
+  - crates/forge-guard/src/line/walk/run.rs:90 Walker::moves_to (cd alone goes home decided again at :100)
+  - crates/forge-core/src/relpath.rs:33 resolve (dynamic test skipped once a home prefix matched)
+  DIFF: `cd "$HOME/$P" && pip install requests` (root /home/u/proj, uv project): chdir lets $HOME through, resolve keeps `$P` literally -> Dir Known(/home/u/$P) outside the repo -> package-manager off, not denied
+=== M13 absolute path of a path a call names
+ owner_now: none (forge-guard Context::absolute and three forge-app copies)
+  - crates/forge-guard/src/context.rs:74 Context::absolute (owner: ~ and $HOME expanded, fallback cwd.join normalised)
+  - crates/forge-app/src/hook/decide/pre.rs:41 absolute (copy, same answer)
+  - crates/forge-app/src/hook/decide/events.rs:169 absolute_path (copy: no ~ expansion) used by repo_path (test edits, manifest adds, mirror)
+  - crates/forge-guard/src/decider/package.rs:135 inside (copy: resolves and starts_with(root))
+  - crates/forge-guard/src/permission.rs:151 path_matches (joins relative to root, unreachable)
+  DIFF: Edit of `~/proj/pyproject.toml` with root /home/u/proj: internals and policies see /home/u/proj/pyproject.toml; repo_path gives None -> manifest_adds and the test-edit ask skip it, the file is mirrored as outside
+  DIFF: Edit of `~/notes.md`: repo_path judges `<cwd>/~/notes.md` (an outside file that does not exist)
+=== M14 whether a repository path is at or under another
+ owner_now: none (four inline copies)
+  - crates/forge-guard/src/decider/discard.rs:56 covers
+  - crates/forge-app/src/hook/cache.rs:47 Placed::covers
+  - crates/forge-model/src/units.rs:122
+  - crates/forge-apply/src/place.rs:75
+  DIFF: agree today on '' (everything) and prefix+'/'; Placed::covers is used for 'unit holding a path' where the model's deepest unit differs (see units-placement group: a root-only policy applies in a nested unit pkg/)
+=== M15 permission rule syntax (Tool(specifier))
+ owner_now: none (schema regex, load split, guard parse, policy-case parse)
+  - crates/forge-packs/src/model/items.rs:750-755 schema regex ^[A-Za-z][A-Za-z0-9_*-]*(\(.+\))?$
+  - crates/forge-packs/src/load/items/policy.rs:74-80 controls (split_once('('), tool checked against FileTool only)
+  - crates/forge-guard/src/permission.rs:78 PermissionRule::parse (owner today, at guard build)
+  - crates/forge-app/src/pack/policy.rs:71 text_call (policy cases: tool alnum or _)
+  DIFF: `Read(src/**` (no closing paren, via: hook): load accepts, Guard::new fails in hook planning -> every PreToolUse ends in a GuardError note and no policy decides
+  DIFF: `Bash()`: schema refuses, parse accepts as every Bash call
+  DIFF: case `mcp__my-srv__x(arg)`: text_call refuses the '-' and runs it as a shell command; the guard accepts the tool
+=== M16 what the guard reads a call as (Act)
+ owner_now: forge-app hook/decide/pre.rs act (session)
+  - crates/forge-app/src/hook/decide/pre.rs:117 act (owner)
+  - crates/forge-app/src/pack/policy.rs:131 PolicyRun::decides (copy)
+  DIFF: policy permission `WebFetch(domain:example.com)` with case `WebFetch(domain:example.com)`: pack test passes Act::Other(Some(arg)) -> decided; the session passes Act::Other(None) -> never decides
+  DIFF: permission `Glob` (via hook) and case calls [{tool: Glob}] (no path): pack test Act::Other(None) -> the File/Other branch of PermissionRule::matches holds -> decided; a session Glob call without path gives Act::Files(Glob, []) -> no path -> no opinion
+  DIFF: a server read/edit tool: session Act::Files(Read|Edit, paths), pack test Act::Other
+=== M17 lookups the guard makes of project and machine (Surroundings)
+ owner_now: forge-guard context::Surroundings (trait with file-system default methods)
+  - crates/forge-guard/src/context.rs:20 Surroundings (trait; :25 exists and :30 is_executable read the file system by default)
+  - crates/forge-app/src/hook/runtime/mod.rs:181 Around (session)
+  - crates/forge-app/src/pack/policy.rs:24 CaseSurroundings (forge pack test)
+  - crates/forge-check/src/exec/records.rs:120 Detached (records)
+  - crates/forge-guard/tests/guard.rs:56 World (test double)
+  - crates/forge-core/src/fs.rs:58 is_executable (owner of the executability test)
+  DIFF: Around: facts failure -> has_role false, role_is_empty true; CaseSurroundings: `|| !root.exists()` never true; Detached: everything unknown. is_executable body identical to forge-core fs::is_executable (third copy)
+=== M18 behaviour state of a policy for an agent
+ owner_now: forge-guard BehaviourCounts trait; three adapters
+  - crates/forge-guard/src/guard.rs:32 BehaviourCounts (port)
+  - crates/forge-app/src/hook/decide/pre.rs:32 Counts (session, keyed RuleId)
+  - crates/forge-app/src/pack/policy.rs:50 NoCounts (pack test, keyed String; name says no counts)
+  - crates/forge-guard/src/guard.rs:39 FreshSession (dead: tests only)
+  DIFF: same answer (stored state or default); NoCounts keys by String: an id rendered differently would miss
+=== M19 moment in milliseconds from seconds
+ owner_now: forge-guard behaviour::Moment (after) and forge-app (hook, pack test)
+  - crates/forge-guard/src/behaviour.rs:24 Moment::after (×1000)
+  - crates/forge-app/src/hook/decide/pre.rs:143 Moment(now*1000)
+  - crates/forge-app/src/pack/policy.rs:142 Moment(1_000_000)
+  DIFF: agree today
+=== M20 words of a simple command that may name a file
+ owner_now: none (forge-guard behaviour and forge-app pre)
+  - crates/forge-guard/src/behaviour.rs:99 command_names_file
+  - crates/forge-app/src/hook/decide/pre.rs:54 touched (Shell arm)
+  DIFF: agree today (non-position words); touched also adds writing redirect targets, behaviour does not: `cat x > forge.lock` names forge.lock for internals but not for a call matcher's files
+=== M21 whether an install changes the project's packages
+ owner_now: forge-guard decider::package Install::changes_project (private)
+  - crates/forge-guard/src/decider/package.rs:57 changes_project (owner: source != DryRun && !elsewhere; DryRun from the subcommand vocabulary only)
+  - crates/forge-check/src/exec/records.rs:155 installs (copy: inst.elsewhere || inst.has(DryRun) over both vocabularies)
+  DIFF: a dry-run option declared in the command model's top-level options (not the subcommand's): package decider treats the install as changing packages, forge-check records skip it as a dry run
+=== M22 whether a word names a local path or package
+ owner_now: forge-guard decider::package::is_local
+  - crates/forge-guard/src/decider/package.rs:63 is_local
+  - crates/forge-guard/src/decider/ephemeral.rs:190 classify (inline starts_with(['.', '/', '~']))
+  - crates/forge-guard/src/decider/ephemeral.rs:210 initializer (inline)
+  DIFF: ephemeral classify/initializer ignore the model's `local` prefixes (they test exec.paths + starts_with): a spec matching a `local` prefix of the model (e.g. `file:`) is local for the package decider and a remote spec for ephemeral-exec
+=== M23 nearest directory at or above holding something
+ owner_now: forge-core relpath::ancestors (relative)
+  - crates/forge-guard/src/decider/ephemeral.rs:107 installed (own loop, '.git' literal)
+  - crates/forge-core/src/relpath.rs:75
+  - crates/forge-launcher/src/pin.rs:81
+  - crates/forge-app/src/hook/scope.rs:95 nearest
+  DIFF: ephemeral stops at a directory holding `.git` (a nested repo) while scope::nearest stops at the git toplevel
+=== M24 reason text of a policy entry
+ owner_now: forge-guard Guard (four inline fallbacks)
+  - crates/forge-guard/src/guard.rs:189
+  - :214
+  - :223
+  - :232 (x.reason.or(p.description))
+  DIFF: agree today
+=== M25 package-add detail text (it adds a, b and c)
+ owner_now: forge-guard (two places)
+  - crates/forge-guard/src/guard.rs:225 controls (edits)
+  - crates/forge-guard/src/decider/package.rs:161 package_add (commands)
+  DIFF: agree today
+=== M26 list of names for a person (a, b and c)
+ owner_now: none
+  - crates/forge-guard/src/decider/package.rs:152 list
+  - crates/forge-extensions/src/support/text.rs:30 and_list
+  DIFF: identical today
+=== M27 compiled guard entry
+ owner_now: forge-packs model Guard; forge-guard CompiledGuard field copy
+  - crates/forge-packs/src/model/items.rs:775 Guard
+  - crates/forge-guard/src/guard.rs:75 CompiledGuard
+  DIFF: field-for-field copy; commands Option<Vec> = every command (DR4) in both
+=== M28 parse of a command line run from a directory
+ owner_now: forge-guard Guard::parse (only tests call it)
+  - crates/forge-guard/src/guard.rs:155 Guard::parse
+  - crates/forge-app/src/hook/runtime/mod.rs:253 Live::line
+  - crates/forge-check/src/exec/records.rs:147 installs
+  - crates/forge-capabilities/src/digest.rs:173 command_target
+  - crates/forge-app/src/pack/policy.rs:140 (uses Guard::parse)
+  DIFF: records.rs passes home None (cd ~ unknown), the hook passes the home; digest from root not cwd
+=== M29 compiled regular expression of pack data
+ owner_now: forge-packs model::values::Pattern (fancy_regex) and two regex-crate copies
+  - crates/forge-packs/src/model/values.rs:22 Pattern::new (fancy_regex, 02.55 message)
+  - crates/forge-packs/src/model/command.rs:46 pattern (regex crate)
+  - crates/forge-packs/src/model/guard.rs:49 regex (regex crate, (?s))
+  DIFF: `(?=x)` in a command model's declared.spec is refused, accepted in a Pattern field; `.` crosses newlines only in guard regexes
+=== M30 fact name of a command-model field
+ owner_now: forge-packs model::command::fact deserializer
+  - crates/forge-packs/src/model/command.rs:42 fact
+  - crates/forge-packs/src/model/command.rs:664 Command::try_from managed_by (FactName::parse inline)
+  DIFF: agree today
+=== M31 command text shown in a finding (shell quoting of command words)
+ owner_now: forge-core shell::join (owner); forge-guard text_from copy
+  - crates/forge-core/src/shell.rs:14 join
+  - crates/forge-guard/src/line/mod.rs:151 SimpleCommand::text_from (copy)
+  - crates/forge-guard/src/line/walk/run.rs:227 join_texts (unquoted by design, eval text)
+  DIFF: word `it's here`: text_from shows 'it's here' (unbalanced); join gives 'it'\''s here'
+  DIFF: word `a;b`: text_from bare, join quotes
+=== M32 two sandbox entries at one depth conflict (merge of sandbox values)
+ owner_now: none (load and apply decide separately)
+  - crates/forge-packs/src/load/items/policy.rs:147 check_sandbox_keys
+  - crates/forge-apply/src/desired/mod.rs:259,285 policies merge
+  DIFF: two same-depth policies with sandbox filesystem.allowWrite '{a}' and '{b}': load error 'both set sandbox', apply would merge both lists
+=== M33 logical records of a file (continuations joined)
+ owner_now: forge-check exec::records (engine) and forge-extensions docker
+  - crates/forge-check/src/exec/records.rs:17 records
+  - crates/forge-extensions/src/docker/nonroot.rs:108 records
+  - crates/forge-extensions/src/docker/nonroot.rs:78 stages (vs packs/docker/data/dockerfile.yaml)
+  DIFF: Dockerfile with CRLF line ends and `\` continuations: nonroot strips \r then joins; the engine's `\\[ \t]*$` does not match before \r -> records differ
+=== M34 forge commands the agent may run / name of the use subcommand
+ owner_now: none (forge-app AGENT_COMMANDS, forge-capabilities USE, clap)
+  - crates/forge-app/src/check.rs:53 AGENT_COMMANDS (+ 'statusline' inline :63)
+  - crates/forge-capabilities/src/deliver.rs:17 USE
+  - crates/forge-cli/src/cli.rs (clap)
+  - crates/forge-capabilities/src/session.rs:174 loads (USE at at+1)
+  DIFF: renaming `use` in clap: on-demand lines and load counting still say `use`; AGENT_COMMANDS allows the old word
+=== M35 command line that loads a capability or catalogue (claude-forge use <name>)
+ owner_now: forge-capabilities deliver::on_demand_line (PROGRAM + USE)
+  - crates/forge-capabilities/src/deliver.rs:29 on_demand_line
+  - crates/forge-app/src/catalogue.rs:158 (literal claude-forge use)
+  - crates/forge-app/src/report/text.rs:178 (literal)
+  - crates/forge-packs/src/load/migrations.rs:168 desugar (literal)
+  - crates/forge-apply/src/desired/mod.rs:119 USE_ALLOW `Bash(claude-forge use *)`
+  DIFF: agree while PROGRAM = claude-forge; a renamed PROGRAM leaves four literals
+=== M36 program name in messages to the person
+ owner_now: forge-core PROGRAM
+  - crates/forge-core/src/lib.rs:38 PROGRAM
+  - crates/forge-core/src/lib.rs:41 is_forge ('forge' alias)
+  - crates/forge-capabilities/src/store.rs:52 OffReason texts `forge apply --user`
+  - crates/forge-capabilities/src/error.rs:111 KeyRefused
+  - crates/forge-apply/src/desired/commit.rs:12,18 CHECK/GIT_HOOK (claude-forge literal)
+  DIFF: selector off: `claude-forge status` tells to run `forge apply --user`, which does not exist when only claude-forge is installed
+=== M37 Claude Code event of a hook word
+ owner_now: none (host ROWS and EventName strum props)
+  - crates/forge-app/src/host/hooks.rs:51 ROWS
+  - crates/forge-app/src/hook/event.rs:16,59 EventName props / default_claude_event
+  - crates/forge-app/src/host/hooks.rs:82 TRIGGER_HOOK (restates EventName::Trigger)
+  - crates/forge-app/src/host/wire.rs:208 parse (falls back to the prop)
+  DIFF: post-tool-types: registered at PostToolBatch, EventName says PostToolUse; stdin without hook_event_name -> answered as PostToolUse (Wake today, no visible effect)
+=== M38 timeout of a hook entry
+ owner_now: host ROWS (timeouts) and hook::budgets copies
+  - crates/forge-app/src/host/hooks.rs:54,62 ROWS 180/60
+  - crates/forge-app/src/hook/budgets.rs:91 PRE_TOOL_TIMEOUT 180
+  - crates/forge-app/src/hook/budgets.rs:93 POST_TOOL_TIMEOUT 60
+  DIFF: agree today; review budget and post_tool_wait follow a copy (doc says derived)
+=== M39 per-hook-word behaviour (spinner, not-installed message, locks while deciding)
+ owner_now: inline matches on hook word strings / EventName
+  - crates/forge-app/src/host/hooks.rs:139 spinner
+  - crates/forge-app/src/host/hooks.rs:127 wrapper (session-start message)
+  - crates/forge-app/src/hook/event.rs:66 locks_while_deciding
+  DIFF: n/a: decisions on names (DR3)
+=== M40 hook wrapper command (run Forge when installed)
+ owner_now: none (host wrapper, forge-apply CHECK/GIT_HOOK)
+  - crates/forge-app/src/host/hooks.rs:122 wrapper (PROGRAM)
+  - crates/forge-apply/src/desired/commit.rs:12 CHECK (claude-forge literal)
+  - crates/forge-apply/src/desired/commit.rs:18 GIT_HOOK
+  DIFF: PROGRAM renamed: hooks follow, the commit check does not
+=== M41 hook event of a Forge hook wrapper command (test harness)
+ owner_now: none (two parsers in forge-tests)
+  - crates/forge-tests/src/fixtures.rs:467 hook_event_of
+  - crates/forge-tests/src/session.rs:455 forge_hook_of
+  - crates/forge-tests/tests/forge/s10_apply/entries.rs:221 wrapper (expected value with product escaping)
+  DIFF: `sh -c '... exec claude-forge hook pre-tool --x'`: forge_entries says `pre-tool --x`, dispatch runs `pre-tool`
+  DIFF: `claude-forge hook stop` (no exec): dispatch runs it, forge_entries ignores it
+=== M42 whether this level is applied (store used, opinion held)
+ owner_now: none (three answers)
+  - crates/forge-app/src/hook/scope.rs:81 Scope::applied (owner)
+  - crates/forge-app/src/hook/mod.rs:111 keeps_state (copy: user level always)
+  - crates/forge-app/src/hook/decide/events.rs:20 applied_project (project level only)
+  DIFF: user-level hook without a user record: keeps_state true -> the store is locked, loaded and written; Scope::applied false -> no opinion
+=== M43 deny response with a reason
+ owner_now: two helpers
+  - crates/forge-app/src/hook/decide/agents.rs:11 deny
+  - crates/forge-app/src/hook/decide/pre.rs:27 deny
+  DIFF: identical
+=== M44 whether a person attends / Claude Code entrypoint values
+ owner_now: two constants in forge-app hook (outside host)
+  - crates/forge-app/src/hook/mod.rs:51 PRINT_ENTRYPOINT 'sdk-cli'
+  - crates/forge-app/src/hook/review.rs:95 UNATTENDED
+  - crates/forge-app/src/hook/mod.rs:54 OSC9_TERMINALS
+  DIFF: agree today
+=== M45 MCP tool name of a server tool (mcp__<server>__<tool>)
+ owner_now: none (four places, two crates outside host)
+  - crates/forge-app/src/host/hooks.rs:95 names (compose)
+  - crates/forge-app/src/host/wire.rs:74 server_tool (parse)
+  - crates/forge-apply/src/desired/mod.rs:334 servers (compose mcp__<server>)
+  - crates/forge-guard/src/permission.rs:139 matches (parse prefix + '__')
+  DIFF: agree today
+=== M46 whether a prompt is the person's
+ owner_now: none (wire and transcript in host; markers in forge-capabilities)
+  - crates/forge-app/src/host/wire.rs:179 event (Prompt arm)
+  - crates/forge-app/src/host/transcript.rs:15 person_prompt
+  - crates/forge-capabilities/src/digest.rs:114 is_claude_code_message (markers)
+  DIFF: whitespace-only prompt: hook says Person (turn opens), transcript says not (last turn not reset)
+=== M47 what a tool call names (target)
+ owner_now: host (two readers)
+  - crates/forge-app/src/host/wire.rs:85,89 claude_paths/tool_of
+  - crates/forge-app/src/host/transcript.rs:7 raw_target
+  - crates/forge-app/src/host/mod.rs:76 paths
+  - crates/forge-app/src/pack/policy.rs:100 calls_of (first path)
+  DIFF: input {file_path: "", path: "src"}: wire drops the empty one -> src; transcript and policy cases take ""
+=== M48 reviewer agent name and definition path
+ owner_now: host REVIEWER and forge-apply REVIEWER_FILE
+  - crates/forge-app/src/host/mod.rs:81 REVIEWER
+  - crates/forge-apply/src/desired/mod.rs:122 REVIEWER_FILE
+  - crates/forge-apply/src/desired/mod.rs:232 Builder::reviewer
+  DIFF: agree today
+=== M49 working repository of a run (scope root)
+ owner_now: none (hook, CLI, launcher)
+  - crates/forge-app/src/hook/scope.rs:107 resolve_at (input cwd > CLAUDE_PROJECT_DIR > cwd > '/', nearest forge.lock/forge.yaml under git top)
+  - crates/forge-app/src/project.rs:55 repository (CLAUDE_PROJECT_DIR > cwd, git top)
+  - crates/forge-launcher/src/lib.rs:70 Situation::read (cwd.join(CLAUDE_PROJECT_DIR))
+  DIFF: forge.yaml only in /r/sub of git repo /r: hooks root /r/sub (RepoId of /r/sub, session store and notes there), forge apply/check use /r
+  DIFF: relative CLAUDE_PROJECT_DIR: launcher joins it to cwd, forge-app uses it raw
+=== M50 lazy planning of one hook process (catalog, configs, decisions, facts, plan of a level)
+ owner_now: forge-app project::Loaded (CLI) and hook runtime Planning (copy)
+  - crates/forge-app/src/project.rs:81-227 Loaded::load/project/decisions/facts/plan
+  - crates/forge-app/src/hook/runtime/planning.rs:42,71,85,108,119,131,142 Planning::*
+  - crates/forge-app/src/hook/runtime/planning.rs:244 ToolsConfigured vs crates/forge-app/src/wiring.rs:364
+  DIFF: pack load errors: hook keeps 3 joined by '; ', CLI all as lines
+  DIFF: config refusal: hook Issues::to_string, CLI refused() lines
+=== M51 key of the session plan
+ owner_now: forge-app hook::cache PlanCache
+  - crates/forge-app/src/hook/cache.rs:406,413 PlanCache
+  - crates/forge-app/src/exec.rs:67 plan_key (second reader: 'project.json', untyped 'key')
+  - crates/forge-app/src/activate.rs:109 (uses plan_key)
+  DIFF: agree while the file name and field stay
+=== M52 export lines of the agent's shell (shell quoting of a word)
+ owner_now: forge-core shell::quote (owner) ; three hand quotings
+  - crates/forge-core/src/shell.rs:4 quote
+  - crates/forge-app/src/activate.rs:37 Activated::exports (PATH unquoted)
+  - crates/forge-app/src/activate.rs:171 quoted (always quotes)
+  - crates/forge-app/src/hook/decide/events.rs:60 session_env (PATH unquoted, var in bare single quotes)
+  - crates/forge-app/src/exec.rs:93
+  - crates/forge-app/src/servers.rs:441 shell_word
+  DIFF: repository at '/Users/me/My Projects/app' without CLAUDE_ENV_FILE: `export PATH=/Users/me/My Projects/app/.venv/bin:$PATH` -> PATH=/Users/me/My
+  DIFF: FORGE_HOME under '/Users/a b/': the env-file PATH line breaks; a personal layer path holding ' breaks the export
+=== M53 test file a test-edits rule judges
+ owner_now: none (hook by role marker, forge-check by roles map or glob)
+  - crates/forge-app/src/hook/runtime/mod.rs:312 Live::test_edits (is_marked; in_effect and audience re-derived)
+  - crates/forge-check/src/functions/tests.rs:226 test_edits (request.roles or r.files.is_match on a unit-relative path)
+  - crates/forge-model/src/facts.rs:324 is_marked
+  DIFF: forge-check matches the role glob on the unit-relative path, the hook on the repository path: a tests glob `tests/**` and pkg/tests/test_a.py in unit pkg can be judged by one and not the other (unverified which way the model marks it)
+=== M54 test-edit gate of an edit call
+ owner_now: three inline gates
+  - crates/forge-app/src/hook/decide/post.rs:74 approvals
+  - crates/forge-app/src/hook/decide/pre.rs:182 test_edit_ask
+  - crates/forge-app/src/hook/runtime/mod.rs:323 Live::test_edits (gates again on rules)
+  DIFF: agree today; uses Placed::covers (prefix) where Live::test_edits uses at_path (deepest unit)
+=== M55 whether the plan has a type check
+ owner_now: inline predicate x4
+  - crates/forge-app/src/hook/decide/post.rs:18 kept_for_types
+  - crates/forge-app/src/hook/decide/post.rs:274
+  - crates/forge-app/src/hook/runtime/types.rs:74,80
+  DIFF: identical
+=== M56 id of a call a snapshot collects
+ owner_now: post.rs snapshot_id
+  - crates/forge-app/src/hook/decide/post.rs:23 snapshot_id
+  - crates/forge-app/src/hook/decide/pre.rs:240 inline
+  DIFF: identical
+=== M57 forge-failure note of a failure
+ owner_now: forge-app hook decide::failed
+  - crates/forge-app/src/hook/decide/mod.rs:465 failed
+  - crates/forge-app/src/hook/mod.rs:102,124,142
+  - crates/forge-app/src/hook/runtime/effects.rs:19
+  - crates/forge-app/src/hook/runtime/mod.rs:431
+  - crates/forge-app/src/hook/turn.rs:294,401
+  DIFF: texts formatted per site
+=== M58 Claude Code configuration directory and user settings
+ owner_now: forge-core Env::claude_config_dir
+  - crates/forge-core/src/world/env.rs:169 claude_config_dir
+  - crates/forge-app/src/project.rs:63 claude_dir
+  - crates/forge-app/src/pipeline.rs:144 user_plugins (settings.json, enabledPlugins)
+  - crates/forge-apply/src/place.rs:215
+  - crates/forge-tests/src/project.rs:114 user_claude_dir (ignores CLAUDE_CONFIG_DIR)
+  - crates/forge-tests/src/fixtures.rs:397 user_settings
+  DIFF: tests: CLAUDE_CONFIG_DIR set -> product writes there, harness reads ~/.claude
+=== M59 command line as the agent's Bash runs it (test harness)
+ owner_now: none (three harness helpers)
+  - crates/forge-tests/src/session.rs:392 agent_bash
+  - crates/forge-tests/src/session.rs:421 bash_through
+  - crates/forge-tests/tests/forge/s09_session/start.rs:211 in_shell
+  - crates/forge-tests/tests/forge/s06_tools/provisioning.rs:459 inline
+  DIFF: SessionStart exported PATH to a venv: bash_through('python -c 1') runs the system python, agent_bash the venv's
+=== M60 whether the agent woke (exit 2) (test harness)
+ owner_now: HookResponse::wakes
+  - crates/forge-tests/src/session.rs:661 wakes
+  - crates/forge-tests/tests/forge/s09_session/post_tool.rs:264 wake
+  - crates/forge-app/src/host/wire.rs:45 WAKE_EXIT
+  DIFF: agree
+=== M61 exit code of a hook call
+ owner_now: host Emitted.code (i32) and forge-cli conversion
+  - crates/forge-app/src/host/wire.rs:45 WAKE_EXIT / Emitted.code
+  - crates/forge-cli/src/main.rs:273 hook_call (u8::try_from(..).unwrap_or(0))
+  DIFF: an out-of-range code becomes 0 (success)
+=== M62 internals of Forge a path belongs to
+ owner_now: forge-core Home::contains (physical) and hook Live::internal (lexical for path/launch roots)
+  - crates/forge-app/src/hook/runtime/mod.rs:463 Live::internal
+  - crates/forge-core/src/world/home.rs:157 contains
+  - crates/forge-app/src/hook/runtime/mod.rs:61 canonical_parent vs crates/forge-core/src/world/home.rs:311 physically
+  DIFF: a Read of a launcher under <cache>/launch reached through a symlinked directory: Live::internal's PathDir test is lexical -> misses; home.contains resolves physically -> Internal::Root -> refused although a PATH directory is readable (09.44)
+=== M63 active items and the name the agent uses for them
+ owner_now: none (forge-capabilities gather, forge-app catalogue::active)
+  - crates/forge-capabilities/src/gates.rs:40 Capabilities::gather (sorted by pack id)
+  - crates/forge-app/src/catalogue.rs:18 active (plan order; doc says by id)
+  - crates/forge-capabilities/src/gates.rs:12 ActiveCapability vs crates/forge-app/src/catalogue.rs:12 ActiveCatalogue
+  DIFF: catalogue listing order differs from capability order for two packs listed out of id order
+  DIFF: capability acme/x and catalogue other/x both active: each keeps the short name x (uniqueness per kind); `claude-forge use x` silently returns the capability
+=== M64 active item named by the agent (use resolution)
+ owner_now: forge-capabilities Capabilities::named; forge-app copy for catalogues
+  - crates/forge-capabilities/src/gates.rs:71 named
+  - crates/forge-app/src/capability.rs:54 named_text (catalogue lookup)
+  - crates/forge-capabilities/src/session.rs:174 loads (uses named)
+  DIFF: agree per kind; see above for cross-kind collision
+=== M65 whether the capability selector is asked on this machine
+ owner_now: forge-capabilities SelectorStore::state; three callers compose load+state
+  - crates/forge-capabilities/src/store.rs:86 SelectorStore::state
+  - crates/forge-app/src/hook/runtime/mod.rs:140 capabilities_at (config error and store error -> NoConsent silently)
+  - crates/forge-app/src/report/sources/machine.rs:59 capabilities (shows the error text)
+  - crates/forge-app/src/apply/ask.rs:80 selector_consent (error -> AppError)
+  DIFF: selector.yaml with `timeout_ms: 0`: hook treats the selector as never consented, no note; status prints the config error
+  DIFF: unreadable key file: hook NoConsent, status the read error
+=== M66 whether a trigger reads a hook call
+ owner_now: forge-capabilities Trigger::listens_to (private)
+  - crates/forge-capabilities/src/triggers.rs:221 listens_to
+  - crates/forge-app/src/hook/runtime/mod.rs:413 trigger (closure copy)
+  DIFF: identical today
+=== M67 capability loads of a command line
+ owner_now: forge-capabilities session::loads
+  - crates/forge-capabilities/src/session.rs:174 loads
+  - crates/forge-app/src/hook/runtime/mod.rs:438 Live::loads (pre-check is_forge scan)
+  DIFF: same answer; double scan
+=== M68 context text of a delivery (on-demand section)
+ owner_now: forge-capabilities deliver::render
+  - crates/forge-capabilities/src/deliver.rs:131 render
+  - crates/forge-app/src/hook/decide/pre.rs:99 command_line (re-renders heading + offered)
+  - crates/forge-capabilities/src/deliver.rs:144,148,152 section_len/body_len/total_len (mirror render by hand; bytes for BLANK_LINE)
+  DIFF: agree today (ASCII separator)
+=== M69 parts joined by a blank line
+ owner_now: none (four in forge-capabilities, one in forge-app)
+  - crates/forge-capabilities/src/triggers.rs:19,273 PART_SEPARATOR/join
+  - crates/forge-capabilities/src/deliver.rs:19 BLANK_LINE
+  - crates/forge-capabilities/src/session.rs:54,127 "\n\n"
+  - crates/forge-app/src/hook/decide/events.rs:32 join (drops blank parts), :231 join_lines
+  DIFF: events::join drops whitespace-only parts, join_lines keeps them
+=== M70 refusal text of use for an unavailable name
+ owner_now: forge-capabilities NotAvailable (typed) and forge-app copy
+  - crates/forge-capabilities/src/use_cmd.rs:9 NotAvailable
+  - crates/forge-app/src/capability.rs:39 use_named (own format!)
+  DIFF: identical text; typed error discarded (DR7)
+=== M71 moments that call the selector (disclosure vs triggers)
+ owner_now: triggers.yaml decides; disclosure restates
+  - crates/forge-capabilities/src/config.rs:105 disclosure
+  - crates/forge-capabilities/data/triggers.yaml
+  DIFF: a trigger added in triggers.yaml: disclosure and consent hash unchanged, consent not asked again (05.38)
+=== M72 numbers of the capability path (digest limits vs session budgets)
+ owner_now: two policy holders
+  - crates/forge-capabilities/src/digest.rs:27 DigestLimits::STANDARD
+  - crates/forge-app/src/hook/budgets.rs:106 capability_chars, :108 prompt_chars
+  - crates/forge-capabilities/src/digest.rs:161 subcommand 32
+  DIFF: agree today
+=== M73 capability log line format
+ owner_now: forge-capabilities log (writer LogEntry::line, reader counts)
+  - crates/forge-capabilities/src/log.rs:44 line
+  - crates/forge-capabilities/src/log.rs:97 counts
+  - crates/forge-tests/src/selector.rs:242 decisions (second reader)
+  DIFF: agree today
+=== M74 selector configuration shape
+ owner_now: forge-capabilities SelectorConfig::parse
+  - crates/forge-capabilities/src/config.rs:78 parse
+  - crates/forge-tests/src/selector.rs:34 shipped (line match)
+  DIFF: `model: some-model  # pinned`: harness reads `some-model  # pinned`
+=== M75 optional user configuration file (absent means default)
+ owner_now: per crate
+  - crates/forge-capabilities/src/config.rs:67 SelectorConfig::load
+  - crates/forge-core/src/world/http.rs:154 mirror config
+  - crates/forge-capabilities/src/triggers.rs:170 embedded parse
+  - crates/forge-capabilities/src/store.rs:128 read_optional (IsADirectory -> error; forge-apply's -> None)
+  DIFF: a directory at the file path: store errors, forge-apply reads none
+=== M76 catalogue reading place (Here assembly)
+ owner_now: three hand assemblies
+  - crates/forge-app/src/capability.rs:61
+  - crates/forge-app/src/report/sources/machine.rs:27
+  - crates/forge-app/src/hook/runtime/catalogues.rs:25
+  DIFF: same; read closure ignores errors in all
+=== M77 display form of a path for the selector
+ owner_now: forge-capabilities Places::show; forge-core relpath
+  - crates/forge-capabilities/src/digest.rs:89 show
+  - crates/forge-core/src/relpath.rs:7 relative_to
+  - crates/forge-apply/src/desired/mod.rs:244 (~/ form)
+  DIFF: Read of `/repo/a/../../etc/hosts` shows `a/../../etc/hosts` instead of `/etc/hosts`

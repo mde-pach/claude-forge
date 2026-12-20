@@ -1,0 +1,776 @@
+module crates/forge-app/src/activate.rs
+module crates/forge-app/src/analysis.rs
+module crates/forge-app/src/apply/ask.rs
+module crates/forge-app/src/apply/mod.rs
+module crates/forge-app/src/apply/round.rs
+module crates/forge-app/src/apply/tour.rs
+module crates/forge-app/src/audit.rs
+module crates/forge-app/src/capability.rs
+module crates/forge-app/src/catalogue.rs
+module crates/forge-app/src/check.rs
+module crates/forge-app/src/context.rs
+module crates/forge-app/src/environments.rs
+module crates/forge-app/src/exec.rs
+module crates/forge-app/src/exit.rs
+module crates/forge-app/src/forge_yaml.rs
+module crates/forge-app/src/hook/budgets.rs
+module crates/forge-app/src/hook/cache.rs
+module crates/forge-app/src/hook/decide/agents.rs
+module crates/forge-app/src/hook/decide/ask.rs
+module crates/forge-app/src/hook/decide/events.rs
+module crates/forge-app/src/hook/decide/mod.rs
+module crates/forge-app/src/hook/decide/norms.rs
+module crates/forge-app/src/hook/decide/post.rs
+module crates/forge-app/src/hook/decide/pre.rs
+module crates/forge-app/src/hook/decide/stop.rs
+module crates/forge-app/src/hook/error.rs
+module crates/forge-app/src/hook/event.rs
+module crates/forge-app/src/hook/mod.rs
+module crates/forge-app/src/hook/notes.rs
+module crates/forge-app/src/hook/response.rs
+module crates/forge-app/src/hook/review.rs
+module crates/forge-app/src/hook/runtime/catalogues.rs
+module crates/forge-app/src/hook/runtime/checks.rs
+module crates/forge-app/src/hook/runtime/edits.rs
+module crates/forge-app/src/hook/runtime/effects.rs
+module crates/forge-app/src/hook/runtime/mod.rs
+module crates/forge-app/src/hook/runtime/planning.rs
+module crates/forge-app/src/hook/runtime/types.rs
+module crates/forge-app/src/hook/scope.rs
+module crates/forge-app/src/hook/snapshot.rs
+module crates/forge-app/src/hook/statusline.rs
+module crates/forge-app/src/hook/store.rs
+module crates/forge-app/src/hook/turn.rs
+module crates/forge-app/src/host/hooks.rs
+module crates/forge-app/src/host/mod.rs
+module crates/forge-app/src/host/transcript.rs
+module crates/forge-app/src/host/wire.rs
+module crates/forge-app/src/lib.rs
+module crates/forge-app/src/pack/catalogue.rs
+module crates/forge-app/src/pack/files.rs
+module crates/forge-app/src/pack/install.rs
+module crates/forge-app/src/pack/judge.rs
+module crates/forge-app/src/pack/mod.rs
+module crates/forge-app/src/pack/policy.rs
+module crates/forge-app/src/pack/project.rs
+module crates/forge-app/src/pack/rules.rs
+module crates/forge-app/src/pack/test.rs
+module crates/forge-app/src/pipeline.rs
+module crates/forge-app/src/port.rs
+module crates/forge-app/src/project.rs
+module crates/forge-app/src/remove.rs
+module crates/forge-app/src/report/mod.rs
+module crates/forge-app/src/report/sources/machine.rs
+module crates/forge-app/src/report/sources/mod.rs
+module crates/forge-app/src/report/sources/rules.rs
+module crates/forge-app/src/report/sources/tools.rs
+module crates/forge-app/src/report/text.rs
+module crates/forge-app/src/report/unified.rs
+module crates/forge-app/src/self_update.rs
+module crates/forge-app/src/servers.rs
+module crates/forge-app/src/status.rs
+module crates/forge-app/src/types.rs
+module crates/forge-app/src/wiring.rs
+module crates/forge-app/src/writing.rs
+module crates/forge-apply/src/actual.rs
+module crates/forge-apply/src/artifact.rs
+module crates/forge-apply/src/change.rs
+module crates/forge-apply/src/desired/commit.rs
+module crates/forge-apply/src/desired/formatters.rs
+module crates/forge-apply/src/desired/meta.rs
+module crates/forge-apply/src/desired/mod.rs
+module crates/forge-apply/src/desired/norms.rs
+module crates/forge-apply/src/desired/tools.rs
+module crates/forge-apply/src/diff/blocks.rs
+module crates/forge-apply/src/diff/entries.rs
+module crates/forge-apply/src/diff/files.rs
+module crates/forge-apply/src/diff/includes.rs
+module crates/forge-apply/src/diff/mod.rs
+module crates/forge-apply/src/edit/block.rs
+module crates/forge-apply/src/edit/mod.rs
+module crates/forge-apply/src/lib.rs
+module crates/forge-apply/src/place.rs
+module crates/forge-apply/src/record.rs
+module crates/forge-apply/src/setup/edit.rs
+module crates/forge-apply/src/setup/mod.rs
+module crates/forge-apply/src/setup/propose.rs
+module crates/forge-apply/src/write.rs
+module crates/forge-capabilities/src/config.rs
+module crates/forge-capabilities/src/deliver.rs
+module crates/forge-capabilities/src/digest.rs
+module crates/forge-capabilities/src/error.rs
+module crates/forge-capabilities/src/gates.rs
+module crates/forge-capabilities/src/lib.rs
+module crates/forge-capabilities/src/log.rs
+module crates/forge-capabilities/src/select.rs
+module crates/forge-capabilities/src/selector.rs
+module crates/forge-capabilities/src/session.rs
+module crates/forge-capabilities/src/store.rs
+module crates/forge-capabilities/src/triggers.rs
+module crates/forge-capabilities/src/use_cmd.rs
+module crates/forge-check/src/base_tree.rs
+module crates/forge-check/src/catalogue.rs
+module crates/forge-check/src/change.rs
+module crates/forge-check/src/error.rs
+module crates/forge-check/src/exec/action.rs
+module crates/forge-check/src/exec/action/check.rs
+module crates/forge-check/src/exec/action/code.rs
+module crates/forge-check/src/exec/action/fix.rs
+module crates/forge-check/src/exec/action/once.rs
+module crates/forge-check/src/exec/action/tool.rs
+module crates/forge-check/src/exec/astgrep.rs
+module crates/forge-check/src/exec/files.rs
+module crates/forge-check/src/exec/files/forbidden.rs
+module crates/forge-check/src/exec/files/immutable.rs
+module crates/forge-check/src/exec/files/pair.rs
+module crates/forge-check/src/exec/files/related.rs
+module crates/forge-check/src/exec/files/sets.rs
+module crates/forge-check/src/exec/filter.rs
+module crates/forge-check/src/exec/keys.rs
+module crates/forge-check/src/exec/keys/compare.rs
+module crates/forge-check/src/exec/keys/doc.rs
+module crates/forge-check/src/exec/keys/ops.rs
+module crates/forge-check/src/exec/keys/ops/entries.rs
+module crates/forge-check/src/exec/keys/ops/requirements.rs
+module crates/forge-check/src/exec/keys/ops/values.rs
+module crates/forge-check/src/exec/keys/ops/versions.rs
+module crates/forge-check/src/exec/keys/require.rs
+module crates/forge-check/src/exec/keys/tree.rs
+module crates/forge-check/src/exec/mod.rs
+module crates/forge-check/src/exec/pattern.rs
+module crates/forge-check/src/exec/records.rs
+module crates/forge-check/src/exec/shell.rs
+module crates/forge-check/src/functions/locks.rs
+module crates/forge-check/src/functions/mod.rs
+module crates/forge-check/src/functions/tests.rs
+module crates/forge-check/src/lib.rs
+module crates/forge-check/src/manifest.rs
+module crates/forge-check/src/outcome.rs
+module crates/forge-check/src/policy.rs
+module crates/forge-check/src/run.rs
+module crates/forge-check/src/run/added.rs
+module crates/forge-check/src/run/base.rs
+module crates/forge-check/src/run/finish.rs
+module crates/forge-check/src/run/jobs.rs
+module crates/forge-check/src/run/plan.rs
+module crates/forge-check/src/run/steps.rs
+module crates/forge-check/src/run/unit_data.rs
+module crates/forge-check/src/scratch.rs
+module crates/forge-check/src/settle.rs
+module crates/forge-check/src/tools.rs
+module crates/forge-check/src/types.rs
+module crates/forge-check/src/writes.rs
+module crates/forge-cli/src/cli.rs
+module crates/forge-cli/src/code.rs
+module crates/forge-cli/src/internal.rs
+module crates/forge-cli/src/main.rs
+module crates/forge-cli/src/terminal.rs
+module crates/forge-cli/src/tour.rs
+module crates/forge-cli/tests/refusals.rs
+module crates/forge-core/src/archive.rs
+module crates/forge-core/src/failure.rs
+module crates/forge-core/src/file_uri.rs
+module crates/forge-core/src/fs.rs
+module crates/forge-core/src/glob.rs
+module crates/forge-core/src/hash.rs
+module crates/forge-core/src/ids.rs
+module crates/forge-core/src/ini.rs
+module crates/forge-core/src/json_edit.rs
+module crates/forge-core/src/jsonc.rs
+module crates/forge-core/src/keypath.rs
+module crates/forge-core/src/lib.rs
+module crates/forge-core/src/lines.rs
+module crates/forge-core/src/output.rs
+module crates/forge-core/src/platform.rs
+module crates/forge-core/src/release.rs
+module crates/forge-core/src/relpath.rs
+module crates/forge-core/src/shell.rs
+module crates/forge-core/src/template.rs
+module crates/forge-core/src/toml_doc.rs
+module crates/forge-core/src/version.rs
+module crates/forge-core/src/world/clock.rs
+module crates/forge-core/src/world/debug.rs
+module crates/forge-core/src/world/env.rs
+module crates/forge-core/src/world/git.rs
+module crates/forge-core/src/world/home.rs
+module crates/forge-core/src/world/http.rs
+module crates/forge-core/src/world/interrupt.rs
+module crates/forge-core/src/world/mod.rs
+module crates/forge-core/src/world/proc.rs
+module crates/forge-core/src/yaml.rs
+module crates/forge-core/tests/core.rs
+module crates/forge-ecosystems/src/docker/mod.rs
+module crates/forge-ecosystems/src/docker/socket.rs
+module crates/forge-ecosystems/src/lib.rs
+module crates/forge-ecosystems/src/lsp.rs
+module crates/forge-ecosystems/src/python/environment.rs
+module crates/forge-ecosystems/src/python/imports.rs
+module crates/forge-ecosystems/src/python/mod.rs
+module crates/forge-ecosystems/src/python/modules.rs
+module crates/forge-ecosystems/src/python/probe.rs
+module crates/forge-ecosystems/src/python/reach.rs
+module crates/forge-ecosystems/src/python/requirements.rs
+module crates/forge-ecosystems/src/python/types.rs
+module crates/forge-ecosystems/src/type_server.rs
+module crates/forge-ecosystems/src/typescript/mod.rs
+module crates/forge-ecosystems/src/typescript/tsscan/members.rs
+module crates/forge-ecosystems/src/typescript/tsscan/mod.rs
+module crates/forge-ecosystems/src/typescript/tsscan/names.rs
+module crates/forge-ecosystems/src/typescript/tsserver.rs
+module crates/forge-ecosystems/src/typescript/types.rs
+module crates/forge-extensions/src/docker/compose/advice.rs
+module crates/forge-extensions/src/docker/compose/services.rs
+module crates/forge-extensions/src/docker/compose/setup.rs
+module crates/forge-extensions/src/docker/nonroot.rs
+module crates/forge-extensions/src/docs/mentions.rs
+module crates/forge-extensions/src/kubernetes/helm/lint.rs
+module crates/forge-extensions/src/kubernetes/manifests.rs
+module crates/forge-extensions/src/lib.rs
+module crates/forge-extensions/src/openapi/specs.rs
+module crates/forge-extensions/src/python/alembic/fk_index.rs
+module crates/forge-extensions/src/python/alembic/mod.rs
+module crates/forge-extensions/src/python/alembic/squawk.rs
+module crates/forge-extensions/src/python/condor.rs
+module crates/forge-extensions/src/python/drf_permissions.rs
+module crates/forge-extensions/src/python/env_example.rs
+module crates/forge-extensions/src/python/import_linter.rs
+module crates/forge-extensions/src/python/pinned_requirements.rs
+module crates/forge-extensions/src/python/public_api.rs
+module crates/forge-extensions/src/python/pytest_settings/file.rs
+module crates/forge-extensions/src/python/pytest_settings/mod.rs
+module crates/forge-extensions/src/python/whole.rs
+module crates/forge-extensions/src/supply_chain/new_deps/mod.rs
+module crates/forge-extensions/src/supply_chain/new_deps/npm.rs
+module crates/forge-extensions/src/supply_chain/new_deps/pypi.rs
+module crates/forge-extensions/src/support/env_template.rs
+module crates/forge-extensions/src/support/mod.rs
+module crates/forge-extensions/src/support/pyast.rs
+module crates/forge-extensions/src/support/text.rs
+module crates/forge-extensions/src/support/tools.rs
+module crates/forge-extensions/src/terraform/tflint.rs
+module crates/forge-extensions/src/typescript/env_example.rs
+module crates/forge-extensions/src/typescript/prisma_drops.rs
+module crates/forge-extensions/src/typescript/public_api.rs
+module crates/forge-extensions/src/typescript/snapshot_stale.rs
+module crates/forge-extensions/src/typescript/test_runners/edit.rs
+module crates/forge-extensions/src/typescript/test_runners/mod.rs
+module crates/forge-guard/src/answer.rs
+module crates/forge-guard/src/behaviour.rs
+module crates/forge-guard/src/context.rs
+module crates/forge-guard/src/decider/discard.rs
+module crates/forge-guard/src/decider/ephemeral.rs
+module crates/forge-guard/src/decider/mod.rs
+module crates/forge-guard/src/decider/package.rs
+module crates/forge-guard/src/error.rs
+module crates/forge-guard/src/guard.rs
+module crates/forge-guard/src/lib.rs
+module crates/forge-guard/src/line/args.rs
+module crates/forge-guard/src/line/call.rs
+module crates/forge-guard/src/line/lex.rs
+module crates/forge-guard/src/line/mod.rs
+module crates/forge-guard/src/line/walk.rs
+module crates/forge-guard/src/line/walk/redirect.rs
+module crates/forge-guard/src/line/walk/run.rs
+module crates/forge-guard/src/line/walk/word.rs
+module crates/forge-guard/src/matcher.rs
+module crates/forge-guard/src/model.rs
+module crates/forge-guard/src/permission.rs
+module crates/forge-guard/tests/guard.rs
+module crates/forge-launcher/src/command.rs
+module crates/forge-launcher/src/download.rs
+module crates/forge-launcher/src/lib.rs
+module crates/forge-launcher/src/note.rs
+module crates/forge-launcher/src/pin.rs
+module crates/forge-model/src/activation.rs
+module crates/forge-model/src/decisions.rs
+module crates/forge-model/src/deps.rs
+module crates/forge-model/src/doc.rs
+module crates/forge-model/src/error.rs
+module crates/forge-model/src/eval.rs
+module crates/forge-model/src/eval/atoms.rs
+module crates/forge-model/src/facts.rs
+module crates/forge-model/src/files.rs
+module crates/forge-model/src/inputs.rs
+module crates/forge-model/src/lib.rs
+module crates/forge-model/src/memory.rs
+module crates/forge-model/src/plan.rs
+module crates/forge-model/src/plan/scope.rs
+module crates/forge-model/src/ports.rs
+module crates/forge-model/src/roles.rs
+module crates/forge-model/src/roles/index.rs
+module crates/forge-model/src/roles/parts.rs
+module crates/forge-model/src/roles/source.rs
+module crates/forge-model/src/units.rs
+module crates/forge-model/tests/conditions.rs
+module crates/forge-packs/build.rs
+module crates/forge-packs/src/catalog.rs
+module crates/forge-packs/src/ids.rs
+module crates/forge-packs/src/issues.rs
+module crates/forge-packs/src/lib.rs
+module crates/forge-packs/src/litter.rs
+module crates/forge-packs/src/load/checks.rs
+module crates/forge-packs/src/load/code.rs
+module crates/forge-packs/src/load/cond.rs
+module crates/forge-packs/src/load/data.rs
+module crates/forge-packs/src/load/eco.rs
+module crates/forge-packs/src/load/found.rs
+module crates/forge-packs/src/load/globs.rs
+module crates/forge-packs/src/load/items.rs
+module crates/forge-packs/src/load/items/catalogue.rs
+module crates/forge-packs/src/load/items/enforce.rs
+module crates/forge-packs/src/load/items/policy.rs
+module crates/forge-packs/src/load/items/rule.rs
+module crates/forge-packs/src/load/items/setup.rs
+module crates/forge-packs/src/load/layout.rs
+module crates/forge-packs/src/load/layout/tree.rs
+module crates/forge-packs/src/load/migrations.rs
+module crates/forge-packs/src/load/mod.rs
+module crates/forge-packs/src/load/packs.rs
+module crates/forge-packs/src/load/support.rs
+module crates/forge-packs/src/load/support/tool.rs
+module crates/forge-packs/src/load/support/versions.rs
+module crates/forge-packs/src/model/code.rs
+module crates/forge-packs/src/model/command.rs
+module crates/forge-packs/src/model/condition.rs
+module crates/forge-packs/src/model/data.rs
+module crates/forge-packs/src/model/ecosystem.rs
+module crates/forge-packs/src/model/environment.rs
+module crates/forge-packs/src/model/files.rs
+module crates/forge-packs/src/model/grep.rs
+module crates/forge-packs/src/model/guard.rs
+module crates/forge-packs/src/model/items.rs
+module crates/forge-packs/src/model/keys.rs
+module crates/forge-packs/src/model/mod.rs
+module crates/forge-packs/src/model/project.rs
+module crates/forge-packs/src/model/role_config.rs
+module crates/forge-packs/src/model/setup.rs
+module crates/forge-packs/src/model/support.rs
+module crates/forge-packs/src/model/tool_audit.rs
+module crates/forge-packs/src/model/tool_config.rs
+module crates/forge-packs/src/model/tool_diagnostics.rs
+module crates/forge-packs/src/model/tool_provision.rs
+module crates/forge-packs/src/model/tool_reader.rs
+module crates/forge-packs/src/model/tool_serve.rs
+module crates/forge-packs/src/model/tool_version.rs
+module crates/forge-packs/src/model/values.rs
+module crates/forge-packs/src/model/workspace.rs
+module crates/forge-packs/src/schemas.rs
+module crates/forge-packs/src/source.rs
+module crates/forge-packs/src/wire/capability.rs
+module crates/forge-packs/src/wire/catalogue.rs
+module crates/forge-packs/src/wire/condition.rs
+module crates/forge-packs/src/wire/ecosystem.rs
+module crates/forge-packs/src/wire/mod.rs
+module crates/forge-packs/src/wire/pack.rs
+module crates/forge-packs/src/wire/policy.rs
+module crates/forge-packs/src/wire/project.rs
+module crates/forge-packs/src/wire/role.rs
+module crates/forge-packs/src/wire/rule.rs
+module crates/forge-packs/src/wire/setup.rs
+module crates/forge-packs/src/wire/tool.rs
+module crates/forge-packs/tests/schemas.rs
+module crates/forge-sdk/src/action.rs
+module crates/forge-sdk/src/data.rs
+module crates/forge-sdk/src/ecosystem.rs
+module crates/forge-sdk/src/error.rs
+module crates/forge-sdk/src/files.rs
+module crates/forge-sdk/src/lib.rs
+module crates/forge-sdk/src/lsp.rs
+module crates/forge-sdk/src/ports.rs
+module crates/forge-sdk/src/registry.rs
+module crates/forge-sdk/src/sandbox.rs
+module crates/forge-sdk/src/setup.rs
+module crates/forge-sdk/src/tools.rs
+module crates/forge-sdk/src/types.rs
+module crates/forge-sdk/src/version.rs
+module crates/forge-services/src/child.rs
+module crates/forge-services/src/control.rs
+module crates/forge-services/src/error.rs
+module crates/forge-services/src/launch.rs
+module crates/forge-services/src/lib.rs
+module crates/forge-services/src/lifecycle.rs
+module crates/forge-services/src/lock.rs
+module crates/forge-services/src/mcp/mod.rs
+module crates/forge-services/src/mcp/proxy.rs
+module crates/forge-services/src/policy.rs
+module crates/forge-services/src/rpc.rs
+module crates/forge-services/src/serve.rs
+module crates/forge-services/src/server.rs
+module crates/forge-services/src/socket.rs
+module crates/forge-services/src/start.rs
+module crates/forge-services/src/types/client.rs
+module crates/forge-services/src/types/config.rs
+module crates/forge-services/src/types/diag.rs
+module crates/forge-services/src/types/mod.rs
+module crates/forge-services/src/types/running.rs
+module crates/forge-services/src/types/service/connections.rs
+module crates/forge-services/src/types/service/docs.rs
+module crates/forge-services/src/types/service/host.rs
+module crates/forge-services/src/types/service/mod.rs
+module crates/forge-services/src/types/service/relay.rs
+module crates/forge-tests/src/bin/forge-t.rs
+module crates/forge-tests/src/files.rs
+module crates/forge-tests/src/fixtures.rs
+module crates/forge-tests/src/gg.rs
+module crates/forge-tests/src/http.rs
+module crates/forge-tests/src/lib.rs
+module crates/forge-tests/src/lsp.rs
+module crates/forge-tests/src/npm.rs
+module crates/forge-tests/src/pack_test.rs
+module crates/forge-tests/src/pack.rs
+module crates/forge-tests/src/paths.rs
+module crates/forge-tests/src/process.rs
+module crates/forge-tests/src/project.rs
+module crates/forge-tests/src/record.rs
+module crates/forge-tests/src/release.rs
+module crates/forge-tests/src/report.rs
+module crates/forge-tests/src/run.rs
+module crates/forge-tests/src/selector.rs
+module crates/forge-tests/src/serve.rs
+module crates/forge-tests/src/session.rs
+module crates/forge-tests/src/state.rs
+module crates/forge-tests/src/terminal.rs
+module crates/forge-tests/src/uv.rs
+module crates/forge-tests/src/yaml.rs
+module crates/forge-tests/tests/forge/main.rs
+module crates/forge-tests/tests/forge/s02_packs.rs
+module crates/forge-tests/tests/forge/s02_packs/activation.rs
+module crates/forge-tests/tests/forge/s02_packs/items.rs
+module crates/forge-tests/tests/forge/s02_packs/validation.rs
+module crates/forge-tests/tests/forge/s03_conditions.rs
+module crates/forge-tests/tests/forge/s03_conditions/conditions.rs
+module crates/forge-tests/tests/forge/s03_conditions/ecosystem_data.rs
+module crates/forge-tests/tests/forge/s03_conditions/environments.rs
+module crates/forge-tests/tests/forge/s03_conditions/facts.rs
+module crates/forge-tests/tests/forge/s03_conditions/files_units.rs
+module crates/forge-tests/tests/forge/s03_conditions/fixtures.rs
+module crates/forge-tests/tests/forge/s03_conditions/managers.rs
+module crates/forge-tests/tests/forge/s03_conditions/roles.rs
+module crates/forge-tests/tests/forge/s04_rules.rs
+module crates/forge-tests/tests/forge/s04_rules/policies.rs
+module crates/forge-tests/tests/forge/s04_rules/policies/behaviours.rs
+module crates/forge-tests/tests/forge/s04_rules/policies/file.rs
+module crates/forge-tests/tests/forge/s04_rules/policies/guards.rs
+module crates/forge-tests/tests/forge/s04_rules/policies/permissions.rs
+module crates/forge-tests/tests/forge/s04_rules/rules.rs
+module crates/forge-tests/tests/forge/s04_rules/rules/file_scope.rs
+module crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs
+module crates/forge-tests/tests/forge/s04_rules/rules/fix_tests.rs
+module crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs
+module crates/forge-tests/tests/forge/s04_rules/rules/tool_keys.rs
+module crates/forge-tests/tests/forge/s05_norms_capabilities_setups.rs
+module crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs
+module crates/forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs
+module crates/forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs
+module crates/forge-tests/tests/forge/s05_norms_capabilities_setups/norms.rs
+module crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs
+module crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs
+module crates/forge-tests/tests/forge/s06_tools.rs
+module crates/forge-tests/tests/forge/s06_tools/audit.rs
+module crates/forge-tests/tests/forge/s06_tools/config.rs
+module crates/forge-tests/tests/forge/s06_tools/files.rs
+module crates/forge-tests/tests/forge/s06_tools/invocation.rs
+module crates/forge-tests/tests/forge/s06_tools/provisioning.rs
+module crates/forge-tests/tests/forge/s06_tools/reading.rs
+module crates/forge-tests/tests/forge/s06_tools/resolution.rs
+module crates/forge-tests/tests/forge/s06_tools/servers.rs
+module crates/forge-tests/tests/forge/s06_tools/support.rs
+module crates/forge-tests/tests/forge/s06_tools/versions.rs
+module crates/forge-tests/tests/forge/s07_decisions.rs
+module crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs
+module crates/forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs
+module crates/forge-tests/tests/forge/s08_runs.rs
+module crates/forge-tests/tests/forge/s08_runs/change.rs
+module crates/forge-tests/tests/forge/s08_runs/steps.rs
+module crates/forge-tests/tests/forge/s09_session.rs
+module crates/forge-tests/tests/forge/s09_session/entries.rs
+module crates/forge-tests/tests/forge/s09_session/plan.rs
+module crates/forge-tests/tests/forge/s09_session/post_tool.rs
+module crates/forge-tests/tests/forge/s09_session/pre_tool.rs
+module crates/forge-tests/tests/forge/s09_session/review.rs
+module crates/forge-tests/tests/forge/s09_session/start.rs
+module crates/forge-tests/tests/forge/s09_session/state.rs
+module crates/forge-tests/tests/forge/s09_session/stop.rs
+module crates/forge-tests/tests/forge/s09_session/support.rs
+module crates/forge-tests/tests/forge/s09_session/triggers.rs
+module crates/forge-tests/tests/forge/s09_session/turn.rs
+module crates/forge-tests/tests/forge/s10_apply.rs
+module crates/forge-tests/tests/forge/s10_apply/apply.rs
+module crates/forge-tests/tests/forge/s10_apply/drift.rs
+module crates/forge-tests/tests/forge/s10_apply/entries.rs
+module crates/forge-tests/tests/forge/s10_apply/record.rs
+module crates/forge-tests/tests/forge/s10_apply/remove.rs
+module crates/forge-tests/tests/forge/s10_apply/tools.rs
+module crates/forge-tests/tests/forge/s10_apply/tour.rs
+module crates/forge-tests/tests/forge/s11_outputs_cli.rs
+module crates/forge-tests/tests/forge/s12_distribution.rs
+module crates/forge-tests/tests/forge/s12_distribution/install.rs
+module crates/forge-tests/tests/forge/s12_distribution/launcher.rs
+module crates/forge-tests/tests/forge/s12_distribution/roots.rs
+module crates/forge-tests/tests/forge/s12_distribution/update.rs
+module crates/forge-tests/tests/packs/main.rs
+module crates/forge-tools/src/audit.rs
+module crates/forge-tools/src/config/dialect.rs
+module crates/forge-tools/src/config/mod.rs
+module crates/forge-tools/src/format.rs
+module crates/forge-tools/src/launch.rs
+module crates/forge-tools/src/lib.rs
+module crates/forge-tools/src/ops.rs
+module crates/forge-tools/src/output.rs
+module crates/forge-tools/src/provided.rs
+module crates/forge-tools/src/provision.rs
+module crates/forge-tools/src/provision/path.rs
+module crates/forge-tools/src/read/diagnostics.rs
+module crates/forge-tools/src/read/json.rs
+module crates/forge-tools/src/read/lines.rs
+module crates/forge-tools/src/read/mod.rs
+module crates/forge-tools/src/resolve.rs
+module crates/forge-tools/src/runner.rs
+module crates/forge-tools/src/sdk.rs
+module crates/forge-tools/src/serve.rs
+module crates/forge-tools/src/served.rs
+module crates/forge-tools/src/spec.rs
+module crates/forge-tools/src/unit.rs
+module crates/forge-tools/src/versions.rs
+module dependency direction in forge-app
+module dependency direction in forge-apply
+module dependency direction in forge-capabilities
+module dependency direction in forge-check
+module dependency direction in forge-cli
+module dependency direction in forge-core
+module dependency direction in forge-ecosystems
+module dependency direction in forge-extensions
+module dependency direction in forge-guard
+module dependency direction in forge-launcher
+module dependency direction in forge-model
+module dependency direction in forge-packs
+module dependency direction in forge-sdk
+module dependency direction in forge-services
+module dependency direction in forge-tests
+module dependency direction in forge-tools
+type name Accept
+type name Action
+type name Anchor
+type name Answer
+type name Args
+type name Asked
+type name AstGrep
+type name Audience
+type name Base
+type name BehaviourCounts
+type name Binding
+type name Block
+type name Builder
+type name Built
+type name Call
+type name Candidate
+type name Case
+type name Change
+type name Check
+type name Code
+type name CodeEntry
+type name Codes
+type name Command
+type name Comments
+type name Compiled
+type name Condition
+type name Config
+type name Content
+type name Context
+type name Copies
+type name Counts
+type name Coverage
+type name Ctx
+type name Data
+type name DataSet
+type name Decision
+type name Declared
+type name DepRead
+type name DepSource
+type name DepVersion
+type name Dialect
+type name Doc
+type name Each
+type name Ecosystem
+type name Effect
+type name Ended
+type name Enforcement
+type name Entry
+type name Env
+type name EnvEntry
+type name Error
+type name Errors
+type name Event
+type name Exec
+type name Exit
+type name Fact
+type name Files
+type name FilesVia
+type name Fix
+type name Fixes
+type name Format
+type name FormInput
+type name Found
+type name Globs
+type name Grep
+type name Ground
+type name Group
+type name Guard
+type name Held
+type name Here
+type name Hit
+type name Identity
+type name Include
+type name Input
+type name Inputs
+type name Install
+type name Installed
+type name Installs
+type name Internal
+type name Item
+type name Job
+type name Judge
+type name Keep
+type name Kept
+type name KeyAtom
+type name KeyPath
+type name Keys
+type name Kind
+type name Language
+type name Launch
+type name Layout
+type name Level
+type name Library
+type name Lines
+type name Loaded
+type name Location
+type name Lock
+type name Locked
+type name Lookup
+type name Lsp
+type name Match
+type name Matcher
+type name Migration
+type name Moment
+type name Names
+type name Need
+type name Needs
+type name Nested
+type name Node
+type name Norm
+type name Note
+type name NoteKind
+type name OneOrMany
+type name Operation
+type name Origin
+type name Os
+type name Out
+type name Outcome
+type name Overlay
+type name Pack
+type name Package
+type name Pair
+type name Part
+type name Pending
+type name Place
+type name Placement
+type name Places
+type name Plan
+type name Planned
+type name Plugin
+type name Ports
+type name Preferred
+type name Prepared
+type name Project
+type name Prompt
+type name Protocol
+type name Provenance
+type name Publish
+type name Question
+type name Raw
+type name Reach
+type name Read
+type name Reader
+type name Reading
+type name Reason
+type name Record
+type name Recorded
+type name Refusal
+type name Rename
+type name Replacement
+type name Reply
+type name Report
+type name Request
+type name Requirement
+type name Resolution
+type name Resolved
+type name ResolvedTool
+type name Response
+type name RoleChange
+type name Root
+type name Row
+type name RuleTests
+type name Run
+type name Running
+type name Runtime
+type name SandboxEntry
+type name SandboxValue
+type name SandboxValues
+type name Scope
+type name Scratch
+type name Script
+type name Sealed
+type name Seen
+type name Sel
+type name Served
+type name Server
+type name Service
+type name Session
+type name Settings
+type name SettingsFile
+type name Setup
+type name SetupFile
+type name Severity
+type name Shared
+type name Shell
+type name Side
+type name Signal
+type name Skip
+type name Slot
+type name Source
+type name Sources
+type name Spec
+type name Stage
+type name Statement
+type name Status
+type name Stdin
+type name Step
+type name Subject
+type name Substitute
+type name Switch
+type name Tally
+type name Target
+type name Terminal
+type name TestDep
+type name TestEdits
+type name Tool
+type name ToolAnswer
+type name ToolCall
+type name ToolOff
+type name Tools
+type name ToolsConfigured
+type name Tree
+type name Trigger
+type name UnitView
+type name Usage
+type name Use
+type name Verdict
+type name Versions
+type name Way
+type name When
+type name Wire
+type name With
+type name Work
+type name WriteError
+type name Written
+type name WrittenFile

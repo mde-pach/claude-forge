@@ -1,0 +1,774 @@
+`forge activate`: the shell lines that activate the project's environments, run by the line SessionStart puts in `CLAUDE	lines that activate a project's environments	the shell lines `forge activate` prints to activate the project's environments
+a capability in the plan	planned capability	a capability in the plan with its placement
+a catalogue in the plan	planned catalogue	a catalogue in the plan with its placement
+a code a pack switches off	codes an active pack switches off	the tool codes active packs' tool_off entries switch off, per unit
+a condition's verdicts per unit	verdicts of a condition per unit	a condition's verdict in each unit, with whether a root hold spreads
+A config part's sources and values: the file a part reads, and the items each of its values takes from it	value a config part's source gives	the file a role config part reads and the items each of its values takes from it
+a dependency a form read	a dependency a form read	A dependency a form read, as Forge decides it (crates/forge-model/src/ports.rs:214)
+a dependency's version	version of a dependency	a dependency's declared or resolved version
+a fact of the unit	value of a fact in a unit	a fact's value in one unit, at a moment
+a fact's value in a unit	value of a fact in a unit	a fact's value in one unit, at a moment
+a file as observed	a file as observed	A file as observed, as Forge decides it (crates/forge-model/src/memory.rs:62)
+a norm in the plan	planned norm	a norm in the plan with its placement
+a pack's state	state of a pack	a pack's activation state (active where, inactive why)
+a package a lock resolves	locked version of a dependency	the version a lock resolves a package to
+a pattern with its source and anchor	a pattern with its source and anchor	A pattern with its source and anchor, as Forge decides it (crates/forge-model/src/roles.rs:120)
+a pattern's answer over a file	a pattern's answer over a file	A pattern's answer over a file, as Forge decides it (crates/forge-model/src/memory.rs:41)
+a planned capability	planned capability	a capability in the plan with its placement
+a planned policy	planned policy	a policy in the plan with its placement
+a planned rule	planned rule	a rule in the plan with its placement and per-unit entries
+a policy in the plan	planned policy	a policy in the plan with its placement
+a project root's declared packages	workspace a project root declares	the workspace packages a project root's manifest declares
+a role	effective role	a role as this repository has it: name, markers, patterns, notes
+a role as this repository has it	effective role	a role as this repository has it: name, markers, patterns, notes
+a role config part's per-file templates	role config part file templates	a role config part's per-file templates, each matching file a source
+A role's config parts: the patterns each part that applies gives, its templates filled with the values read from its sou	a role's patterns from its config parts	the patterns each applying config part of a role gives, templates filled from its sources
+a role's files in the unit	files of a role in a unit	a role's files in one unit
+a role's own patterns	a role's own patterns	A role's own patterns, as Forge decides it (crates/forge-model/src/roles.rs:117)
+a role's patterns from its config parts	a role's patterns from its config parts	the patterns each applying config part of a role gives, templates filled from its sources
+a role's patterns with those part of it	role composition by part_of	a role's patterns with those of the roles part of it
+a rule in one unit as its jobs are prepared	an active rule in one unit	a rule active in one unit with its gate, scope and enforcements, as planned and as jobs see it
+a rule in the plan	planned rule	a rule in the plan with its placement and per-unit entries
+a rule in the unit holding a path	a rule in the unit holding a path	A rule in the unit holding a path, as Forge decides it (PlannedRule::at_path crates/forge-model/src/plan.rs:270)
+a rule's condition left to the run, as a line	a rule's condition left to the run, as a line	A rule's condition left to the run, as a line, as Forge decides it (Sources::deferred crates/forge-app/src/report/sources/rules.rs:164)
+a rule's gate, scope and enforcements per unit	a rule's gate, scope and enforcements per unit	A rule's gate, scope and enforcements per unit, as Forge decides it (Placer::rule_units crates/forge-model/src/plan.rs:707)
+a rule's scope in one unit	a rule's scope in one unit	a rule's scope compiled in a unit: globs anchored at the unit, roles' files there
+A rule's scope in one unit, compiled: its globs anchored at the unit, its roles' files there	a rule's scope in one unit	a rule's scope compiled in a unit: globs anchored at the unit, roles' files there
+a scope compiled in a unit	a rule's scope in one unit	a rule's scope compiled in a unit: globs anchored at the unit, roles' files there
+a setup in the plan	planned setup	a setup in the plan with its placement
+a source as read	value a config part's source gives	the file a role config part reads and the items each of its values takes from it
+a step an item of a role config goes through	step an item of a role config goes through	a step a role config value's items go through
+a tool_off entry where its pack is active	codes an active pack switches off	the tool codes active packs' tool_off entries switch off, per unit
+a unit	unit	one unit (the root or a workspace package) of the repository
+a unit as forge-tools resolves in it	unit view for tool resolution	a unit as forge-tools sees it (root, dir, environments, declares, holds)
+a unit id	unit id	the id of a unit
+a unit's dependencies	dependencies of a unit	a unit's dependencies per ecosystem, read from its dependency sources in rank order
+A unit's dependencies: read from its dependency sources in rank order through the ecosystems' `form` code, versions reso	dependencies of a unit	a unit's dependencies per ecosystem, read from its dependency sources in rank order
+a unit's environments	environments of a unit	a unit's environment of each ecosystem as its package manager made it (own, else nearest above)
+a unit's tool version outside the span	units where a tool is outside its span	the units where a tool's version is outside its tool file's span, taken out of a placement
+absent condition holds	absent condition	the when that is absent, which always holds, and the test for it
+absolute directory of a unit	absolute directory of a unit	Absolute directory of a unit, as Forge decides it (UnitRequest::unit_dir crates/forge-sdk/src/action.rs:323)
+action, voice, files and due of a run enforcement	whether a job is due	whether an enforcement's job is due (files present, mode)
+activation being computed	where a pack is active	the units where each pack is active and why, computed once per plan
+activation condition of a cross-language service pack	activation condition of a cross-language service pack	Activation condition of a cross-language service pack, as Forge decides it (packs/mongodb/pack.yaml:2-5 (npm + pypi driver lists))
+activation of a child pack	activation of a nested pack	how a child pack's activation depends on its parent
+activation of a nested pack	activation of a nested pack	how a child pack's activation depends on its parent
+activation of a pack without when	activation of a pack without when	Activation of a pack without when, as Forge decides it (spec item 02.11)
+activation of a plan	where a pack is active	the units where each pack is active and why, computed once per plan
+activation of a project rule	activation of a project rule	Activation of a project rule, as Forge decides it (spec item 02.27)
+activation of a root pack	activation of a root pack	Activation of a root pack, as Forge decides it (spec item 02.9)
+Activation: where each pack is active and why, computed once	where a pack is active	the units where each pack is active and why, computed once per plan
+active packs with their units	where a pack is active	the units where each pack is active and why, computed once per plan
+an active rule in one unit	an active rule in one unit	a rule active in one unit with its gate, scope and enforcements, as planned and as jobs see it
+an atom as written in a condition	an atom as written in a condition	An atom as written in a condition, as Forge decides it (atom_text crates/forge-app/src/report/sources/mod.rs:69)
+an atom judged only when it runs	an atom judged only when it runs	the plan-time truth of a run-time atom: unknown, deferred to the run
+an effective role pattern	an effective role pattern	An effective role pattern, as Forge decides it (crates/forge-model/src/roles.rs:52)
+an enforcement in one unit	an enforcement in one unit	An enforcement in one unit, as Forge decides it (crates/forge-model/src/plan.rs:192)
+an enforcement's state in a unit	state of an enforcement in a unit	whether an enforcement is in effect in a unit, its codes and why not
+an item a role value cannot use	an item a role value cannot use	an invalid item of a role value and what happens to it
+an item's condition by time	an item's condition by time	An item's condition by time, as Forge decides it (crates/forge-model/src/plan.rs:610)
+anchored scope glob and outside files	anchored scope glob and outside files	Anchored scope glob and outside files, as Forge decides it (spec item 04.8)
+answer of a pack with inheritance	answer of a pack with inheritance	Answer of a pack with inheritance, as Forge decides it (crates/forge-cli/src/tour.rs:121)
+application or library	whether a unit publishes a library	whether a unit publishes a library to an ecosystem (application or library)
+atom a site does not allow rejected	whether an atom may be written at a site	whether an atom kind is allowed at a condition site and its time; rejected otherwise
+atom allowed at its site and time	whether an atom may be written at a site	whether an atom kind is allowed at a condition site and its time; rejected otherwise
+atom compiled then added	atom compiled then added	Atom compiled then added, as Forge decides it (add crates/forge-packs/src/load/cond.rs:251)
+atom key as written	atom key as written	the key word of an atom kind as written in a condition
+atoms a condition affirms	atoms a condition affirms	the atoms (or named packs) a condition names under no not
+atoms affirmed by a condition	atoms a condition affirms	the atoms (or named packs) a condition names under no not
+atoms of a condition	atoms of a condition	every atom of a condition tree
+atoms of a condition tree	atoms of a condition	every atom of a condition tree
+atoms of a verdict tree with what they saw	atoms of a verdict tree with what they saw	Atoms of a verdict tree with what they saw, as Forge decides it (seen_atoms crates/forge-app/src/report/sources/mod.rs:60)
+atoms that decided a verdict	atoms that decided a verdict	the atoms that decided a verdict, collected depth first
+atoms under no not	atoms a condition affirms	the atoms (or named packs) a condition names under no not
+atoms under no not in a condition tree	atoms a condition affirms	the atoms (or named packs) a condition names under no not
+audience of an item	audience of an item	whom an item binds: project, personal, nobody
+base a role glob is matched against	what a glob is anchored at	the base a role/scope glob is matched against
+binding of an item	binding of an item	what forge.yaml and the personal file decide an item binds
+bitset of roles	bitset of roles	Bitset of roles, as Forge decides it (crates/forge-model/src/roles/index.rs:21)
+bracketed list text	bracketed list text	Bracketed list text, as Forge decides it (list crates/forge-app/src/report/sources/mod.rs:70)
+catalog the facts were read against	catalog the facts were read against	Catalog the facts were read against, as Forge decides it (ProjectFacts::catalog crates/forge-model/src/facts.rs:175)
+check run interrupted	check run interrupted	Check run interrupted, as Forge decides it (crates/forge-check/src/error.rs:31:None)
+clone of a condition	clone of a condition	Clone of a condition, as Forge decides it (Condition::clone crates/forge-packs/src/model/condition.rs:66)
+closed list of role markers	role markers	the closed list of markers a role carries
+codes a rule's jobs take as candidates	codes a rule's jobs take as candidates	Codes a rule's jobs take as candidates, as Forge decides it (scratch_run_codes crates/forge-check/src/run/plan.rs:127)
+codes a rule's tool enforcements switch on	codes of a tool enforcement switched on in a unit	the codes a tool enforcement switches on in a unit, less those switched off
+codes of a tool enforcement switched on here	codes of a tool enforcement switched on in a unit	the codes a tool enforcement switches on in a unit, less those switched off
+codes of a tool enforcement switched on in a unit	codes of a tool enforcement switched on in a unit	the codes a tool enforcement switches on in a unit, less those switched off
+codes of an enforcement in effect	codes of a tool enforcement switched on in a unit	the codes a tool enforcement switches on in a unit, less those switched off
+codes scratch rules switch on	codes of a tool enforcement switched on in a unit	the codes a tool enforcement switches on in a unit, less those switched off
+codes scratch rules' tool enforcements switch on	codes of a tool enforcement switched on in a unit	the codes a tool enforcement switches on in a unit, less those switched off
+compiled condition	compiled condition	Compiled condition, as Forge decides it (crates/forge-packs/src/model/condition.rs:60)
+compiled plan	compiled plan	for one level and repository, where every pack, rule, policy, norm, capability, setup and tool switch applies
+concurrent rule runs of a phase	concurrent rule runs of a phase	Concurrent rule runs of a phase, as Forge decides it (crates/forge-check/src/run/steps.rs:103)
+condition atom noun (macro impl)	atom key as written	the key word of an atom kind as written in a condition
+condition atom noun (trait)	atom key as written	the key word of an atom kind as written in a condition
+condition leaf	condition tree node	a node (all/any/not/atom leaf) of a condition tree
+condition site one pointer segment deeper	condition site one pointer segment deeper	Condition site one pointer segment deeper, as Forge decides it (At::sub crates/forge-packs/src/load/cond.rs:134)
+condition sites	condition site	the closed set of places a condition is written and compiled
+condition sites table	condition site	the closed set of places a condition is written and compiled
+condition that always holds	absent condition	the when that is absent, which always holds, and the test for it
+condition time as a type	time a condition is judged at	plan time or run time (on this machine), as a type, marker or moment
+condition tree from a wire condition	condition tree from a wire condition	the condition tree compiled from a wire condition and its all/any lists
+condition tree node	condition tree node	a node (all/any/not/atom leaf) of a condition tree
+Configuration files read as data, walked by the one key-path language (`forge_core::keypath`)	configuration file read as data	configuration files read as data walked by the one key-path language
+content atom	content atom	Content atom, as Forge decides it (content_atom crates/forge-packs/src/load/cond.rs:269)
+content atom read limit	most bytes a content atom reads	the size limit on file content read by content atoms
+content test of a set on a text	content test of a set on a text	Content test of a set on a text, as Forge decides it (Sel::test crates/forge-check/src/exec/files/sets.rs:213)
+context an enforcement's job is prepared with	context an enforcement's job is prepared with	Context an enforcement's job is prepared with, as Forge decides it (crates/forge-check/src/run/jobs.rs:345)
+crate root of the model	public surface of forge-model	forge-model's crate root and public items
+cycle between facts	cycle between facts	Cycle between facts, as Forge decides it (spec item 03.31)
+data a unit's job is handed	data a unit's job is handed	the unit data (dependencies, facts, roles, listing) handed to pack code for a unit
+data handed to pack code for a unit	data a unit's job is handed	the unit data (dependencies, facts, roles, listing) handed to pack code for a unit
+debug text of a judge	debug text of a judge	Debug text of a judge, as Forge decides it (Judge::fmt crates/forge-model/src/eval.rs:261)
+debug text of a moment	debug text of a moment	Debug text of a moment, as Forge decides it (Moment::fmt crates/forge-model/src/eval.rs:229)
+debug text of project facts	debug text of project facts	Debug text of project facts, as Forge decides it (ProjectFacts::fmt crates/forge-model/src/facts.rs:101)
+debug text of repository files	debug text of repository files	Debug text of repository files, as Forge decides it (RepoFiles::fmt crates/forge-model/src/files.rs:48)
+decidable item as planning places it	decidable item as planning places it	Decidable item as planning places it, as Forge decides it (Item::new crates/forge-model/src/plan.rs:618)
+deciding atoms collected depth first	atoms that decided a verdict	the atoms that decided a verdict, collected depth first
+deciding atoms of a verdict in one line	deciding atoms of a verdict in one line	Deciding atoms of a verdict in one line, as Forge decides it (because crates/forge-app/src/report/sources/mod.rs:47)
+deciding entries of an item, nearest first	deciding entries of an item	the decision entries for an item, nearest first, and the deciding one
+deciding entry of an item	deciding entries of an item	the decision entries for an item, nearest first, and the deciding one
+decisions of a level	decisions of a level	forge.yaml and personal decisions of a level
+Decisions: who each rule, policy, capability and setup binds, from `forge.yaml`'s `decisions` and the personal file; and	binding of an item	what forge.yaml and the personal file decide an item binds
+declarations of a manifest value	declarations of a manifest value	Declarations of a manifest value, as Forge decides it (declarations crates/forge-model/src/deps.rs:297)
+declared dependencies of a unit by ecosystem	dependencies of a unit	a unit's dependencies per ecosystem, read from its dependency sources in rank order
+declared dependency key	declared dependency key	Declared dependency key, as Forge decides it (crates/forge-check/src/manifest.rs:13)
+default places	places an atom looks in	the units/places an atom looks in (unit, project root, root), default the unit
+deferred atom judgement	an atom judged only when it runs	the plan-time truth of a run-time atom: unknown, deferred to the run
+deleted files of a change in a rule's scope in a unit	deleted files of a change in a rule's scope in a unit	Deleted files of a change in a rule's scope in a unit, as Forge decides it (Check::deleted_in_scope crates/forge-check/src/run/plan.rs:110)
+dep atom	dep atom	Dep atom, as Forge decides it (dep_atom crates/forge-packs/src/load/cond.rs:275)
+dependencies a manifest entry declares	dependencies a manifest text declares	the dependencies (packages) one manifest text or entry declares
+dependencies a manifest text declares	dependencies a manifest text declares	the dependencies (packages) one manifest text or entry declares
+dependencies of a unit	dependencies of a unit	a unit's dependencies per ecosystem, read from its dependency sources in rank order
+dependencies of a unit under names	dependencies of a unit under names	Dependencies of a unit under names, as Forge decides it (Judge::named crates/forge-model/src/eval/atoms.rs:135)
+dependencies of one ecosystem in a unit	dependencies of a unit	a unit's dependencies per ecosystem, read from its dependency sources in rank order
+dependencies one manifest declares	dependencies a manifest text declares	the dependencies (packages) one manifest text or entry declares
+dependency an enforcement needs installed	packages an enforcement needs installed	the dependency an enforcement needs installed
+dependency reader	dependency reader	Dependency reader, as Forge decides it (crates/forge-model/src/deps.rs:136)
+dependency version of a text	version of a dependency	a dependency's declared or resolved version
+dependency with its locked version	locked version of a dependency	the version a lock resolves a package to
+depth-first visit of a pack's prerequisites	evaluation order of packs	the order packs are evaluated in, prerequisites first, with cycles rejected
+directories a nearest-manifest part selects	nearest manifests selecting a dir	the directories a nearest-manifest role part selects
+directories never project sources	directories that are never units	directories never treated as units or project sources
+directories of a where	unit directories of a where	the unit directories of a Where (where an item is active), as strings
+directories that are never units	directories that are never units	directories never treated as units or project sources
+directory an environment way names	directory an environment way names	Directory an environment way names, as Forge decides it (crates/forge-app/src/environments.rs:221)
+directory of a unit view	unit directory	a unit's repository-relative directory ("" for the root)
+domain of a forbidden set (incl. depends_on)	domain of a forbidden set (incl. depends_on)	Domain of a forbidden set (incl. depends_on), as Forge decides it (Check::domain crates/forge-check/src/exec/files/forbidden.rs:60)
+each matching file as a source	role config part file templates	a role config part's per-file templates, each matching file a source
+Each unit's environment of each ecosystem, found the way its package manager finds it: the unit's manager entry (or the	environments of a unit	a unit's environment of each ecosystem as its package manager made it (own, else nearest above)
+each unit's verdict	verdicts of a condition per unit	a condition's verdict in each unit, with whether a root hold spreads
+ecosystem files read regardless of activation	ecosystem files read regardless of activation	Ecosystem files read regardless of activation, as Forge decides it (spec item 02.39)
+ecosystem of a dependency source	ecosystem of a dependency source	Ecosystem of a dependency source, as Forge decides it (ProjectFacts::source_ecosystem crates/forge-model/src/facts.rs:261)
+ecosystems with publishing evidence	ecosystems with publishing evidence	the ecosystems the repository shows evidence of publishing to (the published atom)
+effect of a replacement	item replacing another in some units	an item that replaces another where its pack is active, and the effect
+effective patterns of a role	effective patterns of a role	each role's patterns from its tool-config parts that apply, else its default files, with part_of
+effective patterns of every role	effective patterns of a role	each role's patterns from its tool-config parts that apply, else its default files, with part_of
+effective roles	effective patterns of a role	each role's patterns from its tool-config parts that apply, else its default files, with part_of
+empty personal config of the user level	empty personal config of the user level	Empty personal config of the user level, as Forge decides it (crates/forge-model/src/decisions.rs:114)
+empty plan state	empty plan state	Empty plan state, as Forge decides it
+empty project config of the user level	empty project config of the user level	Empty project config of the user level, as Forge decides it (crates/forge-model/src/decisions.rs:105)
+enforcement in effect	whether an enforcement is in effect in a unit	whether an enforcement of an active rule takes effect in a unit
+enforcement not in effect and its reason	why an enforcement is not in effect	the reason an enforcement is not in effect in a unit
+enforcement running the test-edits function	enforcement running the test-edits function	Enforcement running the test-edits function, as Forge decides it (crates/forge-app/src/hook/cache.rs:310)
+entries of one lock	versions a project root's locks resolve	the lock entries of a project root that a unit's versions come from
+environment of a unit	environments of a unit	a unit's environment of each ecosystem as its package manager made it (own, else nearest above)
+environment setup of a package manager vs the manager fact	environment setup of a package manager vs the manager fact	Environment setup of a package manager vs the manager fact, as Forge decides it (packs/python/uv/ecosystem.yaml signals python.pm (uv.lock, rank 10))
+environment that can be activated	environment that can be activated	Environment that can be activated, as Forge decides it (crates/forge-app/src/activate.rs:51)
+environment variable a run atom reads	value of an environment variable	an environment variable's value as a run atom reads it
+environments a tool is looked for in	environments a tool is looked for in	Environments a tool is looked for in, as Forge decides it (environments_of crates/forge-tools/src/unit.rs:70)
+environments of a unit view	environments of a unit	a unit's environment of each ecosystem as its package manager made it (own, else nearest above)
+evaluation order of packs	evaluation order of packs	the order packs are evaluated in, prerequisites first, with cycles rejected
+every ecosystem's dependencies in a unit	dependencies of a unit	a unit's dependencies per ecosystem, read from its dependency sources in rank order
+every fact of a unit at plan time	every fact of a unit at plan time	every known fact of a unit at plan time
+every job of a run	every job of a run	Every job of a run, as Forge decides it (Check::prepare crates/forge-check/src/run/plan.rs:22)
+every name in each related file	every name in each related file	Every name in each related file, as Forge decides it (Check::every_name crates/forge-check/src/exec/files/related.rs:154)
+every pack's state	state of a pack	a pack's activation state (active where, inactive why)
+every planned capability	every planned capability	Every planned capability, as Forge decides it (Plan::capabilities crates/forge-model/src/plan.rs:560)
+every planned catalogue	every planned catalogue	Every planned catalogue, as Forge decides it (Plan::catalogues crates/forge-model/src/plan.rs:570)
+every planned norm	every planned norm	Every planned norm, as Forge decides it (Plan::norms crates/forge-model/src/plan.rs:555)
+every planned policy	every planned policy	Every planned policy, as Forge decides it (Plan::policies crates/forge-model/src/plan.rs:545)
+every planned rule	every planned rule	Every planned rule, as Forge decides it (Plan::rules crates/forge-model/src/plan.rs:515)
+every planned setup	every planned setup	Every planned setup, as Forge decides it (Plan::setups crates/forge-model/src/plan.rs:575)
+every repository file	repository files	the one list of repository files every site matches, read once per command
+every role	every role	Every role, as Forge decides it (Roles::all crates/forge-model/src/roles.rs:135)
+every role's effective patterns	effective patterns of a role	each role's patterns from its tool-config parts that apply, else its default files, with part_of
+every tool configured	whether a tool is configured for a unit	whether a tool's config is found for a unit (the configured atom's port)
+every tool configured by the project	whether the project configures a tool	whether the project (not only defaults) configures a tool
+every unit	every unit	the units of the repository, root first
+every unit as forge-tools sees them	unit views of a repository	every unit as forge-tools sees them
+every unit's environment	environments of a unit	a unit's environment of each ecosystem as its package manager made it (own, else nearest above)
+fact as conditions see it	fact as conditions see it	Fact as conditions see it, as Forge decides it (crates/forge-packs/src/load/cond.rs:19)
+fact atom value outside the fact's values	fact atom value outside the fact's values	Fact atom value outside the fact's values, as Forge decides it (spec item 03.8)
+fact declaration with ranked signals	fact declaration with ranked signals	Fact declaration with ranked signals, as Forge decides it (crates/forge-packs/src/model/ecosystem.rs:49)
+fact value at a moment	value of a fact in a unit	a fact's value in one unit, at a moment
+fact value from a dependency source	fact value from a dependency source	Fact value from a dependency source, as Forge decides it (spec item 03.36)
+fact value from its signals	fact value from its signals	Fact value from its signals, as Forge decides it (Judge::compute_fact crates/forge-model/src/eval.rs:358)
+facts a plan was built on	facts a plan was built on	Facts a plan was built on, as Forge decides it (Plan::facts crates/forge-model/src/plan.rs:500)
+facts atom with values the fact can take	facts atom with values the fact can take	Facts atom with values the fact can take, as Forge decides it (fact_atom crates/forge-packs/src/load/cond.rs:289)
+file a key atom reads	file a key atom reads	File a key atom reads, as Forge decides it
+file limits	most bytes a content atom reads	the size limit on file content read by content atoms
+File roles' effective patterns: each role's tool-config parts that apply (else its default files), then the roles `part_	effective patterns of a role	each role's patterns from its tool-config parts that apply, else its default files, with part_of
+file set of files and content test	file set ready to judge	a files check's set: files and a content test
+file set ready to judge	file set ready to judge	a files check's set: files and a content test
+file-pattern list of a files check	file-pattern list of a files check	File-pattern list of a files check, as Forge decides it (crates/forge-check/src/exec/files/sets.rs:40)
+files a rule without scope judges	files a rule without scope judges	Files a rule without scope judges, as Forge decides it (spec item 04.5)
+files atom	files atom	Files atom, as Forge decides it (files_atom crates/forge-packs/src/load/cond.rs:261)
+files enforcement in the full report	files enforcement in the full report	Files enforcement in the full report, as Forge decides it (crates/forge-check/src/exec/files.rs:192)
+files enforcement run	files enforcement run	Files enforcement run, as Forge decides it (run crates/forge-check/src/exec/files.rs:191)
+files in scope minus prose	files in scope minus prose	Files in scope minus prose, as Forge decides it (Check::without_prose crates/forge-check/src/run/jobs.rs:225)
+files of a catalogue's scope in a unit	files of a catalogue's scope in a unit	Files of a catalogue's scope in a unit, as Forge decides it (Here::scope_files crates/forge-app/src/catalogue.rs:52)
+files of a declared role	files of a role in a unit	a role's files in one unit
+files of a role	files of a role	the repository files a role holds, indexed once per role definition
+files of a role in a unit	files of a role in a unit	a role's files in one unit
+files of the coverage in a rule's scope in a unit	files of the coverage in a rule's scope in a unit	Files of the coverage in a rule's scope in a unit, as Forge decides it (Check::files_in_scope crates/forge-check/src/run/plan.rs:93)
+files of the user level	files of the user level	the (empty) file reader of the user level
+files that are no project API (migrations)	files that are no project API (migrations)	Files that are no project API (migrations), as Forge decides it (crates/forge-extensions/src/python/drf_permissions.rs:30)
+files the base had that the change modified or deleted	files the base had that the change modified or deleted	Files the base had that the change modified or deleted, as Forge decides it (immutable crates/forge-check/src/exec/files/immutable.rs:9)
+findings of a rule independent of the machine	findings of a rule independent of the machine	Findings of a rule independent of the machine, as Forge decides it (crates/forge-model/src/eval.rs:224)
+first file of a unit globs match	first file of a unit globs match	First file of a unit globs match, as Forge decides it (Judge::first_file crates/forge-model/src/eval/atoms.rs:25)
+first line a pattern matches in a file	first line a pattern matches in a file	the first line of a (repository, machine or unit) file a pattern matches
+first line a pattern matches in a machine file	first line a pattern matches in a file	the first line of a (repository, machine or unit) file a pattern matches
+first line a pattern matches in a repository file	first line a pattern matches in a file	the first line of a (repository, machine or unit) file a pattern matches
+first line a pattern matches in a unit's files	first line a pattern matches in a file	the first line of a (repository, machine or unit) file a pattern matches
+fix job of a rule in a unit	fix job of a rule in a unit	Fix job of a rule in a unit, as Forge decides it (Check::fix_job crates/forge-check/src/run/jobs.rs:81)
+forbidden files placed once (04.62, 04.66)	forbidden files placed once (04.62, 04.66)	Forbidden files placed once (04.62, 04.66), as Forge decides it (forbidden crates/forge-check/src/exec/files/forbidden.rs:12)
+forge-failure note of a failure	forge-failure note of a failure	Forge-failure note of a failure, as Forge decides it
+forge-model's failures, typed until rendered at the edge	why project facts could not be read	forge-model's typed failures to read project facts
+forge.yaml and personal decisions	decisions of a level	forge.yaml and personal decisions of a level
+format of a config file by its name	format of a config file by its name	Format of a config file by its name, as Forge decides it (key_atom crates/forge-packs/src/load/cond.rs:309)
+format_stdin filters whose scope holds a path	format_stdin filters whose scope holds a path	Format_stdin filters whose scope holds a path, as Forge decides it (crates/forge-check/src/run/added.rs:42)
+formatter rule in a unit	formatter scopes left out of unformatted rules	an unformatted rule's scope in a unit leaves out each formatter rule's files there
+formatter scopes left out	formatter scopes left out of unformatted rules	an unformatted rule's scope in a unit leaves out each formatter rule's files there
+formatter scopes left out of unformatted rules	formatter scopes left out of unformatted rules	an unformatted rule's scope in a unit leaves out each formatter rule's files there
+gate of a rule's jobs in a unit	whether a run-time condition holds in a unit	whether a condition left to the run (a rule's gate, a substitute's when) holds in a unit on this machine
+git failure	git failure	Git failure, as Forge decides it (crates/forge-check/src/error.rs:11:None)
+glob list compiled with its issue	glob list compiled with its issue	Glob list compiled with its issue, as Forge decides it (globs_at crates/forge-packs/src/load/cond.rs:257)
+globs the conditions read	globs the conditions read	the globs of every plan-time files/sources/content/key atom, the plan's file inputs
+grammar a file parses with	grammar a file parses with	Grammar a file parses with, as Forge decides it (spec item 03.40)
+group missing a need	group missing a need	Group missing a need, as Forge decides it (crates/forge-check/src/exec/files/pair.rs:12)
+groups of changed files by nearest marker	groups of changed files by nearest marker	Groups of changed files by nearest marker, as Forge decides it (groups crates/forge-check/src/exec/files/pair.rs:61)
+how a file's names are read	how a file's names are read	How a file's names are read, as Forge decides it (crates/forge-packs/src/model/files.rs:447)
+how a role value is read	how a role value is read	How a role value is read, as Forge decides it (crates/forge-packs/src/model/role_config.rs:102)
+how an env var is set	how an env var is set	How an env var is set, as Forge decides it (crates/forge-model/src/eval.rs:180)
+how an item's condition placed it	how an item's condition placed it	How an item's condition placed it, as Forge decides it (crates/forge-model/src/plan.rs:30)
+include/exclude match of a glob list	whether a path matches a file-pattern list	include/exclude match of a path against a glob list (in a unit)
+index of a unit	index of a unit	Index of a unit, as Forge decides it (UnitId::index crates/forge-model/src/units.rs:24)
+inputs that decide a rule	inputs that decide a rule	Inputs that decide a rule, as Forge decides it (spec item 01.7)
+inputs that may not decide a rule	inputs that may not decide a rule	Inputs that may not decide a rule, as Forge decides it (spec item 01.8)
+invalid item of a fail value	an item a role value cannot use	an invalid item of a role value and what happens to it
+io failure at a path	io failure at a path	Io failure at a path, as Forge decides it (crates/forge-check/src/error.rs:14:None)
+item placer	item placer	Item placer, as Forge decides it (crates/forge-model/src/plan.rs:624)
+item replacing another in some units	item replacing another in some units	an item that replaces another where its pack is active, and the effect
+items a role value reads	items a role value reads	Items a role value reads, as Forge decides it (read_value crates/forge-model/src/roles/source.rs:69)
+items a value gives through role steps	items a value gives through role steps	Items a value gives through role steps, as Forge decides it (Step::run crates/forge-packs/src/model/role_config.rs:141)
+items one role step gives	items one role step gives	Items one role step gives, as Forge decides it (crates/forge-packs/src/model/role_config.rs:158)
+job of a files enforcement	job of an enforcement in a unit	the job one enforcement (tool, run, grep, ast-grep, keys, files) gets in a unit
+job of a grep enforcement	job of an enforcement in a unit	the job one enforcement (tool, run, grep, ast-grep, keys, files) gets in a unit
+job of a keys enforcement	job of an enforcement in a unit	the job one enforcement (tool, run, grep, ast-grep, keys, files) gets in a unit
+job of a run enforcement	job of an enforcement in a unit	the job one enforcement (tool, run, grep, ast-grep, keys, files) gets in a unit
+job of a tool enforcement in a unit	job of an enforcement in a unit	the job one enforcement (tool, run, grep, ast-grep, keys, files) gets in a unit
+job of an ast-grep enforcement	job of an enforcement in a unit	the job one enforcement (tool, run, grep, ast-grep, keys, files) gets in a unit
+job of one enforcement in a unit	job of an enforcement in a unit	the job one enforcement (tool, run, grep, ast-grep, keys, files) gets in a unit
+judge over facts at a moment	judge over facts at a moment	a judge over the project facts at a given moment
+judge over these facts	judge over facts at a moment	a judge over the project facts at a given moment
+judge with no plan state	judge with no plan state	Judge with no plan state, as Forge decides it (Judge::bare crates/forge-model/src/eval.rs:273)
+key atom	key atom	a key atom with its file, key path, test and file format
+key atom with its file format	key atom	a key atom with its file, key path, test and file format
+key of an atom as written	atom key as written	the key word of an atom kind as written in a condition
+key path of a key atom	key path of a key atom	Key path of a key atom, as Forge decides it (crates/forge-packs/src/load/cond.rs:339)
+kind job not due without files	whether a job is due	whether an enforcement's job is due (files present, mode)
+kind job skipped for a reason	kind job skipped for a reason	Kind job skipped for a reason, as Forge decides it (KindJob::skipped crates/forge-check/src/run/jobs.rs:371)
+kind of a value a key atom tests	kind of a value a key atom tests	Kind of a value a key atom tests, as Forge decides it (crates/forge-packs/src/model/condition.rs:170)
+kind of unit an atom holds in	unit kind	what a unit is: root, project of its own, or member of a project root's workspace
+Kleene evaluation of a condition node	verdict of a condition in a unit	the Kleene verdict of a condition (node by node) in one unit
+Kleene negation	Kleene negation	Kleene negation, as Forge decides it (Truth::not crates/forge-model/src/eval.rs:36)
+known facts of a unit	every fact of a unit at plan time	every known fact of a unit at plan time
+language a scope judges	language a scope judges	Language a scope judges, as Forge decides it (UnitScope::language crates/forge-model/src/plan/scope.rs:122)
+language of a file	language of a file	the language(s) of a file by its name
+language of a file by its name	language of a file	the language(s) of a file by its name
+languages of a file	language of a file	the language(s) of a file by its name
+latest eval time of a condition kind (trait)	time a condition is judged at	plan time or run time (on this machine), as a type, marker or moment
+latest eval time: plan	time a condition is judged at	plan time or run time (on this machine), as a type, marker or moment
+latest eval time: run	time a condition is judged at	plan time or run time (on this machine), as a type, marker or moment
+latest time a condition is judged at	latest time a condition is judged at	the latest time any atom of a condition needs: plan or run
+latest time a condition tree is judged at	latest time a condition is judged at	the latest time any atom of a condition needs: plan or run
+Layer 2 of Forge: what applies where, as values	public surface of forge-model	forge-model's crate root and public items
+level of a plan	level of a plan	Level of a plan, as Forge decides it (Plan::level crates/forge-model/src/plan.rs:505)
+listing and known facts of a unit	listing and known facts of a unit	Listing and known facts of a unit, as Forge decides it (Check::unit_listing crates/forge-check/src/run/unit_data.rs:68)
+loading a level (catalog, configs, decisions, facts, plan)	loading a level (catalog, configs, decisions, facts, plan)	Loading a level (catalog, configs, decisions, facts, plan), as Forge decides it (crates/forge-app/src/project.rs:108)
+local file a run atom reads	local file a run atom reads	a machine-local file a run atom reads
+locked version of a dependency	locked version of a dependency	the version a lock resolves a package to
+locks a unit's versions come from	versions a project root's locks resolve	the lock entries of a project root that a unit's versions come from
+lowest version a range names	lowest version of a range	the lowest version a range names, used for a declaration without a lock
+lowest version of a range	lowest version of a range	the lowest version a range names, used for a declaration without a lock
+machine env var	value of an environment variable	an environment variable's value as a run atom reads it
+machine fact at plan time	machine fact at plan time	Machine fact at plan time, as Forge decides it (spec item 03.32)
+machine fact marking	machine fact marking	a run that used a machine fact says so in its notes
+machine local file	local file a run atom reads	a machine-local file a run atom reads
+major number of a version	major number of a version	Major number of a version, as Forge decides it (Version::major crates/forge-core/src/version.rs:55)
+manifest directories and candidate units	manifest directories and candidate units	Manifest directories and candidate units, as Forge decides it (candidates crates/forge-model/src/units.rs:212)
+manifest files of a dependency source	whether a name is one of a source's manifests	whether a unit-relative file is a manifest of a dependency source
+manifest reader of a run	manifest reader of a run	Manifest reader of a run, as Forge decides it (crates/forge-check/src/manifest.rs:17)
+manifest that does not parse	manifest that does not parse	a manifest that cannot be read or parsed, and the failure
+manifest unreadable	manifest that does not parse	a manifest that cannot be read or parsed, and the failure
+mention of a file in its related files	mention of a file in its related files	Mention of a file in its related files, as Forge decides it (Check::mention crates/forge-check/src/exec/files/related.rs:122)
+minor number of a version	minor number of a version	Minor number of a version, as Forge decides it (Version::minor crates/forge-core/src/version.rs:60)
+model declared version of an SDK version	version of a dependency	a dependency's declared or resolved version
+module dependency direction in forge-app::(root)	module dependency direction in forge-app::(root)	Module dependency direction in forge-app::(root), as Forge decides it (crates/forge-app/src/activate.rs:16)
+module dependency direction in forge-model::(root)	module dependency direction in forge-model::(root)	Module dependency direction in forge-model::(root), as Forge decides it (crates/forge-model/src/eval.rs:20)
+moment a judge judges at	time a condition is judged at	plan time or run time (on this machine), as a type, marker or moment
+most bytes a content atom reads	most bytes a content atom reads	the size limit on file content read by content atoms
+name `Binding` across crates	name `Binding` across crates	Name `Binding` across crates, as Forge decides it (crates/forge-model/src/lib.rs:38)
+name `Declared` across crates	name `Declared` across crates	Name `Declared` across crates, as Forge decides it (crates/forge-model/src/ports.rs:193)
+name `DepVersion` across crates	name `DepVersion` across crates	Name `DepVersion` across crates, as Forge decides it (crates/forge-model/src/lib.rs:39)
+name `Effect` across crates	name `Effect` across crates	Name `Effect` across crates, as Forge decides it (crates/forge-model/src/lib.rs:48)
+name `FormInput` across crates	name `FormInput` across crates	Name `FormInput` across crates, as Forge decides it (crates/forge-model/src/ports.rs:184)
+name `Held` across crates	name `Held` across crates	Name `Held` across crates, as Forge decides it (crates/forge-model/src/lib.rs:48)
+name `Identity` across crates	name `Identity` across crates	Name `Identity` across crates, as Forge decides it (crates/forge-model/src/lib.rs:47)
+name `Locked` across crates	name `Locked` across crates	Name `Locked` across crates, as Forge decides it (crates/forge-model/src/ports.rs:225)
+name `Placement` across crates	name `Placement` across crates	Name `Placement` across crates, as Forge decides it (crates/forge-model/src/lib.rs:48)
+name `Plan` across crates	name `Plan` across crates	Name `Plan` across crates, as Forge decides it (crates/forge-model/src/lib.rs:48)
+names a related file lacks	names a related file lacks	Names a related file lacks, as Forge decides it (crates/forge-check/src/exec/files/related.rs:156)
+nearest manifests selecting a dir	nearest manifests selecting a dir	the directories a nearest-manifest role part selects
+no cycle among named items	no part_of cycle among roles	roles compiled with known part_of and no cycle
+no decisions at the user level	no decisions at the user level	the user level has no decisions
+no decisions at user level	no decisions at the user level	the user level has no decisions
+no merge base for the reference	no merge base for the reference	No merge base for the reference, as Forge decides it (crates/forge-check/src/error.rs:25:None)
+no pack active at user level	no pack active at user level	No pack active at user level, as Forge decides it (spec item 02.17)
+no policy at user level	no policy at user level	No policy at user level, as Forge decides it (spec item 04.89)
+non-repository config value of a role	non-repository config value of a role	Non-repository config value of a role, as Forge decides it (spec item 03.47)
+normalised package name	normalised package name	a package name normalised by its ecosystem
+normalised package name by ecosystem name	normalised package name	a package name normalised by its ecosystem
+not a version or range	not a version or range	Not a version or range, as Forge decides it (crates/forge-core/src/version.rs:12)
+note that a run used a machine fact	machine fact marking	a run that used a machine fact says so in its notes
+off rule binding	off rule binding	Off rule binding, as Forge decides it (spec item 07.16)
+one declaration a source reads	one declaration a source reads	One declaration a source reads, as Forge decides it (crates/forge-model/src/deps.rs:268)
+one dependency of a unit	one dependency of a unit	One dependency of a unit, as Forge decides it (crates/forge-model/src/deps.rs:84)
+one evaluation with its reason	one evaluation with its reason	One evaluation with its reason, as Forge decides it (crates/forge-model/src/eval.rs:51)
+one forbidden check	one forbidden check	One forbidden check, as Forge decides it (crates/forge-check/src/exec/files/forbidden.rs:45)
+one index of file roles per command	roles of every repository file	the role index: each repository file's roles, built once per command
+one related check	one related check	One related check, as Forge decides it (crates/forge-check/src/exec/files/related.rs:82)
+one unit	unit	one unit (the root or a workspace package) of the repository
+one whole run shared by nested units	one whole run shared by nested units	One whole run shared by nested units, as Forge decides it (spec item 08.67)
+operations lock-sync asks of a manager's tool	operations lock-sync asks of a manager's tool	Operations lock-sync asks of a manager's tool, as Forge decides it (crates/forge-check/src/functions/locks.rs:22)
+optional pattern compiled	optional pattern compiled	Optional pattern compiled, as Forge decides it (optional_pattern crates/forge-packs/src/load/cond.rs:161)
+order and cycles of pack conditions naming packs	evaluation order of packs	the order packs are evaluated in, prerequisites first, with cycles rejected
+order of enforcement places	order of enforcement places	Order of enforcement places, as Forge decides it (spec item 01.30)
+order of the steps of a run	order of the steps of a run	Order of the steps of a run, as Forge decides it (crates/forge-check/src/run/jobs.rs:96)
+order of two version texts	order of two version texts	Order of two version texts, as Forge decides it (crates/forge-core/src/version.rs:160)
+pack code failure	pack code failure	Pack code failure, as Forge decides it (crates/forge-model/src/ports.rs:235)
+pack entry decides nested items	pack entry decides nested items	Pack entry decides nested items, as Forge decides it (spec item 07.11)
+pack state forge.yaml's add and remove decide	pack state forge.yaml's add and remove decide	Pack state forge.yaml's add and remove decide, as Forge decides it (Activator::configured crates/forge-model/src/activation.rs:140)
+pack-data globs kept as text	pack-data globs kept as text	Pack-data globs kept as text, as Forge decides it (crates/forge-packs/src/model/tool_audit.rs:187)
+packages a lock resolves	locked version of a dependency	the version a lock resolves a package to
+packages a manifest text declares	dependencies a manifest text declares	the dependencies (packages) one manifest text or entry declares
+packages a proposed edit adds to a manifest	packages an edit adds to a manifest	the packages a proposed edit adds to a manifest
+packages a unit does not declare	whether a unit depends on a package	whether a unit declares a named package of an ecosystem
+packages an edit adds to a manifest	packages an edit adds to a manifest	the packages a proposed edit adds to a manifest
+packages an enforcement needs installed	packages an enforcement needs installed	the dependency an enforcement needs installed
+packs a condition names outside a not	atoms a condition affirms	the atoms (or named packs) a condition names under no not
+packs added in forge.yaml	packs forge.yaml adds	the packs forge.yaml's decisions add
+packs forge.yaml adds	packs forge.yaml adds	the packs forge.yaml's decisions add
+packs removed in forge.yaml	packs removed in forge.yaml	Packs removed in forge.yaml, as Forge decides it (spec item 07.7)
+pair of a file and its companion	pair of a file and its companion	Pair of a file and its companion, as Forge decides it (companion crates/forge-check/src/exec/files/pair.rs:177)
+pair: changed files come with their needs	pair: changed files come with their needs	Pair: changed files come with their needs, as Forge decides it (pair crates/forge-check/src/exec/files/pair.rs:15)
+parsed manifests of a source in a unit	parsed manifests of a source in a unit	Parsed manifests of a source in a unit, as Forge decides it (DepReader::manifests crates/forge-model/src/deps.rs:191)
+part of a role's config patterns	part of a role's config patterns	Part of a role's config patterns, as Forge decides it (crates/forge-packs/src/model/role_config.rs:17)
+path a scope is asked about	path a scope is asked about	Path a scope is asked about, as Forge decides it (crates/forge-model/src/plan/scope.rs:14)
+patterns an each part gives	patterns an each part gives	Patterns an each part gives, as Forge decides it (each_file crates/forge-model/src/roles/parts.rs:55)
+patterns of a role	effective patterns of a role	each role's patterns from its tool-config parts that apply, else its default files, with part_of
+patterns one config part gives	patterns one config part gives	Patterns one config part gives, as Forge decides it (read_part crates/forge-model/src/roles/parts.rs:38)
+patterns with their source	patterns with their source	Patterns with their source, as Forge decides it (crates/forge-model/src/roles/parts.rs:17)
+per-unit judgement of facts and versions	per-unit judgement of facts and versions	Per-unit judgement of facts and versions, as Forge decides it (spec item 03.22)
+personal entry takes an item	personal entry takes an item	Personal entry takes an item, as Forge decides it (spec item 07.21)
+personal file never weakens the project	personal file never weakens the project	Personal file never weakens the project, as Forge decides it (spec item 07.22)
+personal rule binding	personal rule binding	Personal rule binding, as Forge decides it (spec item 07.15)
+personal rule in a setup when	personal rule in a setup when	Personal rule in a setup when, as Forge decides it (spec item 05.68)
+place a condition is written	condition site	the closed set of places a condition is written and compiled
+place of an environment for notes	place of an environment for notes	Place of an environment for notes, as Forge decides it (EnvironmentRecord::place crates/forge-tools/src/unit.rs:37)
+placement less units where a tool is outside its span	units where a tool is outside its span	the units where a tool's version is outside its tool file's span, taken out of a placement
+placement less units where a tool misses	placement less units where a tool misses	Placement less units where a tool misses, as Forge decides it (crates/forge-model/src/plan.rs:904)
+placement less units where every code is newer than the tool	placement less units where every code is newer than the tool	Placement less units where every code is newer than the tool, as Forge decides it (within_codes crates/forge-model/src/plan.rs:868)
+placement less where replacing items are	placements with replacements applied	the placements less the units where replacing items are
+placement of a forbidden finding	placement of a forbidden finding	Placement of a forbidden finding, as Forge decides it (Check::at crates/forge-check/src/exec/files/forbidden.rs:129)
+placement of an item	where an item applies	an item's placement: the units it is active in, how its condition placed it, what replaces it
+placements with replacements applied	placements with replacements applied	the placements less the units where replacing items are
+places in order	places an atom looks in	the units/places an atom looks in (unit, project root, root), default the unit
+places looked in	places an atom looks in	the units/places an atom looks in (unit, project root, root), default the unit
+places of an atom, default unit	places an atom looks in	the units/places an atom looks in (unit, project root, root), default the unit
+plan condition as a run condition	plan condition as a run condition	Plan condition as a run condition, as Forge decides it (crates/forge-packs/src/model/condition.rs:109)
+plan condition of a built node	plan-time condition compiled at its site	a plan-time condition built from a wire/compiled tree at its load site
+plan condition of a compiled tree	plan-time condition compiled at its site	a plan-time condition built from a wire/compiled tree at its load site
+plan condition of a tree	plan-time condition compiled at its site	a plan-time condition built from a wire/compiled tree at its load site
+plan of a level	plan of a level	Plan of a level, as Forge decides it (Loaded::plan crates/forge-app/src/project.rs:227)
+plan state packs/rules/configured atoms read	plan state the packs/rules/configured atoms read	where packs and project-binding rules are active and tools configured, as plan-time atoms read it
+plan state the packs/rules atoms read	plan state the packs/rules/configured atoms read	where packs and project-binding rules are active and tools configured, as plan-time atoms read it
+plan-time condition at a load site	plan-time condition compiled at its site	a plan-time condition built from a wire/compiled tree at its load site
+plan-time condition compiled at its site	plan-time condition compiled at its site	a plan-time condition built from a wire/compiled tree at its load site
+plan-time judge with the plan's state	plan-time judge with the plan's state	Plan-time judge with the plan's state, as Forge decides it (Plan::judge crates/forge-model/src/plan.rs:591)
+plan-time marker	time a condition is judged at	plan time or run time (on this machine), as a type, marker or moment
+planned job of a rule in a unit	planned job of a rule in a unit	Planned job of a rule in a unit, as Forge decides it (UnitJobs::planned crates/forge-check/src/run/jobs.rs:322)
+polarity of a scope pattern	polarity of a scope pattern	Polarity of a scope pattern, as Forge decides it (ScopeEntry::polarity crates/forge-model/src/plan/scope.rs:50)
+policy activation and decision	policy activation and decision	Policy activation and decision, as Forge decides it (spec item 04.88)
+policy decisions	policy decisions	Policy decisions, as Forge decides it (spec item 07.17)
+port to ecosystem pack code	port to ecosystem pack code	Port to ecosystem pack code, as Forge decides it (crates/forge-model/src/ports.rs:242)
+port: what run atoms read on this machine	this machine	the machine run-time atoms read, with the units' environments
+port: whether a tool is configured for a unit	whether a tool is configured for a unit	whether a tool's config is found for a unit (the configured atom's port)
+position of a repository file	position of a repository file	Position of a repository file, as Forge decides it (ProjectFacts::at crates/forge-model/src/facts.rs:214)
+preconditions of a pair and the {if} value	preconditions of a pair and the {if} value	Preconditions of a pair and the {if} value, as Forge decides it (condition crates/forge-check/src/exec/files/pair.rs:133)
+prerelease admission	prerelease admission	Prerelease admission, as Forge decides it (crates/forge-core/src/version.rs:87)
+project facts	project facts	what Forge reads from the repository to decide what applies where
+project facts not gathered	project facts not gathered	Project facts not gathered, as Forge decides it (crates/forge-app/src/project.rs:221)
+project facts of a level	project facts of a level	Project facts of a level, as Forge decides it (Loaded::facts crates/forge-app/src/project.rs:209)
+project facts of a repository	project facts of a repository	Project facts of a repository, as Forge decides it (ProjectFacts::gather crates/forge-model/src/facts.rs:110)
+project facts of the user level	project facts of the user level	Project facts of the user level, as Forge decides it (ProjectFacts::user_level crates/forge-model/src/facts.rs:153)
+project facts, decisions and plan of a level	project facts, decisions and plan of a level	Project facts, decisions and plan of a level, as Forge decides it (crates/forge-model/src/ports.rs:130)
+Project facts: what Forge reads from the repository to decide what applies where — files, units, dependencies, roles, li	project facts	what Forge reads from the repository to decide what applies where
+project root of a unit	project root of a unit	Project root of a unit, as Forge decides it (Unit::project_root crates/forge-model/src/units.rs:70)
+project rule binding	project rule binding	Project rule binding, as Forge decides it (spec item 07.14)
+public path of an item of forge-model	public surface of forge-model	forge-model's crate root and public items
+public surface of forge-model	public surface of forge-model	forge-model's crate root and public items
+published atom	ecosystems with publishing evidence	the ecosystems the repository shows evidence of publishing to (the published atom)
+range as written	range as written	Range as written, as Forge decides it (VersionRange::as_str crates/forge-core/src/version.rs:133)
+rank ordering and uniqueness of ecosystem entries	rank ordering and uniqueness of ecosystem entries	Rank ordering and uniqueness of ecosystem entries, as Forge decides it (spec item 03.35)
+ranked signal of a fact	ranked signal of a fact	Ranked signal of a fact, as Forge decides it (crates/forge-packs/src/model/ecosystem.rs:90)
+reader of no files	files of the user level	the (empty) file reader of the user level
+reason tree	reason tree	Reason tree, as Forge decides it (crates/forge-model/src/eval.rs:62)
+referenced name resolved at a condition site	referenced name resolved at a condition site	a referenced pack/rule/tool name resolved at a condition site
+referenced names resolved at a condition site	referenced name resolved at a condition site	a referenced pack/rule/tool name resolved at a condition site
+regex pattern compiled with its issue	regex pattern compiled with its load issue	a condition's regex compiled, with the load issue when it does not
+regex pattern compiled with its load issue	regex pattern compiled with its load issue	a condition's regex compiled, with the load issue when it does not
+related files of a file	related files of a file	Related files of a file, as Forge decides it (Check::related_of crates/forge-check/src/exec/files/related.rs:112)
+related: names a changed file declares named in related files	related: names a changed file declares named in related files	Related: names a changed file declares named in related files, as Forge decides it (related crates/forge-check/src/exec/files/related.rs:53)
+release range of a version span	version range from bounds	a release range built from a version span's bounds
+repo fact stable across times	repo fact stable across times	Repo fact stable across times, as Forge decides it (spec item 03.33)
+repo fact value of a unit	value of a fact in a unit	a fact's value in one unit, at a moment
+repository file list	repository files	the one list of repository files every site matches, read once per command
+repository files	repository files	the one list of repository files every site matches, read once per command
+repository files of a level	repository files	the one list of repository files every site matches, read once per command
+repository files read once	repository files	the one list of repository files every site matches, read once per command
+Repository files: the one list of files every site matches, the one glob reach rule, and the one place file content is r	repository files	the one list of repository files every site matches, read once per command
+repository root as resolution sees it	repository root of a unit view	the absolute repository root a unit view gives
+repository root of a unit view	repository root of a unit view	the absolute repository root a unit view gives
+request to pack code about its unit	data a unit's job is handed	the unit data (dependencies, facts, roles, listing) handed to pack code for a unit
+resolved version of a dependency	version of a dependency	a dependency's declared or resolved version
+role	role	Role, as Forge decides it (crates/forge-packs/src/model/support.rs:52)
+role change	role change	Role change, as Forge decides it (spec item 07.34)
+role defined regardless of activation	role defined regardless of activation	Role defined regardless of activation, as Forge decides it (spec item 03.49)
+role effective patterns	effective patterns of a role	each role's patterns from its tool-config parts that apply, else its default files, with part_of
+role markers	role markers	the closed list of markers a role carries
+role name	role name	Role name, as Forge decides it (EffectiveRole::name crates/forge-model/src/roles.rs:75)
+role notes	role notes	Role notes, as Forge decides it (EffectiveRole::notes crates/forge-model/src/roles.rs:90)
+role patterns as globs	scope as repository globs	a scope's or role's patterns rewritten as repository globs for a tool
+role set insert	role set insert	Role set insert, as Forge decides it (RoleSet::insert crates/forge-model/src/roles/index.rs:24)
+role set membership	role set membership	Role set membership, as Forge decides it (RoleSet::contains crates/forge-model/src/roles/index.rs:31)
+role's effective patterns as globs	scope as repository globs	a scope's or role's patterns rewritten as repository globs for a tool
+roles a rule's actions read, with files	roles a rule's actions read, with files	Roles a rule's actions read, with files, as Forge decides it (Check::roles_for crates/forge-check/src/run/unit_data.rs:86)
+roles carrying a marker	roles carrying a marker	Roles carrying a marker, as Forge decides it (Roles::marked crates/forge-model/src/roles.rs:140)
+roles compiled with no part_of cycle	no part_of cycle among roles	roles compiled with known part_of and no cycle
+roles compose only by part_of	role composition by part_of	a role's patterns with those of the roles part of it
+roles of a role set	roles of a role set	Roles of a role set, as Forge decides it (RoleSet::ones crates/forge-model/src/roles/index.rs:39)
+roles of a roles-only scope that hold no file here	roles of a roles-only scope that hold no file here	Roles of a roles-only scope that hold no file here, as Forge decides it (UnitScope::empty_roles crates/forge-model/src/plan/scope.rs:166)
+roles of every file	roles of every repository file	the role index: each repository file's roles, built once per command
+roles of every repository file	roles of every repository file	the role index: each repository file's roles, built once per command
+root unit	root unit	the repository's root unit and its id
+root unit id	root unit	the repository's root unit and its id
+rule activation by pack and when	rule activation by pack and when	Rule activation by pack and when, as Forge decides it (spec item 04.11)
+rule activation from a plan-time judgement	rule activation from a plan-time judgement	Rule activation from a plan-time judgement, as Forge decides it (spec item 03.9)
+rule binding nobody	whether a planned item binds someone here	whether an item is active and its binding's audience is not nobody
+rule run per unit	rule run per unit	Rule run per unit, as Forge decides it (spec item 08.25)
+rule scope compiled in a unit	a rule's scope in one unit	a rule's scope compiled in a unit: globs anchored at the unit, roles' files there
+rule selection of a check	whether --rules takes a rule	whether a check's rule selection takes a rule
+rule skipped by its run atoms	rule skipped by its run atoms	a rule whose run-time when does not hold is skipped with its unmet note
+rule when read at run time and its skip note	rule skipped by its run atoms	a rule whose run-time when does not hold is skipped with its unmet note
+run atom at a plan-time site rejected	whether an atom may be written at a site	whether an atom kind is allowed at a condition site and its time; rejected otherwise
+run atom at plan time	run atom at plan time	Run atom at plan time, as Forge decides it (spec item 03.5)
+run condition of a residual tree	run condition of a residual tree	Run condition of a residual tree, as Forge decides it (Condition::from_tree crates/forge-packs/src/model/condition.rs:121)
+run's tool download policy	run's tool download policy	Run's tool download policy, as Forge decides it (crates/forge-app/src/hook/runtime/checks.rs:52)
+run-time condition at a load site	run-time condition compiled at its site	a run-time condition built at its load site
+run-time condition compiled at its site	run-time condition compiled at its site	a run-time condition built at its load site
+run-time conditions of substitutes held in a unit	run-time conditions of substitutes held in a unit	Run-time conditions of substitutes held in a unit, as Forge decides it (substitutes_hold crates/forge-app/src/wiring.rs:254)
+run-time judge on this machine	run-time judge on this machine	Run-time judge on this machine, as Forge decides it (Plan::judge_at_run crates/forge-model/src/plan.rs:597)
+run-time marker	time a condition is judged at	plan time or run time (on this machine), as a type, marker or moment
+same findings across triggers	same findings across triggers	Same findings across triggers, as Forge decides it (crates/forge-check/src/run.rs:1)
+scope as repository globs for a tool	scope as repository globs	a scope's or role's patterns rewritten as repository globs for a tool
+scope by file globs and roles	scope by file globs and roles	Scope by file globs and roles, as Forge decides it (spec item 04.7)
+scope by language	scope by language	Scope by language, as Forge decides it (spec item 04.6)
+scope of scratch files	whether scratch files are judged	whether a rule's scope includes scratch files
+scope of unformatted files	formatter scopes left out of unformatted rules	an unformatted rule's scope in a unit leaves out each formatter rule's files there
+scope pattern as repository globs	scope as repository globs	a scope's or role's patterns rewritten as repository globs for a tool
+scope pattern in a unit	scope pattern in a unit	Scope pattern in a unit, as Forge decides it (ScopeEntry::of crates/forge-model/src/plan/scope.rs:38)
+seal of condition time types	time a condition is judged at	plan time or run time (on this machine), as a type, marker or moment
+seal of the condition site types	condition site	the closed set of places a condition is written and compiled
+semver range	semver range	a version range, parsed from its text
+semver version	semver version	a semver version, parsed from its text
+semver version of a text	semver version	a semver version, parsed from its text
+setup decided personal	setup decided personal	Setup decided personal, as Forge decides it (crates/forge-model/src/error.rs:24:None)
+shape of a condition	shape of a condition	Shape of a condition, as Forge decides it (spec item 03.1)
+sites a rules atom may be written at	sites the rules atom is allowed at	the condition sites where a `rules` atom may be written
+sites the rules atom is allowed at	sites the rules atom is allowed at	the condition sites where a `rules` atom may be written
+size_over test of a forbidden file	size_over test of a forbidden file	Size_over test of a forbidden file, as Forge decides it (Check::sized crates/forge-check/src/exec/files/forbidden.rs:97)
+something read that could not be used	what was read and could not be used	notes of things read from the repository that could not be used
+span miss of a tool in a unit	units where a tool is outside its span	the units where a tool's version is outside its tool file's span, taken out of a placement
+stand-in enforcement	stand-in enforcement	Stand-in enforcement, as Forge decides it (spec item 04.42)
+state of a pack	state of a pack	a pack's activation state (active where, inactive why)
+state of an enforcement in a unit	state of an enforcement in a unit	whether an enforcement is in effect in a unit, its codes and why not
+state of one pack	state of a pack	a pack's activation state (active where, inactive why)
+step an item goes through	step an item of a role config goes through	a step a role config value's items go through
+strict manifest parse failure	manifest that does not parse	a manifest that cannot be read or parsed, and the failure
+switched-off codes in a unit	codes an active pack switches off	the tool codes active packs' tool_off entries switch off, per unit
+templates filled from one source	templates filled from one source	Templates filled from one source, as Forge decides it (filled crates/forge-model/src/roles/parts.rs:90)
+test a key atom asks	test a key atom asks	Test a key atom asks, as Forge decides it (crates/forge-packs/src/model/condition.rs:187)
+text of a file read once per command	text of a repository file	a repository file's text, read once per command
+text of a repository file, traced	text of a repository file	a repository file's text, read once per command
+text of an atom key	atom key as written	the key word of an atom kind as written in a condition
+The compiled Plan: for one level and one repository, where every pack, rule, policy, norm, capability, setup and tool sw	compiled plan	for one level and repository, where every pack, rule, policy, norm, capability, setup and tool switch applies
+The files the plan's conditions read: the globs of every plan-time `files`, `sources`, `content` and `key` atom of a pac	globs the conditions read	the globs of every plan-time files/sources/content/key atom, the plan's file inputs
+the one condition evaluator	the one condition evaluator	the Judge: Kleene evaluation of conditions recorded as verdicts with reasons
+The one condition evaluator: Kleene logic over Truth, each evaluation recorded as a Verdict whose Reason tree says, for	the one condition evaluator	the Judge: Kleene evaluation of conditions recorded as verdicts with reasons
+the root unit id	root unit	the repository's root unit and its id
+The run policy and the phase traits: every power a run has follows from its trigger through one table, and every differe	run policy of a trigger	every power a run has, from its trigger through one table
+this machine	this machine	the machine run-time atoms read, with the units' environments
+this machine for run-time conditions	this machine	the machine run-time atoms read, with the units' environments
+this machine with units' environments	this machine	the machine run-time atoms read, with the units' environments
+three-valued truth	three-valued truth	Kleene truth: true, false, unknown
+three-valued truth of a condition	three-valued truth	Kleene truth: true, false, unknown
+time a condition is judged at	time a condition is judged at	plan time or run time (on this machine), as a type, marker or moment
+time an atom is judged at	time an atom is judged at	whether an atom kind is judged at plan time or only at run time
+time of a condition site	time of a condition site	Time of a condition site, as Forge decides it (Site::time crates/forge-packs/src/model/condition.rs:434)
+tool enforcement in effect	whether an enforcement is in effect in a unit	whether an enforcement of an active rule takes effect in a unit
+tool of a rule's lint run	tool of a rule's lint run	Tool of a rule's lint run, as Forge decides it (scratch_lint_tool crates/forge-check/src/run/plan.rs:141)
+tool table's answer to configured	whether a tool is configured for a unit	whether a tool's config is found for a unit (the configured atom's port)
+tool version from text	semver version	a semver version, parsed from its text
+tool_off entries of active packs	codes an active pack switches off	the tool codes active packs' tool_off entries switch off, per unit
+tools whose package a unit declares	whether a unit depends on a tool's package	whether a unit declares one of a tool's packages (in a range)
+tools whose type service a rule in a unit needs	tools whose type service a rule needs	the tools whose type service a rule (in a unit) needs
+tools whose type service a rule needs	tools whose type service a rule needs	the tools whose type service a rule (in a unit) needs
+tools-configured answer	whether a tool is configured for a unit	whether a tool's config is found for a unit (the configured atom's port)
+tree of a condition	condition tree node	a node (all/any/not/atom leaf) of a condition tree
+trees of an all/any list	condition tree from a wire condition	the condition tree compiled from a wire condition and its all/any lists
+truth and observation of an atom	truth and observation of an atom	an atom's truth with what it observed
+truth of a boolean	truth of a boolean	Truth of a boolean, as Forge decides it (Truth::of crates/forge-model/src/eval.rs:44)
+truth of a dep atom	truth of a dep atom	Truth of a dep atom, as Forge decides it (Judge::dep crates/forge-model/src/eval/atoms.rs:125)
+truth of a found/not found atom	truth of a found/not found atom	Truth of a found/not found atom, as Forge decides it (found crates/forge-model/src/eval/atoms.rs:245)
+truth of a key atom	truth of a key atom	Truth of a key atom, as Forge decides it (Judge::key crates/forge-model/src/eval/atoms.rs:184)
+truth of a packs/rules/configured atom	truth of a packs/rules/configured atom	Truth of a packs/rules/configured atom, as Forge decides it (active_in crates/forge-model/src/eval/atoms.rs:221)
+truth of a roles atom	truth of a roles atom	Truth of a roles atom, as Forge decides it (Judge::roles crates/forge-model/src/eval/atoms.rs:150)
+truth of an env atom	truth of an env atom	Truth of an env atom, as Forge decides it (env crates/forge-model/src/eval/atoms.rs:250)
+truth with what was seen	truth with what was seen	Truth with what was seen, as Forge decides it (hit crates/forge-model/src/eval/atoms.rs:230)
+undecided item	undecided item	Undecided item, as Forge decides it (spec item 07.12)
+undeclared directory under a workspace	undeclared directory under a workspace	Undeclared directory under a workspace, as Forge decides it (spec item 03.20)
+unit as resolution sees it	unit view for tool resolution	a unit as forge-tools sees it (root, dir, environments, declares, holds)
+unit as tool resolution sees it	unit view for tool resolution	a unit as forge-tools sees it (root, dir, environments, declares, holds)
+unit at a directory	unit holding a path	the unit a repository path or directory belongs to: the deepest workspace package holding it, else the root
+unit depends on one of a tool's packages in a range	whether a unit depends on a tool's package	whether a unit declares one of a tool's packages (in a range)
+unit directories of a placement	unit directories of a where	the unit directories of a Where (where an item is active), as strings
+unit directories with their project roots	unit directories with their project roots	Unit directories with their project roots, as Forge decides it (unit_dirs crates/forge-model/src/units.rs:181)
+unit directory	unit directory	a unit's repository-relative directory ("" for the root)
+unit directory as resolution sees it	unit directory	a unit's repository-relative directory ("" for the root)
+unit holding a directory	unit holding a path	the unit a repository path or directory belongs to: the deepest workspace package holding it, else the root
+unit holding a path	unit holding a path	the unit a repository path or directory belongs to: the deepest workspace package holding it, else the root
+unit holding a path (deepest)	unit holding a path	the unit a repository path or directory belongs to: the deepest workspace package holding it, else the root
+unit holding a repository path	unit holding a path	the unit a repository path or directory belongs to: the deepest workspace package holding it, else the root
+unit holding a unit's directory	parent unit	the unit holding a unit's directory one level up
+unit id	unit id	the id of a unit
+unit kind	unit kind	what a unit is: root, project of its own, or member of a project root's workspace
+unit of a compiled scope	unit of a compiled scope	Unit of a compiled scope, as Forge decides it (crates/forge-model/src/plan/scope.rs:117)
+unit of a directory	unit whose directory is a directory	the unit whose directory is exactly the given one, if any
+unit of a directory, else the root	unit holding a path	the unit a repository path or directory belongs to: the deepest workspace package holding it, else the root
+unit of a setup's directory	unit holding a path	the unit a repository path or directory belongs to: the deepest workspace package holding it, else the root
+unit publishes a library	whether a unit publishes a library	whether a unit publishes a library to an ecosystem (application or library)
+unit view at a directory	unit holding a path	the unit a repository path or directory belongs to: the deepest workspace package holding it, else the root
+unit's dependency on a named package	whether a unit depends on a package	whether a unit declares a named package of an ecosystem
+unit's dependency on a tool's package	whether a unit depends on a tool's package	whether a unit declares one of a tool's packages (in a range)
+unit's own files	unit's own files	Unit's own files, as Forge decides it (Unit::files crates/forge-model/src/units.rs:79)
+units	every unit	the units of the repository, root first
+units an atom looks in	places an atom looks in	the units/places an atom looks in (unit, project root, root), default the unit
+units an item applies in from its condition	units where a condition places something	the units where a condition is not false (true or unknown), under the parent's units
+units and languages whose type service judges files	units and languages whose type service judges files	Units and languages whose type service judges files, as Forge decides it (crates/forge-app/src/hook/runtime/types.rs:166)
+units as forge-tools sees them	unit views of a repository	every unit as forge-tools sees them
+units in both wheres	units in both wheres	Units in both wheres, as Forge decides it (Where::intersect crates/forge-model/src/units.rs:323)
+units of a repository	units of a repository	the units discovered from the repository's manifests and workspace declarations
+units of a repository with no package	units of a repository with no package	Units of a repository with no package, as Forge decides it (Units::root_only crates/forge-model/src/units.rs:144)
+units of a unit's project	units of a unit's project	Units of a unit's project, as Forge decides it (Check::project_units crates/forge-check/src/run/unit_data.rs:61)
+units of a where	units of a where	Units of a where, as Forge decides it (Where::units crates/forge-model/src/units.rs:343)
+units of a where not in another	units of a where not in another	Units of a where not in another, as Forge decides it (Where::minus crates/forge-model/src/units.rs:334)
+units something applies in	where something applies	the units something applies in (a Where), built from the units a condition held in
+units the project configures each named tool for	units the project configures each named tool for	Units the project configures each named tool for, as Forge decides it (configured_tools crates/forge-model/src/plan.rs:775)
+units where a catalogue is active	units where a catalogue is active	Units where a catalogue is active, as Forge decides it (Here::active_in crates/forge-app/src/catalogue.rs:40)
+units where a condition holds	units where a condition holds	Units where a condition holds, as Forge decides it (PerUnit::holding crates/forge-model/src/eval.rs:415)
+units where a condition is not false	units where a condition places something	the units where a condition is not false (true or unknown), under the parent's units
+units where a condition places something	units where a condition places something	the units where a condition is not false (true or unknown), under the parent's units
+units where a condition places something under its parent	units where a condition places something	the units where a condition is not false (true or unknown), under the parent's units
+units where a pack is active	where a pack is active	the units where each pack is active and why, computed once per plan
+units where an item is active	where an item applies	an item's placement: the units it is active in, how its condition placed it, what replaces it
+units where an item is active as unit directories	unit directories of a where	the unit directories of a Where (where an item is active), as strings
+Units: the repository's root and its workspace packages, each with its project root and its own files; and Where, the un	units of a repository	the units discovered from the repository's manifests and workspace declarations
+unknown part_of or cycle rejected	no part_of cycle among roles	roles compiled with known part_of and no cycle
+unmet without run-time when	rule skipped by its run atoms	a rule whose run-time when does not hold is skipped with its unmet note
+unreadable version satisfies every range	unreadable version satisfies every range	Unreadable version satisfies every range, as Forge decides it (spec item 03.26)
+unstaged edits left behind	unstaged edits left behind	Unstaged edits left behind, as Forge decides it (crates/forge-check/src/error.rs:37:None)
+value a config part's source gives	value a config part's source gives	the file a role config part reads and the items each of its values takes from it
+value of a fact in a unit	value of a fact in a unit	a fact's value in one unit, at a moment
+value of an environment variable	value of an environment variable	an environment variable's value as a run atom reads it
+values a fact can take	values a fact can take	Values a fact can take, as Forge decides it (Fact::values crates/forge-packs/src/model/ecosystem.rs:66)
+values a read entry hands its form	what a form reads	the inputs a read entry hands its ecosystem form code
+values read by name	values read by name	Values read by name, as Forge decides it (crates/forge-model/src/roles/parts.rs:20)
+values, needs and templates against one source	values, needs and templates against one source	Values, needs and templates against one source, as Forge decides it (apply_values crates/forge-model/src/roles/parts.rs:168)
+vendored directories	vendored directories	the repository's vendored directories and whether a directory is one
+vendored directories set	vendored directories	the repository's vendored directories and whether a directory is one
+verdict at the root else the first	verdict at the root else the first	Verdict at the root else the first, as Forge decides it (PerUnit::first crates/forge-model/src/eval.rs:427)
+verdict in one unit	verdict in one unit	Verdict in one unit, as Forge decides it (PerUnit::of crates/forge-model/src/eval.rs:422)
+verdict of a condition in a unit	verdict of a condition in a unit	the Kleene verdict of a condition (node by node) in one unit
+verdict of an item's condition in a unit	verdict of an item's condition in a unit	Verdict of an item's condition in a unit, as Forge decides it (Placement::verdict crates/forge-model/src/plan.rs:91)
+verdicts of a condition per unit	verdicts of a condition per unit	a condition's verdict in each unit, with whether a root hold spreads
+verdicts of a condition per unit and whether root holding spreads	verdicts of a condition per unit	a condition's verdict in each unit, with whether a root hold spreads
+version a declaration gives	version of a dependency	a dependency's declared or resolved version
+version as text	version as text	Version as text, as Forge decides it (Version::serialize crates/forge-core/src/version.rs:67)
+version coerced from a text	version coerced from a text	Version coerced from a text, as Forge decides it (Version::coerce crates/forge-core/src/version.rs:33)
+version of a declaration without a lock	lowest version of a range	the lowest version a range names, used for a declaration without a lock
+version of a dependency	version of a dependency	a dependency's declared or resolved version
+version range from bounds	version range from bounds	a release range built from a version span's bounds
+version range of a dep atom	version range of a dep atom	Version range of a dep atom, as Forge decides it (range crates/forge-packs/src/load/cond.rs:165)
+version range of a text	semver range	a version range, parsed from its text
+version range suffix text	version range suffix text	Version range suffix text, as Forge decides it (range crates/forge-app/src/report/sources/mod.rs:73)
+versions a project root's locks resolve	versions a project root's locks resolve	the lock entries of a project root that a unit's versions come from
+wait for a manager's environment answer	wait for a manager's environment answer	Wait for a manager's environment answer, as Forge decides it
+what a fact signal gives	what a fact signal gives	What a fact signal gives, as Forge decides it (crates/forge-packs/src/model/ecosystem.rs:81)
+what a form reads	what a form reads	the inputs a read entry hands its ecosystem form code
+what a glob is anchored at	what a glob is anchored at	the base a role/scope glob is matched against
+what a key atom found	what a key atom found	What a key atom found, as Forge decides it (crates/forge-model/src/eval.rs:169)
+what a named dependency source declares in a unit	what a named dependency source declares in a unit	What a named dependency source declares in a unit, as Forge decides it (UnitDeps::of_source crates/forge-model/src/deps.rs:118)
+what a part reads from a source	what a part reads from a source	What a part reads from a source, as Forge decides it (crates/forge-model/src/roles/parts.rs:161)
+what a read path is relative to	what a read path is relative to	What a read path is relative to, as Forge decides it (crates/forge-packs/src/model/role_config.rs:169)
+what a role pattern is relative to	what a glob is anchored at	the base a role/scope glob is matched against
+what a role's files are for the engine	what a role's files are for the engine	What a role's files are for the engine, as Forge decides it (crates/forge-packs/src/model/support.rs:29)
+what a unit is	unit kind	what a unit is: root, project of its own, or member of a project root's workspace
+what an action needs of its unit	what an action needs of its unit	What an action needs of its unit, as Forge decides it (crates/forge-check/src/exec/mod.rs:154)
+what an atom observed	what an atom observed	What an atom observed, as Forge decides it (crates/forge-model/src/eval.rs:110)
+what an enforcement kind runs	work of an enforcement	what an enforcement kind runs
+what an invalid item does	what an invalid item does	What an invalid item does, as Forge decides it (crates/forge-packs/src/model/role_config.rs:179)
+What each atom observes: the project's files and dependencies, the plan state, the facts and, at run time, the machine	truth and observation of an atom	an atom's truth with what it observed
+What forge-model reads from outside, as ports the caller builds once (at the edge, with the World) and passes in:  - Rea	what forge-model reads from outside	the ports forge-model's caller builds once at the edge
+what forge.yaml says of an item	what forge.yaml says of an item	What forge.yaml says of an item, as Forge decides it (crates/forge-model/src/decisions.rs:17)
+what the personal file says of an item	what the personal file says of an item	What the personal file says of an item, as Forge decides it (crates/forge-model/src/decisions.rs:35)
+what was read and could not be used	what was read and could not be used	notes of things read from the repository that could not be used
+when a condition atom is judged	time an atom is judged at	whether an atom kind is judged at plan time or only at run time
+when a condition is judged	time a condition is judged at	plan time or run time (on this machine), as a type, marker or moment
+where a condition is compiled	condition site	the closed set of places a condition is written and compiled
+where a dependency version came from	where a dependency version came from	Where a dependency version came from, as Forge decides it (crates/forge-model/src/deps.rs:75)
+where a role config part reads	where a role config part reads	the place a role config part reads its source from
+where a role part reads	where a role config part reads	the place a role config part reads its source from
+where a role pattern comes from	where a role pattern comes from	Where a role pattern comes from, as Forge decides it (crates/forge-model/src/roles.rs:28)
+where a tool is configured (pack activation condition)	where a tool is configured (pack activation condition)	Where a tool is configured (pack activation condition), as Forge decides it (packs/python/import-linter/tools/lint-imports.yaml:37-40 config.locations (owner))
+where an atom is looked for	places an atom looks in	the units/places an atom looks in (unit, project root, root), default the unit
+where an item applies	where an item applies	an item's placement: the units it is active in, how its condition placed it, what replaces it
+where an item is active, as unit dirs	unit directories of a where	the unit directories of a Where (where an item is active), as strings
+where an owner's items may be	where an owner's items may be	Where an owner's items may be, as Forge decides it (Placer::owner_at crates/forge-model/src/plan.rs:632)
+where each pack is active	where a pack is active	the units where each pack is active and why, computed once per plan
+where from the units a condition held in	where something applies	the units something applies in (a Where), built from the units a condition held in
+whether --rules takes a rule	whether --rules takes a rule	whether a check's rule selection takes a rule
+whether a changed file's change counts	whether a changed file's change counts	whether a changed file differs from its base in a counted way
+whether a changed file's change counts (compare)	whether a changed file's change counts	whether a changed file differs from its base in a counted way
+whether a condition is the absent when	absent condition	the when that is absent, which always holds, and the test for it
+whether a declaration names a directory	whether a declaration names a directory	Whether a declaration names a directory, as Forge decides it (Declared::names crates/forge-model/src/units.rs:254)
+whether a deferred condition holds on this machine	whether a run-time condition holds in a unit	whether a condition left to the run (a rule's gate, a substitute's when) holds in a unit on this machine
+whether a dependency is certainly in a range	whether a dependency is certainly in a range	Whether a dependency is certainly in a range, as Forge decides it (Dependency::within crates/forge-model/src/deps.rs:50)
+whether a dependency may be in a range	whether a dependency may be in a range	Whether a dependency may be in a range, as Forge decides it (Dependency::may_be crates/forge-model/src/deps.rs:65)
+whether a directory is vendored	vendored directories	the repository's vendored directories and whether a directory is one
+whether a domain file is a forbidden candidate	whether a domain file is a forbidden candidate	Whether a domain file is a forbidden candidate, as Forge decides it (Check::candidate crates/forge-check/src/exec/files/forbidden.rs:90)
+whether a fact is a machine fact	whether a fact is a machine fact	whether a fact is read on this machine (run time) rather than from the repository
+whether a fact is read on this machine	whether a fact is a machine fact	whether a fact is read on this machine (run time) rather than from the repository
+whether a file has a marked role	whether a path is a file of a marked role	whether a path is a file of a role carrying a marker (e.g. tests)
+whether a file has a role	whether a path has a role	whether a repository path is a file of a role here
+whether a file is an OpenAPI/Swagger document	whether a file is an OpenAPI/Swagger document	Whether a file is an OpenAPI/Swagger document, as Forge decides it (is_spec crates/forge-extensions/src/openapi/specs.rs:62)
+whether a file is of a declared role	whether a path has a role	whether a repository path is a file of a role here
+whether a finding's path is in its rule's scope	whether a rule judges a path	whether a path is in a rule's scope in a unit
+whether a job is due	whether a job is due	whether an enforcement's job is due (files present, mode)
+whether a key's value passes a test	whether a key's value passes a test	Whether a key's value passes a test, as Forge decides it (key_test crates/forge-model/src/eval/atoms.rs:209)
+whether a mention is established	whether a mention is established	Whether a mention is established, as Forge decides it (Check::established crates/forge-check/src/exec/files/related.rs:141)
+whether a need's roles hold nothing here	whether a need's roles hold nothing here	Whether a need's roles hold nothing here, as Forge decides it (unheld_role crates/forge-check/src/exec/files/pair.rs:51)
+whether a pack is active in a unit	whether a pack is active in a unit	Whether a pack is active in a unit, as Forge decides it (Activation::is_active crates/forge-model/src/activation.rs:99)
+whether a path has a role	whether a path has a role	whether a repository path is a file of a role here
+whether a path has a role here	whether a path has a role	whether a repository path is a file of a role here
+whether a path is a file of a marked role	whether a path is a file of a marked role	whether a path is a file of a role carrying a marker (e.g. tests)
+whether a path is a file of a role	whether a path has a role	whether a repository path is a file of a role here
+whether a path is a repository file	whether a path is a repository file	Whether a path is a repository file, as Forge decides it (RepoFiles::contains crates/forge-model/src/files.rs:86)
+whether a path is excluded from collection	whether a path is excluded from collection	whether an edited path is never collected for checks
+whether a path is in a set	whether a path is in a set	Whether a path is in a set, as Forge decides it (Sel::has crates/forge-check/src/exec/files/sets.rs:204)
+whether a path is in a tests-marked role	whether a path is a file of a marked role	whether a path is a file of a role carrying a marker (e.g. tests)
+whether a path is in the forbidden set	whether a path is in the forbidden set	Whether a path is in the forbidden set, as Forge decides it (Check::has crates/forge-check/src/exec/files/forbidden.rs:53)
+whether a path is in the unit	whether a path is in the unit	Whether a path is in the unit, as Forge decides it (crates/forge-check/src/exec/keys/tree.rs:97)
+whether a path is never collected after an edit	whether a path is excluded from collection	whether an edited path is never collected for checks
+whether a path matches a file-pattern list	whether a path matches a file-pattern list	include/exclude match of a path against a glob list (in a unit)
+whether a path matches a file-pattern list in a unit	whether a path matches a file-pattern list	include/exclude match of a path against a glob list (in a unit)
+whether a pattern enforcement counts deleted files	whether a pattern enforcement counts deleted files	Whether a pattern enforcement counts deleted files, as Forge decides it (crates/forge-check/src/run/jobs.rs:141)
+whether a plan item is active	whether an item is active somewhere	whether a planned item's placement is active in any unit
+whether a planned item binds someone here	whether a planned item binds someone here	whether an item is active and its binding's audience is not nobody
+whether a pyproject names a published project	whether a unit publishes a library	whether a unit publishes a library to an ecosystem (application or library)
+whether a Python unit is a published library	whether a unit publishes a library	whether a unit publishes a library to an ecosystem (application or library)
+whether a range is within another	whether a range is within another	Whether a range is within another, as Forge decides it (VersionRange::within crates/forge-core/src/version.rs:123)
+whether a role holds no file	whether a role holds no file	whether a role holds no file here
+whether a role holds no file here	whether a role holds no file	whether a role holds no file here
+whether a role's patterns name something here	whether a role's patterns name something here	Whether a role's patterns name something here, as Forge decides it (Tree::role_named crates/forge-check/src/exec/files.rs:131)
+whether a rule judges a path	whether a rule judges a path	whether a path is in a rule's scope in a unit
+whether a rule judges a path in a unit	whether a rule judges a path	whether a path is in a rule's scope in a unit
+whether a rule reads unit data	whether a rule reads unit data	Whether a rule reads unit data, as Forge decides it (needs_unit_data crates/forge-check/src/run/unit_data.rs:135)
+whether a rule runs lint-only	whether a rule runs lint-only	whether a rule runs only its lint runs (scratch run)
+whether a rule runs lint-only (scratch run)	whether a rule runs lint-only	whether a rule runs only its lint runs (scratch run)
+whether a rule's deferred condition holds in a unit	whether a run-time condition holds in a unit	whether a condition left to the run (a rule's gate, a substitute's when) holds in a unit on this machine
+whether a rule's when is left to run time	whether a rule's when is left to run time	Whether a rule's when is left to run time, as Forge decides it (crates/forge-model/src/plan.rs:101)
+whether a run skips an advice rule	whether a run skips an advice rule	Whether a run skips an advice rule, as Forge decides it (advice_skipped crates/forge-check/src/run/plan.rs:120)
+whether a run-time condition holds in a unit	whether a run-time condition holds in a unit	whether a condition left to the run (a rule's gate, a substitute's when) holds in a unit on this machine
+whether a scope pattern matches a path	whether a scope pattern matches a path	Whether a scope pattern matches a path, as Forge decides it (ScopeEntry::matches crates/forge-model/src/plan/scope.rs:58)
+whether a set's globs hold anything	whether a set's globs hold anything	Whether a set's globs hold anything, as Forge decides it (Sel::holds_any crates/forge-check/src/exec/files/sets.rs:199)
+whether a setup is decided off	whether a setup is decided off	whether a setup's decision is off
+whether a setup is off	whether a setup is decided off	whether a setup's decision is off
+whether a setup is proposed	whether a setup is proposed	Whether a setup is proposed, as Forge decides it (Binding::proposes crates/forge-model/src/decisions.rs:78)
+whether a tool is configured for a unit	whether a tool is configured for a unit	whether a tool's config is found for a unit (the configured atom's port)
+whether a unit declares a package	whether a unit depends on a package	whether a unit declares a named package of an ecosystem
+whether a unit declares a tool	whether a unit depends on a tool's package	whether a unit declares one of a tool's packages (in a range)
+whether a unit declares a tool's package	whether a unit depends on a tool's package	whether a unit declares one of a tool's packages (in a range)
+whether a unit depends on a package	whether a unit depends on a package	whether a unit declares a named package of an ecosystem
+whether a unit has an environment here	whether a unit has an environment	whether a unit has an environment of an ecosystem on this machine
+whether a unit has an environment of an ecosystem	whether a unit has an environment	whether a unit has an environment of an ecosystem on this machine
+whether a unit is in a where	whether a unit is in a where	Whether a unit is in a where, as Forge decides it (Where::contains crates/forge-model/src/units.rs:315)
+whether a unit is of a kind	whether a unit is of a kind	Whether a unit is of a kind, as Forge decides it (unit_is crates/forge-model/src/eval/atoms.rs:236)
+whether a unit path is safe	whether a unit path is safe	Whether a unit path is safe, as Forge decides it (is_safe crates/forge-model/src/units.rs:236)
+whether a unit publishes a library	whether a unit publishes a library	whether a unit publishes a library to an ecosystem (application or library)
+whether a unit publishes a library to an ecosystem	whether a unit publishes a library	whether a unit publishes a library to an ecosystem (application or library)
+whether a unit publishes a Python library	whether a unit publishes a library	whether a unit publishes a library to an ecosystem (application or library)
+whether a unit-relative name is one of a source's manifests	whether a name is one of a source's manifests	whether a unit-relative file is a manifest of a dependency source
+whether a verdict holds	whether a verdict holds	Whether a verdict holds, as Forge decides it (Verdict::holds crates/forge-model/src/eval.rs:82)
+whether a version is in a range	whether a version is in a range	Whether a version is in a range, as Forge decides it (VersionRange::contains crates/forge-core/src/version.rs:109)
+whether a YAML file is a Kubernetes manifest	whether a YAML file is a Kubernetes manifest	Whether a YAML file is a Kubernetes manifest, as Forge decides it (crates/forge-extensions/src/kubernetes/manifests.rs:105)
+whether an atom kind may be written at a site	whether an atom may be written at a site	whether an atom kind is allowed at a condition site and its time; rejected otherwise
+whether an enforcement is in effect here	whether an enforcement is in effect in a unit	whether an enforcement of an active rule takes effect in a unit
+whether an enforcement is in effect in a unit	whether an enforcement is in effect in a unit	whether an enforcement of an active rule takes effect in a unit
+whether an item binds the project	whether an item binds the project	Whether an item binds the project, as Forge decides it (Binding::binds_project crates/forge-model/src/decisions.rs:73)
+whether an item is active somewhere	whether an item is active somewhere	whether a planned item's placement is active in any unit
+whether an item's condition is not false in a unit	whether an item's condition is not false in a unit	Whether an item's condition is not false in a unit, as Forge decides it (Placement::holds_in crates/forge-model/src/plan.rs:86)
+whether every need holds for a group	whether every need holds for a group	Whether every need holds for a group, as Forge decides it (needs_hold crates/forge-check/src/exec/files/pair.rs:75)
+whether one need holds for a group	whether one need holds for a group	Whether one need holds for a group, as Forge decides it (need crates/forge-check/src/exec/files/pair.rs:86)
+whether scratch files are judged	whether scratch files are judged	whether a rule's scope includes scratch files
+whether the project configures a tool	whether the project configures a tool	whether the project (not only defaults) configures a tool
+whether the related check judges a file	whether the related check judges a file	Whether the related check judges a file, as Forge decides it (Check::in_set crates/forge-check/src/exec/files/related.rs:100)
+whether two ranges overlap	whether two ranges overlap	Whether two ranges overlap, as Forge decides it (VersionRange::allows_any crates/forge-core/src/version.rs:128)
+whether two role sets meet	whether two role sets meet	Whether two role sets meet, as Forge decides it (RoleSet::meets crates/forge-model/src/roles/index.rs:35)
+Which repository files each role holds: computed once per role definition, kept between commands, and read by every site	files of a role	the repository files a role holds, indexed once per role definition
+who an item binds	binding of an item	what forge.yaml and the personal file decide an item binds
+whom an item binds	audience of an item	whom an item binds: project, personal, nobody
+whose dependencies a dep atom reads	whose dependencies a dep atom reads	Whose dependencies a dep atom reads, as Forge decides it (crates/forge-packs/src/model/condition.rs:215)
+whose value a fact is	why a fact has its value	the cause of a fact's value and whose value it is
+why a fact has its value	why a fact has its value	the cause of a fact's value and whose value it is
+why a pack is active	why a pack is active	Why a pack is active, as Forge decides it (crates/forge-model/src/activation.rs:18)
+why a pack is inactive	why a pack is inactive	Why a pack is inactive, as Forge decides it (crates/forge-model/src/activation.rs:31)
+why an enforcement is not in effect	why an enforcement is not in effect	the reason an enforcement is not in effect in a unit
+why an item is active nowhere	why an item is active nowhere	Why an item is active nowhere, as Forge decides it (crates/forge-model/src/plan.rs:48)
+why project facts could not be read	why project facts could not be read	forge-model's typed failures to read project facts
+work of an enforcement	work of an enforcement	what an enforcement kind runs
+workspace a project root declares	workspace a project root declares	the workspace packages a project root's manifest declares
+workspace declaration	workspace a project root declares	the workspace packages a project root's manifest declares
+written word of a unit kind	written word of a unit kind	Written word of a unit kind, as Forge decides it (crates/forge-packs/src/model/values.rs:162)

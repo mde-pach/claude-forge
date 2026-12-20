@@ -1,0 +1,605 @@
+forge-app/src/check.rs:204 | Checker::servers | project's servers from a checker | glue |  |  | 
+forge-app/src/check.rs:217 | Checker::start_types | starting type services | delegate |  |  | 
+forge-app/src/hook/cache.rs:66 | Refusal | refusal of a server's tools | copy | forge-packs/src/model/tool_serve.rs:376 |  | 
+forge-app/src/hook/cache.rs:75 | Server | server as the hooks see it | copy | forge-apply/src/desired/mod.rs:44 |  | read/edit lists duplicate forge-apply ServerTools
+forge-app/src/hook/cache.rs:101 | ServerTool | how a server's tool counts | owner |  |  | 
+forge-app/src/hook/cache.rs:178 | SessionPlan::server_paths | paths a server tool call names | owner |  |  | keys from serve.mcp.paths
+forge-app/src/hook/cache.rs:188 | SessionPlan::server_tool | kind of a server's tool | owner | forge-apply/src/desired/mod.rs:44,forge-app/src/host/mod.rs:50 | DUP | read/edit/refused lists kept a second time beside forge-apply's ServerTools
+forge-app/src/hook/cache.rs:317 | server_of | hooks' view of a tool's serve.mcp | local | forge-services/src/mcp/mod.rs:65,forge-app/src/servers.rs:388 |  | serializable projection of McpServe
+forge-app/src/hook/decide/mod.rs:201 | TypeAnswer | type service answer after an edit | owner |  |  | 
+forge-app/src/hook/decide/mod.rs:289 | TypesEffect | what the type service is told | owner |  |  | 
+forge-app/src/hook/decide/mod.rs:407 | Ctx::server_tool | kind of a server tool call | delegate | forge-app/src/hook/cache.rs:188 | ERR | plan failure becomes Other
+forge-app/src/hook/decide/mod.rs:416 | Ctx::server_paths | paths a server tool call names | delegate | forge-app/src/hook/cache.rs:178 | ERR | plan failure becomes no paths: internals refusal then misses them
+forge-app/src/hook/runtime/mod.rs:372 | Live::type_errors | type errors port | delegate |  |  | 
+forge-app/src/hook/runtime/types.rs:30 | HOOK_WAITS | hook waits on the type service | owner | forge-services/src/policy.rs:55 |  | numbers outside the waits/budgets tables
+forge-app/src/hook/runtime/types.rs:36 | Service | type service of a unit | local |  |  | 
+forge-app/src/hook/runtime/types.rs:42 | Service::of | type service of a unit | copy | forge-services/src/types/running.rs:29,forge-app/src/types.rs:17,forge-app/src/pack/judge.rs:90 | DUP | Place::of + TypesClient::new repeated
+forge-app/src/hook/runtime/types.rs:52 | tell | type service told of the session | owner |  | ERR | load/changed/unregister results ignored; first unit that fails to start stops the rest (return)
+forge-app/src/hook/runtime/types.rs:91 | start | type service started and registered | copy | forge-services/src/start.rs:163 | DUP,DR10 | own start lifecycle: no fingerprint check, no supervision record
+forge-app/src/hook/runtime/types.rs:131 | service_language | language a type-service tool serves | copy | forge-check/src/run/jobs.rs:160,forge-packs/src/model/support.rs:475 | DUP | 
+forge-app/src/hook/runtime/types.rs:166 | asked | units and languages whose type service judges files | copy | forge-model/src/plan.rs:239,forge-model/src/plan.rs:521 | DUP,DR2 | own typecheck-phase test; ignores served_tools and ast-grep type asks
+forge-app/src/hook/runtime/types.rs:198 | errors | new type errors after an edit | owner |  |  | 
+forge-app/src/pack/judge.rs:31 | TYPES_LOADED_WAIT | wait for a case type service to load | owner |  |  | bare policy number outside forge_services::policy
+forge-app/src/pack/judge.rs:86 | RuleCases::types_socket | type service socket of a case repository | delegate | forge-services/src/server.rs:83 |  | 
+forge-app/src/pack/judge.rs:94 | RuleCases::wait_loaded | wait while a case's type service loads | local |  | LIT | 500 ms poll and TYPES_LOADED_WAIT bare, not in forge_services::policy::WAITS
+forge-app/src/pack/judge.rs:134 | RuleCases::tell_changed | changed case files told to the type service | local |  | ERR | changed() error ignored
+forge-app/src/pack/mod.rs:140 | Started | type services a pack test started | owner |  |  | gate RwLock<bool>: true = closed
+forge-app/src/pack/project.rs:123 | RuleCases::type_project | type service test project of a case | owner | forge-model/src/plan.rs:239 | SIZE,DUP | 58 lines; plan.type_tools also counts served tools, this only the language's types tool
+forge-app/src/pack/test.rs:136 | Started::starting | type services start unless closing | local |  | ERR | poisoned gate -> None
+forge-app/src/pack/test.rs:152 | Started::closed | whether the pack test is closing | local |  |  | 
+forge-app/src/pack/test.rs:156 | Started::stop | one case repository's type service stopped | local |  | ERR | stop error ignored
+forge-app/src/pack/test.rs:164 | Started::close | every started type service stopped | local |  | ERR | 
+forge-app/src/pack/test.rs:176 | Started::drop | started services closed on drop | glue |  |  | 
+forge-app/src/report/sources/machine.rs:167 | Sources::servers | servers a project uses and their state | owner | forge-services/src/mcp/mod.rs:35 | DUP,ERR | invents 'the {m} MCP server' label instead of serve.mcp.label; unparseable name or Place error skips the server
+forge-app/src/servers.rs:42 | serve | forge serve command | glue |  |  | 
+forge-app/src/servers.rs:52 | FromProject | servers read from the project when asked | owner |  |  | 
+forge-app/src/servers.rs:59 | FromProject::with | project's servers prepared when asked | glue |  |  | 
+forge-app/src/servers.rs:71 | FromProject::types | type service configs of units | owner |  |  | 
+forge-app/src/servers.rs:86 | FromProject::mcp | MCP server config | delegate |  |  | 
+forge-app/src/servers.rs:92 | ProjectServers | what a project's servers are prepared from | owner |  |  | 
+forge-app/src/servers.rs:103 | ProjectServers::facts | project facts of the servers | local |  |  | 
+forge-app/src/servers.rs:110 | ProjectServers::ensure_types | starting type services that none answers | owner |  |  | 
+forge-app/src/servers.rs:136 | ProjectServers::resolving | how tools resolve in a unit for a server | glue |  |  | 
+forge-app/src/servers.rs:158 | ProjectServers::types | a unit's type service config | owner |  |  | 
+forge-app/src/servers.rs:195 | ProjectServers::relayed | LSP tools a type service relays | owner |  |  | 
+forge-app/src/servers.rs:212 | ProjectServers::mcp | an MCP server's config | owner |  |  | 
+forge-app/src/servers.rs:230 | ProjectServers::holding | languages of an MCP server that hold here | owner |  | DR1 | PackId::parse and Glob::new at use, errors dropped
+forge-app/src/servers.rs:258 | ProjectServers::mcp_holding | active tools with an MCP server set up | owner |  |  | 
+forge-app/src/servers.rs:274 | ProjectServers::mcp_pins | tools MCP servers run on | owner |  | DR1 | ToolId::parse(...).ok() drops bad ids
+forge-app/src/servers.rs:288 | ProjectServers::mcp_servers | MCP servers apply writes | owner |  | LIT | 'project' fallback name
+forge-app/src/servers.rs:313 | ProjectServers::environment_files | environment files of a unit as globs | owner | forge-core/src/relpath.rs:84 | DR5,DUP | `_ if unit.is_empty()` arm; unit prefix by format
+forge-app/src/servers.rs:347 | ProjectServers::package_dir | directory of an installed package | owner | forge-app/src/environments.rs:189 | LIT | 'packages' probe key literal
+forge-app/src/servers.rs:365 | ProjectServers::installed | installed version of a package | owner | forge-app/src/wiring.rs:113,forge-model/src/plan.rs:922 | DUP | Version::coerce of manifest; wiring parses strictly; dep lookup copies plan.rs dep_of
+forge-app/src/servers.rs:388 | mcp_entry | an MCP server's .mcp.json entry | owner | forge-core/src/template.rs:83,forge-core/src/lib.rs:38 | INV7,LIT,DUP | Claude Code entry shape (alwaysLoad) outside host; 'claude-forge' literal; {k} by fold replace
+forge-app/src/servers.rs:421 | project_files | an MCP server's project files | owner | forge-core/src/template.rs:83,forge-app/src/check.rs:427 | DUP | {name} by replace; JSON quoting again
+forge-app/src/types.rs:14 | types | forge types command | owner | forge-app/src/servers.rs:117 |  | Place::of as in ensure_types
+forge-apply/src/desired/mod.rs:44 | ServerTools | a server's tools by kind | owner |  |  | 
+forge-apply/src/desired/mod.rs:55 | Server | a server as apply writes it | owner |  |  | 
+forge-apply/src/desired/mod.rs:325 | Builder::servers | settings entries and files of active servers | owner | forge-app/src/host/hooks.rs:95,forge-app/src/host/wire.rs:75,forge-app/src/pipeline.rs:144 | INV7,DUP,DR3 | Builds `mcp__{name}` (host owns MCP tool names); parses plugin ids `split('@')`; inline if on SettingsTarget::Shared.
+forge-check/src/exec/astgrep.rs:98 | question | where test as the type service's question | owner |  |  | 
+forge-check/src/exec/astgrep.rs:136 | typed | forbid-with-where matches confirmed by the type service | owner | forge-check/src/exec/pattern.rs:173 | SIZE,DUP,ERR | 66 lines; reads files with its own read+is_binary closure (copy of pattern::run read); unreadable file skipped silently
+forge-check/src/run/base.rs:190 | shown | whether the base can be shown to a served operation | owner | forge-tools/src/served.rs:51,forge-services/src/types/service/mod.rs:410,forge-packs/src/model/items.rs:487,forge-sdk/src/action.rs:159 | DUP | copies watched-extension and served-op predicates; empty watch = none here, = all in services; inline changed.iter().any vs Change::is_changed
+forge-check/src/run/base.rs:208 | overlay | base texts of a change's files | owner | forge-check/src/change.rs:184,forge-check/src/change.rs:147 | ERR,DUP | read_to_string(..).ok()? drops unreadable / non-UTF-8 base copies silently; change::text reads lossily
+forge-check/src/types.rs:16 | RunTypes | type services of a run | owner |  |  | 
+forge-check/src/types.rs:22 | RunTypes::new | type services of a run | delegate |  |  | Running::new
+forge-check/src/types.rs:28 | RunTypes::verdicts | verdicts of matches from the type service | owner |  |  | waits capped by budget left
+forge-core/src/file_uri.rs:10 | ENCODED | bytes percent-encoded in a file uri | owner |  |  | 
+forge-core/src/file_uri.rs:13 | uri | file uri of a path | owner |  | ERR | canonicalize failure silently falls back to the path as given (documented)
+forge-core/src/file_uri.rs:19 | path_of | path of a file uri | owner | forge-ecosystems/src/python/modules.rs:61 | DUP | modules.rs unescape re-decodes %XX of a file:// URL into a lossy String; %FF gives U+FFFD there, byte 0xFF here
+forge-core/src/world/env.rs:149 | Env::tmpdir | temporary directory | owner |  | DOC | doc says only for sockets; pack/test.rs:56 uses it as scratch root
+forge-core/src/world/env.rs:228 | Env::servers | whether servers are switched off | owner |  |  | 
+forge-ecosystems/src/lsp.rs:14 | Later | an answer to come from a server | owner |  |  | type alias Box<dyn FnOnce>
+forge-ecosystems/src/lsp.rs:17 | Locations | locations a request gives | owner |  |  | alias of Later<Vec<(Loc,bool)>>; bool = module (DR4 smell)
+forge-ecosystems/src/lsp.rs:21 | Protocol | a type service's server whatever its protocol | owner | forge-sdk/src/types.rs:296 |  | second trait layer under sdk TypeServer: describe/alive/stop/served/relay repeated in both
+forge-ecosystems/src/lsp.rs:43 | Protocol::served | served diagnostics of a type service's server | glue |  |  | default: refuses every served operation
+forge-ecosystems/src/lsp.rs:53 | Protocol::relay | LSP connection of a type service's server | glue |  |  | default None
+forge-ecosystems/src/lsp.rs:60 | Lsp | language server with its syntax-error test | delegate | forge-sdk/src/lsp.rs:20 |  | same type name as forge_sdk::lsp::Lsp it wraps (NAME)
+forge-ecosystems/src/lsp.rs:68 | Lsp::start | start of a language server with its syntax-error test | delegate | forge-sdk/src/lsp.rs:33 | NAME | wraps forge_sdk::lsp::Lsp; crate type also named Lsp shadows the SDK's
+forge-ecosystems/src/lsp.rs:77 | Lsp::request | request to a language server | delegate | forge-sdk/src/lsp.rs:61 |  | called by report, at, python hierarchy, inlay_hints (static graph misses)
+forge-ecosystems/src/lsp.rs:82 | Lsp::report | pull diagnostics request of a file | copy | forge-sdk/src/lsp.rs:207 | DUP | same textDocument/diagnostic request built inline in forge-sdk Lsp::asked
+forge-ecosystems/src/lsp.rs:87 | Lsp::at | LSP request at a position of a file | local |  |  | textDocument+position params
+forge-ecosystems/src/lsp.rs:93 | Lsp::describe | name and version of a type service's server | delegate | forge-sdk/src/lsp.rs:81 |  | 
+forge-ecosystems/src/lsp.rs:97 | Lsp::alive | whether a server still runs | delegate | forge-sdk/src/lsp.rs:89 |  | 
+forge-ecosystems/src/lsp.rs:101 | Lsp::stop | stop of a server | delegate | forge-sdk/src/lsp.rs:94 |  | 
+forge-ecosystems/src/lsp.rs:105 | Lsp::show | file shown to a server in memory | delegate | forge-sdk/src/lsp.rs:103 |  | 
+forge-ecosystems/src/lsp.rs:109 | Lsp::is_open | whether a file was shown to a server | delegate | forge-sdk/src/lsp.rs:141 |  | 
+forge-ecosystems/src/lsp.rs:113 | Lsp::served | served diagnostics of a type service's server | delegate | forge-sdk/src/lsp.rs:155 |  | 
+forge-ecosystems/src/lsp.rs:122 | Lsp::relay | LSP connection of a type service's server | delegate |  |  | 
+forge-ecosystems/src/lsp.rs:126 | Lsp::changed_on_disk | server told a file changed on disk | delegate | forge-sdk/src/lsp.rs:146 |  | 
+forge-ecosystems/src/lsp.rs:130 | Lsp::diagnostics | SDK diagnostics of a file from a language server | owner | forge-services/src/types/diag.rs:8,forge-ecosystems/src/typescript/tsserver.rs:153,forge-tools/src/served.rs:172 | DUP | filters severity<=2 here although forge-services diag::counts already drops Info: two places decide which severities count
+forge-ecosystems/src/lsp.rs:139 | Lsp::syntax_errors | syntax error positions of a file | owner | forge-ecosystems/src/typescript/tsserver.rs:176 |  | LSP side; tsserver has its own per protocol
+forge-ecosystems/src/lsp.rs:150 | Lsp::locations | declaration locations a server gives at a position | owner | forge-ecosystems/src/typescript/tsserver.rs:181 |  | module = zero target range: a heuristic
+forge-ecosystems/src/lsp.rs:171 | Pos | LSP position | owner | forge-core/src/output.rs:26 |  | 0-based UTF-16; forge-core Position is the 1-based output position
+forge-ecosystems/src/lsp.rs:180 | Pos::json | LSP JSON of a position | owner |  |  | 
+forge-ecosystems/src/lsp.rs:185 | Pos::from_json | position from LSP JSON | owner | forge-sdk/src/lsp.rs:253,forge-services/src/types/service/docs.rs:83 | DUP | sdk edited() and services docs offset() read line/character themselves
+forge-ecosystems/src/lsp.rs:195 | Loc | declaration location as a server answers it | owner |  |  | 
+forge-ecosystems/src/lsp.rs:203 | position | LSP position of a byte offset | owner |  |  | only implementation
+forge-ecosystems/src/lsp.rs:213 | index_of | byte offset of an LSP position | copy | forge-sdk/src/lsp.rs:253,forge-services/src/types/service/docs.rs:83 | DUP | three implementations; agree today (clamp to line end, past last line = len) but nothing ties them
+forge-ecosystems/src/lsp.rs:232 | utf16_index | UTF-16 offset of a byte offset | owner |  |  | 
+forge-ecosystems/src/lsp.rs:307 | as_array | value as a list | copy | forge-sdk/src/lsp.rs:356 | DUP | byte-for-byte copy of forge_sdk::lsp::list, doc comment included
+forge-ecosystems/src/lsp.rs:316 | diagnostic | SDK diagnostic of an LSP diagnostic | copy | forge-tools/src/served.rs:184,forge-ecosystems/src/typescript/tsserver.rs:164 | DUP,DR5 | message lines joined by ' ' here, first line only in forge-tools served; Some(3|4)=>Info arm unreachable from its only caller (filtered <=2)
+forge-ecosystems/src/python/types.rs:21 | TY | type-service code ty | owner |  |  | 
+forge-ecosystems/src/python/types.rs:23 | start | start of the ty type service | owner |  | LIT | reads ty's own settings path settings[ty][configuration][environment]; recompiles the unresolved pattern with regex
+forge-ecosystems/src/python/types.rs:45 | Python | ty server's language state | owner |  |  | 
+forge-ecosystems/src/python/types.rs:52 | IMPORT_PROBE | in-memory module packages are imported in | owner |  |  | 
+forge-ecosystems/src/python/types.rs:60 | Python::decl | declaration a definition names (Python) | owner | forge-ecosystems/src/typescript/types.rs:152 |  | per-language implementation of Language::decl
+forge-ecosystems/src/python/types.rs:71 | Python::in_import | whether an offset is inside a Python import | delegate | forge-ecosystems/src/python/imports.rs:36 |  | 
+forge-ecosystems/src/python/types.rs:75 | Python::asking | a type question begins (Python) | glue |  |  | 
+forge-ecosystems/src/python/types.rs:80 | Python::reaches | whether a file can see a package's types | delegate | forge-ecosystems/src/python/reach.rs:65 |  | 
+forge-ecosystems/src/python/types.rs:86 | Python::unimportable | why packages cannot be imported where the server checks | owner | forge-packs/src/model/tool_diagnostics.rs:111 | DUP,DR1,ERR | re-matches the tool's unresolved line itself: rebuilds `[code] message`, ignores `relative`, recompiled with regex (invalid -> None silently)
+forge-ecosystems/src/python/types.rs:118 | Python::check | type definitions of expressions (Python) | owner | forge-ecosystems/src/typescript/types.rs:165 | SIZE | 78 lines, nested loop; shows overlays via server.show bypassing TypeService.texts
+forge-ecosystems/src/python/types.rs:202 | Python::hierarchy | declarations of a type and its supertypes (Python) | delegate | forge-ecosystems/src/python/types.rs:402 |  | 
+forge-ecosystems/src/python/types.rs:207 | Python::says_nothing | whether a declaration says nothing of a type | owner |  | LIT | typing.Any and ty_extensions literals in Rust
+forge-ecosystems/src/python/types.rs:214 | Answered | syntax errors and type definitions of a shown text | local |  |  | 
+forge-ecosystems/src/python/types.rs:219 | ask_types | type definitions of bound ranges | local |  | LIT | open+3 couples to bind's opening text
+forge-ecosystems/src/python/types.rs:244 | probed | type definitions of ranges bound to probe names | local |  | SIZE | 41 lines with a closure and nested loops
+forge-ecosystems/src/python/types.rs:254 | Asked | probe ask result | local |  |  | fn-local alias shadows forge_sdk::types::Asked name (NAME)
+forge-ecosystems/src/python/types.rs:289 | probe | text with probe bindings | local |  |  | 
+forge-ecosystems/src/python/types.rs:324 | errors_of | byte offsets of the syntax errors of a shown text | owner | forge-ecosystems/src/python/types.rs:232,forge-ecosystems/src/python/types.rs:261,forge-ecosystems/src/typescript/types.rs:280 | DUP | same syntax_errors()->index_of map written 4 times
+forge-ecosystems/src/python/types.rs:330 | unparsable | ranges whose binding alone adds syntax errors | local |  |  | 
+forge-ecosystems/src/python/types.rs:347 | declared_in | package and module of a declaration file (Python) | owner | forge-ecosystems/src/typescript/types.rs:312 |  | per language
+forge-ecosystems/src/python/types.rs:352 | module_of | package and module of a declaration file (Python) | local |  |  | 
+forge-ecosystems/src/python/types.rs:370 | library_rel | library file's path under its import root | local |  |  | 
+forge-ecosystems/src/python/types.rs:384 | typeshed_rel | typeshed file's path under its import root | local |  |  | 
+forge-ecosystems/src/python/types.rs:402 | hierarchy | declarations of a type and its supertypes (Python) | owner | forge-ecosystems/src/typescript/types.rs:343 | LIT,ERR | 64 cap literal also in TS; missing uri read as empty path
+forge-ecosystems/src/python/types.rs:428 | bind | overlay binding each range to a fresh name (Python) | local | forge-ecosystems/src/typescript/types.rs:232 | LIT | __forge_t{n} name format also in TS wrapping and anchor
+forge-ecosystems/src/python/types.rs:436 | last_name | start of the last name of a name expression | owner | forge-ecosystems/src/lsp.rs:294 | DUP | Unicode identifiers here, ASCII in lsp last_word
+forge-ecosystems/src/python/types.rs:459 | word_at | declared name at a position (Python) | owner | forge-ecosystems/src/typescript/tsscan/names.rs:86 |  | ASCII next_word: `class Café` gives `Caf`
+forge-ecosystems/src/type_server.rs:17 | Item | one question's metavariable range | owner |  |  | tuple alias (match, var, start, end)
+forge-ecosystems/src/type_server.rs:20 | Language | what a language adds to the type server skeleton | owner |  |  | consts SEPARATOR, DOLLAR, DEPENDENCIES
+forge-ecosystems/src/type_server.rs:35 | Language::asking | a type question begins | glue |  |  | Language default
+forge-ecosystems/src/type_server.rs:37 | Language::reaches | whether a file can see a package's types | glue |  |  | default yes
+forge-ecosystems/src/type_server.rs:42 | Language::unimportable | why packages cannot be imported where the server checks | glue |  |  | default None
+forge-ecosystems/src/type_server.rs:47 | Language::called | whether a name is called | glue |  |  | default false
+forge-ecosystems/src/type_server.rs:60 | Language::says_nothing | whether a declaration says nothing of a type | glue |  |  | default false
+forge-ecosystems/src/type_server.rs:64 | Language::deprecated | deprecated questions of a file | glue |  | DR5 | answers Found::Decls{[],Unknown} to a deprecated question, not Found::Deprecated; holds() then fails it by variant mismatch
+forge-ecosystems/src/type_server.rs:68 | Language::warm | project of a file loaded | glue |  | ERR | let _ = s.sync
+forge-ecosystems/src/type_server.rs:74 | TypeService | a language's server and what it was shown | owner | forge-sdk/src/lsp.rs:20 |  | texts map duplicates sdk Lsp.versions / TsServer.shown (DR9)
+forge-ecosystems/src/type_server.rs:88 | TypeService::new | type service of a server | glue |  |  | canonical root
+forge-ecosystems/src/type_server.rs:94 | TypeService::sync | file shown to a server as on disk | copy | forge-sdk/src/lsp.rs:131 | DUP,DR9 | TypeService.texts duplicates sdk Lsp.versions (and TsServer.shown): three records of what the server has
+forge-ecosystems/src/type_server.rs:104 | TypeService::show | file shown to a server in memory | copy | forge-sdk/src/lsp.rs:103 | DR9 | records text in texts; callers also call server.show directly
+forge-ecosystems/src/type_server.rs:125 | TypeService::types_found | what type questions find of ranges | owner |  |  | 
+forge-ecosystems/src/type_server.rs:147 | TypeService::named_by | declarations locations name | owner |  |  | 
+forge-ecosystems/src/type_server.rs:161 | TypeService::declared | declarations each expression's last name refers to | owner |  |  | 
+forge-ecosystems/src/type_server.rs:201 | decls_found | known-ness of found declarations | owner |  |  | 
+forge-ecosystems/src/type_server.rs:207 | failed | server failure of a message | owner | forge-ecosystems/src/typescript/types.rs:171 |  | TS check builds the same 'cannot read' failure inline
+forge-ecosystems/src/type_server.rs:219 | slots | distinct ranges of items | owner |  |  | 
+forge-ecosystems/src/type_server.rs:235 | Overlay | text with ranges wrapped | owner |  |  | 
+forge-ecosystems/src/type_server.rs:248 | overlay | text with ranges wrapped | owner |  |  | 
+forge-ecosystems/src/type_server.rs:280 | TypeService::describe | name and version of a type service's server | delegate |  |  | 
+forge-ecosystems/src/type_server.rs:284 | TypeService::alive | whether a server still runs | delegate |  |  | 
+forge-ecosystems/src/type_server.rs:288 | TypeService::stop | stop of a server | delegate |  |  | 
+forge-ecosystems/src/type_server.rs:292 | TypeService::asking | a type question begins | delegate |  |  | 
+forge-ecosystems/src/type_server.rs:296 | TypeService::changed | server told of a changed file | copy | forge-sdk/src/lsp.rs:309 | DUP | open file deleted: nothing sent here; sdk Lsp closes it
+forge-ecosystems/src/type_server.rs:306 | TypeService::find | answers of code questions grouped by file | owner |  | SIZE | 41 lines; [Vec;3] indexed by Ask
+forge-ecosystems/src/type_server.rs:349 | TypeService::diagnose | diagnostics of files with and without the change | owner |  |  | base shown via server.show bypassing texts
+forge-ecosystems/src/type_server.rs:370 | TypeService::served | served diagnostics of a type service's server | copy | forge-sdk/src/lsp.rs:327 | DUP | identical body: absolute(root) then ask.unwrap_or(WorkspaceDiagnostic)
+forge-ecosystems/src/type_server.rs:375 | TypeService::relay | LSP connection of a type service's server | delegate |  |  | 
+forge-ecosystems/src/type_server.rs:379 | TypeService::module_separator | module separator of a language | glue |  |  | 
+forge-ecosystems/src/type_server.rs:383 | TypeService::preload | files to load once started | glue |  |  | 
+forge-ecosystems/src/type_server.rs:387 | TypeService::warm | project of a file loaded | delegate |  |  | 
+forge-ecosystems/src/type_server.rs:393 | packages_of | packages a question is only about | local | forge-sdk/src/types.rs:74 |  | belongs with Question in forge-sdk
+forge-ecosystems/src/typescript/tsserver.rs:18 | TsserverFraming | tsserver wire | owner |  |  | 
+forge-ecosystems/src/typescript/tsserver.rs:21 | TsserverFraming::lines | tsserver wire: line framing | owner |  |  | 
+forge-ecosystems/src/typescript/tsserver.rs:25 | TsserverFraming::message | tsserver wire: request message | owner |  |  | 
+forge-ecosystems/src/typescript/tsserver.rs:29 | TsserverFraming::incoming | tsserver wire: incoming answer | owner |  |  | 
+forge-ecosystems/src/typescript/tsserver.rs:43 | TsServer | tsserver connection and shown texts | owner |  |  | shown map: third record of what a server has (DR9)
+forge-ecosystems/src/typescript/tsserver.rs:52 | ts_pos | LSP position of a tsserver location | owner |  |  | 
+forge-ecosystems/src/typescript/tsserver.rs:57 | ts_at | tsserver location of an LSP position | owner |  |  | 
+forge-ecosystems/src/typescript/tsserver.rs:61 | ts_loc | declaration location of a tsserver span | owner |  |  | 
+forge-ecosystems/src/typescript/tsserver.rs:67 | TsServer::start | start of tsserver | owner | forge-sdk/src/lsp.rs:33,forge-sdk/src/lsp.rs:81 | DUP | did_not_start message and first-word name copied from sdk Lsp::start/describe
+forge-ecosystems/src/typescript/tsserver.rs:82 | TsServer::ask | request to tsserver | local |  |  | 
+forge-ecosystems/src/typescript/tsserver.rs:88 | line_offset | tsserver line/offset of a byte offset | local |  |  | delegates to position
+forge-ecosystems/src/typescript/tsserver.rs:94 | TsServer::describe | name and version of a type service's server | glue |  |  | 
+forge-ecosystems/src/typescript/tsserver.rs:98 | TsServer::alive | whether a server still runs | glue |  |  | 
+forge-ecosystems/src/typescript/tsserver.rs:102 | TsServer::stop | stop of a server | glue |  |  | 
+forge-ecosystems/src/typescript/tsserver.rs:107 | TsServer::show | document sync to tsserver by changed span | owner |  |  | 32 lines
+forge-ecosystems/src/typescript/tsserver.rs:140 | TsServer::is_open | whether a file was shown to a server | glue |  | DR9 | own shown map beside TypeService.texts
+forge-ecosystems/src/typescript/tsserver.rs:145 | TsServer::changed_on_disk | server told a file changed on disk | owner | forge-sdk/src/lsp.rs:146 |  | deleted file: nothing sent
+forge-ecosystems/src/typescript/tsserver.rs:153 | TsServer::diagnostics | SDK diagnostics of a file from tsserver | copy | forge-ecosystems/src/lsp.rs:316 | DUP | message newline join and 1-based conversion repeated from lsp::diagnostic
+forge-ecosystems/src/typescript/tsserver.rs:176 | TsServer::syntax_errors | syntax error positions of a file | owner |  |  | tsserver side
+forge-ecosystems/src/typescript/tsserver.rs:181 | TsServer::locations | declaration locations a server gives at a position | owner |  |  | tsserver side
+forge-ecosystems/src/typescript/tsserver.rs:188 | TsServer::inlay_hints | inlay hints of a range | owner |  |  | tsserver side
+forge-ecosystems/src/typescript/tsserver.rs:208 | TsServer::deprecated_ranges | ranges of deprecated diagnostics | owner |  |  | tsserver side
+forge-ecosystems/src/typescript/tsserver.rs:217 | TsServer::deprecated_at | whether a position is deprecated | owner |  |  | tsserver side
+forge-ecosystems/src/typescript/tsserver.rs:224 | TsServer::adopt | file adopted into a tsserver project | owner |  |  | 
+forge-ecosystems/src/typescript/types.rs:24 | TYPESCRIPT | type-service code typescript | owner |  |  | 
+forge-ecosystems/src/typescript/types.rs:27 | start | start of the typescript type service | owner |  | DR3,DR4,ERR | branches on protocol Option<String> == "tsserver"; any other or misspelt value silently starts LSP
+forge-ecosystems/src/typescript/types.rs:46 | preload | one source file per tsconfig project | owner | forge-ecosystems/src/typescript/types.rs:292 | LIT | extension lists repeated in without_ext
+forge-ecosystems/src/typescript/types.rs:66 | Hint | inlay hint | owner |  |  | 
+forge-ecosystems/src/typescript/types.rs:72 | TsProtocol | what the TS service asks beyond both languages | owner |  |  | 
+forge-ecosystems/src/typescript/types.rs:80 | TsProtocol::adopt | file adopted into a project | glue |  |  | default no-op
+forge-ecosystems/src/typescript/types.rs:84 | Lsp::inlay_hints | inlay hints of a range | owner |  |  | LSP side
+forge-ecosystems/src/typescript/types.rs:113 | Lsp::deprecated_ranges | ranges of deprecated diagnostics | owner |  |  | LSP side
+forge-ecosystems/src/typescript/types.rs:125 | Lsp::deprecated_at | whether a position is deprecated | owner |  |  | hover text *@deprecated* markdown match
+forge-ecosystems/src/typescript/types.rs:142 | TypeScript | TypeScript language state (deprecated codes) | owner |  |  | 
+forge-ecosystems/src/typescript/types.rs:152 | TypeScript::decl | declaration a definition names (TypeScript) | owner |  |  | 
+forge-ecosystems/src/typescript/types.rs:157 | TypeScript::in_import | whether an offset is in an import clause (TypeScript) | delegate | forge-ecosystems/src/typescript/tsscan/names.rs:107 |  | 
+forge-ecosystems/src/typescript/types.rs:161 | TypeScript::called | whether a name is called | owner |  |  | 
+forge-ecosystems/src/typescript/types.rs:165 | TypeScript::check | type definitions of expressions (TypeScript) | owner | forge-ecosystems/src/python/types.rs:118 | DUP | reads text via read_text then sync reads again; builds failure inline instead of failed()
+forge-ecosystems/src/typescript/types.rs:196 | TypeScript::hierarchy | declarations of a type and its supertypes (TypeScript) | delegate |  |  | 
+forge-ecosystems/src/typescript/types.rs:201 | TypeScript::deprecated | deprecated questions of a file | owner |  |  | 
+forge-ecosystems/src/typescript/types.rs:224 | TypeScript::warm | project of a file loaded | owner |  | ERR | result discarded
+forge-ecosystems/src/typescript/types.rs:232 | wrapping | overlay wrapping of a range (TypeScript) | local | forge-ecosystems/src/python/types.rs:428 | LIT | 
+forge-ecosystems/src/typescript/types.rs:237 | anchor | where a wrapped range's name is | local |  | LIT | re-formats __forge_t{n} and assumes +2 offset of wrapping
+forge-ecosystems/src/typescript/types.rs:243 | type_definitions | type definitions of wrapped ranges | local |  |  | 
+forge-ecosystems/src/typescript/types.rs:270 | first_unbound | first range whose wrapping the parser rejects | local | forge-ecosystems/src/python/types.rs:330 |  | 
+forge-ecosystems/src/typescript/types.rs:292 | without_ext | declaration file path without extension | local |  | LIT | 
+forge-ecosystems/src/typescript/types.rs:299 | lib_file | TypeScript lib file name | local |  |  | 
+forge-ecosystems/src/typescript/types.rs:312 | declared_in | package and module of a declaration file (TypeScript) | owner | forge-ecosystems/src/python/types.rs:347 | DUP | non node_modules branch: canonicalize+strip_prefix repo path, copy of python project_rel
+forge-ecosystems/src/typescript/types.rs:334 | bases | names a declaration's type is made of | local |  |  | 
+forge-ecosystems/src/typescript/types.rs:343 | hierarchy | declarations of a type and its supertypes (TypeScript) | owner | forge-ecosystems/src/python/types.rs:402 | LIT | 64 cap literal
+forge-ecosystems/src/typescript/types.rs:372 | type_of_intersection | declarations of an intersection's members from its inlay hint | local |  |  | 
+forge-model/src/plan.rs:232 | RuleInUnit::asks_types | whether a rule in a unit needs the type service | owner |  |  | 
+forge-model/src/plan.rs:239 | RuleInUnit::type_tools | tools whose type service a rule in a unit needs | owner |  |  | dedup() drops only adjacent repeats: [T(language), U, T] keeps T twice
+forge-model/src/plan.rs:521 | Plan::type_units | unit directories whose type service a run loads | owner |  |  | 
+forge-packs/src/load/checks.rs:256 | served_ops | whether an operation is answered by its server | copy | forge-packs/src/model/items.rs:487,forge-check/src/run/base.rs:197 | DUP | served = operations[op].served.is_some() decided inline here, in model/items.rs served_tools and in forge-check run/base.rs; parses {op:tool/op} place
+forge-packs/src/load/support/tool.rs:179 | check_served | served operations name a server of serve.types | owner |  |  | types looked up twice (types var unused in loop)
+forge-packs/src/model/items.rs:484 | Enforcement::served_tools | tools whose server answers an enforcement's operations | owner |  |  | 
+forge-packs/src/model/items.rs:505 | Enforcement::asks_types | whether an enforcement asks the type service | owner |  |  | bool parameter `served` (DR4 smell)
+forge-packs/src/model/support.rs:195 | Served | how a server answers an operation | owner |  |  | 
+forge-packs/src/model/support.rs:227 | ServedJson | JSON a served operation writes | owner |  |  | 
+forge-packs/src/model/support.rs:238 | ServedAsk | LSP method a server is asked | owner |  |  | LSP method names as serde renames in forge-packs
+forge-packs/src/model/support.rs:252 | ServedAsk::per_file | whether a served ask goes file by file | owner |  |  | 
+forge-packs/src/model/support.rs:474 | Tool::server_slot | type service slot of a tool's server | owner | forge-services/src/types/config.rs:262 |  | config.rs re-falls-back to types.language when None (unreachable copy)
+forge-packs/src/model/tool_serve.rs:18 | PackageVersion | major condition on an installed package | owner | forge-packs/src/model/tool_serve.rs:244 |  | min/max duplicate Majors
+forge-packs/src/model/tool_serve.rs:35 | PackageVersion::holds | whether an installed package version satisfies a major range | copy | forge-packs/src/model/tool_serve.rs:253 | DUP | same min..=max major test as Majors::holds
+forge-packs/src/model/tool_serve.rs:59 | Names (platforms) | platform names with release names | owner | forge-packs/src/model/files.rs:447 |  | NAME clash; pub tuple field
+forge-packs/src/model/tool_serve.rs:62 | Names::from | platform names of their file form | glue |  |  | 
+forge-packs/src/model/tool_serve.rs:72 | Names::release_name | release name of a Forge platform name | owner |  |  | 
+forge-packs/src/model/tool_serve.rs:120 | Candidate | launch candidate | owner |  |  | 
+forge-packs/src/model/tool_serve.rs:154 | Candidate::try_from | launch candidate of its file form | glue |  |  | 
+forge-packs/src/model/tool_serve.rs:171 | Serve | what Forge serves from a tool | owner |  |  | 
+forge-packs/src/model/tool_serve.rs:183 | TypesServe | type service language | owner |  |  | 
+forge-packs/src/model/tool_serve.rs:214 | TypesServe::server_for | type server for a package major | owner |  |  | 
+forge-packs/src/model/tool_serve.rs:222 | TypesServe::server | type server by name | local |  |  | 
+forge-packs/src/model/tool_serve.rs:230 | TypesPackage | package type servers come from | owner |  |  | 
+forge-packs/src/model/tool_serve.rs:244 | Majors | range of major versions | owner | forge-packs/src/model/tool_serve.rs:18 |  | 
+forge-packs/src/model/tool_serve.rs:253 | Majors::holds | whether a major is in a range | owner | forge-packs/src/model/tool_serve.rs:35 | DUP | 
+forge-packs/src/model/tool_serve.rs:258 | Majors::is_any | whether a major range is unbounded | local |  |  | 
+forge-packs/src/model/tool_serve.rs:266 | ServerRoot | folder a type server opens | owner |  |  | 
+forge-packs/src/model/tool_serve.rs:277 | TypesServer | type server | owner |  |  | 
+forge-packs/src/model/tool_serve.rs:322 | TypesTests | type service test project | owner |  |  | 
+forge-packs/src/model/tool_serve.rs:337 | TestFile | file of a type test project | owner |  |  | 
+forge-packs/src/model/tool_serve.rs:353 | LspServe | LSP relay languages | owner |  |  | 
+forge-packs/src/model/tool_serve.rs:364 | ServerPath | file a server's templates name | owner |  |  | 
+forge-packs/src/model/tool_serve.rs:376 | McpServe | MCP server | owner |  |  | 
+forge-packs/src/model/tool_serve.rs:414 | McpLanguage | MCP server language | owner |  |  | 
+forge-packs/src/model/tool_serve.rs:433 | Provider | who provides an MCP language server | owner |  |  | 
+forge-packs/src/model/tool_serve.rs:442 | Provider::forge | tools Forge provides an MCP language through | local |  |  | 
+forge-packs/src/model/tool_serve.rs:453 | ForgeProvider | Forge-provided language server tools | owner |  |  | 
+forge-packs/src/model/tool_serve.rs:461 | ServerProvider | server-provided word | owner |  |  | 
+forge-packs/src/model/tool_serve.rs:469 | McpStart | how an MCP server starts | owner |  |  | 
+forge-packs/src/model/tool_serve.rs:486 | McpHome | MCP server home | owner |  |  | 
+forge-packs/src/model/tool_serve.rs:496 | McpSettings | MCP settings section | owner |  |  | 
+forge-packs/src/model/tool_serve.rs:511 | OtherTools | how other agent tools are treated | owner |  |  | variants name Claude Code tool kinds (MultiEdit/Read)
+forge-packs/src/model/tool_serve.rs:523 | McpTools | MCP server tools as the agent sees them | owner |  |  | 
+forge-packs/src/model/tool_serve.rs:543 | Refused | MCP tools refused | owner |  |  | 
+forge-packs/src/model/tool_serve.rs:553 | McpConflicts | what an MCP server conflicts with | owner |  |  | 
+forge-sdk/src/lsp.rs:20 | Lsp | started language server with shown documents | owner | forge-ecosystems/src/lsp.rs:60 |  | wrapped by forge-ecosystems Lsp
+forge-sdk/src/lsp.rs:33 | Lsp::start | started, initialized language server | owner | forge-ecosystems/src/typescript/tsserver.rs:66 | INV3,DUP | std::process::id() read outside forge-core ports; `did_not_start` message closure copied in tsserver
+forge-sdk/src/lsp.rs:61 | Lsp::request | request sent to a language server | delegate |  |  | 
+forge-sdk/src/lsp.rs:66 | Lsp::notify | notification sent to a language server | delegate |  |  | 
+forge-sdk/src/lsp.rs:71 | Lsp::listen | listener of a server's notifications | delegate |  |  | 
+forge-sdk/src/lsp.rs:76 | Lsp::info | initialize answer of a server | local |  |  | getter
+forge-sdk/src/lsp.rs:81 | Lsp::describe | name and version of a server | owner | forge-ecosystems/src/typescript/tsserver.rs:68 | DUP | both take the entry name's first word
+forge-sdk/src/lsp.rs:89 | Lsp::alive | whether a server still runs | delegate |  |  | 
+forge-sdk/src/lsp.rs:94 | Lsp::stop | stopped language server | owner |  | ERR | shutdown Pending dropped unawaited (`let _ =`), exit sent at once
+forge-sdk/src/lsp.rs:103 | Lsp::show | document shown to a server in memory | owner | forge-services/src/types/service/relay.rs:88 |  | versions + text hash bookkeeping
+forge-sdk/src/lsp.rs:122 | Lsp::close | document closed for a server | owner |  |  | 
+forge-sdk/src/lsp.rs:131 | Lsp::sync | document shown as it is on disk | owner | forge-ecosystems/src/lsp.rs:254 |  | reads lossily; formatted() reads the same file strictly
+forge-sdk/src/lsp.rs:141 | Lsp::is_open | whether a document was shown | local |  |  | 
+forge-sdk/src/lsp.rs:146 | Lsp::changed_on_disk | server told a file changed on disk | owner |  | LIT | FileChangeType 2/3 as bare numbers
+forge-sdk/src/lsp.rs:155 | Lsp::diagnostics | diagnostics a served ask gives | owner | forge-ecosystems/src/lsp.rs:113 |  | 31 lines; overlay show/restore + dispatch
+forge-sdk/src/lsp.rs:189 | Lsp::workspace | every file's diagnostics (workspace/diagnostic) | owner |  | DOC,LIT | previousResultIds uses the repository URI though comment says the workspace folder; value "forge" literal
+forge-sdk/src/lsp.rs:204 | Lsp::asked | each file's pulled diagnostics | owner | forge-ecosystems/src/lsp.rs:82 | DUP | forge-ecosystems Lsp::report builds the same textDocument/diagnostic request
+forge-sdk/src/lsp.rs:217 | Lsp::formatted | text a server formats a file to | owner |  | LIT | tabSize 4 / insertSpaces true hard-coded; disk read strict UTF-8
+forge-sdk/src/lsp.rs:250 | edited | text with LSP edits applied | owner | forge-services/src/types/service/docs.rs:83,forge-ecosystems/src/lsp.rs:213 | DUP | position->offset decided 3 times; reverse stable sort reverses same-position insertions
+forge-sdk/src/lsp.rs:288 | hash | identity hash of a text | copy | forge-core/src/hash.rs:51 | DUP | std DefaultHasher; forge-core owns hashing (Sha256Hex)
+forge-sdk/src/lsp.rs:297 | Lsp::describe | name and version of a server | delegate |  |  | 
+forge-sdk/src/lsp.rs:301 | Lsp::alive | whether a server still runs | delegate |  |  | 
+forge-sdk/src/lsp.rs:305 | Lsp::stop | stopped language server | delegate |  |  | 
+forge-sdk/src/lsp.rs:309 | Lsp::changed | what a server is told when a file changed on disk | owner | forge-ecosystems/src/type_server.rs:296 | DUP | for a shown file now gone this closes it; type_server.rs keeps it open
+forge-sdk/src/lsp.rs:319 | Lsp::find | refusal of a code question by a protocol-only server | local |  |  | message duplicated in diagnose
+forge-sdk/src/lsp.rs:323 | Lsp::diagnose | refusal of a code question by a protocol-only server | local |  |  | 
+forge-sdk/src/lsp.rs:327 | Lsp::served | diagnostics a served operation asks | delegate | forge-ecosystems/src/type_server.rs:372 | DR4 | Asked.ask None defaulted to WorkspaceDiagnostic here and in type_server.rs
+forge-sdk/src/lsp.rs:332 | Lsp::module_separator | module path separator of a server's language | local |  | LIT | '.' for a protocol-only server
+forge-sdk/src/lsp.rs:336 | Lsp::warm | project loaded for a file | local |  |  | no-op
+forge-sdk/src/lsp.rs:338 | Lsp::relay | LSP connection a client is relayed to | glue |  |  | 
+forge-sdk/src/lsp.rs:344 | absolute | served operation's files made absolute | owner |  |  | used by forge-ecosystems type_server.rs:371
+forge-sdk/src/lsp.rs:350 | language_id | LSP language id of a path | owner |  | ERR | empty id when no extension entry and no '*'
+forge-sdk/src/lsp.rs:356 | list | JSON value as a list | owner | forge-ecosystems/src/lsp.rs:307 | DUP,VIS | as_array identical; pub though used only inside forge-sdk
+forge-sdk/src/types.rs:235 | DiagFile | changed file a diagnostics question names | owner |  |  | 
+forge-sdk/src/types.rs:246 | DiagSeverity | weight of a server diagnostic | owner |  |  | 
+forge-sdk/src/types.rs:257 | Diagnostic | one server diagnostic | owner |  |  | 
+forge-sdk/src/types.rs:275 | FileDiagnostics | a file's diagnostics now and at base | owner |  |  | 
+forge-sdk/src/types.rs:286 | ServerError | server failure | owner |  |  | 
+forge-sdk/src/types.rs:296 | TypeServer | a language's server as the type service asks it | owner |  |  | 
+forge-sdk/src/types.rs:306 | TypeServer::asking | start of a types request | local |  |  | default no-op
+forge-sdk/src/types.rs:313 | TypeServer::served | served diagnostics of a server without serving | local |  |  | default refusal
+forge-sdk/src/types.rs:320 | TypeServer::preload | files to preload | local |  |  | default
+forge-sdk/src/types.rs:326 | TypeServer::relay | LSP connection a client is relayed to | local |  |  | default None
+forge-sdk/src/types.rs:333 | Overlaid | file read as another text | owner |  |  | 
+forge-sdk/src/types.rs:342 | Asked | what a served operation asks | owner |  |  | ask: Option<ServedAsk> though always built Some; None defaulted twice
+forge-sdk/src/types.rs:356 | ServedFile | one file's served diagnostics | owner |  |  | 
+forge-sdk/src/types.rs:369 | Servers | the repository's running servers port | owner |  |  | doc names params by/slot that do not exist
+forge-sdk/src/types.rs:389 | ServerLaunch | how a server is started | owner |  |  | 
+forge-sdk/src/types.rs:414 | Pending | answer a server owes | owner |  |  | 
+forge-sdk/src/types.rs:417 | Pending::fmt | debug text of a pending answer | local |  |  | 
+forge-sdk/src/types.rs:424 | Pending::new | pending answer of a request | glue |  |  | 
+forge-sdk/src/types.rs:429 | Pending::wait | answer of a pending request | glue |  |  | 
+forge-sdk/src/types.rs:436 | Incoming | what a server message is | owner |  |  | 
+forge-sdk/src/types.rs:449 | Wire | how a server's messages are written and read | owner |  |  | lines() bool
+forge-sdk/src/types.rs:451 | Wire::lines | framing of messages to a server | owner | forge-services/src/rpc.rs:116 | DR4 | bool turned into forge-services' Framing enum
+forge-sdk/src/types.rs:464 | JsonRpc | LSP JSON-RPC wire | owner |  |  | 
+forge-sdk/src/types.rs:473 | JsonRpc::folder | workspace folder object of a server | owner |  |  | 
+forge-sdk/src/types.rs:479 | JsonRpc::answer | answer to a server's own request | owner |  |  | 
+forge-sdk/src/types.rs:495 | JsonRpc::error | JSON-RPC error answer | owner |  | LIT | -32603 bare
+forge-sdk/src/types.rs:501 | JsonRpc::message | JSON-RPC message of a request or notification | owner | forge-services/src/types/service/relay.rs:48 | DUP | relay.rs builds notifications inline
+forge-sdk/src/types.rs:509 | JsonRpc::incoming | what a JSON-RPC message from a server is | owner | forge-services/src/types/service/relay.rs:84,forge-services/src/types/service/relay.rs:112,forge-services/src/types/service/relay.rs:140 | DUP | result messages built inline in relay.rs 3 times
+forge-sdk/src/types.rs:532 | LanguageConnection | started language server connection | owner |  |  | 
+forge-sdk/src/types.rs:542 | LanguageConnection::listen | listener of a server's notifications | local |  |  | default drop
+forge-sdk/src/types.rs:548 | Listener | hearer of a server's notifications | owner |  |  | 
+forge-sdk/src/types.rs:552 | LanguageClients | port opening language clients | owner |  |  | 
+forge-sdk/src/types.rs:558 | StartFn | type-service start signature | owner |  |  | 
+forge-sdk/src/types.rs:562 | TypeServiceCode | type-service code | owner |  |  | 
+forge-services/src/child.rs:17 | Stderr | where a child's stderr goes | owner |  |  | 
+forge-services/src/child.rs:26 | Framing | how messages are delimited on a stream | owner |  |  | 
+forge-services/src/child.rs:35 | Stderr::writer | sink of a supervised child's stderr | local |  | ERR | log that cannot be opened silently becomes io::sink; append() hides why
+forge-services/src/child.rs:48 | Framing::read | next message of a framed stream | owner | forge-services/src/rpc.rs:23 |  | Frame arm delegates to rpc::read_body; read errors and non-UTF8 become end/lossy text
+forge-services/src/child.rs:62 | Input | a child's shared input | owner |  |  | pub but crate-only (VIS)
+forge-services/src/child.rs:69 | Input::send | writing one message in a stream's framing | copy | forge-services/src/rpc.rs:55,forge-services/src/rpc.rs:63,forge-services/src/mcp/proxy.rs:98 | DUP | Frame arm re-writes the Content-Length header rpc::write_frame writes; Line arm = write_line on text
+forge-services/src/child.rs:83 | Input::close | closing a child's input | local |  |  | 
+forge-services/src/child.rs:91 | Spawn | how a child is started | owner |  |  | pub but crate-only (VIS)
+forge-services/src/child.rs:106 | Child | a started supervised child | owner |  |  | pub but crate-only (VIS)
+forge-services/src/child.rs:115 | Child::start | starting a supervised piped child | owner | forge-services/src/rpc.rs:100,forge-services/src/mcp/proxy.rs:55 |  | the one relay both language servers and MCP servers use; stderr copy errors ignored
+forge-services/src/child.rs:146 | Child::exited | whether a child has exited | owner |  |  | a poisoned lock counts as exited
+forge-services/src/child.rs:151 | Child::end | ending a child gracefully | owner | forge-services/src/control.rs:61,forge-services/src/lock.rs:19,forge-services/src/start.rs:163,forge-app/src/hook/runtime/types.rs:104 | DUP | its grace loop is one more hand-written poll-until-deadline loop
+forge-services/src/control.rs:16 | Control | a control request | owner | forge-services/src/types/mod.rs:42 |  | Ping/Stop are also Request::Ping/Stop of the type-service wire
+forge-services/src/control.rs:25 | Health | a server's ping answer | copy | forge-services/src/types/mod.rs:126 |  | subset of types::Status read from the same answer; serde(default) notes is COMPAT
+forge-services/src/control.rs:36 | Answer | a ping answer envelope | copy | forge-services/src/types/mod.rs:153 |  | subset of types::Response
+forge-services/src/control.rs:44 | ping | health of the server on a socket | owner | forge-services/src/types/client.rs:144 | DUP | answers with Health; TypesClient::ping asks the same socket the same op and reads Status (a superset)
+forge-services/src/control.rs:54 | stop | stopping the server on a socket | owner | forge-services/src/types/client.rs:218 | DUP | TypesClient::stop sends the same stop (addressed to a unit) and waits the same way
+forge-services/src/control.rs:61 | wait_gone | waiting for a socket to go away | owner | forge-services/src/child.rs:151,forge-services/src/lock.rs:19,forge-services/src/start.rs:179 |  | poll-until-deadline loop, one of several
+forge-services/src/error.rs:11 | ServiceError | why a server could not start or be reached | owner |  |  | Unknown reused for 'no socket' (misleading text)
+forge-services/src/error.rs:87 | ServiceError::refused | service error a lifecycle refusal is | owner | forge-services/src/start.rs:149,forge-services/src/mcp/proxy.rs:103,forge-services/src/types/service/mod.rs:234 | DUP | proxy::ended and Starter::ensure map State the same way; Service::supervise renders Refusal with its own text
+forge-services/src/error.rs:95 | ServiceError::state | state-file error of a path | local |  |  | 
+forge-services/src/error.rs:102 | CallError | why a socket call gave no answer | owner |  |  | re-exported pub at crate root, only used inside
+forge-services/src/lifecycle.rs:20 | State | lifecycle state of a server | owner |  |  | 
+forge-services/src/lifecycle.rs:48 | Event | what happened to a server | owner |  |  | 
+forge-services/src/lifecycle.rs:71 | Effect | what the runtime does after a step | owner |  |  | 
+forge-services/src/lifecycle.rs:84 | Refusal | why a start is refused | owner |  |  | 
+forge-services/src/lifecycle.rs:96 | Supervisor | one server's lifecycle and restarts | owner |  |  | serde(default) on restarts/notes only serves old records (COMPAT)
+forge-services/src/lifecycle.rs:110 | Runtime | what performs a supervisor's effects | owner |  |  | 
+forge-services/src/lifecycle.rs:125 | Supervisor::new | a new absent supervisor | owner |  |  | 
+forge-services/src/lifecycle.rs:131 | Supervisor::step | lifecycle transition of a server | owner |  | DR10 | Disabled and GaveUp have no way out; persisted in the record they outlive FORGE_SERVERS and the session (see findings)
+forge-services/src/lifecycle.rs:183 | Supervisor::drive | performing a supervisor's effects | owner |  |  | one effect loop for starter, slots and MCP proxy
+forge-services/src/lifecycle.rs:208 | Supervisor::notes | notes a supervisor kept | owner |  |  | 
+forge-services/src/lifecycle.rs:213 | Supervisor::restart | restart or give-up of an exited ready server | local |  |  | note text built here; minutes as secs/60
+forge-services/src/lifecycle.rs:234 | Supervisor::label | how notes name a server | dead |  | DEAD | no caller in product
+forge-services/src/mcp/mod.rs:23 | PROJECT | the {project} placeholder | owner | forge-app/src/servers.rs:408 |  | app spells "{project}" itself (LIT)
+forge-services/src/mcp/mod.rs:25 | ROOT | the root placeholder | owner |  |  | 
+forge-services/src/mcp/mod.rs:27 | COMMAND | the {command} placeholder | owner |  |  | 
+forge-services/src/mcp/mod.rs:31 | McpConfig | what an MCP server runs with | owner |  |  | 
+forge-services/src/mcp/mod.rs:60 | tool_for | tool serving an MCP server | owner |  |  | 
+forge-services/src/mcp/mod.rs:65 | mcp_of | a tool's MCP server section | owner | forge-app/src/servers.rs:265,forge-app/src/hook/cache.rs:267,forge-app/src/report/sources/machine.rs:183 | DUP | three forge-app sites spell serve.as_ref()?.mcp.as_ref() inline
+forge-services/src/mcp/mod.rs:70 | McpInput | what preparing an MCP server needs | owner |  |  | 
+forge-services/src/mcp/mod.rs:86 | prepare | MCP server configuration | owner | forge-app/src/servers.rs:388,forge-services/src/server.rs:43,forge-services/src/serve.rs:41 | DUP,SIZE | start.args/{project} expansion also in app mcp_entry; builds 'serve lsp <id>' words by hand; nested closures
+forge-services/src/mcp/proxy.rs:20 | REPLAY_ID | id of a replayed initialize | owner |  |  | 
+forge-services/src/mcp/proxy.rs:24 | McpWorld | what the MCP proxy needs | owner |  |  | 
+forge-services/src/mcp/proxy.rs:37 | Event | an MCP proxy event | local |  |  | shadows lifecycle::Event (imported as Life)
+forge-services/src/mcp/proxy.rs:45 | Proxy | proxy performing its server's effects | local |  |  | 
+forge-services/src/mcp/proxy.rs:55 | Proxy::spawn | starting an MCP server child | owner | forge-services/src/rpc.rs:100 | ERR | same split_first/Invocation/cwd as Connection::start; home create_dir_all error ignored
+forge-services/src/mcp/proxy.rs:87 | Proxy::stop | stopping an MCP server child | delegate | forge-services/src/child.rs:151 |  | 
+forge-services/src/mcp/proxy.rs:93 | Proxy::note | where an MCP proxy's notes go | glue |  |  | 
+forge-services/src/mcp/proxy.rs:98 | send | writing one line to Claude Code | copy | forge-services/src/rpc.rs:63,forge-services/src/child.rs:69 | DUP,ERR | write errors ignored: a gone stdout keeps the proxy running
+forge-services/src/mcp/proxy.rs:103 | ended | error of a server that is not running | copy | forge-services/src/start.rs:149,forge-services/src/error.rs:87 | DUP | State->ServiceError mapping also in Starter::ensure
+forge-services/src/mcp/proxy.rs:112 | read_stdin | Claude Code's stdin lines as events | local |  | DR6 | reads process stdin directly in a library crate
+forge-services/src/mcp/proxy.rs:125 | answer_id | id a server line answers | copy | forge-sdk/src/types.rs:509 | DUP | JsonRpc::incoming filters id null; this returns Some(Null) for an error answer with id null
+forge-services/src/mcp/proxy.rs:132 | Session | handshake and in-flight calls of a session | local |  |  | 
+forge-services/src/mcp/proxy.rs:140 | Session::client_line | handshake and in-flight calls of an MCP session | local |  |  | classifies request vs notification itself
+forge-services/src/mcp/proxy.rs:155 | Session::passes | whether a server line reaches Claude Code | local |  |  | 
+forge-services/src/mcp/proxy.rs:167 | Session::replay | replaying the MCP handshake | local |  | ERR | send results ignored
+forge-services/src/mcp/proxy.rs:180 | restart | MCP server restart within a session | glue |  |  | result of drive ignored; refusal read back from state
+forge-services/src/mcp/proxy.rs:207 | run | MCP pass-through of a session | owner |  | DEAD,DR9 | never saves a supervision record (forge status reads one); ends with step(Stopped) twice on a dropped supervisor
+forge-services/src/policy.rs:8 | Supervision | supervision numbers | owner |  |  | doc mentions an LSP hub that no longer exists
+forge-services/src/policy.rs:29 | Waits | client wait numbers | owner | forge-app/src/hook/runtime/types.rs:30 |  | doc mentions the hub's shim
+forge-services/src/policy.rs:43 | SUPERVISION | the supervision table | owner |  |  | 
+forge-services/src/policy.rs:55 | WAITS | the clients' waits table | owner |  |  | 
+forge-services/src/rpc.rs:23 | read_body | one Content-Length framed body | owner | forge-tests/src/lsp.rs:55 | ERR | unparsable Content-Length silently skips to the next header; unwrap_or(0) unreachable
+forge-services/src/rpc.rs:50 | read_frame | one Content-Length framed JSON message | owner |  | ERR,VIS | a non-JSON body reads as null
+forge-services/src/rpc.rs:55 | write_frame | writing one Content-Length framed message | owner | forge-services/src/child.rs:69 | VIS | child::Input::send writes the same header itself
+forge-services/src/rpc.rs:63 | write_line | writing one JSON line | owner | forge-services/src/mcp/proxy.rs:98,forge-services/src/socket.rs:111,forge-services/src/socket.rs:140,forge-services/src/socket.rs:168 | VIS | socket.rs serialises and pushes '\n' itself three times
+forge-services/src/rpc.rs:70 | Waiting | pending answers by request id | local |  |  | 
+forge-services/src/rpc.rs:73 | Listeners | notification listeners | local |  |  | 
+forge-services/src/rpc.rs:77 | ClientWorld | what a language connection needs | owner |  |  | 
+forge-services/src/rpc.rs:87 | Connection | a language server process and its messages | owner |  |  | 
+forge-services/src/rpc.rs:100 | Connection::start | starting a language-server connection | owner | forge-services/src/mcp/proxy.rs:55 | SIZE | 62 lines; non-JSON message becomes Null silently
+forge-services/src/rpc.rs:164 | Connection::send | sending a numbered language-server message | local |  | DR4 | awaited: bool
+forge-services/src/rpc.rs:179 | Connection::alive | whether a language server still runs | glue |  |  | 
+forge-services/src/rpc.rs:183 | Connection::stop | stopping a language server | delegate | forge-services/src/child.rs:151 |  | 
+forge-services/src/rpc.rs:187 | Connection::request | a language-server request's pending answer | owner |  |  | 
+forge-services/src/rpc.rs:198 | Connection::notify | sending a language-server notification | delegate |  |  | 
+forge-services/src/rpc.rs:202 | Connection::listen | hearing a language server's notifications | glue |  |  | 
+forge-services/src/rpc.rs:211 | Clients | the LanguageClients port | owner |  |  | 
+forge-services/src/rpc.rs:214 | Clients::start | starting a language client for pack code | delegate |  |  | 
+forge-services/src/serve.rs:54 | Prepare | what each server runs with, from the root | owner |  |  | 
+forge-services/src/serve.rs:63 | ServeWorld | what forge serve needs from the root | owner |  |  | 
+forge-services/src/serve.rs:78 | ServeWorld::starter | starter of a serve world | delegate | forge-services/src/start.rs:107 |  | 
+forge-services/src/serve.rs:83 | ServeWorld::place | place of a server in a serve world | delegate | forge-services/src/server.rs:77 |  | 
+forge-services/src/serve.rs:89 | serve | running a forge serve target | owner | forge-services/src/start.rs:129,forge-services/src/start.rs:198,forge-app/src/hook/runtime/types.rs:93 | DR7,DR6 | servers-off check repeated; TypesError stringified to Unavailable; types errors to String
+forge-services/src/server.rs:20 | ServerName | which server of a repository | owner | forge-services/src/serve.rs:24 |  | 
+forge-services/src/server.rs:31 | TYPES_STEM | the type service's state-file stem | owner |  |  | 
+forge-services/src/server.rs:35 | ServerName::stem | state-file stem of a server | owner |  |  | 
+forge-services/src/server.rs:43 | ServerName::serve_args | forge serve words of a server | owner | forge-services/src/serve.rs:41,forge-services/src/mcp/mod.rs:122,forge-app/src/servers.rs:413 | DUP | no variant for the lsp relay; mcp::prepare and app spell 'serve lsp/mcp' themselves
+forge-services/src/server.rs:54 | ServerName::fmt | display name of a server | delegate |  |  | 
+forge-services/src/server.rs:100 | Fingerprint | what a server runs with, hashed | owner |  |  | Default means 'not prepared' (DR4)
+forge-services/src/server.rs:104 | Fingerprint::of | fingerprint of a server configuration | owner | forge-core/src/hash.rs:47 |  | hand-rolled sha256 hex; Sha256Hex::of_bytes gives the same
+forge-services/src/server.rs:113 | Fingerprint::as_str | hex text of a fingerprint | dead |  | DEAD | no caller
+forge-services/src/server.rs:119 | Fingerprint::fmt | display of a fingerprint | glue |  |  | 
+forge-services/src/server.rs:134 | Log | a server's log | owner |  |  | 
+forge-services/src/server.rs:138 | Log::open | opening a server log | owner |  |  | 
+forge-services/src/server.rs:143 | Log::line | writing a server log line | owner |  | ERR | write errors ignored
+forge-services/src/socket.rs:19 | SUN_PATH_MAX | longest socket path | owner |  |  | 
+forge-services/src/socket.rs:45 | identity | identity of a socket file | local |  |  | 
+forge-services/src/socket.rs:51 | Bound | a socket this server bound | owner |  |  | 
+forge-services/src/socket.rs:58 | Bound::bind | binding a server socket once | owner |  |  | 
+forge-services/src/socket.rs:76 | Bound::still_ours | whether a bound socket is still ours | owner |  |  | 
+forge-services/src/socket.rs:82 | Bound::kept | whether a server's repository and socket remain | owner |  |  | 
+forge-services/src/socket.rs:91 | Bound::release | releasing a bound socket | owner |  |  | 
+forge-services/src/socket.rs:99 | Bound::path | address of a bound socket | dead |  | DEAD | no caller
+forge-services/src/socket.rs:105 | call | one JSON-line call on a socket | delegate | forge-services/src/socket.rs:140 | VIS | 
+forge-services/src/socket.rs:111 | call_while | one JSON-line call waited in slices | copy | forge-services/src/socket.rs:140,forge-services/src/types/client.rs:278 | DUP,ERR | connect/timeouts/write/read duplicated from opened; set_*_timeout failures ignored
+forge-services/src/socket.rs:140 | opened | one JSON-line call keeping the connection | owner | forge-services/src/socket.rs:111,forge-services/src/types/client.rs:278 | ERR | drops its BufReader: bytes read past the answer are lost; timeout set errors ignored
+forge-services/src/socket.rs:168 | serve_lines | serving JSON-line requests on a connection | dead | forge-services/src/types/service/connections.rs:145 | DEAD,DUP | no caller; connections::serve is the live copy
+forge-services/src/start.rs:25 | Starter | what starting a server needs | owner |  |  | 
+forge-services/src/start.rs:42 | Running | a server that answers | owner | forge-services/src/types/running.rs:18 |  | same name as types::running::Running (NAME)
+forge-services/src/start.rs:81 | Starting | a starter performing effects | local |  |  | 
+forge-services/src/start.rs:91 | Starting::spawn | starter spawning a server | glue |  |  | 
+forge-services/src/start.rs:95 | Starting::stop | starter stopping a stale server | delegate | forge-services/src/control.rs:54 | ERR | stop error dropped
+forge-services/src/start.rs:100 | Starting::note | starter's notes | glue |  |  | 
+forge-services/src/start.rs:107 | Starter::of | the World's starter | owner |  |  | reads FORGE_SERVERS once
+forge-services/src/start.rs:119 | Starter::ensure | ensuring the server with a fingerprint answers | owner | forge-app/src/hook/runtime/types.rs:91 | DUP,DR10 | SessionStart hook starts the service without this (no record, no fingerprint); a Disabled/GaveUp record is sticky here
+forge-services/src/start.rs:163 | Starter::spawn | starting a server detached under its lock | owner | forge-app/src/hook/runtime/types.rs:91,forge-services/src/error.rs:46 | DUP,LIT | hook re-does lock+spawn+poll; 'not ready within .. s; see ..' text also in ServiceError::NotReady
+forge-services/src/types/client.rs:22 | TypesError | why the type service gave no answer | owner |  |  | 
+forge-services/src/types/client.rs:62 | TypesError::from | type-service error of a call error | owner |  |  | 
+forge-services/src/types/client.rs:74 | Held | a session's hold on the type service | owner |  |  | 
+forge-services/src/types/client.rs:80 | Leaving | whether the service stays after a session left | dead |  |  | its only caller discards it
+forge-services/src/types/client.rs:89 | TypesClient | a type-service client for one unit | owner |  |  | 
+forge-services/src/types/client.rs:98 | TypesClient::new | a type-service client for a unit | owner |  |  | 
+forge-services/src/types/client.rs:102 | TypesClient::addressed | a request addressed to the client's unit | local |  |  | 
+forge-services/src/types/client.rs:107 | TypesClient::ask | raw answer to a type-service request | owner |  |  | Load/Restart/Stop and questions in two arms with the same wait
+forge-services/src/types/client.rs:120 | TypesClient::checked | a type-service answer with its failure typed | delegate |  |  | 
+forge-services/src/types/client.rs:124 | TypesClient::failure | type-service error of an answer's failure | owner |  | NAME | named failure but returns the Ok response too
+forge-services/src/types/client.rs:138 | TypesClient::load | loading a unit into the type service | owner |  |  | 
+forge-services/src/types/client.rs:144 | TypesClient::ping | status of a unit in the type service | copy | forge-services/src/control.rs:44 | DUP | same ping on the same socket as control::ping, answer typed as Status
+forge-services/src/types/client.rs:149 | TypesClient::register | registering a session with the type service | owner |  |  | 
+forge-services/src/types/client.rs:156 | TypesClient::hold | holding the type service for a session | owner |  |  | 
+forge-services/src/types/client.rs:163 | TypesClient::unregister | unregistering a session | owner |  | DEAD | Leaving result is discarded by its only caller
+forge-services/src/types/client.rs:169 | TypesClient::changed | telling the type service files changed | owner |  |  | 
+forge-services/src/types/client.rs:175 | TypesClient::types | type verdicts of matches | owner | forge-services/src/types/client.rs:224 | DUP | timeout-while-loading -> Loading re-decided inline instead of loading_aware
+forge-services/src/types/client.rs:201 | TypesClient::diagnostics | diagnostics a change added, asked | delegate |  | DR4 | warnings: bool
+forge-services/src/types/client.rs:207 | TypesClient::served | served-operation diagnostics, asked | delegate |  |  | 
+forge-services/src/types/client.rs:213 | TypesClient::restart | restarting the type service's servers | dead |  | DEAD | no caller; forge types restart goes through question()
+forge-services/src/types/client.rs:218 | TypesClient::stop | stopping the type service | copy | forge-services/src/control.rs:54 | DUP | same Stop + wait_gone as control::stop
+forge-services/src/types/client.rs:224 | TypesClient::loading_aware | timeout while a language loads | owner | forge-services/src/types/client.rs:175 |  | 
+forge-services/src/types/client.rs:260 | ensure | ensuring a unit's type service | glue |  | DR7 | TypesError stringified into ServiceError::Unavailable
+forge-services/src/types/client.rs:278 | relay | relaying stdio to the type service | copy | forge-services/src/socket.rs:140 | DUP,DR6 | connect/write line/read line exchange re-done by hand; process stdio in a library crate
+forge-services/src/types/client.rs:301 | pump | copying bytes between streams | local | forge-services/src/child.rs:127 | LIT | std::io::copy plus flush; 8192 buffer literal
+forge-services/src/types/config.rs:25 | Launched | a language server as resolved | owner |  |  | 
+forge-services/src/types/config.rs:40 | Language | one language of a unit's type service | owner |  |  | lazy/preload bools (DR4); launch Result<_, String> (DR7)
+forge-services/src/types/config.rs:65 | TypesConfig | a unit's type service configuration | owner |  |  | folder '' means repository (DR4)
+forge-services/src/types/config.rs:86 | TypesInput | what preparing a unit's service needs | owner |  |  | 
+forge-services/src/types/config.rs:110 | PrepareError | why preparing failed outright | owner |  |  | stringified by the caller (servers.rs:190)
+forge-services/src/types/config.rs:122 | language | a tool's type-service language | owner |  | SIZE,DR5 | 70 lines; lazy/folder/key placeholder values overwritten by prepare
+forge-services/src/types/config.rs:235 | prepare | a unit's type service configuration | owner |  |  | slot fallback to types.language unreachable (server_slot is Some whenever types is)
+forge-services/src/types/config.rs:286 | TypesConfig::instance | configuration of one instance | owner |  |  | environment emptied: makes Service::changed's env branch dead
+forge-services/src/types/diag.rs:8 | counts | whether a diagnostic counts | local |  | DR4 | 
+forge-services/src/types/diag.rs:17 | key | identity of a diagnostic without location | local | forge-extensions/src/python/whole.rs:49 |  | 
+forge-services/src/types/diag.rs:23 | added | diagnostics beyond the base, one for one | copy | forge-check/src/exec/mod.rs:413,forge-extensions/src/python/whole.rs:40 | DUP,VIS | same count-then-consume multiset diff as drop_seen
+forge-services/src/types/mod.rs:30 | Addressed | a type-service request for a unit | owner |  |  | unit None = root, '' also root downstream
+forge-services/src/types/mod.rs:42 | Request | a type-service request | owner | forge-services/src/control.rs:16 |  | 
+forge-services/src/types/mod.rs:111 | Failure | kind of a type-service failure | owner |  |  | 
+forge-services/src/types/mod.rs:126 | Status | the type service's status | owner | forge-services/src/control.rs:25 |  | serde(default) answered/notes (COMPAT)
+forge-services/src/types/mod.rs:153 | Response | a type-service answer | owner |  |  | 
+forge-services/src/types/mod.rs:178 | Response::failed | a failed type-service answer | owner |  |  | 
+forge-services/src/types/running.rs:18 | Running | the repository's running type service | owner | forge-services/src/start.rs:42 |  | name clash with start::Running
+forge-services/src/types/running.rs:28 | Running::new | the repository's running type service | owner |  |  | 
+forge-services/src/types/running.rs:36 | Running::socket | socket serving a unit, looked up once | owner |  |  | 
+forge-services/src/types/running.rs:41 | Running::look_up | whether the type service has a unit prepared | owner |  | DR4 | Fingerprint::default carries 'not prepared'
+forge-services/src/types/running.rs:52 | Running::root | repository of the running servers | glue |  |  | 
+forge-services/src/types/running.rs:56 | Running::serving | whether a unit is served | delegate |  |  | 
+forge-services/src/types/running.rs:60 | Running::served | served answer within a deadline | copy | forge-check/src/types.rs:28 | DUP,ERR | waits capped by `within` copied from RunTypes::verdicts; errors become None
+forge-services/src/types/service/connections.rs:22 | HostJob | what the connections hand the host | owner |  |  | 
+forge-services/src/types/service/connections.rs:37 | View | what an instance says of its server | owner |  |  | 
+forge-services/src/types/service/connections.rs:50 | InstanceState | an instance's state as connections read it | owner |  |  | 
+forge-services/src/types/service/connections.rs:61 | UnitView | a unit as the host prepared it | owner |  |  | same name as forge_tools::UnitView (NAME)
+forge-services/src/types/service/connections.rs:67 | Shared | what connections share with the host | owner |  |  | stopping flag set from three places (DR10)
+forge-services/src/types/service/connections.rs:83 | Shared::touch | marking service activity | owner |  |  | 
+forge-services/src/types/service/connections.rs:90 | Shared::status | status of a unit's or the service's servers | owner |  | ERR | poisoned lock -> None status / 0 sessions
+forge-services/src/types/service/connections.rs:128 | accept | accepting type-service connections | owner |  |  | 
+forge-services/src/types/service/connections.rs:145 | serve | answering a connection's JSON lines | owner | forge-services/src/socket.rs:168 | DUP | the dead socket::serve_lines is the generic copy
+forge-services/src/types/service/connections.rs:184 | relay | relaying an LSP client connection | owner |  |  | 
+forge-services/src/types/service/connections.rs:217 | closed | whether the asker closed its connection | owner |  |  | 
+forge-services/src/types/service/connections.rs:225 | answer | answer of a type-service request on its connection | owner |  | LIT,DR10 | 200 ms poll literal; stopping flag set here too
+forge-services/src/types/service/docs.rs:8 | Doc | one relayed document | local |  |  | 
+forge-services/src/types/service/docs.rs:15 | Docs | a slot's open documents | owner |  |  | 
+forge-services/src/types/service/docs.rs:19 | Docs::open | opening a relayed document | owner |  |  | 
+forge-services/src/types/service/docs.rs:30 | Docs::change | applying a relayed document change | owner |  | DR4 | utf8: bool
+forge-services/src/types/service/docs.rs:40 | Docs::release | releasing a client's document | owner |  |  | 
+forge-services/src/types/service/docs.rs:53 | Docs::of | documents a client has open | owner |  |  | 
+forge-services/src/types/service/docs.rs:58 | Docs::all | every open document's text | owner |  |  | 
+forge-services/src/types/service/docs.rs:65 | Doc::apply | one LSP content change applied | owner | forge-sdk/src/lsp.rs:250 | ERR | inverted range silently ignored
+forge-services/src/types/service/docs.rs:83 | offset | byte offset of an LSP position | copy | forge-sdk/src/lsp.rs:253,forge-ecosystems/src/lsp.rs:213,forge-ecosystems/src/lsp.rs:237 | DUP | missing line/character -> 0 here, None in sdk edited; utf8 floor loop = floor_char
+forge-services/src/types/service/host.rs:30 | Prepared | prepared units or why not | owner |  |  | errors as String (DR7)
+forge-services/src/types/service/host.rs:34 | HostWorld | what the host needs from the World | owner |  |  | pub but crate-only (VIS)
+forge-services/src/types/service/host.rs:46 | fingerprint | fingerprint of the type service | owner |  |  | 
+forge-services/src/types/service/host.rs:53 | serve | serving the repository's type service | owner |  |  | 
+forge-services/src/types/service/host.rs:102 | Instance | a running instance's handle | local |  |  | 
+forge-services/src/types/service/host.rs:107 | Host | the repository's type service host | owner |  |  | 
+forge-services/src/types/service/host.rs:122 | Host::run | host loop of the type service | owner |  |  | 
+forge-services/src/types/service/host.rs:138 | Host::check | whether the type service ends (idle, orphan) | owner |  |  | 
+forge-services/src/types/service/host.rs:154 | Host::on_job | handling one host job | owner | forge-services/src/types/service/mod.rs:129 | DUP | 'no server serves X here' decided also in Service::on_job
+forge-services/src/types/service/host.rs:208 | Host::route | instance a request goes to | owner | forge-services/src/types/service/mod.rs:379,forge-services/src/types/service/mod.rs:388,forge-services/src/types/service/mod.rs:192 | DUP,DR3 | Failed vs UnknownLanguage for a missing slot re-decided by Service::unavailable/not_by
+forge-services/src/types/service/host.rs:261 | Host::config | configuration of a prepared unit | owner |  |  | 
+forge-services/src/types/service/host.rs:270 | Host::keys | instances a unit uses | owner |  |  | 
+forge-services/src/types/service/host.rs:275 | Host::send | handing a job to an instance | owner |  |  | 
+forge-services/src/types/service/host.rs:281 | Host::load | preparing units again when stale | owner |  |  | 
+forge-services/src/types/service/host.rs:312 | Host::sync | instances started and stopped to match units | owner |  |  | 
+forge-services/src/types/service/host.rs:361 | Host::spawn | starting an instance thread | owner |  |  | 
+forge-services/src/types/service/host.rs:390 | Host::changed | what a changed file does to instances | owner | forge-services/src/types/service/mod.rs:398 | DUP | decides env reset; Service::changed re-checks environment on an always-empty glob set
+forge-services/src/types/service/host.rs:408 | Host::stop_all | stopping every instance | owner |  |  | 
+forge-services/src/types/service/mod.rs:39 | ServiceWorld | what an instance needs | owner |  |  | pub but unreachable outside (VIS)
+forge-services/src/types/service/mod.rs:51 | Job | what the host hands an instance | owner |  |  | 
+forge-services/src/types/service/mod.rs:65 | Slot | one language's server and lifecycle | owner |  |  | 
+forge-services/src/types/service/mod.rs:72 | Slot::failure | why a slot's server is not running | owner | forge-services/src/mcp/proxy.rs:103,forge-services/src/start.rs:149 |  | 
+forge-services/src/types/service/mod.rs:81 | Service | one instance of a server | owner |  |  | named Service but is one instance (NAME)
+forge-services/src/types/service/mod.rs:94 | Service::now | now since the epoch | delegate |  |  | 
+forge-services/src/types/service/mod.rs:99 | Service::run | instance loop | owner |  |  | 
+forge-services/src/types/service/mod.rs:117 | Service::on_job | handling one instance job | owner | forge-services/src/types/service/host.rs:174 | DUP | unknown relay language text duplicated with host
+forge-services/src/types/service/mod.rs:159 | Service::start_all | starting a slot's configured servers | owner |  |  | 
+forge-services/src/types/service/mod.rs:172 | Service::publish | publishing an instance's view | owner |  |  | 
+forge-services/src/types/service/mod.rs:184 | Service::note | an instance's note | owner |  |  | 
+forge-services/src/types/service/mod.rs:192 | Service::server | running server of a slot | owner | forge-services/src/types/service/host.rs:243 | DUP | 'has no X language' text also in Host::route
+forge-services/src/types/service/mod.rs:214 | Service::supervise | stepping a slot's supervisor | owner | forge-services/src/error.rs:87 | DUP | renders Refusal::Disabled as its own text, not ServiceError's
+forge-services/src/types/service/mod.rs:241 | Service::start | starting a slot's server through its code | owner |  |  | 
+forge-services/src/types/service/mod.rs:291 | Service::stop | stopping a slot's server | owner |  |  | 
+forge-services/src/types/service/mod.rs:300 | Service::stop_all | stopping all slots | owner |  |  | 
+forge-services/src/types/service/mod.rs:312 | Service::preload_one | preloading one file | owner |  |  | 
+forge-services/src/types/service/mod.rs:326 | Service::handle | answer of an instance request | owner |  |  | not_by computed twice (guard and body)
+forge-services/src/types/service/mod.rs:379 | Service::not_by | why a slot's server is not the one named | owner | forge-services/src/types/service/host.rs:240 | DUP | 
+forge-services/src/types/service/mod.rs:388 | Service::unavailable | failure kind of an unavailable slot | copy | forge-services/src/types/service/host.rs:236 | DUP | host decides the same kinds by request type
+forge-services/src/types/service/mod.rs:398 | Service::changed | what a changed file does to a slot | copy | forge-services/src/types/service/host.rs:390 | DEAD,DUP | environment branch can never match: instance() sets environment to Globs::default()
+forge-services/src/types/service/mod.rs:423 | SlotRun | an instance performing a slot's effects | local |  |  | 
+forge-services/src/types/service/mod.rs:429 | SlotRun::spawn | slot runtime spawn | glue |  |  | 
+forge-services/src/types/service/mod.rs:433 | SlotRun::stop | slot runtime stop | glue |  |  | 
+forge-services/src/types/service/mod.rs:437 | SlotRun::note | slot runtime note | glue |  |  | 
+forge-services/src/types/service/mod.rs:461 | types_by_file | type verdicts answered file by file | owner |  |  | delegates verdicts to forge_sdk::types::verdicts
+forge-services/src/types/service/mod.rs:495 | server_failure | failure answer of a server error | owner |  |  | 
+forge-services/src/types/service/relay.rs:26 | Out | where a relayed client's messages go | local |  |  | 
+forge-services/src/types/service/relay.rs:28 | Client | one relayed client | local |  |  | ready: bool lifecycle (DR4/DR10)
+forge-services/src/types/service/relay.rs:36 | Relays | relayed clients and their documents | owner |  |  | 
+forge-services/src/types/service/relay.rs:41 | send | writing a frame to a relayed client | delegate | forge-services/src/rpc.rs:55 |  | 
+forge-services/src/types/service/relay.rs:46 | listen | relayed client hearing notifications | copy | forge-sdk/src/types.rs:501 | DUP | builds the JSON-RPC notification Wire::message builds
+forge-services/src/types/service/relay.rs:54 | Service::relay_open | a relayed client connecting | owner |  |  | 
+forge-services/src/types/service/relay.rs:59 | Service::relay_gone | a relayed client leaving | owner |  |  | 
+forge-services/src/types/service/relay.rs:74 | Service::relay | one relayed client message | owner | forge-sdk/src/types.rs:513 | DUP | JSON-RPC result envelopes built inline; utf8 branch reachable only if a server picks utf-8, which sdk never offers
+forge-services/src/types/service/relay.rs:128 | Service::initialize | a relayed client's initialize | owner |  |  | result envelope built inline
+forge-services/src/types/service/relay.rs:148 | Service::relay_restarted | restarted server shown relayed documents | owner |  |  | 
+forge-services/src/types/service/relay.rs:169 | Service::relayed | whether a client is relayed to a slot | owner |  |  | 
+forge-services/src/types/service/relay.rs:174 | Service::show | showing a document to a slot's server | local |  |  | 
+forge-services/src/types/service/relay.rs:181 | Service::running | a slot's LSP connection, started | delegate |  |  | 
+forge-services/src/types/service/relay.rs:186 | Service::lsp_of | a slot's running LSP connection | local |  |  | 
+forge-tests/src/lsp.rs:14 | Lsp | LSP client of a Forge command | test |  |  | pub notices is written, never read by any test
+forge-tests/src/lsp.rs:44 | read | one Content-Length framed message read | copy | forge-services/src/rpc.rs:23,forge-services/src/rpc.rs:50 | DUP | case-sensitive "Content-Length:", stops at a blank line before any header, a non-JSON body ends the stream (product: null)
+forge-tests/src/lsp.rs:65 | Lsp::send | one Content-Length framed message written | copy | forge-services/src/rpc.rs:55 | DUP | agrees
+forge-tests/src/lsp.rs:72 | Lsp::notify | LSP notification sent | test |  |  | 
+forge-tests/src/lsp.rs:79 | Lsp::request | LSP request answered within a wait | test |  |  | a server-to-client request (id and method) is dropped: neither returned nor kept nor answered
+forge-tests/src/lsp.rs:99 | Lsp::initialize | LSP initialize handshake | test |  | LIT | 120 s literal
+forge-tests/src/lsp.rs:110 | Lsp::drop | LSP client process killed on drop | test |  |  | 
+forge-tests/src/serve.rs:17 | START_SECS | start wait of a server | test |  |  | also used as per-answer read timeout
+forge-tests/src/serve.rs:20 | Served | forge serve for one test | test |  |  | 
+forge-tests/src/serve.rs:27 | Project::serve | forge serve started for one test | test |  |  | 
+forge-tests/src/serve.rs:44 | Served::running | process of a served command | delegate | forge-tests/src/process.rs:115 |  | 
+forge-tests/src/serve.rs:49 | Served::exited_within | whether the server ended within a wait | delegate | forge-tests/src/process.rs:168 |  | 
+forge-tests/src/serve.rs:55 | Served::types_socket | type service socket answering | test | forge-tests/src/state.rs:83 |  | 
+forge-tests/src/serve.rs:66 | Served::stop | server stopped (TERM then KILL) | test |  | LIT | 10 s literal
+forge-tests/src/serve.rs:75 | ask_socket | JSON line exchange on a Unix socket | copy | forge-services/src/socket.rs:105 |  | START_SECS (a start wait) reused as the per-answer read timeout
+forge-tests/src/state.rs:83 | Project::types_socket | type service socket of the repository | copy | forge-core/src/world/home.rs:212,forge-services/src/socket.rs:22 |  | long-path fallback takes ANY forge-<16hex>.sock in TMPDIR, not the hash of this repo's socket path
+forge-tools/src/serve.rs:18 | Launchable | available launch candidate | owner |  |  | 
+forge-tools/src/serve.rs:38 | LaunchContext | context of choosing a candidate | glue |  |  | 
+forge-tools/src/serve.rs:57 | NoLaunch | reason no candidate is available | owner |  |  | 
+forge-tools/src/serve.rs:67 | first_match | first file matching a segment-glob path | owner | forge-app/src/environments.rs:221,forge-tools/src/launch.rs:141 | DUP | sorted read_dir+one-segment glob also in environments.rs way_read and launch::identities (Dialect::FILES there, Hidden::Matched here)
+forge-tools/src/serve.rs:90 | choose | first available launch candidate | owner |  |  | 
+forge-tools/src/serve.rs:119 | in_install | launch of a tool candidate | owner |  |  | 
+forge-tools/src/serve.rs:128 | native_file | native candidate file for this machine | owner |  |  | 
+forge-tools/src/serve.rs:141 | script_run | script candidate launch | owner |  |  | 
+forge-tools/src/served.rs:19 | ASK_LIMIT | time limit of a served ask | local | forge-app/src/environments.rs:29 |  | bare 60 s, not policy
+forge-tools/src/served.rs:26 | ask | output a server gives for an operation | owner | forge-core/src/relpath.rs:7 | SIZE,DUP,LIT | 64 lines; repo path by normal()+strip_prefix = copy of relpath::relative_to (root not normalised here); ASK_LIMIT 60 s const
+forge-tools/src/served.rs:97 | formatting | command-line output of a formatting answer | owner |  |  | writes project files directly (format-files emulation)
+forge-tools/src/served.rs:159 | listed | files an operation lists | owner |  | DR1,ERR | `served.files` op name parsed at each ask; parse/run failure -> None silently
+forge-tools/src/served.rs:172 | output | command-line output of served diagnostics | owner | forge-ecosystems/src/lsp.rs:316 | DUP,VIS | LSP diagnostic read inline: message first line only; ecosystems lsp::diagnostic joins lines with ' '
+forge-tools/src/served.rs:222 | Values | placeholders of a served diagnostic | local |  |  | 
+forge-tools/src/served.rs:232 | Values::get | placeholder of a served diagnostic | local |  |  | 
+forge-tools/src/served.rs:247 | filled | JSON template filled | owner |  |  | 
+forge-tools/src/served.rs:272 | level | level word of an LSP diagnostic | owner | forge-ecosystems/src/lsp.rs:316 | DUP,LIT | missing severity = 1 literal; ecosystems maps 2->Warning,3/4->Info itself

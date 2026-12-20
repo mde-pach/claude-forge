@@ -1,0 +1,13 @@
+crates/forge-check/src/run/added.rs	64
+crates/forge-check/src/run/base.rs	296
+crates/forge-check/src/run/finish.rs	185
+crates/forge-check/src/run/jobs.rs	385
+crates/forge-check/src/run/plan.rs	157
+crates/forge-check/src/run/steps.rs	291
+crates/forge-check/src/run/unit_data.rs	137
+crates/forge-cli/src/cli.rs	286
+crates/forge-cli/src/code.rs	14
+crates/forge-cli/src/internal.rs	57
+crates/forge-cli/src/main.rs	280
+crates/forge-cli/src/terminal.rs	160
+crates/forge-cli/src/tour.rs	781

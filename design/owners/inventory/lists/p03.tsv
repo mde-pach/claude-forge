@@ -1,0 +1,193 @@
+id	file	line	end	label	role	vis	code_lines	in_callers	uncalled
+671	crates/forge-apply/src/actual.rs	29	31	Actual::new	product	pub	3	6	false
+672	crates/forge-apply/src/actual.rs	34	36	Actual::bases	product	pub	3	2	false
+673	crates/forge-apply/src/actual.rs	39	56	Actual::text	product	pub	18	0	false
+674	crates/forge-apply/src/actual.rs	59	61	Actual::is_dir	product	pub	3	0	false
+675	crates/forge-apply/src/actual.rs	64	66	Actual::exists	product	pub	3	0	false
+676	crates/forge-apply/src/actual.rs	69	71	Actual::read_rel	product	pub	3	2	false
+677	crates/forge-apply/src/artifact.rs	183	193	Desired::empty	product	pub	11	2	false
+678	crates/forge-apply/src/change.rs	82	87	After::text	product	pub	6	0	false
+679	crates/forge-apply/src/change.rs	92	104	Edit::fmt	product		13	0	false
+680	crates/forge-apply/src/change.rs	198	200	Drift::is_stuck	product	pub	3	0	true
+681	crates/forge-apply/src/change.rs	203	211	Drift::file	product	pub	9	0	false
+682	crates/forge-apply/src/change.rs	215	237	Drift::fmt	product		23	0	false
+683	crates/forge-apply/src/change.rs	276	287	apply_ops	product	pub(crate)	12	1	false
+684	crates/forge-apply/src/change.rs	291	293	ChangeSet::level	product	pub	3	0	false
+685	crates/forge-apply/src/change.rs	296	298	ChangeSet::changes	product	pub	3	0	false
+686	crates/forge-apply/src/change.rs	301	303	ChangeSet::drift	product	pub	3	5	false
+687	crates/forge-apply/src/change.rs	306	308	ChangeSet::notices	product	pub	3	1	false
+688	crates/forge-apply/src/change.rs	311	313	ChangeSet::record_before	product	pub	3	4	false
+689	crates/forge-apply/src/change.rs	316	318	ChangeSet::record	product	pub	3	1	false
+690	crates/forge-apply/src/change.rs	320	327	ChangeSet::record_with	product	pub(crate)	8	2	false
+691	crates/forge-apply/src/change.rs	330	332	ChangeSet::record_changes	product	pub	3	1	false
+692	crates/forge-apply/src/change.rs	335	337	ChangeSet::is_up_to_date	product	pub	3	2	false
+693	crates/forge-apply/src/change.rs	340	342	ChangeSet::stuck	product	pub	3	1	false
+694	crates/forge-apply/src/change.rs	345	348	ChangeSet::retain	product	pub	4	0	false
+695	crates/forge-apply/src/change.rs	352	357	ChangeSet::release	product	pub	6	0	false
+696	crates/forge-apply/src/change.rs	360	362	ChangeSet::leaves_blocks	product	pub	3	2	false
+697	crates/forge-apply/src/desired/commit.rs	39	60	block_of	product		22	1	false
+698	crates/forge-apply/src/desired/commit.rs	64	87	artifact	product	pub(crate)	24	1	false
+699	crates/forge-apply/src/desired/formatters.rs	24	26	ActiveFormatter::covers	product	pub	3	0	false
+700	crates/forge-apply/src/desired/formatters.rs	30	37	called	product		8	1	false
+701	crates/forge-apply/src/desired/formatters.rs	40	55	formatters	product	pub	16	1	false
+702	crates/forge-apply/src/desired/meta.rs	18	68	meta	product	pub(super)	51	1	false
+703	crates/forge-apply/src/desired/meta.rs	71	80	role_globs	product		10	1	false
+704	crates/forge-apply/src/desired/mod.rs	142	168	build	product	pub	27	1	false
+705	crates/forge-apply/src/desired/mod.rs	173	181	tool_configs	product	pub	9	1	false
+706	crates/forge-apply/src/desired/mod.rs	184	186	Builder::owned	product		3	3	false
+707	crates/forge-apply/src/desired/mod.rs	189	195	Builder::shared_target	product		7	4	false
+708	crates/forge-apply/src/desired/mod.rs	198	203	Builder::machine_target	product		6	2	false
+709	crates/forge-apply/src/desired/mod.rs	206	212	Builder::target_of	product		7	2	false
+710	crates/forge-apply/src/desired/mod.rs	214	224	Builder::entry	product		11	0	false
+711	crates/forge-apply/src/desired/mod.rs	226	230	Builder::push_entry	product		5	1	false
+712	crates/forge-apply/src/desired/mod.rs	232	236	Builder::reviewer	product		5	1	false
+713	crates/forge-apply/src/desired/mod.rs	238	256	Builder::permissions	product		19	2	false
+714	crates/forge-apply/src/desired/mod.rs	259	282	Builder::policies	product		22	0	false
+715	crates/forge-apply/src/desired/mod.rs	285	299	Builder::sandbox_entry	product		14	1	false
+716	crates/forge-apply/src/desired/mod.rs	301	306	Builder::hook_entries	product		6	1	false
+717	crates/forge-apply/src/desired/mod.rs	309	322	Builder::capabilities	product		14	0	false
+718	crates/forge-apply/src/desired/mod.rs	325	348	Builder::servers	product		24	0	false
+719	crates/forge-apply/src/desired/mod.rs	352	354	one	product		3	3	false
+720	crates/forge-apply/src/desired/norms.rs	20	22	stem	product		3	2	false
+721	crates/forge-apply/src/desired/norms.rs	30	43	Written::read	product	pub	14	1	false
+722	crates/forge-apply/src/desired/norms.rs	46	68	Written::texts_of	product	pub	23	1	false
+723	crates/forge-apply/src/desired/norms.rs	78	80	NormsFile::scoped	product		3	2	false
+724	crates/forge-apply/src/desired/norms.rs	83	96	NormsFile::render	product		14	0	false
+725	crates/forge-apply/src/desired/norms.rs	101	108	file_name	product		8	1	false
+726	crates/forge-apply/src/desired/norms.rs	111	133	by_file	product		23	1	false
+727	crates/forge-apply/src/desired/norms.rs	137	149	files	product	pub(crate)	13	1	false
+728	crates/forge-apply/src/desired/tools.rs	43	69	layer_entry	product		25	1	false
+729	crates/forge-apply/src/desired/tools.rs	74	99	uses	product		26	1	false
+730	crates/forge-apply/src/desired/tools.rs	101	105	push_new	product		5	3	false
+731	crates/forge-apply/src/desired/tools.rs	108	118	under	product		11	2	false
+732	crates/forge-apply/src/desired/tools.rs	130	132	plain	product		3	4	false
+733	crates/forge-apply/src/desired/tools.rs	143	146	ToolAt::include	product		4	0	false
+734	crates/forge-apply/src/desired/tools.rs	149	171	ToolAt::include_layer	product		23	1	false
+735	crates/forge-apply/src/desired/tools.rs	174	190	ToolAt::owned_keys	product		17	1	false
+736	crates/forge-apply/src/desired/tools.rs	194	207	ToolAt::owned_layer	product		14	1	false
+737	crates/forge-apply/src/desired/tools.rs	210	225	ToolAt::personal_layers	product		16	1	false
+738	crates/forge-apply/src/desired/tools.rs	229	344	artifacts	product	pub(crate)	104	2	false
+739	crates/forge-apply/src/desired/tools.rs	351	359	owned_level	product		9	2	false
+740	crates/forge-apply/src/diff/blocks.rs	13	23	Differ::blocks	product	pub(super)	11	1	false
+741	crates/forge-apply/src/diff/blocks.rs	25	73	Differ::block	product		49	0	false
+742	crates/forge-apply/src/diff/blocks.rs	77	106	Differ::stale_block	product		30	1	false
+743	crates/forge-apply/src/diff/entries.rs	21	23	Settings::err	product		3	0	false
+744	crates/forge-apply/src/diff/entries.rs	27	33	Differ::entries	product	pub(super)	7	0	false
+745	crates/forge-apply/src/diff/entries.rs	35	74	Differ::entries_of	product		40	1	false
+746	crates/forge-apply/src/diff/entries.rs	78	113	Differ::add_entry	product		36	1	false
+747	crates/forge-apply/src/diff/entries.rs	116	143	Differ::remove_entry	product		28	1	false
+748	crates/forge-apply/src/diff/files.rs	12	22	Differ::files	product	pub(super)	11	0	false
+749	crates/forge-apply/src/diff/files.rs	24	68	Differ::file	product		44	0	false
+750	crates/forge-apply/src/diff/files.rs	71	93	Differ::stale_file	product		23	1	false
+751	crates/forge-apply/src/diff/files.rs	95	124	Differ::runtime	product	pub(super)	30	1	false
+752	crates/forge-apply/src/diff/includes.rs	25	31	Differ::includes	product	pub(super)	7	1	false
+753	crates/forge-apply/src/diff/includes.rs	33	68	Differ::includes_of	product		36	1	false
+754	crates/forge-apply/src/diff/includes.rs	71	88	Differ::include_holds	product		18	1	false
+755	crates/forge-apply/src/diff/includes.rs	91	116	Differ::add_include	product		25	1	false
+756	crates/forge-apply/src/diff/includes.rs	120	143	Differ::remove_include	product		24	0	false
+757	crates/forge-apply/src/diff/mod.rs	38	40	sha	product		3	2	false
+758	crates/forge-apply/src/diff/mod.rs	61	63	replacing	product		3	2	false
+759	crates/forge-apply/src/diff/mod.rs	68	94	diff	product	pub	27	2	false
+760	crates/forge-apply/src/diff/mod.rs	98	103	Differ::formatted	product		6	0	false
+761	crates/forge-apply/src/diff/mod.rs	106	109	Differ::written	product		4	2	false
+762	crates/forge-apply/src/diff/mod.rs	111	113	Differ::recorded	product		3	0	false
+763	crates/forge-apply/src/diff/mod.rs	116	118	Differ::recorded_where	product		3	4	false
+764	crates/forge-apply/src/diff/mod.rs	121	128	Differ::files_of	product		8	2	false
+765	crates/forge-apply/src/diff/mod.rs	131	136	Differ::consent_for	product		6	1	false
+766	crates/forge-apply/src/edit/block.rs	27	30	hash	product	pub(crate)	4	2	false
+767	crates/forge-apply/src/edit/block.rs	33	39	find	product	pub(crate)	7	0	false
+768	crates/forge-apply/src/edit/block.rs	42	53	render	product		12	3	false
+769	crates/forge-apply/src/edit/block.rs	56	59	written_hash	product	pub(crate)	4	1	false
+770	crates/forge-apply/src/edit/block.rs	61	67	join	product		7	3	false
+771	crates/forge-apply/src/edit/block.rs	69	71	indent_of	product		3	3	false
+772	crates/forge-apply/src/edit/block.rs	75	92	block_end	product		18	1	false
+773	crates/forge-apply/src/edit/block.rs	95	100	key_line	product		6	1	false
+774	crates/forge-apply/src/edit/block.rs	103	111	child_indent	product		9	1	false
+775	crates/forge-apply/src/edit/block.rs	114	157	insert	product	pub(crate)	44	1	false
+776	crates/forge-apply/src/edit/block.rs	160	164	replace	product	pub(crate)	5	1	false
+777	crates/forge-apply/src/edit/block.rs	168	179	remove	product	pub(crate)	12	1	false
+778	crates/forge-apply/src/place.rs	43	54	check	product		12	3	false
+779	crates/forge-apply/src/place.rs	58	61	ArtifactPath::base	product	pub	4	11	false
+780	crates/forge-apply/src/place.rs	64	66	ArtifactPath::root	product	pub	3	0	false
+781	crates/forge-apply/src/place.rs	69	71	ArtifactPath::rel	product	pub	3	5	false
+782	crates/forge-apply/src/place.rs	74	76	ArtifactPath::is_under	product	pub	3	1	false
+783	crates/forge-apply/src/place.rs	79	81	ArtifactPath::name	product	pub	3	0	false
+784	crates/forge-apply/src/place.rs	84	89	ArtifactPath::recorded	product	pub	6	0	false
+785	crates/forge-apply/src/place.rs	92	100	ArtifactPath::parse_recorded	product	pub(crate)	9	1	false
+786	crates/forge-apply/src/place.rs	104	106	ArtifactPath::fmt	product		3	0	false
+787	crates/forge-apply/src/place.rs	116	118	KeyPath::new	product	pub	3	10	false
+788	crates/forge-apply/src/place.rs	121	123	KeyPath::segments	product	pub	3	0	false
+789	crates/forge-apply/src/place.rs	126	130	KeyPath::child	product	pub	5	0	false
+790	crates/forge-apply/src/place.rs	134	136	KeyPath::fmt	product		3	0	false
+791	crates/forge-apply/src/place.rs	162	164	Bases::project	product	pub	3	4	false
+792	crates/forge-apply/src/place.rs	167	169	Bases::user	product	pub	3	3	false
+793	crates/forge-apply/src/place.rs	172	174	Bases::level	product	pub	3	0	false
+794	crates/forge-apply/src/place.rs	177	179	Bases::base	product	pub	3	0	false
+795	crates/forge-apply/src/place.rs	182	187	Bases::abs	product	pub	6	6	false
+796	crates/forge-apply/src/place.rs	190	197	Bases::claude_path	product	pub	8	1	false
+797	crates/forge-apply/src/place.rs	200	205	Bases::shared_record	product	pub	6	5	false
+798	crates/forge-apply/src/place.rs	208	210	Bases::machine_record	product	pub	3	0	false
+799	crates/forge-apply/src/place.rs	213	221	Bases::settings	product	pub	9	0	false
+800	crates/forge-apply/src/record.rs	48	53	RecValue::of	product	pub	6	4	false
+801	crates/forge-apply/src/record.rs	56	61	RecValue::value	product	pub	6	0	false
+802	crates/forge-apply/src/record.rs	118	123	Recorded::path	product	pub	6	0	false
+803	crates/forge-apply/src/record.rs	237	239	is_hash	product		3	1	false
+804	crates/forge-apply/src/record.rs	249	257	Reader::path	product		9	0	false
+805	crates/forge-apply/src/record.rs	259	274	Reader::value	product		16	0	false
+806	crates/forge-apply/src/record.rs	277	285	Reader::entry_files	product		9	1	false
+807	crates/forge-apply/src/record.rs	289	299	Reader::owned_place	product		11	1	false
+808	crates/forge-apply/src/record.rs	301	305	Reader::hash	product		5	0	false
+809	crates/forge-apply/src/record.rs	307	315	Reader::file	product		9	0	false
+810	crates/forge-apply/src/record.rs	317	325	Reader::entry	product		9	0	false
+811	crates/forge-apply/src/record.rs	327	331	Reader::block	product		5	0	false
+812	crates/forge-apply/src/record.rs	333	337	Reader::include	product		5	0	false
+813	crates/forge-apply/src/record.rs	339	364	Reader::read	product		26	0	false
+814	crates/forge-apply/src/record.rs	370	388	read_store	product		19	1	false
+815	crates/forge-apply/src/record.rs	406	431	Record::read	product	pub	26	3	false
+816	crates/forge-apply/src/record.rs	434	436	Record::applied_with	product	pub	3	1	false
+817	crates/forge-apply/src/record.rs	439	441	Record::is_empty	product	pub	3	0	false
+818	crates/forge-apply/src/record.rs	445	458	Record::render	product	pub	14	0	false
+819	crates/forge-apply/src/record.rs	462	467	value_keys	product		6	1	false
+820	crates/forge-apply/src/record.rs	469	521	render_store	product		52	1	false
+821	crates/forge-apply/src/setup/edit.rs	12	29	toml_add	product		18	2	false
+822	crates/forge-apply/src/setup/edit.rs	31	35	toml_edit_text	product		5	1	false
+823	crates/forge-apply/src/setup/edit.rs	37	39	pointer_path	product		3	2	false
+824	crates/forge-apply/src/setup/edit.rs	43	61	file_edit	product	pub(super)	19	1	false
+825	crates/forge-apply/src/setup/edit.rs	64	66	yaml_doc	product		3	2	false
+826	crates/forge-apply/src/setup/edit.rs	71	94	yaml_add	product		23	1	false
+827	crates/forge-apply/src/setup/edit.rs	97	133	ini_add	product		37	1	false
+828	crates/forge-apply/src/setup/edit.rs	135	140	shown	product		6	1	false
+829	crates/forge-apply/src/setup/edit.rs	143	186	lacking	product	pub(super)	44	0	false
+830	crates/forge-apply/src/setup/mod.rs	78	83	SetupProposal::question	product	pub	6	0	false
+831	crates/forge-apply/src/setup/mod.rs	86	88	SetupProposal::files	product	pub	3	0	false
+832	crates/forge-apply/src/setup/mod.rs	103	105	join	product		3	1	false
+833	crates/forge-apply/src/setup/mod.rs	108	120	setup_written	product		13	3	false
+834	crates/forge-apply/src/setup/mod.rs	125	167	accept	product	pub	43	1	false
+835	crates/forge-apply/src/setup/mod.rs	171	174	action_file	product	pub	4	2	false
+836	crates/forge-apply/src/setup/mod.rs	189	192	ActionWritten::advice	product	pub	4	0	false
+837	crates/forge-apply/src/setup/mod.rs	199	226	write_action	product	pub	28	1	false
+838	crates/forge-apply/src/setup/propose.rs	26	31	Overlay::get	product		6	0	false
+839	crates/forge-apply/src/setup/propose.rs	33	38	Overlay::exists	product		6	0	false
+840	crates/forge-apply/src/setup/propose.rs	41	47	Overlay::set	product		7	0	false
+841	crates/forge-apply/src/setup/propose.rs	50	62	Overlay::changes	product		13	0	false
+842	crates/forge-apply/src/setup/propose.rs	66	83	with_patterns	product		18	1	false
+843	crates/forge-apply/src/setup/propose.rs	98	102	Doing::put	product		5	0	false
+844	crates/forge-apply/src/setup/propose.rs	105	107	Doing::need	product		3	1	false
+845	crates/forge-apply/src/setup/propose.rs	111	121	Doing::ignore_files	product		11	1	false
+846	crates/forge-apply/src/setup/propose.rs	124	133	Doing::ignore	product		10	1	false
+847	crates/forge-apply/src/setup/propose.rs	135	178	Doing::step	product		44	0	false
+848	crates/forge-apply/src/setup/propose.rs	183	190	rendered_why	product		8	1	false
+849	crates/forge-apply/src/setup/propose.rs	193	199	role_files	product		7	1	false
+850	crates/forge-apply/src/setup/propose.rs	211	220	Proposing::add	product		10	0	false
+851	crates/forge-apply/src/setup/propose.rs	224	259	Proposing::unit	product		36	0	false
+852	crates/forge-apply/src/setup/propose.rs	263	271	waiting	product		9	1	false
+853	crates/forge-apply/src/setup/propose.rs	288	290	propose	product	pub	3	1	false
+854	crates/forge-apply/src/setup/propose.rs	294	296	propose_again	product	pub	3	1	false
+855	crates/forge-apply/src/setup/propose.rs	298	355	proposals	product		54	2	false
+856	crates/forge-apply/src/write.rs	71	77	current	product		7	2	false
+857	crates/forge-apply/src/write.rs	79	89	perform	product		11	1	false
+858	crates/forge-apply/src/write.rs	92	97	gone	product		6	3	false
+859	crates/forge-apply/src/write.rs	100	111	prune_forge_dirs	product		12	1	false
+860	crates/forge-apply/src/write.rs	116	133	write_record	product		18	1	false
+861	crates/forge-apply/src/write.rs	136	163	perform_all	product	pub(crate)	28	3	false
+862	crates/forge-apply/src/write.rs	168	182	write	product	pub	15	2	false

@@ -1,0 +1,119 @@
+crates/forge-app/src/analysis.rs:97 table: Mutex::new(ToolTable::new()),
+crates/forge-app/src/audit.rs:39 table: Mutex::new(ToolTable::new()),
+crates/forge-app/src/audit.rs:40 names: AtomicUsize::new(0),
+crates/forge-app/src/audit.rs:70 table: Mutex<ToolTable>,
+crates/forge-app/src/audit.rs:72 names: AtomicUsize,
+crates/forge-app/src/pipeline.rs:242 pub(crate) table: Mutex<ToolTable>,
+crates/forge-app/src/pack/rules.rs:60 let prepared: Mutex<Vec<Prepared<'_>>> = Mutex::default();
+crates/forge-app/src/pack/test.rs:75 installs: Mutex::default(),
+crates/forge-app/src/pack/test.rs:187 let (tx, rx) = std::sync::mpsc::channel::<CaseLine>();
+crates/forge-app/src/pack/mod.rs:129 installs: Mutex<BTreeMap<String, Arc<Mutex<()>>>>,
+crates/forge-app/src/pack/mod.rs:143 gate: std::sync::RwLock<bool>,
+crates/forge-app/src/pack/mod.rs:144 sockets: Mutex<BTreeSet<PathBuf>>,
+crates/forge-app/src/hook/runtime/mod.rs:76 triggers: OnceCell<Option<Triggers>>,
+crates/forge-app/src/hook/runtime/mod.rs:94 triggers: OnceCell::new(),
+crates/forge-app/src/hook/runtime/planning.rs:27 catalog: OnceCell<Result<Catalog, String>>,
+crates/forge-app/src/hook/runtime/planning.rs:28 configs: OnceCell<Result<(ProjectConfig, PersonalConfig), String>>,
+crates/forge-app/src/hook/runtime/planning.rs:29 facts: OnceCell<Result<ProjectFacts<'a>, String>>,
+crates/forge-app/src/hook/runtime/planning.rs:30 decisions: OnceCell<Result<Decisions<'a>, String>>,
+crates/forge-app/src/hook/runtime/planning.rs:31 plan: OnceCell<Result<Plan<'a, 'a>, String>>,
+crates/forge-app/src/hook/runtime/planning.rs:32 session: OnceCell<Result<SessionPlan, String>>,
+crates/forge-app/src/hook/runtime/planning.rs:34 listing: OnceCell<Result<Vec<String>, String>>,
+crates/forge-app/src/hook/runtime/planning.rs:36 asked: std::sync::Mutex<Vec<ToolAnswer>>,
+crates/forge-app/src/hook/runtime/planning.rs:37 guard: OnceCell<Result<Guard, String>>,
+crates/forge-app/src/hook/runtime/planning.rs:38 models: OnceCell<Result<CommandModels, String>>,
+crates/forge-check/src/exec/mod.rs:78 outcomes: std::sync::Mutex<BTreeMap<String, std::sync::Arc<std::sync::OnceLock<forge_tools::OpOutcome>>>>,
+crates/forge-check/src/exec/mod.rs:80 performed: std::sync::Mutex<BTreeMap<String, std::sync::Arc<std::sync::OnceLock<action::Performed>>>>,
+crates/forge-check/src/tools.rs:53 table: Mutex<ToolTable>,
+crates/forge-check/src/exec/shell.rs:108 static RE: OnceLock<Option<Regex>> = OnceLock::new();
+crates/forge-check/src/exec/shell.rs:117 static RE: OnceLock<Option<Regex>> = OnceLock::new();
+crates/forge-cli/src/terminal.rs:15 static HELD: Mutex<Option<Vec<Held>>> = Mutex::new(None);
+crates/forge-core/src/glob.rs:77 static COMPILED: OnceLock<Mutex<HashMap<(String, Dialect), Glob>>> = OnceLock::new();
+crates/forge-core/src/world/interrupt.rs:26 idle: Arc<AtomicBool>,
+crates/forge-core/src/world/interrupt.rs:27 interrupted: Arc<AtomicBool>,
+crates/forge-core/src/world/interrupt.rs:28 signal: Arc<AtomicUsize>,
+crates/forge-core/src/world/interrupt.rs:31 static FLAGS: OnceLock<Option<Flags>> = OnceLock::new();
+crates/forge-core/src/world/interrupt.rs:59 done: Arc<AtomicBool>,
+crates/forge-core/src/world/interrupt.rs:67 static HELD: AtomicBool = AtomicBool::new(false);
+crates/forge-core/src/world/http.rs:135 mirror: OnceLock<Result<Option<String>, String>>,
+crates/forge-core/src/world/http.rs:136 https: OnceLock<ureq::Agent>,
+crates/forge-core/src/world/http.rs:137 loopback: OnceLock<ureq::Agent>,
+crates/forge-core/src/world/http.rs:147 mirror: OnceLock::new(),
+crates/forge-core/src/world/http.rs:148 https: OnceLock::new(),
+crates/forge-core/src/world/http.rs:149 loopback: OnceLock::new(),
+crates/forge-core/src/world/git.rs:43 exe: OnceLock<Option<PathBuf>>,
+crates/forge-core/src/world/git.rs:58 exe: OnceLock::new(),
+crates/forge-ecosystems/src/python/mod.rs:49 static RUN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[-_.]+").expect("a valid regex"));
+crates/forge-ecosystems/src/python/mod.rs:102 static REQUIRES: LazyLock<Regex> =
+crates/forge-ecosystems/src/python/mod.rs:104 static CLASSIFIER: LazyLock<Regex> = LazyLock::new(|| {
+crates/forge-ecosystems/src/python/requirements.rs:13 static PEP440: LazyLock<Regex> =
+crates/forge-ecosystems/src/python/requirements.rs:92 static REQ: LazyLock<Regex> = LazyLock::new(|| {
+crates/forge-ecosystems/src/typescript/mod.rs:73 static SPEC: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(@?[^@\s]+)@([^+\s]*)").expect("a valid regex"));
+crates/forge-extensions/src/support/mod.rs:26 static RE: std::sync::LazyLock<regex::Regex> =
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:182 static EMPTY: std::sync::LazyLock<Map<String, Value>> = std::sync::LazyLock::new(Map::new);
+crates/forge-guard/src/line/walk.rs:15 thread_local! {
+crates/forge-core/src/world/proc.rs:218 running: Arc<Mutex<Vec<u32>>>,
+crates/forge-core/src/world/proc.rs:223 bytes: Arc<Mutex<Vec<u8>>>,
+crates/forge-core/src/world/proc.rs:227 fn start(mut from: impl Read + Send + 'static, done: mpsc::Sender<()>) -> Capture {
+crates/forge-core/src/world/proc.rs:334 let (done_tx, done_rx) = mpsc::channel();
+crates/forge-core/src/world/proc.rs:545 static WATCHER: OnceLock<Watcher> = OnceLock::new();
+crates/forge-core/src/world/proc.rs:551 pipe: Mutex<Pipe>,
+crates/forge-model/src/facts.rs:95 libraries: Mutex<BTreeMap<UnitId, BTreeSet<EcosystemId>>>,
+crates/forge-model/src/facts.rs:96 judging_libraries: Mutex<BTreeSet<UnitId>>,
+crates/forge-model/src/facts.rs:97 facts: Mutex<BTreeMap<(FactName, UnitId), FactValue<'c>>>,
+crates/forge-model/src/facts.rs:139 libraries: Mutex::new(BTreeMap::new()),
+crates/forge-model/src/facts.rs:140 judging_libraries: Mutex::new(BTreeSet::new()),
+crates/forge-model/src/facts.rs:141 facts: Mutex::new(BTreeMap::new()),
+crates/forge-model/src/facts.rs:168 libraries: Mutex::new(BTreeMap::new()),
+crates/forge-model/src/facts.rs:169 judging_libraries: Mutex::new(BTreeSet::new()),
+crates/forge-model/src/facts.rs:170 facts: Mutex::new(BTreeMap::new()),
+crates/forge-model/src/files.rs:32 texts: Mutex<HashMap<String, Option<Arc<str>>>>,
+crates/forge-model/src/files.rs:34 memory: Option<Mutex<Memory>>,
+crates/forge-model/src/files.rs:35 trace: Mutex<Trace>,
+crates/forge-model/src/files.rs:65 texts: Mutex::new(HashMap::new()),
+crates/forge-model/src/files.rs:68 trace: Mutex::new(Trace::default()),
+crates/forge-ecosystems/src/python/environment.rs:88 static MAPPING: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"'(/[^']+)'|"(/[^"]+)""#).expect("a valid regex"));
+crates/forge-services/src/rpc.rs:70 type Waiting = Arc<Mutex<HashMap<i64, Sender<Result<Value, String>>>>>;
+crates/forge-services/src/rpc.rs:73 type Listeners = Arc<Mutex<Vec<Listener>>>;
+crates/forge-services/src/rpc.rs:92 next: AtomicI64,
+crates/forge-services/src/rpc.rs:93 alive: Arc<AtomicBool>,
+crates/forge-services/src/rpc.rs:156 next: AtomicI64::new(0),
+crates/forge-services/src/rpc.rs:166 let (tx, rx) = mpsc::channel();
+crates/forge-services/src/types/running.rs:23 units: Mutex<BTreeMap<String, Result<PathBuf, TypesError>>>,
+crates/forge-services/src/child.rs:63 stdin: Arc<Mutex<Option<ChildStdin>>>,
+crates/forge-services/src/child.rs:109 process: Mutex<PipedChild>,
+crates/forge-services/src/types/service/mod.rs:464 answered: &std::sync::atomic::AtomicU64,
+crates/forge-services/src/types/service/mod.rs:465 gone: &AtomicBool,
+crates/forge-services/src/types/service/host.rs:67 units: Mutex::default(),
+crates/forge-services/src/types/service/host.rs:68 instances: Mutex::default(),
+crates/forge-services/src/types/service/host.rs:69 sessions: Mutex::default(),
+crates/forge-services/src/types/service/host.rs:70 last: Mutex::new(Instant::now()),
+crates/forge-services/src/types/service/host.rs:71 clients: AtomicUsize::new(0),
+crates/forge-services/src/types/service/host.rs:72 stopping: AtomicBool::new(false),
+crates/forge-services/src/types/service/host.rs:74 let (jobs, rx) = mpsc::channel::<HostJob>();
+crates/forge-services/src/types/service/host.rs:221 self.send(&key, Job::Ask(Request::Restart, mpsc::channel().0, gone.clone()));
+crates/forge-services/src/types/service/host.rs:362 let (jobs, rx) = mpsc::channel::<Job>();
+crates/forge-services/src/types/service/host.rs:401 Job::Ask(Request::Changed { paths: paths.to_vec() }, mpsc::channel().0, Arc::default())
+crates/forge-services/src/types/service/host.rs:413 let (tx, rx) = mpsc::channel();
+crates/forge-services/src/types/service/connections.rs:54 pub(super) view: Mutex<View>,
+crates/forge-services/src/types/service/connections.rs:56 pub(super) answered: AtomicU64,
+crates/forge-services/src/types/service/connections.rs:73 pub(super) units: Mutex<BTreeMap<String, UnitView>>,
+crates/forge-services/src/types/service/connections.rs:75 pub(super) instances: Mutex<Vec<Arc<InstanceState>>>,
+crates/forge-services/src/types/service/connections.rs:76 pub(super) sessions: Mutex<BTreeSet<String>>,
+crates/forge-services/src/types/service/connections.rs:77 pub(super) last: Mutex<Instant>,
+crates/forge-services/src/types/service/connections.rs:78 pub(super) clients: AtomicUsize,
+crates/forge-services/src/types/service/connections.rs:79 pub(super) stopping: AtomicBool,
+crates/forge-services/src/types/service/connections.rs:191 static NEXT: AtomicU64 = AtomicU64::new(0);
+crates/forge-services/src/types/service/connections.rs:194 let (tx, rx) = mpsc::channel();
+crates/forge-services/src/types/service/connections.rs:253 let (tx, rx) = mpsc::channel();
+crates/forge-tools/src/output.rs:9 static RE: OnceLock<Option<regex::Regex>> = OnceLock::new();
+crates/forge-tools/src/resolve.rs:270 per_run: Mutex<BTreeMap<String, Option<Version>>>,
+crates/forge-tools/src/resolve.rs:297 per_run: Mutex::new(BTreeMap::new()),
+crates/forge-tools/src/provision.rs:309 installed: Mutex<Vec<(ToolId, ReleaseVersion)>>,
+crates/forge-tools/src/provision.rs:340 installed: Mutex::new(Vec::new()),
+crates/forge-tools/src/versions.rs:63 stored: std::sync::Mutex<Stored>,
+crates/forge-tools/src/versions.rs:64 loaded: OnceLock<()>,
+crates/forge-tools/src/versions.rs:72 stored: std::sync::Mutex::new(Stored::default()),
+crates/forge-tools/src/versions.rs:73 loaded: OnceLock::new(),
+crates/forge-tools/src/versions.rs:151 static RE: OnceLock<Option<regex::Regex>> = OnceLock::new();
+crates/forge-tools/src/read/diagnostics.rs:14 static RE: OnceLock<Option<Regex>> = OnceLock::new();

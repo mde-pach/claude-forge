@@ -1,0 +1,78 @@
+crates/forge-app/src/servers.rs:413: ['mcp'] :: "command -v claude-forge >/dev/null 2>&1 && exec claude-forge serve mcp {server}; exec {}",
+crates/forge-app/src/self_update.rs:14: ['install', 'cargo'] :: const CARGO_INSTALL: &str = "cargo install --git https://github.com/mde-pach/claude-forge forge-cli";
+crates/forge-app/src/self_update.rs:57: ['install', 'npm'] :: Some("installed with npm; update it with: npm install -g @maximedepachtere/claude-forge@latest".to_owned())
+crates/forge-app/src/self_update.rs:60: ['pipx', 'uv'] :: "installed from PyPI; update it with: uv tool upgrade claude-forge (or pipx upgrade claude-forge)"
+crates/forge-app/src/check.rs:394: ['install'] :: out.push_str("Not covered (install what is missing, then run it again):\n");
+crates/forge-app/src/wiring.rs:211: ['environment'] :: lines.extend(self.missing.iter().map(|(d, eco)| format!("{} ({eco}): no environment found", shown(d))));
+crates/forge-app/src/apply/tour.rs:151: ['pre-commit'] :: "Your own commits are checked too, with claude-forge check --changed (git's pre-commit hook).".to_owned(),
+crates/forge-app/src/apply/tour.rs:160: ['settings'] :: title.map_or_else(|| format!("{tool} settings"), str::to_owned),
+crates/forge-app/src/apply/tour.rs:161: ['settings'] :: format!("Forge's {tool} settings reach {tool}: its include is added to {path}."),
+crates/forge-app/src/apply/round.rs:85: ['pre-commit'] :: let at = if hook { "(git's pre-commit hook)".to_owned() } else { format!("in {}", c.path) };
+crates/forge-app/src/pack/install.rs:115: ['environment', 'install'] :: "the ecosystem {id} gives no install and environment: the case's tests.deps cannot be installed"
+crates/forge-app/src/pack/install.rs:120: ['environment', 'install'] :: "the ecosystem {id} gives no install and environment: the case's tests.deps cannot be installed"
+crates/forge-app/src/pack/install.rs:145: ['install'] :: .ok_or_else(|| format!("Forge pins no {tool} to install the case's tests.deps"))?;
+crates/forge-app/src/report/sources/rules.rs:53: ['effect'] :: NotInEffect::StandIn(t) => format!("a stand-in for {t}, which is in effect here"),
+crates/forge-app/src/hook/review.rs:258: ['request'] :: let question = f.question.unwrap_or("Is this call right for the request, and safe to run?");
+crates/forge-app/src/hook/decide/mod.rs:132: ['environment'] :: "The project's environment `{}` is activated in the shell (PATH and {}).",
+crates/forge-core/src/world/env.rs:72: ['environment'] :: #[expect(clippy::disallowed_methods, reason = "the one place the process environment is read")]
+crates/forge-packs/build.rs:23: ['cargo'] :: println!("cargo:rerun-if-changed={}", packs.display());
+crates/forge-packs/build.rs:33: ['environment'] :: reason = "a build script learns its output directory from Cargo's environment"
+crates/forge-packs/src/load/checks.rs:33: ['ast-grep'] :: wr::Enforcement::AstGrep(a) => ast_grep(a, &ptr(&p, "ast-grep"), s.file, ctx),
+crates/forge-packs/src/load/checks.rs:67: ['ast-grep'] :: ctx.issues.error(file, "/enforce", "a rule has at most one ast-grep enforcement (04.29)");
+crates/forge-packs/src/load/checks.rs:189: ['settings'] :: ptr(p, "settings"),
+crates/forge-packs/src/load/checks.rs:190: ['settings'] :: format!("settings writes {}, where {} codes are switched on or given options; use codes and options (04.46)", place.join("."), tool.id),
+crates/forge-packs/src/load/eco.rs:314: ['environment'] :: .and_then(|n| ctx.code_ref::<kind::Prepare>(n, owner, file, format!("{p}/environment/base/prepare")));
+crates/forge-packs/src/load/eco.rs:319: ['environment'] :: .and_then(|n| ctx.code_ref::<kind::Probe>(n, owner, file, format!("{p}/environment/probe")));
+crates/forge-packs/src/load/eco.rs:324: ['environment'] :: let msg = "holds_project needs the ecosystem's modules code: it reads what an environment holds (03.67)";
+crates/forge-packs/src/load/eco.rs:325: ['environment'] :: ctx.issues.error(file, format!("{p}/environment/holds_project"), msg.to_owned());
+crates/forge-packs/src/load/packs.rs:83: ['settings'] :: let settings = w.settings.as_ref().filter(|s| check_shape(s, "/settings", file, &mut ctx.issues));
+crates/forge-packs/src/load/items.rs:207: ['compose'] :: ctx.issues.error(&file, pointer, format!("{t} is of {q}, which {p} does not compose (02.21)"));
+crates/forge-packs/src/load/mod.rs:104: ['ast-grep'] :: ctx.issues.error(&c.file, c.pointer.clone(), format!("the ast-grep rule does not compile: {m} (04.22)"));
+crates/forge-packs/src/load/mod.rs:136: ['compose'] :: "the {} code {n} is declared by {}, which {p} does not compose (02.44)",
+crates/forge-packs/src/load/cond.rs:227: ['environment'] :: add(o, at.sub("environment"), issues, |at, issues| {
+crates/forge-packs/src/load/items/enforce.rs:38: ['ast-grep'] :: None => ctx.issues.error(file, p.clone(), "an ast-grep enforcement needs scope.language with a grammar"),
+crates/forge-packs/src/load/items/enforce.rs:122: ['settings'] :: ctx.issues.error(file, p.clone(), "a tool enforcement switches codes on, gives settings, or both (04.43)");
+crates/forge-packs/src/load/items/rule.rs:142: ['ast-grep'] :: wr::Enforcement::AstGrep(a) => Some(Enforcement::AstGrep(ast_grep(a, ptr(&p, "ast-grep"), here, scope, ctx))),
+crates/forge-packs/src/model/items.rs:422: ['ast-grep'] :: Enforcement::AstGrep(_) => "ast-grep",
+crates/forge-packs/src/model/project.rs:216: ['settings'] :: let pointer = ptr("/settings", key);
+crates/forge-packs/src/model/project.rs:225: ['settings'] :: return self.issues.error(self.file, pointer, format!("the pack {id} declares no settings"));
+crates/forge-packs/src/model/project.rs:233: ['settings'] :: format!("the pack's settings shape does not compile: {e}"),
+crates/forge-packs/src/model/condition.rs:425: ['environment'] :: #[strum(to_string = "environment entry when")]
+crates/forge-launcher/src/download.rs:47: ['install'] :: #[error("cannot install {asset}: {source}")]
+crates/forge-cli/src/internal.rs:45: ['request'] :: let request: ActionRequest = serde_json::from_slice(request).map_err(|e| format!("unreadable request: {e}"))?;
+crates/forge-check/src/exec/astgrep.rs:116: ['ast-grep'] :: .map_err(|why| format!("the ast-grep rule does not compile: {why}"))
+crates/forge-check/src/exec/action/tool.rs:165: ['environment'] :: "dependencies are not installed in the environment Forge type-checks with: {list}; their imports are not checked until they are"
+crates/forge-check/src/functions/locks.rs:75: ['install'] :: "is missing: create it with `{}` and commit it, so every install resolves the same versions.",
+crates/forge-check/src/run/base.rs:176: ['environment'] :: "its environment needs {} set, which a tool operation cannot be given",
+crates/forge-guard/src/decider/package.rs:233: ['environment'] :: Does::Sync => format!("`{sync}` installs the project's environment"),
+crates/forge-guard/src/decider/package.rs:246: ['environment'] :: Some((reason, detail(&|| format!("`{sync}` creates and fills the project's environment"))))
+crates/forge-sdk/src/action.rs:338: ['settings'] :: .map_err(|e| SdkError::DataShape { name: "settings".to_owned(), message: e.to_string() })
+crates/forge-capabilities/src/triggers.rs:179: ['request'] :: return Err(shape(format!("trigger `{}` needs exactly one of `request` and `keep`", t.id)));
+crates/forge-tools/src/audit.rs:174: ['settings'] :: "{code} not on at a level that blocks in the config {tool} runs with here: the project's config switches it off, or does not include Forge's settings (forge app
+crates/forge-tools/src/resolve.rs:167: ['install'] :: format!("install this project's development dependencies ({label} is missing here)"),
+crates/forge-tools/src/resolve.rs:539: ['environment'] :: "the project declares {} but its environment ({}) does not have it",
+crates/forge-tools/src/resolve.rs:543: ['environment'] :: None => format!("the project declares {} but no environment of it was found", spec.id),
+crates/forge-tools/src/provision.rs:188: ['install'] :: #[error("{by} could not install {tool} {version} ({why})")]
+crates/forge-tools/src/provision.rs:228: ['install'] :: #[error("could not install {tool} {version} into Forge's cache: {what} ({source})")]
+crates/forge-tools/src/provision.rs:520: ['install'] :: fs::remove_dir_all(dir).map_err(Self::cache_err(pin, "cannot remove an incomplete install"))?;
+crates/forge-tools/src/provision.rs:524: ['install'] :: Self::cache_err(pin, "it is incomplete after its install")(io::Error::other("missing executable"))
+crates/forge-tools/src/provision.rs:532: ['install'] :: fs::remove_dir_all(dir).map_err(Self::cache_err(pin, "cannot remove an incomplete install"))?;
+crates/forge-tools/src/provision.rs:623: ['install'] :: .map_err(Self::cache_err(pin, "cannot finish the install"))?;
+crates/forge-tools/src/config/dialect.rs:287: ['settings'] :: "{key} = {} (Forge's settings need {key} = \"{path}\"; the tool reads one)",
+crates/forge-tools/src/config/dialect.rs:292: ['settings'] :: return IncludeEdit::Manual(format!("{key} is a table; Forge's settings need {key} = \"{path}\""));
+crates/forge-tools/src/config/dialect.rs:369: ['settings'] :: "\"{key}\": {} (Forge's settings need \"{path}\" there)",
+crates/forge-tools/src/config/mod.rs:577: ['settings'] :: "{}: {} replaces the settings of {layer}, which it includes, so the project's rules are not enforced: make it {}",
+crates/forge-services/src/serve.rs:46: ['mcp'] :: [kind, server] if kind == "mcp" => Ok(ServeTarget::Mcp { server: name(server)? }),
+crates/forge-services/src/serve.rs:47: ['mcp'] :: _ => Err(ServiceError::Name("usage: forge serve types | lsp <language> | mcp <server>".to_owned())),
+crates/forge-services/src/server.rs:47: ['mcp'] :: vec!["serve".to_owned(), "mcp".to_owned(), server.to_string()]
+crates/forge-services/src/types/client.rs:240: ['request'] :: serde_json::from_slice(bytes).map_err(|e| TypesError::Unreadable(format!("unreadable request: {e}")))?
+crates/forge-services/src/types/client.rs:246: ['request'] :: .map_err(|e| TypesError::Unreadable(format!("unreadable request: {e}")))?;
+crates/forge-services/src/types/config.rs:180: ['settings'] :: "version": version, "settings": l.settings, "initialization": l.initialization, "layer": layer}),
+crates/forge-services/src/types/service/connections.rs:174: ['request'] :: Err(e) => Response::failed(Failure::Unreadable, format!("unreadable request: {e}")),
+crates/forge-services/src/types/service/mod.rs:150: ['environment'] :: self.log.line("the type environment changed: restarting the servers");
+crates/forge-services/src/types/service/mod.rs:400: ['environment'] :: self.log.line("the type environment changed: restarting the servers");
+crates/forge-apply/src/record.rs:235: ['pre-commit'] :: const COMMIT_HOOK: &str = "pre-commit";
+crates/forge-apply/src/record.rs:321: ['settings'] :: self.problems.push(format!("{}: Forge writes no settings entry there", e.file));
+crates/forge-apply/src/desired/commit.rs:81: ['pre-commit'] :: path: ArtifactPath::base(&format!("{dir}/pre-commit")).ok()?,
+crates/forge-apply/src/desired/tools.rs:305: ['settings'] :: "{}: {} is the config of {} before {from}, which Forge does not attach its settings to; nothing is written to it",
+crates/forge-apply/src/setup/propose.rs:267: ['install'] :: "{}: waiting for {kind}: {}; add them where this project keeps its {kind}, install them, then run forge apply",

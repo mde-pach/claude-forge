@@ -1,0 +1,1476 @@
+0	.forge output directories excluded from plan inputs	hooks  
+1	`claude-forge use <name> [<path>]`: an active capability's text, else an active catalogue's entries in reach of a path; 	capab forge-app/src/capability.rs 
+2	`claude-forge use <name>`: the text of an active capability, selected or not	capab forge-capabilities/src/use_cmd.rs 
+3	`decide`: one hook event → a Response and the Effects the runtime performs (ARCHITECTURE invariant 7, design rule 12, AR	hooks forge-app/src/hook/decide/mod.rs 
+4	`ephemeral-exec`: a package launcher that would fetch what it runs from a registry, as the command models' `does: exec |	guard forge-guard/src/decider/ephemeral.rs 
+5	`forge statusline`: the person's status line segment, from the session store and the notes file only; it never plans and	hooks forge-app/src/hook/statusline.rs 
+6	`package-add` and `package-manager`: commands that install packages, read through their models	guard forge-guard/src/decider/package.rs 
+7	`pre-turn-changes`: a command whose pathspecs reach a path that had uncommitted changes when the turn opened	guard forge-guard/src/decider/discard.rs 
+8	A Bash command line as the simple commands it runs	guard forge-guard/src/line/mod.rs 
+9	A command at a command position, read through its model: its options before the subcommand (some move the directory it r	guard forge-guard/src/line/call.rs 
+10	a command's arguments read through its option vocabulary	fam forge-guard/src/line/args.rs:80 tokens (owner) +3
+11	A command's arguments read through its option vocabulary: the one tokenizer every reading of options uses (subcommands, 	guard forge-guard/src/line/args.rs 
+12	a controls policy's own decision on a call	fam forge-guard/src/guard.rs:207 Guard::controls (owner) +3
+13	A hook call as Forge's types: the event, the tool call and its kind, who made it, and the prompt	hooks forge-app/src/hook/event.rs 
+14	a pack's own name (last id segment)	hooks   +1
+15	a request a capability trigger made	capab forge-capabilities/src/triggers.rs 
+16	a response and its effects	fam forge-app/src/hook/decide/mod.rs:442  (owner) +1
+17	a subcommand of a command model	fam forge-packs/src/model/command.rs:329  (owner) +1
+18	A word's text without its quotes, and the command substitutions in it	guard forge-guard/src/line/walk/word.rs 
+19	absolute path of a path a call names	fam forge-guard/src/context.rs:74 Context::absolute (owne
+20	activatable environments of the root unit	fam forge-app/src/activate.rs:44 of (owner) +1
+21	active capabilities of a plan	capab forge-capabilities/src/gates.rs  +1
+22	active capabilities of a plan and their names	capab forge-capabilities/src/gates.rs  +1
+23	active capability by id	capab forge-capabilities/src/gates.rs  +1
+24	active capability named by the agent	capab forge-capabilities/src/gates.rs  +1
+25	active capability with its name	capab forge-capabilities/src/gates.rs 
+26	active catalogues and their agent names	capab forge-app/src/catalogue.rs 
+27	active item named by the agent (use resolution)	fam forge-capabilities/src/gates.rs:71 named
+28	active items and the name the agent uses for them	fam forge-capabilities/src/gates.rs:40 Capabilities::gath
+29	active items and their short names	capab forge-app/src/catalogue.rs:18 
+30	added context of responses joined	fam forge-tests/src/session.rs:437 contexts (test) +1
+31	adding a class's options to the vocabulary	fam forge-packs/src/model/command.rs:196 Options::add (lo +1
+32	additionalContext of a response	hooks forge-tests/src/session.rs 
+33	additionalcontext of a response	fam forge-tests/src/session.rs:531 HookResponse::context 
+34	after-edit judgement of a file outside the repository	fam forge-app/src/hook/decide/post.rs:152 outside_edit (o +1
+35	after-edit run of a file outside the repository	hooks forge-app/src/hook/decide/mod.rs 
+36	after-edit run of repository files	hooks forge-app/src/hook/decide/mod.rs 
+37	agent input rewritten for the reviewer	fam forge-app/src/host/wire.rs:238 reviewer_input (owner) +1
+38	agent kind of a subagent type	fam forge-app/src/host/wire.rs:166 agent_kind (owner) +1
+39	an activated environment	fam forge-app/src/activate.rs:22  (owner) +1
+40	an active catalogue and its agent name	capab forge-app/src/catalogue.rs 
+41	ancestors looked at for streamed input	fam forge-app/src/hook/runtime/mod.rs:54  (owner) +2
+42	anchor of a permission path pattern	fam forge-guard/src/permission.rs:29  (owner) +1
+43	ANSI-C quoted escapes removed	guard forge-guard/src/line/walk/word.rs 
+44	ansi-c quoted escapes removed	fam forge-guard/src/line/walk/word.rs:119 unescape_ansi (
+45	answer and calls of an assistant record	fam forge-app/src/host/transcript.rs:63 Reading::assistan +1
+46	answer of one hook call	hooks forge-cli/src/main.rs 
+47	answer of one hook process	fam forge-app/src/hook/response.rs:41  (owner) +1
+48	answer of the configured selector	capab forge-capabilities/src/selector.rs  +2
+49	area of a file outside the repository	fam forge-app/src/hook/decide/mod.rs:172  (copy) +1
+50	ask routed to the reviewer	fam forge-app/src/hook/decide/ask.rs:59 ask_reviewer (own +1
+51	ask routing policy	fam forge-app/src/hook/review.rs:106 AskPolicy::of (owner +1
+52	ask under review	fam forge-app/src/hook/review.rs:145  (owner) +1
+53	assertion a deny	fam forge-tests/src/session.rs:584 HookResponse::denies ( +1
+54	assertion a hook has no opinion	fam forge-tests/src/session.rs:563 HookResponse::no_opini +1
+55	assertion a message for the person	fam forge-tests/src/session.rs:651 HookResponse::has_mess +1
+56	assertion a Stop block	hooks forge-tests/src/session.rs  +1
+57	assertion a stop block	fam forge-tests/src/session.rs:635 HookResponse::blocks (
+58	assertion a subagent block	fam forge-tests/src/session.rs:641 HookResponse::blocks_s +1
+59	assertion a wake	hooks forge-tests/src/session.rs 
+60	assertion added context contains a text	fam forge-tests/src/session.rs:616 HookResponse::has_cont +1
+61	assertion an allow	fam forge-tests/src/session.rs:596 HookResponse::allows ( +1
+62	assertion an ask	fam forge-tests/src/session.rs:590 HookResponse::asks (de +1
+63	assertion context lacks a text	fam forge-tests/src/session.rs:626 HookResponse::context_ +1
+64	assertion neither deny nor ask	fam forge-tests/src/session.rs:606 HookResponse::not_refu +1
+65	assertion of a permission decision	fam forge-tests/src/session.rs:571 HookResponse::permissi +1
+66	assertion the hook exited 0	fam forge-tests/src/session.rs:669 HookResponse::exit0 (l +1
+67	assignment words moved to assigns	fam forge-guard/src/line/walk/run.rs:204 assignments (own +1
+68	attention notification text	hooks  
+69	Bash command carried through the hooks	hooks forge-tests/src/session.rs 
+70	bash nested script max depth	guard  
+71	Bash snapshot budget	hooks forge-app/src/hook/mod.rs:95 
+72	Bash snapshot budget from FORGE_SNAPSHOT_TIMEOUT	hooks forge-core/src/world/env.rs:262  +1
+73	Bash tool call	hooks forge-tests/src/session.rs 
+74	bash tool call	fam forge-tests/src/session.rs:143 Session::bash (delegat
+75	behaviour counts as the session store keeps them	hooks forge-app/src/hook/store.rs 
+76	behaviour counts key of an actor	fam forge-app/src/hook/event.rs:230 Actor::key (owner) +1
+77	behaviour counts of a fresh session	guard forge-guard/src/guard.rs 
+78	behaviour counts of a policy case	guard forge-app/src/pack/policy.rs 
+79	behaviour counts of the calling agent	guard forge-app/src/hook/decide/pre.rs 
+80	behaviour of its file form	fam forge-packs/src/model/guard.rs:366 Behaviour::from (g +2
+81	Behaviour policies: counts of the session's calls per agent, a decision when a count is reached, then a quiet period	guard forge-guard/src/behaviour.rs 
+82	behaviour policy	fam forge-packs/src/model/guard.rs:315  (owner) +1
+83	behaviour state after a call	guard forge-guard/src/behaviour.rs:157 
+84	behaviour state after a call and whether it decides	fam forge-guard/src/behaviour.rs:140 step (owner) +1
+85	behaviour state of a fresh session	fam forge-guard/src/guard.rs:42 FreshSession::state (loca +1
+86	behaviour state of a policy for an agent	fam forge-guard/src/guard.rs:32 BehaviourCounts (port)
+87	behaviour state of a policy for the agent	fam forge-app/src/hook/decide/pre.rs:35 Counts::state (de +1
+88	behaviour state of a policy for the calling agent	guard forge-app/src/pack/policy.rs:52  +1
+89	behaviour state of a policy in a case	fam forge-app/src/pack/policy.rs:53 NoCounts::state (loca +2
+90	behaviour state to record	fam forge-guard/src/guard.rs:49  (owner) +1
+91	call as a permission rule sees it	fam forge-guard/src/permission.rs:67  (local) +1
+92	call from tool name, input and id	fam forge-app/src/host/wire.rs:145 call_from (owner) +1
+93	call matcher	fam forge-packs/src/model/guard.rs:254  (owner) +1
+94	call matcher files made only of roles holding no file	fam forge-guard/src/behaviour.rs:94 inert (owner) +1
+95	call matcher of its file form	fam forge-packs/src/model/guard.rs:273 CallMatcher::try_f +1
+96	call of a batch entry	fam forge-app/src/host/wire.rs:140 batch_call (glue) +1
+97	call of a hook input	fam forge-app/src/host/wire.rs:135 call (glue) +1
+98	caller of this process	fam forge-core/src/world/env.rs:133 Env::caller (owner) +1
+99	caller's role in the session	hooks forge-app/src/hook/decide/mod.rs:401 
+100	calls a behaviour decides	guard forge-packs/src/model/guard.rs:327 
+101	calls of a policy case	fam forge-app/src/pack/policy.rs:86 calls_of (owner) +1
+102	candidate capabilities	capab forge-capabilities/src/gates.rs  +1
+103	candidate capabilities sent to the selector	fresh 
+104	capabilities at a trigger (trigger listens)	capab forge-app/src/hook/runtime/mod.rs 
+105	capabilities given again after a compaction	fam forge-capabilities/src/session.rs:53 CapabilityMemory +1
+106	capabilities given in a session	fam forge-capabilities/src/session.rs:37 CapabilityMemory +2
+107	Capabilities in a session: what a hook call gives the agent at a trigger, decided purely from the call, the session's ca	capab forge-capabilities/src/session.rs 
+108	capabilities of a plan	capab forge-app/src/hook/runtime/mod.rs:445 
+109	capability	capab forge-packs/src/model/items.rs  +1
+110	capability compiled	capab forge-packs/src/load/items/setup.rs  +1
+111	capability config not yaml	capab forge-capabilities/src/error.rs:41 
+112	capability config wrong shape	capab forge-capabilities/src/error.rs:50 
+113	capability counts from the log	capab forge-capabilities/src/log.rs 
+114	capability effect	capab forge-capabilities/src/session.rs  +1
+115	capability effects as session effects	capab forge-app/src/hook/decide/mod.rs  +1
+116	capability loads a Bash line makes	capab forge-app/src/hook/decide/mod.rs 
+117	capability loads of a command line	capab forge-capabilities/src/session.rs  +1
+118	capability loads of a line	capab forge-app/src/hook/runtime/mod.rs  +1
+119	capability log counts	capab forge-capabilities/src/log.rs  +1
+120	capability log file mode	capab  
+121	capability log line	capab forge-capabilities/src/log.rs  +1
+122	capability log line format	fam forge-capabilities/src/log.rs:44 line
+123	capability memory of a session	fam forge-capabilities/src/session.rs:28  (owner) +1
+124	capability memory once a turn opens	fam forge-capabilities/src/session.rs:47 CapabilityMemory +1
+125	capability not available here	capab forge-capabilities/src/use_cmd.rs:9 
+126	capability path at a trigger	capab forge-app/src/hook/runtime/mod.rs 
+127	capability selector state here	capab forge-app/src/hook/runtime/mod.rs:149 
+128	capability selector's values for statements	capab forge-capabilities/src/selector.rs 
+129	capability trigger	capab forge-capabilities/src/triggers.rs  +1
+130	capability trigger call of a hook call	capab forge-app/src/hook/decide/events.rs  +1
+131	capability trigger entry decision	capab forge-app/src/hook/decide/events.rs  +1
+132	capability triggers	capab forge-app/src/hook/runtime/mod.rs:113  +3
+133	Capability triggers: the hook events at which Forge asks the capability selector, read from their input	capab forge-capabilities/src/triggers.rs 
+134	case lines of a policy	fam forge-app/src/pack/policy.rs:163 policy_cases (owner) +1
+135	catalogue	capab forge-packs/src/model/items.rs  +1
+136	catalogue entries in reach of a directory	capab forge-app/src/catalogue.rs  +1
+137	Catalogue entries: what one catalogue's entry rule matches in a file, and where a path's reach lies	capab forge-check/src/catalogue.rs 
+138	catalogue entry rule	capab forge-packs/src/model/items.rs  +1
+139	catalogue reading place	capab forge-app/src/capability.rs:61 
+140	catalogue reading place (Here assembly)	fam forge-app/src/capability.rs:61
+141	catalogue test case	capab forge-packs/src/model/items.rs  +1
+142	catalogues an edit gives	capab forge-app/src/hook/decide/mod.rs  +2
+143	catalogues port	fam forge-app/src/hook/runtime/mod.rs:449 Live::catalogue +1
+144	Catalogues: the active ones and their names, the entries in reach of a path, the text the agent is given after an edit a	capab forge-app/src/catalogue.rs 
+145	change to the reviews	fam forge-app/src/hook/decide/mod.rs:278  (owner) +1
+146	character appended to the current word (tokenizer)	fam forge-guard/src/line/lex.rs:79 Lexer::push (local) +1
+147	character k places ahead (tokenizer)	fam forge-guard/src/line/lex.rs:96 Lexer::at (local) +1
+148	character length of a text	capab forge-capabilities/src/deliver.rs  +1
+149	check run failure	hooks forge-app/src/hook/error.rs:45 
+150	class of a call for a behaviour (reset, counted kind, untouched)	fam forge-guard/src/behaviour.rs:128 classify (owner) +1
+151	class of a command option	fam forge-packs/src/model/command.rs:93  (owner) +1
+152	class of a tool call	fam forge-app/src/host/mod.rs:15  (owner) +1
+153	claude -p entrypoint	hooks   +1
+154	Claude Code configuration directory and user settings	fam forge-core/src/world/env.rs:169 claude_config_dir
+155	Claude Code dispatch of an event to Forge hook entries	hooks forge-tests/src/session.rs 
+156	claude code dispatch of an event to forge hook entries	fam forge-tests/src/session.rs:339 Session::dispatch (tes
+157	claude code entrypoint	fam forge-core/src/world/env.rs:139 Env::claude_code_entr +1
+158	Claude Code entrypoint values	hooks forge-app/src/hook/mod.rs:51  +1
+159	Claude Code entrypoints	hooks forge-app/src/hook/mod.rs:51 
+160	Claude Code environment variables	hooks forge-core/src/world/env.rs:139 
+161	Claude Code event of a hook word	fam forge-app/src/host/hooks.rs:51 ROWS +4
+162	claude code event of a hook word	fam forge-app/src/hook/event.rs:59 EventName::default_cla
+163	Claude Code file tool a permission names	hooks forge-packs/src/model/items.rs 
+164	claude code file tool a permission names	fam forge-packs/src/model/items.rs:712  (owner)
+165	Claude Code file tool names	capab forge-packs/src/model/items.rs:712 
+166	Claude Code file tools	hooks forge-packs/src/model/items.rs:712 
+167	Claude Code hook event names	hooks forge-app/src/hook/event.rs:18 
+168	Claude Code knowledge outside host	hooks forge-app/src/host/mod.rs:1 
+169	Claude Code knowledge outside the host module	fresh 
+170	Claude Code non-file tools by kind	hooks  
+171	Claude Code own prompt markers	capab   +1
+172	Claude Code permission rules (`Tool` or `Tool`), read the way Claude Code reads them, so the hook can decide a `via: hoo	guard forge-guard/src/permission.rs 
+173	Claude Code shell tool name	hooks  
+174	Claude Code streamed-input argv words	hooks  
+175	Claude Code tools of a tool kind	hooks forge-app/src/host/mod.rs 
+176	claude code tools of a tool kind	fam forge-app/src/host/mod.rs:58 tools_of (owner)
+177	Claude Code tools of the agent kind	capab forge-capabilities/data/triggers.yaml:51 
+178	Claude Code's configuration directory	hooks forge-app/src/project.rs 
+179	Claude Code's hook JSON: the only module that knows it (ARCHITECTURE invariant 7)	hooks forge-app/src/host/wire.rs 
+180	Claude Code's injected prompt markers	capab forge-capabilities/src/digest.rs:104 
+181	Claude Code's non-file tools by kind	hooks forge-app/src/host/mod.rs 
+182	claude code's non-file tools by kind	fam forge-app/src/host/mod.rs:36  (owner)
+183	Claude Code's own message markers	hooks forge-capabilities/src/digest.rs 
+184	claude code's own message markers	fam forge-capabilities/src/digest.rs:104  (owner)
+185	Claude Code's session transcript (JSON lines): the last turn the capability digest reads	hooks forge-app/src/host/transcript.rs 
+186	Claude Code's shell tool name	hooks forge-app/src/host/mod.rs 
+187	claude code's shell tool name	fam forge-app/src/host/mod.rs:33  (owner)
+188	Claude Code's worktree directory	hooks forge-app/src/hook/snapshot.rs:20 
+189	Claude Code, the host: the one module that knows its tool names, its tools' input keys, its hook JSON (wire), the hook e	hooks forge-app/src/host/mod.rs 
+190	claude config directory	hooks forge-core/src/world/env.rs  +1
+191	collect poll interval	fam forge-app/src/hook/runtime/mod.rs:52  (owner) +1
+192	combined answer of verdicts (deny > ask > no opinion, first by origin)	fam forge-guard/src/answer.rs:95 precedence (owner) +1
+193	combined answer on a call	fam forge-guard/src/answer.rs:68  (owner) +1
+194	command a statement's redirections go to	fam forge-guard/src/line/walk/redirect.rs:52 Walker::body +1
+195	command at a position read through its model	fam forge-guard/src/line/call.rs:12  (owner) +1
+196	command at a position read through its model (options before the subcommand, dir, subcommand)	guard forge-guard/src/line/call.rs 
+197	command before wrappers and runners are read	fam forge-guard/src/line/walk.rs:65  (local) +1
+198	command its wrappers run (position)	fam forge-guard/src/line/mod.rs:136 SimpleCommand::effect +1
+199	command line a command runs	fam forge-guard/src/line/walk/run.rs:150  (local) +1
+200	command line a command runs besides its positions	fam forge-packs/src/model/command.rs:429  (owner) +1
+201	command line as the agent's Bash runs it	hooks forge-tests/src/session.rs  +1
+202	command line as the agent's Bash runs it (test harness)	fam forge-tests/src/session.rs:392 agent_bash
+203	command line of a shell call input	fam forge-app/src/host/mod.rs:71 command (owner) +1
+204	command line parse port	guard forge-app/src/hook/runtime/mod.rs 
+205	command line parsed from a directory	guard forge-guard/src/guard.rs 
+206	command line parsed with the command models	guard forge-app/src/hook/decide/mod.rs 
+207	command line that loads a capability	capab forge-packs/src/load/migrations.rs:168 
+208	command line that loads a capability or catalogue (claude-forge use <name>)	fam forge-capabilities/src/deliver.rs:29 on_demand_line
+209	command lines a command runs	guard forge-guard/src/line/walk/run.rs:117 
+210	command lines a command runs besides its positions	fam forge-guard/src/line/walk/run.rs:105 Walker::runs (ow +1
+211	command matcher of its file form	fam forge-packs/src/model/guard.rs:166 CommandMatcher::tr +1
+212	Command matchers held against a parsed line: a matcher holds when every field it gives holds at one command position	guard forge-guard/src/matcher.rs 
+213	command model	fam forge-packs/src/model/command.rs:465  (owner) +1
+214	command model item	fam forge-packs/src/model/support.rs:568  (owner) +1
+215	command model of a command file	fam forge-packs/src/model/command.rs:622 Command::try_fro +1
+216	command models	fam forge-app/src/hook/runtime/planning.rs:221 Planning:: +1
+217	command models a hook reads	hooks forge-app/src/hook/runtime/planning.rs:222 
+218	command models by name	fam forge-guard/src/model.rs:17  (owner) +1
+219	command models by name and alias	fam forge-guard/src/model.rs:34 CommandModels::new (owner +1
+220	command models compiled	guard forge-packs/src/load/support.rs:80 
+221	command models compiled with their facts	fam forge-packs/src/load/support.rs:73 compile_commands ( +1
+222	command models managing a fact	fam forge-guard/src/model.rs:85 CommandModels::managing ( +1
+223	command models of a catalog	fam forge-guard/src/model.rs:29 CommandModels::from_catal +1
+224	command models of a guard	fam forge-guard/src/guard.rs:150 Guard::models (glue) +2
+225	command models re-exported	guard forge-guard/src/model.rs:8 
+226	Command models, as forge-packs reads them, found by command name	guard forge-guard/src/model.rs 
+227	command name at a position (basename)	fam forge-guard/src/line/mod.rs:141 SimpleCommand::name_a +1
+228	command names at a command's positions	fam forge-guard/src/line/mod.rs:146 SimpleCommand::names  +2
+229	command position a runner runs	fam forge-guard/src/line/call.rs:134 runs_at (owner) +1
+230	command position after a runner's module option	fam forge-guard/src/line/call.rs:153 command_after (owner
+231	command positions a command matcher holds at	fam forge-guard/src/matcher.rs:22 CommandMatcher::positio +1
+232	command substitutions walked	fam forge-guard/src/line/walk/word.rs:62 Walker::substitu +1
+233	command text shown in a finding (shell quoting of command words)	fam forge-core/src/shell.rs:14 join
+234	command-line refusal of forge commands	guard forge-app/src/hook/decide/pre.rs 
+235	command-line words of streamed input	fam forge-app/src/host/wire.rs:157  (owner) +1
+236	commands a guard entry judges	guard forge-guard/src/guard.rs:78 
+237	commands of a line read by the plain tokenizer	guard forge-guard/src/line/lex.rs 
+238	committed applied project with selector consent	capab forge-tests/src/selector.rs  +1
+239	compiled guard entry	fam forge-packs/src/model/items.rs:775 Guard +2
+240	compiled guard of the active policies	fam forge-guard/src/guard.rs:107 Guard::new (owner) +1
+241	compiled guard regular expression with dotall	guard forge-packs/src/model/guard.rs 
+242	compiled permission entry	fam forge-guard/src/guard.rs:68  (local) +1
+243	compiled policy	fam forge-guard/src/guard.rs:91  (local) +1
+244	compiled policy body	fam forge-guard/src/guard.rs:85  (local) +1
+245	compiled regular expression of a command-model field	guard forge-packs/src/model/command.rs 
+246	compiled regular expression of pack data	fam forge-packs/src/model/values.rs:22 Pattern::new (fanc
+247	concatenation parts read	fam forge-guard/src/line/walk/word.rs:46 Walker::concaten +1
+248	concern a reviewer weighs	fam forge-app/src/hook/review.rs:40 Asked::concern (owner +1
+249	configured selector	capab forge-capabilities/src/selector.rs  +1
+250	consent file name	capab  
+251	consent to the capability selector and its key	capab forge-app/src/apply/ask.rs  +1
+252	consent to the loopback selector	capab forge-tests/src/selector.rs  +1
+253	context response or no opinion	fam forge-app/src/hook/response.rs:69 Response::context ( +1
+254	context text of a delivery	capab forge-capabilities/src/deliver.rs  +1
+255	context text of a delivery (on-demand section)	fam forge-capabilities/src/deliver.rs:131 render
+256	count of a catalogue's entries	capab forge-app/src/catalogue.rs  +1
+257	counted call kind of a behaviour	fam forge-packs/src/model/guard.rs:287  (owner) +1
+258	crate description of forge-capabilities	capab forge-capabilities/Cargo.toml:3 
+259	crate root of capabilities	capab forge-capabilities/src/lib.rs 
+260	crate root of the guard	guard forge-guard/src/lib.rs 
+261	crate-internal items declared pub	guard forge-guard/src/line/call.rs:82 
+262	debug view of a selector key	capab forge-capabilities/src/store.rs  +1
+263	debug view of selector presence	capab forge-capabilities/src/session.rs  +1
+264	debug view of the model selector	capab forge-capabilities/src/selector.rs  +1
+265	decide and perform under the store lock	fam forge-app/src/hook/mod.rs:116 answer (owner) +2
+266	decider and behaviour results	guard forge-guard/src/decider/discard.rs:62 
+267	decider finding with a detail only	fam forge-guard/src/decider/mod.rs:29 Found::detail (loca +1
+268	decider function type	fam forge-guard/src/decider/mod.rs:44  (local) +1
+269	decider run by name	fam forge-guard/src/decider/mod.rs:69 run (owner) +2
+270	decision code reading the world	hooks forge-app/src/hook/decide/post.rs:50 
+271	decision line of the capability log	capab forge-tests/src/selector.rs  +1
+272	decision lines of the capability log	capab forge-tests/src/selector.rs  +1
+273	decision of a response	fam forge-app/src/hook/decide/mod.rs:450 Decision::of (gl +1
+274	decision on a call with verdicts and effects	fam forge-guard/src/guard.rs:58  (owner) +1
+275	decision on one capability	capab forge-capabilities/src/select.rs  +1
+276	decision with effects added	fam forge-app/src/hook/decide/mod.rs:458 Decision::with ( +1
+277	decisions on candidates	capab forge-capabilities/src/select.rs  +1
+278	declaration builtins	fam forge-guard/src/line/mod.rs:38  (owner) +1
+279	declarations of the engine deciders	fam forge-guard/src/decider/mod.rs:63 builtins (owner) +1
+280	default capability threshold	capab   +2
+281	default option vocabulary	fam forge-packs/src/model/command.rs:165 Options::default +1
+282	default reviewer effort	fam forge-app/src/pipeline.rs:50  (owner) +1
+283	default reviewer model	fam forge-app/src/pipeline.rs:49  (owner) +1
+284	default session id	hooks  
+285	definition of a command model	guard forge-packs/src/model/command.rs:460 
+286	delivery budget	capab forge-capabilities/src/deliver.rs  +1
+287	delivery mode of an active capability	capab forge-capabilities/src/gates.rs  +1
+288	delivery of selected capabilities within the budget	capab forge-capabilities/src/deliver.rs  +1
+289	delivery parts	capab forge-capabilities/src/deliver.rs  +1
+290	Delivery: what the agent reads of the capabilities selected at one trigger	capab forge-capabilities/src/deliver.rs 
+291	deny response with a reason	fam forge-app/src/hook/decide/agents.rs:11 deny +3
+292	dependencies declared in files for fact values	fam forge-packs/src/model/command.rs:406  (owner) +1
+293	detail of a declaration's refusal	fam forge-guard/src/decider/package.rs:253 declared_detai +1
+294	digest	capab forge-capabilities/src/digest.rs  +1
+295	digest of a first prompt	capab forge-capabilities/src/digest.rs  +2
+296	digest of a request and the last turn	capab forge-capabilities/src/digest.rs  +1
+297	directory a cd moves to	fam forge-guard/src/line/mod.rs:219 chdir (owner)
+298	directory-changing commands	guard  
+299	directory-forgetting command	guard  
+300	disclosure text of the selector	capab forge-capabilities/src/config.rs  +1
+301	dispatch of a tool call event	fam forge-tests/src/session.rs:372 Session::dispatch_call +1
+302	display form of a path for the selector	fam forge-capabilities/src/digest.rs:89 show
+303	display of a statement key	capab forge-capabilities/src/selector.rs  +1
+304	display of a trigger id	capab forge-capabilities/src/triggers.rs  +1
+305	double-quote escape removal	fam forge-guard/src/line/lex.rs:115 Lexer::double_quoted  +1
+306	double-quoted escapes removed	fam forge-guard/src/line/walk/word.rs:96 unescape_dquoted +1
+307	dummy selector key	capab forge-tests/src/selector.rs  +1
+308	echo builtin	fam forge-guard/src/line/mod.rs:36  (owner) +1
+309	echo command	guard  
+310	ecosystem by id	hooks forge-app/src/activate.rs:45 
+311	Edit tool call	hooks forge-tests/src/session.rs 
+312	edit tool call	fam forge-tests/src/session.rs:153 Session::edit (delegat
+313	effects of a hook decision	hooks forge-app/src/hook/decide/mod.rs:100 
+314	effects performed while a hook decides	hooks forge-app/src/hook/decide/mod.rs:100 
+315	effects the runtime performs	fam forge-app/src/hook/decide/mod.rs:320  (owner) +1
+316	embedded capability triggers	capab forge-app/src/hook/runtime/mod.rs  +5
+317	embedded triggers	capab   +2
+318	embedded triggers name	capab  
+319	emitted stdout of a JSON value	hooks forge-app/src/host/wire.rs 
+320	emitted stdout of a json value	fam forge-app/src/host/wire.rs:248 json_out (local)
+321	end of a command and its pipeline stage (tokenizer)	guard forge-guard/src/line/lex.rs 
+322	end of a word (tokenizer)	fam forge-guard/src/line/lex.rs:40 Lexer::end_word (local +1
+323	end of the current text line (tokenizer)	fam forge-guard/src/line/lex.rs:101 Lexer::line_end (loca +1
+324	entries a file adds since its turn base	capab forge-app/src/catalogue.rs  +1
+325	entry reader of a catalogue's language	capab forge-app/src/catalogue.rs  +1
+326	entrypoint of claude -p	hooks forge-app/src/hook/mod.rs 
+327	entrypoints of an unattended session	hooks forge-app/src/hook/review.rs 
+328	envelope of hook stdin	hooks forge-app/src/host/wire.rs  +1
+329	environments found now	hooks forge-app/src/activate.rs:132 
+330	environments found now with what finding read	fam forge-app/src/activate.rs:130 look (owner) +1
+331	ephemeral finding for what a launcher was seen to run (installed check and message)	fam forge-guard/src/decider/ephemeral.rs:41 finding (owne +2
+332	ephemeral finding of a package launcher	fam forge-guard/src/decider/ephemeral.rs:173 Launch::laun +1
+333	ephemeral-exec decider finding	fam forge-guard/src/decider/ephemeral.rs:27 decide (owner +1
+334	errors building the guard	fam forge-guard/src/error.rs:9  (owner) +2
+335	event and what it carries	fam forge-app/src/hook/event.rs:289  (owner) +1
+336	every active capability	capab forge-capabilities/src/gates.rs  +1
+337	every active policy's verdict on a call	guard forge-app/src/hook/decide/mod.rs 
+338	Every cap of the session in one table	hooks forge-app/src/hook/budgets.rs 
+339	every command model in name order	fam forge-guard/src/model.rs:80 CommandModels::iter (loca +1
+340	every policy's verdict on a call, combined	fam forge-guard/src/guard.rs:166 Guard::decide (owner) +1
+341	every trigger	capab forge-capabilities/src/triggers.rs  +1
+342	executability of a path for a detached record (nothing known)	fam forge-check/src/exec/records.rs:129 Detached::is_exec +1
+343	existence of a path for a detached record (nothing known)	fam forge-check/src/exec/records.rs:126 Detached::exists  +1
+344	exit code of a hook call	fam forge-app/src/host/wire.rs:45 WAKE_EXIT / Emitted.cod +1
+345	exit code that wakes the agent	hooks  
+346	export lines of an activated environment	hooks forge-app/src/activate.rs  +1
+347	export lines of the agent's shell (shell quoting of a word)	fam forge-core/src/shell.rs:4 quote
+348	extra hook fields of a row	fam forge-app/src/host/hooks.rs:28  (owner) +1
+349	fact for a detached record (nothing known)	fam forge-check/src/exec/records.rs:123 Detached::fact (l +1
+350	fact name of a command-model field	fam forge-packs/src/model/command.rs:42 fact +2
+351	fact of the root for the guard	fam forge-app/src/hook/runtime/mod.rs:188 Around::fact (d +1
+352	fact value for a guard in a policy case	fam forge-app/src/pack/policy.rs:30 CaseSurroundings::fac +1
+353	failure of a library function	capab forge-capabilities/src/triggers.rs:47 
+354	field of the shipped selector configuration	capab forge-tests/src/selector.rs  +1
+355	file line of an offset in a record	fam forge-check/src/exec/records.rs:55 Record::line_at (l +1
+356	file shape of a command model's shell option	guard forge-packs/src/model/command.rs 
+357	file system reads in a pure layer	guard forge-guard/src/context.rs:25 
+358	file text after an edit	fam forge-app/src/hook/event.rs:149 EditChange::apply (ow +1
+359	file text at the turn's base	hooks forge-app/src/hook/runtime/mod.rs:117 
+360	file tool input path keys	fam forge-app/src/host/mod.rs:68  (owner) +2
+361	file tools a permission rule covers	fam forge-packs/src/model/items.rs:738 FileTool::covers ( +1
+362	file unreadable at a path	capab forge-capabilities/src/error.rs:32  +1
+363	file unwritable at a path	capab forge-capabilities/src/error.rs:86 
+364	file written outside the repository	fam forge-app/src/hook/decide/mod.rs:161  (owner) +1
+365	files a call changed once collected	fam forge-app/src/hook/runtime/mod.rs:359 Live::collected +2
+366	files a shell call changed, once collected	hooks forge-app/src/hook/decide/mod.rs 
+367	files of a call an after-edit run judges	fam forge-app/src/hook/decide/post.rs:66 judged (owner) +1
+368	files part of a call matcher	guard forge-packs/src/model/guard.rs 
+369	files that make a directory a project	hooks  
+370	files told to the type service at a turn	hooks forge-app/src/hook/decide/mod.rs:287 
+371	findings of a records grep	fam forge-check/src/exec/records.rs:72 scan (owner) +1
+372	findings released at batch end	fam forge-app/src/hook/decide/events.rs:180 batch_end (ow +1
+373	first command after a runner's options	fam forge-guard/src/line/call.rs:148 command_after (owner +2
+374	first name of a subcommand as written	fam forge-packs/src/model/command.rs:359 Subcommand::firs +1
+375	first words of launching subcommands	fam forge-packs/src/model/command.rs:536 Command::launchi +1
+376	forced ask routing	fam forge-core/src/world/env.rs:252 Env::ask_review (owne +1
+377	forced choice	fam forge-core/src/world/env.rs:50  (owner) +1
+378	forced edit typecheck	fam forge-core/src/world/env.rs:257 Env::edit_typecheck ( +1
+379	forge activate command	fam forge-app/src/activate.rs:105 activate (owner) +1
+380	forge commands the agent may run	guard forge-app/src/check.rs 
+381	forge commands the agent may run / name of the use subcommand	fam forge-app/src/check.rs:53 AGENT_COMMANDS (+ 'statusli
+382	Forge hook entries of a settings file	hooks forge-tests/src/fixtures.rs 
+383	forge hook entries of a settings file	fam forge-tests/src/fixtures.rs:437 forge_entries (test)
+384	Forge hook entry of a settings file	hooks forge-tests/src/fixtures.rs 
+385	forge hook entry of a settings file	fam forge-tests/src/fixtures.rs:415  (test)
+386	Forge tool of a Claude Code call	hooks forge-app/src/host/wire.rs  +2
+387	forge tool of a claude code call	fam forge-app/src/host/wire.rs:89 tool_of (owner)
+388	forge use command	capab forge-app/src/capability.rs  +1
+389	forge use subcommand name	capab  
+390	forge-failure note of a failure	fam forge-app/src/hook/decide/mod.rs:465 failed +1
+391	gates of a capability	capab forge-capabilities/README.md:4 
+392	git failure	hooks forge-app/src/hook/error.rs:27 
+393	glob dialect of permission paths	fam forge-guard/src/permission.rs:25  (owner) +1
+394	guard act of a call	guard forge-app/src/hook/decide/pre.rs 
+395	guard deciders registry	guard  
+396	guard decision port	fam forge-app/src/hook/runtime/mod.rs:258 Live::guard (gl +1
+397	guard not built	hooks forge-app/src/hook/error.rs:42 
+398	guard over active policies where the call is made	fam forge-app/src/hook/runtime/planning.rs:226 Planning:: +1
+399	guard surroundings	guard forge-app/src/hook/runtime/mod.rs 
+400	guard surroundings of a policy case	guard forge-app/src/pack/policy.rs 
+401	guard's decider	fam forge-packs/src/load/items/policy.rs:115 decider (own +1
+402	heading of on-demand lines	capab forge-capabilities/src/deliver.rs  +1
+403	here-string text	fam forge-guard/src/line/walk/redirect.rs:113 Walker::her +1
+404	heredoc bodies, tabs stripped for <<-	fam forge-guard/src/line/lex.rs:227 Lexer::heredoc_bodies +1
+405	heredoc delimiter reading	fam forge-guard/src/line/lex.rs:208 Lexer::heredoc (copy) +1
+406	heredoc parts (body, redirects, continuation)	fam forge-guard/src/line/walk/redirect.rs:85 Walker::here +1
+407	home directory port	fam forge-app/src/hook/runtime/mod.rs:486 Live::home_dir  +1
+408	homonym types inside forge-app	hooks forge-app/src/port.rs:75 
+409	hook call as triggers read it	fam forge-capabilities/src/triggers.rs:119  (owner) +1
+410	hook decision dispatch	fam forge-app/src/hook/decide/mod.rs:484 decide (owner) +1
+411	hook decisions performing state writes	fresh 
+412	hook entries registered for a level	fam forge-app/src/host/hooks.rs:176 groups (owner) +1
+413	hook entries table	hooks  
+414	hook entries table (spec 09)	hooks forge-app/src/host/hooks.rs 
+415	hook entries the triggers need	capab forge-capabilities/src/triggers.rs  +1
+416	hook entry of the triggers	fam forge-capabilities/src/triggers.rs:110  (owner) +1
+417	hook entry row	fam forge-app/src/host/hooks.rs:35  (owner) +1
+418	hook entry row of the registered table	fam forge-app/src/host/hooks.rs:44 row (local) +1
+419	hook entry timeout	hooks forge-app/src/hook/budgets.rs:91 
+420	hook entry timeouts	hooks   +3
+421	hook event of a Forge hook wrapper command	hooks forge-tests/src/fixtures.rs  +2
+422	hook event of a Forge hook wrapper command (test harness)	fam forge-tests/src/fixtures.rs:467 hook_event_of
+423	hook event of a hook input	fam forge-app/src/host/wire.rs:170 event (owner) +1
+424	hook input as Claude Code writes it	hooks forge-app/src/host/wire.rs 
+425	hook input as claude code writes it	fam forge-app/src/host/wire.rs:24  (owner)
+426	hook input JSON of an event	hooks forge-tests/src/session.rs 
+427	hook input json of an event	fam forge-tests/src/session.rs:260 Session::input (test)
+428	hook matcher group JSON	hooks forge-app/src/host/hooks.rs 
+429	hook matcher group json	fam forge-app/src/host/hooks.rs:149 group (owner)
+430	hook module public surface	hooks forge-app/src/hook/mod.rs:32 
+431	hook of a Claude Code event	hooks forge-tests/src/session.rs 
+432	hook of a claude code event	fam forge-tests/src/session.rs:255 Session::hook (delegat
+433	hook output of a response	fam forge-app/src/host/wire.rs:253 render (owner) +2
+434	hook plan cache freshness	hooks forge-app/src/hook/cache.rs:432 
+435	hook plan cache reader	hooks forge-app/src/exec.rs:67 
+436	hook process entry	fam forge-app/src/hook/mod.rs:84 run (owner) +2
+437	hook process of the session	fam forge-tests/src/session.rs:377 Session::hook_command  +1
+438	hook process output	fam forge-app/src/host/wire.rs:49  (owner) +1
+439	hook public surface	hooks forge-app/src/hook/mod.rs:32 
+440	hook run with exact stdin	fam forge-tests/src/session.rs:290 Session::hook_raw (tes +1
+441	hook scope resolved once	hooks forge-app/src/hook/scope.rs:101 
+442	hook state file io failure	hooks forge-app/src/hook/error.rs:11 
+443	hook state file not json	hooks forge-app/src/hook/error.rs:19 
+444	hook stdout as JSON	hooks forge-tests/src/session.rs 
+445	hook stdout as json	fam forge-tests/src/session.rs:500 HookResponse::json (te
+446	hook waits on a type service	hooks  
+447	hook word and its Claude Code event	hooks forge-app/src/hook/event.rs 
+448	hook word of a trigger entry	hooks forge-app/src/host/hooks.rs 
+449	hook wrapper command (run Forge when installed)	fam forge-app/src/host/hooks.rs:122 wrapper (PROGRAM)
+450	hook wrapper command of a hook event	hooks forge-app/src/host/hooks.rs 
+451	hook's type-service waits	fresh 
+452	hooks run at the same moment	fam forge-tests/src/session.rs:297 Session::hooks_at_once +1
+453	hookSpecificOutput field	hooks forge-tests/src/session.rs 
+454	hookspecificoutput field	fam forge-tests/src/session.rs:507 HookResponse::specific
+455	hookSpecificOutput text field	hooks forge-tests/src/session.rs 
+456	hookspecificoutput text field	fam forge-tests/src/session.rs:511 HookResponse::specific
+457	how a call touches a path	fam forge-app/src/hook/decide/pre.rs:48  (local) +1
+458	how a capability reaches the agent	capab forge-packs/src/model/items.rs  +1
+459	how a command matcher holds	fam forge-guard/src/matcher.rs:11  (owner) +1
+460	how a command reads its program from stdin	fam forge-packs/src/model/command.rs:455  (owner) +1
+461	how a line was read	fam forge-guard/src/line/mod.rs:171  (dead) +2
+462	how a nested script runs	fam forge-guard/src/line/walk.rs:88  (local) +1
+463	how a reviewer answer is sent back	fam forge-app/src/hook/decide/agents.rs:25  (local) +1
+464	how a reviewer's answer is sent back	fam forge-app/src/hook/decide/agents.rs:30 reply (local) +1
+465	how a session started	fam forge-app/src/hook/event.rs:258  (owner) +1
+466	how a tool call ended	fam forge-app/src/hook/event.rs:205  (owner) +1
+467	how after-edit findings reach the agent	fam forge-app/src/hook/decide/post.rs:95 give (owner) +1
+468	how catalogue files are read	capab forge-app/src/catalogue.rs  +1
+469	how Claude Code runs an async hook	hooks forge-app/src/hook/decide/mod.rs 
+470	how claude code runs an async hook	fam forge-app/src/hook/decide/mod.rs:260  (owner)
+471	how the session's commands reach exposed tools and personal layers	hooks forge-app/src/hook/decide/events.rs 
+472	HTTP statuses of the selector	capab forge-capabilities/src/selector.rs 
+473	http statuses of the selector	fam forge-capabilities/src/selector.rs:91  (owner)
+474	id of a call a snapshot collects	fam forge-app/src/hook/decide/post.rs:23 snapshot_id +2
+475	id of an active capability	capab forge-capabilities/src/gates.rs  +1
+476	identities of what environment finding read	fam forge-app/src/activate.rs:93 Kept::now (delegate) +1
+477	identity of an ask	fam forge-app/src/hook/review.rs:66 AskKey::of (owner) +1
+478	index as u32, saturating	fam forge-guard/src/line/walk.rs:280 index (local) +1
+479	initializer package a create command runs	fam forge-guard/src/decider/ephemeral.rs:208 Launch::init +1
+480	initializer package a create runs	fam forge-packs/src/model/command.rs:277 Initializer::pac +1
+481	initializer package templates of a create	fam forge-packs/src/model/command.rs:266  (owner) +1
+482	inputs of one decision	fam forge-app/src/hook/decide/mod.rs:389  (owner) +2
+483	inputs of the plan cache	hooks forge-app/src/hook/runtime/planning.rs:175 
+484	install at a command position	guard forge-guard/src/decider/package.rs:107 
+485	install at a command position (packages, requirements, source, elsewhere)	fam forge-guard/src/decider/package.rs:86 install_at (own +1
+486	install that may not take the lock as it is	fam forge-check/src/exec/records.rs:184 unlocked (owner) +1
+487	installer command line	fam forge-app/src/host/hooks.rs:119  (owner) +1
+488	installer line of the not-installed message	hooks  
+489	installs a command line runs (public)	fam forge-guard/src/decider/mod.rs:76 installs (delegate) +1
+490	installs of a record's commands	fam forge-check/src/exec/records.rs:145 installs (owner) +1
+491	installs of commands at every command position	fam forge-guard/src/decider/package.rs:144 installs (owne +1
+492	internal files read refusal text	hooks  
+493	internals of Forge a path belongs to	fam forge-app/src/hook/runtime/mod.rs:463 Live::internal
+494	internals refusal	fam forge-app/src/hook/decide/pre.rs:86 internals (owner) +1
+495	items a trigger reads	capab forge-capabilities/src/triggers.rs  +1
+496	json post request	capab forge-core/src/world/http.rs  +1
+497	kept text	capab forge-capabilities/src/triggers.rs  +1
+498	key of a selector statement	capab forge-capabilities/src/selector.rs  +1
+499	key of the session plan	fam forge-app/src/hook/cache.rs:406,413 PlanCache +2
+500	kind of a Claude Code tool call	fresh 
+501	kind of a tool call	fam forge-app/src/hook/event.rs:85  (owner) +1
+502	largest selector reply	capab forge-capabilities/src/selector.rs  +1
+503	largest selector reply read	capab  
+504	last turn as the host reads it	fam forge-capabilities/src/digest.rs:122  (owner) +1
+505	last turn being read	fam forge-app/src/host/transcript.rs:39  (local) +1
+506	last turn of a session transcript	fam forge-app/src/host/transcript.rs:80 last_turn (owner) +1
+507	launcher reading state	fam forge-guard/src/decider/ephemeral.rs:138  (local) +1
+508	Layer 2 of Forge: the command model and the policy deciders	guard forge-guard/src/lib.rs 
+509	Layer 4 of Forge: capabilities	capab forge-capabilities/src/lib.rs 
+510	Layer 5 of Forge: the session	hooks forge-app/src/hook/mod.rs 
+511	layout of a session store	fresh 
+512	lazy planning of one hook process	hooks forge-app/src/hook/runtime/planning.rs 
+513	lazy planning of one hook process (catalog, configs, decisions, facts, plan of a level)	fam forge-app/src/project.rs:81-227 Loaded::load/project/
+514	length of a delivery's context	capab forge-capabilities/src/deliver.rs  +1
+515	length of the injected texts	capab forge-capabilities/src/deliver.rs  +1
+516	length of the on-demand section	capab forge-capabilities/src/deliver.rs 
+517	level holding the duties	fam forge-app/src/hook/scope.rs:52 Duties::of (owner) +1
+518	levels a hook row registers at	fam forge-app/src/host/hooks.rs:21  (owner) +1
+519	limits of the digest	capab forge-capabilities/src/digest.rs  +2
+520	line appended to a log file	hooks   +1
+521	line that activates environments before each command	fam forge-app/src/activate.rs:71 each_command (owner) +1
+522	list of names for a person (a, b and c)	fam forge-guard/src/decider/package.rs:152 list
+523	live ports of one hook process	fam forge-app/src/hook/runtime/mod.rs:80 Live::new (glue) +1
+524	logical record	fam forge-check/src/exec/records.rs:47  (local) +1
+525	logical records of a file	guard forge-check/src/exec/records.rs 
+526	logical records of a file (continuations joined)	fam forge-check/src/exec/records.rs:17 records
+527	longest subcommand matching the start of words	fam forge-packs/src/model/command.rs:505 Command::subcomm +1
+528	lookups the guard makes of project and machine	guard forge-guard/src/context.rs 
+529	lookups the guard makes of project and machine (Surroundings)	fam forge-guard/src/context.rs:20 Surroundings (trait; :2
+530	loopback capability selector	capab forge-tests/src/selector.rs  +1
+531	loopback selector reply to a call	capab forge-tests/src/selector.rs  +1
+532	loopback selector started	capab forge-tests/src/selector.rs  +1
+533	main agent call to the reviewer lifecycle	fam forge-app/src/hook/decide/agents.rs:100 main_call (ow +1
+534	manager command for what an install would have done	fam forge-guard/src/decider/package.rs:168 manager_detail +2
+535	manager command that installs the project	fresh 
+536	matcher of a hook row	fam forge-app/src/host/hooks.rs:14  (owner) +1
+537	matcher reading vocabulary	fam forge-guard/src/matcher.rs:127  (local) +1
+538	matcher text of a hook row	fam forge-app/src/host/hooks.rs:100 expand (local) +1
+539	matcher tool names of a tool kind	fam forge-app/src/host/hooks.rs:86 names (owner) +2
+540	matches and installs in a record body	fam forge-check/src/exec/records.rs:101 hits (local) +1
+541	MCP tool name of a server tool	hooks forge-app/src/host/hooks.rs:95 
+542	MCP tool name of a server tool (mcp__<server>__<tool>)	fam forge-app/src/host/hooks.rs:95 names (compose)
+543	memory effect when memory changed	capab forge-capabilities/src/session.rs  +1
+544	migrations desugared into norms and on-demand capabilities	capab forge-packs/src/load/migrations.rs  +2
+545	milliseconds in a second	guard forge-guard/src/behaviour.rs:25 
+546	milliseconds serialisation of a selector timeout	capab forge-capabilities/src/config.rs  +2
+547	model of a command name	fam forge-guard/src/model.rs:61 CommandModels::get (owner +1
+548	model of an exact name or alias	fam forge-guard/src/model.rs:75 CommandModels::exact (loc +1
+549	model selector construction	capab forge-capabilities/src/selector.rs  +1
+550	moment in milliseconds from seconds	fam forge-guard/src/behaviour.rs:24 Moment::after (×1000)
+551	moment in ms since the epoch	fam forge-guard/src/behaviour.rs:20  (owner) +1
+552	moment some seconds later	guard forge-guard/src/behaviour.rs 
+553	moments that call the selector (disclosure vs triggers)	fam forge-capabilities/src/config.rs:105 disclosure
+554	monotonic clock read	hooks forge-app/src/hook/runtime/types.rs:96 
+555	moves a tool file declares	capab forge-packs/src/load/migrations.rs:52 
+556	name `Action` across crates	capab forge-capabilities/src/digest.rs:33 
+557	name `Context` across crates	hooks forge-app/src/context.rs:14 
+558	name `Counts` across crates	hooks forge-app/src/report/mod.rs:30 
+559	name `decide` across crates	capab forge-capabilities/src/select.rs:68 
+560	name `Decision` across crates	capab forge-capabilities/src/select.rs:45 
+561	name `diff` across crates	hooks forge-app/src/status.rs:100 
+562	name `Exit` across crates	hooks forge-app/src/exit.rs:11 
+563	name `Install` across crates	guard forge-guard/src/lib.rs:29 
+564	name `Level` across crates	hooks forge-app/src/hook/mod.rs:37 
+565	name `Moment` across crates	guard forge-guard/src/lib.rs:27 
+566	name `Origin` across crates	capab forge-capabilities/src/error.rs:11 
+567	name `Places` across crates	capab forge-capabilities/src/digest.rs:79 
+568	name `Question` across crates	hooks forge-app/src/port.rs:45 
+569	name `Reason` across crates	guard forge-guard/src/lib.rs:26 
+570	name `Reply` across crates	hooks forge-app/src/port.rs:63 
+571	name `Report` across crates	hooks forge-app/src/report/mod.rs:376 
+572	name `Request` across crates	capab forge-capabilities/src/triggers.rs:130 
+573	name `run` across crates	hooks forge-app/src/hook/mod.rs:84 
+574	name `schemas` across crates	hooks forge-app/src/pack/mod.rs:67 
+575	name `Scope` across crates	hooks forge-app/src/check.rs:32 
+576	name `serve` across crates	hooks forge-app/src/servers.rs:42 
+577	name `Settings` across crates	hooks forge-app/src/hook/mod.rs:33 
+578	name `Terminal` across crates	hooks forge-app/src/hook/mod.rs:33 
+579	name `ToolCall` across crates	guard forge-guard/src/lib.rs:27 
+580	name `Trigger` across crates	capab forge-capabilities/src/triggers.rs:92 
+581	name `Verdict` across crates	capab forge-capabilities/src/select.rs:36 
+582	name and value of an assignment node	fam forge-guard/src/line/walk.rs:206 Walker::assignment ( +1
+583	name of the selector configuration file	fresh 
+584	named children of a node	fam forge-guard/src/line/walk.rs:284 named (local) +1
+585	named children walked	fam forge-guard/src/line/walk.rs:171 Walker::children (gl +1
+586	narrow world questions of decision code	fam forge-app/src/hook/decide/mod.rs:36  (owner) +1
+587	nearest directory at or above holding something	fam forge-guard/src/decider/ephemeral.rs:107 installed (o
+588	nesting depth followed	fam forge-guard/src/line/mod.rs:27  (owner) +1
+589	next pipeline id	guard forge-guard/src/line/walk.rs 
+590	next pipeline stage of a command	fam forge-guard/src/line/mod.rs:207 Line::next_stage (own +1
+591	no approved test edits	fam forge-check/src/functions/tests.rs:28 ApprovedTests:: +1
+592	no command models	fam forge-guard/src/model.rs:24 CommandModels::none (owne +1
+593	no session plan here	hooks forge-app/src/hook/error.rs:62 
+594	no-opinion decision	fam forge-app/src/hook/decide/mod.rs:454 Decision::none ( +1
+595	non-empty paths a tool input names	hooks forge-app/src/host/wire.rs 
+596	norm updates against norms files	fam forge-app/src/hook/decide/norms.rs:15 updates (owner) +1
+597	norm updates not told yet	fam forge-app/src/hook/decide/norms.rs:36 untold (owner) +1
+598	Norm updates: what the agent is told, once per session, when the norms that hold differ from the norms files the session	hooks forge-app/src/hook/decide/norms.rs 
+599	note for a selector configuration error	capab forge-capabilities/src/error.rs  +2
+600	note for a selector failure	capab forge-capabilities/src/error.rs  +1
+601	note kind of a selector failure	capab forge-capabilities/src/error.rs  +1
+602	notes file name	hooks  
+603	Notes hooks leave for the person: never printed, recorded for `forge status` and `forge apply`, the newest notes-budget 	hooks forge-app/src/hook/notes.rs 
+604	notes of a delivery	capab forge-capabilities/src/deliver.rs  +1
+605	Notification hook	hooks forge-tests/src/session.rs 
+606	notification hook	fam forge-tests/src/session.rs:239 Session::notification 
+607	noul answer values	capab forge-capabilities/src/selector.rs  +1
+608	noul protocol texts	capab forge-capabilities/src/selector.rs  +1
+609	noul request body	capab forge-capabilities/src/selector.rs  +1
+610	numbers of the capability path (digest limits vs session budgets)	fam forge-capabilities/src/digest.rs:27 DigestLimits::STA
+611	occurrences a replacement replaces	fam forge-app/src/hook/event.rs:183  (owner) +1
+612	on-demand capabilities heading	capab  
+613	on-demand line of a capability	capab forge-capabilities/src/deliver.rs 
+614	on-demand lines offered in a session	fam forge-capabilities/src/session.rs:42 CapabilityMemory +1
+615	one answer deciding a call	fam forge-guard/src/answer.rs:55  (owner) +1
+616	one call of a policy case	fam forge-app/src/pack/policy.rs:59  (local) +1
+617	one Claude Code session	hooks forge-tests/src/session.rs 
+618	one claude code session	fam forge-tests/src/session.rs:25  (test)
+619	one counted kind of a behaviour	guard forge-packs/src/model/guard.rs 
+620	one effect performed	fam forge-app/src/hook/runtime/effects.rs:37 perform_one  +2
+621	one guard	fam forge-packs/src/load/items/policy.rs:101 guard (owner +1
+622	one hook call parsed	fam forge-app/src/hook/event.rs:322  (owner) +1
+623	one hook process answer	fam forge-tests/src/session.rs:479  (test) +1
+624	one install a line runs	fam forge-guard/src/decider/package.rs:21  (owner) +1
+625	one migration with its declaration	capab forge-packs/src/load/migrations.rs  +1
+626	one option as read	fam forge-guard/src/line/args.rs:15  (owner) +1
+627	one replacement of an edit	fam forge-app/src/hook/event.rs:172  (owner) +1
+628	one replacement of an edit input	fam forge-app/src/host/wire.rs:115 replacement (owner) +1
+629	one sandbox entry ({name} found or literal)	fam forge-packs/src/load/items/policy.rs:134 sandbox_entr +1
+630	one scripted selector value	capab forge-tests/src/selector.rs  +1
+631	one simple command	fam forge-guard/src/line/mod.rs:112  (owner) +1
+632	one tool call	fam forge-tests/src/session.rs:37  (test) +2
+633	one word of the arguments	fam forge-guard/src/line/args.rs:44  (owner) +1
+634	one-letter options a single-sign word is written as	guard forge-guard/src/line/args.rs  +1
+635	one-letter options a single-sign word is written as (option cluster)	fam forge-guard/src/line/args.rs:31 Opt::letters (len>2, 
+636	operand and package option of a launcher	fam forge-guard/src/decider/ephemeral.rs:151 Launch::oper +2
+637	option vocabulary of a command	fam forge-packs/src/model/command.rs:156  (owner) +1
+638	option vocabulary of a model's options	fam forge-packs/src/model/command.rs:226 Options::from (g +1
+639	option vocabulary of what a call does	fam forge-guard/src/line/call.rs:97 Call::options (owner) +1
+640	optional user configuration file (absent means default)	fam forge-capabilities/src/config.rs:67 SelectorConfig::l
+641	options and positionals	fam forge-guard/src/line/args.rs:122  (owner) +1
+642	options and positionals of words	fam forge-guard/src/line/args.rs:131 Args::read (owner) +1
+643	options of an option class	fam forge-packs/src/model/command.rs:172 Options::of (loc +1
+644	package manager owning installs	fam forge-packs/src/model/command.rs:385  (owner) +1
+645	package-add decider finding	guard forge-guard/src/decider/package.rs 
+646	package-add detail text (it adds a, b and c)	fam forge-guard/src/guard.rs:225 controls (edits)
+647	package-add judging an edit	guard forge-guard/src/guard.rs:220 
+648	package-manager bypass at a command position	guard forge-guard/src/decider/package.rs:197 
+649	package-manager bypass at a command position (reason, detail)	fam forge-guard/src/decider/package.rs:197 bypass_at (own +1
+650	package-manager decider finding	fam forge-guard/src/decider/package.rs:277 package_manage +1
+651	packages an edit adds to a dependency manifest	fresh 
+652	packages an edit adds to a manifest (gate)	fam forge-app/src/hook/decide/pre.rs:169 manifest_adds (d +1
+653	packs do not load	hooks forge-app/src/hook/error.rs:33 
+654	panic inside a hook	hooks forge-app/src/hook/mod.rs:100 
+655	parse of a command line from a directory	guard forge-guard/src/guard.rs:155 
+656	parse of a command line run from a directory	fam forge-guard/src/guard.rs:155 Guard::parse
+657	parsed command line	fam forge-guard/src/line/mod.rs:202 Line::parse (delegate +1
+658	parsed command line of a shell call	fam forge-app/src/hook/decide/pre.rs:212 line (glue) +1
+659	parsed line from text (walk set-up)	guard forge-guard/src/line/walk.rs 
+660	parts joined by a blank line	fam forge-capabilities/src/triggers.rs:19,273 PART_SEPARA
+661	path of the shipped selector configuration	capab forge-tests/src/selector.rs  +1
+662	path selector calls are posted to	capab forge-tests/src/selector.rs  +1
+663	paths a call names and how it touches each	guard forge-app/src/hook/decide/pre.rs 
+664	paths a file tool input names	hooks forge-app/src/host/mod.rs 
+665	paths a snapshot leaves out	hooks forge-app/src/hook/snapshot.rs:20 
+666	per-hook-word behaviour (spinner, not-installed message, locks while deciding)	fam forge-app/src/host/hooks.rs:139 spinner
+667	performing effects	fam forge-app/src/hook/runtime/effects.rs:15 perform (own +1
+668	performing one effect	hooks forge-app/src/hook/runtime/effects.rs:37 
+669	permission for the use command	capab forge-apply/src/desired/mod.rs  +2
+670	permission mode for routing	fam forge-app/src/hook/event.rs:280  (owner) +1
+671	permission path glob dialect	guard  
+672	permission request verdict	fam forge-app/src/hook/decide/agents.rs:145 permission (o +1
+673	permission request verdict of a response	fam forge-tests/src/session.rs:550 HookResponse::verdict  +1
+674	permission rule invalid	guard forge-guard/src/error.rs:43 
+675	permission rule read	fam forge-guard/src/permission.rs:60  (owner) +2
+676	permission rule read (tool, anchor, glob)	guard forge-guard/src/permission.rs 
+677	permission rule syntax	guard forge-guard/src/permission.rs:84 
+678	permission rule syntax (Tool(specifier))	fam forge-packs/src/model/items.rs:750-755 schema regex ^
+679	permissionDecision of a response	hooks forge-tests/src/session.rs 
+680	permissiondecision of a response	fam forge-tests/src/session.rs:516 HookResponse::decision
+681	permissionDecisionReason of a response	hooks forge-tests/src/session.rs 
+682	permissiondecisionreason of a response	fam forge-tests/src/session.rs:521 HookResponse::reason (
+683	PermissionRequest hook	hooks forge-tests/src/session.rs 
+684	permissionrequest hook	fam forge-tests/src/session.rs:220 Session::permission (d
+685	permissions of a policy	guard forge-packs/src/load/items/policy.rs:79 
+686	permissions, guards and sandbox of a policy	guard forge-packs/src/load/items/policy.rs 
+687	pipeline stage	fam forge-guard/src/line/mod.rs:103  (owner) +1
+688	pipeline stage walked	fam forge-guard/src/line/walk.rs:185 Walker::stage (local +1
+689	pipeline walked	fam forge-guard/src/line/walk.rs:196 Walker::pipeline (lo +1
+690	place a launcher binary is installed	fam forge-packs/src/model/command.rs:254  (owner) +1
+691	plain tokenizer state	fam forge-guard/src/line/lex.rs:18  (local) +1
+692	planning failure (stringified)	hooks forge-app/src/hook/error.rs:59  +1
+693	planning of one hook process	fam forge-app/src/hook/runtime/planning.rs:59 Planning::n +1
+694	plugins the person's user settings enable	hooks forge-app/src/pipeline.rs  +1
+695	policies' answer on a call	fam forge-app/src/hook/decide/pre.rs:132 policies (owner) +3
+696	policy compiled	fam forge-packs/src/load/items/policy.rs:16 policy (owner +1
+697	policy glob invalid	guard forge-guard/src/error.rs:35 
+698	policy invalid	guard forge-guard/src/error.rs:22 
+699	popd builtin	fam forge-guard/src/line/mod.rs:34  (owner) +1
+700	port questions that write	hooks forge-app/src/hook/decide/mod.rs:100 
+701	port to read behaviour states	guard forge-guard/src/guard.rs 
+702	ports over the World for one hook	hooks forge-app/src/hook/runtime/mod.rs 
+703	ports over the world for one hook	fam forge-app/src/hook/runtime/mod.rs:69  (owner)
+704	positional argument pattern	fam forge-packs/src/model/guard.rs:64 ArgPattern::new (ow +1
+705	post reply	capab forge-core/src/world/http.rs  +1
+706	post-tool entry timeout	hooks forge-app/src/hook/budgets.rs 
+707	post-tool hook entry timeout	hooks  
+708	post-tool-types collect poll interval	hooks  
+709	post-tool-types decision	fam forge-app/src/hook/decide/post.rs:269 post_tool_types +1
+710	post-tool-types hook	fam forge-tests/src/session.rs:198 Session::post_tool_typ +1
+711	PostToolBatch hook	hooks forge-tests/src/session.rs 
+712	posttoolbatch hook	fam forge-tests/src/session.rs:204 Session::batch_end (de
+713	PostToolUse and the asynchronous type check after a call	hooks forge-app/src/hook/decide/post.rs 
+714	PostToolUse decision	hooks forge-app/src/hook/decide/post.rs  +1
+715	posttooluse decision	fam forge-app/src/hook/decide/post.rs:169 post_tool (owne
+716	PostToolUse hook	hooks forge-tests/src/session.rs 
+717	posttooluse hook	fam forge-tests/src/session.rs:185 Session::post_tool (de
+718	PostToolUse hooks run at the same moment	hooks forge-tests/src/session.rs 
+719	posttooluse hooks run at the same moment	fam forge-tests/src/session.rs:327 Session::post_tools_at
+720	PostToolUseFailure hook	hooks forge-tests/src/session.rs 
+721	posttoolusefailure hook	fam forge-tests/src/session.rs:190 Session::post_tool_fai
+722	pre-tool entry timeout	hooks forge-app/src/hook/budgets.rs 
+723	pre-tool hook entry timeout	hooks  
+724	pre-turn-changes decider finding	fam forge-guard/src/decider/discard.rs:62 decide (owner) +1
+725	PreToolUse answer that decides	hooks forge-app/src/hook/response.rs 
+726	pretooluse answer that decides	fam forge-app/src/hook/response.rs:8  (owner)
+727	PreToolUse decision	hooks forge-app/src/hook/decide/pre.rs 
+728	pretooluse decision	fam forge-app/src/hook/decide/pre.rs:261 pre_tool (owner)
+729	PreToolUse hook	hooks forge-tests/src/session.rs 
+730	pretooluse hook	fam forge-tests/src/session.rs:180 Session::pre_tool (del
+731	PreToolUse: the reviewer lifecycle first, then the internals refusal and the command-line refusal, then every policy of 	hooks forge-app/src/hook/decide/pre.rs 
+732	private directory mode	hooks  
+733	private file mode	hooks  
+734	process constants of a decision	fam forge-app/src/hook/decide/mod.rs:431  (owner) +1
+735	process failure	hooks forge-app/src/hook/error.rs:30 
+736	process lister	fam forge-app/src/hook/runtime/mod.rs:56  (owner) +1
+737	process lister program	hooks  
+738	process lister timeout	hooks  
+739	program and subcommand of a command line	guard forge-capabilities/src/digest.rs  +1
+740	program and subcommand of a command line (shown to the selector)	fam forge-guard/src/line/call.rs:35 Call::at (owner: opti
+741	program name in messages to the person	fam forge-core/src/lib.rs:38 PROGRAM
+742	project a call is made in	fam forge-app/src/hook/scope.rs:22  (owner) +1
+743	project config refused	hooks forge-app/src/hook/error.rs:36 
+744	project directory of claude code	fam forge-core/src/world/env.rs:159 Env::claude_project_d +1
+745	project facts not gathered	hooks forge-app/src/hook/error.rs:39 
+746	project of the process	fam forge-app/src/hook/runtime/mod.rs:98 Live::project (g +1
+747	project pointed at the loopback selector	capab forge-tests/src/selector.rs  +1
+748	project root of the level	fam forge-app/src/hook/runtime/planning.rs:63 Planning::p +1
+749	ps timeout	fam forge-app/src/hook/runtime/mod.rs:58  (owner) +1
+750	pub API used only by forge-guard's own tests	guard forge-guard/src/answer.rs:77 
+751	pub items used only in the crate	guard forge-app/src/check.rs:56 
+752	public path of an item of forge-app	hooks forge-app/src/lib.rs:51 
+753	public path of an item of forge-capabilities	capab forge-capabilities/src/lib.rs:32 
+754	public path of an item of forge-guard	guard forge-guard/src/lib.rs:32 
+755	public surface of forge-app	hooks forge-app/src/check.rs:56  +8
+756	public surface of forge-capabilities	capab forge-capabilities/src/deliver.rs:17  +4
+757	public surface of forge-guard	guard forge-guard/src/lib.rs  +3
+758	question a reviewer is asked	fam forge-app/src/hook/review.rs:48 Asked::question (owne +1
+759	quiet period after a behaviour decides	fam forge-packs/src/model/guard.rs:302  (owner) +1
+760	quiet period of a behaviour	fam forge-guard/src/behaviour.rs:31  (owner) +1
+761	quote and escape removal of a shell word	fam forge-guard/src/line/walk/word.rs:79 unescape_bare, :
+762	quote removal of a shell word	guard forge-guard/src/line/lex.rs:115 
+763	raw command of a command node	fam forge-guard/src/line/walk.rs:242 Walker::command (own +1
+764	raw command of words only	fam forge-guard/src/line/walk.rs:74 Raw::words (local) +1
+765	raw tool call	fam forge-capabilities/src/digest.rs:131  (owner) +1
+766	raw tool call target	fam forge-capabilities/src/digest.rs:140  (owner) +1
+767	Read tool call	hooks forge-tests/src/session.rs 
+768	read tool call	fam forge-tests/src/session.rs:158 Session::read (delegat
+769	Reading a command: its wrappers and runners, the directory it moves to, and the command lines it runs	guard forge-guard/src/line/walk/run.rs 
+770	reason of a verdict without a detail	fam forge-guard/src/answer.rs:21 Reason::new (owner) +1
+771	reason text of a policy entry	fam forge-guard/src/guard.rs:189 +1
+772	reason the agent reads	fam forge-guard/src/answer.rs:12  (owner) +1
+773	record of consent	capab forge-capabilities/src/store.rs  +1
+774	redirected statement walked	fam forge-guard/src/line/walk/redirect.rs:16 Walker::redi +1
+775	redirection and heredoc reading	fam forge-guard/src/line/walk/redirect.rs:118 file_redire
+776	redirection and target	fam forge-guard/src/line/mod.rs:85  (owner) +1
+777	redirection operator and target	guard forge-guard/src/line/walk/redirect.rs 
+778	redirection operator and target reading	guard forge-guard/src/line/lex.rs 
+779	redirections waiting for their command	fam forge-guard/src/line/walk.rs:81  (local) +1
+780	Redirections, heredocs and here-strings: what they hold, and the command they go to	guard forge-guard/src/line/walk/redirect.rs 
+781	refusal text of use for an unavailable name	capab forge-app/src/capability.rs:39  +1
+782	refusing a command the agent runs	fam forge-app/src/check.rs:63 refuse_agent (owner) +1
+783	remote spec text of a launcher	guard forge-guard/src/decider/ephemeral.rs:203 
+784	reply to a json post	capab forge-core/src/world/http.rs  +1
+785	repository facts SessionStart gives	hooks forge-app/src/hook/decide/mod.rs 
+786	repository path of the hook's working directory	fresh 
+787	repository paths a command's pathspecs discard	fam forge-guard/src/decider/discard.rs:15 discarded (owne +3
+788	repository unreadable	hooks forge-app/src/hook/error.rs:48 
+789	request a trigger made	capab forge-capabilities/src/triggers.rs  +1
+790	request part	capab forge-capabilities/src/triggers.rs  +1
+791	request text of a trigger	capab forge-capabilities/src/triggers.rs  +1
+792	requests a hook call fires	capab forge-capabilities/src/triggers.rs  +1
+793	requests the selector got	capab forge-tests/src/selector.rs  +1
+794	response of the policies' answer	fam forge-app/src/hook/decide/pre.rs:220 answer (owner) +1
+795	responses of a tool call carried through	fam forge-tests/src/session.rs:48  (test) +1
+796	review closing at SubagentStop	hooks forge-app/src/hook/decide/agents.rs 
+797	review closing at subagentstop	fam forge-app/src/hook/decide/agents.rs:130 subagent_stop
+798	review lifecycle state	fam forge-app/src/hook/review.rs:121  (owner) +1
+799	review lifecycle transition	hooks forge-app/src/hook/decide/agents.rs:53 
+800	review linked at SubagentStart	hooks forge-app/src/hook/decide/agents.rs 
+801	review linked at subagentstart	fam forge-app/src/hook/decide/agents.rs:112 subagent_star
+802	review linked to the calling reviewer	fam forge-app/src/hook/decide/agents.rs:16 my_review (own +1
+803	review margin under pre-tool timeout	hooks  
+804	review margin under the pre-tool timeout	fam forge-app/src/hook/budgets.rs:95  (owner) +1
+805	review retry text	hooks  
+806	reviewer agent definition text	fam forge-app/src/host/mod.rs:84 reviewer_definition (own +1
+807	reviewer agent model and effort	fresh 
+808	reviewer agent name	hooks forge-app/src/host/mod.rs:81 
+809	reviewer agent name and definition path	fam forge-app/src/host/mod.rs:81 REVIEWER
+810	reviewer agent type	hooks forge-app/src/host/mod.rs 
+811	reviewer agent type and its definition path	hooks forge-apply/src/desired/mod.rs:122 
+812	reviewer agent type name	hooks  
+813	reviewer answer parsed	fam forge-app/src/hook/review.rs:203 read_answer (owner) +1
+814	reviewer answer shape text	hooks  
+815	reviewer answer transition	fam forge-app/src/hook/decide/agents.rs:38 answer (owner) +2
+816	reviewer answer-recorded text	hooks  
+817	reviewer effort	fam forge-core/src/world/env.rs:238 Env::review_effort (o +1
+818	reviewer linked to a review	fam forge-app/src/hook/review.rs:160 Review::agent (owner +1
+819	reviewer model	fam forge-core/src/world/env.rs:233 Env::review_model (ow +1
+820	reviewer no-changes instruction text	hooks  
+821	reviewer no-messages text	hooks  
+822	reviewer time-up text	hooks  
+823	reviewer verdict decision	fam forge-app/src/hook/response.rs:23  (owner) +1
+824	reviewer's own call decision	fam forge-app/src/hook/decide/agents.rs:76 reviewer_call  +1
+825	role emptiness for a detached record (nothing known)	fam forge-check/src/exec/records.rs:138 Detached::role_is +1
+826	role membership for a detached record (nothing known)	fam forge-check/src/exec/records.rs:135 Detached::has_rol +1
+827	Routing an ask and the reviewer: where an ask goes, the review lifecycle as one state enum, and reading a reviewer's ans	hooks forge-app/src/hook/review.rs 
+828	run as from an agent (CLAUDECODE=1)	hooks forge-tests/src/run.rs 
+829	run as from an agent (claudecode=1)	fam forge-tests/src/run.rs:73 Forge::from_agent (test)
+830	safe path component of a host id	fam forge-app/src/host/wire.rs:59 safe (owner) +2
+831	sandbox value of this machine	capab forge-apply/src/desired/mod.rs:70 
+832	scope of a hook call	fam forge-app/src/hook/scope.rs:102 resolve (delegate) +1
+833	scope of a hook process	hooks forge-app/src/hook/scope.rs 
+834	scope of a nested script (dir, pending, stage saved)	fam forge-guard/src/line/walk.rs:132 Walker::nested (owne +1
+835	scope of one hook process	fam forge-app/src/hook/scope.rs:59  (owner) +1
+836	scratch directories of the session	fam forge-core/src/world/env.rs:144 Env::temp_dirs (owner +1
+837	script of a sh -c wrapper command	fam forge-tests/src/fixtures.rs:478 wrapper_script (test) +1
+838	script parsed and walked at its depth	fam forge-guard/src/line/walk.rs:109 Walker::script (owne +1
+839	script read by the tokenizer	fam forge-guard/src/line/walk.rs:119 Walker::fallback (ow +1
+840	script text or file a shell is given	fam forge-guard/src/line/walk/run.rs:166 given (owner) +1
+841	scripted value of a statement	capab forge-tests/src/selector.rs  +1
+842	seconds per day	hooks  
+843	seconds per hour	hooks  
+844	selection internals	capab forge-capabilities/src/select.rs:14 
+845	selector answer	capab forge-capabilities/src/selector.rs  +1
+846	selector answer unparsable	capab forge-capabilities/src/error.rs:118 
+847	selector answering a body	capab forge-tests/src/selector.rs  +1
+848	selector answering a status	capab forge-tests/src/selector.rs  +1
+849	selector call	capab forge-capabilities/src/selector.rs  +1
+850	selector call bodies	capab forge-tests/src/selector.rs  +1
+851	selector call failure	capab forge-capabilities/src/error.rs  +1
+852	selector call for candidates	capab forge-capabilities/src/select.rs  +1
+853	selector call refused	capab forge-capabilities/src/error.rs:115 
+854	selector call timed out	capab forge-capabilities/src/error.rs:100 
+855	selector configuration	capab forge-app/src/hook/runtime/mod.rs:149 
+856	selector configuration failure	capab forge-capabilities/src/error.rs  +1
+857	selector configuration file written	capab forge-tests/src/selector.rs  +1
+858	selector configuration shape	fam forge-capabilities/src/config.rs:78 parse
+859	selector decision	capab forge-capabilities/src/select.rs  +1
+860	selector digest limits	capab  
+861	selector HTTP status forbidden	capab  
+862	selector HTTP status OK	capab  
+863	selector HTTP status overloaded	capab  
+864	selector HTTP status rate limited	capab  
+865	selector HTTP status unauthorized	capab  
+866	selector HTTP status unavailable	capab  
+867	selector key	capab forge-capabilities/src/store.rs  +1
+868	selector key exposure	capab forge-capabilities/src/store.rs  +1
+869	selector key file name	capab  
+870	selector key from text	capab forge-capabilities/src/store.rs  +1
+871	selector key refused	capab forge-capabilities/src/error.rs:112 
+872	selector limits	capab forge-capabilities/src/select.rs:11 
+873	selector overloaded	capab forge-capabilities/src/error.rs:109 
+874	selector port	capab forge-capabilities/src/selector.rs  +1
+875	selector port implementations	capab forge-capabilities/src/config.rs  +1
+876	selector presence	capab forge-capabilities/src/session.rs  +1
+877	selector prompt false criterion	capab  
+878	selector prompt situation text	capab  
+879	selector prompt task text	capab  
+880	selector prompt true criterion	capab  
+881	selector prompt wording	capab forge-capabilities/src/selector.rs:153 
+882	selector protocol the harness speaks	capab forge-tests/src/selector.rs  +1
+883	selector rate limited	capab forge-capabilities/src/error.rs:106 
+884	selector state	capab forge-capabilities/src/store.rs  +1
+885	selector store directory mode	capab  
+886	selector store file mode	capab  
+887	selector unreachable	capab forge-capabilities/src/error.rs:103 
+888	selector verdict	capab forge-capabilities/src/select.rs  +1
+889	separator of context parts	capab  
+890	separator of request parts	capab  
+891	server and tool of an MCP tool name	hooks forge-app/src/host/wire.rs 
+892	session as a subagent	fam forge-tests/src/session.rs:122 Session::as_subagent ( +1
+893	session budgets table	fam forge-app/src/hook/budgets.rs:39  (owner) +2
+894	session directory from Claude Code's input	fresh 
+895	session environment file	fam forge-core/src/world/env.rs:174 Env::claude_env_file  +1
+896	session failures	fam forge-app/src/hook/error.rs:8  (owner) +2
+897	session id	fam forge-core/src/ids.rs:324  (owner) +1
+898	session id as a directory name	hooks forge-app/src/host/wire.rs:61 
+899	session id of a hook input	fam forge-app/src/host/wire.rs:68 session (owner) +1
+900	session id when absent	fam forge-app/src/host/wire.rs:65  (owner) +1
+901	session of the project	fam forge-tests/src/project.rs:487 Project::session (dele +1
+902	session permission mode	fam forge-tests/src/session.rs:104 Session::permission_mo +1
+903	session plan cache fingerprint	hooks forge-app/src/hook/cache.rs:420 
+904	session plan cache freshness	hooks forge-app/src/hook/runtime/planning.rs:183 
+905	session plan cache freshness (tool table answers unchanged)	hooks forge-app/src/hook/runtime/planning.rs 
+906	session plan of this level	hooks forge-app/src/hook/decide/mod.rs 
+907	session plan port	fam forge-app/src/hook/runtime/mod.rs:206 Live::plan (del +1
+908	session plan read without planning	fresh 
+909	session settings from the environment	fam forge-app/src/hook/mod.rs:58 Settings::of (owner) +4
+910	session store dir of type-check base copies	hooks  
+911	session store item update	hooks forge-app/src/hook/mod.rs:120 
+912	session store sweep	hooks forge-app/src/hook/runtime/effects.rs:118 
+913	session-start hook name	hooks forge-launcher/src/command.rs:7 
+914	SessionEnd hook	hooks forge-tests/src/session.rs 
+915	sessionend hook	fam forge-tests/src/session.rs:244 Session::session_end (
+916	SessionStart decision	hooks forge-app/src/hook/decide/events.rs 
+917	sessionstart decision	fam forge-app/src/hook/decide/events.rs:110 session_start
+918	SessionStart hook	hooks forge-tests/src/session.rs  +1
+919	sessionstart hook	fam forge-tests/src/session.rs:169 Session::session_start
+920	SessionStart, UserPromptSubmit, PostToolUse, PostToolBatch, capability triggers and Notification	hooks forge-app/src/hook/decide/events.rs 
+921	setup statements	guard forge-guard/src/line/mod.rs:40 
+922	setup statements (05.30)	guard forge-guard/src/line/mod.rs 
+923	setup statements of the shell (05.30)	fam forge-guard/src/line/mod.rs:40 SETUP
+924	setup-only shell statements	guard forge-guard/src/line/mod.rs:40 
+925	setup-only statements	guard  
+926	shell builtins that move the directory	guard forge-guard/src/line/mod.rs 
+927	shell call of a policy case	fam forge-app/src/pack/policy.rs:66 shell (local) +1
+928	shell comment in a command line	guard forge-guard/src/line/lex.rs:145 
+929	shell input key	fam forge-app/src/host/mod.rs:65  (owner) +1
+930	shell lines moving PATH and variables from before to now	hooks forge-app/src/activate.rs 
+931	shell lines moving path and variables from before to now	fam forge-app/src/activate.rs:152 lines (owner)
+932	shell tool input command key	hooks  
+933	shell wrapper running Forge when installed	hooks forge-app/src/host/hooks.rs:135 
+934	shipped capability selector configuration	capab forge-capabilities/data/selector.yaml 
+935	shipped selector configuration	capab  
+936	shipped selector configuration name	capab  
+937	simple command with positions, dir and the lines it runs	fam forge-guard/src/line/walk/run.rs:10 Walker::emit (own +1
+938	single-quote removal	guard forge-guard/src/line/lex.rs 
+939	snapshot budget of the environment	fam forge-core/src/world/env.rs:262 Env::snapshot_timeout +3
+940	snapshot over its time budget	hooks forge-app/src/hook/error.rs:56 
+941	source text of a node	fam forge-guard/src/line/walk.rs:289 text (local) +1
+942	source text of a node / tree of a script	guard forge-guard/src/line/walk.rs:294 
+943	spec 09 budgets values	fam forge-app/src/hook/budgets.rs:101  (owner) +1
+944	spec: activatable environment	fam spec 03.71
+945	spec: activation before each command	fam spec 09.115
+946	spec: active gate of a capability	fam spec 05.15
+947	spec: active gate of a catalogue	fam spec 05.94
+948	spec: advice ledger	fam spec 08.52
+949	spec: after-edit run of collected files	fam spec 09.59
+950	spec: agent refused forge's cache and state roots	fam spec 01.26
+951	spec: approved test edits	fam spec 09.51
+952	spec: ask route	fam spec 09.80
+953	spec: ask routed to the person	fam spec 09.81
+954	spec: ask routed to the reviewer	fam spec 09.83
+955	spec: bash pre-tool fails closed	fam spec 09.111
+956	spec: behaviour counting per agent	fam spec 04.118
+957	spec: behaviour counts per agent	fam spec 09.47
+958	spec: behaviour limit and total	fam spec 04.119
+959	spec: behaviour quiet period	fam spec 04.122
+960	spec: behaviour reset and gap	fam spec 04.120
+961	spec: behaviour without count	fam spec 04.121
+962	spec: call matcher files	fam spec 04.123
+963	spec: call matching no kind	fam spec 04.124
+964	spec: capabilities given again after compaction	fam spec 05.54
+965	spec: capabilities never block a hook	fam spec 05.61
+966	spec: capabilities switched off by variable	fam spec 05.34
+967	spec: capability decisions	fam spec 07.18
+968	spec: capability given once per session	fam spec 05.53
+969	spec: capability load logged from a guarded command	fam spec 05.60
+970	spec: capability never enforces	fam spec 01.11
+971	spec: capability reaches agent as context	fam spec 11.11
+972	spec: capability text unchanged	fam spec 11.12
+973	spec: catalogue given after an edit	fam spec 05.101
+974	spec: catalogue given once per turn	fam spec 05.102
+975	spec: claude code's own messages not a prompt trigger	fam spec 05.22
+976	spec: command matcher	fam spec 04.110
+977	spec: command models read by a hook	fam spec 06.10
+978	spec: command positions	fam spec 04.100
+979	spec: command read through its model	fam spec 04.102
+980	spec: command-failed trigger	fam spec 05.28
+981	spec: command-line refusal	fam spec 09.46
+982	spec: consent at apply --user	fam spec 05.37
+983	spec: decision of each decider	fam spec 04.111
+984	spec: digest of a trigger	fam spec 05.29
+985	spec: digest on first prompt	fam spec 05.31
+986	spec: directory a command runs in	fam spec 04.101
+987	spec: empty batch and held sweep	fam spec 09.65
+988	spec: entries of a catalogue	fam spec 05.95
+989	spec: environment activated at sessionstart	fam spec 09.114
+990	spec: ephemeral-exec decider	fam spec 04.112
+991	spec: failure inside forge in a hook	fam spec 09.108
+992	spec: files judged per call	fam spec 09.58
+993	spec: findings held for the batch	fam spec 09.61
+994	spec: findings without tool_use_id	fam spec 09.62
+995	spec: guard entry command and decider	fam spec 04.109
+996	spec: guard matches parsed simple commands	fam spec 04.98
+997	spec: held findings given at batch end	fam spec 09.64
+998	spec: hook cost independent of repository size	fam spec 09.112
+999	spec: hook exit codes	fam spec 11.33
+1000	spec: hook exit status	fam spec 09.8
+1001	spec: hook input parsing	fam spec 09.4
+1002	spec: hook permission allowed tools	fam spec 04.95
+1003	spec: hook permission path matching	fam spec 04.96
+1004	spec: hook permission reason	fam spec 09.48
+1005	spec: hook scope resolved once	fam spec 09.17
+1006	spec: hook that cannot do its work	fam spec 01.5
+1007	spec: hooks never read key from environment	fam spec 05.42
+1008	spec: hooks never write norms files	fam spec 05.14
+1009	spec: inherited reach	fam spec 05.98
+1010	spec: installs read from records	fam spec 04.40
+1011	spec: internals path matching	fam spec 09.45
+1012	spec: internals refusal	fam spec 09.42
+1013	spec: internals refusal duty with user level	fam spec 09.12
+1014	spec: internals refusal duty without user level	fam spec 09.13
+1015	spec: key confined to authorization	fam spec 05.41
+1016	spec: launcher note at sessionstart	fam spec 09.30
+1017	spec: launcher path for exposed tools	fam spec 09.26
+1018	spec: matchers generated from tool kinds	fam spec 09.2
+1019	spec: messages to reviewers denied	fam spec 09.96
+1020	spec: missing input fields	fam spec 09.5
+1021	spec: name of a catalogue and use resolution	fam spec 05.100
+1022	spec: nested command lines	fam spec 04.106
+1023	spec: new disclosure asks consent again	fam spec 05.38
+1024	spec: no record means no active policy	fam spec 09.21
+1025	spec: no selector call without candidates	fam spec 05.33
+1026	spec: norm update for a newly active pack	fam spec 05.11
+1027	spec: norm update for norms no longer holding	fam spec 05.12
+1028	spec: notification terminal sequence	fam spec 09.101
+1029	spec: on-demand line that does not fit	fam spec 05.56
+1030	spec: one selector call per trigger	fam spec 05.35
+1031	spec: option word-taking	fam spec 04.104
+1032	spec: order of entries in reach	fam spec 05.97
+1033	spec: order of norm updates	fam spec 05.13
+1034	spec: order of pretooluse decisions	fam spec 09.41
+1035	spec: other selector failure outcome	fam spec 05.45
+1036	spec: outside and scratch files judged	fam spec 09.60
+1037	spec: package manager change in a session	fam spec 09.19
+1038	spec: package-add decider	fam spec 04.113
+1039	spec: package-manager decider	fam spec 04.114
+1040	spec: panic in a hook	fam spec 09.109
+1041	spec: path directories readable	fam spec 09.44
+1042	spec: permission request answer	fam spec 09.100
+1043	spec: permission request routing	fam spec 09.86
+1044	spec: permission review duty	fam spec 09.14
+1045	spec: personal layer given to the agent	fam spec 06.69
+1046	spec: personal layer given to the session	fam spec 09.27
+1047	spec: place a model takes part	fam spec 01.12
+1048	spec: plan-approved trigger	fam spec 05.26
+1049	spec: policies judged per level	fam spec 09.10
+1050	spec: pre-turn-changes decider	fam spec 04.115
+1051	spec: precedence of policy decisions	fam spec 04.90
+1052	spec: program read from stdin	fam spec 04.107
+1053	spec: project hook outside a project	fam spec 09.7
+1054	spec: prompt as capability trigger	fam spec 09.40
+1055	spec: prompt trigger	fam spec 05.21
+1056	spec: record files readable	fam spec 09.43
+1057	spec: refused selector key outcome	fam spec 05.44
+1058	spec: review prompt	fam spec 09.88
+1059	spec: review question of a policy	fam spec 04.92
+1060	spec: review question of a rule	fam spec 04.20
+1061	spec: review recorded context	fam spec 09.95
+1062	spec: review time budget	fam spec 09.91
+1063	spec: review without verdict	fam spec 09.98
+1064	spec: reviewer agent call rewritten	fam spec 09.87
+1065	spec: reviewer answer validation	fam spec 09.92
+1066	spec: reviewer edits denied	fam spec 09.90
+1067	spec: reviewer hand-back	fam spec 09.94
+1068	spec: reviewer lifecycle duty	fam spec 09.15
+1069	spec: reviewer linked to review	fam spec 09.89
+1070	spec: reviewer's own ask	fam spec 09.84
+1071	spec: run and exec subcommands	fam spec 04.105
+1072	spec: selection by threshold	fam spec 05.19
+1073	spec: selector asked only with consent and key	fam spec 05.36
+1074	spec: selector failure never reaches agent	fam spec 05.46
+1075	spec: selector failure outcome	fam spec 01.13
+1076	spec: selector key read and replaced	fam spec 05.39
+1077	spec: selector timeout and unreachable outcome	fam spec 05.43
+1078	spec: server tool calls reach kind entries	fam spec 09.3
+1079	spec: server tool refused by its facet	fam spec 09.49
+1080	spec: session end	fam spec 09.102
+1081	spec: session line at sessionstart	fam spec 09.113
+1082	spec: session plan build failure	fam spec 09.22
+1083	spec: session plan follows the repository	fam spec 09.18
+1084	spec: sessionstart context holds repository facts only	fam spec 09.25
+1085	spec: sessionstart git context limits	fam spec 09.23
+1086	spec: settings permission and bash prefix matching	fam spec 04.94
+1087	spec: settled ask	fam spec 09.82
+1088	spec: setups never in hooks	fam spec 05.91
+1089	spec: silent success of a hook	fam spec 01.6
+1090	spec: size budget of capabilities at a trigger	fam spec 05.55
+1091	spec: statement omitted or out of range	fam spec 05.20
+1092	spec: structural matching of enforcements	fam spec 01.10
+1093	spec: subagent-started trigger	fam spec 05.27
+1094	spec: subcommand selection and versioned names	fam spec 04.103
+1095	spec: syntax error fallback	fam spec 04.108
+1096	spec: target of a call in the digest	fam spec 05.30
+1097	spec: task-created keep trigger	fam spec 05.23
+1098	spec: task-started trigger	fam spec 05.24
+1099	spec: test-edit ask	fam spec 09.50
+1100	spec: todo-started trigger	fam spec 05.25
+1101	spec: tool server reads and edits as read and edit	fam spec 04.97
+1102	spec: tools exposed to a session	fam spec 06.101
+1103	spec: transcript records left out of the digest	fam spec 05.32
+1104	spec: trigger answered by the existing entry	fam spec 09.99
+1105	spec: triggers started by hooks	fam spec 08.2
+1106	spec: type check in unattended sessions	fam spec 09.68
+1107	spec: unknown hook event	fam spec 09.6
+1108	spec: unreadable catalogue	fam spec 05.104
+1109	spec: variables without claude_env_file	fam spec 09.28
+1110	spec: verdict recorded and review closing	fam spec 09.93
+1111	spec: verdicts expire with the turn request	fam spec 09.85
+1112	spec: what judges a reviewer call	fam spec 09.9
+1113	spec: what the guard follows	fam spec 04.99
+1114	spec: yields_to suppression	fam spec 05.52
+1115	spinner text of a hook event	hooks forge-app/src/host/hooks.rs  +1
+1116	state file error	fam forge-app/src/hook/error.rs:67 HookError::state (glue +1
+1117	state of a behaviour policy for an agent	fam forge-guard/src/behaviour.rs:43  (owner) +1
+1118	statement	capab forge-capabilities/src/selector.rs  +1
+1119	statement answered for every call	capab forge-tests/src/selector.rs  +1
+1120	statement answered for matching requests	capab forge-tests/src/selector.rs  +1
+1121	statement key	capab forge-capabilities/src/selector.rs  +1
+1122	statement left out of every answer	capab forge-tests/src/selector.rs  +1
+1123	statement walked by node kind	fam forge-guard/src/line/walk.rs:147 Walker::stmt (owner) +1
+1124	stop check shown-once note text	hooks  
+1125	Stop decision	hooks forge-app/src/hook/decide/stop.rs 
+1126	stop decision	fam forge-app/src/hook/decide/stop.rs:10 stop (owner)
+1127	Stop hook	hooks forge-tests/src/session.rs 
+1128	stop hook	fam forge-tests/src/session.rs:210 Session::stop (delegat
+1129	Stop hook continuing a block	hooks forge-tests/src/session.rs 
+1130	stop hook continuing a block	fam forge-tests/src/session.rs:215 Session::stop_again (d
+1131	Stop: the turn's transition, with the run asked for only when nothing settles the stop first	hooks forge-app/src/hook/decide/stop.rs 
+1132	store of the selector key	capab forge-capabilities/src/store.rs  +1
+1133	strength order of a policy decision (deny over ask)	fam forge-guard/src/answer.rs:86 strength (local) +1
+1134	string field of a JSON object	hooks forge-app/src/host/wire.rs 
+1135	string field of a json object	fam forge-app/src/host/wire.rs:80 text (local)
+1136	structural command matcher	fam forge-packs/src/model/guard.rs:85  (owner) +1
+1137	subagent block reason of a response	fam forge-tests/src/session.rs:541 HookResponse::block_re +1
+1138	subagent type as the session cares	fam forge-app/src/hook/event.rs:240  (owner) +1
+1139	SubagentStart hook	hooks forge-tests/src/session.rs 
+1140	subagentstart hook	fam forge-tests/src/session.rs:225 Session::subagent_star
+1141	SubagentStop hook	hooks forge-tests/src/session.rs 
+1142	subagentstop hook	fam forge-tests/src/session.rs:230 Session::subagent_stop
+1143	subcommand names split into words	fam forge-packs/src/model/command.rs:352 names (local) +2
+1144	subcommand of a call	fam forge-guard/src/line/call.rs:82 Call::subcommand (loc +1
+1145	subcommand of a command line	guard forge-guard/src/line/call.rs:35 
+1146	surroundings with nothing known	guard forge-check/src/exec/records.rs 
+1147	systemMessage of a response	hooks forge-tests/src/session.rs 
+1148	systemmessage of a response	fam forge-tests/src/session.rs:536 HookResponse::system_m
+1149	table of engine deciders	fam forge-guard/src/decider/mod.rs:47  (owner) +1
+1150	target of a tool call as the digest shows it	capab forge-capabilities/src/digest.rs  +1
+1151	terminal notification sequence	fam forge-app/src/hook/decide/events.rs:215 notification  +2
+1152	terminal notification sequence kind	fam forge-app/src/hook/decide/mod.rs:251  (owner) +1
+1153	terminal program	fam forge-core/src/world/env.rs:154 Env::term_program (ow +1
+1154	terminals reading OSC 9	hooks forge-app/src/hook/mod.rs 
+1155	terminals that read OSC 9	hooks  
+1156	terminalSequence of a response	hooks forge-tests/src/session.rs 
+1157	terminalsequence of a response	fam forge-tests/src/session.rs:555 HookResponse::terminal
+1158	test blocks compiled from the catalog	hooks forge-app/src/hook/runtime/mod.rs:334 
+1159	test cases of a capability	capab design/adr/0014-tests-required-for-rules-and-policies.md:12 
+1160	test edit approved	fam forge-check/src/functions/tests.rs:33 ApprovedTests:: +1
+1161	test edits approved by a call that ran	hooks forge-app/src/hook/decide/post.rs 
+1162	test edits approved this turn	fam forge-check/src/functions/tests.rs:24  (owner) +2
+1163	test edits of a file	hooks forge-app/src/hook/runtime/mod.rs 
+1164	test edits of a file and its rule	fam forge-app/src/hook/decide/mod.rs:190  (owner) +1
+1165	test file a test-edits rule judges	fam forge-app/src/hook/runtime/mod.rs:312 Live::test_edit
+1166	test file judged by test-edits	hooks forge-app/src/hook/runtime/mod.rs:320 
+1167	test-edit ask	hooks forge-app/src/hook/decide/pre.rs 
+1168	test-edit ask reason prefix	hooks  
+1169	test-edit gate of an edit call	fam forge-app/src/hook/decide/post.rs:74 approvals +1
+1170	test-edits engine function	hooks forge-check/src/functions/tests.rs 
+1171	tests a change of a test file edits	hooks forge-app/src/hook/decide/mod.rs 
+1172	text a pipeline stage writes	fam forge-guard/src/line/walk/run.rs:189 piped_text (owne +1
+1173	text a test-edit question compares	fam forge-app/src/hook/decide/mod.rs:181  (owner) +1
+1174	text forge use prints	capab forge-app/src/capability.rs  +1
+1175	text of a statement key	capab forge-capabilities/src/selector.rs  +1
+1176	text of a trigger id	capab forge-capabilities/src/triggers.rs  +2
+1177	text piped into a stage	fam forge-guard/src/line/walk/run.rs:142 Walker::piped_in +1
+1178	text that would crash tree-sitter-bash 0.25.1's brace scanner	fam forge-guard/src/line/walk.rs:38 brace_scan_overreads  +1
+1179	text without its first and last characters	fam forge-guard/src/line/walk/word.rs:74 strip (local) +1
+1180	The active policies, compiled, and the decision on a tool call	guard forge-guard/src/guard.rs 
+1181	the agent's process ancestry	hooks forge-app/src/hook/runtime/mod.rs:384 
+1182	the bundled command models	fresh 
+1183	The capability log, `<state>/<repo-id>/capabilities.log`: one tab-separated line per selector decision and per load	capab forge-capabilities/src/log.rs 
+1184	The capability selector: the port that decides the relevant gate	capab forge-capabilities/src/selector.rs 
+1185	The catalogues given after an edit: for each active catalogue not given this turn, the first edited file of its scope th	hooks forge-app/src/hook/runtime/catalogues.rs 
+1186	the compiled guard	fam forge-guard/src/guard.rs:100  (owner) +1
+1187	The digest: what the capability selector reads about the task	capab forge-capabilities/src/digest.rs 
+1188	The effects decision code returns, performed against the session store, the state root and the services	hooks forge-app/src/hook/runtime/effects.rs 
+1189	The engine deciders: pure functions of the parsed line, the command models and what the caller's Surroundings(crate::Sur	guard forge-guard/src/decider/mod.rs 
+1190	The failures of this crate, typed until the edge renders them (ARCHITECTURE.md design rule 7)	capab forge-capabilities/src/error.rs 
+1191	The gate a capability passes before the selector is asked about it: **active** (the plan decides it)	capab forge-capabilities/src/gates.rs 
+1192	the guard's command models	guard forge-guard/src/guard.rs:150 
+1193	The hook cache: what the hooks read of the session plan, kept under the state root with what it was built from	hooks forge-app/src/hook/cache.rs 
+1194	The hook entries Forge registers and the hook wrapper each runs	hooks forge-app/src/host/hooks.rs 
+1195	the one selector call	capab forge-tests/src/selector.rs  +1
+1196	The plain tokenizer used when tree-sitter finds a syntax error	guard forge-guard/src/line/lex.rs 
+1197	The relevant gate: one selector call for every statement of every candidate, then one decision per candidate from the va	capab forge-capabilities/src/select.rs 
+1198	The reviewer's lifecycle and permission requests	hooks forge-app/src/hook/decide/agents.rs 
+1199	The runs the session asks for (after-edit, turn-end), composed over forge-check	hooks forge-app/src/hook/runtime/checks.rs 
+1200	The runtime: the ports decision code asks, and the effects it returns, performed against the session store, the state ro	hooks forge-app/src/hook/runtime/mod.rs 
+1201	The selector configuration: which implementation of the port speaks to which service, with which model, the variable its	capab forge-capabilities/src/config.rs 
+1202	The session plan, built lazily: the catalog, `forge.yaml` and the personal file, the project facts and the plan are each	hooks forge-app/src/hook/runtime/planning.rs 
+1203	The session store: one directory per session under the state root, one file per item, each item one type	hooks forge-app/src/hook/store.rs 
+1204	The session's failures, typed until they become a `forge-failure` note: a failure inside Forge never denies, asks or blo	hooks forge-app/src/hook/error.rs 
+1205	The setup edits of 04.54, made before a run asserts, and the run itself	hooks forge-app/src/hook/runtime/edits.rs 
+1206	the turn's transitions	fresh 
+1207	The turn: from a person's prompt to the stop Forge lets through, as one state enum with its transitions	hooks forge-app/src/hook/turn.rs 
+1208	The type service as the session uses it: registered with at SessionStart (started detached when none answers, then waite	hooks forge-app/src/hook/runtime/types.rs 
+1209	The walk from tree-sitter-bash's tree to SimpleCommands, following what runs	guard forge-guard/src/line/walk.rs 
+1210	The working tree, read through git: the uncommitted state and its tree hash, the turn base with its copies, and Bash sna	hooks forge-app/src/hook/snapshot.rs 
+1211	This machine's consent and key: `<state>/user/selector/` (directory 0700, files 0600), never in a repository or under `~	capab forge-capabilities/src/store.rs 
+1212	thread-local bash parser	guard  
+1213	thread-local tree-sitter parser	fam forge-guard/src/line/walk.rs:15  (local) +1
+1214	threshold of a capability	capab forge-capabilities/src/select.rs  +1
+1215	time limit of a git diff-tree	hooks forge-app/src/hook/snapshot.rs:236 
+1216	timeout of a hook entry	fam forge-app/src/host/hooks.rs:54,62 ROWS 180/60
+1217	tokenizer main loop	fam forge-guard/src/line/lex.rs:84 Lexer::run (local) +1
+1218	tool a refused server call belongs to	guard forge-app/src/hook/decide/pre.rs:155 
+1219	tool and specifier of a Tool(specifier) text	guard forge-app/src/pack/policy.rs  +1
+1220	tool call as policies see it	fam forge-guard/src/behaviour.rs:64  (owner) +1
+1221	tool call fields of a hook input	fam forge-tests/src/session.rs:466 call_fields (local) +1
+1222	tool call id	fam forge-app/src/hook/event.rs:74  (owner) +1
+1223	tool call in the digest	capab forge-capabilities/src/digest.rs  +1
+1224	tool call of a transcript record, once per id	fam forge-app/src/host/transcript.rs:47 Reading::tool_use +1
+1225	tool call with a fresh tool_use_id	fam forge-tests/src/session.rs:131 Session::call (test) +1
+1226	tool call without id	fam forge-tests/src/session.rs:138 Session::call_without_ +1
+1227	tool kind of a Claude Code tool name	hooks forge-app/src/host/mod.rs 
+1228	tool kind of a claude code tool name	fam forge-app/src/host/mod.rs:50 kind_of (owner)
+1229	tool kind of a file tool	fam forge-app/src/host/mod.rs:45 file_kind (owner) +1
+1230	tool of a permission rule	guard forge-packs/src/load/items/policy.rs:78 
+1231	tool part of a permission rule	fam forge-guard/src/permission.rs:53  (owner) +1
+1232	tool use id as written	fam forge-app/src/hook/event.rs:78 ToolUseId::as_str (glu +1
+1233	tool use id of a batch entry	fam forge-app/src/host/wire.rs:151 call_of (local) +1
+1234	tracked paths changed before the turn	fam forge-guard/src/context.rs:12  (owner) +1
+1235	transcript path of the session	fam forge-tests/src/session.rs:278 Session::transcript_pa +1
+1236	transcript records the digest skips	fam forge-app/src/host/transcript.rs:35  (owner) +2
+1237	transcript written	fam forge-tests/src/session.rs:283 Session::write_transcr +1
+1238	tree of a command line	guard forge-guard/src/line/walk.rs:28 
+1239	tree walk state	fam forge-guard/src/line/walk.rs:95  (local) +1
+1240	tree-sitter tree of a script	fam forge-guard/src/line/walk.rs:20 tree (owner) +1
+1241	trigger entry hook name	hooks  
+1242	trigger entry timeout	fam forge-app/src/host/hooks.rs:84  (owner) +2
+1243	trigger hook	fam forge-tests/src/session.rs:249 Session::trigger (dele +1
+1244	trigger id	capab forge-capabilities/src/triggers.rs  +1
+1245	trigger memory	fam forge-capabilities/src/triggers.rs:139  (owner) +1
+1246	trigger of a run the hook asks	hooks forge-app/src/hook/runtime/checks.rs 
+1247	trigger outcome	capab forge-capabilities/src/session.rs  +1
+1248	triggers file shape	capab forge-capabilities/src/triggers.rs  +1
+1249	turn changes for a detached record (nothing known)	fam forge-check/src/exec/records.rs:132 Detached::turn_ch +1
+1250	turn changes for a guard in a policy case	fam forge-app/src/pack/policy.rs:37 CaseSurroundings::tur +1
+1251	turn changes for the guard	fam forge-app/src/hook/runtime/mod.rs:192 Around::turn_ch +1
+1252	turn held in the session store while a hook decides	fresh 
+1253	turn-end run	hooks forge-app/src/hook/decide/mod.rs 
+1254	two command models name one command	guard forge-guard/src/error.rs:12 
+1255	two sandbox entries at one depth conflict	guard forge-packs/src/load/items/policy.rs  +1
+1256	two sandbox entries at one depth conflict (merge of sandbox values)	fam forge-packs/src/load/items/policy.rs:147 check_sandbo
+1257	type errors wake text	hooks  
+1258	unattended session (CLAUDE_CODE_ENTRYPOINT=sdk-cli)	hooks forge-tests/src/session.rs 
+1259	unattended session (claude_code_entrypoint=sdk-cli)	fam forge-tests/src/session.rs:99 Session::unattended (te
+1260	unattended session entrypoints	hooks  
+1261	unquoted character reading with escapes	fam forge-guard/src/line/lex.rs:129 Lexer::plain (copy) +1
+1262	unquoted literal word	fam forge-guard/src/line/mod.rs:78 Word::plain (local) +1
+1263	unquoted word escapes removed	guard forge-guard/src/line/walk/word.rs 
+1264	unversioned name of a versioned command	fam forge-guard/src/model.rs:67 CommandModels::versioned_ +1
+1265	updatedInput of a response	hooks forge-tests/src/session.rs 
+1266	updatedinput of a response	fam forge-tests/src/session.rs:526 HookResponse::updated_
+1267	use command permission	capab forge-apply/src/desired/mod.rs 
+1268	user level directory (~/.claude)	hooks forge-tests/src/project.rs 
+1269	user level settings.json	hooks forge-tests/src/fixtures.rs 
+1270	UserPromptSubmit decision	hooks forge-app/src/hook/decide/events.rs 
+1271	userpromptsubmit decision	fam forge-app/src/hook/decide/events.rs:139 prompt (owner
+1272	UserPromptSubmit hook	hooks forge-tests/src/session.rs 
+1273	userpromptsubmit hook	fam forge-tests/src/session.rs:175 Session::prompt (deleg
+1274	UserPromptSubmit text	hooks forge-app/src/hook/event.rs 
+1275	userpromptsubmit text	fam forge-app/src/hook/event.rs:249  (owner)
+1276	UTF-8 slice of the source	guard forge-guard/src/line/walk.rs 
+1277	utf-8 slice of the source	fam forge-guard/src/line/walk.rs:293 slice (local)
+1278	value at a dot path of a hook's input	fresh 
+1279	value made once per process	fam forge-app/src/hook/runtime/planning.rs:49 kept (local +2
+1280	value of a dynamic command name's variable, and whether it launches	fam forge-guard/src/decider/ephemeral.rs:87 dynamic_name  +1
+1281	value of a variable assigned as a statement	fam forge-guard/src/line/mod.rs:212 Line::variable (owner +1
+1282	values made once per hook process	fam forge-app/src/hook/runtime/planning.rs:26  (owner) +1
+1283	values text of a decision	capab forge-capabilities/src/select.rs  +1
+1284	variable holding the dummy selector key	capab forge-tests/src/selector.rs  +1
+1285	variable-declaring commands	guard  
+1286	variables a declaration command sets	guard forge-guard/src/matcher.rs  +1
+1287	verdict of a combined answer	fam forge-guard/src/answer.rs:77 Answer::verdict (dead) +1
+1288	verdict with its reason	fam forge-app/src/hook/response.rs:32  (owner) +1
+1289	wake exit code	hooks forge-app/src/host/wire.rs  +1
+1290	what a call gives at the capability triggers	capab forge-app/src/hook/decide/mod.rs 
+1291	what a call is to one behaviour	fam forge-guard/src/behaviour.rs:183  (owner) +1
+1292	what a call launches	fam forge-guard/src/line/call.rs:105 Call::exec (owner) +1
+1293	what a call matcher names	fam forge-packs/src/model/guard.rs:243  (owner) +1
+1294	what a command at a position does	fam forge-guard/src/line/call.rs:87 Call::does (owner: sk +2
+1295	what a command does	guard forge-packs/src/model/command.rs:68 
+1296	what a command does with its arguments	guard forge-packs/src/model/command.rs  +1
+1297	what a command does with no subcommand	fam forge-packs/src/model/command.rs:367  (owner) +1
+1298	what a command or subcommand does	fam forge-packs/src/model/command.rs:56  (owner) +1
+1299	what a decider found	fam forge-guard/src/decider/mod.rs:21  (owner) +1
+1300	what a decider reads	fam forge-guard/src/decider/mod.rs:35  (local) +1
+1301	what a hook call fired	capab forge-capabilities/src/triggers.rs  +1
+1302	what a hook call gives at its triggers	capab forge-capabilities/src/session.rs  +1
+1303	What a hook process knows about where it runs, resolved once: its level, the project of the call, the session store, and	hooks forge-app/src/hook/scope.rs 
+1304	what a launcher at a command position runs	fam forge-guard/src/decider/ephemeral.rs:124 at (local) +1
+1305	what a launcher runs and where	fam forge-packs/src/model/command.rs:292  (owner) +1
+1306	what a launcher was seen to run	fam forge-guard/src/decider/ephemeral.rs:20  (local) +1
+1307	what a package or launcher call does	fresh 
+1308	what a path is to Forge's internals	hooks forge-app/src/hook/decide/mod.rs  +1
+1309	what a path is to forge's internals	fam forge-app/src/hook/decide/mod.rs:219  (owner)
+1310	what a permission specifier matches	fam forge-guard/src/permission.rs:42  (owner) +1
+1311	what a permission, guard or behaviour decides	guard forge-packs/src/model/items.rs 
+1312	What a policy says about a call, and the one function combining every answer: deny wins over ask, ask over no opinion, w	guard forge-guard/src/answer.rs 
+1313	what a policy's cases run with	fam forge-app/src/pack/policy.rs:122  (local) +1
+1314	what a records grep asks	fam forge-check/src/exec/records.rs:61  (local) +1
+1315	what a review prompt holds	fam forge-app/src/hook/review.rs:224  (owner) +1
+1316	what a shell is given	fam forge-guard/src/line/walk/run.rs:158  (local) +1
+1317	what a tool call does	fam forge-guard/src/behaviour.rs:75  (owner) +1
+1318	what a tool call names	hooks forge-app/src/host/transcript.rs  +1
+1319	what a tool call names (target)	fam forge-app/src/host/wire.rs:85,89 claude_paths/tool_of
+1320	what a trigger does on one item	capab forge-capabilities/src/triggers.rs  +1
+1321	what a trigger needs	capab forge-capabilities/src/session.rs  +1
+1322	what an ask is about	fam forge-app/src/hook/review.rs:23  (owner) +2
+1323	what an edit does to a file's text	fam forge-app/src/hook/event.rs:137  (owner) +1
+1324	what an edit tool input writes	fam forge-app/src/host/wire.rs:124 edit_change (owner) +1
+1325	what an install takes besides named packages	fam forge-guard/src/decider/package.rs:40  (owner) +1
+1326	What can go wrong while the guard is built	guard forge-guard/src/error.rs 
+1327	what in a permission rule does not compile	fam forge-guard/src/error.rs:32  (owner) +1
+1328	what is kept before a call	fam forge-app/src/hook/decide/pre.rs:236 keep_before (own +1
+1329	What one hook process answers, before crate::host::wire writes it as Claude Code reads it	hooks forge-app/src/hook/response.rs 
+1330	what one trigger gives	capab forge-capabilities/src/deliver.rs  +1
+1331	what tells option words apart	fam forge-guard/src/line/args.rs:54  (owner) +1
+1332	what the catalogues give after an edit	fam forge-app/src/hook/decide/mod.rs:309  (owner) +1
+1333	what the data says of an install	guard forge-check/src/exec/records.rs:174 
+1334	what the data says of an install it reports	fam forge-check/src/exec/records.rs:171 reported (owner) +1
+1335	what the guard reads a call as	guard forge-app/src/pack/policy.rs  +2
+1336	what the guard reads a call as (Act)	fam forge-app/src/hook/decide/pre.rs:117 act (owner)
+1337	What the guard reads of the project and the machine, given by the caller	guard forge-guard/src/context.rs 
+1338	what the loopback selector answers	capab forge-tests/src/selector.rs  +1
+1339	where a call is judged	fam forge-guard/src/context.rs:47  (owner) +1
+1340	where a catalogue is read	capab forge-app/src/catalogue.rs  +1
+1341	where a command runs	fam forge-guard/src/line/mod.rs:48  (owner) +1
+1342	where a line starts running	fam forge-guard/src/line/mod.rs:180  (owner) +1
+1343	where a wrapper's command starts	fam forge-guard/src/line/walk/run.rs:68 Walker::wrapped ( +2
+1344	where an ask goes	fam forge-app/src/hook/decide/ask.rs:27 route (owner) +1
+1345	Where an ask goes: denied to the reviewer itself, to the person, or to the reviewer, whose settled verdict answers it on	hooks forge-app/src/hook/decide/ask.rs 
+1346	where asks go	fam forge-app/src/hook/review.rs:78  (owner) +1
+1347	where digest paths are shown from	capab forge-capabilities/src/digest.rs  +1
+1348	where heredoc parts go	fam forge-guard/src/line/walk/redirect.rs:9  (local) +1
+1349	whether a behaviour is in its quiet period	fam forge-guard/src/behaviour.rs:53 BehaviourState::is_qu +1
+1350	whether a call matcher holds for a tool call	fam forge-guard/src/behaviour.rs:104 call_holds (owner) +1
+1351	whether a call matcher's variable is set by a declaration command	fam forge-guard/src/line/walk.rs:214 Walker::declaration 
+1352	whether a call needs a working-tree snapshot	fam forge-app/src/hook/decide/mod.rs:424 Ctx::snapshotted +1
+1353	whether a call runs a project binary in its subcommand's place	fam forge-guard/src/line/call.rs:121 Call::runs_binary (o +1
+1354	whether a call's changed files are kept for the type check	hooks forge-app/src/hook/decide/post.rs 
+1355	whether a catalogue's scope holds a path	capab forge-app/src/catalogue.rs  +1
+1356	whether a Claude Code process streams its input	hooks forge-app/src/host/wire.rs 
+1357	whether a claude code process streams its input	fam forge-app/src/host/wire.rs:160 streams_input (owner)
+1358	whether a command action installs packages	fam forge-packs/src/model/command.rs:81 Does::installs (o +1
+1359	whether a command action launches a package	fam forge-packs/src/model/command.rs:86 Does::launches (o +1
+1360	whether a command assigns a matcher's variable	fam forge-guard/src/matcher.rs:73 assigns_any (local) +1
+1361	whether a command is installed from its dir up to the repository	guard forge-guard/src/decider/ephemeral.rs:118 
+1362	whether a command is installed in a launcher's places from its dir up to the repository	guard forge-guard/src/decider/ephemeral.rs 
+1363	whether a command matcher reads arguments	fam forge-packs/src/model/guard.rs:122 CommandMatcher::ne +1
+1364	whether a command name runs forge	guard forge-core/src/lib.rs 
+1365	whether a command only reads	guard forge-app/src/hook/runtime/mod.rs 
+1366	whether a command or its subcommands launch packages	fam forge-packs/src/model/command.rs:531 Command::launche +1
+1367	whether a command runs in a known directory outside the repository	fam forge-guard/src/decider/package.rs:130 outside_repo ( +1
+1368	whether a command runs in an environment outside the repository	fam forge-guard/src/decider/package.rs:70 other_environme +1
+1369	whether a command runs its stdin as its program	fam forge-guard/src/line/call.rs:164 runs_stdin (owner) +1
+1370	whether a command's arguments meet a matcher's conditions	fam forge-guard/src/matcher.rs:105 args_hold (owner) +1
+1371	whether a file tool edits	fam forge-packs/src/model/items.rs:733 FileTool::edits (o +1
+1372	whether a guard entry holds for a line	fam forge-guard/src/guard.rs:241 Guard::guard_holds (owne +1
+1373	whether a launched spec is a name, a path or a remote spec	fam forge-guard/src/decider/ephemeral.rs:189 Launch::clas +1
+1374	whether a launcher spec is a bare package name	fam forge-guard/src/decider/ephemeral.rs:144 bare_name (o +1
+1375	whether a level's record exists	fam forge-app/src/hook/scope.rs:35  (owner) +1
+1376	whether a line's text names a launcher	fam forge-guard/src/decider/ephemeral.rs:68 names_launche +2
+1377	whether a matcher holds at some position	fam forge-guard/src/matcher.rs:16 Holds::matches (glue) +1
+1378	whether a matcher's argument conditions hold at a position	fam forge-guard/src/matcher.rs:91 holds_at (owner) +1
+1379	whether a module launcher fetches its module	fam forge-guard/src/decider/ephemeral.rs:235 Launch::modu +1
+1380	whether a name matches a wildcard pattern whole	fam forge-packs/src/model/guard.rs:26 Wild::matches (owne +1
+1381	whether a name pattern names a command (versioned names too)	fam forge-guard/src/matcher.rs:148 named (owner) +1
+1382	whether a path a call names matches a call matcher's files (globs or roles)	fam forge-guard/src/behaviour.rs:85 names_file (owner) +1
+1383	whether a path has a role (guard)	fam forge-app/src/hook/runtime/mod.rs:196 Around::has_rol +1
+1384	whether a path has a role, for a guard	fam forge-app/src/pack/policy.rs:41 CaseSurroundings::has +1
+1385	whether a permission rule covers a call	fam forge-guard/src/permission.rs:111 PermissionRule::mat +3
+1386	whether a permission rule covers a tool call	fam forge-guard/src/guard.rs:257 permission_holds (owner) +1
+1387	whether a person attends / Claude Code entrypoint values	fam forge-app/src/hook/mod.rs:51 PRINT_ENTRYPOINT 'sdk-cl
+1388	whether a person attends the session	fam forge-app/src/hook/review.rs:99 Attendance::of (owner +1
+1389	whether a person can answer	fam forge-app/src/hook/review.rs:87  (owner) +1
+1390	whether a policy asks	fam forge-packs/src/load/items/policy.rs:63 asks (owner) +1
+1391	whether a prompt is Claude Code's own message	hooks forge-capabilities/src/digest.rs  +1
+1392	whether a prompt is the person's	fam forge-app/src/host/wire.rs:179 event (Prompt arm) +2
+1393	whether a prompt runs Forge (load pre-check)	capab forge-capabilities/src/session.rs:174 
+1394	whether a read option is of a class	guard forge-guard/src/line/args.rs:170 
+1395	whether a read option is of a class (by name or by its letters)	guard forge-guard/src/line/args.rs 
+1396	whether a redirection writes a file	fam forge-guard/src/line/mod.rs:94 Redirect::writes_file  +1
+1397	whether a repository path is at or under another	fam forge-guard/src/decider/discard.rs:56 covers
+1398	whether a reviewer is past the review budget	fam forge-app/src/hook/review.rs:168 Review::over_budget  +1
+1399	whether a role holds no file (guard)	fam forge-app/src/hook/runtime/mod.rs:200 Around::role_is +1
+1400	whether a role is empty, for a guard	fam forge-app/src/pack/policy.rs:45 CaseSurroundings::rol +2
+1401	whether a settings matcher matches a tool	fam forge-tests/src/session.rs:445 matcher_matches (test) +1
+1402	whether a simple command only reads	guard forge-app/src/hook/decide/mod.rs 
+1403	whether a statement sets a matcher's variable	fam forge-guard/src/matcher.rs:78 sets_any (local) +1
+1404	whether a Stop continues a blocked one	hooks forge-app/src/hook/event.rs 
+1405	whether a stop continues a blocked one	fam forge-app/src/hook/event.rs:271  (owner)
+1406	whether a test edit was approved	fam forge-check/src/functions/tests.rs:38 ApprovedTests:: +1
+1407	whether a trigger entry is answered by a row	hooks forge-app/src/host/hooks.rs:196 
+1408	whether a trigger listens to a call	capab forge-app/src/hook/runtime/mod.rs:420 
+1409	whether a trigger reads a hook call	capab forge-capabilities/src/triggers.rs  +2
+1410	whether a trigger's match holds	capab forge-capabilities/src/triggers.rs  +1
+1411	whether a variable setting is one a matcher names	fam forge-packs/src/model/guard.rs:136 CommandMatcher::en +1
+1412	whether a word is NAME=value	guard forge-guard/src/line/mod.rs 
+1413	whether a word is written as an option	fam forge-guard/src/line/mod.rs:255 is_option (`-x`, not  +2
+1414	whether a word names a local path or package	fam forge-guard/src/decider/package.rs:63 is_local +2
+1415	whether a word reads as a subcommand	guard forge-capabilities/src/digest.rs  +1
+1416	whether an argument matches a positional pattern	fam forge-packs/src/model/guard.rs:72 ArgPattern::matches +1
+1417	whether an install changes the project's packages	fam forge-guard/src/decider/package.rs:57 changes_project +2
+1418	whether an install gives an option of a class	fam forge-guard/src/decider/package.rs:51 Install::has (o +1
+1419	whether an option class takes the next word	fam forge-packs/src/model/command.rs:134 OptionClass::tak +1
+1420	whether an option is given (clusters, attached values)	fam forge-guard/src/line/args.rs:145 Args::has (owner) +1
+1421	whether an option is of a class	guard forge-packs/src/model/command.rs 
+1422	whether an option takes a value	guard forge-guard/src/line/args.rs 
+1423	whether an option takes a value (vocabulary of a model)	fam forge-guard/src/line/args.rs:66 Options::takes_value  +1
+1424	whether an option takes a value for a matcher	fam forge-guard/src/matcher.rs:133 Read::takes_value (loc +1
+1425	whether an option takes the next word	fam forge-packs/src/model/command.rs:182 Options::takes_v +1
+1426	whether an option word is of an option class	fam forge-guard/src/line/args.rs:170 Opt::is (owner candi
+1427	whether capabilities are switched off	capab forge-core/src/world/env.rs  +1
+1428	whether Claude Code reads the session input as a stream	hooks forge-app/src/hook/decide/mod.rs 
+1429	whether Claude Code streams input	hooks forge-app/src/hook/runtime/mod.rs  +1
+1430	whether claude code streams input	fam forge-app/src/hook/runtime/mod.rs:382 Live::streaming
+1431	whether consent was given to a disclosure	capab forge-capabilities/src/store.rs  +1
+1432	whether Forge was applied here	hooks forge-app/src/hook/scope.rs:117 
+1433	whether options cluster for a matcher	fam forge-guard/src/matcher.rs:141 Read::clusters (local) +1
+1434	whether options may start with +	fam forge-packs/src/model/command.rs:192 Options::plus (l +2
+1435	whether options may start with + (vocabulary of a model)	fam forge-guard/src/line/args.rs:70 Options::plus (delega +1
+1436	whether options start with + for a matcher	fam forge-guard/src/matcher.rs:137 Read::plus (local) +1
+1437	whether SessionStart has an env file	hooks forge-app/src/hook/decide/mod.rs 
+1438	whether sessionstart has an env file	fam forge-app/src/hook/decide/mod.rs:269  (owner)
+1439	whether short options cluster	fam forge-packs/src/model/command.rs:187 Options::cluster +2
+1440	whether short options cluster (vocabulary of a model)	fam forge-guard/src/line/args.rs:74 Options::clusters (de +1
+1441	whether some active policy is a behaviour	fam forge-guard/src/guard.rs:160 Guard::has_behaviours (d +2
+1442	whether the agent may run a forge command	fam forge-app/src/check.rs:56 agent_may_run (owner) +1
+1443	whether the agent woke (exit 2) (test harness)	fam forge-tests/src/session.rs:661 wakes
+1444	whether the asynchronous type check runs	fam forge-app/src/hook/decide/post.rs:256 types_run (owne +1
+1445	whether the capability selector is asked on this machine	fam forge-capabilities/src/store.rs:86 SelectorStore::sta
+1446	whether the plan has a type check	fam forge-app/src/hook/decide/post.rs:18 kept_for_types +1
+1447	whether the selector is asked here	capab forge-app/src/hook/runtime/mod.rs:158 
+1448	whether the selector is asked on this machine	capab forge-capabilities/src/store.rs  +1
+1449	whether the session store is used here	hooks forge-app/src/hook/mod.rs  +1
+1450	whether the store stays locked while deciding	hooks forge-app/src/hook/event.rs  +1
+1451	whether this Claude Code is new enough	hooks forge-app/src/apply/ask.rs:40 
+1452	whether this level holds the duties	fam forge-app/src/hook/scope.rs:76 Scope::holds_duties (o +1
+1453	whether this level is applied	hooks forge-app/src/hook/mod.rs:111  +1
+1454	whether this level is applied (project of an applied project-level entry)	hooks forge-app/src/hook/decide/events.rs 
+1455	whether this level is applied (store used, opinion held)	fam forge-app/src/hook/scope.rs:81 Scope::applied (owner)
+1456	which entries a catalogue lists	capab forge-packs/src/model/items.rs  +1
+1457	which permissions the guard decides	fam forge-guard/src/guard.rs:24  (owner) +2
+1458	who answered a call	fam forge-guard/src/answer.rs:37  (owner) +1
+1459	who made a call	fam forge-app/src/hook/event.rs:216  (owner) +1
+1460	who started forge	fam forge-core/src/world/env.rs:31  (owner) +1
+1461	why the selector is off	capab forge-capabilities/src/store.rs  +1
+1462	wildcard name pattern	fam forge-packs/src/model/guard.rs:21 Wild::new (owner) +1
+1463	word parts read by node kind	fam forge-guard/src/line/walk/word.rs:16 Walker::word_par +1
+1464	word text without quotes	fam forge-guard/src/line/walk/word.rs:10 Walker::word (ow +1
+1465	word with quoting removed	fam forge-guard/src/line/mod.rs:67  (owner) +1
+1466	words and variables of a declaration command	guard forge-guard/src/line/walk.rs 
+1467	words between delimiters (find -exec … ;)	fam forge-guard/src/line/walk/run.rs:215 between (owner) +1
+1468	words of a simple command that may name a file	fam forge-guard/src/behaviour.rs:99 command_names_file +1
+1469	words of a simple command that may name a file (non-position words)	guard forge-guard/src/behaviour.rs 
+1470	working repository of a run (scope root)	fam forge-app/src/hook/scope.rs:107 resolve_at (input cwd
+1471	wrapper command operand	fam forge-packs/src/model/command.rs:377  (owner) +1
+1472	Write carried through the hooks	hooks forge-tests/src/session.rs 
+1473	write carried through the hooks	fam forge-tests/src/session.rs:408 Session::write_through
+1474	Write tool call	hooks forge-tests/src/session.rs 
+1475	write tool call	fam forge-tests/src/session.rs:148 Session::write (delega

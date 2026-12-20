@@ -1,0 +1,1360 @@
+#### packs/typescript/t3-env/rules/biome.yaml
+1 description: "The Biome checks switched on in t3-env code report as errors: fix what Biome says."
+2 scope: {"language": "typescript"}
+3 # its settings are Biome 2's (`html`, `overrides[].includes`): a Biome 1 config refuses them (06.158; the move to
+4 # Biome 2 is typescript/biome's migration biome-2, 05.107)
+5 when:
+6   dep: {ecosystem: npm, name: "@biomejs/biome", version: ">=2.0.0"}
+7 enforce:
+8   # No process.env outside the env module (env.ts, env.mjs) and tool config files; import the validated env instead.
+9   - tool:
+10       tool: biome
+11       codes: [lint/style/noProcessEnv]
+12       settings:
+13         overrides:
+14           - includes:
+15               - '**/env.ts'
+16               - '**/env.mjs'
+17               - '**/env.js'
+18               - '**/*.config.*'
+19             linter:
+20               rules:
+21                 style:
+22                   noProcessEnv: off
+23 tests:
+24   match:
+25     - files:
+26         src/db.ts: "export const url = process.env.DATABASE_URL;\n"
+27   no_match:
+28     - files:
+29         src/env.ts: "export const url = process.env.DATABASE_URL;\n"
+30   deps: [{ecosystem: npm, name: '@t3-oss/env-core', version: 0.13.11}, {ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}]
+#### packs/typescript/t3-env/rules/oxlint.yaml
+1 description: "The oxlint checks switched on in t3-env code report as errors: fix what oxlint says."
+2 scope: {"language": "typescript"}
+3 enforce:
+4   # No process.env outside the env module (env.ts, env.mjs) and tool config files; import the validated env instead.
+5   - tool:
+6       tool: oxlint
+7       codes: [node(no-process-env)]
+8       settings:
+9         plugins:
+10           - typescript
+11           - unicorn
+12           - oxc
+13           - node
+14         overrides:
+15           - files:
+16               - '**/env.ts'
+17               - '**/env.mjs'
+18               - '**/env.js'
+19               - '**/*.config.*'
+20             rules:
+21               node/no-process-env: off
+22 tests:
+23   match:
+24     - files:
+25         src/db.ts: "export const url = process.env.DATABASE_URL;\n"
+26   no_match:
+27     - files:
+28         src/env.ts: "export const url = process.env.DATABASE_URL;\n"
+29   deps: [{ecosystem: npm, name: '@t3-oss/env-core', version: 0.13.11}, {ecosystem: npm, name: oxlint, version: 1.90.0}, {ecosystem: npm, name: oxlint-tsgolint, version: 7.0.2009}]
+#### packs/typescript/tailwind/pack.yaml
+1 description: Tailwind CSS utilities and configuration (Tailwind CSS 4's where it is 4; Tailwind 3 is pointed to 4).
+2 when:
+3   # any Tailwind: 4's items are gated, 3 gets the move
+4   dep: {ecosystem: npm, name: tailwindcss}
+5 norms:
+6   - text: |
+7       Tailwind CSS 4: configuration lives in CSS (`@import "tailwindcss"`, `@theme`); a `tailwind.config.*` is read only when a CSS file loads it with `@config`.
+8     when:
+9       dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
+10   - text: |
+11       Utilities removed in v4 generate nothing and are not used: `bg-opacity-*` and the other `*-opacity-*` (use `bg-black/50`), `flex-shrink-*` / `flex-grow-*` (`shrink-*` / `grow-*`), `overflow-ellipsis` (`text-ellipsis`), `decoration-sli
+12     when:
+13       dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
+14   - text: |
+15       A `<style>` block in a `.vue`, `.svelte` or `.astro` file, or a CSS module, that uses `@apply` starts with `@reference "<path to the main CSS>"`.
+16     when:
+17       dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
+18 migrations:
+19   - name: tailwind-4
+20     from: Tailwind CSS 3
+21     to: Tailwind CSS 4
+22     when:
+23       dep: {ecosystem: npm, name: tailwindcss, version: "<4.0.0"}
+24     guide: |
+25       Tailwind CSS 4 targets Safari 16.4, Chrome 111 and Firefox 128: a project that supports older browsers stays on 3.4.
+26       `npx @tailwindcss/upgrade` (Node 20) does most of the move on a clean branch; review its diff, then:
+27       - The build plugin is `@tailwindcss/postcss`, `@tailwindcss/vite` or `@tailwindcss/cli`; the CSS starts with
+28         `@import "tailwindcss"` (not the `@tailwind` directives).
+29       - A `tailwind.config.js` is read only when a CSS file loads it with `@config`.
+30       - Scales are renamed and still compile, so check the rendering: `shadow-sm` is `shadow-xs` and `shadow`
+31         `shadow-sm` (the same for `rounded`, `blur` and `drop-shadow`), `outline-none` is `outline-hidden`, `ring` is
+32         1px (`ring-3` for the old width); borders and rings default to `currentColor`.
+33       - `*-opacity-*` and `flex-shrink-*`/`flex-grow-*` are removed; the `!` important modifier goes at the end.
+34       - Sass, Less and Stylus are not supported alongside it.
+35     sources: ["https://tailwindcss.com/docs/upgrade-guide"]
+#### packs/typescript/tailwind/rules/apply-reference.yaml
+1 description: "A .vue, .svelte or .astro file, or a CSS module, that uses @apply also has @reference (or @import \"tailwindcss\"): Tailwind 4 builds these stylesheets on their own, and @apply fails with 'Cannot apply unknown utility class'."
+2 # Tailwind CSS 4's (the pack holds for any Tailwind)
+3 when:
+4   dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
+5 scope: {files: ["**/*.vue", "**/*.svelte", "**/*.astro", "**/*.module.css"]}
+6 enforce:
+7   - run:
+8       phase: lint
+9       whole:
+10         shell: "found=0\nfor f in $(git ls-files -co --exclude-standard '*.vue' '*.svelte' '*.astro' '*.module.css'); do\n  grep -q '@apply' \"$f\" || continue\n  grep -qE '@reference[[:space:]]|@import[[:space:]]+[\"'\"'\"']tailwindcss' \"
+11       files:
+12         shell: "found=0\nfor f in {files}; do\n  grep -q '@apply' \"$f\" || continue\n  grep -qE '@reference[[:space:]]|@import[[:space:]]+[\"'\"'\"']tailwindcss' \"$f\" && continue\n  awk '/@apply/ { print FILENAME \":\" FNR \": @apply wit
+13 tests:
+14   match:
+15     - files: {src/components/Card.vue: "<template>\n  <div class=\"card\"><slot /></div>\n</template>\n\n<style scoped>\n.card {\n  @apply rounded-lg p-4;\n}\n</style>\n"}
+16     - files: {src/Button.module.css: ".button {\n  @apply px-3 py-1;\n}\n"}
+17   no_match:
+18     - files: {src/components/Card.svelte: "<div class=\"card\"></div>\n\n<style>\n  @reference \"../app.css\";\n  .card {\n    @apply rounded-lg p-4;\n  }\n</style>\n"}
+19     - files: {src/components/Plain.vue: "<template>\n  <div class=\"rounded-lg p-4\" />\n</template>\n"}
+20   deps: [{ecosystem: npm, name: tailwindcss, version: 4.0.0}]
+#### packs/typescript/tailwind/rules/config-referenced.yaml
+1 description: "A tailwind.config.js, .ts, .mjs or .cjs at the root is loaded by a CSS file with @config: Tailwind 4 ignores it otherwise, without a word. Add @config, or move the theme to @theme and delete the file."
+2 # Tailwind CSS 4's (the pack holds for any Tailwind)
+3 when:
+4   dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
+5 scope: {files: ["tailwind.config.*", "**/*.css"]}
+6 enforce:
+7   - run:
+8       phase: lint
+9       whole:
+10         shell: "if ! git grep -q --untracked -E '^[[:space:]]*@config[[:space:]]' -- '*.css'; then\n  unloaded=0\n  for f in tailwind.config.js tailwind.config.ts tailwind.config.mjs tailwind.config.cjs; do\n    [ -f \"$f\" ] && { printf '%
+11       when_changed: ["tailwind.config.*", "**/*.css"]
+12 tests:
+13   match:
+14     - files: {tailwind.config.ts: "export default { theme: { extend: { colors: { brand: \"#0af\" } } } };\n", src/app.css: "@import \"tailwindcss\";\n"}
+15     - head: {src/app.css: "@import \"tailwindcss\";\n@config \"../tailwind.config.js\";\n"}
+16       files: {tailwind.config.js: "module.exports = { theme: {} };\n", src/app.css: "@import \"tailwindcss\";\n"}
+17   no_match:
+18     - files: {tailwind.config.ts: "export default { theme: { extend: { colors: { brand: \"#0af\" } } } };\n", src/app.css: "@import \"tailwindcss\";\n@config \"../tailwind.config.ts\";\n"}
+19     - files: {src/app.css: "@import \"tailwindcss\";\n@theme {\n  --color-brand: #0af;\n}\n"}
+20   deps: [{ecosystem: npm, name: tailwindcss, version: 4.0.0}]
+#### packs/typescript/tailwind/rules/no-double-wrapped-color.yaml
+1 description: "A CSS variable that already holds a full color (--primary: hsl(220 90% 56%) or oklch(...)) is used as var(--primary), not wrapped again in hsl(var(--primary)), which makes an invalid color."
+2 scope: {files: ["**/*.css", "**/*.pcss", "**/*.scss"]}
+3 enforce:
+4   - run:
+5       phase: lint
+6       whole:
+7         shell: "awk '\n  { line[FILENAME, FNR] = $0; n[FILENAME] = FNR }\n  END {\n    for (f in n) {\n      split(\"\", defs)\n      for (i = 1; i <= n[f]; i++)\n        if (match(line[f, i], /--[A-Za-z0-9_-]+[[:space:]]*:[[:space:]]*(hsla
+8       when_changed: ["**/*.css", "**/*.pcss", "**/*.scss"]
+9 tests:
+10   match:
+11     - files: {src/app.css: "@import \"tailwindcss\";\n\n:root {\n  --primary: hsl(220 90% 56%);\n}\n\n@theme inline {\n  --color-primary: hsl(var(--primary));\n}\n"}
+12   no_match:
+13     - files: {src/app.css: "@import \"tailwindcss\";\n\n:root {\n  --primary: hsl(220 90% 56%);\n  --ring: 220 90% 56%;\n}\n\n@theme inline {\n  --color-primary: var(--primary);\n  --color-ring: hsl(var(--ring));\n}\n"}
+14   deps: [{ecosystem: npm, name: tailwindcss, version: 4.0.0}]
+#### packs/typescript/tailwind/rules/no-removed-utilities.yaml
+1 description: "No Tailwind 3 utilities removed in v4, which generate nothing: *-opacity-N (bg-black/50), flex-shrink-* and flex-grow-* (shrink-*, grow-*), overflow-ellipsis (text-ellipsis), decoration-slice and decoration-clone (box-decorati
+2 # Tailwind CSS 4's (the pack holds for any Tailwind)
+3 when:
+4   dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
+5 scope: {files: ["**/*.tsx", "**/*.jsx", "**/*.vue", "**/*.svelte", "**/*.astro", "**/*.html", "**/*.css"]}
+6 enforce:
+7   - grep:
+8       pattern: "(^|[^a-zA-Z0-9-])((bg|text|border|divide|ring|placeholder)-opacity-[0-9]+|flex-(shrink|grow)(-[0-9]+)?|overflow-ellipsis|decoration-(slice|clone))([^a-zA-Z0-9:-]|$)"
+9 tests:
+10   match: [files: {example.tsx: "export const C = () => <div className=\"bg-black bg-opacity-50\" />;\n"}, files: {example.tsx: "<p class=\"overflow-ellipsis\">x</p>\n"}, files: {example.tsx: "<div class=\"flex-shrink-0\"></div>\n"}, files: 
+11   no_match: [files: {example.tsx: "export const C = () => <div className=\"bg-black/50 shrink-0 grow text-ellipsis box-decoration-slice\" />;\n"}, files: {example.tsx: "const s = { flexShrink: 0 };\n"}, files: {example.tsx: ".card {\n  flex
+12   deps: [{ecosystem: npm, name: tailwindcss, version: 4.0.0}]
+#### packs/typescript/tailwind/rules/no-tailwind-directives.yaml
+1 description: "Tailwind CSS 4 is loaded with @import \"tailwindcss\", not the v3 directives @tailwind base, @tailwind components and @tailwind utilities."
+2 # Tailwind CSS 4's (the pack holds for any Tailwind)
+3 when:
+4   dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
+5 scope: {files: ["**/*.css", "**/*.pcss", "**/*.scss", "**/*.vue", "**/*.svelte", "**/*.astro"]}
+6 enforce:
+7   - grep:
+8       pattern: "^\\s*@tailwind\\s+(base|components|utilities|variants|screens)"
+9 tests:
+10   match: [files: {example.css: "@tailwind base;\n@tailwind components;\n@tailwind utilities;\n"}]
+11   no_match: [files: {example.css: "@import \"tailwindcss\";\n\n@theme {\n  --color-brand: oklch(0.6 0.2 250);\n}\n"}]
+12   deps: [{ecosystem: npm, name: tailwindcss, version: 4.0.0}]
+#### packs/typescript/tailwind/rules/plugin-directive.yaml
+1 description: "A Tailwind CSS 4 plugin (@tailwindcss/typography, @tailwindcss/forms, daisyui, ...) is loaded in the CSS with @plugin \"<name>\", not with @import (which imports nothing usable) or a plugins entry in a tailwind.config no CSS l
+2 # Tailwind CSS 4's (the pack holds for any Tailwind)
+3 when:
+4   dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
+5 scope: {files: ["**/*.css", "**/*.pcss", "**/*.scss"]}
+6 enforce:
+7   - grep:
+8       pattern: "^\\s*@import\\s+(url\\()?['\"](@tailwindcss/(typography|forms|aspect-ratio|container-queries|line-clamp)|daisyui|tailwindcss-animate|tailwind-scrollbar|flowbite/plugin)['\"]"
+9 tests:
+10   match: [files: {example.css: "@import \"tailwindcss\";\n@import \"@tailwindcss/typography\";\n"}, files: {example.css: "@import 'daisyui';\n"}]
+11   no_match: [files: {example.css: "@import \"tailwindcss\";\n@plugin \"@tailwindcss/typography\";\n@plugin \"daisyui\";\n"}, files: {example.css: "@import \"tw-animate-css\";\n"}]
+12   deps: [{ecosystem: npm, name: tailwindcss, version: 4.0.0}]
+#### packs/typescript/tanstack-router/pack.yaml
+1 description: TanStack Router's generated route tree.
+2 when:
+3   dep: {ecosystem: npm, name: ['@tanstack/react-router', '@tanstack/solid-router']}
+4 norms:
+5   - text: |
+6       TanStack Router: `routeTree.gen.ts` is generated from the routes directory (by the bundler plugin or `tsr generate`) and is never edited by hand; change the route files instead.
+#### packs/typescript/tanstack-router/policies/no-generated-edits.yaml
+1 description: routeTree.gen.ts is generated from the route files and never edited by hand (TanStack Router's default generatedRouteTree name); edit the routes and regenerate.
+2 permissions:
+3   - {decision: deny, rule: "Edit(**/routeTree.gen.ts)", via: hook}
+4 tests:
+5   match: ["Edit(src/routeTree.gen.ts)", "Edit(apps/web/src/routeTree.gen.ts)"]
+6   no_match: ["Edit(src/routes/__root.tsx)", "Edit(src/routes/posts.$id.tsx)"]
+#### packs/typescript/temporal/pack.yaml
+1 description: Temporal TypeScript SDK workflows (deterministic sandbox).
+2 when:
+3   dep: {ecosystem: npm, name: '@temporalio/workflow'}
+4 norms:
+5   - text: |
+6       Temporal: workflow code runs in a deterministic sandbox. A file importing `@temporalio/workflow` imports no Node built-ins and no `@temporalio/activity` / `client` / `worker`; activities are reached through `proxyActivities<typeof act
+7   - text: |
+8       In workflows, `uuid4()` from `@temporalio/workflow` replaces `crypto.randomUUID()`.
+#### packs/typescript/temporal/rules/workflow-determinism.yaml
+1 description: "A workflow file (one with a value import of @temporalio/workflow) imports no Node built-in (fs, path, os, crypto, http, https, net, tls, dns, child_process, worker_threads, cluster, node:*) nor @temporalio/activity, client or 
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any:
+7           - kind: import_statement
+8             all:
+9               - not: {regex: "^import\\s+type\\b"}
+10               - has: {field: source, regex: "^[\"'](node:[^\"']+|fs|fs/promises|path|os|crypto|http|https|net|tls|dns|child_process|worker_threads|cluster|@temporalio/(activity|client|worker))[\"']$"}
+11           - kind: call_expression
+12             all:
+13               - has: {field: function, regex: "^require$"}
+14               - has: {field: arguments, has: {nthChild: 1, kind: string, regex: "^[\"'](node:[^\"']+|fs|fs/promises|path|os|crypto|http|https|net|tls|dns|child_process|worker_threads|cluster|@temporalio/(activity|client|worker))[\"']$"}}
+15           - kind: call_expression
+16             has: {field: function, regex: "^(globalThis\\.)?crypto\\.(randomUUID|getRandomValues)$"}
+17         inside:
+18           kind: program
+19           stopBy: end
+20           has:
+21             kind: import_statement
+22             all:
+23               - not: {regex: "^import\\s+type\\b"}
+24               - has: {field: source, regex: "^[\"']@temporalio/workflow[\"']$"}
+25 tests:
+26   match:
+27     - files:
+28         example.ts: "import { proxyActivities } from \"@temporalio/workflow\";\nimport { readFileSync } from \"node:fs\";\n\nexport async function report(): Promise<string> {\n  return readFileSync(\"/tmp/x\", \"utf8\");\n}\n"
+29     - files:
+30         example.ts: "import { proxyActivities } from \"@temporalio/workflow\";\nimport * as activities from \"@temporalio/activity\";\n\nexport async function wf(): Promise<void> {}\n"
+31     - files:
+32         example.ts: "import { sleep } from \"@temporalio/workflow\";\n\nexport async function order(): Promise<string> {\n  await sleep(\"1s\");\n  return crypto.randomUUID();\n}\n"
+33     - files:
+34         example.ts: "import { sleep } from \"@temporalio/workflow\";\n\nconst os = require(\"os\");\n\nexport async function host(): Promise<string> {\n  await sleep(1);\n  return os.hostname();\n}\n"
+35   no_match:
+36     - files:
+37         example.ts: "import { proxyActivities, uuid4 } from \"@temporalio/workflow\";\nimport type * as activities from \"./activities\";\n\nconst { charge } = proxyActivities<typeof activities>({ startToCloseTimeout: \"1 minute\" });\n\nex
+38     - files:
+39         example.ts: "import { readFile } from \"node:fs/promises\";\nimport { Context } from \"@temporalio/activity\";\n\nexport async function load(path: string): Promise<string> {\n  Context.current().heartbeat();\n  return readFile(path,
+40     - files:
+41         example.ts: "import type { WorkflowInfo } from \"@temporalio/workflow\";\nimport { createHash } from \"node:crypto\";\n\nexport const id = (info: WorkflowInfo) => createHash(\"sha256\").update(info.workflowId).digest(\"hex\");\n"
+42   deps: [{ecosystem: npm, name: '@temporalio/workflow', version: 1.27.0}]
+#### packs/typescript/testing-library/pack.yaml
+1 description: React Testing Library.
+2 when:
+3   dep: {ecosystem: npm, name: '@testing-library/react'}
+4 norms:
+5   - text: |
+6       Hooks are tested with `renderHook` from `@testing-library/react` (`@testing-library/react-hooks` is for React 16 and 17, and is not used).
+7   - text: |
+8       Async queries are awaited, `findBy*` replaces `waitFor` + `getBy*`, queries go through `screen`, `waitFor` callbacks have no side effects, no needless `act()` and no DOM node access.
+#### packs/typescript/testing-library/rules/eslint.yaml
+1 description: "The ESLint checks switched on in testing-library code report as errors: fix what ESLint says."
+2 scope: {"files": ["@ts-tests"], "language": "typescript"}
+3 enforce:
+4   # In ESLint projects, eslint-plugin-testing-library's rules are errors: async queries are awaited, waitFor callbacks have no side effects, findBy instead of waitFor + getBy, queries through screen, no unnecessary act(), no DOM node access
+5   - tool: {tool: eslint, codes: [testing-library/await-async-queries, testing-library/no-wait-for-side-effects, testing-library/prefer-find-by, testing-library/prefer-screen-queries, testing-library/no-unnecessary-act, testing-library/no-no
+#### packs/typescript/testing-library/rules/no-container-queries.yaml
+1 description: "A test queries what the user sees through screen (getByRole, getByLabelText, getByText), not render()'s container with querySelector / querySelectorAll: a CSS selector ties the test to the markup and passes for elements no use
+2 scope: {language: typescript, files: ["@ts-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         any:
+8         # render(…).container.querySelector(…)
+9           - kind: call_expression
+10             has:
+11               field: function
+12               kind: member_expression
+13               all:
+14                 - has: {field: property, regex: "^querySelector(All)?$"}
+15                 - has: {field: object, kind: member_expression, all: [has: {field: property, regex: "^container$"}, has: {field: object, pattern: $R}]}
+16         # const { container } = render(…)
+17           - kind: variable_declarator
+18             all:
+19               - has: {field: name, kind: object_pattern, has: {kind: shorthand_property_identifier_pattern, regex: "^container$"}}
+20               - has: {field: value, pattern: $R}
+21     # the object is @testing-library/react's RenderResult (§15.1: an alias of an intersection)
+22       where:
+23         R: {type: {package: "@testing-library/react", name: RenderResult}}
+24 tests:
+25   match:
+26     - files:
+27         example.test.ts: "import { render } from \"@testing-library/react\";\nimport { createElement } from \"react\";\n\nexport function title() {\n  const view = render(createElement(\"h1\", null, \"Hi\"));\n  return view.container.queryS
+28     - files:
+29         example.test.ts: "import { render } from \"@testing-library/react\";\nimport { createElement } from \"react\";\n\nexport function items() {\n  const { container } = render(createElement(\"ul\"));\n  return container.childElementCoun
+30   no_match:
+31     - files:
+32         example.test.ts: "import { render, screen } from \"@testing-library/react\";\nimport { createElement } from \"react\";\n\nexport function title() {\n  render(createElement(\"h1\", null, \"Hi\"));\n  return screen.getByRole(\"heading
+33     - files:
+34         example.test.ts: "const page = { container: document.body };\n\nexport const first = page.container.querySelector(\"h1\");\nexport const { container } = page;\n"
+35   deps:
+36     - {ecosystem: npm, name: "@testing-library/react", version: "16.3.0"}
+37     - {ecosystem: npm, name: "@testing-library/dom", version: "10.4.1"}
+38     - {ecosystem: npm, name: react, version: "19.2.0"}
+39     - {ecosystem: npm, name: react-dom, version: "19.2.0"}
+40     - {ecosystem: npm, name: "@types/react", version: "19.2.2"}
+41     - {ecosystem: npm, name: "@types/react-dom", version: "19.2.2"}
+#### packs/typescript/testing-library/rules/no-empty-wait-for.yaml
+1 description: "waitFor() is given an assertion to retry (await waitFor(() => expect(...).toBe(...))), not an empty callback, which passes at once and only waits a tick. Wait for what the test expects, or use a findBy query."
+2 scope: {language: typescript, files: ["@ts-tests"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - has: {field: function, regex: "^(waitFor|waitForElementToBeRemoved)$"}
+9           - has:
+10               field: arguments
+11               has:
+12                 nthChild: 1
+13                 any: [kind: arrow_function, kind: function_expression]
+14                 has: {field: body, kind: statement_block, regex: "^\\{\\s*\\}$"}
+15 tests:
+16   match:
+17     - files:
+18         example.test.ts: "import { render, waitFor } from \"@testing-library/react\";\n\ntest(\"loads\", async () => {\n  render(<Cart />);\n  await waitFor(() => {});\n});\n"
+19     - files:
+20         example.test.ts: "await waitFor(function () {});\n"
+21   no_match:
+22     - files:
+23         example.test.ts: "import { render, screen, waitFor } from \"@testing-library/react\";\n\ntest(\"loads\", async () => {\n  render(<Cart />);\n  await waitFor(() => {\n    expect(screen.getByText(\"Total\")).toBeInTheDocument();\n  })
+24     - files:
+25         example.test.ts: "await waitFor(() => expect(spy).toHaveBeenCalled());\n"
+26   deps: [{ecosystem: npm, name: '@testing-library/react', version: 16.3.3}]
+#### packs/typescript/testing-library/rules/no-hooks-lib.yaml
+1 description: No imports from @testing-library/react-hooks (React 16 and 17 only); renderHook comes from @testing-library/react.
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any:
+7           - {kind: import_statement, has: {field: source, regex: "^[\"']@testing-library/react-hooks(/.*)?[\"']$"}}
+8           - kind: call_expression
+9             all:
+10               - has: {field: function, regex: "^(require|import)$"}
+11               - has: {field: arguments, has: {kind: string, regex: "^[\"']@testing-library/react-hooks(/.*)?[\"']$"}}
+12 tests:
+13   match:
+14     - files:
+15         example.ts: "import { renderHook } from \"@testing-library/react-hooks\";\n\nrenderHook(() => useCart());\n"
+16     - files:
+17         example.ts: "const { renderHook } = require(\"@testing-library/react-hooks/dom\");\n"
+18   no_match:
+19     - files:
+20         example.ts: "import { renderHook } from \"@testing-library/react\";\n\nrenderHook(() => useCart());\n"
+21   deps: [{ecosystem: npm, name: '@testing-library/react', version: 16.3.3}]
+#### packs/typescript/testing-library/rules/no-manual-cleanup.yaml
+1 description: "Tests do not import or call Testing Library's cleanup(): it runs after each test on its own with Jest and Vitest globals (Vitest without globals: import @testing-library/react/vitest or set globals: true)."
+2 scope: {language: typescript, files: ["@ts-tests", "**/setupTests.*", "**/vitest.setup.*", "**/jest.setup.*"]}
+3 enforce:
+4   - tool: {tool: eslint, codes: [testing-library/no-manual-cleanup]}
+5   - ast-grep:
+6       rule:
+7         kind: import_specifier
+8         has: {field: name, regex: "^cleanup$"}
+9         inside: {stopBy: end, kind: import_statement, has: {field: source, regex: "^[\"']@testing-library/[a-z-]+[\"']$"}}
+10       stand_in: true
+11 tests:
+12   match:
+13     - head:
+14         eslint.config.mjs: "import testingLibrary from \"eslint-plugin-testing-library\";\n\nexport default [\n  { plugins: { \"testing-library\": testingLibrary } },\n  { files: [\"**/*.ts\"], languageOptions: { parserOptions: { ecmaFeatur
+15       files:
+16         example.test.ts: "import { cleanup, render } from \"@testing-library/react\";\n\nafterEach(() => {\n  cleanup();\n});\n"
+17     - head:
+18         eslint.config.mjs: "import testingLibrary from \"eslint-plugin-testing-library\";\n\nexport default [\n  { plugins: { \"testing-library\": testingLibrary } },\n  { files: [\"**/*.ts\"], languageOptions: { parserOptions: { ecmaFeatur
+19       files:
+20         example.test.ts: "import { cleanup } from '@testing-library/vue';\n\nafterEach(cleanup);\n"
+21   no_match:
+22     - head:
+23         eslint.config.mjs: "import testingLibrary from \"eslint-plugin-testing-library\";\n\nexport default [\n  { plugins: { \"testing-library\": testingLibrary } },\n  { files: [\"**/*.ts\"], languageOptions: { parserOptions: { ecmaFeatur
+24       files:
+25         example.test.ts: "import { render, screen } from \"@testing-library/react\";\n\ntest(\"renders\", () => {\n  render(<Cart />);\n  expect(screen.getByText(\"Total\")).toBeTruthy();\n});\n"
+26     - head:
+27         eslint.config.mjs: "import testingLibrary from \"eslint-plugin-testing-library\";\n\nexport default [\n  { plugins: { \"testing-library\": testingLibrary } },\n  { files: [\"**/*.ts\"], languageOptions: { parserOptions: { ecmaFeatur
+28       files:
+29         example.test.ts: "import { cleanup } from \"./db\";\n\nafterEach(cleanup);\n"
+30   deps: [{ecosystem: npm, name: eslint-plugin-testing-library, version: 7.16.3}, {ecosystem: npm, name: '@testing-library/react', version: 16.3.3}, {ecosystem: npm, name: eslint, version: 10.13.0}]
+#### packs/typescript/tools/tsc.yaml
+1 # tsc, the TypeScript compiler of the project's `typescript` package (§16): the JavaScript
+2 # compiler up to 6.x, the native one (Go) from 7.0, the same command line. What changed
+3 # between its releases, for what Forge asks of it:
+4 #
+5 # - 4.0 is the oldest covered: it is the first release that takes `--incremental` with
+6 #   `--noEmit` (TypeScript 4.0 release notes, "`--incremental` with `--noEmit`",
+7 #   https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-0.html). 3.9 and
+8 #   earlier reject the pair (`error TS5053: Option 'noEmit' cannot be specified with option
+9 #   'incremental'.`, verified on 3.9.10), so typescript/typecheck cannot run there as Forge
+10 #   runs it; `--incremental` and `--tsBuildInfoFile` themselves date from 3.4. 4.0.2 is the
+11 #   first 4.0 release on npm.
+12 # - 5.x, 6.0 (deprecations of tsconfig options and targets, none of the flags Forge passes:
+13 #   https://devblogs.microsoft.com/typescript/announcing-typescript-6-0/) and 7.0 (the native
+14 #   compiler: https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/) take the
+15 #   same command line. 7.0 exits 1, not 2, when it finds type errors; Forge reads the
+16 #   diagnostics, not the status.
+17 # - Usage errors: exit 1 and a line `error TS<code>: ...` with no file in front (unknown
+18 #   option TS5023, "did you mean" TS5025, option without its argument TS6044, a value it does
+19 #   not take TS6046), on every covered release. Type errors and tsconfig errors always start
+20 #   with the file (`src/a.ts(1,14): error TS2322`, `tsconfig.json(1,22): error TS5023`).
+21 #   NOTE: tsc prints them on stdout, not stderr.
+22 # - served: 7.0's language server (`tsc --lsp`) answers typecheck-incremental file by file, for
+23 #   the files `--listFilesOnly` names; it has no `workspace/diagnostic` (`workspaceDiagnostics:
+24 #   false`, verified on 7.0.2). 6.x and earlier serve tsserver, not LSP: tsc runs.
+26 description: tsc, the TypeScript compiler of the project's `typescript` package
+27 source:
+28   - project
+29 packages: {npm: typescript}
+30 versions:
+31   verified: "7.0.2"
+32   ranges:
+33     - from: "4.0.2"
+34       to: "5.0.0"
+35       source: "TypeScript 4.0 release notes: `--incremental` with `--noEmit` (typescriptlang.org/docs/handbook/release-notes/typescript-4-0.html)"
+36       ops:
+37         "typecheck": [--noEmit, -p, '{args}', --pretty, 'false']
+38         "typecheck-incremental": [--noEmit, -p, tsconfig.json, --pretty, 'false', --incremental, --tsBuildInfoFile, '{state_dir}/tsc.tsbuildinfo']
+39         "list-files": [-p, tsconfig.json, --listFilesOnly]
+40       # one path in `extends`: Forge's layer goes in only where the project extends nothing
+41       config:
+42         locations:
+43           - {file: tsconfig.json}
+44         dialect: json
+45         layering:
+46           include: {file: tsconfig.json, key: extends, dot: true}
+47         create: tsconfig.json
+48     - from: "5.0.0"
+49       source: "TypeScript 5.0 release notes: `extends` takes several configuration files (typescriptlang.org/docs/handbook/release-notes/typescript-5-0.html)"
+50       ops:
+51         "typecheck": [--noEmit, -p, '{args}', --pretty, 'false']
+52         "typecheck-incremental": [--noEmit, -p, tsconfig.json, --pretty, 'false', --incremental, --tsBuildInfoFile, '{state_dir}/tsc.tsbuildinfo']
+53         "list-files": [-p, tsconfig.json, --listFilesOnly]
+54 operations:
+55   "typecheck": {rest: true}
+56   # the native compiler's language server answers it file by file, the files those tsc checks (06.155): its
+57   # suggestions (severity 4) are not tsc's diagnostics
+58   "typecheck-incremental":
+59     served:
+60       by: tsc --lsp
+61       ask: textDocument/diagnostic
+62       files: list-files
+63       line: "{path}({line},{column}): {level} TS{code}: {message}"
+64       levels: {"1": error, "2": warning, "3": message}
+65       fails: [error]
+66   # the files a run checks, one absolute path per line
+67   "list-files": {}
+68 usage: {exit: [1], pattern: "^error TS(5023|5025|6044|6046): "}
+69 errors: {stream: stdout, lines: 'error TS[0-9]+'}
+70 config:
+71   locations:
+72     - {file: tsconfig.json}
+73   dialect: json
+74   layering:
+75     include: {file: tsconfig.json, key: extends, list: true, dot: true}
+76   create: tsconfig.json
+77 audit:
+78   op: typecheck
+79   example:
+80     config:
+81       file: "tsconfig.{stem}.json"
+82       text: '{"extends":"./tsconfig.json","compilerOptions":{"noEmit":true,"incremental":false,"composite":false},"include":[],"files":["{file}"]}'
+83   # `error TS<code>` in its output, each an error
+84   report:
+85     lines:
+86       - pattern: '\berror (?P<code>TS[0-9]+)\b'
+87   unsatisfied: "tsc options not set"
+88   applies:
+89     files: [tsconfig.json]
+90     deps: {npm: typescript}
+91 diagnostics:
+92   # lines about the whole run, not one finding: dropped from the findings
+93   summary:
+94     - '^Found [0-9]+ errors?( in [0-9]+ files)?\.$'
+95     - '^Found [0-9]+ errors? in \S+:[0-9]+$'
+96     - '^Errors +Files$'
+97   lines:
+98     - {pattern: '^(?P<path>[^\s:(]+)\((?P<line>[0-9]+),(?P<column>[0-9]+)\)'}
+99 serve:
+100   types:
+101     code: typescript
+102     language: typescript
+103     label: TypeScript
+104     preload: true
+105     package:
+106       ecosystem: npm
+107       name: typescript
+108       missing: "the TypeScript types engine needs the project's TypeScript installed (node_modules/typescript); the rules that ask for types are not checked"
+109       absent: "the project has no typescript package (node_modules/typescript): install the project's dependencies"
+110     runtimes: [node, bun]
+111     servers:
+112       - name: tsc --lsp
+113         version: {min: 7}
+114         run:
+115           - native: "@typescript/typescript-{platform}-{arch}/lib/tsc"
+116             platforms: {macos: darwin, windows: win32}
+117             arches: {x86_64: x64, aarch64: arm64}
+118           - {script: bin/tsc}
+119         missing: "TypeScript {version}'s native compiler is not installed and no JavaScript runtime is configured"
+120         args: [--lsp, --stdio]
+121         languages: {ts: typescript, mts: typescript, cts: typescript, tsx: typescriptreact, jsx: javascriptreact, "*": javascript}
+122         capabilities: {typeDefinition: {linkSupport: true}, definition: {linkSupport: true}, inlayHint: {}, diagnostic: {}, hover: {contentFormat: [markdown]}}
+123         configuration:
+124           js/ts: {inlayHints: {parameterTypes: {enabled: true}}}
+125           typescript: {inlayHints: {parameterTypes: {enabled: true}}}
+126       # its suggestion diagnostics for a deprecated use
+127         deprecated: [6385, 6387]
+128       - name: tsserver
+129         version: {max: 6}
+130         run:
+131           - {script: lib/tsserver.js}
+132         missing: "TypeScript {version} needs a JavaScript runtime for tsserver, and none is configured"
+133         args: [--disableAutomaticTypingAcquisition, --suppressDiagnosticEvents]
+134         protocol: tsserver
+135         languages: {ts: TS, mts: TS, cts: TS, tsx: TSX, jsx: JSX, "*": JS}
+136         configure: {preferences: {includeInlayFunctionParameterTypeHints: true, interactiveInlayHints: true}, hostInfo: forge}
+137         deprecated: [6385, 6387]
+138     tests:
+139       files:
+140         package.json: {json: {name: examples, private: true, devDependencies: "{dependencies}"}}
+141         tsconfig.json:
+142           json:
+143             compilerOptions: {strict: true, target: es2022, module: esnext, moduleResolution: bundler, jsx: preserve, lib: [es2022, dom], skipLibCheck: true, noEmit: true, types: "{types}"}
+144       defaults: {typescript: "5.9.3"}
+145       types: "@types/"
+#### packs/typescript/tools/typescript-language-server.yaml
+1 # TypeScript's language server for Serena, through Forge's type service (§17.8): it drives tsserver, the
+2 # project's own (TypeScript 5 or 6) or Forge's pinned `typescript` when the project has none.
+3 # Only where Forge's pinned copy comes from.
+5 description: TypeScript's language server for Serena, through Forge's type service
+6 source:
+7   - project
+8 provision:
+9   version: "6.0.2"
+10   package:
+11     from: npm
+12     name: "typescript-language-server"
+14 # The root unit's type service runs it for Serena's `typescript` language, started when Serena
+15 # first asks (06.133), on Node, driving the project's own tsserver (TypeScript 6 or earlier, or a
+16 # version the project only declares), else Forge's pinned `typescript`'s. It serves Serena alone,
+17 # so its capabilities are an editor's: the symbols Serena reads come as a tree.
+18 serve:
+19   types:
+20     language: typescript
+21     label: TypeScript's language server
+22     watch: [ts, tsx, mts, cts, js, jsx, mjs, cjs]
+23     servers:
+24       - name: typescript-language-server
+25         run:
+26           - {tool: node}
+27         missing: "node is not installed (TypeScript's server runs on it)"
+28         args: ["{server}", --stdio]
+29         paths:
+30           server:
+31             candidates:
+32               - {tool: typescript-language-server, file: node_modules/typescript-language-server/lib/cli.mjs}
+33           tsserver:
+34             candidates:
+35               - project: node_modules/typescript/lib/tsserver.js
+36                 version: {ecosystem: npm, package: typescript, max: 6, absent: true}
+37               - {tool: typescript, file: node_modules/typescript/lib/tsserver.js}
+38         initialization: {tsserver: {path: "{tsserver}"}}
+39         languages: {ts: typescript, mts: typescript, cts: typescript, tsx: typescriptreact, jsx: javascriptreact, "*": javascript}
+40         capabilities:
+41           documentSymbol: {hierarchicalDocumentSymbolSupport: true}
+42           definition: {linkSupport: true}
+43           references: {}
+44           hover: {contentFormat: [markdown, plaintext]}
+45   lsp:
+46     languages: [typescript]
+47     server: typescript-language-server
+#### packs/typescript/tools/typescript-native.yaml
+1 # TypeScript 7, the native compiler, whose own language server (`tsc --lsp --stdio`) serves a
+2 # TypeScript 7 project that has not installed its own (§17.8). Only where Forge's pinned copy
+3 # comes from.
+5 description: TypeScript 7, the native compiler, and its language server
+6 source:
+7   - project
+8 provision:
+9   version: "7.0.2"
+10   package:
+11     from: npm
+12     name: "typescript"
+13     binary: "tsc"
+15 # The root unit's type service runs it for Serena's `typescript_tsgo` language, started when
+16 # Serena first asks (06.133): the project's own native compiler (its `@typescript/<platform>`
+17 # package), else Forge's pinned one. It serves Serena alone, so its capabilities are an
+18 # editor's: the symbols Serena reads come as a tree.
+19 serve:
+20   types:
+21     language: typescript
+22     label: TypeScript 7's language server
+23     watch: [ts, tsx, mts, cts, js, jsx, mjs, cjs]
+24     servers:
+25       - name: tsc --lsp
+26         run:
+27           - {project: "node_modules/@typescript/*/lib/tsc"}
+28           - {tool: typescript-native, file: "node_modules/typescript/node_modules/@typescript/*/lib/tsc"}
+29           - {tool: typescript-native, file: "node_modules/@typescript/*/lib/tsc"}
+30         missing: "TypeScript 7's native compiler was not found"
+31         args: [--lsp, --stdio]
+32         languages: {ts: typescript, mts: typescript, cts: typescript, tsx: typescriptreact, jsx: javascriptreact, "*": javascript}
+33         capabilities:
+34           documentSymbol: {hierarchicalDocumentSymbolSupport: true}
+35           definition: {linkSupport: true}
+36           references: {}
+37           hover: {contentFormat: [markdown, plaintext]}
+38   lsp:
+39     languages: [typescript_tsgo]
+40     server: tsc --lsp
+#### packs/typescript/tools/typescript.yaml
+1 # The last TypeScript with tsserver (TypeScript 7 has none), for Serena's TypeScript server in a
+2 # project without its own (§17.8). Only where Forge's pinned copy comes from.
+4 description: The last TypeScript with tsserver
+5 source:
+6   - project
+7 provision:
+8   version: "6.0.3"
+9   package:
+10     from: npm
+11     name: "typescript"
+12     binary: "tsserver"
+#### packs/typescript/trpc/pack.yaml
+1 description: tRPC procedures (input validation, authorization, errors).
+2 when:
+3   dep: {ecosystem: npm, name: '@trpc/server'}
+4 norms:
+5   - text: |
+6       tRPC: a procedure that takes input declares `.input(<schema>)` (Zod or another validator) and reads it from `input`; the schema is not `z.any()`, `z.unknown()`, a check-less `z.custom()`, a `z.record()` of `z.any()` or a cast-only fun
+7   - text: |
+8       Errors thrown in a procedure are `TRPCError` with a `code` (`NOT_FOUND`, `FORBIDDEN`, `BAD_REQUEST`, …); a plain `Error` is sent as INTERNAL_SERVER_ERROR, so a resolver does not `throw new Error()` / `throw Error()` (outside a `try` b
+9 migrations:
+10   - name: trpc-11
+11     from: tRPC 10
+12     to: tRPC 11
+13     when:
+14       dep: {ecosystem: npm, name: '@trpc/server', version: "<11.0.0"}
+15     guide: |
+16       Upgrade every `@trpc/*` package to `^11` together, with `@tanstack/react-query@^5` when `@trpc/react-query` is used.
+17       tRPC 11 needs TypeScript 5.7.2+, Node 18+ and React 18.2+.
+18       - A data transformer moves from `createTRPCClient` to each HTTP link: `httpBatchLink({ url, transformer: superjson })`.
+19       - React Query 5: `isLoading` becomes `isPending` (TanStack's v5 migration guide).
+20       - `createTRPCProxyClient` is now `createTRPCClient`; `rawInput` in middleware is `getRawInput()`; interop mode
+21         (v9 routers) is removed.
+22       - On 11, the classic `@trpc/react-query` integration is deprecated: new code moves to `@trpc/tanstack-react-query`.
+23     sources:
+24       - "https://trpc.io/docs/migrate-from-v10-to-v11"
+25       - "https://tanstack.com/query/v5/docs/framework/react/guides/migrating-to-v5"
+26   - name: trpc-tanstack-react-query
+27     from: "@trpc/react-query (classic React client)"
+28     to: "@trpc/tanstack-react-query"
+29     when:
+30       dep: {ecosystem: npm, name: '@trpc/react-query', version: ">=11.0.0"}
+31     guide: |
+32       `@trpc/react-query` only gets bug fixes and will be removed in tRPC's next major.
+33       - `npx @trpc/upgrade --yes` (from the folder with tsconfig.json, clean git tree) rewrites the setup
+34         (`createTRPCReact` -> `createTRPCContext`, `trpc.Provider` -> `TRPCProvider`) and the hooks
+35         (`useQuery(trpc.a.queryOptions(input))`, `trpc.useUtils()` -> `useQueryClient()`). It then swaps the
+36         packages and leaves `TODO(@trpc/upgrade)` comments where it cannot move code safely. Run `npx tsc --noEmit`
+37         and resolve the TODOs.
+38       - Or migrate gradually: both clients can run side by side and share the cache (same query keys). Give
+39         `trpc.Provider` and `TRPCProvider` the same QueryClient and tRPC client.
+40     sources: ["https://trpc.io/docs/client/tanstack-react-query/migrating"]
+#### packs/typescript/trpc/rules/input-validate.yaml
+1 description: A procedure's .input() validates. No .input(z.any()), .input(z.unknown()), .input(z.custom<T>()) without a check, .input(z.record(..., z.any())) or a function that only casts its argument.
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - has: {field: function, kind: member_expression, has: {field: property, regex: "^input$"}}
+9           - has:
+10               field: arguments
+11               has:
+12                 nthChild: 1
+13                 any:
+14                   - {pattern: "z.any()"}
+15                   - {pattern: "z.unknown()"}
+16                   - {pattern: "($V) => $V as $T"}
+17                   - {pattern: "($V: $A) => $V as $T"}
+18                   - {pattern: "($V: $T) => $V"}
+19                 # z.custom() without a check accepts anything; a record of any is a cast too
+20                   - {kind: call_expression, all: [has: {field: function, regex: "^z\\.custom$"}, has: {field: arguments, regex: "^\\(\\s*\\)$"}]}
+21                   - {kind: call_expression, all: [has: {field: function, regex: "^z\\.record$"}, has: {field: arguments, has: {any: [pattern: "z.any()", pattern: "z.unknown()"]}}]}
+22 tests:
+23   match:
+24     - {files: {example.ts: "export const update = protectedProcedure.input(z.any()).mutation(({ input }) => db.post.update(input));"}}
+25     - {files: {example.ts: "export const byId = publicProcedure.input((raw) => raw as { id: string }).query(({ input }) => db.post.find(input.id));"}}
+26     - {files: {example.ts: "export const rename = protectedProcedure.input((v: { name: string }) => v).mutation(({ input }) => rename(input.name));"}}
+27     - {files: {example.ts: "export const u = protectedProcedure.input(z.record(z.string(), z.any())).mutation(({ input }) => db.x.update(input));"}}
+28     - {files: {example.ts: "export const u = protectedProcedure.input(z.custom<Foo>()).mutation(({ input }) => db.x.update(input));"}}
+29   no_match:
+30     - {files: {example.ts: "export const byId = publicProcedure.input(z.object({ id: z.string().uuid() })).query(({ input }) => db.post.find(input.id));"}}
+31     - {files: {example.ts: "export const byId = publicProcedure.input((v: unknown) => { if (typeof v === \"string\") return v; throw new Error(\"id\"); }).query(({ input }) => find(input));"}}
+32     - {files: {example.ts: "const el = form.input(\"name\");"}}
+33     - {files: {example.ts: "export const u = protectedProcedure.input(z.custom<Foo>((v) => isFoo(v))).mutation(({ input }) => db.x.update(input));"}}
+34     - {files: {example.ts: "export const u = protectedProcedure.input(z.record(z.string(), z.number())).mutation(({ input }) => db.x.update(input));"}}
+35   deps: [{ecosystem: npm, name: '@trpc/server', version: 11.36.5}]
+#### packs/typescript/trpc/rules/trpc-error.yaml
+1 description: "A procedure resolver (the function passed to .query(), .mutation() or .subscription(), in a file importing @trpc/server or taking tRPC's { ctx, input } options) throws TRPCError with a code, not a plain Error, with or without 
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: throw_statement
+7         has:
+8           any:
+9             - {kind: new_expression, has: {field: constructor, regex: "^Error$"}}
+10             - {kind: call_expression, has: {field: function, regex: "^Error$"}}
+11         inside:
+12           stopBy: end
+13           all:
+14             - any: [kind: arrow_function, kind: function_expression]
+15             - any:
+16                 - inside: {kind: program, stopBy: end, has: {kind: import_statement, has: {field: source, regex: "^[\"']@trpc/server"}}}
+17                 - has: {field: parameters, has: {stopBy: end, kind: object_pattern, has: {regex: "^(ctx|input)\\b"}}}
+18           nthChild: 1
+19           inside:
+20             kind: arguments
+21             stopBy: neighbor
+22             inside:
+23               kind: call_expression
+24               stopBy: neighbor
+25               has: {field: function, kind: member_expression, has: {field: property, regex: "^(query|mutation|subscription)$"}}
+26         not:
+27           inside:
+28             stopBy: end
+29             kind: statement_block
+30             inside: {kind: try_statement, stopBy: neighbor}
+31 tests:
+32   match:
+33     - files:
+34         example.ts: "export const byId = publicProcedure.input(z.object({ id: z.string() })).query(async ({ input }) => {\n  const post = await db.post.find(input.id);\n  if (!post) throw new Error(\"Post not found\");\n  return post;\n});\
+35     - files:
+36         example.ts: "import { initTRPC } from \"@trpc/server\";\n\nconst t = initTRPC.create();\nexport const q = t.procedure.query(() => {\n  throw Error(\"nope\");\n});\n"
+37     - files:
+38         example.ts: "import { initTRPC } from \"@trpc/server\";\n\nconst t = initTRPC.create();\nconst authed = t.procedure.use(isAuthed);\nexport const q = authed.query(() => {\n  throw new Error(\"nope\");\n});\n"
+39     - files:
+40         example.ts: "export const del = authed.mutation(async ({ ctx, input }) => {\n  const rows = input.ids.map((id) => {\n    if (!id) throw new Error(\"empty id\");\n    return id;\n  });\n  await ctx.db.post.deleteMany({ where: { id: {
+41   no_match:
+42     - files:
+43         example.ts: "export const byId = publicProcedure.input(z.object({ id: z.string() })).query(async ({ input }) => {\n  const post = await db.post.find(input.id);\n  if (!post) throw new TRPCError({ code: \"NOT_FOUND\", message: \"Post
+44     - {files: {example.ts: "const rows = await pool.query(sql, () => { throw new Error(\"x\"); });"}}
+45     - files:
+46         example.ts: "export function load() {\n  throw new Error(\"not a procedure\");\n}\n"
+47     - files:
+48         example.ts: "export const q = publicProcedure.query(async ({ ctx }) => {\n  try {\n    await retry(() => {\n      throw new Error(\"retry\");\n    });\n  } catch {\n    throw new TRPCError({ code: \"BAD_REQUEST\" });\n  }\n});\n"
+49     - files:
+50         example.ts: "const result = useQuery(() => {\n  throw new Error(\"not tRPC\");\n});\nconst r = db.query(() => {\n  throw new Error(\"no ctx\");\n});\n"
+51   deps: [{ecosystem: npm, name: '@trpc/server', version: 11.36.5}]
+#### packs/typescript/tslint/pack.yaml
+1 description: TSLint, deprecated in favor of ESLint with typescript-eslint (the move).
+2 when:
+3   dep: {ecosystem: npm, name: [tslint, tslint-react, typescript-tslint-plugin]}
+4 migrations:
+5   - name: eslint-from-tslint
+6     from: TSLint
+7     to: ESLint with typescript-eslint
+8     when:
+9       dep: {ecosystem: npm, name: [tslint, tslint-react, typescript-tslint-plugin]}
+10     guide: |
+11       TSLint is deprecated in favor of ESLint; tslint-react and typescript-tslint-plugin are deprecated with it.
+12       - `npx tslint-to-eslint-config` reads tslint.json, tsconfig and package.json and writes an `.eslintrc.js`.
+13         Rules with an ESLint equivalent are mapped; the rest are wrapped in eslint-plugin-tslint. Read its FAQ first.
+14       - `npx tslint-to-eslint-config --comments` turns `// tslint:disable` comments into `// eslint-disable` ones.
+15       - The output is a legacy `.eslintrc.js`: then move it to a flat `eslint.config.*` (the eslint pack's move to
+16         ESLint 9), and drop the eslint-plugin-tslint wrappers rule by rule.
+17       - Remove `tslint`, `tslint.json`, tslint-react and typescript-tslint-plugin once ESLint runs clean.
+18     sources:
+19       - "https://github.com/palantir/tslint/issues/4534"
+20       - "https://github.com/typescript-eslint/tslint-to-eslint-config#readme"
+#### packs/typescript/turbo/capabilities/bundled-docs.yaml
+1 # Adapted from turborepo, https://github.com/vercel/turborepo (skills/turborepo),
+2 # MIT License, Copyright (c) 2026 Vercel, Inc.
+3 description: Reading the Turborepo documentation shipped with the installed turbo, which matches its version.
+4 relevant:
+5   - The task changes Turborepo configuration, task pipelines, caching or filters.
+6   - The task changes how a Turborepo monorepo runs in CI.
+7 deliver: on-demand
+8 when:
+9   dep: {ecosystem: npm, name: turbo, version: '>=2.11.5'}
+10 text: |
+11   The installed `turbo` package holds its own documentation, for exactly that version.
+13   1. Find the package: `node -p "require('path').dirname(require.resolve('turbo/package.json'))"` (in a pnpm or Yarn workspace, run it where `turbo` is a dependency).
+14   2. Read `<that directory>/docs/README.md`: an index of tasks to pages.
+15   3. Read the page for the task before editing `turbo.json`, package scripts or the CI workflow, and follow the form it shows.
+#### packs/typescript/turbo/pack.yaml
+1 description: Turborepo (2 and later) runs the workspace's tasks.
+2 when:
+3   files: [turbo.json]
+4 norms:
+5   - text: |
+6       Turborepo 2: tasks are under `tasks` in `turbo.json` (not `pipeline`), and env mode stays strict.
+7     # Turborepo 2's: not where the project declares an older turbo (a turbo run from elsewhere counts as 2)
+8     when:
+9       not:
+10         dep: {ecosystem: npm, name: turbo, version: "<2.0.0"}
+11   - text: |
+12       Every environment variable the code reads is declared in `turbo.json` `env` (per task) or `globalEnv`, so it is part of the cache key.
+13 migrations:
+14   - name: turbo-2
+15     from: Turborepo 1
+16     to: Turborepo 2
+17     when:
+18       dep: {ecosystem: npm, name: turbo, version: "<2.0.0"}
+19     guide: |
+20       `npx @turbo/codemod migrate` upgrades turbo and rewrites turbo.json; review its diff.
+21       - `pipeline` is `tasks`; `outputMode` is `outputLogs`.
+22       - Env mode is strict by default: declare every variable a task reads in `env` or `globalEnv`.
+23       - The root package.json needs `packageManager`, and every workspace package a `name`.
+24       - `dotEnv` and `globalDotEnv` are removed: list the .env files in `inputs`.
+25       - `--scope` and `--ignore` are removed: use `--filter`.
+26     sources: ["https://turborepo.dev/blog/turbo-2-0"]
+#### packs/typescript/turbo/policies/no-env-loose-flag.yaml
+1 description: Claude asks before running turbo with --env-mode=loose; it hides which variables a task needs (declare them in env or passThroughEnv instead), and a cached result may then depend on variables turbo does not hash.
+2 review: "Does the user's request call for running turbo with loose environment mode (for example a one-off local debugging run), rather than declaring the variables the task needs?"
+3 guards:
+4   - decision: ask
+5     command: {name: turbo, flags_any: ['--env-mode=loose'], value_flags: [--env-mode]}
+6 tests:
+7   match: ["turbo run build --env-mode=loose", "pnpm turbo build --env-mode loose"]
+8   no_match: ["turbo run build", "turbo run build --env-mode=strict"]
+#### packs/typescript/turbo/rules/biome.yaml
+1 description: "The Biome checks switched on in turbo code report as errors: fix what Biome says."
+2 scope: {"language": "typescript"}
+3 enforce:
+4   # Every environment variable read through process.env is declared in turbo.json (env or globalEnv); an undeclared one is not part of the cache key, so a cached build can carry another environment's value.
+5   - tool: {tool: biome, codes: [lint/suspicious/noUndeclaredEnvVars]}
+#### packs/typescript/turbo/rules/no-env-loose.yaml
+1 description: "turbo.json keeps the strict env mode (no \"envMode\": \"loose\"): in loose mode tasks see every variable and the cache ignores the undeclared ones."
+2 scope: {files: ["**/turbo.json"]}
+3 enforce:
+4   - grep:
+5       pattern: '"envMode"\s*:\s*"loose"'
+6 tests:
+7   match: [files: {turbo.json: "{\n  \"envMode\": \"loose\",\n  \"tasks\": {}\n}\n"}]
+8   no_match: [files: {turbo.json: "{\n  \"envMode\": \"strict\",\n  \"tasks\": {}\n}\n"}, files: {turbo.json: "{\n  \"globalPassThroughEnv\": [\"AWS_PROFILE\"],\n  \"tasks\": {}\n}\n"}]
+#### packs/typescript/turbo/rules/tasks-key.yaml
+1 description: turbo.json declares its tasks under tasks; Turborepo 2 rejects the old pipeline key.
+2 # Turborepo 2's: not where the project declares an older turbo (its migration turbo-2 is the move)
+3 when:
+4   not:
+5     dep: {ecosystem: npm, name: turbo, version: "<2.0.0"}
+6 scope: {files: ["**/turbo.json"]}
+7 enforce:
+8   - grep:
+9       pattern: '"pipeline"\s*:'
+10 tests:
+11   match: [files: {turbo.json: "{\n  \"pipeline\": {\n    \"build\": {\"outputs\": [\"dist/**\"]}\n  }\n}\n"}]
+12   no_match: [files: {turbo.json: "{\n  \"tasks\": {\n    \"build\": {\"outputs\": [\"dist/**\"]}\n  }\n}\n"}]
+#### packs/typescript/typeorm/commands/typeorm-ts-node-commonjs.yaml
+1 options:
+2   value: [-d, --dataSource, --config]
+#### packs/typescript/typeorm/commands/typeorm-ts-node-esm.yaml
+1 options:
+2   value: [-d, --dataSource, --config]
+#### packs/typescript/typeorm/commands/typeorm.yaml
+1 options:
+2   value: [-d, --dataSource, --config]
+#### packs/typescript/typeorm/pack.yaml
+1 description: TypeORM data sources, raw queries, query builders and schema commands.
+2 when:
+3   dep: {ecosystem: npm, name: typeorm}
+4 norms:
+5   - tools: [typeorm]
+6     text: |
+7       TypeORM: schema changes go through migrations (`migration:generate`, `migration:run`); `synchronize: true` and `dropSchema: true` are not set; `schema:sync`, `schema:drop` and `migration:revert` are the user's decision.
+8   - text: |
+9       Raw `.query()` takes its values as parameters (`query(sql, [values])`); query builder conditions and orderings use `:name` parameters, never `${}` or concatenation.
+10 migrations:
+11   - name: typeorm-1
+12     from: TypeORM 0.3
+13     to: TypeORM 1
+14     when:
+15       dep: {ecosystem: npm, name: typeorm, version: "<1.0.0-0"}
+16     guide: |
+17       Run `npx @typeorm/codemod v1 src/` (`--dry` previews). It renames imports and methods, rewrites find options, bumps
+18       `@nestjs/typeorm` to 11.0.1+ and the drivers, and leaves TODO comments for the rest. TypeORM 1 needs Node 20 (ES2023).
+19       - `Connection` is `DataSource`. The global `getRepository`/`getManager`/`createConnection` are gone: use `dataSource.getRepository(...)`.
+20         `@EntityRepository` is gone too.
+21       - `null`/`undefined` in a `find*` `where` now throws: use `IsNull()`. QueryBuilder `.where()` is unchanged.
+22       - Relations with `nullable: false` load with INNER JOIN: check for orphaned rows first, because they now drop out of results.
+23       - The `mysql` and `sqlite3` drivers are removed (use `mysql2`, `better-sqlite3`). `TYPEORM_*` env vars and `ormconfig.env` are no longer read.
+24     sources: ["https://typeorm.io/docs/releases/1.0/upgrading-from-0.3/", "https://typeorm.io/blog/typeorm-1-0"]
+#### packs/typescript/typeorm/policies/migration-revert.yaml
+1 description: typeorm migration:revert runs the last migration's down() against the database; it needs confirmation.
+2 guards:
+3   - decision: ask
+4     command: {name: [typeorm, typeorm-ts-node-esm, typeorm-ts-node-commonjs], sub: ['migration:revert']}
+5 tests:
+6   match: ["npx typeorm migration:revert -d src/data-source.ts", "npx typeorm-ts-node-commonjs migration:revert -d ./src/db.ts"]
+7   no_match: ["npx typeorm migration:run -d src/data-source.ts", "npx typeorm migration:show -d src/data-source.ts"]
+#### packs/typescript/typeorm/policies/schema-sync-guard.yaml
+1 description: Claude asks before typeorm schema:sync or schema:drop (any typeorm bin, typeorm-ts-node-esm / -commonjs included); they change or wipe the schema without a migration (a sync drops columns it does not find in the entities), and 
+2 review: "Does this command reach a local, disposable development database (not a shared, staging or production one), and does the user's request call for changing or wiping its schema without a migration?"
+3 guards:
+4   - decision: ask
+5     command: {name: [typeorm, typeorm-ts-node-esm, typeorm-ts-node-commonjs], sub: ['schema:sync|schema:drop']}
+6 tests:
+7   match: ["npx typeorm schema:sync -d src/data-source.ts", "npx typeorm-ts-node-esm schema:drop -d ./src/db.ts", "bunx typeorm schema:sync && bun dev"]
+8   no_match: ["npx typeorm migration:run -d src/data-source.ts", "npx typeorm schema:log -d src/data-source.ts", "npx typeorm-ts-node-commonjs migration:generate src/migrations/Init -d src/db.ts"]
+#### packs/typescript/typeorm/roles/typeorm-datasource.yaml
+1 description: "the TypeORM data source file"
+#### packs/typescript/typeorm/rules/migration-present.yaml
+1 description: "Entity changes come with a migration: once the migrations have run on the local database, TypeORM's migration:generate --check finds no schema change."
+2 scope: {language: typescript}
+3 when:
+4   facts: {db.host: local}
+5 unmet: no local database
+6 enforce:
+7   # the data source's CLI: typeorm for JavaScript; for TypeScript, ts-node's ESM or CommonJS one. The migrations run
+8   # first, so the check compares the entities with the schema they leave.
+9   - run:
+10       phase: migration
+11       whole:
+12         shell: |
+13           ds=$(printf '%s\n' {role:typeorm-datasource} | grep . | head -n 1)
+14           if [ -z "$ds" ]; then echo 'not checked until the TypeORM data source is set: in forge.yaml, roles: {typeorm-datasource: {set: [src/data-source.ts]}}'; exit 77; fi
+15           case $ds in
+16             *.ts|*.mts|*.cts)
+17               if printf '%s\n' {role:esm-modules} | grep -Fqx -- "$ds"; then
+18                 migrate() { {op:typeorm-ts-node-esm/migrate} "$@"; }; generate() { {op:typeorm-ts-node-esm/migrations-check} "$@"; }
+19               else
+20                 migrate() { {op:typeorm-ts-node-commonjs/migrate} "$@"; }; generate() { {op:typeorm-ts-node-commonjs/migrations-check} "$@"; }
+21               fi ;;
+22             *) migrate() { {op:typeorm/migrate} "$@"; }; generate() { {op:typeorm/migrations-check} "$@"; } ;;
+23           esac
+24           last() { printf '%s\n' "$1" | grep . | tail -n 1; }
+25           if ! out=$(migrate -d "$ds" 2>&1); then echo "not checked: migration:run -d $ds failed ($(last "$out"))"; exit 77; fi
+26           out=$(generate -d "$ds" {tmp}/typeorm-check --check 2>&1) && exit 0
+27           if printf '%s\n' "$out" | grep -q 'Unexpected changes in database schema were found'; then
+28             echo "The entities changed, but no migration has the change: generate one (migration:generate -d $ds <path>), review it and commit it."
+29             printf '%s\n' "$out"
+30             exit 1
+31           fi
+32           echo "not checked: migration:generate --check failed ($(last "$out"))"; exit 77
+33       timeout: 180
+34 tools: [typeorm]
+#### packs/typescript/typeorm/rules/no-qb-where-interpolation.yaml
+1 description: "No TypeORM query builder where / andWhere / orWhere / having / andHaving / orHaving / orderBy / addOrderBy whose condition is a template with ${}, a concatenation or a variable declared from one; use :name parameters with thei
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $QB}, has: {field: property, regex: "^(where|andWhere|orWhere|having|andHaving|orHaving|orderBy|addOrderBy)$"}]}
+9           - has:
+10               field: arguments
+11               has:
+12                 nthChild: 1
+13                 any:
+14                   - {kind: template_string, has: {kind: template_substitution}}
+15                   - {kind: binary_expression, regex: "\\+"}
+16                   - all:
+17                       - {kind: identifier, pattern: $Q}
+18                       - inside:
+19                           stopBy: end
+20                           any: [kind: statement_block, kind: program]
+21                           has:
+22                             stopBy: end
+23                             kind: variable_declarator
+24                             all:
+25                               - has: {field: name, pattern: $Q}
+26                               - has: {field: value, any: [{kind: template_string, has: {kind: template_substitution}}, {kind: binary_expression, regex: "\\+"}]}
+27       where:
+28         QB: {type: {package: typeorm, name: [SelectQueryBuilder, UpdateQueryBuilder, DeleteQueryBuilder, SoftDeleteQueryBuilder, WhereExpressionBuilder]}}
+29 tests:
+30   match:
+31     - files:
+32         example.ts: "import type { Repository } from \"typeorm\";\n\nexport function byName(repo: Repository<{ id: number; name: string }>, name: string) {\n  return repo.createQueryBuilder(\"u\").where(`u.name = '${name}'`).getMany();\n}\n
+33     - files:
+34         example.ts: "import type { SelectQueryBuilder } from \"typeorm\";\n\nexport function sorted(qb: SelectQueryBuilder<object>, column: string) {\n  return qb.andWhere(\"u.active = true\").orderBy(\"u.\" + column);\n}\n"
+35   no_match:
+36     - files:
+37         example.ts: "import type { Repository } from \"typeorm\";\n\nexport function byName(repo: Repository<{ id: number; name: string }>, name: string) {\n  return repo.createQueryBuilder(\"u\").where(\"u.name = :name\", { name }).orderBy
+38     - files:
+39         example.ts: "const filters = { where: (s: string) => s };\n\nexport const w = (n: string) => filters.where(`name = ${n}`);\n"
+40   deps: [{ecosystem: npm, name: typeorm, version: "1.1.2"}, {ecosystem: npm, name: reflect-metadata, version: "0.2.2"}]
+41 tools: [typeorm]
+#### packs/typescript/typeorm/rules/no-query-in-loop.yaml
+1 description: "A TypeORM Repository or EntityManager call (find, findOne, findOneBy, count, save, update, delete, query, …) is not awaited inside a loop body (for, for…of, for…in, while, do) or an async .map / .forEach / .flatMap callback; o
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         pattern: "await $R.$M($$$)"
+8         any:
+9           - inside: {stopBy: end, field: body, any: [kind: for_statement, kind: for_in_statement, kind: while_statement, kind: do_statement]}
+10           - inside:
+11               stopBy: end
+12               any: [kind: arrow_function, kind: function_expression]
+13               inside: {kind: arguments, inside: {kind: call_expression, has: {field: function, kind: member_expression, has: {field: property, regex: "^(map|forEach|flatMap)$"}}}}
+14     # the receiver is a TypeORM Repository or EntityManager, by its type (§15.1)
+15       where:
+16         R: {type: {package: typeorm, name: [Repository, EntityManager]}}
+17 tests:
+18   match:
+19     - files:
+20         example.ts: "import type { Repository } from \"typeorm\";\n\ntype Post = { id: number; authorId: number };\n\nexport async function postsOf(posts: Repository<Post>, authorIds: number[]): Promise<number> {\n  let n = 0;\n  for (const
+21     - files:
+22         example.ts: "import type { EntityManager } from \"typeorm\";\n\nexport function rename(em: EntityManager, ids: number[]) {\n  return Promise.all(ids.map(async (id) => await em.update(\"post\", { id }, { title: \"x\" })));\n}\n"
+23   no_match:
+24     - files:
+25         example.ts: "import { In, type Repository } from \"typeorm\";\n\ntype Post = { id: number; authorId: number };\n\nexport async function postsOf(posts: Repository<Post>, authorIds: number[]): Promise<number> {\n  return posts.countBy
+26     - files:
+27         example.ts: "export async function fetchAll(urls: string[]): Promise<number> {\n  let n = 0;\n  for (const url of urls) {\n    const res = await fetch(url);\n    n += res.status;\n  }\n  return n;\n}\n"
+28   deps: [{ecosystem: npm, name: typeorm, version: "1.1.2"}, {ecosystem: npm, name: reflect-metadata, version: "0.2.2"}]
+29 tools: [typeorm]
+#### packs/typescript/typeorm/rules/no-raw-query-interpolation.yaml
+1 description: "No TypeORM .query() (DataSource, EntityManager, QueryRunner, Repository) whose SQL is a template with ${}, a concatenation or a variable declared from one in the same function or module; pass the values as parameters (query(sq
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $R}, has: {field: property, regex: "^query$"}]}
+9           - has:
+10               field: arguments
+11               has:
+12                 nthChild: 1
+13                 any:
+14                   - {kind: template_string, has: {kind: template_substitution}}
+15                   - {kind: binary_expression, regex: "\\+"}
+16                   - all:
+17                       - {kind: identifier, pattern: $Q}
+18                       - inside:
+19                           stopBy: end
+20                           any: [kind: statement_block, kind: program]
+21                           has:
+22                             stopBy: end
+23                             kind: variable_declarator
+24                             all:
+25                               - has: {field: name, pattern: $Q}
+26                               - has: {field: value, any: [{kind: template_string, has: {kind: template_substitution}}, {kind: binary_expression, regex: "\\+"}]}
+27       where:
+28         R: {type: {package: typeorm, name: [DataSource, EntityManager, QueryRunner, Repository]}}
+29 tests:
+30   match:
+31     - files:
+32         example.ts: "import type { DataSource } from \"typeorm\";\n\nexport function find(ds: DataSource, email: string) {\n  return ds.query(`SELECT * FROM users WHERE email = '${email}'`);\n}\n"
+33     - files:
+34         example.ts: "import type { EntityManager } from \"typeorm\";\n\nexport async function remove(em: EntityManager, table: string) {\n  const sql = \"DELETE FROM \" + table;\n  await em.query(sql);\n}\n"
+35   no_match:
+36     - files:
+37         example.ts: "import type { DataSource } from \"typeorm\";\n\nexport function find(ds: DataSource, email: string) {\n  return ds.query(\"SELECT * FROM users WHERE email = $1\", [email]);\n}\n"
+38     - files:
+39         example.ts: "const client = { query: (sql: string) => sql };\n\nexport const r = (t: string) => client.query(`SELECT * FROM ${t}`);\n"
+40   deps: [{ecosystem: npm, name: typeorm, version: "1.1.2"}, {ecosystem: npm, name: reflect-metadata, version: "0.2.2"}]
+41 tools: [typeorm]
+#### packs/typescript/typeorm/rules/no-synchronize.yaml
+1 description: "No literal synchronize: true or dropSchema: true in new DataSource({...}), TypeOrmModule.forRoot({...}) or the object a TypeOrmModule.forRootAsync useFactory returns: schema auto-sync alters and drops columns, dropSchema wipes
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: pair
+7         all:
+8           - has: {field: key, regex: "^[\"']?(synchronize|dropSchema)[\"']?$"}
+9           - has: {field: value, kind: "true"}
+10           - any:
+11             # new DataSource({...})
+12               - inside:
+13                   kind: object
+14                   stopBy: neighbor
+15                   inside: {kind: arguments, stopBy: neighbor, inside: {kind: new_expression, stopBy: neighbor, pattern: $D}}
+16             # TypeOrmModule.forRoot({...}), and the object a forRootAsync useFactory returns
+17               - inside:
+18                   kind: object
+19                   stopBy: neighbor
+20                   all:
+21                     - any:
+22                         - inside: {kind: arguments, stopBy: neighbor, inside: {kind: call_expression, stopBy: neighbor, has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $M}, has: {field: property, regex: "
+23                         - inside:
+24                             stopBy: end
+25                             any: [kind: arrow_function, kind: function_expression, kind: method_definition]
+26                             all:
+27                               - any:
+28                                   - inside: {kind: pair, stopBy: neighbor, has: {field: key, regex: "^[\"']?useFactory[\"']?$"}}
+29                                   - {kind: method_definition, has: {field: name, regex: "^useFactory$"}}
+30                               - inside:
+31                                   kind: call_expression
+32                                   stopBy: end
+33                                   has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $M}, has: {field: property, regex: "^forRootAsync$"}]}
+34                     - inside:
+35                         kind: program
+36                         stopBy: end
+37                         has:
+38                           kind: import_statement
+39                           all:
+40                             - has: {field: source, regex: "^[\"']@nestjs/typeorm[\"']$"}
+41                             - has:
+42                                 stopBy: end
+43                                 kind: import_specifier
+44                                 any:
+45                                   - all: [has: {field: name, regex: "^TypeOrmModule$"}, has: {field: alias, pattern: $M}]
+46                                   - all: [has: {field: name, regex: "^TypeOrmModule$", pattern: $M}, not: {has: {field: alias, kind: identifier}}]
+47     # a TypeORM DataSource however it is imported; TypeOrmModule is the binding imported from @nestjs/typeorm
+48       where:
+49         D: {type: {package: typeorm, name: DataSource}}
+50 tests:
+51   match:
+52     - files:
+53         example.ts: "import { DataSource } from \"typeorm\";\n\nexport const ds = new DataSource({ type: \"postgres\", url: \"postgres://localhost/app\", synchronize: true });\n"
+54     - files:
+55         example.ts: "import { DataSource as Db } from \"typeorm\";\n\nexport const ds = new Db({ type: \"postgres\", dropSchema: true });\n"
+56     - files:
+57         example.ts: "import { Module } from \"@nestjs/common\";\nimport { TypeOrmModule } from \"@nestjs/typeorm\";\n\n@Module({ imports: [TypeOrmModule.forRoot({ type: \"postgres\", synchronize: true })] })\nexport class AppModule {}\n"
+58     - files:
+59         example.ts: "import { Module } from \"@nestjs/common\";\nimport { TypeOrmModule } from \"@nestjs/typeorm\";\n\n@Module({\n  imports: [\n    TypeOrmModule.forRootAsync({\n      useFactory: () => ({ type: \"postgres\", synchronize: tr
+60   no_match:
+61     - files:
+62         example.ts: "import { DataSource } from \"typeorm\";\n\nexport const ds = new DataSource({ type: \"postgres\", synchronize: false, migrationsRun: true });\n"
+63     - files:
+64         example.ts: "import { DataSource } from \"typeorm\";\n\nexport const ds = new DataSource({ type: \"postgres\", synchronize: process.env.DB_SYNC === \"1\" });\n"
+65     - files:
+66         example.ts: "class Store {\n  constructor(readonly opts: { synchronize: boolean }) {}\n}\n\nexport const s = new Store({ synchronize: true });\n"
+67     - files:
+68         example.ts: "import { Module } from \"@nestjs/common\";\nimport { ConfigModule } from \"@nestjs/config\";\n\n@Module({ imports: [ConfigModule.forRoot({ synchronize: true })] })\nexport class AppModule {}\n"
+69   deps: [{ecosystem: npm, name: typeorm, version: "1.1.2"}, {ecosystem: npm, name: reflect-metadata, version: "0.2.2"}]
+#### packs/typescript/typeorm/rules/synchronize-expression.yaml
+1 description: "synchronize or dropSchema set from an expression in new DataSource({...}), TypeOrmModule.forRoot({...}) or a forRootAsync useFactory result is on whenever that expression is true, possibly in production; prefer false and migra
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: pair
+8         all:
+9           - has: {field: key, regex: "^[\"']?(synchronize|dropSchema)[\"']?$"}
+10           - has: {field: value, regex: ".", not: {any: [kind: "true", kind: "false"]}}
+11           - any:
+12             # new DataSource({...})
+13               - inside:
+14                   kind: object
+15                   stopBy: neighbor
+16                   inside: {kind: arguments, stopBy: neighbor, inside: {kind: new_expression, stopBy: neighbor, pattern: $D}}
+17             # TypeOrmModule.forRoot({...}), and the object a forRootAsync useFactory returns
+18               - inside:
+19                   kind: object
+20                   stopBy: neighbor
+21                   all:
+22                     - any:
+23                         - inside: {kind: arguments, stopBy: neighbor, inside: {kind: call_expression, stopBy: neighbor, has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $M}, has: {field: property, regex: "
+24                         - inside:
+25                             stopBy: end
+26                             any: [kind: arrow_function, kind: function_expression, kind: method_definition]
+27                             all:
+28                               - any:
+29                                   - inside: {kind: pair, stopBy: neighbor, has: {field: key, regex: "^[\"']?useFactory[\"']?$"}}
+30                                   - {kind: method_definition, has: {field: name, regex: "^useFactory$"}}
+31                               - inside:
+32                                   kind: call_expression
+33                                   stopBy: end
+34                                   has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $M}, has: {field: property, regex: "^forRootAsync$"}]}
+35                     - inside:
+36                         kind: program
+37                         stopBy: end
+38                         has:
+39                           kind: import_statement
+40                           all:
+41                             - has: {field: source, regex: "^[\"']@nestjs/typeorm[\"']$"}
+42                             - has:
+43                                 stopBy: end
+44                                 kind: import_specifier
+45                                 any:
+46                                   - all: [has: {field: name, regex: "^TypeOrmModule$"}, has: {field: alias, pattern: $M}]
+47                                   - all: [has: {field: name, regex: "^TypeOrmModule$", pattern: $M}, not: {has: {field: alias, kind: identifier}}]
+48       where:
+49         D: {type: {package: typeorm, name: DataSource}}
+50 tests:
+51   match:
+52     - files:
+53         example.ts: "import { DataSource } from \"typeorm\";\n\nexport const ds = new DataSource({ type: \"postgres\", synchronize: process.env.NODE_ENV !== \"production\" });\n"
+54     - files:
+55         example.ts: "import { Module } from \"@nestjs/common\";\nimport { TypeOrmModule as Orm } from \"@nestjs/typeorm\";\n\n@Module({\n  imports: [\n    Orm.forRootAsync({\n      useFactory() {\n        return { type: \"postgres\", synchr
+56   no_match:
+57     - files:
+58         example.ts: "import { DataSource } from \"typeorm\";\n\nexport const ds = new DataSource({ type: \"postgres\", synchronize: false });\n"
+59     - files:
+60         example.ts: "class Store {\n  constructor(readonly opts: { synchronize: boolean }) {}\n}\n\nexport const s = new Store({ synchronize: process.env.X === \"1\" });\n"
+61   deps: [{ecosystem: npm, name: typeorm, version: "1.1.2"}, {ecosystem: npm, name: reflect-metadata, version: "0.2.2"}]
+#### packs/typescript/typeorm/tools/typeorm-ts-node-commonjs.yaml
+1 # TypeORM's CLI, the project's own (§16). What Forge asks of it (typescript/typeorm/migration-present runs
+2 # `migrate` then `migrations-check`, appending `-d <data source>` and `-d <data source> <path> --check`):
+3 # `migration:run` then `migration:generate --check` on the local database,
+4 # through `typeorm` (a JavaScript data source), `typeorm-ts-node-esm` or
+5 # `typeorm-ts-node-commonjs` (a TypeScript one).
+6 #
+7 # - 0.3.0 reworked every command around a DataSource file (CHANGELOG.md, 0.3.0, Breaking
+8 #   changes: "all CLI commands do not support `ormconfig` anymore. You must specify a file with
+9 #   data source instance instead"; "all commands were re-worked"). 0.2.x has no `-d` (verified
+10 #   0.2.45: `Unknown argument: d`, `migration:generate` `Missing required argument: n`), so
+11 #   0.3.0 is the oldest covered release. `--check` itself is older (CHANGELOG.md 0.2.32: "add
+12 #   check and dry-run to migration generate", #7275).
+13 # - 0.3.2 added the `typeorm-ts-node-esm` / `typeorm-ts-node-commonjs` binaries (package.json
+14 #   `bin` of 0.3.1 vs 0.3.2 on npm; CHANGELOG.md 0.3.5 fixes their shebang, #8821): those two
+15 #   adapters start there.
+16 # - `--version` prints `unknown` from 1.0.0 (verified 1.0.0, 1.1.2; 0.3.0 and 0.3.28 print the
+17 #   version). `typeorm version` prints `Local installed version: <v>` on every covered
+18 #   release (verified 0.2.45-1.1.2): versionArgs `version`.
+19 # - `migration:generate --check`: exit 1 `Unexpected changes in database schema were found in
+20 #   check mode:` and the would-be migration, exit 0 `No changes in database schema were found`
+21 #   (0.3.0, 0.3.28, 1.0.0, 1.1.2); it writes no file. The caller's arguments are the data
+22 #   source and a path of Forge's: `-d <ds> <path> --check` parses on every covered release.
+23 # - Usage errors are yargs' (strict): exit 1 (as a schema change) and, after the help,
+24 #   `Unknown arguments: ...` (or `Unknown argument: d`, `Missing required argument: n` on 0.2).
+26 description: TypeORM's CLI, the project's own
+27 source:
+28   - project
+29 packages: {npm: typeorm}
+30 version: {args: [version]}
+31 versions:
+32   verified: "1.1.2"
+33   ranges:
+34     - from: "0.3.2"
+35       source: "npm typeorm@0.3.2 package.json bin (first with typeorm-ts-node-*); CHANGELOG.md 0.3.0 (-d)"
+36       ops:
+37         "migrate": [migration:run]
+38         "migrations-check": [migration:generate]
+39 operations:
+40   "migrate": {rest: true}
+41   "migrations-check": {rest: true}
+42 usage: {exit: [1], pattern: "^(Unknown arguments?|Missing required arguments?): "}
+43 errors: {stream: stderr}
+#### packs/typescript/typeorm/tools/typeorm-ts-node-esm.yaml
+1 # TypeORM's CLI, the project's own (§16). What Forge asks of it (typescript/typeorm/migration-present runs
+2 # `migrate` then `migrations-check`, appending `-d <data source>` and `-d <data source> <path> --check`):
+3 # `migration:run` then `migration:generate --check` on the local database,
+4 # through `typeorm` (a JavaScript data source), `typeorm-ts-node-esm` or
+5 # `typeorm-ts-node-commonjs` (a TypeScript one).
+6 #
+7 # - 0.3.0 reworked every command around a DataSource file (CHANGELOG.md, 0.3.0, Breaking
+8 #   changes: "all CLI commands do not support `ormconfig` anymore. You must specify a file with
+9 #   data source instance instead"; "all commands were re-worked"). 0.2.x has no `-d` (verified
+10 #   0.2.45: `Unknown argument: d`, `migration:generate` `Missing required argument: n`), so
+11 #   0.3.0 is the oldest covered release. `--check` itself is older (CHANGELOG.md 0.2.32: "add
+12 #   check and dry-run to migration generate", #7275).
+13 # - 0.3.2 added the `typeorm-ts-node-esm` / `typeorm-ts-node-commonjs` binaries (package.json
+14 #   `bin` of 0.3.1 vs 0.3.2 on npm; CHANGELOG.md 0.3.5 fixes their shebang, #8821): those two
+15 #   adapters start there.
+16 # - `--version` prints `unknown` from 1.0.0 (verified 1.0.0, 1.1.2; 0.3.0 and 0.3.28 print the
+17 #   version). `typeorm version` prints `Local installed version: <v>` on every covered
+18 #   release (verified 0.2.45-1.1.2): versionArgs `version`.
+19 # - `migration:generate --check`: exit 1 `Unexpected changes in database schema were found in
+20 #   check mode:` and the would-be migration, exit 0 `No changes in database schema were found`
+21 #   (0.3.0, 0.3.28, 1.0.0, 1.1.2); it writes no file. The caller's arguments are the data
+22 #   source and a path of Forge's: `-d <ds> <path> --check` parses on every covered release.
+23 # - Usage errors are yargs' (strict): exit 1 (as a schema change) and, after the help,
+24 #   `Unknown arguments: ...` (or `Unknown argument: d`, `Missing required argument: n` on 0.2).
+26 description: TypeORM's CLI, the project's own
+27 source:
+28   - project
+29 packages: {npm: typeorm}
+30 version: {args: [version]}
+31 versions:
+32   verified: "1.1.2"
+33   ranges:
+34     - from: "0.3.2"
+35       source: "npm typeorm@0.3.2 package.json bin (first with typeorm-ts-node-*); CHANGELOG.md 0.3.0 (-d)"
+36       ops:
+37         "migrate": [migration:run]
+38         "migrations-check": [migration:generate]
+39 operations:
+40   "migrate": {rest: true}
+41   "migrations-check": {rest: true}
+42 usage: {exit: [1], pattern: "^(Unknown arguments?|Missing required arguments?): "}
+43 errors: {stream: stderr}
+#### packs/typescript/typeorm/tools/typeorm.yaml
+1 # TypeORM's CLI, the project's own (§16). What Forge asks of it (typescript/typeorm/migration-present runs
+2 # `migrate` then `migrations-check`, appending `-d <data source>` and `-d <data source> <path> --check`):
+3 # `migration:run` then `migration:generate --check` on the local database,
+4 # through `typeorm` (a JavaScript data source), `typeorm-ts-node-esm` or
+5 # `typeorm-ts-node-commonjs` (a TypeScript one).
+6 #
+7 # - 0.3.0 reworked every command around a DataSource file (CHANGELOG.md, 0.3.0, Breaking
+8 #   changes: "all CLI commands do not support `ormconfig` anymore. You must specify a file with
+9 #   data source instance instead"; "all commands were re-worked"). 0.2.x has no `-d` (verified
+10 #   0.2.45: `Unknown argument: d`, `migration:generate` `Missing required argument: n`), so
+11 #   0.3.0 is the oldest covered release. `--check` itself is older (CHANGELOG.md 0.2.32: "add
+12 #   check and dry-run to migration generate", #7275).
+13 # - 0.3.2 added the `typeorm-ts-node-esm` / `typeorm-ts-node-commonjs` binaries (package.json
+14 #   `bin` of 0.3.1 vs 0.3.2 on npm; CHANGELOG.md 0.3.5 fixes their shebang, #8821): those two
+15 #   adapters start there.
+16 # - `--version` prints `unknown` from 1.0.0 (verified 1.0.0, 1.1.2; 0.3.0 and 0.3.28 print the
+17 #   version). `typeorm version` prints `Local installed version: <v>` on every covered
+18 #   release (verified 0.2.45-1.1.2): versionArgs `version`.
+19 # - `migration:generate --check`: exit 1 `Unexpected changes in database schema were found in
+20 #   check mode:` and the would-be migration, exit 0 `No changes in database schema were found`
+21 #   (0.3.0, 0.3.28, 1.0.0, 1.1.2); it writes no file. The caller's arguments are the data
+22 #   source and a path of Forge's: `-d <ds> <path> --check` parses on every covered release.
+23 # - Usage errors are yargs' (strict): exit 1 (as a schema change) and, after the help,
+24 #   `Unknown arguments: ...` (or `Unknown argument: d`, `Missing required argument: n` on 0.2).
+26 description: TypeORM's CLI, the project's own
+27 source:
+28   - project
+29 packages: {npm: typeorm}
+30 version: {args: [version]}
+31 versions:
+32   verified: "1.1.2"
+33   ranges:
+34     - from: "0.3.0"
+35       source: "CHANGELOG.md 0.3.0: CLI commands take a data source file (-d); 0.2.32 (#7275): migration:generate --check"
+36       ops:
+37         "migrate": [migration:run]
+38         "migrations-check": [migration:generate]
+39 operations:
+40   "migrate": {rest: true}
+41   "migrations-check": {rest: true}
+42 usage: {exit: [1], pattern: "^(Unknown arguments?|Missing required arguments?): "}
+43 errors: {stream: stderr}
+#### packs/typescript/upstash-ratelimit/pack.yaml
+1 description: Upstash rate limiting (@upstash/ratelimit).
+2 when:
+3   dep: {ecosystem: npm, name: '@upstash/ratelimit'}
+4 norms:
+5   - text: |
+6       Upstash Ratelimit: `limit()` never throws; its result is checked (`const { success } = await ratelimit.limit(id)`), never discarded.
+#### packs/typescript/upstash-ratelimit/rules/check-limit.yaml
+1 description: "The result of ratelimit.limit(id) is used and its success checked, not discarded: limit() never throws, so a bare call (awaited or not) rate-limits nothing."
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: expression_statement
+7         has:
+8           any:
+9             - pattern: $RL.limit($$$)
+10             - {kind: await_expression, has: {pattern: $RL.limit($$$)}}
+11       where:
+12         RL: {type: {package: "@upstash/ratelimit", name: Ratelimit}}
+13 tests:
+14   match:
+15     - files:
+16         example.ts: "import type { Ratelimit } from \"@upstash/ratelimit\";\n\nexport async function handler(ratelimit: Ratelimit, ip: string) {\n  await ratelimit.limit(ip);\n  return \"ok\";\n}\n"
+17   no_match:
+18     - files:
+19         example.ts: "import type { Ratelimit } from \"@upstash/ratelimit\";\n\nexport async function handler(ratelimit: Ratelimit, ip: string) {\n  const { success } = await ratelimit.limit(ip);\n  if (!success) return \"too many requests\"
+20     - files:
+21         example.ts: "const quota = { limit: async (id: string) => id.length };\n\nexport async function run() {\n  await quota.limit(\"x\");\n}\n"
+22   deps: [{ecosystem: npm, name: "@upstash/ratelimit", version: "2.2.0"}, {ecosystem: npm, name: "@upstash/redis", version: "1.39.0"}]

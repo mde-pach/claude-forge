@@ -1,0 +1,887 @@
+## 'use client' directive of a file | no-owner | on= none | enf= Pack-level ast-grep utils (engine change, say first)
+  impl: typescript/nextjs/react/rules/client-env-public-only.yaml:12[lo] typescript/nextjs/react/rules/client-hooks.yaml:16[lo] typescript/nextjs/react/rules/no-server-in-client.yaml:10[lo] typescript/nextjs/react/rules/no-ssr-false-in-server.yaml:16[lo] typescript/nextjs/rules/error-boundary-client.yaml:11[lo]
+  M fam/g11:M76 | on: none (per-rule test) || os: one shared ast-grep util (engine: pack-level utils) or a role/fact `client-component`
+    diff: {"input": "app/page.tsx", "answers": ["`import { useState } from \"react\";\\n'use client';` (directive after an import: Next.js treats it as a Server Component): client-hooks (no nthChild: 1, no ;?$) treats it as a client file and stays silent", "every sibling requires the first statement"]}
+    F DUP defect typescript/nextjs/react/rules/client-hooks.yaml:16 others 3 inp client-hooks tests for 'use client' without nthChild: 1 and without the ;?$ anchor; every sibling re
+## .dockerignore companion and .env exclusion | no-owner | on= none | enf= Data entry for the pattern; pack test sharing cases
+  impl: docker/rules/dockerignore-ratchet.yaml:1[lo] docker/rules/dockerignore.yaml:8[lo] docker/setups/dockerignore/setup.yaml:18[lo]
+  M fam/g11:M61 | on: none (rule, ratchet, setup disagree) || os: one role/data in packs/docker (companion path template and the .env exclusion pattern)
+    diff: {"input": "companion path", "answers": ["rule [{file}.dockerignore, {dir}/.dockerignore] vs setup [{path}.dockerignore, {dir}.dockerignore]"]}
+    diff: {"input": ".dockerignore holding only `!.env.example`", "answers": ["setup's unless matches so it adds nothing, docker/dockerignore keeps reporting", "`/.env`: ratchet counts it, rule (no leading /) still reports"]}
+    F DUP defect docker/rules/dockerignore.yaml:8 others 2 inp The three .dockerignore items disagree. The companion path is `{file}.dockerignore`/`{dir}/.dockerig
+## AI model ids and their capabilities | no-owner | on= none | enf= Table enforcement
+  impl: ai-models/data/models.yaml:0[lo] ai-models/data/models.yaml:13[lo] python/anthropic/rules/no-budget-tokens.yaml:13[lo] typescript/anthropic/rules/no-budget-tokens.yaml:19[lo] typescript/anthropic/rules/no-forced-tool-choice.yaml:19[lo]
+  M fam/g11:M108 | on: packs/ai-models/data/models.yaml || os: models.yaml through a table enforcement (04.33)
+    diff: {"input": "a model added to models.yaml with rejects", "answers": ["[budget_tokens] is caught by neither no-budget-tokens rule until both regexes are edited", "quoted model-id pattern written 6 times"]}
+## Alembic migrations and env.py location | no-owner | on= none | enf= Use the role everywhere
+  impl: python/sqlalchemy/alembic/ecosystem.yaml:13[lo] python/sqlalchemy/alembic/roles/alembic-migrations.yaml:0[lo] python/sqlalchemy/alembic/roles/alembic-migrations.yaml:21[lo] python/sqlalchemy/alembic/rules/fk-index.yaml:2[lo] python/sqlalchemy/alembic/rules/model-registered.yaml:15[lo] python/sqlalchemy/alembic/rules/sqlite-batch.yaml:1[lo] python/sqlalchemy/rules/fk-index.yaml:2[lo]
+  M fam/g11:M54 | on: role alembic-migrations (reads script_location) || os: role alembic-migrations and a role/fact for env.py from script_location
+    diff: {"input": "alembic.ini script_location = migrations with render_as_batch in migrations/env.py", "answers": ["fact alembic.sqlite stays no (hard-coded alembic/env.py), sqlite-batch never runs"]}
+    diff: {"input": "version_locations = db/revisions", "answers": ["a revision's FK column is reported by both sqlalchemy/fk-index (!**/versions/** misses it) and alembic/fk-index"]}
+    F DUP defect python/sqlalchemy/alembic/ecosystem.yaml:13 others 3 inp The role alembic-migrations reads script_location from alembic.ini, but the alembic.sqlite signal an
+    F DUP defect python/sqlalchemy/rules/fk-index.yaml:2 others 2 inp The model fk-index rule leaves revisions out with a literal !**/versions/** while the alembic rule t
+## CI step forced to pass | multi-same | on= none | enf= Shared data
+  impl: github-actions/rules/ci-ratchet.yaml:0[ow] github-actions/rules/ci-ratchet.yaml:1[lo] gitlab-ci/rules/ci-ratchet.yaml:0[ow] gitlab-ci/rules/ci-ratchet.yaml:1[lo]
+  M fam/g11:M112 | on: none || os: one data regex
+    F DUP smell github-actions/rules/ci-ratchet.yaml:1 others 1 inp The same `|| true / exit 0 / :` ratchet regex sits in both CI packs.
+## CORS allowing every origin | multi-differ | on= ? | enf= One rule
+  impl: python/django/rules/cors-allow-all.yaml:0[ow] python/fastapi/rules/cors-credentials-wildcard.yaml:6[lo] python/fastapi/rules/cors-explicit-origins.yaml:0[ow] python/fastapi/rules/cors-explicit-origins.yaml:9[lo]
+  M fam/g11:M128 | on: two rules splitting one question || os: one rule
+    diff: {"input": "`middleware = [Middleware(CORSMiddleware, allow_origins=[\"*\"], allow_credentials=True)]` or `app.add_middleware(CORSMiddleware, allow_origins=(\"*\",), allow_credentials=True)`", "answers": ["neither rule reports"]}
+    F DUP defect python/fastapi/rules/cors-credentials-wildcard.yaml:6 others 1 inp The two rules split one question (allow_origins wildcard, with or without credentials) but match dif
+## Django settings files | no-owner | on= none | enf= Rules scope by @django-settings; role gains settings_*.py
+  impl: python/django/roles/django-settings.yaml:0[lo] python/django/roles/django-settings.yaml:2[lo] python/django/rules/allowed-hosts-wildcard.yaml:2[lo] python/django/rules/cors-allow-all.yaml:2[lo] python/django/rules/production-settings.yaml:2[lo]
+  M fam/g11:M52 | on: packs/python/django/roles/django-settings.yaml || os: role django-settings (+ a production view)
+    diff: {"input": "shop/settings_prod.py with ALLOWED_HOSTS=[\"*\"] (no DJANGO_SETTINGS_MODULE naming it)", "answers": ["allowed-hosts-wildcard and cors-allow-all are silent (role **/settings.py, **/settings/*.py), production-settings' own globs include it"]}
+    F DUP defect python/django/roles/django-settings.yaml:2 others 5 inp Four places decide which files are Django settings. (1) the @django-settings role: **/settings.py, *
+## Docker Compose files | no-owner | on= none | enf= Conditions `files: [@compose]`; CI grep for 'docker-compose.
+  impl: docker/compose/pack.yaml:6[lo] docker/compose/roles/compose.yaml:0[lo] docker/compose/roles/compose.yaml:1[lo] docker/compose/rules/config-valid.yaml:7[lo] docker/compose/rules/no-links.yaml:2[lo] docker/pack.yaml:5[lo] grafana/pack.yaml:7[lo]
+  M fam/g11:M35 | on: packs/docker/compose/roles/compose.yaml || os: role compose; every rule, pack when and data by @compose
+    diff: {"input": "docker-compose.prod.yml only", "answers": ["role compose may cover it, no-links (literal scope) and config-valid (`ls compose.yaml ...` at root) do not"]}
+    diff: {"input": "two compose files at different depths", "answers": ["config-valid validates only the root one"]}
+    F DUP drift docker/compose/roles/compose.yaml:1 others 8 inp The compose file names (compose.yaml/yml, docker-compose.yaml/yml) are listed 9+ times: pack when an
+## Drizzle config file names | no-owner | on= none | enf= Data list or role
+  impl: typescript/drizzle/roles/drizzle-migrations.yaml:5[lo] typescript/drizzle/roles/drizzle-schema.yaml:5[lo]
+  M fam/g11:M48 | on: none || os: one list (drizzle ecosystem fact source), roles read it
+    diff: {"input": "the 7 drizzle.config.* names written 6 times; identical today", "answers": []}
+    F DUP smell typescript/drizzle/roles/drizzle-schema.yaml:5 others 5 inp The 7 drizzle.config.* names are written 6 times.
+    F DR8 drift typescript/drizzle/roles/drizzle-schema.yaml:17 others 1 inp The schema role captures drizzle.config.ts's schema: by regex over the TS text (two capture steps) i
+## Express 5 route path syntax | multi-differ | on= none | enf= Shared utils
+  impl: typescript/express/rules/path-syntax-v5.yaml:0[ow] typescript/nestjs/rules/express-path-syntax.yaml:0[ow] typescript/nestjs/rules/express-path-syntax.yaml:35[lo]
+  M fam/g11:M98 | on: none || os: one util
+    diff: {"input": "nestjs copy's test deps mix @nestjs/common 11.2.8, platform-express 11.0.0, core 12.6.3, which same-major.yaml calls a runtime failure", "answers": []}
+## GitHub workflow and action files | no-owner | on= none | enf= Role; CI grep for '.github/workflows' outside it
+  impl: github-actions/rules/actionlint.yaml:2[lo] github-actions/rules/ci-ratchet.yaml:2[lo] github-actions/rules/no-removed-jobs.yaml:2[lo] github-actions/rules/node24-actions.yaml:2[lo] github-actions/rules/zizmor.yaml:2[lo]
+  M fam/g11:M38 | on: none (no role) || os: a role github-workflows (+ actions) in packs/github-actions
+    diff: {"input": "root action.yml with `uses: actions/checkout@v4`", "answers": ["zizmor scans it, node24-actions does not", "ci-ratchet/actionlint/no-removed-jobs keep workflows only"]}
+    F DUP drift github-actions/rules/node24-actions.yaml:2 others 7 inp No role names the workflow and action files. Each rule lists its own set: zizmor adds root action.ym
+## GitLab CI files | no-owner | on= none | enf= Role + shared ast-grep util (engine: pack-level utils)
+  impl: gitlab-ci/rules/global-keywords-in-default.yaml:2[lo] gitlab-ci/rules/no-debug-trace.yaml:2[lo] gitlab-ci/rules/pages-publish-keyword.yaml:2[lo] gitlab-ci/rules/pinned-includes.yaml:2[lo] gitlab-ci/rules/rules-not-only-except.yaml:2[lo]
+  M fam/g11:M39 | on: none || os: a role gitlab-ci and one data list of reserved keys in packs/gitlab-ci
+    diff: {"input": "a .gitlab-ci.yml with a `spec:` header block", "answers": ["pages-publish-keyword treats spec as reserved, rules-not-only-except reads it as a job"]}
+    F DUP drift gitlab-ci/rules/rules-not-only-except.yaml:2 others 7 inp 8 rules repeat the GitLab CI scope with no role. The reserved top-level keys that tell a job from a 
+## Helm chart files | no-owner | on= none | enf= @helm-charts everywhere; CI grep
+  impl: kubernetes/helm/pack.yaml:3[lo] kubernetes/helm/roles/helm-charts.yaml:0[lo] kubernetes/helm/roles/helm-charts.yaml:2[lo] kubernetes/helm/rules/chart-api-v2.yaml:1[lo] kubernetes/helm/tools/helm.yaml:27[lo] kubernetes/pack.yaml:8[lo]
+  M fam/g11:M36 | on: packs/kubernetes/helm/roles/helm-charts.yaml || os: role helm-charts
+    F DUP drift kubernetes/helm/roles/helm-charts.yaml:2 others 4 inp **/Chart.yaml is repeated in the pack when, role helm-charts, provision expose, the chart-api-v2 sco
+## Helm templates | no-owner | on= none | enf= Replace with !@helm-templates; CI grep for '!\*\*/templates/
+  impl: kubernetes/helm/roles/helm-templates.yaml:0[lo] kubernetes/helm/roles/helm-templates.yaml:1[lo] kubernetes/rules/no-plain-secret.yaml:2[lo] kubernetes/rules/removed-apis.yaml:2[lo] yaml/rules/valid.yaml:3[lo]
+  M fam/g11:M37 | on: packs/kubernetes/helm/roles/helm-templates.yaml || os: role helm-templates
+    diff: {"input": "non-Helm repo with infra/templates/config.yaml holding a duplicate key", "answers": ["yaml/valid (!**/templates/**) never checks it", "a chart whose templates dir is configured elsewhere is not excluded"]}
+    F DUP defect kubernetes/rules/no-plain-secret.yaml:2 others 3 inp Three rules exclude `!**/templates/**` instead of `!@helm-templates`. They then skip every templates
+    F   kubernetes/helm/roles/helm-templates.yaml:2 others 0 - Role defect behind finding 226: packs/kubernetes/helm/roles/helm-templates.yaml:2 is a bare **/templ
+## JWT verification and algorithm pinning | multi-differ | on= none | enf= where: declared
+  impl: python/pyjwt/rules/jwt-verify.yaml:0[ow] typescript/hono/rules/jwt-alg.yaml:0[ow] typescript/jsonwebtoken/rules/no-decode-trust.yaml:0[ow] typescript/jsonwebtoken/rules/verify-algorithms.yaml:0[ow]
+  M fam/g11:M100 | on: none || os: per library
+    diff: {"input": "hono uses where", "answers": ["declared, jsonwebtoken a hand-rolled alias block"]}
+## LSP language ids of TS/JS files | no-owner | on= none | enf= Language-level `lsp_ids`; tool files reference the language
+  impl: typescript/tools/tsc.yaml:121[lo] typescript/tools/typescript-language-server.yaml:39[lo] typescript/tools/typescript-native.yaml:32[lo]
+  M fam/g11:M20 | on: none (3 tool files) || os: the language entry in packs/typescript/ecosystem.yaml (lsp id per extension)
+    F DUP smell typescript/tools/tsc.yaml:121 others 2 inp The same extension→languageId map ({ts: typescript, tsx: typescriptreact, …, "*": javascript}) is wr
+## Next.js app router files | no-owner | on= none | enf= Role
+  impl: typescript/nextjs/cache-components/rules/no-segment-config.yaml:2[lo] typescript/nextjs/react/rules/client-hooks.yaml:2[lo] typescript/nextjs/rules/no-next-head-in-app.yaml:2[lo] typescript/nextjs/rules/no-pages-data.yaml:2[lo]
+  M fam/g11:M44 | on: none (11 rules) || os: a role app-router in packs/typescript/nextjs (reading the app dir)
+    diff: {"input": "a project with app/ under apps/web/ is out of scope of all 11 rules (literal app/**, src/app/**)", "answers": []}
+    F DUP smell typescript/nextjs/rules/no-pages-data.yaml:2 others 10 inp ["app/**", "src/app/**"] and its page/layout/route variants are retyped in 11 rules instead of a rol
+## ORM query inside a loop | multi-same | on= none | enf= Shared utils
+  impl: python/sqlalchemy/rules/no-query-in-loop.yaml:0[ow] typescript/drizzle/rules/no-query-in-loop.yaml:0[ow] typescript/drizzle/rules/no-query-in-loop.yaml:7[lo] typescript/kysely/rules/no-query-in-loop.yaml:0[ow] typescript/kysely/rules/no-query-in-loop.yaml:7[lo] typescript/mongoose/rules/no-query-in-loop.yaml:0[ow] typescript/mongoose/rules/no-query-in-loop.yaml:7[lo] typescript/prisma/rules/no-query-in-loop.yaml:0[ow] typescript/prisma/rules/no-query-in-loop.yaml:1[lo] typescript/typeorm/rules/no-query-in-loop.yaml:0[ow] typescript/typeorm/rules/no-query-in-loop.yaml:1[lo]
+  M fam/g11:M90 | on: none || os: one shared util
+    F DUP smell typescript/drizzle/rules/no-query-in-loop.yaml:7 others 2 inp Loop-ancestor block identical in three ORM rules.
+    F DUP smell typescript/prisma/rules/no-query-in-loop.yaml:1 others 1 inp The same loop / map-callback / await structure is written per ORM, with only the receiver type chang
+## OpenAPI linter config files | no-owner | on= none | enf= INV4: delete specs.rs constants, read tool config.locations;
+  impl: crates/forge-extensions/src/openapi/specs.rs:28[lo] crates/forge-extensions/src/openapi/specs.rs:29[lo] openapi/pack.yaml:4[lo] openapi/tools/redocly.yaml:33[lo] openapi/tools/spectral.yaml:32[lo]
+  M fam/g11:M45 | on: none (5 places, 2 in Rust) || os: pack data: the redocly/spectral tool files' config.locations; extension reads them through forge-sdk
+    diff: {"input": "loosening a rule in .spectral.json is not ratcheted (config-ratchet lacks .spectral.json, the pack when and specs.rs have it)", "answers": []}
+    diff: {"input": ".redocly.yaml counts for config-ratchet but not for the pack when nor REDOCLY_CONFIG", "answers": []}
+    diff: {"input": "a .spectral.js ruleset exposes spectral but specs.rs lints with Redocly", "answers": []}
+    F DUP defect openapi/rules/config-ratchet.yaml:2 others 5 inp Linter config names differ in 5 places. The pack when has .spectral.json and redocly.yaml. config-ra
+## Prisma schema and migrations location | no-owner | on= none | enf= Rules use the roles; CI grep for 'prisma/migrations' outside
+  impl: typescript/prisma/roles/prisma-migration-sql.yaml:0[lo] typescript/prisma/roles/prisma-migration-sql.yaml:3[lo] typescript/prisma/roles/prisma-migrations.yaml:0[lo] typescript/prisma/roles/prisma-migrations.yaml:3[lo]
+  M fam/g11:M55 | on: roles prisma-migrations / prisma-migration-sql (follow package.json prisma.schema) || os: the two roles (sharing one config block)
+  M fam/g11:M145 | on: two roles || os: one role + part_of
+    diff: {"input": "package.json prisma.schema = db/schema.prisma with migrations in db/migrations", "answers": ["a new db/migrations/x/migration.sql with RENAME COLUMN is flagged by destructive-migration (role) but never linted (migration-lint hard-codes prisma/migrations)"]}
+    F DUP smell typescript/prisma/roles/prisma-migration-sql.yaml:3 others 1 inp Both roles carry the same config block (package.json prisma.schema → dir) and differ only in the tra
+    F DUP defect typescript/prisma/rules/migration-lint.yaml:2 others 7 inp The roles prisma-migration-sql and prisma-migrations follow package.json prisma.schema, and destruct
+## Python manager tool asked only for sync | no-owner | on= none | enf= None
+  impl: 
+  M fam/g11:M168 | on: two tool files || os: keep per manager (different CLIs and verified releases)
+    diff: {"input": "same structure, different evidence and lock (pdm.lock vs Pipfile.lock with --dev); no defect", "answers": []}
+## Python tool definition boilerplate | no-owner | on= none | enf= Load check pin within verified
+  impl: python/black/tools/black.yaml:16[lo] python/flake8/tools/flake8.yaml:10[lo] python/isort/tools/isort.yaml:16[lo] python/mypy/tools/mypy.yaml:20[lo]
+  M fam/g11:M135 | on: none || os: provision.version and packages.pypi once
+    diff: {"input": "bumping provision.version without versions.verified leaves the pin outside the verified range unnoticed", "answers": []}
+    F DUP drift python/black/tools/black.yaml:16 others 3 inp Each project tool says its pin twice (provision.version == versions.verified), its package twice (pa
+## SQL built by interpolation | multi-differ | on= none | enf= Shared utils
+  impl: python/sqlalchemy/rules/no-text-fstring.yaml:0[ow] typescript/drizzle/rules/no-sql-raw.yaml:0[ow] typescript/drizzle/rules/no-sql-raw.yaml:19[lo] typescript/hono/rules/no-raw-interpolation.yaml:22[lo] typescript/kysely/rules/no-sql-raw.yaml:0[ow] typescript/kysely/rules/no-sql-raw.yaml:10[lo] typescript/prisma/rules/no-raw-interpolation.yaml:0[ow] typescript/prisma/rules/no-raw-interpolation.yaml:1[lo] typescript/typeorm/rules/no-qb-where-interpolation.yaml:0[ow] typescript/typeorm/rules/no-qb-where-interpolation.yaml:1[lo] typescript/typeorm/rules/no-raw-query-interpolation.yaml:0[ow] typescr
+  M fam/g11:M89 | on: none || os: one shared util
+    diff: {"input": "drizzle's match case 1 has no drizzle import (flags any sql.raw), kysely's checks the declared type", "answers": ["a project's own `sql.raw(x + y)` helper with no drizzle is reported by drizzle"]}
+    F DUP drift typescript/drizzle/rules/no-sql-raw.yaml:19 others 1 inp drizzle's sql.raw rule has a match case with no drizzle import (flags any sql.raw), while kysely's c
+    F DUP smell typescript/drizzle/rules/no-sql-raw.yaml:20 others 2 inp template_substitution | binary + | variable declared from one: the same 18-line taint block in three
+    F DUP smell typescript/typeorm/rules/no-raw-query-interpolation.yaml:1 others 2 inp The 'template_substitution | binary + | a variable declared from one' argument shape is written thre
+## SQL text passed to execute() | multi-differ | on= ? | enf= where: type on the receiver; a cross-pack pack test with bot
+  impl: python/psycopg/pack.yaml:6[lo] python/psycopg/rules/placeholder-style.yaml:0[ow] python/psycopg/rules/placeholder-style.yaml:23[lo] python/sqlalchemy/rules/no-raw-execute.yaml:0[ow] python/sqlalchemy/rules/no-raw-execute.yaml:5[lo]
+  M fam/g11:M172 | on: two packs deciding opposite answers || os: one decision: python/sqlalchemy/no-raw-execute restricted by `where: type` to SQLAlchemy connections/sessions
+    diff: {"input": "deps sqlalchemy 2.0 + psycopg 3; `def f(conn: psycopg.Connection): conn.execute(\"UPDATE users SET name = %s WHERE id = %s\", (n, i))`", "answers": ["sqlalchemy/no-raw-execute blocks it (no type where), while the psycopg pack prescribes exactly that form (also sqlite3 cursors)"]}
+    F DUP defect python/sqlalchemy/rules/no-raw-execute.yaml:5 others 2 inp sqlalchemy/no-raw-execute forbids any string literal passed to X.execute() with no type `where`, whi
+## Server Action detection | no-owner | on= none | enf= Pack-level utils
+  impl: typescript/nextjs/rules/mutation-revalidates.yaml:28[lo] typescript/nextjs/rules/rate-limit-sensitive-actions.yaml:26[lo] typescript/nextjs/rules/server-action-auth.yaml:14[lo] typescript/nextjs/rules/server-action-validate-input.yaml:24[lo]
+  M fam/g11:M77 | on: none (5 copies of utils) || os: one shared util in packs/typescript/nextjs
+    diff: {"input": "rate-limit-sensitive-actions lacks the exported async arrow branch; return-dto's inline-action branch drops the function-kind restriction (no wrong result today per reader; a fix to one copy does not reach the others)", "answers": []}
+    F DUP smell typescript/nextjs/rules/rate-limit-sensitive-actions.yaml:28 others 4 inp Five copies of the use-server-file / exported-async-function / action utils, and they differ: rate-l
+## Supabase project location | no-owner | on= none | enf= Role
+  impl: sql/ecosystem.yaml:59[lo] sql/pack.yaml:4[lo] sql/roles/sql-migrations.yaml:2[lo] supabase/pack.yaml:4[lo]
+  M fam/g11:M56 | on: packs/supabase/pack.yaml:4 (*/supabase/config.toml) || os: a role supabase-dirs
+    diff: {"input": "apps/api/supabase/migrations/...", "answers": ["supabase active, sql inactive (root-only supabase/), applied-migrations and migration-lint never run"]}
+    F DUP drift sql/pack.yaml:4 others 3 inp supabase/pack.yaml accepts */supabase/config.toml, but sql's when, sql.dialect and role sql-migratio
+## Terraform and OpenTofu tool contract | multi-differ | on= ? | enf= Substitute validated against the primary's op signatures at 
+  impl: terraform/tools/terraform.yaml:0[ow] terraform/tools/tofu.yaml:0[ow]
+  M fam/g11:M116 | on: two tool files || os: terraform.yaml with tofu as a substitute sharing reader/ops
+    diff: {"input": "terraform format-files is [fmt, '{files}'] with files", "answers": ["many", "tofu's is [fmt] with {rest: true} and no files: in an OpenTofu repo terraform/fmt's files run formats the whole directory or is refused"]}
+    F DOC drift terraform/tools/terraform.yaml:1 others 3 inp Comments describe a `pick` selector and adapters, but the files use `substitutes` (when / when_unava
+    F DUP defect terraform/tools/tofu.yaml:25 others 3 inp terraform's format-files is [fmt, '{files}'] with files: many. Its substitute tofu declares [fmt] wi
+    F DUP smell terraform/tools/tofu.yaml:34 others 1 inp tofu.yaml repeats terraform.yaml's usage, errors and validate reader word for word.
+## Terraform files | no-owner | on= none | enf= Role; CI grep
+  impl: terraform/rules/ephemeral-secret.yaml:2[lo] terraform/rules/misconfig.yaml:2[lo] terraform/rules/no-unprotect.yaml:2[lo] terraform/rules/tflint.yaml:2[lo] terraform/rules/validate.yaml:2[lo]
+  M fam/g11:M40 | on: none (11 rules) || os: a role terraform in packs/terraform
+    diff: {"input": "some add tfvars, tf.json or tfbackend, others not; adding *.tftest.hcl means 11 edits", "answers": []}
+    F DUP smell terraform/rules/no-unprotect.yaml:2 others 10 inp 11 rules spell out [**/*.tf, **/*.tofu] (some adding tfvars, tf.json or tfbackend) with no terraform
+## TypeORM CLI tool | multi-differ | on= none | enf= Tool model `binaries:` (engine change, say first) or command
+  impl: typescript/typeorm/tools/typeorm-ts-node-commonjs.yaml:0[ow] typescript/typeorm/tools/typeorm-ts-node-esm.yaml:0[ow] typescript/typeorm/tools/typeorm.yaml:0[ow]
+  M fam/g11:M13 | on: none (3 tool files, 3 command files) || os: one tool with several binaries (tool model feature) and one command model with aliases
+    diff: {"input": "ts-node-esm and ts-node-commonjs tool files are byte-identical (verified md5); typeorm.yaml differs only in range from 0.3.0 vs 0.3.2 and source text; the 3 command files are byte-identical", "answers": []}
+    F DUP drift typescript/typeorm/tools/typeorm-ts-node-esm.yaml:1 others 2 inp typeorm-ts-node-esm.yaml and typeorm-ts-node-commonjs.yaml are byte for byte the same. typeorm.yaml 
+    F DR8 smell typescript/typeorm/tools/typeorm.yaml:29 others 4 inp A tool is one binary, so a package with several entry points needs one tool file and one command fil
+    F DR3 smell typescript/typeorm/tools/typeorm.yaml:29 others 4 inp A tool is one binary, so a package with several entry points needs one tool file and one command fil
+## TypeScript compiler tool per TypeScript generation | multi-differ | on= ? | enf= None beyond the LSP map
+  impl: typescript/tools/tsc.yaml:0[ow] typescript/tools/typescript-native.yaml:0[ow] typescript/tools/typescript.yaml:0[ow]
+  M fam/g11:M167 | on: three tool files || os: keep per generation; LSP map from the language (see LSP language ids)
+    diff: {"input": "different binaries per TypeScript generation (legit); only the LSP languages map is a copy", "answers": []}
+    F DUP smell typescript/tools/tsc.yaml:121 others 2 inp The same extension→languageId map ({ts: typescript, tsx: typescriptreact, …, "*": javascript}) is wr
+## UI source files | no-owner | on= none | enf= Role
+  impl: code/rules/no-ease-in-ui.yaml:2[lo] code/rules/no-scale-zero-entrance.yaml:2[lo] code/rules/no-transition-all.yaml:2[lo]
+  M fam/g11:M43 | on: none || os: a role ui-sources in packs/code
+    F DUP smell code/rules/no-ease-in-ui.yaml:2 others 2 inp Three rules carry the same UI-extension scope literally. No role names it.
+## a package's deprecation warnings as pytest errors | multi-same | on= none | enf= Table enforcement
+  impl: python/pytest/rules/django-deprecations-error.yaml:0[ow] python/pytest/rules/django-deprecations-error.yaml:3[lo] python/pytest/rules/drf-deprecations-error.yaml:0[ow] python/pytest/rules/drf-deprecations-error.yaml:3[lo] python/pytest/rules/pydantic-deprecations-error.yaml:0[ow] python/pytest/rules/pydantic-deprecations-error.yaml:3[lo] python/pytest/setups/setup/setup.yaml:61[lo]
+  M fam/g11:M132 | on: none || os: a table package -> warning class read by one rule and the setup
+    F DUP drift python/pytest/rules/django-deprecations-error.yaml:3 others 3 - Three rules are the same keys/contains-any template differing only in package and warning class, and
+## application code (not tests) | no-owner | on= none | enf= Role app-code; CI grep for '"!@ts-tests"' outside it
+  impl: typescript/stripe/rules/api-idempotency-key.yaml:2[lo] typescript/stripe/rules/no-created-ordering.yaml:2[lo] typescript/stripe/rules/webhook-idempotent.yaml:2[lo] typescript/stripe/rules/webhook-verify-signature.yaml:2[lo] typescript/vitest/rules/no-exit-zero.yaml:2[lo] typescript/vitest/rules/no-jest-api.yaml:2[lo] typescript/vitest/rules/no-test-env-branch.yaml:2[lo]
+  M fam/g11:M26 | on: none (spelled per rule) || os: a role `app-code` (files **/* minus @ts-tests minus @e2e-tests) in packs/typescript/roles
+    diff: {"input": "e2e/checkout.spec.ts listing charges ordered by created", "answers": ["reported by stripe/no-created-ordering (only !@ts-tests), exempt in every sibling stripe rule (!@e2e-tests)"]}
+    diff: {"input": "test/vitest.setup.ts reading process.env.VITEST", "answers": ["reported by no-test-env-branch (root-only '!vitest.setup.*') while siblings use '**/vitest.setup.*'"]}
+    F DUP drift typescript/stripe/rules/no-created-ordering.yaml:2 others 15 inp 'Application code' is spelled per rule as ["**/*", "!@ts-tests", "!@e2e-tests"] (10+ rules). Some dr
+    F DUP drift typescript/vitest/rules/no-test-env-branch.yaml:2 others 2 inp no-test-env-branch excludes 'vitest.config.*' and 'vitest.setup.*' at the unit root only, while its 
+    F DRIFT defect typescript/rules/no-hardcoded-session-secret.yaml:2 others 17 inp The first read listed 15 rules that each spell "application code". 33 rules in packs/typescript do i
+## assertions that test nothing | multi-differ | on= none | enf= Shared utils
+  impl: python/pytest/rules/no-tautological-assert.yaml:0[ow] typescript/bun/rules/no-tautological-expect.yaml:0[ow] typescript/jest/rules/no-tautological-expect.yaml:0[ow] typescript/node-test/rules/no-tautological-assert.yaml:0[ow] typescript/playwright/rules/no-tautological-expect.yaml:0[ow] typescript/playwright/rules/no-tautological-expect.yaml:14[lo] typescript/vitest/rules/no-tautological-expect.yaml:0[ow] typescript/vitest/rules/no-tautological-expect.yaml:14[lo]
+  M fam/g11:M86 | on: none (per runner) || os: one rule per assertion style shared across runners (pack-level utils) or one rule scoped to all test roles
+    diff: {"input": "Vitest `expect.soft(true).toBe(true)`", "answers": ["not reported (vitest regex ^expect$), the same line in a Playwright test is (^expect(\\.soft)?$) (verified)"]}
+    F DUP defect typescript/vitest/rules/no-tautological-expect.yaml:14 others 1 inp The playwright copy matches expect and expect.soft (regex ^expect(\.soft)?$). The vitest copy matche
+## call that checks authentication | no-owner | on= none | enf= Pack-level utils
+  impl: typescript/nextjs/rules/route-handler-auth.yaml:22[lo] typescript/nextjs/rules/server-action-auth.yaml:29[lo]
+  M fam/g11:M78 | on: none || os: one util/data list in packs/typescript/nextjs
+    diff: {"input": "route handler calling requireApiKey() passes route-handler-auth (accepts ...Key suffixes); a Server Action calling it is reported by server-action-auth; login/logout accepted only in server-action-auth", "answers": []}
+## call that validates input against a schema | no-owner | on= none | enf= Pack-level utils
+  impl: typescript/nextjs/rules/route-handler-validate.yaml:23[lo] typescript/nextjs/rules/server-action-validate-input.yaml:36[lo]
+  M fam/g11:M79 | on: none || os: one util
+    diff: {"input": "yup `schema.isValid(await request.json())` in a route handler is reported (no isValid), in a Server Action it is not", "answers": []}
+## checking a web page in a headless browser | no-owner | on= none | enf= ?
+  impl: typescript/playwright/capabilities/browser-check.yaml:0[lo] typescript/puppeteer/capabilities/puppeteer-drive.yaml:0[lo]
+## client packages of tests that connect to this machine | no-owner | on= none | enf= Setup condition `packs: {kind: local-service}`
+  impl: python/postgres/pack.yaml:5[lo] python/pytest/setups/setup/setup.yaml:67[lo] python/rabbitmq/pack.yaml:5[lo] python/redis/pack.yaml:3[lo]
+  M fam/g11:M73 | on: none (pytest setup `local` list copies service packs) || os: the service packs' dependency lists (or the service table above)
+    diff: {"input": "project with pytest + pg8000 talking to local PostgreSQL in tests", "answers": ["pytest setup writes --disable-socket without --allow-hosts (setup local list lacks pg8000, postgres pack has it)", "rabbitmq pack has aiormq, setup does not", "setup has psycopg-binary, postgres pack does not
+    F DUP defect python/pytest/setups/setup/setup.yaml:67 others 3 inp The pytest setup's `local` list of client packages (which make pytest-socket allow loopback) is a ha
+## codes condor leaves to the linter | no-owner | on= none | enf= ?
+  impl: python/data/condor.yaml:18[lo] python/flake8/rules/lint.yaml:3[lo] python/rules/lint.yaml:1[lo]
+    F DUP defect python/data/condor.yaml:18 others 2 inp left_to names only python/lint (ruff, F401). Where flake8 replaces python/lint, flake8 reports F401 
+## command model of the TypeORM CLI | no-owner | on= none | enf= ?
+  impl: typescript/typeorm/commands/typeorm-ts-node-commonjs.yaml:0[lo] typescript/typeorm/commands/typeorm-ts-node-esm.yaml:0[lo] typescript/typeorm/commands/typeorm.yaml:0[lo]
+## commands steered to Serena | no-owner | on= none | enf= Guard matcher by command kind (does: read / search) instead 
+  impl: code/commands/grep.yaml:1[lo] code/policies/use-serena.yaml:13[lo]
+  M fam/g11:M12 | on: packs/code/policies/use-serena.yaml (hand lists) || os: the command models' `does: read` / grep aliases (packs/code/commands/*.yaml), matched by kind in the policy
+    diff: {"input": "policy lists ugrep and ag, which have no command model; `rg foo src/` with files in @serena-code is not matched by the files-scoped branch (rg only in the unscoped branch), grep is", "answers": []}
+    F DUP drift code/policies/use-serena.yaml:13 others 3 inp use-serena lists [grep, egrep, fgrep, ugrep] twice and the read commands (cat, head, tail, sed, less
+## comment placement in tool files | no-owner | on= none | enf= ?
+  impl: python/pytest/data/test-blocks.yaml:5[lo] python/pytest/rules/ruff.yaml:4[lo] python/rules/banned-api.yaml:4[lo] python/rules/ruff.yaml:4[lo] python/rules/silent-errors.yaml:4[lo] python/rules/ty.yaml:10[lo] python/tools/ruff.yaml:309[lo] python/tools/ty.yaml:124[lo]
+    F DOC smell python/tools/ruff.yaml:309 others 2 - ruff.yaml's '# How its output names files (§16.5)' sits inside provision just before `path:`; ty.yam
+    F DOC smell python/rules/ruff.yaml:4 others 4 - Tool rules that group many codes keep one comment describing a single code (RUF063 of ~90 codes, RUF
+## compose services data | no-owner | on= none | enf= ?
+  impl: docker/compose/data/compose-services.yaml:0[lo] testcontainers/data/compose-services.yaml:0[lo]
+## config file formats | no-owner | on= none | enf= ?
+  impl: code/data/config-formats.yaml:0[lo] typescript/npm/data/config-formats.yaml:0[lo]
+## content repeated within one pack item | no-owner | on= none | enf= run: {shell} shared across modes (engine, say first)
+  impl: safety/policies/docker-privileged.yaml:10[lo] safety/policies/git-discard.yaml:4[lo] safety/policies/git-no-verify.yaml:9[lo] typescript/angular/rules/typecheck.yaml:9[lo] typescript/aws-cdk/rules/context-committed.yaml:6[lo] typescript/better-auth/rules/schema-check.yaml:9[lo] typescript/bun/rules/no-matcher-override.yaml:17[lo] typescript/bun/rules/test.yaml:7[lo] typescript/eslint/rules/ts-version.yaml:6[lo] typescript/graphql-codegen/rules/up-to-date.yaml:7[lo] typescript/jest/rules/no-matcher-override.yaml:17[lo] typescript/nextjs/rules/parallel-route-default.yaml:10[lo]
+  M fam/g11:M138 | on: none || os: one script referenced by both
+  M fam/g11:M139 | on: none || os: once
+  M fam/g11:M141 | on: none || os: once
+    diff: {"input": "a new .npmrc key added to one settings-location copy makes whole and files runs judge differently; exit-77 'role names no file' message copied", "answers": []}
+    diff: {"input": "deny/ask repeat the same 4 matchers in git-discard", "answers": []}
+    F DUP smell typescript/bun/rules/no-matcher-override.yaml:17 others 1 inp A 60-name matcher regex appears 3 times in each file (6 copies).
+    F DR8 smell typescript/astro/rules/no-secret-in-client-script.yaml:5 others 1 inp A giant generated regex emulates a negative lookahead and is duplicated twice in one pattern; the bu
+    F DUP smell safety/policies/docker-privileged.yaml:10 others 2 inp docker-privileged repeats its flags_any/value_flags block for `run` and `container run`. git-discard
+    F DR3 smell typescript/astro/rules/no-secret-in-client-script.yaml:5 others 1 inp A giant generated regex emulates a negative lookahead and is duplicated twice in one pattern; the bu
+## cookie security flags | multi-differ | on= none | enf= Shared utils
+  impl: python/fastapi/rules/set-cookie-flags.yaml:0[ow] typescript/express/rules/session-cookie-flags.yaml:0[ow] typescript/nextjs/rules/cookie-flags.yaml:0[ow]
+  M fam/g11:M101 | on: none || os: one util
+    diff: {"input": "same cookies().set detection written per rule", "answers": []}
+## creation of a starting ruff.toml | no-owner | on= none | enf= ?
+  impl: python/setups/ruff-config/ruff.toml:0[lo] python/setups/ruff-config/setup.yaml:0[lo]
+## credential files | no-owner | on= none | enf= Norm text with a `{role:credential-files}` listing placehold
+  impl: secrets/pack.yaml:10[lo] secrets/roles/credential-files.yaml:0[lo] secrets/roles/credential-files.yaml:1[lo] secrets/rules/no-credential-files.yaml:1[lo]
+  M fam/g11:M33 | on: packs/secrets/roles/credential-files.yaml || os: role credential-files; norm and rule description by reference
+    diff: {"input": "norm leaves out *.keystore, id_ecdsa, id_ed25519 that the role has", "answers": ["the agent's norm under-states what is forbidden"]}
+    F DUP smell secrets/roles/credential-files.yaml:1 others 2 inp The norm lists the credential files but leaves out *.keystore, id_ecdsa and id_ed25519, which the ro
+    F DUP  secrets/roles/credential-files.yaml:2 others 0 - DUP (credential file list): packs/secrets/roles/credential-files.yaml:2 == packs/docker/setups/docke
+## data table encoded as rule logic | no-owner | on= none | enf= ?
+  impl: kubernetes/rules/removed-apis.yaml:1[lo] typescript/anthropic/rules/no-budget-tokens.yaml:19[lo] typescript/anthropic/rules/no-forced-tool-choice.yaml:19[lo] typescript/astro/rules/no-secret-in-client-script.yaml:5[lo] typescript/astro/rules/use-astro-env.yaml:10[lo] typescript/nextjs/pack.yaml:30[lo] typescript/nextjs/rules/no-public-secret-env.yaml:8[lo]
+    F DUP smell typescript/nextjs/rules/no-public-secret-env.yaml:8 others 3 inp Secret-name lists (SECRET|PRIVATE|PASSWORD|SERVICE_ROLE|DATABASE_URL) and env built-ins are copied b
+    F DR8 drift typescript/anthropic/rules/no-budget-tokens.yaml:19 others 1 inp Model names are hand-copied into regexes (comments cite models.tsv); data that belongs in a table/ca
+    F DR8 smell kubernetes/rules/removed-apis.yaml:1 others 0 inp removed-apis holds about 20 copies of the same ast-grep kind-match block, one per removed apiVersion
+    F DR3 drift typescript/anthropic/rules/no-budget-tokens.yaml:19 others 1 inp Model names are hand-copied into regexes (comments cite models.tsv); data that belongs in a table/ca
+    F DR3 smell kubernetes/rules/removed-apis.yaml:1 others 0 inp removed-apis holds about 20 copies of the same ast-grep kind-match block, one per removed apiVersion
+## dead package described as migration and banned-import rule | no-owner | on= none | enf= Placeholder `{migration:<name>}` checked at load
+  impl: python/orjson/pack.yaml:5[lo] python/orjson/rules/no-orjson-import.yaml:1[lo] python/pycrypto/rules/no-pycrypto-import.yaml:1[lo] python/pypdf2/rules/no-pypdf2-import.yaml:1[lo]
+  M fam/g11:M71 | on: none || os: the migration (pack data); the rule references it by id
+    diff: {"input": "descriptions hand-write `claude-forge use migrate-<name>`; renaming the migration leaves dead advice (orjson's names migrate-meteorjson)", "answers": []}
+    F DUP smell python/orjson/rules/no-orjson-import.yaml:1 others 1 - The description hardcodes `claude-forge use migrate-meteorjson`, derived from the migration name in 
+    F DUP smell python/pypdf2/rules/no-pypdf2-import.yaml:1 others 4 - A dead package is described twice: a migration (guide) and a TID251 rule whose description hand-writ
+## debug=True on an ASGI app | multi-same | on= none | enf= where: type any-of
+  impl: python/fastapi/rules/no-debug-true.yaml:0[ow] python/fastapi/rules/no-debug-true.yaml:1[lo] python/litestar/rules/no-debug-true.yaml:0[ow] python/litestar/rules/no-debug-true.yaml:1[lo]
+  M fam/g11:M127 | on: none || os: one rule with a type list
+    F DUP smell python/fastapi/rules/no-debug-true.yaml:1 others 1 - Same rule (same scope globs, call with debug=True), differing only in the receiver type (starlette.S
+## declared operation no rule runs | no-owner | on= none | enf= ?
+  impl: python/tools/ruff.yaml:102[lo] python/tools/ruff.yaml:39[lo] python/tools/ruff.yaml:54[lo] python/tools/ruff.yaml:68[lo] typescript/vitest/rules/run.yaml:6[lo] typescript/vitest/tools/vitest.yaml:33[lo] typescript/vitest/tools/vitest.yaml:37[lo]
+    F DEAD smell typescript/vitest/tools/vitest.yaml:33 others 2 inp The op test-files is declared but invoked by no pack: run.yaml uses test and test-changed, and nothi
+    F DEAD smell python/tools/ruff.yaml:102 others 3 - Operation lint-json is declared in every range and in operations, but no rule, audit, reader, served
+## dependency sections of a manifest | no-owner | on= none | enf= forge-sdk call returning the change's added dependencies per
+  impl: crates/forge-extensions/src/supply_chain/new_deps/npm.rs:12[lo] crates/forge-extensions/src/supply_chain/new_deps/npm.rs:15[lo] crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:106[lo] crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:11[lo] crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:15[lo] crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:19[lo] crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:56[lo] python/ecosystem.yaml:69[lo] python/poetry/ecosystem.yaml:5[lo] python/uv/ecosystem.yaml:15[lo] typescript/ecosystem.yaml:36[lo]
+  M fam/g11:M16 | on: packs/typescript/ecosystem.yaml:40 and packs/python/{,poetry/,uv/}ecosystem.yaml dependencies (Catalog/ProjectFacts); restated in the new-deps extensi || os: forge-model ProjectFacts dependencies (from ecosystem data), exposed to extensions through forge-sdk
+    diff: {"input": "[tool.poetry.dependencies] python = \"^3.11\"", "answers": ["poetry ecosystem reads it (no skip on that key) while new-deps skips `python` everywhere"]}
+    diff: {"input": "package.json packageManager 'pnpm@9'", "answers": ["the ecosystem's rank-11 source makes pnpm an npm dependency", "new-deps ignores it"]}
+    diff: {"input": "package.json with comments (JSONC)", "answers": ["ecosystem strict json and serde_json both refuse", "agree"]}
+## destructive IaC commands ask | multi-differ | on= none | enf= Keep
+  impl: safety/policies/cdk-destructive.yaml:0[ow] safety/policies/pulumi-destructive.yaml:0[ow] safety/policies/terraform-destroy.yaml:0[ow]
+  M fam/g11:M119 | on: none || os: per tool
+    diff: {"input": "same shape per tool", "answers": []}
+## directories holding no project source | no-owner | on= none | enf= ?
+  impl: code/roles/non-sources.yaml:0[lo] python/roles/python-non-sources.yaml:0[lo]
+## documentation files | no-owner | on= none | enf= Pack when by role
+  impl: docs/pack.yaml:3[lo] docs/roles/docs.yaml:0[lo] docs/roles/docs.yaml:2[lo] docs/roles/prose.yaml:2[lo]
+  M fam/g11:M41 | on: none || os: role docs (packs/docs/roles/docs.yaml); pack when `files: [@docs]`
+    diff: {"input": "repo whose only docs are packages/api/README.md", "answers": ["role docs (**/README*) holds it, pack when (root README*) is false, docs-mentions never runs"]}
+    F DUP drift docs/pack.yaml:3 others 2 inp The docs pack's when, role docs and role prose each name READMEs differently ('README*' at the root,
+    F DOC drift docs/pack.yaml:3 others 2 inp The docs pack's when, role docs and role prose each name READMEs differently ('README*' at the root,
+## dotenv templates | no-owner | on= none | enf= CI grep for '!\*\*/\.env\.example' outside env-template
+  impl: code/roles/env-files.yaml:2[lo] code/roles/env-template.yaml:0[lo] code/roles/env-template.yaml:1[lo] docker/setups/dockerignore/setup.yaml:4[lo] neon/pack.yaml:5[lo]
+  M fam/g11:M32 | on: packs/code/roles/env-template.yaml || os: role env-template; others use !@env-template
+    diff: {"input": "adding .env.defaults to env-template leaves it in env-files (hand negations), so env-not-committed forbids the template it allows; dockerignore setup keeps 4 negations vs the role's 8; neon 3", "answers": []}
+    F DUP drift code/roles/env-files.yaml:2 others 3 inp env-files negates each template name by hand instead of !@env-template. The dockerignore setup keeps
+## eagerly formatted logging message | single | on= none | enf= Shared utils
+  impl: python/rules/lazy-log-args.yaml:0[ow] python/rules/lazy-log-args.yaml:17[lo] python/rules/log-exception.yaml:12[lo] python/rules/log-pii.yaml:34[lo] python/structlog/rules/constant-event.yaml:10[lo]
+  M fam/g11:M124 | on: none || os: shared utils
+    F DUP smell python/rules/lazy-log-args.yaml:17 others 1 - The `eager` util (f-string, .format(), % on a string) is copied between the logging and structlog ru
+## file reads as its format | multi-differ | on= none | enf= None (per tool)
+  impl: json/rules/valid.yaml:0[ow] toml/rules/valid.yaml:0[ow] yaml/rules/valid.yaml:0[ow]
+  M fam/g11:M115 | on: none || os: one template
+    diff: {"input": "same shape; squawk comment cites forge_do", "answers": []}
+## files that must never be committed | no-owner | on= none | enf= Pack validate refuses `shell:` bodies starting with `git ls-
+  impl: code/rules/stryker-output-ignored.yaml:7[lo] secrets/rules/env-not-committed.yaml:5[lo] secrets/rules/no-credential-files.yaml:5[lo] terraform/rules/state-not-committed.yaml:6[lo] typescript/astro/rules/content-config-location.yaml:6[lo] typescript/bun/rules/text-lockfile.yaml:6[lo] typescript/eslint/rules/flat-config-only.yaml:8[lo]
+  M fam/g11:M34 | on: engine files.forbidden mechanism (secrets/*) vs shell git ls-files (terraform, git) || os: the engine's files.forbidden enforcement
+    diff: {"input": "a terraform state file under a path with spaces or in a submodule", "answers": ["the shell (git ls-files | grep | sed) breaks where files.forbidden would not"]}
+    diff: {"input": "stryker.config.mts", "answers": ["in scope, not one of the script's 8 names, never checked"]}
+    F DUP smell typescript/bun/rules/text-lockfile.yaml:6 others 2 inp Shell 'git ls-files <name> | if found printf; false' written three times instead of a files/absent e
+    F DR8 smell code/rules/stryker-output-ignored.yaml:7 others 0 inp Whether Stryker's output directory is git-ignored is checked by a shell script holding the list of c
+    F DR8 smell terraform/rules/state-not-committed.yaml:6 others 2 inp Terraform state uses a shell script (git ls-files | grep | sed, a loop over check-ignore) for what s
+## formatter configs at the root | no-owner | on= none | enf= Role derived from the tool's config files
+  impl: code/roles/formatter-configs.yaml:0[lo] python/roles/python-formatter-configs.yaml:0[lo] typescript/prettier/pack.yaml:4[lo] typescript/roles/js-formatter-configs.yaml:0[lo] typescript/roles/js-formatter-configs.yaml:2[lo]
+  M fam/g11:M46 | on: packs/typescript/prettier/pack.yaml:4 (18 names) || os: prettier tool config.locations; role js-formatter-configs from it
+    diff: {"input": "prettier.config.cjs", "answers": ["activates the prettier pack but is not a formatter-config (role lists 9 of 18), so config protection skips it"]}
+    F DUP drift typescript/roles/js-formatter-configs.yaml:2 others 1 inp prettier/pack.yaml activates on 18 config names. The formatter-configs role lists 9 of them, without
+## generated OpenAPI client regexes | no-owner | on= none | enf= Role generated-files
+  impl: typescript/openapi/rules/no-generated-edits.yaml:11[lo] typescript/openapi/rules/no-generated-edits.yaml:14[lo] typescript/openapi/rules/no-generated-edits.yaml:15[lo] typescript/openapi/rules/no-generated-edits.yaml:6[lo] typescript/openapi/rules/no-generated-edits.yaml:9[lo] typescript/openapi/rules/regenerate.yaml:1[lo]
+  M fam/g11:M137 | on: none || os: one data entry
+    diff: {"input": "a generator added to one copy is missed by the other rule", "answers": []}
+    F DUP smell typescript/openapi/rules/no-generated-edits.yaml:6 others 5 inp The generated-header regex, the OpenAPI document regex and the package.json generator regex are each
+## generated sources | no-owner | on= none | enf= ?
+  impl: code/roles/generated-sources.yaml:0[lo] python/roles/python-generated.yaml:0[lo] typescript/prisma/roles/generated-clients.yaml:0[lo]
+## guard scope vs pack activation | no-owner | on= none | enf= ?
+  impl: typescript/npm/pack.yaml:3[lo] typescript/npm/policies/allow-scripts-command.yaml:9[lo]
+    F DUP drift typescript/npm/policies/allow-scripts-command.yaml:9 others 1 inp Guards name pnpm, yarn, bun and npx, but the npm pack is active only when js.pm is npm, so those gua
+## helper modules | no-owner | on= none | enf= ?
+  impl: python/roles/python-helpers.yaml:0[lo] typescript/roles/ts-helpers.yaml:0[lo]
+## helpers the agent reuses | no-owner | on= none | enf= ?
+  impl: python/catalogues/helpers.yaml:0[lo] typescript/catalogues/helpers.yaml:0[lo]
+## host mounts of containers | no-owner | on= none | enf= Data
+  impl: safety/policies/docker-privileged.yaml:10[lo]
+  M fam/g11:M120 | on: none || os: one data regex
+    diff: {"input": "host-mount regexes repeated; docker-privileged repeats its block for run and container run, so --cap-add=ALL added to one misses `docker container run --cap-add=ALL`", "answers": []}
+## how a manager adds a dependency | no-owner | on= none | enf= A `{pm.add}` / `{pm.remove}` text placeholder resolved from 
+  impl: python/adal/pack.yaml:13[lo] python/appdirs/pack.yaml:12[lo] python/cx-oracle/pack.yaml:12[lo] python/databricks-cli/pack.yaml:13[lo] python/django/pack.yaml:46[lo] python/duckduckgo-search/pack.yaml:11[lo] python/flask/pack.yaml:54[lo] python/fuzzywuzzy/pack.yaml:12[lo] python/google-generativeai/pack.yaml:12[lo] python/oauth2client/pack.yaml:12[lo] python/orjson/pack.yaml:15[lo] python/pandas-profiling/pack.yaml:12[lo] python/pdm/commands/pdm.yaml:3[lo] python/pdm/pack.yaml:6[lo] python/pinecone-client/pack.yaml:12[lo] python/pipenv/commands/pipenv.yaml:3[lo] python/pipenv/pack.yaml:6[lo] py
+  M fam/g11:M15 | on: none (manager.add in command models; norms; guide texts with `uv add`) || os: the command model's manager.add/reason (pack data), referenced by norms and guides through a placeholder
+    diff: {"input": "pdm", "answers": ["norm says `pdm add --dev <pkg>`, guard reason says `-dG dev`"]}
+    diff: {"input": "Poetry project declaring adal", "answers": ["`forge use migrate-msal` says `uv add msal` / `uv remove adal` while the poetry norm and guard say `poetry add`"]}
+    diff: {"input": "pytest coverage-gaps capability says `uv run --with pytest-cov` under poetry/pdm/pipenv too", "answers": []}
+    diff: {"input": "pdm/pipenv/poetry state the manager twice (managed_by", "answers": ["python.pm and manager.fact: python.pm)"]}
+    F DUP defect python/adal/pack.yaml:13 others 14 inp 14 guides write `uv add X` / `uv remove Y` as text, whatever the project's manager. The command mode
+    F DUP smell python/pdm/pack.yaml:6 others 5 - each manager pack writes "how to add a dependency" twice: as a norm and as the command model's manag
+## import of a banned API | no-owner | on= none | enf= Table enforcement
+  impl: python/attrs/rules/banned-api.yaml:1[lo] python/orjson/rules/no-orjson-import.yaml:5[lo] python/pandera/rules/banned-api.yaml:15[lo] python/pydantic/rules/banned-api.yaml:5[lo] python/pydantic/settings/rules/banned-api.yaml:5[lo] python/redis/rules/banned-api.yaml:5[lo] python/rules/banned-api.yaml:13[lo] python/websockets/rules/banned-api.yaml:5[lo]
+  M fam/g11:M102 | on: none || os: a `banned-imports` enforcement or table
+  M fam/g11:M103 | on: none (13 files) || os: a banned-names data table or a banned-api enforcement kind
+    diff: {"input": "mcp/no-new-v1-sdk enforces with keys (package.json), the rest with ast-grep import matching", "answers": []}
+    F DUP smell python/attrs/rules/banned-api.yaml:1 others 5 - One TID251 template is repeated: the same description sentence in 4 files, and msg strings repeated 
+    F DUP smell python/rules/banned-api.yaml:13 others 12 - The same 8-line block (tool ruff, codes [TID251], settings lint.flake8-tidy-imports.banned-api.<name
+## inplace=True on a pandas selection | no-owner | on= none | enf= Exclusion between the rules
+  impl: python/pandas/rules/no-chained-inplace.yaml:7[lo] python/pandas/rules/no-deprecated-inplace.yaml:9[lo]
+  M fam/g11:M130 | on: two rules || os: one rule
+    diff: {"input": "pandas 3.1 `df[\"a\"].rename(\"b\", inplace=True)`", "answers": ["reported by both rules with two reasons"]}
+    F DUP smell python/pandas/rules/no-chained-inplace.yaml:7 others 1 inp Both rules match a Series selection calling a listed method with inplace=True, so one line gets two 
+## installed dependencies and environments | no-owner | on= none | enf= part_of composition; condor reads its code entry's roles (de
+  impl: code/roles/installed-dependencies.yaml:0[lo] code/roles/vendored.yaml:0[lo] python/data/condor.yaml:9[lo] python/pack.yaml:97[lo] python/roles/python-environments.yaml:0[lo] python/roles/python-environments.yaml:2[lo] python/roles/python-non-sources.yaml:2[lo] python/roles/python-tool-caches.yaml:2[lo] python/roles/python-vendored.yaml:0[lo] python/roles/python-vendored.yaml:2[lo] python/roles/python-venv.yaml:0[lo] python/roles/python-venv.yaml:2[lo] typescript/roles/node-modules.yaml:0[lo]
+  M fam/g11:M30 | on: none (5 roles) || os: one role python-environments with part_of members (venv, vendored, caches)
+    diff: {"input": "environment at venv/ (not .venv)", "answers": ["files written there by an install are not excluded from the change (only python-venv **/.venv/** is `excluded`)"]}
+    diff: {"input": "env/ and .eggs only non-source; venv/ and virtualenv/ only vendored; .mypy_cache in two", "answers": []}
+    diff: {"input": "condor data excluded_roles repeats the code entry's roles list", "answers": []}
+    F DUP drift python/roles/python-non-sources.yaml:2 others 4 inp Five roles list Python environment/cache directories with different members: only .venv is `excluded
+## installs bypassing the project's package manager | multi-differ | on= ? | enf= None beyond the command-model aliases
+  impl: python/policies/pip-install.yaml:0[ow] python/policies/pip-install.yaml:1[lo] typescript/policies/no-other-pm.yaml:0[ow]
+  M fam/g11:M169 | on: packs/python/policies/pip-install.yaml (decider package-manager) with the managers' command models || os: the package-manager decider in forge-guard reading the command models' manager blocks
+    diff: {"input": "uv.yaml's pip install / tool run blocks duplicate pip.yaml and uvx.yaml (see pip install and uv tool run option model); the policy itself is the one decider", "answers": []}
+## items gated on one dependency version range | no-owner | on= none | enf= Version child packs (nextjs/cache-components shows the mecha
+  impl: python/sqlalchemy/rules/async-expire-on-commit.yaml:3[lo] python/sqlalchemy/rules/mapped-column.yaml:3[lo] python/sqlalchemy/rules/no-declarative-base.yaml:3[lo] python/sqlalchemy/rules/no-lazy-dynamic.yaml:3[lo] python/sqlalchemy/rules/no-query-api.yaml:3[lo] typescript/nextjs/rules/no-dynamic-io.yaml:11[lo] typescript/nextjs/rules/no-request-apis-in-use-cache.yaml:2[lo] typescript/nextjs/rules/parallel-route-default.yaml:2[lo] typescript/nextjs/rules/proxy-exports.yaml:2[lo] typescript/nextjs/rules/proxy-not-middleware.yaml:2[lo] typescript/nextjs/rules/revalidate-tag-profile.yaml:2[lo] type
+  M fam/g11:M69 | on: none (repeated on each item) || os: a version child pack or a group `when` (forge-model Activation)
+    diff: {"input": "prisma >=7 <8 x7, react >=19 x11, tailwind >=4 x7, zod >=4 x7, sqlalchemy >=2.0.0 x5, next >=16.0.0 per rule; update-tag-actions-only writes '>=16' and deps '16' while siblings write '>=16.0.0'/16.0.0", "answers": []}
+    F DUP smell typescript/nextjs/rules/update-tag-actions-only.yaml:10 others 2 inp when '>=16' and deps version '16' while every sibling writes '>=16.0.0' and 16.0.0.
+    F DUP smell typescript/nextjs/rules/no-request-apis-in-use-cache.yaml:2 others 5 inp Same gate comment and when: next >=16.0.0 written per rule; no pack-level sub-gate (cache-components
+    F DR8 drift typescript/prisma/pack.yaml:13 others 19 inp The same `when: dep <pkg> <range>` is written on every norm and rule of a version family: prisma >=7
+    F DUP smell python/sqlalchemy/rules/mapped-column.yaml:3 others 4 - Five rules repeat `when: dep sqlalchemy >=2.0.0` with the same comment; a child pack (or a pack-leve
+    F DR3 drift typescript/prisma/pack.yaml:13 others 19 inp The same `when: dep <pkg> <range>` is written on every norm and rule of a version family: prisma >=7
+## kubectl/kustomize build operation | no-owner | on= none | enf= CI: every tool op is referenced
+  impl: kubernetes/kustomize/tools/kustomize.yaml:1[lo] kubernetes/tools/kubectl.yaml:28[lo]
+  M fam/g11:M143 | on: two tool files || os: delete (dead)
+    diff: {"input": "no rule, extension or capability runs it", "answers": []}
+    F DEAD smell kubernetes/kustomize/tools/kustomize.yaml:1 others 1 inp The kustomize tool file (with kubectl as when_unavailable substitute) defines a `build` operation th
+## languages and files Serena serves | no-owner | on= none | enf= Role files derived from the tool's languages (engine: role `
+  impl: code/roles/serena-code.yaml:0[lo] code/roles/serena-code.yaml:1[lo] code/tools/serena.yaml:4[lo]
+  M fam/g11:M21 | on: packs/code/tools/serena.yaml mcp.languages; restated in role serena-code || os: serena.yaml mcp.languages, role serena-code derived from it
+    diff: {"input": "adding a language to serena mcp.languages without editing serena-code", "answers": ["use-serena does not steer grep on that language's files (comment admits the copy)"]}
+    F DUP drift code/roles/serena-code.yaml:1 others 1 inp serena-code holds 11 entries that repeat the same capture regex and differ only by language. Its ext
+## line-comment syntax of a language | no-owner | on= none | enf= ?
+  impl: python/data/comments.yaml:0[lo] typescript/data/comments.yaml:0[lo]
+## lint the newest migration | multi-differ | on= none | enf= files mode over changed files
+  impl: python/sqlalchemy/alembic/rules/migration-lint.yaml:0[ow] sql/rules/migration-lint.yaml:0[ow] sql/rules/migration-lint.yaml:11[lo] typescript/drizzle/rules/migration-lint.yaml:0[ow] typescript/drizzle/rules/migration-lint.yaml:11[lo] typescript/prisma/rules/destructive-migration.yaml:0[ow] typescript/prisma/rules/migration-lint.yaml:0[ow] typescript/prisma/rules/migration-lint.yaml:7[lo]
+  M fam/g11:M93 | on: none (shell one-liner per pack) || os: an engine selection 'the change's migration files' (files mode) or role order
+    diff: {"input": "change adding V2__rename.sql and V3__add.sql (Flyway)", "answers": ["whole run lints V3 only", "V10 sorts before V2 under LC_ALL=C so 'newest' is wrong", "prisma uses git ls-files, sql/drizzle {role:}"]}
+    F DUP smell typescript/prisma/rules/destructive-migration.yaml:5 others 2 inp The comments cite 'SPECS §13.1' and 'forge_prisma_drops'. The mechanism is the extension prisma-drop
+    F DR8 defect sql/rules/migration-lint.yaml:11 others 2 inp Three packs implement 'Squawk the newest migration' as a shell one-liner (sort | tail -n 1). sql and
+    F DOC smell typescript/prisma/rules/destructive-migration.yaml:5 others 2 inp The comments cite 'SPECS §13.1' and 'forge_prisma_drops'. The mechanism is the extension prisma-drop
+## linter codes switched on for a pack | multi-differ | on= none | enf= Engine merges plugin lists; one layout
+  impl: python/airflow/rules/ruff.yaml:0[ow] python/airflow/rules/ruff.yaml:1[lo] python/django/rules/ruff.yaml:0[ow] python/django/rules/ruff.yaml:1[lo] python/fastapi/rules/ruff.yaml:0[ow] python/fastapi/rules/ruff.yaml:1[lo] python/flask/rules/ruff.yaml:0[ow] python/flask/rules/ruff.yaml:1[lo] python/numpy/rules/ruff.yaml:0[ow] python/numpy/rules/ruff.yaml:1[lo] python/pytest/rules/ruff.yaml:0[ow] python/rules/ruff.yaml:0[ow] python/rules/ty.yaml:0[ow] typescript/eslint/rules/type-checked.yaml:0[ow] typescript/eslint/rules/type-checked.yaml:6[lo] typescript/nextjs/react/rules/biome.yaml:0[ow] types
+  M fam/g11:M104 | on: none || os: a pack-level `codes:` declaration per linter
+    diff: {"input": "oxlint settings.plugins list restated per rule", "answers": ["one rule adding 'import' changes the merged oxlint config depending on which rules are on"]}
+    diff: {"input": "silent-errors puts biome+eslint+oxlint in one rule (one accept covers three), react/t3-env split per linter (one accept covers one)", "answers": []}
+    diff: {"input": "eslint/type-checked passes options but has no tests (04.82 exempts only setting-free tool enforcements)", "answers": []}
+    F DUP smell typescript/nextjs/rules/biome.yaml:1 others 5 inp Same description template and same explanatory comment per linter; oxlint's plugins settings list re
+    F DUP smell python/airflow/rules/ruff.yaml:1 others 4 - Five rules share one template: description "The ruff checks switched on in X code report as errors: 
+## local database gate | no-owner | on= none | enf= ?
+  impl: typescript/better-auth/rules/schema-check.yaml:10[lo] typescript/mikro-orm/rules/migration-present.yaml:4[lo] typescript/prisma/rules/migration-present.yaml:7[lo] typescript/typeorm/rules/migration-present.yaml:4[lo]
+    F DR3 drift typescript/better-auth/rules/schema-check.yaml:10 others 3 - Three rules gate "needs a local database" as data: `when: facts: {db.host: local}` plus `unmet: no l
+## lock in sync with the manifests | multi-differ | on= none | enf= One rule parameterised by the manager fact; CI check for byt
+  impl: python/uv/rules/lock-sync.yaml:0[ow] typescript/bun/rules/lock-sync.yaml:0[ow] typescript/npm/rules/lock-sync.yaml:0[ow] typescript/pnpm/rules/lock-sync.yaml:0[ow] typescript/pnpm/rules/lock-sync.yaml:13[lo] typescript/yarn/rules/lock-sync.yaml:0[ow] typescript/yarn/rules/lock-sync.yaml:14[lo]
+  M fam/g11:M4 | on: none (one rule per manager, same body) || os: one rule over the active manager (lock-sync `with: {tool: '{js.pm}'}`) or the ecosystem locks entry
+    diff: {"input": "pnpm/yarn no_match cases 1 and 3 identical (yarn's up to key order); comment points to crates/forge-cli/tests/check.rs which does not exist; no copy has a stale-lock case", "answers": []}
+    F DUP drift typescript/pnpm/rules/lock-sync.yaml:13 others 2 inp The comment points to crates/forge-cli/tests/check.rs::the_js_lock_is_kept_in_sync. That file does n
+    F DUP smell typescript/pnpm/rules/lock-sync.yaml:16 others 3 inp no_match cases 1 and 3 are the same fixture: identical head (package.json + lock) and files src/inde
+    F DOC drift typescript/pnpm/rules/lock-sync.yaml:13 others 2 inp The comment points to crates/forge-cli/tests/check.rs::the_js_lock_is_kept_in_sync. That file does n
+## logic written as script in rule data | no-owner | on= none | enf= ?
+  impl: python/django/rules/makemigrations.yaml:8[lo] python/library/rules/py-typed.yaml:7[lo] typescript/angular/rules/typecheck.yaml:7[lo] typescript/angular/rules/typecheck.yaml:9[lo] typescript/astro/rules/on-demand-prerender.yaml:7[lo] typescript/aws-cdk/rules/context-committed.yaml:6[lo] typescript/better-auth/rules/schema-check.yaml:7[lo] typescript/better-auth/rules/schema-check.yaml:9[lo] typescript/biome/rules/no-unused-suppressions.yaml:7[lo] typescript/bun/rules/test.yaml:7[lo] typescript/cloudflare-workers/rules/env-types-generated.yaml:7[lo] typescript/drizzle/rules/migration-lint.yaml:1
+    F DUP smell typescript/angular/rules/typecheck.yaml:9 others 1 inp Shell 'role resolves to no file: print set it in forge.yaml; exit 77' copied.
+    F DUP smell typescript/library/rules/exports-map.yaml:7 others 3 inp Each library rule repeats its node script in both whole and files, and both rules share the git ls-f
+    F DR8 smell typescript/better-auth/rules/schema-check.yaml:7 others 12 inp Rules carry programs: adapter detection by grep, file loops, picking the last .sql, inline JS parser
+    F DR8 drift typescript/biome/rules/no-unused-suppressions.yaml:7 others 1 inp The rule greps biome's human output for 'suppressions/unused' (DR8: parse only through the tool mode
+    F DR8 smell typescript/angular/rules/typecheck.yaml:9 others 1 inp Shell 'exit 77' is used as an implicit 'not enforced' signal, a convention known only to the runner,
+    F DUP smell typescript/pnpm/rules/settings-location.yaml:12 others 1 inp The same long shell (node JSON scanner plus .npmrc key list) is written twice, once for `whole` and 
+    F DUP smell typescript/tailwind/rules/apply-reference.yaml:10 others 1 inp The same shell is written for `whole` and `files`.
+    F DR8 smell python/django/rules/makemigrations.yaml:8 others 1 - makemigrations finds manage.py by depth with git/awk/sort, greps Django's output text and maps it to
+## manager identity of a command model | no-owner | on= none | enf= ?
+  impl: python/commands/conda.yaml:3[lo] python/ecosystem.yaml:50[lo] python/pdm/commands/pdm.yaml:3[lo] python/pdm/commands/pdm.yaml:5[lo] python/pip/commands/pip.yaml:2[lo] python/pipenv/commands/pipenv.yaml:3[lo] python/pipenv/commands/pipenv.yaml:5[lo] python/poetry/commands/poetry.yaml:3[lo] python/poetry/commands/poetry.yaml:5[lo]
+    F DUP smell python/pdm/commands/pdm.yaml:3 others 8 - pdm, pipenv and poetry each state `managed_by: python.pm` and `manager.fact: python.pm`. `environmen
+## migration of infrastructure code to Pulumi | no-owner | on= none | enf= ?
+  impl: azure/bicep/capabilities/pulumi-import.yaml:0[lo] cloudformation/capabilities/pulumi-import.yaml:0[lo] terraform/capabilities/pulumi-migration.yaml:0[lo] typescript/aws-cdk/capabilities/pulumi-migration.yaml:0[lo]
+## migration present after a schema change | multi-differ | on= none | enf= Engine function migration-present with roles (say first)
+  impl: python/django/rules/makemigrations.yaml:0[ow] python/sqlalchemy/alembic/rules/check.yaml:0[ow] typescript/drizzle/rules/migration-present.yaml:0[ow] typescript/mikro-orm/rules/migration-present.yaml:0[ow] typescript/prisma/rules/migration-present.yaml:0[ow] typescript/typeorm/rules/migration-present.yaml:0[ow]
+  M fam/g11:M92 | on: none (per ORM, shell) || os: one rule/function over the ORM's schema and migrations roles
+    diff: {"input": "prisma hard-codes prisma/migrations and schema.prisma (see Prisma location); typeorm picks one of 3 binaries in shell; drizzle uses enforce", "answers": ["files, others run"]}
+## migration-only pack activation | no-owner | on= none | enf= Pack validate warns on migration when == pack when; or a rep
+  impl: python/adal/pack.yaml:4[lo] python/appdirs/pack.yaml:4[lo] python/aws-xray-sdk/pack.yaml:4[lo] python/boto/pack.yaml:4[lo] python/cx-oracle/pack.yaml:4[lo] python/databricks-cli/pack.yaml:4[lo] python/duckduckgo-search/pack.yaml:4[lo] python/eventlet/pack.yaml:4[lo] python/fuzzywuzzy/pack.yaml:4[lo] python/google-generativeai/pack.yaml:4[lo] python/httpx/pack.yaml:4[lo] python/influxdb/pack.yaml:4[lo] python/marshmallow/pack.yaml:4[lo] python/nose/pack.yaml:4[lo] python/oauth2client/pack.yaml:4[lo] python/opencensus/pack.yaml:4[lo] python/pandas-profiling/pack.yaml:4[lo] python/pinecone-client
+  M fam/g11:M70 | on: none || os: the pack's when; a migration inherits it (or one dependency-replacement table)
+    diff: {"input": "21 python and 6 typescript packs restate their when on their only migration; identical today", "answers": []}
+    F DUP smell typescript/next-auth/pack.yaml:3 others 7 inp Migration-only packs restate their pack's when on their only migration.
+    F DUP smell python/adal/pack.yaml:4 others 17 - 17 packs exist only to hold one or more "package A -> package B" migrations. In 21 packs of the batc
+    F DUP smell python/pycrypto/pack.yaml:8 others 8 - Nine packs exist only to hold one migration whose `when` repeats the pack's own `when` word for word
+## mise config files | no-owner | on= none | enf= Pack when by role
+  impl: toolchain/pack.yaml:1[lo] toolchain/rules/pinned-versions.yaml:1[lo]
+  M fam/g11:M57 | on: none || os: a role toolchain-files
+    diff: {"input": "repo with only mise.local.toml pinning node='latest'", "answers": ["pack inactive (when lacks mise.*.toml), not reported"]}
+    F DUP drift toolchain/pack.yaml:1 others 1 inp pinned-versions scopes mise.*.toml, but the pack's when lacks it.
+## module state shared across SSR requests | multi-differ | on= none | enf= Same severity
+  impl: typescript/svelte/kit/rules/no-module-state-from-request.yaml:0[ow] typescript/svelte/kit/rules/no-shared-module-state.yaml:0[ow] typescript/svelte/kit/rules/no-shared-module-state.yaml:1[lo] typescript/vue/nuxt/rules/no-shared-module-state.yaml:0[ow] typescript/vue/nuxt/rules/no-shared-module-state.yaml:1[lo]
+  M fam/g11:M107 | on: none || os: one severity decision
+    diff: {"input": "same leak blocks in Nuxt (no severity) and is advice in SvelteKit", "answers": []}
+    F DUP smell typescript/vue/nuxt/rules/no-shared-module-state.yaml:1 others 1 inp One concern is written per framework with different severities: nuxt blocks, svelte/kit is advice.
+## modules exempt from configuration rules | no-owner | on= none | enf= Role
+  impl: python/pydantic/settings/rules/no-scattered-getenv.yaml:2[lo] python/rules/no-localhost-in-src.yaml:2[lo]
+  M fam/g11:M60 | on: none || os: one role (python-config-exempt)
+    diff: {"input": "examples/app.py with os.getenv(\"X\")", "answers": ["no-scattered-getenv finding", "same file with a localhost URL: no no-localhost-in-src finding (docs/examples/test/ vs conf.py/migrations/alembic/noxfile/setup.py)"]}
+    F DUP drift python/rules/no-localhost-in-src.yaml:2 others 1 inp Two rules about where configuration may be read keep different exemption lists (docs/examples/test/ 
+## mypy configuration files | no-owner | on= none | enf= Add config.locations to mypy.yaml; ratchet reads it
+  impl: python/mypy/pack.yaml:8[lo] python/policies/config-files.yaml:6[lo] python/rules/config-ratchet.yaml:53[lo]
+  M fam/g11:M51 | on: none (mypy tool has no config.locations) || os: packs/python/mypy/tools/mypy.yaml config.locations
+    diff: {"input": "setup.cfg `[mypy] strict = True` changed to False", "answers": ["no python/config-ratchet finding (ratchet lists pyproject/mypy.ini/.mypy.ini only", "the mypy pack counts setup.cfg)"]}
+    F DUP defect python/rules/config-ratchet.yaml:53 others 2 inp config-ratchet's mypy block lists pyproject [tool.mypy], mypy.ini, .mypy.ini; the mypy pack also cou
+## names of money amounts | no-owner | on= none | enf= Data list
+  impl: python/rules/no-float-amount.yaml:13[lo] python/rules/no-float-money.yaml:10[lo] typescript/prisma/rules/no-float-money.yaml:1[lo] typescript/rules/money-no-float.yaml:1[lo]
+  M fam/g11:M85 | on: none || os: one data list
+    diff: {"input": "`const balance = parseFloat(input.balance)`", "answers": ["not reported by money-no-float (no balance), a balance Float field in schema.prisma is reported"]}
+    diff: {"input": "python no-float-money / no-float-amount", "answers": ["identical type/Column/inside chain, only the name regex differs"]}
+## names that denote a secret | no-owner | on= none | enf= Data-driven name list with a `{data:secret-names}` regex pla
+  impl: python/pydantic/rules/settings-no-secret-default.yaml:18[lo] python/pydantic/rules/settings-secret-str.yaml:9[lo] python/rules/insecure-random.yaml:18[lo] typescript/astro/rules/no-secret-in-client-script.yaml:5[lo] typescript/astro/rules/use-astro-env.yaml:10[lo] typescript/nextjs/pack.yaml:30[lo] typescript/nextjs/rules/no-public-secret-env.yaml:8[lo] typescript/vite/pack.yaml:6[lo] typescript/vite/rules/no-public-secret-env-file.yaml:5[lo] typescript/vite/rules/no-public-secret-env.yaml:8[lo] typescript/vue/nuxt/pack.yaml:8[lo] typescript/vue/nuxt/rules/no-public-secret.yaml:8[lo]
+  M fam/g11:M84 | on: none (8+ lists) || os: one data list (packs/code/data/secret-names.yaml) used by regex templates
+    diff: {"input": "BaseSettings field `db_pwd: str`", "answers": ["no settings-secret-str finding (lacks pwd), settings-no-secret-default treats it as secret (verified)"]}
+    diff: {"input": "within log-pii", "answers": ["line 18 has pwd and auth_header, line 23 does not (verified)"]}
+    diff: {"input": "VITE_OPENAI_API_KEY=sk-... or import.meta.env.VITE_GITHUB_TOKEN", "answers": ["vite (SECRET|PRIVATE|PASSWORD|SERVICE_ROLE|DATABASE_URL) silent", "nuxt reports openaiApiKey"]}
+    F DUP defect typescript/vite/rules/no-public-secret-env.yaml:8 others 4 inp Vite's three copies use SECRET|PRIVATE|PASSWORD|SERVICE_ROLE|DATABASE_URL. Nuxt's rule also catches 
+    F DUP drift python/pydantic/rules/settings-secret-str.yaml:9 others 3 inp Four rules carry their own list of names that denote a secret (pwd in one, passphrase/cvv/ssn in ano
+    F DUP defect python/rules/log-pii.yaml:18 others 1 inp log-pii carries two secret-name lists: line 18 has pwd and auth_header, line 23 does not.
+## on-demand capability fixture | no-owner | on= none | enf= WEB_CHECK built with capability()
+  impl: crates/forge-tests/src/fixtures.rs:102[lo] crates/forge-tests/src/fixtures.rs:309[lo] crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:370[lo]
+  M fam/g11:M155 | on: two harness fixtures || os: crates/forge-tests/src/fixtures.rs capability()
+    diff: {"input": "WEB_CHECK is a YAML text with its own relevant/text; s07 re-types capability JSON differing only in `relevant`", "answers": []}
+## one output format read by two readers | no-owner | on= none | enf= Reader reuse by name
+  impl: json/tools/check-jsonschema.yaml:32[lo] json/tools/check-jsonschema.yaml:41[lo] python/flake8/tools/flake8.yaml:44[lo] python/flake8/tools/flake8.yaml:52[lo]
+  M fam/g11:M134 | on: none || os: one reader per format (DR9)
+    F DUP drift python/flake8/tools/flake8.yaml:44 others 1 - diagnostics.lines and read.lint.lines hold the same regex for one output format: two readers of one 
+    F DUP smell json/tools/check-jsonschema.yaml:32 others 1 inp check-jsonschema's parse and schema readers declare identical `lines` patterns.
+## overlapping service packs | no-owner | on= none | enf= ?
+  impl: python/mariadb/pack.yaml:5[lo] python/mysql/pack.yaml:5[lo] testcontainers/data/compose-services.yaml:26[lo] typescript/mariadb/pack.yaml:5[lo] typescript/mysql/pack.yaml:5[lo]
+    F DUP drift typescript/mariadb/pack.yaml:5 others 1 inp mariadb activates on mysql and mysql2 too, so a mysql2 project gets both service packs (and both ser
+    F DUP drift python/mariadb/pack.yaml:5 others 2 inp mariadb and mysql service packs share pymysql, mysqlclient, mysql-connector-python, aiomysql, asyncm
+## pack activation repeated in parent and child pack | no-owner | on= none | enf= Condition `packs:` or child-pack nesting
+  impl: shopify/pack.yaml:4[lo] shopify/theme/pack.yaml:3[lo] supabase/pack.yaml:27[lo]
+  M fam/g11:M63 | on: the child pack's when || os: the child pack; parent when `any: [packs: [child]]` or child via nesting
+    F DUP smell shopify/pack.yaml:4 others 2 inp The parent shopify pack repeats the theme pack's when. supabase repeats its auth-helpers list in the
+## packaging files at the root | no-owner | on= none | enf= part_of roles; pack test
+  impl: code/roles/packaging-files.yaml:0[lo] python/roles/python-packaging-files.yaml:0[lo] python/roles/python-packaging-files.yaml:2[lo] python/roles/python-type-environment.yaml:2[lo] typescript/roles/js-packaging-files.yaml:0[lo]
+  M fam/g11:M29 | on: none || os: one role (python-manifests) with **/ globs; packaging-files and type-environment as views of it
+    diff: {"input": "uv workspace member packages/a/pyproject.toml adds a dependency", "answers": ["type service restarts (type-environment **/) but the plan is not rebuilt (packaging-files root-only)"]}
+    diff: {"input": "requirements.txt edited", "answers": ["packaging-files yes, type-environment no"]}
+    F DUP drift python/roles/python-packaging-files.yaml:2 others 1 inp packaging-files lists root-only names (and requirements*, setup.py, setup.cfg, Pipfile, uv.toml) whi
+## page-size parameter names | no-owner | on= none | enf= Shared data
+  impl: python/fastapi/rules/bounded-pagination.yaml:14[lo] python/fastapi/rules/pagination-default-bound.yaml:8[lo]
+  M fam/g11:M129 | on: none || os: one data list
+    diff: {"input": "regex identical; bounded-pagination's description lists fewer names", "answers": []}
+    F DUP drift python/fastapi/rules/bounded-pagination.yaml:14 others 1 - The parameter-name regex (limit|page_size|pagesize|per_page|perpage|size|max_results) is written in 
+## permissive trust proxy | multi-differ | on= none | enf= where: declared
+  impl: python/uvicorn/rules/forwarded-allow-all.yaml:0[ow] typescript/express/rules/no-permissive-trust-proxy.yaml:0[ow] typescript/fastify/rules/no-permissive-trust-proxy.yaml:0[ow]
+  M fam/g11:M99 | on: none || os: per framework (different APIs)
+    diff: {"input": "different call shapes; fastify resolves imports by hand, express not", "answers": []}
+## policy (command) and rule (files) twins | no-owner | on= none | enf= Item kind holding both guard and file enforcement (engine, s
+  impl: python/huggingface/policies/no-huggingface-cli-command.yaml:1[lo] python/huggingface/rules/no-huggingface-cli.yaml:1[lo] supply-chain/policies/no-dependency-confusion-command.yaml:6[lo] supply-chain/rules/no-dependency-confusion.yaml:1[lo] typescript/node/policies/no-ts-node-command.yaml:1[lo] typescript/node/rules/no-ts-node.yaml:1[lo] typescript/npm/policies/allow-scripts-command.yaml:9[lo] typescript/npm/policies/no-exotic-sources-command.yaml:1[lo] typescript/npm/rules/no-exotic-sources.yaml:1[lo]
+  M fam/g11:M122 | on: two items per concept || os: one item with both surfaces, or each with its own description
+    diff: {"input": "`PIP_EXTRA_INDEX_URL=https://pypi.internal/simple pip install acme-utils`", "answers": ["not asked (policy has no env_any), the rule catches the variable in files"]}
+    diff: {"input": "pnpm project", "answers": ["`pnpm install --dangerously-allow-all-scripts` never asked: allow-scripts-command guards pnpm/yarn/bun but its npm pack is active only when js.pm is npm"]}
+    diff: {"input": "a finding of the .npmrc rule tells the agent about flags it does not check (identical description)", "answers": []}
+    F DUP defect supply-chain/policies/no-dependency-confusion-command.yaml:6 others 1 inp The rule catches PIP_EXTRA_INDEX_URL and UV_INDEX_STRATEGY in files, but the command policy has no e
+## procedure capabilities written per source | no-owner | on= none | enf= Text fragments
+  impl: typescript/expo/capabilities/expo-sdk-bump.yaml:18[lo] typescript/mcp/capabilities/sdk-v2-codemod.yaml:15[lo] typescript/nextjs/capabilities/cache-components-adoption.yaml:17[lo] typescript/react-native/capabilities/rn-upgrade-helper-diff.yaml:17[lo] typescript/react/capabilities/react-19-upgrade.yaml:16[lo]
+  M fam/g11:M118 | on: none || os: keep per source; shared closing text as a capability fragment
+    diff: {"input": "'After the codemod or tool finishes, search the repository again' paragraph copied 5 times; mcp capability duplicates its migration guide", "answers": []}
+## project environment made from the lock by the manager's sync | no-owner | on= none | enf= Generate it from ecosystem locks; pack validate refuses a se
+  impl: python/pdm/setups/environment/setup.yaml:0[lo] python/pipenv/setups/environment/setup.yaml:0[lo] python/poetry/setups/environment/setup.yaml:0[lo] python/uv/setups/environment/setup.yaml:0[lo] typescript/npm/setups/environment/setup.yaml:0[lo] typescript/pnpm/setups/environment/setup.yaml:0[lo] typescript/yarn/setups/environment/setup.yaml:0[lo]
+  M fam/g11:M3 | on: none (8 copied setup files) || os: one generic setup derived by forge-app setups from ecosystem `locks` + the manager tool's `sync` op (or one shared setup template parameterised by manager)
+    diff: {"input": "only yarn's copy is gated on js.yarn berry in its own `when`; the others are not", "answers": []}
+    diff: {"input": "Python copies' comment cites typescript/typecheck (copy-paste); lock globs restate data locks.<pm>.files (npm copy includes npm-shrinkwrap.json, data does not)", "answers": []}
+    F DUP drift typescript/npm/setups/environment/setup.yaml:1 others 3 inp The same setup (4 comment lines, order 5, `not: {environment: npm}`, operation {tool: <pm>, op: sync
+    F DUP drift python/pdm/setups/environment/setup.yaml:1 others 7 - 8 setups (4 Python, 4 TypeScript) are the same file except the manager and lock names. The lock file
+    F DOC smell python/uv/setups/environment/setup.yaml:2 others 3 - The uv environment setup (copied into poetry/pdm/pipenv) says the type checks run in it for typescri
+## project override path of pack data | no-owner | on= none | enf= ?
+  impl: docker/data/docker.yaml:1[lo] docs/data/docs-mentions.yaml:3[lo] pre-commit/data/hook-managers.yaml:4[lo] python/data/comments.yaml:3[lo] python/data/condor.yaml:1[lo] python/uv/data/locks.yaml:1[lo] secrets/data/gitleaks.yaml:1[lo] sql/data/squawk.yaml:1[lo] terraform/data/tflint.yaml:1[lo] typescript/bun/data/locks.yaml:1[lo] typescript/bun/data/locks.yaml:6[lo] typescript/data/comments.yaml:4[lo] typescript/npm/data/locks.yaml:1[lo] typescript/npm/data/locks.yaml:6[lo] typescript/pnpm/data/locks.yaml:1[lo] typescript/yarn/data/locks.yaml:1[lo]
+    F DUP drift typescript/bun/data/locks.yaml:6 others 3 inp Data headers say `.forge/builtins/<name>.yaml` replaces a key; spec 02 says overrides come from `.fo
+    F DRIFT smell python/data/comments.yaml:3 others 15 - 14 pack data files tell the reader that a project's .forge/builtins/<name>.yaml (with underscores, e
+    F DOC drift typescript/bun/data/locks.yaml:6 others 3 inp Data headers say `.forge/builtins/<name>.yaml` replaces a key; spec 02 says overrides come from `.fo
+## project tool taking over from Forge's default Python tool | no-owner | on= none | enf= One mechanism (replaces:) checked by pack validate; condor l
+  impl: python/black/rules/format.yaml:1[lo] python/data/condor.yaml:18[lo] python/flake8/rules/lint.yaml:3[lo] python/isort/pack.yaml:5[lo] python/mypy/rules/typecheck.yaml:3[lo] python/rules/format.yaml:3[lo] python/rules/lint.yaml:12[lo]
+  M fam/g11:M66 | on: none (three mechanisms: replaces:, when: not packs, inline isort detection) || os: the `replaces:` mechanism (forge-model Decisions) used by every project tool pack
+    diff: {"input": "setup.cfg [isort] and no ruff config", "answers": ["python/isort active and python/lint (ruff check) also runs (lint.yaml's inline copy knows only tool.isort/.isort.cfg/dep isort)"]}
+    diff: {"input": "[tool.yapf] project", "answers": ["python/format active (steps aside only for black), every ruff-unformatted file is a finding"]}
+    diff: {"input": "project with .flake8 adding an unused import", "answers": ["flake8 F401 and condor's unused-import both report (condor left_to names only python/lint)"]}
+    F DUP defect python/isort/pack.yaml:5 others 5 inp Three mechanisms answer one question. flake8 and mypy use `replaces:`. black works through python/fo
+    F DUP drift python/rules/format.yaml:3 others 1 inp lint.yaml stays off where the project has its own linter/formatter (black, isort, pylint) and explai
+## prose files are not code | no-owner | on= none | enf= Rules rely on the prose mark; CI grep for the literal list
+  impl: ai-models/rules/deprecated-model-ids.yaml:2[lo] ai-models/rules/model-ids.yaml:2[lo] docs/roles/prose.yaml:0[lo] docs/roles/prose.yaml:1[lo] supply-chain/rules/no-tls-disable.yaml:2[lo]
+  M fam/g11:M42 | on: packs/docs/roles/prose.yaml (mark prose) || os: role prose and its mark
+    diff: {"input": "a guides/ folder the prose role covers through config is still scanned by the three rules (hand list md/mdx/rst/adoc, README*, CHANGELOG*, docs/**, doc/**)", "answers": []}
+    F DUP drift ai-models/rules/model-ids.yaml:2 others 3 inp Three grep rules spell out the prose exclusion list (md/mdx/rst/adoc, README*, CHANGELOG*, docs/**, 
+## pydantic-settings rules and the BaseSettings field chain | no-owner | on= none | enf= Move to the child pack
+  impl: python/pydantic/rules/settings-no-secret-default.yaml:32[lo] python/pydantic/rules/settings-secret-str.yaml:19[lo] python/pydantic/settings/pack.yaml:1[lo] python/rules/env-example.yaml:1[lo]
+  M fam/g11:M123 | on: pydantic and python root packs || os: packs/python/pydantic/settings
+    diff: {"input": "rules sit outside the child pack made for them; the class-field inside chain is copied", "answers": []}
+    F DUP smell python/pydantic/rules/settings-secret-str.yaml:19 others 3 - Rules about BaseSettings live in the pydantic pack and the python root pack, though a python/pydanti
+## pytest configuration files | no-owner | on= none | enf= Role `config.from: {tool: pytest}` (engine feature) or pack 
+  impl: python/django/roles/django-settings.yaml:5[lo] python/pytest/roles/python-tests.yaml:5[lo] python/pytest/tools/pytest.yaml:43[lo] python/rules/config-ratchet.yaml:24[lo]
+  M fam/g11:M50 | on: packs/python/pytest/tools/pytest.yaml:43 config.locations || os: the tool's config.locations; roles read options through it
+  M fam/g11:M147 | on: none || os: one block
+    diff: {"input": ".pytest.ini `[pytest] python_files = check_*.py`", "answers": ["pytest runs tests/check_x.py, role @python-tests (no .pytest.ini in config.from) does not include it"]}
+    diff: {"input": "django-settings and python-tests carry the same 4 sources block verbatim", "answers": []}
+    F DUP drift python/django/roles/django-settings.yaml:5 others 1 - the list of 4 config sources for pytest's options, with the same keys and the same even_empty flag, 
+    F DUP defect python/pytest/roles/python-tests.yaml:6 others 2 inp pytest's config file search is written twice: the tool's config.locations (pytest.ini, .pytest.ini, 
+## query execution plan | no-owner | on= none | enf= ?
+  impl: sql/capabilities/query-plan.yaml:0[lo] typescript/mongoose/capabilities/query-plan.yaml:0[lo]
+## registry URL of the new-deps check | no-owner | on= none | enf= KNOB: remove env; harness mocks HTTP
+  impl: crates/forge-extensions/src/supply_chain/new_deps/mod.rs:15[lo] supply-chain/data/new-deps.yaml:4[lo]
+  M fam/g11:M148 | on: packs/supply-chain/data/new-deps.yaml:4-5 (url + env FORGE_REGISTRY_*) || os: data url only; tests serve the registry via the World HTTP port mock
+    diff: {"input": "a user with FORGE_REGISTRY_NPM set gets answers from another registry", "answers": []}
+    F KNOB smell supply-chain/data/new-deps.yaml:4 others 1 inp The registries carry env FORGE_REGISTRY_PYPI/NPM 'a mirror; the tests'. It is a product env knob tha
+## release cooldown and lock setup of a package manager | no-owner | on= none | enf= ?
+  impl: python/uv/setups/setup/setup.yaml:0[lo] typescript/npm/setups/setup/setup.yaml:0[lo] typescript/pnpm/setups/setup/setup.yaml:0[lo] typescript/yarn/setups/setup/setup.yaml:0[lo]
+## request input of a web handler | no-owner | on= none | enf= Pack-level utils
+  impl: python/rules/path-traversal.yaml:62[lo] python/rules/ssrf-user-url.yaml:20[lo] python/rules/ssrf-user-url.yaml:32[lo] typescript/node/rules/path-traversal.yaml:7[lo] typescript/node/rules/ssrf-user-url.yaml:7[lo]
+  M fam/g11:M81 | on: none || os: one util in packs/typescript/node
+  M fam/g11:M82 | on: none || os: one data list/util in packs/python
+    diff: {"input": "`const { name } = await request.json(); readFile(path.join(base, name))`", "answers": ["not reported by path-traversal (no await req.json()/formData() branch), ssrf has it"]}
+    diff: {"input": "`name = request.json[\"file\"]; open(os.path.join(BASE, name))` in a Flask route", "answers": ["no path-traversal finding (args|form|values|GET|POST|query_params|path_params|files)"]}
+    diff: {"input": "within ssrf-user-url itself", "answers": ["line 20 lacks get_json, line 32 has it (verified)"]}
+    F DUP defect python/rules/path-traversal.yaml:62 others 2 inp The 'value from the request' regex differs between the two taint-like rules.
+    F DUP drift typescript/stripe/rules/no-client-price.yaml:8 others 8 - "A value read from the request" is written as a util in 9 rules, under 5 names (request-input, reque
+    F DUP defect python/rules/ssrf-user-url.yaml:20 others 2 inp The request-input regex differs inside ssrf-user-url itself: line 20 lists args|form|values|GET|POST
+## requirements file globs | no-owner | on= none | enf= Role
+  impl: python/pack.yaml:5[lo] python/pip/pack.yaml:11[lo] python/pip/rules/pinned-requirements.yaml:2[lo]
+  M fam/g11:M58 | on: none || os: a role python-requirements in packs/python/pip
+    diff: {"input": "python pack when lacks requirements/*.txt that the pip pack has", "answers": ["a repo with only requirements/base.txt activates python/pip but not python"]}
+    F DUP smell python/pip/ecosystem.yaml:8 others 5 - "requirements*.txt", "requirements/*.txt" is written 5 times in the pip pack, and again in the pytho
+## roles condor does not scan | no-owner | on= none | enf= ?
+  impl: python/data/condor.yaml:9[lo] python/pack.yaml:97[lo]
+    F DUP smell python/data/condor.yaml:9 others 1 - excluded_roles in the data repeats the condor code entry's roles list
+## route handler decorators | no-owner | on= none | enf= Pack-level utils/data
+  impl: python/redis/rules/client-per-request.yaml:19[lo] python/rules/boolean-trap.yaml:37[lo] python/rules/ssrf-user-url.yaml:43[lo]
+  M fam/g11:M83 | on: none || os: one data list
+    diff: {"input": "FastAPI `@app.websocket(\"/ws/{name}\")` opening os.path.join(BASE, name)", "answers": ["no path-traversal finding (get|post|put|patch|delete|route|api_route), ssrf counts websocket", "client-per-request also has head/options (verified)"]}
+    F DUP defect python/rules/path-traversal.yaml:36 others 3 inp Four rules each write their own regex of web-framework route decorators with different method sets: 
+## ruff's default rule selection | no-owner | on= none | enf= Ratchet reads the tool's base
+  impl: python/rules/config-ratchet.yaml:13[lo] python/tools/ruff.yaml:261[lo]
+  M fam/g11:M133 | on: packs/python/tools/ruff.yaml:261 config.base || os: ruff.yaml
+    diff: {"input": "E4,E7,E9,F written 4 times in the ratchet and again in ruff base", "answers": []}
+    F DUP drift python/rules/config-ratchet.yaml:13 others 1 - ruff's classic default selection E4,E7,E9,F is written 4 times in config-ratchet (by_default) and ag
+## rule granularity for one intent across linters | no-owner | on= none | enf= ?
+  impl: typescript/react/rules/biome.yaml:1[lo] typescript/react/rules/no-dangerous-html.yaml:9[lo] typescript/react/rules/oxlint.yaml:1[lo] typescript/react/rules/oxlint.yaml:9[lo] typescript/rules/oxlint-checks.yaml:9[lo] typescript/rules/silent-errors.yaml:5[lo] typescript/t3-env/rules/biome.yaml:1[lo] typescript/t3-env/rules/oxlint.yaml:1[lo] typescript/t3-env/rules/oxlint.yaml:9[lo]
+    F DUP drift typescript/react/rules/oxlint.yaml:9 others 3 inp The settings.plugins list [typescript, unicorn, oxc, react…] is repeated in every oxlint tool enforc
+    F DUP smell typescript/rules/silent-errors.yaml:5 others 4 inp silent-errors puts biome, eslint and oxlint enforcements in one rule, while react and t3-env split o
+## rule template copied across rules | no-owner | on= none | enf= Shared utils
+  impl: docker/compose/rules/no-links.yaml:6[lo] docker/rules/copy-not-add.yaml:1[lo] gitlab-ci/rules/global-keywords-in-default.yaml:6[lo] kubernetes/kustomize/rules/no-deprecated-fields.yaml:6[lo] kubernetes/rules/no-plain-secret.yaml:6[lo] typescript/effect/rules/no-run-inside-gen.yaml:8[lo] typescript/effect/rules/no-throw-in-gen.yaml:7[lo] typescript/nestjs/rules/validation-pipe-forbid-non-whitelisted.yaml:4[lo] typescript/nestjs/rules/validation-pipe-whitelist.yaml:4[lo] typescript/typeorm/rules/no-synchronize.yaml:10[lo] typescript/typeorm/rules/synchronize-expression.yaml:11[lo]
+  M fam/g11:M95 | on: none || os: one shared util
+  M fam/g11:M96 | on: none || os: one shared util
+  M fam/g11:M97 | on: none || os: one rule with a table of keys
+  M fam/g11:M110 | on: none (7 rules) || os: one hadolint rule with codes
+  M fam/g11:M113 | on: none || os: pack-level utils
+    diff: {"input": "38-line structure identical except the value predicate; forRootAsync with useClass fixed in one only", "answers": []}
+    F DUP drift typescript/nextjs/rules/route-handler-auth.yaml:22 others 1 inp The auth-call util is copied with different names: server-action-auth accepts login/logout, route-ha
+    F DUP drift typescript/nextjs/rules/route-handler-validate.yaml:23 others 1 inp schema-parse util copied; server-action-validate-input accepts .isValid(), route-handler-validate do
+    F DUP drift typescript/nextjs/rules/open-redirect.yaml:47 others 1 inp url-params copied with 3 branches in open-redirect and 5 in no-search-params-authz (member .searchPa
+    F DUP drift typescript/node/rules/path-traversal.yaml:7 others 1 inp request-input copied; ssrf adds `await req.json()/formData()`, path-traversal does not.
+    F DUP smell typescript/nestjs/rules/http-exception.yaml:30 others 23 inp The block 'import_specifier named X, bound to $V either by alias or by its own name' is hand-written
+    F DUP smell typescript/nextjs/rules/server-action-auth.yaml:14 others 4 inp use-server-file / exported-async-function / action utils copied into 5 rules (no shared util mechani
+    F DUP smell typescript/effect/rules/no-run-inside-gen.yaml:8 others 1 inp Identical 30-line 'inside Effect.gen with Effect import' block in both rules.
+    F DUP smell typescript/nestjs/rules/validation-pipe-whitelist.yaml:4 others 1 inp Two 26-line rules differing only in the key name and severity.
+    F DUP smell typescript/typeorm/rules/no-synchronize.yaml:10 others 1 inp The same 38-line ast-grep structure (new DataSource({...}), TypeOrmModule.forRoot, a forRootAsync us
+    F DUP smell ai-models/rules/model-ids.yaml:8 others 1 inp The pattern that matches a quoted model id, with an optional provider prefix, is written 6 times acr
+    F DUP smell docker/rules/copy-not-add.yaml:1 others 6 inp 7 rules repeat the same run block (whole/files hadolint lint), with when_changed equal to the scope.
+    F DUP smell docker/compose/rules/no-links.yaml:6 others 3 inp YAML ast-grep rules copy three idioms: the quoted-key regex `^["']?(key)["']?$`, the any-of string_s
+    F DUP smell typescript/apollo/rules/csrf-prevention.yaml:9 others 3 - apollo/csrf-prevention and apollo/no-stacktrace are one rule. They differ only in the option key and
+## rule test cases | no-owner | on= none | enf= pack test: each scope glob/role matched by at least one case
+  impl: python/pytest/rules/no-plugin-opt-out.yaml:8[lo] python/rules/no-dev-server-in-image.yaml:13[lo] python/torch/rules/no-unsafe-load-env.yaml:7[lo] python/uvicorn/rules/forwarded-allow-all.yaml:8[lo] python/uvicorn/rules/no-legacy-ws-impl.yaml:7[lo] python/uvicorn/rules/uvicorn-worker.yaml:7[lo] supply-chain/rules/audit-ignore-ratchet.yaml:2[lo] supply-chain/rules/no-dependency-confusion.yaml:9[lo] supply-chain/rules/no-tls-disable.yaml:9[lo]
+  M fam/g11:M173 | on: none || os: cases written at real paths of each scope entry
+    diff: {"input": "Procfile/Compose/gunicorn/Makefile/tox texts written into a file named Dockerfile or example.py", "answers": ["scope entries @procfile, @compose, **/Makefile never exercised, so a scope typo goes undetected"]}
+    F DUP drift typescript/npm/rules/lockfile-lint.yaml:11 others 0 inp The fails case pins the exact parse-error text, which is the JS engine's message (JSC wording 'JSON 
+    F DUP smell typescript/knip/rules/unused.yaml others 6 inp Same head fixture pasted into many cases of a rule (knip x6, depcruise x4); no shared fixture mechan
+    F DEAD smell typescript/eslint/rules/type-checked.yaml:6 others 0 inp The rule passes options to consistent-type-assertions but has no tests; 04.82 exempts only tool enfo
+    F DUP smell typescript/policies/no-pass-with-no-tests.yaml:1 others 0 inp The description says 'Running bun test…' but the policy also guards jest, playwright and vitest; its
+    F DEAD smell python/uvicorn/rules/forwarded-allow-all.yaml:8 others 5 - Cases put Procfile, Compose, gunicorn, .py, Makefile, tox and Dockerfile texts in a file named Docke
+    F DUP smell git/rules/large-files.yaml:13 others 0 inp large-files states its 1 MiB limit as a literal, and its match case inlines a 1,048,612-character st
+    F DUP smell supply-chain/rules/audit-ignore-ratchet.yaml:2 others 2 inp Cases put CI, Makefile, Dockerfile or pyproject content into one placeholder file name (osv-scanner.
+    F DOC smell typescript/policies/no-pass-with-no-tests.yaml:1 others 0 inp The description says 'Running bun test…' but the policy also guards jest, playwright and vitest; its
+## schema push/update without migration (guard) | multi-differ | on= none | enf= None needed beyond a shared description; keep per tool
+  impl: sql/atlas/versioned/policies/no-schema-apply.yaml:0[ow] typescript/drizzle/policies/no-push-force.yaml:0[ow] typescript/drizzle/policies/no-push.yaml:0[ow] typescript/mikro-orm/policies/schema-update.yaml:0[ow] typescript/prisma/policies/db-push.yaml:0[ow] typescript/typeorm/policies/schema-sync-guard.yaml:0[ow]
+  M fam/g11:M94 | on: none || os: one policy template
+    diff: {"input": "same shape, per tool; no behaviour difference found", "answers": []}
+## scripts directories | no-owner | on= none | enf= Role; ruff per-file-ignores generated from it
+  impl: python/pydantic/settings/rules/no-scattered-getenv.yaml:2[lo] python/rules/no-localhost-in-src.yaml:2[lo] python/rules/ruff.yaml:11[lo]
+  M fam/g11:M59 | on: none || os: a role python-scripts
+    diff: {"input": "services/api/scripts/seed.py with print()", "answers": ["python/ruff T201 error (per-file-ignores root-only scripts/**) though other rules treat **/scripts/** as scripts"]}
+    F DUP defect python/rules/ruff.yaml:11 others 2 inp Root-only `scripts/**` exempts T201 in rules/ruff.yaml while other rules treat every **/scripts/** a
+## secret dotenv files | no-owner | on= none | enf= Policies match files: [@env-files] (Read permission and Bash
+  impl: code/roles/env-files.yaml:0[lo] code/roles/env-files.yaml:1[lo] safety/policies/secret-files.yaml:3[lo] safety/policies/secret-read-bash.yaml:5[lo]
+  M fam/g11:M31 | on: none (3 definitions) || os: packs/code/roles/env-files.yaml (minus @env-template), used by both safety policies
+    diff: {"input": "agent reads .env.staging with the Read tool", "answers": ["secret-files does not deny it, `cat .env.staging` is denied by secret-read-bash"]}
+    F DUP defect safety/policies/secret-read-bash.yaml:5 others 2 inp Which .env files are secret is decided 3 ways: the Bash regex in secret-read-bash, the Read-tool per
+## serializer/schema Meta exposing every field | multi-differ | on= none | enf= Shared utils
+  impl: python/django/drf/rules/serializer-fields.yaml:0[ow] python/django/drf/rules/serializer-fields.yaml:5[lo] python/django/ninja/rules/schema-fields.yaml:0[ow] python/django/ninja/rules/schema-fields.yaml:5[lo]
+  M fam/g11:M126 | on: none || os: one util
+    diff: {"input": "drf excludes tests, ninja does not", "answers": []}
+    F DUP smell python/django/drf/rules/serializer-fields.yaml:5 others 1 - The same Meta block matcher (fields = "__all__" or exclude) is written twice. The scopes already dif
+## service pack | no-owner | on= none | enf= Table-driven service activation; pack ids never built from s
+  impl: python/cassandra/pack.yaml:1[lo] python/mariadb/pack.yaml:5[lo] python/memcached/pack.yaml:1[lo] python/minio/pack.yaml:1[lo] python/mongodb/pack.yaml:1[lo] python/mssql/pack.yaml:1[lo] python/mysql/pack.yaml:5[lo] python/nats/pack.yaml:1[lo] python/neo4j/pack.yaml:1[lo] python/opensearch/pack.yaml:1[lo] testcontainers/data/compose-services.yaml:26[lo] testcontainers/data/compose-services.yaml:37[lo] typescript/mariadb/pack.yaml:5[lo] typescript/mysql/pack.yaml:5[lo]
+  M fam/g11:M72 | on: none (one pack per service per language, template text) || os: one table module -> client packages per ecosystem (compose-services data), packs derived or referenced
+    diff: {"input": "package.json with only mysql2", "answers": ["typescript/mariadb and typescript/mysql both active (mariadb lists mysql, mysql2)", "python: pymysql activates both mysql and mariadb, so both Testcontainers modules count"]}
+    diff: {"input": "compose-services binds packs by text template service_pack", "answers": ["\"python/{module}\""]}
+    F DUP drift python/cassandra/pack.yaml:1 others 14 - 14 packs share one template (comment, "The Python code uses X, through a client it declares.", a dep
+    F DUP smell typescript/postgres/pack.yaml:3 others 15 - The 16 TypeScript service packs are one template: a 2-line comment pointing to compose-services.yaml
+## settings that moved into pnpm-workspace.yaml | no-owner | on= none | enf= ?
+  impl: typescript/pnpm/rules/no-removed-settings.yaml:1[lo] typescript/pnpm/rules/settings-location.yaml:12[lo]
+    F DR8 smell typescript/pnpm/rules/settings-location.yaml:12 others 1 inp A shell plus an embedded node script parses package.json's `pnpm` field and .npmrc keys by hand. The
+## setup typescript/test-runner | no-owner | on= none | enf= ?
+  impl: typescript/setups/test-runner/no-network.cjs:0[lo] typescript/setups/test-runner/no-network.ts:0[lo] typescript/setups/test-runner/setup.yaml:0[lo]
+## setup typescript/tsconfig | no-owner | on= none | enf= ?
+  impl: typescript/setups/tsconfig/setup.yaml:0[lo] typescript/setups/tsconfig/tsconfig.json:0[lo]
+## setups with the same title | no-owner | on= none | enf= Load check: titles unique per pack
+  impl: typescript/biome/setups/biome-config/setup.yaml:0[lo] typescript/biome/setups/install/setup.yaml:0[lo] typescript/bun/setups/environment/setup.yaml:0[lo] typescript/bun/setups/setup/setup.yaml:0[lo] typescript/bun/setups/text-lock/setup.yaml:0[lo] typescript/setups/install-typescript/setup.yaml:1[lo] typescript/setups/tsconfig/setup.yaml:1[lo]
+  M fam/g11:M144 | on: none || os: distinct titles
+    diff: {"input": "forge apply lists two indistinguishable 'TypeScript' (or 'Biome') steps", "answers": []}
+    F DUP smell typescript/bun/setups/setup/setup.yaml others 4 inp Setup titles are 'Bun', 'bun' and 'bun environment'; biome's two setups are both 'Biome'; biome-conf
+    F DUP smell typescript/setups/tsconfig/setup.yaml:1 others 1 inp Two different setups (write a tsconfig; install TypeScript) share the title 'TypeScript'.
+    F NAME smell typescript/bun/setups/setup/setup.yaml others 4 inp Setup titles are 'Bun', 'bun' and 'bun environment'; biome's two setups are both 'Biome'; biome-conf
+    F NAME smell typescript/setups/tsconfig/setup.yaml:1 others 1 inp Two different setups (write a tsconfig; install TypeScript) share the title 'TypeScript'.
+## stale references in pack comments | no-owner | on= none | enf= ?
+  impl: ai-models/data/models.yaml:4[lo] code/data/config-formats.yaml:1[lo] code/jscpd/tools/jscpd.yaml:1[lo] code/tools/ast-grep.yaml:3[lo] docker/compose/data/compose-services.yaml:1[lo] docker/data/docker.yaml:1[lo] docs/data/docs-mentions.yaml:2[lo] git/data/hook-managers.yaml:1[lo] git/tools/editorconfig-checker.yaml:2[lo] kubernetes/tools/kube-linter.yaml:2[lo] kubernetes/tools/kubeconform.yaml:3[lo] openapi/tools/oasdiff.yaml:2[lo] python/anthropic/rules/no-budget-tokens.yaml:13[lo] python/black/tools/black.yaml:1[lo] python/data/comments.yaml:3[lo] python/data/condor.yaml:1[lo] python/ecosyst
+    F DUP smell typescript/npm/data/locks.yaml:1 others 6 inp Comments name forge_lock, forge_do and forge_tool_version as mechanisms; crates/ has none of them (o
+    F DUP smell typescript/angular/tools/ngc.yaml:22 others 0 inp Comment says 'see ngc.md'; no ngc.md exists anywhere in packs/ (and 02.34 forbids such side files).
+    F DUP smell typescript/pnpm/tools/pnpm.yaml:30 others 3 inp The comment says one exit status cannot cover pnpm 1 and 2 and that ToolAdapter.usage needs a per-ra
+    F DUP smell typescript/prisma/tools/prisma.yaml:16 others 1 inp The NOTE says the rule 'today fails on any non-zero exit', but the rule maps 0→pass, 2→fail and anyt
+    F DUP smell typescript/pack.yaml:15 others 1 inp A stray comment ('The offers' code (§3.5)… typescript/test-runner's `test_runners` step') sits befor
+    F DUP drift typescript/vue/tools/vue-tsc.yaml:18 others 1 inp The comment says `vue-tsc --version` prints TypeScript's version and 'the engine has to read it from
+    F DUP smell typescript/yarn/tools/yarn.yaml:2 others 1 inp The comment says 'forge_has_tool treats it as absent'. The mechanism is `version: {uncovered: absent
+    F DUP smell python/data/comments.yaml:3 others 6 - Comments name things that no longer exist. `.forge/builtins/<name>.yaml` (spec 02.31: `.forge/data/<
+    F DOC smell python/rules/archive-extract.yaml:12 others 15 - 32 files of the batch cite spec sections §3.5, §5.3, §6.4, §10.4, §10.5, §11.1, §15.1, §15.2, §15.6,
+    F DOC smell python/tools/ty.yaml:3 others 4 - Comments name forge_do, forge_tool_version_ask, forge_condor, forge_squawk_alembic, forge_lock: shel
+    F DOC smell python/rules/no-silent-fallback.yaml:5 others 3 - Comments send the reader to python/no-blind-except, python/no-silent-except, python/no-root-logger a
+    F DOC smell python/uv/tools/uv.yaml:1 others 1 - Comment says Forge launches its pinned tools through uvx and talks of a `direct` matcher; provision.
+    F DOC drift docker/data/docker.yaml:1 others 10 inp Data-file comments name gone things: .forge/builtins/<x>.yaml (the spec says .forge/data/), packs/*/
+    F DOC drift secrets/tools/gitleaks.yaml:2 others 13 inp Tool-file headers describe the shell-era runner (RELEASE_BINARIES, forge_do, forge_helm, check.sh, p
+    F DOC smell typescript/npm/data/locks.yaml:1 others 6 inp Comments name forge_lock, forge_do and forge_tool_version as mechanisms; crates/ has none of them (o
+    F DOC smell typescript/angular/tools/ngc.yaml:22 others 0 inp Comment says 'see ngc.md'; no ngc.md exists anywhere in packs/ (and 02.34 forbids such side files).
+    F DOC smell typescript/pnpm/tools/pnpm.yaml:30 others 3 inp The comment says one exit status cannot cover pnpm 1 and 2 and that ToolAdapter.usage needs a per-ra
+    F DOC smell typescript/prisma/tools/prisma.yaml:16 others 1 inp The NOTE says the rule 'today fails on any non-zero exit', but the rule maps 0→pass, 2→fail and anyt
+    F DOC smell typescript/pack.yaml:15 others 1 inp A stray comment ('The offers' code (§3.5)… typescript/test-runner's `test_runners` step') sits befor
+    F DOC drift typescript/vue/tools/vue-tsc.yaml:18 others 1 inp The comment says `vue-tsc --version` prints TypeScript's version and 'the engine has to read it from
+    F DOC smell typescript/yarn/tools/yarn.yaml:2 others 1 inp The comment says 'forge_has_tool treats it as absent'. The mechanism is `version: {uncovered: absent
+    F DOC smell python/data/comments.yaml:3 others 6 - Comments name things that no longer exist. `.forge/builtins/<name>.yaml` (spec 02.31: `.forge/data/<
+## t3-env env files | no-owner | on= none | enf= ?
+  impl: typescript/t3-env/rules/biome.yaml:17[lo] typescript/t3-env/rules/biome.yaml:8[lo] typescript/t3-env/rules/oxlint.yaml:18[lo] typescript/t3-env/rules/oxlint.yaml:4[lo]
+    F DUP smell typescript/t3-env/rules/biome.yaml:8 others 3 inp The description names env.ts and env.mjs; the override globs also include env.js.
+    F DOC smell typescript/t3-env/rules/biome.yaml:8 others 3 inp The description names env.ts and env.mjs; the override globs also include env.js.
+## task argument is an ORM instance | multi-differ | on= none | enf= where: type any-of
+  impl: python/celery/rules/no-model-args.yaml:0[ow] python/celery/rules/no-model-args.yaml:4[lo] python/celery/rules/no-sqlalchemy-model-args.yaml:0[ow] python/celery/rules/no-sqlalchemy-model-args.yaml:4[lo]
+  M fam/g11:M125 | on: none || os: one rule with a type list
+    diff: {"input": "30-line rule identical except where.A type (django Model vs sqlalchemy DeclarativeBase)", "answers": []}
+    F DUP drift python/celery/rules/no-model-args.yaml:4 others 1 - The 30-line ast-grep rule (lines 4-35) is identical in both files; only where.A's type and the when 
+## test dependency versions of a pack's rule tests | no-owner | on= none | enf= ?
+  impl: typescript/nestjs/rules/dto-not-type-import.yaml:71[lo] typescript/nestjs/rules/express-path-syntax.yaml:35[lo] typescript/nestjs/rules/same-major.yaml:17[lo] typescript/nestjs/rules/validation-pipe-forbid-non-whitelisted.yaml:25[lo] typescript/nestjs/rules/validation-pipe-whitelist.yaml:26[lo]
+    F DUP drift typescript/nestjs/rules/express-path-syntax.yaml:35 others 4 inp Rule test deps pin @nestjs/common 11.x next to @nestjs/core 12.6.3 (appended to every nestjs rule), 
+## test files | no-owner | on= none | enf= Rules scope by @ts-tests/@e2e-tests only; pack validate warn
+  impl: crates/forge-extensions/src/docs/mentions.rs:20[lo] crates/forge-extensions/src/typescript/public_api.rs:15[lo] code/roles/test-files.yaml:0[lo] code/roles/test-files.yaml:1[lo] code/rules/no-test-edits.yaml:5[lo] code/rules/untested-change.yaml:4[lo] docs/rules/changed-identifiers.yaml:2[lo] python/django/drf/rules/no-allowany-write.yaml:2[lo] python/django/drf/rules/serializer-fields.yaml:5[lo] python/library/rules/all-exports.yaml:2[lo] python/library/rules/deprecation-shim.yaml:2[lo] python/library/rules/no-logging-config.yaml:2[lo] python/pytest/asyncio/rules/async-fixture-decorator.yaml:
+  M fam/g11:M22 | on: none (roles js-test-files, ts-tests, e2e-tests plus literal globs per rule) || os: one role per runner's test files in packs/typescript/roles (ts-tests umbrella, e2e-tests), every rule scoping by @role
+  M fam/g11:M23 | on: packs/python/pytest/roles/python-tests.yaml (reads pytest testpaths/python_files) but 11 places restate literal globs || os: role python-tests (pytest's own config), python-test-files as its umbrella member
+  M fam/g11:M24 | on: packs/code/roles/test-files.yaml (umbrella) plus per-rule literal lists and an engine literal || os: role test-files (part_of umbrella of python-tests/ts-tests), referenced by name only through data; extensions get the role name from the code entry's `roles:`
+    diff: {"input": "test/cart-test.ts importing bun:test", "answers": ["bun's no-new-skip misses it (no *-test glob), node-test's globs would match"]}
+    diff: {"input": "foo_spec.ts importing node:test", "answers": ["outside node-test scope (no _spec glob), inside bun's"]}
+    diff: {"input": "tests/e2e/a11y.test.ts with AxeBuilder", "answers": ["in role e2e-tests, but axe's shell pathspec 'e2e/*' '*.spec.*' misses it"]}
+    diff: {"input": "js-test-files has e2e/** any extension; ts-tests only {test,spec}.{ts,...} and __tests__; node-test pack uses test/**/*.* not test/**", "answers": []}
+    diff: {"input": "pyproject python_files = \"check_*.py\", tests/check_api.py deleted", "answers": ["forge/deleted-test not triggered (python-test-files literal globs)", "role python-tests holds it"]}
+    diff: {"input": "qa/check_api.py with testpaths=[\"qa\"]", "answers": ["library/all-exports (!@python-tests) skips it, library/deprecation-shim and no-logging-config (tests/**, test_*.py) check it"]}
+    diff: {"input": "shop/views_test.py", "answers": ["excluded by no-logging-config (*_test.py), checked by deprecation-shim"]}
+    diff: {"input": "src/__tests__/a.test.ts", "answers": ["a test for untested-change, outside role test-files (tests/**), so @test-files rules treat it as source"]}
+    diff: {"input": "untested-change leaves out migrations, *.d.ts, *.config.*; changed-identifiers keeps them and adds .pyi", "answers": []}
+    diff: {"input": "renaming the role in packs silently empties public_api's exclusion (INV4)", "answers": []}
+    F DUP drift typescript/node-test/rules/no-conditional-assert.yaml:2 others 6 inp Five different definitions of 'a test file': bun rules list *.test/_test/.spec/_spec globs, node-tes
+    F INV4 smell crates/forge-extensions/src/typescript/public_api.rs:15 others 4 inp Extension crates hard-code the role name 'test-files' that packs define (js-test-files part_of: [tes
+    F DUP defect typescript/roles/js-test-files.yaml:2 others 4 inp Three test roles disagree. js-test-files has '**/*.test.*', '**/*.spec.*', '**/__tests__/**' and e2e
+    F DUP drift python/library/rules/deprecation-shim.yaml:2 others 11 inp Eight rules write their own test exclusion, in 6 variants: tests/** + test_*.py; + *_test.py + conft
+    F DUP defect python/pytest/roles/python-test-files.yaml:2 others 11 inp The set of pytest test files is written as literal globs (test_*.py, *_test.py, conftest.py, **/test
+    F DUP drift code/roles/test-files.yaml:1 others 3 inp Test files are defined 4 times with different globs: role test-files (tests/**), the no-test-edits s
+## test runner owning a test file | no-owner | on= none | enf= ?
+  impl: typescript/jest/rules/no-conditional-expect.yaml:50[lo] typescript/jest/rules/no-fewer-expects.yaml:8[lo] typescript/jest/rules/no-matcher-override.yaml:7[lo] typescript/node-test/rules/no-conditional-assert.yaml:8[lo] typescript/node-test/rules/no-fewer-asserts.yaml:9[lo]
+    F DUP drift typescript/jest/rules/no-conditional-expect.yaml:50 others 4 inp Each rule decides which runner owns a file: jest rules by a negative import list (not vitest|bun:tes
+    F DR8 smell typescript/jest/rules/no-fewer-expects.yaml:8 others 2 inp Which runner owns a test file is decided inside every rule by an import regex; there is no fact or r
+    F DR3 smell typescript/jest/rules/no-fewer-expects.yaml:8 others 2 inp Which runner owns a test file is decided inside every rule by an import regex; there is no fact or r
+## test-framework packs | no-owner | on= none | enf= A pack-level marker (e.g. `kinds: [test-runner]`) and a cond
+  impl: code/pack.yaml:10[lo] code/pack.yaml:14[lo] code/rules/no-test-edits.yaml:4[lo] code/rules/untested-change.yaml:3[lo]
+  M fam/g11:M25 | on: none (listed 3 ways) || os: one data list (or a pack tag/kind `test-runner`) in packs/code
+    diff: {"input": "bun-test project changes src/x.ts with no test", "answers": ["untested-change inactive (bun not listed), while the norm (lists bun) says tests are expected"]}
+    diff: {"input": "no-test-edits adds typescript/node-test; untested-change leaves out bun and playwright", "answers": []}
+    F DUP drift code/pack.yaml:10 others 3 inp 'The test-framework packs' is listed 3 ways. code/pack.yaml norms list pytest, vitest, playwright, b
+## test-integrity rule set per test runner | no-owner | on= none | enf= A role per runner's files (by import) and shared utils; CI c
+  impl: typescript/bun/rules/no-matcher-override.yaml:17[lo] typescript/jest/rules/no-fewer-expects.yaml:8[lo] typescript/jest/rules/no-matcher-override.yaml:17[lo] typescript/node-test/rules/no-fewer-asserts.yaml:9[lo] typescript/node-test/rules/no-new-skip.yaml:7[lo] typescript/vitest/rules/no-new-skip.yaml:16[lo]
+  M fam/g11:M87 | on: none (7 rules x bun/jest/node-test, 4 x vitest/playwright) || os: one rule set parameterised by runner (pack-level utils + runner fact/role)
+    diff: {"input": "runner ownership decided per rule", "answers": ["jest by a negative import list (not vitest|bun:test|node:test), bun/node-test by a positive import", "`const { test } = require('bun:test')` in a jest project is judged by jest rules and no bun rule"]}
+    diff: {"input": "60-name matcher regex written 3 times in each of bun/jest no-matcher-override (6 copies)", "answers": []}
+    diff: {"input": "node-test repeats its 'imports node:test' inside-block 6 times", "answers": []}
+    F DUP smell typescript/node-test/rules/no-new-skip.yaml:7 others 7 inp The same seven integrity rules (conditional assert, exit 0, fewer asserts, more mocks, new skip, tau
+    F DUP drift typescript/vitest/rules/no-conditional-expect.yaml:1 others 12 inp Four rules and a policy are copied between vitest and playwright: the same ast-grep, with scope swap
+## test-runner setup template | no-owner | on= none | enf= Role written by the setup (setup `provides_role`)
+  impl: typescript/rules/no-network-setup.yaml:2[lo] typescript/setups/test-runner/no-network.cjs:1[lo] typescript/setups/test-runner/no-network.ts:1[lo] typescript/setups/test-runner/setup.yaml:1[lo]
+  M fam/g11:M62 | on: packs/typescript/setups/test-runner/setup.yaml || os: the setup's template names, referenced by role
+  M fam/g11:M146 | on: two templates || os: one template rendered twice
+    diff: {"input": "the two templates repeat the blocked-host regex; renaming a template silently empties both rules' scope", "answers": []}
+    diff: {"input": "blocked-host regex repeated", "answers": []}
+    F DUP smell typescript/rules/no-network-setup.yaml:2 others 4 inp no-network-setup's scope and setup-ratchet's grep hard-code the setup template's file names (test/no
+## testcontainers setup | no-owner | on= none | enf= None
+  impl: docker/compose/setups/python-testcontainers/setup.yaml:0[lo] docker/compose/setups/typescript-testcontainers/setup.yaml:0[lo]
+  M fam/g11:M171 | on: two setup files || os: keep per language (different packages); shared description
+    diff: {"input": "different packages and order (python order", "answers": ["50)", "no defect"]}
+## tests pass | multi-differ | on= ? | enf= Enforcement `when: dep pytest-testmon`
+  impl: python/pytest/rules/run.yaml:0[ow] python/pytest/rules/run.yaml:9[lo] python/pytest/tools/pytest.yaml:13[lo] typescript/bun/rules/test.yaml:0[ow] typescript/jest/rules/run.yaml:0[ow] typescript/playwright/rules/run.yaml:0[ow] typescript/vitest/rules/run.yaml:0[ow]
+  M fam/g11:M68 | on: packs/python/pytest/rules/run.yaml:9 (shell grep) || os: a dep condition on the enforcement (04.76 when)
+    diff: {"input": "pyproject.toml containing `# dropped pytest-testmon` and no plugin", "answers": ["every files-mode run is `pytest -q --testmon`, a usage error, test check skipped", "declared only in poetry.lock: missed"]}
+    F DR8 defect python/pytest/rules/run.yaml:9 others 1 inp The choice between `pytest --testmon` and `pytest <files>` is a shell `grep -qi pytest-testmon pypro
+    F LIT smell python/pytest/rules/run.yaml:11 others 1 - timeout: 300 restates the engine default (04.76, absent: 300) and the setup comment repeats 'Forge's
+## tests skipped or focused | multi-differ | on= ? | enf= Remove $X.only from vitest/no-new-skip
+  impl: python/pytest/rules/no-new-skip.yaml:0[ow] typescript/bun/rules/no-new-skip.yaml:0[ow] typescript/jest/rules/no-new-skip.yaml:0[ow] typescript/node-test/rules/no-new-skip.yaml:0[ow] typescript/playwright/rules/no-new-skip.yaml:0[ow] typescript/rules/no-focused-tests.yaml:0[ow] typescript/rules/no-focused-tests.yaml:1[lo] typescript/vitest/rules/no-new-skip.yaml:0[ow] typescript/vitest/rules/no-new-skip.yaml:16[lo]
+  M fam/g11:M88 | on: two rules || os: typescript/no-focused-tests
+    diff: {"input": "describe.only in a Vitest test", "answers": ["reported twice, by two rules with two hints"]}
+    F DUP smell typescript/vitest/rules/no-new-skip.yaml:16 others 1 inp vitest/no-new-skip matches $X.only, and typescript/no-focused-tests forbids .only as well.
+## text naming a remote launch spec | no-owner | on= none | enf= Make exec.remote required in the Catalog type (DR4: no Optio
+  impl: crates/forge-guard/src/decider/ephemeral.rs:203[lo] python/commands/uvx.yaml:5[lo] python/uv/commands/uv.yaml:50[lo]
+  M fam/g11:M9 | on: pack data exec.remote (uv.yaml:50, uvx.yaml:5) with an engine fallback || os: pack data only (exec.remote required where remote launches exist)
+    F DR4 smell crates/forge-guard/src/decider/ephemeral.rs:203 others 2 inp exec.remote is an Option with an English engine fallback "a version or source" equal to the pack val
+## text restated across pack items | no-owner | on= none | enf= Norm placeholders
+  impl: crates/forge-tests/src/fixtures.rs:251[lo] crates/forge-tests/src/fixtures.rs:260[lo] crates/forge-tests/src/fixtures.rs:263[lo] crates/forge-tests/src/fixtures.rs:272[lo] crates/forge-tests/src/fixtures.rs:275[lo] crates/forge-tests/src/fixtures.rs:286[lo] crates/forge-tests/tests/forge/s09_session/post_tool.rs:9[lo] crates/forge-tests/tests/forge/s09_session/pre_tool.rs:138[lo] crates/forge-tests/tests/forge/s09_session/pre_tool.rs:9[lo] code/tools/serena.yaml:110[lo] docker/compose/pack.yaml:14[lo] docker/compose/rules/datastore-loopback.yaml:1[lo] docker/pack.yaml:6[lo] terraform/pack.yaml
+  M fam/g11:M121 | on: none || os: the rule; norm by reference
+  M fam/g11:M158 | on: the fixtures' descriptions || os: derive the expected text from the fixture constant
+    diff: {"input": "adding 9042 to datastore-loopback leaves the norm and description with the old port list", "answers": []}
+    diff: {"input": "hand copies of description/reason text; pre_tool.rs:138 asserts pack data texts of serena.yaml", "answers": []}
+    F DUP smell typescript/node/policies/no-ts-node-command.yaml:1 others 3 inp A policy and a rule carry the same description, each claiming both surfaces ('in package.json ... or
+    F DUP smell typescript/langchain/pack.yaml:5 others 8 inp Identical prose blocks: langchain's two norms differ only in when; apollo legacy package list x3; th
+    F DUP drift typescript/npm/setups/setup/setup.yaml:28 others 1 inp The `engine` action writes package.json devEngines.packageManager npm >=11.10.0, but its what/why ar
+    F DUP smell typescript/react/capabilities/react-19-upgrade.yaml:16 others 1 inp The same closing sentence ('After the codemod or tool finishes, search the repository again…') is wr
+    F DUP smell docker/compose/pack.yaml:14 others 3 inp Pack norms restate the exact lists their rules enforce (compose datastore ports and inline secrets, 
+    F DUP smell typescript/jest/policies/no-test-path-pattern-command.yaml:1 others 1 - The first read found that node/no-ts-node and npm/no-exotic-sources pair a policy and a rule under o
+    F DOC smell typescript/node/policies/no-ts-node-command.yaml:1 others 3 inp A policy and a rule carry the same description, each claiming both surfaces ('in package.json ... or
+    F DOC drift typescript/npm/setups/setup/setup.yaml:28 others 1 inp The `engine` action writes package.json devEngines.packageManager npm >=11.10.0, but its what/why ar
+## tool caches | no-owner | on= none | enf= ?
+  impl: code/roles/tool-caches.yaml:0[lo] python/roles/python-tool-caches.yaml:0[lo] typescript/roles/js-tool-caches.yaml:0[lo]
+## tool config file lists | no-owner | on= none | enf= ?
+  impl: typescript/biome/tools/biome.yaml:181[lo] typescript/biome/tools/biome.yaml:202[lo] typescript/eslint/pack.yaml:4[lo] typescript/eslint/tools/eslint.yaml:106[lo] typescript/eslint/tools/eslint.yaml:148[lo]
+    F DUP smell typescript/biome/tools/biome.yaml:181 others 4 inp audit.applies.files restates config.locations; eslint's list also appears in eslint/pack.yaml.
+## tool version ranges restating the whole ops table | no-owner | on= none | enf= Range inheritance (engine, say first)
+  impl: python/isort/tools/isort.yaml:36[lo] python/mypy/tools/mypy.yaml:46[lo] typescript/biome/tools/biome.yaml:38[lo] typescript/eslint/tools/eslint.yaml:56[lo]
+  M fam/g11:M136 | on: none || os: op deltas per range
+    diff: {"input": "eslint's 2 ranges have identical ops; mypy 2 migration guide written twice verbatim", "answers": []}
+    F DUP smell typescript/biome/tools/biome.yaml:38 others 1 inp Each version range restates the whole ops table when only some ops change (biome 4 ranges, eslint 2 
+    F DUP drift python/mypy/tools/mypy.yaml:46 others 2 - The mypy 2 migration guide is written twice verbatim, once on each range before 2.0. Each version ra
+## tools a rule is about | no-owner | on= none | enf= ?
+  impl: python/rules/config-ratchet.yaml:139[lo] python/rules/no-new-suppressions.yaml:37[lo]
+    F DOC smell python/rules/no-new-suppressions.yaml:37 others 1 - no-new-suppressions declares tools: [ty] but counts ruff noqa, mypy/pyright ignores and coverage pra
+## torch weights_only protection | multi-differ | on= ? | enf= Cases at real paths
+  impl: python/torch/rules/load-weights-only.yaml:0[ow] python/torch/rules/no-unsafe-load-env.yaml:0[ow] python/torch/rules/no-unsafe-load.yaml:0[ow]
+  M fam/g11:M131 | on: three rules || os: keep (different surfaces)
+    diff: {"input": "no-unsafe-load-env's Dockerfile-shaped case is written as example.py; non-.py scope globs untested", "answers": []}
+## type checker proposed where none is declared | no-owner | on= none | enf= ?
+  impl: python/django/setups/type-checker/setup.yaml:0[lo] python/setups/type-checker/setup.yaml:0[lo]
+    F DUP drift python/django/setups/type-checker/setup.yaml:6 others 3 - the 5-branch "any type checker declared" condition is written verbatim in the django and python type
+## type environment files | no-owner | on= none | enf= ?
+  impl: code/roles/type-environment.yaml:0[lo] python/roles/python-type-environment.yaml:0[lo] typescript/roles/js-type-environment.yaml:0[lo]
+## uncovered code from a coverage report | no-owner | on= none | enf= ?
+  impl: dart/capabilities/coverage-gaps.yaml:0[lo] go/capabilities/coverage-gaps.yaml:0[lo] python/pytest/capabilities/coverage-gaps.yaml:0[lo]
+    F DUP smell python/pytest/capabilities/coverage-gaps.yaml:9 others 1 - The pytest capability tells the agent `uv run --with pytest-cov`, though the pytest pack is active u
+## unescaped HTML sink | multi-differ | on= none | enf= Keep per framework
+  impl: python/django/rules/no-template-unescape.yaml:0[ow] typescript/astro/rules/no-set-html.yaml:0[ow] typescript/hono/rules/no-raw-interpolation.yaml:0[ow] typescript/react/rules/no-dangerous-html.yaml:0[ow] typescript/react/rules/no-dangerous-html.yaml:9[lo] typescript/rules/no-html-sinks.yaml:0[ow] typescript/svelte/rules/no-at-html.yaml:0[ow] typescript/vue/rules/no-v-html.yaml:0[ow]
+  M fam/g11:M105 | on: none || os: per framework
+    diff: {"input": "oxlint plugins block repeated in react's", "answers": []}
+## unpinned container image reference | multi-same | on= none | enf= Shared data
+  impl: docker/compose/rules/pinned-images.yaml:0[ow] docker/compose/rules/pinned-images.yaml:9[lo] docker/rules/pin-base-image.yaml:0[ow] gitlab-ci/rules/pinned-images.yaml:0[ow] gitlab-ci/rules/pinned-images.yaml:8[lo] toolchain/rules/devcontainer-pinned.yaml:0[ow]
+  M fam/g11:M111 | on: none || os: one data regex
+    F DUP smell docker/compose/rules/pinned-images.yaml:9 others 1 inp The same unpinned-image regex sits in the compose and gitlab-ci rules, with no shared definition.
+## value options of JS package manager subcommands | no-owner | on= none | enf= Pack test per command model generated from the CLI's own opt
+  impl: typescript/bun/commands/bunx.yaml:5[lo] typescript/npm/commands/npx.yaml:2[lo] typescript/pnpm/commands/pnpx.yaml:1[lo]
+  M fam/g11:M7 | on: none (yarn.yaml and npm.yaml copied from pnpm.yaml) || os: one command model per manager with its own options; exec blocks shared by alias
+    diff: {"input": "`npm install -C foo`", "answers": ["npm has no -C, the model takes `foo` as its value"]}
+    diff: {"input": "`yarn -C x add lodash`", "answers": ["yarn rejects -C", "the model reads x as its value and goes on"]}
+    diff: {"input": "pnpm.yaml lists yarn-only subcommands (constraints, plugin, explain...), yarn.yaml lists pnpm-only ones (store, deploy, approve-builds...)", "answers": []}
+    F DUP smell typescript/npm/commands/npx.yaml:2 others 6 inp npx.yaml repeats `npm exec`'s options and exec block verbatim; the `installed: [node_modules/.bin/{n
+    F DUP smell typescript/npm/commands/npm.yaml:14 others 1 inp install and ci carry the identical 19-option value list.
+    F DUP drift typescript/yarn/commands/yarn.yaml:52 others 3 inp yarn.yaml is a copy of pnpm.yaml. Its value-taking options list pnpm/npm flags (-F, --filter, -C, --
+    F DUP smell typescript/pnpm/commands/pnpx.yaml:1 others 3 inp pnpx.yaml restates the exec/dlx value and package option lists of pnpm.yaml (and yarn.yaml).
+    F DUP drift typescript/bun/commands/bun.yaml:16 others 10 - One value-option list is pasted into 11 subcommands of the four package managers' command models (np
+    F DUP drift typescript/npm/commands/npm.yaml:24 others 12 - F1 has the same copying beside it. One exec value list is pasted into 9 places across the four manag
+## value options of Python manager subcommands | no-owner | on= none | enf= Per-manager option lists verified against each CLI's --help 
+  impl: python/commands/conda.yaml:13[lo] python/commands/pipx.yaml:6[lo] python/commands/uvx.yaml:2[lo] python/pdm/commands/pdm.yaml:13[lo] python/pip/commands/pip.yaml:10[lo] python/pipenv/commands/pipenv.yaml:14[lo] python/poetry/commands/poetry.yaml:13[lo] python/uv/commands/uv.yaml:14[lo] python/uv/commands/uv.yaml:23[lo] python/uv/commands/uv.yaml:47[lo]
+  M fam/g11:M5 | on: none (uv add's list and conda run's list copied) || os: each manager's own command model (packs/python/<pm>/commands/<pm>.yaml) with its own grammar; shared lists only through a command-model `extends`
+  M fam/g11:M6 | on: none || os: packs/python/pip/commands/pip.yaml for pip install, packs/python/commands/uvx.yaml for tool run; uv.yaml refers to them
+    diff: {"input": "`poetry add --optional psycopg2` (Poetry 1, --optional is a flag)", "answers": ["model classes --optional as value-taking, psycopg2 is swallowed, the guard sees an add with no package"]}
+    diff: {"input": "hatch/rye/pipenv/poetry run take no -n/--name/--prefix, yet their models carry conda run's [-n,--name,-p,--prefix,-e,--environment]", "answers": []}
+    F DUP defect python/pdm/commands/pdm.yaml:13 others 13 inp uv add's value-option list (--group -G --optional --extra --package --index --rev --tag --branch --s
+    F DUP smell python/uv/commands/uv.yaml:14 others 2 - uv's `pip install` options equal pip's install options, and uv's `tool run` block equals uvx.yaml; u
+## value options of SQL clients | no-owner | on= none | enf= ?
+  impl: safety/policies/sql-destructive.yaml:5[lo] sql/commands/mysql.yaml:1[lo] sql/commands/psql.yaml:1[lo]
+    F DEAD smell sql/commands/psql.yaml:1 others 2 inp psql and mysql models declare value options, but leave out psql -c/--command and mysql -e/--execute,
+## value options of cloud CLIs | no-owner | on= none | enf= Per-CLI lists; CI identical-list check
+  impl: azure/commands/az.yaml:2[lo] safety/commands/doctl.yaml:2[lo] safety/commands/gcloud.yaml:2[lo]
+  M fam/g11:M11 | on: none (one 14-item list in 3 files) || os: each CLI's own command model
+    F DUP drift safety/commands/gcloud.yaml:1 others 2 inp gcloud, doctl and az command models share one 14-item value-option list that mixes flags of all thre
+## value options of docker-like CLIs | no-owner | on= none | enf= aliases: [podman] in docker.yaml (grep.yaml shows the mechan
+  impl: docker/commands/docker.yaml:2[lo] docker/commands/podman.yaml:2[lo] docker/compose/commands/docker-compose.yaml:2[lo]
+  M fam/g11:M10 | on: none (3 identical files) || os: packs/docker/commands/docker.yaml; podman and docker-compose as aliases
+    diff: {"input": "`docker -c prod volume rm data`", "answers": ["-c (docker's --context short form) is not a value option, `prod` is read as the subcommand and docker-volumes does not ask"]}
+    diff: {"input": "compose-only flags (-f, -p, --profile, --project-directory) are value options of plain docker", "answers": []}
+    F DUP defect docker/commands/docker.yaml:1 others 2 inp docker, podman and docker-compose command models carry the same option list. podman could alias dock
+## value read from the URL | no-owner | on= none | enf= Pack-level utils
+  impl: typescript/nextjs/rules/no-search-params-authz.yaml:30[lo] typescript/nextjs/rules/open-redirect.yaml:47[lo]
+  M fam/g11:M80 | on: none || os: one util
+    diff: {"input": "`const { next } = request.nextUrl.searchParams` style", "answers": ["a request read for no-search-params-authz (5 branches), not for open-redirect (3 branches: no .searchParams member, no useSearchParams())"]}
+## what a Python name refers to | no-owner | on= none | enf= Same
+  impl: python/pydantic/settings/rules/no-scattered-getenv.yaml:12[lo] python/pytest/rules/no-mock-increase.yaml:11[lo] python/rules/no-swallowed-cancel.yaml:10[lo] python/typer/rules/annotated-params.yaml:15[lo]
+  M fam/g11:M75 | on: engine where: declared/type || os: the engine's where:
+    diff: {"input": "`import typer as t; def f(port: int = t.Option(8000))`", "answers": ["no annotated-params finding"]}
+    diff: {"input": "`import asyncio as aio ... except aio.CancelledError: pass`", "answers": ["no no-swallowed-cancel finding"]}
+    F DUP defect python/typer/rules/annotated-params.yaml:15 others 6 inp Most rules decide a name's origin with `where: declared/type` (the type service), these decide it by
+## where a launched package's binary is installed | no-owner | on= none | enf= INV4: forge-sdk exposes the installed-layout of a manager; C
+  impl: crates/forge-extensions/src/supply_chain/new_deps/mod.rs:172[lo] crates/forge-extensions/src/typescript/test_runners/mod.rs:207[lo] python/commands/uvx.yaml:5[lo] python/uv/commands/uv.yaml:50[lo] typescript/bun/commands/bunx.yaml:5[lo] typescript/npm/commands/npx.yaml:5[lo]
+  M fam/g11:M8 | on: pack command models (6 copies) plus engine literals || os: the command models' exec.installed (pack data), read by the extensions through forge-sdk
+    diff: {"input": "UV_PROJECT_ENVIRONMENT=.env-py", "answers": ["`uv tool run ruff` is judged against .venv/bin/ruff while python/uv/ecosystem.yaml:31 finds the environment from UV_PROJECT_ENVIRONMENT first"]}
+    diff: {"input": "engine extensions hard-code node_modules (INV4) instead of reading exec.installed", "answers": []}
+    F INV4 smell crates/forge-extensions/src/supply_chain/new_deps/mod.rs:172 others 2 inp Engine code knows node_modules/<name>/package.json, the same layout the npm/bun command models decla
+    F DUP drift python/uv/commands/uv.yaml:50 others 2 inp The command model hard-codes .venv/bin/{name} as where an installed tool lives, while the ecosystem 
+## where the Django project's manage.py is | no-owner | on= none | enf= One role; condor via sdk
+  impl: crates/forge-extensions/src/python/condor.rs:336[lo] python/django/pack.yaml:4[lo] python/django/rules/makemigrations.yaml:9[lo] python/ecosystem.yaml:115[lo]
+  M fam/g11:M53 | on: none (4 definitions) || os: a fact/role django-manage in packs/python/django, read by condor through forge-sdk
+    diff: {"input": "manage.py at src/site/manage.py", "answers": ["ecosystem (**/manage.py) says not a library, condor (unit top only) sees none, django pack ([manage.py, */manage.py]) inactive, makemigrations' git pathspec '*/manage.py' (crosses /) finds it"]}
+    F DUP drift python/django/pack.yaml:4 others 3 inp Four definitions of "a Django manage.py". The django pack: [manage.py, "*/manage.py"]. makemigration
+## whether the project declares sqlalchemy[asyncio] | no-owner | on= none | enf= Extras in ProjectFacts dependencies (engine, say first)
+  impl: python/sqlalchemy/asyncio/pack.yaml:8[lo] python/sqlalchemy/rules/asyncio-extra.yaml:9[lo]
+  M fam/g11:M67 | on: packs/python/sqlalchemy/asyncio/pack.yaml:8 (content regex) || os: a dependency-extras fact from the ecosystem dependency sources
+    diff: {"input": "setup.cfg install_requires = sqlalchemy[asyncio]>=2.1 and app/db.py imports sqlalchemy.ext.asyncio", "answers": ["the pack sees the extra, the rule's shell (pyproject/requirements only) reports it missing"]}
+    F DUP defect python/sqlalchemy/rules/asyncio-extra.yaml:9 others 1 inp The asyncio pack detects the extra in pyproject/requirements/setup.cfg/setup.py/Pipfile; the rule's 
+    F DR8 smell python/sqlalchemy/rules/asyncio-extra.yaml:9 others 1 - Dependency extras are not facts: the pack detects sqlalchemy[asyncio] with a content regex and the r
+## whether the project type-checks with ty | multi-differ | on= crates/forge-tests/src/fixtures.rs:328 | enf= Harness helper
+  impl: crates/forge-tests/src/fixtures.rs:328[ow] crates/forge-tests/src/uv.rs:88[co] crates/forge-tests/tests/forge/s06_tools/config.rs:134[co] crates/forge-tests/tests/forge/s06_tools/config.rs:17[co] crates/forge-tests/tests/forge/s06_tools/config.rs:180[co] crates/forge-tests/tests/forge/s06_tools/config.rs:295[co] crates/forge-tests/tests/forge/s06_tools/provisioning.rs:22[co] crates/forge-tests/tests/forge/s06_tools/provisioning.rs:418[lo] crates/forge-tests/tests/forge/s06_tools/resolution.rs:441[lo] crates/forge-tests/tests/forge/s06_tools/servers.rs:300[co] crates/forge-tests/tests/forge/s08
+  M fam/g10:M63 | on: crates/forge-tests/src/fixtures.rs:328 ty_rule || os: forge-tests harness (crates/forge-tests/src): fixtures::ty_project
+  M fam/g11:M65 | on: none || os: a fact python.type-checker
+  M fam/g11:M106 | on: two rules || os: typescript/typecheck and vue/typecheck (different tools)
+  M fam/g11:M161 | on: crates/forge-tests/src/uv.rs:88 six_project + fixtures.rs:328 ty_rule || os: crates/forge-tests/src/uv.rs
+    diff: {"input": "same shape; ty rule JSON typed 4 times in config.rs", "answers": []}
+    diff: {"input": "ty declared only as a dependency", "answers": ["rules ty/typecheck active, ty not exposed (expose.when lacks the dep branch)"]}
+    diff: {"input": "tsc vs vue-tsc", "answers": ["legit", "a Vue project runs both"]}
+    diff: {"input": "same shape built 3-4 times inline", "answers": []}
+    F DUP drift python/rules/ty.yaml:4 others 3 - The ty-usage condition (dep ty, ty.toml, [tool.ty]) is repeated in two rules, negated within the typ
+    F DUP smell crates/forge-tests/tests/forge/s06_tools/servers.rs:300 others 3 - served_project, ty_project, s08_45 inline and uv::six_project each build the same shape: pack t with
+## whether the project uses ruff | no-owner | on= none | enf= Fact; CI check for repeated `any:` blocks
+  impl: python/rules/format.yaml:3[lo] python/rules/lint.yaml:6[lo] python/rules/no-ruff-overlap.yaml:9[lo] python/setups/ruff-config/setup.yaml:9[lo] python/tools/ruff.yaml:303[lo]
+  M fam/g11:M64 | on: none (copied any-blocks) || os: a fact python.linter (or a pack python/ruff) in packs/python
+    diff: {"input": "ruff declared only in .pre-commit-config.yaml", "answers": ["lint/no-ruff-overlap active, ruff not exposed on the agent's PATH (expose.when lacks dep and pre-commit branches)"]}
+    F DUP drift python/rules/lint.yaml:6 others 3 inp The 'project uses ruff' condition (ruff.toml/.ruff.toml, [tool.ruff], dep ruff, ruff-pre-commit hook
+## write without where | multi-differ | on= none | enf= Shared utils
+  impl: typescript/drizzle/rules/write-with-where.yaml:0[ow] typescript/kysely/rules/write-with-where.yaml:0[ow] typescript/prisma/rules/no-unscoped-bulk-write.yaml:0[ow]
+  M fam/g11:M91 | on: none || os: one util
+    diff: {"input": "chain-without-where block copied; identical today", "answers": []}
+    F DUP smell typescript/drizzle/rules/write-with-where.yaml others 1 inp Chain-without-where block copied.

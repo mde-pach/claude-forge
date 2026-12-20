@@ -1,0 +1,1355 @@
+#### packs/typescript/knip/tools/knip.yaml
+1 # knip, the project's own (§16). What changed between its releases, for what Forge asks of it
+2 # (typescript/knip/unused: `knip --reporter codeclimate --no-progress`, read as one
+3 # JSON array of issues on stdout: `check_name`, `description`, `location.path`, the line in
+4 # `location.positions.begin.line` or `location.lines.begin` (0: none), and `severity`, `major`
+5 # for an issue type the project's `rules` set to error and `minor` for warn):
+6 #
+7 # - 5.46.0 added the codeclimate reporter (dist/reporters/codeclimate.js is new in 5.46.0;
+8 #   verified: 5.45.0 exits 2, `ERROR: Error loading codeclimate`). Before it the run cannot
+9 #   report severities in a form Forge reads (the json reporter has none), so the range before
+10 #   5.46.0 cannot. 5.0.0 is the oldest release this adapter names.
+11 # - 6.0.0 prefixes each description with the issue (`Unused export: sub`, 5.x: `sub`) and adds
+12 #   `positions.end`; `check_name`, `location`, `severity` are unchanged (verified 5.46.0, 6.0.0,
+13 #   6.45.1). Forge compares the descriptions of two runs of one release only.
+14 # - Exit 0 clean, 1 issues of error severity, 2 a configuration it cannot load (`ERROR: Error
+15 #   loading ...`). A usage error exits 1 too, with `Unknown option '--x'` before the help.
+17 description: knip, the project's own
+18 source:
+19   - project
+20 packages: {npm: "knip"}
+21 versions:
+22   verified: "6.45.1"
+23   ranges:
+24     - from: "5.0.0"
+25       to: "5.46.0"
+26       source: "knip 5.46.0 dist/reporters/codeclimate.js (the codeclimate reporter is new; 5.45.0 cannot load it)"
+27       ops:
+28         "unused":
+29     - from: "5.46.0"
+30       source: "knip 5.46.0 dist/reporters/codeclimate.js (severity major/minor from the issue type's rule); 6.0.0 prefixes descriptions"
+31       ops:
+32         "unused": [--reporter, codeclimate, --no-progress]
+33 operations:
+34   "unused": {rest: true}
+35 usage: {exit: [1], pattern: "^Unknown option '"}
+36 errors: {stream: stderr}
+37 read:
+38   unused:
+39     files: none
+40     exit: {ok: [0, 1]}
+41     fails: "not checked: knip could not run (exit {status}: {why})"
+42     format: json
+43     json:
+44       items: "*"
+45       fields:
+46         path: location.path
+47         line: [location.positions.begin.line, location.lines.begin]
+48         check: check_name
+49         description: description
+50         level: severity
+51     severity: {error: [major, critical, blocker], advice: [minor]}
+52     base: {tree: true}
+53     attribute:
+54       key: "{check}\t{description}"
+55       rerun: true
+56     lines:
+57       # knip 6 names the issue in its description (`Unused export: sub`), knip 5 does not (`sub`)
+58       - {on: "{description}", pattern: ': ', role: adds, sets: {what: "{description}"}}
+59       - {on: "", pattern: '', role: adds, sets: {what: "{check}: {description}"}}
+60       - on: "{check}"
+61         pattern: '(?i)^unused files?'
+62         says: "{what} (knip, as the project configures it): nothing imports it: use it where the request needs it, otherwise delete it. If something uses it 
+63       - on: "{check}"
+64         pattern: '(?i)^unused.*dependenc'
+65         says: "{what} (knip, as the project configures it): nothing uses it: remove it from package.json, or use it. If something uses it in a way knip canno
+66       - on: "{check}"
+67         pattern: '(?i)^unlisted'
+68         says: "{what} (knip, as the project configures it): add it to package.json. If something uses it in a way knip cannot see, ask the user."
+69       - on: "{check}"
+70         pattern: '(?i)^unresolved'
+71         says: "{what} (knip, as the project configures it): fix the import so it resolves. If something uses it in a way knip cannot see, ask the user."
+72       - on: "{check}"
+73         pattern: '(?i)^duplicate'
+74         says: "{what} (knip, as the project configures it): export it once. If something uses it in a way knip cannot see, ask the user."
+75       - on: "{check}"
+76         pattern: '(?i)^unused'
+77         says: "{what} (knip, as the project configures it): nothing uses it: use it where the request needs it, otherwise remove it (or its export). If somet
+78       - on: "{check}"
+79         pattern: ''
+80         says: "{what} (knip, as the project configures it): fix it. If something uses it in a way knip cannot see, ask the user."
+#### packs/typescript/kysely/pack.yaml
+1 description: Kysely query builder (raw SQL, whole-table writes).
+2 when:
+3   dep: {ecosystem: npm, name: kysely}
+4 norms:
+5   - text: |
+6       Kysely: values reach SQL through the sql`...` tag, which binds them, and names through `sql.ref()` / `sql.id()` / `sql.table()`; `sql.raw()` and `sql.li
+7   - text: |
+8       `deleteFrom()` and `updateTable()` chains have a `where…()` before `execute()`.
+#### packs/typescript/kysely/rules/no-query-in-loop.yaml
+1 description: "A Kysely query's execute() / executeTakeFirst() / executeTakeFirstOrThrow() is not awaited inside a loop body (for, for…of, for…in, while, do) o
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         pattern: "await $B.$E()"
+8         any:
+9           - inside: {stopBy: end, field: body, any: [kind: for_statement, kind: for_in_statement, kind: while_statement, kind: do_statement]}
+10           - inside:
+11               stopBy: end
+12               any: [kind: arrow_function, kind: function_expression]
+13               inside: {kind: arguments, inside: {kind: call_expression, has: {field: function, kind: member_expression, has: {field: property, regex: "^(map|
+14       constraints:
+15         E: {regex: "^(execute|executeTakeFirst|executeTakeFirstOrThrow)$"}
+16     # the query builder is Kysely's, by its type (§15.1)
+17       where:
+18         B: {type: {package: kysely}}
+19 tests:
+20   match:
+21     - files:
+23     - files:
+25   no_match:
+26     - files:
+28     - files:
+30   deps: [{ecosystem: npm, name: kysely, version: "0.29.6"}]
+#### packs/typescript/kysely/rules/no-sql-raw.yaml
+1 description: "No Kysely sql.raw() / sql.lit() built from a template with ${} or a concatenation, directly or through a variable declared from one in the same 
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - pattern: $CALL
+9           - has: {field: function, kind: member_expression, has: {field: property, regex: "^(raw|lit)$"}}
+10           - has:
+11               field: arguments
+12               has:
+13                 nthChild: 1
+14                 any:
+15                   - {kind: template_string, has: {kind: template_substitution}}
+16                   - {kind: binary_expression, regex: "\\+"}
+17                   - all:
+18                       - {kind: identifier, pattern: $Q}
+19                       - inside:
+20                           stopBy: end
+21                           any: [kind: statement_block, kind: program]
+22                           has:
+23                             stopBy: end
+24                             kind: variable_declarator
+25                             all:
+26                               - has: {field: name, pattern: $Q}
+27                               - has: {field: value, any: [{kind: template_string, has: {kind: template_substitution}}, {kind: binary_expression, regex: "\\+"
+28     # Kysely's sql.raw() and sql.lit() by what they return, under any import name
+29       where:
+30         CALL: {type: {package: kysely, name: RawBuilder}}
+31 tests:
+32   match:
+33     - files:
+35     - files:
+37   no_match:
+38     - files:
+40     - files:
+42     - files:
+44   deps: [{ecosystem: npm, name: kysely, version: "0.29.6"}]
+#### packs/typescript/kysely/rules/write-with-where.yaml
+1 description: "A Kysely deleteFrom(table) / updateTable(table) chain executed with execute*() has a where…(); without it the whole table is deleted or updated.
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: call_expression
+8         any:
+9           - pattern: $DB.deleteFrom($T)
+10           - pattern: $DB.updateTable($T)
+11         all:
+12         # executed in the same method chain (a builder kept in a variable is not followed)
+13           - inside:
+14               kind: member_expression
+15               has: {field: property, regex: "^execute(TakeFirst|TakeFirstOrThrow)?$"}
+16               stopBy:
+17                 not: {any: [kind: member_expression, kind: call_expression]}
+18           - not:
+19               inside:
+20                 kind: member_expression
+21                 has: {field: property, regex: "^where"}
+22                 stopBy:
+23                   not: {any: [kind: member_expression, kind: call_expression]}
+24       where:
+25         DB: {type: {package: kysely, name: [Kysely, Transaction]}}
+26 tests:
+27   match:
+28     - files:
+30     - files:
+32   no_match:
+33     - files:
+35     - files:
+37     - files:
+39   deps: [{ecosystem: npm, name: kysely, version: "0.29.6"}]
+#### packs/typescript/langchain/pack.yaml
+1 description: LangChain.js (legacy chains and agents).
+2 when:
+3   dep: {ecosystem: npm, name: [langchain, '@langchain/core', '@langchain/classic']}
+4 norms:
+5   - text: |
+6       LangChain 1: agents are built with `createAgent` from `langchain` (and LangGraph); `LLMChain`, `ConversationChain`, `RetrievalQAChain`, `AgentExecutor` 
+7     when:
+8       dep: {ecosystem: npm, name: langchain, version: '>=1.0.0'}
+9   - text: |
+10       LangChain 1: agents are built with `createAgent` from `langchain` (and LangGraph); `LLMChain`, `ConversationChain`, `RetrievalQAChain`, `AgentExecutor`
+11     when:
+12       dep: {ecosystem: npm, name: '@langchain/core', version: '>=1.0.0'}
+13 migrations:
+14   - name: langchain-1
+15     from: LangChain.js 0.x
+16     to: LangChain.js 1
+17     when:
+18       dep: {ecosystem: npm, name: [langchain, '@langchain/core'], version: "<1.0.0"}
+19     guide: |
+20       LangChain.js 1 needs Node 22.
+21       - Legacy chains and retrievers move to `@langchain/classic`.
+22       - Agents are `createAgent` from `langchain` (not LangGraph's `createReactAgent`); its `prompt` is `systemPrompt`,
+23         and pre- and post-model hooks are middleware.
+24     sources: ["https://docs.langchain.com/oss/javascript/migrate/langchain-v1", "https://docs.langchain.com/oss/javascript/migrate/langgraph-v1"]
+#### packs/typescript/langchain/rules/no-legacy-chains.yaml
+1 description: "No new imports of LLMChain, ConversationChain, RetrievalQAChain, ConversationalRetrievalQAChain, initializeAgentExecutorWithOptions or AgentExec
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: import_specifier
+8         has: {field: name, regex: "^(LLMChain|ConversationChain|RetrievalQAChain|ConversationalRetrievalQAChain|initializeAgentExecutorWithOptions|AgentExecut
+9         inside:
+10           kind: import_statement
+11           stopBy: end
+12           has: {field: source, regex: "^[\"'](@langchain/classic|langchain/(chains|agents))(/[^\"']*)?[\"']$"}
+13 tests:
+14   match:
+15     - files:
+17     - files:
+19   no_match:
+20     - files:
+22     - files:
+24   deps: [{ecosystem: npm, name: langchain, version: 1.6.10}]
+#### packs/typescript/library/pack.yaml
+1 description: An npm library's public exports (deprecations).
+2 when:
+3   library: npm
+4 norms:
+5   - text: |
+6       This project is an npm library: its public API is what the entry points in `package.json` `exports` (and `main`, `module`, `types`) export.
+7   - text: |
+8       An exported name is not removed or renamed outright: it stays exported as a `/** @deprecated Use <new name> */` alias; removing it, even in a major vers
+9 code:
+10   - kind: check
+11     name: public-api-ts
+12     runs: [after-edit, turn-end, commit, pull-request]
+13     description: "Names the package's entry points export keep being exported, or carry @deprecated when they became aliases."
+14     roles: [test-files]
+#### packs/typescript/library/rules/deprecation-shim.yaml
+1 description: "A name exported by a package entry point (package.json exports, main, module, types, mapped from dist/ to src/; export * followed through relati
+2 scope: {language: typescript, files: ['**', "!@ts-tests", "!@e2e-tests"]}
+3 enforce:
+4   - run:
+5       phase: lint
+6       whole: {extension: public-api-ts}
+7       when_changed: ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.js", "**/*.mjs", "package.json"]
+8 tests:
+9   match:
+10     - head:
+14       files:
+16     - head:
+20       files:
+23     - head:
+27       files:
+29     - head:
+33       files:
+36   no_match:
+37     - head:
+41       files:
+43     - head:
+47       files:
+50     - head:
+54       files:
+56     - head:
+60       files:
+#### packs/typescript/library/rules/exports-map.yaml
+1 description: A published package (not private) declares its entry points in package.json exports, not only main, module or types; reported where main, module 
+2 scope: {files: ["**/package.json"]}
+3 enforce:
+4   - run:
+5       phase: lint
+6       whole:
+8       files:
+10 tests:
+11   match:
+13     # a file the change touched counts whole, its old findings too (§10.4)
+16   no_match:
+19     # an untouched package's old finding is not the change's
+#### packs/typescript/library/rules/types-condition-first.yaml
+1 # From typescript (TerminalSkills), https://github.com/TerminalSkills/skills/blob/HEAD/skills/typescript/SKILL.md (Apache-2.0)
+2 description: "In package.json exports, a conditions object lists \"types\" first: TypeScript takes the first condition that matches, so a \"types\" after \"im
+3 scope: {files: ["**/package.json"]}
+4 enforce:
+5   - run:
+6       phase: lint
+7       whole:
+9       files:
+11 tests:
+12   match:
+14     # a nested condition: the import branch's own types come after its default
+16   no_match:
+19     # no conditions at all
+#### packs/typescript/localstack/pack.yaml
+1 # A service pack: the JS/TS code talks to AWS services (Testcontainers' localstack module,
+2 # packs/testcontainers/data/compose-services.yaml).
+3 description: The JS/TS code uses AWS services, which LocalStack emulates where the project's Compose files run it, through a client it declares (and the move 
+4 when:
+5   dep: {ecosystem: npm, name: ["@aws-sdk/*", aws-sdk]}
+6 migrations:
+7   - name: aws-sdk-v3
+8     from: AWS SDK for JavaScript v2 (aws-sdk)
+9     to: AWS SDK for JavaScript v3 (@aws-sdk/client-*)
+10     when:
+11       dep: {ecosystem: npm, name: aws-sdk}
+12     guide: |
+13       AWS SDK for JavaScript v2 reached end-of-support on 2025-09-08 and gets no more updates.
+14       Run `npx aws-sdk-js-codemod@latest -t v2-to-v3 PATH...` (add `--dry --print` to preview), then review every changed call.
+15       - One package per service (`@aws-sdk/client-s3`, `@aws-sdk/client-dynamodb`, …); calls return promises, so drop `.promise()`.
+16       - Credentials come from `@aws-sdk/credential-providers` (`fromIni`, `fromTemporaryCredentials`, …).
+17       - S3: `upload()` is `Upload` from `@aws-sdk/lib-storage`, and presigned URLs come from `@aws-sdk/s3-request-presigner`.
+18         `GetObject`'s `Body` is a stream: consume it (`await Body.transformToString()`) or the socket stays busy.
+19       - `DynamoDB.DocumentClient` is `@aws-sdk/lib-dynamodb`. Error fields such as the status code moved under `error.$metadata`.
+20     sources: ["https://docs.aws.amazon.com/sdk-for-javascript/v3/developer-guide/migrating.html", "https://github.com/aws/aws-sdk-js-v3/blob/main/UPGRADING.m
+#### packs/typescript/mariadb/pack.yaml
+1 # A service pack: the JS/TS code talks to MariaDB (Testcontainers' mariadb module,
+2 # packs/testcontainers/data/compose-services.yaml).
+3 description: The JS/TS code uses MariaDB, through a MariaDB or MySQL client, through a client it declares.
+4 when:
+5   dep: {ecosystem: npm, name: [mariadb, mysql, mysql2]}
+#### packs/typescript/mastra/capabilities/mastra-dev-studio.yaml
+1 # Procedure after the mastra skill, https://github.com/TerminalSkills/skills (skills/mastra),
+2 # Apache License 2.0: exercising agents and workflows with the local dev server.
+3 description: Running Mastra agents and workflows locally, through the dev server's API and Studio or a short script, and reading their results.
+4 relevant:
+5   - The task adds or changes a Mastra agent, tool or workflow.
+6   - The task debugs a Mastra agent or workflow that fails or answers wrongly.
+7 deliver: on-demand
+8 text: |
+9   Run what changed and read its result. Agents call their model: the provider's key (`OPENAI_API_KEY`, ...) comes from the project's `.env`.
+11   1. Start the dev server in the background: `npx mastra dev` (or the project's `dev` script). It serves Studio and the API on http://localhost:4111; its log
+12   2. An agent: `curl -s -X POST http://localhost:4111/api/agents/<agent id>/generate -H 'content-type: application/json' -d '{"messages": [{"role": "user", "
+13   3. A workflow: `curl -s -X POST http://localhost:4111/api/workflows/<workflow id>/start-async -H 'content-type: application/json' -d '{"inputData": { ... }
+14   4. Without the server, a script run with `npx tsx`: `const run = await mastra.getWorkflow("<key>").createRun(); const result = await run.start({ inputData 
+15   5. Studio (the same URL in a browser) shows the traces: each model call, tool call and step. Stop the dev server at the end.
+#### packs/typescript/mastra/pack.yaml
+1 description: Mastra agents, tools and workflows.
+2 when:
+3   dep: {ecosystem: npm, name: ['@mastra/core', mastra]}
+#### packs/typescript/mcp/capabilities/sdk-v2-codemod.yaml
+1 # Adapted from typescript-mcp-server-generator, https://github.com/github/awesome-copilot,
+2 # MIT License, Copyright GitHub, Inc.; the codemod is @modelcontextprotocol/codemod.
+3 description: Moving code from the MCP TypeScript SDK 1 to 2 with its codemod, then finishing what it marks.
+4 relevant:
+5   - The task is to upgrade or migrate a project from version 1 to version 2 of the MCP TypeScript SDK.
+6 deliver: on-demand
+7 when:
+8   dep: {ecosystem: npm, name: '@modelcontextprotocol/sdk', version: <2.0.0}
+9 text: |
+10   1. Start from a clean working tree, so the codemod's changes are the whole diff.
+11   2. Run `npx @modelcontextprotocol/codemod@latest v1-to-v2 .`. It rewrites imports to the v2 packages, renamed symbols (`McpError` to `ProtocolError`, …), `
+12   3. Read `git diff`, then find what it could not rewrite: `grep -rn '@mcp-codemod-error' .`. Each marker says what changed; fix each by hand, following the 
+13   4. Update `package.json` to the v2 packages it reported, install, type-check and run the tests.
+15   After the codemod or tool finishes, search the repository again for every old API, import and option it targets. The upgrade is done when none remain excep
+#### packs/typescript/mcp/pack.yaml
+1 description: Model Context Protocol servers (TypeScript SDK).
+2 when:
+3   dep: {ecosystem: npm, name: ['@modelcontextprotocol/sdk', '@modelcontextprotocol/server']}
+4 norms:
+5   - text: |
+6       MCP: a server on the stdio transport writes only JSON-RPC to stdout; logs go to stderr (`console.error`), and a file importing `StdioServerTransport` ha
+7 migrations:
+8   - name: mcp-sdk-2
+9     from: MCP TypeScript SDK 1 (@modelcontextprotocol/sdk)
+10     to: MCP TypeScript SDK 2 (@modelcontextprotocol/server, /client)
+11     when:
+12       dep: {ecosystem: npm, name: '@modelcontextprotocol/sdk'}
+13     guide: |
+14       Run `npx @modelcontextprotocol/codemod@latest v1-to-v2 .` on a clean tree. Then fix each `@mcp-codemod-error` marker
+15       (`grep -rn '@mcp-codemod-error' .`) and run your formatter. v2 needs Node 20.
+16       - The codemod rewrites imports to `@modelcontextprotocol/server`/`client`/`core`, renames (`McpError` → `ProtocolError`, …)
+17         and `.tool()`/`.prompt()`/`.resource()` → `registerTool`/`registerPrompt`/`registerResource`.
+18       - v2 needs zod ^4.2.0. A zod 3 range type-checks but fails at runtime: bump the declared range, not just the install.
+19       - `SSEServerTransport` is removed. Move to Streamable HTTP (`@modelcontextprotocol/server-legacy/sse` is a temporary bridge).
+20       - Framework adapters (`@modelcontextprotocol/express`, `hono`, `fastify`) take the framework as a peer: install it yourself.
+21         In a monorepo, each member declares the v2 packages its own sources import.
+22     sources: ["https://ts.sdk.modelcontextprotocol.io/v2/migration/upgrade-to-v2"]
+#### packs/typescript/mcp/rules/no-new-v1-sdk.yaml
+1 description: "A package that starts using the MCP TypeScript SDK depends on the v2 packages (@modelcontextprotocol/server, @modelcontextprotocol/client), not 
+2 scope: {files: ["**/package.json"]}
+3 enforce:
+4   - keys:
+5       files: [file: "**/package.json"]
+6       absent: empty
+7       assert:
+8         - key: '{dependencies,devDependencies,optionalDependencies,peerDependencies}'
+9           op: no-new-entries
+10           matching: ^@modelcontextprotocol/sdk$
+11           says: "{1} adds @modelcontextprotocol/sdk (v1)"
+12 tests:
+13   match:
+17   no_match:
+#### packs/typescript/mcp/rules/stdio-no-stdout.yaml
+1 description: "A file that imports StdioServerTransport (@modelcontextprotocol/sdk/server/stdio.js or @modelcontextprotocol/server) writes nothing to stdout: n
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         has: {field: function, regex: "^(console\\.(log|info|debug)|process\\.stdout\\.write)$"}
+8         inside:
+9           kind: program
+10           stopBy: end
+11           has:
+12             kind: import_statement
+13             all:
+14               - has: {field: source, regex: "^[\"'](@modelcontextprotocol/sdk/server/stdio(\\.js)?|@modelcontextprotocol/server)[\"']$"}
+15               - has: {stopBy: end, kind: import_specifier, has: {field: name, regex: "^StdioServerTransport$"}}
+16 tests:
+17   match:
+18     - files:
+20     - files:
+22   no_match:
+23     - files:
+25     - files:
+27   deps: [{ecosystem: npm, name: '@modelcontextprotocol/sdk', version: 1.32.2}]
+#### packs/typescript/memcached/pack.yaml
+1 # A service pack: the JS/TS code talks to Memcached (Testcontainers' memcached module,
+2 # packs/testcontainers/data/compose-services.yaml).
+3 description: The JS/TS code uses Memcached, through a client it declares.
+4 when:
+5   dep: {ecosystem: npm, name: [memjs, memcached]}
+#### packs/typescript/mikro-orm/commands/mikro-orm.yaml
+1 aliases: [mikro-orm-esm]
+2 options:
+3   value: [-d, --dataSource, --config]
+#### packs/typescript/mikro-orm/pack.yaml
+1 description: MikroORM configuration and schema commands.
+2 when:
+3   dep: {ecosystem: npm, name: '@mikro-orm/core'}
+4 norms:
+5   - text: |
+6       MikroORM: each request works in its own context (`RequestContext` middleware or `em.fork()`); `allowGlobalContext: true` is set only in tests.
+7   - text: |
+8       Schema changes go through migrations (`migration:create`, `migration:up`); `schema:drop --run`, `schema:fresh --run`, `schema:update --run` and `migrati
+9 migrations:
+10   - name: mikro-orm-6
+11     from: MikroORM 5
+12     to: MikroORM 6
+13     when:
+14       dep: {ecosystem: npm, name: '@mikro-orm/core', version: "<6.0.0-0"}
+15     guide: |
+16       MikroORM 6 needs Node 18.12 and TypeScript 5.0. Upgrade one major at a time, then continue to 7.
+17       - Data: on PostgreSQL a `Date` property without `length` now maps to `timestamptz` (microseconds), where 5 used precision 0.
+18         Keep 5's columns with `@Property({ length: 0 })`, or review the migration that `migration:create` generates.
+19       - Data: `bigint` columns map to a native `BigInt` by default; `DateType` (a `date` column) maps to a string, not a `Date`.
+20       - The `type` option is removed: use `defineConfig` or `MikroORM` from the driver package (`@mikro-orm/postgresql`, …).
+21         Migrator, Seeder and EntityGenerator are registered under `extensions`.
+22       - `persistAndFlush`/`removeAndFlush`/`flush` are gone from repositories: use the `EntityManager`.
+23         Raw SQL fragments need `raw()` or `sql` (`expr`, `em.raw`, `qb.raw` are removed).
+24       - `toObject()`/`toJSON()` serialize only what the populate and `fields` hints loaded.
+25         `.env` files are no longer loaded automatically.
+26     sources: ["https://mikro-orm.io/docs/upgrading-v5-to-v6"]
+27   - name: mikro-orm-7
+28     from: MikroORM 6
+29     to: MikroORM 7
+30     when:
+31       dep: {ecosystem: npm, name: '@mikro-orm/core', version: ">=6.0.0 <7.0.0-0"}
+32     guide: |
+33       MikroORM 7 is native ESM and needs Node 22.17, TypeScript 5.8, and `moduleResolution` `node20`, `nodenext` or `bundler`.
+34       - Data: `forceUtcTimezone` is now on for every SQL driver. Datetime columns without a timezone (MySQL/MSSQL `datetime`,
+35         PostgreSQL `timestamp`) are read and written as UTC. If existing rows hold local time, set `forceUtcTimezone: false`
+36         or migrate the data before deploying.
+37       - Schema: FK `deleteRule`/`updateRule` are no longer inferred from `cascade`. Set them on the relation or under
+38         `schemaGenerator.defaultDeleteRule`/`defaultUpdateRule`, or the next generated migration changes your FKs.
+39       - Decorators come from `@mikro-orm/decorators/legacy` (or `/es`). `ReflectMetadataProvider` is no longer the default.
+40       - knex is replaced by kysely: `@mikro-orm/knex` is `@mikro-orm/sql`, and `em.getKnex()` is `em.getKysely()`.
+41         `persistAndFlush` is `em.persist(e).flush()`, and a QueryBuilder is run with `execute()`/`getResult()`, not awaited.
+42       - The CLI loads TypeScript with swc, tsx, oxc, jiti or tsimp, not ts-node. `useTsNode` is `preferTs`, and `mikro-orm-esm` is removed.
+43     sources: ["https://mikro-orm.io/docs/upgrading-v6-to-v7"]
+#### packs/typescript/mikro-orm/policies/schema-guard.yaml
+1 description: Claude asks before mikro-orm schema:drop --run or schema:fresh --run (also -r, and the mikro-orm-esm bin); they wipe the database schema, and the
+2 review: "Does this command reach a local, disposable development database (not a shared, staging or production one), and does the user's request call for wipi
+3 guards:
+4   - decision: ask
+5     command: {name: [mikro-orm, mikro-orm-esm], sub: ['schema:drop|schema:fresh'], flags_any: [--run, -r]}
+6 tests:
+7   match: ["npx mikro-orm schema:drop --run", "npx mikro-orm-esm schema:fresh -r --seed", "bunx mikro-orm schema:fresh --run && bun dev"]
+8   no_match: ["npx mikro-orm schema:drop --dump", "npx mikro-orm schema:update --run", "npx mikro-orm migration:up", "npx mikro-orm schema:fresh --dump; echo -
+#### packs/typescript/mikro-orm/policies/schema-update.yaml
+1 description: mikro-orm schema:update --run (changes the schema without a migration) and migration:fresh (drops the database and reruns every migration) need c
+2 guards:
+3   - decision: ask
+4     command:
+5       - {name: [mikro-orm, mikro-orm-esm], sub: ['schema:update'], flags_any: [--run, -r]}
+6       - {name: [mikro-orm, mikro-orm-esm], sub: ['migration:fresh']}
+7 tests:
+8   match: ["npx mikro-orm schema:update --run", "npx mikro-orm-esm schema:update -r --safe", "npx mikro-orm migration:fresh --seed"]
+9   no_match: ["npx mikro-orm schema:update --dump", "npx mikro-orm migration:up", "npx mikro-orm migration:create"]
+#### packs/typescript/mikro-orm/rules/migration-present.yaml
+1 description: "Entity changes come with a migration: once the migrations have run on the local database (mikro-orm migration:up), mikro-orm migration:check fin
+2 scope: {language: typescript}
+3 when:
+4   facts: {db.host: local}
+5 unmet: no local database
+6 enforce:
+7   - run:
+8       phase: migration
+9       whole:
+10         shell: '{op:mikro-orm/migrate} && {op:mikro-orm/migrations-check}'
+11       timeout: 180
+12 tools: [mikro-orm]
+#### packs/typescript/mikro-orm/rules/no-global-context.yaml
+1 description: "No allowGlobalContext: true in the options of MikroORM.init(…), new MikroORM(…) or defineConfig(…) (bindings imported from @mikro-orm/*) outside
+2 scope: {language: typescript, files: ['**', "!**/*.test.*", "!**/*.spec.*", "!**/__tests__/**", "!e2e/**"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: pair
+7         all:
+8           - has: {field: key, regex: "^[\"']?allowGlobalContext[\"']?$"}
+9           - has: {field: value, kind: "true"}
+10           - inside:
+11               kind: object
+12               stopBy: neighbor
+13               inside:
+14                 kind: arguments
+15                 stopBy: neighbor
+16                 inside:
+17                   any:
+18                     - {kind: call_expression, has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $B}, has: {field: property,
+19                     - {kind: new_expression, has: {field: constructor, pattern: $B}}
+20                     - {kind: call_expression, has: {field: function, kind: identifier, pattern: $B}}
+21           - inside:
+22               kind: program
+23               stopBy: end
+24               has:
+25                 kind: import_statement
+26                 all:
+27                   - has: {field: source, regex: "^[\"']@mikro-orm/[^\"']+[\"']$"}
+28                   - has:
+29                       stopBy: end
+30                       kind: import_specifier
+31                       any:
+32                         - all: [has: {field: name, regex: "^(MikroORM|defineConfig)$"}, has: {field: alias, pattern: $B}]
+33                         - all: [has: {field: name, regex: "^(MikroORM|defineConfig)$", pattern: $B}, not: {has: {field: alias, kind: identifier}}]
+34 tests:
+35   match:
+36     - files:
+38     - files:
+40   no_match:
+41     - files:
+43     - files:
+45   deps: [{ecosystem: npm, name: '@mikro-orm/core', version: 7.2.13}]
+46 tools: [mikro-orm]
+#### packs/typescript/mikro-orm/tools/mikro-orm.yaml
+1 # mikro-orm (@mikro-orm/cli, binary `mikro-orm`), the project's own (§16). What Forge asks of
+2 # it (typescript/mikro-orm/migration-present): `mikro-orm migration:up` then
+3 # `mikro-orm migration:check` on the local database.
+4 #
+5 # - `migration:check` reaches the CLI in 5.7.11 (CHANGELOG.md, 5.7.11, Bug Fixes: "**cli:**
+6 #   expose missing `migration:check` command (#4388)"). 5.6.5 had added the check (CHANGELOG.md
+7 #   5.6.5: "**cli:** add check for migrations command (#3923)") but the CLI did not register
+8 #   it: verified, 5.6.5 and 5.7.10 exit 1 `Unknown argument: migration:check`; 5.7.11 runs it.
+9 # - The oldest covered release is 5.0.0: 5 is the oldest major still in use, and
+10 #   `migration:up` runs the same from 5.6.4 to 7.2.5 (verified); 4.x is not covered.
+11 # - Exit statuses of `migration:check`: 0 `No changes required, schema is up-to-date`, 1
+12 #   `Changes detected. Please create migration to update schema.` (5.7.11, 5.9.8, 6.6.17,
+13 #   7.2.5). Unchanged through 6.x and 7.x for these two commands (7.0.0 / 6.6.9: "skip
+14 #   snapshot write on `migration:up`", 7.0.9: "skip database connection in checkSchema()
+15 #   when snapshot exists": no change to the invocation).
+16 # - Usage errors are yargs' (strict): exit 1 (as changes detected), the command's help, then
+17 #   `Unknown arguments: <names>` (or `Unknown argument: <name>`) as the last line.
+19 description: MikroORM's CLI, the project's own
+20 source:
+21   - project
+22 packages: {npm: '@mikro-orm/cli'}
+23 versions:
+24   verified: "7.2.5"
+25   ranges:
+26     - from: "5.0.0"
+27       to: "5.7.11"
+28       source: "CHANGELOG.md 5.7.11: cli: expose missing `migration:check` command (#4388)"
+29       ops:
+30         "migrate": [migration:up]
+31         "migrations-check":
+32     - from: "5.7.11"
+33       source: "CHANGELOG.md 5.7.11: cli: expose missing `migration:check` command (#4388)"
+34       ops:
+35         "migrate": [migration:up]
+36         "migrations-check": [migration:check]
+37 operations:
+38   "migrate": {rest: true}
+39   "migrations-check": {rest: true}
+40 usage: {exit: [1], pattern: "^Unknown arguments?: "}
+41 errors: {stream: stderr}
+#### packs/typescript/minio/pack.yaml
+1 # A service pack: the JS/TS code talks to MinIO (Testcontainers' minio module,
+2 # packs/testcontainers/data/compose-services.yaml).
+3 description: The JS/TS code uses MinIO, through MinIO's client, through a client it declares.
+4 when:
+5   dep: {ecosystem: npm, name: [minio]}
+#### packs/typescript/mongodb/pack.yaml
+1 # A service pack: the JS/TS code talks to MongoDB (Testcontainers' mongodb module,
+2 # packs/testcontainers/data/compose-services.yaml).
+3 description: The JS/TS code uses MongoDB, through a driver or an ODM, through a client it declares.
+4 when:
+5   dep: {ecosystem: npm, name: [mongodb, mongoose, "@typegoose/typegoose"]}
+#### packs/typescript/mongoose/capabilities/query-plan.yaml
+1 # Adapted from mongodb-query-optimizer, https://github.com/mongodb/agent-skills (skills/mongodb-query-optimizer),
+2 # Apache License 2.0: with mongosh and Mongoose instead of the MongoDB MCP server.
+3 description: Reading how MongoDB runs a query (its plan, the index used, keys and documents examined) with explain.
+4 relevant:
+5   - The task is to make a MongoDB query faster or to find why it is slow.
+6   - The task adds or changes a MongoDB index.
+7 deliver: on-demand
+8 text: |
+9   On a development database with realistic data:
+11   1. See the collection's indexes: `mongosh "<uri>" --eval 'db.<collection>.getIndexes()'`.
+12   2. Explain the query as the code sends it (same filter, sort, projection): `mongosh "<uri>" --eval 'db.<collection>.find(<filter>).sort(<sort>).explain("ex
+13   3. Read `queryPlanner.winningPlan`: `COLLSCAN` is a full scan, `IXSCAN` names the index, a `SORT` stage sorts in memory. Compare `executionStats.totalKeysE
+14   4. Add or change the index in the schema (`schema.index(...)`), create it on the development database, rerun the same explain, and report both.
+#### packs/typescript/mongoose/pack.yaml
+1 description: Mongoose models and queries (operator injection, server-side JavaScript).
+2 when:
+3   dep: {ecosystem: npm, name: mongoose}
+4 norms:
+5   - text: |
+6       Mongoose: request input (`req.body`, `req.query`, `req.params`) is validated or passed through `sanitizeFilter()` before it reaches a filter or update; 
+7   - text: |
+8       No `$where` (server-side JavaScript); use query operators or `$expr`.
+9   - text: |
+10       Mongoose 9: an update pipeline (an array) needs `{ updatePipeline: true }` on the call or `mongoose.set("updatePipeline", true)`.
+11     when:
+12       dep: {ecosystem: npm, name: mongoose, version: '>=9.0.0'}
+13 migrations:
+14   # one major at a time, as the guides ask (each starts from the previous major)
+15   - name: mongoose-7
+16     from: Mongoose 6 or older
+17     to: Mongoose 7
+18     when:
+19       dep: {ecosystem: npm, name: mongoose, version: "<7.0.0"}
+20     guide: |
+21       Mongoose 6 is out of maintenance on 2027-02-01 (5 already is); from 5, move to 6 first with its guide.
+22       - Callbacks are removed from every API: await the promises.
+23       - `remove()` and `update()` are removed: `deleteOne()`/`deleteMany()` and `updateOne()`/`updateMany()`.
+24       - `strictQuery` is false by default; `mapReduce` and custom promise libraries are removed; ObjectId needs `new`.
+25     sources: ["https://mongoosejs.com/docs/migrating_to_7.html", "https://mongoosejs.com/docs/version-support.html"]
+26   - name: mongoose-8
+27     from: Mongoose 7
+28     to: Mongoose 8
+29     when:
+30       dep: {ecosystem: npm, name: mongoose, version: ">=7.0.0 <8.0.0"}
+31     guide: |
+32       Mongoose 8 runs on MongoDB Node driver 6: read the driver's 6.0 release notes too.
+33       - `findOneAndRemove()` and `count()` are removed: `findOneAndDelete()` and `countDocuments()`.
+34       - The `rawResult` option of `findOneAndUpdate()` is removed (`includeResultMetadata`).
+35       - `Document.prototype.deleteOne()` returns a query; `null` is valid for non-required string enums.
+36     sources: ["https://mongoosejs.com/docs/migrating_to_8.html"]
+37   - name: mongoose-9
+38     from: Mongoose 8
+39     to: Mongoose 9
+40     when:
+41       dep: {ecosystem: npm, name: mongoose, version: ">=8.0.0 <9.0.0"}
+42     guide: |
+43       Mongoose 9 needs Node 20.19.
+44       - Pre middleware gets no `next()`: make it async (or return a promise).
+45       - Update pipelines (an array update) throw unless the call sets `updatePipeline: true`.
+46       - `new` and `returnOriginal` are deprecated for `returnDocument: "after"`; the index `background` option is gone.
+47       - UUIDs are `bson.UUID` objects; TypeScript's `FilterQuery` is `QueryFilter`.
+48     sources: ["https://mongoosejs.com/docs/migrating_to_9.html"]
+#### packs/typescript/mongoose/rules/no-query-in-loop.yaml
+1 description: "A Mongoose query or aggregation (Model.find, findOne, findById, countDocuments, updateOne, aggregate, …) is not awaited inside a loop body (for,
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         pattern: "await $Q"
+8         any:
+9           - inside: {stopBy: end, field: body, any: [kind: for_statement, kind: for_in_statement, kind: while_statement, kind: do_statement]}
+10           - inside:
+11               stopBy: end
+12               any: [kind: arrow_function, kind: function_expression]
+13               inside: {kind: arguments, inside: {kind: call_expression, has: {field: function, kind: member_expression, has: {field: property, regex: "^(map|
+14     # the awaited value is a Mongoose Query or Aggregate, by its type (§15.1): find()'s
+15     # QueryWithHelpers is an alias of an intersection with Query
+16       where:
+17         Q: {type: {package: mongoose, name: [Query, Aggregate]}}
+18 tests:
+19   match:
+20     - files:
+22     - files:
+24   no_match:
+25     - files:
+27     - files:
+29   deps: [{ecosystem: npm, name: mongoose, version: "9.11.1"}]
+#### packs/typescript/mongoose/rules/no-request-filter.yaml
+1 description: "A request's body, query or params (Express or Fastify) is not passed whole as the filter or update of a Mongoose find / findOne / findOneAndUpda
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - has:
+9               field: function
+10               kind: member_expression
+11               all:
+12                 - has: {field: object, pattern: $M}
+13                 - has: {field: property, regex: "^(find|findOne|findOneAndUpdate|findOneAndDelete|findOneAndReplace|updateOne|updateMany|deleteOne|deleteMany
+14           - has:
+15               field: arguments
+16               has:
+17                 any: [nthChild: 1, nthChild: 2]
+18                 kind: member_expression
+19                 all:
+20                   - has: {field: object, pattern: $R}
+21                   - has: {field: property, regex: "^(body|query|params)$"}
+22       where:
+23         M: {type: {package: mongoose, name: [Model, Query]}}
+24         R: {type: {package: [express-serve-static-core, express, fastify], name: [Request, FastifyRequest]}}
+25 tests:
+26   match:
+27     - files:
+29     - files:
+31   no_match:
+32     - files:
+34     - files:
+36     - files:
+38   deps: [{ecosystem: npm, name: mongoose, version: "9.11.1"}, {ecosystem: npm, name: "@types/express", version: "5.0.6"}, {ecosystem: npm, name: fastify, ver
+#### packs/typescript/mongoose/rules/no-where-operator.yaml
+1 description: "No $where in a query passed to a Mongoose model or query, and no .$where(): it runs JavaScript on the database server (injection, denial of serv
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any:
+7           - kind: pair
+8             has: {field: key, regex: "^[\"']?\\$where[\"']?$"}
+9             inside:
+10               kind: arguments
+11               stopBy: end
+12               inside:
+13                 kind: call_expression
+14                 stopBy: neighbor
+15                 has: {field: function, kind: member_expression, has: {field: object, pattern: $M}}
+16           - kind: call_expression
+17             has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $M}, has: {field: property, regex: "^\\$where$"}]}
+18       where:
+19         M: {type: {package: mongoose, name: [Model, Query]}}
+20 tests:
+21   match:
+22     - files:
+24     - files:
+26   no_match:
+27     - files:
+29     - files:
+31   deps: [{ecosystem: npm, name: mongoose, version: "9.11.1"}]
+#### packs/typescript/mongoose/rules/update-pipeline.yaml
+1 description: "Mongoose 9 rejects an update pipeline (an array) in updateOne, updateMany, findOneAndUpdate or findByIdAndUpdate unless the call passes { update
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: call_expression
+8         all:
+9           - has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $M}, has: {field: property, regex: "^(updateOne|updateMany|fin
+10           - has: {field: arguments, has: {nthChild: 2, kind: array}}
+11           - not:
+12               has:
+13                 field: arguments
+14                 has:
+15                   kind: object
+16                   has: {kind: pair, all: [has: {field: key, regex: "^[\"']?updatePipeline[\"']?$"}, has: {field: value, kind: "true"}]}
+17       where:
+18         M: {type: {package: mongoose, name: [Model, Query]}}
+19 when:
+20   dep: {ecosystem: npm, name: mongoose, version: '>=9.0.0'}
+21 tests:
+22   match:
+23     - files:
+25   no_match:
+26     - files:
+28     - files:
+30   deps: [{ecosystem: npm, name: mongoose, version: "9.11.4"}]
+#### packs/typescript/mssql/pack.yaml
+1 # A service pack: the JS/TS code talks to SQL Server (Testcontainers' mssql module,
+2 # packs/testcontainers/data/compose-services.yaml).
+3 description: The JS/TS code uses SQL Server, through a client it declares.
+4 when:
+5   dep: {ecosystem: npm, name: [mssql, tedious]}
+#### packs/typescript/msw/pack.yaml
+1 description: Mock Service Worker (msw) in tests.
+2 when:
+3   dep: {ecosystem: npm, name: msw}
+4 norms:
+5   - text: |
+6       The msw server of the tests starts with `server.listen({ onUnhandledRequest: "error" })`, so a request no handler covers fails the test instead of reach
+7     when:
+8       dep: {ecosystem: npm, name: msw, version: "<3.0.0"}
+9   # MSW 3 renamed the option (its shared options type has onUnhandledFrame only)
+10   - text: |
+11       The msw server of the tests starts with `server.listen({ onUnhandledFrame: "error" })`, so a request no handler covers fails the test instead of reachi
+12     when:
+13       dep: {ecosystem: npm, name: msw, version: ">=3.0.0"}
+14 migrations:
+15   - name: msw-2
+16     from: MSW 1
+17     to: MSW 2
+18     when:
+19       dep: {ecosystem: npm, name: msw, version: "<2.0.0"}
+20     guide: |
+21       The MSW codemods (go.codemod.com/msw-codemods) rewrite most handlers; MSW 2 needs Node 18 at least.
+22       - `rest` is `http`; a resolver returns an `HttpResponse` (no `res` and `ctx`).
+23       - The request body is read with `await request.json()` (or `.text()`), not `req.body`.
+24       - `setupWorker` is imported from `msw/browser`, `setupServer` from `msw/node`.
+25     sources: ["https://mswjs.io/docs/migrations/1.x-to-2.x"]
+26   - name: msw-3
+27     from: MSW 2
+28     to: MSW 3
+29     when:
+30       dep: {ecosystem: npm, name: msw, version: ">=2.0.0 <3.0.0"}
+31     guide: |
+32       The `@mswjs/v3` codemod (codemod registry) does most of it; MSW 3 needs Node 22 at least.
+33       - `onUnhandledRequest` is `onUnhandledFrame` (a function gets `{ frame, defaults }`).
+34       - Handlers are imported from `msw/http`, `msw/graphql` and `msw/ws`.
+35       - `worker.stop()` returns a promise; calling `listen()` twice throws.
+36     sources: ["https://mswjs.io/docs/migrations/2.x-to-3.x"]
+#### packs/typescript/msw/rules/unhandled-error.yaml
+1 description: "An msw server is started with onUnhandledRequest: \"error\" (onUnhandledFrame from MSW 3, or a function deciding it), so a request no handler co
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         pattern: "$S.listen($$$)"
+8         not:
+9           has:
+10             field: arguments
+11             has:
+12               kind: object
+13               has:
+14                 kind: pair
+15                 all:
+16                   - has: {field: key, regex: "^[\"']?onUnhandled(Request|Frame)[\"']?$"}
+17                   - has: {field: value, any: [{kind: string, regex: "^[\"']error[\"']$"}, kind: arrow_function, kind: function_expression]}
+18     # the receiver is msw's Node server, by its type (§15.1)
+19       where:
+20         S: {type: {package: msw, name: [SetupServer, SetupServerCommon]}}
+21 tests:
+22   match:
+23     - files:
+25     - files:
+27   no_match:
+28     - files:
+30     - files:
+32     - files:
+34   deps: [{ecosystem: npm, name: msw, version: "2.15.0"}, {ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+#### packs/typescript/mui/pack.yaml
+1 description: Material UI v4 (@material-ui/*), deprecated (the move to v5, @mui/*).
+2 when:
+3   dep: {ecosystem: npm, name: ['@material-ui/core', '@material-ui/lab', '@material-ui/styles', '@material-ui/icons']}
+4 migrations:
+5   - name: mui-5
+6     from: Material UI 4 (@material-ui/*)
+7     to: Material UI 5 (@mui/*)
+8     when:
+9       dep: {ecosystem: npm, name: ['@material-ui/core', '@material-ui/lab', '@material-ui/styles', '@material-ui/icons']}
+10     guide: |
+11       Material UI v4 has had no active development since September 2021. v5 renames every package from
+12       `@material-ui/*` to `@mui/*` and replaces JSS with Emotion as the default styling engine.
+13       - First, on v4: `@material-ui/core@^4.11.2` with React 17, TypeScript 3.5 or later, and `ThemeProvider` at the
+14         root (also in tests) before any `useStyles`.
+15       - Install `@mui/material @mui/styles` (plus `@mui/lab`, `@mui/icons-material` if used) and
+16         `@emotion/react @emotion/styled`. Date pickers move to `@mui/x-date-pickers`.
+17       - Run `npx @mui/codemod@latest v5.0.0/preset-safe <path>` once per folder. It also removes the old packages.
+18         Run `variant-prop` only if the theme does not already default to `outlined`.
+19       - JSS helpers (`makeStyles`, `withStyles`) keep working through the deprecated `@mui/styles`; move them to
+20         Emotion afterwards (the "migrating from JSS" guide).
+21       - One major at a time: v5, then the later majors' guides.
+22     sources: ["https://mui.com/material-ui/migration/migration-v4/"]
+#### packs/typescript/mysql/pack.yaml
+1 # A service pack: the JS/TS code talks to MySQL (Testcontainers' mysql module,
+2 # packs/testcontainers/data/compose-services.yaml).
+3 description: The JS/TS code uses MySQL, through a client it declares.
+4 when:
+5   dep: {ecosystem: npm, name: [mysql, mysql2]}
+#### packs/typescript/nats/pack.yaml
+1 # A service pack: the JS/TS code talks to NATS (Testcontainers' nats module,
+2 # packs/testcontainers/data/compose-services.yaml).
+3 description: The JS/TS code uses NATS, through a client it declares.
+4 when:
+5   dep: {ecosystem: npm, name: [nats, "@nats-io/transport-node"]}
+6 migrations:
+7   - name: nats-io-transport-node
+8     from: nats (nats.js 2, deprecated)
+9     to: "@nats-io/transport-node"
+10     when:
+11       dep: {ecosystem: npm, name: nats}
+12     guide: |
+13       The `nats` package is deprecated on npm ("Package moved. Use @nats-io/transport-node"). nats.js is now split into packages.
+14       - Replace `nats` with `@nats-io/transport-node`. It has all of nats.js's functionality and re-exports `@nats-io/nats-core`.
+15       - JetStream, KV, object store and services are separate packages: `@nats-io/jetstream`, `@nats-io/kv`, `@nats-io/obj`,
+16         `@nats-io/services`. Call `jetstream(nc)` / `jetstreamManager(nc)`, because `nc.jetstream()` is removed.
+17       - `JSONCodec` and `StringCodec` are removed. Publish a string or `JSON.stringify(...)`, and read with `msg.string()` / `msg.json()`.
+18       - `NatsError` is replaced by specific errors (`RequestError`, `TimeoutError`, …). JetStream `subscribe()`, `fetch()` and `pull()`
+19         are removed in favour of the Consumers API (`get()` a consumer, then `next()`).
+20     sources: ["https://registry.npmjs.org/nats", "https://github.com/nats-io/nats.js/blob/main/migration.md"]
+#### packs/typescript/neo4j/pack.yaml
+1 # A service pack: the JS/TS code talks to Neo4j (Testcontainers' neo4j module,
+2 # packs/testcontainers/data/compose-services.yaml).
+3 description: The JS/TS code uses Neo4j, through a client it declares.
+4 when:
+5   dep: {ecosystem: npm, name: [neo4j-driver]}
+#### packs/typescript/nestjs/pack.yaml
+1 description: NestJS controllers, validation pipes and DTOs.
+2 when:
+3   dep: {ecosystem: npm, name: ['@nestjs/core', '@nestjs/common']}
+4 tool_off:
+5   - tool: biome
+6     code: lint/style/useImportType
+7     reason: "a DTO imported with import type erases design:paramtypes, so ValidationPipe stops validating the body; Biome's own docs advise turning useImportT
+8   # oxlint's rule reports a DTO used only as a decorated parameter's type even with
+9   # emitDecoratorMetadata (verified 1.90.0), unlike typescript-eslint's
+10   - tool: oxlint
+11     code: "typescript(consistent-type-imports)"
+12     reason: "a DTO imported with import type erases design:paramtypes, so ValidationPipe stops validating the body; oxlint reports a DTO used only as a decor
+13 norms:
+14   - text: |
+15       NestJS: the global `ValidationPipe` is created with `whitelist: true` (and `forbidNonWhitelisted: true`), so undeclared body fields never reach a handl
+16   - text: |
+17       `@Body()`, `@Query()` and `@Param()` without a pipe argument are typed with a DTO class (class-validator decorators), not `any`, `unknown`, `object`, i
+18   - text: |
+19       A nested DTO property has `@ValidateNested()` together with `@Type(() => Child)` from class-transformer.
+20   - text: |
+21       Controllers throw `HttpException` subclasses (`NotFoundException`, `BadRequestException`, …), not a plain `Error`.
+22   - text: |
+23       On the Express platform (Nest 11), route paths use path-to-regexp 8 syntax: `*splat` / `{*splat}`, optional segments `{...}`.
+24   - text: |
+25       A DTO used as a `@Body()`, `@Query()` or `@Param()` type is imported as a value, never with `import type` / `{ type X }` (that erases it from the decor
+#### packs/typescript/nestjs/rules/config-get-or-throw.yaml
+1 description: "A secret read from ConfigService (a key naming a secret, password, token, API key or private key) uses getOrThrow(), not get(): get() returns un
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - has:
+9               field: function
+10               kind: member_expression
+11               all:
+12                 - has: {field: property, regex: "^get$"}
+13                 - has: {field: object, pattern: $C}
+14           - has:
+15               field: arguments
+16               has: {nthChild: 1, kind: string, regex: "(?i)(secret|password|passwd|token|api_?key|private_?key)"}
+17         # no default value given
+18           - has: {field: arguments, not: {has: {nthChild: 2}}}
+19       where:
+20         C: {type: {package: "@nestjs/config", name: ConfigService}}
+21 tests:
+22   match:
+23     - files:
+25     - files:
+27   no_match:
+28     - files:
+30     - files:
+32     - files:
+34   deps: [{ecosystem: npm, name: "@nestjs/config", version: "4.0.2"}, {ecosystem: npm, name: "@nestjs/common", version: "11.1.6"}, {ecosystem: npm, name: rxjs
+#### packs/typescript/nestjs/rules/dto-is-class.yaml
+1 description: "A parameter decorated @Body(), @Query() or @Param() (from @nestjs/common, without a pipe argument) is typed with a DTO class: no type, any, unkn
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any: [kind: required_parameter, kind: optional_parameter]
+7         all:
+8           - has:
+9               kind: decorator
+10               has:
+11                 kind: call_expression
+12                 all:
+13                   - has: {field: function, kind: identifier, pattern: $D}
+14                   - has: {field: arguments, regex: "^\\(\\s*\\)$"}
+15           - inside:
+16               kind: program
+17               stopBy: end
+18               has:
+19                 kind: import_statement
+20                 all:
+21                   - has: {field: source, regex: "^[\"']@nestjs/common[\"']$"}
+22                   - has:
+23                       stopBy: end
+24                       kind: import_specifier
+25                       any:
+26                         - all: [has: {field: name, regex: "^(Body|Query|Param)$"}, has: {field: alias, pattern: $D}]
+27                         - all: [has: {field: name, regex: "^(Body|Query|Param)$", pattern: $D}, not: {has: {field: alias, kind: identifier}}]
+28         # no type, or one that erases the class: no type annotation other than those
+29           - not:
+30               has:
+31                 kind: type_annotation
+32                 not:
+33                   has:
+34                     any:
+35                       - {kind: predefined_type, regex: "^(any|unknown|object)$"}
+36                       - {kind: object_type}
+37                       - {kind: generic_type, has: {field: name, regex: "^Record$"}}
+38 tests:
+39   match:
+40     - files:
+42     - files:
+44     - files:
+46     - files:
+48   no_match:
+49     - files:
+51     - files:
+53     - files:
+55     - files:
+57   deps: [{ecosystem: npm, name: '@nestjs/core', version: 12.6.3}]
+#### packs/typescript/nestjs/rules/dto-not-type-import.yaml
+1 description: "The type of a @Body(), @Query() or @Param() parameter (from @nestjs/common) is not imported with import type / { type X }: a type-only import er
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any: [kind: required_parameter, kind: optional_parameter]
+7         all:
+8           - has:
+9               kind: decorator
+10               has:
+11                 kind: call_expression
+12                 has: {field: function, kind: identifier, pattern: $D}
+13           - has: {kind: type_annotation, has: {kind: type_identifier, pattern: $T}}
+14           - inside:
+15               kind: program
+16               stopBy: end
+17               has:
+18                 kind: import_statement
+19                 all:
+20                   - has: {field: source, regex: "^[\"']@nestjs/common[\"']$"}
+21                   - has:
+22                       stopBy: end
+23                       kind: import_specifier
+24                       any:
+25                         - all: [has: {field: name, regex: "^(Body|Query|Param)$"}, has: {field: alias, pattern: $D}]
+26                         - all: [has: {field: name, regex: "^(Body|Query|Param)$", pattern: $D}, not: {has: {field: alias, kind: identifier}}]
+27         # $T is bound by a type-only import: import type { T }, import { type T }, import type T
+28           - inside:
+29               kind: program
+30               stopBy: end
+31               has:
+32                 kind: import_statement
+33                 any:
+34                   - all:
+35                       - regex: "^import\\s+type\\s"
+36                       - has:
+37                           stopBy: end
+38                           any:
+39                             - kind: import_specifier
+40                               any:
+41                                 - has: {field: alias, pattern: $T}
+42                                 - all: [has: {field: name, pattern: $T}, not: {has: {field: alias, kind: identifier}}]
+43                             - {kind: identifier, pattern: $T, inside: {kind: import_clause}}
+44                   - has:
+45                       stopBy: end
+46                       kind: import_specifier
+47                       regex: "^type\\s"
+48                       any:
+49                         - has: {field: alias, pattern: $T}
+50                         - all: [has: {field: name, pattern: $T}, not: {has: {field: alias, kind: identifier}}]
+51 tests:
+52   match:
+53     - files:
+55     - files:
+57     - files:
+59   no_match:
+60     # a type-only import used elsewhere, not as a decorated parameter's type
+61     - files:
+63     # not Nest's decorator
+64     - files:
+66     # an injected service typed by a type-only import: no validation involved
+67     - files:
+69     - files:
+71   deps: [{ecosystem: npm, name: '@nestjs/core', version: 12.6.3}]
+#### packs/typescript/nestjs/rules/express-path-syntax.yaml
+1 description: "On Nest 11's Express platform (path-to-regexp 8), route paths in @Get/@Post/.../@All() and in forRoutes() have no unnamed * (write *splat or {*s
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: call_expression
+8         any:
+9           - {inside: {kind: decorator}, has: {field: function, pattern: $D}}
+10           - has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $C}, has: {field: property, regex: "^forRoutes$"}]}
+11         has:
+12           field: arguments
+13           has:
+14             any:
+15               - {kind: string, regex: "[()\\[\\]?+!]|\\*([^A-Za-z_$]|$)"}
+16               - {kind: array, has: {kind: string, regex: "[()\\[\\]?+!]|\\*([^A-Za-z_$]|$)"}}
+17       where:
+18         D: {declared: {package: "@nestjs/common", name: [Get, Post, Put, Patch, Delete, Options, Head, All]}}
+19         C: {type: {package: "@nestjs/common", name: MiddlewareConfigProxy}}
+20 when:
+21   dep: {ecosystem: npm, name: '@nestjs/platform-express', version: '>=11.0.0'}
+22 tests:
+23   match:
+24     - files:
+26     - files:
+28     - files:
+30   no_match:
+31     - files:
+33     - files:
+35   deps: [{ecosystem: npm, name: "@nestjs/common", version: "11.2.8"}, {ecosystem: npm, name: reflect-metadata, version: "0.2.2"}, {ecosystem: npm, name: rxjs
+#### packs/typescript/nestjs/rules/http-exception.yaml
+1 description: "A method of a @Controller() class (from @nestjs/common) throws an HttpException subclass (NotFoundException, BadRequestException, …), not a plai
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: throw_statement
+8         has: {kind: new_expression, has: {field: constructor, regex: "^Error$"}}
+9         inside:
+10           kind: method_definition
+11           stopBy: end
+12           inside:
+13             kind: class_body
+14             inside:
+15               kind: class_declaration
+16               any:
+17                 - has: {kind: decorator, has: {kind: call_expression, has: {field: function, kind: identifier, pattern: $C}}}
+18                 - inside: {kind: export_statement, has: {kind: decorator, has: {kind: call_expression, has: {field: function, kind: identifier, pattern: $C}}
+19               inside:
+20                 kind: program
+21                 stopBy: end
+22                 has:
+23                   kind: import_statement
+24                   all:
+25                     - has: {field: source, regex: "^[\"']@nestjs/common[\"']$"}
+26                     - has:
+27                         stopBy: end
+28                         kind: import_specifier
+29                         any:
+30                           - all: [has: {field: name, regex: "^Controller$"}, has: {field: alias, pattern: $C}]
+31                           - all: [has: {field: name, regex: "^Controller$", pattern: $C}, not: {has: {field: alias, kind: identifier}}]
+32         not:
+33           inside:
+34             stopBy: end
+35             kind: statement_block
+36             inside: {kind: try_statement, stopBy: neighbor}
+37 tests:
+38   match:
+39     - files:
+41     - files:
+43   no_match:
+44     - files:
+46     - files:
+48     - files:
+50   deps: [{ecosystem: npm, name: '@nestjs/core', version: 12.6.3}]
+#### packs/typescript/nestjs/rules/same-major.yaml
+1 description: "The NestJS core packages (@nestjs/common, core, testing, microservices, websockets and the platform-* adapters) in one package.json are on the s
+2 scope: {files: ["**/package.json"]}
+3 enforce:
+4   - keys:
+5       files: [file: "**/package.json"]
+6       assert:
+7         - key: '{dependencies,devDependencies,peerDependencies}./^@nestjs\/(common|core|testing|microservices|websockets|platform-[a-z.-]+)$/'
+8           op: same-major
+9           says: "{name} is on major {major}, {with} on major {with_major}"
+10 tests:
+11   match:
+14   no_match:
+15     - files: {package.json: "{\"name\": \"api\", \"dependencies\": {\"@nestjs/common\": \"^11.1.6\", \"@nestjs/core\": \"^11.1.6\", \"@nestjs/platform-expres
+17   deps: [{ecosystem: npm, name: '@nestjs/core', version: 11.1.6}]
+#### packs/typescript/nestjs/rules/validate-nested-type.yaml
+1 description: "A property decorated @ValidateNested() (class-validator) also has @Type(() => X) (class-transformer); without it the nested value stays a plain 
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: public_field_definition
+7         all:
+8           - has:
+9               kind: decorator
+10               has: {kind: call_expression, has: {field: function, kind: identifier, pattern: $V}}
+11           - inside:
+12               kind: program
+13               stopBy: end
+14               has:
+15                 kind: import_statement
+16                 all:
+17                   - has: {field: source, regex: "^[\"']class-validator[\"']$"}
+18                   - has:
+19                       stopBy: end
+20                       kind: import_specifier
+21                       any:
+22                         - all: [has: {field: name, regex: "^ValidateNested$"}, has: {field: alias, pattern: $V}]
+23                         - all: [has: {field: name, regex: "^ValidateNested$", pattern: $V}, not: {has: {field: alias, kind: identifier}}]
+24           - not:
+25               has:
+26                 kind: decorator
+27                 has:
+28                   kind: call_expression
+29                   all:
+30                     - has: {field: function, kind: identifier, pattern: $T}
+31                     - inside:
+32                         kind: program
+33                         stopBy: end
+34                         has:
+35                           kind: import_statement
+36                           all:
+37                             - has: {field: source, regex: "^[\"']class-transformer[\"']$"}
+38                             - has:
+39                                 stopBy: end
+40                                 kind: import_specifier
+41                                 any:
+42                                   - all: [has: {field: name, regex: "^Type$"}, has: {field: alias, pattern: $T}]
+43                                   - all: [has: {field: name, regex: "^Type$", pattern: $T}, not: {has: {field: alias, kind: identifier}}]
+44 tests:
+45   match:
+46     - files:
+48     - files:
+50   no_match:
+51     - files:
+53     - files:
+55     - files:
+57   deps: [{ecosystem: npm, name: '@nestjs/core', version: 12.6.3}]
+#### packs/typescript/nestjs/rules/validation-pipe-forbid-non-whitelisted.yaml
+1 description: "new ValidationPipe({...}) sets forbidNonWhitelisted: true, so a request with undeclared fields is rejected (400) instead of silently stripped."
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: new_expression
+8         all:
+9           - pattern: $N
+10           - not:
+11               has:
+12                 field: arguments
+13                 has: {kind: object, has: {kind: pair, all: [has: {field: key, regex: "^[\"']?forbidNonWhitelisted[\"']?$"}, has: {field: value, kind: "true"}
+14       where:
+15         N: {type: {package: "@nestjs/common", name: ValidationPipe}}
+16 tests:
+17   match:
+18     - files:
+20   no_match:
+21     - files:
+23     - files:
+25   deps: [{ecosystem: npm, name: "@nestjs/common", version: "11.2.7"}, {ecosystem: npm, name: reflect-metadata, version: "0.2.2"}, {ecosystem: npm, name: rxjs
+#### packs/typescript/nestjs/rules/validation-pipe-whitelist.yaml
+1 description: "new ValidationPipe({...}) sets whitelist: true; without it, body fields the DTO does not declare (role, isAdmin) reach the handler (mass assignm
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: new_expression
+7         all:
+8           - pattern: $N
+9           - not:
+10               has:
+11                 field: arguments
+12                 has: {kind: object, has: {kind: pair, all: [has: {field: key, regex: "^[\"']?whitelist[\"']?$"}, has: {field: value, kind: "true"}]}}
+13       where:
+14         N: {type: {package: "@nestjs/common", name: ValidationPipe}}
+15 tests:
+16   match:
+17     - files:
+19     - files:
+21   no_match:
+22     - files:
+24     - files:
+26   deps: [{ecosystem: npm, name: "@nestjs/common", version: "11.2.7"}, {ecosystem: npm, name: reflect-metadata, version: "0.2.2"}, {ecosystem: npm, name: rxjs
+#### packs/typescript/next-auth/pack.yaml
+1 description: Auth.js (NextAuth.js), now maintained by the Better Auth team, who recommend Better Auth (the move, on demand).
+2 when:
+3   dep: {ecosystem: npm, name: [next-auth, '@auth/core', '@auth/sveltekit', '@auth/express']}
+4 migrations:
+5   - name: better-auth-from-authjs
+6     from: Auth.js / NextAuth.js
+7     to: Better Auth
+8     when:
+9       dep: {ecosystem: npm, name: [next-auth, '@auth/core', '@auth/sveltekit', '@auth/express']}
+10     guide: |
+11       Auth.js is now maintained by the Better Auth team. It keeps getting security patches and urgent fixes, so there
+12       is no urgency for a setup that works; they strongly recommend Better Auth for new projects and for setups with
+13       problems.
+14       - Set up Better Auth next to Auth.js (its installation guide) and create the client with
+15         `createAuthClient()` from `better-auth/react`.
+16       - Rename `app/api/auth/[...nextauth]` to `app/api/auth/[...all]` and serve Better Auth's handler there.
+17       - Replace `signIn`/`signOut`/`useSession` from `next-auth/react` and the server `auth()` with the auth client's
+18         and server instance's equivalents (the guide maps each one).
+19       - Database sessions: migrate the tables to Better Auth's core schema (User, Session, Account, Verification);
+20         the guide compares the fields.
+21       - Check auth on each page or route, not only in Proxy (Middleware).
+22     sources:
+23       - "https://better-auth.com/blog/authjs-joins-better-auth"
+24       - "https://www.better-auth.com/docs/guides/next-auth-migration-guide"
+#### packs/typescript/nextjs/cache-components/pack.yaml
+1 description: Next.js with cacheComponents enabled ('use cache', cacheLife, cacheTag).
+2 when:
+3   content: {files: ["next.config.{js,mjs,cjs,ts,mts}"], pattern: ^\s*cacheComponents\s*:\s*true\b}
+4 norms:
+5   - text: |
+6       Next.js runs with `cacheComponents: true`. Data is cached with the `'use cache'` directive plus `cacheLife()` and `cacheTag()` from `next/cache`, not wi
+7   - text: |
+8       Route segment config exports (`dynamic`, `revalidate`, `fetchCache`, `experimental_ppr`) fail `next build` in this mode: use `'use cache'` and `cacheLif
+#### packs/typescript/nextjs/cache-components/rules/no-segment-config.yaml
+1 description: "With cacheComponents, route files under app/ export no dynamic, revalidate, fetchCache or experimental_ppr (next build rejects them); use 'use c
+2 scope: {language: typescript, files: ["app/**", "src/app/**"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: identifier
+7         regex: "^(dynamic|revalidate|fetchCache|experimental_ppr)$"
+8         inside:
+9           kind: variable_declarator
+10           field: name
+11           inside: {kind: lexical_declaration, inside: {kind: export_statement}}
+12 tests:
+13   match:
+14     - files:
+16     - files:
+18     - files:
+20   no_match:
+21     - files:
+23     - files:
+25     - files:
+27   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/cache-components/rules/no-unstable-cache.yaml
+1 description: "With cacheComponents, cache with the 'use cache' directive and cacheTag() / cacheLife(), not unstable_cache from next/cache."
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: import_specifier
+8         has: {field: name, regex: "^unstable_cache$"}
+9         inside: {kind: import_statement, stopBy: end, has: {field: source, regex: "^[\"']next/cache[\"']$"}}
+10 tests:
+11   match:
+12     - files:
+14     - files:
+16   no_match:
+17     - files:
+19     - files:
+21   deps: [{ecosystem: npm, name: next, version: 16.0.0}]

@@ -1,0 +1,390 @@
+##### r2-2#0 [repository path of an absolute path] nrefs=19
+  CAND: DUP DR2: ~18 inline Path::strip_prefix(root)+to_string_lossy re-decide what relpath::relative_to owns. DIFFERENCE: relative_to normalises lexically and returns None for non-UTF-8; the copies d
+   -> g01.multi0 hits=7 s=7.5 :: {"concept": "repository path of an absolute path", "owner_now": "forge-core relpath::relative_to (crates/forge-core/src/relpath.rs:7
+   -> v01.verd0 hits=4 s=4.2 :: {"claim": "M0 repository path of an absolute path: all 12 implementations answer the same question (abs path -> repo-relative)", "ver
+   -> g01.conc401 hits=3 s=3.3 :: {"concept": "repository path of an absolute path", "multi": true, "kinds": ["copy", "delegate", "owner"], "families": ["apply-writi
+   -> g01.find40 hits=3 s=3.1 :: {"code": "DUP", "at": "crates/forge-app/src/capability.rs:15", "others": ["crates/forge-app/src/exec.rs:51", "crates/forge-app/src/p
+##### r2-2#1 [path relative to a unit of a repository path] nrefs=9
+  CAND: DUP: Unit has path_of (unit-relative -> repository) but not the inverse, so 9 places strip '<dir>/' themselves with different outside-answers: files.rs:59 gives None, exec/mod.rs:184/jobs.rs:2
+   -> g01.multi11 hits=7 s=7.3 :: {"concept": "unit-relative path of a repository path", "owner_now": "forge-check UnitData::relative (crates/forge-check/src/exec/mo
+   -> g01.find87 hits=6 s=6.3 :: {"code": "DUP", "at": "crates/forge-check/src/exec/mod.rs:180", "others": ["crates/forge-check/src/exec/files.rs:52", "crates/forge-
+   -> g01.find96 hits=4 s=4.0 :: {"code": "DUP", "at": "crates/forge-check/src/run/steps.rs:203", "others": ["crates/forge-check/src/exec/mod.rs:180", "crates/forge-
+   -> g01.multi10 hits=2 s=2.3 :: {"concept": "repository path of a unit-relative path", "owner_now": "forge-core relpath::join (crates/forge-core/src/relpath.rs:84)
+##### r2-2#2 [whether a repository path is at or below a directory] nrefs=16
+  CAND: DUP: no relpath owner for 'dir covers path'; 16 inline 'd.is_empty() || p == d || p.starts_with(d+"/")' variants. DIFFERENCE for dir '': ArtifactPath::is_under(Base, "") is false for every pat
+   -> g01.multi9 hits=14 s=14.0 :: {"concept": "whether a path is at or under a directory", "owner_now": "none", "owner_should": "forge-core relpath: `within(dir, pa
+   -> g01.find95 hits=7 s=7.0 :: {"code": "DUP", "at": "crates/forge-check/src/run/steps.rs:153", "others": ["crates/forge-check/src/exec/mod.rs:293", "crates/forge-
+   -> g03.multi0 hits=6 s=6.2 :: {"concept": "unit holding a path", "owner_now": "forge-model Units::of_path (crates/forge-model/src/units.rs:119)", "owner_should":
+   -> g03.find35 hits=6 s=6.2 :: {"code": "DUP", "at": "crates/forge-app/src/hook/cache.rs:47", "others": ["crates/forge-model/src/units.rs:119", "crates/forge-check
+##### r2-2#3 [directory of a repository path] nrefs=10
+  CAND: DUP: relpath::dir_of exists; forge-check even exports a second pub dir_of. DIFFERENCE: for 'a/b/' relpath::dir_of gives 'a', catalogue::dir_of and model files::dirname give 'a/b'.
+   -> g01.multi4 hits=5 s=5.0 :: {"concept": "directory of a relative path", "owner_now": "forge-core relpath::dir_of (crates/forge-core/src/relpath.rs:69)", "owner_
+   -> g01.find107 hits=5 s=5.0 :: {"code": "DUP", "at": "crates/forge-core/src/relpath.rs:69", "others": ["crates/forge-check/src/catalogue.rs:67", "crates/forge-mod
+   -> g01.conc131 hits=4 s=4.0 :: {"concept": "directory of a relative path", "multi": true, "kinds": ["copy", "owner"], "families": ["paths-files"], "rows": ["p04.j
+   -> v01.verd19 hits=4 s=4.0 :: {"claim": "M4 directory of a relative path: five implementations", "verdict": "confirmed", "evidence": "relpath.rs:69-71; crates/for
+##### r2-2#4 [each directory at and above a repository directory] nrefs=5
+  CAND: DUP: relpath::ancestors is the owner of 'the nearest X at or above'; four hand-rolled walks re-decide it.
+   -> g01.multi6 hits=4 s=4.0 :: {"concept": "directories at and above a directory", "owner_now": "forge-core relpath::ancestors (crates/forge-core/src/relpath.rs:74
+   -> g01.find57 hits=3 s=3.0 :: {"code": "DUP", "at": "crates/forge-app/src/servers.rs:335", "others": ["crates/forge-core/src/relpath.rs:74", "crates/forge-app/src
+   -> g01.conc126 hits=3 s=3.0 :: {"concept": "directories at and above a directory", "multi": true, "kinds": ["copy", "owner"], "families": ["paths-files"], "rows":
+   -> g05.find130 hits=3 s=3.0 :: {"code": "DUP", "at": "crates/forge-app/src/servers.rs:335", "others": ["crates/forge-core/src/relpath.rs:74", "crates/forge-app/sr
+##### r2-2#5 [joined repository path of a directory and a name] nrefs=6
+  CAND: DUP: four private joins beside relpath::join. DIFFERENCE: relpath::join("pkg", "./a") is 'pkg/a', model files::join and apply setup join give 'pkg/./a'; join('', '') differs too.
+   -> g01.multi10 hits=6 s=6.0 :: {"concept": "repository path of a unit-relative path", "owner_now": "forge-core relpath::join (crates/forge-core/src/relpath.rs:84)
+   -> g01.conc400 hits=6 s=6.0 :: {"concept": "repository path of a unit-relative path", "multi": true, "kinds": ["copy", "delegate", "owner"], "families": ["paths-f
+   -> g01.find64 hits=4 s=4.0 :: {"code": "DUP", "at": "crates/forge-apply/src/setup/mod.rs:103", "others": ["crates/forge-core/src/relpath.rs:84", "crates/forge-mod
+   -> g01.find140 hits=4 s=4.0 :: {"code": "DUP", "at": "crates/forge-model/src/files.rs:220", "others": ["crates/forge-core/src/relpath.rs:84", "crates/forge-tools/
+##### r2-2#6 [file name of a repository path] nrefs=12
+  CAND: DUP: relpath has dir_of but no name_of; 12 inline rsplit('/') copies.
+   -> g01.multi5 hits=10 s=10.0 :: {"concept": "file name of a path", "owner_now": "none (forge-check files/sets.rs name_of is local)", "owner_should": "forge-core r
+   -> g01.find85 hits=7 s=7.0 :: {"code": "DUP", "at": "crates/forge-check/src/exec/files/sets.rs:17", "others": ["crates/forge-check/src/exec/action/tool.rs:189", "
+   -> g01.find133 hits=7 s=7.0 :: {"code": "DUP", "at": "crates/forge-guard/src/line/mod.rs:250", "others": ["crates/forge-model/src/plan/scope.rs:140", "crates/forg
+   -> g07.find158 hits=7 s=7.0 :: {"code": "DUP", "at": "crates/forge-guard/src/line/mod.rs:250", "others": ["crates/forge-model/src/plan/scope.rs:140", "crates/forg
+##### r2-2#7 [last segment, parent and ancestors of a path-shaped id] nrefs=8
+  CAND: DUP DR1: ids are stringified into report/tour models and their segments re-derived with rsplit('/') instead of the typed id's last()/parent()/ancestors().
+   -> g08.multi3 hits=4 s=4.3 :: {"concept": "last segment of an id (pack's short name, tool of a setup id)", "owner_now": "forge-core path_methods last()", "owner_s
+   -> g08.conc3 hits=4 s=4.3 :: {"concept": "last segment of an id (pack's short name, tool of a setup id)", "implementations": ["crates/forge-core/src/ids.rs:202 la
+   -> g08.multi2 hits=2 s=2.6 :: {"concept": "pack and every pack enclosing it (ancestors, parent, root)", "owner_now": "forge-core PackId::parent/ancestors", "owner
+   -> g08.conc2 hits=2 s=2.6 :: {"concept": "pack and every pack enclosing it (ancestors, parent, root)", "implementations": ["crates/forge-core/src/ids.rs:242 PackI
+##### r2-2#8 [whether an id is within a pack] nrefs=4
+  CAND: DUP: PackId::is_within decides containment; three string prefix copies re-decide it.
+   -> g06.multi21 hits=4 s=4.0 :: {"concept": "whether an id is within an item (subtree)", "owner_now": "forge-core PackId::is_within", "owner_should": "forge-core i
+   -> g06.conc21 hits=4 s=4.0 :: {"concept": "whether an id is within an item (subtree)", "implementations": ["crates/forge-core/src/ids.rs:253 PackId::is_within (ow
+   -> g08.multi4 hits=2 s=2.3 :: {"concept": "whether an id is a pack or within it", "owner_now": "forge-core PackId::is_within", "owner_should": "forge-core PackId:
+   -> g08.conc4 hits=2 s=2.3 :: {"concept": "whether an id is a pack or within it", "implementations": ["crates/forge-core/src/ids.rs:253 PackId::is_within (owner)",
+##### r2-2#9 [lexically normalised path] nrefs=2
+  CAND: DUP. DIFFERENCE: for relative '../x' normalize_lexically keeps '../x', served.rs normal() gives 'x' (pop on empty).
+   -> g01.multi2 hits=2 s=2.0 :: {"concept": "lexical normal form of a path", "owner_now": "forge-core relpath::normalize_lexically (crates/forge-core/src/relpath.rs
+   -> g01.find106 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-core/src/relpath.rs:50", "others": ["crates/forge-tools/src/served.rs:138"], "what": "served.rs
+   -> g01.find186 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-tools/src/served.rs:138", "others": ["crates/forge-core/src/relpath.rs:50", "crates/forge-core/
+   -> g01.conc264 hits=2 s=2.0 :: {"concept": "lexical normal form of a path", "multi": true, "kinds": ["copy", "owner"], "families": ["paths-files"], "rows": ["p07.
+##### r2-2#10 [repository path of a path a tool printed] nrefs=4
+  CAND: DUP: two crates decide how tool output paths become repository paths. DIFFERENCE: tools replaces the prefix anywhere in the string (replace, not strip) and also matches the canonical root; che
+   -> g01.multi0 hits=3 s=3.1 :: {"concept": "repository path of an absolute path", "owner_now": "forge-core relpath::relative_to (crates/forge-core/src/relpath.rs:7
+   -> g01.find88 hits=3 s=3.1 :: {"code": "DUP", "at": "crates/forge-check/src/exec/shell.rs:134", "others": ["crates/forge-check/src/exec/action.rs:179", "crates/fo
+   -> g01.find184 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-tools/src/read/mod.rs:240", "others": ["crates/forge-check/src/exec/action.rs:179", "crates/for
+   -> g01.conc401 hits=2 s=2.0 :: {"concept": "repository path of an absolute path", "multi": true, "kinds": ["copy", "delegate", "owner"], "families": ["apply-writi
+##### r2-2#11 [default timeout of a run check's action] nrefs=2
+  CAND: DUP LIT DR13: the same number is decided at load (enforce.rs fills every RunCheck.timeout) and in the run policy; nothing ties them.
+   -> g04.multi6 hits=2 s=2.0 :: {"concept": "default timeout of a run action", "owner_now": "none (two constants)", "owner_should": "forge-check RunPolicy.default_t
+   -> g04.find80 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-packs/src/load/items/enforce.rs:207", "others": ["crates/forge-check/src/policy.rs:249", "crates
+   -> g04.find81 hits=2 s=2.0 :: {"code": "DR13", "at": "crates/forge-packs/src/load/items/enforce.rs:249", "others": ["crates/forge-check/src/policy.rs:249"], "what
+   -> v04.verd6 hits=1 s=1.1 :: {"claim": "concept: default timeout of a run action", "verdict": "confirmed", "evidence": "crates/forge-check/src/policy.rs:249 `cons
+##### r2-2#12 [timeout of an install] nrefs=2
+  CAND: DUP LIT: two consts named the same with different values (900 s vs 600 s) outside any policy table.
+   -> g04.multi7 hits=2 s=2.0 :: {"concept": "timeout of a tool run outside rule actions", "owner_now": "none (each caller; several give none)", "owner_should": "for
+   -> g04.find182 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-tools/src/ops.rs:129", "others": ["crates/forge-tools/src/sdk.rs:110", "crates/forge-app/src/au
+   -> g04.conc641 hits=2 s=2.0 :: {"concept": "timeout of a tool run outside rule actions", "rows": ["crates/forge-app/src/environments.rs:29", "crates/forge-app/src
+   -> g04.find27 hits=1 s=1.0 :: {"code": "LIT", "at": "crates/forge-app/src/pack/install.rs:21", "others": [], "what": "Bare 600 s policy number in forge-app.", "ev
+##### r2-2#13 [time limit for asking a manager or a server] nrefs=11
+  CAND: LIT DR13: durations scattered as module consts or bare literals instead of RunPolicy/Budgets/Supervision/Waits; snapshot.rs:236 and runtime/types.rs:30 are bare literals in logic.
+   -> g04.multi7 hits=7 s=7.0 :: {"concept": "timeout of a tool run outside rule actions", "owner_now": "none (each caller; several give none)", "owner_should": "for
+   -> g04.conc641 hits=7 s=7.0 :: {"concept": "timeout of a tool run outside rule actions", "rows": ["crates/forge-app/src/environments.rs:29", "crates/forge-app/src
+   -> g04.find182 hits=3 s=3.0 :: {"code": "DUP", "at": "crates/forge-tools/src/ops.rs:129", "others": ["crates/forge-tools/src/sdk.rs:110", "crates/forge-app/src/au
+   -> g05.find97 hits=2 s=2.1 :: {"code": "LIT", "at": "crates/forge-app/src/hook/runtime/types.rs:30", "others": ["crates/forge-services/src/policy.rs:55", "crates/
+##### r2-2#14 [pause between two polls] nrefs=7
+  CAND: DUP LIT: Waits.poll is 'the pause between two polls'; five other poll pauses with other values, two bare in logic.
+   -> g04.find76 hits=2 s=2.0 :: {"code": "LIT", "at": "crates/forge-core/src/world/proc.rs:307", "others": ["crates/forge-core/src/world/proc.rs:520", "crates/forge
+   -> g05.find97 hits=1 s=1.1 :: {"code": "LIT", "at": "crates/forge-app/src/hook/runtime/types.rs:30", "others": ["crates/forge-services/src/policy.rs:55", "crates/
+   -> g05.find98 hits=1 s=1.1 :: {"code": "LIT", "at": "crates/forge-app/src/pack/judge.rs:100", "others": ["crates/forge-services/src/policy.rs:55"], "what": "Poll
+   -> g05.find104 hits=1 s=1.1 :: {"code": "LIT", "at": "crates/forge-services/src/types/service/connections.rs:259", "others": ["crates/forge-services/src/policy.rs
+##### r2-2#15 [json state file read and written] nrefs=7
+  CAND: DUP ERR: four state stores each re-implement read-JSON/atomic-write. DIFFERENCE: read_json fails on corrupt JSON; versions/provision/start silently treat it as empty.
+   -> fresh-r0.22 hits=2 s=2.3 :: {"concept": "errors of state reads turned into defaults", "implementations": ["crates/forge-tools/src/provision.rs:413 failures \u2
+   -> fresh-r1.21 hits=1 s=1.3 :: {"concept": "concurrent update of a shared state file", "implementations": ["crates/forge-app/src/hook/store.rs:208 SessionStore::u
+   -> g01.multi19 hits=1 s=1.1 :: {"concept": "atomic write of a file", "owner_now": "forge-core fs::write_atomic / write_atomic_mode (crates/forge-core/src/fs.rs:29
+   -> g01.find165 hits=1 s=1.1 :: {"code": "DUP", "at": "crates/forge-services/src/start.rs:69", "others": ["crates/forge-services/src/mcp/mod.rs:186", "crates/forge
+##### r2-2#16 [reader of the session plan cache] nrefs=2
+  CAND: DR9 DUP: second reader of the plan cache format; the file name 'project.json' is composed outside Home and the PlanCache.
+   -> g01.multi31 hits=1 s=1.1 :: {"concept": "key of the session plan", "owner_now": "forge-app hook::cache PlanCache (crates/forge-app/src/hook/cache.rs:406, :432)
+   -> g01.find31 hits=1 s=1.1 :: {"code": "DR9", "at": "crates/forge-app/src/exec.rs:67", "others": ["crates/forge-app/src/hook/cache.rs:406", "crates/forge-app/src/
+   -> g01.conc255 hits=1 s=1.1 :: {"concept": "key of the session plan", "multi": true, "kinds": ["copy", "owner"], "families": ["hooks-session", "state-cache"], "ro
+   -> g07.multi51 hits=1 s=1.1 :: {"concept": "key of the session plan", "owner_now": "forge-app hook::cache PlanCache", "owner_should": "forge-app hook::cache (fn k
+##### r2-2#17 [state file paths under a repository's state] nrefs=8
+  CAND: DUP: ARCHITECTURE gives forge-core the state paths; seven files compose them with literals. remove.rs:40 re-derives Home::machine_record and gives meaning to record.is_file() (DR9).
+   -> g01.multi30 hits=7 s=7.0 :: {"concept": "paths of the state and cache roots' layout", "owner_now": "forge-core Home (crates/forge-core/src/world/home.rs) for m
+   -> g12.multi36 hits=4 s=4.3 :: {"concept": "state root paths", "owner_now": "crates/forge-core/src/world/home.rs (Home)", "owner_should": "forge-core Home (ARCHIT
+   -> g01.find183 hits=4 s=4.0 :: {"code": "DUP", "at": "crates/forge-tools/src/provision.rs:408", "others": ["crates/forge-app/src/exec.rs:44", "crates/forge-app/sr
+   -> g01.find235 hits=4 s=4.0 :: {"code": "SPECCODE", "at": "spec/12-distribution.md (Formats, State root)", "others": ["crates/forge-check/src/run.rs:205", "crates
+##### r2-2#18 [private directory of the user] nrefs=2
+  CAND: DUP: two crates make a user-only directory; no core owner beside write_atomic_mode.
+   -> g01.find53 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-app/src/hook/store.rs:133", "others": ["crates/forge-capabilities/src/store.rs:119"], "what": "0
+   -> g01.multi22 hits=1 s=1.1 :: {"concept": "private directory and private file modes", "owner_now": "none (forge-app hook::store and forge-capabilities store each
+   -> g01.find67 hits=1 s=1.1 :: {"code": "DUP", "at": "crates/forge-capabilities/src/store.rs:114", "others": ["crates/forge-app/src/hook/store.rs:133", "crates/for
+   -> g01.conc339 hits=1 s=1.1 :: {"concept": "private directory and private file modes", "multi": true, "kinds": ["copy", "owner"], "families": ["paths-files", "sta
+##### r2-2#19 [line appended to a log file] nrefs=4
+  CAND: DUP: four OpenOptions create+append openers with differing permissions (only capabilities sets a mode).
+   -> g01.find47 hits=4 s=4.0 :: {"code": "DUP", "at": "crates/forge-app/src/hook/runtime/effects.rs:25", "others": ["crates/forge-capabilities/src/log.rs:91", "crat
+   -> g01.find162 hits=4 s=4.0 :: {"code": "DUP", "at": "crates/forge-services/src/server.rs:125", "others": ["crates/forge-app/src/hook/runtime/effects.rs:25", "cra
+   -> g07.find57 hits=4 s=4.0 :: {"code": "DUP", "at": "crates/forge-app/src/hook/runtime/effects.rs:25", "others": ["crates/forge-capabilities/src/log.rs:91", "crat
+   -> g01.multi18 hits=3 s=3.1 :: {"concept": "lines appended to a log file", "owner_now": "none", "owner_should": "forge-core fs: append_lines(path, lines, Mode) \u
+##### r2-2#20 [lock file of a guarded write] nrefs=3
+  CAND: DUP: release::lock_file opens a lock with its directory; two copies; provision's truncates the lock file.
+   -> g01.multi23 hits=2 s=2.1 :: {"concept": "lock file opened for a lock", "owner_now": "forge-core release::lock_file (crates/forge-core/src/release.rs:41)", "own
+   -> g01.find105 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-core/src/release.rs:41", "others": ["crates/forge-services/src/lock.rs:23", "crates/forge-app/s
+   -> g01.find160 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-services/src/lock.rs:20", "others": ["crates/forge-core/src/release.rs:41"], "what": "The lock
+   -> g01.conc268 hits=2 s=2.0 :: {"concept": "lock file opened for a lock", "multi": true, "kinds": ["copy", "owner"], "families": ["state-cache", "tool-resolution-
+##### r2-2#21 [executable file written] nrefs=7
+  CAND: DUP LIT: the 0o755 bits and write-then-chmod are repeated; three copies are not atomic (a reader can run a half-written launcher).
+   -> v04.verd1 hits=3 s=3.0 :: {"claim": "concept: launcher script running a tool's argv", "verdict": "confirmed", "evidence": "crates/forge-check/src/exec/shell.rs
+   -> g04.multi1 hits=2 s=2.1 :: {"concept": "launcher script running a tool's argv", "owner_now": "none (three writers)", "owner_should": "forge-core (shell + fs::w
+   -> g04.find41 hits=2 s=2.1 :: {"code": "DUP", "at": "crates/forge-check/src/exec/shell.rs:243", "others": ["crates/forge-tools/src/provision.rs:591", "crates/forg
+   -> g04.find105 hits=2 s=2.1 :: {"code": "DUP", "at": "crates/forge-tools/src/provision.rs:591", "others": ["crates/forge-check/src/exec/shell.rs:243", "crates/for
+##### r2-2#22 [launcher script running a command line] nrefs=3
+  CAND: DUP: three '#!/bin/sh\nexec ... "$@"' generators with three quoting choices (own quoted(), shell::join, shell::quote per word).
+   -> g04.multi1 hits=3 s=3.0 :: {"concept": "launcher script running a tool's argv", "owner_now": "none (three writers)", "owner_should": "forge-core (shell + fs::w
+   -> g04.find41 hits=3 s=3.0 :: {"code": "DUP", "at": "crates/forge-check/src/exec/shell.rs:243", "others": ["crates/forge-tools/src/provision.rs:591", "crates/forg
+   -> g04.find105 hits=3 s=3.0 :: {"code": "DUP", "at": "crates/forge-tools/src/provision.rs:591", "others": ["crates/forge-check/src/exec/shell.rs:243", "crates/for
+   -> v04.verd1 hits=2 s=2.1 :: {"claim": "concept: launcher script running a tool's argv", "verdict": "confirmed", "evidence": "crates/forge-check/src/exec/shell.rs
+##### r2-2#23 [shell quoting of a word] nrefs=4
+  CAND: DUP. DIFFERENCE: for 'a%b' shell::quote gives a%b, servers::shell_word gives 'a%b'.
+   -> g04.multi0 hits=4 s=4.0 :: {"concept": "shell quoting of a word", "owner_now": "crates/forge-core/src/shell.rs:4 (quote; join at :14)", "owner_should": "forge-
+   -> g04.find63 hits=4 s=4.0 :: {"code": "DUP", "at": "crates/forge-core/src/shell.rs:4", "others": ["crates/forge-app/src/servers.rs:441", "crates/forge-app/src/ex
+   -> g05.multi37 hits=4 s=4.0 :: {"concept": "shell quoting of a word", "owner_now": "crates/forge-core/src/shell.rs:4 (quote)", "owner_should": "forge-core shell::
+   -> g05.find135 hits=4 s=4.0 :: {"code": "DUP", "at": "crates/forge-core/src/shell.rs:4", "others": ["crates/forge-app/src/activate.rs:171", "crates/forge-app/src/
+##### r2-2#24 [command line shown from a unit's directory] nrefs=1
+  CAND: DEFECT: format!("(cd {unit} && {line})") does not quote the unit directory while the line is shell-quoted; unit 'my pkg' gives '(cd my pkg && ruff ...)', a command the person cannot paste (exe
+   -> g01.multi0 hits=0 s=0.1 :: {"concept": "repository path of an absolute path", "owner_now": "forge-core relpath::relative_to (crates/forge-core/src/relpath.rs:7
+   -> g01.find88 hits=0 s=0.1 :: {"code": "DUP", "at": "crates/forge-check/src/exec/shell.rs:134", "others": ["crates/forge-check/src/exec/action.rs:179", "crates/fo
+   -> g01.find184 hits=0 s=0.1 :: {"code": "DUP", "at": "crates/forge-tools/src/read/mod.rs:240", "others": ["crates/forge-check/src/exec/action.rs:179", "crates/for
+   -> g01.conc401 hits=0 s=0.1 :: {"concept": "repository path of an absolute path", "multi": true, "kinds": ["copy", "delegate", "owner"], "families": ["apply-writi
+##### r2-2#25 [whether a file is executable] nrefs=3
+  CAND: DUP; guard's copy also puts file-system access in forge-guard, which ARCHITECTURE declares pure.
+   -> g01.multi14 hits=3 s=3.0 :: {"concept": "whether a path is an executable file", "owner_now": "forge-core fs::is_executable (crates/forge-core/src/fs.rs:58)", "
+   -> g01.find101 hits=3 s=3.0 :: {"code": "DUP", "at": "crates/forge-core/src/fs.rs:58", "others": ["crates/forge-app/src/exec.rs:123", "crates/forge-guard/src/cont
+   -> g01.find212 hits=3 s=3.0 :: {"code": "INV3", "at": "crates/forge-guard/src/context.rs:25", "others": ["crates/forge-guard/src/context.rs:30", "crates/forge-cor
+   -> g01.conc588 hits=3 s=3.0 :: {"concept": "whether a path is an executable file", "multi": true, "kinds": ["copy", "local", "owner"], "families": ["paths-files"]
+##### r2-2#26 [first executable of a name on a search path] nrefs=3
+  CAND: DUP: the PATH lookup is re-decided twice.
+   -> g01.multi15 hits=3 s=3.0 :: {"concept": "first executable named on the search path", "owner_now": "forge-core Env::find_executable (crates/forge-core/src/world
+   -> g04.multi2 hits=3 s=3.0 :: {"concept": "first executable named on a search path", "owner_now": "crates/forge-core/src/world/env.rs:128 (Env::find_executable)",
+   -> g04.find106 hits=3 s=3.0 :: {"code": "DUP", "at": "crates/forge-tools/src/runner.rs:36", "others": ["crates/forge-core/src/world/env.rs:128", "crates/forge-app
+   -> g04.conc201 hits=3 s=3.0 :: {"concept": "first executable named on a search path", "rows": ["crates/forge-app/src/exec.rs:112", "crates/forge-core/src/world/en
+##### r2-2#27 [text of a file with neutralised replacements] nrefs=2
+  CAND: DUP. DIFFERENCE: for a non-UTF-8 file copy_replacing writes the copy, Copies::text returns None, so the server is shown no text while the command line reads the copy.
+   -> g01.multi66 hits=2 s=2.0 :: {"concept": "copy of a file with texts replaced", "owner_now": "forge-core fs::copy_replacing (crates/forge-core/src/fs.rs:64)", "o
+   -> g01.find182 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-tools/src/ops.rs:153", "others": ["crates/forge-core/src/fs.rs:64"], "what": "Copies::text repl
+   -> g04.multi39 hits=2 s=2.0 :: {"concept": "text of a file with neutralised texts (reader copies)", "owner_now": "crates/forge-core/src/fs.rs:64 (copy_replacing)"
+   -> g04.find107 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-tools/src/ops.rs:153", "others": ["crates/forge-core/src/fs.rs:64"], "what": "Copies::text repl
+##### r2-2#28 [files a reader writes for a run] nrefs=2
+  CAND: DUP: both render WrittenFrom::{Text,Empty,Data,Blocks} into files and placeholders. DIFFERENCE: Blocks are written by check, refused by tools sdk.
+   -> g04.multi9 hits=2 s=2.0 :: {"concept": "run of a bound tool operation with its reader (work dir, placeholders, writes, copies, report, read, keep)", "owner_now
+   -> g04.conc552 hits=2 s=2.0 :: {"concept": "run of a bound tool operation with its reader (work dir, placeholders, writes, copies, report, read, keep)", "rows": [
+   -> g09.multi7 hits=2 s=2.0 :: {"concept": "reading of a tool operation run for a reader (placeholders, writes, report, keep)", "owner_now": "none: forge-check exe
+   -> g09.find89 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-tools/src/sdk.rs:169", "others": ["crates/forge-check/src/exec/action/tool.rs:223"], "what": "Co
+##### r2-2#29 [data entry named by '<data>.<key>'] nrefs=4
+  CAND: DUP DR1: the reference is split on '.' at every use in two crates instead of parsed once at load into a typed ref.
+   -> g02.multi25 hits=4 s=4.0 :: {"concept": "data entry <data>.<key>", "owner_now": "none: split at run time in two crates", "owner_should": "forge-packs: `<data>.
+   -> g02.find98 hits=4 s=4.0 :: {"code": "DUP", "at": "crates/forge-check/src/exec/action.rs:204", "others": ["crates/forge-tools/src/sdk.rs:199", "crates/forge-che
+   -> g02.conc44 hits=4 s=4.0 :: {"concept": "data entry <data>.<key>", "implementations": ["crates/forge-check/src/exec/action.rs:204 (copy)", "crates/forge-check/s
+   -> g04.multi9 hits=4 s=4.0 :: {"concept": "run of a bound tool operation with its reader (work dir, placeholders, writes, copies, report, read, keep)", "owner_now
+##### r2-2#30 [files an action changed and their restoration] nrefs=3
+  CAND: DUP. DIFFERENCE: check compares bytes; apply reads text strictly, so a non-UTF-8 file reads as None (absent): if a failing setup command rewrites such a file as UTF-8, put_back writes 'was Non
+   -> g04.multi32 hits=2 s=2.0 :: {"concept": "files an action changed", "owner_now": "crates/forge-check/src/exec/action.rs:225 (changed)", "owner_should": "forge-c
+   -> g04.find45 hits=1 s=1.1 :: {"code": "DUP", "at": "crates/forge-check/src/exec/action/fix.rs:19", "others": ["crates/forge-check/src/exec/action.rs:225"], "what
+   -> g04.conc184 hits=1 s=1.0 :: {"concept": "files an action changed", "rows": ["crates/forge-check/src/exec/action.rs:220", "crates/forge-check/src/exec/action.rs
+   -> g08.multi41 hits=1 s=1.0 :: {"concept": "current text of a file apply touches", "owner_now": "forge-apply Actual::text", "owner_should": "forge-apply Actual (o
+##### r2-2#31 [identity of a file telling a kept answer still holds] nrefs=6
+  CAND: DUP: five file-identity definitions. DIFFERENCE: versions.rs and environments.rs use whole-second mtime, so a binary or input replaced by one of the same size within the same second keeps the
+   -> g01.multi25 hits=5 s=5.2 :: {"concept": "identity of a file (changed without reading it)", "owner_now": "forge-model Identity (crates/forge-model/src/memory.rs
+   -> g01.conc225 hits=5 s=5.2 :: {"concept": "identity of a file (changed without reading it)", "multi": true, "kinds": ["copy", "owner"], "families": ["state-cache
+   -> g01.find41 hits=4 s=4.2 :: {"code": "DUP", "at": "crates/forge-app/src/environments.rs:300", "others": ["crates/forge-tools/src/launch.rs:126", "crates/forge-t
+   -> g01.find180 hits=3 s=3.0 :: {"code": "DUP", "at": "crates/forge-tools/src/launch.rs:126", "others": ["crates/forge-tools/src/versions.rs:26", "crates/forge-app
+##### r2-2#32 [kept answer of a command while its inputs are unchanged] nrefs=4
+  CAND: DUP: the cache key of an asked command is composed four ways with argv.join(" "); ['a b'] and ['a','b'] give the same key. NAME: VersionCache.Entry.version holds any kept answer.
+   -> g01.find230 hits=1 s=1.3 :: {"code": "NAME", "at": "crates/forge-tools/src/versions.rs:61", "others": ["crates/forge-tools/src/provided.rs:61", "crates/forge-a
+   -> g04.multi27 hits=1 s=1.0 :: {"concept": "operation outcome as a note or result", "owner_now": "none", "owner_should": "forge-tools OpOutcome methods (`note()`,
+   -> g04.multi7 hits=0 s=0.4 :: {"concept": "timeout of a tool run outside rule actions", "owner_now": "none (each caller; several give none)", "owner_should": "for
+   -> g04.conc641 hits=0 s=0.4 :: {"concept": "timeout of a tool run outside rule actions", "rows": ["crates/forge-app/src/environments.rs:29", "crates/forge-app/src
+##### r2-2#33 [file-system access in a pure model crate] nrefs=3
+  CAND: INV3 boundary: ARCHITECTURE says forge-model is pure (facts in, plan out), yet the real file implementations live there; keep() re-implements core fs::write_atomic.
+   -> g01.find213 hits=2 s=2.1 :: {"code": "INV3", "at": "crates/forge-model/src/ports.rs:51", "others": ["crates/forge-model/src/ports.rs:100", "crates/forge-model/
+   -> g01.multi19 hits=1 s=1.3 :: {"concept": "atomic write of a file", "owner_now": "forge-core fs::write_atomic / write_atomic_mode (crates/forge-core/src/fs.rs:29
+   -> g01.find100 hits=1 s=1.3 :: {"code": "DUP", "at": "crates/forge-core/src/fs.rs:34", "others": ["crates/forge-model/src/ports.rs:107", "crates/forge-app/src/sel
+   -> g01.find143 hits=1 s=1.3 :: {"code": "DUP", "at": "crates/forge-model/src/ports.rs:108", "others": ["crates/forge-core/src/fs.rs:29"], "what": "MemoryFile::kee
+##### r2-2#34 [unique scratch name in this process] nrefs=8
+  CAND: DUP: eight ad-hoc std::process::id() naming schemes where tempfile is already a dependency; pid-only names collide across threads.
+   -> g04.find21 hits=2 s=2.1 :: {"code": "INV3", "at": "crates/forge-app/src/audit.rs:160", "others": ["crates/forge-app/src/check.rs:97"], "what": "std::process::i
+   -> g04.find19 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-app/src/audit.rs:148", "others": ["crates/forge-app/src/audit.rs:231", "crates/forge-app/src/aud
+   -> g04.find32 hits=2 s=2.0 :: {"code": "DR6", "at": "crates/forge-check/src/run.rs:169", "others": ["crates/forge-check/src/run.rs:226", "crates/forge-app/src/che
+   -> g01.multi10 hits=1 s=1.1 :: {"concept": "repository path of a unit-relative path", "owner_now": "forge-core relpath::join (crates/forge-core/src/relpath.rs:84)
+##### r2-2#35 [atomic replacement of a symbolic link] nrefs=2
+  CAND: DUP: two implementations of 'make a link, replacing what is there'.
+   -> g01.multi19 hits=2 s=2.0 :: {"concept": "atomic write of a file", "owner_now": "forge-core fs::write_atomic / write_atomic_mode (crates/forge-core/src/fs.rs:29
+   -> g01.multi20 hits=2 s=2.0 :: {"concept": "symbolic link made at a path", "owner_now": "none", "owner_should": "forge-core fs: link(at, to, Replace) with one rep
+   -> g01.find72 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-check/src/base_tree.rs:92", "others": ["crates/forge-services/src/socket.rs:31", "crates/forge-t
+   -> g01.find100 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-core/src/fs.rs:34", "others": ["crates/forge-model/src/ports.rs:107", "crates/forge-app/src/sel
+##### r2-2#36 [layout left by an earlier version] nrefs=1
+  CAND: COMPAT: 'Anything else at the directory's path (a link or a file an earlier layout left) gives way to it' handles an old on-disk layout; forbidden.
+   -> g01.find5 hits=1 s=1.0 :: {"code": "COMPAT", "at": "crates/forge-tests/tests/forge/s06_tools/provisioning.rs:336", "others": ["crates/forge-tools/src/provision
+   -> g01.find6 hits=1 s=1.0 :: {"code": "COMPAT", "at": "crates/forge-tools/src/provision/path.rs:34", "others": [], "what": "Code removes what 'an earlier layout l
+   -> g04.find122 hits=1 s=1.0 :: {"code": "COMPAT", "at": "crates/forge-tools/src/provision/path.rs:34", "others": [], "what": "Code removes what 'an earlier layout
+   -> g04.find181 hits=1 s=1.0 :: {"code": "COMPAT", "at": "crates/forge-tests/tests/forge/s06_tools/provisioning.rs:336", "others": ["crates/forge-tools/src/provisi
+##### r2-2#37 [scratch file written by pack code] nrefs=8
+  CAND: DUP INV5: no forge-sdk owner for writing a file in the call's scratch; eight create_dir_all+fs::write copies in pack code, each mapping to ExtError::Write by hand.
+   -> g01.multi21 hits=6 s=6.3 :: {"concept": "file written with its directories made", "owner_now": "forge-core fs::write_atomic (makes the directory)", "owner_shou
+   -> g01.find127 hits=6 s=6.3 :: {"code": "DUP", "at": "crates/forge-extensions/src/terraform/tflint.rs:155", "others": ["crates/forge-extensions/src/kubernetes/hel
+   -> fresh-r0.21 hits=2 s=2.1 :: {"concept": "direct file system access in pack code", "implementations": ["crates/forge-sdk/src/files.rs FileView \u2014 owner (the
+   -> g01.conc163 hits=1 s=1.3 :: {"concept": "file written with its directories made", "multi": true, "kinds": ["copy", "local"], "families": ["paths-files"], "rows
+##### r2-2#38 [dependency sections of a package.json] nrefs=3
+  CAND: DUP LIT: the four section names and package.json parsing are repeated in pack code instead of read through the ecosystem's manifest reader.
+   -> g09.multi27 hits=2 s=2.0 :: {"concept": "dependency keys a manifest declares (package.json sections, pyproject keys)", "owner_now": "pack data: packs/typescrip
+   -> g09.find109 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-ecosystems/src/typescript/mod.rs:202", "others": ["crates/forge-extensions/src/supply_chain/new
+   -> g09.conc27 hits=2 s=2.0 :: {"concept": "dependency keys a manifest declares (package.json sections, pyproject keys)", "implementations": ["packs/typescript/eco
+   -> g09.find114 hits=1 s=1.0 :: {"code": "DUP", "at": "crates/forge-extensions/src/supply_chain/new_deps/npm.rs:12", "others": ["packs/typescript/ecosystem.yaml:40
+##### r2-2#39 [short hex digest of a path] nrefs=4
+  CAND: DUP: the 16-hex path digest is computed twice in product; the test copy differs for non-UTF-8 paths (display() vs encoded bytes).
+   -> g01.multi27 hits=3 s=3.0 :: {"concept": "short id of a physical path (repository id, socket name)", "owner_now": "forge-core RepoId::of_physical_path (crates/f
+   -> g01.find170 hits=3 s=3.0 :: {"code": "DUP", "at": "crates/forge-tests/src/state.rs:16", "others": ["crates/forge-core/src/world/home.rs:28", "crates/forge-core
+   -> g01.conc452 hits=3 s=3.0 :: {"concept": "short id of a physical path (repository id, socket name)", "multi": true, "kinds": ["copy", "delegate", "owner"], "fam
+   -> g10.find250 hits=3 s=3.0 :: {"code": "DUP", "at": "crates/forge-tests/src/state.rs:16", "others": ["crates/forge-core/src/world/home.rs:28", "crates/forge-core
+##### r2-2#40 [lone placeholder of a template word] nrefs=4
+  CAND: DUP DR1: '{name}' alone is recognised three times beside core::template. DIFFERENCE: '{a}{b}' is no lone placeholder for services/tools, but policy.rs gives name 'a}{b'.
+   -> g05.multi36 hits=2 s=2.1 :: {"concept": "template with named values filled", "owner_now": "crates/forge-core/src/template.rs:83 (fill/render/per_value)", "owne
+   -> g05.find161 hits=2 s=2.1 :: {"code": "DUP", "at": "crates/forge-services/src/types/config.rs:230", "others": ["crates/forge-tools/src/served.rs:250", "crates/f
+   -> g02.multi2 hits=2 s=2.0 :: {"concept": "placeholder names of a template", "owner_now": "forge-core template::parts/placeholders (crates/forge-core/src/template
+   -> g02.conc135 hits=1 s=1.1 :: {"concept": "placeholder names of a template", "implementations": ["crates/forge-check/src/run/unit_data.rs:130 (copy)", "crates/fo
+##### r2-2#41 [value words of a flagged placeholder] nrefs=2
+  CAND: DUP: both parse '{name:flag}', check 'environment.' prefix or provided. DIFFERENCE: with no values ops gives [] while launch gives None (word kept as written).
+   -> g04.multi12 hits=2 s=2.0 :: {"concept": "words of a template value word ({name}, {name:flag})", "owner_now": "crates/forge-tools/src/ops.rs:319 (BoundOp::value
+   -> g04.find84 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-packs/src/load/support/versions.rs:214", "others": ["crates/forge-tools/src/ops.rs:322", "crates
+   -> g04.find104 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-tools/src/launch.rs:114", "others": ["crates/forge-tools/src/ops.rs:319", "crates/forge-packs/s
+   -> g04.conc801 hits=2 s=2.0 :: {"concept": "words of a template value word ({name}, {name:flag})", "rows": ["crates/forge-tools/src/launch.rs:114", "crates/forge-
+##### r2-2#42 [table of a tool config read in its file's dialect] nrefs=4
+  CAND: DUP. DIFFERENCE: for a YAML or JSONC config place, tools reads it in its dialect while sdk ConfigPlace::read parses it as strict JSON and returns None; a table key containing '.' is split by s
+   -> g02.multi44 hits=2 s=2.0 :: {"concept": "config place a tool reads and whether a file holds it", "owner_now": "forge-tools config::location (crates/forge-tools
+   -> g02.find84 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-sdk/src/action.rs:259", "others": ["crates/forge-tools/src/config/mod.rs:54", "crates/forge-tool
+   -> g02.conc57 hits=2 s=2.0 :: {"concept": "config place a tool reads and whether a file holds it", "implementations": ["crates/forge-check/src/exec/keys.rs:130 (c
+   -> g04.multi47 hits=2 s=2.0 :: {"concept": "settings a config place's text holds", "owner_now": "crates/forge-tools/src/config/mod.rs:54 (dialect reading)", "owne
+##### r2-2#43 [segments of a json pointer] nrefs=5
+  CAND: DUP DR1: RFC 6901 escaping decoded three times and encoded twice, at use time.
+   -> g02.multi4 hits=5 s=5.0 :: {"concept": "segments of a JSON pointer", "owner_now": "none", "owner_should": "forge-core: a `JsonPointer` type (parse/escape, segm
+   -> g02.find9 hits=5 s=5.0 :: {"code": "DUP", "at": "crates/forge-apply/src/setup/edit.rs:38", "others": ["crates/forge-packs/src/model/support.rs:544", "crates/fo
+   -> g02.conc29 hits=5 s=5.0 :: {"concept": "segments of a JSON pointer", "implementations": ["crates/forge-apply/src/setup/edit.rs:37 (copy)", "crates/forge-packs/
+   -> g08.multi36 hits=5 s=5.0 :: {"concept": "JSON pointer segments / dotted key of a pointer", "owner_now": "none", "owner_should": "forge-core keypath (KeyPath::f
+##### r2-2#44 [toml table walked for an edit] nrefs=2
+  CAND: DUP. DIFFERENCE: the copy creates an explicit [project] table where table_mut makes it implicit.
+   -> g02.multi23 hits=2 s=2.0 :: {"concept": "TOML table at a dotted path", "owner_now": "forge-core toml_doc::table_mut (crates/forge-core/src/toml_doc.rs:8)", "ow
+   -> g02.find77 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-core/src/toml_doc.rs:8", "others": ["crates/forge-ecosystems/src/python/mod.rs:209", "crates/for
+   -> g02.conc384 hits=2 s=2.0 :: {"concept": "TOML table at a dotted path", "implementations": ["crates/forge-tools/src/config/dialect.rs:671 (owner)", "crates/forg
+   -> g08.find104 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-core/src/toml_doc.rs:8", "others": ["crates/forge-ecosystems/src/python/mod.rs:209", "crates/fo
+##### r2-2#45 [version of an installed package from its manifest] nrefs=2
+  CAND: DUP. DIFFERENCE: a manifest version '1.2' gives Some(1.2.0) in servers.rs and None in wiring.rs (06.15 manifest version unknown).
+   -> g04.find10 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-app/src/wiring.rs:122", "others": ["crates/forge-app/src/servers.rs:372"], "what": "Two readers
+   -> g05.find132 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-app/src/wiring.rs:122", "others": ["crates/forge-app/src/servers.rs:372"], "what": "Two readers
+   -> g05.find147 hits=2 s=2.0 :: {"code": "ERR", "at": "crates/forge-packs/src/model/environment.rs:26", "others": ["crates/forge-app/src/wiring.rs:122", "crates/fo
+   -> g09.multi46 hits=2 s=2.0 :: {"concept": "version of an installed package from its manifest", "owner_now": "forge-packs Installed::version (text) then each call
+##### r2-2#46 [site-packages and interpreter of a python environment] nrefs=4
+  CAND: DUP. DIFFERENCE: a venv with only lib64/python3.x/site-packages is read by environment.rs, missed by reach.rs; a venv with only bin/python3 is probed but environment.rs skips its isolation che
+   -> g09.multi23 hits=3 s=3.1 :: {"concept": "interpreter of a Python environment", "owner_now": "forge-ecosystems python probe::interpreter", "owner_should": "forg
+   -> g09.find69 hits=3 s=3.1 :: {"code": "DUP", "at": "crates/forge-ecosystems/src/python/environment.rs:118", "others": ["crates/forge-ecosystems/src/python/probe.
+   -> g09.conc23 hits=3 s=3.1 :: {"concept": "interpreter of a Python environment", "implementations": ["crates/forge-ecosystems/src/python/probe.rs:53 interpreter (
+   -> g09.multi22 hits=2 s=2.3 :: {"concept": "package directories (site-packages) of a Python environment", "owner_now": "forge-ecosystems python probe (sysconfig p
+##### r2-2#47 [file name form of a path-shaped id] nrefs=7
+  CAND: DUP DEFECT: replace('/', "-") is not injective because id segments allow '-': packs 'a/b-c' and 'a-b/c' both get norms file forge-a-b-c.md, and rules 'x/y-z' and 'x-y/z' share a scratch call d
+   -> g01.multi53 hits=6 s=6.0 :: {"concept": "file-system-safe name of an id or a unit path", "owner_now": "forge-core ids PathComponent (crates/forge-core/src/ids.
+   -> g01.find58 hits=6 s=6.0 :: {"code": "DUP", "at": "crates/forge-apply/src/desired/norms.rs:21", "others": ["crates/forge-app/src/pack/policy.rs:180", "crates/fo
+   -> g08.find75 hits=6 s=6.0 :: {"code": "DUP", "at": "crates/forge-apply/src/desired/norms.rs:21", "others": ["crates/forge-app/src/pack/catalogue.rs:43", "crates/
+   -> g01.multi52 hits=2 s=2.0 :: {"concept": "scratch work directory of a call", "owner_now": "forge-check action::tool::call_dir (crates/forge-check/src/exec/actio
+##### r2-2#48 [text of a file read lossily] nrefs=6
+  CAND: DUP. DIFFERENCE: some readers decode lossily, others (runtime/mod.rs:301 manifest_adds, apply actual.rs:46) strictly, so a non-UTF-8 manifest reads as text in one and as absent/error in the ot
+   -> g01.multi17 hits=4 s=4.2 :: {"concept": "text of a file", "owner_now": "forge-check change::text (lossy) and forge-sdk FileView::read_text (strict): no single
+   -> g01.find77 hits=4 s=4.2 :: {"code": "DUP", "at": "crates/forge-check/src/change.rs:147", "others": ["crates/forge-check/src/functions/mod.rs:129", "crates/forg
+   -> g01.find119 hits=4 s=4.2 :: {"code": "DUP", "at": "crates/forge-ecosystems/src/lsp.rs:254", "others": ["crates/forge-check/src/change.rs:147", "crates/forge-ch
+   -> g01.conc481 hits=3 s=3.0 :: {"concept": "text of a file", "multi": true, "kinds": ["copy", "delegate", "owner"], "families": ["paths-files", "sdk"], "rows": ["
+##### r2-2#49 [content of an optional file] nrefs=8
+  CAND: DUP: eight 'NotFound -> None' readers with no core owner; apply also counts a directory as absent, the others error.
+   -> g01.multi16 hits=7 s=7.0 :: {"concept": "bytes of a file, none when absent", "owner_now": "forge-app project::read_optional (crates/forge-app/src/project.rs:25
+   -> g01.find69 hits=6 s=6.0 :: {"code": "DUP", "at": "crates/forge-capabilities/src/store.rs:128", "others": ["crates/forge-app/src/project.rs:252", "crates/forge-
+   -> g07.find128 hits=6 s=6.0 :: {"code": "DUP", "at": "crates/forge-capabilities/src/store.rs:128", "others": ["crates/forge-app/src/project.rs:252", "crates/forge
+   -> g01.find55 hits=3 s=3.0 :: {"code": "DUP", "at": "crates/forge-app/src/project.rs:252", "others": ["crates/forge-capabilities/src/store.rs:128", "crates/forge-
+##### r2-2#50 [recursive walk of a directory] nrefs=6
+  CAND: DUP: five recursive read_dir walks with their own sorting/symlink rules (source.rs sorts and follows file links; add_tree sorts and follows dir links via is_dir; copy_rec keeps links).
+   -> g01.multi62 hits=2 s=2.0 :: {"concept": "files below a directory", "owner_now": "forge-packs source::read_dir (crates/forge-packs/src/source.rs:203) for packs;
+   -> g01.conc169 hits=2 s=2.0 :: {"concept": "files below a directory", "multi": true, "kinds": ["copy", "local", "owner", "test"], "families": ["paths-files"], "ro
+   -> g01.find195 hits=1 s=1.1 :: {"code": "ERR", "at": "crates/forge-check/src/base_tree.rs:150", "others": ["crates/forge-check/src/base_tree.rs:220", "crates/forg
+   -> v01.verd70 hits=1 s=1.1 :: {"claim": "M20 D an existing entry: base_tree::link EEXIST; socket::link and provision replace", "verdict": "confirmed", "evidence":
+##### r2-2#51 [entries of a directory matching a one-segment glob] nrefs=4
+  CAND: DUP: read_dir + Glob::new + is_match repeated with different dialects (Hidden::Matched vs Dialect::FILES).
+   -> g01.multi55 hits=3 s=3.1 :: {"concept": "entries of a directory matching a one-name glob", "owner_now": "none", "owner_should": "forge-core glob: entries_match
+   -> g05.multi54 hits=3 s=3.1 :: {"concept": "first file matching a one-segment glob path", "owner_now": "crates/forge-tools/src/serve.rs:67 (first_match)", "owner_
+   -> g05.find183 hits=3 s=3.1 :: {"code": "DUP", "at": "crates/forge-tools/src/serve.rs:67", "others": ["crates/forge-app/src/environments.rs:221", "crates/forge-to
+   -> g01.find185 hits=2 s=2.3 :: {"code": "DUP", "at": "crates/forge-tools/src/serve.rs:74", "others": ["crates/forge-tools/src/launch.rs:142", "crates/forge-app/sr
+##### r2-2#52 [path shown to the person] nrefs=4
+  CAND: DUP: four renderings of a path for a person with different answers for the root and home.
+   -> g01.multi12 hits=3 s=3.0 :: {"concept": "path shown relative to the repository", "owner_now": "none", "owner_should": "forge-core relpath::relative_to for the
+   -> g01.find66 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-capabilities/src/digest.rs:89", "others": ["crates/forge-core/src/relpath.rs:7", "crates/forge-a
+   -> g01.conc313 hits=2 s=2.0 :: {"concept": "path shown relative to the repository", "multi": true, "kinds": ["copy", "local"], "families": ["notes-text-output", "
+   -> g07.multi77 hits=2 s=2.0 :: {"concept": "display form of a path for the selector", "owner_now": "forge-capabilities Places::show; forge-core relpath", "owner_s
+##### r2-2#53 [base copy path of a repository path] nrefs=3
+  CAND: DUP: the writer of base copies and the reader compute the copy's path separately; nothing ties them.
+   -> g01.multi43 hits=2 s=2.0 :: {"concept": "base copy path of a changed path", "owner_now": "forge-sdk Change::base_copy (crates/forge-sdk/src/action.rs:154)", "o
+   -> g01.find75 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-check/src/change.rs:109", "others": ["crates/forge-sdk/src/action.rs:154"], "what": "keep_base r
+   -> g01.find153 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-sdk/src/action.rs:154", "others": ["crates/forge-check/src/functions/mod.rs:109", "crates/forge
+   -> g01.conc52 hits=2 s=2.0 :: {"concept": "base copy path of a changed path", "multi": true, "kinds": ["copy", "owner"], "families": ["git-change-turn"], "rows":
+##### r2-2#54 [home-expanded path of a written word] nrefs=3
+  CAND: DUP: home expansion and the per-user config directory decided in app with a cfg! platform branch instead of core Env/Home/Platform.
+   -> fresh-r0.20 hits=3 s=3.0 :: {"concept": "home directory and per-user config directory of a machine path", "implementations": ["crates/forge-core/src/relpath.rs
+   -> g01.multi1 hits=1 s=1.0 :: {"concept": "absolute path of a path a call names", "owner_now": "forge-guard Context::absolute (crates/forge-guard/src/context.rs:7
+   -> g01.multi63 hits=1 s=1.0 :: {"concept": "directory after cd", "owner_now": "forge-guard line::chdir (crates/forge-guard/src/line/mod.rs:219) over relpath::reso
+   -> g01.multi65 hits=1 s=1.0 :: {"concept": "home directory", "owner_now": "forge-core Env::home_dir (crates/forge-core/src/world/env.rs:164)", "owner_should": "fo
+##### r2-2#55 [installed binary replaced in place] nrefs=2
+  CAND: DUP: a fixed temp name, not removed when rename fails, and not unique across concurrent updates.
+   -> g01.multi19 hits=2 s=2.0 :: {"concept": "atomic write of a file", "owner_now": "forge-core fs::write_atomic / write_atomic_mode (crates/forge-core/src/fs.rs:29
+   -> g01.find100 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-core/src/fs.rs:34", "others": ["crates/forge-model/src/ports.rs:107", "crates/forge-app/src/sel
+   -> g01.find165 hits=1 s=1.0 :: {"code": "DUP", "at": "crates/forge-services/src/start.rs:69", "others": ["crates/forge-services/src/mcp/mod.rs:186", "crates/forge
+   -> g01.conc45 hits=1 s=1.0 :: {"concept": "atomic write of a file", "multi": true, "kinds": ["copy", "delegate", "owner"], "families": ["documents-config", "paths
+##### r2-2#56 [toml text read] nrefs=2
+  CAND: DUP: TOML read outside its owner; a failure becomes None.
+   -> g02.multi39 hits=2 s=2.0 :: {"concept": "JSON value of a TOML text", "owner_now": "forge-core toml_doc::parse (crates/forge-core/src/toml_doc.rs:39)", "owner_s
+   -> g02.find36 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-core/src/toml_doc.rs:39", "others": ["crates/forge-app/src/self_update.rs:30"], "what": "self_up
+   -> g02.conc181 hits=2 s=2.0 :: {"concept": "JSON value of a TOML text", "implementations": ["crates/forge-core/src/toml_doc.rs:39 (owner)", "crates/forge-app/src/
+   -> g09.find152 hits=1 s=1.0 :: {"code": "ERR", "at": "crates/forge-app/src/self_update.rs:28", "others": ["crates/forge-app/src/apply/ask.rs:65"], "what": "Unread
+##### r2-2#57 [pinned forge version of the shared record] nrefs=2
+  CAND: DR9: a second reader of forge.lock, justified in its doc comment; it accepts only the first key and its own quoting rules, so the two readers can disagree on what the file says.
+   -> g12.multi22 hits=1 s=1.3 :: {"concept": "Forge version pinned by forge.lock", "owner_now": "crates/forge-apply/src/record.rs (Record wire, toml)", "owner_shoul
+   -> g01.multi34 hits=1 s=1.1 :: {"concept": "reader of the record format (forge.lock, machine record)", "owner_now": "forge-apply record (crates/forge-apply/src/re
+   -> g01.find35 hits=1 s=1.1 :: {"code": "DR9", "at": "crates/forge-launcher/src/pin.rs:89", "others": ["crates/forge-apply/src/record.rs:406"], "what": "forge.lock
+   -> g02.multi41 hits=1 s=1.1 :: {"concept": "Forge version a repository pins", "owner_now": "forge-launcher read_pin (crates/forge-launcher/src/pin.rs:89) beside f
+##### r2-2#58 [Claude Code input and settings outside the host module] nrefs=3
+  CAND: INV7: Claude Code's JSON is known only in forge-app's host module; statusline and pipeline read its formats directly. statusline also turns unparsable input into {} (ERR).
+   -> g06.multi16 hits=1 s=1.0 :: {"concept": "notes the person is told are waiting", "owner_now": "none", "owner_should": "forge-app hook::notes (one `Waiting` summ
+   -> g06.find9 hits=1 s=1.0 :: {"code": "INV7", "at": "crates/forge-app/src/hook/statusline.rs:18", "others": ["crates/forge-app/src/host/wire.rs:208"], "what": "Cl
+   -> g06.find120 hits=1 s=1.0 :: {"code": "DR7", "at": "crates/forge-app/src/hook/statusline.rs:16", "others": ["crates/forge-app/src/hook/decide/events.rs:93"], "w
+   -> g06.conc16 hits=1 s=1.0 :: {"concept": "notes the person is told are waiting", "implementations": ["crates/forge-app/src/hook/decide/events.rs:93 session_line
+##### r2-2#59 [json text that does not parse turned into a default] nrefs=5
+  CAND: ERR: parse failures become a default value instead of a typed error.
+   -> g05.find90 hits=2 s=2.0 :: {"code": "ERR", "at": "crates/forge-services/src/rpc.rs:40", "others": ["crates/forge-services/src/rpc.rs:51", "crates/forge-service
+   -> g06.find9 hits=2 s=2.0 :: {"code": "INV7", "at": "crates/forge-app/src/hook/statusline.rs:18", "others": ["crates/forge-app/src/host/wire.rs:208"], "what": "Cl
+   -> g05.multi7 hits=1 s=1.1 :: {"concept": "Content-Length framed message written", "owner_now": "crates/forge-services/src/rpc.rs:55 (write_frame)", "owner_should
+   -> g05.multi8 hits=1 s=1.1 :: {"concept": "Content-Length framed message read", "owner_now": "crates/forge-services/src/rpc.rs:23 (read_body / read_frame)", "owne
+##### r2-2#60 [record read error classified by message text] nrefs=1
+  CAND: DR7: matches toml's message.starts_with("unknown field") to choose Refused vs Unreadable; a toml release rewording it changes the error kind.
+   -> g01.find28 hits=1 s=1.0 :: {"code": "DR7", "at": "crates/forge-apply/src/record.rs:380", "others": [], "what": "Refused vs Unreadable is decided by matching th
+   -> g12.multi22 hits=0 s=0.3 :: {"concept": "Forge version pinned by forge.lock", "owner_now": "crates/forge-apply/src/record.rs (Record wire, toml)", "owner_shoul
+   -> g12.find106 hits=0 s=0.3 :: {"code": "DUP", "at": "crates/forge-launcher/Cargo.toml:1", "others": ["crates/forge-apply/src/record.rs"], "what": "forge.lock is
+   -> g01.multi16 hits=0 s=0.1 :: {"concept": "bytes of a file, none when absent", "owner_now": "forge-app project::read_optional (crates/forge-app/src/project.rs:25
+##### r2-2#61 [operation and role references parsed at run time] nrefs=2
+  CAND: DR1: placeholder references in shell text are parsed and validated per run instead of once at load.
+   -> g02.find30 hits=1 s=1.1 :: {"code": "DUP", "at": "crates/forge-check/src/run/unit_data.rs:130", "others": ["crates/forge-core/src/template.rs:45", "crates/forg
+   -> g02.multi2 hits=1 s=1.0 :: {"concept": "placeholder names of a template", "owner_now": "forge-core template::parts/placeholders (crates/forge-core/src/template
+   -> g02.conc135 hits=1 s=1.0 :: {"concept": "placeholder names of a template", "implementations": ["crates/forge-check/src/run/unit_data.rs:130 (copy)", "crates/fo
+   -> g04.multi34 hits=1 s=1.0 :: {"concept": "an operation's resolved command line", "owner_now": "crates/forge-core/src/world/proc.rs:152 (Invocation::display)", "
+##### r2-2#62 [scratch files written into the project's working tree] nrefs=2
+  CAND: Audit writes and removes files in the repository outside the one writer; a crash leaves forge_audit_* files in the project.
+   -> fresh-r1.27 hits=2 s=2.0 :: {"concept": "temporary files written into the working tree", "implementations": ["crates/forge-app/src/audit.rs:234-249 forge_audit
+   -> g04.multi7 hits=1 s=1.1 :: {"concept": "timeout of a tool run outside rule actions", "owner_now": "none (each caller; several give none)", "owner_should": "for
+   -> g04.find14 hits=1 s=1.1 :: {"code": "ERR", "at": "crates/forge-app/src/audit.rs:241", "others": ["crates/forge-app/src/audit.rs:250"], "what": "A failed write
+   -> g04.find15 hits=1 s=1.1 :: {"code": "ERR", "at": "crates/forge-app/src/audit.rs:318", "others": [], "what": "Audit case files that cannot be written are skippe
+##### r2-2#63 [temporary directory removed on drop] nrefs=3
+  CAND: DUP: three hand-written Drop cleanups where tempfile::TempDir exists.
+   -> fresh-r1.27 hits=1 s=1.3 :: {"concept": "temporary files written into the working tree", "implementations": ["crates/forge-app/src/audit.rs:234-249 forge_audit
+   -> fresh-r1.25 hits=1 s=1.0 :: {"concept": "cleanup of run and rule state directories", "implementations": ["crates/forge-check/src/scratch.rs:27-31 Scratch Drop
+   -> g01.multi30 hits=0 s=0.3 :: {"concept": "paths of the state and cache roots' layout", "owner_now": "forge-core Home (crates/forge-core/src/world/home.rs) for m
+   -> g01.conc320 hits=0 s=0.3 :: {"concept": "paths of the state and cache roots' layout", "multi": true, "kinds": ["copy", "glue", "local", "owner", "test"], "fami
+##### r2-2#64 [existence of a marker file as install completion] nrefs=2
+  CAND: DR9: a file's existence carries meaning (install complete).
+   -> g01.multi67 hits=1 s=1.1 :: {"concept": "install-complete marker of a package install", "owner_now": "forge-tools provision::MARKER (crates/forge-tools/src/pro
+   -> g04.multi7 hits=1 s=1.1 :: {"concept": "timeout of a tool run outside rule actions", "owner_now": "none (each caller; several give none)", "owner_should": "for
+   -> g04.multi25 hits=1 s=1.1 :: {"concept": "marker of a completed install", "owner_now": "crates/forge-tools/src/provision.rs:39 (MARKER)", "owner_should": "forge
+   -> g04.find118 hits=1 s=1.1 :: {"code": "DUP", "at": "crates/forge-tools/src/provision.rs:39", "others": ["crates/forge-app/src/pack/install.rs:27"], "what": "Sam

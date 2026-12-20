@@ -1,0 +1,45 @@
+crates/forge-launcher/src/pin.rs:101:        return ReleaseVersion::parse(value).map_err(|source| LockError::NotExact { path: path.to_path_buf(), source });
+crates/forge-launcher/src/lib.rs:177:        ReleaseVersion::parse(running).is_ok_and(|running| pin.version().cmp(running.version()) == Ordering::Greater);
+crates/forge-launcher/src/download.rs:85:    let pin = ReleaseVersion::parse(version)?;
+crates/forge-tools/src/versions.rs:98:        Version::parse(&e.version).ok()
+crates/forge-tools/src/versions.rs:155:    Version::parse(&format!("{}.{}.{}", n(1), n(2), n(3))).ok()
+crates/forge-packs/src/model/tool_provision.rs:131:    ReleaseVersion::parse(&String::deserialize(d)?).map_err(serde::de::Error::custom)
+crates/forge-model/src/plan.rs:941:    forge_core::version::VersionRange::parse(&text).ok()
+crates/forge-packs/src/model/keys.rs:434:                        VersionRange::parse(v)
+crates/forge-model/src/deps.rs:251:        dep.version = Version::coerce(version).map_or(DepVersion::Unreadable, DepVersion::Known);
+crates/forge-packs/src/load/cond.rs:168:        Some(t) => VersionRange::parse(t).map(Some).map_err(|e| {
+crates/forge-packs/src/load/migrations.rs:48:    VersionRange::parse(text).ok()
+crates/forge-packs/src/load/support/versions.rs:17:    match Version::parse(s) {
+crates/forge-packs/src/load/support/versions.rs:19:        Err(_) if dotted && Version::coerce(s).is_some() => Version::coerce(s),
+crates/forge-core/src/ids.rs:339:        match Version::parse(s) {
+crates/forge-extensions/src/supply_chain/new_deps/npm.rs:119:    let range = VersionRange::parse(range).ok()?;
+crates/forge-extensions/src/supply_chain/new_deps/npm.rs:123:            .filter_map(|(v, _)| Some((Version::parse(v).ok()?, v.as_str())))
+crates/forge-extensions/src/typescript/test_runners/mod.rs:209:        .and_then(|v| v.get("version").and_then(Value::as_str).map(DepVersion::coerce));
+crates/forge-extensions/src/typescript/test_runners/mod.rs:221:    let r = VersionRange::parse(range)
+crates/forge-sdk/src/version.rs:23:        Version::parse(text.trim())
+crates/forge-sdk/src/version.rs:25:            .or_else(|| Version::coerce(text))
+crates/forge-sdk/src/version.rs:31:        VersionRange::parse(range).ok().and_then(|r| r.lowest()).map_or(DepVersion::Unknown, DepVersion::Known)
+crates/forge-sdk/src/version.rs:66:            Some(t) => Version::parse(&t).map(DepVersion::Known).map_err(serde::de::Error::custom),
+crates/forge-ecosystems/src/typescript/mod.rs:51:                range: VersionRange::parse(range).ok(),
+crates/forge-ecosystems/src/typescript/mod.rs:63:                DepVersion::Unknown => DepVersion::coerce(&written),
+crates/forge-ecosystems/src/typescript/mod.rs:87:    Locked { name: name.to_owned(), version: DepVersion::coerce(version) }
+crates/forge-ecosystems/src/python/requirements.rs:15:    PEP440.captures(spec).map_or(DepVersion::Unknown, |c| DepVersion::coerce(&c[1]))
+crates/forge-ecosystems/src/python/requirements.rs:33:        let version = Version::coerce(text)?;
+crates/forge-ecosystems/src/python/requirements.rs:50:    VersionRange::parse(&parts.join(" ")).ok()
+crates/forge-ecosystems/src/python/requirements.rs:58:        VersionRange::parse(s).ok()
+crates/forge-ecosystems/src/python/requirements.rs:74:        DepVersion::coerce(s)
+crates/forge-ecosystems/src/python/mod.rs:119:        .filter_map(|v| Some((v, forge_core::version::Version::coerce(v)?)))
+crates/forge-ecosystems/src/python/mod.rs:130:    let range = forge_core::version::VersionRange::parse(&format!(">={low} <{below}")).ok();
+crates/forge-ecosystems/src/python/mod.rs:131:    vec![Declared { name: LANGUAGE.to_owned(), version: DepVersion::coerce(&low.to_string()), range }]
+crates/forge-ecosystems/src/python/mod.rs:181:                version: DepVersion::coerce(p.get("version")?.as_str()?),
+crates/forge-ecosystems/src/python/mod.rs:194:                out.push(Locked { name: name.clone(), version: DepVersion::coerce(ver.trim_start_matches('=')) });
+crates/forge-ecosystems/src/python/mod.rs:240:        let v = |s: &str| vec![format!("python={:?}", DepVersion::coerce(s))];
+crates/forge-app/src/wiring.rs:122:                    return Version::parse(&v).ok();
+crates/forge-check/src/exec/keys/ops/versions.rs:17:    VersionRange::parse(range.trim()).ok()?.lowest().filter(|v| v.to_string() != "0.0.0")
+crates/forge-check/src/exec/keys/ops/versions.rs:43:    let below = |v: &String| lowest(v).is_some_and(|lo| compare_dotted(&lo.to_string(), want).is_lt());
+crates/forge-check/src/exec/keys/ops/versions.rs:69:    Version::parse(&format!("{}.{}.{}", part(1), part(2), part(3))).ok()
+crates/forge-check/src/exec/keys/ops/versions.rs:91:            .is_some_and(|v| VersionRange::parse(&range).is_ok_and(|rg| rg.contains(v, Prerelease::Excluded)));
+crates/forge-app/src/servers.rs:372:            if let Some(v) = read.and_then(|t| installed.version(&t, name)).and_then(|v| Version::coerce(&v)) {
+crates/forge-app/src/apply/ask.rs:28:                .then(|| Version::parse(&parts[..3].join(".")).ok())
+crates/forge-app/src/apply/ask.rs:37:    let Ok(minimum) = Version::parse(CLAUDE_CODE_MIN) else {
+crates/forge-app/src/apply/ask.rs:66:        (read_lock_state(&root), forge_core::ids::ReleaseVersion::parse(FORGE_VERSION))

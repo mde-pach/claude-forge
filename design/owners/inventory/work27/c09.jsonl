@@ -1,0 +1,113 @@
+{"item": "09.1", "concept": "hook entries registered per level", "family": "spec", "topic": "apply-writing", "same_as": ["10.26"], "note": "code forge-app host/hooks.rs table"}
+{"item": "09.2", "concept": "matchers generated from tool kinds", "family": "spec", "topic": "hooks-session", "same_as": ["09.3"], "note": ""}
+{"item": "09.3", "concept": "server tool calls reach kind entries", "family": "spec", "topic": "hooks-session", "same_as": ["09.2"], "note": ""}
+{"item": "09.4", "concept": "hook input parsing", "family": "spec", "topic": "hooks-session", "same_as": ["09.5"], "note": "non-JSON = empty"}
+{"item": "09.5", "concept": "missing input fields", "family": "spec", "topic": "hooks-session", "same_as": ["09.4"], "note": ""}
+{"item": "09.6", "concept": "unknown hook event", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.7", "concept": "project hook outside a project", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.8", "concept": "hook exit status", "family": "spec", "topic": "hooks-session", "same_as": ["01.5", "09.66"], "note": "exit 2 only for waking type check"}
+{"item": "09.9", "concept": "what judges a reviewer call", "family": "spec", "topic": "hooks-session", "same_as": ["09.87"], "note": ""}
+{"item": "09.10", "concept": "policies judged per level", "family": "spec", "topic": "hooks-session", "same_as": ["02.17", "04.89"], "note": ""}
+{"item": "09.12", "concept": "internals refusal duty with user level", "family": "spec", "topic": "hooks-session", "same_as": ["09.13"], "note": "deferral rule"}
+{"item": "09.13", "concept": "internals refusal duty without user level", "family": "spec", "topic": "hooks-session", "same_as": ["09.12"], "note": ""}
+{"item": "09.14", "concept": "permission review duty", "family": "spec", "topic": "hooks-session", "same_as": ["09.100"], "note": ""}
+{"item": "09.15", "concept": "reviewer lifecycle duty", "family": "spec", "topic": "hooks-session", "same_as": ["09.12"], "note": ""}
+{"item": "09.17", "concept": "hook scope resolved once", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.18", "concept": "session plan follows the repository", "family": "spec", "topic": "hooks-session", "same_as": ["09.19", "09.20"], "note": ""}
+{"item": "09.19", "concept": "package manager change in a session", "family": "spec", "topic": "hooks-session", "same_as": ["09.18"], "note": "example of 09.18"}
+{"item": "09.20", "concept": "session plan cache key", "family": "spec", "topic": "state-cache", "same_as": ["03.64", "06.10"], "note": ""}
+{"item": "09.112", "concept": "hook cost independent of repository size", "family": "spec", "topic": "hooks-session", "same_as": ["01.32"], "note": "'about as much': not a deterministic observable"}
+{"item": "09.21", "concept": "no record means no active policy", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.22", "concept": "session plan build failure", "family": "spec", "topic": "hooks-session", "same_as": ["09.108", "07.3"], "note": ""}
+{"item": "09.23", "concept": "SessionStart git context limits", "family": "spec", "topic": "hooks-session", "same_as": ["09.24"], "note": "20 lines, 10 paths, 5 commits, 72 chars; code hook/budgets.rs"}
+{"item": "09.24", "concept": "SessionStart git context text", "family": "spec", "topic": "notes-text-output", "same_as": ["09.23"], "note": ""}
+{"item": "09.25", "concept": "SessionStart context holds repository facts only", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.26", "concept": "launcher PATH for exposed tools", "family": "spec", "topic": "hooks-session", "same_as": ["06.101"], "note": ""}
+{"item": "09.27", "concept": "personal layer given to the session", "family": "spec", "topic": "hooks-session", "same_as": ["06.69", "01.25"], "note": "agent text names .forge/personal path: the 01.25 exception"}
+{"item": "09.28", "concept": "variables without CLAUDE_ENV_FILE", "family": "spec", "topic": "hooks-session", "same_as": ["09.114"], "note": ""}
+{"item": "09.29", "concept": "type service registration at SessionStart", "family": "spec", "topic": "servers", "same_as": ["06.126", "06.115"], "note": ""}
+{"item": "09.30", "concept": "launcher note at SessionStart", "family": "spec", "topic": "hooks-session", "same_as": ["12.26", "12.52"], "note": ""}
+{"item": "09.113", "concept": "session line at SessionStart", "family": "spec", "topic": "hooks-session", "same_as": ["11.42"], "note": ""}
+{"item": "09.114", "concept": "environment activated at SessionStart", "family": "spec", "topic": "hooks-session", "same_as": ["03.71", "09.115"], "note": ""}
+{"item": "09.115", "concept": "activation before each command", "family": "spec", "topic": "hooks-session", "same_as": ["09.114", "03.65"], "note": "identities (size, mtime) here: a third file-identity definition"}
+{"item": "09.31", "concept": "sweep of snapshots and stores", "family": "spec", "topic": "state-cache", "same_as": ["09.65"], "note": ""}
+{"item": "09.32", "concept": "delivered prompt", "family": "spec", "topic": "git-change-turn", "same_as": ["05.22"], "note": "05.22 lists more message prefixes than the Prompt definition"}
+{"item": "09.33", "concept": "turn opened by a person's prompt", "family": "spec", "topic": "git-change-turn", "same_as": ["09.34"], "note": "INV2 Turn"}
+{"item": "09.34", "concept": "turn continued by a prompt", "family": "spec", "topic": "git-change-turn", "same_as": ["09.33"], "note": ""}
+{"item": "09.35", "concept": "turn snapshot content", "family": "spec", "topic": "git-change-turn", "same_as": ["08.11"], "note": ""}
+{"item": "09.36", "concept": "turn snapshot failure", "family": "spec", "topic": "git-change-turn", "same_as": [], "note": ""}
+{"item": "09.37", "concept": "turn reset on open", "family": "spec", "topic": "git-change-turn", "same_as": ["09.51"], "note": ""}
+{"item": "09.38", "concept": "turn request size", "family": "spec", "topic": "git-change-turn", "same_as": [], "note": "prompt budget 8000; same number as 05.29 digest"}
+{"item": "09.39", "concept": "type service told of changes at turn open", "family": "spec", "topic": "servers", "same_as": ["06.128"], "note": ""}
+{"item": "09.40", "concept": "prompt as capability trigger", "family": "spec", "topic": "capabilities", "same_as": ["05.21"], "note": "restates 05.21"}
+{"item": "09.41", "concept": "order of PreToolUse decisions", "family": "spec", "topic": "guard-commands", "same_as": ["04.90"], "note": ""}
+{"item": "09.42", "concept": "internals refusal", "family": "spec", "topic": "guard-commands", "same_as": ["01.26"], "note": "text in code hook/decide/pre.rs:23"}
+{"item": "09.43", "concept": "record files readable", "family": "spec", "topic": "guard-commands", "same_as": ["09.42"], "note": ""}
+{"item": "09.44", "concept": "PATH directories readable", "family": "spec", "topic": "guard-commands", "same_as": ["09.42"], "note": ""}
+{"item": "09.45", "concept": "internals path matching", "family": "spec", "topic": "guard-commands", "same_as": [], "note": "lexical and physical"}
+{"item": "09.46", "concept": "command-line refusal", "family": "spec", "topic": "guard-commands", "same_as": ["01.27", "11.30"], "note": "text in forge-app exit.rs:89"}
+{"item": "09.47", "concept": "behaviour counts per agent", "family": "spec", "topic": "guard-commands", "same_as": ["04.118"], "note": "restates 04.118"}
+{"item": "09.48", "concept": "hook permission reason", "family": "spec", "topic": "guard-commands", "same_as": ["04.91", "04.95"], "note": ""}
+{"item": "09.49", "concept": "server tool refused by its facet", "family": "spec", "topic": "guard-commands", "same_as": [], "note": ""}
+{"item": "09.50", "concept": "test-edit ask", "family": "spec", "topic": "guard-commands", "same_as": ["04.72", "03.63"], "note": ""}
+{"item": "09.51", "concept": "approved test edits", "family": "spec", "topic": "guard-commands", "same_as": ["09.50"], "note": ""}
+{"item": "09.52", "concept": "snapshot before a shell call", "family": "spec", "topic": "git-change-turn", "same_as": ["09.53", "09.55"], "note": ""}
+{"item": "09.53", "concept": "Bash snapshot budget", "family": "spec", "topic": "git-change-turn", "same_as": ["09.52"], "note": "FORGE_SNAPSHOT_TIMEOUT override; '0' disables snapshots (KNOB candidate)"}
+{"item": "09.54", "concept": "agent reasons name no internals", "family": "spec", "topic": "notes-text-output", "same_as": ["01.25", "04.91"], "note": "third statement of 01.25"}
+{"item": "09.55", "concept": "files a call changed", "family": "spec", "topic": "git-change-turn", "same_as": ["09.52"], "note": ""}
+{"item": "09.56", "concept": "failed Bash call collected", "family": "spec", "topic": "git-change-turn", "same_as": ["09.55"], "note": ""}
+{"item": "09.57", "concept": "files never collected", "family": "spec", "topic": "paths-files", "same_as": ["03.52", "08.5"], "note": "third statement of the same exclusion"}
+{"item": "09.58", "concept": "files judged per call", "family": "spec", "topic": "hooks-session", "same_as": [], "note": "edit-files budget 20"}
+{"item": "09.59", "concept": "after-edit run of collected files", "family": "spec", "topic": "hooks-session", "same_as": ["08.6"], "note": "pair/related left to Stop is not in 08.6's table"}
+{"item": "09.60", "concept": "outside and scratch files judged", "family": "spec", "topic": "hooks-session", "same_as": ["08.6", "04.9"], "note": ""}
+{"item": "09.61", "concept": "findings held for the batch", "family": "spec", "topic": "hooks-session", "same_as": ["09.64"], "note": ""}
+{"item": "09.62", "concept": "findings without tool_use_id", "family": "spec", "topic": "hooks-session", "same_as": ["09.61"], "note": ""}
+{"item": "09.63", "concept": "not-enforced rules told to the agent", "family": "spec", "topic": "notes-text-output", "same_as": ["08.29"], "note": "text names Forge, against 09.54 'does not name Forge'"}
+{"item": "09.64", "concept": "held findings given at batch end", "family": "spec", "topic": "hooks-session", "same_as": ["09.61"], "note": ""}
+{"item": "09.65", "concept": "empty batch and held sweep", "family": "spec", "topic": "hooks-session", "same_as": ["09.31"], "note": ""}
+{"item": "09.66", "concept": "asynchronous type check", "family": "spec", "topic": "servers", "same_as": ["09.67", "08.6"], "note": "SIZE"}
+{"item": "09.67", "concept": "type check never starts the service", "family": "spec", "topic": "servers", "same_as": ["06.126"], "note": ""}
+{"item": "09.68", "concept": "type check in unattended sessions", "family": "spec", "topic": "hooks-session", "same_as": [], "note": "FORGE_EDIT_TYPECHECK always/never (KNOB candidate)"}
+{"item": "09.69", "concept": "block count reset", "family": "spec", "topic": "git-change-turn", "same_as": ["09.76"], "note": ""}
+{"item": "09.70", "concept": "stop with unchanged tree", "family": "spec", "topic": "git-change-turn", "same_as": [], "note": ""}
+{"item": "09.71", "concept": "stop on an already passed tree", "family": "spec", "topic": "git-change-turn", "same_as": [], "note": ""}
+{"item": "09.72", "concept": "stop on an already failed tree", "family": "spec", "topic": "git-change-turn", "same_as": [], "note": ""}
+{"item": "09.73", "concept": "stop blocks budget", "family": "spec", "topic": "git-change-turn", "same_as": [], "note": ""}
+{"item": "09.74", "concept": "Stop run outcome", "family": "spec", "topic": "git-change-turn", "same_as": ["08.53"], "note": ""}
+{"item": "09.75", "concept": "Stop run that cannot run", "family": "spec", "topic": "git-change-turn", "same_as": ["09.108"], "note": ""}
+{"item": "09.76", "concept": "blocked stop keeps the turn", "family": "spec", "topic": "git-change-turn", "same_as": ["09.69"], "note": ""}
+{"item": "09.77", "concept": "Stop without snapshot", "family": "spec", "topic": "git-change-turn", "same_as": ["08.6"], "note": ""}
+{"item": "09.78", "concept": "Stop judges only the repository", "family": "spec", "topic": "git-change-turn", "same_as": [], "note": ""}
+{"item": "09.79", "concept": "commit during the turn", "family": "spec", "topic": "git-change-turn", "same_as": ["08.7"], "note": "restates 08.7"}
+{"item": "09.80", "concept": "ask route", "family": "spec", "topic": "hooks-session", "same_as": ["09.100"], "note": "FORGE_ASK_REVIEW"}
+{"item": "09.81", "concept": "ask routed to the person", "family": "spec", "topic": "hooks-session", "same_as": ["09.54"], "note": "`forge: <rule id>` line"}
+{"item": "09.82", "concept": "settled ask", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.83", "concept": "ask routed to the reviewer", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.84", "concept": "reviewer's own ask", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.85", "concept": "verdicts expire with the turn request", "family": "spec", "topic": "hooks-session", "same_as": ["09.82"], "note": ""}
+{"item": "09.86", "concept": "permission request routing", "family": "spec", "topic": "hooks-session", "same_as": ["09.100"], "note": ""}
+{"item": "09.87", "concept": "reviewer Agent call rewritten", "family": "spec", "topic": "hooks-session", "same_as": ["09.89"], "note": ""}
+{"item": "09.88", "concept": "review prompt", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.89", "concept": "reviewer linked to review", "family": "spec", "topic": "hooks-session", "same_as": ["09.87"], "note": "DR10 Review lifecycle"}
+{"item": "09.90", "concept": "reviewer edits denied", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.91", "concept": "review time budget", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.92", "concept": "reviewer answer validation", "family": "spec", "topic": "hooks-session", "same_as": ["09.94"], "note": ""}
+{"item": "09.93", "concept": "verdict recorded and review closing", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.94", "concept": "reviewer hand-back", "family": "spec", "topic": "hooks-session", "same_as": ["09.92"], "note": ""}
+{"item": "09.95", "concept": "review recorded context", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.96", "concept": "messages to reviewers denied", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.97", "concept": "verdict log", "family": "spec", "topic": "state-cache", "same_as": [], "note": ""}
+{"item": "09.98", "concept": "review without verdict", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.99", "concept": "trigger answered by the existing entry", "family": "spec", "topic": "capabilities", "same_as": [], "note": ""}
+{"item": "09.100", "concept": "permission request answer", "family": "spec", "topic": "hooks-session", "same_as": ["09.14", "09.86"], "note": ""}
+{"item": "09.101", "concept": "notification terminal sequence", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.102", "concept": "session end", "family": "spec", "topic": "hooks-session", "same_as": ["06.129"], "note": ""}
+{"item": "09.103", "concept": "session store location", "family": "spec", "topic": "state-cache", "same_as": ["12.44"], "note": ""}
+{"item": "09.104", "concept": "session store permissions and atomic writes", "family": "spec", "topic": "state-cache", "same_as": [], "note": ""}
+{"item": "09.105", "concept": "session id sanitising", "family": "spec", "topic": "state-cache", "same_as": [], "note": ""}
+{"item": "09.106", "concept": "session store items", "family": "spec", "topic": "state-cache", "same_as": [], "note": "DR9"}
+{"item": "09.107", "concept": "concurrent hook updates", "family": "spec", "topic": "state-cache", "same_as": [], "note": ""}
+{"item": "09.108", "concept": "failure inside Forge in a hook", "family": "spec", "topic": "hooks-session", "same_as": ["01.4", "09.22"], "note": ""}
+{"item": "09.109", "concept": "panic in a hook", "family": "spec", "topic": "hooks-session", "same_as": ["09.108"], "note": ""}
+{"item": "09.110", "concept": "hook notes recorded not printed", "family": "spec", "topic": "report-status", "same_as": ["11.9", "11.10"], "note": ""}
+{"item": "09.111", "concept": "Bash pre-tool fails closed", "family": "spec", "topic": "hooks-session", "same_as": ["01.4"], "note": ""}

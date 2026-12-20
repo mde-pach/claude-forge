@@ -1,0 +1,75 @@
+75|a:Command||c{product}[crates/forge-cli/src/cli.rs]:"(activate|exec|hook|internal)", "
+76|a:ServeTarget||c{product}[crates/forge-cli/src/cli.rs,crates/forge-services/src]:claude-forge serve (mcp|lsp)
+77|a:Command||c{tests}[]:fn bundled_commands\b
+78|d:crates/forge-packs/src/load (command models) refuses two command files under one pack whose `options` are equal; the command model takes `names: [typeorm, typeorm-ts-node-commonjs, typeorm-ts-node-esm]`, so packs/typescript/typeorm/commands/ holds one file (today three files with the same options: typeorm.yaml, typeorm-ts-node-commonjs.yaml, typeorm-ts-node-esm.yaml)
+79|c{product}[crates/forge-guard/src/line/args.rs]:OptionClass::Module
+80|A
+81|c{product,tests}[crates/forge-app/src/check.rs]:"statusline"
+82|d:crates/forge-packs/src/model/command.rs: the Serena steering policy matches command models by `does: read`/`does: search`; a policy `commands:` list naming a read command (cat, bat, rg, grep...) is refused at load because that command declares `does:`||C{packs}[packs/code/commands]:\[(cat|bat|rg|grep), 
+83|c{product}[crates/forge-core/src/world/git]:"rev-parse"
+84|A
+85|a:Locked||b:std::fs::OpenOptions
+86|a:ConfigPlace||c{product}[crates/forge-tools/src/config]:fn config_places\b
+87|c{tests}[crates/forge-core/src/world/home]:fn config_root\b
+88|d:schemas/policy.schema.json and rule.schema.json gain a `scripts:` block referenced by name from each mode; crates/forge-packs/src/load/checks.rs refuses a `run.shell` text that equals another `run.shell` of the same item (today the safety and angular sites repeat it)
+89|a:Response||c{product}[crates/forge-services/src/types]:struct Answer\b
+90|same
+91|c{product}[crates/forge-core/src/fs.rs]:fn replace_bytes\b|\.replace\(&?from
+92|e:scripts/ci/architecture.py reads `[workspace.metadata.layers]` of Cargo.toml and fails when a crate's [dependencies] names a crate of a higher layer, and when ARCHITECTURE.md's "| Layer | Crate |" table differs from the metadata (table regenerated, never hand-written)
+93|c[packs/secrets/roles/credential-files.yaml]:\*\.p12
+94|c{product}[crates/forge-packs/src/load/mod.rs]:fn check_\w*cycles?\b
+95|a:DataEntry||c{product}[crates/forge-packs/src]:split_once\('\.'\)
+96|c{packs}[]:@prisma/client\|
+97|perpack
+98|c{tests}[]:fn bundled_dated_codes\b
+99|A
+100|a:Decidable||c{product}[crates/forge-packs/src/model/project]:fn decidable\b
+101|a:Decision||c{product}[crates/forge-packs/src]:enum (Entry|PersonalWord)\b
+102|A
+103|A
+104|a:DataSet||c{product}[crates/forge-sdk/src]:fn declared_data\b|struct Declared\b
+105|d:crates/forge-packs/src/load (support/tool.rs) warns on a declared tool operation no rule, audit, reader, served op, setup or extension names, so `lint-json` in packs/python/tools/ruff.yaml is flagged until used||C{packs}[]:"lint-json": \[
+106|c{product}[crates/forge-app/src/apply]:"(declined|off) at forge apply"
+107|c{docs}[]:\?\? "error"
+108|A
+109|c{product}[crates/forge-ecosystems/src/type_server.rs]:"/site-packages/"|"/node_modules/"
+110|A
+111|A
+112|A
+113|c{product,tests}[crates/forge-packs/src/litter.rs]:fn walk\(
+114|perpack
+115|a:Internal||c{product}[crates/forge-cli/src]:"download-forge"
+116|c{product}[crates/forge-core/src]:fn (drop_seen|counted)\b
+117|c{product}[crates/forge-sdk/src/lsp.rs]:fn served\(
+118|c{product}[crates/forge-sdk/src/lsp.rs]:fn report\(&self, file
+119|c{product}[crates/forge-model/src/files.rs]:starts_with\("\.git/"\)|"\.forge", "\.git"
+120|A
+121|a:OwnedDir||b:std::fs::remove_dir_all
+122|e:a forge-capabilities test asserts every trigger moment of crates/forge-capabilities/data/triggers.yaml appears in Config::disclosure() and that the consent hash changes when triggers.yaml changes||C{product}[crates/forge-capabilities/data]:"(prompt|stop|session start)"
+123|c{product}[crates/forge-core/src/relpath.rs]:fn (shown|show)\(&self
+124|c[packs/docs/roles/docs.yaml]:\*\*/docs/\*\*/\*\.\{md,mdx,rst\}
+125|e:cargo doc with #![warn(rustdoc::broken_intra_doc_links)] on forge-sdk: each doc comment naming a role or item links to it ([`Repo`]), so a link to something the code does not have fails `cargo doc -D warnings`
+126|c{product}[crates/forge-guard/src/line/walk/word.rs]:fn double_quoted\(&mut self\)
+127|c{other}[.github/workflows/e2e-claude.yml]:2\.1\.312
+128|same
+129|a:EcosystemId||c{product}[crates/forge-packs/src/model/ecosystem]:\.ecosystems\.iter\(\)\.find
+130|perpack
+131|A
+132|c{tests}[crates/forge-tests/src/record.rs]:RecordEntry\b
+133|a:HookExit||c{product}[crates/forge-app/src/host/wire.rs]:WAKE_EXIT|unwrap_or\(1\)
+134|a:Exit||c{product}[crates/forge-check/src/policy.rs]:fn exit_code\b
+135|c{tests}[crates/forge-tests/src/run.rs]:fn exit_code\b|\.code\(\)
+136|A
+137|a:Surroundings||C{product}[crates/forge-guard/src]:trait Surroundings\b
+138|c{product}[]:FactName::parse\)\.transpose
+139|c{tests}[crates/forge-core/src/world/home]:fn facts_dir\b
+140|c{tests}[crates/forge-tests/src/fixtures.rs]:fn \w*fact_pack\b
+141|a:ActionResponse||c{product}[crates/forge-sdk/src/action]:fn failed\(text
+142|A
+143|perpack
+144|a:ReadError||c{product}[crates/forge-core/src/fs]:struct ReadError\b|Read \{$
+145|a:SetupStep||A
+146|a:FilePatterns||c{product}[crates/forge-packs/src]:patterns: &\[String\]
+147|A
+148|c{product,tests}[crates/forge-core/src/fs]:fn walk\(|fn read_dir\(|fn files_below\(
+149|perpack

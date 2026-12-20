@@ -1,0 +1,362 @@
+0|forge.yaml decisions key|copy|F4
+1|declined setup's default reason|local|
+2|forge commands the agent may run|local|F36
+3|network policy of a read-only command|owner|
+4|cargo install line for self-update|copy|F5
+5|largest latest-version file read|local|
+6|wait for a manager's environment answer|local|
+7|project file name|owner|
+8|personal file path|owner|F8
+9|transcript records the digest skips|local|
+10|hook entries table|owner|F1
+11|trigger entry hook name|local|
+12|trigger entry timeout|local|
+13|installer line of the not-installed message|copy|F5
+14|cases per pack-test repository|local|
+15|Claude Code shell tool name|owner|
+16|Claude Code non-file tools by kind|owner|
+17|shell tool input command key|local|
+18|file tool input path keys|local|
+19|reviewer agent type name|owner|F13
+20|default reviewer model|local|
+21|default reviewer effort|local|
+22|pack-test case package install timeout|copy|F24
+23|test project hash length|local|
+24|test project install-complete marker|copy|F2,F38
+25|wait for type services to load in a case|local|
+26|apply plan-write-setup rounds|local|
+27|exit code that wakes the agent|local|
+28|default session id|local|
+29|Claude Code streamed-input argv words|local|
+30|notes file name|local|
+31|.forge output directories excluded from plan inputs|copy|F8
+32|unattended session entrypoints|local|F6
+33|reviewer no-changes instruction text|owner|
+34|reviewer time-up text|owner|
+35|reviewer answer-recorded text|owner|
+36|review retry text|owner|
+37|reviewer no-messages text|owner|
+38|reviewer answer shape text|local|
+39|pre-tool hook entry timeout|copy|F1
+40|post-tool hook entry timeout|copy|F1
+41|review margin under pre-tool timeout|local|
+42|seconds per hour|local|F16
+43|seconds per day|copy|F16
+44|session budgets table|owner|
+45|private directory mode|copy|F3
+46|private file mode|copy|F3
+47|claude -p entrypoint|copy|F6
+48|terminals that read OSC 9|local|
+49|stop check shown-once note text|local|
+50|files that make a directory a project|glue|
+51|type errors wake text|local|
+52|hook waits on a type service|local|
+53|session store dir of type-check base copies|local|
+54|attention notification text|local|
+55|internal files read refusal text|owner|
+56|test-edit ask reason prefix|local|
+57|post-tool-types collect poll interval|local|
+58|ancestors looked at for streamed input|local|
+59|process lister program|local|
+60|process lister timeout|local|
+61|Claude Code config dir prefix in records|owner|F34
+62|shared record file name|owner|F12
+63|user record file name|owner|
+64|Forge's directory in a repository|owner|F7
+65|commit-time check command of a manager block|copy|F10,F11,F34
+66|git pre-commit hook script|copy|F10,F11,F34
+67|shared record header line|owner|F34
+68|git commit hook file name|local|
+69|minimum Claude Code version|owner|
+70|project-level asks always written|copy|F12,F14,F15
+71|permission for capability on-demand command|copy|F11,F14
+72|reviewer definition path|copy|F13,F34
+73|Claude Code rules directory|owner|F15,F34
+74|norms defaults line|owner|F34
+75|norms file unit-set hash length|local|
+76|personal directory ignore file|copy|F8
+77|commit-time check command marker in manager files|copy|F10,F11
+78|managed block opening line|owner|F34
+79|managed block closing line|owner|F34
+80|largest selector reply read|local|
+81|selector HTTP status OK|local|
+82|selector HTTP status unauthorized|local|
+83|selector HTTP status forbidden|local|
+84|selector HTTP status rate limited|local|
+85|selector HTTP status unavailable|local|
+86|selector HTTP status overloaded|local|
+87|selector prompt situation text|local|F32
+88|selector prompt task text|local|F32
+89|selector prompt true criterion|local|F32
+90|selector prompt false criterion|local|F32
+91|shipped selector configuration|owner|
+92|shipped selector configuration name|local|
+93|capability log file mode|copy|F3
+94|embedded triggers|owner|
+95|embedded triggers name|local|
+96|separator of request parts|copy|F17
+97|selector digest limits|owner|
+98|Claude Code own prompt markers|local|F33
+99|on-demand capabilities heading|owner|
+100|forge use subcommand name|owner|F11
+101|separator of context parts|copy|F17
+102|consent file name|local|
+103|selector key file name|local|
+104|selector store directory mode|copy|F3
+105|selector store file mode|copy|F3
+106|base tree ignored-files copy limit|local|
+107|unstaged patch file name|local|
+108|default capability threshold|owner|
+109|Forge release cooldown|local|F16
+110|run policy finding cap|owner|
+111|after-edit run budget|owner|
+112|change run budget|owner|
+113|report run budget|owner|
+114|default action timeout of a run policy|copy|F29
+115|after-edit step timing|owner|
+116|scratch-file after-edit step timing|owner|
+117|every step timing|owner|
+118|finding excerpt length|owner|
+119|test finding excerpt length|owner|
+120|engine functions registry|owner|
+121|lock-sync check operation name|local|
+122|lock-sync write operation name|local|
+123|block-name metavariable|local|
+124|not-applicable rule note text|local|
+125|file URI percent-encoded set|local|
+126|terminal lines held during a run|local|
+127|shell enforcement skip exit status|local|
+128|shell enforcement findings exit status|local|
+129|shell output regex compiled once|copy|F18
+130|shell output regex compiled once|copy|F18
+131|tour binding answers|local|
+132|tour binding answer effects text|local|
+133|tour off answer default reason|local|
+134|tour sidebar width|local|
+135|largest release asset downloaded|owner|F34
+136|ast-grep grammars linked|local|
+137|Forge build version|owner|
+138|Forge program name|owner|F11
+139|INI default section name|local|
+140|hex digits|local|
+141|failure tail line count|local|
+142|failure matched error line count|local|
+143|interrupting signals|local|
+144|signal watcher poll interval|local|
+145|interrupt flags|local|
+146|signals held by a guard|local|
+147|repository file glob dialect|owner|
+148|compiled glob cache|local|
+149|hidden segment guard pattern|local|
+150|process group watcher|owner|
+151|docker sandbox-values data name|local|
+152|type server module path separator (trait)|owner|
+153|type server dollar identifiers (trait)|owner|
+154|type server dependencies directory (trait)|owner|
+155|docker daemon ping timeout|local|
+156|PEP 440 pinned version regex|copy|F18
+157|requirement line regex|copy|F18
+158|ty type-service code|owner|
+159|python import probe module|local|
+160|python module path separator|local|
+161|python identifiers take dollar|local|
+162|python dependencies directory|copy|F22
+163|pep503 names code|owner|
+164|pep503 separator run regex|copy|F18
+165|python language dependency name|local|
+166|python_requires regex|copy|F18
+167|python classifier version regex|copy|F18
+168|python rule-test manifest file name|owner|F37
+169|python interpreter paths probe script|local|F23
+170|python interpreter probe timeout|local|
+171|PYTHONPATH variable name|local|
+172|python project-module leak script|local|
+173|editable finder mapping regex|copy|F18
+174|typescript type-service code|owner|
+175|typescript module path separator|local|
+176|typescript identifiers take dollar|local|
+177|typescript dependencies directory|local|F22
+178|scoped names code|owner|
+179|npm package spec regex|copy|F18
+180|npm rule-test manifest file name|owner|F37
+181|docker extension data name|local|
+182|dockerfile role id|local|
+183|max FROM stage hops|local|
+184|typescript type words|local|
+185|typescript declaration keywords|local|
+186|condor extension data name|local|
+187|condor tool id|local|
+188|condor unused-code hint|local|
+189|tflint extension data name|local|
+190|tflint tool id|local|
+191|terraform lock file name|local|
+192|compose-services extension data name|local|
+193|compose role id|local|
+194|test files role id|copy|F19
+195|public API removal hint|copy|F20
+196|python deprecation warning classes|local|
+197|python class creation hooks|local|
+198|pydantic settings detector|local|
+199|pytest ecosystem id|local|
+200|test files role id|copy|F19
+201|DRF permissions hint|local|
+202|DRF open-settings explanation text|local|
+203|alembic migrations role id|local|
+204|squawk extension data name|local|
+205|alembic tool id|local|
+206|squawk tool id|local|
+207|t3-env settings detector|local|
+208|JSONC max nesting depth|local|
+209|prisma migration SQL role id|local|
+210|redocly tool id|local|
+211|spectral tool id|local|
+212|oasdiff tool id|local|
+213|redocly config file name|local|
+214|spectral ruleset file names|local|
+215|OpenAPI version head bytes|local|
+216|docs-mentions extension data name|local|
+217|test files role id|copy|F19
+218|docs role id|local|
+219|mentions listed count|local|
+220|shortest identifier looked for|local|
+221|stale snapshot hint|local|
+222|stale snapshot files shown|local|
+223|js test files role id|local|
+224|typescript type-context syntax kinds|local|
+225|new-deps extension data name|local|
+226|largest registry document read|local|
+227|seconds per day|copy|F16
+228|empty JSON map|local|
+229|package.json dependency sections|local|
+230|env template role id|local|
+231|kube-linter tool id|local|
+232|helm charts role id|copy|F21
+233|helm templates role id|local|
+234|regex compiled once (macro)|owner|F18
+235|helm charts role id|copy|F21
+236|helm tool id|local|
+237|kubeconform tool id|local|
+238|largest exact integer in f64|local|
+239|permission path glob dialect|local|
+240|thread-local bash parser|local|
+241|default release download URL|owner|F5,F34
+242|guard deciders registry|owner|
+243|launched version variable|copy|F25,F34
+244|hidden background download command|copy|F26
+245|hook event that downloads in background|copy|F27
+246|largest SHA256SUMS accepted|local|
+247|shared record file name|copy|F12
+248|forge pin key in the record|local|
+249|HTTP connect timeout|local|
+250|HTTP body stall timeout|local|
+251|HTTP download timeout|local|
+252|HTTP max redirects|local|
+253|root unit id|owner|
+254|racy modification time window|local|
+255|directories never project sources|copy|F7
+256|content atom read limit|local|F34
+257|empty plan state|local|
+258|python modules code|owner|
+259|deferred atom judgement|local|
+260|desktop litter file names|owner|
+261|.forge directories the loader reads|copy|F8,F9
+262|lint-imports tool id|local|
+263|tool caches role id|local|
+264|lint-imports kept exit|local|
+265|lint-imports broken exit|local|
+266|test files role id|copy|F19
+267|public API removal hint|copy|F20
+268|typescript entry point source extensions|local|
+269|pyproject requirement list keys|local|
+270|poetry constraint table keys|local|
+271|constraint table non-package names|local|
+272|reserved pack directories|copy|F9
+273|JSON schema keys accepted for code input|local|
+274|JSON schema types accepted for code input|local|
+275|files_via data related key|owner|
+276|bash nested script max depth|owner|
+277|directory-changing commands|owner|F28
+278|directory-forgetting command|owner|F28
+279|echo command|local|
+280|variable-declaring commands|owner|F28
+281|setup-only statements|copy|F28
+282|condition atom noun (trait)|owner|
+283|condition atom noun (macro impl)|local|
+284|empty project config|local|
+285|empty personal config|local|
+286|reader placeholder names|local|
+287|default run enforcement timeout|copy|F29
+288|step run order|owner|
+289|latest eval time of a condition kind (trait)|owner|
+290|latest eval time: plan|local|
+291|latest eval time: run|local|
+292|names compared as written|owner|
+293|code kind (trait)|owner|
+294|code kind (macro impl)|local|
+295|max socket path length|local|
+296|type service state stem|owner|
+297|next connection id|local|
+298|start.args project placeholder|copy|F30
+299|root placeholder|local|
+300|command placeholder|local|
+301|server supervision table|owner|
+302|server client waits table|owner|
+303|test server start wait|test|F35
+304|test session counter|test|
+305|replayed initialize id|local|
+306|test bun path|test|
+307|test gg value|test|
+308|test clean shell check|test|
+309|test shipped selector config path|test|F35
+310|test selector key variable|test|
+311|test dummy selector key|test|F35
+312|test selector call path|test|
+313|test selector protocol|test|
+314|test dir cache|test|
+315|test build profile|test|F35
+316|test dir cache|test|
+317|test run lock file|test|
+318|test root lock|test|
+319|test project retention days|test|
+320|test PATH cache|test|
+321|test passed-through variables|test|F35
+322|test any-file role|test|
+323|test gg rule id|test|
+324|test pack dump cache|test|
+325|test by-hand refusal text|test|
+326|test stopped text|test|
+327|test rerun-yes text|test|
+328|test TODO rule|test|
+329|test TODO message|test|
+330|test NOTE rule|test|
+331|test NOTE message|test|
+332|test shipit guard|test|
+333|test shipit reason|test|
+334|test no-more-hacks rule|test|
+335|test read-secrets permission|test|
+336|test web-check capability|test|
+337|test pack runner variable|test|
+338|test case keys|test|
+339|test run result file|test|
+340|test old result retention|test|
+341|test mirror server|test|
+342|test npm server|test|
+343|test fetch counter|test|
+344|test uv path|test|
+345|test terminal expect wait|test|F35
+346|test terminal escape regex|test|
+347|tool provider answer timeout|local|
+348|test git identity|test|
+349|tool output regex compiled once|copy|F18
+350|test process finish wait|test|
+351|tool version question timeout|local|
+352|served tool default server wait|copy|F31
+353|tool versions facts file name|local|
+354|tool versions entries kept|local|
+355|version regex compiled once|copy|F18
+356|package install-complete marker|owner|F2,F38
+357|tool installer timeout|copy|F24
+358|config spread line|local|
+359|diagnostics regex compiled once|copy|F18
+360|Forge's tool layers directory|copy|F7,F8
+361|personal tool layers directory|copy|F8,F34

@@ -1,0 +1,358 @@
+shell quoting of a word | A word (or a list of words joined) written so a POSIX shell reads it back as the same word.
+  shell quoting of a word
+  shell command line of words
+launcher script running a tool's argv | The `#!/bin/sh exec <argv> "$@"` script Forge writes so a name on a PATH runs a tool's resolved command line.
+  launcher script
+  launcher script of a tool's executable
+  launcher script running a tool's argv
+  launcher script running an argv
+  shell action tool launcher
+first executable named on a search path | The first file of a given name that is an executable in the directories of a search path, in order.
+  first executable named on the search path
+  SearchPath::find
+  executable named on PATH
+  first executable named on a search path
+  first executable of a name on PATH
+  first executable named X on a PATH
+  first file named X on a PATH
+  tool on the search path
+search path of tool processes | The directories, exposed tools' first then the inherited PATH, a tool process looks programs up in, and the PATH value it is given.
+  search path of executables
+  search path of exposed and inherited dirs
+  search path of a runner
+  06.23 search path
+  SearchPath::dirs
+  directories of a search path
+  PATH value of a search path
+  path value of a search path
+directories of the inherited PATH | The directories the PATH variable of Forge's own environment names, in order.
+  directories of PATH
+  directories of path
+PATH directory linking a pin's executables | The `<cache>/path/<tool>/` directory holding links to the executables a pin provides, linked and pruned to the pinned tools.
+  PATH directories linked and pruned
+  Provisioner::link_path_dirs
+  path directories linked and pruned
+  PATH directory of a pinned tool
+  PATH directory of a pin linked
+  path directory of a pin linked
+  06.100 path directory of a pin
+  PATH directories of exposed tools
+  path directories of exposed tools
+  PATH root pruned to kept links
+  path root pruned to kept links
+launcher directory of an exposed tool | The directory on the agent's PATH holding Forge's launchers of an exposed tool under each name the agent calls it by (written when missing).
+  PATH directories of the exposed tools' launchers
+  launcher directories of exposed tools
+tool exposed on the agent's PATH | A tool the session exposes to the agent through Forge's launchers, with the names it is called by.
+  tool exposed on the agent's PATH
+  tool exposed on the agent's path
+  names the agent calls a tool by
+version in a tool's output text | The first `N[.N[.N]]` number in a text (a tool's --version output) read as a version, pre-release dropped.
+  version in a text
+  version_in
+  first version number in a text
+  version in a tool's output text
+  version of a tool from its --version text
+version read from a written text | A version read from text a file holds (tool file, dependency, lock): exact semver, else a dotted or partial version coerced.
+  version read from a written text (tool file, dependency, lock)
+  tool version from text
+  tool version from text (semver or dotted)
+  06.144 two-part tool version
+exact release version of a text | An exact `MAJOR.MINOR.PATCH[-pre][+build]` release version, as written and as compared; ranges, `v` and missing parts refused.
+  exact release version of a text
+  exact release version
+  release version as written
+  version of a release version
+  release version of a pin field
+installed version of a package from its manifest | The version of the installed package holding an executable, read from the package's installed manifest.
+  installed version of a package from its manifest
+  version read from the installed package manifest
+  version of the installed package holding an executable
+  version of an installed package from its manifest
+  installed package version of a tool's executable
+  06.15 version read from installed manifest
+time limit of a tool run | How long one process run of a tool outside a rule's action may take (version question, provider, served ask, installer, manager ask, case install), and whether it has one.
+  timeout of a tool run outside rule actions
+  timeout of a tool run
+  time limit of a version question
+  version question time limit
+  tool version question timeout
+  provider time limit
+  time limit of a provider
+  tool provider answer timeout
+  tool run limits
+  served ask time limit
+  served tool default server wait
+  installer time limit (forge-app pack install uses 600 s for the same kind of run)
+  package installer timeout
+  time limit of an installer
+  tool installer timeout
+  timeout of a case package install
+  how long a manager may take
+  bare numbers and durations
+default timeout of a run action | The time a `run` enforcement's action may take when the rule gives none (the run policy's default).
+  default timeout of a run action
+  run enforcement with its default timeout
+  timeout of a run enforcement given none
+  default action timeout of a run policy
+  default enforcement timeout
+  08.31 timeout of a run action
+timeout of one action cut to the run budget | The time one action may take: its own timeout cut to what is left of the run's budget, and which of the two ended it.
+  timeout of one action cut to the run budget
+  timeout of one action cut to the budget
+  run failure as an ending (budget spent vs own timeout)
+  time left in the run's budget
+  08.54 run budget shared by actions
+run of a bound tool operation with its reader | One run of a bound operation for a unit or an `each` group: work directory, placeholders, files written, copies, report, then its reader's reading and the codes kept.
+  run of a bound tool operation with its reader (work dir, placeholders, writes, copies, report, read, keep)
+  run of a bound tool operation with its reader
+  run of a bound tool operation with its reader (writes, copies, report, keep)
+  one run of a bound operation
+  one run of a bound operation (unit or each-dir, copies, shared outcome)
+  tool operation run for an action
+  tool operation run for an action (bind, placeholders, writes, groups, readings)
+  reading of a pack code's operation run
+  report of a reader run
+  findings of a declared tool operation with a reader
+  reader's reading of an output, hits kept by keep, codes and once
+  04.70 tool operation run through the tool table
+codes a reader keeps | Which diagnostic codes of an operation's reading are candidates: the codes the rule and the operation keep.
+  codes a reader keeps
+  codes a run keeps
+  codes a reader keeps (whether a diagnostic code is a candidate)
+  whether the rule and the operation keep a code
+  whether a bound call keeps a finding's code
+  which diagnostics of a run are candidates
+  whether a diagnostic code is a candidate
+findings of a tool's plain output | Hits read from plain diagnostics output: lines in the location form `path:line[:column] message` (or `path: message`).
+  findings of a tool's plain output (location form path:line[:column] message)
+  output read as plain diagnostics
+  hits of plain diagnostics output
+  location form of plain diagnostics
+  location form of a diagnostic line
+  location form path:line[:column] message
+  path: message line form
+  findings of a shell command's output
+  04.74 shell command output lines
+  06.80 output without a reader
+words of a template value word | The words a template word `{name}` or `{name:flag}` expands to for a value (none, the value, or the flag and the value).
+  words of a template value word
+  words of a template value word ({name}, {name:flag})
+  template word filled with call inputs
+  words of an operation call
+  06.39 filling of template arguments
+placeholders an operation template may name | The placeholder names an operation's templates and its reader may use, checked at load and filled by a run.
+  placeholders an operation template may name, and which a run fills
+  placeholders an operation template may name
+  placeholders a reader declares
+  whether an operation or its reader declares a placeholder
+  whether a template names a placeholder
+  every template placeholder declared and used
+  placeholder problems of one template
+  reader placeholders of an operation run
+  values a tool's templates may name
+  value of a shell placeholder
+  06.38 operation parameters and placeholders
+  06.150 environment and provided placeholders
+whether a tool is configured for a unit | Whether the project (or the unit) has its own configuration of a tool, as the plan's ToolConfigs port and the run's tool bench answer it.
+  whether a tool is configured for a unit (the plan's ToolConfigs port)
+  whether a tool is configured for a unit
+  whether a tool is configured in a unit
+  whether the project configures a tool
+  whether the project configures a tool for a unit
+  tool table answers to the plan
+platform of this machine and its asset keys | The OS, architecture and C library Forge runs on, and the release asset keys (`<os>-<arch>[-musl]`, target triple) naming it.
+  platform of this machine and its asset keys
+  platform of this machine
+  platform
+  operating system
+  processor architecture
+  c library
+  whether linux uses musl
+  os name of a platform
+  arch name of a platform
+  text of a platform
+  asset keys of a platform
+  platform_keys
+  asset key of this machine in a tool pin
+  target triple of forge release
+  platform triple of Forge's release archive
+sha256 checksum | A sha256 digest as lowercase hex: parsed from text, computed over bytes or a file, compared with a pin's.
+  sha256 checksum
+  sha256 checksum of a text
+  sha256 checksum of a digest
+  sha256 checksum of bytes
+  sha256 checksum of a file
+  sha256 checksum as text
+  sha256 checksum of a text, bytes or file
+  sha256 hex of a file
+  lowercase hex of bytes
+  hex digits
+  not a sha256 text
+  sha256 text invalid
+  sha256 of a pin field
+  sha256 map of a pin field
+  sha256 check of a tool download
+lock file opened with its directory | An exclusive flock on a lock file, its directory made first; held while one process installs or starts something.
+  lock file opened with its directory
+  lock file of a release
+  exclusive lock on a cache directory (pack test projects)
+  lock on the pins installed
+  a held start lock
+  06.115 start lock of a server
+  06.86 install lock
+whether an invocation may download | The network policy of a command or run: whether it may download, only from the cache, or not at all, and why not.
+  whether an invocation may download (network policy)
+  whether an invocation may download
+  whether a run may download
+  a run's download power
+  network policy
+  network policy of a command
+  network policy of an invocation
+  network policy of a read-only command
+  network policy of a provisioner
+  Provisioner::net
+  network policy of a resolver
+  ToolResolver::net
+  provisioner under a network policy
+  reason an invocation may not download
+  whether downloads are allowed
+  06.96 whether an invocation may download (network policy)
+  06.97 cache-only forbids downloads everywhere
+  01.32 where downloads may happen
+  downloads in a run
+note kind of a provision error | The kind of note (machine, setup) a failed install is reported as.
+  note kind of a provision error
+  ProvisionError::note_kind
+note of a provision error | The note text and subject a failed install is reported with.
+  note of a provision error
+install failure remembered of a provision error | The failure of an install kept so later runs do not try it again, built from a provision error.
+  install failure remembered of a provision error
+  remembered failure of a provision error
+  remembered install failure
+  unavailability of a provision error
+why a tool or installer run failed | The failure reason of a process, read from its own output (the tool's declared failure forms), never one line picked by position.
+  why a tool or installer run failed (failure reason)
+  why a tool run failed
+  why a run of a tool failed
+  why a process failed
+  how a tool's failure reads
+  why a passed-through tool run failed
+  06.73 exit statuses of a reader and failure reason
+placeholder values of a pinned package | The values (`{dir}`, `{version}`, `{exe}`…) a package pin's install and launch templates are filled with.
+  placeholder values of a pinned package
+  placeholder values of a package install
+executable of a package pin's launcher in its directory | The executable path a package pin's install directory provides (`<dir>/bin/<binary>`).
+  executable of a package pin's launcher in its directory
+  executable of a pin in its directory
+  executable of a launched package pin
+  executable of a complete install
+whether a tool is pinned | Whether a tool has a provision and a `pinned` source, so Forge installs and exposes its pin.
+  whether a tool is pinned (has a provision and a `pinned` source)
+  pinned tools among tools
+  whether a tool has a pinned source
+marker of a completed install | The marker file written last in an install directory, whose presence says the install is complete.
+  marker of a completed install
+  install-complete marker file
+  marker of a complete package install
+  package install-complete marker
+  install-complete marker of a package install
+  06.91 install marker
+audit status of an operation that did not run | The audit status of a rule's tool check whose tool is unavailable or whose operation was refused or missing.
+  audit status of an operation that did not run
+  audit status of an unavailable tool
+  AuditStatus::of_unavailable
+  audit status of a refused operation
+  06.106 audit of an unavailable tool
+  06.107 audit with a refused operation
+operation outcome as a note or result | What a tool operation's outcome (ran, refused, unavailable, failed) becomes for its caller: a result or a note.
+  operation outcome as a note or result
+  tool operation outcome as a result
+  outcome of an operation run
+  outcome of running an operation call
+  outcome of an operation's command line
+  what a tool call gave
+text of a refusal or an unavailable tool | The sentence a refused operation or an unavailable tool is shown as.
+  text of a refusal or an unavailable tool
+  text of a refusal
+  text of an unavailable tool
+exit code of a tool run | A tool run's exit code, and what stands for a run killed with no code.
+  exit code of a tool run (no code)
+  exit code of a tool run
+  exit status of a process status
+shared memo of a per-run result | A result computed once per run and shared by every job asking the same (a shared operation outcome, a shared tool run).
+  shared memo of a per-run result
+  shared operation outcomes memoised per run
+  shared operation outcome memoised per run
+  shared tool run memoised per run
+  tool run shared by several units
+  units sharing one run
+  units sharing one whole tool or extension run
+  identity of a whole tool run in a unit
+findings and keys kept by a mask | The findings (and their keys) of a shared run kept for one unit or for installed packages, the exit cleared when all are dropped.
+  findings and keys kept by a mask (exit cleared when all dropped)
+  findings and keys filtered by a keep mask; exit cleared when all dropped
+  findings of a shared tool run kept per unit
+files an action changed | The files whose bytes differ after an action from the snapshot taken before it.
+  files an action changed
+  files an action changed (bytes differ from the snapshot)
+  bytes of files before an action
+  paths of files an action changed
+shell invocation of an action | `sh -c` of an action's script from the unit's directory with the run's environment and the declared tools on its PATH.
+  shell invocation of an action (sh -c with the run's environment)
+  shell invocation of an action
+an operation's resolved command line | The command line an operation call resolves to, shown as shell words (for a shell action's `{op:}` or a person).
+  an operation's resolved command line
+  resolved tool command line
+  command line of an invocation for a person
+tools a rule's enforcements run | The tools a rule's enforcements (actions, fix, `{op:}` in shell text) run.
+  tools a rule's enforcements run
+formatter covering a path | The active formatter whose scope holds a path, which Forge's writes and format_stdin filters leave files formatted by.
+  formatter covering a path
+  active formatters resolved in their units
+  format_stdin filters whose scope holds a path
+  active formatter covering paths
+  active formatters
+  active formatter in a unit
+  whether an active formatter covers a path
+  active formatters of a plan
+version range from bounds | A version range built from a lower and upper bound.
+  version range from bounds
+  version range of a migration bound
+default version reading of a tool file | How a tool's version is read when its tool file says nothing (args, words, from stdout).
+  default version reading of a tool file
+  default version reading
+  default version words
+  default true
+text of a file with neutralised texts | A file's text with the texts a reader neutralises replaced, as Forge's copies hold it.
+  text of a file with neutralised texts (reader copies)
+  text of a file with neutralised texts
+named groups of a regex match | The named capture groups of a regex match as fields, empty when a group is absent.
+  named groups of a regex match
+  captures of a reader pattern
+  captures of a regex on a text
+  field of a hit for a template (empty when absent)
+  field lookup defaulting to empty
+  field value of a hit for a template
+  fields of a matched line
+  fields of a hit
+unresolved-import line of a type checker | A diagnostics line saying a module cannot be imported, and the module it names.
+  unresolved-import line of a type checker
+  unresolved-import line
+  module an unresolved-import line names
+  text an unresolved-import line is matched against
+  06.82 unresolved import line
+how tools and packages are found for a server | The launch context: how a server's tools and packages are resolved, the package its candidates are relative to.
+  how tools and packages are found for a server (launch context)
+  how tools and packages are found for a server
+whether a run's files are given to an action kind | Which files of a run (including those the base lacks) an action kind (function, extension, tool, shell) is given.
+  whether a run's files are given to an action kind (function/extension vs tool/shell)
+  whether the base run is given files the base lacks
+  which files an action kind is given
+whether a job rewrites files and runs alone | Whether a job rewrites files (fix, restores, formatting) and so runs alone in its step.
+  whether a job rewrites files and runs alone
+data entry <data>.<key> | The entry a `<data>.<key>` reference names in a pack's data, handed to an action.
+  data entry `<data>.<key>`
+settings a config place's text holds | The settings a tool's config place holds, read by its dialect.
+  settings a config place's text holds
+  place a tool reads settings from

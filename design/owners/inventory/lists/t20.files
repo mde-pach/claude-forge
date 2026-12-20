@@ -1,0 +1,14 @@
+crates/forge-tests/tests/forge/s06_tools/audit.rs	187
+crates/forge-tests/tests/forge/s06_tools/config.rs	381
+crates/forge-tests/tests/forge/s06_tools/files.rs	114
+crates/forge-tests/tests/forge/s06_tools/invocation.rs	354
+crates/forge-tests/tests/forge/s06_tools/provisioning.rs	513
+crates/forge-tests/tests/forge/s06_tools/reading.rs	351
+crates/forge-tests/tests/forge/s06_tools/resolution.rs	512
+crates/forge-tests/tests/forge/s06_tools/servers.rs	944
+crates/forge-tests/tests/forge/s06_tools/support.rs	99
+crates/forge-tests/tests/forge/s06_tools/versions.rs	346
+crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs	437
+crates/forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs	416
+crates/forge-tests/tests/forge/s08_runs/change.rs	467
+crates/forge-tests/tests/forge/s08_runs/steps.rs	839

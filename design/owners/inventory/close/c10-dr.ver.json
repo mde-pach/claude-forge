@@ -1,0 +1,227 @@
+{
+ "verdicts": [
+  {
+   "claim": "Completeness: 16 items DR1..DR16, each with a verdict",
+   "verdict": "confirmed",
+   "evidence": "c10-dr.items.jsonl: jq over .item gives DR1..DR16, 16 rows, each with a non-empty verdict",
+   "why": "Every rule has a verdict; no item is missing. rows.jsonl is empty, which is acceptable because the items are rules, not functions."
+  },
+  {
+   "claim": "codes-map.json maps all 12 extra codes",
+   "verdict": "confirmed",
+   "evidence": "cat p1/*.findings.jsonl close/*.findings.jsonl | jq .code | non-canonical: PACKDUP 102, PACKDRIFT 101, ARCHGAP 43, ENGINE 25, DOCDRIFT 20, SPECDUP 18, SPECCONFLICT 16, SPECCODE 15, CIGAP 14, ARCHWRONG 11, SPECGAP 5, TESTHOOK 1",
+   "why": "Every non-canonical code used is mapped. The mappings fit the samples: PACKDRIFT rows are copies that answer differently (DUP); ARCHGAP and SPECGAP rows are missing doc rows (DOC); TESTHOOK is FORGE_REGISTRY_* (KNOB); CIGAP is a missing CI check (GAP). One debatable entry: SPECCONFLICT->DUP. Its rows are two spec items that contradict (02.62 vs 05.106, 03.15 vs 03.39), which reads as DOC more than DUP. DUP still holds under the 'differences' reading, so it stays confirmed."
+  },
+  {
+   "claim": "DR1 drift forge-core/src/template.rs:16: templates stay String and are re-scanned per fill; placeholder names are checked at load only in versions.rs",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/template.rs:16 `pub fn parts(template: &str) -> Vec<Part<'_>>`; grep 'template::' crates/forge-packs/src finds only load/support/versions.rs:188 (placeholders) and model/command.rs:278 (fill)",
+   "why": "The loader checks placeholders of operation templates only (versions.rs:214 declares). Message, path and script templates are never checked at load."
+  },
+  {
+   "claim": "DR3 drift forge-check/src/run/jobs.rs:42: inline Phase comparisons beside the PhaseTraits table",
+   "verdict": "confirmed",
+   "evidence": "jobs.rs:42 and :57 `r.phase != Phase::Format`; run/plan.rs:142 `r.phase == Phase::Lint`; forge-model plan.rs:806 `r.phase == Phase::Format`; forge-packs model/items.rs:508 `r.phase == Phase::Typecheck`; policy.rs:401 `pub struct PhaseTraits`",
+   "why": "Phase traits live in a table (traits(phase), policy.rs:421), yet five sites branch on phase identity inline."
+  },
+  {
+   "claim": "DR5 defect forge-app/src/hook/runtime/mod.rs:158: a consent-store read error becomes OffReason::NoConsent, so the person is told nobody consented",
+   "verdict": "refuted",
+   "evidence": "runtime/mod.rs:157-158 `(_, Some(Ok(SelectorState::Off(why)))) => SelectorHere::Off(why), _ => SelectorHere::Off(OffReason::NoConsent)`; forge-capabilities/src/session.rs:129-131 `SelectorHere::On(s) if ... => s, _ => return remember(outcome, memory, next)`; the only other read of the reason is the Debug impl at session.rs:71",
+   "why": "The catch-all exists, but the hook never renders the Off reason, so nobody is told 'nobody consented'. The stated input does not produce the stated output. What does happen (the store and config errors are dropped silently in the hook while `forge status` shows them) is already filed as ERR at store.rs:86 and runtime/mod.rs:149, and as DUP at runtime/mod.rs:149 vs report/sources/machine.rs:62. At most this is a DR5 smell, not a defect."
+  },
+  {
+   "claim": "DR6 drift clippy.toml:10: Instant::now not disallowed, the clock enters 28 times outside forge-core",
+   "verdict": "refuted",
+   "evidence": "crates/forge-core/src/world/clock.rs:1-2 `Monotonic time (budgets, timings) is not the world's state: code reads Instant::now directly.`; commit 02272c0f subject: 'monotonic time is Instant::now (Clock::instant gone) ... (7.14)'",
+   "why": "Leaving Instant::now out of the port was a deliberate, recorded simplification decision (7.14), not something the code drifted into. The real defect is ARCHITECTURE.md DR6 and the Owns row ('the clock'), which state no carve-out. p1 already filed that as ARCHWRONG ('forge-core is said to be the only crate that touches ... the clock'). The count is 33 call sites outside forge-core and forge-tests, not 28."
+  },
+  {
+   "claim": "DR6 smell forge-services/src/start.rs:164 (and the twin smells forge-app hook/runtime/types.rs:96, forge-check run.rs:226): Instant::now read directly",
+   "verdict": "refuted",
+   "evidence": "crates/forge-services/src/start.rs:164 `let until = Instant::now() + self.supervision.start_wait;`; clock.rs:1-2 as above",
+   "why": "Same reason as the clippy.toml finding: the documented decision says monotonic time is read directly. The doc conflict is the finding to keep."
+  },
+  {
+   "claim": "DR8 defect forge-ecosystems/src/python/probe.rs:36: Forge's own probe prints positional lines that are re-parsed after trim()",
+   "verdict": "confirmed",
+   "evidence": "probe.rs:17-24 PY_PATHS `print(prefix)` ... ; probe.rs:36-37 `let mut lines = text.lines().map(str::trim).filter(|l| !l.is_empty()); let (prefix, version) = (lines.next()?, lines.next()?);`",
+   "why": "Forge writes both sides of this exchange, so it is not third-party output. A prefix with a trailing space is trimmed, and a prefix containing a newline shifts every field: the input is real."
+  },
+  {
+   "claim": "DR9 drift forge-app/src/remove.rs:40: remove builds <state>/<dir>/record.toml by hand",
+   "verdict": "confirmed",
+   "evidence": "remove.rs:38-40 `std::fs::read_dir(world.home.state_root()) ... d.path().join(\"record.toml\")`; forge-core/src/world/home.rs:249-250 `pub fn machine_record(&self, repo: &RepoId) -> PathBuf { self.repo_state_dir(repo).join(\"record.toml\") }`",
+   "why": "Home owns the layout of the state root, and remove repeats it as a literal."
+  },
+  {
+   "claim": "DR11 drift forge-app/src/remove.rs:63: remove has its own keep_shared step that apply lacks",
+   "verdict": "confirmed",
+   "evidence": "remove.rs:87 `let cs = keep_shared(world, &bases, cs);`; remove.rs:63-70 other_records + `cs.release(...)`; grep keep_shared/other_records: only remove.rs",
+   "why": "After diff(Desired::empty) remove runs a step of its own, so remove is not only apply of the empty desired state."
+  },
+  {
+   "claim": "DR12 drift forge-app/src/hook/decide/mod.rs:100: decide's Ports perform effects (launch_dirs writes launchers)",
+   "verdict": "confirmed",
+   "evidence": "decide/mod.rs:1-3 'Decision code ... never writes a file'; decide/mod.rs Ports `fn launch_dirs(...)` doc 'written when missing'; runtime/mod.rs:506-513 `crate::exec::write_launchers(&home.launch_dir(&id), forge, &t.tool, &t.names)`",
+   "why": "A port that decision code calls writes files to disk."
+  },
+  {
+   "claim": "DR16 defect forge-services/src/types/client.rs:75: #[allow(dead_code)] makes architecture.py --strict fail",
+   "verdict": "confirmed",
+   "evidence": "client.rs:75 `#[allow(dead_code, reason = \"held open: closing it leaves the service\")] std::os::unix::net::UnixStream`; scripts/ci/architecture.py:91-92 `count_lines(r\"allow\\(dead_code\", product, (\"crates/forge-packs/build.rs\",)), 0)`; architecture.py:123 strict returns 1; .github/workflows/ci.yml:41 runs --strict",
+   "why": "Only build.rs is exempt, and grep finds exactly one other allow(dead_code) in product src, so the CI gate fails. (Settled by reading, not by running the script.)"
+  },
+  {
+   "claim": "smell DR1 forge-check/src/exec/keys/doc.rs:67 regex built per locate",
+   "verdict": "confirmed",
+   "evidence": "doc.rs:67 `let re = Regex::new(&format!(\"(?m){pattern}\")).ok()?;`",
+   "why": "Compiled at use; a bad pattern is a silent None."
+  },
+  {
+   "claim": "smell DR1 forge-extensions/src/docker/nonroot.rs:38",
+   "verdict": "confirmed",
+   "evidence": "nonroot.rs:38 `let exempt = Regex::new(&data.nonroot_images).map_err(...)`",
+   "why": "Pack data is compiled on every check call."
+  },
+  {
+   "claim": "smell DR1 forge-app/src/environments.rs:221",
+   "verdict": "confirmed",
+   "evidence": "environments.rs:221 `let Ok(glob) = Glob::new(path, Dialect { hidden: Hidden::Matched }) else { return Vec::new() };` (and :375 for holds)",
+   "why": "Compiled per lookup; an error is silent."
+  },
+  {
+   "claim": "smell DR1 forge-model/src/inputs.rs:68",
+   "verdict": "confirmed",
+   "evidence": "inputs.rs:68 `globs.into_iter().filter_map(|g| Glob::new(&g, Dialect::FILES).ok())`",
+   "why": "Globs are re-compiled from text and errors are dropped."
+  },
+  {
+   "claim": "smell DR1 forge-tools/src/launch.rs:141",
+   "verdict": "confirmed",
+   "evidence": "launch.rs:141 `let Ok(glob) = Glob::new(name, Dialect::FILES) else { continue };`",
+   "why": "Per-call compile; a bad glob is skipped silently."
+  },
+  {
+   "claim": "smell DR1 forge-model/src/plan.rs:941",
+   "verdict": "confirmed",
+   "evidence": "plan.rs:941 `forge_core::version::VersionRange::parse(&text).ok()` after format!(\">={from}\")",
+   "why": "Typed versions are formatted to text and parsed again."
+  },
+  {
+   "claim": "smell DR1 forge-apply/src/setup/propose.rs:194",
+   "verdict": "confirmed",
+   "evidence": "propose.rs:194 `RoleName::parse(role).ok().and_then(...)` else `return Vec::new()`",
+   "why": "The role is parsed at use; an invalid one silently yields no files."
+  },
+  {
+   "claim": "smell DR1 forge-tools/src/served.rs:160",
+   "verdict": "confirmed",
+   "evidence": "served.rs:160 `let lister = bound.sibling(&OpName::parse(op).ok()?).ok()?;`",
+   "why": "The operation name is parsed per call."
+  },
+  {
+   "claim": "smell DR4 forge-app/src/check.rs:49 json: bool beside Render enum",
+   "verdict": "confirmed",
+   "evidence": "check.rs:49 `pub json: bool,`; status.rs:21 `pub enum Render { Text, Json }`",
+   "why": "The enum exists, yet a bool carries the same meaning."
+  },
+  {
+   "claim": "smell DR3 forge-app/src/check.rs:64 statusline inline comparison",
+   "verdict": "confirmed",
+   "evidence": "check.rs:64 `let statusline = words.first().is_some_and(|w| w.as_ref() == \"statusline\");`",
+   "why": "An inline name comparison sits beside the AGENT_COMMANDS table."
+  },
+  {
+   "claim": "smell DR4 forge-packs/src/model/files.rs:299",
+   "verdict": "confirmed",
+   "evidence": "files.rs:299 `pub files: Option<Vec<String>>,` doc 'absent: the rule's files'",
+   "why": "The 'everywhere' meaning is carried by an Option."
+  },
+  {
+   "claim": "smell DR4 forge-check/src/change.rs:77",
+   "verdict": "confirmed",
+   "evidence": "change.rs:77 `turn: Option<TurnStart>,` doc '`None`: every uncommitted change'",
+   "why": "Base kind carried by Option."
+  },
+  {
+   "claim": "smell DR5 forge-model/src/activation.rs:133",
+   "verdict": "confirmed",
+   "evidence": "activation.rs:133 `_ => return PackState::Inactive(Inactive::ParentInactive(parent.clone())),`",
+   "why": "The catch-all folds a parent missing from the map (None) into 'inactive'."
+  },
+  {
+   "claim": "smell DR7 forge-app/src/catalogue.rs:67 (Result<_, String>)",
+   "verdict": "confirmed",
+   "evidence": "catalogue.rs:67 `fn reader(&self, catalogue: &Catalogue) -> Result<EntryReader, String>`",
+   "why": "Failures are prose inside a library crate."
+  },
+  {
+   "claim": "smell DR7 forge-check/src/base_tree.rs:149",
+   "verdict": "confirmed",
+   "evidence": "base_tree.rs:149 `pub(crate) fn build(&self, change: &Change, dest: &Path) -> Result<BaseTree, String>`",
+   "why": "As stated."
+  },
+  {
+   "claim": "smell DR7 forge-sdk/src/registry.rs:289",
+   "verdict": "confirmed",
+   "evidence": "registry.rs:289 `fn check_ast_grep(&self, grammar: &str, rule: &Value) -> Result<(), String>;`",
+   "why": "As stated."
+  },
+  {
+   "claim": "smell DR9 forge-app/src/hook/scope.rs:117 Applied by file existence",
+   "verdict": "confirmed",
+   "evidence": "scope.rs:117 `let applied = if root.join(SHARED_RECORD).is_file() || world.home.machine_record(&repo).is_file() { Applied::Yes }`",
+   "why": "The record files' existence alone carries the meaning."
+  },
+  {
+   "claim": "smell DR10 forge-check/src/run.rs:165 Run has no state enum",
+   "verdict": "confirmed",
+   "evidence": "run.rs:165 `pub fn run(&self, request: &Request) -> Result<RunResult, CheckError> {` straight-line",
+   "why": "As stated."
+  },
+  {
+   "claim": "smell DR13 literal sites (snapshot.rs:236, judge.rs:100, connections.rs:259, proc.rs:520, events.rs:97, planning.rs:79, sets.rs:231, sdk types.rs:218, tools audit.rs:65)",
+   "verdict": "confirmed",
+   "evidence": "snapshot.rs:236 `Duration::from_secs(30)`; judge.rs:101 `Duration::from_millis(500)`; connections.rs:259 `recv_timeout(Duration::from_millis(200))`; proc.rs:520 `Duration::from_micros(200)`; events.rs:97 `.take(2)`; planning.rs:79 `.take(3)`; sets.rs:231 `.take(3)`; types.rs:218 `.take(40)`; audit.rs:65 `.take(3)`",
+   "why": "All are bare behaviour numbers in logic. proc.rs:520 is a poll back-off inside the Proc port and is the weakest of them."
+  },
+  {
+   "claim": "smell DR13 per-crate constants (select.rs:11, socket.rs:17, model files.rs:24)",
+   "verdict": "confirmed",
+   "evidence": "select.rs:11 `pub const DEFAULT_THRESHOLD: f64 = 0.7;`; socket.rs:17 `const PING_TIMEOUT: Duration = Duration::from_millis(400);`; files.rs:24 `pub(crate) const CONTENT_LIMIT: usize = 1 << 20;`",
+   "why": "Numbers kept outside the policy types."
+  },
+  {
+   "claim": "smell DR15 CONTRIBUTING.md:1 commit subjects name no concept",
+   "verdict": "confirmed",
+   "evidence": "git log --format=%s | grep -c '^R[0-9]' = 28, e.g. 'R225 pack cases run with ...'; CONTRIBUTING.md has no commit-subject rule",
+   "why": "No check enforces DR15."
+  },
+  {
+   "claim": "fine-claim DR2 'no branching on reason text found'",
+   "verdict": "refuted",
+   "evidence": "crates/forge-apply/src/record.rs:380 `if message.starts_with(\"unknown field\") { RecordError::Refused {...} } else { RecordError::Unreadable {...} }`",
+   "why": "One branch on message text does exist. It is already filed as DR7 (p1/p03 and close/c10-inv record.rs:380), so the 'none found' wording is wrong but no finding is missing. Other searches (`.contains/.starts_with` on why/reason/message/note) hit only third-party output in helm/lint.rs:107-120, which DR8 allows."
+  },
+  {
+   "claim": "fine-claim DR14 '1 new + 11 earlier INV4'",
+   "verdict": "confirmed",
+   "evidence": "grep of engine crates for language/tool words finds model/tool_config.rs:35/55 EslintFlat, forge-check exec/astgrep.rs:19 LINKED, forge-tools config/dialect.rs:504",
+   "why": "Each hit is already filed (INV4 in p1/p13, p16, c10-inv), so nothing new is missing."
+  },
+  {
+   "claim": "fine-claim DR16 thiserror per library crate / anyhow only in binary",
+   "verdict": "confirmed",
+   "evidence": "grep anyhow crates/*/Cargo.toml: none; every library crate except forge-ecosystems declares an Error enum; forge-ecosystems returns forge-sdk's ServerError (lsp.rs:14)",
+   "why": "No anyhow anywhere. forge-ecosystems is pack code that uses the SDK's error type, which is acceptable."
+  },
+  {
+   "claim": "fine-claim DR1 systematic search coverage",
+   "verdict": "confirmed",
+   "evidence": "84 runtime Regex/Glob/Version parse sites outside forge-packs/load (scratch close/_v10_dr1.txt); runtime pack-data sites not in c10-dr (files/sets.rs:50, related.rs:58, forbidden.rs:71, pair.rs:179, action/tool.rs:190, servers.rs:244, ops/requirements.rs:32-53, ops/versions.rs:66) are all filed earlier (p1/p05, p1/p10, p1/p12, c07-err-2, c13-perf, fam/g01)",
+   "why": "The closer's '+20 earlier DR1' holds. The remaining sites parse project data or per-file filled values (roles/parts.rs:80, units.rs:283, related.rs:200, pypi.rs:176, edit.rs:99), which DR1 does not cover."
+  }
+ ],
+ "missed": []
+}

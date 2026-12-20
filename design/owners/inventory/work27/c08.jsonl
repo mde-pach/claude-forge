@@ -1,0 +1,67 @@
+{"item": "08.1", "concept": "trigger of a forge check", "family": "spec", "topic": "cli-composition", "same_as": [], "note": "options exclusive"}
+{"item": "08.2", "concept": "triggers started by hooks", "family": "spec", "topic": "hooks-session", "same_as": ["09.57", "09.75"], "note": "before first prompt against HEAD"}
+{"item": "08.3", "concept": "check that does not run", "family": "spec", "topic": "report-status", "same_as": ["08.62"], "note": "not-run"}
+{"item": "08.4", "concept": "rule selection of a check", "family": "spec", "topic": "conditions-plan", "same_as": [], "note": "needs no record"}
+{"item": "08.5", "concept": "files never part of a change", "family": "spec", "topic": "paths-files", "same_as": ["03.52"], "note": "NUL-separated"}
+{"item": "08.6", "concept": "run policy table", "family": "spec", "topic": "git-change-turn", "same_as": ["01.31", "04.16", "04.76"], "note": "one cell per behaviour; code forge-check policy.rs (CAP 15, budgets 45/300/1800, ACTION_TIMEOUT 300)"}
+{"item": "08.7", "concept": "turn-end change", "family": "spec", "topic": "git-change-turn", "same_as": ["09.77"], "note": ""}
+{"item": "08.8", "concept": "commit change", "family": "spec", "topic": "git-change-turn", "same_as": ["08.36"], "note": ""}
+{"item": "08.9", "concept": "pull-request change", "family": "spec", "topic": "git-change-turn", "same_as": [], "note": "no merge base message"}
+{"item": "08.10", "concept": "whole project files", "family": "spec", "topic": "git-change-turn", "same_as": ["03.14"], "note": "restates 03.14's repository files"}
+{"item": "08.11", "concept": "base copy of a changed file", "family": "spec", "topic": "git-change-turn", "same_as": ["09.77"], "note": ""}
+{"item": "08.12", "concept": "added lines of a changed file", "family": "spec", "topic": "git-change-turn", "same_as": ["08.13"], "note": ""}
+{"item": "08.13", "concept": "added lines against a formatted base copy", "family": "spec", "topic": "git-change-turn", "same_as": ["08.12", "08.14"], "note": ""}
+{"item": "08.14", "concept": "formatted base copies kept with the snapshot", "family": "spec", "topic": "state-cache", "same_as": ["03.51"], "note": ""}
+{"item": "08.15", "concept": "branch base enforcement in turn-end and commit", "family": "spec", "topic": "git-change-turn", "same_as": ["04.77", "08.17", "08.18"], "note": ""}
+{"item": "08.16", "concept": "default branch", "family": "spec", "topic": "git-change-turn", "same_as": [], "note": ""}
+{"item": "08.17", "concept": "branch base finding outside the run's change", "family": "spec", "topic": "git-change-turn", "same_as": ["08.15"], "note": ""}
+{"item": "08.18", "concept": "branch base fallback", "family": "spec", "topic": "git-change-turn", "same_as": ["08.15"], "note": ""}
+{"item": "08.19", "concept": "order of steps", "family": "spec", "topic": "tool-run", "same_as": ["08.6"], "note": ""}
+{"item": "08.20", "concept": "stop after a blocking step", "family": "spec", "topic": "tool-run", "same_as": ["08.6"], "note": ""}
+{"item": "08.21", "concept": "concurrency within a phase", "family": "spec", "topic": "tool-run", "same_as": [], "note": "one per core, rule-id order"}
+{"item": "08.22", "concept": "run enforcement due", "family": "spec", "topic": "tool-run", "same_as": ["04.76", "08.27"], "note": ""}
+{"item": "08.23", "concept": "files or whole action chosen", "family": "spec", "topic": "tool-run", "same_as": ["04.67", "04.129"], "note": ""}
+{"item": "08.24", "concept": "phase traits", "family": "spec", "topic": "tool-run", "same_as": ["08.47"], "note": "headers and excerpt sizes; code forge-check policy.rs EXCERPT 15 / TEST_EXCERPT 25"}
+{"item": "08.25", "concept": "rule run per unit", "family": "spec", "topic": "units-placement", "same_as": ["06.77"], "note": ""}
+{"item": "08.67", "concept": "one whole run shared by nested units", "family": "spec", "topic": "units-placement", "same_as": ["08.25"], "note": "SIZE; numbered out of order"}
+{"item": "08.26", "concept": "lint in a scratch run", "family": "spec", "topic": "tool-run", "same_as": ["04.9"], "note": ""}
+{"item": "08.27", "concept": "not-due rule run", "family": "spec", "topic": "report-status", "same_as": ["08.22"], "note": ""}
+{"item": "08.28", "concept": "not-applicable in the full report", "family": "spec", "topic": "report-status", "same_as": [], "note": ""}
+{"item": "08.29", "concept": "skipped rule run and its notes", "family": "spec", "topic": "report-status", "same_as": ["04.12", "04.28", "06.29", "08.31"], "note": "code forge-check outcome.rs Skip::note, run/finish.rs:67"}
+{"item": "08.30", "concept": "result of a ran rule run", "family": "spec", "topic": "report-status", "same_as": [], "note": ""}
+{"item": "08.31", "concept": "timeout of a run action", "family": "spec", "topic": "tool-run", "same_as": ["06.50", "08.29"], "note": "one model of a timeout in a run"}
+{"item": "08.32", "concept": "rules counted as checked", "family": "spec", "topic": "report-status", "same_as": [], "note": ""}
+{"item": "08.33", "concept": "Forge failure in a rule run", "family": "spec", "topic": "report-status", "same_as": ["04.130", "01.4"], "note": "shell note with `(<why>)`; 04.130 states it without"}
+{"item": "08.34", "concept": "rewrites kept", "family": "spec", "topic": "apply-writing", "same_as": ["08.6"], "note": ""}
+{"item": "08.35", "concept": "rewrites restored with a finding", "family": "spec", "topic": "apply-writing", "same_as": ["08.6"], "note": ""}
+{"item": "08.36", "concept": "staged content of a commit run", "family": "spec", "topic": "git-change-turn", "same_as": ["08.8", "08.37"], "note": "`.git/forge-unstaged.patch`"}
+{"item": "08.37", "concept": "unstaged patch put back", "family": "spec", "topic": "git-change-turn", "same_as": ["08.36"], "note": ""}
+{"item": "08.38", "concept": "interrupt during a run", "family": "spec", "topic": "tool-run", "same_as": ["08.55"], "note": ""}
+{"item": "08.39", "concept": "when fixes apply", "family": "spec", "topic": "tool-run", "same_as": ["04.78"], "note": ""}
+{"item": "08.41", "concept": "pattern match attribution", "family": "spec", "topic": "git-change-turn", "same_as": ["08.42"], "note": "in-changed-file"}
+{"item": "08.42", "concept": "diagnostic attribution by file", "family": "spec", "topic": "git-change-turn", "same_as": ["08.41"], "note": ""}
+{"item": "08.43", "concept": "base run attribution", "family": "spec", "topic": "git-change-turn", "same_as": ["06.83", "08.44"], "note": "caused-elsewhere"}
+{"item": "08.44", "concept": "base tree copy", "family": "spec", "topic": "git-change-turn", "same_as": ["06.156", "03.70"], "note": ""}
+{"item": "08.45", "concept": "unresolved imports as machine state", "family": "spec", "topic": "git-change-turn", "same_as": ["06.82"], "note": ""}
+{"item": "08.46", "concept": "unlocated failure", "family": "spec", "topic": "git-change-turn", "same_as": [], "note": ""}
+{"item": "08.47", "concept": "candidates from unread output", "family": "spec", "topic": "tool-run", "same_as": ["06.80", "08.24"], "note": ""}
+{"item": "08.48", "concept": "self-attributed candidates", "family": "spec", "topic": "git-change-turn", "same_as": ["04.66", "08.59"], "note": ""}
+{"item": "08.49", "concept": "whole-project origin", "family": "spec", "topic": "git-change-turn", "same_as": [], "note": ""}
+{"item": "08.50", "concept": "disposition order", "family": "spec", "topic": "report-status", "same_as": ["04.10", "07.32"], "note": "INV2 disposition"}
+{"item": "08.51", "concept": "cap message", "family": "spec", "topic": "notes-text-output", "same_as": [], "note": ""}
+{"item": "08.52", "concept": "advice ledger", "family": "spec", "topic": "hooks-session", "same_as": ["09.83"], "note": ""}
+{"item": "08.53", "concept": "run status", "family": "spec", "topic": "report-status", "same_as": ["08.62"], "note": ""}
+{"item": "08.54", "concept": "run budget shared by actions", "family": "spec", "topic": "tool-run", "same_as": ["08.31"], "note": ""}
+{"item": "08.55", "concept": "process group of an action", "family": "spec", "topic": "tool-run", "same_as": ["08.68", "08.38"], "note": ""}
+{"item": "08.68", "concept": "watcher of process groups", "family": "spec", "topic": "tool-run", "same_as": ["08.55"], "note": ""}
+{"item": "08.56", "concept": "action request and response contract", "family": "spec", "topic": "sdk", "same_as": ["08.57"], "note": "INV5"}
+{"item": "08.57", "concept": "declared inputs of an action request", "family": "spec", "topic": "sdk", "same_as": ["02.45"], "note": "restates 02.45 at run time"}
+{"item": "08.58", "concept": "candidate fields kept", "family": "spec", "topic": "sdk", "same_as": [], "note": ""}
+{"item": "08.59", "concept": "attribution of an action response", "family": "spec", "topic": "sdk", "same_as": ["08.48"], "note": ""}
+{"item": "08.60", "concept": "action that cannot work", "family": "spec", "topic": "sdk", "same_as": ["01.4"], "note": ""}
+{"item": "08.61", "concept": "accept entries applied by the run", "family": "spec", "topic": "sdk", "same_as": ["08.50"], "note": ""}
+{"item": "08.64", "concept": "extension runs tools by operation", "family": "spec", "topic": "sdk", "same_as": ["06.43"], "note": ""}
+{"item": "08.65", "concept": "file listing and settings in a request", "family": "spec", "topic": "sdk", "same_as": ["07.37"], "note": ""}
+{"item": "08.66", "concept": "check extension runs at triggers", "family": "spec", "topic": "extensions", "same_as": [], "note": "code entry `runs`"}
+{"item": "08.62", "concept": "exit code of forge check", "family": "spec", "topic": "cli-composition", "same_as": ["11.31"], "note": ""}
+{"item": "08.63", "concept": "run scratch directory", "family": "spec", "topic": "state-cache", "same_as": ["04.73", "12.44"], "note": ""}

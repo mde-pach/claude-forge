@@ -1,0 +1,271 @@
+{
+ "verdicts": [
+  {
+   "claim": "DRIFT ADR0002 engine literals (self_update.rs:60, locks.rs:22, astgrep.rs:19)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/functions/locks.rs:22 `const CHECK_OP: &str = \"lock-check\";` crates/forge-app/src/self_update.rs:60 `uv tool upgrade claude-forge (or pipx upgrade claude-forge)`",
+   "why": "A tool operation name is an engine literal; astgrep LINKED is tied to linked grammar features (weakest of the three) and the uv/pipx text names Forge's own install methods, but lock-check alone confirms the drift."
+  },
+  {
+   "claim": "GAP ADR0002/0004 CI literal grep missing (architecture.py:87)",
+   "verdict": "confirmed",
+   "evidence": "scripts/ci/architecture.py:87 only `Claude Code tool-name literals outside the host adapter`",
+   "why": "No criterion counts pack/tool/language/role literals."
+  },
+  {
+   "claim": "DRIFT smell ADR0003 path.rs:34 earlier layout + serde(default) last",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/provision/path.rs:34 `// Anything else at the directory's path (a link or a file an earlier layout left) gives way to it.`; crates/forge-app/src/hook/turn.rs:125 `#[serde(default)] pub last: LastStop`",
+   "why": "Comment states the compat purpose; 06.100 also specifies the replacement, so it is spec-backed compat (still a smell)."
+  },
+  {
+   "claim": "DRIFT ADR0007 tests outside forge-tests + cfg(test) in library crates",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-guard/tests/guard.rs:1 `through Guard::decide`; cfg(test) in crates/forge-core/src/failure.rs and crates/forge-ecosystems/src/python/mod.rs whose Cargo.toml [lib] has test = false",
+   "why": "Five crates have tests/ (cli, core, guard, model, packs) totalling 2669 lines."
+  },
+  {
+   "claim": "DRIFT smell ADR0007 macOS CI runs only binary(forge)",
+   "verdict": "confirmed",
+   "evidence": ".github/workflows/ci.yml:94 `run: cargo t --profile ci -E 'binary(forge)'`",
+   "why": "A tier by OS."
+  },
+  {
+   "claim": "GAP ADR0008 behaviours without tests (s06_tools.rs:8)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/tests/forge/s06_tools.rs:8 `Not observable from outside (no test): ... 06.11 ... 06.32 ... 06.117`",
+   "why": "Confirmed; my own count of `- **NN.M**` spec behaviours (959) against `fn sNN_M_` test names (774 distinct) gives 185 without a test, not 121: the count in the finding is low."
+  },
+  {
+   "claim": "GAP ADR0008 docs test on cited paths/ids/flags",
+   "verdict": "confirmed",
+   "evidence": "docs/scripts/check-pages.ts:1-4 checks only pages and internal links",
+   "why": "No check of cited pack paths, rule ids or flags."
+  },
+  {
+   "claim": "DRIFT smell ADR0010 Site::Catalogue missing from sites table; migrations when as Site::Norm",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/condition.rs:396 `Catalogue,`; crates/forge-packs/src/load/packs.rs:94 `ctx.plan(Some(&m.when), ..., Site::Norm)`; spec/03:222-237 table has no catalogue or migration row",
+   "why": "Both observed."
+  },
+  {
+   "claim": "DRIFT defect ADR0010 key atom reads git-ignored files (atoms.rs:187)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-model/src/eval/atoms.rs:187 `let Some(text) = self.facts.files().text(&path)`; crates/forge-model/src/files.rs:105 `A path that is not a repository file is read too`; ports.rs:52 `std::fs::read(self.root.join(path))`",
+   "why": "No contains() check unlike first_file (atoms.rs:41 `files.contains(p)`); spec 03.296's 'read from disk' is for ecosystem manifests only."
+  },
+  {
+   "claim": "DRIFT defect ADR0014/04.82 test exemption by any run atom (checks.rs:342) and 04.13 unmet",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/load/checks.rs:342 `if tool_only || s.when.time() == EvalTime::Run { return; }`; checks.rs:57 `if w.unmet.is_some() && s.when.time() != EvalTime::Run`",
+   "why": "An env atom makes time Run without reading a machine fact."
+  },
+  {
+   "claim": "DRIFT ADR0012 Fix{apply,reports}, no needed finding",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/items.rs:577 `pub struct Fix { pub apply: Action, pub reports: bool }`; design/adr/README.md:4 `is marked superseded, never edited away`",
+   "why": "ADR 0012 status not superseded."
+  },
+  {
+   "claim": "DRIFT ADR0014/0015 capability cases and selector answer cache reversed by 05.62",
+   "verdict": "confirmed",
+   "evidence": "spec/05:257 `05.62 A capability has no test cases`; spec/02:124",
+   "why": "ADRs not marked superseded."
+  },
+  {
+   "claim": "DRIFT ADR0017 project entry yields Environment outside repo",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/resolve.rs:37 `/// In the unit's environment, outside the repository (03.66). Environment,`; spec/06:209 06.17",
+   "why": "ADR not superseded."
+  },
+  {
+   "claim": "DRIFT ADR0018 several ToolTables per process (analysis.rs:97)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/exec.rs:83 `ToolTable::new().resolve(...)`; analysis.rs:97 `table: Mutex::new(ToolTable::new())`",
+   "why": "Fresh tables per call site; one-per-run not structural."
+  },
+  {
+   "claim": "DRIFT ADR0018 scratch-dir resolutions reversed by 06.32",
+   "verdict": "confirmed",
+   "evidence": "spec/06:262 `06.32 Resolutions are made per process and never stored`",
+   "why": "ADR not superseded."
+  },
+  {
+   "claim": "DRIFT defect ADR0018 forge exec downloads (exec.rs:78)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/exec.rs:78 `crate::check::checking(ctx, &loaded, NetPolicy::Allowed, |c|`; spec/06:572 `every other hook or command | cache-only (hot-path)`",
+   "why": "wiring.rs:313 applies only FORGE_NO_DOWNLOAD on top of wants; exec wants Allowed. No table: wants is passed at each site (exec.rs, servers.rs:65, check.rs:93, pack/install.rs:64, judge.rs:170, apply/mod.rs:72, hook checks.rs:53)."
+  },
+  {
+   "claim": "DRIFT defect RunPolicy.downloads ignores FORGE_NO_DOWNLOAD (policy.rs:323)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/policy.rs:323 `downloads: Downloads::Allowed,`; crates/forge-check/src/exec/action/code.rs:179 `downloads: exec.policy.downloads,`; crates/forge-extensions/src/kubernetes/helm/lint.rs:81 `match call.req.downloads { Downloads::Allowed =>`",
+   "why": "No place assigns downloads from env.downloads(); grep finds only these constructors."
+  },
+  {
+   "claim": "DUP served.rs ASK_LIMIT vs WAITS.language_request",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/served.rs:19 `const ASK_LIMIT: Duration = Duration::from_secs(60);`; crates/forge-services/src/policy.rs:58 `language_request: Duration::from_secs(60),`",
+   "why": "Both bound a request to a running server; two constants."
+  },
+  {
+   "claim": "DRIFT defect launcher exempts serve (command.rs:41)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-launcher/src/command.rs:41 `Some(\"exec\" | \"internal\" | \"serve\" | \"types\" | \"self\") => Command::Exempt,`; spec/11:159 `serve included, except exec, internal and types`",
+   "why": "Direct contradiction."
+  },
+  {
+   "claim": "DOC defect serve help forms (cli.rs:254)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-cli/src/cli.rs:254 `/// \\`types [<unit>]\\`, \\`lsp <language> [--hub]\\``; crates/forge-services/src/serve.rs:44-46 `[kind] if kind == \"types\"`, `[kind, language] if kind == \"lsp\"`",
+   "why": "Three-word lsp and two-word types not matched."
+  },
+  {
+   "claim": "DRIFT ADR0020 type service per repository",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/world/home.rs:213 `self.cache.join(\"types\").join(format!(\"{repo}.sock\"))`",
+   "why": "ADR says <repo-id>-<unit>.sock; not superseded."
+  },
+  {
+   "claim": "DUP hook entry timeouts hooks.rs:54 vs budgets.rs:91",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/host/hooks.rs:54 `... \"pre-tool\", Levels::Both, 180)`; crates/forge-app/src/hook/budgets.rs:91 `const PRE_TOOL_TIMEOUT: Duration = Duration::from_secs(180);`",
+   "why": "Also hooks.rs:70 60 vs POST_TOOL_TIMEOUT 60."
+  },
+  {
+   "claim": "DUP remove.rs:40 record.toml path vs Home::machine_record",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/remove.rs:40 `let record = d.path().join(\"record.toml\");`; crates/forge-core/src/world/home.rs:250 `self.repo_state_dir(repo).join(\"record.toml\")`",
+   "why": "Same layout built twice."
+  },
+  {
+   "claim": "DUP apply --upgrade pin reader (ask.rs:66) vs Record::applied_with",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/apply/ask.rs:66 `(read_lock_state(&root), ...)`; crates/forge-launcher/src/pin.rs:100 `pin_value(text).ok_or_else(|| LockError::NoPin ...)` (first non-comment line must be forge =); crates/forge-apply/src/record.rs:434 `applied_with`",
+   "why": "Line reader requires `forge` as first key; the TOML record does not."
+  },
+  {
+   "claim": "NAME smell Verdict six concepts / RunVerdict",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/turn.rs:302 `pub(crate) enum RunVerdict { Fails, Advises, Passes }`",
+   "why": "Not re-read for all six; RunVerdict alone confirms."
+  },
+  {
+   "claim": "NAME smell Builtin enum (code.rs:205)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/code.rs:205 `pub enum Builtin {`",
+   "why": "Retired word."
+  },
+  {
+   "claim": "NAME smell Change type (change.rs:116)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-apply/src/change.rs:116 `pub struct Change {`",
+   "why": "Doc cites 'Artifact change'."
+  },
+  {
+   "claim": "DRIFT smell ADR0026 tool_runs names nothing",
+   "verdict": "confirmed",
+   "evidence": "design/adr/0026-vocabulary-renames.md:17 `| ... ecosystem \\`launchers\\` | ...; \\`tool_runs\\` |`",
+   "why": "grep tool_runs: only that line and a test name."
+  },
+  {
+   "claim": "Item ADR0009.1 exit codes 0,1,2 only: follows",
+   "verdict": "refuted",
+   "evidence": "crates/forge-app/src/exit.rs:30 `Exit::StdoutClosed => 141,`",
+   "why": "ADR says every command ends 0, 1 or 2; 11.16 added 141 and the ADR is not amended: a departure like the closer's other 'ADR reversed by spec' findings (missed finding added)."
+  },
+  {
+   "claim": "Item ADR0021.2 one precedence function: follows",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-guard/src/answer.rs:95 `pub fn precedence`; used at guard.rs:203 and hook/decide/pre.rs:164",
+   "why": "No other combiner found."
+  },
+  {
+   "claim": "Item ADR0023.1/2 only Shell PreToolUse fails closed: follows",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/host/hooks.rs:54 sole `Extra::FailClosed` row",
+   "why": "grep FailClosed: one row."
+  },
+  {
+   "claim": "Item ADR0005.4 mirrored nestings refused: follows",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/load/mod.rs:339 `nest {a} and {b} in opposite orders (02.15)`",
+   "why": ""
+  },
+  {
+   "claim": "Item ADR0020.2 FORGE_SERVERS env switch: follows",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/world/env.rs:229 `self.switch(\"FORGE_SERVERS\")`",
+   "why": ""
+  },
+  {
+   "claim": "Item ADR0017.3 no cache root fatal: follows",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-cli/src/main.rs:73 `let Ok(world) = World::from_process() else { ... return Exit::CouldNotRun.code();`",
+   "why": ""
+  },
+  {
+   "claim": "Item ADR0010.3 sites/time: departs",
+   "verdict": "confirmed",
+   "evidence": "see Site::Catalogue claim; additionally condition.rs:457 allows `rules` at Site::Norm while spec/03:239 says only the two setup sites",
+   "why": "Spec itself contradicts at 03:211 (missed DOC finding)."
+  },
+  {
+   "claim": "Completeness: 109 items over 26 ADRs, all with a verdict",
+   "verdict": "confirmed",
+   "evidence": "jq over c06-adr.items.jsonl: every row has verdict follows/departs/no implementation",
+   "why": "Every ADR 0001-0026 has items. Consequence-level decisions not itemised: 0004 'design rules apply to every crate' / 'downstream never re-derives', 0006 'no catch-all arms in the guard', 0009 'new failure cases in one of two rows', 0011 'new engine dependency = new marker', 0019 'a format without a dialect is manual'; judged here."
+  }
+ ],
+ "missed": [
+  {
+   "code": "DOC",
+   "family": "spec",
+   "concept": "sites where the rules atom is allowed",
+   "at": "spec/03-conditions-and-facts.md:239",
+   "others": [
+    "spec/03-conditions-and-facts.md:211",
+    "crates/forge-packs/src/model/condition.rs:457"
+   ],
+   "what": "Spec 03 contradicts itself on where `rules` (and `configured`) may be written: the atom table allows a norm's, a setup's and a setup action's `when`; the Sites section says only the two setup sites. The code follows the table (Site::Norm allowed).",
+   "evidence": "`rules` ... allowed only in a norm's, a setup's and a setup action's `when`. / `rules` is allowed only at the two setup sites. / AtomKind::Rules | AtomKind::Configured => matches!(self, Site::Norm | Site::Setup | Site::SetupAction)",
+   "severity": "drift",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G6g"
+  },
+  {
+   "code": "DRIFT",
+   "family": "cli-composition",
+   "concept": "process exit code",
+   "at": "crates/forge-app/src/exit.rs:30",
+   "others": [
+    "design/adr/0009-exit-codes-no-and-could-not-run.md:9",
+    "spec/11-outputs-and-cli.md:86"
+   ],
+   "what": "ADR 0009 says every command ends 0, 1 or 2; the code (per 11.16) also ends 141 when stdout is closed. The ADR is neither amended nor marked superseded.",
+   "evidence": "Exit::StdoutClosed => 141,",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G6g"
+  },
+  {
+   "code": "DRIFT",
+   "family": "guard-commands",
+   "concept": "what a package or launcher call does",
+   "at": "crates/forge-guard/src/decider/package.rs:248",
+   "others": [
+    "crates/forge-guard/src/decider/ephemeral.rs:134",
+    "crates/forge-guard/src/decider/package.rs:234",
+    "crates/forge-guard/src/permission.rs:147"
+   ],
+   "what": "ADR 0006 consequence: no catch-all arms in the guard. Deciders still match the Does enum (and permission's tool/call pairs) with `_` arms, so a new variant silently gets no opinion instead of a compile error.",
+   "evidence": "_ => None, / _ => {} / _ => manager_detail(m, &i.requirements, &names), / _ => false,",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G6g"
+  }
+ ]
+}

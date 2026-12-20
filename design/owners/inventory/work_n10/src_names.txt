@@ -1,0 +1,518 @@
+`cargo t [nextest args…]`: the one way to run Forge's tests | ft/src/bin/forge-t.rs:1
+`Forge`: one command in a project's sandbox (the binary under test, git, a shell, any prog | ft/src/run.rs:1
+`gg`, the test tool, and the rules that call it | ft/src/gg.rs:1
+`Pack`: a pack tree in the v2 layout, written into a project's `.forge/packs/` or any pack | ft/src/pack.rs:1
+`Project`: one test's repository and its sandbox (HOME, state root, temp dir), and everyth | ft/src/project.rs:1
+`Running`: a command started in the background, its output captured as it comes | ft/src/process.rs:1
+`Selector`: a loopback capability selector for one test | ft/src/selector.rs:1
+`Served`: `claude-forge serve <…>` running in the background for one test (06 "Servers"),  | ft/src/serve.rs:1
+`Session`: drives `claude-forge hook <event>` as Claude Code does: one process per call, t | ft/src/session.rs:1
+`Terminal`: the binary under test run under a pseudo-terminal, so that it sees a terminal  | ft/src/terminal.rs:1
+a path a glob matches | ft/src/fixtures.rs:97 filled (local)
+absolute path of a project path | ft/src/session.rs:162 Session::abs ; ft/src/session.rs:162 Session::abs (local)
+added context of a write cycle | ft/src/session.rs:437 owner contexts ; ft/tests/forge/s05_norms_capabilities_setups/norms.rs:36
+additionalcontext of a response | ft/src/session.rs:531 HookResponse::context (test)
+advice note rule fixture | ft/src/fixtures.rs:263  (test)
+age after which old pack test results go | ft/src/pack_test.rs:36 ; ft/src/pack_test.rs:36  (test)
+age after which test projects go | ft/src/paths.rs:172 ; ft/src/paths.rs:172  (test)
+An LSP client of a Forge command (`forge serve lsp <language>`): framed requests and notif | ft/src/lsp.rs:1
+any program command of the project | ft/src/project.rs:420 Project::program ; ft/src/project.rs:420 Project::program (delegate)
+apply --user consenting to the selector | ft/src/project.rs:433 owner apply_user ; ft/src/selector.rs:194 owner consent
+array at a key of a JSON value | ft/src/run.rs:414 array_at
+array at a key of a json value | ft/src/run.rs:414 array_at (test)
+assertion a deny | ft/src/session.rs:584 HookResponse::denies (delegate)
+assertion a file contains a text | ft/src/project.rs:298 Project::assert_file_has ; ft/src/project.rs:298 Project::assert_file_has (test)
+assertion a file equals a text | ft/src/project.rs:314 Project::assert_file_eq ; ft/src/project.rs:314 Project::assert_file_eq (test)
+assertion a file exists | ft/src/project.rs:322 Project::assert_exists ; ft/src/project.rs:322 Project::assert_exists (test)
+assertion a file is absent | ft/src/project.rs:329 Project::assert_absent ; ft/src/project.rs:329 Project::assert_absent (test)
+assertion a file lacks a text | ft/src/project.rs:306 Project::assert_file_lacks ; ft/src/project.rs:306 Project::assert_file_lacks (test)
+assertion a finding of a rule | ft/src/run.rs:326 Run::has_finding (test)
+assertion a finding of a rule at a path | ft/src/run.rs:335 Run::has_finding_at (test)
+assertion a hook has no opinion | ft/src/session.rs:563 HookResponse::no_opinion (test)
+assertion a message for the person | ft/src/session.rs:651 HookResponse::has_message (test)
+assertion a note starts with a prefix | ft/src/report.rs:29 assert_note_starts ; ft/src/report.rs:29 assert_note_starts (delegate)
+assertion a rule did not run | ft/src/run.rs:371 Run::not_ran (test)
+assertion a rule ran | ft/src/run.rs:362 Run::ran (test)
+assertion a section contains a text | ft/src/report.rs:50 section_has
+assertion a section lacks a text | ft/src/report.rs:57 section_lacks ; ft/src/report.rs:57 section_lacks (test)
+assertion a stop block | ft/src/session.rs:635 HookResponse::blocks (delegate)
+assertion a subagent block | ft/src/session.rs:641 HookResponse::blocks_subagent (test)
+assertion added context contains a text | ft/src/session.rs:616 HookResponse::has_context (test)
+assertion an allow | ft/src/session.rs:596 HookResponse::allows (test)
+assertion an ask | ft/src/session.rs:590 HookResponse::asks (delegate)
+assertion context lacks a text | ft/src/session.rs:626 HookResponse::context_lacks (test)
+assertion every pack test case of an item passed | ft/src/run.rs:400 Run::assert_cases_pass ; ft/src/run.rs:400 Run::assert_cases_pass (test)
+assertion every stderr line has the forge: prefix | ft/src/run.rs:281 Run::stderr_lines_prefixed (test)
+assertion exit 0 | ft/src/run.rs:212 Run::success
+assertion neither deny nor ask | ft/src/session.rs:606 HookResponse::not_refused (test)
+assertion no finding of a rule | ft/src/run.rs:344 Run::no_finding (test)
+assertion of a load issue | ft/src/state.rs:119 owner Project::load_errors ; ft/src/state.rs:127 dead Project::assert_refused
+assertion of a permission decision | ft/src/session.rs:571 HookResponse::permission_is (local)
+assertion of a Stop block | ft/src/session.rs:635
+assertion of the exit code | ft/src/run.rs:218 Run::exit ; ft/src/run.rs:218 Run::exit (test)
+assertion one note about a rule | ft/src/report.rs:21 assert_one_note ; ft/src/report.rs:21 assert_one_note (test)
+assertion stderr contains a text | ft/src/run.rs:245 Run::stderr_has ; ft/src/run.rs:245 Run::stderr_has (test)
+assertion stderr is empty | ft/src/run.rs:272 Run::stderr_empty ; ft/src/run.rs:272 Run::stderr_empty (test)
+assertion stderr lacks a text | ft/src/run.rs:254 Run::stderr_lacks ; ft/src/run.rs:254 Run::stderr_lacks (test)
+assertion stdout contains a text | ft/src/run.rs:227 Run::stdout_has ; ft/src/run.rs:227 Run::stdout_has (test)
+assertion stdout is empty | ft/src/run.rs:263 Run::stdout_empty ; ft/src/run.rs:263 Run::stdout_empty (test)
+assertion stdout lacks a text | ft/src/run.rs:236 Run::stdout_lacks ; ft/src/run.rs:236 Run::stdout_lacks (test)
+assertion the hook exited 0 | ft/src/session.rs:669 HookResponse::exit0 (local)
+asset key of this machine in a tool pin | crates/forge-core/src/platform.rs:75 owner os_name/arch_name ; crates/forge-tools/src/provision.rs:45 owner platform_k
+background pack test run started | ft/src/pack_test.rs:77 start ; ft/src/pack_test.rs:77 start (test)
+background process started with captured output | ft/src/process.rs:125 Running::start ; ft/src/process.rs:125 Running::start (test)
+bash tool call | ft/src/session.rs:143 Session::bash (delegate)
+binary under test (panicking) | ft/src/paths.rs:84 require_forge_bin ; ft/src/paths.rs:84 require_forge_bin (delegate)
+binary under test or why it cannot run | ft/src/paths.rs:70 forge_bin
+booleans for meaning in the harness | ft/src/session.rs:30
+bounded wait for a condition | ft/src/files.rs:94 delegate wait_until ; ft/src/process.rs:174 delegate Running::wait_for
+bounded wait for a condition in seconds | ft/src/files.rs:94 wait_until
+branch created and switched to | ft/src/project.rs:376 Project::branch ; ft/src/project.rs:376 Project::branch (test)
+buffer a reader thread fills | ft/src/process.rs:78 ; ft/src/process.rs:78  (test)
+bundled packs active in a text project | ft/src/fixtures.rs:196 owner bundled_off ; ft/tests/forge/s07_decisions/personal_accept_settings.rs:136 copy hard
+bundled packs as pack dump shows them | ft/src/fixtures.rs:177 bundled_packs (test)
+bytes of a key | ft/src/terminal.rs:243 Key::bytes ; ft/src/terminal.rs:243 Key::bytes (local)
+capability items of the tests | ft/src/fixtures.rs:102 owner capability ; ft/src/fixtures.rs:309 copy const
+capability log text | ft/src/state.rs:60 Project::capability_log (test)
+cargo profile of the binary under test | ft/src/bin/forge-t.rs:22 copy literal forge-test ; ft/src/bin/forge-t.rs:42
+child pack added | ft/src/pack.rs:124 Pack::child (test)
+claude-forge command of the project | ft/src/project.rs:414 Project::forge_cmd ; ft/src/project.rs:414 Project::forge_cmd (delegate)
+claude-forge run in the project | ft/src/project.rs:405 Project::forge ; ft/src/project.rs:405 Project::forge (delegate)
+cold cache of a sandbox run | ft/src/session.rs:76 copy Session::cold ; ft/src/state.rs:101 owner Project::cold
+command builder: absolute working directory | ft/src/run.rs:90 Forge::in_dir ; ft/src/run.rs:90 Forge::in_dir (test)
+command builder: argument appended | ft/src/run.rs:39 Forge::arg ; ft/src/run.rs:39 Forge::arg (test)
+command builder: arguments appended | ft/src/run.rs:45 Forge::args ; ft/src/run.rs:45 Forge::args (test)
+command builder: binary invoked as forge | ft/src/run.rs:96 Forge::as_forge ; ft/src/run.rs:96 Forge::as_forge (test)
+command builder: stdin bytes of a run | ft/src/run.rs:78 Forge::stdin ; ft/src/run.rs:78 Forge::stdin (test)
+command builder: variable removed for one run | ft/src/run.rs:61 Forge::env_remove ; ft/src/run.rs:61 Forge::env_remove (test)
+command builder: variable set for one run | ft/src/run.rs:55 Forge::env ; ft/src/run.rs:55 Forge::env (test)
+command builder: variables set or removed in order | ft/src/run.rs:67 Forge::envs
+command builder: working directory below the root | ft/src/run.rs:84 Forge::cwd ; ft/src/run.rs:84 Forge::cwd (test)
+command line as shown | ft/src/run.rs:120 Forge::shown ; ft/src/run.rs:120 Forge::shown (local)
+command line as the agent's Bash runs it | ft/src/session.rs:392 owner agent_bash ; ft/src/session.rs:421 copy bash_through
+command of a project | ft/src/run.rs:24 ; ft/src/run.rs:24  (test)
+command run and waited for | ft/src/run.rs:102 Forge::run ; ft/src/run.rs:102 Forge::run (delegate)
+command run that must succeed | ft/src/npm.rs:56 ; ft/src/npm.rs:56 run
+command running in the background | ft/src/process.rs:115 ; ft/src/process.rs:115  (test)
+command started in the background | ft/src/run.rs:109 Forge::spawn ; ft/src/run.rs:109 Forge::spawn (delegate)
+command started under a pseudo-terminal | ft/src/run.rs:116 Forge::terminal ; ft/src/run.rs:116 Forge::terminal (delegate)
+commit of everything | ft/src/project.rs:363 Project::commit
+commit of the project | ft/src/project.rs:370
+commit of what is staged | ft/src/project.rs:370 Project::commit_staged
+committed applied project | ft/src/fixtures.rs:343 copy python_shop ; ft/src/fixtures.rs:368 owner ready
+committed applied project (Python shop) | ft/src/fixtures.rs:343 python_shop
+content of a file a test writes | ft/src/yaml.rs:7
+content of a project file | ft/src/project.rs:222 Project::read
+Content-Length framed message | crates/forge-services/src/rpc.rs:23 owner read_body/read_frame ; crates/forge-services/src/rpc.rs:55 owner write_frame
+copy of the binary under test (non-unix) | ft/src/project.rs:499 link ; ft/src/project.rs:499 link (dead)
+Ctrl-C typed | ft/src/terminal.rs:200 Terminal::interrupt
+ctrl-c typed | ft/src/terminal.rs:200 Terminal::interrupt (dead)
+decision lines of the capability log | crates/forge-capabilities/src/log.rs:97 owner ; ft/src/selector.rs:242 copy decisions
+default project | ft/src/project.rs:50 Project::default ; ft/src/project.rs:50 Project::default (delegate)
+dependency ecosystem pack fixture (acmedeps) | ft/src/fixtures.rs:51 deps_ecosystem (test)
+description of a grep rule | ft/src/gg.rs:133
+directory made a unit (unit.toml written) | ft/src/fixtures.rs:148 unit (test)
+directory of test runs | ft/src/paths.rs:118 runs_dir ; ft/src/paths.rs:118 runs_dir (test)
+dispatch of a tool call event | ft/src/session.rs:372 Session::dispatch_call (delegate)
+dummy selector key | ft/src/selector.rs:26  (test)
+edit tool call | ft/src/session.rs:153 Session::edit (delegate)
+entries of a JSON object | ft/src/pack_test.rs:71 entries
+entries of a json object | ft/src/pack_test.rs:71 entries (local)
+entries of one record table | ft/src/record.rs:34 record_table (delegate)
+entry of a report section by id | ft/src/fixtures.rs:156 delegate status_entry ; ft/src/report.rs:63 owner entry
+environment every sandbox process starts from | ft/src/project.rs:170 Project::base_env
+environment of one command | ft/src/run.rs:130 Forge::environment ; ft/src/run.rs:130 Forge::environment (test)
+escape sequences of terminal output | ft/src/terminal.rs:261
+every file below a directory | ft/src/files.rs:23 owner files_below ; ft/src/files.rs:51 copy walk (tree snapshot)
+every question answered until the end | ft/src/terminal.rs:187 Terminal::answer_each ; ft/src/terminal.rs:187 Terminal::answer_each (dead)
+everything staged | ft/src/project.rs:357 Project::stage_all ; ft/src/project.rs:357 Project::stage_all (delegate)
+executable of a pinned tool | ft/src/fixtures.rs:220 copy installed_pin ; ft/src/npm.rs:86 copy pinned_bun
+exit code of an ended process | ft/src/run.rs:173 owner exit_code (128 + signal) ; ft/src/run.rs:179 dead exit_code (non-unix)
+exit code of an ended process (128 + signal) | ft/src/run.rs:173 exit_code
+exit code of an ended process (non-unix) | ft/src/run.rs:179 exit_code
+expected product texts in tests | ft/src/fixtures.rs:243 copy BY_HAND ; ft/src/fixtures.rs:246 copy
+fields of a bundled tool file | ft/src/fixtures.rs:184 bundled_tool (test)
+file made executable | ft/src/release.rs:92 make_executable ; ft/src/release.rs:92 make_executable (local)
+file modification time set to the past | ft/src/files.rs:88 age (test)
+file or directory removed | ft/src/project.rs:213 Project::remove ; ft/src/project.rs:213 Project::remove (test)
+file written below the project root | ft/src/project.rs:202 Project::file
+file written with its directories | ft/src/pack.rs:156 write (local)
+findings of a report | ft/src/run.rs:308 Run::findings (delegate)
+findings of a rule | ft/src/run.rs:320 Run::findings_of (test)
+first file named X on a PATH | crates/forge-app/src/exec.rs:112 copy (product) ; crates/forge-tools/src/resolve.rs:436 owner (product)
+fixed git identity and date | ft/src/project.rs:17 ; ft/src/project.rs:17  (test)
+forge apply --user --yes (must succeed) | ft/src/project.rs:433 Project::apply_user
+forge apply --yes (must succeed) | ft/src/project.rs:426 Project::apply ; ft/src/project.rs:426 Project::apply (test)
+forge check --all --json | ft/src/project.rs:447 Project::check_all ; ft/src/project.rs:447 Project::check_all (test)
+forge check --changed --json | ft/src/project.rs:452 Project::check_changed ; ft/src/project.rs:452 Project::check_changed (test)
+forge check --json (must run) | ft/src/project.rs:440 Project::check ; ft/src/project.rs:440 Project::check (test)
+forge explain --json (must succeed) | ft/src/state.rs:182 Project::explain (test)
+Forge hook entries of a settings file | ft/src/fixtures.rs:437 owner forge_entries ; ft/src/session.rs:339 copy Session::dispatch settings walk
+forge hook entry of a settings file | ft/src/fixtures.rs:415  (test)
+forge pack test --json of ids | ft/src/project.rs:457 Project::pack_test ; ft/src/project.rs:457 Project::pack_test (test)
+forge serve for one test | ft/src/serve.rs:20  (test)
+forge serve started for one test | ft/src/serve.rs:27 Project::serve (test)
+Forge state and cache layout of a sandbox | ft/src/state.rs:30 copy repo_state ; ft/src/state.rs:35 copy machine_record
+forge status --json (must succeed) | ft/src/project.rs:463 Project::status_json
+forge status as text (must succeed) | ft/src/state.rs:174 Project::status_text (test)
+Forge version pinned in a lock | crates/forge-launcher/src/pin.rs:64 owner ; ft/src/record.rs:47 delegate pin_version
+forge.yaml written | ft/src/project.rs:232 Project::forge_yaml (delegate)
+gg project with a tool and the t/no-todo rule | ft/src/gg.rs:172 owner gg_project ; ft/tests/forge/s06_tools/resolution.rs:8 copy with_tool
+gg tool file fixture (git grep as linter) | ft/src/gg.rs:53 gg (test)
+gg tool fixture found nowhere | ft/src/gg.rs:101 unavailable (test)
+gg tool fixture lint templates | crates/forge-cli/tests/refusals.rs:1301 copy TODO template ; ft/src/gg.rs:62 owner lint template
+gg tool fixture with an out operation | ft/src/gg.rs:81 gg_out (test)
+git commit argument list | ft/src/project.rs:363 owner commit ; ft/src/project.rs:370 copy commit_staged
+git index restored on drop | ft/src/project.rs:384 ; ft/src/project.rs:384  (local)
+git run in the project | ft/src/project.rs:338 Project::git ; ft/src/project.rs:338 Project::git (test)
+git's own binary (exec path, links resolved) | ft/src/gg.rs:26 real_git (test)
+grep rule fixture with match and no_match cases | ft/src/fixtures.rs:76 delegate grep_rule_in ; ft/src/fixtures.rs:87 owner grep_rule_at
+guard fixture denying shipit | ft/src/fixtures.rs:275  (test)
+harness helpers with no caller | ft/src/terminal.rs:180
+harness items used only inside the harness | ft/src/process.rs:148
+harness timeouts | ft/src/serve.rs:68
+HEAD hash | ft/src/project.rs:398 Project::head
+head hash | ft/src/project.rs:398 Project::head (test)
+hook event of a Forge hook wrapper command | crates/forge-app/src/host/hooks.rs:122 owner (writer) ; ft/src/fixtures.rs:467 copy hook_event_of
+hook input json of an event | ft/src/session.rs:260 Session::input (test)
+hook of a claude code event | ft/src/session.rs:255 Session::hook (delegate)
+hook process of the session | ft/src/session.rs:377 Session::hook_command (test)
+hook response assertion failure | ft/src/session.rs:494 HookResponse::fail ; ft/src/session.rs:494 HookResponse::fail (local)
+hook response shown | ft/src/session.rs:487 HookResponse::fmt ; ft/src/session.rs:487 HookResponse::fmt (local)
+hook run with exact stdin | ft/src/session.rs:290 Session::hook_raw (test)
+hook stdout as json | ft/src/session.rs:500 HookResponse::json (test)
+hooks run at the same moment | ft/src/session.rs:297 Session::hooks_at_once (test)
+hookspecificoutput field | ft/src/session.rs:507 HookResponse::specific (local)
+hookspecificoutput text field | ft/src/session.rs:511 HookResponse::specific_str (local)
+HTTP 200 reply | ft/src/http.rs:58 Reply::ok
+http 200 reply | ft/src/http.rs:58 Reply::ok (local)
+HTTP reply with a status and no body | ft/src/http.rs:63 Reply::status
+http reply with a status and no body | ft/src/http.rs:63 Reply::status (local)
+HTTP request read from a stream | ft/src/http.rs:131 read_request
+http request read from a stream | ft/src/http.rs:131 read_request (local)
+HTTP/1.1 reply written to a stream | ft/src/http.rs:118 write_reply
+http/1.1 reply written to a stream | ft/src/http.rs:118 write_reply (local)
+id of a pack builder | ft/src/pack.rs:38 Pack::id (dead)
+ignore action fixture for .gitignore | ft/src/fixtures.rs:130 gitignore (test)
+index restored on drop | ft/src/project.rs:386 Restore::drop ; ft/src/project.rs:386 Restore::drop (local)
+JSON line exchange on a Unix socket | crates/forge-services/src/socket.rs:105 owner ; ft/src/serve.rs:75 copy ask_socket
+JSON lines parsed | ft/src/run.rs:418 ; ft/src/run.rs:419 parse_json_lines
+json lines parsed | ft/src/run.rs:419 parse_json_lines (test)
+JSON of a file | ft/src/fixtures.rs:390 read_json
+JSON of a file below the project root | ft/src/fixtures.rs:384 json_at
+JSON of a project file | ft/src/fixtures.rs:384 delegate json_at ; ft/src/fixtures.rs:390 owner read_json
+JSON value written as YAML | ft/src/yaml.rs:51 to_yaml
+json value written as yaml | ft/src/yaml.rs:51 to_yaml (test)
+key of the tour | ft/src/terminal.rs:231 ; ft/src/terminal.rs:231  (test)
+keys pressed | ft/src/terminal.rs:152 Terminal::press
+launcher stub written | ft/src/release.rs:71 write_launcher_stub ; ft/src/release.rs:71 write_launcher_stub (test)
+line typed into the terminal | ft/src/terminal.rs:174 Terminal::send_line ; ft/src/terminal.rs:174 Terminal::send_line (dead)
+link to the binary under test | ft/src/project.rs:493 link ; ft/src/project.rs:493 link (local)
+load issues of a pack validate run | ft/src/run.rs:302 Run::load_issues (test)
+local release directory with SHA256SUMS | ft/src/release.rs:36 release_dir
+local release directory with sha256sums | ft/src/release.rs:36 release_dir (test)
+Local releases of Forge: a release directory of archives of the binary under test with its | ft/src/release.rs:1
+lock file of a run directory | ft/src/paths.rs:129 ; ft/src/paths.rs:129  (test)
+lock of the pack test results | ft/src/pack_test.rs:136 lock_file ; ft/src/pack_test.rs:136 lock_file (local)
+loopback capability selector | ft/src/selector.rs:101  (test)
+Loopback HTTP for the tests: one server, HttpServer::serve, whose handler answers each req | ft/src/http.rs:1
+loopback HTTP server | ft/src/http.rs:69
+loopback http server | ft/src/http.rs:69  (test)
+loopback HTTP server recording requests | ft/src/http.rs:77 HttpServer::serve
+loopback http server recording requests | ft/src/http.rs:77 HttpServer::serve (test)
+loopback selector reply to a call | ft/src/selector.rs:78 Script::reply (test)
+loopback selector started | ft/src/selector.rs:118 Selector::start (test)
+loopback server of the files below a directory | ft/src/http.rs:100 HttpServer::files ; ft/src/http.rs:100 HttpServer::files (test)
+loopback server reply | ft/src/http.rs:47 ; ft/src/http.rs:47  (test)
+LSP client of a Forge command | ft/src/lsp.rs:25 Forge::lsp
+lsp client of a forge command | ft/src/lsp.rs:14  (test) ; ft/src/lsp.rs:25 Forge::lsp (test)
+lsp client process killed on drop | ft/src/lsp.rs:110 Lsp::drop (test)
+lsp initialize handshake | ft/src/lsp.rs:99 Lsp::initialize (test)
+lsp notification sent | ft/src/lsp.rs:72 Lsp::notify (test)
+machine docker configuration directory | crates/forge-ecosystems/src/docker/socket.rs:40 owner ; ft/src/paths.rs:221 copy machine_docker_config
+machine PATH | ft/src/paths.rs:215 machine_path
+machine path | ft/src/paths.rs:215 machine_path (test)
+marker rule fixture (mark in .txt) | ft/src/fixtures.rs:19 marker_rule (delegate)
+minimal python project | 31 pyproject literals across tests and src ; ft/src/fixtures.rs:343 owner python_shop (with uv lock+apply)
+mirror reply to a request (index links rewritten) | ft/src/http.rs:248 mirrored ; ft/src/http.rs:248 mirrored (test)
+module dependency direction in forge-tests::(root) | ft/src/pack_test.rs:22
+name `merge` across crates | ft/src/lib.rs:65
+new git project in a sandbox | ft/src/project.rs:57 Project::new ; ft/src/project.rs:57 Project::new (test)
+no-increase TODO rule | ft/src/fixtures.rs:289 owner ; ft/tests/forge/s08_runs/change.rs:240 copy
+non-empty environment variable | ft/src/paths.rs:25 non_empty ; ft/src/paths.rs:25 non_empty (local)
+non-unix fallbacks | ft/src/paths.rs:166
+notes a hook recorded | ft/src/project.rs:472 owner take_notes ; ft/tests/forge/s07_decisions/file_and_decisions.rs:215 copy reads note
+notes of a kind in a report | ft/src/report.rs:10 owner note_texts ; ft/src/run.rs:353 copy Run::has_note_with
+notes of a report | ft/src/run.rs:314 Run::notes (delegate)
+notification hook | ft/src/session.rs:239 Session::notification (delegate)
+npm registry face of the release mirror | ft/src/http.rs:172 npm_mirror_url ; ft/src/http.rs:172 npm_mirror_url (test)
+object with fields set over it (shallow merge) | ft/src/lib.rs:65 merge (local)
+old test runs removed by age | ft/src/pack_test.rs:199 copy prune loop in ensure (KEEP_OLD) ; ft/src/paths.rs:177 owner clear_old_runs (TEST_PROJECT_DAYS)
+one claude code session | ft/src/session.rs:25  (test)
+one hook process answer | ft/src/session.rs:479  (test)
+one scripted selector value | ft/src/selector.rs:53  (test)
+one test's repository and sandbox | ft/src/project.rs:40 ; ft/src/project.rs:40  (test)
+one tool call | ft/src/session.rs:37  (test)
+outcome of a pack test case | ft/src/pack_test.rs:93 outcome ; ft/src/pack_test.rs:93 outcome (test)
+owned files a record lists | ft/src/record.rs:40 recorded_files (delegate)
+pack builder with id and description | ft/src/pack.rs:31 Pack::new (test)
+pack declaring the machine fact acme.mode | ft/src/fixtures.rs:30 owner facts_pack ; ft/tests/forge/s04_rules/rules/file_scope.rs:198
+pack ecosystem.yaml | ft/src/pack.rs:119 Pack::ecosystem (delegate)
+pack fixture active under a condition holding the marker rule | ft/src/fixtures.rs:24 marked_when (test)
+pack fixture holding the marker rule | ft/src/fixtures.rs:70 marked (delegate)
+pack item directory of a kind | crates/forge-packs/src/load/layout.rs:14 owner ; ft/src/pack.rs:74 delegate Pack::rule
+pack norm appended | ft/src/pack.rs:54 Pack::norm (delegate)
+pack norm appended whole | ft/src/pack.rs:59 Pack::norm_with (test)
+pack test results lock when idle | ft/src/pack_test.rs:143 lock_if_idle
+pack test results written once per build | ft/src/pack_test.rs:151 ; ft/src/pack_test.rs:151 ensure
+pack test run ensured | ft/src/pack_test.rs:118 ensure_run ; ft/src/pack_test.rs:118 ensure_run (delegate)
+pack tree builder | ft/src/pack.rs:22  (test)
+pack tree written below a packs directory | ft/src/pack.rs:130 Pack::write_into (delegate)
+pack validation run and its output | ft/src/run.rs:379 owner Run::output ; ft/src/state.rs:113 owner pack_validate
+pack when condition set | ft/src/pack.rs:49 Pack::when (delegate)
+pack written below any directory | ft/src/project.rs:248 Project::pack_in (delegate)
+pack.yaml field set | ft/src/pack.rs:43 Pack::field (test)
+package manager variables sending downloads through the mirror | ft/src/http.rs:179 package_mirrors
+path below the project root | ft/src/project.rs:104 Project::path ; ft/src/project.rs:104 Project::path (test)
+PATH Forge and git run with | ft/src/paths.rs:196 base_path
+path forge and git run with | ft/src/paths.rs:196 base_path (test)
+PATH of a sandbox process | ft/src/fixtures.rs:231 copy on_path (bin:sandbox_bin:base_path, set fr ; ft/src/pack_test.rs:164 copy ensure (sandbox_bin:machine_pa
+path of the binary under test | ft/src/paths.rs:62 forge_bin_path ; ft/src/paths.rs:62 forge_bin_path (test)
+PATH of the sandbox | ft/src/fixtures.rs:236
+PATH of the sandbox with an extra directory first | ft/src/fixtures.rs:231 on_path
+path of the shipped selector configuration | ft/src/selector.rs:22  (test)
+path selector calls are posted to | ft/src/selector.rs:28  (test)
+paths requested of a loopback server | ft/src/http.rs:113 HttpServer::paths ; ft/src/http.rs:113 HttpServer::paths (delegate)
+paths staged | ft/src/project.rs:349 Project::stage ; ft/src/project.rs:349 Project::stage (test)
+permission fixture keeping secrets out | ft/src/fixtures.rs:299  (test)
+permission request verdict of a response | ft/src/session.rs:550 HookResponse::verdict (test)
+permissiondecision of a response | ft/src/session.rs:516 HookResponse::decision (test)
+permissiondecisionreason of a response | ft/src/session.rs:521 HookResponse::reason (test)
+permissionrequest hook | ft/src/session.rs:220 Session::permission (delegate)
+pinned release unpacked into a directory once | crates/forge-core/src/archive.rs:55 owner (product) ; ft/src/npm.rs:67 copy download (unzip)
+pinned version of a bundled tool | ft/src/fixtures.rs:190 bundled_pin (test)
+platform triple of Forge's release archive | crates/forge-core/src/platform.rs:65 owner ; ft/src/release.rs:14 copy triple
+post-tool-types hook | ft/src/session.rs:198 Session::post_tool_types (delegate)
+posttoolbatch hook | ft/src/session.rs:204 Session::batch_end (delegate)
+posttooluse hook | ft/src/session.rs:185 Session::post_tool (delegate)
+posttooluse hooks run at the same moment | ft/src/session.rs:327 Session::post_tools_at_once (delegate)
+posttoolusefailure hook | ft/src/session.rs:190 Session::post_tool_failure (test)
+pretooluse hook | ft/src/session.rs:180 Session::pre_tool (delegate)
+process id as a rustix Pid | ft/src/process.rs:59 pid_of
+process id as a rustix pid | ft/src/process.rs:59 pid_of (local)
+process id of a running command | ft/src/process.rs:148 Running::pid ; ft/src/process.rs:148 Running::pid (test)
+process of a command | ft/src/run.rs:142 Forge::into_command ; ft/src/run.rs:142 Forge::into_command (test)
+process of a served command | ft/src/serve.rs:44 Served::running (delegate)
+process run that must succeed | ft/src/npm.rs:56 copy run (raw Command + assert) ; ft/src/run.rs:212 owner Run::success
+process run with captured output | ft/src/run.rs:150 run_command ; ft/src/run.rs:150 run_command (test)
+process started under a pseudo-terminal | ft/src/terminal.rs:41 Terminal::start
+process under a pseudo-terminal | ft/src/terminal.rs:28 ; ft/src/terminal.rs:28  (test)
+profile directory of this test executable | ft/src/paths.rs:48 profile_dir_of_exe ; ft/src/paths.rs:48 profile_dir_of_exe (local)
+program run with extra variables in a directory | ft/src/release.rs:87 run_program
+program run with variables set and removed | ft/src/release.rs:87 owner run_program ; ft/src/run.rs:67 owner Forge::envs
+project capability file written | ft/src/project.rs:270 Project::capability (delegate)
+project command model file written | ft/src/project.rs:285 Project::command (delegate)
+project data file written | ft/src/project.rs:290 Project::data (delegate)
+project npm tools installed with the pinned bun | ft/src/npm.rs:109 Project::install_npm_tools (test)
+project pack files written below .forge | ft/src/pack.rs:138 owner Pack::files ; ft/src/pack.rs:148 owner Pack::write_items
+project policy file written | ft/src/project.rs:265 Project::policy (delegate)
+project role file written | ft/src/project.rs:280 Project::role (delegate)
+project root | ft/src/project.rs:99 Project::root ; ft/src/project.rs:99 Project::root (test)
+project setup file written | ft/src/project.rs:275 Project::setup (delegate)
+project with a private cache | ft/src/project.rs:158 Project::private_cache ; ft/src/project.rs:158 Project::private_cache (test)
+Project-sourced npm tools in a fixture: the project's `package.json` dependencies installe | ft/src/npm.rs:1
+pub harness items used only inside the harness | ft/src/process.rs:148
+public path of an item of forge-tests | ft/src/lib.rs:53
+public surface of forge-tests | ft/src/files.rs:12 ; ft/src/gg.rs:17
+public surface of harness consts | ft/src/serve.rs:17
+PyPI index of the release mirror | ft/src/http.rs:179 owner package_mirrors (UV_DEFAULT_INDEX) ; ft/src/uv.rs:153 copy pypi_mirror
+python project type-checked with ty | ft/src/fixtures.rs:328 owner ty_rule ; ft/src/uv.rs:88 copy six_project
+Python projects installed by a real uv: the one Forge pins (`packs/python/uv/tools/uv.yaml | ft/src/uv.rs:1
+question answered | ft/src/terminal.rs:180 Terminal::answer ; ft/src/terminal.rs:180 Terminal::answer (dead)
+read tool call | ft/src/session.rs:158 Session::read (delegate)
+read-only tool cache of the tests | ft/src/paths.rs:112 readonly_tool_cache ; ft/src/paths.rs:112 readonly_tool_cache (test)
+reader fixture of path:line:message | ft/src/gg.rs:108 out_reader (test)
+reader fixture of whole lines | ft/src/gg.rs:116 message_reader (test)
+reader fixture with severity levels | ft/src/gg.rs:92 severity_reader (test)
+reader thread filling a buffer | ft/src/process.rs:85 pump ; ft/src/process.rs:85 pump (test)
+reader threads drained | ft/src/process.rs:99 drain ; ft/src/process.rs:99 drain (test)
+Reading `--json` reports: notes, findings and sections, with assertions that show the whol | ft/src/report.rs:1
+Reading Forge's records (`forge.lock`, the user lock, the machine record, chapter 10) as a | ft/src/record.rs:1
+Reading what Forge leaves on disk: hashes, tree snapshots, modification times, and waiting | ft/src/files.rs:1
+record entries of a record file | crates/forge-apply/src/record.rs:406 owner ; ft/src/record.rs:11 copy entry map
+release mirror configuration file (downloads.yaml) | ft/src/http.rs:194 write_mirror_config (copy)
+release mirror URL of the test process | ft/src/http.rs:165 mirror_url
+release mirror url of the test process | ft/src/http.rs:165 mirror_url (test)
+release pin of a bundled tool | crates/forge-tools/src/provision.rs:507 owner (product) ; ft/src/npm.rs:21 copy Pin
+repo id of a repository root | crates/forge-core/src/world/home.rs:28 owner RepoId::of_root ; ft/src/state.rs:16 copy repo_id
+request a loopback server got | ft/src/http.rs:25 ; ft/src/http.rs:25  (test)
+request header | ft/src/http.rs:148
+requests a loopback server got | ft/src/http.rs:108 HttpServer::requests ; ft/src/http.rs:108 HttpServer::requests (test)
+requests the selector got | ft/src/selector.rs:166 Selector::requests (delegate)
+responses of a tool call carried through | ft/src/session.rs:48  (test)
+result directory key of this build | ft/src/pack_test.rs:207 result_dir ; ft/src/pack_test.rs:207 result_dir (test)
+result file of a pack test run | ft/src/pack_test.rs:33 ; ft/src/pack_test.rs:33  (test)
+result file of an item | ft/src/pack_test.rs:131 item_file ; ft/src/pack_test.rs:131 item_file (local)
+role fixture of every file | ft/src/fixtures.rs:125 any_file_role (test)
+role id of every file fixture | ft/src/fixtures.rs:122  (test)
+rule item with one enforcement and a match case | crates/forge-cli/tests/refusals.rs:812 copy rule_with ; ft/src/gg.rs:147 copy shell_rule
+run as from an agent (claudecode=1) | ft/src/run.rs:73 Forge::from_agent (test)
+run assertion failure | ft/src/run.rs:206 Run::fail ; ft/src/run.rs:206 Run::fail (local)
+run shown in failures | ft/src/run.rs:199 Run::fmt ; ft/src/run.rs:199 Run::fmt (local)
+run with an unreadable git index | ft/src/project.rs:383 Project::with_broken_index ; ft/src/project.rs:383 Project::with_broken_index (test)
+running command finished within a wait | ft/src/process.rs:221 Running::finish_within ; ft/src/process.rs:221 Running::finish_within (test)
+running command finished within the default wait | ft/src/process.rs:215 Running::finish ; ft/src/process.rs:215 Running::finish (delegate)
+running command killed | ft/src/process.rs:241 Running::kill ; ft/src/process.rs:241 Running::kill (test)
+running command killed on drop | ft/src/process.rs:257 Running::drop ; ft/src/process.rs:257 Running::drop (local)
+sandbox bin directory | ft/src/project.rs:139 Project::sandbox_bin ; ft/src/project.rs:139 Project::sandbox_bin (test)
+sandbox HOME | ft/src/project.rs:109 Project::home
+sandbox home | ft/src/project.rs:109 Project::home (test)
+sandbox root | ft/src/project.rs:144 Project::sandbox ; ft/src/project.rs:144 Project::sandbox (test)
+sandbox temp dir | ft/src/project.rs:129 Project::tmp ; ft/src/project.rs:129 Project::tmp (test)
+sandbox without git | ft/src/project.rs:64 Project::without_git
+script reporting a broken text file first | ft/src/gg.rs:162 or_broken (test)
+scripted value of a statement | ft/src/selector.rs:69 Script::value (test)
+section of status as text | ft/src/report.rs:50 owner section_has ; ft/tests/forge/s05_norms_capabilities_setups/setups.rs:29 copy setups_
+selector answering a body | ft/src/selector.rs:161 Selector::body (test)
+selector answering a status | ft/src/selector.rs:156 Selector::status (test)
+selector call bodies | ft/src/selector.rs:171 Selector::calls (test)
+selector configuration file written | ft/src/selector.rs:226 write_selector_config (test)
+selector protocol the harness speaks | ft/src/selector.rs:30  (test)
+selector script changed | ft/src/selector.rs:133 Selector::script ; ft/src/selector.rs:133 Selector::script (local)
+selector shown | ft/src/selector.rs:109 Selector::fmt ; ft/src/selector.rs:109 Selector::fmt (local)
+server stopped (term then kill) | ft/src/serve.rs:66 Served::stop (test)
+session as a subagent | ft/src/session.rs:122 Session::as_subagent (test)
+session at the user level | ft/src/session.rs:93 Session::user_level ; ft/src/session.rs:93 Session::user_level (test)
+session environment file | ft/src/project.rs:134 Project::env_file ; ft/src/project.rs:134 Project::env_file (test)
+session id | ft/src/session.rs:82 Session::id ; ft/src/session.rs:82 Session::id (test)
+session of the project | ft/src/project.rs:487 Project::session (delegate)
+session permission mode | ft/src/session.rs:104 Session::permission_mode (test)
+session under another id | ft/src/session.rs:87 Session::with_id ; ft/src/session.rs:87 Session::with_id (test)
+session variable removed | ft/src/session.rs:116 Session::env_remove ; ft/src/session.rs:116 Session::env_remove (test)
+session variable set | ft/src/session.rs:110 Session::env ; ft/src/session.rs:110 Session::env (test)
+session with a fresh id | ft/src/session.rs:58 Session::new ; ft/src/session.rs:58 Session::new (test)
+sessionend hook | ft/src/session.rs:244 Session::session_end (delegate)
+sessionstart hook | ft/src/session.rs:169 Session::session_start (test)
+setup fixture adding one ignore line | ft/src/fixtures.rs:138 ignore_setup (delegate)
+sha256 hex of bytes | crates/forge-core/src/hash.rs:11 owner ; ft/src/files.rs:12 copy sha256_hex
+shared writable test cache | ft/src/paths.rs:93 shared_cache ; ft/src/paths.rs:93 shared_cache (test)
+shell check passing without broken lines | ft/src/gg.rs:158  (test)
+shipped selector configuration read | crates/forge-capabilities/src/config.rs:78 owner ; ft/src/selector.rs:34 copy shipped
+SIGINT sent to a running command | ft/src/process.rs:203 Running::interrupt
+sigint sent to a running command | ft/src/process.rs:203 Running::interrupt (dead)
+signal name | ft/src/process.rs:32 Signal::name ; ft/src/process.rs:32 Signal::name (local)
+signal sent to a process | ft/src/process.rs:43 send_signal ; ft/src/process.rs:43 send_signal (test)
+signal sent to a running command | ft/src/process.rs:195 Running::signal ; ft/src/process.rs:195 Running::signal (test)
+signal to send | ft/src/process.rs:19 ; ft/src/process.rs:19  (test)
+SIGTERM sent to a running command | ft/src/process.rs:209 Running::terminate
+sigterm sent to a running command | ft/src/process.rs:209 Running::terminate (delegate)
+snapshot of a directory tree | ft/src/files.rs:45 owner tree ; ft/src/files.rs:76 delegate mtimes (reads every byte to list keys)
+sorted paths of a rule's findings | ft/src/report.rs:35 delegate finding_tuples ; ft/src/run.rs:385 owner finding_paths (sorted)
+start wait of a server | ft/src/serve.rs:17  (test)
+statement answered for every call | ft/src/selector.rs:146 Selector::always (test)
+statement answered for matching requests | ft/src/selector.rs:139 Selector::answers (test)
+statement left out of every answer | ft/src/selector.rs:151 Selector::omits (test)
+status entry by id (test support) | ft/src/report.rs:72
+status json after apply | ft/src/project.rs:463 owner status_json ; ft/tests/forge/s06_tools/audit.rs:23
+stderr so far of a running command | ft/src/process.rs:158 Running::stderr ; ft/src/process.rs:158 Running::stderr (test)
+stdout and stderr together | ft/src/run.rs:379 Run::output
+stdout as JSON lines | ft/src/run.rs:296 Run::json_lines
+stdout as json lines | ft/src/run.rs:296 Run::json_lines (delegate)
+stdout as one JSON value | ft/src/run.rs:290 Run::json
+stdout as one json value | ft/src/run.rs:290 Run::json (test)
+stdout so far of a running command | ft/src/process.rs:153 Running::stdout ; ft/src/process.rs:153 Running::stdout (test)
+stop hook | ft/src/session.rs:210 Session::stop (delegate)
+stop hook continuing a block | ft/src/session.rs:215 Session::stop_again (delegate)
+strings at a JSON path | ft/src/fixtures.rs:402 owner strings_at (dotted path) ; ft/tests/forge/s04_rules/policies.rs:68 copy strings
+subagent block reason of a response | ft/src/session.rs:541 HookResponse::block_reason (test)
+subagentstart hook | ft/src/session.rs:225 Session::subagent_start (delegate)
+subagentstop hook | ft/src/session.rs:230 Session::subagent_stop (delegate)
+systemmessage of a response | ft/src/session.rs:536 HookResponse::system_message (test)
+target directory | ft/src/paths.rs:31 target_dir ; ft/src/paths.rs:31 target_dir (test)
+terminal escape sequences removed | crates/forge-tools/src/output.rs:8 owner (product) ; ft/src/terminal.rs:258 copy clean
+terminal process finished | ft/src/terminal.rs:207 Terminal::finish
+terminal process killed on drop | ft/src/terminal.rs:221 Terminal::drop ; ft/src/terminal.rs:221 Terminal::drop (local)
+terminal screen contents | ft/src/terminal.rs:120 Terminal::screen
+terminal size of a pty run | ft/src/terminal.rs:120 copy Terminal::screen (NonZeroU16::MIN+49 / +19 ; ft/src/terminal.rs:41 owner Terminal::start (50x200 litera
+terminal transcript cleaned | ft/src/terminal.rs:74 Terminal::output ; ft/src/terminal.rs:74 Terminal::output (test)
+terminalsequence of a response | ft/src/session.rs:555 HookResponse::terminal_sequence (test)
+test harness failure | ft/src/paths.rs:70
+test keys of an item holding cases | ft/src/pack_test.rs:30
+test run of the workspace (build the binary, clear old runs, nextest) | ft/src/bin/forge-t.rs:22 main
+text consumed after the cursor | ft/src/terminal.rs:86 Terminal::consume ; ft/src/terminal.rs:86 Terminal::consume (local)
+text of a captured buffer | ft/src/process.rs:80 text_of ; ft/src/process.rs:80 text_of (local)
+text of a project file, empty when absent | about 15 inline fs::read_to_string(..).unwrap_or_default() (env file,  ; ft/src/project.rs:222 owner Project::read
+text of a YAML document | ft/src/yaml.rs:11 Doc::text
+text of a yaml document | ft/src/yaml.rs:11 Doc::text (test)
+text typed into the terminal | ft/src/terminal.rs:163 Terminal::send ; ft/src/terminal.rs:163 Terminal::send (test)
+text with its common indentation removed | ft/src/yaml.rs:36 dedent
+text written for a test file | ft/src/project.rs:202 owner Project::file ; ft/src/yaml.rs:36 copy dedent
+texts of every note recorded so far | ft/src/state.rs:196 Project::take_note_texts (test)
+The cases of `claude-forge pack test --json`, run once per build of the binary | ft/src/pack_test.rs:1
+The content of a YAML file a test writes: raw text, or a `serde_json::Value` written as JS | ft/src/yaml.rs:1
+The fixture layer of Forge's behaviour tests | ft/src/lib.rs:1
+the one selector call | ft/src/selector.rs:177 Selector::one_call (test)
+The test items and projects several spec chapters share: small packs (a marker rule, a cap | ft/src/fixtures.rs:1
+this test run's directory (shared-locked) | ft/src/paths.rs:134 run_root ; ft/src/paths.rs:134 run_root (test)
+timeout of the test selector configuration | ft/src/selector.rs:185 owner configure (3000 ms) ; ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:49 
+todo pack fixture | ft/src/fixtures.rs:362 todo_pack (test)
+todo rule fixture | ft/src/fixtures.rs:251  (test)
+tool call carried through the hooks | ft/src/session.rs:408 owner write_through ; ft/tests/forge/s09_session/post_tool.rs:165 copy hand cycle
+tool call fields of a hook input | ft/src/session.rs:466 call_fields (local)
+tool call with a fresh tool_use_id | ft/src/session.rs:131 Session::call (test)
+tool call without id | ft/src/session.rs:138 Session::call_without_id (test)
+transcript path of the session | ft/src/session.rs:278 Session::transcript_path (test)
+trial name of a pack test case | crates/forge-app/src/pack/test.rs:28 owner (product line) ; ft/src/pack_test.rs:125 delegate line_name
+trial name of a pack test line | ft/src/pack_test.rs:125 line_name
+trigger hook | ft/src/session.rs:249 Session::trigger (delegate)
+type service socket of a repository | crates/forge-services/src/socket.rs:22 owner address ; ft/src/serve.rs:55 delegate Served::types_socket
+unattended session (claude_code_entrypoint=sdk-cli) | ft/src/session.rs:99 Session::unattended (test)
+updatedinput of a response | ft/src/session.rs:526 HookResponse::updated_input (test)
+upstream file fetched once into the shared cache | ft/src/http.rs:207 upstream ; ft/src/http.rs:207 upstream (test)
+user level settings of the sandbox | crates/forge-core/src/world/env.rs:170 owner ; ft/src/fixtures.rs:397 copy user_settings
+userpromptsubmit hook | ft/src/session.rs:175 Session::prompt (delegate)
+uv environment of a harness uv run | ft/src/uv.rs:107 copy tool_bin ; ft/src/uv.rs:129 copy python312 (twice)
+value of a request header | ft/src/http.rs:40 Request::header ; ft/src/http.rs:40 Request::header (local)
+variable holding the dummy selector key | ft/src/selector.rs:24  (test)
+variable making the packs binary run the cases | ft/src/pack_test.rs:27 ; ft/src/pack_test.rs:27  (test)
+variable set for every later run | ft/src/project.rs:164 Project::env ; ft/src/project.rs:164 Project::env (test)
+variables passed through to Forge | ft/src/paths.rs:234 ; ft/src/paths.rs:251 passed_through
+variables passed through to forge | ft/src/paths.rs:234  (test) ; ft/src/paths.rs:251 passed_through (test)
+version of a tool from its --version text | crates/forge-app/src/apply/ask.rs:23 copy (product, needs x.y.z) ; crates/forge-tools/src/versions.rs:150 owner
+version of the binary under test | ft/src/release.rs:28 running_version ; ft/src/release.rs:28 running_version (test)
+wait for a condition on a running command | ft/src/process.rs:174 Running::wait_for
+wait for a file to appear | ft/src/process.rs:189 Running::wait_for_file ; ft/src/process.rs:189 Running::wait_for_file (delegate)
+wait for a process to end | ft/src/process.rs:15 ; ft/src/process.rs:15  (test)
+wait for a terminal text | ft/src/terminal.rs:18 ; ft/src/terminal.rs:18  (test)
+wait for a text in the terminal | ft/src/terminal.rs:98
+wait for a text in the transcript | ft/src/terminal.rs:98 Terminal::expect
+wait for a text on the screen | ft/src/terminal.rs:130 Terminal::expect_screen
+what Forge leaves on disk | ft/src/files.rs:94
+what one run did | ft/src/run.rs:187 ; ft/src/run.rs:187  (test)
+what the loopback selector answers | ft/src/selector.rs:61  (test)
+Where Forge keeps a project's state and cache, and the JSON a person reads from it: `forge | ft/src/state.rs:1
+Where things are: the binary under test, the target directory, the shared tool cache, the  | ft/src/paths.rs:1
+whether a file handle and a path are one file | ft/src/paths.rs:157 same_file ; ft/src/paths.rs:157 same_file (local)
+whether a file handle and a path are one file (non-unix) | ft/src/paths.rs:166 same_file ; ft/src/paths.rs:166 same_file (dead)
+whether a hook woke the agent | ft/src/session.rs:661 owner wakes (exit 2 restating WAKE_EXIT) ; ft/tests/forge/s09_session/post_tool.rs:264 copy wake
+whether a process exists | ft/src/process.rs:55 process_alive ; ft/src/process.rs:55 process_alive (test)
+whether a project file exists | ft/src/project.rs:227 Project::exists ; ft/src/project.rs:227 Project::exists (test)
+whether a run is a launcher stub's | ft/src/release.rs:81 launched ; ft/src/release.rs:81 owner launched
+whether a running command ended within a wait | ft/src/process.rs:168 Running::exited_within ; ft/src/process.rs:168 Running::exited_within (delegate)
+whether a running command is still running | ft/src/process.rs:163 Running::is_running ; ft/src/process.rs:163 Running::is_running (test)
+whether nextest arguments select the packs binary | ft/src/bin/forge-t.rs:17
+whether nextest arguments select the packs test binary | ft/src/bin/forge-t.rs:17 names_packs ; ft/src/bin/forge-t.rs:17 names_packs (test)
+whether some file below a directory contains a text | ft/src/files.rs:39 some_file_has (local)
+whether the server ended within a wait | ft/src/serve.rs:49 Served::exited_within (delegate)
+whether the terminal process runs | ft/src/terminal.rs:78 Terminal::running ; ft/src/terminal.rs:78 Terminal::running (local)
+workspace root | ft/src/paths.rs:20 workspace_root ; ft/src/paths.rs:20 workspace_root (test)
+workspace units pack | ft/src/fixtures.rs:143 owner units_pack ; ft/tests/forge/s03_conditions/conditions.rs:66 copy inline subset
+write tool call | ft/src/session.rs:148 Session::write (delegate)
+XDG cache home of the sandbox | ft/src/project.rs:149 Project::xdg_cache
+xdg cache home of the sandbox | ft/src/project.rs:149 Project::xdg_cache (local)
+YAML document from a JSON value | ft/src/yaml.rs:29 Doc::from
+yaml document from a json value | ft/src/yaml.rs:29 Doc::from (delegate)
+YAML document from text (dedented) | ft/src/yaml.rs:17 Doc::from ; ft/src/yaml.rs:23 Doc::from
+yaml document from text (dedented) | ft/src/yaml.rs:17 Doc::from (delegate) ; ft/src/yaml.rs:23 Doc::from (delegate)
+YAML document written | ft/src/project.rs:208 Project::yaml
+yaml document written | ft/src/project.rs:208 Project::yaml (delegate)

@@ -1,0 +1,965 @@
+## 0 PATH of a sandbox process
+   I crates/forge-tests/src/project.rs:170 owner Project::base_env (sandbox_bin:base_path)
+   I crates/forge-tests/src/fixtures.rs:231 copy on_path (bin:sandbox_bin:base_path, set from scratch)
+   I crates/forge-tests/src/pack_test.rs:164 copy ensure (sandbox_bin:machine_path)
+   I crates/forge-tests/tests/forge/s03_conditions/managers.rs:47 copy path_with (bin:base_path, no sandbox bin)
+   I crates/forge-tests/tests/forge/s06_tools/resolution.rs:463 copy inline PATH of s06_151_d
+   I crates/forge-tests/tests/forge/s06_tools/resolution.rs:484 copy inline PATH of s06_151_e
+   D on_path(&p,'a','x',t1); on_path(&p,'b','y',t2) -> PATH=b:<sandbox bin>:<base>; x is no longer found (each call rebuilds PATH from scratch instead of prepending)
+   D p.env("PATH", &path_with(bin)) in s03_68_b/c -> PATH=<bin>:<base>; claude-forge and forge (sandbox bin) are no longer on PATH for any later run; base_env and on_path keep them
+   D pack_test::ensure -> PATH uses paths::machine_path() (the developer's PATH), every other composer uses paths::base_path()
+## 1 process run that must succeed
+   I crates/forge-tests/src/run.rs:212 owner Run::success
+   I crates/forge-tests/src/npm.rs:56 copy run (raw Command + assert)
+   I crates/forge-tests/src/uv.rs:107 copy tool_bin inline Command + assert
+   I crates/forge-tests/src/uv.rs:129 copy python312 inline Command + assert
+   D uv::tool_bin / python312 use std::process::Command: the developer's whole environment is inherited; Project::uv / Run::success run with the sandbox env only (env_clear + base_env)
+   D failure output: Run::success panics with the whole run shown (command, code, stdout, stderr); npm::run shows only its own message
+## 2 uv environment of a harness uv run
+   I crates/forge-tests/src/uv.rs:72 owner Project::uv
+   I crates/forge-tests/src/uv.rs:107 copy tool_bin
+   I crates/forge-tests/src/uv.rs:129 copy python312 (twice)
+   I crates/forge-tests/src/pack_test.rs:167 copy ensure (UV_PYTHON_INSTALL_DIR)
+   D tool_bin/python312: raw Command, so UV_* variables are added over the developer's environment (a developer UV_INDEX_URL leaks in); Project::uv: sandbox env only
+## 3 exit code of an ended process
+   I crates/forge-tests/src/run.rs:173 owner exit_code (128 + signal)
+   I crates/forge-tests/src/run.rs:179 dead exit_code (non-unix)
+   I crates/forge-tests/src/terminal.rs:207 copy Terminal::finish (portable_pty exit_code)
+   D process killed by SIGINT: run_command/Running give 130; Terminal::finish gives portable_pty's code (not 128+signal), so Run::exit(130) means different things by how the run was started
+## 4 bounded wait for a condition
+   I crates/forge-tests/src/process.rs:64 owner poll
+   I crates/forge-tests/src/files.rs:94 delegate wait_until
+   I crates/forge-tests/src/process.rs:174 delegate Running::wait_for
+   I crates/forge-tests/src/terminal.rs:98 copy Terminal::expect loop
+   I crates/forge-tests/src/terminal.rs:130 copy Terminal::expect_screen loop
+   I crates/forge-tests/src/lsp.rs:79 copy Lsp::request own timeout
+   I crates/forge-tests/src/serve.rs:75 copy ask_socket read timeout
+   I crates/forge-tests/src/terminal.rs:152 copy Terminal::press 40 ms sleep
+   I crates/forge-tests/src/pack_test.rs:143 copy lock wait
+   I crates/forge-tests/tests/forge/s06_tools/servers.rs:217 copy hand loop (200 ms sleep, bare 30 s)
+   I crates/forge-tests/tests/forge/s06_tools/servers.rs:233 copy hand loop
+   D expect and expect_screen duplicate the poll/gone/panic loop
+   D s06_126_b/d sleep 200 ms against a bare 30 s; poll uses its own interval
+   D ask_socket uses START_SECS (a start wait) as per-answer read timeout
+## 5 terminal size of a pty run
+   I crates/forge-tests/src/terminal.rs:41 owner Terminal::start (50x200 literal)
+   I crates/forge-tests/src/terminal.rs:120 copy Terminal::screen (NonZeroU16::MIN+49 / +199)
+   D changing start() to 60x200 leaves screen() parsing 50 rows: the vt parser cuts the screen
+## 6 terminal escape sequences removed
+   I crates/forge-tools/src/output.rs:8 owner (product)
+   I crates/forge-tests/src/terminal.rs:258 copy clean
+   D CSI with ':' parameters (e.g. ESC[38:5:1m): product strips it ([0-?]), harness leaves it in the transcript ([0-9;?<=>])
+   D harness also normalises CR, product does not
+## 7 Content-Length framed message
+   I crates/forge-services/src/rpc.rs:23 owner read_body/read_frame
+   I crates/forge-services/src/rpc.rs:55 owner write_frame
+   I crates/forge-tests/src/lsp.rs:44 copy read
+   I crates/forge-tests/src/lsp.rs:65 copy Lsp::send
+   D header 'content-length: 5': product reads it (case-insensitive), lsp.rs read ignores it -> body len 0
+   D blank line before any header: product skips it, lsp.rs ends the headers -> reads 0 bytes
+   D non-JSON body: product gives Value::Null, lsp.rs returns None and ends the stream
+## 8 JSON line exchange on a Unix socket
+   I crates/forge-services/src/socket.rs:105 owner
+   I crates/forge-tests/src/serve.rs:75 copy ask_socket
+   D ask_socket reads with START_SECS (a start wait) as the read timeout; product uses its policy answer wait
+## 9 every file below a directory
+   I crates/forge-tests/src/files.rs:23 owner files_below
+   I crates/forge-tests/src/files.rs:51 copy walk (tree snapshot)
+   I crates/forge-tests/src/fixtures.rs:202 copy find_named
+   I crates/forge-tests/tests/forge/s09_session/support.rs:133 copy walk in backdate_reviews
+   I crates/forge-guard/tests/guard.rs:150 copy walk (command model files)
+   I crates/forge-packs/tests/schemas.rs:8 copy walk
+   I crates/forge-packs/build.rs:71 owner (product build: bundled tree)
+   D a symlink to a directory: files_below/find_named follow it (Path::is_dir), walk records '-> target'; a link loop recurses until stack overflow in the first two
+   D unreadable entry: walk gives empty bytes, schemas.rs drops it, files_below panics
+## 10 JSON of a project file
+   I crates/forge-tests/src/fixtures.rs:390 owner read_json
+   I crates/forge-tests/src/fixtures.rs:384 delegate json_at
+   I crates/forge-tests/tests/forge/s04_rules/policies.rs:54 copy json_file
+   I crates/forge-tests/tests/forge/s10_apply.rs:57 delegate settings
+   D absent file: read_json panics, json_file returns Null
+## 11 strings at a JSON path
+   I crates/forge-tests/src/fixtures.rs:402 owner strings_at (dotted path)
+   I crates/forge-tests/tests/forge/s04_rules/policies.rs:68 copy strings
+   D strings_at takes a dotted path, strings a Value; both give [] for a typo'd path or non-array, hiding the typo
+## 12 text of a project file, empty when absent
+   I crates/forge-tests/src/project.rs:222 owner Project::read
+   I crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:334 copy file_or_empty
+   I about 15 inline fs::read_to_string(..).unwrap_or_default() (env file, logs) in s06/s09/s12 tests
+   D unreadable file: Project::read panics, file_or_empty and inline copies give "" so the test passes vacuously
+## 13 snapshot of a directory tree
+   I crates/forge-tests/src/files.rs:45 owner tree
+   I crates/forge-tests/src/files.rs:76 delegate mtimes (reads every byte to list keys)
+   I crates/forge-tests/tests/forge/s09_session/plan.rs:40 copy mtimes+age block
+   I crates/forge-tests/tests/forge/s09_session/plan.rs:60 copy mtimes+age block
+   D unreadable file in tree: empty bytes, so two snapshots compare equal while reads failed
+## 14 sha256 hex of bytes
+   I crates/forge-core/src/hash.rs:11 owner
+   I crates/forge-tests/src/files.rs:12 copy sha256_hex
+   I crates/forge-tests/src/files.rs:18 delegate file_sha256
+   D agree today (lowercase hex); file_sha256 reads the whole file, product streams
+## 15 repo id of a repository root
+   I crates/forge-core/src/world/home.rs:28 owner RepoId::of_root
+   I crates/forge-tests/src/state.rs:16 copy repo_id
+   I crates/forge-tests/src/state.rs:25 delegate Project::repo_id
+   I crates/forge-tests/tests/forge/s12_distribution/roots.rs:82 copy inline 16-hex shape check
+   D root whose canonicalize fails: product errors, harness hashes the unresolved path
+   D non-UTF-8 path: product hashes the encoded bytes, harness hashes display() (lossy U+FFFD) -> different id
+## 16 Forge state and cache layout of a sandbox
+   I crates/forge-tests/src/state.rs:30 copy repo_state
+   I crates/forge-tests/src/state.rs:35 copy machine_record
+   I crates/forge-tests/src/state.rs:40 copy session_store
+   I crates/forge-tests/src/state.rs:45 copy user_session_store
+   I crates/forge-tests/src/state.rs:50 copy rule_state (product decides it in forge-check run.rs:205)
+   I crates/forge-tests/src/state.rs:55 copy capability_log_path
+   I crates/forge-tests/src/state.rs:65 copy facts_dir
+   I crates/forge-tests/src/state.rs:70 copy selector_dir
+   I crates/forge-tests/src/state.rs:77 copy config_root
+   I crates/forge-tests/src/project.rs:64 copy Project::without_git (config/forge again)
+   I crates/forge-tests/src/project.rs:119 copy state_root
+   I crates/forge-tests/src/project.rs:124 copy cache_root
+   I crates/forge-tests/src/paths.rs:107 copy shared_cache_root
+   I crates/forge-tests/src/release.rs:64 copy cached_release
+   I crates/forge-tests/tests/forge/s12_distribution/roots.rs:22 copy record_under
+   I crates/forge-tests/tests/forge/s06_tools/provisioning.rs:12 copy pin_dir (+7 inline <cache>/tools/<tool>/<version>)
+   I crates/forge-tests/src/fixtures.rs:220 copy installed_pin lookup path
+   I crates/forge-tests/tests/forge/s06_tools/provisioning.rs:352 copy launched (<cache>/launch/<tool>)
+   I crates/forge-tests/tests/forge/s09_session/start.rs:64 copy inline launch dir
+   I crates/forge-tests/tests/forge/s06_tools/servers.rs:89 copy log location
+   I crates/forge-tests/tests/forge/s06_tools/servers.rs:641 copy log location
+   I crates/forge-tests/tests/forge/s06_tools/servers.rs:918 copy log location
+   I crates/forge-tests/tests/forge/s06_tools/provisioning.rs:208 copy failures.json path
+   I crates/forge-tests/tests/forge/s09_session/review.rs:272 copy verdicts.log path
+   I crates/forge-tests/tests/forge/s12_distribution/install.rs:143 copy install.toml path
+   I crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:44 copy notes dir
+   I crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:215 copy notes dir
+   D record_under(state_root) re-writes <state>/<repo-id>/record.toml for another root instead of machine_record taking the root
+   D the server log is found three ways: any *.log under repo_state, files starting 'types' under state_root/repo_id, repo_state/types.log
+   D config/forge written by without_git and by config_root separately
+   D pin_dir and installed_pin both build <cache>/tools/<tool>/<version>; the lock name .{pin}.lock re-derived twice
+## 17 type service socket of a repository
+   I crates/forge-services/src/socket.rs:22 owner address
+   I crates/forge-tests/src/state.rs:83 copy Project::types_socket
+   I crates/forge-tests/src/serve.rs:55 delegate Served::types_socket
+   I crates/forge-tests/tests/forge/s06_tools/servers.rs:138 copy type_sockets
+   I crates/forge-tests/tests/forge/s06_tools/servers.rs:127 copy regex in s06_124_b
+   I crates/forge-tests/tests/forge/s06_tools/servers.rs:114 copy 103 limit
+   D long cache path: product uses TMPDIR/forge-<hash of this repo's socket path>.sock; types_socket returns ANY forge-<16hex>.sock in TMPDIR (another repo's socket matches)
+   D a file forge-old.sock in TMPDIR: type_sockets counts it (forge-*.sock), types_socket ignores it (regex)
+   D s06_124_a re-types 103 that forge-services names SUN_PATH_MAX
+## 18 cold cache of a sandbox run
+   I crates/forge-tests/src/state.rs:101 owner Project::cold
+   I crates/forge-tests/src/session.rs:76 copy Session::cold
+   D agree today (private_cache + env_remove FORGE_TOOL_CACHE)
+## 19 old test runs removed by age
+   I crates/forge-tests/src/paths.rs:177 owner clear_old_runs (TEST_PROJECT_DAYS)
+   I crates/forge-tests/src/pack_test.rs:199 copy prune loop in ensure (KEEP_OLD)
+   D clear_old_runs skips locked runs; pack_test prune skips only the .lock name and the current dir
+## 20 user level settings of the sandbox
+   I crates/forge-core/src/world/env.rs:170 owner
+   I crates/forge-tests/src/project.rs:114 copy Project::user_claude_dir
+   I crates/forge-tests/src/fixtures.rs:397 copy user_settings
+   D CLAUDE_CONFIG_DIR set: product uses it, harness always home/.claude (not set by the sandbox today)
+## 21 machine docker configuration directory
+   I crates/forge-ecosystems/src/docker/socket.rs:40 owner
+   I crates/forge-tests/src/paths.rs:221 copy machine_docker_config
+   D harness uses DOCKER_CONFIG else $HOME/.docker of the developer; product derives from ports.var(HOME)
+## 22 asset key of this machine in a tool pin
+   I crates/forge-tools/src/provision.rs:45 owner platform_keys
+   I crates/forge-core/src/platform.rs:75 owner os_name/arch_name
+   I crates/forge-tests/src/npm.rs:29 copy asset_key
+   I crates/forge-tests/src/uv.rs:17 copy asset_key
+   D musl Linux x86_64: product picks Linux-x86_64-musl first, harness Linux-x86_64 (glibc Bun/uv) -> pinned_bun downloads a binary that does not run there
+## 23 release pin of a bundled tool
+   I crates/forge-tools/src/provision.rs:507 owner (product)
+   I crates/forge-tests/src/npm.rs:21 copy Pin
+   I crates/forge-tests/src/npm.rs:42 copy pin
+   I crates/forge-tests/src/uv.rs:31 copy inline in pinned_uv
+   D {version} template filled by hand in both; agree today
+## 24 pinned release unpacked into a directory once
+   I crates/forge-core/src/archive.rs:55 owner (product)
+   I crates/forge-tests/src/npm.rs:67 copy download (unzip)
+   I crates/forge-tests/src/uv.rs:54 copy download (tar --strip-components=1)
+   I crates/forge-tests/src/http.rs:224 copy tmp-then-rename
+   I crates/forge-tests/src/pack_test.rs:183 copy tmp-then-rename
+   D unpack tool differs (unzip+move vs tar --strip); rename-into-place repeated 4 times
+## 25 executable of a pinned tool
+   I crates/forge-tests/src/fixtures.rs:220 copy installed_pin
+   I crates/forge-tests/src/npm.rs:86 copy pinned_bun
+   I crates/forge-tests/src/uv.rs:28 copy pinned_uv
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:49 copy uv_exe
+   I crates/forge-tests/tests/forge/s06_tools/support.rs:79 delegate actionlint_exe
+   D only the read-only tool cache (FORGE_TEST_TOOL_CACHE) holds uv: uv_exe/installed_pin find it, pinned_uv downloads another copy into the shared cache
+   D pinned_bun/pinned_uv download with the harness's own downloader; installed_pin installs through Forge
+## 26 first file named X on a PATH
+   I crates/forge-tools/src/resolve.rs:436 owner (product)
+   I crates/forge-app/src/exec.rs:112 copy (product)
+   I crates/forge-tests/src/paths.rs:227 copy find_on_path (process PATH)
+   I crates/forge-tests/src/gg.rs:17 copy git_exe (base_path)
+   I crates/forge-tests/tests/forge/s10_apply/entries.rs:292 copy which (machine PATH)
+   D a non-executable regular file 'git' earlier on PATH: harness picks it (is_file), product skips it (executable bit)
+   D three PATHs searched: process PATH, base_path, machine_path
+## 27 version of a tool from its --version text
+   I crates/forge-tools/src/versions.rs:150 owner
+   I crates/forge-app/src/apply/ask.rs:23 copy (product, needs x.y.z)
+   I crates/forge-tests/src/gg.rs:36 copy git_version
+   D agree today (same regex and padding)
+## 28 PyPI index of the release mirror
+   I crates/forge-tests/src/http.rs:179 owner package_mirrors (UV_DEFAULT_INDEX)
+   I crates/forge-tests/src/uv.rs:153 copy pypi_mirror
+   D agree today
+## 29 platform triple of Forge's release archive
+   I crates/forge-core/src/platform.rs:65 owner
+   I crates/forge-tests/src/release.rs:14 copy triple
+   D agree (Linux always musl)
+## 30 notes of a kind in a report
+   I crates/forge-tests/src/report.rs:10 owner note_texts
+   I crates/forge-tests/src/state.rs:190 copy Project::take_notes_of
+   I crates/forge-tests/src/run.rs:353 copy Run::has_note_with
+   I crates/forge-tests/src/project.rs:480 copy Project::assert_note
+   I crates/forge-tests/tests/forge/s04_rules/rules.rs:47 copy notes_text (no kind filter)
+   I crates/forge-tests/tests/forge/s06_tools/reading.rs:54 copy inline (4 tests)
+   I crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:198 copy inline status filter
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:76 copy selector_notes (text contains 'selector')
+   I crates/forge-tests/tests/forge/s06_tools/resolution.rs:338 copy inline note check
+   D notes_text returns notes of every kind joined; note_texts filters by kind
+   D selector_notes filters by text contains 'selector' (DR7): a reworded note makes s05_34/36/42 pass with a call made
+## 31 notes a hook recorded
+   I crates/forge-tests/src/project.rs:472 owner take_notes
+   I crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:44 copy reads <state>/<repo>/notes on disk
+   I crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:215 copy reads notes dir
+   D s07_3_b/s07_13_c read the store files on disk: a second reader of the notes format (DR9) and of internal state (forge-tests boundary)
+## 32 sorted paths of a rule's findings
+   I crates/forge-tests/src/run.rs:385 owner finding_paths (sorted)
+   I crates/forge-tests/src/run.rs:394 owner finding_messages (unsorted)
+   I crates/forge-tests/src/report.rs:35 delegate finding_tuples
+   I crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:30 copy sorted_messages
+   I crates/forge-tests/tests/forge/s08_runs/change.rs:97 copy map .0
+   I crates/forge-tests/tests/forge/s08_runs/change.rs:324 copy map .0+sort
+   I crates/forge-tests/tests/forge/s08_runs/change.rs:341 copy
+   I crates/forge-tests/tests/forge/s08_runs/change.rs:441 copy
+   I crates/forge-tests/tests/forge/s08_runs/steps.rs:133 copy
+   I crates/forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:341 copy
+   I crates/forge-tests/tests/forge/s06_tools/servers.rs:404 copy
+   I crates/forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:201 delegate messages
+   D finding_paths sorts, finding_messages does not: patterns.rs sorts locally and files_run/tool_keys sort inline three more times; three tests re-sort finding_paths
+## 33 agent texts of a check run
+   I crates/forge-tests/tests/forge/s11_outputs_cli.rs:66 copy finding_texts
+   I crates/forge-tests/tests/forge/s04_rules/rules/tool_keys.rs:264 copy inline
+   D agree today
+## 34 entry of a report section by id
+   I crates/forge-tests/src/report.rs:63 owner entry
+   I crates/forge-tests/src/report.rs:72 owner find_id (deep)
+   I crates/forge-tests/src/fixtures.rs:156 delegate status_entry
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:70 copy capability_status (find_id)
+   I crates/forge-tests/tests/forge/s06_tools/audit.rs:31 copy eval_audit_is (by rule id)
+   I crates/forge-tests/tests/forge/s04_rules/rules/tool_keys.rs:27 copy first_enforced
+   I crates/forge-tests/tests/forge/s04_rules/rules/fix_tests.rs:124 copy inline enforcements[0]
+   D capability_status searches deep (find_id): an id nested anywhere matches; status_entry looks in the section only
+## 35 section of status as text
+   I crates/forge-tests/src/report.rs:50 owner section_has
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:29 copy setups_json
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:722 copy inline
+   I crates/forge-tests/tests/forge/s06_tools/versions.rs:344 copy inline
+   D agree today (to_string contains)
+## 36 status json after apply
+   I crates/forge-tests/src/project.rs:463 owner status_json
+   I crates/forge-tests/tests/forge/s06_tools/audit.rs:24 delegate audits_after_apply (doc says audits section as text)
+   D audits_after_apply returns the whole status Value, its doc promises the audits section as text
+## 37 pack validation run and its output
+   I crates/forge-tests/src/state.rs:113 owner pack_validate
+   I crates/forge-tests/src/run.rs:379 owner Run::output
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:100 copy inline validate + format! join (7 joins in the suite)
+   D agree today
+## 38 hook event of a Forge hook wrapper command
+   I crates/forge-app/src/host/hooks.rs:122 owner (writer)
+   I crates/forge-tests/src/fixtures.rs:467 copy hook_event_of
+   I crates/forge-tests/src/session.rs:455 copy forge_hook_of
+   D command "sh -c '... claude-forge hook pre-tool --x'" without 'exec ': forge_hook_of reads (false,'pre-tool'), hook_event_of reads nothing (entry dropped from forge_entries)
+   D command '... exec claude-forge hook pre-tool extra': hook_event_of gives 'pre-tool extra', forge_hook_of 'pre-tool'
+## 39 Forge hook entries of a settings file
+   I crates/forge-tests/src/fixtures.rs:437 owner forge_entries
+   I crates/forge-tests/src/session.rs:339 copy Session::dispatch settings walk
+   I crates/forge-tests/tests/forge/s09_session/entries.rs:24 delegate rows
+   I crates/forge-tests/tests/forge/s10_apply/entries.rs:196 copy hand walk of hook groups
+   D dispatch panics on non-JSON settings, forge_entries returns empty for a non-object hooks
+## 40 command line as the agent's Bash runs it
+   I crates/forge-tests/src/session.rs:392 owner agent_bash
+   I crates/forge-tests/src/session.rs:421 copy bash_through
+   I crates/forge-tests/tests/forge/s09_session/start.rs:211 copy in_shell
+   I crates/forge-tests/tests/forge/s06_tools/provisioning.rs:459 copy inline s06_102_d
+   I crates/forge-tests/tests/forge/s10_apply/entries.rs:261 copy run_without_forge (raw Command)
+   I crates/forge-tests/tests/forge/s10_apply/tools.rs:246 copy raw Command
+   D bash_through: sh -c without sourcing CLAUDE_ENV_FILE and without CLAUDE_PROJECT_DIR; agent_bash sources it -> a PATH SessionStart exported is visible to agent_bash, not to bash_through
+   D in_shell and s06_102_d inline: no CLAUDE_PROJECT_DIR, trims stdout
+## 41 whether a hook woke the agent
+   I crates/forge-tests/src/session.rs:661 owner wakes (exit 2 restating WAKE_EXIT)
+   I crates/forge-tests/tests/forge/s09_session/post_tool.rs:264 copy wake
+   D wake() re-decides 'woke' as code==2 without the stderr text
+## 42 added context of a write cycle
+   I crates/forge-tests/src/session.rs:437 owner contexts
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/norms.rs:36 copy contexts
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:78 delegate post
+   D agree today
+## 43 tool call carried through the hooks
+   I crates/forge-tests/src/session.rs:408 owner write_through
+   I crates/forge-tests/tests/forge/s09_session/post_tool.rs:165 copy hand cycle
+   I crates/forge-tests/tests/forge/s09_session/post_tool.rs:228 copy
+   I crates/forge-tests/tests/forge/s09_session/post_tool.rs:364 copy
+   I crates/forge-tests/tests/forge/s09_session/post_tool.rs:469 copy
+   I crates/forge-tests/tests/forge/s09_session/pre_tool.rs:177 copy
+   D hand cycles skip PreToolUse's not_refused assertion
+## 44 started session
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:51 copy started
+   I 11 inline `p.session(); s.session_start("startup")` in chapter 05
+   D agree
+## 45 tool names of a hook matcher
+   I crates/forge-app/src/host/hooks.rs:113 owner
+   I crates/forge-tests/tests/forge/s09_session/support.rs:57 copy matcher_names
+   I crates/forge-tests/tests/forge/s09_session/entries.rs:128 copy inline split
+   I crates/forge-tests/src/session.rs:445 copy matcher_matches
+   D matcher_names splits on '|', matcher_matches applies an anchored regex
+## 46 FORGE_DEBUG log of a run
+   I crates/forge-tests/tests/forge/s09_session/post_tool.rs:418 copy post_tool_cpu
+   I crates/forge-tests/tests/forge/s06_tools/audit.rs:171 copy
+   I crates/forge-tests/tests/forge/s06_tools/servers.rs:420 copy
+   I crates/forge-tests/tests/forge/s06_tools/servers.rs:428 copy
+   I crates/forge-tests/tests/forge/s06_tools/servers.rs:467 copy
+   I crates/forge-tests/tests/forge/s06_tools/servers.rs:486 copy
+   I crates/forge-tests/tests/forge/s08_runs/steps.rs:301 copy
+   I crates/forge-tests/tests/forge/s08_runs/steps.rs:305 copy
+   I crates/forge-tests/tests/forge/s06_tools/reading.rs:115 copy
+   I crates/forge-tests/tests/forge/s11_outputs_cli.rs:688 copy
+   D tests grep raw text '"ran"' plus ruff argument fragments: they depend on argument order in the bundled ruff tool file
+## 47 hook wrapper command of a hook event
+   I crates/forge-app/src/host/hooks.rs:122 owner
+   I crates/forge-tests/tests/forge/s10_apply/entries.rs:221 copy wrapper
+   I crates/forge-tests/tests/forge/s10_apply/entries.rs:229 copy expected escaping chain
+   I crates/forge-tests/src/fixtures.rs:478 copy wrapper_script (inverse)
+   D s10_27 builds its expectation with the product's own escaping (replace '"'->'\\"', '\''->'\\047'): an escaping defect is reproduced, not caught
+## 48 transcript record of the session
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:98 copy user_text
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:102 copy assistant_text
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:107 copy tool_use
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:112 copy tool_result
+   I crates/forge-tests/src/session.rs:283 owner write_transcript
+   D Claude Code's transcript shape known in a chapter file instead of the harness session module
+## 49 assertion of a load issue
+   I crates/forge-tests/src/state.rs:119 owner Project::load_errors
+   I crates/forge-tests/src/state.rs:127 dead Project::assert_refused
+   I crates/forge-tests/src/state.rs:140 owner assert_refused_at
+   I crates/forge-tests/src/state.rs:154 owner assert_refused_saying
+   I crates/forge-tests/src/state.rs:165 owner assert_loads
+   I crates/forge-cli/tests/refusals.rs:78 copy Load::load_errors
+   I crates/forge-cli/tests/refusals.rs:86 copy Load::assert_loads
+   I crates/forge-cli/tests/refusals.rs:94 copy Load::assert_refused
+   I crates/forge-cli/tests/refusals.rs:107 copy Load::assert_refused_at
+   I crates/forge-cli/tests/refusals.rs:121 copy Load::assert_refused_saying
+   D load failed: harness = `pack validate` exit 1; refusals = Catalog::load Err and non-empty issues
+   D bodies of the assert_* are verbatim; only the issue source differs
+## 50 load issues as forge pack validate reports them
+   I crates/forge-app/src/pack/mod.rs:46 owner validate
+   I crates/forge-cli/tests/refusals.rs:57 copy Load::issues
+   D a refusal only BundledChecks::Full raises: validate reports it, Load::issues (Trusted) does not
+   D Load::issues drops severity; failed = Err, validate = any Error
+## 51 registry of the code compiled into this Forge
+   I crates/forge-cli/src/code.rs:7 owner registry
+   I crates/forge-cli/tests/refusals.rs:17 copy REGISTRY
+   D a new code kind registered in code.rs: the binary accepts a pack referencing it, refusals.rs refuses it (missing registration)
+## 52 in-memory catalog load of test packs
+   I crates/forge-app/src/hook/runtime/planning.rs:237 owner (product)
+   I crates/forge-cli/tests/refusals.rs:57 copy Load::issues load
+   I crates/forge-guard/tests/guard.rs:120 copy Acme::guard load
+   I crates/forge-model/tests/conditions.rs:66 copy truth load
+   I crates/forge-packs/src/source.rs:114 owner FileTree::project_from_files (pub only for these tests)
+   D bundled tree: guard.rs FileTree::empty + its own bundled_commands walk; refusals/conditions FileTree::bundled
+   D permissions: guard.rs Permissions::All vs product
+## 53 inventory with no compiled pack code
+   I crates/forge-guard/tests/guard.rs:30 copy NoCode
+   I crates/forge-guard/tests/guard.rs:33 copy code
+   I crates/forge-guard/tests/guard.rs:37 copy builtins
+   I crates/forge-guard/tests/guard.rs:41 copy grammars
+   I crates/forge-guard/tests/guard.rs:45 copy data_schema
+   I crates/forge-guard/tests/guard.rs:49 copy check_ast_grep
+   I crates/forge-model/tests/conditions.rs:18 copy NoCode
+   I crates/forge-model/tests/conditions.rs:21 copy code
+   I crates/forge-model/tests/conditions.rs:25 copy builtins
+   I crates/forge-model/tests/conditions.rs:29 copy grammars
+   I crates/forge-model/tests/conditions.rs:33 copy data_schema
+   I crates/forge-model/tests/conditions.rs:37 copy check_ast_grep
+   D builtins: guard.rs returns forge_guard::builtins(), conditions.rs none -> a condition test referencing a guard builtin is refused in conditions.rs and accepted in guard.rs
+## 54 bundled command models
+   I crates/forge-packs/src/source.rs:67 owner
+   I crates/forge-guard/tests/guard.rs:149 copy bundled_commands (parse_strict + serde)
+   I crates/forge-guard/tests/guard.rs:150 copy walk
+   I crates/forge-guard/tests/guard.rs:167 copy reader
+   I crates/forge-guard/tests/guard.rs:606 delegate bundled_models (Guard::models)
+   I crates/forge-guard/src/guard.rs:150 owner Guard::models (pub only for the test)
+   D a bundled command model the loader refuses or rewrites (fact refs, id rules): guard.rs builds its guard from it anyway
+## 55 project pack files written below .forge
+   I crates/forge-tests/src/pack.rs:138 owner Pack::files
+   I crates/forge-tests/src/pack.rs:148 owner Pack::write_items
+   I crates/forge-tests/src/project.rs:242 delegate Project::pack
+   I crates/forge-tests/src/project.rs:254 local Project::items
+   I crates/forge-cli/tests/refusals.rs:38 copy Load::pack
+   I crates/forge-cli/tests/refusals.rs:45 copy Load::items
+   I crates/forge-cli/tests/refusals.rs:52 copy Load::rule
+   I crates/forge-cli/tests/refusals.rs:28 copy Load (in-memory .forge)
+   D Pack::new("").child(c) items: Load::items writes the child's files below .forge (Pack::files includes children), write_items writes only self.files
+## 56 pack item directory of a kind
+   I crates/forge-packs/src/load/layout.rs:14 owner
+   I crates/forge-tests/src/pack.rs:74 delegate Pack::rule
+   I crates/forge-tests/src/pack.rs:79 delegate policy
+   I crates/forge-tests/src/pack.rs:84 capability
+   I crates/forge-tests/src/pack.rs:89 catalogue
+   I crates/forge-tests/src/pack.rs:94 role
+   I crates/forge-tests/src/pack.rs:99 tool
+   I crates/forge-tests/src/pack.rs:104 command
+   I crates/forge-tests/src/pack.rs:109 setup
+   I crates/forge-tests/src/pack.rs:114 data
+   I crates/forge-tests/src/project.rs:260 delegate Project::rule
+   I crates/forge-tests/src/project.rs:237 copy personal_yaml path
+   D agree today; a renamed kind directory in the loader breaks every test at once (wanted)
+## 57 pack test cases as trials
+   I crates/forge-app/src/pack/rules.rs:55 owner
+   I crates/forge-app/src/pack/catalogue.rs:36 owner
+   I crates/forge-tools/src/audit.rs:74 owner
+   I crates/forge-tests/src/pack_test.rs:30 copy CASE_KEYS
+   I crates/forge-tests/src/pack_test.rs:49 copy names
+   I crates/forge-tests/tests/packs/main.rs:15 glue main
+   D rule with tests.fails (packs/python/pytest/rules/run.yaml): pack test runs it, names() lists no trial, a failing fails case never fails cargo t
+   D catalogue tests is a list (packs/python/catalogues/helpers.yaml): tests['match'] is Null, every catalogue case is missing from the trials
+## 58 trial name of a pack test case
+   I crates/forge-app/src/pack/test.rs:28 owner (product line)
+   I crates/forge-tests/src/pack_test.rs:40 owner trial_name
+   I crates/forge-tests/src/pack_test.rs:125 delegate line_name
+   D agree today
+## 59 cargo profile of the binary under test
+   I crates/forge-tests/src/paths.rs:59 owner BUILD_PROFILE
+   I crates/forge-tests/src/bin/forge-t.rs:22 copy literal forge-test
+   I crates/forge-tests/src/paths.rs:70 copy message restating the build command
+   I crates/forge-tests/src/paths.rs:7 copy module doc (says debug)
+   D module doc says <target>/debug/claude-forge, code uses <target>/forge-test/claude-forge
+## 60 committed applied project
+   I crates/forge-tests/src/fixtures.rs:368 owner ready
+   I crates/forge-tests/src/fixtures.rs:343 copy python_shop
+   I crates/forge-tests/src/selector.rs:209 copy Selector::project
+   I crates/forge-tests/tests/forge/s04_rules/policies/behaviours.rs:10 copy behaviour_project
+   I crates/forge-tests/tests/forge/s04_rules/policies/guards.rs:13 copy deploy_project
+   I crates/forge-tests/tests/forge/s04_rules/policies/guards.rs:22 copy ephemeral_project
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:185 delegate session_billing
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:81 copy unreachable_selector
+   I 46 inline `p.file("app.txt","x\n").commit("init"); p.apply();` across policies/*.rs, setups.rs, s07, s08
+   D python_shop runs uv lock first; Selector::project adds bundled_off and consent; otherwise the same init/apply/commit
+## 61 committed project holding one pack, not applied
+   I crates/forge-tests/tests/forge/s10_apply/entries.rs:18 copy project_with
+   I crates/forge-tests/tests/forge/s12_distribution/roots.rs:26 copy project (= project_with(todo_pack()))
+   I crates/forge-tests/tests/forge/s10_apply.rs:29 copy fresh
+   I crates/forge-tests/tests/forge/s10_apply.rs:77 copy served (fresh + 2 files)
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:21 copy ignore_project
+   D byte-identical bodies today
+## 62 minimal python project
+   I crates/forge-tests/src/fixtures.rs:343 owner python_shop (with uv lock+apply)
+   I crates/forge-tests/tests/forge/s06_tools/config.rs:30 copy PYPROJECT const
+   I 31 pyproject literals across tests and src
+   I crates/forge-tests/tests/forge/s09_session/entries.rs:113 copy inline shop
+   I crates/forge-tests/tests/forge/s09_session/plan.rs:18 copy
+   I crates/forge-tests/tests/forge/s09_session/pre_tool.rs:148 copy pytest_project
+   I crates/forge-tests/tests/forge/s09_session/start.rs:79 copy
+   I crates/forge-tests/tests/forge/s09_session/start.rs:104 copy
+   I crates/forge-tests/tests/forge/s09_session/start.rs:189 copy python_app
+   I crates/forge-tests/tests/forge/s10_apply/apply.rs:264 copy
+   I crates/forge-tests/tests/forge/s10_apply/tools.rs:11 copy python
+   I crates/forge-tests/tests/forge/s06_tools/config.rs:8 copy python_with
+   I crates/forge-tests/tests/forge/s06_tools/audit.rs:13 copy audited
+   I crates/forge-tests/tests/forge/s06_tools/invocation.rs:125 copy ruff_project
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:705 copy inline
+   D python(None) means 'requirements.txt with ruff' (Option for meaning)
+## 63 python project type-checked with ty
+   I crates/forge-tests/src/fixtures.rs:328 owner ty_rule
+   I crates/forge-tests/src/uv.rs:88 copy six_project
+   I crates/forge-tests/tests/forge/s06_tools/provisioning.rs:22 copy ty_project
+   I crates/forge-tests/tests/forge/s06_tools/servers.rs:300 copy served_project
+   I crates/forge-tests/tests/forge/s08_runs/steps.rs:677 copy inline
+   I crates/forge-tests/tests/forge/s06_tools/config.rs:17 copy ty_rule_project
+   I crates/forge-tests/tests/forge/s06_tools/config.rs:134 copy inline ty rule
+   I crates/forge-tests/tests/forge/s06_tools/config.rs:180 copy inline
+   I crates/forge-tests/tests/forge/s06_tools/config.rs:295 copy inline
+   D same shape; ty rule JSON typed 4 times in config.rs
+## 64 gg project with a tool and the t/no-todo rule
+   I crates/forge-tests/src/gg.rs:172 owner gg_project
+   I crates/forge-tests/tests/forge/s06_tools/resolution.rs:8 copy with_tool
+   I crates/forge-tests/tests/forge/s06_tools/versions.rs:8 copy with
+   I crates/forge-tests/tests/forge/s06_tools/support.rs:93 copy out_project
+   I crates/forge-tests/tests/forge/s06_tools/reading.rs:244 copy unread_project
+   I crates/forge-tests/tests/forge/s06_tools/invocation.rs:8 copy inline
+   I crates/forge-tests/tests/forge/s06_tools/invocation.rs:20 copy inline
+   I crates/forge-tests/tests/forge/s06_tools/invocation.rs:59 copy inline
+   I crates/forge-tests/tests/forge/s06_tools/invocation.rs:79 copy inline
+   I about 13 more inline copies (s06 reading/resolution/versions, s07_31)
+   D gg_project writes 't' and 'no-todo' separately while fixtures::RULE is 't/no-todo'
+   D unread_project/project_only use Value::Null as an 'absent' sentinel (DR4)
+## 65 gg tool fixture lint templates
+   I crates/forge-tests/src/gg.rs:62 owner lint template
+   I crates/forge-tests/tests/forge/s06_tools/versions.rs:22 copy TODO template
+   I crates/forge-cli/tests/refusals.rs:1301 copy TODO template
+   I crates/forge-tests/tests/forge/s06_tools/versions.rs:23 copy FIXME template
+   I crates/forge-tests/tests/forge/s06_tools/resolution.rs:242 copy gg2 FIXME
+   D gg() changes its template: versions.rs TODO stops matching the tool it stands for
+## 66 gg tool with version ranges
+   I crates/forge-tests/tests/forge/s06_tools/versions.rs:16 owner ranged
+   I crates/forge-cli/tests/refusals.rs:1304 copy ranged
+   D verbatim
+## 67 grep rule fixture with match and no_match cases
+   I crates/forge-tests/src/fixtures.rs:87 owner grep_rule_at
+   I crates/forge-tests/src/fixtures.rs:76 delegate grep_rule_in
+   I crates/forge-tests/src/gg.rs:133 copy grep_rule
+   I crates/forge-tests/src/gg.rs:167 copy file_case shape
+   I crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:20 copy grep_entry_rule
+   I crates/forge-cli/tests/refusals.rs:975 copy grep_entry_rule
+   I crates/forge-tests/tests/forge/s09_session/post_tool.rs:30 copy FIXME rule
+   D no_match text: grep_rule 'nothing to see\n', grep_rule_at 'fine\n'
+   D grep_rule(pattern) always describes itself as 'No TODO is left in the text files.' whatever the pattern (s10_77 pins that for a FIXME rule)
+## 68 rule item with one enforcement and a match case
+   I crates/forge-tests/tests/forge/s04_rules/rules.rs:18 copy rule_with
+   I crates/forge-cli/tests/refusals.rs:812 copy rule_with
+   I crates/forge-tests/src/gg.rs:147 copy shell_rule
+   I crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:18 copy shell_rule
+   I crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:9 copy files_rule
+   I crates/forge-cli/tests/refusals.rs:795 copy files_rule
+   I crates/forge-tests/tests/forge/s08_runs.rs:63 copy files_rule (other contract)
+   I crates/forge-tests/src/gg.rs:123 copy run_rule
+   D shell_rule: gg.rs scoped, phase given, case a.txt BROKEN; files_run.rs unscoped, phase lint, case src/a.txt
+   D files_rule names two contracts (files_run.rs fixture case vs s08_runs.rs clean whole action)
+## 69 ruff S307 rule item of a test
+   I crates/forge-tests/tests/forge/s06_tools/support.rs:17 owner ruff_rule
+   I crates/forge-tests/tests/forge/s04_rules/rules/tool_keys.rs:9 copy ruff_rule (unscoped)
+   I crates/forge-cli/tests/refusals.rs:1112 copy ruff_rule (tool entry)
+   I crates/forge-cli/tests/refusals.rs:1183 copy ruff_rule (codes)
+   I crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:335 copy inline s04_42
+   I crates/forge-tests/tests/forge/s06_tools/audit.rs:8 delegate eval_rule
+   D unscoped (tool_keys, refusals:1112): counts as the formatter of every file apply writes (10.13), support.rs's comment says why it is scoped
+## 70 policy item of a test
+   I crates/forge-tests/tests/forge/s04_rules/policies.rs:17 owner guard
+   I crates/forge-guard/tests/guard.rs:175 copy guard
+   I crates/forge-tests/tests/forge/s04_rules/policies.rs:26 delegate deploy_guard
+   I crates/forge-guard/tests/guard.rs:180 copy deploy
+   I crates/forge-guard/tests/guard.rs:26 copy deny deploy reason
+   I crates/forge-tests/tests/forge/s04_rules/policies.rs:35 owner decider_policy
+   I crates/forge-guard/tests/guard.rs:184 copy decider
+   I crates/forge-cli/tests/refusals.rs:673 copy decider_policy
+   I crates/forge-tests/tests/forge/s04_rules/policies.rs:44 owner behaviour_policy
+   I crates/forge-tests/src/fixtures.rs:112 copy deny_policy (rm -r)
+   I crates/forge-tests/src/fixtures.rs:319 copy no_rm_policy (any rm)
+   D guard()/decider_policy() hard-code tests matching 'deploy prod'/'npx cowsay' whatever command or decider: s04_100's prisma guard carries a false match case (pack test fails it)
+   D guard.rs guard has no tests (Acme::guard patches them in)
+   D deny_policy denies rm with -r flags, no_rm_policy any rm
+## 71 hook permission policy of 04.96
+   I crates/forge-tests/tests/forge/s04_rules/policies/permissions.rs:77 owner
+   I crates/forge-guard/tests/guard.rs:581 copy s04_96 policy
+   D verbatim; guard.rs names the tool via Debug, product via strum Display
+## 72 refusal-test helper copied out of the suite
+   I crates/forge-tests/tests/forge/s02_packs/items.rs:223 owner nonroot_rule
+   I crates/forge-cli/tests/refusals.rs:224 copy nonroot_rule
+   I crates/forge-tests/tests/forge/s02_packs/items.rs:8 owner replacing
+   I crates/forge-cli/tests/refusals.rs:234 copy replacing
+   I crates/forge-tests/tests/forge/s03_conditions/roles.rs:25 owner role
+   I crates/forge-cli/tests/refusals.rs:599 copy role
+   I crates/forge-tests/tests/forge/s04_rules/rules/fix_tests.rs:20 owner shell fix
+   I crates/forge-cli/tests/refusals.rs:911 copy shell fix
+   I crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:9 owner print_rule
+   I crates/forge-cli/tests/refusals.rs:985 copy print_rule
+   D verbatim today
+## 73 rule document edits in refusal tests
+   I crates/forge-cli/tests/refusals.rs:712 copy drop_field
+   I crates/forge-cli/tests/refusals.rs:914 copy drop_field
+   I crates/forge-cli/tests/refusals.rs:968 copy drop_field
+   I crates/forge-cli/tests/refusals.rs:804 copy push_enforce
+   I crates/forge-cli/tests/refusals.rs:996 copy push_enforce
+   I crates/forge-cli/tests/refusals.rs:1105 copy push_enforce
+   D identical
+## 74 pack declaring the machine fact acme.mode
+   I crates/forge-tests/src/fixtures.rs:30 owner facts_pack
+   I crates/forge-tests/tests/forge/s04_rules/rules/file_scope.rs:198 copy machine_fact_pack
+   D description differs
+## 75 workspace units pack
+   I crates/forge-tests/src/fixtures.rs:143 owner units_pack
+   I crates/forge-tests/tests/forge/s03_conditions/files_units.rs:20 copy workspace_pack
+   I crates/forge-tests/tests/forge/s03_conditions/conditions.rs:66 copy inline subset
+   D members/skip only in workspace_pack
+## 76 whether a probe pack is active
+   I crates/forge-tests/tests/forge/s03_conditions/facts.rs:11 owner active_at_root
+   I crates/forge-tests/tests/forge/s03_conditions/conditions.rs:21 copy closure active
+   I crates/forge-tests/tests/forge/s03_conditions/facts.rs:104 copy closure kinds
+   I crates/forge-tests/src/fixtures.rs:165 copy pack_active (status JSON)
+   D active_at_root: marker finding exists; pack_active: status active/why fields
+## 77 forge check with one more variable
+   I crates/forge-tests/tests/forge/s03_conditions/conditions.rs:203 owner checked_with
+   I crates/forge-tests/tests/forge/s03_conditions/facts.rs:156 copy inline (no ran check)
+   D inline copy lacks the exit check
+## 78 no-increase TODO rule
+   I crates/forge-tests/src/fixtures.rs:289 owner
+   I crates/forge-tests/tests/forge/s08_runs/change.rs:240 copy
+   I crates/forge-tests/tests/forge/s08_runs/change.rs:356 copy
+   I crates/forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:250 copy counted
+   D identical JSON
+## 79 advice-only gg out project
+   I crates/forge-tests/tests/forge/s08_runs/change.rs:201 copy
+   I crates/forge-tests/tests/forge/s08_runs/change.rs:225 copy
+   I crates/forge-tests/tests/forge/s08_runs/steps.rs:20 copy
+   D identical
+## 80 capability items of the tests
+   I crates/forge-tests/src/fixtures.rs:102 owner capability
+   I crates/forge-tests/src/fixtures.rs:309 copy const
+   I crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:370 copy inline
+   I crates/forge-tests/tests/forge/s09_session/triggers.rs:19 copy bread
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:24 copy bread
+   I crates/forge-tests/tests/forge/s09_session/triggers.rs:9 copy BREAD_TEXT
+   D bread text: triggers.rs '…bake it at 230 C.', selection.rs '…230 C for forty minutes.'; one returns Pack, the other Value
+## 81 `claude-forge use` as the agent runs it
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:38 copy use_cap
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs:9 copy use_guide
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:46 copy use_from
+   D use_from adds cwd
+## 82 apply --user consenting to the selector
+   I crates/forge-tests/src/project.rs:433 owner apply_user
+   I crates/forge-tests/src/selector.rs:194 owner consent
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:55 copy apply_user
+   D options re-built
+## 83 timeout of the test selector configuration
+   I crates/forge-tests/src/selector.rs:185 owner configure (3000 ms)
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:49 copy selector_config (500 ms)
+   D 500 ms vs 3000 ms for one test selector
+## 84 shipped selector configuration read
+   I crates/forge-capabilities/src/config.rs:78 owner
+   I crates/forge-tests/src/selector.rs:34 copy shipped
+   I crates/forge-tests/src/selector.rs:46 copy shipped_config_path (reads a product crate source file)
+   D a value line 'model: x # comment': product YAML gives 'x', harness gives 'x # comment'
+## 85 decision lines of the capability log
+   I crates/forge-capabilities/src/log.rs:97 owner
+   I crates/forge-tests/src/selector.rs:242 copy decisions
+   I crates/forge-tests/src/selector.rs:261 copy Decision
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:465 copy inline s05_48
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:58 delegate decided
+   D agree today; three tab-column readers
+## 86 norms files a project holds
+   I crates/forge-apply/src/desired/norms.rs:37 owner
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups.rs:21 copy norms_files
+   I crates/forge-tests/tests/forge/s10_apply.rs:39 copy norms_file
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/norms.rs:11 copy is_unit_set_file
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups.rs:41 copy norms defaults line
+   D norms_files lists by directory (unreadable dir -> empty), norms_file reads forge.lock
+## 87 forge block markers in a text
+   I crates/forge-apply/src/edit/block.rs:9 owner
+   I crates/forge-tests/tests/forge/s10_apply.rs:47 copy unmarked
+   I crates/forge-tests/tests/forge/s10_apply/tools.rs:191 copy inline marker parser
+   D a user line '# forge: keep' outside the block: unmarked drops it, the product keeps it
+## 88 record entries of a record file
+   I crates/forge-apply/src/record.rs:406 owner
+   I crates/forge-tests/src/record.rs:14 copy record_entries
+   I crates/forge-tests/src/record.rs:11 copy entry map
+   I crates/forge-tests/tests/forge/s10_apply.rs:63 copy key_path
+   I crates/forge-tests/tests/forge/s10_apply/apply.rs:12 delegate recorded_paths
+   D path = ["a,b", "c"]: key_path gives a.b.c, product a,b.c
+   D string with \\: harness keeps it doubled
+## 89 Forge version pinned in a lock
+   I crates/forge-launcher/src/pin.rs:64 owner
+   I crates/forge-tests/src/record.rs:54 copy pin_version_at
+   I crates/forge-tests/src/record.rs:47 delegate pin_version
+   D lock with 'forge = ' not as first key: harness replaces it, launcher requires the first key
+## 90 reviewer definition path
+   I crates/forge-apply/src/desired/mod.rs:122 owner
+   I crates/forge-tests/tests/forge/s10_apply/tools.rs:115 copy reviewer
+   I crates/forge-tests/tests/forge/s10_apply/apply.rs:201 copy inline
+   I crates/forge-tests/tests/forge/s10_apply/remove.rs:158 copy inline
+   D agree
+## 91 local release served over loopback
+   I crates/forge-tests/tests/forge/s12_distribution/install.rs:38 copy release
+   I crates/forge-tests/tests/forge/s12_distribution/launcher.rs:74 copy release_server
+   I crates/forge-tests/tests/forge/s12_distribution/update.rs:25 copy release_999
+   D release_999 writes a script binary
+## 92 program run with variables set and removed
+   I crates/forge-tests/src/release.rs:87 owner run_program
+   I crates/forge-tests/src/run.rs:67 owner Forge::envs
+   I crates/forge-tests/tests/forge/s12_distribution/roots.rs:11 copy apply_with
+   I crates/forge-tests/tests/forge/s12_distribution/update.rs:70 copy 5-arg run_program x4
+   D agree
+## 93 whether a run is a launcher stub's
+   I crates/forge-tests/src/release.rs:81 owner launched
+   I crates/forge-tests/tests/forge/s12_distribution/launcher.rs:221 copy starts_with('launched')
+   I crates/forge-tests/tests/forge/s12_distribution/roots.rs:108 copy
+   I crates/forge-tests/tests/forge/s12_distribution/launcher.rs:226 copy
+   D agree
+## 94 pack whose rules each run a missing tool
+   I crates/forge-tests/tests/forge/s09_session/start.rs:165 owner unchecked
+   I crates/forge-tests/tests/forge/s11_outputs_cli.rs:701 copy unchecked
+   D byte-identical
+## 95 virtual environment with the project installed
+   I crates/forge-tests/tests/forge/s06_tools/resolution.rs:29 owner venv_with_app
+   I crates/forge-tests/tests/forge/s09_session/start.rs:200 copy install_in_venv
+   I crates/forge-tests/tests/forge/s09_session/start.rs:206 copy make_venv
+   I crates/forge-tests/tests/forge/s06_tools/invocation.rs:208 copy inline
+   I crates/forge-tests/tests/forge/s06_tools/invocation.rs:242 copy inline
+   I crates/forge-tests/tests/forge/s06_tools/resolution.rs:116 copy inline (--no-deps)
+   I crates/forge-tests/tests/forge/s06_tools/resolution.rs:136 copy inline
+   I crates/forge-tests/tests/forge/s09_session/start.rs:252 copy inline pip install
+   I crates/forge-tests/tests/forge/s06_tools/provisioning.rs:418 copy editable_project
+   I crates/forge-tests/tests/forge/s06_tools/resolution.rs:438 copy inline editable
+   D s06_20_b installs --no-deps, others with deps
+## 96 background action's process id
+   I crates/forge-tests/tests/forge/s08_runs/steps.rs:527 copy (panics)
+   I crates/forge-tests/tests/forge/s08_runs/steps.rs:572 copy (unwrap_or_default)
+   I crates/forge-tests/tests/forge/s08_runs/steps.rs:594 copy (unwrap_or_default)
+   I crates/forge-tests/tests/forge/s06_tools/servers.rs:233 copy (unwrap_or_default)
+   D empty pid file: s08_38 panics; s08_38_b, s08_68, s06_126_d take pid 0 -> Pid::from_raw(0)=None -> process_alive false -> 'process gone' passes vacuously
+## 97 git status lines of the working tree
+   I crates/forge-tests/tests/forge/s09_session/support.rs:62 owner
+   I crates/forge-tests/tests/forge/s06_tools/audit.rs:105 copy
+   I crates/forge-tests/tests/forge/s06_tools/servers.rs:102 copy
+   I crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:461 copy
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:324 copy
+   D agree
+## 98 git commit argument list
+   I crates/forge-tests/src/project.rs:363 owner commit
+   I crates/forge-tests/src/project.rs:370 copy commit_staged
+   D agree
+## 99 this machine's OS as policies name it
+   I crates/forge-app/src/pipeline.rs:108 owner
+   I crates/forge-tests/tests/forge/s04_rules/policies.rs:62 copy here_and_other
+   D OS 'freebsd': product Linux, test 'freebsd'
+## 100 dated codes of a bundled tool
+   I crates/forge-packs/src/load/support/tool.rs:277 owner
+   I crates/forge-tests/tests/forge/s06_tools/invocation.rs:279 copy bundled_dated_codes
+   I crates/forge-tests/tests/forge/s06_tools/support.rs:28 copy bundled_without_provision (bundled-only keys)
+   D a new key in codes: test takes it as a code
+   D a new bundled-only section: every test using bundled_without_provision fails at load
+## 101 crate layer map
+   I ARCHITECTURE.md:56 owner
+   I crates/forge-tests/tests/forge/main.rs:34 copy MAP
+   I crates/forge-tests/tests/forge/main.rs:53 copy ONLY
+   I scripts/ci/architecture.py copy (CI layer checks)
+   D forge-hooks (no such crate) at 5; forge-launcher at 1 (ARCHITECTURE: —); forge-tests at 7 (ARCHITECTURE: —)
+## 102 expected product texts in tests
+   I crates/forge-tests/src/fixtures.rs:243 copy BY_HAND
+   I crates/forge-tests/src/fixtures.rs:246 copy
+   I crates/forge-tests/src/fixtures.rs:248 copy
+   I crates/forge-tests/src/fixtures.rs:260 copy TODO_MSG
+   I crates/forge-tests/src/fixtures.rs:272 copy NOTE_MSG
+   I crates/forge-tests/src/fixtures.rs:286 copy SHIPIT_REASON
+   I crates/forge-tests/tests/forge/s09_session/support.rs:16 copy
+   I crates/forge-tests/tests/forge/s09_session/support.rs:18 copy
+   I crates/forge-tests/tests/forge/s09_session/support.rs:20 copy
+   I crates/forge-tests/tests/forge/s09_session/support.rs:22 copy
+   I crates/forge-tests/tests/forge/s09_session/support.rs:24 copy
+   I crates/forge-tests/tests/forge/s09_session/support.rs:26 copy
+   I crates/forge-tests/tests/forge/s09_session/support.rs:28 copy
+   I crates/forge-tests/tests/forge/s09_session/support.rs:30 copy
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:21 copy ON_DEMAND_HEADING
+   I crates/forge-tests/tests/forge/s10_apply/entries.rs:226 copy
+   I crates/forge-tests/tests/forge/s10_apply/tools.rs:164 copy
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:201 copy given_for
+   I crates/forge-tests/tests/forge/s08_runs.rs:25 copy SAYS
+   I crates/forge-tests/tests/forge/s03_conditions/environments.rs:14 copy RULE
+   I crates/forge-tests/src/fixtures.rs:173 owner RULE
+   D TODO_MSG/NOTE_MSG/SHIPIT_REASON repeat TODO_RULE/NOTE_RULE/SHIPIT_DENY text by hand
+   D same const name NOT_INSTALLED means two texts (entries.rs vs managers.rs)
+## 103 report section keys in order
+   I crates/forge-app/src/status owner
+   I crates/forge-tests/tests/forge/s11_outputs_cli.rs:314 copy SECTIONS
+   I crates/forge-tests/tests/forge/s11_outputs_cli.rs:339 copy headings
+   I crates/forge-tests/tests/forge/s11_outputs_cli.rs:368 copy order
+   D three lists in one file
+## 104 bundled packs active in a text project
+   I crates/forge-tests/src/fixtures.rs:196 owner bundled_off
+   I crates/forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:136 copy hard-coded list
+   D a new bundled pack active on text projects changes the s07_27 tour
+## 105 text written for a test file
+   I crates/forge-tests/src/project.rs:202 owner Project::file
+   I crates/forge-tests/src/yaml.rs:7 copy Doc (dedents)
+   I crates/forge-tests/src/yaml.rs:36 copy dedent
+   I crates/forge-tests/src/pack.rs:68 copy Pack::file (dedents)
+   D Pack::file('setups/s/t.py', '  x = 1\n') writes 'x = 1\n'; Project::file writes '  x = 1\n'
+## 106 guard behaviours 04.96-04.115 tested twice
+   I crates/forge-guard/tests/guard.rs:251..581 test s04_96..s04_115 (library API)
+   I crates/forge-tests/tests/forge/s04_rules/policies/guards.rs:42..268 test s04_96..s04_115 (binary)
+   I crates/forge-tests/tests/forge/s04_rules/policies/permissions.rs:77 test s04_96
+   D same test names in two binaries: nextest -E 'test(/s04_99/)' runs both; forge-guard's run Guard::decide, not the binary (INV8)
+## 107 refusal tests numbered under another spec item
+   I crates/forge-cli/tests/refusals.rs:203 test s02_16_a (pins 02.14)
+   I crates/forge-tests/tests/forge/s02_packs/activation.rs:159 test s02_14
+   I crates/forge-tests/tests/forge/s02_packs/activation.rs:178 test s02_16
+   D cargo t -E 'test(/s02_14_/)' misses refusals.rs:203
+## 108 pack validate exits 1 on a load issue
+   I crates/forge-tests/tests/forge/s02_packs/validation.rs:23 test s02_51
+   I crates/forge-tests/tests/forge/s02_packs/validation.rs:83 test s02_58
+   I crates/forge-tests/tests/forge/s02_packs/validation.rs:132 test s02_61
+   D three tests pin exit 1; refused rule setup copied six times
+## 109 a condition is judged per unit
+   I crates/forge-tests/tests/forge/s02_packs/activation.rs:68 test s02_9
+   I crates/forge-tests/tests/forge/s03_conditions/conditions.rs:42 test s03_3
+   D same units and paths; pack when vs rule when
+## 110 a machine fact is computed at run time
+   I crates/forge-tests/tests/forge/s03_conditions/conditions.rs:140 test s03_10
+   I crates/forge-tests/tests/forge/s03_conditions/facts.rs:147 test s03_32
+   D same ACME_MODE run
+## 111 uv exclude-newer held at the root
+   I crates/forge-tests/tests/forge/s03_conditions/files_units.rs:194 test s03_23_b
+   I crates/forge-tests/tests/forge/s03_conditions/files_units.rs:232 test s03_3_c
+   D same assertions
+## 112 pre-turn-changes deny names the discarded file
+   I crates/forge-tests/tests/forge/s04_rules/policies/file.rs:87 test s04_91 (third part)
+   I crates/forge-tests/tests/forge/s04_rules/policies/guards.rs:268 test s04_115
+   D same policy and assertion
+## 113 marker finding is an error in the full report
+   I crates/forge-tests/tests/forge/s04_rules/rules/file_scope.rs:241 test s04_14
+   I crates/forge-tests/tests/forge/s04_rules/rules/file_scope.rs:266 test s04_16 (second half)
+   D re-pin
+## 114 an unreachable selector leaves the prompt hook silent
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:275 test s05_46
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:367 test s05_61
+   D same project and assertion
+## 115 an audit listed per tool enforcement
+   I crates/forge-tests/tests/forge/s06_tools/audit.rs:45 test s06_104
+   I crates/forge-tests/tests/forge/s06_tools/audit.rs:113 test s06_111_a
+   D subset
+## 116 a code switched off by config is an unsatisfied audit
+   I crates/forge-tests/tests/forge/s06_tools/audit.rs:88 test s06_108
+   I crates/forge-tests/tests/forge/s06_tools/audit.rs:161 test s06_113
+   D same setup
+## 117 uncovered version note
+   I crates/forge-tests/tests/forge/s06_tools/resolution.rs:293 test s06_28
+   I crates/forge-tests/tests/forge/s06_tools/versions.rs:59 test s06_36
+   D s06_28 asserts the note s06_36 asserts without uncovered: absent: the option's effect is not shown
+## 118 personal layers given to the session
+   I crates/forge-tests/tests/forge/s06_tools/config.rs:285 test s06_69_a
+   I crates/forge-tests/tests/forge/s06_tools/config.rs:295 test s06_69_b
+   I crates/forge-tests/tests/forge/s09_session/start.rs:79 test s09_27
+   D same two outputs
+## 119 an absent pin installed when downloads are allowed
+   I crates/forge-tests/tests/forge/s06_tools/provisioning.rs:77 test s06_85
+   I crates/forge-tests/tests/forge/s06_tools/resolution.rs:186 test s06_24_a
+   D overlap
+## 120 a pinned tool's launcher dir on the session PATH
+   I crates/forge-tests/tests/forge/s06_tools/provisioning.rs:359 test s06_101_a
+   I crates/forge-tests/tests/forge/s09_session/start.rs:64 test s09_26
+   D same env-file assertion
+## 121 check outside git does not run
+   I crates/forge-tests/tests/forge/s08_runs/change.rs:53 test s08_3_a
+   I crates/forge-tests/tests/forge/s08_runs/steps.rs:791 test s08_62 not_run case
+   D same exit 2
+## 122 full report finds at app.txt without record
+   I crates/forge-tests/tests/forge/s08_runs/change.rs:73 test s08_4
+   I crates/forge-tests/tests/forge/s08_runs/steps.rs:722 test s08_49
+   D same assertion
+## 123 commit check caps a rule run at 15
+   I crates/forge-tests/tests/forge/s08_runs/change.rs:261 test s08_6_k
+   I crates/forge-tests/tests/forge/s08_runs/steps.rs:749 test s08_51
+   D subset
+## 124 a change to forge.lock is refused as internal
+   I crates/forge-tests/tests/forge/s09_session/entries.rs:243 test s09_13
+   I crates/forge-tests/tests/forge/s09_session/pre_tool.rs:49 test s09_42
+   D same deny
+## 125 an unattended permission request gets a verdict
+   I crates/forge-tests/tests/forge/s09_session/entries.rs:250 test s09_14
+   I crates/forge-tests/tests/forge/s09_session/review.rs:100 test s09_86
+   I crates/forge-tests/tests/forge/s09_session/state.rs:12 test s09_100
+   D three tests
+## 126 Stop without a turn judges every uncommitted change
+   I crates/forge-tests/tests/forge/s09_session/turn.rs:8 test s09_32 last assertion
+   I crates/forge-tests/tests/forge/s09_session/stop.rs:159 test s09_77
+   D re-pin
+## 127 the stop-blocks budget
+   I crates/forge-tests/tests/forge/s09_session/turn.rs:48 test s09_37
+   I crates/forge-tests/tests/forge/s09_session/stop.rs:81 test s09_73
+   D same 3-blocks-then-through
+## 128 only the Bash pre-tool entry fails closed
+   I crates/forge-tests/tests/forge/s09_session/entries.rs:44 test s09_1
+   I crates/forge-tests/tests/forge/s09_session/state.rs:139 test s09_111
+   D s09_1's table pins onFailure
+## 129 shared record identical across clones
+   I crates/forge-tests/tests/forge/s10_apply/apply.rs:70 test s10_4
+   I crates/forge-tests/tests/forge/s10_apply/record.rs:22 test s10_53
+   D same forge.lock equality
+## 130 the user-lock ask entry
+   I crates/forge-tests/tests/forge/s10_apply/entries.rs:120 test s10_21
+   I crates/forge-tests/tests/forge/s10_apply/remove.rs:151 test s10_69
+   D same ask
+## 131 git hook recorded in the machine record
+   I crates/forge-tests/tests/forge/s10_apply/record.rs:8 test s10_52
+   I crates/forge-tests/tests/forge/s10_apply/tools.rs:180 test s10_41
+   D same
+## 132 remove deletes the machine record
+   I crates/forge-tests/tests/forge/s10_apply/record.rs:34 test s10_54
+   I s10_60 test
+   D same
+## 133 the user lock pins nothing for the launcher
+   I crates/forge-tests/tests/forge/s10_apply/remove.rs:204 test s10_72
+   I crates/forge-tests/tests/forge/s12_distribution/launcher.rs:147 test s12_30
+   D text absence vs stub
+## 134 launcher note under FORGE_NO_DOWNLOAD
+   I crates/forge-tests/tests/forge/s11_outputs_cli.rs:166 test s11_8
+   I crates/forge-tests/tests/forge/s11_outputs_cli.rs:638 test s11_35
+   D same note
+## 135 explain of an unknown id exits 2
+   I crates/forge-tests/tests/forge/s11_outputs_cli.rs:260 test s11_14
+   I crates/forge-tests/tests/forge/s11_outputs_cli.rs:413 test s11_22
+   I crates/forge-tests/tests/forge/s11_outputs_cli.rs:570 test s11_31
+   D three pins
+## 136 --version names the program as invoked
+   I crates/forge-tests/tests/forge/main.rs:23 test smoke_version
+   I crates/forge-tests/tests/forge/s11_outputs_cli.rs:271 test s11_15
+   I crates/forge-tests/tests/forge/s11_outputs_cli.rs:630 test s11_34
+   D three pins
+## 137 diff exits 1 on drift / no git exits 2
+   I crates/forge-tests/tests/forge/s11_outputs_cli.rs:433 test s11_24
+   I crates/forge-tests/tests/forge/s11_outputs_cli.rs:646 test s11_36
+   I crates/forge-tests/tests/forge/s11_outputs_cli.rs:570 test s11_31
+   D s11_31 repeats both
+## 138 hook commands and git hook run claude-forge
+   I crates/forge-tests/tests/forge/s12_distribution/install.rs:48 test s12_5
+   I crates/forge-tests/tests/forge/s10_apply/entries.rs:229 test s10_27
+   I crates/forge-tests/tests/forge/s10_apply/tools.rs:167 test s10_40
+   D weaker re-pin
+## 139 session directory name sanitised
+   I crates/forge-tests/tests/forge/s09_session/state.rs:90 test s09_105
+   I crates/forge-tests/tests/forge/s12_distribution/roots.rs:108 test s12_46
+   D overlap
+## 140 default state root
+   I crates/forge-tests/tests/forge/s12_distribution/roots.rs:46 test s12_42
+   I crates/forge-tests/tests/forge/s12_distribution/roots.rs:82 test s12_45
+   D re-pin
+## 141 reviewer judged by internals refusal
+   I crates/forge-tests/tests/forge/s09_session/entries.rs:199 test s09_9
+   I crates/forge-tests/tests/forge/s09_session/pre_tool.rs:49 test s09_42
+   I crates/forge-tests/tests/forge/s09_session/pre_tool.rs:104 test s09_46
+   D re-pin
+## 142 advice gg out setup in advice tests
+   I crates/forge-tests/tests/forge/s08_runs/change.rs:201 test s08_6_g
+   I crates/forge-tests/tests/forge/s08_runs/change.rs:225 test s08_6_i
+   I crates/forge-tests/tests/forge/s08_runs/steps.rs:20 test s08_20
+   D same setup, different assertions (setup dup only)
+## 143 type service LSP client setup
+   I crates/forge-tests/tests/forge/s06_tools/servers.rs:579 test s06_133_a
+   I crates/forge-tests/tests/forge/s06_tools/servers.rs:606 test s06_137
+   D same initialize/didOpen/diagnostic steps
+## 144 timed type question
+   I crates/forge-tests/tests/forge/s06_tools/servers.rs:681 test s06_162
+   I crates/forge-tests/tests/forge/s06_tools/servers.rs:753 test s06_164_a
+   I crates/forge-tests/tests/forge/s06_tools/servers.rs:878 test s06_163_b
+   D closure copied; wall-clock ratios
+## 145 tool cache listing without its lock
+   I crates/forge-tests/tests/forge/s06_tools/provisioning.rs:91 test s06_86
+   I crates/forge-tests/tests/forge/s06_tools/provisioning.rs:125 test s06_88
+   D listing copied
+## 146 gg-lint npm tool setup
+   I crates/forge-tests/tests/forge/s06_tools/versions.rs:217 test s06_158_a
+   I crates/forge-tests/tests/forge/s06_tools/versions.rs:271 s06_158_b
+   I crates/forge-tests/tests/forge/s06_tools/versions.rs:318 s06_158_d
+   I crates/forge-tests/tests/forge/s06_tools/versions.rs:330 s06_158_e
+   D setup copied 4 times
+## 147 pre-commit configured project applied with --pre-commit
+   I crates/forge-tests/tests/forge/s10_apply/apply.rs:98 s10_6
+   I crates/forge-tests/tests/forge/s10_apply/tools.rs:167 s10_40
+   I s10_42, s10_44, s10_49
+   I crates/forge-tests/tests/forge/s10_apply/remove.rs:85 s10_64
+   D setup copied 6 times

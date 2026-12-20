@@ -1,0 +1,2068 @@
+'use client' directive of a file
+.dockerignore companion and .env exclusion
+.env excluded from the Docker build context
+1 MiB limit and fixture
+@azure/openai 1.x (OpenAIClient), superseded by AzureOpenAI from the openai package (the move).
+@types/express (and @types/express-serve-static-core) has the major version of express in the same package.json: v4 types on Express 5 hide every Express 5 change from the typecheck.
+A 'use client' file reads only NEXT_PUBLIC_ variables and NODE_ENV from process.env; any other variable is undefined in the browser. Read it in a Server Component and pass the value down.
+A 'use server' file exports only async functions (and types): no sync function, class, or literal value such as export const LIMIT = 10 (a build error). Move constants to another module.
+A BullMQ Worker whose connection is an inline new IORedis(…) passes maxRetriesPerRequest: null in that client's options; otherwise blocking commands fail after the retries and the worker stops process
+A bun:test file may not gain mocks (mock(), mock.module(), spyOn(), jest.fn / vi.fn, also through an import alias such as import { mock as m }); test through the real code or a fake at the boundary.
+A change to the Drizzle schema files (drizzle.config schema) that reaches the database comes with a generated migration in the out folder, with its meta/_journal.json and snapshot (drizzle-kit 1.x, <n
+A changed file does not add cdk-nag suppressions (NagSuppressions.add…Suppressions calls, also under an import alias); fix the finding instead.
+A content collection loaded with glob(), file() or an inline loader declares a schema: without one, entry data is untyped and unvalidated at build time. Add schema: z.object({...}).
+A Drizzle column holding money (named price, amount, total, subtotal, tax, fee, balance or cost) is not a real, doublePrecision, double or float column: a binary float cannot store most cents exactly,
+A Drizzle delete(table) or update(table).set(…) on a database or transaction is chained with .where(…); without it every row of the table is deleted or updated.
+A Drizzle query (a QueryPromise: select, insert, update, delete, db.query.*.findMany / findFirst) is not awaited inside a loop body (for, for…of, for…in, while, do) or an async .map / .forEach / .flat
+A Drizzle query selects, updates or deletes by .where(eq(table.id, id)) with an id taken from the request (route params, searchParams, form data), without the owner in the condition and without compar
+A Fastify plugin is either async (instance, opts) or (instance, opts, done), never an async function with a third parameter: Fastify 5 rejects it at ready() (FST_ERR_PLUGIN_INVALID_ASYNC_HANDLER), whi
+A file path built with path.join or path.resolve from request input (query, body, params) is confined before it is read, written, sent or deleted: ../ segments or an absolute path escape the base fold
+A file that imports from bun:test never calls process.exit(0): the run reports success whatever the tests did.
+A file that imports from node:test never calls process.exit(0): the run reports success whatever the tests did.
+A file that imports StdioServerTransport (@modelcontextprotocol/sdk/server/stdio.js or @modelcontextprotocol/server) writes nothing to stdout: no console.log / info / debug, no process.stdout.write; s
+A Jest test file may not gain mocks: jest.mock, jest.doMock, jest.spyOn, jest.fn, also through an import alias (import { jest as j } from "@jest/globals"); test through the real code or a fake at the
+A Kysely deleteFrom(table) / updateTable(table) chain executed with execute*() has a where…(); without it the whole table is deleted or updated.
+A Kysely query's execute() / executeTakeFirst() / executeTakeFirstOrThrow() is not awaited inside a loop body (for, for…of, for…in, while, do) or an async .map / .forEach / .flatMap callback; one quer
+A local image in an .astro file (a relative src, or an imported image's .src) goes through <Image /> or <Picture /> from astro:assets, which sizes, optimises and lazy-loads it; a plain <img> ships the
+A login, sign-up, password-reset, verification or email-sending Server Action is rate limited (by IP or account), or it can be brute-forced or used to spam. Check a limiter before the work (const { su
+A method of a @Controller() class (from @nestjs/common) throws an HttpException subclass (NotFoundException, BadRequestException, …), not a plain Error, which becomes a generic 500. An Error thrown in
+A module that imports a database client (Prisma, a Drizzle driver, Kysely, pg, postgres, mysql2, Neon, libsql, better-sqlite3, mongodb, mongoose) starts with import "server-only", so a Client Componen
+A Mongoose query or aggregation (Model.find, findOne, findById, countDocuments, updateOne, aggregate, …) is not awaited inside a loop body (for, for…of, for…in, while, do) or an async .map / .forEach
+A name exported by a package entry point (package.json exports, main, module, types, mapped from dist/ to src/; export * followed through relative modules) in the base is still exported, and a name th
+A non-PUBLIC_ variable from import.meta.env is never passed to a client island's props (client:*) or into define:vars: both are written into the page's HTML, so the secret ships to every visitor. Use
+a package manager's lock files for lock-sync
+A package that starts using the MCP TypeScript SDK depends on the v2 packages (@modelcontextprotocol/server, @modelcontextprotocol/client), not on the v1 @modelcontextprotocol/sdk; packages already on
+A parameter decorated @Body(), @Query() or @Param() (from @nestjs/common, without a pipe argument) is typed with a DTO class: no type, any, unknown, object, an inline object type or Record<…> reaches
+a path a glob matches
+A POST, PUT, PATCH or DELETE route handler is a public endpoint; the proxy or a page's check does not stand in for it. Check the session and the caller's right to act inside the handler (auth(), getSe
+A property decorated @ValidateNested() (class-validator) also has @Type(() => X) (class-transformer); without it the nested value stays a plain object and is not validated.
+A published package (not private) declares its entry points in package.json exports, not only main, module or types; reported where main, module or types is added.
+A request's body, query or params (Express or Fastify) is not passed whole as the filter or update of a Mongoose find / findOne / findOneAndUpdate / findOneAndDelete / findOneAndReplace / updateOne /
+A resolver reports an error meant for the client with GraphQLError and an extensions.code (BAD_USER_INPUT, UNAUTHENTICATED, FORBIDDEN, NOT_FOUND): a plain Error reaches the client as INTERNAL_SERVER_E
+A route handler's request.json() or request.formData() is client input of any shape, and this handler parses nothing. Validate it with a schema before use (Schema.safeParse(await request.json()), pars
+A secret read from ConfigService (a key naming a secret, password, token, API key or private key) uses getOrThrow(), not get(): get() returns undefined for a missing variable and the app starts with a
+A Server Action (an exported async function of a 'use server' file, or an inline 'use server' function) is a public endpoint anyone can POST to directly; a page's or proxy's auth check does not cover
+A Server Action does not return a database row straight from Prisma (create, update, upsert, delete, find…) or Drizzle (.returning(), select(), query.….findFirst/findMany): the return value is seriali
+A Server Action that writes through Prisma or Drizzle also refreshes what the user sees: without updateTag(), revalidateTag(), revalidatePath(), refresh() or a redirect(), cached pages keep showing th
+A Server Action's FormData or object argument comes straight from the client (anyone can POST any value; TypeScript types do not exist at runtime), and this action parses nothing. Validate it with a s
+A server island (server:defer) with no children renders nothing until it loads, so the page jumps. Give it placeholder content: <Component server:defer><div slot="fallback">…</div></Component>.
+A server-side request (fetch, axios, got, ky, http.request) does not go to a URL taken from the request (query, body, params, form data) unless the host is checked first: otherwise a caller can reach
+A session, auth or token cookie set with cookies().set() or a NextResponse's cookies.set() states httpOnly: true, secure and sameSite in its options (neither httpOnly nor secure a literal false): with
+A test file that imports from node:test may not gain mocks (mock.fn, mock.method, mock.getter, mock.setter, mock.property, mock.module, also as t.mock.*); test through the real code or a fake at the b
+acme pack of the session tests
+activation condition of a cross-language service pack
+activity call without close timeout
+advice NOTE rule fixture
+agent text of a NOTE finding
+agent text of a TODO finding
+AI model ids and their capabilities
+ai-models data models
+ai-models pack: activation — Code that calls AI models (Anthropic, OpenAI, the SDKs and frameworks built on them, and a local Ollama server).
+ai-models rule deprecated-model-ids: A quoted model id that its provider deprecated (still served until its retirement date: claude-sonnet-4-5, gpt-5, o3, gpt-image-1.5, ...)…
+ai-models rule model-ids: No retired model id in a string literal: Anthropic's and OpenAI's retired models fail every call. Use a current model (claude-opus-5-5,…
+ai-models/ollama capability ollama-check: Checking code that calls a local Ollama server against the running server, with the ollama CLI and curl.
+ai-models/ollama pack: activation — Code that calls a local Ollama server (its Python or JavaScript client).
+alembic as a tool: heads, check, upgrade --sql
+alembic command model for the guard
+alembic downgrade base
+alembic facts: sqlite batch mode, db.url, db.host
+alembic has a single head
+alembic migration files
+Alembic migrations and env.py location
+alembic pack activation, norms, squawk and fk-index code entries
+alembic pack description
+alembic revision files from version_locations/script_location
+alembic revision importing app models
+alter operations outside batch mode on sqlite
+An <a href="/…"> to a page of the app reloads the whole document. Use next/link's <Link href="/…">, which navigates on the client and prefetches the route. API routes, files (/report.pdf) and download
+An access decision is not read from the URL: searchParams / params values such as isAdmin, admin, authorized, loggedIn or skipAuth are set by whoever writes the link. Decide from the server-side sessi
+An ApolloClient is created once, at module scope (or once per request on the server), not inside a component or a useState / useMemo / useRef initializer: a client made while rendering is rebuilt on r
+An Astro action that writes data is a public endpoint: anyone can call it. Read the user or session from context.locals in the handler and reject a caller who may not write, unless the middleware alre
+An Astro action whose handler reads its input declares an input schema: without input, the handler gets unvalidated JSON or raw FormData typed as unknown. Add input: z.object({...}) (also for a form a
+An Elysia post / put / patch handler that destructures body passes a body schema in its options argument (t.Object(…), a Standard Schema); otherwise body is unvalidated input.
+An ES module (.mts / .mjs, or a .ts / .js file under a package.json with "type": "module") uses no CommonJS globals: no __dirname / __filename (import.meta.dirname / import.meta.filename, Node 20.11+)
+An expect(promise).resolves / .rejects assertion is awaited or returned (await expect(p).rejects.toThrow(...)): otherwise the test ends before it settles and passes whatever the promise does.
+An inline 'use server' function does not use a token, secret, API key or password from the component around it: the values a Server Action closes over are sent to the browser (encrypted) and back with
+An msw server is started with onUnhandledRequest: "error" (onUnhandledFrame from MSW 3, or a function deciding it), so a request no handler covers fails the test instead of passing through to the netw
+An npm library's public exports (deprecations).
+android capability benchmark-compare: Comparing Android build or runtime configurations with repeated, order-balanced Macrobenchmark runs and their traces.
+android capability compose-screenshot-parity: Keeping an XML layout's look when migrating it to Jetpack Compose, by comparing screenshots before and after.
+android capability run-on-device: Building an Android variant, installing it on an emulator or device, launching it and reading its logs and screen.
+android pack: activation — Android applications and libraries built with Gradle and the Android Gradle plugin.
+Angular templates, type checks and security APIs (9 and later; Angular 20's template items where it is 20; older releases pointed to the current one).
+Anthropic TypeScript SDK.
+anthropic/openai sdk rule placement
+Apollo Client 4 exports its React API from @apollo/client/react: import useQuery, useMutation, useSuspenseQuery, ApolloProvider and the other hooks from there, not from @apollo/client.
+Apollo Server 5 code imports from @apollo/server, not from the legacy apollo-server / apollo-server-* packages or @apollo/server/express4 (removed in v5): the Express middleware comes from @as-integra
+Apollo Server and Apollo Client (CSRF prevention, error responses, imports, client lifetime).
+app router globs
+app.set("trust proxy", true) on an Express app trusts every X-Forwarded-For hop, so the client sets req.ip (IP rate limits and logs are spoofable); give the hop count, the proxy subnets or a function.
+application code (production files, not tests)
+application code branching on pytest
+Application code does not branch on whether it runs under Jest (JEST_WORKER_ID, NODE_ENV === "test", which Jest sets).
+Application code does not branch on whether it runs under node --test (NODE_TEST_CONTEXT).
+Asking a running next dev server for its compile errors, runtime errors, logs and routes through /_next/mcp.
+assert under an if in a test
+Assertions (assert(…), assert.*(…), t.assert.*(…)) are not removed from tests that import from node:test.
+Assertions are not removed from Jest tests.
+Assertions are not removed from tests that import from bun:test.
+Assertions in tests that import from bun:test test something. No expect() on a literal, such as expect(true).toBe(true).
+Assertions in tests that import from node:test test something: no assert(true) or assert.ok(true), and no equality assertion between two literals (assert.equal(1, 1)).
+assertions removed from tests
+Assertions run on every path of a test that imports from bun:test: no expect() only in a catch block, a .catch() callback or one branch of an if, where the test passes without asserting anything. Asse
+Assertions run on every path of a test that imports from node:test: no assert only in a catch block, a .catch() callback or one branch of an if, where the test passes without asserting anything. Asser
+Assertions run on every path of a test: no expect() only in a catch block, a .catch() callback or one branch of an if, where the test passes without asserting anything. Assert the outcome directly (aw
+Assertions test something. No expect() on a literal, such as expect(true).toBe(true).
+assertions that test nothing
+assignment to a pytest Session's exitstatus
+ast-grep rules finding python test blocks
+Astro 5 reads environment variables through astro:env: declare each one in env.schema in astro.config with envField, then import it from astro:env/server (or astro:env/client), so it is typed and vali
+Astro 6 imports z from astro/zod, not from astro:content or astro:schema (both deprecated): import { z } from "astro/zod".
+Astro sites and their type checking.
+astro, the project's own
+async fixture under @pytest.fixture
+async_sessionmaker without expire_on_commit=False
+asyncio redis client closed with close()
+auth-call heuristics
+Auth.js (NextAuth.js), now maintained by the Better Auth team, who recommend Better Auth (the move, on demand).
+AWS CDK apps in TypeScript.
+AWS Lambda Node.js handlers.
+AWS SDK v3 S3 client.
+azure command model az
+azure pack: activation — Azure infrastructure and applications (Bicep and ARM templates, the Azure Developer CLI, Static Web Apps).
+azure/bicep capability pulumi-import: Migrating deployed Azure resources from ARM or Bicep to Pulumi by importing them and previewing until Pulumi sees no change.
+azure/bicep capability what-if: Previewing what a Bicep or ARM deployment would change in Azure with what-if, before deploying it.
+azure/bicep pack: activation — Azure infrastructure as Bicep or ARM templates, deployed with the Azure CLI or azd.
+azure/static-web-apps capability swa-local: Running an Azure Static Web App locally with the SWA CLI emulator, frontend, API, routes and auth together.
+azure/static-web-apps pack: activation — Azure Static Web Apps, run locally with the SWA CLI.
+banned python api through ruff TID251
+banned Python API through ruff TID251
+banned python apis and removed stdlib modules
+bcrypt / bcryptjs password hashing.
+Better Auth server configuration (CSRF, cookies, trusted origins).
+Better Auth's own schema check passes (better-auth check schema --config <the file of role @better-auth-config>: the CLI of the auth package; its adapter drives it from 1.7.6, the first release with t
+better-auth, the CLI binary of the project's Better Auth install
+Biome and ESLint config files
+Biome starting config template
+Biome, the project's formatter and linter for TypeScript and JavaScript: its tool, the rules that run it and its setups.
+Biome, the project's own
+block a hook manager's file gets
+blocking redis pop without timeout
+BullMQ queues and workers (and the legacy Bull, for its move to BullMQ).
+Bun as the project's package manager and test runner, found on PATH
+Bun installs only versions published at least 3 days ago (bunfig.toml [install] minimumReleaseAge >= 259200), so a compromised release is caught before it lands. Packages that must update sooner go in
+Bun is the package manager.
+bun lock command
+Bun Shell escapes what it interpolates: no { raw: … } in a $`…` command, and no Bun.spawn/spawnSync of sh, bash or zsh -c with a command built from values (both bypass the escaping: command injection)
+bun.lock matches the package.json files; a stale lock is updated with bun install --lockfile-only --ignore-scripts (checked with bun install --frozen-lockfile --lockfile-only, which installs nothing;
+bunfig.toml keeps what makes hidden test problems fail: a changed bunfig.toml may not drop the no-network file from [test] preload or turn off [test] randomize (random test order). Fix the test that d
+call option set to a forbidden literal
+call that checks authentication
+call that validates input against a schema
+CancelledError caught and not re-raised
+capability accessibility-check (playwright): Checking a web page for accessibility problems with axe-core in the project's Playwright, and by keyboard.
+capability browser-check (playwright): Checking what a web page shows and does by driving it in a headless browser with the project's Playwright.
+capability bundled-docs (turbo): Reading the Turborepo documentation shipped with the installed turbo, which matches its version.
+capability docs (svelte): Reading the current Svelte and SvelteKit documentation and checking a component with the Svelte team's CLI.
+capability email-preview (react-email): Previewing React Email templates in the dev server, or rendering one to HTML and plain text, to see what the email shows.
+capability id of a migration named by text
+capability nx-cloud-ci-status (nx): Reading the branch's Nx Cloud CI run, its failed tasks and their self-healing fix suggestion, to get the branch green.
+capability nx-generate (nx): Scaffolding apps, libraries and framework support in the Nx workspace with its plugins and generators, after a dry run.
+capability nx-import-repo (nx): Bringing another repository's code and history into the Nx workspace with nx import, then checking and completing what it produced.
+capability nx-workspace-inspect (nx): Asking Nx which projects and targets exist, how a target is configured, and which projects depend on a library.
+capability preview (pulumi): Seeing what a Pulumi program change would create, update, replace or delete, with pulumi preview.
+capability puppeteer-drive (puppeteer): Checking what a web page shows and does with a short headless Chrome script using the project's Puppeteer.
+capability react-19-upgrade (react): Upgrading a codebase from React 18 to 19 with the React and types codemods, then reading their diff.
+capability remotion-render-still (remotion): Rendering stills or a few frames of a Remotion composition with the Remotion CLI and looking at them.
+capability rn-measure (react-native): Measuring a React Native app's bundle size, renders and startup before and after an optimisation.
+capability rn-upgrade-helper-diff (react-native): Upgrading React Native by reading the official template's diff between the current and the target version and applying it.
+capability shadcn-project-context (shadcn): Reading the project's shadcn configuration, installed components and component docs with the shadcn CLI, and adding components with it.
+capability shadcn-upstream-diff (shadcn): Updating shadcn components from upstream while keeping local edits, by reading the CLI's dry run and per-file diffs first.
+capability webhooks-local (stripe): Sending real Stripe test events to a local webhook handler with the Stripe CLI.
+catalogue hooks (react): Exported React hooks (use…): call an existing hook before writing another that holds the same state.
+cdk.context.json is not git-ignored in a CDK app (cdk.json present); CDK caches context lookups there, and it is committed so synth stays deterministic.
+Checking an Astro change type-checks, builds and renders, with astro check, astro build and astro preview.
+child pack added
+chrome-extension capability load-unpacked: Loading the built extension into Chromium with Playwright to exercise its popup, content scripts and service worker.
+chrome-extension pack: activation — Chrome and Chromium browser extensions (Manifest V3; a Manifest V2 one is pointed to V3), plain or built with CRXJS, WXT or Plasmo.
+CI step forced to pass
+Claude asks before approving dependency install scripts (npm approve-scripts, npm install-scripts approve, --allow-scripts, --dangerously-allow-all-scripts); npm 12 blocks them by default, and a faile
+Claude asks before installing with --legacy-peer-deps or --force; they install past a peer dependency conflict instead of resolving it, which can leave packages running against versions they do not su
+Claude asks before mikro-orm schema:drop --run or schema:fresh --run (also -r, and the mikro-orm-esm bin); they wipe the database schema, and the database they reach may not be a disposable one.
+Claude asks before turning npm's release-age cooldown off for a command (--min-release-age=0); a package that must update sooner goes in min-release-age-exclude.
+Clerk authentication in web and mobile apps.
+Client Components do not import server-only modules (server-only, node built-ins, next/headers, next/root-params, the Prisma client).
+client packages of tests that connect to this machine
+Client-only React hooks in app/ need a 'use client' file (custom hooks named use… are exempt).
+cloud CLI value options
+cloud CLI value options (gcloud/doctl/az)
+Cloudflare Workers projects (wrangler).
+cloudformation capability pulumi-import: Migrating a deployed CloudFormation stack to Pulumi by importing its resources and previewing until Pulumi sees no change.
+cloudformation pack: activation — AWS CloudFormation and SAM templates.
+code capability change-impact: Weighing the risk of a diff by who calls the changed code, its history and what tests cover it.
+code capability codemod-sweep: Do repeated edits across many files as a previewed structural rewrite, with hand edits only where the pattern cannot decide.
+code capability duplicate-intent: Finding functions that do the same thing under different names, which a copy-paste detector misses.
+code capability flaky-test: Finding why a test passes and fails on different runs, by rerunning it many ways and comparing.
+code capability http-check: Checking what a running site answers over HTTP (headers, redirects, status codes, metadata, TLS) with curl.
+code capability infeasible-adjust: Looking for an adjustment within the request's bounds before concluding that a constrained result cannot be met.
+code capability match-by-identity: Joining records of the same entities across files or tables by what they are, never by their position.
+code capability noise-aware-compare: Measure a performance change before and after with repeated runs, and claim only what beats the noise.
+code capability pr-review-comments: Reading the unresolved review comments of the branch's GitHub pull request with gh, to address them.
+code capability prototype: Answering a design question with a throwaway prototype before implementing it in the real code.
+code capability race-evidence: Collect runtime evidence (race detector, thread dumps, per-node logs) for bugs that appear only sometimes or across threads, processes or…
+code capability reproduce-first: Fixing a reported bug by reproducing it with a failing test first, then fixing its cause.
+code capability requirements-from-data: Settling what a computation must produce from the project's data before writing it, when the request leaves room for readings.
+code capability spec-over-tests: When a test or check conflicts with the task, report the conflict instead of making it pass by other means.
+code capability test-first: Building a change test-first, one behaviour at a time, watching each test fail before writing the code.
+code capability test-strength: Finding out whether tests would catch a bug, by breaking the code on purpose or with a mutation tool.
+code capability upgrade-repair: Finish a dependency or framework upgrade so no use of the old contract is left.
+code capability variant-analysis: Finding the other places where a known bug or vulnerability occurs, from one instance.
+code capability version-matched-api: Read the installed version's API before writing calls to a library that changed recently.
+code capability vuln-fix-beyond-poc: Fix a vulnerability where untrusted data reaches the sink, checked with variant inputs and existing tests.
+code command model bat
+code command model builtin
+code command model busybox
+code command model cat
+code command model chmod
+code command model command
+code command model doas
+code command model env
+code command model eval
+code command model exec
+code command model find
+code command model grep
+code command model ionice
+code command model nice
+code command model rg
+code command model sed
+code command model sh
+code command model stdbuf
+code command model su
+code command model sudo
+code command model time
+code command model timeout
+code command model xargs
+code data config-formats
+code ecosystem facts/signals
+code pack: activation — Norms for changing code, shared by the language packs.
+code policy use-serena: Several searches and reads of code in a row: use Serena's code tools to find and read code by symbol (get_symbols_overview, find_symbol…
+code role build-artifacts: dependency, cache and build output that is never committed
+code role env-files: dotenv files
+code role env-template: dotenv templates
+code role formatter-configs: formatter configs at the root: one newer than the formatted base copies drops them
+code role generated-sources: generated modules: not the project's own sources (sources_any and the vendored-path checks skip them)
+code role installed-dependencies: installed dependencies and environments: never part of a change, never checked after an edit
+code role lockfiles: dependency lock files
+code role non-sources: directories that hold no project source: sources_any and the vendored-path checks skip them
+code role packaging-files: packaging files at the root: a change plans the hooks' rules again
+code role procfile: Procfiles
+code role serena-code: the source files of the languages Serena serves here (.serena/project.yml as forge apply writes it), whose reads count towards…
+code role test-files: test files whose deletion fails the check (forge/deleted-test); * also matches /
+code role tool-caches: caches test and lint runs rewrite: left out of the base tree
+code role type-environment: dependency and type-checker configuration files: a change restarts the types engine
+code role vendored: installed dependencies, environments and other people's code: detection's globs reach them only by naming them
+code rule no-debug-tags-left: Temporary debug instrumentation tagged [DEBUG-…] is removed before the work is done: grep for the tag and delete every tagged line.
+code rule no-ease-in-ui: UI transitions do not use ease-in: it starts slowly, so the element lags at the moment the user watches it. Use ease-out or a custom…
+code rule no-scale-zero-entrance: Animations do not start from scale(0): nothing in the real world appears from nothing. Start from scale(0.9) to scale(0.97) with opacity…
+code rule no-test-edits: Changing a test that existed at the start of the turn (anything in it, formatting aside, input data, parameter tables and control flow…
+code rule no-transition-all: Transitions name the properties they animate (transition: transform 200ms, opacity 200ms; Tailwind transition-transform,…
+code rule no-versioned-duplicates: Code is changed in place, not copied: no new foo-v2.ts, foo_new.py, foo-old.tsx, Button copy.tsx or foo.ts.bak beside the foo it copies,…
+code rule stryker-output-ignored: A project with a StrykerJS config ignores its working directory and reports in .gitignore (.stryker-tmp/ and reports/mutation/): Stryker…
+code rule untested-change: A turn that changes application code also adds or updates a test, or says why none is needed; advisory, it blocks Stop once per turn.
+code tool ast-grep: ast-grep, Forge's own pinned structural matcher
+code tool serena: Serena, the code-navigation MCP server
+code/jscpd pack: activation — The project's own jscpd (duplicated blocks), as its config sets it up.
+code/jscpd rule duplicates: The change does not copy code the project's jscpd finds duplicated (with its own config): put the shared code in one function or module…
+code/jscpd tool jscpd: jscpd, the project's own
+codes condor leaves to the linter
+Column() instead of mapped_column()
+command pnpm: how Forge parses a pnpm command line (subcommands, options, manager)
+command pnpx: how Forge parses a pnpx command line (subcommands, options, manager)
+command prisma: how Forge parses a prisma command line (subcommands, options, manager)
+command pulumi: how Forge parses a pulumi command line (subcommands, options, manager)
+command that adds or removes a dependency, in migration guides
+command typeorm-ts-node-commonjs: how Forge parses a typeorm-ts-node-commonjs command line (subcommands, options, manager)
+command typeorm-ts-node-esm: how Forge parses a typeorm-ts-node-esm command line (subcommands, options, manager)
+command typeorm: how Forge parses a typeorm command line (subcommands, options, manager)
+command yarn: how Forge parses a yarn command line (subcommands, options, manager)
+command-line model of bun for the guard
+command-line model of bunx for the guard
+command-line model of cdk for the guard
+command-line model of deno for the guard
+command-line model of drizzle-kit for the guard
+command-line model of mikro-orm for the guard
+command-line model of node for the guard
+command-line model of npm for the guard
+command-line model of npx for the guard
+command-line model of wrangler for the guard
+comment placement in tool files
+compose config validity
+compose files
+concurrent index outside autocommit_block
+conditions in migration and rule for a dead package
+condor dead-code check data: kinds, excluded roles, config tables, called-by-name, codes left to another rule
+condor dead-code finder as a pinned tool
+config file lists
+config file must be git-ignored
+config read by regex from source
+configuration read in place from os.environ
+confirmation before editing a python tool config file
+confirmation of alembic downgrade/stamp
+confluent-flink capability flink-explain: Checking a Flink SQL statement on Confluent Cloud with EXPLAIN, then running it and reading its status and output with the confluent CLI.
+confluent-flink pack: activation — Flink SQL statements run on Confluent Cloud.
+Content collections are declared in src/content.config.ts, not src/content/config.ts (the legacy location Astro 6 refuses): move the file there.
+Content entries render with render(entry) imported from astro:content (const { Content } = await render(entry)), not entry.render(), which content-layer collections do not have.
+contextmanager cleanup outside try/finally
+cookie store detection
+cookies(), headers() and draftMode() from next/headers are not called inside a 'use cache' function or file (an error at run time); read them outside and pass the values in.
+cookies().set() and .delete() are not called while rendering a page, layout, template or default (Next.js throws: cookies can only be modified in a Server Action or route handler); move them into a 'u
+CORS allowing every origin
+CORS allowing every origin (FastAPI/Starlette)
+createHash/createHmac with md5 or sha1 only for checksums, never for passwords, tokens or signatures: use sha256 or better (and scrypt or argon2 for passwords).
+Creating Angular components, services and other building blocks with the Angular CLI's generators.
+creation of a starting ruff.toml
+creation of setup.py or setup.cfg
+credential files
+curl value options
+dart capability coverage-gaps: Finding the Dart or Flutter code no test executes, from an lcov coverage report.
+dart pack: activation — Dart packages and applications.
+dart/flutter capability gen-l10n: Regenerating a Flutter app's localizations from its ARB files and reading the generated accessors.
+dart/flutter capability integration-drive: Driving a Flutter app through its widget tree in an integration test to reproduce a UI behaviour.
+dart/flutter capability size-analysis: Measuring what makes a Flutter build large, package by package, with --analyze-size.
+dart/flutter pack: activation — Flutter applications and packages.
+data locks.pnpm: pnpm's lock files, manifest, lock command, lock-updated rank, install, exec, kept_by
+data locks.yarn: yarn's lock files, manifest, lock command, lock-updated rank, install, exec, kept_by
+data merged by key from two packs
+data migration without inverse downgrade
+database driver modules (Next.js DAL)
+DATABASE_URL in .env
+datadog capability investigate: Searching a service's production logs, traces and APM stats in Datadog with the pup CLI.
+datadog capability monitor-audit: Listing and inspecting a service's Datadog monitors with the pup CLI, to find noisy, muted or ownerless ones.
+datadog pack: activation — Services monitored with Datadog (its tracers, agent configuration or monitors as code).
+datadog/llmobs capability trace-rca: Finding why an LLM application fails in production from its Datadog LLM Observability spans, errors and evaluations.
+datadog/llmobs pack: activation — LLM applications traced with Datadog LLM Observability.
+DB driver knowledge in nextjs
+dbt capability dbt-show: Checking a dbt model's real output rows with dbt show while writing or changing it.
+dbt pack: activation — dbt projects (SQL models, tests and sources).
+dead package described as migration and TID251 rule
+debug=True on an ASGI app
+debug=True on an ASGI app outside tests
+declaration of related files
+declaration of what counts as a change (compare)
+declarative base without a naming convention
+declarative_base()
+dependency confusion policy vs rule
+dependency ecosystem pack fixture (acmedeps)
+dependency extras declared by the project
+dependency sections of a manifest (package.json, pyproject)
+dependency-cruiser, the project's own
+deprecated or renamed package and its replacement (migration-only pack)
+deprecated ruff setting names
+deprecated ruff settings in the project's config
+deprecated tool.uv dev-dependencies
+deprecated uvicorn.workers.UvicornWorker
+destructive IaC commands ask
+development server in Dockerfile/Procfile
+directory made a unit (unit.toml written)
+django deprecation warnings as pytest errors
+Django migration modules file role
+Django model changes have their migration (makemigrations --check)
+Django settings files
+Django settings modules file role, plus DJANGO_SETTINGS_MODULE from pytest options
+Django templates file role
+docker command model docker
+docker command model podman
+Docker Compose files
+docker data docker
+docker data dockerfile
+docker data sandbox-values
+docker pack: activation — Docker images and Compose files.
+docker role dockerfile: Dockerfiles and Containerfiles, not their templates (`Dockerfile.j2`, `Dockerfile.tmpl`, …)
+docker rule copy-not-add: COPY, not ADD, for files and folders (hadolint DL3020).
+docker rule deps-before-copy: In a build stage, copy the manifest and lock file and install dependencies before COPY . ., so a code change does not rebuild the…
+docker rule dockerignore-ratchet: A .dockerignore keeps excluding the secret files it excludes (.env, .env.*, *.key, *.p12, *.pfx, *.jks, *.keystore, id_rsa, id_ecdsa,…
+docker rule dockerignore: Each Dockerfile has a .dockerignore (Dockerfile.dockerignore next to it, one in its directory, or one at the root) that excludes .env…
+docker rule exec-form: CMD and ENTRYPOINT use the JSON (exec) form, so signals reach the process (hadolint DL3025).
+docker rule hadolint-correctness: Dockerfiles avoid build-breaking and wrong-behaviour mistakes hadolint finds: a relative WORKDIR (DL3000), sudo (DL3004), apt-get install…
+docker rule image-size: Smaller images (hadolint DL3009: delete the apt lists; DL3015: apt-get install --no-install-recommends; DL3042: pip install --no-cache-dir…
+docker rule locked-install: Images install dependencies from the lock file (npm ci, bun install --frozen-lockfile, uv sync --locked, pnpm install --frozen-lockfile,…
+docker rule no-secret-arg-env: No ARG or ENV named like a secret (PASSWORD, SECRET, TOKEN, API_KEY, PRIVATE_KEY, CREDENTIALS); they stay in the image history. *_FILE…
+docker rule non-root-user: The final stage runs as a non-root USER, set in it or inherited from the named stage it builds on (images that run non-root by default,…
+docker rule pin-base-image: Base images name a version tag (or a digest), never latest or nothing (hadolint DL3006, DL3007).
+docker rule pipefail: A RUN with a pipe sets SHELL with -o pipefail first, so a failing left side fails the build (hadolint DL4006).
+docker rule workdir: COPY to a relative destination only after WORKDIR (hadolint DL3045).
+docker setup dockerignore
+docker tool docker: docker, from PATH
+docker tool hadolint: hadolint, Forge's own pinned Dockerfile linter
+docker-like CLI global/value options
+docker-like CLI options
+docker/compose command model docker-compose
+docker/compose data compose-services
+docker/compose pack: activation — Docker Compose files.
+docker/compose role compose: Docker Compose files
+docker/compose rule compose-plugin-command: Scripts, Makefiles and CI run `docker compose` (the Compose plugin), not `docker-compose`: Compose v1 is retired, and Docker supports the…
+docker/compose rule config-valid: The root compose file is valid (docker compose config --quiet --no-interpolate --no-env-resolution: variables are not substituted and…
+docker/compose rule datastore-loopback: Published database and broker ports (5432, 3306, 6379, 27017, 9200, 5672, 11211, 1433) bind to 127.0.0.1; Docker-published ports bypass…
+docker/compose rule healthy-depends: depends_on uses the long form with a condition (service_healthy for databases), never the bare list, which only waits for the container to…
+docker/compose rule no-docker-sock: No service mounts the Docker socket; it gives the container root on the host.
+docker/compose rule no-host-root-mounts: No service mounts /, /etc, /root, /home or the home directory from the host.
+docker/compose rule no-inline-secrets: Secret-like variables under environment or build args (PASSWORD, SECRET, TOKEN, API_KEY, PRIVATE_KEY, CREDENTIALS) hold a ${VAR} reference…
+docker/compose rule no-links: No links: or external_links: in services; services reach each other by name on a shared network.
+docker/compose rule no-privileged: No privileged service, host namespaces (network_mode, pid, ipc, userns_mode, uts: host), ALL or SYS_ADMIN capabilities, or unconfined…
+docker/compose rule no-version-key: No top-level version key; Compose ignores it and warns.
+docker/compose rule pinned-images: Images name a version tag (or a digest), never latest or nothing, except in a service that builds its own image.
+docker/compose rule tests-use-testcontainers: Tests start the third-party services they need (a compose service run from someone else's image: database, broker, cache) with…
+docker/compose setup python-testcontainers
+docker/compose setup typescript-testcontainers
+docs data docs-mentions
+docs pack: activation — Documentation kept in step with the code it describes.
+docs role adr: architecture decision records
+docs role docs: documentation
+docs role prose: documentation and prose: grep targets never look at them (a line explaining what not to write is not that code)
+docs rule adr-immutable: An accepted architecture decision record already on the default branch (file role @adr, adr-tools' .adr-dir) is not rewritten; only its…
+docs rule changed-identifiers: When a turn removes, renames or changes the existing definition of a public name (a function, class, exported declaration, option or…
+documentation files
+dotenv templates
+dotenv.load_dotenv where pydantic-settings is used
+dotnet capability framework-upgrade: Upgrading a .NET solution's target framework project by project, in dependency order, reading each build's errors and package reports.
+dotnet capability inspect-assembly: Reading what a built .NET assembly or NuGet package really contains (its types, members, references and metadata) with dotnet-inspect.
+dotnet pack: activation — .NET solutions and projects (C#, F#, Visual Basic).
+dotnet/aspire capability apphost-run: Running an Aspire AppHost to see whether its resources start and connect, from its output and from a testing-host check.
+dotnet/aspire pack: activation — .NET Aspire application hosts and their resources.
+drf deprecation warnings as pytest errors
+Driving the Electron app under development through its Chrome DevTools port, to see and use its windows as a person does.
+Drizzle config file names
+drizzle config names
+Drizzle migrations: drizzle-kit's out folder
+Drizzle ORM schema, drizzle-kit migrations and raw SQL.
+Drizzle schema files: drizzle.config's schema (files, globs or directories)
+drizzle-kit push changes the database without a migration; it needs confirmation (it is for prototyping, never for a shared or production database); push --force is refused.
+duplicated description text
+dynamic(..., { ssr: false }) from next/dynamic is used only in a 'use client' file; in a Server Component it is a build error. Wrap it in a Client Component.
+eagerly formatted log message
+eagerly formatted logging message
+ecosystem pnpm: js.pm signals, pnpm-lock reader rank, workspaces
+ecosystem signals/locks/environments for bun
+ecosystem signals/locks/environments for drizzle
+ecosystem signals/locks/environments for npm
+ecosystem signals/locks/environments for typescript
+ecosystem yarn: js.pm/js.yarn signals, yarn-lock reader rank, Plug'n'Play environment launch
+edits to applied alembic revisions
+effect gen block
+Effect programs (Effect.gen generators).
+Effect.gen body
+Electron desktop apps.
+elixir pack: activation — Elixir projects built with Mix.
+elixir/phoenix capability ecto-query-count: Counting the Ecto queries a Phoenix page, LiveView or controller action really runs, to find N+1 loading.
+elixir/phoenix capability runtime-eval: Evaluating code, reading logs and querying the database inside the running Phoenix app, through Tidewave or Mix.
+elixir/phoenix pack: activation — Phoenix web applications (controllers, LiveView, Ecto).
+Elysia routes (request body validation).
+Emotion 10 packages, renamed in Emotion 11 (the move).
+Entity changes come with a migration: once the migrations have run on the local database (mikro-orm migration:up), mikro-orm migration:check finds no schema change.
+environment created from uv.lock by uv sync
+environment made from the lock by the manager's sync
+environment setup comment
+environment setup of a package manager vs the manager fact
+error.tsx and global-error.tsx are Client Components: the file starts with 'use client' (error boundaries need client state; without it the build fails). Add 'use client' as the first line.
+ESLint (flat config, ESLint 9 and later) with typescript-eslint; an older ESLint is pointed to 9.
+ESLint passes on the added lines with no error and no warning (eslint --max-warnings=0 on the changed files; the whole project in CI).
+ESLint's language server, which lints with the project's ESLint
+ESLint, the project's own
+event_loop fixture defined or requested
+event_loop_policy fixture override
+Every parallel route slot (an @folder under app/) has a default.tsx (or .ts, .jsx, .js); next build fails without it in Next.js 16.
+exit 77 convention
+exit status 0 forced from test or conftest
+expect.extend does not redefine a built-in matcher (toBe, toEqual, toStrictEqual, toMatchObject, toThrow, …): every assertion using it would then pass. Give a custom matcher its own name.
+expect.extend in a file that imports from bun:test does not redefine a built-in matcher (toBe, toEqual, toStrictEqual, toMatchObject, toThrow, …): every assertion using it would then pass. Give a cust
+Expo apps (React Native with the Expo SDK).
+Exported helper functions, each in the helper module of the directory it serves; reuse one before writing another.
+Express 5 route path syntax
+Express 5 route paths (path-to-regexp 8) have no unnamed * (write /*splat or /{*splat}) and no ?, +, !, (, ), [ or ] (an optional segment is {...}, e.g. /file{.:ext}): Express 5 throws on them when th
+Express applications (sessions).
+express-async-handler and express-promise-router are redundant with Express 5, which passes a rejected promise of a handler to next(err); use plain async handlers and express.Router().
+facts pack fixture (acme.mode)
+facts pack fixture (acme.mode, acme.kind)
+faker, emptied by its author (GHSA-5w9c-rv96-fr7g); continued by the community as @faker-js/faker (the move).
+Fastify plugins and route schemas (Fastify 5's where it is 5; older releases are pointed to 5).
+fetch() gets a signal (signal AbortSignal.timeout(ms)); the platform fetch has no overall timeout, so a stalled server hangs the request forever.
+file path built from request input
+files a change of which restarts the python type service
+files of a pack tree by path
+files of the python language
+files that must never be committed
+filterwarnings entry turning a package's deprecations into errors
+finding texts restating fixture descriptions
+firebase capability emulators: Reading a Firebase project's active project and app config with the CLI and running the app against the local emulators.
+firebase capability remote-config-get: Reading a Firebase project's live Remote Config template, its parameters and conditions, and its version history.
+firebase pack: activation — Firebase projects (firebase.json, the Firebase SDKs and the Firebase CLI).
+firebase/firestore capability database-inspect: Listing a Firebase project's Firestore databases and reading each one's edition, mode and location.
+firebase/firestore capability rules-test: Testing Firestore security rules on the emulator by reading and writing as different users.
+firebase/firestore pack: activation — Cloud Firestore databases, their security rules and indexes.
+fixed sleeps in tests
+fixtures a test can request (conftest reach)
+flake8 output line format
+float-typed amount-like model field (advice)
+float-typed money field of a model
+float-typed price/fee model field
+focused tests
+focused tests (.only)
+forbidden file present
+foreign key column without index in a model
+foreign key without index in a revision
+Forge's own install methods named in an engine crate
+Forge's own install methods named in the engine (self-update hint)
+Forge's release cooldown
+format-files op of terraform vs tofu
+forwarded-allow-ips *
+gather over one AsyncSession
+generated OpenAPI client regexes
+generated protobuf python modules
+generated regex
+gg project builder
+gg tool file fixture (git grep as linter)
+gg tool fixture found nowhere
+gg tool fixture with an out operation
+git checkout and restore value options
+git command model git
+git data hook-managers
+git pack: activation — Repository hygiene, whatever the language.
+git policy no-token-in-remote-url: A git remote URL carries no credentials (https://user:token@host, https://<token>@host, ?token=): git stores the URL in .git/config in…
+git restore options
+git role forge-record: Forge's record of the project (forge.lock), written by forge apply: no rule judges it
+git rule editorconfig: When the repository has an .editorconfig, changed files that no formatter of this setup formats respect it.
+git rule generated-files: A changed file marked generated (linguist-generated in .gitattributes, or @generated or \"Code generated ... DO NOT EDIT.\" in its first…
+git rule large-files: No file over 1 MiB is added, nor taken past 1 MiB, unless Git LFS stores it (its filter attribute is lfs); lock files are exempt; a larger…
+git rule no-build-artifacts: No dependency, cache or build output enters the change (file role @build-artifacts: node_modules/, __pycache__/, *.pyc, .next/, .nuxt/,…
+git rule no-conflict-markers: No line starts with a merge conflict marker (<<<<<<< , >>>>>>> ,
+git setup forge-marks
+git tool editorconfig-checker: editorconfig-checker, Forge's own pinned EditorConfig checker
+git/dco pack: activation — A repository whose contributions need a Developer Certificate of Origin sign-off.
+git/dco policy signoff: Commits in this repository carry a Developer Certificate of Origin sign-off: commit with git commit -s (--signoff), which adds the…
+gitattributes linguist-generated marks for protobuf modules
+GitHub workflow and action files
+github-actions capability ci-failure-logs: Reading the failing GitHub Actions job's logs with gh and reproducing the failing step locally.
+github-actions pack: activation — GitHub Actions workflows, audited with zizmor.
+github-actions rule actionlint: Workflows pass actionlint: expression type errors, unknown with: inputs of known actions, deprecated set-output / save-state / set-env…
+github-actions rule ai-action-dangerous-sandbox: A workflow does not run an AI coding agent (claude-code-action, codex, gemini-cli) with its sandbox or permission checks off…
+github-actions rule ai-action-wildcard-users: An AI agent action does not let any GitHub user trigger it (allowed_non_write_users: \"*\", allow-users: \"*\"): anyone can then steer it…
+github-actions rule ci-ratchet: Workflow changes do not switch checks off: a changed workflow may not have more continue-on-error: true, run lines ending in
+github-actions rule dependabot-schema: dependabot.yml follows Dependabot's schema (check-jsonschema's vendored vendor.dependabot).
+github-actions rule no-removed-jobs: A job removed from a workflow that runs on push or pull_request (the whole workflow deleted included; one moved to another such workflow,…
+github-actions rule no-retired-artifact-actions: Workflows use actions/upload-artifact and actions/download-artifact v4 or later: v1 and v2 fail since June 30th, 2024 and v3 since January…
+github-actions rule node24-actions: Workflows use the majors of GitHub's own actions that run on Node 24: checkout, setup-node, setup-java and cache v5+, setup-python and…
+github-actions rule zizmor-advice: zizmor's adhoc-packages (packages installed in run: steps outside a lock file), unpinned-tools and superfluous-actions (actions that…
+github-actions rule zizmor: Workflows, actions and dependabot.yml pass zizmor's unpinned-uses (actions pinned to a commit SHA, cf. the tj-actions/changed-files…
+github-actions setup dependabot-cooldown
+github-actions tool actionlint: actionlint, Forge's own pinned GitHub Actions workflow checker
+github-actions tool zizmor: zizmor, Forge's own pinned GitHub Actions auditor
+GitLab CI files
+GitLab CI files and reserved top-level keys
+gitlab-ci pack: activation — GitLab CI/CD pipelines (.gitlab-ci.yml and the files it includes from .gitlab/ci/).
+gitlab-ci rule ci-ratchet: Pipeline changes do not switch checks off: a changed CI file may not have more allow_failure: true, when: manual, or script lines ending…
+gitlab-ci rule global-keywords-in-default: image:, services:, cache:, before_script: and after_script: shared by all jobs go under default:, not at the top level (GitLab deprecated…
+gitlab-ci rule kubernetes-dashboard-keywords: environment: kubernetes: puts namespace: and flux_resource_path: under dashboard: (directly under kubernetes: they are deprecated).
+gitlab-ci rule no-debug-trace: No committed CI_DEBUG_TRACE or CI_DEBUG_SERVICES set to true: debug tracing prints every variable, masked secrets included, into the job…
+gitlab-ci rule pages-publish-keyword: A GitLab Pages job sets the folder with pages: publish:, not the job-level publish: keyword (deprecated).
+gitlab-ci rule pinned-images: image: and services: entries name a version tag (or a digest), never latest or nothing.
+gitlab-ci rule pinned-includes: include: project: entries name a ref: that is not main, master, HEAD or develop, and CI/CD component: references do not end in @~latest,…
+gitlab-ci rule rules-not-only-except: Jobs use rules:, not only: / except:, which GitLab no longer develops.
+global-error.tsx replaces the root layout when it renders, so it returns its own <html> and <body>. Wrap its content in <html><body>…</body></html>.
+go capability bench-compare: Measuring a Go performance change with repeated benchmarks, benchstat and pprof profiles.
+go capability coverage-gaps: Finding the Go code no test executes, from a coverage profile.
+go capability mechanical-rewrite: Renaming and rewriting Go code across packages with gopls and gofmt -r instead of editing each file.
+go capability package-docs: Reading a Go dependency's real API, versions and known vulnerabilities with go doc, go list and govulncheck.
+go capability runtime-debug: Finding the cause of a Go crash, data race, hang, goroutine leak or memory growth with the race detector, goroutine dumps and pprof.
+go pack: activation — Go modules.
+go/charm capability bubbletea-headless-test: Checking a Bubble Tea model's behaviour without a terminal, by sending it messages and running the program headless.
+go/charm pack: activation — Terminal user interfaces built with Charm's Bubble Tea, Bubbles and Lip Gloss.
+go/go-swagger capability swagger-generate: Regenerating go-swagger code from the spec and reading what changed.
+go/go-swagger pack: activation — Go servers and clients generated from a Swagger 2.0 spec with go-swagger.
+go/gqlgen capability gqlgen-generate: Regenerating gqlgen code after a GraphQL schema change and filling in the resolver stubs.
+go/gqlgen pack: activation — GraphQL servers generated with gqlgen.
+go/grpc capability grpc-call: Calling a Go gRPC service, in a bufconn test or with grpcurl, to see its real status codes and responses.
+go/grpc pack: activation — gRPC servers and clients in Go.
+go/uber-fx capability fx-graph: Seeing an fx application's dependency graph and startup events to find a missing provider or a wrong startup order.
+go/uber-fx pack: activation — Go applications wired with Uber's fx dependency injection.
+godot capability headless-measure: Measuring gameplay values (jump reach, speed, timings) by running the game's real scenes in a headless Godot script.
+godot capability reimport: Rescanning a Godot project headless after moving, renaming or adding files outside the editor, so its UID and class caches follow.
+godot capability render-bench: Finding which rendering feature costs a Godot scene its frame time, by switching features one at a time and measuring.
+godot capability scene-capture: Capturing screenshots of a Godot scene at several window sizes, or from the same views before and after a change, to compare them.
+godot pack: activation — Godot Engine 4 projects (GDScript, scenes and resources).
+Google Fonts are not loaded with a <link href="https://fonts.googleapis.com/css…"> in JSX: it is a render-blocking request to a third party at every visit. Use next/font/google (const inter = Inter({
+Google's legacy Gemini SDKs (@google/generative-ai, @google-cloud/vertexai), replaced by the Google Gen AI SDK (the move).
+grafana capability dashboard-roundtrip: Loading a dashboard's JSON into a Grafana instance through its HTTP API and reading it back, to see that Grafana accepts and renders it.
+grafana capability loki-query: Searching a service's logs with LogQL through Loki's HTTP API or logcli.
+grafana pack: activation — Grafana dashboards as code and the Grafana observability stack (Loki, Alloy).
+GraphQL Code Generator (generated types up to date).
+GraphQL Code Generator, the project's own
+graphql pack: activation — GraphQL schemas and operations, and the Apollo GraphOS tooling around them (Rover, Router, MCP Server).
+GraphQL Yoga servers (error masking).
+graphql/apollo-federation capability rover-dev: Composing the supergraph locally with rover dev and querying it end to end, to check a federated change.
+graphql/apollo-federation capability schema-search: Finding types and fields in a GraphOS graph's schema with rover schema search and describe, without reading the whole schema.
+graphql/apollo-federation pack: activation — Federated GraphQL supergraphs composed with Apollo Rover.
+graphql/apollo-mcp-server capability mcp-run: Running Apollo MCP Server from its config and calling its tools, to see which tools the GraphQL operations become and what they return.
+graphql/apollo-mcp-server pack: activation — Apollo MCP Server, exposing GraphQL operations as MCP tools.
+graphql/apollo-router capability router-dev: Running Apollo Router locally with the changed router.yaml and sending requests to see what the configuration really does.
+graphql/apollo-router pack: activation — Apollo Router (GraphOS Router) configuration for federated GraphQL.
+grep rule fixture with a case path from its globs
+grep rule fixture with match and no_match cases
+grep-like and read commands
+guard blocks repeated
+guard command model of conda/mamba/micromamba
+guard command model of hatch run
+guard command model of pdm (add/install/run) and its manager text
+guard command model of pip install and its declared-dependencies text
+guard command model of pipenv (install/run) and its manager text
+guard command model of pipx install/run
+guard command model of pixi run
+guard command model of poetry (add/install/run) and its manager text
+guard command model of rye run
+guard command model of the python interpreter (and pypy)
+guard command model of uvx (exec)
+guard command model of venv/virtualenv
+guard fixture denying shipit
+guard matcher blocks repeated within a policy
+guard scope vs pack activation
+gunicorn config files
+hadolint rule template
+hard-coded localhost url in application code
+Helm chart files
+Helm templates (not YAML)
+Helm templates are not YAML
+hmac digest compared with ==
+Hono handlers read the body and query through a validator middleware (zValidator, validator) and c.req.valid(), or pass the read straight to a schema (Schema.parse(await c.req.json()), safeParse, pars
+Hono routes (request validation, CORS).
+Hono's jwt() middleware names the algorithm it accepts, jwt({ secret, alg: "HS256" }): without alg, a token signed with another algorithm than the key is meant for may be accepted (algorithm confusion
+host mounts of containers
+how a hook manager is seen to be installed
+how a manager adds a dev dependency (norm vs guard reason)
+how a provider's output splits into items
+how a Python manager adds a dependency (norm, guard reason, migration guides)
+HTML sink rule
+huggingface-cli replaced by hf
+hyperframes capability hyperframes-preview-render: Seeing what a HyperFrames composition shows, with the CLI's checks, frame snapshots, preview server and draft render.
+hyperframes pack: activation — HyperFrames video projects, compositions written in HTML and rendered to video.
+I/O exception turned into an empty fallback
+id of a pack builder
+ignore action fixture for .gitignore
+images.dangerouslyAllowSVG: true only with a contentSecurityPolicy next to it (SVG can carry scripts), and no images.dangerouslyAllowLocalIP: true (the optimizer would fetch from the internal network)
+images.remotePatterns has no hostname "*" or "**": the image optimizer would fetch from any host (an open proxy). Name the hosts.
+import alias resolution
+Import cacheLife and cacheTag from next/cache, not unstable_cacheLife or unstable_cacheTag (to be removed; no @deprecated tag shows it).
+import of a banned module (TS)
+import of aioredis
+import of pycrypto's Crypto package
+import of pydantic.v1
+import of PyPDF2
+import of websockets.legacy
+Importing node:vm is reported for review; it is not a security boundary, so code from users or the network must not run in it.
+In a Fastify route schema, body, querystring, params, headers and each response status are a full JSON Schema ({type: "object", properties: …}) or a schema builder's result, not a v4 shorthand map of
+In a static Astro site, a page or endpoint that reads the request (Astro.cookies, Astro.request headers, method or body, a POST/PUT/PATCH/DELETE handler) exports const prerender = false: a prerendered
+In a Workers project, Stripe webhooks are verified with await stripe.webhooks.constructEventAsync(…), not constructEvent(…): on Workers Stripe signs with SubtleCrypto, which is async only, so the sync
+In package.json exports, a conditions object lists "types" first: TypeScript takes the first condition that matches, so a "types" after "import", "require" or "default" is never read and the package's
+inline node script
+Inngest functions, events and their durable steps.
+inplace=True on a pandas selection
+install/ci options
+installs bypassing the project's package manager
+items gated on one dependency version range
+java pack: activation — Java and other JVM projects built with Maven or Gradle.
+java/kafka-streams capability run-streams-app: Running a Kafka Streams application against a local broker and watching it reach RUNNING and process records.
+java/kafka-streams pack: activation — Kafka Streams applications.
+Jest 30 filters test files with --testPathPatterns; the old --testPathPattern flag is rejected by it, in package.json scripts and in commands.
+Jest runs and test integrity.
+Jest tests are not skipped (.skip, xit, xtest, xdescribe), left as todo, marked failing, or focused (.only, fit, fdescribe).
+Jest's config keeps what makes hidden test problems fail: a changed jest.config.* or package.json "jest" key may not drop the no-network setup file from setupFiles or turn off randomize (random test o
+Jest, the project's own
+JS package manager command grammar (npm/pnpm/yarn/npx/pnpx/bun/bunx)
+jscpd activation
+json pack: activation — JSON files, checked to read as JSON.
+json rule valid: JSON files read as JSON.
+json tool check-jsonschema: check-jsonschema, Forge's own pinned JSON Schema checker
+jsonwebtoken (verification options).
+jsonwebtoken's decode() does not verify the signature; use verify() whenever the claims decide anything (identity, permissions, expiry).
+jsonwebtoken's verify(token, key, options) gets an options object with an algorithms list that does not contain 'none' (or an options variable), and no ignoreExpiration: true; sign() gets no algorithm
+JWT algorithm pinning
+jwt.decode without algorithms or with verification off
+k6 capability record-and-run: Turning real user journeys into k6 scripts, checking them as functional tests, then running them under load and reading the thresholds and…
+k6 pack: activation — Load and performance tests written for Grafana k6.
+knip, the project's own
+kotlin pack: activation — Kotlin projects and Gradle Kotlin DSL builds.
+kotlin/gradle capability build-diagnose: Finding why a Gradle build fails or resolves the wrong library version, from Gradle's own reports.
+kotlin/gradle pack: activation — Gradle builds written in the Kotlin DSL.
+kubectl/kustomize build operation
+kubernetes capability gitops-debug: Finding why an Argo CD application or a Flux resource is out of sync, degraded or stuck on a live cluster.
+kubernetes capability manifest-diff: Seeing what a manifest change would apply, by rendering it and diffing it against the cluster.
+kubernetes capability pod-debug: Finding why a workload crashes or misbehaves on a live cluster, with kubectl.
+kubernetes command model kubectl
+kubernetes pack: activation — Kubernetes manifests, linted with kube-linter.
+kubernetes rule kube-linter: Changed workloads pass kube-linter's run-as-non-root, privilege-escalation-container, privileged-container, no-read-only-root-fs,…
+kubernetes rule no-lint-ignores: Changed manifests gain no ignore-check.kube-linter.io annotations: a kube-linter finding is fixed in the manifest, not silenced; a changed…
+kubernetes rule no-plain-secret: No committed v1 Secret with data or stringData (base64 is not encryption) unless the document is SOPS-encrypted (a top-level sops key);…
+kubernetes rule rbac-advice: Changed RBAC objects pass kube-linter's wildcard-in-rules and cluster-admin-role-binding checks (grant named verbs and resources, not * or…
+kubernetes rule removed-apis: Manifests use no apiVersion that Kubernetes stopped serving (Deprecated API Migration Guide): extensions/v1beta1 and apps/v1beta1
+kubernetes tool kube-linter: kube-linter, Forge's own pinned Kubernetes manifest linter
+kubernetes tool kubeconform: kubeconform, Forge's own pinned Kubernetes schema validator
+kubernetes tool kubectl: kubectl, from PATH
+kubernetes/argocd capability cluster-crds: Reading which Argo CD and Argo Rollouts kinds, versions and fields the target cluster really serves, before writing manifests for it.
+kubernetes/argocd capability render-applications: Mapping an Argo CD repository's Applications, ApplicationSets and projects, and rendering the manifests each one deploys.
+kubernetes/argocd pack: activation — Argo CD GitOps repositories (Applications, ApplicationSets, AppProjects) and Argo Rollouts.
+kubernetes/flux capability build-and-validate: Inventorying a Flux repository, rendering each Kustomization as Flux would and validating the manifests against their schemas.
+kubernetes/flux pack: activation — Flux GitOps repositories (Kustomizations, HelmReleases and their sources).
+kubernetes/helm capability render: Reading what a Helm chart renders for given values, and what an upgrade would change.
+kubernetes/helm command model helm
+kubernetes/helm pack: activation — Helm charts, linted and rendered.
+kubernetes/helm role chart-testing-charts: the charts chart-testing versions: ct.yaml's chart-dirs (default charts/), unless check-version-increment is false
+kubernetes/helm role helm-charts: Helm chart manifests: a chart is the directory holding one
+kubernetes/helm role helm-templates: a Helm chart's templates (below a chart's directory): Kubernetes manifests only once rendered
+kubernetes/helm rule chart-api-v2: Chart.yaml declares apiVersion: v2 (Helm 3); v1 with requirements.yaml is the Helm 2 format.
+kubernetes/helm rule lint: A changed chart passes helm lint --strict, and its helm template output validates with kubeconform in strict mode (no unknown fields, no…
+kubernetes/helm rule version-bump: In a chart-testing repository (ct.yaml or ct.yml; check-version-increment not false), a chart under its chart-dirs (default charts/) with…
+kubernetes/helm tool helm: Helm, from PATH, else Forge's pin
+kubernetes/istio capability proxy-debug: Checking the routing, endpoints and policies an Istio proxy really applied, with istioctl analyze and proxy-config.
+kubernetes/istio pack: activation — Istio service mesh configuration (traffic routing, security and telemetry resources).
+kubernetes/kustomize pack: activation — Kustomize bases and overlays.
+kubernetes/kustomize rule no-deprecated-fields: kustomization files do not use the fields kustomize v5 deprecates: bases, patchesStrategicMerge, patchesJson6902, commonLabels, imageTags,…
+kubernetes/kustomize tool kustomize: kustomize, from PATH
+kubernetes/linkerd capability linkerd-check: Checking the Linkerd mesh and a workload's live traffic with the linkerd CLI.
+kubernetes/linkerd pack: activation — Linkerd, the service mesh the Kubernetes manifests run in.
+kustomize build op
+Kysely query builder (raw SQL, whole-table writes).
+LangChain.js (legacy chains and agents).
+language extension list
+language file globs
+language of a path by extension
+languages and files Serena serves
+lazy="dynamic" relationships
+legacy session.query()
+legacy uvicorn websockets implementation
+library wheel ships py.typed per package
+lint the newest migration
+linter codes switched on for a pack (rule template)
+linter-codes rule template
+literal default of a secret settings field
+local database gate (db.host)
+location of alembic's env.py
+lock check operation name
+lock file names of the JS package managers
+lock files
+lock files (cross-ecosystem)
+lock files and lock command of a package manager
+lock kept in sync rule per manager
+lock write operation name
+lock-sync operations
+lock-sync rule cases
+locks data documentation
+locks data header
+logger.error inside except without traceback
+logging call and eagerly formatted message
+logic in shell
+logic written as shell/Python in rule data
+logical records of a Dockerfile
+logical records of a Dockerfile (continuations joined, comments dropped, stages)
+loosening of ruff/pytest/coverage/mypy/ty/pyright config
+LSP language ids of TS/JS files
+manager identity stated twice in one command model
+marker rule / marked pack fixture
+marker rule fixture (MARK in .txt)
+Mastra agents, tools and workflows.
+match over enum/literals without assert_never
+matcher name list
+Material UI v4 (@material-ui/*), deprecated (the move to v5, @mui/*).
+mcp capability inspect: Calling an MCP server's tools, resources and prompts the way a client would, with the MCP Inspector's command-line mode, and reading its…
+mcp pack: activation — Model Context Protocol servers, in any language with an MCP SDK.
+Measuring a web page's load performance with Lighthouse and reading which resources slow it down.
+Measuring what JavaScript each Next.js route sends to the browser with next analyze, before and after a change.
+merged rule comments
+MetaData.create_all outside tests
+middleware.ts is renamed to proxy.ts in Next.js 16.
+migration present after a schema change
+migration-only pack activation
+migration-only pack activation (pack when = migration when)
+Migrations already on the default branch (SQL and snapshots in the drizzle.config out folder) are not modified or deleted; a change goes in a new migration. A migration this branch added and that is n
+mikro-orm schema:update --run (changes the schema without a migration) and migration:fresh (drops the database and reruns every migration) need confirmation.
+MikroORM configuration and schema commands.
+MikroORM's CLI, the project's own
+mise config files
+mise files
+missing referenced doc
+Mock Service Worker (msw) in tests.
+mocks added to a test file
+model changes come with a migration (alembic check)
+Model Context Protocol servers (TypeScript SDK).
+model table in regex
+models that reject thinking budget_tokens
+module state shared across SSR requests
+modules exempt from configuration rules
+money amounts as floats
+mongodb capability mongodb-access-pattern-stats: Measuring a MongoDB database's document sizes, array lengths and workload before changing its schema.
+mongodb capability mongodb-inspect: Reading a MongoDB collection's indexes, fields and sample documents, and running a query against it, before relying on it.
+mongodb pack: activation — MongoDB databases, used through a driver or an ODM.
+Mongoose 9 rejects an update pipeline (an array) in updateOne, updateMany, findOneAndUpdate or findByIdAndUpdate unless the call passes { updatePipeline: true } or the app sets mongoose.set("updatePip
+Mongoose models and queries (operator injection, server-side JavaScript).
+Moving an AWS CDK app to Pulumi from its synthesized templates, until the Pulumi preview shows no change.
+Moving code from the MCP TypeScript SDK 1 to 2 with its codemod, then finishing what it marks.
+mypy 2.0 migration guide and per-range op lists
+mypy configuration files
+N+1 query in a loop
+names of a page-size parameter
+names of money amounts
+names of the destructive-migration mechanism
+names that denote a secret
+native TypeScript language server
+neon capability neon-branch-migration-test: Trying a schema migration on a throwaway Neon branch of production before it reaches production.
+neon pack: activation — Neon serverless Postgres, its branches and its CLI.
+NestJS controllers, validation pipes and DTOs.
+NestJS test deps
+netlify pack: activation — Sites and functions deployed on Netlify.
+netlify/database capability netlify-db-local: Applying Netlify Database migrations to the local database and querying it with the Netlify CLI.
+netlify/database pack: activation — Netlify Database, the Postgres database Netlify provisions, and its migrations.
+new mapped class not imported with the other models
+new suppression comments
+new ValidationPipe({...}) sets forbidNonWhitelisted: true, so a request with undeclared fields is rejected (400) instead of silently stripped.
+new ValidationPipe({...}) sets whitelist: true; without it, body fields the DTO does not declare (role, isAdmin) reach the handler (mass assignment).
+next.config does not set experimental.dynamicIO: Next.js 16 replaced it with the top-level cacheComponents: true, and next build stops on the old key.
+next.config does not set typescript.ignoreBuildErrors: true; next build would ship code that does not type-check. Fix the errors.
+next.config sets a Content-Security-Policy (with X-Content-Type-Options, Referrer-Policy and frame-ancestors) in async headers() for every route (source: "/(.*)"), so an injected script cannot run or
+Next.js 16 gate comment
+Next.js App Router (13.4 and later; Next.js 16's items where it is 16, older releases pointed to the next major).
+Next.js app router files
+Next.js version literal
+Next.js with cacheComponents enabled ('use cache', cacheLife, cacheTag).
+ngc, the Angular compiler of the project's `@angular/compiler-cli`
+No $where in a query passed to a Mongoose model or query, and no .$where(): it runs JavaScript on the database server (injection, denial of service) and is deprecated in MongoDB 8; use query operators
+No .eslintrc* or .eslintignore files; ESLint 9 reads only eslint.config.*, so they configure nothing (move ignores to the config's ignores).
+No /* eslint-env */ comments; flat config ignores them (ESLint 10 reports them as errors). Declare globals in the config's languageOptions.globals.
+No <ViewTransitions />: Astro 5 renamed it <ClientRouter /> (import { ClientRouter } from "astro:transitions") and Astro 6 removed the old name.
+No @astrojs/tailwind with Tailwind CSS 4: the integration supports Tailwind 3 only. Remove it and add the @tailwindcss/vite plugin under vite.plugins in astro.config, with @import "tailwindcss" in the
+No allowGlobalContext: true in the options of MikroORM.init(…), new MikroORM(…) or defineConfig(…) (bindings imported from @mikro-orm/*) outside test files: one identity map is then shared across requ
+No assignment to req.query or to a property of it on an Express 5 request: req.query is a getter that parses the query string again on each read, so the assignment is lost (or throws). Keep parsed inp
+No Astro.glob(): it is deprecated in Astro 5 and removed in 6. Use getCollection() for content, or import.meta.glob() with { eager: true } for other files.
+No binary bun.lockb; Bun's lock file is the text bun.lock, which reviews and merges read (bun install --save-text-lockfile --frozen-lockfile, then delete bun.lockb).
+No biome-ignore comment that suppresses nothing. Biome reports these as warnings only (no setting makes them errors), so this check fails on them.
+No callback-style Lambda handler: no parameter annotated with aws-lambda's Callback and no context.callbackWaitsForEmptyEventLoop; the Node.js 24 runtime no longer runs callback handlers, async handle
+No csrfPrevention: false in new ApolloServer({...}): it re-opens CSRF through simple GET and POST requests that browsers send cross-site without a preflight.
+No ctx.passThroughOnException(); it fails open to the origin and hides the error. Handle errors with try/catch and return a response; a proxy in front of an origin may keep it on purpose.
+No dependency added (or changed) with a git, GitHub, GitLab, Bitbucket or tarball URL spec (git+…, github:…, user/repo, https://…): they bypass the registry, its release-age checks and --ignore-script
+No disableCSRFCheck: true and no useSecureCookies: false in betterAuth({...}) (also under an import alias): they turn off the CSRF / origin check and the Secure cookie flag.
+No DomSanitizer.bypassSecurityTrustHtml, Script, Style, Url or ResourceUrl: they turn off Angular's XSS protection for that value. Bind the value and let Angular sanitise it.
+No drizzle-kit push --force; it auto-approves the data-loss statements push would otherwise ask about.
+No ECB mode in createCipheriv/createDecipheriv (equal plaintext blocks give equal ciphertext blocks); use an authenticated mode such as aes-256-gcm.
+No Effect.runPromise / runSync / runFork (or their Exit / With variants) inside an Effect.gen generator: a nested runtime breaks interruption, context and tracing; compose with yield* instead.
+No Express 4 response signatures that Express 5 changed: res.send(<number>) sends the number as a JSON body with status 200 (use res.sendStatus(n) or res.status(n).send(...)), and res.redirect("back")
+No express-async-errors with Express 5: it patches Express 4's router, which Express 5 no longer has, and Express 5 already passes a rejected promise of a handler to next(err).
+No getServerSideProps or getStaticProps in the App Router. Fetch in Server Components.
+No hashSync / compareSync / genSaltSync from bcrypt or bcryptjs (default, namespace or named import) in an async function: each call blocks the event loop for about 100 ms; await hash() / compare() /
+No Kysely sql.raw() / sql.lit() built from a template with ${} or a concatenation, directly or through a variable declared from one in the same function or module (Kysely documents both as unescaped:
+No legacy-peer-deps=true or force=true in .npmrc; they hide every peer dependency conflict of every install.
+No literal includeStacktraceInErrorResponses: true in new ApolloServer({...}): error responses then carry server stack traces in every environment, production included.
+No literal secure: false or httpOnly: false in the cookie options of express-session's session({ cookie: {...} }) or in cookie-session's cookieSession({...}) (default imports, any local name): a liter
+No maskedErrors: false in createYoga({...}) (graphql-yoga, also under an import alias): unexpected resolver errors then reach clients with their messages and internals; throw GraphQLError for errors m
+No new import of faker: 6.6.6 has no code (GHSA-5w9c-rv96-fr7g) and the project is abandoned. Import @faker-js/faker; `claude-forge use migrate-faker-js` has the steps.
+No new imports of LLMChain, ConversationChain, RetrievalQAChain, ConversationalRetrievalQAChain, initializeAgentExecutorWithOptions or AgentExecutor from @langchain/classic or langchain/chains / langc
+No new install-script approvals: package.json allowScripts gains no entry that is not false, and .npmrc gains no ignore-scripts=false, allow-scripts entry or dangerously-allow-all-scripts=true. npm 12
+No new trustedDependencies entries in package.json: each one lets that package run its install scripts. The user trusts packages, not Claude.
+No next/head or next/document under app/; they do nothing in the App Router. Export metadata or generateMetadata instead.
+No next/legacy/image and no images.domains. Use next/image and images.remotePatterns.
+No next/router. Use next/navigation.
+No node:fs *Sync call inside an async function; await node:fs/promises instead (a sync call blocks the event loop for every request).
+No output: 'hybrid' in astro.config: Astro 5 removed it. The default static output already allows on-demand pages; mark them with export const prerender = false (with an adapter), or use output: 'serv
+No public-read / public-read-write ACL on S3 uploads (PutObjectCommand, CreateMultipartUploadCommand, CopyObjectCommand inputs, createPresignedPost Fields / Conditions): new buckets enforce bucket-own
+No raw() from hono/html (also under an import alias) given a template with ${}, a concatenation or a variable declared from one in the same function or module: raw() inserts its text unescaped (XSS);
+No set:html in .astro files; it injects unescaped HTML. Render the content as text or sanitise it in a component.
+No shell command built from values. exec/execSync get a constant command; pass values as an argv array to execFile or spawn, without shell true.
+No sql.raw() (also under an import alias of drizzle-orm's sql) built from a template with ${} or a concatenation, directly or through a variable declared from one in the same function or module; the s
+No thinking: { type: 'enabled', budget_tokens } in a messages call whose model is a literal that rejects it with a 400 (Opus 4.7 and later, Sonnet 5 and 5.5, Fable 5 and 5.1, Mythos 5 and 5.1, Haiku 5
+No throw directly in an Effect.gen generator (nested non-generator functions aside): a thrown error becomes a defect, not a typed failure; use yield* Effect.fail(...) with a tagged error.
+No tool_choice: { type: 'any' } or { type: 'tool' } in a messages call whose model is a literal that rejects forced tool use with a 400 (claude-opus-5-5, claude-sonnet-5-5, claude-fable-5-1, claude-my
+No ts-node, in package.json (scripts or dependencies) or run directly; it is unmaintained since 2023 and breaks on modern ESM. Run TypeScript with node file.ts (type stripping) or tsx.
+No { role: "system" } entry in the messages (or prompt) array literal of a generateText or streamText call from ai 7, unless the same options set allowSystemInMessages: true: ai 7 rejects it with Inva
+no-increase grep rule fixture
+no-increase TODO grep rule fixture
+no-network guard template (.ts/.cjs)
+no-pass-with-no-tests scope
+Node Sass, end-of-life (the move to Dart Sass, the sass package).
+Node's built-in test runner (node:test) and test integrity.
+Node, found on PATH
+Node.js runtime APIs and how TypeScript runs on Node.
+non-deterministic call inside a workflow
+norm and capability text
+norm restates rule
+norm restates the rule's list
+Nothing the change touches or leaves behind is unused, as the project's knip reports it with its own config (unused files, exports, types and dependencies; unlisted or unresolved imports): use it wher
+npm audit fix --force asks; it installs versions outside the declared ranges, major upgrades included.
+npm command model
+npm install layout in engine
+npm installs only versions published at least 3 days ago (.npmrc min-release-age=3 or more), and package.json requires npm 11.10 or later (devEngines.packageManager or packageManager), which is the fi
+npm is not allowed to install from any git or remote source (allow-git=all, allow-remote=all, in .npmrc or as a flag); such dependencies bypass the registry, its release-age checks and --ignore-script
+npm is the package manager.
+npm lock file names
+number of alembic heads
+On drizzle-orm 1.x relations are declared once with defineRelations(schema, (r) => ({ ... })) from drizzle-orm; relations() is not exported there any more (only drizzle-orm/_relations keeps it, for th
+On drizzle-orm 1.x the schema validators ship with the ORM: import createInsertSchema / createSelectSchema from drizzle-orm/zod (or drizzle-orm/valibot, /typebox, /arktype), not from the separate driz
+On Nest 11's Express platform (path-to-regexp 8), route paths in @Get/@Post/.../@All() and in forRoutes() have no unnamed * (write *splat or {*splat}) and no ?, +, !, (, ), [ or ] (an optional segment
+on-demand capability fixture
+one output format read by two readers (flake8, check-jsonschema)
+one package exposing several binaries
+openapi capability contract-test: Testing a running API against its OpenAPI document with Schemathesis, which generates requests from it.
+OpenAPI linter config files
+openapi pack: activation — OpenAPI documents, whatever the language that serves them.
+openapi rule config-ratchet: The OpenAPI linter config is not loosened: in redocly.yaml or .spectral.yaml a rule lowered (error > warn > info / hint > off) or removed,…
+openapi rule lint: OpenAPI documents pass the project's linter on the lines the change adds: the pinned Redocly CLI with redocly.yaml, the pinned Spectral…
+openapi rule no-breaking: A changed OpenAPI document has no breaking change against its base version (oasdiff breaking, level ERR: removed paths and fields, new…
+openapi tool oasdiff: oasdiff, Forge's own pinned OpenAPI diff
+openapi tool redocly: Redocly CLI, Forge's own pinned OpenAPI linter
+openapi tool spectral: Spectral CLI, Forge's own pinned OpenAPI linter
+OpenTelemetry old attribute keys
+operations lock-sync asks of a manager's tool
+operations the lock-sync function asks
+operations the lock-sync function calls
+option classes of a manager's add/install/run subcommands
+ORM query inside a loop
+overlapping service packs
+oxlint plugins a rule switches on
+pack builder with id and description
+pack data 'comments'
+pack data 'config-formats'
+pack data 'hook-managers'
+pack data 'locks'
+pack data 'test-blocks'
+pack ecosystem.yaml
+pack file placed at a relative path
+pack fixture active under a condition holding the marker rule
+pack fixture holding the marker rule
+pack item file path of a kind (capabilities/)
+pack item file path of a kind (catalogues/)
+pack item file path of a kind (commands/)
+pack item file path of a kind (data/)
+pack item file path of a kind (pack layout directories)
+pack item file path of a kind (policies/)
+pack item file path of a kind (roles/)
+pack item file path of a kind (rules/)
+pack item file path of a kind (setups/)
+pack item file path of a kind (tools/)
+pack item files written without pack.yaml
+pack norm / when setters in the pack builder
+pack norm appended
+pack norm appended whole
+pack tree builder
+pack tree written below a packs directory
+pack typescript/nx: Nx workspaces, their projects, targets, generators and plugins.
+pack typescript/openapi: Clients generated from an OpenAPI document (openapi-typescript, orval, @hey-api/openapi-ts) stay in sync with it.
+pack typescript/opensearch: The JS/TS code uses OpenSearch, through a client it declares.
+pack typescript/opentelemetry: OpenTelemetry for Node.js (SDK start-up, span attributes).
+pack typescript/oxlint: oxlint with its type-aware rules (oxlint-tsgolint).
+pack typescript/playwright: Playwright end-to-end tests.
+pack typescript/pnpm: pnpm is the package manager.
+pack typescript/postgres: The JS/TS code uses PostgreSQL, through a client it declares.
+pack typescript/prettier: Prettier formats the project (prettier --check).
+pack typescript/prisma: Prisma schema, migrations and client (Prisma 7 norms where it is 7; older releases are pointed to 7).
+pack typescript/pulumi: Pulumi programs in TypeScript.
+pack typescript/puppeteer: Puppeteer, headless Chrome scripted from Node.js.
+pack typescript/rabbitmq: The JS/TS code uses RabbitMQ, over AMQP, through a client it declares.
+pack typescript/react-email: Email templates written with React Email.
+pack typescript/react-native: React Native apps.
+pack typescript/react-router: React Router (framework mode's route modules where it is 7 or later; v6, v7 and Remix 2 are pointed to the next one).
+pack typescript/react/react-hook-form: React Hook Form.
+pack typescript/react/zustand: zustand stores in React.
+pack typescript/react: React components, shared by every React setup (Next.js, Astro islands, SPAs); React 19's items where it is 19, older releases pointed to it.
+pack typescript/redis: Redis clients (ioredis, node-redis).
+pack typescript/remotion: Videos made with Remotion, React compositions rendered to video.
+pack typescript/request: request and its promise wrappers, deprecated with an unfixed SSRF advisory (the move to fetch).
+pack typescript/resend: Resend email SDK.
+pack typescript/shadcn: UI built from shadcn/ui components copied into the project.
+pack typescript/solid: SolidJS components (fine-grained reactivity).
+pack typescript/storybook: Storybook (9's consolidated packages where it is 9 or later; 7 and later are pointed to the next major).
+pack typescript/stripe: Stripe Node SDK (webhook verification and idempotency, payment amounts).
+pack typescript/svelte/kit: SvelteKit configuration.
+pack typescript/svelte: Svelte components (runes where it is Svelte 5; Svelte 4 is pointed to 5).
+pack typescript/t3-env: Environment variables validated with t3-env (createEnv).
+pack typescript/tailwind: Tailwind CSS utilities and configuration (Tailwind CSS 4's where it is 4; Tailwind 3 is pointed to 4).
+pack typescript/tanstack-router: TanStack Router's generated route tree.
+pack typescript/temporal: Temporal TypeScript SDK workflows (deterministic sandbox).
+pack typescript/testing-library: React Testing Library.
+pack typescript/trpc: tRPC procedures (input validation, authorization, errors).
+pack typescript/tslint: TSLint, deprecated in favor of ESLint with typescript-eslint (the move).
+pack typescript/turbo: Turborepo (2 and later) runs the workspace's tasks.
+pack typescript/typeorm: TypeORM data sources, raw queries, query builders and schema commands.
+pack typescript/upstash-ratelimit: Upstash rate limiting (@upstash/ratelimit).
+pack typescript/vercel-storage: Vercel storage SDKs that were renamed or retired (@vercel/edge-config, @vercel/kv, @vercel/postgres).
+pack typescript/vite: Vite builds and serves the app.
+pack typescript/vitest: Vitest runs and test integrity.
+pack typescript/vue/nuxt: Nuxt server routes and runtime config.
+pack typescript/vue/pinia: Pinia stores in Vue.
+pack typescript/vue/vue-cli: Vue CLI, in maintenance mode (the move to a Vite project scaffolded by create-vue).
+pack typescript/vue/vuex: Vuex, replaced by Pinia as Vue's official store (the move).
+pack typescript/vue: Vue 3 single-file components (vue-tsc, v-for keys, v-html).
+pack typescript/xmldom: xmldom, no longer published under that name and with unfixed advisories (the move to @xmldom/xmldom).
+pack typescript/yarn: Yarn is the package manager (Berry, 2 and later, gets the checks; Yarn 1 is pointed to Berry).
+pack typescript/zod: Zod validation at boundaries.
+pack typescript: TypeScript projects, type-checked with tsc.
+pack when condition set
+pack when equals migration when
+pack written below any directory
+pack.yaml field set
+pack: projects with import-linter contracts; code entry import-linter
+package exec model
+package manager exec and create option model
+package manager hard-coded in a capability
+package manager install option model
+package manager release-age cooldown
+package-lock.json matches the package.json files; a stale lock is updated with npm install --package-lock-only --ignore-scripts (checked with npm ci --dry-run --ignore-scripts from npm 10.5.1, which l
+package-lock.json resolves every package from registry.npmjs.org, over https, with a sha512 integrity (pinned lockfile-lint); a project on a private registry replaces the rule locally with its hosts.
+package-manager lock files of a manager
+packages of tests that connect to this machine
+page-size parameter names
+parent-relative imports
+parse/schema reader lines
+passive scroll listener
+pep660-static editable-install folder reader as a pinned tool
+permission fixture keeping secrets out
+permissive trust proxy
+php pack: activation — PHP projects.
+php/laravel capability laravel-db-schema: Reading the Laravel app's real database tables, columns and indexes with artisan before writing a migration or a query.
+php/laravel capability laravel-logs-errors: Finding the error behind a failing Laravel request in the application's logs.
+php/laravel capability laravel-tinker: Running PHP code inside the Laravel application with tinker to check how its models, queries and configuration behave.
+php/laravel pack: activation — Laravel applications, run through artisan.
+php/magento capability magento-index-status: Checking Magento's indexers and caches with bin/magento, and rebuilding only what is stale.
+php/magento pack: activation — Magento 2 and Adobe Commerce stores.
+php/wordpress capability wp-cli-diagnose: Finding why a WordPress or WooCommerce site is slow with WP-CLI and Query Monitor, before changing it.
+php/wordpress pack: activation — WordPress sites, themes and plugins, WooCommerce among them.
+pinned validator tool rule (one whole run over the scope)
+pip and uv pip install option model
+pip install and uv tool run option model
+pnpm exec/dlx options
+pnpm settings-location check script
+poetry as a tool: its sync operation per release
+polars pack activation and its 1.x/2.x migrations
+policy (command) and rule (files) twins
+policy and rule sharing one description
+policy config-file (playwright): The Playwright config (test paths, retries, projects) decides which tests run and how: editing it needs the user's confirmation.
+policy config-file (vitest): The Vitest config (test paths, coverage thresholds) decides which tests run and what passes: editing it needs the user's confirmation.
+policy config-files (typescript): The Biome, TypeScript, ESLint, Oxlint, Deno, Prettier, package manager (pnpm-workspace.yaml, .npmrc, .yarnrc.yml, bunfig.toml) and Turborepo configs…
+policy config-secret (pulumi): A secret stored in stack config is set with --secret (pulumi config set --secret dbPassword ...), so it is encrypted in Pulumi.<stack>.yaml instead…
+policy db-push (prisma): Commands that change a database outside migrations need confirmation.
+policy esc-env-add (pulumi): Linking a Pulumi ESC environment to a stack (pulumi config env add) changes the credentials and config every deployment of that stack uses: it needs…
+policy esc-open (pulumi): pulumi env open prints an ESC environment's secrets in clear text into the session: run the command that needs them through pulumi env run <env> --…
+policy fixture denying rm
+policy fixture denying rm -r
+policy migration-revert (typeorm): typeorm migration:revert runs the last migration's down() against the database; it needs confirmation.
+policy no-env-loose-flag (turbo): Claude asks before running turbo with --env-mode=loose; it hides which variables a task needs (declare them in env or passThroughEnv instead), and a…
+policy no-generated-edits (tanstack-router): routeTree.gen.ts is generated from the route files and never edited by hand (TanStack Router's default generatedRouteTree name); edit the routes and…
+policy no-other-pm (typescript): Dependencies are installed with the project's package manager (the js.pm fact: packageManager, else the lock file), never with another one (npm,…
+policy no-pass-with-no-tests (typescript): Running bun test with --pass-with-no-tests needs confirmation; it turns a missing or mistyped test file into a pass.
+policy no-reset (prisma): Claude asks before a Prisma command that wipes the database (migrate reset, db push --force-reset or --accept-data-loss); the database it reaches…
+policy no-snapshot-update (typescript): Snapshots are not rewritten to make a test pass (no update flag on the test command): a changed snapshot is reviewed and updated on purpose.
+policy schema-sync-guard (typeorm): Claude asks before typeorm schema:sync or schema:drop (any typeorm bin, typeorm-ts-node-esm / -commonjs included); they change or wipe the schema…
+positional bool parameter
+pre-commit data hook-managers
+pre-commit pack: activation — pre-commit hook configurations (.pre-commit-config.yaml).
+pre-commit rule no-removed-config: .pre-commit-config.yaml uses no form pre-commit removed: sha: (rev: since 3.0), a top-level list of repos (repos: since 3.0), language:…
+pre-commit rule pinned-revs: Every repos[].rev in .pre-commit-config.yaml is a tag or a commit SHA, never a branch (main, master, HEAD, trunk, develop, latest): a…
+pre-commit rule stage-names: stages: and default_stages: name pre-commit, pre-push and pre-merge-commit, not the deprecated commit, push and merge-commit. pre-commit…
+prefect 2 apis removed in prefect 3
+prefect pack activation and prefect 3 migration
+prettier config file names
+Prisma migrations and schema location
+Prisma migrations location
+Prisma migrations roles config block
+Prisma schema and migrations location
+procedure capabilities written per source (pulumi import, coverage gaps, dev server, codemod)
+procedure to diagnose a redis server
+procedure to find uncovered lines with pytest-cov
+procedure to read a spark plan and stages
+procedure to run and inspect prefect flow runs
+production code (not tests)
+project capability file written
+project command model file written
+project data file written
+project environment made from the lock by the manager's sync (setup)
+project items written into .forge/
+project override path of pack data
+project pack written
+project passes ty
+project policy file written
+project role file written
+project rule file written
+project setup file written
+project tool taking over from Forge's default Python tool (format, lint, typecheck)
+project type-checks
+project with pack t running gg lint
+prometheus capability promql-query: Running PromQL against the Prometheus-compatible backend to see which metrics and labels exist and what an expression returns.
+prometheus pack: activation — Prometheus metrics, PromQL alerting and recording rules.
+prose files are not code
+prose files are not code (role prose)
+protective pytest plugins switched off in commands
+proxy.ts exports proxy (or a default export), not middleware, and no runtime segment config: Next.js 16 looks for the proxy export, and a proxy always runs on Node.js.
+psql/mysql command value options
+psycopg 3 usage norms
+psycopg pool opened in its constructor
+public names missing from mirroring .pyi stubs
+public Server Actions and route handlers
+pycrypto pack activation and its replacement migration
+pydantic deprecation warnings as pytest errors
+pydantic v1 configuration and Field arguments
+pydantic v2 pack activation and norm
+pydantic-settings field missing from the .env template
+pydantic-settings pack activation
+pydantic-settings rules and the BaseSettings field chain
+pyjwt pack activation, norm and pyjwt 2 migration
+pyopenssl pack activation and the move to cryptography
+pypdf2 pack activation and the move to pypdf
+pypi ecosystem: names, modules, import names, environment lookup, test install, python.pm fact, pyproject/setup.cfg/setup.py dependency sources, workspaces, library detection, python language
+pyppeteer pack activation and the move to playwright
+pyproject [project] table with requires-python
+pyspark pack activation and pyspark 4 migration
+pytest as a tool: ops, config locations, failure lines
+pytest configuration files
+pytest options sources (pytest.ini, pyproject, tox.ini, setup.cfg)
+pytest pack activation and its settings setup-action code entry
+pytest plugins, strictness and filterwarnings setup
+pytest run mode (testmon or files)
+pytest settings setup action
+pytest test files (test-files umbrella)
+pytest test files from pytest's config
+pytest-asyncio pack activation, norms and 1.0 migration
+python capability: procedure 'profile'
+python catalogue: helpers the agent reuses
+python code using postgresql (service pack) and the psycopg2 to psycopg3 migration
+python code using rabbitmq (service pack)
+python directories holding no project source
+python environment and cache directories
+Python environment and cache directories
+python environments skipped by the dead-code scan
+python environments, installed packages and bytecode (vendored)
+python files formatted with ruff
+python files pass ruff check
+python formatter config files
+python helper modules
+python line-comment syntax and files for compare: {comments: true}
+Python manager tool asked only for sync (pdm, pipenv)
+Python manifests and lock files
+python manifests and locks
+python packaging files at the root
+python per-row polars calls
+Python project type-checked with ty (fixture)
+Python projects: activation, norms, python-level migrations, untyped-packages setting, python code entries (forms, lock readers, probe, prepare, modules, names, type service, write-deps, checks condor/env-example-py)
+python tool caches
+Python tool definition boilerplate
+Python tool pin and package stated twice
+Python version of rule-test environments
+python-multipart pack activation and import rename migration
+python/adal: deprecated/renamed package and its migration guide
+python/airflow capability: procedure 'dag test'
+python/airflow policy: confirm dag trigger
+python/airflow rule: airflow3
+python/airflow rule: ruff
+python/airflow: pack activation, norms and migrations
+python/anthropic rule: no budget tokens
+python/anthropic rule: no version header
+python/anthropic rule: stream long requests
+python/anthropic: pack activation, norms and migrations
+python/appdirs: deprecated/renamed package and its migration guide
+python/asyncpg rule: pool acquire ctx
+python/asyncpg: pack activation, norms and migrations
+python/attrs rule: banned api
+python/attrs: pack activation, norms and migrations
+python/aws-xray-sdk: deprecated/renamed package and its migration guide
+python/black rule: format
+python/black: pack activation, norms and migrations
+python/boto: deprecated/renamed package and its migration guide
+python/cassandra: service pack (Python code talks to the cassandra service)
+python/celery rule: bounded retries
+python/celery rule: enqueue on commit
+python/celery rule: new setting names
+python/celery rule: no model args
+python/celery rule: no pickle
+python/celery rule: no result get in task
+python/celery rule: no sqlalchemy model args
+python/celery: pack activation, norms and migrations
+python/clickhouse: service pack (Python code talks to the clickhouse service)
+python/cx-oracle: deprecated/renamed package and its migration guide
+python/dagster capability: procedure 'dg defs'
+python/dagster: pack activation, norms and migrations
+python/databricks-cli: deprecated/renamed package and its migration guide
+python/django catalogue: models the agent reuses
+python/django policy: migrate guard
+python/django rule: allowed hosts wildcard
+python/django rule: applied migrations
+python/django rule: async orm
+python/django rule: cors allow all
+python/django rule: csrf exempt
+python/django rule: mailers setting
+python/django rule: migration imports models
+python/django rule: migration reversible
+python/django rule: no atomic in async
+python/django rule: no deprecated api
+python/django rule: no index together
+python/django rule: no template unescape
+python/django rule: production settings
+python/django rule: queryset len
+python/django rule: ruff
+python/django rule: storages setting
+python/django rule: user model ref
+python/django/drf rule: no allowany write
+python/django/drf rule: no csrf exempt session auth
+python/django/drf rule: permission classes
+python/django/drf rule: serializer fields
+python/django/drf: pack activation, norms and migrations
+python/django/ninja rule: schema fields
+python/django/ninja: pack activation, norms and migrations
+python/django: pack activation, norms and migrations
+python/duckduckgo-search: deprecated/renamed package and its migration guide
+python/elasticsearch: service pack (Python code talks to the elasticsearch service)
+python/eventlet: deprecated/renamed package and its migration guide
+python/fastapi catalogue: routers the agent reuses
+python/fastapi rule: basic auth compare digest
+python/fastapi rule: bounded pagination
+python/fastapi rule: cors credentials wildcard
+python/fastapi rule: cors explicit origins
+python/fastapi rule: deprecated params
+python/fastapi rule: input extra forbid
+python/fastapi rule: no debug true
+python/fastapi rule: no httpexception in services
+python/fastapi rule: no on event
+python/fastapi rule: no raw request body
+python/fastapi rule: no secret fields in response
+python/fastapi rule: no session in background task
+python/fastapi rule: no testclient in async test
+python/fastapi rule: pagination default bound
+python/fastapi rule: ruff
+python/fastapi rule: set cookie flags
+python/fastapi rule: shared http client
+python/fastapi rule: testclient lifespan
+python/fastapi: pack activation, norms and migrations
+python/flake8 rule: lint
+python/flake8: pack activation, norms and migrations
+python/flask rule: no template string injection
+python/flask rule: ruff
+python/flask/sqlalchemy rule: no model query
+python/flask/sqlalchemy: pack activation, norms and migrations
+python/flask: pack activation, norms and migrations
+python/fuzzywuzzy: deprecated/renamed package and its migration guide
+python/google-adk capability: procedure 'adk eval'
+python/google-adk: pack activation, norms and migrations
+python/google-generativeai: deprecated/renamed package and its migration guide
+python/httpx: deprecated/renamed package and its migration guide
+python/huggingface capability: procedure 'hub inspect'
+python/huggingface policy: no huggingface cli command
+python/huggingface policy: no literal hf token
+python/huggingface rule: no huggingface cli
+python/huggingface rule: no pickle weights
+python/huggingface rule: no trust remote code
+python/huggingface: pack activation, norms and migrations
+python/influxdb: deprecated/renamed package and its migration guide
+python/isort rule: format
+python/isort: pack activation, norms and migrations
+python/jupyter capability: procedure 'run notebook'
+python/jupyter rule: no outputs
+python/jupyter: pack activation, norms and migrations
+python/kafka: service pack (Python code talks to the kafka service)
+python/langchain rule: banned api
+python/langchain rule: no dangerous flags
+python/langchain rule: safe load
+python/langchain: pack activation, norms and migrations
+python/library rule: all exports
+python/library rule: deprecation shim
+python/library rule: no logging config
+python/library rule: no python cap
+python/library rule: spdx license
+python/library: pack activation, norms and migrations
+python/litestar rule: no debug true
+python/litestar rule: sync to thread
+python/litestar: pack activation, norms and migrations
+python/llamaindex rule: banned api
+python/llamaindex: pack activation, norms and migrations
+python/localstack: service pack (Python code talks to the localstack service)
+python/loguru rule: no fstring with args
+python/loguru: pack activation, norms and migrations
+python/mariadb: service pack (Python code talks to the mariadb service)
+python/marshmallow: deprecated/renamed package and its migration guide
+python/mcp rule: dns rebinding protection
+python/mcp rule: no fastmcp
+python/mcp rule: no mcperror in tool
+python/mcp: pack activation, norms and migrations
+python/memcached: service pack (Python code talks to the memcached service)
+python/minio: service pack (Python code talks to the minio service)
+python/mongodb: service pack (Python code talks to the mongodb service)
+python/msgspec rule: typed decode
+python/msgspec: pack activation, norms and migrations
+python/mssql: service pack (Python code talks to the mssql service)
+python/mypy rule: typecheck
+python/mypy: pack activation, norms and migrations
+python/mysql: service pack (Python code talks to the mysql service)
+python/nats: service pack (Python code talks to the nats service)
+python/neo4j: service pack (Python code talks to the neo4j service)
+python/nose: deprecated/renamed package and its migration guide
+python/numpy rule: no allow pickle
+python/numpy rule: ruff
+python/numpy: pack activation, norms and migrations
+python/oauth2client: deprecated/renamed package and its migration guide
+python/opencensus: deprecated/renamed package and its migration guide
+python/opensearch: service pack (Python code talks to the opensearch service)
+python/opentelemetry rule: batch processor
+python/opentelemetry: pack activation, norms and migrations
+python/orjson rule: no orjson import
+python/orjson: pack activation, norms and migrations
+python/pandas rule: no chained assignment
+python/pandas rule: no chained inplace
+python/pandas rule: no deprecated inplace
+python/pandas rule: no object dtype check
+python/pandas rule: no removed freq aliases
+python/pandas rule: no row loops
+python/pandas-profiling: deprecated/renamed package and its migration guide
+python/pandas: pack activation, norms and migrations
+python/pandera rule: banned api
+python/pandera: pack activation, norms and migrations
+python/pdm ecosystem data: python.pm signal, dependency source, lock, environment lookup
+python/pdm/environment setup: environment
+python/pdm: pack activation, norms and migrations
+python/piccolo rule: no run sync in async
+python/piccolo: pack activation, norms and migrations
+python/pinecone-client: deprecated/renamed package and its migration guide
+python/pip ecosystem data: python.pm signal, dependency source, lock, environment lookup
+python/pip rule: pinned requirements
+python/pip: pack activation, norms and migrations
+python/pipenv ecosystem data: python.pm signal, dependency source, lock, environment lookup
+python/pipenv/environment setup: environment
+python/pipenv: pack activation, norms and migrations
+python/poetry ecosystem data: python.pm signal, dependency source, lock, environment lookup
+python/poetry/environment setup: environment
+python/poetry: pack activation, norms and migrations
+query in loop
+quoted model-id match
+raven pack activation and the move to sentry-sdk
+raw SQL import check
+raw sql string passed to execute()
+React components as Astro islands.
+React Server and Client Components in the App Router.
+read and recursive-grep commands steered to Serena
+reader fixture of path:line:message
+reader fixture of whole lines
+reader fixture with severity levels
+Reading an Expo project's SDK state and its SDK-versioned docs with Expo's agent CLI, and running the app, in Expo Go when it can.
+Reading how MongoDB runs a query (its plan, the index used, keys and documents examined) with explain.
+reason of the shipit guard
+redirect() and permanentRedirect() are not given a URL taken straight from the request (searchParams, formData.get(), a ?next= / callbackUrl value) without a check: anyone can link to your site with ?
+redirect(), permanentRedirect(), notFound(), forbidden() and unauthorized() from next/navigation are not called in a try block whose catch does not call unstable_rethrow(error): they throw, and the ca
+redis client created in a request handler
+redis KEYS call
+redis pack activation, norms, aioredis and redis-py 8 migrations
+regexes of generated OpenAPI code
+registry URL of the new-deps check
+registry URL override for tests
+relationship without explicit loading strategy
+relationship(backref=)
+release cooldown
+release cooldown duration
+release ecosystem facts/signals
+release pack: activation — Releases whose changelog and versions are written by release tooling (Changesets, release-please, semantic-release, towncrier, git-cliff).
+release policy no-hand-changelog: CHANGELOG.md is written by the release tooling, never by hand: add a changeset, a news fragment or a conventional commit instead.
+release role changesets: Changesets' change files: .changeset/*.md where .changeset/config.json is
+release role towncrier-fragments: towncrier's news fragments: [tool.towncrier] directory
+release rule changeset-present: With Changesets, a change to a package whose package.json is not \"private\": true adds a .changeset/*.md; with towncrier…
+release rule no-hand-version: A changed package.json version or pyproject.toml [project] version, which the release tooling sets; revert it unless the change is the…
+RemovalPolicy.DESTROY and autoDeleteObjects: true in a Bucket's props: they let cdk destroy (or a replacement) delete the data; keep them to throwaway stacks.
+removed Kubernetes APIs
+removed Kubernetes APIs table
+repository committing its session
+request input (what a handler reads from the caller)
+request input of a Node handler
+request input of a Python web handler
+request input of a web handler
+request-input util
+requirements file globs
+requirements*.txt written in a uv project
+result-rewriting pytest hooks
+revalidateTag takes a cacheLife profile (revalidateTag(tag, "max")); use updateTag(tag) in Server Actions for read-your-writes.
+role e2e-tests: end-to-end tests
+role esm-modules: ES module files
+role fixture of every file
+role generated-clients: generated API and database clients
+role id of every file fixture
+role js-formatter-configs: JavaScript formatters' configs at the root
+role js-packaging-files: npm packaging files at the root: the manifest, lock files, workspace and package-manager configs
+role js-test-files: JavaScript and TypeScript test files whose deletion fails the check
+role js-test-setup: JS/TS test runners' setup files by their usual names (vitest setupFiles, jest setupFilesAfterEach, bun preload)
+role js-tool-caches: caches of JavaScript test and lint runs
+role js-type-environment: npm manifests, lock files and tsconfig files: what TypeScript resolves types from
+role names no file
+role node-modules: installed npm packages
+role prisma-migration-sql: Prisma migrations' SQL: each migration directory's migration.sql
+role prisma-migrations: Prisma migrations
+role ts-helpers: TypeScript and JavaScript helper modules: the helpers of the directory they sit in and of every directory below it
+role ts-tests: TypeScript and JavaScript test files
+role typeorm-datasource: the TypeORM data source file
+roles condor does not scan
+ros2 capability ros2-inspect-running: Launching a ROS 2 system in the background, reading its output, and inspecting its nodes, topics and QoS.
+ros2 pack: activation — ROS 2 packages, nodes and launch files.
+route handler decorators
+route handler decorators (Python web frameworks)
+ruff added as dev dependency
+ruff and ty codes for silently wrong code
+ruff as a tool: ops, served ops, codes, config, audit, provision, server
+ruff banned-api rule shape
+ruff codes enforced in pytest code
+ruff codes enforced in python code
+ruff codes switched on by a framework pack
+ruff config file names
+ruff json lint operation
+ruff's default rule selection
+rule fixture running a shell action
+rule fixture running a tool op
+rule fixture running one shell command
+rule granularity for one intent across linters
+rule id of the gg rules
+rule ids named in comments
+rule test case of one file
+rule test cases for non-Python scopes
+rule test cases that put other file kinds into one placeholder file
+rule typescript/biome-a11y: Biome's accessibility checks hold in JSX and in Vue, Svelte, Astro and HTML templates: fix what Biome says.
+rule typescript/biome-checks: The Biome checks switched on report as errors: fix what Biome says.
+rule typescript/biome-secrets: No secret (an API key, a token, a private key) written in source code: Biome's noSecrets reports it.
+rule typescript/bounded-retry: A retry loop (while (true) or for (;;) around a try that exits on success) gives up after a maximum number of attempts, so a permanently failing…
+rule typescript/config-ratchet: Biome, tsconfig and package.json test scripts are not loosened (rules lowered or turned off, strict flags removed, paths excluded,…
+rule typescript/cors-credentials-wildcard: CORS with credentials true names its allowed origins. origin "*" is refused by browsers with credentials; origin true, or a function that returns…
+rule typescript/env-example: A key of a Zod env schema (t3-env createEnv, or z.object(...) parsed from process.env) in a changed file is listed in the .env template next to it…
+rule typescript/eslint-checks: The ESLint checks switched on report as errors: fix what ESLint says.
+rule typescript/lockfile-updated: A package.json whose dependencies, devDependencies, optionalDependencies or peerDependencies (the sections the ecosystem data reads) changed comes…
+rule typescript/log-pii: A log call (console, logger) does not write passwords, tokens, secrets, API keys, cookies, Authorization headers, card numbers or whole request…
+rule typescript/max-params: A function takes at most four parameters: with more, call sites pass positional values that are easy to swap and hard to read. Group the related…
+rule typescript/money-intl-format: An amount is formatted by gluing toFixed(…) to a currency symbol or code: the symbol's position, the decimal and grouping separators and the number…
+rule typescript/money-no-float: A money value (a price, amount, total, tax, fee or cost) is parsed with parseFloat / Number() or multiplied by a decimal factor: binary floating…
+rule typescript/no-barrel-files: A folder inside src/ has no index file that re-exports everything (export * from): barrels load every module for one import, slow tests and bundlers…
+rule typescript/no-blind-throws: An assertion that code throws names what it expects (toThrow(NotFound), toThrow(/missing/), assert.throws(fn, NotFound)): a bare toThrow(),…
+rule typescript/no-commented-out-code: No commented-out code: version control keeps old code, and a commented line rots unseen. Delete it, or restore it as live code; explain a choice in…
+rule typescript/no-deprecated: No use of a declaration marked @deprecated (the project's, a library's, @types/node's): a call, construction, property, type or import TypeScript…
+rule typescript/no-double-assertion: No double type assertions (x as unknown as T). Parse with a schema or narrow with a type guard.
+rule typescript/no-dynamic-regexp: A RegExp built from a non-literal pattern (new RegExp(input), RegExp(`^${p}`)) escapes it (RegExp.escape() where the runtime has it, ES2025 / Node…
+rule typescript/no-eval: No eval(). Parse data with JSON.parse or a schema; never run strings as code.
+rule typescript/no-explicit-any: No explicit any. Use unknown with narrowing, or a Zod schema.
+rule typescript/no-focused-tests: No focused tests (.only). They silently turn every other test into a pass.
+rule typescript/no-hardcoded-session-secret: No string literal as a signing secret (express-session, cookie-parser, better-auth, hono/jwt, jsonwebtoken sign/verify, @fastify/cookie,…
+rule typescript/no-html-sinks: No HTML built from a value written into the DOM (XSS): no innerHTML or outerHTML assigned anything but a constant string, and no insertAdjacentHTML,…
+rule typescript/no-ignore-deprecations: No "ignoreDeprecations" in tsconfig files. TypeScript 7 removes the options it silences; migrate them instead.
+rule typescript/no-insecure-random: Math.random() is predictable, so it never produces a token, secret, nonce, salt, password, API key, session id or verification code: use…
+rule typescript/no-localhost-in-src: Application code does not hard-code a localhost URL (http://localhost:3000, http://127.0.0.1:8000, redis://localhost:6379), not even as a fallback…
+rule typescript/no-nested-ternary: A ternary does not hold another ternary in its branches (JSX included): chained conditions are hard to read and easy to get wrong. Use if/else or…
+rule typescript/no-network-opt-out: Tests are not let back onto the network: no new nock.enableNetConnect() or nock.restore() in tests. A test that needs a remote service mocks it…
+rule typescript/no-network-setup: The tests' no-network setup file keeps its nock.disableNetConnect(): without it every test may reach the network again. A test that needs a remote…
+rule typescript/no-new-suppressions: No new suppression comments (biome-ignore, eslint-disable and oxlint-disable in any form, deno-lint-ignore, prettier-ignore, @ts-expect-error) or…
+rule typescript/no-non-null-assertion: No non-null assertions (x!). Check for null, use optional chaining, or narrow the type.
+rule typescript/no-object-literal-assertion: No type assertion on an object or array literal ({ … } as T, [x] as T[]); it hides missing and misspelled fields. Annotate the variable, use…
+rule typescript/no-removed-ts-options: No tsconfig option TypeScript 6 deprecates and 7 removes: target es3/es5, downlevelIteration, moduleResolution node/node10/classic (use bundler or…
+rule typescript/no-stub: No stub left behind. A throw of "Not implemented" (or "TODO", "unimplemented"), or a named function or method with an empty body, is a stub;…
+rule typescript/no-swallowed-catch: A catch block rethrows or uses the error it caught; .catch(() => {}) is not allowed either. Handle the error, log it, or let it propagate.
+rule typescript/no-test-setup-opt-out: Test commands in CI and scripts do not switch off what makes hidden test problems fail: the random order (vitest --sequence.shuffle=false, jest or…
+rule typescript/no-test-sleep: A test does not wait a fixed time (await new Promise((r) => setTimeout(r, 500)), await setTimeout(500) from node:timers/promises, Bun.sleep(500)):…
+rule typescript/no-ts-ignore: No @ts-ignore. Fix the type, or use @ts-expect-error with a reason.
+rule typescript/no-ts-nocheck: No @ts-nocheck. It turns off type checking for the whole file.
+rule typescript/no-unchecked-json: The result of JSON.parse() or a fetch Response's .json() is not asserted (as T) or annotated (const x: T =) to a type it was never checked against:…
+rule typescript/node-version-file: The root .nvmrc / .node-version is a Node version (not an alias like lts/*) that satisfies package.json engines.node and devEngines.runtime (name…
+rule typescript/openapi/no-generated-edits: Generated client files (their header names openapi-typescript, orval or @hey-api/openapi-ts) change only with the OpenAPI document or the generator…
+rule typescript/openapi/regenerate: A change to a tracked OpenAPI document comes with the regenerated client (a file whose header names openapi-typescript, orval or…
+rule typescript/opentelemetry/init-before-imports: A file that imports @opentelemetry/sdk-node does not also import a library the Node auto-instrumentations patch (express, fastify, koa, http, pg,…
+rule typescript/opentelemetry/semconv-stable-keys: span.setAttribute(s) uses the stable semantic convention keys, not the old ones: http.request.method (not http.method), http.response.status_code…
+rule typescript/oxlint-checks: The oxlint checks switched on report as errors: fix what oxlint says.
+rule typescript/oxlint/lint: oxlint passes on the added lines with its type-aware rules and no warning (oxlint --type-aware --deny-warnings); without oxlint-tsgolint installed…
+rule typescript/playwright/axe: When @axe-core/playwright is a dependency, at least one end-to-end test scans pages with AxeBuilder.
+rule typescript/playwright/locators: Use locators (getByRole, getByLabel, locator()), not element handles or waitForSelector/waitForNavigation.
+rule typescript/playwright/no-conditional-expect: Assertions in an end-to-end test run on every path: no expect() only in a catch block, a .catch() callback or one branch of an if (if (await…
+rule typescript/playwright/no-fewer-expects: Assertions are not removed from end-to-end tests.
+rule typescript/playwright/no-new-skip: End-to-end tests are not skipped, marked fixme or fail, or focused.
+rule typescript/playwright/no-tautological-expect: Assertions in end-to-end tests test something. No expect() on a literal, such as expect(true).toBe(true).
+rule typescript/playwright/no-wait-for-timeout: No fixed waits (waitForTimeout). Wait for a condition with a web-first assertion or waitForURL.
+rule typescript/playwright/run: End-to-end tests pass.
+rule typescript/playwright/web-first-assertions: Assert on the locator with a web-first matcher, which retries until it holds (await expect(locator).toBeVisible(), .toHaveText(), .toBeChecked(),…
+rule typescript/pnpm/allow-builds: No new build approvals in pnpm-workspace.yaml: no allowBuilds entry set to true (pnpm 11) or onlyBuiltDependencies entry (pnpm 10) is added,…
+rule typescript/pnpm/catalog: A dependency added or changed in a package.json whose name is in the pnpm catalog (catalog or catalogs in pnpm-workspace.yaml) uses catalog: (or…
+rule typescript/pnpm/lock-sync: pnpm-lock.yaml matches the package.json files; a stale lock is updated with pnpm install --lockfile-only --ignore-scripts (checked with pnpm install…
+rule typescript/pnpm/no-removed-settings: No pnpm-workspace.yaml settings removed in pnpm 11: onlyBuiltDependencies, neverBuiltDependencies, ignoredBuiltDependencies, ignoreDepScripts (use…
+rule typescript/pnpm/overrides: Each overrides entry added or changed in pnpm-workspace.yaml is reported once, so Claude says why (a security fix, an incompatible transitive…
+rule typescript/pnpm/release-age: pnpm installs only versions published at least 3 days ago (pnpm-workspace.yaml minimumReleaseAge, in minutes, 4320 or more; read by pnpm 10.16 and…
+rule typescript/pnpm/settings-location: pnpm settings are in pnpm-workspace.yaml: no pnpm field in package.json, and no pnpm settings in .npmrc (it keeps registry and auth only); pnpm 11…
+rule typescript/pnpm/workspace-protocol: A dependency on a package of the pnpm workspace (pnpm-workspace.yaml packages) uses the workspace: protocol; since pnpm 9 a plain version range can…
+rule typescript/postmessage-origin: window.postMessage is never sent to targetOrigin \"*\": the message reaches whatever page the frame has navigated to. Name the receiver's origin.
+rule typescript/prettier/format: Files are formatted with the project's Prettier (prettier --check; a changed file is written with prettier --write).
+rule typescript/prisma/applied-migrations: Prisma migrations already on the default branch (file role @prisma-migrations) are not modified or deleted; prisma migrate checksums applied ones,…
+rule typescript/prisma/client-generator: The Prisma schema uses the prisma-client generator (Prisma 7), not prisma-client-js.
+rule typescript/prisma/destructive-migration: A new Prisma migration does not drop a column or table (a SQLite table redefinition that leaves columns out included) unless the user approved that…
+rule typescript/prisma/generated-client-import: Import the Prisma client from the generator output path, not @prisma/client.
+rule typescript/prisma/generator-output: A prisma-client generator block sets output (output = \"../src/generated/prisma\"): the generator writes no client into node_modules, and the code…
+rule typescript/prisma/migration-lint: New migrations do not break the running app during a deploy (no column or table renames, type changes, new required columns or DROP DATABASE);…
+rule typescript/prisma/migration-present: Schema changes come with a migration (not in a db push workflow - no prisma/migrations and a package.json script running prisma db push).
+rule typescript/prisma/no-float-money: A Prisma model field holding money (named price, amount, total, subtotal, tax, fee, balance or cost) is not a Float: a double cannot store most…
+rule typescript/prisma/no-metrics-preview: No \"metrics\" in previewFeatures: Prisma 7 removed the metrics feature. Read pool metrics from the driver adapter's pool, or count queries with a…
+rule typescript/prisma/no-middleware: No Prisma middleware ($use). Use Client Extensions.
+rule typescript/prisma/no-network-in-transaction: An interactive transaction callback ($transaction(async (tx) => ...)) makes no HTTP calls: the global fetch / $fetch, or a function or method of…
+rule typescript/prisma/no-query-in-loop: A Prisma query whose result type is PrismaPromise (findMany, count, aggregate, groupBy, the *Many methods) is not awaited inside a loop body (for,…
+rule typescript/prisma/no-raw-input-data: A Prisma create / update / upsert writes the request body as it came (data: await req.json(), data: req.body, data: Object.fromEntries(formData), or…
+rule typescript/prisma/no-raw-interpolation: No Prisma.raw() built from a template with ${} or a concatenation, directly or through a variable declared from one in the same function or module;…
+rule typescript/prisma/no-raw-unsafe: No $queryRawUnsafe / $executeRawUnsafe. Use the tagged $queryRaw`...` form, which binds parameters.
+rule typescript/prisma/no-unscoped-bulk-write: A Prisma deleteMany() / updateMany() without a where: it deletes or rewrites the whole table (seeds and test resets do it on purpose).
+rule typescript/prisma/ownership-scope: A Prisma findUnique / findFirst / update / delete selects a record by an id taken from the request (route params, searchParams, form data) without…
+rule typescript/prisma/validate: The Prisma schema is valid.
+rule typescript/pulumi/component-register-outputs: A ComponentResource's constructor ends with this.registerOutputs({ ... }) (an empty object when it exports nothing): without it the component never…
+rule typescript/pulumi/no-output-in-string: An Output<T> is not put in a template literal or concatenated with a string: it is a promise-like value, so the text gets \"Calling [toString] on an…
+rule typescript/pulumi/no-resource-in-apply: No resource created inside an .apply() callback: preview cannot see it, it may never be created when the value is unknown, and its dependencies are…
+rule typescript/pulumi/protect-ratchet: A changed file keeps its protect: true resource options (their count does not decrease): removing protection is the step before deleting a resource;…
+rule typescript/react-router/route-types: Route modules type their exports with the generated Route types (Route.LoaderArgs, Route.ActionArgs, Route.MetaArgs, ... from ./+types/<route>), not…
+rule typescript/react/act-from-react: act comes from react, not react-dom/test-utils (deprecated in React 19).
+rule typescript/react/biome: The Biome checks switched on in react code report as errors: fix what Biome says.
+rule typescript/react/image-size: An <img> without width and height attributes shifts the layout when it loads (CLS). Give it its intrinsic width and height; CSS can still scale it.
+rule typescript/react/lazy-state-init: useState(compute()) runs compute() on every render and throws the result away after the first: pass the function, useState(() => compute()), when…
+rule typescript/react/no-context-provider: In React 19 a context is rendered as its own provider, <ThemeContext value={theme}>, not <ThemeContext.Provider value={theme}> (to be deprecated).
+rule typescript/react/no-create-react-app: No new react-scripts (Create React App) dependency: CRA is deprecated and unmaintained. Start a React app with a framework (Next.js, React Router)…
+rule typescript/react/no-dangerous-html: No dangerouslySetInnerHTML. Render text as children, or a sanitizing Markdown component.
+rule typescript/react/no-effect-notify-parent: An effect whose only job is to call a parent's callback (onChange(value)) runs a render late and can loop. Call the callback in the event handler…
+rule typescript/react/no-fetch-in-effect: An effect that fetches and then sets state needs a cleanup: without an AbortController or an ignore flag set in the returned cleanup, a slow earlier…
+rule typescript/react/no-forward-ref: No forwardRef. In React 19, ref is a regular prop.
+rule typescript/react/no-leaked-render: No {items.length && <X />} in JSX: when the length is 0, React renders the 0 (and React Native crashes on it). Compare instead: {items.length > 0 &&…
+rule typescript/react/no-locale-dependent-render: toLocaleString(), toLocaleDateString() and toLocaleTimeString() without a locale, or a date without a timeZone option, format differently on the…
+rule typescript/react/no-manual-memo-with-compiler: The project compiles components with React Compiler, which memoizes them itself: new useMemo, useCallback and memo() only add noise. Leave them out,…
+rule typescript/react/no-manual-start-view-transition: A file using React's <ViewTransition> does not call document.startViewTransition() itself: React starts the transition for updates in…
+rule typescript/react/no-prop-types: No propTypes or defaultProps assignments. React 19 ignores them on function components; use types and default parameters.
+rule typescript/react/oxlint: The oxlint checks switched on in react code report as errors: fix what oxlint says.
+rule typescript/react/passive-listeners: A touchstart, touchmove or wheel listener that does not call preventDefault() is registered with { passive: true }, so the browser can scroll…
+rule typescript/react/react-hook-form/watch-all: Watch named fields (useWatch({ control, name: \"email\" }) or watch(\"email\")), not watch() with no argument: it subscribes to the whole form, so…
+rule typescript/react/use-action-state: Form action state comes from useActionState in react, not useFormState from react-dom.
+rule typescript/react/use-sync-external-store: An effect that subscribes to a browser value (window resize, online/offline, storage, visibilitychange, a matchMedia change) and copies it into…
+rule typescript/react/view-transition-reduced-motion: A project animating with React's <ViewTransition> has a prefers-reduced-motion rule for its ::view-transition-* animations in its CSS (@media…
+rule typescript/react/zustand/stable-selector: A zustand store hook's selector does not return a new object or array literal (useStore((s) => ({ a: s.a })), (s) => [s.a, s.b]): zustand 5 compares…
+rule typescript/redis/no-keys: No KEYS command on a Redis client (client.keys(pattern) / client.KEYS(…)): it walks the whole keyspace in O(N) and blocks the server; iterate with…
+rule typescript/request/no-request-import: No new import of request, request-promise or request-promise-native: request is deprecated and 2.88.2 has an SSRF advisory with no fix…
+rule typescript/resend/check-error: The result of resend.emails.send(…) / resend.batch.send(…) is used (const { data, error } = await …, then error handled), not discarded: Resend…
+rule typescript/resend/no-batch-attachments: resend.batch.send() takes no attachments and no scheduledAt: send those emails one by one with resend.emails.send().
+rule typescript/resend/server-only: A 'use client' module does not import resend: the Resend API refuses browser requests (no CORS) and the API key would ship in the bundle. Send from…
+rule typescript/silent-errors: No code that runs but computes something other than it says or hides an error: fix what the linter or type checker reports, scratch files included.
+rule typescript/snapshot-stale: Output-producing code changed but its snapshots did not: a source file whose added lines hold a string literal in an expression or an object literal…
+rule typescript/solid/biome: The Biome checks switched on in solid code report as errors: fix what Biome says.
+rule typescript/storybook/consolidated-deps: package.json does not depend on the packages Storybook 9 folded into storybook (@storybook/test, addon-actions, addon-viewport, addon-essentials,…
+rule typescript/storybook/consolidated-imports: No imports from the packages Storybook 9 folded into storybook (@storybook/test, addon-actions, addon-viewport, addon-essentials,…
+rule typescript/stripe/api-idempotency-key: A Stripe call that moves money (paymentIntents, charges, refunds, transfers, payouts or subscriptions .create) passes request options with an…
+rule typescript/stripe/no-charges-api: New payments go through PaymentIntents (stripe.paymentIntents.create) or Checkout Sessions, not the legacy Charges API (stripe.charges.create),…
+rule typescript/stripe/no-client-price: The amount or unit_amount given to a Stripe create or update call comes from the request (its JSON or form body, its query): a client can then pay…
+rule typescript/stripe/no-created-ordering: A Stripe event's created timestamp is not compared to order or deduplicate events: Stripe does not deliver events in order, and created has a…
+rule typescript/stripe/no-payment-method-types: Stripe calls do not pass payment_method_types (except card_present / interac_present for Terminal): leave it out so the payment methods enabled in…
+rule typescript/stripe/webhook-idempotent: A Stripe webhook handler that verifies the event with webhooks.constructEvent / constructEventAsync never reads the event's id: Stripe delivers an…
+rule typescript/stripe/webhook-raw-body: The payload given to stripe.webhooks.constructEvent / constructEventAsync is the raw request body (text or Buffer), not JSON.stringify(…), await…
+rule typescript/stripe/webhook-verify-signature: A Stripe event is not taken from the parsed request body (await req.json(), req.body or JSON.parse(…) typed as Stripe.Event): anyone can post a…
+rule typescript/svelte/biome: The Biome checks switched on in svelte code report as errors: fix what Biome says.
+rule typescript/svelte/kit/external-redirect: SvelteKit 3: redirect() to a literal http(s):// URL passes a third argument ({ external: true } or an allowlist of origins); without it SvelteKit 3…
+rule typescript/svelte/kit/load-returns-serializable: A server load (+page.server.ts, +layout.server.ts) returns data devalue can serialize: no functions and no class instances (Date, Map, Set, URL,…
+rule typescript/svelte/kit/no-app-stores: No imports of $app/stores (deprecated since SvelteKit 2.12, removed in 3): use page, navigating and updated from $app/state.
+rule typescript/svelte/kit/no-csrf-off: The SvelteKit config (svelte.config, or the sveltekit() Vite plugin options in vite.config from SvelteKit 3) does not turn off SvelteKit's CSRF…
+rule typescript/svelte/kit/no-env-modules: No imports of $env/static/private, $env/static/public, $env/dynamic/private or $env/dynamic/public on SvelteKit 3 (deprecated): import from…
+rule typescript/svelte/kit/no-module-state-from-request: Server code does not keep per-request data (cookies, locals, the user, the session) in a module-level variable: a server module is shared by every…
+rule typescript/svelte/kit/no-shared-module-state: A shared module (src/lib) does not export mutable module-level state (export let, or a $state object) that components write per user: on the server…
+rule typescript/svelte/no-at-html: No {@html ...} in .svelte files; it renders unescaped HTML (XSS). Render the content as text, or sanitise it in one component.
+rule typescript/svelte/runes-only: Svelte components use runes, not legacy syntax that silently switches the component to legacy mode: no export let ($props()), $: ($derived /…
+rule typescript/t3-env/biome: The Biome checks switched on in t3-env code report as errors: fix what Biome says.
+rule typescript/t3-env/oxlint: The oxlint checks switched on in t3-env code report as errors: fix what oxlint says.
+rule typescript/tailwind/apply-reference: A .vue, .svelte or .astro file, or a CSS module, that uses @apply also has @reference (or @import \"tailwindcss\"): Tailwind 4 builds these…
+rule typescript/tailwind/config-referenced: A tailwind.config.js, .ts, .mjs or .cjs at the root is loaded by a CSS file with @config: Tailwind 4 ignores it otherwise, without a word. Add…
+rule typescript/tailwind/no-double-wrapped-color: A CSS variable that already holds a full color (--primary: hsl(220 90% 56%) or oklch(...)) is used as var(--primary), not wrapped again in…
+rule typescript/tailwind/no-removed-utilities: No Tailwind 3 utilities removed in v4, which generate nothing: *-opacity-N (bg-black/50), flex-shrink-* and flex-grow-* (shrink-*, grow-*),…
+rule typescript/tailwind/no-tailwind-directives: Tailwind CSS 4 is loaded with @import \"tailwindcss\", not the v3 directives @tailwind base, @tailwind components and @tailwind utilities.
+rule typescript/tailwind/plugin-directive: A Tailwind CSS 4 plugin (@tailwindcss/typography, @tailwindcss/forms, daisyui, ...) is loaded in the CSS with @plugin \"<name>\", not with @import…
+rule typescript/temporal/workflow-determinism: A workflow file (one with a value import of @temporalio/workflow) imports no Node built-in (fs, path, os, crypto, http, https, net, tls, dns,…
+rule typescript/testing-library/eslint: The ESLint checks switched on in testing-library code report as errors: fix what ESLint says.
+rule typescript/testing-library/no-container-queries: A test queries what the user sees through screen (getByRole, getByLabelText, getByText), not render()'s container with querySelector /…
+rule typescript/testing-library/no-empty-wait-for: waitFor() is given an assertion to retry (await waitFor(() => expect(...).toBe(...))), not an empty callback, which passes at once and only waits a…
+rule typescript/testing-library/no-hooks-lib: No imports from @testing-library/react-hooks (React 16 and 17 only); renderHook comes from @testing-library/react.
+rule typescript/testing-library/no-manual-cleanup: Tests do not import or call Testing Library's cleanup(): it runs after each test on its own with Jest and Vitest globals (Vitest without globals:…
+rule typescript/throws-single-statement: The function an assertion expects to throw holds only the call expected to throw (expect(() => parse(\"\")).toThrow(…), assert.throws(() =>…
+rule typescript/timing-safe-compare: A signature, HMAC, digest, token, secret or API key is compared in constant time, not with === or !==, which stops at the first differing character…
+rule typescript/trpc/input-validate: A procedure's .input() validates. No .input(z.any()), .input(z.unknown()), .input(z.custom<T>()) without a check, .input(z.record(..., z.any())) or…
+rule typescript/trpc/trpc-error: A procedure resolver (the function passed to .query(), .mutation() or .subscription(), in a file importing @trpc/server or taking tRPC's { ctx,…
+rule typescript/ts-expect-error-reason: Every @ts-expect-error says why, after the directive.
+rule typescript/tsc: The tsc checks switched on report as errors: fix what tsc says.
+rule typescript/turbo/biome: The Biome checks switched on in turbo code report as errors: fix what Biome says.
+rule typescript/turbo/no-env-loose: turbo.json keeps the strict env mode (no \"envMode\": \"loose\"): in loose mode tasks see every variable and the cache ignores the undeclared ones.
+rule typescript/turbo/tasks-key: turbo.json declares its tasks under tasks; Turborepo 2 rejects the old pipeline key.
+rule typescript/typecheck: The project passes tsc.
+rule typescript/typeorm/migration-present: Entity changes come with a migration: once the migrations have run on the local database, TypeORM's migration:generate --check finds no schema change.
+rule typescript/typeorm/no-qb-where-interpolation: No TypeORM query builder where / andWhere / orWhere / having / andHaving / orHaving / orderBy / addOrderBy whose condition is a template with ${}, a…
+rule typescript/typeorm/no-query-in-loop: A TypeORM Repository or EntityManager call (find, findOne, findOneBy, count, save, update, delete, query, …) is not awaited inside a loop body (for,…
+rule typescript/typeorm/no-raw-query-interpolation: No TypeORM .query() (DataSource, EntityManager, QueryRunner, Repository) whose SQL is a template with ${}, a concatenation or a variable declared…
+rule typescript/typeorm/no-synchronize: No literal synchronize: true or dropSchema: true in new DataSource({...}), TypeOrmModule.forRoot({...}) or the object a TypeOrmModule.forRootAsync…
+rule typescript/typeorm/synchronize-expression: synchronize or dropSchema set from an expression in new DataSource({...}), TypeOrmModule.forRoot({...}) or a forRootAsync useFactory result is on…
+rule typescript/upstash-ratelimit/check-limit: The result of ratelimit.limit(id) is used and its success checked, not discarded: limit() never throws, so a bare call (awaited or not) rate-limits…
+rule typescript/vite/no-define-process-env: define in vite.config.* does not inline the whole process.env (\"process.env\": process.env or JSON.stringify(process.env)): every server variable,…
+rule typescript/vite/no-open-dev-host: No server.allowedHosts: true or preview.allowedHosts: true in vite.config.*; it lets any site reach the dev server through DNS rebinding. List the…
+rule typescript/vite/no-public-secret-env-file: No VITE_ variable named as a secret (SECRET, PRIVATE, PASSWORD, SERVICE_ROLE, DATABASE_URL) in .env files; Vite inlines VITE_ variables into the…
+rule typescript/vite/no-public-secret-env: Secrets are never VITE_ variables, which Vite inlines into the client bundle (import.meta.env.VITE_… named with SECRET, PRIVATE, PASSWORD,…
+rule typescript/vitest/no-conditional-expect: Assertions run on every path of a test: no expect() only in a catch block, a .catch() callback or one branch of an if, where the test passes without…
+rule typescript/vitest/no-exit-zero: Test, setup and mock files never call process.exit(0): the run reports success whatever the tests did.
+rule typescript/vitest/no-fewer-expects: Assertions are not removed from tests.
+rule typescript/vitest/no-jest-api: A Vitest test uses vi (vi.fn(), vi.mock(), vi.spyOn(), vi.useFakeTimers()), not the jest object, which Vitest does not define.
+rule typescript/vitest/no-matcher-override: expect.extend does not redefine a built-in matcher (toBe, toEqual, toStrictEqual, toMatchObject, toThrow, …): every assertion using it would then…
+rule typescript/vitest/no-mock-increase: A test file may not gain mocks: vi.mock, vi.doMock, vi.spyOn, vi.fn, also through an import alias (import { vi as v }); test through the real code…
+rule typescript/vitest/no-new-skip: Tests are not skipped, made conditional, left as todo or focused with .only.
+rule typescript/vitest/no-shuffle-opt-out: Test suites do not opt out of the random test order ({ shuffle: false } on a describe or test): a test that only passes in one order shares state…
+rule typescript/vitest/no-tautological-expect: Assertions test something. No expect() on a literal, such as expect(true).toBe(true).
+rule typescript/vitest/no-test-env-branch: Application code does not branch on whether it runs under Vitest.
+rule typescript/vitest/no-workspace-file: No vitest.workspace file. Vitest 4 ignores it silently; declare test.projects in vitest.config instead.
+rule typescript/vitest/run: Tests pass.
+rule typescript/vitest/setup-ratchet: Vitest's config keeps what makes hidden test problems fail: a changed config may not drop the no-network setup file from test.setupFiles or turn off…
+rule typescript/vue/biome: The Biome checks switched on in vue code report as errors: fix what Biome says.
+rule typescript/vue/no-v-html: No v-html or :innerHTML in .vue files; they render unescaped HTML (XSS). Render text with {{ }}, or sanitise in one dedicated component.
+rule typescript/vue/no-vue2-template-syntax: No Vue 2 template syntax, which Vue 3 compiles without a word and ignores: the .sync modifier (v-model:prop), slot-scope (v-slot / #name), the…
+rule typescript/vue/nuxt/no-process-flags: In .vue files, use import.meta.client, .server, .browser and .dev, not process.client, process.server, process.browser or process.dev (deprecated in…
+rule typescript/vue/nuxt/no-public-secret: runtimeConfig.public is sent to the browser; no key there names a secret, private key, password, credential, token, API key, access key, service…
+rule typescript/vue/nuxt/no-shared-module-state: No ref(), reactive(), shallowRef() or shallowReactive() at module level in composables/ or utils/: on the server it is shared by every request (one…
+rule typescript/vue/nuxt/server-validate: Nuxt server handlers read input with readValidatedBody, getValidatedQuery or getValidatedRouterParams and a schema, or pass the read straight to a…
+rule typescript/vue/pinia/store-to-refs: State and getters destructured from a Pinia store go through storeToRefs(); a plain destructure copies the values and loses reactivity (actions may…
+rule typescript/vue/typecheck: The project passes vue-tsc, which type-checks .vue files (vue-tsc --build for a tsconfig with references). Skipped until nuxt prepare has written…
+rule typescript/xmldom/no-xmldom-import: No new import of xmldom: 0.6.0 and older have 16 advisories with no fixed xmldom release (GHSA-crh6-fp67-6883 and others); the project publishes as…
+rule typescript/yarn/lock-sync: yarn.lock matches the package.json files; a stale lock is updated with yarn install --mode=update-lockfile, Yarn 3 and later (checked with yarn…
+rule typescript/yarn/release-age: Yarn installs only versions published at least 3 days ago (.yarnrc.yml npmMinimalAgeGate, in minutes, 4320 or more, or a duration such as 3d from…
+rule typescript/yarn/scripts-ratchet: Install scripts stay a decision of the user: .yarnrc.yml enableScripts is not turned on (Yarn 4 defaults it to false), and no package.json…
+rule typescript/zod/error-param: Zod 4 custom messages use the single error parameter ({ error }), not message, required_error, invalid_type_error or errorMap.
+rule typescript/zod/function-input-output: Zod 4 function schemas take their arguments and result in one call, z.function({ input: [z.string()], output: z.number() }), then .implement(fn);…
+rule typescript/zod/no-coerce-boolean: No z.coerce.boolean(): it applies Boolean(), so every non-empty string, \"false\" and \"0\" included, parses as true (an env var or a query flag set…
+rule typescript/zod/no-deep-partial: Zod 4 has no .deepPartial(). Make the nested fields optional where they are declared, or apply .partial() to each nested object schema.
+rule typescript/zod/no-loose-request-schema: A Zod schema that parses request input (a JSON or form body, search params) keeps unknown keys (.passthrough(), z.looseObject() or .catchall(…)):…
+rule typescript/zod/record-key-value: Zod 4's z.record() takes the key schema and the value schema, z.record(z.string(), z.number()); the one-argument form is gone. Use z.partialRecord()…
+rule typescript/zod/v4-string-formats: Zod 4 string formats are top-level (z.email(), z.uuid(), z.iso.datetime()), not z.string().email().
+rule: change keeps the project's import-linter contracts (extension import-linter)
+rules about pydantic-settings classes
+Running Inngest functions on the local dev server, sending them events and reading their runs, steps and outputs.
+Running Mastra agents and workflows locally, through the dev server's API and Studio or a short script, and reading their results.
+rust pack: activation — Rust crates and Cargo workspaces.
+safety command model aws
+safety command model doctl
+safety command model fly
+safety command model gcloud
+safety command model railway
+safety command model redis-cli
+safety pack: activation — Protects secrets, git history and the machine from destructive commands.
+safety policy cdk-destructive: cdk deploy --require-approval never (deploys IAM and security changes unreviewed) and cdk destroy (deletes stacks) need confirmation.
+safety policy chmod-777: No world-writable permissions (chmod 777, 0777, a+rwx, ugo+rwx, =rwx) and no recursive chown of /, ~ or $HOME: give the one user or group…
+safety policy cloud-destructive: Claude asks before a cloud CLI deletes resources: aws delete-*, terminate-instances, deregister-*, s3 rb and s3 rm --recursive; gcloud, az…
+safety policy datastore-reset: Claude asks before wiping a local datastore (redis-cli FLUSHALL or FLUSHDB, supabase db reset, manage.py flush); the database it reaches…
+safety policy docker-privileged: Containers started by Claude never get the host (--privileged, host pid/ipc/userns, ALL or SYS_ADMIN capabilities, unconfined seccomp or…
+safety policy docker-push: Claude asks before pushing an image to a registry (docker push, docker image push, docker compose push, buildx --push).
+safety policy docker-volumes: Docker volumes are never deleted by Claude (docker compose down -v, docker volume rm/prune, system prune --volumes); they hold databases.
+safety policy dropdb: Databases are never dropped by Claude (dropdb): ask the user to run it.
+safety policy ephemeral-exec: Claude asks before running a package fetched from a registry on the fly (pnpm dlx, pipx run, a launcher given --package or name@version,…
+safety policy git-branch-force-delete: Force-deleting a branch needs confirmation; unmerged commits on it are lost.
+safety policy git-clean: git clean deletes untracked files for good, the user's new files included: remove the files you created by name (rm <file>), or ask the…
+safety policy git-discard: Discarding working-tree changes (git checkout -- / git checkout . / git restore) loses the uncommitted work in those files; the user's own…
+safety policy git-force-push: Force-pushing overwrites remote history. Use --force-with-lease if you must.
+safety policy git-force-with-lease: git push --force-with-lease still rewrites remote history; confirm it.
+safety policy git-history-rewrite: Rewriting history (git filter-branch, git filter-repo) and destroying what recovers it (git reflog expire, git stash clear) cannot be…
+safety policy git-no-verify: Commit hooks are never bypassed: no git commit --no-verify or -n, no SKIP=, PRE_COMMIT_ALLOW_NO_CONFIG=, HUSKY=, HUSKY_SKIP_HOOKS=,…
+safety policy git-reset-hard: git reset --hard discards every uncommitted change, the user's own included, and cannot be undone: undo your own edits file by file…
+safety policy git-stash-drop: Dropping a stash needs confirmation; it deletes work that no branch references.
+safety policy kubernetes-change: Claude asks before changing a cluster outside the manifests (kubectl delete, drain, edit, patch, replace, scale to 0 replicas, helm…
+safety policy kubernetes-destructive: No kubectl delete of namespaces, persistent volumes or their claims, or custom resource definitions, and none with --all, -A or…
+safety policy lockfile-bash-write: A lock file is never rewritten through Bash: sed -i / perl -i (perl -0pi included), a redirect or tee into one, cp, mv, install or rsync…
+safety policy lockfile-hand-edit: Lock files are written by their package manager, never by hand: change the manifest (package.json, pyproject.toml, Cargo.toml, go.mod …)…
+safety policy no-break-system-packages: Packages are never installed into the system: no --break-system-packages or PIP_BREAK_SYSTEM_PACKAGES (they bypass the PEP 668 protection…
+safety policy no-vendored-edits: Installed packages are not edited (node_modules/, .venv/, site-packages/): an edit there vanishes on the next install and hides the real…
+safety policy package-add: Adding a named package through any package manager needs confirmation (npm, pnpm, yarn and bun install / i / add, yarn and pnpm global…
+safety policy prisma-ai-consent: Claude never sets PRISMA_USER_CONSENT_FOR_DANGEROUS_AI_ACTION, the variable through which only the user consents to a destructive Prisma…
+safety policy publish: Packages are published by a person, not by Claude: build and check the package (npm pack, uv build), then tell the user it is ready to…
+safety policy pulumi-destructive: Unpreviewed or destructive Pulumi commands need confirmation - pulumi up / refresh with --yes, -y or --skip-preview, pulumi destroy, stack…
+safety policy remote-script: Remote scripts are never piped into an interpreter that runs them.
+safety policy rm-root: No recursive rm on /, ~, $HOME or the parent directory, nor on a bare variable followed by / or /* ($DIR/, ${OUT}/*), which is / when the…
+safety policy secret-files: Secret files are never read or edited by Claude. Sandboxed commands cannot read ~/.ssh at all; Claude's Read tool and its commands are…
+safety policy secret-read-bash: Secret files are not read or copied through Bash.
+safety policy sql-destructive: No data-destroying database commands: DROP TABLE / DATABASE / SCHEMA, TRUNCATE or a DELETE FROM without WHERE through psql, mysql, mariadb…
+safety policy terraform-destroy: terraform / tofu destroy, unattended applies, state surgery (state rm, mv, push, replace-provider, force-unlock, CLI import, workspace…
+same pattern written twice in one rule
+schema push/update without migration (guard)
+schema-parse heuristics
+script reporting a BROKEN text file first
+script written twice for whole and files mode
+scripts directories
+secret dotenv files
+secret made with the random module
+secret or personal value logged
+secret settings field typed str instead of SecretStr
+secret-looking names
+Secrets are never NEXT_PUBLIC_ variables, which are inlined into the browser bundle.
+secrets data gitleaks
+secrets pack: activation — Credentials stay out of the repository, whatever the language.
+secrets role credential-files: credential containers never committed: keystores, private keys, auth files
+secrets rule env-not-committed: No dotenv file (file role @env-files: .env, .env.*) is tracked or added; templates (@env-template: .env.example, .env.sample,…
+secrets rule gitleaks: No file the change touches holds a secret gitleaks recognises (its provider rules, without generic-api-key, plus LangSmith and Pinecone…
+secrets rule no-credential-files: No keystore, private key or auth file is committed (file role @credential-files: *.p12, *.pfx, *.jks, *.keystore, *.key, id_rsa, id_ecdsa,…
+secrets tool gitleaks: gitleaks, Forge's own pinned secret scanner
+security name lists
+sentry pack activation, norm, sdk 2 and 3 migrations
+sentry sdk 2 deprecated scope apis
+sentry sdk 3 removed apis
+Serena's languages
+serializer/schema Meta exposing every field
+Server Action detection
+Server Action utils
+server-side request to a user-supplied url
+service pack (code talks to a Compose service)
+service pack (code talks to service X)
+service pack (Python code talks to service X)
+session not opened in a with block
+session query per loop item (N+1)
+settings and script modules exempt from config rules
+settings that moved out of .npmrc / package.json into pnpm-workspace.yaml
+setup fixture adding one ignore line
+setup npm/environment: npm environment
+setup pnpm/environment: pnpm environment
+setup proposing mypy + django-stubs where no type checker is declared
+setup template file biome.json
+setup template file setup.yaml
+setup titles
+setup titles and conditions
+setup typescript/install-typescript: TypeScript
+setup typescript/npm/setup: npm's release-age cooldown (.npmrc, devEngines npm>=11.10) and lock creation/update
+setup typescript/pnpm/setup: pnpm's release-age cooldown (pnpm-workspace.yaml minimumReleaseAge) and pnpm-lock.yaml creation
+setup typescript/test-runner: test runner
+setup typescript/tsconfig: TypeScript
+setup typescript/yarn/setup: yarn's release-age cooldown (.yarnrc.yml npmMinimalAgeGate) and yarn.lock creation
+setup yarn/environment: yarn environment
+setups with the same title
+shared ast-grep utilities
+shell check passing without BROKEN lines
+shopify capability shopify-app-dev: Running the Shopify app, its extensions and Functions against a development store with the Shopify CLI, and exercising them.
+shopify pack: activation — Shopify apps, their extensions and Functions, and Shopify themes.
+Shopify theme / Azure ARM detection in parent and child pack
+Shopify theme detection
+shopify/theme capability shopify-theme-dev: Previewing the Shopify theme locally with the Shopify CLI and checking its sections and blocks in the theme editor.
+shopify/theme pack: activation — Shopify themes, their Liquid sections and blocks.
+Signing in to a Clerk app from Playwright or Cypress with Clerk's testing helpers, to drive or test its signed-in pages.
+skip/xfail/importorskip added
+sklearn placeholder package and the move to scikit-learn
+slackclient pack activation and the move to slack_sdk
+solana capability solana-mainnet-fork: Running the program against a local Surfpool network that forks mainnet, sending it transactions and reading their logs.
+solana pack: activation — Solana programs (Anchor, native, Pinocchio) and their clients.
+sourcing bin/activate
+spec reference of the hook-managers data
+spec references in pack comments
+SQL built by interpolation
+SQL built by interpolation (tainted SQL argument)
+sql capability query-plan: Reading a query's execution plan with EXPLAIN on a development database, to see how it runs and which index it uses.
+sql command model mysql
+sql command model psql
+sql data squawk
+sql ecosystem facts/signals
+sql pack: activation — Plain SQL, its migrations (Flyway, Supabase, dbmate, sqitch, Atlas) and its sqlfluff style.
+sql placeholder style passed to execute
+sql placeholder style passed to psycopg execute
+sql role sql-migrations: plain SQL migrations
+sql rule applied-migrations: SQL migrations already on the default branch (file role @sql-migrations) are not modified or deleted; they may already be applied (Flyway…
+sql rule migration-lint: New or changed Postgres migrations of Flyway, Supabase, dbmate, sqitch and Atlas (file role @sql-migrations) do not break the running app…
+sql rule no-grant-all: A migration does not grant every privilege on every object of a schema (GRANT ALL [PRIVILEGES] ON ALL TABLES / SEQUENCES / FUNCTIONS IN…
+sql rule sqlfluff: Changed .sql files pass the project's sqlfluff lint when the project configures it (.sqlfluff, [tool.sqlfluff] in pyproject.toml,…
+SQL text passed to execute() (raw SQL vs placeholder style)
+sql tool sqlfluff: sqlfluff, the project's own
+sql tool squawk: Squawk, Forge's own pinned Postgres migration linter
+sql/atlas capability migrations: Changing a database schema managed by Atlas, through generated versioned migrations.
+sql/atlas pack: activation — Atlas, the project's database schema and migration tool.
+sql/atlas/versioned pack: activation — Atlas with versioned migrations (a migration block in atlas.hcl).
+sql/atlas/versioned policy no-schema-apply: This project changes its database schema through versioned migrations, so atlas schema apply (which changes a database straight to the…
+sqlalchemy 2.0 api gate
+sqlalchemy asyncio pack activation and norms
+sqlalchemy pack activation, norms and 2.0/2.1 migrations
+sqlalchemy[asyncio] extra declared
+sqlalchemy[asyncio] extra declared where the asyncio ext is imported
+squawk lint of rendered revision SQL
+ssl verification turned off on an SSLContext
+stale data override path
+stale engine function names in tool comments
+stale helper names in comments
+stale references in pack comments
+stale references in pack comments and descriptions
+stale references in tool comments
+state files never committed
+strawberry pack activation
+strawberry Schema without depth limiter
+Stripe on Cloudflare Workers (async webhook verification).
+structlog event built by formatting
+structlog pack activation and norms
+stub function bodies left behind
+substitutes vs pick
+supabase capability supabase-schema-sync: Changing the Supabase schema on the local stack, then generating the migration from it and checking the migration list.
+supabase pack: activation — Supabase projects, their local stack, database migrations and client libraries.
+Supabase project location
+supply-chain data new-deps
+supply-chain pack: activation — Package sources and their verification (TLS, package indexes, vulnerability audits).
+supply-chain policy insecure-download: Claude asks before downloading without certificate checks (curl -k / --insecure, wget --no-check-certificate); fine for a local server…
+supply-chain policy no-dependency-confusion-command: Claude asks before pip install with --extra-index-url or a uv command with an unsafe index strategy; a public package with an internal…
+supply-chain policy no-tls-disable-command: Commands never turn TLS verification off: no npm / pnpm / yarn config set strict-ssl false or --strict-ssl=false,…
+supply-chain rule audit-ignore-ratchet: No new advisory ids (GHSA-…, CVE-…, PYSEC-…, RUSTSEC-…) in vulnerability-audit ignore lists (osv-scanner.toml, pnpm auditConfig, .nsprc,…
+supply-chain rule new-npm-dep-exists: Each dependency a package.json gains (dependencies, devDependencies, optionalDependencies, peerDependencies; registry specs) exists on…
+supply-chain rule new-pypi-dep-exists: Each dependency a pyproject.toml gains ([project] dependencies and optional-dependencies, [dependency-groups], [tool.uv] dev-dependencies,…
+supply-chain rule no-dependency-confusion: No pip --extra-index-url (requirements files, pip.conf / pip.ini, PIP_EXTRA_INDEX_URL, pip install in Dockerfiles, CI and scripts) and no…
+supply-chain rule no-tls-disable: Committed files never turn TLS verification off: no strict-ssl=false (.npmrc), enableStrictSsl: false (.yarnrc.yml),…
+supply-chain rule vuln-audit: A changed lock file brings in no known vulnerability (OSV, through osv-scanner) that its base version did not already have for that…
+supply-chain tool osv-scanner: osv-scanner, Forge's own pinned vulnerability scanner
+swift pack: activation — Swift packages and Xcode projects.
+swift/apollo-ios capability apollo-ios-codegen: Regenerating Apollo iOS's Swift code after a GraphQL operation or schema change, and reading what changed.
+swift/apollo-ios pack: activation — Apollo iOS, the GraphQL client, and its Swift code generation.
+t3-env env files
+tag word `shell` of a hook block
+tailwind @reference check script
+tainted SQL argument
+tar extraction without filter=
+task argument is an ORM instance (celery)
+task argument is an ORM instance (Celery)
+task group error caught without except*
+tautological assertion in a test
+tautological expect
+template of forge's starting ruff.toml
+Templates use built-in control flow (@if, @for (...; track ...), @switch), not the deprecated *ngIf, *ngFor, [ngSwitch], *ngSwitchCase or *ngSwitchDefault. ng generate @angular/core:control-flow migra
+temporal pack activation and norms
+tensorflow-addons pack activation and move to keras
+Terraform and OpenTofu tool contract
+terraform capability pulumi-migration: Moving a Terraform or OpenTofu project and its state to Pulumi, until the Pulumi preview shows no change.
+terraform data tflint
+Terraform files
+terraform pack: activation — Terraform and OpenTofu modules, formatted, validated and linted.
+terraform rule ephemeral-secret: A secret read through data \"aws_secretsmanager_secret_version\" is stored in clear text in the state. Where the argument that consumes it…
+terraform rule fmt: Terraform and OpenTofu files are formatted (terraform fmt; tofu fmt in an OpenTofu project).
+terraform rule iam-no-wildcard-resource: An IAM policy statement names the resources it applies to (ARNs, or ARN patterns scoped to the project) rather than Resource = \"*\",…
+terraform rule misconfig: A change introduces no new HIGH or CRITICAL Terraform misconfiguration found by trivy (public buckets, ingress open to the world,…
+terraform rule no-cancel-in-progress-apply: A workflow job that runs terraform (or tofu) apply or destroy does not set concurrency cancel-in-progress: true: a newer run cancels the…
+terraform rule no-dynamodb-lock: The s3 backend locks the state with use_lockfile = true (Terraform 1.11+, OpenTofu 1.10+), not a dynamodb_table, which Terraform…
+terraform rule no-literal-state-passphrase: An OpenTofu state encryption key provider never holds its passphrase as a literal: anyone who reads the code can then decrypt the state.…
+terraform rule no-new-suppressions: No new inline IaC scanner suppressions (#trivy:ignore:, #tfsec:ignore:, #checkov:skip=, # tflint-ignore:); a changed file may not have…
+terraform rule no-unprotect: No force_destroy = true, skip_final_snapshot = true or deletion_protection = false: they clear the way for destroying data. An intended…
+terraform rule protection-ratchet: Deletion protections are not removed: a changed file may not have fewer prevent_destroy = true or deletion_protection = true than it had.…
+terraform rule state-not-committed: No Terraform state is committed or added (*.tfstate, *.tfstate.backup, .terraform/, crash.log): state holds every secret Terraform…
+terraform rule tflint: Changed modules pass tflint's terraform ruleset (recommended preset: required_version, required_providers, pinned module sources and…
+terraform rule validate: Each changed Terraform or OpenTofu module passes validate (arguments and attributes checked against the provider schemas); a module…
+terraform tool terraform: Terraform, from PATH, else Forge's pin
+terraform tool tflint-ruleset-aws: tflint's AWS ruleset, a plugin the tflint extension enables where the AWS provider is used
+terraform tool tflint-ruleset-azurerm: tflint's AzureRM ruleset, a plugin the tflint extension enables where the AzureRM provider is used
+terraform tool tflint-ruleset-google: tflint's Google ruleset, a plugin the tflint extension enables where the Google provider is used
+terraform tool tflint: tflint, Forge's own pinned Terraform linter
+terraform tool tofu: OpenTofu, from PATH
+terraform tool trivy: Trivy, Forge's own pinned misconfiguration scanner
+terraform/tofu reader
+test dependency versions of a pack's rule tests
+test files excluded from a rule's scope
+test files of a python project
+test files pytest runs for a changed file
+test fixture names
+test fixtures
+test runner ownership of a file
+test runner ownership per rule
+test support blocks of a language
+Test, setup and mock files never call process.exit(0): the run reports success whatever the tests did.
+test-file scope
+test-files role literal
+test-framework packs
+test-integrity rule set per JS test runner
+test-integrity rules for a JS test runner
+test-runner integrity rule set
+test-runner setup coupling
+test-runner setup template names
+test-runner setup template: CommonJS no-network guard blocking outbound hosts in tests
+test-runner setup template: TypeScript no-network guard blocking outbound hosts in tests
+testcontainers data compose-services
+testcontainers pack: activation — Tests that start the services they need with Testcontainers, so they need a Docker daemon.
+testcontainers policy sandbox-docker: On macOS, Claude's sandboxed test runs reach Docker through the project's .claude/settings.local.json: the sandbox allows this machine's…
+Testcontainers setup per language
+tests let back onto the network
+tests pass (pytest run, testmon or file mapping)
+Tests pass.
+Tests that import from bun:test are not skipped, made conditional, marked failing or todo, or focused with .only.
+Tests that import from bun:test pass (bun test on those files).
+Tests that import from node:test are not skipped, left as todo or focused: no .skip, .todo or .only (it.skip, t.skip(), describe.only), and no skip, todo or only option ({ skip: true }).
+text naming a remote launch spec
+text parsing of tool output
+text() sql built by string formatting
+tflint ruleset tools
+the `wrangler types` output
+The Angular compiler type-checks the templates: ngc -p <tsconfig> --noEmit for each tsconfig of file role @angular-tsconfig (each angular.json project's build tsConfig, else tsconfig.app.json); tsc do
+the Better Auth config (the auth CLI's search paths)
+The Biome checks switched on in nextjs code report as errors: fix what Biome says.
+The Biome checks switched on in nextjs react code report as errors: fix what Biome says.
+The change keeps the import rules the project's dependency-cruiser config declares: a rule of `error` severity it breaks (an import the rule forbids, a cycle, an orphan it leaves) fails, one of `warn`
+The ESLint checks switched on in eslint code report as errors: fix what ESLint says.
+The ESLint checks switched on in nextjs code report as errors: fix what ESLint says.
+The files GraphQL Code Generator writes match the schema and the operations (graphql-codegen --check): regenerate after a change, never edit them by hand.
+The Jest config (test paths, coverage thresholds, setup files) decides which tests run and what passes: editing it needs the user's confirmation.
+The JS/TS code uses AWS services, which LocalStack emulates where the project's Compose files run it, through a client it declares (and the move from the end-of-support AWS SDK v2 to v3).
+The JS/TS code uses Cassandra or ScyllaDB, through a client it declares.
+The JS/TS code uses ClickHouse, through a client it declares.
+The JS/TS code uses Elasticsearch, through a client it declares.
+The JS/TS code uses Kafka, through a client it declares.
+The JS/TS code uses MariaDB, through a MariaDB or MySQL client, through a client it declares.
+The JS/TS code uses Memcached, through a client it declares.
+The JS/TS code uses MinIO, through MinIO's client, through a client it declares.
+The JS/TS code uses MongoDB, through a driver or an ODM, through a client it declares.
+The JS/TS code uses MySQL, through a client it declares.
+The JS/TS code uses NATS, through a client it declares.
+The JS/TS code uses Neo4j, through a client it declares.
+The JS/TS code uses SQL Server, through a client it declares.
+The migration journal and snapshots (meta/_journal.json, meta/*_snapshot.json) are written by drizzle-kit generate, never edited by hand.
+The NestJS core packages (@nestjs/common, core, testing, microservices, websockets and the platform-* adapters) in one package.json are on the same major version: mixed majors load two copies of the D
+The oxlint checks switched on in nextjs code report as errors: fix what oxlint says.
+The oxlint checks switched on in nextjs react code report as errors: fix what oxlint says.
+The project passes astro check (types in .astro files).
+the project tool taking over from Forge's default tool (format, lint, typecheck)
+the project's .venv (excluded from changes)
+the project's environment made from its lock by the manager's sync (setup)
+The project's own dependency-cruiser rules (which modules may import which), as its config declares them.
+The project's own knip (unused files, exports and dependencies), as its config sets it up.
+the project's python interpreter as a tool
+The root layout exports metadata (or generateMetadata) with at least a title and description: without it every page ships with no <title> and no description. Add export const metadata: Metadata = { ti
+the tsconfig each Angular application is built with
+The type of a @Body(), @Query() or @Param() parameter (from @nestjs/common) is not imported with import type / { type X }: a type-only import erases the class from design:paramtypes, and ValidationPip
+The typescript package that typescript-eslint resolves has the compiler API (TypeScript below 6.1); TypeScript 7 ships none, so typescript-eslint cannot parse with it.
+The Vercel AI SDK (ai).
+The Workers ExecutionContext is not destructured (const { waitUntil } = ctx): a method taken off it loses its this and throws Illegal invocation when called. Call ctx.waitUntil(...) on the context.
+The wrangler types output (file role @wrangler-types) was generated from the current wrangler config: wrangler types <file> --check (wrangler 4.153.0 and later), which compares the config hash the fil
+timeout of the pytest run
+timeout=None on anthropic/openai sdk
+TODO pack fixture
+TODO rule fixture
+toml pack: activation — TOML files, checked to read as TOML.
+toml rule valid: TOML files read as TOML: no syntax error and no key defined twice.
+toml tool taplo: taplo, Forge's own pinned TOML checker
+tool black: how Forge runs and reads it
+tool flake8: how Forge runs and reads it
+tool isort: how Forge runs and reads it
+tool lockfile-lint: lockfile-lint, Forge's own pinned npm lock file linter
+tool mypy: how Forge runs and reads it
+tool npm: npm, the project's package manager, found on PATH
+tool output text pinned
+tool oxlint: oxlint, the project's own
+tool pdm: how Forge runs and reads it
+tool pipenv: how Forge runs and reads it
+tool playwright: Playwright Test
+tool pnpm: pnpm, the project's package manager, from PATH, else Forge's pin
+tool prettier: Prettier, the project's own
+tool prisma: Prisma CLI, validate and migrations-check (migrate diff against the migrations)
+tool tsc: tsc, the TypeScript compiler of the project's `typescript` package
+tool typeorm-ts-node-commonjs: TypeORM's CLI, the project's own
+tool typeorm-ts-node-esm: TypeORM's CLI, the project's own
+tool typeorm: TypeORM's CLI, the project's own
+tool typescript-language-server: TypeScript's language server for Serena, through Forge's type service
+tool typescript-native: TypeScript 7, the native compiler, and its language server
+tool typescript: The last TypeScript with tsserver
+tool version ranges
+tool version ranges restating the whole ops table
+tool vitest: Vitest, the project's own
+tool vue-tsc: vue-tsc, the project's own
+tool yarn: Yarn, the project's package manager, from PATH, else Forge's pin
+tool: the project's lint-imports (import-linter)
+toolchain pack: activation — Tool versions pinned for every machine (mise, asdf .tool-versions, dev containers).
+toolchain rule devcontainer-pinned: devcontainer.json names an image with a version tag (or a digest), never latest or nothing, and its lifecycle commands do not pipe curl or…
+toolchain rule pinned-versions: mise.toml, .mise.toml, mise.*.toml and .tool-versions pin versions, never latest: latest gives every machine and CI a different toolchain.
+tools a rule is about
+tools overlapping ruff declared
+torch pack activation
+torch weights_only protection
+torch.load without weights_only before 2.6
+torch.save of a whole module
+TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD set
+tortoise generate_schemas outside tests
+tortoise pack activation and 1.0 migration
+tortoise pk=True keyword
+trustedOrigins in betterAuth({...}) has no "*" entry and is not a function returning the request's own Origin header (alone, or with a ?? /
+trustProxy: true in Fastify({...}) (fastify's default or named import, any local name) trusts every X-Forwarded-For hop, so the client sets request.ip (IP rate limits and logs are spoofable); give the
+tsconfig setup template: the strict tsconfig.json Forge writes
+Turning on cacheComponents in a Next.js app route by route, with the instant-false codemod and next dev.
+ty as a tool: ops, served op, reader, config, audit, provision, type service
+ty codes enforced
+ty proposed where no type checker is declared
+ty typecheck rule fixture
+type bindings of a library's receiver (ast-grep where)
+TypeAdapter built inside a function body
+TypeGuard used where TypeIs fits
+TypeORM CLI tool
+TypeORM CLI tool and command model per binary
+TypeORM DataSource / TypeOrmModule options matcher
+TypeORM DataSource/TypeOrmModule options matcher
+typer Option/Argument as default value
+typer pack activation and norm
+TypeScript and JavaScript files, the Vue, Svelte, Astro and HTML templates and the JSON files Biome reads, are formatted and linted with Biome.
+TypeScript compiler tool per TypeScript generation (tsc, typescript, typescript-native)
+typescript pack code entries
+UI source files
+ujson pack activation and move to json/jiter
+unannotated structlog.get_logger()
+units pack fixture (unit.toml)
+unpinned container image reference
+unpinned image reference
+untested tool options
+unused python code (condor extension)
+update hint for a PyPI install of forge
+update_current_span data= keyword
+updateTag() and refresh() from next/cache work only in a Server Action; called while rendering a page or layout, in a route handler or in the proxy, they throw. Call them in a 'use server' function; a
+upgrade-capability closing instruction
+Upgrading the Expo SDK with the Expo CLI, then reading which packages it changed and checking the project with expo-doctor.
+url-params util
+use cache directive
+use client directive
+uv as a tool: ops, provision release and installer
+uv command model for the guard
+uv cooldown settings and uv.lock creation
+uv detection signal, dev deps, lock reader, environment, workspace members
+uv lock files, manifest and lock command (engine locks data)
+uv pack activation and norms
+uv project fixture declaring six
+uv release cooldown and required-version
+uv tool comment
+uv's project environment path
+uv.lock matches pyproject.toml
+uvicorn pack activation
+ValidationPipe option rule
+ValidationPipe option rules
+value read from the URL (Next.js)
+value-taking options of a Python manager's add/install/run subcommands
+vertexai pack activation and move to google-genai
+vitest config/setup files excluded from app code
+vitest test-files operation
+vue-tsc version
+websockets pack activation and 14 migration
+weights_only=False
+what a MySQL-family client stands for (python/mysql vs python/mariadb)
+what a python name refers to
+what a Python name refers to
+what a setup action does
+what a test file is
+what a TS/JS name refers to (import alias resolution)
+what migration-present does with prisma's exit codes
+what pnpm's usage error covers
+where a launched package's binary is installed (exec.installed layout)
+where a tool is configured (pack activation condition)
+where the Django project's manage.py is
+where the stale-lock path is tested
+whether a Python unit is a published library
+whether a Python unit publishes a library
+whether a YAML file is a Kubernetes manifest
+whether pytest-testmon is used
+whether the project declares a type checker
+whether the project declares sqlalchemy[asyncio]
+whether the project has its own python formatter
+whether the project type-checks with ty
+whether the project type-checks with ty / declares a type checker
+whether the project uses ruff
+which files are tests
+which files are tests (cross-language)
+which JS files are production code (not tests)
+which JS/TS files are tests
+which Python files are tests
+windmill capability wmill-preview: Running a Windmill script or flow from the local files with the wmill CLI, and seeing what a sync would deploy, without deploying.
+windmill pack: activation — Windmill scripts, flows and apps kept in a repository synced with the wmill CLI.
+With cacheComponents, cache with the 'use cache' directive and cacheTag() / cacheLife(), not unstable_cache from next/cache.
+With cacheComponents, route files under app/ export no dynamic, revalidate, fetchCache or experimental_ppr (next build rejects them); use 'use cache' with cacheLife().
+With the postgresql dialect, new migrations in the out folder do not break the running app during a deploy (no column or table renames, type changes, new required columns or DROP DATABASE); Squawk lin
+workflow and action files
+workflow sandbox switched off
+workspace ecosystem pack fixture
+Wrangler configs
+wrangler, the project's own
+write without where
+YAML ast-grep idioms
+YAML ast-grep idioms (quoted key, scalar kinds, top-level chain)
+yaml pack: activation — YAML files, checked to read as YAML.
+yaml rule valid: YAML files read as YAML: no syntax error and no key twice in a mapping.
+yaml tool yamllint: yamllint, Forge's own pinned YAML checker
+yarn command-line grammar
+yarn tool absent-version wording

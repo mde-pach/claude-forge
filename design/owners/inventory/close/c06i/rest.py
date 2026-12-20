@@ -1,0 +1,15 @@
+L={
+'crates/forge-app/src/lib.rs':("crate root of the use cases","cli-composition","glue",[],"ok (missing activate/exec in the doc table and pub mods unused outside already found: activate.rs:124, wiring.rs:132, report/mod.rs:17)","module list + doc table; every listed function exists"),
+'crates/forge-apply/src/lib.rs':("crate root of the one writer","apply-writing","glue",[],"ok","doc lists place, artifact, desired, actual, record, diff, write, setup; edit module undocumented in the list"),
+'crates/forge-capabilities/src/lib.rs':("crate root of capabilities","capabilities","glue",[],"ok (selector protocol 'noul' frames a vendor's request in code; the model pin itself is data in selector.yaml, so the ARCHITECTURE boundary 'no model pin in code' holds)","re-exports selector port and one impl"),
+'crates/forge-check/src/lib.rs':("crate root of runs","report-status","glue",[],"finding VIS","pub use policy::{AdviceRules, AdviceShown, AfterFailure, BaseComparison, BranchBase, ByFile, Cap, Elsewhere, Fixes, InEdit, PhaseMode, Relative, Rewrites, RuleSet, StepTime, Weight, ...} and outcome::{Origin, Part}: no other crate names them"),
+'crates/forge-guard/src/lib.rs':("crate root of the guard","guard-commands","glue",[],"ok (doc 'no file system' contradicted by Surroundings defaults: INV3 already found at context.rs:25)",""),
+'crates/forge-model/src/lib.rs':("crate root of the model","conditions-plan","glue",[],"ok (doc 'files read only through the ports' holds, but the real port impls WorkTree/MemoryFile/ThisMachine live in this crate and use std::fs)","re-exports ports"),
+'crates/forge-packs/src/lib.rs':("crate root of the loader","packs-loading-model","glue",[],"ok","wire private (mod wire); model pub"),
+'crates/forge-sdk/src/lib.rs':("crate root of the pack-code contract","sdk","glue",[],"ok","doc table of code kinds; Registry::get is Registry::named by name (registry.rs:218)"),
+'crates/forge-services/src/lib.rs':("crate root of supervised servers","servers","glue",[],"ok",""),
+'crates/forge-tools/src/lib.rs':("crate root of tools","tool-run","glue",[],"ok (doc list omits output, runner, unit, versions modules; smell only)",""),
+'crates/forge-apply/src/edit/mod.rs':("structural edits of hook managers' files","apply-writing","glue",[],"ok","one module (block)"),
+'crates/forge-capabilities/data/selector.yaml':("shipped capability selector configuration","capabilities","owner",[],"ok","protocol, endpoint, model pin, key variable, timeout as data; read once by SelectorConfig (config.rs:15); no code repeats a value (key variable read from config.key_variable in apply/ask.rs:99)"),
+'crates/forge-capabilities/data/triggers.yaml':("capability triggers","capabilities","owner",["crates/forge-app/src/host/mod.rs:36"],"finding DUP (Claude Code tool names differ from host's table); INV7 already found at triggers.rs:15","Claude Code events and tools named outside forge-app host"),
+}

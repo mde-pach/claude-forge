@@ -1,0 +1,356 @@
+===== c00 DUP defect format a config file's name implies | crates/forge-packs/src/model/values.rs:315 ['packs/code/data/config-formats.yaml:3', 'crates/forge-check/src/exec/keys/tree.rs:102', 'crates/forge-packs/src/load/cond.rs:322', 'crat
+   WHAT: The extension->format decision has a pack-data owner (code/data/config-formats.yaml, read by keys/tree.rs format_of and checked at load by checks.rs keys_formats: *.json->jsonc, *.json5->jsonc) and engine copies with literal extens
+   IN: condition `key: {file: tsconfig.json, at: compilerOptions.strict, is: true}` on a tsconfig.json holding a `//` comment: the condition parses strict JS
+  [20.3] #2019 format of a file by its name (multi-differ)
+       F DUP defect crates/forge-packs/src/load/cond.rs:322 | Three deciders of a file's format: key atoms use the hard-coded DataFormat::from_extension table, keys enforcements (load check an
+       F INV4 drift crates/forge-packs/src/model/tool_config.rs:52 | The engine names a tool (ESLint) as a dialect and decides by a hard-coded JS/TS extension list that a config module is an ESLint f
+       F DUP defect crates/forge-check/src/exec/files/sets.rs:254 | pair `key` needs read files with DataFormat::from_extension (a hard-coded table); keys enforcements read the config-formats data. 
+       F DUP defect crates/forge-packs/src/model/values.rs:315 | Four answers to 'what format is this file': DataFormat::from_extension (hard-coded, used by key atoms at load and pair `key`), Dia
+  [8.4] #6582 value at a key path of a document (multi-differ)
+       F DUP defect crates/forge-check/src/exec/files/sets.rs:254 | pair `key` needs read files with DataFormat::from_extension (a hard-coded table); keys enforcements read the config-formats data. 
+       F DR1 defect crates/forge-model/src/doc.rs:11 | Key paths written in pack data are kept as Strings (forge-packs KeyPath(String), cond.rs:339 KeyPath::new) and parsed with forge_c
+  [5.0] #6088 text as the project's formatter leaves it (multi-differ)
+       F DUP drift crates/forge-apply/src/setup/propose.rs:52 | Overlay::changes repeats Differ::formatted (format bytes, fall back to the input on non-UTF-8 output).
+       F LIT smell crates/forge-apply/src/diff/mod.rs:107 | Shared JSON is recognised by extension literals in engine code.
+       F ERR smell crates/forge-apply/src/diff/mod.rs:98 | text as the project's formatter leaves it: Non-UTF-8 formatter output silently means unformatted; Overlay::changes repeats it.
+===== c01 DUP defect tools an action or enforcement runs | crates/forge-packs/src/model/items.rs:499 ['crates/forge-packs/src/model/items.rs:334', 'crates/forge-app/src/pack/project.rs:75', 'crates/forge-check/src/run/steps.rs:270', 'crates
+   WHAT: Action::tools/Enforcement::tools (the model's answer) give a tool action's tool and a shell action's declared tools, never the tools of an extension's code entry nor a shell script's {op:<tool>/<op>} tools; pack/project.rs tools_ru
+   IN: python/import-linter/contracts (whole: {extension: import-linter}, code entry tools: [lint-imports]) in a unit where lint-imports is not installed: `f
+  [11.8] #6325 tools a rule's enforcements run (multi-differ)
+       F DUP drift crates/forge-app/src/pack/project.rs:75 | pack test counts extension code tools and {op:tool/op} tools; Enforcement::tools (used by the report's why_not_in) counts neither.
+       F DUP defect crates/forge-app/src/apply/mod.rs:210 | forge apply provisions the pins of Enforcement::tools only: tools named by `{op:tool/op}` in a shell script, tools an extension's 
+  [6.3] #7142 why an enforcement is not in effect (multi-differ)
+       F DUP smell crates/forge-app/src/report/sources/rules.rs:105 | For an unsatisfied audit the reason is read from the tool spec's audit text instead of AuditStatus::Unsatisfied's own reason; if t
+  [4.6] #6327 tools an action calls (multi-same)
+       F DUP smell crates/forge-apply/src/desired/formatters.rs:30 | The (tool, op) calls of an enforcement are re-extracted with the same filter_map in forge-apply and forge-app; forge-packs offers 
+===== c02 DR1 defect tools a shell script names by {op:<tool>/<op>} | crates/forge-check/src/exec/shell.rs:210 ['crates/forge-packs/src/load/checks.rs:275', 'crates/forge-app/src/pack/project.rs:89']
+   WHAT: The `{op:}` references of a shell action stay unparsed text in the model (Action::Shell{script:String}); three readers parse them: load checks via template::placeholders, pack/project.rs by `split("{op:")`, and shell.rs at run time
+   IN: shell `echo '{{op:ruff/check}}'` (a Go-template literal, kept by forge_core::template): pack/project.rs counts ruff as run by the rule; load checks an
+  [7.0] #6325 tools a rule's enforcements run (multi-differ)
+       F DUP drift crates/forge-app/src/pack/project.rs:75 | pack test counts extension code tools and {op:tool/op} tools; Enforcement::tools (used by the report's why_not_in) counts neither.
+       F DUP defect crates/forge-app/src/apply/mod.rs:210 | forge apply provisions the pins of Enforcement::tools only: tools named by `{op:tool/op}` in a shell script, tools an extension's 
+  [2.2] #1427 declared tool operation (multi-same)
+       F DUP smell crates/forge-packs/src/load/checks.rs:240 | The lookup 'tool id text → tool → operation' is written three times in the loader (two re-parse ToolId from wire text).
+  [2.0] #538 an operation's resolved command line (multi-differ)
+       F DUP drift crates/forge-check/src/exec/shell.rs:223 | {op:} builds the command line from argv+words; the run's message uses bound.invocation().display(): two renderings of one invocati
+===== c03 DUP defect filling a {name} template | crates/forge-core/src/template.rs:56 ['crates/forge-tools/src/config/mod.rs:354', 'crates/forge-apply/src/setup/propose.rs:118', 'crates/forge-apply/src/setup/propose.rs:186', 'crates/forge-a
+   WHAT: forge_core::template declares itself 'the one reading and filling of every {name} a pack writes' (one pass, {{...}} literal, values never re-read); 12 sites fill pack-written templates with chained str::replace instead, which re-re
+   IN: setup propose.rs:118 with a changed path `a/{dir}/x.py`: replace fills the `{dir}` inside the path value; template::render would leave the value as gi
+  [37.4] #7196 {name} template filling (multi-differ)
+       F DUP drift crates/forge-app/src/audit.rs:299 | Placeholders filled by chained str::replace, which re-reads filled values; forge_core::template::fill fills once.
+       F DUP drift crates/forge-app/src/pack/project.rs:57 | Placeholders {requirements}, {name}, {version} filled with str::replace instead of forge_core::template.
+       F DUP drift crates/forge-core/src/template.rs:83 | template.rs says it is "the one reading and filling of every {name} a pack writes", filled in one pass. Eleven sites fill {name} w
+       F DUP drift crates/forge-apply/src/setup/propose.rs:117 | The placeholder {dir} is filled with a trailing "/" in setup ignore actions and without one in rule companions ("{dir}/.dockerigno
+  [13.3] #1913 files written for an audit test (single)
+       F DUP drift crates/forge-app/src/audit.rs:299 | Placeholders filled by chained str::replace, which re-reads filled values; forge_core::template::fill fills once. | Placeholders {
+  [4.2] #3590 placeholders of a template (multi-differ)
+       F DUP defect crates/forge-check/src/run/unit_data.rs:130 | Re-parses {role:x} placeholders with split instead of forge_core::template::placeholders, the one reader of {name}; answers differ
+       F DUP drift crates/forge-services/src/types/config.rs:230 | 'A string that is only one placeholder' is decided in config.rs lone_placeholder and inline in served.rs filled; forge-core templa
+       F DUP defect crates/forge-packs/src/model/values.rs:240 | values::placeholders copies forge-core's template scanner (the 'one reading of every {name}') but does not treat a `{{...}}` span 
+       F LIT smell crates/forge-packs/src/load/checks.rs:108 | placeholders a companion template accepts: accepted set [file, dir] inline; the filler in forge-check decides what it fills separa
+       F DUP defect crates/forge-core/src/template.rs:45 | forge-packs keeps its own placeholder scanner and uses it to validate templates at load. Unlike template::parts, it does not skip 
+===== c04 DUP drift whether a string is one lone {name} placeholder | crates/forge-services/src/types/config.rs:230 ['crates/forge-tools/src/served.rs:249', 'crates/forge-tools/src/ops.rs:320', 'crates/forge-tools/src/launch.rs:114', 'crate
+   WHAT: Five strip_prefix('{')/strip_suffix('}') copies decide whether a word is a whole placeholder, outside forge_core::template (which has no such helper and whose placeholder grammar forbids whitespace); ops.rs names() tests with conta
+   IN: word `{a b}`: lone_placeholder/served.rs accept name `a b`, template::parts says it is no placeholder; ops.rs names("state_dir") is true for `{{state_
+  [7.9] #3011 operation call (multi-same)
+       F DR5 smell crates/forge-tools/src/ops.rs:453 | A resolved tool without a version, said impossible ('every tool with operations is driven'), is mapped to NoOperation, whose text 
+       F VIS smell crates/forge-tools/src/ops.rs:267 | `BoundOp::args` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+       F VIS smell crates/forge-tools/src/ops.rs:272 | `BoundOp::decl` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+       F DUP smell crates/forge-tools/src/ops.rs:30 | DUP/DR1: the operation call is modelled twice (typed OpCall+OpInputs in forge-tools, string ToolCall in forge-sdk) and its answer 
+  [7.6] #7165 words of a template value word (multi-differ)
+       F DUP drift crates/forge-tools/src/launch.rs:114 | launch::flagged copies ops::value_words (only the `{name:flag}` form); the 'environment.' namespace is built in resolve and tested
+       F DR1 smell crates/forge-tools/src/ops.rs:289 | Template words stay strings: `{args}`, `{files}`, value words and mixed words are told apart by string matching at every call (and
+  [6.6] #3587 placeholders an operation template may name (multi-differ)
+       F DUP drift crates/forge-packs/src/load/support/versions.rs:214 | The vocabulary of operation placeholders (args, file, files, base, report, state_dir, scratch, cache, dir, environment.*, provided
+       F DOC defect crates/forge-tools/src/ops.rs:341 | `{cache}` is a reader placeholder the loader accepts (READER_NAMES) and OpInputs documents, but no run fills it (forge-check sets 
+===== c05 DUP drift whether a placeholder names a provided or environment value | crates/forge-tools/src/ops.rs:322 ['crates/forge-tools/src/launch.rs:117', 'crates/forge-packs/src/load/support/versions.rs:190', 'crates/forge-tools/src/reso
+   WHAT: The rule 'a name starting environment. or in the tool's provided values is always declared' is written three times (bind-time words, launch flags, load-time template check); the prefix literal `environment.` is also built in resolv
+  [10.3] #7165 words of a template value word (multi-differ)
+       F DUP drift crates/forge-tools/src/launch.rs:114 | launch::flagged copies ops::value_words (only the `{name:flag}` form); the 'environment.' namespace is built in resolve and tested
+       F DR1 smell crates/forge-tools/src/ops.rs:289 | Template words stay strings: `{args}`, `{files}`, value words and mixed words are told apart by string matching at every call (and
+  [7.9] #3587 placeholders an operation template may name (multi-differ)
+       F DUP drift crates/forge-packs/src/load/support/versions.rs:214 | The vocabulary of operation placeholders (args, file, files, base, report, state_dir, scratch, cache, dir, environment.*, provided
+       F DOC defect crates/forge-tools/src/ops.rs:341 | `{cache}` is a reader placeholder the loader accepts (READER_NAMES) and OpInputs documents, but no run fills it (forge-check sets 
+       F DUP defect crates/forge-tools/src/sdk.rs:83 | The SDK port fills only {scratch} and {report}; {dir} (a READER_NAME the loader accepts) and {state_dir} (always accepted) are fil
+  [3.0] #7103 whether two paths are the same file (multi-differ)
+       F DUP defect crates/forge-tools/src/launch.rs:126 | Three file identities: launch uses mtime with nanoseconds; Identity::of and the environment ask inputs use whole seconds.
+       F DUP drift crates/forge-app/src/environments.rs:300 | Ask-input identity uses size and whole-second mtime; launch::identities adds nanoseconds; forge-model's Identity adds inode/ctime.
+===== c06 DUP defect whether a type server watches a changed file | crates/forge-services/src/types/service/mod.rs:410 ['crates/forge-check/src/run/base.rs:201', 'crates/forge-tools/src/served.rs:51', 'crates/forge-packs/src/model/tool_serv
+   WHAT: serve.types.watch is documented 'empty: any' (tool_serve.rs:195); the service honours it, but base.rs (served base comparison shown) and served.rs (which files a served op reads) copy the extension test without the empty case, so a
+   IN: a tool file with serve.types and no `watch` (defaults to []): the service re-sends every changed file, while served.rs treats no file as the server's 
+  [6.0] #6928 whether a path is a type server's watched file (multi-differ)
+       F DUP drift crates/forge-check/src/run/base.rs:201 | Extension-in-watch predicate copied three times; the services copy treats an empty watch list as 'every file', the two others as '
+  [4.0] #7075 whether the base can be shown to a served operation (single)
+       F DUP defect crates/forge-check/src/run/base.rs:201 | Extension-in-watch predicate copied three times; the services copy treats an empty watch list as 'every file', the two others as '
+  [3.4] #4838 served operation (multi-differ)
+       F DUP smell crates/forge-check/src/run/base.rs:197 | Served-operation predicate rewritten inline.
+       F DUP drift crates/forge-packs/src/load/checks.rs:257 | 'Served' is decided inline three times as operations[op].served.is_some(), with no Operation::is_served owner.
+       F VIS smell crates/forge-tools/src/served.rs:172 | `output` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+       F ERR smell crates/forge-tools/src/served.rs:116 | A file the server reformats that is not under the run directory is dropped from the check lines, and fails is computed from those 
+===== c07 DEAD drift extensions a language's type server re-reads | crates/forge-packs/src/load/eco.rs:459 ['packs/python/ecosystem.yaml:129', 'packs/typescript/ecosystem.yaml:94', 'packs/typescript/tools/typescript-native.yaml:23', 'crates
+   WHAT: languages.<l>.types.edits is loaded into Language.types.1 and never read (every reader destructures `(tool, _)`); the live answer is the tool's serve.types.watch, and the two lists disagree for TypeScript.
+  [10.0] #2479 language of a path by its extension (multi-differ)
+       F DUP smell packs/typescript/ecosystem.yaml:89 | Languages tsx and typescript both claim *.tsx and *.jsx; a rule scoped to typescript and one scoped to tsx both see a .tsx file, a
+       F DUP smell packs/typescript/ecosystem.yaml:97 | The ts/tsx/mts/cts/js/jsx/mjs/cjs list is retyped instead of referencing the language.
+       F DUP drift packs/python/data/comments.yaml:5 | comments data repeats languages.python.files (["*.py", "*.pyi"]). Comment syntax is a property of the language and belongs on the 
+       F DUP drift crates/forge-extensions/src/docs/mentions.rs:49 | Extension → language tables duplicated in pack code while the packs declare languages' files.
+       F LIT smell crates/forge-extensions/src/docs/mentions.rs:49 | language of a path by extension: extension lists duplicate the packs' languages.files
+  [4.1] #6973 whether a rule needs the type service (multi-differ)
+       F DUP drift crates/forge-app/src/pack/project.rs:130 | type_project takes only the language's types tool; plan.type_tools also counts tools a served operation calls, so a rule asking on
+       F DUP drift crates/forge-model/src/plan.rs:244 | De-duplicating a rule's type tools is done twice: type_tools' dedup() only removes adjacent duplicates ([T, U, T] stays), and its 
+  [3.0] #424 a tool's type-service language (multi-differ)
+       F DUP smell crates/forge-app/src/hook/runtime/types.rs:131 | serve.types.language looked up by hand again.
+===== c08 DUP drift language a type-service tool serves | crates/forge-app/src/hook/runtime/types.rs:131 ['crates/forge-check/src/run/jobs.rs:157']
+   WHAT: The chain language.types -> catalog.tool -> serve.types.language is written inline in jobs.rs and as service_language in the hook runtime; no catalog accessor owns it.
+  [5.0] #424 a tool's type-service language (multi-differ)
+       F DUP smell crates/forge-app/src/hook/runtime/types.rs:131 | serve.types.language looked up by hand again.
+  [3.0] #2242 how notes name the type service (single)
+       F LIT smell crates/forge-services/src/types/client.rs:252 | A function returning a fixed text; the app capitalises it with its own code.
+       F NAME smell crates/forge-services/src/types/client.rs:252 | how notes name the type service: a function returning a constant; app capitalises it itself
+  [2.6] #2410 job of an enforcement in a unit (single)
+       F DR5 smell crates/forge-check/src/run/jobs.rs:133 | Catch arm for a variant that cannot reach the match (handled by an early return).
+===== c09 DUP drift whether a rule is a formatter | crates/forge-model/src/plan.rs:802 ['crates/forge-apply/src/desired/formatters.rs:40']
+   WHAT: Two definitions: the plan's 04.132 leave_formatted counts a rule with a `phase: format` run in effect; apply's active formatters (10.13) count a rule calling a tool op marked `formats: true`. A format-phase rule whose tool has no f
+   IN: terraform project with git/editorconfig (unformatted: true): terraform/fmt (phase: format, no `formats: true` op in terraform.yaml) removes **/*.tf fr
+  [4.0] #2028 formatter scopes left out of unformatted rules (multi-differ)
+       F DUP drift crates/forge-model/src/plan.rs:802 | Which rules are formatters is decided twice with different definitions: here a Run enforcement of phase Format in effect; in forge
+  [2.5] #6530 units where a tool is outside its span (multi-same)
+       F DOC smell crates/forge-model/src/plan.rs:772 | within_spans' doc comment sits above configured_tools, which therefore has two docs.
+  [2.2] #2024 formatter covering a path (multi-differ)
+===== c10 DUP defect how a server tool call touches files | crates/forge-app/src/hook/decide/pre.rs:58 ['crates/forge-app/src/hook/decide/pre.rs:122', 'crates/forge-app/src/hook/decide/agents.rs:93', 'crates/forge-app/src/hook/decide/mod.rs
+   WHAT: For a server tool that is neither read nor edit (ServerTool::Other) the hook answers three ways: touched() (internals refusal) treats it as changing its path fields, act() (the policy guard) as touching no file, agents.rs (reviewer
+   IN: MCP server with paths: [path] and tool `move_file` in neither its read nor edit list, called with path `.env`: internals refusal treats .env as change
+  [3.3] #2208 how a call touches a path (single)
+       F DUP drift crates/forge-app/src/hook/decide/pre.rs:54 | Which words of a simple command name files is decided twice: touched adds writing redirect targets, a behaviour's call matcher fil
+  [3.3] #6774 what the guard reads a call as (multi-differ)
+       F DUP defect crates/forge-app/src/pack/policy.rs:147 | forge pack test builds the guard's Act itself and answers differently from the hook: a non-file tool gets its specifier as Act::Ot
+       F DUP smell crates/forge-app/src/pack/policy.rs:131 | what the guard reads a call as: Other tool gets its specifier (hook: None); file tool without path -> Other (hook: Files(t,[])); s
+  [2.7] #1068 combined answer on a call (single)
+       F ERR smell crates/forge-app/src/hook/decide/pre.rs:155 | A server refusal or a policy whose id does not parse is dropped silently.
+       F LIT smell crates/forge-app/src/hook/decide/pre.rs:143 | Seconds to milliseconds by a bare 1000.
+       F ERR smell crates/forge-app/src/hook/decide/pre.rs:132 | policies' answer on a call: a refusal whose tool id does not parse is dropped (let Ok(id))
+===== c11 DUP defect whether a rule was checked here | crates/forge-app/src/hook/runtime/checks.rs:118 ['crates/forge-check/src/outcome.rs:114', 'crates/forge-app/src/check.rs:286', 'crates/forge-app/src/hook/statusline.rs:33']
+   WHAT: RuleRun::counts_as_checked (08.32) is the owner; check.rs ran() copies it, the hook's enforced() (09.63) re-derives it from Skip variants plus a ForgeFailure note, and the statusline from MissingTool|NotEnforced note kinds; they di
+   IN: a stop run where a rule is skipped by its action (Skip::ByAction): the hook's enforced map counts it enforced, while its NotEnforced note makes the st
+  [4.0] #6975 whether a rule run counts as checked (multi-same)
+       F DUP drift crates/forge-check/src/outcome.rs:114 | forge-app's ran() re-tests matches!(RuleRun::Ran(_)) instead of reading RunResult.checked, which counts_as_checked already compute
+  [3.0] #7134 why a rule was not enforced (single)
+       F DR7 smell crates/forge-app/src/hook/runtime/checks.rs:127 | Matches a note kind to learn why a rule was not enforced.
+       F DR2 smell crates/forge-app/src/hook/runtime/checks.rs:118 | rules not enforced and why: matches NoteKind::ForgeFailure; Skip variants re-sorted here
+  [2.3] #5090 status line segment (single)
+       F INV7 smell crates/forge-app/src/hook/statusline.rs:18 | Claude Code's status line JSON parsed outside the host module.
+       F DR7 smell crates/forge-app/src/hook/statusline.rs:35 | Matches note kinds to compute the status.
+       F DR7 smell crates/forge-app/src/hook/statusline.rs:16 | status line segment: parses Claude Code status line JSON outside host; dedupes by Note.subject which NoteStore never sets
+===== c12 DR7 drift branching on a note's kind | crates/forge-app/src/hook/statusline.rs:35 ['crates/forge-app/src/hook/statusline.rs:41', 'crates/forge-app/src/hook/runtime/checks.rs:127', 'crates/forge-app/src/hook/decide/events.rs:95']
+   WHAT: DR7 forbids matching on note kinds; four decisions branch on NoteKind values (statusline state, rule enforced, session line filter).
+  [4.2] #2914 notes the person is told are waiting (multi-differ)
+       F DR7 smell crates/forge-app/src/hook/decide/events.rs:95 | Filters notes by kind.
+       F LIT smell crates/forge-app/src/hook/decide/events.rs:97 | take(2) notes and take(3) load errors not in Budgets.
+       F DR13 smell crates/forge-app/src/hook/decide/events.rs:97 | A behaviour number is a bare literal in logic, not a cell of RunPolicy, PhaseTraits or Budgets.
+  [4.0] #2906 notes meaning a rule is not covered here (multi-differ)
+       F DUP smell crates/forge-app/src/check.rs:391 | DUP with DIFFERENCE: which note kinds mean 'a rule is not covered here' is listed twice and the lists differ. Input: a ForgeFailur
+  [3.8] #5090 status line segment (single)
+       F INV7 smell crates/forge-app/src/hook/statusline.rs:18 | Claude Code's status line JSON parsed outside the host module.
+       F DR7 smell crates/forge-app/src/hook/statusline.rs:35 | Matches note kinds to compute the status.
+       F DR7 smell crates/forge-app/src/hook/statusline.rs:16 | status line segment: parses Claude Code status line JSON outside host; dedupes by Note.subject which NoteStore never sets
+===== c13 DR7 drift progress states of the report | crates/forge-app/src/report/sources/mod.rs:274 ['crates/forge-app/src/report/sources/rules.rs:195', 'crates/forge-app/src/report/sources/machine.rs:50']
+   WHAT: Typed AuditStatus and ProjectSays are rendered to &'static str words ('unsatisfied', 'open', 'declined') and progress() then counts by comparing those words: a branch on rendered text.
+  [5.0] #679 audit status text (multi-same)
+       F LIT smell crates/forge-app/src/report/sources/rules.rs:197 | Satisfied's text is hand-written while the other statuses use Into<&str>.
+       F DUP smell crates/forge-app/src/report/sources/rules.rs:197 | AuditStatus::line has no caller; the report renders word and text itself.
+       F DEAD smell crates/forge-tools/src/audit.rs:40 | AuditStatus::line has no caller.
+  [3.1] #793 capabilities section (single)
+       F ERR smell crates/forge-app/src/report/sources/machine.rs:74 | An unreadable capability log shows zero counts; an unreadable catalogue counts zero entries.
+       F SIZE smell crates/forge-app/src/report/sources/machine.rs:59 | 52 lines: selector state, counts and inactive reasons in one function.
+       F ERR smell crates/forge-app/src/report/sources/machine.rs:59 | capabilities section: selector state re-derived: bad config shows its error here, NoConsent in the hook; capability log error -> z
+  [3.0] #3767 progress states (single)
+       F DR2 smell crates/forge-app/src/report/sources/mod.rs:274 | Progress counts by matching the text of other lines' state fields; MoveLine.state and AuditLine.status are &'static str, not enums
+       F DR7 drift crates/forge-app/src/report/sources/mod.rs:266 | Progress counts by the produced text of other lines ('open', 'unsatisfied').
+===== c14 DR3 drift decider that judges edits adding packages | crates/forge-guard/src/guard.rs:220 ['crates/forge-guard/src/decider/mod.rs:47']
+   WHAT: The deciders' table is 'the one list the registry and the guard read', yet the guard branches on the decider name literal `package-add` to let it judge file edits (04.111) instead of a table cell.
+  [10.1] #374 a controls policy's own decision on a call (single)
+       F DR3 smell crates/forge-guard/src/guard.rs:220 | Guard::controls branches on the decider's name literal to let package-add judge edits; the DECIDERS table has no cell for it, and 
+       F DR5 smell crates/forge-guard/src/guard.rs:208 | Impossible cases represented: controls is only called on Body::Controls yet re-matches it with an else; step looks up b.kinds.get(
+       F DUP drift crates/forge-guard/src/guard.rs:225 | The 'it adds <names>' detail is formatted in the guard for edits and in package_add for commands.
+       F DUP smell crates/forge-guard/src/guard.rs:214 | 'the entry's reason, else the policy's description' is written four times.
+       F DR3 smell crates/forge-guard/src/guard.rs:207 | a controls policy's own decision on a call: inline if on the decider name "package-add"; let-else on Body::Controls cannot fail; e
+       F INV4 smell crates/forge-guard/src/guard.rs:207 | a controls policy's own decision on a call: inline if on the decider name "package-add"; let-else on Body::Controls cannot fail; e
+  [6.2] #3941 reason text of a policy entry (multi-same)
+       F DUP smell crates/forge-guard/src/guard.rs:214 | 'the entry's reason, else the policy's description' is written four times.
+  [4.0] #3448 package-add judging an edit (single)
+       F DR3 smell crates/forge-guard/src/guard.rs:220 | The guard branches inline on the decider's name to give `package-add` its edit behaviour, instead of a property in the DECIDERS ta
+===== c15 DUP drift hook event word of a hook entry | crates/forge-app/src/host/hooks.rs:52 ['crates/forge-app/src/hook/event.rs:16', 'crates/forge-app/src/host/hooks.rs:139', 'crates/forge-launcher/src/command.rs:7']
+   WHAT: EventName (strum kebab-case + claude prop) owns hook words and their Claude Code event; the hook-entry table ROWS repeats both as strings, and wrapper()/spinner() discriminate on those strings; the launcher repeats `session-start`.
+  [11.2] #79 Claude Code event of a hook word (multi-differ)
+       F DUP drift crates/forge-app/src/hook/event.rs:30 | EventName carries a second event table beside the hook entries table, and they disagree for post-tool-types.
+       F INV7 drift crates/forge-app/src/hook/event.rs:18 | Claude Code event names are known outside the host module.
+       F DUP drift crates/forge-app/src/host/hooks.rs:51 | Hook words and their Claude Code events are written twice: ROWS (string literals) and EventName's strum `claude` props. They alrea
+       F DUP smell crates/forge-app/src/hook/event.rs:59 | Claude Code event of a hook word: post-tool-types maps to PostToolUse here, hooks.rs registers it at PostToolBatch
+       F INV7 smell crates/forge-app/src/hook/event.rs:59 | Claude Code event of a hook word: post-tool-types maps to PostToolUse here, hooks.rs registers it at PostToolBatch
+  [10.1] #6179 timeout of a hook entry (multi-same)
+       F DUP drift crates/forge-app/src/hook/budgets.rs:91 | The pre-tool and post-tool timeouts are repeated as literals; the module doc says coupled numbers are derived, but nothing ties th
+       F DOC smell crates/forge-app/src/hook/budgets.rs:1 | Doc claims the review budget is derived from the pre-tool entry's timeout; it is derived from a copy.
+       F DRIFT drift spec/09-session.md:500 | The spec derives the review and post-tool-wait budgets from the hook entries' timeouts; code writes 180 and 60 in the host hook ta
+       F DUP drift crates/forge-app/src/host/hooks.rs:54 | The pre-tool and post-tool entry timeouts are written twice: as bare numbers in the hook entry rows and as the budgets' PRE_TOOL_T
+  [8.6] #4910 session-start hook name (multi-same)
+       F DUP drift crates/forge-launcher/src/command.rs:7 | The `session-start` hook name is a launcher const and three literals in host/hooks.rs.
+===== c16 DUP drift which forge command an argument list names | crates/forge-launcher/src/command.rs:41 ['crates/forge-cli/src/main.rs:48', 'crates/forge-app/src/check.rs:53', 'crates/forge-app/src/check.rs:64', 'crates/forge-cli/src/cli.r
+   WHAT: The subcommand of argv is decided by clap's Command enum and again by first-word string tests: main.rs is_hook, the launcher's classify (exec|internal|serve|types|self|hook|apply), AGENT_COMMANDS and the `statusline` literal; nothi
+  [16.1] #1080 command class as the launcher sees it (multi-differ)
+       F DUP drift crates/forge-cli/src/main.rs:48 | The command is classified by clap, by is_hook (first non-flag word), by the launcher's Command::classify and by agent_may_run (fir
+       F DUP drift crates/forge-launcher/src/command.rs:38 | The launcher re-classifies argv by literal command names that clap already parsed in forge-cli; nothing ties the two lists, so a r
+       F DOC smell crates/forge-launcher/src/command.rs:12 | Exempt's doc lists internal, serve, types and self but classify also exempts exec.
+       F DOC defect crates/forge-launcher/src/command.rs:41 | The launcher exempts `serve` from launching (Command::Exempt), while spec 11.35 says every command runs the version launcher, `ser
+       F DR2 smell crates/forge-launcher/src/command.rs:38 | command class of an argument list: re-classifies argv by literal command names clap already parsed (exec/internal/serve/types/self
+  [10.0] #1982 forge commands the agent may run (multi-differ)
+       F DR3 smell crates/forge-app/src/check.rs:64 | The statusline exception is an inline string comparison on the raw first word, beside the AGENT_COMMANDS list that holds every oth
+       F VIS smell crates/forge-app/src/check.rs:56 | agent_may_run, Target::level/settings, claude_dir, PROJECT_FILE, PERSONAL_FILE, Exit::no_when are pub but used only inside forge-a
+  [8.1] #1085 command line of Forge (multi-differ)
+       F DUP drift crates/forge-capabilities/src/deliver.rs:17 | The `use` subcommand name is a constant here, repeated as a literal in forge-app's AGENT_COMMANDS (and in clap). Renaming it break
+       F DEAD smell crates/forge-cli/src/cli.rs:176 | CheckArgs.all is parsed (for the ArgGroup) but never read; Scope::All is the fallthrough.
+       F DOC defect crates/forge-cli/src/cli.rs:254 | forge serve's help says `types [<unit>]` and `lsp <language> [--hub]`; ServeTarget::parse accepts only [types], [lsp, <language>] 
+       F DUP smell crates/forge-app/src/check.rs:53 | The agent's allowed commands are matched by first word against a string list that restates clap's subcommand names (and the launch
+       F DR4 smell crates/forge-cli/src/cli.rs:87 | Two bools for one three-way choice, rebuilt for explain; KindJob/Planned.on_branch is a bool for which change a job judges.
+===== c17 INV7 drift Claude Code tool and event names | crates/forge-capabilities/data/triggers.yaml:7 ['crates/forge-capabilities/src/triggers.rs:222', 'crates/forge-packs/src/model/items.rs:712', 'crates/forge-app/src/host/mod.rs:36']
+   WHAT: INV7 puts Claude Code's tool names, events and hook JSON only in forge-app's host module; forge-packs' FileTool holds the file tool names, and forge-capabilities' triggers.yaml discriminates hook events (UserPromptSubmit, PostToolU
+  [5.0] #7005 whether a trigger reads a hook call (multi-same)
+       F DUP drift crates/forge-app/src/hook/runtime/mod.rs:420 | Trigger::listens_to re-written as a closure in forge-app.
+       F DUP drift crates/forge-capabilities/src/triggers.rs:221 | forge-app copies Trigger::listens_to verbatim, because the method is private, to pre-filter calls before asking for capabilities.
+       F DR4 smell crates/forge-capabilities/src/triggers.rs:221 | whether a trigger reads a hook call: forge-app re-implements it verbatim (private here); empty tools means any tool
+  [4.0] #1533 disclosure text of the selector (multi-differ)
+       F DUP drift crates/forge-capabilities/src/config.rs:105 | The consent-bearing disclosure re-states by hand which moments call the selector (prompt, leaving plan mode, subagent, task, faile
+       F INV7 smell crates/forge-capabilities/src/config.rs:105 | disclosure text of the selector: hand-written list of trigger moments (prompt, plan mode, subagent, task, failed command) re-state
+       F LIT smell crates/forge-capabilities/src/config.rs:105 | disclosure text of the selector: hand-written list of trigger moments (prompt, plan mode, subagent, task, failed command) re-state
+  [3.2] #2465 kind of a tool call (multi-differ)
+       F DUP smell crates/forge-app/src/host/mod.rs:15 | ToolKind {Shell, Read, Edit, ServerOther, Agent, Handback, Message} and hook::event::Tool {Shell, Read, Edit, Server, Agent, Handb
+===== c18 DUP defect Kubernetes manifest among YAML files | crates/forge-extensions/src/kubernetes/manifests.rs:83 ['packs/kubernetes/pack.yaml:5']
+   WHAT: The pack's `when` deliberately counts only Kubernetes kinds or API groups ('not any YAML with apiVersion and kind: Backstage, Tekton or Argo files are not Kubernetes workloads'); the kube-manifests extension's is_manifest takes any
+   IN: catalog-info.yaml with `apiVersion: backstage.io/v1alpha1` / `kind: Component` next to a Deployment: the pack says it is no manifest, the extension ha
+  [5.1] #6835 whether a YAML file is a Kubernetes manifest (multi-differ)
+       F DR9 defect crates/forge-extensions/src/kubernetes/manifests.rs:105 | kube-manifests reads a YAML document's top-level keys by line prefix (`apiVersion:`, `kind:` at column 0) rather than with forge-c
+       F DUP drift crates/forge-extensions/src/kubernetes/manifests.rs:83 | The pack's activation decides what a manifest is by kind/API-group lists, explicitly not 'any YAML with apiVersion and kind'; the 
+  [2.0] #784 candidate of a tool finding (multi-differ)
+       F DUP defect crates/forge-extensions/src/openapi/specs.rs:98 | Mapping a reader's finding (file, line, message, code) to a candidate repeated in three checks with small variations (code kept or
+  [2.0] #2806 nearest directory at or above holding a file of a set (multi-differ)
+       F DUP smell crates/forge-extensions/src/support/env_template.rs:74 | The same ancestors(dir_of(f)).find(...) lookup written four times in the crate and twice in the engine.
+===== c19 DUP defect whether a unit publishes a Python library | crates/forge-extensions/src/python/condor.rs:334 ['packs/python/ecosystem.yaml:101', 'crates/forge-model/src/facts.rs:279']
+   WHAT: The python ecosystem's `libraries` entry (evaluated by ProjectFacts::library, Atom::Library) owns it; condor.rs re-implements it in Rust with other answers: any **/manage.py vs only a top-level one, and 'published: pypi OR non-empt
+   IN: pyproject with name, build-system, no scripts, no classifiers and a CI workflow running twine upload: the ecosystem says library, condor judges it an 
+  [11.1] #7011 whether a unit publishes a library (multi-differ)
+       F DUP defect packs/python/ecosystem.yaml:100 | ecosystem.yaml `libraries` (which activates python/library) and condor.rs library() decide the same thing. condor drops the `publi
+       F DUP defect crates/forge-extensions/src/python/condor.rs:334 | condor re-decides the `library` project fact (03.37) that forge-model owns from the python ecosystem's `libraries` entry, and answ
+  [4.0] #6823 where the Django project's manage.py is (no-owner)
+       F DUP drift packs/python/django/pack.yaml:4 | Four definitions of "a Django manage.py". The django pack: [manage.py, "*/manage.py"]. makemigrations: `git ls-files manage.py '*/
+  [4.0] #7007 whether a unit depends on a package (multi-differ)
+       F DUP drift crates/forge-app/src/wiring.rs:263 | deps(u).of(eco).contains_key(normalise(eco,name)) is written five times; wiring::declared also looks at the project root unit, mis
+       F DUP drift crates/forge-model/src/plan.rs:923 | deps(unit).of(eco)?.get(&normalise(eco, name)) is written at seven sites; wiring.rs also looks in the project root, the others do 
+       F DR4 smell crates/forge-model/src/facts.rs:267 | Ecosystem passed as &str and parsed; an unknown ecosystem silently answers false.
+===== c20 DUP defect files of a Python module name | crates/forge-extensions/src/python/drf_permissions.rs:159 ['crates/forge-extensions/src/python/import_linter.rs:236', 'crates/forge-ecosystems/src/python/reach.rs:148']
+   WHAT: module -> {m.py, m/__init__.py} is written three times; drf_permissions matches absolute imports with ends_with without a '/' boundary, import_linter requires one.
+   IN: files [app/mysettings.py], settings module doing `from settings import *`: drf_permissions follows app/mysettings.py as the star import; import_linter
+  [6.5] #1806 file of a dotted Python module (multi-differ)
+       F DUP defect crates/forge-ecosystems/src/python/reach.rs:131 | Two resolutions of a Python module (relative by dots, absolute) to project files: roots + package dirs here, suffix match over the
+       F DUP defect crates/forge-extensions/src/python/drf_permissions.rs:137 | Python module → file resolution in three places (drf_permissions module_files/imported, import_linter module_file, forge-ecosystem
+  [3.3] #4928 settings modules Django runs with (single)
+       F DUP defect crates/forge-extensions/src/python/drf_permissions.rs:159 | imported() matches absolute modules by ends_with without a path boundary (import_linter checks `/{n}`), so a module named like the
+  [1.7] #739 broken contracts of lint-imports' report (single)
+       F DR8 smell crates/forge-extensions/src/python/import_linter.rs:261 | lint-imports' prose report is parsed by a 51-line state machine in Rust (`Broken contracts`, dashes, `-` entries).
+===== c21 DUP drift python files that are migrations | crates/forge-extensions/src/python/drf_permissions.rs:30 ['crates/forge-extensions/src/python/public_api.rs:36']
+   WHAT: Two extensions exclude Django migrations with the same literal regex instead of a role.
+  [7.3] #4193 role id an extension reads (no-owner)
+       F DUP drift crates/forge-extensions/src/python/public_api.rs:20 | The `test-files` role id is a private const in four extension modules (one named TESTS).
+       F DUP drift crates/forge-extensions/src/docs/mentions.rs:20 | role and path names written in pack code: decided in 9 places; owner should be the code entry's declared `roles` (pack data); one 
+  [4.0] #1905 files that are no project API (migrations) (multi-same)
+       F DUP drift crates/forge-extensions/src/python/drf_permissions.rs:30 | Two checks leave out `migrations/` by the same inline path regex instead of a role.
+  [3.2] #3849 public api removal hint (multi-same)
+       F DUP drift crates/forge-extensions/src/python/public_api.rs:23 | The removal hint text is copied verbatim in the Python and TypeScript public-API extensions.
+===== c22 DUP defect PEP 503 name normalisation | crates/forge-ecosystems/src/python/reach.rs:273 ['crates/forge-ecosystems/src/python/mod.rs:48', 'crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:23']
+   WHAT: The pypi NamesCode pep503 owns it; reach.rs hand-codes a variant that drops leading and trailing separators, pypi.rs copies the regex.
+   IN: distribution name `foo_` or `_foo`: pep503 gives `foo-`/`-foo`, reach.rs gives `foo`
+  [9.0] #222 PEP 503 normalised name (multi-differ)
+       F DUP drift crates/forge-ecosystems/src/python/reach.rs:273 | Three PEP 503 normalisers; reach's drops leading and trailing separators, the regex ones keep them as '-'
+       F DUP drift crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:22 | new-deps normalises names itself instead of the python ecosystem's `pep503` names code.
+  [4.2] #1468 dependency names a pyproject declares (multi-differ)
+       F DUP drift crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:106 | The keys holding a pyproject's dependencies (project.dependencies, optional-dependencies.*, dependency-groups.*, tool.uv.dev-depen
+  [3.4] #1463 dependency a manifest declares (multi-differ)
+       F DUP smell crates/forge-ecosystems/src/python/mod.rs:202 | pyproject.toml and package.json are consts in forge-ecosystems and literals in forge-extensions; ecosystem manifests have no owner
+===== c23 DUP drift LSP diagnostic severity | crates/forge-ecosystems/src/lsp.rs:318 ['crates/forge-ecosystems/src/lsp.rs:134', 'crates/forge-tools/src/served.rs:273']
+   WHAT: The LSP severity number (absent=error, 2 warning, 3/4 info) is decided in three places by literal numbers; they agree today.
+  [8.9] #259 SDK diagnostic of a server diagnostic (multi-differ)
+       F DUP defect crates/forge-ecosystems/src/lsp.rs:316 | Reading an LSP diagnostic's 1-based position, code (string or number) and message is done in ecosystems and in forge-tools served;
+       F DR5 smell crates/forge-ecosystems/src/lsp.rs:320 | The Info arm cannot be reached from the only caller, which keeps severity <= 2 (or none); the severities that count are also decid
+       F DUP smell crates/forge-ecosystems/src/typescript/tsserver.rs:164 | Message newline join and 0/1-based conversion repeated from lsp::diagnostic
+       F DUP defect crates/forge-tools/src/served.rs:186 | The served output reads LSP diagnostics (position, code, message, severity) inline; forge-ecosystems lsp::diagnostic reads the sam
+  [3.9] #1504 diagnostics of a file from its server (multi-same)
+       F DUP smell crates/forge-ecosystems/src/lsp.rs:82 | The textDocument/diagnostic request is built in both the wrapper and the SDK Lsp
+       F DUP drift crates/forge-ecosystems/src/lsp.rs:134 | Ecosystems drops info/hint before diagnose answers; forge-services diag::counts drops Info again; two places decide which severiti
+       F DUP smell crates/forge-ecosystems/src/typescript/tsserver.rs:164 | Message newline join and 0/1-based conversion repeated from lsp::diagnostic
+  [3.2] #6868 whether a diagnostic counts (multi-differ)
+       F DUP drift crates/forge-ecosystems/src/lsp.rs:134 | Ecosystems drops info/hint before diagnose answers; forge-services diag::counts drops Info again; two places decide which severiti
+===== c24 DUP drift directory name of an item kind | crates/forge-packs/src/load/layout.rs:69 ['crates/forge-packs/src/load/layout.rs:13', 'crates/forge-packs/src/load/layout.rs:197', 'crates/forge-packs/src/source.rs:21']
+   WHAT: The kind<->directory names are three string lists (RESERVED, ItemKind::of_dir plus a separate `setups` test, PROJECT_DIRS) beside the ItemKind enum.
+  [9.1] #3145 pack layout (single)
+       F DEAD smell crates/forge-packs/src/load/layout.rs:219 | layer_item's ItemKind::Tool branch ('a tool is defined in a project pack's tools/') is unreachable: PROJECT_DIRS has no 'tools', s
+  [8.0] #3130 pack item directory of a kind (multi-differ)
+       F DUP drift crates/forge-packs/src/load/layout.rs:13 | Directory names of item kinds are listed three times (RESERVED, ItemKind::of_dir, PROJECT_DIRS) with different members; adding a k
+  [4.8] #1871 files a pack directory may hold (multi-differ)
+       F DUP defect scripts/codemap/areas.py:10 | Pack kind directories are listed in forge-packs (load/layout), scripts/ci/schema_usage.py KINDS, scripts/codemap/areas.py PACK_KIN
+       F DUP defect scripts/ci/schema_usage.py:13 | schema_usage.py KINDS is a fourth copy of the pack kind directories and lacks `data`, which layout.rs RESERVED has: data files are
+===== c25 DUP smell which pack files are YAML items | crates/forge-packs/src/load/layout.rs:187 ['crates/forge-packs/src/source.rs:61', 'crates/forge-packs/build.rs:61']
+   WHAT: source.rs yaml_files and build.rs as_json take .yaml and .yml; the layout's stem_of accepts only .yaml, so a .yml item file is parsed and then refused.
+   IN: .forge/rules/x.yml: read and parsed as YAML (a parse issue if any), then refused '.forge/rules/ holds only .yaml files'
+  [7.1] #6921 whether a pack file name is YAML (multi-differ)
+       F DUP drift crates/forge-packs/src/load/layout.rs:188 | source.rs and build.rs take .yml as YAML (parsed and embedded); the layout's stem_of takes only .yaml. A .yml file is parsed (and 
+  [4.4] #746 bundled pack files (single)
+       F ERR smell crates/forge-packs/build.rs:61 | JSON of a bundled YAML file the loader's reader accepts: every read/parse failure becomes None silently (embedded without JSON; th
+       F SIZE smell crates/forge-packs/build.rs:21 | bundled pack files embedded into the binary with their JSON: build script; 33 lines; reads Cargo env via expect (allowed); bundled
+  [4.0] #744 bundled command models (multi-differ)
+       F DUP drift crates/forge-guard/tests/guard.rs:149 | bundled_commands is a second reader of packs/**/commands/*.yaml: its own directory walk, yaml::parse_strict and serde into Command
+       F DR9 smell crates/forge-guard/tests/guard.rs:149 | bundled command models: second reader of packs/**/commands/*.yaml: parse_strict + serde, skipping the loader (fact refs, id rules)
+===== c26 DUP smell reading of an on/off environment switch | crates/forge-core/src/world/env.rs:218 ['crates/forge-core/src/world/env.rs:204', 'crates/forge-core/src/world/env.rs:242']
+   WHAT: Three conventions: FORGE_NO_DOWNLOAD by presence, FORGE_CAPABILITIES/FORGE_SERVERS only the exact word `off` (anything else silently on), FORGE_ASK_REVIEW-style strict words with an error.
+   IN: FORGE_SERVERS=0 or OFF: servers stay on with no error; FORGE_NO_DOWNLOAD=0 turns downloads off
+  [6.3] #6594 value of an environment variable (multi-same)
+       F ERR smell crates/forge-core/src/world/env.rs:242 | EnvError (name, value, expected) is built but every caller drops it with unwrap_or or `if let Ok`. An invalid FORGE_ASK_REVIEW/FOR
+       F DUP smell crates/forge-sdk/src/ports.rs:35 | Env::get already returns None for an empty value; Ports::var and environments.rs re-apply the same filter.
+  [6.3] #6613 variable naming the launched version (multi-same)
+       F DUP drift crates/forge-launcher/src/lib.rs:34 | The variable name is a literal in the launcher (writer) and again in forge-core Env (reader).
+  [6.3] #3853 public surface of a crate (no-owner)
+       F DR16 smell crates/forge-core/src/yaml.rs:295 | These functions are pub but have no caller outside forge-core (unreachable_pub, VIS).
+       F VIS smell crates/forge-apply/src/place.rs:11 | 14 consts are `pub` (or pub(crate)) in public modules but referenced only in their own file; DR16 asks for the narrowest visibilit
+       F VIS smell crates/forge-core/src/world/env.rs:15 | 1 pub item(s) of forge_core named by no other crate: world::env::DEFAULT_DOWNLOAD_URL. They should be pub(crate) or private (or re
+===== c27 DUP smell whether a check run covers the whole project | crates/forge-check/src/exec/keys/tree.rs:68 ['crates/forge-check/src/exec/mod.rs:131', 'crates/forge-check/src/functions/mod.rs:86', 'crates/forge-extensions/src/support/mod
+   WHAT: Exec::whole is copied in keys Tree (which holds the Exec); the SDK Coverage has no change() accessor, so functions/mod.rs and extensions support re-match it.
+  [9.7] #993 change as pack code reads it (multi-differ)
+       F DUP defect crates/forge-check/src/functions/mod.rs:77 | Moments re-implements the request view the extensions' Call has and the SDK half-provides (base_copy, is_changed, FileView). Momen
+       F DUP drift crates/forge-check/src/functions/mod.rs:94 | Moments::now_path joins any path to the unit directory; the SDK's FileView refuses absolute paths and `..` (SdkError::Escapes). En
+  [4.0] #6717 what a run judges as the change (multi-same)
+       F DUP smell crates/forge-check/src/exec/files.rs:72 | Three predicates for one question (change.is_none(), matches!(Coverage::Whole) twice).
+  [3.0] #6182 timeout of one action cut to the run budget (multi-differ)
+       F DUP drift crates/forge-check/src/exec/action/once.rs:63 | The timeout was already cut by Exec::timeout in perform; once.rs cuts it again with a second clock read, giving a zero timeout ins
+===== c28 DUP smell candidate severity across the SDK | crates/forge-check/src/exec/action/code.rs:170 ['crates/forge-tools/src/sdk.rs:156', 'crates/forge-sdk/src/action.rs:34']
+   WHAT: forge-sdk Severity mirrors forge-core output::Severity with a From one way; the other way is written inline twice.
+  [9.6] #260 SDK mirror of core output kinds (multi-same)
+       F DUP drift crates/forge-sdk/src/action.rs:34 | sdk::Severity and sdk::NoteKind mirror forge-core's output enums (NoteKind already serialises identically); SDK->core conversions 
+       F DUP smell crates/forge-tools/src/sdk.rs:219 | Core→SDK maps are hand-written in forge-tools and forge-check while the SDK→core maps are From impls in forge-sdk.
+  [3.0] #4691 run of a bound tool operation with its reader (multi-differ)
+       F DUP drift crates/forge-check/src/exec/action/tool.rs:21 | The operation pipeline (work dir, placeholders, reader writes, copies, report file, read, keep codes, bound.keeps) is implemented 
+       F ERR smell crates/forge-tools/src/sdk.rs:126 | A report file that cannot be read becomes no report: the reader reads an empty text, so a tool that exits ok without writing it gi
+       F SIZE smell crates/forge-tools/src/sdk.rs:73 | 91 code lines in one function.
+  [3.0] #2998 one word per concept (no-owner)
+       F NAME smell crates/forge-core/src/output.rs:36 | 3 crates export different items named `Location`: forge_core::output::Location (struct, crates/forge-core/src/output.rs:36: Where 
+       F NAME smell crates/forge-core/src/output.rs:273 | 2 crates export different items named `Note`: forge_core::output::Note (struct, crates/forge-core/src/output.rs:273: A message for
+       F NAME smell crates/forge-core/src/output.rs:191 | 2 crates export different items named `NoteKind`: forge_core::output::NoteKind (enum, crates/forge-core/src/output.rs:191); forge_
+       F NAME smell crates/forge-launcher/src/lib.rs:143 | 2 crates export different items named `Outcome`: forge_launcher::Outcome (enum, crates/forge-launcher/src/lib.rs:143: What this pr
+       F NAME smell crates/forge-sdk/src/action.rs:233 | 2 crates export different items named `ResolvedTool`: forge_sdk::action::ResolvedTool (struct, crates/forge-sdk/src/action.rs:233:
+       F NAME smell crates/forge-core/src/output.rs:17 | 3 crates export different items named `Severity`: forge_core::output::Severity (enum, crates/forge-core/src/output.rs:17: How much
+===== c29 INV4 drift JavaScript/TypeScript module extensions | crates/forge-packs/src/model/tool_config.rs:55 ['crates/forge-extensions/src/docs/mentions.rs:53', 'packs/typescript/tools/typescript-native.yaml:23']
+   WHAT: An engine crate (forge-packs) names the ESLint flat config dialect and lists JS/TS extensions literally (INV4/DR14); the extension lists also differ from the typescript pack's.
+  [4.8] #1442 definitions on a changed line (single)
+       F INV4 smell crates/forge-extensions/src/docs/mentions.rs:42 | The language-neutral docs pack's extension knows two languages by name and their definition syntax (Python def/class/annotations; 
+  [4.1] #2019 format of a file by its name (multi-differ)
+       F INV4 drift crates/forge-packs/src/model/tool_config.rs:52 | The engine names a tool (ESLint) as a dialect and decides by a hard-coded JS/TS extension list that a config module is an ESLint f
+       F DUP defect crates/forge-packs/src/model/values.rs:315 | Four answers to 'what format is this file': DataFormat::from_extension (hard-coded, used by key atoms at load and pair `key`), Dia
+  [3.0] #2479 language of a path by its extension (multi-differ)
+       F DUP drift crates/forge-extensions/src/docs/mentions.rs:49 | Extension → language tables duplicated in pack code while the packs declare languages' files.
+       F LIT smell crates/forge-extensions/src/docs/mentions.rs:49 | language of a path by extension: extension lists duplicate the packs' languages.files

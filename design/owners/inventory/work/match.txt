@@ -1,0 +1,1109 @@
+
+### [0.0] weight of a finding (severity)  (drift)
+   18.0 g06:M :: weight of a finding
+   9.9 g09:M :: SDK mirror of core output kinds (severity, note kind) and their conversions
+   3.9 g09:F:DUP :: sdk::Severity and sdk::NoteKind mirror forge-core's output enums (NoteKind alrea
+   3.6 g09:F:DUP :: Core→SDK maps are hand-written in forge-tools and forge-check while the SDK→core
+
+### [0.1] note kind and note for the person  (drift)
+   9.3 g12:M :: note kinds
+   6.9 g09:M :: SDK mirror of core output kinds (severity, note kind) and their conversions
+   6.9 g09:F:DUP :: sdk::Severity and sdk::NoteKind mirror forge-core's output enums (NoteKind alrea
+   6.6 g06:M :: kinds of note
+   6.3 vg12:V :: finding[162] SPECCODE drift @ spec/11-outputs-and-cli.md (11.6): 11.6 defines one list of 
+
+### [0.2] where a finding is (finding location)  (drift)
+   9.0 g06:M :: where a finding is (location)
+   3.0 g09:M :: candidate of a reader finding (file, line, code)
+   3.0 g09:M :: candidate built by pack code (at a file, at a line, nowhere)
+
+### [0.3] finding before the run decides what it means (candidate)  (drift)
+   3.0 g04:M :: codes a reader keeps (whether a diagnostic code is a candidate)
+   3.0 g04:F:DUP :: codes a run keeps
+
+### [0.4] a dependency's version (declared or locked)  (defect)
+   8.3 g03:M :: version of a dependency
+   8.3 g03:M :: locked version of a dependency
+   7.2 g03:F:ERR :: packages a lock resolves
+   4.5 g09:M :: a dependency's version
+   4.5 g03:F:DUP :: dependency version of a text
+
+### [0.5] what a form code reads (form input)  (smell)
+
+### [0.6] where a tool's settings are in a project (config place)  (defect)
+   7.2 g04:F:DUP :: settings a config place's text holds
+   7.2 g04:F:DR4 :: place a tool reads settings from
+   7.2 g02:M :: config place a tool reads and whether a file holds it
+   7.2 g02:F:DUP :: Whether/what a config location's table holds is decided twice. forge-tools reads
+   6.9 g04:M :: settings a config place's text holds
+
+### [0.7] key path into a document  (defect)
+   15.6 g02:M :: key path of pack data, parsed
+   9.0 g08:F:NAME :: Two pub types named Written in one crate (norms files vs a write's result), thre
+   9.0 g02:F:NAME :: Three types named KeyPath: forge-core's parsed query, forge-packs' unparsed text
+   6.3 g02:M :: value at a key path of a document
+   6.3 g02:F:DR1 :: Key paths stay strings in the Catalog and are parsed per run; keys::run refuses 
+
+### [0.8] what a rule's `where` asks of a metavariable (type question)  (drift)
+   9.3 g09:M :: type question a where asks
+   9.3 g09:F:DUP :: type question a where asks: decided in 5 places; owner should be forge-packs mod
+   9.3 g09:F:DR5 :: SDK Spec/Question mirror the model's TypeSpec/TypeTest; the SDK's OneOrMany::One
+   3.6 g09:M :: one value or a list
+   3.6 g09:F:DUP :: one value or a list: decided in 4 places; owner should be forge-core (or forge-s
+
+### [0.9] resolved tool command line  (smell)
+   3.0 g04:F:DUP :: resolution of an action's declared tools
+
+### [0.10] what a run judges (coverage)  (drift)
+   9.3 g01:M :: what a run judges (coverage)
+   6.3 g01:F:DUP :: what a run judges
+   3.6 g01:M :: changed files there now
+   3.6 g01:F:DUP :: changed files there now
+   3.3 vg01:V :: M11 D3 unit app, root file lib/a.py changed: in_unit keeps lib/a.py, is_changed true for a
+
+### [0.11] trigger of a run  (drift)
+   9.0 g09:M :: trigger kinds a check extension runs at
+   9.0 g09:F:DUP :: trigger kinds a check extension runs at: decided in 4 places; owner should be fo
+   9.0 g08:M :: trigger a check extension runs at
+   9.0 g08:F:DUP :: RunsAt repeats forge-sdk's Trigger (minus the area) and forge-check maps one to 
+   3.0 vg09:V :: F129 [drift] DUP crates/forge-sdk/src/action.rs:70: trigger kinds a check extension runs a
+
+### [0.12] this machine's operating system  (drift)
+   12.0 g09:M :: this machine's operating system
+   12.0 g09:F:DR5 :: Any non-Darwin or unknown platform becomes Linux; environments decides macOS by 
+   9.5 g04:M :: platform of this machine and its asset keys
+   9.0 g08:M :: operating system of a sandbox entry
+   6.3 g04:F:DUP :: platform of this machine
+
+### [0.13] who an item binds (decision)  (drift)
+   6.6 g03:F:DUP :: answer of a pack with inheritance
+   6.6 g02:M :: default reason of an off answer
+   6.6 g02:F:DUP :: forge-cli re-decides 07.10's nearest-entry inheritance (own, else enclosing pack
+   6.6 g02:F:DUP :: The OFF default reason is applied twice in tour.rs (key and bind_of); the siblin
+   3.6 g03:M :: binding of an item
+
+### [0.14] hook manager block form  (defect)
+   3.0 g08:F:ERR :: hook manager block lines of the commit-time check: An unparsable manager YAML re
+
+### [0.15] kind of a Claude Code tool call  (smell)
+   3.3 g10:F:NAME :: The test names the file tool for ToolCall.tool with Debug formatting; the produc
+   3.3 g07:F:NAME :: The test names the file tool for ToolCall.tool with Debug formatting; the produc
+   3.3 g07:F:INV7 :: FileTool enumerates Claude Code's tool names (Read, NotebookRead, Grep, Glob, Ed
+   3.3 g07:F:COMPAT :: Alternate input keys (message|result, to|recipient) and the old `Task` tool name
+   3.0 vg07:V :: F193 INV7 drift crates/forge-packs/src/model/items.rs:712: FileTool enumerates Claude Code
+
+### [0.16] Claude Code hook event names  (drift)
+   3.5 g07:M :: Claude Code event of a hook word
+   3.5 g07:F:INV7 :: Claude Code event names are known outside the host module.
+   3.5 g07:F:DUP :: hook entries registered for a level: event names and hook words restated beside 
+   3.5 g07:F:DR8 :: hook entries registered for a level: event names and hook words restated beside 
+   3.3 g07:F:INV7 :: The module doc claims host is the one module knowing Claude Code; Claude Code's 
+
+### [0.17] the Forge version a repository pins (forge.lock)  (drift)
+   6.3 g08:M :: project file names Forge protects (forge.yaml, forge.lock, .forge, norms glob)
+   6.3 g08:M :: Forge version pinned in the record
+   6.3 g01:F:LIT :: shared record file name
+   3.6 vg12:V :: finding[106] DUP defect @ crates/forge-launcher/Cargo.toml:1: forge.lock is read by forge-
+   3.6 g12:M :: Forge version pinned by forge.lock
+
+### [0.18] turn snapshot as a run reads it  (defect)
+   3.0 g01:F:DUP :: HEAD of the repository
+
+### [0.19] type service answer (wire response)  (smell)
+   3.3 g05:M :: health of a server on its socket (ping)
+   3.3 g05:F:DUP :: Pinging the type service socket is done by control::ping (reading Health) and Ty
+
+### [0.20] model types that are their wire format  (smell)
+   3.0 g07:M :: compiled guard entry
+   3.0 g07:F:DUP :: compiled guard of the active policies: permission rules parsed here, not at load
+   3.0 g07:F:DUP :: CompiledGuard is a field-for-field copy of forge-packs Guard, filled by cloning 
+   3.0 g07:F:DR4 :: Option<Vec<CommandMatcher>> where None means 'every command of the line', the ex
+   3.0 g07:F:DR1 :: compiled guard of the active policies: permission rules parsed here, not at load
+
+### [0.21] copies of a reader's run (neutralised files)  (drift)
+   3.9 g04:M :: operation outcome as a note or result
+   3.9 g04:F:ERR :: report of a reader run
+   3.9 g04:F:DUP :: tool operation outcome as a result
+   1.5 g04:M :: codes a reader keeps (whether a diagnostic code is a candidate)
+   1.2 g09:M :: reading of a tool operation run for a reader (placeholders, writes, report, keep)
+
+### [0.22] language server protocol client  (smell)
+   6.6 g05:M :: JSON value as a list
+   6.6 g05:F:NAME :: The crate's wrapper is named Lsp like the SDK type it wraps; code refers to both
+   6.6 g05:F:DUP :: forge_sdk::lsp::list and forge-ecosystems as_array are the same function; list i
+   1.6 g05:M :: LSP position and its byte offset
+   1.2 vg01:V :: M17 D1 invalid UTF-8: change::text/ecosystems/sdk sync lossy; FileView and lsp formatting 
+
+### [0.23] a sandbox value found on this machine  (smell)
+   3.0 g08:F:DR7 :: Setup errors cross the crate boundary as String (write_action, SetupRunner::oper
+
+### [0.24] an MCP server's tools by kind  (smell)
+   6.0 g05:M :: kind of a server's tool (read, edit, refused)
+   3.0 g05:F:DUP :: Server read/edit lists kept a second time beside forge-apply's ServerTools.
+
+### [0.25] guard's file system lookups  (smell)
+   3.5 g07:M :: lookups the guard makes of project and machine (Surroundings)
+   3.5 g07:F:INV3 :: Surroundings' default methods read the file system from forge-guard, a crate ARC
+   3.5 g01:M :: whether a path is an executable file
+   3.5 g01:F:INV3 :: whether a path exists or is executable
+   3.0 vg07:V :: F155 INV3 drift crates/forge-guard/src/context.rs:25: Surroundings' default methods read t
+
+### [1.0] git invocation settings  (drift)
+   6.0 g01:M :: git invocation with Forge's flags
+   6.0 g01:F:DUP :: git invocation with forge flags
+
+### [1.1] absolute path of a git path  (drift)
+   9.0 g01:F:DUP :: path inside the git directory
+   6.3 g01:M :: path inside the git directory
+   3.0 vg01:V :: M39 D linked worktree: recovery message names .git/forge-unstaged.patch, patch is under th
+   3.0 g01:F:DOC :: error for a left-behind patch
+
+### [1.2] HEAD commit of a repository  (smell)
+   6.0 g01:M :: HEAD commit
+   6.0 g01:F:DUP :: head commit
+   6.0 g01:F:DUP :: HEAD of the repository
+   3.0 vg01:V :: M38 D raw rev-parse HEAD in judge.rs
+
+### [1.3] paths git status reports changed  (defect)
+   6.0 g01:F:DUP :: paths git status reports
+   6.0 g01:F:DUP :: changed paths of the working tree
+   3.3 g01:M :: changed paths of the working tree (git status)
+
+### [1.4] shell quoting of a word  (drift)
+   15.0 vg04:V :: concept: shell quoting of a word
+   15.0 g06:M :: shell quoting of words
+   12.5 g09:M :: shell quoting of a word
+   12.5 g04:M :: shell quoting of a word
+   12.0 g09:F:DUP :: Three local shell quoters beside forge_core::shell::quote. activate/exec always 
+
+### [1.5] shell export line of an environment variable  (defect)
+   6.0 g07:M :: export lines of the agent's shell (shell quoting of a word)
+   3.3 g07:F:DUP :: SessionStart writes export lines with hand quoting: the launcher dir unquoted, a
+   3.3 g06:M :: shell quoting of words
+   3.3 g06:F:DUP :: SessionStart writes export lines with hand quoting: the launcher dir unquoted, a
+   3.0 vg07:V :: F9 DUP defect crates/forge-app/src/activate.rs:38: Activated::exports writes the environme
+
+### [1.6] launcher script running an argv  (drift)
+   9.0 g04:M :: launcher script running a tool's argv
+   9.0 g04:F:DUP :: launcher script running an argv
+   9.0 g04:F:DUP :: launcher script running a tool's argv
+   6.3 vg04:V :: concept: launcher script running a tool's argv
+   6.0 g04:F:DUP :: launcher script
+
+### [1.7] hook word and Claude Code event of a hook  (drift)
+   6.3 g07:F:INV7 :: Claude Code event names are known outside the host module.
+   3.6 g07:M :: Claude Code event of a hook word
+   3.6 g07:F:DUP :: hook entries registered for a level: event names and hook words restated beside 
+   3.6 g07:F:DR8 :: hook entries registered for a level: event names and hook words restated beside 
+   3.6 g07:F:INV7 :: Claude Code event of a hook word: post-tool-types maps to PostToolUse here, hook
+
+### [1.8] Claude Code entrypoints  (drift)
+   9.0 g07:M :: whether a person attends / Claude Code entrypoint values
+   9.0 g07:F:INV7 :: Claude Code entrypoints, terminal behaviour and async-hook semantics known outsi
+   9.0 g07:F:DUP :: 'sdk-cli' written twice.
+   6.0 vg07:V :: F45 DUP drift crates/forge-app/src/hook/mod.rs:51: 'sdk-cli' written twice.
+
+### [1.9] Claude Code settings keys and permission syntax  (drift)
+   3.6 g08:F:INV7 :: Claude Code's settings files and keys (hooks.<event>, permissions.*, sandbox.*, 
+   3.3 g08:M :: settings file of a level
+   3.3 g08:F:DUP :: forge-app joins `settings.json` to Claude's directory to read user plugins inste
+   3.3 g07:M :: Claude Code configuration directory and user settings
+   3.3 g07:F:INV7 :: Claude Code's user settings file and its enabledPlugins key are read outside the
+
+### [1.10] MCP tool name of a server tool  (drift)
+   9.0 g07:M :: MCP tool name of a server tool (mcp__<server>__<tool>)
+   9.0 g07:F:DUP :: The `mcp__<server>__<tool>` naming is composed in host/hooks.rs, parsed in host/
+   9.0 g05:M :: MCP tool name of a server tool
+   9.0 g05:F:INV7 :: Claude Code's MCP tool naming is built in forge-apply; INV7 keeps Claude Code to
+   9.0 g05:F:DUP :: The `mcp__<server>__<tool>` naming is composed in host/hooks.rs, parsed in host/
+
+### [1.11] capability not available message  (drift)
+   6.0 g09:M :: text of an unavailable capability for forge use
+   6.0 g07:M :: refusal text of use for an unavailable name
+   6.0 g07:F:DUP :: The typed NotAvailable error is never rendered: forge-app throws it away with `i
+   3.3 g09:F:DUP :: The typed NotAvailable error is never rendered: forge-app throws it away with `i
+   3.3 g09:F:DR7 :: text of a capability for forge use: NotAvailable error discarded by forge-app (i
+
+### [1.12] home directory error message  (defect)
+   3.0 g08:M :: what a command loaded before its plan (catalog, forge.yaml, personal file, places)
+   3.0 g08:F:DUP :: places rebuilds what Loaded::load/project build.
+   3.0 g07:M :: Claude Code configuration directory and user settings
+   3.0 g07:F:INV7 :: forge-core knows Claude Code's variables (CLAUDECODE, CLAUDE_CODE_ENTRYPOINT, CL
+
+### [1.13] git not installed error  (smell)
+   3.0 g09:M :: starting directory of a command (CLAUDE_PROJECT_DIR else the working directory)
+   3.0 g09:F:DUP :: CLAUDE_PROJECT_DIR-else-cwd is decided three times; the launcher joins a relativ
+   3.0 g07:M :: working repository of a run (scope root)
+   3.0 g07:F:DUP :: Three ways to find the working repository: hooks (input cwd > CLAUDE_PROJECT_DIR
+   3.0 g01:M :: repository the working directory is in
+
+### [1.14] stdout closed error  (smell)
+
+### [1.15] file I/O error with path  (smell)
+
+### [1.16] server did not start message  (defect)
+   6.0 g05:F:DUP :: The server's short name (entry name's first word) and the `{name} did not start:
+
+### [1.17] type service has no language/server response  (drift)
+   6.0 g05:F:DUP :: Whether a missing slot is Failed or UnknownLanguage, and its text, is decided by
+
+### [1.18] type service stopping and asker gone answers  (smell)
+
+### [1.19] restart of servers on a type environment change  (smell)
+   3.3 vg05:V :: F8 [smell/DEAD] crates/forge-services/src/types/service/mod.rs:399: An instance's config a
+   3.3 g05:M :: what a changed file does to the type service's servers
+   3.3 g05:F:DEAD :: An instance's config always has an empty environment (TypesConfig::instance), so
+
+### [1.20] why an item is inactive  (defect)
+   9.0 g06:M :: why an item is inactive (text)
+   9.0 g06:F:DUP :: Inactivity is turned into text in three places with different words (pack test, 
+   6.3 g06:F:INV2 :: items not applicable here and why: recomputes the check's deferred gate (Deferre
+   3.3 g06:F:ERR :: capabilities section: selector state re-derived: bad config shows its error here
+
+### [1.21] pack inactivity reason text  (smell)
+   3.3 g06:M :: why an item is inactive (text)
+   3.3 g06:F:DUP :: Inactivity is turned into text in three places with different words (pack test, 
+
+### [1.22] setup question of an include proposal  (drift)
+   6.0 g06:M :: text of an open include setup
+   6.0 g06:F:DUP :: "add forge's include to {path}" written in the report and in apply's question.
+   3.3 g09:M :: program name of Forge in messages and generated files
+   3.3 g06:M :: program name in output text
+   3.0 g09:F:LIT :: 'claude-forge' written as a literal in seven messages/commands while forge_core:
+
+### [1.23] program name in user-facing commands  (drift)
+   33.8 g09:M :: program name of Forge in messages and generated files
+   24.0 g06:M :: program name in output text
+   15.3 g09:F:LIT :: 'claude-forge' written as a literal in seven messages/commands while forge_core:
+   12.3 g08:F:DUP :: The check command and the program name are literals in four forge-apply places a
+   12.0 g08:M :: commit-time check command and git hook file name
+
+### [1.24] commit check command  (drift)
+   15.0 g09:M :: program name of Forge in messages and generated files
+   12.3 g08:F:DUP :: The check command and the program name are literals in four forge-apply places a
+   12.0 g08:M :: commit-time check command and git hook file name
+   6.3 g08:F:LIT :: change and drift of a wanted block: 49 lines; CHECK_COMMAND "claude-forge check"
+   6.0 g09:F:LIT :: 'claude-forge' written as a literal in seven messages/commands while forge_core:
+
+### [1.25] guarded shell call to the forge binary  (drift)
+   6.0 g09:M :: program name of Forge in messages and generated files
+   6.0 g07:F:DUP :: The 'command -v forge || exit 0; exec forge …' wrapper is built here from PROGRA
+   3.3 g08:M :: commit-time check command and git hook file name
+   3.3 g07:M :: hook wrapper command (run Forge when installed)
+   3.0 vg10:V :: F236 DUP defect fixtures.rs:467 hook_event_of vs session.rs:455 forge_hook_of disagree
+
+### [1.26] forge prefix of person lines  (drift)
+   6.0 g08:M :: why a write stopped (text)
+   6.0 g08:F:DUP :: WriteError::Stopped's text is re-spelled by forge-app instead of rendering the e
+   6.0 g06:M :: stopped write message
+   6.0 g06:F:DUP :: WriteError::Stopped's text is re-spelled by forge-app instead of rendering the e
+   3.0 g06:M :: a line told to the person
+
+### [1.27] package install completed marker  (drift)
+   6.6 vg04:V :: concept: marker of a completed install
+   6.6 g04:M :: marker of a completed install
+   6.6 g04:F:DUP :: marker of a completed install
+   6.6 g01:M :: install-complete marker of a package install
+   3.3 vg01:V :: M67 D install marker existence alone means installed
+
+### [1.28] unknown tool message  (smell)
+   3.0 g06:M :: what keeps a tool release from an operation (text)
+   3.0 g04:M :: text of a refusal or an unavailable tool
+
+### [1.29] why a tool cannot do an operation  (drift)
+   6.3 g06:M :: what keeps a tool release from an operation (text)
+   6.3 g06:F:DUP :: The Cannot and NotCovered sentences are the Display of Refusal/Unavailable minus
+   6.3 g04:M :: text of a refusal or an unavailable tool
+   6.3 g04:F:DUP :: text of a refusal
+   3.3 vg12:V :: finding[137] SPECDUP drift @ spec/06-tools.md (06.36): The text `not enforced: no Forge to
+
+### [1.30] lead word of a not-run note  (drift)
+   9.0 g06:M :: text of a skipped rule run
+   6.0 g06:F:DUP :: Skip::note returns None for Unmet(None) and pack test writes that case's text it
+   3.3 g06:M :: what keeps a tool release from an operation (text)
+   3.3 g06:F:DUP :: finish groups NeedsTypeService skips with its own text; Skip::note has another t
+   3.3 g06:F:DUP :: The Cannot and NotCovered sentences are the Display of Refusal/Unavailable minus
+
+### [1.31] rule compiled for a grammar  (smell)
+   3.0 g08:F:DR7 :: entry reader of a catalogue: Result<_, String>
+   3.0 g01:F:DR7 :: why a comparison could not be made
+
+### [1.32] pyproject dependency keys  (defect)
+   3.3 g11:M :: dependency sections of a manifest (package.json, pyproject)
+   3.3 g09:M :: dependency keys a manifest declares (package.json sections, pyproject keys)
+   3.3 g09:F:DUP :: The keys holding a pyproject's dependencies (project.dependencies, optional-depe
+
+### [1.33] package.json dependency sections  (drift)
+   9.3 g09:M :: dependency keys a manifest declares (package.json sections, pyproject keys)
+   6.3 g09:F:DUP :: The list of package.json dependency sections is written in pack code twice (pnpm
+   6.0 g11:M :: dependency sections of a manifest (package.json, pyproject)
+   6.0 g09:F:DUP :: package.json dependency sections hard-coded beside the typescript ecosystem's de
+   3.3 vg09:V :: M27 difference: a peer dependency locked in pnpm-lock.yaml keeps its declared lowest becau
+
+### [1.34] PEP 503 name normalisation  (drift)
+   6.5 g09:M :: PEP 503 normalised package name
+   6.5 g09:F:DUP :: Three PEP 503 normalisers; reach's drops leading and trailing separators, the re
+   6.0 g09:F:DUP :: new-deps normalises names itself instead of the python ecosystem's `pep503` name
+   3.0 vg11:V :: cluster 'dependency sections of a manifest': packageManager 'pnpm@9' is an npm dependency 
+   3.0 vg09:V :: F117 [drift] DUP crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:22: new-deps no
+
+### [1.35] top-level modules of an installed distribution  (defect)
+
+### [1.36] site-packages directories of an environment  (drift)
+   3.5 g09:M :: package directories (site-packages) of a Python environment
+   3.5 g09:F:DUP :: Package directories of an environment decided three ways: sysconfig in the probe
+
+### [1.37] interpreter of a Python environment  (drift)
+   6.0 g09:M :: interpreter of a Python environment
+   6.0 g09:F:DUP :: check_isolated looks for bin/python only and silently skips the check when absen
+   3.0 vg09:V :: F69 [defect] DUP crates/forge-ecosystems/src/python/environment.rs:118: check_isolated loo
+
+### [1.38] PEP 508 requirement name  (smell)
+   6.3 g09:F:DUP :: Three PEP 508 name readers: forge-ecosystems Requirement::parse, new-deps requir
+   6.0 vg09:V :: F108 [drift] DUP crates/forge-ecosystems/src/python/requirements.rs:91: The PEP 508 name r
+   6.0 g09:F:DUP :: The PEP 508 name regex is written again in forge-extensions
+   3.6 g09:M :: name and entries of PEP 508 requirements / requirements files
+   3.0 vg09:V :: F116 [drift] DUP crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:126: Three PEP 
+
+### [1.39] dependency version that cannot be read  (drift)
+   3.6 g03:M :: version of a dependency
+   3.3 g09:F:DUP :: Two DepVersion types with the same meaning: forge-sdk {Known, Unknown} and forge
+   3.3 g03:F:ERR :: packages a lock resolves
+   3.3 g03:F:DUP :: a dependency's version
+   3.0 g03:F:NAME :: a file as observed
+
+### [1.40] TypeScript source extensions  (drift)
+   3.0 g11:F:DUP :: language file globs
+   3.0 g11:F:DUP :: language extension list
+   3.0 g06:M :: agent hint text of a removed public API
+
+### [1.41] Forge's own directories in a repository  (drift)
+   9.0 g01:F:INV7 :: directories condor never scans
+   6.3 g09:M :: directories never scanned as project sources
+   6.3 g09:F:INV7 :: condor exclude arguments: hard-codes .git, .claude/worktrees, .forge; engine's n
+   6.3 g01:M :: paths never part of a change (Forge's, git's and Claude Code's own)
+   6.0 vg01:V :: M28 paths never part of a change: snapshot left_out and condor copy is_forges_own
+
+### [1.42] project Forge directory and file names  (drift)
+   30.0 g01:M :: Forge's directory layout in a repository (.forge and its outputs)
+   18.3 g08:F:DUP :: `.forge` and `.forge/personal` are spelled in at least four crates; no single ow
+   18.3 g01:F:DUP :: Forge's directory in a repository
+   9.0 g08:M :: project file names Forge protects (forge.yaml, forge.lock, .forge, norms glob)
+   9.0 g02:M :: personal directory
+
+### [1.43] forge.lock reader and repository root walk  (drift)
+   6.3 g08:M :: project file names Forge protects (forge.yaml, forge.lock, .forge, norms glob)
+   6.3 g01:F:LIT :: shared record file name
+   3.8 g02:M :: Forge version a repository pins
+   3.6 g01:M :: shared record file name and what its presence means
+   3.3 vg01:V :: M6 directories at and above: same question across the listed walks
+
+### [1.44] machine record path  (drift)
+   6.0 g08:F:LIT :: Machine record file name re-derived instead of Home::machine_record; a fake '/' 
+   6.0 g01:M :: machine record path of a repository
+   6.0 g01:F:LIT :: this machine's other records
+   3.3 g08:M :: this machine's record file of a repository
+   3.3 g08:F:ERR :: this machine's other records: 'record.toml' re-derived; Bases::project('/') stan
+
+### [1.45] pin newer than installed refusal  (drift)
+   3.3 g09:M :: refusal of apply --upgrade when the pin is newer than the installed Forge
+   3.3 g09:F:DUP :: The pin-newer-than-installed check and its exact message are decided twice: in t
+   3.3 g09:F:DEAD :: upgrade_refusal re-decides the launcher's refusal; every non-user `apply --upgra
+   3.0 vg09:V :: F4 [smell] DEAD crates/forge-app/src/apply/ask.rs:60: upgrade_refusal re-decides the launc
+   3.0 g09:F:ERR :: whether the installed Forge is older than the pinned one: LockState::Unreadable 
+
+### [1.46] subcommand words of a forge command line  (drift)
+   12.5 g09:M :: which command an argument list runs
+   6.8 g09:F:DUP :: The command is classified by clap, by is_hook (first non-flag word), by the laun
+   3.5 g09:F:DOC :: Doc says forge-cli answers BACKGROUND_DOWNLOAD; forge-cli matches its own clap I
+   3.5 g07:M :: forge commands the agent may run / name of the use subcommand
+   3.0 vg09:V :: F66 [defect] DUP crates/forge-cli/src/main.rs:48: The command is classified by clap, by is
+
+### [1.47] id segment validity  (drift)
+   9.9 g08:M :: whether a text is one id segment [a-z][a-z0-9-]*
+   9.9 g08:F:DUP :: The segment rule [a-z][a-z0-9-]* is implemented twice (forge-core private, forge
+   9.6 g08:F:LIT :: The one-line pattern r"^[^\n\t]+$" is written 29 times (24 in wire/); the id-seg
+   6.6 vg08:V :: M1 one id segment: is_segment twice + segment_ok + 4 schema regex
+   6.6 g08:F:NAME :: segment_ok is a bare alias of ids::is_segment.
+
+### [1.48] directory of an item kind  (drift)
+   6.3 g08:M :: directory names of item kinds in a pack and in .forge/
+   6.3 g08:F:DUP :: Directory names of item kinds are listed three times (RESERVED, ItemKind::of_dir
+   3.6 g08:F:DEAD :: layer_item's ItemKind::Tool branch ('a tool is defined in a project pack's tools
+   3.3 vg12:X :: DUP (docs-ci): scripts/ci/schema_usage.py:13 KINDS is a fourth copy of the pack kind direc
+   3.3 vg12:V :: finding[89] DUP defect @ scripts/codemap/areas.py:10: Pack kind directories are listed in 
+
+### [1.49] operation reference in a tool file  (smell)
+
+### [1.50] decidable key resolution note  (smell)
+
+### [1.51] JSON pointer of a wire field  (smell)
+   3.0 g08:F:DR1 :: cross-field checks of a rule file: runs on the wire RuleFile after the compiled 
+
+### [1.52] decision word of a binding  (smell)
+   3.3 g06:M :: why an item is inactive (text)
+   3.3 g06:F:INV2 :: items not applicable here and why: recomputes the check's deferred gate (Deferre
+   3.3 g06:F:DUP :: Inactivity is turned into text in three places with different words (pack test, 
+   3.0 g06:M :: decision text of a binding
+
+### [1.53] report states as text  (drift)
+   3.3 g06:M :: audit status text
+   3.0 g06:F:LIT :: Satisfied's text is hand-written while the other statuses use Into<&str>.
+   3.0 g06:F:DUP :: AuditStatus::line has no caller; the report renders word and text itself.
+   3.0 g06:F:DR2 :: Progress counts by matching the text of other lines' state fields; MoveLine.stat
+   3.0 g06:F:DEAD :: AuditStatus::line has no caller.
+
+### [1.54] package-add decider detail  (drift)
+   3.3 g07:M :: package-add detail text (it adds a, b and c)
+   3.3 g07:F:INV4 :: a controls policy's own decision on a call: inline if on the decider name "packa
+   3.3 g07:F:DUP :: The 'it adds <names>' detail is formatted in the guard for edits and in package_
+   3.3 g07:F:DR3 :: a controls policy's own decision on a call: inline if on the decider name "packa
+   3.3 g06:F:DUP :: The 'it adds <names>' detail is formatted in the guard for edits and in package_
+
+### [1.55] English list of words  (smell)
+   6.0 g07:M :: list of names for a person (a, b and c)
+   6.0 g07:F:DUP :: Same 'a, b and c' joiner in two crates.
+   6.0 g06:M :: list of names for a person (a, b and c)
+   6.0 g06:F:DUP :: Same 'a, b and c' joiner in two crates.
+   3.0 vg07:V :: F157 DUP drift crates/forge-guard/src/decider/package.rs:152: Same 'a, b and c' joiner in 
+
+### [1.56] list capped with a more tail  (smell)
+   12.3 g06:M :: list shortened with a count of the rest
+   9.3 g07:F:DUP :: take(max) + '(n more)' written in four places.
+   9.3 g06:F:DUP :: take(max) + '(n more)' written in four places.
+   6.3 g06:F:LIT :: list shortened for the agent (N then 'and M more'): bare 3; each copy words the 
+   6.3 g06:F:DUP :: Five 'and N more' truncations with different counts and wording.
+
+### [1.57] identity of a file for cache validity  (defect)
+   12.3 g01:M :: identity of a file (changed without reading it)
+   12.0 g01:F:DUP :: identity of a file
+   9.0 g01:F:DUP :: identity of a file
+   3.3 g12:M :: identity of a file whose answer is kept
+   3.3 g01:F:DUP :: freshness stamp of a file
+
+### [1.58] cache key header  (smell)
+   3.0 vg05:V :: F71 [smell/DUP] crates/forge-services/src/server.rs:105: Hand-rolled Sha256 + hex where Sh
+   3.0 g12:M :: sha256 hex of bytes
+   3.0 g05:M :: hash of bytes as hex
+   3.0 g05:F:DUP :: Hand-rolled Sha256 + hex where Sha256Hex::of_bytes exists; the crate also depend
+   3.0 g01:M :: shared record file name and what its presence means
+
+### [1.59] INI section span  (smell)
+   3.8 g02:F:DUP :: ini_add locates the section header by `l.trim() == "[section]"` while forge-core
+   1.1 g08:F:DUP :: Two INI editors: ini_add looks keys up through forge_core::ini (lowercased) and 
+   1.1 g02:M :: INI sections and keys of a text
+   1.1 g02:F:DR9 :: A second INI reader: section span by `l.trim() == [section]` (copied from forge-
+   1.0 g12:M :: in-place TOML edit
+
+### [1.60] migration file test  (drift)
+   6.0 g09:F:LIT :: candidates of drf-permissions: `(^|/)migrations/` path literal repeated in publi
+   6.0 g03:F:DUP :: files that are no project API (migrations)
+   3.3 g09:M :: role and path names written in pack code
+   3.3 g09:F:LIT :: candidates of public-api-py: `(^|/)migrations/` literal repeated
+   3.3 g09:F:DUP :: role and path names written in pack code: decided in 9 places; owner should be t
+
+### [1.61] role names consts in extensions  (smell)
+   18.0 g06:F:DUP :: Identical constants repeated per module: MAJOR text (2), role test-files (4), ro
+   15.3 g09:M :: role and path names written in pack code
+   15.3 g09:F:DUP :: role and path names written in pack code: decided in 9 places; owner should be t
+   6.0 g11:M :: which files are tests (cross-language)
+   6.0 g11:F:INV4 :: test-files role literal
+
+### [1.62] public API removal advice text  (smell)
+   6.0 g09:M :: role and path names written in pack code
+   6.0 g09:F:DUP :: role and path names written in pack code: decided in 9 places; owner should be t
+   6.0 g06:M :: agent hint text of a removed public API
+   6.0 g06:F:DUP :: Identical constants repeated per module: MAJOR text (2), role test-files (4), ro
+   3.0 g11:M :: which files are tests (cross-language)
+
+### [1.63] LSP methods of served asks  (smell)
+   3.6 g05:M :: pull diagnostics request of a file
+   3.6 g05:F:DUP :: The textDocument/diagnostic request for a file is built in the SDK Lsp::asked an
+   3.3 vg05:V :: F186 [smell/DOC] crates/forge-sdk/src/lsp.rs:190: workspace(): the comment says the held p
+   3.3 g05:F:DOC :: workspace(): the comment says the held previousResultId is the workspace folder'
+   1.3 g05:M :: LSP position and its byte offset
+
+### [1.64] default branch for CI  (smell)
+   3.0 g09:M :: program name of Forge in messages and generated files
+   3.0 g06:M :: program name in output text
+   3.0 g06:F:LIT :: claude-forge written as a literal where forge_core::PROGRAM exists.
+   3.0 g06:F:ERR :: A git error and 'no default branch' both become main; forge check says 'there is
+   3.0 g01:F:ERR :: CI command lines
+
+### [2.0] unit holding a path  (defect)
+   15.3 g03:M :: unit holding a path
+   12.3 g03:F:DUP :: unit of a directory
+   12.3 g03:F:DUP :: unit holding a path
+   9.3 vg03:V :: M0 unit holding a path: diff 'packages/a' equal to a unit dir -> of_path root, Launches::u
+   9.3 g03:F:DUP :: whether a path is in the unit
+
+### [2.1] whether a repository path is in a directory  (drift)
+   30.8 g01:M :: whether a path is at or under a directory
+   18.0 g01:F:DUP :: whether a path is under a folder
+   18.0 g01:F:DUP :: whether a directory is under another
+   15.3 g03:M :: unit holding a path
+   15.0 g01:F:DUP :: whether a path is at or under a directory
+
+### [2.2] path relative to its unit  (drift)
+   24.0 g01:M :: unit-relative path of a repository path
+   21.0 g01:F:DUP :: unit-relative path of a repository path
+   12.0 g01:F:DUP :: unit-relative path of a repository path
+   6.0 g03:F:DUP :: whether a path matches a file-pattern list in a unit
+   6.0 g01:F:DUP :: a repository path as a unit's code sees it
+
+### [2.3] repository path of an absolute path  (drift)
+   21.3 g01:M :: repository path of an absolute path
+   12.3 vg01:V :: M0 repository path of an absolute path: all 12 implementations answer the same question (a
+   9.3 g07:F:DUP :: Four local strip_prefix conversions beside relpath::relative_to; reach_dir canon
+   9.3 g01:F:DUP :: repository-relative form of a path
+   9.0 g01:F:DUP :: repository path of an absolute path
+
+### [2.4] lexical normalisation of a path  (defect)
+   6.0 g05:F:DUP :: served.rs normal() re-implements lexical normalisation and pops on `..` even whe
+   6.0 g01:M :: lexical normal form of a path
+   6.0 g01:F:DUP :: path with . and .. resolved
+   6.0 g01:F:DUP :: lexical normal form of a path
+   3.3 g05:M :: lexical normal form of a path
+
+### [2.5] directory of a repository path  (drift)
+   15.0 g01:M :: directory of a relative path
+   15.0 g01:F:DUP :: directory of a relative path
+   12.0 vg01:V :: M4 directory of a relative path: five implementations
+   9.0 g01:F:DUP :: directory of a repository path
+   6.0 g01:F:DUP :: directory of a repository path
+
+### [2.6] directories at and above a directory  (drift)
+   12.0 g01:M :: directories at and above a directory
+   9.0 vg01:V :: M6 directories at and above: same question across the listed walks
+   9.0 g08:M :: pack and every pack enclosing it (ancestors, parent, root)
+   9.0 g01:F:DUP :: directories at and above a directory
+   9.0 g01:F:DUP :: ancestors of a path / nearest directory holding a file
+
+### [2.7] last segment of a pack or item id  (smell)
+   12.3 g08:M :: last segment of an id (pack's short name, tool of a setup id)
+   6.6 g06:F:DUP :: The Moves line tells the agent/person `claude-forge use <last id segment>` while
+   6.3 g09:M :: program name of Forge in messages and generated files
+   6.3 g08:F:DUP :: Setup id's last segment computed by rsplit('/') instead of the id's last().
+   6.0 g08:F:DUP :: PackId::last on a String id.
+
+### [2.8] whether an id is a pack or inside it  (smell)
+   9.3 g06:M :: whether an id is within an item (subtree)
+   6.6 g08:M :: whether an id is a pack or within it
+   6.0 g08:F:DUP :: unnamed_tools re-implements PackId::is_within with string prefixes.
+   3.3 g08:F:DUP :: Same 'id equals or is under pack n/' test written in pack test and Report::about
+   3.3 g08:F:DR4 :: tools an item's text talks about without naming: re-implements PackId::is_within
+
+### [2.9] first executable on the search path  (defect)
+   9.0 g04:M :: first executable named on a search path
+   9.0 g01:M :: first executable named on the search path
+   9.0 g01:F:DUP :: first executable on PATH
+   6.0 vg04:V :: finding #64 DUP drift crates/forge-core/src/world/env.rs:128: exec.rs on_path repeats the 
+   6.0 g10:M :: first file named X on a PATH
+
+### [2.10] search path without Forge's launchers  (drift)
+   6.0 g01:M :: first executable named on the search path
+   3.3 g01:F:DUP :: PATH without Forge's launchers
+   3.0 vg04:V :: finding #64 DUP drift crates/forge-core/src/world/env.rs:128: exec.rs on_path repeats the 
+   3.0 vg04:V :: concept: first executable named on a search path
+   3.0 g10:M :: first file named X on a PATH
+
+### [2.11] whether a path is an executable file  (drift)
+   9.0 vg01:V :: M14 is_executable: three verbatim copies
+   9.0 g01:F:DUP :: whether a path is an executable file
+   6.3 g07:F:INV3 :: Surroundings' default methods read the file system from forge-guard, a crate ARC
+   6.3 g01:M :: whether a path is an executable file
+   6.3 g01:F:INV3 :: whether a path exists or is executable
+
+### [2.12] shell quoting of a word  (drift)
+   15.0 g06:M :: shell quoting of words
+   12.5 g04:M :: shell quoting of a word
+   12.3 vg04:V :: concept: shell quoting of a word
+   12.0 g09:F:DUP :: Three local shell quoters beside forge_core::shell::quote. activate/exec always 
+   12.0 g07:F:DUP :: Three local shell quoters beside forge_core::shell::quote. activate/exec always 
+
+### [2.13] launcher script of a command  (drift)
+   9.0 g04:M :: launcher script running a tool's argv
+   9.0 g04:F:DUP :: launcher script running an argv
+   9.0 g04:F:DUP :: launcher script running a tool's argv
+   6.3 vg04:V :: concept: launcher script running a tool's argv
+   6.0 g04:F:DUP :: launcher script
+
+### [2.14] file identity (whether a file changed since it was read)  (defect)
+   15.0 g01:M :: identity of a file (changed without reading it)
+   12.0 g01:F:DUP :: identity of a file
+   9.0 g01:F:DUP :: identity of a file
+   6.0 g12:M :: identity of a file whose answer is kept
+   6.0 g07:F:DUP :: mtime as Duration since epoch written twice.
+
+### [2.15] atomic write of a file  (drift)
+   6.0 g08:F:INV6 :: Apply writes forge.yaml and the personal file with std::fs::write, outside the C
+   6.0 g02:F:INV6 :: Apply writes forge.yaml and the personal file with std::fs::write, outside the C
+   6.0 g01:M :: atomic write of a file
+   6.0 g01:F:DUP :: atomic write of a state file
+   3.3 g01:F:DUP :: atomic write of a file
+
+### [2.16] private state directory and file modes  (drift)
+   9.0 g01:M :: private directory and private file modes
+   6.3 g07:F:DUP :: Private 0700/0600 modes are declared three times. The private directory is made 
+   6.3 g01:F:DUP :: private directory and private file modes
+   3.3 g01:F:DUP :: private directory created
+   3.0 g01:F:DOC :: turn base written with copies
+
+### [2.17] exclusive lock file  (defect)
+   9.3 g01:M :: lock file opened for a lock
+   9.0 vg04:V :: concept: lock file opened with its directory
+   9.0 g04:M :: lock file opened with its directory
+   9.0 g04:F:DUP :: lock file of a release
+   9.0 g01:F:DUP :: lock file of a release
+
+### [2.18] state root layout  (drift)
+   21.9 g01:M :: paths of the state and cache roots' layout
+   12.5 g12:M :: state root paths
+   12.0 g12:F:SPECCODE :: state root paths owned by one place
+   12.0 g05:F:SPECCODE :: The state-root layout of 12 Formats is owned by forge-core's Home per ARCHITECTU
+   12.0 g01:F:SPECCODE :: state root paths owned by one place
+
+### [2.19] plan cache file format  (drift)
+   6.0 g07:M :: key of the session plan
+   6.0 g07:F:DUP :: key of the session plan: second reader of the plan cache: 'project.json' name an
+   6.0 g07:F:DR9 :: A second reader of the hook's plan cache file: re-derives 'project.json' and rea
+   6.0 g01:M :: key of the session plan
+   6.0 g01:F:DR9 :: key of the session plan
+
+### [2.20] record files of a level  (drift)
+   12.0 g01:M :: shared record file name and what its presence means
+   9.0 g01:F:DUP :: shared record path of a level
+   3.3 g08:M :: project file names Forge protects (forge.yaml, forge.lock, .forge, norms glob)
+   3.3 g01:M :: machine record path of a repository
+   3.3 g01:F:LIT :: shared record file name
+
+### [2.21] the shared record's Forge pin  (drift)
+   3.3 vg12:V :: finding[106] DUP defect @ crates/forge-launcher/Cargo.toml:1: forge.lock is read by forge-
+   3.3 g12:M :: Forge version pinned by forge.lock
+   3.3 g08:M :: Forge version pinned in the record
+   3.3 g02:F:DR9 :: forge.lock gets a second hand-written reader in the launcher; its module doc jus
+   3.3 g01:F:DR9 :: Forge version a repository pins
+
+### [2.22] project root of a directory  (defect)
+   9.0 g01:F:DUP :: repository root and nearest project file
+   6.3 g01:M :: repository the working directory is in
+   6.3 g01:M :: nearest directory at or above holding a file of a set
+   6.3 g01:M :: directories at and above a directory
+   3.6 g07:M :: nearest directory at or above holding something
+
+### [2.23] directories never a project's own  (drift)
+   9.3 g09:M :: directories never scanned as project sources
+   9.3 g09:F:INV7 :: condor exclude arguments: hard-codes .git, .claude/worktrees, .forge; engine's n
+   9.3 g01:M :: paths never part of a change (Forge's, git's and Claude Code's own)
+   9.3 g01:F:INV7 :: directories condor never scans
+   6.3 vg01:V :: M28 paths never part of a change: snapshot left_out and condor copy is_forges_own
+
+### [2.24] .forge directories that are plan inputs  (drift)
+   6.3 g01:M :: Forge's directory layout in a repository (.forge and its outputs)
+   3.3 g08:F:DUP :: `.forge` and `.forge/personal` are spelled in at least four crates; no single ow
+   3.3 g01:F:INV7 :: whether a path is Forge's, git's or Claude Code's own
+   3.3 g01:F:DUP :: Forge's directory in a repository
+   3.0 vg01:V :: M29 D OUTPUT_DIRS not tied to FORGE_LAYERS/PERSONAL_LAYERS
+
+### [2.25] format of a config file by its name  (defect)
+   18.5 g02:M :: format of a file by its name
+   15.5 g02:F:DUP :: pair `key` needs read files with DataFormat::from_extension (a hard-coded table)
+   12.0 g03:F:DUP :: format of a config file by its name
+   9.3 g03:M :: format of a config file by its name
+   3.3 g07:F:DUP :: basename is one of many inline rsplit('/') copies; forge-core relpath owns dir_o
+
+### [2.26] value at a dotted key of a document  (drift)
+   13.1 g02:M :: value at a key path of a document
+   6.5 g08:M :: segments of a dotted key / TOML table path
+   6.5 g02:M :: text of a JSON value
+   6.5 g02:M :: segments of a dotted key path
+   6.5 g02:F:DUP :: forge-core's keypath is 'the one key-path language'; new-deps writes its own dot
+
+### [2.27] TOML table at a path, created when missing  (smell)
+   6.3 g08:F:DUP :: TOML tables are walked or created by hand elsewhere. The comment in toml_doc say
+   6.3 g02:M :: TOML table at a dotted path
+   6.3 g02:F:DUP :: TOML tables are walked or created by hand elsewhere. The comment in toml_doc say
+   4.0 g12:M :: in-place TOML edit
+   3.3 g02:M :: TOML table with keys set
+
+### [2.28] PEP 503 name of a Python distribution  (drift)
+   9.0 g09:M :: PEP 503 normalised package name
+   9.0 g09:F:DUP :: Three PEP 503 normalisers; reach's drops leading and trailing separators, the re
+   6.0 g09:F:DUP :: new-deps normalises names itself instead of the python ecosystem's `pep503` name
+   3.0 vg11:V :: cluster 'dependency sections of a manifest': packageManager 'pnpm@9' is an npm dependency 
+   3.0 vg09:V :: F117 [drift] DUP crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:22: new-deps no
+
+### [2.29] distribution name of a .dist-info directory  (drift)
+   6.0 g09:F:DUP :: `stem.split('-').next()` of a .dist-info name in three places, normalised three 
+   3.3 vg09:V :: F71 [defect] DUP crates/forge-ecosystems/src/python/reach.rs:177: `stem.split('-').next()`
+   3.0 vg01:V :: F99 DUP drift modules.rs re-implements file:// decoding
+
+### [2.30] interpreter of a Python environment  (defect)
+   9.0 g09:M :: interpreter of a Python environment
+   9.0 g09:F:DUP :: check_isolated looks for bin/python only and silently skips the check when absen
+   3.6 g09:M :: package directories (site-packages) of a Python environment
+   3.6 g09:F:DUP :: Package directories of an environment decided three ways: sysconfig in the probe
+   3.0 vg09:V :: F73 [defect] DUP crates/forge-ecosystems/src/python/reach.rs:265: Package directories of a
+
+### [2.31] package directories of a Python environment  (drift)
+   6.3 g09:M :: package directories (site-packages) of a Python environment
+   6.3 g09:F:DUP :: Package directories of an environment decided three ways: sysconfig in the probe
+   3.6 g09:M :: interpreter of a Python environment
+   3.6 g09:F:DUP :: check_isolated looks for bin/python only and silently skips the check when absen
+   3.0 vg09:V :: F73 [defect] DUP crates/forge-ecosystems/src/python/reach.rs:265: Package directories of a
+
+### [2.32] path of a file:// URI  (smell)
+   6.0 vg01:V :: F99 DUP drift modules.rs re-implements file:// decoding
+   3.3 g05:M :: path of a file uri
+   3.3 g05:F:DUP :: modules.rs re-implements percent-decoding of a file:// URL (direct_url.json) int
+   3.3 g01:F:DUP :: path of a file uri
+   3.3 g01:F:DUP :: path of a file URL
+
+### [2.33] physical path of a path  (drift)
+   6.0 vg01:V :: M13 physical form of a path that may not exist: canonical_parent copies Home::physically
+   6.0 g07:F:DUP :: One-level copy of Home's physically().
+   6.0 g01:F:DUP :: physical path of a maybe-missing file
+   3.3 g01:F:DUP :: whether a path is inside forge roots
+   3.0 vg05:V :: F179 [smell/ERR] crates/forge-core/src/file_uri.rs:13: uri() falls back to the path as giv
+
+### [2.34] version in a tool's output text  (drift)
+   9.0 vg04:V :: concept: version in a tool's output text
+   9.0 g04:M :: version in a tool's output text
+   9.0 g04:F:DUP :: first version number in a text
+   6.0 g10:M :: version of a tool from its --version text
+   6.0 g10:F:DUP :: git_version re-implements versions::version_in with the same regex to predict wh
+
+### [2.35] invocation of a shell action  (defect)
+   6.0 g04:M :: shell invocation of an action (sh -c with the run's environment)
+   6.0 g04:F:DUP :: shell invocation of an action
+   3.0 vg04:V :: finding #38 DUP drift crates/forge-check/src/exec/filter.rs:36: format_copy builds its own
+   3.0 vg04:V :: concept: shell invocation of an action (sh -c with the run's environment)
+
+### [2.36] git invocation with Forge's fixed options  (drift)
+   6.0 g01:M :: git invocation with Forge's flags
+   6.0 g01:F:DUP :: git invocation with forge flags
+
+### [2.37] a git path of a repository (rev-parse --git-path/--git-dir)  (defect)
+   9.0 g01:F:DUP :: path inside the git directory
+   6.3 g01:M :: path inside the git directory
+   3.0 vg01:V :: M39 D linked worktree: recovery message names .git/forge-unstaged.patch, patch is under th
+   3.0 g01:F:DOC :: error for a left-behind patch
+
+### [2.38] starting a server under its start lock  (drift)
+   6.0 g05:M :: polling until a deadline
+   6.0 g05:F:DUP :: SessionStart starts the type service with its own lock/spawn/poll loop instead o
+   6.0 g05:F:DR10 :: Service lifecycle transitions outside the Service state enum.
+   3.5 g05:M :: whether servers are switched off
+   3.5 g05:M :: starting the type service under its lifecycle
+
+### [2.39] timeout of a run enforcement's action  (drift)
+   6.0 g04:M :: default timeout of a run action
+   6.0 g04:F:DR13 :: timeout of a tool run
+   3.3 vg04:V :: concept: default timeout of a run action
+   3.3 g04:F:DUP :: timeout of a tool run
+   3.0 g05:F:LIT :: A number set as a module const in forge-tools, not in a policy value (DR13: numb
+
+### [2.40] timeout of a hook entry  (drift)
+   6.0 vg12:V :: finding[144] SPECCODE drift @ spec/09-session.md (Budgets: 'review | the pre-tool timeout 
+   6.0 g12:M :: hook timeouts and the budgets derived from them
+   6.0 g12:F:SPECCODE :: review budget derived from the pre-tool timeout
+   6.0 g07:M :: timeout of a hook entry
+   6.0 g07:F:DUP :: The pre-tool and post-tool timeouts are repeated as literals; the module doc say
+
+### [2.41] durations of waits and timeouts (policy numbers)  (smell)
+   12.6 g04:M :: timeout of a tool run outside rule actions
+   6.5 g05:F:LIT :: Waits and poll numbers outside Budgets/WAITS.
+   6.0 g04:F:DUP :: timeout of a tool run outside rule actions
+   4.0 g05:F:LIT :: A number set as a module const in forge-tools, not in a policy value (DR13: numb
+   4.0 g04:F:LIT :: served ask time limit
+
+### [2.42] a reader's written files and scratch layout  (drift)
+   6.8 g09:F:DUP :: Copy of forge-check write_files; `writes.from: blocks` is refused here and writt
+   4.4 g04:F:DUP :: run of a bound tool operation with its reader (writes, copies, report, keep)
+   3.3 vg09:V :: F89 [defect] DUP crates/forge-tools/src/sdk.rs:169: Copy of forge-check write_files; `writ
+   3.3 vg04:V :: concept: data entry `<data>.<key>`
+   3.3 g09:F:DUP :: data_entry and kept_codes are copies of forge-check data_entry/data_list (same s
+
+### [2.43] scratch directory name of a call  (defect)
+   18.0 g08:F:DUP :: Ids and unit dirs are flattened with replace('/', "-") in 8 places; the mapping 
+   18.0 g01:M :: file-system-safe name of an id or a unit path
+   18.0 g01:F:DUP :: file-system-safe name of an id or unit path
+   6.0 g01:M :: scratch work directory of a call
+   6.0 g01:F:DUP :: scratch work directory of a call
+
+### [2.44] install-complete marker  (drift)
+   6.0 vg04:V :: concept: marker of a completed install
+   6.0 g04:M :: marker of a completed install
+   6.0 g04:F:DUP :: marker of a completed install
+   6.0 g01:M :: install-complete marker of a package install
+
+### [2.45] whether a type service watches a path  (defect)
+   9.0 g05:M :: whether a path is a type server's watched file
+   9.0 g05:F:DUP :: Extension-in-watch predicate copied three times; the services copy treats an emp
+   3.3 g05:M :: whether an operation is answered by its server
+   3.0 g05:F:DUP :: 'Served' is decided inline three times as operations[op].served.is_some(), with 
+   3.0 g01:F:DUP :: whether the change holds a path
+
+### [2.46] home directory and per-user config directory of a machine path  (drift)
+   3.3 g01:M :: absolute path of a path a call names
+   3.0 vg09:V :: F67 [defect] DUP crates/forge-ecosystems/src/docker/socket.rs:44: ~/.docker is derived fro
+   3.0 vg01:V :: M65 D HOME=relative/dir: docker reads relative/dir/.docker
+   3.0 g10:M :: machine docker configuration directory
+   3.0 g10:F:DUP :: config/forge is written in Project::without_git (mirror config) and again in con
+
+### [2.47] Forge's release download base  (drift)
+   9.0 g09:M :: Forge's repository URL
+   9.0 g09:F:DUP :: github.com/mde-pach/claude-forge is spelled in three product constants (download
+   3.0 vg09:V :: F104 [drift] DUP crates/forge-core/src/world/env.rs:15: github.com/mde-pach/claude-forge i
+   3.0 g10:M :: hook wrapper command of a hook event
+   3.0 g10:M :: hook event of a Forge hook wrapper command
+
+### [2.48] Claude Code's user settings file  (drift)
+   6.0 g08:M :: settings file of a level
+   6.0 g08:F:INV7 :: Claude Code's settings files and keys (hooks.<event>, permissions.*, sandbox.*, 
+   6.0 g08:F:DUP :: forge-app joins `settings.json` to Claude's directory to read user plugins inste
+   6.0 g07:M :: Claude Code configuration directory and user settings
+   6.0 g07:F:INV7 :: Claude Code's user settings file and its enabledPlugins key are read outside the
+
+### [2.49] process ancestry of the hook  (smell)
+   3.0 g07:F:LIT :: whether Claude Code streams input: std::os::unix::process::parent_id(); 'ps' and
+   3.0 g07:F:DR6 :: Process tree read directly.
+
+### [2.50] direct file system access in pack code  (smell)
+   3.0 vg09:V :: F67 [defect] DUP crates/forge-ecosystems/src/docker/socket.rs:44: ~/.docker is derived fro
+   3.0 vg01:V :: M65 D HOME=relative/dir: docker reads relative/dir/.docker
+   3.0 vg01:V :: M25 D3 dist reinstalled in place: reach's directory stamp may not change
+   3.0 g09:M :: home directory
+   3.0 g09:F:DUP :: ~/.docker is derived from ports.var("HOME") instead of Env::home_dir, which requ
+
+### [2.51] an earlier layout's leftovers  (smell)
+   3.0 vg04:V :: finding #122 COMPAT smell crates/forge-tools/src/provision/path.rs:34: Code removes what '
+   3.0 g10:F:COMPAT :: 06.100 and its test pin replacing 'an earlier layout's link' where a tool's PATH
+   3.0 g04:F:COMPAT :: an earlier layout's entry at a PATH directory
+   3.0 g04:F:COMPAT :: PATH directory of a pin linked
+   3.0 g01:F:COMPAT :: an earlier layout's entry at a PATH directory
+
+### [2.52] errors of state reads turned into defaults  (drift)
+   6.6 g01:M :: paths of the state and cache roots' layout
+   6.3 g01:F:DUP :: state paths of a repository
+   6.0 g07:F:DUP :: activation.json and launch.json: two hand-rolled 'kept while the plan key and id
+   6.0 g01:F:DUP :: answer kept per session plan
+   3.3 vg01:V :: M0 repository path of an absolute path: all 12 implementations answer the same question (a
+
+### [2.53] test harness re-derivation of Forge's on-disk layout  (smell)
+   3.6 g10:M :: Forge state and cache layout of a sandbox
+   3.6 g01:M :: paths of the state and cache roots' layout
+   3.0 vg10:V :: F250 DUP defect state.rs:16 harness repo id hashes display() and falls back to the unresol
+   3.0 vg04:V :: finding #2 DUP drift crates/forge-tests/src/npm.rs:86: Four ways to get a pinned tool's ex
+   3.0 vg01:V :: M27 D1 non-UTF-8 repository path: harness hashes lossy display()
+
+### [3.0] project root of a call  (defect)
+   9.3 g01:M :: repository the working directory is in
+   9.0 g09:M :: starting directory of a command (CLAUDE_PROJECT_DIR else the working directory)
+   9.0 g09:F:DUP :: CLAUDE_PROJECT_DIR-else-cwd is decided three times; the launcher joins a relativ
+   9.0 g07:M :: working repository of a run (scope root)
+   9.0 g07:F:DUP :: Three ways to find the working repository: hooks (input cwd > CLAUDE_PROJECT_DIR
+
+### [3.1] packs, decisions, project facts and plan of a level  (drift)
+   12.0 g08:M :: catalog of a level (pack inputs of a command and their load)
+   12.0 g08:F:DUP :: forge-cli re-implements forge_app::project::catalog (layer 6 'no logic of its ow
+   9.3 g08:F:DUP :: The level pipeline exists twice (Loaded for commands, Planning for hooks) plus c
+   9.3 g03:F:DUP :: loading a level (catalog, configs, decisions, facts, plan)
+   9.0 g08:F:ERR :: call of an engine function over the repository's packs: copies project::catalog 
+
+### [3.2] whether a tool is configured for a unit, as the plan asks it  (drift)
+   3.3 g07:M :: lazy planning of one hook process (catalog, configs, decisions, facts, plan of a level)
+   3.3 g03:M :: project facts, decisions and plan of a level
+
+### [3.3] config notes of forge.yaml and the personal file, as lines  (drift)
+   3.3 g07:F:DUP :: Line format of 07.13 notes written twice.
+   3.3 g02:M :: config note line of an unknown id
+   3.3 g02:F:DUP :: Line format of 07.13 notes written twice.
+   3.0 vg07:V :: F37 DUP drift crates/forge-app/src/hook/runtime/planning.rs:201: Line format of 07.13 note
+
+### [3.4] unit request of pack code  (defect)
+   6.0 g09:M :: action request about a unit handed to pack code (UnitRequest)
+   3.3 g09:F:DUP :: UnitRequest is built twice (setup extension here, check actions in forge-check):
+   3.3 g03:F:DUP :: request to pack code about its unit
+   3.0 g09:F:SIZE :: 85 code lines, nested closures.
+   3.0 g09:F:SIZE :: 69-line builder.
+
+### [3.5] pack settings handed to an extension  (defect)
+   3.3 g09:F:DR8 :: UnitRequest.dependencies carries each version as forge-model DepVersion's Displa
+   3.3 g03:F:DUP :: declared dependencies of a unit by ecosystem
+   3.0 vg09:V :: F60 [defect] DUP crates/forge-app/src/pipeline.rs:299: UnitRequest is built twice (setup e
+   3.0 vg03:V :: M26 / F42 / F65: active_rules differs (setup: every placed rule; check: ungated selected r
+
+### [3.6] rules active for a unit  (defect)
+   6.0 vg09:V :: F60 [defect] DUP crates/forge-app/src/pipeline.rs:299: UnitRequest is built twice (setup e
+   3.3 vg03:V :: M26 / F42 / F65: active_rules differs (setup: every placed rule; check: ungated selected r
+
+### [3.7] declared data handed to pack code  (drift)
+   6.0 g09:M :: data a code entry declares
+   6.0 g09:F:DUP :: Declared data map built in two crates.
+   3.0 vg09:V :: F96 [drift] DUP crates/forge-app/src/wiring.rs:36: Declared data map built in two crates.
+
+### [3.8] declared dependencies and known facts of a unit, as pack code receives them  (drift)
+   3.3 vg03:V :: F66 / F67: dependencies and known-facts maps built verbatim in check and setup
+   3.3 g09:M :: action request about a unit handed to pack code (UnitRequest)
+   3.3 g09:F:DUP :: UnitRequest is built twice (setup extension here, check actions in forge-check):
+   3.3 g09:F:DR8 :: UnitRequest.dependencies carries each version as forge-model DepVersion's Displa
+   3.3 g03:M :: files of a role in a unit
+
+### [3.9] declared tools port handed to pack code  (defect)
+
+### [3.10] calling an engine function or pack check by name  (drift)
+   3.0 g09:F:ERR :: engine function run as an action: with.tool parsed at run time, a bad id silentl
+   3.0 g08:M :: catalog of a level (pack inputs of a command and their load)
+   3.0 g08:F:ERR :: call of an engine function over the repository's packs: copies project::catalog 
+   3.0 g08:F:DUP :: forge-cli re-implements forge_app::project::catalog (layer 6 'no logic of its ow
+   3.0 g08:F:DUP :: The level pipeline exists twice (Loaded for commands, Planning for hooks) plus c
+
+### [3.11] starting the type service when none answers  (defect)
+   6.5 g05:M :: starting the type service under its lifecycle
+   6.3 g05:F:DUP :: FORGE_SERVERS=off is checked at four sites, outside the lifecycle's SwitchedOff 
+   6.0 vg05:V :: M0 starting the type service under its lifecycle: hook start() copies Starter::ensure/spaw
+   3.8 g05:M :: whether servers are switched off
+   3.3 g05:M :: polling until a deadline
+
+### [3.12] shell quoting of a word  (drift)
+   12.0 vg04:V :: concept: shell quoting of a word
+   12.0 g09:F:DUP :: Three local shell quoters beside forge_core::shell::quote. activate/exec always 
+   12.0 g07:F:DUP :: Three local shell quoters beside forge_core::shell::quote. activate/exec always 
+   12.0 g06:M :: shell quoting of words
+   12.0 g05:M :: shell quoting of a word
+
+### [3.13] shell export line of an environment variable or PATH entry  (defect)
+   6.6 g07:M :: export lines of the agent's shell (shell quoting of a word)
+   3.9 g07:F:DUP :: SessionStart writes export lines with hand quoting: the launcher dir unquoted, a
+   3.9 g06:M :: shell quoting of words
+   3.9 g06:F:DUP :: SessionStart writes export lines with hand quoting: the launcher dir unquoted, a
+   3.3 vg07:V :: F9 DUP defect crates/forge-app/src/activate.rs:38: Activated::exports writes the environme
+
+### [3.14] unit holding a repository path  (defect)
+   9.0 g03:M :: unit holding a path
+   9.0 g03:F:DUP :: unit holding a path
+   6.3 g03:F:DUP :: unit of a directory
+   6.0 vg03:V :: M0 unit holding a path: diff 'packages/a' equal to a unit dir -> of_path root, Launches::u
+   6.0 g03:F:DUP :: whether a path is in the unit
+
+### [3.15] repository path of an absolute path  (drift)
+   12.0 g01:M :: repository path of an absolute path
+   9.0 vg01:V :: M0 repository path of an absolute path: all 12 implementations answer the same question (a
+   9.0 g07:F:DUP :: Four local strip_prefix conversions beside relpath::relative_to; reach_dir canon
+   9.0 g01:F:DUP :: repository-relative form of a path
+   6.0 g06:M :: display of a path for messages
+
+### [3.16] session plan cache file and its key  (drift)
+   6.0 g07:M :: key of the session plan
+   6.0 g07:F:DUP :: key of the session plan: second reader of the plan cache: 'project.json' name an
+   6.0 g07:F:DR9 :: A second reader of the hook's plan cache file: re-derives 'project.json' and rea
+   6.0 g01:M :: key of the session plan
+   6.0 g01:F:DR9 :: key of the session plan
+
+### [3.17] machine record path of a repository  (drift)
+   6.0 g08:F:LIT :: Machine record file name re-derived instead of Home::machine_record; a fake '/' 
+   6.0 g01:M :: machine record path of a repository
+   6.0 g01:F:LIT :: this machine's other records
+   3.3 g08:M :: this machine's record file of a repository
+   3.3 g08:F:ERR :: this machine's other records: 'record.toml' re-derived; Bases::project('/') stan
+
+### [3.18] whether a level is applied (its record exists)  (drift)
+   3.3 g01:M :: machine record path of a repository
+   3.3 g01:F:DUP :: shared record path of a level
+   3.0 g10:M :: record entries of a record file
+   3.0 g10:F:DR9 :: A second reader of the record format (line based); only \" is unescaped. pin_ver
+   3.0 g08:M :: record entries (reader of forge.lock / record.toml)
+
+### [3.19] Forge version the lock pins  (drift)
+   3.3 vg12:V :: finding[106] DUP defect @ crates/forge-launcher/Cargo.toml:1: forge.lock is read by forge-
+   3.3 g12:M :: Forge version pinned by forge.lock
+   3.3 g08:M :: Forge version pinned in the record
+   3.3 g02:F:DR9 :: forge.lock gets a second hand-written reader in the launcher; its module doc jus
+   3.3 g01:F:DR9 :: Forge version a repository pins
+
+### [3.20] why an item is inactive, as text  (drift)
+   6.3 g06:M :: why an item is inactive (text)
+   6.3 g06:F:DUP :: Inactivity is turned into text in three places with different words (pack test, 
+   3.6 g06:F:INV2 :: items not applicable here and why: recomputes the check's deferred gate (Deferre
+   3.3 g06:F:ERR :: capabilities section: selector state re-derived: bad config shows its error here
+
+### [3.21] MCP servers a project runs  (defect)
+   6.0 g05:M :: MCP servers set up in a project
+   6.0 g05:F:DUP :: Which MCP servers a project has is selected three ways: apply (mcp_holding: acti
+   3.3 g05:M :: MCP server section of a tool
+   3.3 g05:F:DUP :: serve.as_ref()?.mcp.as_ref() is spelled inline at three app sites instead of mcp
+
+### [3.22] whether an edited file is judged  (drift)
+   6.0 g01:M :: paths never part of a change (Forge's, git's and Claude Code's own)
+
+### [3.23] version of an installed package from its manifest  (drift)
+   6.0 g05:M :: installed version of a package from its manifest
+   6.0 g04:M :: installed version of a package from its manifest
+
+### [3.24] packages a unit declares  (defect)
+   6.0 vg03:V :: M1 / F46 / F89 / F90: wiring::declared counts the project root's declarations, tool_dep an
+   6.0 g03:M :: whether a unit depends on a package
+   3.3 g03:F:DUP :: whether a unit declares a package
+   3.3 g03:F:DUP :: unit's dependency on a named package
+   3.0 g03:F:DUP :: whether a unit depends on a package
+
+### [3.25] Forge's program name in generated text  (drift)
+   30.5 g09:M :: program name of Forge in messages and generated files
+   24.0 g06:M :: program name in output text
+   15.0 g09:F:LIT :: 'claude-forge' written as a literal in seven messages/commands while forge_core:
+   12.3 g08:F:DUP :: The check command and the program name are literals in four forge-apply places a
+   12.0 g08:M :: commit-time check command and git hook file name
+
+### [3.26] shell line that runs Forge when installed, else a fallback  (drift)
+   6.0 g08:M :: commit-time check command and git hook file name
+   6.0 g07:M :: hook wrapper command (run Forge when installed)
+   3.3 g09:M :: program name of Forge in messages and generated files
+   3.3 g07:F:DUP :: The 'command -v forge || exit 0; exec forge …' wrapper is built here from PROGRA
+   3.0 vg04:V :: finding #113 DUP drift crates/forge-app/src/servers.rs:388: mcp_entry recomputes package/v
+
+### [3.27] placeholder filling of a template  (drift)
+   24.6 g02:F:DUP :: Placeholders filled by chained str::replace, which re-reads filled values; forge
+   22.1 g02:M :: template filled by pairs
+   6.3 g06:M :: template with named values filled
+   6.3 g06:F:DUP :: launch::fill is template::fill over owned pairs; the app's mcp_entry fills the s
+   6.3 g05:F:DUP :: launch::fill is template::fill over owned pairs; the app's mcp_entry fills the s
+
+### [3.28] Claude Code's tool names, JSON and permission rules  (drift)
+   9.0 g07:F:INV7 :: The module doc claims host is the one module knowing Claude Code; Claude Code's 
+   6.3 g07:M :: MCP tool name of a server tool (mcp__<server>__<tool>)
+   6.3 g07:F:DUP :: The `mcp__<server>__<tool>` naming is composed in host/hooks.rs, parsed in host/
+   6.3 g05:M :: MCP tool name of a server tool
+   6.3 g05:F:INV7 :: Claude Code's MCP tool naming is built in forge-apply; INV7 keeps Claude Code to
+
+### [3.29] units of a level made ready (tool base, machine, environments)  (drift)
+
+### [3.30] whether downloads may happen  (smell)
+   3.0 g01:M :: first executable named on the search path
+   3.0 g01:F:DUP :: PATH without Forge's launchers
+
+### [3.31] which command the arguments name  (smell)
+   6.5 g09:F:DUP :: The command is classified by clap, by is_hook (first non-flag word), by the laun
+   3.8 g09:M :: which command an argument list runs
+   3.8 g09:F:DUP :: The launcher re-classifies argv by literal command names that clap already parse
+   3.8 g09:F:DR2 :: command class of an argument list: re-classifies argv by literal command names c
+   3.3 g09:F:DOC :: order of agent refusal, launcher and note routing: makes decisions (11.8 note ro
+
+### [3.32] hook settings read from the environment  (smell)
+   3.0 vg09:V :: F168 [smell] ERR crates/forge-core/src/world/env.rs:242: EnvError (name, value, expected) 
+   3.0 vg07:V :: F62 ERR defect crates/forge-app/src/hook/mod.rs:61: Invalid FORGE_ASK_REVIEW / FORGE_EDIT_
+   3.0 g09:F:ERR :: EnvError (name, value, expected) is built but every caller drops it with unwrap_
+   3.0 g07:F:ERR :: Invalid FORGE_ASK_REVIEW / FORGE_EDIT_TYPECHECK silently become auto.
+
+### [3.33] kept launch and activation state  (smell)
+   6.0 g07:F:DUP :: activation.json and launch.json: two hand-rolled 'kept while the plan key and id
+   6.0 g01:M :: paths of the state and cache roots' layout
+   6.0 g01:F:DUP :: state paths of a repository
+   6.0 g01:F:DUP :: answer kept per session plan
+   3.3 vg01:V :: M0 repository path of an absolute path: all 12 implementations answer the same question (a
+
+### [3.34] waits of a type service question  (smell)
+   3.5 g05:F:LIT :: Waits and poll numbers outside Budgets/WAITS.
+   3.0 vg05:V :: F97 [smell/LIT] crates/forge-app/src/hook/runtime/types.rs:30: Waits and poll numbers outs
+   3.0 g01:M :: paths of the state and cache roots' layout
+   3.0 g01:F:LIT :: notes file of a level

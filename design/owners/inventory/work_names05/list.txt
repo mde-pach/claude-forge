@@ -1,0 +1,841 @@
+`file://` URIs of paths, as language servers write them	crates/forge-core/src/file_uri.rs:1 owner
+`forge serve <server>`: the one hidden command that runs every supervised server	crates/forge-services/src/serve.rs:1 owner
+`forge serve mcp <server>`: the MCP server a bundled tool's `serve.mcp` declares, for one Claude Code session	crates/forge-services/src/mcp/mod.rs:1 owner
+`forge serve types`: the repository's type service	crates/forge-services/src/types/service/mod.rs:1 owner
+`forge types <op>`: one question to the unit's running type service, JSON in and out	crates/forge-app/src/types.rs:1 owner
+a child's shared input	crates/forge-services/src/child.rs:62 Input ; crates/forge-services/src/child.rs:62 owner Input
+a control request	crates/forge-services/src/control.rs:16 Control ; crates/forge-services/src/control.rs:16 owner Control
+a failed type-service answer	crates/forge-services/src/types/mod.rs:178 Response::failed ; crates/forge-services/src/types/mod.rs:178 owner Response::failed
+a file's diagnostics now and at base	crates/forge-sdk/src/types.rs:275 FileDiagnostics ; crates/forge-sdk/src/types.rs:275 owner FileDiagnostics
+a language server as resolved	crates/forge-services/src/types/config.rs:25 Launched ; crates/forge-services/src/types/config.rs:25 owner Launched
+a language server process and its messages	crates/forge-services/src/rpc.rs:87 Connection ; crates/forge-services/src/rpc.rs:87 owner Connection
+a language's server and what it was shown	crates/forge-ecosystems/src/type_server.rs:74 TypeService
+a language's server as the type service asks it	crates/forge-sdk/src/types.rs:296 TypeServer ; crates/forge-sdk/src/types.rs:296 owner TypeServer
+a language-server request's pending answer	crates/forge-services/src/rpc.rs:187 Connection::request ; crates/forge-services/src/rpc.rs:187 owner Connection::request
+a new absent supervisor	crates/forge-services/src/lifecycle.rs:125 Supervisor::new ; crates/forge-services/src/lifecycle.rs:125 owner Supervisor::new
+a ping answer envelope	crates/forge-services/src/control.rs:36 Answer
+A project's servers, prepared from its plan, in one place: what `forge serve` runs, the type services `forge check` star	crates/forge-app/src/servers.rs:1 owner
+a relayed client connecting	crates/forge-services/src/types/service/relay.rs:54 Service::relay_open ; crates/forge-services/src/types/service/relay.rs:54 owner Service::relay_open
+a relayed client leaving	crates/forge-services/src/types/service/relay.rs:59 Service::relay_gone ; crates/forge-services/src/types/service/relay.rs:59 owner Service::relay_gone
+a relayed client's initialize	crates/forge-services/src/types/service/relay.rs:128 Service::initialize
+a request addressed to the client's unit	crates/forge-services/src/types/client.rs:102 TypesClient::addressed ; crates/forge-services/src/types/client.rs:102 local TypesClient::addressed
+a running instance's handle	crates/forge-services/src/types/service/host.rs:102 Instance ; crates/forge-services/src/types/service/host.rs:102 local Instance
+a running server	crates/forge-services/src/start.rs:42 
+a served operation asked of a running server	crates/forge-sdk/src/types.rs:378 owner
+a server as apply writes it	crates/forge-apply/src/desired/mod.rs:55 Server ; crates/forge-apply/src/desired/mod.rs:55 owner Server
+a server that answers	crates/forge-services/src/start.rs:42 Running ; crates/forge-services/src/start.rs:42 owner Running
+a server's log	crates/forge-services/src/server.rs:134 Log ; crates/forge-services/src/server.rs:134 owner Log
+a server's name and version	crates/forge-ecosystems/src/lsp.rs:23 delegate ; crates/forge-sdk/src/types.rs:298 owner
+a server's ping answer	crates/forge-services/src/control.rs:25 Health
+a server's supervision record	crates/forge-services/src/lifecycle.rs:100 
+a server's tools by kind	crates/forge-apply/src/desired/mod.rs:44 ServerTools
+A server's Unix socket: its address, binding it once, knowing whether it is still the server's own (an orphan stops), an	crates/forge-services/src/socket.rs:1 owner
+a session's hold on the type service	crates/forge-services/src/types/client.rs:74 Held ; crates/forge-services/src/types/client.rs:74 owner Held
+a slot's LSP connection, started	crates/forge-services/src/types/service/relay.rs:181 Service::running
+a slot's lsp connection, started	crates/forge-services/src/types/service/relay.rs:181 delegate Service::running
+a slot's open documents	crates/forge-services/src/types/service/docs.rs:15 Docs ; crates/forge-services/src/types/service/docs.rs:15 owner Docs
+a slot's running LSP connection	crates/forge-services/src/types/service/relay.rs:186 Service::lsp_of
+a slot's running lsp connection	crates/forge-services/src/types/service/relay.rs:186 local Service::lsp_of
+a socket this server bound	crates/forge-services/src/socket.rs:51 Bound ; crates/forge-services/src/socket.rs:51 owner Bound
+a started supervised child	crates/forge-services/src/child.rs:106 Child ; crates/forge-services/src/child.rs:106 owner Child
+a starter performing effects	crates/forge-services/src/start.rs:81 Starting ; crates/forge-services/src/start.rs:81 local Starting
+A supervised child with piped standard streams (a language server, an MCP server), the one relay every server kind sits	crates/forge-services/src/child.rs:1 owner
+a tool's MCP server section	crates/forge-services/src/mcp/mod.rs:65  ; crates/forge-services/src/mcp/mod.rs:65 mcp_of
+a tool's type-service language	crates/forge-services/src/types/config.rs:122  ; crates/forge-services/src/types/config.rs:122 language
+a type question begins	crates/forge-ecosystems/src/type_server.rs:292 TypeService::asking ; crates/forge-ecosystems/src/type_server.rs:292 delegate TypeService::asking
+a type question begins (Python)	crates/forge-ecosystems/src/python/types.rs:75 Python::asking
+a type question begins (python)	crates/forge-ecosystems/src/python/types.rs:75 glue Python::asking
+a type service's server whatever its protocol	crates/forge-ecosystems/src/lsp.rs:21 Protocol ; crates/forge-ecosystems/src/lsp.rs:21 owner Protocol
+a type-service answer	crates/forge-services/src/types/mod.rs:153 Response ; crates/forge-services/src/types/mod.rs:153 owner Response
+a type-service answer with its failure typed	crates/forge-services/src/types/client.rs:120 TypesClient::checked ; crates/forge-services/src/types/client.rs:120 delegate TypesClient::checked
+a type-service client for a unit	crates/forge-services/src/types/client.rs:98 TypesClient::new ; crates/forge-services/src/types/client.rs:98 owner TypesClient::new
+a type-service client for one unit	crates/forge-services/src/types/client.rs:89 TypesClient ; crates/forge-services/src/types/client.rs:89 owner TypesClient
+a type-service request	crates/forge-services/src/types/mod.rs:42 Request ; crates/forge-services/src/types/mod.rs:42 owner Request
+a type-service request for a unit	crates/forge-services/src/types/mod.rs:30 Addressed ; crates/forge-services/src/types/mod.rs:30 owner Addressed
+a unit as the host prepared it	crates/forge-services/src/types/service/connections.rs:61 UnitView ; crates/forge-services/src/types/service/connections.rs:61 owner UnitView
+a unit's type service config	crates/forge-app/src/servers.rs:158 ProjectServers::types ; crates/forge-app/src/servers.rs:158 owner ProjectServers::types
+a unit's type service configuration	crates/forge-services/src/types/config.rs:235 owner prepare ; crates/forge-services/src/types/config.rs:235 prepare
+accepting type-service connections	crates/forge-services/src/types/service/connections.rs:128 accept ; crates/forge-services/src/types/service/connections.rs:128 owner accept
+active tools with an MCP server set up	crates/forge-app/src/servers.rs:258 ProjectServers::mcp_holding
+address of a bound socket	crates/forge-services/src/socket.rs:99  ; crates/forge-services/src/socket.rs:99 Bound::path
+an answer to come from a server	crates/forge-ecosystems/src/lsp.rs:14 Later ; crates/forge-ecosystems/src/lsp.rs:14 owner Later
+an instance performing a slot's effects	crates/forge-services/src/types/service/mod.rs:423 SlotRun ; crates/forge-services/src/types/service/mod.rs:423 local SlotRun
+an instance's note	crates/forge-services/src/types/service/mod.rs:184 Service::note ; crates/forge-services/src/types/service/mod.rs:184 owner Service::note
+an instance's state as connections read it	crates/forge-services/src/types/service/connections.rs:50 InstanceState ; crates/forge-services/src/types/service/connections.rs:50 owner InstanceState
+an MCP proxy event	crates/forge-services/src/mcp/proxy.rs:37 Event
+an mcp proxy event	crates/forge-services/src/mcp/proxy.rs:37 local Event
+an MCP server's .mcp.json entry	crates/forge-app/src/servers.rs:388 mcp_entry ; crates/forge-app/src/servers.rs:403 
+an MCP server's config	crates/forge-app/src/servers.rs:212 ProjectServers::mcp
+an mcp server's config	crates/forge-app/src/servers.rs:212 owner ProjectServers::mcp
+an MCP server's project files	crates/forge-app/src/servers.rs:421 project_files
+answer a server owes	crates/forge-sdk/src/types.rs:414 Pending ; crates/forge-sdk/src/types.rs:414 owner Pending
+answer of a pending request	crates/forge-sdk/src/types.rs:429 Pending::wait ; crates/forge-sdk/src/types.rs:429 glue Pending::wait
+answer of a type-service request on its connection	crates/forge-services/src/types/service/connections.rs:225 answer ; crates/forge-services/src/types/service/connections.rs:259 
+answer of an instance request	crates/forge-services/src/types/service/mod.rs:326 Service::handle ; crates/forge-services/src/types/service/mod.rs:326 owner Service::handle
+answer of the type service	crates/forge-services/src/types/client.rs:203  ; crates/forge-services/src/types/mod.rs:153 
+answer to a server's own request	crates/forge-sdk/src/types.rs:479 JsonRpc::answer ; crates/forge-sdk/src/types.rs:479 owner JsonRpc::answer
+answering a connection's JSON lines	crates/forge-services/src/types/service/connections.rs:145 serve
+answers of code questions grouped by file	crates/forge-ecosystems/src/type_server.rs:306 TypeService::find ; crates/forge-ecosystems/src/type_server.rs:306 owner TypeService::find
+applying a relayed document change	crates/forge-services/src/types/service/docs.rs:30  ; crates/forge-services/src/types/service/docs.rs:30 Docs::change
+Asking the type service for a unit: what forge-check, forge-hooks and `forge types` use	crates/forge-services/src/types/client.rs:1 owner
+available launch candidate	crates/forge-tools/src/serve.rs:18 Launchable ; crates/forge-tools/src/serve.rs:18 owner Launchable
+base copy written for a check	crates/forge-app/src/hook/runtime/types.rs:159 
+base texts of a change's files	crates/forge-check/src/run/base.rs:208 overlay ; crates/forge-check/src/run/base.rs:213 
+binding a server socket once	crates/forge-services/src/socket.rs:58 Bound::bind ; crates/forge-services/src/socket.rs:58 owner Bound::bind
+byte offset of an LSP position	crates/forge-ecosystems/src/lsp.rs:213  ; crates/forge-ecosystems/src/lsp.rs:213 index_of
+byte offsets of the syntax errors of a shown text	crates/forge-ecosystems/src/python/types.rs:232 copy ask_types ; crates/forge-ecosystems/src/python/types.rs:324 
+bytes percent-encoded in a file uri	crates/forge-core/src/file_uri.rs:10 ENCODED ; crates/forge-core/src/file_uri.rs:10 owner ENCODED
+changed case files told to the type service	crates/forge-app/src/pack/judge.rs:134 RuleCases::tell_changed ; crates/forge-app/src/pack/judge.rs:134 local RuleCases::tell_changed
+changed file a diagnostics question names	crates/forge-sdk/src/types.rs:235 DiagFile ; crates/forge-sdk/src/types.rs:235 owner DiagFile
+Claude Code's stdin lines as events	crates/forge-services/src/mcp/proxy.rs:112 read_stdin ; crates/forge-services/src/mcp/proxy.rs:114 
+claude code's stdin lines as events	crates/forge-services/src/mcp/proxy.rs:112 local read_stdin
+client wait numbers	crates/forge-services/src/policy.rs:29 Waits ; crates/forge-services/src/policy.rs:29 owner Waits
+closing a child's input	crates/forge-services/src/child.rs:83 Input::close ; crates/forge-services/src/child.rs:83 local Input::close
+command placeholder	None:None local
+command-line output of a formatting answer	crates/forge-tools/src/served.rs:97 formatting ; crates/forge-tools/src/served.rs:97 owner formatting
+command-line output of served diagnostics	crates/forge-tools/src/served.rs:172 output
+configuration of a prepared unit	crates/forge-services/src/types/service/host.rs:261 Host::config ; crates/forge-services/src/types/service/host.rs:261 owner Host::config
+configuration of one instance	crates/forge-services/src/types/config.rs:286 TypesConfig::instance
+Content-Length framed message read	crates/forge-services/src/child.rs:48 owner Framing::read ; crates/forge-services/src/rpc.rs:23 owner read_body
+Content-Length framed message written	crates/forge-services/src/child.rs:69 copy Input::send (Frame arm) ; crates/forge-services/src/rpc.rs:55 owner write_frame
+context of choosing a candidate	crates/forge-tools/src/serve.rs:38 LaunchContext
+copying bytes between streams	crates/forge-services/src/types/client.rs:301 local pump ; crates/forge-services/src/types/client.rs:301 pump
+crate root of supervised servers	crates/forge-services/src/lib.rs:None glue
+crate-internal modules	crates/forge-services/src/lib.rs:21 
+debug text of a pending answer	crates/forge-sdk/src/types.rs:417 Pending::fmt ; crates/forge-sdk/src/types.rs:417 local Pending::fmt
+declaration a definition names	crates/forge-ecosystems/src/type_server.rs:31 owner
+declaration a definition names (Python)	crates/forge-ecosystems/src/python/types.rs:60 Python::decl
+declaration a definition names (python)	crates/forge-ecosystems/src/python/types.rs:60 owner Python::decl
+declaration a definition names (TypeScript)	crates/forge-ecosystems/src/typescript/types.rs:152 TypeScript::decl
+declaration a definition names (typescript)	crates/forge-ecosystems/src/typescript/types.rs:152 owner TypeScript::decl
+declaration file path without extension	crates/forge-ecosystems/src/typescript/types.rs:292 local without_ext ; crates/forge-ecosystems/src/typescript/types.rs:292 without_ext
+declaration location as a server answers it	crates/forge-ecosystems/src/lsp.rs:195 Loc ; crates/forge-ecosystems/src/lsp.rs:195 owner Loc
+declaration location of a tsserver span	crates/forge-ecosystems/src/typescript/tsserver.rs:61 owner ts_loc ; crates/forge-ecosystems/src/typescript/tsserver.rs:61 ts_loc
+declaration locations a server gives at a position	crates/forge-ecosystems/src/lsp.rs:150 Lsp::locations ; crates/forge-ecosystems/src/lsp.rs:150 owner Lsp::locations
+declaration locations a server gives at a position over LSP	crates/forge-ecosystems/src/lsp.rs:150 owner
+declaration locations a server gives at a position over tsserver	crates/forge-ecosystems/src/typescript/tsserver.rs:181 owner
+declarations each expression's last name refers to	crates/forge-ecosystems/src/type_server.rs:161 TypeService::declared ; crates/forge-ecosystems/src/type_server.rs:161 owner TypeService::declared
+declarations locations name	crates/forge-ecosystems/src/type_server.rs:147 TypeService::named_by ; crates/forge-ecosystems/src/type_server.rs:147 owner TypeService::named_by
+declarations of a type and its supertypes	crates/forge-ecosystems/src/python/types.rs:402 owner hierarchy ; crates/forge-ecosystems/src/python/types.rs:402 owner hierarchy (Python)
+declarations of a type and its supertypes (Python)	crates/forge-ecosystems/src/python/types.rs:202 Python::hierarchy ; crates/forge-ecosystems/src/python/types.rs:402 hierarchy
+declarations of a type and its supertypes (python)	crates/forge-ecosystems/src/python/types.rs:202 delegate Python::hierarchy
+declarations of a type and its supertypes (TypeScript)	crates/forge-ecosystems/src/typescript/types.rs:196 TypeScript::hierarchy ; crates/forge-ecosystems/src/typescript/types.rs:343 hierarchy
+declarations of a type and its supertypes (typescript)	crates/forge-ecosystems/src/typescript/types.rs:196 delegate TypeScript::hierarc
+declarations of an intersection's members from its inlay hint	crates/forge-ecosystems/src/typescript/types.rs:372 local type_of_intersection ; crates/forge-ecosystems/src/typescript/types.rs:372 type_of_intersection
+declared name at a position (Python)	crates/forge-ecosystems/src/python/types.rs:459 word_at
+deprecated questions of a file	crates/forge-ecosystems/src/type_server.rs:64  ; crates/forge-ecosystems/src/type_server.rs:64 Language::deprecated
+diagnostic of an LSP diagnostic	crates/forge-ecosystems/src/lsp.rs:316 copy diagnostic ; crates/forge-ecosystems/src/lsp.rs:316 owner diagnostic
+diagnostics a change added, asked	crates/forge-services/src/types/client.rs:201 TypesClient::diagnostics ; crates/forge-services/src/types/client.rs:201 delegate TypesClient::diagnostics
+diagnostics a running server gives for a served operation	crates/forge-services/src/types/running.rs:65 
+diagnostics a served ask gives	crates/forge-sdk/src/lsp.rs:155 Lsp::diagnostics ; crates/forge-sdk/src/lsp.rs:155 owner Lsp::diagnostics
+diagnostics a served operation asks	crates/forge-sdk/src/lsp.rs:327 Lsp::served
+diagnostics beyond the base, one for one	crates/forge-services/src/types/diag.rs:23  ; crates/forge-services/src/types/diag.rs:23 added
+diagnostics of files with and without the change	crates/forge-ecosystems/src/type_server.rs:349 TypeService::diagnose ; crates/forge-ecosystems/src/type_server.rs:349 owner TypeService::diagnose
+diagnostics of what a server has for a file	crates/forge-ecosystems/src/lsp.rs:35 owner
+did-not-start text of a language server	
+directory of an installed package	crates/forge-app/src/servers.rs:347 ProjectServers::package_dir ; crates/forge-app/src/servers.rs:347 owner ProjectServers::package_dir
+display name of a server	crates/forge-services/src/server.rs:54 ServerName::fmt ; crates/forge-services/src/server.rs:54 delegate ServerName::fmt
+display of a fingerprint	crates/forge-services/src/server.rs:119 Fingerprint::fmt ; crates/forge-services/src/server.rs:119 glue Fingerprint::fmt
+distinct ranges of items	crates/forge-ecosystems/src/type_server.rs:219 owner slots ; crates/forge-ecosystems/src/type_server.rs:219 slots
+document closed for a server	crates/forge-sdk/src/lsp.rs:122 Lsp::close ; crates/forge-sdk/src/lsp.rs:122 owner Lsp::close
+document shown as it is on disk	crates/forge-sdk/src/lsp.rs:131 Lsp::sync
+document shown to a server in memory	crates/forge-sdk/src/lsp.rs:103 Lsp::show
+document sync to tsserver by changed span	crates/forge-ecosystems/src/typescript/tsserver.rs:107 TsServer::show
+documented roles that the code does not have	crates/forge-sdk/src/lsp.rs:25 
+documents a client has open	crates/forge-services/src/types/service/docs.rs:53 Docs::of ; crates/forge-services/src/types/service/docs.rs:53 owner Docs::of
+each file's pulled diagnostics	crates/forge-sdk/src/lsp.rs:204 Lsp::asked ; crates/forge-sdk/src/lsp.rs:207 
+ending a child gracefully	crates/forge-services/src/child.rs:151 Child::end
+ending a server connection	crates/forge-sdk/src/types.rs:536 owner
+ensuring a unit's type service	crates/forge-services/src/types/client.rs:260 ensure ; crates/forge-services/src/types/client.rs:272 
+ensuring the server with a fingerprint answers	crates/forge-app/src/hook/runtime/types.rs:91  ; crates/forge-services/src/start.rs:119 Starter::ensure
+environment files of a unit as globs	crates/forge-app/src/servers.rs:313 ProjectServers::environment_files ; crates/forge-app/src/servers.rs:313 owner ProjectServers::environment_files
+error of a server that is not running	crates/forge-services/src/error.rs:87 owner ServiceError::refused ; crates/forge-services/src/mcp/proxy.rs:103 copy ended
+every file's diagnostics (workspace/diagnostic)	crates/forge-sdk/src/lsp.rs:189 Lsp::workspace ; crates/forge-sdk/src/lsp.rs:189 owner Lsp::workspace
+every open document's text	crates/forge-services/src/types/service/docs.rs:58 Docs::all ; crates/forge-services/src/types/service/docs.rs:58 owner Docs::all
+every started type service stopped	crates/forge-app/src/pack/test.rs:164 Started::close ; crates/forge-app/src/pack/test.rs:164 local Started::close
+failure answer of a server error	crates/forge-services/src/types/service/mod.rs:495 owner server_failure ; crates/forge-services/src/types/service/mod.rs:495 server_failure
+failure kind of an unavailable slot	crates/forge-services/src/types/service/host.rs:236  ; crates/forge-services/src/types/service/mod.rs:388 Service::unavailable
+failure of a library function	crates/forge-services/src/rpc.rs:164 
+failure of a request for a slot no server serves	crates/forge-services/src/types/service/host.rs:154 copy Host::on_job (RelayOpen ; crates/forge-services/src/types/service/host.rs:154 owner Host::on_job
+file a served tool's pattern names	crates/forge-tools/src/serve.rs:71 
+file a server's templates name	crates/forge-packs/src/model/tool_serve.rs:364 ServerPath ; crates/forge-packs/src/model/tool_serve.rs:364 owner ServerPath
+file adopted into a project	crates/forge-ecosystems/src/typescript/types.rs:80 TsProtocol::adopt ; crates/forge-ecosystems/src/typescript/types.rs:80 glue TsProtocol::adopt
+file adopted into a tsserver project	crates/forge-ecosystems/src/typescript/tsserver.rs:224 TsServer::adopt ; crates/forge-ecosystems/src/typescript/tsserver.rs:224 owner TsServer::adopt
+file changed on disk told to a server	crates/forge-ecosystems/src/lsp.rs:33 owner
+file of a type test project	crates/forge-packs/src/model/tool_serve.rs:337 TestFile ; crates/forge-packs/src/model/tool_serve.rs:337 owner TestFile
+file read as another text	crates/forge-sdk/src/types.rs:333 Overlaid ; crates/forge-sdk/src/types.rs:333 owner Overlaid
+file shown to a server as on disk	crates/forge-ecosystems/src/type_server.rs:94 TypeService::sync
+file shown to a server in memory	crates/forge-ecosystems/src/lsp.rs:105 Lsp::show ; crates/forge-ecosystems/src/lsp.rs:105 delegate Lsp::show
+file uri of a path	crates/forge-core/src/file_uri.rs:13 owner uri ; crates/forge-core/src/file_uri.rs:13 uri
+files a lister operation names	crates/forge-tools/src/served.rs:160 
+files an operation lists	crates/forge-tools/src/served.rs:159 listed ; crates/forge-tools/src/served.rs:159 owner listed
+files that restart a unit's servers	
+files to load once started	crates/forge-ecosystems/src/type_server.rs:383 TypeService::preload ; crates/forge-ecosystems/src/type_server.rs:383 glue TypeService::preload
+files to preload	crates/forge-sdk/src/types.rs:320 TypeServer::preload ; crates/forge-sdk/src/types.rs:320 local TypeServer::preload
+fingerprint of a server configuration	crates/forge-services/src/server.rs:104 Fingerprint::of ; crates/forge-services/src/server.rs:105 
+fingerprint of the type service	crates/forge-services/src/types/service/host.rs:46 fingerprint ; crates/forge-services/src/types/service/host.rs:46 owner fingerprint
+first available launch candidate	crates/forge-tools/src/serve.rs:90 choose ; crates/forge-tools/src/serve.rs:90 owner choose
+first file matching a one-segment glob path	crates/forge-app/src/environments.rs:221 copy way_read ; crates/forge-tools/src/serve.rs:67 owner first_match
+first file matching a segment-glob path	crates/forge-tools/src/serve.rs:67 first_match ; crates/forge-tools/src/serve.rs:71 
+first range whose wrapping the parser rejects	crates/forge-ecosystems/src/typescript/types.rs:270 first_unbound ; crates/forge-ecosystems/src/typescript/types.rs:270 local first_unbound
+folder a type server opens	crates/forge-packs/src/model/tool_serve.rs:266 ServerRoot ; crates/forge-packs/src/model/tool_serve.rs:266 owner ServerRoot
+forbid-with-where matches	crates/forge-check/src/exec/astgrep.rs:136 
+forbid-with-where matches confirmed by the type service	crates/forge-check/src/exec/astgrep.rs:136 owner typed ; crates/forge-check/src/exec/astgrep.rs:136 typed
+forge serve command	crates/forge-app/src/servers.rs:42 glue serve ; crates/forge-app/src/servers.rs:42 serve
+forge serve for one test	crates/forge-tests/src/serve.rs:20 Served ; crates/forge-tests/src/serve.rs:20 test Served
+forge serve mcp start	crates/forge-app/src/servers.rs:57 
+forge serve started for one test	crates/forge-tests/src/serve.rs:27 Project::serve ; crates/forge-tests/src/serve.rs:27 test Project::serve
+forge serve words of a server	crates/forge-cli/src/cli.rs:253 owner ServeArgs ; crates/forge-services/src/serve.rs:41 owner ServeTarget::parse
+forge types command	crates/forge-app/src/types.rs:14 types
+Forge-provided language server tools	crates/forge-packs/src/model/tool_serve.rs:453 ForgeProvider
+forge-provided language server tools	crates/forge-packs/src/model/tool_serve.rs:453 owner ForgeProvider
+formatting options of a served formatting ask	crates/forge-sdk/src/lsp.rs:218 
+framing of messages to a server	crates/forge-sdk/src/types.rs:451  ; crates/forge-sdk/src/types.rs:451 Wire::lines
+fresh binding name of a range	crates/forge-ecosystems/src/python/types.rs:219 copy ask_types (open + 3) ; crates/forge-ecosystems/src/python/types.rs:219 local ask_types
+handing a job to an instance	crates/forge-services/src/types/service/host.rs:275 Host::send ; crates/forge-services/src/types/service/host.rs:275 owner Host::send
+handling one host job	crates/forge-services/src/types/service/host.rs:154 Host::on_job
+handling one instance job	crates/forge-services/src/types/service/mod.rs:117 Service::on_job
+handshake and in-flight calls of a session	crates/forge-services/src/mcp/proxy.rs:132 Session ; crates/forge-services/src/mcp/proxy.rs:132 local Session
+handshake and in-flight calls of an MCP session	crates/forge-services/src/mcp/proxy.rs:140 Session::client_line
+hash of bytes as hex	crates/forge-core/src/hash.rs:47 owner Sha256Hex::of_bytes ; crates/forge-sdk/src/lsp.rs:288 copy hash
+health of a server on its socket (ping)	crates/forge-services/src/control.rs:25 copy Health (subset of Status) ; crates/forge-services/src/control.rs:44 owner ping
+health of the server on a socket	crates/forge-services/src/control.rs:44  ; crates/forge-services/src/control.rs:44 ping
+hearer of a server's notifications	crates/forge-sdk/src/types.rs:548 Listener ; crates/forge-sdk/src/types.rs:548 owner Listener
+hearing a language server's notifications	crates/forge-services/src/rpc.rs:202 Connection::listen ; crates/forge-services/src/rpc.rs:202 glue Connection::listen
+hex text of a fingerprint	crates/forge-services/src/server.rs:113  ; crates/forge-services/src/server.rs:113 Fingerprint::as_str
+holding the type service for a session	crates/forge-services/src/types/client.rs:156 TypesClient::hold ; crates/forge-services/src/types/client.rs:156 owner TypesClient::hold
+hook waits on the type service	crates/forge-app/src/hook/runtime/types.rs:30  ; crates/forge-app/src/hook/runtime/types.rs:30 HOOK_WAITS
+hooks' view of a tool's serve.mcp	crates/forge-app/src/hook/cache.rs:317 server_of
+host loop of the type service	crates/forge-services/src/types/service/host.rs:122 Host::run ; crates/forge-services/src/types/service/host.rs:122 owner Host::run
+how a child is started	crates/forge-services/src/child.rs:91 Spawn ; crates/forge-services/src/child.rs:91 owner Spawn
+how a language server is launched	
+how a server answers an operation	crates/forge-packs/src/model/support.rs:195 Served ; crates/forge-packs/src/model/support.rs:195 owner Served
+how a server is started	crates/forge-sdk/src/types.rs:389 ServerLaunch ; crates/forge-sdk/src/types.rs:389 owner ServerLaunch
+how a server's messages are written and read	crates/forge-sdk/src/types.rs:449 Wire ; crates/forge-sdk/src/types.rs:449 owner Wire
+how a server's tool counts	crates/forge-app/src/hook/cache.rs:101 ServerTool ; crates/forge-app/src/hook/cache.rs:101 owner ServerTool
+how an MCP server starts	crates/forge-packs/src/model/tool_serve.rs:469 McpStart
+how an mcp server starts	crates/forge-packs/src/model/tool_serve.rs:469 owner McpStart
+how long a server request is waited for	None:None copy ; crates/forge-tools/src/served.rs:19 
+how messages are delimited on a stream	crates/forge-services/src/child.rs:26 Framing ; crates/forge-services/src/child.rs:26 owner Framing
+how notes name a server	crates/forge-app/src/hook/runtime/types.rs:124 local label_of ; crates/forge-app/src/hook/runtime/types.rs:124 local label_of (capitalised)
+how notes name an MCP server	crates/forge-app/src/report/sources/machine.rs:186 
+how other agent tools are treated	crates/forge-packs/src/model/tool_serve.rs:511 OtherTools ; crates/forge-packs/src/model/tool_serve.rs:511 owner OtherTools
+how tools are found for a server	crates/forge-services/src/launch.rs:15 copy Resolution ; crates/forge-services/src/launch.rs:41 delegate Resolution::choose
+how tools resolve in a unit for a server	crates/forge-app/src/servers.rs:136 ProjectServers::resolving ; crates/forge-app/src/servers.rs:136 glue ProjectServers::resolving
+id a server line answers	crates/forge-services/src/mcp/proxy.rs:125 answer_id
+id of a replayed initialize	crates/forge-services/src/mcp/proxy.rs:20 REPLAY_ID ; crates/forge-services/src/mcp/proxy.rs:20 owner REPLAY_ID
+identifier character of a type-service language	crates/forge-ecosystems/src/lsp.rs:259 copy is_word_start/is_word (ASCII) ; crates/forge-ecosystems/src/lsp.rs:294 copy last_word (ASCII)
+identity hash of a text	crates/forge-sdk/src/lsp.rs:288  ; crates/forge-sdk/src/lsp.rs:288 hash
+identity of a diagnostic without location	crates/forge-services/src/types/diag.rs:17 key ; crates/forge-services/src/types/diag.rs:17 local key
+identity of a socket file	crates/forge-services/src/socket.rs:45 identity ; crates/forge-services/src/socket.rs:45 local identity
+in-memory module packages are imported in	crates/forge-ecosystems/src/python/types.rs:52 IMPORT_PROBE ; crates/forge-ecosystems/src/python/types.rs:52 owner IMPORT_PROBE
+initialize answer of a server	crates/forge-sdk/src/lsp.rs:76 Lsp::info ; crates/forge-sdk/src/lsp.rs:76 local Lsp::info
+inlay hint	crates/forge-ecosystems/src/typescript/types.rs:66 Hint ; crates/forge-ecosystems/src/typescript/types.rs:66 owner Hint
+inlay hints of a range	crates/forge-ecosystems/src/typescript/tsserver.rs:188 TsServer::inlay_hints ; crates/forge-ecosystems/src/typescript/tsserver.rs:188 owner TsServer::inlay_hin
+inlay hints of a range over LSP	crates/forge-ecosystems/src/typescript/types.rs:84 owner
+inlay hints of a range over tsserver	crates/forge-ecosystems/src/typescript/tsserver.rs:188 owner
+installed version of a package	crates/forge-app/src/servers.rs:365 ProjectServers::installed
+installed version of a package from its manifest	crates/forge-app/src/servers.rs:365 copy ProjectServers::installed (Version::coe ; crates/forge-app/src/servers.rs:365 owner ProjectServers::installed
+instance a request goes to	crates/forge-services/src/types/service/host.rs:208 Host::route
+instance a unit's request goes to	crates/forge-services/src/types/service/host.rs:177 
+instance loop	crates/forge-services/src/types/service/mod.rs:99 Service::run ; crates/forge-services/src/types/service/mod.rs:99 owner Service::run
+instances a unit uses	crates/forge-services/src/types/service/host.rs:270 Host::keys ; crates/forge-services/src/types/service/host.rs:270 owner Host::keys
+instances started and stopped to match units	crates/forge-services/src/types/service/host.rs:312 Host::sync ; crates/forge-services/src/types/service/host.rs:312 owner Host::sync
+JSON a served operation writes	crates/forge-packs/src/model/support.rs:227 ServedJson
+json a served operation writes	crates/forge-packs/src/model/support.rs:227 owner ServedJson
+JSON line exchange on a Unix socket	crates/forge-tests/src/serve.rs:75 ask_socket
+JSON template filled	crates/forge-tools/src/served.rs:247 filled
+JSON value as a list	crates/forge-ecosystems/src/lsp.rs:307 copy as_array ; crates/forge-sdk/src/lsp.rs:356 
+JSON-RPC error answer	crates/forge-sdk/src/types.rs:495 JsonRpc::error
+JSON-RPC message envelope	crates/forge-sdk/src/types.rs:495 owner JsonRpc::error ; crates/forge-sdk/src/types.rs:501 owner JsonRpc::message
+JSON-RPC message of a request or notification	crates/forge-sdk/src/types.rs:501 JsonRpc::message
+JSON-RPC message of a result or notification	crates/forge-sdk/src/types.rs:501 
+kind of a JSON-RPC message	crates/forge-sdk/src/types.rs:509 owner JsonRpc::incoming ; crates/forge-services/src/mcp/proxy.rs:125 
+kind of a server tool call	crates/forge-app/src/hook/decide/mod.rs:407 Ctx::server_tool ; crates/forge-app/src/hook/decide/mod.rs:407 delegate Ctx::server_tool
+kind of a server's tool	crates/forge-app/src/hook/cache.rs:188 SessionPlan::server_tool ; crates/forge-app/src/hook/cache.rs:75 
+kind of a server's tool (read, edit, refused)	crates/forge-app/src/hook/cache.rs:188 owner SessionPlan::server_tool ; crates/forge-app/src/hook/cache.rs:75 copy Server (read/edit/refused)
+kind of a type-service failure	crates/forge-services/src/types/mod.rs:111 Failure ; crates/forge-services/src/types/mod.rs:111 owner Failure
+known-ness of found declarations	crates/forge-ecosystems/src/type_server.rs:201 decls_found ; crates/forge-ecosystems/src/type_server.rs:201 owner decls_found
+label of a server	crates/forge-app/src/report/sources/machine.rs:187 
+language a type-service tool serves	crates/forge-app/src/hook/runtime/types.rs:131  ; crates/forge-app/src/hook/runtime/types.rs:131 service_language
+language of an MCP server holding	crates/forge-app/src/servers.rs:228 
+language server failed (stringified)	crates/forge-sdk/src/types.rs:292  ; crates/forge-sdk/src/types.rs:292:None ServerError.Failed
+language server with its syntax-error test	crates/forge-ecosystems/src/lsp.rs:60  ; crates/forge-ecosystems/src/lsp.rs:60 Lsp
+language-server client opened	crates/forge-sdk/src/types.rs:554 owner
+languages of an MCP server that hold here	crates/forge-app/src/servers.rs:230 ProjectServers::holding ; crates/forge-app/src/servers.rs:240 
+languages of an mcp server that hold here	crates/forge-app/src/servers.rs:230 owner ProjectServers::holding
+launch candidate	crates/forge-packs/src/model/tool_serve.rs:120 Candidate ; crates/forge-packs/src/model/tool_serve.rs:120 owner Candidate
+launch candidate of its file form	crates/forge-packs/src/model/tool_serve.rs:154 Candidate::try_from ; crates/forge-packs/src/model/tool_serve.rs:154 glue Candidate::try_from
+launch of a tool candidate	crates/forge-tools/src/serve.rs:119 in_install ; crates/forge-tools/src/serve.rs:119 owner in_install
+launch of a type-service language	crates/forge-services/src/types/config.rs:139 
+Layer 4 of Forge: supervised long-running servers: the type service per unit, which also serves the LSP clients relayed	crates/forge-services/src/lib.rs:1 glue
+length of a Content-Length framed body	
+level word of an LSP diagnostic	crates/forge-tools/src/served.rs:272 level
+lexical normal form of a path	crates/forge-core/src/relpath.rs:50 owner normalize_lexically ; crates/forge-tools/src/served.rs:138 copy normal
+library file's path under its import root	crates/forge-ecosystems/src/python/types.rs:370 library_rel ; crates/forge-ecosystems/src/python/types.rs:370 local library_rel
+lifecycle of a type service's server	
+lifecycle state of a server	crates/forge-services/src/lifecycle.rs:20 State ; crates/forge-services/src/lifecycle.rs:20 owner State
+lifecycle transition of a server	crates/forge-services/src/lifecycle.rs:131 Supervisor::step ; crates/forge-services/src/lifecycle.rs:131 owner Supervisor::step
+listener of a server's notifications	crates/forge-sdk/src/lsp.rs:71 Lsp::listen ; crates/forge-sdk/src/lsp.rs:71 delegate Lsp::listen
+loading a unit into the type service	crates/forge-services/src/types/client.rs:138 TypesClient::load ; crates/forge-services/src/types/client.rs:138 owner TypesClient::load
+loading answer of a type question	crates/forge-services/src/types/client.rs:29 
+locations a request gives	crates/forge-ecosystems/src/lsp.rs:17 Locations ; crates/forge-ecosystems/src/lsp.rs:17 owner Locations
+longest socket path	crates/forge-services/src/socket.rs:19 SUN_PATH_MAX
+LSP client of a Forge command	crates/forge-tests/src/lsp.rs:14 Lsp
+lsp client of a forge command	crates/forge-tests/src/lsp.rs:14 test Lsp
+LSP client process killed on drop	crates/forge-tests/src/lsp.rs:110 Lsp::drop
+lsp client process killed on drop	crates/forge-tests/src/lsp.rs:110 test Lsp::drop
+LSP clients relayed to a slot's server: an editor's or an MCP server's language client speaks to the very server the uni	crates/forge-services/src/types/service/relay.rs:1 owner
+LSP connection a client is relayed to	crates/forge-sdk/src/lsp.rs:338 Lsp::relay ; crates/forge-sdk/src/types.rs:326 TypeServer::relay
+lsp connection a client is relayed to	crates/forge-sdk/src/lsp.rs:338 glue Lsp::relay ; crates/forge-sdk/src/types.rs:326 local TypeServer::relay
+LSP connection of a type service's server	crates/forge-ecosystems/src/lsp.rs:122 Lsp::relay ; crates/forge-ecosystems/src/lsp.rs:53 Protocol::relay
+lsp connection of a type service's server	crates/forge-ecosystems/src/lsp.rs:122 delegate Lsp::relay ; crates/forge-ecosystems/src/lsp.rs:53 glue Protocol::relay
+LSP initialize handshake	crates/forge-tests/src/lsp.rs:99 Lsp::initialize
+lsp initialize handshake	crates/forge-tests/src/lsp.rs:99 test Lsp::initialize
+LSP JSON of a position	crates/forge-ecosystems/src/lsp.rs:180 Pos::json
+lsp json of a position	crates/forge-ecosystems/src/lsp.rs:180 owner Pos::json
+LSP JSON-RPC wire	crates/forge-sdk/src/types.rs:464 JsonRpc
+lsp json-rpc wire	crates/forge-sdk/src/types.rs:464 owner JsonRpc
+LSP language id of a path	crates/forge-sdk/src/lsp.rs:350 language_id
+lsp language id of a path	crates/forge-sdk/src/lsp.rs:350 owner language_id
+LSP method a server is asked	crates/forge-packs/src/model/support.rs:238 ServedAsk
+lsp method a server is asked	crates/forge-packs/src/model/support.rs:238 owner ServedAsk
+LSP methods of served asks	
+LSP notification sent	crates/forge-tests/src/lsp.rs:72 Lsp::notify
+LSP position	crates/forge-ecosystems/src/lsp.rs:171 Pos
+LSP position and its byte offset	crates/forge-ecosystems/src/lsp.rs:171 owner Pos ; crates/forge-ecosystems/src/lsp.rs:185 owner Pos::from_json
+LSP position of a byte offset	crates/forge-ecosystems/src/lsp.rs:203 position
+LSP position of a tsserver location	crates/forge-ecosystems/src/typescript/tsserver.rs:52 ts_pos
+LSP relay languages	crates/forge-packs/src/model/tool_serve.rs:353 LspServe
+lsp relay languages	crates/forge-packs/src/model/tool_serve.rs:353 owner LspServe
+LSP request answered within a wait	crates/forge-tests/src/lsp.rs:79 Lsp::request ; crates/forge-tests/src/lsp.rs:88 
+LSP request at a position of a file	crates/forge-ecosystems/src/lsp.rs:87 Lsp::at
+lsp request at a position of a file	crates/forge-ecosystems/src/lsp.rs:87 local Lsp::at
+LSP tools a type service relays	crates/forge-app/src/servers.rs:195 ProjectServers::relayed
+major condition on an installed package	crates/forge-packs/src/model/tool_serve.rs:18 PackageVersion
+marking service activity	crates/forge-services/src/types/service/connections.rs:83 Shared::touch ; crates/forge-services/src/types/service/connections.rs:83 owner Shared::touch
+max socket path length	None:None local
+MCP pass-through of a session	crates/forge-services/src/mcp/proxy.rs:207 run ; crates/forge-services/src/mcp/proxy.rs:217 
+mcp pass-through of a session	crates/forge-services/src/mcp/proxy.rs:207 owner run
+MCP proxy restart	crates/forge-services/src/mcp/proxy.rs:179 
+MCP server	crates/forge-packs/src/model/tool_serve.rs:376 McpServe
+mcp server	crates/forge-packs/src/model/tool_serve.rs:376 owner McpServe
+MCP server config	crates/forge-app/src/servers.rs:86 FromProject::mcp
+mcp server config	crates/forge-app/src/servers.rs:86 delegate FromProject::mcp
+MCP server configuration	crates/forge-services/src/mcp/mod.rs:107  ; crates/forge-services/src/mcp/mod.rs:86 prepare
+MCP server configuration prepared	crates/forge-services/src/serve.rs:58 owner
+MCP server home	crates/forge-packs/src/model/tool_serve.rs:486 McpHome
+mcp server home	crates/forge-packs/src/model/tool_serve.rs:486 owner McpHome
+MCP server language	crates/forge-packs/src/model/tool_serve.rs:414 McpLanguage
+mcp server language	crates/forge-packs/src/model/tool_serve.rs:414 owner McpLanguage
+MCP server restart within a session	crates/forge-services/src/mcp/proxy.rs:180 restart
+mcp server restart within a session	crates/forge-services/src/mcp/proxy.rs:180 glue restart
+MCP server section of a tool	crates/forge-app/src/servers.rs:265 copy mcp_holding ; crates/forge-services/src/mcp/mod.rs:65 owner mcp_of
+MCP server settings file	crates/forge-services/src/mcp/mod.rs:180  ; crates/forge-services/src/mcp/mod.rs:40 
+MCP server tools as the agent sees them	crates/forge-packs/src/model/tool_serve.rs:523 McpTools
+mcp server tools as the agent sees them	crates/forge-packs/src/model/tool_serve.rs:523 owner McpTools
+MCP server's start arguments ({project} expansion)	crates/forge-app/src/servers.rs:388 owner mcp_entry ; crates/forge-services/src/mcp/mod.rs:23 owner PROJECT
+MCP servers apply writes	crates/forge-app/src/servers.rs:288 ProjectServers::mcp_servers
+mcp servers apply writes	crates/forge-app/src/servers.rs:288 owner ProjectServers::mcp_servers
+MCP servers set up in a project	crates/forge-app/src/hook/cache.rs:265 copy (every catalog tool with serve.mcp) ; crates/forge-app/src/servers.rs:195 owner ProjectServers::relayed
+MCP settings of a language server Forge provides	crates/forge-services/src/mcp/mod.rs:116 
+MCP settings section	crates/forge-packs/src/model/tool_serve.rs:496 McpSettings
+mcp settings section	crates/forge-packs/src/model/tool_serve.rs:496 owner McpSettings
+MCP tool name of a server	crates/forge-apply/src/desired/mod.rs:334 
+MCP tool name of a server tool	crates/forge-app/src/host/hooks.rs:95 owner names ; crates/forge-app/src/host/wire.rs:74 owner server_tool
+MCP tools refused	crates/forge-packs/src/model/tool_serve.rs:543 Refused
+mcp tools refused	crates/forge-packs/src/model/tool_serve.rs:543 owner Refused
+message written to a language server	crates/forge-sdk/src/types.rs:455 owner
+Messages to and from a language server: `Content-Length` framing, and a Connection that numbers requests, waits for thei	crates/forge-services/src/rpc.rs:1 owner
+module an unresolved-import line names	crates/forge-ecosystems/src/python/types.rs:38  ; crates/forge-ecosystems/src/python/types.rs:97 
+module dependency direction in forge-services::(root)	crates/forge-services/src/child.rs:13  ; crates/forge-services/src/error.rs:7 
+module dependency direction in forge-services::types	crates/forge-services/src/types/client.rs:269 
+module path separator of a server's language	crates/forge-sdk/src/lsp.rs:332 Lsp::module_separator ; crates/forge-sdk/src/lsp.rs:332 local Lsp::module_separator
+module separator of a language	crates/forge-ecosystems/src/type_server.rs:379 TypeService::module_separator ; crates/forge-ecosystems/src/type_server.rs:379 glue TypeService::module_separato
+modules of the type service	crates/forge-sdk/src/types.rs:1 
+monotonic clock read	crates/forge-services/src/start.rs:164 
+name `Resolution` across crates	crates/forge-services/src/launch.rs:15 
+name `Running` across crates	crates/forge-services/src/start.rs:42 
+name `unavailable` across crates	crates/forge-services/src/launch.rs:91 
+name and version of a server	crates/forge-sdk/src/lsp.rs:297 Lsp::describe ; crates/forge-sdk/src/lsp.rs:297 delegate Lsp::describe
+name and version of a server, and its did-not-start failure	crates/forge-ecosystems/src/typescript/tsserver.rs:67 owner TsServer::start ; crates/forge-ecosystems/src/typescript/tsserver.rs:94 glue TsServer::describe
+name and version of a type service's server	crates/forge-ecosystems/src/lsp.rs:93 Lsp::describe ; crates/forge-ecosystems/src/lsp.rs:93 delegate Lsp::describe
+names a declaration's type is made of	crates/forge-ecosystems/src/typescript/types.rs:334 bases ; crates/forge-ecosystems/src/typescript/types.rs:334 local bases
+native candidate file for this machine	crates/forge-tools/src/serve.rs:128 native_file ; crates/forge-tools/src/serve.rs:128 owner native_file
+new type errors after an edit	crates/forge-app/src/hook/runtime/types.rs:198 errors ; crates/forge-app/src/hook/runtime/types.rs:198 owner errors
+next connection id	None:None local
+next message of a framed stream	crates/forge-services/src/child.rs:48 Framing::read
+no bundled tool serves it	crates/forge-services/src/error.rs:71:None ServiceError.Unknown
+notes a supervisor kept	crates/forge-services/src/lifecycle.rs:208 Supervisor::notes ; crates/forge-services/src/lifecycle.rs:208 owner Supervisor::notes
+notes of a server's supervision	crates/forge-services/src/lifecycle.rs:229 
+notification listeners	crates/forge-services/src/rpc.rs:73 Listeners ; crates/forge-services/src/rpc.rs:73 local Listeners
+notification sent to a language server	crates/forge-sdk/src/lsp.rs:66 Lsp::notify ; crates/forge-sdk/src/lsp.rs:66 delegate Lsp::notify
+notifications an LSP client read	crates/forge-tests/src/lsp.rs:20 
+now since the epoch	crates/forge-services/src/types/service/mod.rs:94 Service::now ; crates/forge-services/src/types/service/mod.rs:94 delegate Service::now
+one case repository's type service stopped	crates/forge-app/src/pack/test.rs:156 Started::stop ; crates/forge-app/src/pack/test.rs:156 local Started::stop
+one Content-Length framed body	crates/forge-services/src/rpc.rs:23 read_body ; crates/forge-services/src/rpc.rs:40 
+one Content-Length framed JSON message	crates/forge-services/src/rpc.rs:50 read_frame
+one Content-Length framed message read	crates/forge-tests/src/lsp.rs:44  ; crates/forge-tests/src/lsp.rs:44 read
+one Content-Length framed message written	crates/forge-tests/src/lsp.rs:65 Lsp::send
+one file's served diagnostics	crates/forge-sdk/src/types.rs:356 ServedFile ; crates/forge-sdk/src/types.rs:356 owner ServedFile
+one instance of a server	crates/forge-services/src/types/service/mod.rs:81  ; crates/forge-services/src/types/service/mod.rs:81 Service
+one JSON-line call keeping the connection	crates/forge-services/src/socket.rs:140 opened
+one JSON-line call on a socket	crates/forge-services/src/socket.rs:105 call ; crates/forge-services/src/socket.rs:105 delegate call
+one JSON-line call waited in slices	crates/forge-services/src/socket.rs:111 call_while ; crates/forge-services/src/socket.rs:118 
+one language of a unit's type service	crates/forge-services/src/types/config.rs:40 Language ; crates/forge-services/src/types/config.rs:40 owner Language
+one language's server and lifecycle	crates/forge-services/src/types/service/mod.rs:65 Slot ; crates/forge-services/src/types/service/mod.rs:65 owner Slot
+one LSP content change applied	crates/forge-services/src/types/service/docs.rs:65 Doc::apply ; crates/forge-services/src/types/service/docs.rs:75 
+one lsp content change applied	crates/forge-services/src/types/service/docs.rs:65 owner Doc::apply
+one question's metavariable range	crates/forge-ecosystems/src/type_server.rs:17 Item ; crates/forge-ecosystems/src/type_server.rs:17 owner Item
+one relayed client	crates/forge-services/src/types/service/relay.rs:28 Client ; crates/forge-services/src/types/service/relay.rs:28 local Client
+one relayed client message	crates/forge-services/src/types/service/relay.rs:74 Service::relay ; crates/forge-services/src/types/service/relay.rs:93 
+one relayed document	crates/forge-services/src/types/service/docs.rs:8 Doc ; crates/forge-services/src/types/service/docs.rs:8 local Doc
+one server diagnostic	crates/forge-sdk/src/types.rs:257 Diagnostic ; crates/forge-sdk/src/types.rs:257 owner Diagnostic
+one server's lifecycle and restarts	crates/forge-services/src/lifecycle.rs:96 Supervisor ; crates/forge-services/src/lifecycle.rs:96 owner Supervisor
+one source file per tsconfig project	crates/forge-ecosystems/src/typescript/types.rs:46 owner preload ; crates/forge-ecosystems/src/typescript/types.rs:46 preload
+opening a relayed document	crates/forge-services/src/types/service/docs.rs:19 Docs::open ; crates/forge-services/src/types/service/docs.rs:19 owner Docs::open
+opening a server log	crates/forge-services/src/server.rs:138 Log::open ; crates/forge-services/src/server.rs:138 owner Log::open
+output a server gives for an operation	crates/forge-tools/src/served.rs:26 ask ; crates/forge-tools/src/served.rs:26 owner ask
+overlay binding each range to a fresh name (Python)	crates/forge-ecosystems/src/python/types.rs:428 bind
+overlay wrapping of a range (TypeScript)	crates/forge-ecosystems/src/typescript/types.rs:232 wrapping
+package and module of a declaration file (Python)	crates/forge-ecosystems/src/python/types.rs:347 declared_in ; crates/forge-ecosystems/src/python/types.rs:352 module_of
+package and module of a declaration file (python)	crates/forge-ecosystems/src/python/types.rs:347 owner declared_in ; crates/forge-ecosystems/src/python/types.rs:352 local module_of
+package and module of a declaration file (TypeScript)	crates/forge-ecosystems/src/typescript/types.rs:312 declared_in
+package and module of a declaration file (typescript)	crates/forge-ecosystems/src/typescript/types.rs:312 owner declared_in
+package type servers come from	crates/forge-packs/src/model/tool_serve.rs:230 TypesPackage ; crates/forge-packs/src/model/tool_serve.rs:230 owner TypesPackage
+packages a question is only about	crates/forge-ecosystems/src/type_server.rs:393 local packages_of ; crates/forge-ecosystems/src/type_server.rs:393 packages_of
+path of a file uri	crates/forge-core/src/file_uri.rs:19  ; crates/forge-core/src/file_uri.rs:19 owner path_of
+paths a server tool call names	crates/forge-app/src/hook/cache.rs:178 SessionPlan::server_paths ; crates/forge-app/src/hook/cache.rs:178 owner SessionPlan::server_paths
+pending answer of a request	crates/forge-sdk/src/types.rs:424 Pending::new ; crates/forge-sdk/src/types.rs:424 glue Pending::new
+pending answers by request id	crates/forge-services/src/rpc.rs:70 Waiting ; crates/forge-services/src/rpc.rs:70 local Waiting
+performing a supervisor's effects	crates/forge-services/src/lifecycle.rs:183 Supervisor::drive ; crates/forge-services/src/lifecycle.rs:183 owner Supervisor::drive
+place of a server in a serve world	crates/forge-services/src/serve.rs:83 ServeWorld::place ; crates/forge-services/src/serve.rs:83 delegate ServeWorld::place
+place of a server on disk	crates/forge-core/src/world/home.rs:212 owner Home::types_socket ; crates/forge-services/src/server.rs:77 owner Place::of (lock, record)
+placeholder of a served diagnostic	crates/forge-tools/src/served.rs:232 Values::get ; crates/forge-tools/src/served.rs:232 local Values::get
+placeholder values of a pinned package	crates/forge-app/src/servers.rs:388 copy mcp_entry vars ; crates/forge-tools/src/provision.rs:704 owner package_vars
+placeholders of a served diagnostic	crates/forge-tools/src/served.rs:222 Values ; crates/forge-tools/src/served.rs:222 local Values
+platform names of their file form	crates/forge-packs/src/model/tool_serve.rs:62 Names::from ; crates/forge-packs/src/model/tool_serve.rs:62 glue Names::from
+platform names with release names	crates/forge-packs/src/model/tool_serve.rs:59 Names (platforms) ; crates/forge-packs/src/model/tool_serve.rs:59 owner Names (platforms)
+poll interval of a connection	crates/forge-services/src/types/service/connections.rs:259 
+polling until a deadline	crates/forge-app/src/pack/judge.rs:94 local RuleCases::wait_loaded ; crates/forge-services/src/child.rs:151 copy Child::end
+port opening language clients	crates/forge-sdk/src/types.rs:552 LanguageClients ; crates/forge-sdk/src/types.rs:552 owner LanguageClients
+position from LSP JSON	crates/forge-ecosystems/src/lsp.rs:185 Pos::from_json
+preloading one file	crates/forge-services/src/types/service/mod.rs:312 Service::preload_one ; crates/forge-services/src/types/service/mod.rs:312 owner Service::preload_one
+prepared units or why not	crates/forge-services/src/types/service/host.rs:30 Prepared ; crates/forge-services/src/types/service/host.rs:30 owner Prepared
+preparing units again when stale	crates/forge-services/src/types/service/host.rs:281 Host::load ; crates/forge-services/src/types/service/host.rs:281 owner Host::load
+probe ask result	crates/forge-ecosystems/src/python/types.rs:254 Asked ; crates/forge-ecosystems/src/python/types.rs:254 local Asked
+process failure	crates/forge-services/src/error.rs:57:None ServiceError.Proc
+process of a served command	crates/forge-tests/src/serve.rs:44 Served::running ; crates/forge-tests/src/serve.rs:44 delegate Served::running
+project facts of the servers	crates/forge-app/src/servers.rs:103 ProjectServers::facts ; crates/forge-app/src/servers.rs:103 local ProjectServers::facts
+project loaded for a file	crates/forge-sdk/src/lsp.rs:336 Lsp::warm ; crates/forge-sdk/src/lsp.rs:336 local Lsp::warm
+project of a file loaded	crates/forge-ecosystems/src/type_server.rs:387 TypeService::warm ; crates/forge-ecosystems/src/type_server.rs:387 delegate TypeService::warm
+project's servers from a checker	crates/forge-app/src/check.rs:204 Checker::servers ; crates/forge-app/src/check.rs:204 glue Checker::servers
+project's servers prepared when asked	crates/forge-app/src/servers.rs:59 FromProject::with ; crates/forge-app/src/servers.rs:59 glue FromProject::with
+proxy performing its server's effects	crates/forge-services/src/mcp/proxy.rs:45 Proxy ; crates/forge-services/src/mcp/proxy.rs:45 local Proxy
+public path of an item of forge-services	crates/forge-services/src/lib.rs:36 
+public surface of forge-services	crates/forge-services/src/child.rs:17  ; crates/forge-services/src/control.rs:16 
+publishing an instance's view	crates/forge-services/src/types/service/mod.rs:172 Service::publish ; crates/forge-services/src/types/service/mod.rs:172 owner Service::publish
+pull diagnostics request of a file	crates/forge-ecosystems/src/lsp.rs:82  ; crates/forge-ecosystems/src/lsp.rs:82 Lsp::report
+range of major versions	crates/forge-packs/src/model/tool_serve.rs:244 Majors ; crates/forge-packs/src/model/tool_serve.rs:244 owner Majors
+ranges of deprecated diagnostics	crates/forge-ecosystems/src/typescript/tsserver.rs:208 TsServer::deprecated_ranges ; crates/forge-ecosystems/src/typescript/tsserver.rs:208 owner TsServer::deprecate
+ranges of deprecated diagnostics over LSP	crates/forge-ecosystems/src/typescript/types.rs:113 owner
+ranges of deprecated diagnostics over tsserver	crates/forge-ecosystems/src/typescript/tsserver.rs:208 owner
+ranges of diagnostics with given codes	crates/forge-ecosystems/src/typescript/types.rs:76 owner
+ranges whose binding alone adds syntax errors	crates/forge-ecosystems/src/python/types.rs:330 local unparsable ; crates/forge-ecosystems/src/python/types.rs:330 unparsable
+raw answer to a type-service request	crates/forge-services/src/types/client.rs:107 TypesClient::ask ; crates/forge-services/src/types/client.rs:107 owner TypesClient::ask
+reason no candidate is available	crates/forge-tools/src/serve.rs:57 NoLaunch ; crates/forge-tools/src/serve.rs:57 owner NoLaunch
+refusal of a code question by a protocol-only server	crates/forge-sdk/src/lsp.rs:319 Lsp::find ; crates/forge-sdk/src/lsp.rs:319 local Lsp::find
+refusal of a server's tools	crates/forge-app/src/hook/cache.rs:66 Refusal ; crates/forge-app/src/hook/cache.rs:66 copy Refusal
+registering a session with the type service	crates/forge-services/src/types/client.rs:149 TypesClient::register ; crates/forge-services/src/types/client.rs:149 owner TypesClient::register
+relay of client requests and server messages	crates/forge-services/src/types/service/relay.rs:8 
+relayed client hearing notifications	crates/forge-services/src/types/service/relay.rs:46 listen
+relayed client's number	crates/forge-services/src/types/service/connections.rs:191 NEXT
+relayed clients and their documents	crates/forge-services/src/types/service/relay.rs:36 Relays ; crates/forge-services/src/types/service/relay.rs:36 owner Relays
+relayed LSP client lifecycle messages	crates/forge-services/src/types/service/relay.rs:6 
+relaying an LSP client connection	crates/forge-services/src/types/service/connections.rs:184 relay
+relaying an lsp client connection	crates/forge-services/src/types/service/connections.rs:184 owner relay
+relaying stdio to the type service	crates/forge-services/src/types/client.rs:278 relay
+release name of a Forge platform name	crates/forge-packs/src/model/tool_serve.rs:72 Names::release_name
+release name of a forge platform name	crates/forge-packs/src/model/tool_serve.rs:72 owner Names::release_name
+releasing a bound socket	crates/forge-services/src/socket.rs:91 Bound::release ; crates/forge-services/src/socket.rs:91 owner Bound::release
+releasing a client's document	crates/forge-services/src/types/service/docs.rs:40 Docs::release ; crates/forge-services/src/types/service/docs.rs:40 owner Docs::release
+rendering of a server start refusal	
+replayed initialize id	None:None local
+replaying the MCP handshake	crates/forge-services/src/mcp/proxy.rs:167 Session::replay
+replaying the mcp handshake	crates/forge-services/src/mcp/proxy.rs:167 local Session::replay
+repository of the running servers	crates/forge-services/src/types/running.rs:52 Running::root ; crates/forge-services/src/types/running.rs:52 glue Running::root
+repository root of the running servers	crates/forge-sdk/src/types.rs:371 owner
+repository unreadable	crates/forge-services/src/error.rs:60:None ServiceError.Repository
+request sent to a language server	crates/forge-sdk/src/lsp.rs:61 Lsp::request ; crates/forge-sdk/src/lsp.rs:61 delegate Lsp::request
+request sent to a server connection	crates/forge-sdk/src/types.rs:538 owner
+request to a language server	crates/forge-ecosystems/src/lsp.rs:77 Lsp::request ; crates/forge-ecosystems/src/lsp.rs:77 delegate Lsp::request
+request to tsserver	crates/forge-ecosystems/src/typescript/tsserver.rs:82 TsServer::ask ; crates/forge-ecosystems/src/typescript/tsserver.rs:82 local TsServer::ask
+Resolving what a server runs: launch candidates through the tool table, under the invocation's network policy	crates/forge-services/src/launch.rs:1 owner
+restart on a type-environment file change	crates/forge-app/src/servers.rs:312 
+restart or give-up of an exited ready server	crates/forge-services/src/lifecycle.rs:213 Supervisor::restart ; crates/forge-services/src/lifecycle.rs:213 local Supervisor::restart
+restarted server shown relayed documents	crates/forge-services/src/types/service/relay.rs:148 Service::relay_restarted ; crates/forge-services/src/types/service/relay.rs:148 owner Service::relay_restar
+restarting the type service's servers	crates/forge-services/src/types/client.rs:213  ; crates/forge-services/src/types/client.rs:213 TypesClient::restart
+root placeholder	None:None local
+running a forge serve target	crates/forge-services/src/serve.rs:89 owner serve ; crates/forge-services/src/serve.rs:89 serve
+running server of a slot	crates/forge-services/src/types/service/mod.rs:192 Service::server
+script candidate launch	crates/forge-tools/src/serve.rs:141 owner script_run ; crates/forge-tools/src/serve.rs:141 script_run
+SDK diagnostic of a tsserver diagnostic	crates/forge-ecosystems/src/typescript/tsserver.rs:164 
+SDK diagnostic of an LSP diagnostic	crates/forge-ecosystems/src/lsp.rs:316  ; crates/forge-ecosystems/src/lsp.rs:316 diagnostic
+SDK diagnostics of a file from a language server	crates/forge-ecosystems/src/lsp.rs:130 Lsp::diagnostics
+SDK diagnostics of a file from tsserver	crates/forge-ecosystems/src/typescript/tsserver.rs:153 TsServer::diagnostics
+sending a language-server notification	crates/forge-services/src/rpc.rs:198 Connection::notify ; crates/forge-services/src/rpc.rs:198 delegate Connection::notify
+sending a numbered language-server message	crates/forge-services/src/rpc.rs:164 Connection::send ; crates/forge-services/src/rpc.rs:164 local Connection::send
+served answer within a deadline	crates/forge-services/src/types/running.rs:60 Running::served
+served diagnostics of a server without serving	crates/forge-sdk/src/types.rs:313 TypeServer::served ; crates/forge-sdk/src/types.rs:313 local TypeServer::served
+served diagnostics of a type service's server	crates/forge-ecosystems/src/lsp.rs:113 Lsp::served ; crates/forge-ecosystems/src/lsp.rs:113 delegate Lsp::served
+served operation's files made absolute	crates/forge-sdk/src/lsp.rs:344 absolute ; crates/forge-sdk/src/lsp.rs:344 owner absolute
+served operations name a server of serve.types	crates/forge-packs/src/load/support/tool.rs:179 check_served ; crates/forge-packs/src/load/support/tool.rs:179 owner check_served
+served-operation diagnostics, asked	crates/forge-services/src/types/client.rs:207 TypesClient::served ; crates/forge-services/src/types/client.rs:207 delegate TypesClient::served
+server answers no served operation	crates/forge-sdk/src/types.rs:315 
+server as the hooks see it	crates/forge-app/src/hook/cache.rs:75 Server
+server chosen for a language	crates/forge-app/src/servers.rs:157 
+server client waits table	None:None owner
+server did not start	crates/forge-sdk/src/lsp.rs:52  ; crates/forge-services/src/error.rs:25:None ServiceError.Failed
+server executable unavailable	crates/forge-app/src/servers.rs:63  ; crates/forge-services/src/error.rs:74:None ServiceError.Unavailable
+server failure	crates/forge-sdk/src/types.rs:286 ServerError ; crates/forge-sdk/src/types.rs:286 owner ServerError
+server failure of a message	crates/forge-ecosystems/src/type_server.rs:207 failed ; crates/forge-ecosystems/src/typescript/types.rs:171 
+server failure of an unreadable file	crates/forge-ecosystems/src/type_server.rs:207 owner failed ; crates/forge-ecosystems/src/typescript/types.rs:165 copy TypeScript::check (inli
+server fingerprint	crates/forge-services/src/server.rs:96 
+server gave up after restarts	crates/forge-services/src/error.rs:17:None ServiceError.GaveUp
+server name invalid	crates/forge-services/src/error.rs:68:None ServiceError.Name
+server not ready in time	crates/forge-services/src/error.rs:47:None ServiceError.NotReady
+server state file io failure	crates/forge-services/src/error.rs:77:None ServiceError.State ; crates/forge-services/src/error.rs:95 
+server still loading	crates/forge-sdk/src/types.rs:289:None ServerError.Loading ; crates/forge-services/src/types/client.rs:31:None TypesError.Loading
+server stopped (TERM then KILL)	crates/forge-tests/src/serve.rs:66 Served::stop
+server stopped (term then kill)	crates/forge-tests/src/serve.rs:66 test Served::stop
+server supervision lifecycle	crates/forge-services/src/start.rs:2 
+server supervision table	None:None owner
+server told a file changed on disk	crates/forge-ecosystems/src/lsp.rs:126 Lsp::changed_on_disk ; crates/forge-ecosystems/src/lsp.rs:126 delegate Lsp::changed_on_disk
+server told a file changed on disk over LSP	crates/forge-sdk/src/lsp.rs:146 owner
+server told a file changed on disk over tsserver	crates/forge-ecosystems/src/typescript/tsserver.rs:145 owner
+server told of a changed file	crates/forge-ecosystems/src/type_server.rs:296  ; crates/forge-ecosystems/src/type_server.rs:296 TypeService::changed
+server with another fingerprint	crates/forge-services/src/socket.rs:1 
+server-provided word	crates/forge-packs/src/model/tool_serve.rs:461 ServerProvider ; crates/forge-packs/src/model/tool_serve.rs:461 owner ServerProvider
+servers a project uses and their state	crates/forge-app/src/report/sources/machine.rs:167 Sources::servers ; crates/forge-app/src/report/sources/machine.rs:167 owner Sources::servers
+servers read from the project when asked	crates/forge-app/src/servers.rs:52 FromProject ; crates/forge-app/src/servers.rs:52 owner FromProject
+servers switched off	crates/forge-services/src/error.rs:14:None ServiceError.Disabled
+service error a lifecycle refusal is	crates/forge-services/src/error.rs:87 ServiceError::refused
+serving JSON-line requests on a connection	crates/forge-services/src/socket.rs:168  ; crates/forge-services/src/socket.rs:168 dead serve_lines
+serving the repository's type service	crates/forge-services/src/types/service/host.rs:53 owner serve ; crates/forge-services/src/types/service/host.rs:53 serve
+settings entries and files of active servers	crates/forge-apply/src/desired/mod.rs:325 Builder::servers ; crates/forge-apply/src/desired/mod.rs:325 owner Builder::servers
+shell quoting of a word	crates/forge-app/src/servers.rs:441 copy shell_word ; crates/forge-core/src/shell.rs:4 owner quote
+showing a document to a slot's server	crates/forge-services/src/types/service/relay.rs:174 Service::show ; crates/forge-services/src/types/service/relay.rs:174 local Service::show
+sink of a supervised child's stderr	crates/forge-services/src/child.rs:35 Stderr::writer ; crates/forge-services/src/child.rs:35 local Stderr::writer
+slot of a type server	crates/forge-services/src/types/config.rs:262 
+slot runtime note	crates/forge-services/src/types/service/mod.rs:437 SlotRun::note ; crates/forge-services/src/types/service/mod.rs:437 glue SlotRun::note
+slot runtime spawn	crates/forge-services/src/types/service/mod.rs:429 SlotRun::spawn ; crates/forge-services/src/types/service/mod.rs:429 glue SlotRun::spawn
+slot runtime stop	crates/forge-services/src/types/service/mod.rs:433 SlotRun::stop ; crates/forge-services/src/types/service/mod.rs:433 glue SlotRun::stop
+socket address of a server	crates/forge-services/src/socket.rs:19 owner SUN_PATH_MAX ; crates/forge-services/src/socket.rs:22 owner address
+socket already served	crates/forge-services/src/error.rs:33:None ServiceError.AlreadyServing
+socket answer unreadable	crates/forge-services/src/error.rs:114:None CallError.Unreadable ; crates/forge-services/src/types/client.rs:43:None TypesError.Unreadable
+socket bind failure	
+socket call closed	crates/forge-services/src/error.rs:111:None CallError.Closed
+socket call failure	crates/forge-services/src/types/client.rs:64 
+socket call timed out	crates/forge-services/src/error.rs:108:None CallError.Timeout ; crates/forge-services/src/types/client.rs:28:None TypesError.Timeout
+socket call: nothing answers	crates/forge-services/src/error.rs:105:None CallError.NotRunning ; crates/forge-services/src/types/client.rs:25:None TypesError.NotRunning
+socket not bound	crates/forge-services/src/error.rs:36:None ServiceError.Bind
+socket serving a unit, looked up once	crates/forge-services/src/types/running.rs:36 Running::socket ; crates/forge-services/src/types/running.rs:36 owner Running::socket
+start lock held	crates/forge-services/src/error.rs:44:None ServiceError.Locked
+start lock of a server	crates/forge-core/src/release.rs:41 owner lock_file ; crates/forge-services/src/lock.rs:19 copy StartLock::take
+start of a language server with its syntax-error test	crates/forge-ecosystems/src/lsp.rs:68 Lsp::start ; crates/forge-ecosystems/src/lsp.rs:68 delegate Lsp::start
+start of a server: name and failure	crates/forge-ecosystems/src/typescript/tsserver.rs:69 
+start of a types request	crates/forge-sdk/src/types.rs:306 TypeServer::asking ; crates/forge-sdk/src/types.rs:306 local TypeServer::asking
+start of the last name of a name expression	crates/forge-ecosystems/src/python/types.rs:436 last_name
+start of the ty type service	crates/forge-ecosystems/src/python/types.rs:23 owner start ; crates/forge-ecosystems/src/python/types.rs:23 start
+start of the type service	crates/forge-app/src/hook/runtime/types.rs:91 
+start of the typescript type service	crates/forge-ecosystems/src/typescript/types.rs:27 owner start ; crates/forge-ecosystems/src/typescript/types.rs:27 start
+start of tsserver	crates/forge-ecosystems/src/typescript/tsserver.rs:67 TsServer::start
+start wait of a server	crates/forge-tests/src/serve.rs:17 START_SECS ; crates/forge-tests/src/serve.rs:17 test START_SECS
+start.args project placeholder	None:None copy ; crates/forge-services/src/mcp/mod.rs:23 
+started language server connection	crates/forge-sdk/src/types.rs:532 LanguageConnection ; crates/forge-sdk/src/types.rs:532 owner LanguageConnection
+started language server with shown documents	crates/forge-sdk/src/lsp.rs:20 Lsp ; crates/forge-sdk/src/lsp.rs:20 owner Lsp
+started services closed on drop	crates/forge-app/src/pack/test.rs:176 Started::drop ; crates/forge-app/src/pack/test.rs:176 glue Started::drop
+started, initialized language server	crates/forge-sdk/src/lsp.rs:33 Lsp::start ; crates/forge-sdk/src/lsp.rs:40 
+starter of a serve world	crates/forge-services/src/serve.rs:78 ServeWorld::starter ; crates/forge-services/src/serve.rs:78 delegate ServeWorld::starter
+starter spawning a server	crates/forge-services/src/start.rs:91 Starting::spawn ; crates/forge-services/src/start.rs:91 glue Starting::spawn
+starter stopping a stale server	crates/forge-services/src/start.rs:95 Starting::stop
+starter's notes	crates/forge-services/src/start.rs:100 Starting::note ; crates/forge-services/src/start.rs:100 glue Starting::note
+Starters of one server are serialised by an exclusive lock on a file; the system releases it when its holder exits, so a	crates/forge-services/src/lock.rs:1 owner
+starting a language client for pack code	crates/forge-services/src/rpc.rs:214 Clients::start ; crates/forge-services/src/rpc.rs:214 delegate Clients::start
+starting a language-server connection	crates/forge-services/src/rpc.rs:100  ; crates/forge-services/src/rpc.rs:100 Connection::start
+starting a server detached under its lock	crates/forge-services/src/start.rs:163 Starter::spawn
+starting a slot's configured servers	crates/forge-services/src/types/service/mod.rs:159 Service::start_all ; crates/forge-services/src/types/service/mod.rs:159 owner Service::start_all
+starting a slot's server through its code	crates/forge-services/src/types/service/mod.rs:241 Service::start ; crates/forge-services/src/types/service/mod.rs:241 owner Service::start
+starting a supervised child for a server	crates/forge-services/src/child.rs:115 owner Child::start ; crates/forge-services/src/mcp/proxy.rs:55 owner Proxy::spawn
+starting a supervised piped child	crates/forge-services/src/child.rs:115 Child::start
+starting a supervised server	crates/forge-services/src/lifecycle.rs:112 owner
+starting an instance thread	crates/forge-services/src/types/service/host.rs:361 Host::spawn ; crates/forge-services/src/types/service/host.rs:361 owner Host::spawn
+starting an MCP server child	crates/forge-services/src/mcp/proxy.rs:55 Proxy::spawn
+starting the type service under its lifecycle	crates/forge-app/src/check.rs:217 delegate Checker::start_types ; crates/forge-app/src/hook/runtime/types.rs:91 copy start
+starting type services	crates/forge-app/src/check.rs:217 Checker::start_types
+starting type services that none answers	crates/forge-app/src/servers.rs:110 ProjectServers::ensure_types
+state-file error of a path	crates/forge-services/src/error.rs:95 ServiceError::state ; crates/forge-services/src/error.rs:95 local ServiceError::state
+state-file stem of a server	crates/forge-services/src/server.rs:35 ServerName::stem ; crates/forge-services/src/server.rs:35 owner ServerName::stem
+status of a unit in the type service	crates/forge-services/src/types/client.rs:144 TypesClient::ping
+status of a unit's or the service's servers	crates/forge-services/src/types/service/connections.rs:90 Shared::status ; crates/forge-services/src/types/service/connections.rs:90 owner Shared::status
+stepping a slot's supervisor	crates/forge-services/src/types/service/mod.rs:214 Service::supervise
+stop of a server	crates/forge-ecosystems/src/lsp.rs:101 Lsp::stop ; crates/forge-ecosystems/src/lsp.rs:101 delegate Lsp::stop
+stopped language server	crates/forge-sdk/src/lsp.rs:305 Lsp::stop ; crates/forge-sdk/src/lsp.rs:305 delegate Lsp::stop
+stopping a language server	crates/forge-services/src/rpc.rs:183 Connection::stop ; crates/forge-services/src/rpc.rs:183 delegate Connection::stop
+stopping a server	crates/forge-ecosystems/src/lsp.rs:27 delegate ; crates/forge-sdk/src/types.rs:302 owner
+stopping a slot's server	crates/forge-services/src/types/service/mod.rs:291 Service::stop ; crates/forge-services/src/types/service/mod.rs:291 owner Service::stop
+stopping a supervised server	crates/forge-services/src/lifecycle.rs:114 owner
+stopping all slots	crates/forge-services/src/types/service/mod.rs:300 Service::stop_all ; crates/forge-services/src/types/service/mod.rs:300 owner Service::stop_all
+stopping an MCP server child	crates/forge-services/src/mcp/proxy.rs:87 Proxy::stop
+stopping an mcp server child	crates/forge-services/src/mcp/proxy.rs:87 delegate Proxy::stop
+stopping every instance	crates/forge-services/src/types/service/host.rs:408 Host::stop_all ; crates/forge-services/src/types/service/host.rs:408 owner Host::stop_all
+stopping the server on a socket	crates/forge-services/src/control.rs:54  ; crates/forge-services/src/control.rs:54 owner stop
+stopping the type service	crates/forge-services/src/types/client.rs:218 TypesClient::stop
+supervision numbers	crates/forge-services/src/policy.rs:6  ; crates/forge-services/src/policy.rs:8 Supervision
+supervision record update	crates/forge-services/src/start.rs:127 
+syntax error positions of a file	crates/forge-ecosystems/src/lsp.rs:139 Lsp::syntax_errors ; crates/forge-ecosystems/src/lsp.rs:139 owner Lsp::syntax_errors
+syntax error positions of a file over LSP	crates/forge-ecosystems/src/lsp.rs:139 owner
+syntax error positions of a file over tsserver	crates/forge-ecosystems/src/typescript/tsserver.rs:176 owner
+syntax errors and type definitions of a shown text	crates/forge-ecosystems/src/python/types.rs:214 Answered ; crates/forge-ecosystems/src/python/types.rs:214 local Answered
+syntax errors of what a server has	crates/forge-ecosystems/src/lsp.rs:37 owner
+telling the type service files changed	crates/forge-services/src/types/client.rs:169 TypesClient::changed ; crates/forge-services/src/types/client.rs:169 owner TypesClient::changed
+template with named values filled	crates/forge-app/src/servers.rs:421 owner project_files ; crates/forge-core/src/template.rs:83 owner fill
+temporary directory	crates/forge-core/src/world/env.rs:148  ; crates/forge-core/src/world/env.rs:149 Env::tmpdir
+text a server formats a file to	crates/forge-sdk/src/lsp.rs:217 Lsp::formatted
+text of a file a server is shown	crates/forge-check/src/run/base.rs:208 owner overlay ; crates/forge-sdk/src/lsp.rs:131 copy Lsp::sync (lossy)
+text of a server not ready in time	crates/forge-services/src/start.rs:189 
+text shown to a server in memory	crates/forge-ecosystems/src/lsp.rs:29 owner
+text with LSP edits applied	crates/forge-sdk/src/lsp.rs:250 edited ; crates/forge-sdk/src/lsp.rs:276 
+text with probe bindings	crates/forge-ecosystems/src/python/types.rs:289 local probe ; crates/forge-ecosystems/src/python/types.rs:289 probe
+text with ranges wrapped	crates/forge-ecosystems/src/type_server.rs:235 Overlay ; crates/forge-ecosystems/src/type_server.rs:235 owner Overlay
+the clients' waits table	crates/forge-services/src/policy.rs:55 WAITS ; crates/forge-services/src/policy.rs:55 owner WAITS
+The control requests every socket server answers, whatever its kind: `ping` (its health: process id and fingerprint, the	crates/forge-services/src/control.rs:1 owner
+The crate's failures, typed until the edge renders them (ARCHITECTURE.md design rule 7)	crates/forge-services/src/error.rs:1 owner
+the crate's servers	crates/forge-services/src/lib.rs:1 
+The diagnostics a change added: a file's diagnostics now, less those its base copy already had	crates/forge-services/src/types/diag.rs:1 owner
+The documents relayed clients have open: one text per document, open while any client has it open, each change applied t	crates/forge-services/src/types/service/docs.rs:1 owner
+the LanguageClients port	crates/forge-services/src/rpc.rs:211 Clients
+the languageclients port	crates/forge-services/src/rpc.rs:211 owner Clients
+The numbers of supervision and of the clients' waits: policy, one table for every server kind	crates/forge-services/src/policy.rs:1 owner
+The one supervision lifecycle every server follows, whatever its kind: a state enum and one transition function, Supervi	crates/forge-services/src/lifecycle.rs:1 owner
+The pass-through between Claude Code and the MCP server: lines both ways, the server started again by its Supervisor whe	crates/forge-services/src/mcp/proxy.rs:1 owner
+the repository's running servers port	crates/forge-sdk/src/types.rs:369 Servers ; crates/forge-sdk/src/types.rs:369 owner Servers
+the repository's running type service	crates/forge-services/src/types/running.rs:18 Running ; crates/forge-services/src/types/running.rs:18 owner Running
+The repository's running type service, as every tool run reaches it: each unit's place in it looked up once (its socket	crates/forge-services/src/types/running.rs:1 owner
+the repository's type service host	crates/forge-services/src/types/service/host.rs:107 Host ; crates/forge-services/src/types/service/host.rs:107 owner Host
+The repository's type service: it prepares the units a request names, runs one instance of each server per folder on a t	crates/forge-services/src/types/service/host.rs:1 owner
+the root placeholder	crates/forge-services/src/mcp/mod.rs:25 ROOT ; crates/forge-services/src/mcp/mod.rs:25 owner ROOT
+the service (supervision) lifecycle's record writers	
+The service's socket: each connection served on a thread of its own, where `ping`, `register` and `unregister` are answe	crates/forge-services/src/types/service/connections.rs:1 owner
+The starter side of a socket server (the type service): make sure the server with the wanted fingerprint answers, starti	crates/forge-services/src/start.rs:1 owner
+the supervision table	crates/forge-services/src/policy.rs:43 SUPERVISION ; crates/forge-services/src/policy.rs:43 owner SUPERVISION
+the type service's state-file stem	crates/forge-services/src/server.rs:31 TYPES_STEM ; crates/forge-services/src/server.rs:31 owner TYPES_STEM
+the type service's status	crates/forge-services/src/types/mod.rs:126 Status
+The type service: one per repository, on its socket, keeping each unit's servers running (one instance per server and fo	crates/forge-services/src/types/mod.rs:1 owner
+the World's starter	crates/forge-services/src/start.rs:107 Starter::of
+the world's starter	crates/forge-services/src/start.rs:107 owner Starter::of
+the {command} placeholder	crates/forge-services/src/mcp/mod.rs:27 COMMAND ; crates/forge-services/src/mcp/mod.rs:27 owner COMMAND
+the {project} placeholder	crates/forge-services/src/mcp/mod.rs:23 PROJECT
+time limit of a served ask	crates/forge-tools/src/served.rs:19 ASK_LIMIT ; crates/forge-tools/src/served.rs:19 local ASK_LIMIT
+timeout while a language loads	crates/forge-services/src/types/client.rs:175 copy TypesClient::types (inline) ; crates/forge-services/src/types/client.rs:175 owner TypesClient::types
+tool serving an MCP server	crates/forge-services/src/mcp/mod.rs:60 tool_for
+tool serving an mcp server	crates/forge-services/src/mcp/mod.rs:60 owner tool_for
+tools Forge provides an MCP language through	crates/forge-packs/src/model/tool_serve.rs:442 Provider::forge
+tools forge provides an mcp language through	crates/forge-packs/src/model/tool_serve.rs:442 local Provider::forge
+tools MCP servers run on	crates/forge-app/src/servers.rs:274 ProjectServers::mcp_pins
+tools mcp servers run on	crates/forge-app/src/servers.rs:274 owner ProjectServers::mcp_pins
+tools whose server answers an enforcement's operations	crates/forge-packs/src/model/items.rs:484 Enforcement::served_tools
+tools whose type service a rule in a unit needs	crates/forge-model/src/plan.rs:239 RuleInUnit::type_tools ; crates/forge-model/src/plan.rs:244 
+tools whose type service a rule needs	crates/forge-app/src/pack/project.rs:130 
+tsserver connection and shown texts	crates/forge-ecosystems/src/typescript/tsserver.rs:43 TsServer
+tsserver line/offset of a byte offset	crates/forge-ecosystems/src/typescript/tsserver.rs:88 line_offset ; crates/forge-ecosystems/src/typescript/tsserver.rs:88 local line_offset
+tsserver location of an LSP position	crates/forge-ecosystems/src/typescript/tsserver.rs:57 ts_at
+tsserver wire	crates/forge-ecosystems/src/typescript/tsserver.rs:18 TsserverFraming ; crates/forge-ecosystems/src/typescript/tsserver.rs:18 owner TsserverFraming
+tsserver wire: incoming answer	crates/forge-ecosystems/src/typescript/tsserver.rs:29 TsserverFraming::incoming ; crates/forge-ecosystems/src/typescript/tsserver.rs:29 owner TsserverFraming::inc
+tsserver wire: line framing	crates/forge-ecosystems/src/typescript/tsserver.rs:21 TsserverFraming::lines ; crates/forge-ecosystems/src/typescript/tsserver.rs:21 owner TsserverFraming::lin
+tsserver wire: request message	crates/forge-ecosystems/src/typescript/tsserver.rs:25 TsserverFraming::message ; crates/forge-ecosystems/src/typescript/tsserver.rs:25 owner TsserverFraming::mes
+ty server's language state	crates/forge-ecosystems/src/python/types.rs:45 Python ; crates/forge-ecosystems/src/python/types.rs:45 owner Python
+type and declared questions of one file	crates/forge-ecosystems/src/type_server.rs:51 owner
+type definitions of bound ranges	crates/forge-ecosystems/src/python/types.rs:219 ask_types
+type definitions of expressions (Python)	crates/forge-ecosystems/src/python/types.rs:118  ; crates/forge-ecosystems/src/python/types.rs:118 Python::check
+type definitions of expressions (python)	crates/forge-ecosystems/src/python/types.rs:118 owner Python::check
+type definitions of expressions (TypeScript)	crates/forge-ecosystems/src/typescript/types.rs:165 TypeScript::check
+type definitions of ranges bound to probe names	crates/forge-ecosystems/src/python/types.rs:244 local probed ; crates/forge-ecosystems/src/python/types.rs:244 probed
+type definitions of wrapped ranges	crates/forge-ecosystems/src/typescript/types.rs:243 local type_definitions ; crates/forge-ecosystems/src/typescript/types.rs:243 type_definitions
+type errors an edit added	crates/forge-app/src/hook/decide/mod.rs:78 delegate
+type errors port	crates/forge-app/src/hook/runtime/mod.rs:372 Live::type_errors ; crates/forge-app/src/hook/runtime/mod.rs:372 delegate Live::type_errors
+type server	crates/forge-packs/src/model/tool_serve.rs:277 TypesServer ; crates/forge-packs/src/model/tool_serve.rs:277 owner TypesServer
+type server by name	crates/forge-packs/src/model/tool_serve.rs:222 TypesServe::server ; crates/forge-packs/src/model/tool_serve.rs:222 local TypesServe::server
+type server for a package major	crates/forge-packs/src/model/tool_serve.rs:214 TypesServe::server_for ; crates/forge-packs/src/model/tool_serve.rs:214 owner TypesServe::server_for
+type service answer (wire response)	
+type service answer after an edit	crates/forge-app/src/hook/decide/mod.rs:201 TypeAnswer ; crates/forge-app/src/hook/decide/mod.rs:201 owner TypeAnswer
+type service client of a unit	crates/forge-app/src/hook/runtime/types.rs:42 copy Service::of ; crates/forge-app/src/types.rs:14 owner types
+type service configs of units	crates/forge-app/src/servers.rs:71 FromProject::types ; crates/forge-app/src/servers.rs:71 owner FromProject::types
+type service configuration prepared	crates/forge-services/src/serve.rs:56 owner
+type service failed	crates/forge-services/src/types/client.rs:34:None TypesError.Failed
+type service lacks the language	crates/forge-services/src/types/client.rs:37:None TypesError.UnknownLanguage
+type service language	crates/forge-packs/src/model/tool_serve.rs:183 TypesServe ; crates/forge-packs/src/model/tool_serve.rs:183 owner TypesServe
+type service of a server	crates/forge-ecosystems/src/type_server.rs:88 TypeService::new ; crates/forge-ecosystems/src/type_server.rs:88 glue TypeService::new
+type service of a unit	crates/forge-app/src/hook/runtime/types.rs:36 Service ; crates/forge-app/src/hook/runtime/types.rs:36 local Service
+type service preparation failed	crates/forge-services/src/types/config.rs:113:None PrepareError.Code ; crates/forge-services/src/types/config.rs:256 
+type service slot of a tool's server	crates/forge-app/src/hook/runtime/types.rs:131 copy service_language ; crates/forge-packs/src/model/support.rs:474 
+type service socket	design/adr/0020-one-server-lifecycle.md:12 
+type service socket answering	crates/forge-tests/src/serve.rs:55 Served::types_socket ; crates/forge-tests/src/serve.rs:55 test Served::types_socket
+type service socket of a case repository	crates/forge-app/src/pack/judge.rs:86 RuleCases::types_socket
+type service socket of the repository	crates/forge-tests/src/state.rs:83  ; crates/forge-tests/src/state.rs:83 Project::types_socket
+type service started and registered	crates/forge-app/src/hook/runtime/types.rs:91  ; crates/forge-app/src/hook/runtime/types.rs:91 start
+type service state stem	None:None owner
+type service stopping	crates/forge-services/src/types/client.rs:40:None TypesError.Stopping
+type service stopping and asker gone answers	
+type service test project	crates/forge-packs/src/model/tool_serve.rs:322 TypesTests ; crates/forge-packs/src/model/tool_serve.rs:322 owner TypesTests
+type service test project of a case	crates/forge-app/src/pack/project.rs:123  ; crates/forge-app/src/pack/project.rs:123 RuleCases::type_project
+type service told of a session's units	crates/forge-app/src/hook/runtime/types.rs:70 
+type service told of the session	crates/forge-app/src/hook/runtime/types.rs:52 owner tell ; crates/forge-app/src/hook/runtime/types.rs:52 tell
+type services a pack test started	crates/forge-app/src/pack/mod.rs:140 Started ; crates/forge-app/src/pack/mod.rs:140 owner Started
+type services of a run	crates/forge-check/src/types.rs:16 RunTypes ; crates/forge-check/src/types.rs:16 owner RunTypes
+type services start unless closing	crates/forge-app/src/pack/test.rs:136 Started::starting ; crates/forge-app/src/pack/test.rs:136 local Started::starting
+type verdicts answered file by file	crates/forge-services/src/types/service/mod.rs:461 owner types_by_file ; crates/forge-services/src/types/service/mod.rs:461 types_by_file
+type verdicts of matches	crates/forge-services/src/types/client.rs:175 TypesClient::types
+type-service clients	crates/forge-services/src/types/client.rs:1 
+type-service code	crates/forge-sdk/src/types.rs:562 TypeServiceCode ; crates/forge-sdk/src/types.rs:562 owner TypeServiceCode
+type-service code entry of a types section	crates/forge-packs/src/load/support/tool.rs:148 
+type-service code ty	crates/forge-ecosystems/src/python/types.rs:21 TY ; crates/forge-ecosystems/src/python/types.rs:21 owner TY
+type-service code typescript	crates/forge-ecosystems/src/typescript/types.rs:24 TYPESCRIPT ; crates/forge-ecosystems/src/typescript/types.rs:24 owner TYPESCRIPT
+type-service error of a call error	crates/forge-services/src/types/client.rs:62 TypesError::from ; crates/forge-services/src/types/client.rs:62 owner TypesError::from
+type-service error of an answer's failure	crates/forge-services/src/types/client.rs:124  ; crates/forge-services/src/types/client.rs:124 TypesClient::failure
+type-service start signature	crates/forge-sdk/src/types.rs:558 StartFn ; crates/forge-sdk/src/types.rs:558 owner StartFn
+TypeScript language state (deprecated codes)	crates/forge-ecosystems/src/typescript/types.rs:142 TypeScript
+typescript language state (deprecated codes)	crates/forge-ecosystems/src/typescript/types.rs:142 owner TypeScript
+TypeScript lib file name	crates/forge-ecosystems/src/typescript/types.rs:299 lib_file
+typescript lib file name	crates/forge-ecosystems/src/typescript/types.rs:299 local lib_file
+typeshed file's path under its import root	crates/forge-ecosystems/src/python/types.rs:384 local typeshed_rel ; crates/forge-ecosystems/src/python/types.rs:384 typeshed_rel
+unit directories whose type service a run loads	crates/forge-model/src/plan.rs:521 Plan::type_units
+unit of a type-service request	crates/forge-services/src/types/service/host.rs:168 
+units and languages whose type service judges files	crates/forge-app/src/hook/runtime/types.rs:166  ; crates/forge-app/src/hook/runtime/types.rs:166 asked
+unregistering a session	crates/forge-services/src/types/client.rs:163  ; crates/forge-services/src/types/client.rs:163 TypesClient::unregister
+unresolved-import line of a type server	crates/forge-ecosystems/src/python/types.rs:38 
+UTF-16 offset of a byte offset	crates/forge-ecosystems/src/lsp.rs:232 utf16_index
+value as a list	crates/forge-ecosystems/src/lsp.rs:307  ; crates/forge-ecosystems/src/lsp.rs:307 as_array
+verdicts of matches from the type service	crates/forge-check/src/types.rs:28 RunTypes::verdicts
+wait for a case type service to load	crates/forge-app/src/pack/judge.rs:31 TYPES_LOADED_WAIT ; crates/forge-app/src/pack/judge.rs:31 owner TYPES_LOADED_WAIT
+wait while a case's type service loads	crates/forge-app/src/pack/judge.rs:100  ; crates/forge-app/src/pack/judge.rs:94 RuleCases::wait_loaded
+waiting by polling until a deadline	crates/forge-services/src/child.rs:154 
+waiting for a socket to go away	crates/forge-services/src/control.rs:61 wait_gone
+waits capped by a deadline	crates/forge-check/src/types.rs:28 copy RunTypes::verdicts ; crates/forge-check/src/types.rs:28 owner RunTypes::verdicts
+weight of a server diagnostic	crates/forge-sdk/src/types.rs:246 DiagSeverity ; crates/forge-sdk/src/types.rs:246 owner DiagSeverity
+what a changed file does to a slot	crates/forge-services/src/types/service/mod.rs:398 Service::changed ; crates/forge-services/src/types/service/mod.rs:399 
+what a changed file does to instances	crates/forge-services/src/types/service/host.rs:390 Host::changed
+what a changed file does to the type service's servers	crates/forge-services/src/types/config.rs:286 owner TypesConfig::instance ; crates/forge-services/src/types/service/host.rs:390 owner Host::changed
+what a JSON-RPC message from a server is	crates/forge-sdk/src/types.rs:509 JsonRpc::incoming
+what a language adds to the type server skeleton	crates/forge-ecosystems/src/type_server.rs:20 Language ; crates/forge-ecosystems/src/type_server.rs:20 owner Language
+what a language connection needs	crates/forge-services/src/rpc.rs:77 ClientWorld ; crates/forge-services/src/rpc.rs:77 owner ClientWorld
+what a message from a server is	crates/forge-sdk/src/types.rs:457 owner
+what a project's servers are prepared from	crates/forge-app/src/servers.rs:92 ProjectServers ; crates/forge-app/src/servers.rs:92 owner ProjectServers
+what a served operation asks	crates/forge-sdk/src/types.rs:342 Asked ; crates/forge-sdk/src/types.rs:345 
+what a server is told when a file changed on disk	crates/forge-ecosystems/src/type_server.rs:296 copy TypeService::changed ; crates/forge-ecosystems/src/typescript/tsserver.rs:145 owner TsServer::changed_o
+what a server message is	crates/forge-sdk/src/types.rs:436 Incoming ; crates/forge-sdk/src/types.rs:436 owner Incoming
+what a server runs with, hashed	crates/forge-services/src/server.rs:100 Fingerprint ; crates/forge-services/src/server.rs:100 owner Fingerprint
+what a server was shown	crates/forge-ecosystems/src/type_server.rs:104 copy TypeService::show ; crates/forge-ecosystems/src/type_server.rs:81 
+What a unit's type service runs with (TypesConfig), prepared from the tools whose `serve.types` the unit's active rules	crates/forge-services/src/types/config.rs:1 owner
+what an instance needs	crates/forge-services/src/types/service/mod.rs:39 ServiceWorld ; crates/forge-services/src/types/service/mod.rs:39 owner ServiceWorld
+what an instance says of its server	crates/forge-services/src/types/service/connections.rs:37 View ; crates/forge-services/src/types/service/connections.rs:37 owner View
+what an MCP server conflicts with	crates/forge-packs/src/model/tool_serve.rs:553 McpConflicts
+what an mcp server conflicts with	crates/forge-packs/src/model/tool_serve.rs:553 owner McpConflicts
+what an MCP server runs with	crates/forge-services/src/mcp/mod.rs:31 McpConfig
+what an mcp server runs with	crates/forge-services/src/mcp/mod.rs:31 owner McpConfig
+what connections share with the host	crates/forge-services/src/types/service/connections.rs:67 Shared ; crates/forge-services/src/types/service/connections.rs:67 owner Shared
+what each server runs with, from the root	crates/forge-services/src/serve.rs:54 Prepare ; crates/forge-services/src/serve.rs:54 owner Prepare
+what forge serve needs from the root	crates/forge-services/src/serve.rs:63 ServeWorld ; crates/forge-services/src/serve.rs:63 owner ServeWorld
+what Forge serves from a tool	crates/forge-packs/src/model/tool_serve.rs:171 Serve
+what forge serves from a tool	crates/forge-packs/src/model/tool_serve.rs:171 owner Serve
+what happened to a server	crates/forge-services/src/lifecycle.rs:48  ; crates/forge-services/src/lifecycle.rs:48 Event
+what performs a supervisor's effects	crates/forge-services/src/lifecycle.rs:110 Runtime ; crates/forge-services/src/lifecycle.rs:110 owner Runtime
+what preparing a unit's service needs	crates/forge-services/src/types/config.rs:86 TypesInput ; crates/forge-services/src/types/config.rs:86 owner TypesInput
+what preparing an MCP server needs	crates/forge-services/src/mcp/mod.rs:70 McpInput
+what preparing an mcp server needs	crates/forge-services/src/mcp/mod.rs:70 owner McpInput
+what starting a server needs	crates/forge-services/src/start.rs:25 Starter ; crates/forge-services/src/start.rs:25 owner Starter
+what the connections hand the host	crates/forge-services/src/types/service/connections.rs:22 HostJob ; crates/forge-services/src/types/service/connections.rs:22 owner HostJob
+what the host hands an instance	crates/forge-services/src/types/service/mod.rs:51 Job ; crates/forge-services/src/types/service/mod.rs:51 owner Job
+what the host needs from the World	crates/forge-services/src/types/service/host.rs:34 HostWorld
+what the host needs from the world	crates/forge-services/src/types/service/host.rs:34 owner HostWorld
+what the MCP proxy needs	crates/forge-services/src/mcp/proxy.rs:24 McpWorld
+what the mcp proxy needs	crates/forge-services/src/mcp/proxy.rs:24 owner McpWorld
+what the runtime does after a step	crates/forge-services/src/lifecycle.rs:71 Effect ; crates/forge-services/src/lifecycle.rs:71 owner Effect
+what the TS service asks beyond both languages	crates/forge-ecosystems/src/typescript/types.rs:72 TsProtocol
+what the ts service asks beyond both languages	crates/forge-ecosystems/src/typescript/types.rs:72 owner TsProtocol
+what the type service is told	crates/forge-app/src/hook/decide/mod.rs:289 TypesEffect ; crates/forge-app/src/hook/decide/mod.rs:289 owner TypesEffect
+what type questions find of ranges	crates/forge-ecosystems/src/type_server.rs:125 TypeService::types_found ; crates/forge-ecosystems/src/type_server.rs:125 owner TypeService::types_found
+where a child's stderr goes	crates/forge-services/src/child.rs:17 Stderr ; crates/forge-services/src/child.rs:17 owner Stderr
+where a relayed client's messages go	crates/forge-services/src/types/service/relay.rs:26 Out ; crates/forge-services/src/types/service/relay.rs:26 local Out
+where a wrapped range's name is	crates/forge-ecosystems/src/typescript/types.rs:237 anchor
+where an MCP proxy's notes go	crates/forge-services/src/mcp/proxy.rs:93 Proxy::note
+where an mcp proxy's notes go	crates/forge-services/src/mcp/proxy.rs:93 glue Proxy::note
+where test as the type service's question	crates/forge-check/src/exec/astgrep.rs:98 owner question ; crates/forge-check/src/exec/astgrep.rs:98 question
+whether a bound socket is still ours	crates/forge-services/src/socket.rs:76 Bound::still_ours ; crates/forge-services/src/socket.rs:76 owner Bound::still_ours
+whether a child has exited	crates/forge-services/src/child.rs:146 Child::exited ; crates/forge-services/src/child.rs:146 owner Child::exited
+whether a client is relayed to a slot	crates/forge-services/src/types/service/relay.rs:169 Service::relayed ; crates/forge-services/src/types/service/relay.rs:169 owner Service::relayed
+whether a declaration says nothing of a type	crates/forge-ecosystems/src/python/types.rs:207 Python::says_nothing ; crates/forge-ecosystems/src/python/types.rs:207 owner Python::says_nothing
+whether a diagnostic counts	crates/forge-services/src/types/diag.rs:8 counts
+whether a document was shown	crates/forge-sdk/src/lsp.rs:141 Lsp::is_open
+whether a file can see a package's types	crates/forge-ecosystems/src/python/types.rs:80 Python::reaches ; crates/forge-ecosystems/src/python/types.rs:80 delegate Python::reaches
+whether a file was shown to a server	crates/forge-ecosystems/src/lsp.rs:109 Lsp::is_open ; crates/forge-ecosystems/src/lsp.rs:109 delegate Lsp::is_open
+whether a language server still runs	crates/forge-services/src/rpc.rs:179 Connection::alive ; crates/forge-services/src/rpc.rs:179 glue Connection::alive
+whether a major is in a range	crates/forge-packs/src/model/tool_serve.rs:253 Majors::holds
+whether a major range is unbounded	crates/forge-packs/src/model/tool_serve.rs:258 Majors::is_any ; crates/forge-packs/src/model/tool_serve.rs:258 local Majors::is_any
+whether a major version is in a range	crates/forge-packs/src/model/tool_serve.rs:253 owner Majors::holds ; crates/forge-packs/src/model/tool_serve.rs:35 
+whether a name is called	crates/forge-ecosystems/src/type_server.rs:47 Language::called ; crates/forge-ecosystems/src/type_server.rs:47 glue Language::called
+whether a path is a type server's watched file	crates/forge-check/src/run/base.rs:201  ; crates/forge-check/src/run/base.rs:201 copy shown (empty = none)
+whether a position is deprecated	crates/forge-ecosystems/src/typescript/tsserver.rs:217 TsServer::deprecated_at ; crates/forge-ecosystems/src/typescript/tsserver.rs:217 owner TsServer::deprecate
+whether a position is deprecated over LSP	crates/forge-ecosystems/src/typescript/types.rs:125 owner
+whether a position is deprecated over tsserver	crates/forge-ecosystems/src/typescript/tsserver.rs:217 owner
+whether a rule in a unit needs the type service	crates/forge-model/src/plan.rs:232 RuleInUnit::asks_types
+whether a rule needs the type service, and which tools' servers	crates/forge-app/src/hook/runtime/types.rs:166 copy asked ; crates/forge-app/src/pack/project.rs:123 owner RuleCases::type_project
+Whether a run has types, and their answers: the one owner of a run's type-service questions	crates/forge-check/src/types.rs:1 owner
+whether a served ask goes file by file	crates/forge-packs/src/model/support.rs:252 ServedAsk::per_file ; crates/forge-packs/src/model/support.rs:252 owner ServedAsk::per_file
+whether a server connection still runs	crates/forge-sdk/src/types.rs:534 owner
+whether a server has a file's current text	None:None copy ; None:None owner
+whether a server line reaches Claude Code	crates/forge-services/src/mcp/proxy.rs:155 Session::passes
+whether a server line reaches claude code	crates/forge-services/src/mcp/proxy.rs:155 local Session::passes
+whether a server still runs	crates/forge-ecosystems/src/lsp.rs:25 delegate ; crates/forge-ecosystems/src/lsp.rs:97 Lsp::alive
+whether a server's repository and socket remain	crates/forge-services/src/socket.rs:82 Bound::kept ; crates/forge-services/src/socket.rs:82 owner Bound::kept
+whether a tool operation is served	crates/forge-check/src/run/base.rs:197 
+whether a unit is served	crates/forge-services/src/types/running.rs:56 Running::serving ; crates/forge-services/src/types/running.rs:56 delegate Running::serving
+whether an enforcement asks the type service	crates/forge-packs/src/model/items.rs:505 Enforcement::asks_types
+whether an installed package version satisfies a major range	crates/forge-packs/src/model/tool_serve.rs:35 PackageVersion::holds
+whether an offset is in an import clause (TypeScript)	crates/forge-ecosystems/src/typescript/types.rs:157 TypeScript::in_import
+whether an offset is in an import clause (typescript)	crates/forge-ecosystems/src/typescript/types.rs:157 delegate TypeScript::in_impo
+whether an offset is inside a Python import	crates/forge-ecosystems/src/python/types.rs:71 Python::in_import
+whether an offset is inside a python import	crates/forge-ecosystems/src/python/types.rs:71 delegate Python::in_import
+whether an operation is answered by its server	crates/forge-packs/src/load/checks.rs:256 copy served_ops ; crates/forge-packs/src/load/checks.rs:256 copy served_ops (on wire, at load)
+whether expected codes are on in effective config	crates/forge-app/src/audit.rs:235 
+whether servers are switched off	crates/forge-core/src/world/env.rs:228 Env::servers ; crates/forge-core/src/world/env.rs:228 owner Env::servers
+whether the asker closed its connection	crates/forge-services/src/types/service/connections.rs:217 closed ; crates/forge-services/src/types/service/connections.rs:217 owner closed
+whether the base can be shown to a served operation	crates/forge-check/src/run/base.rs:190 owner shown ; crates/forge-check/src/run/base.rs:190 shown
+whether the pack test is closing	crates/forge-app/src/pack/test.rs:152 Started::closed ; crates/forge-app/src/pack/test.rs:152 local Started::closed
+whether the running service has a unit prepared	crates/forge-sdk/src/types.rs:374  ; crates/forge-sdk/src/types.rs:374 dead
+whether the server ended within a wait	crates/forge-tests/src/serve.rs:49 Served::exited_within ; crates/forge-tests/src/serve.rs:49 delegate Served::exited_within
+whether the service stays after a session left	crates/forge-services/src/types/client.rs:80 Leaving ; crates/forge-services/src/types/client.rs:80 dead Leaving
+whether the type service ends (idle, orphan)	crates/forge-services/src/types/service/host.rs:138 Host::check ; crates/forge-services/src/types/service/host.rs:138 owner Host::check
+whether the type service has a unit prepared	crates/forge-services/src/types/running.rs:41 Running::look_up ; crates/forge-services/src/types/running.rs:44 
+whether the type service is stopping	crates/forge-services/src/types/service/connections.rs:245 
+which diagnostic severities count	crates/forge-ecosystems/src/lsp.rs:130 copy Lsp::diagnostics (filter severity <= ; crates/forge-ecosystems/src/lsp.rs:130 owner Lsp::diagnostics
+which server of a repository	crates/forge-services/src/server.rs:20 ServerName ; crates/forge-services/src/server.rs:20 owner ServerName
+Which server: its kind and name, where it lives on disk (socket, log, start lock, supervision record), the `forge serve`	crates/forge-services/src/server.rs:1 owner
+who provides an MCP language server	crates/forge-packs/src/model/tool_serve.rs:433 Provider
+who provides an mcp language server	crates/forge-packs/src/model/tool_serve.rs:433 owner Provider
+why a server could not start or be reached	crates/forge-services/src/error.rs:11 ServiceError ; crates/forge-services/src/error.rs:11 owner ServiceError
+why a server did not start	crates/forge-services/src/mcp/proxy.rs:222 
+why a slot's server is not running	crates/forge-services/src/types/service/mod.rs:72 Slot::failure
+why a slot's server is not the one named	crates/forge-services/src/types/service/mod.rs:379 Service::not_by
+why a socket call gave no answer	crates/forge-services/src/error.rs:102 CallError ; crates/forge-services/src/error.rs:102 owner CallError
+why a start is refused	crates/forge-services/src/lifecycle.rs:84 Refusal ; crates/forge-services/src/lifecycle.rs:84 owner Refusal
+why packages cannot be imported where the server checks	crates/forge-ecosystems/src/python/types.rs:86 Python::unimportable ; crates/forge-ecosystems/src/python/types.rs:86 owner Python::unimportable
+why preparing failed outright	crates/forge-services/src/types/config.rs:110 PrepareError ; crates/forge-services/src/types/config.rs:110 owner PrepareError
+why the type service gave no answer	crates/forge-services/src/types/client.rs:22 TypesError ; crates/forge-services/src/types/client.rs:22 owner TypesError
+workspace folder object of a server	crates/forge-sdk/src/types.rs:473 JsonRpc::folder ; crates/forge-sdk/src/types.rs:473 owner JsonRpc::folder
+writing a frame to a relayed client	crates/forge-services/src/types/service/relay.rs:41 delegate send ; crates/forge-services/src/types/service/relay.rs:41 send
+writing a server log line	crates/forge-services/src/server.rs:143 Log::line ; crates/forge-services/src/server.rs:143 owner Log::line
+writing one Content-Length framed message	crates/forge-services/src/rpc.rs:55 write_frame
+writing one JSON line	crates/forge-services/src/child.rs:69 copy Input::send ; crates/forge-services/src/mcp/proxy.rs:98 copy send
+writing one line to Claude Code	crates/forge-services/src/mcp/proxy.rs:98 send ; crates/forge-services/src/mcp/proxy.rs:99 
+writing one message in a stream's framing	crates/forge-services/src/child.rs:69 Input::send ; crates/forge-services/src/child.rs:77 

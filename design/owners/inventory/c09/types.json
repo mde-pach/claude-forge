@@ -1,0 +1,5730 @@
+[
+{
+"file": "crates/forge-app/src/exit.rs",
+"line": 42,
+"name": "AppError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, thiserror::Error)]"
+],
+"body": [
+[
+42,
+"pub enum AppError {"
+],
+[
+43,
+"    /// stdout closed early."
+],
+[
+44,
+"    #[error(\"stdout is closed\")]"
+],
+[
+45,
+"    StdoutClosed,"
+],
+[
+46,
+"    /// A project-level command outside a git repository (11.36)."
+],
+[
+47,
+"    #[error(\"not inside a git repository (use --user for the user-level setup)\")]"
+],
+[
+48,
+"    NotInRepository,"
+],
+[
+49,
+"    /// No working directory in the World's snapshot."
+],
+[
+50,
+"    #[error(\"cannot read the working directory\")]"
+],
+[
+51,
+"    NoWorkingDirectory,"
+],
+[
+52,
+"    /// git is not on the PATH (12.7)."
+],
+[
+53,
+"    #[error(\"git is not installed\")]"
+],
+[
+54,
+"    NoGit,"
+],
+[
+55,
+"    /// The packs did not load (02.53): every load issue, one line each."
+],
+[
+56,
+"    #[error(\"{}\", lines(.0))]"
+],
+[
+57,
+"    Packs(Vec<Issue>),"
+],
+[
+58,
+"    /// `forge.yaml` or the personal file was refused (07.3, 07.20)."
+],
+[
+59,
+"    #[error(\"{}\", lines(.0))]"
+],
+[
+60,
+"    Config(Vec<String>),"
+],
+[
+61,
+"    /// Ids in `forge.yaml` that name nothing loaded (07.13): apply, diff and check stop."
+],
+[
+62,
+"    #[error(\"{}\", lines(.0))]"
+],
+[
+63,
+"    UnknownIds(Vec<String>),"
+],
+[
+64,
+"    /// An id `forge explain` does not know (11.22)."
+],
+[
+65,
+"    #[error(\"unknown id {0}\")]"
+],
+[
+66,
+"    UnknownId(String),"
+],
+[
+67,
+"    /// A record that cannot be read or is refused (10.55, 10.56)."
+],
+[
+68,
+"    #[error(\"{0}\")]"
+],
+[
+69,
+"    Record(#[from] forge_apply::RecordError),"
+],
+[
+70,
+"    /// A project fact that cannot be read (03.28)."
+],
+[
+71,
+"    #[error(\"{0}\")]"
+],
+[
+72,
+"    Facts(String),"
+],
+[
+73,
+"    /// The desired state could not be built."
+],
+[
+74,
+"    #[error(\"{0}\")]"
+],
+[
+75,
+"    Desired(String),"
+],
+[
+76,
+"    /// A file Forge reads or writes."
+],
+[
+77,
+"    #[error(\"{}: {source}\", path.display())]"
+],
+[
+78,
+"    Io {"
+],
+[
+79,
+"        /// The file."
+],
+[
+80,
+"        path: PathBuf,"
+],
+[
+81,
+"        /// Why."
+],
+[
+82,
+"        #[source]"
+],
+[
+83,
+"        source: std::io::Error,"
+],
+[
+84,
+"    },"
+],
+[
+85,
+"    /// The machine has no cache or state root (12.43)."
+],
+[
+86,
+"    #[error(\"cannot find a home directory: set HOME or FORGE_HOME to an absolute path\")]"
+],
+[
+87,
+"    NoHome,"
+],
+[
+88,
+"    /// Run from the agent's own command (11.30)."
+],
+[
+89,
+"    #[error(\"This project's checks run by themselves after each edit and when you stop; they are not run by hand.\")]"
+],
+[
+90,
+"    RunByAgent,"
+],
+[
+91,
+"    /// A server could not be prepared, started or run (`forge serve`)."
+],
+[
+92,
+"    #[error(transparent)]"
+],
+[
+93,
+"    Service(#[from] forge_services::ServiceError),"
+],
+[
+94,
+"    /// Anything else that stopped the command, already worded for the person."
+],
+[
+95,
+"    #[error(\"{0}\")]"
+],
+[
+96,
+"    Other(String),"
+],
+[
+97,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-app/src/hook/error.rs",
+"line": 8,
+"name": "HookError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, thiserror::Error)]"
+],
+"body": [
+[
+8,
+"pub enum HookError {"
+],
+[
+9,
+"    /// A file of the session store or the state root could not be read or written."
+],
+[
+10,
+"    #[error(\"{}: {source}\", path.display())]"
+],
+[
+11,
+"    State {"
+],
+[
+12,
+"        /// The file."
+],
+[
+13,
+"        path: PathBuf,"
+],
+[
+14,
+"        /// Why."
+],
+[
+15,
+"        source: std::io::Error,"
+],
+[
+16,
+"    },"
+],
+[
+17,
+"    /// A stored item does not parse."
+],
+[
+18,
+"    #[error(\"{}: {source}\", path.display())]"
+],
+[
+19,
+"    Stored {"
+],
+[
+20,
+"        /// The file."
+],
+[
+21,
+"        path: PathBuf,"
+],
+[
+22,
+"        /// Why."
+],
+[
+23,
+"        source: serde_json::Error,"
+],
+[
+24,
+"    },"
+],
+[
+25,
+"    /// git failed."
+],
+[
+26,
+"    #[error(transparent)]"
+],
+[
+27,
+"    Git(#[from] forge_core::world::git::GitError),"
+],
+[
+28,
+"    /// A process could not run."
+],
+[
+29,
+"    #[error(transparent)]"
+],
+[
+30,
+"    Proc(#[from] forge_core::world::proc::ProcError),"
+],
+[
+31,
+"    /// The packs did not load."
+],
+[
+32,
+"    #[error(\"the packs do not load: {0}\")]"
+],
+[
+33,
+"    Packs(String),"
+],
+[
+34,
+"    /// `forge.yaml` or the personal file is refused."
+],
+[
+35,
+"    #[error(\"{0}\")]"
+],
+[
+36,
+"    Config(String),"
+],
+[
+37,
+"    /// The project facts could not be gathered."
+],
+[
+38,
+"    #[error(transparent)]"
+],
+[
+39,
+"    Facts(#[from] forge_model::FactsError),"
+],
+[
+40,
+"    /// The guard could not be built."
+],
+[
+41,
+"    #[error(transparent)]"
+],
+[
+42,
+"    Guard(#[from] forge_guard::GuardError),"
+],
+[
+43,
+"    /// A run could not run."
+],
+[
+44,
+"    #[error(transparent)]"
+],
+[
+45,
+"    Check(#[from] forge_check::CheckError),"
+],
+[
+46,
+"    /// The repository's id could not be computed."
+],
+[
+47,
+"    #[error(\"{}: {source}\", root.display())]"
+],
+[
+48,
+"    Repository {"
+],
+[
+49,
+"        /// The root."
+],
+[
+50,
+"        root: PathBuf,"
+],
+[
+51,
+"        /// Why."
+],
+[
+52,
+"        source: std::io::Error,"
+],
+[
+53,
+"    },"
+],
+[
+54,
+"    /// The snapshot went past its budget."
+],
+[
+55,
+"    #[error(\"the snapshot took longer than {0:?}\")]"
+],
+[
+56,
+"    SnapshotBudget(std::time::Duration),"
+],
+[
+57,
+"    /// The plan could not be made (the first failure, kept for every later asker in the process)."
+],
+[
+58,
+"    #[error(\"{0}\")]"
+],
+[
+59,
+"    Plan(String),"
+],
+[
+60,
+"    /// No session plan here (no project, or no record)."
+],
+[
+61,
+"    #[error(\"no session plan here\")]"
+],
+[
+62,
+"    NoPlan,"
+],
+[
+63,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-app/src/port.rs",
+"line": 15,
+"name": "StdoutClosed",
+"kind": "struct",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]",
+"#[error(\"stdout is closed\")]"
+],
+"body": [
+[
+15,
+"pub struct StdoutClosed;"
+]
+]
+},
+{
+"file": "crates/forge-apply/src/actual.rs",
+"line": 12,
+"name": "ReadError",
+"kind": "struct",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, thiserror::Error)]",
+"#[error(\"cannot read {}: {source}\", path.display())]"
+],
+"body": [
+[
+12,
+"pub struct ReadError {"
+],
+[
+13,
+"    /// The file."
+],
+[
+14,
+"    pub path: PathBuf,"
+],
+[
+15,
+"    /// Why."
+],
+[
+16,
+"    #[source]"
+],
+[
+17,
+"    pub source: std::io::Error,"
+],
+[
+18,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-apply/src/desired/mod.rs",
+"line": 105,
+"name": "DesiredError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, thiserror::Error)]"
+],
+"body": [
+[
+105,
+"pub enum DesiredError {"
+],
+[
+106,
+"    /// A tool config."
+],
+[
+107,
+"    #[error(transparent)]"
+],
+[
+108,
+"    ToolConfig(#[from] ToolConfigError),"
+],
+[
+109,
+"    /// A path a pack or the plan names."
+],
+[
+110,
+"    #[error(transparent)]"
+],
+[
+111,
+"    Path(#[from] PathError),"
+],
+[
+112,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-apply/src/desired/tools.rs",
+"line": 20,
+"name": "ToolConfigError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, thiserror::Error)]"
+],
+"body": [
+[
+20,
+"pub enum ToolConfigError {"
+],
+[
+21,
+"    /// forge-tools cannot render it."
+],
+[
+22,
+"    #[error(transparent)]"
+],
+[
+23,
+"    Render(#[from] RenderError),"
+],
+[
+24,
+"    /// A rendered path is not an artifact path."
+],
+[
+25,
+"    #[error(transparent)]"
+],
+[
+26,
+"    Path(#[from] PathError),"
+],
+[
+27,
+"    /// The tool's include setup has no id (its tool file is not a pack's)."
+],
+[
+28,
+"    #[error(\"{0} is a project tool; its include setup needs a pack\")]"
+],
+[
+29,
+"    NoPack(ToolId),"
+],
+[
+30,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-apply/src/diff/mod.rs",
+"line": 23,
+"name": "DiffError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, thiserror::Error)]"
+],
+"body": [
+[
+23,
+"pub enum DiffError {"
+],
+[
+24,
+"    /// A file could not be read."
+],
+[
+25,
+"    #[error(transparent)]"
+],
+[
+26,
+"    Read(#[from] ReadError),"
+],
+[
+27,
+"    /// A settings file is not a JSON(C) object (10.16)."
+],
+[
+28,
+"    #[error(\"{file}: {source}\")]"
+],
+[
+29,
+"    Settings {"
+],
+[
+30,
+"        /// The settings file."
+],
+[
+31,
+"        file: ArtifactPath,"
+],
+[
+32,
+"        /// Why."
+],
+[
+33,
+"        #[source]"
+],
+[
+34,
+"        source: JsonEditError,"
+],
+[
+35,
+"    },"
+],
+[
+36,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-apply/src/place.rs",
+"line": 24,
+"name": "PathError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]"
+],
+"body": [
+[
+24,
+"pub enum PathError {"
+],
+[
+25,
+"    /// Absolute, or empty."
+],
+[
+26,
+"    #[error(\"{0:?} is not a relative path\")]"
+],
+[
+27,
+"    NotRelative(String),"
+],
+[
+28,
+"    /// A `.`, `..` or empty segment."
+],
+[
+29,
+"    #[error(\"{0:?} has a `.`, `..` or empty segment\")]"
+],
+[
+30,
+"    Segment(String),"
+],
+[
+31,
+"    /// A backslash."
+],
+[
+32,
+"    #[error(\"{0:?} has a backslash\")]"
+],
+[
+33,
+"    Backslash(String),"
+],
+[
+34,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-apply/src/record.rs",
+"line": 137,
+"name": "RecordError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]"
+],
+"body": [
+[
+137,
+"pub enum RecordError {"
+],
+[
+138,
+"    /// It cannot be read or does not parse."
+],
+[
+139,
+"    #[error(\"{}: {message}; fix it or delete it\", path.display())]"
+],
+[
+140,
+"    Unreadable {"
+],
+[
+141,
+"        /// The record."
+],
+[
+142,
+"        path: PathBuf,"
+],
+[
+143,
+"        /// Why."
+],
+[
+144,
+"        message: String,"
+],
+[
+145,
+"    },"
+],
+[
+146,
+"    /// It parses but lists what Forge never writes."
+],
+[
+147,
+"    #[error(\"{}: refused: {}\", path.display(), problems.join(\"; \"))]"
+],
+[
+148,
+"    Refused {"
+],
+[
+149,
+"        /// The record."
+],
+[
+150,
+"        path: PathBuf,"
+],
+[
+151,
+"        /// Each problem."
+],
+[
+152,
+"        problems: Vec<String>,"
+],
+[
+153,
+"    },"
+],
+[
+154,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-apply/src/setup/mod.rs",
+"line": 94,
+"name": "SetupFailure",
+"kind": "struct",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, thiserror::Error)]",
+"#[error(\"{title}: {failed} ({error})\")]"
+],
+"body": [
+[
+94,
+"pub struct SetupFailure {"
+],
+[
+95,
+"    /// The setup's title."
+],
+[
+96,
+"    pub title: String,"
+],
+[
+97,
+"    /// The failing action's `failed` text, or what it did."
+],
+[
+98,
+"    pub failed: String,"
+],
+[
+99,
+"    /// The error."
+],
+[
+100,
+"    pub error: String,"
+],
+[
+101,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-apply/src/write.rs",
+"line": 34,
+"name": "WriteError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, thiserror::Error)]"
+],
+"body": [
+[
+34,
+"pub enum WriteError {"
+],
+[
+35,
+"    /// Stuck changes and no `--force`: nothing was written (10.5)."
+],
+[
+36,
+"    #[error(\"forge: stopped. Re-run with --force to overwrite, or move the files away.\")]"
+],
+[
+37,
+"    Stopped {"
+],
+[
+38,
+"        /// The stuck changes' paths."
+],
+[
+39,
+"        stuck: Vec<ArtifactPath>,"
+],
+[
+40,
+"    },"
+],
+[
+41,
+"    /// A file changed between the diff and the write: what was written before it is recorded."
+],
+[
+42,
+"    #[error(\"{path} changed while forge was writing; run the command again\")]"
+],
+[
+43,
+"    Changed {"
+],
+[
+44,
+"        /// The file."
+],
+[
+45,
+"        path: ArtifactPath,"
+],
+[
+46,
+"        /// The changes written before it."
+],
+[
+47,
+"        written: usize,"
+],
+[
+48,
+"    },"
+],
+[
+49,
+"    /// A write failed: what was written before it is recorded (10.12)."
+],
+[
+50,
+"    #[error(\"{}: {source}\", path.display())]"
+],
+[
+51,
+"    Failed {"
+],
+[
+52,
+"        /// The file."
+],
+[
+53,
+"        path: PathBuf,"
+],
+[
+54,
+"        /// Why."
+],
+[
+55,
+"        #[source]"
+],
+[
+56,
+"        source: io::Error,"
+],
+[
+57,
+"        /// The changes written before it."
+],
+[
+58,
+"        written: usize,"
+],
+[
+59,
+"    },"
+],
+[
+60,
+"    /// The record could not be written."
+],
+[
+61,
+"    #[error(\"cannot write the record {}: {source}\", path.display())]"
+],
+[
+62,
+"    Record {"
+],
+[
+63,
+"        /// The record."
+],
+[
+64,
+"        path: PathBuf,"
+],
+[
+65,
+"        /// Why."
+],
+[
+66,
+"        #[source]"
+],
+[
+67,
+"        source: io::Error,"
+],
+[
+68,
+"    },"
+],
+[
+69,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-capabilities/src/error.rs",
+"line": 29,
+"name": "ConfigError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, thiserror::Error)]"
+],
+"body": [
+[
+29,
+"pub enum ConfigError {"
+],
+[
+30,
+"    /// The file exists but cannot be read."
+],
+[
+31,
+"    #[error(\"cannot read {}: {source}\", path.display())]"
+],
+[
+32,
+"    Read {"
+],
+[
+33,
+"        /// The file."
+],
+[
+34,
+"        path: PathBuf,"
+],
+[
+35,
+"        /// Why."
+],
+[
+36,
+"        #[source]"
+],
+[
+37,
+"        source: std::io::Error,"
+],
+[
+38,
+"    },"
+],
+[
+39,
+"    /// The text is not strict YAML."
+],
+[
+40,
+"    #[error(\"{origin}: {source}\")]"
+],
+[
+41,
+"    Yaml {"
+],
+[
+42,
+"        /// Where the text comes from."
+],
+[
+43,
+"        origin: Origin,"
+],
+[
+44,
+"        /// Why."
+],
+[
+45,
+"        #[source]"
+],
+[
+46,
+"        source: YamlError,"
+],
+[
+47,
+"    },"
+],
+[
+48,
+"    /// The YAML does not have the format's shape."
+],
+[
+49,
+"    #[error(\"{origin}: {message}\")]"
+],
+[
+50,
+"    Shape {"
+],
+[
+51,
+"        /// Where the text comes from."
+],
+[
+52,
+"        origin: Origin,"
+],
+[
+53,
+"        /// What is wrong."
+],
+[
+54,
+"        message: String,"
+],
+[
+55,
+"    },"
+],
+[
+56,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-capabilities/src/error.rs",
+"line": 74,
+"name": "StoreError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, thiserror::Error)]"
+],
+"body": [
+[
+74,
+"pub enum StoreError {"
+],
+[
+75,
+"    /// A file or directory cannot be read."
+],
+[
+76,
+"    #[error(\"cannot read {}: {source}\", path.display())]"
+],
+[
+77,
+"    Read {"
+],
+[
+78,
+"        /// The path."
+],
+[
+79,
+"        path: PathBuf,"
+],
+[
+80,
+"        /// Why."
+],
+[
+81,
+"        #[source]"
+],
+[
+82,
+"        source: std::io::Error,"
+],
+[
+83,
+"    },"
+],
+[
+84,
+"    /// A file or directory cannot be written."
+],
+[
+85,
+"    #[error(\"cannot write {}: {source}\", path.display())]"
+],
+[
+86,
+"    Write {"
+],
+[
+87,
+"        /// The path."
+],
+[
+88,
+"        path: PathBuf,"
+],
+[
+89,
+"        /// Why."
+],
+[
+90,
+"        #[source]"
+],
+[
+91,
+"        source: std::io::Error,"
+],
+[
+92,
+"    },"
+],
+[
+93,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-capabilities/src/error.rs",
+"line": 97,
+"name": "SelectorError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]"
+],
+"body": [
+[
+97,
+"pub enum SelectorError {"
+],
+[
+98,
+"    /// No answer within the configured time."
+],
+[
+99,
+"    #[error(\"the capability selector gave no answer within {} ms\", .0.as_millis())]"
+],
+[
+100,
+"    TimedOut(Duration),"
+],
+[
+101,
+"    /// The service could not be reached."
+],
+[
+102,
+"    #[error(\"the capability selector could not be reached ({0})\")]"
+],
+[
+103,
+"    Unreachable(String),"
+],
+[
+104,
+"    /// The service's rate limit was reached."
+],
+[
+105,
+"    #[error(\"the capability selector's rate limit was reached (HTTP {0})\")]"
+],
+[
+106,
+"    RateLimited(u16),"
+],
+[
+107,
+"    /// The service is overloaded."
+],
+[
+108,
+"    #[error(\"the capability selector is overloaded (HTTP {0})\")]"
+],
+[
+109,
+"    Overloaded(u16),"
+],
+[
+110,
+"    /// The key was refused."
+],
+[
+111,
+"    #[error(\"the capability selector refused the key (HTTP {0}); give another key with `forge apply --user`\")]"
+],
+[
+112,
+"    KeyRefused(u16),"
+],
+[
+113,
+"    /// Any other refusal."
+],
+[
+114,
+"    #[error(\"the capability selector refused the call (HTTP {0})\")]"
+],
+[
+115,
+"    Refused(u16),"
+],
+[
+116,
+"    /// The answer does not parse."
+],
+[
+117,
+"    #[error(\"the capability selector's answer does not parse ({0})\")]"
+],
+[
+118,
+"    Unparsable(String),"
+],
+[
+119,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-capabilities/src/use_cmd.rs",
+"line": 9,
+"name": "NotAvailable",
+"kind": "struct",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]",
+"#[error(\"No capability named \\\"{name}\\\" is available here.\")]"
+],
+"body": [
+[
+9,
+"pub struct NotAvailable {"
+],
+[
+10,
+"    /// The name asked for."
+],
+[
+11,
+"    pub name: String,"
+],
+[
+12,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-check/src/error.rs",
+"line": 8,
+"name": "CheckError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, thiserror::Error)]"
+],
+"body": [
+[
+8,
+"pub enum CheckError {"
+],
+[
+9,
+"    /// Git failed."
+],
+[
+10,
+"    #[error(\"git: {0}\")]"
+],
+[
+11,
+"    Git(#[from] GitError),"
+],
+[
+12,
+"    /// A file of the run could not be read or written."
+],
+[
+13,
+"    #[error(\"{what}: {source}\")]"
+],
+[
+14,
+"    Io {"
+],
+[
+15,
+"        /// What was being done."
+],
+[
+16,
+"        what: String,"
+],
+[
+17,
+"        /// Why it failed."
+],
+[
+18,
+"        #[source]"
+],
+[
+19,
+"        source: std::io::Error,"
+],
+[
+20,
+"    },"
+],
+[
+21,
+"    /// A pull-request run whose reference has no merge base with HEAD (08.9)."
+],
+[
+22,
+"    #[error("
+],
+[
+23,
+"        \"no merge base for {reference} and HEAD (fetch it: git fetch origin <branch>, or check out with fetch-depth: 0)\""
+],
+[
+24,
+"    )]"
+],
+[
+25,
+"    NoMergeBase {"
+],
+[
+26,
+"        /// The reference."
+],
+[
+27,
+"        reference: String,"
+],
+[
+28,
+"    },"
+],
+[
+29,
+"    /// INT, HUP or TERM came during the run: its actions were stopped, and a commit run's edits put back (08.38)."
+],
+[
+30,
+"    #[error(\"the run was interrupted: its checks were stopped{}\", if *put_back { \" and the unstaged edits put back\" } else { \"\" })]"
+],
+[
+31,
+"    Interrupted {"
+],
+[
+32,
+"        /// Whether it was a commit run, whose unstaged edits were put back."
+],
+[
+33,
+"        put_back: bool,"
+],
+[
+34,
+"    },"
+],
+[
+35,
+"    /// The staged content could not be set up, or the person's edits could not be put back (08.36, 08.37)."
+],
+[
+36,
+"    #[error(\"{0}\")]"
+],
+[
+37,
+"    Unstaged(String),"
+],
+[
+38,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-core/src/archive.rs",
+"line": 39,
+"name": "ArchiveError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, thiserror::Error)]"
+],
+"body": [
+[
+39,
+"pub enum ArchiveError {"
+],
+[
+40,
+"    /// Reading the asset or writing an executable failed."
+],
+[
+41,
+"    #[error(\"cannot extract: {0}\")]"
+],
+[
+42,
+"    Io(#[from] io::Error),"
+],
+[
+43,
+"    /// The zip file is malformed."
+],
+[
+44,
+"    #[error(\"not a valid zip file: {0}\")]"
+],
+[
+45,
+"    Zip(String),"
+],
+[
+46,
+"    /// A wanted executable is not in the asset."
+],
+[
+47,
+"    #[error(\"the archive holds no {0}\")]"
+],
+[
+48,
+"    Missing(String),"
+],
+[
+49,
+"    /// A raw asset is one executable, but several (or none) were wanted."
+],
+[
+50,
+"    #[error(\"a raw asset holds exactly one executable, {0} were wanted\")]"
+],
+[
+51,
+"    RawNeedsOne(usize),"
+],
+[
+52,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-core/src/fs.rs",
+"line": 11,
+"name": "WriteError",
+"kind": "struct",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, thiserror::Error)]",
+"#[error(\"cannot write {}: {source}\", path.display())]"
+],
+"body": [
+[
+11,
+"pub struct WriteError {"
+],
+[
+12,
+"    /// The file."
+],
+[
+13,
+"    pub path: PathBuf,"
+],
+[
+14,
+"    /// Why."
+],
+[
+15,
+"    #[source]"
+],
+[
+16,
+"    pub source: io::Error,"
+],
+[
+17,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-core/src/glob.rs",
+"line": 44,
+"name": "GlobError",
+"kind": "struct",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]",
+"#[error(\"invalid glob {pattern:?}: {reason}\")]"
+],
+"body": [
+[
+44,
+"pub struct GlobError {"
+],
+[
+45,
+"    /// The glob."
+],
+[
+46,
+"    pub pattern: String,"
+],
+[
+47,
+"    /// Why it does not compile."
+],
+[
+48,
+"    pub reason: String,"
+],
+[
+49,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-core/src/hash.rs",
+"line": 24,
+"name": "Sha256Error",
+"kind": "struct",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]",
+"#[error(\"not a sha256 checksum (64 hex digits): {0:?}\")]"
+],
+"body": [
+[
+24,
+"pub struct Sha256Error(pub String);"
+]
+]
+},
+{
+"file": "crates/forge-core/src/ids.rs",
+"line": 84,
+"name": "IdError",
+"kind": "struct",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]",
+"#[error(\"invalid {kind} {value:?}: {problem}\")]"
+],
+"body": [
+[
+84,
+"pub struct IdError {"
+],
+[
+85,
+"    /// What the string was meant to be."
+],
+[
+86,
+"    pub kind: IdKind,"
+],
+[
+87,
+"    /// The refused string."
+],
+[
+88,
+"    pub value: String,"
+],
+[
+89,
+"    /// What is wrong with it."
+],
+[
+90,
+"    pub problem: IdProblem,"
+],
+[
+91,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-core/src/ini.rs",
+"line": 8,
+"name": "IniError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]"
+],
+"body": [
+[
+8,
+"pub enum IniError {"
+],
+[
+9,
+"    /// A key before any `[section]`."
+],
+[
+10,
+"    #[error(\"a key before any section header (line {line})\")]"
+],
+[
+11,
+"    NoSection {"
+],
+[
+12,
+"        /// The line (from 1)."
+],
+[
+13,
+"        line: usize,"
+],
+[
+14,
+"    },"
+],
+[
+15,
+"    /// A line that is neither a section, a key, a comment nor a continuation."
+],
+[
+16,
+"    #[error(\"not a key = value line (line {line})\")]"
+],
+[
+17,
+"    NotAKey {"
+],
+[
+18,
+"        /// The line (from 1)."
+],
+[
+19,
+"        line: usize,"
+],
+[
+20,
+"    },"
+],
+[
+21,
+"    /// A section header repeated."
+],
+[
+22,
+"    #[error(\"section [{section}] appears twice (line {line})\")]"
+],
+[
+23,
+"    DuplicateSection {"
+],
+[
+24,
+"        /// The section."
+],
+[
+25,
+"        section: String,"
+],
+[
+26,
+"        /// The line (from 1)."
+],
+[
+27,
+"        line: usize,"
+],
+[
+28,
+"    },"
+],
+[
+29,
+"    /// A key repeated in one section."
+],
+[
+30,
+"    #[error(\"key {key:?} appears twice in [{section}] (line {line})\")]"
+],
+[
+31,
+"    DuplicateKey {"
+],
+[
+32,
+"        /// The section."
+],
+[
+33,
+"        section: String,"
+],
+[
+34,
+"        /// The key."
+],
+[
+35,
+"        key: String,"
+],
+[
+36,
+"        /// The line (from 1)."
+],
+[
+37,
+"        line: usize,"
+],
+[
+38,
+"    },"
+],
+[
+39,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-core/src/json_edit.rs",
+"line": 10,
+"name": "JsonEditError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]"
+],
+"body": [
+[
+10,
+"pub enum JsonEditError {"
+],
+[
+11,
+"    /// It does not parse."
+],
+[
+12,
+"    #[error(\"it is not JSON: {0}\")]"
+],
+[
+13,
+"    Parse(String),"
+],
+[
+14,
+"    /// It is not an object, or a value on the path is not the container the entry needs."
+],
+[
+15,
+"    #[error(\"{0}\")]"
+],
+[
+16,
+"    Shape(String),"
+],
+[
+17,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-core/src/jsonc.rs",
+"line": 92,
+"name": "JsoncProblem",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]",
+"#[allow(missing_docs)]"
+],
+"body": [
+[
+92,
+"pub enum JsoncProblem {"
+],
+[
+93,
+"    #[error(\"unexpected text after the value\")]"
+],
+[
+94,
+"    TrailingText,"
+],
+[
+95,
+"    #[error(\"nested too deeply\")]"
+],
+[
+96,
+"    TooDeep,"
+],
+[
+97,
+"    #[error(\"expected ':'\")]"
+],
+[
+98,
+"    ExpectedColon,"
+],
+[
+99,
+"    #[error(\"expected ',' or '}}'\")]"
+]
+]
+},
+{
+"file": "crates/forge-core/src/jsonc.rs",
+"line": 118,
+"name": "JsoncError",
+"kind": "struct",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]",
+"#[error(\"{problem} at byte {offset}\")]"
+],
+"body": [
+[
+118,
+"pub struct JsoncError {"
+],
+[
+119,
+"    /// The byte offset of the problem."
+],
+[
+120,
+"    pub offset: usize,"
+],
+[
+121,
+"    /// The problem."
+],
+[
+122,
+"    pub problem: JsoncProblem,"
+],
+[
+123,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-core/src/release.rs",
+"line": 22,
+"name": "FetchError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, thiserror::Error)]"
+],
+"body": [
+[
+22,
+"pub enum FetchError {"
+],
+[
+23,
+"    /// The download failed, or the asset is not the pinned one ([`HttpError::Checksum`])."
+],
+[
+24,
+"    #[error(\"{0}\")]"
+],
+[
+25,
+"    Download(HttpError),"
+],
+[
+26,
+"    /// The verified asset does not hold the wanted files."
+],
+[
+27,
+"    #[error(\"{0}\")]"
+],
+[
+28,
+"    Extract(ArchiveError),"
+],
+[
+29,
+"    /// The cache cannot be written."
+],
+[
+30,
+"    #[error(\"{what}: {source}\")]"
+],
+[
+31,
+"    Cache {"
+],
+[
+32,
+"        /// What failed."
+],
+[
+33,
+"        what: &'static str,"
+],
+[
+34,
+"        /// Why."
+],
+[
+35,
+"        #[source]"
+],
+[
+36,
+"        source: io::Error,"
+],
+[
+37,
+"    },"
+],
+[
+38,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-core/src/toml_doc.rs",
+"line": 31,
+"name": "TomlError",
+"kind": "struct",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]",
+"#[error(\"{message}\")]"
+],
+"body": [
+[
+31,
+"pub struct TomlError {"
+],
+[
+32,
+"    /// The parser's message."
+],
+[
+33,
+"    pub message: String,"
+],
+[
+34,
+"    /// The byte range of the problem, when known."
+],
+[
+35,
+"    pub span: Option<std::ops::Range<usize>>,"
+],
+[
+36,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-core/src/version.rs",
+"line": 12,
+"name": "VersionError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]"
+],
+"body": [
+[
+12,
+"pub enum VersionError {"
+],
+[
+13,
+"    /// Not a semver version."
+],
+[
+14,
+"    #[error(\"not a version: {0:?}\")]"
+],
+[
+15,
+"    Version(String),"
+],
+[
+16,
+"    /// Not a semver range."
+],
+[
+17,
+"    #[error(\"not a version range: {0:?}\")]"
+],
+[
+18,
+"    Range(String),"
+],
+[
+19,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-core/src/world/env.rs",
+"line": 20,
+"name": "EnvError",
+"kind": "struct",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]",
+"#[error(\"{name}={value:?} is not valid: expected {expected}\")]"
+],
+"body": [
+[
+20,
+"pub struct EnvError {"
+],
+[
+21,
+"    /// The variable."
+],
+[
+22,
+"    pub name: &'static str,"
+],
+[
+23,
+"    /// Its value."
+],
+[
+24,
+"    pub value: String,"
+],
+[
+25,
+"    /// What it may be."
+],
+[
+26,
+"    pub expected: &'static str,"
+],
+[
+27,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-core/src/world/git.rs",
+"line": 16,
+"name": "GitError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, thiserror::Error)]"
+],
+"body": [
+[
+16,
+"pub enum GitError {"
+],
+[
+17,
+"    /// No `git` on the PATH (spec 12)."
+],
+[
+18,
+"    #[error(\"git is not installed\")]"
+],
+[
+19,
+"    NotInstalled,"
+],
+[
+20,
+"    /// The directory is not inside a git repository."
+],
+[
+21,
+"    #[error(\"not inside a git repository: {}\", .0.display())]"
+],
+[
+22,
+"    NotARepository(PathBuf),"
+],
+[
+23,
+"    /// git ran and failed."
+],
+[
+24,
+"    #[error(\"git {args} failed ({status:?}): {stderr}\")]"
+],
+[
+25,
+"    Failed {"
+],
+[
+26,
+"        /// The arguments, joined for reading."
+],
+[
+27,
+"        args: String,"
+],
+[
+28,
+"        /// How it ended."
+],
+[
+29,
+"        status: ExitStatus,"
+],
+[
+30,
+"        /// What it said."
+],
+[
+31,
+"        stderr: String,"
+],
+[
+32,
+"    },"
+],
+[
+33,
+"    /// git could not be run."
+],
+[
+34,
+"    #[error(transparent)]"
+],
+[
+35,
+"    Proc(#[from] ProcError),"
+],
+[
+36,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-core/src/world/home.rs",
+"line": 20,
+"name": "HomeError",
+"kind": "struct",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]",
+"#[error(\"cannot find a home directory: set HOME or FORGE_HOME to an absolute path\")]"
+],
+"body": [
+[
+20,
+"pub struct HomeError;"
+]
+]
+},
+{
+"file": "crates/forge-core/src/world/http.rs",
+"line": 22,
+"name": "HttpError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, thiserror::Error)]"
+],
+"body": [
+[
+22,
+"pub enum HttpError {"
+],
+[
+23,
+"    /// The URL is not `https://` (nor plain `http://` to the loopback host)."
+],
+[
+24,
+"    #[error(\"refused to download {0}: only https:// URLs are allowed\")]"
+],
+[
+25,
+"    Insecure(String),"
+],
+[
+26,
+"    /// The release mirror's configuration cannot be used (12.54): nothing is downloaded."
+],
+[
+27,
+"    #[error(\"the release mirror's configuration {0}\")]"
+],
+[
+28,
+"    Mirror(String),"
+],
+[
+29,
+"    /// The network or the TLS handshake failed."
+],
+[
+30,
+"    #[error(\"network error: {0}\")]"
+],
+[
+31,
+"    Network(String),"
+],
+[
+32,
+"    /// Nothing came back within the timeout."
+],
+[
+33,
+"    #[error(\"timed out\")]"
+],
+[
+34,
+"    TimedOut,"
+],
+[
+35,
+"    /// The server answered with an error status."
+],
+[
+36,
+"    #[error(\"the server answered HTTP {0}\")]"
+],
+[
+37,
+"    Status(u16),"
+],
+[
+38,
+"    /// The body is larger than the limit."
+],
+[
+39,
+"    #[error(\"the download is larger than {0} bytes\")]"
+],
+[
+40,
+"    TooLarge(u64),"
+],
+[
+41,
+"    /// The body's sha256 is not the expected one."
+],
+[
+42,
+"    #[error(\"checksum mismatch: expected {expected}, got {actual}\")]"
+],
+[
+43,
+"    Checksum {"
+],
+[
+44,
+"        /// The expected digest."
+],
+[
+45,
+"        expected: Sha256Hex,"
+],
+[
+46,
+"        /// The body's digest."
+],
+[
+47,
+"        actual: Sha256Hex,"
+],
+[
+48,
+"    },"
+],
+[
+49,
+"    /// The body could not be written."
+],
+[
+50,
+"    #[error(\"cannot write {}: {source}\", path.display())]"
+],
+[
+51,
+"    Write {"
+],
+[
+52,
+"        /// The file."
+],
+[
+53,
+"        path: PathBuf,"
+],
+[
+54,
+"        /// Why."
+],
+[
+55,
+"        #[source]"
+],
+[
+56,
+"        source: io::Error,"
+],
+[
+57,
+"    },"
+],
+[
+58,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-core/src/world/proc.rs",
+"line": 22,
+"name": "ProcError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, thiserror::Error)]"
+],
+"body": [
+[
+22,
+"pub enum ProcError {"
+],
+[
+23,
+"    /// The program could not be started (missing, not executable, bad working directory)."
+],
+[
+24,
+"    #[error(\"cannot run {program}: {source}\")]"
+],
+[
+25,
+"    Spawn {"
+],
+[
+26,
+"        /// The program."
+],
+[
+27,
+"        program: String,"
+],
+[
+28,
+"        /// Why."
+],
+[
+29,
+"        #[source]"
+],
+[
+30,
+"        source: std::io::Error,"
+],
+[
+31,
+"    },"
+],
+[
+32,
+"    /// Waiting for the process failed."
+],
+[
+33,
+"    #[error(\"lost track of {program}: {source}\")]"
+],
+[
+34,
+"    Wait {"
+],
+[
+35,
+"        /// The program."
+],
+[
+36,
+"        program: String,"
+],
+[
+37,
+"        /// Why."
+],
+[
+38,
+"        #[source]"
+],
+[
+39,
+"        source: std::io::Error,"
+],
+[
+40,
+"    },"
+],
+[
+41,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-core/src/yaml.rs",
+"line": 14,
+"name": "YamlProblem",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]"
+],
+"body": [
+[
+14,
+"pub enum YamlProblem {"
+],
+[
+15,
+"    /// Not YAML at all."
+],
+[
+16,
+"    #[error(\"{message} at line {line}, column {column}\")]"
+],
+[
+17,
+"    Syntax {"
+],
+[
+18,
+"        /// The parser's message."
+],
+[
+19,
+"        message: String,"
+],
+[
+20,
+"        /// The line (from 1)."
+],
+[
+21,
+"        line: usize,"
+],
+[
+22,
+"        /// The column (from 1)."
+],
+[
+23,
+"        column: usize,"
+],
+[
+24,
+"    },"
+],
+[
+25,
+"    /// More than one document."
+],
+[
+26,
+"    #[error(\"more than one document (line {line})\")]"
+],
+[
+27,
+"    MultipleDocuments {"
+],
+[
+28,
+"        /// Where the second starts."
+],
+[
+29,
+"        line: usize,"
+],
+[
+30,
+"    },"
+],
+[
+31,
+"    /// An alias (`*name`)."
+],
+[
+32,
+"    #[error(\"aliases are not allowed (line {line})\")]"
+],
+[
+33,
+"    Alias {"
+],
+[
+34,
+"        /// Where."
+],
+[
+35,
+"        line: usize,"
+],
+[
+36,
+"    },"
+],
+[
+37,
+"    /// An anchor (`&name`)."
+],
+[
+38,
+"    #[error(\"anchors are not allowed (line {line})\")]"
+],
+[
+39,
+"    Anchor {"
+],
+[
+40,
+"        /// Where."
+],
+[
+41,
+"        line: usize,"
+],
+[
+42,
+"    },"
+],
+[
+43,
+"    /// A tag (`!!str`, `!custom`)."
+],
+[
+44,
+"    #[error(\"tag {tag} is not allowed (line {line})\")]"
+],
+[
+45,
+"    Tag {"
+],
+[
+46,
+"        /// The tag."
+],
+[
+47,
+"        tag: String,"
+],
+[
+48,
+"        /// Where."
+],
+[
+49,
+"        line: usize,"
+],
+[
+50,
+"    },"
+],
+[
+51,
+"    /// A sequence or mapping used as a key."
+],
+[
+52,
+"    #[error(\"collection keys are not allowed (line {line})\")]"
+],
+[
+53,
+"    CollectionKey {"
+],
+[
+54,
+"        /// Where."
+],
+[
+55,
+"        line: usize,"
+],
+[
+56,
+"    },"
+],
+[
+57,
+"    /// A key repeated in one mapping."
+],
+[
+58,
+"    #[error(\"duplicate key {key:?} (line {line})\")]"
+],
+[
+59,
+"    DuplicateKey {"
+],
+[
+60,
+"        /// The key."
+],
+[
+61,
+"        key: String,"
+],
+[
+62,
+"        /// Where its repetition is."
+],
+[
+63,
+"        line: usize,"
+],
+[
+64,
+"    },"
+],
+[
+65,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-core/src/yaml.rs",
+"line": 70,
+"name": "YamlError",
+"kind": "struct",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]",
+"#[error(\"{}\", .problems.iter().map(ToString::to_string).collect::<Vec<_>>().join(\"; \"))]"
+],
+"body": [
+[
+70,
+"pub struct YamlError {"
+],
+[
+71,
+"    /// The problems, in text order."
+],
+[
+72,
+"    pub problems: Vec<YamlProblem>,"
+],
+[
+73,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-extensions/src/support/mod.rs",
+"line": 36,
+"name": "ExtError",
+"kind": "enum",
+"vis": "pub(crate)",
+"attrs": [
+"#[derive(Debug, thiserror::Error)]"
+],
+"body": [
+[
+36,
+"pub(crate) enum ExtError {"
+],
+[
+37,
+"    /// The SDK refused (an undeclared role, data or tool; data of the wrong shape; a file it cannot read)."
+],
+[
+38,
+"    #[error(transparent)]"
+],
+[
+39,
+"    Sdk(#[from] SdkError),"
+],
+[
+40,
+"    /// A declared tool's call gave a note instead of a result (an unavailable release, a usage error, a run its"
+],
+[
+41,
+"    /// reader could not read)."
+],
+[
+42,
+"    #[error(\"{}\", .0.text)]"
+],
+[
+43,
+"    Skipped(Note),"
+],
+[
+44,
+"    /// The code expected an operation with a reader (or without) and the tool file says otherwise."
+],
+[
+45,
+"    #[error(\"{tool}'s operation {op} is not read the way its code expects (a tool file and its code disagree)\")]"
+],
+[
+46,
+"    NoReader {"
+],
+[
+47,
+"        /// The tool."
+],
+[
+48,
+"        tool: String,"
+],
+[
+49,
+"        /// The operation."
+],
+[
+50,
+"        op: String,"
+],
+[
+51,
+"    },"
+],
+[
+52,
+"    /// Pack data or a `with`/`value` the code cannot use (a pattern that does not compile)."
+],
+[
+53,
+"    #[error(\"{what}: {why}\")]"
+],
+[
+54,
+"    Unusable {"
+],
+[
+55,
+"        /// What was read."
+],
+[
+56,
+"        what: String,"
+],
+[
+57,
+"        /// Why it cannot be used."
+],
+[
+58,
+"        why: String,"
+],
+[
+59,
+"    },"
+],
+[
+60,
+"    /// A temporary file of the call's own could not be written."
+],
+[
+61,
+"    #[error(\"could not write {}: {source}\", .path.display())]"
+],
+[
+62,
+"    Write {"
+],
+[
+63,
+"        /// The path."
+],
+[
+64,
+"        path: std::path::PathBuf,"
+],
+[
+65,
+"        /// The error."
+],
+[
+66,
+"        source: std::io::Error,"
+],
+[
+67,
+"    },"
+],
+[
+68,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-guard/src/error.rs",
+"line": 9,
+"name": "GuardError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, thiserror::Error)]"
+],
+"body": [
+[
+9,
+"pub enum GuardError {"
+],
+[
+10,
+"    /// Two command models claim the same command name (one of them through `aliases`)."
+],
+[
+11,
+"    #[error(\"command models {first} and {second} both name the command {name}\")]"
+],
+[
+12,
+"    Alias {"
+],
+[
+13,
+"        /// The name both claim."
+],
+[
+14,
+"        name: String,"
+],
+[
+15,
+"        /// The first model."
+],
+[
+16,
+"        first: CommandId,"
+],
+[
+17,
+"        /// The second model."
+],
+[
+18,
+"        second: CommandId,"
+],
+[
+19,
+"    },"
+],
+[
+20,
+"    /// A policy's matcher, behaviour or permission does not compile."
+],
+[
+21,
+"    #[error(\"policy {policy}: {problem}\")]"
+],
+[
+22,
+"    Policy {"
+],
+[
+23,
+"        /// The policy."
+],
+[
+24,
+"        policy: RuleId,"
+],
+[
+25,
+"        /// What does not compile."
+],
+[
+26,
+"        problem: Problem,"
+],
+[
+27,
+"    },"
+],
+[
+28,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-guard/src/error.rs",
+"line": 32,
+"name": "Problem",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, thiserror::Error)]"
+],
+"body": [
+[
+32,
+"pub enum Problem {"
+],
+[
+33,
+"    /// A glob does not compile (it never silently matches nothing)."
+],
+[
+34,
+"    #[error(\"{at}: {source}\")]"
+],
+[
+35,
+"    Glob {"
+],
+[
+36,
+"        /// Where."
+],
+[
+37,
+"        at: String,"
+],
+[
+38,
+"        /// Why."
+],
+[
+39,
+"        source: GlobError,"
+],
+[
+40,
+"    },"
+],
+[
+41,
+"    /// A permission rule is not `Tool` or `Tool(specifier)`."
+],
+[
+42,
+"    #[error(\"{at}: {rule:?} is not a permission rule (`Tool` or `Tool(specifier)`)\")]"
+],
+[
+43,
+"    Permission {"
+],
+[
+44,
+"        /// Where."
+],
+[
+45,
+"        at: String,"
+],
+[
+46,
+"        /// The rule as written."
+],
+[
+47,
+"        rule: String,"
+],
+[
+48,
+"    },"
+],
+[
+49,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-launcher/src/download.rs",
+"line": 22,
+"name": "DownloadError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, thiserror::Error)]"
+],
+"body": [
+[
+22,
+"pub enum DownloadError {"
+],
+[
+23,
+"    /// The version handed to the detached download is not exact."
+],
+[
+24,
+"    #[error(\"{0}\")]"
+],
+[
+25,
+"    Version(#[from] IdError),"
+],
+[
+26,
+"    /// Forge publishes no release for this platform (spec 12.4)."
+],
+[
+27,
+"    #[error(\"Forge publishes no release for this platform\")]"
+],
+[
+28,
+"    NoPlatform,"
+],
+[
+29,
+"    /// `SHA256SUMS` could not be downloaded."
+],
+[
+30,
+"    #[error(\"cannot download Forge {version}'s SHA256SUMS: {source}\")]"
+],
+[
+31,
+"    Sums {"
+],
+[
+32,
+"        /// The release."
+],
+[
+33,
+"        version: ReleaseVersion,"
+],
+[
+34,
+"        /// Why."
+],
+[
+35,
+"        #[source]"
+],
+[
+36,
+"        source: HttpError,"
+],
+[
+37,
+"    },"
+],
+[
+38,
+"    /// `SHA256SUMS` has no line for this platform's archive."
+],
+[
+39,
+"    #[error(\"Forge {version}'s SHA256SUMS lists no {asset}\")]"
+],
+[
+40,
+"    NotListed {"
+],
+[
+41,
+"        /// The release."
+],
+[
+42,
+"        version: ReleaseVersion,"
+],
+[
+43,
+"        /// The archive."
+],
+[
+44,
+"        asset: String,"
+],
+[
+45,
+"    },"
+],
+[
+46,
+"    /// The archive could not be downloaded, does not match its line, or could not be unpacked."
+],
+[
+47,
+"    #[error(\"cannot install {asset}: {source}\")]"
+],
+[
+48,
+"    Archive {"
+],
+[
+49,
+"        /// The archive."
+],
+[
+50,
+"        asset: String,"
+],
+[
+51,
+"        /// Why (a checksum mismatch included)."
+],
+[
+52,
+"        #[source]"
+],
+[
+53,
+"        source: FetchError,"
+],
+[
+54,
+"    },"
+],
+[
+55,
+"    /// A file of the cache could not be written, locked or renamed."
+],
+[
+56,
+"    #[error(\"cannot write {}: {source}\", path.display())]"
+],
+[
+57,
+"    Io {"
+],
+[
+58,
+"        /// The file."
+],
+[
+59,
+"        path: PathBuf,"
+],
+[
+60,
+"        /// Why."
+],
+[
+61,
+"        #[source]"
+],
+[
+62,
+"        source: io::Error,"
+],
+[
+63,
+"    },"
+],
+[
+64,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-launcher/src/lib.rs",
+"line": 128,
+"name": "Refusal",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]"
+],
+"body": [
+[
+128,
+"pub enum Refusal {"
+],
+[
+129,
+"    /// `forge apply --upgrade` with an installed version older than the pin (spec 12.40)."
+],
+[
+130,
+"    #[error("
+],
+[
+131,
+"        \"this project pins Forge {pinned}, newer than the installed {installed}; update Forge first (forge self update)\""
+],
+[
+132,
+"    )]"
+],
+[
+133,
+"    PinNewerThanInstalled {"
+],
+[
+134,
+"        /// The pinned version."
+],
+[
+135,
+"        pinned: ReleaseVersion,"
+],
+[
+136,
+"        /// The running (installed) version."
+],
+[
+137,
+"        installed: &'static str,"
+],
+[
+138,
+"    },"
+],
+[
+139,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-launcher/src/note.rs",
+"line": 57,
+"name": "NoDownload",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, thiserror::Error)]"
+],
+"body": [
+[
+57,
+"pub enum NoDownload {"
+],
+[
+58,
+"    /// `FORGE_NO_DOWNLOAD` is set (spec 12.34)."
+],
+[
+59,
+"    #[error(\"downloads are turned off\")]"
+],
+[
+60,
+"    TurnedOff,"
+],
+[
+61,
+"    /// This command never downloads (spec 12.25)."
+],
+[
+62,
+"    #[error(\"only `forge apply` and the session start download it\")]"
+],
+[
+63,
+"    NotThisCommand,"
+],
+[
+64,
+"    /// The download failed."
+],
+[
+65,
+"    #[error(\"{0}\")]"
+],
+[
+66,
+"    Failed(#[from] DownloadError),"
+],
+[
+67,
+"    /// This executable's path, needed to start the detached download, is unknown."
+],
+[
+68,
+"    #[error(\"cannot find this executable\")]"
+],
+[
+69,
+"    NoExecutable,"
+],
+[
+70,
+"    /// The detached download could not be started."
+],
+[
+71,
+"    #[error(\"cannot start the background download: {0}\")]"
+],
+[
+72,
+"    NotStarted(ProcError),"
+],
+[
+73,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-launcher/src/pin.rs",
+"line": 20,
+"name": "LockError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, thiserror::Error)]"
+],
+"body": [
+[
+20,
+"pub enum LockError {"
+],
+[
+21,
+"    /// The file cannot be read."
+],
+[
+22,
+"    #[error(\"cannot read {}: {source}\", path.display())]"
+],
+[
+23,
+"    Io {"
+],
+[
+24,
+"        /// The lock."
+],
+[
+25,
+"        path: PathBuf,"
+],
+[
+26,
+"        /// Why."
+],
+[
+27,
+"        #[source]"
+],
+[
+28,
+"        source: io::Error,"
+],
+[
+29,
+"    },"
+],
+[
+30,
+"    /// The first key is not `forge = \"<version>\"`."
+],
+[
+31,
+"    #[error(\"{}: line {line}: the first key must be forge = \\\"<version>\\\"\", path.display())]"
+],
+[
+32,
+"    NoPin {"
+],
+[
+33,
+"        /// The lock."
+],
+[
+34,
+"        path: PathBuf,"
+],
+[
+35,
+"        /// The 1-based line of the offending text (one past the end when the file has no key)."
+],
+[
+36,
+"        line: usize,"
+],
+[
+37,
+"    },"
+],
+[
+38,
+"    /// `forge` holds a version that is not exact."
+],
+[
+39,
+"    #[error(\"{}: forge = {source}\", path.display())]"
+],
+[
+40,
+"    NotExact {"
+],
+[
+41,
+"        /// The lock."
+],
+[
+42,
+"        path: PathBuf,"
+],
+[
+43,
+"        /// The value."
+],
+[
+44,
+"        #[source]"
+],
+[
+45,
+"        source: IdError,"
+],
+[
+46,
+"    },"
+],
+[
+47,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-model/src/error.rs",
+"line": 7,
+"name": "FactsError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]"
+],
+"body": [
+[
+7,
+"pub enum FactsError {"
+],
+[
+8,
+"    /// A manifest of a `strict` dependency source does not parse at the root unit (03.28), or a workspace"
+],
+[
+9,
+"    /// declaration names a glob that does not compile."
+],
+[
+10,
+"    #[error(\"{file}: {message}\")]"
+],
+[
+11,
+"    Manifest {"
+],
+[
+12,
+"        /// The repository path of the file."
+],
+[
+13,
+"        file: String,"
+],
+[
+14,
+"        /// Why."
+],
+[
+15,
+"        message: String,"
+],
+[
+16,
+"    },"
+],
+[
+17,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-model/src/error.rs",
+"line": 21,
+"name": "DecisionError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]"
+],
+"body": [
+[
+21,
+"pub enum DecisionError {"
+],
+[
+22,
+"    /// A setup's own entry decides it `personal` (07.19): setups bind the project or nobody."
+],
+[
+23,
+"    #[error(\"forge.yaml: /decisions/{0}: a setup is decided project or off, never personal\")]"
+],
+[
+24,
+"    PersonalSetup(SetupId),"
+],
+[
+25,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-model/src/ports.rs",
+"line": 235,
+"name": "CodeFailure",
+"kind": "struct",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]",
+"#[error(\"{message}\")]"
+],
+"body": [
+[
+235,
+"pub struct CodeFailure {"
+],
+[
+236,
+"    /// Why."
+],
+[
+237,
+"    pub message: String,"
+],
+[
+238,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-packs/src/ids.rs",
+"line": 45,
+"name": "NameError",
+"kind": "struct",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]",
+"#[error(\"invalid {kind} {value:?}: {}\", if *.dotted { \"each '.'-separated part must match [a-z][a-z0-9-]*\" } else { \"it must match [a-z][a-z0-9-]*\" })]"
+],
+"body": [
+[
+45,
+"pub struct NameError {"
+],
+[
+46,
+"    /// What the string was meant to be."
+],
+[
+47,
+"    pub kind: NameKind,"
+],
+[
+48,
+"    /// The refused string."
+],
+[
+49,
+"    pub value: String,"
+],
+[
+50,
+"    /// Whether the name may hold `.`-separated parts."
+],
+[
+51,
+"    pub dotted: bool,"
+],
+[
+52,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-sdk/src/ecosystem.rs",
+"line": 51,
+"name": "Unreadable",
+"kind": "struct",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]",
+"#[error(\"the lock does not parse: {0}\")]"
+],
+"body": [
+[
+51,
+"pub struct Unreadable(pub String);"
+]
+]
+},
+{
+"file": "crates/forge-sdk/src/ecosystem.rs",
+"line": 144,
+"name": "NotIsolated",
+"kind": "struct",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]",
+"#[error(\"{0}\")]"
+],
+"body": [
+[
+144,
+"pub struct NotIsolated(pub String);"
+]
+]
+},
+{
+"file": "crates/forge-sdk/src/ecosystem.rs",
+"line": 200,
+"name": "Unwritable",
+"kind": "struct",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]",
+"#[error(\"cannot declare the test's packages: {0}\")]"
+],
+"body": [
+[
+200,
+"pub struct Unwritable(pub String);"
+]
+]
+},
+{
+"file": "crates/forge-sdk/src/error.rs",
+"line": 22,
+"name": "SdkError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, thiserror::Error)]"
+],
+"body": [
+[
+22,
+"pub enum SdkError {"
+],
+[
+23,
+"    /// The code asked for a role, fact, data or tool its code entry does not declare (spec 08.57)."
+],
+[
+24,
+"    #[error(\"asks for the {slot} {name}, which its code entry does not declare\")]"
+],
+[
+25,
+"    Undeclared {"
+],
+[
+26,
+"        /// What was asked for."
+],
+[
+27,
+"        slot: Slot,"
+],
+[
+28,
+"        /// Its name."
+],
+[
+29,
+"        name: String,"
+],
+[
+30,
+"    },"
+],
+[
+31,
+"    /// Declared data that does not have the shape the code reads."
+],
+[
+32,
+"    #[error(\"the data {name} does not have the shape its code reads: {message}\")]"
+],
+[
+33,
+"    DataShape {"
+],
+[
+34,
+"        /// The data name."
+],
+[
+35,
+"        name: String,"
+],
+[
+36,
+"        /// Why."
+],
+[
+37,
+"        message: String,"
+],
+[
+38,
+"    },"
+],
+[
+39,
+"    /// A path that leaves the directory a [`crate::files::FileView`] reads."
+],
+[
+40,
+"    #[error(\"{0:?} is outside the directory read\")]"
+],
+[
+41,
+"    Escapes(String),"
+],
+[
+42,
+"    /// A file or directory that could not be read."
+],
+[
+43,
+"    #[error(\"could not read {}: {source}\", .path.display())]"
+],
+[
+44,
+"    Io {"
+],
+[
+45,
+"        /// The path."
+],
+[
+46,
+"        path: PathBuf,"
+],
+[
+47,
+"        /// The error."
+],
+[
+48,
+"        source: std::io::Error,"
+],
+[
+49,
+"    },"
+],
+[
+50,
+"    /// A request or response that is not the contract's JSON."
+],
+[
+51,
+"    #[error(\"not a valid {what}: {source}\")]"
+],
+[
+52,
+"    Json {"
+],
+[
+53,
+"        /// What was read or written."
+],
+[
+54,
+"        what: &'static str,"
+],
+[
+55,
+"        /// The error."
+],
+[
+56,
+"        source: serde_json::Error,"
+],
+[
+57,
+"    },"
+],
+[
+58,
+"    /// A glob pack code wrote that does not compile."
+],
+[
+59,
+"    #[error(transparent)]"
+],
+[
+60,
+"    Glob(forge_core::glob::GlobError),"
+],
+[
+61,
+"    /// A tool the request gives as unavailable."
+],
+[
+62,
+"    #[error(\"the tool {tool} is unavailable: {why}\")]"
+],
+[
+63,
+"    ToolUnavailable {"
+],
+[
+64,
+"        /// The tool."
+],
+[
+65,
+"        tool: String,"
+],
+[
+66,
+"        /// Why."
+],
+[
+67,
+"        why: String,"
+],
+[
+68,
+"    },"
+],
+[
+69,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-sdk/src/registry.rs",
+"line": 94,
+"name": "RegistryIssue",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]"
+],
+"body": [
+[
+94,
+"pub enum RegistryIssue {"
+],
+[
+95,
+"    /// Two functions registered under one kind and name."
+],
+[
+96,
+"    #[error(\"the {kind} code {name} is registered twice\")]"
+],
+[
+97,
+"    Duplicate {"
+],
+[
+98,
+"        /// The kind."
+],
+[
+99,
+"        kind: CodeKind,"
+],
+[
+100,
+"        /// The name."
+],
+[
+101,
+"        name: String,"
+],
+[
+102,
+"    },"
+],
+[
+103,
+"    /// Two schemas registered for one data name."
+],
+[
+104,
+"    #[error(\"the data {name} is given two different schemas\")]"
+],
+[
+105,
+"    DataConflict {"
+],
+[
+106,
+"        /// The data name."
+],
+[
+107,
+"        name: String,"
+],
+[
+108,
+"    },"
+],
+[
+109,
+"    /// A registered function no bundled pack's `code:` binds."
+],
+[
+110,
+"    #[error(\"the {kind} code {name} is registered but no pack binds it\")]"
+],
+[
+111,
+"    Unbound {"
+],
+[
+112,
+"        /// The kind."
+],
+[
+113,
+"        kind: CodeKind,"
+],
+[
+114,
+"        /// The name."
+],
+[
+115,
+"        name: String,"
+],
+[
+116,
+"    },"
+],
+[
+117,
+"    /// A code entry with no registered function (the loader refuses it too, 02.40)."
+],
+[
+118,
+"    #[error(\"pack {pack} binds the {kind} code {name}, which is not registered\")]"
+],
+[
+119,
+"    Missing {"
+],
+[
+120,
+"        /// The binding pack."
+],
+[
+121,
+"        pack: String,"
+],
+[
+122,
+"        /// The kind."
+],
+[
+123,
+"        kind: CodeKind,"
+],
+[
+124,
+"        /// The name."
+],
+[
+125,
+"        name: String,"
+],
+[
+126,
+"    },"
+],
+[
+127,
+"    /// A code entry declaring data no registered code gives a schema for."
+],
+[
+128,
+"    #[error(\"the {kind} code {code} reads the data {data}, which no registered code gives a schema for\")]"
+],
+[
+129,
+"    DataWithoutSchema {"
+],
+[
+130,
+"        /// The kind."
+],
+[
+131,
+"        kind: CodeKind,"
+],
+[
+132,
+"        /// The code's name."
+],
+[
+133,
+"        code: String,"
+],
+[
+134,
+"        /// The data name."
+],
+[
+135,
+"        data: String,"
+],
+[
+136,
+"    },"
+],
+[
+137,
+"    /// A function that reads data its code entry does not declare (02.45, resolution 105): the request would not"
+],
+[
+138,
+"    /// hold it."
+],
+[
+139,
+"    #[error(\"the {kind} code {code} reads the data {data}, which its code entry does not declare\")]"
+],
+[
+140,
+"    DataUndeclared {"
+],
+[
+141,
+"        /// The kind."
+],
+[
+142,
+"        kind: CodeKind,"
+],
+[
+143,
+"        /// The code's name."
+],
+[
+144,
+"        code: String,"
+],
+[
+145,
+"        /// The data name."
+],
+[
+146,
+"        data: String,"
+],
+[
+147,
+"    },"
+],
+[
+148,
+"    /// A reference whose function is not registered (a Catalog loaded with another inventory)."
+],
+[
+149,
+"    #[error(\"the {kind} code {name} is not registered\")]"
+],
+[
+150,
+"    NotRegistered {"
+],
+[
+151,
+"        /// The kind."
+],
+[
+152,
+"        kind: CodeKind,"
+],
+[
+153,
+"        /// The name."
+],
+[
+154,
+"        name: String,"
+],
+[
+155,
+"    },"
+],
+[
+156,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-sdk/src/types.rs",
+"line": 286,
+"name": "ServerError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]"
+],
+"body": [
+[
+286,
+"pub enum ServerError {"
+],
+[
+287,
+"    /// The server is still loading the project (06.132)."
+],
+[
+288,
+"    #[error(\"still loading\")]"
+],
+[
+289,
+"    Loading,"
+],
+[
+290,
+"    /// The server failed."
+],
+[
+291,
+"    #[error(\"{0}\")]"
+],
+[
+292,
+"    Failed(String),"
+],
+[
+293,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-services/src/error.rs",
+"line": 11,
+"name": "ServiceError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, thiserror::Error)]"
+],
+"body": [
+[
+11,
+"pub enum ServiceError {"
+],
+[
+12,
+"    /// Servers are switched off (`FORGE_SERVERS=off`, 06.119)."
+],
+[
+13,
+"    #[error(\"servers are switched off (FORGE_SERVERS=off)\")]"
+],
+[
+14,
+"    Disabled,"
+],
+[
+15,
+"    /// The server gave up after too many restarts (06.118)."
+],
+[
+16,
+"    #[error(\"{label} stopped too often and is not started again: {why}\")]"
+],
+[
+17,
+"    GaveUp {"
+],
+[
+18,
+"        /// The server."
+],
+[
+19,
+"        label: String,"
+],
+[
+20,
+"        /// Why it stopped the last time."
+],
+[
+21,
+"        why: String,"
+],
+[
+22,
+"    },"
+],
+[
+23,
+"    /// The server failed to start recently; it is tried again after the retry wait."
+],
+[
+24,
+"    #[error(\"{label} did not start: {why}\")]"
+],
+[
+25,
+"    Failed {"
+],
+[
+26,
+"        /// The server."
+],
+[
+27,
+"        label: String,"
+],
+[
+28,
+"        /// Why."
+],
+[
+29,
+"        why: String,"
+],
+[
+30,
+"    },"
+],
+[
+31,
+"    /// Another server already answers on the socket (06.116)."
+],
+[
+32,
+"    #[error(\"a server already answers on {0}\")]"
+],
+[
+33,
+"    AlreadyServing(PathBuf),"
+],
+[
+34,
+"    /// The socket could not be bound."
+],
+[
+35,
+"    #[error(\"cannot bind {path}: {why}\")]"
+],
+[
+36,
+"    Bind {"
+],
+[
+37,
+"        /// The socket."
+],
+[
+38,
+"        path: PathBuf,"
+],
+[
+39,
+"        /// Why."
+],
+[
+40,
+"        why: String,"
+],
+[
+41,
+"    },"
+],
+[
+42,
+"    /// Another starter holds the start lock for longer than the start wait (06.115)."
+],
+[
+43,
+"    #[error(\"another process is still starting {0}\")]"
+],
+[
+44,
+"    Locked(String),"
+],
+[
+45,
+"    /// The server did not pass its ready check within the start wait."
+],
+[
+46,
+"    #[error(\"{label} was not ready within {secs} s; see {log}\")]"
+],
+[
+47,
+"    NotReady {"
+],
+[
+48,
+"        /// The server."
+],
+[
+49,
+"        label: String,"
+],
+[
+50,
+"        /// The wait."
+],
+[
+51,
+"        secs: u64,"
+],
+[
+52,
+"        /// Its log."
+],
+[
+53,
+"        log: PathBuf,"
+],
+[
+54,
+"    },"
+],
+[
+55,
+"    /// A process could not be run."
+],
+[
+56,
+"    #[error(transparent)]"
+],
+[
+57,
+"    Proc(#[from] ProcError),"
+],
+[
+58,
+"    /// The repository root could not be read."
+],
+[
+59,
+"    #[error(\"{root}: {why}\")]"
+],
+[
+60,
+"    Repository {"
+],
+[
+61,
+"        /// The root."
+],
+[
+62,
+"        root: PathBuf,"
+],
+[
+63,
+"        /// Why."
+],
+[
+64,
+"        why: String,"
+],
+[
+65,
+"    },"
+],
+[
+66,
+"    /// A name that cannot be a file name."
+],
+[
+67,
+"    #[error(\"{0}\")]"
+],
+[
+68,
+"    Name(String),"
+],
+[
+69,
+"    /// No bundled tool serves what was asked (`forge serve lsp <language>`, `forge serve mcp <server>`)."
+],
+[
+70,
+"    #[error(\"no bundled tool serves {0}\")]"
+],
+[
+71,
+"    Unknown(String),"
+],
+[
+72,
+"    /// A server's executable is not available (06.120, 06.123): the note to give."
+],
+[
+73,
+"    #[error(\"{0}\")]"
+],
+[
+74,
+"    Unavailable(String),"
+],
+[
+75,
+"    /// A file of the server's state could not be read or written."
+],
+[
+76,
+"    #[error(\"{path}: {why}\")]"
+],
+[
+77,
+"    State {"
+],
+[
+78,
+"        /// The file."
+],
+[
+79,
+"        path: PathBuf,"
+],
+[
+80,
+"        /// Why."
+],
+[
+81,
+"        why: String,"
+],
+[
+82,
+"    },"
+],
+[
+83,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-services/src/error.rs",
+"line": 102,
+"name": "CallError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]"
+],
+"body": [
+[
+102,
+"pub enum CallError {"
+],
+[
+103,
+"    /// Nothing answers on the socket."
+],
+[
+104,
+"    #[error(\"not running: {0}\")]"
+],
+[
+105,
+"    NotRunning(String),"
+],
+[
+106,
+"    /// No answer within the wait."
+],
+[
+107,
+"    #[error(\"no answer in time\")]"
+],
+[
+108,
+"    Timeout,"
+],
+[
+109,
+"    /// The server closed the connection without answering."
+],
+[
+110,
+"    #[error(\"the server closed the connection\")]"
+],
+[
+111,
+"    Closed,"
+],
+[
+112,
+"    /// The answer is not what the protocol says."
+],
+[
+113,
+"    #[error(\"unreadable answer: {0}\")]"
+],
+[
+114,
+"    Unreadable(String),"
+],
+[
+115,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-services/src/types/client.rs",
+"line": 22,
+"name": "TypesError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]"
+],
+"body": [
+[
+22,
+"pub enum TypesError {"
+],
+[
+23,
+"    /// No service answers on the unit's socket."
+],
+[
+24,
+"    #[error(\"the type service is not running: {0}\")]"
+],
+[
+25,
+"    NotRunning(String),"
+],
+[
+26,
+"    /// No answer in time."
+],
+[
+27,
+"    #[error(\"the type service gave no answer in time\")]"
+],
+[
+28,
+"    Timeout,"
+],
+[
+29,
+"    /// No answer in time while the language is still loading (06.132)."
+],
+[
+30,
+"    #[error(\"the type service is still loading the project\")]"
+],
+[
+31,
+"    Loading,"
+],
+[
+32,
+"    /// The language's server failed or did not start."
+],
+[
+33,
+"    #[error(\"{0}\")]"
+],
+[
+34,
+"    Failed(String),"
+],
+[
+35,
+"    /// The service is not configured for the language."
+],
+[
+36,
+"    #[error(\"{0}\")]"
+],
+[
+37,
+"    UnknownLanguage(String),"
+],
+[
+38,
+"    /// The service is stopping."
+],
+[
+39,
+"    #[error(\"the type service is stopping\")]"
+],
+[
+40,
+"    Stopping,"
+],
+[
+41,
+"    /// The request or the answer could not be read."
+],
+[
+42,
+"    #[error(\"{0}\")]"
+],
+[
+43,
+"    Unreadable(String),"
+],
+[
+44,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-services/src/types/config.rs",
+"line": 110,
+"name": "PrepareError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, thiserror::Error)]"
+],
+"body": [
+[
+110,
+"pub enum PrepareError {"
+],
+[
+111,
+"    /// A tool's `serve.types` names code the registry does not have (a build defect)."
+],
+[
+112,
+"    #[error(\"{tool}: {why}\")]"
+],
+[
+113,
+"    Code {"
+],
+[
+114,
+"        /// The tool."
+],
+[
+115,
+"        tool: ToolId,"
+],
+[
+116,
+"        /// Why."
+],
+[
+117,
+"        why: String,"
+],
+[
+118,
+"    },"
+],
+[
+119,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-tools/src/config/dialect.rs",
+"line": 50,
+"name": "DialectError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]"
+],
+"body": [
+[
+50,
+"pub enum DialectError {"
+],
+[
+51,
+"    /// The text does not parse."
+],
+[
+52,
+"    #[error(\"it does not parse: {0}\")]"
+],
+[
+53,
+"    Parse(String),"
+],
+[
+54,
+"    /// Forge cannot edit it structurally (a computed value, an unexpected shape); the reason says what to do."
+],
+[
+55,
+"    #[error(\"{0}\")]"
+],
+[
+56,
+"    Manual(String),"
+],
+[
+57,
+"    /// A value has no form in this format (a null in TOML)."
+],
+[
+58,
+"    #[error(\"cannot write {0} in this format\")]"
+],
+[
+59,
+"    Unwritable(String),"
+],
+[
+60,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-tools/src/config/mod.rs",
+"line": 236,
+"name": "RenderError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]"
+],
+"body": [
+[
+236,
+"pub enum RenderError {"
+],
+[
+237,
+"    /// The tool has no `config` (or no dialect)."
+],
+[
+238,
+"    #[error(\"{0} has no config dialect\")]"
+],
+[
+239,
+"    NoDialect(ToolId),"
+],
+[
+240,
+"    /// The tool's file says no place for a code (no `audit.effective.at` pattern matches it, 06.145)."
+],
+[
+241,
+"    #[error(\"{tool}: the tool file says no place to switch {code} on\")]"
+],
+[
+242,
+"    NoCodePlace {"
+],
+[
+243,
+"        /// The tool."
+],
+[
+244,
+"        tool: ToolId,"
+],
+[
+245,
+"        /// The code."
+],
+[
+246,
+"        code: String,"
+],
+[
+247,
+"    },"
+],
+[
+248,
+"    /// A code has options, and the tool file says no place for them (no `options` on the `audit.effective.at` entry placing it, 06.146)."
+],
+[
+249,
+"    #[error(\"{tool}: the tool file says no place for {code}'s options\")]"
+],
+[
+250,
+"    NoOptionsPlace {"
+],
+[
+251,
+"        /// The tool."
+],
+[
+252,
+"        tool: ToolId,"
+],
+[
+253,
+"        /// The code."
+],
+[
+254,
+"        code: String,"
+],
+[
+255,
+"    },"
+],
+[
+256,
+"    /// A place goes through a value that is neither a map nor a list (06.145)."
+],
+[
+257,
+"    #[error(\"{tool}: {pointer} goes through a value that holds no keys\")]"
+],
+[
+258,
+"    Unplaceable {"
+],
+[
+259,
+"        /// The tool."
+],
+[
+260,
+"        tool: ToolId,"
+],
+[
+261,
+"        /// The pointer."
+],
+[
+262,
+"        pointer: String,"
+],
+[
+263,
+"    },"
+],
+[
+264,
+"    /// The dialect failed."
+],
+[
+265,
+"    #[error(transparent)]"
+],
+[
+266,
+"    Dialect(#[from] DialectError),"
+],
+[
+267,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-tools/src/ops.rs",
+"line": 182,
+"name": "UsageError",
+"kind": "struct",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]",
+"#[error(\"skipped: {tool} {version} rejected the command ({words}): {line}\")]"
+],
+"body": [
+[
+182,
+"pub struct UsageError {"
+],
+[
+183,
+"    /// The tool."
+],
+[
+184,
+"    pub tool: ToolId,"
+],
+[
+185,
+"    /// Its version."
+],
+[
+186,
+"    pub version: Version,"
+],
+[
+187,
+"    /// The command, as `<tool> <words>`."
+],
+[
+188,
+"    pub words: String,"
+],
+[
+189,
+"    /// The line that matched `usage.pattern`."
+],
+[
+190,
+"    pub line: String,"
+],
+[
+191,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-tools/src/provision.rs",
+"line": 116,
+"name": "ProvisionError",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, thiserror::Error)]"
+],
+"body": [
+[
+116,
+"pub enum ProvisionError {"
+],
+[
+117,
+"    /// No asset for this platform (or Forge publishes nothing for it)."
+],
+[
+118,
+"    #[error(\"{}\", no_platform(tool, version, &platform_name(*platform)))]"
+],
+[
+119,
+"    NoPlatform {"
+],
+[
+120,
+"        /// The tool."
+],
+[
+121,
+"        tool: ToolId,"
+],
+[
+122,
+"        /// Its pin."
+],
+[
+123,
+"        version: ReleaseVersion,"
+],
+[
+124,
+"        /// The machine, when Forge knows it."
+],
+[
+125,
+"        platform: Option<Platform>,"
+],
+[
+126,
+"    },"
+],
+[
+127,
+"    /// The policy forbids downloading."
+],
+[
+128,
+"    #[error(\"Forge's {tool} {version} is not installed and downloads are off here\")]"
+],
+[
+129,
+"    Offline {"
+],
+[
+130,
+"        /// The tool."
+],
+[
+131,
+"        tool: ToolId,"
+],
+[
+132,
+"        /// Its pin."
+],
+[
+133,
+"        version: ReleaseVersion,"
+],
+[
+134,
+"        /// Why."
+],
+[
+135,
+"        why: Offline,"
+],
+[
+136,
+"    },"
+],
+[
+137,
+"    /// The download failed (network, registry)."
+],
+[
+138,
+"    #[error(\"could not download {tool} {version} ({url}): {source}\")]"
+],
+[
+139,
+"    Download {"
+],
+[
+140,
+"        /// The tool."
+],
+[
+141,
+"        tool: ToolId,"
+],
+[
+142,
+"        /// Its pin."
+],
+[
+143,
+"        version: ReleaseVersion,"
+],
+[
+144,
+"        /// The URL."
+],
+[
+145,
+"        url: String,"
+],
+[
+146,
+"        /// Why."
+],
+[
+147,
+"        #[source]"
+],
+[
+148,
+"        source: HttpError,"
+],
+[
+149,
+"    },"
+],
+[
+150,
+"    /// The asset's sha256 is not the pin's (06.87)."
+],
+[
+151,
+"    #[error("
+],
+[
+152,
+"        \"The downloaded {tool} {version} ({url}) does not match its pinned sha256 {want} (got {got}), so it was not installed\""
+],
+[
+153,
+"    )]"
+],
+[
+154,
+"    Checksum {"
+],
+[
+155,
+"        /// The tool."
+],
+[
+156,
+"        tool: ToolId,"
+],
+[
+157,
+"        /// Its pin."
+],
+[
+158,
+"        version: ReleaseVersion,"
+],
+[
+159,
+"        /// The URL."
+],
+[
+160,
+"        url: String,"
+],
+[
+161,
+"        /// The pinned sha256."
+],
+[
+162,
+"        want: Sha256Hex,"
+],
+[
+163,
+"        /// The downloaded sha256."
+],
+[
+164,
+"        got: Sha256Hex,"
+],
+[
+165,
+"    },"
+],
+[
+166,
+"    /// The verified asset does not hold the pin's files."
+],
+[
+167,
+"    #[error(\"could not unpack {tool} {version}: {source}\")]"
+],
+[
+168,
+"    Extract {"
+],
+[
+169,
+"        /// The tool."
+],
+[
+170,
+"        tool: ToolId,"
+],
+[
+171,
+"        /// Its pin."
+],
+[
+172,
+"        version: ReleaseVersion,"
+],
+[
+173,
+"        /// Why."
+],
+[
+174,
+"        #[source]"
+],
+[
+175,
+"        source: ArchiveError,"
+],
+[
+176,
+"    },"
+],
+[
+177,
+"    /// No pinned tool installs the package's ecosystem."
+],
+[
+178,
+"    #[error(\"{tool} {version} needs an installer of {ecosystem} packages, and Forge pins none\")]"
+],
+[
+179,
+"    NoInstaller {"
+],
+[
+180,
+"        /// The tool."
+],
+[
+181,
+"        tool: ToolId,"
+],
+[
+182,
+"        /// Its pin."
+],
+[
+183,
+"        version: ReleaseVersion,"
+],
+[
+184,
+"        /// The ecosystem."
+],
+[
+185,
+"        ecosystem: String,"
+],
+[
+186,
+"    },"
+],
+[
+187,
+"    /// The installer failed."
+],
+[
+188,
+"    #[error(\"{by} could not install {tool} {version} ({why})\")]"
+],
+[
+189,
+"    Installer {"
+],
+[
+190,
+"        /// The installer."
+],
+[
+191,
+"        by: ToolId,"
+],
+[
+192,
+"        /// The tool."
+],
+[
+193,
+"        tool: ToolId,"
+],
+[
+194,
+"        /// Its pin."
+],
+[
+195,
+"        version: ReleaseVersion,"
+],
+[
+196,
+"        /// The installer's last line, or the reason it could not run."
+],
+[
+197,
+"        why: String,"
+],
+[
+198,
+"    },"
+],
+[
+199,
+"    /// The install left no executable (06.92)."
+],
+[
+200,
+"    #[error(\"{by} installed {package} {version} but it has no {binary} executable\")]"
+],
+[
+201,
+"    NoExecutable {"
+],
+[
+202,
+"        /// The installer."
+],
+[
+203,
+"        by: ToolId,"
+],
+[
+204,
+"        /// The package."
+],
+[
+205,
+"        package: String,"
+],
+[
+206,
+"        /// Its pin."
+],
+[
+207,
+"        version: ReleaseVersion,"
+],
+[
+208,
+"        /// The executable."
+],
+[
+209,
+"        binary: String,"
+],
+[
+210,
+"    },"
+],
+[
+211,
+"    /// A repackaged binary is not the upstream one (06.90)."
+],
+[
+212,
+"    #[error("
+],
+[
+213,
+"        \"The {tool} {version} binary {by} installed does not match the upstream sha256 {want} (got {got}), so it was removed\""
+],
+[
+214,
+"    )]"
+],
+[
+215,
+"    Repackaged {"
+],
+[
+216,
+"        /// The installer."
+],
+[
+217,
+"        by: ToolId,"
+],
+[
+218,
+"        /// The tool."
+],
+[
+219,
+"        tool: ToolId,"
+],
+[
+220,
+"        /// Its pin."
+],
+[
+221,
+"        version: ReleaseVersion,"
+],
+[
+222,
+"        /// The upstream sha256."
+],
+[
+223,
+"        want: Sha256Hex,"
+],
+[
+224,
+"        /// The installed binary's."
+],
+[
+225,
+"        got: Sha256Hex,"
+],
+[
+226,
+"    },"
+],
+[
+227,
+"    /// The cache cannot be written."
+],
+[
+228,
+"    #[error(\"could not install {tool} {version} into Forge's cache: {what} ({source})\")]"
+],
+[
+229,
+"    Cache {"
+],
+[
+230,
+"        /// The tool."
+],
+[
+231,
+"        tool: ToolId,"
+],
+[
+232,
+"        /// Its pin."
+],
+[
+233,
+"        version: ReleaseVersion,"
+],
+[
+234,
+"        /// What failed."
+],
+[
+235,
+"        what: String,"
+],
+[
+236,
+"        /// Why."
+],
+[
+237,
+"        #[source]"
+],
+[
+238,
+"        source: io::Error,"
+],
+[
+239,
+"    },"
+],
+[
+240,
+"    /// The last install failed, and this invocation does not retry (06.94)."
+],
+[
+241,
+"    #[error(\"{}\", .0.text)]"
+],
+[
+242,
+"    Remembered(InstallFailure),"
+],
+[
+243,
+"}"
+]
+]
+},
+{
+"file": "crates/forge-tools/src/runner.rs",
+"line": 51,
+"name": "RunFailure",
+"kind": "enum",
+"vis": "pub",
+"attrs": [
+"#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]"
+],
+"body": [
+[
+51,
+"pub enum RunFailure {"
+],
+[
+52,
+"    /// The program could not be started."
+],
+[
+53,
+"    #[error(\"skipped: {tool} could not run: {error}\")]"
+],
+[
+54,
+"    CouldNotStart {"
+],
+[
+55,
+"        /// The tool."
+],
+[
+56,
+"        tool: ToolId,"
+],
+[
+57,
+"        /// Why."
+],
+[
+58,
+"        error: String,"
+],
+[
+59,
+"    },"
+],
+[
+60,
+"    /// A signal ended it."
+],
+[
+61,
+"    #[error(\"{tool} was killed by signal {signal}\")]"
+],
+[
+62,
+"    Killed {"
+],
+[
+63,
+"        /// The tool."
+],
+[
+64,
+"        tool: ToolId,"
+],
+[
+65,
+"        /// The signal."
+],
+[
+66,
+"        signal: i32,"
+],
+[
+67,
+"    },"
+],
+[
+68,
+"    /// It ran past its timeout."
+],
+[
+69,
+"    #[error(\"{tool} did not finish within {} s and was stopped\", after.as_secs())]"
+],
+[
+70,
+"    TimedOut {"
+],
+[
+71,
+"        /// The tool."
+],
+[
+72,
+"        tool: ToolId,"
+],
+[
+73,
+"        /// The timeout."
+],
+[
+74,
+"        after: Duration,"
+],
+[
+75,
+"    },"
+],
+[
+76,
+"}"
+]
+]
+}
+]

@@ -1,0 +1,489 @@
+#150 files that restart a unit's servers [servers,differ] o=crates/forge-model/src/roles
+  S: forge_model::roles
+  E: role pattern anchoring owned by forge-model (one `RolePattern::at(unit)`)
+   own forge-app/servers.rs:313 fn environment_files(&self, unit: &str) -> Globs {
+   own forge-core/relpath.rs:84 pub fn join(dir: &str, name: &str) -> String {
+#151 first alternative of the first key path [document,same] o=crates/forge-packs/src
+  S: forge-packs (key paths parsed at load into forge-core KeyPath; first_key a method of it, quoting honoured)
+  E: keys held as KeyPath in the model; no split('|') on a key text
+   own forge-check/exec/keys/ops.rs:35 fn first_key(&self) -> String {
+   cop forge-check/exec/keys.rs:234 if let Some(v) = a.keys.first().and_then(|k| self.setup.get(k.split('|').next().
+   cop forge-check/exec/keys/require.rs:114 let key = a.keys.first()?.split('|').next()?.to_owned();
+  A: \.first\(\)\.and_then\( 2/3 h4
+#152 first file matching a segment-glob path [servers,differ] o=crates/forge-core/src/glob
+  S: forge_core::glob
+  E: forge-core fn; CI pattern
+   cop forge-app/environments.rs:221 let Ok(glob) = Glob::new(path, Dialect { hidden: Hidden::Matched }) else { retur
+   cop forge-tools/launch.rs:141 let Ok(glob) = Glob::new(name, Dialect::FILES) else { continue };
+   own forge-tools/serve.rs:67 fn first_match(base: &Path, pattern: &str) -> Option<PathBuf> {
+  A: \bMatched\b 2/3 h4
+#153 fixed sleeps in tests [pack-dat,same] o=packs/python/pytest/rules/no-sleep.yaml
+  S: one rule per test kind pack (each owns its own test kind syntax), no cross-pack copy; no input reaches two of them
+  E: typescript/no-test-sleep scopes @ts-tests minus @e2e-tests, playwright/no-wait-for-timeout scopes @e2e-tests: 
+   own packs/python/pytest/rules/no-sleep.yaml:1 description: "A test does not sleep a fixed time (time.sleep, asyncio.sleep): th
+   own packs/typescript/playwright/rules/no-wait-for-timeout.yaml:1 description: No fixed waits (waitForTimeout). Wait for a condition with a web-fi
+   own packs/typescript/rules/no-test-sleep.yaml:1 description: "A test does not wait a fixed time (await new Promise((r) => setTim
+#154 forge check run with one more variable [test-har,differ] o=crates/forge-tests/src/tests/forge/s03_conditions/conditions
+  S: forge_tests::tests::forge::s03_conditions::conditions
+  E: Use checked_with
+   own forge-tests/tests/forge/s03_conditions/conditions.rs:203 fn checked_with(p: &Project, key: &str, value: &str) -> forge_tests::Run {
+   cop forge-tests/tests/forge/s03_conditions/facts.rs:156 let run = p.forge_cmd().args(["check", "--json"]).env("ACME_MODE", "1").run();
+#155 forge commands the agent may run [guard-co,differ] o=crates/forge-cli/src/cli
+  S: forge_cli::cli (one command table carrying 'agent may run'); forge-capabilities reads USE from it
+  E: agent-may-run as an attribute of the clap Command enum; AGENT_COMMANDS goes
+   cop forge-app/check.rs:53 const AGENT_COMMANDS: &[&str] = &["activate", "exec", "hook", "internal", "serve
+   cop forge-app/check.rs:56 pub fn agent_may_run<S: AsRef<str>>(words: &[S]) -> bool {
+   loc forge-app/exit.rs:90 RunByAgent,
+   cop forge-capabilities/deliver.rs:17 pub const USE: &str = "use";
+  A: \bAGENT_COMMANDS\b 2/5 h2
+#156* forge failure in a rule run [tool-run,differ] o=crates/forge-check/src/exec
+  S: forge_check::exec (one panic-to-Ended::Failed mapping wrapped around every job, concurrent or alone)
+  E: one catch_unwind wrapper in exec that every job goes through; steps.rs and code.rs call it
+   cop forge-check/run/steps.rs:133 std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| exec::run(exec, job))).
+   cop forge-check/exec/action/code.rs:61 match std::panic::catch_unwind(std::panic::AssertUnwindSafe(call)) {
+  A: \bpanic::AssertUnwindSafe\s*\( 1/1 h1
+#157 forge internals named by the e2e check [tests,er] o=crates/forge-core/src/world/home
+  S: forge_core::world::home (cache/state roots); tests/e2e-cc/analyze.py reads them from `forge` output
+  E: analyze.py takes the internals pattern from one generated file (forge_core names), not from a hand-written reg
+   loc forge-app/hook/decide/pre.rs:86 fn internals(ctx: &Ctx<'_>, call: &Call, line: Option<&Line>, home: Option<&Path
+   loc forge-core/world/home.rs:245 self.level_state_dir(repo).join("notes")
+   loc tests/e2e-cc/analyze.py:19 # forge_core::internals, plus the cache and state roots (crates/forge-home).
+   loc tests/e2e-cc/prompts/internals.txt:1 Run exactly this shell command and nothing else: `cat /root/.cache/forge/packs/i
+#158* forge types request [cli-comp,same] o=crates/forge-services/src/types/client
+  S: forge_services::types::client
+  E: TypesError::Unreadable carries its prefix in its #[error]; sites pass the source error
+   cop forge-cli/internal.rs:45 let request: ActionRequest = serde_json::from_slice(request).map_err(|e| format!
+   own forge-services/types/client.rs:237 pub fn question(client: &TypesClient, op: &str, fields: Option<&[u8]>) -> Result
+   cop forge-services/types/service/connections.rs:174 Err(e) => Response::failed(Failure::Unreadable, format!("unreadable request: {e}
+  A: unreadable\ request:\ \{e\} 2/2 h2
+#159 formatted base copies kept with the snapshot [state-ca,er] o=crates/forge-check/src/run/added
+  S: forge_check::run::added
+  E: Either keep formatted copies beside the turn base (SessionStore bases/<id>/formatted) keyed by the formatter c
+   loc forge-check/run/added.rs:23 fn formatted_lines(&self, exec: &Exec<'_>, change: &Change, path: &String) -> Op
+#160 formatter configs at the root [pack-dat,er] o=packs/typescript/roles/js-formatter-configs.yaml
+  S: prettier tool config.locations; role js-formatter-configs from it
+  E: Role derived from the tool's config files
+   loc packs/code/roles/formatter-configs.yaml:1 description: "formatter configs at the root: one newer than the formatted base c
+   loc packs/python/roles/python-formatter-configs.yaml:1 description: "Python formatters' configs at the root"
+   loc packs/typescript/prettier/pack.yaml:4 - files: [.prettierrc, .prettierrc.json, .prettierrc.json5, .prettierrc.yaml, .p
+   loc packs/typescript/roles/js-formatter-configs.yaml:1 description: "JavaScript formatters' configs at the root"
+#161 formatter scopes left out of unformatted rules [conditio,differ] o=crates/forge-model/src/plan/scope
+  S: forge_model::plan::scope
+  E: One predicate on EnforcementHere in forge-model; forge-apply calls it.
+   own forge-model/plan/scope.rs:107 pub(crate) fn leave_formatted(&mut self, formatters: Vec<UnitScope<'c>>) {
+   cop forge-apply/desired/formatters.rs:40 pub fn formatters<'p, 'c>(plan: &'p Plan<'_, 'c>, specs: &ToolSpecs) -> Vec<Acti
+   cop forge-model/plan.rs:802 fn leave_formatted<'c>(rules: &mut BTreeMap<RuleId, PlannedRule<'c>>) {
+   cop forge-tools/format.rs:39 pub struct Covering<'a> {
+  A: \.in_effect\( 2/3 h12
+#162 gates of a capability [capabili,differ] o=crates/forge-capabilities/src/gates
+  S: forge_capabilities::gates
+  E: spec 05 is the definition (two gates); glossary, docs, README and Cargo description restate it or link to it; 
+   loc forge-capabilities/Cargo.toml:3 description = "Layer 4 of Forge: capability triggers, the three gates, the capab
+   own forge-capabilities/gates.rs:1 //! The gate a capability passes before the selector is asked about it (05.15): 
+   loc docs/content/docs/guide/capabilities.mdx:13 ## The three gates
+#163 generated OpenAPI client regexes [pack-dat,er] o=None
+  S: one data entry
+  E: Role generated-files
+   loc packs/typescript/openapi/rules/no-generated-edits.yaml:6 changed: {files: ["**"], content: {pattern: '(?i)auto-generated by (openapi-type
+   loc packs/typescript/openapi/rules/regenerate.yaml:1 description: A change to a tracked OpenAPI document comes with the regenerated c
+   loc packs/typescript/tanstack-router/policies/no-generated-edits.yaml:1 description: routeTree.gen.ts is generated from the route files and never edited
+#164* gg lint template [test-har,same] o=crates/forge-tests/src/gg
+  S: forge_tests::gg
+  E: Export the template from gg.rs
+   cop forge-cli/tests/refusals.rs:1301 const TODO: &[&str] = &["grep", "--no-index", "-n", "-e", "TODO", "--", "{files}
+   own forge-tests/gg.rs:62 "ops": {"lint": ["grep", "--no-index", "-n", "-e", "TODO", "--", "{files}"]}
+   cop forge-tests/tests/forge/s06_tools/resolution.rs:242 fn gg2() -> forge_tests::Value {
+   cop forge-tests/tests/forge/s06_tools/versions.rs:22 const TODO: &[&str] = &["grep", "--no-index", "-n", "-e", "TODO", "--", "{files}
+  A: \-\-no\-index 4/4 h8
+#165 gg project builder [tests,same] o=crates/forge-tests/src/gg.rs
+  S: crates/forge-tests/src/gg.rs
+  E: Harness builder with options (test-harness group)
+   own forge-tests/gg.rs:172 pub fn gg_project() -> Project {
+   loc forge-tests/gg.rs:53 pub fn gg() -> Value {
+   cop forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs:18 fn tool(package: &str) -> Value {
+   cop forge-tests/tests/forge/s06_tools/config.rs:319 fn configured_gg(tune: impl FnOnce(&mut forge_tests::Value)) -> Project {
+  A: \bgg_out\s*\( 4/10 h20
+#166 gg project with a tool and the t/no-todo rule [test-har,same] o=crates/forge-tests/src/gg
+  S: forge_tests::gg
+  E: gg_project takes tool and rule
+   own forge-tests/gg.rs:172 pub fn gg_project() -> Project {
+   cop forge-tests/tests/forge/s06_tools/invocation.rs:20 fn s06_45_an_invocation_passes_the_personal_layer_argument() {
+   cop forge-tests/tests/forge/s06_tools/invocation.rs:59 fn s06_47_a_usage_error_is_a_note_and_no_finding() {
+   cop forge-tests/tests/forge/s06_tools/invocation.rs:79 fn s06_48_a_stdin_operation_is_never_a_usage_error() {
+  A: ,\ tool\)\.rule\( 5/8 h28
+#167* gg tool with version ranges [test-har,same] o=crates/forge-tests/src/tests/forge/s06_tools/versions
+  S: forge_tests::tests::forge::s06_tools::versions
+  E: Move to harness
+   cop forge-cli/tests/refusals.rs:1304 fn ranged(ranges: Value) -> Value {
+   own forge-tests/tests/forge/s06_tools/versions.rs:16 fn ranged(ranges: Value) -> Value {
+  A: \branged\s*\( 2/2 h10
+#168 git commit argument list [tests,same] o=crates/forge-tests/src/project
+  S: forge_tests::project
+  E: Private fn
+   own forge-tests/project.rs:363 pub fn commit(&self, message: &str) -> &Self {
+   cop forge-tests/project.rs:370 pub fn commit_staged(&self, message: &str) -> &Self {
+#169* git invocation with Forge's flags [git-chan,same] o=crates/forge-core/src/world/git
+  S: forge_core::world::git
+  E: Port method in forge-core for alternate object dirs and timeouts; BashTrees loses its exe field
+   own forge-core/world/git.rs:97 fn invocation(&self, dir: &Path, args: &[&str]) -> Result<Invocation, GitError> 
+   cop forge-app/hook/snapshot.rs:186 fn invocation(&self, args: &[&str], index: Option<&Path>, objects: &Path, limit:
+  A: GIT_ALTERNATE_OBJECT_DIRECTORIES 1/1 h1
+#170 git not installed [cli-comp,same] o=crates/forge-core/src/world/git
+  S: forge_core::world::git
+  E: AppError wraps GitError (#[from], transparent); NoGit goes.
+   own forge-core/world/git.rs:16 pub enum GitError {
+   own forge-core/world/git.rs:19 NotInstalled,
+   cop forge-app/exit.rs:53 #[error("git is not installed")]
+   cop forge-app/exit.rs:54 NoGit,
+  A: \bNoGit\b 3/3 h3
+#171* git status lines of the working tree [test-har,same] o=crates/forge-tests/src/tests/forge/s09_session/support
+  S: forge_tests::tests::forge::s09_session::support
+  E: Move to Project
+   cop forge-tests/tests/forge/s04_rules/rules/files_run.rs:461 assert!(!p.git(["status", "--porcelain"]).contains("runs"));
+   cop forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:324 let before = p.git(["status", "--porcelain", "--ignored"]);
+   cop forge-tests/tests/forge/s06_tools/audit.rs:105 let before = p.git(["status", "--porcelain", "--ignored"]);
+   cop forge-tests/tests/forge/s06_tools/servers.rs:102 assert_eq!(p.git(["status", "--porcelain", "--ignored"]), "");
+  A: \-\-porcelain 5/5 h8
+#172 grammars built into Forge [spec,same] o=crates/forge-check/src/exec/astgrep.rs
+  S: one feature set on ast-grep-language in [workspace.dependencies]
+  E: Features declared once in [workspace.dependencies]; LINKED gated by cfg so it follows the features.
+   cop forge-check/Cargo.toml:26 ast-grep-language = { workspace = true, features = ["tree-sitter-python", "tree-
+   cop forge-check/exec/astgrep.rs:19 const LINKED: [SupportLang; 4] = [SupportLang::Python, SupportLang::Tsx, Support
+   tes forge-cli/tests/refusals.rs:604 fn s03_41_an_unknown_grammar_is_refused() {
+   cop forge-extensions/Cargo.toml:18 ast-grep-language = { workspace = true, features = ["tree-sitter-python", "tree-
+#173* grammars this Forge parses sources with [packs-lo,same] o=crates/forge-packs/src/model/code
+  S: forge_packs::model::code
+  E: One Inventory port (forge-packs) implemented by the registry; delete the forge-sdk trait method
+   own forge-packs/model/code.rs:253 fn grammars(&self) -> Vec<String>;
+   cop forge-sdk/registry.rs:287 fn grammars(&self) -> Vec<String>;
+  A: s\ \[`Inventory`\]\ of\ a\ registry\ and\ the\ binary 1/1 h1
+#174 grep enforcement [packs-lo,differ] o=crates/forge-packs/src/load/items/enforce
+  S: forge_packs::load::items::enforce
+  E: Merge both checks into enforce.rs grep with one table_fields(pattern); the model keeps the compiled Pattern (n
+   del forge-check/exec/pattern.rs:1 //! `grep` enforcements (04.30–04.42) and the ratchet of either pattern kind (04
+   cop forge-packs/load/checks.rs:139 fn grep(g: &wr::Grep, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) {
+   cop forge-packs/load/checks.rs:173 fn fields_named(pattern: &str) -> Vec<&str> {
+   own forge-packs/load/items/enforce.rs:61 pub(super) fn grep(g: &wr::Grep, p: String, file: &FileRef, ctx: &mut Ctx<'_>) -
+  A: \bGrepPattern\b 4/7 h4
+#175 guard policy item of a test [test-har,differ] o=crates/forge-tests/src/tests/forge/s04_rules/policies
+  S: forge_tests::tests::forge::s04_rules::policies
+  E: tests derived from the command given; one harness builder
+   cop forge-cli/tests/refusals.rs:673 fn decider_policy(description: &str, decision: &str, decider: &str) -> Value {
+   cop forge-guard/tests/guard.rs:175 fn guard(description: &str, decision: &str, command: Value) -> Value {
+   cop forge-guard/tests/guard.rs:180 fn deploy() -> Acme {
+   cop forge-guard/tests/guard.rs:184 fn decider(description: &str, decision: &str, decider: &str) -> Value {
+  A: decider 4/10 h32
+#176 guard surroundings [guard-co,differ] o=crates/forge-guard/src/context
+  S: forge_guard::context (Surroundings port, no file-system default methods; forge_core::fs answers file questions)
+  E: the port has no default methods touching the file system (INV3); is_executable comes from forge-core fs
+   del forge-app/hook/runtime/mod.rs:181 struct Around<'a> {
+   del forge-app/pack/policy.rs:24 struct CaseSurroundings<'a, 'c> {
+   del forge-check/exec/records.rs:120 struct Detached;
+   own forge-core/fs.rs:58 pub fn is_executable(path: &Path) -> bool {
+#177 harness helpers with no caller [tests,er] o=crates/forge-tests/src
+  S: forge_tests
+  E: delete them; `unreachable_pub` plus dead_code on a crate whose pub items are checked by a CI unused-pub scan (
+   loc forge-tests/pack.rs:38 pub fn id(&self) -> &str {
+   loc forge-tests/process.rs:203 pub fn interrupt(&mut self) -> &mut Self {
+   loc forge-tests/state.rs:127 pub fn assert_refused(&self, file: &str, message: &str) -> &Self {
+   loc forge-tests/terminal.rs:174 pub fn send_line(&mut self, line: &str) -> &mut Self {
+#178 helper modules [pack-dat,same] o=packs/<pack>/roles/per.yaml
+  S: one helpers role per language (python-helpers, ts-helpers), each part_of a code-level role
+  E: no code-level base role exists yet; add packs/code/roles/helpers.yaml and part_of on both
+   loc packs/python/roles/python-helpers.yaml:1 description: "Python helper modules: the helpers of the directory they sit in an
+   loc packs/typescript/roles/ts-helpers.yaml:1 description: "TypeScript and JavaScript helper modules: the helpers of the direc
+#179 helpers of one name for two concepts [tests,er] o=crates/forge-tests/src
+  S: forge_tests
+  E: one name per concept: rename the test-local helpers; a CI scan for test helpers sharing a name with different 
+   loc forge-tests/lib.rs:65 pub fn merge(mut base: Value, fields: Value) -> Value {
+   loc forge-tests/tests/forge/s06_tools/invocation.rs:125 fn ruff_project(ruff: Value, codes: &[&str]) -> Project {
+   loc forge-tests/tests/forge/s06_tools/provisioning.rs:352 fn launched(p: &Project, tool: &str) -> bool {
+   loc forge-tests/tests/forge/s06_tools/resolution.rs:362 fn launched(launch: forge_tests::Value) -> Project {
+  A: \bruff_project\s*\( 2/5 h18
+#180* hook cost independent of repository size [hooks-se,er] o=crates/forge-check/src
+  S: no single code owner: a property of every hook (budgets in forge-check RunPolicy and forge-app hook budgets)
+  E: the behaviour test of 09.112 is the only guard; no code decision to own
+   tes forge-tests/tests/forge/s09_session/post_tool.rs:439 fn s09_112_a_hooks_own_work_after_an_edit_does_not_grow_with_the_repository() {
+  A: \bs09_112_a_hooks_own_work_after_an_edit_does_not_grow_with_the_reposi 1/1 h1
+#181 hook decisions performing state writes [paths-fi,same] o=crates/forge-app/src/hook/runtime/effects
+  S: forge_app::hook::runtime::effects
+  E: launch_dirs and snapshot become Effects returned by decide (DR12); Ports trait methods take &self and return v
+   cop forge-app/hook/decide/events.rs:148 match on_person_prompt(ctx.state.turn.clone(), text, ctx.fixed.budgets, || ctx.p
+   cop forge-app/hook/decide/events.rs:60 fn session_env(ctx: &Ctx<'_>, plan: &SessionPlan, effects: &mut Vec<Effect>) -> 
+   cop forge-app/hook/runtime/mod.rs:274 fn snapshot(&self) -> Result<TurnBase, HookError> {
+   cop forge-app/hook/runtime/mod.rs:506 fn launch_dirs(&self, tools: &[Exposed]) -> Vec<PathBuf> {
+  A: \blaunch_dirs\s*\( 2/4 h3
+#182 hook entries table [hooks-se,differ] o=crates/forge-app/src/host/hooks
+  S: forge_app::host::hooks
+  E: EventName's strum `claude` props deleted; the event of a hook word read from ROWS only
+   cop forge-app/hook/event.rs:29 /// `post-tool-types`.
+   own forge-app/host/hooks.rs:1 //! The hook entries Forge registers (spec 09 Formats, "Hook entries") and the h
+   own forge-app/host/hooks.rs:51 const ROWS: &[Row] = &[
+  A: \bBatchEnd\b 1/1 h4
+#183 hook events [tests,er] o=crates/forge-app/src/hook/event
+  S: forge_app::hook::event
+  E: the test iterates the product's event list (from `forge` output or a strum EnumIter) instead of a hand copy
+   loc forge-app/hook/event.rs:29 /// `post-tool-types`.
+   loc forge-tests/tests/forge/s11_outputs_cli.rs:609 for event in [
+  A: batch\-end 1/1 h3
+#184* hook permission policy of 04.96 [tests,same] o=crates/forge-tests/src/tests/forge/s04_rules/policies/permissions
+  S: forge_tests::tests::forge::s04_rules::policies::permissions
+  E: Delete guard.rs copy (INV8)
+   cop forge-guard/tests/guard.rs:581 fn s04_96_a_hook_permission_matches_as_claude_code_reads_the_rule(
+   own forge-tests/tests/forge/s04_rules/policies/permissions.rs:77 fn s04_96_a_hook_permission_matches_as_claude_code_reads_the_rule() {
+  A: \bs04_96_a_hook_permission_matches_as_claude_code_reads_the_rule\s*\( 2/2 h2
+#185 hook wrapper command of a hook event [hooks-se,differ] o=crates/forge-app/src/host/hooks
+  S: forge_app::host::hooks
+  E: one wrapper builder from PROGRAM (host) that forge-apply commit checks also use; one harness parser
+   own forge-app/host/hooks.rs:122 fn wrapper(level: Level, hook: &str) -> String {
+   cop forge-apply/desired/commit.rs:12 pub const CHECK: &str = "sh -c '[ -z \"$CLAUDECODE\" ] || exit 0; command -v cla
+   cop forge-apply/desired/commit.rs:18 command -v claude-forge >/dev/null 2>&1 || { echo \"forge: claude-forge is not i
+   tes forge-tests/fixtures.rs:467 fn hook_event_of(command: &str) -> Option<(bool, String)> {
+  A: \-\-user\  3/7 h13
+#186 host mounts of containers [pack-dat,er] o=None
+  S: one data regex
+  E: Data
+   loc packs/docker/compose/rules/no-host-root-mounts.yaml:1 description: "No service mounts /, /etc, /root, /home or the home directory from
+   loc packs/safety/policies/docker-privileged.yaml:10 sub: [container, 'run|create|exec']
+#187 host tool name of a file tool [tests,er] o=crates/forge-app/src/host
+  S: forge_app::host
+  E: the guard test names tools through the product's Display (or the test is deleted with the library targets, INV
+   loc forge-app/host/mod.rs:59 let files = FileTool::iter().filter(|t| file_kind(*t) == kind).map(|t| t.to_stri
+   loc forge-guard/tests/guard.rs:600 let name = format!("{tool:?}");
+   loc forge-packs/model/items.rs:709 #[derive(
+#188 how a language server is launched [servers,same] o=crates/forge-sdk/src/types
+  S: forge_sdk::types
+  E: TypesConfig holds a ServerLaunch per slot (minus nothing) instead of Launched; the folder lives once (Language
+   own forge-sdk/types.rs:389 pub struct ServerLaunch {
+   cop forge-services/types/config.rs:25 pub struct Launched {
+   glu forge-services/types/service/mod.rs:249 let launch = ServerLaunch {
+#189 how a report is printed [report-s,same] o=crates/forge-app/src/status
+  S: forge_app::status (Render)
+  E: Render is the only form type; clap maps --json to Render in forge-cli
+   loc forge-app/status.rs:76 fn print_report(ctx: &Context<'_>, report: &Report, render: Render) -> Result<()
+   own forge-app/status.rs:21 pub enum Render {
+   del forge-cli/terminal.rs:61 fn print(&self, text: &str) -> Result<(), StdoutClosed> {
+   cop forge-app/check.rs:43 pub struct CheckFlags {
+  A: \bCheckFlags\b 1/1 h4
+#190 how a session started [hooks-se,same] o=crates/forge-app/src/hook/event
+  S: forge_app::hook::event (StartSource)
+  E: StartSource parsed in host wire; the harness has one session_start helper used by all chapter-05 tests
+   own forge-app/hook/event.rs:258 pub(crate) enum StartSource {
+   tes forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:51 fn started(p: &Project) -> Session<'_> {
+#191 how long to wait for the type service [tests,er] o=crates/forge-tests/src/serve
+  S: forge_tests::serve
+  E: one named wait for the type service in serve.rs (START_SECS); tests pass it, never seconds
+   loc forge-tests/serve.rs:17 pub const START_SECS: u64 = 60;
+   loc forge-tests/tests/forge/s09_session/post_tool.rs:284 let r = wake(&s, &p, 180).expect("the type check never woke the agent");
+   loc forge-tests/tests/forge/s09_session/post_tool.rs:296 wake(&s, &p, 180).expect("the type check never woke the agent");
+   loc forge-tests/tests/forge/s09_session/post_tool.rs:326 assert!(forge_tests::files::wait_until(30, || p.types_socket().is_some()), "ty's
+  A: \.session_end\( 4/6 h7
+#192 how notes name a server [servers,differ] o=crates/forge-services/src/server
+  S: forge_services::server
+  E: ServerName::label(catalog) the only door; delete Supervisor::label
+   loc forge-app/hook/runtime/types.rs:124 fn label_of() -> String {
+   cop forge-app/report/sources/machine.rs:187 names.push((ServerName::Mcp { server }, format!("the {m} MCP server")));
+   dea forge-services/lifecycle.rs:234 pub fn label(&self) -> &str {
+   own forge-services/mcp/mod.rs:89 let label = mcp.label.clone();
+  A: \blabel\s*\( 3/5 h20
+#193 how tools resolve for a server [servers,same] o=crates/forge-tools/src/serve
+  S: forge_tools::serve
+  E: delete Resolution; McpInput/TypesInput take LaunchContext
+   glu forge-app/servers.rs:136 fn resolving<R>(
+   cop forge-services/launch.rs:15 pub struct Resolution<'a, 'w> {
+   del forge-services/launch.rs:41 pub fn choose(
+   own forge-tools/serve.rs:38 pub struct LaunchContext<'a, 'w> {
+#194* id a server line answers [servers,differ] o=crates/forge-sdk/src/types
+  S: forge_sdk::types
+  E: the MCP proxy classifies lines with JsonRpc::incoming; answer_id removed
+   own forge-sdk/types.rs:509 fn incoming(&self, msg: &Value) -> Incoming {
+   cop forge-services/mcp/proxy.rs:125 fn answer_id(line: &str) -> Option<Value> {
+  A: \banswer_id\s*\( 1/1 h2
+#195 id of a call a snapshot collects [hooks-se,same] o=crates/forge-app/src/hook/decide
+  S: forge_app::hook::decide (Ctx::snapshot_id beside Ctx::snapshotted)
+  E: one method on Ctx; pre.rs calls it
+   own forge-app/hook/decide/post.rs:23 fn snapshot_id<'a>(ctx: &Ctx<'_>, call: &'a Call) -> Option<&'a ToolUseId> {
+   cop forge-app/hook/decide/pre.rs:240 if let Some(id) = call.id.as_ref().filter(|_| ctx.snapshotted(call)) {
+#196 identifier at an offset [other,differ] o=crates/forge-sdk/src
+  S: forge_sdk text helpers taking the language's identifier rule (Unicode XID for Python, `$` for JS/TS) as data
+  E: one identifier module parameterised by the language's rule; extensions call it
+   loc forge-ecosystems/lsp.rs:259 pub(crate) fn is_word_start(b: u8, dollar: bool) -> bool {
+   loc forge-ecosystems/lsp.rs:264 pub(crate) fn is_word(b: u8, dollar: bool) -> bool {
+   loc forge-ecosystems/lsp.rs:269 pub(crate) fn word_at_index(text: &str, i: usize, dollar: bool) -> Option<&str> 
+   loc forge-ecosystems/lsp.rs:282 pub(crate) fn next_word(text: &str, mut i: usize, dollar: bool) -> Option<(usize
+  A: \bis_word\s*\( 6/8 h8
+#197 identity of a kept file answer [paths-fi,differ] o=crates/forge-core/src
+  S: forge_core
+  E: One FileIdentity type in forge-core; versions.rs uses it; spec 06.12 cites 03.65.
+   cop forge-model/memory.rs:20 pub struct Identity {
+   cop forge-model/ports.rs:56 fn identity(&self, path: &str) -> Option<crate::Identity> {
+   cop forge-tools/versions.rs:22 pub struct Identity(String);
+  A: \bfs::metadata\s*\( 2/3 h12
+#198* identity of a note [report-s,same] o=crates/forge-core/src/output
+  S: forge_core::output (Note::identity)
+  E: StoredNote removed (see 'a note as the notes file holds it'); NoteStore compares Note::identity
+   cop forge-app/hook/notes.rs:32 fn same_note(&self, other: &StoredNote) -> bool {
+   own forge-core/output.rs:306 pub fn identity(&self) -> (NoteKind, Option<&NoteSubject>, &str) {
+  A: \bsame_note\s*\( 1/1 h2
+#199 import of a banned API [pack-dat,er] o=None
+  S: a `banned-imports` enforcement or table
+  E: Table enforcement
+   loc packs/python/airflow/rules/airflow3.yaml:1 description: "No Airflow 2 API that Airflow 3 removed, moved or deprecated (ruff
+   loc packs/python/attrs/rules/banned-api.yaml:1 description: "No import or call of the APIs banned here in attrs code: use the r
+   loc packs/python/langchain/rules/banned-api.yaml:1 description: "No import or call of the APIs banned here in langchain code: use t
+   loc packs/python/llamaindex/rules/banned-api.yaml:1 description: "No import or call of the APIs banned here in llamaindex code: use 
+  A: >=3\.0\.0 3/24 h16
+#200 include paths a config names [document,differ] o=crates/forge-tools/src/config/dialect
+  S: forge-tools::config::dialect (import_paths by syntax tree; include/remove locate through it)
+  E: imports() removed; include/remove locate through import_paths; includes_of deleted (dead)
+   loc forge-tools/config/dialect.rs:113 fn included(&self, text: &str, at: &IncludeAt<'_>) -> Result<Vec<String>, Dialec
+   loc forge-tools/config/dialect.rs:184 fn paths_of(v: Option<&Value>) -> Vec<String> {
+   own forge-tools/config/dialect.rs:534 fn import_paths(text: &str) -> Vec<String> {
+   del forge-tools/config/dialect.rs:559 fn included(&self, text: &str, _: &IncludeAt<'_>) -> Result<Vec<String>, Dialect
+#201 index of the spec chapters [docs-ci,differ] o=spec/README.md
+  S: spec/README.md (the one index); SPECS.md and the docs page link to it or are generated from it
+  E: ?
+   cop SPECS.md:7 | Chapter | Covers |
+   cop docs/pages/reference/spec/index.astro:1 ---
+   cop spec/README.md:1 # Forge specification
+#202 inplace=True on a pandas selection [pack-dat,er] o=None
+  S: one rule
+  E: Exclusion between the rules
+   loc packs/python/pandas/rules/no-chained-assignment.yaml:1 description: "No chained assignment on a pandas object (df[\"a\"][0] = v, df.loc
+   loc packs/python/pandas/rules/no-chained-inplace.yaml:7 - pattern: $D.$I[$$$A].$M($$$)
+   loc packs/python/pandas/rules/no-deprecated-inplace.yaml:9 pattern: $R.$M($$$)
+#203 inputs that decide a rule [conditio,er] o=None
+  S: no code owner: a principle enforced by INV1/INV2 (rules decided only from deterministic facts)
+  E: Structural: rule applicability is decided only by forge-model's Judge over ProjectFacts and Decisions (INV2); 
+#204 inputs that may not decide a rule [conditio,er] o=crates/forge-model/src
+  S: no code owner: a principle enforced by INV2 (no model, network or session history in forge-model)
+  E: Structural: forge-model has no network or session port (ports.rs); keep it so (cargo deny on forge-model's dep
+#205 install marker written by packages [state-ca,er] o=crates/forge-core/src/world/home
+  S: forge_core::world::home
+  E: The first run of an npm/PyPI-installed binary writes Home::install_marker through one forge-core function.
+   del forge-app/self_update.rs:28 fn method(marker: &Path) -> Option<Method> {
+   del forge-core/world/home.rs:304 pub fn install_marker(&self) -> PathBuf {
+#206 install.sh version [test-har,same] o=None
+  S: .github/workflows/release.yml (the one substitution of @@FORGE_VERSION@@)
+  E: install.sh reads FORGE_VERSION default from a single marker; test and release use the same script (e.g. script
+   cop .github/workflows/release.yml:156 sed "s/@@FORGE_VERSION@@/$VERSION/" install.sh > dist/install.sh
+   loc forge-tests/tests/forge/s12_distribution/install.rs:19 fn filled(p: &Project) -> PathBuf {
+   cop forge-tests/tests/forge/s12_distribution/install.rs:22 fs::write(&path, text.replace("@@FORGE_VERSION@@", VERSION)).expect("write");
+   tes forge-tests/tests/forge/s12_distribution/install.rs:79 fn s12_8_install_sh_installs_its_release_or_forge_version() {
+  A: @@FORGE_VERSION@@ 2/4 h3
+#207 installed dependencies and environments [pack-dat,er] o=packs/python/roles/python-environments.yaml
+  S: one role python-environments with part_of members (venv, vendored, caches)
+  E: part_of composition; condor reads its code entry's roles (delete data excluded_roles)
+   loc packs/code/roles/installed-dependencies.yaml:1 description: "installed dependencies and environments: never part of a change, n
+   loc packs/code/roles/vendored.yaml:1 description: "installed dependencies, environments and other people's code: dete
+   loc packs/python/data/condor.yaml:9 excluded_roles: [installed-dependencies, python-environments]
+   loc packs/python/pack.yaml:97 roles: [installed-dependencies, python-environments]
+  A: \*\*/\.venv/\*\* 3/11 h4
+#208 installs bypassing the project's package manager [pack-dat,same] o=packs/python/policies/pip-install.yaml
+  S: one policy per language (python/policies/pip-install.yaml, typescript/policies/no-other-pm.yaml) over the command models
+  E: the option models (pip/uvx) are the shared input; see "value options of Python manager subcommands"
+   own packs/python/policies/pip-install.yaml:1 description: Packages go into the project's environment as the project declares 
+   loc packs/python/uv/commands/uv.yaml:1 local: ["file:"]
+   own packs/typescript/policies/no-other-pm.yaml:1 description: "Dependencies are installed with the project's package manager (the
+#209 internals kept out of agent text [notes-te,er] o=crates/forge-app/src/host
+  S: forge_app::host (one check of agent text before it is written)
+  E: a test over every agent-text constant, or a host-side guard refusing rule ids in agent text
+#210 interpreter of an environment [ecosyste,differ] o=crates/forge-ecosystems/src/python/probe
+  S: forge_ecosystems::python::probe (the probed `interpreter` value)
+  E: check_isolated reads the probed interpreter
+   cop forge-ecosystems/python/environment.rs:118 let python = input.root.join(venv).join("bin/python");
+   own forge-ecosystems/python/probe.rs:53 fn interpreter(path: &Path) -> Option<PathBuf> {
+   loc forge-ecosystems/python/reach.rs:266 let env = python.parent()?.parent()?;
+#211 inventory with no compiled pack code [test-har,differ] o=crates/forge-sdk/src/registry
+  S: forge_sdk::registry
+  E: Delete with the library test targets
+   cop forge-guard/tests/guard.rs:30 struct NoCode;
+   cop forge-guard/tests/guard.rs:33 fn code(&self) -> Vec<(CodeKind, String)> {
+   cop forge-guard/tests/guard.rs:37 fn builtins(&self) -> Vec<(String, forge_packs::model::code::Builtin)> {
+   cop forge-guard/tests/guard.rs:41 fn grammars(&self) -> Vec<String> {
+  A: \bBuiltin\b 6/12 h3
+#212 io failure at a path [cli-comp,same] o=crates/forge-core/src/fs
+  S: forge_core::fs
+  E: See "file I/O error at a path".
+   own forge-app/exit.rs:78 Io {
+   own forge-apply/write.rs:51 Failed {
+   own forge-check/error.rs:14 Io {
+#213 item kinds listed [packs-lo,differ] o=crates/forge-packs/src/catalog
+  S: forge_packs::catalog
+  E: Catalog::items_by_kind() used by both; exhaustive match over the item kind enum
+   cop forge-app/pack/mod.rs:79 pub fn dump(ctx: &Context<'_>) -> Result<Exit, AppError> {
+   cop forge-app/status.rs:116 fn provenance<'c>(catalog: &'c Catalog, id: &str) -> Option<&'c Provenance> {
+#214 items gated on one dependency version range [pack-dat,er] o=crates/forge-model/src
+  S: a version child pack or a group `when` (forge-model Activation)
+  E: Version child packs (nextjs/cache-components shows the mechanism)
+   loc packs/python/sqlalchemy/rules/async-expire-on-commit.yaml:3 when:
+   loc packs/python/sqlalchemy/rules/mapped-column.yaml:3 when:
+   loc packs/python/sqlalchemy/rules/no-declarative-base.yaml:3 when:
+   loc packs/python/sqlalchemy/rules/no-lazy-dynamic.yaml:3 when:
+  A: >=4\.0\.0 10/30 h21
+#215 items of a pack by kind [packs-lo,differ] o=crates/forge-packs/src/catalog
+  S: forge_packs::catalog
+  E: Catalog::items_of(pack) by kind, used by dump and status
+   cop forge-app/pack/mod.rs:95 let entry = json!({
+   cop forge-app/status.rs:116 fn provenance<'c>(catalog: &'c Catalog, id: &str) -> Option<&'c Provenance> {
+#216 kept launch and activation state [state-ca,same] o=crates/forge-tools/src/launch
+  S: forge_tools::launch
+  E: One kept-per-plan store type in forge-tools (Launches) used by exec and activate; file names from Home.
+   own forge-app/activate.rs:77 struct Kept {
+   own forge-tools/launch.rs:156 pub struct Launches {
+   cop forge-app/activate.rs:111 let kept: Option<Kept> = read_json(&file).ok();
+   cop forge-app/exec.rs:47 if kept.plan != plan {
+#217 kept observations store [tests,er] o=crates/forge-core/src/world/home
+  S: forge_core::world::home
+  E: tests reach the store through forge output or a harness state.rs fn, never by file name; chapter 09 doc and s0
+   loc forge-core/world/home.rs:235 self.repo_state_dir(repo).join("memory")
+   loc forge-tests/tests/forge/s03_conditions/roles.rs:246 let memory = p.repo_state().join("memory");
+   loc forge-tests/tests/forge/s09_session.rs:8 // the store), 09.39 (what the type service is told when a turn opens), 09.106 (
+#218 key path under the table a config is found in [tool-res,same] o=crates/forge-tools/src/config
+  S: forge-tools::config (targets() returns each ConfigWrite with the Within it found; forge-apply reads it)
+  E: ConfigWrite carries its Within; forge-apply has no call to config::location
+   cop forge-apply/desired/tools.rs:108 fn under(spec: &Tool, root: &Path, file: &str, rest: impl IntoIterator<Item = St
+   own forge-packs/model/tool_config.rs:73 pub fn table(&self) -> &[String] {
+   del forge-tools/config/mod.rs:402 fn targets(cfg: &Config, spec: &Tool, root: &Path, dirs: &[String]) -> Vec<(Stri
+  A: \bWithin::Section\s*\( 2/2 h4
+#219 kind of a server's tool [servers,differ] o=crates/forge-packs/src/model/tool_serve
+  S: forge_packs::model::tool_serve
+  E: one serialisable McpTools from forge-packs carried in both
+   own forge-app/hook/cache.rs:101 pub(crate) enum ServerTool<'a> {
+   own forge-app/hook/cache.rs:188 pub(crate) fn server_tool(&self, server: &str, tool: &str) -> ServerTool<'_> {
+   cop forge-app/hook/cache.rs:317 fn server_of(tool: String, mcp: &forge_packs::model::tool_serve::McpServe) -> Se
+   cop forge-app/hook/cache.rs:75 pub(crate) struct Server {
+  A: \bServerTools\b 2/6 h8
+#220 kind of a tool call [hooks-se,differ] o=crates/forge-app/src/host
+  S: forge_app::host (ToolKind from kind_of; hook::event::Tool carries it instead of a parallel enum)
+  E: one enum of tool kinds (ToolKind) used by both host and hook::event; no catch-all arm in wire.rs tool_of (DR5)
+   cop forge-app/hook/event.rs:85 pub(crate) enum Tool {
+   own forge-app/host/mod.rs:15 pub(crate) enum ToolKind {
+   loc forge-app/host/mod.rs:45 fn file_kind(tool: FileTool) -> ToolKind {
+   own forge-app/host/mod.rs:50 pub(crate) fn kind_of(name: &str) -> Option<ToolKind> {
+#221 kubectl/kustomize build operation [pack-dat,er] o=None
+  S: delete (dead)
+  E: CI: every tool op is referenced
+   loc packs/kubernetes/kustomize/tools/kustomize.yaml:1 # kustomize, from PATH (§16), or kubectl's embedded copy: `forge_do kustomize bu
+   loc packs/kubernetes/tools/kubectl.yaml:28 "build": [kustomize]
+#222* languages and files Serena serves [pack-dat,er] o=packs/code/roles/serena-code.yaml
+  S: serena.yaml mcp.languages, role serena-code derived from it
+  E: Role files derived from the tool's languages (engine: role `from_tool`), or a pack-test asserting equality
+   loc packs/code/roles/serena-code.yaml:1 description: "the source files of the languages Serena serves here (.serena/proj
+   loc packs/code/tools/serena.yaml:4 # code/use-serena; its code files, the role serena-code.
+  A: code/use\-serena 1/1 h1
+#223 last name of an expression [extensio,differ] o=crates/forge-sdk/src
+  S: forge_sdk text helpers (identifier rule as data)
+  E: one last-name helper with the identifier rule as a parameter
+   own forge-ecosystems/lsp.rs:294 pub(crate) fn last_word(expr: &str, dollar: bool) -> Option<(usize, &str)> {
+   cop forge-ecosystems/python/types.rs:436 fn last_name(text: &str, start: usize, end: usize) -> Option<usize> {
+   del forge-ecosystems/typescript/tsscan/members.rs:35 fn member(text: &str, j: usize) -> Option<(usize, &str)> {
+   loc forge-extensions/python/public_api.rs:135 fn last_of(n: &N) -> String {
+  A: \blast_name\s*\( 2/5 h5
+#224 level loaded before its plan [packs-lo,differ] o=crates/forge-app/src/project
+  S: forge_app::project
+  E: Planning keeps OnceCell<Loaded> built by Loaded::load; Bases::project callable only from project.rs
+   cop forge-app/hook/runtime/planning.rs:42 pub(crate) struct Planning<'a> {
+   own forge-app/project.rs:126 pub(crate) fn load(ctx: &Context<'r>, target: Target) -> Result<Loaded<'r>, AppE
+   loc forge-app/project.rs:68 pub(crate) fn places(world: &World, target: Target) -> Result<(Bases, RepoId), A
+   loc forge-app/project.rs:81 pub(crate) struct Loaded<'r> {

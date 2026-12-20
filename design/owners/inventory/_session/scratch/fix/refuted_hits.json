@@ -1,0 +1,1119 @@
+[
+ {
+  "file": "g01-paths-state.json",
+  "idx": 4,
+  "kind": "difference",
+  "claim": "M0 D4 cwd reached through a symlink: exec.rs rel '' while reach_dir 'pkg'",
+  "why": "current_dir() is getcwd(), which returns the physical path, and git --show-toplevel prints the real path; both sides are physical, so the stated symlink input cannot occur through the product's Env (o",
+  "hits": []
+ },
+ {
+  "file": "g01-paths-state.json",
+  "idx": 8,
+  "kind": "difference",
+  "claim": "M1 D1 Edit '~/notes.md': events::absolute_path -> <cwd>/~/notes.md, repo_path None, mirror copies a non-existent file",
+  "why": "With the call's cwd inside the repository (the usual case) <cwd>/~/notes.md IS under the root: repo_path gives Some(\"~/notes.md\") (a bogus repository path), not None, and nothing is mirrored. The two ",
+  "hits": []
+ },
+ {
+  "file": "g01-paths-state.json",
+  "idx": 9,
+  "kind": "difference",
+  "claim": "M1 D2 Edit ~/proj/pyproject.toml, root /home/u/proj: matchers see pyproject.toml; repo_path None",
+  "why": "With cwd /home/u/proj the forge-app side gives \"~/proj/pyproject.toml\", not None; the difference exists but the stated answer is wrong.",
+  "hits": []
+ },
+ {
+  "file": "g01-paths-state.json",
+  "idx": 10,
+  "kind": "difference",
+  "claim": "M1 D3 relative 'a.txt' with cwd /r/sub: permission path_matches joins to the root",
+  "why": "path_matches is only ever reached with an absolute path; the relative branch is dead, so no input produces the difference (the ledger's own F23 says so).",
+  "hits": []
+ },
+ {
+  "file": "g01-paths-state.json",
+  "idx": 35,
+  "kind": "finding",
+  "claim": "M9 whether a path is at or under a directory: all 15 are one question",
+  "why": "Two questions are merged: 'at or under' and 'strictly below' (units under a unit, a member below a selected one). Within each group they are copies; the 'equal' difference is between the two questions",
+  "hits": []
+ },
+ {
+  "file": "g01-paths-state.json",
+  "idx": 65,
+  "kind": "difference",
+  "claim": "M18 D3 two hooks appending at once: effects::append interleaves lines of a batch",
+  "why": "The verdicts log is always appended one line per call, so nothing interleaves there; only CLAUDE_ENV_FILE gets several lines, and that is Claude Code's file, not a shared Forge log.",
+  "hits": []
+ },
+ {
+  "file": "g01-paths-state.json",
+  "idx": 98,
+  "kind": "difference",
+  "claim": "M36 D3 .git/x or .claude/worktrees/x: scan drops, status_paths keeps",
+  "why": "git status never lists paths inside .git, so the '.git/x' half has no input; only the .claude/worktrees/ half holds.",
+  "hits": []
+ },
+ {
+  "file": "g01-paths-state.json",
+  "idx": 112,
+  "kind": "finding",
+  "claim": "M49 D import-linter with a module generated into an untracked, non-ignored file: engine base tree has it, extension's does not",
+  "why": "An untracked, non-ignored file is a repository file (03.14) and so in the unit's listing the extension copies. The copies do differ, but for ignored files (generated into an ignored dir, environments)",
+  "hits": []
+ },
+ {
+  "file": "g01-paths-state.json",
+  "idx": 121,
+  "kind": "difference",
+  "claim": "M55 D1 kept_by {environment.packages}/.*.pth: launch identities (hidden skipped) match nothing",
+  "why": "'.*.pth' starts with a literal '.', so no guard applies and Dialect::FILES matches '.x.pth'. The dialects do differ, but not for this input.",
+  "hits": []
+ },
+ {
+  "file": "g01-paths-state.json",
+  "idx": 126,
+  "kind": "finding",
+  "claim": "M58 D matching ['*.py','!test_*.py'] excludes nothing",
+  "why": "`matching` is specified as plain globs, without '!'; it is not the same list language as Globs::new. What is true is that a '!' entry is accepted silently instead of refused at load (see missed).",
+  "hits": []
+ },
+ {
+  "file": "g01-paths-state.json",
+  "idx": 135,
+  "kind": "implementation",
+  "claim": "M64 whether a directory holds an entry: activate.rs copies holds_entry",
+  "why": "Different fields with different specified meanings: activate.holds is a file by spec, so is_file answers it; no copy and no defect.",
+  "hits": []
+ },
+ {
+  "file": "g01-paths-state.json",
+  "idx": 150,
+  "kind": "finding",
+  "claim": "F38 DUP defect activate checks holds with is_file",
+  "why": "activate.holds is a file by spec; holds_entry answers the dir way's holds (03.67). Different question, no defect.",
+  "hits": []
+ },
+ {
+  "file": "g01-paths-state.json",
+  "idx": 155,
+  "kind": "finding",
+  "claim": "F44 DUP defect forge exec cwd through a symlink falls to ''",
+  "why": "Both are physical paths on macOS and Linux, so the symlink case does not arise. What is real: a cwd outside the root (CLAUDE_PROJECT_DIR chosen first) silently becomes the root unit ''.",
+  "hits": []
+ },
+ {
+  "file": "g01-paths-state.json",
+  "idx": 171,
+  "kind": "finding",
+  "claim": "F73 DUP defect catalogue::dir_of without trailing-slash trim",
+  "why": "The copy is real (drift), but no file path ends with '/', so dir_of(\"src/lib/\") is not a product input and nothing observable goes wrong: drift, not a defect.",
+  "hits": []
+ },
+ {
+  "file": "g01-paths-state.json",
+  "idx": 181,
+  "kind": "finding",
+  "claim": "F90 DUP defect Moments::base None for an unchanged file",
+  "why": "No engine function asks base() of an unchanged path, so nothing observable goes wrong today. It is a drift (a latent copy with another contract), not a defect.",
+  "hits": []
+ },
+ {
+  "file": "g01-paths-state.json",
+  "idx": 193,
+  "kind": "finding",
+  "claim": "F106 DUP defect served normal drops a leading '..'",
+  "why": "normal() is only given cwd.join(f), an absolute path, where popping at '/' is what normalize_lexically does too. The function-level copy is real (drift), but no input shows a defect.",
+  "hits": []
+ },
+ {
+  "file": "g01-paths-state.json",
+  "idx": 224,
+  "kind": "finding",
+  "claim": "F150 DUP defect matching compiles '!' literally",
+  "why": "`matching` is specified without '!'. It is not a copy of the exclusion-list language. The gap is that '!' is not refused at load (see missed).",
+  "hits": []
+ },
+ {
+  "file": "g01-paths-state.json",
+  "idx": 249,
+  "kind": "finding",
+  "claim": "F187 DUP defect 'under' predicate in six places, equal answered differently",
+  "why": "Two questions are merged (at-or-under vs strictly-below), and Units::of_path takes file paths while unit_of takes directories. No input shows a wrong answer: drift within each question, not a defect.",
+  "hits": []
+ },
+ {
+  "file": "g02-documents.json",
+  "idx": 1,
+  "kind": "difference",
+  "claim": "M0 DIFF: keys enforcement {setup} for TOML setup key `timeout = 30.0` says \"30.0\" while {value} says \"30\"",
+  "why": "A setup step's `30.0` is written in pack YAML, so it is already the integer 30 when keys.rs as_text renders it: {setup} says \"30\", the same as keypath::text of the TOML 30.0. The other M0 differences ",
+  "hits": [
+   [
+    "difference",
+    "config text with keys set",
+    0.8,
+    "a null value for a TOML key"
+   ]
+  ]
+ },
+ {
+  "file": "g02-documents.json",
+  "idx": 41,
+  "kind": "difference",
+  "claim": "M36 DIFF: CRLF Dockerfile gives one record for nonroot and two for the engine",
+  "why": "The engine never sees the \\r: `RUN apt-get update \\\\\\r\\n` becomes `RUN apt-get update \\\\`, which `\\\\[ \\t]*$` matches. Both read one record. The second DIFF (comments in a continuation dropped by both)",
+  "hits": []
+ },
+ {
+  "file": "g02-documents.json",
+  "idx": 56,
+  "kind": "difference",
+  "claim": "M25 DIFF: undeclared data name -> forge-check Null (file gets \"null\") vs SDK SdkError; missing key -> \"null\"",
+  "why": "A catalog cannot hold a reader naming an undeclared data or a missing key, so neither difference is observable; the two run-time splits remain copies (and the Null fallback is unreachable, DR1/DEAD). ",
+  "hits": []
+ },
+ {
+  "file": "g02-documents.json",
+  "idx": 71,
+  "kind": "finding",
+  "claim": "F21 input: setup.cfg `xfail_strict = yes ` with a trailing space -> key_true off",
+  "why": "INI values are trimmed by forge-core's Ini, so key_true sees \"yes\" -> on. The difference needs a TOML string (`xfail_strict = \" yes\"`), or a TOML integer 1 (truthy off, key_true on).",
+  "hits": []
+ },
+ {
+  "file": "g02-documents.json",
+  "idx": 79,
+  "kind": "finding",
+  "claim": "F34 input: shell {setting.timeout} of settings {timeout: 30.0} gives \"30.0\"",
+  "why": "A YAML 30.0 is the integer 30, so shell.rs prints \"30\", the same as keypath::text. Only a float from TOML/JSON (not a forge.yaml setting) shows the difference.",
+  "hits": []
+ },
+ {
+  "file": "g02-documents.json",
+  "idx": 84,
+  "kind": "finding",
+  "claim": "F40 input: CRLF continuation gives one record for nonroot, two for the engine",
+  "why": "str::lines strips the \\r before a \\n, so `\\\\[ \\t]*$` matches; both give one record.",
+  "hits": []
+ },
+ {
+  "file": "g02-documents.json",
+  "idx": 94,
+  "kind": "finding",
+  "claim": "F58 input: comment line `// import from ./.forge/tools/eslint.config.mjs` is dropped",
+  "why": "A trimmed `// import ...` does not start with \"import \" and has no require(, so imports() is false for it.",
+  "hits": []
+ },
+ {
+  "file": "g02-documents.json",
+  "idx": 104,
+  "kind": "finding",
+  "claim": "F97 ERR defect reader writes from a missing data entry get \"null\"",
+  "why": "The stated input (data `tools.missing`) cannot load. Remaining reachable case: a present key whose value is null still writes the text \"null\" (tool.rs:238 `other => other.to_string()`).",
+  "hits": []
+ },
+ {
+  "file": "g02-documents.json",
+  "idx": 126,
+  "kind": "finding",
+  "claim": "F37 DEAD Ini::get only called by forge-core tests",
+  "why": "Ini::get has two product callers.",
+  "hits": []
+ },
+ {
+  "file": "g02-documents.json",
+  "idx": 139,
+  "kind": "finding",
+  "claim": "F93 VIS config::holds no caller outside forge-tools",
+  "why": "It has an outside caller; pub is needed.",
+  "hits": []
+ },
+ {
+  "file": "g03-model.json",
+  "idx": 1,
+  "kind": "finding",
+  "claim": "M0 / F9: Units::parent is dead",
+  "why": "Units::parent has two product callers (environment record inheritance and env entry lookup). Not dead.",
+  "hits": []
+ },
+ {
+  "file": "g03-model.json",
+  "idx": 9,
+  "kind": "finding",
+  "claim": "M2 diff: unknown ecosystem: Manifests::normalise -> name unchanged vs depends_on -> false",
+  "why": "Compared with depends_on, which is another concept. The two normalisers agree on an unknown ecosystem: both give the name unchanged. The copy itself (string scan vs EcosystemId, F55) stands as a smell",
+  "hits": []
+ },
+ {
+  "file": "g03-model.json",
+  "idx": 40,
+  "kind": "finding",
+  "claim": "M20 diff: a substitute condition not precomputed -> FactsUnit::holds false silently",
+  "why": "Every condition asked is precomputed today, with the same Debug text. Only the Debug-keyed, false-on-miss design remains (F30 smell confirmed).",
+  "hits": []
+ },
+ {
+  "file": "g04-tools.json",
+  "idx": 145,
+  "kind": "difference",
+  "claim": "concept 'version in a tool's output text' difference `v01.02`: version_in \u2192 None",
+  "why": "version_in(`v01.02`) parses `01.02.0` to 1.2.0, the same as coerce.",
+  "hits": []
+ },
+ {
+  "file": "g04-tools.json",
+  "idx": 146,
+  "kind": "difference",
+  "claim": "concept 'installed version of a package from its manifest' difference `v1.2.3`: wiring \u2192 None",
+  "why": "Version::parse accepts the v prefix, so wiring gives 1.2.3 too. The real missed difference is a pre-release (1.2.3-rc.1 vs 1.2.3).",
+  "hits": []
+ },
+ {
+  "file": "g04-tools.json",
+  "idx": 147,
+  "kind": "implementation",
+  "claim": "concept 'whether a tool is configured for a unit': forge-check/src/tools.rs:104 is a delegate and the copies give the same answers today",
+  "why": "It is a copy with a different answer for a tool with no spec (false vs true).",
+  "hits": [
+   [
+    "impl",
+    "whether the project configures a tool",
+    "copy",
+    "crates/forge-check/src/tools.rs:104"
+   ]
+  ]
+ },
+ {
+  "file": "g04-tools.json",
+  "idx": 148,
+  "kind": "finding",
+  "claim": "concept 'placeholders an operation template may name': crates/forge-check/src/exec/shell.rs:179 is a copy",
+  "why": "A shell action's script placeholders are a different vocabulary for a different template, not the operation-template vocabulary.",
+  "hits": []
+ },
+ {
+  "file": "g04-tools.json",
+  "idx": 149,
+  "kind": "finding",
+  "claim": "concept 'sha256 checksum': crates/forge-core/src/world/http.rs:299 copy_limited is a copy",
+  "why": "It computes no checksum. At most it repeats of_file's read loop.",
+  "hits": []
+ },
+ {
+  "file": "g04-tools.json",
+  "idx": 150,
+  "kind": "difference",
+  "claim": "concept 'launcher script' difference: two concurrent hook runs writing the same scratch launcher",
+  "why": "Runs never share a scratch directory. The race exists only between parallel jobs of one run (see missed).",
+  "hits": []
+ },
+ {
+  "file": "g04-tools.json",
+  "idx": 151,
+  "kind": "difference",
+  "claim": "concept 'launcher script' difference: provision's interrupted fs::write leaves a truncated script that sh then runs",
+  "why": "An interrupted provision launcher is never used, because the install is not complete without the marker. This is true only of forge-check's scratch launcher.",
+  "hits": []
+ },
+ {
+  "file": "g04-tools.json",
+  "idx": 152,
+  "kind": "difference",
+  "claim": "concept 'install failure remembered of a provision error' difference: from_provision also wraps Offline",
+  "why": "from_provision runs only under Allowed, where ProvisionError::Offline is not produced. The copy stays, but the difference cannot be reached.",
+  "hits": []
+ },
+ {
+  "file": "g04-tools.json",
+  "idx": 155,
+  "kind": "finding",
+  "claim": "finding #41 input: two concurrent after-edit runs writing the same scratch launcher",
+  "why": "There is a per-run scratch directory. The mechanism holds between parallel jobs within one run.",
+  "hits": []
+ },
+ {
+  "file": "g05-servers.json",
+  "idx": 40,
+  "kind": "implementation",
+  "claim": "M39 implementation sdk/lsp.rs:288 hash listed as copy of 'hash of bytes as hex'",
+  "why": "Different question: whether a document's text changed within one process, returns u64, never hex nor persisted.",
+  "hits": []
+ },
+ {
+  "file": "g05-servers.json",
+  "idx": 45,
+  "kind": "implementation",
+  "claim": "M43 implementation forge-launcher/src/download.rs:87 listed as copy",
+  "why": "Calls the owner; kind is delegate.",
+  "hits": [
+   [
+    "impl",
+    "replacing the installed forge binary",
+    "copy",
+    "crates/forge-launcher/src/download.rs:87"
+   ]
+  ]
+ },
+ {
+  "file": "g05-servers.json",
+  "idx": 61,
+  "kind": "implementation",
+  "claim": "M58 implementation crates/forge-guard/src/permission.rs:139 listed as copy of 'MCP tool name of a server tool'",
+  "why": "Answers 'does a permission rule name cover a tool name' (Claude Code's '__' prefix rule), has no 'mcp__' literal and does not compose a server tool name; a different question (still Claude Code knowle",
+  "hits": []
+ },
+ {
+  "file": "g06-output.json",
+  "idx": 1,
+  "kind": "implementation",
+  "claim": "M0 implementation hook/turn.rs:302 RunVerdict is a copy of the exit-code map",
+  "why": "Different question (what Stop does): it separates AdviceOnly from Pass and folds NotRun into Passes, which no exit code does.",
+  "hits": [
+   [
+    "impl",
+    "how the last stop went",
+    "copy",
+    "crates/forge-app/src/hook/turn.rs:302"
+   ],
+   [
+    "impl",
+    "run status",
+    "copy",
+    "crates/forge-app/src/hook/turn.rs:302"
+   ]
+  ]
+ },
+ {
+  "file": "g06-output.json",
+  "idx": 6,
+  "kind": "finding",
+  "claim": "M5/F5 apply and status assemble notes separately and differ (unknown ids, desired warnings, launcher note)",
+  "why": "All three stated differences do not happen: apply stops on unknown ids, status does show desired warnings (in build), and apply's launcher note is printed by the CLI. The two assemblies (NoteStore + w",
+  "hits": []
+ },
+ {
+  "file": "g06-output.json",
+  "idx": 13,
+  "kind": "implementation",
+  "claim": "M10/F58/F69 excerpt (exec/action/check.rs:15) is a copy of failure::reason",
+  "why": "Different question: the text of a finding made from an unattributed failure's output (spec-mandated first lines), not the reason a process failed.",
+  "hits": []
+ },
+ {
+  "file": "g06-output.json",
+  "idx": 15,
+  "kind": "finding",
+  "claim": "M12 sdk NoteKind copy; a 7th core kind compiles in forge-tools only with a non-exhaustive match",
+  "why": "Both conversions are exhaustive matches, so the compiler forces both enums to move together; the DUP (two enums, two conversions) stands but the stated drift does not.",
+  "hits": []
+ },
+ {
+  "file": "g06-output.json",
+  "idx": 29,
+  "kind": "implementation",
+  "claim": "M25 apply/tour.rs:147 proposal_step is a copy of 'name a capability is used by'",
+  "why": "It names a tool from a setup id for a title: a different question (a re-implementation of id.last(), LIT/DUP of last segment, not of the use name).",
+  "hits": []
+ },
+ {
+  "file": "g06-output.json",
+  "idx": 87,
+  "kind": "finding",
+  "claim": "F105 two NoteKind enums kept equal by nothing but the match",
+  "why": "The exhaustive matches are a compiler guard; DUP remains.",
+  "hits": []
+ },
+ {
+  "file": "g06-output.json",
+  "idx": 92,
+  "kind": "finding",
+  "claim": "F58/F69 excerpt vs failure::reason",
+  "why": "Different question (08.47 finding excerpt).",
+  "hits": []
+ },
+ {
+  "file": "g07-session.json",
+  "idx": 52,
+  "kind": "finding",
+  "claim": "F130 NAME defect crates/forge-capabilities/src/store.rs:52: OffReason and KeyRefused texts tell the person to run `forge apply --user`, but the binary is `claude-forge` (PROGRAM). deliver.rs uses PROG",
+  "why": "`forge apply --user` exists on every install by spec; at most a smell (literal not built from PROGRAM), not a defect.",
+  "hits": [
+   [
+    "finding",
+    "program name",
+    "NAME",
+    "defect",
+    "crates/forge-capabilities/src/store.rs:52",
+    "OffReason and KeyRefused texts tell the person to run `forge apply --user`, but the binary is `claude-forge` (PROGRAM). "
+   ],
+   [
+    "finding",
+    "why the selector is off",
+    "NAME",
+    "defect",
+    "crates/forge-capabilities/src/store.rs:52",
+    "OffReason and KeyRefused texts tell the person to run `forge apply --user`, but the binary is `claude-forge` (PROGRAM). "
+   ]
+  ]
+ },
+ {
+  "file": "g07-session.json",
+  "idx": 62,
+  "kind": "finding",
+  "claim": "F146 DR1 defect crates/forge-guard/src/guard.rs:123: A permission rule stays a String in the catalog and is parsed when the guard is built, not at load: the load only splits the tool name, the schema ",
+  "why": "\"Read(src\" fails the schema at load for project packs, so the stated \"loads clean then Guard::new fails on every call\" does not happen; only trusted bundled files skip the check. Parsing at guard buil",
+  "hits": []
+ },
+ {
+  "file": "g07-session.json",
+  "idx": 93,
+  "kind": "finding",
+  "claim": "M7 whether a call matcher's variable is set by a declaration command",
+  "why": "The only stated difference is wrong: `export PATH+=:/x` gives word PATH=:/x so exports_any matches PATH. Two readings of the same words remain a smell. (Missed: the walk records `+=` as a plain set.)",
+  "hits": []
+ },
+ {
+  "file": "g07-session.json",
+  "idx": 119,
+  "kind": "finding",
+  "claim": "M33 logical records of a file (continuations joined)",
+  "why": "Rust str::lines already strips a trailing \\r of \\r\\n, so the engine never sees \\r before `\\`; the CRLF difference does not exist. Two record readers remain a copy (smell).",
+  "hits": []
+ },
+ {
+  "file": "g08-packs-apply.json",
+  "idx": 33,
+  "kind": "difference",
+  "claim": "M33 related-file rules: diff 'no issue and empty rules at run'",
+  "why": "A related list that does not deserialise is always reported, so the load fails and the run never sees FilesVia::Data(name, []). The double deserialisation (DUP) stands; the defect does not.",
+  "hits": []
+ },
+ {
+  "file": "g08-packs-apply.json",
+  "idx": 149,
+  "kind": "finding",
+  "claim": "F66 DR5 catch-alls in Enforcement accessors",
+  "why": "These accessors answer 'is it this variant'; None is the right answer for every other variant, present or future. DR5 forbids catch-alls for kinds that cannot be there; here they can.",
+  "hits": []
+ },
+ {
+  "file": "g08-packs-apply.json",
+  "idx": 154,
+  "kind": "finding",
+  "claim": "F189 related rules .ok().unwrap_or_default()",
+  "why": "The swallowed error is always reported by check_related (every files_via data is consumed and in related_data), so nothing is lost; at most a redundant second parse.",
+  "hits": []
+ },
+ {
+  "file": "g09-code-cli.json",
+  "idx": 50,
+  "kind": "difference",
+  "claim": "M50 concept 'graph has no cycle, rendered a -> b': implementations are copies answering one question; stated differences hold",
+  "why": "They are delegates of the owner find_cycle; only the edge build and the ` \u2192 ` join are repeated glue, not a second decision of 'has a cycle'. At most a smell (repeated driver loop).",
+  "hits": []
+ },
+ {
+  "file": "g09-code-cli.json",
+  "idx": 54,
+  "kind": "difference",
+  "claim": "M54 concept 'a level read and made ready for commands': implementations are copies answering one question; stated differences hold",
+  "why": "Analysis is built from the Checker through the owner (a delegate holding its references), not a second reading of the level. Only the root tool-version map at analysis.rs:83-87 is local logic, with no",
+  "hits": []
+ },
+ {
+  "file": "g09-code-cli.json",
+  "idx": 64,
+  "kind": "difference",
+  "claim": "M19 difference: `$x` in a TypeScript type alias head is not a name because type_heads passes dollar=false",
+  "why": "The name is read with dollar=true, so `type $x = ...` yields `$x`. The real quirk is the other way: `$type Foo` passes the boundary test, since `$` is not a word char there.",
+  "hits": []
+ },
+ {
+  "file": "g09-code-cli.json",
+  "idx": 65,
+  "kind": "difference",
+  "claim": "M45 difference: CRLF `RUN a \\\\\\r\\n  b` cuts the engine's record because the continued regex does not match before \\r",
+  "why": "str::lines strips a trailing \\r of each \\r\\n line, so the engine's line is `RUN a \\\\` and '\\\\[ \\t]*$' matches; nonroot.rs:113 strip_suffix('\\r') is redundant. No difference for CRLF.",
+  "hits": []
+ },
+ {
+  "file": "g09-code-cli.json",
+  "idx": 67,
+  "kind": "difference",
+  "claim": "M8 difference: `forge activate`/`statusline` launched to the pin while agent_may_run allows activate",
+  "why": "Different questions (whether to launch the pinned release vs whether the agent may run it); no contradiction between the two answers.",
+  "hits": []
+ },
+ {
+  "file": "g09-code-cli.json",
+  "idx": 78,
+  "kind": "finding",
+  "claim": "F64 [defect] DUP crates/forge-check/src/exec/records.rs:17: logical records and stages of a Dockerfile: decided in 5 places; owner should be forge-check records over pack data.",
+  "why": "The copy exists (drift), but its defect input (CRLF record cut) is wrong: str::lines drops the \\r. Severity should be drift.",
+  "hits": []
+ },
+ {
+  "file": "g09-code-cli.json",
+  "idx": 116,
+  "kind": "finding",
+  "claim": "F93 [drift] DUP crates/forge-app/src/check.rs:128: a level read and made ready for commands: decided in 3 places; owner should be forge-app check.rs.",
+  "why": "Delegate, not a copy.",
+  "hits": []
+ },
+ {
+  "file": "g09-code-cli.json",
+  "idx": 183,
+  "kind": "finding",
+  "claim": "F143 [smell] DUP crates/forge-packs/src/load/eco.rs:160: The same edges+state+find_cycle+join(\" \u2192 \") block is written three times.",
+  "why": "Delegates of find_cycle; repeated glue only (keep as a small smell, not a DUP).",
+  "hits": []
+ },
+ {
+  "file": "g10-tests.json",
+  "idx": 8,
+  "kind": "finding",
+  "claim": "F137 DUP defect steps.rs:527 pid file read differently; s08_38_b/s08_68 pass vacuously on an empty pid file",
+  "why": "The DUP (4 copies, 3 with unwrap_or_default) is real, but the stated input cannot happen: `started` only appears through `mv` after echo succeeded, so it always holds the pid when wait_for_file return",
+  "hits": []
+ },
+ {
+  "file": "g10-tests.json",
+  "idx": 12,
+  "kind": "finding",
+  "claim": "F272 ERR defect steps.rs:572 empty pid file parses to 0; s08_38_b/s08_68/s06_126_d pass vacuously",
+  "why": "Same as F137: unreachable input; keep as ERR smell (unwrap_or_default on a value that is always present).",
+  "hits": []
+ },
+ {
+  "file": "g10-tests.json",
+  "idx": 53,
+  "kind": "difference",
+  "claim": "M9 difference: 'unreadable entry: ... files_below panics'",
+  "why": "files_below cannot panic on an unreadable entry; the symlink-following difference in the same concept is confirmed.",
+  "hits": []
+ },
+ {
+  "file": "g10-tests.json",
+  "idx": 55,
+  "kind": "finding",
+  "claim": "M12 'text of a project file, empty when absent' owned by Project::read",
+  "why": "Project::read answers 'text of a file that must exist' (panics on absence); it is not the owner of 'empty when absent'. file_or_empty and the inline unwrap_or_default copies are copies of each other; ",
+  "hits": []
+ },
+ {
+  "file": "g10-tests.json",
+  "idx": 68,
+  "kind": "difference",
+  "claim": "M52 difference 'refusals/conditions FileTree::bundled'",
+  "why": "conditions.rs uses an empty bundled tree like guard.rs; only refusals.rs uses FileTree::bundled(). The DUP itself stands.",
+  "hits": []
+ },
+ {
+  "file": "g10-tests.json",
+  "idx": 78,
+  "kind": "finding",
+  "claim": "M96 background pid: s08_38_b/s08_68/s06_126_d pass vacuously on an empty pid file",
+  "why": "The empty-file input is unreachable (atomic mv + wait_for_file).",
+  "hits": []
+ },
+ {
+  "file": "g11-pack-data.json",
+  "idx": 152,
+  "kind": "difference",
+  "claim": "cluster 'git checkout and restore value options' difference: files_from is declared only for restore, so git-discard sees no paths for checkout --pathspec-from-file",
+  "why": "Both subcommands declare files_from.",
+  "hits": []
+ },
+ {
+  "file": "g11-pack-data.json",
+  "idx": 153,
+  "kind": "difference",
+  "claim": "cluster 'read and recursive-grep commands steered to Serena' difference: `rg foo src/` with files in @serena-code is not matched by the files-scoped branch",
+  "why": "rg is counted by its own unscoped branch, so it is matched for any files; no behavioural gap.",
+  "hits": []
+ },
+ {
+  "file": "g12-spec-docs.json",
+  "idx": 118,
+  "kind": "difference",
+  "claim": "multi[6] norms file name of a pack: differences pack active only in a narrower unit set: forge-apply writes `forge-<id>-<8 hex>.md` (05.3); docs page always shows `.claude/rules/forge-<id>.md`; a norm",
+  "why": "The stated input (pack active in a narrower unit set) still gets forge-<id>.md; the docs page mentions per-unit files. The DUP of the stem (finding 94) stands; the stated difference does not.",
+  "hits": []
+ },
+ {
+  "file": "g12-spec-docs.json",
+  "idx": 122,
+  "kind": "difference",
+  "claim": "multi[20] static musl build of claude-forge: differences run.sh documents cargo zigbuild; workflows use apt musl-tools + cargo build: two recipes",
+  "why": "run.sh documents zigbuild for macOS hosts and points to release.yml's recipe for Linux: two hosts, not two recipes for one. The workflow-to-workflow step copy (finding 100) stands.",
+  "hits": []
+ },
+ {
+  "file": "c06-adr.ver.json",
+  "idx": 28,
+  "kind": "positive",
+  "claim": "Item ADR0009.1 exit codes 0,1,2 only: follows",
+  "why": "ADR says every command ends 0, 1 or 2; 11.16 added 141 and the ADR is not amended: a departure like the closer's other 'ADR reversed by spec' findings (missed finding added).",
+  "hits": []
+ },
+ {
+  "file": "c06-consts.ver.json",
+  "idx": 42,
+  "kind": "positive",
+  "claim": "ok: crates/forge-capabilities/src/select.rs:11 DEFAULT_THRESHOLD 'single definition; others refer to it by name'",
+  "why": "pub and re-exported but used only in select.rs:15: VIS (DR16).",
+  "hits": []
+ },
+ {
+  "file": "c06-consts.ver.json",
+  "idx": 43,
+  "kind": "positive",
+  "claim": "ok/F16-only: crates/forge-check/src/exec/keys.rs:31 COOLDOWN_SECONDS filed only as 'seconds per day'",
+  "why": "Its meaning (Forge's release cooldown) is also defined in pack data: a DUP the closer missed.",
+  "hits": []
+ },
+ {
+  "file": "c06-consts.ver.json",
+  "idx": 44,
+  "kind": "positive",
+  "claim": "ok: crates/forge-app/src/hook/runtime/types.rs:30 HOOK_WAITS",
+  "why": "The hook's type-service waits are split between Budgets and a private const; DR13 names Budgets as the owner.",
+  "hits": []
+ },
+ {
+  "file": "c06-consts.ver.json",
+  "idx": 45,
+  "kind": "positive",
+  "claim": "ok: crates/forge-app/src/hook/notes.rs:16 FILE and crates/forge-tools/src/versions.rs:18 FILE",
+  "why": "forge-core owns state paths (ARCHITECTURE Owns table); these state file names live in consumers.",
+  "hits": []
+ },
+ {
+  "file": "c06-consts.ver.json",
+  "idx": 46,
+  "kind": "positive",
+  "claim": "ok: crates/forge-app/src/pipeline.rs:49-50 REVIEW_MODEL/REVIEW_EFFORT",
+  "why": "Claude Code subagent model/effort values outside host, same class as the closer's INV7 on entrypoint values.",
+  "hits": []
+ },
+ {
+  "file": "c06-files.ver.json",
+  "idx": 27,
+  "kind": "positive",
+  "claim": "ok: crates/forge-guard/README.md",
+  "why": "The README claims purity the code breaks (same shape as the forge-model README DOC the closer recorded). Missed DOC added.",
+  "hits": []
+ },
+ {
+  "file": "c06-files.ver.json",
+  "idx": 28,
+  "kind": "positive",
+  "claim": "ok: crates/forge-tools/README.md concerns (closer recorded only missing modules)",
+  "why": "False claim missed by the closer. Missed DOC added.",
+  "hits": []
+ },
+ {
+  "file": "c06-files.ver.json",
+  "idx": 29,
+  "kind": "positive",
+  "claim": "ok: design/adr/0018-tool-table-and-network-policy-once.md",
+  "why": "The closer judged it from the README. The drift is already recorded by sibling closer c06-adr (close/c06-adr.findings.jsonl), so it is not re-added here.",
+  "hits": []
+ },
+ {
+  "file": "c06-files.ver.json",
+  "idx": 30,
+  "kind": "positive",
+  "claim": "ok: SPECS.md",
+  "why": "Two indexes of the spec that already differ. Missed DUP added.",
+  "hits": []
+ },
+ {
+  "file": "c06-files.ver.json",
+  "idx": 31,
+  "kind": "positive",
+  "claim": "ok: docs/scripts/data.ts ('two local roots, same answer')",
+  "why": "The closer saw the copy and filed no finding. They differ: run from a cwd outside the repository (`bun /repo/docs/scripts/check-pages.ts` from /tmp), findRoot throws 'run from inside the repository' w",
+  "hits": []
+ },
+ {
+  "file": "c06-files.ver.json",
+  "idx": 32,
+  "kind": "positive",
+  "claim": "ok: python/pyproject.toml (only the 12.19 marker GAP)",
+  "why": "The wheel holds one executable: after `uv tool install claude-forge`, `forge` is not found. Missed GAP added.",
+  "hits": []
+ },
+ {
+  "file": "c06-items.ver.json",
+  "idx": 2,
+  "kind": "positive",
+  "claim": "Completeness (d): the lib.rs crate roots of every product crate have rows",
+  "why": "closer took the critic's list of 11 instead of every product crate; judged here: forge-core's module map gap is already the DOC finding 'module map of a crate' (omits failure, lines, template); forge-",
+  "hits": []
+ },
+ {
+  "file": "c06-items.ver.json",
+  "idx": 25,
+  "kind": "positive",
+  "claim": "fine: forge-apply/src/lib.rs ok (edit module undocumented in the list)",
+  "why": "a module map that omits two public modules is the DOC smell already filed for forge-core/tools/packs ('module map of a crate'), which does not list forge-apply; missed finding below",
+  "hits": []
+ },
+ {
+  "file": "c07-err-0.ver.json",
+  "idx": 11,
+  "kind": "positive",
+  "claim": "legit item facts.rs:252: 'documented: an unparsable candidate declares nothing'",
+  "why": "documented at the function, but at its one caller an unparsable 'before' reads as no declarations, so every dependency of the fixed manifest counts as added and the package-add policy fires: a default",
+  "hits": []
+ },
+ {
+  "file": "c07-err-1.ver.json",
+  "idx": 1,
+  "kind": "finding",
+  "claim": "ERR defect propose.rs:57 - accepting the proposal overwrites an existing non-UTF-8 setup.cfg with only the setup's keys",
+  "why": "perform_all compares the file on disk with Change.before before writing: before is None, current is Some(lossy text), so the write is refused with WriteError::Changed and nothing is overwritten. The s",
+  "hits": []
+ },
+ {
+  "file": "c07-err-1.ver.json",
+  "idx": 15,
+  "kind": "positive",
+  "claim": "legit edit.rs:158 - 'unparsable file -> all keys lacking; the edit itself then returns None and is refused'",
+  "why": "For INI the edit is never refused: ini_add always returns a text and appends every key again. TOML/YAML/JSON refuse an unparsable file. Missed finding written.",
+  "hits": []
+ },
+ {
+  "file": "c07-err-3.ver.json",
+  "idx": 10,
+  "kind": "finding",
+  "claim": "ERR defect sdk.rs:202 absent data key or entry without a dot is Null, so keep filters every finding silently",
+  "why": "The claimed input (`keep: squawk.blockng` or `keep: squawk`) is refused at pack load, so sdk.rs:200/202 fallbacks are unreachable for loaded packs. Items 256 and 257 (defaulted) fall with it. What rem",
+  "hits": []
+ },
+ {
+  "file": "c08-api.ver.json",
+  "idx": 1,
+  "kind": "positive",
+  "claim": "Completeness: associated items (pub methods/consts of pub types) are in the surface",
+  "why": "About 1,170 pub methods were never given rows. The task item is 'pub items of pub modules reachable'; methods of a used type are reachable and several are the actual VIS cause (see missed): crates/for",
+  "hits": []
+ },
+ {
+  "file": "c08-api.ver.json",
+  "idx": 4,
+  "kind": "finding",
+  "claim": "VIS crates/forge-packs/src/model/files.rs:193: model::files::Block and model::files::Names are named by no other crate and should be pub(crate)",
+  "why": "Both types are used by forge-check through fields and methods of used types without being named; they must stay pub. The closer's own row for NameSource says 'exposed through the public signature of `",
+  "hits": []
+ },
+ {
+  "file": "c08-api.ver.json",
+  "idx": 7,
+  "kind": "finding",
+  "claim": "VIS crates/forge-sdk/src/action.rs:22 (CheckFn), ecosystem.rs:37 (FormFn, LockReaderFn, PrepareFn, ProbeFn, WriteDepsFn), sandbox.rs:27 (SandboxValueFn), setup.rs:85 (SetupActionFn) should be pub(crat",
+  "why": "These aliases are the documented per-kind contract of the SDK that pack code (forge-extensions, forge-ecosystems) writes against (INV5); extensions pass closures that coerce to K::Code, so they need n",
+  "hits": []
+ },
+ {
+  "file": "c08-api.ver.json",
+  "idx": 11,
+  "kind": "finding",
+  "claim": "NAME `Area`: different items exported under the same name across crates",
+  "why": "forge_check/forge_app's `Area` is a re-export of the very item it is compared with; the tool could not resolve re-exports from private modules ('outside the public modules'). For Level, forge-cli rena",
+  "hits": []
+ },
+ {
+  "file": "c08-api.ver.json",
+  "idx": 12,
+  "kind": "finding",
+  "claim": "NAME `Downloads`: different items exported under the same name across crates",
+  "why": "forge_check/forge_app's `Downloads` is a re-export of the very item it is compared with; the tool could not resolve re-exports from private modules ('outside the public modules'). For Level, forge-cli",
+  "hits": []
+ },
+ {
+  "file": "c08-api.ver.json",
+  "idx": 13,
+  "kind": "finding",
+  "claim": "NAME `Level`: different items exported under the same name across crates",
+  "why": "forge_check/forge_app's `Level` is a re-export of the very item it is compared with; the tool could not resolve re-exports from private modules ('outside the public modules'). For Level, forge-cli ren",
+  "hits": []
+ },
+ {
+  "file": "c08-api.ver.json",
+  "idx": 14,
+  "kind": "finding",
+  "claim": "NAME `Step`: different items exported under the same name across crates",
+  "why": "forge_check/forge_app's `Step` is a re-export of the very item it is compared with; the tool could not resolve re-exports from private modules ('outside the public modules'). For Step, the remaining p",
+  "hits": []
+ },
+ {
+  "file": "c09-errtypes.ver.json",
+  "idx": 52,
+  "kind": "positive",
+  "claim": "items 53-59 SelectorError fine",
+  "why": "Unreachable flattens Insecure/TooLarge/Mirror/Write into 'could not be reached' with note kind Machine; Unparsable is used for a request-serialisation failure. See missed findings.",
+  "hits": []
+ },
+ {
+  "file": "c09-errtypes.ver.json",
+  "idx": 54,
+  "kind": "positive",
+  "claim": "item 61 CheckError.Git fine (cosmetic)",
+  "why": "Renders 'git: git is not installed'; a smell the closer saw and did not record. See missed.",
+  "hits": []
+ },
+ {
+  "file": "c09-errtypes.ver.json",
+  "idx": 55,
+  "kind": "positive",
+  "claim": "items 91-93/204-206 FetchError and ProvisionError.Download/Checksum/Extract fine",
+  "why": "Two consumers word one failure differently; see missed DUP smell.",
+  "hits": []
+ },
+ {
+  "file": "c09-errtypes.ver.json",
+  "idx": 57,
+  "kind": "positive",
+  "claim": "item 104 HttpError.Mirror fine",
+  "why": "Stringifies io/YamlError/serde errors (DR7, like finding 13) and repeats Insecure's text; see missed.",
+  "hits": []
+ },
+ {
+  "file": "c09-errtypes.ver.json",
+  "idx": 61,
+  "kind": "positive",
+  "claim": "item 146 DecisionError.PersonalSetup fine",
+  "why": "Hand-renders an Issue line (file: pointer: message) that forge-packs issues.rs:72-78 owns, with the file name as a literal; see missed.",
+  "hits": []
+ },
+ {
+  "file": "c09-errtypes.ver.json",
+  "idx": 63,
+  "kind": "positive",
+  "claim": "items 168-175 ServiceError fine",
+  "why": "Bind stores a stringified io::Error, the same DR7 pattern finding 13 records for State/Repository/Name; see missed. Disabled, AlreadyServing, Locked, NotReady, Proc confirmed fine.",
+  "hits": []
+ },
+ {
+  "file": "c09-errtypes.ver.json",
+  "idx": 66,
+  "kind": "positive",
+  "claim": "items 208, 211 ProvisionError.Installer/Cache fine",
+  "why": "Installer stringifies a typed ProcError (same as finding 32); Cache fabricates an io::Error for a non-io failure; see missed.",
+  "hits": []
+ },
+ {
+  "file": "c10-dr.ver.json",
+  "idx": 4,
+  "kind": "finding",
+  "claim": "DR5 defect forge-app/src/hook/runtime/mod.rs:158: a consent-store read error becomes OffReason::NoConsent, so the person is told nobody consented",
+  "why": "The catch-all exists, but the hook never renders the Off reason, so nobody is told 'nobody consented'. The stated input does not produce the stated output. What does happen (the store and config error",
+  "hits": []
+ },
+ {
+  "file": "c10-dr.ver.json",
+  "idx": 5,
+  "kind": "finding",
+  "claim": "DR6 drift clippy.toml:10: Instant::now not disallowed, the clock enters 28 times outside forge-core",
+  "why": "Leaving Instant::now out of the port was a deliberate, recorded simplification decision (7.14), not something the code drifted into. The real defect is ARCHITECTURE.md DR6 and the Owns row ('the clock",
+  "hits": []
+ },
+ {
+  "file": "c10-dr.ver.json",
+  "idx": 6,
+  "kind": "finding",
+  "claim": "DR6 smell forge-services/src/start.rs:164 (and the twin smells forge-app hook/runtime/types.rs:96, forge-check run.rs:226): Instant::now read directly",
+  "why": "Same reason as the clippy.toml finding: the documented decision says monotonic time is read directly. The doc conflict is the finding to keep.",
+  "hits": []
+ },
+ {
+  "file": "c10-dr.ver.json",
+  "idx": 33,
+  "kind": "positive",
+  "claim": "fine-claim DR2 'no branching on reason text found'",
+  "why": "One branch on message text does exist. It is already filed as DR7 (p1/p03 and close/c10-inv record.rs:380), so the 'none found' wording is wrong but no finding is missing. Other searches (`.contains/.",
+  "hits": []
+ },
+ {
+  "file": "c10-inv.ver.json",
+  "idx": 4,
+  "kind": "finding",
+  "claim": "[4] INV2 drift crates/forge-app/src/hook/runtime/checks.rs:106: The session fills the advice ledger from a finding's severity instead of from its Disposition (Disposition::Advice is decided in forge-c",
+  "why": "settle writes the finding's severity as part of the disposition's output ('severity after the policy', Settled doc); output findings are only shown ones, so on them severity==Advice is exactly Disposi",
+  "hits": []
+ },
+ {
+  "file": "c10-inv.ver.json",
+  "idx": 52,
+  "kind": "positive",
+  "claim": "INV4 fine: 'ast-grep grammars linked at build (astgrep.rs LINKED) are code, not data'",
+  "why": "The set of languages is chosen inside an engine crate (forge-check), not in the composition root; the closer counted FileTool enum variants as names under INV7, so the same standard makes this an INV4",
+  "hits": []
+ },
+ {
+  "file": "c10-inv.ver.json",
+  "idx": 53,
+  "kind": "positive",
+  "claim": "INV3 fine: 'forge-services Unix sockets (its own IPC)' and enforcement '#[expect] only in forge-core ... and forge-packs build.rs'",
+  "why": "forge-core's own stated invariant (connections only in world, no expect outside forge-core) is contradicted by two sites the closer judged fine without noting the contradiction; at least a DOC finding",
+  "hits": []
+ },
+ {
+  "file": "c11-spec.ver.json",
+  "idx": 32,
+  "kind": "positive",
+  "claim": "tested-elsewhere 01.12 (s05_33, s05_35)",
+  "why": "only the 'not yet given' half of the candidate set is pinned (s05_33); 'only active' is not: wrong fine, see missed",
+  "hits": []
+ },
+ {
+  "file": "c11-spec.ver.json",
+  "idx": 38,
+  "kind": "positive",
+  "claim": "tested-elsewhere 03.69",
+  "why": "the closer itself notes 'a file found without a probe is no environment has no case'; worse, the code answers differently from the spec there (parent directory made the root): a defect, see missed",
+  "hits": []
+ },
+ {
+  "file": "c11-spec.ver.json",
+  "idx": 43,
+  "kind": "positive",
+  "claim": "tested-elsewhere 10.74",
+  "why": "the closer admits count, sort and dedup are unpinned: 'done in part' judged fine; see missed",
+  "hits": []
+ },
+ {
+  "file": "c12-conc.ver.json",
+  "idx": 29,
+  "kind": "positive",
+  "claim": "item 46 fine: self-update binary replacement",
+  "why": "The copy+rename happens after background_download returned and its release lock was dropped; the temp name is fixed, so two concurrent `forge self update` runs (second finds the release already instal",
+  "hits": []
+ },
+ {
+  "file": "c12-conc.ver.json",
+  "idx": 30,
+  "kind": "positive",
+  "claim": "items 1/16/102/103 fine individually: lock files",
+  "why": "Each lock is sound, but opening a lock file is implemented four times beside the owner release::lock_file: missed DUP drift (below).",
+  "hits": []
+ },
+ {
+  "file": "c13-perf.ver.json",
+  "idx": 26,
+  "kind": "finding",
+  "claim": "item 'catalog-load crates/forge-app/src/project.rs:114' says the hook copy planning.rs:71-81 is a 'finding DUP'",
+  "why": "The DUP was named in the item but never written; added to missed (also forge-cli/src/internal.rs:46-51 and pack/mod.rs:30-38).",
+  "hits": [
+   [
+    "finding",
+    "catalog of a level",
+    "DUP",
+    "drift",
+    "crates/forge-app/src/hook/runtime/planning.rs:71",
+    "The hook re-implements project::catalog; it also cuts load errors to 3 while the CLI reports all."
+   ]
+  ]
+ },
+ {
+  "file": "c13-perf.ver.json",
+  "idx": 27,
+  "kind": "positive",
+  "claim": "item 'catalog-load crates/forge-cli/src/internal.rs:51' judged fine: 'once per internal command'",
+  "why": "Once per process, but it is a third copy of the level-catalog load; part of missed DUP.",
+  "hits": []
+ },
+ {
+  "file": "c13-perf.ver.json",
+  "idx": 28,
+  "kind": "finding",
+  "claim": "item 'hook-fn crates/forge-app/src/hook/runtime/mod.rs trigger' (per trigger: full plan ...) carries no finding for the full planning",
+  "why": "Every prompt builds the full Plan whatever the session cache says; missed DRIFT of 09.20.",
+  "hits": []
+ },
+ {
+  "file": "c13-perf.ver.json",
+  "idx": 29,
+  "kind": "positive",
+  "claim": "item 'glob-compile crates/forge-app/src/servers.rs:325' judged fine",
+  "why": "Pack data recompiled per call with silent failure; DR1 smell added to missed.",
+  "hits": []
+ },
+ {
+  "file": "c13-perf.ver.json",
+  "idx": 30,
+  "kind": "positive",
+  "claim": "item 'keypath-parse crates/forge-check/src/exec/keys/ops.rs:159' judged fine ('message rendering')",
+  "why": "A pack-written key path inside a message parsed per fill, failure empty; same defect class as the KeyPath DR1, not listed in its others.",
+  "hits": []
+ },
+ {
+  "file": "c13-perf.ver.json",
+  "idx": 31,
+  "kind": "finding",
+  "claim": "items 'catalog-load crates/forge-app/src/exec.rs:77' and 'activate.rs:132' noted as ERR smell but not written",
+  "why": "Silent swallow of a load failure; added to missed.",
+  "hits": [
+   [
+    "finding",
+    "level a command works on",
+    "ERR",
+    "smell",
+    "crates/forge-app/src/exec.rs:77",
+    "forge exec and the environment look drop a project load failure (a pack or forge.yaml that does not load) with .ok(). ex"
+   ]
+  ]
+ },
+ {
+  "file": "c14-modules.ver.json",
+  "idx": 6,
+  "kind": "finding",
+  "claim": "NAME smell crates/forge-ecosystems/src/type_server.rs:17: two tuple aliases named Item in forge-ecosystems (type_server.rs:17 and tsscan/mod.rs:72)",
+  "why": "tsscan's Item is the Iterator associated type, not a second alias. No homonym. Only type_server.rs:17 `pub(crate) type Item = (usize, String, usize, usize);` remains, a positional tuple behind a gener",
+  "hits": []
+ },
+ {
+  "file": "c14-modules.ver.json",
+  "idx": 18,
+  "kind": "positive",
+  "claim": "Fine item 'module crates/forge-tests/src/paths.rs': one concept (where things are)",
+  "why": "The module holds three concepts besides locations: test-run lifecycle and cleanup, and the process environment of the forge under test. Header '//! Where things are' covers none of them. Missed NAME s",
+  "hits": []
+ },
+ {
+  "file": "c15-packs.ver.json",
+  "idx": 10,
+  "kind": "positive",
+  "claim": "Completeness: every p12-p14 row of crates/forge-packs/src has a verdict",
+  "why": "Missed rows: ids.rs:107,113,119,125,131,137,143,149 (name_type! instances), litter.rs:4 DESKTOP_LITTER, source.rs:21 PROJECT_DIRS, load/code.rs:122 KEYS/TYPES, load/layout.rs:13 RESERVED, load/items.r",
+  "hits": []
+ },
+ {
+  "file": "c15-ts.ver.json",
+  "idx": 12,
+  "kind": "positive",
+  "claim": "agree: jest/rules/no-matcher-override.yaml, no-exit-zero, no-tautological-expect, no-conditional-expect, jest/policies/config-file.yaml and their vitest twins (p1 same_as links jest only to bun/node-t",
+  "why": "The p1 same_as lists are incomplete and c15 agreed with them. The cross-runner DUP is already in the ledgers as conv's 'test integrity rules of a test runner' (~45 files), so no new finding is filed.",
+  "hits": []
+ },
+ {
+  "file": "c15-ts.ver.json",
+  "idx": 13,
+  "kind": "positive",
+  "claim": "agree: bun/setups/environment/setup.yaml (p1 same_as [])",
+  "why": "bun is the fourth copy of the per-manager environment setup that p1 grouped for npm, pnpm and yarn only. The lock-name restating is already in the ledgers.",
+  "hits": []
+ },
+ {
+  "file": "c15-ts.ver.json",
+  "idx": 14,
+  "kind": "positive",
+  "claim": "agree: react/rules/passive-listeners.yaml (no note)",
+  "why": "The rule never looks at the handler, so a listener that calls preventDefault is reported. See missed.",
+  "hits": []
+ }
+]

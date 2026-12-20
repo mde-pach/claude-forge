@@ -1,0 +1,911 @@
+{
+ "verdicts": [
+  {
+   "claim": "finding[5] ARCHWRONG defect @ ARCHITECTURE.md:73: INV8 says no unit tests in library crates and behaviour tested through the binary, but forge-core/src/failure.rs:30 and forge-ecosystems/src/python/mod.rs:228 h",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/failure.rs:30 `#[cfg(test)] mod tests`; crates/forge-core/Cargo.toml:10-11 `[lib] test = false`; same for forge-ecosystems/src/python/mod.rs:228",
+   "why": "Unit tests in library crates with lib test=false: never compiled nor run; INV8 violated and dead."
+  },
+  {
+   "claim": "finding[54] DOCDRIFT defect @ docs/src/content/docs/guide/capabilities.mdx:13: Heading 'The three gates' over 'passes two tests' and a two-row table; spec 05 has the active gate (05.15) and the selector's relevant gate; forge-capabilities/",
+   "verdict": "confirmed",
+   "evidence": "docs/src/content/docs/guide/capabilities.mdx:13 `## The three gates` / :15 `passes two tests` / two-row table",
+   "why": "Heading promises three gates, text and table give two."
+  },
+  {
+   "claim": "finding[56] DOCDRIFT defect @ docs/src/content/docs/contributing/writing-packs.mdx:80: Documents pack.yaml field `level: project|user; root packs only` and lists it in the layout; the pack schema has no `level` (properties: description, when, norm",
+   "verdict": "confirmed",
+   "evidence": "writing-packs.mdx:80 `| level | project (default) or user; root packs only.`; crates/forge-packs/src/wire/pack.rs:12 `#[serde(deny_unknown_fields)] struct PackFile` with no level; schemas/pack.schema.json additionalProperties false",
+   "why": "`level: user` is refused at load."
+  },
+  {
+   "claim": "finding[88] DUP defect @ scripts/ci/architecture.py:64: Two readers of crates/*/Cargo.toml dependency tables: architecture.py unused_dependencies reads only top-level tables; codemap/cargo.py crate_dependencies also ",
+   "verdict": "confirmed",
+   "evidence": "scripts/ci/architecture.py:67 `deps = [dep for table, entries in manifest.items() if table in DEPENDENCY_TABLES ...]` (top-level only); scripts/codemap/cargo.py:22 `tables = [manifest, *(manifest.get(\"target\") or {}).values()]`; crates/forge-cli/Cargo.toml:33 `[target.'cfg(unix)'.dependencies] rustix`",
+   "why": "Two readers of a manifest's dependencies; the CI one never sees target tables."
+  },
+  {
+   "claim": "finding[89] DUP defect @ scripts/codemap/areas.py:10: Pack kind directories are listed in forge-packs (load/layout), scripts/ci/schema_usage.py KINDS, scripts/codemap/areas.py PACK_KINDS, docs schemas.astro TITLE, ",
+   "verdict": "confirmed",
+   "evidence": "scripts/codemap/areas.py:10 PACK_KINDS lacks \"catalogues\" (has \"extensions\"); forge-packs/src/load/layout.rs:14 lists \"catalogues\"; docs/src/pages/reference/schemas.astro:8-20 TITLE no catalogue; packs/python/catalogues/helpers.yaml exists",
+   "why": "packs/python/catalogues/helpers.yaml -> part \"other\" in codemap."
+  },
+  {
+   "claim": "finding[106] DUP defect @ crates/forge-launcher/Cargo.toml:1: forge.lock is read by forge-apply/src/record.rs (toml) and by forge-launcher/src/pin.rs (own line parser: the first non-comment line must be `forge = \"<v>\"`). D",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-launcher/src/pin.rs:89-103 first non-comment line must be `forge = ...` else NoPin; crates/forge-apply/src/record.rs:160-162 `forge: Option<String>` read by serde anywhere",
+   "why": "Two readers of forge.lock's pin; lock with first key claude_code_min: record reads forge, launcher Unreadable. Note: spec 12.21 mandates first-key-only reading, so the launcher follows spec; the copy and the difference are real. Ledger `at` (forge-launcher/Cargo.toml:1) should be pin.rs:89."
+  },
+  {
+   "claim": "finding[113] SPECCODE defect @ spec/02-packs.md (02.67): 02.67: `ms` is how long the case ran. Policy cases are written with ms: 0 always.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/pack/policy.rs:190 `CaseLine { ..., ms: 0 }`; spec/02-packs.md:128 02.67 `ms` (how long the case ran)",
+   "why": "Every policy case line has ms 0."
+  },
+  {
+   "claim": "finding[128] SPECCODE defect @ spec/05-norms-capabilities-setups.md (Formats setup.yaml `order`: 'Proposal order; default 100'; 05.69): The spec's default order is 100; code defaults an absent `order` to 0, so every setup without `order` is proposed before every ordered setup (orders 5..70 in bu",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/load/items/setup.rs:64 `order: w.order.unwrap_or(0)`; spec/05:516 `Proposal order; default 100.`; crates/forge-apply/src/setup/propose.rs:304 sort by (order,id)",
+   "why": "Default 0 vs spec 100. Today every bundled setup sets order (grep -L order: on setup.yaml finds none), so the input needs a project setup."
+  },
+  {
+   "claim": "finding[151] SPECGAP defect @ spec/10-apply.md (10.24): 10.24 adds `Bash(claude-forge use *)` only with an active capability; catalogues also hand the agent `claude-forge use <name> <directory>` (05.101) and `use` li",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-apply/src/desired/mod.rs:309-321 only plan.capabilities() decides USE_ALLOW; spec 05.99/05.101 hand catalogues to the agent via claude-forge use",
+   "why": "A catalogue-only project gets no Bash(claude-forge use *) allow entry."
+  },
+  {
+   "claim": "finding[156] SPECCONFLICT defect @ spec/09-session.md (09.105): 09.105: `<session>` is the session_id with characters outside `[A-Za-z0-9_-]` replaced by `_` (`default` when absent), so every input gives a session. 12.46: a ",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/host/wire.rs:59-71 `safe()` maps to [A-Za-z0-9_-], takes 120; `SessionId::parse(&id).ok()`; crates/forge-core/src/ids.rs:126 `b[0].is_ascii_alphanumeric()`; wire.rs:222 `session: session(...)?`",
+   "why": "\"(x)\" -> \"_x_\" -> parse refused -> envelope None: the hook event is dropped."
+  },
+  {
+   "claim": "finding[0] ARCHWRONG drift @ ARCHITECTURE.md:40: 'a crate depends only on crates of lower layers' is broken by the manifests: same-layer (4) dependencies forge-check -> forge-tools, forge-check -> forge-servic",
+   "verdict": "confirmed",
+   "evidence": "forge-check/Cargo.toml deps forge-tools, forge-services; forge-services deps forge-tools; forge-apply deps forge-tools; ARCHITECTURE.md:40 `a crate depends only on crates of lower layers`; all are layer 4",
+   "why": "Same-layer edges."
+  },
+  {
+   "claim": "finding[1] ARCHWRONG drift @ ARCHITECTURE.md:56: forge-launcher is described as 'A small separate binary' with layer '\u2014'; it is a library (no [[bin]], no main) linked into claude-forge by forge-app (self_updat",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-launcher/Cargo.toml only [lib]; no src/main.rs; used by forge-app/src/self_update.rs, forge-cli/src/main.rs; ARCHITECTURE.md:56 `A small separate binary`",
+   "why": "Library, not a binary."
+  },
+  {
+   "claim": "finding[2] ARCHWRONG drift @ ARCHITECTURE.md:44: forge-core is said to be 'the only crate that touches the environment, processes, HTTP or the clock'. std::time::Instant::now is read in forge-app (pack/test.rs",
+   "verdict": "confirmed",
+   "evidence": "Instant::now in forge-app/src/hook/runtime/mod.rs, forge-check/src/run.rs, forge-services/src/socket.rs ...; UnixStream in forge-services/src/socket.rs, forge-ecosystems/src/docker/socket.rs",
+   "why": "Clock and sockets outside forge-core; clippy.toml does not disallow Instant::now."
+  },
+  {
+   "claim": "finding[4] ARCHWRONG drift @ ARCHITECTURE.md:55: 'Claude Code is known only in its host module' (and INV7): Claude Code settings files and keys are named in forge-apply (place.rs:217 '.claude/settings.local.js",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-apply/src/place.rs:217 \".claude/settings.local.json\"; desired/mod.rs:31 CLAUDE_CODE_MIN, :333 \"enabledMcpjsonServers\"; forge-app/src/hook/event.rs:18 `claude = \"SessionStart\"`",
+   "why": "Claude Code names outside host/."
+  },
+  {
+   "claim": "finding[6] ARCHWRONG drift @ ARCHITECTURE.md:77: 'The ones a lint or a script can check are enforced: clippy ... and scripts/ci/architecture.py': the script checks 7 criteria; checkable rules left unchecked: l",
+   "verdict": "confirmed",
+   "evidence": "scripts/ci/architecture.py criteria(): 7 rows; none for layers, INV4, INV8, Instant",
+   "why": "Checkable rules unchecked."
+  },
+  {
+   "claim": "finding[8] ARCHWRONG drift @ ARCHITECTURE.md:49: forge-ecosystems is listed as 'ecosystem readers (locks, manifests)', but it holds the type-server skeleton (type_server.rs, lsp.rs, python/types.rs, typescript",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src: lsp.rs, type_server.rs, python/environment.rs, probe.rs, docker/; Cargo description lists more",
+   "why": "Owns row understates the crate."
+  },
+  {
+   "claim": "finding[10] ARCHWRONG drift @ crates/forge-launcher/Cargo.toml:1: forge-launcher has no layer while forge-app (5) depends on it; the layer table cannot say whether that edge points down.",
+   "verdict": "confirmed",
+   "evidence": "ARCHITECTURE.md:56 layer \"\u2014\"; forge-app (5) and forge-cli (6) depend on it; main.rs MAP puts it at 1",
+   "why": "Unlayered crate in edges."
+  },
+  {
+   "claim": "finding[57] DOCDRIFT drift @ docs/src/content/docs/contributing/writing-packs.mdx:14: Field table and layout omit `migrations` (schema property, spec 05.107, tools.mdx mentions it).",
+   "verdict": "confirmed",
+   "evidence": "writing-packs.mdx field table: description, when, level, norms, code, settings, tool_off; wire/pack.rs:28 `migrations`",
+   "why": "migrations missing."
+  },
+  {
+   "claim": "finding[58] DOCDRIFT drift @ docs/src/content/docs/contributing/writing-packs.mdx:135: 'run every test case of every rule, policy and capability' while the same page says capabilities have no cases; spec 11 table: rule, policy and catalogue.",
+   "verdict": "confirmed",
+   "evidence": "writing-packs.mdx:135 `rule, policy and capability`; same page :145 `Capabilities have no cases`",
+   "why": "Self-contradiction."
+  },
+  {
+   "claim": "finding[59] DOCDRIFT drift @ crates/forge-tests/Cargo.toml:29: 'One trial per test case of every loaded rule, policy and capability' - capabilities have no cases; catalogues do (spec 11, 05).",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/Cargo.toml:28 `every loaded rule, policy and capability`; crates/forge-app/src/pack/test.rs:88 catalogue_cases",
+   "why": "Catalogues run, capabilities have none."
+  },
+  {
+   "claim": "finding[60] DOCDRIFT drift @ docs/src/content/docs/contributing/writing-packs.mdx:142: 'A rule without tests is an issue' unconditional; rules.mdx and spec 04.82 exempt rules made only of tool enforcements without settings and rules whose when rea",
+   "verdict": "confirmed",
+   "evidence": "writing-packs.mdx:142 `A rule without tests is an issue.`; spec/04:335 04.82 exceptions",
+   "why": "Unconditional vs exceptions."
+  },
+  {
+   "claim": "finding[61] DOCDRIFT drift @ docs/src/lib/types.ts:34: Manifest.level and Pack.level typed for a field the loader does not have; data.ts:44 derives level from the root manifest; [...id].astro:59 renders a 'user leve",
+   "verdict": "confirmed",
+   "evidence": "docs/src/lib/types.ts:34,113 level; data.ts:44 `dump[root]?.manifest.value.level ?? \"project\"`; [...id].astro:59 user branch",
+   "why": "Field does not exist in loader; branch dead."
+  },
+  {
+   "claim": "finding[64] DOCDRIFT drift @ docs/src/content/docs/contributing/internals.mdx:29: Copy of ARCHITECTURE's crate table that differs: forge-core ports include 'files' (no Files port in ARCHITECTURE's World line), forge-services 'type service (wi",
+   "verdict": "confirmed",
+   "evidence": "internals.mdx:31 forge-core ports `(process, git, HTTP, files, environment, clock, home)` vs ARCHITECTURE World `Env \u00b7 Home \u00b7 Proc \u00b7 Git \u00b7 Http \u00b7 Clock`; :37 `type service (with its relayed LSP clients)`; :41 `Claude Code adapter`",
+   "why": "Copy already differs."
+  },
+  {
+   "claim": "finding[65] DOCDRIFT drift @ docs/src/content/docs/guide/introduction.mdx:13: 'no tool, language or framework is written into Forge's code' - forge-check/src/exec/astgrep.rs:19 LINKED [Python, Tsx, TypeScript, Yaml]; forge-tools/src/confi",
+   "verdict": "confirmed",
+   "evidence": "introduction.mdx:13 `no tool, language or framework is written into Forge's code`; forge-check/src/exec/astgrep.rs:19 `LINKED: [SupportLang::Python, Tsx, TypeScript, Yaml]`",
+   "why": "Language literals in engine."
+  },
+  {
+   "claim": "finding[72] DOCDRIFT drift @ spec/02-packs.md:123: Spec self-contradiction found while checking docs: 02.62 'every loaded rule and policy' vs 11 command table 'rule, policy and catalogue'; 02.64 'no_match case n",
+   "verdict": "confirmed",
+   "evidence": "spec/02:123 02.62 `rule and policy`; spec/02:125 02.64 `no_match case none`; spec/04:350 04.84 `no_match case when it reports no error`",
+   "why": "Spec self-contradiction."
+  },
+  {
+   "claim": "finding[74] CIGAP drift @ .github/workflows/ci.yml:30: ARCHITECTURE's layer rule ('lower layers only') is not what CI checks: crates/forge-tests/tests/forge/main.rs:31 crates_depend_down_the_layers_only enforces a d",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/tests/forge/main.rs:28 `or of its own layer listed before it in the map`; MAP includes (\"forge-hooks\",5)",
+   "why": "Weaker rule than ARCHITECTURE."
+  },
+  {
+   "claim": "finding[75] CIGAP drift @ .github/workflows/ci.yml:30: Nothing in CI checks: INV4 / DR14 (no pack, tool, language or role literal in engine crates).",
+   "verdict": "confirmed",
+   "evidence": "architecture.py checks only Claude Code tool names; forge-check LINKED grammars untouched",
+   "why": "No INV4 check."
+  },
+  {
+   "claim": "finding[76] CIGAP drift @ .github/workflows/ci.yml:30: Nothing in CI checks: INV8 (no unit tests or doctests in library crates).",
+   "verdict": "confirmed",
+   "evidence": "no #[cfg(test)] count in architecture.py; failure.rs/python/mod.rs tests exist",
+   "why": "No INV8 check."
+  },
+  {
+   "claim": "finding[77] CIGAP drift @ .github/workflows/ci.yml:30: Nothing in CI checks: DR6 / INV3 (world through ports).",
+   "verdict": "confirmed",
+   "evidence": "clippy.toml disallowed-methods lists env/Command/SystemTime only; no Instant::now, UnixStream",
+   "why": "DR6 gap."
+  },
+  {
+   "claim": "finding[79] CIGAP drift @ .github/workflows/ci.yml:30: Nothing in CI checks: DR16 (thiserror per library crate, anyhow only in binary).",
+   "verdict": "confirmed",
+   "evidence": "Cargo.toml:61 `anyhow = \"1\"`; no crate depends on anyhow; forge-ecosystems/Cargo.toml has no thiserror",
+   "why": "DR16 unchecked."
+  },
+  {
+   "claim": "finding[83] CIGAP drift @ .github/workflows/ci.yml:30: Nothing in CI checks: workspace dependencies unused.",
+   "verdict": "confirmed",
+   "evidence": "Cargo.toml:61 anyhow; grep anyhow crates/*/Cargo.toml -> none",
+   "why": "Workspace dep unused, unchecked."
+  },
+  {
+   "claim": "finding[84] CIGAP drift @ .github/workflows/ci.yml:30: Nothing in CI checks: rust-version 1.89 (MSRV).",
+   "verdict": "confirmed",
+   "evidence": "Cargo.toml:8 rust-version = \"1.89\"; rust-toolchain.toml:2 channel = \"1.93.1\"",
+   "why": "No MSRV job."
+  },
+  {
+   "claim": "finding[90] DUP drift @ scripts/ci/schema_usage.py:123: yaml_loader re-implements the pack reader's YAML 1.2 booleans (only true/false) in PyYAML; the reader is forge-core/src/yaml.rs. Nothing keeps them in step (e.g",
+   "verdict": "confirmed",
+   "evidence": "scripts/ci/schema_usage.py:115-118 PyYAML SafeLoader with bool resolver replaced; crates/forge-core/src/yaml.rs:295 resolve_plain",
+   "why": "Two YAML scalar resolvers."
+  },
+  {
+   "claim": "finding[92] DUP drift @ scripts/ci/qlty_gate.py:17: qlty_gate's DEFINITION regex finds the function above a line; codemap's rust_syntax/rust_items find function spans by brace matching. Different answers for a li",
+   "verdict": "confirmed",
+   "evidence": "scripts/ci/qlty_gate.py:17 DEFINITION regex, :21 nearest line above; codemap rust_items brace spans",
+   "why": "Two answers to enclosing function."
+  },
+  {
+   "claim": "finding[93] DUP drift @ scripts/ci/architecture.py:26: architecture.py rust_files (excludes forge-tests and any '/tests/' path) vs codemap rust.py role() (test attr, cfg(test) module, part tests, -tests crate): #[cf",
+   "verdict": "confirmed",
+   "evidence": "scripts/ci/architecture.py:24-28 excludes only forge-tests and /tests/; codemap rust.py role() treats cfg(test) modules as test",
+   "why": "failure.rs tests module classified differently."
+  },
+  {
+   "claim": "finding[94] DUP drift @ docs/src/pages/packs/[...id].astro:46: Docs compute `.claude/rules/forge-${id with / as -}.md`; the owner is forge-apply/src/desired/norms.rs:21 format!(\"forge-{}\", pack.replace('/', \"-\")).",
+   "verdict": "confirmed",
+   "evidence": "docs/src/pages/packs/[...id].astro:46 `forge-${pack.id.replaceAll(\"/\", \"-\")}.md`; crates/forge-apply/src/desired/norms.rs:20 `format!(\"forge-{}\", pack.replace('/', \"-\"))`",
+   "why": "Stem computed twice."
+  },
+  {
+   "claim": "finding[95] DUP drift @ docs/src/lib/data.ts:37: Site derives parent/children from '/' in ids instead of reading them from the dump (nesting owned by forge-packs).",
+   "verdict": "confirmed",
+   "evidence": "docs/src/lib/data.ts:35 `parentOf = id.slice(0, id.lastIndexOf(\"/\"))`",
+   "why": "Nesting re-derived in docs."
+  },
+  {
+   "claim": "finding[96] DUP drift @ docs/src/pages/packs/rules/[...id].astro:31: 'error' default restated in rules.astro, [...id].astro (pack page and rule page) instead of the dump carrying the resolved severity.",
+   "verdict": "confirmed",
+   "evidence": "rules.astro:18, rules/[...id].astro:28, [...id].astro:78 `?? \"error\"`",
+   "why": "Default severity restated 3x."
+  },
+  {
+   "claim": "finding[97] DUP drift @ docs/src/content/docs/contributing/internals.mdx:29: Second copy of ARCHITECTURE.md's crate table and pipeline (already drifted).",
+   "verdict": "confirmed",
+   "evidence": "internals.mdx:27-45 crate table",
+   "why": "Second copy of ARCHITECTURE table."
+  },
+  {
+   "claim": "finding[99] DUP drift @ .github/workflows/e2e-claude.yml:12: Default Claude version 2.1.312 and scenario list 'hooks pip internals stopgate' are written in the workflow inputs and in tests/e2e-cc/run.sh (lines 12, 52).",
+   "verdict": "confirmed",
+   "evidence": ".github/workflows/e2e-claude.yml:12 `default: \"2.1.312\"`, :16 `hooks pip internals stopgate`; tests/e2e-cc/run.sh:34 claude=2.1.312, :52",
+   "why": "Copied defaults."
+  },
+  {
+   "claim": "finding[101] DUP drift @ .github/workflows/ci.yml:72: bun-version 1.4.4 in the test job and 1.4.2 in the docs job.",
+   "verdict": "confirmed",
+   "evidence": ".github/workflows/ci.yml:87 `bun-version: 1.4.4`, :121 `bun-version: 1.4.2`",
+   "why": "Two bun versions."
+  },
+  {
+   "claim": "finding[102] DUP drift @ crates/forge-check/Cargo.toml:28: The set of linked tree-sitter grammars is decided in three manifests (forge-check python/typescript/yaml, forge-extensions python/typescript, forge-tools typesc",
+   "verdict": "confirmed",
+   "evidence": "forge-check/Cargo.toml:26 python/typescript/yaml; forge-extensions/Cargo.toml:18 python/typescript; forge-tools/Cargo.toml:16 typescript; astgrep.rs:19 LINKED",
+   "why": "Grammar set in 4 places."
+  },
+  {
+   "claim": "finding[103] DUP drift @ crates/forge-check/Cargo.toml:35: forge-check depends on imara-diff directly: functions/locks.rs:109 changed_lines recomputes Myers + postprocess_lines instead of calling forge_core::lines::hunk",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/functions/locks.rs:109-125 `LineDiff::compute(Algorithm::Myers...)`; crates/forge-core/src/lines.rs:10 hunks() identical",
+   "why": "Copy of the line diff."
+  },
+  {
+   "claim": "finding[104] DUP drift @ crates/forge-services/Cargo.toml:22: forge-services depends on sha2 and hashes in server.rs:13 and socket.rs:14; forge-core owns hashing (hash.rs Sha256Hex, used elsewhere).",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-services/src/socket.rs:26 `Sha256::digest(...)`, server.rs:105 `Sha256::new()`; forge-core/src/hash.rs:46 Sha256Hex::of_bytes",
+   "why": "Hashing outside forge-core."
+  },
+  {
+   "claim": "finding[105] DUP drift @ crates/forge-apply/Cargo.toml:24: toml_edit used directly in forge-apply (setup/edit.rs), forge-tools (config/dialect.rs), forge-ecosystems (python/mod.rs:208), forge-extensions (pytest_settings",
+   "verdict": "confirmed",
+   "evidence": "toml_edit used in forge-apply/src/setup/edit.rs, forge-tools/src/config/dialect.rs, forge-ecosystems/src/python/mod.rs, forge-extensions/src/python/pytest_settings/file.rs, typescript/test_runners/edit.rs besides forge-core/src/toml_doc.rs",
+   "why": "DR9."
+  },
+  {
+   "claim": "finding[111] SPECCODE drift @ spec/02-packs.md:81 (02.34): 02.34 says `capabilities/` holds each capability's recorded answers `<name>.answers.json` (05.64). Item 05.64 does not exist and no code, pack or script reads o",
+   "verdict": "confirmed",
+   "evidence": "spec/02-packs.md:81 `<name>.answers.json` (05.64); grep answers.json crates packs scripts -> none besides spec; no 05.64 item",
+   "why": "Dangling spec item."
+  },
+  {
+   "claim": "finding[112] SPECCODE drift @ spec/02-packs.md (Formats, data/<name>.yaml): Formats says each data name's schema is published as schemas/data/<name>.schema.json; code publishes only engine data names (EngineData::schemas). schemas/data ",
+   "verdict": "confirmed",
+   "evidence": "spec/02-packs.md:239 `Each data name's schema is published as schemas/data/<name>.schema.json`; ls schemas/data -> 5 files",
+   "why": "Only engine data published."
+  },
+  {
+   "claim": "finding[114] SPECCONFLICT drift @ spec/02-packs.md (02.62, 02.63): 02.62: '`forge pack test` runs every test case of every loaded rule and policy'; 05.106: catalogue cases exist and '`forge pack test` runs every case'. 02.62/02",
+   "verdict": "confirmed",
+   "evidence": "spec/02:123 02.62 rule and policy; crates/forge-app/src/pack/test.rs:88 `for l in catalogue_cases(...)`",
+   "why": "Catalogue cases omitted in owning chapter."
+  },
+  {
+   "claim": "finding[115] SPECCONFLICT drift @ spec/03-conditions-and-facts.md (03.15, 03.18): 03.15: 'A glob wildcard ... never matches into a hidden directory, a vendored directory, or a hidden file name'; 03.18: 'These glob rules hold at every site tha",
+   "verdict": "confirmed",
+   "evidence": "spec/03:57 03.15 never matches hidden; :60 03.18 every site; :95 03.39 wildcard matches hidden",
+   "why": "Conflict."
+  },
+  {
+   "claim": "finding[116] SPECCONFLICT drift @ spec/03-conditions-and-facts.md (Formats, Sites: '`rules` is allowed only at the two setup sites'): The Sites table says `rules` is allowed only at two setup sites; the atom table and code allow three (norm, setup, setup action), and also `configured` 'only wh",
+   "verdict": "confirmed",
+   "evidence": "spec/03:239 `rules is allowed only at the two setup sites`; crates/forge-packs/src/model/condition.rs:457 `Site::Norm | Site::Setup | Site::SetupAction`",
+   "why": "Three sites in code."
+  },
+  {
+   "claim": "finding[117] SPECCODE drift @ spec/03-conditions-and-facts.md (Formats, Sites: 'No other condition site exists'): Code has a `catalogue when` site (plan time); the Sites table omits it and states no other site exists.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/condition.rs:395 `#[strum(to_string = \"catalogue when\")] Catalogue`; spec/03:239 `No other condition site exists`",
+   "why": "Site missing from spec."
+  },
+  {
+   "claim": "finding[118] SPECCONFLICT drift @ spec/03-conditions-and-facts.md (03.56): 03.56 and 03 Definitions: five engine data names incl. `test-blocks`; the glossary (the 'one place each term is defined') lists four: `locks`, `comments`, `conf",
+   "verdict": "confirmed",
+   "evidence": "spec/03:163 03.56 five data names; spec/01-principles.md:288 glossary four",
+   "why": "Conflict."
+  },
+  {
+   "claim": "finding[119] SPECDUP drift @ spec/03-conditions-and-facts.md (03.3): 'holding in the root unit means every unit' stated three times; 03.3 adds exceptions for `unit` and `facts` atoms that 02.9/02.10 do not carry.",
+   "verdict": "confirmed",
+   "evidence": "spec/02:46 02.9 vs spec/03:42 03.3 exceptions for unit/facts atoms",
+   "why": "Restatement drifted."
+  },
+  {
+   "claim": "finding[121] SPECCONFLICT drift @ spec/02-packs.md (02.64): 02.64: 'A case passes when a `match` case gives a finding and a `no_match` case none.' 04.84: 'a `no_match` case when it reports no error'. Code follows 04.84 (",
+   "verdict": "confirmed",
+   "evidence": "spec/02:125 02.64; crates/forge-app/src/pack/judge.rs:287 `Expect::NoMatch | Expect::Fails => (errors == 0, ...)`",
+   "why": "Code follows 04.84."
+  },
+  {
+   "claim": "finding[122] SPECCONFLICT drift @ spec/04-rules-and-policies.md (04.12): 03.10: a false run-time result 'skips the rule for that run and reports the rule's skip note (chapter 04) with the reason tree'. 04.12: note `skipped: <unmet>` ",
+   "verdict": "confirmed",
+   "evidence": "spec/03:49 03.10 `reports the rule's skip note ... with the reason tree`; crates/forge-check/src/outcome.rs:64 `Skip::Unmet(None) => None`",
+   "why": "Silent skip vs note."
+  },
+  {
+   "claim": "finding[123] SPECCODE drift @ spec/04-rules-and-policies.md (04.12, 04.13): 04.12/04.13 tie `unmet` and deferred evaluation to a `when` that 'reads a machine fact'; code accepts `unmet` for any run-time when (env, local_file, environmen",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/load/checks.rs:57 `s.when.time() != EvalTime::Run`; condition.rs:305 Env/LocalFile/Environment atoms are Run without being machine facts (spec/03:25 definition)",
+   "why": "Code accepts unmet with a bare env atom."
+  },
+  {
+   "claim": "finding[124] SPECCONFLICT drift @ spec/04-rules-and-policies.md (04.130): 04.130: any other status is the forge-failure note `<rule>: the shell command exited <status>`; 08.33: the same note is `<rule>: the shell command exited <n> (<",
+   "verdict": "confirmed",
+   "evidence": "spec/04:316 04.130; crates/forge-check/src/exec/shell.rs:98 `exited {status} ({why})`",
+   "why": "Code follows 08.33."
+  },
+  {
+   "claim": "finding[129] SPECCONFLICT drift @ spec/05-norms-capabilities-setups.md (05.62): 05.62 (and 02.63): 'A capability has no test cases'. The capability Formats table lists `tests.selected` and `tests.not_selected` (prompts that must / must not ",
+   "verdict": "confirmed",
+   "evidence": "spec/05:434 `tests.selected`; crates/forge-packs/src/wire/capability.rs CapabilityFile has no tests field (deny_unknown_fields)",
+   "why": "Formats lists a refused field."
+  },
+  {
+   "claim": "finding[130] SPECCONFLICT drift @ spec/05-norms-capabilities-setups.md (Definitions: Gates 'The two tests ... active ... relevant'; Candidate capability 'An active capability not yet given'): Chapter 05 defines two gates and candidates without availability; the glossary defines three gates with `available` (needed tools resolve without provisioning) ",
+   "verdict": "confirmed",
+   "evidence": "spec/01:312 glossary `three tests ... active, available, relevant`; :224 candidate `active, available`",
+   "why": "Glossary vs chapter 05."
+  },
+  {
+   "claim": "finding[131] SPECCODE drift @ spec/04-rules-and-policies.md (04.17): 04.17: 'a `description` or message that starts with `Advice` is reported by the content lints'; the lint checks only rule descriptions, never messages (`says`, ",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/load/items.rs:216 only `r.description.starts_with(\"Advice\")`",
+   "why": "Messages not linted."
+  },
+  {
+   "claim": "finding[134] SPECCODE drift @ spec/06-tools.md (06.10): 06.10: 'A hook reads command models without loading any pack: bundled models come from a build-time index, and project models from the session's cached plan.' T",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/runtime/planning.rs:221-222 `CommandModels::from_catalog(self.catalog()?)`; :71 catalog() loads",
+   "why": "No build-time index."
+  },
+  {
+   "claim": "finding[135] SPECDUP drift @ spec/06-tools.md (06.12): Two definitions of 'a file's identity' for answers kept across commands: 03.65 size, mtime, ctime, inode, mode, with a two-second racy window checked by bytes; ",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-model/src/memory.rs:20 Identity + :35 RACY_NS; crates/forge-tools/src/versions.rs:20-30 Identity(path|size|mtime...)",
+   "why": "Two file identities: also a code DUP."
+  },
+  {
+   "claim": "finding[136] SPECCONFLICT drift @ spec/06-tools.md (Definitions: 'There are two server kinds: types ... mcp'): Chapter 06 defines two server kinds (types, mcp; LSP clients are relayed through the type service); the glossary defines three, including `lsp`.",
+   "verdict": "confirmed",
+   "evidence": "spec/01:481 glossary `types, lsp or mcp`",
+   "why": "Conflict with 06."
+  },
+  {
+   "claim": "finding[137] SPECDUP drift @ spec/06-tools.md (06.36): The text `not enforced: no Forge tool file covers <tool> <version> (Forge drives <tool> <oldest> and later)` is specified twice (06.29 for resolution, 06.36 for",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/resolve.rs:208 `not enforced: no Forge tool file covers {tool} {version}`; crates/forge-app/src/report/sources/tools.rs:96 `{tool} {version}: no Forge tool file covers it (...)`",
+   "why": "Two texts for one fact."
+  },
+  {
+   "claim": "finding[141] SPECCODE drift @ spec/09-session.md:504 (Budgets: 'outside scratch search | 6 levels, 5000 entries, 200 ms'): The Budgets table holds a budget for an 'outside scratch search' that no item specifies and no code performs: scratch directories are only used to classify a pa",
+   "verdict": "confirmed",
+   "evidence": "spec/09-session.md:504 `outside scratch search | 6 levels, 5000 entries, 200 ms`; crates/forge-app/src/hook/runtime/mod.rs:410 only classifies; no 5000 literal in product crates",
+   "why": "Budget without code."
+  },
+  {
+   "claim": "finding[142] SPECCONFLICT drift @ spec/09-session.md (Definitions: Prompt; 09.32): 09 defines a delivered prompt as one starting with `<agent-message` or `<task-notification>` (it neither opens nor continues a turn); 05.22 lists five Claude Co",
+   "verdict": "confirmed",
+   "evidence": "spec/09:37-38 delivered prompt = <agent-message or <task-notification>; spec/05:170 five prefixes; crates/forge-capabilities/src/digest.rs:104 six incl. <command-message>; host/wire.rs:180 uses it for the turn",
+   "why": "Three lists."
+  },
+  {
+   "claim": "finding[143] SPECCODE drift @ spec/05-norms-capabilities-setups.md (05.22): The Claude Code message prefixes 05.22 names are hard-coded in forge-capabilities and called from forge-app host/wire.rs; INV7 puts Claude Code knowledge only i",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/host/wire.rs:180 `forge_capabilities::is_claude_code_message(p)`; digest.rs:104 the list",
+   "why": "Claude Code knowledge in forge-capabilities (INV7)."
+  },
+  {
+   "claim": "finding[144] SPECCODE drift @ spec/09-session.md (Budgets: 'review | the pre-tool timeout less 10 s (170 s)'; 'post-tool wait | the post-tool timeout (60 s)'): The spec derives the review and post-tool-wait budgets from the hook entries' timeouts; code writes 180 and 60 in the host hook table and again as PRE_TOOL_TIME",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/host/hooks.rs:54 `..., 180)`, :70 `60)`; crates/forge-app/src/hook/budgets.rs:91 `PRE_TOOL_TIMEOUT ... from_secs(180)`, :93 POST 60",
+   "why": "Two copies of hook timeouts."
+  },
+  {
+   "claim": "finding[147] SPECDUP drift @ spec/09-session.md (09.54): Three statements of what agent text may name differ: 01.25 forbids naming Forge's internals (files, commands, variables, paths); 04.91 and 09.54 forbid naming F",
+   "verdict": "confirmed",
+   "evidence": "spec/09 09.54 vs 09.63 quoted text",
+   "why": "Spec conflict (text level)."
+  },
+  {
+   "claim": "finding[149] SPECCONFLICT drift @ spec/10-apply.md (10.9: 'Machine-audience changes need no consent'): 10.9 exempts every machine-audience change from consent; the Ownership table requires consent for user-level settings entries, which are machine audience. Code ",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-apply/src/diff/mod.rs:131-134 `(Level::Project, Audience::Machine) => Consent::None, _ => Confirm`; spec/10:73 10.9",
+   "why": "User-level machine entries need consent in code."
+  },
+  {
+   "claim": "finding[150] SPECCONFLICT drift @ spec/10-apply.md (10.79): 10.79: on Esc/Ctrl-C 'what the earlier stages recorded or wrote stays, nothing more is, apply prints `forge: cancelled; nothing written`'. The printed text says",
+   "verdict": "confirmed",
+   "evidence": "spec/10:226 10.79 text",
+   "why": "Printed text contradicts the kept writes (spec-level)."
+  },
+  {
+   "claim": "finding[157] SPECCODE drift @ spec/12-distribution.md (Definitions: 'Pack cache: the part of the cache root holding parsed packs'): Chapter 12 and the glossary define a pack cache of parsed packs in the cache root; no Formats row, no Home path and no code caches parsed packs.",
+   "verdict": "confirmed",
+   "evidence": "spec/01:384 `Pack cache: ... parsed packs`; home.rs has no such path",
+   "why": "Undefined in code."
+  },
+  {
+   "claim": "finding[158] SPECGAP drift @ spec/12-distribution.md (Formats: Cache root, State root): 12.44 says the layout is the Formats table; the table omits `launch/<tool>/` (launchers, 06 Definitions/06.101), `<repo-id>/memory` (the file memory of 03.64/03",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/world/home.rs:200 launch_root, :234 memory_file; crates/forge-app/src/activate.rs:109 activation.json; spec/12 Formats rows lack them",
+   "why": "Layout gaps."
+  },
+  {
+   "claim": "finding[159] SPECCODE drift @ spec/12-distribution.md (Formats, State root): The state-root layout of 12 Formats is owned by forge-core's Home per ARCHITECTURE, but `<repo-id>/rules/`, `<repo-id>/runs/`, `<repo-id>/activation.json`, `<se",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/run.rs:205 `repo_state.join(\"rules\")`; scratch.rs:16 `join(\"runs\")`; forge-services/src/server.rs:90 `.starting`; forge-tools/src/provision.rs:408 `join(\"tools\").join(\"failures.json\")`; activate.rs:109",
+   "why": "State paths joined outside Home."
+  },
+  {
+   "claim": "finding[161] SPECDUP drift @ spec/11-outputs-and-cli.md (11.26): One note has three JSON shapes: the report's `{kind, about, text, next?}`, `forge check --json`'s `{kind, rule, text, next?}` ('rule being the same id as about'",
+   "verdict": "confirmed",
+   "evidence": "spec/11 Formats <note> / 11.26 {kind, rule,...} / 09 notes file {at,...}",
+   "why": "Three shapes."
+  },
+  {
+   "claim": "finding[162] SPECCODE drift @ spec/11-outputs-and-cli.md (11.6): 11.6 defines one list of note kinds; code holds two enums with the same six variants (forge-sdk's copy converted by a From impl), kept equal by nothing but the ",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/output.rs:191 enum NoteKind; crates/forge-sdk/src/action.rs:487 enum NoteKind same six",
+   "why": "Two enums."
+  },
+  {
+   "claim": "finding[166] DUP drift @ crates/forge-tests/tests/forge/main.rs:34: Crate layer map held three times: ARCHITECTURE table, the suite's MAP const, codemap's computed layers; MAP lists a non-existent forge-hooks and puts forge-laun",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/tests/forge/main.rs:34-52 MAP with (\"forge-hooks\",5), (\"forge-launcher\",1), (\"forge-tests\",7)",
+   "why": "Three layer maps."
+  },
+  {
+   "claim": "finding[78] CIGAP drift @ .github/workflows/ci.yml:30: Nothing in CI checks: DR13 (numbers are policy).",
+   "verdict": "confirmed",
+   "evidence": "architecture.py criteria() and clippy.toml: no rule for bare durations",
+   "why": "DR13 unchecked (absence verified by reading the 7 criteria)."
+  },
+  {
+   "claim": "finding[80] CIGAP drift @ .github/workflows/ci.yml:30: Nothing in CI checks: DR10 (lifecycles are state enums with one transition function).",
+   "verdict": "confirmed",
+   "evidence": "architecture.py criteria(): no lifecycle check",
+   "why": "Absence verified."
+  },
+  {
+   "claim": "finding[81] CIGAP drift @ .github/workflows/ci.yml:30: Nothing in CI checks: DR3 / DR5 / DR7 (no inline if on a name, no catch-all arms, no matching message text).",
+   "verdict": "confirmed",
+   "evidence": "architecture.py criteria(): no inline-if/catch-all/message-match check",
+   "why": "Absence verified."
+  },
+  {
+   "claim": "finding[82] CIGAP drift @ .github/workflows/ci.yml:30: Nothing in CI checks: INV7 (Claude Code known only in host).",
+   "verdict": "confirmed",
+   "evidence": "architecture.py: only regex `\"(Bash|Edit|...)\"` outside host/; forge-app/src/hook/event.rs:18 SessionStart passes",
+   "why": "INV7 partially checked."
+  },
+  {
+   "claim": "finding[85] CIGAP drift @ .github/workflows/ci.yml:30: Nothing in CI checks: generated docs mascot.",
+   "verdict": "unsure",
+   "evidence": "docs/src/components/forge-mascot.js header; ci.yml",
+   "why": "Not checked whether any CI step regenerates it; plausible."
+  },
+  {
+   "claim": "finding[86] CIGAP drift @ .github/workflows/ci.yml:30: Nothing in CI checks: schemas on macOS.",
+   "verdict": "unsure",
+   "evidence": ".github/workflows/ci.yml matrix not fully read",
+   "why": "Not verified."
+  },
+  {
+   "claim": "finding[87] CIGAP drift @ .github/workflows/ci.yml:30: Nothing in CI checks: pinned tooling for gates.",
+   "verdict": "unsure",
+   "evidence": ".github/workflows/ci.yml:41 `pip install --quiet pyyaml` unpinned (confirmed); :43 qlty-action pinned by SHA v2.8.1 (CLI version it installs not verified); bun 1.4.4 vs 1.4.2 confirmed",
+   "why": "Two of three parts confirmed; the qlty part is doubtful because the install action is SHA-pinned."
+  },
+  {
+   "claim": "finding[98] DUP drift @ docs/src/content/docs/lifecycle/index.mdx:30: Abridged copy of spec 08.6 (budgets, advice, fixes, downloads) plus copies in commit-ci.mdx and stop.mdx.",
+   "verdict": "unsure",
+   "evidence": "docs lifecycle pages not compared line by line with 08.6",
+   "why": "Only the commit-ci ratchet row was checked (see multi[13])."
+  },
+  {
+   "claim": "finding[133] SPECGAP drift @ spec/05-norms-capabilities-setups.md (05.1, 05.2): The Definition of 'Norm holds' adds 'no tool it names in `tools` is outside its tool file's span there (06.158)'; behaviours 05.1/05.2, which state when a norm ",
+   "verdict": "confirmed",
+   "evidence": "spec/05 05.1 `A norm without when holds in every unit where its pack is active` vs Definitions Norm holds with span",
+   "why": "Text gap."
+  },
+  {
+   "claim": "finding[3] ARCHWRONG smell @ ARCHITECTURE.md:57: forge-cli 'No logic of its own' while forge-cli/src/tour.rs is 781 lines of ratatui UI (apply's tour, 10.79-10.84) and terminal.rs implements prompts with echo ",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-cli/src/tour.rs 781 lines; ARCHITECTURE.md:57 `No logic of its own`",
+   "why": ""
+  },
+  {
+   "claim": "finding[7] ARCHWRONG smell @ ARCHITECTURE.md:33: The Session line shows decide(event, scope, state, plan); the function is decide(ctx: &Ctx) (forge-app/src/hook/decide/mod.rs:484).",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/decide/mod.rs:484 `pub(crate) fn decide(ctx: &Ctx<'_>) -> Decision`; ARCHITECTURE.md:33 `decide(event, scope, state, plan)`",
+   "why": ""
+  },
+  {
+   "claim": "finding[9] ARCHWRONG smell @ ARCHITECTURE.md:74: Design rules restate invariants (DR2=INV2, DR6=INV3, DR11=INV6, DR12=INV7 first half, DR14=INV4, DR16 compat part=INV8): two numbered lists for one set of rules",
+   "verdict": "confirmed",
+   "evidence": "ARCHITECTURE.md:79-95 16 design rules restating INV2/3/4/6/7/8",
+   "why": ""
+  },
+  {
+   "claim": "finding[11] ARCHGAP smell @ ARCHITECTURE.md:42: forge-core: concept with no row in the Owns table nor in invariant 2: release install into the tool cache (forge-core/src/release.rs) and release asset extracti",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/release.rs, archive.rs exist; Owns row lacks them",
+   "why": ""
+  },
+  {
+   "claim": "finding[12] ARCHGAP smell @ ARCHITECTURE.md:42: forge-core: concept with no row in the Owns table nor in invariant 2: `{name}` template filling (forge-core/src/template.rs: 'the one reading and filling of eve",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/template.rs exists; Owns row lacks it",
+   "why": ""
+  },
+  {
+   "claim": "finding[15] ARCHGAP smell @ ARCHITECTURE.md:42: forge-core: concept with no row in the Owns table nor in invariant 2: debug log FORGE_DEBUG (world/debug.rs).",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/world/debug.rs exists",
+   "why": ""
+  },
+  {
+   "claim": "finding[16] ARCHGAP smell @ ARCHITECTURE.md:42: forge-core: concept with no row in the Owns table nor in invariant 2: line diff / added lines (lines.rs, 08.12).",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/lines.rs exists; not in Owns",
+   "why": ""
+  },
+  {
+   "claim": "finding[55] DOCDRIFT smell @ crates/forge-capabilities/Cargo.toml:3: Description says 'the three gates' and 'capability tests'; spec 02.63: a capability has no test cases; gates are two.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-capabilities/Cargo.toml:3 `the three gates ... capability tests`",
+   "why": ""
+  },
+  {
+   "claim": "finding[62] DOCDRIFT smell @ docs/src/pages/reference/cli.astro:16: Lists use, pack validate, pack test and hidden ones as not refused; spec 11.30 also exempts `pack dump` (not hidden) and activate/exec/hook/statusline/internal/",
+   "verdict": "confirmed",
+   "evidence": "docs/src/pages/reference/cli.astro:16 lists use, pack validate, pack test; spec/11:136-137 also pack dump, activate, exec...",
+   "why": ""
+  },
+  {
+   "claim": "finding[63] DOCDRIFT smell @ docs/src/pages/reference/schemas.astro:8: TITLE map lacks `catalogue` (shows 'catalogue' instead of 'catalogues/<name>.yaml'); page says regenerate schemas with forge-packs' test s02_50 while architectu",
+   "verdict": "confirmed",
+   "evidence": "schemas.astro:8-20 no catalogue; architecture.py:6 `the schemas example`",
+   "why": ""
+  },
+  {
+   "claim": "finding[66] DOCDRIFT smell @ docs/src/content/docs/lifecycle/commit-ci.mdx:50: Full report column says ratchets 'matches listed as advice'; spec 08.6 says base-relative enforcements are 'not applicable' in full-report.",
+   "verdict": "confirmed",
+   "evidence": "commit-ci.mdx:54 `matches listed as advice`; spec/08 08.6 base-relative enforcements full-report `not applicable`",
+   "why": "Docs vs spec text; code behaviour not checked."
+  },
+  {
+   "claim": "finding[67] DOCDRIFT smell @ docs/src/content/docs/guide/getting-started.mdx:17: `cargo install --git ... forge-cli` without --locked; README.md uses --locked.",
+   "verdict": "confirmed",
+   "evidence": "README.md:27 `cargo install --locked`; getting-started.mdx:18 without; spec/12:36 without",
+   "why": ""
+  },
+  {
+   "claim": "finding[68] DOCDRIFT smell @ README.md:56: 'Prints a capability's text' - `use <name> [<path>]` also lists a catalogue's entries (forge-app/src/capability.rs, spec 05.99).",
+   "verdict": "confirmed",
+   "evidence": "README.md `forge use <name>` | Prints a capability's text`",
+   "why": ""
+  },
+  {
+   "claim": "finding[69] DOCDRIFT smell @ scripts/ci/schema_usage.py:1: Docstring names 'simplicity.py' (no such script; it is architecture.py).",
+   "verdict": "confirmed",
+   "evidence": "scripts/ci/schema_usage.py:1 `simplicity.py's schema-usage criterion`",
+   "why": ""
+  },
+  {
+   "claim": "finding[70] DOCDRIFT smell @ scripts/ci/architecture.py:6: '--schemas names the directory the `schemas` example wrote' while there are no examples (and the script's own criterion demands 0 example lines); schemas are wr",
+   "verdict": "confirmed",
+   "evidence": "scripts/ci/architecture.py:6 `the directory the schemas example wrote`; schemas written by crates/forge-packs/tests/schemas.rs",
+   "why": ""
+  },
+  {
+   "claim": "finding[71] DOCDRIFT smell @ Cargo.toml:76: Comment says the build directory is shared by parallel agents; working rule is one CARGO_TARGET_DIR per worktree.",
+   "verdict": "confirmed",
+   "evidence": "Cargo.toml:76-77 `the shared build directory of parallel agents`",
+   "why": ""
+  },
+  {
+   "claim": "finding[73] DOCDRIFT smell @ crates/forge-app/Cargo.toml:3: Description lists check, types and self update; ARCHITECTURE's Owns row lists neither; the two descriptions of one crate disagree.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/Cargo.toml:3 lists check, types, self update",
+   "why": ""
+  },
+  {
+   "claim": "finding[91] DUP smell @ scripts/ci/schema_usage.py:161: A YAML error is skipped (`continue`) and missing PyYAML returns None, so the criterion silently disappears (ERR).",
+   "verdict": "confirmed",
+   "evidence": "scripts/ci/schema_usage.py:144-145 `except ImportError`; :162 `except yaml.YAMLError: continue`",
+   "why": ""
+  },
+  {
+   "claim": "finding[107] DEAD smell @ Cargo.toml:67: `anyhow = \"1\"` in [workspace.dependencies] used by no crate (DR16 says anyhow only in the binary; the binary does not use it). `forge-cli` likewise listed but d",
+   "verdict": "confirmed",
+   "evidence": "Cargo.toml:61 `anyhow = \"1\"` (ledger line 67 is off); :26 forge-cli path dep; no crate lists anyhow or forge-cli as a dependency",
+   "why": ""
+  },
+  {
+   "claim": "finding[108] DEAD smell @ docs/src/styles/custom.css:33: About 80 classes (forge-status, forge-chip*, forge-effect, forge-events, forge-rule*, forge-ex*, forge-test, forge-strip*, forge-cond, forge-what, forge-usual, ",
+   "verdict": "confirmed",
+   "evidence": "grep of docs/src outside custom.css: forge-status, forge-chip, forge-effect, fs-, forge-cond, forge-rows -> no use; only forge-props/crumbs/context/hero-mascot used",
+   "why": ""
+  },
+  {
+   "claim": "finding[109] DEAD smell @ crates/forge-extensions/Cargo.toml:28: serde_json in [dev-dependencies] duplicates the normal dependency; the crate has no tests (lib test=false, no tests/).",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/Cargo.toml: serde_json in [dependencies] and [dev-dependencies]; lib test=false; no tests/",
+   "why": ""
+  },
+  {
+   "claim": "finding[110] DUP smell @ crates/forge-tests/Cargo.toml:42: libtest-mimic pinned inline ('0.8') instead of in [workspace.dependencies] like every other dependency.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/Cargo.toml:44 `libtest-mimic = \"0.8\"`",
+   "why": ""
+  },
+  {
+   "claim": "finding[132] SPECCODE smell @ spec/05-norms-capabilities-setups.md (05.65): 05.65 names the pack lint `duplicate-relevant`; the warning carries no such name ('<other> has the same relevant statement (05.65)').",
+   "verdict": "confirmed",
+   "evidence": "spec/05:261 `duplicate-relevant`; crates/forge-packs/src/load/items.rs:232 `has the same relevant statement (05.65)`",
+   "why": ""
+  },
+  {
+   "claim": "finding[139] SPECDUP smell @ spec/06-tools.md (06.3, 06.8): Project overrides of tools and command models are specified in 02.29/02.30 and again in 06.3/06.8; 02.29 names `.forge/commands/<id>.yaml` (project layer) while",
+   "verdict": "unsure",
+   "evidence": "spec/02:70 02.29 `.forge/commands/<id>.yaml`; spec/06:183 06.8 project pack `commands/<cmd>.yaml`",
+   "why": "Two override paths may both exist (project layer and project pack); restatement but not necessarily a conflict."
+  },
+  {
+   "claim": "finding[140] SPECDUP smell @ spec/06-tools.md (06.142): 06.142 states no observable behaviour; it points to chapters 09 and 10. README requires each behaviour to become one test.",
+   "verdict": "confirmed",
+   "evidence": "spec/06:824-825 06.142 points to 09 and 10",
+   "why": ""
+  },
+  {
+   "claim": "finding[145] SPECGAP smell @ spec/09-session.md (Budgets): Budgets::SPEC carries `catalogue_lines: 40`; the spec's Budgets table ('every budget is in the Budgets table', Definitions) has no catalogue row; the 40 is only",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/budgets.rs:107 `catalogue_lines: 40`; spec 09 Budgets table has no catalogue row",
+   "why": ""
+  },
+  {
+   "claim": "finding[152] SPECCONFLICT smell @ spec/10-apply.md (10.84 'the tools of 06.98'): 10.84 and 05.80 cite 06.98 for the tools apply installs; 06.98 is the note when downloads are off, 06.99 is the item listing what apply installs.",
+   "verdict": "confirmed",
+   "evidence": "spec/10:249 10.84 `the tools of 06.98`; spec/06:576 06.98 is the cache-only note; :578 06.99 lists installs",
+   "why": ""
+  },
+  {
+   "claim": "finding[160] SPECCONFLICT smell @ spec/11-outputs-and-cli.md (Definitions: 'Output: ... a finding, a capability or a note'): Chapter 11, which owns outputs, lists three output kinds; the glossary and 01.1 list four (catalogue included); ARCHITECTURE's Output stage also has four.",
+   "verdict": "confirmed",
+   "evidence": "spec/11:8 `a finding, a capability or a note`; spec/01:376 four kinds; ARCHITECTURE.md:26 four",
+   "why": ""
+  },
+  {
+   "claim": "finding[165] DOC smell @ CONTRIBUTING.md:83: CONTRIBUTING and the forge-tests README say there are two test binaries; there are seven test targets (forge, packs, refusals, core, guard, conditions, schemas)",
+   "verdict": "confirmed",
+   "evidence": "CONTRIBUTING.md:83 `Two test binaries`; crates/forge-tests/README.md:31; test targets: forge, packs, refusals (forge-cli/tests), core, guard, conditions, schemas",
+   "why": ""
+  },
+  {
+   "claim": "finding[167] DEAD smell @ crates/forge-tests/tests/forge/main.rs:47: MAP row ('forge-hooks', 5) names a crate that does not exist.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/tests/forge/main.rs:47 (\"forge-hooks\", 5); no crates/forge-hooks",
+   "why": ""
+  },
+  {
+   "claim": "multi[3] YAML 1.2 scalar resolution of pack files: differences `0o17`: forge-core -> 15; PyYAML -> string '0o17'; `0755`: forge-core (1.2 core) -> 755; PyYAML 1.1 -> 493; `.inf`: forge-core -> null; PyYAML -> float inf; `2024-01-01`: forge-core -> string; PyYAML ",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/yaml.rs:295-303 `.inf` -> Value::Null; number(): `0o` radix 8; plain digits parsed as decimal (0755 -> 755); PyYAML SafeLoader (1.1) gives 493 for 0755 and str for 0o17",
+   "why": "Differences hold."
+  },
+  {
+   "claim": "multi[4] enclosing function of a source line: differences a smell on a `const` or `impl` line after `fn a() {}` ends: qlty_gate names `a`; codemap gives no enclosing function; a line inside a closure in fn b nested after struct S: regex picks the nearest of ",
+   "verdict": "confirmed",
+   "evidence": "scripts/ci/qlty_gate.py:17-25 nearest definition regex above line",
+   "why": "Plausible for the stated inputs; regex includes struct/enum so a line after a struct picks it."
+  },
+  {
+   "claim": "multi[6] norms file name of a pack: differences pack active only in a narrower unit set: forge-apply writes `forge-<id>-<8 hex>.md` (05.3); docs page always shows `.claude/rules/forge-<id>.md`; a norms file in a unit's own directory is not shown at",
+   "verdict": "refuted",
+   "evidence": "crates/forge-apply/src/desired/norms.rs:101-104 `if dirs == pack_dirs { return forge-<stem>.md }` (hash only when a norm holds in a subset of the pack's units); docs [...id].astro:172 `to {normsFile} (or a per-unit norms file)`",
+   "why": "The stated input (pack active in a narrower unit set) still gets forge-<id>.md; the docs page mentions per-unit files. The DUP of the stem (finding 94) stands; the stated difference does not."
+  },
+  {
+   "claim": "multi[12] rule test requirement: differences rule made only of tool enforcements without settings and no tests: 04.82 and rules.mdx accept it; 02.60 ('a rule without tests is a load issue') and writing-packs.mdx ('a rule without tests is an issu",
+   "verdict": "confirmed",
+   "evidence": "spec/02:118 02.60 `a rule without tests is a load issue (04.82)`; spec/04:335 exceptions; writing-packs.mdx:142",
+   "why": "02.60 cites 04.82 so it may be read as a reference; writing-packs.mdx is unconditional."
+  },
+  {
+   "claim": "multi[13] run policy table (budgets, advice, fixes, downloads per trigger): differences full-report ratchet: 08.6 'not applicable'; commit-ci.mdx 'matches listed as advice'",
+   "verdict": "confirmed",
+   "evidence": "commit-ci.mdx:54 vs spec/08 table row `base-relative enforcements ... not applicable`",
+   "why": "Text difference; code not checked."
+  },
+  {
+   "claim": "multi[15] agent refusal exceptions (commands an agent may run): differences `forge pack dump` from an agent: 11.30 exempts it; cli.astro lists it as refused (omits it from exceptions)",
+   "verdict": "confirmed",
+   "evidence": "cli.astro:16 vs spec/11:136-137",
+   "why": "pack dump omitted."
+  },
+  {
+   "claim": "multi[20] static musl build of claude-forge: differences run.sh documents cargo zigbuild; workflows use apt musl-tools + cargo build: two recipes",
+   "verdict": "refuted",
+   "evidence": "tests/e2e-cc/run.sh:22-27 `Building the binary on macOS ... cargo-zigbuild` and `On Linux: musl-tools and plain cargo build ..., as release.yml`",
+   "why": "run.sh documents zigbuild for macOS hosts and points to release.yml's recipe for Linux: two hosts, not two recipes for one. The workflow-to-workflow step copy (finding 100) stands."
+  },
+  {
+   "claim": "multi[22] Forge version pinned by forge.lock: differences forge.lock whose first key is `claude_code_min = \"2.1.295\"` then `forge = \"1.0.0\"`: record.rs reads forge 1.0.0; launcher -> NoPin error; lock with no forge key (Wire.forge None): record reads Meta No",
+   "verdict": "confirmed",
+   "evidence": "pin.rs:89-103 vs record.rs:160",
+   "why": "See finding 106."
+  },
+  {
+   "claim": "multi[27] test binaries of the suite: differences CONTRIBUTING and README: two binaries; real: seven targets (forge, packs, refusals, core, guard, conditions, schemas)",
+   "verdict": "confirmed",
+   "evidence": "CONTRIBUTING.md:83; forge-tests/README.md:31-36; tests dirs: forge-cli/tests/refusals.rs, forge-core/tests/core.rs, forge-guard/tests/guard.rs, forge-model/tests/conditions.rs, forge-packs/tests/schemas.rs",
+   "why": "README table omits guard.rs and schemas.rs."
+  },
+  {
+   "claim": "multi[28] cargo install recipe: differences getting-started and 12.4 omit --locked; README has it",
+   "verdict": "confirmed",
+   "evidence": "README.md:27 vs getting-started.mdx:18 vs spec/12:36",
+   "why": ""
+  },
+  {
+   "claim": "multi[29] where JSON schemas are generated: differences architecture.py docstring names an example that does not exist",
+   "verdict": "confirmed",
+   "evidence": "architecture.py:6",
+   "why": ""
+  },
+  {
+   "claim": "multi[31] Claude Code message prefixes (delivered prompt): differences prompt '<local-command-stdout>...': spec 09 (only <agent-message, <task-notification>) opens a turn; code (6 prefixes) treats it as delivered; 05.22 lists five prefixes; code six (adds <command-messag",
+   "verdict": "confirmed",
+   "evidence": "digest.rs:104 six prefixes; spec/05:170 five; spec/09:38 two",
+   "why": ""
+  },
+  {
+   "claim": "multi[32] hook timeouts and the budgets derived from them: differences change Bash PreToolUse entry timeout to 120 in hooks.rs: review budget stays 170 s (> entry timeout)",
+   "verdict": "confirmed",
+   "evidence": "hooks.rs:54 and budgets.rs:91",
+   "why": "Nothing ties them."
+  },
+  {
+   "claim": "multi[33] identity of a file whose answer is kept: differences a tool binary replaced by one of equal size within the same second: versions.rs (path,size,mtime) keeps the stale version; memory.rs (len, mtime ns, ctime, inode, mode + racy window) re-reads",
+   "verdict": "confirmed",
+   "evidence": "versions.rs Identity(path,size,mtime of link and real); memory.rs ctime/inode/mode + RACY_NS",
+   "why": "Same-size replacement within mtime granularity: versions.rs keeps stale."
+  },
+  {
+   "claim": "multi[34] uncovered version note text: differences same uncovered tool: hook/check note 'not enforced: no Forge tool file covers ruff 0.1 ...'; status/apply line 'ruff 0.1: no Forge tool file covers it (Forge drives ruff ... and later)'",
+   "verdict": "confirmed",
+   "evidence": "resolve.rs:208 vs tools.rs:96",
+   "why": ""
+  },
+  {
+   "claim": "multi[37] session id as a path component: differences session_id '-1' or '(x)': 09.105 gives `-1` / `_x_`; code: safe() keeps leading '-'/'_', SessionId::parse refuses it, envelope None, the hook event (incl. PreToolUse guard) answers nothing; length: co",
+   "verdict": "confirmed",
+   "evidence": "wire.rs:59-71; ids.rs:121-127",
+   "why": "Also 120 vs 128 cut."
+  },
+  {
+   "claim": "multi[38] default order of a setup: differences setup without `order` and packs/python pytest setup (order 30) both open: spec proposes pytest first (30 < 100); code proposes the unordered one first (0 < 30)",
+   "verdict": "confirmed",
+   "evidence": "setup.rs:64",
+   "why": ""
+  },
+  {
+   "claim": "multi[39] allow entry for `claude-forge use`: differences project whose only agent-facing item is a catalogue: agent told '(3 more: claude-forge use helpers src/)'; no Bash(claude-forge use *) allow entry is written, so the call asks permission",
+   "verdict": "confirmed",
+   "evidence": "desired/mod.rs:309",
+   "why": ""
+  },
+  {
+   "claim": "multi[40] consent for machine-audience changes: differences forge apply --user without a terminal and without --yes: 10.9 writes the machine-audience user hook entries; code and Ownership table refuse (consent needed)",
+   "verdict": "confirmed",
+   "evidence": "diff/mod.rs:131-134",
+   "why": "Consent::Confirm for (User, Machine)."
+  },
+  {
+   "claim": "multi[42] output kinds: differences chapter 11: three kinds (no catalogue); glossary, 01.1, ARCHITECTURE: four (catalogue)",
+   "verdict": "confirmed",
+   "evidence": "spec/11:8 vs spec/01:376",
+   "why": ""
+  },
+  {
+   "claim": "multi[44] rule skipped at run time and its skip note: differences rule `when: {env: {var: CI}}` without unmet, CI unset: 03.10 promises a skip note with the reason tree; 04.12 and code: silent; same rule with `unmet: x`: code accepts (any run-time when); 04.13 lette",
+   "verdict": "confirmed",
+   "evidence": "outcome.rs:64; checks.rs:57",
+   "why": ""
+  },
+  {
+   "claim": "multi[45] shell command exit status note: differences shell action exiting 3 with stderr 'boom': 04.130 note 'r: the shell command exited 3'; 08.33 and code 'r: the shell command exited 3 (boom)'",
+   "verdict": "confirmed",
+   "evidence": "shell.rs:98",
+   "why": ""
+  },
+  {
+   "claim": "multi[46] condition sites and the atoms each allows: differences norm with `when: {rules: [x]}`: Sites sentence forbids (two setup sites only); atom table and code allow (norm, setup, setup action); catalogue `when`: code has a site 'catalogue when'; Sites table om",
+   "verdict": "confirmed",
+   "evidence": "condition.rs:395,457",
+   "why": ""
+  },
+  {
+   "claim": "multi[47] wildcard reach into hidden names: differences glob `*.yml` against `.gitlab-ci.yml`: 03.15/03.18 (every site) no match; 03.39 (language files) match",
+   "verdict": "confirmed",
+   "evidence": "spec/03:57,60,95",
+   "why": ""
+  },
+  {
+   "claim": "multi[48] capability test cases: differences capability with `tests: {selected: [...]}` per the Formats table: refused as unknown field",
+   "verdict": "confirmed",
+   "evidence": "wire/capability.rs CapabilityFile",
+   "why": ""
+  },
+  {
+   "claim": "multi[50] JSON schema of each data name: differences data name `squawk`: spec says schemas/data/squawk.schema.json is published; only 5 engine data schemas exist",
+   "verdict": "confirmed",
+   "evidence": "ls schemas/data -> 5",
+   "why": ""
+  },
+  {
+   "claim": "multi[51] command models read by a hook: differences every PreToolUse on Bash: spec says a build-time index; code loads the catalog (or the session plan cache)",
+   "verdict": "confirmed",
+   "evidence": "planning.rs:221-222",
+   "why": ""
+  },
+  {
+   "claim": "multi[52] outside scratch search budget: differences Bash writing $TMPDIR/x.py: nothing collects it; budget 6 levels/5000/200 ms describes no code",
+   "verdict": "confirmed",
+   "evidence": "spec/09:504; runtime/mod.rs:410",
+   "why": ""
+  },
+  {
+   "claim": "multi[54] pack test case duration (ms): differences forge pack test --json on a policy with tests: every policy case line has ms 0",
+   "verdict": "confirmed",
+   "evidence": "policy.rs:190",
+   "why": ""
+  },
+  {
+   "claim": "multi[55] Advice prefix content lint: differences grep entry `says: \"Advice: x\"`: no warning; agent reads 'Advice: Advice: x'",
+   "verdict": "confirmed",
+   "evidence": "items.rs:216",
+   "why": ""
+  },
+  {
+   "claim": "multi[57] project tool and command model override: differences 02.29 names `.forge/commands/<id>.yaml` (project layer); 06.8 names a project pack's `commands/<cmd>.yaml`",
+   "verdict": "unsure",
+   "evidence": "spec/02:70 vs spec/06:183",
+   "why": "Two mechanisms (project layer .forge/commands and project pack commands/) may both be real; not a contradiction by itself."
+  },
+  {
+   "claim": "multi[59] units an item applies in from its condition (root unit means every unit): differences pack `when: {unit: root}`: 02.9 read alone -> active in every unit; 03.3 -> only the root unit",
+   "verdict": "confirmed",
+   "evidence": "spec/02:46 vs spec/03:42",
+   "why": ""
+  },
+  {
+   "claim": "multi[60] duplicate bundled tool or command id: differences two bundled packs defining one tool id: 02.32 'rejected' (load issue); 06.2 'fail the build'",
+   "verdict": "confirmed",
+   "evidence": "spec/02:76 `rejected` vs spec/06:169 `fail the build`",
+   "why": ""
+  },
+  {
+   "claim": "multi[67] pins installed by apply (cited item): differences 10.84 and 05.80 cite 06.98 (the cache-only note) for the item 06.99 holds",
+   "verdict": "confirmed",
+   "evidence": "spec/10:249; spec/05:356; spec/06:576-578",
+   "why": ""
+  }
+ ],
+ "missed": [
+  "DUP/difference (docs-ci manifest, report family): crates/forge-app/Cargo.toml depends on imara-diff and crates/forge-app/src/report/unified.rs:10 computes its own line diff with `Diff::compute(Algorithm::Histogram, &input)` while forge-core/src/lines.rs:10 (08.12, 'the one diff that says which lines a change added or removed', 'git's Myers') uses Algorithm::Myers. For texts where Histogram and Myers pick different hunks (e.g. moved/repeated lines), `forge diff`'s displayed hunks differ from the lines the runs judge as added/removed. The ledger only notes 'imara-diff ... directly' in the forge-app manifest concept, with no finding.",
+  "DUP (docs-ci): scripts/ci/schema_usage.py:13 KINDS is a fourth copy of the pack kind directories (forge-packs/src/load/layout.rs:14, codemap areas.py:10, schemas.astro TITLE); finding 89 mentions it but the multi[2] differences omit that schema_usage KINDS lacks `data` while layout.rs has it (data files are skipped by the schema-usage criterion, though their schemas are published).",
+  "DOC drift: docs/src/content/docs/contributing/writing-packs.mdx field table (line ~77-85) and the CapabilityFile wire (crates/forge-packs/src/wire/capability.rs) - spec 05 Formats lists `tests.selected` while docs say 'Capabilities have no cases' (writing-packs.mdx:145): docs agree with code, spec Formats is the odd one; ledger finding 129 covers spec only.",
+  "ARCH drift: crates/forge-sdk/Cargo.toml depends on forge-model and forge-packs; ARCHITECTURE Owns row for forge-sdk ('the contract pack code is written against') and INV1 ('wire types only inside forge-packs, downstream works on the Catalog') do not state that the pack-code contract crate exposes Catalog/model types to layer-3 pack code; ledger concept note calls it 'consistent' without checking what forge-sdk re-exports.",
+  "ERR/LIT (docs-ci): crates/forge-app/src/host/wire.rs:61 `take(120)` is a bare length limit that differs from spec 12.46's 128 bytes and from ids.rs:125 `b.len() <= 128`; listed only as a side remark in multi[37], no LIT finding."
+ ]
+}

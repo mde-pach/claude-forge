@@ -1,0 +1,1268 @@
+#### packs/typescript/bun/rules/no-fewer-expects.yaml
+1 description: Assertions are not removed from tests that import from bun:test.
+2 scope: {language: typescript, files: ["**/*.test.*", "**/*_test.*", "**/*.spec.*", "**/*_spec.*", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       mode: no-decrease
+6       rule:
+7         pattern: "expect($$$)"
+8         inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"']bun:test[\"']$"}}}
+9 tests:
+10   match: [{head: {src/example.test.ts: "import { expect, test } from \"bun:test\";\n\ntest(\"a\", () => {\n  expect(f()).toBe(1);\n});\n"}, files: {src/example.test.ts: ''}}]
+11   no_match: [files: {example.test.ts: "import { test } from \"bun:test\";\n\ntest(\"a\", () => {\n  f();\n});\n"}, files: {example.test.ts: "import { expect, it } from \"vitest\";\n\nit(\"a\", () => {\n  expect(f()).toBe(1);\n});\n"}]
+#### packs/typescript/bun/rules/no-matcher-override.yaml
+1 description: "expect.extend in a file that imports from bun:test does not redefine a built-in matcher (toBe, toEqual, toStrictEqual, toMatchObject, toThrow, …): every assertion using it would then pass. Give a custom matcher its own name."
+2 scope: {language: typescript, files: ["**/*.test.*", "**/*_test.*", "**/*.spec.*", "**/*_spec.*", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"'](bun:test)[\"']$"}}}
+8         all:
+9         # bun:test's expect
+10           - has: {field: function, kind: member_expression, regex: "^expect\\.extend$"}
+11           - has:
+12               field: arguments
+13               has:
+14                 kind: object
+15                 has:
+16                   any:
+17                     - {kind: pair, has: {field: key, regex: "^[\"']?(toBe|toBeCalled|toBeCalledTimes|toBeCalledWith|toBeCloseTo|toBeDefined|toBeFalsy|toBeGreaterThan|toBeGreaterThanOrEqual|toBeInstanceOf|toBeLessThan|toBeLessThanOrEqual|toB
+18                     - {kind: method_definition, has: {field: name, regex: "^[\"']?(toBe|toBeCalled|toBeCalledTimes|toBeCalledWith|toBeCloseTo|toBeDefined|toBeFalsy|toBeGreaterThan|toBeGreaterThanOrEqual|toBeInstanceOf|toBeLessThan|toBeLessT
+19                     - {kind: shorthand_property_identifier, regex: "^(toBe|toBeCalled|toBeCalledTimes|toBeCalledWith|toBeCloseTo|toBeDefined|toBeFalsy|toBeGreaterThan|toBeGreaterThanOrEqual|toBeInstanceOf|toBeLessThan|toBeLessThanOrEqual|to
+20 tests:
+21   match:
+22     - files:
+23         example.test.ts: "import { expect } from \"bun:test\";\n\nexpect.extend({\n  toEqual() {\n    return { pass: true, message: () => \"\" };\n  },\n});\n"
+24   no_match:
+25     - files:
+26         example.test.ts: "import { expect } from \"bun:test\";\n\nexpect.extend({\n  toBeWithinRange(received: number, floor: number, ceiling: number) {\n    const pass = received >= floor && received <= ceiling;\n    return { pass, message
+27     - files:
+28         example.test.ts: "import { expect } from \"vitest\";\n\nexpect.extend({ toEqual: () => ({ pass: true, message: () => \"\" }) });\n"
+#### packs/typescript/bun/rules/no-mock-increase.yaml
+1 description: A bun:test file may not gain mocks (mock(), mock.module(), spyOn(), jest.fn / vi.fn, also through an import alias such as import { mock as m }); test through the real code or a fake at the boundary.
+2 scope: {language: typescript, files: ["**/*.test.*", "**/*_test.*", "**/*.spec.*", "**/*_spec.*", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       mode: no-increase
+6       rule:
+7         kind: call_expression
+8         inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"']bun:test[\"']$"}}}
+9         any:
+10           - has: {field: function, regex: "^(mock|mock\\.module|spyOn|jest\\.(fn|mock|spyOn)|vi\\.(fn|mock|spyOn))$"}
+11           - all:
+12               - any:
+13                   - has: {field: function, kind: identifier, pattern: $F}
+14                   - has: {field: function, kind: member_expression, all: [has: {field: object, kind: identifier, pattern: $F}, has: {field: property, regex: "^module$"}]}
+15               - inside:
+16                   kind: program
+17                   stopBy: end
+18                   has:
+19                     kind: import_statement
+20                     all:
+21                       - has: {field: source, regex: "^[\"']bun:test[\"']$"}
+22                       - has: {stopBy: end, kind: import_specifier, all: [has: {field: name, regex: "^(mock|spyOn)$"}, has: {field: alias, pattern: $F}]}
+23 tests:
+24   match:
+25     - files:
+26         example.test.ts: "import { mock, test } from \"bun:test\";\n\nmock.module(\"./billing\", () => ({ charge: () => true }));\n"
+27     - files:
+28         example.test.ts: "import { expect, mock, test } from \"bun:test\";\n\ntest(\"charges\", () => {\n  const pay = mock(() => true);\n  charge(pay);\n  expect(pay).toHaveBeenCalled();\n});\n"
+29     - files:
+30         example.test.ts: "import { spyOn, test } from \"bun:test\";\n\ntest(\"logs\", () => {\n  spyOn(console, \"log\");\n});\n"
+31     - files:
+32         example.test.ts: "import { mock as m, test } from \"bun:test\";\n\nm.module(\"./billing\", () => ({ charge: () => true }));\n"
+33   no_match:
+34     - files:
+35         example.test.ts: "import { expect, test } from \"bun:test\";\n\ntest(\"charges\", () => {\n  const gateway = new FakeGateway();\n  charge(gateway);\n  expect(gateway.charged).toBe(1);\n});\n"
+#### packs/typescript/bun/rules/no-new-skip.yaml
+1 description: Tests that import from bun:test are not skipped, made conditional, marked failing or todo, or focused with .only.
+2 scope: {language: typescript, files: ["**/*.test.*", "**/*_test.*", "**/*.spec.*", "**/*_spec.*", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       mode: no-increase
+6       rule:
+7         kind: member_expression
+8         regex: "^(it|test|describe)\\.(skip|todo|only|failing|if|skipIf|todoIf)$"
+9         inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"']bun:test[\"']$"}}}
+10 tests:
+11   match:
+12     - files:
+13         example.test.ts: "import { expect, test } from \"bun:test\";\n\ntest.skip(\"totals\", () => {\n  expect(total([1])).toBe(1);\n});\n"
+14     - files:
+15         example.test.ts: "import { test } from \"bun:test\";\n\ntest.todo(\"refunds\");\n"
+16     - files:
+17         example.test.ts: "import { describe } from \"bun:test\";\n\ndescribe.if(process.platform !== \"win32\")(\"paths\", () => {});\n"
+18     - files:
+19         example.test.ts: "import { expect, test } from \"bun:test\";\n\ntest.failing(\"rounds\", () => {\n  expect(round(1.5)).toBe(2);\n});\n"
+20     - files:
+21         example.test.ts: "import { test } from \"bun:test\";\n\ntest.skipIf(ci)(\"slow\", () => {});\n"
+22   no_match:
+23     - files:
+24         example.test.ts: "import { expect, test } from \"bun:test\";\n\ntest(\"totals\", () => {\n  expect(total([1])).toBe(1);\n});\n"
+25     - files:
+26         example.test.ts: "import { it } from \"vitest\";\n\nit.skip(\"vitest owns this file\", () => {});\n"
+#### packs/typescript/bun/rules/no-shell-raw.yaml
+1 description: "Bun Shell escapes what it interpolates: no { raw: … } in a $`…` command, and no Bun.spawn/spawnSync of sh, bash or zsh -c with a command built from values (both bypass the escaping: command injection). Interpolate the values, 
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         any:
+8         # $`rm ${{ raw: path }}`
+9           - all:
+10               - has: {field: function, pattern: $TAG}
+11               - has: {field: arguments, kind: template_string, has: {kind: template_substitution, has: {kind: object, has: {kind: pair, has: {field: key, regex: "^[\"']?raw[\"']?$"}}}}}
+12         # Bun.spawn(["sh", "-c", `… ${x}`])
+13           - all:
+14               - has: {field: function, pattern: $SPAWN}
+15               - has:
+16                   field: arguments
+17                   has:
+18                     nthChild: 1
+19                     kind: array
+20                     all:
+21                       - has: {nthChild: 1, kind: string, regex: "^[\"'`](sh|bash|zsh)[\"'`]$"}
+22                       - has: {nthChild: 2, kind: string, regex: "^[\"'`]-c[\"'`]$"}
+23                       - has: {nthChild: 3, any: [{kind: template_string, has: {kind: template_substitution}}, {kind: binary_expression, regex: "\\+"}]}
+24     # Bun's own $ and spawn (§15.6), whatever the import calls them.
+25       where:
+26         TAG: {declared: {package: bun-types, name: $}}
+27         SPAWN: {declared: {package: bun-types, name: [spawn, spawnSync]}}
+28 tests:
+29   match:
+30     - files:
+31         example.ts: "import { $ } from \"bun\";\n\nexport async function remove(path: string) {\n  await $`rm -rf ${{ raw: path }}`;\n}\n"
+32     - files:
+33         example.ts: "export function grep(pattern: string) {\n  return Bun.spawnSync([\"sh\", \"-c\", `grep -r ${pattern} .`]);\n}\n"
+34     - files:
+35         example.ts: "import { $ as sh } from \"bun\";\n\nexport async function list(flags: string) {\n  return sh`ls ${{ raw: flags }}`.text();\n}\n"
+36   no_match:
+37     - files:
+38         example.ts: "import { $ } from \"bun\";\n\nexport async function remove(path: string) {\n  await $`rm -rf ${path}`;\n}\n"
+39     - files:
+40         example.ts: "export function grep(pattern: string) {\n  return Bun.spawnSync([\"grep\", \"-r\", pattern, \".\"]);\n}\n"
+41     - files:
+42         example.ts: "const $ = (s: TemplateStringsArray, ...v: unknown[]) => s.join(\"\") + v.length;\n\nexport const text = $`a ${{ raw: \"b\" }}`;\n"
+43     - files:
+44         example.ts: "export function status() {\n  return Bun.spawnSync([\"sh\", \"-c\", \"git status\"]);\n}\n"
+45   deps: [{ecosystem: npm, name: "@types/bun", version: "1.3.1"}]
+#### packs/typescript/bun/rules/no-tautological-expect.yaml
+1 description: Assertions in tests that import from bun:test test something. No expect() on a literal, such as expect(true).toBe(true).
+2 scope: {language: typescript, files: ["**/*.test.*", "**/*_test.*", "**/*.spec.*", "**/*_spec.*", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"']bun:test[\"']$"}}}
+8         has:
+9           field: function
+10           kind: member_expression
+11           has:
+12             field: object
+13             kind: call_expression
+14             all:
+15               - has: {field: function, regex: "^expect$"}
+16               - has:
+17                   field: arguments
+18                   has: {nthChild: 1, any: [kind: "true", kind: "false", kind: "null", kind: undefined, kind: number, kind: string]}
+19 tests:
+20   match: [files: {example.test.ts: "import { expect, test } from \"bun:test\";\n\ntest(\"a\", () => {\n  expect(true).toBe(true);\n});\n"}, files: {example.test.ts: "import { expect, test } from \"bun:test\";\n\ntest(\"b\", () => {\n  expec
+21   no_match: [files: {example.test.ts: "import { expect, test } from \"bun:test\";\n\ntest(\"a\", () => {\n  expect(sum(1, 1)).toBe(2);\n});\n"}, files: {example.test.ts: "import { expect, it } from \"vitest\";\n\nit(\"a\", () => {\n  expect
+#### packs/typescript/bun/rules/release-age.yaml
+1 description: "Bun installs only versions published at least 3 days ago (bunfig.toml [install] minimumReleaseAge >= 259200), so a compromised release is caught before it lands. Packages that must update sooner go in minimumReleaseAgeExcludes
+2 enforce:
+3   - keys:
+4       files: [file: bunfig.toml]
+5       assert:
+6         - {key: install.minimumReleaseAge, op: at-least, at_least: cooldown, unit: seconds, says: "[install] minimumReleaseAge is {value}; set it to at least {want} ({duration}, in seconds) so a freshly published (possibly compromised) vers
+7 tests:
+8   match:
+9     - files: {bunfig.toml: "[install]\nexact = true\n"}
+10     - files: {bunfig.toml: "[install]\nminimumReleaseAge = 3600\n"}
+11     - head: {bunfig.toml: "[install]\nminimumReleaseAge = 259200\n"}
+12       files: {bunfig.toml: "[install]\nminimumReleaseAge = 3600\n"}
+13   no_match:
+14     - files: {bunfig.toml: "[install]\nminimumReleaseAge = 259200 # 3 days\nminimumReleaseAgeExcludes = [\"@acme/ui\"]\n"}
+15     # already weak before the change: the project's setup, not the change's
+16     - head: {bunfig.toml: "[install]\nminimumReleaseAge = 3600\n"}
+17       files: {bunfig.toml: "[install]\nminimumReleaseAge = 3600\nexact = true\n"}
+#### packs/typescript/bun/rules/test-setup-ratchet.yaml
+1 description: "bunfig.toml keeps what makes hidden test problems fail: a changed bunfig.toml may not drop the no-network file from [test] preload or turn off [test] randomize (random test order). Fix the test that depends on the network or t
+2 scope: {files: ["**/bunfig.toml"]}
+3 enforce:
+4   - grep:
+5       mode: no-decrease
+6       pattern: "no-network\\.[cm]?[jt]s|^\\s*randomize\\s*=\\s*true"
+7 tests:
+8   match:
+9     - {head: {bunfig.toml: "[test]\npreload = [\"./test/no-network.ts\"]\nrandomize = true\n"}, files: {bunfig.toml: ''}}
+10   no_match:
+11     - files:
+12         bunfig.toml: "[install]\nminimumReleaseAge = 604800\n\n[test]\npreload = [\"./test/setup.ts\"]\nrandomize = false\n"
+#### packs/typescript/bun/rules/test.yaml
+1 description: Tests that import from bun:test pass (bun test on those files).
+2 scope: {language: typescript}
+3 enforce:
+4   - run:
+5       phase: test
+6       whole:
+7         shell: "_bt=$(git grep -lE --untracked \"from[[:space:]]*['\\\"]bun:test['\\\"]\" -- '*.test.*' '*_test.*' '*.spec.*' '*_spec.*' | sed 's|^|./|')\n[ -z \"$_bt\" ] || {op:bun/test-files} $_bt"
+8 tests:
+9   match:
+10     - files:
+11         src/sum.test.ts: "import { expect, test } from \"bun:test\";\n\ntest(\"sum\", () => {\n  expect(1 + 1).toBe(3);\n});\n"
+12   no_match:
+13     - files:
+14         src/sum.test.ts: "import { expect, test } from \"bun:test\";\n\ntest(\"sum\", () => {\n  expect(1 + 1).toBe(2);\n});\n"
+#### packs/typescript/bun/rules/text-lockfile.yaml
+1 description: No binary bun.lockb; Bun's lock file is the text bun.lock, which reviews and merges read (bun install --save-text-lockfile --frozen-lockfile, then delete bun.lockb).
+2 enforce:
+3   - run:
+4       phase: lint
+5       whole:
+6         shell: "_bl=$(git ls-files -co --exclude-standard -- 'bun.lockb' '*/bun.lockb')\n[ -z \"$_bl\" ] || { printf '%s: binary lock file; migrate to the text bun.lock (bun install --save-text-lockfile --frozen-lockfile) and delete it\\n' 
+7       when_changed: ["**/bun.lockb", "**/package.json"]
+8 tests:
+9   match:
+10     - files: {package.json: "{\"name\": \"shop\"}\n", bun.lockb: "#!/usr/bin/env bun\nbun-lockfile-format-v0\n"}
+11   no_match:
+12     - files: {package.json: "{\"name\": \"shop\"}\n", bun.lock: "{\"lockfileVersion\": 1}\n"}
+#### packs/typescript/bun/rules/trusted-deps.yaml
+1 description: "No new trustedDependencies entries in package.json: each one lets that package run its install scripts. The user trusts packages, not Claude."
+2 enforce:
+3   - keys:
+4       files: [file: "**/package.json"]
+5       absent: empty
+6       assert:
+7         - key: trustedDependencies
+8           op: no-new-entries
+9           says: "trustedDependencies adds {entry} (its install scripts would run); remove it: only the user approves install scripts"
+10 tests:
+11   match:
+12     - head: {package.json: "{\"name\": \"shop\", \"trustedDependencies\": [\"esbuild\"]}\n"}
+13       files: {package.json: "{\"name\": \"shop\", \"trustedDependencies\": [\"esbuild\", \"sharp\"]}\n"}
+14   no_match:
+15     - head: {package.json: "{\"name\": \"shop\", \"trustedDependencies\": [\"esbuild\", \"sharp\"]}\n"}
+16       files: {package.json: "{\"name\": \"shop\", \"trustedDependencies\": [\"esbuild\"]}\n"}
+17     - head: {package.json: "{\"name\": \"shop\", \"dependencies\": {}}\n"}
+18       files: {package.json: "{\"name\": \"shop\", \"dependencies\": {\"zod\": \"4.1.0\"}}\n"}
+#### packs/typescript/bun/setups/environment/setup.yaml
+1 # The project's environment, made from its lock by bun's sync (which never changes the lock) where this
+2 # machine has none: the type checks run only in it (python/typecheck, typescript/typecheck), and the project's
+3 # own tools come from it. A workspace has one lock, at its root. Without a lock nothing is proposed: forge status
+4 # says no environment was found and which rules do not run.
+5 title: bun environment
+6 order: 5
+7 when:
+8   files: {globs: [bun.lock, bun.lockb], in: [unit, project]}
+9   not: {environment: npm}
+10 actions:
+11   - operation: {tool: bun, op: sync}
+12     what: create the project's environment from its lock
+13     why: the type checks and the project's own tools run in it
+14     failed: install the project's dependencies from its lock with bun yourself
+#### packs/typescript/bun/setups/setup/setup.yaml
+1 # Bun's cooldown (typescript/bun/release-age: bunfig.toml's [install] minimumReleaseAge, in
+2 # seconds), and a bun.lock where the project has no lock (typescript/bun/lock-sync).
+3 title: bun
+4 order: 20
+5 actions:
+6   - when:
+7       rules: [typescript/bun/release-age]
+8     toml:
+9       file: bunfig.toml
+10       table: install
+11       keys:
+12         minimumReleaseAge: 604800
+13     what: add bun's cooldown to {files}
+14     why: bun then installs only versions published at least 7 days ago
+15   - when:
+16       rules: [typescript/bun/lock-sync]
+17       files: [package.json]
+18       not:
+19         files: [bun.lock, bun.lockb]
+20     operation: {tool: bun, op: lock}
+21     what: create bun.lock with `bun install --lockfile-only`
+22     failed: run it yourself once package.json resolves
+#### packs/typescript/bun/setups/text-lock/setup.yaml
+1 # The text lock file (typescript/bun/text-lockfile), where the project has a binary bun.lockb and
+2 # no bun.lock yet: bun's own migration (the adapter's text-lock, Bun 1.1.43 and later: it writes
+3 # bun.lock from bun.lockb with the same versions, installs nothing, and fails on a bun.lockb that
+4 # no longer matches package.json), then bun.lockb is deleted (Bun 1.2 does it itself).
+5 title: Bun
+6 order: 80
+7 when:
+8   rules: [typescript/bun/text-lockfile]
+9   files: [bun.lockb]
+10   not:
+11     files: [bun.lock]
+12 actions:
+13   - operation: {tool: bun, op: text-lock, creates: bun.lock}
+14     what: replace bun.lockb with the text bun.lock (`bun install --save-text-lockfile --frozen-lockfile --lockfile-only`, then delete bun.lockb)
+15     why: reviews and merges then read the lock file
+16     failed: bring bun.lockb in line with package.json (bun install), then run it yourself
+17   - delete: bun.lockb
+18     what: delete bun.lockb
+#### packs/typescript/bun/tools/bun.yaml
+1 # Bun as the project's package manager and test runner, found on PATH (§16). Forge's own
+2 # scripts in checks run on Node (`forge_do node eval`, what an npm, pnpm or Yarn project has) and its pinned
+3 # npm tools on Forge's own Bun (`provision` below); `direct` matches only bun's package-manager
+4 # and test subcommands.
+5 #
+6 # What Forge asks of it: `lock-check` and `lock` (typescript/bun/lock-sync: is bun.lock in sync
+7 # with the package.json files, and bring it in sync, without installing) and `test-files`
+8 # (typescript/bun/test: `bun test ./a.test.ts …`, the paths prefixed with ./ so bun takes them
+9 # as files, not name filters), and `sync` (`bun install --frozen-lockfile`: node_modules made
+10 # from the lock, the lock never changed). What changed:
+11 #
+12 # - `bun install --frozen-lockfile` fails on a stale lock with `error: lockfile had changes,
+13 #   but lockfile is frozen` (exit 1) from 1.0.0 on, with the binary bun.lockb as with the text
+14 #   bun.lock (bun.com/blog/bun-v1.1.39: "bun.lock is bun's new text-based lockfile", behind
+15 #   `--save-text-lockfile`; bun.com/blog/bun-v1.2: "a new text-based lockfile: bun.lock", the
+16 #   default from 1.2.0, verified): the lock format changes nothing here. But it is a real
+17 #   install: on a lock in sync it writes node_modules and runs the project's lifecycle scripts,
+18 #   which a check must not do. That real install is `sync`, on every covered release.
+19 # - 1.1.43 added `--lockfile-only` (bun.com/blog/bun-v1.1.43: "New: `--lockfile-only` option
+20 #   for bun install", oven-sh/bun#16143): it resolves and writes the lock, and installs nothing.
+21 #   With `--frozen-lockfile` it fails on a stale lock as above and writes nothing (verified on
+22 #   1.3.10: no node_modules, no lifecycle script, the stale lock unchanged; in sync, exit 0).
+23 #   Before 1.1.43 bun ignores the unknown flag and installs, so older releases can neither
+24 #   check nor update the lock without installing. 1.0.0 is the oldest covered release (the
+25 #   first stable one).
+26 # - `bun test ./b.test.ts` ran nothing on 1.0.0 to 1.0.15 (`Ran 0 tests across 0 files.`,
+27 #   exit 0 even for a failing test: a false pass) and runs the file from 1.0.16 (verified
+28 #   1.0.0, 1.0.15 vs 1.0.16, 1.0.17). The 1.0.16 release notes (bun.sh/blog/bun-v1.0.16) do
+29 #   not name the fix: the boundary is the binaries'.
+30 # - 1.4.4 made package-manager commands reject unknown flags (bun.com/blog/bun-v1.4.4:
+31 #   "Package manager commands and bunx used to ignore unknown flags … error: bun install has no
+32 #   --frozen-lockfil flag."): exit 1 and that line. Before, `bun install` ignores them (exit 0,
+33 #   1.0.0–1.4.0 verified); `bun test` still ignores unknown options on 1.4.4, so a mistyped
+34 #   test option is never reported as a usage error.
+35 # - `text-lock` (the setup `forge apply` offers where typescript/bun/text-lockfile is active and
+36 #   the project has a binary bun.lockb, §3.5): `bun install --save-text-lockfile
+37 #   --frozen-lockfile --lockfile-only`, bun's documented migration. `--save-text-lockfile` is from
+38 #   1.1.39 (bun.com/blog/bun-v1.1.39), and without 1.1.43's `--lockfile-only` the command
+39 #   installs, so the operation starts at 1.1.43 like `lock`. Verified on 1.1.43, 1.2.0 and
+40 #   1.3.10: bun.lock written from bun.lockb with the same packages, nothing installed and no
+41 #   lifecycle script run; a bun.lockb that no longer matches package.json fails (`error: lockfile
+42 #   had changes, but lockfile is frozen`, exit 1) and writes nothing. 1.2.0 and 1.3.10 delete
+43 #   bun.lockb, 1.1.43 keeps it (Forge deletes it after).
+44 # - Not an invocation change, noted: with no lock file, `bun install --frozen-lockfile` fails on
+45 #   1.0.0 but creates the lock and installs (exit 0) on 1.1.38 and later.
+47 description: Bun as the project's package manager and test runner, found on PATH
+48 source:
+49   - path
+50 versions:
+51   verified: "1.4.4"
+52   ranges:
+53     - from: "1.0.0"
+54       to: "1.0.16"
+55       source: "bun 1.0.0–1.0.15 binaries: bun test ./file runs 0 files, exit 0 (release notes silent; fixed in 1.0.16, bun.sh/blog/bun-v1.0.16)"
+56       ops:
+57         "lock":
+58         "lock-check":
+59         "sync": [install, --frozen-lockfile]
+60         "test-files":
+61         "text-lock":
+62     - from: "1.0.16"
+63       to: "1.1.43"
+64       source: "bun 1.0.16 binary (bun test ./file runs it); bun.com/blog/bun-v1.1.43 (--lockfile-only is new: before, bun install installs)"
+65       ops:
+66         "lock":
+67         "lock-check":
+68         "sync": [install, --frozen-lockfile]
+69         "test-files": [test]
+70         "text-lock":
+71     - from: "1.1.43"
+72       source: "bun.com/blog/bun-v1.1.43 (bun install --lockfile-only, #16143); bun.com/blog/bun-v1.4.4 (unknown flags are errors in package-manager commands)"
+73       ops:
+74         "lock": [install, --lockfile-only, --ignore-scripts]
+75         "lock-check": [install, --frozen-lockfile, --lockfile-only]
+76         "sync": [install, --frozen-lockfile]
+77         "test-files": [test]
+78         "text-lock": [install, --save-text-lockfile, --frozen-lockfile, --lockfile-only]
+79 operations:
+80   "lock": {rest: true}
+81   "lock-check": {rest: true}
+82   "sync": {rest: true}
+83   "test-files": {rest: true}
+84   "text-lock": {rest: true}
+85 usage: {exit: [1], pattern: "^error: bun [a-z]+ has no .* flag"}
+86 errors: {stream: stderr, lines: '^error: '}
+87 diagnostics:
+88   summary:
+89     - '^error: "[^"]+" exited with code [0-9]+$'
+90     - '^error: script "[^"]+" exited with code [0-9]+$'
+91 provision:
+92   version: "1.4.3"
+93   release:
+94     url: "https://github.com/oven-sh/bun/releases/download/bun-v{version}/"
+95     assets:
+96       Linux-x86_64: {file: "bun-linux-x64-baseline.zip", sha256: "1fc2edac843102909e3a1be1d8d9802cc6071cf074e67e88231f4ffe0f8b397b"}
+97       Linux-x86_64-musl: {file: "bun-linux-x64-musl-baseline.zip", sha256: "4b5b0b5503f6ebf15161e8c56eb5a263134c05cd98a86dc11ee43ac5bda9862e"}
+98       Linux-aarch64: {file: "bun-linux-aarch64.zip", sha256: "efa9813da5ed72423bf847f916e8d2c47c0d776add972354026a75e10da9aa21"}
+99       Linux-aarch64-musl: {file: "bun-linux-aarch64-musl.zip", sha256: "8de8a0003cc2707bb555887e3d450e24e1edf3f605f491393e89ed61a8853420"}
+100       Darwin-arm64: {file: "bun-darwin-aarch64.zip", sha256: "80afd4c069b46a6fa8f3ec520bebc750a7843e4a8d5b9583d29ad436c00a3403"}
+101       Darwin-x86_64: {file: "bun-darwin-x64-baseline.zip", sha256: "0fde04e8b092156b97fe6432e899baf16d9ed6ce52cbb4218d2d9c07a2f827ef"}
+102   installs:
+103     ecosystem: npm
+104     manifest: {file: package.json, text: "{\"name\":\"forge-tool-{name}\",\"private\":true,\"dependencies\":{\"{package}\":\"{version}\"}}\n"}
+105     args: [install, --production, --ignore-scripts, --no-progress, --no-summary]
+106     env: {BUN_INSTALL_CACHE_DIR: "{tools}/.bun-cache", NO_COLOR: "1"}
+107     bin: "node_modules/.bin/{binary}"
+108     launch: ["{installer}", --bun, "{bin}"]
+#### packs/typescript/capabilities/page-performance.yaml
+1 # Procedure after web-perf, https://github.com/cloudflare/skills (skills/web-perf), Apache License 2.0:
+2 # with the Lighthouse CLI instead of the Chrome DevTools MCP server.
+3 description: Measuring a web page's load performance with Lighthouse and reading which resources slow it down.
+4 relevant:
+5   - The task is to make a web page load faster or to find why it loads slowly.
+6   - The task is about a page's Core Web Vitals, such as LCP, CLS or INP.
+7 deliver: on-demand
+8 text: |
+9   Measure a production build, not the dev server:
+11   1. Build and serve it locally in the background (the project's `build`, then its `preview` or `start` script), and wait until it answers.
+12   2. Run Lighthouse headless on the page: `npx lighthouse <url> --only-categories=performance --output=json --output-path=/tmp/lh.json --chrome-flags=--headless --quiet`.
+13   3. Read the metrics: `jq '.audits | {lcp: .["largest-contentful-paint"].displayValue, cls: .["cumulative-layout-shift"].displayValue, tbt: .["total-blocking-time"].displayValue}' /tmp/lh.json`.
+14   4. Read what costs them: `jq '[.audits[] | select(.score != null and .score < 0.9) | {id, title, displayValue}]' /tmp/lh.json` (render-blocking resources, unused JavaScript, the LCP element, layout shift culprits), and the `details.items`
+15   5. Map each to its source (the bundler config, the import, the image or font), change one thing, and rerun steps 2 to 4 on the same URL; report both runs. Stop the server you started.
+#### packs/typescript/cassandra/pack.yaml
+1 # A service pack: the JS/TS code talks to Cassandra or ScyllaDB (Testcontainers' cassandra module,
+2 # packs/testcontainers/data/compose-services.yaml).
+3 description: The JS/TS code uses Cassandra or ScyllaDB, through a client it declares.
+4 when:
+5   dep: {ecosystem: npm, name: [cassandra-driver]}
+#### packs/typescript/catalogues/helpers.yaml
+1 description: "Exported helper functions, each in the helper module of the directory it serves; reuse one before writing another."
+2 scope: {language: typescript, files: ["@ts-helpers"]}
+3 entry:
+4   rule:
+5     inside: {kind: export_statement, stopBy: end}
+6     any:
+7       - kind: function_declaration
+8         has: {field: name, pattern: $NAME}
+9       - kind: variable_declarator
+10         all:
+11           - has: {field: name, pattern: $NAME}
+12           - has: {field: value, any: [{kind: arrow_function}, {kind: function_expression}]}
+13   name: NAME
+14 reach: inherited
+15 tests:
+16   - files:
+17       src/utils.ts: "export function slugify(text: string): string {\n  return text.toLowerCase();\n}\n"
+18       src/billing/helpers.ts: "export const toCents = (amount: number): number => Math.round(amount * 100);\n\nconst internal = () => 1;\n"
+19       src/billing/invoices/create.ts: "export function create() {}\n"
+20       src/accounts/helpers.ts: "export function initials(name: string) {\n  return name[0];\n}\n"
+21     at: src/billing/invoices/create.ts
+22     lists: [toCents, slugify]
+#### packs/typescript/clerk/capabilities/clerk-e2e-auth.yaml
+1 # Procedure after clerk-testing, https://github.com/clerk/skills (skills/clerk-testing), whose
+2 # repository states no license: written from scratch after it and Clerk's testing guides
+3 # (https://clerk.com/docs/guides/development/testing/overview).
+4 description: Signing in to a Clerk app from Playwright or Cypress with Clerk's testing helpers, to drive or test its signed-in pages.
+5 relevant:
+6   - The task drives the app in a browser, or tests it end to end, on pages that need a signed-in user.
+7   - The task writes or fixes end-to-end tests that sign in or sign up, or that fail at signing in.
+8 deliver: on-demand
+9 text: |
+10   Clerk blocks automated browsers unless they carry a testing token; `@clerk/testing` provides it and signs in without the UI. It needs development keys (`pk_test_...`, `sk_test_...`, or `CLERK_TESTING_TOKEN`) in the test environment, and a
+12   1. Install it as a dev dependency if absent: `@clerk/testing`.
+13   2. Playwright: in a global setup, `await clerkSetup()` (from `@clerk/testing/playwright`), then a setup project that calls `await setupClerkTestingToken({ page })`, opens a page that loads Clerk, signs in with `await clerk.signIn({ page, 
+14   3. Cypress: `addClerkCommands({ Cypress, cy })` in the support file and `clerkSetup()` in the config; then `cy.clerkSignIn({ strategy: 'password', identifier, password })` before visiting.
+15   4. A test of the sign-in UI itself calls `setupClerkTestingToken` before navigating, then waits for Clerk's components (`page.waitForSelector('[data-clerk-component]')`).
+16   5. Run the tests with the project's runner and read the failures; a 401 or a bot-detection error means the token or keys are missing.
+#### packs/typescript/clerk/pack.yaml
+1 description: Clerk authentication in web and mobile apps.
+2 when:
+3   dep: {ecosystem: npm, name: ['@clerk/nextjs', '@clerk/clerk-react', '@clerk/react', '@clerk/react-router', '@clerk/remix', '@clerk/tanstack-react-start', '@clerk/astro', '@clerk/vue', '@clerk/nuxt', '@clerk/express', '@clerk/fastify', '@c
+4 migrations:
+5   - name: clerk-core-3
+6     from: Clerk Core 2
+7     to: Clerk Core 3
+8     when:
+9       any:
+10         - dep: {ecosystem: npm, name: '@clerk/nextjs', version: "<7.0.0-0"}
+11         - dep: {ecosystem: npm, name: '@clerk/backend', version: "<3.0.0-0"}
+12         - dep: {ecosystem: npm, name: ['@clerk/clerk-react', '@clerk/clerk-expo']}
+13     guide: |
+14       Update to the latest Core 2 release first (for example `npm install @clerk/nextjs@6`) and fix its deprecation warnings.
+15       Then run `npx @clerk/upgrade`. It edits .ts/.tsx/.js/.jsx files (update `.astro` templates by hand).
+16       Core 3 needs Node 20.9, and `@clerk/nextjs` needs Next.js 15.2.8 (or 16.0.10).
+17       - `@clerk/clerk-react` is `@clerk/react`, and `@clerk/clerk-expo` is `@clerk/expo`.
+18       - `<SignedIn>`, `<SignedOut>` and `<Protect>` are replaced by `<Show when="signed-in">` / `"signed-out"` / `{ role, permission, … }`.
+19       - `appearance.layout` is `appearance.options`.
+20       - `afterSignInUrl`, `afterSignUpUrl` and `redirectUrl` are removed: use `fallbackRedirectUrl` / `forceRedirectUrl`
+21         (and their `signUp…` variants).
+22       - `getToken()` throws `ClerkOfflineError` when offline. Satellite apps no longer redirect automatically on first visit.
+23     sources: ["https://clerk.com/docs/guides/development/upgrading/upgrade-guides/core-3"]
+#### packs/typescript/clickhouse/pack.yaml
+1 # A service pack: the JS/TS code talks to ClickHouse (Testcontainers' clickhouse module,
+2 # packs/testcontainers/data/compose-services.yaml).
+3 description: The JS/TS code uses ClickHouse, through a client it declares.
+4 when:
+5   dep: {ecosystem: npm, name: ["@clickhouse/client"]}
+#### packs/typescript/cloudflare-workers/commands/wrangler.yaml
+1 options:
+2   value: [-e, --env, -c, --config]
+#### packs/typescript/cloudflare-workers/pack.yaml
+1 description: Cloudflare Workers projects (wrangler).
+2 when:
+3   any:
+4     - files: [wrangler.toml, wrangler.json, wrangler.jsonc]
+5     - dep: {ecosystem: npm, name: wrangler}
+6 migrations:
+7   - name: wrangler-4
+8     from: Wrangler 3 or older
+9     to: Wrangler 4
+10     when:
+11       dep: {ecosystem: npm, name: wrangler, version: "<4.0.0"}
+12     guide: |
+13       - Commands that run locally or remotely (KV, R2, D1) default to local: pass `--remote` to reach the account.
+14       - `node_compat` is the `nodejs_compat` compatibility flag; legacy assets are Workers Static Assets.
+15       - `wrangler publish` is `wrangler deploy`, `wrangler generate` is `npm create cloudflare@latest`,
+16         `getBindingsProxy()` is `getPlatformProxy()`.
+17     sources: ["https://developers.cloudflare.com/workers/wrangler/migration/update-v3-to-v4/"]
+#### packs/typescript/cloudflare-workers/roles/wrangler-config.yaml
+1 description: "Wrangler configs"
+2 files: ["**/wrangler.toml", "**/wrangler.json", "**/wrangler.jsonc"]
+#### packs/typescript/cloudflare-workers/roles/wrangler-types.yaml
+1 description: "the `wrangler types` output"
+2 files: ["worker-configuration.d.ts"]
+#### packs/typescript/cloudflare-workers/rules/env-types-generated.yaml
+1 description: "The wrangler types output (file role @wrangler-types) was generated from the current wrangler config: wrangler types <file> --check (wrangler 4.153.0 and later), which compares the config hash the file records. Regenerate with
+2 enforce:
+3   - run:
+4       phase: codegen
+5       when: {roles: [wrangler-types]}
+6       whole:
+7         shell: |
+8           rc=0
+9           for f in $(printf '%s\n' {role:wrangler-types}); do {op:wrangler/codegen-check} "$f" || rc=1; done
+10           exit $rc
+11       when_changed: ["@wrangler-config", "@wrangler-types"]
+12 when:
+13   dep: {ecosystem: npm, name: wrangler, version: '>=4.153.0'}
+14 tests:
+15   match:
+16     # a binding added to the config, the types not regenerated
+17     - head:
+18         wrangler.toml: "name = \"api\"\nmain = \"src/index.ts\"\ncompatibility_date = \"2026-10-01\"\n\n[[kv_namespaces]]\nbinding = \"CACHE\"\nid = \"abc\"\n"
+19         src/index.ts: "export default { fetch() { return new Response(\"ok\"); } };\n"
+20         worker-configuration.d.ts: "/* eslint-disable */\n// Generated by Wrangler by running `wrangler types --include-runtime=false` (hash: 87f6c5a76784686daef99aedabae953f)\ninterface __BaseEnv_Env {\n\tCACHE: KVNamespace;\n}\ndeclare na
+21       files:
+22         wrangler.toml: "name = \"api\"\nmain = \"src/index.ts\"\ncompatibility_date = \"2026-10-01\"\n\n[[kv_namespaces]]\nbinding = \"CACHE\"\nid = \"abc\"\n\n[[r2_buckets]]\nbinding = \"FILES\"\nbucket_name = \"files\"\n"
+23   no_match:
+24     - head:
+25         wrangler.toml: "name = \"api\"\nmain = \"src/index.ts\"\ncompatibility_date = \"2026-10-01\"\n\n[[kv_namespaces]]\nbinding = \"CACHE\"\nid = \"abc\"\n"
+26         src/index.ts: "export default { fetch() { return new Response(\"ok\"); } };\n"
+27         worker-configuration.d.ts: "/* eslint-disable */\n// Generated by Wrangler by running `wrangler types --include-runtime=false` (hash: 87f6c5a76784686daef99aedabae953f)\ninterface __BaseEnv_Env {\n\tCACHE: KVNamespace;\n}\ndeclare na
+28       files:
+29         wrangler.toml: "name = \"api\"\nmain = \"src/index.ts\"\ncompatibility_date = \"2026-10-01\"\n\n[[kv_namespaces]]\nbinding = \"CACHE\"\nid = \"abc\"\n\n[[r2_buckets]]\nbinding = \"FILES\"\nbucket_name = \"files\"\n"
+30         worker-configuration.d.ts: "/* eslint-disable */\n// Generated by Wrangler by running `wrangler types --include-runtime=false` (hash: 0984e14a954cbf768fbde13dd798c8e4)\ninterface __BaseEnv_Env {\n\tCACHE: KVNamespace;\n\tFILES: R2Bu
+31   deps: [{ecosystem: npm, name: wrangler, version: 4.153.0}]
+32 tools: [wrangler]
+#### packs/typescript/cloudflare-workers/rules/no-ctx-destructure.yaml
+1 description: "The Workers ExecutionContext is not destructured (const { waitUntil } = ctx): a method taken off it loses its this and throws Illegal invocation when called. Call ctx.waitUntil(...) on the context."
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: variable_declarator
+7         all:
+8           - has: {field: name, kind: object_pattern}
+9           - has: {field: value, pattern: $C}
+10       where:
+11         C: {type: {module: ["@cloudflare/workers-types", "@wrangler-types"], name: ExecutionContext}}
+12 tests:
+13   match:
+14     - files:
+15         example.ts: "/// <reference types=\"@cloudflare/workers-types\" />\n\nexport default {\n  async fetch(request: Request, env: unknown, ctx: ExecutionContext): Promise<Response> {\n    const { waitUntil } = ctx;\n    waitUntil(fetch(\
+16     - files:
+17         example.ts: "/// <reference types=\"@cloudflare/workers-types\" />\n\nexport function track(context: ExecutionContext, work: Promise<void>): void {\n  const { waitUntil, passThroughOnException } = context;\n  passThroughOnException(
+18   no_match:
+19     - files:
+20         example.ts: "/// <reference types=\"@cloudflare/workers-types\" />\n\nexport default {\n  async fetch(request: Request, env: unknown, ctx: ExecutionContext): Promise<Response> {\n    ctx.waitUntil(fetch(\"https://example.com/log\"))
+21     - files:
+22         example.ts: "/// <reference types=\"@cloudflare/workers-types\" />\n\ninterface Job {\n  waitUntil: (p: Promise<void>) => void;\n}\n\nexport function run(ctx: Job, work: Promise<void>): void {\n  const { waitUntil } = ctx;\n  waitUn
+23     - files:
+24         example.ts: "/// <reference types=\"@cloudflare/workers-types\" />\n\nexport function headers(request: Request): string | null {\n  const { url } = request;\n  return url;\n}\n"
+25   deps: [{ecosystem: npm, name: "@cloudflare/workers-types", version: "5.20261010.1"}]
+#### packs/typescript/cloudflare-workers/rules/no-pass-through-on-exception.yaml
+1 description: "No ctx.passThroughOnException(); it fails open to the origin and hides the error. Handle errors with try/catch and return a response; a proxy in front of an origin may keep it on purpose."
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule: {pattern: $C.passThroughOnException()}
+7       where:
+8         C: {type: {module: ["@cloudflare/workers-types", "@wrangler-types"], name: ExecutionContext}}
+9 tests:
+10   match:
+11     - files:
+12         example.ts: "/// <reference types=\"@cloudflare/workers-types\" />\n\nexport default {\n  async fetch(request: Request, env: unknown, ctx: ExecutionContext): Promise<Response> {\n    ctx.passThroughOnException();\n    return fetch(r
+13   no_match:
+14     - files:
+15         example.ts: "/// <reference types=\"@cloudflare/workers-types\" />\n\nexport default {\n  async fetch(request: Request, env: unknown, ctx: ExecutionContext): Promise<Response> {\n    try {\n      return await fetch(request);\n    } 
+16     - files:
+17         example.ts: "/// <reference types=\"@cloudflare/workers-types\" />\n\nclass Gate {\n  passThroughOnException(): void {}\n}\n\nexport function open(gate: Gate): void {\n  gate.passThroughOnException();\n}\n"
+18   deps: [{ecosystem: npm, name: "@cloudflare/workers-types", version: "5.20261010.1"}]
+#### packs/typescript/cloudflare-workers/stripe/pack.yaml
+1 description: Stripe on Cloudflare Workers (async webhook verification).
+2 when:
+3   dep: {ecosystem: npm, name: stripe}
+4 norms:
+5   - text: |
+6       Stripe on Workers: webhooks are verified with `await stripe.webhooks.constructEventAsync(body, signature, secret)` (SubtleCrypto is async only; `constructEvent` throws there).
+#### packs/typescript/cloudflare-workers/stripe/rules/constructevent-async.yaml
+1 description: "In a Workers project, Stripe webhooks are verified with await stripe.webhooks.constructEventAsync(…), not constructEvent(…): on Workers Stripe signs with SubtleCrypto, which is async only, so the synchronous call throws."
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         has:
+8           field: function
+9           kind: member_expression
+10           all:
+11             - has: {field: property, regex: "^constructEvent$"}
+12             - has: {field: object, kind: member_expression, all: [has: {field: object, pattern: $S}, has: {field: property, regex: "^webhooks$"}]}
+13       where:
+14         S: {type: {package: stripe, name: Stripe}}
+15 tests:
+16   match:
+17     - files:
+18         example.ts: "import Stripe from \"stripe\";\n\nexport function verify(stripe: Stripe, body: string, sig: string, secret: string) {\n  return stripe.webhooks.constructEvent(body, sig, secret);\n}\n"
+19   no_match:
+20     - files:
+21         example.ts: "import Stripe from \"stripe\";\n\nexport async function verify(stripe: Stripe, body: string, sig: string, secret: string) {\n  return await stripe.webhooks.constructEventAsync(body, sig, secret);\n}\n"
+22     - files:
+23         example.ts: "const hooks = { webhooks: { constructEvent: (p: string) => p } };\n\nexport const e = hooks.webhooks.constructEvent(\"x\");\n"
+24   deps: [{ecosystem: npm, name: stripe, version: "23.0.0"}]
+#### packs/typescript/cloudflare-workers/tools/wrangler.yaml
+1 # wrangler, the project's own (§16). What changed between its releases, for what Forge asks of it
+2 # (`wrangler types <file> --check`, typescript/cloudflare-workers/env-types-generated):
+3 #
+4 # - 4.59.0 added `--check` to `wrangler types` (packages/wrangler/CHANGELOG.md, 4.59.0, #11852:
+5 #   "Add `--check` flag to `wrangler types` command ... verify that your generated types file is
+6 #   up-to-date without regenerating it", with `wrangler types ./custom-types.d.ts --check`).
+7 #   Verified: 4.58.0, 4.0.0 and 3.114.17 reject it (`Unknown argument: check`, exit 1); 4.59.0
+8 #   passes on a fresh file, exits 1 `Types at <file> are out of date` after a binding is added.
+9 #   Later entries are fixes of the same check (4.84.1 #13572 `--env-interface` and secondary
+10 #   `--config`; 4.86.0 #13695 boolean flags; 4.89.0 #13751 `--env-file`; 4.99.0 #14034
+11 #   multi-worker), not boundaries of what Forge invokes.
+12 # - The oldest covered release is 3.0.0: wrangler 3 is the oldest major still in use, and
+13 #   `wrangler types [path]` takes the output path there already (3.114.17 verified); it cannot
+14 #   check. Wrangler 2 is not covered.
+15 # - The hash a types file records is the generating release's: a file written by 4.59.0 is
+16 #   "out of date" for 4.154.0 and the reverse (verified), so after a wrangler upgrade the check
+17 #   asks for a regeneration. That is a finding, as it should be.
+18 # - Usage errors are yargs': exit 1 (as a stale file) and `✘ [ERROR] Unknown argument(s): ...`,
+19 #   coloured even when piped (ANSI codes between `ERROR` and the message).
+21 description: wrangler, the project's own
+22 source:
+23   - project
+24 packages: {npm: wrangler}
+25 versions:
+26   verified: "4.155.0"
+27   ranges:
+28     - from: "3.0.0"
+29       to: "4.59.0"
+30       source: "packages/wrangler/CHANGELOG.md 4.59.0 (#11852): `--check` added to `wrangler types`"
+31       ops:
+32         "codegen-check":
+33     - from: "4.59.0"
+34       source: "packages/wrangler/CHANGELOG.md 4.59.0 (#11852): Add `--check` flag to `wrangler types` command"
+35       ops:
+36         "codegen-check": [types, '{args}', --check]
+37 operations:
+38   "codegen-check": {rest: true}
+39 usage: {exit: [1], pattern: "ERROR.*Unknown arguments?: "}
+40 errors: {stream: stderr}
+#### packs/typescript/commands/deno.yaml
+1 stdin: {value: [-r, --require, --import, --loader, --env-file, --cwd, --preload], program: [-e, -p, --eval, --print, --command], before: [run]}
+2 subcommands:
+3   - sub: [run, x, serve]
+4     does: exec
+5     options:
+6       value: [-c, --config, --import-map, --lock, --cert, --location, --seed, --ext, --env-file, --inspect, --watch]
+7     exec: {fetches: ["npm:", "jsr:", "http:", "https:"]}
+#### packs/typescript/data/comments.yaml
+1 # JavaScript's and TypeScript's comment lines (§6.4): the files they are in and what starts a line
+2 # that is only a comment (a line comment, a block comment's first line or one of its `*` lines),
+3 # for a file target's `compare: {comments: true}` (§6.2). A project's
+4 # .forge/builtins/comments.yaml replaces a key.
+5 typescript:
+6   files: ["*.ts", "*.tsx", "*.mts", "*.cts", "*.js", "*.jsx", "*.mjs", "*.cjs"]
+7   prefixes: ["//", "/*", "*"]
+#### packs/typescript/data/hook-managers.yaml
+1 # The hook managers Forge adds its commit-time check to (§10.3; the pre-commit pack's
+2 # hook_managers.yaml says how they are described).
+4 # Husky: its hooks are shell scripts in .husky/, which git runs through core.hooksPath (Husky 9
+5 # sets it to .husky/_, older releases to .husky).
+6 husky:
+7   rank: 1
+8   detect: [.husky]
+9   name: .husky
+10   file: .husky/pre-commit
+11   installed: {hooks_path: [.husky, .husky/_]}
+12   install: "npx husky (Husky sets core.hooksPath; usually run by the prepare script on install)"
+13   block: shell
+#### packs/typescript/data/test-blocks.yaml
+1 # Test blocks (§10.5): Vitest/Jest/Playwright/node:test `test` / `it` calls and the `describe`
+2 # calls around them; test support code: top-level declarations, `vi.mock` / `jest.mock` calls.
+3 # Each block's name is what `$NAME` captures: a test's or a scope's title, a declaration's name
+4 # (its first variable's), the module a mock replaces; a block without one is named by its text.
+5 typescript:
+6 # Test blocks (§10.5): Vitest/Jest/Playwright/node:test `test` / `it` calls and the `describe`
+7 # calls around them; test support code: top-level declarations, `vi.mock` / `jest.mock` calls.
+8 # Each block's name is what `$NAME` captures: a test's or a scope's title, a declaration's name
+9 # (its first variable's), the module a mock replaces; a block without one is named by its text.
+10   - id: forge-test-support
+11     utils:
+12       declaration:
+13         all:
+14           - any: [kind: function_declaration, kind: class_declaration, kind: lexical_declaration, kind: variable_declaration]
+15           - any: [inside: {kind: program, stopBy: neighbor}, inside: {kind: export_statement, stopBy: neighbor, inside: {kind: program, stopBy: neighbor}}]
+16       mock: {kind: expression_statement, regex: '^(vi|jest)[.](do)?[mM]ock[(]', inside: {kind: program, stopBy: neighbor}}
+17     rule:
+18       any:
+19         - all: [matches: declaration, has: {field: name, pattern: $NAME}]
+20         - all: [matches: declaration, has: {kind: variable_declarator, has: {field: name, kind: identifier, pattern: $NAME}}]
+21         - matches: declaration
+22         - all: [matches: mock, has: {kind: call_expression, has: {field: arguments, has: {nthChild: 1, pattern: $NAME}}}]
+23         - matches: mock
+24   - id: forge-test
+25     rule: {pattern: '$F($NAME, $$$REST)'}
+26     constraints:
+27       F: {all: [regex: '^(test|it)([.(]|$)', not: {regex: '^test[.](describe|step|use|extend|info|beforeEach|afterEach|beforeAll|afterAll)'}]}
+28       NAME: {any: [kind: string, kind: template_string]}
+29   - id: forge-test-scope
+30     rule: {pattern: '$F($NAME, $$$REST)'}
+31     constraints:
+32       F: {regex: '^(describe|suite|test[.]describe)([.(]|$)'}
+33       NAME: {any: [kind: string, kind: template_string]}
+#### packs/typescript/dependency-cruiser/pack.yaml
+1 description: The project's own dependency-cruiser rules (which modules may import which), as its config declares them.
+2 when:
+3   files: [.dependency-cruiser.js, .dependency-cruiser.cjs, .dependency-cruiser.mjs, .dependency-cruiser.json]
+4 norms:
+5   - text: |
+6       The project's dependency-cruiser config (`.dependency-cruiser.*`) declares which modules may import which: read its `forbidden` rules before adding an import across folders.
+#### packs/typescript/dependency-cruiser/rules/rules.yaml
+1 description: "The change keeps the import rules the project's dependency-cruiser config declares: a rule of `error` severity it breaks (an import the rule forbids, a cycle, an orphan it leaves) fails, one of `warn` severity is advice. Chang
+2 scope: {files: ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts", "**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs", "**/*.vue", "**/*.svelte", "**/package.json", "**/tsconfig*.json", ".dependency-cruiser.js", ".dependency-cruiser.cjs", ".dependen
+3 enforce:
+4   - run:
+5       phase: lint
+6       whole: {tool: depcruise, op: cruise-json}
+7 tests:
+8   fails:
+9     - head: {"package.json": "{\n  \"name\": \"app\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"devDependencies\": {\n    \"dependency-cruiser\": \"18.7.2\",\n    \"typescript\": \"5.9.3\"\n  }\n}\n", ".dependency-cruiser.cjs": "m
+10       files: {"src/ui/page.ts": "export function render(): string {\n  return \"\";\n}\n"}
+11       says: "ERROR: Unexpected end of input"
+12   match:
+13     # a UI module now imports the database client, which the project's rule forbids
+14     - head:
+15         package.json: "{\n  \"name\": \"app\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"devDependencies\": {\n    \"dependency-cruiser\": \"18.7.2\",\n    \"typescript\": \"5.9.3\"\n  }\n}\n"
+16         .dependency-cruiser.cjs: "module.exports = {\n  forbidden: [\n    {\n      name: \"ui-not-to-db\",\n      severity: \"error\",\n      comment: \"The UI reads data through the services, never the database client.\",\n      from: { pa
+17         tsconfig.json: "{\"compilerOptions\": {\"strict\": true, \"module\": \"esnext\", \"moduleResolution\": \"bundler\", \"target\": \"es2022\"}, \"include\": [\"src\"]}\n"
+18         src/db/client.ts: "export const db = { query: (sql: string): string[] => [sql] };\n"
+19         src/services/users.ts: "import { db } from \"../db/client\";\n\nexport function users(): string[] {\n  return db.query(\"select name from users\");\n}\n"
+20         src/ui/page.ts: "import { users } from \"../services/users\";\n\nexport function render(): string {\n  return users().join(\", \");\n}\n"
+21       files:
+22         src/ui/page.ts: "import { db } from \"../db/client\";\n\nexport function render(): string {\n  return db.query(\"select name from users\").join(\", \");\n}\n"
+23     # a new UI module importing the database client
+24     - head:
+25         package.json: "{\n  \"name\": \"app\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"devDependencies\": {\n    \"dependency-cruiser\": \"18.7.2\",\n    \"typescript\": \"5.9.3\"\n  }\n}\n"
+26         .dependency-cruiser.cjs: "module.exports = {\n  forbidden: [\n    {\n      name: \"ui-not-to-db\",\n      severity: \"error\",\n      comment: \"The UI reads data through the services, never the database client.\",\n      from: { pa
+27         tsconfig.json: "{\"compilerOptions\": {\"strict\": true, \"module\": \"esnext\", \"moduleResolution\": \"bundler\", \"target\": \"es2022\"}, \"include\": [\"src\"]}\n"
+28         src/db/client.ts: "export const db = { query: (sql: string): string[] => [sql] };\n"
+29         src/services/users.ts: "import { db } from \"../db/client\";\n\nexport function users(): string[] {\n  return db.query(\"select name from users\");\n}\n"
+30         src/ui/page.ts: "import { users } from \"../services/users\";\n\nexport function render(): string {\n  return users().join(\", \");\n}\n"
+31       files:
+32         src/ui/admin.ts: "import { db } from \"../db/client\";\n\nexport function wipe(): string[] {\n  return db.query(\"delete from users\");\n}\n"
+33   no_match:
+34     # a UI module importing through the services, as the rule allows
+35     - head:
+36         package.json: "{\n  \"name\": \"app\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"devDependencies\": {\n    \"dependency-cruiser\": \"18.7.2\",\n    \"typescript\": \"5.9.3\"\n  }\n}\n"
+37         .dependency-cruiser.cjs: "module.exports = {\n  forbidden: [\n    {\n      name: \"ui-not-to-db\",\n      severity: \"error\",\n      comment: \"The UI reads data through the services, never the database client.\",\n      from: { pa
+38         tsconfig.json: "{\"compilerOptions\": {\"strict\": true, \"module\": \"esnext\", \"moduleResolution\": \"bundler\", \"target\": \"es2022\"}, \"include\": [\"src\"]}\n"
+39         src/db/client.ts: "export const db = { query: (sql: string): string[] => [sql] };\n"
+40         src/services/users.ts: "import { db } from \"../db/client\";\n\nexport function users(): string[] {\n  return db.query(\"select name from users\");\n}\n"
+41         src/ui/page.ts: "import { users } from \"../services/users\";\n\nexport function render(): string {\n  return users().join(\", \");\n}\n"
+42       files:
+43         src/ui/list.ts: "import { users } from \"../services/users\";\n\nexport function count(): number {\n  return users().length;\n}\n"
+44     # a forbidden import the base already had, in a file the change did not touch
+45     - head:
+46         package.json: "{\n  \"name\": \"app\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"devDependencies\": {\n    \"dependency-cruiser\": \"18.7.2\",\n    \"typescript\": \"5.9.3\"\n  }\n}\n"
+47         .dependency-cruiser.cjs: "module.exports = {\n  forbidden: [\n    {\n      name: \"ui-not-to-db\",\n      severity: \"error\",\n      comment: \"The UI reads data through the services, never the database client.\",\n      from: { pa
+48         tsconfig.json: "{\"compilerOptions\": {\"strict\": true, \"module\": \"esnext\", \"moduleResolution\": \"bundler\", \"target\": \"es2022\"}, \"include\": [\"src\"]}\n"
+49         src/db/client.ts: "export const db = { query: (sql: string): string[] => [sql] };\n"
+50         src/services/users.ts: "import { db } from \"../db/client\";\n\nexport function users(): string[] {\n  return db.query(\"select name from users\");\n}\n"
+51         src/ui/page.ts: "import { users } from \"../services/users\";\n\nexport function render(): string {\n  return users().join(\", \");\n}\n"
+52         src/ui/legacy.ts: "import { db } from \"../db/client\";\n\nexport const legacy = db;\n"
+53       files:
+54         src/services/users.ts: "import { db } from \"../db/client\";\n\nexport function users(): string[] {\n  return db.query(\"select name from users order by name\");\n}\n"
+55   deps: [{ecosystem: npm, name: typescript, version: 5.9.3}, {ecosystem: npm, name: dependency-cruiser, version: 18.7.2}]
+#### packs/typescript/dependency-cruiser/tools/depcruise.yaml
+1 # dependency-cruiser (`depcruise`), the project's own (§16). What changed between its releases,
+2 # for what Forge asks of it (typescript/dependency-cruiser/rules: `depcruise --output-type json
+3 # <paths> --config`, which reads the project's `.dependency-cruiser.{json,js,cjs,mjs}`, read as
+4 # the JSON result: `summary.violations` (`from`, `to`, `rule.name`, `rule.severity`, `cycle`,
+5 # `via`, `unresolvedTo`) and `summary.ruleSetUsed.{forbidden,allowed,required}.*.comment`):
+6 #
+7 # - The oldest covered release is 16.0.0; 16.0.0, 16.10.4, 17.0.0, 17.3.10 and 18.7.2 print the
+8 #   same violations for the same project (verified). Releases before 16.10 do not start on
+9 #   Node.js 24 or later (`node:fs` has no `R_OK` export, a crash: exit 1, not JSON), which
+10 #   Forge reports as a run that failed; on an older Node.js, and under Bun, they run (16.0.0
+11 #   verified under Bun).
+12 # - `--config` without a file name reads the first of `.dependency-cruiser.json`, `.js`, `.cjs`,
+13 #   `.mjs` there is (18.x adds `.ts`, `.cts`, `.mts`; verified 16.0.0 under Bun, 18.7.2); it is
+14 #   the last word, or it would take the next one for a file name.
+15 # - With `--output-type json` the exit status is 0 whatever the violations (the severities are
+16 #   in the JSON); 1 is a crash, a configuration it cannot open (`ERROR: Can't open config file`)
+17 #   or a usage error: commander's `error: unknown option '--x'`.
+19 description: dependency-cruiser, the project's own
+20 source:
+21   - project
+22 packages: {npm: "dependency-cruiser"}
+23 versions:
+24   verified: "18.7.2"
+25   ranges:
+26     - from: "16.0.0"
+27       source: "dependency-cruiser 16.0.0, 16.10.4, 17.0.0, 17.3.10, 18.7.2 (same JSON violations); 16.10 runs on Node.js 24"
+28       ops:
+29         "cruise-json": [--output-type, json, '{files}', --config]
+30 operations:
+31   "cruise-json": {rest: true, files: many}
+32 usage: {exit: [1], pattern: "^error: (unknown option|too many arguments|option .* argument missing|missing required argument)"}
+33 errors: {stream: stderr}
+34 read:
+35   cruise-json:
+36     files: top
+37     names: ["*.js", "*.cjs", "*.mjs", "*.jsx", "*.ts", "*.cts", "*.mts", "*.tsx", "*.vue", "*.svelte"]
+38     when:
+39       files: [.dependency-cruiser.json, .dependency-cruiser.js, .dependency-cruiser.cjs, .dependency-cruiser.mjs]
+40     fails: "not checked: dependency-cruiser could not run (exit {status}: {why})"
+41     format: json
+42     json:
+43       items: "summary.violations.*"
+44       fields:
+45         path: from
+46         to: {at: [to], except: path}
+47         rule: rule.name
+48         level: rule.severity
+49         type: type
+50         through: {at: ["cycle.*.name", "cycle.*", "via.*.name", "via.*"], join: " -> "}
+51         specifier: unresolvedTo
+52         line: {quoted: specifier}
+53         comment: {lookup: {list: "summary.ruleSetUsed.*.*", by: name, is: rule, take: comment}}
+54     severity: {error: [error], advice: [warn]}
+55     base: {tree: true}
+56     attribute:
+57       key: "{rule}\t{type}\t{to}\t{through}"
+58       rerun: true
+59     lines:
+60       - {on: "{comment}", pattern: '^\s*(?P<c>\S.*?)\.?\s*$', role: adds, sets: {why: " ({c})"}}
+61       - on: "{type}"
+62         pattern: '^cycle$'
+63         says: "is in an import cycle ({path} -> {through}), which the project's dependency-cruiser rule `{rule}`{why} forbids: break the cycle. The rules are the project's: change them only if the user asks."
+64       - on: "{type}\t{to}"
+65         pattern: '^(dependency)?\t.'
+66         says: "imports {to}, which the project's dependency-cruiser rule `{rule}`{why} forbids: import what the rule allows instead. The rules are the project's: change them only if the user asks."
+67       - on: "{to}"
+68         pattern: '.'
+69         says: "-> {to} breaks the project's dependency-cruiser rule `{rule}`{why}: change the code so it holds. The rules are the project's: change them only if the user asks."
+70       - on: ""
+71         pattern: ''
+72         says: "breaks the project's dependency-cruiser rule `{rule}`{why}: change the code so it holds. The rules are the project's: change them only if the user asks."
+#### packs/typescript/drizzle/commands/drizzle-kit.yaml
+1 options:
+2   value: [--config]
+#### packs/typescript/drizzle/ecosystem.yaml
+1 # What detection knows of Drizzle projects (§5.3, §5.4): drizzle.config's dialect, a source of
+2 # sql.dialect (packs/sql/ecosystem.yaml), read from its text (a code config is never run).
+3 signals:
+4   sql.dialect:
+5     - rank: 50
+6       value: postgresql
+7       when:
+8         content: {files: [drizzle.config.ts, drizzle.config.mts, drizzle.config.cts, drizzle.config.js, drizzle.config.mjs, drizzle.config.cjs, drizzle.config.json], pattern: "^[ \\t]*[\"']?dialect[\"']?[ \\t]*:[ \\t]*[\"'`]postgresql[\"'`]
+9     - rank: 51
+10       value: sqlite
+11       when:
+12         content: {files: [drizzle.config.ts, drizzle.config.mts, drizzle.config.cts, drizzle.config.js, drizzle.config.mjs, drizzle.config.cjs, drizzle.config.json], pattern: "^[ \\t]*[\"']?dialect[\"']?[ \\t]*:[ \\t]*[\"'`](sqlite|turso)[\
+13     - rank: 52
+14       value: mysql
+15       when:
+16         content: {files: [drizzle.config.ts, drizzle.config.mts, drizzle.config.cts, drizzle.config.js, drizzle.config.mjs, drizzle.config.cjs, drizzle.config.json], pattern: "^[ \\t]*[\"']?dialect[\"']?[ \\t]*:[ \\t]*[\"'`]mysql[\"'`]", in
+17     - rank: 53
+18       value: other
+19       when:
+20         files: {globs: [drizzle.config.ts, drizzle.config.mts, drizzle.config.cts, drizzle.config.js, drizzle.config.mjs, drizzle.config.cjs, drizzle.config.json], in: [unit, project]}
+#### packs/typescript/drizzle/pack.yaml
+1 description: Drizzle ORM schema, drizzle-kit migrations and raw SQL.
+2 when:
+3   any:
+4     - files: ["drizzle.config.*"]
+5     - dep: {ecosystem: npm, name: [drizzle-orm, drizzle-kit]}
+6 norms:
+7   - text: |
+8       Drizzle: drizzle.config.* names the schema files (`schema`), the migrations folder (`out`, default `./drizzle`) and the `dialect`.
+9   - text: |
+10       A schema change is followed by `drizzle-kit generate`; the SQL and the metadata it writes are committed together, never written by hand.
+11   - text: |
+12       A migration that exists in the base is not modified or deleted; a change goes in a new migration. `drizzle-kit push` needs confirmation; `push --force` is refused.
+13   - text: |
+14       Values reach SQL through the `sql` template tag, which binds them; `sql.raw()` is not given a template or concatenation (or a variable built from one).
+15   - text: |
+16       `db.delete(t)` and `db.update(t).set(…)` are chained with `.where(…)`.
+#### packs/typescript/drizzle/policies/meta-files.yaml
+1 description: The migration journal and snapshots (meta/_journal.json, meta/*_snapshot.json) are written by drizzle-kit generate, never edited by hand.
+2 permissions:
+3   - {decision: deny, rule: "Edit(**/meta/_journal.json)", via: hook}
+4   - {decision: deny, rule: "Edit(**/meta/*_snapshot.json)", via: hook}
+5 tests:
+6   match: ["Edit(drizzle/meta/_journal.json)", "Edit(src/db/migrations/meta/0003_snapshot.json)"]
+7   no_match: ["Edit(drizzle/0003_add_phone.sql)", "Edit(src/db/schema.ts)"]
+#### packs/typescript/drizzle/policies/no-push-force.yaml
+1 description: No drizzle-kit push --force; it auto-approves the data-loss statements push would otherwise ask about.
+2 guards:
+3   - decision: deny
+4     command: {name: drizzle-kit, sub: [push], flags_any: [--force]}
+5 tests:
+6   match: ["npx drizzle-kit push --force", "bunx drizzle-kit push --strict --force", "drizzle-kit push --force && bun dev"]
+7   no_match: ["bunx drizzle-kit push", "bunx drizzle-kit generate --force", "drizzle-kit push; git push --force", "bunx drizzle-kit push --forceful"]
+#### packs/typescript/drizzle/policies/no-push.yaml
+1 description: "drizzle-kit push changes the database without a migration; it needs confirmation (it is for prototyping, never for a shared or production database); push --force is refused."
+2 guards:
+3   - decision: ask
+4     command: {name: drizzle-kit, sub: [push]}
+5 tests:
+6   match: ["bunx drizzle-kit push", "npx drizzle-kit push --strict", "drizzle-kit push && bun dev"]
+7   no_match: ["bunx drizzle-kit generate", "bunx drizzle-kit migrate", "bunx drizzle-kit studio"]
+#### packs/typescript/drizzle/roles/drizzle-migrations.yaml
+1 description: "Drizzle migrations: drizzle-kit's out folder"
+2 files: ["drizzle/**"]
+3 config:
+4   # drizzle.config.*'s out (default ./drizzle), read from the text: a code config is never run
+5   - from:
+6       - {file: drizzle.config.ts, format: text}
+7       - {file: drizzle.config.mts, format: text}
+8       - {file: drizzle.config.cts, format: text}
+9       - {file: drizzle.config.js, format: text}
+10       - {file: drizzle.config.mjs, format: text}
+11       - {file: drizzle.config.cjs, format: text}
+12       - {file: drizzle.config.json, format: text}
+13     values:
+14       out: {steps: [{capture: '(?m)^[ \t]*["'']?out["'']?[ \t]*:[ \t]*["''`]([^"''`]*)["''`]'}], path: repo, default: drizzle}
+15     patterns: ["{out}/**"]
+#### packs/typescript/drizzle/roles/drizzle-schema.yaml
+1 description: "Drizzle schema files: drizzle.config's schema (files, globs or directories)"
+2 config:
+3   # drizzle.config.*'s schema: a path or a list of them, read from the text; the migrations
+4   # table's own schema (a database schema name, no path) is left out
+5   - from:
+6       - {file: drizzle.config.ts, format: text}
+7       - {file: drizzle.config.mts, format: text}
+8       - {file: drizzle.config.cts, format: text}
+9       - {file: drizzle.config.js, format: text}
+10       - {file: drizzle.config.mjs, format: text}
+11       - {file: drizzle.config.cjs, format: text}
+12       - {file: drizzle.config.json, format: text}
+13     values:
+14       schema:
+15         steps:
+16           - capture: '(?m)^[ \t]*["'']?schema["'']?[ \t]*:[ \t]*(\[[^\]]*\]|"[^"]*"|''[^'']*''|`[^`]*`)'
+17           - capture: '["''`]([^"''`]+)["''`]'
+18           - keep: '[./*]'
+19         path: repo
+20     patterns: ["{schema}", "{schema}/**"]
+#### packs/typescript/drizzle/rules/applied-migrations.yaml
+1 description: Migrations already on the default branch (SQL and snapshots in the drizzle.config out folder) are not modified or deleted; a change goes in a new migration. A migration this branch added and that is not merged yet may still be 
+2 enforce:
+3   - files:
+4       immutable:
+5         files: ["@drizzle-migrations"]
+6         matching: ["**/*.sql", "**/meta/*_snapshot.json", "**/snapshot.json"]
+7       phase: migration
+8       base: branch
+9       says: "an existing migration was {what}; generate a new migration instead (drizzle-kit generate)"
+10 tests:
+11   match:
+12     - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: \"./drizzle\",\n  dbCredentials: { url: process.env.DATAB
+13       files: {drizzle/0000_init.sql: "CREATE TABLE \"users\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"email\" text NOT NULL,\n\t\"phone\" text\n);\n"}
+14     - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: \"./src/db/migrations\",\n});\n", src/db/migrations/0000_
+15       files: {src/db/migrations/0000_init.sql: "CREATE TABLE \"users\" (\"id\" serial PRIMARY KEY NOT NULL, \"phone\" text);\n"}
+16   no_match:
+17     - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: \"./drizzle\",\n  dbCredentials: { url: process.env.DATAB
+18       files: {src/db/schema.ts: "import { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nexport const users = pgTable(\"users\", {\n  id: serial(\"id\").primaryKey(),\n  email: text(\"email\").notNull(),\n  phone: text(\"phone\"),
+19     - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: \"./src/db/migrations\",\n});\n", src/db/migrations/0000_
+20       files: {src/db/migrations/0001_phone.sql: "ALTER TABLE \"users\" ADD COLUMN \"phone\" text;\n", src/db/migrations/meta/_journal.json: "{\"version\": \"7\", \"entries\": [{\"idx\": 0, \"tag\": \"0000_init\"}, {\"idx\": 1, \"tag\": \"00
+#### packs/typescript/drizzle/rules/migration-lint.yaml
+1 description: With the postgresql dialect, new migrations in the out folder do not break the running app during a deploy (no column or table renames, type changes, new required columns or DROP DATABASE); Squawk lints the SQL.
+2 scope: {files: ['@drizzle-migrations', '!**/*.json']}
+3 # Squawk lints Postgres only
+4 when:
+5   facts: {sql.dialect: postgresql}
+6 enforce:
+7   - run:
+8       phase: migration
+9       whole:
+10         shell: |
+11           sql=$(printf '%s\n' {role:drizzle-migrations} | grep '\.sql$' | LC_ALL=C sort | tail -n 1)
+12           [ -z "$sql" ] || {op:squawk/lint} "$sql"
+13       files: {tool: squawk, op: lint}
+14       when_changed: ["**/*.sql"]
+15 tests:
+16   match:
+17     - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: \"./drizzle\",\n  dbCredentials: { url: process.env.DATAB
+18       files: {drizzle/0001_rename.sql: "ALTER TABLE \"users\" RENAME COLUMN \"email\" TO \"mail\";\n"}
+19   no_match:
+20     - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: \"./drizzle\",\n  dbCredentials: { url: process.env.DATAB
+21       files: {drizzle/0001_phone.sql: "ALTER TABLE \"users\" ADD COLUMN \"phone\" text;\n"}
+#### packs/typescript/drizzle/rules/migration-present.yaml
+1 description: A change to the Drizzle schema files (drizzle.config schema) that reaches the database comes with a generated migration in the out folder, with its meta/_journal.json and snapshot (drizzle-kit 1.x, <name>/migration.sql with sna
+2 hint: "Generate it (drizzle-kit generate) and commit everything it writes; never write migrations by hand."
+3 enforce:
+4   - files:
+5       pair:
+6         changed:
+7           files: ["@drizzle-schema"]
+8           deleted: true
+9       # what reaches the database: not comments, imports, type exports or relations
+10           compare:
+11             indent: true
+12             skip: ['^[ \t]*//', '^[ \t]*(import[ \t{*]|export[ \t]+(type|interface)[ \t]|export[ \t]*\*)']
+13             blocks:
+14               - {from: '^[ \t]*/\*', through: '\*/'}
+15               - {from: '(^|[^A-Za-z0-9_$])(defineRelations|relations)[ \t]*\(', balance: "()"}
+16     # drizzle-kit 0.x: the SQL, meta/_journal.json and a meta snapshot; 1.x: <name>/migration.sql and snapshot.json
+17         needs:
+18           - {files: ["@drizzle-migrations"], matching: ["**/*.sql"]}
+19           - {files: ["@drizzle-migrations"], matching: ["**/meta/_journal.json", "**/migration.sql"]}
+20           - {files: ["@drizzle-migrations"], matching: ["**/meta/*_snapshot.json", "**/snapshot.json"]}
+21       phase: migration
+22       says: "the Drizzle schema changed, but the migrations folder has no new generated migration (its SQL, meta/_journal.json entry and snapshot; with drizzle-kit 1.x, <name>/migration.sql and snapshot.json)"
+23 tests:
+24   match:
+25     - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: \"./drizzle\",\n  dbCredentials: { url: process.env.DATAB
+26       files: {src/db/schema.ts: "import { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nexport const users = pgTable(\"users\", {\n  id: serial(\"id\").primaryKey(),\n  email: text(\"email\").notNull(),\n  phone: text(\"phone\"),
+27     - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: \"./drizzle\",\n  dbCredentials: { url: process.env.DATAB
+28       files: {src/db/schema.ts: "import { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nexport const users = pgTable(\"users\", {\n  id: serial(\"id\").primaryKey(),\n  email: text(\"email\").notNull(),\n  phone: text(\"phone\"),
+29   no_match:
+30     - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: \"./drizzle\",\n  dbCredentials: { url: process.env.DATAB
+31       files: {src/db/schema.ts: "import { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nexport const users = pgTable(\"users\", {\n  id: serial(\"id\").primaryKey(),\n  email: text(\"email\").notNull(),\n  phone: text(\"phone\"),
+32     - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: \"./drizzle\",\n  dbCredentials: { url: process.env.DATAB
+33       files: {src/db/schema.ts: "import { relations } from \"drizzle-orm\";\nimport { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nexport const users = pgTable(\"users\", {\n  id: serial(\"id\").primaryKey(),\n  email: text(\"em
+34     - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: \"./drizzle\",\n  dbCredentials: { url: process.env.DATAB
+35       files: {src/db/schema.ts: "import { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nexport const users = pgTable(\"users\", {\n  id: serial(\"id\").primaryKey(),\n  email: text(\"email\").notNull(),\n  phone: text(\"phone\"),
+#### packs/typescript/drizzle/rules/no-float-money.yaml
+1 description: "A Drizzle column holding money (named price, amount, total, subtotal, tax, fee, balance or cost) is not a real, doublePrecision, double or float column: a binary float cannot store most cents exactly, so sums drift. Use numeri
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: pair
+7         all:
+8           - has: {field: key, regex: "^[\"']?([a-z][A-Za-z0-9]*(Price|Amount|Subtotal|Total|Tax|Fee|Balance|Cost)s?|([A-Za-z][A-Za-z0-9]*_)?(price|amount|subtotal|total|tax|fee|balance|cost)s?)[\"']?$"}
+9         # the column builder at the start of the chain: real("price").notNull()
+10           - has:
+11               field: value
+12               kind: call_expression
+13               any:
+14                 - has: {field: function, kind: identifier, pattern: $F}
+15                 - has: {stopBy: end, kind: call_expression, has: {field: function, kind: identifier, pattern: $F}}
+16     # drizzle's own float column builders, whatever they are imported as
+17       where:
+18         F: {declared: {package: drizzle-orm, name: [real, doublePrecision, double, float]}}
+19 tests:
+20   match:
+21     - files:
+22         example.ts: "import { pgTable, real, serial, text } from \"drizzle-orm/pg-core\";\n\nexport const products = pgTable(\"products\", {\n  id: serial(\"id\").primaryKey(),\n  name: text(\"name\").notNull(),\n  price: real(\"price\").no
+23     - files:
+24         example.ts: "import { doublePrecision, pgTable, serial } from \"drizzle-orm/pg-core\";\n\nexport const orders = pgTable(\"orders\", {\n  id: serial(\"id\").primaryKey(),\n  totalAmount: doublePrecision(\"total_amount\"),\n});\n"
+25     - files:
+26         example.ts: "import { real, sqliteTable, integer } from \"drizzle-orm/sqlite-core\";\n\nexport const accounts = sqliteTable(\"accounts\", {\n  id: integer(\"id\").primaryKey(),\n  balance: real(\"balance\").default(0),\n});\n"
+27   no_match:
+28     - files:
+29         example.ts: "import { integer, numeric, pgTable, serial } from \"drizzle-orm/pg-core\";\n\nexport const products = pgTable(\"products\", {\n  id: serial(\"id\").primaryKey(),\n  price: numeric(\"price\", { precision: 10, scale: 2 })
+30     - files:
+31         example.ts: "import { pgTable, real, serial } from \"drizzle-orm/pg-core\";\n\nexport const ratings = pgTable(\"ratings\", {\n  id: serial(\"id\").primaryKey(),\n  taxRate: real(\"tax_rate\"),\n  totalScore: real(\"total_score\"),\n
+32     - files:
+33         example.ts: "const real = (n: string) => ({ n });\n\nexport const shape = { price: real(\"price\") };\n"
+34   deps: [{ecosystem: npm, name: drizzle-orm, version: "0.45.4"}]
+#### packs/typescript/drizzle/rules/no-query-in-loop.yaml
+1 description: "A Drizzle query (a QueryPromise: select, insert, update, delete, db.query.*.findMany / findFirst) is not awaited inside a loop body (for, for…of, for…in, while, do) or an async .map / .forEach / .flatMap callback; one query pe
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         pattern: "await $Q"
+8         any:
+9           - inside: {stopBy: end, field: body, any: [kind: for_statement, kind: for_in_statement, kind: while_statement, kind: do_statement]}
+10           - inside:
+11               stopBy: end
+12               any: [kind: arrow_function, kind: function_expression]
+13               inside: {kind: arguments, inside: {kind: call_expression, has: {field: function, kind: member_expression, has: {field: property, regex: "^(map|forEach|flatMap)$"}}}}
+14     # the awaited value is a Drizzle query, by its type (§15.1)
+15       where:
+16         Q: {type: {package: drizzle-orm, name: QueryPromise}}
+17 tests:
+18   match:
+19     - files:
+20         example.ts: "import { eq } from \"drizzle-orm\";\nimport { drizzle } from \"drizzle-orm/node-postgres\";\nimport { integer, pgTable, serial } from \"drizzle-orm/pg-core\";\n\nconst posts = pgTable(\"posts\", { id: serial(\"id\").pri
+21     - files:
+22         example.ts: "import { drizzle } from \"drizzle-orm/node-postgres\";\nimport { integer, pgTable, serial } from \"drizzle-orm/pg-core\";\n\nconst posts = pgTable(\"posts\", { id: serial(\"id\").primaryKey(), authorId: integer(\"author
+23   no_match:
+24     - files:
+25         example.ts: "import { inArray } from \"drizzle-orm\";\nimport { drizzle } from \"drizzle-orm/node-postgres\";\nimport { integer, pgTable, serial } from \"drizzle-orm/pg-core\";\n\nconst posts = pgTable(\"posts\", { id: serial(\"id\"
+26     - files:
+27         example.ts: "export async function fetchAll(urls: string[]): Promise<number> {\n  let n = 0;\n  for (const url of urls) {\n    const res = await fetch(url);\n    n += res.status;\n  }\n  return n;\n}\n"
+28   deps: [{ecosystem: npm, name: drizzle-orm, version: "0.45.4"}, {ecosystem: npm, name: pg, version: "8.23.1"}, {ecosystem: npm, name: "@types/pg", version: "8.23.1"}]
+#### packs/typescript/drizzle/rules/no-sql-raw.yaml
+1 description: "No sql.raw() (also under an import alias of drizzle-orm's sql) built from a template with ${} or a concatenation, directly or through a variable declared from one in the same function or module; the sql`...` tag binds values a
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - any:
+9               - has: {field: function, regex: "^sql\\.raw$"}
+10               - all:
+11                   - has: {field: function, kind: member_expression, all: [has: {field: object, kind: identifier, pattern: $S}, has: {field: property, regex: "^raw$"}]}
+12                   - inside:
+13                       kind: program
+14                       stopBy: end
+15                       has:
+16                         kind: import_statement
+17                         all:
+18                           - has: {field: source, regex: "^[\"']drizzle-orm(/[^\"']*)?[\"']$"}
+19                           - has: {stopBy: end, kind: import_specifier, all: [has: {field: name, regex: "^sql$"}, has: {field: alias, pattern: $S}]}
+20           - has:
+21               field: arguments
+22               has:
+23                 nthChild: 1
+24                 any:
+25                   - {kind: template_string, has: {kind: template_substitution}}
+26                   - {kind: binary_expression, regex: "\\+"}
+27                   - all:
+28                       - {kind: identifier, pattern: $Q}
+29                       - inside:
+30                           stopBy: end
+31                           any: [kind: statement_block, kind: program]
+32                           has:
+33                             stopBy: end
+34                             kind: variable_declarator
+35                             all:
+36                               - has: {field: name, pattern: $Q}
+37                               - has: {field: value, any: [{kind: template_string, has: {kind: template_substitution}}, {kind: binary_expression, regex: "\\+"}]}
+38 tests:
+39   match:
+40     - {files: {example.ts: "await db.execute(sql.raw(`SELECT * FROM users WHERE email = '${email}'`));"}}
+41     - {files: {example.ts: "const order = sql.raw(\"ORDER BY \" + column);"}}
+42     - files:
+43         example.ts: "export async function find(email: string) {\n  const q = `SELECT * FROM u WHERE e = '${email}'`;\n  return db.execute(sql.raw(q));\n}\n"
+44     - files:
+45         example.ts: "import { sql as s } from \"drizzle-orm\";\n\nawait db.execute(s.raw(`DELETE FROM ${table}`));\n"
+46   no_match:
+47     - {files: {example.ts: "await db.execute(sql`SELECT * FROM users WHERE email = ${email}`);"}}
+48     - {files: {example.ts: "const now = sql.raw(\"now()\");"}}
+49     - {files: {example.ts: "const by = sql`ORDER BY ${sql.identifier(column)}`;"}}
+50     - files:
+51         example.ts: "const NOW = \"now()\";\nconst now = sql.raw(NOW);\n"
+52     - files:
+53         example.ts: "import { sql as s } from \"drizzle-orm\";\n\nconst cache = { raw: (x: string) => x };\nconst v = cache.raw(`k:${id}`);\n"
+#### packs/typescript/drizzle/rules/ownership-scope.yaml
+1 description: "A Drizzle query selects, updates or deletes by .where(eq(table.id, id)) with an id taken from the request (route params, searchParams, form data), without the owner in the condition and without comparing the record's owner aft
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       utils:
+7       # a read of the request's route or query values, or of submitted form data
+8         route-input-read:
+9           any:
+10             - {kind: identifier, regex: "^(params|searchParams)$"}
+11             - kind: member_expression
+12               has: {field: property, regex: "^(params|query|searchParams)$"}
+13             - kind: call_expression
+14               has: {field: function, kind: member_expression, all: [has: {field: property, regex: "^get$"}, has: {field: object, pattern: $G}]}
+15         route-input-expr:
+16           any:
+17             - matches: route-input-read
+18             - has: {stopBy: end, matches: route-input-read}
+19       # route input, or a variable (or destructured name) declared from it in the same file
+20         route-input:
+21           any:
+22             - matches: route-input-expr
+23             - matches: route-input-var
+24             - has: {stopBy: end, matches: route-input-var}
+25         route-input-var:
+26           all:
+27             - kind: identifier
+28             - pattern: $I
+29             - inside:
+30                 stopBy: end
+31                 kind: program
+32                 has:
+33                   stopBy: end
+34                   kind: variable_declarator
+35                   all:
+36                     - has: {field: name, any: [pattern: $I, has: {stopBy: end, kind: shorthand_property_identifier_pattern, pattern: $I}]}
+37                     - has: {field: value, matches: route-input-expr}
+38         owner-word:
+39           regex: "(?i)(user|owner|author|org|tenant|account|team|workspace|creat|member|customer)"
+40       rule:
+41         kind: call_expression
+42         all:
+43         # eq(table.id, <route input>) as the whole condition, not inside and(…)
+44           - has: {field: function, kind: identifier, pattern: $EQ}
+45           - has:
+46               field: arguments
+47               all:
+48                 - has: {nthChild: 1, kind: member_expression, has: {field: property, regex: "^id$"}}
+49                 - has: {nthChild: 2, matches: route-input}
+50           - any:
+51               - inside:
+52                   kind: arguments
+53                   inside:
+54                     kind: call_expression
+55                     has: {field: function, kind: member_expression, has: {field: property, regex: "^where$"}}
+56               - inside:
+57                   kind: pair
+58                   has: {field: key, regex: "^[\"']?where[\"']?$"}
+59         # no ownership check in the enclosing code: row.userId !== me.id, assertOwner(row)
+60           - not:
+61               inside:
+62                 stopBy: end
+63                 kind: statement_block
+64                 has:
+65                   stopBy: end
+66                   any:
+67                     - kind: binary_expression
+68                       all: [has: {field: operator, regex: "^[!=]==?$"}, matches: owner-word]
+69                     - kind: call_expression
+70                       has: {field: function, regex: "(?i)(owner|owns|authoriz|permission|policy|ability)"}
+71     # drizzle's eq, whatever it is imported as; x.get(…) is read from a FormData or URLSearchParams
+72       where:
+73         EQ: {declared: {package: drizzle-orm, name: eq}}
+74         G: {type: {package: [typescript, undici-types], name: [FormData, URLSearchParams]}}
+75 tests:
+76   match:
+77     - files:
+78         example.ts: "import { eq } from \"drizzle-orm\";\nimport { drizzle } from \"drizzle-orm/node-postgres\";\nimport { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nconst invoices = pgTable(\"invoices\", { id: serial(\"id\").
+79     - files:
+80         example.ts: "\"use server\";\n\nimport { eq } from \"drizzle-orm\";\nimport { drizzle } from \"drizzle-orm/node-postgres\";\nimport { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nconst posts = pgTable(\"posts\", { id: se
+81   no_match:
+82     - files:
+83         example.ts: "import { and, eq } from \"drizzle-orm\";\nimport { drizzle } from \"drizzle-orm/node-postgres\";\nimport { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nconst invoices = pgTable(\"invoices\", { id: serial(\"i
+84     - files:
+85         example.ts: "import { eq } from \"drizzle-orm\";\nimport { drizzle } from \"drizzle-orm/node-postgres\";\nimport { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nconst posts = pgTable(\"posts\", { id: serial(\"id\").primar
+86     - files:
+87         example.ts: "const eq = (a: unknown, b: unknown) => a === b;\nconst t = { id: 1 };\n\nexport function GET(searchParams: URLSearchParams) {\n  return [t].filter(() => eq(t.id, searchParams.get(\"id\")));\n}\n"
+88   deps: [{ecosystem: npm, name: drizzle-orm, version: "0.45.4"}, {ecosystem: npm, name: pg, version: "8.23.1"}, {ecosystem: npm, name: "@types/pg", version: "8.23.1"}, {ecosystem: npm, name: "@types/node", version: "24.10.1"}]

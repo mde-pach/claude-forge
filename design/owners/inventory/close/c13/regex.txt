@@ -1,0 +1,35 @@
+crates/forge-tests/src/state.rs:88:        let re = regex::Regex::new(r"^forge-[0-9a-f]{16}\.sock$").unwrap_or_else(|e| panic!("{e}"));
+crates/forge-tests/src/terminal.rs:261:        Regex::new(r"\x1b\[[0-9;?<=>]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]")
+crates/forge-tests/src/gg.rs:44:        let re = regex::Regex::new(r"(\d+)\.(\d+)(?:\.(\d+))?").unwrap_or_else(|e| panic!("{e}"));
+crates/forge-core/src/keypath.rs:158:        Sel::Re(Regex::new(re).map_err(|e| format!("/{re}/: {e}"))?)
+crates/forge-packs/src/model/guard.rs:50:    Regex::new(&format!("(?s){pattern}"))
+crates/forge-core/src/glob.rs:95:            let plain = regex::Regex::new(&format!("^{plain}$")).map_err(|e| error(e.to_string()))?;
+crates/forge-core/src/glob.rs:98:                Some(fancy_regex::Regex::new(&format!("^{guarded}$")).map_err(|e| error(e.to_string()))?)
+crates/forge-tests/src/session.rs:448:        Some(m) => regex::Regex::new(&format!("^(?:{m})$"))
+crates/forge-ecosystems/src/typescript/mod.rs:73:    static SPEC: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(@?[^@\s]+)@([^+\s]*)").expect("a valid regex"));
+crates/forge-ecosystems/src/python/environment.rs:88:    static MAPPING: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"'(/[^']+)'|"(/[^"]+)""#).expect("a valid regex"));
+crates/forge-packs/src/model/command.rs:48:        .map(|s| Regex::new(&s).map_err(|e| serde::de::Error::custom(format!("{s:?} does not compile: {e}"))))
+crates/forge-ecosystems/src/python/requirements.rs:14:        LazyLock::new(|| Regex::new(r"(?:===|==|>=|~=)\s*([0-9][0-9A-Za-z.]*)").expect("a valid regex"));
+crates/forge-ecosystems/src/python/requirements.rs:93:            Regex::new(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\])?\s*(.*)$").expect("a valid regex")
+crates/forge-ecosystems/src/python/mod.rs:49:    static RUN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[-_.]+").expect("a valid regex"));
+crates/forge-ecosystems/src/python/mod.rs:103:        LazyLock::new(|| Regex::new(r#"python_requires\s*=\s*['"]([^'"]+)['"]"#).expect("a valid regex"));
+crates/forge-ecosystems/src/python/mod.rs:105:        Regex::new(r#"['"]Programming Language :: Python :: ([0-9][0-9.]*)['"]"#).expect("a valid regex")
+crates/forge-packs/src/model/values.rs:23:        fancy_regex::Regex::new(source)
+crates/forge-ecosystems/src/python/types.rs:38:    let unresolved = launch.unresolved.as_deref().and_then(|p| regex::Regex::new(p).ok());
+crates/forge-tools/src/read/diagnostics.rs:16:        Regex::new(r"^(?P<path>[^\s:]+\.[^\s:]+):(?P<line>[0-9]+)(?::(?P<column>[0-9]+))?:?\s*(?P<message>.*)$").ok()
+crates/forge-tools/src/output.rs:12:            regex::Regex::new(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]").ok()
+crates/forge-extensions/src/docker/nonroot.rs:38:    let exempt = Regex::new(&data.nonroot_images)
+crates/forge-extensions/src/terraform/tflint.rs:138:        let used = Regex::new(&source).map_err(|e| ExtError::Unusable {
+crates/forge-extensions/src/typescript/test_runners/edit.rs:99:    let word = |w: &str| Regex::new(&format!(r"\b{}\b", regex::escape(w))).is_ok_and(|r| r.is_match(t));
+crates/forge-extensions/src/typescript/test_runners/edit.rs:226:    let re = Regex::new(pattern).ok()?;
+crates/forge-extensions/src/docker/compose/advice.rs:78:    let imports = Regex::new(&lang.imports).map_err(|e| ExtError::Unusable {
+crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:176:            let pat = regex::Regex::new(&format!(r#"(?i)(^|["'\s]){}(["'\s\[<>=!~;,]|$)"#, regex::escape(&name)))
+crates/forge-check/src/exec/keys/doc.rs:67:    let re = Regex::new(&format!("(?m){pattern}")).ok()?;
+crates/forge-check/src/exec/pattern.rs:64:    RegexBuilder::new(pattern).case_insensitive(ignore_case).build().map_err(|e| e.to_string())
+crates/forge-check/src/exec/keys/ops/requirements.rs:32:    let short = Regex::new(r"^([0-9]+(?:\.[0-9]+)?)(ms|s|m|h|d|w)$").ok()?;
+crates/forge-check/src/exec/keys/ops/requirements.rs:45:    let iso = Regex::new(r"^p(?:([0-9]+)w)?(?:([0-9]+)d)?(?:t(?:([0-9]+)h)?(?:([0-9]+)m)?(?:([0-9]+)s)?)?$").ok()?;
+crates/forge-check/src/exec/keys/ops/requirements.rs:53:    let words = Regex::new(r"^([0-9]+)[ \t]*(weeks?|days?|hours?|minutes?|seconds?)$").ok()?;
+crates/forge-check/src/exec/shell.rs:110:        Regex::new(r"^(?P<path>[^:\s][^:]*?):(?P<line>[0-9]+)(?::(?P<column>[0-9]+))?:?\s*(?P<message>.*)$").ok()
+crates/forge-check/src/exec/shell.rs:118:    RE.get_or_init(|| Regex::new(r"^(?P<path>[^:\s][^:]*?): (?P<message>.*)$").ok()).as_ref()
+crates/forge-tools/src/versions.rs:152:    let re = RE.get_or_init(|| regex::Regex::new(r"(\d+)\.(\d+)(?:\.(\d+))?").ok()).as_ref()?;
+crates/forge-check/src/exec/keys/ops/versions.rs:66:    let re = Regex::new(r"^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?$").ok()?;

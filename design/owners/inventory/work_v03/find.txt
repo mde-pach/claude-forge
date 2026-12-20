@@ -1,0 +1,559 @@
+=== F0 [DEAD smell] crates/forge-model/src/activation.rs:84 state of one pack
+  what: No caller in crates/.
+  ev: pub fn state(&self, pack: &PackId) -> Option<&PackState<'c>> {
+=== F1 [DEAD smell] crates/forge-model/src/decisions.rs:155 packs forge.yaml adds
+  what: No caller in crates/.
+  ev: pub fn added(&self) -> impl Iterator<Item = &'a PackId> {
+=== F2 [DEAD smell] crates/forge-model/src/deps.rs:75 where a dependency version came from
+  what: Dependency.resolved_by (VersionSource) is written in deps.rs and never read.
+  ev: pub resolved_by: VersionSource,
+  others: ['crates/forge-model/src/deps.rs:92']
+=== F3 [DEAD smell] crates/forge-model/src/eval.rs:278 moment a judge judges at
+  what: No caller in crates/.
+  ev: pub fn moment(&self) -> Moment<'a> {
+=== F4 [DEAD smell] crates/forge-model/src/facts.rs:235 what was read and could not be used
+  what: No caller in crates/.
+  ev: pub fn notes(&self) -> &[FactNote] {
+=== F5 [DEAD smell] crates/forge-model/src/plan.rs:580 tool_off entries of active packs
+  what: No caller in crates/; the list it returns is built for nothing.
+  ev: pub fn tool_off(&self) -> &[PlannedToolOff<'c>] {
+=== F6 [DEAD smell] crates/forge-model/src/plan/scope.rs:117 unit of a compiled scope
+  what: No caller found in crates/.
+  ev: pub fn unit(&self) -> UnitId {
+=== F7 [DEAD smell] crates/forge-model/src/plan/scope.rs:127 whether scratch files are judged
+  what: No caller in crates/.
+  ev: pub fn scratch(&self) -> Scratch {
+=== F8 [DEAD smell] crates/forge-model/src/plan/scope.rs:157 scope as repository globs for a tool
+  what: UnitScope::globs has no caller, so ScopeEntry::globs is dead too.
+  ev: pub fn globs(&self, facts: &ProjectFacts<'c>) -> Vec<String> {
+  others: ['crates/forge-model/src/plan/scope.rs:69']
+=== F9 [DEAD smell] crates/forge-model/src/units.rs:138 unit holding a unit's directory
+  what: No caller in crates/.
+  ev: pub fn parent(&self, id: UnitId) -> Option<UnitId> {
+=== F10 [DEAD smell] crates/forge-packs/src/model/condition.rs:109 plan condition as a run condition
+  what: Condition::into_run has no caller; the module doc presents it as the way plan conditions become run conditions.
+  ev: pub fn into_run(self) -> Condition<Run>  (no reference in crates/)
+=== F11 [DEAD defect] crates/forge-packs/src/model/items.rs:519 packages an enforcement needs installed
+  what: Enforcement::needs has no caller and AstGrep.needs is never read after load; spec 04.86 says an enforcement is not in effect where the type service lacks its `needs`, and plan.rs says it is decided at run time, but no run-time code reads it.
+  ev: pub fn needs(&self) -> &[Need] { match self { Enforcement::AstGrep(a) => &a.needs, _ => &[] } }  (grep `needs()` finds no caller)
+  input: an ast-grep rule with `where:` and `needs: [{ecosystem: pypi, name: django-stubs}]` in a unit without django-stubs installed: the enforcement stays in effect and judges with unresolved types instead of being reported not in effect (04.86)
+  others: ['crates/forge-packs/src/model/items.rs:237', 'crates/forge-packs/src/load/items/enforce.rs:40', 'crates/forge-model/src/plan.rs:122']
+=== F12 [DOC defect] crates/forge-check/src/run/plan.rs:84 codes scratch rules switch on
+  what: Doc says the codes scratch rules 'switch on', but the declared codes are taken, ignoring codes an active pack's tool_off switches off (EnforcementHere::codes_on).
+  ev: out.entry(t.tool.clone()).or_default().extend(t.codes.iter().cloned());
+  input: scratch run: scratch rule's tool enforcement codes [E1, F2], an active pack's tool_off F2 -> non-scratch lint rules on that tool still take F2 diagnostics as candidates.
+  others: ['crates/forge-model/src/plan.rs:206']
+=== F13 [DOC smell] crates/forge-model/src/eval.rs:288 verdicts of a condition per unit
+  what: Doc says holding at the root spreads 'unless it names a unit atom'; code also stops spreading on fact atoms.
+  ev: let spreads = !condition.atoms().iter().any(|a| matches!(a, Atom::Unit(_) | Atom::Fact { .. }));
+  others: ['crates/forge-model/src/eval.rs:393']
+=== F14 [DOC smell] crates/forge-model/src/eval/atoms.rs:234 whether a unit is of a kind
+  what: found()'s doc line sits above unit_is.
+  ev: /// Whether something was found.
+/// Whether a unit of `kind` is `is`.
+  others: ['crates/forge-model/src/eval/atoms.rs:245']
+=== F15 [DOC smell] crates/forge-model/src/plan.rs:610 an item's condition by time
+  what: When's doc says rules, policies and setups are judged at run time; policies are built When::Plan.
+  ev: /// An item's condition: rules, policies and setups are judged at run time, capabilities at plan time.
+  others: ['crates/forge-model/src/plan.rs:391']
+=== F16 [DOC smell] crates/forge-model/src/plan.rs:772 placement less units where a tool is outside its span
+  what: within_spans' doc comment sits above configured_tools, which therefore has two docs.
+  ev: /// `placement` without the units where one of `tools` is outside its span (06.158)
+  others: ['crates/forge-model/src/plan.rs:817']
+=== F17 [DOC smell] crates/forge-model/src/units.rs:297 units something applies in
+  what: Where::Units doc says the root is among them only after narrowing; PerUnit::not_false returns Units holding ROOT when the root is Unknown.
+  ev: (!units.is_empty()).then_some(Where::Units(units))
+  others: ['crates/forge-model/src/eval.rs:411']
+=== F18 [DOC smell] crates/forge-packs/src/model/condition.rs:275 sites a rules atom may be written at
+  what: Atom::Rules is documented '(setup sites only)' but Site::allows admits it at Norm sites too (Configured's doc correctly says 'setup and norm sites').
+  ev: /// ... decided `project` or undecided (setup sites only).  vs  AtomKind::Rules | AtomKind::Configured => matches!(self, Site::Norm | Site::Setup | Site::SetupAction)
+  others: ['crates/forge-packs/src/model/condition.rs:457']
+=== F19 [DR1 smell] crates/forge-model/src/eval/atoms.rs:193 truth of a key atom
+  what: key.at is already a KeyPath but is turned back to text and re-parsed per evaluation; DepRead keys and source globs are also parsed at each use.
+  ev: doc::navigate(&v, key.at.as_str())
+  others: ['crates/forge-model/src/doc.rs:10', 'crates/forge-model/src/deps.rs:332']
+=== F20 [DR2 smell] crates/forge-app/src/hook/cache.rs:222 rule binding nobody
+  what: Audience::Nobody re-filtered although PlannedRule.units is empty for such rules ('so no run, hook or report needs to filter again').
+  ev: let binding = |r: &&forge_model::PlannedRule<'_>| r.binding.audience() != forge_model::Audience::Nobody;
+  others: ['crates/forge-app/src/hook/runtime/mod.rs:324', 'crates/forge-app/src/hook/runtime/types.rs:175', 'crates/forge-model/src/plan.rs:407']
+=== F21 [DR2 smell] crates/forge-app/src/hook/runtime/mod.rs:328 enforcement in effect
+  what: in_effect re-written inline.
+  ev: !matches!(e.effect, forge_model::Effect::NotInEffect(_)) && runs_test_edits(e.enforcement)
+  others: ['crates/forge-model/src/plan.rs:201']
+=== F22 [DR2 smell] crates/forge-apply/src/desired/formatters.rs:43 whether an item binds the project
+  what: Binding::binds_project() exists; forge-apply compares audience() with Everyone itself in four places.
+  ev: plan.rules().filter(|r| r.binding.audience() == Binds::Everyone)
+  others: ['crates/forge-apply/src/desired/meta.rs:21', 'crates/forge-apply/src/desired/meta.rs:26', 'crates/forge-apply/src/desired/meta.rs:41', 'crates/forge-model/src/decisions.rs:73']
+=== F23 [DR2 smell] crates/forge-apply/src/desired/meta.rs:21 whether a plan item is active
+  what: forge-apply re-derives activity as `placement.at().is_some()` while RulePlan/PolicyPlan::is_active() exist (and meta.rs uses is_active() for policies two lines below).
+  ev: plan.rules().filter(|r| r.placement.at().is_some() && r.binding.audience() == Binds::Everyone)
+  others: ['crates/forge-apply/src/desired/mod.rs:262', 'crates/forge-apply/src/desired/mod.rs:311', 'crates/forge-apply/src/desired/meta.rs:41', 'crates/forge-model/src/plan.rs:265']
+=== F24 [DR3 smell] crates/forge-check/src/exec/files.rs:192 files enforcement in the full report
+  what: Inline branch on the form for whole-project runs.
+  ev: if exec.whole() && !matches!(check.form, FilesForm::Forbidden(_)) {
+=== F25 [DR4 smell] crates/forge-check/src/run/jobs.rs:317 whether a rule runs lint-only
+  what: Lint-only meaning is read off Codes::Only, which tool_job also uses for a tool enforcement's codes; a boolean derived from a data shape.
+  ev: fn lint_only(&self) -> bool { self.codes != Codes::Every }
+  others: ['crates/forge-check/src/run/jobs.rs:68']
+=== F26 [DR4 smell] crates/forge-model/src/facts.rs:267 whether a unit depends on a package
+  what: Ecosystem passed as &str and parsed; an unknown ecosystem silently answers false.
+  ev: EcosystemId::parse(ecosystem)
+=== F27 [DR5 smell] crates/forge-check/src/run/jobs.rs:133 job of one enforcement in a unit
+  what: Catch arm for a variant that cannot reach the match (handled by an early return).
+  ev: Enforcement::Tool(_) => return None, // its own job, above
+=== F28 [DR5 smell] crates/forge-model/src/units.rs:294 units something applies in
+  what: 'Every unit' has two forms: Everywhere and Units(all units); minus normalises, intersect does not.
+  ev: (Where::Everywhere, w) | (w, Where::Everywhere) => Some(w.clone()),
+  others: ['crates/forge-model/src/units.rs:323']
+=== F29 [DR5 drift] crates/forge-packs/src/model/condition.rs:307 time an atom is judged at
+  what: Atom::time ends in `_ => EvalTime::Plan` and Site::allows in `_ => true`: a new run-time atom kind compiles as plan-time (and is then allowed at plan sites) without any compile error, breaking the Plan/Run typing the module exists for.
+  ev: Atom::Fact { time, .. } => *time, _ => EvalTime::Plan
+  others: ['crates/forge-packs/src/model/condition.rs:462']
+=== F30 [DR7 smell] crates/forge-app/src/wiring.rs:108 whether a run-time condition holds in a unit
+  what: Conditions are keyed by their Debug text; one not precomputed answers false silently.
+  ev: self.holds.get(&format!("{when:?}")).copied().unwrap_or(false)
+  others: ['crates/forge-app/src/wiring.rs:259']
+=== F31 [DR9 smell] crates/forge-model/src/plan.rs:381 active packs with their units
+  what: Plan::build clones Activation.active into PlanState.packs: one state, two owners.
+  ev: let mut state = PlanState { packs: activation.active().clone(), rules: BTreeMap::new(), configured };
+  others: ['crates/forge-model/src/activation.rs:104']
+=== F32 [DUP smell] crates/forge-app/src/activate.rs:56 place of an environment for notes
+  what: activate renders an environment's place as its root only; EnvironmentRecord::place adds 'run by <launch>' and found_by.
+  ev: place: env.strip_prefix(root).unwrap_or(env).display().to_string(),
+  others: ['crates/forge-tools/src/unit.rs:37']
+=== F33 [DUP defect] crates/forge-app/src/exec.rs:81 unit holding a path
+  what: exec::make finds 'the unit holding rel' with Units::owning, which is exact-dir-else-root; Launches::unit_of and Units::of_path give the deepest containing unit. The kept launch is then stored under the root key while the lookup uses the unit's key.
+  ev: let dir = units.get(units.owning(rel)).dir().to_owned();  vs  kept.unit_of(&rel)
+  input: agent runs `ruff check` from pkg/a/src where pkg/a is a unit: the tool resolves at the root (not pkg/a), and every later call re-plans because key (tool,'pkg/a') is never stored
+  others: ['crates/forge-tools/src/launch.rs:172', 'crates/forge-model/src/units.rs:119', 'crates/forge-model/src/units.rs:133']
+=== F34 [DUP drift] crates/forge-app/src/hook/cache.rs:310 enforcement running the test-edits function
+  what: test-edits identified by the literal Builtin::Function{review: true} in three crates.
+  ev: function.builtin() == Builtin::Function { review: true }
+  others: ['crates/forge-packs/src/load/checks.rs:318', 'crates/forge-check/src/functions/mod.rs:56']
+=== F35 [DUP defect] crates/forge-app/src/hook/cache.rs:47 unit holding a path
+  what: Placed::covers decides whether a path is in a placement by a prefix test over the placement's unit dirs; the model decides the unit of a path as the deepest unit holding it. A nested unit outside the placement is covered, and a root-unit placement ('') covers every unit. Used by the guard's policy selection (planning.rs:234) and the test-edit gate (pre.rs:189, post.rs:81).
+  ev: Placed::Units(dirs) => dirs.iter().any(|d| d.is_empty() || path == d || path.starts_with(&format!("{d}/")))
+  input: units '' and 'pkg'; a policy active only in the root unit (Where::Units([ROOT]), dirs ['']): a call made from cwd pkg/ gets the root-only policy applied (covers("pkg") is true); same for a test-edits rule active in 'a' and a file 'a/b/test_x.py' where 'a/b' is its own unit
+  others: ['crates/forge-model/src/units.rs:119', 'crates/forge-check/src/exec/mod.rs:292', 'crates/forge-tools/src/launch.rs:172', 'crates/forge-guard/src/decider/discard.rs:56', 'crates/forge-tools/src/served.rs:153']
+=== F36 [DUP drift] crates/forge-app/src/hook/runtime/planning.rs:108 decisions of a level
+  what: Copy of Loaded::decisions.
+  ev: Decisions::new(config, personal).map_err(|e| HookError::Config(e.to_string()))
+  others: ['crates/forge-app/src/project.rs:199']
+=== F37 [DUP drift] crates/forge-app/src/hook/runtime/planning.rs:119 project facts of a level
+  what: Copy of Loaded::facts including the RepoFiles+MemoryFile assembly (repo_files).
+  ev: ProjectFacts::gather(catalog, config, self.ctx.registry, self.repo_files(root)?)
+  others: ['crates/forge-app/src/project.rs:209']
+=== F38 [DUP drift] crates/forge-app/src/hook/runtime/planning.rs:142 plan of a level
+  what: Copy of Loaded::plan (adds the recording of tool answers).
+  ev: Plan::build(facts, decisions, level, &tools)
+  others: ['crates/forge-app/src/project.rs:227']
+=== F39 [DUP drift] crates/forge-app/src/hook/runtime/planning.rs:252 whether a tool is configured for a unit
+  what: A second ToolsConfigured with the same answers; project_configures is identical.
+  ev: self.specs.get(tool).is_none_or(|s| forge_tools::config::configured(s, self.root, unit_dir))
+  others: ['crates/forge-app/src/wiring.rs:377', 'crates/forge-app/src/wiring.rs:381']
+=== F40 [DUP drift] crates/forge-app/src/hook/runtime/types.rs:166 units and languages whose type service judges files
+  what: Which rule-in-unit uses the type service is re-derived (own typecheck-phase test, audience re-filter) beside RuleInUnit::type_tools/Plan::type_units.
+  ev: e.in_effect() && e.enforcement.runs_phase(Phase::Typecheck) && e.enforcement.tools().contains(&tool)
+  others: ['crates/forge-model/src/plan.rs:239', 'crates/forge-model/src/plan.rs:521']
+=== F41 [DUP drift] crates/forge-app/src/pack/project.rs:130 tools whose type service a rule needs
+  what: type_project takes only the language's types tool; plan.type_tools also counts tools a served operation calls, so a rule asking only a served operation gets no serve.types.tests project.
+  ev: let asks = rule.enforce.iter().any(|e| e.asks_types(true));
+let Some((tool, _)) = language.and_then(|l| l.types.as_ref()).filter(|_| asks) else {
+  others: ['crates/forge-model/src/plan.rs:239']
+=== F42 [DUP drift] crates/forge-app/src/pipeline.rs:299 request to pack code about its unit
+  what: UnitRequest is built twice (setup extension here, check actions in forge-check): dependencies, known facts, active packs, config places are copied; active_rules differs (here every placed rule, there only ungated ones).
+  ev: self.plan.rules().filter(|r| r.units.iter().any(|u| u.unit == id))  vs  if gate.is_none() { active.entry(ru.unit).or_default().insert(...) }
+  input: a rule placed in the unit with a run-time gate that does not hold: listed active to setup code, not to check code
+  others: ['crates/forge-check/src/exec/action/code.rs:148', 'crates/forge-check/src/run/unit_data.rs:49', 'crates/forge-check/src/run/unit_data.rs:68', 'crates/forge-check/src/run/plan.rs:63']
+=== F43 [DUP defect] crates/forge-app/src/pipeline.rs:313 request to pack code about its unit
+  what: Setup extension requests pass role files repository-relative; UnitRequest's contract and forge-check's builder give them unit-relative.
+  ev: let files: Vec<String> = facts.role_files_in(role, id).map(str::to_owned).collect();  vs  fs.iter().map(|f| unit.relative(f))
+  input: setup action code declaring role 'settings' in unit pkg/a: gets 'pkg/a/app/settings.py' where a check action gets 'app/settings.py'; UnitRequest::unit_dir().join(file) points at pkg/a/pkg/a/...
+  others: ['crates/forge-check/src/exec/action/code.rs:115', 'crates/forge-sdk/src/action.rs:295']
+=== F44 [DUP drift] crates/forge-app/src/project.rs:108 loading a level (catalog, configs, decisions, facts, plan)
+  what: The level pipeline exists twice (Loaded for commands, Planning for hooks) plus catalog loading in pack and in forge-cli; wiring::ToolsConfigured and hook's ToolsConfigured are two structs; pack-load errors are rendered differently.
+  ev: Catalog::load(&inputs, &ctx.inventory()).map_err(|issues| AppError::Packs(issues.into_vec()))  vs  HookError::Packs(issues.errors().take(3)...join("; "))
+  input: a project with 5 pack load issues: `forge check` shows 5, a hook shows 3
+  others: ['crates/forge-app/src/hook/runtime/planning.rs:71', 'crates/forge-app/src/hook/runtime/planning.rs:85', 'crates/forge-app/src/hook/runtime/planning.rs:108', 'crates/forge-app/src/hook/runtime/planning.rs:119', 'crates/forge-app/src/hook/runtime/planning.rs:142', 'crates/forge-app/src/hook/runtime/planning.rs:244', 'crates/forge-app/src/pack/mod.rs:30', 'crates/forge-cli/src/internal.rs:46']
+=== F45 [DUP drift] crates/forge-app/src/wiring.rs:233 unit at a directory
+  what: FactsUnits::at re-decides Units::owning (exact dir else root) and silently falls back to the root; a third answer (of_path) is used by catalogues.
+  ev: self.units.iter().find(|u| u.dir == dir).unwrap_or(&self.units[0])
+  others: ['crates/forge-model/src/units.rs:133', 'crates/forge-app/src/catalogue.rs:47']
+=== F46 [DUP drift] crates/forge-app/src/wiring.rs:263 whether a unit declares a package
+  what: deps(u).of(eco).contains_key(normalise(eco,name)) is written five times; wiring::declared also looks at the project root unit, missing_packages does not.
+  ev: let units = [unit, facts.units().get(unit).project_root()];  vs  deps.all().any(|(eco, d)| d.contains_key(&facts.normalise(eco, &p.name)))
+  input: workspace member pkg/a whose project root declares ruff: tool counts as declared in pkg/a, yet a setup's missing_packages lists ruff as missing there
+  others: ['crates/forge-model/src/facts.rs:267', 'crates/forge-app/src/pipeline.rs:273', 'crates/forge-app/src/environments.rs:199', 'crates/forge-app/src/servers.rs:377', 'crates/forge-model/src/plan.rs:922']
+=== F47 [DUP drift] crates/forge-apply/src/desired/meta.rs:71 role's effective patterns as globs
+  what: Two renderings of a role's patterns as globs with '!' for exclusion.
+  ev: Polarity::Exclude => format!("!{}", x.glob),
+  others: ['crates/forge-model/src/plan/scope.rs:76']
+=== F48 [DUP defect] crates/forge-apply/src/desired/tools.rs:50 codes of an enforcement in effect
+  what: layer_entry's NotConfigured arm writes every declared code of a tool enforcement: Placer::effect returns NotConfigured before computing the codes an active pack's tool_off switches off, so codes_on has no answer there and layer_entry re-decides it without tool_off.
+  ev: Effect::InEffect => t.codes.iter().map(String::as_str).collect(),
+        Effect::SomeCodes { on, .. } => on.clone(),
+  input: ruff configured nowhere in a unit (counts() true), rule tool enforcement codes [E501, F401], an active pack has tool_off {tool: ruff, code: E501}: Forge's ruff layer selects E501
+  others: ['crates/forge-model/src/plan.rs:206', 'crates/forge-model/src/plan.rs:745']
+=== F49 [DUP drift] crates/forge-apply/src/setup/propose.rs:193 files of a role in a unit
+  what: role_files re-matches the role's patterns over the unit's files instead of asking ProjectFacts::role_files_in, which reads the role index (the deepest unit holding each file). An invalid role name silently gives no file.
+  ev: u.files().iter().map(|f| u.path_of(f)).filter(|p| r.matches(facts.files(), facts.units(), p)).collect()
+  others: ['crates/forge-model/src/facts.rs:209']
+=== F50 [DUP smell] crates/forge-check/src/exec/files/immutable.rs:12 whether a changed file's change counts (compare)
+  what: immutable's `same` closure is Sel::differs over texts.
+  ev: Some(l) => l.read(f, Some(was)) == l.read(f, Some(now)),
+  others: ['crates/forge-check/src/exec/files/sets.rs:221']
+=== F51 [DUP drift] crates/forge-check/src/exec/keys/ops/versions.rs:16 lowest version a range names
+  what: Three wrappers over VersionRange::lowest; this one drops 0.0.0 by string compare, the SDK's npm_lowest keeps it.
+  ev: VersionRange::parse(range.trim()).ok()?.lowest().filter(|v| v.to_string() != "0.0.0")
+  input: range '*' or '<5': None here, DepVersion::Known(0.0.0) from npm_lowest
+  others: ['crates/forge-sdk/src/version.rs:30', 'crates/forge-core/src/version.rs:117', 'crates/forge-model/src/deps.rs:340']
+=== F52 [DUP defect] crates/forge-check/src/exec/keys/tree.rs:97 whether a path is in the unit
+  what: keys Tree::in_unit is a bare prefix test, so deleted files of a nested workspace unit are candidates of the outer unit's glob places; the units model gives them to the nested unit.
+  ev: self.job.unit.dir.is_empty() || path.starts_with(&format!("{}/", self.job.unit.dir))
+  input: root unit rule keys files ['**/package.json'], change deletes packages/a/package.json (member unit packages/a): the root unit's job loads it on both sides
+  others: ['crates/forge-check/src/exec/mod.rs:292', 'crates/forge-model/src/units.rs:119', 'crates/forge-tools/src/launch.rs:172']
+=== F53 [DUP drift] crates/forge-check/src/exec/mod.rs:292 unit holding a path (deepest)
+  what: Deepest-prefix unit lookup written again (forge-model's Units::of_path owns it).
+  ev: let deepest = self.units.iter().chain(&self.apart).filter(under).max_by_key(|u| u.len())?;
+  others: ['crates/forge-model/src/units.rs:119', 'crates/forge-tools/src/launch.rs:172', 'crates/forge-app/src/hook/cache.rs:50', 'crates/forge-tools/src/served.rs:153']
+=== F54 [DUP drift] crates/forge-check/src/functions/tests.rs:136 language of a file
+  what: First language whose globs match the name, decided outside the model.
+  ev: .filter(|(_, l)| l.files.is_match(name)).find_map(|(id, _)| self.rules.get(id.as_str()))
+  others: ['crates/forge-model/src/plan/scope.rs:140']
+=== F55 [DUP smell] crates/forge-check/src/manifest.rs:30 normalised package name by ecosystem name
+  what: Normalising by an ecosystem's string name is done here by scanning keys; ProjectFacts::depends_on does it by parsing EcosystemId.
+  ev: match eco.ecosystems.keys().find(|id| id.as_str() == ecosystem) { Some(id) => forge_model::normalise(...), None => name.to_owned() }
+  others: ['crates/forge-model/src/deps.rs:259', 'crates/forge-model/src/facts.rs:266']
+=== F56 [DUP defect] crates/forge-check/src/manifest.rs:41 dependencies a manifest text declares
+  what: Three readers answer 'what does this manifest text declare'. Manifests::declared (the run's lock functions), ProjectFacts::declared_in (forge-app hook) and DepReader::read (facts) each repeat the source merge. They disagree on pin-shaped entries and on a source that fails to parse.
+  ev: .filter(|d| d.shape != FormShape::Pin) ... let value = source.format.parse(text).ok()?;  vs declared_in: .filter_map(|source| Some((source, source.format.parse(text).ok()?)))
+  input: a manifest read by two sources, one of which fails to parse: declared() returns None (no deps), declared_in() returns the other source's deps; a pin-shaped entry is a dependency for declared_in but not for declared
+  others: ['crates/forge-model/src/facts.rs:247', 'crates/forge-model/src/deps.rs:146']
+=== F57 [DUP drift] crates/forge-check/src/run/added.rs:42 format_stdin filters whose scope holds a path
+  what: format_filters walks pr.rule.enforce, not ru.enforcements: an enforcement NotInEffect in the unit, a unit whose gate does not hold, or a rule --rules leaves out still formats the base copy.
+  ev: let runs = pr.rule.enforce.iter().filter_map(Enforcement::run);
+  input: a format rule whose run is NotInEffect (tool not configured) in unit pkg: its format_stdin still reshapes pkg files' base copies, narrowing their added lines.
+  others: ['crates/forge-check/src/run/jobs.rs:117', 'crates/forge-check/src/run/plan.rs:151']
+=== F58 [DUP drift] crates/forge-check/src/run/jobs.rs:141 whether a pattern enforcement counts deleted files
+  what: grep_job and ast_grep_job each re-decide 'mode != Forbid' (a ratchet), which Enforcement::compares_with_base already answers.
+  ev: if g.mode != PatternMode::Forbid { files.extend(unit.deleted.iter().cloned()); }
+  others: ['crates/forge-check/src/run/jobs.rs:154', 'crates/forge-packs/src/model/items.rs:409']
+=== F59 [DUP defect] crates/forge-check/src/run/jobs.rs:274 whether a path matches a file-pattern list in a unit
+  what: when_changed/config_files are matched last-entry-wins; every other FilePatterns/Globs evaluator is 'an including entry and no excluding one'. It also skips files().reaches, which scope matching applies.
+  ev: if m { hit = polarity == Polarity::Include; }  vs scope.rs: hit(e, Polarity::Include) && !hit(e, Polarity::Exclude)
+  input: when_changed: ["!gen/**", "gen/**"] and a change to gen/x.cfg: matches_patterns -> true (due); the same list as a rule scope -> false. Or ["src/**","!src/gen/**","src/gen/keep.cfg"] keeps keep.cfg here only.
+  others: ['crates/forge-model/src/plan/scope.rs:149', 'crates/forge-core/src/glob.rs:224', 'crates/forge-model/src/roles.rs:112', 'crates/forge-model/src/eval/atoms.rs:45']
+=== F60 [DUP defect] crates/forge-check/src/run/jobs.rs:275 whether a path matches a file-pattern list in a unit
+  what: A path outside the unit is matched, as its repository path, against unit-anchored globs; run_mode's `triggered` passes every changed path of the repo, not only the unit's (configs are filtered by in_unit, triggers are not). Scope matching refuses paths of other units.
+  ev: let rel = if unit_dir.is_empty() { path } else { path.strip_prefix(&format!("{unit_dir}/")).unwrap_or(path) };  /  change.changed.iter().any(|p| matches_patterns(facts, &r.when_changed, unit_dir, p))
+  input: workspace unit pkg with a run whose when_changed is ["README.md"]; the change edits the root README.md -> pkg's run becomes due although its own pkg/README.md did not change.
+  others: ['crates/forge-check/src/run/jobs.rs:254', 'crates/forge-model/src/plan/scope.rs:134', 'crates/forge-check/src/exec/mod.rs:180']
+=== F61 [DUP drift] crates/forge-check/src/run/jobs.rs:365 whether a job is due
+  what: Five rules for 'not due' (08.22): due_with (no files), keys_job/files_job (no files AND a change), fix_job (no files and not whole), run_mode (files, deleted, triggers, configs).
+  ev: let done = files.is_empty().then(|| Done::of(RuleRun::NotDue));  vs  (unit.files.is_empty() && coverage.change().is_some())
+  input: full report where a rule's scope holds no file in a unit: its grep job is NotDue, its keys job runs.
+  others: ['crates/forge-check/src/run/jobs.rs:297', 'crates/forge-check/src/run/jobs.rs:213', 'crates/forge-check/src/run/jobs.rs:98', 'crates/forge-check/src/run/jobs.rs:255']
+=== F62 [DUP drift] crates/forge-check/src/run/jobs.rs:96 order of the steps of a run
+  what: Step order exists twice: Step::ORDER and the derived Ord of Step/Phase; fix_job ranks by ORDER position, Step's Ord is used elsewhere implicitly.
+  ev: .min_by_key(|st| Step::ORDER.iter().position(|o| o == st))
+  others: ['crates/forge-packs/src/model/items.rs:561', 'crates/forge-packs/src/model/items.rs:552']
+=== F63 [DUP smell] crates/forge-check/src/run/plan.rs:72 whether --rules takes a rule
+  what: Selection predicate written again in forge-app for the type units of a check.
+  ev: self.only.is_none_or(|o| o.contains(&rule.id))
+  others: ['crates/forge-app/src/check.rs:93']
+=== F64 [DUP defect] crates/forge-check/src/run/steps.rs:227 whether a finding's path is in its rule's scope
+  what: Disposition's in_scope classifies paths differently from files_in_scope: a path in a unit where the rule is not active counts as in scope (at_path None -> is_none_or true); an absolute path is in scope for any unit, files_in_scope only for ROOT.
+  ev: pr.at_path(facts, path).is_none_or(|u| u.scope.contains(facts, ScopePath::Repository(path)))  vs  ru.unit == UnitId::ROOT && ru.scope.contains(facts, ScopePath::Outside(p))
+  input: rule active at the root unit only, with workspace member pkg as its own unit where it is inactive; its whole tool run from the root reports pkg/x.py -> settle keeps it (in scope) though no RuleInUnit of the rule holds pkg/x.py (08.50 step 1 should make it out-of-scope).
+  others: ['crates/forge-check/src/run/plan.rs:93', 'crates/forge-model/src/plan.rs:270']
+=== F65 [DUP drift] crates/forge-check/src/run/unit_data.rs:16 data handed to pack code for a unit
+  what: The UnitRequest contents (roles of the code entry, facts, dependencies, active rules, active packs) are assembled by Check::unit_data/prepare and again inline by the setup extension runner; active_rules differ: here only rules the run takes whose gate holds, there any rule placed in the unit.
+  ev: plan.rs: if gate.is_none() { active.entry(ru.unit)... }  vs pipeline.rs: self.plan.rules().filter(|r| r.units.iter().any(|u| u.unit == id))
+  input: a rule placed in a unit whose deferred `when` does not hold: a check extension's active_rules omits it, a setup extension's includes it; with `forge check --rules a`, active_rules is [a] only, so locks.rs:141 sees a lock kept_by an active rule b as not kept.
+  others: ['crates/forge-app/src/pipeline.rs:299', 'crates/forge-check/src/run/plan.rs:61']
+=== F66 [DUP drift] crates/forge-check/src/run/unit_data.rs:49 declared dependencies of a unit by ecosystem
+  what: The name->version map by ecosystem handed to pack code is built twice, verbatim, for check requests and setup requests.
+  ev: (eco.as_str().to_owned(), deps.iter().map(|(n, d)| (n.clone(), d.version.to_string())).collect())
+  others: ['crates/forge-app/src/pipeline.rs:324']
+=== F67 [DUP drift] crates/forge-check/src/run/unit_data.rs:73 known facts of a unit
+  what: Known-facts map (name -> value) built three times; this copy uses a catch-all `_ => None` where FactValue has exactly one other variant (DR5).
+  ev: FactValue::Known { value, .. } => Some((name.as_str().to_owned(), value)), _ => None,
+  others: ['crates/forge-app/src/pipeline.rs:316', 'crates/forge-app/src/hook/cache.rs:218']
+=== F68 [DUP drift] crates/forge-cli/src/tour.rs:121 answer of a pack with inheritance
+  what: forge-cli re-decides 07.10's nearest-entry inheritance (own, else enclosing pack's, else Project) and, in confirm(), that an answer equal to the parent's is not recorded; tour decisions live in the edge crate.
+  ev: (None, Some(p)) => self.pack_bind(p), (None, None) => Bind::Project,
+  others: ['crates/forge-model/src/decisions.rs:134', 'crates/forge-app/src/apply/tour.rs:17']
+=== F69 [DUP drift] crates/forge-core/src/version.rs:109 whether a version is in a range
+  what: Two DepVersion enums exist: forge-model (Unreadable) and forge-sdk (Unknown). Each re-decides satisfies() over VersionRange::contains.
+  ev: deps.rs: `DepVersion::Known(v) => range.contains(v, Prerelease::Included), DepVersion::Unreadable => true`; sdk: `DepVersion::Known(v) => range.contains(v, Prerelease::Included), DepVersion::Unknown => true`
+  others: ['crates/forge-model/src/deps.rs:30', 'crates/forge-sdk/src/version.rs:35']
+=== F70 [DUP defect] crates/forge-core/src/version.rs:160 order of two version texts
+  what: compare_dotted is a second ordering of version texts beside Version::coerce + Ord. version_at_least compares a coerced Version (printed back to text) with the raw `want`, so a `v`-prefixed want reads as 0.0.0. versions.rs full_version is a third reader.
+  ev: version.rs: `let digits: String = p.chars().take_while(char::is_ascii_digit).collect(); *slot = digits.parse().unwrap_or(0);`; versions.rs: `lowest(v).is_some_and(|lo| compare_dotted(&lo.to_string(), want).is_lt())`
+  input: want "v18" (version-at-least): parts("v18") = [0,0,0], so no value is ever below it and the rule never fails; compare_dotted("v1.2","1.0") is Less, coerce order is Greater
+  others: ['crates/forge-core/src/version.rs:33', 'crates/forge-check/src/exec/keys/ops/versions.rs:43', 'crates/forge-check/src/exec/keys/ops/versions.rs:65']
+=== F71 [DUP drift] crates/forge-core/src/version.rs:33 version coerced from a text
+  what: Three more readers turn loose version text into a semver: DepVersion::coerce (exact, then coerce), the packs tool-version reader (dotted check, then coerce), and full_version (regex, missing parts 9999).
+  ev: versions.rs: `let part = |i: usize| c.get(i).map_or("9999", |x| x.as_str());`
+  others: ['crates/forge-sdk/src/version.rs:22', 'crates/forge-packs/src/load/support/versions.rs:15', 'crates/forge-check/src/exec/keys/ops/versions.rs:65']
+=== F72 [DUP drift] crates/forge-extensions/src/kubernetes/manifests.rs:83 whether a YAML file is a Kubernetes manifest
+  what: The pack's activation decides what a manifest is by kind/API-group lists, explicitly not 'any YAML with apiVersion and kind'; the extension uses exactly that looser rule.
+  ev: api |= l.starts_with("apiVersion:"); kind |= l.starts_with("kind:");
+  input: catalog-info.yaml `apiVersion: backstage.io/v1alpha1\nkind: Component` next to a changed deployment.yaml: passed to kube-linter as a Kubernetes manifest
+  others: ['packs/kubernetes/pack.yaml:2']
+=== F73 [DUP defect] crates/forge-extensions/src/python/condor.rs:334 whether a unit publishes a Python library
+  what: condor re-decides the `library` project fact (03.37) that forge-model owns from the python ecosystem's `libraries` entry, and answers differently: it looks for manage.py only at the unit top (pack: **/manage.py) and requires classifiers (pack: classifiers OR published: pypi). A library judged an application makes unused public functions/classes blocking errors; the reverse hides them.
+  ev: let published = doc.as_ref().is_some_and(publishes) && !unit.is_file("manage.py");  /  let public = !classifiers.is_empty() && ...
+  input: pyproject.toml with [project] name, [build-system], no classifiers, and a CI workflow uploading to PyPI (engine: library; condor: application, an unused public function blocks); or a site with src/site/manage.py (engine: not a library; condor: library, its unused public classes are advice only)
+  others: ['crates/forge-model/src/facts.rs:279', 'packs/python/ecosystem.yaml:100', 'crates/forge-extensions/src/python/condor.rs:341']
+=== F74 [DUP drift] crates/forge-extensions/src/python/drf_permissions.rs:30 files that are no project API (migrations)
+  what: Two checks leave out `migrations/` by the same inline path regex instead of a role.
+  ev: regex!(r"(^|/)migrations/").is_match(p)
+  others: ['crates/forge-extensions/src/python/public_api.rs:36']
+=== F75 [DUP drift] crates/forge-model/src/activation.rs:156 units where a condition places something under its parent
+  what: Activator::by_condition and Placer::place are the same judged-units/eval_units/intersect computation; one keeps true units, the other not-false units. [Unknown cannot reach a pack's plan-time when today (machine atoms are refused at pack sites), so holding vs not_false differ only in shape.]
+  ev: match per_unit.holding().and_then(|h| h.intersect(&parent_at)) {
+  others: ['crates/forge-model/src/plan.rs:641']
+=== F76 [DUP defect] crates/forge-model/src/decisions.rs:134 binding of an item
+  what: forge-app setup_off re-decides whether a setup is off from its own forge.yaml entry only; Decisions::binding also looks under each enclosing pack (07.10).
+  ev: matches!(self.config.decisions.get(&id), Some(forge_packs::model::project::Decision::Off(_)))
+  input: forge.yaml decisions: {acme: off} with setup acme/x having an include: binding says Off, setup_off says false, so the include is proposed/written (05.90)
+  others: ['crates/forge-app/src/project.rs:240']
+=== F77 [DUP drift] crates/forge-model/src/deps.rs:283 whether a unit-relative name is one of a source's manifests
+  what: reads_file accepts any path whose base name equals a literal source file, but DepReader::manifests reads only that name at the unit root; the two answers differ.
+  ev: f == name || f == base
+  input: source files ['package.json'], name 'sub/package.json' in a unit: reads_file true, manifests() never reads it
+  others: ['crates/forge-model/src/deps.rs:191']
+=== F78 [DUP drift] crates/forge-model/src/eval/atoms.rs:176 first line a pattern matches in a file
+  what: local_file re-implements first-line matching without CONTENT_LIMIT.
+  ev: String::from_utf8_lossy(&bytes).lines().position(|l| pattern.is_match(l))
+  input: a 5 MiB ignored file: local_file matches its lines, a content atom calls the same size unreadable
+  others: ['crates/forge-model/src/files.rs:117']
+=== F79 [DUP drift] crates/forge-model/src/eval/atoms.rs:28 include/exclude match of a glob list
+  what: Globs::is_match's 'an include and no exclude' rule is rewritten in first_file, UnitScope::contains and EffectiveRole::matches (and forgotten in published()).
+  ev: globs.entries().iter().any(|e| e.polarity == polarity && files.hits(&e.glob, u.dir(), rel))
+  others: ['crates/forge-core/src/glob.rs:224', 'crates/forge-model/src/plan/scope.rs:146', 'crates/forge-model/src/roles.rs:100']
+=== F80 [DUP drift] crates/forge-model/src/facts.rs:209 files of a role in a unit
+  what: forge-apply role_files re-matches EffectiveRole over the unit's own files instead of reading the role index.
+  ev: u.files().iter().map(|f| u.path_of(f)).filter(|p| r.matches(facts.files(), facts.units(), p)).collect()
+  others: ['crates/forge-apply/src/setup/propose.rs:193']
+=== F81 [DUP drift] crates/forge-model/src/facts.rs:247 packages a manifest text declares
+  what: forge-check's Manifests::declared re-implements reading a manifest's declarations; they differ on pins and on a source that fails to parse.
+  ev: for d in forge_model::declarations(eco, self.code, source, &value).0.into_iter().filter(|d| d.shape != FormShape::Pin)
+  input: a package.json edited to add packageManager: 'pnpm@9': declared_in reports 'pnpm' as newly declared (hook runtime/mod.rs:308), forge-check's declared drops it
+  others: ['crates/forge-check/src/manifest.rs:41']
+=== F82 [DUP smell] crates/forge-model/src/facts.rs:307 whether a fact is a machine fact
+  what: repo_fact and Judge::fact each decide machine-vs-repo from the declaration's time.
+  ev: let machine = self.catalog.ecosystems().facts.get(fact).is_none_or(|f| f.time == EvalTime::Run);
+  others: ['crates/forge-model/src/eval.rs:343']
+=== F83 [DUP defect] crates/forge-model/src/facts.rs:363 ecosystems with publishing evidence
+  what: published() matches an ecosystem's ci Globs entry by entry ignoring polarity: an excluding '!' entry adds files instead of removing them.
+  ev: p.ci.entries().iter().any(|e| files.hits(&e.glob, "", f))
+  input: publish.ci: ['.github/workflows/*.yml', '!.github/workflows/test.yml'] with the matching line only in test.yml: the ecosystem is 'published'
+  others: ['crates/forge-core/src/glob.rs:224']
+=== F84 [DUP defect] crates/forge-model/src/plan.rs:244 tools whose type service a rule in a unit needs
+  what: dedup() only removes adjacent duplicates.
+  ev: out.dedup();
+  input: language types tool T, an enforcement serving U, another serving T: [T, U, T]
+=== F85 [DUP smell] crates/forge-model/src/plan.rs:265 whether an item is active somewhere
+  what: Identical bodies on PlannedRule and PlannedPolicy.
+  ev: self.placement.at().is_some()
+  others: ['crates/forge-model/src/plan.rs:289']
+=== F86 [DUP smell] crates/forge-model/src/plan.rs:750 switched-off codes in a unit
+  what: Placer::effect rescans catalog packs with is_active for tool_off while Plan::build also builds the tool_off list from activation (whose accessor is dead).
+  ev: .filter(|p| self.activation.is_active(&p.id, unit))
+  others: ['crates/forge-model/src/plan.rs:432']
+=== F87 [DUP drift] crates/forge-model/src/plan.rs:802 formatter rule in a unit
+  what: Which rules are formatters is decided twice with different definitions: here a Run enforcement of phase Format in effect; in forge-apply a called tool op with formats:true.
+  ev: matches!(h.enforcement, Enforcement::Run(r) if r.phase == Phase::Format)
+  input: a phase: format enforcement running a shell action: excluded from unformatted rules here, not an active formatter for apply's diff
+  others: ['crates/forge-apply/src/desired/formatters.rs:40']
+=== F88 [DUP smell] crates/forge-model/src/plan.rs:904 placement less units where a tool misses
+  what: within_codes copies within_spans' missed/minus/inactive tail.
+  ev: let Some((_, first)) = missed.first() else { return };
+  others: ['crates/forge-model/src/plan.rs:819']
+=== F89 [DUP defect] crates/forge-model/src/plan.rs:914 whether a unit depends on a package
+  what: tool_dep (span decisions, 06.158/06.52) looks for a tool's package only in the unit; wiring::declared (06.20) counts a member's project root's declarations as the member's. The same 'unit's dependency on a tool' gets two answers.
+  ev: tool.packages.iter().find_map(|(eco, name)| dep_of(facts, unit, eco, name))  vs  let units = [unit, facts.units().get(unit).project_root()];
+  input: uv workspace: root pyproject declares ruff==0.1.0 (outside ruff's span), member pkg/a declares nothing: ruff is 'declared' in pkg/a for resolution, but outside_span finds no dependency there, so ruff rules are not set aside in pkg/a
+  others: ['crates/forge-app/src/wiring.rs:263']
+=== F90 [DUP drift] crates/forge-model/src/plan.rs:923 unit's dependency on a named package
+  what: deps(unit).of(eco)?.get(&normalise(eco, name)) is written at seven sites; wiring.rs also looks in the project root, the others do not.
+  ev: facts.deps(unit).of(ecosystem)?.get(&facts.normalise(ecosystem, name))
+  others: ['crates/forge-model/src/facts.rs:267', 'crates/forge-model/src/eval/atoms.rs:135', 'crates/forge-app/src/servers.rs:377', 'crates/forge-app/src/wiring.rs:263', 'crates/forge-app/src/environments.rs:198', 'crates/forge-app/src/pipeline.rs:273']
+=== F91 [DUP smell] crates/forge-model/src/plan.rs:933 version range from bounds
+  what: Ranges built as text and parsed back at three sites; a parse failure here silently means 'no span miss'.
+  ev: Some(to) => format!(">={from} <{to}"),
+  others: ['crates/forge-packs/src/load/migrations.rs:106', 'crates/forge-ecosystems/src/python/mod.rs:130']
+=== F92 [DUP drift] crates/forge-model/src/units.rs:119 unit holding a path
+  what: The deepest-unit-holding-a-path decision is re-implemented in forge-tools, forge-check and forge-app; they disagree on a path equal to a unit directory.
+  ev: .filter(|u| !u.dir.is_empty() && path.strip_prefix(u.dir.as_str()).is_some_and(|r| r.starts_with('/')))
+  input: path "pkg" where pkg is a member: Units::of_path = root; Launches::unit_of and SharedRun::owner = "pkg"
+  others: ['crates/forge-tools/src/launch.rs:172', 'crates/forge-check/src/exec/mod.rs:292', 'crates/forge-app/src/catalogue.rs:46']
+=== F93 [DUP defect] crates/forge-model/src/units.rs:133 unit of a directory
+  what: owning() answers 'the unit of a directory' by exact match else root; forge-app's exec passes the agent's cwd to it, while the kept launches are keyed by Launches::unit_of (deepest unit). A cwd inside a member resolves the tool at the root.
+  ev: let dir = units.get(units.owning(rel)).dir().to_owned();
+  input: forge exec from <root>/pkg/src with pkg a workspace member: make() resolves and keys the launch at the root unit (""), the member's tool is never used and the kept launch keyed 'tool pkg' never exists
+  others: ['crates/forge-app/src/catalogue.rs:46', 'crates/forge-tools/src/launch.rs:172', 'crates/forge-app/src/exec.rs:81']
+=== F94 [DUP smell] crates/forge-packs/src/load/cond.rs:156 regex pattern compiled with its load issue
+  what: Pattern::new + issue at pointer written at four load sites.
+  ev: Pattern::new(text).map_err(|e| issues.error(at.file, at.pointer.clone(), e)).ok()
+  others: ['crates/forge-packs/src/load/eco.rs:442', 'crates/forge-packs/src/load/items/enforce.rs:95', 'crates/forge-packs/src/load/support/tool.rs:267']
+=== F95 [DUP defect] crates/forge-packs/src/load/cond.rs:322 format of a config file by its name
+  what: Three deciders of a file's format: key atoms use the hard-coded DataFormat::from_extension table, keys enforcements (load check and forge-check) use the config-formats data by name then *.<ext>. They answer differently for any name the data maps but the table does not.
+  ev: let Some(format) = k.format.or_else(|| DataFormat::from_extension(&file)) else {  vs  formats.contains_key(name) || ...formats.contains_key(&format!("*.{ext}"))
+  input: a condition `key: {file: .flake8, at: flake8.max-line-length}` without format is refused ('format ... is not implied by its extension') while a keys enforcement on .flake8 is accepted when config-formats maps .flake8
+  others: ['crates/forge-packs/src/load/checks.rs:209', 'crates/forge-check/src/exec/keys/tree.rs:102', 'crates/forge-packs/src/model/values.rs:315']
+=== F96 [DUP drift] crates/forge-packs/src/load/eco.rs:59 when a condition atom is judged
+  what: Whether a fact's signal reads the machine is decided on the wire condition (env or local_file) instead of from Atom::time, which also counts `environment` as run time. A fact whose signal reads an environment is classed a plan fact. [Downgraded from defect: the stated input (environment atom in a signal's when) is refused at load by Site::allows (AtomKind::Environment not allowed at Site::Signal), so the two deciders agree today; nothing keeps them so.]
+  ev: eco.rs: `self.reads_machine |= c.env.is_some() || c.local_file.is_some();` vs condition.rs: `Atom::Env { .. } | Atom::LocalFile { .. } | Atom::Environment(_) => EvalTime::Run`
+  others: ['crates/forge-packs/src/model/condition.rs:304', 'crates/forge-packs/src/model/condition.rs:305']
+=== F97 [DUP drift] crates/forge-packs/src/load/migrations.rs:44 plan condition of a built node
+  what: The fallback 'a node that is not plan-time becomes always' is written twice; both swallow the error (ERR, DR5).
+  ev: Condition::try_from_node(node).unwrap_or_else(|_| Condition::always())
+  others: ['crates/forge-packs/src/load/cond.rs:144']
+=== F98 [DUP smell] crates/forge-packs/src/load/support.rs:17 no cycle among named items
+  what: Cycle detection and 'a -> b' rendering written three times (roles part_of, facts, pack whens).
+  ev: compile_roles / check_fact_cycles / pack when order
+  others: ['crates/forge-packs/src/load/eco.rs:160', 'crates/forge-packs/src/load/packs.rs:124']
+=== F99 [DUP drift] crates/forge-packs/src/load/support/versions.rs:15 tool version from text
+  what: Three 'version from text' readers with different answers: the loader parses then coerces only all-digit dotted text, DepVersion::coerce parses then coerces anything, forge-model deps coerces without parsing first (drops a pre-release).
+  ev: Err(_) if dotted && Version::coerce(s).is_some() => Version::coerce(s),
+  input: 'v2.16' is refused by the loader and read as 2.16.0 by DepVersion::coerce; '1.2.3-rc.1' is 1.2.3-rc.1 for DepVersion::coerce and 1.2.3 for forge-model deps.rs
+  others: ['crates/forge-sdk/src/version.rs:22', 'crates/forge-model/src/deps.rs:251']
+=== F100 [DUP drift] crates/forge-packs/src/model/condition.rs:157 atoms under no not
+  what: Which atoms a condition affirms is decided on the compiled tree (Node::collect_affirmed, used by forge-app pack project) and again on the wire tree (Condition::walk under_not / packs_named(true), used for pack composes 02.21).
+  ev: Node::Not(_) => {}  vs  if let Some(n) = &c.not { go(n, true, out) }
+  others: ['crates/forge-packs/src/wire/condition.rs:62', 'crates/forge-packs/src/load/packs.rs:17']
+=== F101 [DUP drift] crates/forge-packs/src/model/ecosystem.rs:66 values a fact can take
+  what: The loader's FactSeen::see accumulates otherwise+distinct signal values from wire signals; Fact::values recomputes the same list from the model. Both are used in the loader (eco.rs:423 calls Fact::values).
+  ev: FactSeen { values: vec![fact.otherwise.clone()] } ... if !self.values.contains(v) { push }  vs  vec![self.otherwise] ... if !out.contains(v) { push }
+  others: ['crates/forge-packs/src/load/eco.rs:54']
+=== F102 [DUP smell] crates/forge-packs/src/model/support.rs:71 what a glob is anchored at
+  what: RoleAnchor and values::Anchor are two enums with the same two variants (Unit, Repository) answering what a glob is anchored at.
+  ev: enum RoleAnchor { Unit, Repository }  /  enum Anchor { Unit, Repository }
+  others: ['crates/forge-packs/src/model/values.rs:88']
+=== F103 [DUP smell] crates/forge-packs/src/model/values.rs:162 written word of a unit kind
+  what: UnitIs Display hand-writes the same words serde rename_all=lowercase gives (strum would derive them).
+  ev: UnitIs::Root => "root", UnitIs::Project => "project", UnitIs::Member => "member"
+  others: ['crates/forge-packs/src/model/values.rs:150']
+=== F104 [DUP drift] crates/forge-packs/src/wire/condition.rs:78 packs a condition names outside a not
+  what: The packs a condition names positively are found on the wire tree (packs_named, for composition) and again on the compiled tree in forge-app (affirmed_atoms + Atom::Packs, for rule-test configs). packs_named also takes `positive: bool` (DR4).
+  ev: wire: `.filter(|(_, under_not)| !(positive && *under_not)).flat_map(|(c, _)| c.packs.iter().flatten())`; app: `w.affirmed_atoms()).filter_map(|a| match a { Atom::Packs(named) => ...`
+  others: ['crates/forge-app/src/pack/project.rs:27', 'crates/forge-packs/src/model/condition.rs:100']
+=== F105 [DUP smell] crates/forge-sdk/src/action.rs:323 absolute directory of a unit
+  what: A unit's absolute directory is joined twice; the SDK's join of the root unit '' gives a trailing separator, forge-check's branch does not.
+  ev: self.root.join(&self.unit)  vs  if unit.is_empty() { self.root.to_path_buf() } else { self.root.join(unit) }
+  input: root unit (unit ''): UnitRequest::unit_dir -> '<root>/', Exec::unit_dir -> '<root>'
+  others: ['crates/forge-check/src/exec/mod.rs:126']
+=== F106 [DUP defect] crates/forge-sdk/src/ecosystem.rs:250 dependency version of a text
+  what: A lock version is read by the lock-reader with DepVersion::coerce (exact semver first, so pre-releases are kept), sent to forge-model as text, and forge-model re-coerces that text with Version::coerce, which drops pre-release parts. The locked version the facts hold is not the one the lock resolves.
+  ev: ecosystem.rs:250 `Some(forge_model::ports::Locked { name: l.name, version: v.to_string() })`; deps.rs:251 `dep.version = Version::coerce(version).map_or(DepVersion::Unreadable, DepVersion::Known);`
+  input: a lock resolving `foo` at 2.0.0-rc.1 with a rule `dep: {name: foo, version: ">=2.0.0"}`: the fact becomes 2.0.0 and the dep atom holds although the installed version is a pre-release below 2.0.0
+  others: ['crates/forge-model/src/deps.rs:251', 'crates/forge-sdk/src/version.rs:22']
+=== F107 [DUP drift] crates/forge-sdk/src/version.rs:12 a dependency's version
+  what: Two DepVersion types with the same meaning: forge-sdk {Known, Unknown} and forge-model {Known, Unreadable}, each with an identical satisfies() and a Display that differ; adapter declared() maps between them.
+  ev: sdk: `DepVersion::Unknown => f.write_str("unknown")`; model: `DepVersion::Unreadable => f.write_str("an unreadable version")`
+  others: ['crates/forge-model/src/deps.rs:21', 'crates/forge-model/src/deps.rs:30', 'crates/forge-model/src/deps.rs:38']
+=== F108 [DUP drift] crates/forge-tools/src/launch.rs:172 unit holding a repository path
+  what: Deepest unit holding a path decided in three crates; they disagree on a path equal to a unit directory.
+  ev: rel == d.as_str() || rel.starts_with(&format!("{d}/"))  vs  path.strip_prefix(u.dir.as_str()).is_some_and(|r| r.starts_with('/'))
+  input: path `packages/a` (a unit's own directory): Launches::unit_of and SharedRun::owner give `packages/a`, Units::of_path gives the root
+  others: ['crates/forge-model/src/units.rs:119', 'crates/forge-check/src/exec/mod.rs:292', 'crates/forge-app/src/hook/cache.rs:47']
+=== F109 [ERR smell] crates/forge-app/src/hook/runtime/mod.rs:460 whether a path is excluded from collection
+  what: Facts/models failures become defaults (not excluded, no role, role empty, changes).
+  ev: self.planning.facts().is_ok_and(|f| f.is_marked(RoleMarker::Excluded, path))
+  others: ['crates/forge-app/src/hook/runtime/mod.rs:197', 'crates/forge-app/src/hook/runtime/mod.rs:201', 'crates/forge-app/src/hook/runtime/mod.rs:246']
+=== F110 [ERR smell] crates/forge-check/src/manifest.rs:46 dependencies a manifest text declares
+  what: One failing source makes the whole manifest 'not read'. The parse error is dropped, so a lock check judges it as declaring nothing (unwrap_or_default at the base).
+  ev: let value = source.format.parse(text).ok()?;
+=== F111 [ERR smell] crates/forge-model/src/deps.rs:197 parsed manifests of a source in a unit
+  what: A dependency source glob that does not compile reads nothing, silently; roles/parts.rs notes the same failure.
+  ev: glob.map(hits).unwrap_or_default()
+  others: ['crates/forge-model/src/roles/parts.rs:79']
+=== F112 [ERR defect] crates/forge-model/src/facts.rs:235 what was read and could not be used
+  what: ProjectFacts::notes has no caller: FactNotes (an unparsable manifest outside the strict root, a lock its reader refused, a form error) are collected and shown nowhere, though FactNote's doc says they are 'said under the facts'.
+  ev: pub fn notes(&self) -> &[FactNote] {
+  input: a member's package.json that does not parse: its dependencies are silently empty, no note in status, check or hooks
+  others: ['crates/forge-model/src/deps.rs:123']
+=== F113 [ERR smell] crates/forge-model/src/units.rs:270 workspace a project root declares
+  what: A workspace-declaring manifest that does not parse is skipped silently: no units, no note, no error.
+  ev: let Ok(value) = m.format.parse(&text) else {
+=== F114 [ERR smell] crates/forge-packs/src/model/role_config.rs:158 items one role step gives
+  what: A Replace that errors (backtrack limit) keeps the unreplaced item and a Capture drops failing matches, both silently.
+  ev: vec![Some(replaced.unwrap_or(item))]  /  .filter_map(Result::ok)
+=== F115 [ERR defect] crates/forge-sdk/src/ecosystem.rs:249 packages a lock resolves
+  what: read_lock drops every Locked entry whose version is DepVersion::Unknown, so the dependency falls back to its declaration's lowest version instead of an unreadable one; the SDK documents Unknown as 'satisfies every range (03.26)'.
+  ev: `.filter_map(|l| match l.version { DepVersion::Known(v) => Some(...), DepVersion::Unknown => None })`
+  input: package-lock entry `"version": "github:org/foo#abc"` with package.json `"foo": "^1.0.0"`: facts take 1.0.0 (declaration) instead of an unreadable version
+  others: ['crates/forge-sdk/src/version.rs:15', 'crates/forge-model/src/deps.rs:249']
+=== F116 [INV2 drift] crates/forge-app/src/project.rs:242 whether a setup is decided off
+  what: Reads raw forge.yaml decisions for a setup instead of the plan's binding of it.
+  ev: matches!(self.config.decisions.get(&id), Some(forge_packs::model::project::Decision::Off(_)))
+  others: ['crates/forge-model/src/plan.rs:464']
+=== F117 [INV2 drift] crates/forge-app/src/report/sources/rules.rs:259 whether a deferred condition holds on this machine
+  what: The report recomputes the run's gate (Deferred and not holds) instead of reading one owner; rules.rs judges the same atoms twice (deferred() and not_applicable()).
+  ev: if let Some(v) = deferred.map(|ru| judge.eval(&r.rule.when, ru.unit)).find(|v| !v.holds())
+  others: ['crates/forge-check/src/run/plan.rs:154', 'crates/forge-app/src/report/sources/rules.rs:172']
+=== F118 [INV2 defect] crates/forge-check/src/exec/action/tool.rs:210 codes a rule's tool enforcements switch on
+  what: rule_codes re-decides which codes are on from the raw enforcement; the plan owns it (codes_on: SomeCodes removes codes an active pack's tool_off switches off). The reader's `writes` (per-code text) are filled with switched-off codes.
+  ev: .filter_map(|e| e.tool_check().filter(|t| &t.tool == tool).map(|t| t.codes.clone()))
+  input: rule with a `run` enforcement of ruff and a `tool` enforcement codes [E501, F401]; an active pack has tool_off {tool: ruff, code: E501}: codes_on = [F401] but the run writes E501 and F401 into the reader's codes file
+  others: ['crates/forge-model/src/plan.rs:205', 'crates/forge-model/src/plan.rs:745']
+=== F119 [INV2 defect] crates/forge-check/src/functions/tests.rs:238 whether a path is in a tests-marked role
+  what: test-edits re-decides role membership from the role's default globs (r.files) or the declared roles of the request; forge-model's is_marked owns it (project `set`, config parts, units). The hook's test-edit ask uses is_marked, so the two disagree.
+  ev: request.roles.get(r.name.as_str()).is_some_and(|fs| fs.iter().any(|f| f == path)) || r.files.is_match(path)
+  input: forge.yaml sets role tests to [spec/**]; a turn edits tests/helpers_test.py which matches the role's default glob: test-edits reports it as an unapproved test edit, the hook (is_marked) does not ask
+  others: ['crates/forge-model/src/facts.rs:324', 'crates/forge-model/src/roles.rs:145', 'crates/forge-app/src/hook/runtime/mod.rs:320']
+=== F120 [LIT smell] crates/forge-check/src/exec/keys/ops/versions.rs:17 lowest version of a range
+  what: '0.0.0' text compare stands for 'the range names no lower bound'.
+  ev: .filter(|v| v.to_string() != "0.0.0")
+  others: ['crates/forge-core/src/version.rs:117']
+=== F121 [NAME smell] crates/forge-model/src/memory.rs:62 a file as observed
+  what: Two types named Seen (eval, memory) and two named Declared (ports, units) in one crate.
+  ev: struct Seen {
+  others: ['crates/forge-model/src/eval.rs:110', 'crates/forge-model/src/ports.rs:193', 'crates/forge-model/src/units.rs:248']
+=== F122 [PACKDRIFT defect] packs/python/ecosystem.yaml:100 whether a Python unit is a published library
+  what: ecosystem.yaml `libraries` (which activates python/library) and condor.rs library() decide the same thing. condor drops the `published: pypi` branch (it requires classifiers) and looks for manage.py only at the unit top
+  ev: ecosystem.yaml:118-120 any: [published: pypi, classifiers nonempty]; condor.rs:349 public = !classifiers.is_empty() && ...
+  input: pyproject with name, build-system, no scripts, no classifiers, and CI that uploads to PyPI: python/library is active (a library), but condor treats the unit as an Application and reports an unused public top-level function as dead code
+  others: ['crates/forge-extensions/src/python/condor.rs:333', 'packs/python/library/pack.yaml:3']
+=== F123 [SIZE smell] crates/forge-model/src/plan.rs:372 compiled plan
+  what: Plan::build is 112 lines with four near-identical Item/placements/zip blocks.
+  ev: pub fn build(
+=== F124 [SPECCODE drift] spec/03-conditions-and-facts.md (Formats, Sites: 'No other condition site exists') condition sites
+  what: Code has a `catalogue when` site (plan time); the Sites table omits it and states no other site exists.
+  ev: /// A catalogue's `when`. #[strum(to_string = "catalogue when")] Catalogue,
+  input: catalogue with `when: {env: {var: X}}`: rejected as a plan-time site by code; the spec table does not list the site at all
+  others: ['crates/forge-packs/src/model/condition.rs:396']
+=== F125 [SPECCODE drift] spec/04-rules-and-policies.md (04.12, 04.13) unmet without run-time when
+  what: 04.12/04.13 tie `unmet` and deferred evaluation to a `when` that 'reads a machine fact'; code accepts `unmet` for any run-time when (env, local_file, environment atoms, no fact).
+  ev: if w.unmet.is_some() && s.when.time() != EvalTime::Run { error(... 'unmet is given only with a when that reads a machine fact (04.13)') }
+  input: rule `when: {env: {var: CI}}` with `unmet: x`: accepted by code, refused by the letter of 04.13
+  others: ['crates/forge-packs/src/load/checks.rs:57']
+=== F126 [SPECCONFLICT drift] spec/03-conditions-and-facts.md (Formats, Sites: '`rules` is allowed only at the two setup sites') sites the rules atom is allowed at
+  what: The Sites table says `rules` is allowed only at two setup sites; the atom table and code allow three (norm, setup, setup action), and also `configured` 'only where rules is'.
+  ev: AtomKind::Rules | AtomKind::Configured => matches!(self, Site::Norm | Site::Setup | Site::SetupAction)
+  input: a norm with `when: {rules: [x]}`: accepted by code and the atom table, forbidden by the Sites sentence
+  others: ["spec/03-conditions-and-facts.md (Formats, Condition: rules atom 'allowed only in a norm's, a setup's and a setup action's `when`')", 'crates/forge-packs/src/model/condition.rs:458']
+=== F127 [SPECCONFLICT drift] spec/04-rules-and-policies.md (04.12) rule when read at run time and its skip note
+  what: 03.10: a false run-time result 'skips the rule for that run and reports the rule's skip note (chapter 04) with the reason tree'. 04.12: note `skipped: <unmet>` when the rule gives `unmet`, else silently. Code: Skip::Unmet(None) => None, Skip::Unmet(Some(text)) => `skipped: {text}` with no reason tree.
+  ev: Skip::Unmet(None) => None, Skip::Unmet(Some(text)) => note(NoteKind::NotEnforced, format!("skipped: {text}"))
+  input: rule with `when: {env: {var: CI}}` and no unmet, CI unset: 03.10 promises a note with the reason tree, code and 04.12 say nothing
+  others: ['spec/03-conditions-and-facts.md (03.10)', 'crates/forge-check/src/outcome.rs:64']
+=== F128 [SPECDUP drift] spec/03-conditions-and-facts.md (03.3) units an item applies in from its condition
+  what: 'holding in the root unit means every unit' stated three times; 03.3 adds exceptions for `unit` and `facts` atoms that 02.9/02.10 do not carry.
+  ev: 02.9 'holding in the root unit makes it active in every unit' vs 03.3 '... except for a condition naming a `unit` atom ... or a `facts` atom'
+  input: pack `when: {unit: root}`: 02.9 read alone says active in every unit; 03.3 says only the root unit
+  others: ['spec/02-packs.md (02.9)', 'spec/02-packs.md (02.10)']
+=== F129 [SPECGAP smell] spec/04-rules-and-policies.md (Formats, rules/<name>.yaml scope row) scope of unformatted files
+  what: The rule Formats table gives `scope` as `{language?, files?, scratch?}` and refers to 04.5-04.10; `unformatted` (04.132, wire field) is missing. The same table's `tests` row `{match, no_match, deps}` omits `fails`, which the `tests` table lists.
+  ev: | `scope` | `{language?, files?, scratch?}` | 04.5-04.10 |
+  others: ['spec/04-rules-and-policies.md (04.132)', 'crates/forge-packs/src/wire/rule.rs:53']
+=== F130 [VIS smell] crates/forge-app/src/wiring.rs:132 units as forge-tools sees them
+  what: pub mod wiring with pub FactsUnit, FactsUnits, FactsUnits::at, ToolsConfigured(::new): no use outside forge-app; module doc claims forge-cli hands FactsUnits to the session.
+  ev: pub struct FactsUnits {
+  others: ['crates/forge-app/src/lib.rs:48', 'crates/forge-app/src/wiring.rs:77', 'crates/forge-app/src/wiring.rs:232', 'crates/forge-app/src/wiring.rs:364', 'crates/forge-app/src/wiring.rs:371']
+=== F131 [VIS smell] crates/forge-model/src/eval.rs:339 fact value at a moment
+  what: Judge::fact is pub but only atoms.rs calls it.
+  ev: pub fn fact(&self, fact: &FactName, unit: UnitId) -> FactValue<'c> {

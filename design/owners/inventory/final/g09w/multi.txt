@@ -1,0 +1,1185 @@
+## --yes accepts every setup | no-owner | on= none | os= ?
+  def: --yes accepts every open setup without asking.
+  impl: 
+## Alembic revision files | no-owner | on= none | os= ?
+  def: the python/sqlalchemy/alembic extensions' shared revision files: which revisions a run examines
+  impl: forge-extensions/src/python/alembic/mod.rs:1[glu] forge-extensions/src/python/alembic/mod.rs:33[loc] forge-extensions/src/python/alembic/mod.rs:44[loc] forge-extensions/src/python/alembic/squawk.rs:46[loc] forge-extensions/src/typescript/prisma_drops.rs:22[loc] forge-extensions/src/typescript/prisma_drops.rs:50[loc] forge-extensions/src/typescript/prisma_drops.rs:63[loc] forge-extensions/src/typescript/prisma_drops.rs:80[loc]
+## Claude Code minimum version | no-owner | on= none | os= ?
+  def: the minimum Claude Code version Forge needs
+  impl: forge-app/src/apply/ask.rs:35[loc] forge-apply/src/desired/mod.rs:31[loc]
+  M fam/g08:M67  on: forge-apply CLAUDE_CODE_MIN (text) || os: forge-apply (a Version const parsed once)
+    diff: an unparsable constant accepts every Claude Code
+    enf: Version const (or a lazy parse with expect in a test of the binary)
+  F DR1 smell forge-apply/src/desired/mod.rs:31 | A version constant kept as text and parsed at use with an error branch.
+  F DUP drift tests/e2e-cc/in-container/setup.sh:7 | The e2e harness copies Forge's Claude Code minimum (2.1.295) and its default Claude Code version (2.1.312) as literals beside CLAUDE_CODE_MIN and the workflow's
+  F ERR smell forge-app/src/apply/ask.rs:37 | The constant CLAUDE_CODE_MIN is parsed at use and a parse failure silently skips the 12.6 refusal.
+## Forge's release repository | no-owner | on= none | os= ?
+  def: the GitHub repository of Forge's releases and its URL
+  impl: forge-app/src/host/hooks.rs:119[loc] forge-app/src/self_update.rs:14[loc] forge-core/src/world/env.rs:15[loc] install.sh:43[loc]
+  M fam/g09:M10  on: none: three literals || os: forge-core one const (REPOSITORY) from which the download base, cargo line and install line are built
+    diff: same host and path today; a repository move needs four edits nothing ties together
+    enf: One const in forge-core; CI pattern check for `github.com/mde-pach/claude-forge` outside it (install.sh checked by a test).
+  F DUP drift forge-core/src/world/env.rs:15 | github.com/mde-pach/claude-forge is spelled in three product constants (download base, cargo line, install line); a move of the repository needs three edits not
+## OpenAPI lint candidates on added lines | no-owner | on= none | os= ?
+  def: lint candidates of an OpenAPI document kept on added lines
+  impl: forge-extensions/src/openapi/specs.rs:75[loc] forge-extensions/src/typescript/snapshot_stale.rs:108[loc]
+## PEP 503 normalised name | multi-differ | on= ? | os= ?
+  def: a package name in PEP 503 normal form
+  impl: forge-check/src/manifest.rs:30[loc] forge-ecosystems/src/python/mod.rs:48[loc] forge-ecosystems/src/python/mod.rs:49[cop] forge-ecosystems/src/python/reach.rs:273[loc] forge-extensions/src/supply_chain/new_deps/pypi.rs:22[loc] forge-model/src/deps.rs:258[loc] forge-model/src/ports.rs:250[own] forge-sdk/src/ecosystem.rs:256[loc] forge-sdk/src/ecosystem.rs:78[own] forge-sdk/src/ecosystem.rs:82[loc]
+  M fam/g09:M21  on: forge-ecosystems python pep503 (names code `pep503`) || os: forge-ecosystems pep503 via the names code; pack code calls it through the Registry port
+    diff: '_foo': reach -> 'foo', pep503 and new-deps -> '-foo'
+    diff: 'Foo.-Bar': all -> 'foo-bar'
+    diff: Manifests::normalise looks the ecosystem up by scanning string keys; ProjectFacts::depends_on parses EcosystemId
+    enf: pep503 private behind the names code; new-deps and reach call Registry::normalise("pep503", name).
+  F DUP drift forge-ecosystems/src/python/reach.rs:273 | Three PEP 503 normalisers; reach's drops leading and trailing separators, the regex ones keep them as '-'
+  F DUP drift forge-extensions/src/supply_chain/new_deps/pypi.rs:22 | new-deps normalises names itself instead of the python ecosystem's `pep503` names code.
+  F ERR smell forge-sdk/src/ecosystem.rs:257 | A names code that is not registered silently compares names as written.
+## PEP 508 requirement | ? | on= crates/forge-ecosystems/src/python/requirements.rs:82 | os= forge_ecosystems::python::requirements
+  def: a PEP 508 requirement: its name and specifier
+  impl: forge-ecosystems/src/python/mod.rs:53[loc] forge-ecosystems/src/python/requirements.rs:82[own] forge-ecosystems/src/python/requirements.rs:91[own] forge-ecosystems/src/python/requirements.rs:92[cop] forge-extensions/src/supply_chain/new_deps/pypi.rs:126[cop]
+  F DUP drift forge-ecosystems/src/python/requirements.rs:91 | The PEP 508 name regex is written again in forge-extensions
+  F DUP drift forge-extensions/src/supply_chain/new_deps/pypi.rs:126 | Three PEP 508 name readers: forge-ecosystems Requirement::parse, new-deps requirement_name and pinned-requirements' regex. requirement_name drops a `name @ url`
+## Python ecosystem code | single | on= crates/forge-ecosystems/src/python/mod.rs:1 | os= forge_ecosystems::python
+  def: the python pack's ecosystem code (pypi): requirements, constraints, locks, names
+  impl: forge-ecosystems/src/python/mod.rs:1[own] forge-extensions/src/python/pytest_settings/mod.rs:24[loc]
+## Python language dependency | no-owner | on= none | os= ?
+  def: the `python` dependency a project declares (requires-python, classifiers, setup.py, named versions)
+  impl: forge-ecosystems/src/python/mod.rs:101[loc] forge-ecosystems/src/python/mod.rs:102[cop] forge-ecosystems/src/python/mod.rs:104[cop] forge-ecosystems/src/python/mod.rs:116[loc] forge-ecosystems/src/python/mod.rs:70[loc] forge-ecosystems/src/python/mod.rs:74[loc] forge-ecosystems/src/python/mod.rs:80[loc] forge-ecosystems/src/python/mod.rs:90[loc]
+## Python source structure read by text | no-owner | on= none | os= ?
+  def: Python source structure read by text where the syntax tree reader exists
+  impl: forge-ecosystems/src/python/imports.rs:15[loc] forge-ecosystems/src/python/imports.rs:4[loc] forge-extensions/src/docs/mentions.rs:205[loc] forge-extensions/src/python/alembic/fk_index.rs:124[loc] forge-extensions/src/python/alembic/fk_index.rs:165[loc] forge-extensions/src/python/condor.rs:302[loc] forge-extensions/src/python/env_example.rs:27[loc] forge-extensions/src/python/env_example.rs:63[loc] forge-extensions/src/support/pyast.rs:54[loc]
+  M fam/g09:M32  on: forge-extensions support/pyast (tree-sitter) || os: forge-extensions support/pyast
+    diff: upgrade() with op.execute("""\nCREATE INDEX ix_t_user ON t (user_id)\n"""): function_body ends at the column-0 CREATE INDEX line, so user_id is reported unindexed; pyast::body includes it
+    diff: a string holding a newline inside brackets: close_of keeps the string open across lines; imports::line_end closes it at the newline
+    enf: fk_index, condor, env_example and docs-mentions read Python through pyast; CI check forbidding `^[^ \t#]` body regexes.
+  F DUP smell forge-extensions/src/python/alembic/fk_index.rs:124 | close_of scans Python source for the closing bracket skipping strings but not '#' comments, while imports.rs's line_end/skip_string skip both. An apostrophe in 
+## Python syntax trees | single | on= crates/forge-extensions/src/support/pyast.rs:1 | os= forge_extensions::support::pyast
+  def: Python syntax trees through ast-grep, read the way Python's ast reads them
+  impl: forge-extensions/src/python/drf_permissions.rs:88[loc] forge-extensions/src/support/pyast.rs:1[own] forge-extensions/src/support/pyast.rs:12[loc] forge-extensions/src/support/pyast.rs:14[loc] forge-extensions/src/support/pyast.rs:17[loc] forge-extensions/src/support/pyast.rs:219[loc] forge-extensions/src/support/pyast.rs:24[loc] forge-extensions/src/support/pyast.rs:30[loc]
+## SDK mirror of core output kinds | single | on= crates/forge-packs/src/model/items.rs:126 | os= forge_packs::model::items
+  def: the SDK's own severity and note kind and their conversions to and from core's
+  impl: forge-check/src/exec/action/code.rs:170[loc] forge-check/src/exec/mod.rs:370[loc] forge-check/src/functions/locks.rs:31[loc] forge-core/src/output.rs:17[loc] forge-core/src/output.rs:191[loc] forge-packs/src/model/items.rs:126[own] forge-sdk/src/action.rs:27[loc] forge-sdk/src/action.rs:35[loc] forge-sdk/src/action.rs:487[loc] forge-sdk/src/action.rs:503[loc] forge-tools/src/sdk.rs:156[loc] forge-tools/src/sdk.rs:219[loc]
+  M fam/g09:M6  on: forge-core output::Severity/NoteKind; forge-sdk mirrors with From<sdk> impls; core->sdk written inline in forge-tools and forge-check || os: forge-core output enums used by the SDK directly (they already serialise identically; add Deserialize/JsonSchema), no mirror
+    diff: identical variants and kebab-case words today; adding a NoteKind variant in forge-core compiles in sdk_note only if added there too (exhaustive match) but the SDK schema silently lacks it until mirrored
+    enf: Delete forge-sdk Severity/NoteKind and re-export forge-core's; one From<packs Severity> in forge-check.
+  F DUP drift forge-sdk/src/action.rs:34 | sdk::Severity and sdk::NoteKind mirror forge-core's output enums (NoteKind already serialises identically); SDK->core conversions are From impls here, core->SDK
+  F DUP smell forge-tools/src/sdk.rs:219 | Core→SDK maps are hand-written in forge-tools and forge-check while the SDK→core maps are From impls in forge-sdk.
+## Testcontainers module of an image | single | on= crates/forge-extensions/src/docker/compose/setup.rs:47 | os= forge_extensions::docker::compose::setup
+  def: the testcontainers module that starts an image's service, per language
+  impl: forge-extensions/src/docker/compose/services.rs:192[loc] forge-extensions/src/docker/compose/services.rs:45[loc] forge-extensions/src/docker/compose/services.rs:83[loc] forge-extensions/src/docker/compose/setup.rs:32[loc] forge-extensions/src/docker/compose/setup.rs:47[own]
+  F DR5 smell forge-extensions/src/docker/compose/setup.rs:47 | packages proposed for compose services' testcontainers modules: service gathering re-done (compose.files, no dedup by name, unlike advice); extras and package t
+  F DUP defect forge-extensions/src/docker/compose/setup.rs:57 | advice and setup gather third-party services differently: advice from the @compose role, deduplicated by name; setup from data compose.files, not deduplicated, 
+## TypeScript declarations read as text | ? | on= ? | os= ?
+  def: TypeScript declarations read as text: the name declared at a position, where a name is
+  impl: forge-ecosystems/src/typescript/tsscan/mod.rs:1[own] forge-ecosystems/src/typescript/tsscan/names.rs:1[own] forge-ecosystems/src/typescript/tsscan/names.rs:25[loc] forge-ecosystems/src/typescript/tsscan/names.rs:69[own] forge-ecosystems/src/typescript/tsscan/names.rs:86[loc] forge-sdk/src/types.rs:129[own]
+## a level made ready | multi-differ | on= ? | os= ?
+  def: one pass over a loaded level: facts, plan, tools, this machine's side of the desired state
+  impl: forge-app/src/analysis.rs:1[own] forge-app/src/analysis.rs:24[loc] forge-app/src/analysis.rs:64[loc] forge-app/src/check.rs:128[loc] forge-app/src/check.rs:158[loc] forge-app/src/check.rs:188[loc] forge-app/src/exit.rs:75[own] forge-app/src/pipeline.rs:1[own]
+  M fam/g09:M54 ref on: forge-app check.rs Checker::ready || os: forge-app check.rs
+    diff: reader note: analysis holds most of Checker's fields again; not diffed input by input
+    enf: analysis built from a Checker.
+  F DR7 drift forge-app/src/pipeline.rs:173 | DesiredError and DiffError are thiserror types, but AppError::Desired turns them into a String before the edge.
+  F SIZE smell forge-app/src/analysis.rs:64 | one read of a loaded level for setup commands: 54 lines; also computes root versions of the tool table inline (06.54)
+## accept entries applied by a run | no-owner | on= none | os= ?
+  def: accept entries a run applies
+  impl: 
+## action request scratch directory | no-owner | on= none | os= ?
+  def: the scratch directory made for one call of pack code
+  impl: forge-extensions/src/support/mod.rs:125[loc] forge-tools/src/sdk.rs:214[loc]
+  F ERR smell forge-check/src/exec/action/code.rs:146 | create_dir_all error swallowed.
+## append unless present | no-owner | on= none | os= ?
+  def: adding an item, export or line only when it is not already there
+  impl: forge-apply/src/desired/mod.rs:226[loc] forge-apply/src/desired/tools.rs:101[loc] forge-ecosystems/src/python/environment.rs:56[loc] forge-ecosystems/src/python/probe.rs:40[loc] forge-ecosystems/src/type_server.rs:212[loc] forge-ecosystems/src/typescript/types.rs:57[loc] forge-extensions/src/typescript/public_api.rs:199[loc]
+  M fam/g09:M58  on: none: generic push_new in forge-apply, copies elsewhere || os: std Vec + dedup idiom or one forge-core helper
+    diff: same answer
+    enf: One helper in forge-core (or IndexSet).
+  F DUP smell forge-ecosystems/src/type_server.rs:212 | push_new here and generic in forge-apply, inline in three more places
+## apply's tour | multi-differ | on= ? | os= ?
+  def: apply's tour at a terminal: the Rules stage built from the plan, the Your files stage, and its answers
+  impl: forge-app/src/apply/tour.rs:1[own] forge-app/src/port.rs:171[own] forge-app/src/port.rs:84[own] forge-cli/src/tour.rs:1[own] forge-cli/src/tour.rs:110[loc] forge-cli/src/tour.rs:142[loc] forge-cli/src/tour.rs:32[loc] forge-cli/src/tour.rs:338[loc] forge-cli/src/tour.rs:356[loc] forge-cli/src/tour.rs:362[loc] forge-cli/src/tour.rs:386[loc] forge-cli/src/tour.rs:402[loc] forge-cli/src/tour.rs:430[loc] forge-cli/src/tour.rs:44[own] forge-cli/src/tour.rs:473[loc] forge-cli/src/tour.rs:494[loc] forge-cli/src/tour.rs:530[loc] forge-cli/src/tour.rs:64[own] forge-cli/src/tour.rs:648[loc] forge-cli/src/tour.rs:707[loc] forge-cli/src/tour.rs:86[loc] forge-core/src/ids.rs:248[loc] forge-packs/src/model/mod.rs:55[loc]
+  M fam/g09:M16  on: forge-core PackId (segments/ancestors) and forge-packs Owner::depth || os: forge-core PackId::depth
+    diff: agree while the tour's parent indices mirror the ids; the tour works on String ids, not PackId
+    enf: The tour receives PackId (typed) and calls PackId::depth/last; CI check for rsplit('/') on ids in forge-cli.
+  F DOC smell ARCHITECTURE.md:42 | forge-app: concept with no row in the Owns table nor in invariant 2: apply tour (apply/tour.rs) and forge-cli/src/tour.rs.
+  F SIZE smell forge-cli/src/tour.rs:430 | 99 code lines.
+  F SIZE smell forge-cli/src/tour.rs:530 | 99 code lines.
+  F DR5 smell forge-cli/src/tour.rs:597 | Catch-all arms over Row; main()'s `_ =>` stands for the Tools stage implicitly.
+  F LIT smell forge-cli/src/tour.rs:373 | Accent Rgb(251,146,60) written 8 times; answer_col 9 and layout numbers inline.
+  F DUP smell forge-cli/src/tour.rs:110 | Pack depth recomputed by walking parent indices; pack names shortened by rsplit('/') on string ids.
+  F ERR smell forge-cli/src/tour.rs:89 | A terminal that cannot be set up (raw mode, alternate screen, Terminal::new) or an event read error is turned into the person quitting the tour: term is None, r
+  F DR5 smell forge-cli/src/tour.rs:530 | main panel of the tour: 99 lines; '_ =>' arm stands for Tools; diff line colouring inline
+  F ERR smell forge-cli/src/tour.rs:338 | tour loop until a stage is answered: event read error -> false (treated as the person quitting)
+  F ERR smell forge-cli/src/tour.rs:356 | draw of the tour: draw error ignored
+  F ERR smell forge-cli/src/tour.rs:707 | terminal restored when the tour ends: restore errors ignored
+  F ERR smell forge-cli/src/tour.rs:86 | tour screen opened on the terminal: terminal setup errors -> term None, run() returns false (apply ends as if quit)
+  F LIT smell forge-cli/src/tour.rs:430 | line of a sidebar row: 99 lines; answer_col 9 and colours inline; last id segment via rsplit
+  F ERR defect forge-cli/src/tour.rs:88 | Screen::open enables raw mode first and keeps the terminal only if EnterAlternateScreen and Terminal::new also succeed; Drop restores the terminal (LeaveAlterna
+## asking the person a question | single | on= crates/forge-app/src/port.rs:45 | os= forge_app::port
+  def: a question to the person at the terminal and their answer
+  impl: forge-app/src/port.rs:45[own] forge-app/src/port.rs:63[own] forge-app/src/port.rs:80[own] forge-cli/src/terminal.rs:108[loc] forge-cli/src/terminal.rs:143[loc] forge-cli/src/terminal.rs:158[loc] forge-cli/src/terminal.rs:82[loc] forge-cli/src/tour.rs:759[loc] forge-cli/src/tour.rs:766[loc]
+  F ERR smell forge-cli/src/terminal.rs:84 | read_line errors are swallowed into an empty answer; a Choice question re-asks forever when every read fails.
+  F DEAD smell forge-app/src/port.rs:49 | Question::Choice and Reply::Key are never built or matched by a use case; only forge-cli's Console answers them. Every question asked is YesNo, Line or Secret.
+  F ERR smell forge-cli/src/terminal.rs:108 | reply to a question: Choice loops forever when reads keep failing (read_line errors swallowed)
+  F ERR smell forge-cli/src/terminal.rs:143 | read with echo off: tcsetattr errors ignored
+## body of a top-level Python function | ? | on= crates/forge-extensions/src/python/alembic/fk_index.rs:165 | os= forge_extensions::python::alembic::fk_index
+  def: the body of a top-level Python function
+  impl: forge-extensions/src/python/alembic/fk_index.rs:165[cop]
+  F DUP defect forge-extensions/src/python/alembic/fk_index.rs:165 | Python bodies read by text in fk_index (and condor's in_class_body, env_example's body_lines) though the crate has a syntax-tree reader. The text reader ends th
+## calendar arithmetic | no-owner | on= none | os= ?
+  def: civil dates against days since the epoch, ISO 8601 times to seconds
+  impl: forge-app/src/hook/budgets.rs:96[loc] forge-app/src/hook/budgets.rs:97[loc] forge-extensions/src/supply_chain/new_deps/mod.rs:205[loc] forge-extensions/src/supply_chain/new_deps/mod.rs:222[loc] forge-extensions/src/supply_chain/new_deps/mod.rs:227[loc] forge-extensions/src/supply_chain/new_deps/mod.rs:237[loc] forge-extensions/src/supply_chain/new_deps/mod.rs:37[loc]
+  M fam/g09:M57  on: none || os: forge-core time (consts and ISO 8601 / civil-date conversions)
+    diff: same values; calendar code exists only in pack code
+    enf: forge-core time module; pack code uses it through forge-core.
+  F LIT smell forge-extensions/src/supply_chain/new_deps/mod.rs:210 | parse_iso8601 writes 86_400 inline though DAY is defined in the same file; calendar arithmetic (ISO 8601, civil dates) lives in pack code with no forge-core own
+## candidate built by pack code | single | on= crates/forge-sdk/src/action.rs:429 | os= forge_sdk::action
+  def: a finding pack code reports before the run decides what it means: at a file, a line, or nowhere
+  impl: forge-check/src/functions/mod.rs:134[loc] forge-check/src/functions/mod.rs:139[loc] forge-extensions/src/python/whole.rs:24[loc] forge-extensions/src/support/mod.rs:226[loc] forge-extensions/src/support/mod.rs:235[loc] forge-extensions/src/support/mod.rs:241[loc] forge-sdk/src/action.rs:429[own] forge-sdk/src/action.rs:454[own] forge-sdk/src/action.rs:461[own]
+  M fam/g09:M4  on: forge-extensions support (Call::at_line, at_file, candidate); forge-check functions at_file/nowhere copy it || os: forge-sdk Candidate constructors (Candidate::at_file, at_line, nowhere)
+    diff: same Candidate shape today (code None, given severity)
+    enf: Constructors on forge_sdk::action::Candidate; CI check that `Candidate {` literals appear only in forge-sdk.
+  F DUP smell forge-check/src/functions/mod.rs:134 | Same Candidate builder in extensions' support.
+## candidate of a tool finding | no-owner | on= none | os= ?
+  def: a tool finding pack code relays as a candidate at its file, line and column
+  impl: forge-extensions/src/kubernetes/manifests.rs:69[loc] forge-extensions/src/openapi/specs.rs:98[loc] forge-extensions/src/support/mod.rs:226[loc] forge-extensions/src/terraform/tflint.rs:104[loc]
+  M fam/g09:M33  on: none: three checks map ToolFinding to Candidate || os: forge-extensions support Call::candidate_of(&ToolFinding)
+    diff: finding with no file: openapi and kube-manifests -> Location::File{file: ""}; tflint -> Location::Nowhere
+    diff: code: kept by openapi and kube-manifests, dropped by tflint
+    diff: line: kube-manifests drops it (at_file), openapi/tflint keep it
+    diff: severity of the finding: ignored by all three (rule severity)
+    enf: One Call::candidate_of; CI grep for `read_tool(` results mapped by hand.
+  F DUP defect forge-extensions/src/openapi/specs.rs:98 | Mapping a reader's finding (file, line, message, code) to a candidate repeated in three checks with small variations (code kept or not, nowhere when no file).
+## change as pack code reads it | no-owner | on= none | os= ?
+  def: the change as a request gives it: text now, text at base, existed, changed
+  impl: forge-check/src/change.rs:178[loc] forge-check/src/change.rs:184[loc] forge-check/src/change.rs:192[loc] forge-check/src/exec/files.rs:95[del] forge-check/src/functions/mod.rs:104[loc] forge-check/src/functions/mod.rs:109[loc] forge-check/src/functions/mod.rs:115[loc] forge-check/src/functions/mod.rs:124[loc] forge-check/src/functions/mod.rs:77[loc] forge-check/src/functions/mod.rs:82[loc] forge-check/src/functions/mod.rs:86[loc] forge-check/src/functions/mod.rs:94[loc] forge-check/src/functions/mod.rs:99[loc] forge-extensions/src/support/mod.rs:100[loc] forge-extensions/src/support/mod.rs:134[loc] forge-extensions/src/support/mod.rs:143[loc] forge-extensions/src/support/mod.rs:149[loc] forge-sdk/src/action.rs:154[loc] forge-sdk/src/action.rs:159[loc] forge-sdk/src/files.rs:55[loc] forge-sdk/src/files.rs:65[loc]
+  M fam/g09:M3  on: forge-sdk Change (base_copy, is_changed) and FileView; forge-check Coverage (text_at_base, existed); forge-extensions Call (read, before, is_changed); || os: forge-sdk: Change/Coverage methods text_now, text_at_base, existed over FileView, used by engine functions and extensions alike
+    diff: text at base of an unchanged file: Moments::base -> None; Call::before and Coverage::text_at_base -> its text now
+    diff: path '../x': Moments::now/exists read outside the unit; FileView::read_text refuses it (SdkError::Escapes)
+    diff: a file with invalid UTF-8: Moments::now -> lossy text; FileView::read_text -> Err(Io InvalidData)
+    diff: a changed path outside the repository ('/tmp/x'): Moments::base joins base_copies with an absolute path and reads /tmp/x itself; Change::base_copy trims '/' and reads the copy
+    diff: changed: Moments scans linearly, Change::is_changed binary-searches `changed` (same answer only while `changed` is sorted, a pub field)
+    enf: Delete Moments; engine functions take forge-sdk views; make Change's fields private with a constructor that sorts `changed`; Call::before delegates to an SDK text_at_base.
+  F DUP defect forge-check/src/functions/mod.rs:77 | Moments re-implements the request view the extensions' Call has and the SDK half-provides (base_copy, is_changed, FileView). Moments::base gives None for an unc
+  F DUP drift forge-check/src/functions/mod.rs:94 | Moments::now_path joins any path to the unit directory; the SDK's FileView refuses absolute paths and `..` (SdkError::Escapes). Engine functions can read outsid
+## char boundary at or before an offset | no-owner | on= none | os= ?
+  def: the char boundary at or before a byte offset, for LSP positions against byte offsets
+  impl: forge-ecosystems/src/lsp.rs:237[loc] forge-ecosystems/src/typescript/tsserver.rs:122[cop] forge-extensions/src/typescript/public_api.rs:189[cop] forge-services/src/types/service/docs.rs:91[cop]
+  M fam/g09:M18  on: forge-ecosystems lsp::floor_char (local); same loop inline elsewhere || os: std str::floor_char_boundary (or one forge-core text helper)
+    diff: same answer; docs.rs loops without the i > 0 guard (safe: offset 0 is a boundary)
+    enf: clippy disallowed pattern via CI grep for `is_char_boundary(` loops; use str::floor_char_boundary.
+  F DUP smell forge-ecosystems/src/lsp.rs:237 | The same while !is_char_boundary { i -= 1 } loop in four places; std str::floor_char_boundary answers it
+## choices of a tour step | single | on= crates/forge-cli/src/tour.rs:22 | os= forge_cli::tour
+  def: the choices of a tour step, their labels and what each writes
+  impl: forge-cli/src/tour.rs:22[loc] forge-cli/src/tour.rs:24[loc] forge-cli/src/tour.rs:300[loc] forge-cli/src/tour.rs:630[loc] forge-cli/src/tour.rs:727[loc] forge-cli/src/tour.rs:735[loc] forge-cli/src/tour.rs:743[loc] forge-cli/src/tour.rs:751[loc]
+  M fam/g09:M17  on: forge-cli tour.rs, split over BINDS/WRITES arrays, key()'s 2-or-3 count, choices()'s labels.len(), index/bind_of || os: forge-cli tour: one table per row kind (labels, writes, bind) the key handler and the painter both read
+    diff: agree today; adding a fourth bind needs edits in five places, choices() infers WRITES from len()==3
+    enf: One `Choices` table per Row kind; private.
+  F DUP smell forge-cli/src/tour.rs:300 | Choice count (2 or 3) in key() is separate from the label arrays main() draws; choices() picks WRITES by labels.len()==3.
+  F LIT smell forge-cli/src/tour.rs:630 | choice buttons of a step: WRITES shown when labels.len()==3 (meaning from array length)
+## closed stdout | no-owner | on= none | os= ?
+  def: A command whose stdout is closed early (forge status | head) ends quietly with exit 141.
+  impl: forge-app/src/exit.rs:118[loc] forge-app/src/exit.rs:45[cop] forge-app/src/port.rs:15[cop]
+  F DUP smell forge-app/src/exit.rs:45 | Two error types for one failure with the same message, bridged by a From impl.
+## code bytes of TypeScript source | no-owner | on= none | os= ?
+  def: TypeScript source walked byte by byte skipping strings and comments
+  impl: forge-ecosystems/src/typescript/tsscan/members.rs:61[loc] forge-ecosystems/src/typescript/tsscan/mod.rs:105[loc] forge-ecosystems/src/typescript/tsscan/mod.rs:11[loc] forge-ecosystems/src/typescript/tsscan/mod.rs:114[loc] forge-ecosystems/src/typescript/tsscan/mod.rs:15[loc] forge-ecosystems/src/typescript/tsscan/mod.rs:20[loc] forge-ecosystems/src/typescript/tsscan/mod.rs:42[loc] forge-ecosystems/src/typescript/tsscan/mod.rs:59[loc] forge-ecosystems/src/typescript/tsscan/mod.rs:66[loc] forge-ecosystems/src/typescript/tsscan/mod.rs:72[loc] forge-ecosystems/src/typescript/tsscan/mod.rs:74[loc] forge-ecosystems/src/typescript/tsscan/mod.rs:86[loc] forge-ecosystems/src/typescript/tsscan/names.rs:125[loc]
+## command class as the launcher sees it | single | on= crates/forge-launcher/src/command.rs:1 | os= forge_launcher::command
+  def: which command an argument list runs, as far as the launcher cares
+  impl: forge-app/src/check.rs:53[loc] forge-capabilities/src/deliver.rs:17[loc] forge-cli/src/cli.rs:24[loc] forge-cli/src/cli.rs:240[loc] forge-cli/src/cli.rs:271[loc] forge-cli/src/cli.rs:276[loc] forge-cli/src/main.rs:48[loc] forge-launcher/src/command.rs:1[own] forge-launcher/src/command.rs:11[loc] forge-launcher/src/command.rs:38[loc] forge-launcher/src/command.rs:59[loc] forge-launcher/src/command.rs:7[loc] forge-launcher/src/lib.rs:38[loc]
+  M fam/g09:M8 ref on: forge-cli clap (cli.rs Command); re-classified by forge-launcher Command::classify, forge-cli is_hook and forge-app agent_may_run || os: forge-cli clap parse, once; forge-launcher takes the parsed classification as a typed value
+    diff: `forge serve types` in a project pinning another cached release: launcher classifies serve as Exempt and runs the installed binary; spec 11.35 says every command is launched, serve included (only exec, internal, types are exempt)
+    diff: `forge activate` / `forge statusline`: launcher Other (launched to the pin); agent_may_run allows activate
+    diff: agent_may_run reads the first word without skipping flags; is_hook and classify skip flags: `forge -v hook stop` is a hook for is_hook, not for agent_may_run
+    diff: a clap subcommand renamed (e.g. download-forge) leaves BACKGROUND_DOWNLOAD and classify's literals silently wrong: the detached download then fails with a usage error
+    enf: forge_launcher::launch takes a `LaunchClass` enum built by forge-cli from the parsed Cli (delete classify and is_hook); BACKGROUND_DOWNLOAD and USE derived from clap names or checked by a test that wa
+  F DUP defect forge-cli/src/main.rs:48 | The command is classified by clap, by is_hook (first non-flag word), by the launcher's Command::classify (first non-flag word) and by agent_may_run (first word,
+  F DUP defect forge-launcher/src/command.rs:38 | The launcher re-classifies argv by literal command names that clap already parsed in forge-cli; nothing ties the two lists, so a renamed or added hidden command
+  F DOC smell forge-launcher/src/command.rs:12 | Exempt's doc lists internal, serve, types and self but classify also exempts exec.
+  F DOC defect forge-launcher/src/command.rs:41 | The launcher exempts `serve` from launching (Command::Exempt), while spec 11.35 says every command runs the version launcher, `serve` included, except exec, int
+  F DR2 smell forge-launcher/src/command.rs:38 | command class of an argument list: re-classifies argv by literal command names clap already parsed (exec/internal/serve/types/self/hook/apply/--upgrade); Exempt
+## command line of Forge | multi-differ | on= crates/forge-cli/src/cli.rs:100 | os= forge_cli::cli
+  def: every command, flag and argument of spec 11, as clap parses them
+  impl: forge-app/src/servers.rs:413[loc] forge-capabilities/src/deliver.rs:17[cop] forge-cli/src/cli.rs:1[own] forge-cli/src/cli.rs:100[own] forge-cli/src/cli.rs:124[own] forge-cli/src/cli.rs:135[own] forge-cli/src/cli.rs:149[own] forge-cli/src/cli.rs:167[own] forge-cli/src/cli.rs:187[own] forge-cli/src/cli.rs:196[own] forge-cli/src/cli.rs:219[own] forge-cli/src/cli.rs:230[own] forge-cli/src/cli.rs:24[own] forge-cli/src/cli.rs:253[own] forge-cli/src/cli.rs:261[own] forge-cli/src/cli.rs:75[own] forge-cli/src/cli.rs:87[own] forge-cli/src/main.rs:194[loc] forge-services/src/mcp/mod.rs:122[loc] forge-services/src/serve.rs:24[loc] forge-services/src/serve.rs:41[loc] forge-services/src/server.rs:43[loc]
+  M fam/g09:M61  on: forge-services ServerName::serve_args and ServeTarget::parse || os: forge-services (one enum including the lsp relay, with words both ways)
+    diff: ServerName has no lsp-relay variant; mcp::prepare and forge-app spell the words themselves (agree today)
+    enf: One enum with as_words/parse; CI grep for "serve" literals outside it.
+  F DUP drift forge-capabilities/src/deliver.rs:17 | The `use` subcommand name is a constant here, repeated as a literal in forge-app's AGENT_COMMANDS (and in clap). Renaming it breaks both the on-demand lines and
+  F DEAD smell forge-cli/src/cli.rs:176 | CheckArgs.all is parsed (for the ArgGroup) but never read; Scope::All is the fallthrough.
+  F DOC defect forge-cli/src/cli.rs:254 | forge serve's help says `types [<unit>]` and `lsp <language> [--hub]`; ServeTarget::parse accepts only [types], [lsp, <language>] and [mcp, <server>], so the do
+  F DUP smell forge-app/src/check.rs:53 | The agent's allowed commands are matched by first word against a string list that restates clap's subcommand names (and the launcher keeps its own exempt list o
+  F DR4 smell forge-cli/src/cli.rs:87 | Two bools for one three-way choice, rebuilt for explain; KindJob/Planned.on_branch is a bool for which change a job judges.
+## context of a command | ? | on= ? | os= ?
+  def: what every use case is given: the World, the registries and the ports, built once by the composition root
+  impl: forge-app/src/context.rs:1[own] forge-app/src/context.rs:14[own] forge-app/src/context.rs:40[loc] forge-app/src/wiring.rs:1[own]
+## crate layering | multi-differ | on= ? | os= ?
+  def: the layers of Forge's crates and what each owns
+  impl: ARCHITECTURE.md:0[loc] ARCHITECTURE.md:38[loc] ARCHITECTURE.md:42[loc] ARCHITECTURE.md:56[own] forge-app/Cargo.toml:3[loc] forge-app/src/lib.rs:0[glu] forge-app/src/lib.rs:1[glu] forge-capabilities/Cargo.toml:3[loc] forge-cli/src/main.rs:1[own] forge-core/src/lib.rs:1[glu] forge-tests/tests/forge/main.rs:34[cop] forge-tests/tests/forge/main.rs:53[cop] docs/src/content/docs/contributing/internals.mdx:0[loc] docs/src/content/docs/contributing/internals.mdx:29[loc] scripts/codemap/cargo.py:30[loc]
+  M fam/g10:M101  on: ARCHITECTURE.md Crates table || os: ARCHITECTURE.md table, checked by one CI script
+    diff: forge-hooks (no such crate) at 5; forge-launcher at 1 (ARCHITECTURE: —); forge-tests at 7 (ARCHITECTURE: —)
+    enf: Parse the table in one place (architecture.py) and delete the test
+  M fam/g12:M0  on: ARCHITECTURE.md:36-58 (prose table), enforced by crates/forge-tests/tests/forge/main.rs:31 || os: one machine-readable map (e.g. a [workspace.metadata.layers] table in Cargo.toml) read by the suite test and rendered into ARCHITECTURE.md
+    diff: forge-check -> forge-tools: ARCHITECTURE ('lower layers only') forbids it; main.rs MAP allows it (same layer, listed earlier); codemap computes forge-check one layer above forge-tools
+    diff: forge-launcher: ARCHITECTURE layer '—'; main.rs MAP layer 1; codemap layer 1 (depends on forge-core)
+    diff: forge-hooks: in main.rs MAP at layer 5, no such crate exists; absent from ARCHITECTURE
+    diff: forge-tests: ARCHITECTURE '—'; MAP 7
+    diff: internals.mdx: forge-core ports include 'files'; forge-services 'type service (with its relayed LSP clients)' vs ARCHITECTURE 'the LSP hub'; forge-app row adds 'the Claude Code adapter'
+    enf: Move the map into Cargo.toml workspace metadata; main.rs reads it instead of a const; ARCHITECTURE/internals.mdx table generated or replaced by a link; CI fails when internals.mdx restates it.
+  M fam/g12:M30  on: ARCHITECTURE.md Owns table || os: ARCHITECTURE Owns table only; Cargo `description` one line pointing at it
+    diff: forge-app: description lists check, types, self update; Owns row does not
+    diff: forge-capabilities: 'three gates', 'capability tests' vs spec two gates, no capability tests
+    diff: forge-ecosystems: Owns 'locks, manifests'; code also type-server skeleton, environment probes
+    enf: Keep descriptions to one generic line; Owns table is the scope.
+  F DRIFT drift ARCHITECTURE.md:40 | 'a crate depends only on crates of lower layers' is broken by the manifests: same-layer (4) dependencies forge-check -> forge-tools, forge-check -> forge-servic
+  F DRIFT drift ARCHITECTURE.md:49 | forge-ecosystems is listed as 'ecosystem readers (locks, manifests)', but it holds the type-server skeleton (type_server.rs, lsp.rs, python/types.rs, typescript
+  F DRIFT drift forge-launcher/Cargo.toml:1 | forge-launcher has no layer while forge-app (5) depends on it; the layer table cannot say whether that edge points down.
+  F DOC drift docs/src/content/docs/contributing/internals.mdx:29 | Copy of ARCHITECTURE's crate table that differs: forge-core ports include 'files' (no Files port in ARCHITECTURE's World line), forge-services 'type service (wi
+  F DOC smell forge-app/Cargo.toml:3 | Description lists check, types and self update; ARCHITECTURE's Owns row lists neither; the two descriptions of one crate disagree.
+  F GAP drift .github/workflows/ci.yml:30 | Nothing in CI checks: layer rule (crate depends only on lower layers).
+  F DUP drift docs/src/content/docs/contributing/internals.mdx:29 | Second copy of ARCHITECTURE.md's crate table and pipeline (already drifted).
+  F DOC smell forge-cli/src/main.rs:4 | Header and ARCHITECTURE say forge-cli makes no decision; run_in/command decide where the launcher note goes (11.8), when the launcher is skipped (12.51) and the
+  F DOC drift forge-tests/tests/forge/main.rs:34 | The test says its MAP is the crate map of ARCHITECTURE.md; it lists forge-hooks (no such crate exists) at layer 5, forge-launcher at layer 1 and forge-tests at 
+  F DEAD smell forge-tests/tests/forge/main.rs:48 | ("forge-hooks", 5) names a crate that does not exist (crates/ has no forge-hooks): the entry never matches.
+  F SIZE smell forge-tests/tests/forge/main.rs:32 | 60 code lines: two tables, a cargo metadata run and a nested loop in one test.
+  F DUP drift forge-tests/tests/forge/main.rs:34 | Crate layer map held three times: ARCHITECTURE table, the suite's MAP const, codemap's computed layers; MAP lists a non-existent forge-hooks and puts forge-laun
+  F DEAD smell forge-tests/tests/forge/main.rs:47 | MAP row ('forge-hooks', 5) names a crate that does not exist.
+## cycle through a node of a graph | no-owner | on= none | os= ?
+  def: a cycle through a node, rendered a -> b
+  impl: forge-packs/src/load/eco.rs:160[loc] forge-packs/src/load/mod.rs:345[loc] forge-packs/src/load/packs.rs:124[loc] forge-packs/src/load/support.rs:55[loc]
+  M fam/g09:M50 ref on: forge-packs load find_cycle || os: forge-packs load: one check_acyclic(edges, render) helper
+    diff: same rendering ' → ' and state today
+    enf: One helper returning the cycles; the three sites only map to their issue text.
+  F DUP smell forge-packs/src/load/eco.rs:160 | The same edges+state+find_cycle+join(" → ") block is written three times.
+  F DR4 smell forge-packs/src/load/mod.rs:351 | Visit state encoded as u8 0/1/2 instead of an enum.
+  F LIT smell forge-packs/src/load/mod.rs:345 | cycle through a node of a graph: state 0/1/2 as u8 magic numbers instead of an enum
+## data name of an extension | ? | on= ? | os= ?
+  def: the name of the declared data an extension reads, and the schema registered for it
+  impl: forge-ecosystems/src/docker/mod.rs:19[loc] forge-extensions/src/docker/compose/services.rs:17[loc] forge-extensions/src/docker/compose/services.rs:22[own] forge-extensions/src/docker/nonroot.rs:13[loc] forge-extensions/src/docker/nonroot.rs:24[own] forge-extensions/src/docs/mentions.rs:17[loc] forge-extensions/src/docs/mentions.rs:34[own] forge-extensions/src/python/alembic/squawk.rs:16[loc] forge-extensions/src/python/alembic/squawk.rs:25[own] forge-extensions/src/python/condor.rs:37[loc] forge-extensions/src/python/condor.rs:48[own] forge-extensions/src/supply_chain/new_deps/mod.rs:31[loc] forge-extensions/src/supply_chain/new_deps/mod.rs:42[own] forge-extensions/src/terraform/tflint.rs:21[loc] forge-extensions/src/terraform/tflint.rs:32[own]
+## debug log | single | on= crates/forge-core/src/world/debug.rs:1 | os= forge_core::world::debug
+  def: the debug log: one JSON line per command and per process it ran
+  impl: forge-cli/src/main.rs:71[loc] forge-core/src/world/debug.rs:1[own]
+  F DOC smell ARCHITECTURE.md:42 | forge-core: concept with no row in the Owns table nor in invariant 2: debug log FORGE_DEBUG (world/debug.rs).
+## debug text of code | no-owner | on= none | os= ?
+  def: the debug rendering of registered code or engine functions
+  impl: forge-check/src/functions/mod.rs:33[loc] forge-sdk/src/registry.rs:86[loc]
+## declared data | ? | on= crates/forge-sdk/src/data.rs:15 | os= forge_sdk::data
+  def: the merged entries of every loaded pack's data file of a name, given to the code that declares it
+  impl: forge-sdk/src/data.rs:1[own] forge-sdk/src/data.rs:15[own] forge-sdk/src/data.rs:19[glu] forge-tools/src/sdk.rs:199[cop]
+  F DUP defect forge-tools/src/sdk.rs:199 | data_entry and kept_codes are copies of forge-check data_entry/data_list (same split and list filter), over a different data source.
+## declared inputs of a request | single | on= none | os= ?
+  def: the roles, facts, data and tools a request holds only when the code entry declared them
+  impl: forge-app/src/wiring.rs:36[loc] forge-check/src/exec/action/code.rs:106[loc] forge-check/src/exec/action/code.rs:90[loc] forge-sdk/src/data.rs:19[loc] forge-sdk/src/error.rs:25[own] forge-sdk/src/error.rs:9[own]
+  M fam/g09:M2  on: none: forge-app wiring.rs declared_data and forge-check exec/action/code.rs request each build the map || os: forge-sdk DataSet::declared(catalog, kind, name) (forge-sdk already depends on forge-packs)
+    diff: same map today (entry.data names looked up in catalog.data, entries cloned into a JSON object)
+    enf: One constructor DataSet::declared in forge-sdk; make DataSet::new pub(crate).
+  F DUP drift forge-app/src/wiring.rs:36 | Declared data map built in two crates.
+  F GAP smell forge-check/src/exec/action/code.rs:96 | 08.57: no test pins that a request holds only declared roles, facts, data and tools, or that an extension asking another gets a `forge-failure` note
+## definitions on a changed line | no-owner | on= none | os= ?
+  def: the definitions a changed line holds, by language and side
+  impl: forge-extensions/src/docs/mentions.rs:154[loc] forge-extensions/src/docs/mentions.rs:162[loc] forge-extensions/src/docs/mentions.rs:170[loc] forge-extensions/src/docs/mentions.rs:205[loc] forge-extensions/src/docs/mentions.rs:221[loc] forge-extensions/src/docs/mentions.rs:234[loc] forge-extensions/src/docs/mentions.rs:42[loc] forge-extensions/src/docs/mentions.rs:59[loc] forge-extensions/src/support/pyast.rs:77[loc]
+  F INV4 smell forge-extensions/src/docs/mentions.rs:42 | The language-neutral docs pack's extension knows two languages by name and their definition syntax (Python def/class/annotations; TS/JS export/property/method r
+## dependencies directory of a language | no-owner | on= none | os= ?
+  def: where a language's installed packages live
+  impl: forge-ecosystems/src/python/types.rs:58[cop] forge-ecosystems/src/typescript/types.rs:150[loc]
+  F DUP drift forge-ecosystems/src/python/types.rs:58 | Whether a declaration's path is in the installed dependencies is answered by the trait const DEPENDENCIES (type_server hierarchy cache) and again by library_rel
+## dependencies of a Poetry/Pipenv constraints table | no-owner | on= none | os= ?
+  def: the dependencies a Poetry/Pipenv constraints table declares, without non-package keys
+  impl: forge-ecosystems/src/python/mod.rs:135[loc] forge-extensions/src/supply_chain/new_deps/pypi.rs:15[loc] forge-extensions/src/supply_chain/new_deps/pypi.rs:19[loc] forge-extensions/src/supply_chain/new_deps/pypi.rs:56[cop]
+## dependencies of an npm ranges form | no-owner | on= none | os= ?
+  def: the dependencies package.json sections declare with their ranges
+  impl: forge-ecosystems/src/typescript/mod.rs:41[loc] forge-extensions/src/supply_chain/new_deps/npm.rs:12[loc] forge-extensions/src/supply_chain/new_deps/npm.rs:15[cop]
+  F DUP drift forge-ecosystems/src/typescript/mod.rs:202 | The list of package.json dependency sections is written in pack code twice (pnpm_lock without peer) and again in forge-extensions
+  F DUP drift forge-extensions/src/supply_chain/new_deps/npm.rs:12 | package.json dependency sections hard-coded beside the typescript ecosystem's dependency reads.
+## dependency a manifest declares | multi-differ | on= ? | os= ?
+  def: a dependency a manifest declares, by key and form
+  impl: forge-ecosystems/src/typescript/mod.rs:146[loc] forge-ecosystems/src/typescript/mod.rs:202[loc] forge-extensions/src/docker/compose/advice.rs:71[loc] forge-extensions/src/supply_chain/new_deps/npm.rs:12[loc] forge-extensions/src/supply_chain/new_deps/npm.rs:15[loc] forge-extensions/src/supply_chain/new_deps/pypi.rs:106[loc] forge-extensions/src/supply_chain/new_deps/pypi.rs:11[loc] forge-extensions/src/supply_chain/new_deps/pypi.rs:15[loc] forge-extensions/src/supply_chain/new_deps/pypi.rs:19[loc] forge-extensions/src/supply_chain/new_deps/pypi.rs:56[loc] forge-extensions/src/support/mod.rs:283[loc] forge-extensions/src/support/mod.rs:288[loc] forge-model/src/deps.rs:16[loc] forge-packs/src/load/eco.rs:362[loc] forge-packs/src/model/ecosystem.rs:105[own] forge-packs/src/model/ecosystem.rs:118[own] forge-sdk/src/ecosystem.rs:26[own] packs/python/ecosystem.yaml:71[own] packs/python/poetry/
+  M fam/g09:M27  on: pack data: packs/typescript/ecosystem.yaml dependencies.read, packs/python(/poetry,/uv)/ecosystem.yaml || os: pack data (ecosystem.yaml), read by the engine; extensions receive the result (request dependencies now and at base)
+    diff: `python` under tool.poetry.dependencies: pack data reads it (no skip there), new-deps skips it
+    diff: a peer dependency locked in pnpm-lock.yaml: pnpm_lock reads importers' dependencies/devDependencies/optionalDependencies only, so the peer keeps its declared lowest
+    diff: a manager added to the packs (pdm's tool.pdm.dev-dependencies): read by the engine, not by new-deps
+    enf: Give extensions the unit's dependencies at the base too (request field) so new-deps diffs them; delete the key lists from Rust.
+  M fam/g09:M39  on: forge-extensions support Setup::depends_on / forge-model deps || os: forge-extensions support (Call and Setup), delegating to the request
+    diff: same lookup today (with the scope wildcard of is_testcontainers)
+    enf: Call::dependencies/depends_on on the check side too; req fields private.
+  F ERR defect forge-packs/src/load/eco.rs:381 | A dependency source name that does not parse is dropped silently in both places that read it; no issue is ever raised, the source just loses its name and `decla
+  F DR5 smell forge-packs/src/load/eco.rs:375 | Catch-all default FormShape::List for a form entry, which always has a shape (02.42).
+  F DUP smell forge-ecosystems/src/python/mod.rs:202 | pyproject.toml and package.json are consts in forge-ecosystems and literals in forge-extensions; ecosystem manifests have no owner pack code shares.
+  F DR5 smell forge-packs/src/load/eco.rs:362 | one dependency source: name: SourceName::parse(n).ok() drops an invalid name silently (never reported anywhere); shape .unwrap_or(FormShape::List) catch-all for
+  F DUP drift forge-extensions/src/support/mod.rs:288 | whether the unit declares a dependency: decided in 3 places; owner should be forge-extensions support (Call and Setup), delegating to the request.
+  F ERR smell forge-packs/src/load/eco.rs:362 | one dependency source: name: SourceName::parse(n).ok() drops an invalid name silently (never reported anywhere); shape .unwrap_or(FormShape::List) catch-all for
+## dependency names a pyproject declares | no-owner | on= none | os= ?
+  def: the dependency names a pyproject.toml declares
+  impl: forge-extensions/src/supply_chain/new_deps/pypi.rs:106[cop] forge-extensions/src/supply_chain/new_deps/pypi.rs:11[loc]
+  F DUP drift forge-extensions/src/supply_chain/new_deps/pypi.rs:106 | The keys holding a pyproject's dependencies (project.dependencies, optional-dependencies.*, dependency-groups.*, tool.uv.dev-dependencies, Poetry tables, skip p
+## detached download | no-owner | on= none | os= ?
+  def: the hidden command and detached process that download a pinned release
+  impl: forge-launcher/src/lib.rs:246[loc] forge-launcher/src/lib.rs:38[cop]
+  F DOC smell forge-launcher/src/lib.rs:36 | Doc says forge-cli answers BACKGROUND_DOWNLOAD; forge-cli matches its own clap Internal::DownloadForge, the const is only the spawner's words.
+  F DUP drift forge-launcher/src/lib.rs:38 | The launcher spawns `internal download-forge` by string; forge-cli answers it through the clap variant `Internal::DownloadForge` whose kebab-case name is derive
+  F GAP smell forge-launcher/src/lib.rs:244 | 12.33: no test pins the detached download's own process group, `/dev/null` stdio and `/` working directory
+## directories never scanned as project sources | no-owner | on= none | os= ?
+  def: directories left out when scanning project sources (.git, worktrees)
+  impl: forge-app/src/hook/snapshot.rs:20[loc] forge-extensions/src/python/condor.rs:278[loc] forge-model/src/files.rs:15[loc]
+  M fam/g09:M36  on: forge-model files::is_forges_own (NEVER_SOURCES .forge, .git, .claude) || os: forge-model is_forges_own, handed to pack code through the request listing
+    diff: `.claude/hooks/check.py`: never a project source for the engine; condor scans it (only .claude/worktrees excluded)
+    enf: condor builds its excludes from the request listing (which already leaves Forge's own out); delete the literals.
+## docker socket of this machine | ? | on= ? | os= ?
+  def: this machine's Docker socket, as Docker itself defines it, and the sandbox paths it needs
+  impl: forge-ecosystems/src/docker/mod.rs:1[own] forge-ecosystems/src/docker/mod.rs:121[loc] forge-ecosystems/src/docker/mod.rs:132[loc] forge-ecosystems/src/docker/mod.rs:28[own] forge-ecosystems/src/docker/mod.rs:37[own] forge-ecosystems/src/docker/mod.rs:48[own] forge-ecosystems/src/docker/mod.rs:62[loc] forge-ecosystems/src/docker/mod.rs:88[loc] forge-ecosystems/src/docker/socket.rs:1[own] forge-ecosystems/src/docker/socket.rs:21[own] forge-ecosystems/src/docker/socket.rs:29[loc] forge-ecosystems/src/docker/socket.rs:34[loc] forge-ecosystems/src/docker/socket.rs:40[loc]
+  F DOC defect forge-ecosystems/src/docker/mod.rs:121 | Doc: DOCKER_HOST when it names a socket, else the first candidate; code: DOCKER_HOST naming another scheme ends the search with no socket
+  F DEAD smell forge-ecosystems/src/docker/mod.rs:88 | candidates returns each path with its runtime (template-filled for contexts) but both callers discard it; Candidate.runtime is required pack data no decision re
+  F DR4 smell forge-ecosystems/src/docker/socket.rs:34 | socket named by DOCKER_HOST: Option<Option<PathBuf>> carries meaning (unset vs other scheme)
+  F DUP defect forge-ecosystems/src/docker/socket.rs:44 | ~/.docker is derived from ports.var("HOME") instead of Env::home_dir, which requires an absolute HOME
+  F ERR smell forge-ecosystems/src/docker/socket.rs:40 | docker CLI current context: derives ~/.docker from ports.var(HOME) instead of Env::home_dir (accepts relative HOME); unreadable meta.json skipped silently
+## dry run of a setup command | no-owner | on= none | os= ?
+  def: apply or remove showing what they would do without writing
+  impl: 
+## ecosystem code contracts | ? | on= ? | os= ?
+  def: the contracts of an ecosystem's code: form, lock-reader, probe, prepare, write-deps
+  impl: forge-ecosystems/src/python/mod.rs:46[own] forge-ecosystems/src/python/modules.rs:11[own] forge-ecosystems/src/typescript/mod.rs:34[own] forge-sdk/src/ecosystem.rs:1[own] forge-sdk/src/ecosystem.rs:100[own] forge-sdk/src/ecosystem.rs:147[own] forge-sdk/src/ecosystem.rs:166[own] forge-sdk/src/ecosystem.rs:204[own] forge-sdk/src/ecosystem.rs:37[own] forge-sdk/src/ecosystem.rs:54[own] forge-sdk/src/ecosystem.rs:67[own]
+  F DEAD drift forge-sdk/src/ecosystem.rs:100 | ModulesCode.installed and .guess are never called (only .holding is); with them ImportNames, InstalledModules and the ecosystem's import_names (loaded into the 
+## ecosystem declaration | ? | on= ? | os= ?
+  def: an ecosystem.yaml declaration read and merged by rank
+  impl: forge-packs/src/load/eco.rs:120[loc] forge-packs/src/load/eco.rs:129[loc] forge-packs/src/load/eco.rs:190[loc] forge-packs/src/load/eco.rs:199[loc] forge-packs/src/load/eco.rs:205[loc] forge-packs/src/load/eco.rs:225[loc] forge-packs/src/load/eco.rs:24[loc] forge-packs/src/load/eco.rs:244[loc] forge-packs/src/load/eco.rs:306[own] forge-packs/src/load/eco.rs:31[loc] forge-packs/src/load/eco.rs:88[loc] forge-packs/src/load/eco.rs:96[loc] forge-packs/src/model/ecosystem.rs:16[own] forge-packs/src/model/ecosystem.rs:218[own]
+  F ERR smell forge-packs/src/load/eco.rs:129 | names ecosystem files declare: dependency source names that do not parse are dropped silently (SourceName::parse(..).ok())
+  F SIZE smell forge-packs/src/load/eco.rs:244 | ecosystem index compiled: 46 lines
+## engine built-ins registered | no-owner | on= none | os= ?
+  def: the engine functions entered into the registry as built-ins
+  impl: forge-check/src/functions/mod.rs:60[loc] forge-sdk/src/registry.rs:212[loc]
+## engine function call | ? | on= ? | os= ?
+  def: one action request in, one action response out, for engine functions and check extensions
+  impl: forge-check/src/exec/mod.rs:36[own] forge-extensions/src/support/mod.rs:100[own] forge-packs/src/wire/rule.rs:242[own] forge-sdk/src/action.rs:1[own] forge-sdk/src/action.rs:22[own]
+  F GAP smell forge-check/src/exec/mod.rs:34 | 08.56: no test pins one request and one response per call; the JSON schemas 08.56 requires are generated by forge_sdk::action::schemas(), which nothing calls or
+## engine functions and pack checks by name | ? | on= ? | os= ?
+  def: the table of engine functions and check extensions, called by name
+  impl: forge-check/src/exec/mod.rs:38[own] forge-check/src/functions/mod.rs:26[own] forge-check/src/functions/mod.rs:40[loc] forge-check/src/functions/mod.rs:50[loc] forge-check/src/functions/mod.rs:53[own] forge-check/src/functions/mod.rs:65[loc]
+  F DR1 smell forge-check/src/exec/mod.rs:38 | A check reference resolved at load (CodeRef<kind::Check>) is turned back into its name and looked up again at run time. Built-in engine functions and check exte
+## env-example check | ? | on= ? | os= ?
+  def: the env-example-py/-ts extensions: settings fields of a changed file appear in the .env template next to it
+  impl: forge-extensions/src/python/env_example.rs:1[own] forge-extensions/src/python/env_example.rs:10[loc] forge-extensions/src/support/env_template.rs:1[own] forge-extensions/src/support/env_template.rs:48[loc] forge-extensions/src/support/env_template.rs:83[loc] forge-extensions/src/typescript/env_example.rs:1[own] forge-extensions/src/typescript/env_example.rs:8[loc]
+## environment activation | ? | on= ? | os= ?
+  def: an environment's activation: exports and context lines for the agent's shell
+  impl: forge-app/src/hook/decide/mod.rs:107[del] forge-app/src/hook/decide/mod.rs:112[own] forge-app/src/hook/decide/mod.rs:124[loc] forge-app/src/hook/runtime/mod.rs:490[loc] forge-packs/src/model/environment.rs:58[own]
+  F DR4 smell forge-app/src/hook/decide/mod.rs:124 | bool for EnvFile.
+## environment entry as written | ? | on= ? | os= ?
+  def: an ecosystem environment entry as written
+  impl: forge-packs/src/load/eco.rs:402[loc] forge-packs/src/load/eco.rs:418[loc] forge-packs/src/model/ecosystem.rs:152[own] forge-packs/src/model/environment.rs:127[own] forge-packs/src/model/environment.rs:153[own] forge-packs/src/model/environment.rs:163[own] forge-packs/src/model/environment.rs:35[own] forge-packs/src/model/environment.rs:68[loc] forge-packs/src/model/environment.rs:95[own] forge-packs/src/wire/ecosystem.rs:99[own]
+## exit code of an ended process | multi-differ | on= crates/forge-tests/src/run.rs:173 | os= forge_tests::run
+  def: the exit code of an ended process, 128 + signal for a killed one (unix and non-unix forms)
+  impl: forge-tests/src/run.rs:173[own] forge-tests/src/run.rs:179[dea] forge-tests/src/terminal.rs:207[cop]
+  M fam/g10:M3  on: crates/forge-tests/src/run.rs:173 exit_code || os: forge-tests harness (crates/forge-tests/src): run::exit_code, applied to the pty status too
+    diff: process killed by SIGINT: run_command/Running give 130; Terminal::finish gives portable_pty's code (not 128+signal), so Run::exit(130) means different things by how the run was started
+    enf: Terminal::finish converts through run::exit_code; delete the cfg(not(unix)) twin
+  F DUP drift forge-tests/src/terminal.rs:215 | Run.code is 128 + signal for a signal death (run_command, Running); Terminal::finish takes portable_pty's exit_code, which reports a signal death differently, s
+  F DRIFT smell forge-app/src/exit.rs:30 | ADR 0009 says every command ends 0, 1 or 2; the code (per 11.16) also ends 141 when stdout is closed. The ADR is neither amended nor marked superseded.
+## exit of a use case | single | on= crates/forge-app/src/exit.rs:96 | os= forge_app::exit
+  def: how a use case ends: an exit code and text, or an error
+  impl: forge-app/src/exit.rs:1[own] forge-app/src/exit.rs:105[loc] forge-app/src/exit.rs:24[loc] forge-app/src/exit.rs:96[own] forge-check/src/policy.rs:175[loc] forge-cli/src/internal.rs:18[loc] forge-cli/src/main.rs:158[loc] forge-cli/src/main.rs:175[loc]
+  M fam/g09:M62  on: forge-app Exit::code / AppError::exit || os: forge-app exit.rs
+    diff: `forge internal download-forge` failing: exits 1 though its doc says 2 when it could not answer
+    diff: help on a missing subcommand: literal 2 (equals Exit::CouldNotRun today)
+    enf: forge-cli returns Exit values only (u8 built in one place); AppError carries whether it is told.
+  F DOC smell forge-app/src/activate.rs:124 | lib.rs: a use case returns Exit/AppError and prints only through port::Out; activate writes std::io::stdout directly and returns u8, exec returns raw 126/127; t
+  F LIT smell forge-cli/src/main.rs:163 | Bare exit code 2 where Exit::CouldNotRun owns it; other bare 0 returns in command().
+  F DUP smell forge-cli/src/main.rs:178 | StdoutClosed -> exit mapping repeated before AppError::exit(), to skip telling.
+  F DR7 drift forge-app/src/exit.rs:96 | AppError::Other(String) is a catch-all, the anyhow pattern inside a library crate. It has 16 constructions that stringify typed HttpError, DownloadError, TypesE
+  F DR8 smell forge-cli/src/main.rs:158 | exit and text of a clap error: literal exit 2 instead of Exit::CouldNotRun; strips 'error: ' from clap's prose
+## extensions shared support | ? | on= ? | os= ?
+  def: what the extensions share: a call's view of its request, their failures and how they become responses
+  impl: forge-extensions/src/lib.rs:1[own] forge-extensions/src/support/mod.rs:1[own]
+  F NAME smell forge-extensions/src/support/mod.rs:1 | forge-extensions support/ is a util-style module tree: mod.rs holds the request views (Call, Setup), the crate error ExtError and its rendering; text.rs is "sma
+  F DOC smell forge-extensions/src/support/mod.rs:6 | The support module says an extension reads only views of the unit and base copies, never outside; npm_registries opens a FileView of the repository root.
+## facts of a registry document | single | on= crates/forge-packs/src/model/ecosystem.rs:182 | os= forge_packs::model::ecosystem
+  def: the facts a PyPI project or npm package document gives (release times, publishing evidence)
+  impl: forge-extensions/src/supply_chain/new_deps/npm.rs:104[loc] forge-extensions/src/supply_chain/new_deps/npm.rs:157[loc] forge-extensions/src/supply_chain/new_deps/npm.rs:98[loc] forge-extensions/src/supply_chain/new_deps/pypi.rs:134[loc] forge-extensions/src/supply_chain/new_deps/pypi.rs:139[loc] forge-extensions/src/supply_chain/new_deps/pypi.rs:187[loc] forge-packs/src/model/ecosystem.rs:182[own]
+## failure met through the SDK | ? | on= ? | os= ?
+  def: the failures pack code meets through the SDK
+  impl: forge-extensions/src/support/mod.rs:39[own] forge-sdk/src/error.rs:1[own] forge-sdk/src/error.rs:22[own]
+  F DR16 smell forge-app/src/wiring.rs:60 | forge-app has 34 signatures `Result<_, String>` (grep 'Result<[^;{]*, String>' crates/forge-app/src): failures with no thiserror type, which DR7 and DR16 forbid
+  F DR16 smell forge-check/src/base_tree.rs:149 | forge-check has 34 signatures `Result<_, String>` (grep 'Result<[^;{]*, String>' crates/forge-check/src): failures with no thiserror type, which DR7 and DR16 fo
+  F DR16 smell forge-packs/src/catalog.rs:133 | forge-packs has 21 signatures `Result<_, String>` (grep 'Result<[^;{]*, String>' crates/forge-packs/src): failures with no thiserror type, which DR7 and DR16 fo
+  F DR16 smell forge-services/src/types/config.rs:48 | forge-services has 8 signatures `Result<_, String>` (grep 'Result<[^;{]*, String>' crates/forge-services/src): failures with no thiserror type, which DR7 and DR
+  F DR16 smell forge-apply/src/desired/mod.rs:74 | forge-apply has 6 signatures `Result<_, String>` (grep 'Result<[^;{]*, String>' crates/forge-apply/src): failures with no thiserror type, which DR7 and DR16 for
+  F DR16 smell forge-tools/src/ops.rs:160 | forge-tools has 4 signatures `Result<_, String>` (grep 'Result<[^;{]*, String>' crates/forge-tools/src): failures with no thiserror type, which DR7 and DR16 for
+  F DR16 smell forge-core/src/keypath.rs:73 | forge-core has 3 signatures `Result<_, String>` (grep 'Result<[^;{]*, String>' crates/forge-core/src): failures with no thiserror type, which DR7 and DR16 forbi
+  F DR16 smell forge-sdk/src/types.rs:438 | forge-sdk has 3 signatures `Result<_, String>` (grep 'Result<[^;{]*, String>' crates/forge-sdk/src): failures with no thiserror type, which DR7 and DR16 forbid 
+  F DR16 smell forge-extensions/src/python/import_linter.rs:145 | forge-extensions has 2 signatures `Result<_, String>` (grep 'Result<[^;{]*, String>' crates/forge-extensions/src): failures with no thiserror type, which DR7 an
+  F DR16 smell forge-capabilities/src/triggers.rs:47 | forge-capabilities has 1 signatures `Result<_, String>` (grep 'Result<[^;{]*, String>' crates/forge-capabilities/src): failures with no thiserror type, which DR
+## failure of a function or extension | single | on= crates/forge-extensions/src/support/mod.rs:36 | os= forge_extensions::support
+  def: an engine function's or extension's failure turned into a forge-failure response
+  impl: forge-check/src/functions/mod.rs:144[loc] forge-extensions/src/support/mod.rs:36[own] forge-extensions/src/support/mod.rs:43[own] forge-extensions/src/support/mod.rs:46[own] forge-extensions/src/support/mod.rs:72[loc] forge-sdk/src/action.rs:554[loc]
+  M fam/g09:M5  on: forge-sdk ActionResponse::failure || os: forge-sdk ActionResponse::failure
+    diff: attribution: ActionResponse::failure -> Attribution::ByFile; functions::failed -> Attribution::SelfAttributed (no candidate either way, so no visible difference today)
+    diff: ExtError::into_response maps a skipped tool to ran + note while engine functions (locks.rs:88) map ToolAnswer::Skipped to ActionResponse::skipped
+    enf: Delete functions::failed; one attribution in ActionResponse::failure.
+  F DUP smell forge-check/src/functions/mod.rs:144 | ActionResponse::failure exists; this copy differs only in attribution.
+  F DUP smell forge-sdk/src/action.rs:554 | Engine functions build their own forge-failure response instead of ActionResponse::failure, with another attribution.
+  F GAP smell forge-check/src/functions/mod.rs:143 | 08.60: no behaviour test makes an engine function or extension fail (skip, forge-failure, panic caught at code.rs:61); s08_33 covers shell actions only
+## file of a dotted Python module | no-owner | on= none | os= ?
+  def: the project file(s) of a dotted Python module name
+  impl: forge-ecosystems/src/python/reach.rs:131[loc] forge-ecosystems/src/python/reach.rs:148[loc] forge-extensions/src/python/drf_permissions.rs:137[loc] forge-extensions/src/python/drf_permissions.rs:155[loc] forge-extensions/src/python/import_linter.rs:236[loc]
+  M fam/g09:M28  on: forge-ecosystems python reach::project_files/resolve; forge-extensions resolves again twice || os: forge-ecosystems python module resolution exposed through the SDK
+    diff: `from config.base import *` with files config/base.py and appconfig/base.py: drf imported() follows both (ends_with without a path boundary); import_linter requires `/config/base.py` or exact; reach resolves from the roots only
+    diff: several matches: import_linter keeps the shortest path; drf keeps all
+    diff: reach checks the filesystem (is_dir/is_file); extensions match the listing
+    enf: One resolver in forge-ecosystems registered as code and reachable through Ports; delete the extension copies.
+  F DUP defect forge-ecosystems/src/python/reach.rs:131 | Two resolutions of a Python module (relative by dots, absolute) to project files: roots + package dirs here, suffix match over the file list in forge-extensions
+  F DUP defect forge-extensions/src/python/drf_permissions.rs:137 | Python module → file resolution in three places (drf_permissions module_files/imported, import_linter module_file, forge-ecosystems reach resolve) with differen
+## file unwritable at a path | ? | on= crates/forge-core/src/fs.rs:11 | os= forge_core::fs
+  def: error variant/type (G9): 'cannot write {path}: {source}' copy of forge_core::fs::WriteError;
+  impl: forge-capabilities/src/error.rs:86[cop] forge-core/src/fs.rs:11[own] forge-core/src/world/http.rs:51[cop] forge-extensions/src/support/mod.rs:62[cop] forge-launcher/src/download.rs:131[loc] forge-launcher/src/download.rs:57[cop]
+  F DUP drift forge-core/src/fs.rs:11 | forge-core owns WriteError 'cannot write {path}: {source}', but StoreError::Write, HttpError::Write and DownloadError::Io redeclare it word for word and ExtErro
+## files a reader writes for a run | ? | on= crates/forge-tools/src/sdk.rs:169 | os= forge_tools::sdk
+  def: the files a tool reader writes before its run
+  impl: forge-tools/src/sdk.rs:169[cop]
+  F DUP defect forge-tools/src/sdk.rs:169 | Copy of forge-check write_files; `writes.from: blocks` is refused here and written there.
+## forge commands the agent may run | single | on= none | os= ?
+  def: the forge subcommands the agent's Bash may run, and whether a given one is among them
+  impl: forge-app/src/check.rs:53[loc] forge-app/src/check.rs:56[loc] forge-app/src/exit.rs:90[own] forge-capabilities/src/deliver.rs:17[loc] forge-capabilities/src/session.rs:174[loc]
+  M fam/g07:M34  on: none (forge-app AGENT_COMMANDS, forge-capabilities USE, clap) || os: forge-cli clap table (one command table carrying 'agent may run'); forge-capabilities reads USE from it
+    diff: renaming `use` in clap: on-demand lines and load counting still say `use`; AGENT_COMMANDS allows the old word
+    enf: One const table of subcommands with an agent flag in forge-core (or forge-cli exported down); CI pattern on '"use"' literals.
+  F DR3 smell forge-app/src/check.rs:64 | The statusline exception is an inline string comparison on the raw first word, beside the AGENT_COMMANDS list that holds every other exception.
+  F VIS smell forge-app/src/check.rs:56 | agent_may_run, Target::level/settings, claude_dir, PROJECT_FILE, PERSONAL_FILE, Exit::no_when are pub but used only inside forge-app.
+## forge internal entry | ? | on= ? | os= ?
+  def: `forge internal <function>`: a function or extension run on the request JSON from stdin, answer on stdout
+  impl: forge-cli/src/cli.rs:240[own] forge-cli/src/internal.rs:1[own] forge-cli/src/internal.rs:18[glu] forge-cli/src/main.rs:263[loc]
+  F DOC smell forge-cli/src/internal.rs:17 | Doc says exit 2 when it could not answer; download-forge returns 1 on failure; literal exit codes instead of Exit.
+  F ERR smell forge-cli/src/internal.rs:32 | A failed write of the response to stdout is ignored and the entry exits 0.
+  F ERR smell forge-cli/src/main.rs:269 | A stdin read error is the same None as 'stdin is a terminal'; callers then unwrap_or_default to empty input.
+  F ERR smell forge-cli/src/internal.rs:18 | run of an internal entry: doc 'exit 2 when it could not answer' but download error exits 1; write_all error ignored; literal 0/2 exits
+  F LIT smell forge-cli/src/internal.rs:18 | run of an internal entry: doc 'exit 2 when it could not answer' but download error exits 1; write_all error ignored; literal 0/2 exits
+## framework names in pack code | no-owner | on= none | os= ?
+  def: framework names written in pack code
+  impl: forge-extensions/src/python/drf_permissions.rs:268[loc] forge-extensions/src/python/public_api.rs:184[loc] forge-extensions/src/python/public_api.rs:193[loc] forge-extensions/src/typescript/public_api.rs:209[loc] forge-extensions/src/typescript/snapshot_stale.rs:36[loc]
+  F LIT smell forge-extensions/src/python/drf_permissions.rs:268 | DRF view base names, deprecation decorator and warn names, build directory names and snapshot path names are inline regex/literal tables rather than the pack's 
+## how an ecosystem installs packages | single | on= crates/forge-packs/src/model/environment.rs:84 | os= forge_packs::model::environment
+  def: how an ecosystem installs packages and what installs a rule test project's
+  impl: forge-packs/src/model/environment.rs:84[own] forge-sdk/src/ecosystem.rs:58[dea]
+  F GAP defect npm/claude-forge/bin/claude-forge.js:31 | Spec 12.19: the npm and PyPI installs write the install marker (`npm`, `pypi`) the first time their binary runs without one. Nothing writes it: the npm launcher
+  F GAP defect forge-app/src/self_update.rs:63 | 12.19: no code writes the `npm`/`pypi` install marker, so `forge self update` on an npm or PyPI install finds no marker and answers as for a source build
+## identifier at an offset | no-owner | on= none | os= ?
+  def: the identifier at or after an offset, by identifier characters
+  impl: forge-ecosystems/src/lsp.rs:259[loc] forge-ecosystems/src/lsp.rs:264[loc] forge-ecosystems/src/lsp.rs:269[loc] forge-ecosystems/src/lsp.rs:282[loc] forge-ecosystems/src/lsp.rs:294[loc] forge-ecosystems/src/python/types.rs:436[loc] forge-ecosystems/src/python/types.rs:459[loc] forge-ecosystems/src/typescript/tsscan/names.rs:25[loc] forge-extensions/src/docs/mentions.rs:259[loc] forge-extensions/src/support/text.rs:6[loc]
+  M fam/g09:M19 ref on: forge-ecosystems lsp is_word_start/is_word (ASCII, `$` by flag); others decide their own || os: forge-sdk text helpers taking the language's identifier rule (Unicode XID for Python, `$` for JS/TS) as data
+    diff: Python `class Café`: word_at (ASCII) names it `Caf`, last_name (Unicode) accepts `café.x`; a where `name: Café` never holds
+    diff: `$x` in a TypeScript type alias head: type_heads passes dollar=false so `$x` is not a name, though TS identifiers take `$`
+    diff: extensions' is_word admits `$` for Python text too
+    enf: One identifier module with a per-language rule; CI check forbidding is_ascii_alphanumeric()||'_' identifier tests outside it.
+  F DUP defect forge-ecosystems/src/lsp.rs:264 | ASCII identifiers in lsp.rs (used for Python too: DOLLAR=false), Unicode in python last_name; the two disagree for non-ASCII Python names
+## install method of this Forge | multi-differ | on= crates/forge-app/src/self_update.rs:60 | os= forge_app::self_update
+  def: how this Forge was installed, read from its marker
+  impl: forge-app/src/self_update.rs:14[cop] forge-app/src/self_update.rs:21[own] forge-app/src/self_update.rs:28[loc] forge-app/src/self_update.rs:56[loc] packs/python/commands/pipx.yaml:1[loc] packs/python/uv/tools/uv.yaml:39[loc]
+  M fam/g11:M150  on: crates/forge-app/src/self_update.rs:60 || os: forge-app self_update (Forge's own distribution, not pack knowledge) - acceptable owner; only the literal tool names collide with INV4 wording
+    diff: no behaviour difference; the hint names uv and pipx (tools also modelled by packs)
+    enf: Exempt by a documented INV4 carve-out for Forge's own distribution, or move hints into the launcher's release metadata
+  F INV4 smell forge-app/src/self_update.rs:60 | forge-app names uv and pipx (a command model of this batch) and PyPI in its self-update text
+  F ERR smell forge-app/src/self_update.rs:28 | Unreadable install.toml becomes 'built from source'; an unreadable forge.lock is treated as unpinned by --upgrade.
+## interpreter of an environment | no-owner | on= none | os= ?
+  def: the Python interpreter inside an environment's directory
+  impl: forge-ecosystems/src/python/environment.rs:118[loc] forge-ecosystems/src/python/probe.rs:53[loc] forge-ecosystems/src/python/reach.rs:266[loc]
+  M fam/g09:M23  on: forge-ecosystems python probe::interpreter || os: forge-ecosystems probe::interpreter (probed `interpreter` value)
+    diff: venv with bin/python3 and no bin/python: probe finds the interpreter, check_isolated returns Ok without checking (copy reported isolated)
+    diff: Windows venv (Scripts/python.exe): only the probe finds it
+    enf: check_isolated takes the probed interpreter from its input; delete the literal.
+  F DUP defect forge-ecosystems/src/python/environment.rs:118 | check_isolated looks for bin/python only and silently skips the check when absent; the probe accepts bin/python3 and Scripts/python.exe
+## items of a display | no-owner | on= none | os= ?
+  def: the items of a list, tuple or set display
+  impl: forge-extensions/src/python/drf_permissions.rs:216[loc] forge-extensions/src/support/pyast.rs:253[loc] forge-extensions/src/support/pyast.rs:264[loc]
+## last name of an expression | ? | on= ? | os= ?
+  def: the last name of a dotted expression
+  impl: forge-ecosystems/src/lsp.rs:294[own] forge-ecosystems/src/python/types.rs:436[own] forge-ecosystems/src/typescript/tsscan/members.rs:35[loc] forge-extensions/src/python/public_api.rs:135[loc] forge-extensions/src/support/pyast.rs:130[loc] forge-extensions/src/support/pyast.rs:142[loc]
+## launcher's choice when the pin is not cached | ? | on= crates/forge-launcher/src/command.rs:27 | os= forge_launcher::command
+  def: what a command does when the pinned release is not in the cache
+  impl: forge-launcher/src/command.rs:27[own] forge-launcher/src/command.rs:50[loc] forge-launcher/src/command.rs:7[cop] forge-launcher/src/lib.rs:186[loc]
+## level a command works on | ? | on= ? | os= ?
+  def: finding the level a command works on and loading what every use case reads
+  impl: forge-app/src/check.rs:149[loc] forge-app/src/project.rs:1[own] forge-cli/src/cli.rs:276[own]
+  F DR4 smell forge-cli/src/cli.rs:87 | Two bools for one three-way choice, rebuilt for explain; KindJob/Planned.on_branch is a bool for which change a job judges.
+  F ERR smell forge-app/src/exec.rs:77 | forge exec and the environment look drop a project load failure (a pack or forge.yaml that does not load) with .ok(). exec then silently runs the PATH binary, a
+## library entry | single | on= crates/forge-packs/src/model/ecosystem.rs:171 | os= forge_packs::model::ecosystem
+  def: a library pack entry
+  impl: forge-packs/src/load/eco.rs:431[loc] forge-packs/src/model/ecosystem.rs:171[own]
+## limits of a part of Forge | no-owner | on= none | os= ?
+  def: behaviour numbers a crate keeps as module constants (download, extension, hook-session/apply/pack)
+  impl: forge-app/src/apply/mod.rs:24[loc] forge-app/src/environments.rs:29[loc] forge-app/src/hook/runtime/mod.rs:52[loc] forge-app/src/hook/runtime/mod.rs:54[loc] forge-app/src/hook/runtime/mod.rs:58[loc] forge-app/src/host/hooks.rs:84[loc] forge-app/src/pack/install.rs:21[loc] forge-app/src/pack/judge.rs:31[loc] forge-app/src/pack/rules.rs:18[loc] forge-app/src/self_update.rs:16[loc] forge-extensions/src/docker/nonroot.rs:19[loc] forge-extensions/src/docs/mentions.rs:26[loc] forge-extensions/src/docs/mentions.rs:29[loc] forge-extensions/src/openapi/specs.rs:32[loc] forge-extensions/src/supply_chain/new_deps/mod.rs:34[loc] forge-extensions/src/typescript/snapshot_stale.rs:19[loc] forge-launcher/src/download.rs:18[loc]
+  F DR13 smell forge-app/src/apply/mod.rs:24 | forge-app keeps 10 behaviour numbers (timeouts, waits, limits, counts) as module constants outside the policy types DR13 names (RunPolicy, PhaseTraits, Budgets,
+  F DR13 smell forge-extensions/src/docker/nonroot.rs:19 | forge-extensions keeps 6 behaviour numbers as module constants outside the policy types DR13 names (RunPolicy, PhaseTraits, Budgets, Supervision).
+  F DR13 smell forge-launcher/src/download.rs:18 | forge-launcher keeps 1 behaviour numbers as module constants outside the policy types DR13 names (RunPolicy, PhaseTraits, Budgets, Supervision).
+## lines joined with a trailing newline | no-owner | on= none | os= ?
+  def: lines joined, ending with a newline
+  impl: forge-apply/src/edit/block.rs:61[loc] forge-apply/src/setup/edit.rs:130[loc] forge-apply/src/setup/edit.rs:80[loc]
+  M fam/g09:M59  on: none (forge-apply locals) || os: forge-core text helper
+    diff: same answer
+    enf: One helper.
+  F DUP drift forge-apply/src/edit/block.rs:61 | lines joined with a trailing newline: decided in 3 places; owner should be forge-core text helper.
+## linked grammars | ? | on= ? | os= ?
+  def: the language grammars this build links, by name
+  impl: forge-check/src/exec/astgrep.rs:19[loc] forge-check/src/exec/astgrep.rs:22[loc] forge-check/src/exec/astgrep.rs:43[own] forge-check/src/exec/astgrep.rs:46[loc] forge-sdk/src/registry.rs:285[own]
+  F INV4 smell forge-check/src/exec/astgrep.rs:19 | Language names in an engine crate.
+## loader inventory | single | on= crates/forge-sdk/src/registry.rs:294 | os= forge_sdk::registry
+  def: what the registry tells the pack loader: registered code, built-ins, grammars, data schemas, rule check
+  impl: forge-app/src/context.rs:34[loc] forge-sdk/src/registry.rs:294[own] forge-sdk/src/registry.rs:302[loc] forge-sdk/src/registry.rs:306[loc] forge-sdk/src/registry.rs:310[loc] forge-sdk/src/registry.rs:314[loc] forge-sdk/src/registry.rs:318[loc]
+## lock files of a package manager | multi-differ | on= none | os= ?
+  def: the lock files of a package manager (engine data locks and ecosystem locks)
+  impl: forge-check/src/functions/locks.rs:182[loc] forge-packs/src/load/eco.rs:393[loc] forge-packs/src/model/data.rs:22[loc] forge-packs/src/model/ecosystem.rs:139[loc] forge-packs/src/wire/ecosystem.rs:90[own] forge-sdk/src/ecosystem.rs:51[own] packs/code/roles/lockfiles.yaml:0[loc] packs/code/roles/lockfiles.yaml:1[loc] packs/python/uv/data/locks.yaml:0[loc] packs/python/uv/data/locks.yaml:8[loc] packs/python/uv/tools/uv.yaml:72[loc] packs/safety/policies/lockfile-bash-write.yaml:1[loc] packs/safety/policies/lockfile-hand-edit.yaml:4[loc] packs/supply-chain/pack.yaml:3[loc] packs/supply-chain/rules/vuln-audit.yaml:2[loc] packs/typescript/bun/data/locks.yaml:0[loc] packs/typescript/bun/data/locks.yaml:11[loc] packs/typescript/bun/ecosystem.yaml:6[loc] packs/typescript/bun/tools/bun.yaml:74[loc] packs/typescript/npm/data/locks.yaml:0[loc] packs/typescript/npm/data/locks.yaml:12[loc] packs/type
+  M fam/g08:M30  on: none (engine data locks and ecosystem locks[].lock) || os: forge-packs ecosystem model (one declaration in pack data)
+    diff: both say uv.lock for uv today; a pack changing one (e.g. adding pylock.toml) leaves lock-sync and lock readers disagreeing
+    enf: Pack data: one source; load derives the other or checks equality as a load issue
+  M fam/g09:M49  on: none: engine data locks.<manager>.files and ecosystem locks[].lock || os: pack data ecosystem locks[] (one list), the engine data derived from it
+    diff: both say uv.lock today; a lock renamed in one file is read by lock-sync/lock-updated or by the lock readers, not both
+    enf: Delete the locks engine data; lock-sync reads the ecosystem index.
+  M fam/g11:M1  on: none (data locks.<pm> for lock-updated text; ecosystem.yaml locks for readers; tool `lock` op for lock-sync; environment-setup globs) || os: the manager's ecosystem.yaml `locks` entry (forge-packs Catalog) carrying files, rank and the op that writes it; data locks.<pm> and the agent text de
+    diff: stale bun.lock: agent is told `bun install --lockfile-only` (data, scripts run) while lock-sync relocks with `--ignore-scripts` (tool op)
+    diff: repo holding both bun.lock and package-lock.json: lock-updated ranks npm 2 before bun 4 while the dependency readers rank bun 10 before npm 40, so the lock said to the agent and the lock read for dependencies differ
+    diff: npm-shrinkwrap.json is a lock in npm/setups/environment but not in data locks.npm files nor lockfile-lint read.names
+    enf: Derive data locks.<pm> (command text, files) from ecosystem `locks` plus the tool's `lock` op at load; forge-packs validation refuses a locks data file; one rank order
+  M fam/g11:M27  on: none (role lockfiles has 6; policies 19 and 7-fold regex; vuln-audit 11) || os: packs/code/roles/lockfiles.yaml as the one list (each ecosystem's locks contributing via part_of), policies matching @lockfiles
+    diff: a rule using @lockfiles treats Pipfile.lock or pdm.lock as source (role has 6 names, hand-edit policy 19)
+    enf: Role built from ecosystem `locks` entries (engine: role from ecosystem locks) or part_of per pack; Bash policy matches files: [@lockfiles]
+  M fam/g11:M28  on: none || os: packs/typescript/npm/ecosystem.yaml locks (package-lock.json, npm-shrinkwrap.json)
+    diff: project locked with npm-shrinkwrap.json: a change to it is not a type-environment change (js-type-environment lacks it) and lockfile-lint reads no lock (read.names package-lock.json only), while js-packaging-files and the env setup count it
+    enf: Roles reference @lockfiles / ecosystem locks
+  F DUP drift packs/typescript/bun/data/locks.yaml:11 | The lock command told to the agent lacks --ignore-scripts, while the tool's lock op and the lock-sync description both use it.
+  F DUP smell packs/typescript/npm/data/locks.yaml:1 | The 6-line schema comment of the locks data is pasted in each package manager's file.
+  F DUP drift packs/typescript/yarn/data/locks.yaml:8 | One manager's lock file is declared in four places: data locks.<manager> (files, default, command, rank), ecosystem.yaml locks (lock, rank, reader), the environ
+  F DUP drift packs/typescript/pnpm/data/locks.yaml:1 | The header names readers that are gone ('forge_lock <tool>', 'forge_lock alone', §6.4/§10.5) and an override file '.forge/builtins/lock.yaml'. The engine reads 
+  F DUP drift packs/typescript/roles/js-type-environment.yaml:2 | npm-shrinkwrap.json is a lock in js-packaging-files and in npm's environment setup, but not in js-type-environment or in lockfile-lint's read.names.
+  F DUP drift forge-packs/src/model/data.rs:22 | Lock file names live in two models fed by two pack files: engine data `locks.<manager>.files/default` (lock-sync, lock-updated) and ecosystem `locks[].lock` (lo
+  F DR7 smell forge-sdk/src/ecosystem.rs:51 | The sdk failure types Unreadable(String) and Unwritable(String) receive stringified typed parser errors (JsoncError, YamlError, TomlError, serde).
+  F DRIFT defect packs/typescript/eslint/rules/ts-version.yaml:7 | ts-version re-runs when a lock changes, and names the locks itself: pnpm-lock.yaml, package-lock.json, yarn.lock and bun.lock. npm-shrinkwrap.json (first in npm
+  F DOC  packs/python/uv/data/locks.yaml:1 | DOC (smell, other): packs/python/uv/data/locks.yaml:1 and packs/supply-chain/data/new-deps.yaml:1 cite `forge_lock`/`forge_new_deps` and '§6.4, §10.5', names an
+  F DOC drift packs/typescript/bun/data/locks.yaml:11 | The lock command told to the agent lacks --ignore-scripts, while the tool's lock op and the lock-sync description both use it.
+  F DOC drift packs/typescript/pnpm/data/locks.yaml:1 | The header names readers that are gone ('forge_lock <tool>', 'forge_lock alone', §6.4/§10.5) and an override file '.forge/builtins/lock.yaml'. The engine reads 
+  F DUP drift packs/typescript/bun/data/locks.yaml:12 | Two rank orders of the same JS locks: data locks ranks pnpm 1, npm 2, yarn 3, bun 4 (lock-updated); ecosystem locks rank bun 10, pnpm 20, yarn 30, npm 40 (depen
+## locked versions of a lock | ? | on= ? | os= ?
+  def: the resolved versions a lock file lists, per lock format
+  impl: forge-ecosystems/src/python/mod.rs:171[loc] forge-ecosystems/src/python/mod.rs:188[loc] forge-ecosystems/src/typescript/mod.rs:107[loc] forge-ecosystems/src/typescript/mod.rs:134[loc] forge-ecosystems/src/typescript/mod.rs:163[loc] forge-ecosystems/src/typescript/mod.rs:86[loc] forge-ecosystems/src/typescript/mod.rs:91[loc] forge-model/src/ports.rs:247[own] forge-sdk/src/ecosystem.rs:41[own]
+  F ERR defect forge-ecosystems/src/typescript/mod.rs:95 | Nested resolutions are skipped only under unscoped parents
+## lookup of a dependency on its registry | ? | on= ? | os= ?
+  def: a new dependency looked up on its registry (PyPI or npm) and what it says
+  impl: forge-extensions/src/supply_chain/new_deps/mod.rs:111[loc] forge-extensions/src/supply_chain/new_deps/mod.rs:34[loc] forge-extensions/src/supply_chain/new_deps/mod.rs:62[loc] forge-extensions/src/supply_chain/new_deps/mod.rs:79[loc] forge-extensions/src/supply_chain/new_deps/mod.rs:87[loc] forge-extensions/src/supply_chain/new_deps/mod.rs:98[loc] forge-extensions/src/supply_chain/new_deps/npm.rs:1[own] forge-extensions/src/supply_chain/new_deps/npm.rs:131[loc] forge-extensions/src/supply_chain/new_deps/pypi.rs:1[own] forge-extensions/src/supply_chain/new_deps/pypi.rs:163[loc]
+  F DUP defect forge-extensions/src/supply_chain/new_deps/npm.rs:144 | The dependency's line is the first line containing `"name"` anywhere; the engine's locate requires `"name"\s*:`.
+## lowest version of a Poetry/Pipenv constraint | no-owner | on= none | os= ?
+  def: the lowest version a Poetry or Pipenv constraint (string or table) allows
+  impl: forge-ecosystems/src/python/mod.rs:150[loc] forge-ecosystems/src/python/mod.rs:161[loc] forge-ecosystems/src/python/requirements.rs:67[loc]
+  M fam/g09:M25  on: forge-ecosystems python table_constraint || os: forge-ecosystems python table_constraint + poetry_lowest
+    diff: table_spec(v) == table_constraint(v).map_or(Unknown, poetry_lowest) for every shape (string, table version, list first)
+    enf: Delete table_spec.
+  F DUP drift forge-ecosystems/src/python/mod.rs:161 | table_spec re-walks the same shapes (string, table version, list first) as table_constraint; it equals table_constraint(spec).map_or(Unknown, poetry_lowest)
+## manifests reader of the engine | no-owner | on= none | os= ?
+  def: the engine functions' reader of manifests
+  impl: forge-check/src/functions/mod.rs:44[loc] forge-check/src/manifest.rs:23[loc]
+## matches of an ast-grep rule | single | on= crates/forge-sdk/src/types.rs:98 | os= forge_sdk::types
+  def: the matches of an ast-grep rule in a source
+  impl: forge-check/src/exec/astgrep.rs:68[loc] forge-sdk/src/types.rs:98[own]
+## meaning carried by booleans and parallel options | no-owner | on= none | os= ?
+  def: a meaning carried by bool flags or parallel Options instead of a type
+  impl: forge-extensions/src/docker/compose/services.rs:115[loc] forge-extensions/src/docker/compose/setup.rs:35[loc] forge-extensions/src/support/pyast.rs:98[loc] forge-extensions/src/typescript/test_runners/mod.rs:64[loc] forge-extensions/src/typescript/test_runners/mod.rs:77[loc]
+  F DR4 smell forge-extensions/src/docker/compose/services.rs:115 | by_line: bool, Assign.aug: bool, Runner.create: bool carry modes; Modules.extras/package are two Options both settable (modules then added both as extras and as
+## milliseconds of a duration | no-owner | on= none | os= ?
+  def: a duration in milliseconds
+  impl: forge-app/src/pack/rules.rs:123[loc] forge-services/src/lifecycle.rs:119[loc]
+  M fam/g09:M56  on: forge-services lifecycle::millis (local) || os: forge-core (one saturating conversion)
+    diff: same saturating u64 conversion
+    enf: One forge-core helper.
+  F DUP drift forge-services/src/lifecycle.rs:119 | milliseconds of a duration: decided in 2 places; owner should be forge-core (one saturating conversion).
+## module dependency direction | no-owner | on= none | os= ?
+  def: Which modules of a crate may use which (no cycles inside a crate).
+  impl: forge-check/src/exec/action/tool.rs:41[loc] forge-check/src/exec/pattern.rs:151[loc] forge-check/src/exec/records.rs:13[loc] forge-check/src/exec/shell.rs:15[loc] forge-cli/src/terminal.rs:97[loc] forge-cli/src/tour.rs:19[loc] forge-ecosystems/src/typescript/tsserver.rs:13[loc] forge-ecosystems/src/typescript/types.rs:19[loc] forge-sdk/src/action.rs:18[loc] forge-sdk/src/ecosystem.rs:217[loc] forge-sdk/src/lsp.rs:14[loc] forge-sdk/src/ports.rs:11[loc] forge-sdk/src/registry.rs:18[loc] forge-sdk/src/tools.rs:12[loc] forge-sdk/src/types.rs:326[loc] forge-tools/src/launch.rs:66[loc] forge-tools/src/ops.rs:366[loc] forge-tools/src/provided.rs:13[loc] forge-tools/src/provided.rs:61[loc] forge-tools/src/resolve.rs:553[loc] forge-tools/src/served.rs:14[loc]
+  F DR2 smell forge-check/src/exec/action/tool.rs:41 | Sibling modules of forge-check::exec depend on each other in a cycle: {action, shell}; two-way pairs: action<->shell. Neither module owns the shared concept alo
+  F DR2 smell forge-check/src/exec/pattern.rs:151 | Sibling modules of forge-check::exec depend on each other in a cycle: {pattern, records}; two-way pairs: pattern<->records. Neither module owns the shared conce
+  F DR2 smell forge-cli/src/terminal.rs:97 | Sibling modules of forge-cli::(root) depend on each other in a cycle: {terminal, tour}; two-way pairs: terminal<->tour. Neither module owns the shared concept a
+  F DR2 smell forge-ecosystems/src/typescript/tsserver.rs:13 | Sibling modules of forge-ecosystems::typescript depend on each other in a cycle: {tsserver, types}; two-way pairs: tsserver<->types. Neither module owns the sha
+  F DR2 smell forge-sdk/src/action.rs:18 | Sibling modules of forge-sdk::(root) depend on each other in a cycle: {action, ports, tools}. Neither module owns the shared concept alone, so the direction of 
+  F DR2 smell forge-sdk/src/lsp.rs:14 | Sibling modules of forge-sdk::(root) depend on each other in a cycle: {lsp, types}; two-way pairs: lsp<->types. Neither module owns the shared concept alone, so
+  F DR2 smell forge-sdk/src/ecosystem.rs:217 | Sibling modules of forge-sdk::(root) depend on each other in a cycle: {ecosystem, registry}; two-way pairs: ecosystem<->registry. Neither module owns the shared
+  F DR2 smell forge-tools/src/launch.rs:66 | Sibling modules of forge-tools::(root) depend on each other in a cycle: {launch, ops, provided, resolve, served}; two-way pairs: launch<->provided, ops<->served
+## module path separator | no-owner | on= none | os= ?
+  def: the separator of a module path in a language
+  impl: forge-ecosystems/src/python/types.rs:56[loc] forge-ecosystems/src/typescript/types.rs:148[loc]
+## module path without its extension | no-owner | on= none | os= ?
+  def: a module path or specifier with its source extension stripped
+  impl: forge-ecosystems/src/typescript/types.rs:292[loc] forge-extensions/src/docs/mentions.rs:49[loc] forge-extensions/src/typescript/public_api.rs:131[loc] forge-extensions/src/typescript/public_api.rs:207[loc] forge-extensions/src/typescript/public_api.rs:21[loc] forge-extensions/src/typescript/snapshot_stale.rs:102[loc]
+  M fam/g09:M30  on: none: four strippers with four extension sets || os: forge-ecosystems typescript module resolution, extension list from the pack's languages.files data
+    diff: `export * from "./impl.ts"`: Js::resolve tries impl.ts.ts and impl.ts/index.ts, finds nothing, so a removed export of impl.ts is not reported; snapshot_stale::stem gives `impl`
+    diff: a `.cjs` source: without_ext strips it, public_api's SOURCE never proposes it
+    enf: One resolver in forge-ecosystems typescript reachable through Ports; the extension list read from the language data.
+  F DUP defect forge-extensions/src/typescript/public_api.rs:137 | Four extension-strippers with different extension sets. Js::resolve strips only .js/.jsx/.mjs/.cjs before adding source extensions, so a specifier written with 
+## modules a Python text imports | single | on= crates/forge-ecosystems/src/python/imports.rs:1 | os= forge_ecosystems::python::imports
+  def: the modules a Python source imports
+  impl: forge-ecosystems/src/python/imports.rs:1[own] forge-ecosystems/src/python/imports.rs:36[loc] forge-ecosystems/src/python/reach.rs:117[loc] forge-ecosystems/src/python/reach.rs:214[loc]
+  F DOC defect forge-ecosystems/src/python/imports.rs:36 | Strings are skipped only to the end of their line, so the text of a multi-line string is scanned as code
+## names a type is made of | single | on= crates/forge-ecosystems/src/typescript/tsscan/members.rs:1 | os= forge_ecosystems::typescript::tsscan::members
+  def: the names a type expression or alias body is made of, and those a class header extends
+  impl: forge-ecosystems/src/typescript/tsscan/members.rs:1[own] forge-ecosystems/src/typescript/tsscan/members.rs:141[loc] forge-ecosystems/src/typescript/tsscan/members.rs:156[loc] forge-ecosystems/src/typescript/tsscan/members.rs:46[loc] forge-ecosystems/src/typescript/tsscan/members.rs:67[loc] forge-ecosystems/src/typescript/types.rs:334[loc]
+## note for the person | ? | on= crates/forge-sdk/src/action.rs:517 | os= forge_sdk::action
+  def: a note pack code gives the person, with its kind
+  impl: forge-extensions/src/support/mod.rs:246[loc] forge-sdk/src/action.rs:487[cop] forge-sdk/src/action.rs:517[own]
+## npm packages of a release | ? | on= ? | os= ?
+  def: the npm packages and launcher of a release
+  impl: npm/claude-forge/bin/claude-forge.js:0[own] npm/claude-forge/package.json:0[own] npm/stage.mjs:0[cop] python/pyproject.toml:0[own]
+## npm registries | no-owner | on= none | os= ?
+  def: the registries .npmrc names and whether a name is looked up at npm's public one
+  impl: forge-extensions/src/supply_chain/new_deps/npm.rs:53[loc] forge-extensions/src/supply_chain/new_deps/npm.rs:59[loc] forge-extensions/src/supply_chain/new_deps/npm.rs:83[loc] forge-extensions/src/supply_chain/new_deps/npm.rs:92[loc] forge-extensions/src/supply_chain/new_deps/pypi.rs:61[loc]
+  F DUP drift forge-extensions/src/supply_chain/new_deps/npm.rs:93 | npm's public registry URL is data (registries.npm.url) and again a Rust regex deciding whether a .npmrc registry is the public one; a change to one leaves the o
+  F DOC smell forge-extensions/src/supply_chain/new_deps/npm.rs:59 | registries .npmrc names (package dir, then repository): reads the repository root's .npmrc outside the unit view (support docs say never outside)
+  F LIT smell forge-extensions/src/supply_chain/new_deps/npm.rs:92 | whether a registry URL is npm's public one
+  F LIT smell forge-extensions/src/supply_chain/new_deps/pypi.rs:61 | names a private index or non-index source serves: source keys path/git/url/workspace inline
+## one word per concept | no-owner | on= none | os= ?
+  def: one name per concept: a type, function or word used for different things across crates
+  impl: forge-app/src/hook/response.rs:32[loc] forge-app/src/hook/turn.rs:302[loc] forge-capabilities/src/select.rs:36[loc] forge-check/src/exec/astgrep.rs:61[loc] forge-check/src/exec/files.rs:25[loc] forge-check/src/exec/files/sets.rs:23[loc] forge-check/src/exec/keys/ops.rs:56[loc] forge-check/src/exec/keys/ops/entries.rs:15[loc] forge-check/src/exec/keys/tree.rs:60[loc] forge-check/src/functions/tests.rs:100[loc] forge-core/src/file_uri.rs:19[loc] forge-core/src/glob.rs:31[loc] forge-core/src/jsonc.rs:9[loc] forge-core/src/keypath.rs:11[loc] forge-core/src/keypath.rs:62[loc] forge-core/src/output.rs:17[loc] forge-core/src/output.rs:191[loc] forge-core/src/output.rs:273[loc] forge-core/src/output.rs:36[loc] forge-core/src/platform.rs:7[loc] forge-core/src/world/env.rs:41[loc] forge-core/src/world/interrupt.rs:58[loc] forge-core/src/world/proc.rs:45[loc] forge-guard/src/answer.rs:55[loc] forge
+  F NAME smell forge-check/src/exec/astgrep.rs:61 | Same names for unrelated types in sibling modules (plus forge_tools::read::Hit imported in once.rs).
+  F NAME smell forge-app/src/hook/turn.rs:302 | ADR 0026: one word per concept; 'verdict' of a Stop run is renamed outcome, and the glossary keeps Verdict for the reviewer's answer only. Code names six concep
+  F NAME smell forge-services/src/server.rs:61 | ADR 0026 retires 'place'; code uses Place for a server's disk paths and Places for a condition's `in` list, two concepts under the retired word.
+  F NAME smell forge-core/src/glob.rs:31 | 2 crates export different items named `Dialect`: forge_core::glob::Dialect (struct, crates/forge-core/src/glob.rs:31: How a glob is read.); forge_tools::config:
+  F NAME smell forge-core/src/world/interrupt.rs:58 | 3 crates export different items named `Guard`: forge_core::world::interrupt::Guard (struct, crates/forge-core/src/world/interrupt.rs:58: A commit run's guard: w
+  F NAME smell forge-core/src/output.rs:36 | 3 crates export different items named `Location`: forge_core::output::Location (struct, crates/forge-core/src/output.rs:36: Where a finding is: a path (reposito
+  F NAME smell forge-sdk/src/lsp.rs:20 | 2 crates export different items named `Lsp`: forge_sdk::lsp::Lsp (struct, crates/forge-sdk/src/lsp.rs:20: A started language server, with the documents it was s
+  F NAME smell forge-core/src/keypath.rs:62 | 2 crates export different items named `Match`: forge_core::keypath::Match (struct, crates/forge-core/src/keypath.rs:62: One value a path reaches: what its wildc
+  F NAME smell forge-core/src/jsonc.rs:9 | 2 crates export different items named `Node`: forge_core::jsonc::Node (enum, crates/forge-core/src/jsonc.rs:9: A parsed node with its byte span in the source.);
+  F NAME smell forge-core/src/output.rs:273 | 2 crates export different items named `Note`: forge_core::output::Note (struct, crates/forge-core/src/output.rs:273: A message for the person (spec 11): never r
+  F NAME smell forge-core/src/output.rs:191 | 2 crates export different items named `NoteKind`: forge_core::output::NoteKind (enum, crates/forge-core/src/output.rs:191); forge_sdk::action::NoteKind (enum, c
+  F NAME smell forge-core/src/platform.rs:7 | 2 crates export different items named `Os`: forge_core::platform::Os (enum, crates/forge-core/src/platform.rs:7: An operating system Forge publishes for.); forg
+  F NAME smell forge-launcher/src/lib.rs:143 | 2 crates export different items named `Outcome`: forge_launcher::Outcome (enum, crates/forge-launcher/src/lib.rs:143: What this process does after [`perform`]; 
+  F NAME smell forge-launcher/src/lib.rs:128 | 3 crates export different items named `Refusal`: forge_launcher::Refusal (enum, crates/forge-launcher/src/lib.rs:128: A command the launcher refuses.); forge_se
+  F NAME smell forge-sdk/src/action.rs:233 | 2 crates export different items named `ResolvedTool`: forge_sdk::action::ResolvedTool (struct, crates/forge-sdk/src/action.rs:233: A resolved tool: the command 
+  F NAME smell forge-core/src/output.rs:17 | 3 crates export different items named `Severity`: forge_core::output::Severity (enum, crates/forge-core/src/output.rs:17: How much a finding weighs: an `error` 
+  F NAME smell forge-core/src/world/proc.rs:45 | 2 crates export different items named `Stdin`: forge_core::world::proc::Stdin (enum, crates/forge-core/src/world/proc.rs:45: What the child reads on standard in
+  F NAME smell forge-core/src/world/env.rs:41 | 2 crates export different items named `Switch`: forge_core::world::env::Switch (enum, crates/forge-core/src/world/env.rs:41: A feature a variable can switch off
+  F NAME smell forge-sdk/src/types.rs:191 | 2 crates export different items named `holds`: forge_sdk::types::holds (fn, crates/forge-sdk/src/types.rs:191: Whether `question` holds of `found`.); forge_tool
+  F NAME smell forge-core/src/file_uri.rs:19 | 2 crates export different items named `path_of`: forge_core::file_uri::path_of (fn, crates/forge-core/src/file_uri.rs:19: The path of a `file://` URI; any other
+  F NAME smell forge-core/src/keypath.rs:11 | 2 crates export different items named `text`: forge_core::keypath::text (fn, crates/forge-core/src/keypath.rs:11: A value as text: a string as it is, a whole nu
+## pack settings handed to an extension | no-owner | on= none | os= ?
+  def: the pack's settings section given to an extension's request
+  impl: 
+## pack validate on a directory | no-owner | on= none | os= ?
+  def: forge pack validate on a pack directory
+  impl: 
+## package added as a test dependency | ? | on= ? | os= ?
+  def: a manifest with test dependencies added
+  impl: forge-ecosystems/src/python/mod.rs:206[loc] forge-ecosystems/src/typescript/mod.rs:195[loc] forge-sdk/src/ecosystem.rs:200[own] forge-sdk/src/setup.rs:58[own]
+  F DUP drift forge-ecosystems/src/typescript/mod.rs:202 | The list of package.json dependency sections is written in pack code twice (pnpm_lock without peer) and again in forge-extensions
+  F LIT smell forge-ecosystems/src/python/mod.rs:206 | pyproject.toml with test dependencies added: pub but only registered; minimal manifest text literal
+  F INV8 drift forge-ecosystems/src/python/mod.rs:228 | A #[cfg(test)] unit test in a library crate (INV8) whose [lib] test = false: it never runs, so its coverage is imaginary
+## package directories of an environment | no-owner | on= none | os= ?
+  def: The directories an environment holds installed packages in.
+  impl: forge-ecosystems/src/python/environment.rs:72[loc] forge-ecosystems/src/python/probe.rs:31[loc] forge-ecosystems/src/python/reach.rs:265[loc]
+  M fam/g09:M22  on: forge-ecosystems python probe (sysconfig purelib/platlib) || os: forge-ecosystems probe: the environment's `packages` value, read by every other user
+    diff: venv with lib/python3.11 and lib/python3.12: reach picks whichever read_dir lists first; site_files reads both; the probe asks the interpreter
+    diff: venv whose packages are only under lib64: reach finds none and answers 'unsure is yes'; site_files reads it
+    enf: Prepare and reach receive the probed `packages` dirs (PrepareInput/Reach carry them); delete site_files/site_packages.
+  F LIT smell forge-app/src/environments.rs:189 | Probe values are a string map; 'packages' is a literal key shared by producer and two consumers.
+  F DUP defect forge-ecosystems/src/python/reach.rs:265 | Package directories of an environment decided three ways: sysconfig in the probe, lib and lib64 in environment.rs, first lib/*/site-packages in reach
+  F DUP drift forge-ecosystems/src/python/probe.rs:17 | An environment's package directories are found three ways: the interpreter's sysconfig purelib/platlib (PY_PATHS), a scan of `<env>/lib/*/site-packages` plus `L
+## parsed project Python files | no-owner | on= none | os= ?
+  def: the parsed trees of the unit's or project's Python files
+  impl: forge-extensions/src/python/drf_permissions.rs:72[loc] forge-extensions/src/python/drf_permissions.rs:78[loc] forge-extensions/src/python/public_api.rs:81[loc]
+## pattern ready to match | single | on= crates/forge-check/src/exec/pattern.rs:15 | os= forge_check::exec::pattern
+  def: a pattern as written, compiled with its options, and its equality and display
+  impl: forge-check/src/exec/pattern.rs:15[own] forge-check/src/exec/pattern.rs:63[loc] forge-packs/src/model/values.rs:29[loc] forge-packs/src/model/values.rs:34[loc] forge-packs/src/model/values.rs:39[loc] forge-packs/src/model/values.rs:71[loc] forge-packs/src/model/values.rs:79[loc]
+  F ERR smell forge-packs/src/model/values.rs:35 | A fancy_regex runtime error (backtrack limit exceeded) is defaulted to "no match" (and, in role steps, to the unchanged item / dropped capture): a grep enforcem
+  F ERR smell forge-packs/src/model/values.rs:34 | whether a pattern matches a text: backtrack-limit error read as no match (documented)
+  F VIS smell forge-packs/src/model/values.rs:39 | first groups of a pattern's matches: used only in forge-packs
+## planned edit of a runner's config | single | on= crates/forge-extensions/src/typescript/test_runners/edit.rs:1 | os= forge_extensions::typescript::test_runners::edit
+  def: a runner's config edited to load the setup file and turn random order on, by config kind
+  impl: forge-extensions/src/typescript/test_runners/edit.rs:1[own] forge-extensions/src/typescript/test_runners/edit.rs:11[loc] forge-extensions/src/typescript/test_runners/edit.rs:20[loc] forge-extensions/src/typescript/test_runners/mod.rs:145[loc] forge-extensions/src/typescript/test_runners/mod.rs:168[loc] forge-extensions/src/typescript/test_runners/mod.rs:77[loc]
+  F DR4 smell forge-extensions/src/typescript/test_runners/mod.rs:168 | planned edit of a runner's config: Runner.create bool
+## platform's release target triple | no-owner | on= none | os= ?
+  def: this platform's release target triple
+  impl: .github/workflows/release.yml:57[loc] forge-core/src/platform.rs:65[loc] install.sh:32[loc] npm/claude-forge/bin/claude-forge.js:8[loc] npm/stage.mjs:13[loc]
+  F DUP drift install.sh:32 | The four published platforms and their triples (musl for Linux) are written in four places: install.sh's uname case, forge_triple, stage.mjs TARGETS and the npm
+## plugin settings | no-owner | on= none | os= ?
+  def: the settings a plugin brings and whether options switch it off
+  impl: forge-extensions/src/python/pytest_settings/file.rs:54[loc] forge-extensions/src/python/pytest_settings/file.rs:59[loc] forge-extensions/src/python/pytest_settings/mod.rs:143[loc] forge-extensions/src/python/pytest_settings/mod.rs:166[loc] forge-extensions/src/python/pytest_settings/mod.rs:170[loc] forge-extensions/src/python/pytest_settings/mod.rs:177[loc] forge-extensions/src/python/pytest_settings/mod.rs:60[loc] forge-extensions/src/python/pytest_settings/mod.rs:69[loc]
+## ports of a use case | ? | on= ? | os= ?
+  def: the ports a use case speaks and listens through
+  impl: forge-app/src/port.rs:1[own] forge-app/src/port.rs:18[own] forge-cli/src/terminal.rs:1[own] forge-cli/src/terminal.rs:15[loc] forge-core/src/world/mod.rs:23[own]
+## process identity | no-owner | on= none | os= ?
+  def: this process's identity
+  impl: forge-app/src/check.rs:97[loc] forge-app/src/hook/runtime/types.rs:205[loc] forge-app/src/pack/test.rs:56[loc] forge-services/src/types/service/host.rs:64[loc]
+  F DR6 smell forge-app/src/check.rs:97 | std::process::id() is read in library code for holder names, copy directories, scratch directories and the service's pid, outside the World (not in clippy.toml 
+## program name | no-owner | on= none | os= ?
+  def: Forge's program name, in messages, help and generated files
+  impl: forge-app/src/apply/round.rs:87[cop] forge-app/src/apply/tour.rs:151[cop] forge-app/src/apply/tour.rs:155[cop] forge-app/src/catalogue.rs:158[cop] forge-app/src/report/sources/machine.rs:248[cop] forge-app/src/report/text.rs:178[cop] forge-app/src/self_update.rs:78[cop] forge-app/src/self_update.rs:89[cop] forge-app/src/servers.rs:413[loc] forge-apply/src/desired/commit.rs:12[loc] forge-apply/src/desired/commit.rs:15[loc] forge-apply/src/desired/mod.rs:119[loc] forge-apply/src/diff/blocks.rs:10[loc] forge-capabilities/src/error.rs:111[loc] forge-capabilities/src/store.rs:52[loc] forge-core/src/lib.rs:35[loc] forge-core/src/lib.rs:38[loc] forge-core/src/world/http.rs:215[loc] forge-packs/src/load/migrations.rs:168[cop]
+  M fam/g09:M9  on: forge-core PROGRAM (crates/forge-core/src/lib.rs:38) || os: forge-core PROGRAM, every text formats it
+    diff: the same command is named `claude-forge apply` in some texts and `forge apply` in others (capabilities' OffReason/KeyRefused, ask.rs 'forge check --all', apply/mod.rs 'forge status'); with only the claude-forge binary on PATH (cargo install) the `forge …` advice names no command
+    diff: user agent and PROGRAM/FORGE_VERSION agree today; a rename of PROGRAM leaves 17 literals behind
+    enf: CI pattern check: the literal `claude-forge` and the word `forge ` at the start of an advised command appear only in crates/forge-core/src/lib.rs; texts use format!("{PROGRAM} …") (concat! via a const
+  F LIT drift forge-app/src/servers.rs:413 | 'claude-forge' written as a literal in seven messages/commands while forge_core::PROGRAM owns it; other messages say 'forge' (ask.rs:154 'forge check --all', ap
+  F NAME defect forge-capabilities/src/store.rs:52 | OffReason and KeyRefused texts tell the person to run `forge apply --user`, but the binary is `claude-forge` (PROGRAM). deliver.rs uses PROGRAM for the same pur
+  F DUP drift forge-core/src/world/http.rs:215 | The user agent re-spells PROGRAM and FORGE_VERSION.
+  F DUP drift forge-core/src/lib.rs:38 | PROGRAM owns `claude-forge`, but consts and format strings spell it literally (commit hook, manager block, use permission, MCP fallback command, user agent, rep
+## public api removal hint | no-owner | on= none | os= ?
+  def: the hint and agent text for a removed public name
+  impl: forge-extensions/src/python/public_api.rs:23[cop] forge-extensions/src/python/public_api.rs:67[loc] forge-extensions/src/typescript/public_api.rs:18[cop]
+  F DUP drift forge-extensions/src/python/public_api.rs:23 | The removal hint text is copied verbatim in the Python and TypeScript public-API extensions.
+## public surface of a crate | no-owner | on= none | os= ?
+  def: the pub items of a crate no other crate names
+  impl: forge-apply/src/desired/commit.rs:12[loc] forge-apply/src/desired/commit.rs:15[loc] forge-apply/src/desired/mod.rs:122[loc] forge-apply/src/desired/norms.rs:11[loc] forge-apply/src/desired/norms.rs:14[loc] forge-apply/src/edit/block.rs:11[loc] forge-apply/src/edit/block.rs:9[loc] forge-apply/src/place.rs:11[loc] forge-apply/src/record.rs:16[loc] forge-capabilities/src/lib.rs:38[loc] forge-capabilities/src/select.rs:11[loc] forge-core/src/archive.rs:15[loc] forge-core/src/archive.rs:55[loc] forge-core/src/ini.rs:8[loc] forge-core/src/release.rs:18[loc] forge-core/src/template.rs:16[loc] forge-core/src/template.rs:8[loc] forge-core/src/toml_doc.rs:46[loc] forge-core/src/world/env.rs:128[loc] forge-core/src/world/env.rs:15[loc] forge-core/src/world/env.rs:179[loc] forge-core/src/world/env.rs:184[loc] forge-core/src/world/env.rs:194[loc] forge-core/src/world/env.rs:274[loc] forge-core/src/wo
+  F DR16 smell forge-core/src/yaml.rs:295 | These functions are pub but have no caller outside forge-core (unreachable_pub, VIS).
+  F VIS smell forge-ecosystems/src/lib.rs:18 | pub mod docker/python/typescript, pub register fns, pub pyproject_deps/package_json_deps and pub SandboxValues/DockerSocket/Candidate are used only inside the c
+  F VIS smell forge-apply/src/place.rs:11 | 14 consts are `pub` (or pub(crate)) in public modules but referenced only in their own file; DR16 asks for the narrowest visibility.
+  F VIS smell forge-core/src/archive.rs:15 | 2 pub item(s) of forge_core named by no other crate: archive::ArchiveKind, archive::extract. They should be pub(crate) or private (or removed if the crate does 
+  F VIS smell forge-core/src/ini.rs:8 | 1 pub item(s) of forge_core named by no other crate: ini::IniError. Of these, IniError are named only by forge-core's own tests/ target. They should be pub(crat
+  F VIS smell forge-core/src/release.rs:18 | 1 pub item(s) of forge_core named by no other crate: release::MAX_DOWNLOAD. They should be pub(crate) or private (or removed if the crate does not use them eith
+  F VIS smell forge-core/src/template.rs:8 | 2 pub item(s) of forge_core named by no other crate: template::Part, template::parts. They should be pub(crate) or private (or removed if the crate does not use
+  F VIS smell forge-core/src/toml_doc.rs:46 | 1 pub item(s) of forge_core named by no other crate: toml_doc::to_json. They should be pub(crate) or private (or removed if the crate does not use them either).
+  F VIS smell forge-core/src/world/env.rs:15 | 1 pub item(s) of forge_core named by no other crate: world::env::DEFAULT_DOWNLOAD_URL. They should be pub(crate) or private (or removed if the crate does not us
+  F VIS smell forge-core/src/world/proc.rs:45 | 2 pub item(s) of forge_core named by no other crate: world::proc::Stdin, world::proc::kill_group. They should be pub(crate) or private (or removed if the crate 
+  F VIS smell forge-core/src/yaml.rs:295 | 1 pub item(s) of forge_core named by no other crate: yaml::resolve_plain. They should be pub(crate) or private (or removed if the crate does not use them either
+  F VIS smell forge-ecosystems/src/docker/mod.rs:22 | 4 pub item(s) of forge_ecosystems named by no other crate: docker::register, docker::SandboxValues, docker::DockerSocket, docker::Candidate. They should be pub(
+  F VIS smell forge-ecosystems/src/python/mod.rs:28 | 2 pub item(s) of forge_ecosystems named by no other crate: python::register, python::pyproject_deps. They should be pub(crate) or private (or removed if the cra
+  F VIS smell forge-ecosystems/src/typescript/mod.rs:21 | 2 pub item(s) of forge_ecosystems named by no other crate: typescript::register, typescript::package_json_deps. They should be pub(crate) or private (or removed
+  F VIS smell forge-launcher/src/lib.rs:28 | 15 pub item(s) of forge_launcher named by no other crate: Command (re-export), OnMissing (re-export), DownloadError (re-export), Download (re-export), LauncherN
+  F VIS smell forge-tools/src/provision.rs:39 | Two pub consts missing from the closer's VIS list: MARKER is pub in a pub module but used only in provision.rs; DEFAULT_THRESHOLD is pub and re-exported from th
+## python-modules code | single | on= crates/forge-ecosystems/src/python/modules.rs:1 | os= forge_ecosystems::python::modules
+  def: what an installed distribution provides, from its dist-info metadata
+  impl: forge-ecosystems/src/python/modules.rs:1[own] forge-ecosystems/src/python/modules.rs:14[loc] forge-sdk/src/ecosystem.rs:96[dea]
+  F DEAD drift forge-sdk/src/ecosystem.rs:100 | ModulesCode.installed and .guess are never called (only .holding is); with them ImportNames, InstalledModules and the ecosystem's import_names (loaded into the 
+## python-paths prepare | ? | on= ? | os= ?
+  def: a copy of the project with its virtual environments linked (a base tree) and its PYTHONPATH
+  impl: forge-ecosystems/src/python/environment.rs:1[own] forge-ecosystems/src/python/environment.rs:106[loc] forge-ecosystems/src/python/environment.rs:16[loc] forge-ecosystems/src/python/environment.rs:49[loc] forge-ecosystems/src/python/environment.rs:87[loc] forge-sdk/src/ecosystem.rs:134[own]
+  F ERR defect forge-ecosystems/src/python/environment.rs:64 | A join failure becomes an empty PYTHONPATH, which is then exported and used for the isolation check
+  F ERR smell forge-ecosystems/src/python/environment.rs:106 | paths a virtual environment adds: unreadable file read as empty
+  F ERR smell forge-ecosystems/src/python/environment.rs:49 | PYTHONPATH of a base tree copy: join_paths(..).unwrap_or_default(): a path holding ':' yields an empty PYTHONPATH, inherited entries dropped
+## question a where asks | single | on= crates/forge-sdk/src/types.rs:65 | os= forge_sdk::types
+  def: a type question of an ast-grep `where`: the metavariable and the type spec it must hold
+  impl: forge-check/src/exec/astgrep.rs:99[loc] forge-packs/src/model/items.rs:184[loc] forge-packs/src/model/items.rs:203[loc] forge-sdk/src/types.rs:39[loc] forge-sdk/src/types.rs:54[loc] forge-sdk/src/types.rs:65[own] forge-sdk/src/types.rs:76[loc]
+  M fam/g09:M42  on: forge-packs model TypeTest/TypeSpec || os: forge-packs model, the SDK serialising it (no mirror)
+    diff: same questions today; Question::Deprecated(false) is representable but never built (DR5)
+    enf: Serialise the model types directly through forge-sdk; delete the mirror.
+  F DR5 smell forge-sdk/src/types.rs:54 | SDK Spec/Question mirror the model's TypeSpec/TypeTest; the SDK's OneOrMany::One is never built (the engine always builds Many) and Question::Deprecated(bool) i
+## quoted strings of a text | no-owner | on= none | os= ?
+  def: the quoted strings or ids in a text
+  impl: forge-app/src/check.rs:427[loc] forge-app/src/forge_yaml.rs:39[loc] forge-app/src/servers.rs:422[loc] forge-extensions/src/python/alembic/fk_index.rs:107[loc] forge-extensions/src/python/alembic/fk_index.rs:115[loc] forge-extensions/src/python/alembic/mod.rs:15[loc] forge-extensions/src/typescript/prisma_drops.rs:199[loc] forge-extensions/src/typescript/test_runners/edit.rs:220[loc]
+  M fam/g02:M16  on: none || os: forge-core (one `quoted(&str)` for JSON/YAML string scalars)
+    diff: serialisation failure (unreachable for &str): "" (an empty scalar, invalid YAML value position) in three, "\"\"" in servers.rs
+    enf: One forge-core function; CI pattern check rejecting `serde_json::to_string(` on &str outside it
+  M fam/g06:M40  on: none || os: forge-extensions alembic module (one regex)
+    diff: text "''": strings -> [""]; quoted_ids -> []
+    enf: One fn in alembic/mod.rs
+  F DUP smell forge-app/src/check.rs:427 | serde_json quoting used for YAML/JSON strings three times with different error fallbacks.
+  F DUP drift forge-extensions/src/python/alembic/fk_index.rs:115 | Two quoted-string regexes in the same pack: one keeps empty strings, the other drops them.
+## reading of a tool operation run | no-owner | on= none | os= ?
+  def: how an operation's run is read for a reader or pack code (placeholders, writes, report, keep)
+  impl: forge-check/src/exec/action.rs:204[loc] forge-check/src/exec/action.rs:210[loc] forge-check/src/exec/action/once.rs:36[loc] forge-check/src/exec/action/once.rs:92[loc] forge-check/src/exec/action/tool.rs:21[loc] forge-check/src/exec/action/tool.rs:223[loc] forge-tools/src/sdk.rs:169[loc] forge-tools/src/sdk.rs:199[loc] forge-tools/src/sdk.rs:206[loc] forge-tools/src/sdk.rs:73[loc]
+  M fam/g09:M7  on: none: forge-check exec/action/tool.rs (rule runs) and forge-tools sdk.rs PackTools::run (pack code) each build it || os: forge-tools: one reader-run builder (placeholders, writes, copies, report, ReadContext, keep) both call
+    diff: a template or `fails` text naming {dir}: rule run passes the unit directory; SDK run passes the literal {dir}
+    diff: reader with report: output: rule run defines {report}; SDK run leaves it undefined
+    diff: reader `each: file`: rule run sets ReadContext.file per group; SDK run file None and ignores `each` groups
+    diff: writes.from: blocks: written by the rule run; refused by the SDK run with a forge-failure note
+    diff: data entry '<data>.<key>': same split and Null for a missing key; data read from the catalog in forge-check, from the request in forge-tools
+    enf: One forge-tools function (e.g. read::ReaderRun::prepare) returning placeholders/context, pub only to forge-check and sdk.rs; delete the copies.
+  F DUP defect forge-tools/src/sdk.rs:73 | The SDK port re-implements the rule run's reader setup (scratch/report placeholders, writes, copies, report read, ReadContext, keep and bound filters). They dif
+## refusal of apply --upgrade with a newer pin | no-owner | on= none | os= ?
+  def: apply --upgrade refused when the pin is newer than the installed Forge
+  impl: forge-app/src/apply/ask.rs:60[loc] forge-launcher/src/lib.rs:128[loc] forge-launcher/src/lib.rs:175[loc]
+  M fam/g09:M13  on: forge-launcher upgrade/Refusal::PinNewerThanInstalled; forge-app apply::ask::upgrade_refusal decides it again with the same text || os: forge-launcher (it runs first for every non-user command)
+    diff: the forge-app copy is reached only after the launcher already decided RunHere, so it never refuses where the launcher did not, except when the two read different locks: launcher reads the lock at the start directory, forge-app at git's toplevel
+    diff: an unparsable running version: both skip the refusal silently
+    enf: Delete upgrade_refusal; the launcher's Refusal is the only text.
+  F DUP drift forge-launcher/src/lib.rs:175 | The pin-newer-than-installed check and its exact message are decided twice: in the launcher and again in forge-app's upgrade_refusal.
+  F ERR smell forge-launcher/src/lib.rs:177 | A running version that does not parse as a ReleaseVersion silently means 'not newer': the refusal is skipped.
+  F DEAD smell forge-app/src/apply/ask.rs:60 | upgrade_refusal re-decides the launcher's refusal; every non-user `apply --upgrade` passes the launcher first, which already refused a newer pin, so this copy o
+  F ERR smell forge-app/src/apply/ask.rs:60 | whether the installed Forge is older than the pinned one: LockState::Unreadable treated as unpinned
+## registration of ecosystem code | no-owner | on= none | os= ?
+  def: the registration of a pack's ecosystem code (forms, lock readers, probes, prepares, type services, sandbox values)
+  impl: forge-ecosystems/src/docker/mod.rs:22[loc] forge-ecosystems/src/lib.rs:1[glu] forge-ecosystems/src/lib.rs:27[loc] forge-ecosystems/src/python/mod.rs:28[loc] forge-ecosystems/src/typescript/mod.rs:21[loc]
+  F VIS smell forge-ecosystems/src/docker/mod.rs:22 | registration of the docker pack's code: pub fn in a pub mod used only by lib.rs register; pub(crate) suffices
+  F VIS smell forge-ecosystems/src/lib.rs:18 | pub mod docker/python/typescript, pub register fns, pub pyproject_deps/package_json_deps and pub SandboxValues/DockerSocket/Candidate are used only inside the c
+  F VIS smell forge-ecosystems/src/python/mod.rs:28 | registration of the python pack's code: pub in pub mod; only lib.rs calls it
+  F VIS smell forge-ecosystems/src/typescript/mod.rs:21 | registration of the typescript pack's code: pub in pub mod; only lib.rs calls it
+## registry name and range of an npm spec | no-owner | on= none | os= ?
+  def: the registry name and range an npm spec gives
+  impl: forge-ecosystems/src/typescript/mod.rs:73[cop] forge-extensions/src/supply_chain/new_deps/npm.rs:33[loc] forge-extensions/src/typescript/test_runners/mod.rs:49[loc]
+## registry of pack code | multi-differ | on= ? | os= ?
+  def: every function compiled into Forge, by kind and name, with each data name's schema
+  impl: forge-cli/src/code.rs:1[own] forge-cli/src/code.rs:7[loc] forge-cli/tests/refusals.rs:17[tes] forge-sdk/src/registry.rs:1[own] forge-sdk/src/registry.rs:160[own] forge-sdk/src/registry.rs:174[loc] forge-sdk/src/registry.rs:232[loc] forge-sdk/src/registry.rs:38[own]
+  M fam/g09:M55  on: forge-cli code.rs registry() || os: forge-cli code.rs registry(), called by the test
+    diff: a registration added to code.rs is not followed in the test
+    enf: The test calls a pub fn of a small lib target, or is a behaviour test through the binary (INV8).
+  F DUP drift forge-cli/tests/refusals.rs:17 | The refusals test composes the registry by copying the binary's composition (code.rs) line for line; nothing keeps them equal.
+  F DUP drift forge-cli/src/code.rs:7 | registry of the code compiled into Forge: decided in 2 places; owner should be forge-cli code.rs registry(), called by the test.
+## release asset name and checksum line | no-owner | on= none | os= ?
+  def: a release asset's name and its SHA256SUMS line
+  impl: forge-launcher/src/download.rs:103[loc] forge-launcher/src/download.rs:123[loc] forge-launcher/src/download.rs:18[loc] install.sh:43[loc] install.sh:74[loc]
+  M fam/g09:M14  on: forge-launcher download.rs fill/sum_for; install.sh repeats both || os: forge-launcher; install.sh checked against it by a test
+    diff: agree today (<PROGRAM>-<v>-<triple>.tar.gz, leading '*' stripped)
+    enf: A forge-tests behaviour test running install.sh against a fixture release made by the launcher's naming.
+  F DUP drift forge-launcher/src/download.rs:123 | SHA256SUMS line parsing and the archive name are written again in install.sh.
+  F DUP drift install.sh:43 | The archive name `claude-forge-<version>-<triple>.tar.gz` and the SHA256SUMS line reading (`<hex> [*]<name>`) are re-implemented in install.sh (awk) beside the 
+## repository the working directory is in | multi-differ | on= ? | os= ?
+  def: the repository a command works on, and git's absence
+  impl: forge-app/src/exit.rs:48[own] forge-app/src/hook/scope.rs:107[loc] forge-app/src/hook/scope.rs:89[loc] forge-app/src/project.rs:55[loc] forge-core/src/world/git.rs:22[own] forge-launcher/src/lib.rs:72[loc] forge-launcher/src/pin.rs:74[loc]
+  M fam/g01:M8  on: split: forge-app project::repository (commands), forge-app hook::scope::resolve_at (hooks), forge-launcher Situation::read (launcher) || os: forge-core: one `workspace(env, git)` (start directory, toplevel, project root) used by the launcher, the CLI and the hooks
+    diff: git repo /r with forge.yaml only in /r/sub and no forge.lock, cwd /r/sub: hooks root /r/sub (RepoId of /r/sub, its own state); forge apply/check root /r
+    diff: CLAUDE_PROJECT_DIR=/a, envelope cwd /a/nested (its own git repo): hooks scope /a/nested; forge exec/activate resolve /a
+    diff: CLAUDE_PROJECT_DIR relative "proj" and no cwd: launcher -> no start (unpinned); forge-app passes "proj" to git as is
+    enf: A Workspace value made in forge-core only (private constructor); CI pattern: `claude_project_dir()` called only there
+  F DUP defect forge-app/src/project.rs:55 | Command root: CLAUDE_PROJECT_DIR before cwd, git toplevel; hook root: envelope cwd before CLAUDE_PROJECT_DIR, canonicalized, nearest project under the toplevel.
+  F ERR defect forge-core/src/world/git.rs:119 | Git::toplevel turns every failed `git rev-parse --show-toplevel` into NotARepository, and repository() then maps any GitError (spawn failures included) to AppEr
+## request about a unit | single | on= none | os= ?
+  def: what a request holds about its unit, handed to pack code (UnitRequest)
+  impl: forge-app/src/pipeline.rs:299[loc] forge-app/src/pipeline.rs:324[loc] forge-check/src/exec/action/code.rs:98[loc] forge-check/src/run/unit_data.rs:16[loc] forge-check/src/run/unit_data.rs:49[loc] forge-check/src/run/unit_data.rs:68[loc] forge-sdk/src/action.rs:290[own] forge-sdk/src/setup.rs:25[loc]
+  M fam/g09:M1  on: none: built by forge-check (exec/action/code.rs request + run/unit_data.rs) and again by forge-app (pipeline.rs AppSetupRunner::extension) || os: forge-check: one builder of UnitRequest from the plan, a unit and a code entry, called by check actions and by setup actions
+    diff: roles: setup code in unit pkg/a declaring role settings gets 'pkg/a/app/settings.py' (role_files_in, repository-relative); a check action gets 'app/settings.py' (unit.relative), the UnitRequest contract (unit-relative); UnitRequest::unit_dir().join(file) points at pkg/a/pkg/a/app/settings.py
+    diff: active_rules: a rule placed in the unit behind a run-time gate that does not hold is listed to setup code (every placed rule) but not to check code (only ungated)
+    diff: roles: setup drops a declared role the facts do not know; check takes unit.roles as computed by roles_for
+    diff: tools: setup always sends an empty tool map; check resolves each declared tool
+    diff: dependencies, known facts, config places and active packs: same construction written twice (agree today)
+    enf: Make UnitRequest's fields private in forge-sdk with one constructor taking a type only forge-check builds (e.g. forge_check::UnitView); forge-app's setup runner calls that builder; CI check: the liter
+  F COMPAT smell forge-sdk/src/action.rs:299 | #[serde(default)] on request fields the engine always writes (dependencies, config, active_packs) only tolerates older requests.
+## request part read as a type | ? | on= ? | os= ?
+  def: a part of a request (settings, with, value, data) read into a pack code type
+  impl: forge-extensions/src/support/mod.rs:211[loc] forge-extensions/src/support/mod.rs:278[loc] forge-extensions/src/support/mod.rs:54[own] forge-sdk/src/action.rs:336[loc] forge-sdk/src/data.rs:24[loc] forge-sdk/src/error.rs:33[own]
+  F NAME smell forge-sdk/src/action.rs:338 | SdkError::DataShape ('the data {name} does not have the shape') is reused for settings, with and value, which are not declared data.
+  F DOC smell forge-extensions/src/support/mod.rs:282 | Setup::dependencies says 'version as written'; the request holds the engine's resolved version (locked, else the lowest a range allows) rendered as text.
+## requirements of a requirements file | no-owner | on= none | os= ?
+  def: the requirements a pip requirements file lists
+  impl: forge-ecosystems/src/python/mod.rs:59[loc] forge-ecosystems/src/python/mod.rs:65[loc] forge-ecosystems/src/python/requirements.rs:107[loc] forge-ecosystems/src/python/requirements.rs:91[loc] forge-extensions/src/python/pinned_requirements.rs:38[loc] forge-extensions/src/python/pinned_requirements.rs:54[loc] forge-extensions/src/supply_chain/new_deps/pypi.rs:126[loc]
+  M fam/g09:M26  on: forge-ecosystems python requirements (Requirement::parse, requirements_lines) || os: forge-ecosystems python requirements, reachable from extensions through a registered form via the SDK Registry
+    diff: `pkg @ https://x/pkg.whl`: Requirement::parse names `pkg`; requirement_name -> None (not looked up on PyPI)
+    diff: `https://x/y.whl` line: requirements_lines skips it; requirements_pinning counts it as an entry (pinned)
+    diff: `requests  # pinned later`: requirements_lines strips ' #'; unpinned_requirement matches '#' as end (same verdict)
+    enf: Expose the python `requirements` form through forge-sdk Registry/Ports to extensions; delete the regex copies.
+  F DUP drift forge-extensions/src/python/pinned_requirements.rs:54 | pinned-requirements filters requirement lines itself (# and - lines) instead of the ecosystem's requirements_lines (which also strips ' #' comments, URLs and `n
+## role id an extension reads | no-owner | on= none | os= ?
+  def: the id of a declared role an extension names in code
+  impl: forge-extensions/src/docker/compose/advice.rs:16[loc] forge-extensions/src/docker/nonroot.rs:16[loc] forge-extensions/src/docs/mentions.rs:20[loc] forge-extensions/src/docs/mentions.rs:23[loc] forge-extensions/src/kubernetes/helm/lint.rs:14[loc] forge-extensions/src/kubernetes/manifests.rs:20[loc] forge-extensions/src/kubernetes/manifests.rs:21[loc] forge-extensions/src/python/alembic/mod.rs:12[loc] forge-extensions/src/python/drf_permissions.rs:23[loc] forge-extensions/src/python/drf_permissions.rs:30[loc] forge-extensions/src/python/import_linter.rs:23[loc] forge-extensions/src/python/public_api.rs:20[loc] forge-extensions/src/python/public_api.rs:36[loc] forge-extensions/src/support/env_template.rs:14[loc] forge-extensions/src/typescript/prisma_drops.rs:15[loc] forge-extensions/src/typescript/public_api.rs:15[loc] forge-extensions/src/typescript/snapshot_stale.rs:22[loc]
+  M fam/g09:M37  on: none: the same role names as consts in several checks || os: the code entry's declared `roles` (pack data); one const per name in forge-extensions support
+    diff: same names today; a role renamed in pack data breaks each check separately (Call::role errors)
+    diff: migrations/ is a path literal, not a role: a Django project with migrations elsewhere is judged as source
+    enf: support::roles consts; a migrations role in the python pack data; CI check that role names appear once in forge-extensions.
+  F DUP drift forge-extensions/src/python/public_api.rs:20 | The `test-files` role id is a private const in four extension modules (one named TESTS).
+  F DUP drift forge-extensions/src/kubernetes/manifests.rs:20 | The `helm-charts` role id is a const in two kubernetes extension modules.
+  F DUP drift forge-extensions/src/docs/mentions.rs:20 | role and path names written in pack code: decided in 9 places; owner should be the code entry's declared `roles` (pack data); one const per name in forge-extens
+## rule-test manifest | ? | on= ? | os= ?
+  def: the manifest a pack rule test project is given, per ecosystem
+  impl: forge-app/src/pack/install.rs:55[loc] forge-ecosystems/src/python/mod.rs:202[own] forge-ecosystems/src/typescript/mod.rs:191[own] forge-sdk/src/ecosystem.rs:170[own]
+## running version of Forge in the launcher | no-owner | on= none | os= ?
+  def: the running Forge version the launcher reasons with
+  impl: forge-launcher/src/lib.rs:230[loc] forge-launcher/src/lib.rs:231[loc] forge-launcher/src/lib.rs:95[loc]
+  M fam/g06:M66  on: none || os: forge-launcher Situation.running
+    diff: agree in production; a Situation built with another running version (the decide input) gives a note naming FORGE_VERSION
+    enf: not_downloaded takes Situation.running
+  M fam/g09:M52  on: forge-launcher Situation.running || os: forge-launcher Situation.running
+    diff: same value in one process
+    enf: not_downloaded takes the situation's running.
+  F DUP drift forge-launcher/src/lib.rs:231 | not_downloaded reads FORGE_VERSION while decide/missing use Situation.running: two sources for the same value.
+## schema of a data name | single | on= crates/forge-packs/src/schemas.rs:12 | os= forge_packs::schemas
+  def: the schema registered for a data name and that the last code reading it declares it
+  impl: forge-packs/src/schemas.rs:12[loc] forge-sdk/src/registry.rs:195[loc] forge-sdk/src/registry.rs:237[loc]
+  M fam/g12:M50  on: crates/forge-packs/src/schemas.rs:12 (engine data only) || os: forge-packs schemas.rs
+    diff: data name `squawk`: spec says schemas/data/squawk.schema.json is published; only 5 engine data schemas exist
+    enf: Keep the behaviour in the chapter that owns the topic; other chapters cite the item number only (no restated rule text). CI: a spec lint (scripts/ci) that flags an item whose text restates a cited ite
+  F DRIFT drift spec/02-packs.md (Formats, data/<name>.yaml) | Formats says each data name's schema is published as schemas/data/<name>.schema.json; code publishes only engine data names (EngineData::schemas). schemas/data 
+## script install of a release | ? | on= install.sh:0 | os= install.sh
+  def: install.sh: download, verify, install, marker
+  impl: install.sh:0[cop]
+  F DUP drift npm/claude-forge/bin/claude-forge.js:14 | The curl installer line is a literal in the npm launcher and in host/hooks.rs; the `cargo install --git ... forge-cli` line in install.sh, the npm launcher and 
+## seconds per day | no-owner | on= none | os= ?
+  def: priv const; findings F16
+  impl: forge-app/src/hook/budgets.rs:97[cop] forge-extensions/src/supply_chain/new_deps/mod.rs:37[cop]
+  F LIT smell forge-extensions/src/supply_chain/new_deps/mod.rs:210 | parse_iso8601 writes 86_400 inline though DAY is defined in the same file; calendar arithmetic (ISO 8601, civil dates) lives in pack code with no forge-core own
+  F DUP smell forge-app/src/hook/budgets.rs:97 | The day in seconds is a const in two crates and a bare 86_400 in three more; requirements.rs also parses its own duration units beside forge-packs' DurationUnit
+## setting in several forms | no-owner | on= none | os= ?
+  def: a setting written in one of several forms, and whether the project has it
+  impl: forge-extensions/src/python/pytest_settings/file.rs:70[loc] forge-extensions/src/python/pytest_settings/file.rs:79[loc] forge-extensions/src/python/pytest_settings/mod.rs:101[loc] forge-extensions/src/python/pytest_settings/mod.rs:91[loc] forge-extensions/src/typescript/test_runners/mod.rs:110[loc]
+## settings fields of a source | single | on= crates/forge-extensions/src/python/env_example.rs:27 | os= forge_extensions::python::env_example
+  def: the settings fields (pydantic-settings) or keys (Zod env) a changed source declares
+  impl: forge-extensions/src/python/env_example.rs:15[loc] forge-extensions/src/python/env_example.rs:18[loc] forge-extensions/src/python/env_example.rs:27[own] forge-extensions/src/python/env_example.rs:63[loc] forge-extensions/src/python/env_example.rs:92[loc] forge-extensions/src/support/env_template.rs:18[loc] forge-extensions/src/support/env_template.rs:27[loc] forge-extensions/src/support/env_template.rs:39[loc] forge-extensions/src/typescript/env_example.rs:13[loc] forge-extensions/src/typescript/env_example.rs:20[loc]
+  F NAME smell forge-extensions/src/support/env_template.rs:18 | An enum named `Default` shadows the prelude's Default trait in every module importing it.
+## settings modules Django runs with | no-owner | on= none | os= ?
+  def: the settings modules Django runs with
+  impl: forge-extensions/src/python/drf_permissions.rs:127[loc] forge-extensions/src/python/drf_permissions.rs:143[loc] forge-extensions/src/python/drf_permissions.rs:155[cop] forge-extensions/src/python/drf_permissions.rs:94[loc]
+  F DUP defect forge-extensions/src/python/drf_permissions.rs:159 | imported() matches absolute modules by ends_with without a path boundary (import_linter checks `/{n}`), so a module named like the end of another path is follow
+## setup action request | ? | on= ? | os= ?
+  def: the request a setup action's code receives
+  impl: forge-app/src/pipeline.rs:299[cop] forge-check/src/exec/action/code.rs:98[own] forge-extensions/src/support/mod.rs:251[own] forge-extensions/src/support/mod.rs:258[loc] forge-sdk/src/action.rs:372[own] forge-sdk/src/action.rs:397[loc] forge-sdk/src/setup.rs:14[own]
+  F SIZE smell forge-app/src/pipeline.rs:299 | 69-line builder.
+  F SIZE smell forge-check/src/exec/action/code.rs:98 | 85 code lines, nested closures.
+  F DUP defect forge-app/src/pipeline.rs:299 | UnitRequest is built twice (setup extension here, check actions in forge-check): dependencies, known facts, active packs, config places are copied; active_rules
+  F DUP defect forge-app/src/pipeline.rs:313 | Setup extension requests pass role files repository-relative; UnitRequest's contract and forge-check's builder give them unit-relative.
+  F ERR smell forge-check/src/exec/action/code.rs:146 | create_dir_all error swallowed.
+  F ERR smell forge-check/src/exec/action/code.rs:98 | action request of a function or extension: 85 code lines; scratch dir name rule-unit built like call_dir; create_dir_all error swallowed
+## setup response of a setup action's code | no-owner | on= none | os= ?
+  def: the response an extension setup action builds: packages to add and an edit
+  impl: forge-extensions/src/python/pytest_settings/mod.rs:226[loc] forge-extensions/src/support/mod.rs:92[loc]
+## severity of the request's rule | single | on= crates/forge-sdk/src/action.rs:45 | os= forge_sdk::action
+  def: the severity of the rule a request is for
+  impl: forge-check/src/functions/locks.rs:31[loc] forge-extensions/src/support/mod.rs:221[loc] forge-sdk/src/action.rs:45[own]
+## signals of a fact | ? | on= ? | os= ?
+  def: what the signals of a fact say
+  impl: forge-packs/src/load/eco.rs:149[loc] forge-packs/src/load/eco.rs:160[own] forge-packs/src/load/eco.rs:346[loc] forge-packs/src/load/eco.rs:43[loc] forge-packs/src/load/eco.rs:54[cop] forge-packs/src/model/ecosystem.rs:81[own] forge-packs/src/model/ecosystem.rs:90[own]
+  F DR1 smell forge-packs/src/load/eco.rs:54 | what a signal says about its fact: decides machine-reading on the wire (env or local_file) while Atom::time decides Env|LocalFile|Environment are Run: agrees to
+  F DUP drift forge-packs/src/load/eco.rs:59 | FactSeen::see decides machine-reading on the wire (env, local_file) while Atom::time decides Env, LocalFile and Environment are run-time. They agree today only 
+## source files of a package's entry points | no-owner | on= none | os= ?
+  def: the source files a package's entry points may come from
+  impl: forge-extensions/src/typescript/public_api.rs:107[loc] forge-extensions/src/typescript/public_api.rs:207[cop]
+  F LIT smell forge-extensions/src/typescript/public_api.rs:207 | source files a built entry point may come from: build dir names inline
+## spec references in pack data comments | no-owner | on= none | os= ?
+  def: spec section references written in pack data comments
+  impl: 
+## starting directory of a command | no-owner | on= none | os= ?
+  def: the directory a launched command starts from
+  impl: forge-app/src/hook/scope.rs:107[loc] forge-app/src/project.rs:57[loc] forge-launcher/src/lib.rs:72[loc]
+  M fam/g09:M12  on: none: forge-launcher Situation::read, forge-app project::repository, forge-app hook scope::resolve_at || os: forge-core Env::start_dir()
+    diff: CLAUDE_PROJECT_DIR=sub (relative) with the working directory unknown: launcher start None (unpinned), forge-app uses 'sub' as given
+    diff: CLAUDE_PROJECT_DIR=sub with a known cwd: launcher cwd.join('sub'); forge-app passes 'sub' to git (resolved against the process cwd: same place)
+    diff: nothing known: hook scope falls back to '/', project::repository errors NoWorkingDirectory
+    enf: Env::start_dir in forge-core (absolute or None); the three callers delegate; claude_project_dir made pub(crate).
+  F DUP drift forge-launcher/src/lib.rs:72 | CLAUDE_PROJECT_DIR-else-cwd is decided three times; the launcher joins a relative CLAUDE_PROJECT_DIR to cwd (and drops it when cwd is unknown), forge-app passes
+## test support blocks of a source | single | on= crates/forge-check/src/functions/tests.rs:20 | os= forge_check::functions::tests
+  def: a test file's test and support blocks, per language, compiled from the catalog
+  impl: forge-check/src/functions/tests.rs:100[loc] forge-check/src/functions/tests.rs:147[loc] forge-check/src/functions/tests.rs:151[loc] forge-check/src/functions/tests.rs:20[own] forge-check/src/functions/tests.rs:206[loc] forge-check/src/functions/tests.rs:46[own] forge-check/src/functions/tests.rs:55[own] forge-check/src/functions/tests.rs:67[loc] forge-check/src/functions/tests.rs:74[loc] forge-check/src/functions/tests.rs:77[own] forge-check/src/functions/tests.rs:83[loc] forge-check/src/functions/tests.rs:89[loc] packs/python/pytest/data/test-blocks.yaml:0[loc] packs/typescript/data/test-blocks.yaml:0[loc]
+  F INV4 smell forge-check/src/functions/tests.rs:89 | Language punctuation rules (semicolons, quotes, trailing commas) in engine code.
+  F LIT smell forge-check/src/functions/tests.rs:182 | Bare 40.
+  F LIT smell forge-check/src/functions/tests.rs:151 | test and support blocks of a source: 52 lines; take(40) bare
+## test-runners setup action | single | on= crates/forge-extensions/src/typescript/test_runners/mod.rs:1 | os= forge_extensions::typescript::test_runners
+  def: the test-runners setup action: per JavaScript test runner, a setup file loaded and random order on
+  impl: forge-extensions/src/typescript/test_runners/edit.rs:36[loc] forge-extensions/src/typescript/test_runners/mod.rs:1[own] forge-extensions/src/typescript/test_runners/mod.rs:102[loc] forge-extensions/src/typescript/test_runners/mod.rs:117[loc] forge-extensions/src/typescript/test_runners/mod.rs:41[loc] forge-extensions/src/typescript/test_runners/mod.rs:57[loc] forge-extensions/src/typescript/test_runners/mod.rs:94[loc]
+  F ERR smell forge-extensions/src/typescript/test_runners/mod.rs:133 | A network package spec not written <name>@<range> gives an empty version, so the package is added unpinned; the spec is pack data not checked at load.
+## testcontainers-advice check | ? | on= ? | os= ?
+  def: the testcontainers-advice extension: advice where compose runs a third-party service a language's code uses
+  impl: forge-extensions/src/docker/compose/advice.rs:1[own] forge-extensions/src/docker/compose/advice.rs:29[own] forge-extensions/src/docker/compose/services.rs:1[own]
+  F DR4 smell forge-extensions/src/docker/compose/advice.rs:29 | candidates of testcontainers-advice: collects services from @compose files (dedup by name) then per language; setup.rs:57 reads compose.files instead and does n
+  F DUP defect forge-extensions/src/docker/compose/advice.rs:29 | compose services of a unit: decided in 3 places; owner should be forge-extensions docker/compose services Data::services(call).
+## text of a capability for forge use | no-owner | on= none | os= ?
+  def: what forge use prints for a capability, a catalogue or an unavailable name
+  impl: forge-app/src/capability.rs:39[cop] forge-capabilities/src/use_cmd.rs:15[loc] forge-capabilities/src/use_cmd.rs:9[loc]
+  M fam/g09:M63  on: forge-capabilities NotAvailable (never rendered); forge-app prints its own copy || os: forge-capabilities NotAvailable rendered at the edge
+    diff: same sentence today; the typed error is discarded (if let Ok)
+    enf: forge-app maps NotAvailable into AppError and renders it once.
+  F DOC smell README.md:56 | 'Prints a capability's text' - `use <name> [<path>]` also lists a catalogue's entries (forge-app/src/capability.rs, spec 05.99).
+  F DUP drift forge-capabilities/src/use_cmd.rs:8 | The typed NotAvailable error is never rendered: forge-app throws it away with `if let Ok` and prints its own copy of the same sentence. Two texts must stay equa
+  F DR7 smell forge-capabilities/src/use_cmd.rs:15 | text of a capability for forge use: NotAvailable error discarded by forge-app (if let Ok) which prints its own copy of the same message
+## tflint rulesets | multi-differ | on= ? | os= ?
+  def: the provider rulesets tflint enables, from the lock and the config template
+  impl: forge-extensions/src/terraform/tflint.rs:134[loc] forge-extensions/src/terraform/tflint.rs:27[loc] forge-extensions/src/terraform/tflint.rs:47[loc] forge-extensions/src/terraform/tflint.rs:55[loc] forge-extensions/src/terraform/tflint.rs:63[loc] packs/terraform/data/tflint.yaml:0[loc] packs/terraform/data/tflint.yaml:12[loc] packs/terraform/pack.yaml:55[loc] packs/terraform/tools/tflint-ruleset-aws.yaml:0[own] packs/terraform/tools/tflint-ruleset-aws.yaml:1[loc] packs/terraform/tools/tflint-ruleset-azurerm.yaml:0[own] packs/terraform/tools/tflint-ruleset-azurerm.yaml:1[loc] packs/terraform/tools/tflint-ruleset-google.yaml:0[own] packs/terraform/tools/tflint-ruleset-google.yaml:1[loc]
+  M fam/g11:M117  on: data rulesets + 3 tool files + pack code.tools || os: data rulesets; tools generated per entry
+    diff: adding tflint-ruleset-opa to data rulesets without code.tools: the extension is not given the tool
+    enf: Load check: every rulesets entry has a tool in code.tools
+  F DUP drift packs/terraform/data/tflint.yaml:12 | The ruleset names appear in data rulesets, in pack code.tools and in 3 tool files that differ only by provider. The release URL template (github.com/terraform-l
+  F DR1 smell forge-extensions/src/terraform/tflint.rs:138 | The data's `used` template is filled per provider and compiled as a regex on every call; a template giving an invalid regex fails at run time.
+  F DOC smell forge-extensions/src/terraform/tflint.rs:1 | The module doc says each directory gets the rulesets whose provider the directory's .terraform.lock.hcl lists; the code builds one config from the union of ever
+## third-party services of a compose file | no-owner | on= none | os= ?
+  def: the third-party services a compose file runs
+  impl: forge-extensions/src/docker/compose/advice.rs:29[loc] forge-extensions/src/docker/compose/services.rs:133[loc] forge-extensions/src/docker/compose/services.rs:143[loc] forge-extensions/src/docker/compose/services.rs:152[loc] forge-extensions/src/docker/compose/setup.rs:47[loc]
+  M fam/g09:M38  on: none: docker/compose advice and setup gather them differently || os: forge-extensions docker/compose services Data::services(call)
+    diff: unit with compose.yaml and docker-compose.yml both defining `db: {image: postgres:16}`: setup proposes 'add … for the Compose services db and db'; advice lists db once
+    diff: a compose file the @compose role names but not compose.files: advice reads it, setup does not
+    enf: One Data::services used by both.
+  F DUP defect forge-extensions/src/docker/compose/setup.rs:57 | advice and setup gather third-party services differently: advice from the @compose role, deduplicated by name; setup from data compose.files, not deduplicated, 
+  F ERR smell forge-extensions/src/docker/compose/services.rs:152 | third-party services of a compose file: a compose text that does not parse gives no services silently
+## this machine's OS as policies name it | multi-differ | on= crates/forge-app/src/pipeline.rs:108 | os= forge_app::pipeline
+  def: this machine's OS as policies name it — at crates/forge-app/src/pipeline.rs:108 owner; ft/tests/forge/s04_rules/policies.rs:62 copy here_and_other
+  impl: forge-app/src/pipeline.rs:108[own] forge-tests/tests/forge/s04_rules/policies.rs:62[cop]
+  M fam/g10:M99  on: crates/forge-app/src/pipeline.rs:108 this_os || os: product; test oracle a literal per platform
+    diff: OS 'freebsd': product Linux, test 'freebsd'
+    enf: cfg-based literal in the test
+  F DR5 drift forge-app/src/pipeline.rs:111 | Any non-Darwin or unknown platform becomes Linux; environments decides macOS by cfg! instead.
+  F DUP defect forge-tests/tests/forge/s04_rules/policies.rs:62 | The test oracle re-derives the OS name from std::env::consts::OS while the product maps Platform::current(); they disagree on any OS other than linux/macos.
+  F DR5 drift forge-app/src/pipeline.rs:108 | Two Os enums for one concept (forge-core platform::Os {Linux, Darwin}, forge-packs model::Os {Macos, Linux}) bridged by this_os, whose catch-all maps an unknown
+## this machine's operating system | no-owner | on= none | os= ?
+  def: this machine's OS, as policies name it
+  impl: forge-app/src/environments.rs:335[loc] forge-app/src/pipeline.rs:108[loc] forge-core/src/platform.rs:45[loc] forge-core/src/platform.rs:7[loc] forge-core/src/world/git.rs:70[loc] forge-packs/src/model/items.rs:790[loc] forge-tests/tests/forge/s04_rules/policies.rs:62[loc]
+  M fam/g09:M15  on: forge-core Platform::current; re-decided by cfg! in forge-app environments and forge-core git, mapped by a catch-all in forge-app pipeline::this_os; s || os: forge-core platform (one Os enum, policies name it)
+    diff: FreeBSD: this_os -> Linux (linux os_notes applied); environments -> XDG config dir; the test oracle names 'freebsd'
+    diff: Platform::current() None (unknown arch): this_os -> Linux whatever the OS
+    enf: One Os enum in forge-core used by forge-packs; this_os replaced by Platform::current with an explicit Unsupported arm; CI pattern check forbidding cfg!(target_os outside forge-core/src/platform.rs.
+## tool id an extension runs | no-owner | on= none | os= ?
+  def: the id of a declared tool an extension names in code
+  impl: forge-extensions/src/kubernetes/helm/lint.rs:17[loc] forge-extensions/src/kubernetes/helm/lint.rs:18[loc] forge-extensions/src/kubernetes/manifests.rs:17[loc] forge-extensions/src/openapi/specs.rs:23[loc] forge-extensions/src/openapi/specs.rs:24[loc] forge-extensions/src/openapi/specs.rs:25[loc] forge-extensions/src/python/alembic/squawk.rs:19[loc] forge-extensions/src/python/alembic/squawk.rs:20[loc] forge-extensions/src/python/condor.rs:40[loc] forge-extensions/src/python/import_linter.rs:20[loc] forge-extensions/src/terraform/tflint.rs:24[loc]
+## tool run for pack code | ? | on= ? | os= ?
+  def: a declared tool's operation run on pack code's behalf: the call, the resolved tool and its answer
+  impl: forge-extensions/src/support/tools.rs:1[own] forge-sdk/src/tools.rs:1[own] forge-sdk/src/tools.rs:156[own] forge-tools/src/sdk.rs:1[own] forge-tools/src/sdk.rs:25[own] forge-tools/src/sdk.rs:33[loc] forge-tools/src/sdk.rs:43[loc]
+  F GAP smell forge-tools/src/sdk.rs:1 | 08.64: no test pins an extension's tool call going through the tool's operation, reader and `writes`/`copies`/`keep`, nor a refusal or usage error reaching it a
+## tool's settings file | single | on= crates/forge-extensions/src/python/pytest_settings/file.rs:1 | os= forge_extensions::python::pytest_settings::file
+  def: the settings read from the first config place that holds them, and its text with settings added
+  impl: forge-cli/src/main.rs:186[loc] forge-extensions/src/python/drf_permissions.rs:116[loc] forge-extensions/src/python/pytest_settings/file.rs:1[own] forge-extensions/src/python/pytest_settings/file.rs:33[loc] forge-extensions/src/python/pytest_settings/mod.rs:49[loc]
+  F DR1 smell forge-extensions/src/typescript/test_runners/edit.rs:226 | The runner data's `object` pattern is compiled at each edit; one that does not compile answers None (no edit) with no note.
+## tools stage of apply's tour | single | on= crates/forge-app/src/port.rs:179 | os= forge_app::port
+  def: the tour stage showing each tool's progress
+  impl: forge-app/src/port.rs:179[own] forge-app/src/port.rs:182[own] forge-cli/src/tour.rs:691[loc] forge-cli/src/tour.rs:698[loc] forge-cli/src/tour.rs:717[loc]
+## top-level modules of installed distributions | single | on= none | os= ?
+  def: the top-level modules installed distributions provide (top_level.txt, RECORD)
+  impl: forge-ecosystems/src/python/modules.rs:22[loc] forge-ecosystems/src/python/modules.rs:29[loc] forge-ecosystems/src/python/modules.rs:43[loc] forge-ecosystems/src/python/modules.rs:50[loc] forge-ecosystems/src/python/modules.rs:85[loc] forge-ecosystems/src/python/reach.rs:170[loc] forge-ecosystems/src/python/reach.rs:177[loc] forge-ecosystems/src/python/reach.rs:240[loc] forge-ecosystems/src/python/reach.rs:35[loc] forge-sdk/src/ecosystem.rs:114[own] forge-sdk/src/ecosystem.rs:93[dea]
+  M fam/g09:M24  on: none: forge-ecosystems python modules::installed (never called) and reach Dists::of/tops_of || os: forge-ecosystems python modules (ModulesCode.installed over FileView), used by reach
+    diff: RECORD listing `_cffi_backend.cpython-311-darwin.so` and no top_level.txt: record_module -> `_cffi_backend`; tops_of drops it (contains '.')
+    diff: empty top_level.txt: installed -> no module (continue), tops_of -> falls back to RECORD
+    diff: dist name: installed normalises with the names code, holding not at all, reach with its own normalized
+    diff: reach reads with std::fs, modules with FileView
+    enf: reach calls modules::installed (one reader of dist-info); make tops_of/normalized private-free by deleting them.
+  F DUP defect forge-ecosystems/src/python/reach.rs:240 | Two readers of dist-info top_level.txt/RECORD answer differently
+  F DUP defect forge-ecosystems/src/python/reach.rs:177 | `stem.split('-').next()` of a .dist-info name in three places, normalised three ways (names.normalise, none, normalized)
+## trigger of a run | no-owner | on= none | os= ?
+  def: what triggered a run (after edit, at stop, by hand) as requests carry it
+  impl: forge-app/src/hook/decide/mod.rs:172[loc] forge-check/src/exec/action/code.rs:68[loc] forge-packs/src/model/code.rs:165[loc] forge-sdk/src/action.rs:70[loc]
+  M fam/g09:M53  on: forge-sdk Trigger and forge-packs RunsAt, mapped by hand || os: forge-packs RunsAt as the one trigger-kind enum (Trigger carries its area beside it)
+    diff: same five kinds today; a sixth trigger needs three edits
+    enf: Trigger::kind() -> RunsAt in one crate.
+  F DUP drift forge-sdk/src/action.rs:70 | trigger kinds a check extension runs at: decided in 4 places; owner should be forge-packs RunsAt as the one trigger-kind enum (Trigger carries its area beside i
+## type alias body end | no-owner | on= none | os= ?
+  def: where a type alias body ends
+  impl: forge-ecosystems/src/typescript/tsscan/members.rs:113[loc] forge-ecosystems/src/typescript/tsscan/members.rs:120[loc] forge-ecosystems/src/typescript/tsscan/names.rs:39[loc]
+## type server skeleton | ? | on= ? | os= ?
+  def: the one type-server skeleton both packs' type-service code runs on
+  impl: forge-ecosystems/src/lsp.rs:1[own] forge-ecosystems/src/type_server.rs:1[own] forge-ecosystems/src/type_server.rs:24[own] forge-ecosystems/src/type_server.rs:26[own] forge-ecosystems/src/type_server.rs:28[own]
+## type-service contract | ? | on= ? | os= ?
+  def: how a language's server starts and is configured, and the questions the type service asks it
+  impl: forge-ecosystems/src/python/types.rs:1[own] forge-ecosystems/src/python/types.rs:21[own] forge-ecosystems/src/typescript/types.rs:1[own] forge-ecosystems/src/typescript/types.rs:24[own] forge-sdk/src/types.rs:1[own]
+## unit files a glob matches | ? | on= ? | os= ?
+  def: the unit's files a glob matches, and the files of a declared role
+  impl: forge-core/src/glob.rs:44[own] forge-sdk/src/action.rs:404[loc] forge-sdk/src/error.rs:60[own]
+  F DEAD smell forge-sdk/src/action.rs:404 | ActionRequest::listed and UnitRequest::fact have no caller in any crate.
+## value of a plain assignment | no-owner | on= none | os= ?
+  def: the value assigned to a target by a plain assignment
+  impl: forge-extensions/src/python/public_api.rs:264[loc] forge-extensions/src/support/pyast.rs:102[loc] forge-extensions/src/support/pyast.rs:95[loc]
+  F DR4 smell forge-extensions/src/support/pyast.rs:102 | node as an assignment: Assign.aug bool
+## value of a setup action | no-owner | on= none | os= ?
+  def: the value an extension setup action's entry passes, read as a type
+  impl: forge-extensions/src/docker/compose/setup.rs:20[loc] forge-extensions/src/python/pytest_settings/mod.rs:28[loc] forge-extensions/src/support/mod.rs:273[loc] forge-extensions/src/typescript/test_runners/mod.rs:28[loc] forge-sdk/src/setup.rs:32[loc]
+  F DR1 defect forge-extensions/src/support/mod.rs:273 | A setup action's `value` and a check's `with` are deserialised on every call; the registry registers a schema only for data names, so neither is validated at lo
+  F NAME smell forge-sdk/src/setup.rs:32 | setup action's value read as a type: DataShape{name:"value"}
+## value of an environment variable | multi-differ | on= ? | os= ?
+  def: an environment variable's value as a run atom reads it
+  impl: forge-app/src/environments.rs:246[cop] forge-app/src/wiring.rs:349[del] forge-core/src/world/env.rs:111[loc] forge-core/src/world/env.rs:116[loc] forge-core/src/world/env.rs:20[own] forge-core/src/world/env.rs:218[loc] forge-core/src/world/env.rs:242[loc] forge-core/src/world/env.rs:92[loc] forge-core/src/world/env.rs:97[loc] forge-model/src/ports.rs:145[own] forge-model/src/ports.rs:173[del] forge-sdk/src/ports.rs:35[loc]
+  M fam/g09:M43  on: forge-core Env::get || os: forge-core Env::get
+    diff: same answer; the filter is applied twice
+    enf: Ports::var delegates without filtering.
+  F ERR smell forge-core/src/world/env.rs:242 | EnvError (name, value, expected) is built but every caller drops it with unwrap_or or `if let Ok`. An invalid FORGE_ASK_REVIEW/FORGE_EDIT_TYPECHECK is ignored w
+  F DUP smell forge-sdk/src/ports.rs:35 | Env::get already returns None for an empty value; Ports::var and environments.rs re-apply the same filter.
+## variable naming the launched version | no-owner | on= none | os= ?
+  def: the environment variable a launched release reads its version from
+  impl: forge-core/src/world/env.rs:214[loc] forge-launcher/src/lib.rs:34[loc]
+  M fam/g09:M11  on: forge-core Env::launched_version reads the literal; forge-launcher LAUNCHED_VERSION_VAR writes another literal || os: forge-core: one const used by the writer (launcher) and the reader (Env)
+    diff: same text today
+    enf: pub const in forge-core world::env used by both; make the launcher's const private or delete it.
+  F DUP drift forge-launcher/src/lib.rs:34 | The variable name is a literal in the launcher (writer) and again in forge-core Env (reader).
+  F DOC smell forge-launcher/src/lib.rs:36 | Doc says forge-cli answers BACKGROUND_DOWNLOAD; forge-cli matches its own clap Internal::DownloadForge, the const is only the spawner's words.
+## version of a dependency | single | on= none | os= ?
+  def: a dependency's declared or resolved version
+  impl: forge-check/src/exec/keys/ops/versions.rs:16[loc] forge-check/src/exec/keys/ops/versions.rs:65[loc] forge-core/src/version.rs:33[loc] forge-model/src/deps.rs:21[loc] forge-model/src/deps.rs:251[loc] forge-model/src/deps.rs:30[loc] forge-model/src/deps.rs:340[loc] forge-model/src/deps.rs:38[loc] forge-model/src/deps.rs:39[loc] forge-model/src/ports.rs:193[loc] forge-packs/src/load/support/versions.rs:15[loc] forge-sdk/src/ecosystem.rs:210[loc] forge-sdk/src/version.rs:1[own] forge-sdk/src/version.rs:12[loc] forge-sdk/src/version.rs:22[loc] forge-sdk/src/version.rs:30[loc] forge-sdk/src/version.rs:35[loc] forge-sdk/src/version.rs:44[loc] forge-sdk/src/version.rs:54[loc] forge-sdk/src/version.rs:63[loc]
+  M fam/g03:M5  on: none: forge-model DepVersion {Known, Unreadable} and forge-sdk DepVersion {Known, Unknown} || os: one DepVersion in forge-core (version.rs, layer 0) used by forge-model and forge-sdk
+    diff: an unreadable version is shown 'unknown' to pack code and 'an unreadable version' in reasons
+    diff: satisfies bodies identical today; nothing ties them
+    enf: Move DepVersion to forge-core::version with one Display; forge-sdk re-exports it; delete the adapter.
+  M fam/g09:M40  on: none: forge-sdk DepVersion {Known, Unknown} and forge-model DepVersion {Known, Unreadable}, plus local readers in forge-check keys and forge-packs || os: forge-core version (one DepVersion), re-exported by forge-model and forge-sdk
+    diff: lock version '1.2.3-rc.1': sdk coerce keeps the pre-release; forge-model resolved (Version::coerce) drops it
+    diff: unreadable version text: sdk 'unknown', forge-model 'an unreadable version'; the forge-model text is what UnitRequest.dependencies carries to pack code
+    diff: range '*' or '<5': keys versions::lowest -> None (0.0.0 filtered); DepVersion::npm_lowest -> Known(0.0.0)
+    diff: 'v2.16': forge-packs version() refuses; DepVersion::coerce -> 2.16.0; full_version fills missing parts with 9999
+    enf: One DepVersion in forge-core; Version::coerce the only lenient reader; the request carries versions as JSON values (DepVersion serialised), not Display text.
+  F DUP defect forge-sdk/src/ecosystem.rs:250 | A lock version is read by the lock-reader with DepVersion::coerce (exact semver first, so pre-releases are kept), sent to forge-model as text, and forge-model r
+  F DUP defect forge-sdk/src/version.rs:12 | Two DepVersion types with the same meaning: forge-sdk {Known, Unknown} and forge-model {Known, Unreadable}, each with an identical satisfies() and a Display tha
+  F   forge-sdk/src/version.rs:23 | DepVersion::coerce (crates/forge-sdk/src/version.rs:23-27) falls back to Version::coerce on any text, so a lock or declaration text that is not a version but ho
+## version the launcher ran | ? | on= ? | os= ?
+  def: The version of Forge the launcher started, named by a variable in the child's environment.
+  impl: forge-core/src/world/env.rs:214[own] forge-launcher/src/lib.rs:1[own] forge-launcher/src/lib.rs:226[loc]
+  F DRIFT drift ARCHITECTURE.md:56 | forge-launcher is described as 'A small separate binary' with layer '—'; it is a library (no [[bin]], no main) linked into claude-forge by forge-app (self_updat
+  F GAP smell forge-tools/src/resolve.rs:600 | 06.14: no test pins that a `launcher` resolution asks its version once per run and writes nothing under <state>/facts/; s06_18_a already runs a logging launch a
+## what a DRF view lacks | no-owner | on= none | os= ?
+  def: what a Django REST framework view lacks in its permissions
+  impl: forge-extensions/src/python/condor.rs:82[loc] forge-extensions/src/python/drf_permissions.rs:206[loc] forge-extensions/src/python/drf_permissions.rs:224[loc] forge-extensions/src/python/drf_permissions.rs:231[loc] forge-extensions/src/python/drf_permissions.rs:243[loc] forge-extensions/src/python/drf_permissions.rs:248[loc] forge-extensions/src/python/drf_permissions.rs:26[loc] forge-extensions/src/python/drf_permissions.rs:262[loc] forge-extensions/src/python/drf_permissions.rs:59[loc] forge-extensions/src/python/drf_permissions.rs:60[loc] forge-extensions/src/support/pyast.rs:181[loc]
+  F DR13 smell forge-ecosystems/src/python/types.rs:413 | A behaviour number is a bare literal in logic, not a cell of RunPolicy, PhaseTraits or Budgets.
+  F DR13 smell forge-ecosystems/src/typescript/types.rs:347 | A behaviour number is a bare literal in logic, not a cell of RunPolicy, PhaseTraits or Budgets.
+  F LIT smell forge-extensions/src/python/drf_permissions.rs:268 | DRF view base names, deprecation decorator and warn names, build directory names and snapshot path names are inline regex/literal tables rather than the pack's 
+## what a form reads | ? | on= ? | os= ?
+  def: the inputs a read entry hands its ecosystem form code
+  impl: forge-model/src/deps.rs:329[own] forge-model/src/ports.rs:184[own] forge-model/src/ports.rs:214[own] forge-model/src/ports.rs:244[own] forge-packs/src/model/code.rs:148[own] forge-sdk/src/ecosystem.rs:19[own]
+  F DEAD smell forge-model/src/ports.rs:195 | forge-model ports::Declared::Range is never constructed: the only producer of Declared, the forge-sdk Registry adapter, maps DepVersion::Known to Exact and Unkn
+## what an Alembic call says of columns | no-owner | on= none | os= ?
+  def: what one SQLAlchemy/Alembic call says of columns
+  impl: forge-extensions/src/python/alembic/fk_index.rs:70[loc] forge-extensions/src/support/pyast.rs:153[loc] forge-extensions/src/support/pyast.rs:159[loc]
+## what one SQL statement does to tables | no-owner | on= none | os= ?
+  def: what a SQL statement does to tables and columns
+  impl: forge-extensions/src/python/alembic/fk_index.rs:93[loc] forge-extensions/src/typescript/prisma_drops.rs:111[loc] forge-extensions/src/typescript/prisma_drops.rs:18[loc] forge-extensions/src/typescript/prisma_drops.rs:204[loc] forge-extensions/src/typescript/prisma_drops.rs:214[loc] forge-extensions/src/typescript/prisma_drops.rs:30[loc] forge-extensions/src/typescript/prisma_drops.rs:91[loc]
+  F SIZE smell forge-extensions/src/typescript/prisma_drops.rs:111 | Reader::alter (49 lines), json_runner (49), import_linter::parse (51) are near the size bar with several nested branches.
+## where pack code reads the repository | ? | on= ? | os= ?
+  def: the view through which pack code reads a directory's files, never outside it
+  impl: forge-sdk/src/error.rs:41[own] forge-sdk/src/files.rs:1[own]
+  F DOC smell forge-extensions/src/support/mod.rs:6 | The support module says an extension reads only views of the unit and base copies, never outside; npm_registries opens a FileView of the repository root.
+## whether a Python name is private | no-owner | on= none | os= ?
+  def: whether a Python name is private
+  impl: forge-extensions/src/docs/mentions.rs:183[loc] forge-extensions/src/python/condor.rs:102[loc] forge-extensions/src/python/public_api.rs:67[loc]
+  M fam/g09:M31  on: none: three answers in forge-extensions || os: forge-extensions support (one fn) or the python pack data
+    diff: `__version__` in a deleted module's base __all__: public-api-py drops it as private (no finding); condor counts it public
+    enf: One support::python::is_private; CI grep for starts_with('_') name tests in forge-extensions/src/python.
+  F DUP drift forge-extensions/src/python/condor.rs:102 | Three answers: condor treats dunders as public, public-api-py and docs-mentions treat any leading '_' (dunders too) as private.
+## whether a condition reads the machine | no-owner | on= none | os= ?
+  def: whether a condition reads machine facts at run time
+  impl: forge-packs/src/load/eco.rs:54[loc] forge-packs/src/model/condition.rs:303[loc] forge-packs/src/model/ecosystem.rs:66[loc]
+  M fam/g09:M51  on: forge-packs Atom::time || os: forge-packs Atom::time on the compiled condition
+    diff: agree only because Site::allows refuses `environment` at a signal; FactSeen counts env and local_file, Atom::time also Environment
+    enf: Machine facts computed from compiled conditions (Atom::time) after compile.
+  F DUP drift forge-packs/src/load/eco.rs:59 | FactSeen::see decides machine-reading on the wire (env, local_file) while Atom::time decides Env, LocalFile and Environment are run-time. They agree today only 
+## whether a language's tests use Testcontainers | single | on= crates/forge-extensions/src/docker/compose/advice.rs:71 | os= forge_extensions::docker::compose::advice
+  def: whether a language's test suite uses Testcontainers, and why not
+  impl: forge-extensions/src/docker/compose/advice.rs:20[loc] forge-extensions/src/docker/compose/advice.rs:71[own] forge-extensions/src/docker/compose/services.rs:95[loc]
+  F DR1 smell forge-extensions/src/docker/compose/advice.rs:78 | Pack data's `imports` regex is compiled on every call of the extension; a bad pattern is found at run time (ExtError::Unusable) instead of at load.
+  F LIT defect forge-extensions/src/docker/compose/advice.rs:51 | The reason text names Python's conftest.py for every language although languages are data (TestLanguage with label and setup role); the JS/TS advice names a fil
+  F DR4 smell forge-extensions/src/docker/compose/advice.rs:71 | whether a language's test suite uses Testcontainers: reads req.dependencies directly (Setup::depends_on owns this for setups); by_line bool picks the match mode
+  F DR4 smell forge-extensions/src/docker/compose/services.rs:115 | by_line: bool, Assign.aug: bool, Runner.create: bool carry modes; Modules.extras/package are two Options both settable (modules then added both as extras and as
+## whether a name matches a scope wildcard | no-owner | on= none | os= ?
+  def: whether a package name matches a scoped wildcard `@scope/*`
+  impl: forge-ecosystems/src/typescript/mod.rs:36[loc] forge-extensions/src/docker/compose/services.rs:123[loc] forge-sdk/src/ecosystem.rs:87[loc]
+  M fam/g09:M29  on: forge-ecosystems typescript scope_prefix (NamesCode.wildcard, never read) || os: forge-sdk NamesCode::wildcard via the Registry
+    diff: same rule today ('@testcontainers/*' matches '@testcontainers/postgresql'); is_testcontainers does not normalise `declares` with the names code
+    enf: is_testcontainers calls Registry names wildcard; NamesCode.wildcard read or deleted.
+  F DUP drift forge-extensions/src/docker/compose/services.rs:123 | The `@scope/*` wildcard rule is the ecosystem's NamesCode::wildcard (scope_prefix); TestLanguage re-implements it.
+  F DEAD smell forge-sdk/src/ecosystem.rs:87 | prefix a wildcard package name stands for: neither the method nor the `wildcard` field is read anywhere (only typescript sets it)
+## whether a path is a glob pattern | no-owner | on= none | os= ?
+  def: whether a path holds glob wildcards
+  impl: forge-core/src/glob.rs:168[loc] forge-packs/src/model/environment.rs:77[loc] forge-tools/src/launch.rs:136[loc]
+  M fam/g09:M47  on: forge-core glob::has_wildcard || os: forge-core glob::has_wildcard
+    diff: `{venv,.venv}`: has_wildcard -> pattern; is_pattern -> literal folder name (never globbed)
+    enf: Delete is_pattern; call has_wildcard.
+  F DUP defect forge-packs/src/model/environment.rs:77 | is_pattern re-decides forge_core::glob::has_wildcard with a different character set: `{` alternation is a pattern for has_wildcard and the glob dialect, a liter
+## whether a person can be asked | single | on= crates/forge-app/src/port.rs:36 | os= forge_app::port
+  def: whether a person is at the terminal to be asked
+  impl: forge-app/src/port.rs:187[dea] forge-app/src/port.rs:190[loc] forge-app/src/port.rs:194[loc] forge-app/src/port.rs:198[loc] forge-app/src/port.rs:204[dea] forge-app/src/port.rs:207[loc] forge-app/src/port.rs:211[loc] forge-app/src/port.rs:215[loc] forge-app/src/port.rs:217[loc] forge-app/src/port.rs:36[own] forge-app/src/port.rs:75[own] forge-app/src/port.rs:77[own] forge-cli/src/terminal.rs:100[loc]
+  F DEAD smell forge-app/src/port.rs:187 | NoTerminal and NoTour are never constructed (forge-cli's Console covers the absent terminal).
+  F DEAD smell forge-app/src/port.rs:207 | no tour: rules stage
+## whether a requirements entry pins an exact version | no-owner | on= none | os= ?
+  def: how a requirements file pins its entries and whether a line is unpinned
+  impl: forge-ecosystems/src/python/requirements.rs:13[cop] forge-extensions/src/python/pinned_requirements.rs:38[cop] forge-extensions/src/python/pinned_requirements.rs:44[loc] forge-extensions/src/python/pinned_requirements.rs:54[cop]
+  F DUP drift forge-extensions/src/python/pinned_requirements.rs:54 | pinned-requirements filters requirement lines itself (# and - lines) instead of the ecosystem's requirements_lines (which also strips ' #' comments, URLs and `n
+## whether a venv imports project code from the working tree | single | on= crates/forge-sdk/src/ecosystem.rs:144 | os= forge_sdk::ecosystem
+  def: whether a base copy's environment leaks project modules from the working tree
+  impl: forge-ecosystems/src/python/environment.rs:112[loc] forge-ecosystems/src/python/environment.rs:19[loc] forge-ecosystems/src/python/types.rs:52[loc] forge-sdk/src/ecosystem.rs:144[own]
+  F DUP defect forge-ecosystems/src/python/environment.rs:118 | check_isolated looks for bin/python only and silently skips the check when absent; the probe accepts bin/python3 and Scripts/python.exe
+## whether a version is in a range | no-owner | on= none | os= ?
+  def: Whether a version is in a range, as Forge decides it (VersionRange::contains crates/forge-core/src/version.rs:109)
+  impl: forge-core/src/version.rs:109[loc] forge-core/tests/core.rs:244[loc] forge-core/tests/core.rs:251[loc] forge-core/tests/core.rs:255[loc] forge-extensions/src/typescript/test_runners/mod.rs:220[loc] forge-model/src/deps.rs:30[loc] forge-sdk/src/version.rs:35[loc]
+  M fam/g03:M9  on: forge-core VersionRange::contains (crates/forge-core/src/version.rs:109) || os: forge-core: DepVersion::satisfies defined once next to VersionRange
+    diff: identical today (Prerelease::Included, unreadable/unknown -> true); drift only
+    enf: Follows from one DepVersion type in forge-core.
+  F DUP drift forge-core/src/version.rs:109 | Two DepVersion enums exist: forge-model (Unreadable) and forge-sdk (Unknown). Each re-decides satisfies() over VersionRange::contains.
+## whether identifiers take a dollar | no-owner | on= none | os= ?
+  def: whether a language's identifiers include `$`
+  impl: forge-ecosystems/src/python/types.rs:57[loc] forge-ecosystems/src/typescript/types.rs:149[loc]
+## whether the pinned release is cached | single | on= crates/forge-launcher/src/lib.rs:59 | os= forge_launcher
+  def: whether the pinned release is in the cache
+  impl: forge-launcher/src/download.rs:95[loc] forge-launcher/src/lib.rs:59[own]
+## whole-project Python checks support | multi-differ | on= ? | os= ?
+  def: what condor and import-linter share: files of a kind, a base copy, findings placed at files
+  impl: forge-check/src/base_tree.rs:149[loc] forge-check/src/exec/action/check.rs:157[own] forge-extensions/src/openapi/specs.rs:121[loc] forge-extensions/src/python/condor.rs:144[loc] forge-extensions/src/python/condor.rs:210[loc] forge-extensions/src/python/import_linter.rs:121[loc] forge-extensions/src/python/import_linter.rs:185[loc] forge-extensions/src/python/whole.rs:1[own] forge-extensions/src/python/whole.rs:105[loc] forge-extensions/src/python/whole.rs:22[loc] forge-extensions/src/python/whole.rs:30[own] forge-extensions/src/support/mod.rs:191[loc]
+  M fam/g09:M34  on: forge-check base_tree Ground::build (with environment prepare) || os: forge-check: the base tree offered to extensions (request field or ToolCall base) instead of each building one
+    diff: a project whose venv adds repository paths through .pth: the engine's tree gets the prepared PYTHONPATH (python_paths); whole::base_tree has none, so lint-imports at base imports from the working tree
+    diff: ignored directories (node_modules, .venv): linked into the engine tree, absent from the extension trees
+    diff: openapi-base is not cleared before writing; the engine removes dest first
+    diff: files written with std::fs, not forge_core::fs atomic writes
+    enf: forge-check hands the base tree (path and env) to extensions through the request; delete whole::base_tree and the openapi inline copy.
+  M fam/g09:M35  on: forge-check exec/action/check.rs (keyed runs) || os: forge-check
+    diff: condor and import-linter re-decide which findings the change introduced by running the base themselves and comparing keys/counts, beside the engine's keyed attribution (reader notes; not re-derived input by input here)
+    enf: Extensions return keyed candidates with Attribution::Keyed and let forge-check compare with the base run.
+## with of an extension | no-owner | on= none | os= ?
+  def: the `with` settings an extension's rule entry passes, read as a type
+  impl: forge-check/src/functions/locks.rs:27[loc] forge-extensions/src/kubernetes/manifests.rs:26[loc] forge-extensions/src/openapi/specs.rs:37[loc] forge-extensions/src/python/alembic/squawk.rs:37[loc] forge-extensions/src/supply_chain/new_deps/mod.rs:70[loc] forge-extensions/src/support/mod.rs:216[loc] forge-sdk/src/action.rs:410[loc]
+  F NAME smell forge-sdk/src/action.rs:410 | an action's with read as a type: DataShape{name:"with"}
+## working directory at start | single | on= crates/forge-app/src/exit.rs:51 | os= forge_app::exit
+  def: the working directory at start, and when it is unreadable
+  impl: forge-app/src/exit.rs:51[own] forge-core/src/world/env.rs:107[loc]
+## your-files stage of apply's tour | single | on= crates/forge-app/src/port.rs:176 | os= forge_app::port
+  def: the tour stage where file steps are answered
+  impl: forge-app/src/port.rs:176[own] forge-cli/src/tour.rs:680[loc]

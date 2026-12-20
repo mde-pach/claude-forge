@@ -1,0 +1,482 @@
+{
+"fam/g05:F160": [
+"placed",
+"MCP servers set up in a project",
+"DUP",
+"crates/forge-app/src/hook/cache.rs:265"
+],
+"fam/g08:F35": [
+"placed",
+"phase and base of a files enforcement",
+"DR4",
+"crates/forge-packs/src/load/checks.rs:93"
+],
+"fam/g10:F330": [
+"placed",
+"executable of a pin",
+"LIT",
+"crates/forge-tests/tests/forge/s06_tools/support.rs:80"
+],
+"fam/g10:F344": [
+"placed",
+"file modification time set to the past",
+"LIT",
+"crates/forge-tests/src/files.rs:89"
+],
+"fam/g10:F347": [
+"placed",
+"platform triple of Forge's release archive",
+"DUP",
+"crates/forge-tests/src/release.rs:14"
+],
+"fam/g10:F279": [
+"placed",
+"pack test results written once per build",
+"DUP",
+"crates/forge-tests/src/pack_test.rs:200"
+],
+"ver/g01:missed12": [
+"placed",
+"whether a path is strictly below a directory",
+"DUP",
+"crates/forge-model/src/units.rs:122"
+],
+"ver/g02:missed0": [
+"placed",
+"text of a JSON value",
+"DUP",
+"crates/forge-model/src/roles/source.rs:62"
+],
+"ver/g02:missed5": [
+"placed",
+"data entry <data>.<key>",
+"DUP",
+"crates/forge-check/src/exec/action/tool.rs:238"
+],
+"close/c11-spec:missed0": [
+"placed",
+"probe of a found environment",
+"DRIFT",
+"crates/forge-app/src/environments.rs:350"
+],
+"close/c11-spec:missed1": [
+"placed",
+"probe of a found environment",
+"GAP",
+"crates/forge-app/src/environments.rs:131"
+],
+"conv/fresh-r0:27": [
+"placed",
+"a level made ready",
+"DUP",
+"crates/forge-app/src/hook/runtime/mod.rs:489"
+],
+"conv/fresh-r1:10": [
+"placed",
+"rule template copied across rules",
+"GAP",
+"crates/forge-check/src/exec/astgrep.rs:37"
+],
+"conv/fresh-r1:11": [
+"placed",
+"ast-grep type binding of a receiver",
+"DUP",
+"packs/python/sqlalchemy/rules/session-context.yaml:18"
+],
+"conv/fresh-r1:15": [
+"placed",
+"test dependency versions of a pack's rule tests",
+"DUP",
+"packs/python/fastapi/rules/bounded-pagination.yaml:83"
+],
+"ver/g04:missed5": [
+"merged",
+"named groups of a regex match",
+"DUP",
+"crates/forge-tools/src/audit.rs:17 (once.rs:186 attribution_key added to others)"
+],
+"ver/g03:missed1": [
+"merged",
+"unit holding a path",
+"DUP",
+"crates/forge-app/src/hook/cache.rs:47 (pipeline.rs:207 consumer added to others)"
+],
+"ver/g08:missed3": [
+"correction applied",
+"catalog of a level",
+"DUP",
+"crates/forge-cli/src/internal.rs:46 input corrected"
+],
+"ver/g09:missed8": [
+"correction applied",
+"dependency a manifest declares; interpreter of an environment",
+"-",
+"deps.rs:16 -> facts.rs:267 in others; reach.rs:266 dropped from copies (install.sh:43 is correct where cited: release asset line)"
+],
+"fam/g05:F163": [
+"merged",
+"waiting until a deadline",
+"-",
+"DOC ARCHITECTURE.md:85 (clock in library crates vs decision 7.14); DR6/INV3 twins refuted by close/c10-dr.ver:6"
+],
+"p1/p05#76": [
+"merged",
+"monotonic clock read",
+"-",
+"DOC ARCHITECTURE.md:85; DR6 twins refuted by close/c10-dr.ver:6"
+],
+"p1/p06#36": [
+"merged",
+"monotonic clock read",
+"-",
+"DOC ARCHITECTURE.md:85; DR6 twins refuted by close/c10-dr.ver:6"
+],
+"fam/g04:F51": [
+"merged",
+"monotonic clock read",
+"-",
+"DOC ARCHITECTURE.md:85; DR6 twins refuted by close/c10-dr.ver:6"
+],
+"fam/g06:F104": [
+"merged",
+"JSON shape of a note",
+"-",
+"DUP drift spec/11-outputs-and-cli.md:118 (same text)"
+],
+"fam/g06:F112": [
+"merged",
+"exit code of a run status",
+"-",
+"DUP drift crates/forge-app/src/check.rs:118; size in one apply round SIZE crates/forge-app/src/apply/round.rs:236"
+],
+"fam/g07:F221": [
+"merged",
+"exit of a use case",
+"-",
+"DOC smell crates/forge-app/src/activate.rs:124"
+],
+"fam/g07:F222": [
+"merged",
+"kept launch and activation state",
+"-",
+"ERR smell crates/forge-app/src/exec.rs:47 (let _ = write_json for launch.json/activation.json)"
+],
+"fam/g08:F151": [
+"merged",
+"entries of a record file",
+"-",
+"DR9 drift crates/forge-tests/src/record.rs:14"
+],
+"fam/g09:F63": [
+"merged",
+"base tree copy",
+"-",
+"DUP defect crates/forge-extensions/src/python/whole.rs:105 and its siblings"
+],
+"fam/g09:F94": [
+"merged",
+"exit of a use case",
+"-",
+"LIT/DUP/DR8 findings at crates/forge-cli/src/main.rs:158-178 over exit.rs"
+],
+"fam/g09:F100": [
+"merged",
+"comparison with a base rerun",
+"-",
+"INV2 drift crates/forge-extensions/src/python/whole.rs:40"
+],
+"fam/g09:F154": [
+"merged",
+"engine function run as an action",
+"-",
+"ERR smell crates/forge-check/src/exec/action/code.rs:30"
+],
+"ver/g02:missed1": [
+"merged",
+"whether a value reads as on",
+"-",
+"DUP drift crates/forge-extensions/src/python/pytest_settings/file.rs:74 (input already states xfail_strict = 1: truthy off, key_true on)"
+],
+"ver/g03:missed4": [
+"merged",
+"unit holding a path",
+"-",
+"DUP defect crates/forge-app/src/exec.rs:81 and unit whose directory is a directory DUP defect crates/forge-model/src/units.rs:133"
+],
+"ver/g01:missed3": [
+"merged",
+"JSON pointer of key segments",
+"-",
+"DUP drift crates/forge-packs/src/issues.rs:172"
+],
+"ver/g04:missed0": [
+"merged",
+"whether this Claude Code is new enough",
+"-",
+"ERR smell crates/forge-app/src/apply/ask.rs:35; DUP defect crates/forge-app/src/apply/ask.rs:40 in first executable on PATH"
+],
+"ver/g04:missed1": [
+"merged",
+"whether the project configures a tool",
+"-",
+"DEAD drift crates/forge-check/src/tools.rs:31 (differs for an unknown tool)"
+],
+"ver/g04:missed2": [
+"merged",
+"installed version of a package",
+"-",
+"DUP defect crates/forge-app/src/wiring.rs:122"
+],
+"ver/g04:missed3": [
+"merged",
+"placeholders an operation template may name",
+"-",
+"DUP crates/forge-check/src/exec/action/tool.rs:72 ({dir} two meanings)"
+],
+"ver/g04:missed6": [
+"merged",
+"version read from a written text",
+"-",
+"DOC drift crates/forge-core/src/version.rs:26"
+],
+"ver/g04:missed7": [
+"merged",
+"launcher script running a tool's argv",
+"-",
+"RACE crates/forge-check/src/exec/shell.rs:245"
+],
+"ver/g06:missed8": [
+"merged",
+"terminal escape sequences removed",
+"-",
+"ERR smell crates/forge-tools/src/output.rs:12"
+],
+"ver/g07:missed0": [
+"merged",
+"variables a declaration command sets",
+"-",
+"DUP drift crates/forge-guard/src/line/walk.rs:214"
+],
+"ver/g07:missed1": [
+"merged",
+"which permissions the guard decides",
+"-",
+"DUP drift crates/forge-app/src/pack/policy.rs:170"
+],
+"ver/g07:missed2": [
+"merged",
+"paths a tool call names",
+"-",
+"DUP defect crates/forge-app/src/hook/decide/events.rs:169"
+],
+"ver/g07:missed3": [
+"merged",
+"length of a delivery's context",
+"-",
+"DUP smell crates/forge-capabilities/src/deliver.rs:144"
+],
+"ver/g08:missed2": [
+"merged",
+"project config refused",
+"-",
+"DUP drift crates/forge-app/src/hook/runtime/planning.rs:93 (config parsing adds no warnings today) and packs do not load DUP drift planning.rs:79 (the packs inversion)"
+],
+"ver/g08:missed4": [
+"merged",
+"whether a pack file name is YAML",
+"-",
+"DUP drift crates/forge-packs/src/load/layout.rs:188 (input already: parsed, then refused once)"
+],
+"ver/g09:missed1": [
+"merged",
+"template with named values filled",
+"-",
+"DUP drift crates/forge-services/src/launch.rs:102; {name} template filling DUP drift crates/forge-app/src/audit.rs:299"
+],
+"ver/g12:missed2": [
+"merged",
+"capability has no test cases",
+"-",
+"DUP drift spec/05 (05.62) tests.selected vs docs"
+],
+"ver/g03:missed2": [
+"correction applied",
+"-",
+"-",
+"correction: Units::parent is not dead; no DEAD finding on units.rs:138 remains in the ledger (record \"parent unit\" lists environments.rs:166 as a delegate)"
+],
+"ver/g07:missed4": [
+"correction applied",
+"-",
+"-",
+"correction: the python -Im miss does not occur; no ledger finding states it"
+],
+"ver/g08:missed9": [
+"correction applied",
+"-",
+"-",
+"correction: sha256s delegates to Sha256Hex::parse; the ledger finding at tool_provision.rs:20 only says it repeats sha256()'s parse+error mapping per entry, which holds"
+],
+"ver/g09:missed7": [
+"correction applied",
+"-",
+"-",
+"correction: misattached inputs/severities of fam/g09 F62/F66/F84/F89/F90; the ledger carries F66/F84/F90 as drift with no input and F89 with its own input; F64 refuted"
+],
+"close/c07-err-3#10": [
+"refuted",
+"-",
+"-",
+"refuted by close/c07-err-3.ver:10 (entry refused at load, load/mod.rs:169-179)"
+],
+"fam/g04:F186": [
+"refuted",
+"-",
+"-",
+"refuted by the same mechanism as close/c07-err-3.ver:10: an absent data entry named by keep is refused at load (load/mod.rs:169-179, support/tool.rs:312-322), so once.rs:114 never sees Null for a loaded pack"
+],
+"fam/g08:F188": [
+"refuted",
+"-",
+"-",
+"refuted at assembly: items.rs:239 records the error in Issues before returning a placeholder; the load then fails, so nothing is dropped silently (the loader's accumulate-all-issues pattern)"
+],
+"p1/p00#63": [
+"refuted",
+"-",
+"-",
+"refuted by ver/g06:6 (M5/F5)"
+],
+"fam/g06:F5": [
+"refuted",
+"-",
+"-",
+"refuted by ver/g06:6"
+],
+"fam/g06:F69": [
+"refuted",
+"-",
+"-",
+"refuted by ver/g06:13"
+],
+"p1/p10#13": [
+"refuted",
+"-",
+"-",
+"refuted by ver/g07:62 (F146)"
+],
+"close/c10-inv#4": [
+"refuted",
+"-",
+"-",
+"refuted by close/c10-inv.ver:4"
+],
+"close/c14-modules#27": [
+"refuted",
+"-",
+"-",
+"refuted by close/c14-modules.ver:6"
+],
+"close/c08-api#49": [
+"refuted",
+"-",
+"-",
+"refuted by close/c08-api.ver:7"
+],
+"p1/p12#37": [
+"refuted",
+"-",
+"-",
+"refuted by ver/g09:183 (F143) and ver/g09:50 (M50)"
+],
+"close/c10-dr#38": [
+"refuted",
+"-",
+"-",
+"refuted by close/c10-dr.ver:6"
+],
+"close/c10-dr#40": [
+"refuted",
+"-",
+"-",
+"refuted by close/c10-dr.ver:6"
+],
+"conv/fresh-r0:24": [
+"refuted",
+"-",
+"-",
+"own verdict refuted"
+],
+"fam/g02:F97": [
+"refuted",
+"-",
+"-",
+"ver/g02:104 F97 ERR defect reader writes from a missing data entry get \"null\""
+],
+"fam/g06:F105": [
+"refuted",
+"-",
+"-",
+"ver/g06:87 F105 two NoteKind enums kept equal by nothing but the match"
+],
+"fam/g06:F58": [
+"refuted",
+"-",
+"-",
+"ver/g06:92 F58/F69 excerpt vs failure::reason"
+],
+"fam/g07:F146": [
+"refuted",
+"-",
+"-",
+"ver/g07:62 F146 DR1 defect crates/forge-guard/src/guard.rs:123: A permission rule stays a S"
+],
+"fam/g08:F66": [
+"refuted",
+"-",
+"-",
+"ver/g08:149 F66 DR5 catch-alls in Enforcement accessors"
+],
+"fam/g08:F189": [
+"refuted",
+"-",
+"-",
+"ver/g08:154 F189 related rules .ok().unwrap_or_default()"
+],
+"fam/g09:F64": [
+"refuted",
+"-",
+"-",
+"ver/g09:78 F64 [defect] DUP crates/forge-check/src/exec/records.rs:17: logical records and "
+],
+"fam/g09:F93": [
+"refuted",
+"-",
+"-",
+"ver/g09:116 F93 [drift] DUP crates/forge-app/src/check.rs:128: a level read and made ready f"
+],
+"fam/g09:F143": [
+"refuted",
+"-",
+"-",
+"ver/g09:183 F143 [smell] DUP crates/forge-packs/src/load/eco.rs:160: The same edges+state+fi"
+],
+"fam/g10:F272": [
+"refuted",
+"-",
+"-",
+"ver/g10:12 F272 ERR defect steps.rs:572 empty pid file parses to 0; s08_38_b/s08_68/s06_126"
+],
+"ver/g05:missed9": [
+"merged",
+"placeholders of a template",
+"DUP",
+"crates/forge-services/src/types/config.rs:230 (g05 orphan handed to g02, same claim)"
+],
+"conv/fresh-r1:1": [
+"refuted",
+"-",
+"-",
+"own verdict refuted"
+]
+}

@@ -1,0 +1,4959 @@
+{
+"entries of a record file": [
+"h17.findings.jsonl",
+"h17.jsonl"
+],
+"grep rule fixture with match and no_match cases": [
+"h17.findings.jsonl"
+],
+"committed applied project": [
+"h17.findings.jsonl"
+],
+"texts restated from their fixtures": [
+"h17.findings.jsonl"
+],
+"policy fixture denying rm": [
+"h17.findings.jsonl"
+],
+"project items written into .forge/": [
+"h17.findings.jsonl"
+],
+"pack norm appended whole": [
+"h17.findings.jsonl"
+],
+"bundled packs as pack dump shows them": [
+"fam:concepts",
+"h17.jsonl"
+],
+"fields of a bundled tool file": [
+"fam:concepts",
+"h17.jsonl"
+],
+"entries of one record table": [
+"fam:concepts",
+"h17.jsonl"
+],
+"owned files a record lists": [
+"fam:concepts",
+"h17.jsonl"
+],
+"Forge version pinned in the project lock": [
+"h17.jsonl"
+],
+"Forge version pinned in a lock": [
+"h17.jsonl"
+],
+"load issues of a pack validate run": [
+"fam:concepts",
+"h17.jsonl"
+],
+"forge pack validate --json run": [
+"fam:concepts",
+"h17.jsonl"
+],
+"load issues that make validate exit 1": [
+"fam:concepts",
+"h17.jsonl"
+],
+"assertion a load issue in a file saying a text": [
+"fam:concepts",
+"h17.jsonl"
+],
+"assertion a load issue at a pointer": [
+"fam:concepts",
+"h17.jsonl"
+],
+"assertion a load issue saying a text": [
+"fam:concepts",
+"h17.jsonl"
+],
+"assertion the packs load": [
+"fam:concepts",
+"h17.jsonl"
+],
+"one [[table]] entry of a record": [
+"fam:concepts",
+"h17.jsonl"
+],
+"whether this Claude Code is new enough": [
+"p00.findings.jsonl",
+"p00.jsonl"
+],
+"decisions recorded into a file": [
+"p00.findings.jsonl"
+],
+"active rules and policies new since the last apply": [
+"p00.findings.jsonl",
+"p00.jsonl"
+],
+"pack and every pack enclosing it": [
+"p00.findings.jsonl",
+"p00.jsonl"
+],
+"last segment of an id": [
+"p00.findings.jsonl"
+],
+"loading a level (catalog, configs, decisions, facts, plan)": [
+"p00.findings.jsonl"
+],
+"this machine's other records": [
+"p00.findings.jsonl",
+"p00.jsonl"
+],
+"booleans for meaning in apply": [
+"p00.findings.jsonl"
+],
+"catch-all arms": [
+"p00.findings.jsonl"
+],
+"asking a yes/no at the terminal": [
+"p00.findings.jsonl"
+],
+"a level's bases and repository id": [
+"p00.findings.jsonl",
+"p00.jsonl"
+],
+"one apply round": [
+"fam:concepts",
+"p00.findings.jsonl",
+"p00.jsonl"
+],
+"setup proposed again on current files": [
+"fam:concepts",
+"fam:multi",
+"p00.jsonl"
+],
+"whether apply asks the person": [
+"fam:concepts",
+"p00.jsonl"
+],
+"forge apply command": [
+"fam:concepts",
+"p00.jsonl"
+],
+"decisions recorded into forge.yaml and the personal file": [
+"fam:concepts",
+"p00.jsonl"
+],
+"round end with declined entries": [
+"fam:concepts",
+"p00.jsonl"
+],
+"asking to accept a setup with a decline reason": [
+"fam:concepts",
+"p00.jsonl"
+],
+"whether the person accepts a change's proposal": [
+"p00.jsonl"
+],
+"change set without unaccepted proposals": [
+"fam:concepts",
+"p00.jsonl"
+],
+"asking a yes/no proposal at the terminal": [
+"p00.jsonl"
+],
+"writing a confirmed change set in a round": [
+"fam:concepts",
+"p00.jsonl"
+],
+"setups proposed and accepted in a round": [
+"fam:concepts",
+"p00.jsonl"
+],
+"whether a proposal's files changed since it was made": [
+"p00.jsonl"
+],
+"a decision as the tour shows it": [
+"fam:concepts",
+"p00.jsonl"
+],
+"entry deciding a decision": [
+"fam:concepts",
+"p00.jsonl"
+],
+"pack of an item id, as text": [
+"p00.jsonl"
+],
+"packs of the tour's Rules stage": [
+"p00.jsonl"
+],
+"decision entries from the tour's answers": [
+"fam:concepts",
+"p00.jsonl"
+],
+"steps of the tour's Your files stage": [
+"p00.jsonl"
+],
+"this machine's side of the desired state": [
+"fam:concepts",
+"p00.jsonl"
+],
+"forge-apply inputs of a machine side": [
+"fam:concepts",
+"p00.jsonl"
+],
+"change set of a level": [
+"fam:concepts",
+"p00.jsonl"
+],
+"files a setup in a unit touches": [
+"p00.jsonl"
+],
+"plan level of a target": [
+"fam:concepts",
+"p00.jsonl"
+],
+"settings target of a target": [
+"fam:concepts",
+"p00.jsonl"
+],
+"catalog of a level": [
+"p00.jsonl",
+"p01.findings.jsonl",
+"p01.jsonl"
+],
+"packs directory loaded beside bundled packs": [
+"fam:concepts",
+"p00.jsonl"
+],
+"loading a level": [
+"fam:concepts",
+"p00.jsonl"
+],
+"base directory of a level": [
+"fam:concepts",
+"p00.jsonl"
+],
+"files another record keeps": [
+"fam:concepts",
+"p00.jsonl"
+],
+"forge remove command": [
+"fam:concepts",
+"p00.jsonl"
+],
+"ecosystem by id": [
+"fam:concepts",
+"p00.jsonl"
+],
+"file an id comes from": [
+"p00.jsonl"
+],
+"this machine's sandbox values": [
+"fam:concepts",
+"p00.jsonl"
+],
+"diffs of a change set": [
+"fam:concepts",
+"p00.jsonl"
+],
+"forge diff text of a change set": [
+"fam:concepts",
+"p00.jsonl"
+],
+"confirmation of changes needing a yes": [
+"p00.jsonl"
+],
+"writing a change set": [
+"fam:concepts",
+"p00.jsonl"
+],
+"most apply rounds": [
+"fam:concepts",
+"p00.jsonl"
+],
+"what forge apply was asked": [
+"fam:concepts",
+"p00.jsonl"
+],
+"what an apply wrote and was told": [
+"fam:concepts",
+"p00.jsonl"
+],
+"how an apply round ended": [
+"fam:concepts",
+"p00.jsonl"
+],
+"decision entry and the files it goes to": [
+"fam:concepts",
+"p00.jsonl"
+],
+"what the person answered in a round": [
+"fam:concepts",
+"p00.jsonl"
+],
+"tour answers of a round": [
+"fam:concepts",
+"p00.jsonl"
+],
+"what a tour step stands for": [
+"fam:concepts",
+"p00.jsonl"
+],
+"desired state and change set": [
+"fam:concepts",
+"p00.jsonl"
+],
+"what runs setups": [
+"fam:concepts",
+"p00.jsonl"
+],
+"who an answer binds": [
+"fam:concepts",
+"p00.jsonl"
+],
+"pack of the Rules stage": [
+"p00.jsonl"
+],
+"rule of a tour pack": [
+"fam:concepts",
+"p00.jsonl"
+],
+"Rules stage answers": [
+"p00.jsonl"
+],
+"a Your files step": [
+"p00.jsonl"
+],
+"how a step is answered": [
+"fam:concepts",
+"p00.jsonl"
+],
+"a step's answer": [
+"fam:concepts",
+"p00.jsonl"
+],
+"apply's tour": [
+"fam:concepts",
+"p00.jsonl"
+],
+"level a setup command works on": [
+"fam:concepts",
+"p00.jsonl"
+],
+"what a command loaded before its plan": [
+"p00.jsonl"
+],
+"what forge remove was asked": [
+"fam:concepts",
+"p00.jsonl"
+],
+"sandbox values found by pack code": [
+"fam:concepts",
+"p00.jsonl"
+],
+"how a write ended": [
+"fam:concepts",
+"p00.jsonl"
+],
+"norms that hold per pack": [
+"fam:concepts",
+"fam:multi",
+"p01.findings.jsonl",
+"p01.jsonl"
+],
+"pack's short name": [
+"p01.findings.jsonl",
+"p01.jsonl"
+],
+"setup edits before a run": [
+"fam:concepts",
+"p01.findings.jsonl",
+"p01.jsonl"
+],
+"setup actions keys enforcements name": [
+"fam:concepts",
+"p01.jsonl"
+],
+"norms files as written": [
+"fam:concepts",
+"p01.jsonl",
+"p03.jsonl"
+],
+"packs a pack command loads": [
+"p02.findings.jsonl",
+"p02.jsonl"
+],
+"published pack JSON schemas": [
+"p02.findings.jsonl",
+"p02.jsonl"
+],
+"provenance file as JSON": [
+"p02.findings.jsonl",
+"p02.jsonl"
+],
+"items of a pack by kind": [
+"p02.findings.jsonl"
+],
+"whether an id names an item or its pack": [
+"p02.findings.jsonl",
+"p02.jsonl"
+],
+"tool configs apply writes, written in a case project": [
+"p02.findings.jsonl",
+"p02.jsonl"
+],
+"verdict of a rule case": [
+"fam:concepts",
+"p02.findings.jsonl",
+"p02.jsonl"
+],
+"rule cases run on a pool": [
+"fam:concepts",
+"p02.findings.jsonl",
+"p02.jsonl"
+],
+"rule case made ready to run": [
+"fam:concepts",
+"p02.findings.jsonl",
+"p02.jsonl"
+],
+"entry names a catalogue case lists": [
+"fam:concepts",
+"p02.jsonl"
+],
+"case lines of a catalogue": [
+"fam:concepts",
+"p02.jsonl"
+],
+"rule case judged as forge check judges": [
+"fam:concepts",
+"p02.jsonl"
+],
+"a rule case's run with retries and the served comparison": [
+"fam:concepts",
+"p02.jsonl"
+],
+"whether a rule calls a served operation": [
+"fam:concepts",
+"fam:multi",
+"p02.jsonl"
+],
+"findings a case's run reported": [
+"fam:concepts",
+"p02.jsonl"
+],
+"load issue as JSON": [
+"p02.jsonl"
+],
+"forge pack validate": [
+"fam:concepts",
+"p02.jsonl"
+],
+"forge pack dump": [
+"p02.jsonl"
+],
+"case repositories of prepared cases": [
+"fam:concepts",
+"p02.jsonl"
+],
+"a case's head, change and installs": [
+"fam:concepts",
+"p02.jsonl"
+],
+"cases of one repository run": [
+"fam:concepts",
+"p02.jsonl"
+],
+"case line of a case that did not run": [
+"fam:concepts",
+"p02.jsonl"
+],
+"case line as JSON": [
+"p02.jsonl"
+],
+"forge pack test": [
+"fam:concepts",
+"p02.jsonl"
+],
+"case line printed and counted": [
+"fam:concepts",
+"p02.jsonl"
+],
+"work items run on rayon, lines emitted here": [
+"fam:concepts",
+"p02.jsonl"
+],
+"one case's result": [
+"fam:concepts",
+"p02.jsonl"
+],
+"context of a pack test's cases": [
+"fam:concepts",
+"p02.jsonl"
+],
+"installed environment of case packages": [
+"fam:concepts",
+"p02.jsonl"
+],
+"case repository shared by cases": [
+"fam:concepts",
+"p02.jsonl"
+],
+"files by path": [
+"fam:concepts",
+"p02.jsonl"
+],
+"cases one case repository runs": [
+"fam:concepts",
+"p02.jsonl"
+],
+"cases reported so far": [
+"fam:concepts",
+"p02.jsonl"
+],
+"a pool worker's job": [
+"fam:concepts",
+"p02.jsonl"
+],
+"norm texts a pack's written files hold": [
+"p03.findings.jsonl",
+"p03.jsonl"
+],
+"norms of a plan by file": [
+"p03.findings.jsonl",
+"p03.jsonl"
+],
+"failure text of an accepted setup": [
+"p03.findings.jsonl"
+],
+"accepted setup put back on failure": [
+"p03.findings.jsonl"
+],
+"keys a setup step's file lacks": [
+"p03.findings.jsonl",
+"p03.jsonl"
+],
+"setup action's value of each key": [
+"p03.findings.jsonl"
+],
+"current text of a file apply touches": [
+"fam:concepts",
+"fam:multi",
+"p03.findings.jsonl",
+"p03.jsonl"
+],
+"text as the project's formatter leaves it": [
+"fam:concepts",
+"fam:multi",
+"p03.findings.jsonl",
+"p03.jsonl"
+],
+"setup action by id": [
+"fam:concepts",
+"fam:multi",
+"p03.findings.jsonl"
+],
+"tool operations an enforcement's actions call": [
+"fam:concepts",
+"fam:multi",
+"p03.findings.jsonl",
+"p03.jsonl"
+],
+"whether a plan item is active": [
+"p03.findings.jsonl"
+],
+"whether an item binds the project": [
+"p03.findings.jsonl"
+],
+"settings file of an audience at a level": [
+"p03.findings.jsonl"
+],
+"settings file of this machine's entries": [
+"p03.findings.jsonl",
+"p03.jsonl"
+],
+"git commit hook name": [
+"p03.findings.jsonl"
+],
+"command the commit-time check runs": [
+"p03.findings.jsonl"
+],
+"Forge's own file names": [
+"p03.findings.jsonl"
+],
+"reviewer definition path": [
+"c06-consts.rows.jsonl",
+"fam:concepts",
+"fam:multi",
+"p03.findings.jsonl",
+"p03.jsonl"
+],
+"Claude Code settings layout": [
+"p03.findings.jsonl"
+],
+"user settings file": [
+"p03.findings.jsonl"
+],
+"what apply writes for a rule's tool configs": [
+"p03.findings.jsonl"
+],
+"whether the commit check is git's hook": [
+"p03.findings.jsonl"
+],
+"whether a drift makes its change stuck": [
+"fam:concepts",
+"fam:multi",
+"p03.findings.jsonl",
+"p03.jsonl"
+],
+"files a setup proposal changes": [
+"fam:concepts",
+"p03.findings.jsonl",
+"p03.jsonl"
+],
+"change of one tool config for includes": [
+"fam:concepts",
+"p03.findings.jsonl",
+"p03.jsonl"
+],
+"commit-time check artifact of a repository": [
+"fam:concepts",
+"p03.findings.jsonl",
+"p03.jsonl"
+],
+"tool config artifacts of a plan": [
+"fam:concepts",
+"p03.findings.jsonl",
+"p03.jsonl"
+],
+"norms files as written in a repository": [
+"p03.findings.jsonl",
+"p03.jsonl"
+],
+"INI with the keys a section lacks": [
+"p03.findings.jsonl",
+"p03.jsonl"
+],
+"edit of a file-editing setup step": [
+"fam:concepts",
+"p03.findings.jsonl",
+"p03.jsonl"
+],
+"one setup step on the overlay": [
+"fam:concepts",
+"p03.findings.jsonl",
+"p03.jsonl"
+],
+"one setup action's file edit written now": [
+"fam:concepts",
+"p03.findings.jsonl",
+"p03.jsonl"
+],
+"emptied .forge directories removed": [
+"fam:concepts",
+"p03.findings.jsonl",
+"p03.jsonl"
+],
+"one change's after performed": [
+"fam:concepts",
+"p03.findings.jsonl",
+"p03.jsonl"
+],
+"text with the block added": [
+"fam:concepts",
+"p03.findings.jsonl",
+"p03.jsonl"
+],
+"whether a written text is formatted": [
+"fam:concepts",
+"p03.findings.jsonl",
+"p03.jsonl"
+],
+"removal of an unwanted recorded artifact": [
+"p03.findings.jsonl"
+],
+"change of one settings file": [
+"fam:concepts",
+"p03.findings.jsonl",
+"p03.jsonl"
+],
+"stuck change and created flags": [
+"p03.findings.jsonl"
+],
+"settings entries of a value": [
+"fam:concepts",
+"p03.findings.jsonl",
+"p03.jsonl"
+],
+"sandbox setting entry of a policy": [
+"p03.findings.jsonl",
+"p03.jsonl"
+],
+"Claude Code minimum version": [
+"fam:concepts",
+"fam:multi",
+"p03.findings.jsonl",
+"p03.jsonl"
+],
+"setup proposals of a plan": [
+"fam:concepts",
+"p03.findings.jsonl",
+"p03.jsonl"
+],
+"two types named Written": [
+"p03.findings.jsonl"
+],
+"pub items used only in forge-apply": [
+"p03.findings.jsonl"
+],
+"actual state of a level": [
+"fam:concepts",
+"p03.jsonl"
+],
+"places of the actual state": [
+"fam:concepts",
+"p03.jsonl"
+],
+"whether a directory exists at an artifact path": [
+"fam:concepts",
+"p03.jsonl"
+],
+"whether anything exists at an artifact path": [
+"fam:concepts",
+"p03.jsonl"
+],
+"text of a repository file by repository path": [
+"c07-err-1.findings.jsonl",
+"c07-err-1.ver.json:missed",
+"fam:concepts",
+"p03.jsonl"
+],
+"empty desired state": [
+"fam:concepts",
+"p03.jsonl"
+],
+"text a change leaves": [
+"fam:concepts",
+"p03.jsonl"
+],
+"record items after record ops": [
+"fam:concepts",
+"p03.jsonl"
+],
+"level of a change set": [
+"fam:concepts",
+"p03.jsonl"
+],
+"changes of a change set": [
+"fam:concepts",
+"p03.jsonl"
+],
+"drift of a change set": [
+"fam:concepts",
+"p03.jsonl"
+],
+"notices of a change set": [
+"fam:concepts",
+"p03.jsonl"
+],
+"record before a change set": [
+"fam:concepts",
+"p03.jsonl"
+],
+"record once every change is written": [
+"fam:concepts",
+"p03.jsonl"
+],
+"record after the changes done": [
+"fam:concepts",
+"p03.jsonl"
+],
+"whether the record's bytes change": [
+"fam:concepts",
+"p03.jsonl"
+],
+"whether a change set has nothing to write": [
+"fam:concepts",
+"p03.jsonl"
+],
+"stuck changes of a change set": [
+"fam:concepts",
+"p03.jsonl"
+],
+"changes kept by the person's answers": [
+"fam:concepts",
+"p03.jsonl"
+],
+"changes released to another record": [
+"fam:concepts",
+"p03.jsonl"
+],
+"whether remove leaves a block in place": [
+"fam:concepts",
+"p03.jsonl"
+],
+"hook manager block lines of the commit-time check": [
+"fam:concepts",
+"p03.jsonl"
+],
+"record version keys and plan fingerprint": [
+"fam:concepts",
+"p03.jsonl"
+],
+"desired state of a level": [
+"fam:concepts",
+"p03.jsonl"
+],
+"tool configs of one rule": [
+"fam:concepts",
+"p03.jsonl"
+],
+"owned file pushed to the desired state": [
+"fam:concepts",
+"p03.jsonl"
+],
+"settings file and audience of shared entries": [
+"p03.jsonl"
+],
+"entries target by whom an item binds": [
+"fam:concepts",
+"p03.jsonl"
+],
+"entry added once": [
+"p03.jsonl"
+],
+"reviewer definition file": [
+"p03.jsonl"
+],
+"permission asks protecting Forge's files": [
+"p03.jsonl"
+],
+"settings entries of permission and sandbox policies": [
+"fam:concepts",
+"p03.jsonl"
+],
+"hook entries in settings": [
+"fam:concepts",
+"p03.jsonl"
+],
+"list of one string": [
+"fam:concepts",
+"p03.jsonl"
+],
+"file name stem of a pack's norms files": [
+"p03.jsonl"
+],
+"whether a norms file is scoped": [
+"fam:concepts",
+"p03.jsonl"
+],
+"content of a norms file": [
+"fam:concepts",
+"p03.jsonl"
+],
+"path of a pack's norms file for a unit set": [
+"fam:concepts",
+"p03.jsonl"
+],
+"norms files of a project plan": [
+"fam:concepts",
+"p03.jsonl"
+],
+"whole file of Forge's": [
+"p03.jsonl"
+],
+"include of keys in a project's config": [
+"fam:concepts",
+"p03.jsonl"
+],
+"Forge's layer and the include lines of a tool": [
+"p03.jsonl"
+],
+"owned keys in a project's config": [
+"fam:concepts",
+"p03.jsonl"
+],
+"Forge's own layer of an owned-keys tool": [
+"p03.jsonl"
+],
+"personal layers of a tool": [
+"fam:concepts",
+"p03.jsonl"
+],
+"changes of wanted and stale blocks": [
+"fam:concepts",
+"p03.jsonl"
+],
+"change and drift of a wanted block": [
+"fam:concepts",
+"p03.jsonl"
+],
+"removal of an unwanted recorded block": [
+"fam:concepts",
+"p03.jsonl"
+],
+"settings error of a file": [
+"fam:concepts",
+"p03.jsonl"
+],
+"changes of settings entries by file": [
+"fam:concepts",
+"p03.jsonl"
+],
+"wanted settings entry added": [
+"fam:concepts",
+"p03.jsonl"
+],
+"unwanted recorded settings entry removed": [
+"fam:concepts",
+"p03.jsonl"
+],
+"changes of wanted and stale owned files": [
+"fam:concepts",
+"p03.jsonl"
+],
+"change and drift of a wanted owned file": [
+"fam:concepts",
+"p03.jsonl"
+],
+"removal of an unwanted owned file": [
+"fam:concepts",
+"p03.jsonl"
+],
+"runtime directory changes": [
+"fam:concepts",
+"p03.jsonl"
+],
+"changes of includes by config file": [
+"fam:concepts",
+"p03.jsonl"
+],
+"whether an include's keys hold": [
+"fam:concepts",
+"p03.jsonl"
+],
+"wanted include written as its setup proposes": [
+"fam:concepts",
+"p03.jsonl"
+],
+"unwanted recorded include removed": [
+"fam:concepts",
+"p03.jsonl"
+],
+"sha256 hex of a text": [
+"fam:concepts",
+"p03.jsonl"
+],
+"record ops replacing a recorded artifact": [
+"fam:concepts",
+"p03.jsonl"
+],
+"change set of a desired state": [
+"fam:concepts",
+"p03.jsonl"
+],
+"recorded artifacts with audience": [
+"fam:concepts",
+"p03.jsonl"
+],
+"recorded artifacts a predicate keeps": [
+"fam:concepts",
+"p03.jsonl"
+],
+"files of wanted and recorded artifacts": [
+"fam:concepts",
+"p03.jsonl"
+],
+"consent a change needs": [
+"fam:concepts",
+"p03.jsonl"
+],
+"hash of a block's lines": [
+"fam:concepts",
+"p03.jsonl"
+],
+"block found by its markers": [
+"fam:concepts",
+"p03.jsonl"
+],
+"block lines as written with markers": [
+"fam:concepts",
+"p03.jsonl"
+],
+"hash a block gets once written": [
+"fam:concepts",
+"p03.jsonl"
+],
+"text with the found block replaced": [
+"fam:concepts",
+"p03.jsonl"
+],
+"text without the found block": [
+"fam:concepts",
+"p03.jsonl"
+],
+"key path from segments": [
+"fam:concepts",
+"p03.jsonl"
+],
+"segments of a key path": [
+"fam:concepts",
+"p03.jsonl"
+],
+"key path with one more segment": [
+"fam:concepts",
+"p03.jsonl"
+],
+"key path shown with dots": [
+"p03.jsonl"
+],
+"settings file of a level": [
+"fam:concepts",
+"fam:multi",
+"p03.jsonl"
+],
+"TOML table with the keys it lacks added": [
+"p03.jsonl"
+],
+"TOML text with a step's keys added": [
+"p03.jsonl"
+],
+"YAML with a key added at the top or per list item": [
+"p03.jsonl"
+],
+"a setup's unrecorded write as a change": [
+"fam:concepts",
+"p03.jsonl"
+],
+"accepted setup written and run, put back on failure": [
+"fam:concepts",
+"p03.jsonl"
+],
+"file a setup action edits": [
+"p03.jsonl"
+],
+"text of a file on the overlay": [
+"fam:concepts",
+"p03.jsonl"
+],
+"whether a file exists on the overlay": [
+"fam:concepts",
+"p03.jsonl"
+],
+"file set on the overlay": [
+"fam:concepts",
+"p03.jsonl"
+],
+"overlay edits as changes": [
+"p03.jsonl"
+],
+"ignore file with patterns added": [
+"fam:concepts",
+"p03.jsonl"
+],
+"file changed by an action": [
+"fam:concepts",
+"p03.jsonl"
+],
+"packages an action waits for": [
+"fam:concepts",
+"p03.jsonl"
+],
+"ignore files of an ignore edit": [
+"fam:concepts",
+"p03.jsonl"
+],
+"ignore patterns an ignore file lacks, added": [
+"fam:concepts",
+"p03.jsonl"
+],
+"an action's line in the proposal": [
+"fam:concepts",
+"p03.jsonl"
+],
+"a setup's actions in one unit": [
+"fam:concepts",
+"p03.jsonl"
+],
+"open setups of a project plan": [
+"fam:concepts",
+"p03.jsonl"
+],
+"one setup proposed again": [
+"fam:concepts",
+"p03.jsonl"
+],
+"current text of a file before a write": [
+"p03.jsonl"
+],
+"removal tolerant of absence": [
+"fam:concepts",
+"p03.jsonl"
+],
+"record stores written": [
+"p03.jsonl"
+],
+"changes performed in order": [
+"fam:concepts",
+"p03.jsonl"
+],
+"change set written": [
+"p03.jsonl"
+],
+"file apply cannot read": [
+"fam:concepts",
+"p03.jsonl"
+],
+"who an artifact is for": [
+"fam:concepts",
+"p03.jsonl"
+],
+"what Forge may do to an artifact": [
+"p03.jsonl"
+],
+"change asked on its own": [
+"fam:concepts",
+"p03.jsonl"
+],
+"permissions of an owned file": [
+"fam:concepts",
+"p03.jsonl"
+],
+"whole file Forge owns": [
+"p03.jsonl"
+],
+"how an entry is put into its file": [
+"fam:concepts",
+"p03.jsonl"
+],
+"one settings entry": [
+"fam:concepts",
+"p03.jsonl"
+],
+"where a hook manager block goes": [
+"fam:concepts",
+"p03.jsonl"
+],
+"commit-time check block": [
+"fam:concepts",
+"p03.jsonl"
+],
+"tool include line or owned keys": [
+"fam:concepts",
+"p03.jsonl"
+],
+"server runtime directory": [
+"fam:concepts",
+"p03.jsonl"
+],
+"everything a level wants": [
+"fam:concepts",
+"p03.jsonl"
+],
+"what a change does to its file": [
+"fam:concepts",
+"p03.jsonl"
+],
+"what a change leaves at its path": [
+"fam:concepts",
+"p03.jsonl"
+],
+"record change carried by a change": [
+"fam:concepts",
+"p03.jsonl"
+],
+"one artifact change": [
+"fam:concepts",
+"p03.jsonl"
+],
+"why a block counts as modified": [
+"fam:concepts",
+"p03.jsonl"
+],
+"difference between actual state and record": [
+"fam:concepts",
+"p03.jsonl"
+],
+"what a change set says besides changes": [
+"fam:concepts",
+"p03.jsonl"
+],
+"changes, drift and resulting record of one diff": [
+"fam:concepts",
+"p03.jsonl"
+],
+"command a manager block runs": [
+"p03.jsonl"
+],
+"git pre-commit hook text": [
+"fam:concepts",
+"p03.jsonl"
+],
+"where git runs hooks": [
+"fam:concepts",
+"p03.jsonl"
+],
+"commit-time check artifact": [
+"fam:concepts",
+"p03.jsonl"
+],
+"tool config apply cannot plan": [
+"fam:concepts",
+"p03.jsonl"
+],
+"artifacts of tool config facets": [
+"fam:concepts",
+"p03.jsonl"
+],
+"one tool at the repository": [
+"fam:concepts",
+"p03.jsonl"
+],
+"Claude Code rules directory": [
+"c06-consts.rows.jsonl",
+"p03.jsonl"
+],
+"hex digits of a unit-set suffix": [
+"fam:concepts",
+"p03.jsonl"
+],
+"one norms file": [
+"fam:concepts",
+"p03.jsonl"
+],
+"where shared settings entries go": [
+"fam:concepts",
+"p03.jsonl"
+],
+"sandbox value port": [
+"fam:concepts",
+"p03.jsonl"
+],
+"what a desired state is built from": [
+"fam:concepts",
+"p03.jsonl"
+],
+"desired state that cannot be built": [
+"fam:concepts",
+"p03.jsonl"
+],
+"asks protecting Forge's files": [
+"p03.jsonl"
+],
+"desired state under construction": [
+"p03.jsonl"
+],
+"desired state with warnings": [
+"fam:concepts",
+"p03.jsonl"
+],
+"whether stuck changes are written": [
+"fam:concepts",
+"p03.jsonl"
+],
+"what a write did": [
+"fam:concepts",
+"p03.jsonl"
+],
+"why a write stopped": [
+"p03.jsonl"
+],
+"repository with earlier actions' edits": [
+"fam:concepts",
+"p03.jsonl"
+],
+"one action's edit of the overlay": [
+"fam:concepts",
+"p03.jsonl"
+],
+"a setup's proposal so far": [
+"fam:concepts",
+"p03.jsonl"
+],
+"what proposing setups reads": [
+"fam:concepts",
+"p03.jsonl"
+],
+"setup runner port": [
+"fam:concepts",
+"p03.jsonl"
+],
+"command an accepted setup runs": [
+"fam:concepts",
+"p03.jsonl"
+],
+"one open setup": [
+"fam:concepts",
+"p03.jsonl"
+],
+"accepted setup that failed": [
+"fam:concepts",
+"p03.jsonl"
+],
+"one setup action's edit written": [
+"fam:concepts",
+"p03.jsonl"
+],
+"one config file during the include diff": [
+"fam:concepts",
+"p03.jsonl"
+],
+"one settings file during the entry diff": [
+"fam:concepts",
+"p03.jsonl"
+],
+"diff that cannot be computed": [
+"fam:concepts",
+"p03.jsonl"
+],
+"diff in progress": [
+"fam:concepts",
+"p03.jsonl"
+],
+"edits and record ops of one change": [
+"fam:concepts",
+"p03.jsonl"
+],
+"command that marks a file already checking commits": [
+"p03.jsonl"
+],
+"key path into a structured file as segments": [
+"fam:concepts",
+"p03.jsonl"
+],
+"block begin marker": [
+"fam:concepts",
+"p03.jsonl"
+],
+"block end marker": [
+"fam:concepts",
+"p03.jsonl"
+],
+"git commit hook file name": [
+"c06-consts.rows.jsonl",
+"p03.jsonl"
+],
+"entry reader of a catalogue": [
+"fam:concepts",
+"p04.jsonl"
+],
+"entries of a file": [
+"fam:concepts",
+"p04.jsonl"
+],
+"order of catalogue entries": [
+"fam:concepts",
+"p04.jsonl"
+],
+"catalogue entry": [
+"fam:concepts",
+"p04.jsonl"
+],
+"catalogue entry reader": [
+"fam:concepts",
+"p04.jsonl"
+],
+"file a fix rewrote with its bytes before": [
+"fam:concepts",
+"p05.jsonl"
+],
+"pack owning a rule": [
+"p06.findings.jsonl",
+"p06.jsonl"
+],
+"catalog of the repository's packs": [
+"p06.findings.jsonl"
+],
+"call of an engine function over the repository's packs": [
+"p06.jsonl"
+],
+"id of a text": [
+"fam:concepts",
+"p07.findings.jsonl",
+"p07.jsonl"
+],
+"toml table at a dotted path": [
+"fam:concepts",
+"p07.findings.jsonl",
+"p07.jsonl"
+],
+"value at a key path of a json document": [
+"fam:concepts",
+"p07.findings.jsonl",
+"p07.jsonl"
+],
+"message of an id problem": [
+"fam:concepts",
+"p07.findings.jsonl",
+"p07.jsonl"
+],
+"json object document of a text": [
+"fam:concepts",
+"p07.findings.jsonl",
+"p07.jsonl"
+],
+"whether a text is an id segment": [
+"p07.jsonl"
+],
+"validity of an id path": [
+"fam:concepts",
+"p07.jsonl"
+],
+"validity of an id segment": [
+"fam:concepts",
+"p07.jsonl"
+],
+"validity of a path component": [
+"fam:concepts",
+"p07.jsonl"
+],
+"id as written": [
+"fam:concepts",
+"p07.jsonl"
+],
+"segments of an id path": [
+"fam:concepts",
+"p07.jsonl"
+],
+"last segment of an id path": [
+"p07.jsonl"
+],
+"pack of an item id": [
+"fam:concepts",
+"p07.jsonl"
+],
+"file stem of an item id": [
+"fam:concepts",
+"p07.jsonl"
+],
+"whether a pack is a root pack": [
+"fam:concepts",
+"p07.jsonl"
+],
+"parent pack of a pack": [
+"p07.jsonl"
+],
+"ancestor packs of a pack": [
+"p07.jsonl"
+],
+"whether a pack is within another": [
+"p07.jsonl"
+],
+"child pack id": [
+"fam:concepts",
+"p07.jsonl"
+],
+"jsonc tree of a text for editing": [
+"fam:concepts",
+"p07.jsonl"
+],
+"node at a key path of a jsonc tree": [
+"fam:concepts",
+"p07.jsonl"
+],
+"indentation of a line": [
+"fam:concepts",
+"p07.jsonl"
+],
+"indentation unit of a text": [
+"fam:concepts",
+"p07.jsonl"
+],
+"json text of a value": [
+"fam:concepts",
+"p07.jsonl"
+],
+"spans of a container children": [
+"fam:concepts",
+"p07.jsonl"
+],
+"text of an edited json document": [
+"fam:concepts",
+"p07.jsonl"
+],
+"jsonc tree of an edited document": [
+"fam:concepts",
+"p07.jsonl"
+],
+"whether a json array holds an item": [
+"fam:concepts",
+"p07.jsonl"
+],
+"whether a json object is empty": [
+"fam:concepts",
+"p07.jsonl"
+],
+"insertion of a child in a json container": [
+"fam:concepts",
+"p07.jsonl"
+],
+"deepest existing object on a key path": [
+"fam:concepts",
+"p07.jsonl"
+],
+"json value put at an absent path": [
+"fam:concepts",
+"p07.jsonl"
+],
+"json array append": [
+"p07.jsonl"
+],
+"json value set when absent": [
+"fam:concepts",
+"p07.jsonl"
+],
+"json value set": [
+"fam:concepts",
+"p07.jsonl"
+],
+"removal of a json container child": [
+"fam:concepts",
+"p07.jsonl"
+],
+"removal of emptied json containers": [
+"fam:concepts",
+"p07.jsonl"
+],
+"json array item removal": [
+"fam:concepts",
+"p07.jsonl"
+],
+"json member removal by value": [
+"fam:concepts",
+"p07.jsonl"
+],
+"one-string json list collapsed": [
+"fam:concepts",
+"p07.jsonl"
+],
+"toml value of a json value": [
+"c07-err-0.findings.jsonl",
+"fam:concepts",
+"p07.jsonl"
+],
+"lines of the items of a top-level yaml list": [
+"fam:concepts",
+"p07.jsonl"
+],
+"kind of identifier": [
+"p07.jsonl"
+],
+"reason an identifier is refused": [
+"fam:concepts",
+"p07.jsonl"
+],
+"identifier refused": [
+"fam:concepts",
+"p07.jsonl"
+],
+"pack id": [
+"fam:concepts",
+"p07.jsonl"
+],
+"rule or policy id": [
+"fam:concepts",
+"p07.jsonl"
+],
+"capability id": [
+"fam:concepts",
+"p07.jsonl"
+],
+"catalogue id": [
+"fam:concepts",
+"p07.jsonl"
+],
+"setup id": [
+"fam:concepts",
+"p07.jsonl"
+],
+"tool id": [
+"fam:concepts",
+"p07.jsonl"
+],
+"role name": [
+"fam:concepts",
+"p07.jsonl"
+],
+"command model id": [
+"fam:concepts",
+"p07.jsonl"
+],
+"json edit failure": [
+"fam:concepts",
+"p07.jsonl"
+],
+"json document edited in place": [
+"fam:concepts",
+"p07.jsonl"
+],
+"lines of a yaml list item": [
+"fam:concepts",
+"p07.jsonl"
+],
+"TOML table with keys added": [
+"p09.findings.jsonl"
+],
+"JSON document edited in place keeping its formatting": [
+"p09.findings.jsonl"
+],
+"JS config edited": [
+"p09.findings.jsonl"
+],
+"language of a path by its extension": [
+"p09.findings.jsonl"
+],
+"language of a path by extension": [
+"fam:concepts",
+"p09.jsonl"
+],
+"TOML table with options added": [
+"p09.jsonl"
+],
+"settings file text with settings added": [
+"fam:concepts",
+"p09.jsonl"
+],
+"INI text with settings added": [
+"fam:concepts",
+"fam:multi",
+"p09.jsonl"
+],
+"TOML text with settings added": [
+"fam:concepts",
+"fam:multi",
+"p09.jsonl"
+],
+"runner config edit by kind": [
+"fam:concepts",
+"p09.jsonl"
+],
+"code member of a dotted key path": [
+"fam:concepts",
+"p09.jsonl"
+],
+"members to add and what they do": [
+"fam:concepts",
+"p09.jsonl"
+],
+"JS config code edit (text)": [
+"p09.jsonl"
+],
+"TOML runner config edit": [
+"p09.jsonl"
+],
+"JSON runner config edit": [
+"p09.jsonl"
+],
+"JSON text with keys and a first item inserted": [
+"p09.jsonl"
+],
+"JSON string literal": [
+"p09.jsonl"
+],
+"end of the single match of a pattern": [
+"c07-err-3.findings.jsonl",
+"fam:concepts",
+"p09.jsonl"
+],
+"members inserted after an opening bracket": [
+"fam:concepts",
+"p09.jsonl"
+],
+"runner config edit": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether a string is one id segment": [
+"p12.findings.jsonl",
+"p12.jsonl"
+],
+"pack name parsed and validated": [
+"fam:concepts",
+"p12.findings.jsonl",
+"p12.jsonl"
+],
+"item kind of a reserved directory name": [
+"p12.findings.jsonl",
+"p12.jsonl"
+],
+"whether a pack file is YAML": [
+"p12.findings.jsonl"
+],
+"files a run's files action gets": [
+"fam:concepts",
+"p12.findings.jsonl",
+"p12.jsonl",
+"p13.jsonl"
+],
+"text of a pack file": [
+"fam:concepts",
+"p12.findings.jsonl",
+"p12.jsonl"
+],
+"step kind of a setup action": [
+"fam:concepts",
+"p12.findings.jsonl",
+"p12.jsonl"
+],
+"project tree from in-memory files": [
+"fam:concepts",
+"p12.findings.jsonl",
+"p12.jsonl"
+],
+"FileTree accessors": [
+"p12.findings.jsonl"
+],
+"load issue accessors": [
+"p12.findings.jsonl"
+],
+"whether a load found an error": [
+"fam:concepts",
+"fam:multi",
+"p12.findings.jsonl",
+"p12.jsonl"
+],
+"tool's pack is the item's pack or above it": [
+"p12.findings.jsonl"
+],
+"root pack of a pack id": [
+"p12.findings.jsonl",
+"p12.jsonl"
+],
+"ast-grep enforcement": [
+"fam:concepts",
+"p12.findings.jsonl",
+"p12.jsonl",
+"p13.jsonl"
+],
+"grep enforcement": [
+"fam:concepts",
+"p12.findings.jsonl",
+"p12.jsonl",
+"p13.jsonl"
+],
+"pack composes another pack": [
+"p12.findings.jsonl"
+],
+"merged entries of a data name": [
+"fam:concepts",
+"p12.findings.jsonl",
+"p12.jsonl"
+],
+"built-in function or decider by name": [
+"fam:concepts",
+"p12.findings.jsonl",
+"p12.jsonl"
+],
+"setup directories and their templates": [
+"fam:concepts",
+"p12.findings.jsonl",
+"p12.jsonl"
+],
+"catalog loaded from pack files": [
+"fam:concepts",
+"p12.findings.jsonl",
+"p12.jsonl"
+],
+"bundled pack files embedded into the binary with their JSON": [
+"p12.jsonl"
+],
+"JSON of a bundled YAML file the loader's reader accepts": [
+"p12.jsonl"
+],
+"catalog loaded from inputs": [
+"fam:concepts",
+"p12.jsonl"
+],
+"warnings of a load": [
+"fam:concepts",
+"p12.jsonl"
+],
+"merged ecosystem declarations of the catalog": [
+"fam:concepts",
+"p12.jsonl"
+],
+"engine data of the catalog": [
+"fam:concepts",
+"p12.jsonl"
+],
+"code entry by kind and name": [
+"fam:concepts",
+"p12.jsonl"
+],
+"every code entry": [
+"fam:concepts",
+"p12.jsonl"
+],
+"whether a string is one id segment [a-z][a-z0-9-]*": [
+"p12.jsonl"
+],
+"name as written": [
+"fam:concepts",
+"p12.jsonl"
+],
+"display of a pack name": [
+"fam:concepts",
+"p12.jsonl"
+],
+"pack name as str reference": [
+"fam:concepts",
+"p12.jsonl"
+],
+"pack name borrowed as str": [
+"fam:concepts",
+"p12.jsonl"
+],
+"pack file reference": [
+"fam:concepts",
+"p12.jsonl"
+],
+"origin of a pack file": [
+"fam:concepts",
+"p12.jsonl"
+],
+"pack file as shown to the person": [
+"fam:concepts",
+"p12.jsonl"
+],
+"display of a pack file": [
+"fam:concepts",
+"p12.jsonl"
+],
+"whether a load found nothing": [
+"fam:concepts",
+"p12.jsonl"
+],
+"number of load issues": [
+"fam:concepts",
+"p12.jsonl"
+],
+"every load issue": [
+"fam:concepts",
+"p12.jsonl"
+],
+"load errors among issues": [
+"fam:concepts",
+"p12.jsonl"
+],
+"load warnings among issues": [
+"fam:concepts",
+"p12.jsonl"
+],
+"load issues owned": [
+"fam:concepts",
+"p12.jsonl"
+],
+"load issue recorded": [
+"fam:concepts",
+"p12.jsonl"
+],
+"load error recorded at a file pointer": [
+"fam:concepts",
+"p12.jsonl"
+],
+"load warning recorded at a file pointer": [
+"fam:concepts",
+"p12.jsonl"
+],
+"load issues sorted and deduplicated": [
+"fam:concepts",
+"p12.jsonl"
+],
+"iteration over load issues": [
+"fam:concepts",
+"p12.jsonl"
+],
+"cross-field checks of a rule file": [
+"fam:concepts",
+"p12.jsonl"
+],
+"at most one ast-grep, grep and tool enforcement per tool in a rule": [
+"fam:concepts",
+"p12.jsonl"
+],
+"files enforcements of a rule share phase and base": [
+"fam:concepts",
+"p12.jsonl"
+],
+"placeholders a companion template accepts": [
+"fam:concepts",
+"p12.jsonl"
+],
+"where/needs/mode combinations of an ast-grep enforcement": [
+"fam:concepts",
+"p12.jsonl"
+],
+"shape and table references of a grep enforcement": [
+"p12.jsonl"
+],
+"placeholders of a table pattern (regex quantifiers excluded)": [
+"p12.jsonl"
+],
+"whether tool settings write where codes are configured": [
+"fam:concepts",
+"p12.jsonl"
+],
+"whether a files action can receive files": [
+"fam:concepts",
+"p12.jsonl"
+],
+"base: branch excludes a rule fix": [
+"fam:concepts",
+"p12.jsonl"
+],
+"reports needs a lint files run": [
+"fam:concepts",
+"p12.jsonl"
+],
+"whether a rule's review rests on a review function": [
+"fam:concepts",
+"p12.jsonl"
+],
+"whether a rule needs match test cases": [
+"fam:concepts",
+"p12.jsonl"
+],
+"tools an item's text talks about without naming": [
+"p12.jsonl"
+],
+"issue text of an item naming tools it does not list": [
+"fam:concepts",
+"p12.jsonl"
+],
+"shape error of a code entry": [
+"fam:concepts",
+"p12.jsonl"
+],
+"code entries declared by pack.yaml files": [
+"fam:concepts",
+"p12.jsonl"
+],
+"one code entry declared once": [
+"fam:concepts",
+"p12.jsonl"
+],
+"code entry data, roles and tools resolved": [
+"fam:concepts",
+"p12.jsonl"
+],
+"name of a referenced item parsed": [
+"fam:concepts",
+"p12.jsonl"
+],
+"whether a referenced name is loaded": [
+"fam:concepts",
+"p12.jsonl"
+],
+"referenced name resolved against what is loaded": [
+"fam:concepts",
+"p12.jsonl"
+],
+"every referenced name of a list resolved": [
+"fam:concepts",
+"p12.jsonl"
+],
+"data entries merged by top-level key": [
+"fam:concepts",
+"p12.jsonl"
+],
+"one data file's name and entries": [
+"fam:concepts",
+"p12.jsonl"
+],
+"every data name has a consumer and matches its schema": [
+"fam:concepts",
+"p12.jsonl"
+],
+"related entries of a files_via data are related-file rules": [
+"p12.jsonl"
+],
+"item files of a kind with ids, owners and winners": [
+"fam:concepts",
+"p12.jsonl"
+],
+"which of two pack files with one id stands": [
+"fam:concepts",
+"p12.jsonl"
+],
+"owner of a project-layer item from its id path": [
+"fam:concepts",
+"p12.jsonl"
+],
+"pack, rule/policy and capability/catalogue ids never collide": [
+"fam:concepts",
+"p12.jsonl"
+],
+"rules, policies, capabilities, catalogues and setups compiled": [
+"fam:concepts",
+"p12.jsonl"
+],
+"replaces of a rule file": [
+"fam:concepts",
+"p12.jsonl"
+],
+"replaces of a policy file": [
+"fam:concepts",
+"p12.jsonl"
+],
+"replaces of a capability file": [
+"fam:concepts",
+"p12.jsonl"
+],
+"replaces of a catalogue file": [
+"fam:concepts",
+"p12.jsonl"
+],
+"replaces of a setup file": [
+"fam:concepts",
+"p12.jsonl"
+],
+"item files read with their replaces noted": [
+"fam:concepts",
+"p12.jsonl"
+],
+"keys enforcement setup references exist": [
+"fam:concepts",
+"p12.jsonl"
+],
+"replaces targets exist and are composed": [
+"fam:concepts",
+"p12.jsonl"
+],
+"content lints of items": [
+"c15-packs.ver.json:missed",
+"fam:concepts",
+"p12.jsonl"
+],
+"file-pattern list of an item with its issue": [
+"fam:concepts",
+"p12.jsonl"
+],
+"whether a metavariable is written in an ast-grep rule": [
+"fam:concepts",
+"p12.jsonl"
+],
+"catalogue compiled": [
+"fam:concepts",
+"p12.jsonl"
+],
+"tool enforcement": [
+"fam:concepts",
+"p12.jsonl",
+"p13.jsonl"
+],
+"keys enforcement": [
+"fam:concepts",
+"p12.jsonl"
+],
+"rule action": [
+"fam:concepts",
+"p12.jsonl"
+],
+"rule compiled": [
+"fam:concepts",
+"p12.jsonl"
+],
+"rule scope": [
+"fam:concepts",
+"p12.jsonl",
+"p13.jsonl"
+],
+"one enforcement by its kind": [
+"fam:concepts",
+"p12.jsonl"
+],
+"stand_in needs a tool enforcement": [
+"fam:concepts",
+"p12.jsonl"
+],
+"rule fix": [
+"fam:concepts",
+"p12.jsonl",
+"p13.jsonl"
+],
+"one literal path a rule scope names": [
+"fam:concepts",
+"p12.jsonl"
+],
+"rule test cases": [
+"fam:concepts",
+"p12.jsonl"
+],
+"setup compiled": [
+"fam:concepts",
+"p12.jsonl"
+],
+"one setup action with unique id and earlier after": [
+"fam:concepts",
+"p12.jsonl"
+],
+"how two files of one id of a kind are gathered": [
+"fam:concepts",
+"p12.jsonl"
+],
+"files of a kind among items and setups": [
+"fam:concepts",
+"p12.jsonl"
+],
+"empty pack directory": [
+"fam:concepts",
+"p12.jsonl"
+],
+"files of a kind of a pack directory": [
+"fam:concepts",
+"p12.jsonl"
+],
+"files of a kind of the project layer": [
+"fam:concepts",
+"p12.jsonl"
+],
+"layout of bundled and project trees": [
+"fam:concepts",
+"p12.jsonl"
+],
+"bundled tool named after a pack is in that pack": [
+"fam:concepts",
+"p12.jsonl"
+],
+"project tree split into packs and layer": [
+"fam:concepts",
+"p12.jsonl"
+],
+"stem of a .yaml file name": [
+"p12.jsonl"
+],
+"project layer files placed by kind and id path": [
+"fam:concepts",
+"p12.jsonl"
+],
+"kind and id path of a layer file": [
+"fam:concepts",
+"p12.jsonl"
+],
+"whether a project directory is a bundled pack's": [
+"fam:concepts",
+"p12.jsonl"
+],
+"whether files may stand under a directory": [
+"fam:concepts",
+"p12.jsonl"
+],
+"bundled pack directory holding only child packs": [
+"fam:concepts",
+"p12.jsonl"
+],
+"one tree of pack directories read": [
+"fam:concepts",
+"p12.jsonl"
+],
+"pack directories of a tree": [
+"fam:concepts",
+"p12.jsonl"
+],
+"issue of a file under a graft-only directory": [
+"fam:concepts",
+"p12.jsonl"
+],
+"one file placed in the layout": [
+"fam:concepts",
+"p12.jsonl"
+],
+"issue reported once per directory": [
+"fam:concepts",
+"p12.jsonl"
+],
+"file directly in a pack directory": [
+"fam:concepts",
+"p12.jsonl"
+],
+"file under a reserved directory": [
+"fam:concepts",
+"p12.jsonl"
+],
+"item file of a pack": [
+"fam:concepts",
+"p12.jsonl"
+],
+"provenance of a found item": [
+"fam:concepts",
+"p12.jsonl"
+],
+"ast-grep rules compile": [
+"fam:concepts",
+"p12.jsonl"
+],
+"name resolved in the load context": [
+"fam:concepts",
+"p12.jsonl"
+],
+"data name read by an item": [
+"fam:concepts",
+"p12.jsonl"
+],
+"data entry <data>.<key> read by an item": [
+"fam:concepts",
+"p12.jsonl"
+],
+"two packs nest two names in opposite orders": [
+"fam:concepts",
+"p12.jsonl"
+],
+"packs each pack composes": [
+"fam:concepts",
+"p12.jsonl"
+],
+"packs compiled": [
+"fam:concepts",
+"p12.jsonl"
+],
+"child packs of each pack": [
+"fam:concepts",
+"p12.jsonl"
+],
+"child pack's root and parent are loaded": [
+"fam:concepts",
+"p12.jsonl"
+],
+"one pack compiled": [
+"fam:concepts",
+"p12.jsonl"
+],
+"packs' whens name no own subtree and form no cycle": [
+"p12.jsonl"
+],
+"JSON schemas of every file kind and engine data": [
+"p12.jsonl"
+],
+"bytes of a pack file": [
+"fam:concepts",
+"p12.jsonl"
+],
+"YAML files of a tree": [
+"p12.jsonl"
+],
+"bundled pack tree from the binary": [
+"fam:concepts",
+"p12.jsonl"
+],
+"empty project tree": [
+"fam:concepts",
+"p12.jsonl"
+],
+"repository .forge/ tree": [
+"fam:concepts",
+"p12.jsonl"
+],
+"directory read as .forge/packs/": [
+"fam:concepts",
+"p12.jsonl"
+],
+"origin of a file tree": [
+"fam:concepts",
+"p12.jsonl"
+],
+"whether a file tree is empty": [
+"fam:concepts",
+"p12.jsonl"
+],
+"bytes of a tree file by path": [
+"fam:concepts",
+"p12.jsonl"
+],
+"files of a tree": [
+"fam:concepts",
+"p12.jsonl"
+],
+"inputs of the bundled packs alone": [
+"fam:concepts",
+"p12.jsonl"
+],
+"inputs of bundled packs and a repository": [
+"fam:concepts",
+"p12.jsonl"
+],
+"inputs trusting the bundled files": [
+"fam:concepts",
+"p12.jsonl"
+],
+"every loaded pack and item, checked": [
+"fam:concepts",
+"p12.jsonl"
+],
+"kind of a pack name that failed": [
+"p12.jsonl"
+],
+"refused pack name": [
+"fam:concepts",
+"p12.jsonl"
+],
+"pack-declared name of one kind": [
+"p12.jsonl"
+],
+"where a pack file comes from": [
+"fam:concepts",
+"p12.jsonl"
+],
+"one pack file as shown": [
+"fam:concepts",
+"p12.jsonl"
+],
+"whether an issue stops a command": [
+"fam:concepts",
+"p12.jsonl"
+],
+"one load problem in one file": [
+"fam:concepts",
+"p12.jsonl"
+],
+"every issue of one load": [
+"fam:concepts",
+"p12.jsonl"
+],
+"directories of .forge/ the loader reads": [
+"p12.jsonl"
+],
+"one tree file with its JSON": [
+"p12.jsonl"
+],
+"one tree of pack files": [
+"fam:concepts",
+"p12.jsonl"
+],
+"what a load reads": [
+"fam:concepts",
+"p12.jsonl"
+],
+"whether bundled files get load-only checks": [
+"fam:concepts",
+"p12.jsonl"
+],
+"item file found before it is read": [
+"fam:concepts",
+"p12.jsonl"
+],
+"shared state of a load": [
+"fam:concepts",
+"p12.jsonl"
+],
+"ast-grep rule to compile at load": [
+"fam:concepts",
+"p12.jsonl"
+],
+"rule being cross-checked": [
+"fam:concepts",
+"p12.jsonl"
+],
+"code entry's raw references awaiting names": [
+"fam:concepts",
+"p12.jsonl"
+],
+"every name an item may reference": [
+"fam:concepts",
+"p12.jsonl"
+],
+"name an item references": [
+"fam:concepts",
+"p12.jsonl"
+],
+"data files by name as read": [
+"fam:concepts",
+"p12.jsonl"
+],
+"merged data entries by name": [
+"fam:concepts",
+"p12.jsonl"
+],
+"reserved directory names of a pack": [
+"p12.jsonl"
+],
+"item kind of a pack file": [
+"p12.jsonl"
+],
+"how ids of a kind are gathered": [
+"fam:concepts",
+"p12.jsonl"
+],
+"item files of a kind": [
+"fam:concepts",
+"p12.jsonl"
+],
+"setup directory with templates": [
+"fam:concepts",
+"p12.jsonl"
+],
+"one pack directory's files": [
+"fam:concepts",
+"p12.jsonl"
+],
+"project layer files": [
+"fam:concepts",
+"p12.jsonl"
+],
+"every pack directory and the layer": [
+"fam:concepts",
+"p12.jsonl"
+],
+"pack directories of one tree": [
+"fam:concepts",
+"p12.jsonl"
+],
+"placing one tree's files": [
+"fam:concepts",
+"p12.jsonl"
+],
+"item files found": [
+"fam:concepts",
+"p12.jsonl"
+],
+"compiled items": [
+"fam:concepts",
+"p12.jsonl"
+],
+"what rule checks need from elsewhere": [
+"fam:concepts",
+"p12.jsonl"
+],
+"keys setup reference to check": [
+"fam:concepts",
+"p12.jsonl"
+],
+"item file with replaces": [
+"fam:concepts",
+"p12.jsonl"
+],
+"replaces to check": [
+"fam:concepts",
+"p12.jsonl"
+],
+"namespace a replaces target lives in": [
+"p12.jsonl"
+],
+"item being compiled": [
+"fam:concepts",
+"p12.jsonl"
+],
+"key of related-file rules in data": [
+"fam:concepts",
+"p12.jsonl"
+],
+"packages an enforcement needs installed": [
+"fam:concepts",
+"p13.findings.jsonl",
+"p13.jsonl"
+],
+"how a hook manager is seen installed": [
+"fam:concepts",
+"p13.findings.jsonl",
+"p13.jsonl"
+],
+"marker field read as bool": [
+"p13.findings.jsonl",
+"p13.jsonl"
+],
+"one-or-many field read as list": [
+"p13.findings.jsonl",
+"p13.jsonl"
+],
+"compiled pattern field": [
+"p13.findings.jsonl",
+"p13.jsonl"
+],
+"ast-grep rule object of rule, constraints and utils": [
+"p13.findings.jsonl",
+"p13.jsonl"
+],
+"schema of a marker field without default": [
+"fam:concepts",
+"fam:multi",
+"p13.findings.jsonl",
+"p13.jsonl"
+],
+"variant accessors of an enforcement or setup step": [
+"p13.findings.jsonl"
+],
+"hook manager engine data": [
+"p13.findings.jsonl"
+],
+"triggers a check runs at": [
+"p13.findings.jsonl"
+],
+"keys assertion of its file form": [
+"c07-err-0.findings.jsonl",
+"fam:concepts",
+"p13.findings.jsonl",
+"p13.jsonl"
+],
+"crate-internal helpers exported pub": [
+"p13.findings.jsonl"
+],
+"include setup id of a tool": [
+"fam:concepts",
+"p13.findings.jsonl",
+"p13.jsonl"
+],
+"model type names": [
+"p13.findings.jsonl"
+],
+"marker fields of pack files": [
+"p13.findings.jsonl"
+],
+"code reference of kind K": [
+"p13.jsonl"
+],
+"name of a code reference": [
+"fam:concepts",
+"p13.jsonl"
+],
+"pack binding a code reference": [
+"fam:concepts",
+"p13.jsonl"
+],
+"kind of a code reference": [
+"fam:concepts",
+"p13.jsonl"
+],
+"clone of a code reference": [
+"fam:concepts",
+"p13.jsonl"
+],
+"debug text of a code reference": [
+"fam:concepts",
+"p13.jsonl"
+],
+"equality of code references": [
+"fam:concepts",
+"p13.jsonl"
+],
+"built-in reference": [
+"fam:concepts",
+"p13.jsonl"
+],
+"name of a built-in reference": [
+"fam:concepts",
+"p13.jsonl"
+],
+"declaration of a built-in reference": [
+"fam:concepts",
+"p13.jsonl"
+],
+"absent or null field read as default": [
+"fam:concepts",
+"p13.jsonl"
+],
+"schemas of the engine data names": [
+"fam:concepts",
+"p13.jsonl"
+],
+"why an engine data entry does not read as its type": [
+"fam:concepts",
+"p13.jsonl"
+],
+"engine data of the merged data": [
+"fam:concepts",
+"p13.jsonl"
+],
+"typed entries of one engine data name": [
+"fam:concepts",
+"p13.jsonl"
+],
+"whether a files form compares with its base": [
+"fam:concepts",
+"p13.jsonl"
+],
+"whether a files form judges across files": [
+"fam:concepts",
+"p13.jsonl"
+],
+"files enforcement of its text form": [
+"fam:concepts",
+"p13.jsonl"
+],
+"schema of a name glob list": [
+"fam:concepts",
+"p13.jsonl"
+],
+"schema name of a name glob list": [
+"fam:concepts",
+"p13.jsonl"
+],
+"json schema of a name glob list": [
+"fam:concepts",
+"p13.jsonl"
+],
+"settings shape of a pack": [
+"fam:concepts",
+"p13.jsonl"
+],
+"settings shape as JSON Schema": [
+"p13.jsonl"
+],
+"tools an action calls": [
+"p13.jsonl"
+],
+"pack of the extension an action runs": [
+"fam:concepts",
+"p13.jsonl"
+],
+"action a run uses on changed files": [
+"fam:concepts",
+"p13.jsonl"
+],
+"actions of a run enforcement": [
+"fam:concepts",
+"p13.jsonl"
+],
+"whether an enforcement compares with its base": [
+"fam:concepts",
+"p13.jsonl"
+],
+"written name of an enforcement kind": [
+"fam:concepts",
+"p13.jsonl"
+],
+"check-run step of an enforcement": [
+"fam:concepts",
+"p13.jsonl"
+],
+"tool enforcement of an enforcement": [
+"fam:concepts",
+"p13.jsonl"
+],
+"run enforcement of an enforcement": [
+"fam:concepts",
+"p13.jsonl"
+],
+"keys enforcement of an enforcement": [
+"fam:concepts",
+"p13.jsonl"
+],
+"whether an enforcement is a run of a phase": [
+"fam:concepts",
+"p13.jsonl"
+],
+"actions an enforcement runs": [
+"fam:concepts",
+"p13.jsonl"
+],
+"tools an enforcement calls": [
+"p13.jsonl"
+],
+"whether an enforcement is a stand-in": [
+"fam:concepts",
+"p13.jsonl"
+],
+"run-time condition of an enforcement": [
+"fam:concepts",
+"p13.jsonl"
+],
+"base an enforcement compares against": [
+"fam:concepts",
+"p13.jsonl"
+],
+"whether an enforcement reads every role": [
+"fam:concepts",
+"p13.jsonl"
+],
+"whether an enforcement reads unit data": [
+"fam:concepts",
+"p13.jsonl"
+],
+"actions of a fix": [
+"fam:concepts",
+"p13.jsonl"
+],
+"tools a rule runs or is about": [
+"fam:concepts",
+"p13.jsonl"
+],
+"actions a rule runs": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file a setup step edits": [
+"fam:concepts",
+"p13.jsonl"
+],
+"tools a setup adds or runs": [
+"fam:concepts",
+"p13.jsonl"
+],
+"whether a keys enforcement compares with its base": [
+"fam:concepts",
+"p13.jsonl"
+],
+"owning pack of an item": [
+"p13.jsonl"
+],
+"depth of an item's owner": [
+"fam:concepts",
+"p13.jsonl"
+],
+"one-or-many field read as present list": [
+"fam:concepts",
+"p13.jsonl"
+],
+"compiled pattern list field": [
+"fam:concepts",
+"p13.jsonl"
+],
+"compiled optional pattern field": [
+"fam:concepts",
+"p13.jsonl"
+],
+"pattern deserialised and compiled": [
+"p13.jsonl"
+],
+"schema of a pattern": [
+"fam:concepts",
+"p13.jsonl"
+],
+"schema name of a pattern": [
+"fam:concepts",
+"p13.jsonl"
+],
+"json schema of a pattern": [
+"fam:concepts",
+"p13.jsonl"
+],
+"schema of a template": [
+"fam:concepts",
+"p13.jsonl"
+],
+"schema name of a template": [
+"fam:concepts",
+"p13.jsonl"
+],
+"json schema of a template": [
+"fam:concepts",
+"p13.jsonl"
+],
+"kinds of pack extension code": [
+"fam:concepts",
+"p13.jsonl"
+],
+"seal of code kind marker types": [
+"fam:concepts",
+"p13.jsonl"
+],
+"code kind as a type": [
+"fam:concepts",
+"p13.jsonl"
+],
+"typed reference to pack extension code": [
+"fam:concepts",
+"p13.jsonl"
+],
+"trigger a check extension runs at": [
+"fam:concepts",
+"fam:multi",
+"p13.jsonl"
+],
+"pack extension bound to a pack": [
+"fam:concepts",
+"p13.jsonl"
+],
+"engine built-in declaration": [
+"fam:concepts",
+"p13.jsonl"
+],
+"reference to an engine built-in": [
+"fam:concepts",
+"p13.jsonl"
+],
+"what the running Forge is built with": [
+"p13.jsonl"
+],
+"file shape of option classes": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of a command model": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of a wrapper": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of a shell script option": [
+"p13.jsonl"
+],
+"file shape of stdin reading": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of what a command interprets": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of nested commands": [
+"fam:concepts",
+"p13.jsonl"
+],
+"package manager lock files and command": [
+"p13.jsonl"
+],
+"comment-line prefixes of a language's files": [
+"fam:concepts",
+"p13.jsonl"
+],
+"hook manager Forge adds its commit check to": [
+"p13.jsonl"
+],
+"pre-commit hook pattern of a manager": [
+"fam:concepts",
+"p13.jsonl"
+],
+"core.hooksPath values of a manager": [
+"p13.jsonl"
+],
+"block a hook manager's file gets": [
+"fam:concepts",
+"p13.jsonl"
+],
+"shell hook block word": [
+"fam:concepts",
+"p13.jsonl"
+],
+"YAML hook block wrapper": [
+"p13.jsonl"
+],
+"where a YAML hook block goes": [
+"p13.jsonl"
+],
+"ast-grep rule naming a test block": [
+"fam:concepts",
+"p13.jsonl"
+],
+"what a test block rule matches": [
+"fam:concepts",
+"p13.jsonl"
+],
+"engine data by name": [
+"fam:concepts",
+"p13.jsonl"
+],
+"files enforcement": [
+"fam:concepts",
+"p13.jsonl"
+],
+"form of a files enforcement": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of a files enforcement": [
+"fam:concepts",
+"p13.jsonl"
+],
+"related-file rule of files_via data": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of a block": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file set selection": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file set of a pair": [
+"fam:concepts",
+"p13.jsonl"
+],
+"how a pair reports": [
+"fam:concepts",
+"p13.jsonl"
+],
+"pair form": [
+"fam:concepts",
+"p13.jsonl"
+],
+"pair groups": [
+"fam:concepts",
+"p13.jsonl"
+],
+"pair companion": [
+"fam:concepts",
+"p13.jsonl"
+],
+"forbidden form": [
+"fam:concepts",
+"p13.jsonl"
+],
+"copy name and original": [
+"fam:concepts",
+"p13.jsonl"
+],
+"where a forbidden finding is placed": [
+"fam:concepts",
+"p13.jsonl"
+],
+"related form": [
+"fam:concepts",
+"p13.jsonl"
+],
+"related files of a file": [
+"fam:concepts",
+"p13.jsonl"
+],
+"grep patterns entry": [
+"fam:concepts",
+"p13.jsonl"
+],
+"grep entry unless": [
+"fam:concepts",
+"p13.jsonl"
+],
+"records counted after a record": [
+"fam:concepts",
+"p13.jsonl"
+],
+"which installs a records grep reports": [
+"fam:concepts",
+"p13.jsonl"
+],
+"installs reporting of a records grep": [
+"fam:concepts",
+"p13.jsonl"
+],
+"records grep": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of a command matcher": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of a call matcher": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of a behaviour": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of quiet": [
+"fam:concepts",
+"p13.jsonl"
+],
+"session word of quiet": [
+"fam:concepts",
+"p13.jsonl"
+],
+"project or user plan level": [
+"fam:concepts",
+"p13.jsonl"
+],
+"norm text of a pack": [
+"fam:concepts",
+"p13.jsonl"
+],
+"tool diagnostic a pack switches off": [
+"fam:concepts",
+"p13.jsonl"
+],
+"pack settings schema": [
+"fam:concepts",
+"p13.jsonl"
+],
+"pack": [
+"fam:concepts",
+"p13.jsonl"
+],
+"move to what Forge prefers": [
+"p13.jsonl"
+],
+"how bad a rule's finding is": [
+"fam:concepts",
+"p13.jsonl"
+],
+"whether a rule judges scratch files": [
+"fam:concepts",
+"p13.jsonl"
+],
+"which files a rule judges": [
+"fam:concepts",
+"p13.jsonl"
+],
+"what a pattern enforcement counts": [
+"fam:concepts",
+"p13.jsonl"
+],
+"type question of an ast-grep metavariable": [
+"fam:concepts",
+"p13.jsonl"
+],
+"type a where test names": [
+"fam:concepts",
+"p13.jsonl"
+],
+"package an enforcement needs installed": [
+"fam:concepts",
+"p13.jsonl"
+],
+"phase of a run or file check": [
+"fam:concepts",
+"p13.jsonl"
+],
+"what a check compares against": [
+"fam:concepts",
+"p13.jsonl"
+],
+"what a run or fix executes": [
+"fam:concepts",
+"p13.jsonl"
+],
+"run enforcement": [
+"fam:concepts",
+"p13.jsonl"
+],
+"one enforcement of a rule": [
+"fam:concepts",
+"p13.jsonl"
+],
+"step of a check run": [
+"fam:concepts",
+"p13.jsonl"
+],
+"run order of check steps": [
+"fam:concepts",
+"p13.jsonl"
+],
+"rule test case": [
+"fam:concepts",
+"p13.jsonl"
+],
+"dependency a rule's tests install": [
+"fam:concepts",
+"p13.jsonl"
+],
+"rule tests": [
+"fam:concepts",
+"p13.jsonl"
+],
+"rule": [
+"fam:concepts",
+"p13.jsonl"
+],
+"what a permission, guard or behaviour decides": [
+"fam:concepts",
+"p13.jsonl"
+],
+"how a permission reaches Claude Code": [
+"p13.jsonl"
+],
+"permission rule": [
+"fam:concepts",
+"p13.jsonl"
+],
+"engine decider a guard names": [
+"fam:concepts",
+"p13.jsonl"
+],
+"command guard": [
+"fam:concepts",
+"p13.jsonl"
+],
+"operating system of a sandbox entry": [
+"fam:concepts",
+"fam:multi",
+"p13.jsonl"
+],
+"sandbox setting value": [
+"fam:concepts",
+"p13.jsonl"
+],
+"sandbox setting": [
+"fam:concepts",
+"p13.jsonl"
+],
+"OS note of a policy": [
+"p13.jsonl"
+],
+"policy test case": [
+"fam:concepts",
+"p13.jsonl"
+],
+"command test case among files": [
+"fam:concepts",
+"p13.jsonl"
+],
+"one call of a call-list case": [
+"fam:concepts",
+"p13.jsonl"
+],
+"policy tests": [
+"fam:concepts",
+"p13.jsonl"
+],
+"what a policy holds": [
+"fam:concepts",
+"p13.jsonl"
+],
+"policy": [
+"fam:concepts",
+"p13.jsonl"
+],
+"what one setup action does": [
+"fam:concepts",
+"p13.jsonl"
+],
+"setup action": [
+"fam:concepts",
+"p13.jsonl"
+],
+"setup": [
+"fam:concepts",
+"p13.jsonl"
+],
+"dependencies a setup needs": [
+"fam:concepts",
+"p13.jsonl"
+],
+"what a setup's packages are": [
+"fam:concepts",
+"p13.jsonl"
+],
+"who owns an item": [
+"fam:concepts",
+"p13.jsonl"
+],
+"how deep an item's owner sits": [
+"fam:concepts",
+"p13.jsonl"
+],
+"where an item was read": [
+"fam:concepts",
+"p13.jsonl"
+],
+"toml setup edit": [
+"fam:concepts",
+"p13.jsonl"
+],
+"json setup edit": [
+"fam:concepts",
+"p13.jsonl"
+],
+"yaml setup edit": [
+"fam:concepts",
+"p13.jsonl"
+],
+"ini setup edit": [
+"fam:concepts",
+"p13.jsonl"
+],
+"ignore setup edit": [
+"fam:concepts",
+"p13.jsonl"
+],
+"migration guide": [
+"fam:concepts",
+"p13.jsonl"
+],
+"tool Forge prefers": [
+"p13.jsonl"
+],
+"merged data name": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of example word": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of example config": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of example config entry": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of an example": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of a location": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of a release pin": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of a package pin": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of expose": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of provision": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of kept blocks": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of a written file": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of base copy": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of report": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of a field": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of a JSON field": [
+"p13.jsonl"
+],
+"file shape of json read": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of platform names": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of tool candidate": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of project candidate": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of native candidate": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of script candidate": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file shape of a candidate": [
+"fam:concepts",
+"p13.jsonl"
+],
+"one-or-many field read as a list": [
+"fam:concepts",
+"fam:multi",
+"p14.findings.jsonl",
+"p14.jsonl"
+],
+"marker field read as a bool": [
+"fam:concepts",
+"fam:multi",
+"p14.findings.jsonl",
+"p14.jsonl"
+],
+"whether bundled files skip the load-issue checks": [
+"fam:concepts",
+"p14.findings.jsonl",
+"p14.jsonl"
+],
+"a parsed value as its wire type, schema-checked": [
+"p14.findings.jsonl",
+"p14.jsonl"
+],
+"message of an undefined field": [
+"fam:concepts",
+"p14.findings.jsonl",
+"p14.jsonl"
+],
+"only-true marker / model types as wire types": [
+"p14.findings.jsonl"
+],
+"kind of a pack file": [
+"p14.findings.jsonl"
+],
+"schema pattern of one-line text and of an id segment": [
+"p14.findings.jsonl"
+],
+"meaning carried by booleans and nested options in wire": [
+"p14.findings.jsonl"
+],
+"a tool operation or extension call as written": [
+"p14.findings.jsonl"
+],
+"conditions nested in a wire condition, with whether each is under a not": [
+"p14.jsonl"
+],
+"packs a condition names outside a not": [
+"fam:concepts",
+"fam:multi",
+"p14.jsonl"
+],
+"list of a one-or-many value": [
+"fam:concepts",
+"p14.jsonl"
+],
+"marker field read as a unit variant": [
+"fam:concepts",
+"p14.jsonl"
+],
+"schema of an enum of documented words": [
+"fam:concepts",
+"p14.jsonl"
+],
+"only-true marker value": [
+"fam:concepts",
+"p14.jsonl"
+],
+"schema of the only-true marker": [
+"fam:concepts",
+"p14.jsonl"
+],
+"JSON schema of a file kind": [
+"p14.jsonl"
+],
+"schema errors of a value, as pointer and message": [
+"fam:concepts",
+"p14.jsonl"
+],
+"strict YAML of a pack file's bytes": [
+"p14.jsonl"
+],
+"reader of pack files": [
+"fam:concepts",
+"p14.jsonl"
+],
+"strict YAML of a pack file as load issues": [
+"p14.jsonl"
+],
+"parse problems as load issues": [
+"fam:concepts",
+"p14.jsonl"
+],
+"parsed values of every file beforehand": [
+"fam:concepts",
+"p14.jsonl"
+],
+"a file's parsed YAML value, prepared or parsed now": [
+"p14.jsonl"
+],
+"a pack file as its wire type": [
+"fam:concepts",
+"p14.jsonl"
+],
+"a pack file as its wire type with its JSON": [
+"p14.jsonl"
+],
+"field given even as null": [
+"fam:concepts",
+"p14.jsonl"
+],
+"capability file as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"catalogue file as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"files a catalogue reads, as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"ast-grep rule naming a catalogue entry, as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"catalogue test case, as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"when: condition as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"files atom as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"files atom with places, as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"content atom as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"key atom as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"dep atom as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"env atom as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"local_file atom as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"ecosystem file as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"ecosystem entry as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"fact declaration as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"fact signal as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"dependency source as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"dependency source read step as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"lock declaration as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"environment entry as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"workspaces section as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"library evidence as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"publishing evidence as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"language declaration as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"language type-tool binding as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"one value or a list, as written": [
+"p14.jsonl"
+],
+"only-true marker": [
+"fam:concepts",
+"p14.jsonl"
+],
+"file kind with a schema": [
+"p14.jsonl"
+],
+"one schema error to report": [
+"fam:concepts",
+"p14.jsonl"
+],
+"pack.yaml as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"migration as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"norm as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"code: entry as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"tool_off entry as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"policy file as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"command guard as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"sandbox entry as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"role file as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"rule file as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"files a rule judges, as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"enforcement as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"ast-grep enforcement as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"dependency an enforcement needs, as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"grep enforcement as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"tool enforcement as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"keys enforcement as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"keys setup reference as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"keys assertion as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"key reference as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"run enforcement as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"files_via as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"files_via data key as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"files_via tool word": [
+"fam:concepts",
+"p14.jsonl"
+],
+"run/fix action as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"tool operation call as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"engine function call as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"extension call as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"shell action as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"fix as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"rule tests as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"failing rule test case as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"rule test case as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"rule test fixture as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"rule test dependency as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"setup file as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"setup needs as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"setup action as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"setup add action as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"setup template action as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"setup tool operation as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"setup extension call as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"tool file as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"preferred tool as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"tool's needed dependency as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"tool source word": [
+"fam:concepts",
+"p14.jsonl"
+],
+"tool source entry as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"project source entry as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"project source options as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"path source entry as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"path source options as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"tool substitute as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"tool versions as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"tool version range as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"tool error lines as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"tool usage signature as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"tool codes as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"code since as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"code rename as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"file edit a setup action proposes": [
+"fam:concepts",
+"p14.jsonl"
+],
+"tool by id": [
+"fam:concepts",
+"p16.findings.jsonl",
+"p16.jsonl"
+],
+"tool specs of a catalog": [
+"fam:concepts",
+"p16.jsonl"
+],
+"tool specs of given tools": [
+"fam:concepts",
+"p16.jsonl"
+],
+"every tool spec": [
+"fam:concepts",
+"p16.jsonl"
+],
+"tools by id": [
+"p16.jsonl"
+],
+"project tree from files in memory": [
+"t18.findings.jsonl"
+],
+"consent a settings entry change needs": [
+"c04-pairs.rows.jsonl"
+],
+"rule tests requirement exception": [
+"c06-adr.findings.jsonl",
+"c06-adr.rows.jsonl"
+],
+"cases per pack-test repository": [
+"c06-consts.rows.jsonl"
+],
+"pack-test case package install timeout": [
+"c06-consts.rows.jsonl"
+],
+"test project hash length": [
+"c06-consts.rows.jsonl"
+],
+"test project install-complete marker": [
+"c06-consts.rows.jsonl"
+],
+"wait for type services to load in a case": [
+"c06-consts.rows.jsonl"
+],
+"apply plan-write-setup rounds": [
+"c06-consts.rows.jsonl"
+],
+"Claude Code config dir prefix in records": [
+"c06-consts.rows.jsonl"
+],
+"shared record file name": [
+"c06-consts.findings.jsonl",
+"c06-consts.rows.jsonl"
+],
+"user record file name": [
+"c06-consts.rows.jsonl"
+],
+"Forge's directory in a repository": [
+"c06-consts.rows.jsonl"
+],
+"commit-time check command of a manager block": [
+"c06-consts.rows.jsonl"
+],
+"git pre-commit hook script": [
+"c06-consts.rows.jsonl"
+],
+"shared record header line": [
+"c06-consts.rows.jsonl"
+],
+"minimum Claude Code version": [
+"c06-consts.rows.jsonl"
+],
+"project-level asks always written": [
+"c06-consts.rows.jsonl"
+],
+"permission for capability on-demand command": [
+"c06-consts.rows.jsonl"
+],
+"norms defaults line": [
+"c06-consts.rows.jsonl"
+],
+"norms file unit-set hash length": [
+"c06-consts.rows.jsonl"
+],
+"personal directory ignore file": [
+"c06-consts.rows.jsonl"
+],
+"commit-time check command marker in manager files": [
+"c06-consts.rows.jsonl"
+],
+"managed block opening line": [
+"c06-consts.rows.jsonl"
+],
+"managed block closing line": [
+"c06-consts.rows.jsonl"
+],
+"tour binding answers": [
+"c06-consts.rows.jsonl"
+],
+"tour binding answer effects text": [
+"c06-consts.rows.jsonl"
+],
+"tour off answer default reason": [
+"c06-consts.rows.jsonl"
+],
+"tour sidebar width": [
+"c06-consts.rows.jsonl"
+],
+"desktop litter file names": [
+"c06-consts.rows.jsonl"
+],
+".forge directories the loader reads": [
+"c06-consts.rows.jsonl"
+],
+"reserved pack directories": [
+"c06-consts.rows.jsonl"
+],
+"JSON schema keys accepted for code input": [
+"c06-consts.rows.jsonl"
+],
+"JSON schema types accepted for code input": [
+"c06-consts.rows.jsonl"
+],
+"files_via data related key": [
+"c06-consts.rows.jsonl"
+],
+"reader placeholder names": [
+"c06-consts.rows.jsonl"
+],
+"default run enforcement timeout": [
+"c06-consts.rows.jsonl"
+],
+"step run order": [
+"c06-consts.rows.jsonl"
+],
+"code kind (trait)": [
+"c06-consts.rows.jsonl"
+],
+"code kind (macro impl)": [
+"c06-consts.rows.jsonl"
+],
+"project's norms files as written": [
+"c06-items.rows.jsonl"
+],
+"what an item file replaces": [
+"c06-items.rows.jsonl"
+],
+"name an item references, parsed": [
+"c06-items.rows.jsonl"
+],
+"whether a referenced name is loaded (02.54)": [
+"c06-items.rows.jsonl"
+],
+"pack extensions compiled into this Forge": [
+"c06-items.rows.jsonl"
+],
+"built-ins compiled into this Forge": [
+"c06-items.rows.jsonl"
+],
+"grammars this Forge parses sources with": [
+"c06-items.findings.jsonl",
+"c06-items.rows.jsonl"
+],
+"JSON Schema of a data name from compiled code": [
+"c06-items.rows.jsonl"
+],
+"whether an ast-grep rule compiles for a grammar": [
+"c06-items.rows.jsonl"
+],
+"value a sandbox-value extension finds": [
+"c06-items.rows.jsonl"
+],
+"packages a unit does not declare yet": [
+"c06-items.rows.jsonl"
+],
+"package add: {tool} needs": [
+"c06-items.rows.jsonl"
+],
+"a setup's tool operation run": [
+"c06-items.rows.jsonl"
+],
+"files a setup command may change": [
+"c06-items.rows.jsonl"
+],
+"a setup-action extension called": [
+"c06-items.rows.jsonl"
+],
+"seal of the code-kind types": [
+"c06-items.rows.jsonl"
+],
+"crate root of the one writer": [
+"c06-items.rows.jsonl"
+],
+"crate root of the loader": [
+"c06-items.rows.jsonl"
+],
+"structural edits of hook managers' files": [
+"c06-items.rows.jsonl"
+],
+"public surface of forge-apply": [
+"c08-api.findings.jsonl",
+"c08-api.rows.jsonl"
+],
+"public surface of forge-packs": [
+"c08-api.findings.jsonl",
+"c08-api.rows.jsonl",
+"c08-api.ver.json:missed"
+],
+"public surface of forge-apply edits": [
+"c08-api.rows.jsonl"
+],
+"file unreadable at a path": [
+"c09-errtypes.rows.jsonl"
+],
+"tool config not rendered": [
+"c09-errtypes.rows.jsonl"
+],
+"artifact path invalid": [
+"c09-errtypes.rows.jsonl"
+],
+"project tool include needs a pack": [
+"c09-errtypes.rows.jsonl"
+],
+"settings file not editable json": [
+"c09-errtypes.rows.jsonl"
+],
+"record unreadable": [
+"c09-errtypes.findings.jsonl",
+"c09-errtypes.rows.jsonl"
+],
+"record refused": [
+"c09-errtypes.rows.jsonl"
+],
+"setup proposal failed": [
+"c09-errtypes.rows.jsonl"
+],
+"apply stopped on unowned files": [
+"c09-errtypes.findings.jsonl",
+"c09-errtypes.rows.jsonl"
+],
+"file changed while writing": [
+"c09-errtypes.rows.jsonl"
+],
+"io failure at a path": [
+"c09-errtypes.rows.jsonl"
+],
+"record not written": [
+"c09-errtypes.rows.jsonl"
+],
+"string refused as an identifier": [
+"c09-errtypes.findings.jsonl",
+"c09-errtypes.rows.jsonl"
+],
+"load issues of pack and config files": [
+"c09-errtypes.findings.jsonl",
+"c09-errtypes.rows.jsonl"
+],
+"What apply refuses or asks before it plans: Claude Code's and Forge's versions, the selector's consent, the undecided ru": [
+"c14-modules.rows.jsonl"
+],
+"`forge apply`: decisions asked, the change set written with consent, setups proposed in rounds, the plan's tools provisi": [
+"c14-modules.rows.jsonl"
+],
+"One round of apply: the change set's proposals, consent, the write, the setups, provisioning, the notes": [
+"c14-modules.rows.jsonl"
+],
+"Apply's tour at a terminal: the Rules stage built from the plan and its answers turned into entries; the Your files stag": [
+"c14-modules.rows.jsonl"
+],
+"Recording decisions in `forge.yaml` and the personal file: entries are added to the block-style `decisions` mapping in p": [
+"c14-modules.rows.jsonl"
+],
+"A catalogue's cases: the case's files written to a directory, the entries in reach of `at` listed": [
+"c14-modules.rows.jsonl"
+],
+"A case repository's files: written, and what the previous case left removed": [
+"c14-modules.rows.jsonl"
+],
+"A rule case's declared packages (`tests.deps`, 04.83): declared in its manifests, installed once per set of manifests un": [
+"c14-modules.rows.jsonl"
+],
+"A rule case judged as `forge check` judges a change, and its verdict": [
+"c14-modules.rows.jsonl"
+],
+"`forge pack validate | test | dump` and the published schemas": [
+"c14-modules.rows.jsonl"
+],
+"A policy's cases: its decider alone, run from a directory holding the case's files": [
+"c14-modules.rows.jsonl"
+],
+"What a rule case's project holds besides the case: its `forge.yaml`, the type service's test project, and the ecosystems": [
+"c14-modules.rows.jsonl"
+],
+"The rule cases of `forge pack test`: each prepared, grouped into the repositories they share, run on a pool of workers": [
+"c14-modules.rows.jsonl"
+],
+"`forge pack test`: every case run, each line reported as its case ends, the type services started stopped": [
+"c14-modules.rows.jsonl"
+],
+"`forge remove`: the change set of the empty desired state, read from the record and the disk alone, never the packs": [
+"c14-modules.rows.jsonl"
+],
+"Writing a change set as apply and remove both do: consent for shared changes, stuck changes, the write itself and how it": [
+"c14-modules.rows.jsonl"
+],
+"The actual state: the files as they are on disk, read once each, lazily, by path": [
+"c14-modules.rows.jsonl"
+],
+"The desired state of a level: every artifact it wants, each with its ownership and audience": [
+"c14-modules.rows.jsonl"
+],
+"The change set: the changes one diff found, the drift, and the record that results": [
+"c14-modules.rows.jsonl"
+],
+"The commit-time check: git's pre-commit hook where the project uses no hook manager, else a block in the first hook mana": [
+"c14-modules.rows.jsonl"
+],
+"The project's active formatters: a tool's formatting operation (`formats: true`, 06.148) that a rule binding everyone ca": [
+"c14-modules.rows.jsonl"
+],
+"The record's version keys and tables": [
+"c14-modules.rows.jsonl"
+],
+"Building a level's desired state from its plan, its decisions and this machine's facts": [
+"c14-modules.rows.jsonl"
+],
+"Norms files: one file per active pack for the norms holding in all of its units, one per distinct narrower unit set, wit": [
+"c14-modules.rows.jsonl"
+],
+"Tool configs: Forge's layer `.forge/tools/<file>`, each location's include line or owned keys (proposed as the tool's in": [
+"c14-modules.rows.jsonl"
+],
+"Hook managers' blocks": [
+"c14-modules.rows.jsonl"
+],
+"Settings entries, by settings file": [
+"c14-modules.rows.jsonl"
+],
+"Owned files and runtime directories": [
+"c14-modules.rows.jsonl"
+],
+"Include lines and owned keys in the project's tool configs, by config file": [
+"c14-modules.rows.jsonl"
+],
+"The one diff: a desired state against the actual state and the record gives the change set": [
+"c14-modules.rows.jsonl"
+],
+"The commit-time check's marked block in a hook manager's file: added between Forge's markers, recorded with the hash of": [
+"c14-modules.rows.jsonl"
+],
+"Structural edits of the hook managers' files apply shares with the project (tool configs are edited by forge-tools' dial": [
+"c14-modules.rows.jsonl"
+],
+"Layer 4 of Forge: the only writer of the files Forge owns": [
+"c14-modules.rows.jsonl"
+],
+"Where artifacts live: a level's base (the repository root, or Claude Code's configuration directory at user level), and": [
+"c14-modules.rows.jsonl"
+],
+"The record: what the last apply put in place, in one format and two stores \u2014 the shared record (`forge.lock`, or the use": [
+"c14-modules.rows.jsonl"
+],
+"What a file-editing setup step (`toml`, `json`, `yaml`, `ini`) adds to a file: only what it lacks": [
+"c14-modules.rows.jsonl"
+],
+"Setups: what Forge proposes to change in the project's own files": [
+"c14-modules.rows.jsonl"
+],
+"Proposing setups: each one's actions run on an overlay of the repository, in each unit it is active in": [
+"c14-modules.rows.jsonl"
+],
+"The one writer (design rule 11, ARCHITECTURE.md): it performs a change set's changes, each atomically, then writes the r": [
+"c14-modules.rows.jsonl"
+],
+"The Catalog: every loaded pack and item, validated and resolved, by id": [
+"c14-modules.rows.jsonl"
+],
+"The names packs give that forge-core does not define: facts, ecosystems, languages, data, code entries, tool operations,": [
+"c14-modules.rows.jsonl"
+],
+"Load issues: every problem found while loading packs or `forge.yaml`, with its file, a JSON pointer into it and a messag": [
+"c14-modules.rows.jsonl"
+],
+"Layer 1 of Forge: pack files (the bundled packs built into the binary, and the repository's `.forge/`) into one validate": [
+"c14-modules.rows.jsonl"
+],
+"Files a desktop leaves in directories, never part of a pack: shared by the build script's walk and the loader's": [
+"c14-modules.rows.jsonl"
+],
+"A rule's cross-field checks: what one field allows depends on another, or on the tools and data the rule names": [
+"c14-modules.rows.jsonl"
+],
+"Code entries and the settings Shape": [
+"c14-modules.rows.jsonl"
+],
+"Compiling a wire condition at its site: every reference resolved, every pattern and range compiled, every atom checked a": [
+"c14-modules.rows.jsonl"
+],
+"Data files: read and merged by top-level key, then checked against their consumers": [
+"c14-modules.rows.jsonl"
+],
+"`ecosystem.yaml`s: read whether their pack is active or not, merged, ranked, compiled": [
+"c14-modules.rows.jsonl"
+],
+"Item files found in the layout, before they are read: their ids, owners, and which of two files with one id stands": [
+"c14-modules.rows.jsonl"
+],
+"Compiling glob lists and file-pattern lists": [
+"c14-modules.rows.jsonl"
+],
+"Rules and policies, capabilities and setups: compiled, then checked against each other (replaces 02.20\u201302.22, `keys` set": [
+"c14-modules.rows.jsonl"
+],
+"Catalogues: scope, entry rule, reach, tests": [
+"c14-modules.rows.jsonl"
+],
+"A rule's enforcements by kind: `ast-grep`, `grep`, `tool`, `keys` and `run`": [
+"c14-modules.rows.jsonl"
+],
+"A policy file: a behaviour, or permissions, guards and sandbox entries; and the sandbox keys policies set together": [
+"c14-modules.rows.jsonl"
+],
+"A rule file: its scope, actions, enforcements, fix and tests": [
+"c14-modules.rows.jsonl"
+],
+"Capabilities and setups": [
+"c14-modules.rows.jsonl"
+],
+"The pack layout: which file is which, before any is read": [
+"c14-modules.rows.jsonl"
+],
+"One tree of pack directories (`packs/` or `.forge/packs/`): its packs, and where each of its files goes": [
+"c14-modules.rows.jsonl"
+],
+"05.107: a move to what Forge prefers": [
+"c14-modules.rows.jsonl"
+],
+"The loader: inputs \u2192 Catalog, in one pass that collects every issue": [
+"c14-modules.rows.jsonl"
+],
+"Packs compiled from their `pack.yaml`s: composition, condition, norms, settings shape, tool_off, and the whens' cycles": [
+"c14-modules.rows.jsonl"
+],
+"Roles, tools and command models": [
+"c14-modules.rows.jsonl"
+],
+"Tools: a tool file's sections, its readers and its provision": [
+"c14-modules.rows.jsonl"
+],
+"A tool's operations and version ranges, and the templates the ranges give": [
+"c14-modules.rows.jsonl"
+],
+"The pack \u2194 code boundary: code entries bind pack extensions compiled into Forge to packs, and items reference them throu": [
+"c14-modules.rows.jsonl"
+],
+"Command models: what the guard knows about a command beyond the shell grammar \u2014 its options, its subcommands and what ea": [
+"c14-modules.rows.jsonl"
+],
+"The one Condition: a tree of `all`, `any` and `not` over atoms, compiled once at load and typed by the time it may be ju": [
+"c14-modules.rows.jsonl"
+],
+"The engine data: the data names the engine itself reads, each read once at load into its type": [
+"c14-modules.rows.jsonl"
+],
+"The merged `ecosystem.yaml`s of every loaded pack: ecosystems, facts and their ranked signals, dependency sources, locks": [
+"c14-modules.rows.jsonl"
+],
+"An ecosystem's installed packages and environment: the file format and the model are one type": [
+"c14-modules.rows.jsonl"
+],
+"A `files` enforcement: its one form and the file sets it reads, as the rule file writes them, every regular expression a": [
+"c14-modules.rows.jsonl"
+],
+"A `grep` enforcement: line patterns, written directly or rendered for each record of a data table, or read over logical": [
+"c14-modules.rows.jsonl"
+],
+"What a policy's command guards and behaviours match: command matchers, call matchers and behaviours, read once with thei": [
+"c14-modules.rows.jsonl"
+],
+"Packs and the items they hold that the plan decides: rules, policies, capabilities, setups": [
+"c14-modules.rows.jsonl"
+],
+"A `keys` enforcement: the configuration files it reads and its assertions, each operation with only the parameters it ta": [
+"c14-modules.rows.jsonl"
+],
+"The domain: what the loader produces from the wire types, once (ARCHITECTURE.md design rule 1)": [
+"c14-modules.rows.jsonl"
+],
+"The project's inputs: `forge.yaml` and `.forge/personal/forge.yaml`, read against a Catalog": [
+"c14-modules.rows.jsonl"
+],
+"A role's patterns read from tools' configuration: the file format and the model are one type, its expressions compiled a": [
+"c14-modules.rows.jsonl"
+],
+"The file edits of setup actions: the same types are the file's schema and the model": [
+"c14-modules.rows.jsonl"
+],
+"What items stand on: file roles, tools, command models, and pack data": [
+"c14-modules.rows.jsonl"
+],
+"A tool's audit: whether the project's tool, as configured, reports what a rule expects": [
+"c14-modules.rows.jsonl"
+],
+"Where the project configures a tool and how Forge's settings reach it": [
+"c14-modules.rows.jsonl"
+],
+"A tool's diagnostics forms: how its plain output names files, locations, summaries, fixes and unresolved imports": [
+"c14-modules.rows.jsonl"
+],
+"Forge's own pin of a tool: the single release of a tool that Forge supplies": [
+"c14-modules.rows.jsonl"
+],
+"A tool's readers: how one operation's output becomes findings": [
+"c14-modules.rows.jsonl"
+],
+"The launch candidates of a tool's `serve` section: one way each to obtain a file or command a server needs, checked when": [
+"c14-modules.rows.jsonl"
+],
+"How a tool's version is read": [
+"c14-modules.rows.jsonl"
+],
+"Small validated values shared by every item kind: regular expressions, glob lists, file patterns with roles, places, tem": [
+"c14-modules.rows.jsonl"
+],
+"Where a project root's declaration lists its packages: the file format and the model are one type": [
+"c14-modules.rows.jsonl"
+],
+"The JSON Schemas of every file kind, generated from the wire types the loader reads": [
+"c14-modules.rows.jsonl"
+],
+"Where pack files come from: the bundled packs built into the binary, and the repository's `.forge/` layer (project packs": [
+"c14-modules.rows.jsonl"
+],
+"`capabilities/<name>.yaml`": [
+"c14-modules.rows.jsonl"
+],
+"`catalogues/<name>.yaml`": [
+"c14-modules.rows.jsonl"
+],
+"The `when:` Condition, one wire type for every site": [
+"c14-modules.rows.jsonl"
+],
+"`ecosystem.yaml`": [
+"c14-modules.rows.jsonl"
+],
+"The wire types: one serde + schemars type per file kind, exactly the YAML of the spec's Formats, every struct closed (`d": [
+"c14-modules.rows.jsonl"
+],
+"`pack.yaml`": [
+"c14-modules.rows.jsonl"
+],
+"`policies/<name>.yaml`": [
+"c14-modules.rows.jsonl"
+],
+"`forge.yaml` and `.forge/personal/forge.yaml`": [
+"c14-modules.rows.jsonl"
+],
+"`roles/<name>.yaml`": [
+"c14-modules.rows.jsonl"
+],
+"`rules/<name>.yaml`": [
+"c14-modules.rows.jsonl"
+],
+"`setups/<name>/setup.yaml`": [
+"c14-modules.rows.jsonl"
+],
+"`tools/<tool>.yaml`": [
+"c14-modules.rows.jsonl"
+],
+"Embeds the repository's `packs/` directory into the binary as a table of files": [
+"c14-modules.rows.jsonl"
+],
+"item type of the issue list iterator": [
+"c15-packs.rows.jsonl"
+],
+"iterator type of the issue list": [
+"c15-packs.rows.jsonl"
+],
+"name of an item kind parsed from text (trait declaration)": [
+"c15-packs.rows.jsonl"
+],
+"whether a named item is loaded (trait declaration)": [
+"c15-packs.rows.jsonl"
+],
+"replaced ids of an item (trait declaration)": [
+"c15-packs.rows.jsonl"
+],
+"code entries an inventory holds (trait declaration)": [
+"c15-packs.rows.jsonl"
+],
+"builtins an inventory holds (trait declaration)": [
+"c15-packs.rows.jsonl"
+],
+"ast-grep grammars an inventory knows (trait declaration)": [
+"c15-packs.rows.jsonl"
+],
+"schema of a data name an inventory knows (trait declaration)": [
+"c15-packs.rows.jsonl"
+],
+"ast-grep rule check an inventory offers (trait declaration)": [
+"c15-packs.rows.jsonl"
+],
+"error type of a file-form conversion": [
+"c15-packs.rows.jsonl"
+],
+"command model (wire to domain)": [
+"c05-unsure-a.findings.jsonl"
+],
+"plugins the person's user settings enable": [
+"c05-unsure-a.findings.jsonl"
+],
+"key path joined for display": [
+"c05-unsure-b.findings.jsonl"
+],
+"include setup of a tool": [
+"c05-unsure-b.findings.jsonl"
+],
+"domain names in engine crates": [
+"c06-adr.findings.jsonl"
+],
+"engine function and decider declaration": [
+"c06-adr.findings.jsonl"
+],
+"artifact change": [
+"c06-adr.findings.jsonl"
+],
+"item kind directory names": [
+"c06-consts.findings.jsonl"
+],
+"commit-time check command": [
+"c06-consts.findings.jsonl"
+],
+"Claude Code permission rules": [
+"c06-consts.findings.jsonl"
+],
+"norms file name prefix": [
+"c06-consts.findings.jsonl"
+],
+"value at a key path": [
+"c07-err-0.findings.jsonl"
+],
+"whether a pattern matches a text": [
+"c07-err-0.findings.jsonl"
+],
+"regex captures with an engine error counted as no match": [
+"c07-err-1.findings.jsonl"
+],
+"related-file rules of a files_via data": [
+"c07-err-1.findings.jsonl"
+],
+"match of a pack regular expression": [
+"c07-err-2.findings.jsonl"
+],
+"value of a data entry <data>.<key>": [
+"c07-err-2.findings.jsonl"
+],
+"name `Audience` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Block` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Built` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Change` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Codes` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Command` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Copies` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Entry` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Format` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Include` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Inputs` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `KeyPath` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Language` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Pack` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Package` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Place` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Provenance` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Run` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Runtime` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `SandboxValue` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `SandboxValues` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Served` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Signal` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `WriteError` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Written` across crates": [
+"c08-api.findings.jsonl"
+],
+"public path of an item of forge-apply": [
+"c08-api.findings.jsonl"
+],
+"public path of an item of forge-packs": [
+"c08-api.findings.jsonl"
+],
+"packs do not load": [
+"c09-errtypes.findings.jsonl"
+],
+"desired state not built": [
+"c09-errtypes.findings.jsonl"
+],
+"tools and ecosystems a pack case names": [
+"c10-dr.findings.jsonl"
+],
+"files of a role a setup names": [
+"c10-dr.findings.jsonl"
+],
+"triggers a code check runs at": [
+"c10-dr.findings.jsonl"
+],
+"files a file set covers": [
+"c10-dr.findings.jsonl"
+],
+"OS a sandbox entry applies to": [
+"c10-dr.findings.jsonl"
+],
+"failure of a library function": [
+"c10-dr.findings.jsonl"
+],
+"files kept because another record lists them": [
+"c10-dr.findings.jsonl"
+],
+"poll interval of a pack test's type wait": [
+"c10-dr.findings.jsonl"
+],
+"pack file shape as serde types": [
+"c10-inv.findings.jsonl"
+],
+"wire value `true`": [
+"c10-inv.findings.jsonl"
+],
+"record file refused or unreadable": [
+"c10-inv.findings.jsonl"
+],
+"writing forge.yaml's decisions": [
+"c10-inv.findings.jsonl"
+],
+"pruning emptied directories": [
+"c10-inv.findings.jsonl"
+],
+"what remove keeps": [
+"c10-inv.findings.jsonl"
+],
+"files apply would write in a case project": [
+"c10-inv.findings.jsonl"
+],
+"Claude Code settings files and keys": [
+"c10-inv.findings.jsonl"
+],
+"Claude Code's MCP entry": [
+"c10-inv.findings.jsonl"
+],
+"home pack of a bundled tool": [
+"c11-spec.findings.jsonl"
+],
+"code entry compiled into forge": [
+"c11-spec.findings.jsonl"
+],
+"code entry declared once": [
+"c11-spec.findings.jsonl"
+],
+"code entry data, roles and tools exist": [
+"c11-spec.findings.jsonl"
+],
+"compiled extension declared by a bundled entry": [
+"c11-spec.findings.jsonl"
+],
+"proposal question of a setup": [
+"c11-spec.findings.jsonl"
+],
+"rewrite of a file other processes read": [
+"c12-conc.findings.jsonl"
+],
+"record update": [
+"c12-conc.findings.jsonl"
+],
+"key path of pack data": [
+"c13-perf.findings.jsonl"
+],
+"{name} placeholders of a template": [
+"c13-perf.findings.jsonl"
+],
+"migration move condition": [
+"c13-perf.findings.jsonl"
+],
+"module dependency direction in forge-app::apply": [
+"c14-modules.findings.jsonl"
+],
+"module dependency direction in forge-apply::(root)": [
+"c14-modules.findings.jsonl"
+],
+"module dependency direction in forge-packs::load::items": [
+"c14-modules.findings.jsonl"
+],
+"module dependency direction in forge-packs::model": [
+"c14-modules.findings.jsonl"
+],
+"module dependency direction in forge-packs::(root)": [
+"c14-modules.findings.jsonl"
+],
+"wire form of a pack file kind": [
+"c14-modules.findings.jsonl"
+],
+"how a tool's failure reads": [
+"c14-modules.findings.jsonl"
+],
+"one value or a list of them": [
+"c14-modules.findings.jsonl"
+],
+"homonym types inside forge-packs": [
+"c14-modules.findings.jsonl"
+],
+"what items stand on": [
+"c14-modules.findings.jsonl"
+],
+"small validated values": [
+"c14-modules.findings.jsonl"
+],
+"packs and the items they hold": [
+"c14-modules.findings.jsonl"
+],
+"cycle detection over item references": [
+"c15-packs.findings.jsonl"
+],
+"setup action ordering": [
+"c15-packs.findings.jsonl"
+],
+"tool file placement in its pack": [
+"c15-packs.findings.jsonl"
+],
+"YAML read with its JSON": [
+"c15-packs.findings.jsonl"
+],
+"exactly-one-of file forms": [
+"c15-packs.findings.jsonl"
+],
+"id parse error": [
+"c15-packs.findings.jsonl"
+],
+"child pack lineage check": [
+"c15-packs.findings.jsonl"
+],
+"identifier newtype of a pack-declared name (parse, display, borrow)": [
+"fam:concepts",
+"fam:multi"
+],
+"whether a text is one id segment [a-z][a-z0-9-]*": [
+"fam:concepts",
+"fam:multi"
+],
+"pack and every pack enclosing it (ancestors, parent, root)": [
+"fam:concepts",
+"fam:multi"
+],
+"last segment of an id (pack's short name, tool of a setup id)": [
+"fam:concepts",
+"fam:multi"
+],
+"whether an id is a pack or within it": [
+"fam:concepts",
+"fam:multi"
+],
+"pack owning an item": [
+"fam:concepts",
+"fam:multi"
+],
+"catalog of a level (pack inputs of a command and their load)": [
+"fam:concepts",
+"fam:multi"
+],
+"what a command loaded before its plan (catalog, forge.yaml, personal file, places)": [
+"fam:concepts",
+"fam:multi"
+],
+"directory names of item kinds in a pack and in .forge/": [
+"fam:concepts",
+"fam:multi"
+],
+"file kind of a pack file": [
+"fam:concepts",
+"fam:multi"
+],
+"whether a pack file name is YAML (and its stem)": [
+"fam:concepts",
+"fam:multi"
+],
+"files below a pack directory (walk skipping desktop litter)": [
+"fam:concepts",
+"fam:multi"
+],
+"pattern field compiled at load": [
+"fam:concepts",
+"fam:multi"
+],
+"regular expression of a pack field compiled at load": [
+"fam:concepts",
+"fam:multi"
+],
+"glob list of written patterns (with ! exclusion)": [
+"fam:concepts",
+"fam:multi"
+],
+"globs and @role entries of a file list": [
+"fam:concepts",
+"fam:multi"
+],
+"ast-grep rule object (rule, constraints, utils)": [
+"fam:concepts",
+"fam:multi"
+],
+"grep enforcement shape and table placeholders": [
+"fam:concepts",
+"fam:multi"
+],
+"whether a pack composes another (code and replaces)": [
+"fam:concepts",
+"fam:multi"
+],
+"cycle in a named graph, with its rendering": [
+"fam:concepts",
+"fam:multi"
+],
+"tool by id (tool specs of a catalog)": [
+"fam:concepts",
+"fam:multi"
+],
+"tools a rule's enforcements run": [
+"fam:concepts",
+"fam:multi"
+],
+"lock files of a package manager": [
+"fam:concepts",
+"fam:multi"
+],
+"data files checked against their consumer's schema": [
+"fam:concepts",
+"fam:multi"
+],
+"related-file rules of files_via data": [
+"fam:concepts",
+"fam:multi"
+],
+"keys and values a file-editing setup step adds": [
+"fam:concepts",
+"fam:multi"
+],
+"JSON pointer segments / dotted key of a pointer": [
+"fam:concepts",
+"fam:multi"
+],
+"segments of a dotted key / TOML table path": [
+"fam:concepts",
+"fam:multi"
+],
+"JSON text with keys inserted": [
+"fam:concepts",
+"fam:multi"
+],
+"settings file and audience of an item's entries (and its inverse in the record)": [
+"fam:concepts",
+"fam:multi"
+],
+"places Forge writes owned files": [
+"fam:concepts",
+"fam:multi"
+],
+"commit-time check command and git hook file name": [
+"fam:concepts",
+"fam:multi"
+],
+"norms file name of a pack (and its unit-set variant)": [
+"fam:concepts",
+"fam:multi"
+],
+"Forge's include layer path of a tool": [
+"fam:concepts",
+"fam:multi"
+],
+"project file names Forge protects (forge.yaml, forge.lock, .forge, norms glob)": [
+"fam:concepts",
+"fam:multi"
+],
+"whether the person accepts at the terminal (yes/no asking policy)": [
+"fam:concepts",
+"fam:multi"
+],
+"rules and policies new since the last apply": [
+"fam:concepts",
+"fam:multi"
+],
+"tool configs written in a case project": [
+"fam:concepts",
+"fam:multi"
+],
+"sha256 checksum text": [
+"fam:concepts",
+"fam:multi"
+],
+"Forge version pinned in the record": [
+"fam:concepts",
+"fam:multi"
+],
+"record entries (reader of forge.lock / record.toml)": [
+"fam:concepts",
+"fam:multi"
+],
+"repository path of a unit-relative path": [
+"fam:concepts",
+"fam:multi"
+],
+"whether a path is at or under a directory": [
+"fam:concepts",
+"fam:multi"
+],
+"text of an edited key path shown with dots": [
+"fam:concepts",
+"fam:multi"
+],
+"this machine's record file of a repository": [
+"fam:concepts",
+"fam:multi"
+],
+"dedupe push of a list item": [
+"fam:concepts",
+"fam:multi"
+],
+"rule activity re-derived from placement": [
+"fam:concepts",
+"fam:multi"
+],
+"whether a binding binds everyone": [
+"fam:concepts",
+"fam:multi"
+],
+"why a write stopped (text)": [
+"fam:concepts",
+"fam:multi"
+],
+"item kinds listed for dump and provenance": [
+"fam:concepts",
+"fam:multi"
+],
+"a file's parsed yaml value, prepared or parsed now": [
+"fam:concepts"
+],
+"a pack file as its wire type with its json": [
+"fam:concepts"
+],
+"a your files step": [
+"fam:concepts"
+],
+"bundled pack files embedded into the binary with their json": [
+"fam:concepts"
+],
+"case line as json": [
+"fam:concepts"
+],
+"claude code rules directory": [
+"fam:concepts"
+],
+"code reference of kind k": [
+"fam:concepts"
+],
+"core.hookspath values of a manager": [
+"fam:concepts"
+],
+"file shape of a json field": [
+"fam:concepts"
+],
+"forge version pinned in the project lock": [
+"fam:concepts"
+],
+"forge's own layer of an owned-keys tool": [
+"fam:concepts"
+],
+"hook manager forge adds its commit check to": [
+"fam:concepts"
+],
+"how a permission reaches claude code": [
+"fam:concepts"
+],
+"js config code edit (text)": [
+"fam:concepts"
+],
+"json schema of a file kind": [
+"fam:concepts"
+],
+"json schemas of every file kind and engine data": [
+"fam:concepts"
+],
+"json string literal": [
+"fam:concepts"
+],
+"json text with keys and a first item inserted": [
+"fam:concepts"
+],
+"load issue as json": [
+"fam:concepts"
+],
+"move to what forge prefers": [
+"fam:concepts"
+],
+"one tree file with its json": [
+"fam:concepts"
+],
+"os note of a policy": [
+"fam:concepts"
+],
+"pack of the rules stage": [
+"fam:concepts"
+],
+"permission asks protecting forge's files": [
+"fam:concepts"
+],
+"provenance file as json": [
+"fam:concepts"
+],
+"published pack json schemas": [
+"fam:concepts"
+],
+"rules stage answers": [
+"fam:concepts"
+],
+"settings shape as json schema": [
+"fam:concepts"
+],
+"strict yaml of a pack file as load issues": [
+"fam:concepts"
+],
+"strict yaml of a pack file's bytes": [
+"fam:concepts"
+],
+"toml text with a step's keys added": [
+"fam:concepts"
+],
+"tool forge prefers": [
+"fam:concepts"
+],
+"what forge may do to an artifact": [
+"fam:concepts"
+],
+"what the running forge is built with": [
+"fam:concepts"
+],
+"where a yaml hook block goes": [
+"fam:concepts"
+],
+"whole file forge owns": [
+"fam:concepts"
+],
+"whole file of forge's": [
+"fam:concepts"
+],
+"yaml hook block wrapper": [
+"fam:concepts"
+],
+"yaml with a key added at the top or per list item": [
+"fam:concepts"
+],
+"setup edit of a file that does not parse": [
+"c07-err-1.ver.json:missed"
+],
+"summary line of an apply": [
+"c11-spec.ver.json:missed"
+],
+"replacing the installed forge binary": [
+"c12-conc.ver.json:missed"
+],
+"catalog of a level (bundled packs plus the project's .forge/)": [
+"c13-perf.ver.json:missed"
+],
+"related-file rules of a data": [
+"c13-perf.ver.json:missed"
+],
+"hook manager block form": [
+"fresh-r0"
+],
+"model types that are their wire format": [
+"fresh-r0"
+],
+"operation reference in a tool file": [
+"fresh-r0"
+],
+"JSON pointer of a wire field": [
+"fresh-r0"
+],
+"whether a named role is loaded": [
+"fresh-r2"
+],
+"the bundled command models": [
+"fresh-r1"
+],
+"decision of an item as forge.yaml writes it": [
+"fresh-r2"
+],
+"guard files vs scope patterns": [
+"ver:missed"
+],
+"norms file name": [
+"ver:missed"
+],
+"setup proposal": [
+"ver:missed"
+],
+"commit check unless": [
+"ver:missed"
+],
+"user plugins": [
+"ver:missed"
+]
+}

@@ -1,0 +1,524 @@
+#0 'use client' directive of a file [pack-dat,er] o=None
+  S: one shared ast-grep util (engine: pack-level utils) or a role/fact `client-component`
+  E: Pack-level ast-grep utils (engine change, say first)
+   loc packs/typescript/nextjs/react/rules/client-env-public-only.yaml:12 has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use client[\"'];?$"
+   loc packs/typescript/nextjs/react/rules/client-hooks.yaml:16 has: {kind: expression_statement, regex: "^[\"']use client[\"']"}
+   loc packs/typescript/nextjs/react/rules/no-server-in-client.yaml:10 has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use client[\"'];?$"
+   loc packs/typescript/nextjs/react/rules/no-ssr-false-in-server.yaml:16 - not: {has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use client[
+#1 AI model ids and their capabilities [pack-dat,er] o=None
+  S: models.yaml through a table enforcement (04.33)
+  E: Table enforcement
+   loc packs/ai-models/data/models.yaml:1 # Model ids for the ai-models rules, as of 2026-10-26, from Anthropic's model de
+   loc packs/ai-models/data/models.yaml:13 claude-fable-5-1: {provider: anthropic, status: active, retires: null, replaceme
+   loc packs/ai-models/rules/deprecated-model-ids.yaml:2 scope: {files: ["**", "!**/*.{md,mdx,rst,adoc}", "!**/README*", "!**/CHANGELOG*"
+   loc packs/ai-models/rules/model-ids.yaml:2 scope: {files: ["**", "!**/*.{md,mdx,rst,adoc}", "!**/README*", "!**/CHANGELOG*"
+  A: !\*\*/\*\.\{md,mdx,rst,adoc\} 2/7 h3
+#2 Alembic migrations and env.py location [pack-dat,er] o=packs/python/sqlalchemy/alembic/roles/alembic-migrations.yaml
+  S: role alembic-migrations and a role/fact for env.py from script_location
+  E: Use the role everywhere
+   loc packs/python/sqlalchemy/alembic/ecosystem.yaml:13 - content: {files: [alembic/env.py], pattern: '^[^#\n]*render_as_batch[ \t]*=[ \
+   loc packs/python/sqlalchemy/alembic/roles/alembic-migrations.yaml:1 description: Alembic revision files
+   loc packs/python/sqlalchemy/alembic/roles/alembic-migrations.yaml:21 - from:
+   loc packs/python/sqlalchemy/alembic/rules/fk-index.yaml:2 scope: {language: python, files: ["@alembic-migrations"]}
+  A: alembic/env\.py 2/5 h6
+#3 Biome and ESLint config files [pack-dat,er] o=None
+  S: tool config.locations; audit.applies and pack when reference them
+  E: audit.applies defaulting to config.locations
+   loc packs/typescript/biome/pack.yaml:1 description: "Biome, the project's formatter and linter for TypeScript and JavaS
+   loc packs/typescript/biome/tools/biome.yaml:181 locations:
+   loc packs/typescript/eslint/pack.yaml:4 - files: [eslint.config.js, eslint.config.mjs, eslint.config.cjs, eslint.config.
+   loc packs/typescript/eslint/tools/eslint.yaml:106 locations:
+#4 CI step forced to pass [pack-dat,same] o=packs/github-actions/rules/ci-ratchet.yaml
+  S: one data regex
+  E: Shared data
+   own packs/github-actions/rules/ci-ratchet.yaml:1 description: "Workflow changes do not switch checks off: a changed workflow may 
+   own packs/gitlab-ci/rules/ci-ratchet.yaml:1 description: "Pipeline changes do not switch checks off: a changed CI file may n
+  A: \.gitlab/ci/\*\*/\*\.yaml 1/1 h8
+#5* CORS allowing every origin [pack-dat,differ] o=packs/python/django/rules/cors-allow-all.yaml
+  S: one rule
+  E: One rule
+   own packs/python/django/rules/cors-allow-all.yaml:1 description: "django-cors-headers does not allow every origin (CORS_ALLOW_ALL_OR
+   loc packs/python/fastapi/rules/cors-credentials-wildcard.yaml:6 pattern: "$APP.add_middleware(CORSMiddleware, $$$)"
+   own packs/python/fastapi/rules/cors-explicit-origins.yaml:1 description: "CORSMiddleware lists the origins allowed (allow_origins=[\"https:/
+   loc packs/python/fastapi/rules/cors-explicit-origins.yaml:9 - pattern: "$APP.add_middleware(CORSMiddleware, $$$)"
+  A: \$APP\.add_middleware\(CORSMiddleware,\ \$\$\$\) 3/3 h2
+#6 Claude Code minimum version [apply-wr,same] o=crates/forge-apply/src/desired
+  S: forge_apply::desired (a Version const parsed once)
+  E: CLAUDE_CODE_MIN as a Version const (const fn or LazyLock with expect); the e2e harness reads it from `claude-f
+   del forge-app/apply/ask.rs:35 pub(super) fn claude_code_refusal(ctx: &Context<'_>) -> Result<(), AppError> {
+   own forge-apply/desired/mod.rs:31 pub const CLAUDE_CODE_MIN: &str = "2.1.295";
+   cop tests/e2e-cc/in-container/setup.sh:7 min=2.1.295
+#7 Django settings files [pack-dat,er] o=packs/python/django/roles/django-settings.yaml
+  S: role django-settings (+ a production view)
+  E: Rules scope by @django-settings; role gains settings_*.py
+   loc packs/python/django/drf/rules/permission-classes.yaml:1 description: "Unless the settings Django runs with (DJANGO_SETTINGS_MODULE from 
+   loc packs/python/django/roles/django-settings.yaml:1 description: Django settings modules
+   loc packs/python/django/roles/django-settings.yaml:2 files: ["**/settings.py", "**/settings/*.py"]
+   loc packs/python/django/rules/allowed-hosts-wildcard.yaml:2 scope: {language: python, files: ["@django-settings", "!**/settings/dev*.py", "!
+  A: !\*\*/settings_local\*\.py 2/4 h2
+#8 Drizzle config file names [pack-dat,er] o=packs/<pack>/roles/read.yaml
+  S: one list (drizzle ecosystem fact source), roles read it
+  E: Data list or role
+   loc packs/typescript/drizzle/ecosystem.yaml:8 content: {files: [drizzle.config.ts, drizzle.config.mts, drizzle.config.cts, dri
+   loc packs/typescript/drizzle/roles/drizzle-migrations.yaml:5 - from:
+   loc packs/typescript/drizzle/roles/drizzle-schema.yaml:5 - from:
+#9 Express 5 route path syntax [pack-dat,same] o=packs/typescript/express/rules/path-syntax-v5.yaml
+  S: one util
+  E: Shared utils
+   own packs/typescript/express/rules/path-syntax-v5.yaml:1 description: "Express 5 route paths (path-to-regexp 8) have no unnamed * (write 
+   own packs/typescript/nestjs/rules/express-path-syntax.yaml:1 description: "On Nest 11's Express platform (path-to-regexp 8), route paths in @
+   loc packs/typescript/nestjs/rules/express-path-syntax.yaml:35 deps: [{ecosystem: npm, name: "@nestjs/common", version: "11.2.8"}, {ecosystem: 
+  A: @nestjs/platform\-express 2/2 h4
+#10 Forge hook entries of a settings file [hooks-se,differ] o=crates/forge-app/src/host/hooks
+  S: forge_app::host::hooks (the product writes the entries; the harness reads them back with one reader)
+  E: one harness reader (fixtures::forge_entries) used by session dispatch and s10 tests
+   own forge-apply/desired/mod.rs:301 fn hook_entries(&mut self) {
+   tes forge-tests/fixtures.rs:415 pub struct Entry {
+   tes forge-tests/fixtures.rs:437 pub fn forge_entries(settings: &Value) -> Vec<Entry> {
+   tes forge-tests/session.rs:339 pub fn dispatch(&self, claude_event: &str, fields: Value) -> Vec<HookResponse> {
+  A: \bforge_entries\s*\( 2/6 h14
+#11 GitLab CI files [pack-dat,er] o=packs/gitlab-ci
+  S: a role gitlab-ci and one data list of reserved keys in packs/gitlab-ci
+  E: Role + shared ast-grep util (engine: pack-level utils)
+   loc packs/gitlab-ci/rules/ci-ratchet.yaml:1 description: "Pipeline changes do not switch checks off: a changed CI file may n
+   loc packs/gitlab-ci/rules/global-keywords-in-default.yaml:2 scope: {language: yaml, files: [".gitlab-ci.yml", ".gitlab/ci/**/*.yml", ".gitla
+   loc packs/gitlab-ci/rules/kubernetes-dashboard-keywords.yaml:1 description: "environment: kubernetes: puts namespace: and flux_resource_path: u
+   loc packs/gitlab-ci/rules/no-debug-trace.yaml:2 scope: {files: [".gitlab-ci.yml", ".gitlab/ci/**/*.yml", ".gitlab/ci/**/*.yaml"]
+#12* JSON line exchange on a Unix socket [servers,differ] o=crates/forge-services/src/socket
+  S: forge_services::socket
+  E: Name an ANSWER wait in the harness waits table
+   own forge-services/socket.rs:105 pub fn call<Q: Serialize, A: DeserializeOwned>(addr: &Path, request: &Q, wait: D
+   cop forge-tests/serve.rs:75 pub fn ask_socket(sock: &Path, lines: &[&str]) -> Vec<Value> {
+  A: \{\}\ accepts\ no\ connection:\ \{e\} 1/1 h1
+#13* JSON of a project file [test-har,differ] o=crates/forge-tests/src/fixtures
+  S: forge_tests::fixtures
+  E: Delete json_file; one read_json with an explicit Option form if absence is a case
+   del forge-tests/fixtures.rs:384 pub fn json_at(p: &Project, rel: &str) -> Value {
+   own forge-tests/fixtures.rs:390 pub fn read_json(path: &Path) -> Value {
+   cop forge-tests/tests/forge/s04_rules/policies.rs:54 fn json_file(p: &Project, rel: &str) -> Value {
+   del forge-tests/tests/forge/s10_apply.rs:57 pub(crate) fn settings(p: &Project) -> forge_tests::Value {
+  A: \{rel\}\ is\ not\ JSON:\ \{e\} 1/1 h1
+#14 JWT verification and algorithm pinning [pack-dat,same] o=packs/python/pyjwt/rules/jwt-verify.yaml
+  S: per library
+  E: where: declared
+   own packs/python/pyjwt/rules/jwt-verify.yaml:1 description: "jwt.decode() names the accepted algorithms (algorithms=[...], neve
+   own packs/typescript/hono/rules/jwt-alg.yaml:1 description: "Hono's jwt() middleware names the algorithm it accepts, jwt({ secr
+   own packs/typescript/jsonwebtoken/rules/no-decode-trust.yaml:1 description: "jsonwebtoken's decode() does not verify the signature; use verify(
+   own packs/typescript/jsonwebtoken/rules/verify-algorithms.yaml:1 description: "jsonwebtoken's verify(token, key, options) gets an options object 
+#15 LSP connection a client is relayed to [servers,same] o=crates/forge-sdk/src/types
+  S: forge_sdk::types
+  E: TypeServer::relay in forge-sdk is the only declaration; forge-ecosystems' Protocol trait drops its relay (Type
+   del forge-ecosystems/lsp.rs:122 fn relay(&mut self) -> Option<&mut forge_sdk::lsp::Lsp> {
+   cop forge-ecosystems/lsp.rs:53 fn relay(&mut self) -> Option<&mut forge_sdk::lsp::Lsp> {
+   del forge-ecosystems/type_server.rs:375 fn relay(&mut self) -> Option<&mut forge_sdk::lsp::Lsp> {
+   glu forge-sdk/lsp.rs:338 fn relay(&mut self) -> Option<&mut Lsp> {
+#16 LSP language ids of TS/JS files [pack-dat,er] o=packs/typescript/ecosystem.yaml
+  S: the language entry in packs/typescript/ecosystem.yaml (lsp id per extension)
+  E: Language-level `lsp_ids`; tool files reference the language
+   loc packs/typescript/tools/tsc.yaml:121 languages: {ts: typescript, mts: typescript, cts: typescript, tsx: typescriptrea
+   loc packs/typescript/tools/typescript-language-server.yaml:39 languages: {ts: typescript, mts: typescript, cts: typescript, tsx: typescriptrea
+   loc packs/typescript/tools/typescript-native.yaml:32 languages: {ts: typescript, mts: typescript, cts: typescript, tsx: typescriptrea
+#17 MCP servers set up in a project [servers,differ] o=crates/forge-app/src/servers
+  S: forge_app::servers
+  E: one ProjectServers::mcp_holding result carried in the session plan and the report
+   cop forge-app/hook/cache.rs:265 let servers = catalog
+   cop forge-app/report/sources/machine.rs:179 // The MCP servers of the tools the plan resolves (06.119).
+   cop forge-app/servers.rs:195 fn relayed(&self) -> Vec<&'f Tool> {
+   own forge-app/servers.rs:258 fn mcp_holding(&self) -> Vec<(&'c Tool, &'c McpServe, Vec<String>)> {
+#18 Next.js app router files [pack-dat,er] o=packs/typescript/nextjs
+  S: a role app-router in packs/typescript/nextjs (reading the app dir)
+  E: Role
+   loc packs/typescript/nextjs/cache-components/rules/no-segment-config.yaml:2 scope: {language: typescript, files: ["app/**", "src/app/**"]}
+   loc packs/typescript/nextjs/react/rules/client-hooks.yaml:2 scope: {language: typescript, files: ["app/**", "src/app/**"]}
+   loc packs/typescript/nextjs/rules/no-next-head-in-app.yaml:2 scope: {language: typescript, files: ["app/**", "src/app/**"]}
+   loc packs/typescript/nextjs/rules/no-pages-data.yaml:2 scope: {language: typescript, files: ["app/**", "src/app/**"]}
+#19* ORM query inside a loop [pack-dat,same] o=packs/python/sqlalchemy/rules/no-query-in-loop.yaml
+  S: one shared util
+  E: Shared utils
+   own packs/python/sqlalchemy/rules/no-query-in-loop.yaml:1 description: "A session query (execute, scalars, scalar, get, get_one, refresh, 
+   own packs/typescript/drizzle/rules/no-query-in-loop.yaml:1 description: "A Drizzle query (a QueryPromise: select, insert, update, delete, d
+   loc packs/typescript/drizzle/rules/no-query-in-loop.yaml:7 pattern: "await $Q"
+   own packs/typescript/kysely/rules/no-query-in-loop.yaml:1 description: "A Kysely query's execute() / executeTakeFirst() / executeTakeFirst
+  A: await\ \$Q 5/8 h3
+#20* OpenAPI linter config files [pack-dat,er] o=crates/forge-sdk/src
+  S: pack data: the redocly/spectral tool files' config.locations; extension reads them through forge-sdk
+  E: INV4: delete specs.rs constants, read tool config.locations; rules scope by the tool's config files
+   loc forge-extensions/openapi/specs.rs:28 const REDOCLY_CONFIG: &str = "redocly.yaml";
+   loc forge-extensions/openapi/specs.rs:29 const SPECTRAL_RULESETS: [&str; 3] = [".spectral.yaml", ".spectral.yml", ".spect
+   loc packs/openapi/pack.yaml:4 - files: ["**/openapi.yaml", "**/openapi.yml", "**/openapi.json", "**/swagger.js
+   loc packs/openapi/rules/config-ratchet.yaml:2 scope: {files: [redocly.yaml, .redocly.yaml, .spectral.yaml, .spectral.yml, .red
+  A: \.spectral\.yml 4/6 h5
+#21* PEP 508 requirement [ecosyste,differ] o=crates/forge-ecosystems/src/python/requirements
+  S: forge_ecosystems::python::requirements
+  E: Requirement::parse the only PEP 508 reader; new-deps receives names through the request's dependencies (pypi f
+   del forge-ecosystems/python/mod.rs:53 fn declared(r: Requirement) -> Declared {
+   own forge-ecosystems/python/requirements.rs:82 pub(super) struct Requirement {
+   loc forge-ecosystems/python/requirements.rs:91 pub(super) fn parse(req: &str) -> Option<Requirement> {
+   loc forge-ecosystems/python/requirements.rs:92 static REQ: LazyLock<Regex> = LazyLock::new(|| {
+  A: \^\\s\*\(\[A\-Za\-z0\-9\]\[A\-Za\-z0\-9\._\-\]\*\) 1/1 h1
+#22 Python manager tool asked only for sync [pack-dat,er] o=None
+  S: keep per manager (different CLIs and verified releases)
+  E: None
+   loc packs/python/pdm/tools/pdm.yaml:1 # PDM, the project's package manager, found on PATH (§16): the person's own, nev
+   loc packs/python/pipenv/tools/pipenv.yaml:1 # Pipenv, the project's package manager, found on PATH (§16): the person's own, 
+#23 SDK mirror of core output kinds [sdk,same] o=crates/forge-core/src/output
+  S: forge_core::output (the SDK re-exports Severity/NoteKind; add Deserialize/JsonSchema)
+  E: Delete forge-sdk Severity/NoteKind and re-export forge-core's; one From<packs Severity> in forge-check
+   glu forge-check/exec/action/code.rs:170 severity: match crate::exec::rule_severity(job.rule) {
+   glu forge-check/exec/mod.rs:370 pub(crate) fn rule_severity(rule: &Rule) -> Severity {
+   glu forge-check/functions/locks.rs:31 fn severity(request: &ActionRequest) -> Severity {
+   own forge-core/output.rs:17 pub enum Severity {
+  A: \bMissingTool\b 3/10 h15
+#24 SQL built by interpolation [pack-dat,differ] o=packs/python/sqlalchemy/rules/no-text-fstring.yaml
+  S: one shared util
+  E: Shared utils
+   own packs/python/sqlalchemy/rules/no-text-fstring.yaml:1 description: text() SQL is a constant with bound parameters (:id), never built w
+   own packs/typescript/drizzle/rules/no-sql-raw.yaml:1 description: "No sql.raw() (also under an import alias of drizzle-orm's sql) bui
+   loc packs/typescript/drizzle/rules/no-sql-raw.yaml:19 - has: {stopBy: end, kind: import_specifier, all: [has: {field: name, regex: "^s
+   loc packs/typescript/hono/rules/no-raw-interpolation.yaml:22 - has:
+  A: \^sql\$ 2/8 h1
+#25 Server Action detection [pack-dat,er] o=packs/typescript/nextjs
+  S: one shared util in packs/typescript/nextjs
+  E: Pack-level utils
+   loc packs/typescript/nextjs/rules/mutation-revalidates.yaml:28 use-server-file:
+   loc packs/typescript/nextjs/rules/rate-limit-sensitive-actions.yaml:26 use-server-file:
+   loc packs/typescript/nextjs/rules/server-action-auth.yaml:14 use-server-file:
+   loc packs/typescript/nextjs/rules/server-action-return-dto.yaml:38 use-server-file:
+#26 Supabase project location [pack-dat,er] o=packs/<pack>/roles/supabase-dirs.yaml
+  S: a role supabase-dirs
+  E: Role
+   loc packs/sql/ecosystem.yaml:59 - {rank: 10, value: postgresql, when: {files: [supabase/migrations/]}}
+   loc packs/sql/pack.yaml:4 - files: [flyway.conf, flyway.toml, conf/flyway.conf, supabase/config.toml, sqit
+   loc packs/sql/roles/sql-migrations.yaml:2 files: ["db/migration/**/*.sql", "supabase/migrations/*.sql", "db/migrations/*.s
+   loc packs/supabase/pack.yaml:4 - files: [supabase/config.toml, "*/supabase/config.toml"]
+  A: db/migrations/\*\.sql 2/4 h3
+#27 Terraform files [pack-dat,er] o=packs/terraform
+  S: a role terraform in packs/terraform
+  E: Role; CI grep
+   loc packs/terraform/rules/ephemeral-secret.yaml:2 scope: {files: ["**/*.tf", "**/*.tofu"]}
+   loc packs/terraform/rules/fmt.yaml:1 description: Terraform and OpenTofu files are formatted (terraform fmt; tofu fmt
+   loc packs/terraform/rules/iam-no-wildcard-resource.yaml:1 description: "An IAM policy statement names the resources it applies to (ARNs, o
+   loc packs/terraform/rules/misconfig.yaml:2 scope: {files: ["**/*.tf", "**/*.tofu"]}
+#28 TypeScript compiler tool per TypeScript generation [pack-dat,same] o=packs/typescript/tools/tsc.yaml
+  S: keep per generation; LSP map from the language (see LSP language ids)
+  E: None beyond the LSP map
+   own packs/typescript/tools/tsc.yaml:1 # tsc, the TypeScript compiler of the project's `typescript` package (§16): the 
+   loc packs/typescript/tools/typescript-language-server.yaml:1 # TypeScript's language server for Serena, through Forge's type service (§17.8):
+   own packs/typescript/tools/typescript-native.yaml:1 # TypeScript 7, the native compiler, whose own language server (`tsc --lsp --std
+   own packs/typescript/tools/typescript.yaml:1 # The last TypeScript with tsserver (TypeScript 7 has none), for Serena's TypeSc
+#29 TypeScript source extensions [ecosyste,differ] o=crates/forge-ecosystems/src
+  S: pack data (typescript ecosystem.yaml files), read by forge-ecosystems and the extensions
+  E: extension list read from the pack's languages files data
+   cop forge-ecosystems/typescript/types.rs:293 let exts = [".d.ts", ".d.mts", ".d.cts", ".ts", ".tsx", ".mts", ".cts", ".js", "
+   cop forge-ecosystems/typescript/types.rs:48 [".ts", ".tsx", ".mts", ".cts"].iter().any(|e| f.ends_with(e))
+   cop forge-extensions/typescript/public_api.rs:21 const SOURCE: &[&str] = &[".ts", ".tsx", ".mts", ".cts", ".js", ".mjs", ".jsx"];
+   own packs/typescript/ecosystem.yaml:97 files: ["*.ts", "*.tsx", "*.mts", "*.cts", "*.js", "*.jsx", "*.mjs", "*.cjs"]
+#30 UI source files [pack-dat,er] o=packs/code
+  S: a role ui-sources in packs/code
+  E: Role
+   loc packs/code/rules/no-ease-in-ui.yaml:2 scope: {files: ["**/*.{css,scss,sass,less,ts,tsx,js,jsx,vue,svelte,astro,html}"]
+   loc packs/code/rules/no-scale-zero-entrance.yaml:2 scope: {files: ["**/*.{css,scss,sass,less,ts,tsx,js,jsx,vue,svelte,astro,html}"]
+   loc packs/code/rules/no-transition-all.yaml:2 scope: {files: ["**/*.{css,scss,sass,less,ts,tsx,js,jsx,vue,svelte,astro,html}"]
+#31 YAML 1.2 scalar resolution [docs-ci,differ] o=crates/forge-core/src/yaml
+  S: forge_core::yaml
+  E: schema_usage.py reads `claude-forge pack dump --json` (already the docs' input) and drops PyYAML.
+   cop forge-core/yaml.rs:295 pub fn resolve_plain(s: &str) -> Value {
+   cop scripts/ci/schema_usage.py:110 """A YAML loader with YAML 1.2 booleans, as the packs' reader: `on`, `yes`, `off
+#32* `claude-forge use` as the agent runs it [test-har,same] o=crates/forge-tests/src/project
+  S: forge_tests::project
+  E: Harness helper
+   cop forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:38 fn use_cap(p: &Project, name: &str) -> forge_tests::Run {
+   cop forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:46 fn use_from(p: &Project, dir: &str, args: &[&str]) -> forge_tests::Run {
+   cop forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs:9 fn use_guide(p: &Project, name: &str) -> forge_tests::Run {
+  A: \.forge_cmd\(\)\.from_agent\( 3/3 h4
+#33 a change as forge diff shows it [report-s,differ] o=crates/forge-app/src/report/sources
+  S: forge_app::report::sources
+  E: make report::unified pub(in crate::report) so apply's setup preview must call change_lines
+   own forge-app/report/sources/mod.rs:177 pub(crate) fn change_lines(cs: &ChangeSet) -> Vec<ChangeLine> {
+   glu forge-app/report/mod.rs:312 pub struct ChangeLine {
+   cop forge-app/apply/round.rs:140 pub(super) fn shown(p: &SetupProposal) -> String {
+   del forge-app/writing.rs:25 pub(crate) fn diff_text(cs: &ChangeSet) -> String {
+#34 a note as the notes file holds it [report-s,differ] o=crates/forge-core/src/output
+  S: forge_core::output (Note: Serialize + Deserialize, subject typed)
+  E: delete StoredNote; NoteStore stores forge_core Note through its serde form; json_report serialises Note
+   cop forge-app/hook/notes.rs:20 struct StoredNote {
+   own forge-core/output.rs:273 pub struct Note {
+   loc forge-app/hook/notes.rs:63 pub fn read(&self) -> Vec<Note> {
+   cop forge-app/check.rs:432 fn json_report(r: &RunResult) -> Value {
+#35 a package's deprecation warnings as pytest errors [pack-dat,same] o=packs/python/pytest/rules/django-deprecations-error.yaml
+  S: a table package -> warning class read by one rule and the setup
+  E: Table enforcement
+   own packs/python/pytest/rules/django-deprecations-error.yaml:1 description: "When django is a dependency, pytest's filterwarnings turns Django'
+   loc packs/python/pytest/rules/django-deprecations-error.yaml:3 - keys:
+   own packs/python/pytest/rules/drf-deprecations-error.yaml:1 description: "When djangorestframework is a dependency, pytest's filterwarnings 
+   loc packs/python/pytest/rules/drf-deprecations-error.yaml:3 - keys:
+  A: ini_options\.filterwarnings\|filterwarnings 2/5 h3
+#36* added context of a write cycle [test-har,same] o=crates/forge-tests/src/session
+  S: forge_tests::session
+  E: Add Cycle::contexts
+   own forge-tests/session.rs:437 pub fn contexts(responses: &[HookResponse]) -> String {
+   cop forge-tests/tests/forge/s05_norms_capabilities_setups/norms.rs:36 fn contexts(cycle: &forge_tests::Cycle) -> String {
+   del forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:78 fn post(s: &Session, tool: &str, input: Value) -> String {
+  A: \bs05_1_a_norm_without_when_holds_wherever_its_pack_is_active\s*\( 1/1 h1
+#37* advice-only gg out project [tests,same] o=crates/forge-tests/src/gg
+  S: forge_tests::gg
+  E: Harness helper
+   cop forge-tests/tests/forge/s08_runs/change.rs:201 fn s08_6_g_a_pull_request_run_does_not_report_advice() {
+   cop forge-tests/tests/forge/s08_runs/change.rs:225 fn s08_6_i_advice_in_the_commit_check_is_shown_and_never_blocks() {
+   cop forge-tests/tests/forge/s08_runs/steps.rs:20 fn s08_20_advice_never_ends_a_step() {
+  A: printf\ 'app\.txt:1:warning:style\\\\n' 3/3 h3
+#38 agent name of an active item [capabili,differ] o=crates/forge-model/src/plan
+  S: forge_model::plan (one list of active capabilities and catalogues with unique agent names across both kinds)
+  E: one function names every active item (capability or catalogue) with a name unique across kinds; `use <name>` l
+   loc forge-app/capability.rs:54 let cat = active.iter().find(|c| c.name == name || c.catalogue.id.as_str() == na
+   cop forge-app/catalogue.rs:12 pub(crate) struct ActiveCatalogue<'c> {
+   cop forge-app/catalogue.rs:18 pub(crate) fn active<'c>(plan: &Plan<'_, 'c>) -> Vec<ActiveCatalogue<'c>> {
+   loc forge-capabilities/gates.rs:12 pub struct ActiveCapability<'c> {
+  A: c>\)\ \->\ Vec<ActiveCatalogue< 2/7 h1
+#39 agent text of a NOTE finding [test-har,same] o=crates/forge-tests/src/fixtures
+  S: forge_tests::fixtures
+  E: derive NOTE_MSG from NOTE_RULE's description; the literal is written twice
+   own forge-tests/fixtures.rs:263 pub const NOTE_RULE: &str = r#"
+   cop forge-tests/fixtures.rs:272 pub const NOTE_MSG: &str = "Notes are better kept in the tracker.";
+#40 agent text of a TODO finding [test-har,same] o=crates/forge-tests/src/fixtures
+  S: forge_tests::fixtures
+  E: derive TODO_MSG from TODO_RULE's description (or a test asserting they are equal); the literal is written twic
+   own forge-tests/fixtures.rs:251 pub const TODO_RULE: &str = r#"
+   cop forge-tests/fixtures.rs:260 pub const TODO_MSG: &str = "No TODO left in code.";
+#41 agent texts of a check run [test-har,er] o=crates/forge-tests/src/run
+  S: forge_tests::run
+  E: Add Run::agent_texts
+   cop forge-tests/tests/forge/s04_rules/rules/tool_keys.rs:264 let mut texts: Vec<String> = run
+   cop forge-tests/tests/forge/s11_outputs_cli.rs:66 fn finding_texts(run: &forge_tests::Run) -> Vec<String> {
+  A: agent_text 2/2 h6
+#42* allow entry for claude-forge use [spec,differ] o=crates/forge-apply/src/desired
+  S: forge_apply::desired
+  E: Spec 10.24 widened to catalogues; desired adds the entry when either is active.
+   del forge-apply/desired/mod.rs:119 const USE_ALLOW: &str = "Bash(claude-forge use *)";
+   cop forge-apply/desired/mod.rs:309 fn capabilities(&mut self) {
+   tes forge-tests/tests/forge/s10_apply/entries.rs:166 fn s10_24_an_active_capability_allows_claude_forge_use() {
+  A: \bs10_25_personal_rules_write_machine_entries_off_rules_none\s*\( 1/1 h1
+#43* an MCP server's .mcp.json entry [servers,differ] o=crates/forge-services/src/mcp
+  S: forge_services::mcp
+  E: forge-services exposes mcp::args(); app uses it
+   cop forge-app/servers.rs:388 fn mcp_entry(tool: &ToolId, mcp: &McpServe, specs: &ToolSpecs) -> Value {
+   own forge-services/mcp/mod.rs:23 const PROJECT: &str = "{project}";
+   own forge-services/mcp/mod.rs:86 pub fn prepare(input: McpInput<'_, '_>) -> Result<McpConfig, ServiceError> {
+  A: \bmcp_entry\s*\( 1/1 h2
+#44* answer of a pack with inheritance [document,same] o=crates/forge-model/src/decisions
+  S: forge-model::decisions (Decisions::binding; the tour asks it with a draft ProjectConfig)
+  E: forge-cli holds no decision code (ARCHITECTURE layer 6); tour gets each row's inherited answer from forge-app,
+   own forge-model/decisions.rs:134 pub fn binding(&self, item: &Decidable, owner: &Owner) -> Binding {
+   cop forge-cli/tour.rs:121 fn pack_bind(&self, i: usize) -> Bind {
+   cop forge-cli/tour.rs:129 fn rule_bind(&self, i: usize, j: usize) -> Bind {
+  A: \.pack_bind\( 2/2 h8
+#45* apply --user consenting to the selector [tests,differ] o=crates/forge-tests/src/project
+  S: forge_tests::project
+  E: Extend consent
+   own forge-tests/project.rs:433 pub fn apply_user(&self) -> &Self {
+   own forge-tests/selector.rs:194 pub fn consent(&self, p: &Project) -> Run {
+   cop forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:55 fn apply_user(p: &Project, consent: bool, key: Option<&str>) -> forge_tests::Run
+  A: \-\-capability\-selector 2/2 h6
+#46* assertion of a load issue [test-har,differ] o=crates/forge-tests/src/state
+  S: forge_tests::state
+  E: Move the refusal cases into the behaviour suite (INV8) and delete Load; else a shared trait in forge_tests
+   cop forge-cli/tests/refusals.rs:107 pub(crate) fn assert_refused_at(&self, file: &str, pointer: &str) -> Value {
+   cop forge-cli/tests/refusals.rs:121 pub(crate) fn assert_refused_saying(&self, text: &str) -> Value {
+   cop forge-cli/tests/refusals.rs:78 pub(crate) fn load_errors(&self) -> Vec<Value> {
+   cop forge-cli/tests/refusals.rs:86 pub(crate) fn assert_loads(&self) -> &Self {
+  A: \bload_errors\s*\( 4/5 h5
+#47 assertions that test nothing [pack-dat,differ] o=packs/python/pytest/rules/no-tautological-assert.yaml
+  S: one rule per assertion style shared across runners (pack-level utils) or one rule scoped to all test roles
+  E: Shared utils
+   own packs/python/pytest/rules/no-tautological-assert.yaml:1 description: Assertions test something. No assert True, assert on a literal, or 
+   own packs/typescript/bun/rules/no-tautological-expect.yaml:1 description: Assertions in tests that import from bun:test test something. No ex
+   own packs/typescript/jest/rules/no-tautological-expect.yaml:1 description: Assertions test something. No expect() on a literal, such as expect
+   own packs/typescript/node-test/rules/no-tautological-assert.yaml:1 description: "Assertions in tests that import from node:test test something: no 
+  A: \^expect\$ 4/7 h8
+#48 ast-grep enforcement [packs-lo,differ] o=crates/forge-packs/src/model/items
+  S: forge_packs::model::items
+  E: One wire type AstGrepRule {rule, constraints, utils} flattened into the three wire structs with one into_objec
+   cop forge-packs/load/items/catalogue.rs:35 let mut rule = serde_json::Map::new();
+   own forge-packs/load/items/enforce.rs:22 pub(super) fn ast_grep(a: &wr::AstGrep, p: String, here: &Here<'_>, scope: &Scop
+   cop forge-packs/model/data.rs:174 pub fn object(&self) -> Map<String, Value> {
+   own forge-packs/model/items.rs:229 pub struct AstGrep {
+  A: utils 2/4 h6
+#49 ast-grep rules compile [packs-lo,same] o=crates/forge-packs/src/model/code
+  S: forge_packs::model::code
+  E: One Inventory port in forge-packs; forge-sdk registry implements it instead of declaring a second trait method
+   own forge-packs/load/mod.rs:87 pub(crate) struct AstGrepCheck {
+   loc forge-packs/load/mod.rs:95 fn check_ast_grep(ctx: &mut Ctx<'_>) {
+   own forge-packs/model/code.rs:261 fn check_ast_grep(&self, grammar: &str, rule: &Value) -> Result<(), String>;
+   cop forge-sdk/registry.rs:289 fn check_ast_grep(&self, grammar: &str, rule: &Value) -> Result<(), String>;
+  A: \bcheck_ast_grep\s*\( 2/3 h7
+#50 ast-grep type binding of a receiver [pack-dat,er] o=None
+  S: the engine's where: declared
+  E: Pack validate warns on the import_specifier/alias idiom; rewrite to where: declared
+   loc packs/typescript/aws-cdk/rules/nag-suppressions.yaml:1 description: A changed file does not add cdk-nag suppressions (NagSuppressions.a
+   loc packs/typescript/aws-lambda/rules/no-callback-handler.yaml:1 description: "No callback-style Lambda handler: no parameter annotated with aws-
+   loc packs/typescript/aws-s3/rules/no-public-acl.yaml:1 description: "No public-read / public-read-write ACL on S3 uploads (PutObjectCom
+   loc packs/typescript/bcrypt/rules/no-sync-hash-in-async.yaml:1 description: "No hashSync / compareSync / genSaltSync from bcrypt or bcryptjs (d
+  A: \^gen\$ 2/23 h2
+#51 attribution key of a finding [report-s,same] o=crates/forge-check/src/exec
+  S: forge_check::exec (one Keys type built by attribution_key)
+  E: one struct for the keys of a run's candidates (Vec<Option<String>>), built only by attribution_key
+   own forge-check/exec/action/once.rs:187 fn attribution_key(template: &str, hit: &Hit) -> String {
+   cop forge-check/exec/mod.rs:336 pub(crate) struct Rerun {
+   cop forge-check/exec/action.rs:84 pub(crate) struct Keyed {
+#52 audit status text [report-s,same] o=crates/forge-tools/src/audit
+  S: forge_tools::audit (AuditStatus word + text, one IntoStaticStr for every variant)
+  E: AuditLine carries the AuditStatus (not &'static str); report text calls AuditStatus::line; progress matches th
+   cop forge-app/report/sources/rules.rs:195 fn audit(&self, rule: &forge_core::ids::RuleId, tool: &forge_core::ids::ToolId) 
+   loc forge-app/report/text.rs:109 fn text(&self) -> String {
+   glu forge-app/report/mod.rs:201 pub struct AuditLine {
+   dea forge-tools/audit.rs:40 pub fn line(&self) -> String {
+  A: \bAuditLine\b 2/4 h10
+#53 base tree copy [git-chan,differ] o=crates/forge-check/src/base_tree
+  S: forge_check::base_tree
+  E: An SDK port giving pack code the engine's base tree; extensions lose std::fs writes of trees
+   own forge-check/base_tree.rs:149 pub(crate) fn build(&self, change: &Change, dest: &Path) -> Result<BaseTree, Str
+   own forge-check/base_tree.rs:170 fn copy_seen(&self, change: &Change, dest: &Path) -> Result<(), String> {
+   own forge-check/base_tree.rs:187 fn place_ignored(&self, envs: &[EnvKind<'_>], dest: &Path) -> Result<Vec<(usize,
+   own forge-check/base_tree.rs:27 pub(crate) struct BaseTree {
+  A: \bBaseTree\b 2/4 h3
+#54* body of a top-level Python function [extensio,differ] o=crates/forge-extensions/src/support/pyast
+  S: forge_extensions::support::pyast (body of a definition)
+  E: fk_index reads the revision through pyast
+   cop forge-extensions/python/alembic/fk_index.rs:165 fn function_body(text: &str, name: &str) -> Option<(Vec<String>, usize)> {
+   own forge-extensions/support/pyast.rs:54 pub(crate) fn body<'r>(n: &N<'r>) -> Vec<N<'r>> {
+  A: \bfunction_body\s*\( 1/1 h2
+#55 branches no caller takes [tests,er] o=crates/forge-tests/src/tests/forge
+  S: forge_tests::tests::forge (each helper's module)
+  E: delete the unreached branches; helpers take only the forms their callers use
+   loc forge-tests/tests/forge/s06_tools/audit.rs:17 if !ruff_toml.is_empty() {
+   loc forge-tests/tests/forge/s06_tools/resolution.rs:18 tool["source"] = if options.is_null() { json!(["project"]) } else { json!([{"pro
+   loc forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:328 if !forge_yaml.is_empty() {
+#56* bundled packs active in a text project [tests,differ] o=crates/forge-tests/src/fixtures
+  S: forge_tests::fixtures
+  E: Use bundled_off
+   own forge-tests/fixtures.rs:196 pub fn bundled_off() -> String {
+   cop forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:136 fn s07_27_a_flow_style_decisions_mapping_is_printed_not_edited() {
+  A: \bs07_27_a_flow_style_decisions_mapping_is_printed_not_edited\s*\( 1/1 h1
+#57 call that checks authentication [pack-dat,er] o=packs/typescript/nextjs
+  S: one util/data list in packs/typescript/nextjs
+  E: Pack-level utils
+   loc packs/typescript/nextjs/rules/route-handler-auth.yaml:22 auth-call:
+   loc packs/typescript/nextjs/rules/server-action-auth.yaml:29 auth-call:
+#58 call that validates input against a schema [pack-dat,er] o=None
+  S: one util
+  E: Pack-level utils
+   loc packs/typescript/nextjs/rules/route-handler-validate.yaml:23 schema-parse:
+   loc packs/typescript/nextjs/rules/server-action-validate-input.yaml:36 schema-parse:
+#59 candidate of a tool finding [extensio,differ] o=crates/forge-extensions/src/support
+  S: forge_extensions::support (Call::candidate_of(&ToolFinding))
+  E: one Call::candidate_of in support; the three checks call it
+   cop forge-extensions/kubernetes/manifests.rs:69 let found = call
+   cop forge-extensions/openapi/specs.rs:98 fn read(call: &Call<'_>, run: &ToolCall) -> Result<Vec<Candidate>, ExtError> {
+   del forge-extensions/support/mod.rs:226 pub(crate) fn at_line(&self, file: &str, line: u32, message: impl Into<String>) 
+   cop forge-extensions/terraform/tflint.rs:104 for f in call.read_tool(&lint)? {
+  A: \.read_tool\( 3/3 h8
+#60 cap of a rule run's findings [report-s,differ] o=crates/forge-check/src/settle
+  S: forge_check::settle (cap from RunPolicy, count as a typed field)
+  E: extensions return every candidate (no MAX_SHOWN); the cap lives only in RunPolicy and settle
+   own forge-check/settle.rs:210 fn count_beyond(run: &mut [Settled]) {
+   glu forge-check/policy.rs:152 pub enum Cap {
+   cop forge-extensions/typescript/snapshot_stale.rs:60 for (f, t) in stale.into_iter().take(MAX_SHOWN) {
+#61 capability items of the tests [test-har,differ] o=crates/forge-tests/src/fixtures
+  S: forge_tests::fixtures
+  E: One bread in harness
+   own forge-tests/fixtures.rs:102 pub fn capability(description: &str, text: &str) -> Value {
+   cop forge-tests/fixtures.rs:309 pub const WEB_CHECK: &str = r#"
+   cop forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:24 fn bread() -> Value {
+   cop forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:370 fn s07_18_a_capability_decided_off_is_listed_under_off_with_its_reason() {
+  A: \bbread\s*\( 2/4 h6
+#62* capability log [state-ca,same] o=crates/forge-capabilities/src/log
+  S: forge_capabilities::log
+  E: CapabilityLog the only writer; path only from Home::capability_log; the harness copy (state.rs:55) is the test
+   own forge-capabilities/log.rs:71 pub struct CapabilityLog {
+   own forge-capabilities/log.rs:82 pub fn append(&self, entries: &[LogEntry]) -> Result<(), StoreError> {
+   own forge-core/world/home.rs:269 pub fn capability_log(&self, repo: &RepoId) -> PathBuf {
+   cop forge-tests/state.rs:55 pub fn capability_log_path(&self) -> PathBuf {
+  A: capabilities\.log 2/2 h4
+#63 capability log line [capabili,same] o=crates/forge-capabilities/src/log
+  S: forge_capabilities::log
+  E: DR9: one reader (LogEntry parse beside LogEntry::line); the harness reads the log through it or through `forge
+   loc forge-app/report/mod.rs:132 pub struct CapabilityLine {
+   loc forge-app/report/text.rs:92 fn text(&self) -> String {
+   own forge-capabilities/log.rs:21 pub enum LogEntry {
+   own forge-capabilities/log.rs:44 pub fn line(&self) -> String {
+  A: \bdecisions\s*\( 2/6 h13
+#64 capability never enforces [capabili,same] o=crates/forge-capabilities/src/session
+  S: forge_capabilities::session
+  E: structural: TriggerOutcome has no refusal variant; spec 01.11 and 05.61 state it twice: keep 05.61 and make 01
+   own forge-capabilities/session.rs:118 pub fn at_trigger(
+   tes forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:367 fn s05_61_capabilities_never_block_ask_or_fail_a_hook() {
+   loc spec/01-principles.md:56 - **01.11** A capability or a catalogue never produces a finding, never denies o
+   loc spec/05-norms-capabilities-setups.md:253 - **05.61** No capability text, line or selector outcome ever blocks, asks or fa
+#65 cargo install recipe [spec,differ] o=README.md
+  S: README.md (getting-started links to it)
+  E: One recipe; docs include it from a shared snippet.
+   cop README.md:1 # Forge
+   own README.md:27 cargo install --locked --git https://github.com/mde-pach/claude-forge forge-cli
+   del forge-app/self_update.rs:14 const CARGO_INSTALL: &str = "cargo install --git https://github.com/mde-pach/cla
+   cop docs/content/docs/guide/getting-started.mdx:17 npm install -g @maximedepachtere/claude-forge
+  A: \bFORGE_INSTALL_DIR\b 2/2 h2
+#66* cargo profile of the binary under test [test-har,differ] o=crates/forge-tests/src/paths
+  S: forge_tests::paths
+  E: forge-t imports paths::BUILD_PROFILE (same crate)
+   cop forge-tests/bin/forge-t.rs:22 fn main() -> ExitCode {
+   own forge-tests/paths.rs:59 pub const BUILD_PROFILE: &str = "forge-test";
+   cop forge-tests/paths.rs:7 //! | `FORGE_BIN` | `<target>/debug/claude-forge` | The binary under test. |
+   cop forge-tests/paths.rs:70 pub fn forge_bin() -> Result<PathBuf, String> {
+  A: \bu8::try_from\s*\( 1/1 h1
+#67* catalogue reading place [capabili,same] o=crates/forge-app/src/catalogue
+  S: forge_app::catalogue (one Here constructor)
+  E: Here built by one function (active_in + read closure); the three hand assemblies call it
+   cop forge-app/capability.rs:61 let read = |p: &str| std::fs::read_to_string(root.join(p)).ok();
+   own forge-app/catalogue.rs:33 pub(crate) struct Here<'f, 'c> {
+   cop forge-app/hook/runtime/catalogues.rs:25 let read = |p: &str| std::fs::read_to_string(root.join(p)).ok();
+   cop forge-app/report/sources/machine.rs:27 let read = |p: &str| std::fs::read_to_string(root.join(p)).ok();
+  A: \bHere::active_in\s*\( 3/3 h3
+#68 changed files there now [git-chan,differ] o=crates/forge-sdk/src/action
+  S: forge_sdk::action
+  E: Tree::existing delegates to the change
+   own forge-check/change.rs:166 }
+   own forge-sdk/action.rs:164 pub fn deleted(&self) -> impl Iterator<Item = &String> {
+   cop forge-check/exec/files.rs:110 pub(super) fn existing(&self) -> Vec<String> {
+   loc forge-check/exec/files.rs:105 pub(super) fn changed(&self) -> &[String] {
+  A: \bexisting\s*\( 2/3 h8
+#69 channels findings reach the agent [notes-te,er] o=crates/forge-app/src/host
+  S: forge_app::host (hook responses are the only channel)
+  E: INV7: Claude Code's hook JSON is written only in host
+#70 choices of a tour step [cli-comp,same] o=crates/forge-cli/src/tour
+  S: forge_cli::tour (one table per row kind)
+  E: one const table (labels, writes, bind) read by key() and the painter
+   loc forge-cli/tour.rs:22 const BINDS: [&str; 3] = ["Project (default)", "Me", "Off"];
+   loc forge-cli/tour.rs:24 const WRITES: [&str; 3] = [
+   cop forge-cli/tour.rs:300 let choices = if matches!(self.focus, Row::File(_)) { 2 } else { 3 };
+   loc forge-cli/tour.rs:630 fn choices(&self, labels: &[&str]) -> Vec<Line<'static>> {
+#71 client packages of tests that connect to this machine [pack-dat,er] o=None
+  S: the service packs' dependency lists (or the service table above)
+  E: Setup condition `packs: {kind: local-service}`
+   loc packs/python/postgres/pack.yaml:5 dep: {ecosystem: pypi, name: [psycopg, psycopg2, psycopg2-binary, asyncpg, pg800
+   loc packs/python/pytest/setups/setup/setup.yaml:67 local: [psycopg, psycopg2, psycopg2-binary, psycopg-binary, asyncpg, aiopg, pymy
+   loc packs/python/rabbitmq/pack.yaml:5 dep: {ecosystem: pypi, name: [pika, aio-pika, aiormq]}
+   loc packs/python/redis/pack.yaml:3 dep: {ecosystem: pypi, name: [redis, aioredis]}
+#72 closed stdout [cli-comp,same] o=crates/forge-app/src/port
+  S: forge_app::port (StdoutClosed, wrapped by AppError via #[from])
+  E: AppError::StdoutClosed(#[from] StdoutClosed)
+   glu forge-app/exit.rs:118 fn from(_: StdoutClosed) -> AppError {
+   cop forge-app/exit.rs:45 StdoutClosed,
+   own forge-app/port.rs:15 pub struct StdoutClosed;
+#73 cold cache of a sandbox run [tests,same] o=crates/forge-tests/src/state
+  S: forge_tests::state
+  E: Session::cold delegates to the project
+   cop forge-tests/session.rs:76 pub fn cold(self) -> Self {
+   own forge-tests/state.rs:101 pub fn cold<I, S>(&self, args: I) -> Forge<'_>
+  A: \.env_remove\( 1/1 h5
+#74 column of a finding relayed by pack code [tool-run,differ] o=crates/forge-core/src/output
+  S: forge_core::output (Position) carried unchanged through forge_sdk::action::Location
+  E: forge_sdk::action::Location::Line holds forge_core::output::Position (one type); Call::at_line takes a Positio
+   own forge-core/output.rs:26 pub struct Position {
+   del forge-tools/read/mod.rs:140 pub fn finding(&self, rule: RuleId) -> Finding {
+   loc forge-sdk/tools.rs:91 pub struct ToolFinding {
+   cop forge-sdk/action.rs:429 pub enum Location {

@@ -1,0 +1,40 @@
+crates/forge-packs/src/wire/setup.rs:38	toml	language,pack	{"required": ["toml"]}, {"required": ["json"]}, {"required": ["yaml"]}, {"required": ["ini"]},
+crates/forge-packs/src/load/checks.rs:33	ast-grep	tool	wr::Enforcement::AstGrep(a) => ast_grep(a, &ptr(&p, "ast-grep"), s.file, ctx),
+crates/forge-packs/src/load/checks.rs:34	grep	command	wr::Enforcement::Grep(g) => grep(g, &ptr(&p, "grep"), s.file, ctx),
+crates/forge-packs/src/load/checks.rs:279	shell	language	ptr(p, "shell"),
+crates/forge-packs/src/load/eco.rs:286	locks	dat	index.locks = per_ecosystem(locks, |l: &Lock| l.ecosystem.clone(), "locks", ctx);
+crates/forge-packs/src/load/cond.rs:216	library	pack	add(o, at.sub("library"), issues, |at, issues| names.at(c.library.as_ref()?, at, issues).map(Atom::Library));
+crates/forge-packs/src/load/cond.rs:232	env	command	let at = at.sub("env");
+crates/forge-packs/src/load/items/rule.rs:142	ast-grep	tool	wr::Enforcement::AstGrep(a) => Some(Enforcement::AstGrep(ast_grep(a, ptr(&p, "ast-grep"), here, scope, ctx))),
+crates/forge-packs/src/load/items/rule.rs:143	grep	command	wr::Enforcement::Grep(g) => Some(Enforcement::Grep(Box::new(grep(g, ptr(&p, "grep"), here.file, ctx)))),
+crates/forge-packs/src/model/values.rs:318	toml	language,pack	"toml" => DataFormat::Toml,
+crates/forge-packs/src/model/items.rs:422	ast-grep	tool	Enforcement::AstGrep(_) => "ast-grep",
+crates/forge-packs/src/model/items.rs:423	grep	command	Enforcement::Grep(_) => "grep",
+crates/forge-packs/src/model/data.rs:236	locks	dat	locks: "locks" => Lock,
+crates/forge-packs/src/model/data.rs:238	comments	dat	comments: "comments" => Comments,
+crates/forge-packs/src/model/data.rs:240	config-formats	dat	config_formats: "config-formats" => DataFormat,
+crates/forge-packs/src/model/data.rs:242	hook-managers	dat	hook_managers: "hook-managers" => HookManager,
+crates/forge-packs/src/model/data.rs:244	test-blocks	dat	test_blocks: "test-blocks" => Vec<TestBlock>,
+crates/forge-packs/src/model/tool_config.rs:43	toml	language,pack	"toml" => Some(DialectKind::Toml),
+crates/forge-model/src/files.rs:49	vendored	role	f.debug_struct("RepoFiles").field("files", &self.paths.len()).field("vendored", &self.vendored).finish()
+crates/forge-guard/src/line/walk.rs:149	command	command	"command" => self.command(n, src),
+crates/forge-guard/src/line/walk/redirect.rs:54	command	command	"command" => {
+crates/forge-guard/src/line/walk/redirect.rs:67	command	command	if i == last && k.kind() == "command" {
+crates/forge-guard/src/decider/package.rs:218	command	command	Some(d) => forge_core::template::fill(d, &[("command", &call.typed), ("other", &call.name)]),
+crates/forge-services/src/serve.rs:46	mcp	pack	[kind, server] if kind == "mcp" => Ok(ServeTarget::Mcp { server: name(server)? }),
+crates/forge-services/src/server.rs:47	mcp	pack	vec!["serve".to_owned(), "mcp".to_owned(), server.to_string()]
+crates/forge-services/src/types/config.rs:179	command	command	Ok((l, (version, layer))) => json!({"tool": tool.id.as_str(), "file": file, "command": l.command,
+crates/forge-services/src/mcp/proxy.rs:221	command	command	let fingerprint = crate::server::Fingerprint::of(&json!({"command": config.command}));
+crates/forge-check/src/exec/shell.rs:47	sh	command	Invocation::new("sh").arg("-c").arg(&text).cwd(exec.unit_dir(&job.unit.dir)).env("PATH", path).timeout(timeout),
+crates/forge-check/src/exec/records.rs:205	command	command	"command" => Some(command.to_owned()),
+crates/forge-check/src/exec/filter.rs:36	sh	command	let inv = Invocation::new("sh")
+crates/forge-apply/src/record.rs:235	pre-commit	pack	const COMMIT_HOOK: &str = "pre-commit";
+crates/forge-app/src/servers.rs:416	command	command	serde_json::json!({"command": "sh", "args": ["-c", command], "alwaysLoad": true})
+crates/forge-app/src/servers.rs:416	sh	command	serde_json::json!({"command": "sh", "args": ["-c", command], "alwaysLoad": true})
+crates/forge-app/src/check.rs:53	exec	command	const AGENT_COMMANDS: &[&str] = &["activate", "exec", "hook", "internal", "serve", "types", "use", "pack"];
+crates/forge-app/src/host/hooks.rs:151	command	command	h.insert("type".into(), json!("command"));
+crates/forge-app/src/host/hooks.rs:152	command	command	h.insert("command".into(), json!(wrapper(level, hook)));
+crates/forge-app/src/host/hooks.rs:153	timeout	command	h.insert("timeout".into(), json!(timeout));
+crates/forge-app/src/host/mod.rs:65	command	command	const COMMAND_KEY: &str = "command";
+crates/forge-app/src/hook/store.rs:178	bash	language	self.dir.join("bash")
+crates/forge-launcher/src/command.rs:41	exec	command	Some("exec" | "internal" | "serve" | "types" | "self") => Command::Exempt,

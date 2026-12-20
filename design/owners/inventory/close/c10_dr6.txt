@@ -1,0 +1,102 @@
+crates/forge-app/src/activate.rs:124:        let _ = writeln!(std::io::stdout().lock(), "{}", lines.join("\n"));
+crates/forge-app/src/audit.rs:160:        let name = |i: usize, case: &RuleCase| format!("forge_audit_{}_{}{}", std::process::id(), first + i, ext(case));
+crates/forge-app/src/audit.rs:234:        let name = format!("forge_audit_{}_{}{ext}", std::process::id(), self.names.fetch_add(1, Ordering::Relaxed));
+crates/forge-app/src/check.rs:97:        let holder = format!("check-{}", std::process::id());
+crates/forge-app/src/environments.rs:10:use std::os::unix::fs::MetadataExt;
+crates/forge-app/src/exec.rs:124:    use std::os::unix::fs::PermissionsExt;
+crates/forge-app/src/hook/runtime/mod.rs:361:        let until = std::time::Instant::now() + self.budgets.post_tool_wait;
+crates/forge-app/src/hook/runtime/mod.rs:366:                Some(BashSnap::Before { .. }) if std::time::Instant::now() >= until => return Ok(None),
+crates/forge-app/src/hook/runtime/mod.rs:367:                Some(BashSnap::Before { .. }) => std::thread::sleep(COLLECT_POLL),
+crates/forge-app/src/hook/runtime/mod.rs:384:        let mut pid = std::os::unix::process::parent_id();
+crates/forge-app/src/hook/runtime/types.rs:96:    let until = std::time::Instant::now() + live.budgets.types_start;
+crates/forge-app/src/hook/runtime/types.rs:104:    while std::time::Instant::now() < until {
+crates/forge-app/src/hook/runtime/types.rs:108:        std::thread::sleep(HOOK_WAITS.poll);
+crates/forge-app/src/hook/runtime/types.rs:205:    let copies = Copies { dir: live.planning.scope.store.dir().join(COPIES).join(std::process::id().to_string()) };
+crates/forge-app/src/hook/snapshot.rs:214:        let started = std::time::Instant::now();
+crates/forge-app/src/hook/store.rs:8:use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
+crates/forge-app/src/pack/install.rs:36:            std::os::unix::fs::symlink(&i.at, &link)?;
+crates/forge-app/src/pack/judge.rs:95:        let until = std::time::Instant::now() + TYPES_LOADED_WAIT;
+crates/forge-app/src/pack/judge.rs:99:            while std::time::Instant::now() < until && client.ping().is_ok_and(|status| !status.loading.is_empty()) {
+crates/forge-app/src/pack/judge.rs:100:                std::thread::sleep(Duration::from_millis(500));
+crates/forge-app/src/pack/policy.rs:112:    use std::os::unix::fs::PermissionsExt as _;
+crates/forge-app/src/pack/rules.rs:121:            let began = std::time::Instant::now();
+crates/forge-app/src/pack/test.rs:54:    let began = std::time::Instant::now();
+crates/forge-app/src/pack/test.rs:56:    let scratch = world.env.tmpdir().join(format!("forge-pack-test-{}", std::process::id()));
+crates/forge-capabilities/src/log.rs:6:use std::os::unix::fs::OpenOptionsExt;
+crates/forge-capabilities/src/store.rs:5:use std::os::unix::fs::PermissionsExt;
+crates/forge-check/src/base_tree.rs:80:        std::os::unix::fs::symlink(std::fs::read_link(src)?, dst)
+crates/forge-check/src/base_tree.rs:96:    std::os::unix::fs::symlink(to, at)
+crates/forge-check/src/exec/action/once.rs:63:            timeout: Some(self.timeout.min(exec.deadline.saturating_duration_since(std::time::Instant::now()))),
+crates/forge-check/src/exec/mod.rs:117:        self.deadline.checked_duration_since(std::time::Instant::now()).filter(|d| !d.is_zero())
+crates/forge-check/src/exec/shell.rs:248:        use std::os::unix::fs::PermissionsExt;
+crates/forge-check/src/run.rs:169:        let run_id = format!("{}-{}", std::process::id(), self.world.clock.since_epoch().as_nanos());
+crates/forge-check/src/run.rs:226:        let deadline = std::time::Instant::now() + policy.budget;
+crates/forge-check/src/run/steps.rs:49:            let started = Instant::now();
+crates/forge-check/src/run/steps.rs:51:            timings.push((step, Instant::now().saturating_duration_since(started)));
+crates/forge-ecosystems/src/docker/socket.rs:74:        use std::os::unix::fs::FileTypeExt;
+crates/forge-ecosystems/src/docker/socket.rs:87:    let Ok(mut s) = std::os::unix::net::UnixStream::connect(socket) else {
+crates/forge-ecosystems/src/python/reach.rs:8:use std::time::SystemTime;
+crates/forge-ecosystems/src/python/reach.rs:13:type Stamp = (u64, Option<SystemTime>);
+crates/forge-extensions/src/terraform/tflint.rs:90:        let linked = std::os::unix::fs::symlink(program, &link);
+crates/forge-guard/src/context.rs:31:        use std::os::unix::fs::PermissionsExt as _;
+crates/forge-model/src/ports.rs:58:        let ns = |t: std::io::Result<std::time::SystemTime>| {
+crates/forge-model/src/ports.rs:65:            use std::os::unix::fs::MetadataExt;
+crates/forge-model/src/ports.rs:111:        let aside = dir.join(format!(".memory.{}", std::process::id()));
+crates/forge-packs/build.rs:32:        clippy::disallowed_methods,
+crates/forge-sdk/src/lsp.rs:40:            "processId": std::process::id(),
+crates/forge-services/src/child.rs:37:            Stderr::Inherit => Box::new(std::io::stderr()),
+crates/forge-services/src/child.rs:153:        let until = Instant::now() + grace;
+crates/forge-services/src/child.rs:154:        while Instant::now() < until {
+crates/forge-services/src/child.rs:158:            std::thread::sleep(poll);
+crates/forge-services/src/control.rs:62:    let until = std::time::Instant::now() + gone;
+crates/forge-services/src/control.rs:63:    while addr.exists() && std::time::Instant::now() < until {
+crates/forge-services/src/control.rs:64:        std::thread::sleep(poll);
+crates/forge-services/src/lock.rs:33:                Err(TryLockError::WouldBlock) if Instant::now() >= until => {
+crates/forge-services/src/lock.rs:36:                Err(TryLockError::WouldBlock) => std::thread::sleep(waits.poll),
+crates/forge-services/src/mcp/proxy.rs:114:        for line in std::io::stdin().lock().lines() {
+crates/forge-services/src/mcp/proxy.rs:216:    let mut out = std::io::stdout();
+crates/forge-services/src/server.rs:139:        Log(append(path), std::time::Instant::now())
+crates/forge-services/src/socket.rs:6:use std::os::unix::fs::MetadataExt;
+crates/forge-services/src/socket.rs:7:use std::os::unix::net::{UnixListener, UnixStream};
+crates/forge-services/src/socket.rs:38:    let tmp = at.with_extension(format!("link-{}", std::process::id()));
+crates/forge-services/src/socket.rs:40:    std::os::unix::fs::symlink(to, &tmp)?;
+crates/forge-services/src/socket.rs:58:    pub fn bind(path: &Path) -> Result<(UnixListener, Bound), ServiceError> {
+crates/forge-services/src/socket.rs:59:        if UnixStream::connect(path).is_ok() {
+crates/forge-services/src/socket.rs:71:        let listener = UnixListener::bind(path).map_err(|e| bind_error(e.to_string()))?;
+crates/forge-services/src/socket.rs:86:        *checked = Instant::now();
+crates/forge-services/src/socket.rs:93:            let _ = UnixStream::connect(&self.path);
+crates/forge-services/src/socket.rs:117:    let stream = UnixStream::connect(addr).map_err(|e| CallError::NotRunning(e.to_string()))?;
+crates/forge-services/src/socket.rs:144:) -> Result<(UnixStream, A), CallError> {
+crates/forge-services/src/socket.rs:145:    let stream = UnixStream::connect(addr).map_err(|e| CallError::NotRunning(e.to_string()))?;
+crates/forge-services/src/socket.rs:168:pub fn serve_lines<Q, A>(stream: UnixStream, mut answer: impl FnMut(Q) -> A, unreadable: impl Fn(String) -> A)
+crates/forge-services/src/start.rs:164:        let until = Instant::now() + self.supervision.start_wait;
+crates/forge-services/src/start.rs:179:        while Instant::now() < until {
+crates/forge-services/src/start.rs:186:            std::thread::sleep(self.waits.poll);
+crates/forge-services/src/types/client.rs:5:use std::os::unix::net::UnixStream;
+crates/forge-services/src/types/client.rs:75:    #[allow(dead_code, reason = "held open: closing it leaves the service")] std::os::unix::net::UnixStream,
+crates/forge-services/src/types/client.rs:177:        let deadline = Instant::now() + left;
+crates/forge-services/src/types/client.rs:181:            let more = now > seen && Instant::now() < deadline;
+crates/forge-services/src/types/client.rs:280:    let stream = UnixStream::connect(&client.socket).map_err(unavailable)?;
+crates/forge-services/src/types/client.rs:293:        pump(std::io::stdin().lock(), &to_service);
+crates/forge-services/src/types/client.rs:296:    pump(from_service, std::io::stdout().lock());
+crates/forge-services/src/types/service/connections.rs:7:use std::os::unix::net::{UnixListener, UnixStream};
+crates/forge-services/src/types/service/connections.rs:85:            *l = Instant::now();
+crates/forge-services/src/types/service/connections.rs:128:pub(super) fn accept(listener: &UnixListener, shared: &Arc<Shared>, jobs: &Sender<HostJob>) {
+crates/forge-services/src/types/service/connections.rs:145:fn serve(conn: UnixStream, shared: &Shared, jobs: &Sender<HostJob>) {
+crates/forge-services/src/types/service/connections.rs:185:    mut reader: BufReader<UnixStream>,
+crates/forge-services/src/types/service/connections.rs:186:    out: UnixStream,
+crates/forge-services/src/types/service/connections.rs:217:fn closed(conn: &UnixStream) -> bool {
+crates/forge-services/src/types/service/connections.rs:230:    conn: Option<&UnixStream>,
+crates/forge-services/src/types/service/host.rs:64:        pid: std::process::id(),
+crates/forge-services/src/types/service/host.rs:70:        last: Mutex::new(Instant::now()),
+crates/forge-services/src/types/service/host.rs:123:        let mut checked = Instant::now();
+crates/forge-services/src/types/service/host.rs:294:        let t = Instant::now();
+crates/forge-services/src/types/service/mod.rs:262:        let t = Instant::now();
+crates/forge-services/src/types/service/mod.rs:316:        let t = Instant::now();
+crates/forge-services/src/types/service/mod.rs:327:        let t = Instant::now();
+crates/forge-services/src/types/service/relay.rs:13:use std::os::unix::net::UnixStream;
+crates/forge-services/src/types/service/relay.rs:26:pub(super) type Out = Arc<Mutex<UnixStream>>;
+crates/forge-tools/src/launch.rs:7:use std::os::unix::fs::MetadataExt;
+crates/forge-tools/src/provision.rs:17:use std::os::unix::fs::PermissionsExt;
+crates/forge-tools/src/provision/path.rs:45:                tempfile::Builder::new().make_in(&dir, |p| std::os::unix::fs::symlink(&target, p)).map_err(fail)?;
+crates/forge-tools/src/versions.rs:8:use std::os::unix::fs::MetadataExt;

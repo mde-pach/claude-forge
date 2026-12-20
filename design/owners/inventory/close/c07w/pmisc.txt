@@ -1,0 +1,32 @@
+===== crates/forge-packs/src/source.rs [197]
+ 188 impl FileRef {
+ 189     /// The file's text: a bundled file from the embedded packs, a project file from the repository at `root`
+ 190     /// (`forge explain`, `forge pack dump`); `None` when it cannot be read.
+ 191     pub fn read(&self, root: Option<&Path>) -> Option<String> {
+ 192         let bytes = match self.origin() {
+ 193             Origin::Bundled => {
+ 194                 let rel = self.shown().strip_prefix("packs/")?;
+ 195                 embedded::BUNDLED.iter().find(|(r, ..)| *r == rel)?.1.to_vec()
+ 196             }
+>197             Origin::Project => std::fs::read(root?.join(self.shown())).ok()?,
+ 198         };
+ 199         Some(String::from_utf8_lossy(&bytes).into_owned())
+ 200     }
+ 201 }
+  --
+===== crates/forge-packs/src/catalog.rs [113]
+ 104     }
+ 105 
+ 106     /// The merged ecosystem declarations.
+ 107     pub fn ecosystems(&self) -> &EcosystemIndex {
+ 108         &self.ecosystems
+ 109     }
+ 110 
+ 111     /// One data name's merged entries (`name` as written; none when it is not a data name).
+ 112     pub fn data(&self, name: &str) -> Option<&Data> {
+>113         DataName::parse(name).ok().and_then(|n| self.data.get(&n))
+ 114     }
+ 115 
+ 116     /// The engine data, each name in its type (03.56).
+ 117     pub fn engine(&self) -> &crate::model::data::EngineData {
+  --

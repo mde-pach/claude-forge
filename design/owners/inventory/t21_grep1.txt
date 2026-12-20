@@ -1,0 +1,353 @@
+== json_at(&p, ".claude/settings.json") (       6)
+   ./forge-tests/tests/forge/s09_session/triggers.rs:46
+   ./forge-tests/tests/forge/s09_session/entries.rs:64
+   ./forge-tests/tests/forge/s09_session/entries.rs:82
+   ./forge-tests/tests/forge/s09_session/entries.rs:122
+   ./forge-tests/tests/forge/s09_session/state.rs:141
+   ./forge-tests/tests/forge/s12_distribution/install.rs:50
+== fn settings( (       5)
+   ./forge-app/src/project.rs:46
+   ./forge-packs/src/model/project.rs:215
+   ./forge-extensions/src/python/pytest_settings/file.rs:140
+   ./forge-apply/src/place.rs:213
+   ./forge-tests/tests/forge/s10_apply.rs:57
+== quality-reviewer.md (       7)
+   ./forge-app/src/host/mod.rs:83
+   ./forge-apply/src/desired/mod.rs:122
+   ./forge-tests/tests/forge/s10_apply/remove.rs:158
+   ./forge-tests/tests/forge/s10_apply/remove.rs:199
+   ./forge-tests/tests/forge/s10_apply/tools.rs:116
+   ./forge-tests/tests/forge/s10_apply/tools.rs:129
+   ./forge-tests/tests/forge/s10_apply/apply.rs:201
+== fn which (       1)
+   ./forge-tests/tests/forge/s10_apply/entries.rs:292
+== Command::new (      19)
+   ./forge-core/src/world/proc.rs:269
+   ./forge-core/src/world/proc.rs:587
+   ./forge-services/README.md:46
+   ./forge-tests/tests/forge/s10_apply/tools.rs:251
+   ./forge-tests/tests/forge/s10_apply/entries.rs:262
+   ./forge-tests/tests/forge/main.rs:60
+   ./forge-tests/tests/forge/s11_outputs_cli.rs:282
+   ./forge-tests/src/npm.rs:76
+   ./forge-tests/src/bin/forge-t.rs:26
+   ./forge-tests/src/gg.rs:27
+   ./forge-tests/src/gg.rs:39
+   ./forge-tests/src/run.rs:143
+== fn in_shell (       1)
+   ./forge-tests/tests/forge/s09_session/start.rs:211
+== agent_bash (       3)
+   ./forge-tests/tests/forge/s06_tools/provisioning.rs:439
+   ./forge-tests/tests/forge/s06_tools/provisioning.rs:453
+   ./forge-tests/src/session.rs:392
+== run.code == 2 (       2)
+   ./forge-tests/tests/forge/s09_session/post_tool.rs:270
+   ./forge-tests/tests/forge/s10_apply/record.rs:73
+== fn release_server (       1)
+   ./forge-tests/tests/forge/s12_distribution/launcher.rs:74
+== HttpServer::files(release_dir (       2)
+   ./forge-tests/tests/forge/s12_distribution/update.rs:29
+   ./forge-tests/tests/forge/s12_distribution/launcher.rs:75
+== fn release( (       6)
+   ./forge-app/src/hook/store.rs:307
+   ./forge-cli/src/terminal.rs:25
+   ./forge-services/src/types/service/docs.rs:40
+   ./forge-services/src/socket.rs:91
+   ./forge-apply/src/change.rs:352
+   ./forge-tests/tests/forge/s12_distribution/install.rs:38
+== fn installed( (       5)
+   ./forge-app/src/servers.rs:365
+   ./forge-guard/src/decider/ephemeral.rs:107
+   ./forge-tools/src/provision.rs:344
+   ./forge-ecosystems/src/python/modules.rs:22
+   ./forge-tests/tests/forge/s12_distribution/update.rs:12
+== install.toml (       5)
+   ./forge-app/src/self_update.rs:18
+   ./forge-core/src/world/home.rs:303
+   ./forge-core/src/world/home.rs:305
+   ./forge-tests/tests/forge/s12_distribution/update.rs:19
+   ./forge-tests/tests/forge/s12_distribution/install.rs:149
+== reviews.json (       4)
+   ./forge-app/README.md:88
+   ./forge-tests/tests/forge/s09_session/support.rs:117
+   ./forge-tests/tests/forge/s09_session/support.rs:138
+   ./forge-tests/tests/forge/s09_session/support.rs:150
+== verdicts.log (       3)
+   ./forge-core/src/world/home.rs:258
+   ./forge-core/src/world/home.rs:260
+   ./forge-tests/tests/forge/s09_session/review.rs:278
+== cpu_ms (       4)
+   ./forge-cli/src/main.rs:57
+   ./forge-cli/src/main.rs:87
+   ./forge-tests/tests/forge/s09_session/post_tool.rs:430
+   ./forge-tests/tests/forge/s11_outputs_cli.rs:693
+== FORGE_DEBUG (      12)
+   ./forge-core/src/world/debug.rs:1
+   ./forge-core/src/world/debug.rs:8
+   ./forge-core/src/world/debug.rs:10
+   ./forge-tests/tests/forge/s06_tools/reading.rs:119
+   ./forge-tests/tests/forge/s06_tools/servers.rs:421
+   ./forge-tests/tests/forge/s06_tools/servers.rs:473
+   ./forge-tests/tests/forge/s06_tools/servers.rs:492
+   ./forge-tests/tests/forge/s06_tools/audit.rs:179
+   ./forge-tests/tests/forge/s08_runs/steps.rs:305
+   ./forge-tests/tests/forge/s09_session/post_tool.rs:420
+   ./forge-tests/tests/forge/s11_outputs_cli.rs:682
+   ./forge-tests/tests/forge/s11_outputs_cli.rs:684
+== fn unchecked (       2)
+   ./forge-tests/tests/forge/s09_session/start.rs:165
+   ./forge-tests/tests/forge/s11_outputs_cli.rs:701
+== unchecked( (       7)
+   ./forge-tests/tests/forge/s09_session/start.rs:165
+   ./forge-tests/tests/forge/s09_session/start.rs:178
+   ./forge-tests/tests/forge/s11_outputs_cli.rs:701
+   ./forge-tests/tests/forge/s11_outputs_cli.rs:715
+   ./forge-tests/tests/forge/s11_outputs_cli.rs:732
+   ./forge-tests/tests/forge/s11_outputs_cli.rs:743
+   ./forge-tests/tests/forge/s11_outputs_cli.rs:773
+== pytest_project (       3)
+   ./forge-tests/tests/forge/s09_session/pre_tool.rs:148
+   ./forge-tests/tests/forge/s09_session/pre_tool.rs:166
+   ./forge-tests/tests/forge/s09_session/pre_tool.rs:178
+== fn sized_project (       1)
+   ./forge-tests/tests/forge/s09_session/post_tool.rs:387
+== fn marked (       4)
+   ./forge-model/src/roles.rs:140
+   ./forge-tests/tests/forge/s09_session/stop.rs:20
+   ./forge-tests/src/fixtures.rs:24
+   ./forge-tests/src/fixtures.rs:70
+== fn tree (       7)
+   ./forge-app/src/hook/snapshot.rs:38
+   ./forge-app/src/hook/snapshot.rs:203
+   ./forge-core/src/json_edit.rs:87
+   ./forge-guard/src/line/walk.rs:20
+   ./forge-tests/tests/forge/s07_decisions.rs:16
+   ./forge-tests/tests/forge/s10_apply/tour.rs:18
+   ./forge-tests/src/files.rs:45
+== fn project( (       9)
+   ./forge-app/src/project.rs:154
+   ./forge-app/src/hook/runtime/mod.rs:98
+   ./forge-model/src/decisions.rs:119
+   ./forge-packs/src/source.rs:85
+   ./forge-check/src/exec/files.rs:115
+   ./forge-apply/src/place.rs:162
+   ./forge-tests/tests/forge/s12_distribution/roots.rs:26
+   ./forge-tests/tests/forge/s07_decisions.rs:21
+   ./forge-tests/src/selector.rs:209
+== fn project_with (       1)
+   ./forge-tests/tests/forge/s10_apply/entries.rs:18
+== fn python( (       2)
+   ./forge-ecosystems/src/python/mod.rs:234
+   ./forge-tests/tests/forge/s10_apply/tools.rs:11
+== fn drift_json (       1)
+   ./forge-tests/tests/forge/s10_apply/drift.rs:7
+== \["drift"\] (       0)
+== fn recorded_paths (       1)
+   ./forge-tests/tests/forge/s10_apply/apply.rs:12
+== fn key_path (       2)
+   ./forge-packs/src/model/tool_config.rs:14
+   ./forge-tests/tests/forge/s10_apply.rs:63
+== fn unmarked (       1)
+   ./forge-tests/tests/forge/s10_apply.rs:47
+== # forge: begin (       4)
+   ./forge-apply/README.md:43
+   ./forge-apply/src/edit/block.rs:9
+   ./forge-tests/tests/forge/s10_apply/tools.rs:196
+   ./forge-tests/tests/forge/s10_apply/tools.rs:203
+== fn wrapper (       3)
+   ./forge-app/src/host/hooks.rs:122
+   ./forge-tests/tests/forge/s10_apply/entries.rs:221
+   ./forge-tests/src/fixtures.rs:478
+== command -v claude-forge (       7)
+   ./forge-app/src/servers.rs:413
+   ./forge-apply/src/desired/commit.rs:12
+   ./forge-apply/src/desired/commit.rs:18
+   ./forge-tests/tests/forge/s10_apply/tools.rs:164
+   ./forge-tests/tests/forge/s10_apply/tools.rs:276
+   ./forge-tests/tests/forge/s10_apply/entries.rs:223
+   ./forge-tests/tests/forge/s10_apply/entries.rs:237
+== fn matcher_names (       1)
+   ./forge-tests/tests/forge/s09_session/support.rs:57
+== split('|') (       9)
+   ./forge-app/src/host/hooks.rs:196
+   ./forge-packs/src/model/guard.rs:68
+   ./forge-packs/src/model/guard.rs:178
+   ./forge-check/src/exec/keys.rs:234
+   ./forge-check/src/exec/keys/require.rs:114
+   ./forge-check/src/exec/keys/ops.rs:36
+   ./forge-guard/src/matcher.rs:113
+   ./forge-tests/tests/forge/s09_session/support.rs:58
+   ./forge-tests/tests/forge/s09_session/entries.rs:128
+== fn apply_with (       1)
+   ./forge-tests/tests/forge/s12_distribution/roots.rs:11
+== record.toml (       8)
+   ./forge-app/src/remove.rs:40
+   ./forge-core/src/world/home.rs:248
+   ./forge-core/src/world/home.rs:250
+   ./forge-apply/README.md:25
+   ./forge-apply/src/place.rs:161
+   ./forge-tests/tests/forge/s12_distribution/roots.rs:23
+   ./forge-tests/src/state.rs:34
+   ./forge-tests/src/state.rs:36
+== fn bread (       3)
+   ./forge-tests/tests/forge/s09_session/triggers.rs:12
+   ./forge-tests/tests/forge/s09_session/triggers.rs:19
+   ./forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:24
+== bake bread (       6)
+   ./forge-tests/tests/forge/s09_session/triggers.rs:14
+   ./forge-tests/tests/forge/s09_session/triggers.rs:22
+   ./forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:12
+   ./forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:372
+   ./forge-tests/tests/forge/s11_outputs_cli.rs:216
+   ./forge-tests/tests/forge/s11_outputs_cli.rs:223
+== fn tour (       4)
+   ./forge-app/src/port.rs:84
+   ./forge-app/src/port.rs:198
+   ./forge-cli/src/terminal.rs:96
+   ./forge-tests/tests/forge/s10_apply/tour.rs:11
+== Who should these rules bind (       5)
+   ./forge-cli/src/tour.rs:553
+   ./forge-tests/tests/forge/s10_apply/apply.rs:287
+   ./forge-tests/tests/forge/s10_apply/tour.rs:13
+   ./forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:68
+   ./forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:105
+== fn undecided (       1)
+   ./forge-tests/tests/forge/s10_apply/apply.rs:277
+== fn with_a_new_rule (       1)
+   ./forge-tests/tests/forge/s10_apply/apply.rs:299
+== fn envs (       2)
+   ./forge-tests/tests/forge/s12_distribution/install.rs:43
+   ./forge-tests/src/run.rs:67
+== install.sh (      11)
+   ./forge-app/src/host/hooks.rs:119
+   ./forge-tests/tests/forge/s12_distribution/install.rs:1
+   ./forge-tests/tests/forge/s12_distribution/install.rs:13
+   ./forge-tests/tests/forge/s12_distribution/install.rs:15
+   ./forge-tests/tests/forge/s12_distribution/install.rs:18
+   ./forge-tests/tests/forge/s12_distribution/install.rs:20
+   ./forge-tests/tests/forge/s12_distribution/install.rs:21
+   ./forge-tests/tests/forge/s10_apply/entries.rs:226
+   ./forge-tests/tests/forge/s12_distribution.rs:4
+   ./forge-tests/src/release.rs:2
+   ./forge-tests/src/release.rs:13
+== fn row (       5)
+   ./forge-app/src/host/hooks.rs:44
+   ./forge-cli/src/tour.rs:142
+   ./forge-cli/src/tour.rs:430
+   ./forge-tests/tests/forge/s09_session/entries.rs:10
+   ./forge-tests/tests/forge/s09_session/entries.rs:24
+== fn rows (       2)
+   ./forge-cli/src/tour.rs:142
+   ./forge-tests/tests/forge/s09_session/entries.rs:24
+== fn runs (      12)
+   ./forge-app/src/audit.rs:136
+   ./forge-app/src/hook/cache.rs:310
+   ./forge-packs/src/model/items.rs:473
+   ./forge-check/src/exec/action/code.rs:68
+   ./forge-check/src/run/steps.rs:259
+   ./forge-guard/src/line/walk/run.rs:105
+   ./forge-guard/src/line/call.rs:121
+   ./forge-guard/src/line/call.rs:134
+   ./forge-guard/src/line/call.rs:164
+   ./forge-tests/tests/forge/s08_runs/steps.rs:222
+   ./forge-tests/tests/forge/s09_session/stop.rs:25
+   ./forge-tests/src/paths.rs:118
+== {state_dir}/runs (       2)
+   ./forge-tests/tests/forge/s09_session/stop.rs:15
+   ./forge-tests/tests/forge/s04_rules/rules/files_run.rs:452
+== fn wake (       2)
+   ./forge-tests/tests/forge/s09_session/post_tool.rs:264
+   ./forge-tests/src/session.rs:661
+== fn backdate (       1)
+   ./forge-tests/tests/forge/s09_session/support.rs:118
+== fn reviewer_call (       2)
+   ./forge-app/src/hook/decide/agents.rs:76
+   ./forge-tests/tests/forge/s09_session/support.rs:69
+== fn running_review (       1)
+   ./forge-tests/tests/forge/s09_session/support.rs:105
+== fn review( (       2)
+   ./forge-packs/src/load/checks.rs:312
+   ./forge-tests/tests/forge/s09_session/support.rs:90
+== fn answer (      16)
+   ./forge-app/src/hook/decide/agents.rs:38
+   ./forge-app/src/hook/decide/pre.rs:220
+   ./forge-app/src/hook/mod.rs:116
+   ./forge-guard/tests/guard.rs:193
+   ./forge-sdk/src/types.rs:479
+   ./forge-capabilities/src/selector.rs:74
+   ./forge-capabilities/src/selector.rs:108
+   ./forge-tools/src/versions.rs:107
+   ./forge-services/src/types/service/connections.rs:225
+   ./forge-services/src/mcp/proxy.rs:125
+   ./forge-ecosystems/src/docker/socket.rs:86
+   ./forge-ecosystems/src/docker/socket.rs:110
+== fn git_status (       1)
+   ./forge-tests/tests/forge/s09_session/support.rs:62
+== status", "--porcelain (       8)
+   ./forge-core/src/world/git.rs:211
+   ./forge-tests/tests/forge/s06_tools/servers.rs:102
+   ./forge-tests/tests/forge/s06_tools/audit.rs:105
+   ./forge-tests/tests/forge/s06_tools/audit.rs:109
+   ./forge-tests/tests/forge/s09_session/support.rs:63
+   ./forge-tests/tests/forge/s04_rules/rules/files_run.rs:461
+   ./forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:324
+   ./forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:329
+== fn acme (       2)
+   ./forge-tests/tests/forge/s09_session/support.rs:50
+   ./forge-tests/tests/forge/s03_conditions/environments.rs:18
+== fn make_venv (       1)
+   ./forge-tests/tests/forge/s09_session/start.rs:206
+== fn install_in_venv (       1)
+   ./forge-tests/tests/forge/s09_session/start.rs:200
+== "venv" (      10)
+   ./forge-tests/tests/forge/s06_tools/invocation.rs:226
+   ./forge-tests/tests/forge/s06_tools/invocation.rs:263
+   ./forge-tests/tests/forge/s06_tools/resolution.rs:31
+   ./forge-tests/tests/forge/s06_tools/resolution.rs:121
+   ./forge-tests/tests/forge/s06_tools/resolution.rs:148
+   ./forge-tests/tests/forge/s06_tools/resolution.rs:471
+   ./forge-tests/tests/forge/s06_tools/resolution.rs:490
+   ./forge-tests/tests/forge/s06_tools/resolution.rs:505
+   ./forge-tests/tests/forge/s06_tools/resolution.rs:506
+   ./forge-tests/tests/forge/s09_session/start.rs:207
+== fn python_app (       1)
+   ./forge-tests/tests/forge/s09_session/start.rs:189
+== fn script (       5)
+   ./forge-guard/src/line/walk.rs:109
+   ./forge-tools/src/serve.rs:141
+   ./forge-extensions/src/docs/mentions.rs:234
+   ./forge-tests/tests/forge/s12_distribution/install.rs:14
+   ./forge-tests/src/selector.rs:133
+== fn filled (       4)
+   ./forge-model/src/roles/parts.rs:90
+   ./forge-tools/src/served.rs:247
+   ./forge-tests/tests/forge/s12_distribution/install.rs:19
+   ./forge-tests/src/fixtures.rs:97
+== @@FORGE_VERSION@@ (       1)
+   ./forge-tests/tests/forge/s12_distribution/install.rs:22
+== fn record_under (       1)
+   ./forge-tests/tests/forge/s12_distribution/roots.rs:22
+== fn reviewer (       6)
+   ./forge-app/src/host/mod.rs:84
+   ./forge-app/src/host/wire.rs:238
+   ./forge-app/src/hook/decide/agents.rs:76
+   ./forge-apply/src/desired/mod.rs:232
+   ./forge-tests/tests/forge/s09_session/support.rs:69
+   ./forge-tests/tests/forge/s10_apply/tools.rs:115
+== fn run_without_forge (       1)
+   ./forge-tests/tests/forge/s10_apply/entries.rs:261
+== NOT_INSTALLED (       5)
+   ./forge-tests/tests/forge/s10_apply/entries.rs:226
+   ./forge-tests/tests/forge/s10_apply/entries.rs:238
+   ./forge-tests/tests/forge/s10_apply/entries.rs:283
+   ./forge-tests/tests/forge/s03_conditions/managers.rs:13
+   ./forge-tests/tests/forge/s03_conditions/managers.rs:16
+== GIT_HOOK (       4)
+   ./forge-apply/src/desired/commit.rs:15
+   ./forge-apply/src/desired/commit.rs:82
+   ./forge-tests/tests/forge/s10_apply/tools.rs:164
+   ./forge-tests/tests/forge/s10_apply/tools.rs:170
+== is not installed, so this commit (       3)
+   ./forge-apply/src/desired/commit.rs:18
+   ./forge-tests/tests/forge/s10_apply/tools.rs:164
+   ./forge-tests/tests/forge/s10_apply/tools.rs:265

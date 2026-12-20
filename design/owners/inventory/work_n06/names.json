@@ -1,0 +1,2407 @@
+{
+"forge-failure note about a rule": {
+"p1": 1
+},
+"command line as the person runs it from the unit": {
+"p1": 1,
+"fam": 1
+},
+"excerpt of a process output": {
+"p1": 2
+},
+"candidate about a run as a whole": {
+"p1": 1
+},
+"candidate for a file a formatter rewrote and the run restored": {
+"p1": 1,
+"fam": 1
+},
+"candidate for an action past its own timeout": {
+"p1": 1,
+"fam": 1
+},
+"origin of a run finding by attribution and phase traits": {
+"p1": 1,
+"fam": 1
+},
+"rule run of an action that read its output (unread failure, only warnings, Forge files)": {
+"p1": 1
+},
+"attribution key of a finding (06.83)": {
+"p1": 1,
+"fam": 1
+},
+"finding of a files form placed at its path": {
+"p1": 1
+},
+"self-attributed candidates of a form": {
+"p1": 1,
+"fam": 1
+},
+"message values of a forbidden file ({file}, {original})": {
+"p1": 1
+},
+"findings of groups missing a need (report)": {
+"p1": 1,
+"fam": 1
+},
+"whether a name is a whole word of a text": {
+"p1": 2,
+"fam": 2
+},
+"message of a related finding": {
+"p1": 1
+},
+"list shortened for the agent (N then 'and M more')": {
+"p1": 1
+},
+"{data[fact].key} placeholders filled": {
+"p1": 1,
+"fam": 1
+},
+"value as the agent reads it": {
+"p1": 1
+},
+"says with its placeholders filled": {
+"p1": 1,
+"fam": 1
+},
+"value of one placeholder of says": {
+"p1": 1,
+"fam": 1
+},
+"duration in words": {
+"p1": 1,
+"fam": 1
+},
+"what {table} says for a place": {
+"p1": 1,
+"fam": 1
+},
+"origin of a candidate by its file": {
+"p1": 1
+},
+"origin of a self-attributed candidate": {
+"p1": 1
+},
+"done of a rule run": {
+"p1": 1,
+"fam": 1
+},
+"done of a skip": {
+"p1": 1,
+"fam": 1
+},
+"finding at a path and line": {
+"p1": 2
+},
+"severity of a rule's match before the run policy": {
+"p1": 1
+},
+"candidates of findings with an origin": {
+"p1": 1,
+"fam": 1
+},
+"scalar of a record field as text": {
+"p1": 1
+},
+"record placeholders rendered in a pattern or message": {
+"p1": 1,
+"fam": 1
+},
+"regex escaping of a text": {
+"p1": 2,
+"close": 1,
+"fam": 2
+},
+"message of a match": {
+"p1": 1,
+"fam": 1
+},
+"data's says of a kind for an install": {
+"p1": 1,
+"fam": 1
+},
+"shell quoting of a list of words": {
+"p1": 2
+},
+"text without surrounding quotes": {
+"p1": 1,
+"fam": 2
+},
+"candidates followed by advice": {
+"p1": 1,
+"fam": 1
+},
+"what a job gave": {
+"p1": 1,
+"fam": 1
+},
+"attribution keys of a run's candidates": {
+"p1": 1,
+"fam": 2
+},
+"attribution keys of a reader's findings": {
+"p1": 1
+},
+"judging of a run enforcement's output": {
+"p1": 1,
+"fam": 1
+},
+"finding of a files form": {
+"p1": 1,
+"fam": 1
+},
+"reason a failed process gives": {
+"p1": 2
+},
+"location of a whole file": {
+"p1": 1,
+"fam": 1
+},
+"location at a line": {
+"p1": 1,
+"fam": 1
+},
+"text of a location": {
+"p1": 1,
+"fam": 1
+},
+"json of a location": {
+"p1": 1,
+"fam": 1
+},
+"finding of a rule": {
+"p1": 1,
+"fam": 1
+},
+"finding at a location": {
+"p1": 1,
+"fam": 1
+},
+"finding with a related location": {
+"p1": 1,
+"fam": 1
+},
+"paths a finding is about": {
+"p1": 1,
+"fam": 1
+},
+"finding with a tool code": {
+"p1": 1,
+"fam": 1
+},
+"agent text of a finding": {
+"p1": 2,
+"fam": 1
+},
+"person text of a finding": {
+"p1": 1,
+"fam": 1
+},
+"json of a finding": {
+"p1": 1,
+"fam": 1
+},
+"id of a note subject": {
+"p1": 3,
+"fam": 1
+},
+"text of a next step": {
+"p1": 1,
+"fam": 1
+},
+"note of a kind": {
+"p1": 2,
+"fam": 1
+},
+"note with a next step": {
+"p1": 1,
+"fam": 1
+},
+"note about a subject": {
+"p1": 1,
+"fam": 1
+},
+"identity of a note": {
+"p1": 1,
+"fam": 1
+},
+"person line of a note": {
+"p1": 1,
+"fam": 1
+},
+"finding added to an output": {
+"p1": 1,
+"fam": 1
+},
+"note added to an output": {
+"p1": 1,
+"fam": 1
+},
+"outputs merged": {
+"p1": 1,
+"fam": 1
+},
+"whether an output has an error finding": {
+"p1": 1,
+"fam": 1
+},
+"whether an output is empty": {
+"p1": 1,
+"fam": 1
+},
+"debug log line appended": {
+"p1": 2,
+"fam": 2
+},
+"lines a failure shows": {
+"p1": 1,
+"fam": 1
+},
+"declared error lines a failure shows": {
+"p1": 1,
+"fam": 1
+},
+"weight of a finding": {
+"p1": 1,
+"fam": 2
+},
+"line and column": {
+"p1": 1,
+"fam": 1
+},
+"location of a finding": {
+"p1": 1
+},
+"finding": {
+"p1": 1,
+"fam": 1
+},
+"kind of note": {
+"p1": 1
+},
+"subject of a note": {
+"p1": 1,
+"fam": 1
+},
+"who takes a next step": {
+"p1": 1,
+"fam": 1
+},
+"next step of a note": {
+"p1": 1,
+"fam": 1
+},
+"note": {
+"p1": 1
+},
+"findings and notes of a piece of work": {
+"p1": 1,
+"fam": 1
+},
+"terminal escape sequences removed": {
+"p1": 2,
+"fam": 2
+},
+"notes of a kind": {
+"p1": 1
+},
+"report wording of a change's edit": {
+"p1": 1
+},
+"file a drift is in": {
+"p1": 1,
+"fam": 1
+},
+"report wording of a drift": {
+"p1": 1,
+"fam": 1
+},
+"value as text": {
+"p1": 2,
+"fam": 2
+},
+"question text of a setup proposal": {
+"p1": 1,
+"fam": 1
+},
+"advice of a written setup action": {
+"p1": 1,
+"fam": 1
+},
+"why of a setup question": {
+"p1": 1,
+"fam": 1
+},
+"note of a setup waiting for packages": {
+"p1": 1,
+"fam": 1
+},
+"defaults line of norms files": {
+"p1": 1,
+"fam": 1
+},
+"text cut to a line and character cap": {
+"p1": 2
+},
+"ask reason shown to a person": {
+"p1": 1,
+"fam": 1
+},
+"texts joined by blank lines": {
+"p1": 2
+},
+"SessionStart repository facts text": {
+"p1": 1
+},
+"session line of waiting notes": {
+"p1": 3
+},
+"machine note effect": {
+"p1": 1,
+"fam": 1
+},
+"texts joined by newline": {
+"p1": 1
+},
+"forge-failure note of a failure": {
+"p1": 2,
+"close": 1,
+"fam": 2
+},
+"not-enforced rules line": {
+"p1": 1,
+"fam": 1
+},
+"formatter rewrite sentence": {
+"p1": 1,
+"fam": 1
+},
+"same note identity": {
+"p1": 1,
+"fam": 1
+},
+"stored notes": {
+"p1": 1,
+"fam": 1
+},
+"notes taken and file emptied": {
+"p1": 1,
+"fam": 1
+},
+"notes read from the notes file": {
+"p1": 4
+},
+"note recorded once, newest kept": {
+"p1": 1
+},
+"input with whitespace collapsed": {
+"p1": 1
+},
+"review-needed text": {
+"p1": 1,
+"fam": 1
+},
+"settled verdict text": {
+"p1": 1,
+"fam": 1
+},
+"list with overflow count": {
+"p1": 2
+},
+"review prompt": {
+"p1": 1,
+"fam": 1
+},
+"run result as the session reads it": {
+"p1": 1,
+"fam": 1
+},
+"rules not enforced and why": {
+"p1": 2,
+"fam": 1
+},
+"waiting notes port": {
+"p1": 1,
+"fam": 1
+},
+"type service label capitalised": {
+"p1": 1
+},
+"diagnostic line for the agent": {
+"p1": 1,
+"fam": 1
+},
+"status line segment": {
+"p1": 3
+},
+"prompt cut to its cap": {
+"p1": 1
+},
+"Stop gave-up note text": {
+"p1": 1
+},
+"cap on text the agent reads": {
+"p1": 1,
+"fam": 1
+},
+"default notification text": {
+"p1": 1,
+"fam": 1
+},
+"type errors wake heading": {
+"p1": 1,
+"fam": 1
+},
+"internals refusal text": {
+"p1": 1,
+"fam": 1
+},
+"test-edit ask text": {
+"p1": 1,
+"fam": 1
+},
+"note as the notes file holds it": {
+"p1": 1
+},
+"notes file of a level": {
+"p1": 1,
+"fam": 1
+},
+"routing and review texts": {
+"p1": 1,
+"fam": 1
+},
+"reviewer answer shape text": {
+"p1": 1,
+"fam": 1
+},
+"finished run as the session reads it": {
+"p1": 1,
+"fam": 1
+},
+"findings-left note text": {
+"p1": 1,
+"fam": 1
+},
+"branch-start findings kept for the run's own change": {
+"p1": 1,
+"fam": 1
+},
+"origin of findings naming files mapped via data": {
+"p1": 1
+},
+"note of a run not compared with its base": {
+"p1": 1,
+"fam": 1
+},
+"note of base: branch jobs compared with the run's base instead": {
+"p1": 1,
+"fam": 1
+},
+"result of a run: attribution, disposition, notes": {
+"p1": 1,
+"fam": 1
+},
+"hints of the rules with shown findings": {
+"p1": 1,
+"fam": 1
+},
+"origin of a job's candidates after the steps": {
+"p1": 1
+},
+"rules whose every enforcement was not applicable": {
+"p1": 1,
+"fam": 1
+},
+"fate of candidates only in unchanged files under the policy": {
+"p1": 1,
+"fam": 1
+},
+"settlement of candidates": {
+"p1": 1
+},
+"whether a step holds a blocking finding": {
+"p1": 1,
+"fam": 1
+},
+"a line told to the person before the ports exist": {
+"p1": 1
+},
+"start holding printed and told lines": {
+"p1": 1,
+"fam": 1
+},
+"print held lines and stop holding": {
+"p1": 2,
+"fam": 1
+},
+"whether a line is held": {
+"p1": 1,
+"fam": 1
+},
+"person line prefix forge:": {
+"p1": 1
+},
+"print of a report to stdout": {
+"p1": 1,
+"fam": 1
+},
+"tell of a line to the person": {
+"p1": 1
+},
+"question shown to the person": {
+"p1": 1
+},
+"text cut to a width with ellipsis": {
+"p1": 1
+},
+"note of a rule not applicable to the whole project": {
+"p1": 1,
+"fam": 1
+},
+"a line held while the tour has the terminal": {
+"p1": 1,
+"fam": 1
+},
+"held lines (process global)": {
+"p1": 1,
+"fam": 1
+},
+"stdout/stderr Out port": {
+"p1": 1
+},
+"entry of a status section by id (asserted)": {
+"p1": 1
+},
+"whether status lists a pack as active": {
+"p1": 1,
+"fam": 1
+},
+"notes recorded so far, then cleared": {
+"p1": 1,
+"fam": 1
+},
+"assertion a note of a kind was recorded": {
+"p1": 1
+},
+"texts of a report's notes of a kind": {
+"p1": 1
+},
+"findings of a rule as tuples": {
+"p1": 1
+},
+"entry of a report section by id": {
+"p1": 1
+},
+"first object with an id anywhere below a value": {
+"p1": 1
+},
+"assertion every stderr line has the forge: prefix": {
+"p1": 1,
+"fam": 1
+},
+"findings of a report": {
+"p1": 1,
+"fam": 1
+},
+"notes of a report": {
+"p1": 1,
+"fam": 1
+},
+"findings of a rule": {
+"p1": 1,
+"fam": 1
+},
+"assertion a finding of a rule": {
+"p1": 1,
+"fam": 1
+},
+"assertion a finding of a rule at a path": {
+"p1": 1,
+"fam": 1
+},
+"assertion no finding of a rule": {
+"p1": 1,
+"fam": 1
+},
+"assertion a note of a kind containing a text": {
+"p1": 1
+},
+"assertion a rule ran": {
+"p1": 1,
+"fam": 1
+},
+"assertion a rule did not run": {
+"p1": 1,
+"fam": 1
+},
+"sorted finding paths of a rule": {
+"p1": 1
+},
+"finding messages of a rule": {
+"p1": 1
+},
+"forge status as text (must succeed)": {
+"p1": 1,
+"fam": 1
+},
+"forge explain --json (must succeed)": {
+"p1": 1,
+"fam": 1
+},
+"notes of a kind recorded so far": {
+"p1": 1
+},
+"texts of every note recorded so far": {
+"p1": 1,
+"fam": 1
+},
+"spec text: checks are not run by hand": {
+"p1": 1
+},
+"spec text: apply stopped": {
+"p1": 1
+},
+"spec text: re-run with --yes": {
+"p1": 1
+},
+"thousands grouping of a number": {
+"p1": 1,
+"fam": 1
+},
+"first n characters of a text": {
+"p1": 2
+},
+"parts joined by a blank line": {
+"p1": 2
+},
+"entry line of a catalogue entry": {
+"p1": 1,
+"fam": 1
+},
+"note of a skipped rule run": {
+"p1": 1
+},
+"whether a rule run counts as checked": {
+"p1": 2,
+"fam": 2
+},
+"exit code of a run status": {
+"p1": 3,
+"close": 1,
+"fam": 2
+},
+"status a run ends with": {
+"p1": 1,
+"fam": 1
+},
+"exit code of a run result": {
+"p1": 1
+},
+"result of a run that could not run": {
+"p1": 1,
+"fam": 1
+},
+"empty advice ledger": {
+"p1": 1,
+"fam": 1
+},
+"whether advice was shown this turn": {
+"p1": 1,
+"fam": 1
+},
+"record of shown advice": {
+"p1": 1,
+"fam": 1
+},
+"union of advice ledgers": {
+"p1": 1,
+"fam": 1
+},
+"whether the ledger is empty": {
+"p1": 1,
+"fam": 1
+},
+"whether a disposition is shown": {
+"p1": 1,
+"fam": 1
+},
+"findings the agent reads": {
+"p1": 1,
+"fam": 1
+},
+"run status of a settlement": {
+"p1": 1,
+"fam": 1
+},
+"debug view of dispositions": {
+"p1": 1,
+"fam": 1
+},
+"settlement of rule runs": {
+"p1": 1,
+"fam": 1
+},
+"disposition of one candidate": {
+"p1": 1,
+"fam": 1
+},
+"count beyond the cap": {
+"p1": 2,
+"fam": 1
+},
+"separator of context parts": {
+"p1": 1
+},
+"separator of request parts": {
+"p1": 1
+},
+"why a candidate is the change's": {
+"p1": 1,
+"close": 1,
+"fam": 1
+},
+"candidate finding": {
+"p1": 1,
+"fam": 1
+},
+"why a rule run did not judge": {
+"p1": 1,
+"fam": 1
+},
+"what a rule run gave": {
+"p1": 1,
+"fam": 1
+},
+"rule run outcome": {
+"p1": 1,
+"fam": 1
+},
+"rule run record": {
+"p1": 1,
+"fam": 1
+},
+"part of a rule": {
+"p1": 1,
+"fam": 1
+},
+"run status": {
+"p1": 1
+},
+"run result": {
+"p1": 1,
+"fam": 1
+},
+"advice shown this turn": {
+"p1": 1,
+"fam": 1
+},
+"what a candidate becomes": {
+"p1": 1,
+"fam": 1
+},
+"candidates of a rule run": {
+"p1": 1,
+"fam": 1
+},
+"settled candidate": {
+"p1": 1,
+"fam": 1
+},
+"settlement": {
+"p1": 1,
+"fam": 1
+},
+"disposition inputs": {
+"p1": 1,
+"fam": 1
+},
+"closing summary of an apply": {
+"p1": 1,
+"fam": 1
+},
+"drift lines told to the person": {
+"p1": 1,
+"fam": 1
+},
+"notes of a level shown to the person": {
+"p1": 2,
+"fam": 2
+},
+"setup proposal shown as diffs and commands": {
+"p1": 1
+},
+"tour step of a proposal": {
+"p1": 1
+},
+"tour step of a setup": {
+"p1": 1,
+"fam": 1
+},
+"text given after an edit adds a catalogue entry": {
+"p1": 1,
+"fam": 1
+},
+"text of a catalogue listing": {
+"p1": 1,
+"fam": 1
+},
+"forge check command": {
+"p1": 1,
+"fam": 1
+},
+"one run outside a session": {
+"p1": 1,
+"fam": 1
+},
+"one run with every operation unserved": {
+"p1": 1,
+"fam": 1
+},
+"one run with a turn's approvals and advice": {
+"p1": 1,
+"fam": 1
+},
+"building and running a check": {
+"p1": 1,
+"fam": 1
+},
+"blocking findings of a run": {
+"p1": 1,
+"fam": 1
+},
+"advice findings of a run": {
+"p1": 1,
+"fam": 1
+},
+"rules whose enforcements ran": {
+"p1": 1
+},
+"note line with its next step": {
+"p1": 3,
+"fam": 2
+},
+"Notes section text": {
+"p1": 1
+},
+"person's report of a run": {
+"p1": 1,
+"fam": 1
+},
+"counting a finding into a rule's tally": {
+"p1": 1,
+"fam": 1
+},
+"a rule's findings grouped by message": {
+"p1": 1,
+"fam": 1
+},
+"findings by rule section": {
+"p1": 1,
+"fam": 1
+},
+"full report text": {
+"p1": 1,
+"fam": 1
+},
+"accept entries for blocking findings": {
+"p1": 1
+},
+"run report as JSON": {
+"p1": 1
+},
+"process exit code of an outcome": {
+"p1": 1
+},
+"exit No when a condition holds": {
+"p1": 1
+},
+"error items one per line": {
+"p1": 1,
+"fam": 1
+},
+"exit of an error": {
+"p1": 1,
+"fam": 2
+},
+"io error at a path": {
+"p1": 1,
+"fam": 1
+},
+"closed stdout as an error": {
+"p1": 1,
+"fam": 1
+},
+"notes of active policies for this OS": {
+"p1": 1
+},
+"notes a report shows beyond the plan's": {
+"p1": 1
+},
+"report of an analysed level": {
+"p1": 1,
+"fam": 1
+},
+"printing a report": {
+"p1": 1,
+"fam": 1
+},
+"pretty JSON text": {
+"p1": 1,
+"fam": 2
+},
+"forge status command": {
+"p1": 1,
+"fam": 1
+},
+"forge diff command": {
+"p1": 1,
+"fam": 1
+},
+"forge explain command": {
+"p1": 1,
+"close": 1,
+"fam": 1
+},
+"printing an item's file and report": {
+"p1": 1,
+"fam": 1
+},
+"status lines of units' environments": {
+"p1": 1,
+"fam": 1
+},
+"notice lines of a change set": {
+"p1": 1,
+"fam": 1
+},
+"what forge check runs on": {
+"p1": 1,
+"fam": 1
+},
+"what forge check was asked": {
+"p1": 1,
+"fam": 1
+},
+"a rule's findings in the full report": {
+"p1": 1,
+"fam": 1
+},
+"status a command ends with": {
+"p1": 1,
+"fam": 1
+},
+"a use case that could not run": {
+"p1": 1,
+"fam": 1
+},
+"how a report is printed": {
+"p1": 1,
+"close": 1,
+"fam": 1
+},
+"what a report does with hook notes": {
+"p1": 1,
+"fam": 1
+},
+"command line text of a setup command": {
+"p1": 1,
+"fam": 1
+},
+"why an item is inactive (text)": {
+"p1": 3,
+"fam": 2
+},
+"text of a skipped rule run": {
+"p1": 2,
+"fam": 2
+},
+"id of a pack line": {
+"p1": 1,
+"fam": 1
+},
+"cloned entries matching a predicate": {
+"p1": 1,
+"fam": 1
+},
+"a section's entries about an item": {
+"p1": 3,
+"fam": 1
+},
+"count of active rules not enforced": {
+"p1": 1,
+"fam": 1
+},
+"report as text": {
+"p1": 1,
+"fam": 1
+},
+"report as JSON": {
+"p1": 1
+},
+"forge diff's sections": {
+"p1": 1,
+"fam": 1
+},
+"report as forge status shows it": {
+"p1": 1,
+"fam": 1
+},
+"report entries about an item": {
+"p1": 1,
+"fam": 1
+},
+"active catalogues with reach and entry count": {
+"p1": 1,
+"fam": 1
+},
+"open and declined moves": {
+"p1": 1,
+"fam": 1
+},
+"capabilities section": {
+"p1": 4,
+"fam": 1
+},
+"open setups and declined include notes": {
+"p1": 1,
+"fam": 1
+},
+"roles section": {
+"p1": 1,
+"fam": 1
+},
+"whether the commit check is installed": {
+"p1": 2,
+"fam": 1
+},
+"CI command lines": {
+"p1": 2
+},
+"report's level": {
+"p1": 1,
+"fam": 1
+},
+"packs section": {
+"p1": 1,
+"fam": 1
+},
+"active decidable items with their bindings": {
+"p1": 1,
+"fam": 1
+},
+"a change as forge diff shows it": {
+"p1": 2,
+"fam": 2
+},
+"report of one level": {
+"p1": 3,
+"fam": 1
+},
+"named progress states": {
+"p1": 2
+},
+"why an active pack is active": {
+"p1": 1,
+"fam": 1
+},
+"active rule counted": {
+"p1": 1,
+"fam": 1
+},
+"decision text of a binding": {
+"p1": 1,
+"fam": 2
+},
+"kind text of an enforcement": {
+"p1": 2,
+"fam": 1
+},
+"why an enforcement is not in effect (text)": {
+"p1": 1,
+"fam": 1
+},
+"items replacing an item": {
+"p1": 1,
+"fam": 1
+},
+"project file overriding a bundled item": {
+"p1": 1,
+"fam": 1
+},
+"why an enforcement is not enforced in a unit": {
+"p1": 1,
+"fam": 2
+},
+"an enforcement's line": {
+"p1": 1
+},
+"rules section and counts": {
+"p1": 1,
+"fam": 1
+},
+"an active or replaced policy's line": {
+"p1": 1,
+"fam": 1
+},
+"audit status text of a rule's tool": {
+"p1": 2
+},
+"audited enforcements": {
+"p1": 1,
+"fam": 1
+},
+"items not applicable here and why": {
+"p1": 1
+},
+"tools section": {
+"p1": 2,
+"fam": 1
+},
+"releases leaving rules not enforced": {
+"p1": 1,
+"fam": 1
+},
+"what keeps a release from an operation (text)": {
+"p1": 2
+},
+"no tool file covers a release (text)": {
+"p1": 1
+},
+"heading and list as text": {
+"p1": 1
+},
+"forge diff's text": {
+"p1": 1,
+"fam": 1
+},
+"item-and-reason lines": {
+"p1": 1,
+"fam": 1
+},
+"line with notes": {
+"p1": 1,
+"fam": 1
+},
+"forge line as text": {
+"p1": 1,
+"fam": 1
+},
+"pack line as text": {
+"p1": 1,
+"fam": 1
+},
+"enforcement line as text": {
+"p1": 1,
+"fam": 1
+},
+"rule line as text": {
+"p1": 1,
+"fam": 1
+},
+"capability line as text": {
+"p1": 1,
+"fam": 1
+},
+"role line as text": {
+"p1": 1,
+"fam": 1
+},
+"audit line as text": {
+"p1": 1,
+"fam": 1
+},
+"missing tool as text": {
+"p1": 1,
+"fam": 1
+},
+"pin line as text": {
+"p1": 1,
+"fam": 1
+},
+"server line as text": {
+"p1": 1,
+"fam": 1
+},
+"tools section as text": {
+"p1": 1,
+"fam": 1
+},
+"a section as text": {
+"p1": 2,
+"fam": 1
+},
+"unified diff of two texts": {
+"p1": 1,
+"fam": 1
+},
+"forge section": {
+"p1": 1,
+"fam": 1
+},
+"counts section": {
+"p1": 1,
+"fam": 1
+},
+"one pack of packs": {
+"p1": 1,
+"fam": 1
+},
+"one enforcement line": {
+"p1": 1,
+"fam": 1
+},
+"one rule or policy line": {
+"p1": 1,
+"fam": 1
+},
+"one personal item": {
+"p1": 1,
+"fam": 1
+},
+"item and reason": {
+"p1": 1,
+"fam": 1
+},
+"one active capability line": {
+"p1": 1,
+"fam": 1
+},
+"one catalogue line": {
+"p1": 1,
+"fam": 1
+},
+"setups section": {
+"p1": 1,
+"fam": 1
+},
+"role pattern line": {
+"p1": 1,
+"fam": 1
+},
+"role line": {
+"p1": 1,
+"fam": 1
+},
+"audit line": {
+"p1": 1,
+"fam": 1
+},
+"missing tool line": {
+"p1": 1,
+"fam": 1
+},
+"pin line": {
+"p1": 1,
+"fam": 1
+},
+"replaced bundled tool": {
+"p1": 1,
+"fam": 1
+},
+"server line": {
+"p1": 1,
+"fam": 1
+},
+"progress state line": {
+"p1": 1,
+"fam": 1
+},
+"move line": {
+"p1": 1,
+"fam": 1
+},
+"commit check section": {
+"p1": 1,
+"fam": 1
+},
+"change line": {
+"p1": 1,
+"fam": 1
+},
+"report section": {
+"p1": 1,
+"fam": 1
+},
+"what a report is read from": {
+"p1": 1,
+"fam": 1
+},
+"placeholders of a template": {
+"p1": 2,
+"fam": 2
+},
+"words naming a setup's dependency role": {
+"p1": 2
+},
+"whether a finding's path is in its rule's scope": {
+"p1": 1,
+"fam": 2
+},
+"origin of a candidate": {
+"p1": 2,
+"fam": 2
+},
+"whether a run's candidates are only in unchanged files": {
+"p1": 1,
+"fam": 2
+},
+"result of a run": {
+"p1": 1
+},
+"a line told to the person": {
+"p1": 1,
+"fam": 2
+},
+"note of a check needing the type service": {
+"p1": 1
+},
+"template with named values filled": {
+"p1": 2,
+"fam": 2
+},
+"state forge status reports for a server": {
+"p1": 1,
+"fam": 1
+},
+"note a type-service failure gives": {
+"p1": 1,
+"fam": 1
+},
+"how notes name the type service": {
+"p1": 2,
+"fam": 2
+},
+"how logs name a unit": {
+"p1": 1,
+"fam": 1
+},
+"log text of a question": {
+"p1": 1,
+"fam": 1
+},
+"a server as forge status shows it": {
+"p1": 1,
+"fam": 1
+},
+"whole days of a cooldown in a message": {
+"p1": 1,
+"fam": 2
+},
+"whether a whole word occurs in a text": {
+"p1": 2,
+"fam": 1
+},
+"quoted strings of a text": {
+"p1": 2,
+"fam": 2
+},
+"response for a tool call the runner skipped": {
+"p1": 1,
+"fam": 2
+},
+"1-based line number of an index": {
+"p1": 2,
+"fam": 2
+},
+"line of a key in a JSON text": {
+"p1": 1,
+"fam": 2
+},
+"major-version hint and test-files role": {
+"p1": 1
+},
+"position of the bracket closing an opening one": {
+"p1": 1,
+"fam": 2
+},
+"shell quoting of a word": {
+"p1": 1
+},
+"short form of a commit id": {
+"p1": 1,
+"fam": 2
+},
+"text of a server not ready in time": {
+"p1": 1,
+"fam": 2
+},
+"notes without repeats": {
+"p1": 1,
+"fam": 2
+},
+"notes not covered": {
+"p1": 1
+},
+"note that the pinned release was not downloaded": {
+"p1": 1
+},
+"note kind of a launcher note": {
+"p1": 1,
+"fam": 1
+},
+"launcher note as a recorded note": {
+"p1": 1,
+"fam": 1
+},
+"text of a launcher note": {
+"p1": 1,
+"fam": 1
+},
+"accept entries of forge.yaml": {
+"p1": 1,
+"fam": 1
+},
+"every accept entry": {
+"p1": 2,
+"fam": 1
+},
+"accept entry holding a finding": {
+"p1": 1,
+"fam": 1
+},
+"whether an accept entry holds a finding": {
+"p1": 2,
+"fam": 2
+},
+"text of a dependency version": {
+"p1": 1,
+"fam": 2
+},
+"dependency version as a reason shows it": {
+"p1": 1,
+"fam": 1
+},
+"text of what an atom saw": {
+"p1": 1,
+"fam": 1
+},
+"text of a span miss": {
+"p1": 1
+},
+"text of a declared version": {
+"p1": 1
+},
+"text of a role pattern's source": {
+"p1": 1,
+"fam": 1
+},
+"text of a unit": {
+"p1": 1,
+"fam": 1
+},
+"why the installed version ran instead of the pin": {
+"p1": 1,
+"fam": 1
+},
+"accept entries": {
+"p1": 1,
+"fam": 1
+},
+"display text of a policy test case": {
+"p1": 1,
+"fam": 1
+},
+"display of an item's owner": {
+"p1": 1,
+"fam": 1
+},
+"template as written": {
+"p1": 1,
+"fam": 1
+},
+"display of a template": {
+"p1": 1,
+"fam": 1
+},
+"one-line text with placeholders": {
+"p1": 1,
+"fam": 1
+},
+"label of a run's base in notes": {
+"p1": 1
+},
+"{file} placeholder of files forms": {
+"p1": 1,
+"fam": 2
+},
+"JSON value as text": {
+"p1": 1
+},
+"list shortened for the reader": {
+"p1": 1
+},
+"scalar value as text": {
+"p1": 1
+},
+"advice texts of test-edits": {
+"p1": 1
+},
+"package-add detail": {
+"p1": 1
+},
+"list of names for a person": {
+"p1": 1,
+"close": 1
+},
+"shell quoting of command words": {
+"p1": 1
+},
+"command line that loads a capability or catalogue": {
+"p1": 1,
+"fam": 2
+},
+"name a capability is used by": {
+"p1": 1,
+"fam": 2
+},
+"whether the capability selector is on here": {
+"p1": 1,
+"fam": 2
+},
+"open include setup (text)": {
+"p1": 1
+},
+"program name in report text": {
+"p1": 1
+},
+"whether a deferred condition holds on this machine": {
+"p1": 1,
+"fam": 2
+},
+"why an enforcement is not enforced": {
+"p1": 1
+},
+"report model": {
+"p1": 1
+},
+"report line fields": {
+"p1": 1
+},
+"status line of an audit status": {
+"p1": 2
+},
+"display cut of an audit test text": {
+"p1": 1
+},
+"text without terminal escapes": {
+"p1": 1
+},
+"line of the pins installed": {
+"p1": 1,
+"fam": 1
+},
+"text of a pin without a platform asset": {
+"p1": 1,
+"fam": 1
+},
+"name of the machine in notes": {
+"p1": 1,
+"fam": 1
+},
+"words of a network policy": {
+"p1": 2,
+"fam": 1
+},
+"note of a declared tool not installed": {
+"p1": 1,
+"fam": 1
+},
+"version problem lines of a table": {
+"p1": 1
+},
+"load issue line <file>: <pointer>: <message>": {
+"p1": 1,
+"fam": 1
+},
+"load issues as lines": {
+"p1": 1,
+"fam": 1
+},
+"stopped write message": {
+"p1": 1,
+"fam": 2
+},
+"audit status shown": {
+"p1": 1
+},
+"candidate at the first run file else nowhere": {
+"p1": 1,
+"fam": 1
+},
+"docs-mentions message (first hits and count)": {
+"p1": 1,
+"fam": 1
+},
+"identifier at the start of a text": {
+"p1": 1,
+"fam": 2
+},
+"parts of a line inside or outside backticks": {
+"p1": 1,
+"fam": 1
+},
+"position of the closing bracket (strings skipped)": {
+"p1": 1
+},
+"first bracketed list of a text": {
+"p1": 1,
+"fam": 1
+},
+"quoted ids of a value": {
+"p1": 1
+},
+"agent text of a condor finding": {
+"p1": 1,
+"fam": 1
+},
+"text of an import chain": {
+"p1": 1,
+"fam": 1
+},
+"agent message of a broken chain": {
+"p1": 1,
+"fam": 1
+},
+"line of the first matching line": {
+"p1": 1
+},
+"whole days of seconds, half to even": {
+"p1": 1
+},
+"whole days of seconds, half up": {
+"p1": 1
+},
+"response of an extension's failure": {
+"p1": 1
+},
+"candidate at a line of a file": {
+"p1": 1
+},
+"candidate about a file": {
+"p1": 1,
+"fam": 1
+},
+"candidate at a location": {
+"p1": 1,
+"fam": 1
+},
+"whether a char is part of an identifier": {
+"p1": 1
+},
+"offsets of a whole word in a text": {
+"p1": 1,
+"fam": 1
+},
+"list joined for a person (a, b and c)": {
+"p1": 1
+},
+"0-based line of a byte offset": {
+"p1": 1
+},
+"words of a planned runner edit": {
+"p1": 1,
+"fam": 1
+},
+"regex compiled once": {
+"p1": 1,
+"close": 1,
+"fam": 2
+},
+"agent hint for unused code": {
+"p1": 1,
+"fam": 1
+},
+"drf hint text": {
+"p1": 1,
+"fam": 1
+},
+"drf open-view text": {
+"p1": 1,
+"fam": 1
+},
+"major-version hint text": {
+"p1": 2
+},
+"snapshot hint text": {
+"p1": 1,
+"fam": 1
+},
+"text of an unreadable version": {
+"p1": 1
+},
+"agent text of a verdict reason (text, then ' Here: <detail>.')": {
+"p1": 1
+},
+"display of a verdict origin": {
+"p1": 1,
+"fam": 1
+},
+"path shown relative to the repository root, for messages": {
+"p1": 1
+},
+"list of names for a person (a, b and c)": {
+"p1": 1,
+"fam": 2
+},
+"launcher name as findings name it": {
+"p1": 1,
+"fam": 1
+},
+"command text from a word on, words with whitespace single-quoted": {
+"p1": 1
+},
+"words joined by spaces": {
+"p1": 1
+},
+"Audits, run by `forge status` and `forge explain` at project level: whether each active rule's tool, as the project conf": {
+"close": 1
+},
+"The one report model behind `forge status`, `forge explain` and `forge diff`: built once per command (build), rendered a": {
+"close": 1
+},
+"What this machine has: capabilities, open setups, roles, servers, the commit check and CI": {
+"close": 1
+},
+"Building the Report once from the plan, the decisions, the record, the change set and this machine": {
+"close": 1
+},
+"The rules and policies sections, their audits, and what is not applicable here": {
+"close": 1
+},
+"The tools section: missing tools, versions, pins, replaced tool files, and releases that leave rules not enforced": {
+"close": 1
+},
+"The report as text: each section under its heading, a list one entry a line": {
+"close": 1
+},
+"A unified diff of two texts, as `forge diff` shows a change": {
+"close": 1
+},
+"`forge status`, `forge explain` and `forge diff`: one report, built once, rendered whole, for one item, or as the change": {
+"close": 1
+},
+"What one rule run became, and the candidates it gave: values, never a pass plus a note": {
+"close": 1
+},
+"The disposition of every candidate: one function, one fixed order": {
+"close": 1
+},
+"What Forge says, typed by its reader: a Finding for the agent, a Note for the person": {
+"close": 1
+},
+"Shell words: quoting words for a person to read or paste as a POSIX command line": {
+"close": 1
+},
+"`{name}` templates: the one reading and filling of every `{name}` a pack writes (an operation word, a message, a script,": {
+"close": 1
+},
+"network policy of a read-only command": {
+"close": 1
+},
+"not-applicable rule note text": {
+"close": 1
+},
+"failure tail line count": {
+"close": 1
+},
+"failure matched error line count": {
+"close": 1
+},
+"writing a use case's text to stdout": {
+"close": 1
+},
+"command line shown from a unit's directory": {
+"close": 2,
+"fresh": 1
+},
+"notes waiting in the notes file": {
+"close": 1
+},
+"run policy of a trigger": {
+"close": 1
+},
+"whether advice rules run in a run": {
+"close": 1
+},
+"what becomes of advice in a run": {
+"close": 1
+},
+"what follows a step holding a blocking finding": {
+"close": 1
+},
+"how a phase's findings elsewhere are compared with the base": {
+"close": 1
+},
+"what a base: branch enforcement compares with": {
+"close": 1
+},
+"which diagnostics of a phase are attributed by file": {
+"close": 1
+},
+"most findings one rule run reports": {
+"close": 1
+},
+"what becomes of findings only in unchanged files": {
+"close": 1
+},
+"what a run does with a rule's fix": {
+"close": 1
+},
+"how a phase runs after an edit": {
+"close": 1
+},
+"what a run judges as the change": {
+"close": 1
+},
+"which part of a rule a rule run is": {
+"close": 1
+},
+"whether phases run as after an edit": {
+"close": 1
+},
+"whether base-relative enforcements judge": {
+"close": 1
+},
+"what a run is asked to judge": {
+"close": 1
+},
+"what becomes of an action's rewrites": {
+"close": 1
+},
+"which rules a run judges with": {
+"close": 1
+},
+"how bad a rule's finding is": {
+"close": 1
+},
+"a step of a check run": {
+"close": 1
+},
+"when a step runs in a run": {
+"close": 1
+},
+"whether test-edits judges a run": {
+"close": 1
+},
+"what an error or advice-in-turn becomes": {
+"close": 1
+},
+"crate root of runs": {
+"close": 1
+},
+"run policy types": {
+"close": 1
+},
+"drift line words": {
+"close": 1
+},
+"cap of a rule run's findings": {
+"close": 1
+},
+"message of a migration's squawk hits": {
+"close": 1
+},
+"notes file update": {
+"close": 1
+},
+"line appended to a log file": {
+"close": 1
+},
+"audit's files in the working tree": {
+"close": 1
+},
+"what a finding becomes": {
+"close": 1
+},
+"why a rule was not enforced": {
+"close": 1
+},
+"name of a run status in the check report": {
+"close": 1,
+"fam": 2
+},
+"whitespace collapsed": {
+"close": 1,
+"fam": 2
+},
+"count of a catalogue's entries": {
+"close": 1
+},
+"capability counts from the log": {
+"close": 1
+},
+"paragraph separator": {
+"close": 1
+},
+"location line of tool output": {
+"close": 1
+},
+"`{name}` template of a pack": {
+"close": 1
+},
+"standard output of a command": {
+"close": 1
+},
+"notes shown at session start": {
+"close": 1
+},
+"load issues shown in a hook error": {
+"close": 1
+},
+"items named in a finding": {
+"close": 1
+},
+"missing entries named in a finding": {
+"close": 1
+},
+"length of a test's name": {
+"close": 1
+},
+"length of a bound code excerpt": {
+"close": 1
+},
+"lines of unreadable audit output shown": {
+"close": 1
+},
+"length of an audit line": {
+"close": 1
+},
+"key path written in a pack": {
+"vermissed": 1
+},
+"notes section text": {
+"fam": 2
+},
+"texts joined by a blank line": {
+"fam": 2
+},
+"list shortened with a count of the rest": {
+"fam": 2
+},
+"text cut to a character cap": {
+"fam": 2
+},
+"summary of what a process printed": {
+"fam": 2
+},
+"a note as the notes file holds it": {
+"fam": 2
+},
+"kinds of note": {
+"fam": 2
+},
+"note for the person (SDK form)": {
+"fam": 2
+},
+"where a finding is (location)": {
+"fam": 2
+},
+"notes the person is told are waiting": {
+"fam": 2
+},
+"what keeps a tool release from an operation (text)": {
+"fam": 2
+},
+"audit status text": {
+"fam": 2
+},
+"whether an id is within an item (subtree)": {
+"fam": 2
+},
+"text of an open include setup": {
+"fam": 2
+},
+"shell quoting of words": {
+"fam": 2
+},
+"program name in output text": {
+"fam": 2
+},
+"dependency role words": {
+"fam": 2
+},
+"running version of Forge in the launcher": {
+"fam": 2
+},
+"agent hint text of a removed public API": {
+"fam": 2
+},
+"display of a path for messages": {
+"fam": 2
+},
+"key path joined for display": {
+"fam": 2
+},
+"notes of a kind (test support)": {
+"fam": 2
+},
+"finding paths and messages of a rule (test support)": {
+"fam": 2
+},
+"status entry by id (test support)": {
+"fam": 2
+},
+"product texts restated in tests": {
+"fam": 2
+},
+"exit no when a condition holds": {
+"fam": 1
+},
+"notes of active policies for this os": {
+"fam": 1
+},
+"sessionstart repository facts text": {
+"fam": 1
+},
+"stop gave-up note text": {
+"fam": 1
+},
+"report as json": {
+"fam": 1
+},
+"ci command lines": {
+"fam": 1
+},
+"rule run of an action that read its output (unread failure, only warnings, forge files)": {
+"fam": 1
+},
+"stdout/stderr out port": {
+"fam": 1
+},
+"agent text of a verdict reason (text, then ' here: <detail>.')": {
+"fam": 1
+},
+"spec: reader of an output": {
+"fam": 1
+},
+"spec: note text kept from agent text": {
+"fam": 1
+},
+"spec: agent form of a finding": {
+"fam": 1
+},
+"spec: forge failure as a note": {
+"fam": 1
+},
+"spec: internals kept out of agent text": {
+"fam": 1
+},
+"spec: norm content limits": {
+"fam": 1
+},
+"spec: status of active and inactive packs": {
+"fam": 1
+},
+"spec: status of replaced and replacing items": {
+"fam": 1
+},
+"spec: printed form of a load issue": {
+"fam": 1
+},
+"spec: json form of a load issue": {
+"fam": 1
+},
+"spec: pack test text output and exit": {
+"fam": 1
+},
+"spec: pack test json output": {
+"fam": 1
+},
+"spec: failing branch line of an inactive item": {
+"fam": 1
+},
+"spec: explain's full reason tree": {
+"fam": 1
+},
+"spec: display of a deferred condition": {
+"fam": 1
+},
+"spec: marking of a machine fact value": {
+"fam": 1
+},
+"spec: status of roles": {
+"fam": 1
+},
+"spec: description of a rule": {
+"fam": 1
+},
+"spec: finding outside rule scope": {
+"fam": 1
+},
+"spec: default rule severity": {
+"fam": 1
+},
+"spec: severity of findings of advice and error rules": {
+"fam": 1
+},
+"spec: advice-in-turn severity per trigger": {
+"fam": 1
+},
+"spec: agent form of an advice finding": {
+"fam": 1
+},
+"spec: hint of a rule": {
+"fam": 1
+},
+"spec: ratchet finding message and location": {
+"fam": 1
+},
+"spec: message of a grep finding": {
+"fam": 1
+},
+"spec: keys finding text": {
+"fam": 1
+},
+"spec: pair report forms and placeholders": {
+"fam": 1
+},
+"spec: advice after an applied fix": {
+"fam": 1
+},
+"spec: reason the agent reads from a policy": {
+"fam": 1
+},
+"spec: os notes of a policy": {
+"fam": 1
+},
+"spec: norm holds without when": {
+"fam": 1
+},
+"spec: norm holds with when": {
+"fam": 1
+},
+"spec: content of a norms file": {
+"fam": 1
+},
+"spec: duplicate norm text left out": {
+"fam": 1
+},
+"spec: defaults line placement": {
+"fam": 1
+},
+"spec: status of capabilities": {
+"fam": 1
+},
+"spec: additional context of selected capabilities": {
+"fam": 1
+},
+"spec: on-demand line": {
+"fam": 1
+},
+"spec: order of catalogues in additional context": {
+"fam": 1
+},
+"spec: status of catalogues": {
+"fam": 1
+},
+"spec: setup proposal question": {
+"fam": 1
+},
+"spec: status of open setups": {
+"fam": 1
+},
+"spec: note of an unavailable reason": {
+"fam": 1
+},
+"spec: unavailable tool never a finding": {
+"fam": 1
+},
+"spec: label of a missing tool": {
+"fam": 1
+},
+"spec: version problem lines": {
+"fam": 1
+},
+"spec: severity of a read finding": {
+"fam": 1
+},
+"spec: note kinds of download errors": {
+"fam": 1
+},
+"spec: apply note when downloads are off": {
+"fam": 1
+},
+"spec: audit statuses": {
+"fam": 1
+},
+"spec: rule enforced by its tool": {
+"fam": 1
+},
+"spec: status of taken items": {
+"fam": 1
+},
+"spec: accept entry holds for a finding": {
+"fam": 1
+},
+"spec: accept of multi-file findings": {
+"fam": 1
+},
+"spec: held finding dropped": {
+"fam": 1
+},
+"spec: file-only accept entry": {
+"fam": 1
+},
+"spec: check that does not run": {
+"fam": 1
+},
+"spec: not-due rule run": {
+"fam": 1
+},
+"spec: not-applicable in the full report": {
+"fam": 1
+},
+"spec: skipped rule run and its notes": {
+"fam": 1
+},
+"spec: result of a ran rule run": {
+"fam": 1
+},
+"spec: rules counted as checked": {
+"fam": 1
+},
+"spec: forge failure in a rule run": {
+"fam": 1
+},
+"spec: disposition order": {
+"fam": 1
+},
+"spec: cap message": {
+"fam": 1
+},
+"spec: run status": {
+"fam": 1
+},
+"spec: sessionstart git context text": {
+"fam": 1
+},
+"spec: agent reasons name no internals": {
+"fam": 1
+},
+"spec: not-enforced rules told to the agent": {
+"fam": 1
+},
+"spec: hook notes recorded not printed": {
+"fam": 1
+},
+"spec: apply summary line": {
+"fam": 1
+},
+"spec: apply next line": {
+"fam": 1
+},
+"spec: drift lines": {
+"fam": 1
+},
+"spec: agent text without rule id or internals": {
+"fam": 1
+},
+"spec: channels findings reach the agent": {
+"fam": 1
+},
+"spec: person form of a finding": {
+"fam": 1
+},
+"spec: note kinds": {
+"fam": 1
+},
+"spec: note never reaches agent or fails": {
+"fam": 1
+},
+"spec: where a command prints its notes": {
+"fam": 1
+},
+"spec: hook notes printed and cleared": {
+"fam": 1
+},
+"spec: note identity": {
+"fam": 1
+},
+"spec: next step of a note": {
+"fam": 1
+},
+"spec: next step never sent to the agent": {
+"fam": 1
+},
+"spec: session line": {
+"fam": 1
+},
+"spec: stderr line prefix": {
+"fam": 1
+},
+"spec: one report model": {
+"fam": 1
+},
+"spec: sections as text and json": {
+"fam": 1
+},
+"spec: status renders every section": {
+"fam": 1
+},
+"spec: recommended setup states": {
+"fam": 1
+},
+"spec: explain of an item": {
+"fam": 1
+},
+"spec: diff rendering": {
+"fam": 1
+},
+"spec: check text report": {
+"fam": 1
+},
+"spec: check json report": {
+"fam": 1
+},
+"spec: rules that did not run": {
+"fam": 1
+},
+"spec: full report text": {
+"fam": 1
+},
+"spec: accept entry suggestion": {
+"fam": 1
+},
+"spec: status line segment": {
+"fam": 1
+},
+"spec: installed-instead note": {
+"fam": 1
+},
+"spec: cached binary with wrong version": {
+"fam": 1
+},
+"spec: cached binary that cannot start": {
+"fam": 1
+},
+"spec: unreadable lock in the launcher": {
+"fam": 1
+},
+"finding before the run decides what it means (candidate)": {
+"fresh": 1
+},
+"stdout closed error": {
+"fresh": 1
+},
+"note of an unavailable tool given to pack code": {
+"fresh": 1
+},
+"column of a finding relayed by pack code": {
+"fresh": 1
+},
+"verdict of a Stop run that did not run": {
+"fresh": 1
+},
+"did-not-start text of a language server": {
+"fresh": 1
+},
+"note of a check that did not check": {
+"fresh": 1
+},
+"notes meaning a rule is not covered here": {
+"fresh": 1
+}
+}

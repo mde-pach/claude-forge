@@ -1,0 +1,47 @@
+J["a level's bases and repository id"]=dict(now='crates/forge-app/src/project.rs:126',should='forge-app::project (Loaded::load builds them once; places reads Loaded)',status='multi-same',
+ extra=[('crates/forge-app/src/project.rs:126','owner'),('crates/forge-app/src/project.rs:154','copy')],kinds={'crates/forge-app/src/project.rs:68':'copy'},
+ enforce='one private constructor of Bases+RepoId in forge-app::project; places() takes a Loaded')
+J['accept entry']=dict(now='crates/forge-packs/src/model/project.rs:33',should='forge-packs::model::project (wire private, model the only downstream type)',status='single',
+ kinds={'crates/forge-packs/src/wire/project.rs:31':'local','crates/forge-packs/src/model/project.rs:158':'local'},enforce='wire type pub(crate) in forge-packs::wire (INV1)')
+J['allowed subset of a settings Shape']=dict(now='crates/forge-packs/src/load/code.rs:111',should='forge-packs::load::code',status='single',
+ kinds={'crates/forge-packs/src/load/code.rs:121':'local','crates/forge-packs/src/load/code.rs:122':'local','crates/forge-packs/src/load/code.rs:141':'local'},enforce='private to the loader; returns a typed verdict instead of bool + issues')
+J["an MCP server's project files"]=dict(now='crates/forge-app/src/servers.rs:421',should='forge-app::servers (filling through forge-core::template)',status='single',enforce='template filling only through forge-core::template (CI pattern refusing `.replace("{` in product crates)')
+J['answer of a pack with inheritance']=dict(now='crates/forge-model/src/decisions.rs:134',should='forge-model::decisions (Decisions::binding; the tour asks it with a draft ProjectConfig)',status='multi-same',
+ extra=[('crates/forge-model/src/decisions.rs:134','owner'),('crates/forge-cli/src/tour.rs:121','copy'),('crates/forge-cli/src/tour.rs:129','copy')],
+ enforce='forge-cli holds no decision code (ARCHITECTURE layer 6); tour gets each row\'s inherited answer from forge-app, which asks Decisions::binding')
+J['at-least requirement on a duration']=dict(now='crates/forge-check/src/exec/keys/ops/requirements.rs:69',should='forge-packs::model::keys (parse the duration at load into a typed AtLeast) with forge-check evaluating it',status='single',
+ kinds={'crates/forge-packs/src/model/keys.rs:271':'local'},enforce='AtLeast a typed model value made only at load; the "cooldown" word becomes a model variant')
+J['binding of an item']=dict(now='crates/forge-model/src/decisions.rs:134',should='forge-model::decisions (Decisions::binding; the Plan carries the binding of each item and setup)',status='multi-differ',
+ kinds={'crates/forge-app/src/project.rs:240':'copy','crates/forge-cli/src/tour.rs:121':'copy','crates/forge-cli/src/tour.rs:129':'copy','crates/forge-cli/src/tour.rs:230':'copy','crates/forge-model/src/decisions.rs:73':'owner','crates/forge-model/src/decisions.rs:44':'local','crates/forge-packs/src/model/project.rs:22':'local','crates/forge-model/src/decisions.rs:1':'owner'},
+ extra=[('crates/forge-apply/src/desired/formatters.rs:43','copy'),('crates/forge-apply/src/desired/meta.rs:21','copy'),('crates/forge-apply/src/desired/meta.rs:26','copy'),('crates/forge-apply/src/desired/meta.rs:41','copy'),('crates/forge-app/src/port.rs:89','copy')],
+ diffs=[('forge.yaml `decisions: {python: {off: legacy}}`, setup python/tools/ruff',['crates/forge-model/src/decisions.rs:134: Off (by the enclosing pack, 07.10)','crates/forge-app/src/project.rs:240: setup_off false (own entry only), so the include is proposed (pipeline.rs:178) and status does not list it as declined']),
+        ('nothing decided for a pack',['crates/forge-model/src/decisions.rs:134: ProjectSays::Undecided','crates/forge-cli/src/tour.rs:121: Bind::Project'])],
+ enforce='setup_off removed; consumers read the Plan\'s binding; Binding::binds_project the only test of Everyone (audience() pub(crate)); Bind of the port replaced by forge-packs Decision')
+J["block a hook manager's file gets"]=dict(now='crates/forge-packs/src/model/data.rs:109',should='forge-packs::model::data',status='single',enforce='typed engine data, read only through EngineData')
+J['block of lines']=dict(now='crates/forge-packs/src/model/files.rs:180',should='forge-packs::model::files',status='single',
+ kinds={'crates/forge-packs/src/model/files.rs:193':'local'},enforce='model type made only by the loader')
+J['capture of a pattern (first group else match)']=dict(now='none',should='forge-packs::model::values (Pattern::capture)',status='multi-differ',
+ extra=[('crates/forge-check/src/exec/keys/ops/versions.rs:35','copy'),('crates/forge-check/src/exec/keys/require.rs:122','copy'),('crates/forge-packs/src/model/role_config.rs:155','copy')],
+ kinds={'crates/forge-check/src/exec/keys/ops/entries.rs:73':'copy'},
+ diffs=[('a pattern whose capture is " 1.2 "',['crates/forge-check/src/exec/keys/ops/entries.rs:73: "1.2" (trimmed)','crates/forge-check/src/exec/keys/ops/versions.rs:35: "1.2"','crates/forge-check/src/exec/keys/require.rs:122: "1.2"','crates/forge-packs/src/model/role_config.rs:155: " 1.2 " (not trimmed)'])],
+ enforce='Pattern wraps the compiled regex with private fields; capture() is its only reader (no `.get(1).or_else(|| c.get(0))` outside)')
+J['change of a file a files job reads']=dict(now='crates/forge-check/src/exec/files/sets.rs:108',should='forge-check::exec::files',status='single',kinds={'crates/forge-packs/src/model/files.rs:165':'local'},enforce='model enum in forge-packs, evaluation in forge-check only')
+J['changed file that no longer parses, said once']=dict(now='crates/forge-check/src/exec/keys.rs:214',should='forge-check::exec (one constructor for the parse-failure finding)',status='multi-same',
+ extra=[('crates/forge-check/src/exec/mod.rs:361','copy')],kinds={'crates/forge-check/src/exec/keys.rs:214':'copy'},enforce='one constructor in forge-check::exec; Location built only there')
+J['comment prefixes of a path']=dict(now='crates/forge-packs/src/model/data.rs:260',should='forge-packs::model::data (matching through Matching::is_match)',status='multi-same',
+ extra=[('crates/forge-packs/src/model/files.rs:91','copy')],kinds={'crates/forge-check/src/exec/files/sets.rs:84':'glue','crates/forge-check/src/exec/files/sets.rs:89':'delegate','crates/forge-check/src/exec/files/sets.rs:81':'local'},
+ enforce='EngineData::comment_prefixes calls Matching::is_match; name/path glob match private to Matching')
+J['comparison dispatch with preconditions']=dict(now='crates/forge-check/src/exec/keys/compare.rs:100',should='forge-check::exec::keys::compare',status='single',enforce='private fn of compare')
+J['comparison of a changed file with its base copy']=dict(now='crates/forge-check/src/exec/keys/compare.rs:14',should='forge-check::exec::keys::compare',status='single',
+ kinds={'crates/forge-check/src/exec/keys/ops/entries.rs:1':'local','crates/forge-check/src/exec/keys/ops/values.rs:1':'local','crates/forge-packs/src/model/keys.rs:293':'local'},enforce='compare is the only entry; ops private')
+J["compose services a language's code uses"]=dict(now='crates/forge-extensions/src/docker/compose/services.rs:175',should='forge-extensions::docker::compose',status='single',enforce='pack code behind forge-sdk; template filling through forge-core::template')
+J['config dialect']=dict(now='crates/forge-packs/src/model/tool_config.rs:27',should='forge-packs::model::tool_config (dialect named by format kind; ESLint flat moved to pack data/code, INV4)',status='single',enforce='DialectKind made only by the loader; tool-named variant removed (architecture.py literal check)')
+J['config dialect error']=dict(now='crates/forge-tools/src/config/dialect.rs:50',should='forge-tools::config::dialect',status='single',enforce='thiserror enum; JsonEditError kept as a typed source, not a string')
+J['config dialect implementation']=dict(now='crates/forge-tools/src/config/dialect.rs:18',should='forge-tools::config::dialect',status='single',
+ kinds={k:'local' for k in ['crates/forge-tools/src/config/dialect.rs:22','crates/forge-tools/src/config/dialect.rs:16','crates/forge-tools/src/config/dialect.rs:102','crates/forge-tools/src/config/dialect.rs:201','crates/forge-tools/src/config/dialect.rs:331','crates/forge-tools/src/config/dialect.rs:428','crates/forge-tools/src/config/dialect.rs:504']},
+ enforce='trait private to forge-tools::config; implementations per format kind only (no tool-named dialect)')
+J['config dialect of a tool']=dict(now='crates/forge-packs/src/model/tool_config.rs:197',should='forge-packs::model::tool_config',status='single',kinds={'crates/forge-packs/src/model/tool_config.rs:197':'owner','crates/forge-tools/src/config/mod.rs:394':'delegate'},enforce='ToolConfig::dialect the only accessor')
+J['config edits of each config location']=dict(now='crates/forge-tools/src/config/mod.rs:402',should='forge-tools::config',status='single',
+ kinds={'crates/forge-tools/src/config/mod.rs:449':'local','crates/forge-tools/src/config/mod.rs:479':'local','crates/forge-tools/src/config/mod.rs:227':'local'},enforce='include_edits/owned_key_edits the only producers; forge-apply consumes them')
+J['config location']=dict(now='crates/forge-packs/src/model/tool_config.rs:62',should='forge-packs::model::tool_config',status='single',kinds={'crates/forge-packs/src/model/tool_config.rs:100':'local'},enforce='model type made only at load')
+J['config location found']=dict(now='crates/forge-tools/src/config/mod.rs:25',should='forge-tools::config',status='single',enforce='FoundConfig fields private; `before: bool` replaced by an enum (DR4)')

@@ -1,0 +1,132 @@
+crates/forge-app/src/project.rs:57:    let cwd = world.env.claude_project_dir().or_else(|| world.env.cwd().map(Path::to_path_buf));
+crates/forge-app/src/project.rs:64:    world.env.claude_config_dir().ok_or(AppError::NoHome)
+crates/forge-app/src/apply/ask.rs:6:use forge_apply::desired::CLAUDE_CODE_MIN;
+crates/forge-app/src/apply/ask.rs:35:pub(super) fn claude_code_refusal(ctx: &Context<'_>) -> Result<(), AppError> {
+crates/forge-app/src/apply/ask.rs:37:    let Ok(minimum) = Version::parse(CLAUDE_CODE_MIN) else {
+crates/forge-app/src/apply/ask.rs:52:            Err(AppError::Other(format!("Claude Code {v} is too old; forge needs claude >= {CLAUDE_CODE_MIN}")))
+crates/forge-app/src/apply/ask.rs:55:        None => Err(AppError::Other(format!("Claude Code not found; forge needs claude >= {CLAUDE_CODE_MIN}"))),
+crates/forge-app/src/apply/mod.rs:13:use self::ask::{claude_code_refusal, review_new_rules, selector_consent, upgrade_refusal};
+crates/forge-app/src/apply/mod.rs:55:    claude_code_refusal(ctx)?;
+crates/forge-app/src/pipeline.rs:145:    let Ok(text) = std::fs::read_to_string(claude.join("settings.json")) else {
+crates/forge-app/src/pipeline.rs:151:    match tree.to_value().get("enabledPlugins") {
+crates/forge-app/src/hook/review.rs:43:            Asked::Permission => "Claude Code asks permission for this call: nobody is there to give it.",
+crates/forge-app/src/hook/store.rs:36:pub(crate) enum BashSnap {
+crates/forge-app/src/hook/store.rs:316:    pub(crate) fn bash(&self, id: &ToolUseId) -> Result<Option<BashSnap>, HookError> {
+crates/forge-app/src/hook/store.rs:321:    pub(crate) fn set_bash(&self, id: &ToolUseId, snap: &BashSnap) -> Result<(), HookError> {
+crates/forge-app/src/hook/store.rs:329:        self.set_bash(id, &BashSnap::Changed { files: files.to_vec() })
+crates/forge-app/src/hook/event.rs:18:    #[strum(props(claude = "SessionStart"))]
+crates/forge-app/src/hook/event.rs:19:    SessionStart,
+crates/forge-app/src/hook/event.rs:21:    #[strum(props(claude = "UserPromptSubmit"))]
+crates/forge-app/src/hook/event.rs:24:    #[strum(props(claude = "PreToolUse"))]
+crates/forge-app/src/hook/event.rs:27:    #[strum(props(claude = "PostToolUse"))]
+crates/forge-app/src/hook/event.rs:30:    #[strum(props(claude = "PostToolUse"))]
+crates/forge-app/src/hook/event.rs:45:    #[strum(props(claude = "SubagentStop"))]
+crates/forge-app/src/hook/event.rs:46:    SubagentStop,
+crates/forge-app/src/hook/event.rs:50:    #[strum(props(claude = "Notification"))]
+crates/forge-app/src/hook/event.rs:51:    Notification,
+crates/forge-app/src/hook/event.rs:53:    #[strum(props(claude = "SessionEnd"))]
+crates/forge-app/src/hook/event.rs:54:    SessionEnd,
+crates/forge-app/src/hook/event.rs:67:        !matches!(self, EventName::PostTool | EventName::PostToolTypes | EventName::Stop | EventName::SessionStart)
+crates/forge-app/src/hook/event.rs:291:    SessionStart(StartSource),
+crates/forge-app/src/hook/event.rs:309:    SubagentStop(String),
+crates/forge-app/src/hook/event.rs:313:    Notification(String),
+crates/forge-app/src/hook/event.rs:315:    SessionEnd,
+crates/forge-app/src/hook/mod.rs:63:            attendance: Attendance::of(env.claude_code_entrypoint()),
+crates/forge-app/src/hook/mod.rs:64:            rewake: if env.claude_code_entrypoint() == Some(PRINT_ENTRYPOINT) {
+crates/forge-app/src/hook/mod.rs:74:            env_file: if env.claude_env_file().is_some() { EnvFile::Given } else { EnvFile::Absent },
+crates/forge-app/src/hook/mod.rs:107:    crate::host::wire::render(&response, &envelope.claude_event)
+crates/forge-app/src/hook/decide/events.rs:29:    HookCall { event: &ctx.env.claude_event, tool: call.map(|c| c.name.as_str()), input: &ctx.env.raw }
+crates/forge-app/src/hook/decide/events.rs:120:            effects.push(failed(&e, "SessionStart could not read the repository"));
+crates/forge-app/src/hook/decide/events.rs:212:const ATTENTION: &str = "Claude Code needs your attention";
+crates/forge-app/src/hook/decide/events.rs:220:        Terminal::Osc777 => format!("\u{1b}]777;notify;Claude Code;{msg}\u{7}"),
+crates/forge-app/src/hook/decide/post.rs:13:use crate::hook::store::{BashSnap, Held};
+crates/forge-app/src/hook/decide/post.rs:37:        Ok(Some(BashSnap::Before { tree })) => tree,
+crates/forge-app/src/hook/decide/post.rs:38:        Ok(Some(BashSnap::Changed { files })) => return (files, effects),
+crates/forge-app/src/hook/decide/post.rs:39:        Ok(Some(BashSnap::Skipped) | None) => {
+crates/forge-app/src/hook/decide/post.rs:40:            effects.push(Effect::DropBash(id.clone()));
+crates/forge-app/src/hook/decide/post.rs:44:            effects.push(Effect::DropBash(id.clone()));
+crates/forge-app/src/hook/decide/post.rs:57:        Effect::BashChanged(id.clone(), files.clone())
+crates/forge-app/src/hook/decide/post.rs:59:        Effect::DropBash(id.clone())
+crates/forge-app/src/hook/decide/post.rs:277:            snapshots.into_iter().filter(|id| matches!(ctx.ports.bash(id), Ok(Some(BashSnap::Changed { .. }))));
+crates/forge-app/src/hook/decide/post.rs:278:        return Decision::none().with(collected.map(|id| Effect::DropBash(id.clone())));
+crates/forge-app/src/hook/decide/post.rs:286:                effects.push(Effect::DropBash(id.clone()));
+crates/forge-app/src/hook/decide/mod.rs:31:use crate::hook::store::{BashSnap, Held, Mirrored, SessionState};
+crates/forge-app/src/hook/decide/mod.rs:52:    fn bash(&self, id: &ToolUseId) -> Result<Option<BashSnap>, HookError>;
+crates/forge-app/src/hook/decide/mod.rs:361:    Bash(ToolUseId, BashSnap),
+crates/forge-app/src/hook/decide/mod.rs:363:    DropBash(ToolUseId),
+crates/forge-app/src/hook/decide/mod.rs:365:    BashChanged(ToolUseId, Vec<String>),
+crates/forge-app/src/hook/decide/mod.rs:384:    ClearBash,
+crates/forge-app/src/hook/decide/mod.rs:491:        HookEvent::SessionStart(source) => events::session_start(ctx, *source),
+crates/forge-app/src/hook/decide/mod.rs:500:        HookEvent::SubagentStop(answer) => agents::subagent_stop(ctx, answer),
+crates/forge-app/src/hook/decide/mod.rs:502:        HookEvent::Notification(message) => events::notification(ctx, message),
+crates/forge-app/src/hook/decide/mod.rs:503:        HookEvent::SessionEnd => Decision::none().with([Effect::Types(TypesEffect::Unregister), Effect::ClearBash]),
+crates/forge-app/src/hook/runtime/planning.rs:167:                    let Some(config) = self.world.env.claude_config_dir() else {
+crates/forge-app/src/hook/runtime/effects.rs:80:        Effect::Bash(id, snap) => store.set_bash(&id, &snap)?,
+crates/forge-app/src/hook/runtime/effects.rs:81:        Effect::DropBash(id) => store.drop_bash(&id),
+crates/forge-app/src/hook/runtime/effects.rs:82:        Effect::BashChanged(id, files) => store.bash_changed(&id, &files)?,
+crates/forge-app/src/hook/runtime/effects.rs:87:            if let Some(file) = world.env.claude_env_file() {
+crates/forge-app/src/hook/runtime/effects.rs:93:        Effect::ClearBash => {
+crates/forge-app/src/hook/runtime/edits.rs:65:        let (false, Some(claude)) = (wanted.is_empty(), world.env.claude_config_dir()) else {
+crates/forge-app/src/hook/scope.rs:109:        .or_else(|| world.env.claude_project_dir())
+crates/forge-app/src/hook/scope.rs:124:    let user = match world.env.claude_config_dir() {
+crates/forge-apply/src/place.rs:11:pub const CLAUDE_PREFIX: &str = "~/.claude/";
+crates/forge-apply/src/place.rs:87:            Root::Claude => format!("{CLAUDE_PREFIX}{}", self.rel),
+crates/forge-apply/src/place.rs:93:        match (s.strip_prefix(CLAUDE_PREFIX), level) {
+crates/forge-apply/src/place.rs:185:            Root::Claude => self.claude.join(&p.rel),
+crates/forge-apply/src/place.rs:215:            (Level::User, _) => "settings.json",
+crates/forge-apply/src/place.rs:216:            (Level::Project, SettingsFile::Settings) => ".claude/settings.json",
+crates/forge-apply/src/place.rs:217:            (Level::Project, SettingsFile::Local) => ".claude/settings.local.json",
+crates/forge-apply/src/place.rs:218:            (Level::Project, SettingsFile::Mcp) => ".mcp.json",
+crates/forge-app/src/hook/snapshot.rs:20:    path.is_empty() || path.ends_with('/') || path.starts_with(".git/") || path.starts_with(".claude/worktrees/")
+crates/forge-app/src/hook/snapshot.rs:164:pub(crate) struct BashTrees<'a> {
+crates/forge-app/src/hook/snapshot.rs:175:impl BashTrees<'_> {
+crates/forge-app/src/hook/snapshot.rs:215:        let add = ["add", "-A", "--ignore-errors", "--", ".", ":(exclude).claude/worktrees"];
+crates/forge-apply/src/desired/mod.rs:31:pub const CLAUDE_CODE_MIN: &str = "2.1.295";
+crates/forge-apply/src/desired/mod.rs:116:    &["Edit(forge.yaml)", "Edit(forge.lock)", "Edit(.forge/**)", "Edit(.claude/rules/forge-*.md)"];
+crates/forge-apply/src/desired/mod.rs:119:const USE_ALLOW: &str = "Bash(claude-forge use *)";
+crates/forge-apply/src/desired/mod.rs:233:        let path = self.bases.claude_path(REVIEWER_FILE)?;
+crates/forge-apply/src/desired/mod.rs:334:            self.entry(target.clone(), KeyPath::new(["permissions", "allow"]), one(format!("mcp__{name}")));
+crates/forge-apply/src/desired/mod.rs:344:                self.entry(local, KeyPath::new(["enabledPlugins", plugin.as_str()]), Value::Bool(false));
+crates/forge-app/src/hook/decide/pre.rs:20:use crate::hook::store::BashSnap;
+crates/forge-app/src/hook/decide/pre.rs:242:            Ok(tree) => effects.push(Effect::Bash(id.clone(), BashSnap::Before { tree })),
+crates/forge-app/src/hook/decide/pre.rs:244:                effects.push(Effect::Bash(id.clone(), BashSnap::Skipped));
+crates/forge-app/src/hook/runtime/mod.rs:47:use crate::hook::snapshot::{self, BashTrees, RepoSummary, Status};
+crates/forge-app/src/hook/runtime/mod.rs:48:use crate::hook::store::{BashSnap, SessionState};
+crates/forge-app/src/hook/runtime/mod.rs:102:    fn bash(&self) -> Result<BashTrees<'a>, HookError> {
+crates/forge-app/src/hook/runtime/mod.rs:104:        Ok(BashTrees {
+crates/forge-app/src/hook/runtime/mod.rs:355:    fn bash(&self, id: &ToolUseId) -> Result<Option<BashSnap>, HookError> {
+crates/forge-app/src/hook/runtime/mod.rs:364:                Some(BashSnap::Changed { files }) => return Ok(Some(files)),
+crates/forge-app/src/hook/runtime/mod.rs:365:                Some(BashSnap::Skipped) | None => return Ok(None),
+crates/forge-app/src/hook/runtime/mod.rs:366:                Some(BashSnap::Before { .. }) if std::time::Instant::now() >= until => return Ok(None),
+crates/forge-app/src/hook/runtime/mod.rs:367:                Some(BashSnap::Before { .. }) => std::thread::sleep(COLLECT_POLL),
+crates/forge-app/src/hook/runtime/mod.rs:474:        if let Some(c) = world.env.claude_config_dir() {
+crates/forge-capabilities/src/lib.rs:34:pub use digest::{Digest, DigestLimits, LastTurn, Places, RawAction, RawTarget, is_claude_code_message};
+crates/forge-capabilities/src/digest.rs:104:const CLAUDE_CODE_MESSAGES: &[&str] = &[
+crates/forge-capabilities/src/digest.rs:114:pub fn is_claude_code_message(text: &str) -> bool {
+crates/forge-capabilities/src/digest.rs:116:    CLAUDE_CODE_MESSAGES.iter().any(|m| t.starts_with(m))
+crates/forge-apply/src/record.rs:24:    pub claude_code_min: String,
+crates/forge-apply/src/record.rs:164:    claude_code_min: Option<String>,
+crates/forge-apply/src/record.rs:356:            claude_code_min: w.claude_code_min.unwrap_or_default(),
+crates/forge-apply/src/record.rs:476:        w.claude_code_min = Some(m.claude_code_min.clone());
+crates/forge-apply/src/desired/norms.rs:11:pub const RULES_DIR: &str = ".claude/rules";
+crates/forge-capabilities/src/triggers.rs:11:use crate::digest::is_claude_code_message;
+crates/forge-capabilities/src/triggers.rs:255:        let text = self.request_text(item, memory).filter(|text| !is_claude_code_message(text))?;
+crates/forge-extensions/src/python/condor.rs:285:            .chain(anchored(".claude/worktrees"))
+crates/forge-apply/src/desired/meta.rs:13:use super::CLAUDE_CODE_MIN;
+crates/forge-apply/src/desired/meta.rs:61:        claude_code_min: CLAUDE_CODE_MIN.to_owned(),
+crates/forge-launcher/src/command.rs:16:    SessionStart,
+crates/forge-launcher/src/command.rs:42:            Some("hook") if words.next() == Some(OsStr::new(SESSION_START)) => Command::SessionStart,
+crates/forge-launcher/src/command.rs:52:            Command::SessionStart => OnMissing::DownloadInBackground,
+crates/forge-cli/src/cli.rs:12:    about = "Forge: the rules, policies and capabilities of a repository, for Claude Code.",
+crates/forge-core/src/world/env.rs:139:    pub fn claude_code_entrypoint(&self) -> Option<&str> {
+crates/forge-core/src/world/env.rs:140:        self.get("CLAUDE_CODE_ENTRYPOINT")
+crates/forge-core/src/world/env.rs:145:        ["CLAUDE_CODE_TMPDIR", "TMPDIR"].into_iter().filter_map(|n| self.absolute_path(n)).collect()
+crates/forge-core/src/world/env.rs:160:        self.path_var("CLAUDE_PROJECT_DIR")
+crates/forge-core/src/world/env.rs:170:        self.absolute_path("CLAUDE_CONFIG_DIR").or_else(|| self.home_dir().map(|h| h.join(".claude")))
+crates/forge-core/src/world/env.rs:175:        self.path_var("CLAUDE_ENV_FILE")
+crates/forge-model/src/files.rs:15:const NEVER_SOURCES: [&str; 3] = [".forge", ".git", ".claude"];
+crates/forge-launcher/src/lib.rs:72:        let start = match (world.env.claude_project_dir(), world.env.cwd()) {
+crates/forge-packs/src/model/items.rs:726:    MultiEdit,
+crates/forge-packs/src/model/items.rs:728:    NotebookEdit,
+crates/forge-packs/src/model/items.rs:734:        matches!(self, FileTool::Edit | FileTool::Write | FileTool::MultiEdit | FileTool::NotebookEdit)
+crates/forge-packs/src/model/tool_serve.rs:513:    MultiEdit,

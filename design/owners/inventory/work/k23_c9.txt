@@ -1,0 +1,1194 @@
+=== packs/typescript/vitest/rules/no-mock-increase.yaml
+1|description: "A test file may not gain mocks: vi.mock, vi.doMock, vi.spyOn, vi.fn, also through an import alias (import { vi as v }); test through the real code or a fake at the boundary. vi.stubEnv and vi.stubGlobal are not counted: they set configuration for a test, like pytest's monkeypatch."
+2|scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
+3|enforce:
+4|  - ast-grep:
+5|      mode: no-increase
+6|      rule:
+7|        kind: call_expression
+8|        any:
+9|          - has: {field: function, regex: "^vi\\.(mock|doMock|spyOn|fn)$"}
+10|          - all:
+11|              - has:
+12|                  field: function
+13|                  kind: member_expression
+14|                  all:
+15|                    - has: {field: object, kind: identifier, pattern: $V}
+16|                    - has: {field: property, regex: "^(mock|doMock|spyOn|fn)$"}
+17|              - inside:
+18|                  kind: program
+19|                  stopBy: end
+20|                  has:
+21|                    kind: import_statement
+22|                    all:
+23|                      - has: {field: source, regex: "^[\"']vitest[\"']$"}
+24|                      - has: {stopBy: end, kind: import_specifier, all: [has: {field: name, regex: "^vi$"}, has: {field: alias, pattern: $V}]}
+25|tests:
+26|  match:
+27|    - files:
+28|        example.test.ts: "import { vi } from \"vitest\";\n\nvi.mock(\"./billing\");\n"
+29|    - files:
+30|        example.test.ts: "import { expect, it, vi } from \"vitest\";\n\nit(\"charges\", () => {\n  const pay = vi.fn();\n  charge(pay);\n  expect(pay).toHaveBeenCalled();\n});\n"
+31|    - files:
+32|        example.test.ts: "import { expect, it, vi as v } from \"vitest\";\n\nit(\"charges\", () => {\n  const pay = v.fn();\n  charge(pay);\n  expect(pay).toHaveBeenCalled();\n});\n"
+33|  no_match:
+34|    - files:
+35|        example.test.ts: "import { expect, it } from \"vitest\";\n\nit(\"charges\", () => {\n  const gateway = new FakeGateway();\n  charge(gateway);\n  expect(gateway.charged).toBe(1);\n});\n"
+36|    - files:
+37|        example.test.ts: "import { expect, it, vi } from \"vitest\";\n\nit(\"reads the zone\", () => {\n  vi.stubEnv(\"TZ\", \"UTC\");\n  expect(zone()).toBe(\"UTC\");\n});\n"
+38|    - files:
+39|        example.test.ts: "import { expect, it } from \"vitest\";\nimport { fetcher as v } from \"./http\";\n\nit(\"fetches\", async () => {\n  expect(await v.fn()).toBe(1);\n});\n"
+40|  deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]
+=== packs/typescript/vitest/rules/no-new-skip.yaml
+1|description: Tests are not skipped, made conditional, left as todo or focused with .only.
+2|scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
+3|enforce:
+4|  - ast-grep:
+5|      mode: no-increase
+6|      rule:
+7|        any:
+8|          - {pattern: "it.skip"}
+9|          - {pattern: "test.skip"}
+10|          - {pattern: "describe.skip"}
+11|          - {pattern: "it.todo"}
+12|          - {pattern: "test.todo"}
+13|          - {pattern: "describe.todo"}
+14|          - {pattern: "$X.skipIf"}
+15|          - {pattern: "$X.runIf"}
+16|          - {pattern: "$X.only"}
+17|tests:
+18|  match: [files: {example.test.ts: "it.skip(\"a\", () => {});"}, files: {example.test.ts: "test.todo(\"later\");"}, files: {example.test.ts: "describe.only(\"x\", () => {});"}, files: {example.test.ts: "it.skipIf(process.platform === \"win32\")(\"a\", () => {});"}, files: {example.test.ts: "describe.runIf(ci)(\"b\", () => {});"}]
+19|  no_match: [files: {example.test.ts: "it(\"a\", () => { expect(1).toBe(1); });"}]
+20|  deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]
+=== packs/typescript/vitest/rules/no-shuffle-opt-out.yaml
+1|description: "Test suites do not opt out of the random test order ({ shuffle: false } on a describe or test): a test that only passes in one order shares state with another; give each its own. Opting out is the user's decision: ask them."
+2|scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
+3|enforce:
+4|  - ast-grep:
+5|      mode: no-increase
+6|      rule:
+7|        kind: pair
+8|        all:
+9|          - {has: {field: key, regex: "^shuffle$"}}
+10|          - {has: {field: value, kind: "false"}}
+11|tests:
+12|  match:
+13|    - files:
+14|        example.test.ts: "import { describe, expect, it } from \"vitest\";\n\ndescribe(\"cart\", { shuffle: false }, () => {\n  it(\"adds\", () => {\n    expect(1).toBe(1);\n  });\n});\n"
+15|  no_match:
+16|    - files:
+17|        example.test.ts: "import { describe, expect, it } from \"vitest\";\n\ndescribe(\"cart\", { shuffle: true }, () => {\n  it(\"adds\", () => {\n    expect(1).toBe(1);\n  });\n});\n"
+18|    - files:
+19|        example.test.ts: "import { expect, it } from \"vitest\";\n\nit(\"keeps the flag\", () => {\n  const opts = { reshuffle: false };\n  expect(opts.reshuffle).toBe(false);\n});\n"
+20|  deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]
+=== packs/typescript/vitest/rules/no-tautological-expect.yaml
+1|description: Assertions test something. No expect() on a literal, such as expect(true).toBe(true).
+2|scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
+3|enforce:
+4|  - ast-grep:
+5|      rule:
+6|        kind: call_expression
+7|        has:
+8|          field: function
+9|          kind: member_expression
+10|          has:
+11|            field: object
+12|            kind: call_expression
+13|            all:
+14|              - has: {field: function, regex: "^expect$"}
+15|              - has:
+16|                  field: arguments
+17|                  has: {nthChild: 1, any: [kind: "true", kind: "false", kind: "null", kind: undefined, kind: number, kind: string]}
+18|tests:
+19|  match: [files: {example.test.ts: "it(\"a\", () => { expect(true).toBe(true); });"}, files: {example.test.ts: "it(\"b\", () => { expect(1).toEqual(1); });"}, files: {example.test.ts: "it(\"c\", () => { expect(\"x\").toBeTruthy(); });"}]
+20|  no_match: [files: {example.test.ts: "it(\"a\", () => { expect(sum(1, 1)).toBe(2); });"}, files: {example.test.ts: "it(\"b\", () => { expect(result).toBe(true); });"}]
+21|  deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]
+=== packs/typescript/vitest/rules/no-test-env-branch.yaml
+1|description: Application code does not branch on whether it runs under Vitest.
+2|scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests", "!vitest.config.*", "!vitest.setup.*"]}
+3|enforce:
+4|  - ast-grep:
+5|      rule:
+6|        any:
+7|          - {pattern: "process.env.VITEST"}
+8|          - {pattern: "process.env.NODE_ENV === \"test\""}
+9|          - {pattern: "process.env.NODE_ENV === 'test'"}
+10|tests:
+11|  match: [files: {example.ts: "if (process.env.VITEST) { mock(); }"}, files: {example.ts: "const t = process.env.NODE_ENV === \"test\";"}]
+12|  no_match: [files: {example.ts: "if (process.env.DEBUG) { log(); }"}, files: {example.ts: "const p = process.env.NODE_ENV === \"production\";"}]
+13|  deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]
+14|tools: [vitest]
+=== packs/typescript/vitest/rules/no-workspace-file.yaml
+1|description: No vitest.workspace file. Vitest 4 ignores it silently; declare test.projects in vitest.config instead.
+2|# test.projects exists from Vitest 3.2 (which deprecated the workspace file); before, the file is the only way
+3|when:
+4|  dep: {ecosystem: npm, name: vitest, version: ">=3.2.0"}
+5|enforce:
+6|  - run:
+7|      phase: lint
+8|      whole:
+9|        shell: "! git ls-files -co --exclude-standard 'vitest.workspace.*' | grep ."
+10|      when_changed: ["vitest.*"]
+11|tests:
+12|  match:
+13|    - files: {vitest.workspace.ts: "export default [\"packages/*\"];\n"}
+14|  no_match:
+15|    - files: {vitest.config.ts: "import { defineConfig } from \"vitest/config\";\n\nexport default defineConfig({ test: { projects: [\"packages/*\"] } });\n"}
+16|  deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]
+17|tools: [vitest]
+=== packs/typescript/vitest/rules/run.yaml
+1|description: Tests pass.
+2|scope: {language: typescript}
+3|enforce:
+4|  - run:
+5|      phase: test
+6|      whole: {tool: vitest, op: test}
+7|      files: {tool: vitest, op: test-changed}
+8|      timeout: 300
+9|      files_via: tool
+10|tests:
+11|  fails:
+12|    - head: {"vitest.config.ts": "export default {\n"}
+13|      files: {"src/sum.test.ts": "import { expect, test } from \"vitest\";\n\ntest(\"sum\", () => {\n  expect(1 + 1).toBe(2);\n});\n"}
+14|      says: "vitest.config.ts:2 ERROR: Expected identifier but found end of file"
+15|  match:
+16|    - files:
+17|        src/sum.test.ts: "import { expect, test } from \"vitest\";\n\ntest(\"sum\", () => {\n  expect(1 + 1).toBe(3);\n});\n"
+18|  no_match:
+19|    - files:
+20|        src/sum.test.ts: "import { expect, test } from \"vitest\";\n\ntest(\"sum\", () => {\n  expect(1 + 1).toBe(2);\n});\n"
+21|  deps:
+22|    - ecosystem: npm
+23|      name: vitest
+24|      version: 3.2.4
+=== packs/typescript/vitest/rules/setup-ratchet.yaml
+1|description: "Vitest's config keeps what makes hidden test problems fail: a changed config may not drop the no-network setup file from test.setupFiles or turn off test.sequence.shuffle (random test order). Fix the test that depends on the network or the order; turning either off is the user's decision: ask them."
+2|scope: {files: ["**/vitest.config.*", "**/vite.config.*"]}
+3|enforce:
+4|  - grep:
+5|      mode: no-decrease
+6|      pattern: "no-network\\.[cm]?[jt]s|shuffle:\\s*true"
+7|tests:
+8|  match:
+9|    - {head: {vitest.config.ts: "import { defineConfig } from \"vitest/config\";\n\nexport default defineConfig({\n  test: {\n    setupFiles: [\"./test/no-network.ts\"],\n    sequence: { shuffle: true },\n  },\n});\n"}, files: {vitest.config.ts: ''}}
+10|  no_match:
+11|    - files:
+12|        vitest.config.example: "import { defineConfig } from \"vitest/config\";\n\nexport default defineConfig({\n  test: {\n    setupFiles: [\"./test/setup.ts\"],\n    sequence: { shuffle: false },\n  },\n});\n"
+13|  deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]
+14|tools: [vitest]
+=== packs/typescript/vitest/tools/vitest.yaml
+1|# Vitest, the project's own (§16). What changed between its releases, for what Forge asks of it
+2|# (typescript/vitest/run: `vitest run`, `vitest run --changed`, `vitest run <files>`):
+3|#
+4|# - 0.8.4 added `--changed` (GitHub release v0.8.4: "add commands to run tests depending on
+5|#   changed files (#1078)"; v0.8.5 "rerun tests on --changed, if test was changed (#1115)").
+6|#   Verified: 0.8.3 rejects it (`CACError: Unknown option \`--changed\``, exit 1), 0.8.4 runs
+7|#   the tests related to the uncommitted change. 0.8.4 is the oldest covered release: older
+8|#   ones cannot do one of Forge's three invocations, and they are early-2022 0.x releases, not
+9|#   worth a range of their own.
+10|# - Nothing Forge invokes changed since: `run`, `run --changed`, `run <files>` behave the same
+11|#   on 0.8.4, 1.6.1, 3.2.7, 4.1.12, 5.0.5 (later `--changed` entries are fixes: v4.0.0 #8270
+12|#   `--changed` for `vitest list`, v5.0.4 #11432 project files and mocks, v5.0.5 #11583 quoted
+13|#   file names).
+14|# - Exit statuses: 0 passed; 1 failed tests; 1 `No test files found, exiting with code 1` when
+15|#   `run` finds no test file (0.8.x: `exiting code with 1`); `run --changed` with nothing
+16|#   changed exits 0 (`No changed files found` on 5.x, `No test files found, exiting with code
+17|#   0` on 1.x-4.x, `exiting code with 0` on 0.8.x).
+18|# - Usage errors are cac's: exit 1 (as failed tests) and an uncaught
+19|#   `CACError: Unknown option \`--x\`` on stderr, every covered release.
+20|
+21|description: Vitest, the project's own
+22|source:
+23|  - project
+24|packages: {npm: vitest}
+25|versions:
+26|  verified: "5.0.5"
+27|  ranges:
+28|    - from: "0.8.4"
+29|      source: "github.com/vitest-dev/vitest/releases/tag/v0.8.4: run tests depending on changed files (#1078)"
+30|      ops:
+31|        "test": [run]
+32|        "test-changed": [run, --changed]
+33|        "test-files": [run]
+34|operations:
+35|  "test": {rest: true}
+36|  "test-changed": {rest: true}
+37|  "test-files": {rest: true}
+38|usage: {exit: [1], pattern: "^CACError: Unknown option "}
+39|errors: {stream: stderr}
+40|diagnostics:
+41|  lines:
+42|    - {pattern: '^\s*FAIL +(\|[^|]*\| )?(?P<path>[^\s]+\.[A-Za-z]+)( |::|$)'}
+=== packs/typescript/vue/nuxt/pack.yaml
+1|description: Nuxt server routes and runtime config.
+2|when:
+3|  dep: {ecosystem: npm, name: nuxt, version: '>=3.0.0'}
+4|norms:
+5|  - text: |
+6|      Nuxt: server routes in `server/api/` and `server/routes/` read input with h3's validated helpers, `readValidatedBody(event, schema.parse)`, `getValidatedQuery(event, schema.parse)`, `getValidatedRouterParams(event, schema.parse)`; `readBody`, `readFormData`, `readMultipartFormData`, `getQuery`, `getRouterParams` and `getRouterParam` under `server/` are used only when passed straight to a schema (`Schema.parse(await readBody(event))`).
+7|  - text: |
+8|      `runtimeConfig.public` is sent to the browser: no key there names a secret, private key, password, credential, token, API or access key, service role, DSN or database URL (unless it says publishable, public, anon or site key); secrets stay at the top level of `runtimeConfig`.
+9|  - text: |
+10|      In `.vue` files, `import.meta.client` / `.server` / `.dev`, never `process.client` / `.server` / `.dev`.
+11|  - text: |
+12|      No module-level `ref()` / `reactive()` in `composables/` or `utils/` (shared by every SSR request): `useState("key", …)` instead.
+=== packs/typescript/vue/nuxt/rules/no-process-flags.yaml
+1|description: "In .vue files, use import.meta.client, .server, .browser and .dev, not process.client, process.server, process.browser or process.dev (deprecated in Nuxt; .ts files get the deprecation from tsc)."
+2|scope: {files: ["**/*.vue"]}
+3|enforce:
+4|  - grep:
+5|      pattern: "(^|[^.a-zA-Z0-9_$])process\\.(client|server|browser|dev)([^a-zA-Z0-9_$]|$)"
+6|tests:
+7|  match: [files: {example.vue: "<script setup lang=\"ts\">\nif (process.client) { window.scrollTo(0, 0); }\n</script>\n"}, files: {example.vue: "<template>\n  <p v-if=\"process.dev\">debug</p>\n</template>\n"}]
+8|  no_match: [files: {example.vue: "<script setup lang=\"ts\">\nif (import.meta.client) { window.scrollTo(0, 0); }\nconst e = process.env.NODE_ENV;\nconst d = process.development;\n</script>\n"}]
+9|  deps: [{ecosystem: npm, name: nuxt, version: 3.0.0}, {ecosystem: npm, name: vue, version: 3.0.0}]
+10|tools: [tsc]
+=== packs/typescript/vue/nuxt/rules/no-public-secret.yaml
+1|description: "runtimeConfig.public is sent to the browser; no key there names a secret, private key, password, credential, token, API key, access key, service role, DSN or database URL (keys that say publishable, public, anon or site are allowed: those values are meant for the browser)."
+2|scope: {language: typescript, files: ["nuxt.config.*"]}
+3|enforce:
+4|  - ast-grep:
+5|      rule:
+6|        kind: pair
+7|        all:
+8|          - has: {field: key, regex: "(?i)(secret|private|passw(or)?d|credential|token|api_?key|access_?key|auth_?key|service_?role|dsn|database_?url)"}
+9|          - not: {has: {field: key, regex: "(?i)(publishable|public|anon|site_?key)"}}
+10|        inside:
+11|          kind: object
+12|          inside:
+13|            kind: pair
+14|            has: {field: key, regex: "^[\"']?public[\"']?$"}
+15|            inside:
+16|              kind: object
+17|              inside: {kind: pair, has: {field: key, regex: "^[\"']?runtimeConfig[\"']?$"}}
+18|tests:
+19|  match:
+20|    - files:
+21|        nuxt.config.ts: "export default defineNuxtConfig({\n  runtimeConfig: {\n    public: { apiBase: \"/api\", stripeSecretKey: \"\" },\n  },\n});\n"
+22|    - files:
+23|        nuxt.config.ts: "export default defineNuxtConfig({\n  runtimeConfig: {\n    public: { openaiApiKey: \"\", githubToken: \"\", sentryDsn: \"\" },\n  },\n});\n"
+24|  no_match:
+25|    - files:
+26|        nuxt.config.ts: "export default defineNuxtConfig({\n  runtimeConfig: {\n    stripeSecretKey: \"\",\n    public: { apiBase: \"/api\", stripePublishableKey: \"\" },\n  },\n});\n"
+27|    - files:
+28|        nuxt.config.ts: "export default defineNuxtConfig({\n  runtimeConfig: {\n    openaiApiKey: \"\",\n    public: { supabaseAnonKey: \"\", recaptchaSiteKey: \"\", mapboxPublicToken: \"\" },\n  },\n});\n"
+29|  deps: [{ecosystem: npm, name: nuxt, version: 3.0.0}, {ecosystem: npm, name: vue, version: 3.0.0}]
+=== packs/typescript/vue/nuxt/rules/no-shared-module-state.yaml
+1|description: "No ref(), reactive(), shallowRef() or shallowReactive() at module level in composables/ or utils/: on the server it is shared by every request (one user's data leaks to another). Use useState('key', ...) or create it inside the composable."
+2|scope: {language: typescript, files: ["composables/**", "app/composables/**", "utils/**", "app/utils/**"]}
+3|enforce:
+4|  - ast-grep:
+5|      rule:
+6|        kind: call_expression
+7|        has: {field: function, regex: "^(ref|reactive|shallowRef|shallowReactive)$"}
+8|        inside:
+9|          kind: variable_declarator
+10|          inside: {kind: lexical_declaration, any: [inside: {kind: program}, inside: {kind: export_statement, inside: {kind: program}}]}
+11|tests:
+12|  match: [files: {composables/example.ts: "import { ref } from \"vue\";\n\nconst user = ref<string | null>(null);\nexport function useUser() {\n  return user;\n}\n"}, files: {composables/example.ts: "export const cart = reactive({ items: [] as string[] });\n"}]
+13|  no_match: [files: {composables/example.ts: "export function useUser() {\n  const user = ref<string | null>(null);\n  return user;\n}\n"}, files: {composables/example.ts: "export const useCart = () => useState(\"cart\", () => [] as string[]);\n"}, files: {composables/example.ts: "export const useFlag = () => {\n  const on = shallowRef(false);\n  return on;\n};\n"}]
+14|  deps: [{ecosystem: npm, name: nuxt, version: 3.0.0}, {ecosystem: npm, name: vue, version: 3.0.0}]
+=== packs/typescript/vue/nuxt/rules/server-validate.yaml
+1|description: "Nuxt server handlers read input with readValidatedBody, getValidatedQuery or getValidatedRouterParams and a schema, or pass the read straight to a schema (Schema.parse(await readBody(event)), safeParse, parseAsync); not readBody, readFormData, readMultipartFormData, getQuery, getRouterParams or getRouterParam whose result is used unvalidated."
+2|scope: {language: typescript, files: ["server/**"]}
+3|enforce:
+4|  - ast-grep:
+5|      rule:
+6|        kind: call_expression
+7|        has: {field: function, regex: "^(readBody|readFormData|readMultipartFormData|getQuery|getRouterParams|getRouterParam)$"}
+8|        not:
+9|          any:
+10|            - inside: {kind: arguments, stopBy: neighbor, inside: {kind: call_expression, stopBy: neighbor, has: {field: function, kind: member_expression, all: [has: {field: property, regex: "^(parse|safeParse|parseAsync|safeParseAsync)$"}, not: {has: {field: object, regex: "^(JSON|Date|Number|URL)$"}}]}}}
+11|            - inside: {kind: await_expression, stopBy: neighbor, inside: {kind: arguments, stopBy: neighbor, inside: {kind: call_expression, stopBy: neighbor, has: {field: function, kind: member_expression, all: [has: {field: property, regex: "^(parse|safeParse|parseAsync|safeParseAsync)$"}, not: {has: {field: object, regex: "^(JSON|Date|Number|URL)$"}}]}}}}
+12|tests:
+13|  match:
+14|    - files:
+15|        server/example.ts: "export default defineEventHandler(async (event) => {\n  const body = await readBody(event);\n  return db.recipe.create({ data: body });\n});\n"
+16|    - files:
+17|        server/example.ts: "export default defineEventHandler((event) => {\n  const { page } = getQuery(event);\n  return listRecipes(Number(page));\n});\n"
+18|    - files:
+19|        server/example.ts: "export default defineEventHandler(async (event) => {\n  const id = getRouterParam(event, \"id\");\n  const f = await readFormData(event);\n  return db.recipe.update({ where: { id }, data: Object.fromEntries(f) });\n});\n"
+20|    - files:
+21|        server/example.ts: "export default defineEventHandler(async (event) => {\n  const at = Date.parse(await readBody(event));\n  return db.recipe.create({ data: { at } });\n});\n"
+22|  no_match:
+23|    - files:
+24|        server/example.ts: "import { z } from \"zod\";\n\nconst Recipe = z.object({ name: z.string().min(1) });\n\nexport default defineEventHandler(async (event) => {\n  const body = await readValidatedBody(event, Recipe.parse);\n  return db.recipe.create({ data: body });\n});\n"
+25|    - files:
+26|        server/example.ts: "export default defineEventHandler(async (event) => {\n  const { page } = await getValidatedQuery(event, z.object({ page: z.coerce.number() }).parse);\n  return listRecipes(page);\n});\n"
+27|    - files:
+28|        server/example.ts: "export default defineEventHandler(async (event) => {\n  const b = Recipe.parse(await readBody(event));\n  return b;\n});\n"
+29|  deps: [{ecosystem: npm, name: nuxt, version: 3.0.0}, {ecosystem: npm, name: vue, version: 3.0.0}]
+=== packs/typescript/vue/pack.yaml
+1|description: Vue 3 single-file components (vue-tsc, v-for keys, v-html).
+2|when:
+3|  dep: {ecosystem: npm, name: vue, version: '>=3.0.0'}
+4|norms:
+5|  - tools: [tsc, vue-tsc]
+6|    text: |
+7|      Vue 3 with `<script setup lang="ts">` single-file components; `vue-tsc` type-checks `.vue` files (tsc does not).
+8|  - text: |
+9|      Templates: an element with `v-for` binds a `:key` that uses its item, no `v-if` with `v-for` on one element, directives have their value.
+10|  - text: |
+11|      Refs are read with `.value` in script code (never as a condition or operand), and `setup()` does not destructure its props (`toRefs(props)` instead).
+12|  - text: |
+13|      `v-html` and `:innerHTML` are not used in `.vue` files: they render unescaped HTML. Render text with `{{ }}`, or sanitise in one dedicated component.
+14|  - text: |
+15|      Vue 2 template syntax is not used (Vue 3 ignores it): `v-model:prop` instead of `.sync`, `v-slot` / `#name` instead of `slot-scope`, no `.native`, key names instead of key codes.
+=== packs/typescript/vue/pinia/pack.yaml
+1|description: Pinia stores in Vue.
+2|when:
+3|  dep: {ecosystem: npm, name: pinia}
+4|norms:
+5|  - text: |
+6|      Pinia: state and getters destructured from a store lose reactivity; destructure `storeToRefs(useStore())` (actions can be destructured from the store itself).
+=== packs/typescript/vue/pinia/rules/store-to-refs.yaml
+1|description: "State and getters destructured from a Pinia store go through storeToRefs(); a plain destructure copies the values and loses reactivity (actions may be destructured directly, so this is advice)."
+2|scope: {language: typescript}
+3|severity: advice
+4|enforce:
+5|  - ast-grep:
+6|      rule:
+7|        kind: variable_declarator
+8|        all:
+9|          - has: {field: name, kind: object_pattern}
+10|          - has: {field: value, kind: call_expression, has: {field: function, pattern: $F}}
+11|    # The called function is a store (the useX that defineStore returns) by its type (§15.1).
+12|      where:
+13|        F: {type: {package: pinia, name: StoreDefinition}}
+14|tests:
+15|  match:
+16|    - files:
+17|        example.ts: "import { defineStore } from \"pinia\";\n\nexport const useCounter = defineStore(\"c\", { state: () => ({ n: 0 }) });\nexport function f() {\n  const { n } = useCounter();\n  return n;\n}\n"
+18|  no_match:
+19|    - files:
+20|        example.ts: "import { defineStore, storeToRefs } from \"pinia\";\n\nexport const useCounter = defineStore(\"c\", { state: () => ({ n: 0 }) });\nexport function f() {\n  const { n } = storeToRefs(useCounter());\n  return n;\n}\n"
+21|    - files:
+22|        example.ts: "function useCounter() {\n  return { n: 1 };\n}\nexport function f() {\n  const { n } = useCounter();\n  return n;\n}\n"
+23|  deps: [{ecosystem: npm, name: pinia, version: "4.1.0"}, {ecosystem: npm, name: vue, version: "3.5.44"}]
+=== packs/typescript/vue/rules/biome.yaml
+1|description: "The Biome checks switched on in vue code report as errors: fix what Biome says."
+2|scope: {"files": ["**/*.vue", "**/*.ts", "**/*.mts", "**/*.cts"]}
+3|enforce:
+4|  # setup() does not destructure its props parameter: the destructured values are read once and lose reactivity (use props.x, toRefs(props) or toRef(props, "x")).
+5|  - tool:
+6|      tool: biome
+7|      codes: [lint/correctness/noVueSetupPropsReactivityLoss, lint/correctness/noVueRefAsOperand, lint/correctness/useVueVForKey, lint/correctness/noVueVIfWithVFor, lint/correctness/useVueValidVBind, lint/correctness/useVueValidVOn, lint/correctness/useVueValidVIf, lint/correctness/useVueValidVElse, lint/correctness/useVueValidVElseIf, lint/correctness/useVueValidVHtml, lint/correctness/useVueValidVText, lint/correctness/useVueValidTemplateRoot, lint/correctness/useVueValidVFor]
+8|      settings:
+9|        html:
+10|          experimentalFullSupportEnabled: true
+11|tests:
+12|  match:
+13|    - files:
+14|        src/List.vue: "<script setup lang=\"ts\">\nconst xs = [1, 2];\n</script>\n\n<template>\n  <ul><li v-for=\"x in xs\">{{ x }}</li></ul>\n</template>\n"
+15|  no_match:
+16|    - files:
+17|        src/List.vue: "<script setup lang=\"ts\">\nconst xs = [1, 2];\n</script>\n\n<template>\n  <ul><li v-for=\"x in xs\" :key=\"x\">{{ x }}</li></ul>\n</template>\n"
+18|  deps: [{ecosystem: npm, name: vue, version: 3.0.0}, {ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}]
+=== packs/typescript/vue/rules/no-v-html.yaml
+1|description: "No v-html or :innerHTML in .vue files; they render unescaped HTML (XSS). Render text with {{ }}, or sanitise in one dedicated component."
+2|scope: {files: ["**/*.vue"]}
+3|enforce:
+4|  - grep:
+5|      pattern: "(^|\\s)(v-html|:innerHTML|v-bind:innerHTML)\\s*="
+6|tests:
+7|  match: [files: {example.vue: "<template>\n  <div v-html=\"recipe.description\" />\n</template>\n"}, files: {example.vue: "<template>\n  <p :innerHTML=\"comment.body\"></p>\n</template>\n"}]
+8|  no_match: [files: {example.vue: "<template>\n  <p>{{ recipe.description }}</p>\n</template>\n"}, files: {example.vue: "<template>\n  <p v-text=\"recipe.description\" />\n</template>\n"}]
+9|  deps: [{ecosystem: npm, name: vue, version: 3.0.0}]
+=== packs/typescript/vue/rules/no-vue2-template-syntax.yaml
+1|description: "No Vue 2 template syntax, which Vue 3 compiles without a word and ignores: the .sync modifier (v-model:prop), slot-scope (v-slot / #name), the .native modifier, numeric key codes (@keyup.enter)."
+2|scope: {files: ["**/*.vue"]}
+3|enforce:
+4|  - grep:
+5|      pattern: "\\s(:|v-bind:)[a-zA-Z-]+\\.sync\\s*=|\\sslot-scope\\s*=|\\s(@|v-on:)[a-zA-Z-]+(\\.[a-z]+)*\\.native([.=\\s]|$)|\\s(@|v-on:)key(up|down|press)\\.[0-9]+"
+6|tests:
+7|  match: [files: {example.vue: "<template>\n  <Dialog :visible.sync=\"open\" />\n</template>\n"}, files: {example.vue: "<template>\n  <List><template slot-scope=\"{ item }\">{{ item }}</template></List>\n</template>\n"}, files: {example.vue: "<template>\n  <Btn @click.native=\"go\" />\n</template>\n"}, files: {example.vue: "<template>\n  <Btn @click.stop.native=\"go\" />\n</template>\n"}, files: {example.vue: "<template>\n  <input @keyup.13=\"send\" />\n</template>\n"}]
+8|  no_match: [files: {example.vue: "<template>\n  <Dialog v-model:visible=\"open\" />\n  <List><template #default=\"{ item }\">{{ item }}</template></List>\n  <Btn @click=\"go\" />\n  <input @keyup.enter=\"send\" />\n  <my-el slot=\"x\" />\n</template>\n"}]
+9|  deps: [{ecosystem: npm, name: vue, version: 3.0.0}]
+=== packs/typescript/vue/rules/typecheck.yaml
+1|description: The project passes vue-tsc, which type-checks .vue files (vue-tsc --build for a tsconfig with references). Skipped until nuxt prepare has written .nuxt/ in a Nuxt project.
+2|scope: {files: ["**/*.vue", "**/*.ts", "**/*.tsx", "**/*.mts"]}
+3|enforce:
+4|  - run:
+5|      phase: typecheck
+6|      whole:
+7|        shell: |
+8|          if grep -q '\.nuxt/' tsconfig.json 2>/dev/null && [ ! -d .nuxt ]; then echo 'no .nuxt/ (run nuxt prepare)'; exit 77; fi
+9|          if grep -q '"references"' tsconfig.json 2>/dev/null; then {op:vue-tsc/typecheck-build}; else {op:vue-tsc/typecheck}; fi
+10|          s=$?; if [ $s -eq 2 ]; then exit 1; fi; exit $s
+11|tests:
+12|  match:
+13|    - head: {tsconfig.json: "{\"compilerOptions\": {\"strict\": true, \"noEmit\": true, \"module\": \"esnext\", \"moduleResolution\": \"bundler\", \"target\": \"esnext\"}, \"include\": [\"src/**/*.ts\", \"src/**/*.vue\"]}\n", src/Counter.vue: "<script setup lang=\"ts\">\nconst count: number = 1;\n</script>\n\n<template>\n  <p>{{ count }}</p>\n</template>\n"}
+14|      files: {src/Counter.vue: "<script setup lang=\"ts\">\nconst count: number = \"one\";\n</script>\n\n<template>\n  <p>{{ count }}</p>\n</template>\n"}
+15|  no_match:
+16|    - head: {tsconfig.json: "{\"compilerOptions\": {\"strict\": true, \"noEmit\": true, \"module\": \"esnext\", \"moduleResolution\": \"bundler\", \"target\": \"esnext\"}, \"include\": [\"src/**/*.ts\", \"src/**/*.vue\"]}\n", src/Counter.vue: "<script setup lang=\"ts\">\nconst count: number = 1;\n</script>\n\n<template>\n  <p>{{ count }}</p>\n</template>\n"}
+17|      files: {src/Counter.vue: "<script setup lang=\"ts\">\nconst count: number = 2;\n</script>\n\n<template>\n  <p>{{ count }}</p>\n</template>\n"}
+18|  deps: [{ecosystem: npm, name: vue, version: 3.5.47}, {ecosystem: npm, name: typescript, version: 5.9.3}, {ecosystem: npm, name: vue-tsc, version: 3.3.13}]
+19|tools: [vue-tsc]
+=== packs/typescript/vue/tools/vue-tsc.yaml
+1|# vue-tsc, the project's own (§16): tsc's command line run with Vue's language plugin on the
+2|# project's JavaScript TypeScript (peer `typescript: "*"` up to 2.x, `>=5.0.0` in 3.3).
+3|# What Forge asks of it (`--noEmit`, `--build`) is tsc's own command line, unchanged across the
+4|# covered releases:
+5|#
+6|# - 1.0.0 is the oldest covered: the first stable release (language-tools
+7|#   changelogs/CHANGELOG-v1.md, 1.0.0), Vue 3's type checker since; 0.x was the "Volar"
+8|#   preview. 1.0.0 already passes `--noEmit` and `--build` to tsc (verified on 1.0.0 with
+9|#   TypeScript 4.8.4). 2.0.0 is a broken npm release (its `index.js` is missing:
+10|#   `Cannot find module '../index.js'`); 2.0.1 runs.
+11|# - 3.0.0 (CHANGELOG.md, 3.0.0) and later: same command line (verified 3.0.0, 3.3.13).
+12|# - vue-tsc runs on TypeScript's JavaScript API: with TypeScript 7 (native, no `lib/tsc`) it
+13|#   crashes (`ERR_PACKAGE_PATH_NOT_EXPORTED: Package subpath './lib/tsc'`, vue-tsc 3.3.13);
+14|#   with TypeScript 6.0.3 it runs.
+15|# - Usage errors are tsc's: exit 1 and `error TS5023: Unknown compiler option`, or under
+16|#   `--build` `error TS5072: Unknown build option`, on stdout.
+17|#
+18|# VERSION: `vue-tsc --version` prints TypeScript's version (`Version 5.9.3`), not vue-tsc's;
+19|# no argument prints vue-tsc's own. The engine has to read it from the package
+20|# (node_modules/vue-tsc/package.json "version"): see vue-tsc.md.
+21|
+22|description: vue-tsc, the project's own
+23|source:
+24|  - project
+25|packages: {npm: "vue-tsc"}
+26|versions:
+27|  verified: "3.3.13"
+28|  ranges:
+29|    - from: "1.0.0"
+30|      source: "vuejs/language-tools changelogs/CHANGELOG-v1.md 1.0.0 (first stable); CHANGELOG.md 3.0.0: unchanged tsc command line"
+31|      ops:
+32|        "typecheck": [--noEmit]
+33|        "typecheck-build": [--build]
+34|operations:
+35|  "typecheck": {rest: true}
+36|  "typecheck-build": {rest: true}
+37|usage: {exit: [1], pattern: "^error TS(5023|5025|5072|5073|6044|6046): "}
+38|errors: {stream: stdout, lines: 'error TS[0-9]+'}
+39|diagnostics:
+40|  lines:
+41|    - {pattern: '^(?P<path>[^\s:(]+)\((?P<line>[0-9]+),(?P<column>[0-9]+)\)'}
+=== packs/typescript/vue/vue-cli/pack.yaml
+1|description: Vue CLI, in maintenance mode (the move to a Vite project scaffolded by create-vue).
+2|when:
+3|  dep: {ecosystem: npm, name: ['@vue/cli-service', '@vue/cli']}
+4|migrations:
+5|  - name: vite-from-vue-cli
+6|    from: Vue CLI (@vue/cli-service, webpack)
+7|    to: Vite (create-vue)
+8|    when:
+9|      dep: {ecosystem: npm, name: ['@vue/cli-service', '@vue/cli']}
+10|    guide: |
+11|      Vue CLI is in maintenance mode; Vue's tooling guide recommends starting Vite-powered projects with `create-vue`
+12|      (`npm create vue@latest`). Scaffold a reference project with it, carry the app over to its Vite setup, and remove
+13|      `@vue/cli-service` and the `@vue/cli-plugin-*` packages once the Vite build and the tests pass.
+14|    sources:
+15|      - "https://github.com/vuejs/vue-cli#readme"
+16|      - "https://vuejs.org/guide/scaling-up/tooling.html"
+=== packs/typescript/vue/vuex/pack.yaml
+1|description: Vuex, replaced by Pinia as Vue's official store (the move).
+2|when:
+3|  dep: {ecosystem: npm, name: vuex}
+4|migrations:
+5|  - name: pinia-from-vuex
+6|    from: Vuex 3 or 4
+7|    to: Pinia
+8|    when:
+9|      dep: {ecosystem: npm, name: vuex}
+10|    guide: |
+11|      Pinia is now Vue's official state management library. Vuex 3 and 4 are maintained but unlikely to gain features.
+12|      Both can be installed together, so the move can go one module at a time.
+13|      - Install Pinia (latest needs Vue 3.5; on Vue 2.7 use pinia 3.0, whose peer range still includes `vue ^2.7.0`).
+14|      - Each Vuex module becomes a store; its namespace becomes the store id (camelCase helps `mapStores()`). Nested
+15|        modules become their own stores and import each other.
+16|      - `state` becomes a function; getters that only return state go away; other getters use `this`. Replace
+17|        `rootState`/`rootGetters` with an import of the other store.
+18|      - Actions drop the `context` argument and use `this`. Mutations go away: turn them into actions or assign on the
+19|        store. A reset mutation becomes `$reset()` (option stores only).
+20|      - Components: `useStore()` from vuex becomes the store's own `useXStore()`. Outside components, call it inside
+21|        the function (e.g. inside a router guard), never at module top level.
+22|    sources:
+23|      - "https://vuex.vuejs.org/"
+24|      - "https://pinia.vuejs.org/cookbook/migration-vuex.html"
+=== packs/typescript/xmldom/pack.yaml
+1|description: xmldom, no longer published under that name and with unfixed advisories (the move to @xmldom/xmldom).
+2|when:
+3|  dep: {ecosystem: npm, name: xmldom}
+4|migrations:
+5|  - name: xmldom-scoped
+6|    from: xmldom (0.6.0 or older)
+7|    to: "@xmldom/xmldom"
+8|    when:
+9|      dep: {ecosystem: npm, name: xmldom}
+10|    guide: |
+11|      Since 0.7.0 the project publishes only as `@xmldom/xmldom`; its maintainers can no longer publish `xmldom`.
+12|      xmldom 0.6.0 and older carry 16 advisories with no fixed `xmldom` release (GHSA-crh6-fp67-6883, critical:
+13|      multiple root nodes accepted; plus 2026 injection and DoS advisories). They are fixed only in @xmldom/xmldom
+14|      0.8.15 / 0.9.12.
+15|      - Replace `xmldom` with `@xmldom/xmldom` and change `require('xmldom')` / `from 'xmldom'` to the new name.
+16|      - Read the CHANGELOG's BREAKING CHANGE entries for each minor you cross: 0.7.0 (namespaces, features),
+17|        0.8.0 (line-break normalization), 0.9.0 (non-well-formed documents are a fatalError, `parseFromString` can
+18|        return `undefined`, HTML rules need the `text/html` mimeType).
+19|      - Parse untrusted XML only on a fixed release, and run the tests that parse real documents.
+20|    sources:
+21|      - "https://github.com/xmldom/xmldom#readme"
+22|      - "https://github.com/xmldom/xmldom/blob/master/CHANGELOG.md"
+23|      - "https://osv.dev/vulnerability/GHSA-crh6-fp67-6883"
+=== packs/typescript/xmldom/rules/no-xmldom-import.yaml
+1|description: "No new import of xmldom: 0.6.0 and older have 16 advisories with no fixed xmldom release (GHSA-crh6-fp67-6883 and others); the project publishes as @xmldom/xmldom. `claude-forge use migrate-xmldom-scoped` has the steps."
+2|# api.osv.dev query npm/xmldom@0.6.0: 16 advisories, every one last_affected 0.6.0 for xmldom, fixed only in @xmldom/xmldom
+3|scope: {language: typescript}
+4|enforce:
+5|  - ast-grep:
+6|      rule:
+7|        any:
+8|          - {kind: import_statement, has: {field: source, regex: "^[\"']xmldom(/.*)?[\"']$"}}
+9|          - kind: call_expression
+10|            all:
+11|              - has: {field: function, regex: "^(require|import)$"}
+12|              - has: {field: arguments, has: {kind: string, regex: "^[\"']xmldom(/.*)?[\"']$"}}
+13|tests:
+14|  match:
+15|    - files:
+16|        example.ts: "import { DOMParser } from \"xmldom\";\n\nexport const doc = new DOMParser().parseFromString(\"<a/>\", \"text/xml\");\n"
+17|    - files:
+18|        example.ts: "const { DOMParser } = require(\"xmldom\");\n\nexport { DOMParser };\n"
+19|  no_match:
+20|    - files:
+21|        example.ts: "import { DOMParser } from \"@xmldom/xmldom\";\n\nexport const doc = new DOMParser().parseFromString(\"<a/>\", \"text/xml\");\n"
+22|  deps: [{ecosystem: npm, name: xmldom, version: 0.6.0}]
+=== packs/typescript/yarn/commands/yarn.yaml
+1|local: ["file:", "link:"]
+2|options:
+3|  dir: [--cwd]
+4|      # yarn alone installs (alone): from the lock as it is with one of these
+5|  locked: [--immutable, --frozen-lockfile]
+6|managed_by: js.pm
+7|manager:
+8|  fact: js.pm
+9|  reason: "This project's packages are managed with yarn: `yarn install` (`yarn add <pkg>` to add one); installing with {other} would write another lock file."
+10|  detail: "`{command}` installs with {other}"
+11|subcommands:
+12|  - sub: [add]
+13|    does: add
+14|    options:
+15|      value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts, --install-strategy]
+16|      elsewhere: [-g, --global]
+17|  - sub: [install, i]
+18|    does: sync
+19|    options:
+20|      value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts, --install-strategy]
+21|      elsewhere: [-g, --global]
+22|      locked: [--immutable, --frozen-lockfile]
+23|  - sub: [up, upgrade, remove]
+24|    does: change
+25|    options:
+26|      value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts, --install-strategy]
+27|      elsewhere: [-g, --global]
+28|  - sub: ["global add"]
+29|    does: add
+30|    options:
+31|      value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts, --install-strategy]
+32|      elsewhere: [-g, --global]
+33|    elsewhere: true
+34|  - sub: [exec]
+35|    does: run
+36|    options:
+37|      value: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
+38|      package: [-p, --package, -c, --call]
+39|  - sub: [dlx]
+40|    does: exec
+41|    options:
+42|      value: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
+43|      package: [-p, --package, -c, --call]
+44|    exec: {always: true}
+45|  - sub: [create]
+46|    does: create
+47|    options:
+48|      value: [-w, --workspace, --scope, --init-module]
+49|    exec: {always: true, initializer: {name: "create-{name}", scope: "@{scope}/create", scoped: "@{scope}/create-{name}"}}
+50|  - sub: [run, run-script]
+51|    does: run
+52|  - sub: [rm, uninstall, un, update, test, t, start, init, list, ls, why, outdated, audit, publish, pack, link, unlink, store, config, set, get, info, view, import, rebuild, prune, patch, patch-commit, deploy, fetch, env, setup, workspaces, workspace, cache, dedupe, licenses, bin, root, server, approve-builds, self-update, node, help, version, versions, login, logout, owner, tag, team, npm, constraints, plugin, explain, search, stage, unplug, recursive]
+53|bins: true
+54|alone: {does: sync, options: [--immutable, --frozen-lockfile]}
+=== packs/typescript/yarn/data/locks.yaml
+1|# What forge_lock <tool> (and forge_lock alone) read of this package manager (§6.4, §10.5): its lock files
+2|# (in the order it reads them), the one it creates, the manifest the lock derives from, and the
+3|# command that writes it, said to the agent; for forge_lock alone (typescript/lockfile-updated), the rank its lock is
+4|# looked for in, the install that updates it and the rule that keeps it in sync itself; how it
+5|# runs a package's command (`exec`, which texts name as `{locks[js.pm].exec}`). A
+6|# project's .forge/builtins/lock.yaml replaces a key.
+7|yarn:
+8|  files: [yarn.lock]
+9|  default: yarn.lock
+10|  manifest: package.json
+11|  command: yarn install --mode=update-lockfile
+12|  rank: 3
+13|  install: yarn install
+14|  exec: yarn
+15|  kept_by: typescript/yarn/lock-sync
+=== packs/typescript/yarn/ecosystem.yaml
+1|signals:
+2|  js.pm:
+3|    - {rank: 22, value: yarn, when: {files: [yarn.lock]}}
+4|    - {rank: 32, value: yarn, when: {files: {globs: [yarn.lock], in: [project]}}}
+5|    - {rank: 41, value: yarn, when: {files: [.yarnrc.yml]}}
+6|    - {rank: 51, value: yarn, when: {files: {globs: [.yarnrc.yml], in: [project]}}}
+7|  js.yarn:
+8|    - rank: 10
+9|      value: berry
+10|      when:
+11|        any:
+12|          - files: {globs: [.yarnrc.yml], in: [unit, project]}
+13|          - dep: {source: package-manager, name: yarn, version: ">=2", in: [unit, project]}
+14|        facts: {js.pm: yarn}
+15|    - {rank: 20, value: classic, when: {facts: {js.pm: yarn}}}
+16|locks:
+17|  - {rank: 30, ecosystem: npm, lock: yarn.lock, reader: yarn-lock}
+18|environments:
+19|  # Yarn 2 and later link with Plug'n'Play unless .yarnrc.yml says otherwise: no node_modules/.bin
+20|  # ("the PnP installs don't generate [it] at all", yarnpkg.com/migration/pnp); the project's
+21|  # tools run through Yarn, from the workspace that declares them (yarnpkg.com/cli/run)
+22|  - ecosystem: npm
+23|    manager: yarn
+24|    when:
+25|      all:
+26|        - facts: {js.yarn: berry}
+27|        - not: {key: {file: .yarnrc.yml, at: nodeLinker, equals: node-modules}}
+28|        - not: {key: {file: .yarnrc.yml, at: nodeLinker, equals: pnpm}}
+29|    launch: [yarn, run, "{tool}"]
+=== packs/typescript/yarn/pack.yaml
+1|description: Yarn is the package manager (Berry, 2 and later, gets the checks; Yarn 1 is pointed to Berry).
+2|when:
+3|  # any Yarn: Yarn 1 (classic) gets the norm and the move to Berry
+4|  facts: {js.pm: yarn}
+5|norms:
+6|  - text: |
+7|      Yarn (Berry) is the package manager: `yarn add`, `yarn install`; npm, pnpm and bun installs ask.
+8|    when:
+9|      facts: {js.yarn: berry}
+10|  - text: |
+11|      Yarn 1 (classic) is the package manager: `yarn add`, `yarn install`; npm, pnpm and bun installs ask.
+12|    when:
+13|      facts: {js.yarn: classic}
+14|migrations:
+15|  - name: yarn-berry
+16|    from: Yarn 1 (classic)
+17|    to: Yarn Berry (Yarn 4)
+18|    when:
+19|      facts: {js.yarn: classic}
+20|    guide: |
+21|      Yarn 1 only gets security fixes. With Node 18+, once for the whole project: `corepack enable`,
+22|      `yarn set version berry`, convert `.npmrc`/`.yarnrc` into `.yarnrc.yml`, then `yarn install` (migrates the lock).
+23|      - `.yarnrc.yml` is the only config read (not `.npmrc`): registry `npmRegistryServer`, token `npmAuthToken`;
+24|        `nodeLinker: node-modules` keeps a node_modules install (Plug'n'Play is the default).
+25|      - CI: `--frozen-lockfile` is `--immutable`.
+26|      - Custom `pre*`/`post*` scripts no longer run: call them (`"start": "yarn prestart && …"`).
+27|      - `yarn global` is gone (use `yarn dlx`); `nohoist` becomes `nmHoistingLimits` in `.yarnrc.yml`; drop `bundleDependencies`.
+28|    sources:
+29|      - "https://yarnpkg.com/migration/guide"
+30|      - "https://github.com/yarnpkg/yarn"
+=== packs/typescript/yarn/rules/lock-sync.yaml
+1|description: "yarn.lock matches the package.json files; a stale lock is updated with yarn install --mode=update-lockfile, Yarn 3 and later (checked with yarn install --immutable --mode=skip-build, Yarn 2.4 and later; it fails instead of changing the lock file)."
+2|# a workspace member's lock is its project root's (03.23): judged there, with the members' manifests
+3|when:
+4|  facts: {js.yarn: berry}
+5|  not: {unit: member}
+6|enforce:
+7|  # Forge keeps the lock in sync (forge_lock relocks a stale one; §10.5), after the lint
+8|  # stage's new-dependency checks
+9|  - run:
+10|      phase: codegen
+11|      whole: {function: lock-sync, with: {tool: yarn}}
+12|      when_changed: ["**/package.json", "yarn.lock", ".yarnrc.yml"]
+13|tests:
+14|  # a stale lock needs the package manager: crates/forge-cli/tests/check.rs::the_js_lock_is_kept_in_sync
+15|  no_match:
+16|    - head:
+17|        package.json: "{\"name\": \"shop\", \"private\": true}\n"
+18|        .yarnrc.yml: "nodeLinker: node-modules\n"
+19|        yarn.lock: "# This file is generated by running \"yarn install\" inside your project.\n# Manual changes might be lost - proceed with caution!\n\n__metadata:\n  version: 8\n  cacheKey: 10c0\n\n\"shop@workspace:.\":\n  version: 0.0.0-use.local\n  resolution: \"shop@workspace:.\"\n  languageName: unknown\n  linkType: soft\n"
+20|      files:
+21|        src/index.ts: "export const x = 1;\n"
+22|    # a lock the project never had is setup (forge apply), not the change's
+23|    - head:
+24|        package.json: "{\"name\": \"shop\", \"private\": true}\n"
+25|        .yarnrc.yml: "nodeLinker: node-modules\n"
+26|      files:
+27|        package.json: "{\"name\": \"shop\", \"private\": true, \"dependencies\": {\"zod\": \"4.1.12\"}}\n"
+28|    - head:
+29|        package.json: "{\"name\": \"shop\", \"private\": true}\n"
+30|        yarn.lock: "# This file is generated by running \"yarn install\" inside your project.\n# Manual changes might be lost - proceed with caution!\n\n__metadata:\n  version: 8\n  cacheKey: 10c0\n\n\"shop@workspace:.\":\n  version: 0.0.0-use.local\n  resolution: \"shop@workspace:.\"\n  languageName: unknown\n  linkType: soft\n"
+31|        .yarnrc.yml: "nodeLinker: node-modules\n"
+32|      files:
+33|        src/index.ts: "export const x = 1;\n"
+34|  match:
+35|    - head:
+36|        package.json: "{\"name\": \"shop\", \"private\": true}\n"
+37|        yarn.lock: "# This file is generated by running \"yarn install\" inside your project.\n# Manual changes might be lost - proceed with caution!\n\n__metadata:\n  version: 8\n  cacheKey: 10c0\n\n\"shop@workspace:.\":\n  version: 0.0.0-use.local\n  resolution: \"shop@workspace:.\"\n  languageName: unknown\n  linkType: soft\n"
+38|        .yarnrc.yml: "nodeLinker: node-modules\n"
+39|      files:
+40|        package.json: "{\"name\": \"shop\", \"private\": true, \"dependencies\": {\"zod\": \"4.1.12\"}}\n"
+=== packs/typescript/yarn/rules/release-age.yaml
+1|description: "Yarn installs only versions published at least 3 days ago (.yarnrc.yml npmMinimalAgeGate, in minutes, 4320 or more, or a duration such as 3d from Yarn 4.11; read by Yarn 4.10 and later, so a packageManager pin below it is reported too); a compromised release is caught before it lands. Packages that must update sooner go in npmPreapprovedPackages. A change is held only to the settings it made missing or weak."
+2|when:
+3|  facts: {js.yarn: berry}
+4|enforce:
+5|  - keys:
+6|      files: [file: .yarnrc.yml]
+7|      assert:
+8|      # a duration such as 7d from Yarn 4.11
+9|        - {key: npmMinimalAgeGate, op: at-least, at_least: cooldown, unit: minutes, durations: true, says: "{key} is {value}; set {key}: {want} (minutes, {duration}) or more so a freshly published (possibly compromised) version is not installed. Packages you must update sooner go in npmPreapprovedPackages."}
+10|        - file: package.json
+11|          key: ["devEngines.packageManager[name=yarn].version", packageManager]
+12|          op: version-at-least
+13|          version: "4.10.0"
+14|          pattern: '^(?:yarn@)?([^a-z+][^+]*)'
+15|          says: "yarn is required as {pins}; require yarn >= 4.10 (packageManager \"yarn@4.10.0\" or later): older Yarn does not read npmMinimalAgeGate."
+16|tests:
+17|  match:
+18|    - files: {.yarnrc.yml: "nodeLinker: node-modules\n"}
+19|    - files: {.yarnrc.yml: "npmMinimalAgeGate: 1d\n"}
+20|    - files: {.yarnrc.yml: "npmMinimalAgeGate: 7d\n", package.json: "{\"name\": \"shop\", \"packageManager\": \"yarn@4.9.4\"}\n"}
+21|    - head: {.yarnrc.yml: "npmMinimalAgeGate: 4320\n"}
+22|      files: {.yarnrc.yml: "nodeLinker: node-modules\n"}
+23|  no_match:
+24|    - files: {.yarnrc.yml: "nodeLinker: node-modules\nnpmMinimalAgeGate: 3d\n", package.json: "{\"name\": \"shop\", \"packageManager\": \"yarn@4.12.0\"}\n"}
+25|    - files: {.yarnrc.yml: "npmMinimalAgeGate: 4320\nnpmPreapprovedPackages:\n  - '@acme/*'\n"}
+26|    # already missing before the change: the project's setup, not the change's
+27|    - head: {.yarnrc.yml: "nodeLinker: node-modules\n"}
+28|      files: {.yarnrc.yml: "nodeLinker: node-modules\nenableTelemetry: false\n"}
+=== packs/typescript/yarn/rules/scripts-ratchet.yaml
+1|description: "Install scripts stay a decision of the user: .yarnrc.yml enableScripts is not turned on (Yarn 4 defaults it to false), and no package.json dependenciesMeta entry gains built: true."
+2|hint: Restore it, or ask the user to accept this change.
+3|when:
+4|  facts: {js.yarn: berry}
+5|enforce:
+6|  - keys:
+7|      files: [file: .yarnrc.yml]
+8|      absent: empty
+9|      assert:
+10|        - {key: enableScripts, op: stays-off, value: true, says: "enableScripts: true runs every dependency's install scripts; the user approves it, not Claude"}
+11|  - keys:
+12|      files: [file: "**/package.json"]
+13|      absent: empty
+14|      assert:
+15|        - {key: "dependenciesMeta.*.built", op: stays-off, value: true, says: "dependenciesMeta lets {1} build (built: true runs its install scripts); the user approves it, not Claude"}
+16|tests:
+17|  match:
+18|    - head: {.yarnrc.yml: "nodeLinker: node-modules\n"}
+19|      files: {.yarnrc.yml: "nodeLinker: node-modules\nenableScripts: true\n"}
+20|    - head: {.yarnrc.yml: "nodeLinker: node-modules\n", package.json: "{\n  \"name\": \"shop\"\n}\n"}
+21|      files: {package.json: "{\n  \"name\": \"shop\",\n  \"dependenciesMeta\": {\n    \"sharp\": {\"built\": true}\n  }\n}\n"}
+22|  no_match:
+23|    - head: {.yarnrc.yml: "enableScripts: true\n"}
+24|      files: {.yarnrc.yml: "enableScripts: false\n"}
+25|    - head: {.yarnrc.yml: "nodeLinker: node-modules\n", package.json: "{\n  \"name\": \"shop\"\n}\n"}
+26|      files: {package.json: "{\n  \"name\": \"shop\",\n  \"dependenciesMeta\": {\n    \"fsevents\": {\"optional\": true},\n    \"core-js\": {\"built\": false}\n  }\n}\n"}
+=== packs/typescript/yarn/setups/environment/setup.yaml
+1|# The project's environment, made from its lock by yarn's sync (which never changes the lock) where this
+2|# machine has none: the type checks run only in it (python/typecheck, typescript/typecheck), and the project's
+3|# own tools come from it. A workspace has one lock, at its root. Without a lock nothing is proposed: forge status
+4|# says no environment was found and which rules do not run. Yarn 1 (classic) is no release yarn's tool file
+5|# drives: nothing is proposed there (its move to Berry is).
+6|title: yarn environment
+7|order: 5
+8|when:
+9|  facts: {js.yarn: berry}
+10|  files: {globs: [yarn.lock], in: [unit, project]}
+11|  not: {environment: npm}
+12|actions:
+13|  - operation: {tool: yarn, op: sync}
+14|    what: create the project's environment from its lock
+15|    why: the type checks and the project's own tools run in it
+16|    failed: install the project's dependencies from its lock with yarn yourself
+=== packs/typescript/yarn/setups/setup/setup.yaml
+1|# Yarn's cooldown (typescript/yarn/release-age: .yarnrc.yml's npmMinimalAgeGate, in minutes),
+2|# only where package.json pins Yarn 4.10 or later: an older Yarn rejects a setting it does not
+3|# know. A yarn.lock where there is none (typescript/yarn/lock-sync).
+4|title: yarn
+5|order: 20
+6|actions:
+7|  - when:
+8|      rules: [typescript/yarn/release-age]
+9|      dep: {source: package-manager, name: yarn, version: ">=4.10.0"}
+10|    yaml: {file: .yarnrc.yml, key: npmMinimalAgeGate, value: 10080}
+11|    what: add yarn's cooldown to {files}
+12|    why: yarn then installs only versions published at least 7 days ago
+13|  - when:
+14|      rules: [typescript/yarn/lock-sync]
+15|      files: [package.json]
+16|      not:
+17|        files: [yarn.lock]
+18|    operation: {tool: yarn, op: lock}
+19|    what: create yarn.lock with `yarn install --mode=update-lockfile`
+20|    failed: run it yourself once package.json resolves
+=== packs/typescript/yarn/tools/yarn.yaml
+1|# Yarn (Berry, 2 and later), the project's package manager, found on PATH (§16). Yarn 1 is
+2|# another tool: forge_has_tool treats it as absent, so no range
+3|# covers 0.x/1.x. Forge asks two things of it, for `typescript/yarn/lock-sync`: is yarn.lock in
+4|# sync with the package.json files (`lock-check`), and bring it in sync (`lock`), without running
+5|# the packages' build scripts; and `sync`: make the install what yarn.lock says, never changing
+6|# the lock. The
+7|# scripts-ratchet check reads files (a keys target) and never runs Yarn. What changed between
+8|# releases, for that (yarnpkg/berry CHANGELOG.md):
+9|#
+10|# - 2.0.0: `--immutable` (the new name of `--frozen-lockfile`) fails when the install would
+11|#   change the lock file ("will now properly report when the lockfile would be changed because
+12|#   of entry removals"). But there is no way to skip build scripts: `install --immutable` alone
+13|#   runs every dependency's postinstall, so 2.0.0 to 2.3.x cannot lock-check (2.3.3:
+14|#   `Unknown Syntax Error: Unsupported option name ("--skip-builds").`).
+15|# - 2.4.0 added `--skip-builds` ("A new `--skip-builds` option on `yarn install` will let you
+16|#   skip the build scripts without impacting the generated Yarn artifacts").
+17|# - 3.0.0 renamed it ("The `--skip-builds` flag from `yarn install` got renamed into
+18|#   `--mode=skip-build`"): 2.4.x rejects `--mode=skip-build` (`Invalid option name`), 3.0.0
+19|#   rejects `--skip-builds` (`Unsupported option name`).
+20|# - `lock`: `install --mode=update-lockfile` (3.0.0: "skip the link step altogether, and only
+21|#   fetch packages that are missing from the lockfile") writes yarn.lock and links nothing, so no
+22|#   build script runs. Verified with @yarnpkg/cli-dist 3.0.0 and 4.12.0 (an added dependency
+23|#   lands in the lock, no node_modules, no postinstall); 2.4.2 rejects it (prints the usage).
+24|# - `sync`: `install --immutable` on every covered release (2.0.0, above; `yarn install --help`:
+25|#   "Yarn will abort with an error exit code if the lockfile was to be modified"). It is a real
+26|#   install: build scripts run. Yarn 1's equivalent, `install --frozen-lockfile`, is not here: no
+27|#   range covers Yarn 1 (see the top).
+28|# - Nothing since changes the invocation (4.0.0, 4.18.1 verified).
+29|#
+30|# Usage error: exit 1 and clipanion's `Unknown Syntax Error: …` (unknown option, which 3.x/4.x
+31|# report as `Command not found; did you mean one of:`) or `Usage Error: …` (bad value: `Invalid
+32|# value for --mode`). Yarn colours these even when piped (`ESC[31mESC[1mUnknown Syntax
+33|# ErrorESC[22mESC[39m:`), so the pattern is not anchored and stops before the colon.
+34|
+35|description: Yarn, the project's package manager, from PATH, else Forge's pin
+36|label: "yarn 2 or later"
+37|source:
+38|  - path
+39|  - pinned
+40|provision:
+41|  # on the agent's PATH only where the project uses it itself (06.101): the project's package manager
+42|  expose:
+43|    when: {facts: {js.pm: yarn}}
+44|  version: 4.18.1
+45|  package:
+46|    from: npm
+47|    name: '@yarnpkg/cli-dist'
+48|    binary: yarn
+49|version: {uncovered: absent}
+50|versions:
+51|  verified: "4.18.1"
+52|  ranges:
+53|    - from: "2.0.0"
+54|      to: "2.4.0"
+55|      source: "yarnpkg/berry CHANGELOG.md 2.4.0 (--skip-builds is new: before, an immutable install runs build scripts)"
+56|      ops:
+57|        "lock":
+58|        "lock-check":
+59|        "sync": [install, --immutable]
+60|    - from: "2.4.0"
+61|      to: "3.0.0"
+62|      source: "yarnpkg/berry CHANGELOG.md 2.4.0 (new --skip-builds option on yarn install)"
+63|      ops:
+64|        "lock":
+65|        "lock-check": [install, --immutable, --skip-builds]
+66|        "sync": [install, --immutable]
+67|    - from: "3.0.0"
+68|      source: "yarnpkg/berry CHANGELOG.md 3.0.0 (--skip-builds renamed into --mode=skip-build; --mode=update-lockfile); @yarnpkg/cli-dist 3.0.0 and 4.12.0 binaries"
+69|      ops:
+70|        "lock": [install, --mode=update-lockfile]
+71|        "lock-check": [install, --immutable, --mode=skip-build]
+72|        "sync": [install, --immutable]
+73|operations:
+74|  "lock": {rest: true}
+75|  "lock-check": {rest: true}
+76|  "sync": {rest: true}
+77|usage: {exit: [1], pattern: "(Unknown Syntax Error|Usage Error)"}
+78|errors: {stream: stdout, lines: '(Usage Error|YN[0-9]{4}.*Error|Internal Error)'}
+=== packs/typescript/zod/pack.yaml
+1|description: Zod validation at boundaries.
+2|when:
+3|  dep: {ecosystem: npm, name: zod}
+4|norms:
+5|  - text: |
+6|      Zod validates untrusted input at boundaries; types derive from schemas with `z.infer<typeof Schema>`.
+7|  - text: |
+8|      Zod 4: string formats are top-level (`z.email()`, `z.uuid()`, `z.url()`, `z.iso.datetime()`), not `z.string().email()` and the like.
+9|    when:
+10|      dep: {ecosystem: npm, name: zod, version: '>=4.0.0'}
+11|  - text: |
+12|      Zod 4: custom messages use the single `error` parameter (not `message`, `required_error`, `invalid_type_error` or `errorMap`).
+13|    when:
+14|      dep: {ecosystem: npm, name: zod, version: '>=4.0.0'}
+15|  - text: |
+16|      Zod 4: object strictness is `z.strictObject()` and `z.looseObject()`; errors are read with `error.issues`, `z.treeifyError()`, `z.flattenError()`.
+17|    when:
+18|      dep: {ecosystem: npm, name: zod, version: '>=4.0.0'}
+=== packs/typescript/zod/rules/error-param.yaml
+1|description: Zod 4 custom messages use the single error parameter ({ error }), not message, required_error, invalid_type_error or errorMap.
+2|scope: {language: typescript}
+3|enforce:
+4|  - ast-grep:
+5|      rule:
+6|        kind: pair
+7|        has: {field: key, regex: "^[\"']?(message|required_error|invalid_type_error|errorMap)[\"']?$"}
+8|        inside:
+9|          kind: object
+10|          inside:
+11|            kind: arguments
+12|            inside:
+13|              kind: call_expression
+14|              has: {field: function, regex: "^z\\."}
+15|when:
+16|  dep: {ecosystem: npm, name: zod, version: '>=4.0.0'}
+17|tests:
+18|  match: [files: {example.ts: "const S = z.string().min(5, { message: \"too short\" });"}, files: {example.ts: "const E = z.email({ message: \"bad email\" });"}, files: {example.ts: "const N = z.number({ required_error: \"required\" });"}]
+19|  no_match: [files: {example.ts: "const S = z.string().min(5, { error: \"too short\" });"}, files: {example.ts: "const S = z.string().min(5, \"too short\");"}, files: {example.ts: "toast({ message: \"saved\" });"}, files: {example.ts: "form.setError(\"email\", { message: \"taken\" });"}]
+20|  deps: [{ecosystem: npm, name: zod, version: 4.0.0}]
+=== packs/typescript/zod/rules/function-input-output.yaml
+1|description: "Zod 4 function schemas take their arguments and result in one call, z.function({ input: [z.string()], output: z.number() }), then .implement(fn); the z.function().args().returns() chain is gone."
+2|scope: {language: typescript}
+3|enforce:
+4|  - ast-grep:
+5|      rule:
+6|        kind: call_expression
+7|        has:
+8|          field: function
+9|          kind: member_expression
+10|          all:
+11|            - has: {field: property, regex: "^(args|returns)$"}
+12|            - has: {field: object, pattern: $F}
+13|    # the receiver is a Zod 4 function schema
+14|      where:
+15|        F: {type: {module: zod/v4, name: ZodFunction}}
+16|when:
+17|  dep: {ecosystem: npm, name: zod, version: '>=4.0.0'}
+18|tests:
+19|  match:
+20|    - files:
+21|        example.ts: "import { z } from \"zod\";\n\nexport const Add = z.function().args(z.number(), z.number()).returns(z.number());\n"
+22|    - files:
+23|        example.ts: "import { z } from \"zod\";\n\nconst base = z.function();\nexport const Greet = base.returns(z.string());\n"
+24|  no_match:
+25|    - files:
+26|        example.ts: "import { z } from \"zod\";\n\nexport const Add = z.function({ input: [z.number(), z.number()], output: z.number() });\nexport const add = Add.implement((a, b) => a + b);\n"
+27|    - files:
+28|        example.ts: "const cli = { args: (...a: string[]) => a };\n\nexport const argv = cli.args(\"--help\");\n"
+29|  deps: [{ecosystem: npm, name: zod, version: "4.1.12"}]
+=== packs/typescript/zod/rules/no-coerce-boolean.yaml
+1|description: "No z.coerce.boolean(): it applies Boolean(), so every non-empty string, \"false\" and \"0\" included, parses as true (an env var or a query flag set to false turns the feature on). Parse string flags with z.stringbool() (Zod 4), or with z.enum([\"true\", \"false\"]).transform((v) => v === \"true\") on Zod 3."
+2|scope: {language: typescript}
+3|enforce:
+4|  - ast-grep:
+5|      rule:
+6|        kind: call_expression
+7|        all:
+8|          - pattern: $CALL
+9|          - has:
+10|              field: function
+11|              kind: member_expression
+12|              all:
+13|                - has: {field: property, regex: "^boolean$"}
+14|                - has: {field: object, kind: member_expression, has: {field: property, regex: "^coerce$"}}
+15|    # the call builds a Zod schema (Zod 3's ZodBoolean, Zod 4's ZodCoercedBoolean), not a
+16|    # project helper that happens to be called coerce.boolean()
+17|      where:
+18|        CALL: {type: {package: zod}}
+19|tests:
+20|  match:
+21|    - files:
+22|        example.ts: "import { z } from \"zod\";\n\nexport const Env = z.object({ FEATURE_X: z.coerce.boolean().default(false) });\n"
+23|    - files:
+24|        example.ts: "import * as zod from \"zod\";\n\nexport const Query = zod.object({ archived: zod.coerce.boolean() });\n"
+25|  no_match:
+26|    - files:
+27|        example.ts: "import { z } from \"zod\";\n\nexport const Env = z.object({ FEATURE_X: z.stringbool().default(false) });\n"
+28|    - files:
+29|        example.ts: "import { z } from \"zod\";\n\nexport const Query = z.object({ archived: z.enum([\"true\", \"false\"]).transform((v) => v === \"true\"), page: z.coerce.number() });\n"
+30|    - files:
+31|        example.ts: "const cast = { coerce: { boolean: (v: unknown): boolean => v === \"true\" } };\n\nexport const on = cast.coerce.boolean();\n"
+32|  deps: [{ecosystem: npm, name: zod, version: "4.1.12"}]
+=== packs/typescript/zod/rules/no-deep-partial.yaml
+1|description: Zod 4 has no .deepPartial(). Make the nested fields optional where they are declared, or apply .partial() to each nested object schema.
+2|scope: {language: typescript}
+3|enforce:
+4|  - ast-grep:
+5|      rule:
+6|        kind: call_expression
+7|        has:
+8|          field: function
+9|          kind: member_expression
+10|          all:
+11|            - has: {field: property, regex: "^deepPartial$"}
+12|            - has: {field: object, pattern: $S}
+13|    # the receiver is a Zod 4 object schema, not a project helper with a deepPartial() method
+14|      where:
+15|        S: {type: {module: zod/v4, name: ZodObject}}
+16|when:
+17|  dep: {ecosystem: npm, name: zod, version: '>=4.0.0'}
+18|tests:
+19|  match:
+20|    - files:
+21|        example.ts: "import { z } from \"zod\";\n\nconst User = z.object({ name: z.string(), address: z.object({ city: z.string() }) });\nexport const Patch = User.deepPartial();\n"
+22|    - files:
+23|        example.ts: "import * as zod from \"zod\";\n\nexport const Patch = zod.object({ a: zod.object({ b: zod.number() }) }).deepPartial();\n"
+24|  no_match:
+25|    - files:
+26|        example.ts: "import { z } from \"zod\";\n\nconst Address = z.object({ city: z.string() });\nexport const Patch = z.object({ name: z.string(), address: Address.partial() }).partial();\n"
+27|    - files:
+28|        example.ts: "const form = { deepPartial: (): object => ({}) };\n\nexport const p = form.deepPartial();\n"
+29|  deps: [{ecosystem: npm, name: zod, version: "4.1.12"}]
+=== packs/typescript/zod/rules/no-loose-request-schema.yaml
+1|description: "A Zod schema that parses request input (a JSON or form body, search params) keeps unknown keys (.passthrough(), z.looseObject() or .catchall(…)): the parsed object then carries any field the client adds, and spreading it into a database write lets the client set role, ownerId or price (mass assignment). Use z.object() (it strips unknown keys) or z.strictObject() / .strict() to reject them."
+2|scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3|severity: advice
+4|enforce:
+5|  - ast-grep:
+6|      utils:
+7|      # a read of the request: await req.json() / req.formData() (of a Request, not a fetch Response), x.body, x.query, x.searchParams
+8|        request-read:
+9|          any:
+10|            - kind: await_expression
+11|              has: {kind: call_expression, has: {field: function, kind: member_expression, all: [has: {field: property, regex: "^(json|formData)$"}, has: {field: object, pattern: $R}]}}
+12|            - kind: member_expression
+13|              has: {field: property, regex: "^(body|query|searchParams)$"}
+14|            - {kind: identifier, regex: "^searchParams$"}
+15|          # Object.fromEntries(formData): bound only there, since a binding is type-checked after the match
+16|            - kind: call_expression
+17|              all:
+18|                - has: {field: function, regex: "^Object\\.fromEntries$"}
+19|                - has: {field: arguments, has: {nthChild: 1, kind: identifier, pattern: $FD}}
+20|      # request input, or a variable declared from it in the same file
+21|        from-request:
+22|          any:
+23|            - matches: request-read
+24|            - has: {stopBy: end, matches: request-read}
+25|            - kind: identifier
+26|              pattern: $I
+27|              inside:
+28|                stopBy: end
+29|                kind: program
+30|                has:
+31|                  stopBy: end
+32|                  kind: variable_declarator
+33|                  all:
+34|                    - has: {field: name, kind: identifier, pattern: $I}
+35|                    - has: {field: value, any: [matches: request-read, has: {stopBy: end, matches: request-read}]}
+36|      # schema.parse(<request input>), and the safe / async forms
+37|        parses-request:
+38|          kind: call_expression
+39|          all:
+40|            - has: {field: function, kind: member_expression, has: {field: property, regex: "^(parse|safeParse|parseAsync|safeParseAsync|spa)$"}}
+41|            - has: {field: arguments, has: {nthChild: 1, matches: from-request}}
+42|      rule:
+43|        kind: call_expression
+44|        all:
+45|          - pattern: $CALL
+46|          - has:
+47|              field: function
+48|              kind: member_expression
+49|              has: {field: property, regex: "^(passthrough|catchall|looseObject)$"}
+50|          - any:
+51|            # z.object({…}).passthrough().parse(await req.json())
+52|              - inside: {stopBy: end, matches: parses-request}
+53|            # const Body = z.looseObject({…}); … Body.parse(await req.json())
+54|              - inside:
+55|                  stopBy: end
+56|                  kind: variable_declarator
+57|                  all:
+58|                    - has: {field: name, kind: identifier, pattern: $N}
+59|                    - inside:
+60|                        stopBy: end
+61|                        kind: program
+62|                        has:
+63|                          stopBy: end
+64|                          matches: parses-request
+65|                          has: {field: function, has: {field: object, pattern: $N}}
+66|    # the call builds a Zod schema; Request and FormData are the platform's
+67|      where:
+68|        CALL: {type: {package: zod}}
+69|        R: {type: {package: [typescript, undici-types], name: Request}}
+70|        FD: {type: {package: [typescript, undici-types], name: FormData}}
+71|tests:
+72|  match:
+73|    - files:
+74|        example.ts: "import { z } from \"zod\";\n\nconst Body = z.object({ name: z.string() }).passthrough();\n\nexport async function POST(req: Request) {\n  const body = Body.parse(await req.json());\n  return Response.json(body);\n}\n"
+75|    - files:
+76|        example.ts: "import { z } from \"zod\";\n\nconst Profile = z.looseObject({ bio: z.string() });\n\nexport async function save(formData: FormData) {\n  const input = Profile.safeParse(Object.fromEntries(formData));\n  return input.success;\n}\n"
+77|    - files:
+78|        example.ts: "import { z } from \"zod\";\n\nexport async function POST(req: Request) {\n  const raw = await req.json();\n  const input = z.object({ title: z.string() }).catchall(z.unknown()).parse(raw);\n  return Response.json(input);\n}\n"
+79|  no_match:
+80|    - files:
+81|        example.ts: "import { z } from \"zod\";\n\nconst Body = z.object({ name: z.string() });\n\nexport async function POST(req: Request) {\n  const body = Body.parse(await req.json());\n  return Response.json(body);\n}\n"
+82|    - files:
+83|        example.ts: "import { z } from \"zod\";\n\nconst Upstream = z.looseObject({ id: z.string() });\n\nexport async function fetchItem(url: string) {\n  const res = await fetch(url);\n  return Upstream.parse(await res.json());\n}\n"
+84|    - files:
+85|        example.ts: "import { z } from \"zod\";\n\nconst Config = z.object({ port: z.number() }).passthrough();\n\nexport const config = Config.parse({ port: 3000 });\n"
+86|    - files:
+87|        example.ts: "const s = { passthrough: () => ({ parse: (v: unknown) => v }) };\n\nexport async function POST(req: Request) {\n  return Response.json(s.passthrough().parse(await req.json()));\n}\n"
+88|  deps: [{ecosystem: npm, name: zod, version: "4.1.12"}, {ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+=== packs/typescript/zod/rules/record-key-value.yaml
+1|description: "Zod 4's z.record() takes the key schema and the value schema, z.record(z.string(), z.number()); the one-argument form is gone. Use z.partialRecord() for optional enum keys."
+2|scope: {language: typescript}
+3|enforce:
+4|  - ast-grep:
+5|      rule:
+6|        kind: call_expression
+7|        all:
+8|          - has: {field: function, pattern: $F}
+9|          - has: {field: arguments, kind: arguments, not: {has: {nthChild: 2}}}
+10|    # the callee is Zod 4's record(), however it was imported
+11|      where:
+12|        F: {declared: {module: zod/v4, name: record}}
+13|when:
+14|  dep: {ecosystem: npm, name: zod, version: '>=4.0.0'}
+15|tests:
+16|  match:
+17|    - files:
+18|        example.ts: "import { z } from \"zod\";\n\nexport const Scores = z.record(z.number());\n"
+19|    - files:
+20|        example.ts: "import * as zod from \"zod\";\n\nexport const Tags = zod.object({ tags: zod.record(zod.string()) });\n"
+21|  no_match:
+22|    - files:
+23|        example.ts: "import { z } from \"zod\";\n\nexport const Scores = z.record(z.string(), z.number());\n"
+24|    - files:
+25|        example.ts: "import { z } from \"zod\";\n\nexport const Flags = z.partialRecord(z.enum([\"a\", \"b\"]), z.boolean());\n"
+26|    - files:
+27|        example.ts: "const log = { record: (event: string): string => event };\n\nexport const r = log.record(\"start\");\n"
+28|  deps: [{ecosystem: npm, name: zod, version: "4.1.12"}]
+=== packs/typescript/zod/rules/v4-string-formats.yaml
+1|description: Zod 4 string formats are top-level (z.email(), z.uuid(), z.iso.datetime()), not z.string().email().
+2|scope: {language: typescript}
+3|enforce:
+4|  - ast-grep:
+5|      rule:
+6|        kind: call_expression
+7|        has:
+8|          field: function
+9|          kind: member_expression
+10|          all:
+11|            - has: {field: property, regex: "^(email|uuid|guid|url|cuid|cuid2|ulid|ipv4|ipv6|ip|datetime|date|time|duration|base64|base64url|nanoid|emoji|jwt)$"}
+12|            - has: {field: object, pattern: $S}
+13|    # The receiver is a Zod 4 string schema by its type (§15.1), however it was built or
+14|    # imported (z, a namespace import, a variable, a parameter); not an object of the
+15|    # project's with an email() method, nor Zod 3's ZodString.
+16|      where:
+17|        S: {type: {module: zod/v4, name: ZodString}}
+18|tests:
+19|  match:
+20|    - files:
+21|        example.ts: "import { z } from \"zod\";\n\nexport const Email = z.string().email();\n"
+22|    - files:
+23|        example.ts: "import * as zod from \"zod\";\n\nexport const Url = zod.string().min(1).url();\n"
+24|    - files:
+25|        example.ts: "import { z } from \"zod\";\n\nconst base = z.string();\nexport const Id = base.uuid();\n"
+26|    - files:
+27|        example.ts: "import { z } from \"zod\";\n\nexport function at(s: z.ZodString) {\n  return s.datetime({ offset: true });\n}\n"
+28|  no_match:
+29|    - files:
+30|        example.ts: "import { z } from \"zod\";\n\nexport const Email = z.email();\n"
+31|    - files:
+32|        example.ts: "import { z } from \"zod\";\n\nexport const At = z.iso.datetime();\n"
+33|    - files:
+34|        example.ts: "import { z } from \"zod\";\n\nexport const S = z.string().min(1).max(10);\n"
+35|    - files:
+36|        example.ts: "class ZodString {\n  email(): string {\n    return \"\";\n  }\n}\n\nexport const e = new ZodString().email();\n"
+37|    - files:
+38|        example.ts: "export const user = { email: (): string => \"a@b\" };\nexport const e = user.email();\n"
+39|  deps: [{ecosystem: npm, name: zod, version: "4.1.12"}]

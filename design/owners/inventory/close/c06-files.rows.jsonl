@@ -1,0 +1,19 @@
+{"file": "install.sh", "concept": "script install of a release (download, verify, install, marker)", "family": "other", "kind": "copy", "same_as": ["crates/forge-launcher/src/download.rs:110", "crates/forge-core/src/platform.rs:65", "crates/forge-core/src/world/home.rs:117"], "note": "platform triple, asset name, SHA256SUMS line and state root re-implemented in sh; state root differs for relative values"}
+{"file": "npm/stage.mjs", "concept": "npm packages of a release", "family": "other", "kind": "copy", "same_as": ["crates/forge-core/src/platform.rs:65"], "note": "TARGETS map copies forge_triple"}
+{"file": "npm/claude-forge/bin/claude-forge.js", "concept": "npm launcher of the platform binary", "family": "other", "kind": "owner", "same_as": [], "note": "never writes the npm install marker (12.19 GAP)"}
+{"file": "npm/claude-forge/package.json", "concept": "npm main package", "family": "other", "kind": "owner", "same_as": [], "note": "name repeated in self_update.rs:57"}
+{"file": "python/pyproject.toml", "concept": "PyPI wheel of the binary", "family": "other", "kind": "owner", "same_as": [], "note": "no pypi install marker writer (12.19 GAP)"}
+{"file": ".config/nextest.toml", "concept": "test groups and timeouts", "family": "test-harness", "kind": "copy", "same_as": ["crates/forge-tests/tests/forge/s06_tools/provisioning.rs:1"], "note": "groups by spec-id regex"}
+{"file": ".cargo/config.toml", "concept": "the one way to run tests (cargo t)", "family": "test-harness", "kind": "owner", "same_as": [], "note": ""}
+{"file": "docs/scripts/data.ts", "concept": "docs reference data (pack dump, --help)", "family": "docs-ci", "kind": "owner", "same_as": [], "note": ""}
+{"file": "docs/scripts/check-pages.ts", "concept": "docs pages and links check", "family": "docs-ci", "kind": "owner", "same_as": [], "note": "base default copies astro.config.ts:105"}
+{"file": "tests/e2e-cc/analyze.py", "concept": "checks of a real Claude Code session's transcript", "family": "test-harness", "kind": "owner", "same_as": [], "note": ""}
+{"file": "tests/e2e-cc/transcript.py", "concept": "reading a stream-json transcript", "family": "test-harness", "kind": "owner", "same_as": [], "note": ""}
+{"file": "tests/e2e-cc/run.sh", "concept": "e2e session driver", "family": "test-harness", "kind": "owner", "same_as": [], "note": "default Claude Code version copied in e2e-claude.yml"}
+{"file": "tests/e2e-cc/in-container/setup.sh", "concept": "e2e container setup and Claude Code minimum", "family": "test-harness", "kind": "copy", "same_as": ["crates/forge-apply/src/desired/mod.rs:31"], "note": "min=2.1.295 literal"}
+{"file": "tests/e2e-cc/in-container/session.sh", "concept": "one claude -p session", "family": "test-harness", "kind": "owner", "same_as": [], "note": ""}
+{"file": "tests/e2e-cc/local.sh", "concept": "local token wrapper of run.sh", "family": "test-harness", "kind": "glue", "same_as": [], "note": ""}
+{"file": "crates/forge-capabilities/data/selector.yaml", "concept": "shipped capability selector configuration", "family": "capabilities", "kind": "owner", "same_as": [], "note": "read by config.rs:15"}
+{"file": "crates/forge-capabilities/data/triggers.yaml", "concept": "capability triggers", "family": "capabilities", "kind": "owner", "same_as": [], "note": "read by triggers.rs:15; names Claude Code events (INV7 recorded)"}
+{"file": "docs/mascot/build.py", "concept": "mascot outputs from frames", "family": "docs-ci", "kind": "owner", "same_as": [], "note": "forge-intro.sh and forge-logo.txt outputs unused"}
+{"file": "scripts/codemap/transient.txt", "concept": "paths hidden from the codemap what-stays view", "family": "docs-ci", "kind": "dead", "same_as": [], "note": "4 of 5 prefixes match nothing"}

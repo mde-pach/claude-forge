@@ -1,0 +1,75 @@
+450|c{packs}[packs/typescript/rules/no-focused-tests.yaml]:\$X\.only||e:a forge-tests bundled-pack test feeds `it.only(...)` to every no-new-skip rule and asserts none reports it (only typescript/no-focused-tests does)
+451|c{product}[crates/forge-apply/src/diff/mod.rs]:fn changes\(&self, format: &dyn Format\)
+452|a:RemoteSpec||c{product}[]:"a version or source"
+453|a:NotAvailable||c{product}[crates/forge-capabilities/src/use_cmd.rs]:No capability named
+454|a:Side||c{product}[crates/forge-sdk/src/action]:enum (Side|When) \{
+455|A
+456|a:DepVersion||c{product}[crates/forge-sdk/src/version.rs]:an unreadable version
+457|A
+458|d:norm and rule texts restated across pack items: norms take `{rule:<id>}` placeholders filled by crates/forge-packs/src/load (items) from the rule's description; a forge-tests bundled-pack test enumerates norms and rules and fails when a norm sentence of 40+ characters equals a rule description||c{tests}[crates/forge-tests/src/fixtures.rs]:No TODO left in code|Notes are better kept
+459|e:scripts/ci/architecture.py criterion count_lines(r"let comment = \|l: &str\|", ["crates/forge-check/src/exec/files/sets.rs"]) target 0: Comments::is_comment (private) is the one test used by strip (sets.rs:94) and Lines::read (sets.rs:120)||C{product}[crates/forge-check/src/exec/files/sets.rs]:fn is_comment\(
+460|d:crates/forge-packs/src/load/code.rs refuses a packs/terraform/data/tflint.yaml ruleset with no tool in the tflint code entry's `code.tools` (a load check enumerating every ruleset), so the extension (crates/forge-extensions/src/terraform/tflint.rs:134 `used`) only reads rulesets the data and the tools agree on||C{product}[]:const LOCK: &str = "\.terraform\.lock\.hcl"
+461|a:ComposeService||e:advice and setup both call one `services(call)` in crates/forge-extensions/src/docker/compose/services.rs; scripts/ci/architecture.py criterion count_lines(r"third_party_services\(", crates/forge-extensions/src/docker/compose) outside services.rs, target 0 (today advice.rs:34)||c{product}[crates/forge-extensions/src/docker/compose/services.rs]:third_party_services\(
+462|a:Os||c{product,tests}[crates/forge-core/src/platform.rs]:std::env::consts::OS|fn (this_os|here_and_other)\(
+463|a:Home||c{product,tests}[crates/forge-core/src/world/home.rs]:"record\.toml"
+464|A
+465|c{tests}[crates/forge-tests/src/selector.rs]:fn selector_config\(
+466|a:PermissionRule||c{product}[crates/forge-guard/src/permission.rs]:fn text_call\(
+467|a:Catalog||c{product}[crates/forge-packs/src/catalog.rs]:struct ToolSpecs\b
+468|c{tests}[crates/forge-tests/src/session.rs]:s\.post_tool\(&call, json!\(\{"type": "create"\}\)\)
+469|d:each extension's code entry declares its tools (`tools:` of the pack.yaml code entry); crates/forge-packs/src/load/code.rs refuses an extension whose Call::tool name is undeclared (the registry lists tool ids per extension)||c{product}[crates/forge-extensions/src/support]:const [A-Z_]+: &str = "(helm|kubeconform|kube-linter|redocly|spectral|tflint)"
+470|c{tests}[crates/forge-tests/src/session.rs]:split\('\|'\)
+471|a:ConfigPlace||c{product}[crates/forge-sdk/src]:toml_doc::parse|fn (read|read_settings|contracts)\((pyproject|setup|place)
+472|d:schemas/tool.schema.json ranges carry op deltas (`ops:` lists only what changes from the previous range); crates/forge-packs/src/load/support/tool.rs warns when a range restates an op equal to the previous range's (a load check over every range of every tool; today isort, mypy, biome, eslint restate the whole table)
+473|A
+474|a:Enforcement||c{product}[crates/forge-packs/src/model/items.rs]:\.actions\(\)\)\.filter_map|fn called\(e: &Enforcement
+475|c{product}[crates/forge-ecosystems/src/python/modules.rs]:split\('-'\)\.next\(\)
+476|perpack
+477|A
+478|e:one trial-name form: forge-app pack test JSON (crates/forge-app/src/pack/test.rs:28) emits `trial` built by the same fn the harness uses (forge_tests::pack_test::trial_name, pack_test.rs:40), or the harness reads it from the JSON; scripts/ci/architecture.py counts `fn line_name\(` in crates/forge-tests, target 0||C{tests}[]:fn line_name\(
+479|a:Trigger||c{product}[crates/forge-core/src]:enum (RunsAt|Trigger) \{
+480|a:Request||c{product}[crates/forge-check/src/change.rs]:enum (Scope|OutsideArea|Asked)\b
+481|a:TurnStart||c{product}[crates/forge-check/src/change.rs]:struct (TurnView|TurnBase)\b
+482|a:Policy||c{product}[crates/forge-packs/src/load/items/policy.rs]:fn sandbox_entry\(
+483|d:one named condition `type-checker-declared` (schemas/pack.schema.json named conditions or an ecosystem fact) both type-checker setups reference; crates/forge-packs/src/load refuses a setup `when` that restates a named condition's atoms||c{packs}[packs/python/setups/type-checker]:python/mypy
+484|a:TypeTest||c{product}[crates/forge-packs/src/model/items.rs]:pub struct Spec \{
+485|perpack
+486|a:Where||c{product}[crates/forge-model/src/units.rs]:enum Placed\b
+487|c[packs/docker/data/image-pin.yaml]::latest\[
+488|c{product}[crates/forge-guard/src/line/walk/word.rs]:fn plain\(&mut self\)
+489|a:Diagnostics||c{product}[crates/forge-packs/src/model/tool_diagnostics.rs]:let unresolved = \|
+490|c{tests}[crates/forge-core/src/world/env.rs]:join\("\.claude"\)
+491|A
+492|A
+493|a:Env||c{product}[crates/forge-core/src/world/env.rs]:\.filter\(\|v\| !v\.is_empty\(\)\)
+494|a:JsonDoc||c{product}[crates/forge-core/src/json_edit.rs]:fn put\(doc: &mut Value, pointer
+495|c[packs/typescript/nextjs/utils/url-params.yaml]:^\s*url-params:
+496|a:Fact||c{product}[crates/forge-packs/src/model/ecosystem.rs]:values: BTreeSet|fn see\(&mut self
+497|A
+498|a:SimpleCommand||c{product}[crates/forge-guard/src/line/walk.rs]:fn is_assignment\(
+499|c{tests}[crates/forge-tests/src]:fn editable_project\(|"-e", "\."
+500|a:Version||c{product}[crates/forge-core/src/version.rs]:fn (full_version|coerce)\(|9999
+501|a:DepVersion||c{product}[crates/forge-core/src/version.rs]:pub enum DepVersion\b|fn lowest\(range
+502|A
+503|d:the engine's `where:` (schemas/rule.schema.json, type of a receiver by declaration) is the one name resolver; crates/forge-packs/src/load/checks.rs::ast_grep refuses an ast-grep rule that matches an import_from_statement to bind a name (the import-tracking idiom)||c{packs}[]:kind: import_from_statement
+504|a:TypesConfig||c{product}[crates/forge-services/src/types/service/host.rs]:fn changed\(&mut self, paths
+505|a:Does||c{product}[crates/forge-guard/src/line/call.rs]:fn does_with\b
+506|a:FormInput||c{product}[crates/forge-sdk/src/ecosystem.rs]:enum FormInput\b|fn read_inputs\(
+507|a:Glob||c{product}[crates/forge-core/src/glob.rs]:enum RoleAnchor\b
+508|a:Home||c{product}[crates/forge-core/src/world/home.rs]:fn canonical_parent\(|enum Internal \{
+509|a:Coverage||c{product}[crates/forge-sdk/src/files.rs]:enum (Coverage|Judged) \{
+510|a:Incoming||c{product}[crates/forge-sdk/src/types.rs]:fn incoming\(&self, msg
+511|c{product}[crates/forge-extensions/src/support]:fn (sql_indexed|name_after|alter)\(
+512|e:INV6 structural: scripts/ci/architecture.py criterion files_matching(r"fs::write|File::create|OpenOptions", rust_files()) of files outside crates/forge-apply/src and forge-core's fs port that name a Forge-owned path (.forge/, forge.yaml, forge.lock, .claude/), target 0||C{product}[crates/forge-apply/src,crates/forge-core/src/fs]:fs::write\(.*(forge\.lock|forge\.yaml)
+513|a:Area||c{product}[crates/forge-check/src]:enum OutsideArea\b
+514|a:Location||c{product}[crates/forge-core/src/output.rs,crates/forge-check/src/exec/mod.rs]:fn located\(
+515|c{packs,product}[packs/python/django/roles/django-manage.yaml]:"manage\.py"|\*/manage\.py
+516|c{product}[crates/forge-extensions/src/support]:starts_with\('_'\)
+517|a:Role||c{product}[packs/kubernetes]:fn is_manifest\(
+518|c{product}[crates/forge-check/src/exec/files/sets.rs]:match &sel\.compare
+519|a:Does||c{product}[crates/forge-guard/src/line/call.rs]:fn only_reads\(
+520|a:EvalTime||c{product}[crates/forge-packs/src/model/condition.rs]:fn see\(&mut self, s: &w::Signal
+521|a:Judge||c{product}[crates/forge-model/src/plan,crates/forge-check/src/run/plan.rs]:judge_at_run\(
+522|c{product}[crates/forge-services/src/types/diag.rs]:fn counts\(|\.filter\(\|d\| d\.severity
+523|a:FileView||c{product}[crates/forge-sdk/src/files.rs]:fn exists\(&self, (rel|p|path)
+524|c{product}[crates/forge-model/src/plan]:fn files_in_scope\(|fn in_scope\(

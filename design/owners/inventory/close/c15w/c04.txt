@@ -1,0 +1,1297 @@
+#### packs/typescript/nextjs/rules/server-action-validate-input.yaml
+1 description: "A Server Action's FormData or object argument comes straight from the client (anyone can POST any value; TypeScript types do not exist at runtim
+2 scope: {language: typescript, files: ['**', "!@ts-tests", "!@e2e-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: required_parameter
+8         all:
+9           - has: {field: pattern, kind: identifier, pattern: $P, not: {regex: "^_"}}
+10         # a primitive annotation (id: string) is left to the auth rule; FormData, objects and untyped are not
+11           - not: {has: {field: type, has: {kind: predefined_type, regex: "^(string|number|boolean|bigint)$"}}}
+12           - inside:
+13               kind: formal_parameters
+14               stopBy: neighbor
+15               inside:
+16                 stopBy: neighbor
+17                 matches: action
+18                 all:
+19                   - has: {field: body, has: {stopBy: end, kind: identifier, pattern: $P}}
+20                   - not: {has: {field: body, has: {stopBy: end, kind: call_expression, has: {field: function, matches: schema-parse}}}}
+21       utils:
+22         use-server-file:
+23           inside: {kind: program, stopBy: end, has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use server[\"'];?$"}}
+24         exported-async-function:
+25           any:
+26             - {kind: function_declaration, regex: "^async\\s", inside: {kind: export_statement, stopBy: neighbor}}
+27             - {kind: arrow_function, regex: "^async[\\s(]", inside: {kind: export_statement, stopBy: neighbor}}
+28             - any: [{kind: arrow_function, regex: "^async[\\s(]"}, {kind: function_expression, regex: "^async\\s"}]
+29               inside: {kind: variable_declarator, stopBy: neighbor, inside: {kind: lexical_declaration, stopBy: neighbor, inside: {kind: export_statement, st
+30         action:
+31           any:
+32             - all: [matches: exported-async-function, matches: use-server-file]
+33             - any: [kind: function_declaration, kind: arrow_function, kind: function_expression]
+34               has: {field: body, kind: statement_block, has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use server[\"'];?$"}}
+35       # zod, valibot, yup, arktype, effect Schema, conform's parseWithZod; not JSON.parse, Date.parse, parseInt
+36         schema-parse:
+37           any:
+38             - kind: member_expression
+39               has: {field: property, regex: "^(parse|safeParse|parseAsync|safeParseAsync|spa|validate|validateSync|isValid|assert|decode|decodeUnknown[A-Za-z
+40               not: {has: {field: object, regex: "^(JSON|Date|Number|URL|path|qs|querystring)$"}}
+41             - {kind: identifier, regex: "^(parse|safeParse|parseAsync|safeParseAsync|parseWith[A-Za-z]+|validate[A-Z][A-Za-z]*)$"}
+42 tests:
+43   match:
+44     - files:
+46     - files:
+48     - files:
+50   no_match:
+51     - files:
+53     - files:
+55     - files:
+57     - files:
+59     - files:
+61     - files:
+63   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/stable-cache-imports.yaml
+1 description: Import cacheLife and cacheTag from next/cache, not unstable_cacheLife or unstable_cacheTag (to be removed; no @deprecated tag shows it).
+2 # Next.js 16's (the pack holds from 13.4, the App Router's first stable release)
+3 when:
+4   dep: {ecosystem: npm, name: next, version: ">=16.0.0"}
+5 scope: {language: typescript}
+6 enforce:
+7   - ast-grep:
+8       rule:
+9         kind: import_specifier
+10         has: {field: name, regex: "^unstable_(cacheLife|cacheTag)$"}
+11         inside: {kind: import_statement, stopBy: end, has: {field: source, regex: "^[\"']next/cache[\"']$"}}
+12 tests:
+13   match: [files: {example.ts: "import { unstable_cacheLife as cacheLife } from \"next/cache\";"}, files: {example.ts: "import { unstable_cacheTag } from 'nex
+14   no_match: [files: {example.ts: "import { cacheLife, cacheTag, unstable_cache } from \"next/cache\";"}, files: {example.ts: "import { unstable_cacheTag } fr
+15   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/update-tag-actions-only.yaml
+1 description: "updateTag() and refresh() from next/cache work only in a Server Action; called while rendering a page or layout, in a route handler or in the pr
+2 scope:
+3   language: typescript
+4   files:
+5     - "app/**/{page,layout,template,default,loading,not-found,route}.*"
+6     - "src/app/**/{page,layout,template,default,loading,not-found,route}.*"
+7     - "{proxy,middleware}.*"
+8     - "src/{proxy,middleware}.*"
+9 when:
+10   dep: {ecosystem: npm, name: next, version: '>=16'}
+11 enforce:
+12   - ast-grep:
+13       rule:
+14         kind: call_expression
+15         all:
+16           - has: {field: function, kind: identifier, pattern: $F}
+17           - inside:
+18               kind: program
+19               stopBy: end
+20               all:
+21                 - not: {has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use server[\"'];?$"}}
+22                 - has:
+23                     kind: import_statement
+24                     all:
+25                       - has: {field: source, regex: "^[\"']next/cache[\"']$"}
+26                       - has:
+27                           stopBy: end
+28                           kind: import_specifier
+29                           has: {field: name, regex: "^(updateTag|refresh)$"}
+30                           any:
+31                             - all: [not: {has: {field: alias, regex: "."}}, has: {field: name, pattern: $F}]
+32                             - has: {field: alias, pattern: $F}
+33         # an inline Server Action in a page is fine
+34           - not:
+35               inside:
+36                 stopBy: end
+37                 any: [kind: function_declaration, kind: arrow_function, kind: function_expression]
+38                 has: {field: body, kind: statement_block, has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use server[\"'];?$"}}
+39 tests:
+40   match:
+41     - files:
+43     - files:
+45   no_match:
+46     - files:
+48     - files:
+50     - files:
+52   deps: [{ecosystem: npm, name: next, version: '16'}]
+#### packs/typescript/node-sass/pack.yaml
+1 description: Node Sass, end-of-life (the move to Dart Sass, the sass package).
+2 when:
+3   dep: {ecosystem: npm, name: node-sass}
+4 migrations:
+5   - name: sass-from-node-sass
+6     from: node-sass (LibSass)
+7     to: sass (Dart Sass) or sass-embedded
+8     when:
+9       dep: {ecosystem: npm, name: node-sass}
+10     guide: |
+11       Node Sass is end-of-life: no more releases, even for security fixes. Its npm package is deprecated and its
+12       repository archived.
+13       - Replace `node-sass` with `sass` (or `sass-embedded`) in package.json; the two expose the same JavaScript API.
+14         Bundler loaders (e.g. sass-loader) pick up the installed implementation.
+15       - LibSass had bugs and differed from the Sass spec, so some stylesheets may need small fixes to compile under
+16         Dart Sass. Build every entry stylesheet and compare the output.
+17     sources:
+18       - "https://sass-lang.com/blog/node-sass-is-end-of-life/"
+19       - "https://sass-lang.com/blog/libsass-is-deprecated/"
+20       - "https://github.com/sass/node-sass#readme"
+#### packs/typescript/node-test/pack.yaml
+1 description: Node's built-in test runner (node:test) and test integrity.
+2 when:
+3   # a test file that imports the runner (node:test has no package to declare)
+4   content: {files: ["**/*.test.*", "**/*.spec.*", "**/*-test.*", "**/*_test.*", "**/test-*.*", "**/test/**/*.*", "**/__tests__/**"], pattern: "(from[ \\t]*|re
+5 norms:
+6   - text: |
+7       Tests that import from `node:test` run with `node --test`. A change to them adds no `.skip`, `.todo`, `.only`, no `{ skip }`, `{ todo }` or `{ only }` o
+#### packs/typescript/node-test/rules/no-conditional-assert.yaml
+1 description: "Assertions run on every path of a test that imports from node:test: no assert only in a catch block, a .catch() callback or one branch of an if,
+2 scope: {language: typescript, files: ["**/*.test.*", "**/*.spec.*", "**/*-test.*", "**/*_test.*", "**/test-*.*", "**/test/**", "**/__tests__/**", "!@e2e-tests
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         has: {field: function, regex: "^(assert|assert\\.(?:ok|equal|strictEqual|deepEqual|deepStrictEqual|notEqual|notStrictEqual|match|doesNotMatch|partialD
+8         inside: {stopBy: end, kind: program, has: {stopBy: end, any: [{kind: import_statement, has: {field: source, regex: "^[\"']node:test[\"']$"}}, {kind: c
+9         any:
+10         # in a catch block whose try neither fails the test (assert.fail) nor throws
+11           - inside:
+12               kind: catch_clause
+13               stopBy: {any: [kind: arrow_function, kind: function_expression, kind: function_declaration, kind: method_definition]}
+14               inside:
+15                 kind: try_statement
+16                 not:
+17                   has:
+18                     field: body
+19                     has:
+20                       stopBy: end
+21                       any: [pattern: "assert.fail($$$)", kind: throw_statement]
+22         # in the callback of a .catch()
+23           - inside:
+24               any: [kind: arrow_function, kind: function_expression]
+25               stopBy: end
+26               inside:
+27                 kind: arguments
+28                 inside:
+29                   kind: call_expression
+30                   has: {field: function, kind: member_expression, has: {field: property, regex: "^catch$"}}
+31         # in one branch of an if: the other branch neither asserts nor fails, and no assertion
+32         # on the condition comes just before it
+33           - inside:
+34               kind: if_statement
+35               stopBy: {any: [kind: arrow_function, kind: function_expression, kind: function_declaration, kind: method_definition]}
+36               not:
+37                 any:
+38                   - all:
+39                       - has:
+40                           field: consequence
+41                           has: {stopBy: end, any: [{kind: call_expression, has: {field: function, regex: "^(assert|assert\\.[A-Za-z]+|[A-Za-z_$][A-Za-z0-9_$]
+42                       - has:
+43                           field: alternative
+44                           has: {stopBy: end, any: [{kind: call_expression, has: {field: function, regex: "^(assert|assert\\.[A-Za-z]+|[A-Za-z_$][A-Za-z0-9_$]
+45                   - follows:
+46                       kind: expression_statement
+47                       has: {stopBy: end, kind: call_expression, has: {field: function, regex: "^(assert|assert\\.[A-Za-z]+|[A-Za-z_$][A-Za-z0-9_$]*\\.assert\
+48         not:
+49         # the test plans its assertions
+50           inside:
+51             stopBy: end
+52             kind: statement_block
+53             has: {kind: expression_statement, has: {pattern: "$T.plan($$$)"}}
+54 tests:
+55   match:
+56     - files:
+58     - files:
+60     - files:
+62   no_match:
+63     - files:
+65     - files:
+67     - files:
+69     - files:
+71     - files:
+73     - files:
+#### packs/typescript/node-test/rules/no-exit-zero.yaml
+1 description: "A file that imports from node:test never calls process.exit(0): the run reports success whatever the tests did."
+2 scope: {language: typescript, files: ["**/*.test.*", "**/*.spec.*", "**/*-test.*", "**/*_test.*", "**/test-*.*", "**/test/**", "**/__tests__/**", "!@e2e-tests
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         pattern: "process.exit(0)"
+7         inside: {stopBy: end, kind: program, has: {stopBy: end, any: [{kind: import_statement, has: {field: source, regex: "^[\"']node:test[\"']$"}}, {kind: c
+8 tests:
+#### packs/typescript/node-test/rules/no-fewer-asserts.yaml
+1 description: Assertions (assert(…), assert.*(…), t.assert.*(…)) are not removed from tests that import from node:test.
+2 scope: {language: typescript, files: ["**/*.test.*", "**/*.spec.*", "**/*-test.*", "**/*_test.*", "**/test-*.*", "**/test/**", "**/__tests__/**", "!@e2e-tests
+3 enforce:
+4   - ast-grep:
+5       mode: no-decrease
+6       rule:
+7         kind: call_expression
+8         has: {field: function, regex: "^(assert|assert\\.[A-Za-z]+|assert\\.strict\\.[A-Za-z]+|[A-Za-z_$][A-Za-z0-9_$]*\\.assert\\.[A-Za-z]+)$"}
+9         inside: {stopBy: end, kind: program, has: {stopBy: end, any: [{kind: import_statement, has: {field: source, regex: "^[\"']node:test[\"']$"}}, {kind: c
+10 tests:
+#### packs/typescript/node-test/rules/no-mock-increase.yaml
+1 description: "A test file that imports from node:test may not gain mocks (mock.fn, mock.method, mock.getter, mock.setter, mock.property, mock.module, also as 
+2 scope: {language: typescript, files: ["**/*.test.*", "**/*.spec.*", "**/*-test.*", "**/*_test.*", "**/test-*.*", "**/test/**", "**/__tests__/**", "!@e2e-tests
+3 enforce:
+4   - ast-grep:
+5       mode: no-increase
+6       rule:
+7         kind: call_expression
+8         has: {field: function, regex: "^([A-Za-z_$][A-Za-z0-9_$]*\\.)?mock\\.(fn|method|getter|setter|property|module)$"}
+9         inside: {stopBy: end, kind: program, has: {stopBy: end, any: [{kind: import_statement, has: {field: source, regex: "^[\"']node:test[\"']$"}}, {kind: c
+10 tests:
+11   match:
+12     - files:
+14     - files:
+16   no_match:
+17     - files:
+19     - files:
+#### packs/typescript/node-test/rules/no-new-skip.yaml
+1 description: "Tests that import from node:test are not skipped, left as todo or focused: no .skip, .todo or .only (it.skip, t.skip(), describe.only), and no s
+2 scope: {language: typescript, files: ["**/*.test.*", "**/*.spec.*", "**/*-test.*", "**/*_test.*", "**/test-*.*", "**/test/**", "**/__tests__/**", "!@e2e-tests
+3 enforce:
+4   - ast-grep:
+5       mode: no-increase
+6       rule:
+7         inside: {stopBy: end, kind: program, has: {stopBy: end, any: [{kind: import_statement, has: {field: source, regex: "^[\"']node:test[\"']$"}}, {kind: c
+8         any:
+9         # it.skip(…), t.skip(), describe.only(…), t.todo()
+10           - {kind: member_expression, regex: "^[A-Za-z_$][A-Za-z0-9_$]*\\.(skip|todo|only)$"}
+11         # test("x", { skip: true }, …)
+12           - kind: pair
+13             has: {field: key, regex: "^[\"']?(skip|todo|only)[\"']?$"}
+14             inside:
+15               kind: object
+16               inside:
+17                 kind: arguments
+18                 inside: {kind: call_expression, has: {field: function, regex: "^(it|test|describe|suite|[A-Za-z_$][A-Za-z0-9_$]*\\.test)$"}}
+19 tests:
+20   match:
+21     - files:
+23     - files:
+25     - files:
+27     - files:
+29     - files:
+31   no_match:
+32     - files:
+34     - files:
+#### packs/typescript/node-test/rules/no-tautological-assert.yaml
+1 description: "Assertions in tests that import from node:test test something: no assert(true) or assert.ok(true), and no equality assertion between two literal
+2 scope: {language: typescript, files: ["**/*.test.*", "**/*.spec.*", "**/*-test.*", "**/*_test.*", "**/test-*.*", "**/test/**", "**/__tests__/**", "!@e2e-tests
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         inside: {stopBy: end, kind: program, has: {stopBy: end, any: [{kind: import_statement, has: {field: source, regex: "^[\"']node:test[\"']$"}}, {kind: c
+8         any:
+9           - all:
+10               - has: {field: function, regex: "^(assert|assert\\.ok|[A-Za-z_$][A-Za-z0-9_$]*\\.assert\\.ok)$"}
+11               - has: {field: arguments, has: {nthChild: 1, any: [kind: "true", {kind: string, regex: "^.[^\"'`]"}, {kind: number, not: {regex: "^0(\\.0*)?$"}
+12           - all:
+13               - has: {field: function, regex: "^(assert\\.|[A-Za-z_$][A-Za-z0-9_$]*\\.assert\\.)(equal|strictEqual|deepEqual|deepStrictEqual|notEqual|notStri
+14               - has: {field: arguments, has: {nthChild: 1, any: [kind: "true", kind: "false", kind: "null", kind: undefined, kind: number, kind: string]}}
+15               - has: {field: arguments, has: {nthChild: 2, any: [kind: "true", kind: "false", kind: "null", kind: undefined, kind: number, kind: string]}}
+16 tests:
+#### packs/typescript/node-test/rules/no-test-env-branch.yaml
+1 description: Application code does not branch on whether it runs under node --test (NODE_TEST_CONTEXT).
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests", "!**/test/**"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any:
+7           - {pattern: "process.env.NODE_TEST_CONTEXT"}
+8           - {pattern: "process.env[\"NODE_TEST_CONTEXT\"]"}
+9 tests:
+#### packs/typescript/node/commands/node.yaml
+1 aliases: [nodejs]
+2 stdin: {value: [-r, --require, --import, --loader, --env-file, --cwd, --preload], program: [-e, -p, --eval, --print, --command]}
+#### packs/typescript/node/pack.yaml
+1 description: Node.js runtime APIs and how TypeScript runs on Node.
+2 when:
+3   dep: {ecosystem: npm, name: '@types/node'}
+4 norms:
+5   - text: |
+6       TypeScript runs through the project's own runner (its package.json scripts), not `ts-node`, which is unmaintained and rejected in package.json.
+7   - text: |
+8       `node:vm` is not a security boundary: never use it to run untrusted code.
+#### packs/typescript/node/policies/no-ts-node-command.yaml
+1 description: No ts-node, in package.json (scripts or dependencies) or run directly; it is unmaintained since 2023 and breaks on modern ESM. Run TypeScript wit
+2 guards:
+3   - decision: deny
+4     command: {name: [ts-node, ts-node-esm, ts-node-script]}
+5 tests:
+6   match:
+7     - "npx ts-node scripts/migrate.ts"
+8   no_match:
+9     - "node src/index.ts"
+10     - "npx tsx scripts/migrate.ts"
+#### packs/typescript/node/rules/esm-globals.yaml
+1 description: "An ES module (.mts / .mjs, or a .ts / .js file under a package.json with \"type\": \"module\") uses no CommonJS globals: no __dirname / __filena
+2 scope: {language: typescript, files: ["@esm-modules"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any:
+7           - {kind: identifier, regex: "^(__dirname|__filename)$", pattern: $G}
+8           - kind: call_expression
+9             has: {field: function, kind: identifier, regex: "^require$", pattern: $G}
+10           - kind: member_expression
+11             all:
+12               - has: {field: object, kind: identifier, regex: "^module$", pattern: $G}
+13               - has: {field: property, regex: "^exports$"}
+14           - kind: assignment_expression
+15             has: {field: left, kind: member_expression, has: {field: object, kind: identifier, regex: "^exports$", pattern: $G}}
+16     # the name is the global @types/node declares (§15.6): a module's own const __dirname = …
+17     # (the usual fileURLToPath shim) or a local require is not matched
+18       where:
+19         G: {declared: {package: node}}
+20 tests:
+21   match:
+22     - files:
+24     - files:
+26     - files:
+28   no_match:
+29     - files:
+31     - files:
+33   deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+34 tools: [tsc]
+#### packs/typescript/node/rules/fetch-timeout.yaml
+1 description: fetch() gets a signal (signal AbortSignal.timeout(ms)); the platform fetch has no overall timeout, so a stalled server hangs the request forever.
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: call_expression
+8         any:
+9           - pattern: "$F($U)"
+10         # an init object written there without a signal (a spread may hold one; an init held in a variable is not read)
+11           - all:
+12               - pattern: "$F($U, $O)"
+13               - has:
+14                   field: arguments
+15                   has:
+16                     nthChild: 2
+17                     kind: object
+18                     not:
+19                       has:
+20                         any:
+21                           - {kind: pair, has: {field: key, regex: "^[\"']?signal[\"']?$"}}
+22                           - {kind: shorthand_property_identifier, regex: "^signal$"}
+23                           - {kind: spread_element}
+24     # The platform's fetch (§15.6: TypeScript's DOM library, @types/node, Bun), not a project helper called fetch.
+25       where:
+26         F: {declared: {package: [typescript, node, undici-types, bun-types], name: fetch}}
+27 tests:
+28   match:
+29     - files:
+31     - files:
+33   no_match:
+34     - files:
+36     - files:
+38     - files:
+40     - files:
+42   deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+#### packs/typescript/node/rules/no-ecb-cipher.yaml
+1 description: No ECB mode in createCipheriv/createDecipheriv (equal plaintext blocks give equal ciphertext blocks); use an authenticated mode such as aes-256-g
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         pattern: "$F($$$)"
+8         has: {field: arguments, has: {nthChild: 1, kind: string, regex: "(?i)-ecb[\"']$"}}
+9     # The function called is node:crypto's (§15.6), whatever the import calls it.
+10       where:
+11         F: {declared: {package: node, module: node/crypto, name: [createCipheriv, createDecipheriv]}}
+12 tests:
+13   match:
+14     - files:
+16     - files:
+18   no_match:
+19     - files:
+21     - files:
+23   deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+#### packs/typescript/node/rules/no-shell-interpolation.yaml
+1 description: No shell command built from values. exec/execSync get a constant command; pass values as an argv array to execFile or spawn, without shell true.
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         pattern: "$F($$$)"
+8         any:
+9         # exec("..." + x), exec(`... ${x}`)
+10           - all:
+11               - has: {field: arguments, has: {nthChild: 1, any: [{kind: template_string, has: {kind: template_substitution}}, {kind: binary_expression, regex
+12               - has: {field: function, pattern: $EXEC}
+13         # spawn(cmd, args, {shell: true}): Node joins the arguments unescaped (DEP0190)
+14           - all:
+15               - has: {field: arguments, all: [has: {nthChild: 2, kind: array}, has: {nthChild: 3, kind: object, has: {kind: pair, all: [has: {field: key, reg
+16               - has: {field: function, pattern: $SPAWN}
+17     # The function called is node:child_process's (§15.6), whatever the import calls it.
+18       where:
+19         EXEC: {declared: {package: node, module: node/child_process, name: [exec, execSync]}}
+20         SPAWN: {declared: {package: node, module: node/child_process, name: [spawn, spawnSync, execFile, execFileSync]}}
+21 tests:
+22   match:
+23     - files:
+25     - files:
+27     - files:
+29   no_match:
+30     - files:
+32     - files:
+34     - files:
+36     - files:
+38     - files:
+40   deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+#### packs/typescript/node/rules/no-sync-fs-in-async.yaml
+1 description: No node:fs *Sync call inside an async function; await node:fs/promises instead (a sync call blocks the event loop for every request).
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: call_expression
+8         pattern: "$F($$$)"
+9       # Node's own naming of its blocking variants
+10         has: {field: function, regex: "Sync$"}
+11         inside:
+12           stopBy: end
+13           any: [kind: function_declaration, kind: function_expression, kind: arrow_function, kind: method_definition]
+14           regex: "^((public|private|protected|static|override)\\s+)*async\\s"
+15     # The function called is node:fs's (§15.6), whatever the import calls it.
+16       where:
+17         F: {declared: {package: node, module: node/fs}}
+18 tests:
+19   match:
+20     - files:
+22     - files:
+24     - files:
+26   no_match:
+27     - files:
+29     - files:
+31     - files:
+33     - files:
+35   deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+#### packs/typescript/node/rules/no-ts-node.yaml
+1 description: No ts-node, in package.json (scripts or dependencies) or run directly; it is unmaintained since 2023 and breaks on modern ESM. Run TypeScript wit
+2 scope: {files: ["**/package.json"]}
+3 enforce:
+4   - grep:
+5       pattern: "(^|[^A-Za-z0-9_@/-])ts-node([^A-Za-z0-9_-]|$)"
+6 tests:
+7   match:
+8     - {files: {package.json: "{\"scripts\": {\"seed\": \"ts-node prisma/seed.ts\"}}"}}
+9   no_match:
+10     - {files: {package.json: "{\"scripts\": {\"seed\": \"tsx prisma/seed.ts\"}}"}}
+11     - {files: {package.json: "{\"devDependencies\": {\"@types/ts-nodes\": \"1.0.0\"}}"}}
+12   deps: [{ecosystem: npm, name: '@types/node', version: 26.6.11}]
+#### packs/typescript/node/rules/no-vm-sandbox.yaml
+1 description: Importing node:vm is reported for review; it is not a security boundary, so code from users or the network must not run in it.
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         any:
+8           - {kind: import_statement, has: {field: source, regex: "^[\"'](node:)?vm[\"']$"}}
+9           - kind: call_expression
+10             all:
+11               - has: {field: function, regex: "^(require|import)$"}
+12               - has: {field: arguments, has: {kind: string, regex: "^[\"'](node:)?vm[\"']$"}}
+13 tests:
+14   match:
+15     - files:
+17     - files:
+19     - files:
+21   no_match:
+22     - files:
+24     - files:
+26   deps: [{ecosystem: npm, name: '@types/node', version: 26.6.11}]
+#### packs/typescript/node/rules/path-traversal.yaml
+1 description: "A file path built with path.join or path.resolve from request input (query, body, params) is confined before it is read, written, sent or delete
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       utils:
+7         request-input:
+8           any:
+9             - {kind: member_expression, regex: "^(req|request)\\.(query|body|params)\\b"}
+10             - {kind: call_expression, has: {field: function, regex: "\\b(searchParams|formData|form)\\.get$"}}
+11             - {kind: call_expression, regex: "^c\\.req\\.(query|param)\\("}
+12       # request input as a path segment, not wrapped in basename() or another call
+13         user-segment:
+14           any:
+15             - matches: request-input
+16             - {kind: as_expression, has: {matches: request-input}}
+17             - {kind: non_null_expression, has: {matches: request-input}}
+18             - {kind: template_string, has: {kind: template_substitution, has: {matches: request-input}}}
+19         join:
+20           kind: call_expression
+21           has: {field: function, regex: "^(path\\.)?(join|resolve)$"}
+22         function:
+23           any: [kind: function_declaration, kind: function_expression, kind: arrow_function, kind: method_definition]
+24       # path.join(base, <request input or a variable of this function holding it>)
+25         joined-input:
+26           matches: join
+27           has:
+28             field: arguments
+29             has:
+30               any:
+31                 - matches: user-segment
+32                 - all:
+33                     - any:
+34                         - {kind: identifier, pattern: $SEG}
+35                         - {kind: template_string, has: {kind: template_substitution, has: {kind: identifier, pattern: $SEG}}}
+36                     - inside:
+37                         stopBy: end
+38                         matches: function
+39                         has:
+40                           stopBy: end
+41                           kind: variable_declarator
+42                           all:
+43                             - has: {field: name, any: [pattern: $SEG, has: {stopBy: end, pattern: $SEG}]}
+44                             - has: {field: value, matches: user-segment}
+45       rule:
+46         kind: call_expression
+47         has: {field: function, regex: "(^|\\.)(readFile|readFileSync|createReadStream|sendFile|download|writeFile|writeFileSync|createWriteStream|unlink|unli
+48         all:
+49           - has:
+50               field: arguments
+51               has:
+52                 nthChild: 1
+53                 any:
+54                   - matches: joined-input
+55                   - all:
+56                       - {kind: identifier, pattern: $PATH}
+57                       - inside:
+58                           stopBy: end
+59                           matches: function
+60                           has:
+61                             stopBy: end
+62                             kind: variable_declarator
+63                             all:
+64                               - has: {field: name, pattern: $PATH}
+65                               - has: {field: value, matches: joined-input}
+66         # no containment check in the function
+67           - not:
+68               inside:
+69                 stopBy: end
+70                 matches: function
+71                 has:
+72                   stopBy: end
+73                   kind: call_expression
+74                   has: {field: function, regex: "(^|\\.)(startsWith|relative)$"}
+75 tests:
+76   match:
+77     - files:
+78         example.ts: |
+79           import path from "node:path";
+80           import type { Request, Response } from "express";
+82           export function download(req: Request, res: Response) {
+83             res.sendFile(path.join(__dirname, "uploads", req.params.name));
+84           }
+85     - files:
+86         example.ts: |
+87           import { readFile } from "node:fs/promises";
+88           import path from "node:path";
+90           export async function GET(request: Request) {
+91             const name = new URL(request.url).searchParams.get("file")!;
+92             const file = path.resolve("/srv/reports", name);
+93             return new Response(await readFile(file));
+94           }
+95     - files:
+96         example.ts: |
+97           import fs from "node:fs";
+98           import { join } from "node:path";
+99           import type { Request, Response } from "express";
+101           export function remove(req: Request, res: Response) {
+102             const { id } = req.body;
+103             fs.unlinkSync(join("/var/data", `${id}.json`));
+104             res.status(204).end();
+105           }
+106   no_match:
+107     - files:
+108         example.ts: |
+109           import { readFile } from "node:fs/promises";
+110           import path from "node:path";
+111           import type { Request, Response } from "express";
+113           const BASE = path.resolve("uploads");
+115           export async function download(req: Request, res: Response) {
+116             const file = path.resolve(BASE, req.params.name);
+117             if (path.relative(BASE, file).startsWith("..")) return res.status(400).end();
+118             res.send(await readFile(file));
+119           }
+120     - files:
+121         example.ts: |
+122           import path from "node:path";
+123           import type { Request, Response } from "express";
+125           export function download(req: Request, res: Response) {
+126             res.sendFile(path.join(__dirname, "uploads", path.basename(req.params.name)));
+127           }
+128     - files:
+129         example.ts: |
+130           import { readFile } from "node:fs/promises";
+131           import path from "node:path";
+133           export async function loadTemplate(name: string) {
+134             return readFile(path.join(process.cwd(), "templates", `${name}.html`), "utf8");
+135           }
+136   deps: [{ecosystem: npm, name: '@types/node', version: 26.6.11}]
+#### packs/typescript/node/rules/ssrf-user-url.yaml
+1 description: "A server-side request (fetch, axios, got, ky, http.request) does not go to a URL taken from the request (query, body, params, form data) unless 
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       utils:
+7         request-input:
+8           any:
+9             - {kind: member_expression, regex: "^(req|request)\\.(query|body|params)\\b"}
+10             - {kind: call_expression, has: {field: function, regex: "\\b(searchParams|formData|form)\\.get$"}}
+11             - {kind: call_expression, regex: "^c\\.req\\.(query|param)\\("}
+12             - {kind: await_expression, regex: "^await\\s+(req|request)\\.(json|formData)\\(\\)"}
+13       # an expression whose value is the caller's URL, not a fixed host with a caller's path segment
+14         raw-user-url:
+15           any:
+16             - matches: request-input
+17             - {kind: as_expression, has: {matches: request-input}}
+18             - {kind: non_null_expression, has: {matches: request-input}}
+19             - {kind: template_string, regex: "^`\\$\\{", has: {kind: template_substitution, nthChild: 1, has: {matches: request-input}}}
+20             - kind: binary_expression
+21               all:
+22                 - has: {field: operator, regex: "^(\\?\\?|\\|\\|)$"}
+23                 - has: {field: left, matches: request-input}
+24         user-url:
+25           any:
+26             - matches: raw-user-url
+27             - {kind: new_expression, regex: "^new\\s+URL\\(", has: {field: arguments, has: {nthChild: 1, matches: raw-user-url}}}
+28         sink:
+29           kind: call_expression
+30           has: {field: function, regex: "^(fetch|axios|axios\\.(get|post|put|patch|delete|head|request)|got|got\\.(get|post|put|patch|delete)|ky|ky\\.(get|po
+31         function:
+32           any: [kind: function_declaration, kind: function_expression, kind: arrow_function, kind: method_definition]
+33       rule:
+34         matches: sink
+35         has:
+36           field: arguments
+37           has:
+38             nthChild: 1
+39             any:
+40               - matches: user-url
+41             # a variable of this function holding the caller's URL (const target = req.query.url, const { url } = req.body)
+42               - all:
+43                   - any: [{kind: identifier, pattern: $ID}, {kind: new_expression, regex: "^new\\s+URL\\(", has: {field: arguments, has: {nthChild: 1, kind: 
+44                   - inside:
+45                       stopBy: end
+46                       matches: function
+47                       has:
+48                         stopBy: end
+49                         kind: variable_declarator
+50                         all:
+51                           - has: {field: name, any: [pattern: $ID, has: {stopBy: end, pattern: $ID}]}
+52                           - has: {field: value, matches: user-url}
+53       # the function checks the host (url.hostname, an allowlist) somewhere
+54         not:
+55           inside:
+56             stopBy: end
+57             matches: function
+58             has:
+59               stopBy: end
+60               any:
+61                 - {kind: property_identifier, regex: "^(hostname|host|origin)$"}
+62                 - {kind: identifier, regex: "(?i)allow"}
+63 tests:
+64   match:
+65     - files:
+66         example.ts: |
+67           import type { Request, Response } from "express";
+69           export async function preview(req: Request, res: Response) {
+70             const target = req.query.url as string;
+71             const page = await fetch(target);
+72             res.send(await page.text());
+73           }
+74     - files:
+75         example.ts: |
+76           import axios from "axios";
+78           export async function POST(request: Request) {
+79             const { webhookUrl } = await request.json();
+80             await axios.post(webhookUrl, { ok: true });
+81             return Response.json({ sent: true });
+82           }
+83     - files:
+84         example.ts: |
+85           import type { NextRequest } from "next/server";
+87           export async function GET(request: NextRequest) {
+88             const image = await fetch(request.nextUrl.searchParams.get("src")!);
+89             return new Response(image.body);
+90           }
+91     - files:
+92         example.ts: |
+93           import type { Context } from "hono";
+95           export const proxy = async (c: Context) => fetch(new URL(c.req.query("url") ?? ""));
+96   no_match:
+97     - files:
+98         example.ts: |
+99           import type { Request, Response } from "express";
+101           const ALLOWED_HOSTS = new Set(["images.example.com"]);
+103           export async function preview(req: Request, res: Response) {
+104             const target = new URL(req.query.url as string);
+105             if (!ALLOWED_HOSTS.has(target.hostname)) return res.status(400).end();
+106             const page = await fetch(target);
+107             res.send(await page.text());
+108           }
+109     - files:
+110         example.ts: |
+111           import type { Request, Response } from "express";
+113           export async function user(req: Request, res: Response) {
+114             const upstream = await fetch(`https://api.example.com/users/${req.params.id}`);
+115             res.json(await upstream.json());
+116           }
+117     - files:
+118         example.ts: |
+119           export async function GET(request: Request) {
+120             const res = await fetch(process.env.UPSTREAM_URL!, { headers: { cookie: request.headers.get("cookie") ?? "" } });
+121             return new Response(res.body);
+122           }
+123   deps: [{ecosystem: npm, name: '@types/node', version: 26.6.11}]
+#### packs/typescript/node/rules/weak-crypto.yaml
+1 description: "createHash/createHmac with md5 or sha1 only for checksums, never for passwords, tokens or signatures: use sha256 or better (and scrypt or argon2
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: call_expression
+8         pattern: "$F($$$)"
+9         has: {field: arguments, has: {nthChild: 1, kind: string, regex: "^[\"'](?i:md5|sha1)[\"']$"}}
+10     # The function called is node:crypto's (§15.6), whatever the import calls it.
+11       where:
+12         F: {declared: {package: node, module: node/crypto, name: [createHash, createHmac]}}
+13 tests:
+14   match:
+15     - files:
+17     - files:
+19   no_match:
+20     - files:
+22     - files:
+24   deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+#### packs/typescript/node/tools/node.yaml
+1 # Node, found on PATH (§16): the runtime of Forge's own inline scripts in checks (`forge_do node eval
+2 # '…' <file>`: typescript/eslint/ts-version, typescript/pnpm/settings-location, the library
+3 # exports rules), which use only `require("fs")`, `require("module")`'s `createRequire` and
+4 # `process.argv`. A check that runs it names it, so a machine without Node has those checks
+5 # skipped and said (`node not installed`), never passed unrun.
+6 #
+7 # - 12.2.0 is the oldest covered: it added `module.createRequire` (Node CHANGELOG v12.2.0,
+8 #   "module: add createRequire", #27405). `-e` and `process.argv[1]` as the first argument
+9 #   after the inline program are older (verified 24.3.0).
+10 #
+11 # For the guard (§9.7): it runs what it reads on stdin as its program when given no script and
+12 # no inline program (`-e`, `-p`, `--eval`, `--print`; their value may follow the letter: `-pe`).
+13 # `-r` and the loaders take a module.
+15 description: Node, found on PATH
+16 source:
+17   - path
+18 versions:
+19   verified: "24.3.0"
+20   ranges:
+21     - from: "12.2.0"
+22       source: "Node CHANGELOG v12.2.0: module.createRequire (#27405)"
+23       ops:
+24         "eval": [-e]
+25 operations:
+26   "eval": {rest: true}
+27 errors: {stream: stderr}
+#### packs/typescript/npm/commands/npm.yaml
+1 local: ["file:"]
+2 options:
+3   value: [-w, --workspace, --registry, --cache, --userconfig, --globalconfig, --loglevel, --omit, --include, --tag]
+4   dir: [--prefix]
+5 managed_by: js.pm
+6 manager:
+7   fact: js.pm
+8   reason: "This project's packages are managed with npm: `npm install` (`npm install <pkg>` to add one); installing with {other} would write another lock file
+9   detail: "`{command}` installs with {other}"
+10 subcommands:
+11   - sub: [install, i, add, in, ins, inst, insta, instal, isnt, isnta, isntal, isntall]
+12     does: add
+13     options:
+14       value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --r
+15       elsewhere: [-g, --global]
+16   - sub: [ci]
+17     does: sync
+18     options:
+19       value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --r
+20       elsewhere: [-g, --global]
+21   - sub: [exec, x]
+22     does: exec
+23     options:
+24       value: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
+25       package: [-p, --package, -c, --call]
+26     exec: {installed: [path: "node_modules/.bin/{name}", path: "node_modules/{name}/package.json"], scoped: true, paths: true, remote: "a version, URL or rep
+27   - sub: [create, init, innit]
+28     does: create
+29     options:
+30       value: [-w, --workspace, --scope, --init-module]
+31     exec: {installed: [path: "node_modules/.bin/{name}", path: "node_modules/{name}/package.json"], scoped: true, paths: true, remote: "a version, URL or rep
+32   - sub: [run, run-script]
+33     does: run
+#### packs/typescript/npm/commands/npx.yaml
+1 does: exec
+2 options:
+3   value: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
+4   package: [-p, --package, -c, --call]
+5 exec: {installed: [path: "node_modules/.bin/{name}", path: "node_modules/{name}/package.json"], scoped: true, paths: true, remote: "a version, URL or reposito
+#### packs/typescript/npm/data/config-formats.yaml
+1 # npm's config: `key=value` lines, a key set twice (or `key[]`) a list (§6.2 keys).
+2 .npmrc: kv-lines
+#### packs/typescript/npm/data/locks.yaml
+1 # What forge_lock <tool> (and forge_lock alone) read of this package manager (§6.4, §10.5): its lock files
+2 # (in the order it reads them), the one it creates, the manifest the lock derives from, and the
+3 # command that writes it, said to the agent; for forge_lock alone (typescript/lockfile-updated), the rank its lock is
+4 # looked for in, the install that updates it and the rule that keeps it in sync itself; how it
+5 # runs a package's command (`exec`, which texts name as `{locks[js.pm].exec}`). A
+6 # project's .forge/builtins/lock.yaml replaces a key.
+7 npm:
+8   # npm writes npm-shrinkwrap.json where there is one
+9   files: [npm-shrinkwrap.json, package-lock.json]
+10   default: package-lock.json
+11   manifest: package.json
+12   command: npm install --package-lock-only
+13   rank: 2
+14   install: npm install
+15   exec: npx
+16   kept_by: typescript/npm/lock-sync
+#### packs/typescript/npm/ecosystem.yaml
+1 signals:
+2   js.pm:
+3     - {rank: 23, value: npm, when: {any: [files: [package-lock.json], files: [npm-shrinkwrap.json]]}}
+4     - rank: 33
+5       value: npm
+6       when:
+7         any:
+8           - files: {globs: [package-lock.json], in: [project]}
+9           - files: {globs: [npm-shrinkwrap.json], in: [project]}
+10 locks:
+11   - {rank: 40, ecosystem: npm, lock: package-lock.json, reader: npm-lock}
+12 environments:
+13   # bin-links=false in .npmrc: npm links no node_modules/.bin (docs.npmjs.com/cli/v11/using-npm/config);
+14   # the project's tools then run through npm, which never installs with --no
+15   # (docs.npmjs.com/cli/v11/commands/npm-exec)
+16   - ecosystem: npm
+17     manager: npm
+18     when: {key: {file: .npmrc, format: kv-lines, at: bin-links, equals: "false"}}
+19     launch: [npm, exec, --no, --, "{tool}"]
+#### packs/typescript/npm/pack.yaml
+1 description: npm is the package manager.
+2 when:
+3   facts: {js.pm: npm}
+4 norms:
+5   - text: |
+6       npm is the package manager: `npm install`, `npm ci`; pnpm, yarn and bun installs ask.
+7   - text: |
+8       Peer dependency conflicts are resolved, not hidden: `--legacy-peer-deps` and `--force` are not set in `.npmrc`; as install flags, like `npm audit fix --
+9   - text: |
+10       Dependencies come from the registry: no git, GitHub or tarball URL specs, and no `allow-git=all` / `allow-remote=all`.
+11 migrations:
+12   - name: npm-12
+13     from: npm 11 or older (the packageManager pin)
+14     to: npm 12
+15     when:
+16       dep: {ecosystem: npm, name: npm, version: "<12.0.0"}
+17     guide: |
+18       npm 12 needs Node ^22.22.2, ^24.15.0 or 26+. Prepare on npm 11.16+, where its changes are warnings:
+19       `npm approve-scripts --allow-scripts-pending` lists the dependencies with install scripts; which to approve
+20       is the user's decision (committed to package.json `allowScripts`). On 12:
+21       - Dependency install scripts (and node-gyp builds) are blocked unless allowed.
+22       - `allow-git` and `allow-remote` default to `none`: git and tarball-URL dependencies need an explicit allow.
+23       - Unknown, abbreviated and single-hyphen multi-letter CLI flags are errors (unknown `.npmrc` keys still warn).
+24       - `npm-shrinkwrap.json` is ignored (rename it `package-lock.json`); `npm view --json` always prints an array;
+25         the root `preinstall` runs before dependencies are installed.
+26     sources:
+27       - "https://github.blog/changelog/2026-06-24-upcoming-breaking-changes-for-npm-v12/"
+28       - "https://github.com/npm/cli/releases/tag/v12.0.0"
+#### packs/typescript/npm/policies/allow-scripts-command.yaml
+1 description: Claude asks before approving dependency install scripts (npm approve-scripts, npm install-scripts approve, --allow-scripts, --dangerously-allow-a
+2 review: "Did the user ask to let these packages run their install scripts (approve them), rather than Claude working around a failed install?"
+3 guards:
+4   - decision: ask
+5     command:
+6       - {name: npm, sub: [approve-scripts, '*']}
+7       - {name: npm, sub: [approve-scripts], flags_any: [--all, --no-allow-scripts-pin]}
+8       - {name: npm, sub: [install-scripts, approve]}
+9       - {name: [npm, pnpm, yarn, bun, npx], flags_any: [--dangerously-allow-all-scripts]}
+10       - {name: [npm, pnpm, yarn, bun, npx], option_values: {'--allow-scripts': '^[^-]'}}
+11 tests:
+12   match: ["npm approve-scripts --all", "npm approve-scripts --no-allow-scripts-pin sharp", "npm install-scripts approve sharp", "npm install -g --allow-scrip
+13   no_match: ["npm approve-scripts --allow-scripts-pending", "npm install-scripts ls", "npm deny-scripts core-js", "npm install sharp"]
+#### packs/typescript/npm/policies/no-audit-fix-force.yaml
+1 description: npm audit fix --force asks; it installs versions outside the declared ranges, major upgrades included.
+2 guards:
+3   - decision: ask
+4     command: {name: npm, sub: [audit, fix], flags_any: [--force]}
+5 tests:
+6   match: ["npm audit fix --force", "npm audit fix --omit=dev --force"]
+7   no_match: ["npm audit fix", "npm audit", "npm audit fix && git push --force"]
+#### packs/typescript/npm/policies/no-exotic-sources-command.yaml
+1 description: npm is not allowed to install from any git or remote source (allow-git=all, allow-remote=all, in .npmrc or as a flag); such dependencies bypass t
+2 guards:
+3   - decision: deny
+4     command: {flags_any: ['--allow-git=all', '--allow-remote=all'], value_flags: [--allow-git, --allow-remote]}
+5 tests:
+6   match:
+7     - "npm install --allow-remote=all https://example.com/pkg.tgz"
+8   no_match:
+9     - "npm install --allow-git=root"
+#### packs/typescript/npm/policies/no-legacy-peer-deps.yaml
+1 description: Claude asks before installing with --legacy-peer-deps or --force; they install past a peer dependency conflict instead of resolving it, which can
+2 review: "Does the user's request call for installing past the peer dependency conflict (they asked for this flag, or the conflict is known and accepted), rath
+3 guards:
+4   - decision: ask
+5     command: {name: npm, sub: ['install|i|ci|add'], flags_any: [--legacy-peer-deps, --force]}
+6 tests:
+7   match: ["npm install --legacy-peer-deps", "npm i react@19 --force", "npm ci --legacy-peer-deps"]
+8   no_match: ["npm install", "npm i react@19", "npm audit fix --force", "npm ci && git push --force-with-lease"]
+#### packs/typescript/npm/policies/release-age-command.yaml
+1 description: Claude asks before turning npm's release-age cooldown off for a command (--min-release-age=0); a package that must update sooner goes in min-rele
+2 review: "Does the task need a version published in the last days (a security fix the user asked for), so that skipping the release-age cooldown for this one c
+3 guards:
+4   - decision: ask
+5     command: {option_values: {'--min-release-age': '^0*$'}}
+6 tests:
+7   match: ["npm install zod@4.1.0 --min-release-age=0", "npm ci --min-release-age 0", "npm i --min-release-age=00 react"]
+8   no_match: ["npm install zod@4.1.0", "npm ci --min-release-age=3", "npm i --min-release-age 10 react", "npm config get min-release-age"]
+#### packs/typescript/npm/rules/allow-scripts.yaml
+1 description: "No new install-script approvals: package.json allowScripts gains no entry that is not false, and .npmrc gains no ignore-scripts=false, allow-scr
+2 hint: Restore it, or ask the user to accept this change.
+3 enforce:
+4   - keys:
+5       files: [file: package.json]
+6       absent: empty
+7       assert:
+8         - {key: "allowScripts.*", op: stays-off, unless: false, says: "allowScripts approves {1} (its install scripts would run); the user approves it, not Cl
+9   - keys:
+10       files: [file: .npmrc]
+11       absent: empty
+12       assert:
+13         - {key: ignore-scripts, op: stays-off, value: false, says: "ignore-scripts=false; the user approves it, not Claude"}
+14         - {key: dangerously-allow-all-scripts, op: stays-off, value: true, says: "dangerously-allow-all-scripts=true runs every dependency's install scripts;
+15         - {key: allow-scripts, op: no-new-entries, split: ",", says: "allow-scripts adds {entry} (its install scripts would run); the user approves it, not C
+16 tests:
+17   match:
+27   no_match:
+#### packs/typescript/npm/rules/lock-sync.yaml
+1 description: "package-lock.json matches the package.json files; a stale lock is updated with npm install --package-lock-only --ignore-scripts (checked with np
+2 # a workspace member's lock is its project root's (03.23): judged there, with the members' manifests
+3 when:
+4   not: {unit: member}
+5 enforce:
+6   # Forge keeps the lock in sync (forge_lock relocks a stale one; §10.5), after the lint
+7   # stage's new-dependency checks
+8   - run:
+9       phase: codegen
+10       whole: {function: lock-sync, with: {tool: npm}}
+11       when_changed: ["**/package.json", "package-lock.json", "npm-shrinkwrap.json"]
+12 tests:
+13   # a stale lock needs the package manager: crates/forge-cli/tests/check.rs::the_js_lock_is_kept_in_sync
+14   no_match:
+15     - head:
+18       files:
+20     # a lock the project never had is setup (forge apply), not the change's
+21     - head:
+23       files:
+25     - head:
+28       files:
+30   match:
+31     - head:
+34       files:
+#### packs/typescript/npm/rules/lockfile-lint.yaml
+1 description: package-lock.json resolves every package from registry.npmjs.org, over https, with a sha512 integrity (pinned lockfile-lint); a project on a priv
+2 scope: {files: ["@lockfiles"]}
+3 enforce:
+4   - run:
+5       phase: lint
+6       whole: {tool: lockfile-lint, op: lint}
+7       when_changed: ["@lockfiles"]
+8 tests:
+9   fails:
+11       says: "Unable to parse npm lockfile \"package-lock.json\" | SyntaxError: JSON Parse error: Unexpected EOF"
+12   match:
+13     - files: {package-lock.json: "{\"name\": \"shop\", \"lockfileVersion\": 3, \"packages\": {\"\": {\"name\": \"shop\"}, \"node_modules/left-pad\": {\"versi
+14     - files: {package-lock.json: "{\"name\": \"shop\", \"lockfileVersion\": 3, \"packages\": {\"\": {\"name\": \"shop\"}, \"node_modules/left-pad\": {\"versi
+15     - files: {package-lock.json: "{\"name\": \"shop\", \"lockfileVersion\": 3, \"packages\": {\"\": {\"name\": \"shop\"}, \"node_modules/left-pad\": {\"versi
+16   no_match:
+17     - files: {package-lock.json: "{\"name\": \"shop\", \"lockfileVersion\": 3, \"packages\": {\"\": {\"name\": \"shop\"}, \"node_modules/left-pad\": {\"versi
+#### packs/typescript/npm/rules/no-exotic-deps.yaml
+1 description: "No dependency added (or changed) with a git, GitHub, GitLab, Bitbucket or tarball URL spec (git+…, github:…, user/repo, https://…): they bypass 
+2 scope: {files: ["**/package.json"]}
+3 enforce:
+4   - keys:
+5       files: [file: "**/package.json"]
+6       absent: empty
+7       assert:
+8         - key: '{dependencies,devDependencies,optionalDependencies,peerDependencies}.*'
+9           op: no-new-entries
+10           values_matching: '^(git\+|git:|github:|gitlab:|bitbucket:|https?://|[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(#.*)?$)'
+11           says: "{1} {entry} is {value}, not a registry version"
+12 tests:
+13   match:
+19   no_match:
+21       files: {package.json: "{\"name\": \"shop\", \"repository\": {\"url\": \"git+https://github.com/acme/shop.git\"}, \"homepage\": \"https://acme.dev\", \"
+#### packs/typescript/npm/rules/no-exotic-sources.yaml
+1 description: npm is not allowed to install from any git or remote source (allow-git=all, allow-remote=all, in .npmrc or as a flag); such dependencies bypass t
+2 scope: {files: ["**/.npmrc"]}
+3 enforce:
+4   - grep:
+5       pattern: "allow-(git|remote)\\s*=\\s*all"
+6 tests:
+7   match:
+8     - files:
+10   no_match:
+11     - files:
+#### packs/typescript/npm/rules/no-legacy-peer-deps-config.yaml
+1 description: No legacy-peer-deps=true or force=true in .npmrc; they hide every peer dependency conflict of every install.
+2 scope: {files: ["**/.npmrc"]}
+3 enforce:
+4   - grep:
+5       pattern: "^\\s*(legacy-peer-deps|force)\\s*=\\s*true"
+6 tests:
+#### packs/typescript/npm/rules/release-age.yaml
+1 description: npm installs only versions published at least 3 days ago (.npmrc min-release-age=3 or more), and package.json requires npm 11.10 or later (devEng
+2 enforce:
+3   - keys:
+4       files: [file: .npmrc]
+5       assert:
+6         - {key: min-release-age, op: at-least, at_least: cooldown, unit: days, says: "{key} is {value}; set {key}={want} (days) or more so a freshly published
+7         - file: package.json
+8           key: ["devEngines.packageManager[name=npm].version", packageManager]
+9           op: version-at-least
+10           version: "11.10.0"
+11           required: true
+12           pattern: '^(?:npm@)?([^a-z+][^+]*)'
+13           says: "npm is required as {pins}; require npm >= 11.10 (devEngines.packageManager {\"name\": \"npm\", \"version\": \">=11.10.0\"}, or packageManage
+14 tests:
+15   match:
+19     # the change weakened a setting the project had
+22   no_match:
+25     # already missing before the change: the project's setup, not the change's
+#### packs/typescript/npm/setups/environment/setup.yaml
+1 # The project's environment, made from its lock by npm's sync (which never changes the lock) where this
+2 # machine has none: the type checks run only in it (python/typecheck, typescript/typecheck), and the project's
+3 # own tools come from it. A workspace has one lock, at its root. Without a lock nothing is proposed: forge status
+4 # says no environment was found and which rules do not run.
+5 title: npm environment
+6 order: 5
+7 when:
+8   files: {globs: [package-lock.json, npm-shrinkwrap.json], in: [unit, project]}
+9   not: {environment: npm}
+10 actions:
+11   - operation: {tool: npm, op: sync}
+12     what: create the project's environment from its lock
+13     why: the type checks and the project's own tools run in it
+14     failed: install the project's dependencies from its lock with npm yourself
+#### packs/typescript/npm/setups/setup/setup.yaml
+1 # npm's cooldown (typescript/npm/release-age, 7 days): .npmrc's min-release-age, and package.json
+2 # requiring npm 11.10 or later, which reads it, through devEngines where it pins no npm (onFail:
+3 # warn: an older npm says so and still works, without the cooldown). The lock
+4 # (typescript/npm/lock-sync): created where there is none, updated where the cooldown changed
+5 # package.json and the lock no longer matches it.
+6 title: npm
+7 order: 20
+8 actions:
+9   - when:
+10       rules: [typescript/npm/release-age]
+11     ini: {file: .npmrc, section: '', keys: {min-release-age: '7'}}
+12     what: add npm's cooldown to {files}
+13     why: npm then installs only versions published at least 7 days ago
+14   - id: engine
+15     when:
+16       all:
+17         - rules: [typescript/npm/release-age]
+18         - not:
+19             key: {file: package.json, at: packageManager}
+20     json:
+21       file: package.json
+22       pointer: /devEngines
+23       value:
+24         packageManager:
+25           name: npm
+26           version: '>=11.10.0'
+27           onFail: warn
+28     what: add npm's cooldown to {files}
+29     why: npm then installs only versions published at least 7 days ago
+30   - when:
+31       rules: [typescript/npm/lock-sync]
+32       files: [package.json]
+33       not:
+34         files: [npm-shrinkwrap.json, package-lock.json]
+35     operation: {tool: npm, op: lock}
+36     what: create package-lock.json with `npm install --package-lock-only`
+37     failed: run it yourself once package.json resolves
+38   - when:
+39       rules: [typescript/npm/lock-sync]
+40       files: [npm-shrinkwrap.json, package-lock.json]
+41     after: [engine]
+42     operation: {tool: npm, op: lock}
+43     what: run npm's lock
+44     failed: run it yourself once package.json resolves
+#### packs/typescript/npm/tools/lockfile-lint.yaml
+1 # lockfile-lint, Forge's own pinned npm lock file linter (§16.2 pinned tools): one range, the pin
+2 # (the catalog's lockfile-lint), proven on 5.1.0 through bunx. The typescript/npm/lockfile-lint
+3 # rule calls `forge_do lockfile-lint lint`: `--type npm --allowed-hosts npm --validate-https
+4 # --validate-integrity --path <lock>`, one run per lock file. Exit: 0 clean (and a path it cannot
+5 # read: nothing printed), 1 a problem ("detected … for package: <name>-<hash>", then
+6 # "expected: …" and "actual: …" lines) and also a usage error (yargs, which accepts unknown
+7 # options: only a missing --path is one).
+9 description: lockfile-lint, Forge's own pinned npm lock file linter
+10 source:
+11   - pinned
+12 versions:
+13   verified: "5.1.0"
+14   ranges:
+15     - from: "5.1.0"
+16       source: "lockfile-lint 5.1.0: https://www.npmjs.com/package/lockfile-lint/v/5.1.0; lockfile-lint --help"
+17       ops:
+18         "lint": [--type, npm, --allowed-hosts, npm, --validate-https, --validate-integrity, --path, '{file}']
+19 operations:
+20   "lint": {rest: true, files: one}
+21 usage: {exit: [1], pattern: "^Missing required argument"}
+22 errors: {stream: stderr, lines: '^(Unable to |\w*Error: )'}
+23 read:
+24   lint:
+25     files: scope
+26     names: [package-lock.json]
+27     each: file
+28     on_file: true
+29     exit: {ok: [0], found: [1]}
+30     lines:
+31       - pattern: '^detected (?P<what>.*) for package: (?P<package>.*?)(?:-[0-9a-f]{40})?$'
+32         role: start
+33         says: "{package}: {what} (expected {expected}, actual {actual})"
+34       - {pattern: '^\s*expected: (?P<expected>.*)$', role: adds}
+35       - {pattern: '^\s*actual: (?P<actual>.*)$', role: adds}
+37 # Forge's pinned copy (§17): where it is downloaded from and what it is checked against.
+38 provision:
+39   version: "5.1.0"
+40   package:
+41     from: npm
+42     name: "lockfile-lint"
+#### packs/typescript/npm/tools/npm.yaml
+1 # npm, the project's package manager, found on PATH (§16). Forge asks two things of it, for
+2 # `typescript/npm/lock-sync`: is package-lock.json in sync with the package.json files
+3 # (`lock-check`), and bring it in sync (`lock`), both without touching node_modules or running
+4 # scripts; and a third, `sync`: make node_modules what the lock says, never changing the lock.
+5 # What changed between releases, for that:
+6 #
+7 # - 8.4.1 made `npm ci` validate the lock file against package.json (CHANGELOG v8.4.1:
+8 #   "fix(ci): lock file validation", #4363). Before, `npm ci --dry-run` on a stale lock
+9 #   exits 0 ("added 3 packages"): no check at all (verified on 7.24.2 and 8.0.0).
+10 # - 10.5.1 stopped `npm ci --dry-run` from deleting node_modules (CHANGELOG v10.5.1: "added
+11 #   check for dry-run", #7274). On 8.x, 9.x and 10.0.0 to 10.5.0 `ci --dry-run` removes the
+12 #   whole node_modules before it validates (verified: 8.4.1, 8.19.4, 9.9.4, 10.5.0 delete a
+13 #   marker file in node_modules; 10.5.1, 10.9.9, 11.21.1, 12.2.1 keep it). A lock check must
+14 #   not wipe the developer's install, so before 10.5.1 the lock is checked with
+15 #   `npm ls --package-lock-only --all` instead: it reads package.json and the lock only,
+16 #   offline, and exits 1 (ELSPROBLEMS: missing / invalid) exactly where `ci` refuses the lock
+17 #   (verified identical verdicts on 7.24.2, 8.0.0, 8.4.1, 9.9.4, 10.5.0, 10.5.1, 12.2.1 for
+18 #   an added dependency, a changed range, a removed dependency (both pass) and a clean lock).
+19 #   That also covers 8.0.0 to 8.4.0, where `ci` cannot.
+20 # - 12.0.0 rejects unknown options (CHANGELOG 12.0.0-pre.1: "error on unknown configs, flags,
+21 #   and abbreviations", #9276: exit 1, `npm error code EUNKNOWNCONFIG`). npm 8 to 10 ignore
+22 #   them silently (exit 0); npm 11 ignores them too, with
+23 #   `npm warn Unknown cli config "--x". This will stop working in the next major version of npm.`
+24 #   on stderr (11.21.1; 11.0.0 still silent).
+25 # - `lock`: `install --package-lock-only` writes package-lock.json from the package.json files
+26 #   and leaves node_modules alone ("only update the package-lock.json, instead of checking
+27 #   node_modules and downloading dependencies", npm docs, config `package-lock-only`, since npm
+28 #   6; verified on 11.4.2: a dependency added to package.json lands in the lock, no
+29 #   node_modules, no lifecycle script). `--ignore-scripts`, `--no-audit` and `--no-fund` are
+30 #   valid on every covered release.
+31 # - The oldest covered release is 8.0.0: npm 8 is the oldest major still shipped with a Node.js
+32 #   one may meet (Node 16); npm 7 behaves as 8.0.0 here but its Node lines are long dead.
+33 # - `sync`: `npm ci` creates node_modules exactly from package-lock.json and never writes the lock
+34 #   or package.json (npm docs, `npm ci`: "It will never write to `package.json` or
+35 #   `package-lock.json`: installs are essentially frozen"; lib/commands/ci.js reifies with
+36 #   `save: false`, "npm ci should never modify the lockfile or package.json"). It exists since npm 5.7.0, so every covered release has it; it is a real
+37 #   install (lifecycle scripts run). From 8.4.1 a lock out of sync with package.json is refused
+38 #   (#4363 above); before, ci installs what the lock says.
+39 #
+40 # Usage error: exit 1 and EUNKNOWNCONFIG (npm 12) or `Unknown command:`. Not EUSAGE: npm
+41 # reports a stale lock as `npm error code EUSAGE` followed by the command's usage text.
+43 description: npm, the project's package manager, found on PATH
+44 source:
+45   - path
+46 versions:
+47   verified: "12.2.1"
+48   ranges:
+49     - from: "8.0.0"
+50       to: "10.5.1"
+51       source: "npm CHANGELOG v8.4.1 (fix(ci): lock file validation, #4363); release/v10 CHANGELOG v10.5.1 (added check for dry-run, #7274): before 10.5.1 ci 
+52       ops:
+53         "lock": [install, --package-lock-only, --ignore-scripts, --no-audit, --no-fund]
+54         "lock-check": [ls, --package-lock-only, --all]
+55         "sync": [ci]
+56     - from: "10.5.1"
+57       source: "release/v10 CHANGELOG v10.5.1 (added check for dry-run, #7274); CHANGELOG 12.0.0-pre.1 (#9276: unknown flags are errors)"
+58       ops:
+59         "lock": [install, --package-lock-only, --ignore-scripts, --no-audit, --no-fund]
+60         "lock-check": [ci, --dry-run, --ignore-scripts, --no-audit, --no-fund]
+61         "sync": [ci]
+62 operations:
+63   "lock": {rest: true}
+64   "lock-check": {rest: true}
+65   "sync": {rest: true}
+66 usage: {exit: [1], pattern: "^(npm (error|ERR!) code EUNKNOWNCONFIG|Unknown command: )"}
+67 errors: {stream: stderr, lines: '^npm (error|ERR!)'}
+#### packs/typescript/nx/capabilities/nx-cloud-ci-status.yaml
+1 # Procedure after monitor-ci, https://github.com/nrwl/nx-ai-agents-config (skills/monitor-ci),
+2 # MIT License, Copyright (c) 2017-2026 Narwhal Technologies Inc.: reading the branch's Nx Cloud
+3 # CI run and its self-healing fix.
+4 description: Reading the branch's Nx Cloud CI run, its failed tasks and their self-healing fix suggestion, to get the branch green.
+5 relevant:
+6   - The task gets a branch's failing CI run on Nx Cloud to pass.
+7   - The task needs to know why a CI run of the Nx workspace failed.
+8 deliver: on-demand
+9 text: |
+10   Nx Cloud knows which tasks failed in the branch's CI pipeline and may have a verified fix for them.
+12   1. With the Nx MCP server connected: its `ci_information` tool, for the current branch, gives the pipeline execution's status, its failed tasks with their 
+13   2. Without it: `gh pr checks` (or the CI provider's view) gives the Nx Cloud run's link; `nx show projects --affected` and the CI log name the failed tasks
+14   3. A self-healing fix that is ready and verified: read its diff, then apply it with `npx nx-cloud apply-locally <short link>` and push, or through the MCP 
+15   4. Otherwise, reproduce each failed task locally (`nx run <project>:<target>`), fix it and run it again, then push.
+16   5. Poll the new run's status the same way, every few minutes, until it passes or fails again; a failure in an unchanged task can be the environment (rerun 
+#### packs/typescript/nx/capabilities/nx-generate.yaml
+1 # Procedure after nx-generate and nx-plugins, https://github.com/nrwl/nx-ai-agents-config
+2 # (skills/nx-generate, skills/nx-plugins), MIT License, Copyright (c) 2017-2026 Narwhal Technologies Inc.:
+3 # finding the plugin and the generator, then a dry run before generating.
+4 description: Scaffolding apps, libraries and framework support in the Nx workspace with its plugins and generators, after a dry run.
+5 relevant:
+6   - The task creates a new app, library or component in the Nx workspace.
+7   - The task adds support for a framework or tool to the Nx workspace.
+8 deliver: on-demand
+9 text: |
+10   Scaffold with the workspace's generators, and see where the files land before writing them. Run Nx through the package manager (`npx nx`, `pnpm nx`, `yarn 
+12   1. Plugins: `nx list` shows the installed ones and those that can be added; `nx add <plugin>` (`nx add @nx/react`) installs one at the workspace's Nx versi
+13   2. Generators of a plugin: `nx list <plugin>`; a generator's options: `nx g <plugin>:<generator> --help`.
+14   3. Look at how existing projects are laid out (`nx show projects`, their directories and tags) and choose the same directory, naming and options.
+15   4. Dry run: `nx g <plugin>:<generator> --directory=<dir> <options> --dry-run --no-interactive` lists the files it would create or change. Adjust the option
+16   5. Generate without `--dry-run` (keep `--no-interactive`), read the generated files, then run the new project's targets (`nx run-many -t lint test build -p
+#### packs/typescript/nx/capabilities/nx-import-repo.yaml
+1 # Procedure after nx-import, https://github.com/nrwl/nx-ai-agents-config (skills/nx-import),
+2 # MIT License, Copyright (c) 2017-2026 Narwhal Technologies Inc.: importing a repository and
+3 # checking what the import produced.
+4 description: Bringing another repository's code and history into the Nx workspace with nx import, then checking and completing what it produced.
+5 relevant:
+6   - The task moves another repository, or part of one, into the Nx workspace.
+7 deliver: on-demand
+8 text: |
+9   `nx import` copies a source repository's directory with its git history; what it leaves undone has to be read and completed. Run Nx through the package mana
+11   1. Choose the destination following the workspace's layout (its `apps/`, `libs/` or `packages/`), then import: `nx import <source repo URL or path> <destin
+12   2. Read what it brought: `git log --oneline -5 -- <destination dir>`, `git status`, and the new projects in `nx show projects`.
+13   3. Remove the stale copies it may bring (`<dest>/node_modules`, `<dest>/pnpm-lock.yaml`, `<dest>/pnpm-workspace.yaml`), then compare the source's root `pac
+14   4. Workspace globs: `pnpm-workspace.yaml` (or `workspaces`) gets the destination directory itself; replace it with globs for its packages (`<dest>/*`) and 
+15   5. `nx sync --yes` (if typecheck still fails, `nx reset`, then `nx sync --yes` again), then run the imported projects' targets: `nx run-many -t lint test b

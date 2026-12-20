@@ -1,0 +1,774 @@
+`forge activate`: the shell lines that activate the project's environments, run by the line SessionStart puts in `CLAUDE	1	crates/forge-app/src/activate.rs:1	
+a capability in the plan	2	crates/forge-model/src/plan.rs:309	
+a catalogue in the plan	2	crates/forge-model/src/plan.rs:320	
+a code a pack switches off	2	crates/forge-model/src/plan.rs:111	
+a condition's verdicts per unit	2	crates/forge-model/src/eval.rs:391	
+A config part's sources and values: the file a part reads, and the items each of its values takes from it	1	crates/forge-model/src/roles/source.rs:1	
+a dependency a form read	2	crates/forge-model/src/ports.rs:214	
+a dependency's version	2	crates/forge-model/src/deps.rs:21; crates/forge-sdk/src/version.rs:12	DUP
+a fact of the unit	2	crates/forge-check/src/exec/files.rs:146	Tree::fact
+a fact's value in a unit	2	crates/forge-model/src/facts.rs:64	
+a file as observed	1	crates/forge-model/src/memory.rs:62	NAME
+a norm in the plan	2	crates/forge-model/src/plan.rs:296	
+a pack's state	2	crates/forge-model/src/activation.rs:46	
+a package a lock resolves	1	crates/forge-model/src/ports.rs:225	
+a pattern with its source and anchor	2	crates/forge-model/src/roles.rs:120	
+a pattern's answer over a file	2	crates/forge-model/src/memory.rs:41	
+a planned capability	2	crates/forge-model/src/plan.rs:565	Plan::capability
+a planned policy	2	crates/forge-model/src/plan.rs:550	Plan::policy
+a planned rule	2	crates/forge-model/src/plan.rs:540	Plan::rule
+a policy in the plan	2	crates/forge-model/src/plan.rs:278	
+a project root's declared packages	2	crates/forge-model/src/units.rs:248	
+a role	2	crates/forge-model/src/roles.rs:130	Roles::get
+a role as this repository has it	2	crates/forge-model/src/roles.rs:66	
+a role config part's per-file templates	1	crates/forge-packs/src/model/role_config.rs:42	
+A role's config parts: the patterns each part that applies gives, its templates filled with the values read from its sou	1	crates/forge-model/src/roles/parts.rs:1	
+a role's files in the unit	2	crates/forge-check/src/exec/files.rs:136	Tree::role
+a role's own patterns	2	crates/forge-model/src/roles.rs:117	
+a role's patterns from its config parts	2	crates/forge-model/src/roles/parts.rs:23	from_config
+a role's patterns with those part of it	2	crates/forge-model/src/roles.rs:214	gather
+a rule in one unit as its jobs are prepared	2	crates/forge-check/src/run/jobs.rs:302	
+a rule in the plan	2	crates/forge-model/src/plan.rs:251	
+a rule in the unit holding a path	1	crates/forge-model/src/plan.rs:270	PlannedRule::at_path
+a rule's condition left to the run, as a line	1	crates/forge-app/src/report/sources/rules.rs:164	Sources::deferred
+a rule's gate, scope and enforcements per unit	2	crates/forge-model/src/plan.rs:707	Placer::rule_units
+a rule's scope in one unit	2	crates/forge-model/src/plan/scope.rs:86	
+A rule's scope in one unit, compiled: its globs anchored at the unit, its roles' files there	1	crates/forge-model/src/plan/scope.rs:1	
+a scope compiled in a unit	2	crates/forge-model/src/plan/scope.rs:112	UnitScope::of
+a setup in the plan	2	crates/forge-model/src/plan.rs:331	
+a source as read	2	crates/forge-model/src/roles/source.rs:12	
+a step an item of a role config goes through	1	crates/forge-packs/src/model/role_config.rs:130	
+a tool_off entry where its pack is active	2	crates/forge-model/src/plan.rs:342	
+a unit	2	crates/forge-model/src/units.rs:108	Units::get
+a unit as forge-tools resolves in it	2	crates/forge-app/src/wiring.rs:77	
+a unit id	2	crates/forge-model/src/units.rs:17	
+a unit's dependencies	2	crates/forge-model/src/deps.rs:101	
+A unit's dependencies: read from its dependency sources in rank order through the ecosystems' `form` code, versions reso	1	crates/forge-model/src/deps.rs:1	
+a unit's environments	1	crates/forge-tools/src/unit.rs:56	
+a unit's tool version outside the span	2	crates/forge-model/src/plan.rs:141	
+absent condition holds	1	spec 03.2	03.2
+absolute directory of a unit	3	crates/forge-sdk/src/action.rs:323	DUP, UnitRequest::unit_dir
+action, voice, files and due of a run enforcement	1	crates/forge-check/src/run/jobs.rs:234	Check::run_mode
+activation being computed	2	crates/forge-model/src/activation.rs:110	
+activation condition of a cross-language service pack	1	packs/mongodb/pack.yaml:2-5 (npm + pypi driver lists)	
+activation of a child pack	1	spec 02.10	02.10
+activation of a nested pack	1	crates/forge-model/src/activation.rs:133	DR5
+activation of a pack without when	1	spec 02.11	02.11
+activation of a plan	2	crates/forge-model/src/plan.rs:510	Plan::activation
+activation of a project rule	1	spec 02.27	02.27
+activation of a root pack	1	spec 02.9	02.9
+Activation: where each pack is active and why, computed once	1	crates/forge-model/src/activation.rs:1	
+active packs with their units	4	crates/forge-model/src/activation.rs:104; crates/forge-model/src/plan.rs:381	Activation::active, DR9
+an active rule in one unit	2	crates/forge-model/src/plan.rs:218	
+an atom as written in a condition	2	crates/forge-app/src/report/sources/mod.rs:69	atom_text
+an atom judged only when it runs	2	crates/forge-model/src/eval/atoms.rs:227	
+an effective role pattern	2	crates/forge-model/src/roles.rs:52	
+an enforcement in one unit	2	crates/forge-model/src/plan.rs:192	
+an enforcement's state in a unit	2	crates/forge-model/src/plan.rs:176	
+an item a role value cannot use	2	crates/forge-model/src/roles/source.rs:96	invalid
+an item's condition by time	4	crates/forge-model/src/plan.rs:610; crates/forge-model/src/plan.rs:612	DOC
+anchored scope glob and outside files	1	spec 04.8	04.8
+answer of a pack with inheritance	1	crates/forge-cli/src/tour.rs:121	DUP
+application or library	2	crates/forge-extensions/src/python/condor.rs:73	
+atom a site does not allow rejected	1	spec 03.7	03.7
+atom allowed at its site and time	2	crates/forge-packs/src/load/cond.rs:175	push
+atom compiled then added	2	crates/forge-packs/src/load/cond.rs:251	add
+atom key as written	2	crates/forge-packs/src/model/condition.rs:338	
+atoms a condition affirms	1	crates/forge-packs/src/model/condition.rs:157	Node::collect_affirmed
+atoms affirmed by a condition	2	crates/forge-packs/src/model/condition.rs:100	Condition::affirmed_atoms
+atoms of a condition	2	crates/forge-packs/src/model/condition.rs:93	Condition::atoms
+atoms of a condition tree	2	crates/forge-packs/src/model/condition.rs:149	Node::collect_atoms
+atoms of a verdict tree with what they saw	2	crates/forge-app/src/report/sources/mod.rs:60	seen_atoms
+atoms that decided a verdict	2	crates/forge-model/src/eval.rs:89	Verdict::deciding
+atoms under no not	2	crates/forge-packs/src/model/condition.rs:157	DUP
+atoms under no not in a condition tree	1	crates/forge-packs/src/model/condition.rs:157	Node::collect_affirmed
+audience of an item	2	crates/forge-model/src/decisions.rs:64	Binding::audience
+base a role glob is matched against	1	spec 03.62	03.62
+binding of an item	5	crates/forge-model/src/decisions.rs:134; crates/forge-model/src/decisions.rs:73	Binding::binds_project, DUP, Decisions::binding
+bitset of roles	2	crates/forge-model/src/roles/index.rs:21	
+bracketed list text	2	crates/forge-app/src/report/sources/mod.rs:70	list
+catalog the facts were read against	2	crates/forge-model/src/facts.rs:175	ProjectFacts::catalog
+check run interrupted	1	crates/forge-check/src/error.rs:31:None	
+clone of a condition	2	crates/forge-packs/src/model/condition.rs:66	Condition::clone
+closed list of role markers	1	spec 03.51	03.51
+codes a rule's jobs take as candidates	2	crates/forge-check/src/run/plan.rs:127	scratch_run_codes
+codes a rule's tool enforcements switch on	3	crates/forge-check/src/exec/action/tool.rs:210	INV2, rule_codes
+codes of a tool enforcement switched on here	1	crates/forge-model/src/plan.rs:206	EnforcementHere::codes_on
+codes of a tool enforcement switched on in a unit	4	crates/forge-check/src/exec/action/tool.rs:210; crates/forge-check/src/run/plan.rs:76; crates/forge-model/src/plan.rs:206	Check::scratch_codes, EnforcementHere::codes_on, Placer::effect
+codes of an enforcement in effect	1	crates/forge-apply/src/desired/tools.rs:50	DUP
+codes scratch rules switch on	2	crates/forge-check/src/run/plan.rs:84	DOC
+codes scratch rules' tool enforcements switch on	1	crates/forge-check/src/run/plan.rs:76	Check::scratch_codes
+compiled condition	2	crates/forge-packs/src/model/condition.rs:60	
+compiled plan	6	crates/forge-model/src/plan.rs:353; crates/forge-model/src/plan.rs:372	Plan::build, SIZE
+concurrent rule runs of a phase	1	crates/forge-check/src/run/steps.rs:103	GAP
+condition atom noun (macro impl)	1	None:None	
+condition atom noun (trait)	1	None:None	
+condition leaf	2	crates/forge-packs/src/model/condition.rs:224	
+condition site one pointer segment deeper	2	crates/forge-packs/src/load/cond.rs:134	At::sub
+condition sites	1	spec/03-conditions-and-facts.md (Formats, Sites: 'No other condition site exists')	SPECCODE
+condition sites table	1	crates/forge-packs/src/model/condition.rs:396	DRIFT
+condition that always holds	2	crates/forge-packs/src/model/condition.rs:73	Condition::always
+condition time as a type	2	crates/forge-packs/src/model/condition.rs:34	
+condition tree from a wire condition	2	crates/forge-packs/src/load/cond.rs:198	node
+condition tree node	2	crates/forge-packs/src/model/condition.rs:128	
+Configuration files read as data, walked by the one key-path language (`forge_core::keypath`)	1	crates/forge-model/src/doc.rs:1	
+content atom	2	crates/forge-packs/src/load/cond.rs:269	content_atom
+content atom read limit	1	None:None	
+content test of a set on a text	2	crates/forge-check/src/exec/files/sets.rs:213	Sel::test
+context an enforcement's job is prepared with	2	crates/forge-check/src/run/jobs.rs:345	
+crate root of the model	1	crates/forge-model/src/lib.rs:None	
+cycle between facts	1	spec 03.31	03.31
+data a unit's job is handed	5	crates/forge-check/src/run/plan.rs:22; crates/forge-check/src/run/unit_data.rs:16; crates/forge-check/src/run/unit_data.rs:49	Check::dependencies, Check::prepare, Check::unit_data
+data handed to pack code for a unit	2	crates/forge-check/src/run/unit_data.rs:16	DUP
+debug text of a judge	2	crates/forge-model/src/eval.rs:261	Judge::fmt
+debug text of a moment	2	crates/forge-model/src/eval.rs:229	Moment::fmt
+debug text of project facts	2	crates/forge-model/src/facts.rs:101	ProjectFacts::fmt
+debug text of repository files	2	crates/forge-model/src/files.rs:48	RepoFiles::fmt
+decidable item as planning places it	4	crates/forge-model/src/plan.rs:603; crates/forge-model/src/plan.rs:618	Item::new
+deciding atoms collected depth first	2	crates/forge-model/src/eval.rs:95	Verdict::collect_deciding
+deciding atoms of a verdict in one line	2	crates/forge-app/src/report/sources/mod.rs:47	because
+deciding entries of an item, nearest first	2	crates/forge-model/src/decisions.rs:124	Decisions::entries
+deciding entry of an item	1	spec 07.10	07.10
+decisions of a level	1	crates/forge-app/src/hook/runtime/planning.rs:108	DUP
+Decisions: who each rule, policy, capability and setup binds, from `forge.yaml`'s `decisions` and the personal file; and	1	crates/forge-model/src/decisions.rs:1	
+declarations of a manifest value	2	crates/forge-model/src/deps.rs:297	declarations
+declared dependencies of a unit by ecosystem	3	crates/forge-check/src/run/unit_data.rs:49	Check::dependencies, DUP
+declared dependency key	2	crates/forge-check/src/manifest.rs:13	
+default places	2	crates/forge-packs/src/model/values.rs:201	Places::default
+deferred atom judgement	1	None:None	
+deleted files of a change in a rule's scope in a unit	2	crates/forge-check/src/run/plan.rs:110	Check::deleted_in_scope
+dep atom	2	crates/forge-packs/src/load/cond.rs:275	dep_atom
+dependencies a manifest entry declares	2	crates/forge-sdk/src/ecosystem.rs:218	Registry::read_form
+dependencies a manifest text declares	10	crates/forge-check/src/manifest.rs:17; crates/forge-check/src/manifest.rs:41; crates/forge-check/src/manifest.rs:46	DUP, DepReader::file_deps, DepReader::read
+dependencies of a unit	4	crates/forge-model/src/deps.rs:146; crates/forge-model/src/facts.rs:224; spec 03.24	03.24, DepReader::read, ProjectFacts::deps
+dependencies of a unit under names	1	crates/forge-model/src/eval/atoms.rs:135	Judge::named
+dependencies of one ecosystem in a unit	2	crates/forge-model/src/deps.rs:108	UnitDeps::of
+dependencies one manifest declares	1	crates/forge-model/src/deps.rs:175	DepReader::file_deps
+dependency an enforcement needs installed	1	crates/forge-packs/src/model/items.rs:220	
+dependency reader	2	crates/forge-model/src/deps.rs:136	
+dependency version of a text	2	crates/forge-sdk/src/ecosystem.rs:250	DUP
+dependency with its locked version	1	crates/forge-model/src/deps.rs:249	resolved
+depth-first visit of a pack's prerequisites	2	crates/forge-model/src/activation.rs:178	visit
+directories a nearest-manifest part selects	2	crates/forge-model/src/roles/parts.rs:96	nearest
+directories never project sources	1	None:None	
+directories of a where	1	crates/forge-model/src/units.rs:348	Where::dirs
+directories that are never units	1	spec 03.21	03.21
+directory an environment way names	1	crates/forge-app/src/environments.rs:221	DR1
+directory of a unit view	2	crates/forge-app/src/wiring.rs:95	FactsUnit::dir
+domain of a forbidden set (incl. depends_on)	2	crates/forge-check/src/exec/files/forbidden.rs:60	Check::domain
+each matching file as a source	2	crates/forge-packs/src/model/role_config.rs:42	
+Each unit's environment of each ecosystem, found the way its package manager finds it: the unit's manager entry (or the	1	crates/forge-app/src/environments.rs:1	
+each unit's verdict	2	crates/forge-model/src/eval.rs:399	PerUnit::verdicts
+ecosystem files read regardless of activation	1	spec 02.39	02.39
+ecosystem of a dependency source	2	crates/forge-model/src/facts.rs:261	ProjectFacts::source_ecosystem
+ecosystems with publishing evidence	6	crates/forge-model/src/facts.rs:229; crates/forge-model/src/facts.rs:356; crates/forge-model/src/facts.rs:363	DUP, ProjectFacts::published, published
+effect of a replacement	1	spec 02.20	02.20
+effective patterns of a role	1	spec 03.43	03.43
+effective patterns of every role	2	crates/forge-model/src/roles.rs:150	Roles::compute
+effective roles	2	crates/forge-model/src/facts.rs:185	ProjectFacts::roles
+empty personal config of the user level	2	crates/forge-model/src/decisions.rs:114	
+empty plan state	3	None:None; crates/forge-model/src/eval.rs:249	
+empty project config of the user level	2	crates/forge-model/src/decisions.rs:105	
+enforcement in effect	2	crates/forge-app/src/hook/runtime/mod.rs:328	DR2
+enforcement not in effect and its reason	1	spec 04.86	04.86
+enforcement running the test-edits function	4	crates/forge-app/src/hook/cache.rs:310	DUP, runs_test_edits
+entries of one lock	2	crates/forge-model/src/deps.rs:241	DepReader::lock_entries
+environment of a unit	2	crates/forge-tools/src/unit.rs:16	
+environment setup of a package manager vs the manager fact	1	packs/python/uv/ecosystem.yaml signals python.pm (uv.lock, rank 10)	
+environment that can be activated	1	crates/forge-app/src/activate.rs:51	GAP
+environment variable a run atom reads	1	crates/forge-model/src/ports.rs:145	
+environments a tool is looked for in	2	crates/forge-tools/src/unit.rs:70	environments_of
+environments of a unit view	2	crates/forge-app/src/wiring.rs:99	FactsUnit::environments
+evaluation order of packs	2	crates/forge-model/src/activation.rs:174	order
+every ecosystem's dependencies in a unit	2	crates/forge-model/src/deps.rs:113	UnitDeps::all
+every fact of a unit at plan time	2	crates/forge-model/src/facts.rs:319	ProjectFacts::facts_of
+every job of a run	1	crates/forge-check/src/run/plan.rs:22	Check::prepare
+every name in each related file	2	crates/forge-check/src/exec/files/related.rs:154	Check::every_name
+every pack's state	2	crates/forge-model/src/activation.rs:89	Activation::states
+every planned capability	2	crates/forge-model/src/plan.rs:560	Plan::capabilities
+every planned catalogue	2	crates/forge-model/src/plan.rs:570	Plan::catalogues
+every planned norm	2	crates/forge-model/src/plan.rs:555	Plan::norms
+every planned policy	2	crates/forge-model/src/plan.rs:545	Plan::policies
+every planned rule	2	crates/forge-model/src/plan.rs:515	Plan::rules
+every planned setup	2	crates/forge-model/src/plan.rs:575	Plan::setups
+every repository file	2	crates/forge-model/src/files.rs:81	RepoFiles::paths
+every role	2	crates/forge-model/src/roles.rs:135	Roles::all
+every role's effective patterns	2	crates/forge-model/src/roles.rs:124	
+every tool configured	3	crates/forge-model/src/ports.rs:130; crates/forge-model/src/ports.rs:133	EveryToolConfigured::configured
+every tool configured by the project	2	crates/forge-model/src/ports.rs:137	EveryToolConfigured::project_configures
+every unit	4	crates/forge-model/src/units.rs:103; crates/forge-model/src/units.rs:97	Units::all
+every unit as forge-tools sees them	2	crates/forge-app/src/wiring.rs:132	
+every unit's environment	1	crates/forge-check/src/tools.rs:44	
+fact as conditions see it	2	crates/forge-packs/src/load/cond.rs:19	
+fact atom value outside the fact's values	1	spec 03.8	03.8
+fact declaration with ranked signals	2	crates/forge-packs/src/model/ecosystem.rs:49	
+fact value at a moment	3	crates/forge-model/src/eval.rs:339	Judge::fact, VIS
+fact value from a dependency source	1	spec 03.36	03.36
+fact value from its signals	2	crates/forge-model/src/eval.rs:358	Judge::compute_fact
+facts a plan was built on	2	crates/forge-model/src/plan.rs:500	Plan::facts
+facts atom with values the fact can take	2	crates/forge-packs/src/load/cond.rs:289	fact_atom
+file a key atom reads	2	None:None; crates/forge-model/src/eval/atoms.rs:187	DRIFT
+file limits	1	crates/forge-model/src/files.rs:24	DR13
+File roles' effective patterns: each role's tool-config parts that apply (else its default files), then the roles `part_	1	crates/forge-model/src/roles.rs:1	
+file set of files and content test	2	crates/forge-check/src/exec/files/sets.rs:185	Sel::of
+file set ready to judge	4	crates/forge-check/src/exec/files/sets.rs:166; crates/forge-check/src/exec/files/sets.rs:176	Sel::new
+file-pattern list of a files check	1	crates/forge-check/src/exec/files/sets.rs:40	DR1
+files a rule without scope judges	1	spec 04.5	04.5
+files atom	2	crates/forge-packs/src/load/cond.rs:261	files_atom
+files enforcement in the full report	2	crates/forge-check/src/exec/files.rs:192	DR3
+files enforcement run	2	crates/forge-check/src/exec/files.rs:191	run
+files in scope minus prose	2	crates/forge-check/src/run/jobs.rs:225	Check::without_prose
+files of a catalogue's scope in a unit	2	crates/forge-app/src/catalogue.rs:52	Here::scope_files
+files of a declared role	2	crates/forge-extensions/src/support/mod.rs:201	Call::role
+files of a role	4	crates/forge-model/src/facts.rs:204; crates/forge-model/src/roles/index.rs:116	ProjectFacts::role_files, RoleIndex::members
+files of a role in a unit	9	crates/forge-apply/src/setup/propose.rs:193; crates/forge-check/src/run/unit_data.rs:86; crates/forge-model/src/facts.rs:209	Check::roles_for, DUP, ProjectFacts::role_files_in
+files of the coverage in a rule's scope in a unit	1	crates/forge-check/src/run/plan.rs:93	Check::files_in_scope
+files of the user level	2	crates/forge-model/src/facts.rs:79	NoFiles::read
+files that are no project API (migrations)	2	crates/forge-extensions/src/python/drf_permissions.rs:30	DUP
+files the base had that the change modified or deleted	2	crates/forge-check/src/exec/files/immutable.rs:9	immutable
+findings of a rule independent of the machine	1	crates/forge-model/src/eval.rs:224	GAP
+first file of a unit globs match	1	crates/forge-model/src/eval/atoms.rs:25	Judge::first_file
+first line a pattern matches in a file	5	crates/forge-model/src/eval/atoms.rs:160; crates/forge-model/src/eval/atoms.rs:176; crates/forge-model/src/files.rs:107	DUP, Judge::local_file, RepoFiles::first_line
+first line a pattern matches in a machine file	1	crates/forge-model/src/eval/atoms.rs:160	Judge::local_file
+first line a pattern matches in a repository file	1	crates/forge-model/src/files.rs:117	RepoFiles::first_line
+first line a pattern matches in a unit's files	2	crates/forge-model/src/eval/atoms.rs:100	Judge::content
+fix job of a rule in a unit	1	crates/forge-check/src/run/jobs.rs:81	Check::fix_job
+forbidden files placed once (04.62, 04.66)	2	crates/forge-check/src/exec/files/forbidden.rs:12	forbidden
+forge-failure note of a failure	1	None:None	
+forge-model's failures, typed until rendered at the edge	1	crates/forge-model/src/error.rs:1	
+forge.yaml and personal decisions	2	crates/forge-model/src/decisions.rs:85	
+format of a config file by its name	2	crates/forge-packs/src/load/cond.rs:309; crates/forge-packs/src/load/cond.rs:322	DUP, key_atom
+format_stdin filters whose scope holds a path	1	crates/forge-check/src/run/added.rs:42	DUP
+formatter rule in a unit	3	crates/forge-model/src/plan.rs:802	DUP, leave_formatted
+formatter scopes left out	2	crates/forge-model/src/plan/scope.rs:107	UnitScope::leave_formatted
+formatter scopes left out of unformatted rules	1	crates/forge-model/src/plan.rs:802	leave_formatted
+gate of a rule's jobs in a unit	1	crates/forge-check/src/run/plan.rs:151	gate
+git failure	1	crates/forge-check/src/error.rs:11:None	
+glob list compiled with its issue	2	crates/forge-packs/src/load/cond.rs:257	globs_at
+globs the conditions read	1	crates/forge-model/src/inputs.rs:68	DR1
+grammar a file parses with	1	spec 03.40	03.40
+group missing a need	2	crates/forge-check/src/exec/files/pair.rs:12	
+groups of changed files by nearest marker	2	crates/forge-check/src/exec/files/pair.rs:61	groups
+how a file's names are read	1	crates/forge-packs/src/model/files.rs:447	
+how a role value is read	2	crates/forge-packs/src/model/role_config.rs:102	
+how an env var is set	2	crates/forge-model/src/eval.rs:180	
+how an item's condition placed it	2	crates/forge-model/src/plan.rs:30	
+include/exclude match of a glob list	1	crates/forge-model/src/eval/atoms.rs:28	DUP
+index of a unit	2	crates/forge-model/src/units.rs:24	UnitId::index
+inputs that decide a rule	1	spec 01.7	01.7
+inputs that may not decide a rule	1	spec 01.8	01.8
+invalid item of a fail value	2	crates/forge-model/src/roles/source.rs:66	
+io failure at a path	1	crates/forge-check/src/error.rs:14:None	
+item placer	2	crates/forge-model/src/plan.rs:624	
+item replacing another in some units	2	crates/forge-model/src/plan.rs:39	
+items a role value reads	2	crates/forge-model/src/roles/source.rs:69	read_value
+items a value gives through role steps	2	crates/forge-packs/src/model/role_config.rs:141	Step::run
+items one role step gives	4	crates/forge-packs/src/model/role_config.rs:149; crates/forge-packs/src/model/role_config.rs:158	ERR, Step::apply
+job of a files enforcement	1	crates/forge-check/src/run/jobs.rs:209	Check::files_job
+job of a grep enforcement	2	crates/forge-check/src/run/jobs.rs:139	Check::grep_job
+job of a keys enforcement	1	crates/forge-check/src/run/jobs.rs:296	keys_job
+job of a run enforcement	2	crates/forge-check/src/run/jobs.rs:166	Check::run_job
+job of a tool enforcement in a unit	2	crates/forge-check/src/run/jobs.rs:25	Check::tool_job
+job of an ast-grep enforcement	2	crates/forge-check/src/run/jobs.rs:148	Check::ast_grep_job
+job of one enforcement in a unit	4	crates/forge-check/src/run/jobs.rs:106; crates/forge-check/src/run/jobs.rs:133	Check::enforcement_job, DR5
+judge over facts at a moment	2	crates/forge-model/src/eval.rs:268	Judge::new
+judge over these facts	2	crates/forge-model/src/facts.rs:273	ProjectFacts::judge
+judge with no plan state	2	crates/forge-model/src/eval.rs:273	Judge::bare
+key atom	2	crates/forge-packs/src/model/condition.rs:200	
+key atom with its file format	1	crates/forge-packs/src/load/cond.rs:309	key_atom
+key of an atom as written	2	crates/forge-packs/src/model/condition.rs:312	Atom::kind
+key path of a key atom	1	crates/forge-packs/src/load/cond.rs:339	DR1
+kind job not due without files	1	crates/forge-check/src/run/jobs.rs:365	KindJob::due_with
+kind job skipped for a reason	2	crates/forge-check/src/run/jobs.rs:371	KindJob::skipped
+kind of a value a key atom tests	2	crates/forge-packs/src/model/condition.rs:170	
+kind of unit an atom holds in	2	crates/forge-packs/src/model/values.rs:152	
+Kleene evaluation of a condition node	2	crates/forge-model/src/eval.rs:299	Judge::node
+Kleene negation	2	crates/forge-model/src/eval.rs:36	Truth::not
+known facts of a unit	2	crates/forge-check/src/run/unit_data.rs:73	DUP
+language a scope judges	2	crates/forge-model/src/plan/scope.rs:122	UnitScope::language
+language of a file	2	crates/forge-check/src/functions/tests.rs:136	DUP
+language of a file by its name	2	crates/forge-check/src/functions/tests.rs:136	TestBlocks::language
+languages of a file	1	spec 03.39	03.39
+latest eval time of a condition kind (trait)	1	None:None	
+latest eval time: plan	1	None:None	
+latest eval time: run	1	None:None	
+latest time a condition is judged at	2	crates/forge-packs/src/model/condition.rs:88	Condition::time
+latest time a condition tree is judged at	2	crates/forge-packs/src/model/condition.rs:141	Node::time
+Layer 2 of Forge: what applies where, as values	1	crates/forge-model/src/lib.rs:1	
+level of a plan	2	crates/forge-model/src/plan.rs:505	Plan::level
+listing and known facts of a unit	1	crates/forge-check/src/run/unit_data.rs:68	Check::unit_listing
+loading a level (catalog, configs, decisions, facts, plan)	1	crates/forge-app/src/project.rs:108	DUP
+local file a run atom reads	1	crates/forge-model/src/ports.rs:149	
+locked version of a dependency	3	crates/forge-model/src/deps.rs:249; crates/forge-model/src/ports.rs:225; crates/forge-sdk/src/ecosystem.rs:239	Registry::read_lock, resolved
+locks a unit's versions come from	1	spec 03.23	03.23
+lowest version a range names	1	crates/forge-check/src/exec/keys/ops/versions.rs:16	DUP
+lowest version of a range	4	crates/forge-check/src/exec/keys/ops/versions.rs:17; crates/forge-core/src/version.rs:117; crates/forge-model/src/deps.rs:340	LIT, VersionRange::lowest, lowest
+machine env var	2	crates/forge-app/src/wiring.rs:349	WithEnvironments::env
+machine fact at plan time	1	spec 03.32	03.32
+machine fact marking	1	spec 01.9	01.9
+machine local file	2	crates/forge-app/src/wiring.rs:353	WithEnvironments::read_local
+major number of a version	2	crates/forge-core/src/version.rs:55	Version::major
+manifest directories and candidate units	2	crates/forge-model/src/units.rs:212	candidates
+manifest files of a dependency source	1	crates/forge-model/src/deps.rs:193	DR1
+manifest reader of a run	1	crates/forge-check/src/manifest.rs:17	
+manifest that does not parse	1	crates/forge-model/src/roles/source.rs:25	DUP
+manifest unreadable	2	crates/forge-model/src/error.rs:11:None; crates/forge-model/src/units.rs:284	DR7
+mention of a file in its related files	2	crates/forge-check/src/exec/files/related.rs:122	Check::mention
+minor number of a version	2	crates/forge-core/src/version.rs:60	Version::minor
+model declared version of an SDK version	1	crates/forge-sdk/src/ecosystem.rs:210	declared
+module dependency direction in forge-app::(root)	1	crates/forge-app/src/activate.rs:16	DR2
+module dependency direction in forge-model::(root)	1	crates/forge-model/src/eval.rs:20	DR2
+moment a judge judges at	4	crates/forge-model/src/eval.rs:278	DEAD, Judge::moment
+most bytes a content atom reads	2	crates/forge-model/src/files.rs:24	
+name `Binding` across crates	1	crates/forge-model/src/lib.rs:38	NAME
+name `Declared` across crates	1	crates/forge-model/src/ports.rs:193	NAME
+name `DepVersion` across crates	1	crates/forge-model/src/lib.rs:39	NAME
+name `Effect` across crates	1	crates/forge-model/src/lib.rs:48	NAME
+name `FormInput` across crates	1	crates/forge-model/src/ports.rs:184	NAME
+name `Held` across crates	1	crates/forge-model/src/lib.rs:48	NAME
+name `Identity` across crates	1	crates/forge-model/src/lib.rs:47	NAME
+name `Locked` across crates	1	crates/forge-model/src/ports.rs:225	NAME
+name `Placement` across crates	1	crates/forge-model/src/lib.rs:48	NAME
+name `Plan` across crates	1	crates/forge-model/src/lib.rs:48	NAME
+names a related file lacks	1	crates/forge-check/src/exec/files/related.rs:156	ERR
+nearest manifests selecting a dir	2	crates/forge-packs/src/model/role_config.rs:59	
+no cycle among named items	2	crates/forge-packs/src/load/support.rs:17	DUP, compile_roles
+no decisions at the user level	2	crates/forge-model/src/decisions.rs:104	Decisions::none
+no decisions at user level	1	spec 07.5	07.5
+no merge base for the reference	1	crates/forge-check/src/error.rs:25:None	
+no pack active at user level	1	spec 02.17	02.17
+no policy at user level	1	spec 04.89	04.89
+non-repository config value of a role	1	spec 03.47	03.47
+normalised package name	5	crates/forge-check/src/manifest.rs:30; crates/forge-model/src/deps.rs:259; crates/forge-model/src/facts.rs:240	Manifests::normalise, ProjectFacts::normalise, normalise
+normalised package name by ecosystem name	3	crates/forge-check/src/manifest.rs:30	DUP, Manifests::normalise
+not a version or range	2	crates/forge-core/src/version.rs:12	
+note that a run used a machine fact	1	crates/forge-check/src/outcome.rs:40	GAP
+off rule binding	1	spec 07.16	07.16
+one declaration a source reads	2	crates/forge-model/src/deps.rs:268	
+one dependency of a unit	2	crates/forge-model/src/deps.rs:84	
+one evaluation with its reason	2	crates/forge-model/src/eval.rs:51	
+one forbidden check	2	crates/forge-check/src/exec/files/forbidden.rs:45	
+one index of file roles per command	1	spec 03.48	03.48
+one related check	2	crates/forge-check/src/exec/files/related.rs:82	
+one unit	2	crates/forge-model/src/units.rs:46	
+one whole run shared by nested units	1	spec 08.67	08.67
+operations lock-sync asks of a manager's tool	1	crates/forge-check/src/functions/locks.rs:22	INV4
+optional pattern compiled	2	crates/forge-packs/src/load/cond.rs:161	optional_pattern
+order and cycles of pack conditions naming packs	1	spec 02.14	02.14
+order of enforcement places	1	spec 01.30	01.30
+order of the steps of a run	2	crates/forge-check/src/run/jobs.rs:96	DUP
+order of two version texts	3	crates/forge-core/src/version.rs:160	DUP, compare_dotted
+pack code failure	2	crates/forge-model/src/ports.rs:235	
+pack entry decides nested items	1	spec 07.11	07.11
+pack state forge.yaml's add and remove decide	2	crates/forge-model/src/activation.rs:140	Activator::configured
+pack-data globs kept as text	1	crates/forge-packs/src/model/tool_audit.rs:187	DR1
+packages a lock resolves	3	crates/forge-sdk/src/ecosystem.rs:239; crates/forge-sdk/src/ecosystem.rs:249	ERR, Registry::read_lock
+packages a manifest text declares	3	crates/forge-model/src/facts.rs:247	DUP, ProjectFacts::declared_in
+packages a proposed edit adds to a manifest	1	crates/forge-app/src/hook/decide/mod.rs:72	
+packages a unit does not declare	1	crates/forge-app/src/pipeline.rs:268	AppSetupRunner::missing_packages
+packages an edit adds to a manifest	2	crates/forge-app/src/hook/runtime/mod.rs:300	Live::manifest_adds
+packages an enforcement needs installed	1	crates/forge-packs/src/model/items.rs:519	DEAD
+packs a condition names outside a not	2	crates/forge-packs/src/wire/condition.rs:78	DUP
+packs added in forge.yaml	1	spec 07.6	07.6
+packs forge.yaml adds	1	crates/forge-model/src/decisions.rs:155	DEAD
+packs removed in forge.yaml	1	spec 07.7	07.7
+pair of a file and its companion	2	crates/forge-check/src/exec/files/pair.rs:177	companion
+pair: changed files come with their needs	2	crates/forge-check/src/exec/files/pair.rs:15	pair
+parsed manifests of a source in a unit	3	crates/forge-model/src/deps.rs:191; crates/forge-model/src/deps.rs:197	DepReader::manifests, ERR
+part of a role's config patterns	2	crates/forge-packs/src/model/role_config.rs:17	
+path a scope is asked about	2	crates/forge-model/src/plan/scope.rs:14	
+patterns an each part gives	2	crates/forge-model/src/roles/parts.rs:55	each_file
+patterns of a role	1	crates/forge-model/src/roles.rs:199	DR1
+patterns one config part gives	2	crates/forge-model/src/roles/parts.rs:38	read_part
+patterns with their source	2	crates/forge-model/src/roles/parts.rs:17	
+per-unit judgement of facts and versions	1	spec 03.22	03.22
+personal entry takes an item	1	spec 07.21	07.21
+personal file never weakens the project	1	spec 07.22	07.22
+personal rule binding	1	spec 07.15	07.15
+personal rule in a setup when	1	spec 05.68	05.68
+place a condition is written	2	crates/forge-packs/src/model/condition.rs:384	
+place of an environment for notes	4	crates/forge-app/src/activate.rs:56; crates/forge-tools/src/unit.rs:37	DUP, EnvironmentRecord::place
+placement less units where a tool is outside its span	3	crates/forge-model/src/plan.rs:772; crates/forge-model/src/plan.rs:817	DOC, within_spans
+placement less units where a tool misses	2	crates/forge-model/src/plan.rs:904	DUP
+placement less units where every code is newer than the tool	1	crates/forge-model/src/plan.rs:868	within_codes
+placement less where replacing items are	2	crates/forge-model/src/plan.rs:688	Placer::replace
+placement of a forbidden finding	2	crates/forge-check/src/exec/files/forbidden.rs:129	Check::at
+placement of an item	1	crates/forge-model/src/plan.rs:641	Placer::place
+placements with replacements applied	2	crates/forge-model/src/plan.rs:660	Placer::placements
+places in order	2	crates/forge-packs/src/model/values.rs:195	Places::iter
+places looked in	2	crates/forge-packs/src/model/values.rs:184	
+places of an atom, default unit	2	crates/forge-packs/src/model/values.rs:187	Places::new
+plan condition as a run condition	3	crates/forge-packs/src/model/condition.rs:109	Condition::into_run, DEAD
+plan condition of a built node	3	crates/forge-packs/src/load/migrations.rs:42; crates/forge-packs/src/load/migrations.rs:44	DUP, plan
+plan condition of a compiled tree	4	crates/forge-packs/src/load/cond.rs:139; crates/forge-packs/src/load/migrations.rs:42; crates/forge-packs/src/model/condition.rs:109	Condition::into_run, Condition::try_from_node, plan
+plan condition of a tree	1	crates/forge-packs/src/model/condition.rs:114	Condition::try_from_node
+plan of a level	6	crates/forge-app/src/hook/runtime/planning.rs:142; crates/forge-app/src/project.rs:227	DUP, Loaded::plan, Planning::plan
+plan state packs/rules/configured atoms read	2	crates/forge-model/src/eval.rs:240	
+plan state the packs/rules atoms read	2	crates/forge-model/src/plan.rs:585	Plan::state
+plan-time condition at a load site	2	crates/forge-packs/src/load/mod.rs:183	Ctx::plan
+plan-time condition compiled at its site	1	crates/forge-packs/src/load/cond.rs:139	plan
+plan-time judge with the plan's state	2	crates/forge-model/src/plan.rs:591	Plan::judge
+plan-time marker	2	crates/forge-packs/src/model/condition.rs:41	
+planned job of a rule in a unit	2	crates/forge-check/src/run/jobs.rs:322	UnitJobs::planned
+polarity of a scope pattern	2	crates/forge-model/src/plan/scope.rs:50	ScopeEntry::polarity
+policy activation and decision	1	spec 04.88	04.88
+policy decisions	1	spec 07.17	07.17
+port to ecosystem pack code	2	crates/forge-model/src/ports.rs:242	
+port: what run atoms read on this machine	2	crates/forge-model/src/ports.rs:143	
+port: whether a tool is configured for a unit	2	crates/forge-model/src/ports.rs:120	
+position of a repository file	2	crates/forge-model/src/facts.rs:214	ProjectFacts::at
+preconditions of a pair and the {if} value	2	crates/forge-check/src/exec/files/pair.rs:133	condition
+prerelease admission	2	crates/forge-core/src/version.rs:87	
+project facts	2	crates/forge-model/src/facts.rs:85	
+project facts not gathered	1	crates/forge-app/src/project.rs:221	DR7
+project facts of a level	6	crates/forge-app/src/hook/runtime/planning.rs:119; crates/forge-app/src/project.rs:209	DUP, Loaded::facts, Planning::facts
+project facts of a repository	2	crates/forge-model/src/facts.rs:110	ProjectFacts::gather
+project facts of the user level	2	crates/forge-model/src/facts.rs:153	ProjectFacts::user_level
+project facts, decisions and plan of a level	2	crates/forge-app/src/wiring.rs:364; crates/forge-model/src/ports.rs:130	
+Project facts: what Forge reads from the repository to decide what applies where — files, units, dependencies, roles, li	1	crates/forge-model/src/facts.rs:1	
+project root of a unit	2	crates/forge-model/src/units.rs:70	Unit::project_root
+project rule binding	1	spec 07.14	07.14
+public path of an item of forge-model	1	crates/forge-model/src/lib.rs:53	VIS
+public surface of forge-model	3	crates/forge-model/src/lib.rs:1; crates/forge-model/src/lib.rs:37; crates/forge-model/src/ports.rs:26	VIS, forge_model crate root
+published atom	1	spec 03.38	03.38
+range as written	6	crates/forge-core/src/version.rs:133; crates/forge-core/src/version.rs:140; crates/forge-core/src/version.rs:153	VersionRange::as_str, VersionRange::fmt, VersionRange::serialize
+rank ordering and uniqueness of ecosystem entries	1	spec 03.35	03.35
+ranked signal of a fact	2	crates/forge-packs/src/model/ecosystem.rs:90	
+reader of no files	2	crates/forge-model/src/facts.rs:76	
+reason tree	2	crates/forge-model/src/eval.rs:62	
+referenced name resolved at a condition site	2	crates/forge-packs/src/load/cond.rs:93	Names::at
+referenced names resolved at a condition site	2	crates/forge-packs/src/load/cond.rs:98	Names::all_at
+regex pattern compiled with its issue	1	crates/forge-packs/src/load/cond.rs:156	pattern
+regex pattern compiled with its load issue	2	crates/forge-packs/src/load/cond.rs:156	DUP, pattern
+related files of a file	2	crates/forge-check/src/exec/files/related.rs:112	Check::related_of
+related: names a changed file declares named in related files	2	crates/forge-check/src/exec/files/related.rs:53	related
+release range of a version span	1	crates/forge-model/src/plan.rs:941	DR1
+repo fact stable across times	1	spec 03.33	03.33
+repo fact value of a unit	1	crates/forge-model/src/facts.rs:302	ProjectFacts::repo_fact
+repository file list	2	crates/forge-model/src/files.rs:56	RepoFiles::new
+repository files	2	crates/forge-model/src/facts.rs:180	ProjectFacts::files
+repository files of a level	2	crates/forge-app/src/hook/runtime/planning.rs:131	Planning::repo_files
+repository files read once	2	crates/forge-model/src/files.rs:28	
+Repository files: the one list of files every site matches, the one glob reach rule, and the one place file content is r	1	crates/forge-model/src/files.rs:1	
+repository root as resolution sees it	1	crates/forge-tools/src/unit.rs:50	
+repository root of a unit view	2	crates/forge-app/src/wiring.rs:91	FactsUnit::root
+request to pack code about its unit	2	crates/forge-app/src/pipeline.rs:299; crates/forge-app/src/pipeline.rs:313	DUP
+resolved version of a dependency	1	spec 03.25	03.25
+role	2	crates/forge-packs/src/model/support.rs:52	
+role change	1	spec 07.34	07.34
+role defined regardless of activation	1	spec 03.49	03.49
+role effective patterns	2	crates/forge-model/src/roles.rs:85	EffectiveRole::patterns
+role markers	3	crates/forge-model/src/roles.rs:80; design/adr/0011-role-markers-not-role-names.md:10	DRIFT, EffectiveRole::markers
+role name	2	crates/forge-model/src/roles.rs:75	EffectiveRole::name
+role notes	2	crates/forge-model/src/roles.rs:90	EffectiveRole::notes
+role patterns as globs	3	crates/forge-apply/src/desired/meta.rs:71; crates/forge-model/src/plan/scope.rs:157; crates/forge-model/src/plan/scope.rs:69	ScopeEntry::globs, UnitScope::globs, role_globs
+role set insert	2	crates/forge-model/src/roles/index.rs:24	RoleSet::insert
+role set membership	2	crates/forge-model/src/roles/index.rs:31	RoleSet::contains
+role's effective patterns as globs	3	crates/forge-apply/src/desired/meta.rs:71	DUP, role_globs
+roles a rule's actions read, with files	1	crates/forge-check/src/run/unit_data.rs:86	Check::roles_for
+roles carrying a marker	2	crates/forge-model/src/roles.rs:140	Roles::marked
+roles compiled with no part_of cycle	1	crates/forge-packs/src/load/support.rs:17	compile_roles
+roles compose only by part_of	1	spec 03.44	03.44
+roles of a role set	2	crates/forge-model/src/roles/index.rs:39	RoleSet::ones
+roles of a roles-only scope that hold no file here	2	crates/forge-model/src/plan/scope.rs:166	UnitScope::empty_roles
+roles of every file	2	crates/forge-model/src/roles/index.rs:49	
+roles of every repository file	2	crates/forge-model/src/roles/index.rs:62	RoleIndex::build
+root unit	2	crates/forge-model/src/units.rs:114	Units::root
+root unit id	1	None:None	
+rule activation by pack and when	1	spec 04.11	04.11
+rule activation from a plan-time judgement	1	spec 03.9	03.9
+rule binding nobody	2	crates/forge-app/src/hook/cache.rs:222	DR2
+rule run per unit	1	spec 08.25	08.25
+rule scope compiled in a unit	2	crates/forge-model/src/plan/scope.rs:97	UnitScope::compile
+rule selection of a check	1	spec 08.4	08.4
+rule skipped by its run atoms	1	spec 03.10	03.10
+rule when read at run time and its skip note	2	spec 04.12; spec/04-rules-and-policies.md (04.12)	04.12, SPECCONFLICT
+run atom at a plan-time site rejected	1	spec 03.6	03.6
+run atom at plan time	1	spec 03.5	03.5
+run condition of a residual tree	2	crates/forge-packs/src/model/condition.rs:121	Condition::from_tree
+run's tool download policy	1	crates/forge-app/src/hook/runtime/checks.rs:52	INV2
+run-time condition at a load site	2	crates/forge-packs/src/load/mod.rs:194	Ctx::run
+run-time condition compiled at its site	2	crates/forge-packs/src/load/cond.rs:149	run
+run-time conditions of substitutes held in a unit	2	crates/forge-app/src/wiring.rs:254	substitutes_hold
+run-time judge on this machine	2	crates/forge-model/src/plan.rs:597	Plan::judge_at_run
+run-time marker	2	crates/forge-packs/src/model/condition.rs:45	
+same findings across triggers	1	crates/forge-check/src/run.rs:1	GAP
+scope as repository globs for a tool	3	crates/forge-model/src/plan/scope.rs:157	DEAD, UnitScope::globs
+scope by file globs and roles	1	spec 04.7	04.7
+scope by language	1	spec 04.6	04.6
+scope of scratch files	1	spec 04.9	04.9
+scope of unformatted files	2	spec 04.132; spec/04-rules-and-policies.md (Formats, rules/<name>.yaml scope row)	04.132, SPECGAP
+scope pattern as repository globs	1	crates/forge-model/src/plan/scope.rs:69	ScopeEntry::globs
+scope pattern in a unit	4	crates/forge-model/src/plan/scope.rs:22; crates/forge-model/src/plan/scope.rs:38	ScopeEntry::of
+seal of condition time types	2	crates/forge-packs/src/model/condition.rs:30	
+seal of the condition site types	1	crates/forge-packs/src/model/condition.rs:30	
+semver range	2	crates/forge-core/src/version.rs:96	
+semver version	2	crates/forge-core/src/version.rs:23	
+semver version of a text	4	crates/forge-core/src/version.rs:27; crates/forge-core/src/version.rs:73	Version::deserialize, Version::parse
+setup decided personal	1	crates/forge-model/src/error.rs:24:None	
+shape of a condition	1	spec 03.1	03.1
+sites a rules atom may be written at	2	crates/forge-packs/src/model/condition.rs:275	DOC
+sites the rules atom is allowed at	1	spec/03-conditions-and-facts.md (Formats, Sites: '`rules` is allowed only at the two setup sites')	SPECCONFLICT
+size_over test of a forbidden file	2	crates/forge-check/src/exec/files/forbidden.rs:97	Check::sized
+something read that could not be used	2	crates/forge-model/src/deps.rs:125	
+span miss of a tool in a unit	2	crates/forge-model/src/plan.rs:817; crates/forge-model/src/plan.rs:868	within_codes, within_spans
+stand-in enforcement	1	spec 04.42	04.42
+state of a pack	2	crates/forge-model/src/activation.rs:120	Activator::decide
+state of an enforcement in a unit	1	crates/forge-model/src/plan.rs:741	Placer::effect
+state of one pack	4	crates/forge-model/src/activation.rs:84	Activation::state, DEAD
+step an item goes through	2	crates/forge-packs/src/model/role_config.rs:130	
+strict manifest parse failure	1	spec 03.28	03.28
+switched-off codes in a unit	2	crates/forge-model/src/plan.rs:750	DUP
+templates filled from one source	2	crates/forge-model/src/roles/parts.rs:90	filled
+test a key atom asks	2	crates/forge-packs/src/model/condition.rs:187	
+text of a file read once per command	2	crates/forge-model/src/files.rs:186	RepoFiles::read_text
+text of a repository file, traced	1	crates/forge-model/src/files.rs:107	RepoFiles::text
+text of an atom key	2	crates/forge-packs/src/model/condition.rs:377	AtomKind::as_str
+The compiled Plan: for one level and one repository, where every pack, rule, policy, norm, capability, setup and tool sw	1	crates/forge-model/src/plan.rs:1	
+The files the plan's conditions read: the globs of every plan-time `files`, `sources`, `content` and `key` atom of a pac	1	crates/forge-model/src/inputs.rs:1	
+the one condition evaluator	2	crates/forge-model/src/eval.rs:253	
+The one condition evaluator: Kleene logic over Truth, each evaluation recorded as a Verdict whose Reason tree says, for	1	crates/forge-model/src/eval.rs:1	
+the root unit id	2	crates/forge-model/src/units.rs:21	
+The run policy and the phase traits: every power a run has follows from its trigger through one table, and every differe	1	crates/forge-check/src/policy.rs:1	
+this machine	4	crates/forge-model/src/ports.rs:160; crates/forge-model/src/ports.rs:167	ThisMachine::new
+this machine for run-time conditions	2	crates/forge-app/src/wiring.rs:338	machine
+this machine with units' environments	2	crates/forge-app/src/wiring.rs:343	
+three-valued truth	2	crates/forge-model/src/eval.rs:26	
+three-valued truth of a condition	1	spec 03.4	03.4
+time a condition is judged at	2	crates/forge-packs/src/model/condition.rs:22	
+time an atom is judged at	3	crates/forge-packs/src/model/condition.rs:303; crates/forge-packs/src/model/condition.rs:307	Atom::time, DR5
+time of a condition site	2	crates/forge-packs/src/model/condition.rs:434	Site::time
+tool enforcement in effect	1	spec 04.47	04.47
+tool of a rule's lint run	2	crates/forge-check/src/run/plan.rs:141	scratch_lint_tool
+tool table's answer to configured	1	crates/forge-app/src/wiring.rs:364	
+tool version from text	1	crates/forge-packs/src/load/support/versions.rs:15	DUP
+tool_off entries of active packs	4	crates/forge-model/src/plan.rs:580	DEAD, Plan::tool_off
+tools whose package a unit declares	1	crates/forge-app/src/wiring.rs:263	declared
+tools whose type service a rule in a unit needs	1	crates/forge-model/src/plan.rs:244	DUP
+tools whose type service a rule needs	1	crates/forge-app/src/pack/project.rs:130	DUP
+tools-configured answer	2	crates/forge-app/src/wiring.rs:371	ToolsConfigured::new
+tree of a condition	2	crates/forge-packs/src/model/condition.rs:83	Condition::node
+trees of an all/any list	2	crates/forge-packs/src/load/cond.rs:246	nodes
+truth and observation of an atom	2	crates/forge-model/src/eval/atoms.rs:50	Judge::atom
+truth of a boolean	2	crates/forge-model/src/eval.rs:44	Truth::of
+truth of a dep atom	2	crates/forge-model/src/eval/atoms.rs:125	Judge::dep
+truth of a found/not found atom	2	crates/forge-model/src/eval/atoms.rs:245	found
+truth of a key atom	4	crates/forge-model/src/eval/atoms.rs:184; crates/forge-model/src/eval/atoms.rs:193	DR1, Judge::key
+truth of a packs/rules/configured atom	2	crates/forge-model/src/eval/atoms.rs:221	active_in
+truth of a roles atom	2	crates/forge-model/src/eval/atoms.rs:150	Judge::roles
+truth of an env atom	2	crates/forge-model/src/eval/atoms.rs:250	env
+truth with what was seen	2	crates/forge-model/src/eval/atoms.rs:230	hit
+undecided item	1	spec 07.12	07.12
+undeclared directory under a workspace	1	spec 03.20	03.20
+unit as resolution sees it	2	crates/forge-tools/src/unit.rs:48	
+unit as tool resolution sees it	1	crates/forge-check/src/tools.rs:41	
+unit at a directory	3	crates/forge-app/src/wiring.rs:232; crates/forge-app/src/wiring.rs:233	DUP, FactsUnits::at
+unit depends on one of a tool's packages in a range	2	crates/forge-packs/src/load/migrations.rs:26	uses
+unit directories of a placement	2	crates/forge-app/src/hook/cache.rs:39	Placed::of
+unit directories with their project roots	2	crates/forge-model/src/units.rs:181	unit_dirs
+unit directory	2	crates/forge-model/src/units.rs:60	Unit::dir
+unit directory as resolution sees it	1	crates/forge-tools/src/unit.rs:53	
+unit holding a directory	1	crates/forge-app/src/catalogue.rs:46	Here::unit_of_dir
+unit holding a path	19	crates/forge-app/src/catalogue.rs:46; crates/forge-app/src/exec.rs:81; crates/forge-app/src/hook/cache.rs:47	AppSetupRunner::unit, DUP, FactsUnits::at
+unit holding a path (deepest)	3	crates/forge-check/src/exec/mod.rs:292	DUP, SharedRun::owner
+unit holding a repository path	3	crates/forge-tools/src/launch.rs:172	DUP, Launches::unit_of
+unit holding a unit's directory	3	crates/forge-model/src/units.rs:138	DEAD, Units::parent
+unit id	2	crates/forge-model/src/units.rs:55	Unit::id
+unit kind	2	crates/forge-model/src/units.rs:65	Unit::kind
+unit of a compiled scope	4	crates/forge-model/src/plan/scope.rs:117	DEAD, UnitScope::unit
+unit of a directory	3	crates/forge-model/src/units.rs:128; crates/forge-model/src/units.rs:133	DUP, Units::of_dir
+unit of a directory, else the root	1	crates/forge-model/src/units.rs:133	Units::owning
+unit of a setup's directory	1	crates/forge-app/src/pipeline.rs:246	AppSetupRunner::unit
+unit publishes a library	1	spec 03.37	03.37
+unit view at a directory	2	crates/forge-app/src/wiring.rs:238	FactsUnits::unit
+unit's dependency on a named package	3	crates/forge-model/src/plan.rs:923	DUP, dep_of
+unit's dependency on a tool's package	1	crates/forge-model/src/plan.rs:914	tool_dep
+unit's own files	2	crates/forge-model/src/units.rs:79	Unit::files
+units	2	crates/forge-model/src/facts.rs:219	ProjectFacts::units
+units an atom looks in	2	crates/forge-model/src/eval.rs:323	Judge::places
+units an item applies in from its condition	2	spec 03.3; spec/03-conditions-and-facts.md (03.3)	03.3, SPECDUP
+units and languages whose type service judges files	1	crates/forge-app/src/hook/runtime/types.rs:166	DUP
+units as forge-tools sees them	2	crates/forge-app/src/wiring.rs:132	VIS
+units in both wheres	2	crates/forge-model/src/units.rs:323	Where::intersect
+units of a repository	3	crates/forge-model/src/units.rs:156; spec 03.19	03.19, Units::discover
+units of a repository with no package	2	crates/forge-model/src/units.rs:144	Units::root_only
+units of a unit's project	2	crates/forge-check/src/run/unit_data.rs:61	Check::project_units
+units of a where	2	crates/forge-model/src/units.rs:343	Where::units
+units of a where not in another	2	crates/forge-model/src/units.rs:334	Where::minus
+units something applies in	6	crates/forge-model/src/units.rs:294; crates/forge-model/src/units.rs:297	DOC, DR5
+units the project configures each named tool for	2	crates/forge-model/src/plan.rs:775	configured_tools
+units where a catalogue is active	2	crates/forge-app/src/catalogue.rs:40	Here::active_in
+units where a condition holds	2	crates/forge-model/src/eval.rs:415	PerUnit::holding
+units where a condition is not false	1	crates/forge-model/src/eval.rs:405	PerUnit::not_false
+units where a condition places something	4	crates/forge-model/src/activation.rs:156; crates/forge-model/src/eval.rs:405; crates/forge-model/src/plan.rs:641	Activator::by_condition, PerUnit::not_false, Placer::place
+units where a condition places something under its parent	3	crates/forge-model/src/activation.rs:156	Activator::by_condition, DUP
+units where a pack is active	2	crates/forge-model/src/activation.rs:94	Activation::at
+units where an item is active	2	crates/forge-model/src/plan.rs:77	Placement::at
+units where an item is active as unit directories	2	crates/forge-app/src/hook/cache.rs:31; crates/forge-model/src/units.rs:348	Where::dirs
+Units: the repository's root and its workspace packages, each with its project root and its own files; and Where, the un	1	crates/forge-model/src/units.rs:1	
+unknown part_of or cycle rejected	1	spec 03.45	03.45
+unmet without run-time when	1	spec/04-rules-and-policies.md (04.12, 04.13)	SPECCODE
+unreadable version satisfies every range	1	spec 03.26	03.26
+unstaged edits left behind	1	crates/forge-check/src/error.rs:37:None	
+value a config part's source gives	2	crates/forge-model/src/roles/source.rs:18	read_source
+value of a fact in a unit	1	spec 03.30	03.30
+value of an environment variable	2	crates/forge-model/src/ports.rs:173	ThisMachine::env
+values a fact can take	4	crates/forge-packs/src/model/ecosystem.rs:66	DUP, Fact::values
+values a read entry hands its form	2	crates/forge-model/src/deps.rs:329	read_inputs
+values read by name	2	crates/forge-model/src/roles/parts.rs:20	
+values, needs and templates against one source	2	crates/forge-model/src/roles/parts.rs:168	apply_values
+vendored directories	4	crates/forge-model/src/facts.rs:333; crates/forge-model/src/files.rs:91	RepoFiles::vendored, vendored_dirs
+vendored directories set	2	crates/forge-model/src/files.rs:95	RepoFiles::set_vendored
+verdict at the root else the first	2	crates/forge-model/src/eval.rs:427	PerUnit::first
+verdict in one unit	2	crates/forge-model/src/eval.rs:422	PerUnit::of
+verdict of a condition in a unit	2	crates/forge-model/src/eval.rs:283	Judge::eval
+verdict of an item's condition in a unit	2	crates/forge-model/src/plan.rs:91	Placement::verdict
+verdicts of a condition per unit	2	crates/forge-model/src/eval.rs:288	DOC
+verdicts of a condition per unit and whether root holding spreads	2	crates/forge-model/src/eval.rs:289	Judge::eval_units
+version a declaration gives	1	crates/forge-model/src/ports.rs:193	
+version as text	4	crates/forge-core/src/version.rs:67; crates/forge-core/src/version.rs:80	Version::fmt, Version::serialize
+version coerced from a text	5	crates/forge-core/src/version.rs:160; crates/forge-core/src/version.rs:33	DUP, Version::coerce, compare_dotted
+version of a declaration without a lock	1	crates/forge-model/src/deps.rs:340	lowest
+version of a dependency	3	crates/forge-model/src/deps.rs:21; crates/forge-model/src/ports.rs:193; crates/forge-sdk/src/ecosystem.rs:210	declared
+version range from bounds	2	crates/forge-model/src/plan.rs:933; crates/forge-model/src/plan.rs:941	DUP
+version range of a dep atom	2	crates/forge-packs/src/load/cond.rs:165	range
+version range of a text	4	crates/forge-core/src/version.rs:103; crates/forge-core/src/version.rs:146	VersionRange::deserialize, VersionRange::parse
+version range suffix text	2	crates/forge-app/src/report/sources/mod.rs:73	range
+versions a project root's locks resolve	4	crates/forge-model/src/deps.rs:133; crates/forge-model/src/deps.rs:219	DepReader::locked
+wait for a manager's environment answer	1	None:None	
+what a fact signal gives	2	crates/forge-packs/src/model/ecosystem.rs:81	
+what a form reads	2	crates/forge-model/src/ports.rs:184	
+what a glob is anchored at	2	crates/forge-packs/src/model/support.rs:71	DUP
+what a key atom found	2	crates/forge-model/src/eval.rs:169	
+what a named dependency source declares in a unit	2	crates/forge-model/src/deps.rs:118	UnitDeps::of_source
+what a part reads from a source	2	crates/forge-model/src/roles/parts.rs:161	
+what a read path is relative to	2	crates/forge-packs/src/model/role_config.rs:169	
+what a role pattern is relative to	1	crates/forge-packs/src/model/support.rs:71	
+what a role's files are for the engine	2	crates/forge-packs/src/model/support.rs:29	
+what a unit is	2	crates/forge-model/src/units.rs:31	
+what an action needs of its unit	2	crates/forge-check/src/exec/mod.rs:154	
+what an atom observed	2	crates/forge-model/src/eval.rs:110	
+what an enforcement kind runs	2	crates/forge-check/src/run/jobs.rs:356	
+what an invalid item does	2	crates/forge-packs/src/model/role_config.rs:179	
+What each atom observes: the project's files and dependencies, the plan state, the facts and, at run time, the machine	1	crates/forge-model/src/eval/atoms.rs:1	
+What forge-model reads from outside, as ports the caller builds once (at the edge, with the World) and passes in:  - Rea	1	crates/forge-model/src/ports.rs:1	
+what forge.yaml says of an item	2	crates/forge-model/src/decisions.rs:17	
+what the personal file says of an item	2	crates/forge-model/src/decisions.rs:35	
+what was read and could not be used	6	crates/forge-model/src/facts.rs:235	DEAD, ERR, ProjectFacts::notes
+when a condition atom is judged	2	crates/forge-packs/src/load/eco.rs:59	DUP
+when a condition is judged	2	crates/forge-model/src/eval.rs:221	
+where a condition is compiled	2	crates/forge-packs/src/load/cond.rs:125	
+where a dependency version came from	4	crates/forge-model/src/deps.rs:75	DEAD
+where a role config part reads	1	crates/forge-packs/src/model/role_config.rs:77	
+where a role part reads	2	crates/forge-packs/src/model/role_config.rs:77	
+where a role pattern comes from	2	crates/forge-model/src/roles.rs:28	
+where a tool is configured (pack activation condition)	1	packs/python/import-linter/tools/lint-imports.yaml:37-40 config.locations (owner)	
+where an atom is looked for	2	crates/forge-packs/src/model/values.rs:175	
+where an item applies	2	crates/forge-model/src/plan.rs:61	
+where an item is active, as unit dirs	1	crates/forge-app/src/hook/cache.rs:31	
+where an owner's items may be	2	crates/forge-model/src/plan.rs:632	Placer::owner_at
+where each pack is active	4	crates/forge-model/src/activation.rs:60; crates/forge-model/src/activation.rs:68	Activation::compute
+where from the units a condition held in	1	crates/forge-model/src/units.rs:304	Where::of_units
+whether --rules takes a rule	4	crates/forge-check/src/run/plan.rs:71; crates/forge-check/src/run/plan.rs:72	Check::selected, DUP
+whether a changed file's change counts	1	crates/forge-check/src/exec/files/sets.rs:221	Sel::differs
+whether a changed file's change counts (compare)	3	crates/forge-check/src/exec/files/immutable.rs:12; crates/forge-check/src/exec/files/sets.rs:221	DUP, Sel::differs
+whether a condition is the absent when	2	crates/forge-packs/src/model/condition.rs:78	Condition::is_always
+whether a declaration names a directory	2	crates/forge-model/src/units.rs:254	Declared::names
+whether a deferred condition holds on this machine	1	crates/forge-app/src/report/sources/rules.rs:259	INV2
+whether a dependency is certainly in a range	2	crates/forge-model/src/deps.rs:50	Dependency::within
+whether a dependency may be in a range	2	crates/forge-model/src/deps.rs:65	Dependency::may_be
+whether a directory is vendored	2	crates/forge-model/src/files.rs:100	RepoFiles::is_vendored
+whether a domain file is a forbidden candidate	2	crates/forge-check/src/exec/files/forbidden.rs:90	Check::candidate
+whether a fact is a machine fact	2	crates/forge-model/src/facts.rs:307	DUP
+whether a fact is read on this machine	3	crates/forge-model/src/eval.rs:339; crates/forge-model/src/facts.rs:302; crates/forge-packs/src/model/condition.rs:303	Atom::time, Judge::fact, ProjectFacts::repo_fact
+whether a file has a marked role	2	crates/forge-model/src/roles/index.rs:110	RoleIndex::is_marked
+whether a file has a role	2	crates/forge-model/src/roles/index.rs:104	RoleIndex::has
+whether a file is an OpenAPI/Swagger document	2	crates/forge-extensions/src/openapi/specs.rs:62	is_spec
+whether a file is of a declared role	2	crates/forge-extensions/src/support/mod.rs:206	Call::in_role
+whether a finding's path is in its rule's scope	1	crates/forge-check/src/run/steps.rs:227	DUP
+whether a job is due	7	crates/forge-check/src/run/jobs.rs:209; crates/forge-check/src/run/jobs.rs:234; crates/forge-check/src/run/jobs.rs:296	Check::files_job, Check::fix_job, Check::run_mode
+whether a key's value passes a test	2	crates/forge-model/src/eval/atoms.rs:209	key_test
+whether a mention is established	2	crates/forge-check/src/exec/files/related.rs:141	Check::established
+whether a need's roles hold nothing here	2	crates/forge-check/src/exec/files/pair.rs:51	unheld_role
+whether a pack is active in a unit	2	crates/forge-model/src/activation.rs:99	Activation::is_active
+whether a path has a role	1	crates/forge-model/src/facts.rs:191	ProjectFacts::has_role
+whether a path has a role here	1	crates/forge-guard/src/context.rs:39	
+whether a path is a file of a marked role	5	crates/forge-model/src/facts.rs:191; crates/forge-model/src/facts.rs:324; crates/forge-model/src/roles.rs:145	ProjectFacts::has_role, ProjectFacts::is_marked, Roles::is_marked
+whether a path is a file of a role	1	crates/forge-model/src/roles.rs:96	EffectiveRole::matches
+whether a path is a repository file	2	crates/forge-model/src/files.rs:86	RepoFiles::contains
+whether a path is excluded from collection	4	crates/forge-app/src/hook/runtime/mod.rs:459; crates/forge-app/src/hook/runtime/mod.rs:460	ERR, Live::excluded
+whether a path is in a set	2	crates/forge-check/src/exec/files/sets.rs:204	Sel::has
+whether a path is in a tests-marked role	2	crates/forge-check/src/functions/tests.rs:238	INV2
+whether a path is in the forbidden set	2	crates/forge-check/src/exec/files/forbidden.rs:53	Check::has
+whether a path is in the unit	3	crates/forge-check/src/exec/keys/tree.rs:97	DUP, Tree::in_unit
+whether a path is never collected after an edit	1	crates/forge-app/src/hook/decide/mod.rs:88	
+whether a path matches a file-pattern list	3	crates/forge-check/src/run/jobs.rs:274; crates/forge-model/src/eval/atoms.rs:25; crates/forge-model/src/roles.rs:96	EffectiveRole::matches, Judge::first_file, matches_patterns
+whether a path matches a file-pattern list in a unit	5	crates/forge-check/src/run/jobs.rs:274; crates/forge-check/src/run/jobs.rs:275	DUP, matches_patterns
+whether a pattern enforcement counts deleted files	2	crates/forge-check/src/run/jobs.rs:141	DUP
+whether a plan item is active	1	crates/forge-apply/src/desired/meta.rs:21	DR2
+whether a planned item binds someone here	1	crates/forge-model/src/plan.rs:408 rule units emptied for Audience::Nobody (owner, rules only); :265/:289 is_active is placement only	
+whether a pyproject names a published project	1	crates/forge-extensions/src/python/condor.rs:341	publishes
+whether a Python unit is a published library	1	packs/python/ecosystem.yaml:100	PACKDRIFT
+whether a range is within another	2	crates/forge-core/src/version.rs:123	VersionRange::within
+whether a role holds no file	2	crates/forge-model/src/facts.rs:199	ProjectFacts::role_is_empty
+whether a role holds no file here	1	crates/forge-guard/src/context.rs:42	
+whether a role's patterns name something here	2	crates/forge-check/src/exec/files.rs:131	Tree::role_named
+whether a rule judges a path	3	crates/forge-check/src/run/plan.rs:93; crates/forge-model/src/plan.rs:270; crates/forge-model/src/plan/scope.rs:132	Check::files_in_scope, PlannedRule::at_path, UnitScope::contains
+whether a rule judges a path in a unit	1	crates/forge-model/src/plan/scope.rs:132	UnitScope::contains
+whether a rule reads unit data	2	crates/forge-check/src/run/unit_data.rs:135	needs_unit_data
+whether a rule runs lint-only	2	crates/forge-check/src/run/jobs.rs:317	DR4
+whether a rule runs lint-only (scratch run)	2	crates/forge-check/src/run/jobs.rs:317	UnitJobs::lint_only
+whether a rule's deferred condition holds in a unit	3	crates/forge-app/src/report/sources/rules.rs:164; crates/forge-app/src/wiring.rs:107; crates/forge-check/src/run/plan.rs:151	FactsUnit::holds, Sources::deferred, gate
+whether a rule's when is left to run time	2	crates/forge-model/src/plan.rs:101	
+whether a run skips an advice rule	2	crates/forge-check/src/run/plan.rs:120	advice_skipped
+whether a run-time condition holds in a unit	5	crates/forge-app/src/wiring.rs:107; crates/forge-app/src/wiring.rs:108; crates/forge-tools/src/unit.rs:62	DR2, DR7, FactsUnit::holds
+whether a scope pattern matches a path	2	crates/forge-model/src/plan/scope.rs:58	ScopeEntry::matches
+whether a set's globs hold anything	2	crates/forge-check/src/exec/files/sets.rs:199	Sel::holds_any
+whether a setup is decided off	1	crates/forge-app/src/project.rs:242	INV2
+whether a setup is off	1	crates/forge-app/src/project.rs:240	INV2
+whether a setup is proposed	2	crates/forge-model/src/decisions.rs:78	Binding::proposes
+whether a tool is configured for a unit	3	crates/forge-app/src/hook/runtime/planning.rs:252; crates/forge-app/src/wiring.rs:377	DUP, ToolsConfigured::configured
+whether a unit declares a package	2	crates/forge-app/src/wiring.rs:263	DUP
+whether a unit declares a tool	2	crates/forge-app/src/wiring.rs:103	FactsUnit::declares
+whether a unit declares a tool's package	1	crates/forge-tools/src/unit.rs:59	
+whether a unit depends on a package	10	crates/forge-app/src/pipeline.rs:268; crates/forge-app/src/wiring.rs:263; crates/forge-model/src/eval/atoms.rs:135	AppSetupRunner::missing_packages, DR4, DUP
+whether a unit has an environment here	2	crates/forge-model/src/ports.rs:153	Machine::environment
+whether a unit has an environment of an ecosystem	2	crates/forge-app/src/wiring.rs:357	WithEnvironments::environment
+whether a unit is in a where	2	crates/forge-model/src/units.rs:315	Where::contains
+whether a unit is of a kind	4	crates/forge-model/src/eval/atoms.rs:234; crates/forge-model/src/eval/atoms.rs:236	DOC, unit_is
+whether a unit path is safe	2	crates/forge-model/src/units.rs:236	is_safe
+whether a unit publishes a library	3	crates/forge-extensions/src/python/condor.rs:334; crates/forge-extensions/src/python/condor.rs:341; crates/forge-model/src/facts.rs:279	ProjectFacts::library, library, publishes
+whether a unit publishes a library to an ecosystem	1	crates/forge-model/src/facts.rs:279	ProjectFacts::library
+whether a unit publishes a Python library	3	crates/forge-extensions/src/python/condor.rs:334	DUP, library
+whether a unit-relative name is one of a source's manifests	5	crates/forge-model/src/deps.rs:191; crates/forge-model/src/deps.rs:283	DUP, DepReader::manifests, reads_file
+whether a verdict holds	2	crates/forge-model/src/eval.rs:82	Verdict::holds
+whether a version is in a range	7	crates/forge-core/src/version.rs:109; crates/forge-core/src/version.rs:109 VersionRange::contains (owner); crates/forge-model/src/deps.rs:30	DUP, DepVersion::satisfies, VersionRange::contains
+whether a YAML file is a Kubernetes manifest	5	crates/forge-extensions/src/kubernetes/manifests.rs:105; crates/forge-extensions/src/kubernetes/manifests.rs:83	DR9, DUP, is_manifest
+whether an atom kind may be written at a site	2	crates/forge-packs/src/model/condition.rs:455	Site::allows
+whether an enforcement is in effect here	1	crates/forge-model/src/plan.rs:201	EnforcementHere::in_effect
+whether an enforcement is in effect in a unit	1	crates/forge-model/src/plan.rs:201	EnforcementHere::in_effect
+whether an item binds the project	2	crates/forge-apply/src/desired/formatters.rs:43; crates/forge-model/src/decisions.rs:73	Binding::binds_project, DR2
+whether an item is active somewhere	6	crates/forge-model/src/plan.rs:265; crates/forge-model/src/plan.rs:289	DUP, PlannedPolicy::is_active, PlannedRule::is_active
+whether an item's condition is not false in a unit	2	crates/forge-model/src/plan.rs:86	Placement::holds_in
+whether every need holds for a group	2	crates/forge-check/src/exec/files/pair.rs:75	needs_hold
+whether one need holds for a group	3	crates/forge-check/src/exec/files/pair.rs:86; crates/forge-check/src/exec/files/pair.rs:96	ERR, need
+whether scratch files are judged	4	crates/forge-model/src/plan/scope.rs:127	DEAD, UnitScope::scratch
+whether the project configures a tool	2	crates/forge-app/src/wiring.rs:381	ToolsConfigured::project_configures
+whether the related check judges a file	2	crates/forge-check/src/exec/files/related.rs:100	Check::in_set
+whether two ranges overlap	2	crates/forge-core/src/version.rs:128	VersionRange::allows_any
+whether two role sets meet	2	crates/forge-model/src/roles/index.rs:35	RoleSet::meets
+Which repository files each role holds: computed once per role definition, kept between commands, and read by every site	1	crates/forge-model/src/roles/index.rs:1	
+who an item binds	2	crates/forge-model/src/decisions.rs:44	
+whom an item binds	2	crates/forge-model/src/decisions.rs:53	
+whose dependencies a dep atom reads	2	crates/forge-packs/src/model/condition.rs:215	
+whose value a fact is	4	crates/forge-model/src/facts.rs:25; crates/forge-model/src/facts.rs:55	FactCause::origin
+why a fact has its value	2	crates/forge-model/src/facts.rs:34	
+why a pack is active	2	crates/forge-model/src/activation.rs:18	
+why a pack is inactive	2	crates/forge-model/src/activation.rs:31	
+why an enforcement is not in effect	2	crates/forge-model/src/plan.rs:125	
+why an item is active nowhere	2	crates/forge-model/src/plan.rs:48	
+why project facts could not be read	2	crates/forge-model/src/error.rs:7	
+work of an enforcement	2	crates/forge-check/src/run/jobs.rs:377	work_of
+workspace a project root declares	4	crates/forge-model/src/units.rs:262; crates/forge-model/src/units.rs:270	ERR, declared
+workspace declaration	2	crates/forge-packs/src/model/workspace.rs:12	
+written word of a unit kind	4	crates/forge-packs/src/model/values.rs:162	DUP, UnitIs::fmt

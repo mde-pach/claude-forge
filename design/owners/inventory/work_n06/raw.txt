@@ -1,0 +1,684 @@
+0-based line of a byte offset
+1-based line number of an index
+A unified diff of two texts, as `forge diff` shows a change
+Audits, run by `forge status` and `forge explain` at project level: whether each active rule's tool, as the project conf
+Building the Report once from the plan, the decisions, the record, the change set and this machine
+CI command lines
+JSON value as text
+Notes section text
+SessionStart repository facts text
+Shell words: quoting words for a person to read or paste as a POSIX command line
+Stop gave-up note text
+The disposition of every candidate: one function, one fixed order
+The one report model behind `forge status`, `forge explain` and `forge diff`: built once per command (build), rendered a
+The report as text: each section under its heading, a list one entry a line
+The rules and policies sections, their audits, and what is not applicable here
+The tools section: missing tools, versions, pins, replaced tool files, and releases that leave rules not enforced
+What Forge says, typed by its reader: a Finding for the agent, a Note for the person
+What one rule run became, and the candidates it gave: values, never a pass plus a note
+What this machine has: capabilities, open setups, roles, servers, the commit check and CI
+`forge status`, `forge explain` and `forge diff`: one report, built once, rendered whole, for one item, or as the change
+`{name}` template of a pack
+`{name}` templates: the one reading and filling of every `{name}` a pack writes (an operation word, a message, a script,
+a change as forge diff shows it
+a line held while the tour has the terminal
+a line told to the person
+a line told to the person before the ports exist
+a note as the notes file holds it
+a rule's findings grouped by message
+a rule's findings in the full report
+a section as text
+a section's entries about an item
+a server as forge status shows it
+a step of a check run
+a use case that could not run
+accept entries
+accept entries for blocking findings
+accept entries of forge.yaml
+accept entry holding a finding
+active catalogues with reach and entry count
+active decidable items with their bindings
+active rule counted
+advice findings of a run
+advice of a written setup action
+advice shown this turn
+advice texts of test-edits
+agent hint for unused code
+agent hint text of a removed public API
+agent message of a broken chain
+agent text of a condor finding
+agent text of a finding
+agent text of a verdict reason (text, then ' Here: <detail>.')
+agent text of a verdict reason (text, then ' here: <detail>.')
+an active or replaced policy's line
+an enforcement's line
+ask reason shown to a person
+assertion a finding of a rule
+assertion a finding of a rule at a path
+assertion a note of a kind containing a text
+assertion a note of a kind was recorded
+assertion a rule did not run
+assertion a rule ran
+assertion every stderr line has the forge: prefix
+assertion no finding of a rule
+attribution key of a finding (06.83)
+attribution keys of a reader's findings
+attribution keys of a run's candidates
+audit line
+audit line as text
+audit status shown
+audit status text
+audit status text of a rule's tool
+audit's files in the working tree
+audited enforcements
+blocking findings of a run
+branch-start findings kept for the run's own change
+building and running a check
+candidate about a file
+candidate about a run as a whole
+candidate at a line of a file
+candidate at a location
+candidate at the first run file else nowhere
+candidate finding
+candidate for a file a formatter rewrote and the run restored
+candidate for an action past its own timeout
+candidates followed by advice
+candidates of a rule run
+candidates of findings with an origin
+cap of a rule run's findings
+cap on text the agent reads
+capabilities section
+capability counts from the log
+capability line as text
+change line
+ci command lines
+cloned entries matching a predicate
+closed stdout as an error
+closing summary of an apply
+column of a finding relayed by pack code
+command line as the person runs it from the unit
+command line shown from a unit's directory
+command line text of a setup command
+command line that loads a capability or catalogue
+command text from a word on, words with whitespace single-quoted
+commit check section
+count beyond the cap
+count of a catalogue's entries
+count of active rules not enforced
+counting a finding into a rule's tally
+counts section
+crate root of runs
+data's says of a kind for an install
+debug log line appended
+debug view of dispositions
+decision text of a binding
+declared error lines a failure shows
+default notification text
+defaults line of norms files
+dependency role words
+dependency version as a reason shows it
+diagnostic line for the agent
+did-not-start text of a language server
+display cut of an audit test text
+display of a path for messages
+display of a template
+display of a verdict origin
+display of an item's owner
+display text of a policy test case
+disposition inputs
+disposition of one candidate
+docs-mentions message (first hits and count)
+done of a rule run
+done of a skip
+drf hint text
+drf open-view text
+drift line words
+drift lines told to the person
+duration in words
+empty advice ledger
+enforcement line as text
+entry line of a catalogue entry
+entry of a report section by id
+entry of a status section by id (asserted)
+error items one per line
+every accept entry
+excerpt of a process output
+exit No when a condition holds
+exit code of a run result
+exit code of a run status
+exit no when a condition holds
+exit of an error
+failure matched error line count
+failure tail line count
+fate of candidates only in unchanged files under the policy
+file a drift is in
+finding
+finding added to an output
+finding at a location
+finding at a path and line
+finding before the run decides what it means (candidate)
+finding messages of a rule
+finding of a files form
+finding of a files form placed at its path
+finding of a rule
+finding paths and messages of a rule (test support)
+finding with a related location
+finding with a tool code
+findings and notes of a piece of work
+findings by rule section
+findings of a report
+findings of a rule
+findings of a rule as tuples
+findings of groups missing a need (report)
+findings the agent reads
+findings-left note text
+finished run as the session reads it
+first bracketed list of a text
+first n characters of a text
+first object with an id anywhere below a value
+forge check command
+forge diff command
+forge diff's sections
+forge diff's text
+forge explain --json (must succeed)
+forge explain command
+forge line as text
+forge section
+forge status as text (must succeed)
+forge status command
+forge-failure note about a rule
+forge-failure note of a failure
+formatter rewrite sentence
+full report text
+heading and list as text
+held lines (process global)
+hints of the rules with shown findings
+how a phase runs after an edit
+how a phase's findings elsewhere are compared with the base
+how a report is printed
+how bad a rule's finding is
+how logs name a unit
+how notes name the type service
+id of a note subject
+id of a pack line
+identifier at the start of a text
+identity of a note
+input with whitespace collapsed
+internals refusal text
+io error at a path
+item and reason
+item-and-reason lines
+items named in a finding
+items not applicable here and why
+items replacing an item
+json of a finding
+json of a location
+judging of a run enforcement's output
+key path joined for display
+key path written in a pack
+kind of note
+kind text of an enforcement
+kinds of note
+label of a run's base in notes
+launcher name as findings name it
+launcher note as a recorded note
+length of a bound code excerpt
+length of a test's name
+length of an audit line
+line and column
+line appended to a log file
+line of a key in a JSON text
+line of the first matching line
+line of the pins installed
+line with notes
+lines a failure shows
+lines of unreadable audit output shown
+list joined for a person (a, b and c)
+list of names for a person
+list of names for a person (a, b and c)
+list shortened for the agent (N then 'and M more')
+list shortened for the reader
+list shortened with a count of the rest
+list with overflow count
+load issue line <file>: <pointer>: <message>
+load issues as lines
+load issues shown in a hook error
+location at a line
+location line of tool output
+location of a finding
+location of a whole file
+log text of a question
+machine note effect
+major-version hint and test-files role
+major-version hint text
+message of a match
+message of a migration's squawk hits
+message of a related finding
+message values of a forbidden file ({file}, {original})
+missing entries named in a finding
+missing tool as text
+missing tool line
+most findings one rule run reports
+move line
+name a capability is used by
+name of a run status in the check report
+name of the machine in notes
+named progress states
+network policy of a read-only command
+next step of a note
+no tool file covers a release (text)
+not-applicable rule note text
+not-enforced rules line
+note
+note a type-service failure gives
+note about a subject
+note added to an output
+note as the notes file holds it
+note for the person (SDK form)
+note kind of a launcher note
+note line with its next step
+note of a check needing the type service
+note of a check that did not check
+note of a declared tool not installed
+note of a kind
+note of a rule not applicable to the whole project
+note of a run not compared with its base
+note of a setup waiting for packages
+note of a skipped rule run
+note of an unavailable tool given to pack code
+note of base: branch jobs compared with the run's base instead
+note recorded once, newest kept
+note that the pinned release was not downloaded
+note with a next step
+notes a report shows beyond the plan's
+notes file of a level
+notes file update
+notes meaning a rule is not covered here
+notes not covered
+notes of a kind
+notes of a kind (test support)
+notes of a kind recorded so far
+notes of a level shown to the person
+notes of a report
+notes of active policies for this OS
+notes of active policies for this os
+notes read from the notes file
+notes recorded so far, then cleared
+notes section text
+notes shown at session start
+notes taken and file emptied
+notes the person is told are waiting
+notes waiting in the notes file
+notes without repeats
+notice lines of a change set
+offsets of a whole word in a text
+one active capability line
+one catalogue line
+one enforcement line
+one pack of packs
+one personal item
+one rule or policy line
+one run outside a session
+one run with a turn's approvals and advice
+one run with every operation unserved
+one-line text with placeholders
+open and declined moves
+open include setup (text)
+open setups and declined include notes
+origin of a candidate
+origin of a candidate by its file
+origin of a job's candidates after the steps
+origin of a run finding by attribution and phase traits
+origin of a self-attributed candidate
+origin of findings naming files mapped via data
+outputs merged
+pack line as text
+package-add detail
+packs section
+paragraph separator
+part of a rule
+parts joined by a blank line
+parts of a line inside or outside backticks
+path shown relative to the repository root, for messages
+paths a finding is about
+person line of a note
+person line prefix forge:
+person text of a finding
+person's report of a run
+pin line
+pin line as text
+placeholders of a template
+position of the bracket closing an opening one
+position of the closing bracket (strings skipped)
+pretty JSON text
+print held lines and stop holding
+print of a report to stdout
+printing a report
+printing an item's file and report
+process exit code of an outcome
+product texts restated in tests
+program name in output text
+program name in report text
+progress state line
+project file overriding a bundled item
+prompt cut to its cap
+question shown to the person
+question text of a setup proposal
+quoted ids of a value
+quoted strings of a text
+reason a failed process gives
+record of shown advice
+record placeholders rendered in a pattern or message
+regex compiled once
+regex escaping of a text
+releases leaving rules not enforced
+replaced bundled tool
+report as JSON
+report as forge status shows it
+report as json
+report as text
+report entries about an item
+report line fields
+report model
+report of an analysed level
+report of one level
+report section
+report wording of a change's edit
+report wording of a drift
+report's level
+response for a tool call the runner skipped
+response of an extension's failure
+result of a run
+result of a run that could not run
+result of a run: attribution, disposition, notes
+review prompt
+review-needed text
+reviewer answer shape text
+role line
+role line as text
+role pattern line
+roles section
+routing and review texts
+rule line as text
+rule run of an action that read its output (unread failure, only warnings, Forge files)
+rule run of an action that read its output (unread failure, only warnings, forge files)
+rule run outcome
+rule run record
+rules not enforced and why
+rules section and counts
+rules whose enforcements ran
+rules whose every enforcement was not applicable
+run policy of a trigger
+run policy types
+run report as JSON
+run result
+run result as the session reads it
+run status
+run status of a settlement
+running version of Forge in the launcher
+same note identity
+says with its placeholders filled
+scalar of a record field as text
+scalar value as text
+self-attributed candidates of a form
+separator of context parts
+separator of request parts
+server line
+server line as text
+session line of waiting notes
+sessionstart repository facts text
+settled candidate
+settled verdict text
+settlement
+settlement of candidates
+settlement of rule runs
+setup proposal shown as diffs and commands
+setups section
+severity of a rule's match before the run policy
+shell quoting of a list of words
+shell quoting of a word
+shell quoting of command words
+shell quoting of words
+short form of a commit id
+snapshot hint text
+sorted finding paths of a rule
+spec text: apply stopped
+spec text: checks are not run by hand
+spec text: re-run with --yes
+spec: accept entry holds for a finding
+spec: accept entry suggestion
+spec: accept of multi-file findings
+spec: additional context of selected capabilities
+spec: advice after an applied fix
+spec: advice-in-turn severity per trigger
+spec: agent form of a finding
+spec: agent form of an advice finding
+spec: agent reasons name no internals
+spec: agent text without rule id or internals
+spec: apply next line
+spec: apply note when downloads are off
+spec: apply summary line
+spec: audit statuses
+spec: cached binary that cannot start
+spec: cached binary with wrong version
+spec: cap message
+spec: channels findings reach the agent
+spec: check json report
+spec: check text report
+spec: check that does not run
+spec: content of a norms file
+spec: default rule severity
+spec: defaults line placement
+spec: description of a rule
+spec: diff rendering
+spec: display of a deferred condition
+spec: disposition order
+spec: drift lines
+spec: duplicate norm text left out
+spec: explain of an item
+spec: explain's full reason tree
+spec: failing branch line of an inactive item
+spec: file-only accept entry
+spec: finding outside rule scope
+spec: forge failure as a note
+spec: forge failure in a rule run
+spec: full report text
+spec: held finding dropped
+spec: hint of a rule
+spec: hook notes printed and cleared
+spec: hook notes recorded not printed
+spec: installed-instead note
+spec: internals kept out of agent text
+spec: json form of a load issue
+spec: keys finding text
+spec: label of a missing tool
+spec: marking of a machine fact value
+spec: message of a grep finding
+spec: next step never sent to the agent
+spec: next step of a note
+spec: norm content limits
+spec: norm holds with when
+spec: norm holds without when
+spec: not-applicable in the full report
+spec: not-due rule run
+spec: not-enforced rules told to the agent
+spec: note identity
+spec: note kinds
+spec: note kinds of download errors
+spec: note never reaches agent or fails
+spec: note of an unavailable reason
+spec: note text kept from agent text
+spec: on-demand line
+spec: one report model
+spec: order of catalogues in additional context
+spec: os notes of a policy
+spec: pack test json output
+spec: pack test text output and exit
+spec: pair report forms and placeholders
+spec: person form of a finding
+spec: printed form of a load issue
+spec: ratchet finding message and location
+spec: reader of an output
+spec: reason the agent reads from a policy
+spec: recommended setup states
+spec: result of a ran rule run
+spec: rule enforced by its tool
+spec: rules counted as checked
+spec: rules that did not run
+spec: run status
+spec: sections as text and json
+spec: session line
+spec: sessionstart git context text
+spec: setup proposal question
+spec: severity of a read finding
+spec: severity of findings of advice and error rules
+spec: skipped rule run and its notes
+spec: status line segment
+spec: status of active and inactive packs
+spec: status of capabilities
+spec: status of catalogues
+spec: status of open setups
+spec: status of replaced and replacing items
+spec: status of roles
+spec: status of taken items
+spec: status renders every section
+spec: stderr line prefix
+spec: unavailable tool never a finding
+spec: unreadable lock in the launcher
+spec: version problem lines
+spec: where a command prints its notes
+standard output of a command
+start holding printed and told lines
+state forge status reports for a server
+status a command ends with
+status a run ends with
+status entry by id (test support)
+status line of an audit status
+status line segment
+status lines of units' environments
+stdout closed error
+stdout/stderr Out port
+stdout/stderr out port
+stop gave-up note text
+stopped write message
+stored notes
+subject of a note
+summary of what a process printed
+tell of a line to the person
+template as written
+template with named values filled
+terminal escape sequences removed
+test-edit ask text
+text cut to a character cap
+text cut to a line and character cap
+text cut to a width with ellipsis
+text given after an edit adds a catalogue entry
+text of a catalogue listing
+text of a declared version
+text of a dependency version
+text of a launcher note
+text of a location
+text of a next step
+text of a pin without a platform asset
+text of a role pattern's source
+text of a server not ready in time
+text of a skipped rule run
+text of a span miss
+text of a unit
+text of an import chain
+text of an open include setup
+text of an unreadable version
+text of what an atom saw
+text without surrounding quotes
+text without terminal escapes
+texts joined by a blank line
+texts joined by blank lines
+texts joined by newline
+texts of a report's notes of a kind
+texts of every note recorded so far
+thousands grouping of a number
+tools section
+tools section as text
+tour step of a proposal
+tour step of a setup
+type errors wake heading
+type service label capitalised
+unified diff of two texts
+union of advice ledgers
+value as text
+value as the agent reads it
+value of one placeholder of says
+verdict of a Stop run that did not run
+version problem lines of a table
+waiting notes port
+weight of a finding
+what a base: branch enforcement compares with
+what a candidate becomes
+what a finding becomes
+what a job gave
+what a report does with hook notes
+what a report is read from
+what a rule run gave
+what a run does with a rule's fix
+what a run is asked to judge
+what a run judges as the change
+what an error or advice-in-turn becomes
+what becomes of advice in a run
+what becomes of an action's rewrites
+what becomes of findings only in unchanged files
+what follows a step holding a blocking finding
+what forge check runs on
+what forge check was asked
+what keeps a release from an operation (text)
+what keeps a tool release from an operation (text)
+what {table} says for a place
+when a step runs in a run
+where a finding is (location)
+whether a char is part of an identifier
+whether a deferred condition holds on this machine
+whether a disposition is shown
+whether a finding's path is in its rule's scope
+whether a line is held
+whether a name is a whole word of a text
+whether a rule run counts as checked
+whether a run's candidates are only in unchanged files
+whether a step holds a blocking finding
+whether a whole word occurs in a text
+whether advice rules run in a run
+whether advice was shown this turn
+whether an accept entry holds a finding
+whether an id is within an item (subtree)
+whether an output has an error finding
+whether an output is empty
+whether base-relative enforcements judge
+whether phases run as after an edit
+whether status lists a pack as active
+whether test-edits judges a run
+whether the capability selector is on here
+whether the commit check is installed
+whether the ledger is empty
+which diagnostics of a phase are attributed by file
+which part of a rule a rule run is
+which rules a run judges with
+whitespace collapsed
+who takes a next step
+whole days of a cooldown in a message
+whole days of seconds, half to even
+whole days of seconds, half up
+why a candidate is the change's
+why a rule run did not judge
+why a rule was not enforced
+why an active pack is active
+why an enforcement is not enforced
+why an enforcement is not enforced in a unit
+why an enforcement is not in effect (text)
+why an item is inactive (text)
+why of a setup question
+why the installed version ran instead of the pin
+words joined by spaces
+words naming a setup's dependency role
+words of a network policy
+words of a planned runner edit
+writing a use case's text to stdout
+{data[fact].key} placeholders filled
+{file} placeholder of files forms

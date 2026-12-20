@@ -1,0 +1,1285 @@
+#### packs/typescript/nx/capabilities/nx-workspace-inspect.yaml
+1 # Procedure after nx-run-tasks, https://github.com/nrwl/nx-ai-agents-config (skills/nx-run-tasks),
+2 # MIT License, Copyright (c) 2017-2026 Narwhal Technologies Inc., and nx-workspace-patterns,
+3 # https://github.com/wshobson/agents (plugins/developer-essentials/skills/nx-workspace-patterns),
+4 # MIT License, Copyright (c) 2024 Seth Hobson: asking Nx for the projects, their targets and the graph.
+5 description: Asking Nx which projects and targets exist, how a target is configured, and which projects depend on a library.
+6 relevant:
+7   - The task runs, adds or changes a target of a project in the Nx workspace, such as build, test, lint or serve.
+8   - The task needs to know which projects depend on a library, or which targets a project has.
+9 deliver: on-demand
+10 text: |
+11   Nx infers many targets from plugins, so `project.json` and `package.json` scripts do not show them all: ask Nx. Run it through the package manager (`npx nx
+13   1. Projects: `nx show projects` (`--type app|lib`, `--projects 'tag:scope:*'` to filter).
+14   2. One project's targets: `nx show project <name> --json`; read `targets`: each one's `executor` or `command`, `options`, `configurations`, `dependsOn`, `i
+15   3. Who depends on what: `nx graph --file=graph.json` writes the project graph without opening a browser; in `graph.dependencies`, the projects listing the 
+16   4. What a change affects: `nx show projects --affected --base=<base branch>`, then `nx affected -t test lint build --base=<base branch>` to run their check
+#### packs/typescript/nx/pack.yaml
+1 description: Nx workspaces, their projects, targets, generators and plugins.
+2 when:
+3   any:
+4     - files: [nx.json]
+5     - dep: {ecosystem: npm, name: nx}
+6 norms:
+7   - text: |
+8       Nx and its `@nx/*` plugins are upgraded with `nx migrate` then `nx migrate --run-migrations`, never by editing their versions by hand; they stay on one 
+9 migrations:
+10   - name: nx-23
+11     from: Nx 22 or older
+12     to: Nx 23
+13     when:
+14       dep: {ecosystem: npm, name: nx, version: "<23.0.0"}
+15     guide: |
+16       Upgrade one major at a time (what Nx recommends): `nx migrate <next major>` updates package.json and writes
+17       migrations.json without touching code; install, review migrations.json, then `nx migrate --run-migrations`;
+18       delete migrations.json when every branch has it. Community plugins: `nx migrate <plugin>`.
+19       Nx 23 deprecates per-tool executors (`@nx/jest:jest`, `@nx/cypress:cypress`, …) for inferred plugins, the
+20       `composePlugins`/`withNx` helpers, `'self'`/`'dependencies'` in `dependsOn` and ESLint 8.
+21     sources:
+22       - "https://nx.dev/docs/features/automate-updating-dependencies"
+23       - "https://nx.dev/blog/nx-23-release"
+24   - name: nx-24
+25     from: Nx 23
+26     to: Nx 24
+27     when:
+28       dep: {ecosystem: npm, name: nx, version: ">=23.0.0 <24.0.0"}
+29     guide: |
+30       `nx migrate latest`, install, then `nx migrate --run-migrations`; most removals ship with a migration.
+31       - Nx 24 removes the 35 executors deprecated in 23: the migration converts their targets to inferred tasks
+32         (or run `npx nx g infer-targets` on 23 first, at your pace).
+33       - `composePlugins`, `withNx`, `withWeb`, `withReact`, `nxViteTsPaths` and `nxCopyAssetsPlugin` are removed
+34         (the migrations rewrite the configs); Nx's own Module Federation support is removed.
+35       - `nx watch --includeDependentProjects` is `--includeDependencies`; `@nx/remix` is deprecated (gone in 25).
+36     sources:
+37       - "https://nx.dev/blog/nx-24-release"
+38       - "https://nx.dev/docs/features/automate-updating-dependencies"
+#### packs/typescript/openapi/pack.yaml
+1 description: Clients generated from an OpenAPI document (openapi-typescript, orval, @hey-api/openapi-ts) stay in sync with it.
+2 when:
+3   dep: {ecosystem: npm, name: [openapi-typescript, orval, '@hey-api/openapi-ts']}
+4 norms:
+5   - text: |
+6       The API client is generated from the OpenAPI document by a package.json script (openapi-typescript, orval or @hey-api/openapi-ts); generated files say s
+7   - text: |
+8       A change to a tracked OpenAPI document comes with the change to the generated files: run the generator script and keep both changes together.
+9   - text: |
+10       A generated file changes only with the document or the generator config: change the document (or the server it comes from) and regenerate.
+#### packs/typescript/openapi/rules/no-generated-edits.yaml
+1 description: "Generated client files (their header names openapi-typescript, orval or @hey-api/openapi-ts) change only with the OpenAPI document or the genera
+2 hint: 'Change the OpenAPI document (or the server it is generated from), then regenerate with the "{if}" script; never edit generated files by hand.'
+3 enforce:
+4   - files:
+5       pair:
+6         changed: {files: ["**"], content: {pattern: '(?i)auto-generated by (openapi-typescript|@hey-api/openapi-ts)|generated by orval', lines: 15}}
+7         needs:
+8           - any:
+9               - {files: ["**/*.json", "**/*.yaml", "**/*.yml"], content: {pattern: '["'']?(openapi|swagger)["'']?\s*:\s*["'']?[0-9]', lines: 50}}
+10               - {files: ["**/orval.config.*", "**/openapi-ts.config.*", "**/redocly.*"]}
+11               - {files: ["**/package.json"], compare: {only: '"[^"]*(openapi-typescript|orval|openapi-ts)[^"]*"\s*:\s*"[^"]*"|"[^"]*"\s*:\s*"[^"]*(openapi-ty
+12     # a package.json script runs a generator ({if}: its name); the repository has a document
+13         if:
+14           - {files: ["**/package.json"], content: {pattern: '"([^"]+)"\s*:\s*"[^"]*(openapi-typescript|orval|openapi-ts)'}}
+15           - {files: ["**/*.json", "**/*.yaml", "**/*.yml"], content: {pattern: '["'']?(openapi|swagger)["'']?\s*:\s*["'']?[0-9]', lines: 50}}
+16       says: "generated from the OpenAPI document (its header says so), but neither the document nor the generator config changed"
+17 tests:
+18   match:
+23   no_match:
+32   deps: [{ecosystem: npm, name: openapi-typescript, version: 7.13.0}]
+#### packs/typescript/openapi/rules/regenerate.yaml
+1 description: A change to a tracked OpenAPI document comes with the regenerated client (a file whose header names openapi-typescript, orval or @hey-api/openapi
+2 hint: 'Regenerate the client (the "{if}" script) and keep both changes together.'
+3 enforce:
+4   - files:
+5       pair:
+6         changed: {files: ["**/*.json", "**/*.yaml", "**/*.yml"], content: {pattern: '["'']?(openapi|swagger)["'']?\s*:\s*["'']?[0-9]', lines: 50}}
+7         needs: [{files: ["**"], content: {pattern: '(?i)auto-generated by (openapi-typescript|@hey-api/openapi-ts)|generated by orval', lines: 15}}]
+8         if: [{files: ["**/package.json"], content: {pattern: '"([^"]+)"\s*:\s*"[^"]*(openapi-typescript|orval|openapi-ts)'}}]
+9       says: "the OpenAPI document changed, but no generated client file did"
+10 tests:
+11   match:
+14   no_match:
+19   deps: [{ecosystem: npm, name: openapi-typescript, version: 7.13.0}]
+#### packs/typescript/opensearch/pack.yaml
+1 # A service pack: the JS/TS code talks to OpenSearch (Testcontainers' opensearch module,
+2 # packs/testcontainers/data/compose-services.yaml).
+3 description: The JS/TS code uses OpenSearch, through a client it declares.
+4 when:
+5   dep: {ecosystem: npm, name: ["@opensearch-project/opensearch"]}
+#### packs/typescript/opentelemetry/pack.yaml
+1 description: OpenTelemetry for Node.js (SDK start-up, span attributes).
+2 when:
+3   dep: {ecosystem: npm, name: ['@opentelemetry/api', '@opentelemetry/sdk-node']}
+4 norms:
+5   - text: |
+6       OpenTelemetry (Node): the SDK starts in its own file, loaded before the app (`node --import ./instrumentation.mjs`); importing instrumented libraries in
+7   - text: |
+8       Span attributes use the stable semantic conventions (`http.request.method`, `http.response.status_code`, `url.full`, `server.address`, `db.query.text`, 
+9 migrations:
+10   - name: otel-js-sdk-2
+11     from: OpenTelemetry JS SDK 1 (stable 1.x, experimental 0.x below 0.200)
+12     to: OpenTelemetry JS SDK 2
+13     when:
+14       any:
+15         - dep: {ecosystem: npm, name: '@opentelemetry/sdk-node', version: "<0.200.0-0"}
+16         - dep: {ecosystem: npm, name: ['@opentelemetry/resources', '@opentelemetry/sdk-trace-base', '@opentelemetry/sdk-trace-node', '@opentelemetry/sdk-metr
+17     guide: |
+18       SDK 2 moves the stable packages to 2.x and the experimental ones to 0.200.x together (`@opentelemetry/api` stays 1.x).
+19       It needs Node ^18.19 or >=20.6, TypeScript 5.0.4 and an ES2022 target. Then go on to SDK 3.
+20       - `new Resource(...)` is `resourceFromAttributes(...)`, and `Resource.default()`/`empty()` are `defaultResource()`/`emptyResource()`.
+21         The `…Sync` detectors and `detectResourcesSync` lose the suffix.
+22       - Tracer providers take span processors in the constructor (`addSpanProcessor` is removed). `BasicTracerProvider#register()`
+23         is removed (use `NodeTracerProvider#register()`), and env-based exporters and propagators are only read by `NodeSDK`.
+24       - `span.parentSpanId` is `span.parentSpanContext?.spanId`, and `instrumentationLibrary` is `instrumentationScope`.
+25     sources: ["https://github.com/open-telemetry/opentelemetry-js/blob/main/doc/upgrade-to-2.x.md"]
+26   - name: otel-js-sdk-3
+27     from: OpenTelemetry JS SDK 2 (stable 2.x, experimental 0.2xx)
+28     to: OpenTelemetry JS SDK 3
+29     when:
+30       any:
+31         - dep: {ecosystem: npm, name: '@opentelemetry/sdk-node', version: ">=0.200.0 <0.300.0-0"}
+32         - dep: {ecosystem: npm, name: ['@opentelemetry/resources', '@opentelemetry/sdk-metrics', '@opentelemetry/core'], version: ">=2.0.0 <3.0.0-0"}
+33         - dep: {ecosystem: npm, name: ['@opentelemetry/sdk-trace-base', '@opentelemetry/sdk-trace-node', '@opentelemetry/sdk-trace-web', '@opentelemetry/api-
+34     guide: |
+35       SDK 3 (stable 3.x, experimental 0.300.x) needs Node 22.15. `@opentelemetry/api` 1.10 works only with SDK 3, and
+36       SDK 2 is supported for a year after 3.0 (October 2026).
+37       - `sdk-trace-base`, `sdk-trace-node` and `sdk-trace-web` are replaced by `@opentelemetry/sdk-trace`: `BasicTracerProvider`
+38         is `TracerProvider`, and it reads no env vars. Register context and propagators yourself, or use `NodeSDK` for env config.
+39       - `@opentelemetry/api-logs` is removed: import `logs`, `SeverityNumber` and the types from `@opentelemetry/api`.
+40       - Packages define `exports`, so deep imports and `/package.json` imports break (use `SDK_INFO` from `@opentelemetry/core`).
+41       - `NodeSDK` takes `logRecordProcessors` and `metricReaders` (arrays). The Jaeger exporter and propagator and the OpenTracing shim are removed.
+42     sources: ["https://github.com/open-telemetry/opentelemetry-js/blob/main/doc/3.x/migration-guide.md"]
+#### packs/typescript/opentelemetry/rules/init-before-imports.yaml
+1 description: "A file that imports @opentelemetry/sdk-node does not also import a library the Node auto-instrumentations patch (express, fastify, koa, http, pg
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: import_statement
+8         all:
+9           - not: {regex: "^import\\s+type\\b"}
+10           - has: {field: source, regex: "^[\"'](node:)?(http|https|net|dns)[\"']$|^[\"'](express|fastify|koa|@koa/router|connect|restify|@hapi/hapi|@nestjs/c
+11           - inside:
+12               kind: program
+13               stopBy: end
+14               has:
+15                 kind: import_statement
+16                 all:
+17                   - not: {regex: "^import\\s+type\\b"}
+18                   - has: {field: source, regex: "^[\"']@opentelemetry/sdk-node[\"']$"}
+19 tests:
+20   match:
+21     - files:
+23     - files:
+25   no_match:
+26     - files:
+28     - files:
+30     - files:
+32   deps: [{ecosystem: npm, name: '@opentelemetry/api', version: 1.10.0}]
+#### packs/typescript/opentelemetry/rules/semconv-stable-keys.yaml
+1 description: "span.setAttribute(s) uses the stable semantic convention keys, not the old ones: http.request.method (not http.method), http.response.status_cod
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $S}, has: {field: property, regex: "^setAttributes?$"}]}
+9           - has:
+10               field: arguments
+11               has:
+12                 nthChild: 1
+13                 any:
+14                   - {kind: string, regex: "^[\"'`](http\\.(method|status_code|url|target|scheme|user_agent)|net\\.(peer|host)\\.(name|port)|db\\.(statement|s
+15                   - {kind: object, has: {kind: pair, has: {field: key, kind: string, regex: "^[\"'](http\\.(method|status_code|url|target|scheme|user_agent)|
+16       where:
+17         S: {type: {package: "@opentelemetry/api", name: Span}}
+18 tests:
+19   match:
+20     - files:
+22     - files:
+24   no_match:
+25     - files:
+27     - files:
+29   deps: [{ecosystem: npm, name: "@opentelemetry/api", version: "1.9.1"}]
+#### packs/typescript/oxlint/pack.yaml
+1 description: oxlint with its type-aware rules (oxlint-tsgolint).
+2 when:
+3   any:
+4     - files: [.oxlintrc.json, oxlint.config.ts]
+5     - dep: {ecosystem: npm, name: oxlint}
+6 norms:
+7   - tools: [oxlint]
+8     text: |
+9       oxlint warnings on added lines are fixed like errors. Its type-aware rules (such as `typescript/no-floating-promises`) need the `oxlint-tsgolint` packag
+#### packs/typescript/oxlint/rules/lint.yaml
+1 description: oxlint passes on the added lines with its type-aware rules and no warning (oxlint --type-aware --deny-warnings); without oxlint-tsgolint installe
+2 scope: {language: typescript}
+3 enforce:
+4   - run:
+5       phase: lint
+6       whole: {tool: oxlint, op: lint}
+7       files: {tool: oxlint, op: lint}
+8       fail_on_warnings: true
+9 tests:
+10   fails:
+13       says: "Failed to parse oxlint config"
+14   match:
+19   no_match:
+22   deps: [{ecosystem: npm, name: oxlint, version: 1.90.0}, {ecosystem: npm, name: oxlint-tsgolint, version: 7.0.2009}]
+#### packs/typescript/oxlint/tools/oxlint.yaml
+1 # oxlint, the project's own (§16), with its type-aware rules run by oxlint-tsgolint. What
+2 # changed between its releases, for what Forge asks of it (`--type-aware --deny-warnings
+3 # --format unix`, and the audit's `--type-aware --format json`):
+4 #
+5 # - 1.11.0 added `--type-aware` (apps/oxlint/CHANGELOG.md 1.11.0: "oxlint: Add `tsgolint`
+6 #   integration" #12485); 1.10.0 rejects it (`Error: `--type-aware` is not expected in
+7 #   this context`, exit 1).
+8 # - 1.11.2 is the oldest covered: from it a type-aware run without oxlint-tsgolint fails
+9 #   (CHANGELOG.md 1.11.2: "linter/tsgolint: Report an error if tsgolint executable failed to
+10 #   spawn" #12984; verified: `Error running tsgolint: "Failed to spawn tsgolint ..."`, exit
+11 #   1). On 1.11.0 the same run exits 0 having run no type-aware rule, which is what
+12 #   typescript/oxlint/lint must never do (its type-aware rules skipped silently).
+13 # - 1.15.0 (#13590, "Report an error if the tsgolint exe could not be found": `Failed to find
+14 #   tsgolint executable`), 1.51.0 (#19614: `typeAware` also as a config option) and the
+15 #   tsgolint protocol changes (1.25.0 #15048, BREAKING; each oxlint declares the
+16 #   oxlint-tsgolint it needs as a peer: >=0.1.5 for 1.14, >=0.14.1 for 1.50, >=7.0.2005 for
+17 #   1.90) keep the command line (verified 1.13.0, 1.14.0, 1.15.0, 1.50.0, 1.90.0).
+18 # - Usage errors exit 1, like findings with --deny-warnings; bpaf's `Error: ...` line on
+19 #   stderr tells them apart (`Error: `--x` is not expected in this context`, `Error:
+20 #   couldn't parse `bogus`: 'bogus' is not a known format`). Findings print `path:l:c:
+21 #   message [Warning/...]` on stdout; a bad config prints `Failed to parse configuration
+22 #   file.`; neither starts with `Error: `.
+23 # - 1.63.0 renamed the diagnostics' codes (CHANGELOG.md 1.63.0: "linter: Remove eslint
+24 #   prefixes from plugin names in diagnostics" #21806): `typescript-eslint(no-floating-promises)`
+25 #   became `typescript(no-floating-promises)`, `eslint-plugin-react-hooks(rules-of-hooks)`
+26 #   `react-hooks(rules-of-hooks)`, `eslint-plugin-next(…)` `next(…)`, and likewise for import,
+27 #   unicorn, react and node (verified 1.61.0, 1.62.0: the old codes; 1.63.0: the new ones). The
+28 #   audit matches the code a rule expects, as the current release names it, so it runs from
+29 #   1.63.0: `lint-json` is null before. The JSON format itself (`diagnostics.*`: `code`,
+30 #   `severity`, `message`) is the same from 1.11.2 to 1.90.0.
+32 description: oxlint, the project's own
+33 source:
+34   - project
+35 packages: {npm: oxlint}
+36 versions:
+37   verified: "1.90.0"
+38   ranges:
+39     - from: "1.11.2"
+40       to: "1.63.0"
+41       source: "oxc apps/oxlint/CHANGELOG.md 1.11.0 (#12485 `--type-aware`); 1.11.2 (#12984 error when tsgolint cannot spawn)"
+42       ops:
+43         "lint": [--type-aware, --deny-warnings, --format, unix, '{files}']
+44         "lint-json":
+45         "settings":
+46     - from: "1.63.0"
+47       source: "oxc apps/oxlint/CHANGELOG.md 1.63.0: Remove eslint prefixes from plugin names in diagnostics (#21806)"
+48       ops:
+49         "lint": [--type-aware, --deny-warnings, --format, unix, '{files}']
+50         "lint-json": [--type-aware, --format, json]
+51         "settings": [--print-config]
+52 operations:
+53   "lint": {rest: true, files: many}
+54   "lint-json": {rest: true}
+55   "settings": {rest: true}
+56 usage: {exit: [1], pattern: "^Error: "}
+57 errors: {stream: stderr}
+58 diagnostics:
+59   # `--format unix`: `path:line:column: message [Level/code]`
+60   summary: ['^[0-9]+ problems?$']
+61   lines:
+62     - pattern: '^(?P<path>[^\s:]+):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<message>.*) \[(Error|Warning)/(?P<code>[^\]]+)\]$'
+63 codes:
+64   # the first release whose `oxlint --rules -f json` lists the rule (every release 1.11.2-1.97.0 read); before it
+65   # oxlint ignores the rule without a word (a config naming it parses, the rule checks nothing), and from 1.58.0
+66   # refuses the config ("Rule 'refs' not found in plugin 'react'")
+67   eslint(no-shadow): {since: 1.48.0}
+68   eslint(preserve-caught-error): {since: 1.16.0}
+69   node(no-process-env): {since: 1.23.0}
+70   typescript(await-thenable): {since: 1.12.0}
+71   typescript(consistent-type-exports): {since: 1.49.0}
+72   typescript(only-throw-error): {since: 1.12.0}
+73   typescript(require-array-sort-compare): {since: 1.12.0}
+74   typescript(switch-exhaustiveness-check): {since: 1.12.0}
+75   react(no-unstable-nested-components): {since: 1.66.0}
+76   react(no-object-type-as-default-prop): {since: 1.66.0}
+77   react(set-state-in-effect): {since: 1.79.0}
+78   react(refs): {since: 1.79.0}
+79   react(purity): {since: 1.79.0}
+80   react(immutability): {since: 1.79.0}
+81 config:
+82   locations:
+83     - {file: .oxlintrc.json}
+84   dialect: json
+85   layering:
+86     include: {file: oxlintrc.json, key: extends, list: true, dot: true}
+87   create: .oxlintrc.json
+88   personal: {arg: "-c"}
+89 audit:
+90   op: lint-json
+91   example: files
+92   report:
+93     format: json
+94     json: {items: "diagnostics.*", fields: {code: code, level: severity, message: message}}
+95     severity: {error: [error, warning], advice: ["*"]}
+96     skips:
+97       - {on: "{code}", pattern: '^$', says: "{tool} could not parse the example: {message}"}
+98   unsatisfied: "oxlint rules not enabled"
+99   effective:
+100     op: settings
+101     at:
+102       - {code: '^next\((?P<name>[^)]+)\)$', pointers: ['/rules/nextjs~1{name}', '/rules/{name}'], options: '/rules/nextjs~1{name}/1'}
+103       - {code: '^(?P<plugin>[^(]+)\((?P<name>[^)]+)\)$', pointers: ['/rules/{plugin}~1{name}', '/rules/{name}'], options: '/rules/{plugin}~1{name}/1'}
+104     on: ["deny", "error", "warn"]
+105   applies:
+106     files: [.oxlintrc.json, oxlint.config.ts]
+107     deps: {npm: oxlint}
+#### packs/typescript/pack.yaml
+1 description: TypeScript projects, type-checked with tsc.
+2 when:
+3   any:
+4     - files: [tsconfig.json]
+5     - dep: {ecosystem: npm, name: typescript}
+6 norms:
+7   - text: |
+8       TypeScript, strict.
+9   - text: |
+10       No `ignoreDeprecations` in a tsconfig, and no new `baseUrl`, `moduleResolution: "node10"`, `target: "es5"` or `esModuleInterop: false` (deprecated in T
+11   - text: |
+12       `!` non-null assertions and `as unknown as T` are not used: narrow with a check, or parse with a schema.
+13   - text: |
+14       Type-only imports and re-exports use `import type` / `export type`. `JSON.parse` and `res.json()` results stay `unknown` until a schema validates them;
+15 # The offers' code (§3.5): the JavaScript test runners' configs (typescript/test-runner's
+16 # `test_runners` step).
+17 migrations:
+18   - name: typescript-6
+19     from: TypeScript 5
+20     to: TypeScript 6
+21     when:
+22       dep: {ecosystem: npm, name: typescript, version: "<6.0.0"}
+23     guide: |
+24       TypeScript 6.0 changes defaults and deprecates options that 7.0 turns into errors. The experimental `ts5to6` tool
+25       adjusts `baseUrl` and `rootDir` across the codebase; then:
+26       - New defaults: `strict: true`, `module: esnext`, `rootDir` is the tsconfig's directory, and `types` is empty:
+27         most projects set `"types": ["node"]` (and the test framework's) explicitly.
+28       - Deprecated: `target: es5`, `downlevelIteration`, `moduleResolution: node`/`node10` (use `bundler` or
+29         `nodenext`), `baseUrl` (write its prefix into `paths`), `esModuleInterop: false`, `module`-keyword namespaces.
+30       - Removed: `outFile`, `moduleResolution: classic`, `module: amd/umd/systemjs/none`; import `asserts` is `with`.
+31       - `tsc file.ts` beside a tsconfig.json is an error (TS5112): pass `--ignoreConfig`.
+32       `"ignoreDeprecations": "6.0"` silences the deprecations for now only: 7.0 does not accept them.
+33     sources: ["https://devblogs.microsoft.com/typescript/announcing-typescript-6-0/"]
+34   - name: typescript-7
+35     from: TypeScript 6
+36     to: TypeScript 7 (the native compiler)
+37     when:
+38       dep: {ecosystem: npm, name: typescript, version: ">=6.0.0 <7.0.0"}
+39     guide: |
+40       Code that compiles on 6.0 without `ignoreDeprecations` (and with `stableTypeOrdering`) compiles the same on 7.0,
+41       which makes every 6.0 deprecation an error: fix them first.
+42       - TypeScript 7 has no JavaScript API. Where tools import `typescript` (typescript-eslint, vue-tsc, astro check,
+43         Angular's compiler), keep 6.0 under that name and 7.0 beside it with two aliases in devDependencies:
+44         `"typescript": "npm:@typescript/typescript6@^6.0.2"` and `"@typescript/native": "npm:typescript@^7.0.2"`;
+45         `npx tsc` is then 7.0 and `tsc6` is 6.0.
+46       - Template literal types keep Unicode code points.
+47     sources: ["https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/"]
+48   # EOL lines on 2026-12-12 (nodejs/Release schedule.json): 0-21, 23 and 25; 22 ends 2027-04-30 (then add 22)
+49   - name: node-lts
+50     from: an end-of-life Node.js line
+51     to: a supported Node.js LTS line (22, 24 or 26)
+52     when:
+53       any:
+54         # .nvmrc / .node-version naming an EOL line (20, v20.11.1, 18.x) or its LTS codename
+55         - content: {files: [.nvmrc, .node-version], pattern: '^\s*v?([0-9]|1[0-9]|2[0135])(\.[0-9x*]+){0,2}\s*$'}
+56         - content: {files: [.nvmrc, .node-version], pattern: '^\s*lts/(argon|boron|carbon|dubnium|erbium|fermium|gallium|hydrogen|iron)\s*$'}
+57         # package.json engines.node pinned to an EOL line (20, ^20.11, ~18, 20.x); ">=20" is a floor, not a pin
+58         - content: {files: [package.json], pattern: '^\s*"node"\s*:\s*"\s*[\^~=]?\s*v?([0-9]|1[0-9]|2[0135])(\.[0-9x*]+){0,2}\s*"'}
+59     guide: |
+60       The project pins a Node.js line that gets no more security fixes; production runs Active or Maintenance LTS only.
+61       - Move one LTS at a time (20 → 22 → 24 → 26) with nodejs.org's migration guides; their codemods run as
+62         `npx codemod run @nodejs/<name>` (20 → 22: `import-assertions-to-attributes`, `crypto-createcipheriv-migration`).
+63       - 22 → 24: OpenSSL 3.5 at security level 2 rejects RSA/DSA/DH keys under 2048 bits; native addons rebuild for V8 13.6.
+64       - Update `.nvmrc` / `.node-version`, `engines.node` and the CI matrix together (the node-version-file rule
+65         checks they agree).
+66     sources:
+67       - "https://nodejs.org/en/about/previous-releases"
+68       - "https://github.com/nodejs/Release"
+69       - "https://nodejs.org/en/blog/migrations/v20-to-v22"
+70       - "https://nodejs.org/en/blog/migrations/v22-to-v24"
+71 code:
+72   - kind: check
+73     name: snapshot-stale
+74     runs: [turn-end]
+75     description: "Output code changed while the snapshot tests importing it did not (Vitest and Jest snapshots)."
+76     roles: [js-test-files]
+77   - kind: check
+78     name: env-example-ts
+79     runs: [after-edit, turn-end, commit, pull-request]
+80     description: "A Zod env schema's keys in a changed file are in the .env template next to it."
+81     roles: [env-template]
+82   - kind: setup-action
+83     name: test-runners
+84     description: "the test runners' configs (Vitest's and Jest's code, package.json, bunfig.toml): a setup file loaded before each test file, and a random or
+85   - kind: form
+86     name: ranges
+87     description: "name → an npm range (`^15.1.0`; `workspace:*`, a URL: version unknown)"
+88     shape: table
+89   - kind: form
+90     name: pin
+91     description: "the package manager pinned: `name@version` (`pnpm@9.1.0+sha…`), or `{name, version}`"
+92     shape: pin
+93   - kind: lock-reader
+94     name: npm-lock
+95     description: "package-lock.json: v2/v3 `packages[\"node_modules/<name>\"]`, v1 `dependencies`"
+96   - kind: lock-reader
+97     name: pnpm-lock
+98     description: "pnpm-lock.yaml: each importer's dependencies, the root importer first"
+99   - kind: lock-reader
+100     name: yarn-lock
+101     description: "yarn.lock, classic and Berry: the first block of each name"
+102   - kind: lock-reader
+103     name: bun-lock
+104     description: "bun.lock (JSONC): `packages: {name: [\"name@1.2.3\", …]}`, nested resolutions skipped"
+105   - kind: names
+106     name: scoped
+107     description: "as written; `@scope/*` names any package of a scope"
+108   - kind: type-service
+109     name: typescript
+110     description: "tsserver's protocol and both servers' questions: the declaration scanner (names, heritage, bindings), a declaration's package from node_mo
+111   - kind: write-deps
+112     name: package-json-deps
+113     description: a rule test project's package.json (the case's, else a minimal private package) with each package in dependencies at its exact version
+#### packs/typescript/playwright/capabilities/accessibility-check.yaml
+1 # Procedure after claude-wcag-skill, https://github.com/84emllc/claude-wcag-skill, written here from scratch
+2 # (its license is not stated in a form GitHub reads): with axe-core and the project's Playwright.
+3 description: Checking a web page for accessibility problems with axe-core in the project's Playwright, and by keyboard.
+4 relevant:
+5   - The task is to audit or fix a web page's accessibility, such as WCAG conformance, screen reader support or keyboard use.
+6 deliver: on-demand
+7 text: |
+8   1. Start the app's development server in the background and wait until its port answers.
+9   2. Add `@axe-core/playwright` as a dev dependency if the project lacks it, and write a short Playwright test that opens the page and runs `const results = a
+10   3. Read `results.violations`: each has an `id`, an `impact`, a `helpUrl`, and `nodes` with the selector and the failing HTML. Fix them at the component, th
+11   4. Keyboard pass in the same test: press `Tab` repeatedly and read `await page.evaluate(() => document.activeElement?.outerHTML)` each time; every control 
+12   5. Rerun until the violations you fixed are gone; close the browser and stop the server you started.
+14   axe finds part of the problems only: say what was checked by hand and what was not.
+#### packs/typescript/playwright/capabilities/browser-check.yaml
+1 # Adapted from webapp-testing, https://github.com/anthropics/skills (skills/webapp-testing),
+2 # Apache License 2.0, Copyright 2026 Anthropic, PBC: its reconnaissance-then-action method, for the project's own Playwright
+3 # (the original ships helper scripts this does not).
+4 description: Checking what a web page shows and does by driving it in a headless browser with the project's Playwright.
+5 relevant:
+6   - The task changes what a web page shows or how a person interacts with it.
+7   - The task needs a web page's behaviour checked in a browser.
+8 deliver: on-demand
+9 text: |
+10   To see what a page really does, drive it with the project's Playwright instead of reading its code.
+12   1. Start the app's development server in the background with the project's own script (the `dev` or `start` script of `package.json`), and wait until its p
+13   2. Write a short script or test that opens the page. On an app that loads data after rendering, wait for it to settle (`await page.waitForLoadState('networ
+14   3. Look before acting: take a screenshot (`await page.screenshot({ path: 'page.png', fullPage: true })`), read the rendered HTML (`await page.content()`) o
+15   4. Take the selectors from what the page rendered, then act and assert with them: `getByRole`, `getByLabel`, `getByText`, and web-first assertions (`await 
+16   5. When the page misbehaves, read the browser's side: `page.on('console', (m) => console.log(m.type(), m.text()))` and `page.on('requestfailed', (r) => con
+17   6. Run headless, close the browser at the end, and stop the server you started.
+19   A static HTML file can be opened directly (`page.goto('file://' + path)`), with no server.
+#### packs/typescript/playwright/pack.yaml
+1 description: Playwright end-to-end tests.
+2 when:
+3   dep: {ecosystem: npm, name: '@playwright/test'}
+4 norms:
+5   - tools: [playwright]
+6     text: |
+7       Playwright. Locate elements with `getByRole`, `getByLabel`, `getByText` or `getByTestId`; web-first assertions (`await expect(locator)...`) wait on thei
+8   - text: |
+9       End-to-end tests do not use `waitForTimeout` (a fixed wait).
+10   - tools: [playwright]
+11     text: |
+12       Accessibility: `@axe-core/playwright` (`new AxeBuilder({ page }).analyze()`) checks pages for WCAG violations in end-to-end tests.
+#### packs/typescript/playwright/policies/config-file.yaml
+1 description: "The Playwright config (test paths, retries, projects) decides which tests run and how: editing it needs the user's confirmation."
+2 permissions:
+3   - {decision: ask, rule: "Edit(**/playwright.config.*)", via: hook}
+4 tests:
+5   match: ["Edit(playwright.config.ts)"]
+6   no_match: ["Edit(e2e/home.spec.ts)"]
+#### packs/typescript/playwright/rules/axe.yaml
+1 description: When @axe-core/playwright is a dependency, at least one end-to-end test scans pages with AxeBuilder.
+2 enforce:
+3   - run:
+4       phase: lint
+5       whole:
+6         shell: "! grep -q '\"@axe-core/playwright\"' package.json 2>/dev/null || git ls-files -co --exclude-standard -z -- 'e2e/*' '*.spec.*' | xargs -0 grep 
+7       when_changed: [package.json, "@e2e-tests", "**/*.spec.*"]
+8 tests:
+9   match:
+10     - files:
+13   no_match:
+14     - files:
+18   deps: [{ecosystem: npm, name: '@playwright/test', version: 1.65.2}]
+19 tools: [playwright]
+#### packs/typescript/playwright/rules/locators.yaml
+1 description: Use locators (getByRole, getByLabel, locator()), not element handles or waitForSelector/waitForNavigation.
+2 scope: {language: typescript, files: ["@e2e-tests", "**/*.spec.*"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         has: {field: function, kind: member_expression, has: {field: property, regex: "^(\\$|\\$\\$|\\$eval|\\$\\$eval|waitForSelector|waitForNavigation)$"}}
+8 tests:
+9   match: [files: {e2e/example.ts: "const btn = await page.$(\"#go\");"}, files: {e2e/example.ts: "await page.waitForNavigation();"}, files: {e2e/example.ts: "
+10   no_match: [files: {e2e/example.ts: "await page.getByRole(\"button\", { name: \"Go\" }).click();"}, files: {e2e/example.ts: "await page.locator(\"#go\").cli
+11   deps: [{ecosystem: npm, name: '@playwright/test', version: 1.65.2}]
+#### packs/typescript/playwright/rules/no-conditional-expect.yaml
+1 description: "Assertions in an end-to-end test run on every path: no expect() only in a catch block, a .catch() callback or one branch of an if (if (await ban
+2 scope: {language: typescript, files: ["@e2e-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: call_expression
+8         has: {field: function, kind: identifier, regex: "^expect$"}
+9         any:
+10         # in a catch block whose try neither fails the test (expect.fail, expect.unreachable) nor throws
+11           - inside:
+12               kind: catch_clause
+13               stopBy: {any: [kind: arrow_function, kind: function_expression, kind: function_declaration, kind: method_definition]}
+14               inside:
+15                 kind: try_statement
+16                 not:
+17                   has:
+18                     field: body
+19                     has:
+20                       stopBy: end
+21                       any: [pattern: "expect.fail($$$)", pattern: "expect.unreachable($$$)", kind: throw_statement]
+22         # in the callback of a .catch()
+23           - inside:
+24               any: [kind: arrow_function, kind: function_expression]
+25               stopBy: end
+26               inside:
+27                 kind: arguments
+28                 inside:
+29                   kind: call_expression
+30                   has: {field: function, kind: member_expression, has: {field: property, regex: "^catch$"}}
+31         # in one branch of an if: the other branch neither asserts nor fails, and no assertion
+32         # on the condition comes just before it
+33           - inside:
+34               kind: if_statement
+35               stopBy: {any: [kind: arrow_function, kind: function_expression, kind: function_declaration, kind: method_definition]}
+36               not:
+37                 any:
+38                   - all:
+39                       - has:
+40                           field: consequence
+41                           has: {stopBy: end, any: [pattern: "expect($$$)", pattern: "expect.fail($$$)", pattern: "expect.unreachable($$$)", kind: throw_state
+42                       - has:
+43                           field: alternative
+44                           has: {stopBy: end, any: [pattern: "expect($$$)", pattern: "expect.fail($$$)", pattern: "expect.unreachable($$$)", kind: throw_state
+45                   - follows:
+46                       kind: expression_statement
+47                       has: {stopBy: end, pattern: "expect($$$)"}
+48         not:
+49           any:
+50           # the test counts its assertions
+51             - inside:
+52                 stopBy: end
+53                 kind: statement_block
+54                 has: {kind: expression_statement, has: {any: [pattern: "expect.assertions($$$)", pattern: "expect.hasAssertions()"]}}
+55             - inside:
+56                 stopBy: end
+57                 kind: program
+58                 has: {stopBy: end, pattern: "expect.hasAssertions()"}
+59 tests:
+60   match:
+61     - files:
+63     - files:
+65   no_match:
+66     - files:
+68     - files:
+70   deps: [{ecosystem: npm, name: '@playwright/test', version: 1.65.2}]
+#### packs/typescript/playwright/rules/no-fewer-expects.yaml
+1 description: Assertions are not removed from end-to-end tests.
+2 scope: {language: typescript, files: ["@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       mode: no-decrease
+6       rule: {pattern: "expect($$$)"}
+7 tests:
+10   deps: [{ecosystem: npm, name: '@playwright/test', version: 1.65.2}]
+#### packs/typescript/playwright/rules/no-new-skip.yaml
+1 description: End-to-end tests are not skipped, marked fixme or fail, or focused.
+2 scope: {language: typescript, files: ["@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       mode: no-increase
+6       rule:
+7         any:
+8           - {pattern: "test.skip"}
+9           - {pattern: "test.fixme"}
+10           - {pattern: "test.fail"}
+11           - {pattern: "test.only"}
+12           - {pattern: "test.describe.skip"}
+13           - {pattern: "test.describe.fixme"}
+14           - {pattern: "test.describe.only"}
+15 tests:
+16   match: [files: {e2e/example.ts: "test.skip(\"login\", async ({ page }) => {});"}, files: {e2e/example.ts: "test.only(\"a\", async () => {});"}, files: {e2e
+17   no_match: [files: {e2e/example.ts: "test(\"login\", async ({ page }) => { await page.goto(\"/\"); });"}]
+18   deps: [{ecosystem: npm, name: '@playwright/test', version: 1.65.2}]
+#### packs/typescript/playwright/rules/no-tautological-expect.yaml
+1 description: Assertions in end-to-end tests test something. No expect() on a literal, such as expect(true).toBe(true).
+2 scope: {language: typescript, files: ["@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         has:
+8           field: function
+9           kind: member_expression
+10           has:
+11             field: object
+12             kind: call_expression
+13             all:
+14               - has: {field: function, regex: "^expect(\\.soft)?$"}
+15               - has:
+16                   field: arguments
+17                   has: {nthChild: 1, any: [kind: "true", kind: "false", kind: "null", kind: undefined, kind: number, kind: string]}
+18 tests:
+21   deps: [{ecosystem: npm, name: '@playwright/test', version: 1.65.2}]
+#### packs/typescript/playwright/rules/no-wait-for-timeout.yaml
+1 description: No fixed waits (waitForTimeout). Wait for a condition with a web-first assertion or waitForURL.
+2 scope: {language: typescript, files: ["@e2e-tests", "**/*.spec.*"]}
+3 enforce:
+4   - ast-grep:
+5       rule: {pattern: "$P.waitForTimeout($$$)"}
+6 tests:
+7   match: [files: {e2e/example.ts: "await page.waitForTimeout(2000);"}, files: {e2e/example.ts: "await frame.waitForTimeout(500);"}]
+8   no_match: [files: {e2e/example.ts: "await expect(page.getByRole(\"listitem\")).toHaveCount(20);"}, files: {e2e/example.ts: "await page.waitForURL(\"**/done\
+9   deps: [{ecosystem: npm, name: '@playwright/test', version: 1.65.2}]
+#### packs/typescript/playwright/rules/run.yaml
+1 description: End-to-end tests pass.
+2 enforce:
+3   - run:
+4       phase: test
+5       whole: {tool: playwright, op: test}
+6       when_changed: ["@e2e-tests", "playwright.config.*"]
+7 tests:
+8   fails:
+11       says: "playwright.config.ts: Unexpected token"
+12   match:
+13     - head:
+15       files:
+17   no_match:
+18     - head:
+20       files:
+22   deps:
+23     - ecosystem: npm
+24       name: '@playwright/test'
+25       version: 1.55.0
+#### packs/typescript/playwright/rules/web-first-assertions.yaml
+1 description: "Assert on the locator with a web-first matcher, which retries until it holds (await expect(locator).toBeVisible(), .toHaveText(), .toBeChecked()
+2 scope: {language: typescript, files: ["@e2e-tests", "**/*.spec.*"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - has: {field: function, regex: "^expect(\\.soft)?$"}
+9           - has:
+10               field: arguments
+11               has:
+12                 nthChild: 1
+13                 kind: await_expression
+14                 has:
+15                   kind: call_expression
+16                   has:
+17                     field: function
+18                     kind: member_expression
+19                     all:
+20                       - has: {field: property, regex: "^(isVisible|isHidden|isEnabled|isDisabled|isChecked|isEditable|textContent|innerText|inputValue|getAtt
+21                       - has: {field: object, pattern: $X}
+22       where:
+23         X: {type: {package: playwright-core, name: [Locator, Page, Frame]}}
+24 tests:
+25   match:
+26     - files:
+28     - files:
+30   no_match:
+31     - files:
+33     - files:
+35   deps: [{ecosystem: npm, name: "@playwright/test", version: "1.57.0"}]
+#### packs/typescript/playwright/tools/playwright.yaml
+1 # Playwright Test (@playwright/test, binary `playwright`), the project's own (§16). What Forge
+2 # asks of it: `playwright test --reporter=line` (typescript/playwright/run).
+3 #
+4 # - 1.12.0 is the oldest covered: it introduced the test runner (GitHub release v1.12.0:
+5 #   "Introducing Playwright Test ... npx playwright test", #6816). `test --reporter=line` runs
+6 #   there as on 1.64.1 (verified 1.12.0, 1.30.0, 1.45.0, 1.64.1): exit 0 passed, 1 failed
+7 #   (`  1) <file>:<line>:<col> › <title> ───`, then the error).
+8 # - No boundary since for this invocation. 1.26.0 added `--pass-with-no-tests` (release
+9 #   v1.26.0), which Forge does not pass: with no test, every covered release exits 1
+10 #   (1.12.0-1.30.0 `no tests found.` between `=` rules, 1.45.0+ `Error: No tests found`).
+11 #   1.45.0's `--fail-on-flaky-tests` is not used either.
+12 # - `playwright --version` prints `Version 1.64.1`.
+13 # - Usage errors are commander's: exit 1 (as failed tests) and `error: unknown option '--x'`.
+14 #   An unknown `--reporter` value is not one: it fails loading a module (`Error: Cannot find
+15 #   module '<name>'`, exit 1), indistinguishable from a configuration error.
+17 description: Playwright Test
+18 source:
+19   - {project: {runtime: node}}
+20 packages: {npm: '@playwright/test'}
+21 versions:
+22   verified: "1.64.1"
+23   ranges:
+24     - from: "1.12.0"
+25       source: "github.com/microsoft/playwright/releases/tag/v1.12.0: Introducing Playwright Test (`npx playwright test`, #6816)"
+26       ops:
+27         "test": [test, --reporter=line]
+28 operations:
+29   "test": {rest: true}
+30 usage: {exit: [1], pattern: "^error: unknown option "}
+31 errors: {stream: stderr}
+#### packs/typescript/pnpm/commands/pnpm.yaml
+1 local: ["file:", "link:"]
+2 options:
+3   value: [-F, --filter, --reporter, --loglevel, --workspace-concurrency]
+4   dir: [-C, --dir]
+5 managed_by: js.pm
+6 manager:
+7   fact: js.pm
+8   reason: "This project's packages are managed with pnpm: `pnpm install` (`pnpm add <pkg>` to add one); installing with {other} would write another lock file.
+9   detail: "`{command}` installs with {other}"
+10 subcommands:
+11   - sub: [add]
+12     does: add
+13     options:
+14       value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --r
+15       elsewhere: [-g, --global]
+16   - sub: [install, i]
+17     does: sync
+18     options:
+19       value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --r
+20       elsewhere: [-g, --global]
+21       locked: [--frozen-lockfile]
+22   - sub: [update, up, remove, rm]
+23     does: change
+24     options:
+25       value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --r
+26       elsewhere: [-g, --global]
+27   - sub: ["global add"]
+28     does: add
+29     options:
+30       value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --r
+31       elsewhere: [-g, --global]
+32     elsewhere: true
+33   - sub: [exec]
+34     does: run
+35     options:
+36       value: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
+37       package: [-p, --package, -c, --call]
+38   - sub: [dlx]
+39     does: exec
+40     options:
+41       value: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
+42       package: [-p, --package, -c, --call]
+43     exec: {always: true}
+44   - sub: [create]
+45     does: create
+46     options:
+47       value: [-w, --workspace, --scope, --init-module]
+48     exec: {always: true, initializer: {name: "create-{name}", scope: "@{scope}/create", scoped: "@{scope}/create-{name}"}}
+49   - sub: [run, run-script]
+50     does: run
+51   - sub: [uninstall, un, upgrade, test, t, start, init, list, ls, why, outdated, audit, publish, pack, link, unlink, store, config, set, get, info, view, imp
+52 bins: true
+#### packs/typescript/pnpm/commands/pnpx.yaml
+1 does: exec
+2 options:
+3   value: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
+4   package: [-p, --package, -c, --call]
+5 exec: {always: true}
+#### packs/typescript/pnpm/data/locks.yaml
+1 # What forge_lock <tool> (and forge_lock alone) read of this package manager (§6.4, §10.5): its lock files
+2 # (in the order it reads them), the one it creates, the manifest the lock derives from, and the
+3 # command that writes it, said to the agent; for forge_lock alone (typescript/lockfile-updated), the rank its lock is
+4 # looked for in, the install that updates it and the rule that keeps it in sync itself; how it
+5 # runs a package's command (`exec`, which texts name as `{locks[js.pm].exec}`). A
+6 # project's .forge/builtins/lock.yaml replaces a key.
+7 pnpm:
+8   files: [pnpm-lock.yaml]
+9   default: pnpm-lock.yaml
+10   manifest: package.json
+11   command: pnpm install --lockfile-only
+12   rank: 1
+13   install: pnpm install
+14   exec: pnpm
+15   kept_by: typescript/pnpm/lock-sync
+#### packs/typescript/pnpm/ecosystem.yaml
+1 signals:
+2   js.pm:
+3     - {rank: 21, value: pnpm, when: {files: [pnpm-lock.yaml]}}
+4     - {rank: 31, value: pnpm, when: {files: {globs: [pnpm-lock.yaml], in: [project]}}}
+5     - {rank: 40, value: pnpm, when: {files: [pnpm-workspace.yaml]}}
+6     - {rank: 50, value: pnpm, when: {files: {globs: [pnpm-workspace.yaml], in: [project]}}}
+7 locks:
+8   - {rank: 20, ecosystem: npm, lock: pnpm-lock.yaml, reader: pnpm-lock}
+9 workspaces:
+10   members:
+11     - {file: pnpm-workspace.yaml, format: yaml, key: packages}
+12 environments:
+13   # pnpm's Plug'n'Play linker makes no node_modules (pnpm.io/settings/node-modules): the project's
+14   # tools run through pnpm. The setting is in pnpm-workspace.yaml (current docs) or .npmrc (10.x
+15   # and older).
+16   - ecosystem: npm
+17     manager: pnpm
+18     when:
+19       any:
+20         - key: {file: pnpm-workspace.yaml, at: nodeLinker, equals: pnp}
+21         - key: {file: .npmrc, format: kv-lines, at: node-linker, equals: pnp}
+22     launch: [pnpm, exec, "{tool}"]
+#### packs/typescript/pnpm/pack.yaml
+1 description: pnpm is the package manager.
+2 when:
+3   facts: {js.pm: pnpm}
+4 norms:
+5   - text: |
+6       pnpm is the package manager: `pnpm add`, `pnpm install`; npm, yarn and bun installs ask.
+7   - text: |
+8       pnpm settings (overrides, allowBuilds, minimumReleaseAge, nodeLinker, …) go in `pnpm-workspace.yaml`, not in a `pnpm` field of package.json nor in `.npm
+9     # read there from pnpm 10.6.0 (release notes): not where the project pins an older pnpm
+10     when:
+11       not:
+12         dep: {ecosystem: npm, name: pnpm, version: "<10.6.0"}
+13   - when:
+14       dep: {ecosystem: npm, name: pnpm, version: '>=11.0.0'}
+15     text: |
+16       pnpm 11: `allowBuilds` replaces `onlyBuiltDependencies` / `neverBuiltDependencies` / `ignoredBuiltDependencies` / `ignoreDepScripts`, `allowUnusedPatch
+17 migrations:
+18   - name: pnpm-11
+19     from: pnpm 10 or older
+20     to: pnpm 11
+21     when:
+22       dep: {ecosystem: npm, name: pnpm, version: "<11.0.0"}
+23     guide: |
+24       pnpm 11 needs Node 22. `pnx codemod run pnpm-v10-to-v11` (`pnpx` on pnpm 10) moves the settings out of
+25       package.json's `pnpm` field and `.npmrc` into `pnpm-workspace.yaml` and merges `onlyBuiltDependencies` and the
+26       other build settings into `allowBuilds`; review its diff, then:
+27       - `npm_config_*` environment variables are no longer read: rename them `pnpm_config_*` (CI, Docker, shells).
+28       - New defaults: `minimumReleaseAge` 1440 (a day), `blockExoticSubdeps` and `strictDepBuilds` true.
+29     sources: ["https://pnpm.io/migration", "https://pnpm.io/blog/releases/11.0"]
+30   - name: pnpm-12
+31     from: pnpm 11
+32     to: pnpm 12
+33     when:
+34       dep: {ecosystem: npm, name: pnpm, version: ">=11.0.0 <12.0.0"}
+35     guide: |
+36       `pnpm self-update latest-12`, then:
+37       - `--frozen-lockfile false` is `--no-frozen-lockfile`.
+38       - An unknown `pnpm-workspace.yaml` key fails the command (`ERR_PNPM_UNRECOGNIZED_WORKSPACE_SETTINGS`) where the
+39         project pins its pnpm version: fix the misspelt setting it names.
+40       - Git dependencies on known hosts resolve through HTTPS; global commands refuse to run under sudo.
+41     sources: ["https://pnpm.io/blog/releases/12.0"]
+#### packs/typescript/pnpm/rules/allow-builds.yaml
+1 description: "No new build approvals in pnpm-workspace.yaml: no allowBuilds entry set to true (pnpm 11) or onlyBuiltDependencies entry (pnpm 10) is added, dan
+2 hint: Restore it, or ask the user to accept this change.
+3 enforce:
+4   - keys:
+5       files: [file: pnpm-workspace.yaml]
+6       absent: empty
+7       assert:
+8         - {key: "allowBuilds.*", op: stays-off, value: true, says: "allowBuilds approves {1} (its install scripts would run); the user approves it, not Claude
+9         - {key: onlyBuiltDependencies, op: no-new-entries, says: "onlyBuiltDependencies adds {entry} (its install scripts would run); the user approves it, no
+10         - {key: dangerouslyAllowAllBuilds, op: stays-off, value: true, says: "dangerouslyAllowAllBuilds: true runs every dependency's install scripts; the us
+11         - {key: "{strictDepBuilds,blockExoticSubdeps}", op: stays-off, value: false, says: "{1}: false; the user approves it, not Claude"}
+12 tests:
+13   match:
+24   no_match:
+#### packs/typescript/pnpm/rules/catalog.yaml
+1 description: "A dependency added or changed in a package.json whose name is in the pnpm catalog (catalog or catalogs in pnpm-workspace.yaml) uses catalog: (or
+2 scope: {files: ["**/package.json"]}
+3 severity: advice
+4 enforce:
+5   # a dependency whose name pnpm-workspace.yaml's catalog has, added or changed without catalog:
+6   - keys:
+7       files: [file: "**/package.json"]
+8       assert:
+9         - key: "{dependencies,devDependencies,optionalDependencies,peerDependencies}.*"
+10           op: in-set
+11           set:
+12             file: pnpm-workspace.yaml
+13           # pnpm enforces the catalog itself
+14             unless: {key: catalogMode, any: [strict]}
+15             keys:
+16               - {key: "catalog.*", as: "catalog:"}
+17               - {key: "catalogs.default.*", as: "catalog:"}
+18               - {key: "catalogs.*.*", as: "catalog:{1}"}
+19           allowed: '^(catalog|workspace):'
+20           says: "{2} is in the pnpm catalog: use \"{set}\" instead of \"{value}\" so every package gets the same version"
+21 tests:
+22   match:
+27   no_match:
+#### packs/typescript/pnpm/rules/lock-sync.yaml
+1 description: "pnpm-lock.yaml matches the package.json files; a stale lock is updated with pnpm install --lockfile-only --ignore-scripts (checked with pnpm ins
+2 # a workspace member's lock is its project root's (03.23): judged there, with the members' manifests
+3 when:
+4   not: {unit: member}
+5 enforce:
+6   # Forge keeps the lock in sync (forge_lock relocks a stale one; §10.5), after the lint
+7   # stage's new-dependency checks
+8   - run:
+9       phase: codegen
+10       whole: {function: lock-sync, with: {tool: pnpm}}
+11       when_changed: ["**/package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"]
+12 tests:
+13   # a stale lock needs the package manager: crates/forge-cli/tests/check.rs::the_js_lock_is_kept_in_sync
+14   no_match:
+15     # nothing the lock depends on changed: not run
+16     - head:
+19       files:
+21     # a lock the project never had is setup (forge apply), not the change's
+22     - head:
+24       files:
+26     - head:
+29       files:
+31   match:
+32     - head:
+35       files:
+#### packs/typescript/pnpm/rules/no-removed-settings.yaml
+1 description: "No pnpm-workspace.yaml settings removed in pnpm 11: onlyBuiltDependencies, neverBuiltDependencies, ignoredBuiltDependencies, ignoreDepScripts (u
+2 scope: {files: ["**/pnpm-workspace.yaml"]}
+3 enforce:
+4   - grep:
+5       pattern: '^["'']?(onlyBuiltDependencies|neverBuiltDependencies|ignoredBuiltDependencies|ignoreDepScripts|allowNonAppliedPatches)["'']?\s*:|^\s+["'']?ign
+6 when:
+7   dep: {ecosystem: npm, name: pnpm, version: '>=11.0.0'}
+8 tests:
+9   match:
+10     - files:
+12     - files:
+14   no_match:
+15     - files:
+17     - files:
+19   deps: [{ecosystem: npm, name: pnpm, version: 11.0.0}]
+#### packs/typescript/pnpm/rules/overrides.yaml
+1 description: "Each overrides entry added or changed in pnpm-workspace.yaml is reported once, so Claude says why (a security fix, an incompatible transitive ve
+2 severity: advice
+3 enforce:
+4   - keys:
+5       files: [file: pnpm-workspace.yaml]
+6       absent: empty
+7       assert:
+8         - {key: "overrides.*", op: unchanged, says: "overrides {1} to {after}: say why (a security fix, an incompatible transitive version); an override can h
+9 tests:
+10   match:
+15   no_match:
+#### packs/typescript/pnpm/rules/release-age.yaml
+1 description: "pnpm installs only versions published at least 3 days ago (pnpm-workspace.yaml minimumReleaseAge, in minutes, 4320 or more; read by pnpm 10.16 a
+2 enforce:
+3   - keys:
+4       files: [file: pnpm-workspace.yaml]
+5       assert:
+6         - {key: minimumReleaseAge, op: at-least, at_least: cooldown, unit: minutes, says: "{key} is {value}; set {key}: {want} (minutes, {duration}) or more s
+7         - file: package.json
+8           key: ["devEngines.packageManager[name=pnpm].version", packageManager]
+9           op: version-at-least
+10           version: "10.16.0"
+11           pattern: '^(?:pnpm@)?([^a-z+][^+]*)'
+12           says: "pnpm is required as {pins}; require pnpm >= 10.16 (packageManager \"pnpm@10.16.0\" or later): older pnpm does not read minimumReleaseAge."
+13 tests:
+14   match:
+20   no_match:
+22     # already missing before the change: the project's setup, not the change's
+#### packs/typescript/pnpm/rules/settings-location.yaml
+1 description: "pnpm settings are in pnpm-workspace.yaml: no pnpm field in package.json, and no pnpm settings in .npmrc (it keeps registry and auth only); pnpm 
+2 # pnpm-workspace.yaml takes package.json's pnpm settings from 10.5.0 and .npmrc's from 10.6.0 (pnpm's release notes):
+3 # not where the project pins an older pnpm
+4 when:
+5   not:
+6     dep: {ecosystem: npm, name: pnpm, version: "<10.6.0"}
+7 scope: {files: ["**/package.json", "**/.npmrc"]}
+8 enforce:
+9   - run:
+10       phase: lint
+11       whole:
+13       files:
+15 tests:
+16   match:
+19     # a file the change touched counts whole, its old findings too (§10.4)
+22   no_match:
+25     # an untouched package's old finding is not the change's
+#### packs/typescript/pnpm/rules/workspace-protocol.yaml
+1 description: "A dependency on a package of the pnpm workspace (pnpm-workspace.yaml packages) uses the workspace: protocol; since pnpm 9 a plain version range 
+2 scope: {files: ["**/package.json"]}
+3 enforce:
+4   # a dependency named like a workspace package's package.json, given without a protocol
+5   # ("workspace:", "link:", …): "*" becomes "workspace:*", a range "workspace:^"
+6   - keys:
+7       files: [file: "**/package.json"]
+8       assert:
+9         - key: "{dependencies,devDependencies,optionalDependencies,peerDependencies}.*"
+10           op: in-set
+11           set: {file: package.json, workspaces: true, keys: [{key: name, as: "workspace:*"}]}
+12           allowed: '^(?:[^*]|\*.)|:|^$'
+13           says: "{2} is a package of this workspace: depend on it as \"{set}\" so pnpm links it instead of installing a registry copy"
+14         - key: "{dependencies,devDependencies,optionalDependencies,peerDependencies}.*"
+15           op: in-set
+16           set: {file: package.json, workspaces: true, keys: [{key: name, as: "workspace:^"}]}
+17           allowed: ':|^\*$'
+18           says: "{2} is a package of this workspace: depend on it as \"{set}\" so pnpm links it instead of installing a registry copy"
+19 tests:
+20   match:
+23   no_match:
+#### packs/typescript/pnpm/setups/environment/setup.yaml
+1 # The project's environment, made from its lock by pnpm's sync (which never changes the lock) where this
+2 # machine has none: the type checks run only in it (python/typecheck, typescript/typecheck), and the project's
+3 # own tools come from it. A workspace has one lock, at its root. Without a lock nothing is proposed: forge status
+4 # says no environment was found and which rules do not run.
+5 title: pnpm environment
+6 order: 5
+7 when:
+8   files: {globs: [pnpm-lock.yaml], in: [unit, project]}
+9   not: {environment: npm}
+10 actions:
+11   - operation: {tool: pnpm, op: sync}
+12     what: create the project's environment from its lock
+13     why: the type checks and the project's own tools run in it
+14     failed: install the project's dependencies from its lock with pnpm yourself
+#### packs/typescript/pnpm/setups/setup/setup.yaml
+1 # pnpm's cooldown (typescript/pnpm/release-age: pnpm-workspace.yaml's minimumReleaseAge, in
+2 # minutes, read from pnpm 10.16), and a pnpm-lock.yaml where there is none
+3 # (typescript/pnpm/lock-sync).
+4 title: pnpm
+5 order: 20
+6 actions:
+7   - when:
+8       rules: [typescript/pnpm/release-age]
+9     yaml: {file: pnpm-workspace.yaml, key: minimumReleaseAge, value: 10080}
+10     what: add pnpm's cooldown to {files}
+11     why: pnpm then installs only versions published at least 7 days ago
+12   - when:
+13       rules: [typescript/pnpm/lock-sync]
+14       files: [package.json]
+15       not:
+16         files: [pnpm-lock.yaml]
+17     operation: {tool: pnpm, op: lock}
+18     what: create pnpm-lock.yaml with `pnpm install --lockfile-only`
+19     failed: run it yourself once package.json resolves
+#### packs/typescript/pnpm/tools/pnpm.yaml
+1 # pnpm, the project's package manager, found on PATH (§16). Forge asks two things of it, for
+2 # `typescript/pnpm/lock-sync`: is pnpm-lock.yaml in sync with the package.json files
+3 # (`lock-check`), and bring it in sync (`lock`), both without linking node_modules; and `sync`:
+4 # make node_modules what the lock says, never changing the lock. The pnpm policy checks (allow-builds, catalog, overrides,
+5 # workspace-protocol, settings-location) read files with Forge's own helpers and never run
+6 # pnpm. What changed between releases, for that:
+7 #
+8 # - 8.6.12 made `--frozen-lockfile` hold under `--lockfile-only` (pnpm/CHANGELOG.md 8.6.12:
+9 #   "`pnpm install --frozen-lockfile --lockfile-only` should fail if the lockfile is not up to
+10 #   date with the `package.json` files", #6913). Before, the pair resolves again and REWRITES
+11 #   pnpm-lock.yaml, exit 0 (verified 8.6.11: stale lock → exit 0, lock changed; 8.0.0 also
+12 #   rewrites it). pnpm 7.4.1 had made that deliberate ("Never skip lockfile resolution when the
+13 #   lockfile is not up-to-date and `--lockfile-only` is used. Even if `frozen-lockfile` is
+14 #   `true`", #4951). No other pnpm 8 invocation checks the lock without installing, so older
+15 #   releases cannot.
+16 # - `lock`: `install --lockfile-only` resolves and writes pnpm-lock.yaml only ("Dependencies are
+17 #   not downloaded. Only pnpm-lock.yaml is updated", `pnpm install --help`; verified on 8.15.1:
+18 #   an added dependency lands in the lock, no node_modules, no lifecycle script), with
+19 #   `--ignore-scripts` on every covered release. It is not asked where `lock-check` cannot run.
+20 # - `sync`: `install --frozen-lockfile` on every covered release (pnpm.io/cli/install,
+21 #   --frozen-lockfile: "pnpm doesn't generate a lockfile and fails to install if the lockfile is
+22 #   out of sync with the manifest / an update is needed or no lockfile is present"). It is a real
+23 #   install (lifecycle scripts run). The 8.6.12 fix above is about `--lockfile-only` with it.
+24 # - The oldest covered release is 8.0.0 (pnpm 7 and older are end of life and behave as 8.0.0
+25 #   here). pnpm 8.0.0–8.3.0 cannot reach the registry on Node.js 20+ (ERR_INVALID_THIS, fixed
+26 #   in 8.3.1, #6424); irrelevant since that range cannot lock-check anyway.
+27 # - Usage errors: 8.x–10.x print ` ERROR  Unknown option: 'x'` (thin spaces around ERROR),
+28 #   11.x `[ERROR] Unknown option: 'x'`, both exit 1; pnpm 12 (a native binary,
+29 #   @pnpm/exe.<platform>) uses clap: exit 2, `For more information, try '--help'.`. One exit
+30 #   status cannot cover 12 (see the report: ToolAdapter.usage needs a per-range status).
+32 description: pnpm, the project's package manager, from PATH, else Forge's pin
+33 source:
+34   - path
+35   - pinned
+36 provision:
+37   # on the agent's PATH only where the project uses it itself (06.101): the project's package manager
+38   expose:
+39     when: {facts: {js.pm: pnpm}}
+40   version: 12.16.1
+41   # pnpm 12 is a native program: its release, never the npm package run on a JavaScript runtime
+42   # (Bun 1.4.3 crashes running pnpm 12's package on Linux x64).
+43   release:
+44     url: "https://github.com/pnpm/pnpm/releases/download/v{version}/"
+45     files: [pnpm]
+46     assets:
+47       Linux-x86_64: {file: "pnpm-linux-x64.tar.gz", sha256: "565ff81174a14f6f7bd5d84c1b17e51031a80230d370a1fe24be5d16bd02a825"}
+48       Linux-x86_64-musl: {file: "pnpm-linux-x64-musl.tar.gz", sha256: "2ce798ca1565730137fb9b1871b17297e195a06383de69f3d76041b64a4c4e72"}
+49       Linux-aarch64: {file: "pnpm-linux-arm64.tar.gz", sha256: "f5847699e5d528f8f8e9bcfb385e58cb9fba7482af1b1aa7b70737be42277f81"}
+50       Linux-aarch64-musl: {file: "pnpm-linux-arm64-musl.tar.gz", sha256: "1bb5df66cef8ec77089167e52111ce4515ea36c465ca3068e1ac96fe0338bcc1"}
+51       Darwin-arm64: {file: "pnpm-darwin-arm64.tar.gz", sha256: "6661212a6ec725634b0d3268e5bc9408e3152506dab5997891e38fa1ef22bf9c"}
+52       Darwin-x86_64: {file: "pnpm-darwin-x64.tar.gz", sha256: "f2c52f20f631a31011a6e33e3812d136db89c4a5c1d23123b92cbe62ecec82a6"}
+53 versions:
+54   verified: "12.16.1"
+55   ranges:
+56     - from: "8.0.0"
+57       to: "8.6.12"
+58       source: "pnpm/CHANGELOG.md 8.6.12 (#6913: --frozen-lockfile --lockfile-only fails on a stale lock); 7.4.1 (#4951)"
+59       ops:
+60         "lock": [install, --lockfile-only, --ignore-scripts]
+61         "lock-check":
+62         "sync": [install, --frozen-lockfile]
+63     - from: "8.6.12"
+64       source: "pnpm/CHANGELOG.md 8.6.12 (#6913)"
+65       ops:
+66         "lock": [install, --lockfile-only, --ignore-scripts]
+67         "lock-check": [install, --frozen-lockfile, --lockfile-only]
+68         "sync": [install, --frozen-lockfile]
+69 operations:
+70   "lock": {rest: true}
+71   "lock-check": {rest: true}
+72   "sync": {rest: true}
+73 usage: {exit: [1, 2], pattern: "(ERROR[^A-Za-z]{1,8}Unknown options?: |^For more information, try .--help.)"}
+74 errors: {stream: stdout, lines: 'ERR_PNPM_'}
+#### packs/typescript/policies/config-files.yaml
+1 description: "The Biome, TypeScript, ESLint, Oxlint, Deno, Prettier, package manager (pnpm-workspace.yaml, .npmrc, .yarnrc.yml, bunfig.toml) and Turborepo con
+2 permissions:
+3   - {decision: ask, rule: "Edit(**/biome.json)", via: hook}
+4   - {decision: ask, rule: "Edit(**/biome.jsonc)", via: hook}
+5   - {decision: ask, rule: "Edit(**/tsconfig*.json)", via: hook}
+6   - {decision: ask, rule: "Edit(**/eslint.config.*)", via: hook}
+7   - {decision: ask, rule: "Edit(**/.oxlintrc.json)", via: hook}
+8   - {decision: ask, rule: "Edit(**/deno.json)", via: hook}
+9   - {decision: ask, rule: "Edit(**/deno.jsonc)", via: hook}
+10   - {decision: ask, rule: "Edit(**/.prettierrc*)", via: hook}
+11   - {decision: ask, rule: "Edit(**/prettier.config.*)", via: hook}
+12   - {decision: ask, rule: "Edit(**/pnpm-workspace.yaml)", via: hook}
+13   - {decision: ask, rule: "Edit(**/.npmrc)", via: hook}
+14   - {decision: ask, rule: "Edit(**/.yarnrc.yml)", via: hook}
+15   - {decision: ask, rule: "Edit(**/bunfig.toml)", via: hook}
+16   - {decision: ask, rule: "Edit(**/turbo.json)", via: hook}
+17 tests:
+18   match:
+19     - "Edit(biome.json)"
+20     - "Edit(biome.jsonc)"
+21     - "Edit(tsconfig.json)"
+22     - "Edit(apps/web/tsconfig.app.json)"
+23     - "Edit(eslint.config.mjs)"
+24     - "Edit(.oxlintrc.json)"
+25     - "Edit(deno.jsonc)"
+26     - "Edit(.prettierrc.json)"
+27     - "Edit(prettier.config.js)"
+28     - "Edit(pnpm-workspace.yaml)"
+29     - "Edit(.npmrc)"
+30     - "Edit(.yarnrc.yml)"
+31     - "Edit(bunfig.toml)"
+32     - "Edit(apps/web/turbo.json)"
+33   no_match: ["Edit(package.json)", "Edit(src/biome.ts)", "Edit(src/eslint-rules.ts)", "Edit(docs/prettier.md)"]
+#### packs/typescript/policies/no-other-pm.yaml
+1 description: "Dependencies are installed with the project's package manager (the js.pm fact: packageManager, else the lock file), never with another one (npm,
+2 guards:
+3   - decision: deny
+4     decider: package-manager
+5     fact: js.pm
+6 tests:
+7   match:
+14     # two lock files: the pinned package manager decides
+16   no_match:
+#### packs/typescript/policies/no-pass-with-no-tests.yaml
+1 description: Running bun test with --pass-with-no-tests needs confirmation; it turns a missing or mistyped test file into a pass.
+2 when:
+3   packs: [typescript/bun, typescript/jest, typescript/playwright, typescript/vitest]
+4 guards:
+5   - decision: ask
+6     command: {name: bun, sub: [test], flags_any: [--pass-with-no-tests]}
+7   - decision: ask
+8     command: {name: jest, flags_any: [--passWithNoTests]}
+9   - decision: ask
+10     command: {name: playwright, sub: [test], flags_any: [--pass-with-no-tests]}
+11   - decision: ask
+12     command: {name: vitest, flags_any: [--passWithNoTests]}
+13 tests:
+14   match:
+15     - "bun test ./src/cart.test.ts --pass-with-no-tests"
+16     - "bun test --pass-with-no-tests"
+17     - "npx jest src/cart.test.ts --passWithNoTests"
+18     - "jest --passWithNoTests=true"
+19     - "npx playwright test e2e/home.spec.ts --pass-with-no-tests"
+20     - "bunx playwright test --pass-with-no-tests"
+21     - "bunx vitest run --passWithNoTests"
+22     - "vitest run src/a.test.ts --passWithNoTests=true"
+23   no_match:
+24     - "bun test"
+25     - "bun test ./src/cart.test.ts"
+26     - "bun run test -- --coverage"
+27     - "npx jest"
+28     - "npx jest src/cart.test.ts"
+29     - "npx playwright test"
+30     - "npx playwright test --project=chromium"
+31     - "bunx vitest run"
+32     - "bunx vitest run src/a.test.ts"
+#### packs/typescript/policies/no-snapshot-update.yaml
+1 description: 'Snapshots are not rewritten to make a test pass (no update flag on the test command): a changed snapshot is reviewed and updated on purpose.'
+2 when:
+3   packs: [typescript/bun, typescript/jest, typescript/node-test, typescript/playwright, typescript/vitest]
+4 guards:
+5   - decision: ask
+6     command: {name: bun, sub: [test], flags_any: [-u, --update-snapshots]}
+7   - decision: ask
+8     command: {name: jest, flags_any: [-u, --updateSnapshot]}
+9   - decision: ask
+10     command: {name: node, flags_any: [--test-update-snapshots]}
+11   - decision: ask
+12     command: {name: playwright, sub: [test], flags_any: [--update-snapshots, -u]}
+13   - decision: ask
+14     command: {name: vitest, flags_any: [-u, --update]}
+15 tests:
+16   match:
+17     - "bun test -u"
+18     - "bun test src/cart.test.ts --update-snapshots"
+19     - "npx jest -u"
+20     - "jest src/cart.test.ts --updateSnapshot"
+21     - "bunx jest --ci -u"
+22     - "node --test --test-update-snapshots"
+23     - "node --test --test-update-snapshots test/render.test.mjs"
+24     - "bunx playwright test --update-snapshots"
+25     - "playwright test e2e/a.spec.ts -u"
+26     - "bunx playwright test --update-snapshots=all"
+27     - "bunx vitest run -u"
+28     - "vitest --update"
+29     - "bun run vitest run src/a.test.ts -u"
+30   no_match:
+31     - "bun test"
+32     - "bun test --bail"
+33     - "bun run test -- --coverage"
+34     - "npx jest"
+35     - "npx jest --ci"
+36     - "jest --onlyChanged"
+37     - "node --test"
+38     - "node --test test/render.test.mjs"
+39     - "bunx playwright test"
+40     - "bunx playwright test --project=chromium"
+41     - "bunx vitest run"
+42     - "bunx vitest run --changed"
+43     - "vitest --ui"
+#### packs/typescript/postgres/pack.yaml
+1 # A service pack: the JS/TS code talks to PostgreSQL (Testcontainers' postgres module,
+2 # packs/testcontainers/data/compose-services.yaml).
+3 description: The JS/TS code uses PostgreSQL, through a client it declares.
+4 when:
+5   dep: {ecosystem: npm, name: [pg, postgres, pg-promise]}
+#### packs/typescript/prettier/pack.yaml
+1 description: Prettier formats the project (prettier --check).
+2 when:
+3   any:
+4     - files: [.prettierrc, .prettierrc.json, .prettierrc.json5, .prettierrc.yaml, .prettierrc.yml, .prettierrc.toml, .prettierrc.js, .prettierrc.mjs, .prettie
+5     - dep: {ecosystem: npm, name: prettier}
+6 norms:
+7   - tools: [prettier]
+8     text: |
+9       Prettier formats the project; its options live in the Prettier config, never in a file's own comments.
+#### packs/typescript/prettier/rules/format.yaml
+1 description: Files are formatted with the project's Prettier (prettier --check; a changed file is written with prettier --write).
+2 enforce:
+3   - run:
+4       phase: format
+5       whole: {tool: prettier, op: format-check, args: [.]}
+6       files: {tool: prettier, op: format-files}
+7       format_stdin: {tool: prettier, op: format}
+8 tests:
+9   match:
+12   no_match:
+15   deps: [{ecosystem: npm, name: prettier, version: 3.9.10}]

@@ -1,0 +1,136 @@
+{
+ "verdicts": [
+  {
+   "claim": "completeness: every p09 row and every declaration of crates/forge-extensions/src has a verdict",
+   "verdict": "confirmed",
+   "evidence": "c15-ext.items.jsonl: 496 items = 491 p09 rows (0 missing, 0 duplicated) + 5 new; grep of fn/struct/enum/trait/const/static/type declarations: 494, all matched by file:line",
+   "why": "checked by script"
+  },
+  {
+   "claim": "DUP defect openapi/specs.rs:29 Spectral/Redocly config lists differ from the tool files",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/openapi/specs.rs:29 `const SPECTRAL_RULESETS: [&str; 3] = [\".spectral.yaml\", \".spectral.yml\", \".spectral.json\"];` vs packs/openapi/tools/spectral.yaml:33 `when: {files: [.spectral.yaml, .spectral.yml, .spectral.json, .spectral.js]}`; specs.rs:86 `if call.unit().is_file(REDOCLY_CONFIG) || ruleset.is_none()` runs redocly",
+   "why": "with only .spectral.js, ruleset is None and redocly lint runs instead of spectral; config-ratchet.yaml:6 adds .redocly.yaml unknown to the extension"
+  },
+  {
+   "claim": "DR1 defect support/mod.rs:273 setup value and check with not validated at load; value structs lack deny_unknown_fields",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-sdk/src/registry.rs:195 `pub fn data<T: JsonSchema>` is the only schema registration; crates/forge-packs/src/wire/setup.rs:94 `pub(crate) value: Value`; crates/forge-extensions/src/docker/compose/setup.rs:31-32 `#[derive(Debug, Clone, Deserialize)] struct Modules` (no deny_unknown_fields); setup.rs:74 `if let (Some(t), false, Some(first)) = (&value.services.extras, ...`",
+   "why": "`extra:` loads, extras is None, the proposal keeps plain testcontainers without module extras"
+  },
+  {
+   "claim": "DUP defect snapshot_stale.rs:60 / mentions.rs:108 per-extension caps duplicate the run's cap",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/typescript/snapshot_stale.rs:19 `const MAX_SHOWN: usize = 10;` and :60 `stale.into_iter().take(MAX_SHOWN)`; crates/forge-check/src/policy.rs:245 `const CAP: Cap = Cap::AtMost(15);`, :358 `cap: Cap::Unlimited`; mentions.rs:26 `const SHOWN: usize = 5;` + :114 `(and {} more)`",
+   "why": "12 stale files give 10 findings + hint, the rest dropped with no count, though the run would show 13 under its cap"
+  },
+  {
+   "claim": "DUP defect test_runners/mod.rs:207 installed version read only from <unit>/node_modules",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/typescript/test_runners/mod.rs:207 `.read(&format!(\"node_modules/{name}/package.json\"))?` (setup.read is unit-relative); crates/forge-app/src/servers.rs:347-361 package_dir chains the environment record and `Self::up(unit)` hoisted dirs",
+   "why": "a hoisted workspace install is invisible to the extension; it falls back to DepVersion::npm_lowest of the declaration"
+  },
+  {
+   "claim": "DUP drift compose/services.rs:143 settings shape declared twice (pack.yaml schema and Rust struct)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/docker/compose/services.rs:140-147 `struct Settings { #[serde(default)] pub(super) not_dependencies: Vec<String> }` (no JsonSchema); packs/docker/compose/pack.yaml:15-19 `settings: properties: not-dependencies:`",
+   "why": "nothing derives one from the other; they agree today"
+  },
+  {
+   "claim": "DUP smell 'a, b and c' joiner in post.rs:244, text.rs:30, package.rs:152",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/decide/post.rs:244 `false => format!(\"{} and {last} were formatted with {tool}.\", paths.join(\", \"))`; crates/forge-extensions/src/support/text.rs:30-35 and_list; crates/forge-guard/src/decider/package.rs:152-157 list",
+   "why": "same answer for the same input; three copies"
+  },
+  {
+   "claim": "DR9 smell typescript/public_api.rs:297 comment strip by regex blanks `//` inside a string",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/typescript/public_api.rs:302 `regex!(r#\"(^|[^:\"'`\\\\])(//[^\\n]*)\"#)`",
+   "why": "in `'a//b'` the char before // is `a`, so the rest of the line is blanked and a following export on that line is lost"
+  },
+  {
+   "claim": "DR9 defect kubernetes/manifests.rs:105 manifest keys by line prefix",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/kubernetes/manifests.rs:104-105 `api |= l.starts_with(\"apiVersion:\"); kind |= l.starts_with(\"kind:\");`",
+   "why": "`\"apiVersion\": apps/v1` (quoted key, valid YAML) is not matched; forge-core/src/yaml.rs:100 parse_lenient exists"
+  },
+  {
+   "claim": "LIT defect compose/advice.rs:51 NotImported reason names conftest.py for every language",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/docker/compose/advice.rs:51 `Use::NotImported => \"no test, conftest.py or test setup file imports it\",` inside `for lang in &data.testcontainers.languages`",
+   "why": "the TS language gets a Python file name in its message"
+  },
+  {
+   "claim": "DR1 drift support/tools.rs:12 op names checked only at run time",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/sdk.rs:62-67 unknown op -> `skipped(...)`, :73 `Err(refusal) => Ok(skipped(&refusal.note()))`; crates/forge-extensions/src/support/mod.rs:77 `ExtError::Skipped(n) => ActionResponse::ran(Vec::new(), Attribution::ByFile).with_note(n)`; packs/openapi/pack.yaml:12-15 code entry declares tools only, no ops",
+   "why": "a renamed op is a ran rule with a note, never a load error"
+  },
+  {
+   "claim": "DUP drift new_deps/npm.rs:93 npm public registry URL in data and in a Rust regex",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/supply_chain/new_deps/npm.rs:93-94 `regex!(r\"^https?://registry\\.npmjs\\.(org|com)/?$\")` and yarnpkg; packs/supply-chain/data/new-deps.yaml:5 `npm: {url: \"https://registry.npmjs.org\", ...}`",
+   "why": "two places for one fact"
+  },
+  {
+   "claim": "DEAD smell condor.rs:64 left_to tool/op keys never read",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/python/condor.rs:63-69 `struct LeftTo { rule: String, kinds: Vec<String> }` (no deny_unknown_fields) with doc 'its `tool` and `op` say which run of it'; packs/python/data/condor.yaml:19 `- {rule: python/lint, tool: ruff, op: lint, kinds: [import]}`",
+   "why": "schema from JsonSchema without deny_unknown_fields allows the extra keys; no code reads them"
+  },
+  {
+   "claim": "PERF smell python/public_api.rs:158 fixed point restarts a scan per insertion",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/python/public_api.rs:158 `while let Some(d) = defs.iter().find(|d| !ix.warners.contains(&name_of(d)) && ix.warns(d))`",
+   "why": "each insertion restarts find over all defs, each test a dfs"
+  },
+  {
+   "claim": "INV4 smell docs/mentions.rs:42 docs pack extension knows Python and TS/JS by name",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/docs/mentions.rs:41-52 `enum Lang { Python, Script }` and `\"py\" | \"pyi\" => Some(Lang::Python)`",
+   "why": "pack code, so INV4 proper is engine-only; smell severity is right"
+  },
+  {
+   "claim": "DR8 smell import_linter.rs:26 exit meanings as Rust constants",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/python/import_linter.rs:26-27 `const EXIT_KEPT: i32 = 0; const EXIT_BROKEN: i32 = 1;` used at :123/:126/:193; packs/python/import-linter/tools/lint-imports.yaml:17-18 states them only in a comment; packs/openapi/tools/spectral.yaml:23 `exit: {ok: [0], found: [1]}`",
+   "why": "the exit meanings live in Rust while other tool files declare them as data"
+  },
+  {
+   "claim": "items judged fine, sampled (>1/4: lib.rs, whole.rs, alembic/mod.rs, squawk.rs, env_example py/ts, env_template.rs, pinned_requirements.rs, nonroot.rs, tflint.rs, helm/lint.rs, manifests.rs, advice.rs, specs.rs lint path, support/mod.rs accessors, tools.rs)",
+   "verdict": "confirmed",
+   "evidence": "e.g. crates/forge-extensions/src/python/whole.rs:39 counted, crates/forge-extensions/src/python/alembic/squawk.rs:97 range, crates/forge-extensions/src/docker/nonroot.rs:52 judge",
+   "why": "read in full; concepts and kinds as stated; one DOC smell missed in tflint (see missed)"
+  },
+  {
+   "claim": "correction: and_list kind copy (not owner)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/support/text.rs:30",
+   "why": "same joiner in forge-guard and forge-app"
+  },
+  {
+   "claim": "correction: helm/lint.rs:49, tflint.rs:115/155, env_template.rs:74, snapshot_stale.rs:102 self same_as references dropped",
+   "verdict": "confirmed",
+   "evidence": "p09 rows list their own file:line in same_as",
+   "why": "data hygiene (G16)"
+  }
+ ],
+ "missed": [
+  {
+   "code": "DOC",
+   "family": "extensions",
+   "concept": "provider rulesets tflint enables",
+   "at": "crates/forge-extensions/src/terraform/tflint.rs:1",
+   "others": [
+    "crates/forge-extensions/src/terraform/tflint.rs:78",
+    "crates/forge-extensions/src/terraform/tflint.rs:96"
+   ],
+   "what": "The module doc says each directory gets the rulesets whose provider the directory's .terraform.lock.hcl lists; the code builds one config from the union of every run directory's lock files and lints every directory with it, so a directory gets rulesets for providers only another module uses.",
+   "evidence": "let locks = lock_texts(call, &dirs)?; ... for ruleset in used(call, &data, &locks)? { ... hcl.push_str(...) } ... for d in dirs { let lint = ToolCall::new(TFLINT, \"lint\").args([\".\".to_owned(), config.display().to_string()])",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G15"
+  }
+ ]
+}

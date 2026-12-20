@@ -1,0 +1,675 @@
+[
+[
+"conv/fresh-r0.json",
+"finding before the run decides what it means (candidate)",
+{
+"report-status": 1,
+"sdk": 2,
+"tool-run": 1
+}
+],
+[
+"conv/fresh-r0.json",
+"what a form code reads (form input)",
+{
+"conditions-plan": 1,
+"project-facts": 2,
+"sdk": 1,
+"ecosystems": 1
+}
+],
+[
+"conv/fresh-r0.json",
+"resolved tool command line",
+{
+"tool-resolution-provision": 1,
+"sdk": 2
+}
+],
+[
+"conv/fresh-r0.json",
+"hook manager block form",
+{
+"pack-data": 1,
+"packs-loading-model": 1,
+"apply-writing": 2
+}
+],
+[
+"conv/fresh-r0.json",
+"kind of a Claude Code tool call",
+{
+"hooks-session": 4,
+"capabilities": 1
+}
+],
+[
+"conv/fresh-r0.json",
+"turn snapshot as a run reads it",
+{
+"git-change-turn": 3
+}
+],
+[
+"conv/fresh-r0.json",
+"type service answer (wire response)",
+{
+"servers": 2
+}
+],
+[
+"conv/fresh-r0.json",
+"model types that are their wire format",
+{
+"ecosystems": 1,
+"documents-config": 1,
+"packs-loading-model": 2,
+"tool-resolution-provision": 1,
+"project-facts": 1
+}
+],
+[
+"conv/fresh-r0.json",
+"a sandbox value found on this machine",
+{
+"sdk": 1,
+"apply-writing": 1,
+"tool-resolution-provision": 1,
+"packs-loading-model": 1
+}
+],
+[
+"conv/fresh-r0.json",
+"home directory error message",
+{
+"state-cache": 1,
+"cli-composition": 1,
+"documents-config": 1
+}
+],
+[
+"conv/fresh-r0.json",
+"git not installed error",
+{
+"git-change-turn": 1,
+"cli-composition": 1,
+"documents-config": 1
+}
+],
+[
+"conv/fresh-r0.json",
+"stdout closed error",
+{
+"cli-composition": 2
+}
+],
+[
+"conv/fresh-r0.json",
+"file I/O error with path",
+{
+"paths-files": 2,
+"tool-resolution-provision": 1,
+"other": 1,
+"documents-config": 1,
+"capabilities": 1,
+"apply-writing": 1
+}
+],
+[
+"conv/fresh-r0.json",
+"type service stopping and asker gone answers",
+{
+"servers": 3
+}
+],
+[
+"conv/fresh-r0.json",
+"rule compiled for a grammar",
+{
+"packs-loading-model": 1,
+"other": 1,
+"tool-run": 1
+}
+],
+[
+"conv/fresh-r0.json",
+"TypeScript source extensions",
+{
+"pack-data": 1,
+"servers": 1,
+"extensions": 1
+}
+],
+[
+"conv/fresh-r0.json",
+"operation reference in a tool file",
+{
+"tool-resolution-provision": 1,
+"tool-run": 1
+}
+],
+[
+"conv/fresh-r0.json",
+"JSON pointer of a wire field",
+{
+"packs-loading-model": 4,
+"guard-commands": 1,
+"apply-writing": 1,
+"documents-config": 1
+}
+],
+[
+"conv/fresh-r0.json",
+"cache key header",
+{
+"state-cache": 2,
+"project-facts": 1,
+"servers": 1
+}
+],
+[
+"conv/fresh-r0.json",
+"LSP methods of served asks",
+{
+"tool-run": 1,
+"servers": 3
+}
+],
+[
+"conv/fresh-r0.json",
+"home directory and per-user config directory of a machine path",
+{
+"paths-files": 2,
+"state-cache": 1,
+"other": 1,
+"guard-commands": 1
+}
+],
+[
+"conv/fresh-r0.json",
+"direct file system access in pack code",
+{
+"ecosystems": 1,
+"other": 1,
+"servers": 1,
+"extensions": 1
+}
+],
+[
+"conv/fresh-r0.json",
+"errors of state reads turned into defaults",
+{
+"tool-resolution-provision": 1,
+"state-cache": 1,
+"tool-run": 1,
+"hooks-session": 1,
+"report-status": 1,
+"apply-writing": 1
+}
+],
+[
+"conv/fresh-r0.json",
+"pack settings handed to an extension",
+{
+"apply-writing": 1,
+"project-facts": 1
+}
+],
+[
+"conv/fresh-r0.json",
+"calling an engine function or pack check by name",
+{
+"sdk": 1,
+"packs-loading-model": 1
+}
+],
+[
+"conv/fresh-r0.json",
+"whether an edited file is judged",
+{
+"git-change-turn": 1,
+"hooks-session": 1
+}
+],
+[
+"conv/fresh-r0.json",
+"units of a level made ready (tool base, machine, environments)",
+{
+"report-status": 1,
+"ecosystems": 1
+}
+],
+[
+"conv/fresh-r0.json",
+"kept launch and activation state read and written",
+{
+"tool-run": 1,
+"hooks-session": 1
+}
+],
+[
+"conv/fresh-r1.json",
+"invocation of a tool process",
+{
+"tool-run": 1,
+"servers": 2,
+"tool-resolution-provision": 2
+}
+],
+[
+"conv/fresh-r1.json",
+"whether a version is in a range",
+{
+"project-facts": 2,
+"ecosystems": 1,
+"documents-config": 1
+}
+],
+[
+"conv/fresh-r1.json",
+"Claude Code knowledge outside the host module",
+{
+"apply-writing": 2,
+"hooks-session": 1
+}
+],
+[
+"conv/fresh-r1.json",
+"the bundled command models",
+{
+"packs-loading-model": 1,
+"guard-commands": 1,
+"test-harness": 2
+}
+],
+[
+"conv/fresh-r1.json",
+"running a process and its exit code (test harness)",
+{
+"test-harness": 2,
+"tests": 1
+}
+],
+[
+"conv/fresh-r1.json",
+"harness API the README documents",
+{
+"docs-ci": 1,
+"test-harness": 1
+}
+],
+[
+"conv/fresh-r1.json",
+"test fixtures several chapters share",
+{
+"test-harness": 4,
+"pack-data": 1
+}
+],
+[
+"conv/fresh-r1.json",
+"errors of the harness's own I/O",
+{
+"apply-writing": 1
+}
+],
+[
+"conv/fresh-r1.json",
+"test support blocks of a language",
+{
+"pack-data": 3
+}
+],
+[
+"conv/fresh-r1.json",
+"shared ast-grep utilities",
+{
+"other": 1
+}
+],
+[
+"conv/fresh-r1.json",
+"type bindings of a library's receiver (ast-grep where)",
+{}
+],
+[
+"conv/fresh-r1.json",
+"activation condition of a cross-language service pack",
+{
+"pack-data": 6
+}
+],
+[
+"conv/fresh-r1.json",
+"where a tool is configured (pack activation condition)",
+{
+"pack-data": 4
+}
+],
+[
+"conv/fresh-r1.json",
+"native TypeScript language server",
+{
+"pack-data": 2
+}
+],
+[
+"conv/fresh-r1.json",
+"test dependency versions of a pack's rule tests",
+{
+"pack-data": 3
+}
+],
+[
+"conv/fresh-r1.json",
+"environment setup of a package manager vs the manager fact",
+{
+"pack-data": 3
+}
+],
+[
+"conv/fresh-r1.json",
+"state directory of the user level",
+{
+"state-cache": 1,
+"hooks-session": 1,
+"documents-config": 1,
+"report-status": 1,
+"apply-writing": 1
+}
+],
+[
+"conv/fresh-r1.json",
+"layout of a session store",
+{
+"state-cache": 2,
+"git-change-turn": 3,
+"paths-files": 1
+}
+],
+[
+"conv/fresh-r1.json",
+"exclusive lock on a cache directory (pack test projects)",
+{
+"tool-resolution-provision": 2,
+"test-harness": 1
+}
+],
+[
+"conv/fresh-r1.json",
+"install lifecycle of a cache directory",
+{
+"tool-resolution-provision": 1,
+"other": 1,
+"state-cache": 1
+}
+],
+[
+"conv/fresh-r1.json",
+"concurrent update of a shared state file",
+{
+"state-cache": 2,
+"report-status": 2,
+"tool-resolution-provision": 1,
+"tool-run": 2
+}
+],
+[
+"conv/fresh-r1.json",
+"turn held in the session store while a hook decides",
+{
+"hooks-session": 3,
+"paths-files": 1
+}
+],
+[
+"conv/fresh-r1.json",
+"the turn's transitions",
+{
+"git-change-turn": 3,
+"notes-text-output": 1
+}
+],
+[
+"conv/fresh-r1.json",
+"the service (supervision) lifecycle's record writers",
+{
+"servers": 3,
+"state-cache": 1
+}
+],
+[
+"conv/fresh-r1.json",
+"cleanup of run and rule state directories",
+{
+"state-cache": 1,
+"tool-run": 1,
+"paths-files": 1
+}
+],
+[
+"conv/fresh-r1.json",
+"hook decisions performing state writes",
+{
+"hooks-session": 1,
+"tool-resolution-provision": 1,
+"notes-text-output": 1,
+"git-change-turn": 1
+}
+],
+[
+"conv/fresh-r1.json",
+"temporary files written into the working tree",
+{
+"tool-run": 2
+}
+],
+[
+"conv/fresh-r2.json",
+"trigger of a run",
+{
+"git-change-turn": 1,
+"report-status": 2,
+"hooks-session": 3,
+"tool-run": 1
+}
+],
+[
+"conv/fresh-r2.json",
+"whether a run may download",
+{
+"report-status": 2,
+"tool-resolution-provision": 1,
+"extensions": 1
+}
+],
+[
+"conv/fresh-r2.json",
+"note of an unavailable tool given to pack code",
+{
+"tool-resolution-provision": 1,
+"sdk": 2,
+"extensions": 1
+}
+],
+[
+"conv/fresh-r2.json",
+"column of a finding relayed by pack code",
+{
+"notes-text-output": 2,
+"tool-run": 2,
+"sdk": 1
+}
+],
+[
+"conv/fresh-r2.json",
+"call of a declared tool's operation and its answer",
+{
+"tool-run": 3,
+"sdk": 1
+}
+],
+[
+"conv/fresh-r2.json",
+"value at a dot path of a hook's input",
+{
+"documents-config": 2,
+"capabilities": 1
+}
+],
+[
+"conv/fresh-r2.json",
+"decision of an item as forge.yaml writes it",
+{
+"documents-config": 3
+}
+],
+[
+"conv/fresh-r2.json",
+"how a language server is launched",
+{
+"servers": 4
+}
+],
+[
+"conv/fresh-r2.json",
+"lifecycle of a type service's server",
+{
+"servers": 3
+}
+],
+[
+"conv/fresh-r2.json",
+"verdict of a Stop run that did not run",
+{
+"report-status": 1,
+"other": 1,
+"git-change-turn": 1
+}
+],
+[
+"conv/fresh-r2.json",
+"did-not-start text of a language server",
+{
+"servers": 4
+}
+],
+[
+"conv/fresh-r2.json",
+"unreadable-request text",
+{
+"cli-composition": 1,
+"servers": 3
+}
+],
+[
+"conv/fresh-r2.json",
+"repository of the working directory when git cannot run",
+{
+"git-change-turn": 1,
+"documents-config": 1
+}
+],
+[
+"conv/fresh-r2.json",
+"name of the selector configuration file",
+{
+"state-cache": 1,
+"documents-config": 1
+}
+],
+[
+"conv/fresh-r2.json",
+"whether a named role is loaded",
+{
+"paths-files": 1,
+"documents-config": 1
+}
+],
+[
+"conv/fresh-r2.json",
+"note of a check that did not check",
+{
+"report-status": 1,
+"other": 1
+}
+],
+[
+"conv/fresh-r2.json",
+"JSON state file read and written",
+{
+"state-cache": 2,
+"tool-resolution-provision": 1,
+"servers": 1
+}
+],
+[
+"conv/fresh-r2.json",
+"command line shown from a unit's directory",
+{
+"notes-text-output": 1
+}
+],
+[
+"conv/fresh-r2.json",
+"key of a kept answer of a command",
+{
+"state-cache": 1,
+"tool-run": 1,
+"tool-resolution-provision": 2
+}
+],
+[
+"conv/fresh-r2.json",
+"unique scratch name in this process",
+{
+"paths-files": 1,
+"tool-run": 2,
+"packs-loading-model": 1,
+"servers": 2,
+"conditions-plan": 1,
+"other": 1
+}
+],
+[
+"conv/fresh-r2.json",
+"directory removed when its holder ends",
+{
+"state-cache": 1,
+"servers": 1
+}
+],
+[
+"conv/fresh-r2.json",
+"repository path of the hook's working directory",
+{
+"paths-files": 2,
+"hooks-session": 2
+}
+],
+[
+"conv/fresh-r2.json",
+"session directory from Claude Code's input",
+{
+"hooks-session": 1,
+"report-status": 1
+}
+],
+[
+"conv/fresh-r2.json",
+"whether a planned item binds someone here",
+{
+"conditions-plan": 2,
+"report-status": 1,
+"state-cache": 1,
+"capabilities": 1
+}
+],
+[
+"conv/fresh-r2.json",
+"notes meaning a rule is not covered here",
+{
+"report-status": 2
+}
+]
+]

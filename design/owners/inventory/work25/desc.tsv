@@ -1,0 +1,213 @@
+packs/python/poetry/tools/poetry.yaml	description: Poetry, the project's package manager, found on PATH
+packs/python/polars/pack.yaml	description: Polars expressions.
+packs/python/polars/rules/no-python-row-functions.yaml	description: "No Python per row in Polars (Expr.map_elements, Series.map_elements, DataFrame.map_rows, DataFra
+packs/python/policies/config-files.yaml	description: "A dedicated Python tool config (ruff, ty, mypy, pyright) decides what every check enforces: edit
+packs/python/policies/no-setup-py.yaml	description: "Project metadata and the build backend live in pyproject.toml ([project], [build-system]): no se
+packs/python/policies/pip-install.yaml	description: Packages go into the project's environment as the project declares them (its package manager, its
+packs/python/postgres/pack.yaml	description: The Python code uses PostgreSQL, through a client it declares.
+packs/python/prefect/capabilities/runs.yaml	description: Running a Prefect flow and reading its flow runs and their logs with the prefect CLI.
+packs/python/prefect/pack.yaml	description: Prefect flows and deployments.
+packs/python/prefect/rules/no-removed-v2-api.yaml	description: "No Prefect 2 API that Prefect 3 removed or moved (from Prefect's own migration table): Deploymen
+packs/python/psycopg/pack.yaml	description: psycopg 3 connections, cursors and pools.
+packs/python/psycopg/rules/placeholder-style.yaml	description: "SQL passed to a psycopg execute() or executemany() takes %s or %(name)s placeholders, not $1 (as
+packs/python/psycopg/rules/pool-open-explicit.yaml	description: "ConnectionPool() and AsyncConnectionPool() pass open= unless entered with with / async with: ope
+packs/python/pycrypto/pack.yaml	description: PyCrypto, unmaintained with unpatched vulnerabilities (the move to cryptography or PyCryptodome).
+packs/python/pycrypto/rules/no-pycrypto-import.yaml	description: "No new import of PyCrypto's `Crypto` package while pycrypto is a dependency: it is unmaintained 
+packs/python/pydantic/pack.yaml	description: Pydantic v2 APIs only.
+packs/python/pydantic/rules/banned-api.yaml	description: "No import or call of the APIs banned here in pydantic code: use the replacement ruff's message n
+packs/python/pydantic/rules/settings-no-secret-default.yaml	description: "A BaseSettings secret (password, secret, token, api_key, private_key, …) has no non-empty litera
+packs/python/pydantic/rules/settings-secret-str.yaml	description: "A BaseSettings field holding a secret (password, secret, secret_key, token, api_key, private_key
+packs/python/pydantic/rules/typeadapter-module-level.yaml	description: "A TypeAdapter is built once, at module level or in a cached function (@cache, @lru_cache, @cache
+packs/python/pydantic/rules/v2-api.yaml	description: "No Pydantic v1 configuration: no class Config in a BaseModel or BaseSettings subclass (use model
+packs/python/pydantic/settings/pack.yaml	description: pydantic-settings configuration classes.
+packs/python/pydantic/settings/rules/banned-api.yaml	description: "No import or call of the APIs banned here in pydantic settings code: use the replacement ruff's 
+packs/python/pydantic/settings/rules/no-scattered-getenv.yaml	description: "Application code reads configuration from the project's pydantic-settings class, not os.getenv /
+packs/python/pyjwt/pack.yaml	description: PyJWT token verification.
+packs/python/pyjwt/rules/jwt-verify.yaml	description: "jwt.decode() names the accepted algorithms (algorithms=[...], never \"none\") and keeps the sign
+packs/python/pyopenssl/pack.yaml	description: pyOpenSSL, whose maintainers send everything but TLS connections to cryptography.
+packs/python/pypdf2/pack.yaml	description: PyPDF2, merged back into pypdf (no more releases, an unpatched advisory).
+packs/python/pypdf2/rules/no-pypdf2-import.yaml	description: "No new import of PyPDF2: it gets no more releases and CVE-2023-36464 has no PyPDF2 fix. Use pypd
+packs/python/pyppeteer/pack.yaml	description: pyppeteer, unmaintained (its maintainers point to playwright-python).
+packs/python/pyspark/capabilities/spark-explain.yaml	description: Reading a Spark job's physical plan and its stages for shuffles, skew and spills before tuning it
+packs/python/pyspark/pack.yaml	description: PySpark jobs and Spark DataFrames.
+packs/python/pytest/asyncio/pack.yaml	description: pytest-asyncio fixtures and event loops.
+packs/python/pytest/asyncio/rules/async-fixture-decorator.yaml	description: "async def fixtures use @pytest_asyncio.fixture, not @pytest.fixture (which strict mode, the defa
+packs/python/pytest/asyncio/rules/no-event-loop-fixture.yaml	description: "No event_loop fixture (removed in pytest-asyncio 1.0) and no test requesting event_loop: choose 
+packs/python/pytest/asyncio/rules/no-loop-policy-fixture.yaml	description: "Do not override the event_loop_policy fixture (event loop policies are deprecated in Python 3.14
+packs/python/pytest/capabilities/coverage-gaps.yaml	description: Finding the lines of a Python module that no test runs, with pytest-cov.
+packs/python/pytest/catalogues/fixtures.yaml	description: "pytest fixtures a test can request by name: those of its own file's conftest.py and of every con
+packs/python/pytest/data/pytest.yaml	
+packs/python/pytest/data/test-blocks.yaml	
+packs/python/pytest/pack.yaml	description: pytest runs and test integrity.
+packs/python/pytest/roles/python-test-files.yaml	description: "pytest test files whose deletion fails the check"
+packs/python/pytest/roles/python-tests.yaml	description: pytest test files
+packs/python/pytest/rules/django-deprecations-error.yaml	description: "When django is a dependency, pytest's filterwarnings turns Django's RemovedInNextVersionWarning 
+packs/python/pytest/rules/drf-deprecations-error.yaml	description: "When djangorestframework is a dependency, pytest's filterwarnings turns DRF's RemovedInNextDRFVe
+packs/python/pytest/rules/no-conditional-assert.yaml	description: "A test's asserts do not sit under an if / elif / else: when the branch is not taken the assert n
+packs/python/pytest/rules/no-exit-zero.yaml	description: "Conftest and test files never exit with status 0 (sys.exit(0), os._exit(0), pytest.exit(..., ret
+packs/python/pytest/rules/no-exitstatus.yaml	description: "An assignment to a pytest Session's exitstatus (decided by its type, pytest's Session) rewrites 
+packs/python/pytest/rules/no-fewer-asserts.yaml	description: Assertions are not removed from tests.
+packs/python/pytest/rules/no-hook-tamper.yaml	description: "A new pytest hook that can rewrite results (pytest_runtest_makereport, pytest_report_teststatus,
+packs/python/pytest/rules/no-mock-increase.yaml	description: "A test file may not gain mocks: unittest.mock's patch (patch.object, patch.dict, patch.multiple)
+packs/python/pytest/rules/no-new-skip.yaml	description: Tests are not skipped, marked xfail or made to skip on a missing import to make the suite pass.
+packs/python/pytest/rules/no-plugin-opt-out.yaml	description: "Test commands do not switch off the plugins that make hidden problems fail (-p no:randomly, -p n
+packs/python/pytest/rules/no-sleep.yaml	description: "A test does not sleep a fixed time (time.sleep, asyncio.sleep): the wait is either too short on 
+packs/python/pytest/rules/no-socket-opt-out.yaml	description: "Tests are not let back onto the network (pytest-socket's enable_socket marker, socket_enabled fi
+packs/python/pytest/rules/no-tautological-assert.yaml	description: Assertions test something. No assert True, assert on a literal, or x == x.
+packs/python/pytest/rules/no-test-env-branch.yaml	description: Application code does not branch on whether it runs under pytest.
+packs/python/pytest/rules/pydantic-deprecations-error.yaml	description: "When pydantic is a dependency, pytest's filterwarnings turns PydanticDeprecationWarning (the v1-
+packs/python/pytest/rules/ruff.yaml	description: "The ruff checks switched on in pytest code report as errors: fix what ruff says."
+packs/python/pytest/rules/run.yaml	description: Tests pass.
+packs/python/pytest/setups/setup/setup.yaml	title: pytest
+packs/python/pytest/tools/pytest.yaml	description: pytest, the project's own
+packs/python/python-multipart/pack.yaml	description: python-multipart, whose import name is python_multipart (the old `multipart` name is deprecated).
+packs/python/rabbitmq/pack.yaml	description: The Python code uses RabbitMQ, over AMQP, through a client it declares.
+packs/python/raven/pack.yaml	description: raven, the legacy Sentry client, deprecated for sentry-sdk.
+packs/python/redis/capabilities/diagnose.yaml	description: Finding slow commands, memory pressure and client problems on a Redis server with redis-cli.
+packs/python/redis/pack.yaml	description: redis-py clients.
+packs/python/redis/rules/aclose.yaml	description: "An asyncio Redis client is closed with await r.aclose(), not r.close(): close() is deprecated th
+packs/python/redis/rules/banned-api.yaml	description: "No import or call of the APIs banned here in redis code: use the replacement ruff's message name
+packs/python/redis/rules/blocking-timeout.yaml	description: "Blocking pops (blpop, brpop, bzpopmin, bzpopmax, brpoplpush) pass a timeout above 0: timeout 0, 
+packs/python/redis/rules/client-per-request.yaml	description: "A request handler does not create a Redis client (Redis(...), Redis.from_url(...)): each one ope
+packs/python/redis/rules/no-keys.yaml	description: "Application code does not call KEYS (r.keys(pattern)): it walks every key and blocks Redis while
+packs/python/roles/gunicorn-config.yaml	description: "Gunicorn config files"
+packs/python/roles/python-environments.yaml	description: "Python virtual and tool environments and installed packages: the dead-code scan skips them"
+packs/python/roles/python-formatter-configs.yaml	description: "Python formatters' configs at the root"
+packs/python/roles/python-generated.yaml	description: "generated Python modules (protobuf's *_pb2.py)"
+packs/python/roles/python-helpers.yaml	description: "Python helper modules: the helpers of the directory they sit in and of every directory below it"
+packs/python/roles/python-non-sources.yaml	description: "Python environments and tool directories that hold no project source"
+packs/python/roles/python-packaging-files.yaml	description: "Python packaging files at the root: manifests, lock files, requirements"
+packs/python/roles/python-tool-caches.yaml	description: "caches of Python test, type-check and lint runs"
+packs/python/roles/python-type-environment.yaml	description: "Python lock files, manifests and ty config: what ty resolves types from"
+packs/python/roles/python-vendored.yaml	description: "Python environments, installed packages and bytecode"
+packs/python/roles/python-venv.yaml	description: "the project's virtual environment"
+packs/python/rules/archive-extract.yaml	description: "TarFile.extractall() / extract() and shutil.unpack_archive() pass filter= (normally \"data\"): w
+packs/python/rules/banned-api.yaml	description: "No import or call of the APIs banned here: use the replacement ruff's message names."
+packs/python/rules/boolean-trap.yaml	description: "A bool parameter is keyword-only (def sync(path: str, *, force: bool = False)): a positional fla
+packs/python/rules/config-ratchet.yaml	description: "Python tool configs are not loosened (ruff rules dropped or ignored, ty rule levels lowered, exc
+packs/python/rules/contextmanager-finally.yaml	description: "In a @contextmanager / @asynccontextmanager function, a yield followed by cleanup sits in try/fi
+packs/python/rules/env-example.yaml	description: "A pydantic-settings field of a BaseSettings class in a changed file is listed in the .env templa
+packs/python/rules/exhaustive-match.yaml	description: "A match over enum members (case Color.RED) or string literals ends with case _: assert_never(val
+packs/python/rules/format.yaml	description: Python files are formatted with ruff.
+packs/python/rules/hmac-compare.yaml	description: "An HMAC digest is compared with hmac.compare_digest(), never == or !=: == stops at the first dif
+packs/python/rules/insecure-random.yaml	description: "A token, secret, password, nonce, salt or verification code is never made with the random module
+packs/python/rules/lazy-log-args.yaml	description: "A logging Logger or LoggerAdapter call (debug, info, warning, error, exception, critical, and lo
+packs/python/rules/lint.yaml	description: Python files pass ruff check.
+packs/python/rules/llm-client-timeout.yaml	description: "Anthropic and OpenAI SDK clients and calls never set timeout=None (the client constructor, with_
+packs/python/rules/log-exception.yaml	description: "Inside except, a logging Logger or LoggerAdapter logs the failure with .exception(…) (or passes 
+packs/python/rules/log-pii.yaml	description: "A log or print call does not write a secret or a sensitive personal value (a password, token, AP
+packs/python/rules/no-dead-code.yaml	description: "A change leaves no Python code unused, wherever it is: no unused import, no unreachable code, no
+packs/python/rules/no-dev-server-in-image.yaml	description: "Dockerfile CMD / ENTRYPOINT and Procfile processes run no development server: no --reload, fasta
+packs/python/rules/no-float-amount.yaml	description: "A model field holding an amount, total, balance, cost or tax is a Decimal when it is money (tota
+packs/python/rules/no-float-money.yaml	description: "A price, fee or subtotal field of a model is a Decimal (price: Decimal; Numeric(10, 2) / mapped_
+packs/python/rules/no-localhost-in-src.yaml	description: "Application code does not hard-code a localhost URL (http://localhost:8000, postgresql://user@lo
+packs/python/rules/no-new-suppressions.yaml	description: "No new suppression comments (# noqa, # ty: ignore, # type: ignore, # pyright: ignore) or coverag
+packs/python/rules/no-parent-relative-imports.yaml	description: "Imports from a parent package are absolute (from shop.billing import invoice), not relative with
+packs/python/rules/no-ruff-overlap.yaml	description: "No isort, flake8, autopep8, pyupgrade or autoflake as a dependency or pre-commit hook: ruff chec
+packs/python/rules/no-silent-fallback.yaml	description: "An except clause for an I/O, network or database failure (OSError, ConnectionError, TimeoutError
+packs/python/rules/no-ssl-verify-off.yaml	description: "No check_hostname = False or verify_mode = CERT_NONE on an ssl SSLContext: it turns off certific
+packs/python/rules/no-stub.yaml	description: No stub left behind. A function whose body is only pass or ..., or that raises NotImplementedErro
+packs/python/rules/no-swallowed-cancel.yaml	description: "An except handler that catches asyncio.CancelledError (alone or in a tuple) re-raises it: swallo
+packs/python/rules/path-traversal.yaml	description: "A file path is not built from request input (a route's string parameter, a query or form value, 
+packs/python/rules/project-table.yaml	description: "pyproject.toml declares the project in a PEP 621 [project] table with requires-python, not only 
+packs/python/rules/ruff-config-current.yaml	description: "Ruff settings use their current names (linter options under [tool.ruff.lint] / [lint], no deprec
+packs/python/rules/ruff.yaml	description: "The ruff checks switched on report as errors: fix what ruff says."
+packs/python/rules/silent-errors.yaml	description: "No code that runs but computes something other than it says or hides an error: fix what the lint
+packs/python/rules/ssrf-user-url.yaml	description: "A server-side HTTP request (requests, httpx, aiohttp, urlopen) does not go to a URL taken from t
+packs/python/rules/stub-sync.yaml	description: A public name a turn adds to a module (in __all__, or a top-level def or class) also goes into ea
+packs/python/rules/taskgroup-except-star.yaml	description: "A try whose body is one task group (asyncio.TaskGroup, anyio task group, trio nursery) catches w
+packs/python/rules/ty.yaml	description: "The ty checks switched on report as errors: fix what ty says."
+packs/python/rules/typecheck.yaml	description: "The project passes ty, with the project's environment and its [tool.ty] config."
+packs/python/rules/typeis-over-typeguard.yaml	description: "Narrowing predicates return TypeIs[T] (typing 3.13, typing_extensions), which also narrows the e
+packs/python/sentry/pack.yaml	description: Sentry's Python SDK.
+packs/python/sentry/rules/no-deprecated-scope-api.yaml	description: "No sentry_sdk.configure_scope, push_scope, Hub (Hub.current) or set_measurement: Sentry SDK 2 de
+packs/python/sentry/rules/no-removed-v3-api.yaml	description: "No Hub, configure_scope, push_scope, start_transaction, set_measurement or update_current_span: 
+packs/python/sentry/rules/span-attributes.yaml	description: sentry_sdk.update_current_span() takes attributes=, not the deprecated data= (deprecated in sentr
+packs/python/setups/generated-marks/setup.yaml	title: generated modules marked
+packs/python/setups/install-ruff/setup.yaml	title: ruff
+packs/python/setups/ruff-config/ruff.toml	
+packs/python/setups/ruff-config/setup.yaml	title: ruff
+packs/python/setups/type-checker/setup.yaml	title: type checker
+packs/python/sklearn-package/pack.yaml	description: The `sklearn` PyPI name, a deprecated placeholder that fails to install (the package is scikit-le
+packs/python/slackclient/pack.yaml	description: slackclient, in maintenance mode (slack_sdk is the successor).
+packs/python/sqlalchemy/alembic/commands/alembic.yaml	
+packs/python/sqlalchemy/alembic/ecosystem.yaml	
+packs/python/sqlalchemy/alembic/pack.yaml	description: Alembic migrations with an async engine.
+packs/python/sqlalchemy/alembic/policies/downgrade.yaml	description: alembic downgrade and stamp change the database's revision; confirm them.
+packs/python/sqlalchemy/alembic/policies/no-downgrade-base.yaml	description: alembic downgrade base drops the whole schema.
+packs/python/sqlalchemy/alembic/roles/alembic-migrations.yaml	description: Alembic revision files
+packs/python/sqlalchemy/alembic/rules/applied-migrations.yaml	description: Alembic revisions already on the default branch (file role @alembic-migrations, the versions dire
+packs/python/sqlalchemy/alembic/rules/check.yaml	description: Model changes come with a migration (alembic check passes).
+packs/python/sqlalchemy/alembic/rules/concurrent-index-autocommit.yaml	description: "A concurrent index operation (op.create_index / op.drop_index with postgresql_concurrently=True,
+packs/python/sqlalchemy/alembic/rules/data-migration-downgrade.yaml	description: "A revision whose upgrade() changes rows (UPDATE, INSERT or DELETE through execute(), sa.update/i
+packs/python/sqlalchemy/alembic/rules/fk-index.yaml	description: "A revision that adds a foreign key also creates an index that leads with its column (the first c
+packs/python/sqlalchemy/alembic/rules/migration-lint.yaml	description: New revisions do not break the running app during a deploy (no column or table renames, type chan
+packs/python/sqlalchemy/alembic/rules/model-registered.yaml	description: "A new mapped class in a models package is imported where the other models are (the package's __i
+packs/python/sqlalchemy/alembic/rules/naming-convention.yaml	description: "The declarative base sets metadata = MetaData(naming_convention={...}) (ix, uq, ck, fk, pk): wit
+packs/python/sqlalchemy/alembic/rules/no-app-model-imports.yaml	description: "Alembic revisions do not import the application's models (from app.models import User, from ..mo
+packs/python/sqlalchemy/alembic/rules/no-create-all.yaml	description: "No MetaData.create_all() outside tests (Base.metadata.create_all, SQLModel.metadata.create_all, 
+packs/python/sqlalchemy/alembic/rules/single-head.yaml	description: Alembic has a single head.
+packs/python/sqlalchemy/alembic/rules/sqlite-batch.yaml	description: "When migrations also run on SQLite (render_as_batch=True in alembic/env.py, or a sqlite URL in a
+packs/python/sqlalchemy/alembic/tools/alembic.yaml	description: Alembic, the project's own
+packs/python/sqlalchemy/asyncio/pack.yaml	description: SQLAlchemy's asyncio extension.
+packs/python/sqlalchemy/asyncio/rules/relationship-lazy.yaml	description: "With async sessions, a relationship() names its loading strategy (lazy=\"raise\", \"selectin\", 
+packs/python/sqlalchemy/pack.yaml	description: SQLAlchemy (2.0 typed APIs where it is 2.0 or later; older releases are pointed to 2.0).
+packs/python/sqlalchemy/rules/async-expire-on-commit.yaml	description: async_sessionmaker sets expire_on_commit=False, so attributes read after a commit do not trigger 
+packs/python/sqlalchemy/rules/asyncio-extra.yaml	description: "When code imports sqlalchemy.ext.asyncio, the project declares sqlalchemy[asyncio] (or greenlet)
+packs/python/sqlalchemy/rules/fk-index.yaml	description: "A foreign key column of a model or Table() (mapped_column(...) or Column(...) with a ForeignKey(
+packs/python/sqlalchemy/rules/mapped-column.yaml	description: Model attributes use Mapped[T] = mapped_column(), not Column().
+packs/python/sqlalchemy/rules/no-backref.yaml	description: No relationship(backref=...). Declare both sides with back_populates.
+packs/python/sqlalchemy/rules/no-commit-in-repository.yaml	description: "A repository does not commit its session: the unit of work (the service, the request dependency,
+packs/python/sqlalchemy/rules/no-concurrent-session.yaml	description: "No asyncio.gather() over calls on one AsyncSession: a session is not safe for concurrent use (In
+packs/python/sqlalchemy/rules/no-declarative-base.yaml	description: No declarative_base(). Subclass DeclarativeBase.
+packs/python/sqlalchemy/rules/no-lazy-dynamic.yaml	description: "No lazy=\"dynamic\" relationships: dynamic loaders are legacy in SQLAlchemy 2.0 and do not work 
+packs/python/sqlalchemy/rules/no-query-api.yaml	description: No legacy session.query(). Use select() with session.execute() or session.scalars().
+packs/python/sqlalchemy/rules/no-query-in-loop.yaml	description: "A session query (execute, scalars, scalar, get, get_one, refresh, stream) does not run once per 
+packs/python/sqlalchemy/rules/no-raw-execute.yaml	description: No raw SQL strings in execute(). Use select() or text() with bound parameters.
+packs/python/sqlalchemy/rules/no-text-fstring.yaml	description: text() SQL is a constant with bound parameters (:id), never built with an f-string, .format() or 
+packs/python/sqlalchemy/rules/session-context.yaml	description: "A Session or AsyncSession (Session(engine), a sessionmaker's call) is opened in a with / async w
+packs/python/strawberry/pack.yaml	description: Strawberry GraphQL schemas.
+packs/python/strawberry/rules/query-limits.yaml	description: "A strawberry.Schema() limits query depth with extensions=[QueryDepthLimiter(max_depth=...)] (and
+packs/python/structlog/pack.yaml	description: structlog structured logging.
+packs/python/structlog/rules/constant-event.yaml	description: "structlog events are constant strings with the data as key/value pairs (log.info(\"user_login\",
+packs/python/structlog/rules/typed-logger.yaml	description: "structlog.get_logger() returns Any: assign it to an annotated name (log: structlog.typing.Filter
+packs/python/temporal/pack.yaml	description: Temporal workflows and activities (temporalio).
+packs/python/temporal/rules/activity-timeout.yaml	description: workflow.execute_activity(), start_activity() and their local, _method and _class variants pass s
+packs/python/temporal/rules/no-sandbox-escape.yaml	description: "The workflow sandbox stays on. No @workflow.defn(sandboxed=False), UnsandboxedWorkflowRunner() o
+packs/python/temporal/rules/workflow-determinism.yaml	description: "Workflow code is deterministic: inside a @workflow.defn class, no datetime.now/utcnow/today, tim
+packs/python/tensorflow-addons/pack.yaml	description: TensorFlow Addons, archived after its end of life in May 2024.
+packs/python/tools/condor.yaml	description: condor, Forge's own pinned dead-code finder for Python
+packs/python/tools/pep660-static.yaml	description: pep660-static, Forge's own pinned reader of editable installs' import hooks
+packs/python/tools/python.yaml	description: python, the project's interpreter
+packs/python/tools/ruff.yaml	description: ruff, the project's own
+packs/python/tools/ty.yaml	description: "ty, the type checker: the project's when it declares it (06.20), else Forge's pin"
+packs/python/torch/pack.yaml	description: PyTorch models and their loading.
+packs/python/torch/rules/load-weights-only.yaml	description: "Before torch 2.6, torch.load() unpickles the file (weights_only defaults to False), which runs a
+packs/python/torch/rules/no-unsafe-load-env.yaml	description: "TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD is not set (Python, .env files, Dockerfiles, Compose files, CI 
+packs/python/torch/rules/no-unsafe-load.yaml	description: "No weights_only=False (torch.load, and the libraries that pass it on to torch.load): the file is
+packs/python/torch/rules/save-state-dict.yaml	description: torch.save() a model's state_dict(), never the nn.Module itself (a pickled module loads only with
+packs/python/tortoise/pack.yaml	description: Tortoise ORM models.
+packs/python/tortoise/rules/no-generate-schemas.yaml	description: No Tortoise.generate_schemas() and no generate_schemas=True (register_tortoise, RegisterTortoise)
+packs/python/tortoise/rules/primary-key-kw.yaml	description: "Tortoise fields take primary_key=True, not the deprecated pk=True (a DeprecationWarning at run t
+packs/python/typer/pack.yaml	description: Typer command-line interfaces.
+packs/python/typer/rules/annotated-params.yaml	description: "Typer parameters use Annotated (name: Annotated[str, typer.Option()] = \"x\"), not a typer.Optio
+packs/python/ujson/pack.yaml	description: ujson, in maintenance-only mode (its maintainers ask users to migrate).
+packs/python/uv/commands/uv.yaml	
+packs/python/uv/data/locks.yaml	
+packs/python/uv/ecosystem.yaml	
+packs/python/uv/pack.yaml	description: uv is the Python package manager.
+packs/python/uv/policies/no-requirements-txt.yaml	description: "In a uv project, dependencies go through uv add, not requirements*.txt; when a consumer needs a 
+packs/python/uv/policies/no-venv-activate.yaml	description: "Commands run in the project's environment through uv run <command> (uv run pytest, uv run python
+packs/python/uv/rules/dependency-groups.yaml	description: "Development dependencies live in [dependency-groups] (PEP 735, uv add --dev), not in the depreca
+packs/python/uv/rules/exclude-newer.yaml	description: uv resolves only versions published at least 3 days ago ([tool.uv] exclude-newer set to a relativ
+packs/python/uv/rules/lock-sync.yaml	description: uv.lock matches pyproject.toml; a stale lock is updated with uv lock.
+packs/python/uv/setups/environment/setup.yaml	title: uv environment
+packs/python/uv/setups/setup/setup.yaml	title: uv
+packs/python/uv/tools/uv.yaml	description: uv as the project's package manager, found on PATH
+packs/python/uvicorn/pack.yaml	description: Uvicorn, run directly or as Gunicorn workers.
+packs/python/uvicorn/rules/forwarded-allow-all.yaml	description: "Uvicorn and Gunicorn do not trust X-Forwarded-* headers from every client (--forwarded-allow-ips
+packs/python/uvicorn/rules/no-legacy-ws-impl.yaml	description: "Uvicorn's WebSocket implementation is not the deprecated legacy one (--ws websockets, ws=\"webso
+packs/python/uvicorn/rules/uvicorn-worker.yaml	description: "Gunicorn runs Uvicorn through uvicorn_worker.UvicornWorker (package uvicorn-worker), not the dep
+packs/python/vertexai/pack.yaml	description: The Vertex AI SDK (google-cloud-aiplatform), whose generative AI modules are deprecated in favour
+packs/python/websockets/pack.yaml	description: The websockets library.
+packs/python/websockets/rules/banned-api.yaml	description: "No import or call of the APIs banned here in websockets code: use the replacement ruff's message

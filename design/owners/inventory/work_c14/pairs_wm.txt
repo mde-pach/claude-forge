@@ -1,0 +1,47 @@
+Accept crates/forge-packs/src/wire/project.rs:31 crates/forge-packs/src/model/project.rs:33
+Action crates/forge-capabilities/src/digest.rs:33 crates/forge-packs/src/wire/rule.rs:225 crates/forge-packs/src/wire/setup.rs:42 crates/forge-packs/src/model/items.rs:299
+AstGrep crates/forge-packs/src/wire/rule.rs:71 crates/forge-packs/src/model/items.rs:229
+Case crates/forge-packs/src/wire/catalogue.rs:49 crates/forge-packs/src/wire/rule.rs:293
+CodeEntry crates/forge-packs/src/model/code.rs:180 crates/forge-packs/src/wire/pack.rs:66
+Codes crates/forge-check/src/exec/mod.rs:301 crates/forge-packs/src/wire/tool.rs:174 crates/forge-packs/src/model/support.rs:361 crates/forge-tools/src/ops.rs:230
+Condition crates/forge-packs/src/wire/condition.rs:16 crates/forge-packs/src/model/condition.rs:60
+DepRead crates/forge-packs/src/wire/ecosystem.rs:82 crates/forge-packs/src/model/ecosystem.rs:105
+DepSource crates/forge-packs/src/wire/ecosystem.rs:68 crates/forge-packs/src/model/ecosystem.rs:118
+Ecosystem crates/forge-extensions/src/supply_chain/new_deps/mod.rs:62 crates/forge-packs/src/wire/ecosystem.rs:33 crates/forge-packs/src/model/ecosystem.rs:16
+Enforcement crates/forge-packs/src/wire/rule.rs:60 crates/forge-packs/src/model/items.rs:390
+Entry crates/forge-app/src/forge_yaml.rs:17 crates/forge-apply/src/artifact.rs:97 crates/forge-check/src/catalogue.rs:14 crates/forge-check/src/exec/files/sets.rs:23 crates/forge-check/src/exec/keys/ops/entries.rs:15 crates/forge-packs/src/wire/catalogue.rs:38 crates/forge-sdk/src/files.rs:21 crates/forge-tests/src/fixtures.rs:415 crates/forge-tools/src/versions.rs:43
+EnvEntry crates/forge-packs/src/wire/ecosystem.rs:99 crates/forge-packs/src/model/ecosystem.rs:152
+Errors crates/forge-packs/src/wire/tool.rs:159 crates/forge-packs/src/model/support.rs:393
+Fact crates/forge-packs/src/wire/ecosystem.rs:49 crates/forge-packs/src/model/ecosystem.rs:49
+FilesVia crates/forge-packs/src/wire/rule.rs:204 crates/forge-packs/src/model/items.rs:288
+Fix crates/forge-packs/src/wire/rule.rs:264 crates/forge-packs/src/model/items.rs:577
+Grep crates/forge-packs/src/wire/rule.rs:91 crates/forge-packs/src/model/grep.rs:17
+Guard crates/forge-core/src/world/interrupt.rs:58 crates/forge-guard/src/guard.rs:100 crates/forge-packs/src/wire/policy.rs:32 crates/forge-packs/src/model/items.rs:775
+KeyAtom crates/forge-packs/src/wire/condition.rs:115 crates/forge-packs/src/model/condition.rs:200
+Keys crates/forge-packs/src/wire/rule.rs:116 crates/forge-packs/src/model/keys.rs:15
+Kind crates/forge-packs/src/wire/mod.rs:116 crates/forge-packs/src/model/code.rs:52 crates/forge-packs/src/model/guard.rs:287
+Language crates/forge-ecosystems/src/type_server.rs:20 crates/forge-packs/src/wire/ecosystem.rs:139 crates/forge-packs/src/model/ecosystem.rs:195 crates/forge-services/src/types/config.rs:40
+Library crates/forge-packs/src/wire/ecosystem.rs:122 crates/forge-packs/src/model/ecosystem.rs:171
+Lock crates/forge-packs/src/wire/ecosystem.rs:90 crates/forge-packs/src/model/ecosystem.rs:139 crates/forge-packs/src/model/data.rs:22
+Migration crates/forge-packs/src/wire/pack.rs:34 crates/forge-packs/src/model/items.rs:104
+Need crates/forge-packs/src/wire/tool.rs:67 crates/forge-packs/src/wire/rule.rs:84 crates/forge-packs/src/model/support.rs:372 crates/forge-packs/src/model/items.rs:220
+Needs crates/forge-packs/src/wire/setup.rs:29 crates/forge-packs/src/model/items.rs:1163
+Norm crates/forge-packs/src/wire/pack.rs:55 crates/forge-packs/src/model/items.rs:37
+OneOrMany crates/forge-packs/src/wire/mod.rs:38 crates/forge-sdk/src/types.rs:20
+Operation crates/forge-packs/src/wire/setup.rs:84 crates/forge-packs/src/model/support.rs:172
+Preferred crates/forge-packs/src/wire/tool.rs:57 crates/forge-packs/src/model/support.rs:289
+Publish crates/forge-packs/src/wire/ecosystem.rs:130 crates/forge-packs/src/model/ecosystem.rs:182
+Reader crates/forge-apply/src/record.rs:242 crates/forge-core/src/ini.rs:109 crates/forge-extensions/src/typescript/prisma_drops.rs:50 crates/forge-packs/src/wire/mod.rs:220 crates/forge-packs/src/model/tool_reader.rs:531
+Rename crates/forge-packs/src/wire/tool.rs:189 crates/forge-packs/src/model/support.rs:350
+RoleChange crates/forge-packs/src/wire/project.rs:43 crates/forge-packs/src/model/project.rs:46
+RuleTests crates/forge-packs/src/wire/rule.rs:271 crates/forge-packs/src/model/items.rs:623
+Run crates/forge-extensions/src/supply_chain/new_deps/mod.rs:87 crates/forge-packs/src/wire/rule.rs:187 crates/forge-packs/src/model/condition.rs:45 crates/forge-tests/src/run.rs:187
+SandboxEntry crates/forge-packs/src/wire/policy.rs:44 crates/forge-packs/src/model/items.rs:808
+Scope crates/forge-app/src/check.rs:32 crates/forge-app/src/hook/scope.rs:59 crates/forge-guard/src/line/walk.rs:88 crates/forge-packs/src/wire/catalogue.rs:30 crates/forge-packs/src/wire/rule.rs:47 crates/forge-packs/src/model/items.rs:156
+SetupFile crates/forge-extensions/src/typescript/test_runners/mod.rs:94 crates/forge-packs/src/wire/setup.rs:13
+Signal crates/forge-packs/src/wire/ecosystem.rs:57 crates/forge-packs/src/model/ecosystem.rs:90 crates/forge-tests/src/process.rs:19
+Substitute crates/forge-packs/src/wire/tool.rs:123 crates/forge-packs/src/model/support.rs:147
+TestDep crates/forge-packs/src/wire/rule.rs:308 crates/forge-packs/src/model/items.rs:612
+ToolOff crates/forge-packs/src/wire/pack.rs:85 crates/forge-packs/src/model/items.rs:48
+Usage crates/forge-packs/src/wire/tool.rs:166 crates/forge-packs/src/model/support.rs:334
+Versions crates/forge-packs/src/wire/tool.rs:131 crates/forge-packs/src/model/support.rs:323

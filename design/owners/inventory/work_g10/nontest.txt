@@ -1,0 +1,378 @@
+t18|forge-cli/tests/refusals.rs:17|None|copy|registry of the code compiled into this Forge|crates/forge-cli/src/code.rs:7||re-composes registry() line for line; a registration added to code.rs is not followed here
+t18|forge-cli/tests/refusals.rs:28|None|copy|in-memory .forge/ of a load|crates/forge-tests/src/project.rs,crates/forge-tests/src/state.rs:119||second Project-like type with the same refusal assertion API, in memory
+t18|forge-cli/tests/refusals.rs:33|Load::new|local|in-memory project files of a load|||constructor of the in-memory .forge/ the refusal tests load
+t18|forge-cli/tests/refusals.rs:38|Load::pack|copy|project pack files below .forge/packs|crates/forge-tests/src/project.rs:242,crates/forge-tests/src/pack.rs:138||re-derives Project::pack / Pack::write_into in memory: prefixes packs/ to Pack::files()
+t18|forge-cli/tests/refusals.rs:45|Load::items|copy|project item files of a pack layout below .forge|crates/forge-tests/src/project.rs:254,crates/forge-tests/src/pack.rs:148||re-derives Pack::write_items by skip(1) and path[1..]; differs: includes child packs' files, write_items writes only self.files
+t18|forge-cli/tests/refusals.rs:52|Load::rule|copy|project rule file .forge/rules/<rel>.yaml|crates/forge-tests/src/project.rs:260||same body as Project::rule
+t18|forge-cli/tests/refusals.rs:57|Load::issues|copy|load issues of the packs as forge pack validate --json prints them|crates/forge-app/src/pack/mod.rs:46,crates/forge-app/src/pack/mod.rs:41,crates/forge-cli/tests/refusals.rs:17|DUP,DOC|re-does validate: Catalog::load + Error filter + issue json; differs: BundledChecks::Trusted (validate: Full), drops severity, failed = Err not any(Error)
+t18|forge-cli/tests/refusals.rs:78|Load::load_errors|copy|load errors of a refused load|crates/forge-tests/src/state.rs:119|DUP|harness load_errors asserts exit 1 of pack validate; this asserts Err && non-empty
+t18|forge-cli/tests/refusals.rs:86|Load::assert_loads|copy|assertion that the packs load|crates/forge-tests/src/state.rs:165|DUP|same contract as Project::assert_loads, in memory
+t18|forge-cli/tests/refusals.rs:94|Load::assert_refused|copy|assertion of a load issue in a file saying a message|crates/forge-tests/src/state.rs:127|DUP|body verbatim the harness Project::assert_refused
+t18|forge-cli/tests/refusals.rs:107|Load::assert_refused_at|copy|assertion of a load issue at a file and JSON pointer|crates/forge-tests/src/state.rs:140|DUP|body verbatim the harness Project::assert_refused_at
+t18|forge-cli/tests/refusals.rs:121|Load::assert_refused_saying|copy|assertion of a load issue whose message contains a text|crates/forge-tests/src/state.rs:154|DUP|body verbatim the harness Project::assert_refused_saying
+t18|forge-cli/tests/refusals.rs:224|nonroot_rule|copy|rule calling the bundled docker-nonroot check|crates/forge-tests/tests/forge/s02_packs/items.rs:223|DUP|verbatim copy
+t18|forge-cli/tests/refusals.rs:234|replacing|copy|marker rule replacing ids|crates/forge-tests/tests/forge/s02_packs/items.rs:8|DUP|verbatim copy
+t18|forge-cli/tests/refusals.rs:599|role|copy|role document over a default description|crates/forge-tests/tests/forge/s03_conditions/roles.rs:25|DUP|verbatim copy; doc says "A role `name`" but takes no name
+t18|forge-cli/tests/refusals.rs:673|decider_policy|copy|policy with one decider guard|crates/forge-tests/tests/forge/s04_rules/policies.rs:35,crates/forge-guard/tests/guard.rs:184|DUP|verbatim copy of policies.rs; guard.rs decider is the same without tests
+t18|forge-cli/tests/refusals.rs:712|drop_field|copy|rule document without a field|crates/forge-cli/tests/refusals.rs:914,crates/forge-cli/tests/refusals.rs:968|DUP|three identical copies in one file (one per module)
+t18|forge-cli/tests/refusals.rs:795|files_rule|copy|rule with one files enforcement and a head/files match case|crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:9|DUP|verbatim copy; same name as s08_runs.rs:63 files_rule (other concept)
+t18|forge-cli/tests/refusals.rs:804|push_enforce|copy|enforcement entry appended to a rule|crates/forge-cli/tests/refusals.rs:996,crates/forge-cli/tests/refusals.rs:1105|DUP|three identical copies in one file
+t18|forge-cli/tests/refusals.rs:812|rule_with|copy|rule with one enforcement and a src/a.txt match case|crates/forge-tests/tests/forge/s04_rules/rules.rs:18|DUP|verbatim copy
+t18|forge-cli/tests/refusals.rs:911|None|copy|shell fix replacing MARK by done|crates/forge-tests/tests/forge/s04_rules/rules/fix_tests.rs:20||verbatim copy
+t18|forge-cli/tests/refusals.rs:914|drop_field|copy|rule document without a field|crates/forge-cli/tests/refusals.rs:712,crates/forge-cli/tests/refusals.rs:968|DUP|three identical copies in one file (one per module)
+t18|forge-cli/tests/refusals.rs:968|drop_field|copy|rule document without a field|crates/forge-cli/tests/refusals.rs:712,crates/forge-cli/tests/refusals.rs:914|DUP|three identical copies in one file (one per module)
+t18|forge-cli/tests/refusals.rs:975|grep_entry_rule|copy|grep rule over .txt files with a grep entry|crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:20|DUP|verbatim copy
+t18|forge-cli/tests/refusals.rs:985|print_rule|copy|ast-grep print rule with extra entry fields|crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:9|DUP|verbatim copy
+t18|forge-cli/tests/refusals.rs:996|push_enforce|copy|enforcement entry appended to a rule|crates/forge-cli/tests/refusals.rs:804,crates/forge-cli/tests/refusals.rs:1105|DUP|three identical copies in one file
+t18|forge-cli/tests/refusals.rs:1105|push_enforce|copy|enforcement entry appended to a rule|crates/forge-cli/tests/refusals.rs:804,crates/forge-cli/tests/refusals.rs:996|DUP|three identical copies in one file
+t18|forge-cli/tests/refusals.rs:1112|ruff_rule|copy|ruff S307 rule with a tool entry|crates/forge-tests/tests/forge/s04_rules/rules/tool_keys.rs:9|DUP,NAME|verbatim copy; same name as refusals.rs:1183 ruff_rule which builds another rule
+t18|forge-cli/tests/refusals.rs:1183|ruff_rule|copy|ruff rule switching codes on python files|crates/forge-tests/tests/forge/s06_tools/support.rs:17|DUP,NAME|verbatim copy of support.rs ruff_rule; same name as refusals.rs:1112
+t18|forge-cli/tests/refusals.rs:1301|None|copy|gg lint template grepping TODO|crates/forge-tests/tests/forge/s06_tools/versions.rs:22||verbatim copy
+t18|forge-cli/tests/refusals.rs:1304|ranged|copy|gg tool with version ranges|crates/forge-tests/tests/forge/s06_tools/versions.rs:16|DUP|verbatim copy (with its TODO const, versions.rs:22)
+t18|forge-core/tests/core.rs:15|keys|local|key segments of a dotted key path|crates/forge-packs/src/model/support.rs:545,crates/forge-capabilities/src/triggers.rs:48||split on every dot, no quoting; test input only
+t18|forge-core/tests/core.rs:72|doc|local|key-path test document|||
+t18|forge-core/tests/core.rs:255|range_holds|delegate|whether a version range holds a version (prerelease excluded)|crates/forge-core/src/version.rs:109||
+t18|forge-core/tests/core.rs:281|None|local|JSONC settings test document|||
+t18|forge-core/tests/core.rs:425|json_value|local|proptest strategy of JSON values|||
+t18|forge-core/tests/core.rs:442|None|local|INI test document|||
+t18|forge-guard/tests/guard.rs:23|None|local|repository root of the guard tests|||
+t18|forge-guard/tests/guard.rs:24|None|local|home of the guard tests|||
+t18|forge-guard/tests/guard.rs:26|None|copy|deny deploy reason|crates/forge-tests/tests/forge/s04_rules/policies.rs:28||same text as deploy_guard
+t18|forge-guard/tests/guard.rs:27|None|local|ephemeral-exec ask reason|||
+t18|forge-guard/tests/guard.rs:30|None|copy|inventory with no compiled pack code|crates/forge-model/tests/conditions.rs:18,crates/forge-sdk/src/registry.rs:301||two NoCode stubs; builtins differ
+t18|forge-guard/tests/guard.rs:33|NoCode::code|copy|inventory of compiled pack code for an in-memory load (code)|crates/forge-model/tests/conditions.rs:21,crates/forge-sdk/src/registry.rs:301|DUP|test stub of Inventory; conditions.rs has the same NoCode
+t18|forge-guard/tests/guard.rs:37|NoCode::builtins|copy|inventory of compiled pack code for an in-memory load (builtins)|crates/forge-model/tests/conditions.rs:25,crates/forge-sdk/src/registry.rs:301|DUP|test stub of Inventory; conditions.rs has the same NoCode (builtins differ: guard returns forge_guard::builtins, conditions none)
+t18|forge-guard/tests/guard.rs:41|NoCode::grammars|copy|inventory of compiled pack code for an in-memory load (grammars)|crates/forge-model/tests/conditions.rs:29,crates/forge-sdk/src/registry.rs:301|DUP|test stub of Inventory; conditions.rs has the same NoCode
+t18|forge-guard/tests/guard.rs:45|NoCode::data_schema|copy|inventory of compiled pack code for an in-memory load (data_schema)|crates/forge-model/tests/conditions.rs:33,crates/forge-sdk/src/registry.rs:301|DUP|test stub of Inventory; conditions.rs has the same NoCode
+t18|forge-guard/tests/guard.rs:49|NoCode::check_ast_grep|copy|inventory of compiled pack code for an in-memory load (check_ast_grep)|crates/forge-model/tests/conditions.rs:37,crates/forge-sdk/src/registry.rs:301|DUP|test stub of Inventory; conditions.rs has the same NoCode
+t18|forge-guard/tests/guard.rs:63|World::with_files|local|in-memory surroundings holding files below the root|||
+t18|forge-guard/tests/guard.rs:96|None|local|in-memory test pack of policies and command models|||
+t18|forge-guard/tests/guard.rs:103|Acme::policy|local|policy of the in-memory acme pack|||
+t18|forge-guard/tests/guard.rs:108|Acme::command|local|command model of the in-memory acme pack|||
+t18|forge-guard/tests/guard.rs:113|Acme::ecosystem|local|ecosystem of the in-memory acme pack|||
+t18|forge-guard/tests/guard.rs:120|Acme::guard|copy|guard of an in-memory project pack over the bundled command models|crates/forge-app/src/hook/runtime/planning.rs:237,crates/forge-model/tests/conditions.rs:66,crates/forge-cli/tests/refusals.rs:57|DUP|third in-memory catalog load in tests (refusals, conditions); FileTree::empty bundled + bundled_commands walk instead of FileTree::bundled; Permissions::All vs product Ho
+t18|forge-guard/tests/guard.rs:149|bundled_commands|copy|bundled command models|crates/forge-packs/src/source.rs:67,crates/forge-app/src/hook/runtime/planning.rs:237|DUP,DR9|second reader of packs/**/commands/*.yaml: parse_strict + serde, skipping the loader (fact refs, id rules) that FileTree::bundled+Catalog::load apply
+t18|forge-guard/tests/guard.rs:150|walk|copy|command model files below a packs directory|crates/forge-packs/build.rs:71,crates/forge-tests/src/files.rs:51|DUP|own recursive walk of packs/; bundled tree is built by forge-packs build.rs
+t18|forge-guard/tests/guard.rs:167|None|copy|bundled command models read from the repository|crates/forge-packs/src/source.rs:67||second reader of command files
+t18|forge-guard/tests/guard.rs:175|guard|copy|policy with one command guard|crates/forge-tests/tests/forge/s04_rules/policies.rs:17|DUP|policies.rs guard adds tests; this one relies on Acme::guard to add them
+t18|forge-guard/tests/guard.rs:180|deploy|copy|deny deploy prod guard|crates/forge-tests/tests/forge/s04_rules/policies.rs:26|DUP|same guard as deploy_guard, wrapped in Acme
+t18|forge-guard/tests/guard.rs:184|decider|copy|policy with one decider guard (no tests)|crates/forge-tests/tests/forge/s04_rules/policies.rs:35,crates/forge-cli/tests/refusals.rs:673|DUP|
+t18|forge-guard/tests/guard.rs:188|ephemeral|local|ask-on-ephemeral-exec pack|crates/forge-tests/tests/forge/s04_rules/policies/guards.rs:193||
+t18|forge-guard/tests/guard.rs:193|answer|delegate|guard answer on a tool call judged from the root|crates/forge-guard/src/guard.rs,crates/forge-app/src/host/mod.rs:59|NAME|host tool name of a file tool made with Debug ({tool:?}); product names it with strum Display (host/mod.rs:59)
+t18|forge-guard/tests/guard.rs:199|on_line|delegate|reason of the guard answer on a Bash line|crates/forge-guard/src/guard.rs:155||uses Guard::parse, which only tests call
+t18|forge-guard/tests/guard.rs:206|denies|local|assertion that a line is denied, with its reason|crates/forge-tests/src/session.rs:584||
+t18|forge-guard/tests/guard.rs:210|passes|local|assertion that a line has no opinion|||
+t18|forge-guard/tests/guard.rs:606|bundled_models|delegate|bundled command models, read once|crates/forge-guard/src/guard.rs:150||only caller of Guard::models
+t18|forge-guard/tests/guard.rs:607|None|delegate|bundled command models, once|crates/forge-guard/src/guard.rs:150||
+t18|forge-guard/tests/guard.rs:611|start|local|start directory and home of a parse|crates/forge-guard/src/guard.rs:156,crates/forge-app/src/hook/runtime/mod.rs:255||
+t18|forge-model/tests/conditions.rs:18|None|copy|inventory and ecosystem code with no compiled pack code|crates/forge-guard/tests/guard.rs:30||
+t18|forge-model/tests/conditions.rs:21|NoCode::code|copy|inventory of compiled pack code for an in-memory load (code)|crates/forge-guard/tests/guard.rs:33,crates/forge-sdk/src/registry.rs:301|DUP|same stub as guard.rs NoCode
+t18|forge-model/tests/conditions.rs:25|NoCode::builtins|copy|inventory of compiled pack code for an in-memory load (builtins)|crates/forge-guard/tests/guard.rs:37,crates/forge-sdk/src/registry.rs:301|DUP|same stub as guard.rs NoCode
+t18|forge-model/tests/conditions.rs:29|NoCode::grammars|copy|inventory of compiled pack code for an in-memory load (grammars)|crates/forge-guard/tests/guard.rs:41,crates/forge-sdk/src/registry.rs:301|DUP|same stub as guard.rs NoCode
+t18|forge-model/tests/conditions.rs:33|NoCode::data_schema|copy|inventory of compiled pack code for an in-memory load (data_schema)|crates/forge-guard/tests/guard.rs:45,crates/forge-sdk/src/registry.rs:301|DUP|same stub as guard.rs NoCode
+t18|forge-model/tests/conditions.rs:37|NoCode::check_ast_grep|copy|inventory of compiled pack code for an in-memory load (check_ast_grep)|crates/forge-guard/tests/guard.rs:49,crates/forge-sdk/src/registry.rs:301|DUP|same stub as guard.rs NoCode
+t18|forge-model/tests/conditions.rs:66|truth|delegate|truth of a pack condition at plan time in the root unit|crates/forge-guard/tests/guard.rs:120,crates/forge-cli/tests/refusals.rs:57|DUP|in-memory catalog load re-written a third time (Inputs+FileTree::project_from_files+NoCode)
+t18|forge-model/tests/conditions.rs:83|None|local|condition test repository|||
+t18|forge-packs/tests/schemas.rs:7|committed|copy|committed files below a directory by relative path|crates/forge-tests/src/files.rs:45|DUP,ERR|same walk as forge_tests::files::tree (text vs bytes); unreadable entries silently skipped
+t18|forge-packs/tests/schemas.rs:8|walk|copy|files below a directory by relative path (walk)|crates/forge-tests/src/files.rs:51,crates/forge-packs/build.rs:71|ERR|read_dir errors and non-UTF-8 files dropped silently
+h17|forge-tests/src/bin/forge-t.rs:22|main|glue|test run of the workspace (build the binary, clear old runs, nextest)|crates/forge-tests/src/paths.rs:59,crates/forge-tests/src/paths.rs:77|LIT,DUP|profile name "forge-test" and bin "claude-forge" written here again; paths::BUILD_PROFILE owns the profile name
+h17|forge-tests/src/files.rs:94|wait_until|delegate|bounded wait for a condition in seconds|crates/forge-tests/src/process.rs:64||seconds wrapper over process::poll
+h17|forge-tests/src/fixtures.rs:231|on_path|copy|PATH of the sandbox with an extra directory first|crates/forge-tests/src/project.rs:171,crates/forge-tests/src/pack_test.rs:164|DUP|sets PATH from scratch: a second on_path call (or an earlier p.env("PATH")) loses the first directory
+h17|forge-tests/src/fixtures.rs:343|python_shop|copy|committed applied project (Python shop)|crates/forge-tests/src/fixtures.rs:368,crates/forge-tests/src/selector.rs:209|DUP|repeats ready()'s commit init / apply / commit apply sequence with a uv lock first
+h17|forge-tests/src/fixtures.rs:384|json_at|delegate|JSON of a file below the project root|crates/forge-tests/src/fixtures.rs:390||
+h17|forge-tests/src/http.rs:40|Request::header|local|value of a request header|||
+h17|forge-tests/src/http.rs:58|Reply::ok|local|HTTP 200 reply|||
+h17|forge-tests/src/http.rs:63|Reply::status|local|HTTP reply with a status and no body|||
+h17|forge-tests/src/http.rs:113|HttpServer::paths|delegate|paths requested of a loopback server|crates/forge-tests/src/http.rs:108||
+h17|forge-tests/src/http.rs:118|write_reply|local|HTTP/1.1 reply written to a stream|||
+h17|forge-tests/src/http.rs:131|read_request|local|HTTP request read from a stream||DUP|user_agent field duplicates headers["user-agent"] (lowercased value)
+h17|forge-tests/src/npm.rs:56|run|local|command run that must succeed|crates/forge-tests/src/uv.rs:122,crates/forge-tests/src/run.rs:212|DUP|third run-and-assert helper beside Run::success and uv.rs inline asserts
+h17|forge-tests/src/pack_test.rs:30|None|copy|test keys of an item holding cases|crates/forge-tools/src/audit.rs:74,crates/forge-packs/src/model/items.rs:1033||lacks `fails`; catalogue tests are a list, not keyed
+h17|forge-tests/src/pack_test.rs:71|entries|local|entries of a JSON object|||
+h17|forge-tests/src/pack_test.rs:118|ensure_run|delegate|pack test run ensured|crates/forge-tests/src/pack_test.rs:151||
+h17|forge-tests/src/pack_test.rs:131|item_file|local|result file of an item|||
+h17|forge-tests/src/pack_test.rs:136|lock_file|local|lock of the pack test results||ERR|failure to create gives None: ensure then runs without the lock
+h17|forge-tests/src/paths.rs:25|non_empty|local|non-empty environment variable|||
+h17|forge-tests/src/paths.rs:48|profile_dir_of_exe|local|profile directory of this test executable|||
+h17|forge-tests/src/paths.rs:84|require_forge_bin|delegate|binary under test (panicking)|crates/forge-tests/src/paths.rs:70||
+h17|forge-tests/src/paths.rs:157|same_file|local|whether a file handle and a path are one file|||
+h17|forge-tests/src/paths.rs:166|same_file|dead|whether a file handle and a path are one file (non-unix)||DEAD|crate is unix-only (std::os::unix used unconditionally elsewhere)
+h17|forge-tests/src/process.rs:32|Signal::name|local|signal name|||
+h17|forge-tests/src/process.rs:59|pid_of|local|process id as a rustix Pid|||
+h17|forge-tests/src/process.rs:80|text_of|local|text of a captured buffer|||
+h17|forge-tests/src/process.rs:168|Running::exited_within|delegate|whether a running command ended within a wait|crates/forge-tests/src/process.rs:64||
+h17|forge-tests/src/process.rs:189|Running::wait_for_file|delegate|wait for a file to appear|crates/forge-tests/src/process.rs:174||
+h17|forge-tests/src/process.rs:203|Running::interrupt|dead|SIGINT sent to a running command||DEAD|no caller
+h17|forge-tests/src/process.rs:209|Running::terminate|delegate|SIGTERM sent to a running command|crates/forge-tests/src/process.rs:195|VIS|used only by Served::stop
+h17|forge-tests/src/process.rs:215|Running::finish|delegate|running command finished within the default wait|crates/forge-tests/src/process.rs:221||
+h17|forge-tests/src/process.rs:257|Running::drop|local|running command killed on drop|||
+h17|forge-tests/src/project.rs:50|Project::default|delegate|default project|crates/forge-tests/src/project.rs:57||
+h17|forge-tests/src/project.rs:149|Project::xdg_cache|local|XDG cache home of the sandbox|||
+h17|forge-tests/src/project.rs:208|Project::yaml|delegate|YAML document written|crates/forge-tests/src/project.rs:202||
+h17|forge-tests/src/project.rs:357|Project::stage_all|delegate|everything staged|crates/forge-tests/src/project.rs:338||
+h17|forge-tests/src/project.rs:370|Project::commit_staged|copy|commit of what is staged|crates/forge-tests/src/project.rs:363|DUP|same git commit argument list as commit
+h17|forge-tests/src/project.rs:384|None|local|git index restored on drop|||
+h17|forge-tests/src/project.rs:386|Restore::drop|local|index restored on drop||ERR|restore failure ignored
+h17|forge-tests/src/project.rs:405|Project::forge|delegate|claude-forge run in the project|crates/forge-tests/src/project.rs:414||
+h17|forge-tests/src/project.rs:414|Project::forge_cmd|delegate|claude-forge command of the project|crates/forge-tests/src/project.rs:420||
+h17|forge-tests/src/project.rs:420|Project::program|delegate|any program command of the project|crates/forge-tests/src/run.rs:34||
+h17|forge-tests/src/project.rs:493|link|local|link to the binary under test|||
+h17|forge-tests/src/project.rs:499|link|dead|copy of the binary under test (non-unix)||DEAD|crate is unix-only
+h17|forge-tests/src/release.rs:87|run_program|delegate|program run with extra variables in a directory|crates/forge-tests/src/run.rs:102||
+h17|forge-tests/src/release.rs:92|make_executable|local|file made executable|||
+h17|forge-tests/src/report.rs:29|assert_note_starts|delegate|assertion a note starts with a prefix|crates/forge-tests/src/report.rs:10||
+h17|forge-tests/src/run.rs:102|Forge::run|delegate|command run and waited for|crates/forge-tests/src/run.rs:150||
+h17|forge-tests/src/run.rs:109|Forge::spawn|delegate|command started in the background|crates/forge-tests/src/process.rs:125||
+h17|forge-tests/src/run.rs:116|Forge::terminal|delegate|command started under a pseudo-terminal|crates/forge-tests/src/terminal.rs:41||
+h17|forge-tests/src/run.rs:120|Forge::shown|local|command line as shown|||
+h17|forge-tests/src/run.rs:179|exit_code|dead|exit code of an ended process (non-unix)||DEAD|crate is unix-only
+h17|forge-tests/src/run.rs:199|Run::fmt|local|run shown in failures|||
+h17|forge-tests/src/run.rs:206|Run::fail|local|run assertion failure|||
+h17|forge-tests/src/run.rs:212|Run::success|delegate|assertion exit 0|crates/forge-tests/src/run.rs:218||
+h17|forge-tests/src/run.rs:296|Run::json_lines|delegate|stdout as JSON lines|crates/forge-tests/src/run.rs:419||
+h17|forge-tests/src/selector.rs:109|Selector::fmt|local|selector shown|||
+h17|forge-tests/src/selector.rs:133|Selector::script|local|selector script changed|||
+h17|forge-tests/src/session.rs:162|Session::abs|local|absolute path of a project path|||
+h17|forge-tests/src/session.rs:487|HookResponse::fmt|local|hook response shown|||
+h17|forge-tests/src/session.rs:494|HookResponse::fail|local|hook response assertion failure|||
+h17|forge-tests/src/terminal.rs:78|Terminal::running|local|whether the terminal process runs|||
+h17|forge-tests/src/terminal.rs:86|Terminal::consume|local|text consumed after the cursor|||
+h17|forge-tests/src/terminal.rs:120|Terminal::screen|copy|terminal screen contents|crates/forge-tests/src/terminal.rs:49|DUP,LIT|rows/cols restated as MIN+49 / MIN+199: must match start()'s 50x200 by hand
+h17|forge-tests/src/terminal.rs:130|Terminal::expect_screen|copy|wait for a text on the screen|crates/forge-tests/src/terminal.rs:98|DUP|
+h17|forge-tests/src/terminal.rs:174|Terminal::send_line|dead|line typed into the terminal||DEAD|only callers are answer/answer_each, themselves uncalled
+h17|forge-tests/src/terminal.rs:180|Terminal::answer|dead|question answered||DEAD|no caller
+h17|forge-tests/src/terminal.rs:187|Terminal::answer_each|dead|every question answered until the end||DEAD|no caller
+h17|forge-tests/src/terminal.rs:200|Terminal::interrupt|dead|Ctrl-C typed||DEAD|no caller
+h17|forge-tests/src/terminal.rs:221|Terminal::drop|local|terminal process killed on drop|||
+h17|forge-tests/src/terminal.rs:243|Key::bytes|local|bytes of a key|||
+h17|forge-tests/src/yaml.rs:17|Doc::from|delegate|YAML document from text (dedented)|crates/forge-tests/src/yaml.rs:36||
+h17|forge-tests/src/yaml.rs:23|Doc::from|delegate|YAML document from text (dedented)|crates/forge-tests/src/yaml.rs:36||
+h17|forge-tests/src/yaml.rs:29|Doc::from|delegate|YAML document from a JSON value|crates/forge-tests/src/yaml.rs:51||
+t18|forge-tests/tests/forge/main.rs:34|None|copy|crate layer map|ARCHITECTURE.md:56||differs from ARCHITECTURE: forge-hooks (no such crate) at 5, forge-launcher at 1 (ARCHITECTURE: none), forge-tests at 7
+t18|forge-tests/tests/forge/main.rs:53|None|copy|crates restricted to named dependencies|ARCHITECTURE.md:52||pack code and launcher rows agree with ARCHITECTURE
+t18|forge-tests/tests/forge/s02_packs/items.rs:8|replacing|copy|marker rule replacing ids|crates/forge-cli/tests/refusals.rs:234|DUP|verbatim copy
+t18|forge-tests/tests/forge/s02_packs/items.rs:15|words_rule|local|grep rule over a data table of words|||
+t18|forge-tests/tests/forge/s02_packs/items.rs:223|nonroot_rule|copy|rule calling the bundled docker-nonroot check|crates/forge-cli/tests/refusals.rs:224|DUP|verbatim copy
+t18|forge-tests/tests/forge/s02_packs/validation.rs:8|shell_marker_rule|local|shell rule flagging MARK lines|||
+t18|forge-tests/tests/forge/s03_conditions/conditions.rs:203|checked_with|local|forge check --json run with one more variable|crates/forge-tests/tests/forge/s03_conditions/facts.rs:156||facts.rs s03_32 re-writes the same call inline without the ran check
+t18|forge-tests/tests/forge/s03_conditions/ecosystem_data.rs:28|frozen_rule|local|frozen .acfg rule|||
+t18|forge-tests/tests/forge/s03_conditions/environments.rs:14|None|copy|rule id of the gg rules|crates/forge-tests/src/fixtures.rs:173||same value as fixtures::RULE
+t18|forge-tests/tests/forge/s03_conditions/environments.rs:18|acme|local|acmeeco project whose gg comes from its environment|||
+t18|forge-tests/tests/forge/s03_conditions/environments.rs:42|env_with_gg|local|environment bin holding gg|crates/forge-tests/src/gg.rs:26||
+t18|forge-tests/tests/forge/s03_conditions/facts.rs:11|active_at_root|local|whether a probe pack is active at the root|crates/forge-tests/tests/forge/s03_conditions/conditions.rs:21,crates/forge-tests/tests/forge/s03_conditions/facts.rs:104|DUP|conditions.rs s03_1 re-writes it as closure `active`
+t18|forge-tests/tests/forge/s03_conditions/files_units.rs:9|unit_probe|local|probe pack active where unit.flag is|||
+t18|forge-tests/tests/forge/s03_conditions/files_units.rs:14|probe|local|probe files of a directory|||
+t18|forge-tests/tests/forge/s03_conditions/files_units.rs:20|workspace_pack|local|workspace ecosystem pack with members and skip|crates/forge-tests/src/fixtures.rs:143,crates/forge-tests/tests/forge/s03_conditions/conditions.rs:66||conditions.rs s03_3_b writes a subset inline
+t18|forge-tests/tests/forge/s03_conditions/fixtures.rs:8|marker_when|local|marker rule with a rule-level when|crates/forge-tests/src/fixtures.rs:24||fixtures has the pack-level marked_when; this rule-level one lives in s03 only
+t18|forge-tests/tests/forge/s03_conditions/fixtures.rs:15|deps_toml|local|deps.toml text declaring requirements|||quotes with Rust Debug ({r:?}), not TOML escaping
+t18|forge-tests/tests/forge/s03_conditions/fixtures.rs:21|lock|local|lock text of [[package]] tables|||
+t18|forge-tests/tests/forge/s03_conditions/fixtures.rs:29|needs_dep|delegate|marker pack active on an acmedeps dependency range|crates/forge-tests/src/fixtures.rs:24||
+t18|forge-tests/tests/forge/s03_conditions/managers.rs:11|None|local|rule id of the ty rule|||
+t18|forge-tests/tests/forge/s03_conditions/managers.rs:12|None|local|pack id of the ty rule|||
+t18|forge-tests/tests/forge/s03_conditions/managers.rs:13|None|local|dependencies-not-installed note text|||
+t18|forge-tests/tests/forge/s03_conditions/managers.rs:15|installed_note|local|whether a run has the dependencies-not-installed note|crates/forge-tests/src/report.rs||
+t18|forge-tests/tests/forge/s03_conditions/managers.rs:37|six_app|local|project declaring six with the ty rule|||
+t18|forge-tests/tests/forge/s03_conditions/managers.rs:47|path_with|copy|PATH with a manager bin first|crates/forge-tests/src/project.rs:171|DUP|re-derives base_env's PATH; differs: drops the sandbox bin (claude-forge, forge) that base_env puts first
+t18|forge-tests/tests/forge/s03_conditions/managers.rs:152|js_environment|local|forge status run of a JavaScript project|||
+t18|forge-tests/tests/forge/s03_conditions/managers.rs:162|None|local|package.json with one dev dependency|||
+t18|forge-tests/tests/forge/s03_conditions/managers.rs:166|None|local|installed node_modules package|||
+t18|forge-tests/tests/forge/s03_conditions/roles.rs:10|in_role|delegate|grep rule over the files of a role|crates/forge-tests/src/fixtures.rs:87||
+t18|forge-tests/tests/forge/s03_conditions/roles.rs:15|in_language|local|grep rule over the files of a language|||
+t18|forge-tests/tests/forge/s03_conditions/roles.rs:25|role|copy|role document over a default description|crates/forge-cli/tests/refusals.rs:599|DUP|verbatim copy; doc says "A role `name`" but takes no name
+t18|forge-tests/tests/forge/s03_conditions/roles.rs:116|configured_role|local|role reading its patterns from acme.toml|||
+t18|forge-tests/tests/forge/s03_conditions/roles.rs:193|pack_states|local|which marker rules are in effect, as a text|crates/forge-tests/tests/forge/s03_conditions/conditions.rs:106|NAME|named pack_states, doc and body give rule entries of the rules section
+t19|forge-tests/tests/forge/s04_rules/policies.rs:17|guard|local|guard policy item of a test (one guard entry, description, tests)|crates/forge-tests/src/fixtures.rs:112||generalises fixtures::deny_policy; its tests are fixed to match 'deploy prod' whatever `command` is, so the release/prisma/git-push/shipit/curl/any guards built with it c
+t19|forge-tests/tests/forge/s04_rules/policies.rs:26|deploy_guard|local|deploy-deny guard policy of the parsing tests|crates/forge-tests/tests/forge/s04_rules/policies.rs:17||delegates to guard(); deploy text repeated in file.rs s04_88/s04_91 inline
+t19|forge-tests/tests/forge/s04_rules/policies.rs:35|decider_policy|local|decider guard policy item of a test|crates/forge-tests/tests/forge/s04_rules/policies.rs:17||tests fixed to match 'npx cowsay': false case when used with package-add (guards.rs s04_113, s04_113_b)
+t19|forge-tests/tests/forge/s04_rules/policies.rs:44|behaviour_policy|local|behaviour policy item of a test|crates/forge-tests/tests/forge/s04_rules/policies/behaviours.rs:121,crates/forge-tests/tests/forge/s04_rules/policies/behaviours.rs:158,crates/forge-tests/tests/forge/s04_rules/policies/behaviours.rs:271||its description string is re-written inline 3 times where a test needs other `tests` instead of a parameter
+t19|forge-tests/tests/forge/s04_rules/policies.rs:54|json_file|copy|parsed JSON file of the project|crates/forge-tests/src/fixtures.rs:384,crates/forge-tests/src/fixtures.rs:390||copy of fixtures::json_at; differs: an absent file is Null instead of a panic
+t19|forge-tests/tests/forge/s04_rules/policies.rs:62|here_and_other|copy|this machine's OS as policies name it|crates/forge-app/src/pipeline.rs:108||re-derives product this_os from std::env::consts::OS; differs on an OS other than linux/macos (product: Linux; test: the raw name)
+t19|forge-tests/tests/forge/s04_rules/policies.rs:68|strings|copy|strings of a JSON array|crates/forge-tests/src/fixtures.rs:402||copy of fixtures::strings_at (dotted path form); same filter_map/unwrap_or_default body
+t19|forge-tests/tests/forge/s04_rules/policies/behaviours.rs:10|behaviour_project|copy|committed applied project holding one behaviour policy|crates/forge-tests/src/fixtures.rs:368,crates/forge-tests/tests/forge/s04_rules/policies/guards.rs:13,crates/forge-tests/tests/forge/s04_rules/policies/guards.rs:22||variant of fixtures::ready (app.txt instead of README.txt, apply output not committed); third copy of this shape in the policies tests
+t19|forge-tests/tests/forge/s04_rules/policies/behaviours.rs:19|makes|local|counted call kind of `make` for a behaviour|||
+t19|forge-tests/tests/forge/s04_rules/policies/behaviours.rs:23|sandbox_policy|local|sandbox policy item of a test|||no tests field: sandbox-only policies need none (04.125)
+t19|forge-tests/tests/forge/s04_rules/policies/guards.rs:13|deploy_project|copy|committed applied project holding the deploy guard|crates/forge-tests/src/fixtures.rs:368,crates/forge-tests/tests/forge/s04_rules/policies/behaviours.rs:10||variant of fixtures::ready
+t19|forge-tests/tests/forge/s04_rules/policies/guards.rs:22|ephemeral_project|copy|committed applied project holding an ephemeral-exec ask policy|crates/forge-tests/src/fixtures.rs:368,crates/forge-tests/tests/forge/s04_rules/policies/behaviours.rs:10||variant of fixtures::ready with extra files
+t19|forge-tests/tests/forge/s04_rules/rules.rs:18|rule_with|local|rule item of a test with one enforcement and a match case|crates/forge-tests/src/gg.rs:147,crates/forge-tests/src/fixtures.rs:76||one of several rule builders (gg::shell_rule, grep_rule_in, files_rule, keys_rule, grep_entry_rule) each re-writing description/enforce/tests
+t19|forge-tests/tests/forge/s04_rules/rules.rs:27|shell_run|local|run enforcement of phase lint whose whole action is a shell command|crates/forge-tests/src/gg.rs:147||gg::shell_rule embeds the same run JSON
+t19|forge-tests/tests/forge/s04_rules/rules.rs:33|grep_files_shell|local|shell command reporting each line holding a word as located lines|||
+t19|forge-tests/tests/forge/s04_rules/rules.rs:41|base|delegate|commit of the base of a commit check|crates/forge-tests/src/project.rs:363||one-line alias of Project::commit("base")
+t19|forge-tests/tests/forge/s04_rules/rules.rs:47|notes_text|copy|texts of a run report's notes|crates/forge-tests/src/report.rs:10||copy of report::note_texts without the kind filter, joined by newlines
+t19|forge-tests/tests/forge/s04_rules/rules/file_scope.rs:198|machine_fact_pack|copy|pack declaring the machine fact acme.mode with a rule needing it|crates/forge-tests/src/fixtures.rs:30||re-declares fixtures::facts_pack's acme.mode fact and ACME_MODE signal verbatim (description differs) instead of adding facts_pack
+t19|forge-tests/tests/forge/s04_rules/rules/files_run.rs:9|files_rule|local|rule item of a test with one files enforcement and a fixture case|crates/forge-tests/tests/forge/s08_runs.rs:63,crates/forge-tests/tests/forge/s04_rules/rules.rs:18||same name as s08_runs::files_rule with another contract (run files action)
+t19|forge-tests/tests/forge/s04_rules/rules/files_run.rs:18|shell_rule|copy|rule running one shell command as its whole action|crates/forge-tests/src/gg.rs:147||same name and concept as gg::shell_rule; differs: unscoped, phase fixed to lint, match case src/a.txt instead of a.txt BROKEN
+t19|forge-tests/tests/forge/s04_rules/rules/fix_tests.rs:9|fixable|local|fixable MARK rule with a given fix|||
+t19|forge-tests/tests/forge/s04_rules/rules/patterns.rs:9|print_rule|local|ast-grep print rule of a test|||
+t19|forge-tests/tests/forge/s04_rules/rules/patterns.rs:20|grep_entry_rule|local|grep rule item over txt files with a given grep entry|crates/forge-tests/src/fixtures.rs:87||fixtures::grep_rule_at builds the same rule for a plain pattern
+t19|forge-tests/tests/forge/s04_rules/rules/patterns.rs:30|sorted_messages|copy|sorted messages of a rule's findings|crates/forge-tests/src/run.rs:385,crates/forge-tests/src/run.rs:394,crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:87,crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:125||Run::finding_paths sorts paths but finding_messages does not; this sorter is local while files_run sorts inline twice
+t19|forge-tests/tests/forge/s04_rules/rules/patterns.rs:263|records_pack|local|pack with a record syntax and a script grep rule|||
+t19|forge-tests/tests/forge/s04_rules/rules/tool_keys.rs:9|ruff_rule|copy|ruff S307 rule item of a test|crates/forge-tests/tests/forge/s06_tools/support.rs:17,crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:336||copy of s06 support::ruff_rule; differs: unscoped (support's comment says an unscoped ruff rule counts as formatter of every file, 10.13)
+t19|forge-tests/tests/forge/s04_rules/rules/tool_keys.rs:18|keys_rule|local|keys rule item of a test|||
+t19|forge-tests/tests/forge/s04_rules/rules/tool_keys.rs:27|first_enforced|local|whether a rule's first enforcement is in effect|crates/forge-tests/tests/forge/s04_rules/rules/fix_tests.rs:124||
+t18|forge-tests/tests/forge/s05_norms_capabilities_setups.rs:21|norms_files|copy|norms files a project holds|crates/forge-apply/src/desired/norms.rs:37,crates/forge-tests/tests/forge/s10_apply.rs:39|DUP,ERR|re-derives the forge-*.md naming; unreadable dir/file -> empty
+t18|forge-tests/tests/forge/s05_norms_capabilities_setups.rs:41|None|copy|norms defaults line|crates/forge-apply/src/desired/norms.rs:14,spec/05-norms-capabilities-setups.md:23||pins the spec text
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:26|alpha_pack|local|pack acme with the on-demand capability alpha|||
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:31|alpha_project|local|project holding the alpha pack|||
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:38|use_cap|copy|`claude-forge use <name>` as the agent runs it|crates/forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs:9,crates/forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:46||identical body to migrations::use_guide; catalogues::use_from adds a cwd; no harness helper
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:44|assert_not_available|local|assertion that use refuses a name with 05.59's message|crates/forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:66||catalogues s05_94 re-writes the message inline; migrations asserts its prefix
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:49|selector_config|delegate|selector configuration pointing at an endpoint|crates/forge-tests/src/selector.rs:185,crates/forge-tests/src/selector.rs:226||timeout 500 ms here vs 3000 in Selector::configure: two literals for one test timeout
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:55|apply_user|copy|apply --user with consent and key options|crates/forge-tests/src/project.rs:433,crates/forge-tests/src/selector.rs:194||re-builds Project::apply_user and Selector::consent (consent flag + key env) with options instead of extending them
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:70|capability_status|copy|status entry of a capability|crates/forge-tests/src/fixtures.rs:156,crates/forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:290||copy of fixtures::status_entry; differs: find_id (deep search) instead of report::entry
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:76|selector_notes|local|recorded notes mentioning the selector|crates/forge-tests/src/state.rs:190||filters by text contains "selector" rather than kind; consumes notes via take_notes
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:81|unreachable_selector|local|applied project consenting to an unreachable selector with a key|crates/forge-tests/src/selector.rs:209||parallel to Selector::project with an unreachable endpoint
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:15|shared|local|catalogue item of shared.py functions with a reach|||
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:26|defs|local|python source defining functions returning 1|||
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:32|billing|local|project with helper files at several depths|||
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:46|use_from|copy|`claude-forge use <args>` from a directory as the agent runs it|crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:38,crates/forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs:9||adds cwd to the same command
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:52|listed|local|entry lines a catalogue's use prints from a directory|||
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:185|session_billing|delegate|applied session-ready project with the shared catalogue|crates/forge-tests/src/fixtures.rs:368||
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:195|end_turn|local|end of a turn (Stop and the continuing Stop)|crates/forge-tests/src/session.rs:210,crates/forge-tests/src/session.rs:215||
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:201|given_for|local|text 05.101 gives for an edit adding names|crates/forge-app/src/catalogue.rs:137||test-side expectation of product given_text
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs:9|use_guide|copy|`claude-forge use <name>` as the agent runs it|crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:38||identical body to capabilities::use_cap
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs:13|package_json|local|package.json text with devDependencies|||
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs:18|tool|local|gg tool with an npm package|crates/forge-tests/src/gg.rs:53||
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/norms.rs:11|is_unit_set_file|copy|shape of a unit-set norms file name|crates/forge-apply/src/desired/norms.rs:47,crates/forge-apply/src/desired/norms.rs:101||re-states product Written::texts_of's is_file_of (stem + 8 hex digits, SET_HASH) as a test oracle
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/norms.rs:18|two_units|local|project with units svc and web holding a pack|||
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/norms.rs:27|packaging_role|local|pack with a packaging role over root manifests|||
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/norms.rs:36|contexts|copy|added context of a write's PostToolUse and PostToolBatch|crates/forge-tests/src/session.rs:437||copy of session::contexts over a Cycle's post+batch (could be a Cycle method)
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:24|bread|local|inject capability bread of the selection tests|||
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:29|orbit|local|on-demand capability orbit of the selection tests|||
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:35|kitchen|local|pack acme with bread and orbit|||
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:44|kitchen_selector|local|loopback selector scripted for bread and Jupiter|||
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:51|started|local|started session (SessionStart startup)|crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:132,crates/forge-tests/tests/forge/s05_norms_capabilities_setups/norms.rs:210||11 other s05 tests write `p.session(); s.session_start("startup")` inline
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:58|decided|delegate|capability-log decisions of one session|crates/forge-tests/src/selector.rs:242||
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:64|decision_of|local|last decision of a capability|||
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:73|value|local|value of a decision's statement|||
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:78|post|delegate|added context of a dispatched PostToolUse|crates/forge-tests/src/session.rs:437,crates/forge-tests/src/session.rs:372||
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:87|recorded|delegate|applied project consenting to a recording loopback selector|crates/forge-tests/src/selector.rs:209||
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:98|user_text|local|transcript record of a user text|||only transcript record builders of the suite; Claude Code's transcript shape known here and in forge-app host
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:102|assistant_text|local|transcript record of an assistant text|||
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:107|tool_use|local|transcript record of a tool use|||
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:112|tool_result|local|transcript record of a tool result|||
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:16|ignore_pack|local|pack acme with the ignore-build setup|||
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:21|ignore_project|local|committed project holding the ignore pack|||
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:29|setups_json|copy|setups section of status as text|crates/forge-tests/src/report.rs:50,crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:722,crates/forge-tests/tests/forge/s06_tools/versions.rs:344||report::section_has does the contains check; s05_67_e and s06 versions.rs re-write status_json()["setups"].to_string() inline
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:34|uv_project|local|committed uv-managed Python project with uv on PATH|crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:705||s05_67_e re-writes the same [tool.uv] pyproject inline
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:49|uv_exe|copy|executable of Forge's uv pin|crates/forge-tests/src/uv.rs:28||second way to get the uv pin: installs it through a throwaway forge check; uv::pinned_uv reads Forge's copy else downloads, and ignores the read-only tool cache installed
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:58|ruff_project|local|committed Python project configuring and declaring ruff|crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:520||s05_87_b re-writes the same pyproject inline
+t19|forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:412|add_ruff_project|local|Python project whose setup adds ruff then sets a key|||
+t20|forge-tests/tests/forge/s06_tools/audit.rs:8|eval_rule|local|ruff S307 rule with given tests|crates/forge-tests/tests/forge/s06_tools/support.rs:17||merge over ruff_rule; overrides its tests
+t20|forge-tests/tests/forge/s06_tools/audit.rs:13|audited|copy|python project audited by a ruff rule|crates/forge-tests/tests/forge/s06_tools/invocation.rs:125,crates/forge-tests/tests/forge/s06_tools/config.rs:8,crates/forge-tests/tests/forge/s06_tools/config.rs:246|DEAD|same shape as invocation ruff_project / config python_with+ruff.toml line-length=100; `if !ruff_toml.is_empty()` branch never taken (all 7 callers pass text)
+t20|forge-tests/tests/forge/s06_tools/audit.rs:24|audits_after_apply|delegate|status json after apply|crates/forge-tests/src/project.rs:463|DOC,NAME|doc says 'the audits section, as text' but returns the whole status Value
+t20|forge-tests/tests/forge/s06_tools/audit.rs:31|eval_audit_is|local|audit entry of a rule has status and why|crates/forge-tests/src/report.rs:62||finds audits[] entry by rule id; report::entry finds by `id` only
+t20|forge-tests/tests/forge/s06_tools/audit.rs:40|matching|local|match/no_match cases of eval|||
+t20|forge-tests/tests/forge/s06_tools/config.rs:8|python_with|local|python project with a pack|crates/forge-tests/tests/forge/s06_tools/audit.rs:13,crates/forge-tests/tests/forge/s06_tools/invocation.rs:125||app.py x=1; similar to audited/ruff_project
+t20|forge-tests/tests/forge/s06_tools/config.rs:17|ty_rule_project|copy|project with ty unresolved-reference rule|crates/forge-tests/tests/forge/s06_tools/config.rs:138,crates/forge-tests/tests/forge/s06_tools/config.rs:181,crates/forge-tests/tests/forge/s06_tools/config.rs:296|DUP|ty unresolved-reference rule JSON re-written 3 more times in config.rs
+t20|forge-tests/tests/forge/s06_tools/config.rs:29|None|local|ty owned key line Forge writes|crates/forge-tests/tests/forge/s06_tools/config.rs:194||s06_64 re-types the same line instead of OWNED
+t20|forge-tests/tests/forge/s06_tools/config.rs:30|None|copy|minimal pyproject of a python unit|crates/forge-tests/tests/forge/s06_tools/config.rs:61,crates/forge-tests/tests/forge/s06_tools/servers.rs:30,crates/forge-tests/tests/forge/s06_tools/provisioning.rs:25,crates/forge-tests/tests/forge/s06_tools/servers.rs:303,crates/forge-tests/tests/forge/s06_tools/servers.rs:396||the minimal pyproject literal is re-typed 31 times across tests and src with names a/app/x; no harness const
+t20|forge-tests/tests/forge/s06_tools/config.rs:246|personal_ruff|local|python project with t/eval decided personal and taken|crates/forge-tests/tests/forge/s09_session/start.rs:78||
+t20|forge-tests/tests/forge/s06_tools/config.rs:319|configured_gg|local|gg configured with gg.toml layering and audit|crates/forge-tests/src/gg.rs:53|DUP|23 lines; audit report pattern copies gg read.lint pattern
+t20|forge-tests/tests/forge/s06_tools/invocation.rs:125|ruff_project|local|python project replacing ruff in pack u with codes on|crates/forge-tests/tests/forge/s06_tools/audit.rs:13,crates/forge-tests/tests/forge/s06_tools/servers.rs:389|NAME|same name as servers.rs ruff_project (other concept); same shape as audit audited()
+t20|forge-tests/tests/forge/s06_tools/invocation.rs:279|bundled_dated_codes|copy|dated codes of a bundled tool|crates/forge-packs/src/load/support/tool.rs:277|DUP|re-reads tool wire `codes` shape: every key but list/renames is a code; a new key in codes would be taken as a code
+t20|forge-tests/tests/forge/s06_tools/invocation.rs:296|npm_project_with_dated_codes|local|npm project with a tool's dated codes applied|||25 lines
+t20|forge-tests/tests/forge/s06_tools/provisioning.rs:12|pin_dir|copy|pin directory of a tool version in the cache|crates/forge-core/src/world/home.rs:78,crates/forge-tests/src/fixtures.rs:220|DUP|re-derives <cache>/tools/<tool>/<version>; also inline in s06_84/88/96/97 and fixtures installed_pin
+t20|forge-tests/tests/forge/s06_tools/provisioning.rs:17|dead_mirror|local|release mirror refusing every connection||LIT|bare 127.0.0.1:9
+t20|forge-tests/tests/forge/s06_tools/provisioning.rs:22|ty_project|copy|python project type-checked with ty|crates/forge-tests/tests/forge/s06_tools/servers.rs:300,crates/forge-tests/tests/forge/s08_runs/steps.rs:677,crates/forge-tests/src/uv.rs:88|DUP|= servers served_project / s08_45 inline / uv six_project (ty_rule + pyproject app 0)
+t20|forge-tests/tests/forge/s06_tools/provisioning.rs:31|ty_declared_project|local|ty project declaring ty as dev dependency|||
+t20|forge-tests/tests/forge/s06_tools/provisioning.rs:41|hadolint_project|local|project linting Dockerfiles with hadolint|||
+t20|forge-tests/tests/forge/s06_tools/provisioning.rs:352|launched|copy|whether env file puts a tool's launchers on PATH|crates/forge-tests/tests/forge/s09_session/start.rs:64,crates/forge-core/src/world/home.rs:206|DUP|s09_26 re-checks the same PATH lines inline; re-derives <cache>/launch/<tool>
+t20|forge-tests/tests/forge/s06_tools/provisioning.rs:418|editable_project|copy|editable setuptools project mapping mylib to code/|crates/forge-tests/tests/forge/s06_tools/resolution.rs:441,crates/forge-tests/src/uv.rs:88|DUP|same six_project+setuptools pyproject+code/__init__+app.py+uv sync as s06_151_c inline
+t20|forge-tests/tests/forge/s06_tools/reading.rs:8|reader|delegate|out reader with extra fields|crates/forge-tests/src/gg.rs:108||merge over gg::out_reader
+t20|forge-tests/tests/forge/s06_tools/reading.rs:244|unread_project|copy|gg project with unread out and diagnostics|crates/forge-tests/tests/forge/s06_tools/support.rs:93,crates/forge-tests/tests/forge/s06_tools/resolution.rs:8,crates/forge-tests/tests/forge/s06_tools/versions.rs:8|DUP,DR4|another 'gg tool + t/no-todo out' project builder; `diagnostics.is_null()` sentinel = Option for meaning
+t20|forge-tests/tests/forge/s06_tools/resolution.rs:8|with_tool|copy|project with a gg tool and t/no-todo lint rule|crates/forge-tests/src/gg.rs:172,crates/forge-tests/tests/forge/s06_tools/versions.rs:8,crates/forge-tests/tests/forge/s06_tools/support.rs:93,crates/forge-tests/tests/forge/s06_tools/reading.rs:244|DUP|one of 5+ builders of the same project (versions with, support out_project, reading unread_project, harness gg_project) plus ~15 inline copies
+t20|forge-tests/tests/forge/s06_tools/resolution.rs:16|project_only|local|gg sourced from the project only||DEAD,DR4|non-null `options` branch never used (3 callers pass null); null as Option-for-meaning
+t20|forge-tests/tests/forge/s06_tools/resolution.rs:23|venv_with_gg|local|venv holding a copy of git as gg|||
+t20|forge-tests/tests/forge/s06_tools/resolution.rs:29|venv_with_app|copy|venv with the project installed editable|crates/forge-tests/tests/forge/s09_session/start.rs:206,crates/forge-tests/tests/forge/s06_tools/invocation.rs:226|DUP|venv+pip re-written inline in s06_20_b/c, s06_17_c, s06_151_d/e, invocation s06_52_d/g, s09 make_venv
+t20|forge-tests/tests/forge/s06_tools/resolution.rs:90|declared_gg|local|gg from the project only where declared, then rest|||
+t20|forge-tests/tests/forge/s06_tools/resolution.rs:99|None|local|pyproject declaring gg|||
+t20|forge-tests/tests/forge/s06_tools/resolution.rs:242|gg2|copy|gg variant linting FIXME|crates/forge-tests/tests/forge/s06_tools/versions.rs:23|DUP|FIXME template = versions.rs FIXME const
+t20|forge-tests/tests/forge/s06_tools/resolution.rs:362|launched|local|project whose ecosystem manager launches the project's gg|crates/forge-tests/tests/forge/s06_tools/provisioning.rs:352|NAME|same name as provisioning launched (other concept); 23 lines
+t20|forge-tests/tests/forge/s06_tools/resolution.rs:399|with_patterns|local|gg with provided patterns from a lister tool|||
+t20|forge-tests/tests/forge/s06_tools/servers.rs:13|typed_project|local|python project asking the type service (no-str-upper)|crates/forge-tests/tests/forge/s06_tools/servers.rs:641|DUP|rule JSON re-typed inline in s06_124_d
+t20|forge-tests/tests/forge/s06_tools/servers.rs:107|socket_with_cache|local|type socket with XDG cache at a given dir|||
+t20|forge-tests/tests/forge/s06_tools/servers.rs:138|type_sockets|copy|repository's type service sockets|crates/forge-tests/src/state.rs:83,crates/forge-core/src/world/home.rs:212,crates/forge-services/src/socket.rs:22|DUP|copy of Project::types_socket returning all; tmp filter is looser (`forge-*.sock`) than its regex `^forge-[0-9a-f]{16}\.sock$`
+t20|forge-tests/tests/forge/s06_tools/servers.rs:152|running_servers|local|servers the type service runs (ping)|crates/forge-tests/tests/forge/s06_tools/servers.rs:579|DUP|parsing re-typed inline in s06_133_a
+t20|forge-tests/tests/forge/s06_tools/servers.rs:158|workspace_project|local|uv workspace of root and two members asking type service|||
+t20|forge-tests/tests/forge/s06_tools/servers.rs:300|served_project|copy|project running ty typecheck (served) over files|crates/forge-tests/tests/forge/s06_tools/provisioning.rs:22,crates/forge-tests/tests/forge/s08_runs/steps.rs:677,crates/forge-tests/src/uv.rs:88|DUP|= provisioning ty_project / s08_45 inline / uv six_project shape
+t20|forge-tests/tests/forge/s06_tools/servers.rs:376|ruff_lint_rule|local|rule running ruff lint whole and files|crates/forge-tests/tests/forge/s06_tools/servers.rs:435,crates/forge-tests/tests/forge/s06_tools/servers.rs:451|DUP|ruff lint rule JSON re-typed twice in s06_155_e / s06_51_a
+t20|forge-tests/tests/forge/s06_tools/servers.rs:389|ruff_project|local|applied python project linting with ruff via its server|crates/forge-tests/tests/forge/s06_tools/invocation.rs:125|NAME|same name as invocation ruff_project (other concept)
+t20|forge-tests/tests/forge/s06_tools/servers.rs:786|None|local|head of files that cannot see forgelib_a|||fn-local const
+t20|forge-tests/tests/forge/s06_tools/servers.rs:787|None|local|head of files that see forgelib_a|||fn-local const
+t20|forge-tests/tests/forge/s06_tools/support.rs:17|ruff_rule|owner|rule switching on ruff codes in python files|||chapter-06 owner of the ruff tool-enforcement rule; s09/s10 tests write ruff.toml + python_shop instead
+t20|forge-tests/tests/forge/s06_tools/support.rs:28|bundled_without_provision|owner|bundled tool without its bundled-only sections|crates/forge-packs/src/load/support/tool.rs:277||test-side list of bundled-only keys (provision, serve, operations.*.served): drifts if the loader refuses another key in project packs
+t20|forge-tests/tests/forge/s06_tools/support.rs:42|ruff_s307_too_new|local|ruff replacement whose S307 is too new|||
+t20|forge-tests/tests/forge/s06_tools/support.rs:49|None|local|id of the bundled actionlint tool|||literal "actionlint" still typed beside it in support.rs:80 and provisioning.rs (pin_dir calls)
+t20|forge-tests/tests/forge/s06_tools/support.rs:51|None|local|id of the bundled ruff tool|||
+t20|forge-tests/tests/forge/s06_tools/support.rs:54|actionlint_rule|local|actionlint rule over workflows|||
+t20|forge-tests/tests/forge/s06_tools/support.rs:67|None|local|workflow actionlint reports|||
+t20|forge-tests/tests/forge/s06_tools/support.rs:71|actionlint_project|owner|project linting its bad workflow with actionlint|||
+t20|forge-tests/tests/forge/s06_tools/support.rs:79|actionlint_exe|delegate|installed actionlint pin executable|crates/forge-tests/src/fixtures.rs:220|LIT|passes literal "actionlint" twice beside ACTIONLINT const
+t20|forge-tests/tests/forge/s06_tools/support.rs:84|copy_exe|local|copy an executable into the repository|crates/forge-tests/tests/forge/s06_tools/provisioning.rs:459,crates/forge-tests/src/fixtures.rs:231||chmod 0o755 re-typed in s06_102_d; fixtures::on_path links instead of copying
+t20|forge-tests/tests/forge/s06_tools/support.rs:93|out_project|copy|gg out project with script and reader|crates/forge-tests/tests/forge/s06_tools/resolution.rs:8,crates/forge-tests/tests/forge/s06_tools/versions.rs:8,crates/forge-tests/tests/forge/s06_tools/reading.rs:244,crates/forge-tests/src/gg.rs:172|DUP|fixed-tool variant of the gg-project builder family
+t20|forge-tests/tests/forge/s06_tools/versions.rs:8|with|copy|project with gg tool and given rule|crates/forge-tests/tests/forge/s06_tools/resolution.rs:8,crates/forge-tests/src/gg.rs:172|DUP|= resolution with_tool with rule param and different app.txt
+t20|forge-tests/tests/forge/s06_tools/versions.rs:16|ranged|local|gg with given ranges|||
+t20|forge-tests/tests/forge/s06_tools/versions.rs:22|None|copy|gg lint template for TODO|crates/forge-tests/src/gg.rs:62||copy of gg()'s lint template; drifts if gg() changes
+t20|forge-tests/tests/forge/s06_tools/versions.rs:23|None|copy|gg lint template for FIXME|crates/forge-tests/tests/forge/s06_tools/resolution.rs:244||resolution gg2() writes the same template
+t18|forge-tests/tests/forge/s07_decisions.rs:16|tree|local|pack t with a child pack|||
+t18|forge-tests/tests/forge/s07_decisions.rs:21|project|local|project with pack t and a TODO/FIXME file|||
+t18|forge-tests/tests/forge/s07_decisions.rs:28|None|local|child rule id of the decisions pack|||
+t20|forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:318|curl_policy|local|project with a curl-denying settings policy||DEAD|`if !forge_yaml.is_empty()` never false (3 callers pass text)
+t20|forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:334|file_or_empty|copy|text of a project file, empty when absent|crates/forge-tests/src/project.rs:222,crates/forge-tests/src/project.rs:227|DUP|harness has read (panics) and exists; same unwrap_or_default reading re-typed for env_file/logs elsewhere
+t20|forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:390|notes_setup|local|pack with a setup creating NOTES.md from a template|crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:195,crates/forge-tests/tests/forge/s02_packs/items.rs:182||template-setup JSON shape re-typed in s02/s05 too
+t20|forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:65|apply_at_terminal|local|forge apply at a terminal with its tour shown|||
+t20|forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:73|finish|local|finish the apply tour with defaults|||
+t20|forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:183|accepted|local|project with says-TODO rule over two files and accept list|||
+t20|forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:201|messages|delegate|messages of t/no-todo findings|crates/forge-tests/src/run.rs:394||pure alias of Run::finding_messages(RULE)
+t20|forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:250|counted|copy|no-increase TODO project with staged change and accept list|crates/forge-tests/tests/forge/s08_runs/change.rs:241,crates/forge-tests/tests/forge/s08_runs/change.rs:357,crates/forge-tests/src/fixtures.rs:289|DUP|no-increase grep rule JSON re-typed (also change.rs twice, fixtures NO_MORE_HACKS); forge_yaml via Doc::from while accepted passes json directly
+t20|forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:311|roles_project|local|project with role drafts scoping t/no-todo|||
+t20|forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:360|settings_pack|local|pack with setting word and rule passing on hello|||Project::new+pack+app.txt+forge_yaml around it re-typed 4 times (s07_35, 36_b, 37 x2)
+t18|forge-tests/tests/forge/s08_runs.rs:25|None|copy|message of the gg grep rules|crates/forge-tests/src/gg.rs:125,crates/forge-tests/src/gg.rs:135||literal copy of gg.rs descriptions
+t18|forge-tests/tests/forge/s08_runs.rs:28|grep_project|local|project with t/no-todo and extra rules|crates/forge-tests/tests/forge/s08_runs.rs:46||
+t18|forge-tests/tests/forge/s08_runs.rs:39|grep_with_severity|local|grep rule with a severity|||
+t18|forge-tests/tests/forge/s08_runs.rs:46|one_rule|local|project with one rule t/no-todo|crates/forge-tests/tests/forge/s08_runs.rs:28||grep_project(&[]) with another rule body; two builders of the same project
+t18|forge-tests/tests/forge/s08_runs.rs:53|turn|local|session with its turn opened after apply|||
+t18|forge-tests/tests/forge/s08_runs.rs:63|files_rule|local|rule with a files action and a clean whole action|crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:9,crates/forge-cli/tests/refusals.rs:795|NAME|same name as files_run.rs/refusals.rs files_rule, another concept
+t18|forge-tests/tests/forge/s08_runs.rs:73|None|local|shell formatter rewriting files|||
+t20|forge-tests/tests/forge/s08_runs/change.rs:380|changelog_rule|local|rule pairing src changes with a CHANGELOG change since branch start|||
+t20|forge-tests/tests/forge/s08_runs/change.rs:403|branched|local|repository on a default branch then on feature|||
+t20|forge-tests/tests/forge/s08_runs/steps.rs:57|legacy_config_rule|local|scope-less rule run when legacy.cfg changes|||
+t20|forge-tests/tests/forge/s08_runs/steps.rs:190|units_project|local|three python units with gg out logging run dirs|crates/forge-tests/src/gg.rs:53,crates/forge-tests/tests/forge/s08_runs/steps.rs:265|DR4,DUP,SIZE|30 lines; `files: bool` switch; reader re-types gg read.lint (exit ok 1/found 0 + path:line regex)
+t20|forge-tests/tests/forge/s08_runs/steps.rs:222|runs_from|local|repository-relative dirs of logged runs|||re-derives repository path of an absolute path (canonicalize + strip_prefix) as the test oracle
+t21|forge-tests/tests/forge/s09_session/post_tool.rs:30|None|copy|FIXME grep rule|crates/forge-tests/src/gg.rs:133||= gg::grep_rule("FIXME") but over all files
+t21|forge-tests/tests/forge/s09_session/post_tool.rs:264|wake|copy|whether the asynchronous type check woke the agent|crates/forge-tests/src/session.rs:661|DUP|re-decides 'woke' as run.code == 2, the condition HookResponse::wakes owns; also writes the fixed type error
+t21|forge-tests/tests/forge/s09_session/start.rs:165|unchecked|copy|a pack whose n rules each run a missing tool|crates/forge-tests/tests/forge/s11_outputs_cli.rs:701|DUP,VIS|byte-identical copy of s11's unchecked(); pub(crate) though used only in start.rs
+t21|forge-tests/tests/forge/s09_session/start.rs:211|in_shell|copy|what a command line prints in the agent's shell|crates/forge-tests/src/session.rs:392|DUP|same as Session::agent_bash (sh -c '. $CLAUDE_ENV_FILE; line', from_agent, CLAUDE_ENV_FILE); differs: no CLAUDE_PROJECT_DIR, trims stdout, asserts success
+t21|forge-tests/tests/forge/s09_session/support.rs:133|walk|copy|files named reviews.json below a directory|crates/forge-tests/src/files.rs:23|DUP|recursive read_dir walk re-implements harness files_below; read/parse/write inline
+t21|forge-tests/tests/forge/s09_session/triggers.rs:9|None|copy|bread capability text|crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:11||differs from selection.rs BREAD_TEXT
+t21|forge-tests/tests/forge/s09_session/triggers.rs:19|bread|copy|the bread capability pack|crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:24|DUP|same capability as selection.rs bread(); differs: BREAD_TEXT here ends '230 C.', selection.rs's '230 C for forty minutes.'; returns Pack not Value
+t18|forge-tests/tests/forge/s10_apply.rs:24|normed|local|acme pack with a norm and the TODO rule|||
+t18|forge-tests/tests/forge/s10_apply.rs:29|fresh|local|committed project holding normed, not applied|||
+t18|forge-tests/tests/forge/s10_apply.rs:39|norms_file|copy|owned norms file apply wrote|crates/forge-apply/src/desired/norms.rs:37,crates/forge-tests/tests/forge/s05_norms_capabilities_setups.rs:21|DUP|third test-side copy of the forge-*.md norms naming
+t18|forge-tests/tests/forge/s10_apply.rs:47|unmarked|copy|text without forge block marker lines|crates/forge-apply/src/edit/block.rs:9,crates/forge-tests/tests/forge/s10_apply/tools.rs:196|DUP|matches any line containing "# forge:", not only the BEGIN/END markers
+t18|forge-tests/tests/forge/s10_apply.rs:52|None|local|pre-commit configuration text|||
+t18|forge-tests/tests/forge/s10_apply.rs:57|settings|delegate|project shared settings JSON|crates/forge-tests/src/fixtures.rs:384||
+t18|forge-tests/tests/forge/s10_apply.rs:63|key_path|copy|record key path joined by dots|crates/forge-apply/src/record.rs:318,crates/forge-apply/src/place.rs:135,crates/forge-tests/src/record.rs:14|DUP|re-parses the TOML array text by splitting on ","; a segment holding "," gives a wrong path
+t18|forge-tests/tests/forge/s10_apply.rs:70|None|local|sandbox policy text|||
+t18|forge-tests/tests/forge/s10_apply.rs:73|None|local|settings key the sandbox policy sets|||
+t18|forge-tests/tests/forge/s10_apply.rs:77|served|local|committed project with python and normed|crates/forge-tests/tests/forge/s10_apply.rs:29||re-writes fresh() plus two files instead of calling it
+t21|forge-tests/tests/forge/s10_apply/entries.rs:18|project_with|copy|a committed project holding one pack, not applied|crates/forge-tests/tests/forge/s12_distribution/roots.rs:26,crates/forge-tests/tests/forge/s10_apply.rs:29,crates/forge-tests/src/fixtures.rs:368|DUP|project_with(todo_pack()) is byte-for-byte roots::project(); ready() minus apply
+t21|forge-tests/tests/forge/s10_apply/entries.rs:221|wrapper|copy|hook wrapper command of a hook event|crates/forge-app/src/host/hooks.rs:122||expected value written as the product writes it (spec 10 Formats)
+t21|forge-tests/tests/forge/s10_apply/tools.rs:115|reviewer|copy|the reviewer definition's path|crates/forge-apply/src/desired/mod.rs:122,crates/forge-tests/tests/forge/s10_apply/apply.rs:201,crates/forge-tests/tests/forge/s10_apply/remove.rs:158|DUP|same path inlined in apply.rs and remove.rs
+t18|forge-tests/tests/forge/s11_outputs_cli.rs:15|None|local|rule skipping itself with exit 77|crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:342||
+t18|forge-tests/tests/forge/s11_outputs_cli.rs:25|None|local|forbidden .orig rule|||
+t18|forge-tests/tests/forge/s11_outputs_cli.rs:36|None|local|whole run rule failing on a broken file|||
+t18|forge-tests/tests/forge/s11_outputs_cli.rs:47|None|local|run rule off where release.cfg is absent|||
+t18|forge-tests/tests/forge/s11_outputs_cli.rs:58|pack|local|acme pack with TODO, NOTE, skip rules and shipit policy|||
+t18|forge-tests/tests/forge/s11_outputs_cli.rs:66|finding_texts|local|agent texts of a check run|crates/forge-tests/tests/forge/s04_rules/rules/tool_keys.rs:264|DUP|same mapping inline in tool_keys.rs; no harness helper
+t18|forge-tests/tests/forge/s11_outputs_cli.rs:214|None|local|injected capability text|||
+t18|forge-tests/tests/forge/s11_outputs_cli.rs:314|None|copy|report section keys in order|crates/forge-app/src/status||hand copy of the section table
+t18|forge-tests/tests/forge/s11_outputs_cli.rs:701|unchecked|copy|pack of rules running unavailable tools|crates/forge-tests/tests/forge/s09_session/start.rs:165|DUP|verbatim copy of the pub(crate) start.rs unchecked
+t18|forge-tests/tests/forge/s11_outputs_cli.rs:752|statusline|local|status line of a session|||
+t18|forge-tests/tests/forge/s12_distribution.rs:31|pinned|local|applied project pinning a forge version with its launcher stub|||
+t21|forge-tests/tests/forge/s12_distribution/install.rs:38|release|copy|a local release served over loopback|crates/forge-tests/tests/forge/s12_distribution/launcher.rs:74,crates/forge-tests/tests/forge/s12_distribution/update.rs:25|DUP|three helpers wrap HttpServer::files(release_dir(..)) in this chapter
+t21|forge-tests/tests/forge/s12_distribution/launcher.rs:74|release_server|copy|a local release served over loopback|crates/forge-tests/tests/forge/s12_distribution/install.rs:38,crates/forge-tests/tests/forge/s12_distribution/update.rs:25|DUP|
+t21|forge-tests/tests/forge/s12_distribution/roots.rs:11|apply_with|copy|apply with variables set and removed|crates/forge-tests/src/release.rs:87|DUP|env fold re-written (run_program folds envs too); s12_43 re-inlines the env_remove loop for the hook
+t21|forge-tests/tests/forge/s12_distribution/roots.rs:22|record_under|copy|whether the machine record lies under a state root|crates/forge-tests/src/state.rs:35|DUP|re-writes the <state>/<repo-id>/record.toml layout Project::machine_record owns, for another state root
+t21|forge-tests/tests/forge/s12_distribution/roots.rs:26|project|copy|a committed project holding the TODO pack|crates/forge-tests/tests/forge/s10_apply/entries.rs:18|DUP|= project_with(todo_pack())
+t21|forge-tests/tests/forge/s12_distribution/update.rs:25|release_999|copy|a release 9.9.9 whose binary is a script|crates/forge-tests/tests/forge/s12_distribution/install.rs:38,crates/forge-tests/tests/forge/s12_distribution/launcher.rs:74|DUP|
+h17|forge-tests/tests/packs/main.rs:15|main|glue|pack test cases as libtest trials|crates/forge-tests/src/pack_test.rs:49|DOC|doc says cases of "every loaded rule, policy and capability"; pack test runs rules, policies and catalogues

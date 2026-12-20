@@ -1,0 +1,1514 @@
+[
+{
+"type": "AppError",
+"variant": "StdoutClosed",
+"file": "crates/forge-app/src/exit.rs",
+"line": 45,
+"msg": "#[error(\"stdout is closed\")]"
+},
+{
+"type": "AppError",
+"variant": "NotInRepository",
+"file": "crates/forge-app/src/exit.rs",
+"line": 48,
+"msg": "#[error(\"not inside a git repository (use --user for the user-level setup)\")]"
+},
+{
+"type": "AppError",
+"variant": "NoWorkingDirectory",
+"file": "crates/forge-app/src/exit.rs",
+"line": 51,
+"msg": "#[error(\"cannot read the working directory\")]"
+},
+{
+"type": "AppError",
+"variant": "NoGit",
+"file": "crates/forge-app/src/exit.rs",
+"line": 54,
+"msg": "#[error(\"git is not installed\")]"
+},
+{
+"type": "AppError",
+"variant": "Packs",
+"file": "crates/forge-app/src/exit.rs",
+"line": 57,
+"msg": "#[error(\"{}\", lines(.0))]"
+},
+{
+"type": "AppError",
+"variant": "Config",
+"file": "crates/forge-app/src/exit.rs",
+"line": 60,
+"msg": "#[error(\"{}\", lines(.0))]"
+},
+{
+"type": "AppError",
+"variant": "UnknownIds",
+"file": "crates/forge-app/src/exit.rs",
+"line": 63,
+"msg": "#[error(\"{}\", lines(.0))]"
+},
+{
+"type": "AppError",
+"variant": "UnknownId",
+"file": "crates/forge-app/src/exit.rs",
+"line": 66,
+"msg": "#[error(\"unknown id {0}\")]"
+},
+{
+"type": "AppError",
+"variant": "Record",
+"file": "crates/forge-app/src/exit.rs",
+"line": 69,
+"msg": "#[error(\"{0}\")]"
+},
+{
+"type": "AppError",
+"variant": "Facts",
+"file": "crates/forge-app/src/exit.rs",
+"line": 72,
+"msg": "#[error(\"{0}\")]"
+},
+{
+"type": "AppError",
+"variant": "Desired",
+"file": "crates/forge-app/src/exit.rs",
+"line": 75,
+"msg": "#[error(\"{0}\")]"
+},
+{
+"type": "AppError",
+"variant": "Io",
+"file": "crates/forge-app/src/exit.rs",
+"line": 78,
+"msg": "#[error(\"{}: {source}\", path.display())]"
+},
+{
+"type": "AppError",
+"variant": "NoHome",
+"file": "crates/forge-app/src/exit.rs",
+"line": 87,
+"msg": "#[error(\"cannot find a home directory: set HOME or FORGE_HOME to an absolute path\")]"
+},
+{
+"type": "AppError",
+"variant": "RunByAgent",
+"file": "crates/forge-app/src/exit.rs",
+"line": 90,
+"msg": "#[error(\"This project's checks run by themselves after each edit and when you stop; they are not run by hand.\")]"
+},
+{
+"type": "AppError",
+"variant": "Service",
+"file": "crates/forge-app/src/exit.rs",
+"line": 93,
+"msg": "#[error(transparent)]"
+},
+{
+"type": "AppError",
+"variant": "Other",
+"file": "crates/forge-app/src/exit.rs",
+"line": 96,
+"msg": "#[error(\"{0}\")]"
+},
+{
+"type": "HookError",
+"variant": "State",
+"file": "crates/forge-app/src/hook/error.rs",
+"line": 11,
+"msg": "#[error(\"{}: {source}\", path.display())]"
+},
+{
+"type": "HookError",
+"variant": "Stored",
+"file": "crates/forge-app/src/hook/error.rs",
+"line": 19,
+"msg": "#[error(\"{}: {source}\", path.display())]"
+},
+{
+"type": "HookError",
+"variant": "Git",
+"file": "crates/forge-app/src/hook/error.rs",
+"line": 27,
+"msg": "#[error(transparent)]"
+},
+{
+"type": "HookError",
+"variant": "Proc",
+"file": "crates/forge-app/src/hook/error.rs",
+"line": 30,
+"msg": "#[error(transparent)]"
+},
+{
+"type": "HookError",
+"variant": "Packs",
+"file": "crates/forge-app/src/hook/error.rs",
+"line": 33,
+"msg": "#[error(\"the packs do not load: {0}\")]"
+},
+{
+"type": "HookError",
+"variant": "Config",
+"file": "crates/forge-app/src/hook/error.rs",
+"line": 36,
+"msg": "#[error(\"{0}\")]"
+},
+{
+"type": "HookError",
+"variant": "Facts",
+"file": "crates/forge-app/src/hook/error.rs",
+"line": 39,
+"msg": "#[error(transparent)]"
+},
+{
+"type": "HookError",
+"variant": "Guard",
+"file": "crates/forge-app/src/hook/error.rs",
+"line": 42,
+"msg": "#[error(transparent)]"
+},
+{
+"type": "HookError",
+"variant": "Check",
+"file": "crates/forge-app/src/hook/error.rs",
+"line": 45,
+"msg": "#[error(transparent)]"
+},
+{
+"type": "HookError",
+"variant": "Repository",
+"file": "crates/forge-app/src/hook/error.rs",
+"line": 48,
+"msg": "#[error(\"{}: {source}\", root.display())]"
+},
+{
+"type": "HookError",
+"variant": "SnapshotBudget",
+"file": "crates/forge-app/src/hook/error.rs",
+"line": 56,
+"msg": "#[error(\"the snapshot took longer than {0:?}\")]"
+},
+{
+"type": "HookError",
+"variant": "Plan",
+"file": "crates/forge-app/src/hook/error.rs",
+"line": 59,
+"msg": "#[error(\"{0}\")]"
+},
+{
+"type": "HookError",
+"variant": "NoPlan",
+"file": "crates/forge-app/src/hook/error.rs",
+"line": 62,
+"msg": "#[error(\"no session plan here\")]"
+},
+{
+"type": "StdoutClosed",
+"variant": null,
+"file": "crates/forge-app/src/port.rs",
+"line": 15,
+"msg": "#[error(\"stdout is closed\")]"
+},
+{
+"type": "ReadError",
+"variant": null,
+"file": "crates/forge-apply/src/actual.rs",
+"line": 12,
+"msg": "#[error(\"cannot read {}: {source}\", path.display())]"
+},
+{
+"type": "DesiredError",
+"variant": "ToolConfig",
+"file": "crates/forge-apply/src/desired/mod.rs",
+"line": 108,
+"msg": "#[error(transparent)]"
+},
+{
+"type": "DesiredError",
+"variant": "Path",
+"file": "crates/forge-apply/src/desired/mod.rs",
+"line": 111,
+"msg": "#[error(transparent)]"
+},
+{
+"type": "ToolConfigError",
+"variant": "Render",
+"file": "crates/forge-apply/src/desired/tools.rs",
+"line": 23,
+"msg": "#[error(transparent)]"
+},
+{
+"type": "ToolConfigError",
+"variant": "Path",
+"file": "crates/forge-apply/src/desired/tools.rs",
+"line": 26,
+"msg": "#[error(transparent)]"
+},
+{
+"type": "ToolConfigError",
+"variant": "NoPack",
+"file": "crates/forge-apply/src/desired/tools.rs",
+"line": 29,
+"msg": "#[error(\"{0} is a project tool; its include setup needs a pack\")]"
+},
+{
+"type": "DiffError",
+"variant": "Read",
+"file": "crates/forge-apply/src/diff/mod.rs",
+"line": 26,
+"msg": "#[error(transparent)]"
+},
+{
+"type": "DiffError",
+"variant": "Settings",
+"file": "crates/forge-apply/src/diff/mod.rs",
+"line": 29,
+"msg": "#[error(\"{file}: {source}\")]"
+},
+{
+"type": "PathError",
+"variant": "NotRelative",
+"file": "crates/forge-apply/src/place.rs",
+"line": 27,
+"msg": "#[error(\"{0:?} is not a relative path\")]"
+},
+{
+"type": "PathError",
+"variant": "Segment",
+"file": "crates/forge-apply/src/place.rs",
+"line": 30,
+"msg": "#[error(\"{0:?} has a `.`, `..` or empty segment\")]"
+},
+{
+"type": "PathError",
+"variant": "Backslash",
+"file": "crates/forge-apply/src/place.rs",
+"line": 33,
+"msg": "#[error(\"{0:?} has a backslash\")]"
+},
+{
+"type": "RecordError",
+"variant": "Unreadable",
+"file": "crates/forge-apply/src/record.rs",
+"line": 140,
+"msg": "#[error(\"{}: {message}; fix it or delete it\", path.display())]"
+},
+{
+"type": "RecordError",
+"variant": "Refused",
+"file": "crates/forge-apply/src/record.rs",
+"line": 148,
+"msg": "#[error(\"{}: refused: {}\", path.display(), problems.join(\"; \"))]"
+},
+{
+"type": "SetupFailure",
+"variant": null,
+"file": "crates/forge-apply/src/setup/mod.rs",
+"line": 94,
+"msg": "#[error(\"{title}: {failed} ({error})\")]"
+},
+{
+"type": "WriteError",
+"variant": "Stopped",
+"file": "crates/forge-apply/src/write.rs",
+"line": 37,
+"msg": "#[error(\"forge: stopped. Re-run with --force to overwrite, or move the files away.\")]"
+},
+{
+"type": "WriteError",
+"variant": "Changed",
+"file": "crates/forge-apply/src/write.rs",
+"line": 43,
+"msg": "#[error(\"{path} changed while forge was writing; run the command again\")]"
+},
+{
+"type": "WriteError",
+"variant": "Failed",
+"file": "crates/forge-apply/src/write.rs",
+"line": 51,
+"msg": "#[error(\"{}: {source}\", path.display())]"
+},
+{
+"type": "WriteError",
+"variant": "Record",
+"file": "crates/forge-apply/src/write.rs",
+"line": 62,
+"msg": "#[error(\"cannot write the record {}: {source}\", path.display())]"
+},
+{
+"type": "ConfigError",
+"variant": "Read",
+"file": "crates/forge-capabilities/src/error.rs",
+"line": 32,
+"msg": "#[error(\"cannot read {}: {source}\", path.display())]"
+},
+{
+"type": "ConfigError",
+"variant": "Yaml",
+"file": "crates/forge-capabilities/src/error.rs",
+"line": 41,
+"msg": "#[error(\"{origin}: {source}\")]"
+},
+{
+"type": "ConfigError",
+"variant": "Shape",
+"file": "crates/forge-capabilities/src/error.rs",
+"line": 50,
+"msg": "#[error(\"{origin}: {message}\")]"
+},
+{
+"type": "StoreError",
+"variant": "Read",
+"file": "crates/forge-capabilities/src/error.rs",
+"line": 77,
+"msg": "#[error(\"cannot read {}: {source}\", path.display())]"
+},
+{
+"type": "StoreError",
+"variant": "Write",
+"file": "crates/forge-capabilities/src/error.rs",
+"line": 86,
+"msg": "#[error(\"cannot write {}: {source}\", path.display())]"
+},
+{
+"type": "SelectorError",
+"variant": "TimedOut",
+"file": "crates/forge-capabilities/src/error.rs",
+"line": 100,
+"msg": "#[error(\"the capability selector gave no answer within {} ms\", .0.as_millis())]"
+},
+{
+"type": "SelectorError",
+"variant": "Unreachable",
+"file": "crates/forge-capabilities/src/error.rs",
+"line": 103,
+"msg": "#[error(\"the capability selector could not be reached ({0})\")]"
+},
+{
+"type": "SelectorError",
+"variant": "RateLimited",
+"file": "crates/forge-capabilities/src/error.rs",
+"line": 106,
+"msg": "#[error(\"the capability selector's rate limit was reached (HTTP {0})\")]"
+},
+{
+"type": "SelectorError",
+"variant": "Overloaded",
+"file": "crates/forge-capabilities/src/error.rs",
+"line": 109,
+"msg": "#[error(\"the capability selector is overloaded (HTTP {0})\")]"
+},
+{
+"type": "SelectorError",
+"variant": "KeyRefused",
+"file": "crates/forge-capabilities/src/error.rs",
+"line": 112,
+"msg": "#[error(\"the capability selector refused the key (HTTP {0}); give another key with `forge apply --user`\")]"
+},
+{
+"type": "SelectorError",
+"variant": "Refused",
+"file": "crates/forge-capabilities/src/error.rs",
+"line": 115,
+"msg": "#[error(\"the capability selector refused the call (HTTP {0})\")]"
+},
+{
+"type": "SelectorError",
+"variant": "Unparsable",
+"file": "crates/forge-capabilities/src/error.rs",
+"line": 118,
+"msg": "#[error(\"the capability selector's answer does not parse ({0})\")]"
+},
+{
+"type": "NotAvailable",
+"variant": null,
+"file": "crates/forge-capabilities/src/use_cmd.rs",
+"line": 9,
+"msg": "#[error(\"No capability named \\\"{name}\\\" is available here.\")]"
+},
+{
+"type": "CheckError",
+"variant": "Git",
+"file": "crates/forge-check/src/error.rs",
+"line": 11,
+"msg": "#[error(\"git: {0}\")]"
+},
+{
+"type": "CheckError",
+"variant": "Io",
+"file": "crates/forge-check/src/error.rs",
+"line": 14,
+"msg": "#[error(\"{what}: {source}\")]"
+},
+{
+"type": "CheckError",
+"variant": "NoMergeBase",
+"file": "crates/forge-check/src/error.rs",
+"line": 25,
+"msg": "#[error( \"no merge base for {reference} and HEAD (fetch it: git fetch origin <branch>, or check out with fetch-depth: 0)\" )]"
+},
+{
+"type": "CheckError",
+"variant": "Interrupted",
+"file": "crates/forge-check/src/error.rs",
+"line": 31,
+"msg": "#[error(\"the run was interrupted: its checks were stopped{}\", if *put_back { \" and the unstaged edits put back\" } else { \"\" })]"
+},
+{
+"type": "CheckError",
+"variant": "Unstaged",
+"file": "crates/forge-check/src/error.rs",
+"line": 37,
+"msg": "#[error(\"{0}\")]"
+},
+{
+"type": "ArchiveError",
+"variant": "Io",
+"file": "crates/forge-core/src/archive.rs",
+"line": 42,
+"msg": "#[error(\"cannot extract: {0}\")]"
+},
+{
+"type": "ArchiveError",
+"variant": "Zip",
+"file": "crates/forge-core/src/archive.rs",
+"line": 45,
+"msg": "#[error(\"not a valid zip file: {0}\")]"
+},
+{
+"type": "ArchiveError",
+"variant": "Missing",
+"file": "crates/forge-core/src/archive.rs",
+"line": 48,
+"msg": "#[error(\"the archive holds no {0}\")]"
+},
+{
+"type": "ArchiveError",
+"variant": "RawNeedsOne",
+"file": "crates/forge-core/src/archive.rs",
+"line": 51,
+"msg": "#[error(\"a raw asset holds exactly one executable, {0} were wanted\")]"
+},
+{
+"type": "WriteError",
+"variant": null,
+"file": "crates/forge-core/src/fs.rs",
+"line": 11,
+"msg": "#[error(\"cannot write {}: {source}\", path.display())]"
+},
+{
+"type": "GlobError",
+"variant": null,
+"file": "crates/forge-core/src/glob.rs",
+"line": 44,
+"msg": "#[error(\"invalid glob {pattern:?}: {reason}\")]"
+},
+{
+"type": "Sha256Error",
+"variant": null,
+"file": "crates/forge-core/src/hash.rs",
+"line": 24,
+"msg": "#[error(\"not a sha256 checksum (64 hex digits): {0:?}\")]"
+},
+{
+"type": "IdError",
+"variant": null,
+"file": "crates/forge-core/src/ids.rs",
+"line": 84,
+"msg": "#[error(\"invalid {kind} {value:?}: {problem}\")]"
+},
+{
+"type": "IniError",
+"variant": "NoSection",
+"file": "crates/forge-core/src/ini.rs",
+"line": 11,
+"msg": "#[error(\"a key before any section header (line {line})\")]"
+},
+{
+"type": "IniError",
+"variant": "NotAKey",
+"file": "crates/forge-core/src/ini.rs",
+"line": 17,
+"msg": "#[error(\"not a key = value line (line {line})\")]"
+},
+{
+"type": "IniError",
+"variant": "DuplicateSection",
+"file": "crates/forge-core/src/ini.rs",
+"line": 23,
+"msg": "#[error(\"section [{section}] appears twice (line {line})\")]"
+},
+{
+"type": "IniError",
+"variant": "DuplicateKey",
+"file": "crates/forge-core/src/ini.rs",
+"line": 31,
+"msg": "#[error(\"key {key:?} appears twice in [{section}] (line {line})\")]"
+},
+{
+"type": "JsonEditError",
+"variant": "Parse",
+"file": "crates/forge-core/src/json_edit.rs",
+"line": 13,
+"msg": "#[error(\"it is not JSON: {0}\")]"
+},
+{
+"type": "JsonEditError",
+"variant": "Shape",
+"file": "crates/forge-core/src/json_edit.rs",
+"line": 16,
+"msg": "#[error(\"{0}\")]"
+},
+{
+"type": "JsoncProblem",
+"variant": "TrailingText",
+"file": "crates/forge-core/src/jsonc.rs",
+"line": 94,
+"msg": "#[error(\"unexpected text after the value\")]"
+},
+{
+"type": "JsoncProblem",
+"variant": "TooDeep",
+"file": "crates/forge-core/src/jsonc.rs",
+"line": 96,
+"msg": "#[error(\"nested too deeply\")]"
+},
+{
+"type": "JsoncProblem",
+"variant": "ExpectedColon",
+"file": "crates/forge-core/src/jsonc.rs",
+"line": 98,
+"msg": "#[error(\"expected ':'\")]"
+},
+{
+"type": "JsoncProblem",
+"variant": "ExpectedCommaOrBrace",
+"file": "crates/forge-core/src/jsonc.rs",
+"line": 100,
+"msg": "#[error(\"expected ',' or '}}'\")]"
+},
+{
+"type": "JsoncProblem",
+"variant": "ExpectedKey",
+"file": "crates/forge-core/src/jsonc.rs",
+"line": 102,
+"msg": "#[error(\"expected a key or '}}'\")]"
+},
+{
+"type": "JsoncProblem",
+"variant": "ExpectedCommaOrBracket",
+"file": "crates/forge-core/src/jsonc.rs",
+"line": 104,
+"msg": "#[error(\"expected ',' or ']'\")]"
+},
+{
+"type": "JsoncProblem",
+"variant": "InvalidValue",
+"file": "crates/forge-core/src/jsonc.rs",
+"line": 106,
+"msg": "#[error(\"invalid value\")]"
+},
+{
+"type": "JsoncProblem",
+"variant": "InvalidString",
+"file": "crates/forge-core/src/jsonc.rs",
+"line": 108,
+"msg": "#[error(\"invalid string\")]"
+},
+{
+"type": "JsoncProblem",
+"variant": "UnterminatedString",
+"file": "crates/forge-core/src/jsonc.rs",
+"line": 110,
+"msg": "#[error(\"unterminated string\")]"
+},
+{
+"type": "JsoncProblem",
+"variant": "UnexpectedEnd",
+"file": "crates/forge-core/src/jsonc.rs",
+"line": 112,
+"msg": "#[error(\"unexpected end of text\")]"
+},
+{
+"type": "JsoncError",
+"variant": null,
+"file": "crates/forge-core/src/jsonc.rs",
+"line": 118,
+"msg": "#[error(\"{problem} at byte {offset}\")]"
+},
+{
+"type": "FetchError",
+"variant": "Download",
+"file": "crates/forge-core/src/release.rs",
+"line": 25,
+"msg": "#[error(\"{0}\")]"
+},
+{
+"type": "FetchError",
+"variant": "Extract",
+"file": "crates/forge-core/src/release.rs",
+"line": 28,
+"msg": "#[error(\"{0}\")]"
+},
+{
+"type": "FetchError",
+"variant": "Cache",
+"file": "crates/forge-core/src/release.rs",
+"line": 31,
+"msg": "#[error(\"{what}: {source}\")]"
+},
+{
+"type": "TomlError",
+"variant": null,
+"file": "crates/forge-core/src/toml_doc.rs",
+"line": 31,
+"msg": "#[error(\"{message}\")]"
+},
+{
+"type": "VersionError",
+"variant": "Version",
+"file": "crates/forge-core/src/version.rs",
+"line": 15,
+"msg": "#[error(\"not a version: {0:?}\")]"
+},
+{
+"type": "VersionError",
+"variant": "Range",
+"file": "crates/forge-core/src/version.rs",
+"line": 18,
+"msg": "#[error(\"not a version range: {0:?}\")]"
+},
+{
+"type": "EnvError",
+"variant": null,
+"file": "crates/forge-core/src/world/env.rs",
+"line": 20,
+"msg": "#[error(\"{name}={value:?} is not valid: expected {expected}\")]"
+},
+{
+"type": "GitError",
+"variant": "NotInstalled",
+"file": "crates/forge-core/src/world/git.rs",
+"line": 19,
+"msg": "#[error(\"git is not installed\")]"
+},
+{
+"type": "GitError",
+"variant": "NotARepository",
+"file": "crates/forge-core/src/world/git.rs",
+"line": 22,
+"msg": "#[error(\"not inside a git repository: {}\", .0.display())]"
+},
+{
+"type": "GitError",
+"variant": "Failed",
+"file": "crates/forge-core/src/world/git.rs",
+"line": 25,
+"msg": "#[error(\"git {args} failed ({status:?}): {stderr}\")]"
+},
+{
+"type": "GitError",
+"variant": "Proc",
+"file": "crates/forge-core/src/world/git.rs",
+"line": 35,
+"msg": "#[error(transparent)]"
+},
+{
+"type": "HomeError",
+"variant": null,
+"file": "crates/forge-core/src/world/home.rs",
+"line": 20,
+"msg": "#[error(\"cannot find a home directory: set HOME or FORGE_HOME to an absolute path\")]"
+},
+{
+"type": "HttpError",
+"variant": "Insecure",
+"file": "crates/forge-core/src/world/http.rs",
+"line": 25,
+"msg": "#[error(\"refused to download {0}: only https:// URLs are allowed\")]"
+},
+{
+"type": "HttpError",
+"variant": "Mirror",
+"file": "crates/forge-core/src/world/http.rs",
+"line": 28,
+"msg": "#[error(\"the release mirror's configuration {0}\")]"
+},
+{
+"type": "HttpError",
+"variant": "Network",
+"file": "crates/forge-core/src/world/http.rs",
+"line": 31,
+"msg": "#[error(\"network error: {0}\")]"
+},
+{
+"type": "HttpError",
+"variant": "TimedOut",
+"file": "crates/forge-core/src/world/http.rs",
+"line": 34,
+"msg": "#[error(\"timed out\")]"
+},
+{
+"type": "HttpError",
+"variant": "Status",
+"file": "crates/forge-core/src/world/http.rs",
+"line": 37,
+"msg": "#[error(\"the server answered HTTP {0}\")]"
+},
+{
+"type": "HttpError",
+"variant": "TooLarge",
+"file": "crates/forge-core/src/world/http.rs",
+"line": 40,
+"msg": "#[error(\"the download is larger than {0} bytes\")]"
+},
+{
+"type": "HttpError",
+"variant": "Checksum",
+"file": "crates/forge-core/src/world/http.rs",
+"line": 43,
+"msg": "#[error(\"checksum mismatch: expected {expected}, got {actual}\")]"
+},
+{
+"type": "HttpError",
+"variant": "Write",
+"file": "crates/forge-core/src/world/http.rs",
+"line": 51,
+"msg": "#[error(\"cannot write {}: {source}\", path.display())]"
+},
+{
+"type": "ProcError",
+"variant": "Spawn",
+"file": "crates/forge-core/src/world/proc.rs",
+"line": 25,
+"msg": "#[error(\"cannot run {program}: {source}\")]"
+},
+{
+"type": "ProcError",
+"variant": "Wait",
+"file": "crates/forge-core/src/world/proc.rs",
+"line": 34,
+"msg": "#[error(\"lost track of {program}: {source}\")]"
+},
+{
+"type": "YamlProblem",
+"variant": "Syntax",
+"file": "crates/forge-core/src/yaml.rs",
+"line": 17,
+"msg": "#[error(\"{message} at line {line}, column {column}\")]"
+},
+{
+"type": "YamlProblem",
+"variant": "MultipleDocuments",
+"file": "crates/forge-core/src/yaml.rs",
+"line": 27,
+"msg": "#[error(\"more than one document (line {line})\")]"
+},
+{
+"type": "YamlProblem",
+"variant": "Alias",
+"file": "crates/forge-core/src/yaml.rs",
+"line": 33,
+"msg": "#[error(\"aliases are not allowed (line {line})\")]"
+},
+{
+"type": "YamlProblem",
+"variant": "Anchor",
+"file": "crates/forge-core/src/yaml.rs",
+"line": 39,
+"msg": "#[error(\"anchors are not allowed (line {line})\")]"
+},
+{
+"type": "YamlProblem",
+"variant": "Tag",
+"file": "crates/forge-core/src/yaml.rs",
+"line": 45,
+"msg": "#[error(\"tag {tag} is not allowed (line {line})\")]"
+},
+{
+"type": "YamlProblem",
+"variant": "CollectionKey",
+"file": "crates/forge-core/src/yaml.rs",
+"line": 53,
+"msg": "#[error(\"collection keys are not allowed (line {line})\")]"
+},
+{
+"type": "YamlProblem",
+"variant": "DuplicateKey",
+"file": "crates/forge-core/src/yaml.rs",
+"line": 59,
+"msg": "#[error(\"duplicate key {key:?} (line {line})\")]"
+},
+{
+"type": "YamlError",
+"variant": null,
+"file": "crates/forge-core/src/yaml.rs",
+"line": 70,
+"msg": "#[error(\"{}\", .problems.iter().map(ToString::to_string).collect::<Vec<_>>().join(\"; \"))]"
+},
+{
+"type": "ExtError",
+"variant": "Sdk",
+"file": "crates/forge-extensions/src/support/mod.rs",
+"line": 39,
+"msg": "#[error(transparent)]"
+},
+{
+"type": "ExtError",
+"variant": "Skipped",
+"file": "crates/forge-extensions/src/support/mod.rs",
+"line": 43,
+"msg": "#[error(\"{}\", .0.text)]"
+},
+{
+"type": "ExtError",
+"variant": "NoReader",
+"file": "crates/forge-extensions/src/support/mod.rs",
+"line": 46,
+"msg": "#[error(\"{tool}'s operation {op} is not read the way its code expects (a tool file and its code disagree)\")]"
+},
+{
+"type": "ExtError",
+"variant": "Unusable",
+"file": "crates/forge-extensions/src/support/mod.rs",
+"line": 54,
+"msg": "#[error(\"{what}: {why}\")]"
+},
+{
+"type": "ExtError",
+"variant": "Write",
+"file": "crates/forge-extensions/src/support/mod.rs",
+"line": 62,
+"msg": "#[error(\"could not write {}: {source}\", .path.display())]"
+},
+{
+"type": "GuardError",
+"variant": "Alias",
+"file": "crates/forge-guard/src/error.rs",
+"line": 12,
+"msg": "#[error(\"command models {first} and {second} both name the command {name}\")]"
+},
+{
+"type": "GuardError",
+"variant": "Policy",
+"file": "crates/forge-guard/src/error.rs",
+"line": 22,
+"msg": "#[error(\"policy {policy}: {problem}\")]"
+},
+{
+"type": "Problem",
+"variant": "Glob",
+"file": "crates/forge-guard/src/error.rs",
+"line": 35,
+"msg": "#[error(\"{at}: {source}\")]"
+},
+{
+"type": "Problem",
+"variant": "Permission",
+"file": "crates/forge-guard/src/error.rs",
+"line": 43,
+"msg": "#[error(\"{at}: {rule:?} is not a permission rule (`Tool` or `Tool(specifier)`)\")]"
+},
+{
+"type": "DownloadError",
+"variant": "Version",
+"file": "crates/forge-launcher/src/download.rs",
+"line": 25,
+"msg": "#[error(\"{0}\")]"
+},
+{
+"type": "DownloadError",
+"variant": "NoPlatform",
+"file": "crates/forge-launcher/src/download.rs",
+"line": 28,
+"msg": "#[error(\"Forge publishes no release for this platform\")]"
+},
+{
+"type": "DownloadError",
+"variant": "Sums",
+"file": "crates/forge-launcher/src/download.rs",
+"line": 31,
+"msg": "#[error(\"cannot download Forge {version}'s SHA256SUMS: {source}\")]"
+},
+{
+"type": "DownloadError",
+"variant": "NotListed",
+"file": "crates/forge-launcher/src/download.rs",
+"line": 40,
+"msg": "#[error(\"Forge {version}'s SHA256SUMS lists no {asset}\")]"
+},
+{
+"type": "DownloadError",
+"variant": "Archive",
+"file": "crates/forge-launcher/src/download.rs",
+"line": 48,
+"msg": "#[error(\"cannot install {asset}: {source}\")]"
+},
+{
+"type": "DownloadError",
+"variant": "Io",
+"file": "crates/forge-launcher/src/download.rs",
+"line": 57,
+"msg": "#[error(\"cannot write {}: {source}\", path.display())]"
+},
+{
+"type": "Refusal",
+"variant": "PinNewerThanInstalled",
+"file": "crates/forge-launcher/src/lib.rs",
+"line": 133,
+"msg": "#[error( \"this project pins Forge {pinned}, newer than the installed {installed}; update Forge first (forge self update)\" )]"
+},
+{
+"type": "NoDownload",
+"variant": "TurnedOff",
+"file": "crates/forge-launcher/src/note.rs",
+"line": 60,
+"msg": "#[error(\"downloads are turned off\")]"
+},
+{
+"type": "NoDownload",
+"variant": "NotThisCommand",
+"file": "crates/forge-launcher/src/note.rs",
+"line": 63,
+"msg": "#[error(\"only `forge apply` and the session start download it\")]"
+},
+{
+"type": "NoDownload",
+"variant": "Failed",
+"file": "crates/forge-launcher/src/note.rs",
+"line": 66,
+"msg": "#[error(\"{0}\")]"
+},
+{
+"type": "NoDownload",
+"variant": "NoExecutable",
+"file": "crates/forge-launcher/src/note.rs",
+"line": 69,
+"msg": "#[error(\"cannot find this executable\")]"
+},
+{
+"type": "NoDownload",
+"variant": "NotStarted",
+"file": "crates/forge-launcher/src/note.rs",
+"line": 72,
+"msg": "#[error(\"cannot start the background download: {0}\")]"
+},
+{
+"type": "LockError",
+"variant": "Io",
+"file": "crates/forge-launcher/src/pin.rs",
+"line": 23,
+"msg": "#[error(\"cannot read {}: {source}\", path.display())]"
+},
+{
+"type": "LockError",
+"variant": "NoPin",
+"file": "crates/forge-launcher/src/pin.rs",
+"line": 32,
+"msg": "#[error(\"{}: line {line}: the first key must be forge = \\\"<version>\\\"\", path.display())]"
+},
+{
+"type": "LockError",
+"variant": "NotExact",
+"file": "crates/forge-launcher/src/pin.rs",
+"line": 40,
+"msg": "#[error(\"{}: forge = {source}\", path.display())]"
+},
+{
+"type": "FactsError",
+"variant": "Manifest",
+"file": "crates/forge-model/src/error.rs",
+"line": 11,
+"msg": "#[error(\"{file}: {message}\")]"
+},
+{
+"type": "DecisionError",
+"variant": "PersonalSetup",
+"file": "crates/forge-model/src/error.rs",
+"line": 24,
+"msg": "#[error(\"forge.yaml: /decisions/{0}: a setup is decided project or off, never personal\")]"
+},
+{
+"type": "CodeFailure",
+"variant": null,
+"file": "crates/forge-model/src/ports.rs",
+"line": 235,
+"msg": "#[error(\"{message}\")]"
+},
+{
+"type": "NameError",
+"variant": null,
+"file": "crates/forge-packs/src/ids.rs",
+"line": 45,
+"msg": "#[error(\"invalid {kind} {value:?}: {}\", if *.dotted { \"each '.'-separated part must match [a-z][a-z0-9-]*\" } else { \"it must match [a-z][a-z0-9-]*\" })]"
+},
+{
+"type": "Unreadable",
+"variant": null,
+"file": "crates/forge-sdk/src/ecosystem.rs",
+"line": 51,
+"msg": "#[error(\"the lock does not parse: {0}\")]"
+},
+{
+"type": "NotIsolated",
+"variant": null,
+"file": "crates/forge-sdk/src/ecosystem.rs",
+"line": 144,
+"msg": "#[error(\"{0}\")]"
+},
+{
+"type": "Unwritable",
+"variant": null,
+"file": "crates/forge-sdk/src/ecosystem.rs",
+"line": 200,
+"msg": "#[error(\"cannot declare the test's packages: {0}\")]"
+},
+{
+"type": "SdkError",
+"variant": "Undeclared",
+"file": "crates/forge-sdk/src/error.rs",
+"line": 25,
+"msg": "#[error(\"asks for the {slot} {name}, which its code entry does not declare\")]"
+},
+{
+"type": "SdkError",
+"variant": "DataShape",
+"file": "crates/forge-sdk/src/error.rs",
+"line": 33,
+"msg": "#[error(\"the data {name} does not have the shape its code reads: {message}\")]"
+},
+{
+"type": "SdkError",
+"variant": "Escapes",
+"file": "crates/forge-sdk/src/error.rs",
+"line": 41,
+"msg": "#[error(\"{0:?} is outside the directory read\")]"
+},
+{
+"type": "SdkError",
+"variant": "Io",
+"file": "crates/forge-sdk/src/error.rs",
+"line": 44,
+"msg": "#[error(\"could not read {}: {source}\", .path.display())]"
+},
+{
+"type": "SdkError",
+"variant": "Json",
+"file": "crates/forge-sdk/src/error.rs",
+"line": 52,
+"msg": "#[error(\"not a valid {what}: {source}\")]"
+},
+{
+"type": "SdkError",
+"variant": "Glob",
+"file": "crates/forge-sdk/src/error.rs",
+"line": 60,
+"msg": "#[error(transparent)]"
+},
+{
+"type": "SdkError",
+"variant": "ToolUnavailable",
+"file": "crates/forge-sdk/src/error.rs",
+"line": 63,
+"msg": "#[error(\"the tool {tool} is unavailable: {why}\")]"
+},
+{
+"type": "RegistryIssue",
+"variant": "Duplicate",
+"file": "crates/forge-sdk/src/registry.rs",
+"line": 97,
+"msg": "#[error(\"the {kind} code {name} is registered twice\")]"
+},
+{
+"type": "RegistryIssue",
+"variant": "DataConflict",
+"file": "crates/forge-sdk/src/registry.rs",
+"line": 105,
+"msg": "#[error(\"the data {name} is given two different schemas\")]"
+},
+{
+"type": "RegistryIssue",
+"variant": "Unbound",
+"file": "crates/forge-sdk/src/registry.rs",
+"line": 111,
+"msg": "#[error(\"the {kind} code {name} is registered but no pack binds it\")]"
+},
+{
+"type": "RegistryIssue",
+"variant": "Missing",
+"file": "crates/forge-sdk/src/registry.rs",
+"line": 119,
+"msg": "#[error(\"pack {pack} binds the {kind} code {name}, which is not registered\")]"
+},
+{
+"type": "RegistryIssue",
+"variant": "DataWithoutSchema",
+"file": "crates/forge-sdk/src/registry.rs",
+"line": 129,
+"msg": "#[error(\"the {kind} code {code} reads the data {data}, which no registered code gives a schema for\")]"
+},
+{
+"type": "RegistryIssue",
+"variant": "DataUndeclared",
+"file": "crates/forge-sdk/src/registry.rs",
+"line": 140,
+"msg": "#[error(\"the {kind} code {code} reads the data {data}, which its code entry does not declare\")]"
+},
+{
+"type": "RegistryIssue",
+"variant": "NotRegistered",
+"file": "crates/forge-sdk/src/registry.rs",
+"line": 150,
+"msg": "#[error(\"the {kind} code {name} is not registered\")]"
+},
+{
+"type": "ServerError",
+"variant": "Loading",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 289,
+"msg": "#[error(\"still loading\")]"
+},
+{
+"type": "ServerError",
+"variant": "Failed",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 292,
+"msg": "#[error(\"{0}\")]"
+},
+{
+"type": "ServiceError",
+"variant": "Disabled",
+"file": "crates/forge-services/src/error.rs",
+"line": 14,
+"msg": "#[error(\"servers are switched off (FORGE_SERVERS=off)\")]"
+},
+{
+"type": "ServiceError",
+"variant": "GaveUp",
+"file": "crates/forge-services/src/error.rs",
+"line": 17,
+"msg": "#[error(\"{label} stopped too often and is not started again: {why}\")]"
+},
+{
+"type": "ServiceError",
+"variant": "Failed",
+"file": "crates/forge-services/src/error.rs",
+"line": 25,
+"msg": "#[error(\"{label} did not start: {why}\")]"
+},
+{
+"type": "ServiceError",
+"variant": "AlreadyServing",
+"file": "crates/forge-services/src/error.rs",
+"line": 33,
+"msg": "#[error(\"a server already answers on {0}\")]"
+},
+{
+"type": "ServiceError",
+"variant": "Bind",
+"file": "crates/forge-services/src/error.rs",
+"line": 36,
+"msg": "#[error(\"cannot bind {path}: {why}\")]"
+},
+{
+"type": "ServiceError",
+"variant": "Locked",
+"file": "crates/forge-services/src/error.rs",
+"line": 44,
+"msg": "#[error(\"another process is still starting {0}\")]"
+},
+{
+"type": "ServiceError",
+"variant": "NotReady",
+"file": "crates/forge-services/src/error.rs",
+"line": 47,
+"msg": "#[error(\"{label} was not ready within {secs} s; see {log}\")]"
+},
+{
+"type": "ServiceError",
+"variant": "Proc",
+"file": "crates/forge-services/src/error.rs",
+"line": 57,
+"msg": "#[error(transparent)]"
+},
+{
+"type": "ServiceError",
+"variant": "Repository",
+"file": "crates/forge-services/src/error.rs",
+"line": 60,
+"msg": "#[error(\"{root}: {why}\")]"
+},
+{
+"type": "ServiceError",
+"variant": "Name",
+"file": "crates/forge-services/src/error.rs",
+"line": 68,
+"msg": "#[error(\"{0}\")]"
+},
+{
+"type": "ServiceError",
+"variant": "Unknown",
+"file": "crates/forge-services/src/error.rs",
+"line": 71,
+"msg": "#[error(\"no bundled tool serves {0}\")]"
+},
+{
+"type": "ServiceError",
+"variant": "Unavailable",
+"file": "crates/forge-services/src/error.rs",
+"line": 74,
+"msg": "#[error(\"{0}\")]"
+},
+{
+"type": "ServiceError",
+"variant": "State",
+"file": "crates/forge-services/src/error.rs",
+"line": 77,
+"msg": "#[error(\"{path}: {why}\")]"
+},
+{
+"type": "CallError",
+"variant": "NotRunning",
+"file": "crates/forge-services/src/error.rs",
+"line": 105,
+"msg": "#[error(\"not running: {0}\")]"
+},
+{
+"type": "CallError",
+"variant": "Timeout",
+"file": "crates/forge-services/src/error.rs",
+"line": 108,
+"msg": "#[error(\"no answer in time\")]"
+},
+{
+"type": "CallError",
+"variant": "Closed",
+"file": "crates/forge-services/src/error.rs",
+"line": 111,
+"msg": "#[error(\"the server closed the connection\")]"
+},
+{
+"type": "CallError",
+"variant": "Unreadable",
+"file": "crates/forge-services/src/error.rs",
+"line": 114,
+"msg": "#[error(\"unreadable answer: {0}\")]"
+},
+{
+"type": "TypesError",
+"variant": "NotRunning",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 25,
+"msg": "#[error(\"the type service is not running: {0}\")]"
+},
+{
+"type": "TypesError",
+"variant": "Timeout",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 28,
+"msg": "#[error(\"the type service gave no answer in time\")]"
+},
+{
+"type": "TypesError",
+"variant": "Loading",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 31,
+"msg": "#[error(\"the type service is still loading the project\")]"
+},
+{
+"type": "TypesError",
+"variant": "Failed",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 34,
+"msg": "#[error(\"{0}\")]"
+},
+{
+"type": "TypesError",
+"variant": "UnknownLanguage",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 37,
+"msg": "#[error(\"{0}\")]"
+},
+{
+"type": "TypesError",
+"variant": "Stopping",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 40,
+"msg": "#[error(\"the type service is stopping\")]"
+},
+{
+"type": "TypesError",
+"variant": "Unreadable",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 43,
+"msg": "#[error(\"{0}\")]"
+},
+{
+"type": "PrepareError",
+"variant": "Code",
+"file": "crates/forge-services/src/types/config.rs",
+"line": 113,
+"msg": "#[error(\"{tool}: {why}\")]"
+},
+{
+"type": "DialectError",
+"variant": "Parse",
+"file": "crates/forge-tools/src/config/dialect.rs",
+"line": 53,
+"msg": "#[error(\"it does not parse: {0}\")]"
+},
+{
+"type": "DialectError",
+"variant": "Manual",
+"file": "crates/forge-tools/src/config/dialect.rs",
+"line": 56,
+"msg": "#[error(\"{0}\")]"
+},
+{
+"type": "DialectError",
+"variant": "Unwritable",
+"file": "crates/forge-tools/src/config/dialect.rs",
+"line": 59,
+"msg": "#[error(\"cannot write {0} in this format\")]"
+},
+{
+"type": "RenderError",
+"variant": "NoDialect",
+"file": "crates/forge-tools/src/config/mod.rs",
+"line": 239,
+"msg": "#[error(\"{0} has no config dialect\")]"
+},
+{
+"type": "RenderError",
+"variant": "NoCodePlace",
+"file": "crates/forge-tools/src/config/mod.rs",
+"line": 242,
+"msg": "#[error(\"{tool}: the tool file says no place to switch {code} on\")]"
+},
+{
+"type": "RenderError",
+"variant": "NoOptionsPlace",
+"file": "crates/forge-tools/src/config/mod.rs",
+"line": 250,
+"msg": "#[error(\"{tool}: the tool file says no place for {code}'s options\")]"
+},
+{
+"type": "RenderError",
+"variant": "Unplaceable",
+"file": "crates/forge-tools/src/config/mod.rs",
+"line": 258,
+"msg": "#[error(\"{tool}: {pointer} goes through a value that holds no keys\")]"
+},
+{
+"type": "RenderError",
+"variant": "Dialect",
+"file": "crates/forge-tools/src/config/mod.rs",
+"line": 266,
+"msg": "#[error(transparent)]"
+},
+{
+"type": "UsageError",
+"variant": null,
+"file": "crates/forge-tools/src/ops.rs",
+"line": 182,
+"msg": "#[error(\"skipped: {tool} {version} rejected the command ({words}): {line}\")]"
+},
+{
+"type": "ProvisionError",
+"variant": "NoPlatform",
+"file": "crates/forge-tools/src/provision.rs",
+"line": 119,
+"msg": "#[error(\"{}\", no_platform(tool, version, &platform_name(*platform)))]"
+},
+{
+"type": "ProvisionError",
+"variant": "Offline",
+"file": "crates/forge-tools/src/provision.rs",
+"line": 129,
+"msg": "#[error(\"Forge's {tool} {version} is not installed and downloads are off here\")]"
+},
+{
+"type": "ProvisionError",
+"variant": "Download",
+"file": "crates/forge-tools/src/provision.rs",
+"line": 139,
+"msg": "#[error(\"could not download {tool} {version} ({url}): {source}\")]"
+},
+{
+"type": "ProvisionError",
+"variant": "Checksum",
+"file": "crates/forge-tools/src/provision.rs",
+"line": 154,
+"msg": "#[error( \"The downloaded {tool} {version} ({url}) does not match its pinned sha256 {want} (got {got}), so it was not installed\" )]"
+},
+{
+"type": "ProvisionError",
+"variant": "Extract",
+"file": "crates/forge-tools/src/provision.rs",
+"line": 168,
+"msg": "#[error(\"could not unpack {tool} {version}: {source}\")]"
+},
+{
+"type": "ProvisionError",
+"variant": "NoInstaller",
+"file": "crates/forge-tools/src/provision.rs",
+"line": 179,
+"msg": "#[error(\"{tool} {version} needs an installer of {ecosystem} packages, and Forge pins none\")]"
+},
+{
+"type": "ProvisionError",
+"variant": "Installer",
+"file": "crates/forge-tools/src/provision.rs",
+"line": 189,
+"msg": "#[error(\"{by} could not install {tool} {version} ({why})\")]"
+},
+{
+"type": "ProvisionError",
+"variant": "NoExecutable",
+"file": "crates/forge-tools/src/provision.rs",
+"line": 201,
+"msg": "#[error(\"{by} installed {package} {version} but it has no {binary} executable\")]"
+},
+{
+"type": "ProvisionError",
+"variant": "Repackaged",
+"file": "crates/forge-tools/src/provision.rs",
+"line": 215,
+"msg": "#[error( \"The {tool} {version} binary {by} installed does not match the upstream sha256 {want} (got {got}), so it was removed\" )]"
+},
+{
+"type": "ProvisionError",
+"variant": "Cache",
+"file": "crates/forge-tools/src/provision.rs",
+"line": 229,
+"msg": "#[error(\"could not install {tool} {version} into Forge's cache: {what} ({source})\")]"
+},
+{
+"type": "ProvisionError",
+"variant": "Remembered",
+"file": "crates/forge-tools/src/provision.rs",
+"line": 242,
+"msg": "#[error(\"{}\", .0.text)]"
+},
+{
+"type": "RunFailure",
+"variant": "CouldNotStart",
+"file": "crates/forge-tools/src/runner.rs",
+"line": 54,
+"msg": "#[error(\"skipped: {tool} could not run: {error}\")]"
+},
+{
+"type": "RunFailure",
+"variant": "Killed",
+"file": "crates/forge-tools/src/runner.rs",
+"line": 62,
+"msg": "#[error(\"{tool} was killed by signal {signal}\")]"
+},
+{
+"type": "RunFailure",
+"variant": "TimedOut",
+"file": "crates/forge-tools/src/runner.rs",
+"line": 70,
+"msg": "#[error(\"{tool} did not finish within {} s and was stopped\", after.as_secs())]"
+}
+]

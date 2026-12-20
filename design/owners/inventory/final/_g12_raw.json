@@ -1,0 +1,5257 @@
+{
+"crate layering": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"version launcher": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"world access (clock, sockets, processes)": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"composition root": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"Claude Code knowledge confined to host": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"no tests in library crates (INV8)": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"enforcement of design rules": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"hook decision signature": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"pack code crates' scope": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"design rules list": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"layer of the launcher": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"release install into the tool cache": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"`{name}` template filling": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"platform of the machine as release assets name it": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"signal handling / interrupt guard": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"debug log FORGE_DEBUG": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"line diff / added lines": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"JSON in-place edit, key paths, file URIs, relative paths": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"download mirror config downloads.yaml": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"preferred-tool migrations turned into norms and capabilities": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"desktop litter filter shared with build.rs": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"embedding the bundled packs at build time": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"file observation memory between commands": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"file roles and their config parts": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"environment of a unit per ecosystem": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"environment activation lines": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"agent's tool launcher calls": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"status line": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"self update": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl",
+"p1/s27.jsonl"
+],
+"forge types requests": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"forge check use case and agent refusal": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"apply tour": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl",
+"p1/s27.jsonl"
+],
+"servers of a project prepared from the plan": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"session snapshots and the outside mirror": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"served operations": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"provided values": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl",
+"p1/s27.jsonl"
+],
+"version cache by executable identity": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"formatter of files Forge writes": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"tool-config audit": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"tool span": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"MCP pass-through proxy": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"server host per repo / instance identity, sockets, lock": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"LSP relay for external clients": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"`forge serve` entry": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"base tree copy": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl",
+"p1/s27.jsonl"
+],
+"run scratch directory": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl",
+"p1/s27.jsonl"
+],
+"engine functions lock-sync/lock-updated/test-edits": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"writes during a run, restored files": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"selector digest": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"type-server skeleton for pack type-service code": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"norms file naming and placement per unit": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"commit check entry and hook-manager block": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"reading the pin of forge.lock": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"invariant 2 owners": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"capability gates": [
+"fam",
+"fam-find",
+"fam-multi",
+"p1/d28.findings.jsonl"
+],
+"pack level": [
+"fam",
+"fam-find",
+"fam-multi",
+"p1/d28.findings.jsonl"
+],
+"pack.yaml fields": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"what pack test runs": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"rule test requirement": [
+"fam",
+"fam-find",
+"fam-multi",
+"p1/d28.findings.jsonl"
+],
+"agent refusal exceptions": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"schema titles": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"crate map": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"no names in the engine": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"ratchets in the full report": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"cargo install recipe": [
+"fam",
+"fam-find",
+"fam-multi",
+"p1/d28.findings.jsonl"
+],
+"forge use": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"schema usage criterion": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"schema generation": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"dev profile rationale": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"forge-app scope": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"layer rule (crate depends only on lower layers)": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"INV4 / DR14 (no pack, tool, language or role literal in engine crates)": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"INV8 (no unit tests or doctests in library crates)": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"DR6 / INV3 (world through ports)": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"DR13 (numbers are policy)": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"DR16 (thiserror per library crate, anyhow only in binary)": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"DR10 (lifecycles are state enums with one transition function)": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"DR3 / DR5 / DR7 (no inline if on a name, no catch-all arms, no matching message text)": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"INV7 (Claude Code known only in host)": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"workspace dependencies unused": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"rust-version 1.89 (MSRV)": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"generated docs mascot": [
+"close/c05-unsure-b.findings.jsonl",
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"schemas on macOS": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"pinned tooling for gates": [
+"close/c05-unsure-b.findings.jsonl",
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"dependencies of a crate manifest": [
+"fam",
+"fam-find",
+"fam-multi",
+"p1/d28.findings.jsonl"
+],
+"pack file kinds by directory": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"YAML 1.2 boolean reading": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"schema usage error handling": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"enclosing function of a source line": [
+"fam",
+"fam-find",
+"fam-multi",
+"p1/d28.findings.jsonl"
+],
+"product Rust files": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"norms file name of a pack": [
+"fam",
+"fam-find",
+"fam-multi",
+"p1/d28.findings.jsonl"
+],
+"pack parent and children": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"default rule severity": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl",
+"p1/s27.jsonl"
+],
+"run policy table": [
+"close/c05-unsure-b.findings.jsonl",
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl",
+"p1/s27.jsonl"
+],
+"e2e defaults": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"static musl build of claude-forge": [
+"fam",
+"fam-find",
+"fam-multi",
+"p1/d28.findings.jsonl"
+],
+"bun version for CI": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"grammars linked into Forge": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"added/removed lines of a change": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"sha256 hashing": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"in-place TOML edit": [
+"fam",
+"fam-find",
+"fam-multi",
+"p1/d28.findings.jsonl"
+],
+"forge version pinned by forge.lock": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"workspace dependency anyhow": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"site styles": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl",
+"p1/d28.jsonl"
+],
+"dev dependency": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"workspace dependency policy": [
+"fam",
+"fam-find",
+"p1/d28.findings.jsonl"
+],
+"reader of an output": [
+"fam",
+"p1/s27.jsonl"
+],
+"note text kept from agent text": [
+"fam",
+"p1/s27.jsonl"
+],
+"agent form of a finding": [
+"fam",
+"p1/s27.jsonl"
+],
+"forge failure as a note": [
+"fam",
+"p1/s27.jsonl"
+],
+"hook that cannot do its work": [
+"fam",
+"p1/s27.jsonl"
+],
+"silent success of a hook": [
+"fam",
+"p1/s27.jsonl"
+],
+"inputs that decide a rule": [
+"fam",
+"p1/s27.jsonl"
+],
+"inputs that may not decide a rule": [
+"fam",
+"p1/s27.jsonl"
+],
+"machine fact marking": [
+"fam",
+"fam-multi",
+"p1/s27.jsonl"
+],
+"structural matching of enforcements": [
+"fam",
+"p1/s27.jsonl"
+],
+"capability never enforces": [
+"fam",
+"p1/s27.jsonl"
+],
+"place a model takes part": [
+"fam",
+"p1/s27.jsonl"
+],
+"selector failure outcome": [
+"fam",
+"p1/s27.jsonl"
+],
+"engine names kinds not things": [
+"fam",
+"p1/s27.jsonl"
+],
+"one loader for bundled and project packs": [
+"fam",
+"p1/s27.jsonl"
+],
+"bundled-only pack powers": [
+"fam",
+"p1/s27.jsonl"
+],
+"identity of a pack item by path": [
+"fam",
+"p1/s27.jsonl"
+],
+"rule as one data file": [
+"fam",
+"p1/s27.jsonl"
+],
+"granularity of a tool-config rule": [
+"fam",
+"fam-find",
+"fam-multi",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"ways Forge writes project files": [
+"fam",
+"p1/s27.jsonl"
+],
+"artifacts Forge owns and remove takes out": [
+"fam",
+"p1/s27.jsonl"
+],
+"project value never changed": [
+"fam",
+"fam-multi",
+"p1/s27.jsonl"
+],
+"project's own tool choices followed": [
+"fam",
+"p1/s27.jsonl"
+],
+"what the repository holds of Forge": [
+"fam",
+"p1/s27.jsonl"
+],
+"internals kept out of agent text": [
+"fam",
+"p1/s27.jsonl"
+],
+"agent refused Forge's cache and state roots": [
+"fam",
+"fam-multi",
+"p1/s27.jsonl"
+],
+"command-line refusal from an agent": [
+"fam",
+"fam-multi",
+"p1/s27.jsonl"
+],
+"machine independence of committed artifacts": [
+"fam",
+"fam-find",
+"fam-multi",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"norm content limits": [
+"fam",
+"p1/s27.jsonl"
+],
+"order of enforcement places": [
+"fam",
+"p1/s27.jsonl"
+],
+"same findings across triggers": [
+"fam",
+"p1/s27.jsonl"
+],
+"where downloads may happen": [
+"fam",
+"p1/s27.jsonl"
+],
+"packs loaded per command": [
+"fam",
+"p1/s27.jsonl"
+],
+"pack id of a pack directory": [
+"fam",
+"p1/s27.jsonl"
+],
+"item id of a pack file": [
+"fam",
+"p1/s27.jsonl"
+],
+"uniqueness of role, tool and command model ids": [
+"fam",
+"p1/s27.jsonl"
+],
+"shared namespace of rules and policies": [
+"fam",
+"p1/s27.jsonl"
+],
+"valid id segment": [
+"fam",
+"p1/s27.jsonl"
+],
+"project pack colliding with a bundled pack id": [
+"fam",
+"p1/s27.jsonl"
+],
+"pack id colliding with an item id": [
+"fam",
+"p1/s27.jsonl"
+],
+"project children of a bundled pack": [
+"fam",
+"p1/s27.jsonl"
+],
+"activation of a root pack": [
+"fam",
+"p1/s27.jsonl"
+],
+"activation of a child pack": [
+"fam",
+"p1/s27.jsonl"
+],
+"activation of a pack without when": [
+"fam",
+"p1/s27.jsonl"
+],
+"no inheritance from parent pack": [
+"fam",
+"p1/s27.jsonl"
+],
+"example activation of nested framework packs": [
+"fam",
+"p1/s27.jsonl"
+],
+"order and cycles of pack conditions naming packs": [
+"fam",
+"p1/s27.jsonl"
+],
+"mirrored pack nesting rejected": [
+"fam",
+"p1/s27.jsonl"
+],
+"status of active and inactive packs": [
+"fam",
+"p1/s27.jsonl"
+],
+"no pack active at user level": [
+"fam",
+"p1/s27.jsonl"
+],
+"effect of a replacement": [
+"fam",
+"p1/s27.jsonl"
+],
+"allowed replacement targets": [
+"fam",
+"p1/s27.jsonl"
+],
+"replacement of unknown or other-kind item": [
+"fam",
+"p1/s27.jsonl"
+],
+"status of replaced and replacing items": [
+"fam",
+"p1/s27.jsonl"
+],
+"owner and id of a project rule": [
+"fam",
+"p1/s27.jsonl"
+],
+"project rule naming no pack": [
+"fam",
+"p1/s27.jsonl"
+],
+"project override of a pack item": [
+"fam",
+"p1/s27.jsonl"
+],
+"activation of a project rule": [
+"fam",
+"p1/s27.jsonl"
+],
+"project layer kinds following rule behaviour": [
+"fam",
+"p1/s27.jsonl"
+],
+"project role and command model override": [
+"fam",
+"p1/s27.jsonl"
+],
+"project tool override": [
+"fam",
+"p1/s27.jsonl"
+],
+"project data key override": [
+"fam",
+"p1/s27.jsonl"
+],
+"pack placement of a tool file": [
+"fam",
+"p1/s27.jsonl"
+],
+"tool and command model sharing an id": [
+"fam",
+"p1/s27.jsonl"
+],
+"files a pack directory may hold": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"non-reserved subdirectory without pack.yaml": [
+"fam",
+"p1/s27.jsonl"
+],
+"files of a setup directory": [
+"fam",
+"p1/s27.jsonl"
+],
+"merging of data files": [
+"fam",
+"p1/s27.jsonl"
+],
+"unused or ill-shaped data name": [
+"fam",
+"p1/s27.jsonl"
+],
+"ecosystem files read regardless of activation": [
+"fam",
+"p1/s27.jsonl"
+],
+"code entry binding to compiled extension": [
+"fam",
+"p1/s27.jsonl"
+],
+"uniqueness of code names": [
+"fam",
+"p1/s27.jsonl"
+],
+"project pack code list rejected": [
+"fam",
+"p1/s27.jsonl"
+],
+"resolution of a code reference": [
+"fam",
+"p1/s27.jsonl"
+],
+"code a pack item may reference": [
+"fam",
+"fam-find",
+"fam-multi",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"declared inputs of a code entry": [
+"fam",
+"p1/s27.jsonl"
+],
+"no code binding through text": [
+"fam",
+"p1/s27.jsonl"
+],
+"every extension declared exactly once": [
+"fam",
+"p1/s27.jsonl"
+],
+"strict YAML subset": [
+"fam",
+"p1/s27.jsonl"
+],
+"unknown field rejected": [
+"fam",
+"p1/s27.jsonl"
+],
+"JSON schema of each file kind": [
+"fam",
+"p1/s27.jsonl"
+],
+"collect every load issue": [
+"fam",
+"p1/s27.jsonl"
+],
+"printed form of a load issue": [
+"fam",
+"p1/s27.jsonl"
+],
+"command stopped by a load issue": [
+"fam",
+"p1/s27.jsonl"
+],
+"unknown reference rejected": [
+"fam",
+"p1/s27.jsonl"
+],
+"invalid regex or version range rejected": [
+"fam",
+"p1/s27.jsonl"
+],
+"marker field form": [
+"fam",
+"p1/s27.jsonl"
+],
+"pack settings shape": [
+"fam",
+"p1/s27.jsonl"
+],
+"bundled packs load clean": [
+"fam",
+"p1/s27.jsonl"
+],
+"pack validate exit and output": [
+"fam",
+"p1/s27.jsonl"
+],
+"pack validate on a directory": [
+"fam",
+"p1/s27.jsonl"
+],
+"warning never stops a command": [
+"fam",
+"p1/s27.jsonl"
+],
+"JSON form of a load issue": [
+"fam",
+"p1/s27.jsonl"
+],
+"which test cases pack test runs": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"how a rule or policy case runs": [
+"fam",
+"p1/s27.jsonl"
+],
+"pass of a test case": [
+"fam",
+"fam-find",
+"fam-multi",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"case with unavailable tool fails": [
+"fam",
+"p1/s27.jsonl"
+],
+"pack test text output and exit": [
+"fam",
+"p1/s27.jsonl"
+],
+"pack test JSON output": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"shape of a condition": [
+"fam",
+"p1/s27.jsonl"
+],
+"absent condition holds": [
+"fam",
+"p1/s27.jsonl"
+],
+"units an item applies in from its condition": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"three-valued truth of a condition": [
+"fam",
+"p1/s27.jsonl"
+],
+"run atom at plan time": [
+"fam",
+"p1/s27.jsonl"
+],
+"run atom at a plan-time site rejected": [
+"fam",
+"p1/s27.jsonl"
+],
+"atom a site does not allow rejected": [
+"fam",
+"p1/s27.jsonl"
+],
+"fact atom value outside the fact's values": [
+"fam",
+"p1/s27.jsonl"
+],
+"rule activation from a plan-time judgement": [
+"fam",
+"p1/s27.jsonl"
+],
+"rule skipped by its run atoms": [
+"fam",
+"p1/s27.jsonl"
+],
+"failing branch line of an inactive item": [
+"fam",
+"p1/s27.jsonl"
+],
+"explain's full reason tree": [
+"fam",
+"p1/s27.jsonl"
+],
+"display of a deferred condition": [
+"fam",
+"p1/s27.jsonl"
+],
+"repository file listing": [
+"fam",
+"p1/s27.jsonl"
+],
+"wildcard reach into hidden and vendored paths": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"literal segment reaching hidden path": [
+"fam",
+"p1/s27.jsonl"
+],
+"build dist env reachable by wildcards": [
+"fam",
+"p1/s27.jsonl"
+],
+"glob rules at every site": [
+"fam",
+"p1/s27.jsonl"
+],
+"units of a repository": [
+"fam",
+"p1/s27.jsonl"
+],
+"undeclared directory under a workspace": [
+"fam",
+"p1/s27.jsonl"
+],
+"directories that are never units": [
+"fam",
+"p1/s27.jsonl"
+],
+"per-unit judgement of facts and versions": [
+"fam",
+"p1/s27.jsonl"
+],
+"locks a unit's versions come from": [
+"fam",
+"p1/s27.jsonl"
+],
+"dependencies of a unit": [
+"fam",
+"p1/s27.jsonl"
+],
+"resolved version of a dependency": [
+"fam",
+"p1/s27.jsonl"
+],
+"unreadable version satisfies every range": [
+"fam",
+"p1/s27.jsonl"
+],
+"package name comparison": [
+"fam",
+"p1/s27.jsonl"
+],
+"strict manifest parse failure": [
+"fam",
+"p1/s27.jsonl"
+],
+"value of a fact in a unit": [
+"fam",
+"p1/s27.jsonl"
+],
+"cycle between facts": [
+"fam",
+"p1/s27.jsonl"
+],
+"machine fact at plan time": [
+"fam",
+"p1/s27.jsonl"
+],
+"repo fact stable across times": [
+"fam",
+"p1/s27.jsonl"
+],
+"marking of a machine fact value": [
+"fam",
+"p1/s27.jsonl"
+],
+"rank ordering and uniqueness of ecosystem entries": [
+"fam",
+"p1/s27.jsonl"
+],
+"fact value from a dependency source": [
+"fam",
+"p1/s27.jsonl"
+],
+"unit publishes a library": [
+"fam",
+"p1/s27.jsonl"
+],
+"published atom": [
+"fam",
+"p1/s27.jsonl"
+],
+"languages of a file": [
+"fam",
+"p1/s27.jsonl"
+],
+"grammar a file parses with": [
+"fam",
+"p1/s27.jsonl"
+],
+"grammar built into Forge": [
+"fam",
+"p1/s27.jsonl"
+],
+"tool serving a language's types": [
+"fam",
+"p1/s27.jsonl"
+],
+"effective patterns of a role": [
+"fam",
+"p1/s27.jsonl"
+],
+"base a role glob is matched against": [
+"fam",
+"p1/s27.jsonl"
+],
+"roles compose only by part_of": [
+"fam",
+"p1/s27.jsonl"
+],
+"unknown part_of or cycle rejected": [
+"fam",
+"p1/s27.jsonl"
+],
+"tool config read as data for a role": [
+"fam",
+"p1/s27.jsonl"
+],
+"non-repository config value of a role": [
+"fam",
+"p1/s27.jsonl"
+],
+"one index of file roles per command": [
+"fam",
+"p1/s27.jsonl"
+],
+"kept index of file roles": [
+"fam",
+"p1/s27.jsonl"
+],
+"kept observations of a repository file": [
+"fam",
+"p1/s27.jsonl"
+],
+"role defined regardless of activation": [
+"fam",
+"p1/s27.jsonl"
+],
+"status of roles": [
+"fam",
+"p1/s27.jsonl"
+],
+"closed list of role markers": [
+"fam",
+"p1/s27.jsonl"
+],
+"Forge, git and Claude directories never sources": [
+"fam",
+"p1/s27.jsonl"
+],
+"environment entry chosen for a unit": [
+"fam",
+"p1/s27.jsonl"
+],
+"ways an environment is found": [
+"fam",
+"p1/s27.jsonl"
+],
+"kept answer of an ask way": [
+"fam",
+"p1/s27.jsonl"
+],
+"probe of a found environment": [
+"fam",
+"p1/s27.jsonl"
+],
+"one environment for every reader in a run": [
+"fam",
+"p1/s27.jsonl"
+],
+"activatable environment": [
+"fam",
+"p1/s27.jsonl"
+],
+"ecosystem id declared once": [
+"fam",
+"p1/s27.jsonl"
+],
+"code an ecosystem may name": [
+"fam",
+"p1/s27.jsonl"
+],
+"kinds of form and reader references": [
+"fam",
+"p1/s27.jsonl"
+],
+"engine data names": [
+"fam",
+"fam-find",
+"fam-multi",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"locks engine data": [
+"fam",
+"p1/s27.jsonl"
+],
+"comments engine data": [
+"fam",
+"p1/s27.jsonl"
+],
+"config-formats engine data": [
+"fam",
+"p1/s27.jsonl"
+],
+"hook-managers engine data": [
+"fam",
+"p1/s27.jsonl"
+],
+"test-blocks engine data": [
+"fam",
+"p1/s27.jsonl"
+],
+"regex dialect of pack data": [
+"fam",
+"p1/s27.jsonl"
+],
+"id of a rule": [
+"fam",
+"p1/s27.jsonl"
+],
+"description of a rule": [
+"fam",
+"p1/s27.jsonl"
+],
+"rule without enforcement": [
+"fam",
+"p1/s27.jsonl"
+],
+"enforcement entry kind key": [
+"fam",
+"p1/s27.jsonl"
+],
+"files a rule without scope judges": [
+"fam",
+"p1/s27.jsonl"
+],
+"scope by language": [
+"fam",
+"p1/s27.jsonl"
+],
+"scope by file globs and roles": [
+"fam",
+"p1/s27.jsonl"
+],
+"anchored scope glob and outside files": [
+"fam",
+"p1/s27.jsonl"
+],
+"scope of scratch files": [
+"fam",
+"p1/s27.jsonl"
+],
+"scope of unformatted files": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"finding outside rule scope": [
+"fam",
+"p1/s27.jsonl"
+],
+"rule activation by pack and when": [
+"fam",
+"p1/s27.jsonl"
+],
+"rule when read at run time and its skip note": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"unmet without run-time when": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"severity of findings of advice and error rules": [
+"fam",
+"p1/s27.jsonl"
+],
+"advice-in-turn severity per trigger": [
+"fam",
+"p1/s27.jsonl"
+],
+"agent form of an advice finding": [
+"fam",
+"fam-multi",
+"p1/s27.jsonl"
+],
+"hint of a rule": [
+"fam",
+"p1/s27.jsonl"
+],
+"review question of a rule": [
+"fam",
+"p1/s27.jsonl"
+],
+"ast-grep enforcement needs a grammar": [
+"fam",
+"p1/s27.jsonl"
+],
+"ast-grep rule objects compiled at load": [
+"fam",
+"p1/s27.jsonl"
+],
+"forbid-mode findings": [
+"fam",
+"p1/s27.jsonl"
+],
+"ratchet count over a change": [
+"fam",
+"p1/s27.jsonl"
+],
+"ratchet finding message and location": [
+"fam",
+"p1/s27.jsonl"
+],
+"ast-grep-ignore suppression": [
+"fam",
+"p1/s27.jsonl"
+],
+"type question of a pattern match": [
+"fam",
+"p1/s27.jsonl"
+],
+"where enforcement without type answers": [
+"fam",
+"p1/s27.jsonl"
+],
+"one ast-grep enforcement per rule": [
+"fam",
+"p1/s27.jsonl"
+],
+"grep enforcement line match": [
+"fam",
+"p1/s27.jsonl"
+],
+"binary file skipped by grep": [
+"fam",
+"p1/s27.jsonl"
+],
+"prose files skipped by grep": [
+"fam",
+"p1/s27.jsonl"
+],
+"grep patterns rendered from a data table": [
+"fam",
+"p1/s27.jsonl"
+],
+"row selection of a data table": [
+"fam",
+"p1/s27.jsonl"
+],
+"message of a grep finding": [
+"fam",
+"p1/s27.jsonl"
+],
+"unless group drop of a grep match": [
+"fam",
+"p1/s27.jsonl"
+],
+"table validation and content hash": [
+"fam",
+"p1/s27.jsonl"
+],
+"logical records of a grep": [
+"fam",
+"p1/s27.jsonl"
+],
+"record key and stage filters": [
+"fam",
+"p1/s27.jsonl"
+],
+"installs read from records": [
+"fam",
+"p1/s27.jsonl"
+],
+"one grep enforcement per rule and its pattern fields": [
+"fam",
+"p1/s27.jsonl"
+],
+"stand-in enforcement": [
+"fam",
+"p1/s27.jsonl"
+],
+"tool enforcement codes and settings": [
+"fam",
+"p1/s27.jsonl"
+],
+"tool enforcement written into Forge's layer": [
+"fam",
+"p1/s27.jsonl"
+],
+"settings never switch codes on": [
+"fam",
+"p1/s27.jsonl"
+],
+"tool enforcement in effect": [
+"fam",
+"p1/s27.jsonl"
+],
+"findings of a tool enforcement in a run": [
+"fam",
+"p1/s27.jsonl"
+],
+"options of codes": [
+"fam",
+"p1/s27.jsonl"
+],
+"keys enforcement formats": [
+"fam",
+"p1/s27.jsonl"
+],
+"places a keys enforcement reads": [
+"fam",
+"p1/s27.jsonl"
+],
+"keys comparison operations": [
+"fam",
+"p1/s27.jsonl"
+],
+"config ratchet": [
+"fam",
+"p1/s27.jsonl"
+],
+"keys requirement operations": [
+"fam",
+"p1/s27.jsonl"
+],
+"setup edit applied before keys assert": [
+"fam",
+"p1/s27.jsonl"
+],
+"keys finding text": [
+"fam",
+"p1/s27.jsonl"
+],
+"presence check": [
+"fam",
+"p1/s27.jsonl"
+],
+"forms of a files enforcement": [
+"fam",
+"p1/s27.jsonl"
+],
+"file set and compare": [
+"fam",
+"p1/s27.jsonl"
+],
+"pair needs": [
+"fam",
+"p1/s27.jsonl"
+],
+"pair companion": [
+"fam",
+"p1/s27.jsonl"
+],
+"pair report forms and placeholders": [
+"fam",
+"p1/s27.jsonl"
+],
+"immutable files": [
+"fam",
+"p1/s27.jsonl"
+],
+"forbidden files": [
+"fam",
+"p1/s27.jsonl"
+],
+"related files naming": [
+"fam",
+"p1/s27.jsonl"
+],
+"data entry placeholder by fact": [
+"fam",
+"p1/s27.jsonl"
+],
+"phase and base of a files enforcement": [
+"fam",
+"p1/s27.jsonl"
+],
+"attribution of files findings": [
+"fam",
+"p1/s27.jsonl"
+],
+"run enforcement phase and actions": [
+"fam",
+"p1/s27.jsonl"
+],
+"kinds of action": [
+"fam",
+"p1/s27.jsonl"
+],
+"files action must take files": [
+"fam",
+"p1/s27.jsonl"
+],
+"tool operation run through the tool table": [
+"fam",
+"p1/s27.jsonl"
+],
+"extension action binding": [
+"fam",
+"p1/s27.jsonl"
+],
+"engine functions": [
+"fam",
+"p1/s27.jsonl"
+],
+"shell command action environment and placeholders": [
+"fam",
+"p1/s27.jsonl"
+],
+"shell command output lines": [
+"fam",
+"p1/s27.jsonl"
+],
+"run enforcement options": [
+"fam",
+"p1/s27.jsonl"
+],
+"branch base forbids fix": [
+"fam",
+"p1/s27.jsonl"
+],
+"files mapping of a run": [
+"fam",
+"p1/s27.jsonl"
+],
+"shell command exit statuses": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"rule state directory": [
+"fam",
+"p1/s27.jsonl"
+],
+"fix action order": [
+"fam",
+"p1/s27.jsonl"
+],
+"advice after an applied fix": [
+"fam",
+"p1/s27.jsonl"
+],
+"fix result as lint result": [
+"fam",
+"p1/s27.jsonl"
+],
+"tests required of a rule": [
+"fam",
+"p1/s27.jsonl"
+],
+"shape and install of a rule test case": [
+"fam",
+"p1/s27.jsonl"
+],
+"how a rule test case is judged": [
+"fam",
+"p1/s27.jsonl"
+],
+"enforcement not in effect and its reason": [
+"fam",
+"p1/s27.jsonl"
+],
+"policy file fields": [
+"fam",
+"p1/s27.jsonl"
+],
+"policy activation and decision": [
+"fam",
+"p1/s27.jsonl"
+],
+"no policy at user level": [
+"fam",
+"p1/s27.jsonl"
+],
+"precedence of policy decisions": [
+"fam",
+"p1/s27.jsonl"
+],
+"reason the agent reads from a policy": [
+"fam",
+"p1/s27.jsonl"
+],
+"review question of a policy": [
+"fam",
+"p1/s27.jsonl"
+],
+"os notes of a policy": [
+"fam",
+"p1/s27.jsonl"
+],
+"settings permission and Bash prefix matching": [
+"fam",
+"p1/s27.jsonl"
+],
+"hook permission allowed tools": [
+"fam",
+"p1/s27.jsonl"
+],
+"hook permission path matching": [
+"fam",
+"p1/s27.jsonl"
+],
+"tool server reads and edits as Read and Edit": [
+"fam",
+"p1/s27.jsonl"
+],
+"guard matches parsed simple commands": [
+"fam",
+"p1/s27.jsonl"
+],
+"what the guard follows": [
+"fam",
+"p1/s27.jsonl"
+],
+"command positions": [
+"fam",
+"p1/s27.jsonl"
+],
+"directory a command runs in": [
+"fam",
+"p1/s27.jsonl"
+],
+"command read through its model": [
+"fam",
+"p1/s27.jsonl"
+],
+"subcommand selection and versioned names": [
+"fam",
+"p1/s27.jsonl"
+],
+"option word-taking": [
+"fam",
+"p1/s27.jsonl"
+],
+"run and exec subcommands": [
+"fam",
+"p1/s27.jsonl"
+],
+"nested command lines": [
+"fam",
+"p1/s27.jsonl"
+],
+"program read from stdin": [
+"fam",
+"p1/s27.jsonl"
+],
+"syntax error fallback": [
+"fam",
+"p1/s27.jsonl"
+],
+"guard entry command and decider": [
+"fam",
+"p1/s27.jsonl"
+],
+"command matcher": [
+"fam",
+"p1/s27.jsonl"
+],
+"decision of each decider": [
+"fam",
+"p1/s27.jsonl"
+],
+"ephemeral-exec decider": [
+"fam",
+"p1/s27.jsonl"
+],
+"package-add decider": [
+"fam",
+"p1/s27.jsonl"
+],
+"package-manager decider": [
+"fam",
+"p1/s27.jsonl"
+],
+"pre-turn-changes decider": [
+"fam",
+"p1/s27.jsonl"
+],
+"sandbox entry writing and merging": [
+"fam",
+"p1/s27.jsonl"
+],
+"sandbox value from extension": [
+"fam",
+"p1/s27.jsonl"
+],
+"behaviour counting per agent": [
+"fam",
+"p1/s27.jsonl"
+],
+"behaviour limit and total": [
+"fam",
+"p1/s27.jsonl"
+],
+"behaviour reset and gap": [
+"fam",
+"p1/s27.jsonl"
+],
+"behaviour without count": [
+"fam",
+"p1/s27.jsonl"
+],
+"behaviour quiet period": [
+"fam",
+"p1/s27.jsonl"
+],
+"call matcher files": [
+"fam",
+"p1/s27.jsonl"
+],
+"call matching no kind": [
+"fam",
+"p1/s27.jsonl"
+],
+"tests required of a policy": [
+"fam",
+"p1/s27.jsonl"
+],
+"policy test case forms": [
+"fam",
+"p1/s27.jsonl"
+],
+"norm holds without when": [
+"fam",
+"p1/s27.jsonl"
+],
+"norm holds with when": [
+"fam",
+"p1/s27.jsonl"
+],
+"norms file per pack and unit set": [
+"fam",
+"p1/s27.jsonl"
+],
+"content of a norms file": [
+"fam",
+"p1/s27.jsonl"
+],
+"duplicate norm text left out": [
+"fam",
+"p1/s27.jsonl"
+],
+"paths frontmatter of a norms file": [
+"fam",
+"p1/s27.jsonl"
+],
+"defaults line placement": [
+"fam",
+"p1/s27.jsonl"
+],
+"machine independence of norms files": [
+"fam",
+"p1/s27.jsonl"
+],
+"stale norms file deleted": [
+"fam",
+"p1/s27.jsonl"
+],
+"no norms file at user level": [
+"fam",
+"p1/s27.jsonl"
+],
+"norm update for a newly active pack": [
+"fam",
+"p1/s27.jsonl"
+],
+"norm update for norms no longer holding": [
+"fam",
+"p1/s27.jsonl"
+],
+"order of norm updates": [
+"fam",
+"p1/s27.jsonl"
+],
+"hooks never write norms files": [
+"fam",
+"p1/s27.jsonl"
+],
+"active gate of a capability": [
+"fam",
+"fam-multi",
+"p1/s27.jsonl"
+],
+"capability recorded with definition hash": [
+"fam",
+"p1/s27.jsonl"
+],
+"selection by threshold": [
+"fam",
+"p1/s27.jsonl"
+],
+"statement omitted or out of range": [
+"fam",
+"p1/s27.jsonl"
+],
+"prompt trigger": [
+"fam",
+"p1/s27.jsonl"
+],
+"Claude Code's own messages not a prompt trigger": [
+"fam",
+"p1/s27.jsonl"
+],
+"task-created keep trigger": [
+"fam",
+"p1/s27.jsonl"
+],
+"task-started trigger": [
+"fam",
+"p1/s27.jsonl"
+],
+"todo-started trigger": [
+"fam",
+"p1/s27.jsonl"
+],
+"plan-approved trigger": [
+"fam",
+"p1/s27.jsonl"
+],
+"subagent-started trigger": [
+"fam",
+"p1/s27.jsonl"
+],
+"command-failed trigger": [
+"fam",
+"p1/s27.jsonl"
+],
+"digest of a trigger": [
+"fam",
+"p1/s27.jsonl"
+],
+"target of a call in the digest": [
+"fam",
+"p1/s27.jsonl"
+],
+"digest on first prompt": [
+"fam",
+"p1/s27.jsonl"
+],
+"transcript records left out of the digest": [
+"fam",
+"p1/s27.jsonl"
+],
+"no selector call without candidates": [
+"fam",
+"p1/s27.jsonl"
+],
+"capabilities switched off by variable": [
+"fam",
+"p1/s27.jsonl"
+],
+"one selector call per trigger": [
+"fam",
+"p1/s27.jsonl"
+],
+"selector asked only with consent and key": [
+"fam",
+"p1/s27.jsonl"
+],
+"consent at apply --user": [
+"fam",
+"p1/s27.jsonl"
+],
+"new disclosure asks consent again": [
+"fam",
+"p1/s27.jsonl"
+],
+"selector key read and replaced": [
+"fam",
+"p1/s27.jsonl"
+],
+"storage of consent and key": [
+"fam",
+"p1/s27.jsonl"
+],
+"key confined to authorization": [
+"fam",
+"p1/s27.jsonl"
+],
+"hooks never read key from environment": [
+"fam",
+"p1/s27.jsonl"
+],
+"selector timeout and unreachable outcome": [
+"fam",
+"p1/s27.jsonl"
+],
+"refused selector key outcome": [
+"fam",
+"p1/s27.jsonl"
+],
+"other selector failure outcome": [
+"fam",
+"p1/s27.jsonl"
+],
+"selector failure never reaches agent": [
+"fam",
+"p1/s27.jsonl"
+],
+"selector configuration override": [
+"fam",
+"p1/s27.jsonl"
+],
+"capability log decision line": [
+"fam",
+"p1/s27.jsonl"
+],
+"status of capabilities": [
+"fam",
+"p1/s27.jsonl"
+],
+"additional context of selected capabilities": [
+"fam",
+"p1/s27.jsonl"
+],
+"on-demand line": [
+"fam",
+"p1/s27.jsonl"
+],
+"yields_to suppression": [
+"fam",
+"p1/s27.jsonl"
+],
+"capability given once per session": [
+"fam",
+"p1/s27.jsonl"
+],
+"capabilities given again after compaction": [
+"fam",
+"p1/s27.jsonl"
+],
+"size budget of capabilities at a trigger": [
+"fam",
+"p1/s27.jsonl"
+],
+"on-demand line that does not fit": [
+"fam",
+"p1/s27.jsonl"
+],
+"use prints a capability text": [
+"fam",
+"p1/s27.jsonl"
+],
+"use writes and downloads nothing": [
+"fam",
+"p1/s27.jsonl"
+],
+"use with an unavailable name": [
+"fam",
+"p1/s27.jsonl"
+],
+"capability load logged from a guarded command": [
+"fam",
+"p1/s27.jsonl"
+],
+"capabilities never block a hook": [
+"fam",
+"p1/s27.jsonl"
+],
+"capability has no test cases": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"duplicate relevant statement lint": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"active gate of a catalogue": [
+"fam",
+"p1/s27.jsonl"
+],
+"entries of a catalogue": [
+"fam",
+"p1/s27.jsonl"
+],
+"catalogue rule and name validated at load": [
+"fam",
+"p1/s27.jsonl"
+],
+"order of entries in reach": [
+"fam",
+"p1/s27.jsonl"
+],
+"inherited reach": [
+"fam",
+"p1/s27.jsonl"
+],
+"use prints a catalogue listing": [
+"fam",
+"p1/s27.jsonl"
+],
+"name of a catalogue and use resolution": [
+"fam",
+"p1/s27.jsonl"
+],
+"catalogue given after an edit": [
+"fam",
+"p1/s27.jsonl"
+],
+"catalogue given once per turn": [
+"fam",
+"p1/s27.jsonl"
+],
+"order of catalogues in additional context": [
+"fam",
+"p1/s27.jsonl"
+],
+"unreadable catalogue": [
+"fam",
+"p1/s27.jsonl"
+],
+"status of catalogues": [
+"fam",
+"p1/s27.jsonl"
+],
+"catalogue test cases": [
+"fam",
+"p1/s27.jsonl"
+],
+"preferred-tool migration norm and capability": [
+"fam",
+"p1/s27.jsonl"
+],
+"where setups are proposed": [
+"fam",
+"p1/s27.jsonl"
+],
+"open setup in a unit": [
+"fam",
+"p1/s27.jsonl"
+],
+"personal rule in a setup when": [
+"fam",
+"p1/s27.jsonl"
+],
+"order of setup proposals": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"setup proposal question": [
+"fam",
+"p1/s27.jsonl"
+],
+"--yes accepts every setup": [
+"fam",
+"p1/s27.jsonl"
+],
+"setup without terminal or --yes": [
+"fam",
+"p1/s27.jsonl"
+],
+"status of open setups": [
+"fam",
+"p1/s27.jsonl"
+],
+"accepted setup runs actions in order": [
+"fam",
+"p1/s27.jsonl"
+],
+"failed setup action rollback": [
+"fam",
+"p1/s27.jsonl"
+],
+"setup files in to-commit line": [
+"fam",
+"p1/s27.jsonl"
+],
+"declined setup decided off": [
+"fam",
+"p1/s27.jsonl"
+],
+"accepted setup files are the project's": [
+"fam",
+"p1/s27.jsonl"
+],
+"accepted setup proposed again": [
+"fam",
+"p1/s27.jsonl"
+],
+"apply rounds after a setup": [
+"fam",
+"p1/s27.jsonl"
+],
+"edit action adds only what is lacking": [
+"fam",
+"p1/s27.jsonl"
+],
+"setup waiting for packages": [
+"fam",
+"p1/s27.jsonl"
+],
+"requirement of an add action": [
+"fam",
+"p1/s27.jsonl"
+],
+"needs of a setup with add": [
+"fam",
+"p1/s27.jsonl"
+],
+"template action": [
+"fam",
+"p1/s27.jsonl"
+],
+"operation action": [
+"fam",
+"p1/s27.jsonl"
+],
+"open include setup": [
+"fam",
+"p1/s27.jsonl"
+],
+"include setup the dialect cannot make": [
+"fam",
+"p1/s27.jsonl"
+],
+"accepted include line recorded as included": [
+"fam",
+"p1/s27.jsonl"
+],
+"declined include and the audit": [
+"fam",
+"p1/s27.jsonl"
+],
+"setups never in hooks": [
+"fam",
+"p1/s27.jsonl"
+],
+"yaml setup action": [
+"fam",
+"p1/s27.jsonl"
+],
+"ignore setup action": [
+"fam",
+"p1/s27.jsonl"
+],
+"id of a tool": [
+"fam",
+"p1/s27.jsonl"
+],
+"duplicate bundled tool or command id": [
+"fam",
+"fam-find",
+"fam-multi",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"project tool without provision or serve": [
+"fam",
+"p1/s27.jsonl"
+],
+"pinned entry of a project tool": [
+"fam",
+"p1/s27.jsonl"
+],
+"tools known regardless of activation": [
+"fam",
+"p1/s27.jsonl"
+],
+"invalid tool file stops commands": [
+"fam",
+"fam-multi",
+"p1/s27.jsonl"
+],
+"project command model override": [
+"fam",
+"p1/s27.jsonl"
+],
+"command model fact references": [
+"fam",
+"p1/s27.jsonl"
+],
+"command models read by a hook": [
+"fam",
+"fam-find",
+"fam-multi",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"one resolution per tool and unit in a run": [
+"fam",
+"p1/s27.jsonl"
+],
+"kept version of an executable": [
+"fam",
+"p1/s27.jsonl"
+],
+"uncached version query": [
+"fam",
+"p1/s27.jsonl"
+],
+"version of a launcher resolution": [
+"fam",
+"p1/s27.jsonl"
+],
+"version read from installed manifest": [
+"fam",
+"p1/s27.jsonl"
+],
+"version of a pin": [
+"fam",
+"p1/s27.jsonl"
+],
+"project source entry and its provenance": [
+"fam",
+"p1/s27.jsonl"
+],
+"project tool run by the environment's launch": [
+"fam",
+"p1/s27.jsonl"
+],
+"project entry yields only the project's": [
+"fam",
+"p1/s27.jsonl"
+],
+"declared tool missing from environment note": [
+"fam",
+"p1/s27.jsonl"
+],
+"runtime of a launched tool": [
+"fam",
+"p1/s27.jsonl"
+],
+"path source entry": [
+"fam",
+"p1/s27.jsonl"
+],
+"search path": [
+"fam",
+"p1/s27.jsonl"
+],
+"pinned source entry": [
+"fam",
+"p1/s27.jsonl"
+],
+"pinned tool with a different copy on PATH": [
+"fam",
+"p1/s27.jsonl"
+],
+"substitute selection": [
+"fam",
+"p1/s27.jsonl"
+],
+"id carried after substitution": [
+"fam",
+"p1/s27.jsonl"
+],
+"uncovered version": [
+"fam",
+"p1/s27.jsonl"
+],
+"note of an unavailable reason": [
+"fam",
+"p1/s27.jsonl"
+],
+"unavailable tool never a finding": [
+"fam",
+"p1/s27.jsonl"
+],
+"label of a missing tool": [
+"fam",
+"p1/s27.jsonl"
+],
+"resolutions never stored across processes": [
+"fam",
+"p1/s27.jsonl"
+],
+"layout of version ranges": [
+"fam",
+"p1/s27.jsonl"
+],
+"range of an operation call": [
+"fam",
+"p1/s27.jsonl"
+],
+"cannot refusal": [
+"fam",
+"p1/s27.jsonl"
+],
+"uncovered refusal": [
+"fam",
+"p1/s27.jsonl"
+],
+"version newer than verified": [
+"fam",
+"p1/s27.jsonl"
+],
+"operation parameters and placeholders": [
+"fam",
+"p1/s27.jsonl"
+],
+"fixed output form of an operation": [
+"fam",
+"p1/s27.jsonl"
+],
+"whole-unit operation leaves ignored files": [
+"fam",
+"p1/s27.jsonl"
+],
+"formatter operation": [
+"fam",
+"p1/s27.jsonl"
+],
+"filling of template arguments": [
+"fam",
+"p1/s27.jsonl"
+],
+"environment and provided placeholders": [
+"fam",
+"p1/s27.jsonl"
+],
+"server configuration templates": [
+"fam",
+"p1/s27.jsonl"
+],
+"operation call with too few arguments": [
+"fam",
+"p1/s27.jsonl"
+],
+"operation call naming an unknown operation": [
+"fam",
+"p1/s27.jsonl"
+],
+"span of a tool and items outside it": [
+"fam",
+"p1/s27.jsonl"
+],
+"config described per release": [
+"fam",
+"p1/s27.jsonl"
+],
+"version problem lines": [
+"fam",
+"p1/s27.jsonl"
+],
+"one runner for every tool process": [
+"fam",
+"p1/s27.jsonl"
+],
+"environment of an invocation": [
+"fam",
+"p1/s27.jsonl"
+],
+"personal layer argument": [
+"fam",
+"p1/s27.jsonl"
+],
+"escape sequences stripped from output": [
+"fam",
+"p1/s27.jsonl"
+],
+"usage error": [
+"fam",
+"p1/s27.jsonl"
+],
+"stdin operation never a usage error": [
+"fam",
+"p1/s27.jsonl"
+],
+"tool that cannot start": [
+"fam",
+"p1/s27.jsonl"
+],
+"killed or timed-out tool": [
+"fam",
+"p1/s27.jsonl"
+],
+"operation named in a shell command": [
+"fam",
+"p1/s27.jsonl"
+],
+"code newer than the installed release": [
+"fam",
+"p1/s27.jsonl"
+],
+"audit refused as code-too-new": [
+"fam",
+"p1/s27.jsonl"
+],
+"renamed codes": [
+"fam",
+"p1/s27.jsonl"
+],
+"code not listed in codes": [
+"fam",
+"p1/s27.jsonl"
+],
+"config location of a tool for a directory": [
+"fam",
+"p1/s27.jsonl"
+],
+"one function for config location": [
+"fam",
+"p1/s27.jsonl"
+],
+"tool configured where it runs": [
+"fam",
+"p1/s27.jsonl"
+],
+"content of Forge's layer": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"Forge's layer written only by apply": [
+"fam",
+"p1/s27.jsonl"
+],
+"include line and created config": [
+"fam",
+"p1/s27.jsonl"
+],
+"dialect result per location": [
+"fam",
+"p1/s27.jsonl"
+],
+"include detection by the dialect": [
+"fam",
+"p1/s27.jsonl"
+],
+"include taken out by the dialect": [
+"fam",
+"p1/s27.jsonl"
+],
+"owned keys layering": [
+"fam",
+"p1/s27.jsonl"
+],
+"project key replacing Forge's layer": [
+"fam",
+"p1/s27.jsonl"
+],
+"where codes go in a config": [
+"fam",
+"p1/s27.jsonl"
+],
+"where code options go": [
+"fam",
+"fam-multi",
+"p1/s27.jsonl"
+],
+"typed values in a config": [
+"fam",
+"p1/s27.jsonl"
+],
+"personal layer of a directory": [
+"fam",
+"p1/s27.jsonl"
+],
+"content of a personal layer": [
+"fam",
+"p1/s27.jsonl"
+],
+"personal layer kept while needed": [
+"fam",
+"p1/s27.jsonl"
+],
+"personal layer given to the agent": [
+"fam",
+"p1/s27.jsonl"
+],
+"reader turns output into findings": [
+"fam",
+"p1/s27.jsonl"
+],
+"reader preconditions": [
+"fam",
+"p1/s27.jsonl"
+],
+"shared reader": [
+"fam",
+"p1/s27.jsonl"
+],
+"exit statuses of a reader and failure reason": [
+"fam",
+"p1/s27.jsonl"
+],
+"skips of a reader": [
+"fam",
+"p1/s27.jsonl"
+],
+"line patterns of a reader": [
+"fam",
+"p1/s27.jsonl"
+],
+"JSON reading of output": [
+"fam",
+"p1/s27.jsonl"
+],
+"repository path of a finding": [
+"fam",
+"p1/s27.jsonl"
+],
+"summary lines": [
+"fam",
+"p1/s27.jsonl"
+],
+"severity of a read finding": [
+"fam",
+"p1/s27.jsonl"
+],
+"output without a reader": [
+"fam",
+"p1/s27.jsonl"
+],
+"fix summary": [
+"fam",
+"p1/s27.jsonl"
+],
+"unresolved import line": [
+"fam",
+"p1/s27.jsonl"
+],
+"attribution of whole-project findings": [
+"fam",
+"p1/s27.jsonl"
+],
+"pins fixed at build": [
+"fam",
+"p1/s27.jsonl"
+],
+"install directory of a pin": [
+"fam",
+"p1/s27.jsonl"
+],
+"install lock": [
+"fam",
+"p1/s27.jsonl"
+],
+"checked download": [
+"fam",
+"p1/s27.jsonl"
+],
+"extraction and atomic install": [
+"fam",
+"p1/s27.jsonl"
+],
+"package pin installed by installer": [
+"fam",
+"p1/s27.jsonl"
+],
+"repackaged binary check": [
+"fam",
+"p1/s27.jsonl"
+],
+"install marker": [
+"fam",
+"p1/s27.jsonl"
+],
+"install without executable": [
+"fam",
+"p1/s27.jsonl"
+],
+"note kinds of download errors": [
+"fam",
+"p1/s27.jsonl"
+],
+"failure memory of installs": [
+"fam",
+"p1/s27.jsonl"
+],
+"download transport limits": [
+"fam",
+"p1/s27.jsonl"
+],
+"network policy of an invocation": [
+"fam",
+"p1/s27.jsonl"
+],
+"cache-only forbids downloads everywhere": [
+"fam",
+"p1/s27.jsonl"
+],
+"apply note when downloads are off": [
+"fam",
+"p1/s27.jsonl"
+],
+"pins installed by apply": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"path directory of a pin": [
+"fam",
+"p1/s27.jsonl"
+],
+"tools exposed to a session": [
+"fam",
+"p1/s27.jsonl"
+],
+"launcher call of a tool": [
+"fam",
+"p1/s27.jsonl"
+],
+"pins recorded in the lock": [
+"fam",
+"p1/s27.jsonl"
+],
+"where audits run": [
+"fam",
+"p1/s27.jsonl"
+],
+"units an audit runs in": [
+"fam",
+"p1/s27.jsonl"
+],
+"audit of an unavailable tool": [
+"fam",
+"p1/s27.jsonl"
+],
+"audit with a refused operation": [
+"fam",
+"p1/s27.jsonl"
+],
+"effective reading of a code": [
+"fam",
+"p1/s27.jsonl"
+],
+"audit examples": [
+"fam",
+"p1/s27.jsonl"
+],
+"audit output reading": [
+"fam",
+"p1/s27.jsonl"
+],
+"audit statuses": [
+"fam",
+"p1/s27.jsonl"
+],
+"audit skipped without match test": [
+"fam",
+"p1/s27.jsonl"
+],
+"rule enforced by its tool": [
+"fam",
+"p1/s27.jsonl"
+],
+"supervision lifecycle": [
+"fam",
+"p1/s27.jsonl"
+],
+"start lock of a server": [
+"fam",
+"p1/s27.jsonl"
+],
+"server with another fingerprint": [
+"fam",
+"p1/s27.jsonl"
+],
+"supervision numbers": [
+"fam",
+"p1/s27.jsonl"
+],
+"server notes": [
+"fam",
+"p1/s27.jsonl"
+],
+"servers switched off": [
+"fam",
+"p1/s27.jsonl"
+],
+"server executables resolution": [
+"fam",
+"p1/s27.jsonl"
+],
+"server fingerprint": [
+"fam",
+"p1/s27.jsonl"
+],
+"server logs": [
+"fam",
+"p1/s27.jsonl"
+],
+"launch candidates": [
+"fam",
+"p1/s27.jsonl"
+],
+"type service instances per folder": [
+"fam",
+"p1/s27.jsonl"
+],
+"server of a language": [
+"fam",
+"p1/s27.jsonl"
+],
+"who starts the type service": [
+"fam",
+"p1/s27.jsonl"
+],
+"type service wire format": [
+"fam",
+"p1/s27.jsonl"
+],
+"type environment change restarts servers": [
+"fam",
+"p1/s27.jsonl"
+],
+"type service stops with last session": [
+"fam",
+"p1/s27.jsonl"
+],
+"loading answer of a question": [
+"fam",
+"p1/s27.jsonl"
+],
+"waiting for code answers": [
+"fam",
+"p1/s27.jsonl"
+],
+"binding of a metavariable for a type question": [
+"fam",
+"p1/s27.jsonl"
+],
+"file can see a package": [
+"fam",
+"p1/s27.jsonl"
+],
+"served operation": [
+"fam",
+"p1/s27.jsonl"
+],
+"slot of a unit's server": [
+"fam",
+"p1/s27.jsonl"
+],
+"served operation at the base": [
+"fam",
+"p1/s27.jsonl"
+],
+"type-service code entry": [
+"fam",
+"p1/s27.jsonl"
+],
+"LSP client relay": [
+"fam",
+"p1/s27.jsonl"
+],
+"relayed client initialize": [
+"fam",
+"p1/s27.jsonl"
+],
+"relayed requests and notifications": [
+"fam",
+"p1/s27.jsonl"
+],
+"open document texts": [
+"fam",
+"p1/s27.jsonl"
+],
+"relayed server restart": [
+"fam",
+"p1/s27.jsonl"
+],
+"MCP server start": [
+"fam",
+"p1/s27.jsonl"
+],
+"MCP server settings file": [
+"fam",
+"p1/s27.jsonl"
+],
+"MCP passthrough and restart": [
+"fam",
+"p1/s27.jsonl"
+],
+"languages of an MCP server": [
+"fam",
+"p1/s27.jsonl"
+],
+"pointer to MCP apply and hooks": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"two-part tool version": [
+"fam",
+"p1/s27.jsonl"
+],
+"absent forge.yaml": [
+"fam",
+"p1/s27.jsonl"
+],
+"empty forge.yaml and empty values": [
+"fam",
+"p1/s27.jsonl"
+],
+"invalid forge.yaml": [
+"fam",
+"p1/s27.jsonl"
+],
+"forge.yaml written only for answers": [
+"fam",
+"p1/s27.jsonl"
+],
+"no decisions at user level": [
+"fam",
+"p1/s27.jsonl"
+],
+"packs added in forge.yaml": [
+"fam",
+"p1/s27.jsonl"
+],
+"packs removed in forge.yaml": [
+"fam",
+"p1/s27.jsonl"
+],
+"pack both added and removed": [
+"fam",
+"p1/s27.jsonl"
+],
+"decision values": [
+"fam",
+"p1/s27.jsonl"
+],
+"deciding entry of an item": [
+"fam",
+"p1/s27.jsonl"
+],
+"pack entry decides nested items": [
+"fam",
+"p1/s27.jsonl"
+],
+"undecided item": [
+"fam",
+"p1/s27.jsonl"
+],
+"decision naming no known id": [
+"fam",
+"p1/s27.jsonl"
+],
+"project rule binding": [
+"fam",
+"p1/s27.jsonl"
+],
+"personal rule binding": [
+"fam",
+"p1/s27.jsonl"
+],
+"off rule binding": [
+"fam",
+"p1/s27.jsonl"
+],
+"policy decisions": [
+"fam",
+"p1/s27.jsonl"
+],
+"capability decisions": [
+"fam",
+"p1/s27.jsonl"
+],
+"setup decisions": [
+"fam",
+"p1/s27.jsonl"
+],
+"content of the personal file": [
+"fam",
+"p1/s27.jsonl"
+],
+"personal entry takes an item": [
+"fam",
+"p1/s27.jsonl"
+],
+"personal file never weakens the project": [
+"fam",
+"p1/s27.jsonl"
+],
+"personal directory git-ignored": [
+"fam",
+"p1/s27.jsonl"
+],
+"status of taken items": [
+"fam",
+"p1/s27.jsonl"
+],
+"asking who undecided rules bind": [
+"fam",
+"p1/s27.jsonl"
+],
+"recording answers": [
+"fam",
+"p1/s27.jsonl"
+],
+"decisions not editable in place": [
+"fam",
+"p1/s27.jsonl"
+],
+"no asking without terminal": [
+"fam",
+"p1/s27.jsonl"
+],
+"accept entry fields": [
+"fam",
+"p1/s27.jsonl"
+],
+"accept entry holds for a finding": [
+"fam",
+"p1/s27.jsonl"
+],
+"accept of multi-file findings": [
+"fam",
+"p1/s27.jsonl"
+],
+"held finding dropped": [
+"fam",
+"p1/s27.jsonl"
+],
+"file-only accept entry": [
+"fam",
+"p1/s27.jsonl"
+],
+"role change": [
+"fam",
+"p1/s27.jsonl"
+],
+"pack settings validation": [
+"fam",
+"p1/s27.jsonl"
+],
+"settings of a pack without shape": [
+"fam",
+"p1/s27.jsonl"
+],
+"readers of pack settings": [
+"fam",
+"p1/s27.jsonl"
+],
+"trigger of a forge check": [
+"fam",
+"p1/s27.jsonl"
+],
+"triggers started by hooks": [
+"fam",
+"p1/s27.jsonl"
+],
+"check that does not run": [
+"fam",
+"p1/s27.jsonl"
+],
+"rule selection of a check": [
+"fam",
+"p1/s27.jsonl"
+],
+"files never part of a change": [
+"fam",
+"fam-find",
+"fam-multi",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"turn-end change": [
+"fam",
+"p1/s27.jsonl"
+],
+"commit change": [
+"fam",
+"p1/s27.jsonl"
+],
+"pull-request change": [
+"fam",
+"p1/s27.jsonl"
+],
+"whole project files": [
+"fam",
+"p1/s27.jsonl"
+],
+"base copy of a changed file": [
+"fam",
+"p1/s27.jsonl"
+],
+"added lines of a changed file": [
+"fam",
+"p1/s27.jsonl"
+],
+"added lines against a formatted base copy": [
+"fam",
+"p1/s27.jsonl"
+],
+"formatted base copies kept with the snapshot": [
+"fam",
+"p1/s27.jsonl"
+],
+"branch base enforcement in turn-end and commit": [
+"fam",
+"p1/s27.jsonl"
+],
+"default branch": [
+"fam",
+"p1/s27.jsonl"
+],
+"branch base finding outside the run's change": [
+"fam",
+"p1/s27.jsonl"
+],
+"branch base fallback": [
+"fam",
+"p1/s27.jsonl"
+],
+"order of steps": [
+"fam",
+"p1/s27.jsonl"
+],
+"stop after a blocking step": [
+"fam",
+"p1/s27.jsonl"
+],
+"concurrency within a phase": [
+"fam",
+"p1/s27.jsonl"
+],
+"run enforcement due": [
+"fam",
+"p1/s27.jsonl"
+],
+"files or whole action chosen": [
+"fam",
+"p1/s27.jsonl"
+],
+"phase traits": [
+"fam",
+"p1/s27.jsonl"
+],
+"rule run per unit": [
+"fam",
+"p1/s27.jsonl"
+],
+"one whole run shared by nested units": [
+"fam",
+"p1/s27.jsonl"
+],
+"lint in a scratch run": [
+"fam",
+"p1/s27.jsonl"
+],
+"not-due rule run": [
+"fam",
+"p1/s27.jsonl"
+],
+"not-applicable in the full report": [
+"fam",
+"p1/s27.jsonl"
+],
+"skipped rule run and its notes": [
+"fam",
+"p1/s27.jsonl"
+],
+"result of a ran rule run": [
+"fam",
+"p1/s27.jsonl"
+],
+"timeout of a run action": [
+"fam",
+"p1/s27.jsonl"
+],
+"rules counted as checked": [
+"fam",
+"p1/s27.jsonl"
+],
+"Forge failure in a rule run": [
+"fam",
+"p1/s27.jsonl"
+],
+"rewrites kept": [
+"fam",
+"p1/s27.jsonl"
+],
+"rewrites restored with a finding": [
+"fam",
+"p1/s27.jsonl"
+],
+"staged content of a commit run": [
+"fam",
+"p1/s27.jsonl"
+],
+"unstaged patch put back": [
+"fam",
+"p1/s27.jsonl"
+],
+"interrupt during a run": [
+"fam",
+"p1/s27.jsonl"
+],
+"when fixes apply": [
+"fam",
+"p1/s27.jsonl"
+],
+"pattern match attribution": [
+"fam",
+"p1/s27.jsonl"
+],
+"diagnostic attribution by file": [
+"fam",
+"p1/s27.jsonl"
+],
+"base run attribution": [
+"fam",
+"p1/s27.jsonl"
+],
+"unresolved imports as machine state": [
+"fam",
+"p1/s27.jsonl"
+],
+"unlocated failure": [
+"fam",
+"p1/s27.jsonl"
+],
+"candidates from unread output": [
+"fam",
+"p1/s27.jsonl"
+],
+"self-attributed candidates": [
+"fam",
+"p1/s27.jsonl"
+],
+"whole-project origin": [
+"fam",
+"p1/s27.jsonl"
+],
+"disposition order": [
+"fam",
+"p1/s27.jsonl"
+],
+"cap message": [
+"fam",
+"p1/s27.jsonl"
+],
+"advice ledger": [
+"fam",
+"p1/s27.jsonl"
+],
+"run status": [
+"fam",
+"p1/s27.jsonl"
+],
+"run budget shared by actions": [
+"fam",
+"p1/s27.jsonl"
+],
+"process group of an action": [
+"fam",
+"p1/s27.jsonl"
+],
+"watcher of process groups": [
+"fam",
+"p1/s27.jsonl"
+],
+"action request and response contract": [
+"fam",
+"p1/s27.jsonl"
+],
+"declared inputs of an action request": [
+"fam",
+"p1/s27.jsonl"
+],
+"candidate fields kept": [
+"fam",
+"p1/s27.jsonl"
+],
+"attribution of an action response": [
+"fam",
+"p1/s27.jsonl"
+],
+"action that cannot work": [
+"fam",
+"p1/s27.jsonl"
+],
+"accept entries applied by the run": [
+"fam",
+"p1/s27.jsonl"
+],
+"extension runs tools by operation": [
+"fam",
+"p1/s27.jsonl"
+],
+"file listing and settings in a request": [
+"fam",
+"p1/s27.jsonl"
+],
+"check extension runs at triggers": [
+"fam",
+"p1/s27.jsonl"
+],
+"exit code of forge check": [
+"fam",
+"fam-multi",
+"p1/s27.jsonl"
+],
+"hook entries registered per level": [
+"fam",
+"p1/s27.jsonl"
+],
+"matchers generated from tool kinds": [
+"fam",
+"p1/s27.jsonl"
+],
+"server tool calls reach kind entries": [
+"fam",
+"p1/s27.jsonl"
+],
+"hook input parsing": [
+"fam",
+"p1/s27.jsonl"
+],
+"missing input fields": [
+"fam",
+"p1/s27.jsonl"
+],
+"unknown hook event": [
+"fam",
+"p1/s27.jsonl"
+],
+"project hook outside a project": [
+"fam",
+"p1/s27.jsonl"
+],
+"hook exit status": [
+"fam",
+"fam-multi",
+"p1/s27.jsonl"
+],
+"what judges a reviewer call": [
+"fam",
+"p1/s27.jsonl"
+],
+"policies judged per level": [
+"fam",
+"p1/s27.jsonl"
+],
+"internals refusal duty with user level": [
+"fam",
+"p1/s27.jsonl"
+],
+"internals refusal duty without user level": [
+"fam",
+"p1/s27.jsonl"
+],
+"permission review duty": [
+"fam",
+"p1/s27.jsonl"
+],
+"reviewer lifecycle duty": [
+"fam",
+"p1/s27.jsonl"
+],
+"hook scope resolved once": [
+"fam",
+"p1/s27.jsonl"
+],
+"session plan follows the repository": [
+"fam",
+"p1/s27.jsonl"
+],
+"package manager change in a session": [
+"fam",
+"p1/s27.jsonl"
+],
+"session plan cache key": [
+"fam",
+"p1/s27.jsonl"
+],
+"hook cost independent of repository size": [
+"fam",
+"p1/s27.jsonl"
+],
+"no record means no active policy": [
+"fam",
+"p1/s27.jsonl"
+],
+"session plan build failure": [
+"fam",
+"p1/s27.jsonl"
+],
+"SessionStart git context limits": [
+"fam",
+"p1/s27.jsonl"
+],
+"SessionStart git context text": [
+"fam",
+"p1/s27.jsonl"
+],
+"SessionStart context holds repository facts only": [
+"fam",
+"p1/s27.jsonl"
+],
+"launcher PATH for exposed tools": [
+"fam",
+"p1/s27.jsonl"
+],
+"personal layer given to the session": [
+"fam",
+"p1/s27.jsonl"
+],
+"variables without CLAUDE_ENV_FILE": [
+"fam",
+"p1/s27.jsonl"
+],
+"type service registration at SessionStart": [
+"fam",
+"p1/s27.jsonl"
+],
+"launcher note at SessionStart": [
+"fam",
+"p1/s27.jsonl"
+],
+"session line at SessionStart": [
+"fam",
+"p1/s27.jsonl"
+],
+"environment activated at SessionStart": [
+"fam",
+"p1/s27.jsonl"
+],
+"activation before each command": [
+"fam",
+"p1/s27.jsonl"
+],
+"sweep of snapshots and stores": [
+"fam",
+"p1/s27.jsonl"
+],
+"delivered prompt": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"turn opened by a person's prompt": [
+"fam",
+"p1/s27.jsonl"
+],
+"turn continued by a prompt": [
+"fam",
+"p1/s27.jsonl"
+],
+"turn snapshot content": [
+"fam",
+"p1/s27.jsonl"
+],
+"turn snapshot failure": [
+"fam",
+"p1/s27.jsonl"
+],
+"turn reset on open": [
+"fam",
+"p1/s27.jsonl"
+],
+"turn request size": [
+"fam",
+"p1/s27.jsonl"
+],
+"type service told of changes at turn open": [
+"fam",
+"p1/s27.jsonl"
+],
+"prompt as capability trigger": [
+"fam",
+"fam-multi",
+"p1/s27.jsonl"
+],
+"order of PreToolUse decisions": [
+"fam",
+"p1/s27.jsonl"
+],
+"internals refusal": [
+"fam",
+"p1/s27.jsonl"
+],
+"record files readable": [
+"fam",
+"p1/s27.jsonl"
+],
+"PATH directories readable": [
+"fam",
+"p1/s27.jsonl"
+],
+"internals path matching": [
+"fam",
+"p1/s27.jsonl"
+],
+"command-line refusal": [
+"fam",
+"p1/s27.jsonl"
+],
+"behaviour counts per agent": [
+"fam",
+"fam-multi",
+"p1/s27.jsonl"
+],
+"hook permission reason": [
+"fam",
+"p1/s27.jsonl"
+],
+"server tool refused by its facet": [
+"fam",
+"p1/s27.jsonl"
+],
+"test-edit ask": [
+"fam",
+"p1/s27.jsonl"
+],
+"approved test edits": [
+"fam",
+"p1/s27.jsonl"
+],
+"snapshot before a shell call": [
+"fam",
+"p1/s27.jsonl"
+],
+"Bash snapshot budget": [
+"fam",
+"p1/s27.jsonl"
+],
+"agent reasons name no internals": [
+"fam",
+"p1/s27.jsonl"
+],
+"files a call changed": [
+"fam",
+"p1/s27.jsonl"
+],
+"failed Bash call collected": [
+"fam",
+"p1/s27.jsonl"
+],
+"files never collected": [
+"fam",
+"p1/s27.jsonl"
+],
+"files judged per call": [
+"fam",
+"p1/s27.jsonl"
+],
+"after-edit run of collected files": [
+"fam",
+"p1/s27.jsonl"
+],
+"outside and scratch files judged": [
+"fam",
+"p1/s27.jsonl"
+],
+"findings held for the batch": [
+"fam",
+"p1/s27.jsonl"
+],
+"findings without tool_use_id": [
+"fam",
+"p1/s27.jsonl"
+],
+"not-enforced rules told to the agent": [
+"fam",
+"p1/s27.jsonl"
+],
+"held findings given at batch end": [
+"fam",
+"p1/s27.jsonl"
+],
+"empty batch and held sweep": [
+"fam",
+"p1/s27.jsonl"
+],
+"asynchronous type check": [
+"fam",
+"p1/s27.jsonl"
+],
+"type check never starts the service": [
+"fam",
+"p1/s27.jsonl"
+],
+"type check in unattended sessions": [
+"fam",
+"p1/s27.jsonl"
+],
+"block count reset": [
+"fam",
+"p1/s27.jsonl"
+],
+"stop with unchanged tree": [
+"fam",
+"p1/s27.jsonl"
+],
+"stop on an already passed tree": [
+"fam",
+"p1/s27.jsonl"
+],
+"stop on an already failed tree": [
+"fam",
+"p1/s27.jsonl"
+],
+"stop blocks budget": [
+"fam",
+"p1/s27.jsonl"
+],
+"Stop run outcome": [
+"fam",
+"p1/s27.jsonl"
+],
+"Stop run that cannot run": [
+"fam",
+"p1/s27.jsonl"
+],
+"blocked stop keeps the turn": [
+"fam",
+"p1/s27.jsonl"
+],
+"Stop without snapshot": [
+"fam",
+"p1/s27.jsonl"
+],
+"Stop judges only the repository": [
+"fam",
+"p1/s27.jsonl"
+],
+"commit during the turn": [
+"fam",
+"fam-multi",
+"p1/s27.jsonl"
+],
+"ask route": [
+"fam",
+"p1/s27.jsonl"
+],
+"ask routed to the person": [
+"fam",
+"p1/s27.jsonl"
+],
+"settled ask": [
+"fam",
+"p1/s27.jsonl"
+],
+"ask routed to the reviewer": [
+"fam",
+"p1/s27.jsonl"
+],
+"reviewer's own ask": [
+"fam",
+"p1/s27.jsonl"
+],
+"verdicts expire with the turn request": [
+"fam",
+"p1/s27.jsonl"
+],
+"permission request routing": [
+"fam",
+"p1/s27.jsonl"
+],
+"reviewer Agent call rewritten": [
+"fam",
+"p1/s27.jsonl"
+],
+"review prompt": [
+"fam",
+"p1/s27.jsonl"
+],
+"reviewer linked to review": [
+"fam",
+"p1/s27.jsonl"
+],
+"reviewer edits denied": [
+"fam",
+"p1/s27.jsonl"
+],
+"review time budget": [
+"fam",
+"p1/s27.jsonl"
+],
+"reviewer answer validation": [
+"fam",
+"p1/s27.jsonl"
+],
+"verdict recorded and review closing": [
+"fam",
+"p1/s27.jsonl"
+],
+"reviewer hand-back": [
+"fam",
+"p1/s27.jsonl"
+],
+"review recorded context": [
+"fam",
+"p1/s27.jsonl"
+],
+"messages to reviewers denied": [
+"fam",
+"p1/s27.jsonl"
+],
+"verdict log": [
+"fam",
+"p1/s27.jsonl"
+],
+"review without verdict": [
+"fam",
+"p1/s27.jsonl"
+],
+"trigger answered by the existing entry": [
+"fam",
+"p1/s27.jsonl"
+],
+"permission request answer": [
+"fam",
+"p1/s27.jsonl"
+],
+"notification terminal sequence": [
+"fam",
+"p1/s27.jsonl"
+],
+"session end": [
+"fam",
+"p1/s27.jsonl"
+],
+"session store location": [
+"fam",
+"p1/s27.jsonl"
+],
+"session store permissions and atomic writes": [
+"fam",
+"p1/s27.jsonl"
+],
+"session id sanitising": [
+"fam",
+"p1/s27.jsonl"
+],
+"session store items": [
+"fam",
+"p1/s27.jsonl"
+],
+"concurrent hook updates": [
+"fam",
+"p1/s27.jsonl"
+],
+"failure inside Forge in a hook": [
+"fam",
+"p1/s27.jsonl"
+],
+"panic in a hook": [
+"fam",
+"p1/s27.jsonl"
+],
+"hook notes recorded not printed": [
+"fam",
+"p1/s27.jsonl"
+],
+"Bash pre-tool fails closed": [
+"fam",
+"p1/s27.jsonl"
+],
+"apply writes the change set": [
+"fam",
+"p1/s27.jsonl"
+],
+"apply with nothing changed": [
+"fam",
+"p1/s27.jsonl"
+],
+"apply summary line": [
+"fam",
+"p1/s27.jsonl"
+],
+"apply next line": [
+"fam",
+"p1/s27.jsonl"
+],
+"rules new since the last apply": [
+"fam",
+"p1/s27.jsonl"
+],
+"new rules listed not asked": [
+"fam",
+"p1/s27.jsonl"
+],
+"desired state determinism": [
+"fam",
+"p1/s27.jsonl"
+],
+"shared artifacts machine independent": [
+"fam",
+"p1/s27.jsonl"
+],
+"stuck changes stop apply": [
+"fam",
+"p1/s27.jsonl"
+],
+"force overwrite": [
+"fam",
+"p1/s27.jsonl"
+],
+"consent for a change": [
+"fam",
+"p1/s27.jsonl"
+],
+"answering no": [
+"fam",
+"p1/s27.jsonl"
+],
+"machine changes need no consent": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"missing recorded artifacts rewritten": [
+"fam",
+"p1/s27.jsonl"
+],
+"overridden entry left as set": [
+"fam",
+"p1/s27.jsonl"
+],
+"failed write recorded": [
+"fam",
+"p1/s27.jsonl"
+],
+"Forge's writes formatted as the project's formatter": [
+"fam",
+"p1/s27.jsonl"
+],
+"emptied directories deleted": [
+"fam",
+"p1/s27.jsonl"
+],
+"settings entry array or scalar": [
+"fam",
+"p1/s27.jsonl"
+],
+"settings edited in place": [
+"fam",
+"p1/s27.jsonl"
+],
+"pre-existing entry not recorded": [
+"fam",
+"p1/s27.jsonl"
+],
+"unrecorded entry never changed": [
+"fam",
+"p1/s27.jsonl"
+],
+"unwanted recorded entry removed": [
+"fam",
+"p1/s27.jsonl"
+],
+"settings file of shared entries": [
+"fam",
+"p1/s27.jsonl"
+],
+"always-written ask entries": [
+"fam",
+"p1/s27.jsonl"
+],
+"permission policy entries": [
+"fam",
+"p1/s27.jsonl"
+],
+"sandbox entries as machine entries": [
+"fam",
+"p1/s27.jsonl"
+],
+"allow entry for claude-forge use": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"personal rule entries": [
+"fam",
+"p1/s27.jsonl"
+],
+"hook entry as matcher group": [
+"fam",
+"p1/s27.jsonl"
+],
+"hook command and status message": [
+"fam",
+"p1/s27.jsonl"
+],
+"hook wrapper without Forge": [
+"fam",
+"p1/s27.jsonl"
+],
+"POSIX hook wrapper": [
+"fam",
+"p1/s27.jsonl"
+],
+"Forge's tool config file": [
+"fam",
+"p1/s27.jsonl"
+],
+"include line proposed": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"MCP server entries": [
+"fam",
+"p1/s27.jsonl"
+],
+"server project files and runtime": [
+"fam",
+"p1/s27.jsonl"
+],
+"no MCP entry with settings-local": [
+"fam",
+"p1/s27.jsonl"
+],
+"conflicting plugins disabled": [
+"fam",
+"p1/s27.jsonl"
+],
+"plugin entry removed": [
+"fam",
+"p1/s27.jsonl"
+],
+"reviewer definition": [
+"fam",
+"p1/s27.jsonl"
+],
+"unrecorded reviewer file": [
+"fam",
+"p1/s27.jsonl"
+],
+"reviewer definition released": [
+"fam",
+"p1/s27.jsonl"
+],
+"commit check proposal": [
+"fam",
+"p1/s27.jsonl"
+],
+"git pre-commit hook created": [
+"fam",
+"p1/s27.jsonl"
+],
+"hook manager block": [
+"fam",
+"p1/s27.jsonl"
+],
+"commit check not proposed": [
+"fam",
+"p1/s27.jsonl"
+],
+"commit check bypass": [
+"fam",
+"p1/s27.jsonl"
+],
+"one drift computation": [
+"fam",
+"p1/s27.jsonl"
+],
+"modified drift": [
+"fam",
+"p1/s27.jsonl"
+],
+"not-Forge's drift": [
+"fam",
+"p1/s27.jsonl"
+],
+"entry drift": [
+"fam",
+"p1/s27.jsonl"
+],
+"block drift": [
+"fam",
+"p1/s27.jsonl"
+],
+"include drift": [
+"fam",
+"p1/s27.jsonl"
+],
+"machine artifact never drift elsewhere": [
+"fam",
+"p1/s27.jsonl"
+],
+"drift lines": [
+"fam",
+"p1/s27.jsonl"
+],
+"record content": [
+"fam",
+"p1/s27.jsonl"
+],
+"shared record machine independent": [
+"fam",
+"p1/s27.jsonl"
+],
+"record written after changes": [
+"fam",
+"p1/s27.jsonl"
+],
+"unparseable record": [
+"fam",
+"p1/s27.jsonl"
+],
+"refused record": [
+"fam",
+"p1/s27.jsonl"
+],
+"record complete for remove": [
+"fam",
+"p1/s27.jsonl"
+],
+"Rules stage": [
+"fam",
+"p1/s27.jsonl"
+],
+"rules listed under a pack in the tour": [
+"fam",
+"p1/s27.jsonl"
+],
+"tour answers recorded": [
+"fam",
+"p1/s27.jsonl"
+],
+"Your files stage": [
+"fam",
+"p1/s27.jsonl"
+],
+"Tools stage": [
+"fam",
+"p1/s27.jsonl"
+],
+"apply dry-run": [
+"fam",
+"p1/s27.jsonl"
+],
+"remove dry-run": [
+"fam",
+"p1/s27.jsonl"
+],
+"remove writes the empty desired state": [
+"fam",
+"p1/s27.jsonl"
+],
+"apply then remove restores files": [
+"fam",
+"p1/s27.jsonl"
+],
+"created include config deleted": [
+"fam",
+"p1/s27.jsonl"
+],
+"remove never removes unrecorded": [
+"fam",
+"p1/s27.jsonl"
+],
+"stuck changes stop remove": [
+"fam",
+"p1/s27.jsonl"
+],
+"consent for remove": [
+"fam",
+"p1/s27.jsonl"
+],
+"remove without shared record": [
+"fam",
+"p1/s27.jsonl"
+],
+"remove without machine record": [
+"fam",
+"p1/s27.jsonl"
+],
+"remove per level": [
+"fam",
+"p1/s27.jsonl"
+],
+"user level apply": [
+"fam",
+"p1/s27.jsonl"
+],
+"what the user level never writes": [
+"fam",
+"p1/s27.jsonl"
+],
+"user record paths": [
+"fam",
+"p1/s27.jsonl"
+],
+"launcher never reads the user record": [
+"fam",
+"p1/s27.jsonl"
+],
+"agent text without rule id or internals": [
+"fam",
+"p1/s27.jsonl"
+],
+"channels findings reach the agent": [
+"fam",
+"p1/s27.jsonl"
+],
+"person form of a finding": [
+"fam",
+"p1/s27.jsonl"
+],
+"note kinds": [
+"fam",
+"fam-find",
+"fam-multi",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"note never reaches agent or fails": [
+"fam",
+"p1/s27.jsonl"
+],
+"where a command prints its notes": [
+"fam",
+"p1/s27.jsonl"
+],
+"hook notes printed and cleared": [
+"fam",
+"p1/s27.jsonl"
+],
+"note identity": [
+"fam",
+"p1/s27.jsonl"
+],
+"next step of a note": [
+"fam",
+"p1/s27.jsonl"
+],
+"next step never sent to the agent": [
+"fam",
+"p1/s27.jsonl"
+],
+"session line": [
+"fam",
+"p1/s27.jsonl"
+],
+"capability reaches agent as context": [
+"fam",
+"p1/s27.jsonl"
+],
+"capability text unchanged": [
+"fam",
+"p1/s27.jsonl"
+],
+"stderr line prefix": [
+"fam",
+"p1/s27.jsonl"
+],
+"error line and exit": [
+"fam",
+"p1/s27.jsonl"
+],
+"program name in help and version": [
+"fam",
+"p1/s27.jsonl"
+],
+"closed stdout": [
+"fam",
+"p1/s27.jsonl"
+],
+"one report model": [
+"fam",
+"p1/s27.jsonl"
+],
+"sections as text and JSON": [
+"fam",
+"p1/s27.jsonl"
+],
+"status renders every section": [
+"fam",
+"p1/s27.jsonl"
+],
+"recommended setup states": [
+"fam",
+"p1/s27.jsonl"
+],
+"status exit code": [
+"fam",
+"p1/s27.jsonl"
+],
+"explain of an item": [
+"fam",
+"p1/s27.jsonl"
+],
+"explain of an unknown id": [
+"fam",
+"p1/s27.jsonl"
+],
+"diff rendering": [
+"fam",
+"p1/s27.jsonl"
+],
+"diff exit code": [
+"fam",
+"p1/s27.jsonl"
+],
+"check text report": [
+"fam",
+"p1/s27.jsonl"
+],
+"check JSON report": [
+"fam",
+"p1/s27.jsonl"
+],
+"rules that did not run": [
+"fam",
+"p1/s27.jsonl"
+],
+"full report text": [
+"fam",
+"p1/s27.jsonl"
+],
+"accept entry suggestion": [
+"fam",
+"p1/s27.jsonl"
+],
+"command-line refusal to the agent": [
+"fam",
+"p1/s27.jsonl"
+],
+"exit codes": [
+"fam",
+"p1/s27.jsonl"
+],
+"no exit 3 or 4": [
+"fam",
+"p1/s27.jsonl"
+],
+"hook exit codes": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"two program names": [
+"fam",
+"p1/s27.jsonl"
+],
+"commands through the version launcher": [
+"fam",
+"p1/s27.jsonl"
+],
+"project command outside git": [
+"fam",
+"p1/s27.jsonl"
+],
+"user and settings-local exclusive": [
+"fam",
+"p1/s27.jsonl"
+],
+"pack dump": [
+"fam",
+"p1/s27.jsonl"
+],
+"debug log": [
+"fam",
+"p1/s27.jsonl"
+],
+"status line segment": [
+"fam",
+"p1/s27.jsonl"
+],
+"statusLine setting never written": [
+"fam",
+"p1/s27.jsonl"
+],
+"release assets": [
+"close/c11-spec.findings.jsonl",
+"fam",
+"p1/s27.jsonl"
+],
+"release version from the workspace": [
+"close/c11-spec.findings.jsonl",
+"fam",
+"p1/s27.jsonl"
+],
+"static Linux binaries": [
+"fam",
+"p1/s27.jsonl"
+],
+"platforms built from source": [
+"fam",
+"p1/s27.jsonl"
+],
+"two program names in an install": [
+"fam",
+"p1/s27.jsonl"
+],
+"Claude Code minimum version": [
+"fam",
+"p1/s27.jsonl"
+],
+"git required": [
+"fam",
+"p1/s27.jsonl"
+],
+"minimum supported Rust version": [
+"close/c11-spec.findings.jsonl",
+"fam",
+"p1/s27.jsonl"
+],
+"install.sh version": [
+"fam",
+"p1/s27.jsonl"
+],
+"install.sh platform": [
+"fam",
+"p1/s27.jsonl"
+],
+"install.sh download source": [
+"fam",
+"p1/s27.jsonl"
+],
+"install.sh checksum": [
+"fam",
+"p1/s27.jsonl"
+],
+"install.sh placement and forge symlink": [
+"fam",
+"p1/s27.jsonl"
+],
+"install.sh PATH warning": [
+"fam",
+"p1/s27.jsonl"
+],
+"install.sh output prefix": [
+"fam",
+"p1/s27.jsonl"
+],
+"npm package": [
+"fam",
+"p1/s27.jsonl"
+],
+"npm without platform package": [
+"fam",
+"p1/s27.jsonl"
+],
+"npm dist tags": [
+"fam",
+"p1/s27.jsonl"
+],
+"PyPI wheels": [
+"close/c11-spec.findings.jsonl",
+"fam",
+"p1/s27.jsonl"
+],
+"install marker written by packages": [
+"fam",
+"p1/s27.jsonl"
+],
+"repository found by the launcher": [
+"fam",
+"p1/s27.jsonl"
+],
+"launcher reads the lock's first key": [
+"fam",
+"p1/s27.jsonl"
+],
+"lock pins the running version": [
+"fam",
+"p1/s27.jsonl"
+],
+"launcher execs the pinned binary": [
+"fam",
+"p1/s27.jsonl"
+],
+"launched binary never relaunches": [
+"fam",
+"p1/s27.jsonl"
+],
+"pinned version not cached": [
+"fam",
+"p1/s27.jsonl"
+],
+"installed-instead note": [
+"fam",
+"p1/s27.jsonl"
+],
+"cached binary with wrong version": [
+"fam",
+"p1/s27.jsonl"
+],
+"cached binary that cannot start": [
+"fam",
+"p1/s27.jsonl"
+],
+"unreadable lock in the launcher": [
+"fam",
+"p1/s27.jsonl"
+],
+"user lock pins nothing": [
+"fam",
+"fam-multi",
+"p1/s27.jsonl"
+],
+"self commands never launched": [
+"fam",
+"p1/s27.jsonl"
+],
+"user commands run the installed Forge": [
+"fam",
+"p1/s27.jsonl"
+],
+"launcher outside a project": [
+"fam",
+"p1/s27.jsonl"
+],
+"release download and check": [
+"fam",
+"p1/s27.jsonl"
+],
+"pinned release unpack and lock": [
+"fam",
+"p1/s27.jsonl"
+],
+"detached download process": [
+"fam",
+"p1/s27.jsonl"
+],
+"downloads turned off for releases": [
+"fam",
+"p1/s27.jsonl"
+],
+"download transport": [
+"fam",
+"fam-find",
+"fam-multi",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"download mirror": [
+"fam",
+"p1/s27.jsonl"
+],
+"self update up to date": [
+"fam",
+"p1/s27.jsonl"
+],
+"self update by install method": [
+"fam",
+"p1/s27.jsonl"
+],
+"self update keeps pins": [
+"fam",
+"p1/s27.jsonl"
+],
+"apply --upgrade": [
+"fam",
+"p1/s27.jsonl"
+],
+"cache root": [
+"fam",
+"p1/s27.jsonl"
+],
+"state root": [
+"fam",
+"p1/s27.jsonl"
+],
+"no root found": [
+"fam",
+"p1/s27.jsonl"
+],
+"roots layout": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl",
+"p1/s27.jsonl"
+],
+"repo id": [
+"fam",
+"p1/s27.jsonl"
+],
+"safe path component": [
+"fam",
+"p1/s27.jsonl"
+],
+"read-only tool cache": [
+"fam",
+"p1/s27.jsonl"
+],
+"what deleting a root loses": [
+"fam",
+"p1/s27.jsonl"
+],
+"config root": [
+"fam",
+"p1/s27.jsonl"
+],
+"rendering of an item's test cases on the site": [
+"fam",
+"p1/d28.jsonl"
+],
+"mascot element registration on the site": [
+"fam",
+"p1/d28.jsonl"
+],
+"animated mascot web component": [
+"fam",
+"p1/d28.jsonl"
+],
+"docs content collection config": [
+"fam",
+"p1/d28.jsonl"
+],
+"how-to: ecosystem.yaml, facts, environments, languages, roles": [
+"fam",
+"p1/d28.jsonl"
+],
+"crate map and pipeline for contributors": [
+"fam",
+"p1/d28.jsonl"
+],
+"how-to: policy files (permissions, guards, sandbox, behaviours)": [
+"fam",
+"p1/d28.jsonl"
+],
+"how-to: rule files and the six enforcement kinds": [
+"fam",
+"p1/d28.jsonl"
+],
+"how-to: setups, include setup, pack extensions, engine functions, data": [
+"fam",
+"p1/d28.jsonl"
+],
+"how-to: tool files (source, versions, ops, codes, config, audit, read, provision, serve, served ops)": [
+"fam",
+"p1/d28.jsonl"
+],
+"how-to: pack layout, identity, nesting, conditions, norms, validate/test": [
+"fam",
+"p1/d28.jsonl"
+],
+"guide: capabilities, triggers, selector, delivery, catalogues": [
+"fam",
+"p1/d28.jsonl"
+],
+"guide: forge.yaml and the personal file": [
+"fam",
+"p1/d28.jsonl"
+],
+"guide: install and first apply": [
+"fam",
+"p1/d28.jsonl"
+],
+"guide: concepts and principles": [
+"fam",
+"p1/d28.jsonl"
+],
+"guide: forge apply --user": [
+"fam",
+"p1/d28.jsonl"
+],
+"site landing page": [
+"fam",
+"p1/d28.jsonl"
+],
+"lifecycle: forge apply": [
+"fam",
+"p1/d28.jsonl"
+],
+"lifecycle: forge check at commit and CI": [
+"fam",
+"p1/d28.jsonl"
+],
+"lifecycle overview and run-policy summary table": [
+"fam",
+"p1/d28.jsonl"
+],
+"lifecycle: status, explain, diff, remove": [
+"fam",
+"p1/d28.jsonl"
+],
+"lifecycle: hook events in a session": [
+"fam",
+"p1/d28.jsonl"
+],
+"lifecycle: the Stop check": [
+"fam",
+"p1/d28.jsonl"
+],
+"site data model: packs, schemas, spec rendering": [
+"fam",
+"p1/d28.jsonl"
+],
+"site types of pack dump": [
+"fam",
+"p1/d28.jsonl"
+],
+"pack page": [
+"fam",
+"p1/d28.jsonl"
+],
+"index of all capabilities": [
+"fam",
+"p1/d28.jsonl"
+],
+"capability page": [
+"fam",
+"p1/d28.jsonl"
+],
+"index of all catalogues": [
+"fam",
+"p1/d28.jsonl"
+],
+"catalogue page": [
+"fam",
+"p1/d28.jsonl"
+],
+"index of all policies": [
+"fam",
+"p1/d28.jsonl"
+],
+"policy page": [
+"fam",
+"p1/d28.jsonl"
+],
+"index of all rules": [
+"fam",
+"p1/d28.jsonl"
+],
+"rule page": [
+"fam",
+"p1/d28.jsonl"
+],
+"CLI reference page from --help": [
+"fam",
+"p1/d28.jsonl"
+],
+"schema reference page": [
+"fam",
+"p1/d28.jsonl"
+],
+"spec chapter page": [
+"fam",
+"p1/d28.jsonl"
+],
+"spec index page": [
+"fam",
+"p1/d28.jsonl"
+],
+"crate map, pipeline, invariants and design rules": [
+"fam",
+"p1/d28.jsonl"
+],
+"workspace members, shared dependencies, lints and profiles": [
+"fam",
+"p1/d28.jsonl"
+],
+"disallowed world methods and lint thresholds": [
+"fam",
+"p1/d28.jsonl"
+],
+"project overview, install, commands, concepts": [
+"fam",
+"p1/d28.jsonl"
+],
+"architecture criteria measured in CI": [
+"fam",
+"p1/d28.jsonl"
+],
+"qlty smell gate against kept list": [
+"fam",
+"p1/d28.jsonl"
+],
+"schema fields used by bundled packs": [
+"fam",
+"p1/d28.jsonl"
+],
+"area/group/part/kind of a repository path": [
+"fam",
+"p1/d28.jsonl"
+],
+"lexical call graph": [
+"fam",
+"p1/d28.jsonl"
+],
+"call sites and their candidate callees": [
+"fam",
+"p1/d28.jsonl"
+],
+"workspace crate dependencies and layers": [
+"fam",
+"p1/d28.jsonl"
+],
+"codemap command line": [
+"fam",
+"p1/d28.jsonl"
+],
+"line counts by comment syntax": [
+"fam",
+"p1/d28.jsonl"
+],
+"snapshot JSON and HTML page writer": [
+"fam",
+"p1/d28.jsonl"
+],
+"Rust function measures and uncalled detection": [
+"fam",
+"p1/d28.jsonl"
+],
+"Rust functions and impl blocks by brace matching": [
+"fam",
+"p1/d28.jsonl"
+],
+"Rust comment/string stripping": [
+"fam",
+"p1/d28.jsonl"
+],
+"rust section aggregates": [
+"fam",
+"p1/d28.jsonl"
+],
+"Rust item header parsing": [
+"fam",
+"p1/d28.jsonl"
+],
+"Rust use-declaration imports": [
+"fam",
+"p1/d28.jsonl"
+],
+"codemap snapshot": [
+"fam",
+"p1/d28.jsonl"
+],
+"files of a revision or working tree": [
+"fam",
+"p1/d28.jsonl"
+],
+"CI: fmt, clippy, architecture, qlty, tests, docs build/deploy": [
+"fam",
+"p1/d28.jsonl"
+],
+"manual Claude Code e2e sessions": [
+"fam",
+"p1/d28.jsonl"
+],
+"release build, GitHub release, PyPI and npm publish": [
+"fam",
+"p1/d28.jsonl"
+],
+"forge-app dependencies": [
+"fam",
+"p1/d28.jsonl"
+],
+"forge-apply dependencies": [
+"fam",
+"p1/d28.jsonl"
+],
+"forge-capabilities dependencies": [
+"fam",
+"p1/d28.jsonl"
+],
+"forge-check dependencies": [
+"fam",
+"p1/d28.jsonl"
+],
+"forge-cli binary and dependencies": [
+"fam",
+"p1/d28.jsonl"
+],
+"forge-core dependencies": [
+"fam",
+"p1/d28.jsonl"
+],
+"forge-ecosystems dependencies": [
+"fam",
+"p1/d28.jsonl"
+],
+"forge-extensions dependencies": [
+"fam",
+"p1/d28.jsonl"
+],
+"forge-guard dependencies": [
+"fam",
+"p1/d28.jsonl"
+],
+"forge-launcher dependencies": [
+"fam",
+"p1/d28.jsonl"
+],
+"forge-model dependencies": [
+"fam",
+"p1/d28.jsonl"
+],
+"forge-packs dependencies and build script": [
+"fam",
+"p1/d28.jsonl"
+],
+"forge-sdk dependencies": [
+"fam",
+"p1/d28.jsonl"
+],
+"forge-services dependencies": [
+"fam",
+"p1/d28.jsonl"
+],
+"behaviour suite harness and test binaries": [
+"fam",
+"p1/d28.jsonl"
+],
+"forge-tools dependencies": [
+"fam",
+"p1/d28.jsonl"
+],
+"embedding of bundled packs into the binary": [
+"fam",
+"p1/d28.jsonl"
+],
+"JSON schema of each data name": [
+"fam",
+"fam-find",
+"fam-multi",
+"p1/s27.findings.jsonl"
+],
+"sites the rules atom is allowed at": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl"
+],
+"condition sites": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl"
+],
+"gates of a capability": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl"
+],
+"content lint of Advice-prefixed text": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl"
+],
+"norm holds": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl"
+],
+"identity of a kept file answer": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl"
+],
+"server kinds": [
+"fam",
+"fam-find",
+"fam-multi",
+"p1/s27.findings.jsonl"
+],
+"uncovered version note": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl"
+],
+"project tool and command override": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl"
+],
+"outside scratch search budget": [
+"fam",
+"fam-find",
+"fam-multi",
+"p1/s27.findings.jsonl"
+],
+"host message prefixes known outside host": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl"
+],
+"review budget derived from the pre-tool timeout": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl"
+],
+"catalogue lines budget": [
+"fam",
+"fam-find",
+"fam-multi",
+"p1/s27.findings.jsonl"
+],
+"agent text names no internals": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl"
+],
+"nothing active at user level": [
+"fam",
+"fam-find",
+"fam-multi",
+"p1/s27.findings.jsonl"
+],
+"apply tour cancellation": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl"
+],
+"session id as a path component": [
+"fam",
+"fam-find",
+"fam-multi",
+"p1/s27.findings.jsonl"
+],
+"pack cache": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl"
+],
+"state root paths owned by one place": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl"
+],
+"output kinds": [
+"fam",
+"fam-find",
+"fam-multi",
+"p1/s27.findings.jsonl"
+],
+"shape of a note in JSON": [
+"fam",
+"fam-find",
+"p1/s27.findings.jsonl"
+],
+"test binaries of the suite": [
+"fam",
+"fam-find",
+"fam-multi",
+"p1/t18.findings.jsonl"
+],
+"docs reference data (pack dump, --help)": [
+"close/c06-files.rows.jsonl"
+],
+"docs pages and links check": [
+"close/c06-files.rows.jsonl"
+],
+"mascot outputs from frames": [
+"close/c06-files.rows.jsonl"
+],
+"paths hidden from the codemap what-stays view": [
+"close/c06-files.rows.jsonl"
+],
+"writer of the committed schemas directory": [
+"close/c06-files.findings.jsonl"
+],
+"site base path": [
+"close/c06-files.findings.jsonl"
+],
+"terminal mascot outputs": [
+"close/c06-files.findings.jsonl"
+],
+"paths hidden from the codemap's what-stays view": [
+"close/c06-files.findings.jsonl"
+],
+"Rust toolchain version": [
+"close/c06-files.findings.jsonl"
+],
+"test layout of the workspace": [
+"close/c06-files.findings.jsonl"
+],
+"test cases of a capability": [
+"close/c06-files.findings.jsonl"
+],
+"the agent's commands": [
+"close/c06-files.findings.jsonl"
+],
+"forge-app's crate map": [
+"close/c06-files.findings.jsonl"
+],
+"crate users named in READMEs": [
+"close/c06-files.findings.jsonl"
+],
+"forge-services' open needs": [
+"close/c06-files.findings.jsonl"
+],
+"module map of a crate": [
+"close/c06-files.findings.jsonl",
+"close/c06-items.ver.json:missed"
+],
+"forge-check's API example": [
+"close/c06-files.findings.jsonl"
+],
+"forge-model's purity": [
+"close/c06-files.findings.jsonl"
+],
+"sdk dependencies": [
+"close/c06-files.findings.jsonl"
+],
+"forge-tests' description of the harness": [
+"close/c06-files.findings.jsonl"
+],
+"ecosystems' type service inputs": [
+"close/c06-files.findings.jsonl"
+],
+"launcher's install location": [
+"close/c06-files.findings.jsonl"
+],
+"domain names in engine code": [
+"close/c11-spec.findings.jsonl"
+],
+"duplicate bundled tool id": [
+"close/c11-spec.findings.jsonl"
+],
+"static linux binary": [
+"close/c11-spec.findings.jsonl"
+],
+"npm launcher script": [
+"close/c11-spec.findings.jsonl"
+],
+"npm failure lines": [
+"close/c11-spec.findings.jsonl"
+],
+"npm dist-tag of a release": [
+"close/c11-spec.findings.jsonl"
+],
+"owner of the condition evaluator and of turn snapshots": [
+"close/c10-inv.findings.jsonl"
+],
+"disallowed types lint": [
+"close/c10-inv.findings.jsonl"
+],
+"domain literal check in CI": [
+"close/c06-adr.findings.jsonl"
+],
+"one test run on every system": [
+"close/c06-adr.findings.jsonl"
+],
+"docs citations checked": [
+"close/c06-adr.findings.jsonl"
+],
+"fix shape and the needed finding": [
+"close/c06-adr.findings.jsonl"
+],
+"capability test cases and selector answers cache": [
+"close/c06-adr.findings.jsonl"
+],
+"where a project source may yield": [
+"close/c06-adr.findings.jsonl"
+],
+"where resolutions live": [
+"close/c06-adr.findings.jsonl",
+"close/c06-files.ver.json:missed"
+],
+"type service scope": [
+"close/c06-adr.findings.jsonl"
+],
+"ecosystem launchers rename": [
+"close/c06-adr.findings.jsonl"
+],
+"test binaries CI runs": [
+"close/c05-unsure-b.findings.jsonl"
+],
+"project tool and command model override": [
+"close/c05-unsure-b.findings.jsonl",
+"fam-multi"
+],
+"concept a commit fixes": [
+"close/c10-dr.findings.jsonl"
+],
+"dead code allowed in product": [
+"close/c10-dr.findings.jsonl"
+],
+"crate layer map": [
+"fam",
+"fam-find"
+],
+"spec restatement groups": [
+"fam",
+"fam-find"
+],
+"crate layer map (which crate sits in which layer, and which edges are allowed)": [
+"fam-multi"
+],
+"pack file kind of a pack path (reserved kind directories)": [
+"fam-multi"
+],
+"YAML 1.2 scalar resolution of pack files": [
+"fam-multi"
+],
+"product vs test Rust file": [
+"fam-multi"
+],
+"parent and children of a pack": [
+"fam-multi"
+],
+"default severity of a rule": [
+"fam-multi"
+],
+"what `forge pack test` runs": [
+"fam-multi"
+],
+"run policy table (budgets, advice, fixes, downloads per trigger)": [
+"fam-multi"
+],
+"agent refusal exceptions (commands an agent may run)": [
+"fam-multi"
+],
+"decider / code kind / engine function registries in docs": [
+"fam-multi"
+],
+"CI toolchain pins (bun, PyYAML, qlty)": [
+"fam-multi"
+],
+"e2e Claude Code version and default scenarios": [
+"fam-multi"
+],
+"install.sh with its version filled in": [
+"fam-multi"
+],
+"Forge version pinned by forge.lock": [
+"fam-multi"
+],
+"tree-sitter grammars linked into Forge": [
+"fam-multi"
+],
+"lines a change added or removed (line diff)": [
+"fam-multi"
+],
+"sha256 hex of bytes": [
+"fam-multi"
+],
+"where JSON schemas are generated": [
+"fam-multi"
+],
+"crate scope descriptions (Cargo description vs ARCHITECTURE Owns)": [
+"fam-multi"
+],
+"Claude Code message prefixes (delivered prompt)": [
+"fam-multi"
+],
+"hook timeouts and the budgets derived from them": [
+"fam-multi"
+],
+"identity of a file whose answer is kept": [
+"fam-multi"
+],
+"uncovered version note text": [
+"fam-multi"
+],
+"state root paths": [
+"fam-multi"
+],
+"default order of a setup": [
+"fam-multi"
+],
+"allow entry for `claude-forge use`": [
+"fam-multi"
+],
+"consent for machine-audience changes": [
+"fam-multi"
+],
+"JSON shape of a note": [
+"fam-multi"
+],
+"rule skipped at run time and its skip note": [
+"fam-multi"
+],
+"shell command exit status note": [
+"fam-multi"
+],
+"condition sites and the atoms each allows": [
+"fam-multi"
+],
+"wildcard reach into hidden names": [
+"fam-multi"
+],
+"capability test cases": [
+"fam-multi"
+],
+"recorded selector answers file": [
+"fam-multi"
+],
+"pack test case duration (ms)": [
+"fam-multi"
+],
+"Advice prefix content lint": [
+"fam-multi"
+],
+"apply tour cancellation text": [
+"fam-multi"
+],
+"agent text names no Forge internals": [
+"fam-multi"
+],
+"units an item applies in from its condition (root unit means every unit)": [
+"fam-multi"
+],
+"include line / include setup": [
+"fam-multi"
+],
+"content of Forge's tool layer": [
+"fam-multi"
+],
+"pins installed by apply (cited item)": [
+"fam-multi"
+],
+"norm holds (span condition)": [
+"fam-multi"
+],
+"capability never enforces or blocks": [
+"fam-multi"
+],
+"selector failure selects nothing and never delays": [
+"fam-multi"
+],
+"tool provisioning and serving are bundled-only": [
+"fam-multi"
+],
+"identity of a pack and item by path": [
+"fam-multi"
+],
+"note never reaches the agent": [
+"fam-multi"
+],
+"agent form of a finding (no rule id)": [
+"fam-multi"
+],
+"Forge failure never blocks (a note)": [
+"fam-multi"
+],
+"failing branch shown by status": [
+"fam-multi"
+],
+"pack settings validated by its shape": [
+"fam-multi"
+],
+"explain prints the reason tree": [
+"fam-multi"
+],
+"dependency versions resolved from the root's locks": [
+"fam-multi"
+],
+"out-of-scope finding dropped": [
+"fam-multi"
+],
+"sandbox entries go to settings.local.json": [
+"fam-multi"
+],
+"permission entries written to settings": [
+"fam-multi"
+],
+"tool enforcement in effect / not in effect": [
+"fam-multi"
+],
+"every tool process through one runner": [
+"fam-multi"
+],
+"when_changed makes a run due": [
+"fam-multi"
+],
+"hooks never set up or write norms": [
+"fam-multi"
+],
+"audit refused code-too-new is unavailable": [
+"fam-multi"
+],
+"personal layer variable exported to the session": [
+"fam-multi"
+],
+"one function for a tool's config location": [
+"fam-multi"
+],
+"self-attributed candidates taken as they are": [
+"fam-multi"
+],
+"hook notes recorded, printed by status": [
+"fam-multi"
+],
+"unrecorded entry never changed or removed": [
+"fam-multi"
+],
+"undecided item binds as project": [
+"fam-multi"
+],
+"Rules stage asks undecided rules": [
+"fam-multi"
+],
+"unknown field refused": [
+"fam-multi"
+],
+"repository files of the whole project": [
+"fam-multi"
+],
+"declared inputs of an action": [
+"fam-multi"
+],
+"capability reaches the agent as context": [
+"fam-multi"
+],
+"enforcements match structure not prose": [
+"fam-multi"
+],
+"purity of the guard crate": [
+"close/c06-files.ver.json:missed"
+],
+"index of the spec chapters": [
+"close/c06-files.ver.json:missed"
+],
+"repository root of the docs scripts": [
+"close/c06-files.ver.json:missed"
+],
+"executables of the PyPI install": [
+"close/c06-files.ver.json:missed"
+],
+"sites where the rules atom is allowed": [
+"close/c06-adr.ver.json:missed"
+],
+"where the world enters": [
+"close/c10-inv.ver.json:missed"
+]
+}

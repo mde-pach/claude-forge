@@ -1,0 +1,75 @@
+375|same
+376|c{product}[crates/forge-app/src/apply/mod.rs]:fn (review_new_rules|rules_stage)\(
+377|a:RulesAnswers
+378|c{docs}[spec/08-runs.md]:\| fixes \| applied \|
+379|a:RunStatus||c{product}[crates/forge-check/src/policy.rs]:enum RunVerdict\b
+380|a:Situation||e:scripts/ci/architecture.py criterion count_lines(r"\bFORGE_VERSION\b", ["crates/forge-launcher/src/lib.rs"]) target 1 (the read in Situation::read; today lib.rs:95 and :231 both read it)
+381|e:a scripts/ci check lists every file under fixtures/ and fails on one no file of crates/ or tests/ names (by its path relative to fixtures/); today fixtures/samples/* is referenced by none||C{tests,other}[]:fixtures/samples
+382|a:SandboxRequest||c{product}[crates/forge-sdk/src/sandbox.rs]:trait SandboxValues\b
+383|perpack
+384|a:RolePattern||c{product}[crates/forge-model/src/roles]:fn (role_globs|globs)\(
+385|c{product,other}[crates/forge-core/src]:curl -LsSf https://github\.com/mde-pach/claude-forge
+386|c[packs/python/roles/python-scripts.yaml]:scripts/\*\*
+387|a:Duration||c{product}[crates/forge-core/src]:86_400|const DAY: u64
+388|c{packs}[packs/code/roles/env-files.yaml]:"Read\(\*\*/\.env\)"|\.env\.local
+389|e:two detectors by design (gitleaks for provider secrets in any file, biome noSecrets as a linter code); a forge-tests bundled-pack test asserts both descriptions name their scope difference and that the biome-secrets scope excludes what gitleaks.yaml's scope excludes plus tests (compares the `scope.files` lists)||C{packs}[packs/secrets/rules/gitleaks.yaml]:\*\*/generated/\*\*
+390|c{tests}[crates/forge-tests/src/report.rs]:\["setups"\]\.to_string\(\)\.contains|fn setups_json\(
+391|A
+392|a:SelectorConfig||c{tests}[crates/forge-capabilities/src/config.rs]:selector\.yaml
+393|c{tests}[crates/forge-core/src/world/home.rs]:fn selector_dir\(
+394|a:SelectorConfig||c{product}[crates/forge-capabilities/src/config.rs]:const (DEFAULT_THRESHOLD|REPLY_LIMIT)\b
+395|a:SelectorState||c{product}[crates/forge-capabilities/src/store.rs]:selector_configuration\(\)
+396|same
+397|a:McpTools||c{product}[crates/forge-packs/src/model/tool_serve]:pub(\(crate\))? struct (Server|ServerTools) \{
+398|c{product}[crates/forge-ecosystems/src/type_server.rs]:"cannot read \{\}
+399|A
+400|d:one data table packs/docker/compose/data/compose-services.yaml (service module -> client packages per ecosystem); crates/forge-packs/src/load refuses a pack.yaml commented "A service pack" whose `when` only lists client packages the table holds (the service packs reference the table)||c{packs}[]:# A service pack: the
+401|a:SessionId||c{product}[crates/forge-core/src/ids.rs]:fn safe\(s: &str\)
+402|c{docs}[spec/11-outputs-cli.md]:session line
+403|a:PlanCache||c{product}[crates/forge-app/src/hook/cache.rs]:plan_cache_dir\(
+404|a:Effect||e:Effect variants are deltas: scripts/ci/architecture.py counts `Effect::Set[A-Z]\w*\(` in crates/forge-app/src, target 0 (today SetTurn at decide/stop.rs:38 and runtime/effects.rs:43); a forge-tests concurrency test fires two Stop events on one session and asserts both turn updates survive||C{product}[]:Effect::SetTurn\(
+405|a:EventName||c{product}[crates/forge-app/src/hook/event.rs]:"session-start"
+406|a:Forms||c{product}[crates/forge-extensions/src/support]:struct (Forms|Strict) \{
+407|a:SettingsFile||c{product}[crates/forge-apply/src/place]:fn (shared_target|machine_target|user_plugins)\(
+408|a:UnitRequest||c{product}[crates/forge-check/src]:fn extension\(&self, code: &CodeRef<kind::SetupAction>
+409|c{product}[crates/forge-app/src/analysis.rs]:fn propose_again\(
+410|e:SETUP is built by a const fn concatenating CHDIR, POPD and DECLARE (crates/forge-guard/src/line/mod.rs:32-40); scripts/ci/architecture.py counts `"typeset"` in crates/forge-guard/src, target 1||C{product}[]:"typeset"
+411|a:Severity||c{product}[crates/forge-core/src/output.rs]:pub enum Severity\b
+412|a:ShellWords||e:scripts/ci/architecture.py criterion count_lines(r"\"export \{", ["crates/forge-app/src/activate.rs"]) target 1 (one quoted line writer `lines`, activate.rs:152; today Activated::exports at activate.rs:37 formats its own export lines)
+413|a:SelectorConfig||c{tests}[crates/forge-capabilities]:data/selector\.yaml
+414|a:RepoId||c{tests,product}[crates/forge-core/src/world/home.rs]:fn (repo_id|short_id)\(
+415|a:Atom||c{product}[crates/forge-packs/src/model/condition.rs]:struct FactSeen\b
+416|A
+417|c{docs}[docs/astro.config.ts]:DOCS_BASE \?\? "/claude-forge"
+418|c{tests}[crates/forge-tests/src/files.rs]:files_below\(&cache\)\.iter\(\)\.for_each
+419|a:Home||c{tests}[crates/forge-core/src/world/home.rs,crates/forge-services/src/socket.rs]:fn types_socket\(
+420|c{tests}[crates/forge-services/src/socket.rs]:<= 103
+421|e:a scripts/ci spec-to-test map: every `#[test] fn sNN_MMM` sits under crates/forge-tests/tests/forge/sNN_*/ (the chapter of its item), and every `(NN.MMM)` cited in a test doc comment names an existing spec item; the check enumerates all test fns
+422|e:scripts/ci/architecture.py criterion count_lines(r"\.\.\.forge,", ["crates/forge-tools/src/config/dialect.rs"]) target 1 (the SPREAD const at dialect.rs:741; today :578 and :637 restate it)||C{product}[]:const SPREAD: &str
+423|a:ServerLaunch||c{product}[crates/forge-sdk/src/lsp.rs]:fn start\(launch: &ServerLaunch
+424|a:Spawn||c{product}[crates/forge-services/src/child.rs]:fn spawn\(&mut self\) -> Option<Life>
+425|a:Home||c{product}[crates/forge-core/src/world/home.rs]:RepoId::of_root\(
+426|a:Effect||c{product}[crates/forge-app/src/hook/runtime/effects.rs]:fn write_launchers\b
+427|a:PathIoError||c{product}[crates/forge-core/src/fs]:fn state\(path
+428|c{other}[.github/actions/build-musl]:x86_64-unknown-linux-musl
+429|a:WriteError||c{tests,product}[crates/forge-apply/src/write.rs]:stopped\. Re-run with --force
+430|c{tests}[crates/forge-tests/src/fixtures.rs]:fn strings\(value: &Value\)
+431|a:Change||c{product}[]:fn is_stuck\(&self\)
+432|a:Supervisor||c{product}[crates/forge-services/src/lifecycle.rs]:fn save_ended\(
+433|A
+434|c{packs}[packs/typescript/t3-env/roles/t3-env-files.yaml]:\*\*/env\.(js|ts|mjs)
+435|d:the engine's `where: type any-of` (schemas/rule.schema.json TypeTest any-of) merges no-model-args and no-sqlalchemy-model-args into one rule; crates/forge-packs/src/load refuses two rules of one pack whose ast-grep rule objects are equal apart from a `type` value||same
+436|a:Scratch||c{product}[crates/forge-check/src/scratch.rs]:forge_audit_
+437|c{tests}[]:rows: 50, cols: 200|let \(rows, cols\) =
+438|c{tests}[]:rows: 50, cols: 200|let \(rows, cols\) =
+439|c{docs}[]:[Tt]wo test binaries|test binaries:
+440|a:ApprovedTests||c{product}[crates/forge-check/src/functions/tests.rs]:BTreeSet<\(String, String\)>
+441|a:TestEdits||c{product}[crates/forge-check/src/functions/tests.rs]:fn test_edits\(
+442|a:RoleMarker||c{product}[crates/forge-model/src/facts.rs]:fn test_edits\(
+443|A
+444|a:HarnessError||c{tests}[]:-> Result<[^,]+, String>
+445|d:the test-runner setup declares `provides_role: no-network-setup` (schemas/setup.schema.json) for the files it writes; rules scope by `@no-network-setup`, and crates/forge-packs/src/load/globs.rs::patterns already refuses an unknown role||c{packs}[packs/typescript/setups]:\*\*/test/no-network\.(ts|cjs)
+446|e:per-language setups by design (different packages); a forge-tests bundled-pack test asserts the two testcontainers setups (packs/docker/compose/setups/{python,typescript}-testcontainers) share their description text from one data entry||C{packs}[]:Testcontainers for the
+447|d:an enforcement-level `when: {dep: pytest-testmon}` (04.76) replaces the shell probe; crates/forge-packs/src/load/checks.rs::files_action refuses a run.shell that greps manifests or lock files for a dependency name||c{packs}[]:grep -qi \S+ pyproject\.toml
+448|e:a spec lint (scripts/ci) refuses restated rule text: spec 02.60 and docs cite item 04.82 by number only; the lint fails when a sentence of 04.82 (crates/forge-packs/src/load/checks.rs::tests owns the behaviour) appears verbatim outside spec/04-rules.md||C{docs}[spec/04]:tests: are required
+449|e:scripts/ci criterion: .config/nextest.toml holds no test-group filter on launch-directory tests (count of `test\(/s06_10` lines, target 0) because each sandbox has its own launch directory (Home::launch under the private cache)||C{other}[]:s06_10\[12\]

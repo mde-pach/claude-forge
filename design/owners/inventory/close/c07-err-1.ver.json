@@ -1,0 +1,142 @@
+{
+ "verdicts": [
+  {
+   "claim": "completeness: 286/286 items of gaps/err-01.txt have a verdict",
+   "verdict": "confirmed",
+   "evidence": "close/c07-err-1.items.jsonl: 286 rows, item keys == list keys",
+   "why": "checked by script; rows.jsonl is empty (0 lines)"
+  },
+  {
+   "claim": "ERR defect propose.rs:57 - accepting the proposal overwrites an existing non-UTF-8 setup.cfg with only the setup's keys",
+   "verdict": "refuted",
+   "evidence": "crates/forge-apply/src/write.rs:145 `Ok(now) if now == c.before => {}` / write.rs:73 `Ok(b) => Ok(Some(String::from_utf8_lossy(&b).into_owned()))`",
+   "why": "perform_all compares the file on disk with Change.before before writing: before is None, current is Some(lossy text), so the write is refused with WriteError::Changed and nothing is overwritten. The swallowed error is real but its consequence is different: see the corrected finding in missed."
+  },
+  {
+   "claim": "ERR defect wire.rs:210 - one ill-typed field drops the whole hook input",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/host/wire.rs:33 `stop_hook_active: bool,` + :210 `Input::deserialize(&raw).unwrap_or_default()` + :69 `unwrap_or_else(|| DEFAULT_SESSION.to_owned())`",
+   "why": "#[serde(default)] covers absent fields, not null; null for bool fails the whole struct, the session becomes DEFAULT_SESSION"
+  },
+  {
+   "claim": "ERR defect machine.rs:36 - catalogue count error shown as 0 entries",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/report/sources/machine.rs:27 `std::fs::read_to_string(root.join(p)).ok()` / :36 `.unwrap_or(0)` / catalogue.rs:104 `ok_or_else(|| format!(\"{path} could not be read\"))?`",
+   "why": "Here::count returns a reason; status drops it"
+  },
+  {
+   "claim": "ERR defect machine.rs:74 - capability log read error shown as zero counts",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-capabilities/src/log.rs:101 `Err(source) => return Err(StoreError::Read{..})` / machine.rs:74 `.counts().unwrap_or_default()`",
+   "why": "typed error collapsed at the status edge. Note: the closer anchored the item at machine.rs:79 (counts.get(..).unwrap_or_default(), itself legit); the real site :74 is not in the list but the finding covers it"
+  },
+  {
+   "claim": "DUP drift files.rs:157 + 10 others - regex error-as-no-match policy re-written by each captures/find caller",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/values.rs:15-17 doc + :34 `self.0.is_match(text).unwrap_or(false)` + :44 `pub fn regex(&self) -> &fancy_regex::Regex`; files.rs:157 `.captures(t).ok()??`; records.rs:25 `.find(line).ok().flatten()`; sets.rs:145 `.find_iter(&text).filter_map(Result::ok)`",
+   "why": "all 11 sites read; each re-implements the policy Pattern owns; agree today"
+  },
+  {
+   "claim": "DUP smell enforce.rs:235 vs data.rs:88 - related rules parsed twice",
+   "verdict": "confirmed",
+   "evidence": "enforce.rs:235 `.and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or_default()` / data.rs:88 `serde_json::from_value::<Vec<RelatedRule>>(rules.clone())` + issues.error",
+   "why": "two parses of the same value; one defaults, one reports"
+  },
+  {
+   "claim": "ERR smell types.rs:160 - unwritable base copy reads as created file",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/runtime/types.rs:159-160 `private_dir(at.parent()?).ok()?; std::fs::write(&at, bytes).ok().map(|()| at)` / :215 `diag.push(DiagFile { path: f.clone(), base })`",
+   "why": ""
+  },
+  {
+   "claim": "ERR smell types.rs:213 - ping errors silent, diagnostics errors noted",
+   "verdict": "confirmed",
+   "evidence": "types.rs:207-209 `Ok(_) | Err(_) => continue` vs :220-221 `Err(TypesError::NotRunning(_)|Loading|Stopping) => {} Err(e) => answer.notes.push(e.note())`",
+   "why": ""
+  },
+  {
+   "claim": "ERR smell types.rs:70/76 + judge.rs:140 - load/changed answers dropped",
+   "verdict": "confirmed",
+   "evidence": "types.rs:70 `let _ = service.client.load(None);` :76 `let _ = service.client.changed(paths);`",
+   "why": "judge.rs:140 not re-read; the two types.rs sites settle it"
+  },
+  {
+   "claim": "ERR smell audit.rs:235 - effective.op unparsable silently skips the audit",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/audit.rs:235 `OpName::parse(eff.op.as_deref()?).ok()?`; crates/forge-packs/src/model/tool_audit.rs:146 `pub op: Option<String>`; grep of crates/forge-packs/src/load for 'effective' finds no op validation",
+   "why": ""
+  },
+  {
+   "claim": "ERR smell servers.rs:403 - empty {runtime} in without_forge",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/servers.rs:402-403 `...runtime.as_ref().map(|r| r.version.clone())).unwrap_or_default();`; packs/code/tools/serena.yaml:80 `without_forge: [uvx, --python, \"{runtime}\", ...]`; no load check (grep without_forge in forge-packs: model only)",
+   "why": ""
+  },
+  {
+   "claim": "ERR smell environments.rs:334 - HOME unset makes ~ relative to cwd",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/environments.rs:334 `let home = env.home_dir().unwrap_or_default();` / :341 `Some(rest) => home.join(rest)`",
+   "why": ""
+  },
+  {
+   "claim": "ERR smell mod.rs:512 - unwritable launcher dir dropped from PATH",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/runtime/mod.rs:512 `.filter_map(|(id, t)| crate::exec::write_launchers(..).ok())`",
+   "why": "item anchored at :511 (ToolId::parse of loaded id, legit); finding correctly at :512"
+  },
+  {
+   "claim": "ERR smell mod.rs:446 / status.rs:142 / json smells",
+   "verdict": "confirmed",
+   "evidence": "mod.rs:444-446 `.plan().map(..).unwrap_or_default()`; status.rs:142 `p.file.read(loaded.root.as_deref()).unwrap_or_default()`",
+   "why": "read"
+  },
+  {
+   "claim": "legit edit.rs:158 - 'unparsable file -> all keys lacking; the edit itself then returns None and is refused'",
+   "verdict": "refuted",
+   "evidence": "crates/forge-apply/src/setup/edit.rs:57 `SetupStep::Ini(e) => Ok(ini_add(before, e))` / :100 `let ini = forge_core::ini::Ini::parse(text).ok();` / forge-core ini.rs:40 `Err(IniError::DuplicateSection{..})`",
+   "why": "For INI the edit is never refused: ini_add always returns a text and appends every key again. TOML/YAML/JSON refuse an unparsable file. Missed finding written."
+  },
+  {
+   "claim": "legit sample: 67 of 267 legit items (every 4th) read with context",
+   "verdict": "confirmed",
+   "evidence": "e.g. check.rs:336 `let _ = writeln!(out, ..)` (String), effects.rs:129 sweep remove_dir_all, diff/mod.rs:102 formatter non-UTF-8 keeps text, wire.rs:202 absent message, record.rs:357 optional wire field, catalogue.rs:126 before None = absent",
+   "why": "66 of 67 hold; the wrong one is edit.rs:158 (the sample hit 216 = edit.rs:99, which led to it)"
+  }
+ ],
+ "missed": [
+  {
+   "code": "ERR",
+   "family": "apply-writing",
+   "concept": "text of a repository file by repository path",
+   "at": "crates/forge-apply/src/setup/propose.rs:57",
+   "others": [
+    "crates/forge-apply/src/actual.rs:70",
+    "crates/forge-apply/src/write.rs:145"
+   ],
+   "what": "A setup proposal turns Actual::text's typed read error (non-UTF-8, permission) into 'absent': the change is shown as creating the file with only the setup's keys. Accepting it fails at the writer's stale check with 'changed while forge was writing; run the command again', which recurs on every run; the real reason (not UTF-8 / unreadable) is never said. Corrects c07-err-1's claim that the file is overwritten.",
+   "evidence": "let before = self.actual.text(&path).ok().flatten();  /  write.rs:145 Ok(now) if now == c.before => {} Ok(_) => return (.., Some(WriteError::Changed{..}))",
+   "severity": "defect",
+   "input": "an existing setup.cfg with a Latin-1 byte and a setup ini action on it: the proposal reads 'create setup.cfg' with only '[section]\\nkey = value'; accept prints 'setup.cfg changed while forge was writing; run the command again' every time.",
+   "verdict": "confirmed",
+   "gap": "G7"
+  },
+  {
+   "code": "ERR",
+   "family": "apply-writing",
+   "concept": "setup edit of a file that does not parse",
+   "at": "crates/forge-apply/src/setup/edit.rs:100",
+   "others": [
+    "crates/forge-apply/src/setup/edit.rs:158",
+    "crates/forge-apply/src/setup/edit.rs:57",
+    "crates/forge-apply/src/setup/edit.rs:32",
+    "crates/forge-apply/src/setup/edit.rs:55"
+   ],
+   "what": "An INI file that Ini::parse rejects is treated as having no keys: lacking reports every key and ini_add appends them all again, and file_edit never refuses an INI step. The TOML, YAML and JSON steps refuse a file that does not parse ('it is not TOML' / 'it is not YAML'). The same question (edit a file that does not parse) has two answers.",
+   "evidence": "let ini = forge_core::ini::Ini::parse(text).ok(); ... .filter(|(k, _)| ini.as_ref().and_then(|i| i.get(section, &k.to_lowercase())).is_none())  /  SetupStep::Ini(e) => Ok(ini_add(before, e))  vs  toml_edit_text(..).ok_or_else(|| \"it is not TOML\".to_owned())",
+   "severity": "defect",
+   "input": "setup.cfg = '[tool:pytest]\\naddopts = -q\\n[tool:pytest]\\n' (DuplicateSection) and an ini action adding addopts = -q to tool:pytest: Forge proposes inserting a second 'addopts = -q' after the first header instead of refusing; a TOML file that does not parse gets 'it is not TOML'.",
+   "verdict": "confirmed",
+   "gap": "G7"
+  }
+ ]
+}

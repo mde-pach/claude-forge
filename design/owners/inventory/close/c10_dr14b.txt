@@ -1,0 +1,20 @@
+crates/forge-packs/src/load/items.rs:207	compose	pack,role	ctx.issues.error(&file, pointer, format!("{t} is of {q}, which {p} does not compose (02.21)"));
+crates/forge-packs/src/load/mod.rs:136	compose	pack,role	"the {} code {n} is declared by {}, which {p} does not compose (02.44)",
+crates/forge-packs/src/load/cond.rs:190	time	command	issues.error(at.file, at.pointer.clone(), format!("a {} is judged at plan time: {what} (03.6)", at.site));
+crates/forge-tools/src/config/dialect.rs:551	javascript	name	Err(DialectError::Manual("a JavaScript module's config is computed; Forge asks the tool for it".to_owned()))
+crates/forge-services/src/rpc.rs:193	time	command	Err(RecvTimeoutError::Timeout) => Err(ServerError::Failed(format!("{method} got no answer in time"))),
+crates/forge-services/src/types/client.rs:240	request	pack	serde_json::from_slice(bytes).map_err(|e| TypesError::Unreadable(format!("unreadable request: {e}")))?
+crates/forge-services/src/types/client.rs:246	request	pack	.map_err(|e| TypesError::Unreadable(format!("unreadable request: {e}")))?;
+crates/forge-services/src/types/service/connections.rs:174	request	pack	Err(e) => Response::failed(Failure::Unreadable, format!("unreadable request: {e}")),
+crates/forge-check/src/outcome.rs:69	time	command	"not checked: the run's time budget ran out after {}s, before this check finished",
+crates/forge-capabilities/src/triggers.rs:179	request	pack	return Err(shape(format!("trigger `{}` needs exactly one of `request` and `keep`", t.id)));
+crates/forge-app/src/self_update.rs:14	cargo	name	const CARGO_INSTALL: &str = "cargo install --git https://github.com/mde-pach/claude-forge forge-cli";
+crates/forge-app/src/self_update.rs:57	npm	command,name,pack,tool	Some("installed with npm; update it with: npm install -g @maximedepachtere/claude-forge@latest".to_owned())
+crates/forge-app/src/self_update.rs:57	npm	command,name,pack,tool	Some("installed with npm; update it with: npm install -g @maximedepachtere/claude-forge@latest".to_owned())
+crates/forge-app/src/self_update.rs:60	uv	command,name,pack,tool	"installed from PyPI; update it with: uv tool upgrade claude-forge (or pipx upgrade claude-forge)"
+crates/forge-app/src/self_update.rs:60	pipx	command,name	"installed from PyPI; update it with: uv tool upgrade claude-forge (or pipx upgrade claude-forge)"
+crates/forge-app/src/activate.rs:72	eval	command	format!("eval \"$({} activate 2>/dev/null)\"", quoted(forge))
+crates/forge-app/src/report/sources/rules.rs:53	effect	pack	NotInEffect::StandIn(t) => format!("a stand-in for {t}, which is in effect here"),
+crates/forge-app/src/hook/review.rs:188	time	command	pub(crate) const TIME_UP: &str = "Time is up: end now with your answer as it stands.";
+crates/forge-app/src/hook/review.rs:258	request	pack	let question = f.question.unwrap_or("Is this call right for the request, and safe to run?");
+crates/forge-cli/src/internal.rs:45	request	pack	let request: ActionRequest = serde_json::from_slice(request).map_err(|e| format!("unreadable request: {e}"))?;

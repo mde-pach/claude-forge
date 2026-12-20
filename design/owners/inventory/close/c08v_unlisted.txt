@@ -1,0 +1,200 @@
+crates/forge-app/src/host/wire.rs:49: pub struct Emitted {
+crates/forge-app/src/pack/test.rs:47: pub fn test(ctx: &Context<'_>, ids: &[String], json: bool) -> Result<Exit, AppError> {
+crates/forge-app/src/hook/notes.rs:39: pub struct NoteStore {
+crates/forge-app/src/hook/review.rs:87: pub enum Attendance {
+crates/forge-app/src/hook/error.rs:8: pub enum HookError {
+crates/forge-app/src/hook/statusline.rs:16: pub fn statusline(world: &World, input: &[u8]) -> String {
+crates/forge-app/src/hook/event.rs:16: pub enum EventName {
+crates/forge-app/src/hook/scope.rs:11: pub use forge_packs::model::items::Level;
+crates/forge-app/src/hook/budgets.rs:8: pub struct TextCap {
+crates/forge-app/src/hook/budgets.rs:39: pub struct Budgets {
+crates/forge-app/src/hook/decide/mod.rs:232: pub struct Settings {
+crates/forge-app/src/hook/decide/mod.rs:251: pub enum Terminal {
+crates/forge-app/src/hook/decide/mod.rs:260: pub enum Rewake {
+crates/forge-app/src/hook/decide/mod.rs:269: pub enum EnvFile {
+crates/forge-apply/src/desired/tools.rs:20: pub enum ToolConfigError {
+crates/forge-apply/src/setup/propose.rs:275: pub struct Proposer<'a, 'p, 'c> {
+crates/forge-apply/src/setup/propose.rs:288: pub fn propose(by: &Proposer<'_, '_, '_>, actual: &Actual) -> (Vec<SetupProposal>, Vec<String>) {
+crates/forge-apply/src/setup/propose.rs:294: pub fn propose_again(by: &Proposer<'_, '_, '_>, setup: &SetupId, actual: &Actual) -> Option<SetupProposal> {
+crates/forge-check/src/outcome.rs:10: pub enum Origin {
+crates/forge-check/src/outcome.rs:28: pub struct Candidate {
+crates/forge-check/src/outcome.rs:37: pub enum Skip {
+crates/forge-check/src/outcome.rs:88: pub enum Ran {
+crates/forge-check/src/outcome.rs:101: pub enum RuleRun {
+crates/forge-check/src/outcome.rs:121: pub struct RuleRunRecord {
+crates/forge-check/src/outcome.rs:136: pub enum Part {
+crates/forge-check/src/policy.rs:8: pub use forge_packs::model::items::Step;
+crates/forge-check/src/policy.rs:9: pub use forge_sdk::action::{Area, Downloads, Trigger};
+crates/forge-check/src/policy.rs:13: pub enum PhaseMode {
+crates/forge-check/src/policy.rs:22: pub enum Judged {
+crates/forge-check/src/policy.rs:32: pub enum TestEdits {
+crates/forge-check/src/policy.rs:41: pub enum RuleSet {
+crates/forge-check/src/policy.rs:50: pub enum StepTime {
+crates/forge-check/src/policy.rs:59: pub enum AfterFailure {
+crates/forge-check/src/policy.rs:68: pub enum Rewrites {
+crates/forge-check/src/policy.rs:79: pub enum Fixes {
+crates/forge-check/src/policy.rs:88: pub enum AdviceRules {
+crates/forge-check/src/policy.rs:97: pub enum Weight {
+crates/forge-check/src/policy.rs:106: pub enum AdviceShown {
+crates/forge-check/src/policy.rs:119: pub enum Relative {
+crates/forge-check/src/policy.rs:128: pub enum Elsewhere {
+crates/forge-check/src/policy.rs:141: pub enum BranchBase {
+crates/forge-check/src/policy.rs:152: pub enum Cap {
+crates/forge-check/src/policy.rs:162: pub enum RunStatus {
+crates/forge-check/src/policy.rs:186: pub struct RunPolicy {
+crates/forge-check/src/policy.rs:262: pub trait TriggerPolicy {
+crates/forge-check/src/policy.rs:368: pub enum ByFile {
+crates/forge-check/src/policy.rs:379: pub enum BaseComparison {
+crates/forge-check/src/policy.rs:390: pub enum InEdit {
+crates/forge-check/src/policy.rs:401: pub struct PhaseTraits {
+crates/forge-check/src/policy.rs:421: pub fn traits(phase: Phase) -> PhaseTraits {
+crates/forge-check/src/settle.rs:20: pub struct AdviceLedger(BTreeSet<(RuleId, String)>);
+crates/forge-check/src/settle.rs:51: pub enum Disposition {
+crates/forge-check/src/settle.rs:79: pub struct RunCandidates {
+crates/forge-check/src/settle.rs:89: pub struct Settled {
+crates/forge-check/src/settle.rs:98: pub struct Settlement {
+crates/forge-check/src/settle.rs:124: pub struct Dispositions<'a> {
+crates/forge-check/src/tools.rs:13: pub trait Tools: Sync {
+crates/forge-check/src/tools.rs:39: pub trait UnitViews: Sync {
+crates/forge-check/src/tools.rs:48: pub struct ToolBench<'w> {
+crates/forge-check/src/error.rs:8: pub enum CheckError {
+crates/forge-check/src/run.rs:40: pub struct Check<'a, 'f, 'c> {
+crates/forge-check/src/run.rs:75: pub struct RunResult {
+crates/forge-check/src/change.rs:10: pub use forge_sdk::action::{Base, Change};
+crates/forge-check/src/change.rs:18: pub enum AtTurnStart {
+crates/forge-check/src/change.rs:27: pub struct TurnStart {
+crates/forge-check/src/change.rs:56: pub struct Edited {
+crates/forge-check/src/change.rs:65: pub enum Request {
+crates/forge-check/src/change.rs:105: pub type Lines = LineRange;
+crates/forge-check/src/change.rs:153: pub enum Coverage {
+crates/forge-check/src/exec/mod.rs:36: pub trait EngineFunctions: Sync {
+crates/forge-check/src/exec/astgrep.rs:43: pub struct AstGrammars;
+crates/forge-check/src/functions/mod.rs:17: pub use tests::{ApprovedTests, TestBlocks, TestEdit, TestEditKind};
+crates/forge-check/src/functions/mod.rs:26: pub struct Engine<'a> {
+crates/forge-check/src/functions/mod.rs:60: pub fn register(registry: &mut Registry) {
+crates/forge-check/src/functions/tests.rs:24: pub struct ApprovedTests(BTreeSet<(String, String)>);
+crates/forge-check/src/functions/tests.rs:46: pub enum TestEditKind {
+crates/forge-check/src/functions/tests.rs:55: pub struct TestEdit {
+crates/forge-check/src/functions/tests.rs:77: pub struct TestBlocks<'a> {
+crates/forge-guard/src/error.rs:9: pub enum GuardError {
+crates/forge-guard/src/error.rs:32: pub enum Problem {
+crates/forge-guard/src/answer.rs:7: pub use forge_packs::model::items::Decision;
+crates/forge-guard/src/answer.rs:12: pub struct Reason {
+crates/forge-guard/src/answer.rs:37: pub enum Origin {
+crates/forge-guard/src/answer.rs:55: pub struct Verdict {
+crates/forge-guard/src/answer.rs:68: pub enum Answer {
+crates/forge-guard/src/answer.rs:95: pub fn precedence(verdicts: impl IntoIterator<Item = Verdict>) -> Answer {
+crates/forge-guard/src/guard.rs:24: pub enum Permissions {
+crates/forge-guard/src/guard.rs:32: pub trait BehaviourCounts {
+crates/forge-guard/src/guard.rs:39: pub struct FreshSession;
+crates/forge-guard/src/guard.rs:49: pub struct BehaviourEffect {
+crates/forge-guard/src/guard.rs:58: pub struct CallDecision {
+crates/forge-guard/src/guard.rs:100: pub struct Guard {
+crates/forge-guard/src/behaviour.rs:20: pub struct Moment(pub u64);
+crates/forge-guard/src/behaviour.rs:31: pub enum QuietUntil {
+crates/forge-guard/src/behaviour.rs:43: pub struct BehaviourState {
+crates/forge-guard/src/behaviour.rs:64: pub struct ToolCall<'a> {
+crates/forge-guard/src/behaviour.rs:75: pub enum Act<'a> {
+crates/forge-guard/src/context.rs:12: pub enum TurnChanges {
+crates/forge-guard/src/context.rs:20: pub trait Surroundings {
+crates/forge-guard/src/context.rs:47: pub struct Context<'a> {
+crates/forge-guard/src/line/call.rs:12: pub struct Call<'m> {
+crates/forge-guard/src/decider/package.rs:21: pub struct Install<'a> {
+crates/forge-guard/src/decider/package.rs:40: pub enum Source {
+crates/forge-guard/src/decider/mod.rs:16: pub use package::Install;
+crates/forge-guard/src/decider/mod.rs:63: pub fn builtins() -> impl Iterator<Item = (&'static str, Builtin)> {
+crates/forge-guard/src/decider/mod.rs:76: pub fn installs<'a>(line: &'a Line, models: &'a CommandModels, ctx: &'a Context<'a>) -> Vec<Install<'a>> {
+crates/forge-launcher/src/download.rs:22: pub enum DownloadError {
+crates/forge-launcher/src/download.rs:68: pub enum Fetched {
+crates/forge-launcher/src/download.rs:84: pub fn background_download(world: &World, version: &str) -> Result<Fetched, DownloadError> {
+crates/forge-launcher/src/command.rs:11: pub enum Command {
+crates/forge-launcher/src/command.rs:27: pub enum OnMissing {
+crates/forge-launcher/src/pin.rs:20: pub enum LockError {
+crates/forge-launcher/src/pin.rs:51: pub enum LockState {
+crates/forge-launcher/src/pin.rs:64: pub fn read_lock_state(start: &Path) -> LockState {
+crates/forge-launcher/src/note.rs:18: pub enum LauncherNote {
+crates/forge-launcher/src/note.rs:48: pub enum Download {
+crates/forge-launcher/src/note.rs:57: pub enum NoDownload {
+crates/forge-model/src/decisions.rs:17: pub enum ProjectSays {
+crates/forge-model/src/decisions.rs:35: pub enum PersonSays {
+crates/forge-model/src/decisions.rs:44: pub struct Binding {
+crates/forge-model/src/decisions.rs:53: pub enum Audience {
+crates/forge-model/src/decisions.rs:85: pub struct Decisions<'a> {
+crates/forge-model/src/decisions.rs:162: pub struct Accepts<'a> {
+crates/forge-model/src/error.rs:7: pub enum FactsError {
+crates/forge-model/src/error.rs:21: pub enum DecisionError {
+crates/forge-model/src/units.rs:17: pub struct UnitId(u32);
+crates/forge-model/src/units.rs:31: pub enum UnitKind {
+crates/forge-model/src/units.rs:46: pub struct Unit {
+crates/forge-model/src/units.rs:97: pub struct Units {
+crates/forge-model/src/units.rs:294: pub enum Where {
+crates/forge-model/src/roles.rs:28: pub enum PatternSource {
+crates/forge-model/src/roles.rs:52: pub struct RolePattern {
+crates/forge-model/src/roles.rs:66: pub struct EffectiveRole {
+crates/forge-model/src/roles.rs:124: pub struct Roles {
+crates/forge-model/src/memory.rs:20: pub struct Identity {
+crates/forge-model/src/memory.rs:41: pub enum LineAnswer {
+crates/forge-model/src/memory.rs:53: pub struct Trace {
+crates/forge-model/src/deps.rs:21: pub enum DepVersion {
+crates/forge-model/src/deps.rs:75: pub enum VersionSource {
+crates/forge-model/src/deps.rs:84: pub struct Dependency {
+crates/forge-model/src/deps.rs:101: pub struct UnitDeps {
+crates/forge-model/src/deps.rs:125: pub struct FactNote {
+crates/forge-model/src/deps.rs:259: pub fn normalise(eco: &EcosystemIndex, code: &dyn EcosystemCode, ecosystem: &EcosystemId, name: &str) -> Strin
+crates/forge-model/src/deps.rs:268: pub struct Declaration {
+crates/forge-model/src/deps.rs:283: pub fn reads_file(source: &DepSource, name: &str) -> bool {
+crates/forge-model/src/deps.rs:297: pub fn declarations(
+crates/forge-model/src/facts.rs:25: pub enum FactOrigin {
+crates/forge-model/src/facts.rs:34: pub enum FactCause<'c> {
+crates/forge-model/src/facts.rs:64: pub enum FactValue<'c> {
+crates/forge-model/src/facts.rs:85: pub struct ProjectFacts<'c> {
+crates/forge-model/src/plan.rs:17: pub use scope::{ScopePath, UnitScope};
+crates/forge-model/src/plan.rs:30: pub enum Held<'c> {
+crates/forge-model/src/plan.rs:39: pub struct Replacement {
+crates/forge-model/src/plan.rs:48: pub enum Inactivity<'c> {
+crates/forge-model/src/plan.rs:61: pub enum Placement<'c> {
+crates/forge-model/src/plan.rs:101: pub enum Gate<'c> {
+crates/forge-model/src/plan.rs:111: pub struct SwitchedOff<'c> {
+crates/forge-model/src/plan.rs:125: pub enum NotInEffect<'c> {
+crates/forge-model/src/plan.rs:141: pub struct SpanMiss<'c> {
+crates/forge-model/src/plan.rs:176: pub enum Effect<'c> {
+crates/forge-model/src/plan.rs:192: pub struct EnforcementHere<'c> {
+crates/forge-model/src/plan.rs:218: pub struct RuleInUnit<'c> {
+crates/forge-model/src/plan.rs:251: pub struct PlannedRule<'c> {
+crates/forge-model/src/plan.rs:278: pub struct PlannedPolicy<'c> {
+crates/forge-model/src/plan.rs:296: pub struct PlannedNorm<'c> {
+crates/forge-model/src/plan.rs:309: pub struct PlannedCapability<'c> {
+crates/forge-model/src/plan.rs:320: pub struct PlannedCatalogue<'c> {
+crates/forge-model/src/plan.rs:331: pub struct PlannedSetup<'c> {
+crates/forge-model/src/plan.rs:342: pub struct PlannedToolOff<'c> {
+crates/forge-model/src/plan.rs:353: pub struct Plan<'f, 'c> {
+crates/forge-model/src/files.rs:19: pub fn is_forges_own(path: &str) -> bool {
+crates/forge-model/src/files.rs:28: pub struct RepoFiles {
+crates/forge-model/src/eval.rs:26: pub enum Truth {
+crates/forge-model/src/eval.rs:51: pub struct Verdict<'c> {
+crates/forge-model/src/eval.rs:62: pub enum Reason<'c> {
+crates/forge-model/src/eval.rs:110: pub enum Seen {
+crates/forge-model/src/eval.rs:169: pub enum KeyFound {
+crates/forge-model/src/eval.rs:180: pub enum EnvSeen {
+crates/forge-model/src/eval.rs:221: pub enum Moment<'a> {
+crates/forge-model/src/eval.rs:240: pub struct PlanState {
+crates/forge-model/src/eval.rs:253: pub struct Judge<'a, 'c> {
+crates/forge-model/src/eval.rs:391: pub struct PerUnit<'c> {
+crates/forge-model/src/inputs.rs:16: pub struct ConditionInputs {
+crates/forge-model/src/activation.rs:18: pub enum Cause<'c> {
+crates/forge-model/src/activation.rs:31: pub enum Inactive<'c> {
+crates/forge-model/src/activation.rs:46: pub enum PackState<'c> {
+crates/forge-model/src/activation.rs:60: pub struct Activation<'c> {
+crates/forge-model/src/plan/scope.rs:14: pub enum ScopePath<'a> {
+crates/forge-model/src/plan/scope.rs:86: pub struct UnitScope<'c> {
+crates/forge-packs/src/catalog.rs:18: pub struct Catalog {
+crates/forge-packs/src/schemas.rs:12: pub fn schemas() -> Vec<(String, Value)> {
+crates/forge-packs/src/wire/mod.rs:85: pub struct True;
+crates/forge-services/src/types/diag.rs:23: pub fn added(file: &FileDiagnostics, warnings: bool) -> Vec<Diagnostic> {
+crates/forge-services/src/types/service/host.rs:30: pub type Prepared = BTreeMap<String, Result<TypesConfig, String>>;
+crates/forge-services/src/types/service/host.rs:34: pub struct HostWorld<'a> {
+crates/forge-services/src/types/service/host.rs:46: pub fn fingerprint(root: &Path) -> Fingerprint {
+crates/forge-services/src/types/service/host.rs:53: pub fn serve(
+crates/forge-services/src/mcp/proxy.rs:24: pub struct McpWorld<'a> {
+crates/forge-services/src/mcp/proxy.rs:207: pub fn run(config: &McpConfig, world: McpWorld<'_>) -> Result<(), ServiceError> {
+crates/forge-tools/src/read/lines.rs:62: pub fn read_items(

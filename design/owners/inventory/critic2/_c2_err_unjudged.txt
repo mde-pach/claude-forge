@@ -1,0 +1,109 @@
+cited-before sites 231 with no ERR/DR5/DR7 finding within 3 lines 108
+crates/forge-app/src/exec.rs:51: let rel = cwd.strip_prefix(&root).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+crates/forge-app/src/servers.rs:240: lang.pack.as_deref().and_then(|p| PackId::parse(p).ok()).is_some_and(|p| active.contains_key(&p));
+crates/forge-app/src/servers.rs:280: provided.flat_map(|l| l.provider.forge().unwrap_or_default()).filter_map(|t| ToolId::parse(t).ok()),
+crates/forge-app/src/servers.rs:330: let id = EcosystemId::parse(eco).ok()?;
+crates/forge-app/src/audit.rs:151: let example = language.and_then(|l| l.example.clone()).map(|e| format!(".{e}")).unwrap_or_default();
+crates/forge-app/src/audit.rs:215: let status = out.code().unwrap_or(-1);
+crates/forge-app/src/forge_yaml.rs:39: Entry::Off(id, reason) => format!("{id}: {{off: {}}}", serde_json::to_string(reason).unwrap_or_default()),
+crates/forge-app/src/environments.rs:189: let packages: Vec<&String> = probed.values.get("packages").into_iter().flatten().collect();
+crates/forge-app/src/apply/tour.rs:158: let tool = setup.as_str().rsplit('/').next().unwrap_or(setup.as_str());
+crates/forge-app/src/pack/rules.rs:123: let ms = u64::try_from(began.elapsed().as_millis()).unwrap_or(u64::MAX);
+crates/forge-app/src/pack/rules.rs:132: let _ = std::fs::remove_dir_all(self.ctx.world.home.repo_state_dir(&repo));
+crates/forge-app/src/pack/test.rs:51: if let Some(id) = ids.iter().find(|id| catalog.decidable(id).ok().flatten().is_none()) {
+crates/forge-app/src/pack/policy.rs:147: let act = match (&line, &call.path, call.tool.parse::<FileTool>().ok()) {
+crates/forge-app/src/activate.rs:56: place: env.strip_prefix(root).unwrap_or(env).display().to_string(),
+crates/forge-app/src/activate.rs:124: let _ = writeln!(std::io::stdout().lock(), "{}", lines.join("\n"));
+crates/forge-app/src/wiring.rs:233: self.units.iter().find(|u| u.dir == dir).unwrap_or(&self.units[0])
+crates/forge-app/src/pack/judge.rs:90: Place::of(&self.ctx.world.home, dir, &ServerName::Types, &self.ctx.world.env.tmpdir()).ok()?.socket
+crates/forge-app/src/report/text.rs:13: let _ = writeln!(out, "{heading}: none");
+crates/forge-app/src/report/text.rs:15: let _ = writeln!(out, "{heading}:");
+crates/forge-app/src/report/text.rs:176: let name = m.id.rsplit('/').next().unwrap_or(&m.id);
+crates/forge-app/src/pipeline.rs:281: let version = spec.oldest().map(|v| format!(">={v}")).unwrap_or_default();
+crates/forge-app/src/pipeline.rs:309: for role in entry.map(|e| e.roles.as_slice()).unwrap_or_default() {
+crates/forge-app/src/report/sources/tools.rs:77: let need = need.map(|n| format!(" (it needs {tool} {n} or later)")).unwrap_or_default();
+crates/forge-app/src/hook/runtime/effects.rs:47: let _ = std::fs::remove_dir_all(store.bases_dir().join(id));
+crates/forge-app/src/hook/store.rs:328: let _ = std::fs::remove_file(self.bash_dir().join(format!("{}.index", id.as_str())));
+crates/forge-apply/src/setup/mod.rs:164: .filter(|(path, was)| std::fs::read_to_string(bases.abs(path)).ok() != *was)
+crates/forge-app/src/hook/decide/norms.rs:11: pack.rsplit('/').next().unwrap_or(pack)
+crates/forge-app/src/hook/runtime/planning.rs:230: let here = forge_core::relpath::relative_to(self.scope.root(), &self.scope.cwd).unwrap_or_default();
+crates/forge-app/src/hook/runtime/mod.rs:343: let now = std::fs::read(&file).ok().map(|b| String::from_utf8_lossy(&b).into_owned());
+crates/forge-apply/src/desired/norms.rs:38: .then(|| std::fs::read_to_string(e.path()).ok().map(|t| (name, t)))
+crates/forge-app/src/hook/runtime/catalogues.rs:25: let read = |p: &str| std::fs::read_to_string(root.join(p)).ok();
+crates/forge-apply/src/desired/commit.rs:81: path: ArtifactPath::base(&format!("{dir}/pre-commit")).ok()?,
+crates/forge-check/src/exec/keys.rs:234: if let Some(v) = a.keys.first().and_then(|k| self.setup.get(k.split('|').next().unwrap_or(k))) {
+crates/forge-apply/src/desired/mod.rs:244: let shown = match self.inputs.home.and_then(|h| lock.strip_prefix(h).ok()) {
+crates/forge-check/src/exec/records.rs:21: let number = u32::try_from(i + 1).unwrap_or(u32::MAX);
+crates/forge-check/src/exec/filter.rs:13: let timeout = exec.timeout(exec.policy.default_timeout).ok()?;
+crates/forge-apply/src/setup/propose.rs:246: .map_err(|e| format!("{}: {} ({e})", setup.title, action.failed.as_deref().unwrap_or(&action.what)))?;
+crates/forge-apply/src/edit/block.rs:123: let indent = child_indent(&all, at, end).unwrap_or(2);
+crates/forge-apply/src/edit/block.rs:138: let child = child_indent(&all, at, end).unwrap_or(indent + 2);
+crates/forge-check/src/exec/shell.rs:110: Regex::new(r"^(?P<path>[^:\s][^:]*?):(?P<line>[0-9]+)(?::(?P<column>[0-9]+))?:?\s*(?P<message>.*)$").ok()
+crates/forge-check/src/run/jobs.rs:275: let rel = if unit_dir.is_empty() { path } else { path.strip_prefix(&format!("{unit_dir}/")).unwrap_or(path) };
+crates/forge-check/src/exec/pattern.rs:130: let n = u32::try_from(i + 1).unwrap_or(u32::MAX);
+crates/forge-check/src/exec/action/tool.rs:144: let root = module.split('.').next().unwrap_or(&module);
+crates/forge-check/src/exec/keys/tree.rs:103: let name = path.rsplit('/').next().unwrap_or(path);
+crates/forge-check/src/run/plan.rs:63: p.job.unit.active_rules = active.get(&p.unit).map(|s| s.iter().cloned().collect()).unwrap_or_default();
+crates/forge-check/src/exec/action.rs:206: exec.catalog.data(name).and_then(|d| d.entries.get(key).cloned()).unwrap_or(serde_json::Value::Null)
+crates/forge-check/src/functions/locks.rs:183: let name = manifest.rsplit('/').next().unwrap_or(manifest);
+crates/forge-ecosystems/src/python/mod.rs:130: let range = forge_core::version::VersionRange::parse(&format!(">={low} <{below}")).ok();
+crates/forge-check/src/functions/tests.rs:137: let name = path.rsplit('/').next().unwrap_or(path);
+crates/forge-ecosystems/src/typescript/tsserver.rs:69: let mut name = server.name.split(' ').next().unwrap_or("").to_owned();
+crates/forge-check/src/exec/keys/ops/versions.rs:17: VersionRange::parse(range.trim()).ok()?.lowest().filter(|v| v.to_string() != "0.0.0")
+crates/forge-check/src/exec/keys/ops/versions.rs:66: let re = Regex::new(r"^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?$").ok()?;
+crates/forge-cli/src/tour.rs:473: p.id.rsplit('/').next().unwrap_or(&p.id).to_owned()
+crates/forge-cli/src/tour.rs:494: let name = r.id.rsplit('/').next().unwrap_or(&r.id).to_owned();
+crates/forge-check/src/run/steps.rs:203: let below = job.unit.dir.strip_prefix(&top).unwrap_or(&job.unit.dir).trim_start_matches('/');
+crates/forge-check/src/run/steps.rs:263: let resolved = forge_tools::ResolvedTool { notes: Vec::new(), ..exec.tools.resolve(&job.unit.dir, tool).ok()? 
+crates/forge-core/src/world/env.rs:75: let cwd = std::env::current_dir().ok();
+crates/forge-cli/src/terminal.rs:90: let _ = err.write_all(format!("forge: {text} ").as_bytes());
+crates/forge-ecosystems/src/python/types.rs:209: || d.module.as_deref().unwrap_or("").starts_with("ty_extensions")
+crates/forge-ecosystems/src/python/types.rs:451: let word = before.rsplit(|c: char| !(c.is_alphanumeric() || c == '_')).next().unwrap_or("");
+crates/forge-ecosystems/src/python/modules.rs:29: let dist = names.normalise(stem.split('-').next().unwrap_or(stem));
+crates/forge-ecosystems/src/python/modules.rs:50: out.names.push(stem.split('-').next().unwrap_or(stem).to_owned());
+crates/forge-ecosystems/src/type_server.rs:372: self.server.served(asked.ask.unwrap_or(ServedAsk::WorkspaceDiagnostic), &files, &overlay)
+crates/forge-ecosystems/src/docker/socket.rs:48: let cfg: Value = serde_json::from_str(&std::fs::read_to_string(dir.join("config.json")).ok()?).ok()?;
+crates/forge-guard/src/line/mod.rs:251: s.rsplit('/').next().unwrap_or(s)
+crates/forge-extensions/src/openapi/specs.rs:103: let mut c = call.at_line(f.file.as_deref().unwrap_or_default(), f.line.unwrap_or(0), f.message);
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:177: text.split('\n').position(pat).map_or(0, |i| u32::try_from(i + 1).unwrap_or(u32::MAX))
+crates/forge-guard/src/decider/ephemeral.rs:203: let what = exec.remote.as_deref().unwrap_or("a version or source");
+crates/forge-ecosystems/src/python/reach.rs:16: std::fs::metadata(path).ok().map(|m| (m.len(), m.modified().ok()))
+crates/forge-ecosystems/src/python/reach.rs:177: let name = normalized(stem.split('-').next().unwrap_or(stem));
+crates/forge-model/src/roles.rs:199: let compiled = Glob::new(&glob, Dialect::FILES).map_err(|e| notes.push(e.to_string())).ok()?;
+crates/forge-model/src/ports.rs:60: .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+crates/forge-model/src/units.rs:189: let root = ancestors(dir).find(|a| roots.contains_key(*a)).unwrap_or("").to_owned();
+crates/forge-model/src/units.rs:190: let below = if root.is_empty() { dir } else { dir.strip_prefix(&format!("{root}/")).unwrap_or(dir) };
+crates/forge-packs/src/load/support/versions.rs:19: Err(_) if dotted && Version::coerce(s).is_some() => Version::coerce(s),
+crates/forge-model/src/deps.rs:284: let base = name.rsplit('/').next().unwrap_or(name);
+crates/forge-packs/src/load/mod.rs:351: match state.get(id).copied().unwrap_or(0) {
+crates/forge-model/src/plan/scope.rs:140: let name = path.rsplit('/').next().unwrap_or(path);
+crates/forge-packs/src/load/support/tool.rs:306: let op = OpName::parse(name).map_err(|e| ctx.issues.error(file, p.clone(), e.to_string())).ok()?;
+crates/forge-packs/src/load/items/setup.rs:64: order: w.order.unwrap_or(0),
+crates/forge-packs/src/load/items/setup.rs:125: Some(SetupStep::AddPackage { name: name.clone(), version: version.clone().unwrap_or_default() })
+crates/forge-model/src/roles/source.rs:38: items(&value).into_iter().flat_map(|i| Step::run(&s.steps, i)).flatten().map(Value::String).collect();
+crates/forge-packs/src/model/data.rs:261: let name = path.rsplit('/').next().unwrap_or(path);
+crates/forge-packs/src/load/eco.rs:334: import_names: e.import_names.clone().unwrap_or_default().into_iter().collect(),
+crates/forge-packs/src/load/eco.rs:442: let matches = Pattern::new(&pb.matches).map_err(|e| ctx.issues.error(file, ptr(&p, "matches"), e)).ok();
+crates/forge-packs/src/load/items/enforce.rs:207: timeout: Duration::from_secs(u64::from(r.timeout.unwrap_or(DEFAULT_TIMEOUT_SECS))),
+crates/forge-packs/src/load/items/enforce.rs:235: .and_then(|v| serde_json::from_value(v.clone()).ok())
+crates/forge-packs/src/model/files.rs:492: let line_no = |i: usize| u32::try_from(i + 1).unwrap_or(u32::MAX);
+crates/forge-sdk/src/version.rs:31: VersionRange::parse(range).ok().and_then(|r| r.lowest()).map_or(DepVersion::Unknown, DepVersion::Known)
+crates/forge-sdk/src/action.rs:118: let short = |rev: &str| rev.get(..12).unwrap_or(rev).to_owned();
+crates/forge-sdk/src/types.rs:218: .map(|b| b.text.lines().next().unwrap_or("").chars().take(40).collect())
+crates/forge-services/src/server.rs:129: std::fs::OpenOptions::new().create(true).append(true).open(path).ok()
+crates/forge-sdk/src/lsp.rs:82: let fallback = self.name.split(' ').next().unwrap_or("");
+crates/forge-sdk/src/lsp.rs:329: self.diagnostics(asked.ask.unwrap_or(ServedAsk::WorkspaceDiagnostic), &files, &overlay)
+crates/forge-tools/src/provided.rs:70: let line = out.both().lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("").trim().to_owned();
+crates/forge-tools/src/provided.rs:71: notes.push(gave_nothing(&format!("exit {}: {line}", out.code().unwrap_or(-1))));
+crates/forge-tools/src/launch.rs:142: let mut names: Vec<_> = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).collect();
+crates/forge-services/src/types/service/host.rs:168: let unit = unit.unwrap_or_default();
+crates/forge-tools/src/read/json.rs:22: KeyPath::parse(path).map(|p| p.matches(v).into_iter().map(|m| m.value).collect()).unwrap_or_default()
+crates/forge-tools/src/served.rs:35: let in_repo = |f: &str| normal(&cwd.join(f)).strip_prefix(root).ok().map(|r| r.to_string_lossy().into_owned())
+crates/forge-tools/src/served.rs:77: let within = inputs.timeout.unwrap_or(ASK_LIMIT);
+crates/forge-tools/src/served.rs:160: let lister = bound.sibling(&OpName::parse(op).ok()?).ok()?;
+crates/forge-tools/src/config/mod.rs:58: .and_then(|k| k.dialect().read(text).ok())
+crates/forge-tools/src/audit.rs:17: report.skip_for(|on| forge_core::template::render(on, |n| Some(hit.fields.get(n).cloned().unwrap_or_default())
+crates/forge-tools/src/ops.rs:154: let text = std::fs::read_to_string(file).ok()?;
+crates/forge-tools/src/read/diagnostics.rs:16: Regex::new(r"^(?P<path>[^\s:]+\.[^\s:]+):(?P<line>[0-9]+)(?::(?P<column>[0-9]+))?:?\s*(?P<message>.*)$").ok()
+crates/forge-tools/src/read/mod.rs:40: let status = out.code().unwrap_or(-1);
+crates/forge-tools/src/read/lines.rs:57: u32::try_from(i + 1).ok()

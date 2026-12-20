@@ -1,0 +1,611 @@
+0-based line of a byte offset :: FAM crates/forge-extensions/src/typescript/public_api.rs:292 (copy)
+07.27 flow-style decisions mapping printed, not edited :: FAM crates/forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:136 (test)
+a case project's forge.yaml :: crates/forge-app/src/pack/project.rs:33 INV1 | forge.yaml's wire shape (packs.add, decisions, the word project) is written by literal keys in forge-ap || crates/forge-app/src/pack/project.rs:21 copy | writes forge.yaml's wire keys packs.add/decisions by literal outside forge-packs
+a command's arguments read through its option vocabulary :: FAM crates/forge-guard/src/line/args.rs:80 (owner)
+a configuration value rendered with values :: crates/forge-services/src/types/config.rs:200 owner | missing-placeholder detection via Cell side channel || FAM crates/forge-services/src/types/config.rs:200 (owner)
+a declined setup's default reason :: crates/forge-app/src/forge_yaml.rs:13 owner |
+A JSON(C) object document edited in place: each edit changes one span of the positional parse, so comments, key order an :: crates/forge-core/src/json_edit.rs:1 owner | module, 307 lines (c14 module map)
+a level's bases and repository id :: FAM crates/forge-app/src/project.rs:68 (copy)
+a match of a key path (captures, keys, value) :: crates/forge-core/src/keypath.rs:62 owner | G4 rename: KeyPath::value (:94) owns 'value a key path reaches'
+a source of names :: crates/forge-packs/src/model/files.rs:460 owner | || FAM crates/forge-packs/src/model/files.rs:460 (owner)
+a string or an array's strings :: crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:117 local | || FAM crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:117 (local)
+a tool's config places :: crates/forge-check/src/exec/keys.rs:130 copy | folds ends_search into always and a Section into table; config::places keeps always=l.always and sectio
+a tool's config places and where its config is :: crates/forge-check/src/exec/keys/../keys.rs:130 DUP | keys::config_places folds ends_search into `always` and Section into `table`; forge-tools' place
+accept entry :: crates/forge-packs/src/model/project.rs:33 owner | || FAM crates/forge-packs/src/model/project.rs:33 (owner)
+accept entry as written :: crates/forge-packs/src/wire/project.rs:31 owner | || FAM crates/forge-packs/src/wire/project.rs:31 (owner)
+an MCP server's .mcp.json entry :: FAM crates/forge-app/src/servers.rs:388 (owner)
+an MCP server's project files :: FAM crates/forge-app/src/servers.rs:421 (owner)
+answer confirmed in focus :: crates/forge-cli/src/tour.rs:230 owner | decides own=None when equal to parent's and Cancel ends apply (10.8) in forge-cli; '_ => Stay'
+answer of a pack with inheritance :: crates/forge-cli/src/tour.rs:121 DUP | forge-cli re-decides 07.10's nearest-entry inheritance (own, else enclosing pack's, else Project) and, in conf
+answer of a tour pack with inheritance :: crates/forge-cli/src/tour.rs:121 copy | own else parent's else Project: re-decides 07.10 nearest-entry inheritance in forge-cli
+answer of a tour rule :: crates/forge-cli/src/tour.rs:129 copy | rule own else pack's
+asks protecting Forge's files :: FAM crates/forge-apply/src/desired/mod.rs:115 (owner)
+assertion ready to judge :: crates/forge-check/src/exec/keys/ops.rs:24 owner | keys as strings and parsed paths both kept || FAM crates/forge-check/src/exec/keys/ops.rs:24 (owner)
+at-least parameters :: crates/forge-packs/src/model/keys.rs:271 owner | at_least kept as text, parsed at run time (DR1) || FAM crates/forge-packs/src/model/keys.rs:271 (owner)
+at-least requirement on a duration :: crates/forge-check/src/exec/keys/ops/requirements.rs:69 owner | 'cooldown' literal word; cooldown passed from COOLDOWN_SECONDS || FAM crates/forge-check/src/exec/keys/ops/requirements.rs:69 (owner)
+bind of a choice :: crates/forge-cli/src/tour.rs:735 local | defaults Off reason to OFF, as key() also does
+binding of an item (nearest deciding entry) :: crates/forge-app/src/project.rs:240 INV2 | setup_off recomputes whether an include setup is off from the setup's own forge.yaml entry, while Decisions || FAM crates/forge-app/src/project.rs:240 (owner); crates/forge-cli/src/tour.rs:121 (copy); crates/forge-cli/src/tour.rs:129 (copy); crates/forge-cli/sr
+blanks and comments skipped :: crates/forge-core/src/jsonc.rs:172 DOC | An unterminated block comment at the end is accepted, and a byte-order mark is skipped between any two tokens || crates/forge-core/src/jsonc.rs:160 local | unterminated /* at end accepted; BOM skipped between any tokens
+block a hook manager's file gets :: FAM crates/forge-packs/src/model/data.rs:109 (owner)
+block of its text form :: crates/forge-packs/src/model/files.rs:213 glue | through > until > balance precedence || FAM crates/forge-packs/src/model/files.rs:213 (glue)
+block of lines :: crates/forge-packs/src/model/files.rs:193 owner | || FAM crates/forge-packs/src/model/files.rs:193 (owner)
+both sides' settings of a compared file :: crates/forge-check/src/exec/keys/compare.rs:48 local | || FAM crates/forge-check/src/exec/keys/compare.rs:48 (local)
+by selection :: crates/forge-packs/src/model/keys.rs:229 owner | || FAM crates/forge-packs/src/model/keys.rs:229 (owner)
+capture of a pattern (first group else match) :: FAM crates/forge-check/src/exec/keys/ops/entries.rs:73 (owner); crates/forge-check/src/exec/keys/ops/versions.rs:35 (trimmed); crates/forge-check/src/ || MULTI crates/forge-check/src/exec/keys/ops/entries.rs:73 (trimmed); crates/forge-check/src/exec/keys/ops/versions.rs:35 (trimmed); crates/forge-check/
+capture of a pattern (first group else match, trimmed) :: crates/forge-check/src/exec/keys/ops/versions.rs:35 DUP | Same capture idiom four times.
+catalogue reading place (Here assembly) :: crates/forge-app/src/capability.rs:61 DUP | Three hand assemblies of the read closure, active_in and Here; read errors silently None in all three.
+change read by a files job :: FAM crates/forge-check/src/exec/files.rs:25 (owner)
+change to a role's patterns :: crates/forge-packs/src/model/project.rs:46 owner | || FAM crates/forge-packs/src/model/project.rs:46 (owner)
+changed file compared with both settings :: crates/forge-check/src/exec/keys/compare.rs:11 local | || FAM crates/forge-check/src/exec/keys/compare.rs:11 (local)
+changed file that no longer parses, said once :: crates/forge-check/src/exec/keys.rs:214 local | Location built inline || FAM crates/forge-check/src/exec/keys.rs:214 (local)
+changed files a comparison reads :: crates/forge-check/src/exec/keys/compare.rs:28 local | || FAM crates/forge-check/src/exec/keys/compare.rs:28 (local)
+codes a reader's keep entry names :: crates/forge-check/src/exec/action.rs:210 copy | identical array-of-strings extraction in kept_codes
+comment line prefixes of a path :: crates/forge-packs/src/model/data.rs:260 owner | matches globs on name or path (copy of Matching::is_match logic)
+comment prefixes of a path :: crates/forge-check/src/exec/files/sets.rs:89 delegate | || FAM crates/forge-check/src/exec/files/sets.rs:89 (delegate)
+comments engine data for a comparison :: crates/forge-check/src/exec/files/sets.rs:84 glue | || FAM crates/forge-check/src/exec/files/sets.rs:84 (glue)
+comments engine data when read :: crates/forge-check/src/exec/files/sets.rs:81 local | Option for 'not read' || FAM crates/forge-check/src/exec/files/sets.rs:81 (local)
+compare reading of a file :: crates/forge-check/src/exec/files/sets.rs:114 glue | || FAM crates/forge-check/src/exec/files/sets.rs:114 (glue)
+comparison dispatch with preconditions :: crates/forge-check/src/exec/keys/compare.rs:100 owner | || FAM crates/forge-check/src/exec/keys/compare.rs:100 (owner)
+comparison of changed files with their base copy :: crates/forge-check/src/exec/keys/compare.rs:14 owner | || FAM crates/forge-check/src/exec/keys/compare.rs:14 (owner)
+comparison with base :: crates/forge-packs/src/model/keys.rs:293 owner | || FAM crates/forge-packs/src/model/keys.rs:293 (owner)
+compose service mapping with YAML merge keys applied :: crates/forge-extensions/src/docker/compose/services.rs:218 local | YAML `<<` merge semantics live here, not in forge-core's lenient YAML reader || FAM crates/forge-extensions/src/docker/compose/services.rs:218 (local)
+compose services a language's code uses (service pack active) :: FAM crates/forge-extensions/src/docker/compose/services.rs:175 (owner)
+config and dialect of a tool :: crates/forge-tools/src/config/mod.rs:394 local | || FAM crates/forge-tools/src/config/mod.rs:394 (local)
+config dialect :: crates/forge-packs/src/model/tool_config.rs:27 owner | overlaps DataFormat (Toml/Json/Yaml); EslintFlat names a tool (INV4) || FAM crates/forge-packs/src/model/tool_config.rs:27 (owner)
+config dialect a file name implies :: crates/forge-packs/src/model/tool_config.rs:40 copy | json->Json(with comments) here, Json(strict) in DataFormat::from_extension; ini/cfg none here
+config dialect editing :: crates/forge-tools/src/config/dialect.rs:1 DOC | Module doc says dialects edit 'by its syntax tree, never by searching the text'; YAML include/remove 
+Config dialects: how Forge reads and edits one config format by its syntax tree, never by searching the text :: crates/forge-tools/src/config/dialect.rs:1 owner | module, 758 lines (c14 module map)
+config entry naming nothing loaded :: crates/forge-packs/src/model/project.rs:55 owner | || FAM crates/forge-packs/src/model/project.rs:55 (owner)
+config file a tool run is given :: crates/forge-tools/src/config/mod.rs:141 owner | only called by resolve.rs || FAM crates/forge-tools/src/config/mod.rs:141 (owner)
+config files each directory edits :: crates/forge-tools/src/config/mod.rs:402 owner |
+config format read and edited :: crates/forge-tools/src/config/dialect.rs:102 owner | || FAM crates/forge-tools/src/config/dialect.rs:102 (owner)
+config location :: crates/forge-packs/src/model/tool_config.rs:100 owner | || FAM crates/forge-packs/src/model/tool_config.rs:100 (owner)
+config location found :: crates/forge-tools/src/config/mod.rs:33 DR4 | FoundConfig.before is a bool for 'releases before the first range'; IncludeAt.key None means 'module imp || crates/forge-tools/src/config/mod.rs:25 owner | before: bool for meaning (DR4)
+config location of a tool for a directory :: crates/forge-tools/src/config/mod.rs:81 DR9 | location() reads the disk directly while include_edits/owned_key_edits read through the caller's `read`  || crates/forge-tools/src/config/mod.rs:66 owner | reads the disk directly while include_edits/owned_key_edits read through the caller's `read` view
+config location of its file form :: crates/forge-packs/src/model/tool_config.rs:112 glue | || FAM crates/forge-packs/src/model/tool_config.rs:112 (glue)
+config note line of an unknown id :: crates/forge-app/src/hook/runtime/planning.rs:201 DUP | Line format of 07.13 notes written twice. || FAM crates/forge-app/src/project.rs:186 (owner); crates/forge-app/src/hook/runtime/planning.rs:201 (copy, inline closure)
+config place a tool reads and whether a file holds it :: FAM crates/forge-check/src/exec/keys.rs:130 (copy); crates/forge-check/src/exec/keys.rs:206 (copy); crates/forge-check/src/exec/keys/tree.rs:158 (copy || MULTI crates/forge-tools/src/config/mod.rs:66 (owner, location); crates/forge-tools/src/config/mod.rs:54 (holds_part); crates/forge-tools/src/config/m
+config place of a code :: crates/forge-tools/src/config/mod.rs:372 owner | named-groups-of-a-match extraction inlined (same as lines::fields_of) || crates/forge-tools/src/config/mod.rs:362 local |
+config places of a tool for pack code :: crates/forge-tools/src/config/mod.rs:95 owner |
+config render error :: crates/forge-tools/src/config/mod.rs:236 owner | || FAM crates/forge-tools/src/config/mod.rs:236 (owner)
+config spread line :: None: local | priv const
+config write apply should make :: crates/forge-tools/src/config/mod.rs:227 owner | || FAM crates/forge-tools/src/config/mod.rs:227 (owner)
+contains-any requirement :: crates/forge-check/src/exec/keys/ops/requirements.rs:109 owner | || FAM crates/forge-check/src/exec/keys/ops/requirements.rs:109 (owner)
+content of Forge's layer :: crates/forge-tools/src/config/mod.rs:422 owner | || FAM crates/forge-tools/src/config/mod.rs:422 (owner)
+content of the personal layer :: crates/forge-tools/src/config/mod.rs:518 NAME | A tool with no layer file name is reported as RenderError::NoDialect ('has no config dialect') althoug || crates/forge-tools/src/config/mod.rs:510 owner | missing layer file name reported as RenderError::NoDialect though the tool has a dialect
+content test of a file set :: crates/forge-packs/src/model/files.rs:138 owner | || FAM crates/forge-packs/src/model/files.rs:138 (owner)
+content test result on a text :: crates/forge-packs/src/model/files.rs:147 owner | regex runtime error (backtrack limit) -> None (`.ok()??`) silently: test fails || FAM crates/forge-packs/src/model/files.rs:147 (owner)
+contracts of a config place as compared text :: crates/forge-extensions/src/python/import_linter.rs:31 local | || FAM crates/forge-extensions/src/python/import_linter.rs:31 (local)
+coverage-by-prefix comparison :: crates/forge-check/src/exec/keys/ops/entries.rs:183 owner | || FAM crates/forge-check/src/exec/keys/ops/entries.rs:183 (owner)
+data entries by key :: crates/forge-check/src/exec/files/sets.rs:267 local | || FAM crates/forge-check/src/exec/files/sets.rs:267 (local)
+data entry <data>.<key> :: crates/forge-check/src/exec/action.rs:204 DR1 | The loader validates `<data>.<key>` into (DataName, key) and throws it away; Reader.keep / WrittenFrom || FAM crates/forge-check/src/exec/action.rs:204 (copy); crates/forge-check/src/exec/action.rs:210 (copy); crates/forge-tools/src/sdk.rs:199 (copy); crat
+data file values checked against their schema :: crates/forge-packs/src/load/data.rs:97 ERR | A consumer schema that does not compile silently disables the check of that data; forge.yaml settings rep || crates/forge-packs/src/load/data.rs:96 copy | validator_for(&s).ok(): a consumer schema that does not compile silently skips the check; project.rs rep
+data format a file name implies :: crates/forge-packs/src/model/values.rs:315 DUP | Four answers to 'what format is this file': DataFormat::from_extension (hard-coded, used by key atoms || crates/forge-packs/src/model/values.rs:315 copy | hard-coded table; config-formats data says *.json->jsonc, *.json5->jsonc, .npmrc->kv-lines; here .js
+data format Forge reads :: crates/forge-packs/src/model/values.rs:282 owner | || FAM crates/forge-packs/src/model/values.rs:282 (owner)
+decidable id lookup with a not-loaded note :: crates/forge-packs/src/model/project.rs:311 DUP | PersonalConfig::parse re-implements Parsing::decision's catalog.decidable match and builds ConfigNot || FAM crates/forge-packs/src/model/project.rs:143 (owner); crates/forge-packs/src/model/project.rs:311 (copy, inside PersonalConfig::parse)
+decidable item a forge.yaml id names :: crates/forge-packs/src/catalog.rs:133 DR7 | The invalid-id failure is a String; callers .ok().flatten() it away. || crates/forge-packs/src/catalog.rs:133 owner | Err is a String (failure not typed); callers do .ok().flatten() and lose the invalid-id case; a setup al
+decision entry as a YAML line :: crates/forge-app/src/forge_yaml.rs:35 owner | serde_json quoting with unwrap_or_default || FAM crates/forge-app/src/forge_yaml.rs:35 (owner)
+decisions added to forge.yaml :: crates/forge-app/src/forge_yaml.rs:54 DUP | Two editors of forge.yaml's decisions: a text line editor here and a JSON-value editor for pack test case  || FAM crates/forge-app/src/forge_yaml.rs:54 (owner); crates/forge-app/src/pack/project.rs:21 (copy)
+decisions added to forge.yaml text :: crates/forge-app/src/forge_yaml.rs:54 SIZE | 69-line hand-written YAML block editor with nested loops and index arithmetic. || crates/forge-app/src/forge_yaml.rs:54 owner | 69 lines, deep nesting, hand line editor; pack case_config adds decisions as a value
+decisions checked against setups :: crates/forge-model/src/decisions.rs:94 owner | personal-setup refusal made here, not at load where forge.yaml is parsed || FAM crates/forge-model/src/decisions.rs:94 (owner)
+decisions key :: crates/forge-app/src/forge_yaml.rs:11 owner | 'decisions' literal again in pack/project.rs || FAM crates/forge-app/src/forge_yaml.rs:11 (owner)
+decisions of a level :: crates/forge-app/src/project.rs:199 copy | || crates/forge-app/src/hook/runtime/planning.rs:108 DUP | Copy of Loaded::decisions.
+decisions recorded into a file :: crates/forge-app/src/forge_yaml.rs:127 owner | std::fs::write outside the apply writer, not atomic || FAM crates/forge-app/src/forge_yaml.rs:127 (owner)
+decisions recorded into forge.yaml and the personal file :: FAM crates/forge-app/src/apply/mod.rs:176 (owner)
+declined setup's default reason :: None: local | pub(crate) const
+deep merge of JSON values :: crates/forge-tools/src/config/mod.rs:270 owner | only render_forge_layer uses it || FAM crates/forge-tools/src/config/mod.rs:270 (owner)
+default answers of the rest of a stage :: crates/forge-cli/src/tour.rs:259 owner | 10.79 defaults decided in forge-cli || FAM crates/forge-cli/src/tour.rs:259 (owner)
+default reason of an off answer :: crates/forge-cli/src/tour.rs:285 DUP | The OFF default reason is applied twice in tour.rs (key and bind_of); the sibling default for a skipped setup || crates/forge-cli/src/tour.rs:30 owner | spec 10.80 text in forge-cli; DECLINED (setup skip default) lives in forge-app
+depth of a block opened at a line :: crates/forge-packs/src/model/files.rs:236 owner | Block::ranges re-implements the same end rules instead of using opened/closes
+dialect error :: crates/forge-tools/src/config/dialect.rs:50 owner | || FAM crates/forge-tools/src/config/dialect.rs:50 (owner)
+dialect of a config file :: crates/forge-packs/src/model/tool_config.rs:52 INV4 | The engine names a tool (ESLint) as a dialect and decides by a hard-coded JS/TS extension list t || crates/forge-packs/src/model/tool_config.rs:52 owner | js/mjs/cjs/ts/mts/cts -> EslintFlat: a tool name and its extensions in engine code
+dialect of a tool's config files :: crates/forge-packs/src/model/tool_config.rs:197 delegate | || FAM crates/forge-packs/src/model/tool_config.rs:197 (delegate)
+direction of stays-on/stays-off :: crates/forge-check/src/exec/keys/ops/values.rs:30 owner | || FAM crates/forge-check/src/exec/keys/ops/values.rs:30 (owner)
+display of a configuration origin :: crates/forge-capabilities/src/error.rs:19 owner | || FAM crates/forge-capabilities/src/error.rs:19 (owner)
+display of a decidable :: crates/forge-packs/src/ids.rs:184 delegate | delegates to as_str || FAM crates/forge-packs/src/ids.rs:184 (delegate)
+display of a key path :: crates/forge-packs/src/model/values.rs:273 glue | || FAM crates/forge-packs/src/model/values.rs:273 (glue)
+Dockerfile build stage :: crates/forge-extensions/src/docker/nonroot.rs:30 copy | || FAM crates/forge-extensions/src/docker/nonroot.rs:30 (copy)
+document an in-set or satisfies requirement reads :: crates/forge-check/src/exec/keys/tree.rs:127 ERR | document_at and enclosing_document drop the parse error (.ok()): in_set then has no names and skips
+document with owned keys set :: crates/forge-tools/src/config/dialect.rs:132 owner | Dialect impls Toml/Json/Yaml/EslintFlat; callers config/mod.rs:495, 528
+documents an in-set set reads :: crates/forge-check/src/exec/keys/tree.rs:132 owner | join by hand || FAM crates/forge-check/src/exec/keys/tree.rs:132 (owner)
+dot path into hook input :: crates/forge-capabilities/src/triggers.rs:42 owner | pub, no external use || FAM crates/forge-capabilities/src/triggers.rs:42 (owner)
+dotted key of a JSON pointer :: crates/forge-packs/src/model/setup.rs:43 copy | no ~1/~0 unescape: `/paths/@app~1*` -> `paths.@app~1*` while the edit writes key `@app/*`
+double-quoted string of a text :: crates/forge-app/src/check.rs:427 DUP | serde_json quoting used for YAML/JSON strings three times with different error fallbacks. || FAM crates/forge-app/src/check.rs:427 (copy); crates/forge-app/src/forge_yaml.rs:39 (inline, error -> ""); crates/forge-app/src/servers.rs:422 (inline
+double-quoted string of a text for YAML :: crates/forge-app/src/check.rs:427 copy | unwrap_or_default -> '' (servers uses '""')
+duration text in seconds :: crates/forge-check/src/exec/keys/ops/requirements.rs:29 owner | unit seconds repeated inline (also in DurationUnit::seconds); three regexes compiled o || crates/forge-check/src/exec/keys/ops/requirements.rs:32 PERF | Constant regexes are compiled on every call (with unreachable .ok()? error paths) while
+duration units in seconds :: crates/forge-check/src/exec/keys/ops/requirements.rs:29 DUP | Seconds per unit written three times in one file and again in DurationUnit::seconds.
+edit of a config for an include :: crates/forge-tools/src/config/dialect.rs:77 owner | || FAM crates/forge-tools/src/config/dialect.rs:77 (owner)
+effect of a key in the tour :: FAM crates/forge-cli/src/tour.rs:272 (owner)
+empty JSON object for a missing table :: crates/forge-extensions/src/supply_chain/new_deps/mod.rs:182 local | static fallback of table()
+empty personal config :: None: local | priv static
+empty project config :: None: local | priv static
+end of a YAML key's block :: crates/forge-apply/src/edit/block.rs:75 copy | forge-app forge_yaml walks the same block (blank/comment/indented lines, trailing blanks dropped) with 
+end offset of a jsonc node :: crates/forge-core/src/jsonc.rs:59 owner | || FAM crates/forge-core/src/jsonc.rs:59 (owner)
+enforcement as Forge's layer receives it :: crates/forge-tools/src/config/mod.rs:216 owner | || FAM crates/forge-tools/src/config/mod.rs:216 (owner)
+entries a value holds as written :: crates/forge-check/src/exec/keys/ops/entries.rs:57 local | || FAM crates/forge-check/src/exec/keys/ops/entries.rs:57 (local)
+entries of a data name :: crates/forge-check/src/exec/files.rs:141 delegate | || FAM crates/forge-check/src/exec/files.rs:141 (delegate)
+entries of a value as the assertion reads them :: crates/forge-check/src/exec/keys/ops/entries.rs:100 owner | || FAM crates/forge-check/src/exec/keys/ops/entries.rs:100 (owner)
+entries one side has and the other has not :: crates/forge-check/src/exec/keys/ops/entries.rs:153 owner | || FAM crates/forge-check/src/exec/keys/ops/entries.rs:153 (owner)
+entries patterns capture (first group else match) :: crates/forge-check/src/exec/keys/ops/entries.rs:73 owner |
+entry as matching keeps it :: crates/forge-check/src/exec/keys/ops/entries.rs:83 local | || FAM crates/forge-check/src/exec/keys/ops/entries.rs:83 (local)
+entry of a value :: crates/forge-check/src/exec/keys/ops/entries.rs:15 local | NAME collision with sets::Entry || FAM crates/forge-check/src/exec/keys/ops/entries.rs:15 (local)
+error at the parser position :: crates/forge-core/src/jsonc.rs:151 local | || FAM crates/forge-core/src/jsonc.rs:151 (local)
+ESLint flat config as JSON :: crates/forge-tools/src/config/dialect.rs:550 owner | a tool-specific dialect in Rust (eslint): engine names a tool || FAM crates/forge-tools/src/config/dialect.rs:550 (owner)
+ESLint flat config dialect :: crates/forge-tools/src/config/dialect.rs:504 INV4 | A tool-named dialect (ESLint flat config) with JavaScript module syntax knowledge (module.exports, || crates/forge-tools/src/config/dialect.rs:504 owner | tool-named Rust code (INV4)
+ESLint flat config made to include a path :: crates/forge-tools/src/config/dialect.rs:563 owner | checks `module.exports`/`import ` by text contains/starts_with; module doc says never searching t || FAM crates/forge-tools/src/config/dialect.rs:563 (owner)
+ESLint flat config text of a value :: crates/forge-tools/src/config/dialect.rs:554 owner |
+ESLint flat config with an include taken out :: crates/forge-tools/src/config/dialect.rs:625 owner | removes every line whose trimmed text is '...forge,' and every import line containing the path: t || FAM crates/forge-tools/src/config/dialect.rs:625 (owner)
+ESLint flat config with owned keys set :: crates/forge-tools/src/config/dialect.rs:614 owner | always Manual || FAM crates/forge-tools/src/config/dialect.rs:614 (owner)
+every match of key paths in a document :: crates/forge-check/src/exec/keys/ops.rs:102 local | || FAM crates/forge-check/src/exec/keys/ops.rs:102 (local)
+exported config array span of a module :: crates/forge-tools/src/config/dialect.rs:513 owner | || FAM crates/forge-tools/src/config/dialect.rs:513 (owner)
+file a keys enforcement reads :: crates/forge-packs/src/model/keys.rs:41 owner | || FAM crates/forge-packs/src/model/keys.rs:41 (owner)
+file holding tool settings :: crates/forge-extensions/src/python/pytest_settings/file.rs:14 local | || FAM crates/forge-extensions/src/python/pytest_settings/file.rs:14 (local)
+file name of a tool's layers :: crates/forge-tools/src/config/mod.rs:152 local | || FAM crates/forge-tools/src/config/mod.rs:152 (local)
+file of a place read on a side :: crates/forge-check/src/exec/keys/tree.rs:109 owner | || FAM crates/forge-check/src/exec/keys/tree.rs:109 (owner)
+file of owned keys alone :: crates/forge-tools/src/config/mod.rs:473 owner | || FAM crates/forge-tools/src/config/mod.rs:473 (owner)
+file pick: first reads on a side :: crates/forge-check/src/exec/keys.rs:206 copy | the tool's config search re-done over places (no ends_search stop, unit dir only)
+file read on one side :: crates/forge-check/src/exec/keys/ops.rs:42 owner | doc/error/text Options encode states (DR4) || FAM crates/forge-check/src/exec/keys/ops.rs:42 (owner)
+files a glob place may match :: crates/forge-check/src/exec/keys/tree.rs:86 local | || FAM crates/forge-check/src/exec/keys/tree.rs:86 (local)
+files a keys enforcement reads :: crates/forge-check/src/exec/keys.rs:181 owner | || FAM crates/forge-check/src/exec/keys.rs:181 (owner)
+files keys assertions read :: crates/forge-check/src/exec/keys/tree.rs:60 owner | NAME collision || FAM crates/forge-check/src/exec/keys/tree.rs:60 (owner)
+files written for an audit test :: FAM crates/forge-app/src/audit.rs:276 (owner)
+filling {name} placeholders :: crates/forge-app/src/audit.rs:299 DUP | Placeholders filled by chained str::replace, which re-reads filled values; forge_core::template::fill fills on
+finding about two files placed where the change touched :: crates/forge-check/src/exec/keys/require.rs:96 local | || FAM crates/forge-check/src/exec/keys/require.rs:96 (local)
+finding of a keys hit :: crates/forge-check/src/exec/keys.rs:230 owner | first alternative of the first key computed inline (copy of Assertion::first_key); Location built inli || FAM crates/forge-check/src/exec/keys.rs:230 (owner)
+first alternative of the first key path :: crates/forge-check/src/exec/keys.rs:234 DUP | Assertion::first_key exists; keys.rs and require.rs inline the same split('|'). || crates/forge-check/src/exec/keys/ops.rs:35 owner |
+Forge version a repository pins :: crates/forge-launcher/src/pin.rs:89 DR9 | forge.lock gets a second hand-written reader in the launcher; its module doc justifies it as 'deliberately n || crates/forge-launcher/src/pin.rs:64 owner | forge.lock's first key read beside forge-apply's record reader (one reader per on-disk format); also used 
+Forge's layer and the include lines of a tool :: FAM crates/forge-apply/src/desired/tools.rs:149 (owner)
+Forge's layers directory :: crates/forge-tools/src/config/mod.rs:19 owner | || FAM crates/forge-tools/src/config/mod.rs:19 (owner)
+Forge's tool layers directory :: None: copy | pub const; findings F7,F8
+forge.yaml and personal file of a level :: crates/forge-app/src/hook/runtime/planning.rs:85 DUP | Config read and parse copied from Loaded::project; refusal rendered differently (Issues::to_str || crates/forge-app/src/hook/runtime/planning.rs:85 copy | error text: issues.to_string() vs refused() lines
+forge.yaml and personal file of a project :: crates/forge-app/src/project.rs:154 copy | hook planning parses both files again with HookError
+forge.yaml as read :: crates/forge-model/src/decisions.rs:119 glue | || FAM crates/forge-model/src/decisions.rs:119 (glue)
+forge.yaml as written :: crates/forge-packs/src/wire/project.rs:11 owner | || FAM crates/forge-packs/src/wire/project.rs:11 (owner)
+forge.yaml decisions key :: None: copy | priv const; findings F4
+forge.yaml decisions writer :: crates/forge-app/src/forge_yaml.rs:11 DUP | The `decisions` key of forge.yaml is named by a const in forge_yaml.rs (the decisions writer) and again as
+forge.yaml entry shape :: crates/forge-app/src/pack/project.rs:33 INV1 | forge.yaml's wire shape (packs.add list, decisions mapping, the word `project`) is written by literal k
+forge.yaml packs section as written :: crates/forge-packs/src/wire/project.rs:23 owner | || FAM crates/forge-packs/src/wire/project.rs:23 (owner)
+forge.yaml path :: crates/forge-app/src/project.rs:22 owner | pub; also in crate only || FAM crates/forge-app/src/project.rs:22 (owner)
+forge.yaml read :: crates/forge-packs/src/model/project.rs:64 owner | || FAM crates/forge-packs/src/model/project.rs:64 (owner)
+forge.yaml read against the catalog :: crates/forge-packs/src/model/project.rs:249 owner | two callers each re-implement read-optional+parse || FAM crates/forge-packs/src/model/project.rs:249 (owner)
+forge.yaml removing every bundled pack :: crates/forge-tests/src/fixtures.rs:196 test | top-level pack = id without "/": restates the nested-pack id convention || FAM crates/forge-tests/src/fixtures.rs:196 (test)
+forge.yaml written :: crates/forge-tests/src/project.rs:232 delegate | || FAM crates/forge-tests/src/project.rs:232 (delegate)
+format of a config file by its name :: crates/forge-packs/src/load/cond.rs:322 DUP | Three deciders of a file's format: key atoms use the hard-coded DataFormat::from_extension table, keys e || crates/forge-packs/src/load/checks.rs:209 copy | config-formats by name else *.<ext>; same rule as forge-check keys/tree.rs format_of (re-implemented)
+format of a file by its name :: crates/forge-check/src/exec/files/sets.rs:254 DUP | pair `key` needs read files with DataFormat::from_extension (a hard-coded table); keys enforcement || FAM crates/forge-check/src/exec/files/sets.rs:254 (copy); crates/forge-check/src/exec/keys/tree.rs:102 (owner); crates/forge-packs/src/load/checks.rs:
+format of a file by the config-formats data :: crates/forge-check/src/exec/keys/tree.rs:102 owner | loader re-implements the same name/ext lookup; key_value uses DataFormat::from_extension instead
+hit of a key match :: crates/forge-check/src/exec/keys/ops.rs:65 local | || FAM crates/forge-check/src/exec/keys/ops.rs:65 (local)
+hit of a named unset key :: crates/forge-check/src/exec/keys/ops.rs:72 local | || FAM crates/forge-check/src/exec/keys/ops.rs:72 (local)
+hit of a new or removed match :: crates/forge-check/src/exec/keys/ops/entries.rs:144 local | 'unset' literal || FAM crates/forge-check/src/exec/keys/ops/entries.rs:144 (local)
+hit of a same-major mismatch :: FAM crates/forge-check/src/exec/keys/ops/versions.rs:104 (owner); crates/forge-check/src/exec/keys/ops/versions.rs:152 (owner) || MULTI crates/forge-check/src/exec/keys/ops/versions.rs:104 (same_major); crates/forge-check/src/exec/keys/ops/versions.rs:152 (among)
+hit of an entry :: crates/forge-check/src/exec/keys/ops.rs:84 local | || FAM crates/forge-check/src/exec/keys/ops.rs:84 (local)
+hit with one more variable :: crates/forge-check/src/exec/keys/ops.rs:79 local | || FAM crates/forge-check/src/exec/keys/ops.rs:79 (local)
+how a block of lines ends :: crates/forge-packs/src/model/files.rs:180 owner | || FAM crates/forge-packs/src/model/files.rs:180 (owner)
+how a file's names are read :: crates/forge-packs/src/model/files.rs:447 owner | NAME clash with tool_serve::Names || FAM crates/forge-packs/src/model/files.rs:447 (owner)
+how a missing file is read :: crates/forge-packs/src/model/keys.rs:68 owner | one variant; Option<Absent> meaning (DR4) || FAM crates/forge-packs/src/model/keys.rs:68 (owner)
+how a text value splits :: crates/forge-packs/src/model/keys.rs:467 DR1 | `split` is a free string matched against "words"/"lines" in the model instead of a typed field; a separ || crates/forge-packs/src/model/keys.rs:190 owner | built from string match in KeyAssert::try_from
+how a TOML table holds settings :: crates/forge-extensions/src/python/pytest_settings/file.rs:25 local | || FAM crates/forge-extensions/src/python/pytest_settings/file.rs:25 (local)
+how entries of a value are read :: crates/forge-packs/src/model/keys.rs:201 owner | || FAM crates/forge-packs/src/model/keys.rs:201 (owner)
+how Forge settings reach a tool :: crates/forge-packs/src/model/tool_config.rs:155 owner | || FAM crates/forge-packs/src/model/tool_config.rs:155 (owner)
+id a decision entry decides :: crates/forge-app/src/forge_yaml.rs:28 local | || FAM crates/forge-app/src/forge_yaml.rs:28 (local)
+id of a decidable as written in forge.yaml :: crates/forge-packs/src/ids.rs:172 owner | || FAM crates/forge-packs/src/ids.rs:172 (owner)
+implementation of a config dialect :: crates/forge-tools/src/config/dialect.rs:18 owner | HasDialect: one impl for DialectKind (table of 4)
+implementation of a config dialect kind :: crates/forge-tools/src/config/dialect.rs:22 owner | || FAM crates/forge-tools/src/config/dialect.rs:22 (owner)
+implementation of a dialect kind :: crates/forge-tools/src/config/dialect.rs:16 owner | || FAM crates/forge-tools/src/config/dialect.rs:16 (owner)
+import paths of a module :: crates/forge-tools/src/config/dialect.rs:534 owner | imports() decides 'line imports path' by text contains, import_paths by syntax tree; they disagre
+in-set requirement :: crates/forge-check/src/exec/keys/ops/requirements.rs:174 owner | || FAM crates/forge-check/src/exec/keys/ops/requirements.rs:174 (owner)
+include edits of each config location :: crates/forge-tools/src/config/mod.rs:449 owner | recomputes layer path with format! (copy of forge_layer); forge-apply recomputes relative() of the sa || FAM crates/forge-tools/src/config/mod.rs:449 (owner)
+include layering :: crates/forge-packs/src/model/tool_config.rs:125 owner | || FAM crates/forge-packs/src/model/tool_config.rs:125 (owner)
+include list form :: crates/forge-tools/src/config/dialect.rs:43 DR4 | The model keeps `list: bool` and each call site converts it to ListForm. || crates/forge-tools/src/config/dialect.rs:34 owner | model keeps a bool
+include list form of a list flag :: crates/forge-tools/src/config/dialect.rs:43 local | bool from model turned into enum at each use (3 call sites); model should hold ListForm || FAM crates/forge-tools/src/config/dialect.rs:43 (local)
+include paths a config text names :: crates/forge-tools/src/config/dialect.rs:113 owner | || FAM crates/forge-tools/src/config/dialect.rs:113 (owner)
+include paths a project config names :: crates/forge-tools/src/config/mod.rs:596 ERR | Dialect errors become an empty include list / no replaced-key warning. || crates/forge-tools/src/config/mod.rs:588 delegate | dialect error -> empty list (unwrap_or_default)
+include paths of a value :: crates/forge-tools/src/config/dialect.rs:184 local | || FAM crates/forge-tools/src/config/dialect.rs:184 (local)
+include paths of an ESLint flat config :: crates/forge-tools/src/config/dialect.rs:559 delegate | || FAM crates/forge-tools/src/config/dialect.rs:559 (delegate)
+include removal input :: crates/forge-tools/src/config/dialect.rs:145 local | || FAM crates/forge-tools/src/config/dialect.rs:145 (local)
+include value of a path in a list form :: crates/forge-tools/src/config/dialect.rs:177 local | || FAM crates/forge-tools/src/config/dialect.rs:177 (local)
+indentation of a YAML key's children :: crates/forge-apply/src/edit/block.rs:103 copy | || FAM crates/forge-apply/src/edit/block.rs:103 (copy)
+indentation width of a line :: crates/forge-apply/src/edit/block.rs:69 local | || FAM crates/forge-apply/src/edit/block.rs:69 (local); crates/forge-app/src/forge_yaml.rs:85 (inline); crates/forge-extensions/src/python/condor.rs:310 
+inherited value at keys :: crates/forge-core/src/keypath.rs:258 owner | || FAM crates/forge-core/src/keypath.rs:258 (owner)
+ini default section name :: crates/forge-core/src/ini.rs:48 local | || FAM crates/forge-core/src/ini.rs:48 (local)
+INI default section name :: None: local | priv const
+ini document :: crates/forge-core/src/ini.rs:43 owner | || FAM crates/forge-core/src/ini.rs:43 (owner)
+ini document as json :: crates/forge-core/src/ini.rs:96 owner | || FAM crates/forge-core/src/ini.rs:96 (owner)
+ini document of a text :: crates/forge-core/src/ini.rs:51 owner |
+INI files as Python's `configparser` reads them (no interpolation): the one INI reader :: crates/forge-core/src/ini.rs:1 owner | module, 173 lines (c14 module map)
+ini key line read :: crates/forge-core/src/ini.rs:159 local | || FAM crates/forge-core/src/ini.rs:159 (local)
+ini reader state :: crates/forge-core/src/ini.rs:109 local | || FAM crates/forge-core/src/ini.rs:109 (local)
+ini section being read :: crates/forge-core/src/ini.rs:106 local | || FAM crates/forge-core/src/ini.rs:106 (local)
+ini section header read :: crates/forge-core/src/ini.rs:145 local | || FAM crates/forge-core/src/ini.rs:145 (local)
+INI section location and keys :: crates/forge-extensions/src/python/pytest_settings/file.rs:203 DR9 | A second INI reader: section span by `l.trim() == [section]` (copied from forge-a
+INI sections and keys of a text :: FAM crates/forge-core/src/ini.rs:51 (owner); crates/forge-extensions/src/python/pytest_settings/file.rs:203 (copy); crates/forge-extensions/src/python || MULTI crates/forge-core/src/ini.rs:51 (owner); crates/forge-extensions/src/python/pytest_settings/file.rs:203 (copy, ini_section); crates/forge-extens
+ini text invalid :: crates/forge-core/src/ini.rs:11: owner | error variant/type (G9): owner || crates/forge-core/src/ini.rs:17: owner | error variant/type (G9): owner
+INI text with keys added :: FAM crates/forge-apply/src/setup/edit.rs:97 (ini_add); crates/forge-extensions/src/python/pytest_settings/file.rs:240 (ini_with) || MULTI crates/forge-apply/src/setup/edit.rs:97 (ini_add); crates/forge-extensions/src/python/pytest_settings/file.rs:240 (ini_with)
+ini value being read :: crates/forge-core/src/ini.rs:141 local | || FAM crates/forge-core/src/ini.rs:141 (local)
+item a forge.yaml decision applies to :: crates/forge-packs/src/ids.rs:157 owner | || FAM crates/forge-packs/src/ids.rs:157 (owner)
+items of a value :: crates/forge-model/src/roles/source.rs:56 local |
+items of an ini section :: crates/forge-core/src/ini.rs:76 owner | || FAM crates/forge-core/src/ini.rs:76 (owner)
+JSON config made to include a path :: crates/forge-tools/src/config/dialect.rs:346 owner | || FAM crates/forge-tools/src/config/dialect.rs:346 (owner)
+JSON config with an include taken out :: crates/forge-tools/src/config/dialect.rs:389 owner | || FAM crates/forge-tools/src/config/dialect.rs:389 (owner)
+JSON config with keys set :: FAM crates/forge-tools/src/config/dialect.rs:380 (owner); crates/forge-extensions/src/typescript/test_runners/edit.rs:140 (copy); crates/forge-core/sr || MULTI crates/forge-core/src/json_edit.rs:188 (owner, set_absent/set); crates/forge-tools/src/config/dialect.rs:380 (delegate); crates/forge-extensions
+JSON config with owned keys set :: crates/forge-tools/src/config/dialect.rs:380 owner |
+JSON dialect :: crates/forge-tools/src/config/dialect.rs:331 owner | || FAM crates/forge-tools/src/config/dialect.rs:331 (owner)
+json number of a whole float :: crates/forge-core/src/yaml.rs:360 DUP | How a whole float becomes JSON is decided three ways. YAML turns 1.0 into the integer 1 (up to 2^53); TOML and || crates/forge-core/src/yaml.rs:360 copy | whole float -> integer up to 2^53 here; keypath::text up to 1e15; toml_doc keeps it a float
+JSON number of a whole float :: FAM crates/forge-core/src/jsonc.rs:254 (local); crates/forge-core/src/yaml.rs:360 (copy); crates/forge-core/src/toml_doc.rs:50 (to_json Float arm: kep || MULTI crates/forge-core/src/yaml.rs:360 (float: whole float within 2^53 -> integer); crates/forge-core/src/toml_doc.rs:50 (to_json Float arm: kept flo
+JSON of key=value lines :: crates/forge-packs/src/model/values.rs:343 owner | || FAM crates/forge-packs/src/model/values.rs:343 (owner)
+JSON pointer with one escaped segment :: crates/forge-packs/src/issues.rs:172 DUP | RFC 6901 escaping exists here and again in forge-tools; unescaping is written three times; no JSON-pointer  || crates/forge-packs/src/issues.rs:172 owner | RFC 6901 escape; forge-tools config/mod.rs:353 re-implements the escape, three places re-implement the un
+JSON text of a value :: crates/forge-tools/src/config/dialect.rs:333 local | serialize error -> empty string || FAM crates/forge-tools/src/config/dialect.rs:333 (local); crates/forge-tools/src/config/dialect.rs:342 (owner); crates/forge-tools/src/config/dialect.
+JSON text of a value (pretty) :: crates/forge-tools/src/config/dialect.rs:342 owner | EslintFlat write repeats to_string_pretty
+json value of a jsonc node :: crates/forge-core/src/jsonc.rs:66 owner | || FAM crates/forge-core/src/jsonc.rs:66 (owner)
+json value of a jsonc text :: crates/forge-core/src/jsonc.rs:138 delegate | || FAM crates/forge-core/src/jsonc.rs:138 (delegate)
+json value of a plain yaml scalar :: crates/forge-core/src/yaml.rs:295 owner | pub; only Builder::event calls it
+JSON value of a plain YAML scalar :: FAM crates/forge-core/src/yaml.rs:295 (owner); scripts/ci/schema_usage.py:123 (copy, PyYAML loader with YAML 1.2 booleans only) || MULTI crates/forge-core/src/yaml.rs:295 (owner); scripts/ci/schema_usage.py:123 (copy, PyYAML loader with YAML 1.2 booleans only)
+json value of a strict yaml text :: crates/forge-core/src/yaml.rs:94 owner | || FAM crates/forge-core/src/yaml.rs:94 (owner)
+JSON value of a text in a data format :: crates/forge-packs/src/model/values.rs:301 owner | delegates each format to forge-core readers || FAM crates/forge-packs/src/model/values.rs:301 (owner)
+json value of a toml text :: crates/forge-core/src/toml_doc.rs:39 DUP | self_update parses the install marker with toml::from_str directly and drops the error. || crates/forge-core/src/toml_doc.rs:39 owner | self_update parses install.toml with toml::from_str and .ok() (error swallowed)
+JSON value of a TOML text :: FAM crates/forge-core/src/toml_doc.rs:39 (owner); crates/forge-app/src/self_update.rs:30 (copy, toml::from_str .ok()) || MULTI crates/forge-core/src/toml_doc.rs:39 (owner); crates/forge-app/src/self_update.rs:30 (copy, toml::from_str .ok())
+json value of a toml value :: crates/forge-core/src/toml_doc.rs:46 owner | keeps 1.0 as float 1.0; yaml float() turns 1.0 into integer 1 || FAM crates/forge-core/src/toml_doc.rs:46 (owner)
+json values of a lenient yaml text :: crates/forge-core/src/yaml.rs:100 owner | || FAM crates/forge-core/src/yaml.rs:100 (owner)
+JSON with comments and trailing commas (`tsconfig.json`, `.vscode/settings.json`, Claude Code's settings), read by one p :: crates/forge-core/src/jsonc.rs:1 owner | module, 287 lines (c14 module map)
+jsonc array parsed :: crates/forge-core/src/jsonc.rs:233 local | || FAM crates/forge-core/src/jsonc.rs:233 (local)
+JSONC document as JSON :: crates/forge-tools/src/config/dialect.rs:338 delegate | || FAM crates/forge-tools/src/config/dialect.rs:338 (delegate)
+JSONC max nesting depth :: None: local | priv const
+jsonc nesting limit :: crates/forge-core/src/jsonc.rs:142 local | || FAM crates/forge-core/src/jsonc.rs:142 (local)
+jsonc node with span :: crates/forge-core/src/jsonc.rs:9 owner | || FAM crates/forge-core/src/jsonc.rs:9 (owner)
+jsonc object member :: crates/forge-core/src/jsonc.rs:41 owner | || FAM crates/forge-core/src/jsonc.rs:41 (owner)
+jsonc object parsed :: crates/forge-core/src/jsonc.rs:199 local | || FAM crates/forge-core/src/jsonc.rs:199 (local)
+jsonc parse problem :: crates/forge-core/src/jsonc.rs:92 owner | || FAM crates/forge-core/src/jsonc.rs:92 (owner)
+jsonc parser state :: crates/forge-core/src/jsonc.rs:144 local | || FAM crates/forge-core/src/jsonc.rs:144 (local)
+jsonc scalar parsed :: crates/forge-core/src/jsonc.rs:254 local |
+jsonc string parsed :: crates/forge-core/src/jsonc.rs:269 local | || FAM crates/forge-core/src/jsonc.rs:269 (local)
+jsonc text invalid :: crates/forge-core/src/jsonc.rs:94: owner | error variant/type (G9): owner; typed problem of JsoncError || crates/forge-core/src/jsonc.rs:96: owner | error variant/type (G9): owner; typed problem of JsoncError
+jsonc tree of a text :: crates/forge-core/src/jsonc.rs:126 owner | || FAM crates/forge-core/src/jsonc.rs:126 (owner)
+jsonc value parsed :: crates/forge-core/src/jsonc.rs:182 local | || FAM crates/forge-core/src/jsonc.rs:182 (local)
+key atom with its file format :: FAM crates/forge-packs/src/load/cond.rs:309 (owner)
+key path :: crates/forge-core/src/keypath.rs:56 owner | forge-packs has its own KeyPath(String) of the same name, unparsed || FAM crates/forge-core/src/keypath.rs:56 (owner)
+key path as written :: crates/forge-packs/src/model/values.rs:259 DR1 | values::KeyPath keeps the key text and every reader parses it again at run time, while forge-core has || crates/forge-packs/src/model/values.rs:262 local | kept as a string; parsed again downstream (forge-model doc::navigate) instead of forge_core::keypat
+key path filter :: crates/forge-core/src/keypath.rs:34 local | || FAM crates/forge-core/src/keypath.rs:34 (local)
+key path in a configuration file, as written :: crates/forge-packs/src/model/values.rs:259 owner | re-parse already found at values.rs:259/eval atoms.rs:193
+key path into a structured file as segments :: FAM crates/forge-apply/src/place.rs:112 (owner)
+key path of a table location :: crates/forge-packs/src/model/tool_config.rs:73 local |
+key path of a text :: crates/forge-core/src/keypath.rs:73 owner | forge-packs KeyPath keeps the text only (validated here at use)
+key path of pack data, parsed :: FAM crates/forge-check/src/exec/keys.rs:60 (owner); crates/forge-check/src/exec/keys/ops.rs:97 (copy); crates/forge-check/src/exec/keys/ops/requiremen || MULTI crates/forge-packs/src/model/values.rs:259 (copy type: KeyPath as text, same name as forge-core's); crates/forge-check/src/exec/keys.rs:60 (run:
+key path segment :: crates/forge-core/src/keypath.rs:42 local | || FAM crates/forge-core/src/keypath.rs:42 (local)
+key path segment of a text :: crates/forge-core/src/keypath.rs:143 DR3 | A regex segment cannot carry a filter: the guard rejects the `[k=v]` split when the body ends with `/`, so  || crates/forge-core/src/keypath.rs:140 local | "/re/[k=v]" becomes the literal name "/re/[k=v]": a regex segment cannot carry the filter the module doc 
+key path selector :: crates/forge-core/src/keypath.rs:25 local | || FAM crates/forge-core/src/keypath.rs:25 (local)
+key path text :: crates/forge-packs/src/model/values.rs:267 local | || FAM crates/forge-packs/src/model/values.rs:267 (local)
+key path under the table a config is found in :: FAM crates/forge-packs/src/model/tool_config.rs:73 (local); crates/forge-tools/src/config/mod.rs:402 (owner); crates/forge-apply/src/desired/tools.rs: || MULTI crates/forge-packs/src/model/tool_config.rs:73 (owner); crates/forge-apply/src/desired/tools.rs:108 (copy, under: re-runs location from the file
+key paths of keys assertions :: crates/forge-check/src/exec/keys/ops.rs:97 DR1 | Key paths stay strings in the Catalog and are parsed per run; keys::run refuses a bad one (DoesNotCom
+key paths parsed from pack data :: crates/forge-check/src/exec/keys/ops.rs:97 copy | drops unparsable paths silently; keys::run refuses them (DoesNotCompile) || crates/forge-check/src/exec/keys/ops.rs:98 ERR | Key paths are never parsed at load (forge-packs keeps them as String). An assertion's own keys that d
+key presence requirement :: crates/forge-packs/src/model/keys.rs:110 owner | || FAM crates/forge-packs/src/model/keys.rs:110 (owner)
+keys and values a file-editing setup step writes :: FAM crates/forge-check/src/exec/keys.rs:154 (owner); crates/forge-apply/src/setup/edit.rs:143 (lacking); crates/forge-apply/src/setup/edit.rs:42 (file || MULTI crates/forge-apply/src/setup/edit.rs:143 (lacking); crates/forge-apply/src/setup/edit.rs:42 (file_edit: what is actually written); crates/forge-
+keys assertion :: crates/forge-packs/src/model/keys.rs:348 owner | || FAM crates/forge-packs/src/model/keys.rs:348 (owner)
+keys doc helpers :: crates/forge-check/src/exec/keys/doc.rs:10 VIS | pub(crate) on helpers used only inside exec::keys.
+keys enforcement :: crates/forge-packs/src/model/keys.rs:15 owner | || FAM crates/forge-packs/src/model/keys.rs:15 (owner)
+keys enforcement run :: crates/forge-check/src/exec/keys.rs:60 owner | parses key paths at run time (DR1) and refuses bad ones; ops::paths drops them instead
+keys finding before it is written :: crates/forge-check/src/exec/keys/ops.rs:56 local | NAME collision || FAM crates/forge-check/src/exec/keys/ops.rs:56 (local)
+keys of a project config that replace Forge's settings :: crates/forge-tools/src/config/mod.rs:560 owner | parse failure -> no warning lines, silently || FAM crates/forge-tools/src/config/mod.rs:560 (owner)
+keys of an INI section with their line spans :: crates/forge-extensions/src/python/pytest_settings/file.rs:213 copy | keys case-sensitive and col-0 only; forge-core Ini lowercases keys
+keys operation :: crates/forge-packs/src/model/keys.rs:77 owner | || FAM crates/forge-packs/src/model/keys.rs:77 (owner)
+largest exact integer float :: crates/forge-core/src/yaml.rs:361 local | keypath uses 1e15 for the same question || FAM crates/forge-core/src/yaml.rs:361 (local)
+largest exact integer in f64 :: None: local | priv const
+leaf key paths of a JSON object :: crates/forge-packs/src/load/checks.rs:196 local | an empty object counts as a leaf || FAM crates/forge-packs/src/load/checks.rs:196 (local)
+line of a key in a config text :: crates/forge-check/src/exec/keys/doc.rs:47 owner | regex build failure -> None || FAM crates/forge-check/src/exec/keys/doc.rs:47 (owner); crates/forge-extensions/src/supply_chain/new_deps/mod.rs:176 (copy); crates/forge-extensions/s
+line of a YAML key at an indentation :: crates/forge-apply/src/edit/block.rs:95 copy | || FAM crates/forge-apply/src/edit/block.rs:95 (copy)
+line ranges a block spans :: crates/forge-packs/src/model/files.rs:260 DUP | Block::ranges re-derives where Through/Until/Balance blocks end instead of using BlockEnd::opened/clos
+line ranges of a block :: FAM crates/forge-check/src/exec/files/sets.rs:152 (local); crates/forge-packs/src/model/files.rs:236 (owner); crates/forge-packs/src/model/files.rs:24 || MULTI crates/forge-packs/src/model/files.rs:236 (opened); crates/forge-packs/src/model/files.rs:247 (closes); crates/forge-packs/src/model/files.rs:26
+line ranges of a block's occurrences :: crates/forge-packs/src/model/files.rs:260 copy | re-derives Through/Until/Balance ends; agrees today; pub but used only in crate
+line span of an INI section :: crates/forge-extensions/src/python/pytest_settings/file.rs:203 copy | same `l.trim()==[section]` / starts_with('[') as forge-apply ini_add; second INI
+lines of a file that count for compare :: crates/forge-check/src/exec/files/sets.rs:120 owner | || FAM crates/forge-check/src/exec/files/sets.rs:120 (owner)
+lines of a YAML key's block :: FAM crates/forge-apply/src/edit/block.rs:75 (copy); crates/forge-check/src/exec/action/tool.rs:253 (owner); crates/forge-services/src/mcp/mod.rs:166 ( || MULTI crates/forge-apply/src/edit/block.rs:75 (block_end, with key_line :95, child_indent :103, indent_of :69); crates/forge-app/src/forge_yaml.rs:77 
+loaded rule an accept entry names :: crates/forge-packs/src/model/project.rs:175 owner | || FAM crates/forge-packs/src/model/project.rs:175 (owner)
+logical records and stages of a Dockerfile :: crates/forge-extensions/src/docker/nonroot.rs:108 DUP | docker-nonroot re-reads Dockerfile records (continuations, comments, FROM stages) with its own || FAM crates/forge-extensions/src/docker/nonroot.rs:78 (copy); crates/forge-extensions/src/docker/nonroot.rs:108 (copy); crates/forge-check/src/exec/rec
+logical records of a Dockerfile (continuations joined, comments dropped) :: crates/forge-extensions/src/docker/nonroot.rs:108 copy | strips \r before testing continuation; engine's records() with continued '\\[ \t]*$' does not
+lowest version a range names :: crates/forge-check/src/exec/keys/ops/versions.rs:16 DUP | Three wrappers over VersionRange::lowest; this one drops 0.0.0 by string compare, the SDK's  || crates/forge-check/src/exec/keys/ops/versions.rs:16 copy | filters 0.0.0 by string compare: '*' or '<5' -> None here, Known(0.0.0) in DepVersion::npm_
+manual removal text of a key :: crates/forge-tools/src/config/dialect.rs:140 local | || FAM crates/forge-tools/src/config/dialect.rs:140 (local)
+match extended by one key :: crates/forge-core/src/keypath.rs:179 local | || FAM crates/forge-core/src/keypath.rs:179 (local)
+matches a filter keeps :: crates/forge-core/src/keypath.rs:231 local | || FAM crates/forge-core/src/keypath.rs:231 (local)
+matches a key path reaches :: crates/forge-core/src/keypath.rs:100 owner |
+matches of both sides paired :: crates/forge-check/src/exec/keys/ops.rs:115 local | || FAM crates/forge-check/src/exec/keys/ops.rs:115 (local)
+matches of both sides paired by path and wildcards :: crates/forge-check/src/exec/keys/ops.rs:117 local | || FAM crates/forge-check/src/exec/keys/ops.rs:117 (local)
+matches of key path segments :: crates/forge-core/src/keypath.rs:171 local | || FAM crates/forge-core/src/keypath.rs:171 (local)
+matches of one key path step :: crates/forge-core/src/keypath.rs:189 local | regex error (backtrack limit) counted as no match || FAM crates/forge-core/src/keypath.rs:189 (local)
+matches through a segment filter :: crates/forge-core/src/keypath.rs:218 local | || FAM crates/forge-core/src/keypath.rs:218 (local)
+member of a jsonc object :: crates/forge-core/src/jsonc.rs:81 owner | || FAM crates/forge-core/src/jsonc.rs:81 (owner)
+name a within block declares :: crates/forge-packs/src/model/files.rs:506 local | captures error -> None || FAM crates/forge-packs/src/model/files.rs:506 (local)
+name of a lone placeholder :: crates/forge-services/src/types/config.rs:230 copy | re-parses `{name}` instead of template's Part parser
+name of a yaml tag :: crates/forge-core/src/yaml.rs:186 local | || FAM crates/forge-core/src/yaml.rs:186 (local)
+name of the shipped configuration :: crates/forge-capabilities/src/config.rs:17 local | || FAM crates/forge-capabilities/src/config.rs:17 (local)
+names a base copy had :: crates/forge-packs/src/model/files.rs:529 local | || FAM crates/forge-packs/src/model/files.rs:529 (local)
+names a file declares, new ones only :: crates/forge-packs/src/model/files.rs:516 owner | || FAM crates/forge-packs/src/model/files.rs:516 (owner)
+names a match of a set key gives :: crates/forge-check/src/exec/keys/ops/requirements.rs:161 local |
+names a name source captures in lines :: crates/forge-packs/src/model/files.rs:483 owner | pub, used only by Names in crate || FAM crates/forge-packs/src/model/files.rs:483 (owner)
+names an in-set holds entries to :: crates/forge-packs/src/model/keys.rs:165 owner | || FAM crates/forge-packs/src/model/keys.rs:165 (owner)
+names of a set and their label :: crates/forge-packs/src/model/keys.rs:180 owner | || FAM crates/forge-packs/src/model/keys.rs:180 (owner)
+names of an in-set set :: crates/forge-check/src/exec/keys/ops/requirements.rs:142 owner | bad set key paths dropped
+new config document holding only an include :: crates/forge-tools/src/config/dialect.rs:129 ERR | A write error becomes an empty document that apply would create. || crates/forge-tools/src/config/dialect.rs:123 owner | write error -> empty text via unwrap_or_default: an empty file would be created
+new config document holding only the include :: crates/forge-tools/src/config/dialect.rs:460 DUP | YamlDialect::create copies the trait default's 'no key -> empty text'. With no including key, inclu
+new ESLint flat config holding only an include :: crates/forge-tools/src/config/dialect.rs:610 owner | || FAM crates/forge-tools/src/config/dialect.rs:610 (owner)
+new YAML document holding only an include :: crates/forge-tools/src/config/dialect.rs:459 owner | || FAM crates/forge-tools/src/config/dialect.rs:459 (owner)
+next code offset past whitespace and comments :: FAM crates/forge-ecosystems/src/typescript/tsscan/mod.rs:25 (owner)
+no-loosen comparison :: crates/forge-check/src/exec/keys/ops/values.rs:98 owner | 'ignore' word compared as a string literal (DR3: a variant) || FAM crates/forge-check/src/exec/keys/ops/values.rs:98 (owner)
+no-loosen parameters :: crates/forge-packs/src/model/keys.rs:258 owner | || FAM crates/forge-packs/src/model/keys.rs:258 (owner)
+no-new-entries parameters :: crates/forge-packs/src/model/keys.rs:247 owner | || FAM crates/forge-packs/src/model/keys.rs:247 (owner)
+no-removed-entries comparison :: crates/forge-check/src/exec/keys/compare.rs:67 owner | || FAM crates/forge-check/src/exec/keys/compare.rs:67 (owner)
+not ini :: crates/forge-core/src/ini.rs:8 owner | || FAM crates/forge-core/src/ini.rs:8 (owner)
+not jsonc :: crates/forge-core/src/jsonc.rs:118 owner | || FAM crates/forge-core/src/jsonc.rs:118 (owner)
+not toml :: crates/forge-core/src/toml_doc.rs:31 owner | || FAM crates/forge-core/src/toml_doc.rs:31 (owner)
+note of a config entry naming nothing loaded :: crates/forge-packs/src/model/project.rs:115 owner | PersonalConfig::parse pushes ConfigNote itself || FAM crates/forge-packs/src/model/project.rs:115 (owner)
+number from a value or a text :: crates/forge-check/src/exec/keys/doc.rs:29 local | || FAM crates/forge-check/src/exec/keys/doc.rs:29 (local)
+number of a plain yaml scalar :: crates/forge-core/src/yaml.rs:307 local | || FAM crates/forge-core/src/yaml.rs:307 (local)
+number of radix digits :: crates/forge-core/src/yaml.rs:350 local | || FAM crates/forge-core/src/yaml.rs:350 (local)
+object at a key or empty :: crates/forge-extensions/src/supply_chain/new_deps/mod.rs:181 local | || FAM crates/forge-extensions/src/supply_chain/new_deps/mod.rs:181 (local)
+object with fields set over it (shallow merge) :: crates/forge-tests/src/lib.rs:65 local | shallow; product config merge (forge-tools config/mod.rs:270) is deep: a different concept || FAM crates/forge-tests/src/lib.rs:65 (local)
+object with properties takes only type: object and description :: crates/forge-packs/src/load/code.rs:141 owner | resolution 189 || FAM crates/forge-packs/src/load/code.rs:141 (owner)
+occurrences of a character in a line :: crates/forge-packs/src/model/files.rs:230 local | || FAM crates/forge-packs/src/model/files.rs:230 (local)
+on/off reading of a value :: crates/forge-packs/src/model/keys.rs:238 owner | || FAM crates/forge-packs/src/model/keys.rs:238 (owner)
+one accept entry :: crates/forge-packs/src/model/project.rs:158 owner | || FAM crates/forge-packs/src/model/project.rs:158 (owner)
+one ast-grep match :: FAM crates/forge-check/src/exec/astgrep.rs:61 (local)
+one decision to record :: crates/forge-app/src/forge_yaml.rs:17 owner | mirrors Bind (Project/Me/Off) || FAM crates/forge-app/src/forge_yaml.rs:17 (owner)
+one forge.yaml decision :: crates/forge-packs/src/model/project.rs:143 owner | same decidable lookup + note text as PersonalConfig::parse
+one key of a settings Shape :: crates/forge-packs/src/load/code.rs:121 owner | KEYS/TYPES tables inline consts || FAM crates/forge-packs/src/load/code.rs:121 (owner)
+one key=value line :: crates/forge-packs/src/model/values.rs:330 local | || FAM crates/forge-packs/src/model/values.rs:330 (local)
+one keys enforcement run :: crates/forge-check/src/exec/keys.rs:50 local | || FAM crates/forge-check/src/exec/keys.rs:50 (local)
+one pack's settings section :: crates/forge-packs/src/model/project.rs:227 DR1 | A pack's settings Shape is kept as raw JSON and compiled into a validator on every forge.yaml read ( || crates/forge-packs/src/model/project.rs:215 owner | compiles the pack's settings schema on every forge.yaml read, not at load
+one role change :: crates/forge-packs/src/model/project.rs:192 owner | || FAM crates/forge-packs/src/model/project.rs:192 (owner)
+optional user YAML configuration file :: crates/forge-capabilities/src/config.rs:67 DUP | 'Optional user file, strict YAML, typed shape, else default' is coded again for downloads.yaml in for || FAM crates/forge-capabilities/src/config.rs:67 (owner); crates/forge-tests/src/selector.rs:34 (copy); crates/forge-capabilities/src/triggers.rs:170 (o
+origin of a configuration text :: crates/forge-capabilities/src/error.rs:11 owner | name collides with forge-check outcome::Origin || FAM crates/forge-capabilities/src/error.rs:11 (owner)
+owned key edits of each config location :: crates/forge-tools/src/config/mod.rs:479 owner | || FAM crates/forge-tools/src/config/mod.rs:479 (owner)
+owned-keys layering :: crates/forge-packs/src/model/tool_config.rs:143 owner | || FAM crates/forge-packs/src/model/tool_config.rs:143 (owner)
+packs added and removed by forge.yaml :: crates/forge-packs/src/model/project.rs:120 owner | || FAM crates/forge-packs/src/model/project.rs:120 (owner)
+packs forge.yaml adds :: crates/forge-model/src/decisions.rs:155 DEAD | No caller in crates/. || crates/forge-model/src/decisions.rs:155 dead | no caller in crates/
+parse of a dot path :: crates/forge-capabilities/src/triggers.rs:47 owner | parse at load (DR1 ok) || FAM crates/forge-capabilities/src/triggers.rs:47 (owner)
+parse of the selector configuration :: crates/forge-capabilities/src/config.rs:78 DR1 | The endpoint is checked only for blankness at load. Its https-only rule is enforced only at each call || crates/forge-capabilities/src/config.rs:78 owner | strict YAML->ConfigFile->checks; endpoint scheme (https) not validated at load: http:// endpoint su
+part of a file a location is :: crates/forge-packs/src/model/tool_config.rs:62 owner | || FAM crates/forge-packs/src/model/tool_config.rs:62 (owner)
+partial version newest part :: crates/forge-check/src/exec/keys/ops/versions.rs:68 LIT | Bare 9999 standing for 'newest of its line'.
+path of a machine input :: FAM crates/forge-app/src/environments.rs:332 (owner)
+path of Forge's include layer of a tool :: crates/forge-tools/src/config/mod.rs:160 copy | format! copy of own_layer restricted to include layering; only replaced_keys calls it
+path of Forge's layer of a tool :: crates/forge-tools/src/config/mod.rs:160 DUP | `.forge/tools/<file>` is spelled four times (own_layer via join, forge_layer, include_edits and forge-a || FAM crates/forge-tools/src/config/mod.rs:135 (owner); crates/forge-tools/src/config/mod.rs:160 (copy); crates/forge-tools/src/config/mod.rs:459 (copy,
+path of Forge's own layer of a tool :: crates/forge-tools/src/config/mod.rs:135 owner | four spellings of `.forge/tools/<file>`: own_layer(join), forge_layer(format), include_edits(format),
+path of the personal layer for a directory :: crates/forge-tools/src/config/mod.rs:169 owner | || FAM crates/forge-tools/src/config/mod.rs:169 (owner)
+permission asks protecting Forge's files :: FAM crates/forge-apply/src/desired/mod.rs:238 (owner)
+personal decision word :: crates/forge-packs/src/wire/project.rs:59 owner | || FAM crates/forge-packs/src/wire/project.rs:59 (owner)
+personal directory :: FAM crates/forge-tests/src/project.rs:237 (delegate); crates/forge-app/src/project.rs:24 (owner); crates/forge-tools/src/config/mod.rs:21 (owner); cra || MULTI crates/forge-tools/src/config/mod.rs:21 (PERSONAL_LAYERS); crates/forge-app/src/project.rs:24 (PERSONAL_FILE); crates/forge-apply/src/desired/to
+personal file path :: crates/forge-app/src/project.rs:24 owner | || None: owner | pub const; findings F8
+personal file read :: crates/forge-packs/src/model/project.rs:83 owner | || FAM crates/forge-packs/src/model/project.rs:83 (owner)
+personal file read against the catalog :: crates/forge-packs/src/model/project.rs:289 DR1 | The personal file is validated by hand on raw JSON with the literals "decisions" and "personal" befo || crates/forge-packs/src/model/project.rs:282 owner | hand-checks raw JSON for "decisions"/"personal" before the typed read; re-decides decidable lookup
+personal file written :: crates/forge-tests/src/project.rs:237 delegate | .forge/personal/forge.yaml path restated
+personal forge.yaml as written :: crates/forge-packs/src/wire/project.rs:53 owner | || FAM crates/forge-packs/src/wire/project.rs:53 (owner)
+personal layer applying to a run :: crates/forge-tools/src/config/mod.rs:177 delegate | only run_layer calls it || FAM crates/forge-tools/src/config/mod.rs:177 (delegate)
+personal layer reach :: crates/forge-packs/src/model/tool_config.rs:165 owner | || FAM crates/forge-packs/src/model/tool_config.rs:165 (owner)
+personal layers directory :: crates/forge-tools/src/config/mod.rs:21 owner |
+personal tool layers directory :: None: copy | pub const; findings F8,F34
+pieces of a template :: crates/forge-core/src/template.rs:16 owner | || FAM crates/forge-core/src/template.rs:16 (owner)
+pin line of the shared record :: crates/forge-launcher/src/pin.rs:89 copy | hand-parsed TOML subset: a quoted key '"forge" = "1.0.0"' valid for the record reader is NoPin here
+pinned key of the shared record :: crates/forge-launcher/src/pin.rs:16 copy | field 'forge' of forge-apply's record wire || FAM crates/forge-launcher/src/pin.rs:16 (copy)
+place of a keys files entry :: crates/forge-check/src/exec/keys/tree.rs:26 local | || FAM crates/forge-check/src/exec/keys/tree.rs:26 (local)
+place of settings :: crates/forge-check/src/exec/keys/tree.rs:18 owner | ConfigPlace is the SDK twin || FAM crates/forge-check/src/exec/keys/tree.rs:18 (owner)
+placeholder filled in a test file text :: crates/forge-app/src/pack/project.rs:57 DUP | Placeholders {requirements}, {name}, {version} filled with str::replace instead of forge_core::template. || crates/forge-app/src/pack/project.rs:56 copy | str::replace instead of forge_core::template
+placeholder names of a template :: crates/forge-core/src/template.rs:45 DUP | forge-packs keeps its own placeholder scanner and uses it to validate templates at load. Unlike template::p || crates/forge-core/src/template.rs:45 owner | values.rs copy does not skip {{...}}: "{{name}}" gives ["name"] there, [] here
+placeholders filled in a JSON test file :: crates/forge-app/src/pack/project.rs:60 local | || FAM crates/forge-app/src/pack/project.rs:60 (local)
+placeholders of a template :: crates/forge-model/src/roles/parts.rs:127 delegate |
+places of a keys enforcement :: crates/forge-check/src/exec/keys.rs:108 local | || FAM crates/forge-check/src/exec/keys.rs:108 (local)
+places of the rule's earlier keys enforcements :: crates/forge-check/src/exec/keys.rs:117 local | || FAM crates/forge-check/src/exec/keys.rs:117 (local)
+platform names with release names :: FAM crates/forge-packs/src/model/tool_serve.rs:59 (owner)
+pointer template filled with a code :: crates/forge-tools/src/config/mod.rs:352 copy | escapes ~ and / by hand like forge-packs issues.rs; unescape copies at config/mod.rs:306, support.rs:5
+precondition on a document :: crates/forge-packs/src/model/keys.rs:155 owner | || FAM crates/forge-packs/src/model/keys.rs:155 (owner)
+presence row test :: crates/forge-packs/src/model/grep.rs:63 owner | || FAM crates/forge-packs/src/model/grep.rs:63 (owner)
+present requirement :: crates/forge-check/src/exec/keys/ops/requirements.rs:127 DR4 | Presence enum turned into `required: bool`.
+present requirement (required/forbidden) :: crates/forge-check/src/exec/keys/ops/requirements.rs:127 owner | required: bool for Presence || FAM crates/forge-check/src/exec/keys/ops/requirements.rs:127 (owner)
+project condor config :: crates/forge-extensions/src/python/condor.rs:253 local | || FAM crates/forge-extensions/src/python/condor.rs:253 (local)
+project config refused :: crates/forge-app/src/hook/runtime/planning.rs:93 DUP | Both AppError::Config and HookError::Config answer 'forge.yaml or the personal file is refused'
+project file being parsed :: crates/forge-packs/src/model/project.rs:106 local | loader code inside model/ || FAM crates/forge-packs/src/model/project.rs:106 (local)
+project file name :: None: owner | pub const
+project YAML read with empty as absent :: crates/forge-packs/src/model/project.rs:91 owner | || FAM crates/forge-packs/src/model/project.rs:91 (owner)
+project's condor config :: crates/forge-extensions/src/python/condor.rs:261 ERR | A pyproject.toml that does not parse reads as no config: the project's [tool.condor]/[tool.vult
+project's condor config (paths, exclude) :: crates/forge-extensions/src/python/condor.rs:260 owner | dotted table walk by try_fold, not keypath; a pyproject that does not parse reads as no confi || FAM crates/forge-extensions/src/python/condor.rs:260 (owner)
+project's decision on an item as forge.yaml writes it :: crates/forge-packs/src/model/project.rs:22 owner | G4 rename: forge-model Binding (decisions.rs:44) owns 'who an item binds'
+rank of a value on loosen levels :: crates/forge-check/src/exec/keys/ops/values.rs:89 local | || FAM crates/forge-check/src/exec/keys/ops/values.rs:89 (local)
+raw entry text and value :: crates/forge-check/src/exec/keys/ops/entries.rs:22 local | || FAM crates/forge-check/src/exec/keys/ops/entries.rs:22 (local)
+reading of one ini line :: crates/forge-core/src/ini.rs:117 local | || FAM crates/forge-core/src/ini.rs:117 (local)
+record selector test :: crates/forge-packs/src/model/grep.rs:51 owner | || FAM crates/forge-packs/src/model/grep.rs:51 (owner)
+record syntax a data gives :: crates/forge-packs/src/model/grep.rs:138 owner | || FAM crates/forge-packs/src/model/grep.rs:138 (owner)
+record syntax of a data's entries :: crates/forge-packs/src/model/grep.rs:151 owner | || FAM crates/forge-packs/src/model/grep.rs:151 (owner)
+refused input file as an error :: crates/forge-app/src/project.rs:103 local | || FAM crates/forge-app/src/project.rs:103 (local)
+refusing unknown ids :: crates/forge-app/src/project.rs:193 owner | || FAM crates/forge-app/src/project.rs:193 (owner)
+release mirror configuration file (downloads.yaml) :: crates/forge-tests/src/http.rs:194 copy | writes the format product reads; mirror value unquoted || FAM crates/forge-tests/src/http.rs:194 (copy)
+removal of an include :: crates/forge-tools/src/config/dialect.rs:90 owner | || FAM crates/forge-tools/src/config/dialect.rs:90 (owner)
+requirement asked now and at base :: crates/forge-check/src/exec/keys/require.rs:14 owner | || FAM crates/forge-check/src/exec/keys/require.rs:14 (owner)
+requirement dispatch :: crates/forge-check/src/exec/keys/require.rs:64 owner | || FAM crates/forge-check/src/exec/keys/require.rs:64 (owner)
+requirement of each side :: crates/forge-packs/src/model/keys.rs:312 owner | || FAM crates/forge-packs/src/model/keys.rs:312 (owner)
+rest of the jsonc input :: crates/forge-core/src/jsonc.rs:155 local | || FAM crates/forge-core/src/jsonc.rs:155 (local)
+role change as written :: crates/forge-packs/src/wire/project.rs:43 owner | || FAM crates/forge-packs/src/wire/project.rs:43 (owner)
+role placeholders of a shell script :: crates/forge-check/src/run/unit_data.rs:130 DUP | Re-parses {role:x} placeholders with split instead of forge_core::template::placeholders, the one re || crates/forge-check/src/run/unit_data.rs:130 copy | split('{role:') : finds roles inside {{...}} literal spans and names with spaces, which template::p
+root personal layers that exist :: crates/forge-app/src/hook/decide/mod.rs:102 owner | Live::personal_layers (runtime/mod.rs:214) via forge_tools::config::personal_layer_path + is_file; || FAM crates/forge-app/src/hook/runtime/mod.rs:214 (owner)
+rules stage of the tour :: crates/forge-cli/src/tour.rs:658 owner | 10.80 answered + first focus (unanswered, else new, else first) decided in forge-cli || FAM crates/forge-cli/src/tour.rs:658 (owner)
+same-major among the key's matches :: crates/forge-check/src/exec/keys/ops/versions.rs:152 owner |
+same-major requirement with with :: crates/forge-check/src/exec/keys/ops/versions.rs:104 owner | same six-variable Hit built in among()
+satisfies requirement :: crates/forge-check/src/exec/keys/ops/versions.rs:73 owner | || FAM crates/forge-check/src/exec/keys/ops/versions.rs:73 (owner)
+seconds of a duration unit :: crates/forge-packs/src/model/keys.rs:143 DUP | Seconds per day/minute are tabled in DurationUnit::seconds and again in three tables of duration_second || crates/forge-packs/src/model/keys.rs:143 copy | requirements.rs has its own unit tables (s/m/h/d/w) for duration texts
+section names of an ini document :: crates/forge-core/src/ini.rs:65 owner | || FAM crates/forge-core/src/ini.rs:65 (owner)
+segments of a dotted key :: crates/forge-packs/src/model/tool_config.rs:18 copy | drops empty segments; ignores quoted segments
+segments of a dotted key path :: crates/forge-packs/src/model/setup.rs:24 DUP | forge-core's KeyPath is 'the one key-path language' (quoted segments, wildcards); TomlEdit::table_path, || FAM crates/forge-core/src/keypath.rs:73 (owner); crates/forge-packs/src/model/setup.rs:24 (copy); crates/forge-packs/src/model/tool_config.rs:18 (copy
+segments of a JSON pointer :: crates/forge-apply/src/setup/edit.rs:38 DUP | Three copies of RFC 6901 decoding; JsonEdit::key shows the same pointer without decoding. || crates/forge-apply/src/setup/edit.rs:37 copy | Same ~1/~0 decoding as forge-packs and forge-tools; JsonEdit::key shows the pointer without decoding.
+segments of a TOML table path :: crates/forge-packs/src/model/setup.rs:24 copy | split('.') keeps empty segments and quotes; tool_config::split drops empties; forge-core KeyPath is th
+segments of a tool file key path :: crates/forge-packs/src/model/tool_config.rs:14 local | || FAM crates/forge-packs/src/model/tool_config.rs:14 (local)
+selector configuration :: crates/forge-capabilities/src/config.rs:41 owner | derive(Serialize) unused || FAM crates/forge-capabilities/src/config.rs:41 (owner)
+selector configuration file shape :: crates/forge-capabilities/src/config.rs:31 owner | || FAM crates/forge-capabilities/src/config.rs:31 (owner)
+selector configuration file written :: FAM crates/forge-tests/src/selector.rs:226 (test)
+selector configuration in effect :: crates/forge-capabilities/src/config.rs:67 owner | absent file -> shipped; same 'optional user YAML file, NotFound means default' shape as Http::mirro
+session plan from cache or planned :: FAM crates/forge-app/src/hook/runtime/planning.rs:158 (owner)
+settings a config place's text holds :: crates/forge-extensions/src/python/pytest_settings/file.rs:111 local | TOML that does not parse ends the search with None (nothing done) silently || FAM crates/forge-extensions/src/python/pytest_settings/file.rs:111 (local)
+settings file not editable json :: crates/forge-core/src/json_edit.rs:13: owner | error variant/type (G9): json_edit.rs:26 stringifies the typed JsoncError || crates/forge-core/src/json_edit.rs:16: owner | error variant/type (G9): dialect.rs:381 maps it into DialectError::Parse: 'it does not parse: it is not
+settings of a table or section as read :: crates/forge-extensions/src/python/pytest_settings/file.rs:140 local | || FAM crates/forge-extensions/src/python/pytest_settings/file.rs:140 (local)
+settings Shape subset :: crates/forge-packs/src/load/code.rs:122 owner | fn-local const tables || FAM crates/forge-packs/src/load/code.rs:122 (owner)
+setup action's value of each key :: crates/forge-check/src/exec/keys.rs:174 DR5 | Catch-all arm over SetupStep kinds.
+setup action's value of each key it writes :: crates/forge-check/src/exec/keys.rs:154 owner | '_ =>' catch-all over SetupStep; as_text closure is a copy of the value-as-text helpers
+shape of a pack's settings section :: crates/forge-extensions/src/docker/compose/services.rs:143 DUP | The docker/compose settings shape is declared twice: as the JSON schema in pack.yaml 
+shipped selector configuration :: crates/forge-capabilities/src/config.rs:61 owner | parses the embedded data/selector.yaml || FAM crates/forge-capabilities/src/config.rs:61 (owner)
+shipped selector configuration text :: crates/forge-capabilities/src/config.rs:15 owner | || FAM crates/forge-capabilities/src/config.rs:15 (owner)
+split of a key path at top level :: crates/forge-core/src/keypath.rs:112 local | || FAM crates/forge-core/src/keypath.rs:112 (local)
+spread line the ESLint dialect adds :: crates/forge-tools/src/config/dialect.rs:741 copy | literal also inlined in include and remove_include || FAM crates/forge-tools/src/config/dialect.rs:741 (copy); crates/forge-tools/src/config/dialect.rs:578 (include format); crates/forge-tools/src/config/
+stages of a Dockerfile (image, name, user) :: crates/forge-extensions/src/docker/nonroot.rs:78 copy | the engine's records grep reads the same stages from data dockerfile.yaml (stage: FROM, head r
+start offset of a jsonc node :: crates/forge-core/src/jsonc.rs:52 owner | || FAM crates/forge-core/src/jsonc.rs:52 (owner)
+stays-on / stays-off comparison :: crates/forge-check/src/exec/keys/ops/values.rs:38 owner | || FAM crates/forge-check/src/exec/keys/ops/values.rs:38 (owner)
+strings at a dotted JSON path :: crates/forge-tests/src/fixtures.rs:402 local | absent or non-array gives empty, hiding a typo in the path
+syntax tree of a JS module :: crates/forge-tools/src/config/dialect.rs:507 local | || FAM crates/forge-tools/src/config/dialect.rs:507 (local)
+table holding the settings at a dotted path :: crates/forge-check/src/exec/keys/doc.rs:10 owner | shell setting.<key> walks dots the same way; pub(crate) used only in keys
+table/setting at a dotted path :: crates/forge-check/src/exec/shell.rs:187 DUP | Dotted walk written twice beside the one key-path language.
+taking an include out of a config :: crates/forge-tools/src/config/dialect.rs:133 GAP | 06.149: only TOML (pyproject.toml, created ruff.toml) and JSON settings removal are pinned; YAML an
+template filled by a fallible lookup :: crates/forge-core/src/template.rs:56 owner | || FAM crates/forge-core/src/template.rs:56 (owner)
+template filled by a lookup :: crates/forge-core/src/template.rs:75 delegate | || FAM crates/forge-core/src/template.rs:75 (delegate)
+template filled by pairs :: crates/forge-core/src/template.rs:83 DUP | template.rs says it is "the one reading and filling of every {name} a pack writes", filled in one pass. Ele || crates/forge-core/src/template.rs:83 owner | copies chain str::replace: a value is re-read for later placeholders and {{...}} is not literal
+template filled with every value combination :: crates/forge-model/src/roles/parts.rs:139 owner | || FAM crates/forge-model/src/roles/parts.rs:139 (owner)
+template lines repeated per value :: crates/forge-core/src/template.rs:89 owner | || FAM crates/forge-core/src/template.rs:89 (owner)
+template piece :: crates/forge-core/src/template.rs:8 owner | || FAM crates/forge-core/src/template.rs:8 (owner)
+text as an entry :: crates/forge-check/src/exec/keys/ops/entries.rs:25 local | || FAM crates/forge-check/src/exec/keys/ops/entries.rs:25 (local)
+text at a dot path :: crates/forge-capabilities/src/triggers.rs:62 owner | non-blank string or number || FAM crates/forge-capabilities/src/triggers.rs:62 (owner)
+text before an include was added :: crates/forge-tools/src/config/dialect.rs:154 owner | || FAM crates/forge-tools/src/config/dialect.rs:154 (owner)
+text entry split on each :: crates/forge-check/src/exec/keys/ops/entries.rs:92 local | || FAM crates/forge-check/src/exec/keys/ops/entries.rs:92 (local)
+text of a JSON scalar :: crates/forge-tools/src/read/json.rs:26 DUP | read::json::text and keypath::text answer the same question differently. || crates/forge-tools/src/read/json.rs:26 copy | 1.0 -> '1.0' here, '1' in keypath::text; null -> None here, '' there
+text of a json value :: crates/forge-core/src/keypath.rs:11 DUP | Five other functions decide the text of a JSON value and give different answers. keys.rs setup_values turns  || crates/forge-core/src/keypath.rs:11 owner | copies differ: 1.0 is "1" here, "1.0" in keys.rs/edit.rs/read json; null is "" here, "null" in keys.rs, No
+text of a JSON value :: FAM crates/forge-core/src/keypath.rs:11 (owner); crates/forge-tools/src/read/json.rs:26 (copy); crates/forge-apply/src/setup/edit.rs:135 (copy); crate || MULTI crates/forge-core/src/keypath.rs:11 (owner); crates/forge-tools/src/read/json.rs:26 (copy); crates/forge-check/src/exec/pattern.rs:24 (copy, ide
+text of an MCP server's settings file :: crates/forge-services/src/mcp/mod.rs:142 owner | YAML edited as text lines; to_string error -> 'null'; pub but crate-only || FAM crates/forge-services/src/mcp/mod.rs:142 (owner)
+text split as the assertion splits :: crates/forge-check/src/exec/keys/ops/entries.rs:45 local | || FAM crates/forge-check/src/exec/keys/ops/entries.rs:45 (local)
+text without a top-level YAML section :: crates/forge-services/src/mcp/mod.rs:166 local | line-based; a column-0 comment inside the section ends it
+text without comment-only lines :: crates/forge-check/src/exec/files/sets.rs:94 DUP | Comment-line test written twice in one file. || FAM crates/forge-check/src/exec/files/sets.rs:94 (owner); crates/forge-check/src/exec/files/sets.rs:122 (Lines::read comment closure)
+text without its comment-only lines :: crates/forge-check/src/exec/files/sets.rs:94 owner | Lines::read re-implements the same comment-line test
+texts a module had before its include :: crates/forge-tools/src/config/dialect.rs:718 owner | whitespace candidates table inline || FAM crates/forge-tools/src/config/dialect.rs:718 (owner)
+texts of a value :: crates/forge-check/src/exec/keys/ops.rs:137 DUP | A value's texts are taken three ways: Object -> its keys (has_any), -> nothing (names_of), -> its JS || FAM crates/forge-check/src/exec/keys/ops.rs:132 (owner); crates/forge-check/src/exec/keys/ops/requirements.rs:161 (local); crates/forge-model/src/role
+The one key-path language over a document read as a value: dot-separated segments, each a name, `"a quoted.name"`, `*`, :: crates/forge-core/src/keypath.rs:1 owner | module, 269 lines (c14 module map)
+the settings section Forge owns :: crates/forge-services/src/mcp/mod.rs:48 owner | || FAM crates/forge-services/src/mcp/mod.rs:48 (owner)
+TOML config made to include a path :: crates/forge-tools/src/config/dialect.rs:242 owner | 56 lines, 4 levels of match nesting || FAM crates/forge-tools/src/config/dialect.rs:242 (owner)
+TOML config with an include taken out :: crates/forge-tools/src/config/dialect.rs:313 owner | || FAM crates/forge-tools/src/config/dialect.rs:313 (owner)
+TOML config with owned keys set :: crates/forge-tools/src/config/dialect.rs:299 owner |
+TOML dialect :: crates/forge-tools/src/config/dialect.rs:201 owner | || FAM crates/forge-tools/src/config/dialect.rs:201 (owner)
+TOML document as JSON :: crates/forge-tools/src/config/dialect.rs:230 delegate | || FAM crates/forge-tools/src/config/dialect.rs:230 (delegate)
+TOML key or include path removed :: crates/forge-tools/src/config/dialect.rs:671 owner |
+TOML one-string list collapsed to the string :: crates/forge-tools/src/config/dialect.rs:650 owner | JSON counterpart is JsonDoc::collapse || FAM crates/forge-tools/src/config/dialect.rs:650 (owner)
+TOML read as JSON values, so every configuration format is navigated the same way; and the one walk of a TOML document b :: crates/forge-core/src/toml_doc.rs:1 owner | module, 57 lines (c14 module map)
+TOML table at a dotted path :: FAM crates/forge-tools/src/config/dialect.rs:671 (owner); crates/forge-core/src/toml_doc.rs:8 (owner); crates/forge-ecosystems/src/python/mod.rs:209 ( || MULTI crates/forge-core/src/toml_doc.rs:8 (owner); crates/forge-ecosystems/src/python/mod.rs:209 (copy, entry/or_insert as_table_like_mut); crates/for
+TOML table at a key path :: crates/forge-tools/src/config/dialect.rs:224 delegate | || FAM crates/forge-tools/src/config/dialect.rs:224 (delegate)
+TOML table filled from a JSON map :: crates/forge-tools/src/config/dialect.rs:208 local | || FAM crates/forge-tools/src/config/dialect.rs:208 (local)
+TOML table with keys set :: FAM crates/forge-tools/src/config/dialect.rs:299 (owner); crates/forge-extensions/src/python/pytest_settings/file.rs:168 (copy); crates/forge-extensio || MULTI crates/forge-apply/src/setup/edit.rs:12 (toml_add: if absent, deep); crates/forge-tools/src/config/dialect.rs:299 (TomlDialect::set: replace whe
+toml text invalid :: crates/forge-core/src/toml_doc.rs:31: owner | error variant/type (G9): third-party message at the parse boundary
+TOML text of a value :: crates/forge-tools/src/config/dialect.rs:234 owner | || FAM crates/forge-tools/src/config/dialect.rs:234 (owner)
+TOML value of a JSON value :: crates/forge-tools/src/config/dialect.rs:204 delegate | || FAM crates/forge-tools/src/config/dialect.rs:204 (delegate)
+tool config artifacts of a plan :: FAM crates/forge-apply/src/desired/tools.rs:229 (owner)
+tool config section :: crates/forge-packs/src/model/tool_config.rs:175 owner | || FAM crates/forge-packs/src/model/tool_config.rs:175 (owner)
+tool config set by hand :: crates/forge-tools/src/config/dialect.rs:56: owner | error variant/type (G9): fixed sentences (dialect.rs:226,464,551,615); dialect.rs:384 stringifies
+tool config text invalid :: crates/forge-tools/src/config/dialect.rs:53: owner | error variant/type (G9): stringifies TomlError/JsoncError/YamlError/JsonEditError (dialect.rs:231 || crates/forge-tools/src/config/dialect.rs:381 ERR | DialectError::Parse(String) stringifies JsoncError, TomlError, YamlError and every JsonEditError (D
+tool config value unwritable :: crates/forge-tools/src/config/dialect.rs:59: owner | error variant/type (G9): value has no form in the dialect
+tool settings as the project has them :: crates/forge-extensions/src/python/pytest_settings/file.rs:44 local | || FAM crates/forge-extensions/src/python/pytest_settings/file.rs:44 (local)
+tool settings from the first config place holding them :: crates/forge-extensions/src/python/pytest_settings/file.rs:88 owner | || FAM crates/forge-extensions/src/python/pytest_settings/file.rs:88 (owner)
+top-level null keys read as absent :: crates/forge-packs/src/model/project.rs:97 local | top level only || FAM crates/forge-packs/src/model/project.rs:97 (local)
+top-level YAML blocks kept by key :: crates/forge-check/src/exec/action/tool.rs:253 DR8 | A project's YAML parsed by line scanning in engine code. || crates/forge-check/src/exec/action/tool.rs:253 owner | hand line-scan of YAML instead of forge-core yaml; quoted/flow keys approximated
+tour stage decisions in the edge :: crates/forge-cli/src/tour.rs:658 INV2 | Which packs count as answered and which pack opens first (10.80), default answers for the rest (10.79) and una
+unchanged comparison :: crates/forge-check/src/exec/keys/ops/values.rs:66 owner | || FAM crates/forge-check/src/exec/keys/ops/values.rs:66 (owner)
+unit of a bare duration number :: crates/forge-packs/src/model/keys.rs:132 owner | || FAM crates/forge-packs/src/model/keys.rs:132 (owner)
+unknown ids of forge.yaml and personal file :: crates/forge-app/src/project.rs:186 owner |
+value a key path reaches :: crates/forge-core/src/keypath.rs:94 owner | || crates/forge-core/src/keypath.rs:62 owner |
+value as a list :: crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:47 local | || FAM crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:47 (local)
+value at a dot path :: crates/forge-capabilities/src/triggers.rs:57 owner | only JSON dot-path walker found in crates/ || FAM crates/forge-capabilities/src/triggers.rs:57 (owner)
+value at a key of an ESLint flat config :: crates/forge-tools/src/config/dialect.rs:618 owner | returns imports list regardless of key || FAM crates/forge-tools/src/config/dialect.rs:618 (owner)
+value at a key path :: crates/forge-model/src/doc.rs:10 delegate | key parsed at each use; one that does not parse reaches nothing
+value at a key path of a config text :: crates/forge-tools/src/config/dialect.rs:106 owner | parse error -> None (absent)
+value at a key path of a document :: crates/forge-tools/src/config/dialect.rs:192 DUP | The try_fold key walk is inlined four times in config. || FAM crates/forge-tests/src/fixtures.rs:402 (local); crates/forge-check/src/exec/keys/doc.rs:10 (owner); crates/forge-core/src/keypath.rs:94 (owner); c
+value at a key path of a file, format by its extension :: crates/forge-check/src/exec/files/sets.rs:254 copy | uses DataFormat::from_extension; keys use config-formats data: '.npmrc' (kv-lines) and '*.json5' 
+value at a source's keys :: crates/forge-model/src/roles/source.rs:43 owner |
+value at a table path of a document :: crates/forge-tools/src/config/dialect.rs:192 copy | same try_fold key-path walk inlined in Dialect::get, holds_part, replaced_keys
+value of a data entry <data>.<key> :: crates/forge-check/src/exec/action.rs:204 copy | loader validated the entry yet the Catalog keeps a String re-split here; missing data becomes Null si || crates/forge-tools/src/sdk.rs:202 ERR | A data entry whose key is absent (or written without a dot) is Null. For a reader's keep, Null is an empty lis
+value of a forge = "<v>" line :: crates/forge-launcher/src/pin.rs:107 local | || FAM crates/forge-launcher/src/pin.rs:107 (local)
+value of a shell placeholder :: FAM crates/forge-check/src/exec/shell.rs:172 (owner)
+value of an ini key :: crates/forge-core/src/ini.rs:91 DEAD | Ini::get is called only by forge-core's own tests. || crates/forge-core/src/ini.rs:91 dead | only forge-core/tests/core.rs calls it; no product caller
+value put at a JSON pointer :: crates/forge-tools/src/config/mod.rs:305 owner | 45 lines; pointer segment unescape duplicated (see fill_pointer) || FAM crates/forge-tools/src/config/mod.rs:305 (owner)
+value read at the assertion's object_key :: crates/forge-check/src/exec/keys/ops.rs:107 local | || FAM crates/forge-check/src/exec/keys/ops.rs:107 (local)
+values a key path gives :: crates/forge-tools/src/read/json.rs:22 DR1 | Reader key paths are parsed at every read; an invalid one gives [] silently. || crates/forge-tools/src/read/json.rs:21 delegate | parses the key path at every call; a bad path gives [] silently
+values a test project is filled with :: crates/forge-app/src/pack/project.rs:49 local | || FAM crates/forge-app/src/pack/project.rs:49 (local)
+values at a dotted key with * wildcards :: crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:27 DUP | forge-core's keypath is 'the one key-path language'; new-deps writes its own dotted || crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:27 copy | keypath reads a name on a list per item; at_key does not
+version a partial text names :: FAM crates/forge-check/src/exec/keys/ops/versions.rs:65 (local); crates/forge-core/src/version.rs:33 (owner); crates/forge-sdk/src/version.rs:22 (dele || MULTI crates/forge-core/src/version.rs:33 (owner, fills 0); crates/forge-check/src/exec/keys/ops/versions.rs:65 (copy, full_version fills 9999); crate
+version a version-at-least holds values to :: crates/forge-check/src/exec/keys/require.rs:110 owner | first-key alternative and first-group capture re-done inline || FAM crates/forge-check/src/exec/keys/require.rs:110 (owner)
+version from a partial text (newest of its line) :: crates/forge-check/src/exec/keys/ops/versions.rs:65 local | fills missing parts with 9999; DepVersion::coerce fills 0
+version-at-least parameters :: crates/forge-packs/src/model/keys.rs:282 owner | version validated then kept as String (DR1) || FAM crates/forge-packs/src/model/keys.rs:282 (owner)
+version-at-least requirement :: crates/forge-check/src/exec/keys/ops/versions.rs:21 owner | compares via compare_dotted on to_string() (prerelease lost); capture idiom copy || FAM crates/forge-check/src/exec/keys/ops/versions.rs:21 (owner)
+what a keys assertion checks :: crates/forge-packs/src/model/keys.rs:339 owner | || FAM crates/forge-packs/src/model/keys.rs:339 (owner)
+what a permission, guard or behaviour decides :: FAM crates/forge-packs/src/model/items.rs:688 (owner)
+what a pointer does at its end :: crates/forge-tools/src/config/mod.rs:295 local | || FAM crates/forge-tools/src/config/mod.rs:295 (local)
+what a requirement found failing :: crates/forge-check/src/exec/keys/ops.rs:95 local | tuple type || FAM crates/forge-check/src/exec/keys/ops.rs:95 (local)
+what counts as a change of a file :: crates/forge-check/src/exec/files/sets.rs:108 owner | || crates/forge-packs/src/model/files.rs:165 owner |
+what fails on a side :: crates/forge-check/src/exec/keys/require.rs:30 owner | || FAM crates/forge-check/src/exec/keys/require.rs:30 (owner)
+what judging keys gave :: crates/forge-check/src/exec/keys.rs:40 local | || FAM crates/forge-check/src/exec/keys.rs:40 (local)
+what recording decisions did :: crates/forge-app/src/forge_yaml.rs:46 owner | || FAM crates/forge-app/src/forge_yaml.rs:46 (owner)
+what the lock pins :: crates/forge-launcher/src/pin.rs:51 owner | || FAM crates/forge-launcher/src/pin.rs:51 (owner)
+where an include goes :: crates/forge-tools/src/config/dialect.rs:64 owner | key Option for meaning (None = module import), DR4 || FAM crates/forge-tools/src/config/dialect.rs:64 (owner)
+Where the project configures a tool and how Forge's settings reach it: config locations found by one function, Forge's l :: crates/forge-tools/src/config/mod.rs:1 owner | module, 598 lines (c14 module map)
+whether a config text holds a location's part :: crates/forge-tools/src/config/mod.rs:54 owner | parse failure -> false (location skipped silently)
+whether a config value holds a recorded value :: crates/forge-tools/src/config/mod.rs:200 owner | only dialect.rs uses it || FAM crates/forge-tools/src/config/mod.rs:200 (owner)
+whether a data record passes row tests :: crates/forge-packs/src/model/grep.rs:69 owner | || FAM crates/forge-packs/src/model/grep.rs:69 (owner)
+whether a file holds a config place :: crates/forge-check/src/exec/keys/tree.rs:158 DUP | keys `pick: first` re-implements the tool's config search (holds a table or always) over parsed doc
+whether a file holds a place for pick: first :: crates/forge-check/src/exec/keys/tree.rs:158 copy | config::location decides holds via holds_part on the text; here via the parsed table
+whether a key holds one of the if values :: crates/forge-check/src/exec/keys/ops.rs:132 owner | bad key -> false; texts of a value: Object->keys here, Object->none in names_of, Object->JSON in f
+whether a key path ends in a wildcard :: crates/forge-core/src/keypath.rs:83 owner | || FAM crates/forge-core/src/keypath.rs:83 (owner)
+whether a key path has a wildcard :: crates/forge-core/src/keypath.rs:88 owner | || FAM crates/forge-core/src/keypath.rs:88 (owner)
+whether a key path segment is a wildcard :: crates/forge-core/src/keypath.rs:49 local | || FAM crates/forge-core/src/keypath.rs:49 (local)
+whether a line closes an open block :: crates/forge-packs/src/model/files.rs:247 owner |
+whether a line is inside an open block :: crates/forge-check/src/exec/files/sets.rs:152 local |
+whether a module imports a path :: crates/forge-tools/src/config/dialect.rs:711 DUP | imports() decides by text (starts_with import / contains require( and the path) while import_paths  || FAM crates/forge-tools/src/config/dialect.rs:534 (owner); crates/forge-tools/src/config/dialect.rs:711 (copy); crates/forge-tools/src/config/dialect.r
+whether a module line imports a path :: crates/forge-tools/src/config/dialect.rs:711 copy | text heuristic (starts_with import / contains require( and path substring) vs syntax-tree import_p
+whether a path or its file name matches name globs :: FAM crates/forge-packs/src/model/data.rs:260 (owner); crates/forge-packs/src/model/files.rs:91 (owner) || MULTI crates/forge-packs/src/model/files.rs:91 (owner); crates/forge-packs/src/model/data.rs:260 (copy, comment_prefixes inline)
+whether a place is a literal path :: crates/forge-check/src/exec/keys/tree.rs:31 delegate | || FAM crates/forge-check/src/exec/keys/tree.rs:31 (delegate)
+whether a place matches a unit-relative path :: crates/forge-check/src/exec/keys/tree.rs:35 local | glob compiled per call, error -> false || FAM crates/forge-check/src/exec/keys/tree.rs:35 (local)
+whether a setting reads as on :: crates/forge-extensions/src/python/pytest_settings/file.rs:74 DUP | Two truthy readers with the same word set; the engine's trims and accepts JSON boo || crates/forge-extensions/src/python/pytest_settings/file.rs:74 copy | same word set; truthy trims and accepts a bool, key_true does not trim
+whether a settings Shape uses the allowed subset :: crates/forge-packs/src/load/code.rs:111 owner | returns bool plus issues; consumer uses bool to drop settings || FAM crates/forge-packs/src/load/code.rs:111 (owner)
+whether a setup is decided off :: crates/forge-app/src/project.rs:242 INV2 | Reads raw forge.yaml decisions for a setup instead of the plan's binding of it.
+whether a slash opens a regex segment :: crates/forge-core/src/keypath.rs:136 local | || FAM crates/forge-core/src/keypath.rs:136 (local)
+whether a tool counts as configured for a directory :: crates/forge-tools/src/config/mod.rs:113 owner | || FAM crates/forge-tools/src/config/mod.rs:113 (owner)
+whether a value is not empty :: crates/forge-model/src/doc.rs:27 owner | || FAM crates/forge-model/src/doc.rs:27 (owner)
+whether a value is of a kind :: crates/forge-model/src/doc.rs:15 owner | || FAM crates/forge-model/src/doc.rs:15 (owner)
+whether a value is on (switch) :: crates/forge-check/src/exec/keys/ops/values.rs:12 local |
+whether a value reads as on :: crates/forge-check/src/exec/keys/doc.rs:38 DUP | Same truthy word list in an extension. || crates/forge-check/src/exec/keys/doc.rs:38 copy | same true/1/yes/on list
+whether an assertion compares matches :: crates/forge-check/src/exec/keys/ops/entries.rs:126 local | || FAM crates/forge-check/src/exec/keys/ops/entries.rs:126 (local)
+whether an assertion's if holds on a document :: crates/forge-check/src/exec/keys.rs:34 delegate | || FAM crates/forge-check/src/exec/keys.rs:34 (delegate)
+whether an entry counts (by) :: crates/forge-check/src/exec/keys/ops/entries.rs:131 local | || FAM crates/forge-check/src/exec/keys/ops/entries.rs:131 (local)
+whether an ini section exists :: crates/forge-core/src/ini.rs:70 owner | || FAM crates/forge-core/src/ini.rs:70 (owner)
+whether entries are a value's wildcard matches :: crates/forge-packs/src/model/keys.rs:222 owner | || FAM crates/forge-packs/src/model/keys.rs:222 (owner)
+whether Forge gives its runs its own layer :: crates/forge-tools/src/config/mod.rs:130 owner | || FAM crates/forge-tools/src/config/mod.rs:130 (owner)
+whether forge.yaml decides a setup off :: crates/forge-app/src/project.rs:240 owner | reads raw config decisions, not the plan's binding of the setup
+whether one need holds for a group :: FAM crates/forge-check/src/exec/files/pair.rs:86 (owner)
+whether text is a core-schema float :: crates/forge-core/src/yaml.rs:333 local | || FAM crates/forge-core/src/yaml.rs:333 (local)
+whether the project configures a tool for a directory :: crates/forge-tools/src/config/mod.rs:124 owner | || FAM crates/forge-tools/src/config/mod.rs:124 (owner)
+which numbers are stricter :: crates/forge-packs/src/model/keys.rs:121 owner | || FAM crates/forge-packs/src/model/keys.rs:121 (owner)
+which places a keys enforcement reads :: crates/forge-packs/src/model/keys.rs:56 owner | || FAM crates/forge-packs/src/model/keys.rs:56 (owner)
+who an answer binds :: FAM crates/forge-app/src/port.rs:89 (owner)
+who an item binds :: crates/forge-packs/src/model/project.rs:22 owner | NAME clash with items::Decision || crates/forge-app/src/port.rs:89 DUP | The port's Bind {Project, Me, Off(String)} is a second model of forge.yaml's Decision {Project, Personal, Off(
+who an item binds as forge.yaml writes it :: crates/forge-packs/src/model/project.rs:22 owner | mapped to ProjectSays in Decisions::binding; Bind mirrors it by hand
+whole repository file parsed on a side :: crates/forge-check/src/exec/keys/tree.rs:126 local | parse error -> None || FAM crates/forge-check/src/exec/keys/tree.rs:126 (local)
+whole unit-relative file parsed on a side :: crates/forge-check/src/exec/keys/tree.rs:121 delegate | || FAM crates/forge-check/src/exec/keys/tree.rs:121 (delegate)
+why decisions cannot apply :: crates/forge-model/src/error.rs:21 owner | || FAM crates/forge-model/src/error.rs:21 (owner)
+why the lock's pin cannot be read :: crates/forge-launcher/src/pin.rs:20 owner | || FAM crates/forge-launcher/src/pin.rs:20 (owner)
+words of a text with value flags kept with their value :: crates/forge-check/src/exec/keys/ops/entries.rs:29 local | || FAM crates/forge-check/src/exec/keys/ops/entries.rs:29 (local)
+writing an MCP server's settings file :: crates/forge-services/src/mcp/mod.rs:180 owner | unreadable file read as empty; create_dir_all redundant with write_atomic || crates/forge-services/src/mcp/mod.rs:181 ERR | Any read error (not only NotFound) is read as an empty file; settings_text merges into that empty text,
+yaml anchor and tag check :: crates/forge-core/src/yaml.rs:257 local | || FAM crates/forge-core/src/yaml.rs:257 (local)
+yaml anchor remembered :: crates/forge-core/src/yaml.rs:241 local | || FAM crates/forge-core/src/yaml.rs:241 (local)
+YAML block of a key :: crates/forge-apply/src/edit/block.rs:75 DUP | Two hand-written YAML line editors: block.rs (block_end/key_line/child_indent/indent_of) and forge-app f
+yaml collection being built :: crates/forge-core/src/yaml.rs:75 local | || FAM crates/forge-core/src/yaml.rs:75 (local)
+yaml collection opened :: crates/forge-core/src/yaml.rs:248 local | || FAM crates/forge-core/src/yaml.rs:248 (local)
+YAML config made to include a path :: crates/forge-tools/src/config/dialect.rs:439 owner | block-root found by text prefix '{' and appends a line: module doc says never by searching the te || FAM crates/forge-tools/src/config/dialect.rs:439 (owner)
+YAML config with an include taken out :: crates/forge-tools/src/config/dialect.rs:468 owner | finds the line by exact text equality; contradicts module doc 'never by searching the text' || FAM crates/forge-tools/src/config/dialect.rs:468 (owner)
+YAML config with owned keys set :: crates/forge-tools/src/config/dialect.rs:463 owner | always Manual || FAM crates/forge-tools/src/config/dialect.rs:463 (owner)
+YAML dialect :: crates/forge-tools/src/config/dialect.rs:428 owner | || FAM crates/forge-tools/src/config/dialect.rs:428 (owner)
+YAML document as JSON :: crates/forge-tools/src/config/dialect.rs:431 delegate | || FAM crates/forge-tools/src/config/dialect.rs:431 (delegate)
+yaml documents of a text :: crates/forge-core/src/yaml.rs:162 local | || FAM crates/forge-core/src/yaml.rs:162 (local)
+yaml event built into values :: crates/forge-core/src/yaml.rs:194 local | || FAM crates/forge-core/src/yaml.rs:194 (local)
+YAML merge keys :: crates/forge-extensions/src/docker/compose/services.rs:218 DR9 | YAML `<<` merge semantics applied by the compose code on top of forge-core's lenient 
+yaml node attached :: crates/forge-core/src/yaml.rs:267 local | key naming re-decides value text (null "", others to_string); collection keys all named "?" in lenient || FAM crates/forge-core/src/yaml.rs:267 (local)
+yaml problem :: crates/forge-core/src/yaml.rs:14 owner | || FAM crates/forge-core/src/yaml.rs:14 (owner)
+yaml problem in strict mode :: crates/forge-core/src/yaml.rs:234 local | || FAM crates/forge-core/src/yaml.rs:234 (local)
+YAML read into JSON values, by one reader in two modes :: crates/forge-core/src/yaml.rs:1 owner | module, 370 lines (c14 module map)
+yaml refused :: crates/forge-core/src/yaml.rs:70 owner | || FAM crates/forge-core/src/yaml.rs:70 (owner)
+yaml text invalid :: crates/forge-core/src/yaml.rs:17: owner | error variant/type (G9): owner of strict-yaml problems || crates/forge-core/src/yaml.rs:27: owner | error variant/type (G9): owner of strict-yaml problems
+YAML text of a value :: crates/forge-tools/src/config/dialect.rs:435 delegate | || FAM crates/forge-tools/src/config/dialect.rs:435 (delegate)
+yaml value builder :: crates/forge-core/src/yaml.rs:80 local | || FAM crates/forge-core/src/yaml.rs:80 (local)
+YAML value of a text, blank as null :: crates/forge-apply/src/setup/edit.rs:64 local | || FAM crates/forge-apply/src/setup/edit.rs:64 (local)

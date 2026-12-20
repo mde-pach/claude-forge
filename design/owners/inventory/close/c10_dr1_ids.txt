@@ -1,0 +1,53 @@
+crates/forge-app/src/audit.rs:140:        let Ok(op) = OpName::parse(&audit.op) else {
+crates/forge-app/src/audit.rs:235:        let (op, text) = (OpName::parse(eff.op.as_deref()?).ok()?, eff.text.as_ref()?);
+crates/forge-app/src/check.rs:80:                    RuleId::parse(id)
+crates/forge-app/src/exec.rs:76:    let id = ToolId::parse(tool).ok()?;
+crates/forge-app/src/hook/decide/pre.rs:155:        && let Ok(id) = ToolId::parse(&s.tool)
+crates/forge-app/src/hook/runtime/mod.rs:511:            .filter_map(|t| Some((ToolId::parse(&t.tool).ok()?, t)))
+crates/forge-app/src/hook/runtime/planning.rs:189:                        forge_core::ids::ToolId::parse(&a.tool)
+crates/forge-app/src/hook/runtime/planning.rs:235:                .filter_map(|p| forge_core::ids::RuleId::parse(&p.id).ok())
+crates/forge-app/src/pack/install.rs:140:            let tool = ToolId::parse(tool).map_err(|e| e.to_string())?;
+crates/forge-app/src/pack/project.rs:91:                            .filter_map(|s| s.split_once('/').and_then(|(t, _)| ToolId::parse(t).ok())),
+crates/forge-app/src/pack/project.rs:141:            .map(|p| EcosystemId::parse(&p.ecosystem).map_err(|e| e.to_string()))
+crates/forge-app/src/servers.rs:240:                lang.pack.as_deref().and_then(|p| PackId::parse(p).ok()).is_some_and(|p| active.contains_key(&p));
+crates/forge-app/src/servers.rs:280:                provided.flat_map(|l| l.provider.forge().unwrap_or_default()).filter_map(|t| ToolId::parse(t).ok()),
+crates/forge-app/src/servers.rs:330:        let id = EcosystemId::parse(eco).ok()?;
+crates/forge-app/src/servers.rs:376:        let id = EcosystemId::parse(eco).ok()?;
+crates/forge-apply/src/desired/mod.rs:253:            KeyPath::new(["permissions", "ask"]),
+crates/forge-apply/src/desired/mod.rs:276:                self.entry(target.clone(), KeyPath::new(["permissions", list]), one(&perm.rule));
+crates/forge-apply/src/desired/mod.rs:287:        let key = KeyPath::new(std::iter::once("sandbox").chain(s.key.split('.')));
+crates/forge-apply/src/desired/mod.rs:304:            self.entry(target.clone(), KeyPath::new(["hooks", event.as_str()]), Value::Array(vec![group.clone()]));
+crates/forge-apply/src/desired/mod.rs:320:            self.entry(t, KeyPath::new(["permissions", "allow"]), one(USE_ALLOW));
+crates/forge-apply/src/desired/mod.rs:331:                self.entry(mcp, KeyPath::new(["mcpServers", name.as_str()]), s.entry.clone());
+crates/forge-apply/src/desired/mod.rs:333:            self.entry(target.clone(), KeyPath::new(["enabledMcpjsonServers"]), one(name));
+crates/forge-apply/src/desired/mod.rs:334:            self.entry(target.clone(), KeyPath::new(["permissions", "allow"]), one(format!("mcp__{name}")));
+crates/forge-apply/src/desired/mod.rs:344:                self.entry(local, KeyPath::new(["enabledPlugins", plugin.as_str()]), Value::Bool(false));
+crates/forge-apply/src/desired/tools.rs:117:    KeyPath::new(table.into_iter().chain(rest))
+crates/forge-apply/src/record.rs:324:        Some(Recorded::Entry { file, key: KeyPath::new(e.path), value, file_created: e.file_created })
+crates/forge-apply/src/record.rs:336:        Some(Recorded::Include { file, tool: i.tool, key: KeyPath::new(i.path), value, created: i.created })
+crates/forge-apply/src/setup/edit.rs:38:    KeyPath::new(pointer.split('/').skip(1).map(|p| p.replace("~1", "/").replace("~0", "~")))
+crates/forge-apply/src/setup/propose.rs:194:    let Some(r) = forge_packs::ids::RoleName::parse(role).ok().and_then(|name| facts.roles().get(&name)) else {
+crates/forge-capabilities/src/log.rs:110:                    let Ok(id) = CapabilityId::parse(id) else {
+crates/forge-capabilities/src/log.rs:118:                    let Ok(id) = CapabilityId::parse(id) else {
+crates/forge-check/src/exec/action/code.rs:30:    let tools = with.get("tool").and_then(Value::as_str).and_then(|t| ToolId::parse(t).ok());
+crates/forge-check/src/exec/action/code.rs:83:        .filter_map(|t| ToolId::parse(t).ok())
+crates/forge-check/src/exec/files/sets.rs:260:    match forge_core::keypath::KeyPath::parse(key).ok()?.value(&doc)? {
+crates/forge-check/src/exec/keys.rs:64:        let parsed: Result<Vec<KeyPath>, String> = k.keys.iter().map(|s| KeyPath::parse(s)).collect();
+crates/forge-check/src/exec/keys/ops.rs:98:    keys.iter().filter_map(|k| KeyPath::parse(k).ok()).collect()
+crates/forge-check/src/exec/keys/ops.rs:133:    let Ok(p) = KeyPath::parse(&c.key) else {
+crates/forge-check/src/exec/keys/ops.rs:159:        let (Some(e), Ok(path)) = (entry, KeyPath::parse(p)) else {
+crates/forge-check/src/exec/keys/ops/requirements.rs:144:        set.keys.iter().filter_map(|k| Some((KeyPath::parse(&k.key).ok()?, k.as_.as_str()))).collect();
+crates/forge-check/src/exec/shell.rs:213:    let tool = ToolId::parse(tool).map_err(|e| Skip::DoesNotCompile(e.to_string()))?;
+crates/forge-check/src/exec/shell.rs:214:    let op = forge_packs::ids::OpName::parse(op).map_err(|e| Skip::DoesNotCompile(e.to_string()))?;
+crates/forge-core/src/ids.rs:261:        PackId::parse(&format!("{self}/{name}"))
+crates/forge-model/src/deps.rs:332:        (Some(key), _) => match KeyPath::parse(key) {
+crates/forge-model/src/doc.rs:11:    KeyPath::parse(key).ok()?.value(doc)
+crates/forge-model/src/facts.rs:268:        EcosystemId::parse(ecosystem)
+crates/forge-model/src/roles/index.rs:141:        kept.names.iter().map(|n| RoleName::parse(n).ok().and_then(|n| position.get(&n).copied())).collect();
+crates/forge-services/src/mcp/mod.rs:116:                let t = forge_core::ids::ToolId::parse(t).ok()?;
+crates/forge-tools/src/provided.rs:34:    let (Ok(tool), Ok(op)) = (ToolId::parse(&provided.from.tool), OpName::parse(&provided.from.op)) else {
+crates/forge-tools/src/read/json.rs:22:    KeyPath::parse(path).map(|p| p.matches(v).into_iter().map(|m| m.value).collect()).unwrap_or_default()
+crates/forge-tools/src/resolve.rs:450:        let Ok(program) = ToolId::parse(&argv[0]) else {
+crates/forge-tools/src/sdk.rs:47:        let id = ToolId::parse(&call.tool).map_err(|_| undeclared())?;
+crates/forge-tools/src/sdk.rs:49:        let Ok(op) = OpName::parse(&call.op) else {
+crates/forge-tools/src/served.rs:160:    let lister = bound.sibling(&OpName::parse(op).ok()?).ok()?;

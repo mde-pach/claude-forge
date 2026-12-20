@@ -1,0 +1,542 @@
+## FIXME grep rule | ? | on= crates/forge-tests/tests/forge/s09_session/post_tool.rs:30 | os= forge_tests::tests::forge::s09_session::post_tool | enf= ?
+  def: FIXME grep rule — at ft/tests/forge/s09_session/post_tool.rs:30
+  impl: ft:s09_session/post_tool.rs:30[cop]
+## Forge command with stdout closed | no-owner | on= none | os= ? | enf= ?
+  def: Forge command with stdout closed — at ft/tests/forge/s11_outputs_cli.rs:282
+  impl: forge-tests/src/project.rs:170[loc] forge-tests/src/project.rs:414[loc] ft:s11_outputs_cli.rs:282[loc]
+  F DUP smell forge-tests/tests/forge/s11_outputs_cli.rs:282 ['crates/forge-tests/src/project.rs:414', 'crates/forge-tests/src/project.rs:170'] | s11_16 re-builds the Forge process by hand (path to sandbox bin, env_clear, base_env) because the harness builder cannot close stdout.
+## Forge state and cache layout of a sandbox | no-owner | on= none | os= ? | enf= All layout fns in harness state.rs takin
+  def: Forge state and cache layout of a sandbox — at ft/src/state.rs:30 copy repo_state; ft/src/state.rs:35 copy machine_record
+  impl: forge-tests/src/fixtures.rs:220[cop] forge-tests/src/paths.rs:107[cop] forge-tests/src/project.rs:119[cop] forge-tests/src/project.rs:124[cop] forge-tests/src/project.rs:64[cop] forge-tests/src/release.rs:64[cop] forge-tests/src/state.rs:30[cop] forge-tests/src/state.rs:35[cop] forge-tests/src/state.rs:40[cop] forge-tests/src/state.rs:45[cop] forge-tests/src/state.rs:50[cop] forge-tests/src/state.rs:55[cop] forge-tests/src/state.rs:65[cop] forge-tests/src/state.rs:70[cop] forge-tests/src/state.rs:77[cop] ft:s06_tools/provisioning.rs:12[cop] ft:s06_tools/provisioning.rs:208[cop] ft:s06_tools/pr
+  M fam/g10:M16 crates/forge-core/src/world/home.rs (Home: state_root, cache_root, repo_state, machine_record, sessi || product forge-core Home; harness state.rs is the single oracle module (one fn per spec-12 path), no test re-derives a pa
+## HTTP request read from a stream | single | on= crates/forge-tests/src/http.rs:131 | os= forge_tests::http | enf= single owner: keep its helpers private (
+  def: HTTP request read from a stream — at ft/src/http.rs:131 read_request
+  impl: forge-tests/src/http.rs:131[loc]
+  F DUP smell forge-tests/src/http.rs:148 ['crates/forge-tests/src/http.rs:40'] | Request.user_agent stores the User-Agent a second time (lowercased) beside headers.
+  F DUP smell forge-tests/src/http.rs:131 [] | HTTP request read from a stream: user_agent field duplicates headers["user-agent"] (lowercased value)
+## a forge command with variables set and removed | no-owner | on= none | os= ? | enf= ?
+  def: a forge command with variables set and removed — at ft/tests/forge/s12_distribution/roots.rs:11
+  impl: forge-tests/src/release.rs:87[loc] ft:s12_distribution/roots.rs:11[loc] ft:s12_distribution/roots.rs:73[loc]
+  F DUP smell forge-tests/tests/forge/s12_distribution/roots.rs:11 ['crates/forge-tests/src/release.rs:87', 'crates/forge-tests/tests/forge/s12_distribution/roots.rs:73'] | apply_with folds env pairs like run_program; s12_43 re-inlines the env_remove loop for the hook. A Forge::envs(&[..]) taking pairs would ser
+## a pinned project whose cached release is gone, with a release server | no-owner | on= none | os= ? | enf= ?
+  def: a pinned project whose cached release is gone, with a release server — at ft/tests/forge/s12_distribution/launcher.rs:81
+  impl: ft:s12_distribution/launcher.rs:102[loc] ft:s12_distribution/launcher.rs:161[loc] ft:s12_distribution/launcher.rs:174[loc] ft:s12_distribution/launcher.rs:185[loc] ft:s12_distribution/launcher.rs:202[loc] ft:s12_distribution/launcher.rs:247[loc] ft:s12_distribution/launcher.rs:81[loc] ft:s12_distribution/roots.rs:123[loc]
+  F DUP smell forge-tests/tests/forge/s12_distribution/launcher.rs:81 ['crates/forge-tests/tests/forge/s12_distribution/launcher.rs:102', 'crates/forge-tests/tests/forge/s12_distribution/launcher.rs:161', 'crates/forge-tests/tests/forge/s12_distribution/launcher.rs:174'] | remove_file(cached_release(..)).expect("unstub") then release_server(..) opens 8 tests.
+## a release 9.9.9 whose binary is a script | ? | on= crates/forge-tests/tests/forge/s12_distribution/update.rs:25 | os= forge_tests::tests::forge::s12_distribution::update | enf= ?
+  def: a release 9.9.9 whose binary is a script — at ft/tests/forge/s12_distribution/update.rs:25 release_999
+  impl: ft:s12_distribution/update.rs:25[cop]
+## added context of a dispatched PostToolUse | no-owner | on= none | os= ? | enf= ?
+  def: added context of a dispatched PostToolUse — at ft/tests/forge/s05_norms_capabilities_setups/selection.rs:78 post
+  impl: ft:s05_norms_capabilities_setups/selection.rs:78[del]
+## applied session-ready project with the shared catalogue | no-owner | on= none | os= ? | enf= ?
+  def: applied session-ready project with the shared catalogue — at ft/tests/forge/s05_norms_capabilities_setups/catalogues.rs:185 session_billing
+  impl: ft:s05_norms_capabilities_setups/catalogues.rs:185[del]
+## apply --user with consent and key options | ? | on= crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:55 | os= forge_tests::tests::forge::s05_norms_capabilities_setups::capabilities | enf= ?
+  def: apply --user with consent and key options — at ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:55 apply_user
+  impl: ft:s05_norms_capabilities_setups/capabilities.rs:55[cop]
+## apply with variables set and removed | ? | on= crates/forge-tests/tests/forge/s12_distribution/roots.rs:11 | os= forge_tests::tests::forge::s12_distribution::roots | enf= ?
+  def: apply with variables set and removed — at ft/tests/forge/s12_distribution/roots.rs:11 apply_with
+  impl: ft:s12_distribution/roots.rs:11[cop]
+## assertion that the packs load | ? | on= crates/forge-cli/tests/refusals.rs:86 | os= forge_cli::tests::refusals | enf= ?
+  def: assertion that the packs load — at crates/forge-cli/tests/refusals.rs:86 Load::assert_loads
+  impl: forge-cli/tests/refusals.rs:86[cop]
+## assertions accepting any reason | no-owner | on= none | os= ? | enf= ?
+  def: assertions accepting any reason — at ft/tests/forge/s09_session/review.rs:171
+  impl: ft:s09_session/plan.rs:29[loc] ft:s09_session/plan.rs:36[loc] ft:s09_session/review.rs:171[loc]
+  F DOC smell forge-tests/tests/forge/s09_session/review.rs:171 ['crates/forge-tests/tests/forge/s09_session/plan.rs:29', 'crates/forge-tests/tests/forge/s09_session/plan.rs:36'] | denies("") and blocks_subagent("") match every reason, so the reason is unpinned.
+## ast-grep print rule with extra entry fields | ? | on= crates/forge-cli/tests/refusals.rs:985 | os= forge_cli::tests::refusals | enf= ?
+  def: ast-grep print rule with extra entry fields — at crates/forge-cli/tests/refusals.rs:985; crates/forge-cli/tests/refusals.rs:985 print_rule
+  impl: forge-cli/tests/refusals.rs:985[cop]
+  F DUP drift forge-cli/tests/refusals.rs:985 ['crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:9'] | Verbatim copy of a behaviour-suite helper: the refusal tests moved out of the suite and took their helpers with them instead of the helper m
+## bare waits beside the harness's named waits | no-owner | on= none | os= ? | enf= ?
+  def: bare waits beside the harness's named waits — at ft/tests/forge/s08_runs/steps.rs:545
+  impl: forge-tests/src/process.rs:15[loc] forge-tests/src/serve.rs:17[loc] ft:s06_tools/servers.rs:184[loc] ft:s06_tools/servers.rs:209[loc] ft:s06_tools/servers.rs:243[loc] ft:s06_tools/servers.rs:592[loc] ft:s08_runs/steps.rs:545[loc] ft:s08_runs/steps.rs:584[loc] ft:s08_runs/steps.rs:607[loc]
+  F LIT smell forge-tests/tests/forge/s08_runs/steps.rs:545 ['crates/forge-tests/tests/forge/s08_runs/steps.rs:584', 'crates/forge-tests/tests/forge/s08_runs/steps.rs:607', 'crates/forge-tests/tests/forge/s06_tools/servers.rs:243'] | Tests pass bare 120, 60, 30 and 10 second waits, while the harness names START_SECS (60) and FINISH_SECS (120).
+## behaviour tested through the binary | no-owner | on= none | os= ? | enf= ?
+  def: behaviour tested through the binary — at crates/forge-cli/tests/refusals.rs:1
+  impl: forge-cli/tests/refusals.rs:1[loc] forge-core/tests/core.rs:1[loc] forge-guard/tests/guard.rs:1[loc] forge-model/tests/conditions.rs:1[loc] forge-packs/tests/schemas.rs:1[loc] forge-tests/README.md:36[loc]
+## booleans for meaning in the harness | no-owner | on= none | os= ? | enf= ?
+  def: booleans (and null) carrying meaning in harness builders
+  impl: forge-tests/src/fixtures.rs:423[loc] forge-tests/src/project.rs:45[loc] forge-tests/src/release.rs:36[loc] forge-tests/src/selector.rs:269[loc] forge-tests/src/session.rs:30[loc] ft:s06_tools/reading.rs:247[loc] ft:s06_tools/resolution.rs:18[loc] ft:s08_runs/steps.rs:190[loc]
+  F DR4 smell forge-tests/src/session.rs:30 ['crates/forge-tests/src/fixtures.rs:423', 'crates/forge-tests/src/selector.rs:269', 'crates/forge-tests/src/project.rs:45'] | user_level: bool, Entry.user: bool, Decision.selected: bool, private_cache: Cell<bool>, release_dir(good_sums: bool).
+  F DR4 smell forge-tests/tests/forge/s08_runs/steps.rs:190 ['crates/forge-tests/tests/forge/s06_tools/reading.rs:247', 'crates/forge-tests/tests/forge/s06_tools/resolution.rs:18'] | units_project takes files: bool, and unread_project and project_only use Value::Null as an 'absent' sentinel instead of an Option or a varia
+## branches no caller takes | no-owner | on= none | os= ? | enf= ?
+  def: branches no caller takes — at ft/tests/forge/s06_tools/audit.rs:17
+  impl: ft:s06_tools/audit.rs:17[loc] ft:s06_tools/resolution.rs:18[loc] ft:s07_decisions/file_and_decisions.rs:328[loc]
+  F DEAD smell forge-tests/tests/forge/s06_tools/audit.rs:17 ['crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:328', 'crates/forge-tests/tests/forge/s06_tools/resolution.rs:18'] | audited (ruff_toml empty), curl_policy (forge_yaml empty) and project_only (options not null) each have a branch that none of their callers 
+## bread capability text | no-owner | on= none | os= ? | enf= ?
+  def: the text of the bread capability
+  impl: ft:s05_norms_capabilities_setups/selection.rs:11[tes] ft:s09_session/triggers.rs:9[cop]
+## case letters of a behaviour | no-owner | on= none | os= ? | enf= ?
+  def: case letters of a behaviour — at ft/tests/forge/s06_tools/invocation.rs:110
+  impl: ft:s06_tools/files.rs:18[loc] ft:s06_tools/invocation.rs:110[loc] ft:s06_tools/reading.rs:200[loc] ft:s06_tools/reading.rs:213[loc] ft:s06_tools/servers.rs:451[loc] ft:s06_tools/servers.rs:535[loc] ft:s06_tools/versions.rs:92[loc]
+  F NAME smell forge-tests/tests/forge/s06_tools/invocation.rs:110 ['crates/forge-tests/tests/forge/s06_tools/servers.rs:451', 'crates/forge-tests/tests/forge/s06_tools/reading.rs:200', 'crates/forge-tests/tests/forge/s06_tools/reading.rs:213'] | Case lettering is not followed: 06.51 has an unlettered test plus s06_51_a, and 06.77 has an unlettered test plus s06_77_b. s06_5_b, s06_38_
+## command line run in the agent's shell | ? | on= crates/forge-tests/tests/forge/s09_session/start.rs:211 | os= forge_tests::tests::forge::s09_session::start | enf= ?
+  def: a command line run as the agent's Bash runs it, and what it prints
+  impl: ft:s09_session/start.rs:211[cop]
+  F DUP drift forge-tests/tests/forge/s09_session/start.rs:211 ['crates/forge-tests/src/session.rs:392'] | in_shell re-builds Session::agent_bash (sh -c '. $CLAUDE_ENV_FILE; line', from_agent, CLAUDE_ENV_FILE); differs by not setting CLAUDE_PROJEC
+## command model files below a packs directory | ? | on= crates/forge-guard/tests/guard.rs:150 | os= forge_guard::tests::guard | enf= ?
+  def: the command model files read below a packs directory
+  impl: forge-guard/tests/guard.rs:150[cop]
+  F DR9 smell forge-guard/tests/guard.rs:162 ['crates/forge-packs/src/load/mod.rs:209'] | One reader per on-disk format: the command-model format has a second reader in the guard tests.
+## command running in the background | no-owner | on= none | os= ? | enf= ?
+  def: a command started without waiting, its output captured as it comes (Running)
+  impl: forge-tests/src/process.rs:115[tes] forge-tests/src/process.rs:125[loc] forge-tests/src/run.rs:109[loc]
+## commit of what is staged | ? | on= crates/forge-tests/src/project.rs:370 | os= forge_tests::project | enf= ?
+  def: commit of what is staged — at ft/src/project.rs:370 Project::commit_staged
+  impl: forge-tests/src/project.rs:370[cop]
+  F DUP smell forge-tests/src/project.rs:370 ['crates/forge-tests/src/project.rs:365'] | git commit argument list written twice.
+## committed applied project holding an ephemeral-exec ask policy | ? | on= crates/forge-tests/tests/forge/s04_rules/policies/guards.rs:22 | os= forge_tests::tests::forge::s04_rules::policies::guards | enf= ?
+  def: committed applied project holding an ephemeral-exec ask policy — at ft/tests/forge/s04_rules/policies/guards.rs:22 ephemeral_project
+  impl: ft:s04_rules/policies/guards.rs:22[cop]
+## committed applied project holding one behaviour policy | ? | on= crates/forge-tests/tests/forge/s04_rules/policies/behaviours.rs:10 | os= forge_tests::tests::forge::s04_rules::policies::behaviours | enf= ?
+  def: committed applied project holding one behaviour policy — at ft/tests/forge/s04_rules/policies/behaviours.rs:10 behaviour_project
+  impl: ft:s04_rules/policies/behaviours.rs:10[cop]
+  F DUP smell forge-tests/tests/forge/s04_rules/policies/behaviours.rs:10 ['crates/forge-tests/src/fixtures.rs:368', 'crates/forge-tests/tests/forge/s04_rules/policies/guards.rs:13', 'crates/forge-tests/tests/forge/s04_rules/policies/guards.rs:22'] | Three local variants of fixtures::ready (Project::new, pack, app.txt, commit, apply), and 46 inline copies of `p.file("app.txt", "x\n").comm
+## committed applied project holding packs | no-owner | on= none | os= ? | enf= ?
+  def: committed applied project holding packs — at ft/tests/forge/s04_rules/policies/behaviours.rs:10
+  impl: forge-tests/src/fixtures.rs:368[loc] ft:s04_rules/policies/behaviours.rs:10[loc] ft:s04_rules/policies/guards.rs:13[loc] ft:s04_rules/policies/guards.rs:22[loc]
+## committed applied project holding the deploy guard | ? | on= crates/forge-tests/tests/forge/s04_rules/policies/guards.rs:13 | os= forge_tests::tests::forge::s04_rules::policies::guards | enf= ?
+  def: committed applied project holding the deploy guard — at ft/tests/forge/s04_rules/policies/guards.rs:13 deploy_project
+  impl: ft:s04_rules/policies/guards.rs:13[cop]
+## crates restricted to named dependencies | ? | on= crates/forge-tests/tests/forge/main.rs:53 | os= forge_tests::tests::forge | enf= ?
+  def: crates restricted to named dependencies — at ft/tests/forge/main.rs:53
+  impl: ft:main.rs:53[cop]
+## decider guard policy item of a test | no-owner | on= none | os= ? | enf= ?
+  def: a policy item of a test with one decider guard
+  impl: forge-cli/tests/refusals.rs:673[cop] forge-guard/tests/guard.rs:184[cop] ft:s04_rules/policies.rs:35[loc]
+  F DUP drift forge-cli/tests/refusals.rs:673 ['crates/forge-tests/tests/forge/s04_rules/policies.rs:35'] | Verbatim copy of a behaviour-suite helper: the refusal tests moved out of the suite and took their helpers with them instead of the helper m
+## deny deploy prod guard | ? | on= crates/forge-guard/tests/guard.rs:180 | os= forge_guard::tests::guard | enf= ?
+  def: deny deploy prod guard — at crates/forge-guard/tests/guard.rs:180 deploy
+  impl: forge-guard/tests/guard.rs:180[cop]
+## e2e container setup and Claude Code minimum | ? | on= tests/e2e-cc/in-container/setup.sh:0 | os= tests/e2e-cc/in-container/setup.sh | enf= ?
+  def: e2e container setup and Claude Code minimum — at tests/e2e-cc/in-container/setup.sh:
+  impl: tests/e2e-cc/in-container/setup.sh:0[cop]
+## editable setuptools project | ? | on= crates/forge-tests/tests/forge/s06_tools/provisioning.rs:418 | os= forge_tests::tests::forge::s06_tools::provisioning | enf= ?
+  def: an editable setuptools project mapping mylib to code/, served by an import hook
+  impl: ft:s06_tools/provisioning.rs:418[cop]
+  F DUP smell forge-tests/tests/forge/s06_tools/provisioning.rs:418 ['crates/forge-tests/tests/forge/s06_tools/resolution.rs:441', 'crates/forge-tests/src/uv.rs:88'] | editable_project and s06_151_c build the same project: the same six_project extra, code/__init__.py, app.py and uv sync.
+## enforcement entry appended to a rule | no-owner | on= none | os= ? | enf= ?
+  def: enforcement entry appended to a rule — at crates/forge-cli/tests/refusals.rs:1105 push_enforce; crates/forge-cli/tests/refusals.rs:804
+  impl: forge-cli/tests/refusals.rs:1105[cop] forge-cli/tests/refusals.rs:804[cop] forge-cli/tests/refusals.rs:996[cop]
+  F DUP smell forge-cli/tests/refusals.rs:804 ['crates/forge-cli/tests/refusals.rs:996', 'crates/forge-cli/tests/refusals.rs:1105'] | push_enforce is defined three times in one file.
+## errors of the harness's own I/O | no-owner | on= none | os= ? | enf= ?
+  def: errors of the harness's own I/O
+  impl: 
+## exclusive lock on a test project install | no-owner | on= none | os= ? | enf= ?
+  def: exclusive lock on a test project install — at crates/forge-app/src/pack/install.rs:131
+  impl: forge-app/src/pack/install.rs:131[loc] forge-app/src/pack/mod.rs:129[loc] forge-core/src/release.rs:41[loc] forge-core/src/world/home.rs:222[loc]
+  F RACE defect forge-app/src/pack/install.rs:131 ['crates/forge-app/src/pack/mod.rs:129', 'crates/forge-core/src/world/home.rs:222', 'crates/forge-core/src/release.rs:41'] | test-projects/<hash>/ lives in the machine-wide cache root but its install is serialised only by an in-process Mutex; a second `forge pack t
+## files named reviews.json below a directory | ? | on= crates/forge-tests/tests/forge/s09_session/support.rs:133 | os= forge_tests::tests::forge::s09_session::support | enf= ?
+  def: files named reviews.json below a directory — at ft/tests/forge/s09_session/support.rs:133 walk
+  impl: ft:s09_session/support.rs:133[cop]
+  F DUP smell forge-tests/tests/forge/s09_session/support.rs:133 ['crates/forge-tests/src/files.rs:23'] | backdate_reviews's inner walk re-implements files_below's recursion.
+## forge internals named by the e2e check | no-owner | on= none | os= ? | enf= ?
+  def: forge internals named by the e2e check — at tests/e2e-cc/analyze.py:19
+  impl: forge-app/src/hook/decide/pre.rs:86[loc] forge-core/src/world/home.rs:245[loc] tests/e2e-cc/analyze.py:19[loc] tests/e2e-cc/prompts/internals.txt:1[loc]
+  F DOC smell tests/e2e-cc/analyze.py:19 ['crates/forge-app/src/hook/decide/pre.rs:86', 'tests/e2e-cc/prompts/internals.txt:1', 'crates/forge-core/src/world/home.rs:245'] | analyze.py says its INTERNALS pattern is 'forge_core::internals, plus the cache and state roots (crates/forge-home)': neither forge_core::in
+## gg out project with script and reader | ? | on= crates/forge-tests/tests/forge/s06_tools/support.rs:93 | os= forge_tests::tests::forge::s06_tools::support | enf= ?
+  def: gg out project with script and reader — at ft/tests/forge/s06_tools/support.rs:93 out_project
+  impl: ft:s06_tools/support.rs:93[cop]
+## gg project with unread out and diagnostics | ? | on= crates/forge-tests/tests/forge/s06_tools/reading.rs:244 | os= forge_tests::tests::forge::s06_tools::reading | enf= ?
+  def: gg project with unread out and diagnostics — at ft/tests/forge/s06_tools/reading.rs:244 unread_project
+  impl: ft:s06_tools/reading.rs:244[cop]
+## grep rule over .txt files with a grep entry | no-owner | on= none | os= ? | enf= ?
+  def: a grep rule item over txt files with a given grep entry
+  impl: forge-cli/tests/refusals.rs:975[cop] ft:s04_rules/rules/patterns.rs:20[loc]
+  F DUP drift forge-cli/tests/refusals.rs:975 ['crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:20'] | Verbatim copy of a behaviour-suite helper: the refusal tests moved out of the suite and took their helpers with them instead of the helper m
+## guard fixture denying shipit | no-owner | on= none | os= ? | enf= ?
+  def: the command guard denying shipit
+  impl: forge-tests/src/fixtures.rs:275[tes] forge-tests/src/fixtures.rs:286[cop]
+## guard of an in-memory project pack over the bundled command models | ? | on= crates/forge-guard/tests/guard.rs:120 | os= forge_guard::tests::guard | enf= ?
+  def: guard of an in-memory project pack over the bundled command models — at crates/forge-guard/tests/guard.rs:120 Acme::guard
+  impl: forge-guard/tests/guard.rs:120[cop]
+  F   forge-guard/tests/guard.rs:123 [] | crates/forge-guard/tests/guard.rs:123: Acme::guard patches placeholder tests {match: ['deploy prod']} into every policy lacking tests, the s
+  F DUP drift forge-guard/tests/guard.rs:120 ['crates/forge-cli/tests/refusals.rs:57', 'crates/forge-model/tests/conditions.rs:66'] | Three test files each build Inputs{FileTree::empty|bundled, FileTree::project_from_files(..), BundledChecks::..} and a hand-written Inventor
+## harness API the README documents | no-owner | on= none | os= ? | enf= ?
+  def: harness API the README documents
+  impl: 
+## harness helpers with no caller | no-owner | on= none | os= ? | enf= ?
+  def: harness helpers with no caller — at ft/src/terminal.rs:180
+  impl: forge-tests/src/pack.rs:38[loc] forge-tests/src/process.rs:203[loc] forge-tests/src/state.rs:127[loc] forge-tests/src/terminal.rs:174[loc] forge-tests/src/terminal.rs:180[loc] forge-tests/src/terminal.rs:187[loc] forge-tests/src/terminal.rs:200[loc]
+  F DEAD smell forge-tests/src/terminal.rs:180 ['crates/forge-tests/src/terminal.rs:174', 'crates/forge-tests/src/terminal.rs:187', 'crates/forge-tests/src/terminal.rs:200'] | No caller in src or tests: Terminal::answer, answer_each, interrupt (and send_line, used only by them), Running::interrupt, Project::assert_
+## harness timeouts | no-owner | on= none | os= ? | enf= ?
+  def: harness timeouts — at ft/src/serve.rs:68
+  impl: forge-tests/src/lsp.rs:103[loc] forge-tests/src/process.rs:100[loc] forge-tests/src/selector.rs:186[loc] forge-tests/src/serve.rs:68[loc] forge-tests/src/serve.rs:77[loc] forge-tests/src/terminal.rs:156[loc]
+  F LIT smell forge-tests/src/serve.rs:68 ['crates/forge-tests/src/lsp.rs:103', 'crates/forge-tests/src/selector.rs:186', 'crates/forge-tests/src/terminal.rs:156'] | Bare durations: 10 s stop, 120 s initialize, 3000 ms selector timeout, 40 ms key pause, 2 s drain; ask_socket reuses START_SECS (a start wai
+## helpers of one name for two concepts | no-owner | on= none | os= ? | enf= ?
+  def: one helper name used for two different concepts
+  impl: forge-tests/src/lib.rs:65[loc] ft:s06_tools/invocation.rs:125[loc] ft:s06_tools/provisioning.rs:352[loc] ft:s06_tools/resolution.rs:362[loc] ft:s06_tools/servers.rs:389[loc] forge-tools/src/config/mod.rs:270[loc]
+  F NAME smell forge-tests/tests/forge/s06_tools/invocation.rs:125 ['crates/forge-tests/tests/forge/s06_tools/servers.rs:389', 'crates/forge-tests/tests/forge/s06_tools/provisioning.rs:352', 'crates/forge-tests/tests/forge/s06_tools/resolution.rs:362'] | ruff_project means 'pack u replaces ruff, pack t turns codes on' in invocation.rs and 'applied ruff-lint project' in servers.rs. launched me
+  F NAME smell forge-tests/src/lib.rs:65 ['crates/forge-tools/src/config/mod.rs:270'] | 2 crates export different items named `merge`: forge_tests::merge (fn, crates/forge-tests/src/lib.rs:65: `base` with the members of `fields`
+## hook events | no-owner | on= none | os= ? | enf= ?
+  def: hook events — at ft/tests/forge/s11_outputs_cli.rs:609
+  impl: forge-app/src/hook/event.rs:29[loc] ft:s11_outputs_cli.rs:609[loc]
+  F LIT smell forge-tests/tests/forge/s11_outputs_cli.rs:609 ['crates/forge-app/src/hook/event.rs:29'] | The hook event list is a hand copy; a new event is not covered by 11.33.
+## host tool name of a file tool | no-owner | on= none | os= ? | enf= ?
+  def: host tool name of a file tool — at crates/forge-guard/tests/guard.rs:600
+  impl: forge-app/src/host/mod.rs:59[loc] forge-guard/tests/guard.rs:600[loc] forge-packs/src/model/items.rs:709[loc]
+  F NAME smell forge-guard/tests/guard.rs:600 ['crates/forge-app/src/host/mod.rs:59', 'crates/forge-packs/src/model/items.rs:709'] | The test names the file tool for ToolCall.tool with Debug formatting; the product names it with strum Display. They agree only while no vari
+## how long to wait for the type service | no-owner | on= none | os= ? | enf= ?
+  def: how long to wait for the type service — at ft/tests/forge/s09_session/post_tool.rs:284
+  impl: forge-tests/src/serve.rs:17[loc] ft:s09_session/post_tool.rs:284[loc] ft:s09_session/post_tool.rs:296[loc] ft:s09_session/post_tool.rs:326[loc] ft:s09_session/post_tool.rs:339[loc] ft:s09_session/start.rs:128[loc] ft:s09_session/start.rs:133[loc]
+  F LIT smell forge-tests/tests/forge/s09_session/post_tool.rs:284 ['crates/forge-tests/tests/forge/s09_session/post_tool.rs:296', 'crates/forge-tests/tests/forge/s09_session/post_tool.rs:326', 'crates/forge-tests/tests/forge/s09_session/post_tool.rs:339'] | Waits for the same service are 180, 120, 60 (harness START_SECS), 30, 3 and 2 s; the 2 s negative wait of s09_67 passes falsely for a servic
+## in-memory .forge/ of a load | ? | on= crates/forge-cli/tests/refusals.rs:28 | os= forge_cli::tests::refusals | enf= ?
+  def: in-memory .forge/ of a load — at crates/forge-cli/tests/refusals.rs:28
+  impl: forge-cli/tests/refusals.rs:28[cop]
+## injected capability text | no-owner | on= none | os= ? | enf= ?
+  def: the capability text the selection tests inject (bread)
+  impl: ft:s05_norms_capabilities_setups/selection.rs:24[loc] ft:s11_outputs_cli.rs:214[loc]
+## inventory of compiled pack code for an in-memory load | no-owner | on= none | os= ? | enf= ?
+  def: the inventory of compiled pack code (builtins, ast-grep check, code, data schema, grammars) an in-memory load uses
+  impl: forge-guard/tests/guard.rs:33[cop] forge-guard/tests/guard.rs:37[cop] forge-guard/tests/guard.rs:41[cop] forge-guard/tests/guard.rs:45[cop] forge-guard/tests/guard.rs:49[cop] forge-model/tests/conditions.rs:21[cop] forge-model/tests/conditions.rs:25[cop] forge-model/tests/conditions.rs:29[cop] forge-model/tests/conditions.rs:33[cop] forge-model/tests/conditions.rs:37[cop]
+  F DUP smell forge-guard/tests/guard.rs:45 ['crates/forge-model/tests/conditions.rs:33', 'crates/forge-sdk/src/registry.rs:301'] | inventory of compiled pack code for an in-memory load (data_schema): test stub of Inventory; conditions.rs has the same NoCode
+  F DUP smell forge-model/tests/conditions.rs:25 ['crates/forge-guard/tests/guard.rs:37', 'crates/forge-sdk/src/registry.rs:301'] | inventory of compiled pack code for an in-memory load (builtins): same stub as guard.rs NoCode
+## kept observations store | no-owner | on= none | os= ? | enf= ?
+  def: kept observations store — at ft/tests/forge/s03_conditions/roles.rs:246
+  impl: forge-core/src/world/home.rs:235[loc] ft:s03_conditions/roles.rs:246[loc] ft:s09_session.rs:8[loc]
+  F DOC smell forge-tests/tests/forge/s03_conditions/roles.rs:246 ['crates/forge-core/src/world/home.rs:235', 'crates/forge-tests/tests/forge/s09_session.rs:8'] | s03_65 reads and deletes the store file "memory" by name, while s09_session.rs lists the store's items as files (09.106) as not observable.
+## line diff through the binary | no-owner | on= none | os= ? | enf= ?
+  def: line diff through the binary — at crates/forge-core/tests/core.rs:2
+  impl: forge-core/tests/core.rs:2[loc] ft:s08_runs.rs:8[loc]
+  F DOC smell forge-core/tests/core.rs:2 ['crates/forge-tests/tests/forge/s08_runs.rs:8'] | core.rs says the behaviour suite checks each core through the binary once; s08_runs.rs declares 08.12 (how added lines are computed) not obs
+## marker rule replacing ids | no-owner | on= none | os= ? | enf= ?
+  def: marker rule replacing ids — at crates/forge-cli/tests/refusals.rs:234; crates/forge-cli/tests/refusals.rs:234 replacing
+  impl: forge-cli/tests/refusals.rs:234[cop] ft:s02_packs/items.rs:8[cop]
+  F DUP drift forge-cli/tests/refusals.rs:234 ['crates/forge-tests/tests/forge/s02_packs/items.rs:8'] | Verbatim copy of a behaviour-suite helper: the refusal tests moved out of the suite and took their helpers with them instead of the helper m
+## message of the gg grep rules | ? | on= crates/forge-tests/tests/forge/s08_runs.rs:25 | os= forge_tests::tests::forge::s08_runs | enf= ?
+  def: message of the gg grep rules — at ft/tests/forge/s08_runs.rs:25
+  impl: ft:s08_runs.rs:25[cop]
+  F DUP smell forge-tests/tests/forge/s08_runs.rs:25 ['crates/forge-tests/src/gg.rs:125', 'crates/forge-tests/src/gg.rs:135'] | SAYS repeats the description literal of gg::grep_rule/run_rule instead of a shared constant.
+## minimal Python project | multi-differ | on= none | os= ? | enf= Harness helper; CI pattern check in scri
+  def: a minimal Python project
+  impl: forge-tests/src/fixtures.rs:343[own] ft:s05_norms_capabilities_setups/setups.rs:705[cop] ft:s06_tools/audit.rs:13[cop] ft:s06_tools/config.rs:30[cop] ft:s06_tools/config.rs:8[cop] ft:s06_tools/invocation.rs:125[cop] ft:s09_session/entries.rs:113[cop] ft:s09_session/plan.rs:18[cop] ft:s09_session/pre_tool.rs:148[cop] ft:s09_session/start.rs:104[cop] ft:s09_session/start.rs:189[cop] ft:s09_session/start.rs:79[cop] ft:s10_apply/apply.rs:264[cop] ft:s10_apply/tools.rs:11[cop]
+  M fam/g10:M62 none || forge-tests harness (crates/forge-tests/src): fixtures::python_project(pyproject) without uv lock/apply
+  F DUP smell forge-tests/tests/forge/s09_session/entries.rs:116 ['crates/forge-tests/tests/forge/s09_session/plan.rs:20', 'crates/forge-tests/tests/forge/s09_session/pre_tool.rs:77', 'crates/forge-tests/tests/forge/s09_session/post_tool.rs:318'] | The pyproject of the 'shop' project is spelled by hand in 15 places; python_shop is the only harness helper and it also runs uv lock and app
+## minimal pyproject of the tests | no-owner | on= none | os= ? | enf= ?
+  def: a minimal pyproject text of a Python unit used by setup tests
+  impl: ft:s05_norms_capabilities_setups/setups.rs:427[tes] ft:s06_tools/config.rs:30[cop]
+  F DUP smell forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:708 ['crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:34', 'crates/forge-tests/src/fixtures.rs:343', 'crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:523'] | s05_67_e re-writes uv_project's [tool.uv] pyproject and python_shop's ty project inline; s05_87_b re-writes ruff_project's pyproject.
+## module dependency direction in forge-tests::(root) | no-owner | on= none | os= ? | enf= ?
+  def: module dependency direction in forge-tests::(root) — at ft/src/pack_test.rs:22
+  impl: forge-tests/src/pack_test.rs:22[loc] forge-tests/src/paths.rs:184[loc] forge-tests/src/process.rs:12[loc] forge-tests/src/project.rs:12[loc] forge-tests/src/run.rs:12[loc] forge-tests/src/run.rs:13[loc]
+  F DR2 smell forge-tests/src/pack_test.rs:22 ['crates/forge-tests/src/paths.rs:184', 'crates/forge-tests/src/process.rs:12', 'crates/forge-tests/src/run.rs:12'] | Sibling modules of forge-tests::(root) depend on each other in a cycle: {http, pack_test, paths, process, project, run, session, terminal}; 
+## no-increase TODO project with staged change and accept list | ? | on= crates/forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:250 | os= forge_tests::tests::forge::s07_decisions::personal_accept_settings | enf= ?
+  def: no-increase TODO project with staged change and accept list — at ft/tests/forge/s07_decisions/personal_accept_settings.rs:250 counted
+  impl: ft:s07_decisions/personal_accept_settings.rs:250[cop]
+## non-unix fallbacks | no-owner | on= none | os= ? | enf= ?
+  def: non-unix fallbacks — at ft/src/paths.rs:166
+  impl: forge-tests/src/paths.rs:166[loc] forge-tests/src/project.rs:499[loc] forge-tests/src/run.rs:179[loc]
+  F DEAD smell forge-tests/src/paths.rs:166 ['crates/forge-tests/src/project.rs:499', 'crates/forge-tests/src/run.rs:179'] | #[cfg(not(unix))] variants in a crate that uses std::os::unix unconditionally (release.rs, fixtures.rs, npm.rs, serve.rs): they can never co
+## on-demand capability item | no-owner | on= none | os= ? | enf= ?
+  def: on-demand capability item — at ft/tests/forge/s07_decisions/file_and_decisions.rs:372
+  impl: forge-tests/src/fixtures.rs:102[loc] ft:s07_decisions/file_and_decisions.rs:372[loc]
+  F DUP smell forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:372 ['crates/forge-tests/src/fixtures.rs:102'] | s07_18 re-types the capability JSON. fixtures::capability(description, text) gives the same item, and only the relevant line differs.
+## outcome of a pack test case | single | on= crates/forge-tests/src/pack_test.rs:93 | os= forge_tests::pack_test | enf= single owner: keep its helpers private (
+  def: outcome of a pack test case — at ft/src/pack_test.rs:93 outcome; ft/src/pack_test.rs:93 outcome (test)
+  impl: forge-tests/src/pack_test.rs:93[loc]
+  F   forge-tests/src/pack_test.rs:93 [] | crates/forge-tests/src/pack_test.rs:93 outcome()/ensure(): lines that `pack test --json` prints for a case with no listed trial are stored a
+  F ERR smell forge-tests/src/pack_test.rs:93 [] | outcome of a pack test case: an unreadable run.json becomes Null ("exit null")
+## owned norms file apply wrote | ? | on= crates/forge-tests/tests/forge/s10_apply.rs:39 | os= forge_tests::tests::forge::s10_apply | enf= ?
+  def: owned norms file apply wrote — at ft/tests/forge/s10_apply.rs:39 norms_file
+  impl: ft:s10_apply.rs:39[cop]
+## pack declaring the machine fact acme.mode with a rule needing it | ? | on= crates/forge-tests/tests/forge/s04_rules/rules/file_scope.rs:198 | os= forge_tests::tests::forge::s04_rules::rules::file_scope | enf= ?
+  def: pack declaring the machine fact acme.mode with a rule needing it — at ft/tests/forge/s04_rules/rules/file_scope.rs:198 machine_fact_pack
+  impl: ft:s04_rules/rules/file_scope.rs:198[cop]
+## path below the project root | no-owner | on= none | os= ? | enf= ?
+  def: a project-relative path made absolute below the project root
+  impl: forge-tests/src/project.rs:104[loc] forge-tests/src/session.rs:162[loc]
+## processes a command ran, from the debug log | no-owner | on= none | os= ? | enf= ?
+  def: processes a command ran, from the debug log — at ft/tests/forge/s06_tools/servers.rs:420
+  impl: ft:s06_tools/audit.rs:178[loc] ft:s06_tools/reading.rs:117[loc] ft:s06_tools/servers.rs:420[loc] ft:s06_tools/servers.rs:472[loc] ft:s06_tools/servers.rs:491[loc] ft:s08_runs/steps.rs:304[loc] ft:s08_runs/steps.rs:315[loc] ft:s08_runs/steps.rs:329[loc]
+  F DUP smell forge-tests/tests/forge/s06_tools/servers.rs:420 ['crates/forge-tests/tests/forge/s06_tools/servers.rs:472', 'crates/forge-tests/tests/forge/s06_tools/servers.rs:491', 'crates/forge-tests/tests/forge/s06_tools/audit.rs:178'] | Six tests build the FORGE_DEBUG log path, set the variable, and grep the raw JSON text for '"ran"' plus an argument fragment. The harness ha
+## program run with extra variables in a directory | no-owner | on= none | os= ? | enf= ?
+  def: program run with extra variables in a directory — at ft/src/release.rs:87 run_program
+  impl: forge-tests/src/release.rs:87[del]
+## project item files of a pack layout below .forge | ? | on= crates/forge-cli/tests/refusals.rs:45 | os= forge_cli::tests::refusals | enf= ?
+  def: project item files of a pack layout below .forge — at crates/forge-cli/tests/refusals.rs:45; crates/forge-cli/tests/refusals.rs:45 Load::items
+  impl: forge-cli/tests/refusals.rs:45[cop]
+  F DUP drift forge-cli/tests/refusals.rs:45 ['crates/forge-tests/src/pack.rs:148', 'crates/forge-tests/src/project.rs:254'] | Load::items re-derives Pack::write_items by position (skip the first file, strip the leading "/" of an empty id). It differs: Pack::files() 
+## project rule file .forge/rules/<rel>.yaml | ? | on= crates/forge-cli/tests/refusals.rs:52 | os= forge_cli::tests::refusals | enf= ?
+  def: project rule file .forge/rules/<rel>.yaml — at crates/forge-cli/tests/refusals.rs:52 Load::rule
+  impl: forge-cli/tests/refusals.rs:52[cop]
+## project running ty typecheck (served) over files | ? | on= crates/forge-tests/tests/forge/s06_tools/servers.rs:300 | os= forge_tests::tests::forge::s06_tools::servers | enf= ?
+  def: project running ty typecheck (served) over files — at ft/tests/forge/s06_tools/servers.rs:300 served_project
+  impl: ft:s06_tools/servers.rs:300[cop]
+  F DUP smell forge-tests/tests/forge/s06_tools/servers.rs:300 ['crates/forge-tests/tests/forge/s06_tools/provisioning.rs:22', 'crates/forge-tests/tests/forge/s08_runs/steps.rs:679', 'crates/forge-tests/src/uv.rs:88'] | served_project, ty_project, s08_45 inline and uv::six_project each build the same shape: pack t with ty_rule plus a minimal pyproject. The m
+## project shared settings JSON | no-owner | on= none | os= ? | enf= ?
+  def: project shared settings JSON — at ft/tests/forge/s10_apply.rs:57 settings
+  impl: ft:s10_apply.rs:57[del]
+## project with gg tool and given rule | ? | on= crates/forge-tests/tests/forge/s06_tools/versions.rs:8 | os= forge_tests::tests::forge::s06_tools::versions | enf= ?
+  def: project with gg tool and given rule — at ft/tests/forge/s06_tools/versions.rs:8 with
+  impl: ft:s06_tools/versions.rs:8[cop]
+## project with ty unresolved-reference rule | ? | on= crates/forge-tests/tests/forge/s06_tools/config.rs:17 | os= forge_tests::tests::forge::s06_tools::config | enf= ?
+  def: project with ty unresolved-reference rule — at ft/tests/forge/s06_tools/config.rs:17 ty_rule_project
+  impl: ft:s06_tools/config.rs:17[cop]
+  F DUP smell forge-tests/tests/forge/s06_tools/config.rs:17 ['crates/forge-tests/tests/forge/s06_tools/config.rs:138', 'crates/forge-tests/tests/forge/s06_tools/config.rs:181', 'crates/forge-tests/tests/forge/s06_tools/config.rs:296'] | The same ty rule JSON is typed 4 times in config.rs, once inside ty_rule_project and 3 times inline.
+## public path of an item of forge-tests | no-owner | on= none | os= ? | enf= ?
+  def: public path of an item of forge-tests — at ft/src/lib.rs:53
+  impl: forge-tests/src/http.rs:69[loc] forge-tests/src/lib.rs:53[loc] forge-tests/src/pack.rs:22[loc] forge-tests/src/process.rs:115[loc] forge-tests/src/process.rs:19[loc] forge-tests/src/project.rs:40[loc] forge-tests/src/run.rs:187[loc] forge-tests/src/run.rs:24[loc] forge-tests/src/selector.rs:101[loc] forge-tests/src/serve.rs:20[loc] forge-tests/src/session.rs:25[loc] forge-tests/src/session.rs:37[loc] forge-tests/src/session.rs:437[loc] forge-tests/src/session.rs:479[loc] forge-tests/src/session.rs:48[loc] forge-tests/src/terminal.rs:231[loc] forge-tests/src/terminal.rs:28[loc] forge-tests/src/
+  F VIS smell forge-tests/src/lib.rs:53 ['crates/forge-tests/src/http.rs:69', 'crates/forge-tests/src/pack.rs:22', 'crates/forge-tests/src/process.rs:115'] | 17 item(s) of forge_tests are public at two paths, the crate-root `pub use` and their `pub mod`: forge_tests::HttpServer = forge_tests::http
+## public surface of forge-tests | no-owner | on= none | os= ? | enf= ?
+  def: which harness items are pub, and those used only inside the harness
+  impl: forge-tests/src/files.rs:12[loc] forge-tests/src/gg.rs:17[loc] forge-tests/src/http.rs:179[loc] forge-tests/src/http.rs:207[loc] forge-tests/src/lib.rs:32[loc] forge-tests/src/lib.rs:33[loc] forge-tests/src/lib.rs:46[loc] forge-tests/src/lib.rs:55[loc] forge-tests/src/lib.rs:57[loc] forge-tests/src/lib.rs:59[loc] forge-tests/src/npm.rs:86[loc] forge-tests/src/pack_test.rs:143[loc] forge-tests/src/paths.rs:107[loc] forge-tests/src/paths.rs:112[loc] forge-tests/src/paths.rs:221[loc] forge-tests/src/paths.rs:234[loc] forge-tests/src/paths.rs:251[loc] forge-tests/src/paths.rs:31[loc] forge-tests/s
+  F VIS smell forge-tests/src/serve.rs:17 ['crates/forge-tests/src/selector.rs:22', 'crates/forge-tests/src/selector.rs:26', 'crates/forge-tests/src/paths.rs:59'] | Six harness consts are pub but used only in their own file.
+  F VIS smell forge-tests/src/files.rs:12 [] | 1 pub item(s) of forge_tests named by no other crate: files::sha256_hex. They should be pub(crate) or private (or removed if the crate does 
+  F VIS smell forge-tests/src/gg.rs:17 [] | 1 pub item(s) of forge_tests named by no other crate: gg::git_exe. They should be pub(crate) or private (or removed if the crate does not us
+  F VIS smell forge-tests/src/http.rs:179 ['crates/forge-tests/src/http.rs:207'] | 2 pub item(s) of forge_tests named by no other crate: http::package_mirrors, http::upstream. They should be pub(crate) or private (or remove
+  F VIS smell forge-tests/src/lib.rs:32 ['crates/forge-tests/src/lib.rs:33', 'crates/forge-tests/src/lib.rs:46', 'crates/forge-tests/src/lib.rs:55'] | 6 pub item(s) of forge_tests named by no other crate: lsp, npm, state, Running (re-export), Forge (re-export), Served (re-export). They shou
+  F VIS smell forge-tests/src/npm.rs:86 [] | 1 pub item(s) of forge_tests named by no other crate: npm::pinned_bun. They should be pub(crate) or private (or removed if the crate does no
+  F VIS smell forge-tests/src/pack_test.rs:143 [] | 1 pub item(s) of forge_tests named by no other crate: pack_test::lock_if_idle. They should be pub(crate) or private (or removed if the crate
+  F VIS smell forge-tests/src/paths.rs:31 ['crates/forge-tests/src/paths.rs:107', 'crates/forge-tests/src/paths.rs:112', 'crates/forge-tests/src/paths.rs:221'] | 9 pub item(s) of forge_tests named by no other crate: paths::target_dir, paths::BUILD_PROFILE, paths::forge_bin_path, paths::forge_bin, path
+  F VIS smell forge-tests/src/process.rs:15 ['crates/forge-tests/src/process.rs:64'] | 2 pub item(s) of forge_tests named by no other crate: process::FINISH_SECS, process::poll. They should be pub(crate) or private (or removed 
+  F VIS smell forge-tests/src/run.rs:419 [] | 1 pub item(s) of forge_tests named by no other crate: run::parse_json_lines. They should be pub(crate) or private (or removed if the crate d
+  F VIS smell forge-tests/src/selector.rs:22 ['crates/forge-tests/src/selector.rs:26', 'crates/forge-tests/src/selector.rs:46'] | 3 pub item(s) of forge_tests named by no other crate: selector::SHIPPED_CONFIG, selector::DUMMY_KEY, selector::shipped_config_path. They sho
+  F VIS smell forge-tests/src/state.rs:16 [] | 1 pub item(s) of forge_tests named by no other crate: state::repo_id. They should be pub(crate) or private (or removed if the crate does not
+  F VIS smell forge-tests/src/terminal.rs:18 [] | 1 pub item(s) of forge_tests named by no other crate: terminal::EXPECT_SECS. They should be pub(crate) or private (or removed if the crate d
+  F VIS smell forge-tests/src/uv.rs:28 [] | 1 pub item(s) of forge_tests named by no other crate: uv::pinned_uv. They should be pub(crate) or private (or removed if the crate does not 
+  F VIS smell forge-tests/src/yaml.rs:36 ['crates/forge-tests/src/yaml.rs:51'] | 2 pub item(s) of forge_tests named by no other crate: yaml::dedent, yaml::to_yaml. They should be pub(crate) or private (or removed if the c
+## python project audited by a ruff rule | ? | on= crates/forge-tests/tests/forge/s06_tools/audit.rs:13 | os= forge_tests::tests::forge::s06_tools::audit | enf= ?
+  def: python project audited by a ruff rule — at ft/tests/forge/s06_tools/audit.rs:13 audited
+  impl: ft:s06_tools/audit.rs:13[cop]
+## reason of the deploy deny guard | no-owner | on= none | os= ? | enf= ?
+  def: the reason the deploy deny guard gives
+  impl: forge-guard/tests/guard.rs:26[cop] ft:s04_rules/policies/guards.rs:9[tes]
+## record key path joined by dots | ? | on= crates/forge-tests/tests/forge/s10_apply.rs:63 | os= forge_tests::tests::forge::s10_apply | enf= ?
+  def: record key path joined by dots — at ft/tests/forge/s10_apply.rs:63; ft/tests/forge/s10_apply.rs:63 key_path
+  impl: ft:s10_apply.rs:63[cop]
+  F DUP drift forge-tests/tests/forge/s10_apply.rs:63 ['crates/forge-apply/src/record.rs:318', 'crates/forge-apply/src/place.rs:135', 'crates/forge-tests/src/record.rs:14'] | key_path re-parses the record's TOML array text by splitting on "," and trimming quotes, where the product joins the segments it holds.
+## refusal-test helper copied out of the suite | multi-differ | on= ? | os= ? | enf= Move into fixtures or move refusals.rs i
+  def: refusal-test helper copied out of the suite — at crates/forge-cli/tests/refusals.rs:224 copy nonroot_rule; ft/tests/forge/s02_packs/items.rs:223 owner nonroot_r
+  impl: forge-cli/tests/refusals.rs:224[cop] forge-cli/tests/refusals.rs:234[cop] forge-cli/tests/refusals.rs:599[cop] forge-cli/tests/refusals.rs:911[cop] forge-cli/tests/refusals.rs:985[cop] ft:s02_packs/items.rs:223[own] ft:s02_packs/items.rs:8[own] ft:s03_conditions/roles.rs:25[own] ft:s04_rules/rules/fix_tests.rs:20[own] ft:s04_rules/rules/patterns.rs:9[own]
+  M fam/g10:M72 crates/forge-tests/tests/forge (suite helpers) || forge-tests harness (crates/forge-tests/src): fixtures module, used by both (or the refusal cases move into the suite)
+## report section keys | no-owner | on= none | os= ? | enf= One const
+  def: the keys of report sections, in order
+  impl: ft:s11_outputs_cli.rs:314[cop] ft:s11_outputs_cli.rs:339[cop] ft:s11_outputs_cli.rs:368[cop]
+  M fam/g10:M103 crates/forge-app/src/status (section table) || product; test pins spec 11 list once
+  F LIT smell forge-tests/tests/forge/s11_outputs_cli.rs:314 ['crates/forge-tests/tests/forge/s11_outputs_cli.rs:343', 'crates/forge-tests/tests/forge/s11_outputs_cli.rs:374'] | Section keys and their text headings are listed three times in the file (SECTIONS, s11_18 headings, s11_19 order).
+## result of a run the test relies on | no-owner | on= none | os= ? | enf= ?
+  def: result of a run the test relies on — at ft/tests/forge/s06_tools/config.rs:102
+  impl: ft:s06_tools/config.rs:102[loc] ft:s06_tools/invocation.rs:90[loc]
+  F ERR smell forge-tests/tests/forge/s06_tools/config.rs:102 ['crates/forge-tests/tests/forge/s06_tools/invocation.rs:90'] | s06_60 discards the check's result, and s06_48 asserts only that a note is absent. A run that fails to run at all (exit 2) makes both tests 
+## role document over a default description | no-owner | on= none | os= ? | enf= ?
+  def: role document over a default description — at crates/forge-cli/tests/refusals.rs:599; crates/forge-cli/tests/refusals.rs:599 role
+  impl: forge-cli/tests/refusals.rs:599[cop] ft:s03_conditions/roles.rs:25[cop]
+  F DUP drift forge-cli/tests/refusals.rs:599 ['crates/forge-tests/tests/forge/s03_conditions/roles.rs:25'] | Verbatim copy of a behaviour-suite helper: the refusal tests moved out of the suite and took their helpers with them instead of the helper m
+  F DOC smell forge-tests/tests/forge/s03_conditions/roles.rs:24 ['crates/forge-cli/tests/refusals.rs:598'] | The doc says "A role `name`" but the function takes no name (both copies).
+## rule calling the bundled docker-nonroot check | no-owner | on= none | os= ? | enf= ?
+  def: rule calling the bundled docker-nonroot check — at crates/forge-cli/tests/refusals.rs:224; crates/forge-cli/tests/refusals.rs:224 nonroot_rule
+  impl: forge-cli/tests/refusals.rs:224[cop] ft:s02_packs/items.rs:223[cop]
+  F DUP drift forge-cli/tests/refusals.rs:224 ['crates/forge-tests/tests/forge/s02_packs/items.rs:223'] | Verbatim copy of a behaviour-suite helper: the refusal tests moved out of the suite and took their helpers with them instead of the helper m
+## rule document edits in refusal tests | no-owner | on= none | os= ? | enf= One definition at file level
+  def: rule document edits in refusal tests — at crates/forge-cli/tests/refusals.rs:712 copy drop_field; crates/forge-cli/tests/refusals.rs:914 copy drop_field
+  impl: forge-cli/tests/refusals.rs:1105[cop] forge-cli/tests/refusals.rs:712[cop] forge-cli/tests/refusals.rs:804[cop] forge-cli/tests/refusals.rs:914[cop] forge-cli/tests/refusals.rs:968[cop] forge-cli/tests/refusals.rs:996[cop]
+  M fam/g10:M73 none || one fn each in the refusal module (or serde_json helpers in harness)
+## rule document without a field | no-owner | on= none | os= ? | enf= ?
+  def: rule document without a field — at crates/forge-cli/tests/refusals.rs:712; crates/forge-cli/tests/refusals.rs:712 drop_field
+  impl: forge-cli/tests/refusals.rs:712[cop] forge-cli/tests/refusals.rs:914[cop] forge-cli/tests/refusals.rs:968[cop]
+  F DUP smell forge-cli/tests/refusals.rs:712 ['crates/forge-cli/tests/refusals.rs:914', 'crates/forge-cli/tests/refusals.rs:968'] | drop_field is defined three times in one file, once per module.
+## rule item with one files enforcement and a match case | no-owner | on= none | os= ? | enf= ?
+  def: a test rule item with one files enforcement and a fixture match case
+  impl: forge-cli/tests/refusals.rs:795[cop] ft:s04_rules/rules/files_run.rs:9[loc]
+  F DUP drift forge-cli/tests/refusals.rs:795 ['crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:9'] | Verbatim copy of a behaviour-suite helper: the refusal tests moved out of the suite and took their helpers with them instead of the helper m
+## rule running one shell command as its whole action | ? | on= crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:18 | os= forge_tests::tests::forge::s04_rules::rules::files_run | enf= ?
+  def: rule running one shell command as its whole action — at ft/tests/forge/s04_rules/rules/files_run.rs:18; ft/tests/forge/s04_rules/rules/files_run.rs:18 shell_rul
+  impl: ft:s04_rules/rules/files_run.rs:18[cop]
+  F DUP smell forge-tests/tests/forge/s04_rules/rules/files_run.rs:18 ['crates/forge-tests/src/gg.rs:147', 'crates/forge-tests/tests/forge/s04_rules/rules.rs:27'] | files_run::shell_rule has the name and concept of gg::shell_rule with another contract (unscoped, lint only, case src/a.txt); two builders a
+## rule switching on ruff codes in python files | ? | on= crates/forge-tests/tests/forge/s06_tools/support.rs:17 | os= forge_tests::tests::forge::s06_tools::support | enf= ?
+  def: a rule switching ruff codes on Python files
+  impl: forge-cli/tests/refusals.rs:1183[cop] ft:s06_tools/support.rs:17[own]
+  F DUP drift forge-cli/tests/refusals.rs:1183 ['crates/forge-tests/tests/forge/s06_tools/support.rs:17'] | Verbatim copy of a behaviour-suite helper: the refusal tests moved out of the suite and took their helpers with them instead of the helper m
+## sample projects | no-owner | on= none | os= ? | enf= ?
+  def: sample projects — at fixtures/samples/fastapi-app/pyproject.toml:1
+  impl: fixtures/samples/astro-app/package.json:1[loc] fixtures/samples/docker-app/pyproject.toml:1[loc] fixtures/samples/eslint-app/package.json:1[loc] fixtures/samples/fastapi-app/pyproject.toml:1[loc] fixtures/samples/nextjs-prisma-app/package.json:1[loc] fixtures/samples/pnpm-workspace-app/package.json:1[loc]
+  F DEAD smell fixtures/samples/fastapi-app/pyproject.toml:1 ['fixtures/samples/astro-app/package.json:1', 'fixtures/samples/docker-app/pyproject.toml:1', 'fixtures/samples/eslint-app/package.json:1'] | All 51 files of fixtures/samples (six sample projects) are referenced from nowhere outside fixtures/: git grep of 'fixtures/samples', 'sampl
+## sandbox policy | no-owner | on= none | os= ? | enf= ?
+  def: the sandbox policy item of a test and its text
+  impl: ft:s04_rules/policies/behaviours.rs:23[loc] ft:s10_apply.rs:70[loc]
+## shape of a unit-set norms file name | ? | on= crates/forge-tests/tests/forge/s05_norms_capabilities_setups/norms.rs:11 | os= forge_tests::tests::forge::s05_norms_capabilities_setups::norms | enf= ?
+  def: shape of a unit-set norms file name — at ft/tests/forge/s05_norms_capabilities_setups/norms.rs:11 is_unit_set_file
+  impl: ft:s05_norms_capabilities_setups/norms.rs:11[cop]
+## shell fix replacing MARK by done | no-owner | on= none | os= ? | enf= ?
+  def: shell fix replacing MARK by done — at crates/forge-cli/tests/refusals.rs:911; ft/tests/forge/s04_rules/rules/fix_tests.rs:20
+  impl: forge-cli/tests/refusals.rs:911[cop] ft:s04_rules/rules/fix_tests.rs:20[tes]
+  F DUP drift forge-cli/tests/refusals.rs:911 ['crates/forge-tests/tests/forge/s04_rules/rules/fix_tests.rs:20'] | Verbatim copy of a behaviour-suite helper: the refusal tests moved out of the suite and took their helpers with them instead of the helper m
+## socket path limit | no-owner | on= none | os= ? | enf= ?
+  def: socket path limit — at ft/tests/forge/s06_tools/servers.rs:123
+  impl: forge-services/src/socket.rs:22[loc] ft:s06_tools/servers.rs:123[loc]
+  F LIT smell forge-tests/tests/forge/s06_tools/servers.rs:123 ['crates/forge-services/src/socket.rs:22'] | s06_124_a re-types the 103-byte socket path limit that forge-services names SUN_PATH_MAX.
+## sorted messages of a rule's findings | no-owner | on= none | os= ? | enf= ?
+  def: the sorted messages of one rule's findings in a report
+  impl: ft:s04_rules/rules/patterns.rs:30[cop] ft:s07_decisions/personal_accept_settings.rs:201[del]
+  F DUP smell forge-tests/tests/forge/s04_rules/rules/patterns.rs:30 ['crates/forge-tests/src/run.rs:394', 'crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:87', 'crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:125'] | Run::finding_paths sorts but Run::finding_messages does not; patterns.rs adds a local sorter and files_run/tool_keys sort inline three more 
+## spec item a test pins | no-owner | on= none | os= ? | enf= ?
+  def: spec item a test pins — at ft/tests/forge/s06_tools/resolution.rs:463
+  impl: ft:s06_tools/provisioning.rs:417[loc] ft:s06_tools/resolution.rs:463[loc] ft:s06_tools/resolution.rs:484[loc]
+  F NAME smell forge-tests/tests/forge/s06_tools/resolution.rs:463 ['crates/forge-tests/tests/forge/s06_tools/resolution.rs:484', 'crates/forge-tests/tests/forge/s06_tools/provisioning.rs:417'] | s06_151_d and s06_151_e are named after 06.151 (a provided value is another tool's output), but they pin environment detection (spec 03: 'no
+## spec items left untested | no-owner | on= none | os= ? | enf= ?
+  def: spec items with no test of their own, claimed or found
+  impl: ft:s05_norms_capabilities_setups/setups.rs:9[loc] ft:s06_tools.rs:21[loc] ft:s06_tools.rs:22[loc] ft:s06_tools/servers.rs:217[loc] ft:s06_tools/servers.rs:233[loc] ft:s06_tools/servers.rs:261[loc] ft:s06_tools/servers.rs:37[loc] ft:s06_tools/servers.rs:467[loc] ft:s06_tools/servers.rs:579[loc] ft:s06_tools/servers.rs:606[loc] ft:s06_tools/servers.rs:629[loc] ft:s08_runs.rs:13[loc] ft:s10_apply.rs:6[loc] ft:s10_apply/drift.rs:60[loc] ft:s10_apply/tour.rs:38[loc]
+  F DOC drift forge-tests/tests/forge/s06_tools.rs:21 ['crates/forge-tests/tests/forge/s06_tools/servers.rs:37', 'crates/forge-tests/tests/forge/s06_tools/servers.rs:217', 'crates/forge-tests/tests/forge/s06_tools/servers.rs:233'] | Chapter 06's module doc lists 06.123, 06.126, 06.133 and 06.137 as needing LSP/MCP clients and untested, yet servers.rs tests each of them.
+  F DOC drift forge-tests/tests/forge/s10_apply.rs:6 ['crates/forge-tests/tests/forge/s10_apply/drift.rs:60', 'crates/forge-tests/tests/forge/s10_apply/tour.rs:38'] | The chapter module says nothing is unobservable, yet 10.73 and 10.74 have no s10_73/s10_74 test (10.73's texts sit in s10_48, 10.74 only as 
+  F DOC smell forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:9 [] | 05.88: the module header says 05.88 is not tested while s05_87_b pins it (an include on a config ruff's dialect cannot edit is said once wit
+  F DOC smell forge-tests/tests/forge/s06_tools.rs:22 ['crates/forge-tests/tests/forge/s06_tools/servers.rs:37', 'crates/forge-tests/tests/forge/s06_tools/servers.rs:217'] | the chapter header lists 06.133 and 06.137 as needing servers driven over time (no test) while s06_133_a, s06_133_b and s06_137_a pin them; 
+  F DOC smell forge-tests/tests/forge/s08_runs.rs:13 [] | the header defers 08.26 to the session chapter's tests, but no chapter 09 test pins a scratch run's lint codes (s09_60 uses a grep rule)
+## strings of a JSON array | ? | on= crates/forge-tests/tests/forge/s04_rules/policies.rs:68 | os= forge_tests::tests::forge::s04_rules::policies | enf= ?
+  def: strings of a JSON array — at ft/tests/forge/s04_rules/policies.rs:68; ft/tests/forge/s04_rules/policies.rs:68 strings
+  impl: ft:s04_rules/policies.rs:68[cop]
+  F DUP smell forge-tests/tests/forge/s04_rules/policies.rs:68 ['crates/forge-tests/src/fixtures.rs:402'] | strings() copies the body of fixtures::strings_at (filter_map as_str, unwrap_or_default); only the dotted-path walk differs.
+## terminal screen contents | ? | on= crates/forge-tests/src/terminal.rs:120 | os= forge_tests::terminal | enf= ?
+  def: terminal screen contents — at ft/src/terminal.rs:120 Terminal::screen
+  impl: forge-tests/src/terminal.rs:120[cop]
+  F LIT smell forge-tests/src/terminal.rs:120 ['crates/forge-tests/src/terminal.rs:49'] | terminal screen contents: rows/cols restated as MIN+49 / MIN+199: must match start()'s 50x200 by hand
+## test dir cache | single | on= crates/forge-tests/src/paths.rs:32 | os= forge_tests::paths | enf= one test per spec item: the test named a
+  def: test dir cache — at : crates/forge-tests/src/paths.rs:32 DIR; : crates/forge-tests/src/paths.rs:94 DIR
+  impl: forge-tests/src/paths.rs:32[tes] forge-tests/src/paths.rs:94[tes]
+  F DUP smell forge-tests/src/paths.rs:35 [] | A relative CARGO_TARGET_DIR is joined to the workspace root; cargo resolves it from the working directory.
+## test groups and timeouts | ? | on= .config/nextest.toml:0 | os= .config/nextest.toml | enf= ?
+  def: test groups and timeouts — at .config/nextest.toml:
+  impl: .config/nextest.toml:0[cop]
+## test harness failure | no-owner | on= none | os= ? | enf= ?
+  def: test harness failure — at ft/src/paths.rs:70
+  impl: forge-tests/Cargo.toml:11[loc] forge-tests/src/pack_test.rs:93[loc] forge-tests/src/paths.rs:70[loc]
+  F DR16 smell forge-tests/src/paths.rs:70 ['crates/forge-tests/src/pack_test.rs:93', 'crates/forge-tests/Cargo.toml:11'] | forge-tests has a [lib] target with no thiserror dependency, and its pub functions fail with String.
+## test of spec 02.14 | no-owner | on= none | os= forge_cli::tests::refusals (the test named after the item) | enf= ?
+  def: the test(s) holding spec item 02.14: A pack whose `when` names packs (`packs` atom) is evaluated after them; a cycle among packs' `when`s, or a pack naming itse
+  impl: forge-cli/tests/refusals.rs:203[tes] ft:s02_packs/activation.rs:159[tes]
+  F NAME defect forge-cli/tests/refusals.rs:203 ['crates/forge-tests/tests/forge/s02_packs/activation.rs:178', 'crates/forge-tests/tests/forge/s02_packs/activation.rs:174', 'spec/02-packs.md:51'] | The test pins 02.14 (a pack naming itself or a pack of its own subtree in `packs`) but is named s02_16; 02.16 is "forge status shows why eac
+## test of spec 02.50 | single | on= crates/forge-packs/tests/schemas.rs:25 | os= forge_packs::tests::schemas | enf= single owner: keep its helpers private (
+  def: the test(s) holding spec item 02.50: Each file kind has a JSON Schema in the repository's `schemas/<kind>.schema.json`, generated from the type the loader reads
+  impl: forge-packs/tests/schemas.rs:1[tes] forge-packs/tests/schemas.rs:25[loc]
+  F   forge-packs/tests/schemas.rs:37 [] | crates/forge-packs/tests/schemas.rs:37-43: the test deletes and rewrites the committed `schemas/` directory of the checkout when it differs 
+## test of spec 03.66 | no-owner | on= none | os= ? | enf= ?
+  def: the test(s) holding spec item 03.66: A unit's environment of an ecosystem is found once per run by the first `environments` entry for that
+  impl: ft:s03_conditions/environments.rs:50[loc] ft:s03_conditions/environments.rs:67[loc] ft:s03_conditions/managers.rs:169[loc] ft:s03_conditions/managers.rs:184[loc] ft:s03_conditions/managers.rs:195[loc] ft:s03_conditions/managers.rs:20[loc] ft:s03_conditions/managers.rs:204[loc]
+## test of spec 03.67 | no-owner | on= none | os= ? | enf= ?
+  def: the test(s) holding spec item 03.67: A `var` way finds the directory its variable names, in the environment Forge read at startup; a relative
+  impl: ft:s03_conditions/environments.rs:86[loc] ft:s03_conditions/managers.rs:91[loc]
+## test of spec 03.68 | no-owner | on= none | os= ? | enf= ?
+  def: the test(s) holding spec item 03.68: An `ask` answer is kept across runs in `<state>/facts/` with the identities of its `inputs` (the `files`
+  impl: ft:s03_conditions/environments.rs:100[loc] ft:s03_conditions/managers.rs:122[loc] ft:s03_conditions/managers.rs:52[loc]
+## test of spec 04.100 | no-owner | on= none | os= ? | enf= ?
+  def: the test(s) holding spec item 04.100: Command positions follow the command models' `wrapper`, `run`, `exec` and `bins` (chapter 06, Formats): `sudo -u
+  impl: forge-guard/tests/guard.rs:259[loc] ft:s04_rules/policies/guards.rs:49[loc]
+## test of spec 04.101 | no-owner | on= none | os= ? | enf= ?
+  def: the test(s) holding spec item 04.101: `cd` and `pushd` move the directory of later commands, a model's `chdir` option the wrapped command's; a
+  impl: forge-guard/tests/guard.rs:287[loc] ft:s04_rules/policies/guards.rs:67[loc]
+## test of spec 04.102 | no-owner | on= none | os= ? | enf= ?
+  def: the test(s) holding spec item 04.102: The guard reads each simple command through its command model: its options, subcommand and `does`; a
+  impl: forge-guard/tests/guard.rs:296[loc] ft:s04_rules/policies/guards.rs:74[loc]
+## test of spec 04.103 | no-owner | on= none | os= ? | enf= ?
+  def: the test(s) holding spec item 04.103: The longest `sub` that matches selects a subcommand; a `versioned` command also matches its name
+  impl: forge-guard/tests/guard.rs:311[loc] ft:s04_rules/policies/guards.rs:88[loc]
+## test of spec 04.104 | no-owner | on= none | os= ? | enf= ?
+  def: the test(s) holding spec item 04.104: An option of a class that takes a word (`value`, `dir`, `requirements`, `with`, `interpreter`,
+  impl: forge-guard/tests/guard.rs:338[loc] ft:s04_rules/policies/guards.rs:98[loc]
+## test of spec 04.105 | no-owner | on= none | os= ? | enf= ?
+  def: the test(s) holding spec item 04.105: A subcommand or command whose `does` is `run` makes the word after its options a command position; one
+  impl: forge-guard/tests/guard.rs:359[loc] ft:s04_rules/policies/guards.rs:115[loc]
+## test of spec 04.106 | no-owner | on= none | os= ? | enf= ?
+  def: the test(s) holding spec item 04.106: A command with `shell` parses the value of its `script` option as a nested command line; one that
+  impl: forge-guard/tests/guard.rs:382[loc] forge-guard/tests/guard.rs:391[loc] ft:s04_rules/policies/guards.rs:122[loc]
+## test of spec 04.107 | no-owner | on= none | os= ? | enf= ?
+  def: the test(s) holding spec item 04.107: A command with `stdin` reads its program from stdin when it is given none, as its `stdin` options say; a
+  impl: forge-guard/tests/guard.rs:406[loc] ft:s04_rules/policies/guards.rs:129[loc]
+## test of spec 04.108 | no-owner | on= none | os= ? | enf= ?
+  def: the test(s) holding spec item 04.108: A line with a syntax error is split by a plain tokenizer and judged the same way; no input makes the
+  impl: forge-guard/tests/guard.rs:432[loc] forge-guard/tests/guard.rs:617[loc] forge-guard/tests/guard.rs:623[loc] ft:s04_rules/policies/guards.rs:146[loc]
+## test of spec 04.109 | no-owner | on= none | os= ? | enf= ?
+  def: the test(s) holding spec item 04.109: A guard entry has `command` (one matcher or a list, any matching), `decider`, or both; with both, the
+  impl: forge-guard/tests/guard.rs:443[loc] ft:s04_rules/policies/guards.rs:153[loc]
+## test of spec 04.110 | no-owner | on= none | os= ? | enf= ?
+  def: the test(s) holding spec item 04.110: A matcher holds when every field it gives holds at one command position (Formats); names and values are
+  impl: forge-guard/tests/guard.rs:465[loc] forge-guard/tests/guard.rs:485[loc] ft:s04_rules/policies/guards.rs:183[loc]
+## test of spec 04.112 | no-owner | on= none | os= ? | enf= ?
+  def: the test(s) holding spec item 04.112: `ephemeral-exec` finds a launcher that would fetch what it runs: one that `always` fetches, one given a
+  impl: forge-guard/tests/guard.rs:506[loc] ft:s04_rules/policies/guards.rs:193[loc]
+## test of spec 04.113 | no-owner | on= none | os= ? | enf= ?
+  def: the test(s) holding spec item 04.113: `package-add` finds an install naming a package (`does: install | add | sync | tool-install`); local
+  impl: forge-guard/tests/guard.rs:521[loc] ft:s04_rules/policies/guards.rs:200[loc] ft:s04_rules/policies/guards.rs:210[loc]
+## test of spec 04.114 | no-owner | on= none | os= ? | enf= ?
+  def: the test(s) holding spec item 04.114: `package-manager` (needs `fact`) finds packages put into the project around the way the fact names
+  impl: forge-guard/tests/guard.rs:530[loc] ft:s04_rules/policies/guards.rs:227[loc]
+## test of spec 04.96 | no-owner | on= none | os= forge_guard::tests::guard (the test named after the item) | enf= ?
+  def: the test(s) holding spec item 04.96: A hook permission matches a call as Claude Code reads the rule: `Read(…)` covers Read and NotebookRead,
+  impl: forge-guard/tests/guard.rs:581[tes] ft:s04_rules/policies/permissions.rs:77[tes]
+## test of spec 04.98 | no-owner | on= none | os= ? | enf= ?
+  def: the test(s) holding spec item 04.98: The guard parses the command line into simple commands and matches those, never the raw text; a quoted
+  impl: forge-guard/tests/guard.rs:221[loc] forge-guard/tests/guard.rs:630[loc] ft:s04_rules/policies/guards.rs:35[loc]
+## test of spec 04.99 | no-owner | on= none | os= forge_guard::tests::guard (the test named after the item) | enf= ?
+  def: the test(s) holding spec item 04.99: The guard follows what runs: lists, pipelines, subshells, `$(…)`, backticks, `<(…)`, the bodies of `if`,
+  impl: forge-guard/tests/guard.rs:251[tes] ft:s04_rules/policies/guards.rs:42[tes]
+  F DUP drift forge-guard/tests/guard.rs:251 ['crates/forge-tests/tests/forge/s04_rules/policies/guards.rs:42', 'crates/forge-tests/tests/forge/s04_rules/policies/permissions.rs:77'] | Tests s04_96..s04_115 exist under the same function names in two test binaries (forge-guard's library tests and the behaviour suite): a next
+## test of spec 06.145 | no-owner | on= none | os= ? | enf= ?
+  def: the test(s) holding spec item 06.145: A tool whose codes rules switch on declares where they go: `audit.effective.at`. Apply writes a code at
+  impl: forge-cli/tests/refusals.rs:1193[loc] ft:s06_tools/config.rs:213[loc]
+## test of spec 06.38 | no-owner | on= none | os= ? | enf= ?
+  def: the test(s) holding spec item 06.38: An operation declares its parameters once
+  impl: forge-cli/tests/refusals.rs:1329[loc] ft:s06_tools/versions.rs:92[loc]
+## test of spec 06.5 | no-owner | on= none | os= ? | enf= ?
+  def: the test(s) holding spec item 06.5: A project pack's tool file whose source has a `pinned` entry is refused unless a bundled tool with the same id
+  impl: forge-cli/tests/refusals.rs:1258[loc] ft:s06_tools/files.rs:18[loc]
+## test of spec 06.51 | no-owner | on= none | os= ? | enf= ?
+  def: the test(s) holding spec item 06.51: An operation named in a shell enforcement's command as `{op:<tool>/<op>}` (04.73) is expanded to its
+  impl: ft:s06_tools/invocation.rs:110[loc] ft:s06_tools/servers.rs:451[loc]
+## test of spec 08.6 | no-owner | on= none | os= ? | enf= ?
+  def: the test(s) holding spec item 08.6: Each trigger's run follows its column of this table; each cell is one behaviour, tested as such.
+  impl: ft:s08_runs/change.rs:127[loc] ft:s08_runs/change.rs:139[loc] ft:s08_runs/change.rs:151[loc] ft:s08_runs/change.rs:163[loc] ft:s08_runs/change.rs:174[loc] ft:s08_runs/change.rs:186[loc] ft:s08_runs/change.rs:201[tes] ft:s08_runs/change.rs:215[loc] ft:s08_runs/change.rs:225[tes] ft:s08_runs/change.rs:240[tes] ft:s08_runs/change.rs:261[tes] ft:s08_runs/steps.rs:467[loc]
+  F DUP smell forge-tests/tests/forge/s08_runs/change.rs:261 ['crates/forge-tests/tests/forge/s08_runs/steps.rs:749'] | s08_6_k is s08_51 minus one assertion: same setup and the same 15-finding count.
+## test of spec 09.42 | no-owner | on= none | os= forge_tests::tests::forge::s09_session::pre_tool (the test named after the item) | enf= ?
+  def: the test(s) holding spec item 09.42: A call that names a path inside Forge's cache or state roots, or changes a record file
+  impl: ft:s09_session/pre_tool.rs:49[tes] ft:s09_session/support.rs:16[tes]
+## test of spec 10.15 | no-owner | on= none | os= ? | enf= ?
+  def: the test(s) holding spec item 10.15: An entry with an array value appends its items to the array at its path; an entry with a scalar or
+  impl: forge-core/tests/core.rs:284[loc] forge-core/tests/core.rs:294[loc] ft:s10_apply/entries.rs:27[loc]
+## test of spec 10.19 | no-owner | on= none | os= ? | enf= ?
+  def: the test(s) holding spec item 10.19: A recorded entry the desired state no longer wants is removed; containers it leaves empty are removed;
+  impl: forge-core/tests/core.rs:303[loc] ft:s10_apply/entries.rs:92[loc]
+## tests of a library crate | no-owner | on= none | os= ? | enf= ?
+  def: tests living in a library crate, outside the behaviour suite
+  impl: forge-cli/tests/refusals.rs:1[loc] forge-core/src/failure.rs:30[loc] forge-core/tests/core.rs:1[loc] forge-ecosystems/src/python/mod.rs:228[loc] forge-guard/Cargo.toml:10[loc] forge-guard/tests/guard.proptest-regressions:1[loc] forge-guard/tests/guard.rs:1[loc] forge-model/tests/conditions.rs:1[loc] forge-model/tests/conditions.rs:13[loc] forge-packs/Cargo.toml:11[loc] forge-packs/tests/schemas.rs:1[loc] forge-packs/tests/schemas.rs:8[loc]
+  F INV8 smell forge-model/tests/conditions.rs:13 ['crates/forge-packs/tests/schemas.rs:8'] | Integration tests live in library crates although behaviour is to be tested through the binary; FileTree::project_from_files is public only 
+  F DRIFT drift forge-guard/tests/guard.rs:1 ['crates/forge-model/tests/conditions.rs:1', 'crates/forge-core/tests/core.rs:1', 'crates/forge-cli/tests/refusals.rs:1'] | ADR 0007: behaviour tests only, through the binary, two test binaries in forge-tests, no unit tests in library crates. 2669 lines of tests l
+  F INV8 drift forge-core/tests/core.rs:1 ['crates/forge-guard/tests/guard.rs:1', 'crates/forge-model/tests/conditions.rs:1', 'crates/forge-packs/tests/schemas.rs:1'] | Library crates carry test targets calling their APIs (forge-core 505 lines, forge-guard 637, forge-model 122, forge-packs 45, plus forge-cli
+## tests sharing the launch directory | no-owner | on= none | os= ? | enf= ?
+  def: tests sharing the launch directory — at ft/tests/forge/s09_session/start.rs:64
+  impl: .config/nextest.toml:26[loc] forge-core/src/world/home.rs:201[loc] forge-tests/src/project.rs:151[loc] ft:s09_session/start.rs:64[loc]
+  F RACE drift forge-tests/tests/forge/s09_session/start.rs:64 ['.config/nextest.toml:26', 'crates/forge-tests/src/project.rs:151', 'crates/forge-core/src/world/home.rs:201'] | nextest.toml serialises only s06_101/s06_102 in the `launchers` group because the shared cache's launch/ scripts name the Forge of the sessi
+## text without forge block marker lines | ? | on= crates/forge-tests/tests/forge/s10_apply.rs:47 | os= forge_tests::tests::forge::s10_apply | enf= ?
+  def: text without forge block marker lines — at ft/tests/forge/s10_apply.rs:47 unmarked
+  impl: ft:s10_apply.rs:47[cop]
+  F DUP smell forge-tests/tests/forge/s10_apply.rs:47 ['crates/forge-apply/src/edit/block.rs:9', 'crates/forge-apply/src/edit/block.rs:11', 'crates/forge-tests/tests/forge/s10_apply/tools.rs:196'] | unmarked drops any line containing "# forge:", not the BEGIN/END markers the product writes; tools.rs re-finds the markers by their full tex
+## the bread capability pack | ? | on= crates/forge-tests/tests/forge/s09_session/triggers.rs:19 | os= forge_tests::tests::forge::s09_session::triggers | enf= ?
+  def: the bread capability pack — at ft/tests/forge/s09_session/triggers.rs:19 bread
+  impl: ft:s09_session/triggers.rs:19[cop]
+  F DUP drift forge-tests/tests/forge/s09_session/triggers.rs:19 ['crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:24', 'crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:11', 'crates/forge-tests/tests/forge/s09_session/triggers.rs:9'] | Same capability built in two chapters with different texts.
+## unit tests that never run | no-owner | on= none | os= ? | enf= ?
+  def: unit tests that never run — at crates/forge-core/src/failure.rs:30
+  impl: forge-core/Cargo.toml:11[loc] forge-core/src/failure.rs:30[loc] forge-ecosystems/Cargo.toml:11[loc] forge-ecosystems/src/python/mod.rs:228[loc]
+  F INV8 smell forge-core/src/failure.rs:30 ['crates/forge-ecosystems/src/python/mod.rs:228', 'crates/forge-core/Cargo.toml:11', 'crates/forge-ecosystems/Cargo.toml:11'] | #[cfg(test)] modules in library crates whose [lib] has test = false: they are never compiled nor run.
+## upstream file fetched once into the shared cache | single | on= crates/forge-tests/src/http.rs:207 | os= forge_tests::http | enf= single owner: keep its helpers private (
+  def: upstream file fetched once into the shared cache — at ft/src/http.rs:207 upstream; ft/src/http.rs:207 upstream (test)
+  impl: forge-tests/src/http.rs:207[loc]
+  F   forge-tests/src/http.rs:207 [] | crates/forge-tests/src/http.rs:207-213 upstream(): the mirror cache key is the URL only (`<shared cache>/mirror/<rest>/body`) while the doc 
+## wait for a text on the screen | ? | on= crates/forge-tests/src/terminal.rs:130 | os= forge_tests::terminal | enf= ?
+  def: wait for a text on the screen — at ft/src/terminal.rs:130 Terminal::expect_screen
+  impl: forge-tests/src/terminal.rs:130[cop]
+## waiting until a condition holds | no-owner | on= none | os= ? | enf= ?
+  def: waiting until a condition holds — at ft/tests/forge/s06_tools/servers.rs:225
+  impl: forge-tests/src/files.rs:94[loc] forge-tests/src/process.rs:64[loc] ft:s06_tools/servers.rs:225[loc] ft:s06_tools/servers.rs:250[loc]
+  F DUP smell forge-tests/tests/forge/s06_tools/servers.rs:225 ['crates/forge-tests/tests/forge/s06_tools/servers.rs:250', 'crates/forge-tests/src/process.rs:64', 'crates/forge-tests/src/files.rs:94'] | s06_126_b and s06_126_d hand-roll a deadline loop with a 200 ms sleep and a bare 30 s. process::poll is documented as 'the one wait of the h
+## whether nextest arguments select the packs binary | single | on= crates/forge-tests/src/bin/forge-t.rs:17 | os= forge_tests::bin::forge-t | enf= single owner: keep its helpers private (
+  def: whether nextest arguments select the packs test binary
+  impl: forge-tests/src/bin/forge-t.rs:17[loc]
+  F DUP smell forge-tests/src/bin/forge-t.rs:17 [] | Recognises only `--test packs`, `--test=packs` and `binary(packs)`; another filterset naming the binary gets `--test forge` added and select
+## whether the machine record lies under a state root | ? | on= crates/forge-tests/tests/forge/s12_distribution/roots.rs:22 | os= forge_tests::tests::forge::s12_distribution::roots | enf= ?
+  def: whether the machine record lies under a state root — at ft/tests/forge/s12_distribution/roots.rs:22 record_under
+  impl: ft:s12_distribution/roots.rs:22[cop]
+  F DUP drift forge-tests/tests/forge/s12_distribution/roots.rs:22 ['crates/forge-tests/src/state.rs:35'] | record_under re-writes the <state>/<repo-id>/record.toml layout Project::machine_record owns; it should take the state root as a parameter o
+## which tests download or share state | no-owner | on= none | os= ? | enf= ?
+  def: which tests download or share state — at .config/nextest.toml:31
+  impl: .config/nextest.toml:31[loc] ft:s06_tools/provisioning.rs:1[loc]
+  F DUP drift .config/nextest.toml:31 ['crates/forge-tests/tests/forge/s06_tools/provisioning.rs:1'] | nextest.toml selects tests by spec-id regexes (s06_8[4-9]|9[0-9]|100, s06_10[12]) to give them timeouts and a group; the test module groups 

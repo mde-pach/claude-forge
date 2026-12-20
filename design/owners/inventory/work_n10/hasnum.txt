@@ -1,0 +1,23 @@
+09 "Capability triggers": 09.40 (a person's prompt) and 09.99 (a trigger answered by the entry already on its event), ag
+09 "Entries and dispatch" and "Levels": 09.1–09.15
+09 "PermissionRequest, Notification, SessionEnd", "Session state" and "Failure": 09.100–09.111
+09 "PostToolUse and PostToolUseFailure", "PostToolBatch" and "Asynchronous type check": 09.55–09.68
+09 "PreToolUse": 09.41–09.54
+09 "Routing an ask" and "The reviewer": 09.80–09.98
+09 "SessionStart": 09.23–09.31
+09 "Stop": 09.69–09.79
+09 "The session plan": 09.18–09.22
+09 "UserPromptSubmit and the turn": 09.32–09.38
+10 "`forge remove`" and "User level": 10.60–10.72
+10 "Apply": 10.1–10.14
+10 "At a terminal: the tour": 10.79–10.84
+10 "Drift": 10.45–10.51
+10 "Settings entries" and "Hook entries": 10.15–10.29
+10 "The record" and "`forge diff` and `--dry-run`": 10.52–10.59
+10 "Tool configs", "Tool servers and plugins", "The reviewer definition" and "The commit-time check": 10.30–10.44
+12 "The cache, state and config roots": 12.41–12.43, 12.45–12.49
+12 "Updating": 12.36–12.40
+assertion that use refuses a name with 05.59's message
+guard behaviours 04.96-04.115 tested twice
+hook permission policy of 04.96
+text 05.101 gives for an edit adding names

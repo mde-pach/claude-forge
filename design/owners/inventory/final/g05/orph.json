@@ -1,0 +1,14 @@
+[
+ [
+  "ver/g05:missed4",
+  "DEFECT bypass of the restart limit: the SessionStart hook (forge-app hook/runtime/types.rs:91-121) never reads the supervision record, and lifecycle.rs:139 `(_, Event::Answering(..)) => Ready` turns a GaveUp/Failed record back to Ready at the next Starter::ensure; 06.118's gave-up is undone by any session start."
+ ],
+ [
+  "ver/g05:missed6",
+  "DOC crates/forge-services/README.md:31 names 'forge-hooks' SessionEnd' and the Leaving result; no forge-hooks crate exists and the only caller discards Leaving."
+ ],
+ [
+  "ver/g05:missed9",
+  "DIFFERENCE crates/forge-services/src/types/config.rs:229-231 lone_placeholder (and served.rs:250) accept a name with whitespace or empty-after-trim rules differently from forge-core template::parts (which treats '{a b}' as literal text): '{a b}' is a lone placeholder for config/served but literal for template::render."
+ ]
+]

@@ -1,0 +1,1170 @@
+=== packs/python/opencensus/pack.yaml
+     1	description: OpenCensus and OpenTracing, both archived in favour of OpenTelemetry.
+     2	when:
+     3	  dep: {ecosystem: pypi, name: [opencensus, opencensus-ext-azure, opentracing]}
+     4	migrations:
+     5	  - name: opentelemetry-from-opencensus
+     6	    from: OpenCensus
+     7	    to: OpenTelemetry
+     8	    when:
+     9	      dep: {ecosystem: pypi, name: opencensus}
+    10	    guide: |
+    11	      OpenTelemetry has reached feature parity with OpenCensus in Python and the OpenCensus repositories are archived;
+    12	      users are asked to migrate to OpenTelemetry.
+    13	      - Replace the OpenCensus tracer, exporters and integrations with `opentelemetry-sdk`, an exporter and the
+    14	        `opentelemetry-instrumentation-*` packages; remove every `opencensus-*` package.
+    15	    sources:
+    16	      - "https://opentelemetry.io/docs/migration/opencensus/"
+    17	      - "https://github.com/census-instrumentation/opencensus-python#readme"
+    18	  - name: azure-monitor-opentelemetry
+    19	    from: OpenCensus Azure Monitor exporters (opencensus-ext-azure)
+    20	    to: the Azure Monitor OpenTelemetry Distro
+    21	    when:
+    22	      dep: {ecosystem: pypi, name: opencensus-ext-azure}
+    23	    guide: |
+    24	      The OpenCensus Azure Monitor exporters are unsupported since September 2024. Microsoft's only migration plan:
+    25	      1. Uninstall every `opencensus-*` package (`pip freeze | grep opencensus | xargs pip uninstall -y`, or `uv remove` each).
+    26	      2. Remove all OpenCensus SDK and Azure Monitor OpenCensus exporter code.
+    27	      3. Install the Azure Monitor OpenTelemetry Distro and configure it with the connection string
+    28	         (`APPLICATIONINSIGHTS_CONNECTION_STRING`).
+    29	    sources:
+    30	      - "https://learn.microsoft.com/en-us/azure/azure-monitor/app/opentelemetry-python-opencensus-migrate"
+    31	      - "https://pypi.org/project/opencensus-ext-azure/"
+    32	  - name: opentelemetry-from-opentracing
+    33	    from: OpenTracing
+    34	    to: OpenTelemetry
+    35	    when:
+    36	      dep: {ecosystem: pypi, name: opentracing}
+    37	    guide: |
+    38	      The OpenTracing Python API is deprecated and archived; OpenTelemetry is its successor. Move the instrumentation to
+    39	      the OpenTelemetry tracing API and SDK; OpenTelemetry's migration page covers a gradual move.
+    40	    sources:
+    41	      - "https://opentelemetry.io/docs/migration/opentracing/"
+    42	      - "https://github.com/opentracing/opentracing-python"
+=== packs/python/opensearch/pack.yaml
+     1	# A service pack: the Python code talks to OpenSearch (Testcontainers' opensearch module,
+     2	# packs/testcontainers/data/compose-services.yaml).
+     3	description: The Python code uses OpenSearch, through a client it declares.
+     4	when:
+     5	  dep: {ecosystem: pypi, name: [opensearch-py, opensearch-dsl]}
+     6	migrations:
+     7	  - name: opensearch-py-dsl
+     8	    from: the opensearch-dsl package
+     9	    to: opensearch-py's high-level DSL
+    10	    when:
+    11	      dep: {ecosystem: pypi, name: opensearch-dsl}
+    12	    guide: |
+    13	      opensearch-dsl (last release 2.1.0) is deprecated; its functionality was merged into opensearch-py 2.2.0.
+    14	      - Remove the `opensearch-dsl` dependency and depend on `opensearch-py>=2.2.0`.
+    15	      - Import the DSL classes from `opensearchpy` (the official example: `from opensearchpy import OpenSearch, Search`).
+    16	    sources: ["https://pypi.org/project/opensearch-dsl/", "https://github.com/opensearch-project/opensearch-py/blob/main/guides/dsl.md", "https://github.com/opensearch-project/opensearch-py/blob/main/CHANGELOG.md"]
+=== packs/python/opentelemetry/pack.yaml
+     1	description: OpenTelemetry SDK setup.
+     2	when:
+     3	  dep: {ecosystem: pypi, name: opentelemetry-sdk}
+=== packs/python/opentelemetry/rules/batch-processor.yaml
+     1	description: "Spans and log records go to an OTLP exporter through BatchSpanProcessor / BatchLogRecordProcessor, not SimpleSpanProcessor / SimpleLogRecordProcessor, which export synchronously on every span and block the request. The console exporter is not concerned."
+     2	scope: {language: python}
+     3	severity: advice
+     4	enforce:
+     5	  - ast-grep:
+     6	      rule:
+     7	        kind: call
+     8	        pattern: $CALL
+     9	        all: [pattern: $P($E)]
+    10	    # grpc and http exporters, held in a variable or imported under another name
+    11	      where:
+    12	        CALL: {type: {package: opentelemetry, name: [SimpleSpanProcessor, SimpleLogRecordProcessor]}}
+    13	        E: {type: {module: opentelemetry.exporter.otlp, name: [OTLPSpanExporter, OTLPLogExporter]}}
+    14	tests:
+    15	  match:
+    16	    - files:
+    17	        example.py: "from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter\nfrom opentelemetry.sdk.trace.export import SimpleSpanProcessor\n\nprocessor = SimpleSpanProcessor(OTLPSpanExporter())\n"
+    18	    - files:
+    19	        example.py: "from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter as Exporter\nfrom opentelemetry.sdk.trace.export import SimpleSpanProcessor\n\nexporter = Exporter()\nprocessor = SimpleSpanProcessor(exporter)\n"
+    20	  no_match:
+    21	    - files:
+    22	        example.py: "from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter\nfrom opentelemetry.sdk.trace.export import BatchSpanProcessor\n\nprocessor = BatchSpanProcessor(OTLPSpanExporter())\n"
+    23	    - files:
+    24	        example.py: "from opentelemetry.sdk.trace.export import ConsoleSpanExporter, SimpleSpanProcessor\n\nprocessor = SimpleSpanProcessor(ConsoleSpanExporter())\n"
+    25	  deps: [{ecosystem: pypi, name: opentelemetry-sdk, version: "1.45.1"}, {ecosystem: pypi, name: opentelemetry-exporter-otlp, version: "1.45.1"}]
+=== packs/python/orjson/pack.yaml
+     1	description: orjson, whose known vulnerabilities upstream does not fix (the move to meteorjson, then off it).
+     2	when:
+     3	  dep: {ecosystem: pypi, name: orjson}
+     4	migrations:
+     5	  - name: meteorjson
+     6	    from: orjson
+     7	    to: meteorjson (Trail of Bits' patched fork), then the standard json module or jiter
+     8	    when:
+     9	      dep: {ecosystem: pypi, name: orjson}
+    10	    guide: |
+    11	      orjson has unpatched critical vulnerabilities (PYSEC-2026-4403 to 4406: code execution when serializing untrusted
+    12	      data, forged keys when parsing untrusted JSON) in 3.13.0 and back to at least 3.10.6; do not downgrade. Trail of
+    13	      Bits advises the standard `json` module or jiter where they fit; meteorjson, their drop-in fork with the orjson
+    14	      3.13 API, is the stop-gap, maintained until 2027-05-31 only.
+    15	      - Dependencies: `uv add meteorjson` and `uv remove orjson` (requirements: `meteorjson>=3.12,<4`).
+    16	      - Imports: `import orjson` becomes `import meteorjson as orjson`, `from orjson import` becomes
+    17	        `from meteorjson import`; fix aliased and multi-module imports by hand, then run the whole test suite.
+    18	      - Transitive users: `uv tree --frozen --invert --package orjson` lists the packages that still need it; update
+    19	        them, or install `meteorjson[orjson]` (an import hook redirecting `orjson` imports) and set
+    20	        `[tool.uv] exclude-dependencies = ["orjson"]` so orjson itself is not installed.
+    21	      - Plan the move off meteorjson (to `json` or jiter) before 2027-05-31.
+    22	    sources:
+    23	      - "https://blog.trailofbits.com/2026/12/10/unpatched-critical-vulnerabilities-in-orjson/"
+    24	      - "https://github.com/trailofbits/meteorjson#readme"
+    25	      - "https://osv.dev/vulnerability/PYSEC-2026-4403"
+=== packs/python/orjson/rules/no-orjson-import.yaml
+     1	description: "No new import of orjson: it has unpatched critical vulnerabilities (PYSEC-2026-4403 to 4406, every release from at least 3.10.6 to 3.13.0). Use the standard json module or jiter, or meteorjson (`import meteorjson as orjson`) until the project moves off it; `claude-forge use migrate-meteorjson` has the steps."
+     2	# blog.trailofbits.com/2026/12/10/unpatched-critical-vulnerabilities-in-orjson: no patched upstream release
+     3	scope: {language: python}
+     4	enforce:
+     5	  - tool:
+     6	      tool: ruff
+     7	      codes: [TID251]
+     8	      settings:
+     9	        lint:
+    10	          flake8-tidy-imports:
+    11	            banned-api:
+    12	              orjson:
+    13	                msg: orjson has unpatched critical vulnerabilities (PYSEC-2026-4403..4406); use json, jiter or meteorjson
+    14	tests:
+    15	  match:
+    16	    - files:
+    17	        example.py: "import orjson\n\npayload = orjson.loads(b\"{}\")\n"
+    18	    - files:
+    19	        example.py: "from orjson import dumps\n\nbody = dumps({\"ok\": True})\n"
+    20	  no_match:
+    21	    - files:
+    22	        example.py: "import meteorjson as orjson\n\npayload = orjson.loads(b\"{}\")\n"
+    23	    - files:
+    24	        example.py: "import json\n\npayload = json.loads(\"{}\")\n"
+    25	  deps: [{ecosystem: pypi, name: orjson, version: 3.13.0}]
+=== packs/python/pack.yaml
+     1	description: Python projects, type-checked with ty.
+     2	when:
+     3	  # a packaging file; else, a plain-scripts project: a .py file of its own (not vendored, generated or in a virtual environment)
+     4	  any:
+     5	    - files: [pyproject.toml, setup.py, setup.cfg, "requirements*.txt", Pipfile]
+     6	    - sources: ["**/*.py"]
+     7	norms:
+     8	  - tools: [ruff]
+     9	    text: |
+    10	      Python files are formatted with ruff each time one is edited.
+    11	    when:
+    12	      rules: [python/format]
+    13	  - text: |
+    14	      Parameters and return types are annotated.
+    15	  - text: |
+    16	      Inside `async def`, no blocking calls: sync HTTP clients, `time.sleep`, `open()` and `pathlib` I/O, blocking `subprocess`, `input()`. A caught `asyncio.CancelledError` is re-raised, and a `try` around a task group catches with `except*`.
+    17	  - tools: [ty]
+    18	    text: |
+    19	      Ignore comments name their rule (`# ty: ignore[rule-name]`), and a changed file does not gain suppression comments.
+    20	  - text: |
+    21	      A change leaves no code unused: when it removes the last use of a function, class, import or private name, it removes that too, in whichever file it is. Code that a framework calls by name and nothing imports is not removed; marking it as used is the user's decision: ask them.
+    22	  - text: |
+    23	      This project declares no dependencies yet: before installing a third-party package, ask the user where to declare it.
+    24	    when:
+    25	      facts: {python.pm: none}
+    26	  - text: |
+    27	      Dependencies are declared in pyproject.toml (`[project] dependencies`, tooling in `[dependency-groups]`), or, when `[project] dynamic` lists `dependencies`, in the file its build backend reads them from (`[tool.setuptools.dynamic]`, often requirements.txt): a new one goes there first, then the project is installed again into its environment.
+    28	    when:
+    29	      facts: {python.pm: pyproject}
+    30	# forge.yaml's `python:` section (§5.1): how the types engine takes the installed packages
+    31	# without typing (§15.2).
+    32	migrations:
+    33	  - name: pyupgrade-to-ruff
+    34	    from: pyupgrade
+    35	    to: ruff's UP rules
+    36	    when:
+    37	      any:
+    38	        - dep: {ecosystem: pypi, name: pyupgrade}
+    39	        - content: {files: [.pre-commit-config.yaml], pattern: 'repo:\s*https://github\.com/asottile/pyupgrade(\.git)?\s*$'}
+    40	    guide: |
+    41	      ruff's UP rules implement pyupgrade's rewrites. pyupgrade's `--py3X-plus` becomes `[tool.ruff]
+    42	      target-version = "py3X"`; select UP under `[tool.ruff.lint] extend-select`. Remove the pyupgrade hook
+    43	      and dependency in the same change.
+    44	    sources: ["https://docs.astral.sh/ruff/faq/", "https://docs.astral.sh/ruff/linter/"]
+    45	  - name: autoflake-to-ruff
+    46	    from: autoflake
+    47	    to: ruff's F401 and F841 fixes
+    48	    when:
+    49	      any:
+    50	        - dep: {ecosystem: pypi, name: autoflake}
+    51	        - content: {files: [.pre-commit-config.yaml], pattern: 'repo:\s*https://github\.com/(pycqa|PyCQA|myint)/autoflake(\.git)?\s*$'}
+    52	    guide: |
+    53	      ruff check --fix removes unused imports (F401) and unused variables (F841), what autoflake does.
+    54	      Remove the autoflake hook and dependency in the same change.
+    55	    sources: ["https://docs.astral.sh/ruff/faq/", "https://docs.astral.sh/ruff/linter/"]
+    56	  - name: pydantic-2
+    57	    from: Pydantic 1
+    58	    to: Pydantic 2
+    59	    when:
+    60	      dep: {ecosystem: pypi, name: pydantic, version: '<2.0.0'}
+    61	    guide: |
+    62	      - bump-pydantic (`uvx bump-pydantic <package>`) rewrites most of the code; review what it leaves.
+    63	      - Methods: `parse_obj` → `model_validate`, `dict()` → `model_dump()`, `json()` → `model_dump_json()`,
+    64	        `parse_raw` → `model_validate_json`, `copy()` → `model_copy()`, `update_forward_refs` → `model_rebuild`.
+    65	      - `class Config:` → `model_config = ConfigDict(...)` (`orm_mode` → `from_attributes`,
+    66	        `allow_population_by_field_name` → `populate_by_name`).
+    67	      - `@validator` → `@field_validator`, `@root_validator` → `@model_validator`; `Field(regex=)` → `pattern=`.
+    68	      - `parse_obj_as(T, x)` → `TypeAdapter(T).validate_python(x)`; settings move to the pydantic-settings package.
+    69	      - Optional fields with no default are required in v2: give `= None` where None is meant to be the default.
+    70	      - The `pydantic.v1` namespace keeps v1 code running while it is moved module by module.
+    71	      - Pydantic 1 does not support Python 3.14 and later: the move comes before that Python upgrade.
+    72	    sources: ["https://pydantic.dev/docs/validation/latest/get-started/migration/", "https://pydantic.dev/docs/validation/latest/get-started/version-policy/"]
+    73	  # the bound moves when the oldest supported line reaches end of life: 3.11 in 2027-10 (devguide.python.org/versions)
+    74	  - name: python-eol
+    75	    from: a Python that has reached end of life (3.10 or older)
+    76	    to: a supported Python (3.11 or later)
+    77	    when:
+    78	      dep: {ecosystem: pypi, name: python, version: "<3.11.0"}
+    79	    guide: |
+    80	      The project still declares a Python that gets no fixes anymore (devguide: 3.10 ended 2026-10-01, 3.9 2025-10-31).
+    81	      - Raise `requires-python` (and the `Programming Language :: Python :: 3.x` classifiers) to `>=3.11`; ruff takes
+    82	        its target version from `requires-python` (or set `[tool.ruff] target-version = "py311"`).
+    83	      - Run `ruff check --select UP --fix .` to rewrite code for the new minimum (pyupgrade's rules).
+    84	      - Move the same version in CI matrices, the Dockerfile base image and `.python-version` in the same change.
+    85	    sources: ["https://devguide.python.org/versions/", "https://docs.astral.sh/ruff/settings/", "https://docs.astral.sh/ruff/rules/"]
+    86	settings:
+    87	  properties:
+    88	    untyped-packages:
+    89	      type: string
+    90	      description: 'How the types engine takes installed packages without typing: "any" (as Any, the default) or "source" (inferred from their source).'
+    91	      enum: [any, source]
+    92	code:
+    93	  - kind: check
+    94	    name: condor
+    95	    description: "Forge's pinned condor now and at the base: the Python code the change leaves unused, by kind and privacy."
+    96	    data: [condor]
+    97	    roles: [installed-dependencies, python-environments]
+    98	    tools: [condor]
+    99	  - kind: check
+   100	    name: env-example-py
+   101	    runs: [after-edit, turn-end, commit, pull-request]
+   102	    description: "A pydantic-settings class's fields in a changed file are in the .env template next to it."
+   103	    roles: [env-template]
+   104	  - kind: form
+   105	    name: requirements
+   106	    description: "PEP 508 requirement strings (`fastapi[all]>=0.110 ; python_version>'3'`)"
+   107	    shape: list
+   108	  - kind: form
+   109	    name: requirements-file
+   110	    description: "a requirements file's lines, pip's format (options, includes, editable installs and URLs skipped)"
+   111	    shape: text
+   112	  - kind: form
+   113	    name: python-requires
+   114	    description: "the Python a project runs on, a PEP 440 specifier (`requires-python`, `python_requires`): the dependency `python` at its lowest version"
+   115	    shape: value
+   116	  - kind: form
+   117	    name: python-classifiers
+   118	    description: "trove classifiers, a list or one per line: the dependency `python` at the lowest `Programming Language :: Python :: <version>`"
+   119	    shape: list
+   120	  - kind: form
+   121	    name: setup-py-python
+   122	    description: "a setup.py's `python_requires`, else its Python classifiers: the dependency `python`"
+   123	    shape: text
+   124	  - kind: form
+   125	    name: constraints
+   126	    description: "name → a Poetry or Pipenv constraint (`^2.0`, `{version = \"~5.3\"}`, or a list of them: the first)"
+   127	    shape: table
+   128	  - kind: lock-reader
+   129	    name: toml-packages
+   130	    description: "`[[package]]` tables with name and version (uv, Poetry, PDM)"
+   131	  - kind: lock-reader
+   132	    name: pipfile-lock
+   133	    description: "Pipfile.lock's `default` and `develop`, `{\"version\": \"==1.2.3\"}`"
+   134	  - kind: probe
+   135	    name: python-sysconfig
+   136	    description: "an environment's interpreter (in a directory's bin, or the path itself), its sys.prefix, sysconfig's purelib and platlib and its major.minor version, asked with -I -S"
+   137	  - kind: prepare
+   138	    name: python-paths
+   139	    description: "a copy's linked virtual environments: the repository paths their .pth files and editable finders add, from the copy (PYTHONPATH); each python imports no project module from the working tree"
+   140	  - kind: modules
+   141	    name: python-modules
+   142	    description: "an installed distribution's .dist-info (top_level.txt, else RECORD's top-level entries), else its name (lower case, - and . as _) or the packs' import-names.yaml"
+   143	  - kind: names
+   144	    name: pep503
+   145	    description: "PEP 503: lower case, each run of -, _ and . one -"
+   146	  - kind: type-service
+   147	    name: ty
+   148	    description: "ty's code questions: each expression bound to a fresh name, the type hierarchy, a declaration's package from site-packages, the standard library, typeshed or a -stubs package; typing.Any and ty's Unknown say nothing"
+   149	  - kind: write-deps
+   150	    name: pyproject-deps
+   151	    description: a rule test project's pyproject.toml (the case's, else a minimal project) with each package in [project] dependencies as name==version
+=== packs/python/pandas-profiling/pack.yaml
+     1	description: pandas-profiling, renamed to ydata-profiling (the old name now errors).
+     2	when:
+     3	  dep: {ecosystem: pypi, name: pandas-profiling}
+     4	migrations:
+     5	  - name: ydata-profiling
+     6	    from: pandas-profiling
+     7	    to: ydata-profiling
+     8	    when:
+     9	      dep: {ecosystem: pypi, name: pandas-profiling}
+    10	    guide: |
+    11	      The package was renamed: installing `pandas-profiling` and importing `pandas_profiling` now raise errors.
+    12	      `uv add ydata-profiling`, `uv remove pandas-profiling`; `from pandas_profiling import ProfileReport` becomes
+    13	      `from ydata_profiling import ProfileReport`.
+    14	    sources:
+    15	      - "https://pypi.org/project/pandas-profiling/"
+=== packs/python/pandas/pack.yaml
+     1	description: pandas (pandas 3's Copy-on-Write, str dtype and frequency aliases where it is 3; older releases are pointed to 3).
+     2	when:
+     3	  # any pandas: chained assignment and row loops are wrong on every release (they warn before 3); 3's items are gated
+     4	  dep: {ecosystem: pypi, name: pandas}
+     5	norms:
+     6	  - text: |
+     7	      pandas 3: Copy-on-Write. Assign through one indexer (`df.loc[row, col] = v`), never a chain (`df["a"][0] = v`); assign results (`df = df.rename(...)`) instead of `inplace=True` on a selection or on the methods that deprecate it.
+     8	    when:
+     9	      dep: {ecosystem: pypi, name: pandas, version: ">=3.0.0"}
+    10	  - text: |
+    11	      Strings have the `str` dtype: test with `pd.api.types.is_string_dtype()` or `select_dtypes("string")`, not `dtype == object`. Offsets are `ME`, `QE`, `YE`, `h`, `min`, `s`, `ms`, `us`, `ns` (`M`, `H`, `T`, `S`, `A`, ... raise). Prefer column operations to row loops.
+    12	    when:
+    13	      dep: {ecosystem: pypi, name: pandas, version: ">=3.0.0"}
+    14	migrations:
+    15	  - name: pandas-2
+    16	    from: pandas 1.x
+    17	    to: pandas 2
+    18	    when:
+    19	      dep: {ecosystem: pypi, name: pandas, version: "<2.0.0"}
+    20	    guide: |
+    21	      Move to the latest 1.5 first and fix its `FutureWarning`s, then:
+    22	      - `DataFrame.append` and `Series.append` are removed: `pd.concat([...])`.
+    23	      - `Int64Index`, `UInt64Index` and `Float64Index` are removed: `pd.Index` with a dtype.
+    24	      - Datetime strings are parsed with one format, inferred from the first value: pass `format=` (or
+    25	        `format="mixed"`) to `to_datetime` where the values vary.
+    26	    sources: ["https://pandas.pydata.org/docs/whatsnew/v2.0.0.html"]
+    27	  - name: pandas-3
+    28	    from: pandas 2
+    29	    to: pandas 3
+    30	    when:
+    31	      dep: {ecosystem: pypi, name: pandas, version: ">=2.0.0 <3.0.0"}
+    32	    guide: |
+    33	      Upgrade to pandas 2.3 first and make the code run without warnings; pandas 3 needs Python 3.11 and NumPy 1.26.
+    34	      - Opt in on 2.3 to check early: `pd.options.future.infer_string = True` and `pd.options.mode.copy_on_write = "warn"`.
+    35	      - Copy-on-Write is always on: chained assignment (`df["a"][0] = v`) no longer writes; assign through one indexer.
+    36	      - Strings are the `str` dtype: replace `dtype == object` tests with `pd.api.types.is_string_dtype()`.
+    37	      - Offsets `M`, `Q`, `Y`, `BM`, … are `ME`, `QE`, `YE`, `BME`, …; `H`, `T`, `S` are `h`, `min`, `s`.
+    38	      - The default datetime resolution is microseconds: `astype("int64")` on datetimes gives values 1000x smaller.
+    39	      - Time zones are `zoneinfo`, not `pytz`.
+    40	    sources:
+    41	      - "https://pandas.pydata.org/docs/user_guide/migration.html"
+    42	      - "https://pandas.pydata.org/docs/whatsnew/v3.0.0.html"
+    43	
+=== packs/python/pandas/rules/no-chained-assignment.yaml
+     1	description: "No chained assignment on a pandas object (df[\"a\"][0] = v, df.loc[0][\"a\"] = v, df[\"a\"].iloc[0] = v, and += / -=): under Copy-on-Write (pandas 3) the first selection is a copy, so nothing is written. Use one indexer: df.loc[row, col] = v."
+     2	scope: {language: python}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        any:
+     7	          - pattern: $D.$I[$$$A][$$$B] = $V
+     8	          - pattern: $D[$$$A].$I[$$$B] = $V
+     9	          - pattern: $D[$$$A].$I[$$$B] += $V
+    10	          - pattern: $D[$$$A][$$$B] = $V
+    11	          - pattern: $D[$$$A][$$$B] += $V
+    12	          - pattern: $D[$$$A][$$$B] -= $V
+    13	      constraints: {I: {regex: "^(loc|iloc|at|iat)$"}}
+    14	    # the innermost object: pandas types resolve on it without pandas-stubs
+    15	      where:
+    16	        D: {type: {package: pandas, name: [DataFrame, Series]}}
+    17	tests:
+    18	  match:
+    19	    - files:
+    20	        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf[\"a\"][0] = 5\n"
+    21	    - files:
+    22	        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf.loc[0][\"a\"] = 5\n"
+    23	    - files:
+    24	        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf[\"a\"].iloc[0] = 5\n"
+    25	    - files:
+    26	        example.py: "import pandas as pd\n\n\ndef bump(frame: pd.DataFrame) -> None:\n    frame[\"a\"][frame[\"a\"] > 1] += 1\n"
+    27	  no_match:
+    28	    - files:
+    29	        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf.loc[0, \"a\"] = 5\n"
+    30	    - files:
+    31	        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf[\"c\"] = 1\n"
+    32	    - files:
+    33	        example.py: "grid = [[0, 0], [0, 0]]\ngrid[0][1] = 5\n"
+    34	    - files:
+    35	        example.py: "rows: dict[str, dict[str, int]] = {\"a\": {}}\nrows[\"a\"][\"b\"] = 1\n"
+    36	  deps: [{ecosystem: pypi, name: pandas, version: "3.1.0"}]
+=== packs/python/pandas/rules/no-chained-inplace.yaml
+     1	description: "No inplace=True on a selection (df[\"a\"].fillna(0, inplace=True), df.loc[...].replace(..., inplace=True)): under Copy-on-Write (pandas 3) the selection is a copy, so df never changes. Assign the result: df[\"a\"] = df[\"a\"].fillna(0)."
+     2	scope: {language: python}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        any:
+     7	          - pattern: $D.$I[$$$A].$M($$$)
+     8	          - pattern: $D[$$$A].$M($$$)
+     9	        has: {field: arguments, has: {kind: keyword_argument, regex: "^inplace\\s*=\\s*True$"}}
+    10	      constraints: {I: {regex: "^(loc|iloc)$"}}
+    11	      where:
+    12	        D: {type: {package: pandas, name: [DataFrame, Series]}}
+    13	tests:
+    14	  match:
+    15	    - files:
+    16	        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf[\"a\"].fillna(0, inplace=True)\n"
+    17	    - files:
+    18	        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf.loc[:, \"a\"].replace(1, 2, inplace=True)\n"
+    19	  no_match:
+    20	    - files:
+    21	        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf[\"a\"] = df[\"a\"].fillna(0)\n"
+    22	    - files:
+    23	        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf.fillna(0, inplace=True)\n"
+    24	    - files:
+    25	        example.py: "from typing import Any\n\n\ndef fill(m: dict[str, Any]) -> None:\n    m[\"k\"].fillna(0, inplace=True)\n"
+    26	  deps: [{ecosystem: pypi, name: pandas, version: "3.1.0"}]
+=== packs/python/pandas/rules/no-deprecated-inplace.yaml
+     1	description: "No inplace=True on the DataFrame and Series methods pandas 3.1 deprecates it for (rename, rename_axis, reset_index, set_index, drop, drop_duplicates, dropna, sort_values, sort_index, query, eval): a Pandas4Warning now, removed in pandas 4. Assign the result: df = df.rename(...). fillna, replace, where, mask, clip, interpolate, ffill and bfill keep inplace."
+     2	# pandas 3.1 deprecated inplace= on these methods (whatsnew v3.1.0, PDEP-8)
+     3	when:
+     4	  dep: {ecosystem: pypi, name: pandas, version: ">=3.1.0"}
+     5	scope: {language: python}
+     6	enforce:
+     7	  - ast-grep:
+     8	      rule:
+     9	        pattern: $R.$M($$$)
+    10	        has: {field: arguments, has: {kind: keyword_argument, regex: "^inplace\\s*=\\s*True$"}}
+    11	      constraints: {M: {regex: "^(rename|rename_axis|reset_index|set_index|drop|drop_duplicates|dropna|sort_values|sort_index|query|eval)$"}}
+    12	      where:
+    13	        R: {type: {package: pandas, name: [DataFrame, Series]}}
+    14	tests:
+    15	  match:
+    16	    - files:
+    17	        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf.rename(columns={\"a\": \"c\"}, inplace=True)\n"
+    18	    - files:
+    19	        example.py: "import pandas as pd\n\n\ndef tidy(df: pd.DataFrame) -> None:\n    df.sort_values(\"a\", inplace=True)\n"
+    20	  no_match:
+    21	    - files:
+    22	        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf = df.rename(columns={\"a\": \"c\"})\n"
+    23	    - files:
+    24	        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ndf.fillna(0, inplace=True)\n"
+    25	    - files:
+    26	        example.py: "class Store:\n    def drop(self, key: str, inplace: bool = False) -> None:\n        pass\n\n\nStore().drop(\"k\", inplace=True)\n"
+    27	  deps: [{ecosystem: pypi, name: pandas, version: "3.1.0"}]
+=== packs/python/pandas/rules/no-object-dtype-check.yaml
+     1	description: "Strings are not found with dtype == object (or \"O\", np.object_) nor select_dtypes(\"object\"): pandas 3 stores strings in the str dtype, so the comparison is False and select_dtypes includes them only for backward compatibility. Use pd.api.types.is_string_dtype() or select_dtypes(\"string\")."
+     2	# the str dtype is pandas 3's default
+     3	when:
+     4	  dep: {ecosystem: pypi, name: pandas, version: ">=3.0.0"}
+     5	scope: {language: python}
+     6	enforce:
+     7	  - ast-grep:
+     8	      rule:
+     9	        any:
+    10	          - pattern: $D[$C].dtype == $O
+    11	          - pattern: $D[$C].dtype != $O
+    12	          - pattern: $R.dtype == $O
+    13	          - pattern: $R.dtype != $O
+    14	          - pattern: $R.dtypes == $O
+    15	          - pattern: $R.dtypes != $O
+    16	          - pattern: $R.select_dtypes($$$)
+    17	            has:
+    18	              field: arguments
+    19	              has:
+    20	                stopBy: end
+    21	                any:
+    22	                  - {kind: string, regex: "^[\"'](object|O)[\"']$"}
+    23	                  - {kind: identifier, regex: "^object$"}
+    24	    # object_ is numpy's own name for the object dtype
+    25	      constraints: {O: {regex: "^(object|[\"']object[\"']|[\"']O[\"']|[A-Za-z_][A-Za-z0-9_.]*\\.object_)$"}}
+    26	    # D: df[col] is typed without pandas-stubs through the frame
+    27	      where:
+    28	        R: {type: {package: pandas}}
+    29	        D: {type: {package: pandas, name: DataFrame}}
+    30	tests:
+    31	  match:
+    32	    - files:
+    33	        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ntext = df[\"b\"].dtype == object\n"
+    34	    - files:
+    35	        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ncols = df.select_dtypes(include=\"object\")\n"
+    36	    - files:
+    37	        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ncols = df.select_dtypes(include=[\"O\"])\n"
+    38	    - files:
+    39	        example.py: "import numpy as np\nimport pandas as pd\n\n\ndef is_text(s: pd.Series) -> bool:\n    return s.dtype == np.object_\n"
+    40	  no_match:
+    41	    - files:
+    42	        example.py: "import pandas as pd\nfrom pandas.api.types import is_string_dtype\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ntext = is_string_dtype(df[\"b\"])\n"
+    43	    - files:
+    44	        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ncols = df.select_dtypes(include=\"number\")\n"
+    45	    - files:
+    46	        example.py: "import numpy as np\n\narr = np.array([1])\nok = arr.dtype == object\n"
+    47	  deps: [{ecosystem: pypi, name: pandas, version: "3.1.0"}]
+=== packs/python/pandas/rules/no-removed-freq-aliases.yaml
+     1	description: "No frequency aliases pandas 3 removed (they raise ValueError): BM, SM, CBM, BQ, BY, A, AS, BA, BAS, H, BH, CBH, T, L, U, N, S (with a number or a -JAN anchor), and M, Q, Y as offsets (resample, date_range, Grouper, rolling); M, Q and Y stay valid periods (to_period, period_range, Period, PeriodIndex). Use ME, QE, YE, h, min, s, ms, us, ns."
+     2	# pandas 3 removed these aliases (2.2 deprecated them)
+     3	when:
+     4	  dep: {ecosystem: pypi, name: pandas, version: ">=3.0.0"}
+     5	scope: {language: python}
+     6	enforce:
+     7	  - ast-grep:
+     8	      rule:
+     9	        kind: call
+    10	        pattern: $CALL
+    11	        any:
+    12	          - matches: removed-everywhere
+    13	          - all:
+    14	              - matches: removed-offset
+    15	              - not: {has: {field: function, regex: "(^|\\.)(period_range|to_period|Period|PeriodIndex)$"}}
+    16	      utils:
+    17	        removed-everywhere:
+    18	          any:
+    19	            - has: {field: arguments, has: {kind: keyword_argument, all: [regex: "^(freq|rule)\\s*=", has: {field: value, kind: string, regex: "^[\"'][0-9]*(BM|SM|CBM|BQ|BY|A|AS|BA|BAS|H|BH|CBH|T|L|U|N|S)(-[A-Z]{3})?[\"']$"}]}}
+    20	            - all:
+    21	                - has: {field: function, kind: attribute, has: {field: attribute, regex: "^(resample|asfreq|rolling|to_period)$"}}
+    22	                - has: {field: arguments, has: {nthChild: 1, kind: string, regex: "^[\"'][0-9]*(BM|SM|CBM|BQ|BY|A|AS|BA|BAS|H|BH|CBH|T|L|U|N|S)(-[A-Z]{3})?[\"']$"}}
+    23	        removed-offset:
+    24	          any:
+    25	            - has: {field: arguments, has: {kind: keyword_argument, all: [regex: "^(freq|rule)\\s*=", has: {field: value, kind: string, regex: "^[\"'][0-9]*(M|Q|Y)(-[A-Z]{3})?[\"']$"}]}}
+    26	            - all:
+    27	                - has: {field: function, kind: attribute, has: {field: attribute, regex: "^(resample|asfreq|rolling|to_period)$"}}
+    28	                - has: {field: arguments, has: {nthChild: 1, kind: string, regex: "^[\"'][0-9]*(M|Q|Y)(-[A-Z]{3})?[\"']$"}}
+    29	    # the call's result is a pandas object (DatetimeIndex, Resampler, Rolling, Grouper, ...): freq= of other libraries is left alone
+    30	      where:
+    31	        CALL: {type: {package: pandas}}
+    32	tests:
+    33	  match:
+    34	    - files:
+    35	        example.py: "import pandas as pd\n\nidx = pd.date_range(\"2024-01-01\", periods=3, freq=\"H\")\n"
+    36	    - files:
+    37	        example.py: "import pandas as pd\n\nidx = pd.date_range(\"2024-01-01\", periods=3, freq=\"M\")\n"
+    38	    - files:
+    39	        example.py: "import pandas as pd\n\n\ndef monthly(s: pd.Series) -> pd.Series:\n    return s.resample(\"M\").sum()\n"
+    40	    - files:
+    41	        example.py: "import pandas as pd\n\n\ndef roll(s: pd.Series) -> pd.Series:\n    return s.rolling(\"2T\").sum()\n"
+    42	    - files:
+    43	        example.py: "import pandas as pd\n\ng = pd.Grouper(freq=\"A-DEC\")\n"
+    44	    - files:
+    45	        example.py: "import pandas as pd\n\n\ndef hourly(s: pd.Series) -> pd.Series:\n    return s.to_period(\"H\")\n"
+    46	  no_match:
+    47	    - files:
+    48	        example.py: "import pandas as pd\n\nidx = pd.date_range(\"2024-01-01\", periods=3, freq=\"ME\")\n"
+    49	    - files:
+    50	        example.py: "import pandas as pd\n\nidx = pd.period_range(\"2024-01-01\", periods=3, freq=\"M\")\n"
+    51	    - files:
+    52	        example.py: "import pandas as pd\n\n\ndef quarterly(s: pd.Series) -> pd.Series:\n    return s.to_period(\"Q\")\n"
+    53	    - files:
+    54	        example.py: "def date_range(start: str, freq: str) -> list[str]:\n    return [start, freq]\n\n\nx = date_range(\"2024\", freq=\"M\")\n"
+    55	    - files:
+    56	        example.py: "import pandas as pd\n\nlabel = str(\"M\")\n"
+    57	  deps: [{ecosystem: pypi, name: pandas, version: "3.1.0"}]
+=== packs/python/pandas/rules/no-row-loops.yaml
+     1	description: "No row loops over a DataFrame (iterrows(), itertuples(), apply(..., axis=1)): they run Python per row, orders of magnitude slower than column operations. Write vectorized expressions (df[\"a\"] * df[\"b\"], np.where, merge)."
+     2	scope: {language: python}
+     3	severity: advice
+     4	enforce:
+     5	  - ast-grep:
+     6	      rule:
+     7	        any:
+     8	          - pattern: $R.iterrows()
+     9	          - pattern: $R.itertuples($$$)
+    10	          - pattern: $R.apply($$$)
+    11	            has: {field: arguments, has: {kind: keyword_argument, regex: "^axis\\s*=\\s*(1|[\"']columns[\"'])$"}}
+    12	      where:
+    13	        R: {type: {package: pandas, name: DataFrame}}
+    14	tests:
+    15	  match:
+    16	    - files:
+    17	        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\nfor _, row in df.iterrows():\n    print(row)\n"
+    18	    - files:
+    19	        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ns = df.apply(lambda r: r[\"a\"] * 2, axis=1)\n"
+    20	  no_match:
+    21	    - files:
+    22	        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ns = df[\"a\"] * 2\n"
+    23	    - files:
+    24	        example.py: "import pandas as pd\n\ndf = pd.DataFrame({\"a\": [1, 2], \"b\": [\"x\", \"y\"]})\ns = df.apply(len)\n"
+    25	    - files:
+    26	        example.py: "class Report:\n    def iterrows(self) -> list[int]:\n        return []\n\n\nfor r in Report().iterrows():\n    pass\n"
+    27	  deps: [{ecosystem: pypi, name: pandas, version: "3.1.0"}]
+=== packs/python/pandera/pack.yaml
+     1	description: pandera dataframe schemas.
+     2	when:
+     3	  dep: {ecosystem: pypi, name: pandera}
+     4	migrations:
+     5	  - name: pandera-pandas
+     6	    from: a pandera older than 0.24
+     7	    to: pandera's pandas namespace (0.24 and later)
+     8	    when:
+     9	      dep: {ecosystem: pypi, name: pandera, version: "<0.24.0"}
+    10	    guide: |
+    11	      Upgrade pandera, then import pandas schemas from `pandera.pandas` (`import pandera.pandas as pa`): the top-level
+    12	      `DataFrameSchema`, `Column`, `DataFrameModel`, `check_types`, … warn and are deprecated. `Check`, `Field` and
+    13	      `check` stay top-level.
+    14	    sources: ["https://pandera.readthedocs.io/en/stable/"]
+    15	
+=== packs/python/pandera/rules/banned-api.yaml
+     1	description: "No import or call of the APIs banned here in pandera code: use the replacement ruff's message names."
+     2	# pandera.pandas exists from pandera 0.24.0
+     3	when:
+     4	  dep: {ecosystem: pypi, name: pandera, version: ">=0.24.0"}
+     5	scope: {"language": "python"}
+     6	enforce:
+     7	  # pandas schemas come from pandera.pandas (import pandera.pandas as pa), not the top-level pandera namespace, which pandera deprecated for them: DataFrameSchema, SeriesSchema, Column, Index, MultiIndex, DataFrameModel, infer_schema, check_types, check_input, check_output, check_io. Check, Field, check, dataframe_check and parser stay top-level.
+     8	  - tool:
+     9	      tool: ruff
+    10	      codes: [TID251]
+    11	      settings:
+    12	        lint:
+    13	          flake8-tidy-imports:
+    14	            banned-api:
+    15	              pandera.DataFrameSchema:
+    16	                msg: import it from pandera.pandas
+    17	              pandera.SeriesSchema:
+    18	                msg: import it from pandera.pandas
+    19	              pandera.Column:
+    20	                msg: import it from pandera.pandas
+    21	              pandera.Index:
+    22	                msg: import it from pandera.pandas
+    23	              pandera.MultiIndex:
+    24	                msg: import it from pandera.pandas
+    25	              pandera.DataFrameModel:
+    26	                msg: import it from pandera.pandas
+    27	              pandera.infer_schema:
+    28	                msg: import it from pandera.pandas
+    29	              pandera.check_types:
+    30	                msg: import it from pandera.pandas
+    31	              pandera.check_input:
+    32	                msg: import it from pandera.pandas
+    33	              pandera.check_output:
+    34	                msg: import it from pandera.pandas
+    35	              pandera.check_io:
+    36	                msg: import it from pandera.pandas
+    37	tests:
+    38	  match:
+    39	    - files:
+    40	        example.py: "import pandera as pa\n\nschema = pa.DataFrameSchema({\"price\": pa.Column(float, pa.Check.ge(0))})\n"
+    41	    - files:
+    42	        example.py: "from pandera import DataFrameModel\n\n\nclass Prices(DataFrameModel):\n    price: float\n"
+    43	  no_match:
+    44	    - files:
+    45	        example.py: "import pandera.pandas as pa\n\nschema = pa.DataFrameSchema({\"price\": pa.Column(float, pa.Check.ge(0))})\n"
+    46	    - files:
+    47	        example.py: "import pandera as pa\n\npositive = pa.Check.ge(0)\n"
+    48	  deps: [{ecosystem: pypi, name: pandera, version: 0.36.0}]
+=== packs/python/pdm/commands/pdm.yaml
+     1	local: ["file:"]
+     2	environment_var: VIRTUAL_ENV
+     3	managed_by: python.pm
+     4	manager:
+     5	  fact: python.pm
+     6	  reason: "This project uses PDM: `pdm add <pkg>` (`-dG dev` for tooling), and `pdm install` for its environment."
+     7	  add: "pdm add"
+     8	  sync: "pdm install"
+     9	subcommands:
+    10	  - sub: [add]
+    11	    does: add
+    12	    options:
+    13	      value: [--group, -G, --optional, --extra, --package, --index, --rev, --tag, --branch, --source, --python, -p, --directory, --project, -r, --requirements, --constraints, -c, --marker, -m, --bounds, --categories, --suffix, --pip-args, --index-url]
+    14	      requirements: [-r, --requirements]
+    15	      editable: [-e, --editable]
+    16	      interpreter: [--python, -p]
+    17	      dry_run: [--dry-run]
+    18	  - sub: [install]
+    19	    does: sync
+    20	  - sub: [run]
+    21	    does: run
+    22	    options:
+    23	      value: [-n, --name, -p, --prefix, -e, --environment]
+=== packs/python/pdm/ecosystem.yaml
+     1	signals:
+     2	  python.pm:
+     3	    - {rank: 30, value: pdm, when: {files: {globs: [pdm.lock], in: [unit, project]}}}
+     4	locks:
+     5	  - {rank: 30, ecosystem: pypi, lock: pdm.lock, reader: toml-packages}
+     6	environments:
+     7	  # PDM's saved interpreter first, then what PDM says (pdm-project.org/latest/usage/venv); where
+     8	  # PDM is not on this machine, the ecosystem's own lookup.
+     9	  - ecosystem: pypi
+    10	    manager: pdm
+    11	    find:
+    12	      - file: {path: .pdm-python}
+    13	      - ask:
+    14	          run: [pdm, info, --python]
+    15	          inputs:
+    16	            files: [pyproject.toml, pdm.toml, .pdm-python]
+    17	            machine: ["{config_dir}/pdm/config.toml"]
+    18	            vars: [VIRTUAL_ENV, "PDM_*"]
+    19	    otherwise: default
+=== packs/python/pdm/pack.yaml
+     1	description: PDM is the Python package manager.
+     2	when:
+     3	  facts: {python.pm: pdm}
+     4	norms:
+     5	  - text: |
+     6	      The project is managed with PDM: dependencies are added with `pdm add <pkg>` (`pdm add --dev <pkg>` for tooling), and tools run through the project's environment (`pdm run <tool>`).
+     7	migrations:
+     8	  - name: pdm-to-uv
+     9	    from: PDM
+    10	    to: uv
+    11	    when:
+    12	      facts: {python.pm: pdm}
+    13	    guide: |
+    14	      migrate-to-uv does not convert PDM projects; the move is by hand. The [project] table stays as it is.
+    15	      - `[tool.pdm.dev-dependencies]` groups become `[dependency-groups]` (PEP 735) with the same names.
+    16	      - `[tool.pdm.source]` entries become `[[tool.uv.index]]`; `[tool.pdm.scripts]` has no uv equivalent:
+    17	        keep them as plain commands (a Makefile or the README).
+    18	      - `uv lock`, then `uv sync` and the tests; commit uv.lock and remove pdm.lock; CI uses `uv sync --locked`.
+    19	    sources:
+    20	      - "https://docs.astral.sh/uv/concepts/projects/dependencies/"
+    21	      - "https://osprey-oss.github.io/migrate-to-uv/supported-package-managers"
+=== packs/python/pdm/setups/environment/setup.yaml
+     1	# The project's environment, made from its lock by pdm's sync (which never changes the lock) where this
+     2	# machine has none: the type checks run only in it (python/typecheck, typescript/typecheck), and the project's
+     3	# own tools come from it. A workspace has one lock, at its root. Without a lock nothing is proposed: forge status
+     4	# says no environment was found and which rules do not run.
+     5	title: pdm environment
+     6	order: 5
+     7	when:
+     8	  files: {globs: [pdm.lock], in: [unit, project]}
+     9	  not: {environment: pypi}
+    10	actions:
+    11	  - operation: {tool: pdm, op: sync}
+    12	    what: create the project's environment from its lock
+    13	    why: the type checks and the project's own tools run in it
+    14	    failed: install the project's dependencies from its lock with pdm yourself
+=== packs/python/pdm/tools/pdm.yaml
+     1	# PDM, the project's package manager, found on PATH (§16): the person's own, never one Forge
+     2	# downloads. Forge asks one thing of it, `sync`: make the project's environment what pdm.lock
+     3	# says, never changing the lock. What it relies on (pdm-project/pdm CHANGELOG.md, source 2.29.8):
+     4	#
+     5	# - `pdm sync` ("Install selected locked packages without updating the lockfile", `pdm sync
+     6	#   --help`) has the same words on every covered release. 2.0.0 is the oldest covered release:
+     7	#   2.0.0b1 made PEP 582 opt-in and the virtualenv the default ("Integrate `pdm venv` commands
+     8	#   into the main program. Make PEP 582 an opt-in feature.", #1162), the environment Forge's
+     9	#   lookup asks PDM for (packs/python/pdm/ecosystem.yaml); dev dependencies are selected by
+    10	#   default since 1.5.0 (#391).
+    11	# - The lock: `sync` reads pdm.lock and never writes it (src/pdm/cli/actions.py
+    12	#   `check_lockfile`): no pdm.lock is `[ProjectError]: Lockfile does not exist, nothing to
+    13	#   install` (exit 1, verified 2.29.8); a lock out of date with pyproject.toml is a warning
+    14	#   ("Lockfile doesn't satisfy the project requirements, packages may be outdated") and the
+    15	#   locked packages are installed.
+    16	# - `sync` leaves packages the lock does not list unless given `--clean`.
+    17	# - No `--non-interactive`: the sync path asks no question (no termui.confirm/ask on it in
+    18	#   2.29.8), and 2.17.0 stops prompts outside a terminal anyway (#2934).
+    19	#
+    20	# Usage error: exit 2 and argparse's `pdm sync: error: unrecognized arguments: --x` on stderr
+    21	# (2.29.8). Errors are on stderr as `[<Name>Error]: …`.
+    22	
+    23	description: PDM, the project's package manager, found on PATH
+    24	source:
+    25	  - path
+    26	versions:
+    27	  verified: "2.29.8"
+    28	  ranges:
+    29	    - from: "2.0.0"
+    30	      source: "pdm CHANGELOG.md v2.0.0b1 (#1162: PEP 582 opt-in, virtualenv by default); pdm sync unchanged since"
+    31	      ops:
+    32	        "sync": [sync]
+    33	operations:
+    34	  "sync": {rest: true}
+    35	usage: {exit: [2], pattern: '^pdm [a-z-]+: error: '}
+    36	errors: {stream: stderr, lines: '^\[[A-Za-z]+\]: '}
+=== packs/python/piccolo/pack.yaml
+     1	description: Piccolo ORM queries.
+     2	when:
+     3	  dep: {ecosystem: pypi, name: piccolo}
+=== packs/python/piccolo/rules/no-run-sync-in-async.yaml
+     1	description: "No .run_sync() on a Piccolo query inside an async def: with a running event loop it runs the query in a thread pool and blocks the loop until it returns. Await the query (await Band.select())."
+     2	scope: {language: python}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        pattern: $Q.run_sync($$$)
+     7	        inside: {kind: function_definition, regex: "^async\\s", stopBy: end}
+     8	      where:
+     9	        Q: {type: {package: piccolo}}
+    10	tests:
+    11	  match:
+    12	    - files:
+    13	        example.py: "from piccolo.columns import Varchar\nfrom piccolo.table import Table\n\n\nclass Band(Table):\n    name = Varchar()\n\n\nasync def bands() -> object:\n    return Band.select().run_sync()\n"
+    14	  no_match:
+    15	    - files:
+    16	        example.py: "from piccolo.columns import Varchar\nfrom piccolo.table import Table\n\n\nclass Band(Table):\n    name = Varchar()\n\n\nasync def bands() -> object:\n    return await Band.select()\n"
+    17	    - files:
+    18	        example.py: "from piccolo.columns import Varchar\nfrom piccolo.table import Table\n\n\nclass Band(Table):\n    name = Varchar()\n\n\ndef bands() -> object:\n    return Band.select().run_sync()\n"
+    19	    - files:
+    20	        example.py: "class Job:\n    def run_sync(self) -> None:\n        pass\n\n\nasync def go(job: Job) -> None:\n    job.run_sync()\n"
+    21	  deps: [{ecosystem: pypi, name: piccolo, version: "1.38.0"}]
+=== packs/python/pinecone-client/pack.yaml
+     1	description: pinecone-client, renamed to pinecone.
+     2	when:
+     3	  dep: {ecosystem: pypi, name: pinecone-client}
+     4	migrations:
+     5	  - name: pinecone
+     6	    from: pinecone-client
+     7	    to: pinecone
+     8	    when:
+     9	      dep: {ecosystem: pypi, name: pinecone-client}
+    10	    guide: |
+    11	      The official package was renamed from `pinecone-client` to `pinecone`. Remove `pinecone-client` before installing
+    12	      `pinecone` (the two interact badly side by side): `uv remove pinecone-client && uv add pinecone` (or
+    13	      `"pinecone[grpc]"`). The import stays `from pinecone import Pinecone`. Read the release notes for the majors between
+    14	      the old version and the new one.
+    15	    sources:
+    16	      - "https://pypi.org/project/pinecone-client/"
+    17	      - "https://github.com/pinecone-io/pinecone-python-client#readme"
+=== packs/python/pip/commands/pip.yaml
+     1	local: ["file:"]
+     2	environment_var: VIRTUAL_ENV
+     3	versioned: true
+     4	environment: true
+     5	managed_by: python.pm
+     6	subcommands:
+     7	  - sub: [install]
+     8	    does: install
+     9	    options:
+    10	      value: [-r, --requirement, -c, --constraint, -e, --editable, -i, --index-url, --extra-index-url, -f, --find-links, -t, --target, --prefix, --root, --python, -p, --src, --upgrade-strategy, --platform, --python-version, --implementation, --abi, --only-binary, --no-binary, --progress-bar, --log, --cache-dir, --trusted-host, --proxy, --retries, --timeout, --exists-action, --cert, --client-cert, --global-option, --config-settings, -C, --report, --index-strategy, --keyring-provider, --resolution, --prerelease, --exclude-newer, --link-mode, --override, --overrides, --constraints, --build-constraints, --extra, --group, --default-index, --index, --python-platform, --torch-backend, --directory, --project]
+    11	      requirements: [-r, --requirement]
+    12	      editable: [-e, --editable]
+    13	      elsewhere: [--target, -t, --prefix, --root, --system]
+    14	      interpreter: [--python, -p]
+    15	      dry_run: [--dry-run]
+    16	declared:
+    17	  - fact: python.pm
+    18	    values: [pyproject]
+    19	    reason: "This project declares its dependencies in pyproject.toml: add the package to `[project] dependencies` there (tooling: `[dependency-groups]`), then install the project."
+    20	    detail: "add {packages} to [project] dependencies in pyproject.toml"
+    21	  - fact: python.pm
+    22	    values: [none]
+    23	    reason: "This project declares no dependencies yet; declare the package first: add `<pkg>==<version>` to requirements.txt, then `pip install -r requirements.txt`; or create the project with `uv init --bare`, then `uv add <pkg>`."
+    24	    detail: "add {pinned} to requirements.txt, then `pip install -r requirements.txt`; or `uv init --bare && uv add {names}`"
+    25	    pin: "=="
+    26	    spec: "[<>=!~;]"
+=== packs/python/pip/ecosystem.yaml
+     1	facts:
+     2	  python.requirements:
+     3	    description: "How the place's requirements files write their package entries: unpinned (a bare name or a range), pinned (only exact versions), none (no entry)."
+     4	    otherwise: none
+     5	signals:
+     6	  python.pm:
+     7	    # requirements files, with no pyproject.toml declaring the project (that one is rank 70)
+     8	    - {rank: 80, value: pip, when: {files: ["requirements*.txt", "requirements/*.txt"]}}
+     9	    - {rank: 90, value: pip, when: {any: [files: [setup.py], files: [setup.cfg]]}}
+    10	  python.requirements:
+    11	    # an entry that is a bare name or a range (not `name==1.2.3`, a URL, an option or a comment)
+    12	    - rank: 10
+    13	      value: unpinned
+    14	      when:
+    15	        content: {files: ["requirements*.txt", "requirements/*.txt"], pattern: '^[ \t]*[A-Za-z0-9][A-Za-z0-9._-]*(\[[^\]\n]*\])?[ \t\r]*($|[;#<>!~])'}
+    16	    - {rank: 20, value: pinned, when: {content: {files: ["requirements*.txt", "requirements/*.txt"], pattern: '^[ \t]*[^ \t\r\n#-]'}}}
+    17	dependencies:
+    18	  - rank: 40
+    19	    ecosystem: pypi
+    20	    files: ["requirements*.txt", "requirements/*.txt"]
+    21	    format: text
+    22	    read:
+    23	      - {form: requirements-file}
+=== packs/python/pip/pack.yaml
+     1	description: pip with requirements files.
+     2	when:
+     3	  facts: {python.pm: pip}
+     4	norms:
+     5	  - text: |
+     6	      Dependencies are listed in the requirements files with exact versions (`name==1.2.3`): a new dependency goes there with the version to use, then `pip install -r <file>` installs it.
+     7	    when:
+     8	      all:
+     9	        - facts: {python.requirements: pinned}
+    10	        # a compiled requirements file is pip-compile's output, rewritten on each compile
+    11	        - not: {files: ["**/requirements*.in", "**/requirements/*.in"]}
+    12	  - text: |
+    13	      The requirements files are compiled (pip-tools): a new dependency goes in the `.in` file, then `pip-compile <file>.in` (or `uv pip compile <file>.in -o <file>.txt`) rewrites its `.txt` with the pinned versions, and `pip-sync` (or `pip install -r`) installs it; the `.txt` is never edited by hand.
+    14	    when:
+    15	      files: ["**/requirements*.in", "**/requirements/*.in"]
+    16	  - text: |
+    17	      Dependencies are listed in the requirements files: a new dependency goes there, written as the file writes its other entries, then `pip install -r <file>` installs it.
+    18	    when:
+    19	      all:
+    20	        - facts: {python.requirements: unpinned}
+    21	        - not: {files: ["**/requirements*.in", "**/requirements/*.in"]}
+    22	migrations:
+    23	  - name: pip-to-uv
+    24	    from: pip and requirements files
+    25	    to: uv
+    26	    when:
+    27	      facts: {python.pm: pip}
+    28	    guide: |
+    29	      A uv project keeps its dependencies in pyproject.toml and locks them in uv.lock.
+    30	      - `uv init --bare` if there is no pyproject.toml; then `uv add -r requirements.txt` (and
+    31	        `uv add --dev -r requirements-dev.txt`) imports the requirements; a requirements file with pinned
+    32	        versions can be passed with `-c` to keep those versions in the lock.
+    33	      - `uvx migrate-to-uv` does the same for pip and pip-tools projects (requirements.in, requirements-dev.in).
+    34	      - Commit pyproject.toml and uv.lock; CI and the Dockerfile use `uv sync --locked`; remove the
+    35	        requirements files once nothing reads them.
+    36	    sources:
+    37	      - "https://docs.astral.sh/uv/guides/migration/pip-to-project/"
+    38	      - "https://osprey-oss.github.io/migrate-to-uv/supported-package-managers"
+    39	code:
+    40	  - kind: check
+    41	    name: pinned-requirements
+    42	    runs: [after-edit, turn-end, commit, pull-request]
+    43	    description: "An entry added to a requirements file pins == where the file does."
+=== packs/python/pip/rules/pinned-requirements.yaml
+     1	description: "A requirements file that pins each package to an exact version (name==1.2.3) keeps doing so, so every install gets the same packages; a range or a bare name lets each machine resolve its own. A file that writes ranges keeps its own convention."
+     2	scope: {files: ["**/requirements*.txt", "**/requirements/*.txt"]}
+     3	enforce:
+     4	  # the file's own convention: its base copy pins every entry, or the change creates it
+     5	  - run:
+     6	      phase: lint
+     7	      whole: {extension: pinned-requirements}
+     8	tests:
+     9	  match:
+    10	    - files: {requirements.txt: "requests\n"}
+    11	    - files: {requirements.txt: "django>=5.0\n"}
+    12	    - files: {requirements.txt: "uvicorn[standard]>=0.30\n"}
+    13	    - files: {requirements.txt: "rich ; python_version >= \"3.10\"\n"}
+    14	    - head: {requirements.txt: "requests==2.32.5\n"}
+    15	      files: {requirements.txt: "requests==2.32.5\nhttpx~=0.27\n"}
+    16	    - head: {requirements/base.txt: "# pinned by pip-compile\nflask==3.1.0\n"}
+    17	      files: {requirements/base.txt: "# pinned by pip-compile\nflask==3.1.0\nnumpy!=2.0.0\n"}
+    18	  no_match:
+    19	    - files: {requirements.txt: "requests==2.32.5\nuvicorn[standard]==0.30.6\nrich==13.9.4 ; python_version >= \"3.10\"\n"}
+    20	    - files: {requirements.txt: "-r base.txt\n-e .\n--index-url https://pypi.org/simple\n"}
+    21	    - files: {requirements.txt: "mypkg @ https://example.com/mypkg-1.0.tar.gz\ngit+https://github.com/acme/lib.git@v1.2.0#egg=lib\n"}
+    22	    - files: {requirements.txt: "pydantic==2.10.0 \\\n    --hash=sha256:0123abcd\n"}
+    23	    - head: {requirements.txt: "django>=5.0\nrequests\n"}
+    24	      files: {requirements.txt: "django>=5.0\nrequests\nhttpx>=0.27\n"}
+    25	    - head: {requirements.txt: "requests\n"}
+    26	      files: {requirements.txt: "requests==2.32.5\n"}
+=== packs/python/pipenv/commands/pipenv.yaml
+     1	local: ["file:"]
+     2	environment_var: VIRTUAL_ENV
+     3	managed_by: python.pm
+     4	manager:
+     5	  fact: python.pm
+     6	  reason: "This project uses Pipenv: `pipenv install <pkg>` (`--dev` for tooling), and `pipenv install` for its environment."
+     7	  add: "pipenv install"
+     8	  sync: "pipenv install"
+     9	  requirements: "-r"
+    10	subcommands:
+    11	  - sub: [install]
+    12	    does: add
+    13	    options:
+    14	      value: [--group, -G, --optional, --extra, --package, --index, --rev, --tag, --branch, --source, --python, -p, --directory, --project, -r, --requirements, --constraints, -c, --marker, -m, --bounds, --categories, --suffix, --pip-args, --index-url]
+    15	      requirements: [-r, --requirements]
+    16	      editable: [-e, --editable]
+    17	      interpreter: [--python, -p]
+    18	      dry_run: [--dry-run]
+    19	  - sub: [run]
+    20	    does: run
+    21	    options:
+    22	      value: [-n, --name, -p, --prefix, -e, --environment]
+=== packs/python/pipenv/ecosystem.yaml
+     1	signals:
+     2	  python.pm:
+     3	    - {rank: 40, value: pipenv, when: {any: [files: [Pipfile.lock], files: [Pipfile]]}}
+     4	dependencies:
+     5	  - rank: 50
+     6	    ecosystem: pypi
+     7	    files: Pipfile
+     8	    format: toml
+     9	    read:
+    10	      - {key: packages, form: constraints}
+    11	      - {key: dev-packages, form: constraints}
+    12	locks:
+    13	  - {rank: 40, ecosystem: pypi, lock: Pipfile.lock, reader: pipfile-lock}
+    14	environments:
+    15	  # Pipenv decides: a hashed folder under WORKON_HOME, a .venv folder or file, an activated
+    16	  # environment first (pipenv.pypa.io/en/latest/virtualenv.html); where Pipenv is not on this
+    17	  # machine, the ecosystem's own lookup.
+    18	  - ecosystem: pypi
+    19	    manager: pipenv
+    20	    find:
+    21	      - ask:
+    22	          run: [pipenv, --venv]
+    23	          inputs:
+    24	            files: [Pipfile, Pipfile.lock, .venv]
+    25	            vars: [VIRTUAL_ENV, WORKON_HOME, "PIPENV_*"]
+    26	    otherwise: default
+=== packs/python/pipenv/pack.yaml
+     1	description: Pipenv is the Python package manager.
+     2	when:
+     3	  facts: {python.pm: pipenv}
+     4	norms:
+     5	  - text: |
+     6	      The project is managed with Pipenv: dependencies are added with `pipenv install <pkg>` (`pipenv install --dev <pkg>` for tooling), and tools run through the project's environment (`pipenv run <tool>`).
+     7	migrations:
+     8	  - name: pipenv-to-uv
+     9	    from: Pipenv
+    10	    to: uv
+    11	    when:
+    12	      facts: {python.pm: pipenv}
+    13	    guide: |
+    14	      `uvx migrate-to-uv` converts a Pipenv project to uv: its dependencies and groups, package indexes and
+    15	      markers go to pyproject.toml, and uv.lock is written. The Pipfile packages and dev-packages become dependencies and the dev dependency group.
+    16	      - Review the converted pyproject.toml, then run `uv sync` and the tests.
+    17	      - CI and the Dockerfile use `uv sync --locked` and `uv run <tool>` instead of `pipenv install` and
+    18	        `pipenv run`; commit uv.lock and remove the Pipenv lock file.
+    19	    sources:
+    20	      - "https://osprey-oss.github.io/migrate-to-uv/supported-package-managers"
+    21	      - "https://docs.astral.sh/uv/concepts/projects/"
+=== packs/python/pipenv/setups/environment/setup.yaml
+     1	# The project's environment, made from its lock by pipenv's sync (which never changes the lock) where this
+     2	# machine has none: the type checks run only in it (python/typecheck, typescript/typecheck), and the project's
+     3	# own tools come from it. A workspace has one lock, at its root. Without a lock nothing is proposed: forge status
+     4	# says no environment was found and which rules do not run.
+     5	title: pipenv environment
+     6	order: 5
+     7	when:
+     8	  files: {globs: [Pipfile.lock], in: [unit, project]}
+     9	  not: {environment: pypi}
+    10	actions:
+    11	  - operation: {tool: pipenv, op: sync}
+    12	    what: create the project's environment from its lock
+    13	    why: the type checks and the project's own tools run in it
+    14	    failed: install the project's dependencies from its lock with pipenv yourself
+=== packs/python/pipenv/tools/pipenv.yaml
+     1	# Pipenv, the project's package manager, found on PATH (§16): the person's own, never one Forge
+     2	# downloads. Forge asks one thing of it, `sync`: make the project's environment what
+     3	# Pipfile.lock says, default and dev packages ("--dev, -d: Install both develop and default
+     4	# packages", `pipenv sync --help`), never changing the lock. What it relies on (pypa/pipenv
+     5	# HISTORY.txt for releases before 2018.05.18, CHANGELOG.md after):
+     6	#
+     7	# - 10.0.0: "Introduce `pipenv sync` command."
+     8	# - 11.10.2: "Fix regression with `pipenv sync` which caused it to lock if out of sync." Before
+     9	#   it, sync may rewrite Pipfile.lock: 11.10.2 is the oldest covered release.
+    10	# - The lock: sync reads Pipfile.lock and never writes it (pipenv/routines/sync.py: "The lock file
+    11	#   needs to exist because sync won't write to it"; no lock file raises LockfileNotFound; the
+    12	#   Pipfile is not validated against the lock).
+    13	# - `sync` leaves packages the lock does not list (documented, #6723); `pipenv sync
+    14	#   --clean` removes them from 2026.9.0.
+    15	# - No non-interactive flag: Pipenv asks only when stdout is a terminal (environments.py
+    16	#   `SESSION_IS_INTERACTIVE = isatty(sys.stdout)`) for installing a missing Python, and aborts
+    17	#   instead elsewhere; it asks "Recreate existing virtualenv?" whatever the terminal only when
+    18	#   VIRTUAL_ENV is set and the environment's Python differs (utils/virtualenv.py).
+    19	# - 2026.5.0 rewrote the CLI on argparse ("Remove the vendored `click` … The CLI has been
+    20	#   rewritten to use Python's standard-library `argparse`", #6619): a usage error is exit 2
+    21	#   and `pipenv: error: unrecognized arguments: --x` (2026.12.6); before, Click's exit 2 and
+    22	#   `Error: No such option: --x` (2026.4.0), lowercase `no such option` on Click 7.
+    23	#
+    24	# Errors are on stderr.
+    25	
+    26	description: Pipenv, the project's package manager, found on PATH
+    27	source:
+    28	  - path
+    29	versions:
+    30	  verified: "2026.12.6"
+    31	  ranges:
+    32	    - from: "11.10.2"
+    33	      source: "pipenv HISTORY.txt 10.0.0 (Introduce pipenv sync command); 11.10.2 (Fix regression with pipenv sync which caused it to lock if out of sync)"
+    34	      ops:
+    35	        "sync": [sync, --dev]
+    36	operations:
+    37	  "sync": {rest: true}
+    38	usage: {exit: [2], pattern: '^(pipenv: error: unrecognized arguments: |Error: [Nn]o such option: )'}
+    39	errors: {stream: stderr}
+=== packs/python/poetry/commands/poetry.yaml
+     1	local: ["file:"]
+     2	environment_var: VIRTUAL_ENV
+     3	managed_by: python.pm
+     4	manager:
+     5	  fact: python.pm
+     6	  reason: "This project uses Poetry: `poetry add <pkg>` (`--group dev` for tooling), and `poetry install` for its environment."
+     7	  add: "poetry add"
+     8	  sync: "poetry install"
+     9	subcommands:
+    10	  - sub: [add]
+    11	    does: add
+    12	    options:
+    13	      value: [--group, -G, --optional, --extra, --package, --index, --rev, --tag, --branch, --source, --python, -p, --directory, --project, -r, --requirements, --constraints, -c, --marker, -m, --bounds, --categories, --suffix, --pip-args, --index-url]
+    14	      requirements: [-r, --requirements]
+    15	      editable: [-e, --editable]
+    16	      interpreter: [--python, -p]
+    17	      dry_run: [--dry-run]
+    18	  - sub: [install]
+    19	    does: sync
+    20	  - sub: [run]
+    21	    does: run
+    22	    options:
+    23	      value: [-n, --name, -p, --prefix, -e, --environment]
+=== packs/python/poetry/ecosystem.yaml
+     1	signals:
+     2	  python.pm:
+     3	    - {rank: 20, value: poetry, when: {files: {globs: [poetry.lock], in: [unit, project]}}}
+     4	    - {rank: 50, value: poetry, when: {declares: poetry}}
+     5	dependencies:
+     6	  - rank: 30
+     7	    name: poetry
+     8	    ecosystem: pypi
+     9	    files: pyproject.toml
+    10	    format: toml
+    11	    strict: true
+    12	    read:
+    13	      - {key: tool.poetry.dependencies, form: constraints}
+    14	      - {key: tool.poetry.dev-dependencies, form: constraints, skip: [python]}
+    15	      - {key: "tool.poetry.group.*.dependencies", form: constraints, skip: [python]}
+    16	locks:
+    17	  - {rank: 20, ecosystem: pypi, lock: poetry.lock, reader: toml-packages}
+    18	environments:
+    19	  # Poetry decides where its environment is: its cache (hashed names, envs.toml), an existing
+    20	  # .venv, virtualenvs.in-project, an activated environment first
+    21	  # (python-poetry.org/docs/configuration, /docs/managing-environments). Forge asks it; where
+    22	  # Poetry is not on this machine, the ecosystem's own lookup.
+    23	  - ecosystem: pypi
+    24	    manager: poetry
+    25	    find:
+    26	      - ask:
+    27	          run: [poetry, env, info, --path]
+    28	          inputs:
+    29	            files: [pyproject.toml, poetry.toml, poetry.lock]
+    30	            machine: ["{config_dir}/pypoetry/config.toml"]
+    31	            vars: [VIRTUAL_ENV, CONDA_PREFIX, "POETRY_*"]
+    32	    otherwise: default
+=== packs/python/poetry/pack.yaml
+     1	description: Poetry is the Python package manager.
+     2	when:
+     3	  facts: {python.pm: poetry}
+     4	norms:
+     5	  - text: |
+     6	      The project is managed with Poetry: dependencies are added with `poetry add <pkg>` (`poetry add --group dev <pkg>` for tooling), and tools run through the project's environment (`poetry run <tool>`).
+     7	migrations:
+     8	  - name: poetry-to-uv
+     9	    from: Poetry
+    10	    to: uv
+    11	    when:
+    12	      facts: {python.pm: poetry}
+    13	    guide: |
+    14	      `uvx migrate-to-uv` converts a Poetry project to uv: its dependencies and groups, package indexes and
+    15	      markers go to pyproject.toml, and uv.lock is written. Poetry 2 projects with [project] metadata are supported too.
+    16	      - Review the converted pyproject.toml, then run `uv sync` and the tests.
+    17	      - CI and the Dockerfile use `uv sync --locked` and `uv run <tool>` instead of `poetry install` and
+    18	        `poetry run`; commit uv.lock and remove the Poetry lock file.
+    19	    sources:
+    20	      - "https://osprey-oss.github.io/migrate-to-uv/supported-package-managers"
+    21	      - "https://docs.astral.sh/uv/concepts/projects/"
+    22	  # Poetry's version is not a dependency; its lock file's first line names the Poetry that wrote it
+    23	  # (src/poetry/packages/locker.py: "This file is automatically @generated by Poetry <version> ...")
+    24	  - name: poetry-2
+    25	    from: Poetry 1
+    26	    to: Poetry 2
+    27	    when:
+    28	      all:
+    29	        - facts: {python.pm: poetry}
+    30	        - content: {files: [poetry.lock], pattern: '@generated by Poetry 1\.'}
+    31	    guide: |
+    32	      For a project that stays on Poetry (`poetry-to-uv` is the other way). Upgrade with `poetry self update` (or
+    33	      `pipx upgrade poetry`), then:
+    34	      - `poetry check` lists the `[tool.poetry]` fields deprecated in favour of `[project]` (PEP 621); move them.
+    35	        `[tool.poetry.dependencies]` is not deprecated: keep it for Poetry-only features.
+    36	      - `poetry shell` is gone (`poetry env activate`, or the poetry-plugin-shell plugin); `poetry export` needs
+    37	        poetry-plugin-export (declare it under `[tool.poetry.requires-plugins]`).
+    38	      - `poetry lock` no longer updates versions (`--regenerate` for the old behaviour); `poetry install --sync` is
+    39	        `poetry sync`; `poetry add --optional` needs an extra; `-C` switches the directory (`-P` for the old meaning).
+    40	      - `poetry config --migrate` updates renamed settings. Pin the team on 2 with `requires-poetry = ">=2.0"`.
+    41	    sources: ["https://python-poetry.org/blog/announcing-poetry-2.0.0/"]
+=== packs/python/poetry/setups/environment/setup.yaml
+     1	# The project's environment, made from its lock by poetry's sync (which never changes the lock) where this
+     2	# machine has none: the type checks run only in it (python/typecheck, typescript/typecheck), and the project's
+     3	# own tools come from it. A workspace has one lock, at its root. Without a lock nothing is proposed: forge status
+     4	# says no environment was found and which rules do not run.
+     5	title: poetry environment
+     6	order: 5
+     7	when:
+     8	  files: {globs: [poetry.lock], in: [unit, project]}
+     9	  not: {environment: pypi}
+    10	actions:
+    11	  - operation: {tool: poetry, op: sync}
+    12	    what: create the project's environment from its lock
+    13	    why: the type checks and the project's own tools run in it
+    14	    failed: install the project's dependencies from its lock with poetry yourself

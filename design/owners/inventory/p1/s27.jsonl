@@ -1,0 +1,959 @@
+{"item": "01.1", "concept": "reader of an output", "family": "spec", "topic": "notes-text-output", "same_as": [], "note": "principle; each output kind has one reader; restated by chapter 11"}
+{"item": "01.2", "concept": "note text kept from agent text", "family": "spec", "topic": "notes-text-output", "same_as": ["11.7", "05.46"], "note": "no hook response/deny/ask/Stop reason/capability/catalogue holds note text"}
+{"item": "01.3", "concept": "agent form of a finding", "family": "spec", "topic": "notes-text-output", "same_as": ["11.3", "11.1"], "note": "finding never carries rule id; `path:line message`"}
+{"item": "01.4", "concept": "forge failure as a note", "family": "spec", "topic": "report-status", "same_as": ["08.60", "05.61", "05.104"], "note": "exception: unanswered Bash guard hook blocks (09.111)"}
+{"item": "01.5", "concept": "hook that cannot do its work", "family": "spec", "topic": "hooks-session", "same_as": ["09.8", "11.33"], "note": "exit 0, print nothing"}
+{"item": "01.6", "concept": "silent success of a hook", "family": "spec", "topic": "hooks-session", "same_as": [], "note": "nothing reported when nothing to report"}
+{"item": "01.7", "concept": "inputs that decide a rule", "family": "spec", "topic": "conditions-plan", "same_as": ["10.3"], "note": "repository content, change, decisions, tool releases only"}
+{"item": "01.8", "concept": "inputs that may not decide a rule", "family": "spec", "topic": "conditions-plan", "same_as": [], "note": "no model/network/session history; behaviour counts are session facts"}
+{"item": "01.9", "concept": "machine fact marking", "family": "spec", "topic": "project-facts", "same_as": ["03.32", "03.34"], "note": "activation never depends on a machine fact; run that uses one says so"}
+{"item": "01.10", "concept": "structural matching of enforcements", "family": "spec", "topic": "guard-commands", "same_as": ["04.98", "04.32"], "note": "never prose: comments, commit messages, heredoc bodies, quoted args"}
+{"item": "01.11", "concept": "capability never enforces", "family": "spec", "topic": "capabilities", "same_as": ["05.61"], "note": "no finding/deny/ask/Stop block/permission from capability or catalogue"}
+{"item": "01.12", "concept": "place a model takes part", "family": "spec", "topic": "capabilities", "same_as": ["05.19", "05.35"], "note": "selector decides only which capabilities reach the agent"}
+{"item": "01.13", "concept": "selector failure outcome", "family": "spec", "topic": "capabilities", "same_as": ["05.43", "05.46"], "note": "selects nothing, bounded by selection budget"}
+{"item": "01.14", "concept": "engine names kinds not things", "family": "spec", "topic": "packs-loading-model", "same_as": [], "note": "INV4/DR14 restated"}
+{"item": "01.15", "concept": "one loader for bundled and project packs", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.1"], "note": ""}
+{"item": "01.16", "concept": "bundled-only pack powers", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.42", "06.84"], "note": "pack extensions and tool provisioning are bundled-only"}
+{"item": "01.17", "concept": "identity of a pack item by path", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.2", "02.3"], "note": ""}
+{"item": "01.18", "concept": "rule as one data file", "family": "spec", "topic": "packs-loading-model", "same_as": [], "note": ""}
+{"item": "01.19", "concept": "granularity of a tool-config rule", "family": "spec", "topic": "packs-loading-model", "same_as": ["04.44"], "note": "one tool configuration per rule `<lang>/<package>/<tool>`"}
+{"item": "01.20", "concept": "ways Forge writes project files", "family": "spec", "topic": "apply-writing", "same_as": ["05.78", "06.61", "10.31"], "note": "include line or accepted setup only"}
+{"item": "01.21", "concept": "artifacts Forge owns and remove takes out", "family": "spec", "topic": "apply-writing", "same_as": [], "note": "lock, norms files, tool config files, settings entries, marked block, include lines"}
+{"item": "01.22", "concept": "project value never changed", "family": "spec", "topic": "apply-writing", "same_as": ["05.81"], "note": ""}
+{"item": "01.23", "concept": "project's own tool choices followed", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.32"], "note": "package manager, tool configs, tool releases are facts, never replaced"}
+{"item": "01.24", "concept": "what the repository holds of Forge", "family": "spec", "topic": "state-cache", "same_as": [], "note": ""}
+{"item": "01.25", "concept": "internals kept out of agent text", "family": "spec", "topic": "notes-text-output", "same_as": ["11.3", "09.54"], "note": "exceptions: `claude-forge use <name>` and the personal layer (09.27)"}
+{"item": "01.26", "concept": "agent refused Forge's cache and state roots", "family": "spec", "topic": "guard-commands", "same_as": ["09.42"], "note": ""}
+{"item": "01.27", "concept": "command-line refusal from an agent", "family": "spec", "topic": "cli-composition", "same_as": ["11.30"], "note": ""}
+{"item": "01.28", "concept": "machine independence of committed artifacts", "family": "spec", "topic": "apply-writing", "same_as": ["05.8", "10.4", "10.53"], "note": "two machines write the same bytes"}
+{"item": "01.29", "concept": "norm content limits", "family": "spec", "topic": "notes-text-output", "same_as": [], "note": "never claims enforcement; machine state to status"}
+{"item": "01.30", "concept": "order of enforcement places", "family": "spec", "topic": "conditions-plan", "same_as": [], "note": "project tools, patterns, permissions/sandbox, hooks"}
+{"item": "01.31", "concept": "same findings across triggers", "family": "spec", "topic": "git-change-turn", "same_as": ["08.6"], "note": "only run policy differs"}
+{"item": "01.32", "concept": "where downloads may happen", "family": "spec", "topic": "tool-resolution-provision", "same_as": [], "note": "hooks have budgets; per-edit/per-command path never downloads"}
+{"item": "02.1", "concept": "packs loaded per command", "family": "spec", "topic": "packs-loading-model", "same_as": [], "note": "bundled set is the one built into the running binary"}
+{"item": "02.2", "concept": "pack id of a pack directory", "family": "spec", "topic": "packs-loading-model", "same_as": ["01.17"], "note": "no `id` field in pack.yaml"}
+{"item": "02.3", "concept": "item id of a pack file", "family": "spec", "topic": "packs-loading-model", "same_as": ["01.17", "02.24"], "note": "rules, policies, capabilities, catalogues, setups/<stem>/setup.yaml"}
+{"item": "02.4", "concept": "uniqueness of role, tool and command model ids", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.33", "02.30"], "note": "ids per kind; one pack only"}
+{"item": "02.5", "concept": "shared namespace of rules and policies", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.22"], "note": ""}
+{"item": "02.6", "concept": "valid id segment", "family": "spec", "topic": "packs-loading-model", "same_as": [], "note": "`^[a-z][a-z0-9-]*$`; code forge-packs/src/ids.rs:is_segment"}
+{"item": "02.7", "concept": "project pack colliding with a bundled pack id", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.8"], "note": ""}
+{"item": "02.69", "concept": "pack id colliding with an item id", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.25"], "note": "so forge.yaml decision keys name one thing; numbered out of order after 02.7"}
+{"item": "02.8", "concept": "project children of a bundled pack", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.7"], "note": "directory without pack.yaml holds only child packs"}
+{"item": "02.9", "concept": "activation of a root pack", "family": "spec", "topic": "conditions-plan", "same_as": ["02.10", "02.11", "03.12"], "note": "holding in root unit makes it active everywhere"}
+{"item": "02.10", "concept": "activation of a child pack", "family": "spec", "topic": "conditions-plan", "same_as": ["02.9"], "note": "parent active and own when; root unit counts for every unit (restated from 02.9)"}
+{"item": "02.11", "concept": "activation of a pack without when", "family": "spec", "topic": "conditions-plan", "same_as": ["02.9", "02.10"], "note": ""}
+{"item": "02.12", "concept": "no inheritance from parent pack", "family": "spec", "topic": "packs-loading-model", "same_as": [], "note": ""}
+{"item": "02.13", "concept": "example activation of nested framework packs", "family": "spec", "topic": "pack-data", "same_as": ["02.10"], "note": "example of 02.10 on bundled packs (react/astro); pack data, not engine"}
+{"item": "02.14", "concept": "order and cycles of pack conditions naming packs", "family": "spec", "topic": "conditions-plan", "same_as": ["03.10"], "note": ""}
+{"item": "02.15", "concept": "mirrored pack nesting rejected", "family": "spec", "topic": "packs-loading-model", "same_as": [], "note": "a/../b vs b/../a"}
+{"item": "02.16", "concept": "status of active and inactive packs", "family": "spec", "topic": "report-status", "same_as": ["03.11", "11.21"], "note": "reason tree failing branch"}
+{"item": "02.17", "concept": "no pack active at user level", "family": "spec", "topic": "conditions-plan", "same_as": ["10.69"], "note": ""}
+{"item": "02.20", "concept": "effect of a replacement", "family": "spec", "topic": "conditions-plan", "same_as": ["02.21", "02.22"], "note": ""}
+{"item": "02.21", "concept": "allowed replacement targets", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.20"], "note": "composition required; project-owned item may replace any"}
+{"item": "02.22", "concept": "replacement of unknown or other-kind item", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.5"], "note": "rules and policies one kind"}
+{"item": "02.23", "concept": "status of replaced and replacing items", "family": "spec", "topic": "report-status", "same_as": ["02.26"], "note": ""}
+{"item": "02.24", "concept": "owner and id of a project rule", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.3", "02.28"], "note": ""}
+{"item": "02.25", "concept": "project rule naming no pack", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.69"], "note": "project-owned rule named like a pack id overlaps 02.69"}
+{"item": "02.26", "concept": "project override of a pack item", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.29", "02.30", "02.31"], "note": "whole override; status `overridden by`"}
+{"item": "02.27", "concept": "activation of a project rule", "family": "spec", "topic": "conditions-plan", "same_as": ["02.10"], "note": ""}
+{"item": "02.28", "concept": "project layer kinds following rule behaviour", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.24", "02.25", "02.26", "02.27"], "note": ""}
+{"item": "02.29", "concept": "project role and command model override", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.26"], "note": ""}
+{"item": "02.30", "concept": "project tool override", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.26", "02.4"], "note": ""}
+{"item": "02.31", "concept": "project data key override", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.26", "02.37"], "note": "whole key"}
+{"item": "02.32", "concept": "pack placement of a tool file", "family": "spec", "topic": "pack-data", "same_as": ["02.4"], "note": "pack final segment == tool id"}
+{"item": "02.33", "concept": "tool and command model sharing an id", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.4"], "note": "restates 02.4's per-kind uniqueness"}
+{"item": "02.34", "concept": "files a pack directory may hold", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.35"], "note": "mentions `<name>.answers.json` (05.64): 05.64 does not exist and nothing reads or writes answers files"}
+{"item": "02.35", "concept": "non-reserved subdirectory without pack.yaml", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.34"], "note": ""}
+{"item": "02.36", "concept": "files of a setup directory", "family": "spec", "topic": "packs-loading-model", "same_as": ["05.78"], "note": "templates read only by their setup"}
+{"item": "02.37", "concept": "merging of data files", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.31", "04.33"], "note": "map by top-level key; collision rejected"}
+{"item": "02.38", "concept": "unused or ill-shaped data name", "family": "spec", "topic": "packs-loading-model", "same_as": ["03.56"], "note": "consumers: code entry, `table`/`records`/`files_via`, reader `keep`/`writes.*.data`, engine"}
+{"item": "02.39", "concept": "ecosystem files read regardless of activation", "family": "spec", "topic": "project-facts", "same_as": ["03.38"], "note": ""}
+{"item": "02.40", "concept": "code entry binding to compiled extension", "family": "spec", "topic": "extensions", "same_as": ["02.47"], "note": ""}
+{"item": "02.41", "concept": "uniqueness of code names", "family": "spec", "topic": "extensions", "same_as": [], "note": ""}
+{"item": "02.42", "concept": "project pack code list rejected", "family": "spec", "topic": "extensions", "same_as": ["01.16"], "note": ""}
+{"item": "02.43", "concept": "resolution of a code reference", "family": "spec", "topic": "extensions", "same_as": ["02.44"], "note": "code forge-packs model/code.rs CodeRef"}
+{"item": "02.44", "concept": "code a pack item may reference", "family": "spec", "topic": "extensions", "same_as": ["02.43", "03.54"], "note": "bundled: own or composed; project: any bundled"}
+{"item": "02.45", "concept": "declared inputs of a code entry", "family": "spec", "topic": "extensions", "same_as": [], "note": "at run time reads only what it declares"}
+{"item": "02.46", "concept": "no code binding through text", "family": "spec", "topic": "extensions", "same_as": [], "note": ""}
+{"item": "02.47", "concept": "every extension declared exactly once", "family": "spec", "topic": "extensions", "same_as": ["02.40"], "note": ""}
+{"item": "02.48", "concept": "strict YAML subset", "family": "spec", "topic": "documents-config", "same_as": ["07.36"], "note": "anchors, aliases, tags, duplicate keys rejected"}
+{"item": "02.49", "concept": "unknown field rejected", "family": "spec", "topic": "packs-loading-model", "same_as": [], "note": "pointer at the field"}
+{"item": "02.50", "concept": "JSON schema of each file kind", "family": "spec", "topic": "packs-loading-model", "same_as": [], "note": "README says 02.50 is a fact of the repository tested in the owning crate; INV8 forbids unit tests in library crates"}
+{"item": "02.51", "concept": "collect every load issue", "family": "spec", "topic": "packs-loading-model", "same_as": [], "note": ""}
+{"item": "02.52", "concept": "printed form of a load issue", "family": "spec", "topic": "notes-text-output", "same_as": ["02.61"], "note": "`<file>: <JSON pointer>: <message>`"}
+{"item": "02.53", "concept": "command stopped by a load issue", "family": "spec", "topic": "cli-composition", "same_as": ["11.31"], "note": "exit 2 except pack validate"}
+{"item": "02.54", "concept": "unknown reference rejected", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.22", "02.43"], "note": ""}
+{"item": "02.55", "concept": "invalid regex or version range rejected", "family": "spec", "topic": "packs-loading-model", "same_as": [], "note": ""}
+{"item": "02.68", "concept": "marker field form", "family": "spec", "topic": "packs-loading-model", "same_as": ["03.30"], "note": "`true` or absent; false rejected; numbered out of order"}
+{"item": "02.56", "concept": "pack settings shape", "family": "spec", "topic": "documents-config", "same_as": ["07.35"], "note": ""}
+{"item": "02.57", "concept": "bundled packs load clean", "family": "spec", "topic": "pack-data", "same_as": [], "note": ""}
+{"item": "02.58", "concept": "pack validate exit and output", "family": "spec", "topic": "cli-composition", "same_as": ["02.53"], "note": "exit 1 iff load issue"}
+{"item": "02.59", "concept": "pack validate on a directory", "family": "spec", "topic": "cli-composition", "same_as": [], "note": ""}
+{"item": "02.60", "concept": "warning never stops a command", "family": "spec", "topic": "packs-loading-model", "same_as": ["04.82"], "note": "rule without tests is a load issue"}
+{"item": "02.61", "concept": "JSON form of a load issue", "family": "spec", "topic": "notes-text-output", "same_as": ["02.52"], "note": "code forge-app pack/mod.rs:42"}
+{"item": "02.62", "concept": "which test cases pack test runs", "family": "spec", "topic": "cli-composition", "same_as": ["04.81"], "note": "names rules and policies only; code also runs catalogue cases (pack/test.rs catalogue_cases)"}
+{"item": "02.63", "concept": "how a rule or policy case runs", "family": "spec", "topic": "tool-run", "same_as": ["04.81", "05.30"], "note": "real tools; capabilities have no cases; catalogue cases not stated"}
+{"item": "02.64", "concept": "pass of a test case", "family": "spec", "topic": "cli-composition", "same_as": ["04.81"], "note": ""}
+{"item": "02.65", "concept": "case with unavailable tool fails", "family": "spec", "topic": "cli-composition", "same_as": ["04.84"], "note": "no case skipped"}
+{"item": "02.66", "concept": "pack test text output and exit", "family": "spec", "topic": "notes-text-output", "same_as": ["02.67"], "note": "summary `<n> passed, <m> failed in <s> s`"}
+{"item": "02.67", "concept": "pack test JSON output", "family": "spec", "topic": "notes-text-output", "same_as": ["02.66"], "note": "`ms` how long the case ran; policy cases always write ms 0"}
+{"item": "03.1", "concept": "shape of a condition", "family": "spec", "topic": "conditions-plan", "same_as": [], "note": "multi-key mapping = all"}
+{"item": "03.2", "concept": "absent condition holds", "family": "spec", "topic": "conditions-plan", "same_as": ["02.11"], "note": ""}
+{"item": "03.3", "concept": "units an item applies in from its condition", "family": "spec", "topic": "conditions-plan", "same_as": ["02.9", "02.10"], "note": "root-unit-means-every-unit, except `unit` and `facts` atoms; same rule restated in 02.9/02.10 without the exceptions"}
+{"item": "03.4", "concept": "three-valued truth of a condition", "family": "spec", "topic": "conditions-plan", "same_as": [], "note": "Kleene"}
+{"item": "03.5", "concept": "run atom at plan time", "family": "spec", "topic": "conditions-plan", "same_as": ["03.32"], "note": "unknown, reads nothing"}
+{"item": "03.6", "concept": "run atom at a plan-time site rejected", "family": "spec", "topic": "conditions-plan", "same_as": ["03.7"], "note": "load check"}
+{"item": "03.7", "concept": "atom a site does not allow rejected", "family": "spec", "topic": "conditions-plan", "same_as": ["03.6"], "note": "code forge-packs model/condition.rs Site::allows"}
+{"item": "03.8", "concept": "fact atom value outside the fact's values", "family": "spec", "topic": "conditions-plan", "same_as": [], "note": ""}
+{"item": "03.9", "concept": "rule activation from a plan-time judgement", "family": "spec", "topic": "conditions-plan", "same_as": ["03.10"], "note": ""}
+{"item": "03.10", "concept": "rule skipped by its run atoms", "family": "spec", "topic": "conditions-plan", "same_as": ["03.9", "04.8"], "note": "skip note with the reason tree"}
+{"item": "03.11", "concept": "failing branch line of an inactive item", "family": "spec", "topic": "report-status", "same_as": ["02.16"], "note": ""}
+{"item": "03.12", "concept": "explain's full reason tree", "family": "spec", "topic": "report-status", "same_as": ["11.21"], "note": ""}
+{"item": "03.13", "concept": "display of a deferred condition", "family": "spec", "topic": "report-status", "same_as": [], "note": "`judged when it runs: <atoms>`"}
+{"item": "03.14", "concept": "repository file listing", "family": "spec", "topic": "paths-files", "same_as": [], "note": "once per command from git"}
+{"item": "03.15", "concept": "wildcard reach into hidden and vendored paths", "family": "spec", "topic": "paths-files", "same_as": ["03.16", "03.17", "03.18", "03.39"], "note": "03.39 says a wildcard matches a hidden NAME for language files; 03.15 says never matches a hidden file name"}
+{"item": "03.16", "concept": "literal segment reaching hidden path", "family": "spec", "topic": "paths-files", "same_as": ["03.15"], "note": ""}
+{"item": "03.17", "concept": "build dist env reachable by wildcards", "family": "spec", "topic": "paths-files", "same_as": ["03.15"], "note": "names build/dist/env in the spec, not in code (pack data)"}
+{"item": "03.18", "concept": "glob rules at every site", "family": "spec", "topic": "paths-files", "same_as": ["03.15"], "note": ""}
+{"item": "03.19", "concept": "units of a repository", "family": "spec", "topic": "units-placement", "same_as": ["03.20", "03.21"], "note": ""}
+{"item": "03.20", "concept": "undeclared directory under a workspace", "family": "spec", "topic": "units-placement", "same_as": ["03.19"], "note": ""}
+{"item": "03.21", "concept": "directories that are never units", "family": "spec", "topic": "units-placement", "same_as": ["03.19"], "note": "char class `[A-Za-z0-9._@+/-]`"}
+{"item": "03.22", "concept": "per-unit judgement of facts and versions", "family": "spec", "topic": "units-placement", "same_as": ["03.23"], "note": ""}
+{"item": "03.23", "concept": "locks a unit's versions come from", "family": "spec", "topic": "project-facts", "same_as": ["03.25"], "note": "project root's locks"}
+{"item": "03.24", "concept": "dependencies of a unit", "family": "spec", "topic": "project-facts", "same_as": [], "note": "rank order; last in file wins; first across sources unless replaces"}
+{"item": "03.25", "concept": "resolved version of a dependency", "family": "spec", "topic": "project-facts", "same_as": ["03.23", "03.26"], "note": "declared range must be wholly in a dep range"}
+{"item": "03.26", "concept": "unreadable version satisfies every range", "family": "spec", "topic": "project-facts", "same_as": ["03.25"], "note": "workspace:*, URL"}
+{"item": "03.27", "concept": "package name comparison", "family": "spec", "topic": "ecosystems", "same_as": [], "note": "`names` code"}
+{"item": "03.28", "concept": "strict manifest parse failure", "family": "spec", "topic": "project-facts", "same_as": [], "note": ""}
+{"item": "03.30", "concept": "value of a fact in a unit", "family": "spec", "topic": "project-facts", "same_as": ["03.36"], "note": "first holding signal by rank else otherwise"}
+{"item": "03.31", "concept": "cycle between facts", "family": "spec", "topic": "project-facts", "same_as": ["02.14"], "note": ""}
+{"item": "03.32", "concept": "machine fact at plan time", "family": "spec", "topic": "project-facts", "same_as": ["03.5", "01.9"], "note": ""}
+{"item": "03.33", "concept": "repo fact stable across times", "family": "spec", "topic": "project-facts", "same_as": [], "note": ""}
+{"item": "03.34", "concept": "marking of a machine fact value", "family": "spec", "topic": "report-status", "same_as": ["01.9"], "note": "`(this machine)`"}
+{"item": "03.35", "concept": "rank ordering and uniqueness of ecosystem entries", "family": "spec", "topic": "project-facts", "same_as": [], "note": "project pack entry replaces bundled entry of its rank: a second override mechanism beside 02.26"}
+{"item": "03.36", "concept": "fact value from a dependency source", "family": "spec", "topic": "project-facts", "same_as": ["03.30"], "note": ""}
+{"item": "03.37", "concept": "unit publishes a library", "family": "spec", "topic": "project-facts", "same_as": [], "note": ""}
+{"item": "03.38", "concept": "published atom", "family": "spec", "topic": "project-facts", "same_as": [], "note": ""}
+{"item": "03.39", "concept": "languages of a file", "family": "spec", "topic": "project-facts", "same_as": ["03.15"], "note": "wildcard matches hidden name here, contrary to 03.15's general rule"}
+{"item": "03.40", "concept": "grammar a file parses with", "family": "spec", "topic": "project-facts", "same_as": ["03.39"], "note": ""}
+{"item": "03.41", "concept": "grammar built into Forge", "family": "spec", "topic": "packs-loading-model", "same_as": [], "note": ""}
+{"item": "03.42", "concept": "tool serving a language's types", "family": "spec", "topic": "servers", "same_as": ["06.113"], "note": "at most one"}
+{"item": "03.43", "concept": "effective patterns of a role", "family": "spec", "topic": "project-facts", "same_as": ["07.34", "03.62"], "note": ""}
+{"item": "03.62", "concept": "base a role glob is matched against", "family": "spec", "topic": "project-facts", "same_as": ["03.43"], "note": "unit-relative vs repository paths; numbered out of order"}
+{"item": "03.44", "concept": "roles compose only by part_of", "family": "spec", "topic": "project-facts", "same_as": ["03.45"], "note": "`@` pattern rejected"}
+{"item": "03.45", "concept": "unknown part_of or cycle rejected", "family": "spec", "topic": "project-facts", "same_as": ["03.44"], "note": ""}
+{"item": "03.46", "concept": "tool config read as data for a role", "family": "spec", "topic": "documents-config", "same_as": [], "note": "INI, TOML, JSON, YAML, text; steps"}
+{"item": "03.47", "concept": "non-repository config value of a role", "family": "spec", "topic": "project-facts", "same_as": [], "note": "dropped or part fails per `invalid`"}
+{"item": "03.48", "concept": "one index of file roles per command", "family": "spec", "topic": "project-facts", "same_as": ["03.64"], "note": ""}
+{"item": "03.64", "concept": "kept index of file roles", "family": "spec", "topic": "state-cache", "same_as": ["03.48", "03.65"], "note": "incremental, same answers"}
+{"item": "03.65", "concept": "kept observations of a repository file", "family": "spec", "topic": "state-cache", "same_as": ["03.64", "03.68", "06.12"], "note": "identity: size, mtime, ctime, inode, mode; two-second racy window"}
+{"item": "03.49", "concept": "role defined regardless of activation", "family": "spec", "topic": "project-facts", "same_as": ["02.39"], "note": ""}
+{"item": "03.50", "concept": "status of roles", "family": "spec", "topic": "report-status", "same_as": [], "note": "pattern sources; `matches no file here`"}
+{"item": "03.51", "concept": "closed list of role markers", "family": "spec", "topic": "project-facts", "same_as": ["02.68"], "note": "code forge-packs model/support.rs matches the 9 marks"}
+{"item": "03.52", "concept": "Forge, git and Claude directories never sources", "family": "spec", "topic": "paths-files", "same_as": [], "note": "code forge-model files.rs NEVER_SOURCES"}
+{"item": "03.66", "concept": "environment entry chosen for a unit", "family": "spec", "topic": "ecosystems", "same_as": ["03.70", "06.17"], "note": ""}
+{"item": "03.67", "concept": "ways an environment is found", "family": "spec", "topic": "ecosystems", "same_as": ["03.66"], "note": "var/dir/file/ask; holds_project check; SIZE: one item specifies four mechanisms"}
+{"item": "03.68", "concept": "kept answer of an ask way", "family": "spec", "topic": "state-cache", "same_as": ["03.65", "06.12"], "note": "`<state>/facts/`; never runs install/sync/lock"}
+{"item": "03.69", "concept": "probe of a found environment", "family": "spec", "topic": "ecosystems", "same_as": ["06.12"], "note": "names the python pack's values in the spec"}
+{"item": "03.70", "concept": "one environment for every reader in a run", "family": "spec", "topic": "ecosystems", "same_as": ["06.17", "06.121", "08.45", "08.44", "06.39", "06.150"], "note": "status names where and which way"}
+{"item": "03.71", "concept": "activatable environment", "family": "spec", "topic": "hooks-session", "same_as": ["09.114"], "note": "`activate: {var, holds}`"}
+{"item": "03.53", "concept": "ecosystem id declared once", "family": "spec", "topic": "ecosystems", "same_as": ["02.54"], "note": ""}
+{"item": "03.54", "concept": "code an ecosystem may name", "family": "spec", "topic": "extensions", "same_as": ["02.44", "03.55"], "note": "restates 02.44"}
+{"item": "03.55", "concept": "kinds of form and reader references", "family": "spec", "topic": "extensions", "same_as": ["02.43", "03.54"], "note": ""}
+{"item": "03.56", "concept": "engine data names", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.38"], "note": "five names incl. test-blocks; glossary lists four"}
+{"item": "03.57", "concept": "locks engine data", "family": "spec", "topic": "pack-data", "same_as": ["04.72", "04.64"], "note": ""}
+{"item": "03.58", "concept": "comments engine data", "family": "spec", "topic": "pack-data", "same_as": ["04.57", "04.63"], "note": "first entry by key whose globs match"}
+{"item": "03.59", "concept": "config-formats engine data", "family": "spec", "topic": "documents-config", "same_as": ["04.49"], "note": ""}
+{"item": "03.60", "concept": "hook-managers engine data", "family": "spec", "topic": "pack-data", "same_as": ["10.40"], "note": ""}
+{"item": "03.63", "concept": "test-blocks engine data", "family": "spec", "topic": "pack-data", "same_as": ["04.72"], "note": ""}
+{"item": "03.61", "concept": "regex dialect of pack data", "family": "spec", "topic": "documents-config", "same_as": [], "note": "fancy-regex; backtrack limit = no match"}
+{"item": "04.1", "concept": "id of a rule", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.3", "02.49", "01.17"], "note": "restates 02.3 and 02.49 (id/name fields refused)"}
+{"item": "04.2", "concept": "description of a rule", "family": "spec", "topic": "notes-text-output", "same_as": ["01.18"], "note": "one line; text of a finding without message"}
+{"item": "04.3", "concept": "rule without enforcement", "family": "spec", "topic": "packs-loading-model", "same_as": [], "note": ""}
+{"item": "04.4", "concept": "enforcement entry kind key", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.49"], "note": "unknown field refused restates 02.49"}
+{"item": "04.5", "concept": "files a rule without scope judges", "family": "spec", "topic": "units-placement", "same_as": [], "note": ""}
+{"item": "04.6", "concept": "scope by language", "family": "spec", "topic": "units-placement", "same_as": ["03.39"], "note": ""}
+{"item": "04.7", "concept": "scope by file globs and roles", "family": "spec", "topic": "units-placement", "same_as": ["03.62"], "note": "unit-relative globs; `@role`"}
+{"item": "04.8", "concept": "anchored scope glob and outside files", "family": "spec", "topic": "units-placement", "same_as": ["08.4"], "note": "unanchored glob matches outside files by absolute path"}
+{"item": "04.9", "concept": "scope of scratch files", "family": "spec", "topic": "units-placement", "same_as": ["09.65"], "note": ""}
+{"item": "04.132", "concept": "scope of unformatted files", "family": "spec", "topic": "units-placement", "same_as": [], "note": "Formats `scope` row `{language?, files?, scratch?}` omits `unformatted`"}
+{"item": "04.10", "concept": "finding outside rule scope", "family": "spec", "topic": "report-status", "same_as": ["08.50"], "note": "disposition out-of-scope"}
+{"item": "04.11", "concept": "rule activation by pack and when", "family": "spec", "topic": "conditions-plan", "same_as": ["03.9", "02.27"], "note": ""}
+{"item": "04.12", "concept": "rule when read at run time and its skip note", "family": "spec", "topic": "conditions-plan", "same_as": ["03.10", "08.29"], "note": "`skipped: <unmet>` else silent; 03.10 says the skip note carries the reason tree; code checks EvalTime::Run, not 'reads a machine fact'"}
+{"item": "04.13", "concept": "unmet without run-time when", "family": "spec", "topic": "packs-loading-model", "same_as": ["04.12"], "note": "code load/checks.rs:57 accepts any run-time when (env, local_file, environment atoms), spec says machine fact"}
+{"item": "04.14", "concept": "default rule severity", "family": "spec", "topic": "report-status", "same_as": [], "note": ""}
+{"item": "04.15", "concept": "severity of findings of advice and error rules", "family": "spec", "topic": "report-status", "same_as": ["08.53"], "note": ""}
+{"item": "04.16", "concept": "advice-in-turn severity per trigger", "family": "spec", "topic": "report-status", "same_as": ["08.6"], "note": ""}
+{"item": "04.17", "concept": "agent form of an advice finding", "family": "spec", "topic": "notes-text-output", "same_as": ["11.2"], "note": "content lint for text starting with Advice"}
+{"item": "04.18", "concept": "hint of a rule", "family": "spec", "topic": "notes-text-output", "same_as": [], "note": "once after findings"}
+{"item": "04.20", "concept": "review question of a rule", "family": "spec", "topic": "hooks-session", "same_as": ["04.92", "09.50"], "note": "only with test-edits"}
+{"item": "04.21", "concept": "ast-grep enforcement needs a grammar", "family": "spec", "topic": "packs-loading-model", "same_as": ["03.41"], "note": ""}
+{"item": "04.22", "concept": "ast-grep rule objects compiled at load", "family": "spec", "topic": "packs-loading-model", "same_as": [], "note": ""}
+{"item": "04.23", "concept": "forbid-mode findings", "family": "spec", "topic": "tool-run", "same_as": ["04.30"], "note": "at first line of match"}
+{"item": "04.24", "concept": "ratchet count over a change", "family": "spec", "topic": "git-change-turn", "same_as": ["04.30"], "note": "deleted files at base copy"}
+{"item": "04.25", "concept": "ratchet finding message and location", "family": "spec", "topic": "notes-text-output", "same_as": ["11.1"], "note": "`<description> (<before> -> <after>)`"}
+{"item": "04.26", "concept": "ast-grep-ignore suppression", "family": "spec", "topic": "tool-run", "same_as": [], "note": ""}
+{"item": "04.27", "concept": "type question of a pattern match", "family": "spec", "topic": "servers", "same_as": ["06.113"], "note": "where/needs"}
+{"item": "04.28", "concept": "where enforcement without type answers", "family": "spec", "topic": "servers", "same_as": ["08.29"], "note": ""}
+{"item": "04.29", "concept": "one ast-grep enforcement per rule", "family": "spec", "topic": "packs-loading-model", "same_as": ["04.41"], "note": ""}
+{"item": "04.30", "concept": "grep enforcement line match", "family": "spec", "topic": "tool-run", "same_as": ["04.23", "04.24"], "note": ""}
+{"item": "04.31", "concept": "binary file skipped by grep", "family": "spec", "topic": "paths-files", "same_as": [], "note": "NUL byte"}
+{"item": "04.32", "concept": "prose files skipped by grep", "family": "spec", "topic": "paths-files", "same_as": ["03.51"], "note": ""}
+{"item": "04.33", "concept": "grep patterns rendered from a data table", "family": "spec", "topic": "pack-data", "same_as": ["02.37"], "note": ""}
+{"item": "04.34", "concept": "row selection of a data table", "family": "spec", "topic": "pack-data", "same_as": ["04.33"], "note": ""}
+{"item": "04.35", "concept": "message of a grep finding", "family": "spec", "topic": "notes-text-output", "same_as": [], "note": "one finding per distinct message per line"}
+{"item": "04.36", "concept": "unless group drop of a grep match", "family": "spec", "topic": "tool-run", "same_as": [], "note": ""}
+{"item": "04.37", "concept": "table validation and content hash", "family": "spec", "topic": "packs-loading-model", "same_as": [], "note": "also: data file part of rule content hash (chapter 10)"}
+{"item": "04.38", "concept": "logical records of a grep", "family": "spec", "topic": "tool-run", "same_as": ["04.39"], "note": ""}
+{"item": "04.39", "concept": "record key and stage filters", "family": "spec", "topic": "tool-run", "same_as": ["04.38"], "note": ""}
+{"item": "04.40", "concept": "installs read from records", "family": "spec", "topic": "guard-commands", "same_as": ["04.98", "04.113"], "note": "uses the guard's command parsing"}
+{"item": "04.41", "concept": "one grep enforcement per rule and its pattern fields", "family": "spec", "topic": "packs-loading-model", "same_as": ["04.29", "04.33"], "note": ""}
+{"item": "04.42", "concept": "stand-in enforcement", "family": "spec", "topic": "conditions-plan", "same_as": ["04.86"], "note": ""}
+{"item": "04.43", "concept": "tool enforcement codes and settings", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.145"], "note": ""}
+{"item": "04.44", "concept": "granularity of a tool-config rule", "family": "spec", "topic": "packs-loading-model", "same_as": ["01.19"], "note": "restates 01.19"}
+{"item": "04.45", "concept": "tool enforcement written into Forge's layer", "family": "spec", "topic": "apply-writing", "same_as": ["06.59", "10.30"], "note": "settings merged: maps deeply, lists joined, each item once"}
+{"item": "04.46", "concept": "settings never switch codes on", "family": "spec", "topic": "documents-config", "same_as": ["04.127"], "note": ""}
+{"item": "04.47", "concept": "tool enforcement in effect", "family": "spec", "topic": "conditions-plan", "same_as": ["04.86", "06.56"], "note": ""}
+{"item": "04.48", "concept": "findings of a tool enforcement in a run", "family": "spec", "topic": "tool-run", "same_as": ["08.26", "08.67"], "note": "SIZE: three cases in one item; catalog-first rule fallback when no active run"}
+{"item": "04.127", "concept": "options of codes", "family": "spec", "topic": "documents-config", "same_as": ["06.146"], "note": "ESLint/oxlint/Biome named in spec"}
+{"item": "04.49", "concept": "keys enforcement formats", "family": "spec", "topic": "documents-config", "same_as": ["03.59"], "note": ""}
+{"item": "04.50", "concept": "places a keys enforcement reads", "family": "spec", "topic": "documents-config", "same_as": ["06.56"], "note": "pick each/first"}
+{"item": "04.51", "concept": "keys comparison operations", "family": "spec", "topic": "git-change-turn", "same_as": ["04.52"], "note": ""}
+{"item": "04.52", "concept": "config ratchet", "family": "spec", "topic": "git-change-turn", "same_as": ["04.51"], "note": ""}
+{"item": "04.53", "concept": "keys requirement operations", "family": "spec", "topic": "git-change-turn", "same_as": ["04.128"], "note": ""}
+{"item": "04.54", "concept": "setup edit applied before keys assert", "family": "spec", "topic": "apply-writing", "same_as": ["05.85"], "note": "advice `<file>: added <key> = <value>.`"}
+{"item": "04.55", "concept": "keys finding text", "family": "spec", "topic": "notes-text-output", "same_as": [], "note": "`<file> cannot be parsed (<why>)`; code exec/keys.rs:224 message `cannot be parsed (...)`"}
+{"item": "04.128", "concept": "presence check", "family": "spec", "topic": "documents-config", "same_as": ["04.53"], "note": ""}
+{"item": "04.56", "concept": "forms of a files enforcement", "family": "spec", "topic": "paths-files", "same_as": [], "note": ""}
+{"item": "04.57", "concept": "file set and compare", "family": "spec", "topic": "paths-files", "same_as": ["03.58"], "note": ""}
+{"item": "04.58", "concept": "pair needs", "family": "spec", "topic": "paths-files", "same_as": ["04.59", "04.60"], "note": ""}
+{"item": "04.59", "concept": "pair companion", "family": "spec", "topic": "paths-files", "same_as": ["04.58"], "note": ""}
+{"item": "04.60", "concept": "pair report forms and placeholders", "family": "spec", "topic": "notes-text-output", "same_as": ["04.58"], "note": ""}
+{"item": "04.61", "concept": "immutable files", "family": "spec", "topic": "paths-files", "same_as": [], "note": ""}
+{"item": "04.62", "concept": "forbidden files", "family": "spec", "topic": "paths-files", "same_as": [], "note": "SIZE: many sub-mechanisms in one item"}
+{"item": "04.63", "concept": "related files naming", "family": "spec", "topic": "paths-files", "same_as": ["04.129"], "note": "SIZE"}
+{"item": "04.64", "concept": "data entry placeholder by fact", "family": "spec", "topic": "pack-data", "same_as": ["03.57"], "note": ""}
+{"item": "04.65", "concept": "phase and base of a files enforcement", "family": "spec", "topic": "git-change-turn", "same_as": ["04.77"], "note": ""}
+{"item": "04.66", "concept": "attribution of files findings", "family": "spec", "topic": "git-change-turn", "same_as": ["08.50"], "note": "self-attributed; forbidden attributed by file"}
+{"item": "04.67", "concept": "run enforcement phase and actions", "family": "spec", "topic": "tool-run", "same_as": ["08.17"], "note": ""}
+{"item": "04.68", "concept": "kinds of action", "family": "spec", "topic": "tool-run", "same_as": [], "note": ""}
+{"item": "04.69", "concept": "files action must take files", "family": "spec", "topic": "tool-run", "same_as": [], "note": ""}
+{"item": "04.70", "concept": "tool operation run through the tool table", "family": "spec", "topic": "tool-run", "same_as": ["06.43"], "note": ""}
+{"item": "04.71", "concept": "extension action binding", "family": "spec", "topic": "extensions", "same_as": ["02.44"], "note": "restates 02.44 for check kind"}
+{"item": "04.72", "concept": "engine functions", "family": "spec", "topic": "tool-run", "same_as": ["03.57", "03.63", "09.50"], "note": "lock-sync, lock-updated, test-edits"}
+{"item": "04.73", "concept": "shell command action environment and placeholders", "family": "spec", "topic": "tool-run", "same_as": ["04.131"], "note": ""}
+{"item": "04.74", "concept": "shell command output lines", "family": "spec", "topic": "tool-run", "same_as": ["04.130", "06.70"], "note": ""}
+{"item": "04.76", "concept": "run enforcement options", "family": "spec", "topic": "tool-run", "same_as": ["08.22", "04.129"], "note": "timeout 1-600 default 300; code forge-check policy.rs:249 ACTION_TIMEOUT"}
+{"item": "04.77", "concept": "branch base forbids fix", "family": "spec", "topic": "git-change-turn", "same_as": ["04.65"], "note": ""}
+{"item": "04.129", "concept": "files mapping of a run", "family": "spec", "topic": "tool-run", "same_as": ["04.63"], "note": ""}
+{"item": "04.130", "concept": "shell command exit statuses", "family": "spec", "topic": "tool-run", "same_as": ["04.74"], "note": "code appends ` (<why>)` to the failure note"}
+{"item": "04.131", "concept": "rule state directory", "family": "spec", "topic": "state-cache", "same_as": ["12.48"], "note": ""}
+{"item": "04.78", "concept": "fix action order", "family": "spec", "topic": "apply-writing", "same_as": ["08.31"], "note": ""}
+{"item": "04.80", "concept": "advice after an applied fix", "family": "spec", "topic": "notes-text-output", "same_as": [], "note": "`Forge applied <codes> to <files>.`; code exec/action/fix.rs:39"}
+{"item": "04.81", "concept": "fix result as lint result", "family": "spec", "topic": "tool-run", "same_as": [], "note": ""}
+{"item": "04.82", "concept": "tests required of a rule", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.60"], "note": ""}
+{"item": "04.83", "concept": "shape and install of a rule test case", "family": "spec", "topic": "test-harness", "same_as": ["02.63"], "note": "SIZE: fixture, text case, deps, install, fails"}
+{"item": "04.84", "concept": "how a rule test case is judged", "family": "spec", "topic": "test-harness", "same_as": ["02.63", "02.64"], "note": "02.64 says no_match passes with no finding; 04.84 says no error (advice allowed); 32-case split, worker pool"}
+{"item": "04.86", "concept": "enforcement not in effect and its reason", "family": "spec", "topic": "conditions-plan", "same_as": ["04.42", "04.47", "11.21"], "note": ""}
+{"item": "04.87", "concept": "policy file fields", "family": "spec", "topic": "packs-loading-model", "same_as": ["04.1"], "note": ""}
+{"item": "04.88", "concept": "policy activation and decision", "family": "spec", "topic": "conditions-plan", "same_as": ["04.11"], "note": ""}
+{"item": "04.89", "concept": "no policy at user level", "family": "spec", "topic": "conditions-plan", "same_as": ["02.17"], "note": "consequence of 02.17"}
+{"item": "04.90", "concept": "precedence of policy decisions", "family": "spec", "topic": "guard-commands", "same_as": ["09.37"], "note": "one function everywhere"}
+{"item": "04.91", "concept": "reason the agent reads from a policy", "family": "spec", "topic": "notes-text-output", "same_as": ["01.25"], "note": "` Here: <detail>.`"}
+{"item": "04.92", "concept": "review question of a policy", "family": "spec", "topic": "hooks-session", "same_as": ["04.20", "09.58"], "note": ""}
+{"item": "04.93", "concept": "os notes of a policy", "family": "spec", "topic": "report-status", "same_as": [], "note": "machine note kind"}
+{"item": "04.94", "concept": "settings permission and Bash prefix matching", "family": "spec", "topic": "guard-commands", "same_as": ["04.126", "10.22"], "note": ""}
+{"item": "04.95", "concept": "hook permission allowed tools", "family": "spec", "topic": "guard-commands", "same_as": ["04.96"], "note": "names Claude Code tool names"}
+{"item": "04.96", "concept": "hook permission path matching", "family": "spec", "topic": "guard-commands", "same_as": ["04.95"], "note": ""}
+{"item": "04.97", "concept": "tool server reads and edits as Read and Edit", "family": "spec", "topic": "guard-commands", "same_as": ["09.29"], "note": ""}
+{"item": "04.98", "concept": "guard matches parsed simple commands", "family": "spec", "topic": "guard-commands", "same_as": ["01.10"], "note": ""}
+{"item": "04.99", "concept": "what the guard follows", "family": "spec", "topic": "guard-commands", "same_as": ["04.105", "04.106"], "note": "8 levels; code forge-guard line/mod.rs MAX_DEPTH=8"}
+{"item": "04.100", "concept": "command positions", "family": "spec", "topic": "guard-commands", "same_as": ["04.105"], "note": ""}
+{"item": "04.101", "concept": "directory a command runs in", "family": "spec", "topic": "guard-commands", "same_as": ["04.106"], "note": ""}
+{"item": "04.102", "concept": "command read through its model", "family": "spec", "topic": "guard-commands", "same_as": [], "note": ""}
+{"item": "04.103", "concept": "subcommand selection and versioned names", "family": "spec", "topic": "guard-commands", "same_as": [], "note": ""}
+{"item": "04.104", "concept": "option word-taking", "family": "spec", "topic": "guard-commands", "same_as": [], "note": "SIZE"}
+{"item": "04.105", "concept": "run and exec subcommands", "family": "spec", "topic": "guard-commands", "same_as": ["04.100", "04.112"], "note": ""}
+{"item": "04.106", "concept": "nested command lines", "family": "spec", "topic": "guard-commands", "same_as": ["04.99"], "note": ""}
+{"item": "04.107", "concept": "program read from stdin", "family": "spec", "topic": "guard-commands", "same_as": ["04.106"], "note": ""}
+{"item": "04.108", "concept": "syntax error fallback", "family": "spec", "topic": "guard-commands", "same_as": [], "note": ""}
+{"item": "04.109", "concept": "guard entry command and decider", "family": "spec", "topic": "guard-commands", "same_as": [], "note": ""}
+{"item": "04.110", "concept": "command matcher", "family": "spec", "topic": "guard-commands", "same_as": [], "note": ""}
+{"item": "04.111", "concept": "decision of each decider", "family": "spec", "topic": "guard-commands", "same_as": [], "note": ""}
+{"item": "04.112", "concept": "ephemeral-exec decider", "family": "spec", "topic": "guard-commands", "same_as": ["04.105"], "note": ""}
+{"item": "04.113", "concept": "package-add decider", "family": "spec", "topic": "guard-commands", "same_as": ["04.40", "03.24"], "note": "edit of manifest diffs declared packages"}
+{"item": "04.114", "concept": "package-manager decider", "family": "spec", "topic": "guard-commands", "same_as": [], "note": ""}
+{"item": "04.115", "concept": "pre-turn-changes decider", "family": "spec", "topic": "guard-commands", "same_as": ["09.81"], "note": "turn snapshot"}
+{"item": "04.116", "concept": "sandbox entry writing and merging", "family": "spec", "topic": "apply-writing", "same_as": ["10.23"], "note": ""}
+{"item": "04.117", "concept": "sandbox value from extension", "family": "spec", "topic": "extensions", "same_as": ["02.43"], "note": ""}
+{"item": "04.118", "concept": "behaviour counting per agent", "family": "spec", "topic": "guard-commands", "same_as": [], "note": ""}
+{"item": "04.119", "concept": "behaviour limit and total", "family": "spec", "topic": "guard-commands", "same_as": [], "note": ""}
+{"item": "04.120", "concept": "behaviour reset and gap", "family": "spec", "topic": "guard-commands", "same_as": [], "note": ""}
+{"item": "04.121", "concept": "behaviour without count", "family": "spec", "topic": "guard-commands", "same_as": [], "note": ""}
+{"item": "04.122", "concept": "behaviour quiet period", "family": "spec", "topic": "guard-commands", "same_as": [], "note": ""}
+{"item": "04.123", "concept": "call matcher files", "family": "spec", "topic": "guard-commands", "same_as": ["04.7"], "note": ""}
+{"item": "04.124", "concept": "call matching no kind", "family": "spec", "topic": "guard-commands", "same_as": [], "note": ""}
+{"item": "04.125", "concept": "tests required of a policy", "family": "spec", "topic": "packs-loading-model", "same_as": ["04.82"], "note": ""}
+{"item": "04.126", "concept": "policy test case forms", "family": "spec", "topic": "test-harness", "same_as": ["04.94", "04.96"], "note": ""}
+{"item": "05.1", "concept": "norm holds without when", "family": "spec", "topic": "notes-text-output", "same_as": ["05.2"], "note": "Definitions 'Norm holds' adds the tools-span condition (06.158) that 05.1/05.2 omit"}
+{"item": "05.2", "concept": "norm holds with when", "family": "spec", "topic": "notes-text-output", "same_as": ["05.1"], "note": ""}
+{"item": "05.3", "concept": "norms file per pack and unit set", "family": "spec", "topic": "apply-writing", "same_as": ["01.21"], "note": "unit set = first 8 hex of sha256 of unit dirs"}
+{"item": "05.4", "concept": "content of a norms file", "family": "spec", "topic": "notes-text-output", "same_as": [], "note": ""}
+{"item": "05.5", "concept": "duplicate norm text left out", "family": "spec", "topic": "notes-text-output", "same_as": [], "note": ""}
+{"item": "05.6", "concept": "paths frontmatter of a norms file", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "05.7", "concept": "defaults line placement", "family": "spec", "topic": "notes-text-output", "same_as": [], "note": ""}
+{"item": "05.8", "concept": "machine independence of norms files", "family": "spec", "topic": "apply-writing", "same_as": ["01.28"], "note": "restates 01.28 for norms"}
+{"item": "05.9", "concept": "stale norms file deleted", "family": "spec", "topic": "apply-writing", "same_as": ["10.19"], "note": ""}
+{"item": "05.10", "concept": "no norms file at user level", "family": "spec", "topic": "apply-writing", "same_as": ["02.17"], "note": ""}
+{"item": "05.11", "concept": "norm update for a newly active pack", "family": "spec", "topic": "hooks-session", "same_as": ["05.12", "05.13"], "note": "code hook/decide/norms.rs"}
+{"item": "05.12", "concept": "norm update for norms no longer holding", "family": "spec", "topic": "hooks-session", "same_as": ["05.11"], "note": ""}
+{"item": "05.13", "concept": "order of norm updates", "family": "spec", "topic": "hooks-session", "same_as": ["05.11"], "note": ""}
+{"item": "05.14", "concept": "hooks never write norms files", "family": "spec", "topic": "hooks-session", "same_as": ["05.91"], "note": ""}
+{"item": "05.15", "concept": "active gate of a capability", "family": "spec", "topic": "capabilities", "same_as": ["05.94", "07.18"], "note": "Definitions say two gates (active, relevant); glossary says three (active, available, relevant)"}
+{"item": "05.16", "concept": "capability recorded with definition hash", "family": "spec", "topic": "apply-writing", "same_as": ["10.52"], "note": ""}
+{"item": "05.19", "concept": "selection by threshold", "family": "spec", "topic": "capabilities", "same_as": ["05.20"], "note": "threshold default 0.7"}
+{"item": "05.20", "concept": "statement omitted or out of range", "family": "spec", "topic": "capabilities", "same_as": ["05.19"], "note": ""}
+{"item": "05.21", "concept": "prompt trigger", "family": "spec", "topic": "capabilities", "same_as": ["05.22"], "note": "data in forge-capabilities/data/triggers.yaml"}
+{"item": "05.22", "concept": "Claude Code's own messages not a prompt trigger", "family": "spec", "topic": "capabilities", "same_as": ["09.70"], "note": "host message prefixes listed"}
+{"item": "05.23", "concept": "task-created keep trigger", "family": "spec", "topic": "capabilities", "same_as": ["05.24"], "note": ""}
+{"item": "05.24", "concept": "task-started trigger", "family": "spec", "topic": "capabilities", "same_as": ["05.23"], "note": ""}
+{"item": "05.25", "concept": "todo-started trigger", "family": "spec", "topic": "capabilities", "same_as": [], "note": ""}
+{"item": "05.26", "concept": "plan-approved trigger", "family": "spec", "topic": "capabilities", "same_as": [], "note": ""}
+{"item": "05.27", "concept": "subagent-started trigger", "family": "spec", "topic": "capabilities", "same_as": [], "note": "reviewer excluded"}
+{"item": "05.28", "concept": "command-failed trigger", "family": "spec", "topic": "capabilities", "same_as": [], "note": ""}
+{"item": "05.29", "concept": "digest of a trigger", "family": "spec", "topic": "capabilities", "same_as": ["05.30", "05.31", "05.32"], "note": "8000/2000/30; code digest.rs DigestLimits and hook/budgets.rs prompt_chars 8000 both hold the request limit"}
+{"item": "05.30", "concept": "target of a call in the digest", "family": "spec", "topic": "capabilities", "same_as": ["05.29"], "note": "at most 5 commands"}
+{"item": "05.31", "concept": "digest on first prompt", "family": "spec", "topic": "capabilities", "same_as": ["05.29"], "note": ""}
+{"item": "05.32", "concept": "transcript records left out of the digest", "family": "spec", "topic": "capabilities", "same_as": ["05.29"], "note": ""}
+{"item": "05.33", "concept": "no selector call without candidates", "family": "spec", "topic": "capabilities", "same_as": [], "note": ""}
+{"item": "05.34", "concept": "capabilities switched off by variable", "family": "spec", "topic": "capabilities", "same_as": [], "note": "FORGE_CAPABILITIES=off"}
+{"item": "05.35", "concept": "one selector call per trigger", "family": "spec", "topic": "capabilities", "same_as": [], "note": ""}
+{"item": "05.36", "concept": "selector asked only with consent and key", "family": "spec", "topic": "capabilities", "same_as": ["05.37"], "note": ""}
+{"item": "05.37", "concept": "consent at apply --user", "family": "spec", "topic": "capabilities", "same_as": ["05.36", "05.38"], "note": ""}
+{"item": "05.38", "concept": "new disclosure asks consent again", "family": "spec", "topic": "capabilities", "same_as": ["05.37"], "note": ""}
+{"item": "05.39", "concept": "selector key read and replaced", "family": "spec", "topic": "capabilities", "same_as": [], "note": ""}
+{"item": "05.40", "concept": "storage of consent and key", "family": "spec", "topic": "state-cache", "same_as": ["12.48"], "note": "`<state>/user/selector/` 0700/0600"}
+{"item": "05.41", "concept": "key confined to authorization", "family": "spec", "topic": "capabilities", "same_as": ["05.42"], "note": ""}
+{"item": "05.42", "concept": "hooks never read key from environment", "family": "spec", "topic": "capabilities", "same_as": ["05.41"], "note": ""}
+{"item": "05.43", "concept": "selector timeout and unreachable outcome", "family": "spec", "topic": "capabilities", "same_as": ["01.13", "05.44", "05.45", "05.46"], "note": "machine note"}
+{"item": "05.44", "concept": "refused selector key outcome", "family": "spec", "topic": "capabilities", "same_as": ["05.43"], "note": "config note"}
+{"item": "05.45", "concept": "other selector failure outcome", "family": "spec", "topic": "capabilities", "same_as": ["05.43"], "note": "forge-failure note"}
+{"item": "05.46", "concept": "selector failure never reaches agent", "family": "spec", "topic": "capabilities", "same_as": ["01.13"], "note": "not retried"}
+{"item": "05.47", "concept": "selector configuration override", "family": "spec", "topic": "documents-config", "same_as": ["12.49"], "note": "whole replace"}
+{"item": "05.48", "concept": "capability log decision line", "family": "spec", "topic": "state-cache", "same_as": ["05.60"], "note": ""}
+{"item": "05.49", "concept": "status of capabilities", "family": "spec", "topic": "report-status", "same_as": [], "note": ""}
+{"item": "05.50", "concept": "additional context of selected capabilities", "family": "spec", "topic": "notes-text-output", "same_as": ["05.51"], "note": "code forge-capabilities deliver.rs ON_DEMAND_HEADING"}
+{"item": "05.51", "concept": "on-demand line", "family": "spec", "topic": "notes-text-output", "same_as": ["05.50"], "note": ""}
+{"item": "05.52", "concept": "yields_to suppression", "family": "spec", "topic": "capabilities", "same_as": [], "note": ""}
+{"item": "05.53", "concept": "capability given once per session", "family": "spec", "topic": "capabilities", "same_as": ["05.102"], "note": ""}
+{"item": "05.54", "concept": "capabilities given again after compaction", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "05.55", "concept": "size budget of capabilities at a trigger", "family": "spec", "topic": "capabilities", "same_as": ["05.56"], "note": "8000 chars; code hook/budgets.rs capability_chars"}
+{"item": "05.56", "concept": "on-demand line that does not fit", "family": "spec", "topic": "capabilities", "same_as": ["05.55"], "note": ""}
+{"item": "05.57", "concept": "use prints a capability text", "family": "spec", "topic": "cli-composition", "same_as": ["05.99", "05.100"], "note": ""}
+{"item": "05.58", "concept": "use writes and downloads nothing", "family": "spec", "topic": "cli-composition", "same_as": [], "note": ""}
+{"item": "05.59", "concept": "use with an unavailable name", "family": "spec", "topic": "cli-composition", "same_as": ["11.14"], "note": "text defined twice in code: forge-capabilities use_cmd.rs:8 and forge-app capability.rs:39"}
+{"item": "05.60", "concept": "capability load logged from a guarded command", "family": "spec", "topic": "capabilities", "same_as": ["05.48"], "note": ""}
+{"item": "05.61", "concept": "capabilities never block a hook", "family": "spec", "topic": "capabilities", "same_as": ["01.11"], "note": "restates 01.11"}
+{"item": "05.62", "concept": "capability has no test cases", "family": "spec", "topic": "test-harness", "same_as": ["02.63"], "note": "Formats table still lists `tests.selected` and `tests.not_selected`"}
+{"item": "05.65", "concept": "duplicate relevant statement lint", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.60"], "note": "named `duplicate-relevant`; code load/items.rs warns without a lint name"}
+{"item": "05.94", "concept": "active gate of a catalogue", "family": "spec", "topic": "capabilities", "same_as": ["05.15"], "note": ""}
+{"item": "05.95", "concept": "entries of a catalogue", "family": "spec", "topic": "capabilities", "same_as": [], "note": ""}
+{"item": "05.96", "concept": "catalogue rule and name validated at load", "family": "spec", "topic": "packs-loading-model", "same_as": ["04.21", "04.22"], "note": ""}
+{"item": "05.97", "concept": "order of entries in reach", "family": "spec", "topic": "capabilities", "same_as": ["05.98"], "note": "distance, path, line"}
+{"item": "05.98", "concept": "inherited reach", "family": "spec", "topic": "capabilities", "same_as": ["05.97"], "note": ""}
+{"item": "05.99", "concept": "use prints a catalogue listing", "family": "spec", "topic": "cli-composition", "same_as": ["05.57"], "note": "`(none yet)`"}
+{"item": "05.100", "concept": "name of a catalogue and use resolution", "family": "spec", "topic": "capabilities", "same_as": ["05.57"], "note": "capability name defined the same way (Definitions)"}
+{"item": "05.101", "concept": "catalogue given after an edit", "family": "spec", "topic": "hooks-session", "same_as": ["05.102", "05.103"], "note": "at most 40 lines"}
+{"item": "05.102", "concept": "catalogue given once per turn", "family": "spec", "topic": "hooks-session", "same_as": ["05.53"], "note": ""}
+{"item": "05.103", "concept": "order of catalogues in additional context", "family": "spec", "topic": "notes-text-output", "same_as": ["05.50"], "note": ""}
+{"item": "05.104", "concept": "unreadable catalogue", "family": "spec", "topic": "capabilities", "same_as": ["01.4"], "note": "machine note"}
+{"item": "05.105", "concept": "status of catalogues", "family": "spec", "topic": "report-status", "same_as": [], "note": ""}
+{"item": "05.106", "concept": "catalogue test cases", "family": "spec", "topic": "test-harness", "same_as": ["02.62"], "note": "02.62 names only rules and policies"}
+{"item": "05.107", "concept": "preferred-tool migration norm and capability", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.158"], "note": "SIZE: one item defines four declaration sites, naming, norm text and capability"}
+{"item": "05.66", "concept": "where setups are proposed", "family": "spec", "topic": "apply-writing", "same_as": ["05.91"], "note": ""}
+{"item": "05.67", "concept": "open setup in a unit", "family": "spec", "topic": "apply-writing", "same_as": ["05.79"], "note": "run atoms answered at apply; top unit proposed"}
+{"item": "05.68", "concept": "personal rule in a setup when", "family": "spec", "topic": "conditions-plan", "same_as": ["07.18"], "note": ""}
+{"item": "05.69", "concept": "order of setup proposals", "family": "spec", "topic": "apply-writing", "same_as": [], "note": "Formats: order default 100; code load/items/setup.rs:64 defaults to 0"}
+{"item": "05.70", "concept": "setup proposal question", "family": "spec", "topic": "notes-text-output", "same_as": [], "note": ""}
+{"item": "05.71", "concept": "--yes accepts every setup", "family": "spec", "topic": "cli-composition", "same_as": ["07.28"], "note": ""}
+{"item": "05.72", "concept": "setup without terminal or --yes", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "05.73", "concept": "status of open setups", "family": "spec", "topic": "report-status", "same_as": [], "note": ""}
+{"item": "05.74", "concept": "accepted setup runs actions in order", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "05.75", "concept": "failed setup action rollback", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "05.76", "concept": "setup files in to-commit line", "family": "spec", "topic": "apply-writing", "same_as": ["10.74"], "note": ""}
+{"item": "05.77", "concept": "declined setup decided off", "family": "spec", "topic": "documents-config", "same_as": ["07.20"], "note": "literal 'declined at forge apply' in forge_yaml.rs DECLINED and again in apply/round.rs:58"}
+{"item": "05.78", "concept": "accepted setup files are the project's", "family": "spec", "topic": "apply-writing", "same_as": ["01.20", "05.89"], "note": ""}
+{"item": "05.79", "concept": "accepted setup proposed again", "family": "spec", "topic": "apply-writing", "same_as": ["05.67"], "note": ""}
+{"item": "05.80", "concept": "apply rounds after a setup", "family": "spec", "topic": "apply-writing", "same_as": ["06.99"], "note": "at most three rounds"}
+{"item": "05.81", "concept": "edit action adds only what is lacking", "family": "spec", "topic": "apply-writing", "same_as": ["01.22"], "note": ""}
+{"item": "05.82", "concept": "setup waiting for packages", "family": "spec", "topic": "apply-writing", "same_as": ["05.83", "05.84"], "note": "Forge never installs a package"}
+{"item": "05.83", "concept": "requirement of an add action", "family": "spec", "topic": "apply-writing", "same_as": ["05.82"], "note": ""}
+{"item": "05.84", "concept": "needs of a setup with add", "family": "spec", "topic": "packs-loading-model", "same_as": ["05.82"], "note": ""}
+{"item": "05.85", "concept": "template action", "family": "spec", "topic": "apply-writing", "same_as": ["02.36"], "note": ""}
+{"item": "05.86", "concept": "operation action", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "05.87", "concept": "open include setup", "family": "spec", "topic": "apply-writing", "same_as": ["06.60", "06.61"], "note": ""}
+{"item": "05.88", "concept": "include setup the dialect cannot make", "family": "spec", "topic": "apply-writing", "same_as": ["06.62"], "note": ""}
+{"item": "05.89", "concept": "accepted include line recorded as included", "family": "spec", "topic": "apply-writing", "same_as": ["01.21", "10.31"], "note": ""}
+{"item": "05.90", "concept": "declined include and the audit", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.66"], "note": ""}
+{"item": "05.91", "concept": "setups never in hooks", "family": "spec", "topic": "hooks-session", "same_as": ["05.66", "05.14"], "note": ""}
+{"item": "05.92", "concept": "yaml setup action", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "05.93", "concept": "ignore setup action", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "06.1", "concept": "id of a tool", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.4", "02.49", "04.1"], "note": "restates 02.49 for tools"}
+{"item": "06.2", "concept": "duplicate bundled tool or command id", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.4", "02.32", "02.33"], "note": "'fail the build' vs 02.4 'rejected' at load"}
+{"item": "06.3", "concept": "project tool override", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.30"], "note": "adds status listing"}
+{"item": "06.4", "concept": "project tool without provision or serve", "family": "spec", "topic": "packs-loading-model", "same_as": ["01.16", "06.84"], "note": "message text given"}
+{"item": "06.5", "concept": "pinned entry of a project tool", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.4"], "note": "keeps the bundled pin"}
+{"item": "06.6", "concept": "tools known regardless of activation", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.39", "03.49"], "note": ""}
+{"item": "06.7", "concept": "invalid tool file stops commands", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.53"], "note": "restates 02.53"}
+{"item": "06.8", "concept": "project command model override", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.29"], "note": "06.8 speaks of a project pack's commands/, 02.29 of .forge/commands/"}
+{"item": "06.9", "concept": "command model fact references", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.54"], "note": ""}
+{"item": "06.10", "concept": "command models read by a hook", "family": "spec", "topic": "hooks-session", "same_as": ["09.20"], "note": "code hook/runtime/planning.rs:222 builds them from a full Catalog::load"}
+{"item": "06.11", "concept": "one resolution per tool and unit in a run", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.32"], "note": "INV2 ToolResolver"}
+{"item": "06.12", "concept": "kept version of an executable", "family": "spec", "topic": "state-cache", "same_as": ["03.65", "03.68", "06.151"], "note": "identity path/size/mtime + resolved file; 200 entries (forge-tools versions.rs ENTRIES); a second file identity beside 03.65's"}
+{"item": "06.13", "concept": "uncached version query", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.12"], "note": ""}
+{"item": "06.14", "concept": "version of a launcher resolution", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.13"], "note": ""}
+{"item": "06.15", "concept": "version read from installed manifest", "family": "spec", "topic": "tool-resolution-provision", "same_as": [], "note": ""}
+{"item": "06.16", "concept": "version of a pin", "family": "spec", "topic": "tool-resolution-provision", "same_as": [], "note": ""}
+{"item": "06.17", "concept": "project source entry and its provenance", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["03.66", "03.70"], "note": "nearest unit above when none"}
+{"item": "06.18", "concept": "project tool run by the environment's launch", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["03.69", "06.21"], "note": ""}
+{"item": "06.19", "concept": "project entry yields only the project's", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.17"], "note": ""}
+{"item": "06.20", "concept": "declared tool missing from environment note", "family": "spec", "topic": "tool-resolution-provision", "same_as": [], "note": "machine note text"}
+{"item": "06.21", "concept": "runtime of a launched tool", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.18"], "note": "names Bun/Playwright in spec"}
+{"item": "06.22", "concept": "path source entry", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.23"], "note": ""}
+{"item": "06.23", "concept": "search path", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.100", "06.102"], "note": "PATH read once; Forge never changes its own environment"}
+{"item": "06.24", "concept": "pinned source entry", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.86", "06.96"], "note": "pin-on-path under cache-only"}
+{"item": "06.25", "concept": "pinned tool with a different copy on PATH", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.29"], "note": ""}
+{"item": "06.26", "concept": "substitute selection", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.27"], "note": ""}
+{"item": "06.27", "concept": "id carried after substitution", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.26"], "note": ""}
+{"item": "06.28", "concept": "uncovered version", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.36"], "note": ""}
+{"item": "06.29", "concept": "note of an unavailable reason", "family": "spec", "topic": "notes-text-output", "same_as": ["06.36", "06.25"], "note": "code forge-tools resolve.rs Unavailable matches the 7 reasons; not-covered text identical to 06.36's refusal text"}
+{"item": "06.30", "concept": "unavailable tool never a finding", "family": "spec", "topic": "report-status", "same_as": ["02.65"], "note": "in a run the enforcement passes; pack test fails the case (02.65)"}
+{"item": "06.31", "concept": "label of a missing tool", "family": "spec", "topic": "notes-text-output", "same_as": [], "note": ""}
+{"item": "06.32", "concept": "resolutions never stored across processes", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.11"], "note": ""}
+{"item": "06.33", "concept": "layout of version ranges", "family": "spec", "topic": "tool-resolution-provision", "same_as": [], "note": ""}
+{"item": "06.34", "concept": "range of an operation call", "family": "spec", "topic": "tool-run", "same_as": [], "note": ""}
+{"item": "06.35", "concept": "cannot refusal", "family": "spec", "topic": "tool-run", "same_as": ["06.107"], "note": ""}
+{"item": "06.36", "concept": "uncovered refusal", "family": "spec", "topic": "tool-run", "same_as": ["06.28", "06.29"], "note": ""}
+{"item": "06.37", "concept": "version newer than verified", "family": "spec", "topic": "tool-run", "same_as": ["06.42"], "note": ""}
+{"item": "06.38", "concept": "operation parameters and placeholders", "family": "spec", "topic": "tool-run", "same_as": ["06.39"], "note": ""}
+{"item": "06.160", "concept": "fixed output form of an operation", "family": "spec", "topic": "tool-run", "same_as": ["06.155"], "note": "names mypy/ruff flags in the spec"}
+{"item": "06.161", "concept": "whole-unit operation leaves ignored files", "family": "spec", "topic": "tool-run", "same_as": ["03.14"], "note": ""}
+{"item": "06.148", "concept": "formatter operation", "family": "spec", "topic": "tool-run", "same_as": ["10.13"], "note": ""}
+{"item": "06.39", "concept": "filling of template arguments", "family": "spec", "topic": "tool-run", "same_as": ["06.38"], "note": ""}
+{"item": "06.150", "concept": "environment and provided placeholders", "family": "spec", "topic": "tool-run", "same_as": ["06.151", "06.152"], "note": "flag expansion `{name:flag}`"}
+{"item": "06.151", "concept": "provided values", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.12", "03.68"], "note": "60 s; kept in <state>/facts/ by identities"}
+{"item": "06.152", "concept": "server configuration templates", "family": "spec", "topic": "servers", "same_as": ["06.150", "06.121"], "note": ""}
+{"item": "06.40", "concept": "operation call with too few arguments", "family": "spec", "topic": "packs-loading-model", "same_as": ["06.41"], "note": ""}
+{"item": "06.41", "concept": "operation call naming an unknown operation", "family": "spec", "topic": "packs-loading-model", "same_as": ["06.40"], "note": ""}
+{"item": "06.158", "concept": "span of a tool and items outside it", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.52", "05.107"], "note": "SIZE: span, unit version, needs floor, loader rule for naming tools, reasons"}
+{"item": "06.159", "concept": "config described per release", "family": "spec", "topic": "documents-config", "same_as": ["06.56", "06.58"], "note": ""}
+{"item": "06.42", "concept": "version problem lines", "family": "spec", "topic": "report-status", "same_as": ["06.37", "06.35", "06.36"], "note": ""}
+{"item": "06.43", "concept": "one runner for every tool process", "family": "spec", "topic": "tool-run", "same_as": ["06.155", "04.70"], "note": ""}
+{"item": "06.44", "concept": "environment of an invocation", "family": "spec", "topic": "tool-run", "same_as": ["06.23"], "note": "NO_COLOR=1"}
+{"item": "06.45", "concept": "personal layer argument", "family": "spec", "topic": "tool-run", "same_as": ["06.66", "06.69"], "note": ""}
+{"item": "06.46", "concept": "escape sequences stripped from output", "family": "spec", "topic": "tool-run", "same_as": [], "note": ""}
+{"item": "06.47", "concept": "usage error", "family": "spec", "topic": "tool-run", "same_as": ["06.48"], "note": ""}
+{"item": "06.48", "concept": "stdin operation never a usage error", "family": "spec", "topic": "tool-run", "same_as": ["06.47"], "note": ""}
+{"item": "06.49", "concept": "tool that cannot start", "family": "spec", "topic": "tool-run", "same_as": [], "note": ""}
+{"item": "06.50", "concept": "killed or timed-out tool", "family": "spec", "topic": "tool-run", "same_as": ["08.29", "08.31"], "note": ""}
+{"item": "06.51", "concept": "operation named in a shell command", "family": "spec", "topic": "tool-run", "same_as": ["04.73"], "note": ""}
+{"item": "06.52", "concept": "code newer than the installed release", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.53", "06.158"], "note": ""}
+{"item": "06.53", "concept": "audit refused as code-too-new", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.107"], "note": ""}
+{"item": "06.54", "concept": "renamed codes", "family": "spec", "topic": "tool-resolution-provision", "same_as": [], "note": ""}
+{"item": "06.55", "concept": "code not listed in codes", "family": "spec", "topic": "tool-resolution-provision", "same_as": [], "note": ""}
+{"item": "06.56", "concept": "config location of a tool for a directory", "family": "spec", "topic": "documents-config", "same_as": ["06.57", "06.66"], "note": ""}
+{"item": "06.57", "concept": "one function for config location", "family": "spec", "topic": "documents-config", "same_as": ["06.56"], "note": ""}
+{"item": "06.58", "concept": "tool configured where it runs", "family": "spec", "topic": "documents-config", "same_as": ["04.47", "06.61"], "note": ""}
+{"item": "06.59", "concept": "content of Forge's layer", "family": "spec", "topic": "apply-writing", "same_as": ["04.45"], "note": "merge rule restated from 04.45"}
+{"item": "06.60", "concept": "Forge's layer written only by apply", "family": "spec", "topic": "apply-writing", "same_as": ["10.30"], "note": ""}
+{"item": "06.61", "concept": "include line and created config", "family": "spec", "topic": "apply-writing", "same_as": ["05.87"], "note": "SIZE"}
+{"item": "06.62", "concept": "dialect result per location", "family": "spec", "topic": "documents-config", "same_as": ["05.88"], "note": ""}
+{"item": "06.63", "concept": "include detection by the dialect", "family": "spec", "topic": "documents-config", "same_as": ["06.149"], "note": ""}
+{"item": "06.149", "concept": "include taken out by the dialect", "family": "spec", "topic": "apply-writing", "same_as": ["10.61", "06.63"], "note": ""}
+{"item": "06.64", "concept": "owned keys layering", "family": "spec", "topic": "apply-writing", "same_as": ["10.31"], "note": ""}
+{"item": "06.65", "concept": "project key replacing Forge's layer", "family": "spec", "topic": "documents-config", "same_as": [], "note": ""}
+{"item": "06.145", "concept": "where codes go in a config", "family": "spec", "topic": "documents-config", "same_as": ["04.43", "06.146"], "note": ""}
+{"item": "06.146", "concept": "where code options go", "family": "spec", "topic": "documents-config", "same_as": ["04.127", "06.145"], "note": "restates 04.127"}
+{"item": "06.147", "concept": "typed values in a config", "family": "spec", "topic": "documents-config", "same_as": [], "note": ""}
+{"item": "06.66", "concept": "personal layer of a directory", "family": "spec", "topic": "documents-config", "same_as": ["06.56", "06.45"], "note": ""}
+{"item": "06.67", "concept": "content of a personal layer", "family": "spec", "topic": "apply-writing", "same_as": ["06.66"], "note": ""}
+{"item": "06.68", "concept": "personal layer kept while needed", "family": "spec", "topic": "apply-writing", "same_as": ["07.18"], "note": ""}
+{"item": "06.69", "concept": "personal layer given to the agent", "family": "spec", "topic": "hooks-session", "same_as": ["09.27"], "note": ""}
+{"item": "06.70", "concept": "reader turns output into findings", "family": "spec", "topic": "tool-run", "same_as": [], "note": ""}
+{"item": "06.71", "concept": "reader preconditions", "family": "spec", "topic": "tool-run", "same_as": [], "note": ""}
+{"item": "06.72", "concept": "shared reader", "family": "spec", "topic": "tool-run", "same_as": [], "note": ""}
+{"item": "06.73", "concept": "exit statuses of a reader and failure reason", "family": "spec", "topic": "tool-run", "same_as": ["04.130", "04.83"], "note": "at most 10 lines, last 5"}
+{"item": "06.74", "concept": "skips of a reader", "family": "spec", "topic": "tool-run", "same_as": ["06.110"], "note": ""}
+{"item": "06.75", "concept": "line patterns of a reader", "family": "spec", "topic": "tool-run", "same_as": [], "note": ""}
+{"item": "06.76", "concept": "JSON reading of output", "family": "spec", "topic": "tool-run", "same_as": ["06.110"], "note": "SIZE"}
+{"item": "06.77", "concept": "repository path of a finding", "family": "spec", "topic": "paths-files", "same_as": [], "note": ""}
+{"item": "06.78", "concept": "summary lines", "family": "spec", "topic": "tool-run", "same_as": [], "note": ""}
+{"item": "06.79", "concept": "severity of a read finding", "family": "spec", "topic": "report-status", "same_as": ["04.15"], "note": ""}
+{"item": "06.80", "concept": "output without a reader", "family": "spec", "topic": "tool-run", "same_as": ["08.47"], "note": ""}
+{"item": "06.81", "concept": "fix summary", "family": "spec", "topic": "tool-run", "same_as": ["04.80"], "note": ""}
+{"item": "06.82", "concept": "unresolved import line", "family": "spec", "topic": "tool-run", "same_as": [], "note": ""}
+{"item": "06.83", "concept": "attribution of whole-project findings", "family": "spec", "topic": "git-change-turn", "same_as": ["08.50"], "note": ""}
+{"item": "06.84", "concept": "pins fixed at build", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["01.16", "06.4"], "note": ""}
+{"item": "06.85", "concept": "install directory of a pin", "family": "spec", "topic": "state-cache", "same_as": ["12.46"], "note": ""}
+{"item": "06.86", "concept": "install lock", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.115"], "note": ""}
+{"item": "06.87", "concept": "checked download", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.93"], "note": ""}
+{"item": "06.88", "concept": "extraction and atomic install", "family": "spec", "topic": "tool-resolution-provision", "same_as": [], "note": ""}
+{"item": "06.89", "concept": "package pin installed by installer", "family": "spec", "topic": "tool-resolution-provision", "same_as": [], "note": ""}
+{"item": "06.90", "concept": "repackaged binary check", "family": "spec", "topic": "tool-resolution-provision", "same_as": [], "note": ""}
+{"item": "06.91", "concept": "install marker", "family": "spec", "topic": "tool-resolution-provision", "same_as": [], "note": ""}
+{"item": "06.92", "concept": "install without executable", "family": "spec", "topic": "tool-resolution-provision", "same_as": [], "note": ""}
+{"item": "06.93", "concept": "note kinds of download errors", "family": "spec", "topic": "notes-text-output", "same_as": ["06.29"], "note": ""}
+{"item": "06.94", "concept": "failure memory of installs", "family": "spec", "topic": "state-cache", "same_as": [], "note": "`<state>/<repo-id>/tools/failures.json`"}
+{"item": "06.95", "concept": "download transport limits", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["12.35"], "note": "15 s / 60 s / 15 min / 512 MiB; code forge-core world/http.rs, release.rs MAX_DOWNLOAD"}
+{"item": "06.96", "concept": "network policy of an invocation", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["01.32", "12.34"], "note": ""}
+{"item": "06.97", "concept": "cache-only forbids downloads everywhere", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.96"], "note": ""}
+{"item": "06.98", "concept": "apply note when downloads are off", "family": "spec", "topic": "notes-text-output", "same_as": ["06.96"], "note": ""}
+{"item": "06.99", "concept": "pins installed by apply", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["05.80"], "note": ""}
+{"item": "06.100", "concept": "path directory of a pin", "family": "spec", "topic": "state-cache", "same_as": ["06.23"], "note": ""}
+{"item": "06.101", "concept": "tools exposed to a session", "family": "spec", "topic": "hooks-session", "same_as": ["09.27"], "note": ""}
+{"item": "06.102", "concept": "launcher call of a tool", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.150", "09.18"], "note": "exit 127 when none"}
+{"item": "06.103", "concept": "pins recorded in the lock", "family": "spec", "topic": "apply-writing", "same_as": ["10.84"], "note": ""}
+{"item": "06.104", "concept": "where audits run", "family": "spec", "topic": "tool-resolution-provision", "same_as": [], "note": ""}
+{"item": "06.105", "concept": "units an audit runs in", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.61"], "note": ""}
+{"item": "06.106", "concept": "audit of an unavailable tool", "family": "spec", "topic": "tool-resolution-provision", "same_as": [], "note": ""}
+{"item": "06.107", "concept": "audit with a refused operation", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.53"], "note": "restates 06.53"}
+{"item": "06.108", "concept": "effective reading of a code", "family": "spec", "topic": "tool-resolution-provision", "same_as": [], "note": ""}
+{"item": "06.109", "concept": "audit examples", "family": "spec", "topic": "tool-resolution-provision", "same_as": [], "note": ""}
+{"item": "06.110", "concept": "audit output reading", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.76"], "note": ""}
+{"item": "06.111", "concept": "audit statuses", "family": "spec", "topic": "report-status", "same_as": [], "note": "60/57 char cut"}
+{"item": "06.112", "concept": "audit skipped without match test", "family": "spec", "topic": "tool-resolution-provision", "same_as": [], "note": ""}
+{"item": "06.113", "concept": "rule enforced by its tool", "family": "spec", "topic": "report-status", "same_as": [], "note": ""}
+{"item": "06.114", "concept": "supervision lifecycle", "family": "spec", "topic": "servers", "same_as": ["06.117"], "note": "DR10"}
+{"item": "06.115", "concept": "start lock of a server", "family": "spec", "topic": "servers", "same_as": ["06.86"], "note": ""}
+{"item": "06.116", "concept": "server with another fingerprint", "family": "spec", "topic": "servers", "same_as": ["06.114"], "note": ""}
+{"item": "06.117", "concept": "supervision numbers", "family": "spec", "topic": "servers", "same_as": ["06.114"], "note": "code forge-services policy.rs"}
+{"item": "06.118", "concept": "server notes", "family": "spec", "topic": "servers", "same_as": [], "note": "newest ten"}
+{"item": "06.119", "concept": "servers switched off", "family": "spec", "topic": "servers", "same_as": [], "note": "FORGE_SERVERS=off"}
+{"item": "06.120", "concept": "server executables resolution", "family": "spec", "topic": "servers", "same_as": ["06.11", "06.123"], "note": ""}
+{"item": "06.121", "concept": "server fingerprint", "family": "spec", "topic": "servers", "same_as": ["06.152"], "note": ""}
+{"item": "06.122", "concept": "server logs", "family": "spec", "topic": "state-cache", "same_as": [], "note": ""}
+{"item": "06.123", "concept": "launch candidates", "family": "spec", "topic": "servers", "same_as": ["06.120"], "note": ""}
+{"item": "06.124", "concept": "type service instances per folder", "family": "spec", "topic": "servers", "same_as": ["06.157"], "note": "SIZE; socket 103-byte fallback"}
+{"item": "06.125", "concept": "server of a language", "family": "spec", "topic": "servers", "same_as": [], "note": ""}
+{"item": "06.126", "concept": "who starts the type service", "family": "spec", "topic": "servers", "same_as": ["06.129"], "note": ""}
+{"item": "06.127", "concept": "type service wire format", "family": "spec", "topic": "servers", "same_as": [], "note": ""}
+{"item": "06.128", "concept": "type environment change restarts servers", "family": "spec", "topic": "servers", "same_as": ["03.51"], "note": ""}
+{"item": "06.129", "concept": "type service stops with last session", "family": "spec", "topic": "servers", "same_as": ["06.126"], "note": ""}
+{"item": "06.132", "concept": "loading answer of a question", "family": "spec", "topic": "servers", "same_as": [], "note": ""}
+{"item": "06.162", "concept": "waiting for code answers", "family": "spec", "topic": "servers", "same_as": [], "note": ""}
+{"item": "06.163", "concept": "binding of a metavariable for a type question", "family": "spec", "topic": "servers", "same_as": [], "note": ""}
+{"item": "06.164", "concept": "file can see a package", "family": "spec", "topic": "servers", "same_as": ["04.27"], "note": ""}
+{"item": "06.155", "concept": "served operation", "family": "spec", "topic": "servers", "same_as": ["06.43", "06.160", "06.156"], "note": "SIZE: the longest item; diagnostics, formatting, json and line output"}
+{"item": "06.157", "concept": "slot of a unit's server", "family": "spec", "topic": "servers", "same_as": ["06.124"], "note": ""}
+{"item": "06.156", "concept": "served operation at the base", "family": "spec", "topic": "servers", "same_as": ["08.44"], "note": ""}
+{"item": "06.143", "concept": "type-service code entry", "family": "spec", "topic": "extensions", "same_as": ["02.44"], "note": ""}
+{"item": "06.133", "concept": "LSP client relay", "family": "spec", "topic": "servers", "same_as": ["06.134", "06.135"], "note": ""}
+{"item": "06.134", "concept": "relayed client initialize", "family": "spec", "topic": "servers", "same_as": ["06.133"], "note": ""}
+{"item": "06.135", "concept": "relayed requests and notifications", "family": "spec", "topic": "servers", "same_as": ["06.133"], "note": ""}
+{"item": "06.136", "concept": "open document texts", "family": "spec", "topic": "servers", "same_as": [], "note": ""}
+{"item": "06.137", "concept": "relayed server restart", "family": "spec", "topic": "servers", "same_as": ["06.114"], "note": ""}
+{"item": "06.138", "concept": "MCP server start", "family": "spec", "topic": "servers", "same_as": [], "note": ""}
+{"item": "06.139", "concept": "MCP server settings file", "family": "spec", "topic": "servers", "same_as": [], "note": ""}
+{"item": "06.140", "concept": "MCP passthrough and restart", "family": "spec", "topic": "servers", "same_as": ["06.114"], "note": ""}
+{"item": "06.141", "concept": "languages of an MCP server", "family": "spec", "topic": "servers", "same_as": [], "note": ""}
+{"item": "06.142", "concept": "pointer to MCP apply and hooks", "family": "spec", "topic": "servers", "same_as": ["10.32", "09.29"], "note": "states nothing itself"}
+{"item": "06.144", "concept": "two-part tool version", "family": "spec", "topic": "tool-resolution-provision", "same_as": [], "note": ""}
+{"item": "07.1", "concept": "absent forge.yaml", "family": "spec", "topic": "documents-config", "same_as": ["07.12"], "note": ""}
+{"item": "07.2", "concept": "empty forge.yaml and empty values", "family": "spec", "topic": "documents-config", "same_as": [], "note": ""}
+{"item": "07.3", "concept": "invalid forge.yaml", "family": "spec", "topic": "documents-config", "same_as": ["02.53", "07.13"], "note": "exit 2; hook silent with config note"}
+{"item": "07.4", "concept": "forge.yaml written only for answers", "family": "spec", "topic": "documents-config", "same_as": ["07.26", "05.77"], "note": "format-preserving edit"}
+{"item": "07.5", "concept": "no decisions at user level", "family": "spec", "topic": "conditions-plan", "same_as": ["02.17", "04.89", "10.69"], "note": "fourth statement of 'nothing is active at user level'"}
+{"item": "07.6", "concept": "packs added in forge.yaml", "family": "spec", "topic": "conditions-plan", "same_as": ["07.7"], "note": "code report/sources/mod.rs:289 cause text"}
+{"item": "07.7", "concept": "packs removed in forge.yaml", "family": "spec", "topic": "conditions-plan", "same_as": ["07.6"], "note": ""}
+{"item": "07.8", "concept": "pack both added and removed", "family": "spec", "topic": "documents-config", "same_as": ["07.3"], "note": ""}
+{"item": "07.9", "concept": "decision values", "family": "spec", "topic": "documents-config", "same_as": [], "note": ""}
+{"item": "07.10", "concept": "deciding entry of an item", "family": "spec", "topic": "conditions-plan", "same_as": ["07.11"], "note": "INV2-type decision; nearest enclosing pack"}
+{"item": "07.11", "concept": "pack entry decides nested items", "family": "spec", "topic": "conditions-plan", "same_as": ["07.10"], "note": "never deactivates the pack"}
+{"item": "07.12", "concept": "undecided item", "family": "spec", "topic": "conditions-plan", "same_as": ["07.1"], "note": ""}
+{"item": "07.13", "concept": "decision naming no known id", "family": "spec", "topic": "documents-config", "same_as": ["07.3"], "note": "config note but commands exit 2"}
+{"item": "07.14", "concept": "project rule binding", "family": "spec", "topic": "conditions-plan", "same_as": ["07.15", "07.16"], "note": ""}
+{"item": "07.15", "concept": "personal rule binding", "family": "spec", "topic": "conditions-plan", "same_as": ["10.25"], "note": "settings.local.json, personal tools, machine record"}
+{"item": "07.16", "concept": "off rule binding", "family": "spec", "topic": "conditions-plan", "same_as": [], "note": ""}
+{"item": "07.17", "concept": "policy decisions", "family": "spec", "topic": "conditions-plan", "same_as": ["10.23"], "note": ""}
+{"item": "07.18", "concept": "capability decisions", "family": "spec", "topic": "capabilities", "same_as": ["05.15"], "note": "restates 05.15"}
+{"item": "07.19", "concept": "setup decisions", "family": "spec", "topic": "apply-writing", "same_as": ["05.67"], "note": ""}
+{"item": "07.20", "concept": "content of the personal file", "family": "spec", "topic": "documents-config", "same_as": [], "note": "code forge-packs model/project.rs:292"}
+{"item": "07.21", "concept": "personal entry takes an item", "family": "spec", "topic": "conditions-plan", "same_as": ["07.22"], "note": ""}
+{"item": "07.22", "concept": "personal file never weakens the project", "family": "spec", "topic": "conditions-plan", "same_as": ["07.21"], "note": ""}
+{"item": "07.23", "concept": "personal directory git-ignored", "family": "spec", "topic": "apply-writing", "same_as": ["01.24"], "note": "code forge-apply desired/tools.rs:342"}
+{"item": "07.24", "concept": "status of taken items", "family": "spec", "topic": "report-status", "same_as": [], "note": ""}
+{"item": "07.25", "concept": "asking who undecided rules bind", "family": "spec", "topic": "apply-writing", "same_as": ["10.80"], "note": ""}
+{"item": "07.26", "concept": "recording answers", "family": "spec", "topic": "documents-config", "same_as": ["07.4"], "note": ""}
+{"item": "07.27", "concept": "decisions not editable in place", "family": "spec", "topic": "documents-config", "same_as": [], "note": ""}
+{"item": "07.28", "concept": "no asking without terminal", "family": "spec", "topic": "apply-writing", "same_as": ["05.71"], "note": ""}
+{"item": "07.29", "concept": "accept entry fields", "family": "spec", "topic": "documents-config", "same_as": [], "note": "code model/project.rs:164"}
+{"item": "07.30", "concept": "accept entry holds for a finding", "family": "spec", "topic": "report-status", "same_as": ["07.31"], "note": ""}
+{"item": "07.31", "concept": "accept of multi-file findings", "family": "spec", "topic": "report-status", "same_as": ["07.30"], "note": ""}
+{"item": "07.32", "concept": "held finding dropped", "family": "spec", "topic": "report-status", "same_as": ["08.50"], "note": "disposition accepted"}
+{"item": "07.33", "concept": "file-only accept entry", "family": "spec", "topic": "report-status", "same_as": [], "note": ""}
+{"item": "07.34", "concept": "role change", "family": "spec", "topic": "project-facts", "same_as": ["03.43"], "note": ""}
+{"item": "07.35", "concept": "pack settings validation", "family": "spec", "topic": "documents-config", "same_as": ["02.56"], "note": ""}
+{"item": "07.36", "concept": "settings of a pack without shape", "family": "spec", "topic": "documents-config", "same_as": ["07.35"], "note": ""}
+{"item": "07.37", "concept": "readers of pack settings", "family": "spec", "topic": "documents-config", "same_as": ["04.73"], "note": ""}
+{"item": "08.1", "concept": "trigger of a forge check", "family": "spec", "topic": "cli-composition", "same_as": [], "note": "options exclusive"}
+{"item": "08.2", "concept": "triggers started by hooks", "family": "spec", "topic": "hooks-session", "same_as": ["09.57", "09.75"], "note": "before first prompt against HEAD"}
+{"item": "08.3", "concept": "check that does not run", "family": "spec", "topic": "report-status", "same_as": ["08.62"], "note": "not-run"}
+{"item": "08.4", "concept": "rule selection of a check", "family": "spec", "topic": "conditions-plan", "same_as": [], "note": "needs no record"}
+{"item": "08.5", "concept": "files never part of a change", "family": "spec", "topic": "paths-files", "same_as": ["03.52"], "note": "NUL-separated"}
+{"item": "08.6", "concept": "run policy table", "family": "spec", "topic": "git-change-turn", "same_as": ["01.31", "04.16", "04.76"], "note": "one cell per behaviour; code forge-check policy.rs (CAP 15, budgets 45/300/1800, ACTION_TIMEOUT 300)"}
+{"item": "08.7", "concept": "turn-end change", "family": "spec", "topic": "git-change-turn", "same_as": ["09.77"], "note": ""}
+{"item": "08.8", "concept": "commit change", "family": "spec", "topic": "git-change-turn", "same_as": ["08.36"], "note": ""}
+{"item": "08.9", "concept": "pull-request change", "family": "spec", "topic": "git-change-turn", "same_as": [], "note": "no merge base message"}
+{"item": "08.10", "concept": "whole project files", "family": "spec", "topic": "git-change-turn", "same_as": ["03.14"], "note": "restates 03.14's repository files"}
+{"item": "08.11", "concept": "base copy of a changed file", "family": "spec", "topic": "git-change-turn", "same_as": ["09.77"], "note": ""}
+{"item": "08.12", "concept": "added lines of a changed file", "family": "spec", "topic": "git-change-turn", "same_as": ["08.13"], "note": ""}
+{"item": "08.13", "concept": "added lines against a formatted base copy", "family": "spec", "topic": "git-change-turn", "same_as": ["08.12", "08.14"], "note": ""}
+{"item": "08.14", "concept": "formatted base copies kept with the snapshot", "family": "spec", "topic": "state-cache", "same_as": ["03.51"], "note": ""}
+{"item": "08.15", "concept": "branch base enforcement in turn-end and commit", "family": "spec", "topic": "git-change-turn", "same_as": ["04.77", "08.17", "08.18"], "note": ""}
+{"item": "08.16", "concept": "default branch", "family": "spec", "topic": "git-change-turn", "same_as": [], "note": ""}
+{"item": "08.17", "concept": "branch base finding outside the run's change", "family": "spec", "topic": "git-change-turn", "same_as": ["08.15"], "note": ""}
+{"item": "08.18", "concept": "branch base fallback", "family": "spec", "topic": "git-change-turn", "same_as": ["08.15"], "note": ""}
+{"item": "08.19", "concept": "order of steps", "family": "spec", "topic": "tool-run", "same_as": ["08.6"], "note": ""}
+{"item": "08.20", "concept": "stop after a blocking step", "family": "spec", "topic": "tool-run", "same_as": ["08.6"], "note": ""}
+{"item": "08.21", "concept": "concurrency within a phase", "family": "spec", "topic": "tool-run", "same_as": [], "note": "one per core, rule-id order"}
+{"item": "08.22", "concept": "run enforcement due", "family": "spec", "topic": "tool-run", "same_as": ["04.76", "08.27"], "note": ""}
+{"item": "08.23", "concept": "files or whole action chosen", "family": "spec", "topic": "tool-run", "same_as": ["04.67", "04.129"], "note": ""}
+{"item": "08.24", "concept": "phase traits", "family": "spec", "topic": "tool-run", "same_as": ["08.47"], "note": "headers and excerpt sizes; code forge-check policy.rs EXCERPT 15 / TEST_EXCERPT 25"}
+{"item": "08.25", "concept": "rule run per unit", "family": "spec", "topic": "units-placement", "same_as": ["06.77"], "note": ""}
+{"item": "08.67", "concept": "one whole run shared by nested units", "family": "spec", "topic": "units-placement", "same_as": ["08.25"], "note": "SIZE; numbered out of order"}
+{"item": "08.26", "concept": "lint in a scratch run", "family": "spec", "topic": "tool-run", "same_as": ["04.9"], "note": ""}
+{"item": "08.27", "concept": "not-due rule run", "family": "spec", "topic": "report-status", "same_as": ["08.22"], "note": ""}
+{"item": "08.28", "concept": "not-applicable in the full report", "family": "spec", "topic": "report-status", "same_as": [], "note": ""}
+{"item": "08.29", "concept": "skipped rule run and its notes", "family": "spec", "topic": "report-status", "same_as": ["04.12", "04.28", "06.29", "08.31"], "note": "code forge-check outcome.rs Skip::note, run/finish.rs:67"}
+{"item": "08.30", "concept": "result of a ran rule run", "family": "spec", "topic": "report-status", "same_as": [], "note": ""}
+{"item": "08.31", "concept": "timeout of a run action", "family": "spec", "topic": "tool-run", "same_as": ["06.50", "08.29"], "note": "one model of a timeout in a run"}
+{"item": "08.32", "concept": "rules counted as checked", "family": "spec", "topic": "report-status", "same_as": [], "note": ""}
+{"item": "08.33", "concept": "Forge failure in a rule run", "family": "spec", "topic": "report-status", "same_as": ["04.130", "01.4"], "note": "shell note with `(<why>)`; 04.130 states it without"}
+{"item": "08.34", "concept": "rewrites kept", "family": "spec", "topic": "apply-writing", "same_as": ["08.6"], "note": ""}
+{"item": "08.35", "concept": "rewrites restored with a finding", "family": "spec", "topic": "apply-writing", "same_as": ["08.6"], "note": ""}
+{"item": "08.36", "concept": "staged content of a commit run", "family": "spec", "topic": "git-change-turn", "same_as": ["08.8", "08.37"], "note": "`.git/forge-unstaged.patch`"}
+{"item": "08.37", "concept": "unstaged patch put back", "family": "spec", "topic": "git-change-turn", "same_as": ["08.36"], "note": ""}
+{"item": "08.38", "concept": "interrupt during a run", "family": "spec", "topic": "tool-run", "same_as": ["08.55"], "note": ""}
+{"item": "08.39", "concept": "when fixes apply", "family": "spec", "topic": "tool-run", "same_as": ["04.78"], "note": ""}
+{"item": "08.41", "concept": "pattern match attribution", "family": "spec", "topic": "git-change-turn", "same_as": ["08.42"], "note": "in-changed-file"}
+{"item": "08.42", "concept": "diagnostic attribution by file", "family": "spec", "topic": "git-change-turn", "same_as": ["08.41"], "note": ""}
+{"item": "08.43", "concept": "base run attribution", "family": "spec", "topic": "git-change-turn", "same_as": ["06.83", "08.44"], "note": "caused-elsewhere"}
+{"item": "08.44", "concept": "base tree copy", "family": "spec", "topic": "git-change-turn", "same_as": ["06.156", "03.70"], "note": ""}
+{"item": "08.45", "concept": "unresolved imports as machine state", "family": "spec", "topic": "git-change-turn", "same_as": ["06.82"], "note": ""}
+{"item": "08.46", "concept": "unlocated failure", "family": "spec", "topic": "git-change-turn", "same_as": [], "note": ""}
+{"item": "08.47", "concept": "candidates from unread output", "family": "spec", "topic": "tool-run", "same_as": ["06.80", "08.24"], "note": ""}
+{"item": "08.48", "concept": "self-attributed candidates", "family": "spec", "topic": "git-change-turn", "same_as": ["04.66", "08.59"], "note": ""}
+{"item": "08.49", "concept": "whole-project origin", "family": "spec", "topic": "git-change-turn", "same_as": [], "note": ""}
+{"item": "08.50", "concept": "disposition order", "family": "spec", "topic": "report-status", "same_as": ["04.10", "07.32"], "note": "INV2 disposition"}
+{"item": "08.51", "concept": "cap message", "family": "spec", "topic": "notes-text-output", "same_as": [], "note": ""}
+{"item": "08.52", "concept": "advice ledger", "family": "spec", "topic": "hooks-session", "same_as": ["09.83"], "note": ""}
+{"item": "08.53", "concept": "run status", "family": "spec", "topic": "report-status", "same_as": ["08.62"], "note": ""}
+{"item": "08.54", "concept": "run budget shared by actions", "family": "spec", "topic": "tool-run", "same_as": ["08.31"], "note": ""}
+{"item": "08.55", "concept": "process group of an action", "family": "spec", "topic": "tool-run", "same_as": ["08.68", "08.38"], "note": ""}
+{"item": "08.68", "concept": "watcher of process groups", "family": "spec", "topic": "tool-run", "same_as": ["08.55"], "note": ""}
+{"item": "08.56", "concept": "action request and response contract", "family": "spec", "topic": "sdk", "same_as": ["08.57"], "note": "INV5"}
+{"item": "08.57", "concept": "declared inputs of an action request", "family": "spec", "topic": "sdk", "same_as": ["02.45"], "note": "restates 02.45 at run time"}
+{"item": "08.58", "concept": "candidate fields kept", "family": "spec", "topic": "sdk", "same_as": [], "note": ""}
+{"item": "08.59", "concept": "attribution of an action response", "family": "spec", "topic": "sdk", "same_as": ["08.48"], "note": ""}
+{"item": "08.60", "concept": "action that cannot work", "family": "spec", "topic": "sdk", "same_as": ["01.4"], "note": ""}
+{"item": "08.61", "concept": "accept entries applied by the run", "family": "spec", "topic": "sdk", "same_as": ["08.50"], "note": ""}
+{"item": "08.64", "concept": "extension runs tools by operation", "family": "spec", "topic": "sdk", "same_as": ["06.43"], "note": ""}
+{"item": "08.65", "concept": "file listing and settings in a request", "family": "spec", "topic": "sdk", "same_as": ["07.37"], "note": ""}
+{"item": "08.66", "concept": "check extension runs at triggers", "family": "spec", "topic": "extensions", "same_as": [], "note": "code entry `runs`"}
+{"item": "08.62", "concept": "exit code of forge check", "family": "spec", "topic": "cli-composition", "same_as": ["11.31"], "note": ""}
+{"item": "08.63", "concept": "run scratch directory", "family": "spec", "topic": "state-cache", "same_as": ["04.73", "12.44"], "note": ""}
+{"item": "09.1", "concept": "hook entries registered per level", "family": "spec", "topic": "apply-writing", "same_as": ["10.26"], "note": "code forge-app host/hooks.rs table"}
+{"item": "09.2", "concept": "matchers generated from tool kinds", "family": "spec", "topic": "hooks-session", "same_as": ["09.3"], "note": ""}
+{"item": "09.3", "concept": "server tool calls reach kind entries", "family": "spec", "topic": "hooks-session", "same_as": ["09.2"], "note": ""}
+{"item": "09.4", "concept": "hook input parsing", "family": "spec", "topic": "hooks-session", "same_as": ["09.5"], "note": "non-JSON = empty"}
+{"item": "09.5", "concept": "missing input fields", "family": "spec", "topic": "hooks-session", "same_as": ["09.4"], "note": ""}
+{"item": "09.6", "concept": "unknown hook event", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.7", "concept": "project hook outside a project", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.8", "concept": "hook exit status", "family": "spec", "topic": "hooks-session", "same_as": ["01.5", "09.66"], "note": "exit 2 only for waking type check"}
+{"item": "09.9", "concept": "what judges a reviewer call", "family": "spec", "topic": "hooks-session", "same_as": ["09.87"], "note": ""}
+{"item": "09.10", "concept": "policies judged per level", "family": "spec", "topic": "hooks-session", "same_as": ["02.17", "04.89"], "note": ""}
+{"item": "09.12", "concept": "internals refusal duty with user level", "family": "spec", "topic": "hooks-session", "same_as": ["09.13"], "note": "deferral rule"}
+{"item": "09.13", "concept": "internals refusal duty without user level", "family": "spec", "topic": "hooks-session", "same_as": ["09.12"], "note": ""}
+{"item": "09.14", "concept": "permission review duty", "family": "spec", "topic": "hooks-session", "same_as": ["09.100"], "note": ""}
+{"item": "09.15", "concept": "reviewer lifecycle duty", "family": "spec", "topic": "hooks-session", "same_as": ["09.12"], "note": ""}
+{"item": "09.17", "concept": "hook scope resolved once", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.18", "concept": "session plan follows the repository", "family": "spec", "topic": "hooks-session", "same_as": ["09.19", "09.20"], "note": ""}
+{"item": "09.19", "concept": "package manager change in a session", "family": "spec", "topic": "hooks-session", "same_as": ["09.18"], "note": "example of 09.18"}
+{"item": "09.20", "concept": "session plan cache key", "family": "spec", "topic": "state-cache", "same_as": ["03.64", "06.10"], "note": ""}
+{"item": "09.112", "concept": "hook cost independent of repository size", "family": "spec", "topic": "hooks-session", "same_as": ["01.32"], "note": "'about as much': not a deterministic observable"}
+{"item": "09.21", "concept": "no record means no active policy", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.22", "concept": "session plan build failure", "family": "spec", "topic": "hooks-session", "same_as": ["09.108", "07.3"], "note": ""}
+{"item": "09.23", "concept": "SessionStart git context limits", "family": "spec", "topic": "hooks-session", "same_as": ["09.24"], "note": "20 lines, 10 paths, 5 commits, 72 chars; code hook/budgets.rs"}
+{"item": "09.24", "concept": "SessionStart git context text", "family": "spec", "topic": "notes-text-output", "same_as": ["09.23"], "note": ""}
+{"item": "09.25", "concept": "SessionStart context holds repository facts only", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.26", "concept": "launcher PATH for exposed tools", "family": "spec", "topic": "hooks-session", "same_as": ["06.101"], "note": ""}
+{"item": "09.27", "concept": "personal layer given to the session", "family": "spec", "topic": "hooks-session", "same_as": ["06.69", "01.25"], "note": "agent text names .forge/personal path: the 01.25 exception"}
+{"item": "09.28", "concept": "variables without CLAUDE_ENV_FILE", "family": "spec", "topic": "hooks-session", "same_as": ["09.114"], "note": ""}
+{"item": "09.29", "concept": "type service registration at SessionStart", "family": "spec", "topic": "servers", "same_as": ["06.126", "06.115"], "note": ""}
+{"item": "09.30", "concept": "launcher note at SessionStart", "family": "spec", "topic": "hooks-session", "same_as": ["12.26", "12.52"], "note": ""}
+{"item": "09.113", "concept": "session line at SessionStart", "family": "spec", "topic": "hooks-session", "same_as": ["11.42"], "note": ""}
+{"item": "09.114", "concept": "environment activated at SessionStart", "family": "spec", "topic": "hooks-session", "same_as": ["03.71", "09.115"], "note": ""}
+{"item": "09.115", "concept": "activation before each command", "family": "spec", "topic": "hooks-session", "same_as": ["09.114", "03.65"], "note": "identities (size, mtime) here: a third file-identity definition"}
+{"item": "09.31", "concept": "sweep of snapshots and stores", "family": "spec", "topic": "state-cache", "same_as": ["09.65"], "note": ""}
+{"item": "09.32", "concept": "delivered prompt", "family": "spec", "topic": "git-change-turn", "same_as": ["05.22"], "note": "05.22 lists more message prefixes than the Prompt definition"}
+{"item": "09.33", "concept": "turn opened by a person's prompt", "family": "spec", "topic": "git-change-turn", "same_as": ["09.34"], "note": "INV2 Turn"}
+{"item": "09.34", "concept": "turn continued by a prompt", "family": "spec", "topic": "git-change-turn", "same_as": ["09.33"], "note": ""}
+{"item": "09.35", "concept": "turn snapshot content", "family": "spec", "topic": "git-change-turn", "same_as": ["08.11"], "note": ""}
+{"item": "09.36", "concept": "turn snapshot failure", "family": "spec", "topic": "git-change-turn", "same_as": [], "note": ""}
+{"item": "09.37", "concept": "turn reset on open", "family": "spec", "topic": "git-change-turn", "same_as": ["09.51"], "note": ""}
+{"item": "09.38", "concept": "turn request size", "family": "spec", "topic": "git-change-turn", "same_as": [], "note": "prompt budget 8000; same number as 05.29 digest"}
+{"item": "09.39", "concept": "type service told of changes at turn open", "family": "spec", "topic": "servers", "same_as": ["06.128"], "note": ""}
+{"item": "09.40", "concept": "prompt as capability trigger", "family": "spec", "topic": "capabilities", "same_as": ["05.21"], "note": "restates 05.21"}
+{"item": "09.41", "concept": "order of PreToolUse decisions", "family": "spec", "topic": "guard-commands", "same_as": ["04.90"], "note": ""}
+{"item": "09.42", "concept": "internals refusal", "family": "spec", "topic": "guard-commands", "same_as": ["01.26"], "note": "text in code hook/decide/pre.rs:23"}
+{"item": "09.43", "concept": "record files readable", "family": "spec", "topic": "guard-commands", "same_as": ["09.42"], "note": ""}
+{"item": "09.44", "concept": "PATH directories readable", "family": "spec", "topic": "guard-commands", "same_as": ["09.42"], "note": ""}
+{"item": "09.45", "concept": "internals path matching", "family": "spec", "topic": "guard-commands", "same_as": [], "note": "lexical and physical"}
+{"item": "09.46", "concept": "command-line refusal", "family": "spec", "topic": "guard-commands", "same_as": ["01.27", "11.30"], "note": "text in forge-app exit.rs:89"}
+{"item": "09.47", "concept": "behaviour counts per agent", "family": "spec", "topic": "guard-commands", "same_as": ["04.118"], "note": "restates 04.118"}
+{"item": "09.48", "concept": "hook permission reason", "family": "spec", "topic": "guard-commands", "same_as": ["04.91", "04.95"], "note": ""}
+{"item": "09.49", "concept": "server tool refused by its facet", "family": "spec", "topic": "guard-commands", "same_as": [], "note": ""}
+{"item": "09.50", "concept": "test-edit ask", "family": "spec", "topic": "guard-commands", "same_as": ["04.72", "03.63"], "note": ""}
+{"item": "09.51", "concept": "approved test edits", "family": "spec", "topic": "guard-commands", "same_as": ["09.50"], "note": ""}
+{"item": "09.52", "concept": "snapshot before a shell call", "family": "spec", "topic": "git-change-turn", "same_as": ["09.53", "09.55"], "note": ""}
+{"item": "09.53", "concept": "Bash snapshot budget", "family": "spec", "topic": "git-change-turn", "same_as": ["09.52"], "note": "FORGE_SNAPSHOT_TIMEOUT override; '0' disables snapshots (KNOB candidate)"}
+{"item": "09.54", "concept": "agent reasons name no internals", "family": "spec", "topic": "notes-text-output", "same_as": ["01.25", "04.91"], "note": "third statement of 01.25"}
+{"item": "09.55", "concept": "files a call changed", "family": "spec", "topic": "git-change-turn", "same_as": ["09.52"], "note": ""}
+{"item": "09.56", "concept": "failed Bash call collected", "family": "spec", "topic": "git-change-turn", "same_as": ["09.55"], "note": ""}
+{"item": "09.57", "concept": "files never collected", "family": "spec", "topic": "paths-files", "same_as": ["03.52", "08.5"], "note": "third statement of the same exclusion"}
+{"item": "09.58", "concept": "files judged per call", "family": "spec", "topic": "hooks-session", "same_as": [], "note": "edit-files budget 20"}
+{"item": "09.59", "concept": "after-edit run of collected files", "family": "spec", "topic": "hooks-session", "same_as": ["08.6"], "note": "pair/related left to Stop is not in 08.6's table"}
+{"item": "09.60", "concept": "outside and scratch files judged", "family": "spec", "topic": "hooks-session", "same_as": ["08.6", "04.9"], "note": ""}
+{"item": "09.61", "concept": "findings held for the batch", "family": "spec", "topic": "hooks-session", "same_as": ["09.64"], "note": ""}
+{"item": "09.62", "concept": "findings without tool_use_id", "family": "spec", "topic": "hooks-session", "same_as": ["09.61"], "note": ""}
+{"item": "09.63", "concept": "not-enforced rules told to the agent", "family": "spec", "topic": "notes-text-output", "same_as": ["08.29"], "note": "text names Forge, against 09.54 'does not name Forge'"}
+{"item": "09.64", "concept": "held findings given at batch end", "family": "spec", "topic": "hooks-session", "same_as": ["09.61"], "note": ""}
+{"item": "09.65", "concept": "empty batch and held sweep", "family": "spec", "topic": "hooks-session", "same_as": ["09.31"], "note": ""}
+{"item": "09.66", "concept": "asynchronous type check", "family": "spec", "topic": "servers", "same_as": ["09.67", "08.6"], "note": "SIZE"}
+{"item": "09.67", "concept": "type check never starts the service", "family": "spec", "topic": "servers", "same_as": ["06.126"], "note": ""}
+{"item": "09.68", "concept": "type check in unattended sessions", "family": "spec", "topic": "hooks-session", "same_as": [], "note": "FORGE_EDIT_TYPECHECK always/never (KNOB candidate)"}
+{"item": "09.69", "concept": "block count reset", "family": "spec", "topic": "git-change-turn", "same_as": ["09.76"], "note": ""}
+{"item": "09.70", "concept": "stop with unchanged tree", "family": "spec", "topic": "git-change-turn", "same_as": [], "note": ""}
+{"item": "09.71", "concept": "stop on an already passed tree", "family": "spec", "topic": "git-change-turn", "same_as": [], "note": ""}
+{"item": "09.72", "concept": "stop on an already failed tree", "family": "spec", "topic": "git-change-turn", "same_as": [], "note": ""}
+{"item": "09.73", "concept": "stop blocks budget", "family": "spec", "topic": "git-change-turn", "same_as": [], "note": ""}
+{"item": "09.74", "concept": "Stop run outcome", "family": "spec", "topic": "git-change-turn", "same_as": ["08.53"], "note": ""}
+{"item": "09.75", "concept": "Stop run that cannot run", "family": "spec", "topic": "git-change-turn", "same_as": ["09.108"], "note": ""}
+{"item": "09.76", "concept": "blocked stop keeps the turn", "family": "spec", "topic": "git-change-turn", "same_as": ["09.69"], "note": ""}
+{"item": "09.77", "concept": "Stop without snapshot", "family": "spec", "topic": "git-change-turn", "same_as": ["08.6"], "note": ""}
+{"item": "09.78", "concept": "Stop judges only the repository", "family": "spec", "topic": "git-change-turn", "same_as": [], "note": ""}
+{"item": "09.79", "concept": "commit during the turn", "family": "spec", "topic": "git-change-turn", "same_as": ["08.7"], "note": "restates 08.7"}
+{"item": "09.80", "concept": "ask route", "family": "spec", "topic": "hooks-session", "same_as": ["09.100"], "note": "FORGE_ASK_REVIEW"}
+{"item": "09.81", "concept": "ask routed to the person", "family": "spec", "topic": "hooks-session", "same_as": ["09.54"], "note": "`forge: <rule id>` line"}
+{"item": "09.82", "concept": "settled ask", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.83", "concept": "ask routed to the reviewer", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.84", "concept": "reviewer's own ask", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.85", "concept": "verdicts expire with the turn request", "family": "spec", "topic": "hooks-session", "same_as": ["09.82"], "note": ""}
+{"item": "09.86", "concept": "permission request routing", "family": "spec", "topic": "hooks-session", "same_as": ["09.100"], "note": ""}
+{"item": "09.87", "concept": "reviewer Agent call rewritten", "family": "spec", "topic": "hooks-session", "same_as": ["09.89"], "note": ""}
+{"item": "09.88", "concept": "review prompt", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.89", "concept": "reviewer linked to review", "family": "spec", "topic": "hooks-session", "same_as": ["09.87"], "note": "DR10 Review lifecycle"}
+{"item": "09.90", "concept": "reviewer edits denied", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.91", "concept": "review time budget", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.92", "concept": "reviewer answer validation", "family": "spec", "topic": "hooks-session", "same_as": ["09.94"], "note": ""}
+{"item": "09.93", "concept": "verdict recorded and review closing", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.94", "concept": "reviewer hand-back", "family": "spec", "topic": "hooks-session", "same_as": ["09.92"], "note": ""}
+{"item": "09.95", "concept": "review recorded context", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.96", "concept": "messages to reviewers denied", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.97", "concept": "verdict log", "family": "spec", "topic": "state-cache", "same_as": [], "note": ""}
+{"item": "09.98", "concept": "review without verdict", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.99", "concept": "trigger answered by the existing entry", "family": "spec", "topic": "capabilities", "same_as": [], "note": ""}
+{"item": "09.100", "concept": "permission request answer", "family": "spec", "topic": "hooks-session", "same_as": ["09.14", "09.86"], "note": ""}
+{"item": "09.101", "concept": "notification terminal sequence", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "09.102", "concept": "session end", "family": "spec", "topic": "hooks-session", "same_as": ["06.129"], "note": ""}
+{"item": "09.103", "concept": "session store location", "family": "spec", "topic": "state-cache", "same_as": ["12.44"], "note": ""}
+{"item": "09.104", "concept": "session store permissions and atomic writes", "family": "spec", "topic": "state-cache", "same_as": [], "note": ""}
+{"item": "09.105", "concept": "session id sanitising", "family": "spec", "topic": "state-cache", "same_as": [], "note": ""}
+{"item": "09.106", "concept": "session store items", "family": "spec", "topic": "state-cache", "same_as": [], "note": "DR9"}
+{"item": "09.107", "concept": "concurrent hook updates", "family": "spec", "topic": "state-cache", "same_as": [], "note": ""}
+{"item": "09.108", "concept": "failure inside Forge in a hook", "family": "spec", "topic": "hooks-session", "same_as": ["01.4", "09.22"], "note": ""}
+{"item": "09.109", "concept": "panic in a hook", "family": "spec", "topic": "hooks-session", "same_as": ["09.108"], "note": ""}
+{"item": "09.110", "concept": "hook notes recorded not printed", "family": "spec", "topic": "report-status", "same_as": ["11.9", "11.10"], "note": ""}
+{"item": "09.111", "concept": "Bash pre-tool fails closed", "family": "spec", "topic": "hooks-session", "same_as": ["01.4"], "note": ""}
+{"item": "10.1", "concept": "apply writes the change set", "family": "spec", "topic": "apply-writing", "same_as": ["01.20", "10.45"], "note": "INV6"}
+{"item": "10.2", "concept": "apply with nothing changed", "family": "spec", "topic": "apply-writing", "same_as": [], "note": "`forge: up to date`"}
+{"item": "10.74", "concept": "apply summary line", "family": "spec", "topic": "notes-text-output", "same_as": ["05.76"], "note": "to commit list"}
+{"item": "10.76", "concept": "apply next line", "family": "spec", "topic": "notes-text-output", "same_as": [], "note": ""}
+{"item": "10.77", "concept": "rules new since the last apply", "family": "spec", "topic": "apply-writing", "same_as": ["10.78", "10.81"], "note": ""}
+{"item": "10.78", "concept": "new rules listed not asked", "family": "spec", "topic": "apply-writing", "same_as": ["10.77"], "note": ""}
+{"item": "10.3", "concept": "desired state determinism", "family": "spec", "topic": "apply-writing", "same_as": ["10.4", "01.28"], "note": ""}
+{"item": "10.4", "concept": "shared artifacts machine independent", "family": "spec", "topic": "apply-writing", "same_as": ["01.28", "05.8", "10.53"], "note": "third statement of 01.28"}
+{"item": "10.5", "concept": "stuck changes stop apply", "family": "spec", "topic": "apply-writing", "same_as": ["10.64"], "note": ""}
+{"item": "10.6", "concept": "force overwrite", "family": "spec", "topic": "apply-writing", "same_as": ["10.64"], "note": ""}
+{"item": "10.7", "concept": "consent for a change", "family": "spec", "topic": "apply-writing", "same_as": ["10.9", "10.65"], "note": ""}
+{"item": "10.8", "concept": "answering no", "family": "spec", "topic": "apply-writing", "same_as": ["10.79"], "note": "`forge: cancelled; nothing written`"}
+{"item": "10.9", "concept": "machine changes need no consent", "family": "spec", "topic": "apply-writing", "same_as": ["10.7"], "note": "Ownership table says user-level machine entries need consent; code diff/mod.rs consent_for follows the table"}
+{"item": "10.10", "concept": "missing recorded artifacts rewritten", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "10.11", "concept": "overridden entry left as set", "family": "spec", "topic": "apply-writing", "same_as": ["10.48"], "note": ""}
+{"item": "10.12", "concept": "failed write recorded", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "10.13", "concept": "Forge's writes formatted as the project's formatter", "family": "spec", "topic": "apply-writing", "same_as": ["06.148"], "note": ""}
+{"item": "10.14", "concept": "emptied directories deleted", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "10.15", "concept": "settings entry array or scalar", "family": "spec", "topic": "documents-config", "same_as": [], "note": ""}
+{"item": "10.16", "concept": "settings edited in place", "family": "spec", "topic": "documents-config", "same_as": [], "note": ""}
+{"item": "10.17", "concept": "pre-existing entry not recorded", "family": "spec", "topic": "apply-writing", "same_as": ["10.18", "10.63"], "note": ""}
+{"item": "10.18", "concept": "unrecorded entry never changed", "family": "spec", "topic": "apply-writing", "same_as": ["10.17", "10.63"], "note": ""}
+{"item": "10.19", "concept": "unwanted recorded entry removed", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "10.20", "concept": "settings file of shared entries", "family": "spec", "topic": "apply-writing", "same_as": ["10.34"], "note": "--settings-local"}
+{"item": "10.21", "concept": "always-written ask entries", "family": "spec", "topic": "apply-writing", "same_as": ["10.69"], "note": "code forge-apply desired/mod.rs PROJECT_ASKS"}
+{"item": "10.22", "concept": "permission policy entries", "family": "spec", "topic": "apply-writing", "same_as": ["04.94"], "note": ""}
+{"item": "10.23", "concept": "sandbox entries as machine entries", "family": "spec", "topic": "apply-writing", "same_as": ["04.116", "07.17"], "note": ""}
+{"item": "10.24", "concept": "allow entry for claude-forge use", "family": "spec", "topic": "apply-writing", "same_as": ["05.57"], "note": "capabilities only; catalogues also tell the agent to run `claude-forge use` (05.101)"}
+{"item": "10.25", "concept": "personal rule entries", "family": "spec", "topic": "apply-writing", "same_as": ["07.15"], "note": ""}
+{"item": "10.26", "concept": "hook entry as matcher group", "family": "spec", "topic": "apply-writing", "same_as": ["09.1"], "note": ""}
+{"item": "10.27", "concept": "hook command and status message", "family": "spec", "topic": "apply-writing", "same_as": [], "note": "code host/hooks.rs:141"}
+{"item": "10.28", "concept": "hook wrapper without Forge", "family": "spec", "topic": "apply-writing", "same_as": ["10.29"], "note": ""}
+{"item": "10.29", "concept": "POSIX hook wrapper", "family": "spec", "topic": "apply-writing", "same_as": ["10.28"], "note": ""}
+{"item": "10.30", "concept": "Forge's tool config file", "family": "spec", "topic": "apply-writing", "same_as": ["06.59", "04.45"], "note": "third statement of the layer's content"}
+{"item": "10.31", "concept": "include line proposed", "family": "spec", "topic": "apply-writing", "same_as": ["05.87", "06.61", "06.64"], "note": "restates 05.87/06.61"}
+{"item": "10.32", "concept": "MCP server entries", "family": "spec", "topic": "apply-writing", "same_as": ["06.141", "06.142"], "note": "SIZE"}
+{"item": "10.33", "concept": "server project files and runtime", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "10.34", "concept": "no MCP entry with settings-local", "family": "spec", "topic": "apply-writing", "same_as": ["10.20"], "note": ""}
+{"item": "10.35", "concept": "conflicting plugins disabled", "family": "spec", "topic": "apply-writing", "same_as": ["10.36"], "note": ""}
+{"item": "10.36", "concept": "plugin entry removed", "family": "spec", "topic": "apply-writing", "same_as": ["10.35"], "note": ""}
+{"item": "10.37", "concept": "reviewer definition", "family": "spec", "topic": "apply-writing", "same_as": [], "note": "FORGE_REVIEW_MODEL/EFFORT"}
+{"item": "10.38", "concept": "unrecorded reviewer file", "family": "spec", "topic": "apply-writing", "same_as": ["10.47"], "note": ""}
+{"item": "10.39", "concept": "reviewer definition released", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "10.40", "concept": "commit check proposal", "family": "spec", "topic": "apply-writing", "same_as": ["03.60"], "note": ""}
+{"item": "10.41", "concept": "git pre-commit hook created", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "10.42", "concept": "hook manager block", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "10.43", "concept": "commit check not proposed", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "10.44", "concept": "commit check bypass", "family": "spec", "topic": "apply-writing", "same_as": [], "note": "CLAUDECODE"}
+{"item": "10.45", "concept": "one drift computation", "family": "spec", "topic": "apply-writing", "same_as": ["10.1"], "note": ""}
+{"item": "10.46", "concept": "modified drift", "family": "spec", "topic": "apply-writing", "same_as": ["10.73"], "note": ""}
+{"item": "10.47", "concept": "not-Forge's drift", "family": "spec", "topic": "apply-writing", "same_as": ["10.73"], "note": ""}
+{"item": "10.48", "concept": "entry drift", "family": "spec", "topic": "apply-writing", "same_as": ["10.73"], "note": ""}
+{"item": "10.49", "concept": "block drift", "family": "spec", "topic": "apply-writing", "same_as": ["10.73"], "note": ""}
+{"item": "10.50", "concept": "include drift", "family": "spec", "topic": "apply-writing", "same_as": ["10.73", "06.64"], "note": ""}
+{"item": "10.51", "concept": "machine artifact never drift elsewhere", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "10.73", "concept": "drift lines", "family": "spec", "topic": "notes-text-output", "same_as": ["10.46", "10.47", "10.48", "10.49", "10.50"], "note": ""}
+{"item": "10.52", "concept": "record content", "family": "spec", "topic": "state-cache", "same_as": ["05.76"], "note": ""}
+{"item": "10.53", "concept": "shared record machine independent", "family": "spec", "topic": "state-cache", "same_as": ["10.4"], "note": ""}
+{"item": "10.54", "concept": "record written after changes", "family": "spec", "topic": "state-cache", "same_as": [], "note": ""}
+{"item": "10.55", "concept": "unparseable record", "family": "spec", "topic": "state-cache", "same_as": [], "note": ""}
+{"item": "10.56", "concept": "refused record", "family": "spec", "topic": "state-cache", "same_as": [], "note": ""}
+{"item": "10.57", "concept": "record complete for remove", "family": "spec", "topic": "state-cache", "same_as": ["10.60"], "note": ""}
+{"item": "10.79", "concept": "apply tour", "family": "spec", "topic": "cli-composition", "same_as": ["10.8"], "note": "Esc keeps earlier stages' writes yet prints 'nothing written'"}
+{"item": "10.80", "concept": "Rules stage", "family": "spec", "topic": "cli-composition", "same_as": ["07.25"], "note": "`off at forge apply` (forge-cli tour.rs:30)"}
+{"item": "10.81", "concept": "rules listed under a pack in the tour", "family": "spec", "topic": "cli-composition", "same_as": ["10.77"], "note": ""}
+{"item": "10.82", "concept": "tour answers recorded", "family": "spec", "topic": "documents-config", "same_as": ["07.26"], "note": ""}
+{"item": "10.83", "concept": "Your files stage", "family": "spec", "topic": "cli-composition", "same_as": ["10.7", "05.70"], "note": ""}
+{"item": "10.84", "concept": "Tools stage", "family": "spec", "topic": "cli-composition", "same_as": ["06.99"], "note": "refers to 06.98 for the tools installed; the item that says which tools apply installs is 06.99"}
+{"item": "10.58", "concept": "apply dry-run", "family": "spec", "topic": "cli-composition", "same_as": ["11.23"], "note": ""}
+{"item": "10.59", "concept": "remove dry-run", "family": "spec", "topic": "cli-composition", "same_as": ["10.60"], "note": ""}
+{"item": "10.60", "concept": "remove writes the empty desired state", "family": "spec", "topic": "apply-writing", "same_as": ["10.1"], "note": "INV6 remove = apply(empty)"}
+{"item": "10.61", "concept": "apply then remove restores files", "family": "spec", "topic": "apply-writing", "same_as": ["06.149"], "note": ""}
+{"item": "10.62", "concept": "created include config deleted", "family": "spec", "topic": "apply-writing", "same_as": ["06.149"], "note": ""}
+{"item": "10.63", "concept": "remove never removes unrecorded", "family": "spec", "topic": "apply-writing", "same_as": ["10.18"], "note": ""}
+{"item": "10.64", "concept": "stuck changes stop remove", "family": "spec", "topic": "apply-writing", "same_as": ["10.5", "10.6"], "note": ""}
+{"item": "10.65", "concept": "consent for remove", "family": "spec", "topic": "apply-writing", "same_as": ["10.7"], "note": ""}
+{"item": "10.66", "concept": "remove without shared record", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "10.67", "concept": "remove without machine record", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "10.68", "concept": "remove per level", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "10.69", "concept": "user level apply", "family": "spec", "topic": "apply-writing", "same_as": ["02.17", "10.70"], "note": ""}
+{"item": "10.70", "concept": "what the user level never writes", "family": "spec", "topic": "apply-writing", "same_as": ["05.10"], "note": ""}
+{"item": "10.71", "concept": "user record paths", "family": "spec", "topic": "state-cache", "same_as": [], "note": ""}
+{"item": "10.72", "concept": "launcher never reads the user record", "family": "spec", "topic": "state-cache", "same_as": ["12.20"], "note": ""}
+{"item": "11.1", "concept": "agent form of a finding", "family": "spec", "topic": "notes-text-output", "same_as": ["01.3", "04.25"], "note": "related locations `(also ...)`"}
+{"item": "11.2", "concept": "agent form of an advice finding", "family": "spec", "topic": "notes-text-output", "same_as": ["04.17"], "note": "restates 04.17"}
+{"item": "11.3", "concept": "agent text without rule id or internals", "family": "spec", "topic": "notes-text-output", "same_as": ["01.3", "01.25", "09.54"], "note": "fourth statement"}
+{"item": "11.4", "concept": "channels findings reach the agent", "family": "spec", "topic": "notes-text-output", "same_as": ["01.2"], "note": ""}
+{"item": "11.5", "concept": "person form of a finding", "family": "spec", "topic": "notes-text-output", "same_as": ["11.28"], "note": ""}
+{"item": "11.6", "concept": "note kinds", "family": "spec", "topic": "notes-text-output", "same_as": [], "note": "code forge-core output.rs NoteKind and a second NoteKind in forge-sdk action.rs:487"}
+{"item": "11.7", "concept": "note never reaches agent or fails", "family": "spec", "topic": "notes-text-output", "same_as": ["01.2", "01.4"], "note": "restates 01.2/01.4"}
+{"item": "11.8", "concept": "where a command prints its notes", "family": "spec", "topic": "notes-text-output", "same_as": ["11.25", "11.9"], "note": ""}
+{"item": "11.9", "concept": "hook notes printed and cleared", "family": "spec", "topic": "report-status", "same_as": ["09.110", "09.113"], "note": ""}
+{"item": "11.10", "concept": "note identity", "family": "spec", "topic": "report-status", "same_as": ["09.110"], "note": "kind, about, text; code forge-core output.rs Note::identity"}
+{"item": "11.40", "concept": "next step of a note", "family": "spec", "topic": "notes-text-output", "same_as": ["06.29"], "note": "code forge-tools resolve.rs Unavailable::note"}
+{"item": "11.41", "concept": "next step never sent to the agent", "family": "spec", "topic": "notes-text-output", "same_as": ["11.40"], "note": ""}
+{"item": "11.42", "concept": "session line", "family": "spec", "topic": "notes-text-output", "same_as": ["09.113"], "note": "code hook/decide/events.rs:104"}
+{"item": "11.11", "concept": "capability reaches agent as context", "family": "spec", "topic": "capabilities", "same_as": ["05.50", "05.51"], "note": "restates chapter 05"}
+{"item": "11.12", "concept": "capability text unchanged", "family": "spec", "topic": "capabilities", "same_as": ["05.50"], "note": ""}
+{"item": "11.13", "concept": "stderr line prefix", "family": "spec", "topic": "notes-text-output", "same_as": ["11.14"], "note": ""}
+{"item": "11.14", "concept": "error line and exit", "family": "spec", "topic": "cli-composition", "same_as": ["11.31"], "note": ""}
+{"item": "11.15", "concept": "program name in help and version", "family": "spec", "topic": "cli-composition", "same_as": ["11.35"], "note": ""}
+{"item": "11.16", "concept": "closed stdout", "family": "spec", "topic": "cli-composition", "same_as": ["11.31"], "note": "exit 141; code forge-app port.rs"}
+{"item": "11.17", "concept": "one report model", "family": "spec", "topic": "report-status", "same_as": ["10.45"], "note": ""}
+{"item": "11.18", "concept": "sections as text and JSON", "family": "spec", "topic": "report-status", "same_as": [], "note": ""}
+{"item": "11.19", "concept": "status renders every section", "family": "spec", "topic": "report-status", "same_as": [], "note": ""}
+{"item": "11.45", "concept": "recommended setup states", "family": "spec", "topic": "report-status", "same_as": [], "note": "numbered out of order"}
+{"item": "11.20", "concept": "status exit code", "family": "spec", "topic": "cli-composition", "same_as": ["11.31"], "note": ""}
+{"item": "11.21", "concept": "explain of an item", "family": "spec", "topic": "report-status", "same_as": ["03.12"], "note": "capability 'availability' named, a gate chapter 05 does not define"}
+{"item": "11.22", "concept": "explain of an unknown id", "family": "spec", "topic": "cli-composition", "same_as": [], "note": ""}
+{"item": "11.23", "concept": "diff rendering", "family": "spec", "topic": "report-status", "same_as": ["10.58"], "note": ""}
+{"item": "11.24", "concept": "diff exit code", "family": "spec", "topic": "cli-composition", "same_as": ["11.31"], "note": ""}
+{"item": "11.25", "concept": "check text report", "family": "spec", "topic": "report-status", "same_as": ["11.5", "11.8"], "note": ""}
+{"item": "11.26", "concept": "check JSON report", "family": "spec", "topic": "report-status", "same_as": [], "note": "notes as {kind, rule, text} vs report <note> {kind, about, text}: two shapes of one note"}
+{"item": "11.27", "concept": "rules that did not run", "family": "spec", "topic": "report-status", "same_as": ["08.32"], "note": ""}
+{"item": "11.28", "concept": "full report text", "family": "spec", "topic": "report-status", "same_as": [], "note": ""}
+{"item": "11.29", "concept": "accept entry suggestion", "family": "spec", "topic": "report-status", "same_as": ["07.29"], "note": ""}
+{"item": "11.30", "concept": "command-line refusal to the agent", "family": "spec", "topic": "cli-composition", "same_as": ["01.27", "09.46"], "note": "statusline allowed here, denied by the guard (09.46)"}
+{"item": "11.31", "concept": "exit codes", "family": "spec", "topic": "cli-composition", "same_as": ["08.62", "11.33"], "note": ""}
+{"item": "11.32", "concept": "no exit 3 or 4", "family": "spec", "topic": "cli-composition", "same_as": ["11.31"], "note": ""}
+{"item": "11.33", "concept": "hook exit codes", "family": "spec", "topic": "hooks-session", "same_as": ["09.8"], "note": "restates 09.8"}
+{"item": "11.34", "concept": "two program names", "family": "spec", "topic": "cli-composition", "same_as": [], "note": ""}
+{"item": "11.35", "concept": "commands through the version launcher", "family": "spec", "topic": "cli-composition", "same_as": ["12.50", "12.51"], "note": ""}
+{"item": "11.36", "concept": "project command outside git", "family": "spec", "topic": "cli-composition", "same_as": [], "note": "code forge-app exit.rs:47"}
+{"item": "11.37", "concept": "user and settings-local exclusive", "family": "spec", "topic": "cli-composition", "same_as": [], "note": ""}
+{"item": "11.38", "concept": "pack dump", "family": "spec", "topic": "cli-composition", "same_as": [], "note": ""}
+{"item": "11.39", "concept": "debug log", "family": "spec", "topic": "cli-composition", "same_as": [], "note": "FORGE_DEBUG"}
+{"item": "11.43", "concept": "status line segment", "family": "spec", "topic": "report-status", "same_as": ["11.44"], "note": "code hook/statusline.rs"}
+{"item": "11.44", "concept": "statusLine setting never written", "family": "spec", "topic": "apply-writing", "same_as": ["11.43"], "note": ""}
+{"item": "12.1", "concept": "release assets", "family": "spec", "topic": "docs-ci", "same_as": ["12.31"], "note": ""}
+{"item": "12.2", "concept": "release version from the workspace", "family": "spec", "topic": "docs-ci", "same_as": ["12.17"], "note": ""}
+{"item": "12.3", "concept": "static Linux binaries", "family": "spec", "topic": "docs-ci", "same_as": [], "note": ""}
+{"item": "12.4", "concept": "platforms built from source", "family": "spec", "topic": "docs-ci", "same_as": ["12.9", "12.38"], "note": ""}
+{"item": "12.5", "concept": "two program names in an install", "family": "spec", "topic": "docs-ci", "same_as": ["11.34"], "note": ""}
+{"item": "12.6", "concept": "Claude Code minimum version", "family": "spec", "topic": "cli-composition", "same_as": ["11.31"], "note": ""}
+{"item": "12.7", "concept": "git required", "family": "spec", "topic": "cli-composition", "same_as": ["11.36"], "note": ""}
+{"item": "12.53", "concept": "minimum supported Rust version", "family": "spec", "topic": "docs-ci", "same_as": [], "note": "Cargo.toml rust-version 1.89; README says it is tested in the crate that owns it, against INV8"}
+{"item": "12.8", "concept": "install.sh version", "family": "spec", "topic": "docs-ci", "same_as": [], "note": ""}
+{"item": "12.9", "concept": "install.sh platform", "family": "spec", "topic": "docs-ci", "same_as": ["12.4"], "note": ""}
+{"item": "12.10", "concept": "install.sh download source", "family": "spec", "topic": "docs-ci", "same_as": ["12.31", "12.35"], "note": ""}
+{"item": "12.11", "concept": "install.sh checksum", "family": "spec", "topic": "docs-ci", "same_as": ["12.31"], "note": ""}
+{"item": "12.12", "concept": "install.sh placement and forge symlink", "family": "spec", "topic": "docs-ci", "same_as": ["12.19"], "note": ""}
+{"item": "12.13", "concept": "install.sh PATH warning", "family": "spec", "topic": "docs-ci", "same_as": [], "note": ""}
+{"item": "12.14", "concept": "install.sh output prefix", "family": "spec", "topic": "docs-ci", "same_as": ["11.13"], "note": "`claude-forge: ` vs Forge's `forge: `"}
+{"item": "12.15", "concept": "npm package", "family": "spec", "topic": "docs-ci", "same_as": ["12.16"], "note": ""}
+{"item": "12.16", "concept": "npm without platform package", "family": "spec", "topic": "docs-ci", "same_as": ["12.15"], "note": ""}
+{"item": "12.17", "concept": "npm dist tags", "family": "spec", "topic": "docs-ci", "same_as": ["12.2"], "note": ""}
+{"item": "12.18", "concept": "PyPI wheels", "family": "spec", "topic": "docs-ci", "same_as": [], "note": ""}
+{"item": "12.19", "concept": "install marker written by packages", "family": "spec", "topic": "state-cache", "same_as": ["12.12", "12.38"], "note": ""}
+{"item": "12.20", "concept": "repository found by the launcher", "family": "spec", "topic": "cli-composition", "same_as": ["12.52"], "note": "same rule as 09 'Project of a call' (lock else yaml up to git root)"}
+{"item": "12.21", "concept": "launcher reads the lock's first key", "family": "spec", "topic": "cli-composition", "same_as": [], "note": ""}
+{"item": "12.22", "concept": "lock pins the running version", "family": "spec", "topic": "cli-composition", "same_as": ["12.23"], "note": ""}
+{"item": "12.23", "concept": "launcher execs the pinned binary", "family": "spec", "topic": "cli-composition", "same_as": ["12.22"], "note": ""}
+{"item": "12.24", "concept": "launched binary never relaunches", "family": "spec", "topic": "cli-composition", "same_as": [], "note": ""}
+{"item": "12.25", "concept": "pinned version not cached", "family": "spec", "topic": "cli-composition", "same_as": ["12.26", "06.96"], "note": ""}
+{"item": "12.26", "concept": "installed-instead note", "family": "spec", "topic": "notes-text-output", "same_as": ["09.30"], "note": ""}
+{"item": "12.27", "concept": "cached binary with wrong version", "family": "spec", "topic": "notes-text-output", "same_as": [], "note": ""}
+{"item": "12.28", "concept": "cached binary that cannot start", "family": "spec", "topic": "notes-text-output", "same_as": [], "note": ""}
+{"item": "12.29", "concept": "unreadable lock in the launcher", "family": "spec", "topic": "notes-text-output", "same_as": ["10.55"], "note": ""}
+{"item": "12.30", "concept": "user lock pins nothing", "family": "spec", "topic": "cli-composition", "same_as": ["10.72", "12.51"], "note": "restates 10.72"}
+{"item": "12.50", "concept": "self commands never launched", "family": "spec", "topic": "cli-composition", "same_as": ["11.35"], "note": ""}
+{"item": "12.51", "concept": "user commands run the installed Forge", "family": "spec", "topic": "cli-composition", "same_as": ["11.35", "12.30"], "note": ""}
+{"item": "12.52", "concept": "launcher outside a project", "family": "spec", "topic": "cli-composition", "same_as": ["12.20"], "note": ""}
+{"item": "12.31", "concept": "release download and check", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["12.11", "06.87"], "note": ""}
+{"item": "12.32", "concept": "pinned release unpack and lock", "family": "spec", "topic": "state-cache", "same_as": ["06.86"], "note": "same lock pattern as tool installs"}
+{"item": "12.33", "concept": "detached download process", "family": "spec", "topic": "tool-run", "same_as": ["08.68"], "note": ""}
+{"item": "12.34", "concept": "downloads turned off for releases", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.96", "06.98"], "note": ""}
+{"item": "12.35", "concept": "download transport", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.95"], "note": "restates 06.95 (HTTPS, proxies); adds the user agent"}
+{"item": "12.54", "concept": "download mirror", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.95"], "note": ""}
+{"item": "12.36", "concept": "self update", "family": "spec", "topic": "cli-composition", "same_as": ["12.31"], "note": ""}
+{"item": "12.37", "concept": "self update up to date", "family": "spec", "topic": "cli-composition", "same_as": [], "note": "code forge-app self_update.rs:78"}
+{"item": "12.38", "concept": "self update by install method", "family": "spec", "topic": "cli-composition", "same_as": ["12.4"], "note": ""}
+{"item": "12.39", "concept": "self update keeps pins", "family": "spec", "topic": "cli-composition", "same_as": [], "note": ""}
+{"item": "12.40", "concept": "apply --upgrade", "family": "spec", "topic": "cli-composition", "same_as": [], "note": "code forge-launcher Refusal::PinNewerThanInstalled"}
+{"item": "12.41", "concept": "cache root", "family": "spec", "topic": "state-cache", "same_as": ["12.43"], "note": "code forge-core world/home.rs"}
+{"item": "12.42", "concept": "state root", "family": "spec", "topic": "state-cache", "same_as": ["12.43"], "note": ""}
+{"item": "12.43", "concept": "no root found", "family": "spec", "topic": "state-cache", "same_as": ["12.49"], "note": ""}
+{"item": "12.44", "concept": "roots layout", "family": "spec", "topic": "state-cache", "same_as": [], "note": "Formats tables omit launch/, <repo-id>/memory, <repo-id>/activation.json"}
+{"item": "12.45", "concept": "repo id", "family": "spec", "topic": "state-cache", "same_as": [], "note": ""}
+{"item": "12.46", "concept": "safe path component", "family": "spec", "topic": "paths-files", "same_as": ["06.85", "09.105"], "note": "09.105 sanitises session ids by replacement, 12.46 accepts only valid ones"}
+{"item": "12.47", "concept": "read-only tool cache", "family": "spec", "topic": "state-cache", "same_as": [], "note": ""}
+{"item": "12.48", "concept": "what deleting a root loses", "family": "spec", "topic": "state-cache", "same_as": [], "note": ""}
+{"item": "12.49", "concept": "config root", "family": "spec", "topic": "state-cache", "same_as": ["05.47", "12.54"], "note": ""}

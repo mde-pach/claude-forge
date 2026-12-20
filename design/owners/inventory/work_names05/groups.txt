@@ -1,0 +1,387 @@
+file uri of a path|the file:// URI a language server is given for a path, with its percent-encoded bytes|1,169,87
+path of a file uri|the path a file:// URI from a language server names|407
+running a forge serve target|`forge serve <server>`: the hidden command that runs one supervised server|2,479,184
+forge serve words of a server|the command-line words that name a server to `forge serve`|188
+MCP pass-through of a session|`forge serve mcp`: lines relayed both ways between Claude Code and one MCP server for a session|3,318,319,621,186
+serving the repository's type service|`forge serve types`: the type service host that prepares units and runs their servers|4,524,626,634,209,625
+forge types command|`forge types <op>`: one JSON question to the unit's running type service|5,189
+a child's input|the shared standard input of a supervised child|6
+closing a child's input|closing the standard input of a supervised child|93
+control request of a socket server|the requests every socket server answers (ping, stop, register)|7,612
+control answer envelope|the envelope a control request's answer travels in|16
+failed type-service answer|a type-service answer built from a failure|8
+a file's diagnostics now and at base|a changed file's server diagnostics with and without the change|9,133
+how a language server is launched|the resolved command, settings and options a language server starts with|10,211,213,270
+a language-server connection|a running language-server process and its numbered messages|11,555,349
+starting a language-server connection|opening a language-server connection (the LanguageClients port pack code starts clients through)|565,264,421,617,618,564
+a language's server as the type service asks it|the type server a type service asks code questions of, whatever its protocol|12,13,48,276,678
+request to a language server|a request sent to a language server and its awaited answer|14,469,470,471,472,311,487
+LSP request at a position of a file|an LSP request whose parameters name a file and a position|312,313
+pending answer of a server request|an answer a server still owes, by request id, waited for|71,409,72,61,410
+debug text of a pending answer|the debug rendering of a pending answer|105
+a server's supervision record|one server's kept lifecycle state, restarts and notes|15,394,30
+supervision record update|the writes that change a server's saved supervision record|595,628
+server supervision lifecycle|the one lifecycle every supervised server follows|511,620
+lifecycle state of a server|the state a supervised server is in|277
+lifecycle transition of a server|the one transition function from a state and an event|278
+event of a server's lifecycle|what happened to a server, fed to its lifecycle|751
+effect of a lifecycle step|what the runtime must do after a lifecycle step|763
+performing a supervisor's effects|the runtime that performs a supervisor's effects for one server kind|411,752,41,62,434
+spawning a server for its supervisor|the runtime effect that starts a supervised server|571,560,531,573
+stopping a server for its supervisor|the runtime effect that stops a supervised server|587,561,532,589,590
+note of a supervisor's runtime|the note a supervisor's runtime writes|562,530
+restart or give-up of an exited server|whether an exited ready server is restarted or given up on|475
+why a start is refused|the lifecycle's refusal to start a server|831
+notes of a server's supervision|the notes a supervisor kept of a server|369,370
+health of a server on its socket|a socket server's ping answer: process id and fingerprint|29,201,202
+type service status|the type service's status: servers, failures and languages loading, per unit|633,580,579
+a project's servers|the servers a project uses, prepared from its plan in one place|17,733,432,433,520
+project facts of the servers|the project facts server preparation reads|429
+relaying an LSP client to a slot's server|relaying an editor's or MCP server's language client to the slot's running server|288,450,455,456,453
+relayed client lifecycle message|a relayed client's connecting, initialize and leaving|18,19,20,454
+a relayed client|one language client relayed to a slot|390
+next relayed client number|the number given to the next relayed connection|452,366
+one relayed client message|one message from a relayed client, routed|391
+relaying stdio to the type service|relaying a process's standard streams to the type service socket|457
+copying bytes between streams|pumping bytes from one stream to another|102
+LSP connection a client is relayed to|the connection of a type service's server that a client is relayed to|289,290,291,292
+whether a client is relayed to a slot|whether a slot has a relayed client|776
+relayed client hearing notifications|a relayed client receiving its server's notifications|451
+where a relayed client's messages go|the writer a relayed client's frames go to|769,836
+restarted server shown relayed documents|a restarted server being shown the documents relayed clients have open|476
+type-service request for a unit|a type-service request addressed to one unit|21,54,713
+a type-service request|a question to the type service|53
+running instance of a server|one running instance of a server per folder, and its handle|22,381
+a server that answers|a started server known to answer on its socket|23,26
+item names reused across crates|one type or item name used for different things in several crates|357,358,359
+diagnostics a server gives for a served operation|the diagnostics a running server answers for a tool's served operation|24,488,129,493,490,489,131,130,398,494
+a server as apply writes it|a server's settings entries and files that apply writes|25,525
+a server's tools by kind|a server's agent tools grouped by kind|31
+a server's log|a server's log file, opened and written line by line|27,397,837
+name and version of a server|the name and version a server reports|28,360,362
+a server's Unix socket|a server's socket, bound once by the server|32,39
+socket address of a server|a server's socket path and its length limit|533,283,317,60
+a session's hold on the type service|a session registered with the type service so it stays up|33,206,449,715
+whether the service stays after a session left|the answer to unregistering: whether the type service stays|817
+a slot's running server|the running server and LSP connection of a slot, started if needed|34,35,37,38,480
+documents relayed clients have open|one text per document relayed clients have open|36,616,145,154,392
+opening a relayed document|a relayed client opening a document|396
+releasing a client's document|a relayed client closing a document|461
+applying a relayed document change|one LSP content change applied to a relayed document|79,387,388
+a supervised child|a started child process with piped standard streams|40,42
+starting a supervised child|spawning a piped child for a server|569,570,210
+ending a child gracefully|ending a supervised child, terminate then kill|147
+whether a child has exited|whether a supervised child has exited|775
+where a child's stderr goes|the sink of a supervised child's standard error|768,528
+public surface of forge-services|the items forge-services makes public|436,435
+crate root of forge-services|forge-services' crate root and module list|103,104,271,614
+module dependency direction in forge-services|which forge-services modules may use which|351,352
+type service port of pack code|the SDK's type service port module|355
+a tool's MCP server section|a tool file's serve.mcp section|43,333,321,322,208
+tool serving an MCP server|the tool whose serve.mcp names an MCP server|641,642
+a tool's type-service language|one language a tool's serve.types serves, as a unit's type service configures it|44,677,260,681,385
+start of a type question|what a type server does when a type question begins|45,46,47,547
+a type-service answer|the type service's answer on the wire|49,670,75
+raw answer to a type-service request|the unchecked answer to one type-service request|445
+a type-service answer with its failure typed|a type-service answer whose failure is turned into a typed error|50,705
+type-service client for a unit|the client a caller asks the type service through, for one unit|51,52,672,679,80,699
+a unit as the host prepared it|a unit's prepared configuration as the host holds it|55,97
+prepared units or why not|the units the host prepared, or why preparing failed|424
+preparing units again when stale|re-preparing units whose inputs changed|425
+a unit's type service configuration|what a unit's type service runs with, prepared from the tools its rules need|56,57,673,674,739
+what preparing a unit's type service needs|the inputs to preparing a unit's type service configuration|753
+serving a connection's JSON-line requests|answering JSON-line requests on a socket connection, one thread each|77,523,629
+accepting type-service connections|accepting connections on the type service socket|58
+MCP servers set up in a project|the active tools whose MCP server is set up in a project|59,340,338,339
+tools MCP servers run on|the pinned tools MCP servers run on|645,646
+an instance's note|a note an instance writes|63
+an instance's view of its server|what an instance publishes of its server for connections to read|64,741,437
+an MCP proxy event|an event the MCP proxy loop handles|65,66
+an MCP server's .mcp.json entry|the .mcp.json entry and start arguments of an MCP server|67,337,415
+the {project} placeholder|the {project} placeholder of an MCP server's start arguments|638,554
+the root placeholder|the {root} placeholder of an MCP server's settings|478,627
+the {command} placeholder|the {command} placeholder of an MCP server's settings|637,94
+what an MCP server runs with|an MCP server's prepared configuration|68,69,323,324,325,326,744,745
+what preparing an MCP server needs|the inputs to preparing an MCP server's configuration|754,755
+an MCP server's project files|the project files an MCP server's settings name|70
+template with named values filled|a text template with its named placeholders filled|602
+JSON template filled|a JSON template with each string rendered and lone placeholders typed|247
+answering a type-service request on its connection|the connection-level answer to one type-service request|73
+answer of an instance request|an instance's answer to one request|74
+answer to a server's own request|the answer sent to a request a server makes|76
+type verdicts of matches|the type service's verdicts on matches, answered file by file|78,697,698,719
+where test as the type service's question|an ast-grep where test turned into a type-service question|773
+forbid-with-where matches confirmed by the type service|forbid matches whose where test the type service confirms|182,183
+launch candidate|one launch candidate of a served tool, from its file form|267,268
+choosing a launch candidate|the first available launch candidate in its context|81,177,101,473
+launch of a tool candidate|the invocation that launches a chosen candidate|269,481
+native candidate file for this machine|the native file of a candidate for this platform|364
+reason no candidate is available|why no launch candidate is available|446
+how tools resolve for a server|how a server's tools are found in a unit|223,224
+base copy written for a check|the base copy of a file written for a type check|82
+text of a file a server is shown|the overlay text a server is shown for a file instead of disk|83,605,166
+text shown to a server in memory|a document's text shown to a server in memory|607,142,168,143,738,527
+file shown to a server as on disk|a file shown to a server only when it lacks its current disk text|141,167,796
+server told a file changed on disk|a server told that a file changed on disk|164,513,514,515,516,735
+document closed for a server|a document closed for a server|140
+stopping a language server|ending a language-server connection|148,582,583,584,585
+stopping a slot's server|stopping one slot's server|586
+stopping all slots|stopping every slot of an instance|588
+stopping every instance|stopping every instance of the host|591
+whether a language server still runs|whether a server connection is still alive|795,782,799
+whether a file was shown to a server|whether a document is open on a server|779,781
+binding a server socket once|binding a server's socket, once|84
+releasing a bound socket|removing the socket a server bound|460
+whether a bound socket is still ours|whether a bound socket file is still this server's|774
+whether a server's repository and socket remain|whether the repository and socket of a server still exist|800
+identity of a socket file|the file identity that tells a socket is ours|230
+LSP position|a line and UTF-16 character position|305,306
+byte offset of an LSP position|the byte offset an LSP position names|85
+LSP position of a byte offset|the LSP position of a byte offset, UTF-16 counted|307,717
+LSP JSON of a position|a position to and from its LSP JSON|295,296,422
+LSP position of a tsserver location|the LSP position of a tsserver line/offset|308
+tsserver location of an LSP position|the tsserver line/offset of an LSP position|652
+tsserver line/offset of a byte offset|the tsserver line/offset of a byte offset|651
+syntax error positions of a file|where a server finds syntax errors in a shown text|86,596,597,598,600
+syntax errors and type definitions of a shown text|the probe answer: syntax errors and type definitions of a text|599
+telling the type service files changed|telling the type service which files changed|601,88
+changed file a diagnostics question names|one changed file named in a diagnostics question|89
+Claude Code's stdin lines as events|Claude Code's input lines read as proxy events|90,91
+client waits table|the waits every client of a server uses, in one table|92,611,497,207
+supervision numbers|the restart and timing numbers of supervision, in one table|594,631,512,619
+how long a server request is waited for|the wait for one request to a server|218,639
+loading answer of a type question|the answer that a language is still loading instead of a verdict|281,640,508
+waits capped by a deadline|client waits cut to the time left before a deadline|724
+wait while a case's type service loads|the wait a pack test gives a case type service to load|720,721
+command-line output of a formatting answer|a served formatting answer written as the tool's output|95
+command-line output of served diagnostics|served diagnostics written as the tool's output|96
+configuration of one instance|the configuration of one server instance of a unit|98
+what a changed file does to the type service's servers|whether a changed file restarts, reloads or is told to the servers|728,726,727
+files that restart a unit's servers|the environment files whose change restarts a unit's servers|172,151,474
+Content-Length framed message read|reading one framed message from a server stream|99,367,376,377,378,272
+framed message written|writing one message in a stream's framing|100,838,379,348,841
+writing one JSON line|writing one JSON line on a stream|839,840
+how a server's messages are framed|the framing of messages to and from a server|219,193,214,653,655,297,298
+wire message of a request or notification|the wire message for a request or notification|251,252,656
+what a server message is|the kind of an incoming server message|729,253,732,736,654
+JSON-RPC error answer|a JSON-RPC error answer|249,250
+declaration a definition names|the declaration a type definition location names|106,107,108,109,110
+declaration file path without extension|a declaration file path with its extension removed|111
+declaration location as a server answers it|a declaration location in a server's answer|112,282,113
+declaration locations a server gives at a position|the declaration locations a server gives at a position|114,115,116
+declarations each expression's last name refers to|the declarations each expression's last name refers to|117
+declarations locations name|the declarations a list of locations names|118
+known-ness of found declarations|whether found declarations are known|258
+declarations of a type and its supertypes|the declarations of a type and its supertypes|119,120,121,122,123
+declarations of an intersection's members|the declarations of an intersection's members from its inlay hint|124
+declared name at a position|the declared name at a position|125
+identifier character of a type-service language|whether a character starts or continues an identifier|227
+start of the last name of a name expression|where the last name of a name expression starts|548
+deprecated questions of a file|the deprecated-use questions of one file|126
+ranges of deprecated diagnostics|the ranges a server marks deprecated|440,441,442
+ranges of diagnostics with given codes|the ranges of a file's diagnostics with given codes|443
+whether a position is deprecated|whether a server marks a position deprecated|788,789,790
+what a language adds to the type server skeleton|a language's own state and answers in the type server skeleton|730,657,707,708
+what the TS service asks beyond both languages|the TypeScript-only questions of its type service|764,765
+SDK diagnostic of a server diagnostic|an SDK diagnostic from an LSP or tsserver diagnostic|127,483,482
+diagnostics of a file from its server|a file's diagnostics as its server gives them|484,485,134,438
+pulled diagnostics of every file|each file's diagnostics pulled from a server|146,153
+whether a diagnostic counts|which diagnostic severities count|821,778
+diagnostics a change added|the diagnostics a change added: now less those at base|128,132,615,665,365,666
+identity of a diagnostic without location|the identity of a diagnostic matched one for one without its location|229
+did-not-start text of a language server|the text saying a language server did not start|135,498,262,827,546
+why a slot's server is not running|why a slot has no running server|828
+directory of an installed package|the directory of a package installed in a unit|136
+installed version of a package|the version of a package installed in a unit, from its manifest|237,238
+how notes name a server|a server's display name and label in notes|137,259,221,220
+display of a fingerprint|a fingerprint shown as hex text|138,205
+fingerprint of a server configuration|the hash of what a server runs with|175,737,503,176
+distinct ranges of items|the distinct ranges a set of items covers|139
+one question's metavariable range|the range of one question's metavariable|389
+documented roles that the code does not have|roles a doc gives an item that its code does not have|144
+starting the type service under its lifecycle|making the server with the wanted fingerprint answer, starting it under its lock and lifecycle|149,150,550,686,574,575,576,630,517
+what starting a server needs|the starter of a world: what starting a server needs|756,635,636,559
+starting a server detached under its lock|spawning a server detached while holding its start lock|566
+start of a language's type server|starting and initializing a language's server, with its syntax-error test|549,551,552,361,545,558,568,263
+a started language server with shown documents|a started language server and the texts it was shown|556,650
+service error of a lifecycle refusal|the service error a lifecycle refusal becomes|152,522
+type services a pack test started|the type services a pack test started|694
+type services a pack test stopped|stopping the type services a pack test started|155,557,375
+type services start unless the pack test is closing|starting a case type service only while the pack test is not closing|696,814
+failure answer of a server error|the type-service failure answer of a server error|156
+failure of a request for a slot no server serves|the failure of a request for a slot without a server|157,159
+failure of a library function|a library function failing with prose instead of a typed error|158
+first file matching a segment-glob path|the first file a one-segment glob path matches|179,178,160
+file a server's templates name|the file a server's path template names|161
+file adopted into a project|a file adopted into a server project|162,163
+type service test project|the test project of a type service, per case|690,691
+file of a type test project|one file of a type service test project|165
+files an operation lists|the files a lister operation names|170,171
+files to preload|the files a type server loads once started|173,174,395
+preloading one file|preloading one file in a slot|423
+ranges whose overlay breaks the syntax|the ranges whose overlay alone adds syntax errors|180,444
+folder a type server opens|the folder a type server opens as its root|181
+forge serve for one test|a `forge serve` process started for one test|185,187
+process of a served command|the process of a command a test serves|428
+server stopped in a test|a test's server stopped, TERM then KILL|509,510
+whether the server ended within a wait|whether a test's server ended within a wait|816
+place of a server on disk|where a server's socket and files live on disk|413,412,682,683,684,685
+start wait of a server|the wait a test gives a server to start|553
+who provides an MCP language server|whether Forge or the server provides an MCP language server's tools|824,825,190,191,643,644,518
+formatting options of a served formatting ask|the formatting options of a served formatting ask|192
+text a server formats a file to|the text a server formats a file to|604
+text with LSP edits applied|a text with LSP edits applied|608
+type definitions of expressions|the type definitions of expressions, through overlay ranges|660,661,662,659,663,664
+text with ranges wrapped|a text with each range bound or wrapped under a fresh name|610,399,400,609,194
+where a wrapped range's name is|the position of a wrapped range's name|770
+handing a job to an instance|handing a job to an instance|195
+handling one host job|the host handling one job|196
+handling one instance job|an instance handling one job|197
+what the connections hand the host|the job a connection hands the host|757
+what the host hands an instance|the job the host hands an instance|758
+handshake and in-flight calls of an MCP session|an MCP session's handshake and in-flight calls|198,199
+replaying the MCP handshake|replaying the MCP handshake to a restarted server|464,465
+id a server line answers|the request id a server line answers|225
+replayed initialize id|the id of a replayed initialize|226,463
+whether a server line reaches Claude Code|whether a server line is passed to Claude Code|797,798
+MCP server restart within a session|restarting the MCP server within a session|320,331,332
+what the MCP proxy needs|what the MCP proxy needs from the world|761,762
+where an MCP proxy's notes go|where the MCP proxy writes its notes|771,772
+hash of bytes as hex|the sha256 of bytes as hex|200
+identity hash of a text|the hash that tells whether a text was already shown|228
+hearing a server's notifications|listening to a server's notifications|203,204,279,371
+notification sent to a language server|a notification sent to a language server|372,486,304
+notifications an LSP client read|the notifications a test LSP client read|373
+how a server answers an operation|which server answers a tool operation, and how|212
+LSP method a server is asked|the LSP method a served ask uses|301,302,303
+whether a served ask goes file by file|whether a served ask is asked per file|794
+JSON a served operation writes|the JSON a served operation writes|244,245
+what a served operation asks|what a served operation asks of its server|734
+kind of a server's tool|the kind of a server's tool: read, edit or refused|215,254,255,256
+refusal of a server's tools|the MCP tools a server refuses|448,346,347
+MCP server tools as the agent sees them|an MCP server's tools as the agent sees them|335,336
+how other agent tools are treated|how agent tools beside a server's are treated|222
+what an MCP server conflicts with|what an MCP server conflicts with|742,743
+MCP tool name of a server tool|the MCP tool name of a server's tool|344,345
+paths a server tool call names|the paths a server tool call names|408
+server as the hooks see it|a server as the hooks see it|495
+how an MCP server starts|how an MCP server starts|216,217
+MCP server home|the home an MCP server runs with|327,328
+MCP server language|the language an MCP server serves|329,330
+languages of an MCP server that hold here|the languages of an MCP server that hold in a project|261,265,266
+MCP settings section|an MCP server's settings section|341,342,343
+MCP server settings file|the settings file of an MCP server|334
+in-memory module packages are imported in|the in-memory module a package import probe uses|231
+initialize answer of a server|a server's initialize answer|232
+inlay hint|one inlay hint|233
+inlay hints of a range|the inlay hints of a range|234,235,236
+instance a request goes to|the instance a unit's request is routed to|239,240
+instances a unit uses|the instances a unit uses|242
+instances started and stopped to match units|starting and stopping instances to match prepared units|243
+instance loop|an instance's loop|241
+starting an instance thread|starting an instance's thread|572
+one JSON-line call on a socket|one JSON-line call on a socket, waited in slices|383,246,384
+one JSON-line call keeping the connection|one JSON-line call that keeps its connection open|382
+JSON value as a list|a JSON value read as a list|248,718
+kind of a type-service failure|the kind of a type-service failure|257
+why the type service gave no answer|the typed reason the type service gave no answer|834,675,676,688,704,689
+whether the asker closed its connection|whether the asker closed its connection|812
+whether the type service is stopping|whether the type service is stopping|820
+level word of an LSP diagnostic|the level word of an LSP diagnostic|273
+weight of a server diagnostic|the severity of a server diagnostic|725
+one server diagnostic|one diagnostic a server gives|393
+lexical normal form of a path|a path normalised lexically|274
+path under an import root|a library or typeshed file's path under its import root|275,711
+TypeScript lib file name|the TypeScript lib file a name lives in|709,710
+loading a unit into the type service|loading a unit into the type service|280
+LSP client of a Forge command|a test LSP client of a Forge command, killed on drop|284,285,286,287
+LSP initialize handshake|a test LSP client's initialize handshake|293,294
+LSP language id of a path|the LSP language id of a path|299,300
+LSP relay languages|the languages a type service relays LSP clients for|309,310,314
+major condition on an installed package|whether an installed package's version is in a major range|315,804
+range of major versions|a range of major versions|439
+whether a major version is in a range|whether a major version is in a range|783,785
+whether a major range is unbounded|whether a major range is unbounded|784
+marking service activity|marking the type service active|316
+whether the type service ends|whether the type service ends, idle or orphan|818
+unresolved-import line of a type server|the module an unresolved-import line names|350,716
+why packages cannot be imported|why packages cannot be imported where the server checks|832
+whether a file can see a package's types|whether a file can see a package's types|780
+packages a question is only about|the packages a question is only about|406
+module separator of a language|the module path separator of a server's language|353,354
+monotonic clock read|a read of the monotonic clock|356
+now since the epoch|the time since the epoch|374
+names a declaration's type is made of|the names a declaration's type is made of|363
+why a server could not start or be reached|the typed reason a server could not start or be reached|826,613,368,427,468,504,505,506,507,521,534,541,543,536
+text of a server not ready in time|the text of a server not ready in time|606
+state-file error of a path|the service error of a state file at a path|577
+why a socket call gave no answer|the typed reason a socket call gave no answer|830,535,537,539,540,538
+one file's served diagnostics|one file's diagnostics from a served operation|380
+one language's server and lifecycle|a slot: one language's server and its lifecycle|386,529
+package and module of a declaration file|the package and module a declaration file belongs to|401,402,403,404
+package type servers come from|the package a type server comes from|405
+type server|a type server of a tool's serve.types|667
+type server by name|a type server found by its name|668
+type server for a package major|the type server for an installed package major|669
+placeholders of a served diagnostic|the placeholder values of a served diagnostic|414,416
+platform names|platform names of their file form|417,418
+release name of a Forge platform name|the release name of a Forge platform name|458,459
+poll interval of a connection|the poll interval of a connection|419
+waiting by polling until a deadline|polling until a deadline|420,722
+waiting for a socket to go away|waiting until a server's socket is gone|723
+probe ask result|the result of a probe ask|426
+project loaded for a file|a server's project loaded for a file|430,431
+refusal of a code question by a protocol-only server|a protocol-only server refusing code questions|447
+rendering of a server start refusal|the text a server start refusal is rendered to|462
+repository of the running servers|the repository root of the running servers|466,467
+the repository's running type service|the repository's running type service as tool runs reach it|622,623,624
+socket serving a unit, looked up once|the socket serving a unit, looked up once|542
+whether the type service has a unit prepared|whether the running type service serves a unit|802,815,819
+restarting the type service's servers|restarting the type service's servers|477
+served operation's files made absolute|a served operation's files made absolute|491
+served operations name a server of serve.types|the load check that served operations name a serve.types server|492
+whether a tool operation is served|whether a tool operation is answered by its server|801,809
+tools whose server answers an enforcement's operations|the tools whose server answers an enforcement's operations|647
+whether the base can be shown to a served operation|whether a served operation can be shown the base|813
+whether a path is a type server's watched file|whether a path is a type server's watched file|787
+server chosen for a language|the server chosen for a language|496
+server executable unavailable|a server whose executable is unavailable|499
+server failure|a type server's failure|500
+server failure of an unreadable file|the server failure of a message or unreadable file|501,502
+servers a project uses and their state|the servers a project uses and their state, for status|519
+shell quoting of a word|shell quoting of a word|526
+start lock of a server|the exclusive file lock that serialises a server's starters|544,563
+state-file stem of a server|the stem of a server's state files|578,632,687
+stepping a slot's supervisor|feeding an event to a slot's supervisor|581
+starting a slot's configured servers|starting a slot's configured servers|567
+stopping the server on a socket|stopping the server on a socket|592
+stopping the type service|stopping the type service|593
+temporary directory|the temporary directory|603
+tools whose type service a rule needs|the tools whose type service a rule in a unit needs|648,649
+whether a rule needs the type service|whether a rule needs the type service|791,803,792
+units and languages whose type service judges files|the units and languages whose type service judges files|714
+unit directories whose type service a run loads|the unit directories whose type service a run loads|712
+type services of a run|whether a run has types, and their answers|695,793
+type service answer after an edit|the type service answer after an edit|671
+what the type service is told|what the type service is told|766
+type service told of a session|the type service told of a session's units|692,693
+why preparing failed outright|why preparing a unit's type service failed|680,833
+type-service code|a type service's code and its start function|700,702,703,706
+type-service code entry of a types section|the code entry of a serve.types section|701
+what an instance needs|what an instance needs from the world|740
+what connections share with the host|what connections share with the host|746
+what each server runs with, from the root|what each server runs with, prepared from the root|747
+what forge serve needs from the root|what forge serve needs from the root|748
+what the host needs from the World|what the host needs from the world|759,760
+what Forge serves from a tool|what Forge serves from a tool|749,750
+what type questions find of ranges|what type questions find of ranges|767
+whether a declaration says nothing of a type|whether a declaration says nothing of a type|777
+whether a name is called|whether a name is called|786
+whether an offset is in an import|whether an offset is inside an import clause|805,806,807,808
+whether expected codes are on in effective config|whether expected codes are on in the effective config|810
+whether servers are switched off|whether servers are switched off|811
+which server of a repository|which server: its kind, name and place|822,823
+why a slot's server is not the one named|why a slot's server is not the one named|829
+workspace folder object of a server|the workspace folder object of a server|835
+what a language connection needs|what a language connection needs from the world|731
+type and declared questions of one file|the type and declared-name questions asked of one file|658

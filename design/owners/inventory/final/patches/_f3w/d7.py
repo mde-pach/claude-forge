@@ -1,0 +1,29 @@
+D={}
+D[86]=('crates/forge-app/src/report/mod.rs:327',{'crates/forge-app/src/report/sources/machine.rs:1':'delegate'},
+ "layering: report/mod.rs:327 `pub enum Section { Forge(ForgeLine), Counts(Counts), ... }` is the one section type; report/sources/machine.rs:1 (\"What this machine has: capabilities, open setups, roles, servers, the commit check and CI\") is one of the sources that fill sections",{})
+D[88]=('crates/forge-check/src/exec/keys/ops/requirements.rs:1',{'crates/forge-check/src/exec/keys/ops/versions.rs:1':'local','crates/forge-check/src/exec/keys/require.rs:1':'delegate'},
+ "layering: ops/requirements.rs:1 (\"The requirements on values (04.53, 04.128): `at-least`, `contains-any`, `present`, `in-set`\") and its sibling ops/versions.rs:1 (\"The requirements on versions (04.54): `version-at-least`, `satisfies`, `same-major`\") each own disjoint operations; keys/require.rs:1 (\"asked of each file now and at its base; what fails now and did not at the base ... is the change's\") is the driver that asks them",{})
+D[89]=('crates/forge-check/src/run.rs:75',{'crates/forge-check/src/run/finish.rs:19':'delegate'},
+ "layering: run.rs:75 `pub struct RunResult { pub trigger, pub status: RunStatus, ... }` is the type; run/finish.rs:19 `pub(super) fn finish(&self, policy, trigger, coverage, steps)` is the step that builds it",{})
+D[90]=('crates/forge-model/src/memory.rs:71',{'crates/forge-model/src/roles/index.rs:121':'delegate','crates/forge-model/src/roles/index.rs:139':'local'},
+ "layering: memory.rs:71 `pub(crate) struct KeptRoles { key, names, files }` is the kept form; roles/index.rs:121 `fn kept(&self, key, files) -> KeptRoles` makes it and :139 `fn recalled(kept: KeptRoles, position)` reads it back; files.rs:154/159 and memory.rs:181/186 only pass it to and from the memory (`self.kept.roles = Some(roles); self.changed = true;`)",{})
+D[91]=('crates/forge-packs/src/model/items.rs:636',{'crates/forge-packs/src/load/items/rule.rs:1':'local','crates/forge-packs/src/load/items/rule.rs:71':'delegate'},
+ "layering: load/items/rule.rs:71 `pub(super) fn rule(id: RuleId, (f, w): (&Found, wr::RuleFile), env, ...)` is the one constructor of model/items.rs:636 `pub struct Rule { pub id: RuleId, pub provenance, ... }`",{})
+D[92]=('crates/forge-packs/src/model/items.rs:299',{'crates/forge-packs/src/wire/rule.rs:225':'glue','crates/forge-packs/src/wire/rule.rs:234':'glue','crates/forge-packs/src/wire/rule.rs:249':'glue','crates/forge-packs/src/wire/rule.rs:256':'glue'},
+ "layering: wire/rule.rs:225 `pub(crate) enum Action { Tool(ToolAction), Function(FunctionAction), Extension(ExtensionAction), Shell(ShellAction) }` (with its structs at :234/:249/:256) is the YAML shape of model/items.rs:299 `pub enum Action { Tool { tool: ToolId, ... }, ... }`",{})
+D[93]=('crates/forge-packs/src/model/items.rs:577',{'crates/forge-packs/src/wire/rule.rs:264':'glue'},
+ "layering: wire/rule.rs:264 `pub(crate) struct Fix { apply: Action, reports: Option<True> }` is the YAML shape of model/items.rs:577 `pub struct Fix { pub apply: Action, pub reports: bool }`, built at load/items/rule.rs:166",{})
+D[94]=('crates/forge-packs/src/model/items.rs:156',{'crates/forge-packs/src/model/items.rs:147':'local','crates/forge-packs/src/wire/rule.rs:47':'glue'},
+ "layering: wire/rule.rs:47 `pub(crate) struct Scope { language: Option<String>, files: Option<Vec<String>>, scratch, ... }` is the YAML shape of model/items.rs:156 `pub struct Scope { pub language: Option<LanguageId>, pub files: ScopeFiles, ... }` (ScopeFiles at :147), built at load/items/rule.rs:122",
+ {'owner_now':'crates/forge-packs/src/model/items.rs:156'})
+D[95]=('crates/forge-packs/src/model/items.rs:623',{'crates/forge-packs/src/model/items.rs:593':'local','crates/forge-packs/src/wire/rule.rs:271':'glue','crates/forge-packs/src/wire/rule.rs:282':'glue','crates/forge-packs/src/wire/rule.rs:293':'glue','crates/forge-packs/src/wire/rule.rs:300':'glue'},
+ "layering: wire/rule.rs:271 `pub(crate) struct RuleTests { match_, no_match, fails }` (with `FailCase` :282, `Case` :293, `Fixture` :300) is the YAML shape of model/items.rs:623 `pub struct RuleTests { pub matching: Vec<RuleCase>, pub not_matching, ... }` (RuleCase :593), built at load/items/rule.rs:186",
+ {'owner_now':'crates/forge-packs/src/model/items.rs:623'})
+D[96]=('crates/forge-packs/src/model/items.rs:353',{'crates/forge-packs/src/wire/rule.rs:187':'glue'},
+ "layering: wire/rule.rs:187 `pub(crate) struct Run { phase, whole: Action, files: Option<Action>, when_changed, config_files }` is the YAML shape of model/items.rs:353 `pub struct RunCheck { pub phase, pub whole: Action, ... }`",{})
+D[97]=('crates/forge-check/src/run.rs:108',{'crates/forge-check/src/error.rs:8':'glue'},
+ "layering: error.rs:8 `pub enum CheckError { Git(#[from] GitError), Io {...}, ... }` is why; run.rs:108 `pub fn not_run(trigger, why: &CheckError) -> RunResult` is the one place a run that could not run becomes a result (`status: RunStatus::NotRun`, a ForgeFailure note)",{})
+D[98]=('crates/forge-packs/src/model/items.rs:808',{'crates/forge-packs/src/model/items.rs:799':'local','crates/forge-packs/src/wire/policy.rs:44':'glue'},
+ "layering: wire/policy.rs:44 `pub(crate) struct SandboxEntry { key: String, value: Value, os: Option<Os> }` is the YAML shape of model/items.rs:808 `pub struct SandboxEntry { pub key, pub value: SandboxValue, ... }` (SandboxValue :799 `Literal(Value)` / `Found(CodeRef<...>)`)",{})
+D[99]=('crates/forge-app/src/apply/ask.rs:99',{'crates/forge-capabilities/src/store.rs:110':'glue'},
+ "layering: forge-app apply/ask.rs:99 decides where the key comes from (`world.env.get(&config.key_variable).and_then(SelectorKey::new)`, else a `Question::Secret` when attended) and forge-capabilities store.rs:110 `pub fn store_key(&self, key)` only writes it (`self.write(KEY, &format!(\"{}\\n\", key.expose()))`); store.rs:31 `SelectorKey::new` trims and refuses empty",{})

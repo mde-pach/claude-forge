@@ -1,0 +1,505 @@
+## interrupt during a run ['08.38'] tests=2
+    crates/forge-core/src/world/interrupt.rs:1 module
+    crates/forge-core/src/world/proc.rs:261 fn kill_running
+    crates/forge-check/src/policy.rs:22 enum Judged
+    crates/forge-check/src/error.rs:8 enum CheckError
+## download mirror ['12.54'] tests=1
+    crates/forge-core/src/world/http.rs:1 module
+    crates/forge-core/src/world/http.rs:22 enum HttpError
+    crates/forge-core/src/world/http.rs:125 struct DownloadsFile
+## preferred-tool migration norm and capability ['05.107'] tests=13
+    crates/forge-app/src/report/mod.rs:287 struct MoveLine
+    crates/forge-app/src/report/sources/machine.rs:43 fn moves
+    crates/forge-packs/src/wire/pack.rs:13 struct PackFile
+    crates/forge-packs/src/wire/pack.rs:34 struct Migration
+    crates/forge-packs/src/wire/tool.rs:21 struct ToolFile
+    crates/forge-packs/src/wire/tool.rs:142 struct Range
+    crates/forge-packs/src/load/migrations.rs:1 module
+    crates/forge-packs/src/load/migrations.rs:52 fn of_tool
+    crates/forge-packs/src/model/support.rs:259 struct VersionSpan
+    crates/forge-packs/src/model/support.rs:278 struct Guide
+    crates/forge-packs/src/model/support.rs:289 struct Preferred
+    crates/forge-packs/src/model/support.rs:300 struct Before
+    crates/forge-packs/src/model/support.rs:414 struct Tool
+    crates/forge-packs/src/model/items.rs:74 struct Pack
+    crates/forge-packs/src/model/items.rs:104 struct Migration
+    crates/forge-packs/src/model/items.rs:955 struct Capability
+## environment entry chosen for a unit ['03.66'] tests=7
+    crates/forge-app/src/wiring.rs:77 struct FactsUnit
+    crates/forge-app/src/wiring.rs:144 fn of
+    crates/forge-app/src/wiring.rs:343 struct WithEnvironments
+    crates/forge-app/src/environments.rs:1 module
+    crates/forge-app/src/environments.rs:99 fn find
+    crates/forge-model/src/ports.rs:153 fn environment
+    crates/forge-packs/src/model/ecosystem.rs:152 struct EnvEntry
+    crates/forge-packs/src/model/environment.rs:35 struct Environment
+    crates/forge-packs/src/model/environment.rs:127 enum Otherwise
+    crates/forge-packs/src/model/condition.rs:224 enum Atom
+    crates/forge-check/src/base_tree.rs:1 module
+    crates/forge-check/src/base_tree.rs:40 struct Ground
+    crates/forge-check/src/tools.rs:34 fn environments
+    crates/forge-check/src/tools.rs:44 fn environments
+    crates/forge-tools/src/resolve.rs:34 enum Provenance
+    crates/forge-tools/src/unit.rs:16 struct EnvironmentRecord
+    crates/forge-tools/src/unit.rs:56 fn environments
+## launcher call of a tool ['06.102'] tests=4
+    crates/forge-app/src/exec.rs:1 module
+    crates/forge-app/src/exec.rs:92 fn write_launchers
+    crates/forge-app/src/wiring.rs:296 fn of_specs
+    crates/forge-app/src/hook/cache.rs:92 struct Exposed
+    crates/forge-core/src/world/home.rs:200 fn launch_root
+    crates/forge-cli/src/cli.rs:24 enum Command
+    crates/forge-tools/src/provision/path.rs:1 module
+    crates/forge-tools/src/provision/path.rs:53 fn path_dirs
+    crates/forge-tools/src/resolve.rs:443 fn launch_words
+    crates/forge-tools/src/launch.rs:1 module
+## engine functions ['04.72'] tests=1
+    crates/forge-packs/src/model/code.rs:205 enum Builtin
+    crates/forge-packs/src/model/items.rs:299 enum Action
+    crates/forge-cli/src/internal.rs:44 fn call
+    crates/forge-check/src/policy.rs:32 enum TestEdits
+    crates/forge-check/src/manifest.rs:1 module
+    crates/forge-check/src/exec/mod.rs:36 trait EngineFunctions
+    crates/forge-check/src/exec/mod.rs:43 struct Exec
+    crates/forge-check/src/functions/locks.rs:1 module
+    crates/forge-check/src/functions/locks.rs:55 fn lock_sync
+    crates/forge-check/src/functions/locks.rs:131 fn lock_updated
+    crates/forge-check/src/functions/mod.rs:1 module
+    crates/forge-check/src/functions/mod.rs:53 const FUNCTIONS
+    crates/forge-check/src/functions/mod.rs:60 fn register
+    crates/forge-check/src/functions/tests.rs:1 module
+    crates/forge-check/src/functions/tests.rs:226 fn test_edits
+    crates/forge-sdk/src/registry.rs:212 fn builtins
+## pass of a test case ['02.64', '04.84'] tests=3
+    crates/forge-app/src/check.rs:128 struct Checker
+    crates/forge-app/src/check.rs:228 fn run_unserved
+    crates/forge-app/src/pack/files.rs:59 fn clear
+    crates/forge-app/src/pack/mod.rs:124 struct RuleCases
+    crates/forge-app/src/pack/project.rs:21 fn case_config
+    crates/forge-app/src/pack/judge.rs:1 module
+    crates/forge-app/src/pack/judge.rs:146 fn judge
+    crates/forge-app/src/pack/judge.rs:266 fn verdict
+    crates/forge-check/src/run/jobs.rs:25 fn tool_job
+    crates/forge-apply/src/desired/mod.rs:173 fn tool_configs
+## capability has no test cases ['05.62'] tests=0
+    crates/forge-capabilities/src/digest.rs:56 fn first_prompt
+## uncovered version note ['06.28'] tests=1
+    crates/forge-packs/src/model/tool_version.rs:1 module
+    crates/forge-packs/src/model/tool_version.rs:23 enum Uncovered
+    crates/forge-tools/src/resolve.rs:80 enum Unavailable
+## pins installed by apply ['06.99'] tests=1
+    crates/forge-app/src/apply/mod.rs:202 fn provision
+    crates/forge-app/src/servers.rs:274 fn mcp_pins
+    crates/forge-app/src/analysis.rs:24 struct Analysis
+    crates/forge-tools/src/provision.rs:277 struct ProvisionReport
+    crates/forge-tools/src/provision.rs:299 struct Provisioner
+    crates/forge-tools/src/provision.rs:635 fn ensure_all
+## bundled-only pack powers ['01.16', '02.42'] tests=1
+    crates/forge-packs/src/load/code.rs:18 fn shape_error
+    crates/forge-packs/src/load/code.rs:30 fn code_entries
+    crates/forge-packs/src/load/code.rs:48 fn declare
+## project's own tool choices followed ['01.23'] tests=0
+## where downloads may happen ['01.32'] tests=0
+## how a rule or policy test case runs ['02.63'] tests=1
+## one environment for every reader in a run ['03.70'] tests=1
+    crates/forge-app/src/servers.rs:347 fn package_dir
+    crates/forge-app/src/wiring.rs:132 struct FactsUnits
+    crates/forge-app/src/wiring.rs:192 fn environment_lines
+    crates/forge-app/src/wiring.rs:216 fn at_root
+    crates/forge-app/src/wiring.rs:227 fn environments
+    crates/forge-app/src/report/mod.rs:237 struct ToolsSection
+    crates/forge-app/src/report/sources/mod.rs:29 struct Sources
+    crates/forge-app/src/environments.rs:1 module
+    crates/forge-app/src/environments.rs:59 fn all
+    crates/forge-tools/src/unit.rs:16 struct EnvironmentRecord
+## locks engine data ['03.57'] tests=1
+    crates/forge-packs/src/model/data.rs:22 struct Lock
+    crates/forge-packs/src/model/data.rs:211 impl EngineData
+    crates/forge-check/src/functions/locks.rs:1 module
+## test-blocks engine data ['03.63'] tests=1
+    crates/forge-packs/src/model/data.rs:161 struct TestBlock
+    crates/forge-packs/src/model/data.rs:211 impl EngineData
+    crates/forge-check/src/functions/tests.rs:1 module
+## forbid-mode findings ['04.23'] tests=1
+## ast-grep-ignore suppression ['04.26'] tests=1
+## grep enforcement line match ['04.30'] tests=1
+    crates/forge-packs/src/model/grep.rs:1 module
+    crates/forge-check/src/exec/pattern.rs:1 module
+    crates/forge-check/src/exec/pattern.rs:122 fn scan
+    crates/forge-check/src/exec/pattern.rs:167 fn run
+## unless group drop of a grep match ['04.36'] tests=1
+    crates/forge-packs/src/model/grep.rs:37 struct GrepPattern
+    crates/forge-packs/src/model/grep.rs:83 struct GrepUnless
+## record key and stage filters ['04.39'] tests=1
+    crates/forge-packs/src/model/grep.rs:93 struct RecordAfter
+## tool enforcement codes and settings ['04.43'] tests=1
+    crates/forge-packs/src/load/items/enforce.rs:112 fn tool_check
+    crates/forge-packs/src/model/support.rs:313 struct CodePlaces
+    crates/forge-packs/src/model/items.rs:484 fn served_tools
+## findings of a tool enforcement in a run ['04.48'] tests=2
+    crates/forge-check/src/run/jobs.rs:25 fn tool_job
+## run enforcement phase and actions ['04.67'] tests=1
+    crates/forge-check/src/exec/action.rs:1 module
+    crates/forge-check/src/exec/action/tool.rs:1 module
+## kinds of action ['04.68'] tests=1
+## files action must take files ['04.69'] tests=1
+    crates/forge-packs/src/load/checks.rs:227 fn files_action
+## shell command action environment and placeholders ['04.73'] tests=1
+    crates/forge-check/src/exec/shell.rs:1 module
+    crates/forge-check/src/exec/shell.rs:164 fn expand
+## shell command output lines ['04.74'] tests=1
+    crates/forge-check/src/exec/shell.rs:1 module
+    crates/forge-check/src/exec/shell.rs:116 fn file_line
+    crates/forge-check/src/exec/shell.rs:123 fn lines
+## files mapping of a run ['04.129'] tests=1
+    crates/forge-packs/src/load/items.rs:257 const RELATED_KEY
+    crates/forge-packs/src/load/mod.rs:64 struct Ctx
+    crates/forge-packs/src/load/data.rs:86 fn check_related
+    crates/forge-packs/src/load/items/enforce.rs:191 fn run_check
+    crates/forge-packs/src/load/items/enforce.rs:216 fn files_via
+    crates/forge-packs/src/model/files.rs:125 struct RelatedRule
+    crates/forge-packs/src/model/items.rs:288 enum FilesVia
+    crates/forge-check/src/exec/files/related.rs:178 fn files_via
+    crates/forge-check/src/run/base.rs:242 fn mapped_are_the_changes
+    crates/forge-check/src/run/jobs.rs:166 fn run_job
+## fix action order ['04.78'] tests=1
+    crates/forge-packs/src/load/items/rule.rs:166 fn fix
+    crates/forge-check/src/exec/action/fix.rs:1 module
+    crates/forge-check/src/exec/action/fix.rs:12 fn fix
+    crates/forge-check/src/run/jobs.rs:81 fn fix_job
+## fix result as lint result ['04.81'] tests=1
+    crates/forge-packs/src/load/checks.rs:298 fn reports
+    crates/forge-packs/src/model/items.rs:577 struct Fix
+    crates/forge-check/src/exec/action.rs:1 module
+    crates/forge-check/src/exec/action/fix.rs:1 module
+    crates/forge-check/src/exec/action/fix.rs:12 fn fix
+## shape and install of a rule test case ['04.83'] tests=2
+    crates/forge-app/src/pack/rules.rs:83 fn prepare
+    crates/forge-app/src/pack/mod.rs:124 struct RuleCases
+    crates/forge-app/src/pack/install.rs:1 module
+    crates/forge-app/src/pack/install.rs:55 fn declare_deps
+    crates/forge-packs/src/load/items/rule.rs:173 fn literal_path
+    crates/forge-packs/src/load/items/rule.rs:186 fn rule_tests
+    crates/forge-packs/src/model/items.rs:593 enum RuleCase
+    crates/forge-packs/src/model/ecosystem.rs:16 struct Ecosystem
+    crates/forge-packs/src/model/environment.rs:84 struct Install
+    crates/forge-sdk/src/ecosystem.rs:170 struct TestPackage
+## apply rounds after a setup ['05.80'] tests=1
+    crates/forge-app/src/apply/mod.rs:24 const ROUNDS
+    crates/forge-app/src/apply/mod.rs:121 struct Totals
+    crates/forge-app/src/apply/mod.rs:156 enum Round
+    crates/forge-app/src/apply/round.rs:174 fn setups
+    crates/forge-app/src/apply/round.rs:236 fn round
+## declined include and the audit ['05.90'] tests=1
+    crates/forge-app/src/apply/mod.rs:1 module
+    crates/forge-app/src/project.rs:240 fn setup_off
+    crates/forge-app/src/report/mod.rs:169 struct SetupsSection
+    crates/forge-app/src/report/sources/mod.rs:198 fn build
+    crates/forge-app/src/pipeline.rs:166 fn prepare
+## pinned entry of a project tool ['06.5'] tests=2
+    crates/forge-packs/src/load/support/tool.rs:20 struct ReadTool
+    crates/forge-packs/src/load/support/tool.rs:59 fn read_tool
+## one resolution per tool and unit in a run ['06.11'] tests=0
+    crates/forge-check/src/tools.rs:1 module
+    crates/forge-tools/src/resolve.rs:1 module
+    crates/forge-tools/src/resolve.rs:655 struct ToolTable
+## uncached version query ['06.13'] tests=1
+    crates/forge-packs/src/model/tool_version.rs:42 struct VersionRead
+    crates/forge-tools/src/resolve.rs:594 fn version_of
+## version of a pin ['06.16'] tests=0
+## project source entry and its provenance ['06.17'] tests=3
+    crates/forge-app/src/environments.rs:59 fn all
+    crates/forge-tools/src/resolve.rs:509 fn in_environment
+## project tool run by the environment's launch ['06.18'] tests=1
+    crates/forge-app/src/servers.rs:136 fn resolving
+    crates/forge-app/src/wiring.rs:77 struct FactsUnit
+    crates/forge-app/src/wiring.rs:263 fn declared
+    crates/forge-packs/src/model/ecosystem.rs:152 struct EnvEntry
+    crates/forge-tools/src/resolve.rs:34 enum Provenance
+    crates/forge-tools/src/resolve.rs:355 fn resolve_one
+    crates/forge-tools/src/resolve.rs:443 fn launch_words
+    crates/forge-tools/src/resolve.rs:509 fn in_environment
+    crates/forge-tools/src/unit.rs:16 struct EnvironmentRecord
+    crates/forge-tools/src/unit.rs:59 fn declares
+## project entry yields only the project's ['06.19'] tests=1
+## declared tool missing from environment note ['06.20'] tests=3
+    crates/forge-app/src/wiring.rs:77 struct FactsUnit
+    crates/forge-app/src/wiring.rs:263 fn declared
+    crates/forge-app/src/wiring.rs:364 struct ToolsConfigured
+    crates/forge-app/src/hook/runtime/planning.rs:244 struct ToolsConfigured
+    crates/forge-model/src/ports.rs:120 trait ToolConfigs
+    crates/forge-model/src/plan.rs:125 enum NotInEffect
+    crates/forge-packs/src/model/support.rs:83 enum SourceSpec
+    crates/forge-check/src/exec/action/tool.rs:21 fn tool_op
+    crates/forge-check/src/run/steps.rs:259 fn runs_as
+    crates/forge-tools/src/resolve.rs:51 struct ResolvedTool
+    crates/forge-tools/src/resolve.rs:471 fn search
+    crates/forge-tools/src/resolve.rs:536 fn declared_missing
+    crates/forge-tools/src/unit.rs:59 fn declares
+## runtime of a launched tool ['06.21'] tests=0
+    crates/forge-packs/src/model/ecosystem.rs:152 struct EnvEntry
+    crates/forge-tools/src/unit.rs:16 struct EnvironmentRecord
+## path source entry ['06.22'] tests=1
+## pinned source entry ['06.24'] tests=3
+    crates/forge-app/src/servers.rs:136 fn resolving
+    crates/forge-tools/src/resolve.rs:409 fn pin_exe
+    crates/forge-tools/src/resolve.rs:561 fn pin_search
+    crates/forge-tools/src/provision.rs:299 struct Provisioner
+    crates/forge-tools/src/provision.rs:459 fn ensure
+## substitute selection ['06.26'] tests=2
+    crates/forge-packs/src/model/support.rs:147 struct Substitute
+    crates/forge-tools/src/resolve.rs:332 fn resolve
+## id carried after substitution ['06.27'] tests=1
+    crates/forge-tools/src/resolve.rs:51 struct ResolvedTool
+## note of an unavailable reason ['06.29'] tests=2
+    crates/forge-check/src/outcome.rs:37 enum Skip
+    crates/forge-tools/src/resolve.rs:1 module
+    crates/forge-tools/src/resolve.rs:80 enum Unavailable
+    crates/forge-tools/src/resolve.rs:149 fn note_kind
+    crates/forge-tools/src/resolve.rs:162 fn note
+    crates/forge-tools/src/provision.rs:690 fn no_platform
+## resolutions never stored across processes ['06.32'] tests=0
+    crates/forge-tools/src/resolve.rs:1 module
+## layout of version ranges ['06.33'] tests=1
+    crates/forge-packs/src/load/support/versions.rs:118 fn check_ranges
+    crates/forge-sdk/src/tools.rs:1 module
+    crates/forge-tools/src/ops.rs:1 module
+## range of an operation call ['06.34'] tests=1
+    crates/forge-tools/src/ops.rs:419 fn bind
+    crates/forge-tools/src/ops.rs:431 fn bind_resolved
+## cannot refusal ['06.35'] tests=1
+    crates/forge-tools/src/ops.rs:41 enum Refusal
+## uncovered refusal ['06.36'] tests=1
+    crates/forge-tools/src/ops.rs:419 fn bind
+    crates/forge-tools/src/ops.rs:431 fn bind_resolved
+    crates/forge-tools/src/ops.rs:447 fn bind_spec
+## version newer than verified ['06.37'] tests=1
+## operation parameters and placeholders ['06.38'] tests=2
+    crates/forge-packs/src/load/support/versions.rs:114 const READER_NAMES
+    crates/forge-packs/src/load/support/versions.rs:161 fn check_templates
+## fixed output form of an operation ['06.160'] tests=0
+## whole-unit operation leaves ignored files ['06.161'] tests=1
+    crates/forge-check/src/exec/action/tool.rs:21 fn tool_op
+## formatter operation ['06.148'] tests=1
+    crates/forge-packs/src/load/support/versions.rs:29 fn operations
+    crates/forge-packs/src/model/support.rs:172 struct Operation
+    crates/forge-tools/src/format.rs:17 fn format_op
+    crates/forge-apply/src/desired/formatters.rs:1 module
+## environment and provided placeholders ['06.150'] tests=0
+    crates/forge-app/src/exec.rs:1 module
+    crates/forge-tools/src/resolve.rs:51 struct ResolvedTool
+    crates/forge-tools/src/resolve.rs:548 fn values
+    crates/forge-tools/src/ops.rs:319 fn value_words
+    crates/forge-tools/src/launch.rs:1 module
+    crates/forge-services/src/types/config.rs:122 fn language
+## server configuration templates ['06.152'] tests=1
+    crates/forge-packs/src/model/tool_serve.rs:277 struct TypesServer
+    crates/forge-sdk/src/types.rs:389 struct ServerLaunch
+    crates/forge-services/src/types/config.rs:1 module
+    crates/forge-services/src/types/config.rs:25 struct Launched
+    crates/forge-services/src/types/config.rs:122 fn language
+    crates/forge-services/src/types/config.rs:200 fn render
+## one runner for every tool process ['06.43'] tests=0
+    crates/forge-tools/src/resolve.rs:627 fn ask
+    crates/forge-tools/src/runner.rs:1 module
+    crates/forge-tools/src/ops.rs:347 fn invocation
+    crates/forge-tools/src/ops.rs:365 fn run
+## environment of an invocation ['06.44'] tests=1
+    crates/forge-packs/src/model/support.rs:414 struct Tool
+    crates/forge-tools/src/runner.rs:1 module
+    crates/forge-tools/src/runner.rs:122 fn invocation
+    crates/forge-tools/src/ops.rs:347 fn invocation
+## personal layer argument ['06.45'] tests=1
+    crates/forge-packs/src/model/tool_config.rs:165 struct Personal
+    crates/forge-tools/src/config/mod.rs:141 fn run_layer
+    crates/forge-tools/src/config/mod.rs:177 fn personal_layer
+    crates/forge-tools/src/resolve.rs:51 struct ResolvedTool
+    crates/forge-tools/src/ops.rs:284 fn words
+    crates/forge-services/src/types/config.rs:122 fn language
+## stdin operation never a usage error ['06.48'] tests=1
+    crates/forge-packs/src/model/support.rs:172 struct Operation
+    crates/forge-tools/src/ops.rs:365 fn run
+    crates/forge-tools/src/ops.rs:395 fn usage_error
+## tool that cannot start ['06.49'] tests=0
+    crates/forge-tools/src/runner.rs:1 module
+    crates/forge-tools/src/runner.rs:51 enum RunFailure
+    crates/forge-tools/src/runner.rs:80 fn note
+## killed or timed-out tool ['06.50'] tests=1
+    crates/forge-tools/src/runner.rs:1 module
+    crates/forge-tools/src/runner.rs:51 enum RunFailure
+    crates/forge-tools/src/runner.rs:80 fn note
+## operation named in a shell command ['06.51'] tests=2
+    crates/forge-packs/src/load/checks.rs:256 fn served_ops
+    crates/forge-sdk/src/tools.rs:118 struct Passed
+    crates/forge-tools/src/ops.rs:202 enum OpOutcome
+    crates/forge-extensions/src/support/tools.rs:21 fn pass_tool
+## code newer than the installed release ['06.52'] tests=7
+    crates/forge-app/src/audit.rs:136 fn runs
+    crates/forge-model/src/plan.rs:141 struct SpanMiss
+    crates/forge-model/src/plan.rs:868 fn within_codes
+    crates/forge-tools/src/ops.rs:41 enum Refusal
+    crates/forge-tools/src/ops.rs:480 fn code_on_release
+    crates/forge-apply/src/desired/tools.rs:43 fn layer_entry
+    crates/forge-apply/src/desired/tools.rs:229 fn artifacts
+## audit refused as code-too-new ['06.53'] tests=1
+## renamed codes ['06.54'] tests=1
+    crates/forge-app/src/analysis.rs:64 fn analyse
+    crates/forge-tools/src/config/mod.rs:216 struct LayerEntry
+    crates/forge-tools/src/ops.rs:480 fn code_on_release
+    crates/forge-tools/src/ops.rs:499 fn canonical_code
+    crates/forge-apply/src/desired/tools.rs:229 fn artifacts
+    crates/forge-apply/src/desired/mod.rs:78 struct Inputs
+## code not listed in codes ['06.55'] tests=1
+    crates/forge-tools/src/ops.rs:1 module
+    crates/forge-tools/src/ops.rs:480 fn code_on_release
+## where codes go in a config ['06.145'] tests=2
+    crates/forge-packs/src/load/items/enforce.rs:112 fn tool_check
+    crates/forge-packs/src/model/support.rs:313 struct CodePlaces
+    crates/forge-tools/src/config/mod.rs:236 enum RenderError
+    crates/forge-tools/src/config/mod.rs:295 enum Put
+    crates/forge-tools/src/config/mod.rs:362 struct CodePlace
+    crates/forge-tools/src/config/mod.rs:372 fn code_place
+## reader turns output into findings ['06.70'] tests=1
+    crates/forge-packs/src/model/tool_reader.rs:1 module
+    crates/forge-sdk/src/tools.rs:1 module
+    crates/forge-tools/src/read/mod.rs:1 module
+## reader preconditions ['06.71'] tests=1
+    crates/forge-check/src/exec/action.rs:26 enum Ended
+    crates/forge-check/src/run/jobs.rs:166 fn run_job
+## shared reader ['06.72'] tests=1
+    crates/forge-packs/src/model/tool_reader.rs:421 struct LinePattern
+    crates/forge-packs/src/model/tool_reader.rs:531 struct Reader
+    crates/forge-check/src/exec/mod.rs:43 struct Exec
+    crates/forge-check/src/exec/mod.rs:77 struct SharedRuns
+    crates/forge-check/src/exec/mod.rs:106 enum Reads
+    crates/forge-check/src/exec/action/tool.rs:95 fn call_dir
+    crates/forge-check/src/run/steps.rs:104 fn run_step
+    crates/forge-tools/src/read/mod.rs:30 enum Once
+## line patterns of a reader ['06.75'] tests=1
+    crates/forge-packs/src/model/tool_reader.rs:482 struct LineRead
+    crates/forge-tools/src/read/lines.rs:1 module
+    crates/forge-tools/src/read/lines.rs:62 fn read_items
+    crates/forge-tools/src/output.rs:43 fn both
+## summary lines ['06.78'] tests=2
+    crates/forge-packs/src/model/tool_diagnostics.rs:1 module
+    crates/forge-packs/src/model/tool_diagnostics.rs:64 struct Diagnostics
+    crates/forge-packs/src/model/tool_diagnostics.rs:80 fn is_summary
+    crates/forge-tools/src/read/diagnostics.rs:1 module
+    crates/forge-tools/src/read/diagnostics.rs:38 fn read_plain
+    crates/forge-tools/src/read/mod.rs:168 struct ReadContext
+## install lock ['06.86'] tests=1
+    crates/forge-core/src/release.rs:1 module
+    crates/forge-tools/src/provision.rs:1 module
+    crates/forge-tools/src/provision.rs:459 fn ensure
+## extraction and atomic install ['06.88'] tests=1
+    crates/forge-core/src/release.rs:1 module
+    crates/forge-tools/src/provision.rs:1 module
+## repackaged binary check ['06.90'] tests=0
+    crates/forge-packs/src/model/tool_provision.rs:147 struct Package
+    crates/forge-tools/src/provision.rs:116 enum ProvisionError
+## install without executable ['06.92'] tests=0
+    crates/forge-tools/src/provision.rs:116 enum ProvisionError
+## cache-only forbids downloads everywhere ['06.97'] tests=1
+## apply note when downloads are off ['06.98'] tests=1
+    crates/forge-app/src/apply/mod.rs:202 fn provision
+## where audits run ['06.104'] tests=1
+    crates/forge-app/src/audit.rs:1 module
+    crates/forge-app/src/audit.rs:28 fn run
+    crates/forge-app/src/report/sources/mod.rs:29 struct Sources
+    crates/forge-packs/src/model/tool_audit.rs:1 module
+    crates/forge-tools/src/audit.rs:1 module
+## units an audit runs in ['06.105'] tests=1
+    crates/forge-app/src/audit.rs:25 type Audits
+    crates/forge-app/src/audit.rs:84 fn rule
+    crates/forge-app/src/audit.rs:96 fn applies
+    crates/forge-packs/src/model/tool_audit.rs:161 struct Sources
+    crates/forge-packs/src/model/tool_audit.rs:171 struct Applies
+    crates/forge-packs/src/model/tool_audit.rs:185 fn applies
+    crates/forge-apply/src/desired/tools.rs:229 fn artifacts
+## audit of an unavailable tool ['06.106'] tests=1
+    crates/forge-tools/src/audit.rs:50 fn of_unavailable
+    crates/forge-tools/src/audit.rs:55 fn of_refusal
+## effective reading of a code ['06.108'] tests=1
+    crates/forge-app/src/audit.rs:226 fn effective
+    crates/forge-packs/src/model/tool_audit.rs:144 struct Effective
+    crates/forge-tools/src/audit.rs:113 fn judge
+    crates/forge-tools/src/audit.rs:172 fn not_on
+## audit examples ['06.109'] tests=1
+    crates/forge-app/src/audit.rs:136 fn runs
+    crates/forge-app/src/audit.rs:267 struct Written
+    crates/forge-packs/src/model/tool_audit.rs:51 enum Example
+## audit output reading ['06.110'] tests=1
+    crates/forge-app/src/audit.rs:136 fn runs
+    crates/forge-app/src/audit.rs:196 fn hits
+    crates/forge-packs/src/model/tool_audit.rs:95 struct AuditReport
+    crates/forge-packs/src/model/tool_reader.rs:1 module
+    crates/forge-packs/src/model/tool_reader.rs:482 struct LineRead
+    crates/forge-tools/src/audit.rs:63 fn unreadable
+## audit skipped without match test ['06.112'] tests=1
+    crates/forge-tools/src/audit.rs:113 fn judge
+## server executables resolution ['06.120'] tests=0
+    crates/forge-packs/src/model/tool_serve.rs:1 module
+    crates/forge-tools/src/serve.rs:1 module
+    crates/forge-tools/src/serve.rs:57 enum NoLaunch
+    crates/forge-services/src/types/config.rs:1 module
+    crates/forge-services/src/types/config.rs:40 struct Language
+    crates/forge-services/src/error.rs:11 enum ServiceError
+    crates/forge-services/src/launch.rs:1 module
+## two-part tool version ['06.144'] tests=1
+## readers of pack settings ['07.37'] tests=1
+## stop after a blocking step ['08.20'] tests=1
+    crates/forge-check/src/policy.rs:59 enum AfterFailure
+    crates/forge-check/src/run/steps.rs:224 fn settle
+    crates/forge-check/src/run/steps.rs:243 fn step_blocks
+## concurrency within a phase ['08.21'] tests=0
+    crates/forge-check/src/run/steps.rs:1 module
+    crates/forge-check/src/run/steps.rs:104 fn run_step
+## run enforcement due ['08.22'] tests=6
+    crates/forge-check/src/run/plan.rs:1 module
+    crates/forge-check/src/run/plan.rs:22 fn prepare
+    crates/forge-check/src/run/jobs.rs:166 fn run_job
+    crates/forge-check/src/run/jobs.rs:234 fn run_mode
+## files or whole action chosen ['08.23'] tests=1
+    crates/forge-check/src/run/jobs.rs:234 fn run_mode
+## lint codes of a scratch run ['08.26'] tests=0
+    crates/forge-check/src/exec/mod.rs:301 enum Codes
+    crates/forge-check/src/exec/action/tool.rs:210 fn rule_codes
+    crates/forge-check/src/run/plan.rs:76 fn scratch_codes
+    crates/forge-check/src/run/plan.rs:127 fn scratch_run_codes
+    crates/forge-check/src/run/plan.rs:141 fn scratch_lint_tool
+    crates/forge-check/src/run/jobs.rs:317 fn lint_only
+## when fixes apply ['08.39'] tests=1
+    crates/forge-check/src/policy.rs:79 enum Fixes
+    crates/forge-check/src/policy.rs:390 enum InEdit
+    crates/forge-check/src/exec/action/fix.rs:1 module
+    crates/forge-check/src/exec/action/fix.rs:12 fn fix
+    crates/forge-check/src/run/steps.rs:104 fn run_step
+    crates/forge-check/src/run/jobs.rs:81 fn fix_job
+## candidates from unread output ['08.47'] tests=1
+    crates/forge-app/src/pack/judge.rs:266 fn verdict
+    crates/forge-check/src/exec/shell.rs:31 fn run
+    crates/forge-check/src/exec/action/check.rs:1 module
+    crates/forge-check/src/exec/action/check.rs:15 fn excerpt
+    crates/forge-check/src/exec/action/check.rs:21 fn run_check
+    crates/forge-check/src/exec/action/check.rs:121 fn read
+    crates/forge-check/src/exec/action/once.rs:142 fn plain
+    crates/forge-sdk/src/action.rs:476 enum Attribution
+## run budget shared by actions ['08.54'] tests=0
+    crates/forge-check/src/exec/action.rs:1 module
+    crates/forge-check/src/exec/mod.rs:116 fn remaining
+## process group of an action ['08.55'] tests=0
+    crates/forge-core/src/world/interrupt.rs:1 module
+## extension runs tools by operation ['08.64'] tests=0
+## hook cost independent of repository size ['09.112'] tests=1
+## release assets ['12.1'] tests=0
+## install.sh download source ['12.10'] tests=1
+## install.sh checksum ['12.11'] tests=1
+## pinned version not cached ['12.25'] tests=1
+    crates/forge-launcher/src/command.rs:1 module
+    crates/forge-launcher/src/command.rs:27 enum OnMissing
+    crates/forge-launcher/src/command.rs:50 fn on_missing
+    crates/forge-launcher/src/lib.rs:105 enum Decision
+    crates/forge-launcher/src/note.rs:57 enum NoDownload
+## downloads turned off for releases ['12.34'] tests=1
+    crates/forge-launcher/src/lib.rs:42 struct Situation
+    crates/forge-launcher/src/note.rs:57 enum NoDownload

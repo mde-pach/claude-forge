@@ -1,0 +1,712 @@
+=== packs/typescript/prisma/roles/generated-clients.yaml
+1|description: generated API and database clients
+2|config:
+3|  # each generator block's output in the Prisma schema, relative to it
+4|  - from:
+5|      - {file: package.json, format: jsonc, key: prisma.schema, is: string}
+6|      - {exists: prisma/schema.prisma}
+7|      - {exists: schema.prisma}
+8|    values:
+9|      schema: {path: repo, invalid: fail}
+10|    each:
+11|      files: ["{schema}", "{schema}/**/*.prisma"]
+12|      matches: '\.prisma$'
+13|      values:
+14|        outputs:
+15|          steps: [{capture: '(?m)^\s*generator\s+\w+\s*\{([^}]*)\}'}, {capture: '(?m)^\s*output\s*=\s*"([^"]+)"'}]
+16|          path: file
+17|      needs: [outputs]
+18|      patterns: ["{outputs}/**"]
+=== packs/typescript/prisma/roles/prisma-migration-sql.yaml
+1|description: "Prisma migrations' SQL: each migration directory's migration.sql"
+2|files: ["prisma/migrations/**/migration.sql"]
+3|config:
+4|  # package.json's prisma.schema: a file (its directory) or a directory
+5|  - from: [{file: package.json, format: jsonc, key: prisma.schema}]
+6|    values:
+7|      dir: {steps: [{replace: ['[^/\\]*\.prisma\s*$', '.']}], path: repo, invalid: fail}
+8|    patterns: ["{dir}/migrations/**/migration.sql"]
+=== packs/typescript/prisma/roles/prisma-migrations.yaml
+1|description: Prisma migrations
+2|files: ["prisma/migrations/**"]
+3|config:
+4|  # package.json's prisma.schema: a file (its directory) or a directory
+5|  - from: [{file: package.json, format: jsonc, key: prisma.schema}]
+6|    values:
+7|      dir: {steps: [{replace: ['[^/\\]*\.prisma\s*$', '.']}], path: repo, invalid: fail}
+8|    patterns: ["{dir}/migrations/**"]
+=== packs/typescript/prisma/rules/applied-migrations.yaml
+1|description: Prisma migrations already on the default branch (file role @prisma-migrations) are not modified or deleted; prisma migrate checksums applied ones, so a change goes in a new migration (prisma migrate dev). A migration this branch added and that is not merged yet may still be edited.
+2|enforce:
+3|  - files:
+4|      immutable:
+5|        files: ["@prisma-migrations"]
+6|      phase: migration
+7|      base: branch
+8|      says: "an existing migration was {what}; it may already be applied somewhere, so write a new migration instead"
+9|tests:
+10|  match:
+11|    - head: {prisma/schema.prisma: "datasource db {\n  provider = \"postgresql\"\n}\n", prisma/migrations/20260101000000_init/migration.sql: "CREATE TABLE \"User\" (\"id\" SERIAL NOT NULL);\n"}
+12|      files: {prisma/migrations/20260101000000_init/migration.sql: "CREATE TABLE \"User\" (\"id\" SERIAL NOT NULL, \"name\" TEXT);\n"}
+13|  no_match:
+14|    - head: {prisma/schema.prisma: "datasource db {\n  provider = \"postgresql\"\n}\n", prisma/migrations/20260101000000_init/migration.sql: "CREATE TABLE \"User\" (\"id\" SERIAL NOT NULL);\n"}
+15|      files: {prisma/migrations/20260102000000_name/migration.sql: "ALTER TABLE \"User\" ADD COLUMN \"name\" TEXT;\n", prisma/schema.prisma: "datasource db {\n  provider = \"postgresql\"\n}\n\nmodel User {\n  id   Int     @id @default(autoincrement())\n  name String?\n}\n"}
+16|tools: [prisma]
+=== packs/typescript/prisma/rules/client-generator.yaml
+1|description: The Prisma schema uses the prisma-client generator (Prisma 7), not prisma-client-js.
+2|enforce:
+3|  - run:
+4|      phase: lint
+5|      whole:
+6|        shell: "! grep -nE 'provider[[:space:]]*=[[:space:]]*\"prisma-client-js\"' /dev/null $(git ls-files -co --exclude-standard '*.prisma')"
+7|      when_changed: ["**/*.prisma"]
+8|when:
+9|  dep: {ecosystem: npm, name: prisma, version: '>=7.0.0 <8.0.0-0'}
+10|tests:
+11|  match:
+12|    - files: {prisma/schema.prisma: "generator client {\n  provider = \"prisma-client-js\"\n}\n"}
+13|  no_match:
+14|    - files: {prisma/schema.prisma: "generator client {\n  provider = \"prisma-client\"\n  output   = \"../src/generated/prisma\"\n}\n"}
+15|  deps: [{ecosystem: npm, name: prisma, version: 7.0.0}]
+16|tools: [prisma]
+=== packs/typescript/prisma/rules/destructive-migration.yaml
+1|# Expand and contract: a column or table is dropped only once no deployed version of the
+2|# app reads it, in a later deploy than the change that stopped using it; the old
+3|# Prisma Client still selects every scalar field of a model during a rolling deploy
+4|# (https://www.prisma.io/docs/guides/data-migration). Squawk's ban-drop-column and
+5|# ban-drop-table are not among migration-lint's blocking rules (SPECS §13.1); this rule
+6|# adds them with an approval path: the user accepts the drop in forge.yaml, which is
+7|# behind permission ask. A SQLite table redefinition (CREATE TABLE "new_X", DROP TABLE
+8|# "X", ALTER TABLE "new_X" RENAME TO "X") drops the columns of "X" (followed through the
+9|# earlier migrations) that "new_X" lacks (forge_prisma_drops).
+10|description: "A new Prisma migration does not drop a column or table (a SQLite table redefinition that leaves columns out included) unless the user approved that drop: ask them first, and drop only after a deploy in which no code reads it (expand and contract)."
+11|scope: {files: ["@prisma-migrations"]}
+12|hint: Drop a column or table only after a deploy in which no code reads it (expand and contract), or ask the user to accept this drop.
+13|enforce:
+14|  - run:
+15|      phase: migration
+16|      whole: {extension: prisma-drops}
+17|      files: {extension: prisma-drops}
+18|      when_changed: ["@prisma-migrations"]
+19|tests:
+20|  match:
+21|    - files: {prisma/migrations/20261020000000_drop_legacy/migration.sql: "/*\n  Warnings:\n\n  - You are about to drop the column `legacyId` on the `User` table. All the data in the column will be lost.\n\n*/\n-- AlterTable\nALTER TABLE \"User\" DROP COLUMN \"legacyId\";\n"}
+22|    - files: {prisma/migrations/20261020000000_drop_post/migration.sql: "-- DropTable\nDROP TABLE \"Post\";\n"}
+23|    - head:
+24|        prisma/migrations/20261001000000_init/migration.sql: "-- CreateTable\nCREATE TABLE \"User\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"name\" TEXT,\n    \"legacyId\" TEXT\n);\n"
+25|      files:
+26|        prisma/migrations/20261020000000_drop_legacy/migration.sql: "/*\n  Warnings:\n\n  - You are about to drop the column `legacyId` on the `User` table. All the data in the column will be lost.\n\n*/\n-- RedefineTables\nPRAGMA defer_foreign_keys=ON;\nPRAGMA foreign_keys=OFF;\nCREATE TABLE \"new_User\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"name\" TEXT\n);\nINSERT INTO \"new_User\" (\"id\", \"name\") SELECT \"id\", \"name\" FROM \"User\";\nDROP TABLE \"User\";\nALTER TABLE \"new_User\" RENAME TO \"User\";\nPRAGMA foreign_keys=ON;\nPRAGMA defer_foreign_keys=OFF;\n"
+27|  no_match:
+28|    - files: {prisma/migrations/20261020000000_post/migration.sql: "-- CreateTable\nCREATE TABLE \"Post\" (\n    \"id\" SERIAL NOT NULL,\n    CONSTRAINT \"Post_pkey\" PRIMARY KEY (\"id\")\n);\n\n-- DropIndex\nDROP INDEX \"User_email_key\";\n"}
+29|    - files: {prisma/migrations/20261020000000_user_name/migration.sql: "-- RedefineTables\nPRAGMA foreign_keys=OFF;\nCREATE TABLE \"new_User\" (\"id\" INTEGER NOT NULL PRIMARY KEY, \"name\" TEXT);\nINSERT INTO \"new_User\" (\"id\") SELECT \"id\" FROM \"User\";\nDROP TABLE \"User\";\nALTER TABLE \"new_User\" RENAME TO \"User\";\nPRAGMA foreign_keys=ON;\n"}
+30|    - head: {forge.yaml: "accept:\n- rule: typescript/prisma/destructive-migration\n  reason: legacyId unread since release 4.2\n  text: 'ALTER TABLE \"User\" DROP COLUMN \"legacyId\";'\n"}
+31|      files: {prisma/migrations/20261020000000_drop_legacy/migration.sql: "-- AlterTable\nALTER TABLE \"User\" DROP COLUMN \"legacyId\";\n"}
+32|    - head:
+33|        prisma/migrations/20261001000000_init/migration.sql: "-- CreateTable\nCREATE TABLE \"User\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"name\" TEXT,\n    \"legacyId\" TEXT\n);\n"
+34|      files:
+35|        prisma/migrations/20261020000000_name_required/migration.sql: "-- RedefineTables\nPRAGMA foreign_keys=OFF;\nCREATE TABLE \"new_User\" (\n    \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n    \"name\" TEXT NOT NULL,\n    \"legacyId\" TEXT\n);\nINSERT INTO \"new_User\" (\"id\", \"name\", \"legacyId\") SELECT \"id\", \"name\", \"legacyId\" FROM \"User\";\nDROP TABLE \"User\";\nALTER TABLE \"new_User\" RENAME TO \"User\";\nPRAGMA foreign_keys=ON;\n"
+36|tools: [prisma]
+=== packs/typescript/prisma/rules/generated-client-import.yaml
+1|description: Import the Prisma client from the generator output path, not @prisma/client.
+2|scope: {language: typescript}
+3|enforce:
+4|  - ast-grep:
+5|      rule: {kind: import_statement, has: {field: source, regex: "^[\"']@prisma/client[\"']$"}}
+6|when:
+7|  dep: {ecosystem: npm, name: prisma, version: '>=7.0.0 <8.0.0-0'}
+8|tests:
+9|  match: [files: {example.ts: "import { PrismaClient } from \"@prisma/client\";"}]
+10|  no_match: [files: {example.ts: "import { PrismaClient } from \"@/generated/prisma/client\";"}]
+11|  deps: [{ecosystem: npm, name: prisma, version: 7.0.0}]
+12|tools: [prisma]
+=== packs/typescript/prisma/rules/generator-output.yaml
+1|description: "A prisma-client generator block sets output (output = \"../src/generated/prisma\"): the generator writes no client into node_modules, and the code imports it from that path."
+2|enforce:
+3|  - run:
+4|      phase: lint
+5|      whole:
+6|        shell: "awk '\n  FNR == 1 { gen = 0 }\n  /^[[:space:]]*generator[[:space:]]+[A-Za-z0-9_]+[[:space:]]*\\{/ { gen = 1; line = FNR; pc = 0; out = 0; next }\n  gen && /^[[:space:]]*provider[[:space:]]*=[[:space:]]*\"prisma-client\"/ { pc = 1 }\n  gen && /^[[:space:]]*output[[:space:]]*=/ { out = 1 }\n  gen && /^[[:space:]]*\\}/ { if (pc && !out) { printf \"%s:%d generator with provider \\\"prisma-client\\\" has no output\\n\", FILENAME, line; bad = 1 } gen = 0 }\n  END { exit bad }' /dev/null $(git ls-files -co --exclude-standard '*.prisma')"
+7|      when_changed: ["**/*.prisma"]
+8|tests:
+9|  match:
+10|    - files: {prisma/schema.prisma: "generator client {\n  provider = \"prisma-client\"\n}\n\ndatasource db {\n  provider = \"postgresql\"\n}\n"}
+11|  no_match:
+12|    - files: {prisma/schema.prisma: "generator client {\n  provider = \"prisma-client\"\n  output   = \"../src/generated/prisma\"\n}\n\ndatasource db {\n  provider = \"postgresql\"\n}\n"}
+13|    - files: {prisma/schema.prisma: "generator erd {\n  provider = \"prisma-erd-generator\"\n}\n"}
+14|tools: [prisma]
+=== packs/typescript/prisma/rules/migration-lint.yaml
+1|description: New migrations do not break the running app during a deploy (no column or table renames, type changes, new required columns or DROP DATABASE); Squawk lints the SQL.
+2|scope: {files: ["prisma/migrations/**/migration.sql"]}
+3|enforce:
+4|  - run:
+5|      phase: migration
+6|      whole:
+7|        shell: "{op:squawk/lint} $(git ls-files -co --exclude-standard 'prisma/migrations/*/migration.sql' | sort | tail -n 1)"
+8|      files: {tool: squawk, op: lint}
+9|      when_changed: ["prisma/migrations/**"]
+10|tests:
+11|  match:
+12|    - files: {prisma/migrations/20261020000000_rename/migration.sql: "ALTER TABLE \"User\" RENAME COLUMN \"email\" TO \"mail\";\n"}
+13|  no_match:
+14|    - files: {prisma/migrations/20261020000000_post/migration.sql: "CREATE TABLE \"Post\" (\n    \"id\" SERIAL NOT NULL,\n    CONSTRAINT \"Post_pkey\" PRIMARY KEY (\"id\")\n);\n"}
+=== packs/typescript/prisma/rules/migration-present.yaml
+1|# A project without prisma/migrations whose package.json runs `prisma db push` (a
+2|# db push workflow, e.g. PlanetScale: https://www.prisma.io/docs/orm/prisma-migrate/workflows/prototyping-your-schema)
+3|# has no migration history to compare with: the check passes there instead of failing
+4|# on the missing directory.
+5|description: Schema changes come with a migration (not in a db push workflow - no prisma/migrations and a package.json script running prisma db push).
+6|when:
+7|  facts: {db.host: local}
+8|unmet: no local database
+9|enforce:
+10|  - run:
+11|      phase: migration
+12|      when:
+13|        all:
+14|          - content: {files: [prisma.config.ts], pattern: shadowDatabaseUrl}
+15|          - not:
+16|              all:
+17|                - not: {files: ["prisma/migrations/**"]}
+18|                - content: {files: [package.json], pattern: 'prisma\s+db\s+push'}
+19|      whole:
+20|        shell: |
+21|          {op:prisma/migrations-check}
+22|          case $? in 0) exit 0 ;; 2) exit 1 ;; *) echo 'prisma migrate diff could not compare the migrations with the schema'; exit 77 ;; esac
+23|      when_changed: [prisma/schema.prisma]
+24|tools: [prisma]
+=== packs/typescript/prisma/rules/no-float-money.yaml
+1|description: "A Prisma model field holding money (named price, amount, total, subtotal, tax, fee, balance or cost) is not a Float: a double cannot store most cents exactly, so sums drift. Use Decimal (with @db.Decimal(precision, scale)) or an Int of minor units (priceCents Int)."
+2|scope: {files: ["**/*.prisma"]}
+3|enforce:
+4|  - grep:
+5|      pattern: "^\\s*([a-z][A-Za-z0-9]*(Price|Amount|Subtotal|Total|Tax|Fee|Balance|Cost)s?|([A-Za-z][A-Za-z0-9]*_)?(price|amount|subtotal|total|tax|fee|balance|cost)s?)\\s+Float([?\\[]|\\s|$)"
+6|tests:
+7|  match:
+8|    - files:
+9|        example.prisma: "model Product {\n  id    Int    @id @default(autoincrement())\n  name  String\n  price Float\n}\n"
+10|    - files:
+11|        example.prisma: "model Order {\n  id          String  @id @default(cuid())\n  totalAmount Float?\n  shipping_fee Float  @default(0)\n}\n"
+12|    - files:
+13|        example.prisma: "model Account {\n  id      Int   @id\n  balance Float @default(0)\n}\n"
+14|  no_match:
+15|    - files:
+16|        example.prisma: "model Product {\n  id         Int     @id @default(autoincrement())\n  price      Decimal @db.Decimal(10, 2)\n  priceCents Int\n}\n"
+17|    - files:
+18|        example.prisma: "model Rating {\n  id         Int   @id\n  taxRate    Float\n  totalScore Float\n  weight     Float\n}\n"
+19|    - files:
+20|        example.prisma: "model Product {\n  id    Int   @id\n  // price Float was replaced by priceCents\n  priceCents Int\n}\n"
+21|tools: [prisma]
+=== packs/typescript/prisma/rules/no-metrics-preview.yaml
+1|description: "No \"metrics\" in previewFeatures: Prisma 7 removed the metrics feature. Read pool metrics from the driver adapter's pool, or count queries with a Client Extension."
+2|scope: {files: ["**/*.prisma"]}
+3|enforce:
+4|  - grep:
+5|      pattern: "previewFeatures\\s*=.*\"metrics\""
+6|when:
+7|  dep: {ecosystem: npm, name: prisma, version: '>=7.0.0 <8.0.0-0'}
+8|tests:
+9|  match:
+10|    - files:
+11|        example.prisma: "generator client {\n  provider        = \"prisma-client\"\n  output          = \"../src/generated/prisma\"\n  previewFeatures = [\"metrics\"]\n}\n"
+12|  no_match:
+13|    - files:
+14|        example.prisma: "generator client {\n  provider        = \"prisma-client\"\n  output          = \"../src/generated/prisma\"\n  previewFeatures = [\"relationJoins\"]\n}\n"
+15|  deps: [{ecosystem: npm, name: prisma, version: 7.0.0}]
+16|tools: [prisma]
+=== packs/typescript/prisma/rules/no-middleware.yaml
+1|description: No Prisma middleware ($use). Use Client Extensions.
+2|scope: {language: typescript}
+3|enforce:
+4|  - ast-grep:
+5|      rule: {pattern: "$C.$use($$$)"}
+6|tests:
+7|  match: [files: {example.ts: "prisma.$use(async (params, next) => next(params));"}]
+8|  no_match: [files: {example.ts: "const db = prisma.$extends({ query: {} });"}]
+9|tools: [prisma]
+=== packs/typescript/prisma/rules/no-network-in-transaction.yaml
+1|# Prisma: "Try to avoid performing network requests and executing slow queries inside
+2|# your interactive transactions" — the transaction holds a connection and its locks
+3|# until the callback returns, and a timeout rolls it back
+4|# (https://www.prisma.io/docs/orm/prisma-client/queries/transactions#interactive-transactions).
+5|# Only HTTP client APIs are matched: the global fetch, and axios, got, ky, ofetch,
+6|# node-fetch and undici bound by an import (not variable names, nor every await), so it blocks.
+7|description: "An interactive transaction callback ($transaction(async (tx) => ...)) makes no HTTP calls: the global fetch / $fetch, or a function or method of axios, got, ky, ofetch, node-fetch or undici imported in the file; call them before or after the transaction."
+8|scope: {language: typescript}
+9|enforce:
+10|  - ast-grep:
+11|      rule:
+12|        kind: call_expression
+13|        any:
+14|          - has: {field: function, regex: "^(fetch|globalThis\\.fetch|\\$fetch)$"}
+15|          - all:
+16|              - any:
+17|                  - has: {field: function, kind: identifier, pattern: $C}
+18|                  - has: {field: function, kind: member_expression, has: {field: object, kind: identifier, pattern: $C}}
+19|              - inside:
+20|                  kind: program
+21|                  stopBy: end
+22|                  has:
+23|                    kind: import_statement
+24|                    all:
+25|                      - has: {field: source, regex: "^[\"'](axios|got|ky|ofetch|node-fetch|undici)[\"']$"}
+26|                      - has: {kind: import_clause, has: {stopBy: end, kind: identifier, pattern: $C}}
+27|        inside:
+28|          stopBy: end
+29|          any: [kind: arrow_function, kind: function_expression]
+30|          inside:
+31|            kind: arguments
+32|            inside: {kind: call_expression, has: {field: function, regex: "\\.\\$transaction$"}}
+33|tests:
+34|  match:
+35|    - files:
+36|        example.ts: |
+37|          await prisma.$transaction(async (tx) => {
+38|            const order = await tx.order.create({ data });
+39|            await fetch("https://hooks.example.com/orders", { method: "POST", body: JSON.stringify(order) });
+40|          });
+41|    - files:
+42|        example.ts: |
+43|          import ky from "ky";
+44|
+45|          await prisma.$transaction(async (tx) => {
+46|            const order = await tx.order.create({ data });
+47|            await ky.post("https://hooks.example.com/orders", { json: order });
+48|          });
+49|    - files:
+50|        example.ts: |
+51|          import { request as send } from "undici";
+52|
+53|          await prisma.$transaction(async (tx) => {
+54|            await tx.order.create({ data });
+55|            await send("https://hooks.example.com/orders");
+56|          });
+57|    - files:
+58|        example.ts: |
+59|          import axios from "axios";
+60|
+61|          await db.$transaction(async function (tx) {
+62|            await Promise.all(items.map(async (item) => axios.post(syncUrl, item)));
+63|          });
+64|  no_match:
+65|    - files:
+66|        example.ts: |
+67|          const order = await prisma.$transaction(async (tx) => {
+68|            const created = await tx.order.create({ data });
+69|            await tx.stock.update({ where: { id: data.productId }, data: { count: { decrement: 1 } } });
+70|            return created;
+71|          });
+72|          await fetch("https://hooks.example.com/orders", { method: "POST", body: JSON.stringify(order) });
+73|    - files:
+74|        example.ts: |
+75|          await prisma.$transaction([prisma.audit.create({ data }), prisma.post.delete({ where: { id } })]);
+76|    - files:
+77|        example.ts: |
+78|          await prisma.$transaction(async (tx) => {
+79|            const m = openai.model.toUpperCase();
+80|            await tx.audit.create({ data: { m } });
+81|          });
+82|    - files:
+83|        example.ts: |
+84|          import { got } from "./got-like";
+85|
+86|          await prisma.$transaction(async (tx) => {
+87|            await got(tx);
+88|          });
+=== packs/typescript/prisma/rules/no-query-in-loop.yaml
+1|description: A Prisma query whose result type is PrismaPromise (findMany, count, aggregate, groupBy, the *Many methods) is not awaited inside a loop body (for, for…of, for…in, while, do) or an async .map / .forEach / .flatMap callback; one query per item is N round trips. Fetch the rows in one query (include, in, a relation filter) or batch them.
+2|scope: {language: typescript}
+3|severity: advice
+4|enforce:
+5|  - ast-grep:
+6|      rule:
+7|        pattern: "await $Q"
+8|        any:
+9|          - inside: {stopBy: end, field: body, any: [kind: for_statement, kind: for_in_statement, kind: while_statement, kind: do_statement]}
+10|          - inside:
+11|              stopBy: end
+12|              any: [kind: arrow_function, kind: function_expression]
+13|              inside: {kind: arguments, inside: {kind: call_expression, has: {field: function, kind: member_expression, has: {field: property, regex: "^(map|forEach|flatMap)$"}}}}
+14|    # the awaited value is a Prisma query, by its type (§15.1): findMany, count, aggregate,
+15|    # groupBy and the *Many methods return PrismaPromise; findUnique, findFirst, create, update,
+16|    # upsert and delete the generated Prisma__<Model>Client, which extends the generated
+17|    # client's type alias of it (the supertype walk follows the alias)
+18|      where:
+19|        Q: {type: {package: "@prisma/client", name: PrismaPromise}}
+20|tests:
+21|  match:
+22|    - files:
+23|        example.ts: "import type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ndeclare const db: { post: { findMany(args: { where: { authorId: number } }): PrismaPromise<{ id: number }[]> } };\n\nexport async function postsOf(authorIds: number[]): Promise<number> {\n  let n = 0;\n  for (const authorId of authorIds) {\n    const posts = await db.post.findMany({ where: { authorId } });\n    n += posts.length;\n  }\n  return n;\n}\n"
+24|    - files:
+25|        example.ts: "import type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ndeclare const db: { user: { findUnique(args: { where: { id: number } }): PrismaPromise<{ id: number } | null> } };\n\nexport function users(ids: number[]) {\n  return Promise.all(ids.map(async (id) => await db.user.findUnique({ where: { id } })));\n}\n"
+26|    - files:
+27|        example.ts: "import * as runtime from \"@prisma/client/runtime/client\";\n\n// as the generated client declares them\ntype PrismaPromise<T> = runtime.Types.Public.PrismaPromise<T>;\ninterface Prisma__UserClient<T> extends PrismaPromise<T> {}\n\ndeclare const db: { user: { findUnique(args: { where: { id: number } }): Prisma__UserClient<{ id: number } | null> } };\n\nexport async function users(ids: number[]) {\n  const out = [];\n  for (const id of ids) out.push(await db.user.findUnique({ where: { id } }));\n  return out;\n}\n"
+28|  no_match:
+29|    - files:
+30|        example.ts: "import type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ndeclare const db: { post: { findMany(args: { where: { authorId: { in: number[] } } }): PrismaPromise<{ id: number }[]> } };\n\nexport async function postsOf(authorIds: number[]): Promise<number> {\n  const posts = await db.post.findMany({ where: { authorId: { in: authorIds } } });\n  return posts.length;\n}\n"
+31|    - files:
+32|        example.ts: "export async function fetchAll(urls: string[]): Promise<number> {\n  let n = 0;\n  for (const url of urls) {\n    const res = await fetch(url);\n    n += res.status;\n  }\n  return n;\n}\n"
+33|  deps: [{ecosystem: npm, name: "@prisma/client", version: "7.10.1"}]
+34|tools: [prisma]
+=== packs/typescript/prisma/rules/no-raw-input-data.yaml
+1|description: "A Prisma create / update / upsert writes the request body as it came (data: await req.json(), data: req.body, data: Object.fromEntries(formData), or a spread or variable of one): the client then chooses every column, including role, ownerId or price (mass assignment). Parse the input with a schema that lists the writable fields and write the parsed result, setting server-owned fields (owner, role, price) yourself."
+2|scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3|enforce:
+4|  - ast-grep:
+5|      utils:
+6|      # the request's input as it came: await x.json(), x.body, Object.fromEntries(await x.formData()) or of a FormData
+7|        raw-input:
+8|          any:
+9|            - kind: await_expression
+10|              has: {kind: call_expression, all: [has: {field: function, kind: member_expression, has: {field: property, regex: "^json$"}}, has: {field: arguments, regex: "^\\(\\s*\\)$"}]}
+11|            - kind: member_expression
+12|              has: {field: property, regex: "^body$"}
+13|            - kind: call_expression
+14|              all:
+15|                - has: {field: function, regex: "^Object\\.fromEntries$"}
+16|                - has:
+17|                    field: arguments
+18|                    has:
+19|                      nthChild: 1
+20|                      any:
+21|                        - kind: await_expression
+22|                          has: {kind: call_expression, has: {field: function, kind: member_expression, has: {field: property, regex: "^formData$"}}}
+23|                        - {kind: identifier, pattern: $FD}
+24|      # raw input, or a variable declared from it in the same file
+25|        raw-or-declared:
+26|          any:
+27|            - matches: raw-input
+28|            - kind: identifier
+29|              pattern: $V
+30|              inside:
+31|                stopBy: end
+32|                kind: program
+33|                has:
+34|                  stopBy: end
+35|                  kind: variable_declarator
+36|                  all:
+37|                    - has: {field: name, kind: identifier, pattern: $V}
+38|                    - has: {field: value, matches: raw-input}
+39|      rule:
+40|        kind: pair
+41|        all:
+42|          - has: {field: key, regex: "^[\"']?(data|create|update)[\"']?$"}
+43|          - has:
+44|              field: value
+45|              any:
+46|                - matches: raw-or-declared
+47|                - kind: object
+48|                  has: {kind: spread_element, has: {matches: raw-or-declared}}
+49|          - inside:
+50|              kind: object
+51|              inside:
+52|                kind: arguments
+53|                inside:
+54|                  kind: call_expression
+55|                  all:
+56|                    - pattern: $CALL
+57|                    - has: {field: function, kind: member_expression, has: {field: property, regex: "^(create|createMany|createManyAndReturn|update|updateMany|updateManyAndReturn|upsert)$"}}
+58|    # a model delegate's call by what it returns (the runtime's PrismaPromise: generated
+59|    # clients are project code); Object.fromEntries of a FormData, not of any iterable
+60|      where:
+61|        CALL: {type: {package: "@prisma/client", name: PrismaPromise}}
+62|        FD: {type: {package: [typescript, undici-types], name: FormData}}
+63|tests:
+64|  match:
+65|    - files:
+66|        example.ts: "import type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ninterface UserDelegate {\n  create(args: { data: Record<string, unknown> }): PrismaPromise<{ id: number }>;\n}\ndeclare const prisma: { user: UserDelegate };\n\nexport async function POST(req: Request) {\n  const body = await req.json();\n  const user = await prisma.user.create({ data: body });\n  return Response.json(user);\n}\n"
+67|    - files:
+68|        example.ts: "import type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ninterface PostDelegate {\n  update(args: { where: { id: number }; data: Record<string, unknown> }): PrismaPromise<{ id: number }>;\n}\ndeclare const prisma: { post: PostDelegate };\n\nexport async function savePost(id: number, formData: FormData) {\n  await prisma.post.update({ where: { id }, data: { ...Object.fromEntries(formData), updatedAt: new Date() } });\n}\n"
+69|    - files:
+70|        example.ts: "import type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ninterface UserDelegate {\n  upsert(args: { where: { email: string }; create: Record<string, unknown>; update: Record<string, unknown> }): PrismaPromise<{ id: number }>;\n}\ndeclare const prisma: { user: UserDelegate };\n\nexport async function PUT(req: Request) {\n  return Response.json(await prisma.user.upsert({ where: { email: \"a@b\" }, create: await req.json(), update: {} }));\n}\n"
+71|  no_match:
+72|    - files:
+73|        example.ts: "import type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ninterface UserDelegate {\n  create(args: { data: { name: string; email: string } }): PrismaPromise<{ id: number }>;\n}\ndeclare const prisma: { user: UserDelegate };\ndeclare function parseUser(input: unknown): { name: string; email: string };\n\nexport async function POST(req: Request) {\n  const input = parseUser(await req.json());\n  const user = await prisma.user.create({ data: input });\n  return Response.json(user);\n}\n"
+74|    - files:
+75|        example.ts: "import type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ninterface PostDelegate {\n  create(args: { data: { title: string; authorId: number } }): PrismaPromise<{ id: number }>;\n}\ndeclare const prisma: { post: PostDelegate };\n\nexport async function createPost(authorId: number, formData: FormData) {\n  await prisma.post.create({ data: { title: String(formData.get(\"title\")), authorId } });\n}\n"
+76|    - files:
+77|        example.ts: "export async function POST(req: Request) {\n  const body = await req.json();\n  const store = { create: (o: { data: unknown }) => o.data };\n  return Response.json(store.create({ data: body }));\n}\n"
+78|    - files:
+79|        example.ts: "import type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ninterface SettingDelegate {\n  create(args: { data: Record<string, string> }): PrismaPromise<{ id: number }>;\n}\ndeclare const prisma: { setting: SettingDelegate };\n\nexport async function seed(defaults: Map<string, string>) {\n  await prisma.setting.create({ data: Object.fromEntries(defaults) });\n}\n"
+80|  deps: [{ecosystem: npm, name: "@prisma/client", version: "7.10.0"}, {ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+81|tools: [prisma]
+=== packs/typescript/prisma/rules/no-raw-interpolation.yaml
+1|description: "No Prisma.raw() built from a template with ${} or a concatenation, directly or through a variable declared from one in the same function or module; raw() inserts its text unescaped. Use the tagged $queryRaw`...` / Prisma.sql`...` forms, which bind values."
+2|scope: {language: typescript}
+3|enforce:
+4|  - ast-grep:
+5|      rule:
+6|        kind: call_expression
+7|        all:
+8|          - pattern: $CALL
+9|          - has: {field: function, regex: "^([A-Za-z_$][A-Za-z0-9_$]*\\.)?raw$"}
+10|          - has:
+11|              field: arguments
+12|              has:
+13|                nthChild: 1
+14|                any:
+15|                  - {kind: template_string, has: {kind: template_substitution}}
+16|                  - {kind: binary_expression, regex: "\\+"}
+17|                  - all:
+18|                      - {kind: identifier, pattern: $Q}
+19|                      - inside:
+20|                          stopBy: end
+21|                          any: [kind: statement_block, kind: program]
+22|                          has:
+23|                            stopBy: end
+24|                            kind: variable_declarator
+25|                            all:
+26|                              - has: {field: name, pattern: $Q}
+27|                              - has: {field: value, any: [{kind: template_string, has: {kind: template_substitution}}, {kind: binary_expression, regex: "\\+"}]}
+28|    # Prisma's raw() by what it returns (the runtime's Sql), so the path the generated
+29|    # client is imported from, and the name it is imported under, never matter
+30|      where:
+31|        CALL: {type: {package: ["@prisma/client", "@prisma/client-runtime-utils"], name: Sql}}
+32|tests:
+33|  match:
+34|    - files:
+35|        example.ts: "import * as Prisma from \"@prisma/client/runtime/client\";\n\nexport function orderBy(column: string) {\n  return Prisma.raw(`ORDER BY ${column}`);\n}\n"
+36|    - files:
+37|        example.ts: "import * as Prisma from \"@prisma/client/runtime/client\";\n\nexport function where(email: string) {\n  const q = \"WHERE email = '\" + email + \"'\";\n  return Prisma.raw(q);\n}\n"
+38|    - files:
+39|        example.ts: "import { raw } from \"@prisma/client/runtime/client\";\n\nexport const by = (table: string) => raw(\"SELECT * FROM \" + table);\n"
+40|  no_match:
+41|    - files:
+42|        example.ts: "import * as Prisma from \"@prisma/client/runtime/client\";\n\nexport const now = Prisma.raw(\"now()\");\nexport const q = (id: number) => Prisma.sql`SELECT * FROM u WHERE id = ${id}`;\n"
+43|    - files:
+44|        example.ts: "import * as Prisma from \"@prisma/client/runtime/client\";\n\nconst NOW = \"now()\";\nexport const now = Prisma.raw(NOW);\n"
+45|    - files:
+46|        example.ts: "const cache = { raw: (x: string) => x };\n\nexport const v = (id: string) => cache.raw(`k:${id}`);\n"
+47|  deps: [{ecosystem: npm, name: "@prisma/client", version: "7.10.0"}]
+48|tools: [prisma]
+=== packs/typescript/prisma/rules/no-raw-unsafe.yaml
+1|description: No $queryRawUnsafe / $executeRawUnsafe. Use the tagged $queryRaw`...` form, which binds parameters.
+2|scope: {language: typescript}
+3|enforce:
+4|  - ast-grep:
+5|      rule: {any: [pattern: "$C.$queryRawUnsafe($$$)", pattern: "$C.$executeRawUnsafe($$$)"]}
+6|tests:
+7|  match: [files: {example.ts: "await prisma.$queryRawUnsafe(`SELECT * FROM u WHERE id=${id}`);"}, files: {example.ts: "await tx.$executeRawUnsafe(sql);"}]
+8|  no_match: [files: {example.ts: "await prisma.$queryRaw`SELECT * FROM u WHERE id=${id}`;"}, files: {example.ts: "await prisma.user.findUnique({ where: { id } });"}]
+=== packs/typescript/prisma/rules/no-unscoped-bulk-write.yaml
+1|description: "A Prisma deleteMany() / updateMany() without a where: it deletes or rewrites the whole table (seeds and test resets do it on purpose)."
+2|scope: {language: typescript}
+3|severity: advice
+4|enforce:
+5|  - ast-grep:
+6|      rule:
+7|        kind: call_expression
+8|        all:
+9|          - pattern: $CALL
+10|          - has: {field: function, kind: member_expression, has: {field: property, regex: "^(deleteMany|updateMany)$"}}
+11|          - not:
+12|              has:
+13|                field: arguments
+14|                has: {kind: object, has: {kind: pair, has: {field: key, regex: "^[\"']?where[\"']?$"}}}
+15|    # a model delegate's deleteMany / updateMany by what it returns (the runtime's
+16|    # PrismaPromise): generated clients are project code, their delegates have no package
+17|      where:
+18|        CALL: {type: {package: "@prisma/client", name: PrismaPromise}}
+19|tests:
+20|  match:
+21|    - files:
+22|        example.ts: "import type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ninterface UserDelegate {\n  deleteMany(args?: { where?: { id?: number } }): PrismaPromise<{ count: number }>;\n}\ndeclare const prisma: { user: UserDelegate };\n\nexport async function reset() {\n  await prisma.user.deleteMany();\n  await prisma.user.deleteMany({});\n}\n"
+23|    - files:
+24|        example.ts: "import type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ninterface PostDelegate {\n  updateMany(args: { where?: { authorId?: number }; data: { published: boolean } }): PrismaPromise<{ count: number }>;\n}\ndeclare const db: { post: PostDelegate };\n\nexport const hideAll = () => db.post.updateMany({ data: { published: false } });\n"
+25|  no_match:
+26|    - files:
+27|        example.ts: "import type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ninterface UserDelegate {\n  deleteMany(args?: { where?: { id?: number } }): PrismaPromise<{ count: number }>;\n  updateMany(args: { where?: { id?: number }; data: { name: string } }): PrismaPromise<{ count: number }>;\n}\ndeclare const prisma: { user: UserDelegate };\n\nexport async function drop(id: number) {\n  await prisma.user.deleteMany({ where: { id } });\n  await prisma.user.updateMany({ where: { id }, data: { name: \"x\" } });\n}\n"
+28|    - files:
+29|        example.ts: "const queue = { deleteMany: (ids?: string[]) => ids?.length ?? 0 };\n\nexport const n = queue.deleteMany();\n"
+30|  deps: [{ecosystem: npm, name: "@prisma/client", version: "7.10.0"}]
+31|tools: [prisma]
+=== packs/typescript/prisma/rules/ownership-scope.yaml
+1|description: "A Prisma findUnique / findFirst / update / delete selects a record by an id taken from the request (route params, searchParams, form data) without the owner in its where (userId, ownerId, orgId, tenantId…) and without comparing the record's owner afterwards: any signed-in user can then read or change anyone's record by changing the id (IDOR). Add the current user's or tenant's id to the where, or check the record's owner before using it."
+2|scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3|severity: advice
+4|enforce:
+5|  - ast-grep:
+6|      utils:
+7|      # a read of the request's route or query values, or of submitted form data
+8|        route-input-read:
+9|          any:
+10|            - {kind: identifier, regex: "^(params|searchParams)$"}
+11|            - kind: member_expression
+12|              has: {field: property, regex: "^(params|query|searchParams)$"}
+13|            - kind: call_expression
+14|              has: {field: function, kind: member_expression, all: [has: {field: property, regex: "^get$"}, has: {field: object, pattern: $G}]}
+15|        route-input-expr:
+16|          any:
+17|            - matches: route-input-read
+18|            - has: {stopBy: end, matches: route-input-read}
+19|      # route input, or a variable (or destructured name) declared from it in the same file
+20|        route-input:
+21|          any:
+22|            - matches: route-input-expr
+23|            - matches: route-input-var
+24|            - has: {stopBy: end, matches: route-input-var}
+25|        route-input-var:
+26|          all:
+27|            - kind: identifier
+28|            - pattern: $I
+29|            - inside:
+30|                stopBy: end
+31|                kind: program
+32|                has:
+33|                  stopBy: end
+34|                  kind: variable_declarator
+35|                  all:
+36|                    - has: {field: name, any: [pattern: $I, has: {stopBy: end, kind: shorthand_property_identifier_pattern, pattern: $I}]}
+37|                    - has: {field: value, matches: route-input-expr}
+38|        owner-word:
+39|          regex: "(?i)(user|owner|author|org|tenant|account|team|workspace|creat|member|customer)"
+40|      rule:
+41|        kind: call_expression
+42|        all:
+43|          - pattern: $CALL
+44|          - has: {field: function, kind: member_expression, has: {field: property, regex: "^(findUnique|findUniqueOrThrow|findFirst|findFirstOrThrow|update|delete)$"}}
+45|          - has:
+46|              field: arguments
+47|              has:
+48|                nthChild: 1
+49|                kind: object
+50|                has:
+51|                  kind: pair
+52|                  all:
+53|                    - has: {field: key, regex: "^[\"']?where[\"']?$"}
+54|                    - has:
+55|                        field: value
+56|                        kind: object
+57|                        all:
+58|                          - has:
+59|                              any:
+60|                                - kind: pair
+61|                                  all:
+62|                                    - has: {field: key, regex: "^[\"']?id[\"']?$"}
+63|                                    - has: {field: value, matches: route-input}
+64|                                - kind: shorthand_property_identifier
+65|                                  regex: "^id$"
+66|                                  pattern: $I
+67|                                  inside:
+68|                                    stopBy: end
+69|                                    kind: program
+70|                                    has:
+71|                                      stopBy: end
+72|                                      kind: variable_declarator
+73|                                      all:
+74|                                        - has: {field: name, any: [pattern: $I, has: {stopBy: end, kind: shorthand_property_identifier_pattern, pattern: $I}]}
+75|                                        - has: {field: value, matches: route-input-expr}
+76|                        # no owner, relation or AND / OR condition beside the id
+77|                          - not:
+78|                              has:
+79|                                any:
+80|                                  - kind: pair
+81|                                    has: {field: key, any: [matches: owner-word, regex: "^[\"']?(AND|OR)[\"']?$"]}
+82|                                  - {kind: shorthand_property_identifier, matches: owner-word}
+83|        # no ownership check in the enclosing code: post.authorId !== user.id, assertOwner(post)
+84|          - not:
+85|              inside:
+86|                stopBy: end
+87|                kind: statement_block
+88|                has:
+89|                  stopBy: end
+90|                  any:
+91|                    - kind: binary_expression
+92|                      all: [has: {field: operator, regex: "^[!=]==?$"}, matches: owner-word]
+93|                    - kind: call_expression
+94|                      has: {field: function, regex: "(?i)(owner|owns|authoriz|permission|policy|ability)"}
+95|    # a model delegate's call by what it returns (the runtime's PrismaPromise); x.get(…) is
+96|    # read from a FormData or URLSearchParams, not from any object with get()
+97|      where:
+98|        CALL: {type: {package: "@prisma/client", name: PrismaPromise}}
+99|        G: {type: {package: [typescript, undici-types], name: [FormData, URLSearchParams]}}
+100|tests:
+101|  match:
+102|    - files:
+103|        example.ts: "import type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ninterface InvoiceDelegate {\n  findUnique(args: { where: { id: string; userId?: string } }): PrismaPromise<{ id: string; userId: string } | null>;\n}\ndeclare const prisma: { invoice: InvoiceDelegate };\n\nexport async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {\n  const { id } = await params;\n  const invoice = await prisma.invoice.findUnique({ where: { id } });\n  return Response.json(invoice);\n}\n"
+104|    - files:
+105|        example.ts: "\"use server\";\n\nimport type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ninterface PostDelegate {\n  delete(args: { where: { id: string } }): PrismaPromise<{ id: string }>;\n}\ndeclare const prisma: { post: PostDelegate };\n\nexport async function deletePost(formData: FormData) {\n  await prisma.post.delete({ where: { id: String(formData.get(\"id\")) } });\n}\n"
+106|    - files:
+107|        example.ts: "import type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ninterface DocDelegate {\n  update(args: { where: { id: string }; data: { title: string } }): PrismaPromise<{ id: string }>;\n}\ndeclare const prisma: { doc: DocDelegate };\n\nexport async function PATCH(req: Request) {\n  const url = new URL(req.url);\n  const doc = await prisma.doc.update({ where: { id: url.searchParams.get(\"id\") ?? \"\" }, data: { title: \"x\" } });\n  return Response.json(doc);\n}\n"
+108|  no_match:
+109|    - files:
+110|        example.ts: "import type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ninterface InvoiceDelegate {\n  findFirst(args: { where: { id: string; userId?: string } }): PrismaPromise<{ id: string } | null>;\n}\ndeclare const prisma: { invoice: InvoiceDelegate };\ndeclare function currentUserId(): Promise<string>;\n\nexport async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {\n  const { id } = await params;\n  const userId = await currentUserId();\n  return Response.json(await prisma.invoice.findFirst({ where: { id, userId } }));\n}\n"
+111|    - files:
+112|        example.ts: "import type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ninterface PostDelegate {\n  findUnique(args: { where: { id: string } }): PrismaPromise<{ id: string; authorId: string } | null>;\n}\ndeclare const prisma: { post: PostDelegate };\ndeclare function session(): Promise<{ userId: string }>;\n\nexport async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {\n  const { id } = await params;\n  const me = await session();\n  const post = await prisma.post.findUnique({ where: { id } });\n  if (!post || post.authorId !== me.userId) return new Response(null, { status: 404 });\n  return Response.json(post);\n}\n"
+113|    - files:
+114|        example.ts: "import type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ninterface UserDelegate {\n  findUnique(args: { where: { id: string } }): PrismaPromise<{ id: string } | null>;\n}\ndeclare const prisma: { user: UserDelegate };\ndeclare function session(): Promise<{ userId: string }>;\n\nexport async function GET() {\n  const me = await session();\n  return Response.json(await prisma.user.findUnique({ where: { id: me.userId } }));\n}\n"
+115|    - files:
+116|        example.ts: "const cache = new Map<string, string>();\nconst repo = { findUnique: (a: { where: { id: string } }) => a.where.id };\n\nexport function GET(id: string) {\n  return repo.findUnique({ where: { id: cache.get(id) ?? \"\" } });\n}\n"
+117|  deps: [{ecosystem: npm, name: "@prisma/client", version: "7.10.0"}, {ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+118|tools: [prisma]
+=== packs/typescript/prisma/rules/validate.yaml
+1|description: The Prisma schema is valid.
+2|enforce:
+3|  - run:
+4|      phase: migration
+5|      whole: {tool: prisma, op: validate}
+6|      when_changed: [prisma/schema.prisma]
+7|tests:
+8|  fails:
+9|    - head: {"prisma.config.ts": "export default {\n"}
+10|      files: {"prisma/schema.prisma": "datasource db {\n  provider = \"sqlite\"\n  url = \"file:dev.db\"\n}\n"}
+11|      says: "Failed to load config file"
+12|  match:
+13|    - files:
+14|        prisma/schema.prisma: "datasource db {\n  provider = \"sqlite\"\n  url = \"file:dev.db\"\n}\n\nmodel User {\n  id    Int    @id\n  posts Post[]\n}\n"
+15|  no_match:
+16|    - files:
+17|        prisma/schema.prisma: "datasource db {\n  provider = \"sqlite\"\n  url = \"file:dev.db\"\n}\n\nmodel User {\n  id Int @id\n}\n"
+18|  deps:
+19|    - ecosystem: npm
+20|      name: prisma
+21|      version: 6.16.0
+=== packs/typescript/prisma/tools/prisma.yaml
+1|# Prisma CLI (`prisma`), the project's own (§16). What Forge asks of it: `prisma validate`
+2|# (typescript/prisma/validate) and `prisma migrate diff --from-migrations prisma/migrations
+3|# --to-schema prisma/schema.prisma --exit-code` (typescript/prisma/migration-present, run when
+4|# prisma.config.ts sets `shadowDatabaseUrl`).
+5|#
+6|# - 7.0.0 renamed the `migrate diff` source/target flags and moved the shadow database to the
+7|#   config file (GitHub release 7.0.0, "Removal of `prisma migrate` flags": "`--[from/to]-schema-
+8|#   datamodel` ... replaced with just `--[from/to]-schema`"; "Schema and config file updates":
+9|#   "`datasource.shadowDatabaseUrl` is now configured in the config file"). Before 7.0.0 the
+10|#   check as Forge writes it is a usage error (6.19.3: `unknown or unexpected option:
+11|#   --to-schema`), and the shadow database is a flag or a schema field Forge's rule does not
+12|#   read: `migrations-check` cannot. (4.16.2-6.19.3 do run `--to-schema-datamodel` on SQLite,
+13|#   verified; a range could use it if the rule learnt the pre-7 shadow URL.)
+14|# - `--exit-code` exists from 3.11.0 (release 3.11.0: "a new `--exit-code` flag to the
+15|#   `migrate diff` command"): 0 no difference, 2 difference, 1 error (verified 4.16.2-7.10.1).
+16|#   NOTE for the rule: today it fails on any non-zero exit, so an error (1, e.g. P3006 a
+17|#   migration that does not apply to the shadow database) is reported as a missing migration.
+18|# - The oldest covered release is 4.0.0, the oldest major still in use; `validate` runs the
+19|#   same from 4.16.2 to 7.10.1 (verified), and the Prisma pack only enables from 7.0.0.
+20|# - Usage errors: exit 1 (as an invalid schema) and `! unknown or unexpected option: --x`
+21|#   (`validate`) or `Error:` then `unknown or unexpected option: --x` (`migrate diff`). An
+22|#   invalid schema prints `Error code: P1012` and `error: Type ...`, never that line.
+23|
+24|description: Prisma CLI
+25|source:
+26|  - project
+27|packages: {npm: "prisma"}
+28|versions:
+29|  verified: "7.10.1"
+30|  ranges:
+31|    - from: "4.0.0"
+32|      to: "7.0.0"
+33|      source: "github.com/prisma/prisma/releases/tag/7.0.0: Removal of `prisma migrate` flags (`--to-schema-datamodel` -> `--to-schema`); shadowDatabaseUrl moved to the config file"
+34|      ops:
+35|        "migrations-check":
+36|        "validate": [validate]
+37|    - from: "7.0.0"
+38|      # Prisma 8 (release candidates as npm's `latest`, 2026-12) removes `migrate dev/deploy` and
+39|      # `prisma/migrations/`: not covered until it is out
+40|      to: "8.0.0-0"
+41|      source: "github.com/prisma/prisma/releases/tag/7.0.0: `--[from/to]-schema`; `datasource.shadowDatabaseUrl` in prisma.config.ts"
+42|      ops:
+43|        "migrations-check": [migrate, diff, --from-migrations, prisma/migrations, --to-schema, prisma/schema.prisma, --exit-code]
+44|        "validate": [validate]
+45|operations:
+46|  "migrations-check": {rest: true}
+47|  "validate": {rest: true}
+48|usage: {exit: [1], pattern: "^(! )?unknown or unexpected option: "}
+49|errors: {stream: stderr}

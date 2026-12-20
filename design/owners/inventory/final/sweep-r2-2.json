@@ -1,0 +1,742 @@
+{
+ "modality": "co-change: git log --name-only over the last 400 commits; cross-module file pairs co-changing >=3 times (and count-2 pairs for the remaining crates), read and confirmed, starting from forge-tools",
+ "method": "r22w/cc.py over r22w/log.txt -> pairs_exist.tsv (342 pairs with existing files); every cross-crate cluster read",
+ "candidates": [
+  {
+   "concept": "a reader's run around a tool operation (writes, report file, keep, read context)",
+   "implementations": [
+    "crates/forge-check/src/exec/action/tool.rs:21",
+    "crates/forge-check/src/exec/action/tool.rs:223",
+    "crates/forge-check/src/exec/action.rs:204",
+    "crates/forge-check/src/exec/action/once.rs:92",
+    "crates/forge-tools/src/sdk.rs:73",
+    "crates/forge-tools/src/sdk.rs:169",
+    "crates/forge-tools/src/sdk.rs:199",
+    "crates/forge-tools/src/sdk.rs:206",
+    "crates/forge-app/src/audit.rs:196"
+   ],
+   "what": "[DUP/tool-run] Co-change forge-tools/sdk.rs <-> forge-check/exec/action/once.rs+tool.rs (4-5 commits). The run a reader asks around an operation (placeholders scratch/report, `writes` written per WrittenFrom, `{report}` path by ReportFile, data entry `<data>.<key>`, `keep` codes filter, ReadContext then read::read) is built twice: forge-check for rules, forge-tools/sdk.rs for pack code (write_files, data_entry, kept_codes copied line for line), and a third ReadContext in forge-app/audit.rs. DIFFERENCES: (1) a template naming `{dir}` or `{state_dir}` gets the unit dir / the rule's state dir in a rule run, but is left literal in a pack-code call (sdk.rs never inserts them; template::render keeps unknown placeholders), e.g. tsc `typecheck-incremental` (`--tsBuildInfoFile {state_dir}/tsc.tsbuildinfo`) called through the SDK would pass the literal text; (2) `{report}` is always defined in a rule run (work/report even for report: output) but absent for pack code; (3) WrittenFrom::Blocks is written by rules, refused for pack code; (4) `once` filtering only in rules. Nothing keeps the two placeholder sets aligned.",
+   "severity": "drift"
+  },
+  {
+   "concept": "core note kind and severity as the SDK's (and back)",
+   "implementations": [
+    "crates/forge-sdk/src/action.rs:34",
+    "crates/forge-sdk/src/action.rs:502",
+    "crates/forge-tools/src/sdk.rs:156",
+    "crates/forge-tools/src/sdk.rs:219"
+   ],
+   "what": "[DUP/sdk] forge-sdk mirrors core NoteKind/Severity and owns the SDK->core conversion (From impls, action.rs:34, 502); the core->SDK direction is a hand match in forge-tools/sdk.rs (sdk_note, and the Severity match at 156). One mapping, two crates; a new NoteKind must be added in both (co-change sdk/action.rs <-> tools/sdk.rs via check/exec).",
+   "severity": "drift"
+  },
+  {
+   "concept": "a type-service question's waits cut to the time left",
+   "implementations": [
+    "crates/forge-check/src/types.rs:36",
+    "crates/forge-services/src/types/running.rs:62",
+    "crates/forge-services/src/types/client.rs:185"
+   ],
+   "what": "[DUP/servers] Co-change forge-check/types.rs <-> forge-services/types/mod.rs (5 commits, J=0.56). `let mut waits = WAITS; waits.question = waits.question.min(left); waits.ping = waits.ping.min(left)` is copied in RunTypes::verdicts and Running::served, and client.types cuts question again. RunTypes wraps Running yet re-derives the client instead of asking Running.",
+   "severity": "drift"
+  },
+  {
+   "concept": "where the repository's type service lives (its socket place)",
+   "implementations": [
+    "crates/forge-services/src/serve.rs:83",
+    "crates/forge-services/src/types/running.rs:29",
+    "crates/forge-app/src/types.rs:17",
+    "crates/forge-app/src/servers.rs:117",
+    "crates/forge-app/src/pack/judge.rs:90",
+    "crates/forge-app/src/hook/runtime/types.rs:44",
+    "crates/forge-app/src/report/sources/machine.rs:192"
+   ],
+   "what": "[DUP/servers] `Place::of(&world.home, root, &ServerName::Types, &world.env.tmpdir())` is recomputed in six places; forge-services already owns it (ServeWorld::place, Running::new). Commit 6780bfd5 (one type service per repository) had to touch app/types.rs, hook/runtime/types.rs, pack/judge.rs, report machine.rs, servers.rs and check/types.rs together: one concept spread across them.",
+   "severity": "drift"
+  },
+  {
+   "concept": "starting the type service detached under its start lock",
+   "implementations": [
+    "crates/forge-services/src/start.rs:119",
+    "crates/forge-services/src/start.rs:163",
+    "crates/forge-app/src/hook/runtime/types.rs:91"
+   ],
+   "what": "[DR10/servers] Service lifecycle has one owner (Starter::ensure driving Supervisor::drive with the supervision record), but SessionStart's hook::runtime::types::start re-implements it: takes StartLock, spawn_detached `forge serve types`, polls register, never loads or saves the supervision record. DIFFERENCE: when the record says GaveUp or a recent failure is within its retry wait, `forge check` (ensure) refuses with that state, while every SessionStart spawns the server again and the failure/restart counting never sees these starts.",
+   "severity": "defect"
+  },
+  {
+   "concept": "a JSON value as a list (null none, one value itself)",
+   "implementations": [
+    "crates/forge-sdk/src/lsp.rs:356",
+    "crates/forge-ecosystems/src/lsp.rs:307"
+   ],
+   "what": "[DUP/ecosystems] Co-change forge-ecosystems/lsp.rs <-> forge-sdk/lsp.rs (5). `as_array` (ecosystems) and `list` (sdk) are the same function; ecosystems already depends on forge_sdk::lsp.",
+   "severity": "drift"
+  },
+  {
+   "concept": "an LSP diagnostic read as position, code and message",
+   "implementations": [
+    "crates/forge-ecosystems/src/lsp.rs:316",
+    "crates/forge-tools/src/served.rs:181"
+   ],
+   "what": "[DUP/servers] Co-change forge-tools/served.rs <-> forge-sdk/types.rs <-> forge-ecosystems/lsp.rs. An LSP diagnostic's line/column (+1), code (string or number) and message are read twice. DIFFERENCE: a multi-line message `a\\nb` reads `a b` in the type service's diagnostics (ecosystems::lsp::diagnostic, used by the hook's type errors) but `a` in a served operation's output (served.rs keeps the first line only); the same server diagnostic reads differently after an edit (hook) and in a rule run.",
+   "severity": "defect"
+  },
+  {
+   "concept": "the byte offset of an LSP position in a text",
+   "implementations": [
+    "crates/forge-ecosystems/src/lsp.rs:213",
+    "crates/forge-sdk/src/lsp.rs:254",
+    "crates/forge-services/src/types/service/docs.rs:83"
+   ],
+   "what": "[DUP/servers] Three implementations of (line, UTF-16 character) -> byte offset: ecosystems index_of, the `offset` closure inside forge-sdk lsp::edited, and services docs::offset (which adds the UTF-8 negotiation). They agree today (past last line: end; mid-surrogate: after the char); nothing keeps them so.",
+   "severity": "drift"
+  },
+  {
+   "concept": "a template string that is only one placeholder",
+   "implementations": [
+    "crates/forge-services/src/types/config.rs:230",
+    "crates/forge-tools/src/served.rs:250",
+    "crates/forge-tools/src/ops.rs:320",
+    "crates/forge-tools/src/launch.rs:115"
+   ],
+   "what": "[DUP/notes-text-output] forge-core::template owns placeholder parsing (parts/placeholders) but `{name}`-only detection is hand-written four times (strip_prefix('{')/strip_suffix('}')). services lone_placeholder and served.rs `lone` agree (no inner braces); ops.rs/launch.rs accept `{a}{b}` as the name `a}{b` (no inner-brace filter).",
+   "severity": "smell"
+  },
+  {
+   "concept": "a JSON template rendered with values",
+   "implementations": [
+    "crates/forge-services/src/types/config.rs:200",
+    "crates/forge-tools/src/served.rs:247"
+   ],
+   "what": "[DUP/notes-text-output] Two walkers fill placeholders in a JSON template (strings rendered, list item that is a lone placeholder expanded). DIFFERENCES: config.rs drops a key whose string names a missing value, served.rs keeps the placeholder text; served.rs turns a lone whole-number value into a JSON number, config.rs keeps a string. Same question (a JSON template filled), two contracts.",
+   "severity": "smell"
+  },
+  {
+   "concept": "the words a value-naming template word gives ({name:flag})",
+   "implementations": [
+    "crates/forge-tools/src/ops.rs:316",
+    "crates/forge-tools/src/launch.rs:114"
+   ],
+   "what": "[DUP/tool-run] Co-change ops.rs <-> served.rs/launch: `{environment.x:--flag}` / provided value words are decided in BoundOp::value_words (rule runs) and launch::flagged (the agent's own calls), each re-checking `name.starts_with(\"environment.\") || spec.provided.contains_key(name)` and building flag+item pairs. Agree today.",
+   "severity": "drift"
+  },
+  {
+   "concept": "a message written in its framing (Content-Length or line)",
+   "implementations": [
+    "crates/forge-services/src/rpc.rs:55",
+    "crates/forge-services/src/rpc.rs:63",
+    "crates/forge-services/src/child.rs:70"
+   ],
+   "what": "[DUP/servers] Co-change socket.rs <-> types/client.rs <-> connections.rs. rpc::write_frame/write_line and child::Input::send (Framing::Frame/Line) both write `Content-Length: n\\r\\n\\r\\n` frames and JSON lines.",
+   "severity": "drift"
+  },
+  {
+   "concept": "serving a connection of JSON-line requests",
+   "implementations": [
+    "crates/forge-services/src/socket.rs:168",
+    "crates/forge-services/src/types/service/connections.rs:144"
+   ],
+   "what": "[DEAD/servers] socket::serve_lines has no caller in the repository (only its definition matches); the type service's connections.rs re-implements the JSON-line serve loop (read_line, skip blank, answer, write_line). Also socket::opened and socket::call_while copy the same connect/timeout/write-line/read-line body.",
+   "severity": "smell"
+  },
+  {
+   "concept": "what a command does when run with its words",
+   "implementations": [
+    "crates/forge-guard/src/line/call.rs:87",
+    "crates/forge-packs/src/model/command.rs:523",
+    "crates/forge-app/src/hook/runtime/mod.rs:242"
+   ],
+   "what": "[INV2/guard-commands] Co-change forge-guard/line/call.rs <-> forge-packs/model/command.rs (3, J=0.75). The guard decides `does` through Call::at (options before the subcommand skipped, `alone`, no fallback to the command's own `does` when it has subcommands); the hook's only_reads (internals refusal, 09.42) asks Command::does_with, which matches the subcommand from the first word. DIFFERENCE: `git -C sub diff <path>` -> Call: subcommand diff, does read; does_with: no subcommand at word 0, model.does None -> not read, so the path is taken as changed (Touch::Changes) by the internals check while `git diff <path>` reads it.",
+   "severity": "defect"
+  },
+  {
+   "concept": "a repository-relative path joined under a directory / its directory",
+   "implementations": [
+    "crates/forge-core/src/relpath.rs:84",
+    "crates/forge-core/src/relpath.rs:69",
+    "crates/forge-model/src/files.rs:220",
+    "crates/forge-model/src/files.rs:231",
+    "crates/forge-tools/src/config/mod.rs:37",
+    "crates/forge-apply/src/setup/mod.rs:103",
+    "crates/forge-check/src/catalogue.rs:67"
+   ],
+   "what": "[DUP/paths-files] Co-change forge-core/glob.rs <-> forge-model/files.rs (3, J=0.5). forge-core::relpath owns join/dir_of; copies in model files.rs (join, dirname), tools config (join), apply setup (join), check catalogue (dir_of). DIFFERENCES: relpath::join(\"a\",\"./b\")=\"a/b\", model join=\"a/./b\"; apply setup join(\"a\",\"\")=\"a/\", others \"a\"; relpath::dir_of(\"a/b/\")=\"a\", catalogue dir_of and model dirname give \"a/b\".",
+   "severity": "drift"
+  },
+  {
+   "concept": "a glob list with `!` exclusions",
+   "implementations": [
+    "crates/forge-core/src/glob.rs:199",
+    "crates/forge-packs/src/load/globs.rs:10",
+    "crates/forge-model/src/roles.rs:194",
+    "crates/forge-model/src/roles.rs:96",
+    "crates/forge-check/src/exec/files/sets.rs:43",
+    "crates/forge-model/src/units.rs:278"
+   ],
+   "what": "[DUP/paths-files] Commit b56aa321 announced 'One polarity glob list (forge_core::glob::Globs)', yet forge-packs load/globs.rs globs_in is a line-for-line copy of Globs::new (split on '!', compile, from_entries), roles.rs re-splits '!' into RolePattern and re-implements include-and-no-exclude matching, sets.rs and units.rs split include/exclude lists again. Co-change core/glob.rs <-> model/roles.rs, model/files.rs, packs values.rs.",
+   "severity": "drift"
+  },
+  {
+   "concept": "whether a tool is configured for a unit, as the plan asks",
+   "implementations": [
+    "crates/forge-app/src/wiring.rs:363",
+    "crates/forge-app/src/hook/runtime/planning.rs:244"
+   ],
+   "what": "[DUP/tool-resolution-provision] Co-change hook/runtime/planning.rs <-> forge-model/ports.rs (3). Two ToolsConfigured types implement forge_model::ToolConfigs with the same answers (specs.get(tool).is_none_or(config::configured), is_some_and(project_configures)); the hook's adds recording of answers.",
+   "severity": "drift"
+  },
+  {
+   "concept": "the project's catalog, configs, facts and plan loaded",
+   "implementations": [
+    "crates/forge-app/src/project.rs:107",
+    "crates/forge-app/src/project.rs:152",
+    "crates/forge-app/src/project.rs:209",
+    "crates/forge-app/src/project.rs:227",
+    "crates/forge-app/src/hook/runtime/planning.rs:71",
+    "crates/forge-app/src/hook/runtime/planning.rs:85",
+    "crates/forge-app/src/hook/runtime/planning.rs:119",
+    "crates/forge-app/src/hook/runtime/planning.rs:131"
+   ],
+   "what": "[DUP/cli-composition] Co-change forge-app/project.rs <-> forge-model/ports.rs, lib.rs (4). The pipeline's front (Inputs::with_project|bundled_only .trusting_bundled -> Catalog::load; forge.yaml and personal file parsed or default; ls_files TrackedAndUntracked + WorkTree + MemoryFile -> ProjectFacts::gather; Plan::build with ToolsConfigured) is written twice: Loaded (commands) and hook Planning. DIFFERENCES only in error shape (hook keeps the first 3 pack issues).",
+   "severity": "drift"
+  },
+  {
+   "concept": "a pack-test case's project facts",
+   "implementations": [
+    "crates/forge-app/src/pack/policy.rs:131",
+    "crates/forge-app/src/pack/catalogue.rs:16"
+   ],
+   "what": "[DUP/test-harness] Co-change pack/policy.rs <-> forge-model/facts.rs (3). Both write the case files, build RepoFiles over them with WorkTree, and gather ProjectFacts with ProjectConfig::default().",
+   "severity": "smell"
+  },
+  {
+   "concept": "the format a data file's name implies",
+   "implementations": [
+    "packs/code/data/config-formats.yaml:3",
+    "crates/forge-check/src/exec/keys/tree.rs:102",
+    "crates/forge-packs/src/model/values.rs:315",
+    "crates/forge-packs/src/load/cond.rs:322",
+    "crates/forge-check/src/exec/files/sets.rs:254",
+    "crates/forge-sdk/src/action.rs:265"
+   ],
+   "what": "[DUP/documents-config] Co-change check/exec/keys.rs <-> packs/model/values.rs (3). Rule `keys` read a file's format from pack data (config-formats: *.json and *.json5 -> jsonc); key atoms use DataFormat::from_extension (json strict, json5 none); sets.rs maps json->jsonc by hand; the SDK ConfigPlace reads `.toml` else strict JSON. DIFFERENCES: a `key: {file: tsconfig.json, ...}` atom on a tsconfig.json with comments reads as unparseable while a keys target reads it; a key atom on a .json5 file is refused at load ('format not implied'); ConfigPlace::read on a YAML file with `table` returns None.",
+   "severity": "defect"
+  },
+  {
+   "concept": "which ignore file a file uses (setup and rule templates)",
+   "implementations": [
+    "crates/forge-apply/src/setup/propose.rs:111",
+    "crates/forge-check/src/exec/files/pair.rs:190",
+    "packs/docker/setups/dockerignore/setup.yaml:15",
+    "packs/docker/rules/dockerignore.yaml:8"
+   ],
+   "what": "[DUP/apply-writing] Co-change apply/setup/propose.rs <-> packs/load/items/setup.rs, wire/setup.rs. A setup's ignore-file template is filled with str::replace (`{path}`, and `{dir}` = the directory WITH a trailing slash), bypassing forge-core template::fill; a rule's `first` templates use `{file}` and `{dir}` WITHOUT the slash (fill + join). The docker pack states the same lookup twice in the two vocabularies (setup: \"{path}.dockerignore\", \"{dir}.dockerignore\"; rule: \"{file}.dockerignore\", \"{dir}/.dockerignore\").",
+   "severity": "drift"
+  },
+  {
+   "concept": "whether a unit publishes a Python library",
+   "implementations": [
+    "crates/forge-model/src/facts.rs:279",
+    "packs/python/ecosystem.yaml:100",
+    "crates/forge-extensions/src/python/condor.rs:334"
+   ],
+   "what": "[INV2/ecosystems] Co-change python/condor.rs <-> sdk/action.rs, check/exec/action.rs (4). The library decision is owned by ProjectFacts::library over the ecosystem's `libraries` condition (pack data); condor's library()/publishes() re-derives it from pyproject.toml (the request carries no library fact). DIFFERENCES: the ecosystem excludes a unit with `**/manage.py` anywhere, condor only manage.py at the unit's top; the ecosystem accepts `published: pypi` (CI that uploads) without classifiers, condor requires non-empty classifiers.",
+   "severity": "defect"
+  },
+  {
+   "concept": "why an item is inactive, as text",
+   "implementations": [
+    "crates/forge-app/src/pack/judge.rs:36",
+    "crates/forge-app/src/report/sources/rules.rs:238",
+    "crates/forge-app/src/report/sources/machine.rs:95"
+   ],
+   "what": "[DR2/report-status] Co-change pack/judge.rs <-> forge-model/plan.rs (4). Inactivity is rendered three times with different words; judge.rs renders Inactivity::Condition (the item's own `when`, plan.rs:52) as \"its pack's condition holds in no unit\" - wrong; the report says the failing branch via `because`. PackInactive: \"its pack p is not active\" vs \"pack p is not active\"; Replaced: \"items replacing it cover every unit\" vs \"replaced by X\".",
+   "severity": "defect"
+  },
+  {
+   "concept": "whether a file is one a server watches (serve.types.watch)",
+   "implementations": [
+    "crates/forge-services/src/types/service/mod.rs:411",
+    "crates/forge-tools/src/served.rs:51",
+    "crates/forge-check/src/run/base.rs:201"
+   ],
+   "what": "[DUP/servers] Co-change check/run/base.rs <-> tools/served.rs (4, J=0.5). The model says `watch` empty means any extension (tool_serve.rs:195, services config.rs:52), and the service honours it; served.rs and base.rs re-derive it as `watch.iter().any(...)`, so an empty watch matches nothing. DIFFERENCE for a tool file whose serve.types has no `watch`: the service re-sends every changed file, but a served operation drops every overlay/copy and refuses a stdin op (the command line runs instead), and base.rs `shown` treats added/deleted files as showable.",
+   "severity": "defect"
+  },
+  {
+   "concept": "a path a tool printed, as the repository's",
+   "implementations": [
+    "crates/forge-tools/src/read/mod.rs:240",
+    "crates/forge-check/src/exec/action.rs:179"
+   ],
+   "what": "[DUP/tool-run] 06.77/08.25 decided twice: readers map paths through ReadContext::repo_path (strips copies, scratch and root, each also canonicalised), plain diagnostics and pack-code candidates through forge-check action::repo_path (strip_prefix of exec.root/exec.repo only). DIFFERENCE: an absolute path printed in canonical form (/private/var/... for a repository at /var/...) or under a reader copy becomes repository-relative through a reader, stays absolute as a plain diagnostic.",
+   "severity": "drift"
+  },
+  {
+   "concept": "the slot a tool's type service is asked by",
+   "implementations": [
+    "crates/forge-packs/src/model/support.rs:474",
+    "crates/forge-app/src/hook/runtime/types.rs:131",
+    "crates/forge-check/src/run/jobs.rs:157"
+   ],
+   "what": "[DUP/servers] Co-change servers.rs <-> plan.rs <-> services config. The service keys its languages by Tool::server_slot (the language for a tool with type-service code, the tool id otherwise) and answers Types/Diagnostics by that slot (host.rs:225, mod.rs:193); the hook (service_language) and ast-grep `where` jobs re-derive `serve.types.language`. They agree for coded servers; for a code-less one the slot is the tool id while they ask by language.",
+   "severity": "drift"
+  },
+  {
+   "concept": "findings and their attribution keys dropped in step",
+   "implementations": [
+    "crates/forge-check/src/exec/action.rs:158",
+    "crates/forge-check/src/exec/action/tool.rs:152"
+   ],
+   "what": "[DUP/tool-run] Retaining findings and Keyed.keys by one boolean mask (with the iterator trick) is written twice in forge-check; a third place dropping findings would have to remember the keys.",
+   "severity": "smell"
+  }
+ ],
+ "findings": [
+  {
+   "code": "DUP",
+   "family": "tool-run",
+   "concept": "a reader's run around a tool operation (writes, report file, keep, read context)",
+   "at": "crates/forge-tools/src/sdk.rs:169",
+   "others": [
+    "crates/forge-check/src/exec/action/tool.rs:223",
+    "crates/forge-check/src/exec/action.rs:204",
+    "crates/forge-check/src/exec/action/once.rs:121",
+    "crates/forge-app/src/audit.rs:207"
+   ],
+   "what": "[DUP/tool-run] Co-change forge-tools/sdk.rs <-> forge-check/exec/action/once.rs+tool.rs (4-5 commits). The run a reader asks around an operation (placeholders scratch/report, `writes` written per WrittenFrom, `{report}` path by ReportFile, data entry `<data>.<key>`, `keep` codes filter, ReadContext then read::read) is built twice: forge-check for rules, forge-tools/sdk.rs for pack code (write_files, data_entry, kept_codes copied line for line), and a third ReadContext in forge-app/audit.rs. DIFFERENCES: (1) a template naming `{dir}` or `{state_dir}` gets the unit dir / the rule's state dir in a rule run, but is left literal in a pack-code call (sdk.rs never inserts them; template::render keeps unknown placeholders), e.g. tsc `typecheck-incremental` (`--tsBuildInfoFile {state_dir}/tsc.tsbuildinfo`) called through the SDK would pass the literal text; (2) `{report}` is always defined in a rule run (work/report even for report: output) but absent for pack code; (3) WrittenFrom::Blocks is written by rules, refused for pack code; (4) `once` filtering only in rules. Nothing keeps the two placeholder sets aligned.",
+   "evidence": "sdk.rs: let mut placeholders = BTreeMap::from([(\"scratch\".to_owned(), work.display().to_string())]); / tool.rs: (\"dir\".., unit), (\"report\".., report) and if bound.names(\"state_dir\") {...}",
+   "severity": "drift",
+   "input": "a pack-code ToolCall of an op whose template names {state_dir} or {dir} (tsc typecheck-incremental): literal '{state_dir}/tsc.tsbuildinfo' vs the rule's state dir",
+   "verdict": "confirmed",
+   "gap": "G-sweep"
+  },
+  {
+   "code": "DUP",
+   "family": "sdk",
+   "concept": "core note kind and severity as the SDK's (and back)",
+   "at": "crates/forge-tools/src/sdk.rs:219",
+   "others": [
+    "crates/forge-sdk/src/action.rs:502",
+    "crates/forge-sdk/src/action.rs:34",
+    "crates/forge-tools/src/sdk.rs:156"
+   ],
+   "what": "[DUP/sdk] forge-sdk mirrors core NoteKind/Severity and owns the SDK->core conversion (From impls, action.rs:34, 502); the core->SDK direction is a hand match in forge-tools/sdk.rs (sdk_note, and the Severity match at 156). One mapping, two crates; a new NoteKind must be added in both (co-change sdk/action.rs <-> tools/sdk.rs via check/exec).",
+   "evidence": "fn sdk_note(n: &Note) -> sdk::Note { let kind = match n.kind { NoteKind::MissingTool => sdk::NoteKind::MissingTool, ... } }",
+   "severity": "drift",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G-sweep"
+  },
+  {
+   "code": "DUP",
+   "family": "servers",
+   "concept": "a type-service question's waits cut to the time left",
+   "at": "crates/forge-check/src/types.rs:36",
+   "others": [
+    "crates/forge-services/src/types/running.rs:62",
+    "crates/forge-services/src/types/client.rs:185"
+   ],
+   "what": "[DUP/servers] Co-change forge-check/types.rs <-> forge-services/types/mod.rs (5 commits, J=0.56). `let mut waits = WAITS; waits.question = waits.question.min(left); waits.ping = waits.ping.min(left)` is copied in RunTypes::verdicts and Running::served, and client.types cuts question again. RunTypes wraps Running yet re-derives the client instead of asking Running.",
+   "evidence": "let mut waits = WAITS;\n waits.question = waits.question.min(left);\n waits.ping = waits.ping.min(left);",
+   "severity": "drift",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G-sweep"
+  },
+  {
+   "code": "DUP",
+   "family": "servers",
+   "concept": "where the repository's type service lives (its socket place)",
+   "at": "crates/forge-app/src/hook/runtime/types.rs:44",
+   "others": [
+    "crates/forge-services/src/serve.rs:83",
+    "crates/forge-services/src/types/running.rs:29",
+    "crates/forge-app/src/types.rs:17",
+    "crates/forge-app/src/servers.rs:117",
+    "crates/forge-app/src/pack/judge.rs:90",
+    "crates/forge-app/src/report/sources/machine.rs:192"
+   ],
+   "what": "[DUP/servers] `Place::of(&world.home, root, &ServerName::Types, &world.env.tmpdir())` is recomputed in six places; forge-services already owns it (ServeWorld::place, Running::new). Commit 6780bfd5 (one type service per repository) had to touch app/types.rs, hook/runtime/types.rs, pack/judge.rs, report machine.rs, servers.rs and check/types.rs together: one concept spread across them.",
+   "evidence": "let place = Place::of(&world.home, &project.root, &ServerName::Types, &world.env.tmpdir()).ok()?;",
+   "severity": "drift",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G-sweep"
+  },
+  {
+   "code": "DR10",
+   "family": "servers",
+   "concept": "starting the type service detached under its start lock",
+   "at": "crates/forge-app/src/hook/runtime/types.rs:91",
+   "others": [
+    "crates/forge-services/src/start.rs:119",
+    "crates/forge-services/src/start.rs:163"
+   ],
+   "what": "[DR10/servers] Service lifecycle has one owner (Starter::ensure driving Supervisor::drive with the supervision record), but SessionStart's hook::runtime::types::start re-implements it: takes StartLock, spawn_detached `forge serve types`, polls register, never loads or saves the supervision record. DIFFERENCE: when the record says GaveUp or a recent failure is within its retry wait, `forge check` (ensure) refuses with that state, while every SessionStart spawns the server again and the failure/restart counting never sees these starts.",
+   "evidence": "let lock = StartLock::take(&service.place.lock, until, &HOOK_WAITS).ok();\n if lock.is_some() && service.client.ping().is_err() { let inv = Invocation::new(live.planning.ctx.exe).args(ServerName::Types.serve_args())...; world.proc.spawn_detached(&inv)",
+   "severity": "defect",
+   "input": "type service supervision record in state GaveUp (06.118): forge check reports it gave up and does not start; SessionStart starts `forge serve types` again",
+   "verdict": "confirmed",
+   "gap": "G-sweep"
+  },
+  {
+   "code": "DUP",
+   "family": "ecosystems",
+   "concept": "a JSON value as a list (null none, one value itself)",
+   "at": "crates/forge-ecosystems/src/lsp.rs:307",
+   "others": [
+    "crates/forge-sdk/src/lsp.rs:356"
+   ],
+   "what": "[DUP/ecosystems] Co-change forge-ecosystems/lsp.rs <-> forge-sdk/lsp.rs (5). `as_array` (ecosystems) and `list` (sdk) are the same function; ecosystems already depends on forge_sdk::lsp.",
+   "evidence": "pub(crate) fn as_array(v: &Value) -> Vec<Value> { match v { Value::Array(a) => a.clone(), Value::Null => Vec::new(), other => vec![other.clone()] } }",
+   "severity": "drift",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G-sweep"
+  },
+  {
+   "code": "DUP",
+   "family": "servers",
+   "concept": "an LSP diagnostic read as position, code and message",
+   "at": "crates/forge-tools/src/served.rs:194",
+   "others": [
+    "crates/forge-ecosystems/src/lsp.rs:328"
+   ],
+   "what": "[DUP/servers] Co-change forge-tools/served.rs <-> forge-sdk/types.rs <-> forge-ecosystems/lsp.rs. An LSP diagnostic's line/column (+1), code (string or number) and message are read twice. DIFFERENCE: a multi-line message `a\\nb` reads `a b` in the type service's diagnostics (ecosystems::lsp::diagnostic, used by the hook's type errors) but `a` in a served operation's output (served.rs keeps the first line only); the same server diagnostic reads differently after an edit (hook) and in a rule run.",
+   "evidence": "served.rs: d[\"message\"].as_str().unwrap_or_default().lines().next() / lsp.rs: .split('\\n').collect::<Vec<_>>().join(\" \")",
+   "severity": "defect",
+   "input": "a server diagnostic whose message is 'x\\ny': hook type error says 'x y', the served rule finding says 'x'",
+   "verdict": "confirmed",
+   "gap": "G-sweep"
+  },
+  {
+   "code": "DUP",
+   "family": "servers",
+   "concept": "the byte offset of an LSP position in a text",
+   "at": "crates/forge-sdk/src/lsp.rs:254",
+   "others": [
+    "crates/forge-ecosystems/src/lsp.rs:213",
+    "crates/forge-services/src/types/service/docs.rs:83"
+   ],
+   "what": "[DUP/servers] Three implementations of (line, UTF-16 character) -> byte offset: ecosystems index_of, the `offset` closure inside forge-sdk lsp::edited, and services docs::offset (which adds the UTF-8 negotiation). They agree today (past last line: end; mid-surrogate: after the char); nothing keeps them so.",
+   "evidence": "let offset = |p: &Value| -> Option<usize> { let line = ...; for c in text[start..end].chars() { ... units = units.saturating_sub(c.len_utf16()); at += c.len_utf8(); } }",
+   "severity": "drift",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G-sweep"
+  },
+  {
+   "code": "DUP",
+   "family": "notes-text-output",
+   "concept": "a template string that is only one placeholder",
+   "at": "crates/forge-services/src/types/config.rs:230",
+   "others": [
+    "crates/forge-tools/src/served.rs:250",
+    "crates/forge-tools/src/ops.rs:320",
+    "crates/forge-tools/src/launch.rs:115"
+   ],
+   "what": "[DUP/notes-text-output] forge-core::template owns placeholder parsing (parts/placeholders) but `{name}`-only detection is hand-written four times (strip_prefix('{')/strip_suffix('}')). services lone_placeholder and served.rs `lone` agree (no inner braces); ops.rs/launch.rs accept `{a}{b}` as the name `a}{b` (no inner-brace filter).",
+   "evidence": "s.strip_prefix('{').and_then(|s| s.strip_suffix('}')).filter(|n| !n.contains(['{', '}']))",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G-sweep"
+  },
+  {
+   "code": "DUP",
+   "family": "notes-text-output",
+   "concept": "a JSON template rendered with values",
+   "at": "crates/forge-tools/src/served.rs:247",
+   "others": [
+    "crates/forge-services/src/types/config.rs:200"
+   ],
+   "what": "[DUP/notes-text-output] Two walkers fill placeholders in a JSON template (strings rendered, list item that is a lone placeholder expanded). DIFFERENCES: config.rs drops a key whose string names a missing value, served.rs keeps the placeholder text; served.rs turns a lone whole-number value into a JSON number, config.rs keeps a string. Same question (a JSON template filled), two contracts.",
+   "evidence": "served.rs: Some(v) => v.parse::<i64>().map_or(Value::String(v), Value::from) / config.rs: _ => { missing.set(true); None } ... (!missing.get()).then_some(...)",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G-sweep"
+  },
+  {
+   "code": "DUP",
+   "family": "tool-run",
+   "concept": "the words a value-naming template word gives ({name:flag})",
+   "at": "crates/forge-tools/src/launch.rs:114",
+   "others": [
+    "crates/forge-tools/src/ops.rs:316"
+   ],
+   "what": "[DUP/tool-run] Co-change ops.rs <-> served.rs/launch: `{environment.x:--flag}` / provided value words are decided in BoundOp::value_words (rule runs) and launch::flagged (the agent's own calls), each re-checking `name.starts_with(\"environment.\") || spec.provided.contains_key(name)` and building flag+item pairs. Agree today.",
+   "evidence": "if !name.starts_with(\"environment.\") && !spec.provided.contains_key(name) { return None; }",
+   "severity": "drift",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G-sweep"
+  },
+  {
+   "code": "DUP",
+   "family": "servers",
+   "concept": "a message written in its framing (Content-Length or line)",
+   "at": "crates/forge-services/src/child.rs:76",
+   "others": [
+    "crates/forge-services/src/rpc.rs:55",
+    "crates/forge-services/src/rpc.rs:63"
+   ],
+   "what": "[DUP/servers] Co-change socket.rs <-> types/client.rs <-> connections.rs. rpc::write_frame/write_line and child::Input::send (Framing::Frame/Line) both write `Content-Length: n\\r\\n\\r\\n` frames and JSON lines.",
+   "evidence": "Framing::Frame => write!(w, \"Content-Length: {}\\r\\n\\r\\n{body}\", body.len()),",
+   "severity": "drift",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G-sweep"
+  },
+  {
+   "code": "DEAD",
+   "family": "servers",
+   "concept": "serving a connection of JSON-line requests",
+   "at": "crates/forge-services/src/socket.rs:168",
+   "others": [
+    "crates/forge-services/src/types/service/connections.rs:144",
+    "crates/forge-services/src/socket.rs:111",
+    "crates/forge-services/src/socket.rs:140"
+   ],
+   "what": "[DEAD/servers] socket::serve_lines has no caller in the repository (only its definition matches); the type service's connections.rs re-implements the JSON-line serve loop (read_line, skip blank, answer, write_line). Also socket::opened and socket::call_while copy the same connect/timeout/write-line/read-line body.",
+   "evidence": "pub fn serve_lines<Q, A>(stream: UnixStream, mut answer: impl FnMut(Q) -> A, unreadable: impl Fn(String) -> A)",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G-sweep"
+  },
+  {
+   "code": "INV2",
+   "family": "guard-commands",
+   "concept": "what a command does when run with its words",
+   "at": "crates/forge-app/src/hook/runtime/mod.rs:250",
+   "others": [
+    "crates/forge-guard/src/line/call.rs:87",
+    "crates/forge-packs/src/model/command.rs:523"
+   ],
+   "what": "[INV2/guard-commands] Co-change forge-guard/line/call.rs <-> forge-packs/model/command.rs (3, J=0.75). The guard decides `does` through Call::at (options before the subcommand skipped, `alone`, no fallback to the command's own `does` when it has subcommands); the hook's only_reads (internals refusal, 09.42) asks Command::does_with, which matches the subcommand from the first word. DIFFERENCE: `git -C sub diff <path>` -> Call: subcommand diff, does read; does_with: no subcommand at word 0, model.does None -> not read, so the path is taken as changed (Touch::Changes) by the internals check while `git diff <path>` reads it.",
+   "evidence": "models.get(command.name_at(at)).and_then(|m| m.does_with(&args)) == Some(forge_guard::Does::Read)",
+   "severity": "defect",
+   "input": "Bash `git -C . diff .forge/<file>`: classified as a change (Touch::Changes); `git diff .forge/<file>`: a read",
+   "verdict": "confirmed",
+   "gap": "G-sweep"
+  },
+  {
+   "code": "DUP",
+   "family": "paths-files",
+   "concept": "a repository-relative path joined under a directory / its directory",
+   "at": "crates/forge-model/src/files.rs:220",
+   "others": [
+    "crates/forge-core/src/relpath.rs:84",
+    "crates/forge-core/src/relpath.rs:69",
+    "crates/forge-tools/src/config/mod.rs:37",
+    "crates/forge-apply/src/setup/mod.rs:103",
+    "crates/forge-check/src/catalogue.rs:67",
+    "crates/forge-model/src/files.rs:231"
+   ],
+   "what": "[DUP/paths-files] Co-change forge-core/glob.rs <-> forge-model/files.rs (3, J=0.5). forge-core::relpath owns join/dir_of; copies in model files.rs (join, dirname), tools config (join), apply setup (join), check catalogue (dir_of). DIFFERENCES: relpath::join(\"a\",\"./b\")=\"a/b\", model join=\"a/./b\"; apply setup join(\"a\",\"\")=\"a/\", others \"a\"; relpath::dir_of(\"a/b/\")=\"a\", catalogue dir_of and model dirname give \"a/b\".",
+   "evidence": "forge-apply setup: fn join(dir: &str, rel: &str) -> String { if dir.is_empty() { rel.to_owned() } else { format!(\"{dir}/{rel}\") } }",
+   "severity": "drift",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G-sweep"
+  },
+  {
+   "code": "DUP",
+   "family": "paths-files",
+   "concept": "a glob list with `!` exclusions",
+   "at": "crates/forge-packs/src/load/globs.rs:10",
+   "others": [
+    "crates/forge-core/src/glob.rs:199",
+    "crates/forge-model/src/roles.rs:194",
+    "crates/forge-check/src/exec/files/sets.rs:43",
+    "crates/forge-model/src/units.rs:278"
+   ],
+   "what": "[DUP/paths-files] Commit b56aa321 announced 'One polarity glob list (forge_core::glob::Globs)', yet forge-packs load/globs.rs globs_in is a line-for-line copy of Globs::new (split on '!', compile, from_entries), roles.rs re-splits '!' into RolePattern and re-implements include-and-no-exclude matching, sets.rs and units.rs split include/exclude lists again. Co-change core/glob.rs <-> model/roles.rs, model/files.rs, packs values.rs.",
+   "evidence": "fn split(p: &str) -> (Polarity, &str) { match p.strip_prefix('!') { Some(rest) => (Polarity::Exclude, rest), None => (Polarity::Include, p) } }",
+   "severity": "drift",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G-sweep"
+  },
+  {
+   "code": "DUP",
+   "family": "tool-resolution-provision",
+   "concept": "whether a tool is configured for a unit, as the plan asks",
+   "at": "crates/forge-app/src/hook/runtime/planning.rs:251",
+   "others": [
+    "crates/forge-app/src/wiring.rs:376"
+   ],
+   "what": "[DUP/tool-resolution-provision] Co-change hook/runtime/planning.rs <-> forge-model/ports.rs (3). Two ToolsConfigured types implement forge_model::ToolConfigs with the same answers (specs.get(tool).is_none_or(config::configured), is_some_and(project_configures)); the hook's adds recording of answers.",
+   "evidence": "let configured = self.specs.get(tool).is_none_or(|s| forge_tools::config::configured(s, self.root, unit_dir));",
+   "severity": "drift",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G-sweep"
+  },
+  {
+   "code": "DUP",
+   "family": "cli-composition",
+   "concept": "the project's catalog, configs, facts and plan loaded",
+   "at": "crates/forge-app/src/hook/runtime/planning.rs:71",
+   "others": [
+    "crates/forge-app/src/project.rs:107",
+    "crates/forge-app/src/project.rs:152",
+    "crates/forge-app/src/project.rs:209"
+   ],
+   "what": "[DUP/cli-composition] Co-change forge-app/project.rs <-> forge-model/ports.rs, lib.rs (4). The pipeline's front (Inputs::with_project|bundled_only .trusting_bundled -> Catalog::load; forge.yaml and personal file parsed or default; ls_files TrackedAndUntracked + WorkTree + MemoryFile -> ProjectFacts::gather; Plan::build with ToolsConfigured) is written twice: Loaded (commands) and hook Planning. DIFFERENCES only in error shape (hook keeps the first 3 pack issues).",
+   "evidence": "let files = RepoFiles::new(paths.clone(), Box::new(WorkTree::new(root))); ... files.with_memory(Box::new(MemoryFile::new(self.world.home.memory_file(&p.repo))))",
+   "severity": "drift",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G-sweep"
+  },
+  {
+   "code": "DUP",
+   "family": "test-harness",
+   "concept": "a pack-test case's project facts",
+   "at": "crates/forge-app/src/pack/catalogue.rs:25",
+   "others": [
+    "crates/forge-app/src/pack/policy.rs:135"
+   ],
+   "what": "[DUP/test-harness] Co-change pack/policy.rs <-> forge-model/facts.rs (3). Both write the case files, build RepoFiles over them with WorkTree, and gather ProjectFacts with ProjectConfig::default().",
+   "evidence": "let repo = RepoFiles::new(paths, Box::new(WorkTree::new(dir)));\n let facts = ProjectFacts::gather(self.catalog, &ProjectConfig::default(), self.code, repo)",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G-sweep"
+  },
+  {
+   "code": "DUP",
+   "family": "documents-config",
+   "concept": "the format a data file's name implies",
+   "at": "crates/forge-packs/src/load/cond.rs:322",
+   "others": [
+    "crates/forge-check/src/exec/keys/tree.rs:102",
+    "crates/forge-packs/src/model/values.rs:315",
+    "crates/forge-check/src/exec/files/sets.rs:255",
+    "crates/forge-sdk/src/action.rs:265",
+    "packs/code/data/config-formats.yaml:3"
+   ],
+   "what": "[DUP/documents-config] Co-change check/exec/keys.rs <-> packs/model/values.rs (3). Rule `keys` read a file's format from pack data (config-formats: *.json and *.json5 -> jsonc); key atoms use DataFormat::from_extension (json strict, json5 none); sets.rs maps json->jsonc by hand; the SDK ConfigPlace reads `.toml` else strict JSON. DIFFERENCES: a `key: {file: tsconfig.json, ...}` atom on a tsconfig.json with comments reads as unparseable while a keys target reads it; a key atom on a .json5 file is refused at load ('format not implied'); ConfigPlace::read on a YAML file with `table` returns None.",
+   "evidence": "let Some(format) = k.format.or_else(|| DataFormat::from_extension(&file)) else { ... }",
+   "severity": "defect",
+   "input": "condition `key: {file: tsconfig.json, at: compilerOptions.strict}` on a tsconfig.json holding `// comment`: the atom cannot read it; the rule keys target reads it as jsonc",
+   "verdict": "confirmed",
+   "gap": "G-sweep"
+  },
+  {
+   "code": "DUP",
+   "family": "apply-writing",
+   "concept": "which ignore file a file uses (setup and rule templates)",
+   "at": "crates/forge-apply/src/setup/propose.rs:117",
+   "others": [
+    "crates/forge-check/src/exec/files/pair.rs:190",
+    "packs/docker/setups/dockerignore/setup.yaml:15",
+    "packs/docker/rules/dockerignore.yaml:8"
+   ],
+   "what": "[DUP/apply-writing] Co-change apply/setup/propose.rs <-> packs/load/items/setup.rs, wire/setup.rs. A setup's ignore-file template is filled with str::replace (`{path}`, and `{dir}` = the directory WITH a trailing slash), bypassing forge-core template::fill; a rule's `first` templates use `{file}` and `{dir}` WITHOUT the slash (fill + join). The docker pack states the same lookup twice in the two vocabularies (setup: \"{path}.dockerignore\", \"{dir}.dockerignore\"; rule: \"{file}.dockerignore\", \"{dir}/.dockerignore\").",
+   "evidence": "let dir = path.rsplit_once('/').map_or(String::new(), |(d, _)| format!(\"{d}/\"));\n first(e.file.iter().map(|t| t.replace(\"{path}\", path).replace(\"{dir}\", &dir)).collect())",
+   "severity": "drift",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G-sweep"
+  },
+  {
+   "code": "INV2",
+   "family": "ecosystems",
+   "concept": "whether a unit publishes a Python library",
+   "at": "crates/forge-extensions/src/python/condor.rs:341",
+   "others": [
+    "crates/forge-model/src/facts.rs:279",
+    "packs/python/ecosystem.yaml:100"
+   ],
+   "what": "[INV2/ecosystems] Co-change python/condor.rs <-> sdk/action.rs, check/exec/action.rs (4). The library decision is owned by ProjectFacts::library over the ecosystem's `libraries` condition (pack data); condor's library()/publishes() re-derives it from pyproject.toml (the request carries no library fact). DIFFERENCES: the ecosystem excludes a unit with `**/manage.py` anywhere, condor only manage.py at the unit's top; the ecosystem accepts `published: pypi` (CI that uploads) without classifiers, condor requires non-empty classifiers.",
+   "evidence": "let public = !classifiers.is_empty() && !classifiers.iter().any(|c| c.starts_with(\"Private ::\"));\n built && !scripts && public",
+   "severity": "defect",
+   "input": "pyproject with name + build-system, no classifiers, and a CI workflow publishing to PyPI: `library: pypi` holds for conditions, condor treats the unit as an application and reports its unused public functions as dead code",
+   "verdict": "confirmed",
+   "gap": "G-sweep"
+  },
+  {
+   "code": "DR2",
+   "family": "report-status",
+   "concept": "why an item is inactive, as text",
+   "at": "crates/forge-app/src/pack/judge.rs:43",
+   "others": [
+    "crates/forge-app/src/report/sources/rules.rs:240",
+    "crates/forge-app/src/report/sources/machine.rs:97",
+    "crates/forge-model/src/plan.rs:52"
+   ],
+   "what": "[DR2/report-status] Co-change pack/judge.rs <-> forge-model/plan.rs (4). Inactivity is rendered three times with different words; judge.rs renders Inactivity::Condition (the item's own `when`, plan.rs:52) as \"its pack's condition holds in no unit\" - wrong; the report says the failing branch via `because`. PackInactive: \"its pack p is not active\" vs \"pack p is not active\"; Replaced: \"items replacing it cover every unit\" vs \"replaced by X\".",
+   "evidence": "Placement::Inactive(Inactivity::Condition(_)) => Some(\"its pack's condition holds in no unit\".to_owned()),",
+   "severity": "defect",
+   "input": "a rule with its own `when:` false in a pack-test case: `forge pack test` blames the pack's condition",
+   "verdict": "confirmed",
+   "gap": "G-sweep"
+  },
+  {
+   "code": "DUP",
+   "family": "servers",
+   "concept": "whether a file is one a server watches (serve.types.watch)",
+   "at": "crates/forge-tools/src/served.rs:51",
+   "others": [
+    "crates/forge-check/src/run/base.rs:201",
+    "crates/forge-services/src/types/service/mod.rs:411"
+   ],
+   "what": "[DUP/servers] Co-change check/run/base.rs <-> tools/served.rs (4, J=0.5). The model says `watch` empty means any extension (tool_serve.rs:195, services config.rs:52), and the service honours it; served.rs and base.rs re-derive it as `watch.iter().any(...)`, so an empty watch matches nothing. DIFFERENCE for a tool file whose serve.types has no `watch`: the service re-sends every changed file, but a served operation drops every overlay/copy and refuses a stdin op (the command line runs instead), and base.rs `shown` treats added/deleted files as showable.",
+   "evidence": "let watched = |p: &str| Path::new(p).extension().and_then(|e| e.to_str()).is_some_and(|e| types.watch.iter().any(|w| w == e));",
+   "severity": "defect",
+   "input": "a tool with serve.types and a served op but no `watch`: service watches all files; served.rs shows the server none of the reader's copies",
+   "verdict": "confirmed",
+   "gap": "G-sweep"
+  },
+  {
+   "code": "DUP",
+   "family": "tool-run",
+   "concept": "a path a tool printed, as the repository's",
+   "at": "crates/forge-check/src/exec/action.rs:179",
+   "others": [
+    "crates/forge-tools/src/read/mod.rs:240"
+   ],
+   "what": "[DUP/tool-run] 06.77/08.25 decided twice: readers map paths through ReadContext::repo_path (strips copies, scratch and root, each also canonicalised), plain diagnostics and pack-code candidates through forge-check action::repo_path (strip_prefix of exec.root/exec.repo only). DIFFERENCE: an absolute path printed in canonical form (/private/var/... for a repository at /var/...) or under a reader copy becomes repository-relative through a reader, stays absolute as a plain diagnostic.",
+   "evidence": "for root in [exec.root, exec.repo] { if let Ok(rel) = p.strip_prefix(root) { return rel.to_string_lossy().into_owned(); } } return path.to_owned();",
+   "severity": "drift",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G-sweep"
+  },
+  {
+   "code": "DUP",
+   "family": "servers",
+   "concept": "the slot a tool's type service is asked by",
+   "at": "crates/forge-app/src/hook/runtime/types.rs:131",
+   "others": [
+    "crates/forge-packs/src/model/support.rs:474",
+    "crates/forge-check/src/run/jobs.rs:157"
+   ],
+   "what": "[DUP/servers] Co-change servers.rs <-> plan.rs <-> services config. The service keys its languages by Tool::server_slot (the language for a tool with type-service code, the tool id otherwise) and answers Types/Diagnostics by that slot (host.rs:225, mod.rs:193); the hook (service_language) and ast-grep `where` jobs re-derive `serve.types.language`. They agree for coded servers; for a code-less one the slot is the tool id while they ask by language.",
+   "evidence": "Some(catalog.tool(tool)?.serve.as_ref()?.types.as_ref()?.language.clone())",
+   "severity": "drift",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G-sweep"
+  },
+  {
+   "code": "DUP",
+   "family": "tool-run",
+   "concept": "findings and their attribution keys dropped in step",
+   "at": "crates/forge-check/src/exec/action/tool.rs:152",
+   "others": [
+    "crates/forge-check/src/exec/action.rs:158"
+   ],
+   "what": "[DUP/tool-run] Retaining findings and Keyed.keys by one boolean mask (with the iterator trick) is written twice in forge-check; a third place dropping findings would have to remember the keys.",
+   "evidence": "let mut it = keep.iter(); r.findings.retain(|_| *it.next().unwrap_or(&false)); if let Some(k) = r.keyed.as_mut() { let mut it = keep.iter(); k.keys.retain(...) }",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G-sweep"
+  }
+ ]
+}

@@ -1,0 +1,1367 @@
+[
+{
+"code": "PACKDRIFT",
+"family": "pack-data",
+"concept": "yarn command-line grammar",
+"at": "packs/typescript/yarn/commands/yarn.yaml:52",
+"others": [
+"packs/typescript/yarn/commands/yarn.yaml:15",
+"packs/typescript/pnpm/commands/pnpm.yaml:51",
+"packs/typescript/pnpm/commands/pnpm.yaml:14"
+],
+"what": "yarn.yaml is a copy of pnpm.yaml. Its value-taking options list pnpm/npm flags (-F, --filter, -C, --dir, --prefix, --omit, --min-release-age, --install-strategy, --allow-scripts), and its 'other' subcommands list pnpm-only ones (store, deploy, patch-commit, approve-builds, self-update, server, fetch, import, env, setup, recursive). pnpm.yaml in turn lists yarn-only ones (constraints, plugin, explain, search, stage, unplug). Each file repeats the same value list 4 times.",
+"evidence": "- sub: [rm, uninstall, \u2026, store, \u2026, deploy, \u2026, approve-builds, self-update, \u2026, constraints, plugin, explain, search, stage, unplug, recursive]",
+"severity": "drift",
+"input": "`yarn -C x add lodash`: -C is taken as a value option, so the parser reads `x` as its value and goes on, where yarn itself rejects the flag. Neither file is a grammar of its own manager.",
+"_src": "k23.findings.jsonl"
+},
+{
+"code": "PACKDUP",
+"family": "pack-data",
+"concept": "LSP language ids of TS/JS files",
+"at": "packs/typescript/tools/tsc.yaml:121",
+"others": [
+"packs/typescript/tools/typescript-native.yaml:32",
+"packs/typescript/tools/typescript-language-server.yaml:39"
+],
+"what": "The same extension\u2192languageId map ({ts: typescript, tsx: typescriptreact, \u2026, \"*\": javascript}) is written in three tool files. It is a fact of the language, not of each server.",
+"evidence": "languages: {ts: typescript, \u2026, \"*\": javascript} \u00d73",
+"severity": "smell",
+"input": "Adding .mts to one map only: that server is sent .mts files as javascript.",
+"_src": "k23.findings.jsonl"
+},
+{
+"code": "PACKDUP",
+"family": "pack-data",
+"concept": "task argument is an ORM instance (celery)",
+"at": "packs/python/celery/rules/no-model-args.yaml:4",
+"others": [
+"packs/python/celery/rules/no-sqlalchemy-model-args.yaml:4"
+],
+"what": "The 30-line ast-grep rule (lines 4-35) is identical in both files; only where.A's type and the when differ. A fix to the argument matcher reaches one rule only",
+"evidence": "diff: lines 5-38 equal except A: {type: {package: django, name: Model}} vs {package: sqlalchemy, name: DeclarativeBase}",
+"severity": "drift",
+"input": "",
+"_src": "k24.findings.jsonl"
+},
+{
+"code": "PACKDRIFT",
+"family": "pack-data",
+"concept": "packages of tests that connect to this machine",
+"at": "packs/python/pytest/setups/setup/setup.yaml:67",
+"others": [
+"packs/python/postgres/pack.yaml:5",
+"packs/python/rabbitmq/pack.yaml:5",
+"packs/python/redis/pack.yaml:3"
+],
+"what": "The pytest setup's `local` list of client packages (which make pytest-socket allow loopback) is a hand copy of the service packs' dependency lists, and differs from them.",
+"evidence": "setup local: [psycopg, psycopg2, psycopg2-binary, psycopg-binary, asyncpg, aiopg, ...pika, aio-pika...]; postgres pack when adds pg8000; rabbitmq pack adds aiormq; postgres lacks psycopg-binary.",
+"severity": "defect",
+"input": "project with pytest + pg8000 talking to a local PostgreSQL in tests -> pytest setup writes --disable-socket without --allow-hosts=127.0.0.1,localhost,::1 and the suite fails to connect.",
+"_src": "k25.findings.jsonl"
+},
+{
+"code": "PACKDRIFT",
+"family": "pack-data",
+"concept": "route handler decorators",
+"at": "packs/python/rules/path-traversal.yaml:36",
+"others": [
+"packs/python/rules/ssrf-user-url.yaml:43",
+"packs/python/rules/boolean-trap.yaml:37",
+"packs/python/redis/rules/client-per-request.yaml:19"
+],
+"what": "Four rules each write their own regex of web-framework route decorators with different method sets: path-traversal lacks websocket/head/options, ssrf has websocket but not head/options, client-per-request has head/options/websocket.",
+"evidence": "path-traversal: '\\.(get|post|put|patch|delete|route|api_route)\\('; ssrf-user-url: '...|api_route|websocket)\\('; client-per-request: '\\.(get|post|put|patch|delete|head|options|route|api_route|websocket)$'.",
+"severity": "defect",
+"input": "FastAPI `@app.websocket(\"/ws/{name}\")\\nasync def ws(name: str): open(os.path.join(BASE, name))` -> no python/path-traversal finding, while ssrf treats the same decorator as a route.",
+"_src": "k25.findings.jsonl"
+},
+{
+"code": "DEAD",
+"family": "pack-data",
+"concept": "ruff json lint operation",
+"at": "packs/python/tools/ruff.yaml:102",
+"others": [
+"packs/python/tools/ruff.yaml:39",
+"packs/python/tools/ruff.yaml:54",
+"packs/python/tools/ruff.yaml:68"
+],
+"what": "Operation lint-json is declared in every range and in operations, but no rule, audit, reader, served op or extension names it (the audit uses lint-json-stdin).",
+"evidence": "grep 'lint-json' outside lint-json-stdin: only ruff.yaml's own declarations.",
+"severity": "smell",
+"input": "",
+"_src": "k25.findings.jsonl"
+},
+{
+"code": "DEAD",
+"family": "pack-data",
+"concept": "rule test cases for non-Python scopes",
+"at": "packs/python/uvicorn/rules/forwarded-allow-all.yaml:8",
+"others": [
+"packs/python/uvicorn/rules/no-legacy-ws-impl.yaml:7",
+"packs/python/uvicorn/rules/uvicorn-worker.yaml:7",
+"packs/python/rules/no-dev-server-in-image.yaml:13",
+"packs/python/torch/rules/no-unsafe-load-env.yaml:7",
+"packs/python/pytest/rules/no-plugin-opt-out.yaml:8"
+],
+"what": "Cases put Procfile, Compose, gunicorn, .py, Makefile, tox and Dockerfile texts in a file named Dockerfile, example.py or .github/workflows/example.yml, so most scope entries (@procfile, @compose, @env-files, @gunicorn-config, **/Makefile, **/tox.ini, Dockerfile for torch) are never exercised.",
+"evidence": "uvicorn cases all `Dockerfile:` incl. 'web: uvicorn ...' and 'forwarded_allow_ips = \"*\"'; torch case example.py: 'ENV TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1'.",
+"severity": "smell",
+"input": "",
+"_src": "k25.findings.jsonl"
+},
+{
+"code": "DOC",
+"family": "pack-data",
+"concept": "comment placement in tool files",
+"at": "packs/python/tools/ruff.yaml:309",
+"others": [
+"packs/python/tools/ty.yaml:124",
+"packs/python/pytest/data/test-blocks.yaml:5"
+],
+"what": "ruff.yaml's '# How its output names files (\u00a716.5)' sits inside provision just before `path:`; ty.yaml's comment on unresolved imports sits before serve.lsp; test-blocks.yaml repeats its 3-line header inside the python key.",
+"evidence": "ruff.yaml 309-310; ty.yaml 124-127; test-blocks.yaml 1-3 and 5-7.",
+"severity": "smell",
+"input": "",
+"_src": "k25.findings.jsonl"
+},
+{
+"code": "DOC",
+"family": "test-harness",
+"concept": "bounded wait for a condition",
+"at": "crates/forge-tests/src/process.rs:63",
+"others": [
+"crates/forge-tests/src/lsp.rs:86",
+"crates/forge-tests/src/serve.rs:77",
+"crates/forge-tests/src/terminal.rs:156"
+],
+"what": "\"The one wait of the harness\" while Lsp::request, ask_socket and Terminal::press wait with their own timeouts and sleeps.",
+"evidence": "/// Checks `f` every 20 ms for at most `wait`; whether it ever held. The one wait of the harness.",
+"severity": "smell",
+"input": "",
+"_src": "h17.findings.jsonl"
+},
+{
+"code": "LIT",
+"family": "test-harness",
+"concept": "harness timeouts",
+"at": "crates/forge-tests/src/serve.rs:68",
+"others": [
+"crates/forge-tests/src/lsp.rs:103",
+"crates/forge-tests/src/selector.rs:186",
+"crates/forge-tests/src/terminal.rs:156",
+"crates/forge-tests/src/process.rs:100",
+"crates/forge-tests/src/serve.rs:77"
+],
+"what": "Bare durations: 10 s stop, 120 s initialize, 3000 ms selector timeout, 40 ms key pause, 2 s drain; ask_socket reuses START_SECS (a start wait) as a per-answer read timeout.",
+"evidence": "if self.running.exited_within(Duration::from_secs(10))",
+"severity": "smell",
+"input": "",
+"_src": "h17.findings.jsonl"
+},
+{
+"code": "ERR",
+"family": "test-harness",
+"concept": "loopback server of the files below a directory",
+"at": "crates/forge-tests/src/http.rs:101",
+"others": [
+"crates/forge-tests/src/http.rs:208"
+],
+"what": "files() joins the request path without the \"..\" check upstream() has.",
+"evidence": "fs::read(root.join(r.path.trim_start_matches('/')))",
+"severity": "smell",
+"input": "",
+"_src": "h17.findings.jsonl"
+},
+{
+"code": "PACKDRIFT",
+"family": "pack-data",
+"concept": "Server Action detection",
+"at": "packs/typescript/nextjs/rules/rate-limit-sensitive-actions.yaml:28",
+"others": [
+"packs/typescript/nextjs/rules/server-action-auth.yaml:16",
+"packs/typescript/nextjs/rules/mutation-revalidates.yaml:30",
+"packs/typescript/nextjs/rules/server-action-validate-input.yaml:24",
+"packs/typescript/nextjs/rules/server-action-return-dto.yaml:46"
+],
+"what": "Five copies of the use-server-file / exported-async-function / action utils, and they differ: rate-limit-sensitive-actions lacks the `{kind: arrow_function, regex: ^async, inside: export_statement}` branch; server-action-return-dto's inline-action branch drops the function-kind restriction.",
+"evidence": "rate-limit:28-32 two branches vs server-action-auth:17-21 three branches; return-dto:49 `- has: {field: body, kind: statement_block, ...}` without `any: [kind: function_declaration, ...]`",
+"severity": "smell",
+"input": "no wrong result today (rate-limit also requires a named function, return-dto restricts kinds at line 35), but a fix made to one copy of `action` does not reach the other four",
+"_src": "k22.findings.jsonl"
+},
+{
+"code": "PACKDRIFT",
+"family": "pack-data",
+"concept": "auth-call heuristics",
+"at": "packs/typescript/nextjs/rules/route-handler-auth.yaml:22",
+"others": [
+"packs/typescript/nextjs/rules/server-action-auth.yaml:29"
+],
+"what": "The auth-call util is copied with different names: server-action-auth accepts login/logout, route-handler-auth accepts Signature|Webhook|Hmac|Secret|ApiKey|Key suffixes and webhook verbs. A helper accepted as an auth check in one is a missing check in the other.",
+"evidence": "route-handler-auth:25 (protect|currentUser|...|can|cannot)$ vs server-action-auth:32 (...|login|logout|can|cannot)$; :27 suffix list differs",
+"severity": "drift",
+"input": "a route handler calling `requireApiKey()` passes; a Server Action calling the same helper is reported",
+"_src": "k22.findings.jsonl"
+},
+{
+"code": "PACKDRIFT",
+"family": "pack-data",
+"concept": "schema-parse heuristics",
+"at": "packs/typescript/nextjs/rules/route-handler-validate.yaml:23",
+"others": [
+"packs/typescript/nextjs/rules/server-action-validate-input.yaml:36"
+],
+"what": "schema-parse util copied; server-action-validate-input accepts .isValid(), route-handler-validate does not.",
+"evidence": "server-action-validate-input:39 (...|validateSync|isValid|assert|...) vs route-handler-validate:26 (...|validateSync|assert|...)",
+"severity": "drift",
+"input": "yup `schema.isValid(await request.json())` in a route handler is reported, in a Server Action it is not",
+"_src": "k22.findings.jsonl"
+},
+{
+"code": "PACKDUP",
+"family": "pack-data",
+"concept": "Server Action utils",
+"at": "packs/typescript/nextjs/rules/server-action-auth.yaml:14",
+"others": [
+"packs/typescript/nextjs/rules/mutation-revalidates.yaml:28",
+"packs/typescript/nextjs/rules/rate-limit-sensitive-actions.yaml:26",
+"packs/typescript/nextjs/rules/server-action-return-dto.yaml:38",
+"packs/typescript/nextjs/rules/server-action-validate-input.yaml:22"
+],
+"what": "use-server-file / exported-async-function / action utils copied into 5 rules (no shared util mechanism across rules).",
+"evidence": "utils: use-server-file: inside: {kind: program, ...'use server'...} exported-async-function: ... action: ...",
+"severity": "smell",
+"input": "n/a (see the PACKDRIFT finding on the copies' differences)",
+"_src": "k22.findings.jsonl"
+},
+{
+"code": "PACKDUP",
+"family": "pack-data",
+"concept": "norm and capability text",
+"at": "packs/typescript/langchain/pack.yaml:5",
+"others": [
+"packs/typescript/langchain/pack.yaml:9",
+"packs/typescript/apollo/pack.yaml:5",
+"packs/typescript/apollo/pack.yaml:16",
+"packs/typescript/apollo/pack.yaml:70",
+"packs/typescript/mcp/capabilities/sdk-v2-codemod.yaml:15",
+"packs/typescript/expo/capabilities/expo-sdk-bump.yaml:18",
+"packs/typescript/nextjs/capabilities/cache-components-adoption.yaml:17",
+"packs/typescript/data/test-blocks.yaml:6"
+],
+"what": "Identical prose blocks: langchain's two norms differ only in when; apollo legacy package list x3; the 'After the codemod or tool finishes, search the repository again' paragraph x3; mcp capability repeats its migration guide; test-blocks comment lines 1-4 repeated at 6-9.",
+"evidence": "langchain/pack.yaml:5-12; expo-sdk-bump:18 == sdk-v2-codemod:15 == cache-components-adoption:17",
+"severity": "smell",
+"input": "n/a",
+"_src": "k22.findings.jsonl"
+},
+{
+"code": "DOC",
+"family": "tests",
+"concept": "spec items left untested",
+"at": "crates/forge-tests/tests/forge/s06_tools.rs:21",
+"others": [
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:37",
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:217",
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:233",
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:261",
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:467",
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:579",
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:606",
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:629"
+],
+"what": "Chapter 06's module doc lists 06.123, 06.126, 06.133 and 06.137 as needing LSP/MCP clients and untested, yet servers.rs tests each of them.",
+"evidence": "//   driven over time: 06.114, 06.115, 06.116, 06.118, 06.120, 06.121, 06.123, 06.125, 06.126, ... 06.133, ... 06.137",
+"severity": "drift",
+"input": "",
+"_src": "t20.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "test-harness",
+"concept": "type service sockets of a repository",
+"at": "crates/forge-tests/tests/forge/s06_tools/servers.rs:138",
+"others": [
+"crates/forge-tests/src/state.rs:83",
+"crates/forge-core/src/world/home.rs:212",
+"crates/forge-services/src/socket.rs:22"
+],
+"what": "type_sockets re-implements Project::types_socket as a list, with a looser TMPDIR filter: any forge-*.sock, against the harness regex ^forge-[0-9a-f]{16}\\.sock$. s06_124_b re-types the regex a third time.",
+"evidence": "chain(in_tmp.filter(|f| ... .is_some_and(|n| n.starts_with(\"forge-\"))))  vs  Regex::new(r\"^forge-[0-9a-f]{16}\\.sock$\")",
+"severity": "drift",
+"input": "a file forge-old.sock in the test's TMPDIR is counted by type_sockets and ignored by Project::types_socket",
+"_src": "t20.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "test-harness",
+"concept": "editable setuptools project served by an import hook",
+"at": "crates/forge-tests/tests/forge/s06_tools/provisioning.rs:418",
+"others": [
+"crates/forge-tests/tests/forge/s06_tools/resolution.rs:441",
+"crates/forge-tests/src/uv.rs:88"
+],
+"what": "editable_project and s06_151_c build the same project: the same six_project extra, code/__init__.py, app.py and uv sync.",
+"evidence": "package-dir = {\\\"mylib\\\" = \\\"code\\\"}",
+"severity": "smell",
+"input": "",
+"_src": "t20.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "test-harness",
+"concept": "log file of a repository's server",
+"at": "crates/forge-tests/tests/forge/s06_tools/servers.rs:94",
+"others": [
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:662",
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:942",
+"crates/forge-core/src/world/home.rs:274"
+],
+"what": "Three tests find the type service log three ways: any *.log under repo_state, files starting 'types' under state_root/repo_id, and repo_state/types.log.",
+"evidence": "fs::read_to_string(p.repo_state().join(\"types.log\"))",
+"severity": "smell",
+"input": "",
+"_src": "t20.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "test-harness",
+"concept": "LSP client with an open document asked diagnostics",
+"at": "crates/forge-tests/tests/forge/s06_tools/servers.rs:586",
+"others": [
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:612"
+],
+"what": "s06_133_a and s06_137 share the same initialize, didOpen and diagnostic steps and the same code extraction. s06_133_a also re-parses ping servers, which running_servers does.",
+"evidence": "lsp.notify(\"textDocument/didOpen\", json!({\"textDocument\": {\"uri\": uri, \"languageId\": \"python\", ...",
+"severity": "smell",
+"input": "",
+"_src": "t20.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "test-harness",
+"concept": "python project type-checked with ty",
+"at": "crates/forge-tests/tests/forge/s06_tools/servers.rs:300",
+"others": [
+"crates/forge-tests/tests/forge/s06_tools/provisioning.rs:22",
+"crates/forge-tests/tests/forge/s08_runs/steps.rs:679",
+"crates/forge-tests/src/uv.rs:88"
+],
+"what": "served_project, ty_project, s08_45 inline and uv::six_project each build the same shape: pack t with ty_rule plus a minimal pyproject. The minimal pyproject literal itself is typed 31 times across tests and src.",
+"evidence": "p.pack(&Pack::new(\"t\").rule(\"types\", forge_tests::fixtures::ty_rule())); p.file(\"pyproject.toml\", \"[project]\\nname = \\\"app\\\"\\nversion = \\\"0\\\"\\n\");",
+"severity": "smell",
+"input": "",
+"_src": "t20.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "test-harness",
+"concept": "bundled-only sections of a tool file",
+"at": "crates/forge-tests/tests/forge/s06_tools/support.rs:28",
+"others": [
+"crates/forge-packs/src/load/support/tool.rs:277"
+],
+"what": "bundled_without_provision hard-codes which tool sections only bundled packs may hold (provision, serve, operations.*.served). If the loader refuses another key in project packs, every test that uses it fails at load.",
+"evidence": "fields.remove(\"provision\"); fields.remove(\"serve\"); ... op.remove(\"served\");",
+"severity": "drift",
+"input": "",
+"_src": "t20.findings.jsonl"
+},
+{
+"code": "NAME",
+"family": "test-harness",
+"concept": "helpers of one name for two concepts",
+"at": "crates/forge-tests/tests/forge/s06_tools/invocation.rs:125",
+"others": [
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:389",
+"crates/forge-tests/tests/forge/s06_tools/provisioning.rs:352",
+"crates/forge-tests/tests/forge/s06_tools/resolution.rs:362"
+],
+"what": "ruff_project means 'pack u replaces ruff, pack t turns codes on' in invocation.rs and 'applied ruff-lint project' in servers.rs. launched means 'env file puts tool on PATH' in provisioning.rs and 'project with a manager launch' in resolution.rs.",
+"evidence": "fn ruff_project(ruff: Value, codes: &[&str]) / fn ruff_project(rules: &[(&str, Value)])",
+"severity": "smell",
+"input": "",
+"_src": "t20.findings.jsonl"
+},
+{
+"code": "LIT",
+"family": "tests",
+"concept": "socket path limit",
+"at": "crates/forge-tests/tests/forge/s06_tools/servers.rs:123",
+"others": [
+"crates/forge-services/src/socket.rs:22"
+],
+"what": "s06_124_a re-types the 103-byte socket path limit that forge-services names SUN_PATH_MAX.",
+"evidence": "assert!(sock.display().to_string().len() <= 103, ...)",
+"severity": "smell",
+"input": "",
+"_src": "t20.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "state-cache",
+"concept": "state paths of a repository",
+"at": "crates/forge-tools/src/provision.rs:408",
+"others": [
+"crates/forge-app/src/exec.rs:44",
+"crates/forge-app/src/activate.rs:109",
+"crates/forge-core/src/world/home.rs:229"
+],
+"what": "ARCHITECTURE gives forge-core the cache and state paths (Home has memory_file, notes_dir, capability_log, server_log and others), yet failures.json, launch.json and activation.json are joined onto repo_state_dir in forge-tools and forge-app. Found while checking s06_94_a's oracle.",
+"evidence": "self.home.repo_state_dir(self.repo).join(\"tools\").join(\"failures.json\")",
+"severity": "drift",
+"input": "",
+"_src": "t20.findings.jsonl"
+},
+{
+"file": "ARCHITECTURE.md",
+"line": 44,
+"code": "ARCHWRONG",
+"severity": "drift",
+"concept": "world access (clock, sockets, processes)",
+"family": "docs-ci",
+"summary": "forge-core is said to be 'the only crate that touches the environment, processes, HTTP or the clock'. std::time::Instant::now is read in forge-app (pack/test.rs, hook/runtime/*.rs, hook/snapshot.rs), forge-check (run.rs:226, exec/mod.rs, run/steps.rs) and forge-services (child.rs, start.rs, socket.rs); Unix sockets opened in forge-services/src/socket.rs and forge-ecosystems/src/docker/socket.rs:87 (pack code); forge-cli uses rustix termios/time directly.",
+"evidence": "grep Instant::now / UnixStream outside forge-core",
+"_src": "d28.findings.jsonl"
+},
+{
+"file": "ARCHITECTURE.md",
+"line": 42,
+"code": "ARCHGAP",
+"severity": "smell",
+"concept": "servers of a project prepared from the plan",
+"family": "docs-ci",
+"summary": "forge-app: concept with no row in the Owns table nor in invariant 2: servers of a project prepared from the plan (servers.rs).",
+"evidence": "crates/forge-app/src module list",
+"_src": "d28.findings.jsonl"
+},
+{
+"file": "ARCHITECTURE.md",
+"line": 42,
+"code": "ARCHGAP",
+"severity": "smell",
+"concept": "served operations",
+"family": "docs-ci",
+"summary": "forge-tools: concept with no row in the Owns table nor in invariant 2: served operations (served.rs, 06.155).",
+"evidence": "crates/forge-tools/src module list",
+"_src": "d28.findings.jsonl"
+},
+{
+"file": "ARCHITECTURE.md",
+"line": 42,
+"code": "ARCHGAP",
+"severity": "smell",
+"concept": "MCP pass-through proxy",
+"family": "docs-ci",
+"summary": "forge-services: concept with no row in the Owns table nor in invariant 2: MCP pass-through proxy (mcp/proxy.rs, 06.140).",
+"evidence": "crates/forge-services/src module list",
+"_src": "d28.findings.jsonl"
+},
+{
+"file": "ARCHITECTURE.md",
+"line": 42,
+"code": "ARCHGAP",
+"severity": "smell",
+"concept": "server host per repo / instance identity, sockets, lock",
+"family": "docs-ci",
+"summary": "forge-services: concept with no row in the Owns table nor in invariant 2: server host per repo / instance identity, sockets, lock (socket.rs, lock.rs, server.rs).",
+"evidence": "crates/forge-services/src module list",
+"_src": "d28.findings.jsonl"
+},
+{
+"file": "ARCHITECTURE.md",
+"line": 42,
+"code": "ARCHGAP",
+"severity": "smell",
+"concept": "LSP relay for external clients",
+"family": "docs-ci",
+"summary": "forge-services: concept with no row in the Owns table nor in invariant 2: LSP relay for external clients (types/service/relay.rs) - Owns says 'LSP hub'.",
+"evidence": "crates/forge-services/src module list",
+"_src": "d28.findings.jsonl"
+},
+{
+"file": "ARCHITECTURE.md",
+"line": 42,
+"code": "ARCHGAP",
+"severity": "smell",
+"concept": "type-server skeleton for pack type-service code",
+"family": "docs-ci",
+"summary": "forge-ecosystems: concept with no row in the Owns table nor in invariant 2: type-server skeleton for pack type-service code (type_server.rs).",
+"evidence": "crates/forge-ecosystems/src module list",
+"_src": "d28.findings.jsonl"
+},
+{
+"code": "PACKDUP",
+"family": "pack-data",
+"concept": "Serena's languages",
+"at": "packs/code/roles/serena-code.yaml:1",
+"others": [
+"packs/code/tools/serena.yaml:4"
+],
+"what": "serena-code holds 11 entries that repeat the same capture regex and differ only by language. Its extension list restates serena's mcp.languages, as the tool file's comment admits. It also depends on a template header string ('# Written by the project's tooling').",
+"evidence": "serena.yaml comment: 'the role serena-code lists the same files'",
+"severity": "drift",
+"input": "Adding a language to serena.yaml mcp.languages without editing serena-code: use-serena does not steer grep on that language's files to Serena.",
+"_src": "k26.findings.jsonl"
+},
+{
+"code": "PACKDRIFT",
+"family": "pack-data",
+"concept": "workflow and action files",
+"at": "packs/github-actions/rules/node24-actions.yaml:2",
+"others": [
+"packs/github-actions/rules/zizmor.yaml:2",
+"packs/github-actions/rules/actionlint.yaml:2",
+"packs/github-actions/rules/ci-ratchet.yaml:2",
+"packs/github-actions/rules/no-removed-jobs.yaml:2",
+"packs/github-actions/pack.yaml:2",
+"packs/terraform/rules/no-cancel-in-progress-apply.yaml:2",
+"packs/supply-chain/rules/audit-ignore-ratchet.yaml:2"
+],
+"what": "No role names the workflow and action files. Each rule lists its own set: zizmor adds root action.yml, ai-action/node24/no-retired add .github/actions/**, and ci-ratchet/actionlint/no-removed-jobs keep workflows only. Some use .github/workflows/** and some *.yml/*.yaml.",
+"evidence": "different scope lists per rule",
+"severity": "drift",
+"input": "A root action.yml with `uses: actions/checkout@v4`: zizmor scans it, node24-actions does not.",
+"_src": "k26.findings.jsonl"
+},
+{
+"code": "PACKDUP",
+"family": "pack-data",
+"concept": "GitLab CI files",
+"at": "packs/gitlab-ci/rules/rules-not-only-except.yaml:2",
+"others": [
+"packs/gitlab-ci/rules/global-keywords-in-default.yaml:2",
+"packs/gitlab-ci/rules/pages-publish-keyword.yaml:2",
+"packs/gitlab-ci/rules/no-debug-trace.yaml:2",
+"packs/gitlab-ci/rules/pinned-includes.yaml:2",
+"packs/gitlab-ci/rules/pinned-images.yaml:2",
+"packs/gitlab-ci/rules/ci-ratchet.yaml:2",
+"packs/gitlab-ci/rules/kubernetes-dashboard-keywords.yaml:2"
+],
+"what": "8 rules repeat the GitLab CI scope with no role. The reserved top-level keys that tell a job from a keyword differ: pages-publish-keyword includes `spec`, rules-not-only-except does not.",
+"evidence": "pages-publish-keyword reserved list has spec; rules-not-only-except's has not",
+"severity": "drift",
+"input": "A .gitlab-ci.yml with a `spec:` header block holding only/except-like keys is read as a job by rules-not-only-except.",
+"_src": "k26.findings.jsonl"
+},
+{
+"code": "PACKDUP",
+"family": "pack-data",
+"concept": "tflint ruleset tools",
+"at": "packs/terraform/data/tflint.yaml:12",
+"others": [
+"packs/terraform/pack.yaml:55",
+"packs/terraform/tools/tflint-ruleset-aws.yaml:1",
+"packs/terraform/tools/tflint-ruleset-google.yaml:1",
+"packs/terraform/tools/tflint-ruleset-azurerm.yaml:1"
+],
+"what": "The ruleset names appear in data rulesets, in pack code.tools and in 3 tool files that differ only by provider. The release URL template (github.com/terraform-linters/{name}) is in data plugin.dir/block and in each tool file.",
+"evidence": "rulesets: {aws: tflint-ruleset-aws, \u2026} and code.tools: [tflint, tflint-ruleset-aws, \u2026]",
+"severity": "drift",
+"input": "Adding tflint-ruleset-opa to data rulesets without adding it to code.tools: the extension is not given the tool.",
+"_src": "k26.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "cli-composition",
+"concept": "Forge's repository URL",
+"at": "crates/forge-core/src/world/env.rs:15",
+"others": [
+"crates/forge-app/src/self_update.rs:14",
+"crates/forge-app/src/host/hooks.rs:119",
+"crates/forge-tests/tests/forge/s12_distribution/launcher.rs:250",
+"crates/forge-tests/tests/forge/s12_distribution/install.rs:118"
+],
+"what": "github.com/mde-pach/claude-forge is spelled in three product constants (download base, cargo line, install line); a move of the repository needs three edits nothing keeps together.",
+"evidence": "DEFAULT_DOWNLOAD_URL = \"https://github.com/mde-pach/claude-forge/releases/download\"; CARGO_INSTALL = \"cargo install --git https://github.com/mde-pach/claude-forge forge-cli\"",
+"severity": "drift",
+"input": "",
+"_src": "t21.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "test-harness",
+"concept": "a local release served over loopback",
+"at": "crates/forge-tests/tests/forge/s12_distribution/install.rs:38",
+"others": [
+"crates/forge-tests/tests/forge/s12_distribution/launcher.rs:74",
+"crates/forge-tests/tests/forge/s12_distribution/update.rs:25"
+],
+"what": "Three helpers in one chapter wrap HttpServer::files(release_dir(..)).",
+"evidence": "HttpServer::files(release_dir(p, &[(version, &require_forge_bin())], good))",
+"severity": "smell",
+"input": "",
+"_src": "t21.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "test-harness",
+"concept": "a pinned project whose cached release is gone, with a release server",
+"at": "crates/forge-tests/tests/forge/s12_distribution/launcher.rs:81",
+"others": [
+"crates/forge-tests/tests/forge/s12_distribution/launcher.rs:102",
+"crates/forge-tests/tests/forge/s12_distribution/launcher.rs:161",
+"crates/forge-tests/tests/forge/s12_distribution/launcher.rs:174",
+"crates/forge-tests/tests/forge/s12_distribution/launcher.rs:185",
+"crates/forge-tests/tests/forge/s12_distribution/launcher.rs:202",
+"crates/forge-tests/tests/forge/s12_distribution/launcher.rs:247",
+"crates/forge-tests/tests/forge/s12_distribution/roots.rs:123"
+],
+"what": "remove_file(cached_release(..)).expect(\"unstub\") then release_server(..) opens 8 tests.",
+"evidence": "fs::remove_file(cached_release(&p, \"0.0.1\")).expect(\"unstub\"); let server = release_server(&p, \"0.0.1\", true);",
+"severity": "smell",
+"input": "",
+"_src": "t21.findings.jsonl"
+},
+{
+"code": "ERR",
+"family": "ecosystems",
+"concept": "version an installed package manifest gives",
+"at": "crates/forge-packs/src/model/environment.rs:26",
+"others": [
+"crates/forge-app/src/wiring.rs:122",
+"crates/forge-app/src/servers.rs:372"
+],
+"what": "A manifest that does not parse reads as 'no version' with no note; its two callers then read the text differently (wiring: strict Version::parse, servers: Version::coerce).",
+"evidence": "let doc = self.format.parse(text).ok()?;",
+"severity": "drift",
+"input": "installed METADATA `Version: 2.1`: servers.rs gets 2.1.0, wiring.rs manifest_version gets None for the same file",
+"_src": "p13.findings.jsonl"
+},
+{
+"code": "ERR",
+"family": "guard-commands",
+"concept": "policies' answer on a call",
+"at": "crates/forge-app/src/hook/decide/pre.rs:155",
+"others": [
+"crates/forge-app/src/hook/runtime/planning.rs:235"
+],
+"what": "A server refusal or a policy whose id does not parse is dropped silently.",
+"evidence": "&& let Ok(id) = ToolId::parse(&s.tool)",
+"severity": "smell",
+"input": "",
+"_src": "p01.findings.jsonl"
+},
+{
+"code": "DR4",
+"family": "packs-loading-model",
+"concept": "meaning carried by booleans and nested options in wire",
+"at": "crates/forge-packs/src/wire/ecosystem.rs:74",
+"others": [
+"crates/forge-packs/src/wire/ecosystem.rs:75",
+"crates/forge-packs/src/wire/rule.rs:95",
+"crates/forge-packs/src/wire/tool.rs:36",
+"crates/forge-packs/src/wire/tool.rs:149",
+"crates/forge-packs/src/wire/tool.rs:174"
+],
+"what": "Markers are Option<True> elsewhere but DepSource.strict/replaces and Grep.ignore_case are Option<bool>; usage is Option<Option<Usage>> (absent/null/value); Range.ops uses null for 'cannot'; Codes flattens codes beside reserved keys list/renames (a code named `list` cannot be declared).",
+"evidence": "`pub(crate) strict: Option<bool>`; `pub(crate) usage: Option<Option<Usage>>`; `#[serde(flatten)] pub(crate) since: IndexMap<String, CodeSince>`",
+"severity": "smell",
+"input": "",
+"_src": "p14.findings.jsonl"
+},
+{
+"code": "ERR",
+"family": "sdk",
+"concept": "verdict of each type-question match",
+"at": "crates/forge-sdk/src/types.rs:227",
+"others": [],
+"what": "A question the server left unanswered counts as holding, so the match stands silently.",
+"evidence": "`found.get(&(n, v.clone())).is_none_or(|f| holds(f, q, sep))`",
+"severity": "smell",
+"input": "",
+"_src": "p14.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "paths-files",
+"concept": "text of a file",
+"at": "crates/forge-sdk/src/lsp.rs:132",
+"others": [
+"crates/forge-sdk/src/lsp.rs:238",
+"crates/forge-sdk/src/files.rs:55",
+"crates/forge-ecosystems/src/lsp.rs:254"
+],
+"what": "Within lsp.rs a file is read lossily for sync and strictly for formatting; FileView reads strictly; forge-ecosystems reads lossily.",
+"evidence": "sync: `String::from_utf8_lossy(&bytes)`; formatted: `std::fs::read_to_string(f)`",
+"severity": "smell",
+"input": "a file with one invalid UTF-8 byte: diagnostics asks show it (lossy), a formatting ask fails with an io error",
+"_src": "p14.findings.jsonl"
+},
+{
+"code": "DEAD",
+"family": "paths-files",
+"concept": "link to a socket",
+"at": "crates/forge-services/src/socket.rs:31",
+"others": [
+"crates/forge-check/src/base_tree.rs:92"
+],
+"what": "socket::link has no caller anywhere.",
+"evidence": "pub fn link(at: &Path, to: &Path) -> std::io::Result<()> {",
+"severity": "smell",
+"input": "",
+"_src": "p15.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "state-cache",
+"concept": "taking a server's start lock",
+"at": "crates/forge-services/src/lock.rs:20",
+"others": [
+"crates/forge-core/src/release.rs:41"
+],
+"what": "The lock file's opening (dir made, create, no truncate, write) is release::lock_file verbatim.",
+"evidence": "File::options().create(true).truncate(false).write(true).open(path)",
+"severity": "drift",
+"input": "",
+"_src": "p15.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "paths-files",
+"concept": "address of a server socket",
+"at": "crates/forge-services/src/socket.rs:26",
+"others": [
+"crates/forge-core/src/world/home.rs:34"
+],
+"what": "First 16 hex digits of sha256 of a path's bytes, computed exactly as RepoId::of_physical_path.",
+"evidence": "let digest = Sha256::digest(path.as_os_str().as_encoded_bytes()); ... hex(&digest[..8])",
+"severity": "drift",
+"input": "",
+"_src": "p15.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "notes-text-output",
+"concept": "template with named values filled",
+"at": "crates/forge-services/src/launch.rs:102",
+"others": [
+"crates/forge-core/src/template.rs:83",
+"crates/forge-app/src/servers.rs:405"
+],
+"what": "launch::fill is template::fill over owned pairs; the app's mcp_entry fills the same kind of start words with str::replace (no template parsing).",
+"evidence": "forge_core::template::render(template, |n| values.iter().find(|(k, _)| k == n)...)",
+"severity": "drift",
+"input": "",
+"_src": "p15.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "notes-text-output",
+"concept": "text of a server not ready in time",
+"at": "crates/forge-services/src/start.rs:189",
+"others": [
+"crates/forge-services/src/error.rs:46"
+],
+"what": "'not ready within N s; see LOG' is written twice.",
+"evidence": "\"not ready within {} s; see {}\"",
+"severity": "smell",
+"input": "",
+"_src": "p15.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "paths-files",
+"concept": "place of a server on disk",
+"at": "crates/forge-services/src/server.rs:90",
+"others": [
+"crates/forge-core/src/world/home.rs:274",
+"crates/forge-core/src/world/home.rs:212"
+],
+"what": "Home owns the state layout (log, socket) but the .starting lock and .supervision.json record paths of spec 12 are decided here.",
+"evidence": "lock: state.join(format!(\"{stem}.starting\")), record: state.join(format!(\"{stem}.supervision.json\")),",
+"severity": "drift",
+"input": "",
+"_src": "p15.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "how tools and packages are found for a server",
+"at": "crates/forge-services/src/launch.rs:15",
+"others": [
+"crates/forge-tools/src/serve.rs:38"
+],
+"what": "Resolution mirrors LaunchContext field for field and is rebuilt into it on every choose.",
+"evidence": "let mut cx = LaunchContext { table: &mut *self.table, resolver: self.resolver, ...",
+"severity": "smell",
+"input": "",
+"_src": "p15.findings.jsonl"
+},
+{
+"code": "ERR",
+"family": "state-cache",
+"concept": "a server's supervision record",
+"at": "crates/forge-services/src/start.rs:59",
+"others": [
+"crates/forge-services/src/start.rs:77"
+],
+"what": "An unreadable record reads as a never-started server and a failed write of 'ended' is dropped.",
+"evidence": ".and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| Supervisor::new(label))",
+"severity": "smell",
+"input": "",
+"_src": "p15.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "other",
+"concept": "shell quoting of a word",
+"at": "crates/forge-app/src/activate.rs:171",
+"others": [
+"crates/forge-app/src/exec.rs:93",
+"crates/forge-app/src/servers.rs:441",
+"crates/forge-core/src/shell.rs:4"
+],
+"what": "Three local shell quoters beside forge_core::shell::quote. activate/exec always single-quote; servers::shell_word's safe set lacks '%'.",
+"evidence": "fn quoted(path: &Path) -> String { format!(\"'{}'\", ...replace('\\'', r\"'\\''\")) }; let quoted = |s: &str| format!(\"'{}'\", s.replace(...)); fn shell_word(w: &str)",
+"severity": "drift",
+"input": "word '50%': core -> 50%, shell_word -> '50%' (both valid shell; answers differ)",
+"_src": "p00.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "version of an installed package from its manifest",
+"at": "crates/forge-app/src/wiring.rs:122",
+"others": [
+"crates/forge-app/src/servers.rs:372"
+],
+"what": "Two readers of the installed manifest's version: wiring parses strictly, servers coerces.",
+"evidence": "return Version::parse(&v).ok();  vs  .and_then(|v| Version::coerce(&v))",
+"severity": "defect",
+"input": "tool installed as a Python dist with 'Version: 0.6.0.post1' (or npm '2.0'): manifest_version -> None (06.15 version unknown), servers::installed -> 0.6.0",
+"_src": "p00.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "paths-files",
+"concept": "directories up to the root",
+"at": "crates/forge-app/src/servers.rs:335",
+"others": [
+"crates/forge-core/src/relpath.rs:74",
+"crates/forge-app/src/environments.rs:272",
+"crates/forge-app/src/environments.rs:79",
+"crates/forge-app/src/environments.rs:166"
+],
+"what": "ProjectServers::up is relpath::ancestors; environments walks paths and unit parents twice by hand.",
+"evidence": "std::iter::successors(Some(dir), |d| d.rsplit_once('/').map(|(head, _)| head))",
+"severity": "smell",
+"input": "",
+"_src": "p00.findings.jsonl"
+},
+{
+"code": "SPECCONFLICT",
+"family": "spec",
+"concept": "server kinds",
+"at": "spec/06-tools.md (Definitions: 'There are two server kinds: types ... mcp')",
+"others": [
+"spec/01-principles.md (glossary: Server 'of a server kind `types`, `lsp` or `mcp`')"
+],
+"what": "Chapter 06 defines two server kinds (types, mcp; LSP clients are relayed through the type service); the glossary defines three, including `lsp`.",
+"evidence": "quoted definitions",
+"severity": "drift",
+"input": "",
+"_src": "s27.findings.jsonl"
+},
+{
+"code": "SPECDUP",
+"family": "spec",
+"concept": "pointer to MCP apply and hooks",
+"at": "spec/06-tools.md (06.142)",
+"others": [
+"spec/10-apply.md",
+"spec/09-session.md"
+],
+"what": "06.142 states no observable behaviour; it points to chapters 09 and 10. README requires each behaviour to become one test.",
+"evidence": "'What apply writes for an MCP server ... and how hooks treat its tools ... are in 10 and 09.'",
+"severity": "smell",
+"input": "",
+"_src": "s27.findings.jsonl"
+},
+{
+"code": "SPECCODE",
+"family": "spec",
+"concept": "state root paths owned by one place",
+"at": "spec/12-distribution.md (Formats, State root)",
+"others": [
+"crates/forge-check/src/run.rs:205",
+"crates/forge-check/src/scratch.rs:16",
+"crates/forge-app/src/activate.rs:109",
+"crates/forge-services/src/server.rs:90",
+"crates/forge-tools/src/provision.rs:408",
+"ARCHITECTURE.md (forge-core owns 'the cache and state paths')"
+],
+"what": "The state-root layout of 12 Formats is owned by forge-core's Home per ARCHITECTURE, but `<repo-id>/rules/`, `<repo-id>/runs/`, `<repo-id>/activation.json`, `<server>.starting`, `<server>.supervision.json` and `tools/failures.json` are joined in forge-check, forge-app, forge-services and forge-tools.",
+"evidence": "rules_state: self.repo_state.join(\"rules\"); repo_state.join(\"runs\").join(id); state.join(format!(\"{stem}.starting\")); repo_state_dir(self.repo).join(\"tools\").join(\"failures.json\")",
+"severity": "drift",
+"input": "",
+"_src": "s27.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "other",
+"concept": "identifier character",
+"at": "crates/forge-ecosystems/src/lsp.rs:264",
+"others": [
+"crates/forge-ecosystems/src/python/types.rs:441",
+"crates/forge-ecosystems/src/python/types.rs:451",
+"crates/forge-extensions/src/support/text.rs:6"
+],
+"what": "ASCII identifiers in lsp.rs (used for Python too: DOLLAR=false), Unicode in python last_name; the two disagree for non-ASCII Python names",
+"evidence": "b.is_ascii_alphanumeric() || b == b'_'  vs  c.next().is_some_and(|f| f.is_alphabetic() || f == '_')",
+"severity": "defect",
+"input": "Python `class Caf\u00e9: ...`; ty's definition location points at it; word_at (next_word, ASCII) names it `Caf`, so a spec `name: Caf\u00e9` never holds; last_name accepts `caf\u00e9.x` but declared() (last_word, ASCII) finds no name in `caf\u00e9`",
+"_src": "p08.findings.jsonl"
+},
+{
+"code": "DOC",
+"family": "other",
+"concept": "docker socket of this machine",
+"at": "crates/forge-ecosystems/src/docker/mod.rs:121",
+"others": [
+"crates/forge-ecosystems/src/docker/mod.rs:6",
+"packs/docker/data/sandbox-values.yaml:6"
+],
+"what": "Doc: DOCKER_HOST when it names a socket, else the first candidate; code: DOCKER_HOST naming another scheme ends the search with no socket",
+"evidence": "if let Some(h) = socket::host_socket(ports) { return h; }",
+"severity": "defect",
+"input": "DOCKER_HOST=tcp://127.0.0.1:2375 with a live /var/run/docker.sock -> SandboxValue::Missing (warning), not the socket",
+"_src": "p08.findings.jsonl"
+},
+{
+"code": "DEAD",
+"family": "other",
+"concept": "docker socket candidate paths",
+"at": "crates/forge-ecosystems/src/docker/mod.rs:88",
+"others": [
+"crates/forge-ecosystems/src/docker/mod.rs:50"
+],
+"what": "candidates returns each path with its runtime (template-filled for contexts) but both callers discard it; Candidate.runtime is required pack data no decision reads",
+"evidence": "candidates(data, ports).into_iter().map(|(p, _)| p)  ;  for (p, _) in candidates(data, ports)",
+"severity": "smell",
+"input": "",
+"_src": "p08.findings.jsonl"
+},
+{
+"code": "INV3",
+"family": "other",
+"concept": "whether a docker daemon answers ping",
+"at": "crates/forge-ecosystems/src/docker/socket.rs:86",
+"others": [],
+"what": "Pack code opens a Unix socket and speaks HTTP itself instead of through the World's Http port; the module grants itself the exception",
+"evidence": "std::os::unix::net::UnixStream::connect(socket) ... s.write_all(b\"GET /_ping HTTP/1.0\\r\\nHost: docker\\r\\n\\r\\n\")",
+"severity": "smell",
+"input": "",
+"_src": "p08.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "sdk",
+"concept": "pack code registration and data types",
+"at": "crates/forge-ecosystems/src/lib.rs:18",
+"others": [
+"crates/forge-ecosystems/src/python/mod.rs:206",
+"crates/forge-ecosystems/src/typescript/mod.rs:195",
+"crates/forge-ecosystems/src/docker/mod.rs:28"
+],
+"what": "pub mod docker/python/typescript, pub register fns, pub pyproject_deps/package_json_deps and pub SandboxValues/DockerSocket/Candidate are used only inside the crate (through lib.rs register)",
+"evidence": "pub mod docker; pub mod python; pub mod typescript;  pub fn pyproject_deps(  pub fn package_json_deps(",
+"severity": "smell",
+"input": "",
+"_src": "p08.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "paths-files",
+"concept": "lexical normal form of a path",
+"at": "crates/forge-core/src/relpath.rs:50",
+"others": [
+"crates/forge-tools/src/served.rs:138"
+],
+"what": "served.rs normal() re-implements lexical normalisation and pops on `..` even when there is nothing to pop, so a leading `..` is dropped instead of kept.",
+"evidence": "served.rs: `std::path::Component::ParentDir => { out.pop(); }`; relpath.rs: `_ => out.push(c)` when no Normal component precedes",
+"severity": "defect",
+"input": "\"../a\": served.rs normal gives \"a\", normalize_lexically gives \"../a\"",
+"_src": "p07.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "shell quoting of a word",
+"at": "crates/forge-core/src/shell.rs:4",
+"others": [
+"crates/forge-app/src/servers.rs:441",
+"crates/forge-app/src/exec.rs:93",
+"crates/forge-app/src/activate.rs:171"
+],
+"what": "Three shell quoting copies in forge-app. servers.rs shell_word has a different safe set; exec.rs and activate.rs always quote.",
+"evidence": "shell.rs: `\"@%+=:,./_-\".contains(c)`; servers.rs: `matches!(c, '-' | '_' | '.' | '/' | '=' | ':' | ',' | '+' | '@')` (no %)",
+"severity": "drift",
+"input": "\"50%\": shell::quote leaves it bare, servers.rs quotes it",
+"_src": "p07.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "packs-loading-model",
+"concept": "pack name parsed and validated",
+"at": "crates/forge-packs/src/ids.rs:62",
+"others": [
+"crates/forge-core/src/ids.rs:131"
+],
+"what": "name_type! is a second id macro beside forge-core id_type! with its own error type (NameError/NameKind vs IdError/IdKind); FactName etc. could be id_type! instances with a dotted check.",
+"evidence": "macro_rules! name_type { ... pub fn parse(s: &str) -> Result<Self, NameError>",
+"severity": "drift",
+"input": "",
+"_src": "p12.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "packs-loading-model",
+"concept": "item kind of a reserved directory name",
+"at": "crates/forge-packs/src/load/layout.rs:13",
+"others": [
+"crates/forge-packs/src/load/layout.rs:69",
+"crates/forge-packs/src/source.rs:21"
+],
+"what": "Directory names of item kinds are listed three times (RESERVED, ItemKind::of_dir, PROJECT_DIRS) with different members; adding a kind needs three edits.",
+"evidence": "const RESERVED: &[&str] = &[\"rules\", \"policies\", ... \"data\"];  /  const PROJECT_DIRS: &[&str] = &[\"packs\", \"rules\", ...]",
+"severity": "drift",
+"input": "",
+"_src": "p12.findings.jsonl"
+},
+{
+"code": "INV7",
+"family": "guard-commands",
+"concept": "whether a permission rule covers a call",
+"at": "crates/forge-guard/src/permission.rs:139",
+"others": [
+"crates/forge-app/src/host/wire.rs:73",
+"crates/forge-guard/src/permission.rs:136"
+],
+"what": "forge-guard knows Claude Code's permission grammar, its mcp__<server>__<tool> naming ('__') and parses host tool names into FileTool, knowledge INV7 keeps in forge-app's host module.",
+"evidence": "let tool_ok = rt == tool || tool.strip_prefix(rt.as_str()).is_some_and(|r| r.starts_with(\"__\"));",
+"severity": "drift",
+"_src": "p10.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "guard-commands",
+"concept": "what the guard reads a call as",
+"at": "crates/forge-app/src/pack/policy.rs:147",
+"others": [
+"crates/forge-app/src/hook/decide/pre.rs:117"
+],
+"what": "forge pack test builds the guard's Act itself and answers differently from the hook: a non-file tool gets its specifier as Act::Other(Some(arg)) where the hook always passes Act::Other(None); a server read/edit becomes Act::Other where the hook makes Act::Files; a file tool with no path becomes Act::Other(None) where the hook makes Act::Files(tool, []). A policy case can pass that the session never decides, and the reverse.",
+"evidence": "(None, Some(p), Some(ft)) => Act::Files(ft, vec![p.as_str()]),\n_ => Act::Other(call.path.as_deref()),   // hook: _ => Act::Other(None)",
+"severity": "defect",
+"input": "policy with permission `WebFetch(domain:example.com)` and matching case `WebFetch(domain:example.com)`: pack test says decided (Spec::Exact == Some(arg)); in a session pre.rs passes Act::Other(None), arg == Some(s) is false, the policy never decides",
+"_src": "p02.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "hooks-session",
+"concept": "MCP tool name of a server tool",
+"at": "crates/forge-app/src/host/hooks.rs:95",
+"others": [
+"crates/forge-app/src/host/wire.rs:75",
+"crates/forge-apply/src/desired/mod.rs:334",
+"crates/forge-guard/src/permission.rs:139"
+],
+"what": "The `mcp__<server>__<tool>` naming is composed in host/hooks.rs, parsed in host/wire.rs, and also composed (mcp__<server>) in forge-apply and parsed (prefix + __) in forge-guard: INV7 says Claude Code's tool names are known only in host.",
+"evidence": "format!(\"mcp__{}__{t}\", s.server)   |   one(format!(\"mcp__{name}\"))   |   tool.strip_prefix(rt.as_str()).is_some_and(|r| r.starts_with(\"__\"))",
+"severity": "drift",
+"_src": "p02.findings.jsonl"
+},
+{
+"code": "DR5",
+"family": "hooks-session",
+"concept": "Forge tool of a Claude Code call",
+"at": "crates/forge-app/src/host/wire.rs:110",
+"others": [],
+"what": "Catch-all arm for pairs that cannot occur: kind_of never yields ServerOther, and Read/Edit kinds come only from a FileTool parse that just succeeded.",
+"evidence": "(ToolKind::Read | ToolKind::Edit | ToolKind::ServerOther, _) => Tool::Other,",
+"severity": "smell",
+"_src": "p02.findings.jsonl"
+},
+{
+"code": "DR5",
+"family": "hooks-session",
+"concept": "matcher tool names of a tool kind",
+"at": "crates/forge-app/src/host/hooks.rs:93",
+"others": [],
+"what": "`_ => Vec::new()` swallows every other kind; a new server-facing kind would silently get no server tools.",
+"evidence": "ToolKind::ServerOther => vec![\".*\".to_owned()],\n_ => Vec::new(),",
+"severity": "smell",
+"_src": "p02.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "guard-commands",
+"concept": "tool and specifier of a Tool(specifier) text",
+"at": "crates/forge-app/src/pack/policy.rs:73",
+"others": [
+"crates/forge-guard/src/permission.rs:80"
+],
+"what": "Policy cases parse `Tool(specifier)` with a narrower tool alphabet than PermissionRule::parse; a case naming an MCP tool with '-' is read as a shell command.",
+"evidence": "tool.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')   vs   matches!(c, '_' | '-' | '*')",
+"severity": "drift",
+"_src": "p02.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "apply-writing",
+"concept": "settings file of an audience at a level",
+"at": "crates/forge-apply/src/record.rs:277",
+"others": [
+"crates/forge-apply/src/desired/mod.rs:189",
+"crates/forge-apply/src/desired/mod.rs:198",
+"crates/forge-apply/src/desired/mod.rs:330",
+"crates/forge-apply/src/desired/mod.rs:343"
+],
+"what": "The record reader re-states which settings files hold which audience; the builder decides it in shared_target/machine_target/servers. Nothing keeps them in step.",
+"evidence": "(Level::Project, Audience::Shared) => {\n                vec![self.bases.settings(SettingsFile::Settings), self.bases.settings(SettingsFile::Mcp)]",
+"severity": "drift",
+"_src": "p03.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "state-cache",
+"concept": "places Forge writes owned files",
+"at": "crates/forge-apply/src/record.rs:289",
+"others": [
+"crates/forge-apply/src/desired/mod.rs:336",
+"crates/forge-apply/src/desired/commit.rs:81",
+"crates/forge-apply/src/desired/norms.rs:11"
+],
+"what": "The record refuses an owned file outside a dot directory, a commit hook or Claude's directory; the builder writes server files at any repository path the pack's serve.mcp `files` names. A pack server file not under a dot directory is written, recorded, then the record is refused.",
+"evidence": "let in_dot_dir = rel.starts_with('.') && rel.contains('/');",
+"severity": "drift",
+"input": "a serve.mcp facet with files {serena.yml: \u2026}: apply writes and records it; the next read fails `serena.yml: Forge writes no owned file there`",
+"_src": "p03.findings.jsonl"
+},
+{
+"code": "INV7",
+"family": "apply-writing",
+"concept": "Claude Code settings layout",
+"at": "crates/forge-apply/src/desired/mod.rs:304",
+"others": [
+"crates/forge-apply/src/place.rs:213",
+"crates/forge-app/src/pipeline.rs:145",
+"crates/forge-app/src/host/hooks.rs:170"
+],
+"what": "Claude Code's settings files and keys (hooks.<event>, permissions.*, sandbox.*, mcpServers, enabledMcpjsonServers, enabledPlugins) are written in forge-apply, and forge-app re-reads `settings.json`/enabledPlugins outside both host and Bases::settings.",
+"evidence": "self.entry(target.clone(), KeyPath::new([\"hooks\", event.as_str()]), Value::Array(vec![group.clone()]));",
+"severity": "smell",
+"_src": "p03.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "paths-files",
+"concept": "path with . and .. resolved",
+"at": "crates/forge-tools/src/served.rs:138",
+"others": [
+"crates/forge-core/src/relpath.rs:50",
+"crates/forge-core/src/relpath.rs:7"
+],
+"what": "served::normal is a copy of relpath::normalize_lexically, and `in_repo` (normal + strip_prefix) of relpath::relative_to (which also normalises the root).",
+"evidence": "std::path::Component::ParentDir => { out.pop(); }",
+"severity": "drift",
+"input": "relative `../x`: normal gives `x`, normalize_lexically keeps `../x`",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "packs-loading-model",
+"concept": "tool by id",
+"at": "crates/forge-tools/src/spec.rs:19",
+"others": [
+"crates/forge-packs/src/catalog.rs:26",
+"crates/forge-packs/src/catalog.rs:84"
+],
+"what": "ToolSpecs is a second by-id index of the Catalog's tools, each Tool cloned into an Arc; Catalog::tool/tools answer the same.",
+"evidence": "ToolSpecs { by_id: tools.into_iter().map(|t| (t.id.clone(), Arc::new(t.clone()))).collect() }",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "audit status of an operation that did not run",
+"at": "crates/forge-app/src/audit.rs:200",
+"others": [
+"crates/forge-tools/src/audit.rs:55"
+],
+"what": "forge-app maps OpOutcome::Usage/Failed/Unserved and missing operations to AuditStatus itself while forge-tools owns of_refusal/of_unavailable.",
+"evidence": "OpOutcome::Usage(u) => return Err(AuditStatus::Unavailable(u.to_string())),",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "placeholder values of a pinned package",
+"at": "crates/forge-app/src/servers.rs:388",
+"others": [
+"crates/forge-tools/src/provision.rs:704"
+],
+"what": "mcp_entry recomputes package/version/runtime of a pin with its own replace-based fill.",
+"evidence": "let fill = |w: &str| vars.iter().fold(w.to_owned(), |t, (k, v)| t.replace(&format!(\"{{{k}}}\"), v));",
+"severity": "drift",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DOC",
+"family": "tool-run",
+"concept": "timeout of an operation run",
+"at": "crates/forge-tools/src/ops.rs:129",
+"others": [
+"crates/forge-tools/src/provided.rs:54",
+"crates/forge-tools/src/served.rs:77"
+],
+"what": "OpInputs.timeout is documented as 'from the run's policy'; providers pass a module const and the served ask falls back to another const.",
+"evidence": "/// The timeout, from the run's policy.   timeout: Some(LIMIT),",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DR1",
+"family": "tool-resolution-provision",
+"concept": "items of a provided value",
+"at": "crates/forge-tools/src/provided.rs:34",
+"others": [
+"crates/forge-tools/src/served.rs:160",
+"crates/forge-tools/src/resolve.rs:450"
+],
+"what": "Ids in tool data (provided.from.tool/op, served.files, a launch's program word) are parsed at run time; a bad id silently gives nothing instead of a load error.",
+"evidence": "let (Ok(tool), Ok(op)) = (ToolId::parse(&provided.from.tool), OpName::parse(&provided.from.op)) else { return Vec::new(); };",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "ERR",
+"family": "tool-run",
+"concept": "bytes as the covering formatter leaves them",
+"at": "crates/forge-tools/src/format.rs:90",
+"others": [],
+"what": "A formatter that fails, is refused or unserved leaves the bytes unchanged with no note.",
+"evidence": "OpOutcome::Ran(_) | OpOutcome::Usage(_) | OpOutcome::Failed(_) | OpOutcome::Unserved(_) => unchanged(),",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "LIT",
+"family": "tool-run",
+"concept": "served ask time limit",
+"at": "crates/forge-tools/src/served.rs:19",
+"others": [
+"crates/forge-check/src/policy.rs:246",
+"crates/forge-services/src/policy.rs:44"
+],
+"what": "A number set as a module const in forge-tools, not in a policy value (DR13: numbers are policy).",
+"evidence": "const ASK_LIMIT: Duration = Duration::from_secs(60);",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "SIZE",
+"family": "tool-run",
+"concept": "output a server gives for an operation",
+"at": "crates/forge-tools/src/served.rs:26",
+"others": [],
+"what": "64 code lines in one function.",
+"evidence": "",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "ToolSpecs::from_tools",
+"at": "crates/forge-tools/src/spec.rs:24",
+"others": [],
+"what": "`ToolSpecs::from_tools` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "test-harness",
+"concept": "committed project with the normed pack",
+"at": "crates/forge-tests/tests/forge/s10_apply.rs:77",
+"others": [
+"crates/forge-tests/tests/forge/s10_apply.rs:29"
+],
+"what": "served() re-writes fresh()'s body (README, normed pack, commit) plus two Python files instead of calling it.",
+"evidence": "p.file(\"README.txt\", \"A test project.\\n\"); ... p.pack(&normed()); p.commit(\"init\");",
+"severity": "smell",
+"_src": "t18.findings.jsonl"
+},
+{
+"code": "DR12",
+"family": "state-cache",
+"concept": "keeping what was observed",
+"at": "crates/forge-model/src/files.rs:38",
+"others": [],
+"what": "Dropping RepoFiles writes the memory through its port: an effect hidden in a destructor of a pure crate rather than returned to the runtime.",
+"evidence": "memory.lock().unwrap_or_else(std::sync::PoisonError::into_inner).write(&|p| set.contains(p));",
+"severity": "smell",
+"input": "",
+"_src": "p11.findings.jsonl"
+},
+{
+"code": "COMPAT",
+"family": "state-cache",
+"concept": "a file as observed",
+"at": "crates/forge-model/src/memory.rs:65",
+"others": [],
+"what": "#[serde(default)] on lines only serves memory files written without it, while the memory is already dropped when FORGE_VERSION differs.",
+"evidence": "#[serde(default)]",
+"severity": "smell",
+"input": "",
+"_src": "p11.findings.jsonl"
+},
+{
+"code": "NAME",
+"family": "state-cache",
+"concept": "a file as observed",
+"at": "crates/forge-model/src/memory.rs:62",
+"others": [
+"crates/forge-model/src/eval.rs:110",
+"crates/forge-model/src/ports.rs:193",
+"crates/forge-model/src/units.rs:248"
+],
+"what": "Two types named Seen (eval, memory) and two named Declared (ports, units) in one crate.",
+"evidence": "struct Seen {",
+"severity": "smell",
+"input": "",
+"_src": "p11.findings.jsonl"
+},
+{
+"code": "DR7",
+"family": "git-change-turn",
+"concept": "why a comparison could not be made",
+"at": "crates/forge-check/src/base_tree.rs:149",
+"others": [
+"crates/forge-check/src/change.rs:295",
+"crates/forge-check/src/catalogue.rs:41",
+"crates/forge-check/src/outcome.rs:45",
+"crates/forge-check/src/error.rs:37"
+],
+"what": "Failures are prose Strings: the base tree, branch_change, EntryReader::new, Skip::{CouldNotStart, DoesNotCompile, ByAction, Unserved} and CheckError::Unstaged. Nothing downstream can tell their kinds apart.",
+"evidence": "pub(crate) fn build(&self, change: &Change, dest: &Path) -> Result<BaseTree, String>",
+"severity": "smell",
+"input": "",
+"_src": "p04.findings.jsonl"
+}
+]

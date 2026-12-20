@@ -1,0 +1,327 @@
+id	file	line	end	label	role	vis	code_lines	in_callers	uncalled
+2258	crates/forge-extensions/src/docker/compose/advice.rs	29	60	check	product	pub(crate)	32	0	false
+2259	crates/forge-extensions/src/docker/compose/advice.rs	63	68	at_first	product		6	1	false
+2260	crates/forge-extensions/src/docker/compose/advice.rs	71	94	usage	product		23	1	false
+2261	crates/forge-extensions/src/docker/compose/services.rs	59	63	Image::name	product		5	0	false
+2262	crates/forge-extensions/src/docker/compose/services.rs	65	70	Image::contains	product		6	0	false
+2263	crates/forge-extensions/src/docker/compose/services.rs	73	77	Image::matches	product		5	0	false
+2264	crates/forge-extensions/src/docker/compose/services.rs	123	128	TestLanguage::is_testcontainers	product	pub(super)	6	1	false
+2265	crates/forge-extensions/src/docker/compose/services.rs	152	171	Data::third_party_services	product	pub(super)	20	2	false
+2266	crates/forge-extensions/src/docker/compose/services.rs	175	189	Data::used_by	product	pub(super)	15	2	false
+2267	crates/forge-extensions/src/docker/compose/services.rs	192	198	Data::module_of	product	pub(super)	7	1	false
+2268	crates/forge-extensions/src/docker/compose/services.rs	202	215	image_repository	product		14	1	false
+2269	crates/forge-extensions/src/docker/compose/services.rs	218	237	merged	product		20	2	false
+2270	crates/forge-extensions/src/docker/compose/setup.rs	47	87	code	product	pub(crate)	41	0	false
+2271	crates/forge-extensions/src/docker/nonroot.rs	36	49	check	product	pub(crate)	14	0	false
+2272	crates/forge-extensions/src/docker/nonroot.rs	52	75	judge	product		24	1	false
+2273	crates/forge-extensions/src/docker/nonroot.rs	78	105	stages	product		28	1	false
+2274	crates/forge-extensions/src/docker/nonroot.rs	108	132	records	product		25	1	false
+2275	crates/forge-extensions/src/docs/mentions.rs	49	56	Lang::of	product		8	1	false
+2276	crates/forge-extensions/src/docs/mentions.rs	59	66	Lang::defs	product		8	1	false
+2277	crates/forge-extensions/src/docs/mentions.rs	76	81	check	product	pub(crate)	6	0	false
+2278	crates/forge-extensions/src/docs/mentions.rs	84	103	hits	product		20	1	false
+2279	crates/forge-extensions/src/docs/mentions.rs	106	116	message	product		11	1	false
+2280	crates/forge-extensions/src/docs/mentions.rs	119	132	mentions	product		14	1	false
+2281	crates/forge-extensions/src/docs/mentions.rs	143	149	ChangedIds::in_line	product		7	1	false
+2282	crates/forge-extensions/src/docs/mentions.rs	162	168	Defs::def	product		7	2	false
+2283	crates/forge-extensions/src/docs/mentions.rs	170	175	Defs::param	product		6	1	false
+2284	crates/forge-extensions/src/docs/mentions.rs	182	202	changed_ids	product		21	1	false
+2285	crates/forge-extensions/src/docs/mentions.rs	205	218	python_defs	product		14	1	false
+2286	crates/forge-extensions/src/docs/mentions.rs	221	231	python_name	product		11	1	false
+2287	crates/forge-extensions/src/docs/mentions.rs	234	256	script_defs	product		23	1	false
+2288	crates/forge-extensions/src/docs/mentions.rs	259	262	ident	product		4	2	false
+2289	crates/forge-extensions/src/docs/mentions.rs	265	272	qualified	product		8	1	false
+2290	crates/forge-extensions/src/docs/mentions.rs	275	278	in_code	product		4	1	false
+2291	crates/forge-extensions/src/docs/mentions.rs	281	283	split_ticks	product		3	1	false
+2292	crates/forge-extensions/src/kubernetes/helm/lint.rs	28	30	Found::finding	product		3	0	false
+2293	crates/forge-extensions/src/kubernetes/helm/lint.rs	33	46	check	product	pub(crate)	14	0	false
+2294	crates/forge-extensions/src/kubernetes/helm/lint.rs	49	51	chart_of	product		3	1	false
+2295	crates/forge-extensions/src/kubernetes/helm/lint.rs	55	97	lint	product		41	1	false
+2296	crates/forge-extensions/src/kubernetes/helm/lint.rs	100	127	resource	product		28	1	false
+2297	crates/forge-extensions/src/kubernetes/manifests.rs	41	79	check	product	pub(crate)	35	0	false
+2298	crates/forge-extensions/src/kubernetes/manifests.rs	83	109	is_manifest	product		27	1	false
+2299	crates/forge-extensions/src/lib.rs	75	105	register	product	pub	31	1	false
+2300	crates/forge-extensions/src/openapi/specs.rs	52	59	check	product	pub(crate)	8	0	false
+2301	crates/forge-extensions/src/openapi/specs.rs	62	71	is_spec	product		10	2	false
+2302	crates/forge-extensions/src/openapi/specs.rs	75	95	lint	product		20	1	false
+2303	crates/forge-extensions/src/openapi/specs.rs	98	108	read	product		11	1	false
+2304	crates/forge-extensions/src/openapi/specs.rs	111	117	added	product		7	1	false
+2305	crates/forge-extensions/src/openapi/specs.rs	121	157	breaking	product		36	1	false
+2306	crates/forge-extensions/src/openapi/specs.rs	160	172	closure	product		13	1	false
+2307	crates/forge-extensions/src/openapi/specs.rs	175	182	refs	product		8	1	false
+2308	crates/forge-extensions/src/python/alembic/fk_index.rs	13	31	check	product	pub(crate)	19	0	false
+2309	crates/forge-extensions/src/python/alembic/fk_index.rs	35	53	unindexed	product		19	1	false
+2310	crates/forge-extensions/src/python/alembic/fk_index.rs	63	67	Columns::foreign_key	product		5	1	false
+2311	crates/forge-extensions/src/python/alembic/fk_index.rs	70	89	Columns::read	product		20	0	false
+2312	crates/forge-extensions/src/python/alembic/fk_index.rs	93	103	sql_indexed	product		11	1	false
+2313	crates/forge-extensions/src/python/alembic/fk_index.rs	115	121	strings	product		7	1	false
+2314	crates/forge-extensions/src/python/alembic/fk_index.rs	124	153	close_of	product		30	2	false
+2315	crates/forge-extensions/src/python/alembic/fk_index.rs	156	161	first_list	product		6	1	false
+2316	crates/forge-extensions/src/python/alembic/fk_index.rs	165	182	function_body	product		18	1	false
+2317	crates/forge-extensions/src/python/alembic/mod.rs	15	17	quoted_ids	product		3	1	false
+2318	crates/forge-extensions/src/python/alembic/mod.rs	20	22	revision_of	product		3	2	false
+2319	crates/forge-extensions/src/python/alembic/mod.rs	25	29	down_revision_of	product		5	2	false
+2320	crates/forge-extensions/src/python/alembic/mod.rs	33	41	targets	product		9	2	false
+2321	crates/forge-extensions/src/python/alembic/mod.rs	44	55	heads	product		12	2	false
+2322	crates/forge-extensions/src/python/alembic/squawk.rs	54	94	check	product	pub(crate)	40	0	false
+2323	crates/forge-extensions/src/python/alembic/squawk.rs	98	109	range	product		12	1	false
+2324	crates/forge-extensions/src/python/condor.rs	102	105	Hit::private	product		4	1	false
+2325	crates/forge-extensions/src/python/condor.rs	108	117	Hit::blocks	product		9	1	false
+2326	crates/forge-extensions/src/python/condor.rs	120	127	Hit::text	product		7	0	false
+2327	crates/forge-extensions/src/python/condor.rs	131	133	Hit::path	product		3	0	false
+2328	crates/forge-extensions/src/python/condor.rs	135	137	Hit::key	product		3	0	false
+2329	crates/forge-extensions/src/python/condor.rs	139	141	Hit::line	product		3	0	false
+2330	crates/forge-extensions/src/python/condor.rs	144	187	check	product	pub(crate)	41	0	false
+2331	crates/forge-extensions/src/python/condor.rs	192	201	in_scope	product		10	1	false
+2332	crates/forge-extensions/src/python/condor.rs	204	206	is_source	product		3	1	false
+2333	crates/forge-extensions/src/python/condor.rs	210	230	shadows	product		20	1	false
+2334	crates/forge-extensions/src/python/condor.rs	234	248	scan	product		15	1	false
+2335	crates/forge-extensions/src/python/condor.rs	260	273	Config::read	product		14	1	false
+2336	crates/forge-extensions/src/python/condor.rs	278	297	Config::args	product		20	0	false
+2337	crates/forge-extensions/src/python/condor.rs	302	330	in_class_body	product		28	1	false
+2338	crates/forge-extensions/src/python/condor.rs	334	338	library	product		5	1	false
+2339	crates/forge-extensions/src/python/condor.rs	341	352	publishes	product		12	0	false
+2340	crates/forge-extensions/src/python/drf_permissions.rs	28	56	check	product	pub(crate)	29	0	false
+2341	crates/forge-extensions/src/python/drf_permissions.rs	59	69	unguarded	product		11	1	false
+2342	crates/forge-extensions/src/python/drf_permissions.rs	78	86	Parsed::read	product		9	1	false
+2343	crates/forge-extensions/src/python/drf_permissions.rs	88	90	Parsed::get	product		3	0	false
+2344	crates/forge-extensions/src/python/drf_permissions.rs	94	112	settings_modules	product		19	1	false
+2345	crates/forge-extensions/src/python/drf_permissions.rs	116	124	entry_settings	product		9	1	false
+2346	crates/forge-extensions/src/python/drf_permissions.rs	127	134	settings_module	product		8	0	false
+2347	crates/forge-extensions/src/python/drf_permissions.rs	137	140	module_files	product		4	2	false
+2348	crates/forge-extensions/src/python/drf_permissions.rs	143	152	star_imports	product		10	1	false
+2349	crates/forge-extensions/src/python/drf_permissions.rs	155	169	imported	product		15	1	false
+2350	crates/forge-extensions/src/python/drf_permissions.rs	172	188	default_is_restricted	product		17	1	false
+2351	crates/forge-extensions/src/python/drf_permissions.rs	191	202	permission_values	product		12	0	false
+2352	crates/forge-extensions/src/python/drf_permissions.rs	206	213	restricted	product		8	1	false
+2353	crates/forge-extensions/src/python/drf_permissions.rs	216	218	list	product		3	2	false
+2354	crates/forge-extensions/src/python/drf_permissions.rs	231	240	declares	product		10	1	false
+2355	crates/forge-extensions/src/python/drf_permissions.rs	248	259	Classes::new	product		12	1	false
+2356	crates/forge-extensions/src/python/drf_permissions.rs	262	280	Classes::resolve	product		19	0	false
+2357	crates/forge-extensions/src/python/env_example.rs	10	12	check	product	pub(crate)	3	0	false
+2358	crates/forge-extensions/src/python/env_example.rs	27	60	fields	product		34	0	false
+2359	crates/forge-extensions/src/python/env_example.rs	63	89	body_lines	product		27	1	false
+2360	crates/forge-extensions/src/python/env_example.rs	92	104	default_of	product		13	1	false
+2361	crates/forge-extensions/src/python/import_linter.rs	31	44	contracts	product		14	1	false
+2362	crates/forge-extensions/src/python/import_linter.rs	65	72	Chain::text	product		8	0	false
+2363	crates/forge-extensions/src/python/import_linter.rs	75	82	Chain::message	product		8	0	false
+2364	crates/forge-extensions/src/python/import_linter.rs	104	106	PlacedChain::path	product		3	0	false
+2365	crates/forge-extensions/src/python/import_linter.rs	108	110	PlacedChain::about	product		3	0	false
+2366	crates/forge-extensions/src/python/import_linter.rs	112	114	PlacedChain::key	product		3	0	false
+2367	crates/forge-extensions/src/python/import_linter.rs	116	118	PlacedChain::line	product		3	0	false
+2368	crates/forge-extensions/src/python/import_linter.rs	121	171	check	product	pub(crate)	48	0	false
+2369	crates/forge-extensions/src/python/import_linter.rs	175	177	lint	product		3	2	false
+2370	crates/forge-extensions/src/python/import_linter.rs	180	182	report	product		3	2	false
+2371	crates/forge-extensions/src/python/import_linter.rs	185	199	base_entries	product		15	1	false
+2372	crates/forge-extensions/src/python/import_linter.rs	202	207	located	product		6	1	false
+2373	crates/forge-extensions/src/python/import_linter.rs	211	220	place	product		10	1	false
+2374	crates/forge-extensions/src/python/import_linter.rs	223	232	contracts_changed	product		10	1	false
+2375	crates/forge-extensions/src/python/import_linter.rs	236	244	module_file	product		9	1	false
+2376	crates/forge-extensions/src/python/import_linter.rs	248	253	dependency	product		6	2	false
+2377	crates/forge-extensions/src/python/import_linter.rs	256	258	link_lines	product		3	1	false
+2378	crates/forge-extensions/src/python/import_linter.rs	261	311	parse	product		51	1	false
+2379	crates/forge-extensions/src/python/pinned_requirements.rs	10	34	check	product	pub(crate)	25	0	false
+2380	crates/forge-extensions/src/python/pinned_requirements.rs	38	40	unpinned_requirement	product		3	1	false
+2381	crates/forge-extensions/src/python/pinned_requirements.rs	54	64	requirements_pinning	product		11	1	false
+2382	crates/forge-extensions/src/python/public_api.rs	28	64	check	product	pub(crate)	37	0	false
+2383	crates/forge-extensions/src/python/public_api.rs	67	78	deleted	product		12	1	false
+2384	crates/forge-extensions/src/python/public_api.rs	81	89	project_trees	product		9	1	false
+2385	crates/forge-extensions/src/python/public_api.rs	92	96	with_all	product		5	1	false
+2386	crates/forge-extensions/src/python/public_api.rs	99	115	dunder_all	product		17	1	false
+2387	crates/forge-extensions/src/python/public_api.rs	118	132	all_call	product		15	1	false
+2388	crates/forge-extensions/src/python/public_api.rs	135	137	last_of	product		3	2	false
+2389	crates/forge-extensions/src/python/public_api.rs	146	162	Index::new	product		17	1	false
+2390	crates/forge-extensions/src/python/public_api.rs	165	177	Index::category	product		13	1	false
+2391	crates/forge-extensions/src/python/public_api.rs	179	186	Index::is_deprecated_decorator	product		8	2	false
+2392	crates/forge-extensions/src/python/public_api.rs	188	199	Index::warn_call	product		11	1	false
+2393	crates/forge-extensions/src/python/public_api.rs	202	215	Index::warns_deprecation	product		13	1	false
+2394	crates/forge-extensions/src/python/public_api.rs	218	233	Index::warns	product		15	3	false
+2395	crates/forge-extensions/src/python/public_api.rs	236	238	Index::decorated	product		3	1	false
+2396	crates/forge-extensions/src/python/public_api.rs	242	244	names_string	product		3	1	false
+2397	crates/forge-extensions/src/python/public_api.rs	247	261	shimmed	product		14	1	false
+2398	crates/forge-extensions/src/python/public_api.rs	264	267	assigned	product		4	1	false
+2399	crates/forge-extensions/src/python/public_api.rs	270	272	python_files	product	pub(super)	3	2	false
+2400	crates/forge-extensions/src/python/pytest_settings/file.rs	33	39	SettingsFile::path	product	pub(super)	7	0	false
+2401	crates/forge-extensions/src/python/pytest_settings/file.rs	54	56	Settings::has_opt	product	pub(super)	3	2	false
+2402	crates/forge-extensions/src/python/pytest_settings/file.rs	59	68	Settings::disables	product	pub(super)	10	1	false
+2403	crates/forge-extensions/src/python/pytest_settings/file.rs	70	72	Settings::has_key	product	pub(super)	3	2	false
+2404	crates/forge-extensions/src/python/pytest_settings/file.rs	74	76	Settings::key_true	product		3	1	false
+2405	crates/forge-extensions/src/python/pytest_settings/file.rs	79	83	Settings::has	product	pub(super)	5	0	false
+2406	crates/forge-extensions/src/python/pytest_settings/file.rs	88	107	read_settings	product	pub(super)	20	0	false
+2407	crates/forge-extensions/src/python/pytest_settings/file.rs	111	136	place_settings	product		26	1	false
+2408	crates/forge-extensions/src/python/pytest_settings/file.rs	140	164	settings	product		24	1	false
+2409	crates/forge-extensions/src/python/pytest_settings/file.rs	168	200	toml_options	product		32	1	false
+2410	crates/forge-extensions/src/python/pytest_settings/file.rs	203	210	ini_section	product		8	1	false
+2411	crates/forge-extensions/src/python/pytest_settings/file.rs	213	226	ini_keys	product		14	1	false
+2412	crates/forge-extensions/src/python/pytest_settings/file.rs	229	238	with_settings	product	pub(super)	10	0	false
+2413	crates/forge-extensions/src/python/pytest_settings/file.rs	240	264	ini_with	product		24	2	false
+2414	crates/forge-extensions/src/python/pytest_settings/file.rs	268	290	toml_with	product		22	1	false
+2415	crates/forge-extensions/src/python/pytest_settings/mod.rs	118	120	Setting::of	product		3	1	false
+2416	crates/forge-extensions/src/python/pytest_settings/mod.rs	122	127	Setting::text	product		6	0	false
+2417	crates/forge-extensions/src/python/pytest_settings/mod.rs	138	140	Want::is_empty	product		3	0	false
+2418	crates/forge-extensions/src/python/pytest_settings/mod.rs	143	156	Want::plugin	product		14	1	false
+2419	crates/forge-extensions/src/python/pytest_settings/mod.rs	159	161	Want::names	product		3	0	false
+2420	crates/forge-extensions/src/python/pytest_settings/mod.rs	166	168	Plugin::set_in	product		3	1	false
+2421	crates/forge-extensions/src/python/pytest_settings/mod.rs	170	172	Plugin::brings	product		3	1	false
+2422	crates/forge-extensions/src/python/pytest_settings/mod.rs	184	223	code	product	pub(crate)	37	0	false
+2423	crates/forge-extensions/src/python/pytest_settings/mod.rs	226	232	proposal	product		7	1	false
+2424	crates/forge-extensions/src/python/whole.rs	24	26	Located::about	product		3	0	false
+2425	crates/forge-extensions/src/python/whole.rs	34	36	touches	product	pub(super)	3	2	false
+2426	crates/forge-extensions/src/python/whole.rs	40	66	counted	product	pub(super)	26	1	false
+2427	crates/forge-extensions/src/python/whole.rs	70	87	beyond_base	product		18	1	false
+2428	crates/forge-extensions/src/python/whole.rs	91	100	role_dirs	product	pub(super)	10	2	false
+2429	crates/forge-extensions/src/python/whole.rs	105	123	base_tree	product	pub(super)	19	1	false
+2430	crates/forge-extensions/src/supply_chain/new_deps/mod.rs	98	107	Run::get	product		10	0	false
+2431	crates/forge-extensions/src/supply_chain/new_deps/mod.rs	111	129	Run::look_up	product		19	2	false
+2432	crates/forge-extensions/src/supply_chain/new_deps/mod.rs	132	134	Run::recent	product		3	2	false
+2433	crates/forge-extensions/src/supply_chain/new_deps/mod.rs	137	166	check	product	pub(crate)	30	0	false
+2434	crates/forge-extensions/src/supply_chain/new_deps/mod.rs	169	173	changed_named	product		5	2	false
+2435	crates/forge-extensions/src/supply_chain/new_deps/mod.rs	176	178	line_of	product		3	3	false
+2436	crates/forge-extensions/src/supply_chain/new_deps/mod.rs	181	184	table	product		4	2	false
+2437	crates/forge-extensions/src/supply_chain/new_deps/mod.rs	189	196	days_half_even	product		8	1	false
+2438	crates/forge-extensions/src/supply_chain/new_deps/mod.rs	199	201	days_half_up	product		3	1	false
+2439	crates/forge-extensions/src/supply_chain/new_deps/mod.rs	205	219	parse_iso8601	product		15	0	false
+2440	crates/forge-extensions/src/supply_chain/new_deps/mod.rs	222	225	date_of	product		4	2	false
+2441	crates/forge-extensions/src/supply_chain/new_deps/mod.rs	227	235	days_from_civil	product		9	1	false
+2442	crates/forge-extensions/src/supply_chain/new_deps/mod.rs	237	248	civil_from_days	product		12	1	false
+2443	crates/forge-extensions/src/supply_chain/new_deps/npm.rs	15	30	npm_deps	product		16	1	false
+2444	crates/forge-extensions/src/supply_chain/new_deps/npm.rs	33	49	registry_spec	product		17	1	false
+2445	crates/forge-extensions/src/supply_chain/new_deps/npm.rs	59	79	npm_registries	product		21	1	false
+2446	crates/forge-extensions/src/supply_chain/new_deps/npm.rs	83	88	NpmRegistries::public	product		6	1	false
+2447	crates/forge-extensions/src/supply_chain/new_deps/npm.rs	92	95	is_npmjs	product		4	1	false
+2448	crates/forge-extensions/src/supply_chain/new_deps/npm.rs	104	115	npm_facts	product		12	1	false
+2449	crates/forge-extensions/src/supply_chain/new_deps/npm.rs	118	129	newest	product		12	1	false
+2450	crates/forge-extensions/src/supply_chain/new_deps/npm.rs	131	153	new_deps	product	pub(super)	23	1	false
+2451	crates/forge-extensions/src/supply_chain/new_deps/npm.rs	157	175	npm_findings	product		19	1	false
+2452	crates/forge-extensions/src/supply_chain/new_deps/pypi.rs	22	24	norm	product		3	3	false
+2453	crates/forge-extensions/src/supply_chain/new_deps/pypi.rs	27	44	at_key	product		18	2	false
+2454	crates/forge-extensions/src/supply_chain/new_deps/pypi.rs	47	53	items	product		7	3	false
+2455	crates/forge-extensions/src/supply_chain/new_deps/pypi.rs	56	58	constraint_tables	product		3	2	false
+2456	crates/forge-extensions/src/supply_chain/new_deps/pypi.rs	61	103	private	product		43	1	false
+2457	crates/forge-extensions/src/supply_chain/new_deps/pypi.rs	106	114	py_deps	product		9	1	false
+2458	crates/forge-extensions/src/supply_chain/new_deps/pypi.rs	117	123	strings	product		7	0	false
+2459	crates/forge-extensions/src/supply_chain/new_deps/pypi.rs	126	131	requirement_name	product		6	0	false
+2460	crates/forge-extensions/src/supply_chain/new_deps/pypi.rs	139	161	pypi_facts	product		23	1	false
+2461	crates/forge-extensions/src/supply_chain/new_deps/pypi.rs	163	184	new_deps	product	pub(super)	22	1	false
+2462	crates/forge-extensions/src/supply_chain/new_deps/pypi.rs	187	197	pypi_findings	product		11	1	false
+2463	crates/forge-extensions/src/support/env_template.rs	48	71	check	product	pub(crate)	24	2	false
+2464	crates/forge-extensions/src/support/env_template.rs	74	80	nearest	product		7	1	false
+2465	crates/forge-extensions/src/support/env_template.rs	83	114	missing	product		32	1	false
+2466	crates/forge-extensions/src/support/mod.rs	72	80	ExtError::into_response	product		9	0	false
+2467	crates/forge-extensions/src/support/mod.rs	87	89	respond	product	pub(crate)	3	0	false
+2468	crates/forge-extensions/src/support/mod.rs	92	97	propose	product	pub(crate)	6	0	false
+2469	crates/forge-extensions/src/support/mod.rs	110	116	Call::new	product		7	1	false
+2470	crates/forge-extensions/src/support/mod.rs	119	121	Call::unit	product	pub(crate)	3	0	false
+2471	crates/forge-extensions/src/support/mod.rs	125	127	Call::files	product	pub(crate)	3	0	false
+2472	crates/forge-extensions/src/support/mod.rs	130	135	Call::change	product	pub(crate)	6	12	false
+2473	crates/forge-extensions/src/support/mod.rs	138	140	Call::is_changed	product	pub(crate)	3	0	false
+2474	crates/forge-extensions/src/support/mod.rs	143	145	Call::read	product	pub(crate)	3	0	false
+2475	crates/forge-extensions/src/support/mod.rs	149	155	Call::before	product	pub(crate)	7	0	false
+2476	crates/forge-extensions/src/support/mod.rs	158	168	Call::added_lines	product	pub(crate)	11	2	false
+2477	crates/forge-extensions/src/support/mod.rs	171	178	Call::removed_lines	product	pub(crate)	8	1	false
+2478	crates/forge-extensions/src/support/mod.rs	181	186	Call::the_change	product	pub(crate)	6	2	false
+2479	crates/forge-extensions/src/support/mod.rs	190	193	Call::listed_where	product	pub(crate)	4	2	false
+2480	crates/forge-extensions/src/support/mod.rs	196	198	Call::base	product	pub(crate)	3	0	false
+2481	crates/forge-extensions/src/support/mod.rs	201	203	Call::role	product	pub(crate)	3	0	false
+2482	crates/forge-extensions/src/support/mod.rs	206	208	Call::in_role	product	pub(crate)	3	2	false
+2483	crates/forge-extensions/src/support/mod.rs	211	213	Call::data	product	pub(crate)	3	0	false
+2484	crates/forge-extensions/src/support/mod.rs	216	218	Call::with	product	pub(crate)	3	0	false
+2485	crates/forge-extensions/src/support/mod.rs	221	223	Call::severity	product	pub(crate)	3	10	false
+2486	crates/forge-extensions/src/support/mod.rs	226	232	Call::at_line	product	pub(crate)	7	10	false
+2487	crates/forge-extensions/src/support/mod.rs	235	237	Call::at_file	product	pub(crate)	3	9	false
+2488	crates/forge-extensions/src/support/mod.rs	241	243	candidate	product	pub(crate)	3	11	false
+2489	crates/forge-extensions/src/support/mod.rs	246	248	note	product	pub(crate)	3	5	false
+2490	crates/forge-extensions/src/support/mod.rs	258	260	Setup::new	product		3	1	false
+2491	crates/forge-extensions/src/support/mod.rs	263	265	Setup::unit	product	pub(crate)	3	0	false
+2492	crates/forge-extensions/src/support/mod.rs	268	270	Setup::read	product	pub(crate)	3	0	false
+2493	crates/forge-extensions/src/support/mod.rs	273	275	Setup::value	product	pub(crate)	3	0	false
+2494	crates/forge-extensions/src/support/mod.rs	278	280	Setup::data	product	pub(crate)	3	0	false
+2495	crates/forge-extensions/src/support/mod.rs	283	285	Setup::dependencies	product	pub(crate)	3	1	false
+2496	crates/forge-extensions/src/support/mod.rs	288	290	Setup::depends_on	product	pub(crate)	3	0	false
+2497	crates/forge-extensions/src/support/pyast.rs	17	21	parse	product	pub(crate)	5	4	false
+2498	crates/forge-extensions/src/support/pyast.rs	24	26	line	product	pub(crate)	3	1	false
+2499	crates/forge-extensions/src/support/pyast.rs	30	38	walk	product	pub(crate)	9	4	false
+2500	crates/forge-extensions/src/support/pyast.rs	42	51	stmt	product	pub(crate)	10	0	false
+2501	crates/forge-extensions/src/support/pyast.rs	54	59	body	product	pub(crate)	6	5	false
+2502	crates/forge-extensions/src/support/pyast.rs	62	64	is_def	product	pub(crate)	3	6	false
+2503	crates/forge-extensions/src/support/pyast.rs	67	69	is_class	product	pub(crate)	3	5	false
+2504	crates/forge-extensions/src/support/pyast.rs	72	74	is_async	product	pub(crate)	3	1	false
+2505	crates/forge-extensions/src/support/pyast.rs	77	79	name_of	product	pub(crate)	3	6	false
+2506	crates/forge-extensions/src/support/pyast.rs	82	91	decorators	product	pub(crate)	10	2	false
+2507	crates/forge-extensions/src/support/pyast.rs	102	122	assign	product	pub(crate)	21	4	false
+2508	crates/forge-extensions/src/support/pyast.rs	125	127	ident	product	pub(crate)	3	0	false
+2509	crates/forge-extensions/src/support/pyast.rs	130	139	dotted	product	pub(crate)	10	4	false
+2510	crates/forge-extensions/src/support/pyast.rs	142	150	last_name	product	pub(crate)	9	1	false
+2511	crates/forge-extensions/src/support/pyast.rs	159	178	args	product	pub(crate)	20	3	false
+2512	crates/forge-extensions/src/support/pyast.rs	181	189	bases	product	pub(crate)	9	2	false
+2513	crates/forge-extensions/src/support/pyast.rs	192	199	string	product	pub(crate)	8	4	false
+2514	crates/forge-extensions/src/support/pyast.rs	202	216	literal	product		15	1	false
+2515	crates/forge-extensions/src/support/pyast.rs	219	222	only	product		4	3	false
+2516	crates/forge-extensions/src/support/pyast.rs	224	250	unescape	product		27	1	false
+2517	crates/forge-extensions/src/support/pyast.rs	253	261	elements	product	pub(crate)	9	3	false
+2518	crates/forge-extensions/src/support/pyast.rs	264	266	strings	product	pub(crate)	3	0	false
+2519	crates/forge-extensions/src/support/text.rs	6	8	is_word	product		3	0	false
+2520	crates/forge-extensions/src/support/text.rs	11	17	occurrences	product	pub(crate)	7	3	false
+2521	crates/forge-extensions/src/support/text.rs	20	22	has_word	product	pub(crate)	3	1	false
+2522	crates/forge-extensions/src/support/text.rs	25	27	line_no	product	pub(crate)	3	6	false
+2523	crates/forge-extensions/src/support/text.rs	30	36	and_list	product	pub(crate)	7	3	false
+2524	crates/forge-extensions/src/support/tools.rs	11	17	Call::read_tool	product	pub(crate)	7	7	false
+2525	crates/forge-extensions/src/support/tools.rs	21	27	Call::pass_tool	product	pub(crate)	7	3	false
+2526	crates/forge-extensions/src/terraform/tflint.rs	63	68	Ruleset::fill	product		6	1	false
+2527	crates/forge-extensions/src/terraform/tflint.rs	71	112	check	product	pub(crate)	39	0	false
+2528	crates/forge-extensions/src/terraform/tflint.rs	115	131	lock_texts	product		17	1	false
+2529	crates/forge-extensions/src/terraform/tflint.rs	134	152	used	product		19	1	false
+2530	crates/forge-extensions/src/terraform/tflint.rs	155	157	create_dir	product		3	1	false
+2531	crates/forge-extensions/src/typescript/env_example.rs	8	10	check	product	pub(crate)	3	0	false
+2532	crates/forge-extensions/src/typescript/env_example.rs	20	33	fields	product		14	0	false
+2533	crates/forge-extensions/src/typescript/prisma_drops.rs	36	47	check	product	pub(crate)	12	0	false
+2534	crates/forge-extensions/src/typescript/prisma_drops.rs	71	75	File::report	product		5	3	false
+2535	crates/forge-extensions/src/typescript/prisma_drops.rs	80	89	Reader::file	product		9	0	false
+2536	crates/forge-extensions/src/typescript/prisma_drops.rs	91	109	Reader::statement	product		17	1	false
+2537	crates/forge-extensions/src/typescript/prisma_drops.rs	111	159	Reader::alter	product		49	1	false
+2538	crates/forge-extensions/src/typescript/prisma_drops.rs	163	181	statements	product		19	1	false
+2539	crates/forge-extensions/src/typescript/prisma_drops.rs	184	196	code_of	product		13	1	false
+2540	crates/forge-extensions/src/typescript/prisma_drops.rs	199	201	unquote	product		3	3	false
+2541	crates/forge-extensions/src/typescript/prisma_drops.rs	204	211	name_after	product		8	2	false
+2542	crates/forge-extensions/src/typescript/prisma_drops.rs	214	246	columns	product		33	1	false
+2543	crates/forge-extensions/src/typescript/public_api.rs	23	59	check	product	pub(crate)	37	0	false
+2544	crates/forge-extensions/src/typescript/public_api.rs	84	86	Export::aliases	product		3	1	false
+2545	crates/forge-extensions/src/typescript/public_api.rs	95	97	Js::exists	product		3	0	false
+2546	crates/forge-extensions/src/typescript/public_api.rs	99	104	Js::read	product		6	0	false
+2547	crates/forge-extensions/src/typescript/public_api.rs	107	128	Js::entries	product		22	0	false
+2548	crates/forge-extensions/src/typescript/public_api.rs	108	115	walk	product		8	2	false
+2549	crates/forge-extensions/src/typescript/public_api.rs	131	143	Js::resolve	product		13	0	false
+2550	crates/forge-extensions/src/typescript/public_api.rs	146	173	Js::exports_of	product		28	2	false
+2551	crates/forge-extensions/src/typescript/public_api.rs	176	183	Js::documented	product		8	1	false
+2552	crates/forge-extensions/src/typescript/public_api.rs	186	195	Js::deprecated_doc	product		10	1	false
+2553	crates/forge-extensions/src/typescript/public_api.rs	199	203	add	product		5	1	false
+2554	crates/forge-extensions/src/typescript/public_api.rs	207	216	sources_of	product		10	1	false
+2555	crates/forge-extensions/src/typescript/public_api.rs	226	228	Module::export	product		3	4	false
+2556	crates/forge-extensions/src/typescript/public_api.rs	231	247	Module::declared	product		17	1	false
+2557	crates/forge-extensions/src/typescript/public_api.rs	250	253	Module::defaults	product		4	1	false
+2558	crates/forge-extensions/src/typescript/public_api.rs	256	280	Module::listed	product		25	0	false
+2559	crates/forge-extensions/src/typescript/public_api.rs	283	288	Module::namespaces	product		6	1	false
+2560	crates/forge-extensions/src/typescript/public_api.rs	292	294	line_at	product		3	1	false
+2561	crates/forge-extensions/src/typescript/public_api.rs	297	305	strip_comments	product		9	1	false
+2562	crates/forge-extensions/src/typescript/snapshot_stale.rs	34	67	check	product	pub(crate)	34	0	false
+2563	crates/forge-extensions/src/typescript/snapshot_stale.rs	71	99	importers	product		27	1	false
+2564	crates/forge-extensions/src/typescript/snapshot_stale.rs	102	104	stem	product		3	2	false
+2565	crates/forge-extensions/src/typescript/snapshot_stale.rs	108	135	output_values_added	product		28	1	false
+2566	crates/forge-extensions/src/typescript/test_runners/edit.rs	36	38	Load::of	product		3	3	false
+2567	crates/forge-extensions/src/typescript/test_runners/edit.rs	43	45	Order::unless	product		3	3	false
+2568	crates/forge-extensions/src/typescript/test_runners/edit.rs	50	65	with_runner_setup	product	pub(super)	16	0	false
+2569	crates/forge-extensions/src/typescript/test_runners/edit.rs	68	75	code_member	product		8	1	false
+2570	crates/forge-extensions/src/typescript/test_runners/edit.rs	78	87	members	product		10	1	false
+2571	crates/forge-extensions/src/typescript/test_runners/edit.rs	89	109	code_runner	product		20	1	false
+2572	crates/forge-extensions/src/typescript/test_runners/edit.rs	111	135	toml_runner	product		25	1	false
+2573	crates/forge-extensions/src/typescript/test_runners/edit.rs	140	189	json_runner	product		49	1	false
+2574	crates/forge-extensions/src/typescript/test_runners/edit.rs	193	217	json_insert	product		24	1	false
+2575	crates/forge-extensions/src/typescript/test_runners/edit.rs	220	222	quoted	product		3	2	false
+2576	crates/forge-extensions/src/typescript/test_runners/edit.rs	225	230	single_end	product		6	2	false
+2577	crates/forge-extensions/src/typescript/test_runners/edit.rs	235	260	insert_members	product		26	2	false
+2578	crates/forge-extensions/src/typescript/test_runners/mod.rs	117	142	code	product	pub(crate)	26	0	false
+2579	crates/forge-extensions/src/typescript/test_runners/mod.rs	154	163	Planned::what	product		10	1	false
+2580	crates/forge-extensions/src/typescript/test_runners/mod.rs	168	191	plan	product		23	1	false
+2581	crates/forge-extensions/src/typescript/test_runners/mod.rs	194	201	first_existing	product		8	1	false
+2582	crates/forge-extensions/src/typescript/test_runners/mod.rs	205	217	version	product		13	1	false
+2583	crates/forge-extensions/src/typescript/test_runners/mod.rs	220	224	in_range	product		5	1	false

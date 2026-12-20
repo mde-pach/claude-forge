@@ -1,0 +1,451 @@
+===== b00 DUP defect format of a file by its name | crates/forge-packs/src/model/values.rs:315 ['packs/code/data/config-formats.yaml:1', 'crates/forge-check/src/exec/keys/tree.rs:102', 'crates/forge-check/src/exec/files/sets.rs:254', 'crates/forge-packs/src/model/tool_config.rs:40', 'crates/forge-sdk/src/action.rs:265', 'crates/forge-packs/src/load/cond.rs:322']
+   WHAT: Spec 03.59 makes the config-formats data the owner of a file's format by name (`*.json: jsonc`). The engine also hard-codes the table in DataFormat::from_extension (`.json` -> strict Json, no `.json5`, no `.npmrc`), DialectKind::of_file (`.json` -> J
+   IN: tsconfig.json `{ // strict\n "compilerOptions": {"strict": true}}`: a when `{key: {file: tsconfig.json, at: compilerOptions.strict, equals: true}}` is
+  [20.3] #2019 format of a file by its name (multi-differ)
+       F DUP defect crates/forge-packs/src/load/cond.rs:322 | Three deciders of a file's format: key atoms use the hard-coded DataFormat::from_extension table, keys enforcements (load check an
+       F INV4 drift crates/forge-packs/src/model/tool_config.rs:52 | The engine names a tool (ESLint) as a dialect and decides by a hard-coded JS/TS extension list that a config module is an ESLint f
+       F DUP defect crates/forge-check/src/exec/files/sets.rs:254 | pair `key` needs read files with DataFormat::from_extension (a hard-coded table); keys enforcements read the config-formats data. 
+       F DUP defect crates/forge-packs/src/model/values.rs:315 | Four answers to 'what format is this file': DataFormat::from_extension (hard-coded, used by key atoms at load and pair `key`), Dia
+  [8.4] #6582 value at a key path of a document (multi-differ)
+       F DUP defect crates/forge-check/src/exec/files/sets.rs:254 | pair `key` needs read files with DataFormat::from_extension (a hard-coded table); keys enforcements read the config-formats data. 
+       F DR1 defect crates/forge-model/src/doc.rs:11 | Key paths written in pack data are kept as Strings (forge-packs KeyPath(String), cond.rs:339 KeyPath::new) and parsed with forge_c
+  [3.3] #1803 file name of a path (multi-same)
+       F DUP smell crates/forge-check/src/exec/files/sets.rs:17 | No owner in forge-core::relpath; name_of exists here yet sibling modules inline rsplit('/').
+       F DUP smell crates/forge-guard/src/line/mod.rs:250 | basename is one of many inline rsplit('/') copies; forge-core relpath owns dir_of but no name_of. basename is also pub with no out
+===== b01 DUP drift settings a tool's config place holds (table of a shared file) | crates/forge-sdk/src/action.rs:259 ['crates/forge-tools/src/config/mod.rs:54']
+   WHAT: Pack code reads a config location's table with ConfigPlace::read (`.toml` -> toml_doc, anything else strict serde_json); forge-tools decides the same location holds the table with holds_part via DialectKind (JSONC for .json/.jsonc, YAML for .yaml). T
+   IN: location `{file: package.json, table: eslintConfig}` with a trailing comma in package.json: forge-tools finds the config (JSONC parses), ConfigPlace::
+  [6.1] #4914 settings a config place's text holds (multi-differ)
+       F DUP defect crates/forge-sdk/src/action.rs:259 | Whether/what a config location's table holds is decided twice. forge-tools reads the table in the file's dialect (TOML, JSON/JSONC
+       F DR4 smell crates/forge-sdk/src/action.rs:244 | ConfigPlace re-flattens the model's Within enum (File | Table | Section) into two Options plus a bool; table and section both Some
+  [4.5] #1271 config location of a tool for a directory (multi-differ)
+       F DR9 smell crates/forge-tools/src/config/mod.rs:81 | location() reads the disk directly while include_edits/owned_key_edits read through the caller's `read` view 'so nothing is read t
+  [3.2] #6582 value at a key path of a document (multi-differ)
+       F DUP smell crates/forge-tools/src/config/dialect.rs:192 | The try_fold key walk is inlined four times in config.
+===== b02 DUP drift byte offset of an LSP position | crates/forge-services/src/types/service/docs.rs:83 ['crates/forge-sdk/src/lsp.rs:253', 'crates/forge-ecosystems/src/lsp.rs:213']
+   WHAT: Three converters of an LSP {line, character} (UTF-16 units) to a byte offset: relay documents' `offset` (also UTF-8 when the server chose it), the SDK's formatting `edited` closure, and ecosystems `index_of`. They agree today on clamping and surrogat
+  [12.1] #751 byte offset of an LSP position (multi-differ)
+       F DUP drift crates/forge-ecosystems/src/lsp.rs:213 | Three implementations of LSP (line, UTF-16 character) to byte offset: ecosystems index_of, the closure in sdk edited(), services d
+       F DUP drift crates/forge-sdk/src/lsp.rs:253 | The byte offset of an LSP (line, character) is computed three times. They differ: a missing line/character makes the SDK refuse th
+       F DUP drift crates/forge-services/src/types/service/docs.rs:83 | Three implementations of LSP position -> byte offset (and a fourth floor-to-char-boundary loop). They differ: docs::offset reads a
+  [4.4] #188 LSP position (multi-differ)
+  [4.3] #6128 text with LSP edits applied (single)
+       F DUP defect crates/forge-sdk/src/lsp.rs:276 | edited() applies TextEdits from the last start backwards with a stable sort; edits inserting at the same position keep array order
+       F DUP drift crates/forge-sdk/src/lsp.rs:253 | The byte offset of an LSP (line, character) is computed three times. They differ: a missing line/character makes the SDK refuse th
+===== b03 DUP drift a Forge diagnostic from an LSP diagnostic | crates/forge-ecosystems/src/lsp.rs:316 ['crates/forge-tools/src/served.rs:194']
+   WHAT: The type service's diagnostics (ecosystems `diagnostic`) and a served operation's output (served.rs) each convert an LSP diagnostic (range.start +1, code string/number, message). They differ: ecosystems joins every message line with a space and gives
+   IN: LSP diagnostic message "Argument of type 'X'\n  is not assignable to 'Y'": type-service diagnostic says "Argument of type 'X'   is not assignable to '
+  [7.4] #259 SDK diagnostic of a server diagnostic (multi-differ)
+       F DUP defect crates/forge-ecosystems/src/lsp.rs:316 | Reading an LSP diagnostic's 1-based position, code (string or number) and message is done in ecosystems and in forge-tools served;
+       F DR5 smell crates/forge-ecosystems/src/lsp.rs:320 | The Info arm cannot be reached from the only caller, which keeps severity <= 2 (or none); the severities that count are also decid
+       F DUP smell crates/forge-ecosystems/src/typescript/tsserver.rs:164 | Message newline join and 0/1-based conversion repeated from lsp::diagnostic
+       F DUP defect crates/forge-tools/src/served.rs:186 | The served output reads LSP diagnostics (position, code, message, severity) inline; forge-ecosystems lsp::diagnostic reads the sam
+  [4.0] #6096 text of a JSON value (multi-differ)
+       F DUP defect crates/forge-core/src/keypath.rs:11 | Five other functions decide the text of a JSON value and give different answers. keys.rs setup_values turns the setup value into t
+       F DUP drift crates/forge-ecosystems/src/lsp.rs:307 | as_array is a byte-for-byte copy of forge_sdk::lsp::list (doc comment included), although the crate already imports forge_sdk::lsp
+  [3.2] #1189 command-line output of served diagnostics (single)
+       F DUP defect crates/forge-tools/src/served.rs:186 | The served output reads LSP diagnostics (position, code, message, severity) inline; forge-ecosystems lsp::diagnostic reads the sam
+===== b04 DUP drift JSON template filled with placeholder values | crates/forge-tools/src/served.rs:247 ['crates/forge-services/src/types/config.rs:200', 'crates/forge-services/src/types/config.rs:230']
+   WHAT: Two walkers fill `{name}` placeholders inside a JSON value, each with its own copy of the lone-placeholder test (`strip_prefix('{')...strip_suffix('}')...!contains`), outside forge-core::template which claims to be the one reading of `{name}`. Semant
+   IN: template "{line}" with line=3: served gives the number 3; config.rs's render gives the string "3"
+  [4.2] #3590 placeholders of a template (multi-differ)
+       F DUP drift crates/forge-services/src/types/config.rs:230 | 'A string that is only one placeholder' is decided in config.rs lone_placeholder and inline in served.rs filled; forge-core templa
+  [2.3] #424 a tool's type-service language (multi-differ)
+       F DUP smell crates/forge-packs/src/model/support.rs:474 | forge-services re-falls-back to types.language when server_slot is None, re-deciding part of the slot rule (unreachable there sinc
+       F DR5 smell crates/forge-services/src/types/config.rs:190 | language() fills lazy/folder/key with placeholder values that prepare() always overwrites.
+       F SIZE smell crates/forge-services/src/types/config.rs:122 | 70 code lines with an immediately-called closure holding the launch logic.
+  [2.1] #5178 template with named values filled (multi-differ)
+===== b05 INV7 drift Claude Code's status line input read | crates/forge-app/src/hook/statusline.rs:17 ['crates/forge-app/src/host/wire.rs:208']
+   WHAT: Claude Code's statusline JSON (`session_id`, `workspace.current_dir`, `cwd`) is parsed in hook/statusline.rs, outside the host module that ARCHITECTURE INV7 makes the only knower of Claude Code's JSON; it re-does wire.rs's cwd rule (absolute only) by
+  [4.2] #5090 status line segment (single)
+       F INV7 smell crates/forge-app/src/hook/statusline.rs:18 | Claude Code's status line JSON parsed outside the host module.
+       F DR7 smell crates/forge-app/src/hook/statusline.rs:35 | Matches note kinds to compute the status.
+       F DR7 smell crates/forge-app/src/hook/statusline.rs:16 | status line segment: parses Claude Code status line JSON outside host; dedupes by Note.subject which NoteStore never sets
+  [4.0] #7170 working directory of a hook call (multi-differ)
+       F DUP drift crates/forge-app/src/host/wire.rs:223 | DUP/INV7 with DIFFERENCE (the inventory has only the INV7 smell): the status line reads Claude Code's JSON itself and prefers work
+  [4.0] #1675 envelope of hook stdin (single)
+       F ERR defect crates/forge-app/src/host/wire.rs:210 | One field of an unexpected type makes Input::deserialize fail, and unwrap_or_default then drops the whole input: session_id, cwd, 
+       F DUP smell crates/forge-app/src/host/wire.rs:208 | envelope of hook stdin: falls back to EventName's claude prop when hook_event_name is absent: post-tool-types says PostToolUse whi
+===== b06 INV7 drift hook input read by capability triggers | crates/forge-capabilities/src/triggers.rs:119 ['crates/forge-capabilities/data/triggers.yaml:1', 'crates/forge-app/src/hook/decide/events.rs:29', 'crates/forge-capabilities/src/digest.rs:104']
+   WHAT: forge-capabilities reads Claude Code's raw hook JSON (HookCall.input = Envelope.raw) by dot paths and names Claude Code events and tools (UserPromptSubmit, TaskUpdate, TodoWrite, ExitPlanMode, Agent, Bash, tool_input.*) in its embedded triggers.yaml;
+  [4.1] #3856 public surface of forge-capabilities (single)
+       F VIS smell crates/forge-capabilities/src/triggers.rs:42 | 4 pub item(s) of forge_capabilities named by no other crate: triggers::DotPath, triggers::Request, triggers::TriggerMemory, trigge
+       F VIS smell crates/forge-capabilities/src/lib.rs:32 | 41 item(s) of forge_capabilities are public at two paths, the crate-root `pub use` and their `pub mod`: forge_capabilities::Select
+       F VIS smell crates/forge-capabilities/src/triggers.rs:206 | Triggers::fire is pub on a type other crates use but is called only inside forge-capabilities; it is what keeps TriggerMemory and 
+  [4.0] #1533 disclosure text of the selector (multi-differ)
+       F DUP drift crates/forge-capabilities/src/config.rs:105 | The consent-bearing disclosure re-states by hand which moments call the selector (prompt, leaving plan mode, subagent, task, faile
+       F INV7 smell crates/forge-capabilities/src/config.rs:105 | disclosure text of the selector: hand-written list of trigger moments (prompt, plan mode, subagent, task, failed command) re-state
+       F LIT smell crates/forge-capabilities/src/config.rs:105 | disclosure text of the selector: hand-written list of trigger moments (prompt, plan mode, subagent, task, failed command) re-state
+  [3.0] #6960 whether a prompt is the person's (multi-differ)
+       F INV7 smell crates/forge-capabilities/src/digest.rs:104 | Claude Code's own message markers (<local-command, <system-reminder>, ...) are known in forge-capabilities; forge-app's host modul
+       F INV7 smell crates/forge-app/src/host/transcript.rs:15 | whether a prompt is the person's: whitespace-only prompt: wire says Person, transcript says not; Claude Code message markers live 
+===== b07 INV7 drift Claude Code settings and MCP entry shapes | crates/forge-apply/src/desired/mod.rs:331 ['crates/forge-app/src/servers.rs:416', 'crates/forge-app/src/pipeline.rs:145', 'crates/forge-app/src/hook/review.rs:180']
+   WHAT: Claude Code's settings keys (`permissions.ask/allow/deny`, `hooks.<event>`, `mcpServers`, `enabledMcpjsonServers`, `sandbox.*`), the `.mcp.json` entry shape (`command`, `args`, `alwaysLoad`), the user settings' `enabledPlugins` and the Agent tool's `
+  [6.7] #4924 settings file of an audience at a level (multi-same)
+       F DUP drift crates/forge-apply/src/record.rs:277 | The record reader re-states which settings files hold which audience; the builder decides it in shared_target/machine_target/serve
+       F DUP smell crates/forge-apply/src/desired/mod.rs:198 | machine_target repeats shared_target's user arm and differs only by Local at project level.
+       F DUP drift crates/forge-apply/src/place.rs:215 | forge-app joins `settings.json` to Claude's directory to read user plugins instead of asking Bases::settings.
+       F ERR defect crates/forge-app/src/pipeline.rs:144 | user_plugins turns an unreadable or non-JSON ~/.claude/settings.json into 'no plugins' silently, so a conflicting plugin is not sw
+  [4.4] #85 Claude Code settings layout (single)
+       F INV7 smell crates/forge-apply/src/desired/mod.rs:304 | Claude Code's settings files and keys (hooks.<event>, permissions.*, sandbox.*, mcpServers, enabledMcpjsonServers, enabledPlugins)
+       F INV7 drift crates/forge-apply/src/place.rs:215 | Claude Code's settings files (.claude/settings.json, settings.local.json, .mcp.json, ~/.claude/), its tool names and permission gr
+       F INV7 drift crates/forge-app/src/servers.rs:416 | The shape of Claude Code's .mcp.json server entry (command/args/alwaysLoad) is built in forge-app's servers module, outside host.
+  [4.1] #411 a server as apply writes it (single)
+       F INV7 drift crates/forge-apply/src/desired/mod.rs:334 | Claude Code's MCP tool naming is built in forge-apply; INV7 keeps Claude Code tool names in forge-app's host module, which already
+       F DR3 smell crates/forge-apply/src/desired/mod.rs:330 | Builder::servers branches inline on SettingsTarget::Shared and parses plugin ids with split('@').
+===== b08 DUP drift MCP tool name `mcp__<server>__<tool>` | crates/forge-app/src/host/wire.rs:74 ['crates/forge-app/src/host/hooks.rs:95', 'crates/forge-apply/src/desired/mod.rs:334', 'crates/forge-guard/src/permission.rs:137']
+   WHAT: The MCP tool-name wire shape is parsed in wire.rs (`strip_prefix("mcp__")`, split on `__`), produced in hooks.rs matchers and desired/mod.rs permissions, and matched again in forge-guard's permission rules (`strip_prefix(rt)...starts_with("__")`). Fo
+  [10.1] #206 MCP tool name of a server tool (multi-same)
+       F DUP drift crates/forge-app/src/host/hooks.rs:95 | The `mcp__<server>__<tool>` naming is composed in host/hooks.rs, parsed in host/wire.rs, and also composed (mcp__<server>) in forg
+       F INV7 drift crates/forge-apply/src/desired/mod.rs:334 | Claude Code's MCP tool naming is built in forge-apply; INV7 keeps Claude Code tool names in forge-app's host module, which already
+  [10.0] #86 Claude Code tools of a tool kind (multi-same)
+       F DR5 smell crates/forge-app/src/host/hooks.rs:93 | `_ => Vec::new()` swallows every other kind; a new server-facing kind would silently get no server tools.
+       F DUP drift crates/forge-app/src/host/hooks.rs:95 | The `mcp__<server>__<tool>` naming is composed in host/hooks.rs, parsed in host/wire.rs, and also composed (mcp__<server>) in forg
+       F INV7 smell crates/forge-app/src/host/hooks.rs:86 | matcher tool names of a tool kind: composes mcp__<server>__<tool>; forge-apply composes mcp__<server> and forge-guard strips it: M
+  [6.2] #411 a server as apply writes it (single)
+       F INV7 drift crates/forge-apply/src/desired/mod.rs:334 | Claude Code's MCP tool naming is built in forge-apply; INV7 keeps Claude Code tool names in forge-app's host module, which already
+       F DR3 smell crates/forge-apply/src/desired/mod.rs:330 | Builder::servers branches inline on SettingsTarget::Shared and parses plugin ids with split('@').
+===== b09 DUP drift JSON-RPC message of an answer or notification | crates/forge-sdk/src/types.rs:500 ['crates/forge-services/src/types/service/relay.rs:48', 'crates/forge-services/src/types/service/relay.rs:84', 'crates/forge-services/src/types/service/relay.rs:112', 'crates/forge-services/src/types/service/relay.rs:140']
+   WHAT: JsonRpc (forge-sdk) is the Wire that writes JSON-RPC 2.0 messages and answers, yet relay.rs builds the same `{"jsonrpc":"2.0","id","result"}` and notification objects by hand four times (only JsonRpc::error is reused).
+  [13.1] #173 JSON-RPC error answer (multi-same)
+       F DUP drift crates/forge-services/src/types/service/relay.rs:48 | Notification and result envelopes are built inline four times while JsonRpc builds the same ones (only error() is shared).
+  [8.3] #7155 wire message of a request or notification (single)
+       F DUP drift crates/forge-sdk/src/types.rs:501 | JsonRpc owns JSON-RPC messages (message, error, incoming's result) but relay.rs builds notification and result messages inline fou
+  [4.9] #2979 one relayed client message (single)
+       F DEAD smell crates/forge-services/src/types/service/relay.rs:93 | The utf-8 position branch needs a server that chose utf-8, but the SDK's initialize offers only utf-16, so a conforming server nev
+       F DUP defect crates/forge-services/src/types/service/relay.rs:81 | The relay classifies client messages with its own match on method/id instead of JsonRpc::incoming; a notification carrying "id": n
+===== b10 DUP drift Content-Length frame written | crates/forge-services/src/rpc.rs:55 ['crates/forge-services/src/child.rs:77', 'crates/forge-services/src/child.rs:51', 'crates/forge-services/src/rpc.rs:63']
+   WHAT: The LSP frame header is written in rpc::write_frame and again in child::Input::send; a JSON line is written in rpc::write_line and again in child::Input::send (writeln) and mcp/proxy.rs send. Same framing owned twice in one crate.
+  [20.3] #96 Content-Length framed message (multi-differ)
+       F DUP drift crates/forge-tests/src/lsp.rs:44 | The test LSP client reads frames differently from Forge: header name is case-sensitive, a blank line before any header ends the he
+       F ERR smell crates/forge-services/src/rpc.rs:40 | An unparsable Content-Length silently skips to the next header block; a non-JSON body becomes null.
+       F VIS smell crates/forge-services/src/rpc.rs:50 | rpc read/write fns, socket::call, CallError, child Input/Spawn/Child, HostWorld and ServiceWorld are pub but used only inside forg
+  [11.4] #3861 public surface of forge-services (single)
+       F VIS smell crates/forge-services/src/child.rs:17 | 5 pub item(s) of forge_services named by no other crate: child::Stderr, child::Framing, child::Input, child::Spawn, child::Child. 
+       F VIS smell crates/forge-services/src/rpc.rs:23 | 7 pub item(s) of forge_services named by no other crate: rpc::read_body, rpc::read_frame, rpc::write_frame, rpc::write_line, rpc::
+  [10.2] #2032 framed message written (multi-same)
+       F DUP drift crates/forge-services/src/child.rs:77 | Content-Length framing is written in two places.
+       F DUP smell crates/forge-tests/src/lsp.rs:65 | one Content-Length framed message written: agrees
+===== b11 DUP drift one JSON-line request and its answer on a socket | crates/forge-services/src/socket.rs:111 ['crates/forge-services/src/socket.rs:140', 'crates/forge-services/src/types/client.rs:279']
+   WHAT: call_while and opened each connect, set timeouts, write one JSON line and read one line back with the same error mapping; types/client.rs relay does it a third time by hand (rpc::write_line + read_line + from_str) with ServiceError instead of CallErr
+  [9.7] #2949 one JSON-line call on a socket (multi-differ)
+       F DUP drift crates/forge-services/src/socket.rs:111 | call_while and opened repeat connect/timeouts/write/read; client::relay does the same exchange a third time. They differ: opened d
+       F ERR smell crates/forge-services/src/socket.rs:118 | set_read_timeout/set_write_timeout failures are ignored; the call then blocks without a bound.
+  [5.1] #3861 public surface of forge-services (single)
+       F VIS smell crates/forge-services/src/socket.rs:22 | 7 pub item(s) of forge_services named by no other crate: socket::address, socket::link, socket::Bound, socket::call, socket::call_
+       F VIS smell crates/forge-services/src/types/client.rs:278 | 1 pub item(s) of forge_services named by no other crate: types::client::relay. They should be pub(crate) or private (or removed if
+  [4.8] #7186 writing one JSON line (multi-differ)
+       F DUP drift crates/forge-services/src/rpc.rs:63 | A JSON line (serialise, push \n, write, flush) is written by hand in five places beside write_line.
+===== b12 DEAD smell JSON-line request server loop | crates/forge-services/src/socket.rs:168 ['crates/forge-services/src/types/service/connections.rs:146']
+   WHAT: `pub fn serve_lines` has no caller in the workspace; the type service serves its JSON lines with its own loop in connections.rs serve (same read_line/skip blank/from_str/answer/write shape). The README still lists it.
+  [4.1] #4872 serving a connection's JSON-line requests (single)
+       F DEAD smell crates/forge-services/src/socket.rs:168 | serve_lines has no caller; connections::serve is a hand-written copy of it.
+  [1.6] #3861 public surface of forge-services (single)
+       F VIS smell crates/forge-services/src/socket.rs:22 | 7 pub item(s) of forge_services named by no other crate: socket::address, socket::link, socket::Bound, socket::call, socket::call_
+===== b13 DUP drift control request and ping answer shapes | crates/forge-services/src/control.rs:16 ['crates/forge-services/src/types/mod.rs:42', 'crates/forge-services/src/control.rs:25', 'crates/forge-services/src/types/mod.rs:123']
+   WHAT: `{"op":"ping"}` / `{"op":"stop"}` are declared twice (control::Control and types::Request::Ping/Stop), and the ping answer's status twice (control::Health {pid, fingerprint, notes} read out of types::Status). A field renamed in Status silently breaks
+  [7.7] #2139 health of a server on its socket (multi-differ)
+       F DUP drift crates/forge-services/src/control.rs:44 | Pinging the type service socket is done by control::ping (reading Health) and TypesClient::ping (reading Status); Health is a hand
+  [3.5] #3861 public surface of forge-services (single)
+       F VIS smell crates/forge-services/src/control.rs:16 | 2 pub item(s) of forge_services named by no other crate: control::Control, control::stop. They should be pub(crate) or private (or
+       F VIS smell crates/forge-services/src/types/mod.rs:25 | 2 pub item(s) of forge_services named by no other crate: types::added (re-export), types::Addressed. They should be pub(crate) or 
+  [3.1] #1315 control request of a socket server (single)
+===== b14 DUP drift JSON state file read and written | crates/forge-app/src/hook/store.rs:139 ['crates/forge-tools/src/provision.rs:412', 'crates/forge-tools/src/versions.rs:79', 'crates/forge-tools/src/versions.rs:137', 'crates/forge-services/src/start.rs:59', 'crates/forge-model/src/ports.rs:100']
+   WHAT: Five readers/writers of Forge's own JSON state files, each with its own error, lock and atomicity policy: hook store (typed error on a corrupt file, 0600, write_atomic_mode), tool failures (corrupt = none, own lock file), version cache (corrupt = non
+   IN: the same truncated file `{"a":` is a hook error in the session store (read_json -> Err) and silently an empty state in versions.json, failures.json an
+  [11.4] #158 JSON state file read and written (multi-differ)
+       F DUP drift crates/forge-app/src/hook/store.rs:139 | DUP with DIFFERENCE: four state stores each implement read-JSON / atomic-write. Input: a state file truncated by a crash: the sess
+  [10.5] #6633 version cache (single)
+       F LIT smell crates/forge-tools/src/versions.rs:57 | A number set as a module const in forge-tools, not in a policy value (DR13: numbers are policy).
+       F VIS smell crates/forge-tools/src/versions.rs:91 | `VersionCache::get` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+       F VIS smell crates/forge-tools/src/versions.rs:102 | `VersionCache::put` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+       F VIS smell crates/forge-tools/src/versions.rs:137 | `VersionCache::save` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+       F RACE smell crates/forge-tools/src/versions.rs:137 | The version cache is read once per process and written back whole at the end with no lock or re-read: concurrent processes (parall
+       F PERF smell crates/forge-tools/src/versions.rs:91 | Every get/answer bumps the counter and marks the cache loaded, and save writes whenever it was loaded, so every hook process that 
+       F ERR smell crates/forge-tools/src/versions.rs:77 | load() turns an unreadable or unparsable tool-versions.json into an empty cache with no note, and a poisoned mutex skips the load.
+  [7.4] #2433 key of a kept answer of a command (multi-same)
+       F DUP drift crates/forge-tools/src/versions.rs:85 | DUP with DIFFERENCE: the key of 'the answer of this command while its inputs are unchanged' is composed four ways, each joining ar
+       F DUP smell crates/forge-tools/src/versions.rs:91 | get() repeats answer()'s body then parses.
+       F VIS smell crates/forge-tools/src/versions.rs:150 | `version_in` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+===== b15 DUP drift atomic write of a file | crates/forge-core/src/fs.rs:34 ['crates/forge-model/src/ports.rs:108', 'crates/forge-services/src/socket.rs:38']
+   WHAT: MemoryFile::keep writes the repository memory aside and renames it itself instead of forge_core::fs::write_atomic: no fsync, no mode handling, a fixed aside name per pid; forge-model is the pure layer and calls std::fs directly.
+  [12.1] #659 atomic write of a file (multi-differ)
+       F DUP drift crates/forge-core/src/fs.rs:34 | Other sites write aside and rename by hand: MemoryFile::keep (which also swallows errors), the self-update binary replacement, dow
+       F DUP drift crates/forge-model/src/ports.rs:108 | MemoryFile::keep re-implements write-aside-then-rename instead of forge_core::fs::write_atomic, and drops every error.
+       F DUP smell crates/forge-services/src/start.rs:69 | create_dir_all before write_atomic, which already creates the directory.
+  [6.0] #6495 unique scratch name in this process (multi-differ)
+       F DUP smell crates/forge-check/src/run.rs:169 | DUP: seven ad-hoc std::process::id() naming schemes for 'a name no other user of this directory has'; no owner (forge-core has tem
+       F INV3 smell crates/forge-check/src/run.rs:169 | The process id is read with std::process::id() in 10 places across 5 library crates, outside the World; clippy.toml's disallowed-m
+  [3.6] #5037 socket of a server (multi-same)
+       F DUP drift crates/forge-services/src/socket.rs:26 | First 16 hex digits of sha256 of a path's bytes, computed exactly as RepoId::of_physical_path.
+       F DUP drift crates/forge-tests/src/state.rs:83 | The long-path fallback returns any forge-<16 hex>.sock in TMPDIR instead of the hash of this repository's socket path, which socke
+       F DUP drift crates/forge-tests/tests/forge/s06_tools/servers.rs:138 | type_sockets re-implements Project::types_socket as a list, with a looser TMPDIR filter: any forge-*.sock, against the harness reg
+       F DEAD smell crates/forge-services/src/socket.rs:31 | socket::link has no caller anywhere.
+       F DEAD smell crates/forge-services/src/socket.rs:99 | Bound::path has no caller.
+===== b16 RACE smell version cache saved | crates/forge-tools/src/versions.rs:137 ['crates/forge-tools/src/versions.rs:79']
+   WHAT: VersionCache loads facts/versions.json once per process and writes its whole map back with no lock: two concurrent hook processes each lose the other's new entries (last writer wins). It also keeps environment paths, probe JSON (environments.rs:354) 
+   IN: process A keeps probe X, process B keeps version Y, both started from the same file: the file ends with only one of X and Y; the lost one is recompute
+  [10.5] #6633 version cache (single)
+       F LIT smell crates/forge-tools/src/versions.rs:57 | A number set as a module const in forge-tools, not in a policy value (DR13: numbers are policy).
+       F VIS smell crates/forge-tools/src/versions.rs:91 | `VersionCache::get` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+       F VIS smell crates/forge-tools/src/versions.rs:102 | `VersionCache::put` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+       F VIS smell crates/forge-tools/src/versions.rs:137 | `VersionCache::save` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+       F RACE smell crates/forge-tools/src/versions.rs:137 | The version cache is read once per process and written back whole at the end with no lock or re-read: concurrent processes (parall
+       F PERF smell crates/forge-tools/src/versions.rs:91 | Every get/answer bumps the counter and marks the cache loaded, and save writes whenever it was loaded, so every hook process that 
+       F ERR smell crates/forge-tools/src/versions.rs:77 | load() turns an unreadable or unparsable tool-versions.json into an empty cache with no note, and a poisoned mutex skips the load.
+  [7.4] #2433 key of a kept answer of a command (multi-same)
+       F DUP drift crates/forge-tools/src/versions.rs:85 | DUP with DIFFERENCE: the key of 'the answer of this command while its inputs are unchanged' is composed four ways, each joining ar
+       F DUP smell crates/forge-tools/src/versions.rs:91 | get() repeats answer()'s body then parses.
+       F VIS smell crates/forge-tools/src/versions.rs:150 | `version_in` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+  [3.3] #158 JSON state file read and written (multi-differ)
+       F DUP drift crates/forge-app/src/hook/store.rs:139 | DUP with DIFFERENCE: four state stores each implement read-JSON / atomic-write. Input: a state file truncated by a crash: the sess
+===== b17 RACE drift repository notes file updated | crates/forge-app/src/hook/notes.rs:81 ['crates/forge-app/src/hook/notes.rs:56']
+   WHAT: The notes file is per repository and shared by every session, but `record` is a read-modify-write and `take` a read then remove_file, both outside any lock (the session store lock is per session). A note recorded between take's read and its remove is
+   IN: session A's hook records a missing-tool note while `forge status` runs take(): status read the old list, then removes the file holding A's note
+  [9.5] #2915 notes waiting in the notes file (single)
+       F DR9 defect crates/forge-app/src/hook/notes.rs:70 | The notes file has its own StoredNote format whose about is a plain string folded into the text on read, so Note.subject is always
+       F ERR smell crates/forge-app/src/hook/notes.rs:65 | Unreadable notes file reads as no notes, is overwritten by record, and take ignores a failed remove.
+       F COMPAT smell crates/forge-app/src/hook/notes.rs:68 | Unknown note kinds (another Forge version's) skipped.
+  [4.4] #1249 concurrent update of a shared state file (multi-differ)
+       F DUP defect crates/forge-app/src/hook/store.rs:208 | DUP with DIFFERENCE (defect): only the session store serialises its read-modify-write. The notes file is per level, shared by ever
+  [3.9] #2903 notes file of a level (single)
+       F RACE defect crates/forge-app/src/hook/notes.rs:81 | The repository's notes file (<state>/<repo-id>/notes/hooks.json) is shared by every session's hooks and by forge status/apply, but
+       F DRIFT drift crates/forge-app/src/hook/notes.rs:16 | ARCHITECTURE gives forge-core the state paths and Home names some state files itself, but the notes file and the tool-versions fil
+       F LIT smell crates/forge-app/src/hook/notes.rs:16 | State file and directory names decided in forge-app while forge-core owns the state paths.
+===== b18 GAP defect a note's `about` after the notes file | crates/forge-app/src/hook/notes.rs:70 ['crates/forge-core/src/output.rs:277', 'crates/forge-app/src/check.rs:444']
+   WHAT: Hooks store `about` as its own field (spec 09 Notes file), but NoteStore::read cannot rebuild a NoteSubject (it has no Deserialize) and folds it into the text with subject None. Every hook note therefore reaches `forge status --json` with `about: nul
+   IN: a hook records {kind: missing-tool, about: python/ruff, text: "ruff is not on this machine"}; `forge status --json` prints {"kind":"missing-tool","abo
+  [7.1] #2915 notes waiting in the notes file (single)
+       F DR9 defect crates/forge-app/src/hook/notes.rs:70 | The notes file has its own StoredNote format whose about is a plain string folded into the text on read, so Note.subject is always
+       F ERR smell crates/forge-app/src/hook/notes.rs:65 | Unreadable notes file reads as no notes, is overwritten by record, and take ignores a failed remove.
+       F COMPAT smell crates/forge-app/src/hook/notes.rs:68 | Unknown note kinds (another Forge version's) skipped.
+  [4.0] #1249 concurrent update of a shared state file (multi-differ)
+       F DUP defect crates/forge-app/src/hook/store.rs:208 | DUP with DIFFERENCE (defect): only the session store serialises its read-modify-write. The notes file is per level, shared by ever
+  [4.0] #157 JSON shape of a note (multi-differ)
+       F DUP drift crates/forge-app/src/check.rs:444 | forge check --json builds each note by hand as {kind, rule, text, next?} instead of Note's serde shape {kind, about, text, next?}:
+===== b19 DUP smell a note as JSON | crates/forge-app/src/check.rs:444 ['crates/forge-core/src/output.rs:273']
+   WHAT: `forge check --json` builds each note's object by hand (`kind`, `rule`, `text`, `next`) while every other JSON output serialises Note (`kind`, `about`, `text`, `next`). The spec asks for the renamed key (11 line 308), but the shape is produced by two
+  [4.0] #157 JSON shape of a note (multi-differ)
+       F DUP drift crates/forge-app/src/check.rs:444 | forge check --json builds each note by hand as {kind, rule, text, next?} instead of Note's serde shape {kind, about, text, next?}:
+  [2.6] #2998 one word per concept (no-owner)
+       F NAME smell crates/forge-core/src/output.rs:36 | 3 crates export different items named `Location`: forge_core::output::Location (struct, crates/forge-core/src/output.rs:36: Where 
+       F NAME smell crates/forge-core/src/output.rs:273 | 2 crates export different items named `Note`: forge_core::output::Note (struct, crates/forge-core/src/output.rs:273: A message for
+       F NAME smell crates/forge-core/src/output.rs:191 | 2 crates export different items named `NoteKind`: forge_core::output::NoteKind (enum, crates/forge-core/src/output.rs:191); forge_
+       F NAME smell crates/forge-core/src/output.rs:17 | 3 crates export different items named `Severity`: forge_core::output::Severity (enum, crates/forge-core/src/output.rs:17: How much
+  [2.3] #1738 exit code of a run status (multi-same)
+       F DUP drift crates/forge-app/src/check.rs:118 | check re-maps RunStatus to Exit and json_report re-names statuses; RunStatus::exit_code and its serde names own both. JSON says 'p
+       F DUP drift crates/forge-check/src/policy.rs:175 | RunStatus is mapped to an exit code twice: RunStatus::exit_code (i32, used only for the JSON 'exit' field) and forge-app's own mat
+===== b20 DR9 drift Forge version the shared record pins | crates/forge-launcher/src/pin.rs:88 ['crates/forge-apply/src/record.rs:378']
+   WHAT: forge.lock has two readers: forge-apply's toml Wire and the launcher's line scanner (deliberate, documented). They accept different texts for the same TOML.
+   IN: forge.lock starting `"forge" = "1.4.0"` (valid TOML, quoted key): forge-apply reads forge = 1.4.0, the launcher answers NoPin
+  [6.1] #117 Forge version a repository pins (multi-differ)
+       F DR9 drift crates/forge-launcher/src/pin.rs:89 | forge.lock gets a second hand-written reader in the launcher; its module doc justifies it as 'deliberately not forge-apply's recor
+       F DUP drift crates/forge-launcher/Cargo.toml:1 | forge.lock is read by forge-apply/src/record.rs (toml) and by forge-launcher/src/pin.rs (own line parser: the first non-comment li
+       F DUP defect crates/forge-launcher/src/pin.rs:89 | read_pin requires forge as the first key; forge-apply reads any key order.
+       F DUP drift crates/forge-tests/src/record.rs:54 | The harness rewrites forge.lock's pin with its own line match (`starts_with("forge = ")`), a third reader of the key.
+       F DUP drift crates/forge-app/src/apply/ask.rs:66 | ADR 0025 / DR9: one reader per on-disk format. apply's --upgrade check reads the pin with the launcher's line reader while Record:
+  [3.8] #3954 record store read (multi-differ)
+       F DR7 drift crates/forge-apply/src/record.rs:380 | Refused vs Unreadable is decided by matching the TOML error message text.
+       F ERR smell crates/forge-apply/src/record.rs:356 | A shared record with `forge` but no `claude_code_min`/`plan` is accepted with empty strings instead of refused (render always writ
+  [3.3] #3988 refused record (single)
+       F DR7 smell crates/forge-apply/src/record.rs:375 | RecordError holds message: String and problems: Vec<String>, and SetupFailure is all strings.
+       F DR7 smell crates/forge-apply/src/record.rs:380 | Whether a record is refused or unreadable is decided by the toml library's error message text.
+===== b21 DR7 smell record refused or unreadable | crates/forge-apply/src/record.rs:378 []
+   WHAT: Whether a record is refused (unknown field) or unreadable is decided by matching toml's error message text.
+   IN: a toml release that words the error `unknown key` turns a refused record into an unreadable one
+  [3.7] #3954 record store read (multi-differ)
+       F DR7 drift crates/forge-apply/src/record.rs:380 | Refused vs Unreadable is decided by matching the TOML error message text.
+       F ERR smell crates/forge-apply/src/record.rs:356 | A shared record with `forge` but no `claude_code_min`/`plan` is accepted with empty strings instead of refused (render always writ
+  [3.3] #3988 refused record (single)
+       F DR7 smell crates/forge-apply/src/record.rs:375 | RecordError holds message: String and problems: Vec<String>, and SetupFailure is all strings.
+       F DR7 smell crates/forge-apply/src/record.rs:380 | Whether a record is refused or unreadable is decided by the toml library's error message text.
+  [1.7] #3855 public surface of forge-apply (no-owner)
+       F VIS smell crates/forge-apply/src/actual.rs:69 | pub API with no caller outside the crate; pub(crate) suffices (unreachable_pub).
+       F VIS smell crates/forge-apply/src/record.rs:16 | 1 pub item(s) of forge_apply named by no other crate: record::HEADER. They should be pub(crate) or private (or removed if the crat
+       F VIS smell crates/forge-apply/src/desired/mod.rs:26 | 31 item(s) of forge_apply are public at two paths, the crate-root `pub use` and their `pub mod`: forge_apply::HooksDir = forge_app
+===== b22 DR1 smell related-file rules of a data | crates/forge-packs/src/load/items/enforce.rs:235 ['crates/forge-packs/src/load/data.rs:88']
+   WHAT: A data's `related` entries are deserialised twice at load: data.rs parses them only to report the error and throws the value away; enforce.rs parses them again and turns an error into an empty list with `.ok()`.
+  [3.1] #4009 related-file rules of files_via data (multi-same)
+       F DUP smell crates/forge-packs/src/load/items/enforce.rs:235 | The related rules of a files_via data are parsed from JSON twice, at the same load. check_related reports the parse error. files_v
+  [2.1] #6177 time limit of a tool run (multi-differ)
+       F DUP drift crates/forge-packs/src/load/items/enforce.rs:207 | The default action timeout is decided twice: the loader bakes 300 s into every RunCheck, the run policy holds ACTION_TIMEOUT 300 s
+       F DR13 smell crates/forge-packs/src/load/items/enforce.rs:249 | Bare duration in the loader instead of the run policy.
+  [2.1] #6180 timeout of a run action (multi-same)
+       F DUP drift crates/forge-check/src/policy.rs:249 | The 08.6 default action timeout (300 s) is owned twice: the loader fills it into every `run` enforcement lacking one, and the run 
+===== b23 DR1 smell ast-grep rule compiled | crates/forge-check/src/exec/astgrep.rs:114 ['crates/forge-check/src/exec/astgrep.rs:55', 'crates/forge-packs/src/load/mod.rs:101', 'crates/forge-check/src/catalogue.rs:43', 'crates/forge-check/src/functions/tests.rs:127']
+   WHAT: The Catalog keeps an ast-grep rule as an untyped JSON map; it is deserialised into SerializableRuleConfig at load only to check it (result dropped), then again on every run, catalogue read and test-blocks call.
+  [12.1] #645 ast-grep rule compiled for a grammar (multi-same)
+       F DR1 smell crates/forge-check/src/exec/astgrep.rs:114 | The loader compiles each ast-grep rule (Grammars::check_ast_grep) and throws the result away; every job serialises the JSON rule a
+       F DR1 drift crates/forge-check/src/exec/astgrep.rs:112 | An ast-grep rule object is deserialised and compiled at load (Grammars::check_ast_grep) and the result discarded; every rule run c
+       F DUP smell crates/forge-check/src/catalogue.rs:41 | DUP: the grammar lookup with 'this Forge has no grammar {g}' followed by compile() is written twice.
+  [4.0] #975 catalogue entry reader (single)
+       F DR7 smell crates/forge-check/src/catalogue.rs:41 | entry reader of a catalogue: Result<_, String>
+  [3.9] #2558 linked grammars (single)
+       F INV4 smell crates/forge-check/src/exec/astgrep.rs:19 | Language names in an engine crate.
+===== b24 DR1 smell an action's `with` | crates/forge-sdk/src/action.rs:410 ['crates/forge-packs/src/load/items/rule.rs:23', 'crates/forge-check/src/functions/locks.rs:56']
+   WHAT: A rule's `with` stays a raw JSON map in the Catalog and is deserialised by each engine function or extension on every call; nothing checks its shape at load, so a wrong `with` shows only at run as a forge-failure note.
+   IN: python/uv/lock-sync with `with: {tol: uv}`: `pack validate` passes; every check run reports a forge-failure
+  [3.0] #2998 one word per concept (no-owner)
+       F NAME smell crates/forge-core/src/output.rs:36 | 3 crates export different items named `Location`: forge_core::output::Location (struct, crates/forge-core/src/output.rs:36: Where 
+       F NAME smell crates/forge-core/src/output.rs:273 | 2 crates export different items named `Note`: forge_core::output::Note (struct, crates/forge-core/src/output.rs:273: A message for
+       F NAME smell crates/forge-core/src/output.rs:191 | 2 crates export different items named `NoteKind`: forge_core::output::NoteKind (enum, crates/forge-core/src/output.rs:191); forge_
+       F NAME smell crates/forge-launcher/src/lib.rs:143 | 2 crates export different items named `Outcome`: forge_launcher::Outcome (enum, crates/forge-launcher/src/lib.rs:143: What this pr
+       F NAME smell crates/forge-sdk/src/action.rs:233 | 2 crates export different items named `ResolvedTool`: forge_sdk::action::ResolvedTool (struct, crates/forge-sdk/src/action.rs:233:
+       F NAME smell crates/forge-core/src/output.rs:17 | 3 crates export different items named `Severity`: forge_core::output::Severity (enum, crates/forge-core/src/output.rs:17: How much
+  [2.2] #7157 with of an extension (single)
+       F NAME smell crates/forge-sdk/src/action.rs:410 | an action's with read as a type: DataShape{name:"with"}
+  [2.1] #6502 unit files a glob matches (single)
+       F DEAD smell crates/forge-sdk/src/action.rs:404 | ActionRequest::listed and UnitRequest::fact have no caller in any crate.
+===== b25 ERR smell kind schema validator | crates/forge-packs/src/wire/mod.rs:320 ['crates/forge-packs/src/load/data.rs:97']
+   WHAT: A kind's (or a data consumer's) JSON schema that does not compile silently turns validation off (`validator_for(..).ok()`), and the file goes straight to serde.
+  [4.0] #1352 data file values checked against their schema (multi-differ)
+       F ERR smell crates/forge-packs/src/load/data.rs:97 | A consumer schema that does not compile silently disables the check of that data; forge.yaml settings report the same failure as a
+  [3.2] #3103 pack file as its wire type (single)
+       F ERR drift crates/forge-packs/src/wire/mod.rs:320 | A schema that does not compile silently disables validation in Reader::value and in data files; forge.yaml settings report the sam
+  [2.2] #1353 data files checked against their consumer's schema (multi-differ)
+===== b26 INV1 drift Catalog types deserialised straight from pack YAML | crates/forge-packs/src/wire/tool.rs:9 ['crates/forge-packs/src/wire/rule.rs:10', 'crates/forge-packs/src/wire/policy.rs:9', 'crates/forge-packs/src/wire/setup.rs:8', 'crates/forge-packs/src/wire/ecosystem.rs:5', 'crates/forge-packs/src/wire/condition.rs:9', 'crates/forge-packs/src/wire/mod.rs:146']
+   WHAT: About 40 model (Catalog) types derive Deserialize and are fields of the wire structs (tool_config::Config, tool_reader::Reader, tool_serve::Serve, guard::Behaviour, keys::KeysFile, command::Command...): the domain type is its own wire format, so pars
+  [4.1] #2704 model types that are their wire format (no-owner)
+       F INV1 drift crates/forge-packs/src/wire/mod.rs:85 | Wire types leak: True is `pub` and re-exported by the pub model::values though only used in-crate (VIS); the command file kind is 
+       F INV1 drift crates/forge-packs/src/wire/tool.rs:10 | Two wire->model patterns coexist in forge-packs. 47 type names are declared in wire/ and converted to a model type of the same nam
+  [3.0] #156 JSON schemas of the file kinds (single)
+       F INV1 smell crates/forge-packs/src/wire/mod.rs:133 | JSON schema of a file kind: schemas.rs delegates; Command kind's schema is the model type crate::model::command::Command (model do
+  [2.1] #3001 only-true marker (multi-differ)
+       F DUP drift crates/forge-packs/src/model/tool_reader.rs:18 | Three deserializers answer 'a field that may only be true, read as bool': wire::marker, tool_reader::flag (identical body) and com
+       F DUP drift crates/forge-packs/src/wire/mod.rs:60 | Two marker deserializers: wire::marker refuses null (True::deserialize wants a bool), command.rs's reads Option<True> so null is f
+       F INV1 smell crates/forge-packs/src/model/values.rs:13 | The private wire module's `True` type is re-exported publicly through model::values, so a wire type leaves forge-packs (no downstr
+       F INV1 drift crates/forge-packs/src/wire/mod.rs:85 | Wire types leak: True is `pub` and re-exported by the pub model::values though only used in-crate (VIS); the command file kind is 
+===== b27 DUP drift shell quoting of a word | crates/forge-core/src/shell.rs:4 ['crates/forge-app/src/servers.rs:441', 'crates/forge-app/src/activate.rs:171', 'crates/forge-app/src/host/hooks.rs:130']
+   WHAT: forge_core::shell::quote is the owner; servers.rs has its own shell_word with another safe set (no `%`), activate.rs always single-quotes, and hooks.rs escapes a JSON text for `printf` inside `sh -c '...'` by two replaces.
+   IN: word `50%`: core gives `50%`, servers.rs gives `'50%'`; path `/a/b`: core gives `/a/b`, activate gives `'/a/b'`
+  [14.1] #5001 shell quoting of a word (multi-differ)
+       F DUP defect crates/forge-app/src/hook/decide/events.rs:62 | SessionStart writes export lines with hand quoting: the launcher dir unquoted, a personal layer path in bare single quotes without
+       F DUP drift crates/forge-app/src/activate.rs:171 | Three local shell quoters beside forge_core::shell::quote. activate/exec always single-quote; servers::shell_word's safe set lacks
+       F DUP drift crates/forge-core/src/shell.rs:4 | Three shell quoting copies in forge-app. servers.rs shell_word has a different safe set; exec.rs and activate.rs always quote.
+       F DUP drift crates/forge-guard/src/line/mod.rs:151 | text_from quotes only words with whitespace and does not escape a single quote; forge_core::shell::join owns POSIX quoting. forge-
+       F DUP smell crates/forge-check/src/exec/shell.rs:168 | quoted_list is forge_core::shell::join.
+  [4.2] #4910 session-start hook name (multi-same)
+       F DUP drift crates/forge-launcher/src/command.rs:7 | The `session-start` hook name is a launcher const and three literals in host/hooks.rs.
+  [4.0] #2197 hook wrapper command of a hook event (multi-differ)
+       F DUP defect crates/forge-tests/src/fixtures.rs:467 | Two parsers of the product wrapper (hooks.rs wrapper) give different answers: hook_event_of needs "exec claude-forge hook " and ke
+       F DUP drift crates/forge-app/src/host/hooks.rs:135 | The 'command -v forge || exit 0; exec forge …' wrapper is built here from PROGRAM and hand-written in forge-apply with the literal
+       F DUP drift crates/forge-tests/tests/forge/s10_apply/entries.rs:236 | s10_27 computes the expected session-start wrapper with the product's own escaping chain, so an escaping defect in the product is 
+===== b28 DUP smell JSON string literal of a text | crates/forge-app/src/check.rs:427 ['crates/forge-extensions/src/typescript/test_runners/edit.rs:220', 'crates/forge-app/src/forge_yaml.rs:39', 'crates/forge-app/src/servers.rs:422', 'crates/forge-tools/src/config/dialect.rs:333', 'crates/forge-apply/src/desired/commit.rs:44']
+   WHAT: Six local helpers write a text as a JSON (also YAML double-quoted) string literal with `serde_json::to_string(..)` and a private fallback (empty text, `""`, `null`, `None`).
+  [8.3] #1404 decisions recorded into forge.yaml (multi-differ)
+       F DUP drift crates/forge-app/src/forge_yaml.rs:54 | Two editors of forge.yaml's decisions: a text line editor here and a JSON-value editor for pack test case projects; both carry the
+       F SIZE smell crates/forge-app/src/forge_yaml.rs:54 | 69-line hand-written YAML block editor with nested loops and index arithmetic.
+       F INV1 drift crates/forge-app/src/pack/project.rs:33 | forge.yaml's wire shape (packs.add, decisions, the word project) is written by literal keys in forge-app, beside forge_yaml.rs's o
+       F INV6 drift crates/forge-app/src/forge_yaml.rs:138 | forge apply writes forge.yaml and the personal file with std::fs::write (not atomic), outside the ChangeSet: no Change, no Ownersh
+  [7.0] #3898 quoted strings of a text (multi-differ)
+       F DUP smell crates/forge-app/src/check.rs:427 | serde_json quoting used for YAML/JSON strings three times with different error fallbacks.
+  [6.2] #6096 text of a JSON value (multi-differ)
+       F DUP smell crates/forge-tools/src/config/dialect.rs:333 | JSON text of a value written four ways with three error fallbacks ("", compact text, Unwritable).
+       F ERR smell crates/forge-tools/src/config/dialect.rs:333 | json_text turns a serialisation error into an empty string written as an include value.
+       F DUP drift crates/forge-apply/src/setup/edit.rs:55 | A JSON value is written as YAML/JSON text by serde_json in several writers with different error fallbacks (to_string, unwrap_or_el
+===== b29 DUP smell top-level key written into a YAML text in place | crates/forge-tools/src/config/dialect.rs:439 ['crates/forge-services/src/mcp/mod.rs:142', 'crates/forge-app/src/forge_yaml.rs:54', 'crates/forge-apply/src/desired/commit.rs:40']
+   WHAT: Four hand-written YAML text editors, each with its own rule for finding a top-level key and its block (starts_with("key:"), indented continuation lines, flow-style refusal) and writing values as JSON; forge-core's yaml module offers only reading (par
+   IN: forge.yaml whose decisions block holds a column-0 comment line in the middle: forge_yaml.rs and mcp/mod.rs end the block at different lines
+  [5.6] #1404 decisions recorded into forge.yaml (multi-differ)
+       F DUP drift crates/forge-app/src/forge_yaml.rs:54 | Two editors of forge.yaml's decisions: a text line editor here and a JSON-value editor for pack test case projects; both carry the
+       F SIZE smell crates/forge-app/src/forge_yaml.rs:54 | 69-line hand-written YAML block editor with nested loops and index arithmetic.
+       F INV1 drift crates/forge-app/src/pack/project.rs:33 | forge.yaml's wire shape (packs.add, decisions, the word project) is written by literal keys in forge-app, beside forge_yaml.rs's o
+       F INV6 drift crates/forge-app/src/forge_yaml.rs:138 | forge apply writes forge.yaml and the personal file with std::fs::write (not atomic), outside the ChangeSet: no Change, no Ownersh
+  [3.6] #202 MCP server settings file (single)
+       F ERR defect crates/forge-services/src/mcp/mod.rs:182 | write_settings reads an unreadable settings file as empty, then rewrites it with only Forge's section.
+       F VIS smell crates/forge-services/src/mcp/mod.rs:142 | settings_text is pub but used only inside forge-services.
+       F ERR smell crates/forge-services/src/mcp/mod.rs:181 | Any read error (not only NotFound) is read as an empty file; settings_text merges into that empty text, so the person's other cont
+       F GAP smell crates/forge-services/src/mcp/mod.rs:40 | 06.139: no test pins the settings file written in the server's home, kept as the server wrote it, with Forge-provided languages po
+       F RACE defect crates/forge-services/src/mcp/mod.rs:180 | The MCP server's home is <cache>/servers/<tool>/home, one per machine, but write_settings rewrites its owned section with the lang
+  [3.4] #1262 config dialect implementation (single)
+       F INV4 smell crates/forge-tools/src/config/dialect.rs:504 | A tool-named dialect (ESLint flat config) with JavaScript module syntax knowledge (module.exports, require, import forge) lives in
+       F DOC smell crates/forge-tools/src/config/dialect.rs:1 | Module doc says dialects edit 'by its syntax tree, never by searching the text'; YAML include/remove and ESLint include/remove sea
+===== b30 DUP drift JSON document edited in place | crates/forge-core/src/json_edit.rs:73 ['crates/forge-extensions/src/typescript/test_runners/edit.rs:140']
+   WHAT: forge-core's JsonDoc edits JSON(C) at the spans of a positional parse; the test-runner extension edits a runner's JSON config with regexes over the text (json_insert/single_end) and strict serde_json checks, so a config with a comment cannot be edite
+   IN: a runner config `{ // vitest\n "setupFiles": [] }`: the extension gives no edit; JsonDoc::append would add the item
+  [8.7] #172 JSON(C) document edited in place (multi-differ)
+       F DR4 smell crates/forge-core/src/json_edit.rs:73 | Option is used for meaning: None is an absent file (JsonDoc::parse), the user level (level_state_dir), or the working directory (c
+       F DUP drift crates/forge-extensions/src/typescript/test_runners/edit.rs:140 | test-runners edits JSON text by regex (single_end) and bracket insertion, then verifies by reparse, while forge-core's JsonDoc edi
+       F ERR smell crates/forge-core/src/json_edit.rs:52 | json text of a value: serialize error falls back to compact to_string
+  [4.3] #6054 test runner config edit (single)
+       F DR9 smell crates/forge-extensions/src/typescript/test_runners/edit.rs:89 | Config dialects say one implementation per format, by its syntax tree, never by searching the text; code_runner edits JS/TS config
+       F DUP drift crates/forge-extensions/src/typescript/test_runners/edit.rs:140 | json_runner reads the runner config with strict serde_json and inserts keys by its own text editor (json_insert), beside forge-cor
+       F DUP smell crates/forge-extensions/src/typescript/test_runners/edit.rs:89 | JS config code edit (text): edits code by regex on text; dialects say syntax tree, never text search
+       F SIZE smell crates/forge-extensions/src/typescript/test_runners/edit.rs:140 | JSON runner config edit: strict JSON; JsonDoc reads JSONC; 49 lines
+===== b31 DUP drift path of a file URL | crates/forge-core/src/file_uri.rs:19 ['crates/forge-ecosystems/src/python/modules.rs:53']
+   WHAT: modules.rs decodes a direct_url.json `file://` URL with its own `%XX` unescape into a lossy String, instead of forge_core::file_uri::path_of (raw bytes into an OsString).
+   IN: `file:///src/caf%E9` (Latin-1 byte): core gives the path with byte 0xE9; modules.rs gives `/src/caf\u{FFFD}`, a folder that does not exist
+  [9.0] #3489 path of a file URI (multi-differ)
+       F DUP defect crates/forge-core/src/file_uri.rs:13 | uri() encodes real.to_string_lossy(), so a non-UTF-8 path becomes U+FFFD in its URI, while path_of decodes bytes: the owner's enco
+       F DUP defect crates/forge-ecosystems/src/python/modules.rs:61 | holding decodes direct_url.json's file:// URL with its own percent decoder instead of forge_core::file_uri::path_of
+       F DUP drift crates/forge-core/src/file_uri.rs:19 | modules.rs re-implements percent-decoding of a file:// URL (direct_url.json) into a lossy String, although forge-ecosystems may us
+  [6.1] #1862 file uri of a path (single)
+       F DUP drift crates/forge-core/src/file_uri.rs:13 | uri() encodes real.to_string_lossy(), so a non-UTF-8 path becomes U+FFFD in its URI, while path_of decodes bytes: the owner's enco
+       F ERR smell crates/forge-core/src/file_uri.rs:13 | uri() falls back to the path as given when canonicalize fails (documented): two spellings of one file give two URIs.
+  [3.6] #6336 top-level modules of installed distributions (multi-differ)
+       F DUP defect crates/forge-ecosystems/src/python/reach.rs:240 | Two readers of dist-info top_level.txt/RECORD answer differently
+       F DUP defect crates/forge-ecosystems/src/python/reach.rs:177 | `stem.split('-').next()` of a .dist-info name in three places, normalised three ways (names.normalise, none, normalized)
+===== b32 DUP drift PEP 503 name normalisation | crates/forge-ecosystems/src/python/mod.rs:48 ['crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:22']
+   WHAT: The same normalisation (lower case, runs of -_. to one -) is written twice in two pack-code crates.
+  [7.0] #222 PEP 503 normalised name (multi-differ)
+       F DUP drift crates/forge-ecosystems/src/python/reach.rs:273 | Three PEP 503 normalisers; reach's drops leading and trailing separators, the regex ones keep them as '-'
+       F DUP drift crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:22 | new-deps normalises names itself instead of the python ecosystem's `pep503` names code.
+  [4.2] #1468 dependency names a pyproject declares (multi-differ)
+       F DUP drift crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:106 | The keys holding a pyproject's dependencies (project.dependencies, optional-dependencies.*, dependency-groups.*, tool.uv.dev-depen
+  [3.4] #1463 dependency a manifest declares (multi-differ)
+       F DUP smell crates/forge-ecosystems/src/python/mod.rs:202 | pyproject.toml and package.json are consts in forge-ecosystems and literals in forge-extensions; ecosystem manifests have no owner
+===== b33 DUP drift dependencies a package.json declares | packs/typescript/ecosystem.yaml:33 ['crates/forge-extensions/src/supply_chain/new_deps/npm.rs:12', 'crates/forge-ecosystems/src/typescript/mod.rs:202', 'crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:10']
+   WHAT: The ecosystem data's dependency reader (dependencies, devDependencies, optionalDependencies, peerDependencies) is repeated as Rust constants: new_deps reads package.json and pyproject.toml manifests itself (NPM_SECTIONS, REQUIREMENT_KEYS, CONSTRAINT_
+  [8.5] #1463 dependency a manifest declares (multi-differ)
+       F DUP smell crates/forge-ecosystems/src/python/mod.rs:202 | pyproject.toml and package.json are consts in forge-ecosystems and literals in forge-extensions; ecosystem manifests have no owner
+  [6.2] #1461 dependencies of an npm ranges form (multi-same)
+       F DUP drift crates/forge-ecosystems/src/typescript/mod.rs:202 | The list of package.json dependency sections is written in pack code twice (pnpm_lock without peer) and again in forge-extensions
+       F DUP drift crates/forge-extensions/src/supply_chain/new_deps/npm.rs:12 | package.json dependency sections hard-coded beside the typescript ecosystem's dependency reads.
+  [6.2] #1471 dependency sections of a manifest (no-owner)
+===== b34 INV5 smell Docker CLI's current context | crates/forge-ecosystems/src/docker/socket.rs:48 ['crates/forge-ecosystems/src/docker/socket.rs:56']
+   WHAT: Pack code reads `~/.docker/config.json` and `contexts/meta/*/meta.json` with std::fs directly instead of through forge-sdk's ports (INV5, DR6).
+  [7.0] #1546 docker socket of this machine (single)
+       F DR4 smell crates/forge-ecosystems/src/docker/socket.rs:34 | socket named by DOCKER_HOST: Option<Option<PathBuf>> carries meaning (unset vs other scheme)
+       F DUP defect crates/forge-ecosystems/src/docker/socket.rs:44 | ~/.docker is derived from ports.var("HOME") instead of Env::home_dir, which requires an absolute HOME
+       F ERR smell crates/forge-ecosystems/src/docker/socket.rs:40 | docker CLI current context: derives ~/.docker from ports.var(HOME) instead of Env::home_dir (accepts relative HOME); unreadable me
+  [4.0] #2153 home directory (multi-differ)
+       F DUP defect crates/forge-ecosystems/src/docker/socket.rs:44 | ~/.docker is derived from ports.var("HOME") instead of Env::home_dir, which requires an absolute HOME
+  [4.0] #3081 pack code's view of a directory's files (multi-differ)
+       F INV5 smell crates/forge-ecosystems/src/python/reach.rs:16 | INV5: 'pack code talks to the engine only through forge-sdk', yet ecosystems/extensions read and write the file system with std::f
+===== b35 DUP smell textDocument/diagnostic request for one file | crates/forge-sdk/src/lsp.rs:207 ['crates/forge-ecosystems/src/lsp.rs:83']
+   WHAT: The pull-diagnostics request of one file is built twice, once in the SDK's Lsp and once in the ecosystems wrapper around that same Lsp.
+  [4.4] #1504 diagnostics of a file from its server (multi-same)
+       F DUP smell crates/forge-ecosystems/src/lsp.rs:82 | The textDocument/diagnostic request is built in both the wrapper and the SDK Lsp
+       F DUP drift crates/forge-ecosystems/src/lsp.rs:134 | Ecosystems drops info/hint before diagnose answers; forge-services diag::counts drops Info again; two places decide which severiti
+       F DUP smell crates/forge-ecosystems/src/typescript/tsserver.rs:164 | Message newline join and 0/1-based conversion repeated from lsp::diagnostic
+  [3.2] #3869 pulled diagnostics of every file (single)
+       F DUP smell crates/forge-sdk/src/lsp.rs:207 | The textDocument/diagnostic request for a file is built in the SDK Lsp::asked and again in forge-ecosystems Lsp::report over the s
+       F DOC smell crates/forge-sdk/src/lsp.rs:190 | workspace(): the comment says the held previousResultId is the workspace folder's, but it uses self.root.1, the repository URI (an
+  [2.1] #6100 text of a file a server is shown (multi-differ)
+       F DR9 defect crates/forge-ecosystems/src/type_server.rs:81 | Three records of the text a server has: TypeService.texts, the SDK Lsp's versions (hash per URI) and TsServer.shown. Python::check
+       F DUP drift crates/forge-sdk/src/lsp.rs:131 | Lsp::sync and TypeService::sync both read the file and show it only when the server lacks that text: Lsp keeps a hash per URI, Typ
+       F DUP smell crates/forge-sdk/src/lsp.rs:132 | Within lsp.rs a file is read lossily for sync and strictly for formatting; FileView reads strictly; forge-ecosystems reads lossily
+===== b36 DUP smell Claude Code systemMessage output | crates/forge-app/src/host/wire.rs:286 ['crates/forge-app/src/host/hooks.rs:129']
+   WHAT: The SessionStart `systemMessage` JSON is produced by render (Response::Start) and again inside the hook wrapper's shell text for the not-installed case.
+  [4.2] #4910 session-start hook name (multi-same)
+       F DUP drift crates/forge-launcher/src/command.rs:7 | The `session-start` hook name is a launcher const and three literals in host/hooks.rs.
+  [4.0] #2197 hook wrapper command of a hook event (multi-differ)
+       F DUP defect crates/forge-tests/src/fixtures.rs:467 | Two parsers of the product wrapper (hooks.rs wrapper) give different answers: hook_event_of needs "exec claude-forge hook " and ke
+       F DUP drift crates/forge-app/src/host/hooks.rs:135 | The 'command -v forge || exit 0; exec forge …' wrapper is built here from PROGRAM and hand-written in forge-apply with the literal
+       F DUP drift crates/forge-tests/tests/forge/s10_apply/entries.rs:236 | s10_27 computes the expected session-start wrapper with the product's own escaping chain, so an escaping defect in the product is 
+  [3.0] #5054 spinner text of a hook event (single)
+       F DR3 smell crates/forge-app/src/host/hooks.rs:139 | Per-hook behaviour decided by matching hook word strings inline (spinner text, the not-installed message only for session-start) i
+===== b37 DR2 smell identity of what a whole tool run would run | crates/forge-check/src/run/steps.rs:265 []
+   WHAT: The key that decides two units run a tool alike is a string of Rust Debug output (`{config:?}`, `{args:?}`, `{with:?}`) joined with JSON; Debug is no stable format.
+  [2.2] #4981 shared memo of a per-run result (multi-same)
+       F DR8 smell crates/forge-check/src/run/steps.rs:263 | Run identity is a string of serde_json(ResolvedTool) + Debug of the config location; ResolvedTool derives PartialEq. A serialisati
+       F SIZE smell crates/forge-check/src/run/steps.rs:151 | 70 code lines, five levels of nesting, index juggling over planned[jobs[b]].
+===== b38 DR2 smell whether a report section is empty | crates/forge-app/src/report/mod.rs:409 []
+   WHAT: `Report::about` serialises each filtered section to JSON and inspects its arrays to decide it is empty, instead of asking the typed section.
+  [2.8] #4071 report entries about an item (single)
+       F DUP defect crates/forge-app/src/report/mod.rs:401 | Section::about keeps setup notes by bare prefix, without the `/` boundary every other 'about this id' test uses, so `forge explain
+       F ERR smell crates/forge-app/src/report/mod.rs:409 | Emptiness is decided by serialising the section and a serialisation error becomes Null; Report::json drops a section that fails to
+       F ERR smell crates/forge-app/src/report/mod.rs:385 | a section's entries about an item: emptiness decided by serialising itself; setup notes kept by bare starts_with(item), no / bound
+       F DR8 smell crates/forge-app/src/report/mod.rs:385 | a section's entries about an item: emptiness decided by serialising itself; setup notes kept by bare starts_with(item), no / bound
+  [2.5] #3854 public surface of forge-app (single)
+       F VIS smell crates/forge-app/src/report/mod.rs:17 | 25 pub item(s) of forge_app named by no other crate: report::ForgeLine, report::Counts, report::PackLine, report::EnforcementLine,

@@ -1,0 +1,841 @@
+`file://` URIs of paths, as language servers write them	file uri of a path	the file:// URI a language server is given for a path, with its percent-encoded bytes
+`forge serve <server>`: the one hidden command that runs every supervised server	running a forge serve target	`forge serve <server>`: the hidden command that runs one supervised server
+`forge serve mcp <server>`: the MCP server a bundled tool's `serve.mcp` declares, for one Claude Code session	MCP pass-through of a session	`forge serve mcp`: lines relayed both ways between Claude Code and one MCP server for a session
+`forge serve types`: the repository's type service	serving the repository's type service	`forge serve types`: the type service host that prepares units and runs their servers
+`forge types <op>`: one question to the unit's running type service, JSON in and out	forge types command	`forge types <op>`: one JSON question to the unit's running type service
+a child's shared input	a child's input	the shared standard input of a supervised child
+a control request	control request of a socket server	the requests every socket server answers (ping, stop, register)
+a failed type-service answer	failed type-service answer	a type-service answer built from a failure
+a file's diagnostics now and at base	a file's diagnostics now and at base	a changed file's server diagnostics with and without the change
+a language server as resolved	how a language server is launched	the resolved command, settings and options a language server starts with
+a language server process and its messages	a language-server connection	a running language-server process and its numbered messages
+a language's server and what it was shown	a language's server as the type service asks it	the type server a type service asks code questions of, whatever its protocol
+a language's server as the type service asks it	a language's server as the type service asks it	the type server a type service asks code questions of, whatever its protocol
+a language-server request's pending answer	request to a language server	a request sent to a language server and its awaited answer
+a new absent supervisor	a server's supervision record	one server's kept lifecycle state, restarts and notes
+a ping answer envelope	control answer envelope	the envelope a control request's answer travels in
+A project's servers, prepared from its plan, in one place: what `forge serve` runs, the type services `forge check` star	a project's servers	the servers a project uses, prepared from its plan in one place
+a relayed client connecting	relayed client lifecycle message	a relayed client's connecting, initialize and leaving
+a relayed client leaving	relayed client lifecycle message	a relayed client's connecting, initialize and leaving
+a relayed client's initialize	relayed client lifecycle message	a relayed client's connecting, initialize and leaving
+a request addressed to the client's unit	type-service request for a unit	a type-service request addressed to one unit
+a running instance's handle	running instance of a server	one running instance of a server per folder, and its handle
+a running server	a server that answers	a started server known to answer on its socket
+a served operation asked of a running server	diagnostics a server gives for a served operation	the diagnostics a running server answers for a tool's served operation
+a server as apply writes it	a server as apply writes it	a server's settings entries and files that apply writes
+a server that answers	a server that answers	a started server known to answer on its socket
+a server's log	a server's log	a server's log file, opened and written line by line
+a server's name and version	name and version of a server	the name and version a server reports
+a server's ping answer	health of a server on its socket	a socket server's ping answer: process id and fingerprint
+a server's supervision record	a server's supervision record	one server's kept lifecycle state, restarts and notes
+a server's tools by kind	a server's tools by kind	a server's agent tools grouped by kind
+A server's Unix socket: its address, binding it once, knowing whether it is still the server's own (an orphan stops), an	a server's Unix socket	a server's socket, bound once by the server
+a session's hold on the type service	a session's hold on the type service	a session registered with the type service so it stays up
+a slot's LSP connection, started	a slot's running server	the running server and LSP connection of a slot, started if needed
+a slot's lsp connection, started	a slot's running server	the running server and LSP connection of a slot, started if needed
+a slot's open documents	documents relayed clients have open	one text per document relayed clients have open
+a slot's running LSP connection	a slot's running server	the running server and LSP connection of a slot, started if needed
+a slot's running lsp connection	a slot's running server	the running server and LSP connection of a slot, started if needed
+a socket this server bound	a server's Unix socket	a server's socket, bound once by the server
+a started supervised child	a supervised child	a started child process with piped standard streams
+a starter performing effects	performing a supervisor's effects	the runtime that performs a supervisor's effects for one server kind
+A supervised child with piped standard streams (a language server, an MCP server), the one relay every server kind sits	a supervised child	a started child process with piped standard streams
+a tool's MCP server section	a tool's MCP server section	a tool file's serve.mcp section
+a tool's type-service language	a tool's type-service language	one language a tool's serve.types serves, as a unit's type service configures it
+a type question begins	start of a type question	what a type server does when a type question begins
+a type question begins (Python)	start of a type question	what a type server does when a type question begins
+a type question begins (python)	start of a type question	what a type server does when a type question begins
+a type service's server whatever its protocol	a language's server as the type service asks it	the type server a type service asks code questions of, whatever its protocol
+a type-service answer	a type-service answer	the type service's answer on the wire
+a type-service answer with its failure typed	a type-service answer with its failure typed	a type-service answer whose failure is turned into a typed error
+a type-service client for a unit	type-service client for a unit	the client a caller asks the type service through, for one unit
+a type-service client for one unit	type-service client for a unit	the client a caller asks the type service through, for one unit
+a type-service request	a type-service request	a question to the type service
+a type-service request for a unit	type-service request for a unit	a type-service request addressed to one unit
+a unit as the host prepared it	a unit as the host prepared it	a unit's prepared configuration as the host holds it
+a unit's type service config	a unit's type service configuration	what a unit's type service runs with, prepared from the tools its rules need
+a unit's type service configuration	a unit's type service configuration	what a unit's type service runs with, prepared from the tools its rules need
+accepting type-service connections	accepting type-service connections	accepting connections on the type service socket
+active tools with an MCP server set up	MCP servers set up in a project	the active tools whose MCP server is set up in a project
+address of a bound socket	socket address of a server	a server's socket path and its length limit
+an answer to come from a server	pending answer of a server request	an answer a server still owes, by request id, waited for
+an instance performing a slot's effects	performing a supervisor's effects	the runtime that performs a supervisor's effects for one server kind
+an instance's note	an instance's note	a note an instance writes
+an instance's state as connections read it	an instance's view of its server	what an instance publishes of its server for connections to read
+an MCP proxy event	an MCP proxy event	an event the MCP proxy loop handles
+an mcp proxy event	an MCP proxy event	an event the MCP proxy loop handles
+an MCP server's .mcp.json entry	an MCP server's .mcp.json entry	the .mcp.json entry and start arguments of an MCP server
+an MCP server's config	what an MCP server runs with	an MCP server's prepared configuration
+an mcp server's config	what an MCP server runs with	an MCP server's prepared configuration
+an MCP server's project files	an MCP server's project files	the project files an MCP server's settings name
+answer a server owes	pending answer of a server request	an answer a server still owes, by request id, waited for
+answer of a pending request	pending answer of a server request	an answer a server still owes, by request id, waited for
+answer of a type-service request on its connection	answering a type-service request on its connection	the connection-level answer to one type-service request
+answer of an instance request	answer of an instance request	an instance's answer to one request
+answer of the type service	a type-service answer	the type service's answer on the wire
+answer to a server's own request	answer to a server's own request	the answer sent to a request a server makes
+answering a connection's JSON lines	serving a connection's JSON-line requests	answering JSON-line requests on a socket connection, one thread each
+answers of code questions grouped by file	type verdicts of matches	the type service's verdicts on matches, answered file by file
+applying a relayed document change	applying a relayed document change	one LSP content change applied to a relayed document
+Asking the type service for a unit: what forge-check, forge-hooks and `forge types` use	type-service client for a unit	the client a caller asks the type service through, for one unit
+available launch candidate	choosing a launch candidate	the first available launch candidate in its context
+base copy written for a check	base copy written for a check	the base copy of a file written for a type check
+base texts of a change's files	text of a file a server is shown	the overlay text a server is shown for a file instead of disk
+binding a server socket once	binding a server socket once	binding a server's socket, once
+byte offset of an LSP position	byte offset of an LSP position	the byte offset an LSP position names
+byte offsets of the syntax errors of a shown text	syntax error positions of a file	where a server finds syntax errors in a shown text
+bytes percent-encoded in a file uri	file uri of a path	the file:// URI a language server is given for a path, with its percent-encoded bytes
+changed case files told to the type service	telling the type service files changed	telling the type service which files changed
+changed file a diagnostics question names	changed file a diagnostics question names	one changed file named in a diagnostics question
+Claude Code's stdin lines as events	Claude Code's stdin lines as events	Claude Code's input lines read as proxy events
+claude code's stdin lines as events	Claude Code's stdin lines as events	Claude Code's input lines read as proxy events
+client wait numbers	client waits table	the waits every client of a server uses, in one table
+closing a child's input	closing a child's input	closing the standard input of a supervised child
+command placeholder	the {command} placeholder	the {command} placeholder of an MCP server's settings
+command-line output of a formatting answer	command-line output of a formatting answer	a served formatting answer written as the tool's output
+command-line output of served diagnostics	command-line output of served diagnostics	served diagnostics written as the tool's output
+configuration of a prepared unit	a unit as the host prepared it	a unit's prepared configuration as the host holds it
+configuration of one instance	configuration of one instance	the configuration of one server instance of a unit
+Content-Length framed message read	Content-Length framed message read	reading one framed message from a server stream
+Content-Length framed message written	framed message written	writing one message in a stream's framing
+context of choosing a candidate	choosing a launch candidate	the first available launch candidate in its context
+copying bytes between streams	copying bytes between streams	pumping bytes from one stream to another
+crate root of supervised servers	crate root of forge-services	forge-services' crate root and module list
+crate-internal modules	crate root of forge-services	forge-services' crate root and module list
+debug text of a pending answer	debug text of a pending answer	the debug rendering of a pending answer
+declaration a definition names	declaration a definition names	the declaration a type definition location names
+declaration a definition names (Python)	declaration a definition names	the declaration a type definition location names
+declaration a definition names (python)	declaration a definition names	the declaration a type definition location names
+declaration a definition names (TypeScript)	declaration a definition names	the declaration a type definition location names
+declaration a definition names (typescript)	declaration a definition names	the declaration a type definition location names
+declaration file path without extension	declaration file path without extension	a declaration file path with its extension removed
+declaration location as a server answers it	declaration location as a server answers it	a declaration location in a server's answer
+declaration location of a tsserver span	declaration location as a server answers it	a declaration location in a server's answer
+declaration locations a server gives at a position	declaration locations a server gives at a position	the declaration locations a server gives at a position
+declaration locations a server gives at a position over LSP	declaration locations a server gives at a position	the declaration locations a server gives at a position
+declaration locations a server gives at a position over tsserver	declaration locations a server gives at a position	the declaration locations a server gives at a position
+declarations each expression's last name refers to	declarations each expression's last name refers to	the declarations each expression's last name refers to
+declarations locations name	declarations locations name	the declarations a list of locations names
+declarations of a type and its supertypes	declarations of a type and its supertypes	the declarations of a type and its supertypes
+declarations of a type and its supertypes (Python)	declarations of a type and its supertypes	the declarations of a type and its supertypes
+declarations of a type and its supertypes (python)	declarations of a type and its supertypes	the declarations of a type and its supertypes
+declarations of a type and its supertypes (TypeScript)	declarations of a type and its supertypes	the declarations of a type and its supertypes
+declarations of a type and its supertypes (typescript)	declarations of a type and its supertypes	the declarations of a type and its supertypes
+declarations of an intersection's members from its inlay hint	declarations of an intersection's members	the declarations of an intersection's members from its inlay hint
+declared name at a position (Python)	declared name at a position	the declared name at a position
+deprecated questions of a file	deprecated questions of a file	the deprecated-use questions of one file
+diagnostic of an LSP diagnostic	SDK diagnostic of a server diagnostic	an SDK diagnostic from an LSP or tsserver diagnostic
+diagnostics a change added, asked	diagnostics a change added	the diagnostics a change added: now less those at base
+diagnostics a running server gives for a served operation	diagnostics a server gives for a served operation	the diagnostics a running server answers for a tool's served operation
+diagnostics a served ask gives	diagnostics a server gives for a served operation	the diagnostics a running server answers for a tool's served operation
+diagnostics a served operation asks	diagnostics a server gives for a served operation	the diagnostics a running server answers for a tool's served operation
+diagnostics beyond the base, one for one	diagnostics a change added	the diagnostics a change added: now less those at base
+diagnostics of files with and without the change	a file's diagnostics now and at base	a changed file's server diagnostics with and without the change
+diagnostics of what a server has for a file	diagnostics of a file from its server	a file's diagnostics as its server gives them
+did-not-start text of a language server	did-not-start text of a language server	the text saying a language server did not start
+directory of an installed package	directory of an installed package	the directory of a package installed in a unit
+display name of a server	how notes name a server	a server's display name and label in notes
+display of a fingerprint	display of a fingerprint	a fingerprint shown as hex text
+distinct ranges of items	distinct ranges of items	the distinct ranges a set of items covers
+document closed for a server	document closed for a server	a document closed for a server
+document shown as it is on disk	file shown to a server as on disk	a file shown to a server only when it lacks its current disk text
+document shown to a server in memory	text shown to a server in memory	a document's text shown to a server in memory
+document sync to tsserver by changed span	text shown to a server in memory	a document's text shown to a server in memory
+documented roles that the code does not have	documented roles that the code does not have	roles a doc gives an item that its code does not have
+documents a client has open	documents relayed clients have open	one text per document relayed clients have open
+each file's pulled diagnostics	pulled diagnostics of every file	each file's diagnostics pulled from a server
+ending a child gracefully	ending a child gracefully	ending a supervised child, terminate then kill
+ending a server connection	stopping a language server	ending a language-server connection
+ensuring a unit's type service	starting the type service under its lifecycle	making the server with the wanted fingerprint answer, starting it under its lock and lifecycle
+ensuring the server with a fingerprint answers	starting the type service under its lifecycle	making the server with the wanted fingerprint answer, starting it under its lock and lifecycle
+environment files of a unit as globs	files that restart a unit's servers	the environment files whose change restarts a unit's servers
+error of a server that is not running	service error of a lifecycle refusal	the service error a lifecycle refusal becomes
+every file's diagnostics (workspace/diagnostic)	pulled diagnostics of every file	each file's diagnostics pulled from a server
+every open document's text	documents relayed clients have open	one text per document relayed clients have open
+every started type service stopped	type services a pack test stopped	stopping the type services a pack test started
+failure answer of a server error	failure answer of a server error	the type-service failure answer of a server error
+failure kind of an unavailable slot	failure of a request for a slot no server serves	the failure of a request for a slot without a server
+failure of a library function	failure of a library function	a library function failing with prose instead of a typed error
+failure of a request for a slot no server serves	failure of a request for a slot no server serves	the failure of a request for a slot without a server
+file a served tool's pattern names	first file matching a segment-glob path	the first file a one-segment glob path matches
+file a server's templates name	file a server's templates name	the file a server's path template names
+file adopted into a project	file adopted into a project	a file adopted into a server project
+file adopted into a tsserver project	file adopted into a project	a file adopted into a server project
+file changed on disk told to a server	server told a file changed on disk	a server told that a file changed on disk
+file of a type test project	file of a type test project	one file of a type service test project
+file read as another text	text of a file a server is shown	the overlay text a server is shown for a file instead of disk
+file shown to a server as on disk	file shown to a server as on disk	a file shown to a server only when it lacks its current disk text
+file shown to a server in memory	text shown to a server in memory	a document's text shown to a server in memory
+file uri of a path	file uri of a path	the file:// URI a language server is given for a path, with its percent-encoded bytes
+files a lister operation names	files an operation lists	the files a lister operation names
+files an operation lists	files an operation lists	the files a lister operation names
+files that restart a unit's servers	files that restart a unit's servers	the environment files whose change restarts a unit's servers
+files to load once started	files to preload	the files a type server loads once started
+files to preload	files to preload	the files a type server loads once started
+fingerprint of a server configuration	fingerprint of a server configuration	the hash of what a server runs with
+fingerprint of the type service	fingerprint of a server configuration	the hash of what a server runs with
+first available launch candidate	choosing a launch candidate	the first available launch candidate in its context
+first file matching a one-segment glob path	first file matching a segment-glob path	the first file a one-segment glob path matches
+first file matching a segment-glob path	first file matching a segment-glob path	the first file a one-segment glob path matches
+first range whose wrapping the parser rejects	ranges whose overlay breaks the syntax	the ranges whose overlay alone adds syntax errors
+folder a type server opens	folder a type server opens	the folder a type server opens as its root
+forbid-with-where matches	forbid-with-where matches confirmed by the type service	forbid matches whose where test the type service confirms
+forbid-with-where matches confirmed by the type service	forbid-with-where matches confirmed by the type service	forbid matches whose where test the type service confirms
+forge serve command	running a forge serve target	`forge serve <server>`: the hidden command that runs one supervised server
+forge serve for one test	forge serve for one test	a `forge serve` process started for one test
+forge serve mcp start	MCP pass-through of a session	`forge serve mcp`: lines relayed both ways between Claude Code and one MCP server for a session
+forge serve started for one test	forge serve for one test	a `forge serve` process started for one test
+forge serve words of a server	forge serve words of a server	the command-line words that name a server to `forge serve`
+forge types command	forge types command	`forge types <op>`: one JSON question to the unit's running type service
+Forge-provided language server tools	who provides an MCP language server	whether Forge or the server provides an MCP language server's tools
+forge-provided language server tools	who provides an MCP language server	whether Forge or the server provides an MCP language server's tools
+formatting options of a served formatting ask	formatting options of a served formatting ask	the formatting options of a served formatting ask
+framing of messages to a server	how a server's messages are framed	the framing of messages to and from a server
+fresh binding name of a range	text with ranges wrapped	a text with each range bound or wrapped under a fresh name
+handing a job to an instance	handing a job to an instance	handing a job to an instance
+handling one host job	handling one host job	the host handling one job
+handling one instance job	handling one instance job	an instance handling one job
+handshake and in-flight calls of a session	handshake and in-flight calls of an MCP session	an MCP session's handshake and in-flight calls
+handshake and in-flight calls of an MCP session	handshake and in-flight calls of an MCP session	an MCP session's handshake and in-flight calls
+hash of bytes as hex	hash of bytes as hex	the sha256 of bytes as hex
+health of a server on its socket (ping)	health of a server on its socket	a socket server's ping answer: process id and fingerprint
+health of the server on a socket	health of a server on its socket	a socket server's ping answer: process id and fingerprint
+hearer of a server's notifications	hearing a server's notifications	listening to a server's notifications
+hearing a language server's notifications	hearing a server's notifications	listening to a server's notifications
+hex text of a fingerprint	display of a fingerprint	a fingerprint shown as hex text
+holding the type service for a session	a session's hold on the type service	a session registered with the type service so it stays up
+hook waits on the type service	client waits table	the waits every client of a server uses, in one table
+hooks' view of a tool's serve.mcp	a tool's MCP server section	a tool file's serve.mcp section
+host loop of the type service	serving the repository's type service	`forge serve types`: the type service host that prepares units and runs their servers
+how a child is started	starting a supervised child	spawning a piped child for a server
+how a language server is launched	how a language server is launched	the resolved command, settings and options a language server starts with
+how a server answers an operation	how a server answers an operation	which server answers a tool operation, and how
+how a server is started	how a language server is launched	the resolved command, settings and options a language server starts with
+how a server's messages are written and read	how a server's messages are framed	the framing of messages to and from a server
+how a server's tool counts	kind of a server's tool	the kind of a server's tool: read, edit or refused
+how an MCP server starts	how an MCP server starts	how an MCP server starts
+how an mcp server starts	how an MCP server starts	how an MCP server starts
+how long a server request is waited for	how long a server request is waited for	the wait for one request to a server
+how messages are delimited on a stream	how a server's messages are framed	the framing of messages to and from a server
+how notes name a server	how notes name a server	a server's display name and label in notes
+how notes name an MCP server	how notes name a server	a server's display name and label in notes
+how other agent tools are treated	how other agent tools are treated	how agent tools beside a server's are treated
+how tools are found for a server	how tools resolve for a server	how a server's tools are found in a unit
+how tools resolve in a unit for a server	how tools resolve for a server	how a server's tools are found in a unit
+id a server line answers	id a server line answers	the request id a server line answers
+id of a replayed initialize	replayed initialize id	the id of a replayed initialize
+identifier character of a type-service language	identifier character of a type-service language	whether a character starts or continues an identifier
+identity hash of a text	identity hash of a text	the hash that tells whether a text was already shown
+identity of a diagnostic without location	identity of a diagnostic without location	the identity of a diagnostic matched one for one without its location
+identity of a socket file	identity of a socket file	the file identity that tells a socket is ours
+in-memory module packages are imported in	in-memory module packages are imported in	the in-memory module a package import probe uses
+initialize answer of a server	initialize answer of a server	a server's initialize answer
+inlay hint	inlay hint	one inlay hint
+inlay hints of a range	inlay hints of a range	the inlay hints of a range
+inlay hints of a range over LSP	inlay hints of a range	the inlay hints of a range
+inlay hints of a range over tsserver	inlay hints of a range	the inlay hints of a range
+installed version of a package	installed version of a package	the version of a package installed in a unit, from its manifest
+installed version of a package from its manifest	installed version of a package	the version of a package installed in a unit, from its manifest
+instance a request goes to	instance a request goes to	the instance a unit's request is routed to
+instance a unit's request goes to	instance a request goes to	the instance a unit's request is routed to
+instance loop	instance loop	an instance's loop
+instances a unit uses	instances a unit uses	the instances a unit uses
+instances started and stopped to match units	instances started and stopped to match units	starting and stopping instances to match prepared units
+JSON a served operation writes	JSON a served operation writes	the JSON a served operation writes
+json a served operation writes	JSON a served operation writes	the JSON a served operation writes
+JSON line exchange on a Unix socket	one JSON-line call on a socket	one JSON-line call on a socket, waited in slices
+JSON template filled	JSON template filled	a JSON template with each string rendered and lone placeholders typed
+JSON value as a list	JSON value as a list	a JSON value read as a list
+JSON-RPC error answer	JSON-RPC error answer	a JSON-RPC error answer
+JSON-RPC message envelope	JSON-RPC error answer	a JSON-RPC error answer
+JSON-RPC message of a request or notification	wire message of a request or notification	the wire message for a request or notification
+JSON-RPC message of a result or notification	wire message of a request or notification	the wire message for a request or notification
+kind of a JSON-RPC message	what a server message is	the kind of an incoming server message
+kind of a server tool call	kind of a server's tool	the kind of a server's tool: read, edit or refused
+kind of a server's tool	kind of a server's tool	the kind of a server's tool: read, edit or refused
+kind of a server's tool (read, edit, refused)	kind of a server's tool	the kind of a server's tool: read, edit or refused
+kind of a type-service failure	kind of a type-service failure	the kind of a type-service failure
+known-ness of found declarations	known-ness of found declarations	whether found declarations are known
+label of a server	how notes name a server	a server's display name and label in notes
+language a type-service tool serves	a tool's type-service language	one language a tool's serve.types serves, as a unit's type service configures it
+language of an MCP server holding	languages of an MCP server that hold here	the languages of an MCP server that hold in a project
+language server failed (stringified)	did-not-start text of a language server	the text saying a language server did not start
+language server with its syntax-error test	start of a language's type server	starting and initializing a language's server, with its syntax-error test
+language-server client opened	starting a language-server connection	opening a language-server connection (the LanguageClients port pack code starts clients through)
+languages of an MCP server that hold here	languages of an MCP server that hold here	the languages of an MCP server that hold in a project
+languages of an mcp server that hold here	languages of an MCP server that hold here	the languages of an MCP server that hold in a project
+launch candidate	launch candidate	one launch candidate of a served tool, from its file form
+launch candidate of its file form	launch candidate	one launch candidate of a served tool, from its file form
+launch of a tool candidate	launch of a tool candidate	the invocation that launches a chosen candidate
+launch of a type-service language	how a language server is launched	the resolved command, settings and options a language server starts with
+Layer 4 of Forge: supervised long-running servers: the type service per unit, which also serves the LSP clients relayed	crate root of forge-services	forge-services' crate root and module list
+length of a Content-Length framed body	Content-Length framed message read	reading one framed message from a server stream
+level word of an LSP diagnostic	level word of an LSP diagnostic	the level word of an LSP diagnostic
+lexical normal form of a path	lexical normal form of a path	a path normalised lexically
+library file's path under its import root	path under an import root	a library or typeshed file's path under its import root
+lifecycle of a type service's server	a language's server as the type service asks it	the type server a type service asks code questions of, whatever its protocol
+lifecycle state of a server	lifecycle state of a server	the state a supervised server is in
+lifecycle transition of a server	lifecycle transition of a server	the one transition function from a state and an event
+listener of a server's notifications	hearing a server's notifications	listening to a server's notifications
+loading a unit into the type service	loading a unit into the type service	loading a unit into the type service
+loading answer of a type question	loading answer of a type question	the answer that a language is still loading instead of a verdict
+locations a request gives	declaration location as a server answers it	a declaration location in a server's answer
+longest socket path	socket address of a server	a server's socket path and its length limit
+LSP client of a Forge command	LSP client of a Forge command	a test LSP client of a Forge command, killed on drop
+lsp client of a forge command	LSP client of a Forge command	a test LSP client of a Forge command, killed on drop
+LSP client process killed on drop	LSP client of a Forge command	a test LSP client of a Forge command, killed on drop
+lsp client process killed on drop	LSP client of a Forge command	a test LSP client of a Forge command, killed on drop
+LSP clients relayed to a slot's server: an editor's or an MCP server's language client speaks to the very server the uni	relaying an LSP client to a slot's server	relaying an editor's or MCP server's language client to the slot's running server
+LSP connection a client is relayed to	LSP connection a client is relayed to	the connection of a type service's server that a client is relayed to
+lsp connection a client is relayed to	LSP connection a client is relayed to	the connection of a type service's server that a client is relayed to
+LSP connection of a type service's server	LSP connection a client is relayed to	the connection of a type service's server that a client is relayed to
+lsp connection of a type service's server	LSP connection a client is relayed to	the connection of a type service's server that a client is relayed to
+LSP initialize handshake	LSP initialize handshake	a test LSP client's initialize handshake
+lsp initialize handshake	LSP initialize handshake	a test LSP client's initialize handshake
+LSP JSON of a position	LSP JSON of a position	a position to and from its LSP JSON
+lsp json of a position	LSP JSON of a position	a position to and from its LSP JSON
+LSP JSON-RPC wire	how a server's messages are framed	the framing of messages to and from a server
+lsp json-rpc wire	how a server's messages are framed	the framing of messages to and from a server
+LSP language id of a path	LSP language id of a path	the LSP language id of a path
+lsp language id of a path	LSP language id of a path	the LSP language id of a path
+LSP method a server is asked	LSP method a server is asked	the LSP method a served ask uses
+lsp method a server is asked	LSP method a server is asked	the LSP method a served ask uses
+LSP methods of served asks	LSP method a server is asked	the LSP method a served ask uses
+LSP notification sent	notification sent to a language server	a notification sent to a language server
+LSP position	LSP position	a line and UTF-16 character position
+LSP position and its byte offset	LSP position	a line and UTF-16 character position
+LSP position of a byte offset	LSP position of a byte offset	the LSP position of a byte offset, UTF-16 counted
+LSP position of a tsserver location	LSP position of a tsserver location	the LSP position of a tsserver line/offset
+LSP relay languages	LSP relay languages	the languages a type service relays LSP clients for
+lsp relay languages	LSP relay languages	the languages a type service relays LSP clients for
+LSP request answered within a wait	request to a language server	a request sent to a language server and its awaited answer
+LSP request at a position of a file	LSP request at a position of a file	an LSP request whose parameters name a file and a position
+lsp request at a position of a file	LSP request at a position of a file	an LSP request whose parameters name a file and a position
+LSP tools a type service relays	LSP relay languages	the languages a type service relays LSP clients for
+major condition on an installed package	major condition on an installed package	whether an installed package's version is in a major range
+marking service activity	marking service activity	marking the type service active
+max socket path length	socket address of a server	a server's socket path and its length limit
+MCP pass-through of a session	MCP pass-through of a session	`forge serve mcp`: lines relayed both ways between Claude Code and one MCP server for a session
+mcp pass-through of a session	MCP pass-through of a session	`forge serve mcp`: lines relayed both ways between Claude Code and one MCP server for a session
+MCP proxy restart	MCP server restart within a session	restarting the MCP server within a session
+MCP server	a tool's MCP server section	a tool file's serve.mcp section
+mcp server	a tool's MCP server section	a tool file's serve.mcp section
+MCP server config	what an MCP server runs with	an MCP server's prepared configuration
+mcp server config	what an MCP server runs with	an MCP server's prepared configuration
+MCP server configuration	what an MCP server runs with	an MCP server's prepared configuration
+MCP server configuration prepared	what an MCP server runs with	an MCP server's prepared configuration
+MCP server home	MCP server home	the home an MCP server runs with
+mcp server home	MCP server home	the home an MCP server runs with
+MCP server language	MCP server language	the language an MCP server serves
+mcp server language	MCP server language	the language an MCP server serves
+MCP server restart within a session	MCP server restart within a session	restarting the MCP server within a session
+mcp server restart within a session	MCP server restart within a session	restarting the MCP server within a session
+MCP server section of a tool	a tool's MCP server section	a tool file's serve.mcp section
+MCP server settings file	MCP server settings file	the settings file of an MCP server
+MCP server tools as the agent sees them	MCP server tools as the agent sees them	an MCP server's tools as the agent sees them
+mcp server tools as the agent sees them	MCP server tools as the agent sees them	an MCP server's tools as the agent sees them
+MCP server's start arguments ({project} expansion)	an MCP server's .mcp.json entry	the .mcp.json entry and start arguments of an MCP server
+MCP servers apply writes	MCP servers set up in a project	the active tools whose MCP server is set up in a project
+mcp servers apply writes	MCP servers set up in a project	the active tools whose MCP server is set up in a project
+MCP servers set up in a project	MCP servers set up in a project	the active tools whose MCP server is set up in a project
+MCP settings of a language server Forge provides	MCP settings section	an MCP server's settings section
+MCP settings section	MCP settings section	an MCP server's settings section
+mcp settings section	MCP settings section	an MCP server's settings section
+MCP tool name of a server	MCP tool name of a server tool	the MCP tool name of a server's tool
+MCP tool name of a server tool	MCP tool name of a server tool	the MCP tool name of a server's tool
+MCP tools refused	refusal of a server's tools	the MCP tools a server refuses
+mcp tools refused	refusal of a server's tools	the MCP tools a server refuses
+message written to a language server	framed message written	writing one message in a stream's framing
+Messages to and from a language server: `Content-Length` framing, and a Connection that numbers requests, waits for thei	a language-server connection	a running language-server process and its numbered messages
+module an unresolved-import line names	unresolved-import line of a type server	the module an unresolved-import line names
+module dependency direction in forge-services::(root)	module dependency direction in forge-services	which forge-services modules may use which
+module dependency direction in forge-services::types	module dependency direction in forge-services	which forge-services modules may use which
+module path separator of a server's language	module separator of a language	the module path separator of a server's language
+module separator of a language	module separator of a language	the module path separator of a server's language
+modules of the type service	type service port of pack code	the SDK's type service port module
+monotonic clock read	monotonic clock read	a read of the monotonic clock
+name `Resolution` across crates	item names reused across crates	one type or item name used for different things in several crates
+name `Running` across crates	item names reused across crates	one type or item name used for different things in several crates
+name `unavailable` across crates	item names reused across crates	one type or item name used for different things in several crates
+name and version of a server	name and version of a server	the name and version a server reports
+name and version of a server, and its did-not-start failure	start of a language's type server	starting and initializing a language's server, with its syntax-error test
+name and version of a type service's server	name and version of a server	the name and version a server reports
+names a declaration's type is made of	names a declaration's type is made of	the names a declaration's type is made of
+native candidate file for this machine	native candidate file for this machine	the native file of a candidate for this platform
+new type errors after an edit	diagnostics a change added	the diagnostics a change added: now less those at base
+next connection id	next relayed client number	the number given to the next relayed connection
+next message of a framed stream	Content-Length framed message read	reading one framed message from a server stream
+no bundled tool serves it	why a server could not start or be reached	the typed reason a server could not start or be reached
+notes a supervisor kept	notes of a server's supervision	the notes a supervisor kept of a server
+notes of a server's supervision	notes of a server's supervision	the notes a supervisor kept of a server
+notification listeners	hearing a server's notifications	listening to a server's notifications
+notification sent to a language server	notification sent to a language server	a notification sent to a language server
+notifications an LSP client read	notifications an LSP client read	the notifications a test LSP client read
+now since the epoch	now since the epoch	the time since the epoch
+one case repository's type service stopped	type services a pack test stopped	stopping the type services a pack test started
+one Content-Length framed body	Content-Length framed message read	reading one framed message from a server stream
+one Content-Length framed JSON message	Content-Length framed message read	reading one framed message from a server stream
+one Content-Length framed message read	Content-Length framed message read	reading one framed message from a server stream
+one Content-Length framed message written	framed message written	writing one message in a stream's framing
+one file's served diagnostics	one file's served diagnostics	one file's diagnostics from a served operation
+one instance of a server	running instance of a server	one running instance of a server per folder, and its handle
+one JSON-line call keeping the connection	one JSON-line call keeping the connection	one JSON-line call that keeps its connection open
+one JSON-line call on a socket	one JSON-line call on a socket	one JSON-line call on a socket, waited in slices
+one JSON-line call waited in slices	one JSON-line call on a socket	one JSON-line call on a socket, waited in slices
+one language of a unit's type service	a tool's type-service language	one language a tool's serve.types serves, as a unit's type service configures it
+one language's server and lifecycle	one language's server and lifecycle	a slot: one language's server and its lifecycle
+one LSP content change applied	applying a relayed document change	one LSP content change applied to a relayed document
+one lsp content change applied	applying a relayed document change	one LSP content change applied to a relayed document
+one question's metavariable range	one question's metavariable range	the range of one question's metavariable
+one relayed client	a relayed client	one language client relayed to a slot
+one relayed client message	one relayed client message	one message from a relayed client, routed
+one relayed document	documents relayed clients have open	one text per document relayed clients have open
+one server diagnostic	one server diagnostic	one diagnostic a server gives
+one server's lifecycle and restarts	a server's supervision record	one server's kept lifecycle state, restarts and notes
+one source file per tsconfig project	files to preload	the files a type server loads once started
+opening a relayed document	opening a relayed document	a relayed client opening a document
+opening a server log	a server's log	a server's log file, opened and written line by line
+output a server gives for an operation	diagnostics a server gives for a served operation	the diagnostics a running server answers for a tool's served operation
+overlay binding each range to a fresh name (Python)	text with ranges wrapped	a text with each range bound or wrapped under a fresh name
+overlay wrapping of a range (TypeScript)	text with ranges wrapped	a text with each range bound or wrapped under a fresh name
+package and module of a declaration file (Python)	package and module of a declaration file	the package and module a declaration file belongs to
+package and module of a declaration file (python)	package and module of a declaration file	the package and module a declaration file belongs to
+package and module of a declaration file (TypeScript)	package and module of a declaration file	the package and module a declaration file belongs to
+package and module of a declaration file (typescript)	package and module of a declaration file	the package and module a declaration file belongs to
+package type servers come from	package type servers come from	the package a type server comes from
+packages a question is only about	packages a question is only about	the packages a question is only about
+path of a file uri	path of a file uri	the path a file:// URI from a language server names
+paths a server tool call names	paths a server tool call names	the paths a server tool call names
+pending answer of a request	pending answer of a server request	an answer a server still owes, by request id, waited for
+pending answers by request id	pending answer of a server request	an answer a server still owes, by request id, waited for
+performing a supervisor's effects	performing a supervisor's effects	the runtime that performs a supervisor's effects for one server kind
+place of a server in a serve world	place of a server on disk	where a server's socket and files live on disk
+place of a server on disk	place of a server on disk	where a server's socket and files live on disk
+placeholder of a served diagnostic	placeholders of a served diagnostic	the placeholder values of a served diagnostic
+placeholder values of a pinned package	an MCP server's .mcp.json entry	the .mcp.json entry and start arguments of an MCP server
+placeholders of a served diagnostic	placeholders of a served diagnostic	the placeholder values of a served diagnostic
+platform names of their file form	platform names	platform names of their file form
+platform names with release names	platform names	platform names of their file form
+poll interval of a connection	poll interval of a connection	the poll interval of a connection
+polling until a deadline	waiting by polling until a deadline	polling until a deadline
+port opening language clients	starting a language-server connection	opening a language-server connection (the LanguageClients port pack code starts clients through)
+position from LSP JSON	LSP JSON of a position	a position to and from its LSP JSON
+preloading one file	preloading one file	preloading one file in a slot
+prepared units or why not	prepared units or why not	the units the host prepared, or why preparing failed
+preparing units again when stale	preparing units again when stale	re-preparing units whose inputs changed
+probe ask result	probe ask result	the result of a probe ask
+process failure	why a server could not start or be reached	the typed reason a server could not start or be reached
+process of a served command	process of a served command	the process of a command a test serves
+project facts of the servers	project facts of the servers	the project facts server preparation reads
+project loaded for a file	project loaded for a file	a server's project loaded for a file
+project of a file loaded	project loaded for a file	a server's project loaded for a file
+project's servers from a checker	a project's servers	the servers a project uses, prepared from its plan in one place
+project's servers prepared when asked	a project's servers	the servers a project uses, prepared from its plan in one place
+proxy performing its server's effects	performing a supervisor's effects	the runtime that performs a supervisor's effects for one server kind
+public path of an item of forge-services	public surface of forge-services	the items forge-services makes public
+public surface of forge-services	public surface of forge-services	the items forge-services makes public
+publishing an instance's view	an instance's view of its server	what an instance publishes of its server for connections to read
+pull diagnostics request of a file	diagnostics of a file from its server	a file's diagnostics as its server gives them
+range of major versions	range of major versions	a range of major versions
+ranges of deprecated diagnostics	ranges of deprecated diagnostics	the ranges a server marks deprecated
+ranges of deprecated diagnostics over LSP	ranges of deprecated diagnostics	the ranges a server marks deprecated
+ranges of deprecated diagnostics over tsserver	ranges of deprecated diagnostics	the ranges a server marks deprecated
+ranges of diagnostics with given codes	ranges of diagnostics with given codes	the ranges of a file's diagnostics with given codes
+ranges whose binding alone adds syntax errors	ranges whose overlay breaks the syntax	the ranges whose overlay alone adds syntax errors
+raw answer to a type-service request	raw answer to a type-service request	the unchecked answer to one type-service request
+reason no candidate is available	reason no candidate is available	why no launch candidate is available
+refusal of a code question by a protocol-only server	refusal of a code question by a protocol-only server	a protocol-only server refusing code questions
+refusal of a server's tools	refusal of a server's tools	the MCP tools a server refuses
+registering a session with the type service	a session's hold on the type service	a session registered with the type service so it stays up
+relay of client requests and server messages	relaying an LSP client to a slot's server	relaying an editor's or MCP server's language client to the slot's running server
+relayed client hearing notifications	relayed client hearing notifications	a relayed client receiving its server's notifications
+relayed client's number	next relayed client number	the number given to the next relayed connection
+relayed clients and their documents	relaying an LSP client to a slot's server	relaying an editor's or MCP server's language client to the slot's running server
+relayed LSP client lifecycle messages	relayed client lifecycle message	a relayed client's connecting, initialize and leaving
+relaying an LSP client connection	relaying an LSP client to a slot's server	relaying an editor's or MCP server's language client to the slot's running server
+relaying an lsp client connection	relaying an LSP client to a slot's server	relaying an editor's or MCP server's language client to the slot's running server
+relaying stdio to the type service	relaying stdio to the type service	relaying a process's standard streams to the type service socket
+release name of a Forge platform name	release name of a Forge platform name	the release name of a Forge platform name
+release name of a forge platform name	release name of a Forge platform name	the release name of a Forge platform name
+releasing a bound socket	releasing a bound socket	removing the socket a server bound
+releasing a client's document	releasing a client's document	a relayed client closing a document
+rendering of a server start refusal	rendering of a server start refusal	the text a server start refusal is rendered to
+replayed initialize id	replayed initialize id	the id of a replayed initialize
+replaying the MCP handshake	replaying the MCP handshake	replaying the MCP handshake to a restarted server
+replaying the mcp handshake	replaying the MCP handshake	replaying the MCP handshake to a restarted server
+repository of the running servers	repository of the running servers	the repository root of the running servers
+repository root of the running servers	repository of the running servers	the repository root of the running servers
+repository unreadable	why a server could not start or be reached	the typed reason a server could not start or be reached
+request sent to a language server	request to a language server	a request sent to a language server and its awaited answer
+request sent to a server connection	request to a language server	a request sent to a language server and its awaited answer
+request to a language server	request to a language server	a request sent to a language server and its awaited answer
+request to tsserver	request to a language server	a request sent to a language server and its awaited answer
+Resolving what a server runs: launch candidates through the tool table, under the invocation's network policy	choosing a launch candidate	the first available launch candidate in its context
+restart on a type-environment file change	files that restart a unit's servers	the environment files whose change restarts a unit's servers
+restart or give-up of an exited ready server	restart or give-up of an exited server	whether an exited ready server is restarted or given up on
+restarted server shown relayed documents	restarted server shown relayed documents	a restarted server being shown the documents relayed clients have open
+restarting the type service's servers	restarting the type service's servers	restarting the type service's servers
+root placeholder	the root placeholder	the {root} placeholder of an MCP server's settings
+running a forge serve target	running a forge serve target	`forge serve <server>`: the hidden command that runs one supervised server
+running server of a slot	a slot's running server	the running server and LSP connection of a slot, started if needed
+script candidate launch	launch of a tool candidate	the invocation that launches a chosen candidate
+SDK diagnostic of a tsserver diagnostic	SDK diagnostic of a server diagnostic	an SDK diagnostic from an LSP or tsserver diagnostic
+SDK diagnostic of an LSP diagnostic	SDK diagnostic of a server diagnostic	an SDK diagnostic from an LSP or tsserver diagnostic
+SDK diagnostics of a file from a language server	diagnostics of a file from its server	a file's diagnostics as its server gives them
+SDK diagnostics of a file from tsserver	diagnostics of a file from its server	a file's diagnostics as its server gives them
+sending a language-server notification	notification sent to a language server	a notification sent to a language server
+sending a numbered language-server message	request to a language server	a request sent to a language server and its awaited answer
+served answer within a deadline	diagnostics a server gives for a served operation	the diagnostics a running server answers for a tool's served operation
+served diagnostics of a server without serving	diagnostics a server gives for a served operation	the diagnostics a running server answers for a tool's served operation
+served diagnostics of a type service's server	diagnostics a server gives for a served operation	the diagnostics a running server answers for a tool's served operation
+served operation's files made absolute	served operation's files made absolute	a served operation's files made absolute
+served operations name a server of serve.types	served operations name a server of serve.types	the load check that served operations name a serve.types server
+served-operation diagnostics, asked	diagnostics a server gives for a served operation	the diagnostics a running server answers for a tool's served operation
+server answers no served operation	diagnostics a server gives for a served operation	the diagnostics a running server answers for a tool's served operation
+server as the hooks see it	server as the hooks see it	a server as the hooks see it
+server chosen for a language	server chosen for a language	the server chosen for a language
+server client waits table	client waits table	the waits every client of a server uses, in one table
+server did not start	did-not-start text of a language server	the text saying a language server did not start
+server executable unavailable	server executable unavailable	a server whose executable is unavailable
+server failure	server failure	a type server's failure
+server failure of a message	server failure of an unreadable file	the server failure of a message or unreadable file
+server failure of an unreadable file	server failure of an unreadable file	the server failure of a message or unreadable file
+server fingerprint	fingerprint of a server configuration	the hash of what a server runs with
+server gave up after restarts	why a server could not start or be reached	the typed reason a server could not start or be reached
+server name invalid	why a server could not start or be reached	the typed reason a server could not start or be reached
+server not ready in time	why a server could not start or be reached	the typed reason a server could not start or be reached
+server state file io failure	why a server could not start or be reached	the typed reason a server could not start or be reached
+server still loading	loading answer of a type question	the answer that a language is still loading instead of a verdict
+server stopped (TERM then KILL)	server stopped in a test	a test's server stopped, TERM then KILL
+server stopped (term then kill)	server stopped in a test	a test's server stopped, TERM then KILL
+server supervision lifecycle	server supervision lifecycle	the one lifecycle every supervised server follows
+server supervision table	supervision numbers	the restart and timing numbers of supervision, in one table
+server told a file changed on disk	server told a file changed on disk	a server told that a file changed on disk
+server told a file changed on disk over LSP	server told a file changed on disk	a server told that a file changed on disk
+server told a file changed on disk over tsserver	server told a file changed on disk	a server told that a file changed on disk
+server told of a changed file	server told a file changed on disk	a server told that a file changed on disk
+server with another fingerprint	starting the type service under its lifecycle	making the server with the wanted fingerprint answer, starting it under its lock and lifecycle
+server-provided word	who provides an MCP language server	whether Forge or the server provides an MCP language server's tools
+servers a project uses and their state	servers a project uses and their state	the servers a project uses and their state, for status
+servers read from the project when asked	a project's servers	the servers a project uses, prepared from its plan in one place
+servers switched off	why a server could not start or be reached	the typed reason a server could not start or be reached
+service error a lifecycle refusal is	service error of a lifecycle refusal	the service error a lifecycle refusal becomes
+serving JSON-line requests on a connection	serving a connection's JSON-line requests	answering JSON-line requests on a socket connection, one thread each
+serving the repository's type service	serving the repository's type service	`forge serve types`: the type service host that prepares units and runs their servers
+settings entries and files of active servers	a server as apply writes it	a server's settings entries and files that apply writes
+shell quoting of a word	shell quoting of a word	shell quoting of a word
+showing a document to a slot's server	text shown to a server in memory	a document's text shown to a server in memory
+sink of a supervised child's stderr	where a child's stderr goes	the sink of a supervised child's standard error
+slot of a type server	one language's server and lifecycle	a slot: one language's server and its lifecycle
+slot runtime note	note of a supervisor's runtime	the note a supervisor's runtime writes
+slot runtime spawn	spawning a server for its supervisor	the runtime effect that starts a supervised server
+slot runtime stop	stopping a server for its supervisor	the runtime effect that stops a supervised server
+socket address of a server	socket address of a server	a server's socket path and its length limit
+socket already served	why a server could not start or be reached	the typed reason a server could not start or be reached
+socket answer unreadable	why a socket call gave no answer	the typed reason a socket call gave no answer
+socket bind failure	why a server could not start or be reached	the typed reason a server could not start or be reached
+socket call closed	why a socket call gave no answer	the typed reason a socket call gave no answer
+socket call failure	why a socket call gave no answer	the typed reason a socket call gave no answer
+socket call timed out	why a socket call gave no answer	the typed reason a socket call gave no answer
+socket call: nothing answers	why a socket call gave no answer	the typed reason a socket call gave no answer
+socket not bound	why a server could not start or be reached	the typed reason a server could not start or be reached
+socket serving a unit, looked up once	socket serving a unit, looked up once	the socket serving a unit, looked up once
+start lock held	why a server could not start or be reached	the typed reason a server could not start or be reached
+start lock of a server	start lock of a server	the exclusive file lock that serialises a server's starters
+start of a language server with its syntax-error test	start of a language's type server	starting and initializing a language's server, with its syntax-error test
+start of a server: name and failure	did-not-start text of a language server	the text saying a language server did not start
+start of a types request	start of a type question	what a type server does when a type question begins
+start of the last name of a name expression	start of the last name of a name expression	where the last name of a name expression starts
+start of the ty type service	start of a language's type server	starting and initializing a language's server, with its syntax-error test
+start of the type service	starting the type service under its lifecycle	making the server with the wanted fingerprint answer, starting it under its lock and lifecycle
+start of the typescript type service	start of a language's type server	starting and initializing a language's server, with its syntax-error test
+start of tsserver	start of a language's type server	starting and initializing a language's server, with its syntax-error test
+start wait of a server	start wait of a server	the wait a test gives a server to start
+start.args project placeholder	the {project} placeholder	the {project} placeholder of an MCP server's start arguments
+started language server connection	a language-server connection	a running language-server process and its numbered messages
+started language server with shown documents	a started language server with shown documents	a started language server and the texts it was shown
+started services closed on drop	type services a pack test stopped	stopping the type services a pack test started
+started, initialized language server	start of a language's type server	starting and initializing a language's server, with its syntax-error test
+starter of a serve world	what starting a server needs	the starter of a world: what starting a server needs
+starter spawning a server	spawning a server for its supervisor	the runtime effect that starts a supervised server
+starter stopping a stale server	stopping a server for its supervisor	the runtime effect that stops a supervised server
+starter's notes	note of a supervisor's runtime	the note a supervisor's runtime writes
+Starters of one server are serialised by an exclusive lock on a file; the system releases it when its holder exits, so a	start lock of a server	the exclusive file lock that serialises a server's starters
+starting a language client for pack code	starting a language-server connection	opening a language-server connection (the LanguageClients port pack code starts clients through)
+starting a language-server connection	starting a language-server connection	opening a language-server connection (the LanguageClients port pack code starts clients through)
+starting a server detached under its lock	starting a server detached under its lock	spawning a server detached while holding its start lock
+starting a slot's configured servers	starting a slot's configured servers	starting a slot's configured servers
+starting a slot's server through its code	start of a language's type server	starting and initializing a language's server, with its syntax-error test
+starting a supervised child for a server	starting a supervised child	spawning a piped child for a server
+starting a supervised piped child	starting a supervised child	spawning a piped child for a server
+starting a supervised server	spawning a server for its supervisor	the runtime effect that starts a supervised server
+starting an instance thread	starting an instance thread	starting an instance's thread
+starting an MCP server child	spawning a server for its supervisor	the runtime effect that starts a supervised server
+starting the type service under its lifecycle	starting the type service under its lifecycle	making the server with the wanted fingerprint answer, starting it under its lock and lifecycle
+starting type services	starting the type service under its lifecycle	making the server with the wanted fingerprint answer, starting it under its lock and lifecycle
+starting type services that none answers	starting the type service under its lifecycle	making the server with the wanted fingerprint answer, starting it under its lock and lifecycle
+state-file error of a path	state-file error of a path	the service error of a state file at a path
+state-file stem of a server	state-file stem of a server	the stem of a server's state files
+status of a unit in the type service	type service status	the type service's status: servers, failures and languages loading, per unit
+status of a unit's or the service's servers	type service status	the type service's status: servers, failures and languages loading, per unit
+stepping a slot's supervisor	stepping a slot's supervisor	feeding an event to a slot's supervisor
+stop of a server	stopping a language server	ending a language-server connection
+stopped language server	stopping a language server	ending a language-server connection
+stopping a language server	stopping a language server	ending a language-server connection
+stopping a server	stopping a language server	ending a language-server connection
+stopping a slot's server	stopping a slot's server	stopping one slot's server
+stopping a supervised server	stopping a server for its supervisor	the runtime effect that stops a supervised server
+stopping all slots	stopping all slots	stopping every slot of an instance
+stopping an MCP server child	stopping a server for its supervisor	the runtime effect that stops a supervised server
+stopping an mcp server child	stopping a server for its supervisor	the runtime effect that stops a supervised server
+stopping every instance	stopping every instance	stopping every instance of the host
+stopping the server on a socket	stopping the server on a socket	stopping the server on a socket
+stopping the type service	stopping the type service	stopping the type service
+supervision numbers	supervision numbers	the restart and timing numbers of supervision, in one table
+supervision record update	supervision record update	the writes that change a server's saved supervision record
+syntax error positions of a file	syntax error positions of a file	where a server finds syntax errors in a shown text
+syntax error positions of a file over LSP	syntax error positions of a file	where a server finds syntax errors in a shown text
+syntax error positions of a file over tsserver	syntax error positions of a file	where a server finds syntax errors in a shown text
+syntax errors and type definitions of a shown text	syntax errors and type definitions of a shown text	the probe answer: syntax errors and type definitions of a text
+syntax errors of what a server has	syntax error positions of a file	where a server finds syntax errors in a shown text
+telling the type service files changed	telling the type service files changed	telling the type service which files changed
+template with named values filled	template with named values filled	a text template with its named placeholders filled
+temporary directory	temporary directory	the temporary directory
+text a server formats a file to	text a server formats a file to	the text a server formats a file to
+text of a file a server is shown	text of a file a server is shown	the overlay text a server is shown for a file instead of disk
+text of a server not ready in time	text of a server not ready in time	the text of a server not ready in time
+text shown to a server in memory	text shown to a server in memory	a document's text shown to a server in memory
+text with LSP edits applied	text with LSP edits applied	a text with LSP edits applied
+text with probe bindings	text with ranges wrapped	a text with each range bound or wrapped under a fresh name
+text with ranges wrapped	text with ranges wrapped	a text with each range bound or wrapped under a fresh name
+the clients' waits table	client waits table	the waits every client of a server uses, in one table
+The control requests every socket server answers, whatever its kind: `ping` (its health: process id and fingerprint, the	control request of a socket server	the requests every socket server answers (ping, stop, register)
+The crate's failures, typed until the edge renders them (ARCHITECTURE.md design rule 7)	why a server could not start or be reached	the typed reason a server could not start or be reached
+the crate's servers	crate root of forge-services	forge-services' crate root and module list
+The diagnostics a change added: a file's diagnostics now, less those its base copy already had	diagnostics a change added	the diagnostics a change added: now less those at base
+The documents relayed clients have open: one text per document, open while any client has it open, each change applied t	documents relayed clients have open	one text per document relayed clients have open
+the LanguageClients port	starting a language-server connection	opening a language-server connection (the LanguageClients port pack code starts clients through)
+the languageclients port	starting a language-server connection	opening a language-server connection (the LanguageClients port pack code starts clients through)
+The numbers of supervision and of the clients' waits: policy, one table for every server kind	supervision numbers	the restart and timing numbers of supervision, in one table
+The one supervision lifecycle every server follows, whatever its kind: a state enum and one transition function, Supervi	server supervision lifecycle	the one lifecycle every supervised server follows
+The pass-through between Claude Code and the MCP server: lines both ways, the server started again by its Supervisor whe	MCP pass-through of a session	`forge serve mcp`: lines relayed both ways between Claude Code and one MCP server for a session
+the repository's running servers port	the repository's running type service	the repository's running type service as tool runs reach it
+the repository's running type service	the repository's running type service	the repository's running type service as tool runs reach it
+The repository's running type service, as every tool run reaches it: each unit's place in it looked up once (its socket	the repository's running type service	the repository's running type service as tool runs reach it
+the repository's type service host	serving the repository's type service	`forge serve types`: the type service host that prepares units and runs their servers
+The repository's type service: it prepares the units a request names, runs one instance of each server per folder on a t	serving the repository's type service	`forge serve types`: the type service host that prepares units and runs their servers
+the root placeholder	the root placeholder	the {root} placeholder of an MCP server's settings
+the service (supervision) lifecycle's record writers	supervision record update	the writes that change a server's saved supervision record
+The service's socket: each connection served on a thread of its own, where `ping`, `register` and `unregister` are answe	serving a connection's JSON-line requests	answering JSON-line requests on a socket connection, one thread each
+The starter side of a socket server (the type service): make sure the server with the wanted fingerprint answers, starti	starting the type service under its lifecycle	making the server with the wanted fingerprint answer, starting it under its lock and lifecycle
+the supervision table	supervision numbers	the restart and timing numbers of supervision, in one table
+the type service's state-file stem	state-file stem of a server	the stem of a server's state files
+the type service's status	type service status	the type service's status: servers, failures and languages loading, per unit
+The type service: one per repository, on its socket, keeping each unit's servers running (one instance per server and fo	serving the repository's type service	`forge serve types`: the type service host that prepares units and runs their servers
+the World's starter	what starting a server needs	the starter of a world: what starting a server needs
+the world's starter	what starting a server needs	the starter of a world: what starting a server needs
+the {command} placeholder	the {command} placeholder	the {command} placeholder of an MCP server's settings
+the {project} placeholder	the {project} placeholder	the {project} placeholder of an MCP server's start arguments
+time limit of a served ask	how long a server request is waited for	the wait for one request to a server
+timeout while a language loads	loading answer of a type question	the answer that a language is still loading instead of a verdict
+tool serving an MCP server	tool serving an MCP server	the tool whose serve.mcp names an MCP server
+tool serving an mcp server	tool serving an MCP server	the tool whose serve.mcp names an MCP server
+tools Forge provides an MCP language through	who provides an MCP language server	whether Forge or the server provides an MCP language server's tools
+tools forge provides an mcp language through	who provides an MCP language server	whether Forge or the server provides an MCP language server's tools
+tools MCP servers run on	tools MCP servers run on	the pinned tools MCP servers run on
+tools mcp servers run on	tools MCP servers run on	the pinned tools MCP servers run on
+tools whose server answers an enforcement's operations	tools whose server answers an enforcement's operations	the tools whose server answers an enforcement's operations
+tools whose type service a rule in a unit needs	tools whose type service a rule needs	the tools whose type service a rule in a unit needs
+tools whose type service a rule needs	tools whose type service a rule needs	the tools whose type service a rule in a unit needs
+tsserver connection and shown texts	a started language server with shown documents	a started language server and the texts it was shown
+tsserver line/offset of a byte offset	tsserver line/offset of a byte offset	the tsserver line/offset of a byte offset
+tsserver location of an LSP position	tsserver location of an LSP position	the tsserver line/offset of an LSP position
+tsserver wire	how a server's messages are framed	the framing of messages to and from a server
+tsserver wire: incoming answer	what a server message is	the kind of an incoming server message
+tsserver wire: line framing	how a server's messages are framed	the framing of messages to and from a server
+tsserver wire: request message	wire message of a request or notification	the wire message for a request or notification
+ty server's language state	what a language adds to the type server skeleton	a language's own state and answers in the type server skeleton
+type and declared questions of one file	type and declared questions of one file	the type and declared-name questions asked of one file
+type definitions of bound ranges	type definitions of expressions	the type definitions of expressions, through overlay ranges
+type definitions of expressions (Python)	type definitions of expressions	the type definitions of expressions, through overlay ranges
+type definitions of expressions (python)	type definitions of expressions	the type definitions of expressions, through overlay ranges
+type definitions of expressions (TypeScript)	type definitions of expressions	the type definitions of expressions, through overlay ranges
+type definitions of ranges bound to probe names	type definitions of expressions	the type definitions of expressions, through overlay ranges
+type definitions of wrapped ranges	type definitions of expressions	the type definitions of expressions, through overlay ranges
+type errors an edit added	diagnostics a change added	the diagnostics a change added: now less those at base
+type errors port	diagnostics a change added	the diagnostics a change added: now less those at base
+type server	type server	a type server of a tool's serve.types
+type server by name	type server by name	a type server found by its name
+type server for a package major	type server for a package major	the type server for an installed package major
+type service answer (wire response)	a type-service answer	the type service's answer on the wire
+type service answer after an edit	type service answer after an edit	the type service answer after an edit
+type service client of a unit	type-service client for a unit	the client a caller asks the type service through, for one unit
+type service configs of units	a unit's type service configuration	what a unit's type service runs with, prepared from the tools its rules need
+type service configuration prepared	a unit's type service configuration	what a unit's type service runs with, prepared from the tools its rules need
+type service failed	why the type service gave no answer	the typed reason the type service gave no answer
+type service lacks the language	why the type service gave no answer	the typed reason the type service gave no answer
+type service language	a tool's type-service language	one language a tool's serve.types serves, as a unit's type service configures it
+type service of a server	a language's server as the type service asks it	the type server a type service asks code questions of, whatever its protocol
+type service of a unit	type-service client for a unit	the client a caller asks the type service through, for one unit
+type service preparation failed	why preparing failed outright	why preparing a unit's type service failed
+type service slot of a tool's server	a tool's type-service language	one language a tool's serve.types serves, as a unit's type service configures it
+type service socket	place of a server on disk	where a server's socket and files live on disk
+type service socket answering	place of a server on disk	where a server's socket and files live on disk
+type service socket of a case repository	place of a server on disk	where a server's socket and files live on disk
+type service socket of the repository	place of a server on disk	where a server's socket and files live on disk
+type service started and registered	starting the type service under its lifecycle	making the server with the wanted fingerprint answer, starting it under its lock and lifecycle
+type service state stem	state-file stem of a server	the stem of a server's state files
+type service stopping	why the type service gave no answer	the typed reason the type service gave no answer
+type service stopping and asker gone answers	why the type service gave no answer	the typed reason the type service gave no answer
+type service test project	type service test project	the test project of a type service, per case
+type service test project of a case	type service test project	the test project of a type service, per case
+type service told of a session's units	type service told of a session	the type service told of a session's units
+type service told of the session	type service told of a session	the type service told of a session's units
+type services a pack test started	type services a pack test started	the type services a pack test started
+type services of a run	type services of a run	whether a run has types, and their answers
+type services start unless closing	type services start unless the pack test is closing	starting a case type service only while the pack test is not closing
+type verdicts answered file by file	type verdicts of matches	the type service's verdicts on matches, answered file by file
+type verdicts of matches	type verdicts of matches	the type service's verdicts on matches, answered file by file
+type-service clients	type-service client for a unit	the client a caller asks the type service through, for one unit
+type-service code	type-service code	a type service's code and its start function
+type-service code entry of a types section	type-service code entry of a types section	the code entry of a serve.types section
+type-service code ty	type-service code	a type service's code and its start function
+type-service code typescript	type-service code	a type service's code and its start function
+type-service error of a call error	why the type service gave no answer	the typed reason the type service gave no answer
+type-service error of an answer's failure	a type-service answer with its failure typed	a type-service answer whose failure is turned into a typed error
+type-service start signature	type-service code	a type service's code and its start function
+TypeScript language state (deprecated codes)	what a language adds to the type server skeleton	a language's own state and answers in the type server skeleton
+typescript language state (deprecated codes)	what a language adds to the type server skeleton	a language's own state and answers in the type server skeleton
+TypeScript lib file name	TypeScript lib file name	the TypeScript lib file a name lives in
+typescript lib file name	TypeScript lib file name	the TypeScript lib file a name lives in
+typeshed file's path under its import root	path under an import root	a library or typeshed file's path under its import root
+unit directories whose type service a run loads	unit directories whose type service a run loads	the unit directories whose type service a run loads
+unit of a type-service request	type-service request for a unit	a type-service request addressed to one unit
+units and languages whose type service judges files	units and languages whose type service judges files	the units and languages whose type service judges files
+unregistering a session	a session's hold on the type service	a session registered with the type service so it stays up
+unresolved-import line of a type server	unresolved-import line of a type server	the module an unresolved-import line names
+UTF-16 offset of a byte offset	LSP position of a byte offset	the LSP position of a byte offset, UTF-16 counted
+value as a list	JSON value as a list	a JSON value read as a list
+verdicts of matches from the type service	type verdicts of matches	the type service's verdicts on matches, answered file by file
+wait for a case type service to load	wait while a case's type service loads	the wait a pack test gives a case type service to load
+wait while a case's type service loads	wait while a case's type service loads	the wait a pack test gives a case type service to load
+waiting by polling until a deadline	waiting by polling until a deadline	polling until a deadline
+waiting for a socket to go away	waiting for a socket to go away	waiting until a server's socket is gone
+waits capped by a deadline	waits capped by a deadline	client waits cut to the time left before a deadline
+weight of a server diagnostic	weight of a server diagnostic	the severity of a server diagnostic
+what a changed file does to a slot	what a changed file does to the type service's servers	whether a changed file restarts, reloads or is told to the servers
+what a changed file does to instances	what a changed file does to the type service's servers	whether a changed file restarts, reloads or is told to the servers
+what a changed file does to the type service's servers	what a changed file does to the type service's servers	whether a changed file restarts, reloads or is told to the servers
+what a JSON-RPC message from a server is	what a server message is	the kind of an incoming server message
+what a language adds to the type server skeleton	what a language adds to the type server skeleton	a language's own state and answers in the type server skeleton
+what a language connection needs	what a language connection needs	what a language connection needs from the world
+what a message from a server is	what a server message is	the kind of an incoming server message
+what a project's servers are prepared from	a project's servers	the servers a project uses, prepared from its plan in one place
+what a served operation asks	what a served operation asks	what a served operation asks of its server
+what a server is told when a file changed on disk	server told a file changed on disk	a server told that a file changed on disk
+what a server message is	what a server message is	the kind of an incoming server message
+what a server runs with, hashed	fingerprint of a server configuration	the hash of what a server runs with
+what a server was shown	text shown to a server in memory	a document's text shown to a server in memory
+What a unit's type service runs with (TypesConfig), prepared from the tools whose `serve.types` the unit's active rules	a unit's type service configuration	what a unit's type service runs with, prepared from the tools its rules need
+what an instance needs	what an instance needs	what an instance needs from the world
+what an instance says of its server	an instance's view of its server	what an instance publishes of its server for connections to read
+what an MCP server conflicts with	what an MCP server conflicts with	what an MCP server conflicts with
+what an mcp server conflicts with	what an MCP server conflicts with	what an MCP server conflicts with
+what an MCP server runs with	what an MCP server runs with	an MCP server's prepared configuration
+what an mcp server runs with	what an MCP server runs with	an MCP server's prepared configuration
+what connections share with the host	what connections share with the host	what connections share with the host
+what each server runs with, from the root	what each server runs with, from the root	what each server runs with, prepared from the root
+what forge serve needs from the root	what forge serve needs from the root	what forge serve needs from the root
+what Forge serves from a tool	what Forge serves from a tool	what Forge serves from a tool
+what forge serves from a tool	what Forge serves from a tool	what Forge serves from a tool
+what happened to a server	event of a server's lifecycle	what happened to a server, fed to its lifecycle
+what performs a supervisor's effects	performing a supervisor's effects	the runtime that performs a supervisor's effects for one server kind
+what preparing a unit's service needs	what preparing a unit's type service needs	the inputs to preparing a unit's type service configuration
+what preparing an MCP server needs	what preparing an MCP server needs	the inputs to preparing an MCP server's configuration
+what preparing an mcp server needs	what preparing an MCP server needs	the inputs to preparing an MCP server's configuration
+what starting a server needs	what starting a server needs	the starter of a world: what starting a server needs
+what the connections hand the host	what the connections hand the host	the job a connection hands the host
+what the host hands an instance	what the host hands an instance	the job the host hands an instance
+what the host needs from the World	what the host needs from the World	what the host needs from the world
+what the host needs from the world	what the host needs from the World	what the host needs from the world
+what the MCP proxy needs	what the MCP proxy needs	what the MCP proxy needs from the world
+what the mcp proxy needs	what the MCP proxy needs	what the MCP proxy needs from the world
+what the runtime does after a step	effect of a lifecycle step	what the runtime must do after a lifecycle step
+what the TS service asks beyond both languages	what the TS service asks beyond both languages	the TypeScript-only questions of its type service
+what the ts service asks beyond both languages	what the TS service asks beyond both languages	the TypeScript-only questions of its type service
+what the type service is told	what the type service is told	what the type service is told
+what type questions find of ranges	what type questions find of ranges	what type questions find of ranges
+where a child's stderr goes	where a child's stderr goes	the sink of a supervised child's standard error
+where a relayed client's messages go	where a relayed client's messages go	the writer a relayed client's frames go to
+where a wrapped range's name is	where a wrapped range's name is	the position of a wrapped range's name
+where an MCP proxy's notes go	where an MCP proxy's notes go	where the MCP proxy writes its notes
+where an mcp proxy's notes go	where an MCP proxy's notes go	where the MCP proxy writes its notes
+where test as the type service's question	where test as the type service's question	an ast-grep where test turned into a type-service question
+whether a bound socket is still ours	whether a bound socket is still ours	whether a bound socket file is still this server's
+whether a child has exited	whether a child has exited	whether a supervised child has exited
+whether a client is relayed to a slot	whether a client is relayed to a slot	whether a slot has a relayed client
+whether a declaration says nothing of a type	whether a declaration says nothing of a type	whether a declaration says nothing of a type
+whether a diagnostic counts	whether a diagnostic counts	which diagnostic severities count
+whether a document was shown	whether a file was shown to a server	whether a document is open on a server
+whether a file can see a package's types	whether a file can see a package's types	whether a file can see a package's types
+whether a file was shown to a server	whether a file was shown to a server	whether a document is open on a server
+whether a language server still runs	whether a language server still runs	whether a server connection is still alive
+whether a major is in a range	whether a major version is in a range	whether a major version is in a range
+whether a major range is unbounded	whether a major range is unbounded	whether a major range is unbounded
+whether a major version is in a range	whether a major version is in a range	whether a major version is in a range
+whether a name is called	whether a name is called	whether a name is called
+whether a path is a type server's watched file	whether a path is a type server's watched file	whether a path is a type server's watched file
+whether a position is deprecated	whether a position is deprecated	whether a server marks a position deprecated
+whether a position is deprecated over LSP	whether a position is deprecated	whether a server marks a position deprecated
+whether a position is deprecated over tsserver	whether a position is deprecated	whether a server marks a position deprecated
+whether a rule in a unit needs the type service	whether a rule needs the type service	whether a rule needs the type service
+whether a rule needs the type service, and which tools' servers	whether a rule needs the type service	whether a rule needs the type service
+Whether a run has types, and their answers: the one owner of a run's type-service questions	type services of a run	whether a run has types, and their answers
+whether a served ask goes file by file	whether a served ask goes file by file	whether a served ask is asked per file
+whether a server connection still runs	whether a language server still runs	whether a server connection is still alive
+whether a server has a file's current text	file shown to a server as on disk	a file shown to a server only when it lacks its current disk text
+whether a server line reaches Claude Code	whether a server line reaches Claude Code	whether a server line is passed to Claude Code
+whether a server line reaches claude code	whether a server line reaches Claude Code	whether a server line is passed to Claude Code
+whether a server still runs	whether a language server still runs	whether a server connection is still alive
+whether a server's repository and socket remain	whether a server's repository and socket remain	whether the repository and socket of a server still exist
+whether a tool operation is served	whether a tool operation is served	whether a tool operation is answered by its server
+whether a unit is served	whether the type service has a unit prepared	whether the running type service serves a unit
+whether an enforcement asks the type service	whether a rule needs the type service	whether a rule needs the type service
+whether an installed package version satisfies a major range	major condition on an installed package	whether an installed package's version is in a major range
+whether an offset is in an import clause (TypeScript)	whether an offset is in an import	whether an offset is inside an import clause
+whether an offset is in an import clause (typescript)	whether an offset is in an import	whether an offset is inside an import clause
+whether an offset is inside a Python import	whether an offset is in an import	whether an offset is inside an import clause
+whether an offset is inside a python import	whether an offset is in an import	whether an offset is inside an import clause
+whether an operation is answered by its server	whether a tool operation is served	whether a tool operation is answered by its server
+whether expected codes are on in effective config	whether expected codes are on in effective config	whether expected codes are on in the effective config
+whether servers are switched off	whether servers are switched off	whether servers are switched off
+whether the asker closed its connection	whether the asker closed its connection	whether the asker closed its connection
+whether the base can be shown to a served operation	whether the base can be shown to a served operation	whether a served operation can be shown the base
+whether the pack test is closing	type services start unless the pack test is closing	starting a case type service only while the pack test is not closing
+whether the running service has a unit prepared	whether the type service has a unit prepared	whether the running type service serves a unit
+whether the server ended within a wait	whether the server ended within a wait	whether a test's server ended within a wait
+whether the service stays after a session left	whether the service stays after a session left	the answer to unregistering: whether the type service stays
+whether the type service ends (idle, orphan)	whether the type service ends	whether the type service ends, idle or orphan
+whether the type service has a unit prepared	whether the type service has a unit prepared	whether the running type service serves a unit
+whether the type service is stopping	whether the type service is stopping	whether the type service is stopping
+which diagnostic severities count	whether a diagnostic counts	which diagnostic severities count
+which server of a repository	which server of a repository	which server: its kind, name and place
+Which server: its kind and name, where it lives on disk (socket, log, start lock, supervision record), the `forge serve`	which server of a repository	which server: its kind, name and place
+who provides an MCP language server	who provides an MCP language server	whether Forge or the server provides an MCP language server's tools
+who provides an mcp language server	who provides an MCP language server	whether Forge or the server provides an MCP language server's tools
+why a server could not start or be reached	why a server could not start or be reached	the typed reason a server could not start or be reached
+why a server did not start	did-not-start text of a language server	the text saying a language server did not start
+why a slot's server is not running	why a slot's server is not running	why a slot has no running server
+why a slot's server is not the one named	why a slot's server is not the one named	why a slot's server is not the one named
+why a socket call gave no answer	why a socket call gave no answer	the typed reason a socket call gave no answer
+why a start is refused	why a start is refused	the lifecycle's refusal to start a server
+why packages cannot be imported where the server checks	why packages cannot be imported	why packages cannot be imported where the server checks
+why preparing failed outright	why preparing failed outright	why preparing a unit's type service failed
+why the type service gave no answer	why the type service gave no answer	the typed reason the type service gave no answer
+workspace folder object of a server	workspace folder object of a server	the workspace folder object of a server
+writing a frame to a relayed client	where a relayed client's messages go	the writer a relayed client's frames go to
+writing a server log line	a server's log	a server's log file, opened and written line by line
+writing one Content-Length framed message	framed message written	writing one message in a stream's framing
+writing one JSON line	writing one JSON line	writing one JSON line on a stream
+writing one line to Claude Code	writing one JSON line	writing one JSON line on a stream
+writing one message in a stream's framing	framed message written	writing one message in a stream's framing

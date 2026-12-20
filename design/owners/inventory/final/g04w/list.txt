@@ -1,0 +1,413 @@
+Forge pin of a project || rows=2 multi=0 find=0 fresh=0 kinds=owner
+Forge's pin of a tool || rows=6 multi=0 find=0 fresh=0 kinds=None,owner
+PATH directory linking a pin's executables || rows=6 multi=0 find=6 fresh=0 kinds=None,owner
+PATH of a shell action with tool launchers || rows=1 multi=0 find=0 fresh=0 kinds=owner
+PyPI index of the mirror || rows=1 multi=0 find=2 fresh=0 kinds=copy
+a tool's enforcements in effect by binding || rows=3 multi=0 find=0 fresh=0 kinds=copy,local,owner
+a unit's own environment of an ecosystem || rows=2 multi=0 find=0 fresh=0 kinds=owner
+action a run job runs || rows=3 multi=0 find=0 fresh=0 kinds=local,owner
+action dispatched to its executor || rows=2 multi=0 find=0 fresh=0 kinds=owner
+an operation's resolved command line || rows=2 multi=1 find=2 fresh=0 kinds=copy,delegate
+apply note when downloads are off || rows=1 multi=0 find=0 fresh=0 kinds=None
+apply rounds after a setup || rows=1 multi=0 find=0 fresh=0 kinds=None
+archive kind of a release asset || rows=2 multi=0 find=0 fresh=0 kinds=owner
+argv of an executable and arguments || rows=1 multi=0 find=0 fresh=0 kinds=local
+asset key of this machine in a tool pin || rows=2 multi=1 find=4 fresh=0 kinds=copy
+ast-grep rule compiled for a grammar || rows=4 multi=0 find=2 fresh=1 kinds=delegate,owner
+ast-grep-ignore suppression || rows=1 multi=0 find=0 fresh=0 kinds=None
+audit examples || rows=1 multi=0 find=0 fresh=0 kinds=None
+audit of a rule's tool || rows=7 multi=0 find=0 fresh=0 kinds=local,owner
+audit of an unavailable tool || rows=1 multi=0 find=0 fresh=0 kinds=None
+audit output reading || rows=1 multi=0 find=0 fresh=0 kinds=None
+audit refused as code-too-new || rows=1 multi=1 find=0 fresh=0 kinds=None
+audit skipped without match test || rows=1 multi=0 find=0 fresh=0 kinds=None
+audit status of a rule in a unit || rows=5 multi=0 find=0 fresh=0 kinds=copy,owner
+audit status of an operation that did not run || rows=3 multi=1 find=4 fresh=0 kinds=None,local,owner
+audit test files of a rule case || rows=6 multi=0 find=4 fresh=0 kinds=glue,local,owner
+audit test run read || rows=3 multi=0 find=0 fresh=0 kinds=owner
+base copy a reader needs || rows=2 multi=0 find=0 fresh=0 kinds=glue,owner
+bundled-only pack powers || rows=2 multi=1 find=0 fresh=0 kinds=None
+bytes as the project's formatter leaves them || rows=6 multi=0 find=2 fresh=0 kinds=owner
+cache-only forbids downloads everywhere || rows=1 multi=0 find=0 fresh=0 kinds=None
+call directory of an operation || rows=0 multi=0 find=1 fresh=0 kinds=
+candidates from unread output || rows=1 multi=0 find=0 fresh=0 kinds=None
+cannot refusal || rows=1 multi=0 find=0 fresh=0 kinds=None
+capability has no test cases || rows=1 multi=0 find=2 fresh=0 kinds=None
+captured stream of a child || rows=3 multi=0 find=0 fresh=0 kinds=local
+child process run || rows=4 multi=0 find=2 fresh=0 kinds=local,owner
+cleaned output of a tool run || rows=5 multi=0 find=2 fresh=0 kinds=owner
+code newer than the installed release || rows=1 multi=0 find=0 fresh=0 kinds=None
+code not listed in codes || rows=1 multi=0 find=0 fresh=0 kinds=None
+codes a reader keeps || rows=5 multi=1 find=2 fresh=0 kinds=copy,delegate,owner
+colour policy of a run || rows=2 multi=0 find=0 fresh=0 kinds=owner
+column of a finding relayed by pack code || rows=0 multi=0 find=0 fresh=1 kinds=
+command models of a catalog || rows=1 multi=0 find=1 fresh=0 kinds=owner
+concurrency within a phase || rows=1 multi=0 find=0 fresh=0 kinds=None
+config file a tool run is given || rows=1 multi=0 find=4 fresh=0 kinds=owner
+config files of a tool || rows=0 multi=0 find=1 fresh=0 kinds=
+config files of releases before the first span || rows=2 multi=0 find=0 fresh=0 kinds=owner
+config place of a code || rows=6 multi=0 find=0 fresh=0 kinds=local,owner
+configuration file as values || rows=1 multi=0 find=0 fresh=0 kinds=owner
+crate root of forge-check || rows=1 multi=0 find=0 fresh=0 kinds=glue
+crate root of forge-tools || rows=2 multi=0 find=0 fresh=0 kinds=glue
+declared tool missing from environment note || rows=1 multi=0 find=0 fresh=0 kinds=None
+declared tool operation || rows=2 multi=0 find=2 fresh=0 kinds=owner
+declined include and the audit || rows=1 multi=0 find=0 fresh=0 kinds=None
+default version reading of a tool file || rows=3 multi=1 find=2 fresh=0 kinds=copy,local
+dependency a tool needs from a version || rows=2 multi=0 find=0 fresh=0 kinds=owner
+detached child start || rows=1 multi=0 find=0 fresh=0 kinds=owner
+dev package of a tool || rows=1 multi=0 find=3 fresh=0 kinds=owner
+directories of the inherited PATH || rows=1 multi=0 find=0 fresh=0 kinds=owner
+download failure || rows=10 multi=0 find=0 fresh=0 kinds=local,owner
+download mirror || rows=1 multi=0 find=2 fresh=0 kinds=None
+download of a url's body || rows=3 multi=0 find=2 fresh=0 kinds=local,owner
+download transport || rows=10 multi=1 find=3 fresh=0 kinds=None,copy,local,owner
+download url of Forge releases || rows=2 multi=0 find=0 fresh=0 kinds=owner
+downloads turned off for releases || rows=1 multi=0 find=0 fresh=0 kinds=None
+earlier on-disk layouts and older state files || rows=0 multi=0 find=1 fresh=0 kinds=
+ecosystem probe of a path, kept by identity || rows=1 multi=0 find=0 fresh=0 kinds=owner
+ecosystems with an environment description || rows=1 multi=0 find=0 fresh=0 kinds=local
+effective reading of a code || rows=1 multi=0 find=0 fresh=0 kinds=None
+end of a run || rows=1 multi=0 find=0 fresh=0 kinds=owner
+engine function run as an action || rows=5 multi=0 find=2 fresh=0 kinds=owner
+engine functions || rows=1 multi=0 find=2 fresh=0 kinds=None
+environment and provided placeholders || rows=1 multi=0 find=0 fresh=0 kinds=None
+environment bin holding gg || rows=1 multi=0 find=0 fresh=0 kinds=local
+environment entry chosen for a unit || rows=1 multi=0 find=2 fresh=0 kinds=None
+environment of an invocation || rows=1 multi=0 find=0 fresh=0 kinds=None
+environment root shown from the repository || rows=0 multi=0 find=1 fresh=0 kinds=
+environments of a unit || rows=11 multi=0 find=0 fresh=0 kinds=delegate,local,owner
+error hit || rows=2 multi=0 find=4 fresh=0 kinds=owner
+exact release version of a text || rows=8 multi=1 find=2 fresh=0 kinds=delegate,glue,local,owner
+excerpt lengths || rows=3 multi=0 find=0 fresh=0 kinds=owner
+executable a tool's sources yield || rows=8 multi=0 find=2 fresh=0 kinds=local,owner
+executable of a package pin's launcher in its directory || rows=2 multi=1 find=2 fresh=0 kinds=owner
+executable of a pin || rows=8 multi=0 find=3 fresh=0 kinds=copy,delegate,local,owner
+executables extracted from a release asset || rows=6 multi=0 find=0 fresh=0 kinds=local,owner
+executables of a PyPI tool installed by uv || rows=1 multi=0 find=0 fresh=0 kinds=test
+exit code of a tool run || rows=2 multi=1 find=2 fresh=0 kinds=local,owner
+exit statuses of a reader || rows=3 multi=0 find=0 fresh=0 kinds=local,owner
+exit statuses of a shell action || rows=5 multi=0 find=4 fresh=0 kinds=None,local,owner
+extension runs tools by operation || rows=1 multi=0 find=0 fresh=0 kinds=None
+extraction and atomic install || rows=1 multi=0 find=0 fresh=0 kinds=None
+extraction failure || rows=5 multi=0 find=0 fresh=0 kinds=owner
+failure of a library function || rows=0 multi=0 find=9 fresh=0 kinds=
+fields made the repository's || rows=1 multi=0 find=1 fresh=0 kinds=owner
+fields of a GitHub annotation line || rows=1 multi=0 find=0 fresh=0 kinds=owner
+file Forge writes for a run || rows=4 multi=0 find=0 fresh=0 kinds=copy,glue,owner
+file pair of a change || rows=1 multi=0 find=0 fresh=0 kinds=owner
+file sets of a files enforcement || rows=1 multi=0 find=0 fresh=0 kinds=owner
+files a reader's operation gets || rows=3 multi=0 find=2 fresh=0 kinds=owner
+files action must take files || rows=1 multi=0 find=0 fresh=0 kinds=None
+files an action changed || rows=3 multi=1 find=2 fresh=0 kinds=delegate,local,owner
+files an action rewrote put back || rows=1 multi=0 find=4 fresh=0 kinds=owner
+files an operation takes || rows=1 multi=0 find=0 fresh=0 kinds=owner
+files mapping of a run || rows=1 multi=0 find=0 fresh=0 kinds=None
+files or whole action chosen || rows=1 multi=0 find=0 fresh=0 kinds=None
+finding read from a tool || rows=5 multi=0 find=0 fresh=0 kinds=owner
+findings and keys kept by a mask || rows=1 multi=1 find=2 fresh=0 kinds=owner
+findings of a tool enforcement in a run || rows=1 multi=0 find=0 fresh=0 kinds=None
+findings of a tool's plain output || rows=6 multi=1 find=4 fresh=0 kinds=copy,delegate,local,owner
+first executable on PATH || rows=6 multi=3 find=13 fresh=0 kinds=copy,delegate,owner,test
+fix action order || rows=1 multi=0 find=0 fresh=0 kinds=None
+fix result as lint result || rows=1 multi=0 find=0 fresh=0 kinds=None
+fix summary of a tool || rows=4 multi=0 find=0 fresh=0 kinds=None,delegate,owner
+fixed output form of an operation || rows=1 multi=0 find=1 fresh=0 kinds=None
+forbid-mode findings || rows=1 multi=0 find=0 fresh=0 kinds=None
+forge activate command || rows=1 multi=0 find=0 fresh=0 kinds=owner
+forge check command || rows=2 multi=0 find=0 fresh=0 kinds=owner
+forge exec command || rows=2 multi=0 find=0 fresh=0 kinds=owner
+forge failure in a rule run || rows=0 multi=0 find=2 fresh=0 kinds=
+formatter covering a path || rows=7 multi=1 find=0 fresh=0 kinds=delegate,glue,owner
+formatter operation || rows=1 multi=0 find=0 fresh=0 kinds=None
+formatting operation of a tool || rows=2 multi=0 find=0 fresh=0 kinds=owner
+git's own binary (exec path, links resolved) || rows=1 multi=0 find=0 fresh=0 kinds=test
+glob expanded per provided value item || rows=4 multi=0 find=0 fresh=0 kinds=delegate,owner
+grep enforcement line match || rows=1 multi=0 find=0 fresh=0 kinds=None
+groups an operation runs on || rows=2 multi=0 find=0 fresh=0 kinds=local,owner
+hold of the signals for a run || rows=6 multi=0 find=2 fresh=0 kinds=local,owner
+hook cost independent of repository size || rows=1 multi=0 find=0 fresh=0 kinds=None
+how a rule or policy test case runs || rows=1 multi=0 find=0 fresh=0 kinds=None
+how a tool's version is read || rows=3 multi=0 find=0 fresh=0 kinds=owner
+how an action ended || rows=4 multi=0 find=0 fresh=0 kinds=local,owner
+how often an operation runs || rows=2 multi=0 find=0 fresh=0 kinds=owner
+how reader findings are located || rows=1 multi=0 find=0 fresh=0 kinds=owner
+how the session's commands reach exposed tools and personal layers || rows=1 multi=0 find=0 fresh=0 kinds=owner
+how tools and packages are found for a server || rows=1 multi=1 find=2 fresh=0 kinds=copy
+http port || rows=2 multi=0 find=0 fresh=0 kinds=owner
+id carried after substitution || rows=1 multi=0 find=0 fresh=0 kinds=None
+inputs of an operation run || rows=2 multi=0 find=2 fresh=0 kinds=owner
+install lock || rows=1 multi=0 find=0 fresh=0 kinds=None
+install state of a pin || rows=2 multi=0 find=3 fresh=0 kinds=owner
+install that leaves no executable || rows=0 multi=0 find=1 fresh=0 kinds=
+install without executable || rows=1 multi=0 find=0 fresh=0 kinds=None
+install-complete marker || rows=5 multi=2 find=5 fresh=0 kinds=None,owner
+install.sh checksum || rows=1 multi=0 find=0 fresh=0 kinds=None
+install.sh download source || rows=1 multi=0 find=0 fresh=0 kinds=None
+installed version of a package || rows=4 multi=3 find=3 fresh=0 kinds=None,copy,owner
+interpreter of the managed Python 3.12 || rows=1 multi=0 find=0 fresh=0 kinds=test
+interrupt during a run || rows=1 multi=0 find=2 fresh=0 kinds=None
+invalid version or range text || rows=2 multi=0 find=0 fresh=0 kinds=owner
+invocation of a program || rows=10 multi=0 find=2 fresh=0 kinds=local,owner
+invocation of a tool process || rows=1 multi=0 find=0 fresh=1 kinds=owner
+invocation of an operation call || rows=1 multi=0 find=0 fresh=0 kinds=owner
+job dispatched to its executor || rows=2 multi=0 find=0 fresh=0 kinds=glue,owner
+key a file set compares || rows=0 multi=0 find=1 fresh=0 kinds=
+key of a kept launch || rows=2 multi=0 find=1 fresh=0 kinds=owner
+killed or timed-out tool || rows=1 multi=0 find=0 fresh=0 kinds=None
+kinds of action || rows=1 multi=0 find=0 fresh=0 kinds=None
+largest release download || rows=2 multi=0 find=0 fresh=0 kinds=owner
+launch candidate of a server || rows=7 multi=0 find=0 fresh=0 kinds=delegate,glue,owner
+launch of a tool for the agent's calls || rows=7 multi=0 find=1 fresh=0 kinds=owner
+launch words with a resolved program || rows=1 multi=0 find=1 fresh=0 kinds=owner
+launcher call of a tool || rows=1 multi=0 find=2 fresh=0 kinds=None
+launcher note || rows=13 multi=0 find=1 fresh=0 kinds=None,copy,delegate,owner
+launcher script running a tool's argv || rows=2 multi=1 find=7 fresh=0 kinds=copy
+layout of version ranges || rows=1 multi=0 find=0 fresh=0 kinds=None
+lifecycle of an install || rows=0 multi=0 find=1 fresh=1 kinds=
+line of a file that quotes a text || rows=1 multi=0 find=0 fresh=0 kinds=owner
+line of a key in a document || rows=0 multi=0 find=2 fresh=0 kinds=
+line patterns of a reader || rows=1 multi=0 find=0 fresh=0 kinds=None
+lint codes of a scratch run || rows=1 multi=0 find=1 fresh=0 kinds=None
+list form of an include || rows=0 multi=0 find=2 fresh=0 kinds=
+lock-sync and lock-updated || rows=1 multi=0 find=0 fresh=0 kinds=owner
+locks engine data || rows=1 multi=0 find=0 fresh=0 kinds=None
+long-lived child || rows=9 multi=0 find=0 fresh=0 kinds=glue,owner
+manager of a unit's ecosystem || rows=2 multi=0 find=0 fresh=0 kinds=delegate,owner
+merge of config values || rows=0 multi=0 find=2 fresh=0 kinds=
+monotonic clock read || rows=0 multi=0 find=6 fresh=0 kinds=
+moves a tool file declares || rows=1 multi=0 find=1 fresh=0 kinds=owner
+name `Area` across crates || rows=0 multi=0 find=1 fresh=0 kinds=
+name `Base` across crates || rows=0 multi=0 find=1 fresh=0 kinds=
+name `Candidate` across crates || rows=0 multi=0 find=1 fresh=0 kinds=
+name `Coverage` across crates || rows=0 multi=0 find=1 fresh=0 kinds=
+name `Downloads` across crates || rows=0 multi=0 find=1 fresh=0 kinds=
+name `Fixes` across crates || rows=0 multi=0 find=1 fresh=0 kinds=
+name `Part` across crates || rows=0 multi=0 find=1 fresh=0 kinds=
+name `Skip` across crates || rows=0 multi=0 find=1 fresh=0 kinds=
+name `Step` across crates || rows=0 multi=0 find=1 fresh=0 kinds=
+name `Tools` across crates || rows=0 multi=0 find=1 fresh=0 kinds=
+name `dir_of` across crates || rows=0 multi=0 find=1 fresh=0 kinds=
+name `register` across crates || rows=0 multi=0 find=1 fresh=0 kinds=
+name a release uses for a code || rows=3 multi=0 find=0 fresh=0 kinds=owner
+named groups of a regex match || rows=8 multi=1 find=8 fresh=0 kinds=copy,local,owner
+network policy of a read-only command || rows=2 multi=0 find=0 fresh=0 kinds=owner
+network policy of an invocation || rows=2 multi=0 find=1 fresh=0 kinds=None,owner
+neutralised copies of a run || rows=3 multi=0 find=0 fresh=0 kinds=owner
+new type errors after an edit || rows=1 multi=0 find=1 fresh=0 kinds=owner
+newest verified release of a tool || rows=2 multi=0 find=0 fresh=0 kinds=owner
+note about a reader's tool || rows=1 multi=0 find=0 fresh=0 kinds=local
+note kind of a run that could not run || rows=1 multi=0 find=0 fresh=0 kinds=owner
+note of a provision error || rows=3 multi=1 find=6 fresh=0 kinds=None,dead,owner
+note of an unavailable reason || rows=1 multi=0 find=0 fresh=0 kinds=None
+note of no available launch candidate || rows=1 multi=0 find=0 fresh=0 kinds=owner
+one environment for every reader in a run || rows=1 multi=0 find=0 fresh=0 kinds=None
+one resolution per tool and unit in a run || rows=1 multi=0 find=0 fresh=0 kinds=None
+one runner for every tool process || rows=1 multi=1 find=0 fresh=0 kinds=None
+operation an audit runs || rows=2 multi=0 find=2 fresh=0 kinds=delegate,glue
+operation call || rows=23 multi=0 find=7 fresh=1 kinds=delegate,glue,local,owner
+operation named in a shell command || rows=1 multi=0 find=0 fresh=0 kinds=None
+operation outcome as a note or result || rows=4 multi=1 find=2 fresh=0 kinds=owner
+operation parameters and placeholders || rows=1 multi=0 find=0 fresh=0 kinds=None
+operation reference in a tool file || rows=0 multi=0 find=0 fresh=1 kinds=
+operations lock-sync asks of a tool || rows=4 multi=1 find=7 fresh=0 kinds=local,owner
+order of the steps of a run || rows=6 multi=0 find=4 fresh=0 kinds=None,local,owner
+output of a finished process || rows=6 multi=0 find=2 fresh=0 kinds=owner
+output without a reader || rows=3 multi=0 find=0 fresh=0 kinds=None,delegate,owner
+owned-key level as written || rows=1 multi=0 find=2 fresh=0 kinds=copy
+pack data regex of an extension || rows=0 multi=0 find=1 fresh=0 kinds=
+pack test results written once per build || rows=2 multi=0 find=2 fresh=0 kinds=delegate,test
+package pin || rows=4 multi=0 find=0 fresh=0 kinds=owner
+package pin installed by installer || rows=5 multi=0 find=0 fresh=0 kinds=None,delegate,owner
+pass of a test case || rows=2 multi=1 find=2 fresh=0 kinds=None
+path source entry || rows=1 multi=0 find=0 fresh=0 kinds=None
+paths a way finds || rows=4 multi=0 find=0 fresh=0 kinds=local,owner
+personal layer argument || rows=1 multi=0 find=0 fresh=0 kinds=None
+personal layers directory || rows=6 multi=0 find=2 fresh=0 kinds=None,copy,owner
+pin newer than installed || rows=1 multi=0 find=0 fresh=0 kinds=owner
+pin of a bundled tool || rows=1 multi=0 find=0 fresh=0 kinds=test
+pinned entry of a project tool || rows=1 multi=0 find=0 fresh=0 kinds=None
+pinned release installed into the tool cache || rows=6 multi=0 find=5 fresh=0 kinds=local,owner
+pinned release unpacked into a directory once || rows=2 multi=1 find=2 fresh=0 kinds=copy
+pinned source entry || rows=1 multi=0 find=0 fresh=0 kinds=None
+pinned uv command in the project || rows=1 multi=0 find=2 fresh=0 kinds=test
+pinned version not cached || rows=1 multi=0 find=0 fresh=0 kinds=None
+pins installed by apply || rows=1 multi=1 find=2 fresh=0 kinds=None
+pins installed for tools || rows=4 multi=0 find=0 fresh=0 kinds=owner
+placeholder values of a pinned package || rows=1 multi=2 find=2 fresh=0 kinds=owner
+placeholders an operation template may name || rows=6 multi=1 find=5 fresh=0 kinds=copy,owner
+plain diagnostics line forms || rows=7 multi=0 find=0 fresh=0 kinds=local,owner
+plain-sources unit of a tool's audit || rows=2 multi=0 find=0 fresh=0 kinds=owner
+planned job || rows=6 multi=0 find=0 fresh=0 kinds=None,local,owner
+platform names a native candidate supports || rows=1 multi=0 find=0 fresh=0 kinds=owner
+platform of this machine and its asset keys || rows=12 multi=1 find=6 fresh=0 kinds=local,owner
+platform triple of Forge's release archive || rows=1 multi=1 find=0 fresh=0 kinds=copy
+preferred-tool migration norm and capability || rows=1 multi=0 find=2 fresh=0 kinds=None
+process group of a child || rows=4 multi=0 find=0 fresh=0 kinds=local,owner
+process group of an action || rows=1 multi=0 find=1 fresh=0 kinds=None
+process group watcher || rows=11 multi=0 find=2 fresh=0 kinds=None,copy,local,owner
+process id || rows=0 multi=0 find=2 fresh=0 kinds=
+process output stream || rows=1 multi=0 find=0 fresh=0 kinds=owner
+process port || rows=3 multi=0 find=0 fresh=0 kinds=owner
+process replaced by a program || rows=1 multi=0 find=0 fresh=0 kinds=owner
+process run failure || rows=7 multi=0 find=0 fresh=0 kinds=local,owner
+project entry yields only the project's || rows=1 multi=0 find=1 fresh=0 kinds=None
+project npm tools installed with the pinned Bun || rows=1 multi=0 find=0 fresh=0 kinds=test
+project source entry and its provenance || rows=1 multi=0 find=0 fresh=0 kinds=None
+project tool run by the environment's launch || rows=1 multi=0 find=0 fresh=0 kinds=None
+project tool without provision or serve || rows=2 multi=0 find=2 fresh=0 kinds=None,owner
+project's own tool choices followed || rows=1 multi=0 find=0 fresh=0 kinds=None
+provided values || rows=7 multi=0 find=6 fresh=0 kinds=None,owner
+provisioning of pinned tools || rows=5 multi=0 find=2 fresh=0 kinds=glue,owner
+proxy of downloads || rows=3 multi=0 find=3 fresh=0 kinds=local,owner
+public surface of forge-check || rows=1 multi=0 find=2 fresh=0 kinds=glue
+public surface of forge-tools || rows=1 multi=0 find=14 fresh=0 kinds=glue
+range of an operation call || rows=1 multi=0 find=0 fresh=0 kinds=None
+reader of an operation's output || rows=7 multi=0 find=2 fresh=0 kinds=None,owner
+reader output format || rows=1 multi=0 find=0 fresh=0 kinds=owner
+reader preconditions || rows=1 multi=0 find=0 fresh=0 kinds=None
+reader text rendered || rows=1 multi=0 find=0 fresh=0 kinds=owner
+reader turns output into findings || rows=1 multi=0 find=0 fresh=0 kinds=None
+reader's line part || rows=11 multi=0 find=0 fresh=0 kinds=delegate,local,owner
+readers of pack settings || rows=1 multi=0 find=0 fresh=0 kinds=None
+readings of the groups of one operation added up || rows=1 multi=0 find=0 fresh=0 kinds=local
+record key and stage filters || rows=1 multi=0 find=0 fresh=0 kinds=None
+records grep || rows=6 multi=0 find=0 fresh=0 kinds=None,local,owner
+refusal of an operation call || rows=3 multi=0 find=2 fresh=0 kinds=owner
+regex compiled once || rows=7 multi=1 find=2 fresh=0 kinds=copy,local,owner
+related files naming || rows=2 multi=0 find=0 fresh=0 kinds=None,owner
+release assets || rows=1 multi=0 find=1 fresh=0 kinds=None
+release cooldown || rows=3 multi=1 find=10 fresh=0 kinds=copy,local
+release fetch failure || rows=12 multi=0 find=3 fresh=0 kinds=copy,owner
+release mirror configuration || rows=4 multi=0 find=3 fresh=0 kinds=local,test
+release pin || rows=4 multi=1 find=2 fresh=0 kinds=copy,owner
+renamed codes || rows=1 multi=0 find=0 fresh=0 kinds=None
+repackaged binary check || rows=1 multi=0 find=0 fresh=0 kinds=None
+report file of a reader || rows=2 multi=0 find=0 fresh=0 kinds=glue,owner
+requirements on values || rows=3 multi=0 find=2 fresh=0 kinds=owner
+resolutions never stored across processes || rows=1 multi=0 find=2 fresh=0 kinds=None
+resolved tool || rows=4 multi=0 find=6 fresh=0 kinds=dead,owner
+root package of an unresolved module || rows=0 multi=0 find=1 fresh=0 kinds=
+root unit's environments and missing ecosystems || rows=1 multi=0 find=0 fresh=0 kinds=owner
+rule run of a run enforcement's action || rows=3 multi=0 find=0 fresh=0 kinds=None,owner
+rule's fix applied || rows=2 multi=0 find=0 fresh=0 kinds=owner
+rules a run is limited to || rows=0 multi=0 find=1 fresh=0 kinds=
+run budget of a trigger || rows=3 multi=0 find=0 fresh=0 kinds=owner
+run budget shared by actions || rows=1 multi=0 find=1 fresh=0 kinds=None
+run enforcement due || rows=1 multi=1 find=0 fresh=0 kinds=None
+run enforcement phase and actions || rows=1 multi=0 find=0 fresh=0 kinds=None
+run of a bound tool operation with its reader || rows=9 multi=1 find=9 fresh=0 kinds=None,copy,delegate,owner
+run of a request || rows=7 multi=0 find=6 fresh=0 kinds=local,owner
+run policy of a trigger || rows=9 multi=0 find=3 fresh=0 kinds=glue,owner
+run that could not run || rows=3 multi=0 find=2 fresh=0 kinds=owner
+running a setup's tool operation || rows=2 multi=0 find=0 fresh=0 kinds=delegate,owner
+runtime of a launched tool || rows=1 multi=0 find=1 fresh=0 kinds=None
+script of a shell action with placeholders filled || rows=1 multi=0 find=0 fresh=0 kinds=owner
+search path of tool processes || rows=6 multi=0 find=2 fresh=0 kinds=None,glue,owner
+served operation || rows=3 multi=1 find=7 fresh=0 kinds=None,copy,owner
+server configuration templates || rows=1 multi=0 find=0 fresh=0 kinds=None
+server executables resolution || rows=1 multi=0 find=0 fresh=0 kinds=None
+session run || rows=7 multi=0 find=0 fresh=0 kinds=delegate,owner
+settings a config place's text holds || rows=3 multi=1 find=4 fresh=0 kinds=copy,local
+severity of a diagnostic level || rows=3 multi=0 find=0 fresh=0 kinds=local,owner
+shape and install of a rule test case || rows=1 multi=0 find=0 fresh=0 kinds=None
+shared memo of a per-run result || rows=6 multi=1 find=6 fresh=0 kinds=copy,owner
+shared reader || rows=1 multi=0 find=0 fresh=0 kinds=None
+shell command action environment and placeholders || rows=1 multi=0 find=0 fresh=0 kinds=None
+shell command output lines || rows=1 multi=0 find=0 fresh=0 kinds=None
+shell invocation of an action || rows=2 multi=1 find=4 fresh=0 kinds=owner
+signals port || rows=9 multi=0 find=0 fresh=0 kinds=local,owner
+skip of an audit report a hit matches || rows=3 multi=0 find=0 fresh=0 kinds=delegate,owner
+skips of a reader || rows=2 multi=0 find=0 fresh=0 kinds=None,owner
+stdin operation never a usage error || rows=1 multi=0 find=0 fresh=0 kinds=None
+steps per trigger || rows=5 multi=0 find=2 fresh=0 kinds=owner
+stop after a blocking step || rows=1 multi=0 find=0 fresh=0 kinds=None
+substitute selection || rows=1 multi=0 find=0 fresh=0 kinds=None
+summary lines || rows=1 multi=0 find=0 fresh=0 kinds=None
+table of resolutions || rows=7 multi=0 find=4 fresh=0 kinds=glue,local,owner
+terminal escape sequences removed || rows=5 multi=2 find=4 fresh=0 kinds=None,copy,owner,test
+test cases pack test runs || rows=4 multi=2 find=11 fresh=0 kinds=None,glue,test
+test keys of an item holding cases || rows=2 multi=0 find=0 fresh=0 kinds=copy,test
+test-blocks engine data || rows=1 multi=0 find=0 fresh=0 kinds=None
+test-edits || rows=2 multi=0 find=0 fresh=0 kinds=local,owner
+text cut to the audit excerpt length || rows=0 multi=0 find=2 fresh=0 kinds=
+text fingerprint ignoring formatting || rows=0 multi=0 find=1 fresh=0 kinds=
+text formatted by a format_stdin filter || rows=2 multi=0 find=0 fresh=0 kinds=owner
+text of a file with neutralised texts || rows=1 multi=1 find=3 fresh=0 kinds=copy
+text of a refusal or an unavailable tool || rows=2 multi=1 find=2 fresh=0 kinds=owner
+the one tool runner || rows=7 multi=0 find=2 fresh=0 kinds=delegate,glue,local,owner
+time limit of a tool run || rows=10 multi=1 find=21 fresh=0 kinds=copy,local,owner
+timeout of a run action || rows=5 multi=1 find=1 fresh=0 kinds=None,copy,owner
+timeout of one action cut to the run budget || rows=3 multi=1 find=4 fresh=0 kinds=owner
+tool as a release sees it || rows=2 multi=0 find=0 fresh=0 kinds=owner
+tool audit || rows=3 multi=0 find=0 fresh=0 kinds=local,owner
+tool config load issue || rows=6 multi=0 find=1 fresh=0 kinds=owner
+tool could not run || rows=5 multi=0 find=2 fresh=0 kinds=owner
+tool diagnostic codes || rows=1 multi=0 find=0 fresh=0 kinds=owner
+tool enforcement codes and settings || rows=1 multi=0 find=0 fresh=0 kinds=None
+tool exposed on the agent's PATH || rows=2 multi=0 find=0 fresh=0 kinds=owner
+tool file compiled || rows=4 multi=0 find=4 fresh=0 kinds=local,owner
+tool file model || rows=1 multi=0 find=0 fresh=0 kinds=owner
+tool in a unit's environment || rows=1 multi=0 find=2 fresh=0 kinds=owner
+tool install failure || rows=7 multi=0 find=2 fresh=0 kinds=local,owner
+tool resolution || rows=17 multi=0 find=2 fresh=0 kinds=delegate,glue,owner
+tool specs || rows=7 multi=0 find=3 fresh=0 kinds=copy,delegate,owner
+tool substitute || rows=3 multi=0 find=0 fresh=0 kinds=owner
+tool summary line || rows=1 multi=0 find=0 fresh=0 kinds=owner
+tool that cannot start || rows=1 multi=0 find=0 fresh=0 kinds=None
+tools a rule's enforcements run || rows=1 multi=2 find=3 fresh=0 kinds=copy
+tools port of a run || rows=5 multi=0 find=0 fresh=0 kinds=local,owner
+tools port of pack code || rows=4 multi=0 find=2 fresh=0 kinds=glue,owner
+traits of a phase || rows=4 multi=0 find=3 fresh=0 kinds=None,owner
+two-part tool version || rows=1 multi=0 find=0 fresh=0 kinds=None
+unavailable tool || rows=3 multi=0 find=2 fresh=0 kinds=owner
+uncached version query || rows=1 multi=0 find=0 fresh=0 kinds=None
+uncovered refusal || rows=1 multi=0 find=0 fresh=0 kinds=None
+uncovered version note || rows=1 multi=2 find=3 fresh=0 kinds=None
+unit view for tool resolution || rows=7 multi=0 find=0 fresh=0 kinds=delegate,owner
+units an audit runs in || rows=1 multi=0 find=0 fresh=0 kinds=None
+unless group drop of a grep match || rows=1 multi=0 find=0 fresh=0 kinds=None
+unresolved-import line || rows=3 multi=1 find=5 fresh=0 kinds=None,owner
+unsatisfied text for a code not on || rows=1 multi=0 find=0 fresh=0 kinds=owner
+upstream binary inside a repackaged package || rows=0 multi=0 find=1 fresh=0 kinds=
+usage error || rows=2 multi=0 find=0 fresh=0 kinds=None,owner
+usage error an output shows || rows=5 multi=0 find=4 fresh=0 kinds=owner
+verified download into a file || rows=1 multi=0 find=0 fresh=0 kinds=copy
+version and range comparison || rows=1 multi=0 find=0 fresh=0 kinds=owner
+version as a name segment || rows=1 multi=0 find=0 fresh=0 kinds=local
+version cache || rows=8 multi=0 find=16 fresh=0 kinds=delegate,glue,local,owner
+version in a tool's --version text || rows=3 multi=2 find=4 fresh=0 kinds=copy,owner
+version newer than verified || rows=1 multi=0 find=0 fresh=0 kinds=None
+version of a found executable || rows=3 multi=0 find=1 fresh=0 kinds=owner
+version of a pin || rows=1 multi=0 find=0 fresh=0 kinds=None
+version read from a written text || rows=1 multi=1 find=3 fresh=0 kinds=copy
+version span of a tool || rows=8 multi=0 find=0 fresh=0 kinds=None,owner
+what a finding without base becomes || rows=1 multi=0 find=0 fresh=0 kinds=owner
+what a reader appends to arguments || rows=1 multi=0 find=0 fresh=0 kinds=owner
+what a rule expects of a tool || rows=2 multi=0 find=0 fresh=0 kinds=owner
+what an exit status of a tool means || rows=2 multi=0 find=1 fresh=0 kinds=local
+what an uncovered version resolves to || rows=1 multi=0 find=0 fresh=0 kinds=owner
+what every job of a run shares || rows=4 multi=0 find=0 fresh=0 kinds=glue,local,owner
+what finding environments read || rows=4 multi=0 find=0 fresh=0 kinds=delegate,local,owner
+when fixes apply || rows=1 multi=0 find=0 fresh=0 kinds=None
+where a reader field's value comes from || rows=4 multi=0 find=0 fresh=0 kinds=owner
+where a report is read from || rows=15 multi=0 find=8 fresh=0 kinds=delegate,glue,local,owner
+where audits run || rows=1 multi=0 find=0 fresh=0 kinds=None
+where codes go in a config || rows=1 multi=0 find=0 fresh=0 kinds=None
+where downloads may happen || rows=1 multi=0 find=0 fresh=0 kinds=None
+whether Forge drives a tool || rows=1 multi=0 find=0 fresh=0 kinds=owner
+whether a job reports its reader's once findings || rows=1 multi=0 find=0 fresh=0 kinds=owner
+whether a job rewrites files and runs alone || rows=0 multi=1 find=2 fresh=0 kinds=
+whether a run was interrupted || rows=1 multi=0 find=0 fresh=0 kinds=owner
+whether a run's files are given to an action kind || rows=1 multi=1 find=2 fresh=0 kinds=owner
+whether a tool applies in a unit || rows=3 multi=0 find=2 fresh=0 kinds=delegate,owner
+whether a tool declares code places || rows=1 multi=0 find=0 fresh=0 kinds=owner
+whether a tool is pinned || rows=1 multi=1 find=4 fresh=0 kinds=owner
+whether a tool run exited with one of codes || rows=1 multi=0 find=0 fresh=0 kinds=owner
+whether an environment holds the unit's project || rows=1 multi=0 find=0 fresh=0 kinds=owner
+whether an invocation may download || rows=6 multi=1 find=10 fresh=1 kinds=glue,owner
+whether expected codes are on in effective config || rows=4 multi=0 find=3 fresh=0 kinds=owner
+who reports a finding || rows=2 multi=0 find=0 fresh=0 kinds=owner
+whole-unit operation leaves ignored files || rows=1 multi=0 find=0 fresh=0 kinds=None
+why a tool or installer run failed || rows=5 multi=1 find=4 fresh=0 kinds=None,delegate,local,owner
+words of a template value word || rows=4 multi=1 find=4 fresh=0 kinds=copy,owner

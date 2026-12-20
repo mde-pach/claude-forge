@@ -1,0 +1,363 @@
+{
+ "verdicts": [
+  {
+   "claim": "[0] INV1 drift crates/forge-packs/src/model/command.rs:462: The public model module is the wire format: 197 pub types in forge_packs::model derive Deserialize/JsonSchema and the private wire types are built from them (wi",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/command.rs:461 `#[serde(try_from = \"CommandFile\")] pub struct Command` and model/command.rs:548 `struct CommandFile` (the YAML shape lives in the public model module); load/support.rs:80 `ctx.reader.read::<crate::model::command::Command>(` ; forge-guard/src/model.rs:8 `pub use forge_packs::model::command::{...}`",
+   "why": "The YAML file shape is deserialized into public model types and its file struct sits in model/, not wire/; downstream re-exports them."
+  },
+  {
+   "claim": "[1] INV1 smell crates/forge-packs/src/model/values.rs:13: The private wire module's `True` type is re-exported publicly through model::values, so a wire type leaves forge-packs (no downstream crate uses it: VIS too).",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/values.rs:13 `pub use crate::wire::True;`",
+   "why": "A private wire type re-exported through the public model."
+  },
+  {
+   "claim": "[2] INV1 drift crates/forge-app/src/pack/project.rs:33: forge.yaml's wire shape (packs.add list, decisions mapping, the word `project`) is written by literal keys in forge-app, and forge_yaml.rs holds a second text e",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/pack/project.rs:33-44 `obj.entry(\"packs\")... section.entry(\"add\")... decisions.entry(rule.id.to_string()).or_insert_with(|| json!(\"project\"))`; forge_yaml.rs:11 `const DECISIONS: &str = \"decisions\";` and Entry::line formats `{id}: project`",
+   "why": "Two writers in forge-app spell forge.yaml's shape by hand."
+  },
+  {
+   "claim": "[3] INV2 drift crates/forge-app/src/hook/runtime/checks.rs:52: The run policy owns downloads (RunPolicy.downloads, Forbidden after an edit, Allowed otherwise) but the NetPolicy that provisions the run's tools is chosen agai",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/runtime/checks.rs:52-55 `let net = match ask.asked { Asked::AfterEdit(_) | Asked::Outside(_) => NetPolicy::CacheOnly(Offline::HotPath), Asked::TurnEnd => NetPolicy::Allowed }`; forge-check/src/policy.rs:300 `downloads: Downloads::Forbidden` / :323 `downloads: Downloads::Allowed`; only reader exec/action/code.rs:179",
+   "why": "The download power is set in RunPolicy and chosen again from the Asked kind in the session; nothing ties them."
+  },
+  {
+   "claim": "[4] INV2 drift crates/forge-app/src/hook/runtime/checks.rs:106: The session fills the advice ledger from a finding's severity instead of from its Disposition (Disposition::Advice is decided in forge-check settle.rs); the led",
+   "verdict": "refuted",
+   "evidence": "crates/forge-check/src/settle.rs:194-205 `if weight == Weight::Blocks { finding.severity = Severity::Error; return (finding, Disposition::Blocks); } finding.severity = Severity::Advice;` and settle.rs:72 `matches!(self, Disposition::Blocks | Disposition::Advice)` (shown) ",
+   "why": "settle writes the finding's severity as part of the disposition's output ('severity after the policy', Settled doc); output findings are only shown ones, so on them severity==Advice is exactly Disposition::Advice. The session reads the carried output, it does not decide again."
+  },
+  {
+   "claim": "[5] DR7 smell crates/forge-app/src/hook/runtime/checks.rs:127: Whether a rule that ran was enforced is decided by finding a note of kind ForgeFailure among its notes and taking its text: a decision made by matching a note k",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/runtime/checks.rs:127 `RuleRun::Ran(_) => rec.notes.iter().find(|n| n.kind == NoteKind::ForgeFailure).map(|n| n.text.clone())`",
+   "why": "Matches a note kind to decide enforcement (DR7)."
+  },
+  {
+   "claim": "[6] INV2 drift crates/forge-app/src/project.rs:240: setup_off reads the setup's own forge.yaml entry, while the decision owner Decisions::binding also walks the owning pack and its ancestors (entries()). The two ",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/project.rs:240-242 `matches!(self.config.decisions.get(&id), Some(...Decision::Off(_)))` vs forge-model/src/decisions.rs:124-130 entries() adds `Decidable::Pack(pack)` and ancestors; plan.rs:464 setups placed through the same placer/binding",
+   "why": "Setups are bound through Decisions::binding with pack walk; setup_off reads only the setup's own entry: a pack-level off is answered differently."
+  },
+  {
+   "claim": "[7] INV2 smell crates/forge-app/src/exec.rs:27: forge exec picks the binary outside ToolResolver when the tool does not resolve: the first executable of that name on PATH outside Forge's launchers (its own PA",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/exec.rs:27 `launched(...).or_else(|| on_path(world, name)...)`; exec.rs:112-121 own PATH walk",
+   "why": "Binary choice outside ToolResolver."
+  },
+  {
+   "claim": "[8] DR2 smell crates/forge-app/src/wiring.rs:108: A substitute's run-time condition is looked up in a map keyed by the condition's Debug text, filled ahead of time for substitutes only; any other condition (the",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/wiring.rs:259 `conditions.map(|c| (format!(\"{c:?}\"), judge.eval(c, unit).truth == Truth::True))`",
+   "why": "Verdicts keyed by Debug text."
+  },
+  {
+   "claim": "[9] DOC smell ARCHITECTURE.md:64: Invariant 2 names `Condition::eval` as the one condition owner, but the evaluator is `Judge::eval` in forge-model (Condition has no eval). The crates table give",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-model/src/eval.rs:283 `pub fn eval<T: Time>(&self, condition: &'c Condition<T>, unit: UnitId)` on Judge (grep 'fn eval' finds no Condition::eval); forge-app/src/hook/snapshot.rs:97 `pub(crate) fn write_base`",
+   "why": "ARCHITECTURE names a nonexistent function and places turn snapshots in the wrong crate."
+  },
+  {
+   "claim": "[10] DR7 smell crates/forge-apply/src/record.rs:380: Whether a record is refused or unreadable is decided by the toml library's error message text.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-apply/src/record.rs:380 `if message.starts_with(\"unknown field\")`",
+   "why": "Branch on a library's message text."
+  },
+  {
+   "claim": "[11] INV3 smell crates/forge-check/src/run.rs:169: The process id is read with std::process::id() in 10 places across 5 library crates, outside the World; clippy.toml's disallowed-methods does not list it, so IN",
+   "verdict": "confirmed",
+   "evidence": "grep std::process::id() over crates/*/src outside forge-core and forge-tests: forge-app audit.rs:160,234 check.rs:97 pack/test.rs:56 hook/runtime/types.rs:205; forge-model ports.rs:111; forge-check run.rs:169; forge-sdk lsp.rs:40; forge-services host.rs:64 socket.rs:38 (10 sites, 5 crates); clippy.toml lacks it",
+   "why": "Counts match."
+  },
+  {
+   "claim": "[12] INV3 smell crates/forge-app/src/hook/runtime/mod.rs:384: The parent process id is read from std in forge-app (not a port), then `ps` is run per ancestor.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/runtime/mod.rs:384 `let mut pid = std::os::unix::process::parent_id();`",
+   "why": "Read the cited code; it matches the finding."
+  },
+  {
+   "claim": "[13] INV3 smell crates/forge-ecosystems/src/docker/socket.rs:87: Pack code opens a Unix socket and writes an HTTP request itself, not through the World's Http port; forge-sdk's README grants it as resolution 82, so the invari",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/docker/socket.rs (UnixStream in pack code, grep std::net/UnixStream)",
+   "why": "Read the cited code; it matches the finding."
+  },
+  {
+   "claim": "[14] INV3 smell crates/forge-app/src/pack/install.rs:41: forge-app writes git's own file .git/info/exclude (git's layout) directly instead of through the Git port; it also assumes `.git` is a directory (a worktree's `",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/pack/install.rs:41-46 `dir.join(\".git\").join(\"info\")... read_to_string(&file).unwrap_or_default()... std::fs::write(file, text)?`",
+   "why": "Read the cited code; it matches the finding."
+  },
+  {
+   "claim": "[15] INV3 smell crates/forge-launcher/src/pin.rs:81: The launcher decides where the repository ends by the existence of a `.git` entry, a second answer to the Git port's `toplevel` (git rev-parse --show-toplevel);",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-launcher/src/pin.rs:81 `if dir.join(\".git\").exists() { return found; }`",
+   "why": "Read the cited code; it matches the finding."
+  },
+  {
+   "claim": "[16] INV3 smell crates/forge-model/src/ports.rs:51: forge-model ('Pure: facts in, plan out') implements real I/O: WorkTree reads and stats the work tree, MemoryFile reads, writes and renames the memory file with ",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-model/src/ports.rs:111 `let aside = dir.join(format!(\".memory.{}\", std::process::id()));`",
+   "why": "Read the cited code; it matches the finding."
+  },
+  {
+   "claim": "[17] INV3 smell crates/forge-guard/src/context.rs:25: forge-guard (ARCHITECTURE: Pure) has default trait methods that read the file system (exists, metadata); is_executable re-implements forge_core::fs::is_executab",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-guard/src/context.rs:24-26 `fn exists(&self, path: &Path) -> bool { path.exists() }` default method of Surroundings",
+   "why": "Read the cited code; it matches the finding."
+  },
+  {
+   "claim": "[18] KNOB smell Cargo.toml:75: The workspace denies clippy::disallowed_types but clippy.toml lists no disallowed-types, so the lint checks nothing (an HTTP client or socket type in a library ",
+   "verdict": "confirmed",
+   "evidence": "Cargo.toml:75 `disallowed_types = \"deny\"`; clippy.toml has only `disallowed-methods = [` (grep 'types' clippy.toml: none)",
+   "why": "Read the cited code; it matches the finding."
+  },
+  {
+   "claim": "[19] INV4 drift crates/forge-packs/src/model/tool_config.rs:35: The engine names a tool (ESLint) as a config dialect and decides by a hard-coded JS/TS extension list that a config module is an ESLint flat config; forge-tools",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/tool_config.rs:35 `EslintFlat,` and :55 `matches!(ext, \"js\" | \"mjs\" | \"cjs\" | \"ts\" | \"mts\" | \"cts\").then_some(DialectKind::EslintFlat)`; forge-tools/src/config/dialect.rs:504 `pub struct EslintFlatDialect;`",
+   "why": "A tool name and its module syntax in engine crates."
+  },
+  {
+   "claim": "[20] INV4 smell crates/forge-check/src/functions/locks.rs:21: The engine function lock-sync hard-codes two tool operation names that every pack tool file it names must define; the loader does not check them.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/functions/locks.rs:21-22 `const CHECK_OP: &str = \"lock-check\"; const WRITE_OP: &str = \"lock\";`",
+   "why": "Read the cited code; it matches the finding."
+  },
+  {
+   "claim": "[21] INV4 smell crates/forge-check/src/exec/action/tool.rs:144: Python's dotted module syntax (first segment of `a.b.c` is the distribution's import root) is applied in an engine crate to every ecosystem's unresolved-import ",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/exec/action/tool.rs:144 `let root = module.split('.').next().unwrap_or(&module);` applied to any tool declaring `unresolved` (tool.rs:129-132)",
+   "why": "Read the cited code; it matches the finding."
+  },
+  {
+   "claim": "[22] INV4 smell crates/forge-check/src/functions/tests.rs:89: Language punctuation rules (semicolons, quote kinds, trailing commas) are written in the engine's test-edits function.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/functions/tests.rs:89-90 fingerprint `t.replace(';', \"\").replace('\\'', \"\\\"\")...`",
+   "why": "Read the cited code; it matches the finding."
+  },
+  {
+   "claim": "[23] INV4 smell crates/forge-app/src/pipeline.rs:281: An ecosystem's version-constraint notation (`>=`) is written in forge-app for every ecosystem's dev package.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/pipeline.rs:281 `format!(\">={v}\")`",
+   "why": "Read the cited code; it matches the finding."
+  },
+  {
+   "claim": "[24] INV4 smell crates/forge-app/src/self_update.rs:60: Tool names that packs define (uv, pipx) are literals in forge-app's self-update text.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/self_update.rs:59-61 `uv tool upgrade claude-forge (or pipx upgrade claude-forge)`",
+   "why": "Read the cited code; it matches the finding."
+  },
+  {
+   "claim": "[25] DR3 smell crates/forge-guard/src/guard.rs:220: The guard branches inline on the decider's name to give `package-add` its edit behaviour, instead of a property in the DECIDERS table.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-guard/src/guard.rs:220 `d.decider.as_str() == \"package-add\"`",
+   "why": "Read the cited code; it matches the finding."
+  },
+  {
+   "claim": "[26] INV5 smell crates/forge-sdk/src/types.rs:9: forge-sdk re-exports forge-packs model types (TypesServer, ServedAsk, CodeKind, kind) to pack code, so the pack-code contract is the loader's (serde-derived) mo",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-sdk/src/types.rs:9 `pub use forge_packs::model::tool_serve::TypesServer;` :15 ServedAsk; lib.rs:49-50 CodeKind, kind",
+   "why": "Read the cited code; it matches the finding."
+  },
+  {
+   "claim": "[27] INV6 drift crates/forge-app/src/forge_yaml.rs:138: forge apply writes forge.yaml and the personal file with std::fs::write (not atomic), outside the ChangeSet: no Change, no Ownership, no record, not shown by --",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/forge_yaml.rs:138 `std::fs::write(path, text)`; called from apply/mod.rs:183 `record(&root.join(file), &chosen)?`",
+   "why": "apply writes forge.yaml/personal file outside the ChangeSet."
+  },
+  {
+   "claim": "[28] INV6 smell crates/forge-apply/src/write.rs:100: The writer deletes directories under .forge/ that a deletion emptied, which are not Changes (and the record writes are not Changes either).",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-apply/src/write.rs:100-110 prune_forge_dirs `std::fs::remove_dir(&dir)`",
+   "why": "Read the cited code; it matches the finding."
+  },
+  {
+   "claim": "[29] DR11 drift crates/forge-app/src/remove.rs:63: remove has code of its own: after diff(Desired::empty) it releases changes for files another record lists (keep_shared, other_records walking the state root), a",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/remove.rs:62-71 keep_shared + `cs.release(...)`; grep `.release(` on ChangeSet: only remove.rs:70",
+   "why": "remove has its own rule beyond diff(Desired::empty)."
+  },
+  {
+   "claim": "[30] DUP drift crates/forge-app/src/remove.rs:40: remove re-spells the machine record's file name under each state directory instead of asking Home, which owns it.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/remove.rs:40 `d.path().join(\"record.toml\")` vs forge-core/src/world/home.rs:250 `self.repo_state_dir(repo).join(\"record.toml\")`",
+   "why": "Read the cited code; it matches the finding."
+  },
+  {
+   "claim": "[31] INV6 drift crates/forge-app/src/pack/judge.rs:62: pack test computes and writes apply's tool configs itself (write_files) instead of through apply's writer; it keeps only Shared-audience files and only Edited/C",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/pack/judge.rs:62-79 tool_configs filters `f.audience == Audience::Shared`, `IncludeEdit::Edited(t) | IncludeEdit::Created(t)`, then `write_files(loaded.base(), &written)` (pack/files.rs:9 std::fs::write)",
+   "why": "A second writer of apply's output."
+  },
+  {
+   "claim": "[32] INV7 drift crates/forge-app/src/hook/event.rs:18: Claude Code's hook event names are spelled in hook/event.rs (strum props), outside the host module.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/event.rs:18-21 `#[strum(props(claude = \"SessionStart\"))]` ; host module is crates/forge-app/src/host/",
+   "why": "Hook event names outside host."
+  },
+  {
+   "claim": "[33] INV7 drift crates/forge-app/src/hook/mod.rs:51: CLAUDE_CODE_ENTRYPOINT values are known in two lists outside host: hook/mod.rs (print mode) and hook/review.rs (unattended), with \"sdk-cli\" in both.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/mod.rs:51 `const PRINT_ENTRYPOINT: &str = \"sdk-cli\";` hook/review.rs:95 `const UNATTENDED: &[&str] = &[\"sdk-cli\", ...]`",
+   "why": "Read the cited code; it matches the finding."
+  },
+  {
+   "claim": "[34] INV7 drift crates/forge-app/src/hook/snapshot.rs:20: Claude Code's `.claude/worktrees` is a literal in hook/snapshot.rs (twice), in pack code (condor) and `.claude` in forge-model's never-sources.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/snapshot.rs:20 `path.starts_with(\".claude/worktrees/\")`, :215 `\":(exclude).claude/worktrees\"`; forge-extensions/src/python/condor.rs:285; forge-model/src/files.rs:15 `[\".forge\", \".git\", \".claude\"]`",
+   "why": "Read the cited code; it matches the finding."
+  },
+  {
+   "claim": "[35] INV7 drift crates/forge-apply/src/place.rs:215: Claude Code's settings files (.claude/settings.json, settings.local.json, .mcp.json, ~/.claude/), its tool names and permission grammar (Edit(...), Bash(...), m",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-apply/src/place.rs:215-218 `\".claude/settings.json\"`, `\".claude/settings.local.json\"`, `\".mcp.json\"`",
+   "why": "Read the cited code; it matches the finding."
+  },
+  {
+   "claim": "[36] INV7 drift crates/forge-app/src/servers.rs:416: The shape of Claude Code's .mcp.json server entry (command/args/alwaysLoad) is built in forge-app's servers module, outside host.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/servers.rs:416 `serde_json::json!({\"command\": \"sh\", \"args\": [\"-c\", command], \"alwaysLoad\": true})`",
+   "why": "Read the cited code; it matches the finding."
+  },
+  {
+   "claim": "[37] INV7 drift crates/forge-app/src/pipeline.rs:145: Claude Code's user settings.json and its enabledPlugins key are read in pipeline.rs; an unreadable file gives no plugins.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/pipeline.rs:144-150 `std::fs::read_to_string(claude.join(\"settings.json\"))` ... `else { return BTreeSet::new(); }`",
+   "why": "Read the cited code; it matches the finding."
+  },
+  {
+   "claim": "[38] INV7 drift crates/forge-app/src/apply/ask.rs:40: Claude Code's executable name and version output are known in apply/ask.rs, outside host.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/apply/ask.rs:40 `.map(|d| d.join(\"claude\")).find(|p| p.is_file())`",
+   "why": "Read the cited code; it matches the finding."
+  },
+  {
+   "claim": "[39] INV7 drift crates/forge-capabilities/src/digest.rs:104: Claude Code's own prompt markers (<system-reminder>, <command-name> ...) live in forge-capabilities; host imports them from there, and the embedded triggers.yam",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-capabilities/src/digest.rs:103-110 `const CLAUDE_CODE_MESSAGES` ; data/triggers.yaml:31-32 `event: PostToolUse` `tools: [TodoWrite]`",
+   "why": "Read the cited code; it matches the finding."
+  },
+  {
+   "claim": "[40] INV7 drift crates/forge-packs/src/model/items.rs:712: FileTool enumerates Claude Code's tool names (Read, Edit, Write, MultiEdit, NotebookEdit, ...) in forge-packs, and forge-guard parses host tool names into it an",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/items.rs:710-720 `pub enum FileTool { Read, NotebookRead, Grep, Glob, ...` doc 'by its Claude Code name'",
+   "why": "Read the cited code; it matches the finding."
+  },
+  {
+   "claim": "[41] INV7 smell crates/forge-core/src/world/env.rs:139: forge-core's Env port names Claude Code's variables (CLAUDE_CODE_ENTRYPOINT, CLAUDE_CODE_TMPDIR, CLAUDE_PROJECT_DIR, CLAUDE_CONFIG_DIR with its ~/.claude defaul",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/world/env.rs:~140-175 `self.get(\"CLAUDE_CODE_ENTRYPOINT\")`, `CLAUDE_CONFIG_DIR ... h.join(\".claude\")`",
+   "why": "Read the cited code; it matches the finding."
+  },
+  {
+   "claim": "[42] INV7 drift crates/forge-app/src/hook/decide/post.rs:50: Decision code stats files itself (root.join(f).is_file()) instead of through a port.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/decide/post.rs:50 `files.into_iter().filter(|f| root.join(f).is_file())`",
+   "why": "Decision code stats the file system."
+  },
+  {
+   "claim": "[43] INV7 drift crates/forge-app/src/hook/decide/mod.rs:100: The decision code's Ports trait includes questions that perform effects while decide runs: launch_dirs writes the launcher scripts (exec::write_launchers), snap",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/decide/mod.rs:100 `fn launch_dirs(...)` doc 'written when missing'; runtime/mod.rs:512 `crate::exec::write_launchers(...)` inside the port; decide/mod.rs:47 `fn snapshot(&self)` 'copies are written'",
+   "why": "Effects performed inside port questions during decide."
+  },
+  {
+   "claim": "[44] INV8 drift crates/forge-core/tests/core.rs:1: Library crates carry test targets calling their APIs (forge-core 505 lines, forge-guard 637, forge-model 122, forge-packs 45, plus forge-cli/tests/refusals.rs 1",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/tests/core.rs, forge-guard/tests/guard.rs, forge-model/tests/conditions.rs, forge-packs/tests/schemas.rs, forge-cli/tests/refusals.rs exist; forge-guard/Cargo.toml and forge-packs/Cargo.toml [lib] have only `doctest = false`; ADR 0007:12 'Library crates have no unit tests or doctests'; CONTRIBUTING.md:67 'never import a forge_* crate'",
+   "why": "Read the cited code; it matches the finding."
+  },
+  {
+   "claim": "[45] INV8 smell crates/forge-core/src/failure.rs:30: #[cfg(test)] modules in library crates whose [lib] has test = false: they are never compiled nor run.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/failure.rs:30 `#[cfg(test)] mod tests` with forge-core/Cargo.toml `test = false`",
+   "why": "Read the cited code; it matches the finding."
+  },
+  {
+   "claim": "[46] DUP drift crates/forge-cli/tests/refusals.rs:17: The refusals test composes the registry by copying the binary's composition (code.rs) line for line; nothing keeps them equal.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-cli/src/code.rs:6-12 and crates/forge-cli/tests/refusals.rs:17-21 identical four register lines",
+   "why": "Read the cited code; it matches the finding."
+  },
+  {
+   "claim": "[47] DUP defect crates/forge-app/src/apply/ask.rs:40: Three PATH walks answer 'the first executable named X on PATH': Env::find_executable (exec bit), exec.rs on_path (own exec-bit test, launchers skipped) and appl",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/apply/ask.rs:40 `.find(|p| p.is_file())` then :45-49 run `--version`, failure -> None -> :55 `Claude Code not found`; forge-core/src/world/env.rs:128-129 find_executable uses `is_executable`",
+   "why": "Input holds: a non-executable regular `claude` earlier on PATH makes apply refuse while a shell would run the later one."
+  },
+  {
+   "claim": "Completeness: 8 items (INV1..INV8) each with a verdict",
+   "verdict": "confirmed",
+   "evidence": "c10-inv.items.jsonl has 8 rows: INV1, INV2, INV3, INV4, INV5, INV6, INV7, INV8",
+   "why": "No invariant is missing a verdict; rows.jsonl is empty (task asked for items/findings only)."
+  },
+  {
+   "claim": "INV5 'holds structurally' (fine)",
+   "verdict": "confirmed",
+   "evidence": "grep -rhoE 'forge_[a-z_]+::' crates/forge-ecosystems/src crates/forge-extensions/src -> 45 forge_core::, 79 forge_sdk::; Cargo.toml deps forge-core, forge-sdk only; pack-code std::fs::write sites incl. kubernetes/helm/lint.rs:76-80 write under `call.req.tmp`",
+   "why": "Closer's list of tmp writers omitted helm/lint.rs, but it also writes to req.tmp; verdict holds."
+  },
+  {
+   "claim": "INV8 compat part 'none'",
+   "verdict": "confirmed",
+   "evidence": "grep -rnE 'serde\\(alias|legacy|backward|compat\\b|formerly|no longer|old format|for now' crates/*/src: only domain wording (pytest `legacy` sub-table, 'no longer wanted' record entries)",
+   "why": "No compatibility code found."
+  },
+  {
+   "claim": "INV2 (f) the turn has one owner",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/turn.rs:151 `pub(crate) enum Turn`, :269 on_person_prompt, :363 on_stop; grep 'enum Turn|struct Turn' finds no other",
+   "why": ""
+  },
+  {
+   "claim": "INV4 fine: 'ast-grep grammars linked at build (astgrep.rs LINKED) are code, not data'",
+   "verdict": "refuted",
+   "evidence": "crates/forge-check/src/exec/astgrep.rs:19 `const LINKED: [SupportLang; 4] = [SupportLang::Python, SupportLang::Tsx, SupportLang::TypeScript, SupportLang::Yaml];`",
+   "why": "The set of languages is chosen inside an engine crate (forge-check), not in the composition root; the closer counted FileTool enum variants as names under INV7, so the same standard makes this an INV4 site. Filed in missed."
+  },
+  {
+   "claim": "INV3 fine: 'forge-services Unix sockets (its own IPC)' and enforcement '#[expect] only in forge-core ... and forge-packs build.rs'",
+   "verdict": "refuted",
+   "evidence": "crates/forge-core/README.md:14-15 'Only `world` reads the environment, starts processes, opens connections ... nothing outside this crate has one'; crates/forge-packs/build.rs:31-32 `#[expect(clippy::disallowed_methods` ; crates/forge-services/src/socket.rs:7 `use std::os::unix::net::{UnixListener, UnixStream};` :59 `UnixStream::connect(path)`",
+   "why": "forge-core's own stated invariant (connections only in world, no expect outside forge-core) is contradicted by two sites the closer judged fine without noting the contradiction; at least a DOC finding, and the socket exception is unruled while the docker socket was flagged. Filed in missed."
+  }
+ ],
+ "missed": [
+  {
+   "code": "INV4",
+   "family": "tool-run",
+   "concept": "grammars this build links",
+   "at": "crates/forge-check/src/exec/astgrep.rs:19",
+   "others": [
+    "crates/forge-check/src/exec/astgrep.rs:47"
+   ],
+   "what": "The languages whose ast-grep grammar Forge links (Python, Tsx, TypeScript, Yaml) are named in the engine crate forge-check; a pack adding an ast-grep rule for another language needs a Rust change in forge-check rather than in the composition root, and the closer's INV4 pass judged it fine while counting FileTool enum variants as names under INV7.",
+   "evidence": "const LINKED: [SupportLang; 4] = [SupportLang::Python, SupportLang::Tsx, SupportLang::TypeScript, SupportLang::Yaml];",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G10"
+  },
+  {
+   "code": "DOC",
+   "family": "docs-ci",
+   "concept": "where the world enters",
+   "at": "crates/forge-core/README.md:14",
+   "others": [
+    "crates/forge-packs/build.rs:31",
+    "crates/forge-services/src/socket.rs:59",
+    "crates/forge-services/src/types/client.rs:1",
+    "crates/forge-ecosystems/src/docker/socket.rs:87"
+   ],
+   "what": "forge-core's README states that only `world` opens connections and that no crate outside forge-core carries #[expect(clippy::disallowed_methods)]; forge-packs' build script carries one and forge-services opens Unix-socket connections (type service, relay, client) outside the World. ARCHITECTURE names no socket rule, so whether Forge's own IPC is a port is decided nowhere.",
+   "evidence": "README: 'Only `world` reads the environment, starts processes, opens connections or reads the wall clock; ... nothing outside this crate has one.'  build.rs: #[expect(clippy::disallowed_methods, ...)]  socket.rs: if UnixStream::connect(path).is_ok() {",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G10"
+  }
+ ]
+}

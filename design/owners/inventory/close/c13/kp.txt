@@ -1,0 +1,9 @@
+crates/forge-model/src/doc.rs:11:    KeyPath::parse(key).ok()?.value(doc)
+crates/forge-model/src/deps.rs:332:        (Some(key), _) => match KeyPath::parse(key) {
+crates/forge-tools/src/read/json.rs:22:    KeyPath::parse(path).map(|p| p.matches(v).into_iter().map(|m| m.value).collect()).unwrap_or_default()
+crates/forge-check/src/exec/keys/ops.rs:98:    keys.iter().filter_map(|k| KeyPath::parse(k).ok()).collect()
+crates/forge-check/src/exec/keys/ops.rs:133:    let Ok(p) = KeyPath::parse(&c.key) else {
+crates/forge-check/src/exec/keys/ops.rs:159:        let (Some(e), Ok(path)) = (entry, KeyPath::parse(p)) else {
+crates/forge-check/src/exec/keys/ops/requirements.rs:144:        set.keys.iter().filter_map(|k| Some((KeyPath::parse(&k.key).ok()?, k.as_.as_str()))).collect();
+crates/forge-check/src/exec/files/sets.rs:260:    match forge_core::keypath::KeyPath::parse(key).ok()?.value(&doc)? {
+crates/forge-check/src/exec/keys.rs:64:        let parsed: Result<Vec<KeyPath>, String> = k.keys.iter().map(|s| KeyPath::parse(s)).collect();

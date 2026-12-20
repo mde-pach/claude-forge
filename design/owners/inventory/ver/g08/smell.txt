@@ -1,0 +1,186 @@
+### F3 DEAD crates/forge-apply/src/change.rs:198 others=['crates/forge-apply/src/diff/files.rs:53', 'crates/forge-apply/src/diff/blocks.rs:58']
+  WHAT Drift::is_stuck has no caller; the diff decides stuck inline.
+  EV pub fn is_stuck(&self) -> bool {
+### F6 DEAD crates/forge-packs/src/source.rs:114 others=['crates/forge-model/tests/conditions.rs:70']
+  WHAT Public product constructor whose only caller is a test in forge-model (KNOB: exists for tests); its doc claims a 'session's cached plan' caller that does not exist.
+  EV /// A project tree from files in memory, by path relative to `.forge/` (a session's cached plan, a test fixture)
+### F12 DOC crates/forge-core/src/ids.rs:75 others=['crates/forge-core/src/ids.rs:326']
+  WHAT The Component message names `.` as allowed, but SessionId is checked with allow_dot = false.
+  EV `IdProblem::Component => "it must be 1 to 128 characters of [A-Za-z0-9._+-] starting with a letter or digit"`
+### F15 DOC crates/forge-packs/src/model/data.rs:60 others=['spec/03-conditions-and-facts.md:176', 'spec/10-apply.md:177']
+  WHAT HookManager cites 10.44 (the CLAUDECODE pass-through) for its definition, which is 03.60/10.40; its `name` is documented 'Its name, said to the user' while spec 03 says 'the manager's directory'.
+  EV /// `hook-managers.<manager>` (10.44) ... /// Its name, said to the user.
+### F18 DR1 crates/forge-apply/src/desired/mod.rs:287 others=['crates/forge-apply/src/place.rs:110']
+  WHAT The pack's dotted sandbox key is split at use, though KeyPath says it is never parsed from the dotted form; a segment holding a dot cannot be expressed.
+  EV KeyPath::new(std::iter::once("sandbox").chain(s.key.split('.')))
+### F21 DR1 crates/forge-packs/src/load/checks.rs:27 others=[]
+  WHAT cross-field checks of a rule file: runs on the wire RuleFile after the compiled parts; checks re-match wire variants already compiled in items/rule.rs (parse twice)
+  EV (reader tag on rule)
+### F24 DR2 crates/forge-apply/src/desired/formatters.rs:43 others=['crates/forge-apply/src/desired/meta.rs:21', 'crates/forge-apply/src/desired/meta.rs:26', 'crates/forge-apply/src/desired/meta.rs:41', 'crates/forge-model/src/decisions.rs:73']
+  WHAT Binding::binds_project() exists; forge-apply compares audience() with Everyone itself in four places.
+  EV plan.rules().filter(|r| r.binding.audience() == Binds::Everyone)
+### F27 DR3 crates/forge-app/src/pack/mod.rs:95 others=['crates/forge-app/src/status.rs:116']
+  WHAT Item kinds are listed by hand in dump, and again (a different subset: no tools/roles/commands) in status provenance(); a new kind needs both edits.
+  EV "rules": of(catalog.rules()...), "policies": ..., "commands": of(catalog.commands()...)
+### F30 DR4 crates/forge-app/src/apply/mod.rs:171 others=['crates/forge-app/src/apply/round.rs:25', 'crates/forge-app/src/apply/round.rs:122', 'crates/forge-app/src/check.rs:328']
+  WHAT personal_too, unanswered, yes_accepts and Tally::add(blocking) carry meaning as bools.
+  EV personal_too: bool,
+### F33 DR4 crates/forge-core/src/json_edit.rs:73 others=['crates/forge-core/src/world/home.rs:239', 'crates/forge-core/src/world/env.rs:159']
+  WHAT Option is used for meaning: None is an absent file (JsonDoc::parse), the user level (level_state_dir), or the working directory (claude_project_dir).
+  EV `pub fn parse(text: Option<&str>) -> Result<JsonDoc, JsonEditError> {`
+### F36 DR4 crates/forge-packs/src/load/code.rs:48 others=[]
+  WHAT one code entry declared once: stores raw data/roles/tools in a 5-tuple PendingCode; entry built with empty vectors to be filled later (two-phase mutable entry)
+  EV (reader tag on declare)
+### F39 DR4 crates/forge-packs/src/load/items/rule.rs:122 others=[]
+  WHAT rule scope: unformatted kept as bool
+  EV (reader tag on scope)
+### F42 DR4 crates/forge-packs/src/load/layout.rs:41 others=[]
+  WHAT how two files of one id of a kind are gathered: Gathering is two bools
+  EV (reader tag on ItemKind::gathering)
+### F45 DR4 crates/forge-packs/src/wire/condition.rs:78 others=['crates/forge-app/src/pack/project.rs:27', 'crates/forge-packs/src/model/condition.rs:100']
+  WHAT packs a condition names outside a not: same question answered on the compiled Condition (affirmed_atoms + Atom::Packs) in forge-app; `positive: bool` selects meaning (DR4)
+  EV (reader tag on Condition::packs_named)
+### F48 DR4 crates/forge-packs/src/wire/mod.rs:241 others=['crates/forge-packs/src/load/mod.rs:97']
+  WHAT whether bundled files skip the load-issue checks: bool re-derived from the BundledChecks enum
+  EV (reader tag on Reader::trusts_bundled)
+### F51 DR5 crates/forge-app/src/apply/ask.rs:119 others=['crates/forge-app/src/apply/tour.rs:52']
+  WHAT active rules and policies new since the last apply: same 'new' test as rules_stage is_new; `_ => None` over ProjectSays; 'project'/'personal' words copy Entry::line
+  EV (reader tag on review_new_rules)
+### F54 DR5 crates/forge-app/src/apply/round.rs:98 others=['crates/forge-app/src/apply/ask.rs:133', 'crates/forge-app/src/apply/round.rs:60', 'crates/forge-app/src/writing.rs:53', 'crates/forge-app/src/environments.rs:156', 'crates/forge-app/src/wiring.rs:257', 'crates/forge-app/src/exit.rs:108', 'crates/forge-app/src/apply/tour.rs:108', 'crates/forge-app/src/apply/tour.rs:198', 'crates/forge-app/src/servers.rs:319']
+  WHAT Catch-all arms over Consent, ProjectSays, Reply, FactValue, SubstituteWhen, AppError, Decidable, Proposal, RoleAnchor.
+  EV _ => true,
+### F57 DR5 crates/forge-app/src/writing.rs:31 others=['crates/forge-app/src/apply/round.rs:122']
+  WHAT confirmation of changes needing a yes: `_ =>` over Reply; 'cancelled; nothing written' also in apply/mod.rs:96
+  EV (reader tag on confirm)
+### F60 DR5 crates/forge-apply/src/diff/files.rs:72 others=['crates/forge-apply/src/diff/blocks.rs:78', 'crates/forge-apply/src/diff/entries.rs:123', 'crates/forge-apply/src/diff/includes.rs:121']
+  WHAT Each stale_* takes a Recorded and returns Ok for kinds its caller already filtered out: the impossible case is representable.
+  EV let Recorded::File { path, hash } = &r else {
+            return Ok(());
+### F63 DR5 crates/forge-packs/src/load/items/setup.rs:110 others=['crates/forge-packs/src/wire/setup.rs:37']
+  WHAT 'Exactly one step key' rests on the schema's oneOf; Trusted bundled files skip the schema and the first present key wins silently.
+  EV let edit = (a.toml.clone().map(SetupStep::Toml)).or_else(|| a.json.clone().map(SetupStep::Json))...
+### F66 DR5 crates/forge-packs/src/model/items.rs:452 others=['crates/forge-packs/src/model/items.rs:460', 'crates/forge-packs/src/model/items.rs:468', 'crates/forge-packs/src/model/items.rs:522', 'crates/forge-packs/src/model/items.rs:535', 'crates/forge-packs/src/model/items.rs:1098', 'crates/forge-packs/src/model/items.rs:1154']
+  WHAT Enforcement::tool_check/run/keys/needs/base, SetupStep::file and Setup::tools use `_ =>` catch-alls: a new variant silently answers None/empty.
+  EV _ => None,
+### F72 DR9 crates/forge-packs/src/source.rs:191 others=[]
+  WHAT text of a pack file: re-reads a project file from disk instead of the loaded bytes; every failure becomes None (callers unwrap_or_default to ''); Project with root None gives None
+  EV (reader tag on FileRef::read)
+### F129 DUP crates/forge-app/src/hook/decide/norms.rs:10 others=['crates/forge-core/src/ids.rs:202']
+  WHAT PackId::last on a String id.
+  EV pack.rsplit('/').next().unwrap_or(pack)
+### F132 DUP crates/forge-app/src/writing.rs:31 others=['crates/forge-app/src/apply/round.rs:122', 'crates/forge-app/src/apply/mod.rs:96']
+  WHAT confirm and propose each split Attended/Absent and yes; 'cancelled; nothing written' literal twice.
+  EV ctx.out.tell("cancelled; nothing written");
+### F135 DUP crates/forge-apply/src/desired/mod.rs:198 others=['crates/forge-apply/src/desired/mod.rs:189']
+  WHAT machine_target repeats shared_target's user arm and differs only by Local at project level.
+  EV Level::User => (self.bases.settings(SettingsFile::Settings), Audience::Machine),
+### F138 DUP crates/forge-packs/src/ids.rs:80 others=['crates/forge-core/src/ids.rs:147']
+  WHAT name as written: macro copy of forge-core id_type! as_str
+  EV (reader tag on $name::as_str)
+### F141 DUP crates/forge-packs/src/load/checks.rs:139 others=['crates/forge-packs/src/load/items/enforce.rs:87']
+  WHAT A grep's shape (pattern/patterns/table/records) is checked in two functions.
+  EV if g.pattern.is_some() && g.patterns.is_some() {  /  if list.is_empty() && table.is_none() && g.records.is_none() {
+### F144 DUP crates/forge-packs/src/load/packs.rs:53 others=['crates/forge-core/src/ids.rs:248']
+  WHAT The root pack is derived from segments locally; PackId owns the tree (parent, ancestors) in forge-core.
+  EV id.segments().next().and_then(|s| PackId::parse(s).ok())
+### F147 DUP crates/forge-packs/src/wire/rule.rs:234 others=['crates/forge-packs/src/wire/setup.rs:84', 'crates/forge-packs/src/wire/rule.rs:249', 'crates/forge-packs/src/wire/setup.rs:92']
+  WHAT Rules and setups spell the same calls differently: rule ToolAction {tool, op, args} vs setup Operation {tool, op, creates}; rule ExtensionAction {extension, with} vs setup Extension {name, value}.
+  EV `pub(crate) struct ExtensionAction { extension, with }` / `pub(crate) struct Extension { name, value }`
+### F150 DUP crates/forge-tests/src/gg.rs:133 others=['crates/forge-tests/src/fixtures.rs:87', 'crates/forge-tests/src/gg.rs:167']
+  WHAT gg::grep_rule builds the same item as fixtures::grep_rule_at with fixed arguments (description, **/*.txt, a.txt), differing only in the no_match text; file_case's shape is inlined in grep_rule_at.
+  EV "tests": {"match": [file_case("a.txt", ...)], "no_match": [file_case("a.txt", "fine\n")]}  vs  "no_match": [{"files": {path: "nothing to see\n"}}]
+### F153 DUP crates/forge-tools/src/spec.rs:34 others=['crates/forge-packs/src/catalog.rs:86']
+  WHAT every tool spec: Catalog::tools answers the same
+  EV (reader tag on ToolSpecs::iter)
+### F159 ERR crates/forge-app/src/apply/round.rs:231 others=[]
+  WHAT whether a proposal's files changed since it was made: read error compares as None (= absent)
+  EV (reader tag on is_stale)
+### F162 ERR crates/forge-app/src/pack/mod.rs:72 others=['crates/forge-app/src/status.rs:135']
+  WHAT An unreadable or unparsable item file is dumped as null with no note.
+  EV let text = p.file.read(root).unwrap_or_default();
+let value = forge_core::yaml::parse_strict(&text).unwrap_or(Value::Null);
+### F165 ERR crates/forge-app/src/pack/rules.rs:68 others=[]
+  WHAT A poisoned lock drops prepared cases silently: they are neither run nor counted as failed.
+  EV if let Ok(mut v) = prepared.lock() { v.push(p); }  ...  prepared.into_inner().unwrap_or_default()
+### F168 ERR crates/forge-apply/src/desired/commit.rs:39 others=[]
+  WHAT hook manager block lines of the commit-time check: An unparsable manager YAML returns None, which makes artifact() return no commit check at all (no block, no git hook, no notice).
+  EV (reader tag on block_of)
+### F171 ERR crates/forge-apply/src/desired/tools.rs:277 others=[]
+  WHAT code_on_release's error is dropped and a code without a `since` shows an empty bound in the warning.
+  EV Err(_) => {
+                    let since = spec.codes.since.get(code).map(ToString::to_string).unwrap_or_default();
+### F174 ERR crates/forge-apply/src/setup/edit.rs:100 others=['crates/forge-apply/src/setup/edit.rs:46', 'crates/forge-apply/src/setup/edit.rs:55']
+  WHAT An INI file that does not parse gets every key appended; TOML and YAML steps refuse an unparsable file.
+  EV let ini = forge_core::ini::Ini::parse(text).ok();
+### F177 ERR crates/forge-apply/src/setup/mod.rs:125 others=['crates/forge-apply/src/write.rs:71', 'crates/forge-apply/src/setup/propose.rs:349']
+  WHAT accepted setup written and run, put back on failure: put_back result discarded (`let _ =`); non-UTF-8 files read as absent so never restored; the failure text is the first action's `failed`, not the failing one's.
+  EV (reader tag on accept)
+### F180 ERR crates/forge-apply/src/write.rs:100 others=['crates/forge-model/src/files.rs:15']
+  WHAT emptied .forge directories removed: Deletes directories that are no Change; remove_dir errors end the walk silently; `.forge` spelled again (FORGE_DIR).
+  EV (reader tag on prune_forge_dirs)
+### F183 ERR crates/forge-core/src/json_edit.rs:52 others=[]
+  WHAT json text of a value: serialize error falls back to compact to_string
+  EV (reader tag on value_text)
+### F186 ERR crates/forge-packs/build.rs:61 others=['crates/forge-packs/src/load/../wire/mod.rs:246', 'crates/forge-packs/src/source.rs:61']
+  WHAT JSON of a bundled YAML file the loader's reader accepts: every read/parse failure becomes None silently (embedded without JSON; the load reports it later, by design); .yaml/.yml test repeats FileTree::yaml_files
+  EV (reader tag on as_json)
+### F189 ERR crates/forge-packs/src/load/items/enforce.rs:216 others=['crates/forge-packs/src/load/data.rs:86']
+  WHAT files a run's files action gets: related rules deserialized with .ok().unwrap_or_default(): failure dropped here (reported by check_related only for data that reach check_data)
+  EV (reader tag on files_via)
+### F192 ERR crates/forge-packs/src/model/support.rs:528 others=['crates/forge-apply/src/desired/tools.rs:144']
+  WHAT An include setup id that does not parse is turned into 'no include setup', which forge-apply reports as 'NoPack' (wrong reason).
+  EV crate::ids::SetupId::parse(&format!("{pack}/tools/{}", self.id)).ok()
+### F201 INV7 crates/forge-app/src/apply/ask.rs:35 others=['crates/forge-core/src/world/env.rs:128']
+  WHAT whether this Claude Code is new enough: own PATH lookup with is_file (find_executable needs exec bit); unparsable CLAUDE_CODE_MIN -> Ok; no claude -> Ok though comment says 12.6 refuses; unreadable version -> 'not found'
+  EV (reader tag on claude_code_refusal)
+### F204 INV7 crates/forge-apply/src/desired/mod.rs:285 others=[]
+  WHAT sandbox setting entry of a policy: Splits the pack's dotted key at use (`s.key.split('.')`), while KeyPath says it is never parsed from the dotted form.
+  EV (reader tag on Builder::sandbox_entry)
+### F210 LIT crates/forge-app/src/hook/runtime/planning.rs:71 others=['crates/forge-app/src/project.rs:108']
+  WHAT catalog of a level: errors truncated to 3 here (take(3)); project::catalog keeps all
+  EV (reader tag on Planning::catalog)
+### F213 LIT crates/forge-app/src/pack/rules.rs:61 others=[]
+  WHAT Chunk size 16 bare (CASES_PER_REPOSITORY is named, this is not).
+  EV all.chunks(16)
+### F216 LIT crates/forge-apply/src/desired/commit.rs:64 others=['crates/forge-apply/src/record.rs:235']
+  WHAT commit-time check artifact of a repository: Literal "pre-commit" re-stated (record.rs COMMIT_HOOK); read errors and path errors `.ok()?` drop the commit check silently.
+  EV (reader tag on artifact)
+### F219 LIT crates/forge-apply/src/diff/blocks.rs:25 others=['crates/forge-apply/src/desired/commit.rs:12']
+  WHAT change and drift of a wanted block: 49 lines; CHECK_COMMAND "claude-forge check" re-states the command CHECK/GIT_HOOK run.
+  EV (reader tag on Differ::block)
+### F222 LIT crates/forge-apply/src/write.rs:84 others=['crates/forge-apply/src/artifact.rs:67']
+  WHAT The executable mode is a bare literal in the writer; FileMode documents it separately.
+  EV write_atomic_mode(abs, text.as_bytes(), Mode::Set(0o755))
+### F225 LIT crates/forge-packs/src/load/checks.rs:108 others=['crates/forge-check/src/exec/files/pair.rs:190']
+  WHAT placeholders a companion template accepts: accepted set [file, dir] inline; the filler in forge-check decides what it fills separately
+  EV (reader tag on companion)
+### F228 LIT crates/forge-packs/src/model/items.rs:420 others=[]
+  WHAT written name of an enforcement kind: strings duplicate the wire tags; used only for display (forge-app report)
+  EV (reader tag on Enforcement::kind)
+### F231 NAME crates/forge-app/src/pack/mod.rs:155 others=['crates/forge-app/src/pipeline.rs:158']
+  WHAT pack::Prepared (a rule case) and pipeline::Prepared (a level's prepared changes) share a name in one crate; pack::Shared collides with Audience::Shared/SettingsTarget::Shared.
+  EV struct Prepared<'r> {   /   pub(crate) struct Prepared {
+### F234 NAME crates/forge-packs/src/load/layout.rs:183 others=['crates/forge-packs/src/ids.rs:55']
+  WHAT segment_ok is a bare alias of ids::is_segment.
+  EV fn segment_ok(s: &str) -> bool { crate::ids::is_segment(s) }
+### F237 NAME crates/forge-tests/src/project.rs:254 others=['crates/forge-tests/src/pack.rs:148']
+  WHAT A nameless Pack::new("") is used as a bag of project items.
+  EV self.items(Pack::new("").rule(rel, doc))
+### F240 SIZE crates/forge-apply/src/edit/block.rs:114 others=[]
+  WHAT text with the block added: 44 lines, nesting 4; default child indentation 2 as a bare literal.
+  EV (reader tag on insert)
+### F243 SIZE crates/forge-apply/src/setup/propose.rs:135 others=[]
+  WHAT one setup step on the overlay: 44 lines; a binary template is mangled by from_utf8_lossy; `step.file().unwrap_or_default()` for kinds that always have one.
+  EV (reader tag on Doing::step)
+### F246 SIZE crates/forge-packs/build.rs:21 others=[]
+  WHAT bundled pack files embedded into the binary with their JSON: build script; 33 lines; reads Cargo env via expect (allowed); bundled table + per-file JSON
+  EV (reader tag on main)
+### F249 VIS crates/forge-app/src/project.rs:38 others=[]
+  WHAT plan level of a target: pub, used only in crate
+  EV (reader tag on Target::level)
+### F252 VIS crates/forge-packs/src/model/files.rs:260 others=['crates/forge-packs/src/model/values.rs:39', 'crates/forge-packs/src/model/support.rs:532', 'crates/forge-packs/src/model/support.rs:540', 'crates/forge-packs/src/model/files.rs:483']
+  WHAT Block::ranges, Pattern::firsts, Tool::code_places, Tool::code_keys and NameSource::names are pub but used only inside forge-packs.
+  EV pub fn ranges / pub fn firsts / pub fn code_places / pub fn code_keys / pub fn names (no use outside crates/forge-packs)
+### F255 VIS crates/forge-tools/src/spec.rs:24 others=[]
+  WHAT `ToolSpecs::from_tools` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+  EV pub fn

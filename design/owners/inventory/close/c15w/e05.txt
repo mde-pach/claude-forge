@@ -1,0 +1,1529 @@
+#### packs/typescript/rules/no-insecure-random.yaml
+1 description: "Math.random() is predictable, so it never produces a token, secret, nonce, salt, password, API key, sess
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       utils:
+6       # a name that holds a secret: csrfToken, sessionId, resetCode, salt, but not maxTokens or statusCode
+7         secret-name:
+8           regex: "(?i)(token|secret|nonce|salt|otp|passw(or)?d|api_?key|session_?id|reset_?id|(verification|reset|otp|
+9         secret-function:
+10           any:
+11             - {kind: function_declaration, has: {field: name, matches: secret-name}}
+12             - {kind: method_definition, has: {field: name, matches: secret-name}}
+13             - any: [kind: arrow_function, kind: function_expression]
+14               inside: {kind: variable_declarator, has: {field: name, matches: secret-name}}
+15       rule:
+16         pattern: Math.random()
+17       # within the same statement (a jitter delay inside refreshToken() is not a token)
+18         inside:
+19           stopBy: {kind: statement_block}
+20           any:
+21             - {kind: variable_declarator, has: {field: name, matches: secret-name}}
+22             - {kind: assignment_expression, has: {field: left, matches: secret-name}}
+23             - {kind: augmented_assignment_expression, has: {field: left, matches: secret-name}}
+24             - {kind: pair, has: {field: key, matches: secret-name}}
+25             - {kind: public_field_definition, has: {field: name, matches: secret-name}}
+26             - kind: return_statement
+27               inside:
+28                 stopBy: {any: [kind: function_declaration, kind: method_definition, kind: arrow_function, kind: funct
+29                 matches: secret-function
+33         example.ts: |
+34           export function createSession(userId: string) {
+35             const sessionId = Math.random().toString(36).slice(2);
+36             return { userId, sessionId };
+37           }
+39         example.ts: |
+40           export function sendLoginCode(email: string) {
+41             const otp = Array.from({ length: 6 }, () => Math.floor(Math.random() * 10)).join("");
+42             return mailer.send(email, `Your code is ${otp}`);
+43           }
+45         example.ts: |
+46           export function generateResetToken(): string {
+47             return Math.random().toString(36).substring(2) + Date.now().toString(36);
+48           }
+50         example.ts: |
+51           export function invite(email: string) {
+52             return db.invite.create({ data: { email, inviteCode: Math.random().toString(36).slice(2, 8) } });
+53           }
+55         example.ts: |
+56           export class CsrfGuard {
+57             private csrfToken = Math.random().toString(16).slice(2);
+59             rotate() {
+60               this.csrfToken = Math.random().toString(16).slice(2);
+61             }
+62           }
+65         example.ts: |
+66           import { randomBytes } from "node:crypto";
+68           export function createSession(userId: string) {
+69             const sessionId = randomBytes(32).toString("hex");
+70             return { userId, sessionId };
+71           }
+73         example.ts: |
+74           export async function refreshToken(client: Client) {
+75             const delay = 500 + Math.random() * 1000;
+76             await sleep(delay);
+77             return client.refresh();
+78           }
+80         example.ts: |
+81           export function pickColor(colors: string[]): string {
+82             return colors[Math.floor(Math.random() * colors.length)];
+83           }
+85         example.ts: |
+86           export const maxTokens = Math.floor(Math.random() * 100) + 200;
+87           export const statusCode = Math.random() > 0.5 ? 200 : 503;
+89         example.ts: |
+90           export function sampleRequest(token: string) {
+91             const shouldSample = Math.random() < 0.1;
+92             return shouldSample ? trace(token) : undefined;
+93           }
+#### packs/typescript/rules/no-localhost-in-src.yaml
+1 description: "Application code does not hard-code a localhost URL (http://localhost:3000, http://127.0.0.1:8000, redis
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests", "!**/*.config.*", "!**/config.*", "!**/conf
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any: [kind: string, kind: template_string]
+7         regex: "(?i)\\b(https?|wss?|postgres(ql)?|mysql|redis|mongodb|amqp)://([^/@\\s\"'`]*@)?(localhost|127\\.0\\.0\
+#### packs/typescript/rules/no-nested-ternary.yaml
+1 description: "A ternary does not hold another ternary in its branches (JSX included): chained conditions are hard to r
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       utils:
+7         ternary:
+8           any:
+9             - kind: ternary_expression
+10             - {kind: parenthesized_expression, has: {kind: ternary_expression}}
+11       rule:
+12         kind: ternary_expression
+13         any:
+14           - has: {field: consequence, matches: ternary}
+15           - has: {field: alternative, matches: ternary}
+16       # report a chain once, at its outermost ternary
+17         not:
+18           inside:
+19             any:
+20               - kind: ternary_expression
+21               - {kind: parenthesized_expression, inside: {kind: ternary_expression}}
+25         example.ts: |
+26           export function label(status: Status): string {
+27             return status === "active" ? "Active" : status === "paused" ? "Paused" : "Archived";
+28           }
+30         example.ts: |
+31           export function Badge({ count, loading }: { count: number; loading: boolean }) {
+32             return <span>{loading ? <Spinner /> : count > 0 ? <strong>{count}</strong> : null}</span>;
+33           }
+35         example.ts: |
+36           export const fee = (premium: boolean, amount: number) => (premium ? (amount > 100 ? 0 : 2) : 5);
+39         example.ts: |
+40           const LABELS: Record<Status, string> = { active: "Active", paused: "Paused", archived: "Archived" };
+42           export function label(status: Status): string {
+43             return LABELS[status];
+44           }
+46         example.ts: |
+47           export function Badge({ count, loading }: { count: number; loading: boolean }) {
+48             if (loading) return <Spinner />;
+49             return <span>{count > 0 ? <strong>{count}</strong> : null}</span>;
+50           }
+52         example.ts: |
+53           export const size = (compact: boolean) => ({ width: compact ? 120 : 240, height: compact ? 40 : 80 });
+#### packs/typescript/rules/no-network-opt-out.yaml
+1 description: "Tests are not let back onto the network: no new nock.enableNetConnect() or nock.restore() in tests. A te
+2 scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
+3 when:
+4   dep: {ecosystem: npm, name: nock, version: '*'}
+5 enforce:
+6   - ast-grep:
+7       mode: no-increase
+8       rule:
+9         any:
+10           - {pattern: "nock.enableNetConnect($$$)"}
+11           - {pattern: "nock.restore()"}
+21   deps: [{ecosystem: npm, name: nock, version: 15.0.7}]
+#### packs/typescript/rules/no-network-setup.yaml
+1 description: "The tests' no-network setup file keeps its nock.disableNetConnect(): without it every test may reach the
+2 scope: {files: ["**/test/no-network.ts", "**/test/no-network.cjs"]}
+3 enforce:
+4   - grep:
+5       mode: no-decrease
+6       pattern: "disableNetConnect\\(\\)"
+#### packs/typescript/rules/no-new-suppressions.yaml
+1 description: No new suppression comments (biome-ignore, eslint-disable and oxlint-disable in any form, deno-lint-ignor
+2 scope: {language: typescript, scratch: true}
+3 enforce:
+4   # comments only, the directive first: a string, or prose about a directive, is not a suppression
+5   - ast-grep:
+6       mode: no-increase
+7       rule:
+8         kind: comment
+9         regex: "^(//|/\\*+)[ \\t]*(biome-ignore|@ts-expect-error|eslint-disable|oxlint-disable|deno-lint-ignore|pretti
+#### packs/typescript/rules/no-non-null-assertion.yaml
+1 description: No non-null assertions (x!). Check for null, use optional chaining, or narrow the type.
+2 scope: {language: typescript}
+3 enforce:
+4   - tool: {tool: biome, codes: [lint/style/noNonNullAssertion]}
+5   - tool: {tool: oxlint, codes: [typescript(no-non-null-assertion)]}
+6   - ast-grep:
+7       rule: {kind: non_null_expression}
+8       stand_in: true
+12   deps: [{ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}, {ecosystem: npm, name: oxlint, version: 1.90.0}, {
+#### packs/typescript/rules/no-object-literal-assertion.yaml
+1 description: No type assertion on an object or array literal ({ … } as T, [x] as T[]); it hides missing and misspelled
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule: {pattern: "$E as $T"}
+6       constraints:
+7         E: {any: [kind: object, {kind: array, has: {nthChild: 1}}]}
+8         T: {not: {regex: "^const$"}}
+#### packs/typescript/rules/no-removed-ts-options.yaml
+1 description: "No tsconfig option TypeScript 6 deprecates and 7 removes: target es3/es5, downlevelIteration, moduleReso
+2 scope: {files: ["tsconfig*.json", "**/tsconfig*.json", "jsconfig*.json", "**/jsconfig*.json"]}
+3 enforce:
+4   - grep:
+5       ignore_case: true
+6       pattern: "\"(downlevelIteration|baseUrl|outFile)\"\\s*:|\"target\"\\s*:\\s*\"es[35]\"|\"moduleResolution\"\\s*:\
+7 when:
+8   dep: {ecosystem: npm, name: typescript, version: '>=6.0.0'}
+24   deps: [{ecosystem: npm, name: typescript, version: 6.0.2}]
+#### packs/typescript/rules/no-stub.yaml
+1 description: No stub left behind. A throw of "Not implemented" (or "TODO", "unimplemented"), or a named function or me
+2 scope: {language: typescript, files: ['**', "!**/*.d.ts"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any:
+7           - kind: throw_statement
+8             has: {stopBy: end, kind: string_fragment, regex: "(?i)^(not (yet )?implemented|unimplemented|todo)\\b"}
+9           - all:
+10               - any: [kind: function_declaration, kind: method_definition]
+11               - not: {has: {field: name, regex: "^constructor$"}}
+12               - has:
+13                   field: body
+14                   kind: statement_block
+#### packs/typescript/rules/no-swallowed-catch.yaml
+1 description: A catch block rethrows or uses the error it caught; .catch(() => {}) is not allowed either. Handle the er
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any:
+7           - kind: catch_clause
+8             not: {has: {field: body, has: {stopBy: end, kind: throw_statement}}}
+9             any:
+10               - all: [kind: catch_clause, not: {has: {field: parameter, regex: "."}}]
+11               - all:
+12                   - has: {field: parameter, pattern: $ERR}
+13                   - not: {has: {field: body, has: {stopBy: end, pattern: $ERR}}}
+14           - pattern: "$P.catch(() => {})"
+15           - pattern: "$P.catch(() => undefined)"
+16           - pattern: "$P.catch(() => null)"
+#### packs/typescript/rules/no-test-setup-opt-out.yaml
+1 description: "Test commands in CI and scripts do not switch off what makes hidden test problems fail: the random order
+2 scope: {files: [".github/workflows/*.yml", ".github/workflows/*.yaml", ".gitlab-ci.yml", "**/Makefile", "**/justfile",
+3 enforce:
+4   - grep:
+5       mode: no-increase
+6       pattern: "--sequence\\.shuffle[= ]false|--no-sequence\\.shuffle|--randomize[= ]false|--no-randomize|--(sequence\
+#### packs/typescript/rules/no-test-sleep.yaml
+1 description: "A test does not wait a fixed time (await new Promise((r) => setTimeout(r, 500)), await setTimeout(500) f
+2 scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         any:
+8         # new Promise((resolve) => setTimeout(resolve, 500))
+9           - kind: new_expression
+10             all:
+11               - has: {field: constructor, regex: "^Promise$"}
+12               - has:
+13                   field: arguments
+14                   has:
+15                     any: [kind: arrow_function, kind: function_expression]
+16                     has:
+17                       stopBy: end
+18                       kind: call_expression
+19                       all:
+20                         - has: {field: function, regex: "^setTimeout$"}
+21                         - has: {field: arguments, has: {nthChild: 2, not: {regex: "^0$"}}}
+22         # await setTimeout(500) (node:timers/promises), await Bun.sleep(500)
+23           - kind: await_expression
+24             has:
+25               kind: call_expression
+26               all:
+27                 - has: {field: function, regex: "^(setTimeout|Bun\\.sleep)$"}
+28                 - has: {field: arguments, has: {nthChild: 1, not: {regex: "^0$"}}}
+29                 - not: {has: {field: arguments, has: {nthChild: 2}}}
+30       # a wait inside a loop is the poll of a wait for a condition
+31         not:
+32           inside:
+33             stopBy: {any: [kind: arrow_function, kind: function_expression, kind: function_declaration, kind: method_
+34             any: [kind: while_statement, kind: for_statement, kind: do_statement, kind: for_in_statement]
+#### packs/typescript/rules/no-ts-ignore.yaml
+1 description: No @ts-ignore. Fix the type, or use @ts-expect-error with a reason.
+2 scope: {language: typescript, scratch: true}
+3 enforce:
+4   - tool: {tool: biome, codes: [lint/suspicious/noTsIgnore]}
+5   - tool: {tool: oxlint, codes: [typescript(ban-ts-comment)]}
+6   - ast-grep:
+7       rule: {kind: comment, regex: "^(//|/\\*)\\s*@ts-ignore"}
+8       stand_in: true
+12   deps: [{ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}, {ecosystem: npm, name: oxlint, version: 1.90.0}, {
+#### packs/typescript/rules/no-ts-nocheck.yaml
+1 description: No @ts-nocheck. It turns off type checking for the whole file.
+2 scope: {language: typescript, scratch: true}
+3 enforce:
+4   - ast-grep:
+5       rule: {kind: comment, regex: "^(//|/\\*)\\s*@ts-nocheck"}
+#### packs/typescript/rules/no-unchecked-json.yaml
+1 description: "The result of JSON.parse() or a fetch Response's .json() is not asserted (as T) or annotated (const x: T
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any:
+7           - pattern: "JSON.parse($$$) as $T"
+8           - pattern: "await $R.json() as $T"
+9           - pattern: "(await $R.json()) as $T"
+10           - kind: variable_declarator
+11             all:
+12               - has: {field: type, kind: type_annotation, not: {has: {kind: predefined_type, regex: "^unknown$"}}}
+13               - has: {field: value, any: [pattern: "JSON.parse($$$)", pattern: "await $R.json()"]}
+14       constraints:
+15         T: {not: {regex: "^unknown$"}}
+16     # JSON is the global; .json() counts only on a fetch Response, by its type (§15.1):
+17     # lib.dom's (package typescript) or Node's global one (undici-types)
+18       where:
+19         R: {type: {package: [typescript, undici-types], name: Response}}
+39   deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+#### packs/typescript/rules/node-version-file.yaml
+1 description: "The root .nvmrc / .node-version is a Node version (not an alias like lts/*) that satisfies package.json 
+2 scope: {files: [.nvmrc, .node-version, package.json]}
+3 enforce:
+4   - keys:
+5       files: [{file: .nvmrc, format: text}, {file: .node-version, format: text}]
+6       pick: first
+7       assert:
+8         - key: "."
+9           op: satisfies
+10           of: {file: package.json, key: [engines.node, "devEngines.runtime[name=node].version"]}
+11           says: "{file} ({value}) does not satisfy package.json {range_key} \"{range}\"; change one so they agree"
+#### packs/typescript/rules/oxlint-checks.yaml
+1 description: "The oxlint checks switched on report as errors: fix what oxlint says."
+2 scope: {"language": "typescript"}
+3 enforce:
+4   # .sort() and .toSorted() always get a compare function (strings too, (a, b) => a.localeCompare(b)); the default com
+5   - tool:
+6       tool: oxlint
+7       codes: [typescript(require-array-sort-compare), typescript(await-thenable), eslint(preserve-caught-error), unico
+8       settings:
+9         plugins:
+10           - typescript
+11           - unicorn
+12           - oxc
+13           - react
+14           - import
+15       options:
+16         typescript(require-array-sort-compare):
+17           ignoreStringArrays: false
+18         eslint(no-console):
+19           allow:
+20             - warn
+21             - error
+29   deps: [{ecosystem: npm, name: oxlint, version: 1.90.0}, {ecosystem: npm, name: oxlint-tsgolint, version: 7.0.2009}]
+#### packs/typescript/rules/postmessage-origin.yaml
+1 description: "window.postMessage is never sent to targetOrigin \"*\": the message reaches whatever page the frame has 
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - has: {field: function, kind: member_expression, all: [has: {field: property, regex: "^postMessage$"}, has:
+9           - has:
+10               field: arguments
+11               any:
+12                 - has: {kind: string, regex: "^[\"']\\*[\"']$"}
+13                 - has: {kind: object, has: {kind: pair, all: [has: {field: key, regex: "^[\"']?targetOrigin[\"']?$"},
+14     # A Window by its type (§15.1): a Worker's or a MessagePort's postMessage has no origin.
+15       where:
+16         W: {type: {package: typescript, name: Window}}
+32   deps: [{ecosystem: npm, name: typescript, version: "7.0.2"}]
+#### packs/typescript/rules/silent-errors.yaml
+1 description: "No code that runs but computes something other than it says or hides an error: fix what the linter or ty
+2 scope: {"language": "typescript", "scratch": true}
+3 enforce:
+4   # A promise is not used where a value is expected: if (isAdmin(id)) on an async function is always true, and an asyn
+5   - tool: {tool: biome, codes: [lint/nursery/noMisusedPromises]}
+6   - tool: {tool: eslint, codes: ['@typescript-eslint/no-misused-promises']}
+7   - tool: {tool: oxlint, codes: [typescript(no-misused-promises)]}
+#### packs/typescript/rules/snapshot-stale.yaml
+1 description: "Output-producing code changed but its snapshots did not: a source file whose added lines hold a string l
+2 when:
+3   packs: [typescript/jest, typescript/vitest]
+4 scope:
+5   language: typescript
+6   files: ['**', '!@ts-tests', '!@e2e-tests', '!**/*.d.ts']
+7 severity: advice
+8 enforce:
+9   - run:
+10       phase: lint
+11       whole: {extension: snapshot-stale}
+#### packs/typescript/rules/throws-single-statement.yaml
+1 description: "The function an assertion expects to throw holds only the call expected to throw (expect(() => parse(\"\
+2 scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         any: [kind: arrow_function, kind: function_expression]
+8       # a second statement (comments do not count)
+9         has: {field: body, kind: statement_block, has: {regex: "^[^/]", nthChild: {position: 2, ofRule: {regex: "^[^/]
+10         inside:
+11           kind: arguments
+12           inside:
+13             kind: call_expression
+14             any:
+15             # expect(() => { … }).toThrow(…)
+16               - inside:
+17                   kind: member_expression
+18                   has: {field: property, regex: "^(toThrow|toThrowError|toThrowErrorMatchingSnapshot|toThrowErrorMatc
+19                   stopBy: {kind: call_expression}
+20             # assert.throws(() => { … }, …)
+21               - has: {field: function, regex: "^(assert|[A-Za-z_$][A-Za-z0-9_$]*\\.assert)\\.(throws|rejects)$"}
+22             has: {field: function, regex: "^(expect|assert|[A-Za-z_$][A-Za-z0-9_$]*\\.assert)(\\.(throws|rejects))?$"
+#### packs/typescript/rules/timing-safe-compare.yaml
+1 description: "A signature, HMAC, digest, token, secret or API key is compared in constant time, not with === or !==, w
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       utils:
+7         secret-value:
+8           any:
+9             - {kind: identifier, regex: "(?i)(signature|hmac|digest|token|secret|api_?key)$"}
+10             - {kind: member_expression, has: {field: property, regex: "(?i)(signature|hmac|digest|token|secret|api_?k
+11             - {kind: subscript_expression, has: {field: index, kind: string, regex: "(?i)(signature|hmac|digest|token
+12             - {kind: call_expression, has: {field: function, kind: member_expression, has: {field: property, regex: "
+13       # a presence, type or length check, not a comparison of two secrets
+14         trivial:
+15           any:
+16             - {kind: string}
+17             - {kind: number}
+18             - {kind: "null"}
+19             - {kind: undefined}
+20             - {kind: "true"}
+21             - {kind: "false"}
+22             - {kind: template_string, not: {has: {kind: template_substitution}}}
+23             - {kind: unary_expression}
+24             - {kind: member_expression, has: {field: property, regex: "^length$"}}
+25       rule:
+26         kind: binary_expression
+27         has: {field: operator, regex: "^[!=]==?$"}
+28         any:
+29           - has: {field: left, matches: secret-value}
+30           - has: {field: right, matches: secret-value}
+31         not:
+32           any:
+33             - has: {field: left, matches: trivial}
+34             - has: {field: right, matches: trivial}
+38         example.ts: |
+39           import { createHmac } from "node:crypto";
+41           export function verifyWebhook(body: string, signature: string, secret: string): boolean {
+42             const expected = createHmac("sha256", secret).update(body).digest("hex");
+43             return expected === signature;
+44           }
+46         example.ts: |
+47           export function authorize(req: Request): boolean {
+48             return req.headers.get("x-api-key") !== null && req.headers.get("x-api-key") === process.env.apiKey;
+49           }
+51         example.ts: |
+52           import { createHash } from "node:crypto";
+54           export async function consumeReset(id: string, token: string) {
+55             const row = await db.reset.findUnique({ where: { id } });
+56             if (!row || row.tokenHash !== createHash("sha256").update(token).digest("hex")) {
+57               throw new Error("invalid reset link");
+58             }
+59           }
+61         example.ts: |
+62           export function checkHeader(headers: Record<string, string>, expected: string): boolean {
+63             return headers["x-hub-signature"] == expected;
+64           }
+67         example.ts: |
+68           import { createHmac, timingSafeEqual } from "node:crypto";
+70           export function verifyWebhook(body: string, signature: string, secret: string): boolean {
+71             const expected = Buffer.from(createHmac("sha256", secret).update(body).digest("hex"));
+72             const given = Buffer.from(signature);
+73             return expected.length === given.length && timingSafeEqual(expected, given);
+74           }
+76         example.ts: |
+77           export function bearer(header: string | undefined): string | null {
+78             const token = header?.replace(/^Bearer /, "");
+79             if (token === undefined || token === "") return null;
+80             if (typeof token !== "string") return null;
+81             return token;
+82           }
+84         example.ts: |
+85           export function parse(tokens: Token[], i: number) {
+86             const token = tokens[i];
+87             if (token.type === "comma") return null;
+88             return token.value;
+89           }
+91         example.ts: |
+92           export function sameUser(a: User, b: User): boolean {
+93             return a.id === b.id && a.tokenCount === b.tokenCount;
+94           }
+#### packs/typescript/rules/ts-expect-error-reason.yaml
+1 description: Every @ts-expect-error says why, after the directive.
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule: {kind: comment, regex: "^(//|/\\*)\\s*@ts-expect-error\\s*(\\*/)?$"}
+#### packs/typescript/rules/tsc.yaml
+1 description: "The tsc checks switched on report as errors: fix what tsc says."
+2 scope: {"language": "typescript"}
+3 enforce:
+4   # Every code path of a function that returns a value returns one (noImplicitReturns); a branch that falls through wo
+5   - tool:
+6       tool: tsc
+7       settings:
+8         compilerOptions:
+9           noImplicitReturns: true
+10           strict: true
+11           noUncheckedIndexedAccess: true
+23   deps: [{ecosystem: npm, name: typescript, version: 7.0.2}]
+#### packs/typescript/rules/typecheck.yaml
+1 description: The project passes tsc.
+2 scope: {language: typescript}
+3 # no environment, no type check: what the code imports is not there (forge status says so, forge apply
+4 # proposes the manager's sync from its lock)
+5 when: {environment: npm}
+6 enforce:
+7   # the running language server answers it when it serves the operation (06.155); otherwise tsc: plain diagnostics (--
+8   - run:
+9       phase: typecheck
+10       whole: {tool: tsc, op: typecheck-incremental}
+14         tsconfig.json: '{"compilerOptions": {"strict": true, "noEmit": true}, "include": ["src"]}'
+18         tsconfig.json: '{"compilerOptions": {"strict": true, "noEmit": true}, "include": ["src"]}'
+20   deps: [{ecosystem: npm, name: typescript, version: 7.0.2}]
+#### packs/typescript/setups/install-typescript/setup.yaml
+1 # TypeScript as a development dependency of the project (§3.5), where a rule the project enforces
+2 # runs tsc (typescript/typecheck) and the project does not declare it: everyone then type-checks
+3 # with the same compiler, at a release its adapter drives. The setup waits until the project
+4 # declares it (05.82).
+5 title: TypeScript
+6 order: 15
+7 when:
+8   rules: [typescript/typecheck]
+9   not:
+10     dep: {ecosystem: npm, name: typescript}
+11 needs: {ecosystem: npm, role: dev}
+12 actions:
+13   - add: {tool: tsc}
+14     what: add tsc as a development dependency
+15     why: everyone runs the tsc the project's rules are checked with
+#### packs/typescript/setups/test-runner/no-network.cjs
+1 // Tests reach no host but this machine: a request to any other fails, so a test that
+2 // depends on the network fails here instead of passing or flaking with it.
+3 // A browser-like environment without fetch's Request (jsdom) cannot load nock: nothing is done there.
+4 if (typeof Request !== "undefined") {
+5   const nock = require("nock");
+7   nock.disableNetConnect();
+8   nock.enableNetConnect((host) => /^(localhost|127\.0\.0\.1|\[?::1\]?)(:\d+)?$/.test(host));
+9   // the next test file in this process loads its own nock onto the same http module
+10   afterAll(() => nock.restore());
+11 }
+#### packs/typescript/setups/test-runner/no-network.ts
+1 // Tests reach no host but this machine: a request to any other fails, so a test that
+2 // depends on the network fails here instead of passing or flaking with it.
+3 import nock from "nock";
+5 nock.disableNetConnect();
+6 nock.enableNetConnect((host) => /^(localhost|127\.0\.0\.1|\[?::1\]?)(:\d+)?$/.test(host));
+#### packs/typescript/setups/test-runner/setup.yaml
+1 # The JavaScript test runners' setup (typescript/vitest/run, typescript/bun/test,
+2 # typescript/jest/run): tests run in a random order and reach no host but this machine. The
+3 # setup file (nock 14 refusing any other host) is loaded before each test file; Forge runs the
+4 # test binaries itself, never a package.json script, so the settings go in the config the runner
+5 # reads. Not where the project has msw, whose `onUnhandledRequest: "error"` is its own way.
+6 # Guards: the runners' setup-ratchet rules, typescript/no-network-setup,
+7 # typescript/no-network-opt-out, typescript/vitest/no-shuffle-opt-out, typescript/config-ratchet,
+8 # typescript/no-test-setup-opt-out.
+9 title: test runner
+10 order: 40
+11 why: a test then fails when it {why}
+12 needs: {ecosystem: npm, role: test}
+13 actions:
+14   - extension:
+15       name: test-runners
+16       value:
+17       # the ecosystem the runners and the setup file's package are packages of
+18         ecosystem: npm
+19         network:
+20           package: {name: nock, spec: "nock@^14"}
+21           unless: [msw]
+22           why: reaches a host other than this machine
+23         shuffle_why: depends on the order the tests run in
+24         what: add {added} to {file}
+25         what_created: create {file} with {added}
+26         runners:
+27         # Vitest's config is code: the keys go at the start of its one `test: {…}` object
+28           - rule: typescript/vitest/run
+29             edit:
+30               object: '(?m)(?:^|[\s,{])test\s*:\s*\{'
+31               setup: setupFiles
+32               shuffle: sequence.shuffle
+33               created: |
+34                 import { defineConfig } from "vitest/config";
+36                 export default defineConfig({
+37                   test: {
+38                     {members}
+39                   },
+40                 });
+41             configs: [vitest.config.ts, vitest.config.mts, vitest.config.cts, vitest.config.js, vitest.config.mjs, vi
+42             otherwise: vitest.config.ts
+43             create: true
+44             setup: {file: test/no-network.ts, template: no-network.ts, as: ./test/no-network.ts}
+45             texts: {setup: "test.setupFiles {setup}", shuffle: test.sequence.shuffle}
+46           - rule: typescript/bun/test
+47             edit: {table: test, setup: preload, shuffle: randomize}
+48             configs: [bunfig.toml]
+49             otherwise: bunfig.toml
+50             create: true
+51             setup: {file: test/no-network.ts, template: no-network.ts, as: ./test/no-network.ts}
+52             texts: {setup: "[test] preload {setup}", shuffle: "[test] randomize"}
+53         # jest.config.* first: Jest refuses a project with both it and package.json's "jest".
+54         # The setup file is CommonJS, which Jest loads untransformed in every project, from Jest
+55         # 28 (whose node environment first has the fetch globals nock needs); randomize from 29.5.
+56         # a jest.config.* module is code: the keys go at the start of its one exported object
+57         # (module.exports = {, export default {, defineConfig({, or one const config = {); a
+58         # config with projects (each has its own setup) gets nothing
+59           - rule: typescript/jest/run
+60             edit:
+61               object: '(?m)(?:module\.exports\s*=|export\s+default|defineConfig\(|^\s*(?:export\s+)?(?:const|let|var)
+62               under: {package.json: jest}
+63               setup: setupFilesAfterEnv
+64               shuffle: randomize
+65               skip: [projects]
+66             configs: [jest.config.ts, jest.config.js, jest.config.mjs, jest.config.cjs, jest.config.cts, jest.config.
+67             otherwise: package.json
+68             setup: {file: test/no-network.cjs, template: no-network.cjs, as: "<rootDir>/test/no-network.cjs"}
+69             version: {package: jest, setup: ">=28.0.0", shuffle: ">=29.5.0"}
+70             texts:
+71               setup: "setupFilesAfterEnv {setup}"
+72               shuffle: randomize
+73               prefix: {package.json: "jest."}
+74     what: make the test runners shuffle the tests and load the setup that refuses other hosts, in {files}
+#### packs/typescript/setups/tsconfig/setup.yaml
+1 title: TypeScript
+2 order: 5
+3 when:
+4   all:
+5     - rules:
+6         - typescript/typecheck
+7     - not:
+9           - tsconfig.json
+10 actions:
+11   - template: {file: tsconfig.json, template: tsconfig.json}
+12     what: create tsconfig.json with Forge's starting settings
+#### packs/typescript/setups/tsconfig/tsconfig.json
+1 {
+2   "compilerOptions": {
+3     "target": "ES2022",
+4     "lib": ["dom", "dom.iterable", "esnext"],
+5     "module": "esnext",
+6     "moduleResolution": "bundler",
+7     "jsx": "preserve",
+8     "strict": true,
+9     "noImplicitReturns": true,
+10     "noEmit": true,
+11     "skipLibCheck": true,
+12     "esModuleInterop": true,
+13     "resolveJsonModule": true,
+14     "isolatedModules": true,
+15     "incremental": true,
+16     "paths": { "@/*": ["./src/*"] }
+17   },
+18   "include": ["**/*.ts", "**/*.tsx", "**/*.mts"],
+19   "exclude": ["node_modules"]
+20 }
+#### packs/typescript/shadcn/capabilities/shadcn-project-context.yaml
+1 # Procedure after the shadcn skill, https://github.com/shadcn-ui/ui (skills/shadcn), MIT License,
+2 # Copyright (c) 2023 shadcn: reading the project's configuration and the components' docs, then
+3 # adding components with the CLI.
+4 description: Reading the project's shadcn configuration, installed components and component docs with the shadcn CLI, 
+5 relevant:
+6   - The task adds or changes a UI component or control, such as a form field, a dialog, a menu or a table.
+7   - The task fixes how a UI component looks or behaves.
+8 deliver: on-demand
+9 text: |
+10   The CLI knows the project's setup and each component's API. Run it with the project's package runner: `npx shadcn@l
+12   1. Project: `shadcn info --json` gives the style, the base (`radix` or `base`), the Tailwind setup, the import alia
+13   2. Is there a component for it: `shadcn search <query>` (the configured registries too) and `shadcn view <item>` to
+14   3. Its API and examples: `shadcn docs <component> [<component> ...]` prints the URLs of its documentation, examples
+15   4. Add it: `shadcn add <component>`; read the files it wrote, and in components from community registries rewrite i
+16   5. Run the type check and look at the result in the browser.
+#### packs/typescript/shadcn/capabilities/shadcn-upstream-diff.yaml
+1 # Procedure after the shadcn skill, https://github.com/shadcn-ui/ui (skills/shadcn), MIT License,
+2 # Copyright (c) 2023 shadcn: its updating-components workflow.
+3 description: Updating shadcn components from upstream while keeping local edits, by reading the CLI's dry run and per-
+4 relevant:
+5   - The task updates shadcn components to their upstream version, or applies a new preset or style to them.
+6 deliver: on-demand
+7 text: |
+8   The components are copies the project may have edited: see what upstream changed before replacing anything. Run the 
+10   1. Which files an update touches: `shadcn add <component> --dry-run`.
+11   2. For each file: `shadcn add <component> --diff <file>` shows upstream against the local copy.
+12   3. A file with no local edits can be replaced as it is (`shadcn add <component> --overwrite`, once the person agree
+13   4. `shadcn info --json` lists the installed components, to go through each one the same way.
+14   5. Run the type check and look at the components in the browser.
+#### packs/typescript/shadcn/pack.yaml
+1 description: UI built from shadcn/ui components copied into the project.
+2 when:
+3   # the shadcn CLI's configuration
+4   content: {files: [components.json, "*/components.json", "*/*/components.json"], pattern: 'ui\.shadcn\.com/schema|^\s
+5 migrations:
+6   - name: shadcn-tailwind-4
+7     from: shadcn/ui components on Tailwind CSS 3
+8     to: shadcn/ui components on Tailwind CSS 4
+9     when:
+10       dep: {ecosystem: npm, name: tailwindcss, version: "<4.0.0"}
+11     guide: |
+12       First move Tailwind itself (the tailwind pack's `tailwind-4` guide, `npx @tailwindcss/upgrade`), then the
+13       components; the old components keep working until they are changed:
+14       - CSS variables: move `:root` and `.dark` out of `@layer base`, wrap their values in `hsl()`, make the block
+15         `@theme inline` and drop the `hsl()` wrappers inside it; charts then use `var(--chart-1)`, not `hsl(var(--cha
+16       - `w-4 h-4` becomes `size-4`; update `@radix-ui/*`, cmdk, lucide-react, recharts, tailwind-merge and clsx.
+17       - With React 19, the `remove-forward-ref` codemod (reactjs/react-codemod) turns `React.forwardRef` into
+18         `React.ComponentProps` props; each primitive gets a `data-slot` attribute.
+19       - `tailwindcss-animate` is replaced by `tw-animate-css` (`@import "tw-animate-css";` in the global CSS).
+20     sources:
+21       - "https://ui.shadcn.com/docs/tailwind-v4"
+22       - "https://tailwindcss.com/docs/upgrade-guide"
+23   - name: tw-animate-css
+24     from: tailwindcss-animate
+25     to: tw-animate-css
+26     when:
+27       all:
+28         - dep: {ecosystem: npm, name: tailwindcss-animate}
+29         - dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
+30     guide: |
+31       shadcn/ui deprecated `tailwindcss-animate` in favour of `tw-animate-css`:
+32       - Remove `tailwindcss-animate` from the dependencies and `@plugin 'tailwindcss-animate';` from the global CSS.
+33       - Install `tw-animate-css` as a dev dependency and add `@import "tw-animate-css";` to the global CSS.
+34     sources: ["https://ui.shadcn.com/docs/tailwind-v4"]
+#### packs/typescript/solid/pack.yaml
+1 description: SolidJS components (fine-grained reactivity).
+2 when:
+3   dep: {ecosystem: npm, name: solid-js}
+4 norms:
+5   - text: |
+6       SolidJS: a component runs once; props are reactive getters, so they are read as `props.x` (or split with `splitP
+7     when:
+8       dep: {ecosystem: npm, name: solid-js, version: "<2.0.0"}
+9   - text: |
+10       Lists render with `<For each={...}>` (or `<Index>`), not `.map()` in JSX.
+11     when:
+12       dep: {ecosystem: npm, name: solid-js, version: "<2.0.0"}
+13   # Solid 2 (solid-js 2.0.5's CHEATSHEET.md)
+14   - text: |
+15       Solid 2: a component runs once; props are reactive getters, so they are read as `props.x` (or narrowed with `om
+16     when:
+17       dep: {ecosystem: npm, name: solid-js, version: ">=2.0.0"}
+18   - text: |
+19       Solid 2: lists render with `<For each={...}>` (`keyed={false}` instead of `<Index>`), not `.map()` in JSX; asyn
+20     when:
+21       dep: {ecosystem: npm, name: solid-js, version: ">=2.0.0"}
+22 migrations:
+23   - name: solid-2
+24     from: Solid 1
+25     to: Solid 2
+26     when:
+27       dep: {ecosystem: npm, name: solid-js, version: "<2.0.0"}
+28     guide: |
+29       Read the migration guide through, then move one area at a time and run the app's tests after each:
+30       - `mergeProps` is `merge` (an explicit `undefined` now overrides), `splitProps` is `omit`.
+31       - `createResource` is gone: an async `createMemo(() => fetchX(id()))` under `<Loading>`.
+32       - `batch` and `createComputed` are gone: updates batch on the microtask (`flush()` applies now).
+33       - `<Index>` is `<For keyed={false}>`; `classList` is `class={{...}}`; attribute names are lowercase.
+34       - Store setters take a draft callback that mutates in place.
+35       Solid 1 stays maintained on the `1.x` branch (`solid-js@v1-latest`).
+36     sources:
+37       - "https://github.com/solidjs/solid/blob/main/documentation/solid-2.0/MIGRATION.md"
+38       - "https://cdn.jsdelivr.net/npm/solid-js@2.0.5/CHEATSHEET.md"
+#### packs/typescript/solid/rules/biome.yaml
+1 description: "The Biome checks switched on in solid code report as errors: fix what Biome says."
+2 scope: {"language": "tsx"}
+3 enforce:
+4   # Lists in JSX render with <For each={...}>, not .map(): .map() recreates every node when the array changes.
+5   - tool: {tool: biome, codes: [lint/performance/useSolidForComponent, lint/correctness/noSolidDestructuredProps]}
+#### packs/typescript/storybook/pack.yaml
+1 description: Storybook (9's consolidated packages where it is 9 or later; 7 and later are pointed to the next major).
+2 when:
+3   # from Storybook 7, the first with the storybook package: 9's items are gated, older majors get the move
+4   dep: {ecosystem: npm, name: storybook, version: '>=7.0.0'}
+5 norms:
+6   - text: |
+7       Storybook 9+ ships its test, actions, viewport, manager and preview APIs and theming in the `storybook` package:
+8     when:
+9       dep: {ecosystem: npm, name: storybook, version: ">=9.0.0"}
+10 migrations:
+11   # one major at a time: each upgrade command runs that major's automigrations
+12   - name: storybook-9
+13     from: Storybook 7 or 8
+14     to: Storybook 9
+15     when:
+16       dep: {ecosystem: npm, name: storybook, version: "<9.0.0"}
+17     guide: |
+18       From 7, run `npx storybook@^8 upgrade` first. Then `npx storybook@^9 upgrade` (Node 20) runs the automigrations
+19       the essential addons, `@storybook/test` and the other folded packages move into `storybook` (imports
+20       `storybook/test`, `storybook/actions`, …), and the test addon is `@storybook/addon-vitest`.
+21     sources: ["https://storybook.js.org/docs/9/migration-guide"]
+22   - name: storybook-10
+23     from: Storybook 9
+24     to: Storybook 10
+25     when:
+26       dep: {ecosystem: npm, name: storybook, version: ">=9.0.0 <10.0.0"}
+27     guide: |
+28       `npx storybook@^10 upgrade`. Storybook 10 is ESM only: `.storybook/main.js|ts` and other presets are valid ES
+29       modules; Node 20.19 or 22.12.
+30     sources: ["https://storybook.js.org/docs/releases/migration-guide-from-older-version"]
+31   - name: storybook-11
+32     from: Storybook 10
+33     to: Storybook 11
+34     when:
+35       dep: {ecosystem: npm, name: storybook, version: ">=10.0.0 <11.0.0"}
+36     guide: |
+37       Raise the dependencies first: Node 22.12, TypeScript 5.9 or 6 (docgen cannot use TypeScript 7), Vite 6.3,
+38       Webpack 5.101, React 18, Next.js 15, Angular 21, SvelteKit 3. Then `npx storybook@^11 upgrade`.
+39       - `@storybook/test-runner` does not work with 11: move to `@storybook/addon-vitest` (Vitest 4).
+40       - The Create React App preset is removed (`@storybook/react-vite`); Yarn PnP needs `nodeLinker: node-modules`.
+41     sources: ["https://storybook.js.org/docs/releases/migration-guide"]
+#### packs/typescript/storybook/rules/consolidated-deps.yaml
+1 description: "package.json does not depend on the packages Storybook 9 folded into storybook (@storybook/test, addon-a
+2 # Storybook 9 folded these packages into storybook (the pack holds from 7)
+3 when:
+4   dep: {ecosystem: npm, name: storybook, version: ">=9.0.0"}
+5 scope: {files: ["**/package.json"]}
+6 enforce:
+7   - grep:
+8       pattern: '"@storybook/(test|addon-actions|addon-viewport|addon-essentials|addon-interactions|manager-api|preview
+12   deps: [{ecosystem: npm, name: storybook, version: 9.0.0}]
+#### packs/typescript/storybook/rules/consolidated-imports.yaml
+1 description: "No imports from the packages Storybook 9 folded into storybook (@storybook/test, addon-actions, addon-vi
+2 # Storybook 9 folded these packages into storybook (the pack holds from 7)
+3 when:
+4   dep: {ecosystem: npm, name: storybook, version: ">=9.0.0"}
+5 scope: {language: typescript}
+6 enforce:
+7   - ast-grep:
+8       rule:
+9         any:
+10           - kind: import_statement
+11             has: {field: source, regex: "^[\"']@storybook/(test|addon-actions|addon-viewport|addon-essentials|addon-i
+12           - kind: export_statement
+13             has: {field: source, regex: "^[\"']@storybook/(test|addon-actions|addon-viewport|addon-essentials|addon-i
+29   deps: [{ecosystem: npm, name: storybook, version: 9.0.0}]
+#### packs/typescript/stripe/capabilities/webhooks-local.yaml
+1 # Adapted from stripe-integration, https://github.com/finsilabs/awesome-ecommerce-skills
+2 # (skills/payments-checkout/stripe-integration), MIT License, Copyright (c) 2026 awesome-ecommerce-skills contributors
+3 description: Sending real Stripe test events to a local webhook handler with the Stripe CLI.
+4 relevant:
+5   - The task builds, changes or debugs a Stripe webhook handler.
+6 deliver: on-demand
+7 text: |
+8   1. Start the app in the background and wait until it answers.
+9   2. Forward test-mode events to the handler: `stripe listen --forward-to localhost:<port>/<webhook path>` in the back
+10   3. Send an event: `stripe trigger <event>` (`stripe trigger --help` lists them). The listen output shows each deliv
+11   4. Check what the handler did (its log, the database), and send the same event again with `stripe events resend <ev
+12   5. Stop `stripe listen` and the app.
+14   It needs a logged-in CLI (`stripe login`) on a test-mode account.
+#### packs/typescript/stripe/pack.yaml
+1 description: Stripe Node SDK (webhook verification and idempotency, payment amounts).
+2 when:
+3   dep: {ecosystem: npm, name: stripe}
+4 norms:
+5   - text: |
+6       Stripe webhooks: `stripe.webhooks.constructEvent` / `constructEventAsync` get the raw body (`await req.text()`, 
+#### packs/typescript/stripe/rules/api-idempotency-key.yaml
+1 description: "A Stripe call that moves money (paymentIntents, charges, refunds, transfers, payouts or subscriptions .c
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - has:
+9               field: function
+10               kind: member_expression
+11               all:
+12                 - has: {field: property, regex: "^create$"}
+13                 - has: {field: object, kind: member_expression, all: [has: {field: object, pattern: $S}, has: {field:
+14           - has:
+15               field: arguments
+16               any:
+17               # only the params: no request options
+18                 - not: {has: {nthChild: 2}}
+19               # request options written inline, without idempotencyKey
+20                 - has:
+21                     nthChild: 2
+22                     kind: object
+23                     not: {has: {any: [{kind: pair, has: {field: key, regex: "^[\"']?idempotencyKey[\"']?$"}}, {kind: 
+24       where:
+25         S: {type: {package: stripe, name: Stripe}}
+43   deps: [{ecosystem: npm, name: stripe, version: "23.0.0"}]
+#### packs/typescript/stripe/rules/no-charges-api.yaml
+1 description: "New payments go through PaymentIntents (stripe.paymentIntents.create) or Checkout Sessions, not the lega
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         has:
+8           field: function
+9           kind: member_expression
+10           all:
+11             - has: {field: property, regex: "^create$"}
+12             - has: {field: object, kind: member_expression, all: [has: {field: object, pattern: $S}, has: {field: pro
+13       where:
+14         S: {type: {package: stripe, name: Stripe}}
+24   deps: [{ecosystem: npm, name: stripe, version: "23.0.0"}]
+#### packs/typescript/stripe/rules/no-client-price.yaml
+1 description: "The amount or unit_amount given to a Stripe create or update call comes from the request (its JSON or fo
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       utils:
+7       # a read of the request: await req.json() / req.formData(), req.body, req.query, url.searchParams
+8         request-read:
+9           any:
+10             - kind: await_expression
+11               has: {kind: call_expression, has: {field: function, kind: member_expression, has: {field: property, reg
+12             - kind: member_expression
+13               has: {field: property, regex: "^(body|query|searchParams)$"}
+14       # an expression that reads the request, or uses a variable declared from a read of it
+15         from-request:
+16           any:
+17             - matches: request-read
+18             - kind: identifier
+19               pattern: $I
+20               inside:
+21                 stopBy: end
+22                 kind: program
+23                 has:
+24                   stopBy: end
+25                   kind: variable_declarator
+26                   all:
+27                     - has: {field: name, any: [pattern: $I, has: {stopBy: end, kind: shorthand_property_identifier_pa
+28                     - has: {field: value, any: [matches: request-read, has: {stopBy: end, matches: request-read}]}
+29       rule:
+30         kind: pair
+31         all:
+32           - has: {field: key, regex: "^[\"']?(amount|unit_amount|unit_amount_decimal)[\"']?$"}
+33           - has: {field: value, any: [matches: from-request, has: {stopBy: end, matches: from-request}]}
+34           - inside:
+35               stopBy: end
+36               kind: call_expression
+37               has:
+38                 field: function
+39                 kind: member_expression
+40                 all:
+41                   - has: {field: property, regex: "^(create|update)$"}
+42                   - has:
+43                       field: object
+44                       kind: member_expression
+45                       any:
+46                         - has: {field: object, kind: identifier, pattern: $S}
+47                         - has: {field: object, kind: member_expression, has: {field: object, kind: identifier, patter
+48       where:
+49         S: {type: {package: stripe, name: Stripe}}
+65   deps: [{ecosystem: npm, name: stripe, version: "23.0.0"}]
+#### packs/typescript/stripe/rules/no-created-ordering.yaml
+1 description: "A Stripe event's created timestamp is not compared to order or deduplicate events: Stripe does not deliv
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: binary_expression
+7         has:
+8           field: operator
+9           regex: "^(<|<=|>|>=|-)$"
+10         any:
+11           - has: {field: left, pattern: $E.created}
+12           - has: {field: right, pattern: $E.created}
+13     # every Stripe event interface extends EventBase; Stripe.Event is their union
+14       where:
+15         E: {type: {package: stripe, name: EventBase}}
+27   deps: [{ecosystem: npm, name: stripe, version: "23.0.0"}]
+#### packs/typescript/stripe/rules/no-payment-method-types.yaml
+1 description: "Stripe calls do not pass payment_method_types (except card_present / interac_present for Terminal): leav
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: pair
+7         all:
+8           - has: {field: key, regex: "^[\"']?payment_method_types[\"']?$"}
+9           - not: {has: {field: value, has: {stopBy: end, kind: string, regex: "^[\"'](card_present|interac_present)[\"
+10           - inside:
+11               stopBy: end
+12               kind: arguments
+13               inside:
+14                 kind: call_expression
+15                 has:
+16                   field: function
+17                   kind: member_expression
+18                   has:
+19                     field: object
+20                     kind: member_expression
+21                     any:
+22                     # stripe.checkout.sessions.create first: the shorter form would bind stripe.checkout
+23                       - has: {field: object, kind: member_expression, has: {field: object, pattern: $S}}
+24                       - has: {field: object, pattern: $S}
+25       where:
+26         S: {type: {package: stripe, name: Stripe}}
+38   deps: [{ecosystem: npm, name: stripe, version: "23.0.0"}]
+#### packs/typescript/stripe/rules/webhook-idempotent.yaml
+1 description: "A Stripe webhook handler that verifies the event with webhooks.constructEvent / constructEventAsync neve
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         all:
+8           - any:
+9               - kind: variable_declarator
+10                 all:
+11                   - has: {field: name, kind: identifier, pattern: $E}
+12                   - has: {field: value, any: [pattern: "$S.webhooks.constructEvent($$$)", pattern: "$S.webhooks.const
+13               - kind: assignment_expression
+14                 all:
+15                   - has: {field: left, kind: identifier, pattern: $E}
+16                   - has: {field: right, any: [pattern: "$S.webhooks.constructEvent($$$)", pattern: "$S.webhooks.const
+17         # the file reads the event's id somewhere: event.id, or const { id } = event
+18           - not:
+19               inside:
+20                 stopBy: end
+21                 kind: program
+22                 has:
+23                   stopBy: end
+24                   any:
+25                     - pattern: $E.id
+26                     - kind: variable_declarator
+27                       all:
+28                         - has: {field: name, kind: object_pattern, has: {kind: shorthand_property_identifier_pattern,
+29                         - has: {field: value, pattern: $E}
+30       where:
+31         S: {type: {package: stripe, name: Stripe}}
+45   deps: [{ecosystem: npm, name: stripe, version: "23.0.0"}]
+#### packs/typescript/stripe/rules/webhook-raw-body.yaml
+1 description: "The payload given to stripe.webhooks.constructEvent / constructEventAsync is the raw request body (text 
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - has:
+9               field: function
+10               kind: member_expression
+11               all:
+12                 - has: {field: property, regex: "^(constructEvent|constructEventAsync)$"}
+13                 - has: {field: object, kind: member_expression, all: [has: {field: object, pattern: $S}, has: {field:
+14           - has:
+15               field: arguments
+16               has:
+17                 nthChild: 1
+18                 any:
+19                   - {kind: call_expression, has: {field: function, regex: "^JSON\\.stringify$"}}
+20                   - {kind: await_expression, has: {kind: call_expression, all: [has: {field: function, kind: member_e
+21                   - all:
+22                       - {kind: identifier, pattern: $B}
+23                       - inside:
+24                           stopBy: end
+25                           any: [kind: statement_block, kind: program]
+26                           has:
+27                             stopBy: end
+28                             kind: variable_declarator
+29                             all:
+30                               - has: {field: name, pattern: $B}
+31                               - has:
+32                                   field: value
+33                                   any:
+34                                     - {kind: call_expression, has: {field: function, regex: "^JSON\\.stringify$"}}
+35                                     - {kind: await_expression, has: {kind: call_expression, all: [has: {field: functi
+36       where:
+37         S: {type: {package: stripe, name: Stripe}}
+49   deps: [{ecosystem: npm, name: stripe, version: "23.0.0"}]
+#### packs/typescript/stripe/rules/webhook-verify-signature.yaml
+1 description: "A Stripe event is not taken from the parsed request body (await req.json(), req.body or JSON.parse(…) ty
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       utils:
+6       # what a request handler gets unverified: the parsed body
+7         parsed-body:
+8           any:
+9             - kind: await_expression
+10               has: {kind: call_expression, all: [has: {field: function, kind: member_expression, has: {field: propert
+11             - kind: member_expression
+12               has: {field: property, regex: "^body$"}
+13             - kind: call_expression
+14               has: {field: function, regex: "^JSON\\.parse$"}
+15         unwrapped-body:
+16           any:
+17             - matches: parsed-body
+18             - {kind: parenthesized_expression, has: {matches: parsed-body}}
+19       # Stripe.Event, or one of its event interfaces (Stripe.CheckoutSessionCompletedEvent)
+20         stripe-event-type:
+21           regex: "^Stripe\\.([A-Za-z]+)?Event$"
+22       rule:
+23         any:
+24           - kind: as_expression
+25             all:
+26               - has: {nthChild: 1, matches: unwrapped-body}
+27               - has: {nthChild: 2, matches: stripe-event-type}
+28           - kind: variable_declarator
+29             all:
+30               - has: {field: type, kind: type_annotation, has: {matches: stripe-event-type}}
+31               - has: {field: value, matches: unwrapped-body}
+47   deps: [{ecosystem: npm, name: stripe, version: 23.2.0}]
+#### packs/typescript/svelte/capabilities/docs.yaml
+1 # Procedure after the Svelte team's agent tools, @sveltejs/mcp (https://github.com/sveltejs/ai-tools),
+2 # written here from scratch.
+3 description: Reading the current Svelte and SvelteKit documentation and checking a component with the Svelte team's CL
+4 relevant:
+5   - The task writes or changes Svelte components or SvelteKit code using APIs whose current form needs checking.
+6 deliver: on-demand
+7 text: |
+8   1. List the documentation sections: `npx @sveltejs/mcp list-sections` (Svelte and SvelteKit, each with a title and t
+9   2. Read the ones the task needs: `npx @sveltejs/mcp get-documentation "<section>,<section>"` (for example `"$state,$
+10   3. Check a component you wrote: `npx @sveltejs/mcp svelte-autofixer <path.svelte> --svelte-version <version from pa
+#### packs/typescript/svelte/kit/pack.yaml
+1 description: SvelteKit configuration.
+2 when:
+3   dep: {ecosystem: npm, name: '@sveltejs/kit'}
+4 norms:
+5   # SvelteKit 3's renames (migrating-to-sveltekit-3): code written from 2.x memory imports what 3 removed
+6   - text: |
+7       SvelteKit 3: the configuration is passed to the `sveltekit()` Vite plugin in `vite.config` (no `svelte.config.js
+8     when:
+9       dep: {ecosystem: npm, name: '@sveltejs/kit', version: ">=3.0.0"}
+10 migrations:
+11   - name: sveltekit-2
+12     from: SvelteKit 1
+13     to: SvelteKit 2
+14     when:
+15       dep: {ecosystem: npm, name: '@sveltejs/kit', version: "<2.0.0"}
+16     guide: |
+17       Update to the latest 1.x first, then `npx sv migrate sveltekit-2` (Node 18.13, Svelte 4, Vite 5, TypeScript 5):
+18       - `error()` and `redirect()` are no longer thrown by you: call them.
+19       - `cookies.set()` and `cookies.delete()` need a `path`.
+20       - Top-level promises returned from `load` are no longer awaited: `await` them (with `Promise.all`).
+21       - `goto()` refuses external URLs; `resolvePath` is removed (`resolveRoute`).
+22     sources: ["https://svelte.dev/docs/kit/migrating-to-sveltekit-2"]
+23   - name: sveltekit-3
+24     from: SvelteKit 2
+25     to: SvelteKit 3
+26     when:
+27       dep: {ecosystem: npm, name: '@sveltejs/kit', version: ">=2.0.0 <3.0.0"}
+28     guide: |
+29       Update to the latest 2.x and fix its deprecation warnings, then `npx sv migrate sveltekit-3`. SvelteKit 3 needs
+30       Node 22.17, TypeScript 6, Svelte 5.57.1, Vite 8.0.12 and vite-plugin-svelte 7.
+31       - `svelte.config.js` is gone: its `kit` options are the `sveltekit()` Vite plugin's options in `vite.config`.
+32       - `$lib` is `#lib`, declared in package.json `imports` (`"#lib/*": "./src/lib/*"`).
+33       - `$app/environment` is `$app/env`; `$app/stores` is removed (`$app/state`); `$env/*` modules are deprecated fo
+34         `$app/env/private` and `$app/env/public`.
+35       - `csrf.checkOrigin` is replaced by `csrf.trustedOrigins`; `redirect()` to another origin needs `{ external: tr
+36       - `$app/paths` drops `base`, `assets` and `resolveRoute`; param matchers move to one `src/params.ts`.
+37     sources: ["https://svelte.dev/docs/kit/migrating-to-sveltekit-3"]
+#### packs/typescript/svelte/kit/rules/external-redirect.yaml
+1 description: "SvelteKit 3: redirect() to a literal http(s):// URL passes a third argument ({ external: true } or an al
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - has: {field: function, pattern: $F}
+9           - has:
+10               field: arguments
+11               all:
+12                 - has: {nthChild: 2, any: [kind: string, kind: template_string], regex: "^[\"'`]https?://"}
+13                 - not: {has: {nthChild: 3}}
+14       where:
+15         F: {declared: {package: "@sveltejs/kit", name: redirect}}
+16 when:
+17   dep: {ecosystem: npm, name: '@sveltejs/kit', version: '>=3.0.0'}
+27   deps: [{ecosystem: npm, name: "@sveltejs/kit", version: "3.1.0"}, {ecosystem: npm, name: svelte, version: 5.0.0}]
+#### packs/typescript/svelte/kit/rules/load-returns-serializable.yaml
+1 description: "A server load (+page.server.ts, +layout.server.ts) returns data devalue can serialize: no functions and 
+2 scope: {language: typescript, files: ["**/+page.server.ts", "**/+layout.server.ts", "**/+page.server.js", "**/+layout.
+3 enforce:
+4   - ast-grep:
+5       utils:
+6       # the object a load returns: `return {…}` in it, or an arrow body `=> ({…})`
+7         load-fn:
+8           any:
+9             - {kind: function_declaration, has: {field: name, regex: "^load$"}}
+10             - kind: variable_declarator
+11               has: {field: name, regex: "^load$"}
+12       rule:
+13         kind: pair
+14         all:
+15           - has:
+16               field: value
+17               any:
+18                 - {kind: arrow_function}
+19                 - {kind: function_expression}
+20                 - {kind: new_expression, not: {has: {field: constructor, regex: "^(Date|Map|Set|URL|URLSearchParams|R
+21           - inside:
+22               kind: object
+23               any:
+24                 - inside: {kind: return_statement, inside: {stopBy: end, matches: load-fn}}
+25                 - inside: {kind: parenthesized_expression, inside: {kind: arrow_function, inside: {matches: load-fn}}
+39   deps: [{ecosystem: npm, name: '@sveltejs/kit', version: 3.5.0}, {ecosystem: npm, name: svelte, version: 5.0.0}]
+#### packs/typescript/svelte/kit/rules/no-app-stores.yaml
+1 description: "No imports of $app/stores (deprecated since SvelteKit 2.12, removed in 3): use page, navigating and upda
+2 scope: {files: ["**/*.svelte", "**/*.ts", "**/*.js", "**/*.mts", "**/*.mjs"]}
+3 enforce:
+4   - grep:
+5       pattern: '(from|import)\s*\(?\s*["'']\$app/stores["'']'
+6 when:
+7   dep: {ecosystem: npm, name: '@sveltejs/kit', version: '>=2.12.0'}
+11   deps: [{ecosystem: npm, name: '@sveltejs/kit', version: 2.12.0}, {ecosystem: npm, name: svelte, version: 5.0.0}]
+#### packs/typescript/svelte/kit/rules/no-csrf-off.yaml
+1 description: "The SvelteKit config (svelte.config, or the sveltekit() Vite plugin options in vite.config from SvelteKi
+2 # SvelteKit 3 reads its options from the sveltekit() plugin in vite.config, not svelte.config
+3 # (svelte.dev/docs/kit/migrating-to-sveltekit-3); Vite itself has no csrf option
+4 scope: {language: typescript, files: ["svelte.config.*", "vite.config.*"]}
+5 enforce:
+6   - ast-grep:
+7       rule:
+8         kind: pair
+9         inside: {kind: pair, stopBy: end, has: {field: key, regex: "^[\"']?csrf[\"']?$"}}
+10         any:
+11           - all: [has: {field: key, regex: "^[\"']?checkOrigin[\"']?$"}, has: {field: value, kind: "false"}]
+12           - all: [has: {field: key, regex: "^[\"']?trustedOrigins[\"']?$"}, has: {field: value, kind: array, has: {ki
+16   deps: [{ecosystem: npm, name: '@sveltejs/kit', version: 3.5.0}, {ecosystem: npm, name: svelte, version: 5.0.0}]
+#### packs/typescript/svelte/kit/rules/no-env-modules.yaml
+1 description: "No imports of $env/static/private, $env/static/public, $env/dynamic/private or $env/dynamic/public on Sv
+2 scope: {files: ["**/*.svelte", "**/*.ts", "**/*.js", "**/*.mts", "**/*.mjs"]}
+3 enforce:
+4   - grep:
+5       pattern: '(from|import)\s*\(?\s*["'']\$env/(static|dynamic)/(private|public)["'']'
+6 when:
+7   dep: {ecosystem: npm, name: '@sveltejs/kit', version: '>=3.0.0'}
+11   deps: [{ecosystem: npm, name: '@sveltejs/kit', version: 3.0.0}, {ecosystem: npm, name: svelte, version: 5.0.0}]
+#### packs/typescript/svelte/kit/rules/no-module-state-from-request.yaml
+1 description: "Server code does not keep per-request data (cookies, locals, the user, the session) in a module-level va
+2 scope: {language: typescript, files: ["**/hooks.server.ts", "**/hooks.server.js", "**/+*.server.ts", "**/+*.server.js"
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: assignment_expression
+7         all:
+8           - has: {field: left, kind: identifier, pattern: $X}
+9           - has: {field: right, has: {stopBy: end, kind: member_expression, has: {field: property, regex: "^(cookies|l
+10           - inside: {stopBy: end, any: [kind: arrow_function, kind: function_declaration, kind: function_expression, 
+11           - inside:
+12               stopBy: end
+13               kind: program
+14               has:
+15                 kind: lexical_declaration
+16                 regex: "^let\\s"
+17                 has: {kind: variable_declarator, has: {field: name, pattern: $X}}
+27   deps: [{ecosystem: npm, name: '@sveltejs/kit', version: 3.5.0}, {ecosystem: npm, name: svelte, version: 5.0.0}]
+#### packs/typescript/svelte/kit/rules/no-shared-module-state.yaml
+1 description: "A shared module (src/lib) does not export mutable module-level state (export let, or a $state object) th
+2 scope: {language: typescript, files: ["src/lib/**", "!src/lib/server/**", "!@ts-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: export_statement
+8         inside: {kind: program}
+9         has:
+10           kind: lexical_declaration
+11           any:
+12             - regex: "^let\\s"
+13             - has: {kind: variable_declarator, has: {field: value, kind: call_expression, has: {field: function, rege
+25   deps: [{ecosystem: npm, name: '@sveltejs/kit', version: 3.5.0}, {ecosystem: npm, name: svelte, version: 5.0.0}]
+#### packs/typescript/svelte/pack.yaml
+1 description: Svelte components (runes where it is Svelte 5; Svelte 4 is pointed to 5).
+2 when:
+3   # any Svelte (SvelteKit under it included): runes are gated, {@html} and keyed each hold everywhere
+4   dep: {ecosystem: npm, name: svelte}
+5 norms:
+6   - text: |
+7       Svelte 5 components use runes: `$props()`, `$state()`, `$derived()`, `$effect()`, event attributes (`onclick`), 
+8     when:
+9       dep: {ecosystem: npm, name: svelte, version: ">=5.0.0"}
+10   - text: |
+11       Legacy syntax (`export let`, `$:`, `on:click`, `<slot>`, `$$props`, `createEventDispatcher`, `beforeUpdate` / `
+12     when:
+13       dep: {ecosystem: npm, name: svelte, version: ">=5.0.0"}
+14   - text: |
+15       `{@html}` renders unescaped HTML and is not used; render text, or sanitise in one component.
+16   - text: |
+17       `{#each}` blocks have a key (`{#each items as item (item.id)}`); no `{@debug}` tag is left in.
+18 migrations:
+19   - name: svelte-5
+20     from: Svelte 4
+21     to: Svelte 5
+22     when:
+23       dep: {ecosystem: npm, name: svelte, version: "<5.0.0"}
+24     guide: |
+25       `npx sv migrate svelte-5` bumps the dependencies and moves components to runes; review its diff. Legacy syntax
+26       still compiles and old and new components mix, so the rest can go component by component:
+27       - `export let` is `$props()`; `$:` is `$derived()` or `$effect()`; `on:click` is `onclick`.
+28       - `createEventDispatcher` is deprecated: callback props; slots are snippets rendered with `{@render}`.
+29       - Components are functions: `mount()` / `hydrate()`, not `new Component()`; `beforeUpdate` / `afterUpdate` are
+30         not allowed in runes mode.
+31     sources: ["https://svelte.dev/docs/svelte/v5-migration-guide"]
+#### packs/typescript/svelte/rules/biome.yaml
+1 description: "The Biome checks switched on in svelte code report as errors: fix what Biome says."
+2 scope: {"files": ["**/*.svelte"]}
+3 enforce:
+4   # An {#each} block has a key ({#each items as item (item.id)}), so Svelte can track each item instead of patching in
+5   - tool:
+6       tool: biome
+7       codes: [lint/nursery/useSvelteRequireEachKey, lint/nursery/noSvelteAtDebugTags]
+8       settings:
+9         html:
+10           experimentalFullSupportEnabled: true
+18   deps: [{ecosystem: npm, name: svelte, version: 5.0.0}, {ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}]
+#### packs/typescript/svelte/rules/no-at-html.yaml
+1 description: No {@html ...} in .svelte files; it renders unescaped HTML (XSS). Render the content as text, or sanitise
+2 scope: {files: ["**/*.svelte"]}
+3 enforce:
+4   - grep:
+5       pattern: "\\{@html\\s"
+9   deps: [{ecosystem: npm, name: svelte, version: 5.0.0}]
+#### packs/typescript/svelte/rules/runes-only.yaml
+1 description: "Svelte components use runes, not legacy syntax that silently switches the component to legacy mode: no e
+2 # Svelte 5's runes (the pack holds for any Svelte)
+3 when:
+4   dep: {ecosystem: npm, name: svelte, version: ">=5.0.0"}
+5 scope: {files: ["**/*.svelte"]}
+6 enforce:
+7   - grep:
+8       pattern: "^\\s*\\$:\\s|^\\s*export\\s+let\\s|\\son:[a-zA-Z]+[|=>\\s]|<slot([\\s/>]|$)|\\$\\$(slots|props|restPro
+12   deps: [{ecosystem: npm, name: svelte, version: 5.0.0}]
+#### packs/typescript/t3-env/pack.yaml
+1 description: Environment variables validated with t3-env (createEnv).
+2 when:
+3   dep: {ecosystem: npm, name: ['@t3-oss/env-core', '@t3-oss/env-nextjs', '@t3-oss/env-nuxt']}
+4 norms:
+5   - text: |
+6       Environment variables are read through the validated `env` object of the env module (`createEnv`), never `proces
+#### packs/typescript/t3-env/rules/biome.yaml
+1 description: "The Biome checks switched on in t3-env code report as errors: fix what Biome says."
+2 scope: {"language": "typescript"}
+3 # its settings are Biome 2's (`html`, `overrides[].includes`): a Biome 1 config refuses them (06.158; the move to
+4 # Biome 2 is typescript/biome's migration biome-2, 05.107)
+5 when:
+6   dep: {ecosystem: npm, name: "@biomejs/biome", version: ">=2.0.0"}
+7 enforce:
+8   # No process.env outside the env module (env.ts, env.mjs) and tool config files; import the validated env instead.
+9   - tool:
+10       tool: biome
+11       codes: [lint/style/noProcessEnv]
+12       settings:
+13         overrides:
+14           - includes:
+15               - '**/env.ts'
+16               - '**/env.mjs'
+17               - '**/env.js'
+18               - '**/*.config.*'
+19             linter:
+20               rules:
+21                 style:
+22                   noProcessEnv: off
+30   deps: [{ecosystem: npm, name: '@t3-oss/env-core', version: 0.13.11}, {ecosystem: npm, name: '@biomejs/biome', versi
+#### packs/typescript/t3-env/rules/oxlint.yaml
+1 description: "The oxlint checks switched on in t3-env code report as errors: fix what oxlint says."
+2 scope: {"language": "typescript"}
+3 enforce:
+4   # No process.env outside the env module (env.ts, env.mjs) and tool config files; import the validated env instead.
+5   - tool:
+6       tool: oxlint
+7       codes: [node(no-process-env)]
+8       settings:
+9         plugins:
+10           - typescript
+11           - unicorn
+12           - oxc
+13           - node
+14         overrides:
+16               - '**/env.ts'
+17               - '**/env.mjs'
+18               - '**/env.js'
+19               - '**/*.config.*'
+20             rules:
+21               node/no-process-env: off
+29   deps: [{ecosystem: npm, name: '@t3-oss/env-core', version: 0.13.11}, {ecosystem: npm, name: oxlint, version: 1.90.0
+#### packs/typescript/tailwind/pack.yaml
+1 description: Tailwind CSS utilities and configuration (Tailwind CSS 4's where it is 4; Tailwind 3 is pointed to 4).
+2 when:
+3   # any Tailwind: 4's items are gated, 3 gets the move
+4   dep: {ecosystem: npm, name: tailwindcss}
+5 norms:
+6   - text: |
+7       Tailwind CSS 4: configuration lives in CSS (`@import "tailwindcss"`, `@theme`); a `tailwind.config.*` is read on
+8     when:
+9       dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
+10   - text: |
+11       Utilities removed in v4 generate nothing and are not used: `bg-opacity-*` and the other `*-opacity-*` (use `bg-
+12     when:
+13       dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
+14   - text: |
+15       A `<style>` block in a `.vue`, `.svelte` or `.astro` file, or a CSS module, that uses `@apply` starts with `@re
+16     when:
+17       dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
+18 migrations:
+19   - name: tailwind-4
+20     from: Tailwind CSS 3
+21     to: Tailwind CSS 4
+22     when:
+23       dep: {ecosystem: npm, name: tailwindcss, version: "<4.0.0"}
+24     guide: |
+25       Tailwind CSS 4 targets Safari 16.4, Chrome 111 and Firefox 128: a project that supports older browsers stays on
+26       `npx @tailwindcss/upgrade` (Node 20) does most of the move on a clean branch; review its diff, then:
+27       - The build plugin is `@tailwindcss/postcss`, `@tailwindcss/vite` or `@tailwindcss/cli`; the CSS starts with
+28         `@import "tailwindcss"` (not the `@tailwind` directives).
+29       - A `tailwind.config.js` is read only when a CSS file loads it with `@config`.
+30       - Scales are renamed and still compile, so check the rendering: `shadow-sm` is `shadow-xs` and `shadow`
+31         `shadow-sm` (the same for `rounded`, `blur` and `drop-shadow`), `outline-none` is `outline-hidden`, `ring` is
+32         1px (`ring-3` for the old width); borders and rings default to `currentColor`.
+33       - `*-opacity-*` and `flex-shrink-*`/`flex-grow-*` are removed; the `!` important modifier goes at the end.
+34       - Sass, Less and Stylus are not supported alongside it.
+35     sources: ["https://tailwindcss.com/docs/upgrade-guide"]
+#### packs/typescript/tailwind/rules/apply-reference.yaml
+1 description: "A .vue, .svelte or .astro file, or a CSS module, that uses @apply also has @reference (or @import \"tail
+2 # Tailwind CSS 4's (the pack holds for any Tailwind)
+3 when:
+4   dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
+5 scope: {files: ["**/*.vue", "**/*.svelte", "**/*.astro", "**/*.module.css"]}
+6 enforce:
+7   - run:
+8       phase: lint
+9       whole:
+20   deps: [{ecosystem: npm, name: tailwindcss, version: 4.0.0}]
+#### packs/typescript/tailwind/rules/config-referenced.yaml
+1 description: "A tailwind.config.js, .ts, .mjs or .cjs at the root is loaded by a CSS file with @config: Tailwind 4 ign
+2 # Tailwind CSS 4's (the pack holds for any Tailwind)
+3 when:
+4   dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
+5 scope: {files: ["tailwind.config.*", "**/*.css"]}
+6 enforce:
+7   - run:
+8       phase: lint
+9       whole:
+11       when_changed: ["tailwind.config.*", "**/*.css"]
+20   deps: [{ecosystem: npm, name: tailwindcss, version: 4.0.0}]
+#### packs/typescript/tailwind/rules/no-double-wrapped-color.yaml
+1 description: "A CSS variable that already holds a full color (--primary: hsl(220 90% 56%) or oklch(...)) is used as va
+2 scope: {files: ["**/*.css", "**/*.pcss", "**/*.scss"]}
+3 enforce:
+4   - run:
+5       phase: lint
+6       whole:
+8       when_changed: ["**/*.css", "**/*.pcss", "**/*.scss"]
+14   deps: [{ecosystem: npm, name: tailwindcss, version: 4.0.0}]
+#### packs/typescript/tailwind/rules/no-removed-utilities.yaml
+1 description: "No Tailwind 3 utilities removed in v4, which generate nothing: *-opacity-N (bg-black/50), flex-shrink-* 
+2 # Tailwind CSS 4's (the pack holds for any Tailwind)
+3 when:
+4   dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
+5 scope: {files: ["**/*.tsx", "**/*.jsx", "**/*.vue", "**/*.svelte", "**/*.astro", "**/*.html", "**/*.css"]}
+6 enforce:
+7   - grep:
+8       pattern: "(^|[^a-zA-Z0-9-])((bg|text|border|divide|ring|placeholder)-opacity-[0-9]+|flex-(shrink|grow)(-[0-9]+)?
+12   deps: [{ecosystem: npm, name: tailwindcss, version: 4.0.0}]
+#### packs/typescript/tailwind/rules/no-tailwind-directives.yaml
+1 description: "Tailwind CSS 4 is loaded with @import \"tailwindcss\", not the v3 directives @tailwind base, @tailwind c
+2 # Tailwind CSS 4's (the pack holds for any Tailwind)
+3 when:
+4   dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
+5 scope: {files: ["**/*.css", "**/*.pcss", "**/*.scss", "**/*.vue", "**/*.svelte", "**/*.astro"]}
+6 enforce:
+7   - grep:
+8       pattern: "^\\s*@tailwind\\s+(base|components|utilities|variants|screens)"
+12   deps: [{ecosystem: npm, name: tailwindcss, version: 4.0.0}]
+#### packs/typescript/tailwind/rules/plugin-directive.yaml
+1 description: "A Tailwind CSS 4 plugin (@tailwindcss/typography, @tailwindcss/forms, daisyui, ...) is loaded in the CSS
+2 # Tailwind CSS 4's (the pack holds for any Tailwind)
+3 when:
+4   dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
+5 scope: {files: ["**/*.css", "**/*.pcss", "**/*.scss"]}
+6 enforce:
+7   - grep:
+8       pattern: "^\\s*@import\\s+(url\\()?['\"](@tailwindcss/(typography|forms|aspect-ratio|container-queries|line-clam
+12   deps: [{ecosystem: npm, name: tailwindcss, version: 4.0.0}]
+#### packs/typescript/tanstack-router/pack.yaml
+1 description: TanStack Router's generated route tree.
+2 when:
+3   dep: {ecosystem: npm, name: ['@tanstack/react-router', '@tanstack/solid-router']}
+4 norms:
+5   - text: |
+6       TanStack Router: `routeTree.gen.ts` is generated from the routes directory (by the bundler plugin or `tsr genera
+#### packs/typescript/tanstack-router/policies/no-generated-edits.yaml
+1 description: routeTree.gen.ts is generated from the route files and never edited by hand (TanStack Router's default ge
+2 permissions:
+3   - {decision: deny, rule: "Edit(**/routeTree.gen.ts)", via: hook}
+5   match: ["Edit(src/routeTree.gen.ts)", "Edit(apps/web/src/routeTree.gen.ts)"]
+6   no_match: ["Edit(src/routes/__root.tsx)", "Edit(src/routes/posts.$id.tsx)"]
+#### packs/typescript/temporal/pack.yaml
+1 description: Temporal TypeScript SDK workflows (deterministic sandbox).
+2 when:
+3   dep: {ecosystem: npm, name: '@temporalio/workflow'}
+4 norms:
+5   - text: |
+6       Temporal: workflow code runs in a deterministic sandbox. A file importing `@temporalio/workflow` imports no Node
+7   - text: |
+8       In workflows, `uuid4()` from `@temporalio/workflow` replaces `crypto.randomUUID()`.
+#### packs/typescript/temporal/rules/workflow-determinism.yaml
+1 description: "A workflow file (one with a value import of @temporalio/workflow) imports no Node built-in (fs, path, os
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any:
+7           - kind: import_statement
+8             all:
+9               - not: {regex: "^import\\s+type\\b"}
+10               - has: {field: source, regex: "^[\"'](node:[^\"']+|fs|fs/promises|path|os|crypto|http|https|net|tls|dns
+11           - kind: call_expression
+12             all:
+13               - has: {field: function, regex: "^require$"}
+14               - has: {field: arguments, has: {nthChild: 1, kind: string, regex: "^[\"'](node:[^\"']+|fs|fs/promises|p
+15           - kind: call_expression
+16             has: {field: function, regex: "^(globalThis\\.)?crypto\\.(randomUUID|getRandomValues)$"}
+17         inside:
+18           kind: program
+19           stopBy: end
+20           has:
+21             kind: import_statement
+22             all:
+23               - not: {regex: "^import\\s+type\\b"}
+24               - has: {field: source, regex: "^[\"']@temporalio/workflow[\"']$"}
+42   deps: [{ecosystem: npm, name: '@temporalio/workflow', version: 1.27.0}]
+#### packs/typescript/testing-library/pack.yaml
+1 description: React Testing Library.
+2 when:
+3   dep: {ecosystem: npm, name: '@testing-library/react'}
+4 norms:
+5   - text: |
+6       Hooks are tested with `renderHook` from `@testing-library/react` (`@testing-library/react-hooks` is for React 16
+7   - text: |
+8       Async queries are awaited, `findBy*` replaces `waitFor` + `getBy*`, queries go through `screen`, `waitFor` callb
+#### packs/typescript/testing-library/rules/eslint.yaml
+1 description: "The ESLint checks switched on in testing-library code report as errors: fix what ESLint says."
+2 scope: {"files": ["@ts-tests"], "language": "typescript"}
+3 enforce:
+4   # In ESLint projects, eslint-plugin-testing-library's rules are errors: async queries are awaited, waitFor callbacks
+5   - tool: {tool: eslint, codes: [testing-library/await-async-queries, testing-library/no-wait-for-side-effects, testin

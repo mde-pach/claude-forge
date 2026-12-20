@@ -1,0 +1,47 @@
+SINGLE+DUP Testcontainers module of an image [('crates/forge-extensions/src/docker/compose/setup.rs:57', 'defect')]
+SINGLE+DUP apply's tour [('crates/forge-cli/src/tour.rs:110', 'smell')]
+SINGLE+DUP choices of a tour step [('crates/forge-cli/src/tour.rs:300', 'smell')]
+DIFF-NOANS command class as the launcher sees it {'input': "a clap subcommand renamed (e.g. download-forge) leaves BACKGROUND_DOWNLOAD and classify's literals silently wrong: the detached download then fails with a usage error", 'answers': []}
+SINGLE+DUP condor finding [('crates/forge-extensions/src/python/condor.rs:278', 'defect')]
+MD-NODIFF dependencies directory of a language
+DIFF-NOANS dependency a manifest declares {'input': "a manager added to the packs (pdm's tool.pdm.dev-dependencies): read by the engine, not by new-deps", 'answers': []}
+DIFF-NOANS dependency a manifest declares {'input': 'same lookup today (with the scope wildcard of is_testcontainers)', 'answers': []}
+SINGLE+DUP docker socket of this machine [('crates/forge-ecosystems/src/docker/socket.rs:44', 'defect')]
+SINGLE+DUP exit of a use case [('crates/forge-cli/src/main.rs:178', 'smell')]
+DIFF-NOANS file of a dotted Python module {'input': 'reach checks the filesystem (is_dir/is_file); extensions match the listing', 'answers': []}
+SINGLE+DUP forge types request [('crates/forge-services/src/types/client.rs:240', 'smell')]
+SINGLE+DUP helm check [('crates/forge-extensions/src/kubernetes/helm/lint.rs:79', '')]
+SEV helm check DUP '' crates/forge-extensions/src/kubernetes/helm/lint.rs:79
+DUPNOOTHERS helm check crates/forge-extensions/src/kubernetes/helm/lint.rs:79 DUP drift (M53 file-system-safe name): crates/forge-extensions/src/kubernetes/helm/lint.rs:79 `chart
+DIFF-NOANS identifier at an offset {'input': "extensions' is_word admits `$` for Python text too", 'answers': []}
+SINGLE+DUP launcher decision [('crates/forge-launcher/src/lib.rs:72', 'drift')]
+DIFF-NOANS lock files of a package manager {'input': 'both say uv.lock for uv today; a pack changing one (e.g. adding pylock.toml) leaves lock-sync and lock readers disagreeing', 'answers': []}
+DIFF-NOANS lock files of a package manager {'input': 'both say uv.lock today; a lock renamed in one file is read by lock-sync/lock-updated or by the lock readers, not both', 'answers': []}
+DIFF-NOANS lock files of a package manager {'input': 'npm-shrinkwrap.json is a lock in npm/setups/environment but not in data locks.npm files nor lockfile-lint read.names', 'answers': []}
+DIFF-NOANS lock files of a package manager {'input': 'a rule using @lockfiles treats Pipfile.lock or pdm.lock as source (role has 6 names, hand-edit policy 19)', 'answers': []}
+SEV lock files of a package manager DOC '' packs/python/uv/data/locks.yaml:1
+SINGLE+DUP lookup of a dependency on its registry [('crates/forge-extensions/src/supply_chain/new_deps/npm.rs:144', 'defect')]
+SINGLE+DUP npm registries [('crates/forge-extensions/src/supply_chain/new_deps/npm.rs:93', 'drift')]
+SINGLE+DUP package added as a test dependency [('crates/forge-ecosystems/src/typescript/mod.rs:202', 'drift')]
+DIFF-NOANS program name {'input': "the same command is named `claude-forge apply` in some texts and `forge apply` in others (capabilities' OffReason/KeyRefused, ask.rs 'forge check --all', apply/mod.rs 'forge status'); with only the claude-forge binary on PATH (cargo install) the `forge …` advice names no command", 'answers': []}
+DIFF-NOANS program name {'input': 'user agent and PROGRAM/FORGE_VERSION agree today; a rename of PROGRAM leaves 17 literals behind', 'answers': []}
+SINGLE+DUP pseudo-terminal size [('crates/forge-tests/src/terminal.rs:49', 'drift')]
+DIFF-NOANS role id an extension reads {'input': 'same names today; a role renamed in pack data breaks each check separately (Call::role errors)', 'answers': []}
+SINGLE+DUP settings modules Django runs with [('crates/forge-extensions/src/python/drf_permissions.rs:159', 'defect')]
+SINGLE+DUP sources a snapshot test imports [('crates/forge-extensions/src/typescript/snapshot_stale.rs:79', 'smell')]
+SINGLE+DUP testcontainers-advice check [('crates/forge-extensions/src/docker/compose/advice.rs:29', 'defect')]
+SINGLE+DUP tflint check [('crates/forge-extensions/src/terraform/tflint.rs:104', 'defect')]
+DIFF-NOANS top-level modules of installed distributions {'input': 'reach reads with std::fs, modules with FileView', 'answers': []}
+CODE unresolved imports of declared dependencies  crates/forge-check/src/exec/action/tool.rs:125
+SEV unresolved imports of declared dependencies  '' crates/forge-check/src/exec/action/tool.rs:125
+DIFF-NOANS version of a dependency {'input': "an unreadable version is shown 'unknown' to pack code and 'an unreadable version' in reasons", 'answers': []}
+DIFF-NOANS version of a dependency {'input': 'satisfies bodies identical today; nothing ties them', 'answers': []}
+CODE version of a dependency  crates/forge-sdk/src/version.rs:23
+SEV version of a dependency  '' crates/forge-sdk/src/version.rs:23
+SINGLE+DUP version of a package the project runs [('crates/forge-extensions/src/typescript/test_runners/mod.rs:205', 'defect')]
+DIFF-NOANS whether a Python name is private {'input': "`__version__` in a deleted module's base __all__: public-api-py drops it as private (no finding); condor counts it public", 'answers': []}
+SINGLE+DUP whether a venv imports project code from the working tree [('crates/forge-ecosystems/src/python/environment.rs:118', 'defect')]
+DIFF-NOANS whole-project Python checks support {'input': 'openapi-base is not cleared before writing; the engine removes dest first', 'answers': []}
+DIFF-NOANS whole-project Python checks support {'input': 'files written with std::fs, not forge_core::fs atomic writes', 'answers': []}
+DIFF-NOANS whole-project Python checks support {'input': "condor and import-linter re-decide which findings the change introduced by running the base themselves and comparing keys/counts, beside the engine's keyed attribution (reader notes; not re-derived input by input here)", 'answers': []}
+Counter({'single+DUP': 19, 'md-nodiff': 1})

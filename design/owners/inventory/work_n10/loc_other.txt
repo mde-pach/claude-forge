@@ -1,0 +1,3176 @@
+--version names the program as invoked
+    ft/tests/forge/main.rs:23 test smoke_version
+    ft/tests/forge/s11_outputs_cli.rs:271 test s11_15
+    ft/tests/forge/s11_outputs_cli.rs:630 test s11_34
+03 environment: a global python the project is installed in is no environment
+    ft/tests/forge/s06_tools/resolution.rs:463 s06_151_d_a_global_python_the_project_is_installed_in_is_no_environ
+03 environment: a python on PATH without the project is no environment
+    ft/tests/forge/s06_tools/resolution.rs:484 s06_151_e_a_python_on_path_the_project_is_not_installed_in_is_no_en
+12 "Releases and platforms" and "`install.sh`"
+    ft/tests/forge/s12_distribution/install.rs:1 
+12 "The version launcher" and "Downloading Forge releases"
+    ft/tests/forge/s12_distribution/launcher.rs:1 
+`cargo t [nextest args…]`: the one way to run Forge's tests
+    ft/src/bin/forge-t.rs:1 
+`claude-forge use <args>` from a directory as the agent runs it
+    ft/tests/forge/s05_norms_capabilities_setups/catalogues.rs:46 use_from
+`claude-forge use <name>` as the agent runs it
+    ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:38 
+    ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:38 use_cap
+    ft/tests/forge/s05_norms_capabilities_setups/migrations.rs:9 use_guide
+`claude-forge use` as the agent runs it
+    ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:38 copy use_cap
+    ft/tests/forge/s05_norms_capabilities_setups/catalogues.rs:46 copy use_from
+    ft/tests/forge/s05_norms_capabilities_setups/migrations.rs:9 copy use_guide
+`forge.yaml`, pack selection and the decisions on items
+    ft/tests/forge/s07_decisions/file_and_decisions.rs:1 
+`Forge`: one command in a project's sandbox (the binary under test, git, a shell, any program); `Run`: what it did, with
+    ft/src/run.rs:1 
+`gg`, the test tool, and the rules that call it
+    ft/src/gg.rs:1 
+`Pack`: a pack tree in the v2 layout, written into a project's `.forge/packs/` or any packs directory
+    ft/src/pack.rs:1 
+`Project`: one test's repository and its sandbox (HOME, state root, temp dir), and everything a test does to it
+    ft/src/project.rs:1 
+`Running`: a command started in the background, its output captured as it comes
+    ft/src/process.rs:1 
+`Selector`: a loopback capability selector for one test
+    ft/src/selector.rs:1 
+`Served`: `claude-forge serve <…>` running in the background for one test (06 "Servers"), and talking to its socket
+    ft/src/serve.rs:1 
+`Session`: drives `claude-forge hook <event>` as Claude Code does: one process per call, the event's JSON on stdin, the
+    ft/src/session.rs:1 
+`Terminal`: the binary under test run under a pseudo-terminal, so that it sees a terminal on stdin, stdout and stderr an
+    ft/src/terminal.rs:1 
+a change to forge.lock is refused as internal
+    ft/tests/forge/s09_session/entries.rs:243 test s09_13
+    ft/tests/forge/s09_session/entries.rs:246 
+    ft/tests/forge/s09_session/pre_tool.rs:49 test s09_42
+a code switched off by config is an unsatisfied audit
+    ft/tests/forge/s06_tools/audit.rs:161 test s06_113
+    ft/tests/forge/s06_tools/audit.rs:88 test s06_108
+a command line in the agent's shell
+    ft/tests/forge/s06_tools/provisioning.rs:472 
+a command line run in the agent's shell
+    ft/tests/forge/s09_session/start.rs:211 
+a committed parent/child pack project, undecided
+    ft/tests/forge/s10_apply/tour.rs:18 tree
+    ft/tests/forge/s10_apply/tour.rs:18 tree (test)
+a committed project holding one pack, not applied
+    ft/tests/forge/s10_apply/entries.rs:18 project_with
+    ft/tests/forge/s12_distribution/roots.rs:26 
+a committed project holding the TODO pack
+    ft/tests/forge/s12_distribution/roots.rs:26 project
+a committed Python project
+    ft/tests/forge/s10_apply/tools.rs:11 
+a committed Python project with or without a pyproject
+    ft/tests/forge/s10_apply/tools.rs:11 python
+a condition is judged per unit
+    ft/tests/forge/s02_packs/activation.rs:68 test s02_9
+    ft/tests/forge/s03_conditions/conditions.rs:42 test s03_3
+a forge command with variables set and removed
+    ft/tests/forge/s12_distribution/roots.rs:11 
+a fresh project with the bundled packs off
+    ft/tests/forge/s10_apply/apply.rs:277 undecided
+    ft/tests/forge/s10_apply/apply.rs:277 undecided (test)
+a local release served over loopback
+    ft/tests/forge/s12_distribution/install.rs:38 
+    ft/tests/forge/s12_distribution/install.rs:38 release
+    ft/tests/forge/s12_distribution/launcher.rs:74 release_server
+a loopback selector holding the bread statement
+    ft/tests/forge/s09_session/triggers.rs:12 bread_selector
+    ft/tests/forge/s09_session/triggers.rs:12 bread_selector (test)
+a machine fact is computed at run time
+    ft/tests/forge/s03_conditions/conditions.rs:140 test s03_10
+    ft/tests/forge/s03_conditions/facts.rs:147 test s03_32
+a minimal Python project
+    ft/tests/forge/s09_session/entries.rs:116 
+a pack whose n rules each run a missing tool
+    ft/tests/forge/s09_session/start.rs:165 
+    ft/tests/forge/s09_session/start.rs:165 unchecked
+a parent/child pack project
+    ft/tests/forge/s10_apply/tour.rs:18 
+a path a glob matches
+    ft/src/fixtures.rs:97 filled (local)
+a pinned project whose cached release is gone, with a release server
+    ft/tests/forge/s12_distribution/launcher.rs:81 
+a pinned tool's launcher dir on the session PATH
+    ft/tests/forge/s06_tools/provisioning.rs:359 test s06_101_a
+    ft/tests/forge/s09_session/start.rs:64 test s09_26
+a project applied with acme decided, then a rule added
+    ft/tests/forge/s10_apply/apply.rs:299 with_a_new_rule
+    ft/tests/forge/s10_apply/apply.rs:299 with_a_new_rule (test)
+a project of n files in realistic proportions
+    ft/tests/forge/s09_session/post_tool.rs:387 sized_project
+    ft/tests/forge/s09_session/post_tool.rs:387 sized_project (test)
+a project with a pre-commit config applied with --pre-commit
+    ft/tests/forge/s10_apply/apply.rs:108 
+a pytest project with one test
+    ft/tests/forge/s09_session/pre_tool.rs:148 pytest_project
+a Python app whose dependencies are not installed
+    ft/tests/forge/s09_session/start.rs:189 python_app
+a release 9.9.9 whose binary is a script
+    ft/tests/forge/s12_distribution/update.rs:25 release_999
+a reviewer's allow reason
+    ft/tests/forge/s09_session/review.rs:9 
+    ft/tests/forge/s09_session/review.rs:9  (test)
+a reviewer's answer as a json block
+    ft/tests/forge/s09_session/support.rs:83 answer
+    ft/tests/forge/s09_session/support.rs:83 answer (test)
+a selector value at or above the default threshold
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:40 
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:40  (test)
+a served release and its install dir
+    ft/tests/forge/s12_distribution/install.rs:33 
+    ft/tests/forge/s12_distribution/install.rs:33  (test)
+a test added
+    ft/tests/forge/s09_session/pre_tool.rs:162 
+    ft/tests/forge/s09_session/pre_tool.rs:162  (test)
+a test per spec behaviour
+    ft/tests/forge/s06_tools.rs:8 
+a venv with the project installed editable
+    ft/tests/forge/s09_session/start.rs:200 install_in_venv
+a wrapper script run under a shell with no claude-forge
+    ft/tests/forge/s10_apply/entries.rs:261 run_without_forge
+a write carried through pre/post/batch
+    ft/tests/forge/s09_session/post_tool.rs:170 
+absolute path of a program from the machine's PATH
+    ft/tests/forge/s10_apply/entries.rs:292 which
+absolute path of a project path
+    ft/src/session.rs:162 Session::abs
+    ft/src/session.rs:162 Session::abs (local)
+acme pack with a norm and the TODO rule
+    ft/tests/forge/s10_apply.rs:24 normed
+acme pack with a norm and the todo rule
+    ft/tests/forge/s10_apply.rs:24 normed (local)
+acme pack with TODO, NOTE, skip rules and shipit policy
+    ft/tests/forge/s11_outputs_cli.rs:58 pack
+acme pack with todo, note, skip rules and shipit policy
+    ft/tests/forge/s11_outputs_cli.rs:58 pack (local)
+acmeeco project whose gg comes from its environment
+    ft/tests/forge/s03_conditions/environments.rs:18 acme
+    ft/tests/forge/s03_conditions/environments.rs:18 acme (local)
+actionlint rule over workflows
+    ft/tests/forge/s06_tools/support.rs:54 actionlint_rule
+    ft/tests/forge/s06_tools/support.rs:54 actionlint_rule (local)
+added context of a dispatched PostToolUse
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:78 post
+added context of a write cycle
+    ft/src/session.rs:437 owner contexts
+    ft/tests/forge/s05_norms_capabilities_setups/norms.rs:36 
+    ft/tests/forge/s05_norms_capabilities_setups/norms.rs:36 copy contexts
+added context of a write's PostToolUse and PostToolBatch
+    ft/tests/forge/s05_norms_capabilities_setups/norms.rs:36 contexts
+additionalcontext of a response
+    ft/src/session.rs:531 HookResponse::context (test)
+advice gg out setup in advice tests
+    ft/tests/forge/s08_runs/change.rs:201 test s08_6_g
+    ft/tests/forge/s08_runs/change.rs:225 test s08_6_i
+    ft/tests/forge/s08_runs/steps.rs:20 test s08_20
+advice note rule fixture
+    ft/src/fixtures.rs:263  (test)
+advice-only gg out project
+    ft/tests/forge/s08_runs/change.rs:201 copy
+    ft/tests/forge/s08_runs/change.rs:203 
+    ft/tests/forge/s08_runs/change.rs:225 copy
+age after which old pack test results go
+    ft/src/pack_test.rs:36 
+    ft/src/pack_test.rs:36  (test)
+age after which test projects go
+    ft/src/paths.rs:172 
+    ft/src/paths.rs:172  (test)
+agent texts of a check run
+    ft/tests/forge/s04_rules/rules/tool_keys.rs:264 copy inline
+    ft/tests/forge/s11_outputs_cli.rs:66 
+    ft/tests/forge/s11_outputs_cli.rs:66 copy finding_texts
+an absent pin installed when downloads are allowed
+    ft/tests/forge/s06_tools/provisioning.rs:77 test s06_85
+    ft/tests/forge/s06_tools/resolution.rs:186 test s06_24_a
+an audit listed per tool enforcement
+    ft/tests/forge/s06_tools/audit.rs:113 test s06_111_a
+    ft/tests/forge/s06_tools/audit.rs:45 test s06_104
+an empty repository holds no files atom
+    crates/forge-model/tests/conditions.rs:119 an_empty_repository_holds_no_files_atom
+    crates/forge-model/tests/conditions.rs:119 an_empty_repository_holds_no_files_atom (test)
+an empty virtual environment
+    ft/tests/forge/s09_session/start.rs:206 make_venv
+an existing test changed
+    ft/tests/forge/s09_session/pre_tool.rs:161 
+    ft/tests/forge/s09_session/pre_tool.rs:161  (test)
+an install of the binary under test with its marker
+    ft/tests/forge/s12_distribution/update.rs:12 installed
+    ft/tests/forge/s12_distribution/update.rs:12 installed (test)
+an install script run with sh in the sandbox
+    ft/tests/forge/s12_distribution/install.rs:27 install
+    ft/tests/forge/s12_distribution/install.rs:27 install (test)
+An LSP client of a Forge command (`forge serve lsp <language>`): framed requests and notifications on its stdin, answers
+    ft/src/lsp.rs:1 
+an unattended permission request gets a verdict
+    ft/tests/forge/s09_session/entries.rs:250 test s09_14
+    ft/tests/forge/s09_session/review.rs:100 test s09_86
+    ft/tests/forge/s09_session/state.rs:12 test s09_100
+an unattended session with a running review
+    ft/tests/forge/s09_session/support.rs:105 running_review
+    ft/tests/forge/s09_session/support.rs:105 running_review (test)
+an unreachable selector leaves the prompt hook silent
+    ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:275 test s05_46
+    ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:367 test s05_61
+an unreachable selector leaves the prompt hook without opinion
+    ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:284 
+any program command of the project
+    ft/src/project.rs:420 Project::program
+    ft/src/project.rs:420 Project::program (delegate)
+applied project consenting to a recording loopback selector
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:87 recorded
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:87 recorded (delegate)
+applied project consenting to an unreachable selector with a key
+    ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:81 unreachable_selector
+applied project pinning a forge version with its launcher stub
+    ft/tests/forge/s12_distribution.rs:31 pinned
+    ft/tests/forge/s12_distribution.rs:31 pinned (local)
+applied python project linting with ruff via its server
+    ft/tests/forge/s06_tools/servers.rs:389 ruff_project
+    ft/tests/forge/s06_tools/servers.rs:389 ruff_project (local)
+applied session-ready project with the shared catalogue
+    ft/tests/forge/s05_norms_capabilities_setups/catalogues.rs:185 session_billing
+apply --user consenting to the selector
+    ft/src/project.rs:433 owner apply_user
+    ft/src/selector.rs:194 owner consent
+    ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:55 
+apply --user with consent and key options
+    ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:55 apply_user
+apply with variables set and removed
+    ft/tests/forge/s12_distribution/roots.rs:11 apply_with
+array at a key of a JSON value
+    ft/src/run.rs:414 array_at
+array at a key of a json value
+    ft/src/run.rs:414 array_at (test)
+ask-on-ephemeral-exec pack
+    crates/forge-guard/tests/guard.rs:188 ephemeral
+    crates/forge-guard/tests/guard.rs:188 ephemeral (local)
+assertion a deny
+    ft/src/session.rs:584 HookResponse::denies (delegate)
+assertion a file contains a text
+    ft/src/project.rs:298 Project::assert_file_has
+    ft/src/project.rs:298 Project::assert_file_has (test)
+assertion a file equals a text
+    ft/src/project.rs:314 Project::assert_file_eq
+    ft/src/project.rs:314 Project::assert_file_eq (test)
+assertion a file exists
+    ft/src/project.rs:322 Project::assert_exists
+    ft/src/project.rs:322 Project::assert_exists (test)
+assertion a file is absent
+    ft/src/project.rs:329 Project::assert_absent
+    ft/src/project.rs:329 Project::assert_absent (test)
+assertion a file lacks a text
+    ft/src/project.rs:306 Project::assert_file_lacks
+    ft/src/project.rs:306 Project::assert_file_lacks (test)
+assertion a finding of a rule
+    ft/src/run.rs:326 Run::has_finding (test)
+assertion a finding of a rule at a path
+    ft/src/run.rs:335 Run::has_finding_at (test)
+assertion a hook has no opinion
+    ft/src/session.rs:563 HookResponse::no_opinion (test)
+assertion a message for the person
+    ft/src/session.rs:651 HookResponse::has_message (test)
+assertion a note starts with a prefix
+    ft/src/report.rs:29 assert_note_starts
+    ft/src/report.rs:29 assert_note_starts (delegate)
+assertion a rule did not run
+    ft/src/run.rs:371 Run::not_ran (test)
+assertion a rule ran
+    ft/src/run.rs:362 Run::ran (test)
+assertion a section contains a text
+    ft/src/report.rs:50 section_has
+assertion a section lacks a text
+    ft/src/report.rs:57 section_lacks
+    ft/src/report.rs:57 section_lacks (test)
+assertion a stop block
+    ft/src/session.rs:635 HookResponse::blocks (delegate)
+assertion a subagent block
+    ft/src/session.rs:641 HookResponse::blocks_subagent (test)
+assertion added context contains a text
+    ft/src/session.rs:616 HookResponse::has_context (test)
+assertion an allow
+    ft/src/session.rs:596 HookResponse::allows (test)
+assertion an ask
+    ft/src/session.rs:590 HookResponse::asks (delegate)
+assertion context lacks a text
+    ft/src/session.rs:626 HookResponse::context_lacks (test)
+assertion every pack test case of an item passed
+    ft/src/run.rs:400 Run::assert_cases_pass
+    ft/src/run.rs:400 Run::assert_cases_pass (test)
+assertion every stderr line has the forge: prefix
+    ft/src/run.rs:281 Run::stderr_lines_prefixed (test)
+assertion exit 0
+    ft/src/run.rs:212 Run::success
+assertion neither deny nor ask
+    ft/src/session.rs:606 HookResponse::not_refused (test)
+assertion no finding of a rule
+    ft/src/run.rs:344 Run::no_finding (test)
+assertion of a load issue
+    ft/src/state.rs:119 owner Project::load_errors
+    ft/src/state.rs:127 dead Project::assert_refused
+    ft/src/state.rs:140 owner assert_refused_at
+assertion of a load issue at a file and JSON pointer
+    crates/forge-cli/tests/refusals.rs:107 
+    crates/forge-cli/tests/refusals.rs:107 Load::assert_refused_at
+assertion of a load issue in a file saying a message
+    crates/forge-cli/tests/refusals.rs:94 
+    crates/forge-cli/tests/refusals.rs:94 Load::assert_refused
+assertion of a load issue whose message contains a text
+    crates/forge-cli/tests/refusals.rs:121 
+    crates/forge-cli/tests/refusals.rs:121 Load::assert_refused_saying
+assertion of a permission decision
+    ft/src/session.rs:571 HookResponse::permission_is (local)
+assertion of a Stop block
+    ft/src/session.rs:635 
+assertion of the exit code
+    ft/src/run.rs:218 Run::exit
+    ft/src/run.rs:218 Run::exit (test)
+assertion one note about a rule
+    ft/src/report.rs:21 assert_one_note
+    ft/src/report.rs:21 assert_one_note (test)
+assertion stderr contains a text
+    ft/src/run.rs:245 Run::stderr_has
+    ft/src/run.rs:245 Run::stderr_has (test)
+assertion stderr is empty
+    ft/src/run.rs:272 Run::stderr_empty
+    ft/src/run.rs:272 Run::stderr_empty (test)
+assertion stderr lacks a text
+    ft/src/run.rs:254 Run::stderr_lacks
+    ft/src/run.rs:254 Run::stderr_lacks (test)
+assertion stdout contains a text
+    ft/src/run.rs:227 Run::stdout_has
+    ft/src/run.rs:227 Run::stdout_has (test)
+assertion stdout is empty
+    ft/src/run.rs:263 Run::stdout_empty
+    ft/src/run.rs:263 Run::stdout_empty (test)
+assertion stdout lacks a text
+    ft/src/run.rs:236 Run::stdout_lacks
+    ft/src/run.rs:236 Run::stdout_lacks (test)
+assertion that a line has no opinion
+    crates/forge-guard/tests/guard.rs:210 passes
+    crates/forge-guard/tests/guard.rs:210 passes (local)
+assertion that a line is denied, with its reason
+    crates/forge-guard/tests/guard.rs:206 denies
+    crates/forge-guard/tests/guard.rs:206 denies (local)
+assertion that the packs load
+    crates/forge-cli/tests/refusals.rs:86 Load::assert_loads
+assertion the hook exited 0
+    ft/src/session.rs:669 HookResponse::exit0 (local)
+assertions accepting any reason
+    ft/tests/forge/s09_session/review.rs:171 
+asset key of this machine in a tool pin
+    crates/forge-core/src/platform.rs:75 owner os_name/arch_name
+    crates/forge-tools/src/provision.rs:45 owner platform_keys
+    ft/src/npm.rs:29 copy asset_key
+ast-grep print rule of a test
+    ft/tests/forge/s04_rules/rules/patterns.rs:9 print_rule
+ast-grep print rule with extra entry fields
+    crates/forge-cli/tests/refusals.rs:985 
+    crates/forge-cli/tests/refusals.rs:985 print_rule
+audit entry of a rule has status and why
+    ft/tests/forge/s06_tools/audit.rs:31 eval_audit_is
+background action's process id
+    ft/tests/forge/s08_runs/steps.rs:527 copy (panics)
+    ft/tests/forge/s08_runs/steps.rs:572 copy (unwrap_or_default)
+    ft/tests/forge/s08_runs/steps.rs:594 copy (unwrap_or_default)
+background pack test run started
+    ft/src/pack_test.rs:77 start
+    ft/src/pack_test.rs:77 start (test)
+background process started with captured output
+    ft/src/process.rs:125 Running::start
+    ft/src/process.rs:125 Running::start (test)
+bare waits beside the harness's named waits
+    ft/tests/forge/s08_runs/steps.rs:545 
+bash tool call
+    ft/src/session.rs:143 Session::bash (delegate)
+behaviour policy item of a test
+    ft/tests/forge/s04_rules/policies.rs:44 
+    ft/tests/forge/s04_rules/policies.rs:44 behaviour_policy
+behaviour suite harness and test binaries
+    ft/Cargo.toml:None  (manifest)
+behaviour tested through the binary
+    crates/forge-cli/tests/refusals.rs:1 
+binary under test (panicking)
+    ft/src/paths.rs:84 require_forge_bin
+    ft/src/paths.rs:84 require_forge_bin (delegate)
+binary under test or why it cannot run
+    ft/src/paths.rs:70 forge_bin
+booleans and null for meaning in builders
+    ft/tests/forge/s08_runs/steps.rs:190 
+booleans for meaning in the harness
+    ft/src/session.rs:30 
+bounded wait for a condition
+    ft/src/files.rs:94 delegate wait_until
+    ft/src/process.rs:174 delegate Running::wait_for
+    ft/src/process.rs:63 
+bounded wait for a condition in seconds
+    ft/src/files.rs:94 wait_until
+branch created and switched to
+    ft/src/project.rs:376 Project::branch
+    ft/src/project.rs:376 Project::branch (test)
+branches no caller takes
+    ft/tests/forge/s06_tools/audit.rs:17 
+bread capability text
+    ft/tests/forge/s09_session/triggers.rs:9 
+buffer a reader thread fills
+    ft/src/process.rs:78 
+    ft/src/process.rs:78  (test)
+bundled command models
+    crates/forge-guard/tests/guard.rs:149 
+    crates/forge-guard/tests/guard.rs:149 bundled_commands
+    crates/forge-guard/tests/guard.rs:149 copy bundled_commands (parse_strict + serde)
+bundled command models read from the repository
+    crates/forge-guard/tests/guard.rs:167 
+bundled command models, once
+    crates/forge-guard/tests/guard.rs:607 
+    crates/forge-guard/tests/guard.rs:607  (delegate)
+bundled command models, read once
+    crates/forge-guard/tests/guard.rs:606 bundled_models
+bundled packs active in a text project
+    ft/src/fixtures.rs:196 owner bundled_off
+    ft/tests/forge/s07_decisions/personal_accept_settings.rs:136 copy hard-coded list
+    ft/tests/forge/s07_decisions/personal_accept_settings.rs:138 
+bundled packs as pack dump shows them
+    ft/src/fixtures.rs:177 bundled_packs (test)
+bundled tool without its bundled-only sections
+    ft/tests/forge/s06_tools/support.rs:28 bundled_without_provision
+bundled-only sections of a tool file
+    ft/tests/forge/s06_tools/support.rs:28 
+bytes of a key
+    ft/src/terminal.rs:243 Key::bytes
+    ft/src/terminal.rs:243 Key::bytes (local)
+bytes of a repository file in memory
+    crates/forge-model/tests/conditions.rs:60 Files::read
+    crates/forge-model/tests/conditions.rs:60 Files::read (test)
+capability items of the tests
+    ft/src/fixtures.rs:102 owner capability
+    ft/src/fixtures.rs:309 copy const
+    ft/tests/forge/s07_decisions/file_and_decisions.rs:370 copy inline
+capability log text
+    ft/src/state.rs:60 Project::capability_log (test)
+capability-log decisions of one session
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:58 decided
+cargo profile of the binary under test
+    ft/src/bin/forge-t.rs:22 copy literal forge-test
+    ft/src/bin/forge-t.rs:42 
+    ft/src/paths.rs:59 
+case letters of a behaviour
+    ft/tests/forge/s06_tools/invocation.rs:110 
+catalogue item of shared.py functions with a reach
+    ft/tests/forge/s05_norms_capabilities_setups/catalogues.rs:15 shared
+    ft/tests/forge/s05_norms_capabilities_setups/catalogues.rs:15 shared (local)
+Chapter 06's own setup (actionlint, ruff), and the harness modules its tests use (`forge_tests::{fixtures, gg, report, f
+    ft/tests/forge/s06_tools/support.rs:1 
+Chapter 09's own setup: the texts the spec fixes for the session, its test packs and the review steps; with the harness
+    ft/tests/forge/s09_session/support.rs:1 
+chapter 10 behaviours without a test of their own
+    ft/tests/forge/s10_apply.rs:6 
+check outside git does not run
+    ft/tests/forge/s08_runs/change.rs:53 test s08_3_a
+    ft/tests/forge/s08_runs/steps.rs:791 test s08_62 not_run case
+checks of a real Claude Code session's transcript
+    tests/e2e-cc/analyze.py: 
+child pack added
+    ft/src/pack.rs:124 Pack::child (test)
+child rule id of the decisions pack
+    ft/tests/forge/s07_decisions.rs:28 
+    ft/tests/forge/s07_decisions.rs:28  (local)
+claimed-untested spec items
+    ft/tests/forge/s05_norms_capabilities_setups/setups.rs:9 
+    ft/tests/forge/s06_tools.rs:22 
+    ft/tests/forge/s08_runs.rs:13 
+Claude Code minimum version
+    tests/e2e-cc/in-container/setup.sh:7 
+claude-forge command of the project
+    ft/src/project.rs:414 Project::forge_cmd
+    ft/src/project.rs:414 Project::forge_cmd (delegate)
+claude-forge run in the project
+    ft/src/project.rs:405 Project::forge
+    ft/src/project.rs:405 Project::forge (delegate)
+cold cache of a sandbox run
+    ft/src/session.rs:76 copy Session::cold
+    ft/src/state.rs:101 owner Project::cold
+command builder: absolute working directory
+    ft/src/run.rs:90 Forge::in_dir
+    ft/src/run.rs:90 Forge::in_dir (test)
+command builder: argument appended
+    ft/src/run.rs:39 Forge::arg
+    ft/src/run.rs:39 Forge::arg (test)
+command builder: arguments appended
+    ft/src/run.rs:45 Forge::args
+    ft/src/run.rs:45 Forge::args (test)
+command builder: binary invoked as forge
+    ft/src/run.rs:96 Forge::as_forge
+    ft/src/run.rs:96 Forge::as_forge (test)
+command builder: stdin bytes of a run
+    ft/src/run.rs:78 Forge::stdin
+    ft/src/run.rs:78 Forge::stdin (test)
+command builder: variable removed for one run
+    ft/src/run.rs:61 Forge::env_remove
+    ft/src/run.rs:61 Forge::env_remove (test)
+command builder: variable set for one run
+    ft/src/run.rs:55 Forge::env
+    ft/src/run.rs:55 Forge::env (test)
+command builder: variables set or removed in order
+    ft/src/run.rs:67 Forge::envs
+command builder: working directory below the root
+    ft/src/run.rs:84 Forge::cwd
+    ft/src/run.rs:84 Forge::cwd (test)
+Command guards and the command-model reading, through the hook: one line each
+    ft/tests/forge/s04_rules/policies/guards.rs:1 
+command line as shown
+    ft/src/run.rs:120 Forge::shown
+    ft/src/run.rs:120 Forge::shown (local)
+command line as the agent's Bash runs it
+    ft/src/session.rs:392 owner agent_bash
+    ft/src/session.rs:421 copy bash_through
+    ft/tests/forge/s09_session/start.rs:211 copy in_shell
+command model files below a packs directory
+    crates/forge-guard/tests/guard.rs:150 walk
+command model of the in-memory acme pack
+    crates/forge-guard/tests/guard.rs:108 Acme::command
+    crates/forge-guard/tests/guard.rs:108 Acme::command (local)
+command of a project
+    ft/src/run.rs:24 
+    ft/src/run.rs:24  (test)
+    ft/src/run.rs:34 Forge::new
+command run and waited for
+    ft/src/run.rs:102 Forge::run
+    ft/src/run.rs:102 Forge::run (delegate)
+command run that must succeed
+    ft/src/npm.rs:56 
+    ft/src/npm.rs:56 run
+command running in the background
+    ft/src/process.rs:115 
+    ft/src/process.rs:115  (test)
+command started in the background
+    ft/src/run.rs:109 Forge::spawn
+    ft/src/run.rs:109 Forge::spawn (delegate)
+command started under a pseudo-terminal
+    ft/src/run.rs:116 Forge::terminal
+    ft/src/run.rs:116 Forge::terminal (delegate)
+command-model reading of the guard
+    ft/tests/forge/s04_rules/policies/guards.rs:1 
+commit check caps a rule run at 15
+    ft/tests/forge/s08_runs/change.rs:261 test s08_6_k
+    ft/tests/forge/s08_runs/steps.rs:749 test s08_51
+commit of everything
+    ft/src/project.rs:363 Project::commit
+commit of the base of a commit check
+    ft/tests/forge/s04_rules/rules.rs:41 base
+    ft/tests/forge/s04_rules/rules.rs:41 base (delegate)
+commit of the project
+    ft/src/project.rs:370 
+commit of what is staged
+    ft/src/project.rs:370 Project::commit_staged
+committed applied project
+    ft/src/fixtures.rs:343 copy python_shop
+    ft/src/fixtures.rs:368 owner ready
+    ft/src/fixtures.rs:368 ready
+committed applied project (Python shop)
+    ft/src/fixtures.rs:343 python_shop
+committed applied project holding an ephemeral-exec ask policy
+    ft/tests/forge/s04_rules/policies/guards.rs:22 ephemeral_project
+committed applied project holding one behaviour policy
+    ft/tests/forge/s04_rules/policies/behaviours.rs:10 behaviour_project
+committed applied project holding packs
+    ft/tests/forge/s04_rules/policies/behaviours.rs:10 
+committed applied project holding the deploy guard
+    ft/tests/forge/s04_rules/policies/guards.rs:13 deploy_project
+committed files below a directory by relative path
+    crates/forge-packs/tests/schemas.rs:7 committed
+    crates/forge-packs/tests/schemas.rs:7 committed (copy)
+committed project holding normed, not applied
+    ft/tests/forge/s10_apply.rs:29 fresh
+committed project holding one pack, not applied
+    ft/tests/forge/s10_apply.rs:29 copy fresh
+    ft/tests/forge/s10_apply/entries.rs:18 copy project_with
+    ft/tests/forge/s12_distribution/roots.rs:26 copy project (= project_with(todo_pack()))
+committed project holding the ignore pack
+    ft/tests/forge/s05_norms_capabilities_setups/setups.rs:21 ignore_project
+committed project with python and normed
+    ft/tests/forge/s10_apply.rs:77 served
+committed project with the normed pack
+    ft/tests/forge/s10_apply.rs:77 
+committed Python project configuring and declaring ruff
+    ft/tests/forge/s05_norms_capabilities_setups/setups.rs:58 ruff_project
+committed python project configuring and declaring ruff
+    ft/tests/forge/s05_norms_capabilities_setups/setups.rs:58 ruff_project (local)
+committed schema files
+    crates/forge-packs/tests/schemas.rs:9 
+committed uv-managed Python project with uv on PATH
+    ft/tests/forge/s05_norms_capabilities_setups/setups.rs:34 uv_project
+committed uv-managed python project with uv on path
+    ft/tests/forge/s05_norms_capabilities_setups/setups.rs:34 uv_project (local)
+condition test repository
+    crates/forge-model/tests/conditions.rs:83 
+    crates/forge-model/tests/conditions.rs:83  (local)
+content of a file a test writes
+    ft/src/yaml.rs:7 
+content of a project file
+    ft/src/project.rs:222 Project::read
+Content-Length framed message
+    crates/forge-services/src/rpc.rs:23 owner read_body/read_frame
+    crates/forge-services/src/rpc.rs:55 owner write_frame
+    ft/src/lsp.rs:44 copy read
+copy an executable into the repository
+    ft/tests/forge/s06_tools/support.rs:84 copy_exe
+    ft/tests/forge/s06_tools/support.rs:84 copy_exe (local)
+copy of the binary under test (non-unix)
+    ft/src/project.rs:499 link
+    ft/src/project.rs:499 link (dead)
+copy replacing replaces on bytes
+    crates/forge-core/tests/core.rs:498 copy_replacing_replaces_on_bytes
+    crates/forge-core/tests/core.rs:498 copy_replacing_replaces_on_bytes (test)
+counted call kind of `make` for a behaviour
+    ft/tests/forge/s04_rules/policies/behaviours.rs:19 makes
+    ft/tests/forge/s04_rules/policies/behaviours.rs:19 makes (local)
+crate layer map
+    ARCHITECTURE.md:56 owner
+    ft/tests/forge/main.rs:32 
+    ft/tests/forge/main.rs:34 
+crate layer map entry
+    ft/tests/forge/main.rs:48 
+crates depend down the layers only
+    ft/tests/forge/main.rs:32 crates_depend_down_the_layers_only
+    ft/tests/forge/main.rs:32 crates_depend_down_the_layers_only (test)
+crates restricted to named dependencies
+    ft/tests/forge/main.rs:53 
+Ctrl-C typed
+    ft/src/terminal.rs:200 Terminal::interrupt
+ctrl-c typed
+    ft/src/terminal.rs:200 Terminal::interrupt (dead)
+dated codes of a bundled tool
+    crates/forge-packs/src/load/support/tool.rs:277 owner
+    ft/tests/forge/s06_tools/invocation.rs:279 bundled_dated_codes
+    ft/tests/forge/s06_tools/invocation.rs:279 copy bundled_dated_codes
+dated codes of a tool file
+    ft/tests/forge/s06_tools/invocation.rs:279 
+decider guard policy item of a test
+    ft/tests/forge/s04_rules/policies.rs:35 decider_policy
+decision lines of the capability log
+    crates/forge-capabilities/src/log.rs:97 owner
+    ft/src/selector.rs:242 copy decisions
+    ft/src/selector.rs:261 copy Decision
+default project
+    ft/src/project.rs:50 Project::default
+    ft/src/project.rs:50 Project::default (delegate)
+default selection threshold
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:129 
+default severity error in the full report
+    ft/tests/forge/s04_rules/rules/file_scope.rs:277 
+default state root
+    ft/tests/forge/s12_distribution/roots.rs:46 test s12_42
+    ft/tests/forge/s12_distribution/roots.rs:82 test s12_45
+deny deploy prod guard
+    crates/forge-guard/tests/guard.rs:180 deploy
+deny deploy reason
+    crates/forge-guard/tests/guard.rs:26 
+dependencies-not-installed note text
+    ft/tests/forge/s03_conditions/managers.rs:13 
+    ft/tests/forge/s03_conditions/managers.rs:13  (local)
+dependency ecosystem pack fixture (acmedeps)
+    ft/src/fixtures.rs:51 deps_ecosystem (test)
+deploy ask guard with a review question
+    ft/tests/forge/s09_session/support.rs:36 
+    ft/tests/forge/s09_session/support.rs:36  (test)
+deploy ask reason
+    ft/tests/forge/s09_session/support.rs:47 
+    ft/tests/forge/s09_session/support.rs:47  (test)
+deploy-deny guard policy of the parsing tests
+    ft/tests/forge/s04_rules/policies.rs:26 deploy_guard
+deps.toml text declaring requirements
+    ft/tests/forge/s03_conditions/fixtures.rs:15 deps_toml
+    ft/tests/forge/s03_conditions/fixtures.rs:15 deps_toml (local)
+description of a grep rule
+    ft/src/gg.rs:133 
+description of the ephemeral-exec policy
+    ft/tests/forge/s04_rules/policies/guards.rs:10 
+    ft/tests/forge/s04_rules/policies/guards.rs:10  (test)
+description of the shared catalogue
+    ft/tests/forge/s05_norms_capabilities_setups/catalogues.rs:12 
+    ft/tests/forge/s05_norms_capabilities_setups/catalogues.rs:12  (test)
+diff exits 1 on drift / no git exits 2
+    ft/tests/forge/s11_outputs_cli.rs:433 test s11_24
+    ft/tests/forge/s11_outputs_cli.rs:570 test s11_31
+    ft/tests/forge/s11_outputs_cli.rs:646 test s11_36
+directory made a unit (unit.toml written)
+    ft/src/fixtures.rs:148 unit (test)
+directory of test runs
+    ft/src/paths.rs:118 runs_dir
+    ft/src/paths.rs:118 runs_dir (test)
+dispatch of a tool call event
+    ft/src/session.rs:372 Session::dispatch_call (delegate)
+dummy selector key
+    ft/src/selector.rs:26  (test)
+e2e container setup and Claude Code minimum
+    tests/e2e-cc/in-container/setup.sh: 
+e2e session driver
+    tests/e2e-cc/run.sh: 
+ecosystem of the in-memory acme pack
+    crates/forge-guard/tests/guard.rs:113 Acme::ecosystem
+    crates/forge-guard/tests/guard.rs:113 Acme::ecosystem (local)
+edit tool call
+    ft/src/session.rs:153 Session::edit (delegate)
+editable setuptools project mapping mylib to code/
+    ft/tests/forge/s06_tools/provisioning.rs:418 editable_project
+editable setuptools project served by an import hook
+    ft/tests/forge/s06_tools/provisioning.rs:418 
+end of a turn (Stop and the continuing Stop)
+    ft/tests/forge/s05_norms_capabilities_setups/catalogues.rs:195 end_turn
+end of a turn (stop and the continuing stop)
+    ft/tests/forge/s05_norms_capabilities_setups/catalogues.rs:195 end_turn (local)
+enforcement entry appended to a rule
+    crates/forge-cli/tests/refusals.rs:1105 push_enforce
+    crates/forge-cli/tests/refusals.rs:804 
+    crates/forge-cli/tests/refusals.rs:804 push_enforce
+entries of a JSON object
+    ft/src/pack_test.rs:71 entries
+entries of a json object
+    ft/src/pack_test.rs:71 entries (local)
+entries of one record table
+    ft/src/record.rs:34 record_table (delegate)
+entry lines a catalogue's use prints from a directory
+    ft/tests/forge/s05_norms_capabilities_setups/catalogues.rs:52 listed
+    ft/tests/forge/s05_norms_capabilities_setups/catalogues.rs:52 listed (local)
+entry of a report section by id
+    ft/src/fixtures.rs:156 delegate status_entry
+    ft/src/report.rs:63 owner entry
+    ft/src/report.rs:72 owner find_id (deep)
+environment bin holding gg
+    ft/tests/forge/s03_conditions/environments.rs:42 env_with_gg
+    ft/tests/forge/s03_conditions/environments.rs:42 env_with_gg (local)
+environment every sandbox process starts from
+    ft/src/project.rs:170 Project::base_env
+environment of one command
+    ft/src/run.rs:130 Forge::environment
+    ft/src/run.rs:130 Forge::environment (test)
+ephemeral-exec ask reason
+    crates/forge-guard/tests/guard.rs:27 
+    crates/forge-guard/tests/guard.rs:27  (local)
+errors of the harness's own I/O
+escape sequences of terminal output
+    ft/src/terminal.rs:261 
+every file below a directory
+    ft/src/files.rs:23 owner files_below
+    ft/src/files.rs:51 copy walk (tree snapshot)
+    ft/src/fixtures.rs:202 copy find_named
+every path a record names
+    ft/tests/forge/s10_apply/apply.rs:12 recorded_paths
+every question answered until the end
+    ft/src/terminal.rs:187 Terminal::answer_each
+    ft/src/terminal.rs:187 Terminal::answer_each (dead)
+everything staged
+    ft/src/project.rs:357 Project::stage_all
+    ft/src/project.rs:357 Project::stage_all (delegate)
+exclusive lock on a test project install
+    crates/forge-app/src/pack/install.rs:131 
+executable of a pinned tool
+    ft/src/fixtures.rs:220 copy installed_pin
+    ft/src/npm.rs:86 copy pinned_bun
+    ft/src/uv.rs:28 copy pinned_uv
+executable of Forge's uv pin
+    ft/tests/forge/s05_norms_capabilities_setups/setups.rs:49 
+    ft/tests/forge/s05_norms_capabilities_setups/setups.rs:49 uv_exe
+exit code of an ended process
+    ft/src/run.rs:173 owner exit_code (128 + signal)
+    ft/src/run.rs:179 dead exit_code (non-unix)
+    ft/src/terminal.rs:207 copy Terminal::finish (portable_pty exit_code)
+exit code of an ended process (128 + signal)
+    ft/src/run.rs:173 exit_code
+exit code of an ended process (non-unix)
+    ft/src/run.rs:179 exit_code
+expected hook entry row
+    ft/tests/forge/s09_session/entries.rs:10 row
+    ft/tests/forge/s09_session/entries.rs:10 row (test)
+    ft/tests/forge/s09_session/entries.rs:8 
+expected on-demand line of orbit
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:14 
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:14  (test)
+expected product texts in tests
+    ft/src/fixtures.rs:243 copy BY_HAND
+    ft/src/fixtures.rs:246 copy
+    ft/src/fixtures.rs:248 copy
+expected reason of the deploy guard
+    ft/tests/forge/s04_rules/policies/guards.rs:9 
+    ft/tests/forge/s04_rules/policies/guards.rs:9  (test)
+expected reason prefix of the builds behaviour
+    ft/tests/forge/s04_rules/policies/behaviours.rs:7 
+    ft/tests/forge/s04_rules/policies/behaviours.rs:7  (test)
+explain of an unknown id exits 2
+    ft/tests/forge/s11_outputs_cli.rs:260 test s11_14
+    ft/tests/forge/s11_outputs_cli.rs:413 test s11_22
+    ft/tests/forge/s11_outputs_cli.rs:570 test s11_31
+fact value of the surroundings
+    crates/forge-guard/tests/guard.rs:69 World::fact
+    crates/forge-guard/tests/guard.rs:69 World::fact (test)
+fields of a bundled tool file
+    ft/src/fixtures.rs:184 bundled_tool (test)
+file made executable
+    ft/src/release.rs:92 make_executable
+    ft/src/release.rs:92 make_executable (local)
+file modification time set to the past
+    ft/src/files.rs:88 age (test)
+file or directory removed
+    ft/src/project.rs:213 Project::remove
+    ft/src/project.rs:213 Project::remove (test)
+file written below the project root
+    ft/src/project.rs:202 Project::file
+file written with its directories
+    ft/src/pack.rs:156 write (local)
+files below a directory
+    ft/tests/forge/s09_session/support.rs:133 
+files below a directory by relative path
+    crates/forge-packs/tests/schemas.rs:8 
+files below a directory by relative path (walk)
+    crates/forge-packs/tests/schemas.rs:8 walk
+files named reviews.json below a directory
+    ft/tests/forge/s09_session/support.rs:133 walk
+findings of a report
+    ft/src/run.rs:308 Run::findings (delegate)
+findings of a rule
+    ft/src/run.rs:320 Run::findings_of (test)
+finish the apply tour with defaults
+    ft/tests/forge/s07_decisions/personal_accept_settings.rs:73 finish
+    ft/tests/forge/s07_decisions/personal_accept_settings.rs:73 finish (local)
+first file named X on a PATH
+    crates/forge-app/src/exec.rs:112 copy (product)
+    crates/forge-tools/src/resolve.rs:436 owner (product)
+    ft/src/paths.rs:227 copy find_on_path (process PATH)
+fixable MARK rule with a given fix
+    ft/tests/forge/s04_rules/rules/fix_tests.rs:9 fixable
+fixable mark rule with a given fix
+    ft/tests/forge/s04_rules/rules/fix_tests.rs:9 fixable (local)
+fixed git identity and date
+    ft/src/project.rs:17 
+    ft/src/project.rs:17  (test)
+FIXME grep rule
+    ft/tests/forge/s09_session/post_tool.rs:30 
+forbidden .orig rule
+    ft/tests/forge/s11_outputs_cli.rs:25 
+    ft/tests/forge/s11_outputs_cli.rs:25  (local)
+forge apply --user --yes (must succeed)
+    ft/src/project.rs:433 Project::apply_user
+forge apply --yes (must succeed)
+    ft/src/project.rs:426 Project::apply
+    ft/src/project.rs:426 Project::apply (test)
+forge apply at a terminal with its tour shown
+    ft/tests/forge/s07_decisions/personal_accept_settings.rs:65 apply_at_terminal
+    ft/tests/forge/s07_decisions/personal_accept_settings.rs:65 apply_at_terminal (local)
+forge apply at a terminal, its Rules stage shown
+    ft/tests/forge/s10_apply/tour.rs:11 tour
+forge apply at a terminal, its rules stage shown
+    ft/tests/forge/s10_apply/tour.rs:11 tour (test)
+forge block marker lines
+    ft/tests/forge/s10_apply.rs:47 
+forge block markers in a text
+    crates/forge-apply/src/edit/block.rs:9 owner
+    ft/tests/forge/s10_apply.rs:47 
+    ft/tests/forge/s10_apply.rs:47 copy unmarked
+forge check --all --json
+    ft/src/project.rs:447 Project::check_all
+    ft/src/project.rs:447 Project::check_all (test)
+forge check --changed --json
+    ft/src/project.rs:452 Project::check_changed
+    ft/src/project.rs:452 Project::check_changed (test)
+forge check --json (must run)
+    ft/src/project.rs:440 Project::check
+    ft/src/project.rs:440 Project::check (test)
+forge check --json run with one more variable
+    ft/tests/forge/s03_conditions/conditions.rs:203 checked_with
+forge check run with one more variable
+    ft/tests/forge/s03_conditions/conditions.rs:203 
+forge check with one more variable
+    ft/tests/forge/s03_conditions/conditions.rs:203 owner checked_with
+    ft/tests/forge/s03_conditions/facts.rs:156 copy inline (no ran check)
+Forge command with stdout closed
+    ft/tests/forge/s11_outputs_cli.rs:282 
+forge explain --json (must succeed)
+    ft/src/state.rs:182 Project::explain (test)
+Forge hook entries of a settings file
+    ft/src/fixtures.rs:437 owner forge_entries
+    ft/src/session.rs:339 copy Session::dispatch settings walk
+    ft/tests/forge/s09_session/entries.rs:24 delegate rows
+forge hook entry of a settings file
+    ft/src/fixtures.rs:415  (test)
+forge internals named by the e2e check
+    tests/e2e-cc/analyze.py:19 
+forge pack test --json of ids
+    ft/src/project.rs:457 Project::pack_test
+    ft/src/project.rs:457 Project::pack_test (test)
+forge serve for one test
+    ft/src/serve.rs:20  (test)
+forge serve started for one test
+    ft/src/serve.rs:27 Project::serve (test)
+Forge state and cache layout of a sandbox
+    ft/src/state.rs:30 copy repo_state
+    ft/src/state.rs:35 copy machine_record
+    ft/src/state.rs:40 copy session_store
+forge status --json (must succeed)
+    ft/src/project.rs:463 Project::status_json
+forge status as text (must succeed)
+    ft/src/state.rs:174 Project::status_text (test)
+forge status run of a JavaScript project
+    ft/tests/forge/s03_conditions/managers.rs:152 js_environment
+forge status run of a javascript project
+    ft/tests/forge/s03_conditions/managers.rs:152 js_environment (local)
+Forge version pinned in a lock
+    crates/forge-launcher/src/pin.rs:64 owner
+    ft/src/record.rs:47 delegate pin_version
+    ft/src/record.rs:54 copy pin_version_at
+Forge's behaviours, through the real binary and the hook protocol: one module per spec chapter, each test named `sNN_M_<
+    ft/tests/forge/main.rs:1 
+Forge's own CPU time of one post-tool, from the debug log
+    ft/tests/forge/s09_session/post_tool.rs:418 post_tool_cpu
+forge.yaml written
+    ft/src/project.rs:232 Project::forge_yaml (delegate)
+FORGE_DEBUG log of a run
+    ft/tests/forge/s06_tools/audit.rs:171 copy
+    ft/tests/forge/s06_tools/servers.rs:420 copy
+    ft/tests/forge/s09_session/post_tool.rs:418 copy post_tool_cpu
+form entries read by ecosystem code
+    crates/forge-model/tests/conditions.rs:43 NoCode::read_form
+    crates/forge-model/tests/conditions.rs:43 NoCode::read_form (test)
+format-phase rule rewriting x=1
+    ft/tests/forge/s09_session/post_tool.rs:120 
+    ft/tests/forge/s09_session/post_tool.rs:120  (test)
+frozen .acfg rule
+    ft/tests/forge/s03_conditions/ecosystem_data.rs:28 frozen_rule
+    ft/tests/forge/s03_conditions/ecosystem_data.rs:28 frozen_rule (local)
+full report finds at app.txt without record
+    ft/tests/forge/s08_runs/change.rs:73 test s08_4
+    ft/tests/forge/s08_runs/steps.rs:722 test s08_49
+gg configured with gg.toml layering and audit
+    ft/tests/forge/s06_tools/config.rs:319 configured_gg
+    ft/tests/forge/s06_tools/config.rs:319 configured_gg (local)
+gg from the project only where declared, then rest
+    ft/tests/forge/s06_tools/resolution.rs:90 declared_gg
+    ft/tests/forge/s06_tools/resolution.rs:90 declared_gg (local)
+gg lint template for FIXME
+    ft/tests/forge/s06_tools/versions.rs:23 
+gg lint template for TODO
+    ft/tests/forge/s06_tools/versions.rs:22 
+gg lint template grepping TODO
+    crates/forge-cli/tests/refusals.rs:1301 
+gg lint templates
+    ft/tests/forge/s06_tools/versions.rs:22 
+gg out project with script and reader
+    ft/tests/forge/s06_tools/support.rs:93 out_project
+gg project with a tool and the t/no-todo rule
+    ft/src/gg.rs:172 owner gg_project
+    ft/tests/forge/s06_tools/resolution.rs:8 copy with_tool
+    ft/tests/forge/s06_tools/versions.rs:8 copy with
+gg project with unread out and diagnostics
+    ft/tests/forge/s06_tools/reading.rs:244 unread_project
+gg sourced from the project only
+    ft/tests/forge/s06_tools/resolution.rs:16 project_only
+    ft/tests/forge/s06_tools/resolution.rs:16 project_only (local)
+gg tool file fixture (git grep as linter)
+    ft/src/gg.rs:53 gg (test)
+gg tool fixture found nowhere
+    ft/src/gg.rs:101 unavailable (test)
+gg tool fixture lint templates
+    crates/forge-cli/tests/refusals.rs:1301 copy TODO template
+    ft/src/gg.rs:62 owner lint template
+    ft/tests/forge/s06_tools/versions.rs:22 copy TODO template
+gg tool fixture with an out operation
+    ft/src/gg.rs:81 gg_out (test)
+gg tool with a gg-config setup
+    ft/tests/forge/s05_norms_capabilities_setups/setups.rs:140 
+gg tool with an npm package
+    ft/tests/forge/s05_norms_capabilities_setups/migrations.rs:18 tool
+    ft/tests/forge/s05_norms_capabilities_setups/migrations.rs:18 tool (local)
+gg tool with version ranges
+    crates/forge-cli/tests/refusals.rs:1304 
+    crates/forge-cli/tests/refusals.rs:1304 copy ranged
+    crates/forge-cli/tests/refusals.rs:1304 ranged
+gg variant linting FIXME
+    ft/tests/forge/s06_tools/resolution.rs:242 gg2
+gg with given ranges
+    ft/tests/forge/s06_tools/versions.rs:16 ranged
+gg with provided patterns from a lister tool
+    ft/tests/forge/s06_tools/resolution.rs:399 with_patterns
+    ft/tests/forge/s06_tools/resolution.rs:399 with_patterns (local)
+gg-lint npm tool setup
+    ft/tests/forge/s06_tools/versions.rs:217 test s06_158_a
+    ft/tests/forge/s06_tools/versions.rs:271 s06_158_b
+    ft/tests/forge/s06_tools/versions.rs:318 s06_158_d
+git commit argument list
+    ft/src/project.rs:363 owner commit
+    ft/src/project.rs:370 copy commit_staged
+git hook recorded in the machine record
+    ft/tests/forge/s10_apply/record.rs:8 test s10_52
+    ft/tests/forge/s10_apply/tools.rs:180 test s10_41
+git index restored on drop
+    ft/src/project.rs:384 
+    ft/src/project.rs:384  (local)
+git pre-commit hook text
+    ft/tests/forge/s10_apply/tools.rs:164 
+git run in the project
+    ft/src/project.rs:338 Project::git
+    ft/src/project.rs:338 Project::git (test)
+git status lines of the working tree
+    ft/tests/forge/s06_tools/audit.rs:105 copy
+    ft/tests/forge/s06_tools/servers.rs:102 copy
+    ft/tests/forge/s09_session/support.rs:62 owner
+git's own binary (exec path, links resolved)
+    ft/src/gg.rs:26 real_git (test)
+glob a plain path matches itself
+    crates/forge-core/tests/core.rs:211 glob_a_plain_path_matches_itself
+    crates/forge-core/tests/core.rs:211 glob_a_plain_path_matches_itself (test)
+glob anchored and directory globs
+    crates/forge-core/tests/core.rs:187 glob_anchored_and_directory_globs
+    crates/forge-core/tests/core.rs:187 glob_anchored_and_directory_globs (test)
+glob files dialect matches
+    crates/forge-core/tests/core.rs:161 glob_files_dialect_matches
+    crates/forge-core/tests/core.rs:161 glob_files_dialect_matches (test)
+glob files dialect misses
+    crates/forge-core/tests/core.rs:176 glob_files_dialect_misses
+    crates/forge-core/tests/core.rs:176 glob_files_dialect_misses (test)
+glob hidden matched reaches hidden segments
+    crates/forge-core/tests/core.rs:181 glob_hidden_matched_reaches_hidden_segments
+    crates/forge-core/tests/core.rs:181 glob_hidden_matched_reaches_hidden_segments (test)
+glob star stays in its segment
+    crates/forge-core/tests/core.rs:219 glob_star_stays_in_its_segment
+    crates/forge-core/tests/core.rs:219 glob_star_stays_in_its_segment (test)
+glob that does not compile is refused
+    crates/forge-core/tests/core.rs:204 glob_that_does_not_compile_is_refused
+    crates/forge-core/tests/core.rs:204 glob_that_does_not_compile_is_refused (test)
+globs exclusions apply after inclusions
+    crates/forge-core/tests/core.rs:196 globs_exclusions_apply_after_inclusions
+    crates/forge-core/tests/core.rs:196 globs_exclusions_apply_after_inclusions (test)
+grep rule fixture with match and no_match cases
+    ft/src/fixtures.rs:76 delegate grep_rule_in
+    ft/src/fixtures.rs:87 owner grep_rule_at
+    ft/src/gg.rs:133 copy grep_rule
+grep rule item over txt files with a given grep entry
+    ft/tests/forge/s04_rules/rules/patterns.rs:20 grep_entry_rule
+grep rule over .txt files with a grep entry
+    crates/forge-cli/tests/refusals.rs:975 
+    crates/forge-cli/tests/refusals.rs:975 grep_entry_rule
+grep rule over a data table of words
+    ft/tests/forge/s02_packs/items.rs:15 words_rule
+    ft/tests/forge/s02_packs/items.rs:15 words_rule (local)
+grep rule over the files of a language
+    ft/tests/forge/s03_conditions/roles.rs:15 in_language
+    ft/tests/forge/s03_conditions/roles.rs:15 in_language (local)
+grep rule over the files of a role
+    ft/tests/forge/s03_conditions/roles.rs:10 in_role
+    ft/tests/forge/s03_conditions/roles.rs:10 in_role (delegate)
+grep rule with a severity
+    ft/tests/forge/s08_runs.rs:39 grep_with_severity
+    ft/tests/forge/s08_runs.rs:39 grep_with_severity (local)
+guard answer on a tool call judged from the root
+    crates/forge-guard/tests/guard.rs:193 answer
+    crates/forge-guard/tests/guard.rs:193 answer (delegate)
+guard fixture denying shipit
+    ft/src/fixtures.rs:275  (test)
+guard of an in-memory project pack over the bundled command models
+    crates/forge-guard/tests/guard.rs:120 Acme::guard
+guard policy item of a test
+    ft/tests/forge/s04_rules/policies.rs:17 
+guard policy item of a test (one guard entry, description, tests)
+    ft/tests/forge/s04_rules/policies.rs:17 guard
+harness API the README documents
+harness helpers with no caller
+    ft/src/terminal.rs:180 
+harness items used only inside the harness
+    ft/src/process.rs:148 
+harness timeouts
+    ft/src/serve.rs:68 
+HEAD hash
+    ft/src/project.rs:398 Project::head
+head hash
+    ft/src/project.rs:398 Project::head (test)
+head of files that cannot see forgelib_a
+    ft/tests/forge/s06_tools/servers.rs:786 
+    ft/tests/forge/s06_tools/servers.rs:786  (local)
+head of files that see forgelib_a
+    ft/tests/forge/s06_tools/servers.rs:787 
+    ft/tests/forge/s06_tools/servers.rs:787  (local)
+helpers of one name for two concepts
+    ft/tests/forge/s06_tools/invocation.rs:125 
+home of the guard tests
+    crates/forge-guard/tests/guard.rs:24 
+    crates/forge-guard/tests/guard.rs:24  (local)
+hook commands and git hook run claude-forge
+    ft/tests/forge/s10_apply/entries.rs:229 test s10_27
+    ft/tests/forge/s10_apply/tools.rs:167 test s10_40
+    ft/tests/forge/s12_distribution/install.rs:48 
+hook entry rows of one settings level
+    ft/tests/forge/s09_session/entries.rs:24 rows
+hook event of a Forge hook wrapper command
+    crates/forge-app/src/host/hooks.rs:122 owner (writer)
+    ft/src/fixtures.rs:467 copy hook_event_of
+    ft/src/session.rs:455 copy forge_hook_of
+hook events
+    ft/tests/forge/s11_outputs_cli.rs:609 
+hook input json of an event
+    ft/src/session.rs:260 Session::input (test)
+hook of a claude code event
+    ft/src/session.rs:255 Session::hook (delegate)
+hook process of the session
+    ft/src/session.rs:377 Session::hook_command (test)
+hook response assertion failure
+    ft/src/session.rs:494 HookResponse::fail
+    ft/src/session.rs:494 HookResponse::fail (local)
+hook response shown
+    ft/src/session.rs:487 HookResponse::fmt
+    ft/src/session.rs:487 HookResponse::fmt (local)
+hook run with exact stdin
+    ft/src/session.rs:290 Session::hook_raw (test)
+hook stdout as json
+    ft/src/session.rs:500 HookResponse::json (test)
+hook wrapper command of a hook event
+    crates/forge-app/src/host/hooks.rs:122 owner
+    ft/tests/forge/s10_apply/entries.rs:221 copy wrapper
+    ft/tests/forge/s10_apply/entries.rs:221 wrapper
+hooks run at the same moment
+    ft/src/session.rs:297 Session::hooks_at_once (test)
+hookspecificoutput field
+    ft/src/session.rs:507 HookResponse::specific (local)
+hookspecificoutput text field
+    ft/src/session.rs:511 HookResponse::specific_str (local)
+host tool name of a file tool
+    crates/forge-guard/tests/guard.rs:600 
+how long to wait for the type service
+    ft/tests/forge/s09_session/post_tool.rs:284 
+how many runs the marker rule saw
+    ft/tests/forge/s09_session/stop.rs:25 runs
+    ft/tests/forge/s09_session/stop.rs:25 runs (test)
+HTTP 200 reply
+    ft/src/http.rs:58 Reply::ok
+http 200 reply
+    ft/src/http.rs:58 Reply::ok (local)
+HTTP reply with a status and no body
+    ft/src/http.rs:63 Reply::status
+http reply with a status and no body
+    ft/src/http.rs:63 Reply::status (local)
+HTTP request read from a stream
+    ft/src/http.rs:131 read_request
+http request read from a stream
+    ft/src/http.rs:131 read_request (local)
+HTTP/1.1 reply written to a stream
+    ft/src/http.rs:118 write_reply
+http/1.1 reply written to a stream
+    ft/src/http.rs:118 write_reply (local)
+id of a pack builder
+    ft/src/pack.rs:38 Pack::id (dead)
+id of ruff's include setup
+    ft/tests/forge/s05_norms_capabilities_setups/setups.rs:70 
+    ft/tests/forge/s05_norms_capabilities_setups/setups.rs:70  (test)
+id of the bundled actionlint tool
+    ft/tests/forge/s06_tools/support.rs:49 
+    ft/tests/forge/s06_tools/support.rs:49  (local)
+id of the bundled ruff tool
+    ft/tests/forge/s06_tools/support.rs:51 
+    ft/tests/forge/s06_tools/support.rs:51  (local)
+ignore action fixture for .gitignore
+    ft/src/fixtures.rs:130 gitignore (test)
+imports of the refusal modules
+    crates/forge-cli/tests/refusals.rs:133 
+in-memory .forge/ of a load
+    crates/forge-cli/tests/refusals.rs:28 
+in-memory catalog load of test packs
+    crates/forge-app/src/hook/runtime/planning.rs:237 owner (product)
+    crates/forge-cli/tests/refusals.rs:57 copy Load::issues load
+    crates/forge-guard/tests/guard.rs:120 
+in-memory project files of a load
+    crates/forge-cli/tests/refusals.rs:33 Load::new
+    crates/forge-cli/tests/refusals.rs:33 Load::new (local)
+in-memory surroundings holding files below the root
+    crates/forge-guard/tests/guard.rs:63 World::with_files
+    crates/forge-guard/tests/guard.rs:63 World::with_files (local)
+in-memory surroundings of a guard decision
+    crates/forge-guard/tests/guard.rs:56 
+    crates/forge-guard/tests/guard.rs:56  (test)
+in-memory test pack of policies and command models
+    crates/forge-guard/tests/guard.rs:96 
+    crates/forge-guard/tests/guard.rs:96  (local)
+index restored on drop
+    ft/src/project.rs:386 Restore::drop
+    ft/src/project.rs:386 Restore::drop (local)
+ini reads as configparser
+    crates/forge-core/tests/core.rs:445 ini_reads_as_configparser
+    crates/forge-core/tests/core.rs:445 ini_reads_as_configparser (test)
+INI test document
+    crates/forge-core/tests/core.rs:442 
+ini test document
+    crates/forge-core/tests/core.rs:442  (local)
+inject capability bread of the selection tests
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:24 bread
+injected capability text
+    ft/tests/forge/s11_outputs_cli.rs:214 
+    ft/tests/forge/s11_outputs_cli.rs:214  (local)
+install.sh as the repository holds it
+    ft/tests/forge/s12_distribution/install.rs:14 script
+    ft/tests/forge/s12_distribution/install.rs:14 script (test)
+install.sh with its version filled in
+    ft/tests/forge/s12_distribution/install.rs:19 filled
+    ft/tests/forge/s12_distribution/install.rs:19 filled (test)
+    ft/tests/forge/s12_distribution/install.rs:22 
+installed actionlint pin executable
+    ft/tests/forge/s06_tools/support.rs:79 actionlint_exe
+installed node_modules package
+    ft/tests/forge/s03_conditions/managers.rs:166 
+    ft/tests/forge/s03_conditions/managers.rs:166  (local)
+installer variables of a release
+    ft/tests/forge/s12_distribution/install.rs:43 envs
+    ft/tests/forge/s12_distribution/install.rs:43 envs (test)
+inventory and ecosystem code with no compiled pack code
+    crates/forge-model/tests/conditions.rs:18 
+inventory of compiled pack code for an in-memory load (builtins)
+    crates/forge-guard/tests/guard.rs:37 NoCode::builtins
+    crates/forge-model/tests/conditions.rs:25 NoCode::builtins
+inventory of compiled pack code for an in-memory load (check_ast_grep)
+    crates/forge-guard/tests/guard.rs:49 NoCode::check_ast_grep
+    crates/forge-model/tests/conditions.rs:37 NoCode::check_ast_grep
+inventory of compiled pack code for an in-memory load (code)
+    crates/forge-guard/tests/guard.rs:33 NoCode::code
+    crates/forge-model/tests/conditions.rs:21 NoCode::code
+inventory of compiled pack code for an in-memory load (data_schema)
+    crates/forge-guard/tests/guard.rs:45 NoCode::data_schema
+    crates/forge-model/tests/conditions.rs:33 NoCode::data_schema
+inventory of compiled pack code for an in-memory load (grammars)
+    crates/forge-guard/tests/guard.rs:41 NoCode::grammars
+    crates/forge-model/tests/conditions.rs:29 NoCode::grammars
+inventory with no compiled pack code
+    crates/forge-guard/tests/guard.rs:30 
+    crates/forge-guard/tests/guard.rs:30 copy NoCode
+    crates/forge-guard/tests/guard.rs:33 copy code
+json doc absent or blank is an empty object
+    crates/forge-core/tests/core.rs:315 json_doc_absent_or_blank_is_an_empty_object
+    crates/forge-core/tests/core.rs:315 json_doc_absent_or_blank_is_an_empty_object (test)
+json doc append then remove is the same text
+    crates/forge-core/tests/core.rs:347 json_doc_append_then_remove_is_the_same_text
+    crates/forge-core/tests/core.rs:347 json_doc_append_then_remove_is_the_same_text (test)
+json doc collapse makes a one string list that string
+    crates/forge-core/tests/core.rs:327 json_doc_collapse_makes_a_one_string_list_that_string
+    crates/forge-core/tests/core.rs:327 json_doc_collapse_makes_a_one_string_list_that_string (test)
+json doc refuses what is not an object
+    crates/forge-core/tests/core.rs:322 json_doc_refuses_what_is_not_an_object
+    crates/forge-core/tests/core.rs:322 json_doc_refuses_what_is_not_an_object (test)
+json doc set then get
+    crates/forge-core/tests/core.rs:337 json_doc_set_then_get
+    crates/forge-core/tests/core.rs:337 json_doc_set_then_get (test)
+JSON line exchange on a Unix socket
+    crates/forge-services/src/socket.rs:105 owner
+    ft/src/serve.rs:75 copy ask_socket
+JSON lines parsed
+    ft/src/run.rs:418 
+    ft/src/run.rs:419 parse_json_lines
+json lines parsed
+    ft/src/run.rs:419 parse_json_lines (test)
+JSON of a file
+    ft/src/fixtures.rs:390 read_json
+JSON of a file below the project root
+    ft/src/fixtures.rs:384 json_at
+JSON of a project file
+    ft/src/fixtures.rs:384 delegate json_at
+    ft/src/fixtures.rs:390 owner read_json
+    ft/tests/forge/s04_rules/policies.rs:54 copy json_file
+JSON value written as YAML
+    ft/src/yaml.rs:51 to_yaml
+json value written as yaml
+    ft/src/yaml.rs:51 to_yaml (test)
+JSONC settings test document
+    crates/forge-core/tests/core.rs:281 
+jsonc settings test document
+    crates/forge-core/tests/core.rs:281  (local)
+kept observations store
+    ft/tests/forge/s03_conditions/roles.rs:246 
+key of the tour
+    ft/src/terminal.rs:231 
+    ft/src/terminal.rs:231  (test)
+key segments of a dotted key path
+    crates/forge-core/tests/core.rs:15 keys
+    crates/forge-core/tests/core.rs:15 keys (local)
+key-path test document
+    crates/forge-core/tests/core.rs:72 doc
+    crates/forge-core/tests/core.rs:72 doc (local)
+keypath inherited takes a text met on the way
+    crates/forge-core/tests/core.rs:138 keypath_inherited_takes_a_text_met_on_the_way
+    crates/forge-core/tests/core.rs:138 keypath_inherited_takes_a_text_met_on_the_way (test)
+keypath matches carry captures and keys
+    crates/forge-core/tests/core.rs:108 keypath_matches_carry_captures_and_keys
+    crates/forge-core/tests/core.rs:108 keypath_matches_carry_captures_and_keys (test)
+keypath text
+    crates/forge-core/tests/core.rs:133 keypath_text
+    crates/forge-core/tests/core.rs:133 keypath_text (test)
+keypath value
+    crates/forge-core/tests/core.rs:92 keypath_value
+    crates/forge-core/tests/core.rs:92 keypath_value (test)
+keypath wildness
+    crates/forge-core/tests/core.rs:121 keypath_wildness
+    crates/forge-core/tests/core.rs:121 keypath_wildness (test)
+keys pressed
+    ft/src/terminal.rs:152 Terminal::press
+keys rule item of a test
+    ft/tests/forge/s04_rules/rules/tool_keys.rs:18 keys_rule
+    ft/tests/forge/s04_rules/rules/tool_keys.rs:18 keys_rule (local)
+last decision of a capability
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:64 decision_of
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:64 decision_of (local)
+launcher note under FORGE_NO_DOWNLOAD
+    ft/tests/forge/s11_outputs_cli.rs:166 test s11_8
+    ft/tests/forge/s11_outputs_cli.rs:638 test s11_35
+launcher stub written
+    ft/src/release.rs:71 write_launcher_stub
+    ft/src/release.rs:71 write_launcher_stub (test)
+library crate tests
+    crates/forge-core/tests/core.rs:1 
+library crates without tests
+    design/adr/0007-tests-one-way-real-tools.md:12 
+line diff through the binary
+    crates/forge-core/tests/core.rs:2 
+line typed into the terminal
+    ft/src/terminal.rs:174 Terminal::send_line
+    ft/src/terminal.rs:174 Terminal::send_line (dead)
+link to the binary under test
+    ft/src/project.rs:493 link
+    ft/src/project.rs:493 link (local)
+listing of a tool's cache directory without its lock
+    ft/tests/forge/s06_tools/provisioning.rs:114 
+load errors of a refused load
+    crates/forge-cli/tests/refusals.rs:78 
+    crates/forge-cli/tests/refusals.rs:78 Load::load_errors
+load issues as forge pack validate reports them
+    crates/forge-app/src/pack/mod.rs:46 owner validate
+    crates/forge-cli/tests/refusals.rs:57 copy Load::issues
+load issues of a pack validate run
+    ft/src/run.rs:302 Run::load_issues (test)
+load issues of the packs as forge pack validate --json prints them
+    crates/forge-cli/tests/refusals.rs:57 
+    crates/forge-cli/tests/refusals.rs:57 Load::issues
+load refusals as forge pack validate reports them
+    crates/forge-cli/tests/refusals.rs:1 
+Load refusals, each a set of pack files loaded in memory beside the bundled packs, with the code this Forge is built wit
+    crates/forge-cli/tests/refusals.rs:1 
+local release directory with SHA256SUMS
+    ft/src/release.rs:36 release_dir
+local release directory with sha256sums
+    ft/src/release.rs:36 release_dir (test)
+local release served over loopback
+    ft/tests/forge/s12_distribution/install.rs:38 copy release
+    ft/tests/forge/s12_distribution/launcher.rs:74 copy release_server
+    ft/tests/forge/s12_distribution/update.rs:25 copy release_999
+Local releases of Forge: a release directory of archives of the binary under test with its `SHA256SUMS`, served over loo
+    ft/src/release.rs:1 
+local token wrapper of run.sh
+    tests/e2e-cc/local.sh: 
+lock file of a run directory
+    ft/src/paths.rs:129 
+    ft/src/paths.rs:129  (test)
+lock of the pack test results
+    ft/src/pack_test.rs:136 lock_file
+    ft/src/pack_test.rs:136 lock_file (local)
+lock text of [[package]] tables
+    ft/tests/forge/s03_conditions/fixtures.rs:21 lock
+    ft/tests/forge/s03_conditions/fixtures.rs:21 lock (local)
+locked packages read by a lock reader
+    crates/forge-model/tests/conditions.rs:47 NoCode::read_lock
+    crates/forge-model/tests/conditions.rs:47 NoCode::read_lock (test)
+log file of a repository's server
+    ft/tests/forge/s06_tools/servers.rs:94 
+loopback capability selector
+    ft/src/selector.rs:101  (test)
+Loopback HTTP for the tests: one server, HttpServer::serve, whose handler answers each request, and the release mirror e
+    ft/src/http.rs:1 
+loopback HTTP server
+    ft/src/http.rs:69 
+loopback http server
+    ft/src/http.rs:69  (test)
+loopback HTTP server recording requests
+    ft/src/http.rs:77 HttpServer::serve
+loopback http server recording requests
+    ft/src/http.rs:77 HttpServer::serve (test)
+loopback selector reply to a call
+    ft/src/selector.rs:78 Script::reply (test)
+loopback selector scripted for bread and Jupiter
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:44 kitchen_selector
+loopback selector scripted for bread and jupiter
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:44 kitchen_selector (local)
+loopback selector started
+    ft/src/selector.rs:118 Selector::start (test)
+loopback server of the files below a directory
+    ft/src/http.rs:100 HttpServer::files
+    ft/src/http.rs:100 HttpServer::files (test)
+    ft/src/http.rs:101 
+loopback server reply
+    ft/src/http.rs:47 
+    ft/src/http.rs:47  (test)
+LSP client of a Forge command
+    ft/src/lsp.rs:25 Forge::lsp
+lsp client of a forge command
+    ft/src/lsp.rs:14  (test)
+    ft/src/lsp.rs:25 Forge::lsp (test)
+lsp client process killed on drop
+    ft/src/lsp.rs:110 Lsp::drop (test)
+LSP client with an open document asked diagnostics
+    ft/tests/forge/s06_tools/servers.rs:586 
+lsp initialize handshake
+    ft/src/lsp.rs:99 Lsp::initialize (test)
+lsp notification sent
+    ft/src/lsp.rs:72 Lsp::notify (test)
+machine docker configuration directory
+    crates/forge-ecosystems/src/docker/socket.rs:40 owner
+    ft/src/paths.rs:221 copy machine_docker_config
+    ft/src/paths.rs:221 machine_docker_config
+machine PATH
+    ft/src/paths.rs:215 machine_path
+machine path
+    ft/src/paths.rs:215 machine_path (test)
+machine record path under a state root
+    ft/tests/forge/s12_distribution/roots.rs:22 
+marker finding is an error in the full report
+    ft/tests/forge/s04_rules/rules/file_scope.rs:241 test s04_14
+    ft/tests/forge/s04_rules/rules/file_scope.rs:266 test s04_16 (second half)
+marker pack active on an acmedeps dependency range
+    ft/tests/forge/s03_conditions/fixtures.rs:29 needs_dep
+    ft/tests/forge/s03_conditions/fixtures.rs:29 needs_dep (delegate)
+marker rule fixture (mark in .txt)
+    ft/src/fixtures.rs:19 marker_rule (delegate)
+marker rule replacing ids
+    crates/forge-cli/tests/refusals.rs:234 
+    crates/forge-cli/tests/refusals.rs:234 replacing
+    ft/tests/forge/s02_packs/items.rs:8 replacing
+marker rule with a rule-level when
+    ft/tests/forge/s03_conditions/fixtures.rs:8 marker_when
+    ft/tests/forge/s03_conditions/fixtures.rs:8 marker_when (local)
+match/no_match cases of eval
+    ft/tests/forge/s06_tools/audit.rs:40 matching
+    ft/tests/forge/s06_tools/audit.rs:40 matching (local)
+message of the gg grep rules
+    ft/tests/forge/s08_runs.rs:25 
+messages of t/no-todo findings
+    ft/tests/forge/s07_decisions/personal_accept_settings.rs:201 messages
+minimal pyproject of a python unit
+    ft/tests/forge/s06_tools/config.rs:30 
+minimal pyproject of the add-ruff tests
+    ft/tests/forge/s05_norms_capabilities_setups/setups.rs:427 
+    ft/tests/forge/s05_norms_capabilities_setups/setups.rs:427  (test)
+minimal python project
+    31 pyproject literals across tests and src
+    ft/src/fixtures.rs:343 owner python_shop (with uv lock+apply)
+    ft/tests/forge/s06_tools/config.rs:30 copy PYPROJECT const
+mirror reply to a request (index links rewritten)
+    ft/src/http.rs:248 mirrored
+    ft/src/http.rs:248 mirrored (test)
+module dependency direction in forge-tests::(root)
+    ft/src/pack_test.rs:22 
+name `merge` across crates
+    ft/src/lib.rs:65 
+new git project in a sandbox
+    ft/src/project.rs:57 Project::new
+    ft/src/project.rs:57 Project::new (test)
+no-increase TODO project with staged change and accept list
+    ft/tests/forge/s07_decisions/personal_accept_settings.rs:250 counted
+no-increase TODO rule
+    ft/src/fixtures.rs:289 owner
+    ft/tests/forge/s08_runs/change.rs:240 copy
+    ft/tests/forge/s08_runs/change.rs:241 
+non-empty environment variable
+    ft/src/paths.rs:25 non_empty
+    ft/src/paths.rs:25 non_empty (local)
+non-unix fallbacks
+    ft/src/paths.rs:166 
+normalised package name
+    crates/forge-model/tests/conditions.rs:51 NoCode::normalise
+    crates/forge-model/tests/conditions.rs:51 NoCode::normalise (test)
+norms defaults line
+    ft/tests/forge/s05_norms_capabilities_setups.rs:41 
+norms file of pack t
+    ft/tests/forge/s05_norms_capabilities_setups/migrations.rs:7 
+    ft/tests/forge/s05_norms_capabilities_setups/migrations.rs:7  (test)
+norms files a project holds
+    crates/forge-apply/src/desired/norms.rs:37 owner
+    ft/tests/forge/s05_norms_capabilities_setups.rs:21 
+    ft/tests/forge/s05_norms_capabilities_setups.rs:21 copy norms_files
+notes a hook recorded
+    ft/src/project.rs:472 owner take_notes
+    ft/tests/forge/s07_decisions/file_and_decisions.rs:215 copy reads notes dir
+    ft/tests/forge/s07_decisions/file_and_decisions.rs:44 copy reads <state>/<repo>/notes on disk
+notes of a kind (test support)
+    ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:76 
+notes of a kind in a report
+    ft/src/report.rs:10 owner note_texts
+    ft/src/run.rs:353 copy Run::has_note_with
+    ft/src/state.rs:190 copy Project::take_notes_of
+notes of a report
+    ft/src/run.rs:314 Run::notes (delegate)
+notification hook
+    ft/src/session.rs:239 Session::notification (delegate)
+npm project with a tool's dated codes applied
+    ft/tests/forge/s06_tools/invocation.rs:296 npm_project_with_dated_codes
+    ft/tests/forge/s06_tools/invocation.rs:296 npm_project_with_dated_codes (local)
+npm registry face of the release mirror
+    ft/src/http.rs:172 npm_mirror_url
+    ft/src/http.rs:172 npm_mirror_url (test)
+object with fields set over it (shallow merge)
+    ft/src/lib.rs:65 merge (local)
+old test runs removed by age
+    ft/src/pack_test.rs:199 copy prune loop in ensure (KEEP_OLD)
+    ft/src/paths.rs:177 owner clear_old_runs (TEST_PROJECT_DAYS)
+on-demand capability item
+    ft/tests/forge/s07_decisions/file_and_decisions.rs:372 
+on-demand capability orbit of the selection tests
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:29 orbit
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:29 orbit (local)
+on-demand heading
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:21 
+one behaviour pinned by several tests
+    ft/tests/forge/s02_packs/validation.rs:83 
+    ft/tests/forge/s03_conditions/conditions.rs:42 
+    ft/tests/forge/s03_conditions/facts.rs:147 
+one claude -p session
+    tests/e2e-cc/in-container/session.sh: 
+one claude code session
+    ft/src/session.rs:25  (test)
+one hook process answer
+    ft/src/session.rs:479  (test)
+one review carried through
+    ft/tests/forge/s09_session/support.rs:90 review
+    ft/tests/forge/s09_session/support.rs:90 review (test)
+one scripted selector value
+    ft/src/selector.rs:53  (test)
+one test's repository and sandbox
+    ft/src/project.rs:40 
+    ft/src/project.rs:40  (test)
+one tool call
+    ft/src/session.rs:37  (test)
+One trial per test case of every loaded rule, policy and capability: each case of `claude-forge pack test --json` is a t
+    ft/tests/packs/main.rs:1 
+only the Bash pre-tool entry fails closed
+    ft/tests/forge/s09_session/entries.rs:44 test s09_1
+    ft/tests/forge/s09_session/state.rs:139 test s09_111
+opening of the selector disclosure
+    ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:23 
+    ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:23  (test)
+out reader with extra fields
+    ft/tests/forge/s06_tools/reading.rs:8 reader
+    ft/tests/forge/s06_tools/reading.rs:8 reader (delegate)
+outcome of a pack test case
+    ft/src/pack_test.rs:93 outcome
+    ft/src/pack_test.rs:93 outcome (test)
+owned files a record lists
+    ft/src/record.rs:40 recorded_files (delegate)
+owned norms file apply wrote
+    ft/tests/forge/s10_apply.rs:39 norms_file
+pack acme with bread and orbit
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:35 kitchen
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:35 kitchen (local)
+pack acme with the ignore-build setup
+    ft/tests/forge/s05_norms_capabilities_setups/setups.rs:16 ignore_pack
+    ft/tests/forge/s05_norms_capabilities_setups/setups.rs:16 ignore_pack (local)
+pack acme with the on-demand capability alpha
+    ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:26 alpha_pack
+    ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:26 alpha_pack (local)
+pack builder with id and description
+    ft/src/pack.rs:31 Pack::new (test)
+pack declaring the machine fact acme.mode
+    ft/src/fixtures.rs:30 owner facts_pack
+    ft/tests/forge/s04_rules/rules/file_scope.rs:198 
+    ft/tests/forge/s04_rules/rules/file_scope.rs:198 copy machine_fact_pack
+pack declaring the machine fact acme.mode with a rule needing it
+    ft/tests/forge/s04_rules/rules/file_scope.rs:198 machine_fact_pack
+pack ecosystem.yaml
+    ft/src/pack.rs:119 Pack::ecosystem (delegate)
+pack fixture active under a condition holding the marker rule
+    ft/src/fixtures.rs:24 marked_when (test)
+pack fixture holding the marker rule
+    ft/src/fixtures.rs:70 marked (delegate)
+pack id of the ty rule
+    ft/tests/forge/s03_conditions/managers.rs:12 
+    ft/tests/forge/s03_conditions/managers.rs:12  (local)
+pack item directory of a kind
+    crates/forge-packs/src/load/layout.rs:14 owner
+    ft/src/pack.rs:74 delegate Pack::rule
+    ft/src/pack.rs:79 delegate policy
+pack norm appended
+    ft/src/pack.rs:54 Pack::norm (delegate)
+pack norm appended whole
+    ft/src/pack.rs:59 Pack::norm_with (test)
+pack of rules running unavailable tools
+    ft/tests/forge/s11_outputs_cli.rs:701 
+    ft/tests/forge/s11_outputs_cli.rs:701 unchecked
+pack t with a child pack
+    ft/tests/forge/s07_decisions.rs:16 tree
+    ft/tests/forge/s07_decisions.rs:16 tree (local)
+pack test cases as libtest trials
+    ft/tests/packs/main.rs:15 main
+pack test cases as trials
+    crates/forge-app/src/pack/catalogue.rs:36 owner
+    crates/forge-app/src/pack/rules.rs:55 owner
+    crates/forge-tools/src/audit.rs:74 owner
+pack test results lock when idle
+    ft/src/pack_test.rs:143 lock_if_idle
+pack test results written once per build
+    ft/src/pack_test.rs:151 
+    ft/src/pack_test.rs:151 ensure
+    ft/src/pack_test.rs:151 ensure (test)
+pack test run ensured
+    ft/src/pack_test.rs:118 ensure_run
+    ft/src/pack_test.rs:118 ensure_run (delegate)
+pack tree builder
+    ft/src/pack.rs:22  (test)
+pack tree written below a packs directory
+    ft/src/pack.rs:130 Pack::write_into (delegate)
+pack validate exits 1 on a load issue
+    ft/tests/forge/s02_packs/validation.rs:132 test s02_61
+    ft/tests/forge/s02_packs/validation.rs:23 test s02_51
+    ft/tests/forge/s02_packs/validation.rs:83 test s02_58
+pack validation run and its output
+    ft/src/run.rs:379 owner Run::output
+    ft/src/state.rs:113 owner pack_validate
+    ft/tests/forge/s05_norms_capabilities_setups/catalogues.rs:100 
+pack when condition set
+    ft/src/pack.rs:49 Pack::when (delegate)
+pack whose rules each run a missing tool
+    ft/tests/forge/s09_session/start.rs:165 owner unchecked
+    ft/tests/forge/s11_outputs_cli.rs:701 copy unchecked
+pack with a packaging role over root manifests
+    ft/tests/forge/s05_norms_capabilities_setups/norms.rs:27 packaging_role
+    ft/tests/forge/s05_norms_capabilities_setups/norms.rs:27 packaging_role (local)
+pack with a record syntax and a script grep rule
+    ft/tests/forge/s04_rules/rules/patterns.rs:263 records_pack
+    ft/tests/forge/s04_rules/rules/patterns.rs:263 records_pack (local)
+pack with a setup creating NOTES.md from a template
+    ft/tests/forge/s07_decisions/file_and_decisions.rs:390 notes_setup
+pack with a setup creating notes.md from a template
+    ft/tests/forge/s07_decisions/file_and_decisions.rs:390 notes_setup (local)
+pack with setting word and rule passing on hello
+    ft/tests/forge/s07_decisions/personal_accept_settings.rs:360 settings_pack
+    ft/tests/forge/s07_decisions/personal_accept_settings.rs:360 settings_pack (local)
+pack written below any directory
+    ft/src/project.rs:248 Project::pack_in (delegate)
+pack.yaml field set
+    ft/src/pack.rs:43 Pack::field (test)
+package manager variables sending downloads through the mirror
+    ft/src/http.rs:179 package_mirrors
+package.json text with devDependencies
+    ft/tests/forge/s05_norms_capabilities_setups/migrations.rs:13 package_json
+package.json text with devdependencies
+    ft/tests/forge/s05_norms_capabilities_setups/migrations.rs:13 package_json (local)
+package.json with one dev dependency
+    ft/tests/forge/s03_conditions/managers.rs:162 
+    ft/tests/forge/s03_conditions/managers.rs:162  (local)
+pair rule: code change needs a test change
+    ft/tests/forge/s09_session/post_tool.rs:451 
+    ft/tests/forge/s09_session/post_tool.rs:451  (test)
+parsed JSON file of the project
+    ft/tests/forge/s04_rules/policies.rs:54 
+    ft/tests/forge/s04_rules/policies.rs:54 json_file
+path below the project root
+    ft/src/project.rs:104 Project::path
+    ft/src/project.rs:104 Project::path (test)
+PATH Forge and git run with
+    ft/src/paths.rs:196 base_path
+path forge and git run with
+    ft/src/paths.rs:196 base_path (test)
+PATH of a sandbox process
+    ft/src/fixtures.rs:231 copy on_path (bin:sandbox_bin:base_path, set from scratch)
+    ft/src/pack_test.rs:164 copy ensure (sandbox_bin:machine_path)
+    ft/src/project.rs:170 owner Project::base_env (sandbox_bin:base_path)
+PATH of a test process
+    ft/tests/forge/s03_conditions/managers.rs:47 
+path of the binary under test
+    ft/src/paths.rs:62 forge_bin_path
+    ft/src/paths.rs:62 forge_bin_path (test)
+    ft/src/paths.rs:7 
+PATH of the sandbox
+    ft/src/fixtures.rs:236 
+PATH of the sandbox with an extra directory first
+    ft/src/fixtures.rs:231 on_path
+path of the shipped selector configuration
+    ft/src/selector.rs:22  (test)
+path selector calls are posted to
+    ft/src/selector.rs:28  (test)
+PATH with a manager bin first
+    ft/tests/forge/s03_conditions/managers.rs:47 path_with
+paths requested of a loopback server
+    ft/src/http.rs:113 HttpServer::paths
+    ft/src/http.rs:113 HttpServer::paths (delegate)
+paths staged
+    ft/src/project.rs:349 Project::stage
+    ft/src/project.rs:349 Project::stage (test)
+permission fixture keeping secrets out
+    ft/src/fixtures.rs:299  (test)
+permission request verdict of a response
+    ft/src/session.rs:550 HookResponse::verdict (test)
+permissiondecision of a response
+    ft/src/session.rs:516 HookResponse::decision (test)
+permissiondecisionreason of a response
+    ft/src/session.rs:521 HookResponse::reason (test)
+permissionrequest hook
+    ft/src/session.rs:220 Session::permission (delegate)
+Permissions
+    ft/tests/forge/s04_rules/policies/permissions.rs:1 
+personal layers given to the session
+    ft/tests/forge/s06_tools/config.rs:285 
+    ft/tests/forge/s06_tools/config.rs:285 test s06_69_a
+    ft/tests/forge/s06_tools/config.rs:295 test s06_69_b
+pin directory of a tool release
+    ft/tests/forge/s06_tools/provisioning.rs:12 
+pin directory of a tool version in the cache
+    ft/tests/forge/s06_tools/provisioning.rs:12 pin_dir
+pinned release unpacked into a directory once
+    crates/forge-core/src/archive.rs:55 owner (product)
+    ft/src/npm.rs:67 copy download (unzip)
+    ft/src/uv.rs:54 copy download (tar --strip-components=1)
+pinned tool launchers on session PATH
+    ft/tests/forge/s06_tools/provisioning.rs:359 
+pinned version of a bundled tool
+    ft/src/fixtures.rs:190 bundled_pin (test)
+platform triple of Forge's release archive
+    crates/forge-core/src/platform.rs:65 owner
+    ft/src/release.rs:14 copy triple
+policy item of a test
+    crates/forge-guard/tests/guard.rs:175 copy guard
+    ft/tests/forge/s04_rules/policies.rs:17 owner guard
+    ft/tests/forge/s04_rules/policies.rs:26 delegate deploy_guard
+policy of the in-memory acme pack
+    crates/forge-guard/tests/guard.rs:103 Acme::policy
+    crates/forge-guard/tests/guard.rs:103 Acme::policy (local)
+policy with one command guard
+    crates/forge-guard/tests/guard.rs:175 
+    crates/forge-guard/tests/guard.rs:175 guard
+policy with one decider guard
+    crates/forge-cli/tests/refusals.rs:673 
+    crates/forge-cli/tests/refusals.rs:673 decider_policy
+policy with one decider guard (no tests)
+    crates/forge-guard/tests/guard.rs:184 decider
+post-tool-types hook
+    ft/src/session.rs:198 Session::post_tool_types (delegate)
+posttoolbatch hook
+    ft/src/session.rs:204 Session::batch_end (delegate)
+posttooluse hook
+    ft/src/session.rs:185 Session::post_tool (delegate)
+posttooluse hooks run at the same moment
+    ft/src/session.rs:327 Session::post_tools_at_once (delegate)
+posttoolusefailure hook
+    ft/src/session.rs:190 Session::post_tool_failure (test)
+pre-commit configuration text
+    ft/tests/forge/s10_apply.rs:52 
+    ft/tests/forge/s10_apply.rs:52  (local)
+pre-commit configured project applied with --pre-commit
+    ft/tests/forge/s10_apply/apply.rs:98 s10_6
+    ft/tests/forge/s10_apply/tools.rs:167 s10_40
+    s10_42, s10_44, s10_49
+pre-turn-changes deny names the discarded file
+    ft/tests/forge/s04_rules/policies/file.rs:119 
+    ft/tests/forge/s04_rules/policies/file.rs:87 test s04_91 (third part)
+    ft/tests/forge/s04_rules/policies/guards.rs:268 test s04_115
+preferred-tool project of the move tests
+    ft/tests/forge/s05_norms_capabilities_setups/migrations.rs:466 
+pretooluse hook
+    ft/src/session.rs:180 Session::pre_tool (delegate)
+probe files of a directory
+    ft/tests/forge/s03_conditions/files_units.rs:14 probe
+    ft/tests/forge/s03_conditions/files_units.rs:14 probe (local)
+probe pack active where unit.flag is
+    ft/tests/forge/s03_conditions/files_units.rs:9 unit_probe
+    ft/tests/forge/s03_conditions/files_units.rs:9 unit_probe (local)
+process id as a rustix Pid
+    ft/src/process.rs:59 pid_of
+process id as a rustix pid
+    ft/src/process.rs:59 pid_of (local)
+process id of a running command
+    ft/src/process.rs:148 Running::pid
+    ft/src/process.rs:148 Running::pid (test)
+process id of a started background action
+    ft/tests/forge/s08_runs/steps.rs:527 
+process of a command
+    ft/src/run.rs:142 Forge::into_command
+    ft/src/run.rs:142 Forge::into_command (test)
+process of a served command
+    ft/src/serve.rs:44 Served::running (delegate)
+process run that must succeed
+    ft/src/npm.rs:56 copy run (raw Command + assert)
+    ft/src/run.rs:212 owner Run::success
+    ft/src/uv.rs:107 copy tool_bin inline Command + assert
+process run with captured output
+    ft/src/run.rs:150 run_command
+    ft/src/run.rs:150 run_command (test)
+process started under a pseudo-terminal
+    ft/src/terminal.rs:41 Terminal::start
+process under a pseudo-terminal
+    ft/src/terminal.rs:28 
+    ft/src/terminal.rs:28  (test)
+processes a command ran, from the debug log
+    ft/tests/forge/s06_tools/servers.rs:420 
+profile directory of this test executable
+    ft/src/paths.rs:48 profile_dir_of_exe
+    ft/src/paths.rs:48 profile_dir_of_exe (local)
+program run with extra variables in a directory
+    ft/src/release.rs:87 run_program
+program run with variables set and removed
+    ft/src/release.rs:87 owner run_program
+    ft/src/run.rs:67 owner Forge::envs
+    ft/tests/forge/s12_distribution/roots.rs:11 copy apply_with
+project capability file written
+    ft/src/project.rs:270 Project::capability (delegate)
+project command model file written
+    ft/src/project.rs:285 Project::command (delegate)
+project data file written
+    ft/src/project.rs:290 Project::data (delegate)
+project declaring six with the ty rule
+    ft/tests/forge/s03_conditions/managers.rs:37 six_app
+    ft/tests/forge/s03_conditions/managers.rs:37 six_app (local)
+project holding the alpha pack
+    ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:31 alpha_project
+    ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:31 alpha_project (local)
+project item files of a pack layout below .forge
+    crates/forge-cli/tests/refusals.rs:45 
+    crates/forge-cli/tests/refusals.rs:45 Load::items
+project linting Dockerfiles with hadolint
+    ft/tests/forge/s06_tools/provisioning.rs:41 hadolint_project
+project linting dockerfiles with hadolint
+    ft/tests/forge/s06_tools/provisioning.rs:41 hadolint_project (local)
+project linting its bad workflow with actionlint
+    ft/tests/forge/s06_tools/support.rs:71 actionlint_project
+    ft/tests/forge/s06_tools/support.rs:71 actionlint_project (owner)
+project npm tools installed with the pinned bun
+    ft/src/npm.rs:109 Project::install_npm_tools (test)
+project pack files below .forge/packs
+    crates/forge-cli/tests/refusals.rs:38 Load::pack
+project pack files written below .forge
+    ft/src/pack.rs:138 owner Pack::files
+    ft/src/pack.rs:148 owner Pack::write_items
+    ft/src/project.rs:242 delegate Project::pack
+project policy file written
+    ft/src/project.rs:265 Project::policy (delegate)
+project role file written
+    ft/src/project.rs:280 Project::role (delegate)
+project root
+    ft/src/project.rs:99 Project::root
+    ft/src/project.rs:99 Project::root (test)
+project rule file .forge/rules/<rel>.yaml
+    crates/forge-cli/tests/refusals.rs:52 Load::rule
+project running ty typecheck (served) over files
+    ft/tests/forge/s06_tools/servers.rs:300 served_project
+project setup file written
+    ft/src/project.rs:275 Project::setup (delegate)
+project shared settings JSON
+    ft/tests/forge/s10_apply.rs:57 settings
+project whose ecosystem manager launches the project's gg
+    ft/tests/forge/s06_tools/resolution.rs:362 launched
+    ft/tests/forge/s06_tools/resolution.rs:362 launched (local)
+project with a curl-denying settings policy
+    ft/tests/forge/s07_decisions/file_and_decisions.rs:318 curl_policy
+    ft/tests/forge/s07_decisions/file_and_decisions.rs:318 curl_policy (local)
+project with a gg tool and t/no-todo lint rule
+    ft/tests/forge/s06_tools/resolution.rs:8 with_tool
+project with a gg tool and t/no-todo rule
+    ft/tests/forge/s06_tools/resolution.rs:8 
+project with a private cache
+    ft/src/project.rs:158 Project::private_cache
+    ft/src/project.rs:158 Project::private_cache (test)
+project with gg tool and given rule
+    ft/tests/forge/s06_tools/versions.rs:8 with
+project with helper files at several depths
+    ft/tests/forge/s05_norms_capabilities_setups/catalogues.rs:32 billing
+    ft/tests/forge/s05_norms_capabilities_setups/catalogues.rs:32 billing (local)
+project with one rule t/no-todo
+    ft/tests/forge/s08_runs.rs:46 one_rule
+    ft/tests/forge/s08_runs.rs:46 one_rule (local)
+project with pack t and a TODO/FIXME file
+    ft/tests/forge/s07_decisions.rs:21 project
+project with pack t and a todo/fixme file
+    ft/tests/forge/s07_decisions.rs:21 project (local)
+project with role drafts scoping t/no-todo
+    ft/tests/forge/s07_decisions/personal_accept_settings.rs:311 roles_project
+    ft/tests/forge/s07_decisions/personal_accept_settings.rs:311 roles_project (local)
+project with says-TODO rule over two files and accept list
+    ft/tests/forge/s07_decisions/personal_accept_settings.rs:183 accepted
+project with says-todo rule over two files and accept list
+    ft/tests/forge/s07_decisions/personal_accept_settings.rs:183 accepted (local)
+project with t/no-todo and extra rules
+    ft/tests/forge/s08_runs.rs:28 grep_project
+    ft/tests/forge/s08_runs.rs:28 grep_project (local)
+project with ty unresolved-reference rule
+    ft/tests/forge/s06_tools/config.rs:17 ty_rule_project
+project with units svc and web holding a pack
+    ft/tests/forge/s05_norms_capabilities_setups/norms.rs:18 two_units
+    ft/tests/forge/s05_norms_capabilities_setups/norms.rs:18 two_units (local)
+Project-sourced npm tools in a fixture: the project's `package.json` dependencies installed into its `node_modules` with
+    ft/src/npm.rs:1 
+prompt selecting bread
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:16 
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:16  (test)
+prompt selecting nothing
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:18 
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:18  (test)
+prompt selecting orbit
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:17 
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:17  (test)
+proptest strategy of JSON values
+    crates/forge-core/tests/core.rs:425 json_value
+proptest strategy of json values
+    crates/forge-core/tests/core.rs:425 json_value (local)
+pub harness items used only inside the harness
+    ft/src/process.rs:148 
+public path of an item of forge-tests
+    ft/src/lib.rs:53 
+public surface of forge-tests
+    ft/src/files.rs:12 
+    ft/src/gg.rs:17 
+    ft/src/http.rs:179 
+public surface of harness consts
+    ft/src/serve.rs:17 
+PyPI index of the release mirror
+    ft/src/http.rs:179 owner package_mirrors (UV_DEFAULT_INDEX)
+    ft/src/uv.rs:153 copy pypi_mirror
+pyproject configuring ruff
+    ft/tests/forge/s10_apply/tools.rs:27 
+    ft/tests/forge/s10_apply/tools.rs:27  (test)
+pyproject configuring ruff / requirements with ruff
+    ft/tests/forge/s10_apply/tools.rs:27 
+pyproject declaring gg
+    ft/tests/forge/s06_tools/resolution.rs:99 
+    ft/tests/forge/s06_tools/resolution.rs:99  (local)
+python form test helper
+    crates/forge-ecosystems/src/python/mod.rs:234 python
+    crates/forge-ecosystems/src/python/mod.rs:234 python (test)
+python language forms unit test
+    crates/forge-ecosystems/src/python/mod.rs:228 
+    crates/forge-ecosystems/src/python/mod.rs:239 the_language_is_read_from_requires_python_classifiers_and_setup_
+python project asking the type service (no-str-upper)
+    ft/tests/forge/s06_tools/servers.rs:13 typed_project
+    ft/tests/forge/s06_tools/servers.rs:13 typed_project (local)
+python project audited by a ruff rule
+    ft/tests/forge/s06_tools/audit.rs:13 audited
+python project replacing ruff in pack u with codes on
+    ft/tests/forge/s06_tools/invocation.rs:125 ruff_project
+Python project text of the setup tests
+    ft/tests/forge/s05_norms_capabilities_setups/setups.rs:708 
+python project type-checked with ty
+    ft/src/fixtures.rs:328 owner ty_rule
+    ft/src/uv.rs:88 copy six_project
+    ft/tests/forge/s06_tools/provisioning.rs:22 copy ty_project
+Python project whose setup adds ruff then sets a key
+    ft/tests/forge/s05_norms_capabilities_setups/setups.rs:412 add_ruff_project
+python project whose setup adds ruff then sets a key
+    ft/tests/forge/s05_norms_capabilities_setups/setups.rs:412 add_ruff_project (local)
+python project with a pack
+    ft/tests/forge/s06_tools/config.rs:8 python_with
+python project with t/eval decided personal and taken
+    ft/tests/forge/s06_tools/config.rs:246 personal_ruff
+    ft/tests/forge/s06_tools/config.rs:246 personal_ruff (local)
+Python projects installed by a real uv: the one Forge pins (`packs/python/uv/tools/uv.yaml`'s `provision`), Forge's cach
+    ft/src/uv.rs:1 
+python source defining functions returning 1
+    ft/tests/forge/s05_norms_capabilities_setups/catalogues.rs:26 defs
+    ft/tests/forge/s05_norms_capabilities_setups/catalogues.rs:26 defs (local)
+question answered
+    ft/src/terminal.rs:180 Terminal::answer
+    ft/src/terminal.rs:180 Terminal::answer (dead)
+read tool call
+    ft/src/session.rs:158 Session::read (delegate)
+read-only tool cache of the tests
+    ft/src/paths.rs:112 readonly_tool_cache
+    ft/src/paths.rs:112 readonly_tool_cache (test)
+reader fixture of path:line:message
+    ft/src/gg.rs:108 out_reader (test)
+reader fixture of whole lines
+    ft/src/gg.rs:116 message_reader (test)
+reader fixture with severity levels
+    ft/src/gg.rs:92 severity_reader (test)
+reader of command model files
+    crates/forge-guard/tests/guard.rs:162 
+reader thread filling a buffer
+    ft/src/process.rs:85 pump
+    ft/src/process.rs:85 pump (test)
+reader threads drained
+    ft/src/process.rs:99 drain
+    ft/src/process.rs:99 drain (test)
+Reading `--json` reports: notes, findings and sections, with assertions that show the whole run when they fail
+    ft/src/report.rs:1 
+reading a stream-json transcript
+    tests/e2e-cc/transcript.py: 
+Reading Forge's records (`forge.lock`, the user lock, the machine record, chapter 10) as a person would: their `[[table]
+    ft/src/record.rs:1 
+Reading what Forge leaves on disk: hashes, tree snapshots, modification times, and waiting for a condition
+    ft/src/files.rs:1 
+reason of the guard answer on a Bash line
+    crates/forge-guard/tests/guard.rs:199 on_line
+reason of the guard answer on a bash line
+    crates/forge-guard/tests/guard.rs:199 on_line (delegate)
+record entries of a record file
+    crates/forge-apply/src/record.rs:406 owner
+    ft/src/record.rs:11 copy entry map
+    ft/src/record.rs:14 copy record_entries
+record key path joined by dots
+    ft/tests/forge/s10_apply.rs:63 
+    ft/tests/forge/s10_apply.rs:63 key_path
+recorded notes mentioning the selector
+    ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:76 selector_notes
+recorded notes of a kind
+    ft/tests/forge/s07_decisions/file_and_decisions.rs:205 
+refusal tests numbered under another spec item
+    crates/forge-cli/tests/refusals.rs:203 test s02_16_a (pins 02.14)
+    ft/tests/forge/s02_packs/activation.rs:159 test s02_14
+    ft/tests/forge/s02_packs/activation.rs:178 test s02_16
+refusal-test helper copied out of the suite
+    crates/forge-cli/tests/refusals.rs:224 copy nonroot_rule
+    ft/tests/forge/s02_packs/items.rs:223 owner nonroot_rule
+    ft/tests/forge/s02_packs/items.rs:8 owner replacing
+refused rule with an undefined name field
+    ft/tests/forge/s02_packs/validation.rs:25 
+registry of the code compiled into this Forge
+    crates/forge-cli/src/code.rs:7 owner registry
+    crates/forge-cli/tests/refusals.rs:17 
+    crates/forge-cli/tests/refusals.rs:17 copy REGISTRY
+release mirror configuration file (downloads.yaml)
+    ft/src/http.rs:194 write_mirror_config (copy)
+release mirror refusing every connection
+    ft/tests/forge/s06_tools/provisioning.rs:17 dead_mirror
+    ft/tests/forge/s06_tools/provisioning.rs:17 dead_mirror (local)
+release mirror URL of the test process
+    ft/src/http.rs:165 mirror_url
+release mirror url of the test process
+    ft/src/http.rs:165 mirror_url (test)
+release pin of a bundled tool
+    crates/forge-tools/src/provision.rs:507 owner (product)
+    ft/src/npm.rs:21 copy Pin
+    ft/src/npm.rs:42 copy pin
+release version 9.9.9
+    ft/tests/forge/s12_distribution/install.rs:11 
+    ft/tests/forge/s12_distribution/install.rs:11  (test)
+relevant statement of bread
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:12 
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:12  (test)
+relevant statement of orbit
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:13 
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:13  (test)
+remove deletes the machine record
+    ft/tests/forge/s10_apply/record.rs:34 test s10_54
+    ft/tests/forge/s10_apply/record.rs:41 
+    s10_60 test
+repo id of a repository root
+    crates/forge-core/src/world/home.rs:28 owner RepoId::of_root
+    ft/src/state.rs:16 copy repo_id
+    ft/src/state.rs:25 delegate Project::repo_id
+report has a note of kind with text
+    ft/tests/forge/s06_tools/reading.rs:60 
+report section keys
+    ft/tests/forge/s11_outputs_cli.rs:314 
+report section keys in order
+    crates/forge-app/src/status owner
+    ft/tests/forge/s11_outputs_cli.rs:314 
+    ft/tests/forge/s11_outputs_cli.rs:314 copy SECTIONS
+repository held in memory
+    crates/forge-model/tests/conditions.rs:57 
+    crates/forge-model/tests/conditions.rs:57  (test)
+repository on a default branch then on feature
+    ft/tests/forge/s08_runs/change.rs:403 branched
+    ft/tests/forge/s08_runs/change.rs:403 branched (local)
+repository root of the guard tests
+    crates/forge-guard/tests/guard.rs:23 
+    crates/forge-guard/tests/guard.rs:23  (local)
+repository's type service sockets
+    ft/tests/forge/s06_tools/servers.rs:138 type_sockets
+repository-relative dirs of logged runs
+    ft/tests/forge/s08_runs/steps.rs:222 runs_from
+    ft/tests/forge/s08_runs/steps.rs:222 runs_from (local)
+request a loopback server got
+    ft/src/http.rs:25 
+    ft/src/http.rs:25  (test)
+request header
+    ft/src/http.rs:148 
+requests a loopback server got
+    ft/src/http.rs:108 HttpServer::requests
+    ft/src/http.rs:108 HttpServer::requests (test)
+requests the selector got
+    ft/src/selector.rs:166 Selector::requests (delegate)
+responses of a tool call carried through
+    ft/src/session.rs:48  (test)
+result directory key of this build
+    ft/src/pack_test.rs:207 result_dir
+    ft/src/pack_test.rs:207 result_dir (test)
+result file of a pack test run
+    ft/src/pack_test.rs:33 
+    ft/src/pack_test.rs:33  (test)
+result file of an item
+    ft/src/pack_test.rs:131 item_file
+    ft/src/pack_test.rs:131 item_file (local)
+result of a run the test relies on
+    ft/tests/forge/s06_tools/config.rs:102 
+review start times moved into the past
+    ft/tests/forge/s09_session/support.rs:118 backdate_reviews
+    ft/tests/forge/s09_session/support.rs:118 backdate_reviews (test)
+review timestamps of a reviews.json shifted
+    ft/tests/forge/s09_session/support.rs:119 shift
+    ft/tests/forge/s09_session/support.rs:119 shift (test)
+reviewer definition path
+    crates/forge-apply/src/desired/mod.rs:122 owner
+    ft/tests/forge/s10_apply/apply.rs:201 copy inline
+    ft/tests/forge/s10_apply/tools.rs:115 copy reviewer
+reviewer judged by internals refusal
+    ft/tests/forge/s09_session/entries.rs:199 test s09_9
+    ft/tests/forge/s09_session/pre_tool.rs:104 test s09_46
+    ft/tests/forge/s09_session/pre_tool.rs:49 test s09_42
+role document over a default description
+    crates/forge-cli/tests/refusals.rs:599 
+    crates/forge-cli/tests/refusals.rs:599 role
+    ft/tests/forge/s03_conditions/roles.rs:24 
+role fixture of every file
+    ft/src/fixtures.rs:125 any_file_role (test)
+role id of every file fixture
+    ft/src/fixtures.rs:122  (test)
+role reading its patterns from acme.toml
+    ft/tests/forge/s03_conditions/roles.rs:116 configured_role
+    ft/tests/forge/s03_conditions/roles.rs:116 configured_role (local)
+ruff replacement whose S307 is too new
+    ft/tests/forge/s06_tools/support.rs:42 ruff_s307_too_new
+ruff replacement whose s307 is too new
+    ft/tests/forge/s06_tools/support.rs:42 ruff_s307_too_new (local)
+ruff rule builders
+    crates/forge-cli/tests/refusals.rs:1112 
+ruff rule switching codes on python files
+    crates/forge-cli/tests/refusals.rs:1183 
+    crates/forge-cli/tests/refusals.rs:1183 ruff_rule
+ruff S307 rule item of a test
+    crates/forge-cli/tests/refusals.rs:1112 copy ruff_rule (tool entry)
+    ft/tests/forge/s04_rules/rules/tool_keys.rs:9 
+    ft/tests/forge/s04_rules/rules/tool_keys.rs:9 copy ruff_rule (unscoped)
+ruff S307 rule with a tool entry
+    crates/forge-cli/tests/refusals.rs:1112 
+    crates/forge-cli/tests/refusals.rs:1112 ruff_rule
+ruff S307 rule with given tests
+    ft/tests/forge/s06_tools/audit.rs:8 eval_rule
+rule calling the bundled docker-nonroot check
+    crates/forge-cli/tests/refusals.rs:224 
+    crates/forge-cli/tests/refusals.rs:224 nonroot_rule
+    ft/tests/forge/s02_packs/items.rs:223 nonroot_rule
+rule document edits in refusal tests
+    crates/forge-cli/tests/refusals.rs:712 copy drop_field
+    crates/forge-cli/tests/refusals.rs:914 copy drop_field
+    crates/forge-cli/tests/refusals.rs:968 copy drop_field
+rule document without a field
+    crates/forge-cli/tests/refusals.rs:712 
+    crates/forge-cli/tests/refusals.rs:712 drop_field
+    crates/forge-cli/tests/refusals.rs:914 drop_field
+rule failing while a file exists
+    ft/tests/forge/s09_session/post_tool.rs:199 
+    ft/tests/forge/s09_session/post_tool.rs:199  (test)
+rule id of the gg rules
+    ft/tests/forge/s03_conditions/environments.rs:14 
+rule id of the ty rule
+    ft/tests/forge/s03_conditions/managers.rs:11 
+    ft/tests/forge/s03_conditions/managers.rs:11  (local)
+rule item of a test with one enforcement and a match case
+    ft/tests/forge/s04_rules/rules.rs:18 rule_with
+rule item of a test with one files enforcement and a fixture case
+    ft/tests/forge/s04_rules/rules/files_run.rs:9 files_rule
+rule item with one enforcement and a match case
+    crates/forge-cli/tests/refusals.rs:812 copy rule_with
+    ft/src/gg.rs:147 copy shell_rule
+    ft/tests/forge/s04_rules/rules.rs:18 copy rule_with
+rule pairing src changes with a CHANGELOG change since branch start
+    ft/tests/forge/s08_runs/change.rs:380 changelog_rule
+rule pairing src changes with a changelog change since branch start
+    ft/tests/forge/s08_runs/change.rs:380 changelog_rule (local)
+rule recording each run in its state dir
+    ft/tests/forge/s09_session/stop.rs:10 
+    ft/tests/forge/s09_session/stop.rs:10  (test)
+rule running one shell command as its whole action
+    ft/tests/forge/s04_rules/rules/files_run.rs:18 
+    ft/tests/forge/s04_rules/rules/files_run.rs:18 shell_rule
+rule running ruff lint whole and files
+    ft/tests/forge/s06_tools/servers.rs:376 ruff_lint_rule
+    ft/tests/forge/s06_tools/servers.rs:376 ruff_lint_rule (local)
+rule skipping itself with exit 77
+    ft/tests/forge/s11_outputs_cli.rs:15 
+    ft/tests/forge/s11_outputs_cli.rs:15  (local)
+rule switching on ruff codes in python files
+    ft/tests/forge/s06_tools/support.rs:17 ruff_rule
+rule with a files action and a clean whole action
+    ft/tests/forge/s08_runs.rs:63 files_rule
+rule with one enforcement and a src/a.txt match case
+    crates/forge-cli/tests/refusals.rs:812 
+    crates/forge-cli/tests/refusals.rs:812 rule_with
+rule with one files enforcement and a head/files match case
+    crates/forge-cli/tests/refusals.rs:795 
+    crates/forge-cli/tests/refusals.rs:795 files_rule
+run as from an agent (claudecode=1)
+    ft/src/run.rs:73 Forge::from_agent (test)
+run assertion failure
+    ft/src/run.rs:206 Run::fail
+    ft/src/run.rs:206 Run::fail (local)
+run enforcement of phase lint whose whole action is a shell command
+    ft/tests/forge/s04_rules/rules.rs:27 shell_run
+    ft/tests/forge/s04_rules/rules.rs:27 shell_run (local)
+run rule off where release.cfg is absent
+    ft/tests/forge/s11_outputs_cli.rs:47 
+    ft/tests/forge/s11_outputs_cli.rs:47  (local)
+run shown in failures
+    ft/src/run.rs:199 Run::fmt
+    ft/src/run.rs:199 Run::fmt (local)
+run with an unreadable git index
+    ft/src/project.rs:383 Project::with_broken_index
+    ft/src/project.rs:383 Project::with_broken_index (test)
+running a process and its exit code (test harness)
+running command finished within a wait
+    ft/src/process.rs:221 Running::finish_within
+    ft/src/process.rs:221 Running::finish_within (test)
+running command finished within the default wait
+    ft/src/process.rs:215 Running::finish
+    ft/src/process.rs:215 Running::finish (delegate)
+running command killed
+    ft/src/process.rs:241 Running::kill
+    ft/src/process.rs:241 Running::kill (test)
+running command killed on drop
+    ft/src/process.rs:257 Running::drop
+    ft/src/process.rs:257 Running::drop (local)
+s04_96 hook permission policy fixture
+    crates/forge-guard/tests/guard.rs:586 
+sample projects
+    fixtures/samples/fastapi-app/pyproject.toml:1 
+sandbox bin directory
+    ft/src/project.rs:139 Project::sandbox_bin
+    ft/src/project.rs:139 Project::sandbox_bin (test)
+Sandbox entries, behaviours and policy tests
+    ft/tests/forge/s04_rules/policies/behaviours.rs:1 
+sandbox HOME
+    ft/src/project.rs:109 Project::home
+sandbox home
+    ft/src/project.rs:109 Project::home (test)
+sandbox policy item of a test
+    ft/tests/forge/s04_rules/policies/behaviours.rs:23 sandbox_policy
+    ft/tests/forge/s04_rules/policies/behaviours.rs:23 sandbox_policy (local)
+sandbox policy text
+    ft/tests/forge/s10_apply.rs:70 
+    ft/tests/forge/s10_apply.rs:70  (local)
+sandbox root
+    ft/src/project.rs:144 Project::sandbox
+    ft/src/project.rs:144 Project::sandbox (test)
+sandbox temp dir
+    ft/src/project.rs:129 Project::tmp
+    ft/src/project.rs:129 Project::tmp (test)
+sandbox without git
+    ft/src/project.rs:64 Project::without_git
+scope-less rule run when legacy.cfg changes
+    ft/tests/forge/s08_runs/steps.rs:57 legacy_config_rule
+    ft/tests/forge/s08_runs/steps.rs:57 legacy_config_rule (local)
+scratch-scoped FIXME rule with a fix
+    ft/tests/forge/s09_session/post_tool.rs:19 
+scratch-scoped fixme rule with a fix
+    ft/tests/forge/s09_session/post_tool.rs:19  (test)
+script reporting a broken text file first
+    ft/src/gg.rs:162 or_broken (test)
+scripted value of a statement
+    ft/src/selector.rs:69 Script::value (test)
+second statement of bread in s05_20
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:135 
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:135  (test)
+section of status as text
+    ft/src/report.rs:50 owner section_has
+    ft/tests/forge/s05_norms_capabilities_setups/setups.rs:29 copy setups_json
+    ft/tests/forge/s05_norms_capabilities_setups/setups.rs:722 copy inline
+selector answering a body
+    ft/src/selector.rs:161 Selector::body (test)
+selector answering a status
+    ft/src/selector.rs:156 Selector::status (test)
+selector call bodies
+    ft/src/selector.rs:171 Selector::calls (test)
+selector configuration file written
+    ft/src/selector.rs:226 write_selector_config (test)
+selector configuration pointing at an endpoint
+    ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:49 selector_config
+selector endpoint nothing listens on
+    ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:19 
+    ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:19  (test)
+selector protocol the harness speaks
+    ft/src/selector.rs:30  (test)
+selector script changed
+    ft/src/selector.rs:133 Selector::script
+    ft/src/selector.rs:133 Selector::script (local)
+selector shown
+    ft/src/selector.rs:109 Selector::fmt
+    ft/src/selector.rs:109 Selector::fmt (local)
+self update run of an installed copy
+    ft/tests/forge/s12_distribution/update.rs:37 
+server stopped (term then kill)
+    ft/src/serve.rs:66 Served::stop (test)
+servers the type service runs (ping)
+    ft/tests/forge/s06_tools/servers.rs:152 running_servers
+    ft/tests/forge/s06_tools/servers.rs:152 running_servers (local)
+session as a subagent
+    ft/src/session.rs:122 Session::as_subagent (test)
+session at the user level
+    ft/src/session.rs:93 Session::user_level
+    ft/src/session.rs:93 Session::user_level (test)
+session directory name sanitised
+    ft/tests/forge/s09_session/state.rs:90 test s09_105
+    ft/tests/forge/s12_distribution/roots.rs:108 test s12_46
+session environment file
+    ft/src/project.rs:134 Project::env_file
+    ft/src/project.rs:134 Project::env_file (test)
+session id
+    ft/src/session.rs:82 Session::id
+    ft/src/session.rs:82 Session::id (test)
+session of the project
+    ft/src/project.rs:487 Project::session (delegate)
+session permission mode
+    ft/src/session.rs:104 Session::permission_mode (test)
+session under another id
+    ft/src/session.rs:87 Session::with_id
+    ft/src/session.rs:87 Session::with_id (test)
+session variable removed
+    ft/src/session.rs:116 Session::env_remove
+    ft/src/session.rs:116 Session::env_remove (test)
+session variable set
+    ft/src/session.rs:110 Session::env
+    ft/src/session.rs:110 Session::env (test)
+session with a fresh id
+    ft/src/session.rs:58 Session::new
+    ft/src/session.rs:58 Session::new (test)
+session with its turn opened after apply
+    ft/tests/forge/s08_runs.rs:53 turn
+    ft/tests/forge/s08_runs.rs:53 turn (local)
+session-start not-installed message
+    ft/tests/forge/s10_apply/entries.rs:226 
+sessionend hook
+    ft/src/session.rs:244 Session::session_end (delegate)
+sessionstart hook
+    ft/src/session.rs:169 Session::session_start (test)
+settings deny permission for rm -rf build
+    ft/tests/forge/s10_apply/entries.rs:9 
+    ft/tests/forge/s10_apply/entries.rs:9  (test)
+settings key the sandbox policy sets
+    ft/tests/forge/s10_apply.rs:73 
+    ft/tests/forge/s10_apply.rs:73  (local)
+setup extension reads which packs are active together (docker/compose testcontainers)
+    ft/tests/forge/s05_norms_capabilities_setups/setups.rs:752 s05_67_b_a_setup_extension_reads_which_packs_are_ac
+setup fixture adding one ignore line
+    ft/src/fixtures.rs:138 ignore_setup (delegate)
+setups section of status as text
+    ft/tests/forge/s05_norms_capabilities_setups/setups.rs:29 
+    ft/tests/forge/s05_norms_capabilities_setups/setups.rs:29 setups_json
+sha256 hex of bytes
+    crates/forge-core/src/hash.rs:11 owner
+    ft/src/files.rs:12 copy sha256_hex
+    ft/src/files.rs:18 delegate file_sha256
+shape of a unit-set norms file name
+    ft/tests/forge/s05_norms_capabilities_setups/norms.rs:11 is_unit_set_file
+shared record identical across clones
+    ft/tests/forge/s10_apply/apply.rs:70 test s10_4
+    ft/tests/forge/s10_apply/record.rs:22 test s10_53
+shared writable test cache
+    ft/src/paths.rs:93 shared_cache
+    ft/src/paths.rs:93 shared_cache (test)
+shell check passing without broken lines
+    ft/src/gg.rs:158  (test)
+shell command reporting each line holding a word as located lines
+    ft/tests/forge/s04_rules/rules.rs:33 grep_files_shell
+    ft/tests/forge/s04_rules/rules.rs:33 grep_files_shell (local)
+shell fix replacing MARK by done
+    crates/forge-cli/tests/refusals.rs:911 
+    ft/tests/forge/s04_rules/rules/fix_tests.rs:20 
+shell formatter rewriting files
+    ft/tests/forge/s08_runs.rs:73 
+    ft/tests/forge/s08_runs.rs:73  (local)
+shell rule flagging MARK lines
+    ft/tests/forge/s02_packs/validation.rs:8 shell_marker_rule
+shell rule flagging mark lines
+    ft/tests/forge/s02_packs/validation.rs:8 shell_marker_rule (local)
+shipit ask guard
+    ft/tests/forge/s09_session/pre_tool.rs:9 
+    ft/tests/forge/s09_session/pre_tool.rs:9  (test)
+shipped selector configuration read
+    crates/forge-capabilities/src/config.rs:78 owner
+    ft/src/selector.rs:34 copy shipped
+    ft/src/selector.rs:46 copy shipped_config_path (reads a product crate source file)
+SIGINT sent to a running command
+    ft/src/process.rs:203 Running::interrupt
+sigint sent to a running command
+    ft/src/process.rs:203 Running::interrupt (dead)
+signal name
+    ft/src/process.rs:32 Signal::name
+    ft/src/process.rs:32 Signal::name (local)
+signal sent to a process
+    ft/src/process.rs:43 send_signal
+    ft/src/process.rs:43 send_signal (test)
+signal sent to a running command
+    ft/src/process.rs:195 Running::signal
+    ft/src/process.rs:195 Running::signal (test)
+signal to send
+    ft/src/process.rs:19 
+    ft/src/process.rs:19  (test)
+SIGTERM sent to a running command
+    ft/src/process.rs:209 Running::terminate
+sigterm sent to a running command
+    ft/src/process.rs:209 Running::terminate (delegate)
+Small packs chapter 03's tests share: facts, an ecosystem with dependencies and locks, a language
+    ft/tests/forge/s03_conditions/fixtures.rs:1 
+smoke version
+    ft/tests/forge/main.rs:23 smoke_version
+snapshot of a directory tree
+    ft/src/files.rs:45 owner tree
+    ft/src/files.rs:76 delegate mtimes (reads every byte to list keys)
+    ft/tests/forge/s09_session/plan.rs:40 copy mtimes+age block
+socket path limit
+    ft/tests/forge/s06_tools/servers.rs:123 
+sorted messages of a rule's findings
+    ft/tests/forge/s04_rules/rules/patterns.rs:30 
+    ft/tests/forge/s04_rules/rules/patterns.rs:30 sorted_messages
+sorted paths of a rule's findings
+    ft/src/report.rs:35 delegate finding_tuples
+    ft/src/run.rs:385 owner finding_paths (sorted)
+    ft/src/run.rs:394 owner finding_messages (unsorted)
+Spec chapter 02: packs
+    ft/tests/forge/s02_packs.rs:1 
+Spec chapter 03: conditions and project facts
+    ft/tests/forge/s03_conditions.rs:1 
+Spec chapter 04, policies: the policy file, permissions, command guards, sandbox, behaviours, policy tests
+    ft/tests/forge/s04_rules/policies.rs:1 
+Spec chapter 04, rules, one sub-module per part of the chapter
+    ft/tests/forge/s04_rules/rules.rs:1 
+Spec chapter 04: rules and policies
+    ft/tests/forge/s04_rules.rs:1 
+Spec chapter 05, capabilities
+    ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:1 
+Spec chapter 05, capabilities: what the selector is asked and what its answers deliver
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:1 
+Spec chapter 05, catalogues
+    ft/tests/forge/s05_norms_capabilities_setups/catalogues.rs:1 
+Spec chapter 05, norms
+    ft/tests/forge/s05_norms_capabilities_setups/norms.rs:1 
+Spec chapter 05, setups
+    ft/tests/forge/s05_norms_capabilities_setups/setups.rs:1 
+Spec chapter 05: norms, capabilities and setups
+    ft/tests/forge/s05_norms_capabilities_setups.rs:1 
+Spec chapter 06: tools
+    ft/tests/forge/s06_tools.rs:1 
+Spec chapter 07: decisions
+    ft/tests/forge/s07_decisions.rs:1 
+Spec chapter 08: runs
+    ft/tests/forge/s08_runs.rs:1 
+Spec chapter 09: session (hooks)
+    ft/tests/forge/s09_session.rs:1 
+Spec chapter 10: apply
+    ft/tests/forge/s10_apply.rs:1 
+Spec chapter 11: outputs, reports and the command line
+    ft/tests/forge/s11_outputs_cli.rs:1 
+Spec chapter 12: distribution
+    ft/tests/forge/s12_distribution.rs:1 
+spec item a test pins
+    ft/tests/forge/s06_tools/resolution.rs:463 
+spec items left untested
+    ft/tests/forge/s06_tools.rs:21 
+spec items left untested in chapter 06
+    ft/tests/forge/s06_tools.rs:21 
+start directory and home of a parse
+    crates/forge-guard/tests/guard.rs:611 start
+    crates/forge-guard/tests/guard.rs:611 start (local)
+start wait of a server
+    ft/src/serve.rs:17  (test)
+started session
+    11 inline `p.session(); s.session_start("startup")` in chapter 05
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:51 
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:51 copy started
+started session (SessionStart startup)
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:51 started
+statement answered for every call
+    ft/src/selector.rs:146 Selector::always (test)
+statement answered for matching requests
+    ft/src/selector.rs:139 Selector::answers (test)
+statement left out of every answer
+    ft/src/selector.rs:151 Selector::omits (test)
+status entry by id (test support)
+    ft/src/report.rs:72 
+status entry of a capability
+    ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:70 capability_status
+status entry of an item
+    ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:70 
+status json after apply
+    ft/src/project.rs:463 owner status_json
+    ft/tests/forge/s06_tools/audit.rs:23 
+    ft/tests/forge/s06_tools/audit.rs:24 audits_after_apply
+status line of a session
+    ft/tests/forge/s11_outputs_cli.rs:752 statusline
+    ft/tests/forge/s11_outputs_cli.rs:752 statusline (local)
+stderr so far of a running command
+    ft/src/process.rs:158 Running::stderr
+    ft/src/process.rs:158 Running::stderr (test)
+stdout and stderr together
+    ft/src/run.rs:379 Run::output
+stdout as JSON lines
+    ft/src/run.rs:296 Run::json_lines
+stdout as json lines
+    ft/src/run.rs:296 Run::json_lines (delegate)
+stdout as one JSON value
+    ft/src/run.rs:290 Run::json
+stdout as one json value
+    ft/src/run.rs:290 Run::json (test)
+stdout so far of a running command
+    ft/src/process.rs:153 Running::stdout
+    ft/src/process.rs:153 Running::stdout (test)
+Steps and phases, rule runs, writes and fixes, attribution, disposition, exit code
+    ft/tests/forge/s08_runs/steps.rs:1 
+stop hook
+    ft/src/session.rs:210 Session::stop (delegate)
+stop hook continuing a block
+    ft/src/session.rs:215 Session::stop_again (delegate)
+Stop without a turn judges every uncommitted change
+    ft/tests/forge/s09_session/stop.rs:159 test s09_77
+    ft/tests/forge/s09_session/turn.rs:15 
+    ft/tests/forge/s09_session/turn.rs:8 test s09_32 last assertion
+strings at a JSON path
+    ft/src/fixtures.rs:402 owner strings_at (dotted path)
+    ft/tests/forge/s04_rules/policies.rs:68 copy strings
+strings of a JSON array
+    ft/tests/forge/s04_rules/policies.rs:68 
+    ft/tests/forge/s04_rules/policies.rs:68 strings
+subagent block reason of a response
+    ft/src/session.rs:541 HookResponse::block_reason (test)
+subagentstart hook
+    ft/src/session.rs:225 Session::subagent_start (delegate)
+subagentstop hook
+    ft/src/session.rs:230 Session::subagent_stop (delegate)
+systemmessage of a response
+    ft/src/session.rs:536 HookResponse::system_message (test)
+target directory
+    ft/src/paths.rs:31 target_dir
+    ft/src/paths.rs:31 target_dir (test)
+    ft/src/paths.rs:35 
+template fill
+    crates/forge-core/tests/core.rs:39 template_fill
+    crates/forge-core/tests/core.rs:39 template_fill (test)
+template per value repeats the lines holding the name
+    crates/forge-core/tests/core.rs:44 template_per_value_repeats_the_lines_holding_the_name
+    crates/forge-core/tests/core.rs:44 template_per_value_repeats_the_lines_holding_the_name (test)
+template placeholders
+    crates/forge-core/tests/core.rs:30 template_placeholders
+    crates/forge-core/tests/core.rs:30 template_placeholders (test)
+template try render stops at the first error
+    crates/forge-core/tests/core.rs:50 template_try_render_stops_at_the_first_error
+    crates/forge-core/tests/core.rs:50 template_try_render_stops_at_the_first_error (test)
+template unknown names render as written
+    crates/forge-core/tests/core.rs:65 template_unknown_names_render_as_written
+    crates/forge-core/tests/core.rs:65 template_unknown_names_render_as_written (test)
+template without braces is text
+    crates/forge-core/tests/core.rs:58 template_without_braces_is_text
+    crates/forge-core/tests/core.rs:58 template_without_braces_is_text (test)
+terminal escape sequences removed
+    crates/forge-tools/src/output.rs:8 owner (product)
+    ft/src/terminal.rs:258 copy clean
+terminal process finished
+    ft/src/terminal.rs:207 Terminal::finish
+terminal process killed on drop
+    ft/src/terminal.rs:221 Terminal::drop
+    ft/src/terminal.rs:221 Terminal::drop (local)
+terminal screen contents
+    ft/src/terminal.rs:120 Terminal::screen
+terminal size of a pty run
+    ft/src/terminal.rs:120 copy Terminal::screen (NonZeroU16::MIN+49 / +199)
+    ft/src/terminal.rs:41 owner Terminal::start (50x200 literal)
+terminal transcript cleaned
+    ft/src/terminal.rs:74 Terminal::output
+    ft/src/terminal.rs:74 Terminal::output (test)
+terminalsequence of a response
+    ft/src/session.rs:555 HookResponse::terminal_sequence (test)
+test any-file role
+    : crates/forge-tests/src/fixtures.rs:122 ANY_FILE
+test build profile
+    : crates/forge-tests/src/paths.rs:59 BUILD_PROFILE
+test bun path
+    : crates/forge-tests/src/npm.rs:87 BUN
+test by-hand refusal text
+    : crates/forge-tests/src/fixtures.rs:243 BY_HAND
+test case keys
+    : crates/forge-tests/src/pack_test.rs:30 CASE_KEYS
+test clean shell check
+    : crates/forge-tests/src/gg.rs:158 CLEAN_SHELL
+test dir cache
+    : crates/forge-tests/src/paths.rs:32 DIR
+    : crates/forge-tests/src/paths.rs:94 DIR
+test dummy selector key
+    : crates/forge-tests/src/selector.rs:26 DUMMY_KEY
+test fetch counter
+    : crates/forge-tests/src/http.rs:222 FETCHES
+test fixtures several chapters share
+test gg rule id
+    : crates/forge-tests/src/fixtures.rs:173 RULE
+test gg value
+    : crates/forge-tests/src/gg.rs:37 V
+test git identity
+    : crates/forge-tests/src/project.rs:17 GIT_IDENTITY
+test groups and timeouts
+    .config/nextest.toml: 
+test harness failure
+    ft/src/paths.rs:70 
+test helpers visibility
+    ft/tests/forge/s09_session/pre_tool.rs:148 
+test keys of an item holding cases
+    ft/src/pack_test.rs:30 
+test mirror server
+    : crates/forge-tests/src/http.rs:166 MIRROR
+test no-more-hacks rule
+    : crates/forge-tests/src/fixtures.rs:289 NO_MORE_HACKS
+test NOTE message
+    : crates/forge-tests/src/fixtures.rs:272 NOTE_MSG
+test NOTE rule
+    : crates/forge-tests/src/fixtures.rs:263 NOTE_RULE
+test npm server
+    : crates/forge-tests/src/http.rs:173 NPM
+test old result retention
+    : crates/forge-tests/src/pack_test.rs:36 KEEP_OLD
+test pack dump cache
+    : crates/forge-tests/src/fixtures.rs:178 DUMP
+test pack runner variable
+    : crates/forge-tests/src/pack_test.rs:27 RUNNER
+test passed-through variables
+    : crates/forge-tests/src/paths.rs:234 PASSED_THROUGH
+test PATH cache
+    : crates/forge-tests/src/paths.rs:197 PATH
+test process finish wait
+    : crates/forge-tests/src/process.rs:15 FINISH_SECS
+test project retention days
+    : crates/forge-tests/src/paths.rs:172 TEST_PROJECT_DAYS
+test read-secrets permission
+    : crates/forge-tests/src/fixtures.rs:299 READ_SECRETS
+test rerun-yes text
+    : crates/forge-tests/src/fixtures.rs:248 RERUN_YES
+test root lock
+    : crates/forge-tests/src/paths.rs:135 ROOT
+test run lock file
+    : crates/forge-tests/src/paths.rs:129 RUN_LOCK
+test run of the workspace (build the binary, clear old runs, nextest)
+    ft/src/bin/forge-t.rs:22 main
+test run result file
+    : crates/forge-tests/src/pack_test.rs:33 RUN_FILE
+test selector call path
+    : crates/forge-tests/src/selector.rs:28 CALL_PATH
+test selector key variable
+    : crates/forge-tests/src/selector.rs:24 KEY_VARIABLE
+test selector protocol
+    : crates/forge-tests/src/selector.rs:30 PROTOCOL
+test server start wait
+    : crates/forge-tests/src/serve.rs:17 START_SECS
+test session counter
+    : crates/forge-tests/src/session.rs:59 NEXT
+test shipit guard
+    : crates/forge-tests/src/fixtures.rs:275 SHIPIT_DENY
+test shipit reason
+    : crates/forge-tests/src/fixtures.rs:286 SHIPIT_REASON
+test shipped selector config path
+    : crates/forge-tests/src/selector.rs:22 SHIPPED_CONFIG
+test stopped text
+    : crates/forge-tests/src/fixtures.rs:246 STOPPED
+test terminal escape regex
+    : crates/forge-tests/src/terminal.rs:259 ESCAPES
+test terminal expect wait
+    : crates/forge-tests/src/terminal.rs:18 EXPECT_SECS
+test TODO message
+    : crates/forge-tests/src/fixtures.rs:260 TODO_MSG
+test TODO rule
+    : crates/forge-tests/src/fixtures.rs:251 TODO_RULE
+test uv path
+    : crates/forge-tests/src/uv.rs:29 UV
+test web-check capability
+    : crates/forge-tests/src/fixtures.rs:309 WEB_CHECK
+test: condition truth at plan time
+    crates/forge-model/tests/conditions.rs:114 conditions.rs:114 condition_at_plan_time
+test: declared error lines win
+    crates/forge-core/src/failure.rs:35 declared_lines_win_wherever_they_are (test)
+test: INI refusals
+    crates/forge-core/tests/core.rs:463 core.rs:463 ini_refusals
+test: strict YAML reads plain data
+    crates/forge-core/tests/core.rs:395 core.rs:395 yaml_strict_reads_plain_data
+test: tail of the errors stream
+    crates/forge-core/src/failure.rs:41 otherwise_the_tail_of_the_errors_stream_then_of_the_other (test)
+tests in a library crate
+    crates/forge-model/tests/conditions.rs:1 
+    crates/forge-model/tests/conditions.rs:13 
+tests of a library crate
+    crates/forge-guard/tests/guard.rs:1 
+tests outside the behaviour suite
+    crates/forge-guard/tests/guard.rs:1 
+tests sharing the launch directory
+    ft/tests/forge/s09_session/start.rs:64 
+text consumed after the cursor
+    ft/src/terminal.rs:86 Terminal::consume
+    ft/src/terminal.rs:86 Terminal::consume (local)
+text of a captured buffer
+    ft/src/process.rs:80 text_of
+    ft/src/process.rs:80 text_of (local)
+text of a file, empty when absent
+    ft/tests/forge/s07_decisions/file_and_decisions.rs:334 
+text of a project file, empty when absent
+    about 15 inline fs::read_to_string(..).unwrap_or_default() (env file, logs) in s06/s09/s12 tests
+    ft/src/project.rs:222 owner Project::read
+    ft/tests/forge/s07_decisions/file_and_decisions.rs:334 copy file_or_empty
+text of a YAML document
+    ft/src/yaml.rs:11 Doc::text
+text of a yaml document
+    ft/src/yaml.rs:11 Doc::text (test)
+text of capability acme/alpha
+    ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:21 
+    ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:21  (test)
+text of capability any-bread
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:518 
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:518  (test)
+text of capability bread
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:11 
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:11  (test)
+text of capability rye
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:487 
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:487  (test)
+text typed into the terminal
+    ft/src/terminal.rs:163 Terminal::send
+    ft/src/terminal.rs:163 Terminal::send (test)
+text with its common indentation removed
+    ft/src/yaml.rs:36 dedent
+text without forge block marker lines
+    ft/tests/forge/s10_apply.rs:47 unmarked
+text written for a test file
+    ft/src/project.rs:202 owner Project::file
+    ft/src/yaml.rs:36 copy dedent
+    ft/src/yaml.rs:7 copy Doc (dedents)
+texts of a run report's notes
+    ft/tests/forge/s04_rules/rules.rs:47 
+    ft/tests/forge/s04_rules/rules.rs:47 notes_text
+texts of every note recorded so far
+    ft/src/state.rs:196 Project::take_note_texts (test)
+the acme pack
+    ft/tests/forge/s09_session/support.rs:50 
+the acme pack with a run-marker rule
+    ft/tests/forge/s09_session/stop.rs:20 
+    ft/tests/forge/s09_session/stop.rs:20 marked
+    ft/tests/forge/s09_session/stop.rs:20 marked (test)
+the Bash pre-tool entry fails closed
+    ft/tests/forge/s09_session/state.rs:139 
+the bread capability and its text
+    ft/tests/forge/s09_session/triggers.rs:19 
+the bread capability pack
+    ft/tests/forge/s09_session/triggers.rs:19 bread
+The cases of `claude-forge pack test --json`, run once per build of the binary
+    ft/src/pack_test.rs:1 
+The condition evaluator, case by case: a project pack whose `when` is the condition, loaded from memory, judged at plan
+    crates/forge-model/tests/conditions.rs:1 
+The content of a YAML file a test writes: raw text, or a `serde_json::Value` written as JSON (YAML 1.2 reads it)
+    ft/src/yaml.rs:1 
+the drift section of a command's JSON
+    ft/tests/forge/s10_apply/drift.rs:7 drift_json
+the drift section of a command's json
+    ft/tests/forge/s10_apply/drift.rs:7 drift_json (test)
+The fixture layer of Forge's behaviour tests
+    ft/src/lib.rs:1 
+the Forge debug log's lines
+    ft/tests/forge/s09_session/post_tool.rs:419 
+the git hook is in the machine record
+    ft/tests/forge/s10_apply/record.rs:15 
+The guard's decisions on command lines and file calls, through `Guard::decide` on the bundled command models and a proje
+    crates/forge-guard/tests/guard.rs:1 
+the main agent's Agent call for the reviewer
+    ft/tests/forge/s09_session/support.rs:69 reviewer_call
+the main agent's agent call for the reviewer
+    ft/tests/forge/s09_session/support.rs:69 reviewer_call (test)
+the one selector call
+    ft/src/selector.rs:177 Selector::one_call (test)
+the one way to run tests (cargo t)
+    .cargo/config.toml: 
+The personal file, `accept`, roles and pack settings
+    ft/tests/forge/s07_decisions/personal_accept_settings.rs:1 
+The policy file
+    ft/tests/forge/s04_rules/policies/file.rs:1 
+The pure cores of forge-core, case by case: `{name}` templates, key paths, globs, versions, the format readers and edito
+    crates/forge-core/tests/core.rs:1 
+the reviewer definition's path
+    ft/tests/forge/s10_apply/tools.rs:115 
+    ft/tests/forge/s10_apply/tools.rs:115 reviewer
+the session tests' acme pack (TODO rule, deploy ask, shipit deny)
+    ft/tests/forge/s09_session/support.rs:50 acme
+the session tests' acme pack (todo rule, deploy ask, shipit deny)
+    ft/tests/forge/s09_session/support.rs:50 acme (test)
+the shared record is identical across clones
+    ft/tests/forge/s10_apply/apply.rs:77 
+the stop-blocks budget
+    ft/tests/forge/s09_session/stop.rs:81 test s09_73
+    ft/tests/forge/s09_session/turn.rs:48 test s09_37
+    ft/tests/forge/s09_session/turn.rs:51 
+The test items and projects several spec chapters share: small packs (a marker rule, a capability, a deny policy, a setu
+    ft/src/fixtures.rs:1 
+the user lock pins nothing for the launcher
+    ft/tests/forge/s10_apply/remove.rs:204 
+    ft/tests/forge/s10_apply/remove.rs:204 test s10_72
+    ft/tests/forge/s12_distribution/launcher.rs:147 test s12_30
+the user-lock ask entry
+    ft/tests/forge/s10_apply/entries.rs:120 test s10_21
+    ft/tests/forge/s10_apply/entries.rs:128 
+    ft/tests/forge/s10_apply/remove.rs:151 test s10_69
+the working tree's status lines
+    ft/tests/forge/s09_session/support.rs:62 
+    ft/tests/forge/s09_session/support.rs:62 git_status
+this machine's OS as policies name it
+    crates/forge-app/src/pipeline.rs:108 owner
+    ft/tests/forge/s04_rules/policies.rs:62 copy here_and_other
+    ft/tests/forge/s04_rules/policies.rs:62 here_and_other
+this test run's directory (shared-locked)
+    ft/src/paths.rs:134 run_root
+    ft/src/paths.rs:134 run_root (test)
+three python units with gg out logging run dirs
+    ft/tests/forge/s08_runs/steps.rs:190 units_project
+    ft/tests/forge/s08_runs/steps.rs:190 units_project (local)
+time passing for a running review
+    ft/tests/forge/s09_session/support.rs:118 
+timed type question
+    ft/tests/forge/s06_tools/servers.rs:681 test s06_162
+    ft/tests/forge/s06_tools/servers.rs:753 test s06_164_a
+    ft/tests/forge/s06_tools/servers.rs:815 
+timeout of the test selector configuration
+    ft/src/selector.rs:185 owner configure (3000 ms)
+    ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:49 copy selector_config (500 ms)
+    ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:50 
+timing thresholds
+    ft/tests/forge/s06_tools/servers.rs:709 
+todo pack fixture
+    ft/src/fixtures.rs:362 todo_pack (test)
+todo rule fixture
+    ft/src/fixtures.rs:251  (test)
+TODO rule with a fix
+    ft/tests/forge/s09_session/post_tool.rs:9 
+todo rule with a fix
+    ft/tests/forge/s09_session/post_tool.rs:9  (test)
+toml parse reads as json
+    crates/forge-core/tests/core.rs:359 toml_parse_reads_as_json
+    crates/forge-core/tests/core.rs:359 toml_parse_reads_as_json (test)
+toml parse refusal carries a span
+    crates/forge-core/tests/core.rs:365 toml_parse_refusal_carries_a_span
+    crates/forge-core/tests/core.rs:365 toml_parse_refusal_carries_a_span (test)
+toml table mut creates implicit tables and keeps the rest
+    crates/forge-core/tests/core.rs:371 toml_table_mut_creates_implicit_tables_and_keeps_the_rest
+    crates/forge-core/tests/core.rs:371 toml_table_mut_creates_implicit_tables_and_keeps_the_rest (test)
+toml value of
+    crates/forge-core/tests/core.rs:385 toml_value_of
+    crates/forge-core/tests/core.rs:385 toml_value_of (test)
+tool cache listing without its lock
+    ft/tests/forge/s06_tools/provisioning.rs:125 test s06_88
+    ft/tests/forge/s06_tools/provisioning.rs:91 test s06_86
+tool call carried through the hooks
+    ft/src/session.rs:408 owner write_through
+    ft/tests/forge/s09_session/post_tool.rs:165 copy hand cycle
+    ft/tests/forge/s09_session/post_tool.rs:228 copy
+tool call fields of a hook input
+    ft/src/session.rs:466 call_fields (local)
+tool call with a fresh tool_use_id
+    ft/src/session.rs:131 Session::call (test)
+tool call without id
+    ft/src/session.rs:138 Session::call_without_id (test)
+tool launchers on the session PATH
+    ft/tests/forge/s06_tools/provisioning.rs:352 
+tool names of a hook matcher
+    crates/forge-app/src/host/hooks.rs:113 owner
+    ft/tests/forge/s09_session/entries.rs:128 
+    ft/tests/forge/s09_session/entries.rs:128 copy inline split
+tool packaged on npm as gg-lint
+    ft/tests/forge/s06_tools/versions.rs:219 
+transcript path of the session
+    ft/src/session.rs:278 Session::transcript_path (test)
+transcript record of a tool result
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:112 tool_result
+transcript record of a tool use
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:107 tool_use
+transcript record of a user text
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:98 user_text
+transcript record of an assistant text
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:102 assistant_text
+transcript record of the session
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:102 copy assistant_text
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:107 copy tool_use
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:98 copy user_text
+trial name of a pack test case
+    crates/forge-app/src/pack/test.rs:28 owner (product line)
+    ft/src/pack_test.rs:125 delegate line_name
+    ft/src/pack_test.rs:40 owner trial_name
+trial name of a pack test line
+    ft/src/pack_test.rs:125 line_name
+trigger hook
+    ft/src/session.rs:249 Session::trigger (delegate)
+Triggers, the run policy, the change and its base
+    ft/tests/forge/s08_runs/change.rs:1 
+truth of a pack condition at plan time in the root unit
+    crates/forge-model/tests/conditions.rs:66 truth
+turn changes of the surroundings
+    crates/forge-guard/tests/guard.rs:81 World::turn_changes
+    crates/forge-guard/tests/guard.rs:81 World::turn_changes (test)
+two-reads behaviour
+    ft/tests/forge/s09_session/pre_tool.rs:20 
+    ft/tests/forge/s09_session/pre_tool.rs:20  (test)
+ty owned key line Forge writes
+    ft/tests/forge/s06_tools/config.rs:29 
+ty owned key line forge writes
+    ft/tests/forge/s06_tools/config.rs:29  (local)
+ty project declaring ty as dev dependency
+    ft/tests/forge/s06_tools/provisioning.rs:31 ty_declared_project
+    ft/tests/forge/s06_tools/provisioning.rs:31 ty_declared_project (local)
+ty unresolved-reference rule
+    ft/tests/forge/s06_tools/config.rs:17 
+type service LSP client setup
+    ft/tests/forge/s06_tools/servers.rs:579 test s06_133_a
+    ft/tests/forge/s06_tools/servers.rs:606 test s06_137
+type service socket of a repository
+    crates/forge-services/src/socket.rs:22 owner address
+    ft/src/serve.rs:55 delegate Served::types_socket
+    ft/src/state.rs:83 copy Project::types_socket
+type service sockets of a repository
+    ft/tests/forge/s06_tools/servers.rs:138 
+type socket with XDG cache at a given dir
+    ft/tests/forge/s06_tools/servers.rs:107 socket_with_cache
+type socket with xdg cache at a given dir
+    ft/tests/forge/s06_tools/servers.rs:107 socket_with_cache (local)
+type-checker setup recommendation
+    ft/tests/forge/s05_norms_capabilities_setups/setups.rs:731 
+type-checker setup recommended from the most specific pack; declaring one closes them
+    ft/tests/forge/s05_norms_capabilities_setups/setups.rs:731 s05_83_a_setup_recommends_a_type_checker_from_the_m
+unattended session (claude_code_entrypoint=sdk-cli)
+    ft/src/session.rs:99 Session::unattended (test)
+uncovered version note
+    ft/tests/forge/s06_tools/resolution.rs:293 
+    ft/tests/forge/s06_tools/resolution.rs:293 test s06_28
+    ft/tests/forge/s06_tools/versions.rs:59 test s06_36
+unit tests that never run
+    crates/forge-core/src/failure.rs:30 
+updatedinput of a response
+    ft/src/session.rs:526 HookResponse::updated_input (test)
+upstream file fetched once into the shared cache
+    ft/src/http.rs:207 upstream
+    ft/src/http.rs:207 upstream (test)
+    ft/src/http.rs:236 
+user level settings of the sandbox
+    crates/forge-core/src/world/env.rs:170 owner
+    ft/src/fixtures.rs:397 copy user_settings
+    ft/src/project.rs:114 copy Project::user_claude_dir
+userpromptsubmit hook
+    ft/src/session.rs:175 Session::prompt (delegate)
+uv environment of a harness uv run
+    ft/src/uv.rs:107 copy tool_bin
+    ft/src/uv.rs:129 copy python312 (twice)
+    ft/src/uv.rs:72 owner Project::uv
+uv exclude-newer held at the root
+    ft/tests/forge/s03_conditions/files_units.rs:194 test s03_23_b
+    ft/tests/forge/s03_conditions/files_units.rs:232 test s03_3_c
+uv workspace of root and two members asking type service
+    ft/tests/forge/s06_tools/servers.rs:158 workspace_project
+    ft/tests/forge/s06_tools/servers.rs:158 workspace_project (local)
+value of a decision's statement
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:73 value
+    ft/tests/forge/s05_norms_capabilities_setups/selection.rs:73 value (local)
+value of a request header
+    ft/src/http.rs:40 Request::header
+    ft/src/http.rs:40 Request::header (local)
+variable holding the dummy selector key
+    ft/src/selector.rs:24  (test)
+variable making the packs binary run the cases
+    ft/src/pack_test.rs:27 
+    ft/src/pack_test.rs:27  (test)
+variable set for every later run
+    ft/src/project.rs:164 Project::env
+    ft/src/project.rs:164 Project::env (test)
+variables passed through to Forge
+    ft/src/paths.rs:234 
+    ft/src/paths.rs:251 passed_through
+variables passed through to forge
+    ft/src/paths.rs:234  (test)
+    ft/src/paths.rs:251 passed_through (test)
+venv holding a copy of git as gg
+    ft/tests/forge/s06_tools/resolution.rs:23 venv_with_gg
+    ft/tests/forge/s06_tools/resolution.rs:23 venv_with_gg (local)
+venv with the project installed editable
+    ft/tests/forge/s06_tools/resolution.rs:29 venv_with_app
+version coerce
+    crates/forge-core/tests/core.rs:232 version_coerce
+    crates/forge-core/tests/core.rs:232 version_coerce (test)
+version coerce without a number
+    crates/forge-core/tests/core.rs:237 version_coerce_without_a_number
+    crates/forge-core/tests/core.rs:237 version_coerce_without_a_number (test)
+version compare dotted
+    crates/forge-core/tests/core.rs:261 version_compare_dotted
+    crates/forge-core/tests/core.rs:261 version_compare_dotted (test)
+version of a tool from its --version text
+    crates/forge-app/src/apply/ask.rs:23 copy (product, needs x.y.z)
+    crates/forge-tools/src/versions.rs:150 owner
+    ft/src/gg.rs:36 copy git_version
+version of the binary under test
+    ft/src/release.rs:28 running_version
+    ft/src/release.rs:28 running_version (test)
+version order is numeric
+    crates/forge-core/tests/core.rs:271 version_order_is_numeric
+    crates/forge-core/tests/core.rs:271 version_order_is_numeric (test)
+version range contains
+    crates/forge-core/tests/core.rs:244 version_range_contains
+    crates/forge-core/tests/core.rs:244 version_range_contains (test)
+version range excludes
+    crates/forge-core/tests/core.rs:251 version_range_excludes
+    crates/forge-core/tests/core.rs:251 version_range_excludes (test)
+virtual environment with the project installed
+    ft/tests/forge/s06_tools/resolution.rs:29 
+    ft/tests/forge/s06_tools/resolution.rs:29 owner venv_with_app
+    ft/tests/forge/s09_session/start.rs:200 copy install_in_venv
+wait for a condition on a running command
+    ft/src/process.rs:174 Running::wait_for
+wait for a file to appear
+    ft/src/process.rs:189 Running::wait_for_file
+    ft/src/process.rs:189 Running::wait_for_file (delegate)
+wait for a process to end
+    ft/src/process.rs:15 
+    ft/src/process.rs:15  (test)
+wait for a terminal text
+    ft/src/terminal.rs:18 
+    ft/src/terminal.rs:18  (test)
+wait for a text in the terminal
+    ft/src/terminal.rs:98 
+wait for a text in the transcript
+    ft/src/terminal.rs:98 Terminal::expect
+wait for a text on the screen
+    ft/src/terminal.rs:130 Terminal::expect_screen
+waiting until a condition holds
+    ft/tests/forge/s06_tools/servers.rs:225 
+what a command line prints in the agent's shell
+    ft/tests/forge/s09_session/start.rs:211 in_shell
+what Forge leaves on disk
+    ft/src/files.rs:94 
+what one run did
+    ft/src/run.rs:187 
+    ft/src/run.rs:187  (test)
+what the loopback selector answers
+    ft/src/selector.rs:61  (test)
+Where Forge keeps a project's state and cache, and the JSON a person reads from it: `forge status --json` sections and n
+    ft/src/state.rs:1 
+where the test harness's things are
+Where things are: the binary under test, the target directory, the shared tool cache, the temp roots
+    ft/src/paths.rs:1 
+whether a file handle and a path are one file
+    ft/src/paths.rs:157 same_file
+    ft/src/paths.rs:157 same_file (local)
+whether a file handle and a path are one file (non-unix)
+    ft/src/paths.rs:166 same_file
+    ft/src/paths.rs:166 same_file (dead)
+whether a hook woke the agent
+    ft/src/session.rs:661 owner wakes (exit 2 restating WAKE_EXIT)
+    ft/tests/forge/s09_session/post_tool.rs:264 copy wake
+whether a path exists in the surroundings
+    crates/forge-guard/tests/guard.rs:73 World::exists
+    crates/forge-guard/tests/guard.rs:73 World::exists (test)
+whether a path has a role
+    crates/forge-guard/tests/guard.rs:85 World::has_role
+    crates/forge-guard/tests/guard.rs:85 World::has_role (test)
+whether a path is executable in the surroundings
+    crates/forge-guard/tests/guard.rs:77 World::is_executable
+    crates/forge-guard/tests/guard.rs:77 World::is_executable (test)
+whether a probe pack is active
+    ft/tests/forge/s03_conditions/conditions.rs:21 copy closure active
+    ft/tests/forge/s03_conditions/facts.rs:104 copy closure kinds
+    ft/tests/forge/s03_conditions/facts.rs:11 owner active_at_root
+whether a probe pack is active at the root
+    ft/tests/forge/s03_conditions/facts.rs:11 
+    ft/tests/forge/s03_conditions/facts.rs:11 active_at_root
+whether a process exists
+    ft/src/process.rs:55 process_alive
+    ft/src/process.rs:55 process_alive (test)
+whether a project file exists
+    ft/src/project.rs:227 Project::exists
+    ft/src/project.rs:227 Project::exists (test)
+whether a role matches no file
+    crates/forge-guard/tests/guard.rs:89 World::role_is_empty
+    crates/forge-guard/tests/guard.rs:89 World::role_is_empty (test)
+whether a rule calls a served operation
+    crates/forge-app/src/pack/judge.rs:227 
+whether a rule's first enforcement is in effect
+    ft/tests/forge/s04_rules/rules/tool_keys.rs:27 
+    ft/tests/forge/s04_rules/rules/tool_keys.rs:27 first_enforced
+whether a run has the dependencies-not-installed note
+    ft/tests/forge/s03_conditions/managers.rs:15 installed_note
+    ft/tests/forge/s03_conditions/managers.rs:15 installed_note (local)
+whether a run is a launcher stub's
+    ft/src/release.rs:81 launched
+    ft/src/release.rs:81 owner launched
+    ft/tests/forge/s12_distribution/launcher.rs:221 copy starts_with('launched')
+whether a running command ended within a wait
+    ft/src/process.rs:168 Running::exited_within
+    ft/src/process.rs:168 Running::exited_within (delegate)
+whether a running command is still running
+    ft/src/process.rs:163 Running::is_running
+    ft/src/process.rs:163 Running::is_running (test)
+whether a version range holds a version (prerelease excluded)
+    crates/forge-core/tests/core.rs:255 range_holds
+    crates/forge-core/tests/core.rs:255 range_holds (delegate)
+whether env file puts a tool's launchers on PATH
+    ft/tests/forge/s06_tools/provisioning.rs:352 launched
+whether nextest arguments select the packs binary
+    ft/src/bin/forge-t.rs:17 
+whether nextest arguments select the packs test binary
+    ft/src/bin/forge-t.rs:17 names_packs
+    ft/src/bin/forge-t.rs:17 names_packs (test)
+whether some file below a directory contains a text
+    ft/src/files.rs:39 some_file_has (local)
+whether the agent woke (exit 2)
+    : crates/forge-tests/tests/forge/s09_session/post_tool.rs:264 wake
+    ft/tests/forge/s09_session/post_tool.rs:270 
+whether the asynchronous type check woke the agent
+    ft/tests/forge/s09_session/post_tool.rs:264 wake
+    ft/tests/forge/s09_session/post_tool.rs:270 
+whether the machine record lies under a state root
+    ft/tests/forge/s12_distribution/roots.rs:22 record_under
+whether the selector was asked
+    ft/tests/forge/s05_norms_capabilities_setups/capabilities.rs:77 
+whether the server ended within a wait
+    ft/src/serve.rs:49 Served::exited_within (delegate)
+whether the terminal process runs
+    ft/src/terminal.rs:78 Terminal::running
+    ft/src/terminal.rs:78 Terminal::running (local)
+which marker rules are in effect
+    ft/tests/forge/s03_conditions/roles.rs:193 
+which marker rules are in effect, as a text
+    ft/tests/forge/s03_conditions/roles.rs:193 pack_states
+    ft/tests/forge/s03_conditions/roles.rs:193 pack_states (local)
+which tests download or share state
+    .config/nextest.toml:31 
+whole run rule failing on a broken file
+    ft/tests/forge/s11_outputs_cli.rs:36 
+    ft/tests/forge/s11_outputs_cli.rs:36  (local)
+workflow actionlint reports
+    ft/tests/forge/s06_tools/support.rs:67 
+    ft/tests/forge/s06_tools/support.rs:67  (local)
+workspace ecosystem pack with members and skip
+    ft/tests/forge/s03_conditions/files_units.rs:20 workspace_pack
+workspace root
+    ft/src/paths.rs:20 workspace_root
+    ft/src/paths.rs:20 workspace_root (test)
+workspace units pack
+    ft/src/fixtures.rs:143 owner units_pack
+    ft/tests/forge/s03_conditions/conditions.rs:66 copy inline subset
+    ft/tests/forge/s03_conditions/files_units.rs:20 copy workspace_pack
+write tool call
+    ft/src/session.rs:148 Session::write (delegate)
+XDG cache home of the sandbox
+    ft/src/project.rs:149 Project::xdg_cache
+xdg cache home of the sandbox
+    ft/src/project.rs:149 Project::xdg_cache (local)
+YAML document from a JSON value
+    ft/src/yaml.rs:29 Doc::from
+yaml document from a json value
+    ft/src/yaml.rs:29 Doc::from (delegate)
+YAML document from text (dedented)
+    ft/src/yaml.rs:17 Doc::from
+    ft/src/yaml.rs:23 Doc::from
+yaml document from text (dedented)
+    ft/src/yaml.rs:17 Doc::from (delegate)
+    ft/src/yaml.rs:23 Doc::from (delegate)
+YAML document written
+    ft/src/project.rs:208 Project::yaml
+yaml document written
+    ft/src/project.rs:208 Project::yaml (delegate)
+yaml lenient reads what people write
+    crates/forge-core/tests/core.rs:412 yaml_lenient_reads_what_people_write
+    crates/forge-core/tests/core.rs:412 yaml_lenient_reads_what_people_write (test)
+yaml reads json text
+    crates/forge-core/tests/core.rs:420 yaml_reads_json_text
+    crates/forge-core/tests/core.rs:420 yaml_reads_json_text (test)
+yaml strict refusals
+    crates/forge-core/tests/core.rs:406 yaml_strict_refusals
+    crates/forge-core/tests/core.rs:406 yaml_strict_refusals (test)

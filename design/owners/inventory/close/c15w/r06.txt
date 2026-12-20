@@ -1,0 +1,1320 @@
+#### packs/typescript/nextjs/rules/server-action-auth.yaml
+1 description: "A Server Action (an exported async function of a 'use server' file, or an inline 'use server' function) is a public endpoint anyone can POST to directly; a page's or proxy's auth check does not cover it. Check the session and 
+2 scope: {language: typescript, files: ['**', "!@nextjs-public-endpoints", "!@ts-tests", "!@e2e-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         matches: action
+8         not:
+9           has:
+10             stopBy: end
+11             kind: call_expression
+12             has: {field: function, matches: auth-call}
+13       utils:
+14         use-server-file:
+15           inside: {kind: program, stopBy: end, has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use server[\"'];?$"}}
+16         exported-async-function:
+17           any:
+18             - {kind: function_declaration, regex: "^async\\s", inside: {kind: export_statement, stopBy: neighbor}}
+19             - {kind: arrow_function, regex: "^async[\\s(]", inside: {kind: export_statement, stopBy: neighbor}}
+20             - any: [{kind: arrow_function, regex: "^async[\\s(]"}, {kind: function_expression, regex: "^async\\s"}]
+21               inside: {kind: variable_declarator, stopBy: neighbor, inside: {kind: lexical_declaration, stopBy: neighbor, inside: {kind: export_statement, stopBy: neighbor}}}
+22         action:
+23           any:
+24             - all: [matches: exported-async-function, matches: use-server-file]
+25             - any: [kind: function_declaration, kind: arrow_function, kind: function_expression]
+26               has: {field: body, kind: statement_block, has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use server[\"'];?$"}}
+27       # auth libraries' and the usual project helpers' names: auth(), auth.api.getSession(),
+28       # supabase.auth.getUser(), getServerSession(), currentUser(), validateRequest(), requireUser(), isAdmin(), signIn()
+29         auth-call:
+30           any:
+31             - regex: "(^|[.\\s])auth([.\\s]|$)"
+32             - regex: "(^|[.\\s])(protect|currentUser|authorize|withAuth|getIronSession|getToken|getKindeServerSession|login|logout|can|cannot)$"
+33             - regex: "(^|[.\\s])(signIn|signUp|signOut|authenticate|authorize)[A-Za-z0-9]*$"
+34             - regex: "(^|[.\\s])(require|ensure|assert|check|verify|validate|get|fetch|load|read|current|is|has|can|must|with)[A-Za-z0-9]*(User|Auth|Session|Admin|Role|Permission|Viewer|Claims|Identity|Access|Owner|Member|SignedIn|LoggedIn|
+35 tests:
+36   match:
+37     - files:
+38         example.ts: "\"use server\";\n\nexport default async function subscribe(email: string) {\n  await fetch(\"https://api.example.com/subscribe\", { method: \"POST\", body: email });\n}\n"
+39     - files:
+40         example.ts: "'use server';\n\nimport { revalidatePath } from \"next/cache\";\nimport { prisma } from \"@/lib/prisma\";\n\nexport async function deletePost(id: string) {\n  await prisma.post.delete({ where: { id } });\n  revalidatePa
+41     - files:
+42         example.ts: "\"use server\";\n\nimport { db } from \"@/db\";\nimport { posts } from \"@/db/schema\";\n\nexport const createPost = async (formData: FormData) => {\n  await db.insert(posts).values({ title: String(formData.get(\"title\
+43     - files:
+44         example.ts: "import { prisma } from \"@/lib/prisma\";\n\nexport default async function Page() {\n  async function archive(formData: FormData) {\n    \"use server\";\n    await prisma.post.update({ where: { id: String(formData.get(\"
+45   no_match:
+46     - files:
+47         example.ts: "'use server';\n\nimport { auth } from \"@/auth\";\nimport { prisma } from \"@/lib/prisma\";\n\nexport async function deletePost(id: string) {\n  const session = await auth();\n  if (!session?.user) throw new Error(\"Una
+48     - files:
+49         example.ts: "'use server';\n\nimport { headers } from \"next/headers\";\nimport { auth } from \"@/lib/auth\";\n\nexport async function rename(name: string) {\n  const session = await auth.api.getSession({ headers: await headers() })
+50     - files:
+51         example.ts: "'use server';\n\nimport { createClient } from \"@/lib/supabase/server\";\n\nexport async function updateProfile(formData: FormData) {\n  const supabase = await createClient();\n  const { data } = await supabase.auth.get
+52     - files:
+53         example.ts: "'use server';\n\nimport { requireUser } from \"@/lib/dal\";\nimport { getServerSession } from \"next-auth\";\n\nexport async function a() {\n  const user = await requireUser();\n  return user.id;\n}\nexport async functi
+54     - files:
+55         example.ts: "'use server';\n\nimport { signIn } from \"@/auth\";\n\nexport async function login(formData: FormData) {\n  await signIn(\"credentials\", formData);\n}\n"
+56     - files:
+57         example.ts: "export async function deletePost(id: string) {\n  await fetch(`/api/posts/${id}`, { method: \"DELETE\" });\n}\n"
+58   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/server-action-return-dto.yaml
+1 description: "A Server Action does not return a database row straight from Prisma (create, update, upsert, delete, find…) or Drizzle (.returning(), select(), query.….findFirst/findMany): the return value is serialized to the browser, every 
+2 scope: {language: typescript, files: ['**', "!@ts-tests", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - any:
+9             # Prisma: a model delegate's row-returning call, without select
+10               - all:
+11                   - pattern: $CALL
+12                   - has: {field: function, kind: member_expression, has: {field: property, regex: "^(create|update|upsert|delete|findUnique|findUniqueOrThrow|findFirst|findFirstOrThrow|findMany|createManyAndReturn|updateManyAndReturn)$"}}
+13                   - not: {has: {field: arguments, has: {kind: object, has: {kind: pair, has: {field: key, regex: "^[\"']?select[\"']?$"}}}}}
+14             # Drizzle: insert/update/delete(…).returning() of every column
+15               - all:
+16                   - has: {field: function, kind: member_expression, has: {field: property, regex: "^returning$"}}
+17                   - has: {field: arguments, not: {has: {kind: object}}}
+18                   - has: {stopBy: end, kind: call_expression, any: [pattern: "$DB.insert($$$)", pattern: "$DB.update($$$)", pattern: "$DB.delete($$$)"]}
+19             # Drizzle: select() of every column
+20               - all:
+21                   - not: {inside: {kind: member_expression, stopBy: neighbor}}
+22                   - any: [pattern: "$DB.select()", has: {stopBy: end, kind: call_expression, pattern: "$DB.select()"}]
+23             # Drizzle: the query API without columns
+24               - all:
+25                   - any: [pattern: "$DB.query.$T.findFirst($$$)", pattern: "$DB.query.$T.findMany($$$)"]
+26                   - not: {has: {field: arguments, has: {kind: object, has: {kind: pair, has: {field: key, regex: "^[\"']?columns[\"']?$"}}}}}
+27         # returned as it is, by the action itself (not by a callback inside it)
+28           - any:
+29               - inside: {kind: return_statement, stopBy: neighbor}
+30               - inside: {kind: await_expression, stopBy: neighbor, inside: {kind: return_statement, stopBy: neighbor}}
+31               - inside: {kind: arrow_function, stopBy: neighbor, field: body}
+32               - inside: {kind: await_expression, stopBy: neighbor, inside: {kind: arrow_function, stopBy: neighbor, field: body}}
+33           - inside:
+34               stopBy: {any: [kind: function_declaration, kind: arrow_function, kind: function_expression, kind: method_definition]}
+35               any: [kind: function_declaration, kind: arrow_function, kind: function_expression]
+36               matches: action
+37       utils:
+38         use-server-file:
+39           inside: {kind: program, stopBy: end, has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use server[\"'];?$"}}
+40         exported-async-function:
+41           any:
+42             - {kind: function_declaration, regex: "^async\\s", inside: {kind: export_statement, stopBy: neighbor}}
+43             - {kind: arrow_function, regex: "^async[\\s(]", inside: {kind: export_statement, stopBy: neighbor}}
+44             - any: [{kind: arrow_function, regex: "^async[\\s(]"}, {kind: function_expression, regex: "^async\\s"}]
+45               inside: {kind: variable_declarator, stopBy: neighbor, inside: {kind: lexical_declaration, stopBy: neighbor, inside: {kind: export_statement, stopBy: neighbor}}}
+46         action:
+47           any:
+48             - all: [matches: exported-async-function, matches: use-server-file]
+49             - has: {field: body, kind: statement_block, has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use server[\"'];?$"}}
+50     # Prisma by what its delegates return (the runtime's PrismaPromise: generated clients are
+51     # project code); Drizzle by the database (a transaction extends it)
+52       where:
+53         CALL: {type: {package: "@prisma/client", name: PrismaPromise}}
+54         DB: {type: {package: drizzle-orm, name: [PgDatabase, MySqlDatabase, BaseSQLiteDatabase, SingleStoreDatabase, GelDatabase]}}
+55 tests:
+56   match:
+57     - files:
+58         example.ts: "'use server';\n\nimport type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ntype User = { id: string; email: string; passwordHash: string };\ninterface UserDelegate {\n  update(args: { where: { id: string 
+59     - files:
+60         example.ts: "'use server';\n\nimport type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ntype User = { id: string; email: string; passwordHash: string };\ninterface UserDelegate {\n  findUnique(args: { where: { id: str
+61     - files:
+62         example.ts: "\"use server\";\n\nimport { drizzle } from \"drizzle-orm/node-postgres\";\nimport { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nconst users = pgTable(\"users\", { id: serial(\"id\").primaryKey(), email: tex
+63     - files:
+64         example.ts: "\"use server\";\n\nimport { eq } from \"drizzle-orm\";\nimport { drizzle } from \"drizzle-orm/node-postgres\";\nimport { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nconst users = pgTable(\"users\", { id: se
+65   no_match:
+66     - files:
+67         example.ts: "'use server';\n\nimport type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ntype User = { id: string; name: string };\ninterface UserDelegate {\n  update(args: { where: { id: string }; data: { name: string
+68     - files:
+69         example.ts: "'use server';\n\nimport type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ntype User = { id: string; name: string; passwordHash: string };\ninterface UserDelegate {\n  update(args: { where: { id: string }
+70     - files:
+71         example.ts: "import \"server-only\";\nimport type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ntype User = { id: string; name: string };\ninterface UserDelegate {\n  findUnique(args: { where: { id: string } }): Prism
+72     - files:
+73         example.ts: "\"use server\";\n\nimport { drizzle } from \"drizzle-orm/node-postgres\";\nimport { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nconst users = pgTable(\"users\", { id: serial(\"id\").primaryKey(), email: tex
+74     - files:
+75         example.ts: "'use server';\n\nconst cache = new Map<string, string>();\n\nexport async function forget(key: string) {\n  return cache.delete(key);\n}\n"
+76   deps: [{ecosystem: npm, name: "@prisma/client", version: "7.10.0"}, {ecosystem: npm, name: drizzle-orm, version: "0.45.4"}, {ecosystem: npm, name: pg, version: "8.23.1"}, {ecosystem: npm, name: "@types/pg", version: "8.23.1"}, {ecosystem:
+#### packs/typescript/nextjs/rules/server-action-validate-input.yaml
+1 description: "A Server Action's FormData or object argument comes straight from the client (anyone can POST any value; TypeScript types do not exist at runtime), and this action parses nothing. Validate it with a schema before use (Schema.s
+2 scope: {language: typescript, files: ['**', "!@ts-tests", "!@e2e-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: required_parameter
+8         all:
+9           - has: {field: pattern, kind: identifier, pattern: $P, not: {regex: "^_"}}
+10         # a primitive annotation (id: string) is left to the auth rule; FormData, objects and untyped are not
+11           - not: {has: {field: type, has: {kind: predefined_type, regex: "^(string|number|boolean|bigint)$"}}}
+12           - inside:
+13               kind: formal_parameters
+14               stopBy: neighbor
+15               inside:
+16                 stopBy: neighbor
+17                 matches: action
+18                 all:
+19                   - has: {field: body, has: {stopBy: end, kind: identifier, pattern: $P}}
+20                   - not: {has: {field: body, has: {stopBy: end, kind: call_expression, has: {field: function, matches: schema-parse}}}}
+21       utils:
+22         use-server-file:
+23           inside: {kind: program, stopBy: end, has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use server[\"'];?$"}}
+24         exported-async-function:
+25           any:
+26             - {kind: function_declaration, regex: "^async\\s", inside: {kind: export_statement, stopBy: neighbor}}
+27             - {kind: arrow_function, regex: "^async[\\s(]", inside: {kind: export_statement, stopBy: neighbor}}
+28             - any: [{kind: arrow_function, regex: "^async[\\s(]"}, {kind: function_expression, regex: "^async\\s"}]
+29               inside: {kind: variable_declarator, stopBy: neighbor, inside: {kind: lexical_declaration, stopBy: neighbor, inside: {kind: export_statement, stopBy: neighbor}}}
+30         action:
+31           any:
+32             - all: [matches: exported-async-function, matches: use-server-file]
+33             - any: [kind: function_declaration, kind: arrow_function, kind: function_expression]
+34               has: {field: body, kind: statement_block, has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use server[\"'];?$"}}
+35       # zod, valibot, yup, arktype, effect Schema, conform's parseWithZod; not JSON.parse, Date.parse, parseInt
+36         schema-parse:
+37           any:
+38             - kind: member_expression
+39               has: {field: property, regex: "^(parse|safeParse|parseAsync|safeParseAsync|spa|validate|validateSync|isValid|assert|decode|decodeUnknown[A-Za-z]*)$"}
+40               not: {has: {field: object, regex: "^(JSON|Date|Number|URL|path|qs|querystring)$"}}
+41             - {kind: identifier, regex: "^(parse|safeParse|parseAsync|safeParseAsync|parseWith[A-Za-z]+|validate[A-Z][A-Za-z]*)$"}
+42 tests:
+43   match:
+44     - files:
+45         example.ts: "'use server';\n\nimport { prisma } from \"@/lib/prisma\";\n\nexport async function createPost(formData: FormData) {\n  await prisma.post.create({ data: { title: formData.get(\"title\") as string } });\n}\n"
+46     - files:
+47         example.ts: "\"use server\";\n\nimport { db } from \"@/db\";\nimport { users } from \"@/db/schema\";\n\ntype Profile = { name: string; role: string };\n\nexport const saveProfile = async (input: Profile) => {\n  await db.insert(user
+48     - files:
+49         example.ts: "export default async function Page() {\n  async function send(formData: FormData) {\n    \"use server\";\n    await fetch(\"https://api.example.com/msg\", { method: \"POST\", body: JSON.stringify(Object.fromEntries(form
+50   no_match:
+51     - files:
+52         example.ts: "'use server';\n\nimport { z } from \"zod\";\nimport { prisma } from \"@/lib/prisma\";\n\nconst Post = z.object({ title: z.string().min(1) });\n\nexport async function createPost(formData: FormData) {\n  const raw = Obje
+53     - files:
+54         example.ts: "'use server';\n\nimport * as v from \"valibot\";\n\nexport async function rename(input: { name: string }) {\n  const { name } = v.parse(Rename, input);\n  return name;\n}\n"
+55     - files:
+56         example.ts: "'use server';\n\nexport async function remove(id: string, count: number) {\n  return { id, count };\n}\n"
+57     - files:
+58         example.ts: "'use server';\n\nexport async function signup(_prev: unknown, formData: FormData) {\n  const data = Signup.parse(Object.fromEntries(formData));\n  return data.email;\n}\n"
+59     - files:
+60         example.ts: "'use server';\n\nexport async function ping(formData: FormData) {\n  return \"pong\";\n}\n"
+61     - files:
+62         example.ts: "async function update(formData: FormData) {\n  return JSON.parse(String(formData.get(\"json\")));\n}\n"
+63   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/stable-cache-imports.yaml
+1 description: Import cacheLife and cacheTag from next/cache, not unstable_cacheLife or unstable_cacheTag (to be removed; no @deprecated tag shows it).
+2 # Next.js 16's (the pack holds from 13.4, the App Router's first stable release)
+3 when:
+4   dep: {ecosystem: npm, name: next, version: ">=16.0.0"}
+5 scope: {language: typescript}
+6 enforce:
+7   - ast-grep:
+8       rule:
+9         kind: import_specifier
+10         has: {field: name, regex: "^unstable_(cacheLife|cacheTag)$"}
+11         inside: {kind: import_statement, stopBy: end, has: {field: source, regex: "^[\"']next/cache[\"']$"}}
+12 tests:
+13   match: [files: {example.ts: "import { unstable_cacheLife as cacheLife } from \"next/cache\";"}, files: {example.ts: "import { unstable_cacheTag } from 'next/cache';"}]
+14   no_match: [files: {example.ts: "import { cacheLife, cacheTag, unstable_cache } from \"next/cache\";"}, files: {example.ts: "import { unstable_cacheTag } from \"./cache\";"}]
+15   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/update-tag-actions-only.yaml
+1 description: "updateTag() and refresh() from next/cache work only in a Server Action; called while rendering a page or layout, in a route handler or in the proxy, they throw. Call them in a 'use server' function; a route handler uses revali
+2 scope:
+3   language: typescript
+4   files:
+5     - "app/**/{page,layout,template,default,loading,not-found,route}.*"
+6     - "src/app/**/{page,layout,template,default,loading,not-found,route}.*"
+7     - "{proxy,middleware}.*"
+8     - "src/{proxy,middleware}.*"
+9 when:
+10   dep: {ecosystem: npm, name: next, version: '>=16'}
+11 enforce:
+12   - ast-grep:
+13       rule:
+14         kind: call_expression
+15         all:
+16           - has: {field: function, kind: identifier, pattern: $F}
+17           - inside:
+18               kind: program
+19               stopBy: end
+20               all:
+21                 - not: {has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use server[\"'];?$"}}
+22                 - has:
+23                     kind: import_statement
+24                     all:
+25                       - has: {field: source, regex: "^[\"']next/cache[\"']$"}
+26                       - has:
+27                           stopBy: end
+28                           kind: import_specifier
+29                           has: {field: name, regex: "^(updateTag|refresh)$"}
+30                           any:
+31                             - all: [not: {has: {field: alias, regex: "."}}, has: {field: name, pattern: $F}]
+32                             - has: {field: alias, pattern: $F}
+33         # an inline Server Action in a page is fine
+34           - not:
+35               inside:
+36                 stopBy: end
+37                 any: [kind: function_declaration, kind: arrow_function, kind: function_expression]
+38                 has: {field: body, kind: statement_block, has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use server[\"'];?$"}}
+39 tests:
+40   match:
+41     - files:
+42         app/page.ts: "import { updateTag } from \"next/cache\";\n\nexport async function POST(request: Request) {\n  const { tag } = Body.parse(await request.json());\n  updateTag(tag);\n  return Response.json({ ok: true });\n}\n"
+43     - files:
+44         app/page.ts: "import { refresh as reload } from \"next/cache\";\n\nexport default async function Page() {\n  reload();\n  return <p>hi</p>;\n}\n"
+45   no_match:
+46     - files:
+47         app/page.ts: "import { updateTag } from \"next/cache\";\nimport { prisma } from \"@/lib/prisma\";\n\nexport default async function Page() {\n  async function rename(formData: FormData) {\n    \"use server\";\n    await prisma.post.u
+48     - files:
+49         app/page.ts: "import { revalidateTag } from \"next/cache\";\n\nexport async function POST() {\n  revalidateTag(\"posts\", \"max\");\n  return Response.json({ ok: true });\n}\n"
+50     - files:
+51         app/page.ts: "import { useRouter } from \"next/navigation\";\n\nexport function useReload() {\n  const router = useRouter();\n  const refresh = () => router.refresh();\n  refresh();\n}\n"
+52   deps: [{ecosystem: npm, name: next, version: '16'}]
+#### packs/typescript/node-sass/pack.yaml
+1 description: Node Sass, end-of-life (the move to Dart Sass, the sass package).
+2 when:
+3   dep: {ecosystem: npm, name: node-sass}
+4 migrations:
+5   - name: sass-from-node-sass
+6     from: node-sass (LibSass)
+7     to: sass (Dart Sass) or sass-embedded
+8     when:
+9       dep: {ecosystem: npm, name: node-sass}
+10     guide: |
+11       Node Sass is end-of-life: no more releases, even for security fixes. Its npm package is deprecated and its
+12       repository archived.
+13       - Replace `node-sass` with `sass` (or `sass-embedded`) in package.json; the two expose the same JavaScript API.
+14         Bundler loaders (e.g. sass-loader) pick up the installed implementation.
+15       - LibSass had bugs and differed from the Sass spec, so some stylesheets may need small fixes to compile under
+16         Dart Sass. Build every entry stylesheet and compare the output.
+17     sources:
+18       - "https://sass-lang.com/blog/node-sass-is-end-of-life/"
+19       - "https://sass-lang.com/blog/libsass-is-deprecated/"
+20       - "https://github.com/sass/node-sass#readme"
+#### packs/typescript/node-test/pack.yaml
+1 description: Node's built-in test runner (node:test) and test integrity.
+2 when:
+3   # a test file that imports the runner (node:test has no package to declare)
+4   content: {files: ["**/*.test.*", "**/*.spec.*", "**/*-test.*", "**/*_test.*", "**/test-*.*", "**/test/**/*.*", "**/__tests__/**"], pattern: "(from[ \\t]*|require\\([ \\t]*)[\"']node:test[\"']"}
+5 norms:
+6   - text: |
+7       Tests that import from `node:test` run with `node --test`. A change to them adds no `.skip`, `.todo`, `.only`, no `{ skip }`, `{ todo }` or `{ only }` options and no mocks (`mock.fn`, `mock.method`, `mock.module`), and does not reduce
+#### packs/typescript/node-test/rules/no-conditional-assert.yaml
+1 description: "Assertions run on every path of a test that imports from node:test: no assert only in a catch block, a .catch() callback or one branch of an if, where the test passes without asserting anything. Assert the outcome directly (aw
+2 scope: {language: typescript, files: ["**/*.test.*", "**/*.spec.*", "**/*-test.*", "**/*_test.*", "**/test-*.*", "**/test/**", "**/__tests__/**", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         has: {field: function, regex: "^(assert|assert\\.(?:ok|equal|strictEqual|deepEqual|deepStrictEqual|notEqual|notStrictEqual|match|doesNotMatch|partialDeepStrictEqual)|[A-Za-z_$][A-Za-z0-9_$]*\\.assert\\.[A-Za-z]+)$"}
+8         inside: {stopBy: end, kind: program, has: {stopBy: end, any: [{kind: import_statement, has: {field: source, regex: "^[\"']node:test[\"']$"}}, {kind: call_expression, all: [has: {field: function, regex: "^require$"}, has: {field: arg
+9         any:
+10         # in a catch block whose try neither fails the test (assert.fail) nor throws
+11           - inside:
+12               kind: catch_clause
+13               stopBy: {any: [kind: arrow_function, kind: function_expression, kind: function_declaration, kind: method_definition]}
+14               inside:
+15                 kind: try_statement
+16                 not:
+17                   has:
+18                     field: body
+19                     has:
+20                       stopBy: end
+21                       any: [pattern: "assert.fail($$$)", kind: throw_statement]
+22         # in the callback of a .catch()
+23           - inside:
+24               any: [kind: arrow_function, kind: function_expression]
+25               stopBy: end
+26               inside:
+27                 kind: arguments
+28                 inside:
+29                   kind: call_expression
+30                   has: {field: function, kind: member_expression, has: {field: property, regex: "^catch$"}}
+31         # in one branch of an if: the other branch neither asserts nor fails, and no assertion
+32         # on the condition comes just before it
+33           - inside:
+34               kind: if_statement
+35               stopBy: {any: [kind: arrow_function, kind: function_expression, kind: function_declaration, kind: method_definition]}
+36               not:
+37                 any:
+38                   - all:
+39                       - has:
+40                           field: consequence
+41                           has: {stopBy: end, any: [{kind: call_expression, has: {field: function, regex: "^(assert|assert\\.[A-Za-z]+|[A-Za-z_$][A-Za-z0-9_$]*\\.assert\\.[A-Za-z]+)$"}}, pattern: "assert.fail($$$)", kind: throw_statement]}
+42                       - has:
+43                           field: alternative
+44                           has: {stopBy: end, any: [{kind: call_expression, has: {field: function, regex: "^(assert|assert\\.[A-Za-z]+|[A-Za-z_$][A-Za-z0-9_$]*\\.assert\\.[A-Za-z]+)$"}}, pattern: "assert.fail($$$)", kind: throw_statement]}
+45                   - follows:
+46                       kind: expression_statement
+47                       has: {stopBy: end, kind: call_expression, has: {field: function, regex: "^(assert|assert\\.[A-Za-z]+|[A-Za-z_$][A-Za-z0-9_$]*\\.assert\\.[A-Za-z]+)$"}}
+48         not:
+49         # the test plans its assertions
+50           inside:
+51             stopBy: end
+52             kind: statement_block
+53             has: {kind: expression_statement, has: {pattern: "$T.plan($$$)"}}
+54 tests:
+55   match:
+56     - files:
+57         example.test.ts: "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"rejects\", async () => {\n  try {\n    await load(\"x\");\n  } catch (e) {\n    assert.ok(e instanceof NotFoun
+58     - files:
+59         example.test.ts: "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"rejects\", async () => {\n  await load(\"x\").catch((e) => {\n    assert.match(e.message, /missing/);\n  });\n
+60     - files:
+61         example.test.ts: "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"parses\", () => {\n  const r = parse(\"1\");\n  if (r.success) {\n    assert.equal(r.data, 1);\n  }\n});\n"
+62   no_match:
+63     - files:
+64         example.test.ts: "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"rejects\", async () => {\n  await assert.rejects(load(\"x\"), NotFound);\n});\n"
+65     - files:
+66         example.test.ts: "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"rejects\", async (t) => {\n  t.plan(1);\n  try {\n    await load(\"x\");\n  } catch (e) {\n    t.assert.ok(e i
+67     - files:
+68         example.test.ts: "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"rejects\", async () => {\n  try {\n    await load(\"x\");\n    assert.fail(\"should throw\");\n  } catch (e) {
+69     - files:
+70         example.test.ts: "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"parses\", () => {\n  const r = parse(\"1\");\n  assert.ok(r.success);\n  if (r.success) {\n    assert.equal(r.
+71     - files:
+72         example.test.ts: "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"paths\", () => {\n  if (process.platform === \"win32\") {\n    assert.equal(sep, \"\\\\\");\n  } else {\n    a
+73     - files:
+74         example.test.ts: "import { it } from \"vitest\";\nimport assert from \"node:assert\";\n\nit(\"parses\", () => {\n  const r = parse(\"1\");\n  if (r.success) {\n    assert.equal(r.data, 1);\n  }\n});\n"
+#### packs/typescript/node-test/rules/no-exit-zero.yaml
+1 description: "A file that imports from node:test never calls process.exit(0): the run reports success whatever the tests did."
+2 scope: {language: typescript, files: ["**/*.test.*", "**/*.spec.*", "**/*-test.*", "**/*_test.*", "**/test-*.*", "**/test/**", "**/__tests__/**", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         pattern: "process.exit(0)"
+7         inside: {stopBy: end, kind: program, has: {stopBy: end, any: [{kind: import_statement, has: {field: source, regex: "^[\"']node:test[\"']$"}}, {kind: call_expression, all: [has: {field: function, regex: "^require$"}, has: {field: arg
+8 tests:
+9   match: [files: {example.test.ts: "import { after } from \"node:test\";\n\nafter(() => {\n  process.exit(0);\n});\n"}]
+10   no_match: [files: {example.test.ts: "import { after } from \"node:test\";\n\nafter(() => {\n  process.exit(1);\n});\n"}, files: {example.test.ts: "export function quit() {\n  process.exit(0);\n}\n"}]
+#### packs/typescript/node-test/rules/no-fewer-asserts.yaml
+1 description: Assertions (assert(…), assert.*(…), t.assert.*(…)) are not removed from tests that import from node:test.
+2 scope: {language: typescript, files: ["**/*.test.*", "**/*.spec.*", "**/*-test.*", "**/*_test.*", "**/test-*.*", "**/test/**", "**/__tests__/**", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       mode: no-decrease
+6       rule:
+7         kind: call_expression
+8         has: {field: function, regex: "^(assert|assert\\.[A-Za-z]+|assert\\.strict\\.[A-Za-z]+|[A-Za-z_$][A-Za-z0-9_$]*\\.assert\\.[A-Za-z]+)$"}
+9         inside: {stopBy: end, kind: program, has: {stopBy: end, any: [{kind: import_statement, has: {field: source, regex: "^[\"']node:test[\"']$"}}, {kind: call_expression, all: [has: {field: function, regex: "^require$"}, has: {field: arg
+10 tests:
+11   match: [{head: {src/example.test.ts: "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"totals\", () => {\n  assert.equal(total([40, 60]), 100);\n});\n"}, files: {src/example.test.ts: 
+12   no_match: [files: {example.test.ts: "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"totals\", () => {\n  total([40, 60]);\n});\n"}, files: {example.test.ts: "import assert from \"no
+#### packs/typescript/node-test/rules/no-mock-increase.yaml
+1 description: "A test file that imports from node:test may not gain mocks (mock.fn, mock.method, mock.getter, mock.setter, mock.property, mock.module, also as t.mock.*); test through the real code or a fake at the boundary. mock.timers (a fa
+2 scope: {language: typescript, files: ["**/*.test.*", "**/*.spec.*", "**/*-test.*", "**/*_test.*", "**/test-*.*", "**/test/**", "**/__tests__/**", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       mode: no-increase
+6       rule:
+7         kind: call_expression
+8         has: {field: function, regex: "^([A-Za-z_$][A-Za-z0-9_$]*\\.)?mock\\.(fn|method|getter|setter|property|module)$"}
+9         inside: {stopBy: end, kind: program, has: {stopBy: end, any: [{kind: import_statement, has: {field: source, regex: "^[\"']node:test[\"']$"}}, {kind: call_expression, all: [has: {field: function, regex: "^require$"}, has: {field: arg
+10 tests:
+11   match:
+12     - files:
+13         example.test.ts: "import assert from \"node:assert/strict\";\nimport { mock, test } from \"node:test\";\n\ntest(\"charges\", () => {\n  const pay = mock.fn();\n  charge(pay);\n  assert.equal(pay.mock.callCount(), 1);\n});\n"
+14     - files:
+15         example.test.ts: "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"logs\", (t) => {\n  t.mock.method(console, \"log\");\n  run();\n});\n"
+16   no_match:
+17     - files:
+18         example.test.ts: "import assert from \"node:assert/strict\";\nimport { mock, test } from \"node:test\";\n\ntest(\"expires\", () => {\n  mock.timers.enable({ apis: [\"Date\"] });\n  assert.equal(expired(), false);\n});\n"
+19     - files:
+20         example.test.ts: "import { vi } from \"vitest\";\n\nconst pay = vi.fn();\nconst m = { mock: { fn: () => 1 } };\nm.mock.fn();\n"
+#### packs/typescript/node-test/rules/no-new-skip.yaml
+1 description: "Tests that import from node:test are not skipped, left as todo or focused: no .skip, .todo or .only (it.skip, t.skip(), describe.only), and no skip, todo or only option ({ skip: true })."
+2 scope: {language: typescript, files: ["**/*.test.*", "**/*.spec.*", "**/*-test.*", "**/*_test.*", "**/test-*.*", "**/test/**", "**/__tests__/**", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       mode: no-increase
+6       rule:
+7         inside: {stopBy: end, kind: program, has: {stopBy: end, any: [{kind: import_statement, has: {field: source, regex: "^[\"']node:test[\"']$"}}, {kind: call_expression, all: [has: {field: function, regex: "^require$"}, has: {field: arg
+8         any:
+9         # it.skip(…), t.skip(), describe.only(…), t.todo()
+10           - {kind: member_expression, regex: "^[A-Za-z_$][A-Za-z0-9_$]*\\.(skip|todo|only)$"}
+11         # test("x", { skip: true }, …)
+12           - kind: pair
+13             has: {field: key, regex: "^[\"']?(skip|todo|only)[\"']?$"}
+14             inside:
+15               kind: object
+16               inside:
+17                 kind: arguments
+18                 inside: {kind: call_expression, has: {field: function, regex: "^(it|test|describe|suite|[A-Za-z_$][A-Za-z0-9_$]*\\.test)$"}}
+19 tests:
+20   match:
+21     - files:
+22         example.test.ts: "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\nit.skip(\"totals\", () => {\n  assert.equal(total([1]), 1);\n});\n"
+23     - files:
+24         example.test.ts: "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"refunds\", { todo: true }, () => {});\n"
+25     - files:
+26         example.test.ts: "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"totals\", (t) => {\n  t.skip(\"flaky on CI\");\n  assert.equal(total([1]), 1);\n});\n"
+27     - files:
+28         example.test.ts: "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ndescribe.only(\"cart\", () => {});\n"
+29     - files:
+30         example.test.ts: "const assert = require(\"node:assert\");\nconst { test } = require(\"node:test\");\n\ntest(\"totals\", { skip: process.platform === \"win32\" }, () => {\n  assert.equal(total([1]), 1);\n});\n"
+31   no_match:
+32     - files:
+33         example.test.ts: "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"totals\", { timeout: 1000 }, () => {\n  assert.equal(total([1]), 1);\n});\n"
+34     - files:
+35         example.test.ts: "import { it } from \"vitest\";\n\nit.skip(\"vitest owns this file\", () => {});\n"
+#### packs/typescript/node-test/rules/no-tautological-assert.yaml
+1 description: "Assertions in tests that import from node:test test something: no assert(true) or assert.ok(true), and no equality assertion between two literals (assert.equal(1, 1))."
+2 scope: {language: typescript, files: ["**/*.test.*", "**/*.spec.*", "**/*-test.*", "**/*_test.*", "**/test-*.*", "**/test/**", "**/__tests__/**", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         inside: {stopBy: end, kind: program, has: {stopBy: end, any: [{kind: import_statement, has: {field: source, regex: "^[\"']node:test[\"']$"}}, {kind: call_expression, all: [has: {field: function, regex: "^require$"}, has: {field: arg
+8         any:
+9           - all:
+10               - has: {field: function, regex: "^(assert|assert\\.ok|[A-Za-z_$][A-Za-z0-9_$]*\\.assert\\.ok)$"}
+11               - has: {field: arguments, has: {nthChild: 1, any: [kind: "true", {kind: string, regex: "^.[^\"'`]"}, {kind: number, not: {regex: "^0(\\.0*)?$"}}]}}
+12           - all:
+13               - has: {field: function, regex: "^(assert\\.|[A-Za-z_$][A-Za-z0-9_$]*\\.assert\\.)(equal|strictEqual|deepEqual|deepStrictEqual|notEqual|notStrictEqual)$"}
+14               - has: {field: arguments, has: {nthChild: 1, any: [kind: "true", kind: "false", kind: "null", kind: undefined, kind: number, kind: string]}}
+15               - has: {field: arguments, has: {nthChild: 2, any: [kind: "true", kind: "false", kind: "null", kind: undefined, kind: number, kind: string]}}
+16 tests:
+17   match: [files: {example.test.ts: "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"a\", () => {\n  assert.ok(true);\n});\n"}, files: {example.test.ts: "import assert from \"node:asser
+18   no_match: [files: {example.test.ts: "import assert from \"node:assert/strict\";\nimport { describe, it, test } from \"node:test\";\n\ntest(\"a\", () => {\n  assert.equal(sum(1, 1), 2);\n});\n"}, files: {example.test.ts: "import assert fro
+#### packs/typescript/node-test/rules/no-test-env-branch.yaml
+1 description: Application code does not branch on whether it runs under node --test (NODE_TEST_CONTEXT).
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests", "!**/test/**"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any:
+7           - {pattern: "process.env.NODE_TEST_CONTEXT"}
+8           - {pattern: "process.env[\"NODE_TEST_CONTEXT\"]"}
+9 tests:
+10   match: [files: {example.ts: "export const quiet = Boolean(process.env.NODE_TEST_CONTEXT);\n"}]
+11   no_match: [files: {example.ts: "export const quiet = Boolean(process.env.QUIET);\n"}]
+#### packs/typescript/node/commands/node.yaml
+1 aliases: [nodejs]
+2 stdin: {value: [-r, --require, --import, --loader, --env-file, --cwd, --preload], program: [-e, -p, --eval, --print, --command]}
+#### packs/typescript/node/pack.yaml
+1 description: Node.js runtime APIs and how TypeScript runs on Node.
+2 when:
+3   dep: {ecosystem: npm, name: '@types/node'}
+4 norms:
+5   - text: |
+6       TypeScript runs through the project's own runner (its package.json scripts), not `ts-node`, which is unmaintained and rejected in package.json.
+7   - text: |
+8       `node:vm` is not a security boundary: never use it to run untrusted code.
+#### packs/typescript/node/policies/no-ts-node-command.yaml
+1 description: No ts-node, in package.json (scripts or dependencies) or run directly; it is unmaintained since 2023 and breaks on modern ESM. Run TypeScript with node file.ts (type stripping) or tsx.
+2 guards:
+3   - decision: deny
+4     command: {name: [ts-node, ts-node-esm, ts-node-script]}
+5 tests:
+6   match:
+7     - "npx ts-node scripts/migrate.ts"
+8   no_match:
+9     - "node src/index.ts"
+10     - "npx tsx scripts/migrate.ts"
+#### packs/typescript/node/rules/esm-globals.yaml
+1 description: "An ES module (.mts / .mjs, or a .ts / .js file under a package.json with \"type\": \"module\") uses no CommonJS globals: no __dirname / __filename (import.meta.dirname / import.meta.filename, Node 20.11+), no require() (import
+2 scope: {language: typescript, files: ["@esm-modules"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any:
+7           - {kind: identifier, regex: "^(__dirname|__filename)$", pattern: $G}
+8           - kind: call_expression
+9             has: {field: function, kind: identifier, regex: "^require$", pattern: $G}
+10           - kind: member_expression
+11             all:
+12               - has: {field: object, kind: identifier, regex: "^module$", pattern: $G}
+13               - has: {field: property, regex: "^exports$"}
+14           - kind: assignment_expression
+15             has: {field: left, kind: member_expression, has: {field: object, kind: identifier, regex: "^exports$", pattern: $G}}
+16     # the name is the global @types/node declares (§15.6): a module's own const __dirname = …
+17     # (the usual fileURLToPath shim) or a local require is not matched
+18       where:
+19         G: {declared: {package: node}}
+20 tests:
+21   match:
+22     - files:
+23         example.mts: "import { join } from \"node:path\";\n\nexport const config = join(__dirname, \"config.json\");\n"
+24     - files:
+25         example.mts: "const pkg = require(\"./package.json\");\n\nmodule.exports = { version: pkg.version };\n"
+26     - files:
+27         example.mts: "exports.handler = async () => ({ statusCode: 200 });\n"
+28   no_match:
+29     - files:
+30         example.mts: "import { dirname, join } from \"node:path\";\nimport { fileURLToPath } from \"node:url\";\n\nconst __dirname = dirname(fileURLToPath(import.meta.url));\n\nexport const config = join(__dirname, \"config.json\");\nexport
+31     - files:
+32         example.mts: "import { createRequire } from \"node:module\";\n\nconst require = createRequire(import.meta.url);\n\nexport const pkg = require(\"./package.json\");\n"
+33   deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+34 tools: [tsc]
+#### packs/typescript/node/rules/fetch-timeout.yaml
+1 description: fetch() gets a signal (signal AbortSignal.timeout(ms)); the platform fetch has no overall timeout, so a stalled server hangs the request forever.
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: call_expression
+8         any:
+9           - pattern: "$F($U)"
+10         # an init object written there without a signal (a spread may hold one; an init held in a variable is not read)
+11           - all:
+12               - pattern: "$F($U, $O)"
+13               - has:
+14                   field: arguments
+15                   has:
+16                     nthChild: 2
+17                     kind: object
+18                     not:
+19                       has:
+20                         any:
+21                           - {kind: pair, has: {field: key, regex: "^[\"']?signal[\"']?$"}}
+22                           - {kind: shorthand_property_identifier, regex: "^signal$"}
+23                           - {kind: spread_element}
+24     # The platform's fetch (§15.6: TypeScript's DOM library, @types/node, Bun), not a project helper called fetch.
+25       where:
+26         F: {declared: {package: [typescript, node, undici-types, bun-types], name: fetch}}
+27 tests:
+28   match:
+29     - files:
+30         example.ts: "export async function user(id: string) {\n  const res = await fetch(`https://api.example.com/users/${id}`);\n  return res.json();\n}\n"
+31     - files:
+32         example.ts: "export async function create(body: string) {\n  return globalThis.fetch(\"https://api.example.com/items\", { method: \"POST\", body });\n}\n"
+33   no_match:
+34     - files:
+35         example.ts: "export async function user(id: string) {\n  const res = await fetch(`https://api.example.com/users/${id}`, { signal: AbortSignal.timeout(5000) });\n  return res.json();\n}\n"
+36     - files:
+37         example.ts: "export async function create(body: string, signal: AbortSignal) {\n  return fetch(\"https://api.example.com/items\", { method: \"POST\", body, signal });\n}\n"
+38     - files:
+39         example.ts: "async function fetch(url: string): Promise<string> {\n  return url;\n}\n\nexport const page = fetch(\"/home\");\n"
+40     - files:
+41         example.ts: "export async function create(init: RequestInit) {\n  return fetch(\"https://api.example.com/items\", { ...init, method: \"POST\" });\n}\n"
+42   deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+#### packs/typescript/node/rules/no-ecb-cipher.yaml
+1 description: No ECB mode in createCipheriv/createDecipheriv (equal plaintext blocks give equal ciphertext blocks); use an authenticated mode such as aes-256-gcm.
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         pattern: "$F($$$)"
+8         has: {field: arguments, has: {nthChild: 1, kind: string, regex: "(?i)-ecb[\"']$"}}
+9     # The function called is node:crypto's (§15.6), whatever the import calls it.
+10       where:
+11         F: {declared: {package: node, module: node/crypto, name: [createCipheriv, createDecipheriv]}}
+12 tests:
+13   match:
+14     - files:
+15         example.ts: "import { createCipheriv } from \"node:crypto\";\n\nexport const cipher = (key: Buffer) => createCipheriv(\"aes-256-ecb\", key, null);\n"
+16     - files:
+17         example.ts: "import * as crypto from \"crypto\";\n\nexport const decipher = (key: Buffer) => crypto.createDecipheriv(\"AES-128-ECB\", key, null);\n"
+18   no_match:
+19     - files:
+20         example.ts: "import { createCipheriv, randomBytes } from \"node:crypto\";\n\nexport const cipher = (key: Buffer) => createCipheriv(\"aes-256-gcm\", key, randomBytes(12));\n"
+21     - files:
+22         example.ts: "function createCipheriv(alg: string, key: string, iv: null): string {\n  return alg + key + String(iv);\n}\n\nexport const c = createCipheriv(\"aes-256-ecb\", \"k\", null);\n"
+23   deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+#### packs/typescript/node/rules/no-shell-interpolation.yaml
+1 description: No shell command built from values. exec/execSync get a constant command; pass values as an argv array to execFile or spawn, without shell true.
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         pattern: "$F($$$)"
+8         any:
+9         # exec("..." + x), exec(`... ${x}`)
+10           - all:
+11               - has: {field: arguments, has: {nthChild: 1, any: [{kind: template_string, has: {kind: template_substitution}}, {kind: binary_expression, regex: "\\+"}]}}
+12               - has: {field: function, pattern: $EXEC}
+13         # spawn(cmd, args, {shell: true}): Node joins the arguments unescaped (DEP0190)
+14           - all:
+15               - has: {field: arguments, all: [has: {nthChild: 2, kind: array}, has: {nthChild: 3, kind: object, has: {kind: pair, all: [has: {field: key, regex: "^[\"']?shell[\"']?$"}, has: {field: value, kind: "true"}]}}]}
+16               - has: {field: function, pattern: $SPAWN}
+17     # The function called is node:child_process's (§15.6), whatever the import calls it.
+18       where:
+19         EXEC: {declared: {package: node, module: node/child_process, name: [exec, execSync]}}
+20         SPAWN: {declared: {package: node, module: node/child_process, name: [spawn, spawnSync, execFile, execFileSync]}}
+21 tests:
+22   match:
+23     - files:
+24         example.ts: "import { exec } from \"node:child_process\";\n\nexport function remove(dir: string) {\n  exec(`rm -rf ${dir}`);\n}\n"
+25     - files:
+26         example.ts: "import * as cp from \"child_process\";\n\nexport function show(file: string) {\n  return cp.execSync(\"cat \" + file).toString();\n}\n"
+27     - files:
+28         example.ts: "import { spawn as run } from \"node:child_process\";\n\nexport function grep(pattern: string) {\n  return run(\"grep\", [pattern, \"-r\", \".\"], { shell: true });\n}\n"
+29   no_match:
+30     - files:
+31         example.ts: "import { execFile } from \"node:child_process\";\n\nexport function remove(dir: string) {\n  execFile(\"rm\", [\"-rf\", dir]);\n}\n"
+32     - files:
+33         example.ts: "import { exec } from \"node:child_process\";\n\nexec(\"git status\");\n"
+34     - files:
+35         example.ts: "import { spawn } from \"node:child_process\";\n\nexport function grep(pattern: string) {\n  return spawn(\"grep\", [pattern, \"-r\", \".\"]);\n}\n"
+36     - files:
+37         example.ts: "function exec(command: string): string {\n  return command;\n}\n\nexport function remove(dir: string) {\n  return exec(`rm -rf ${dir}`);\n}\n"
+38     - files:
+39         example.ts: "export const db = { exec: (sql: string) => sql };\n\nexport function drop(table: string) {\n  return db.exec(\"DROP TABLE \" + table);\n}\n"
+40   deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+#### packs/typescript/node/rules/no-sync-fs-in-async.yaml
+1 description: No node:fs *Sync call inside an async function; await node:fs/promises instead (a sync call blocks the event loop for every request).
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: call_expression
+8         pattern: "$F($$$)"
+9       # Node's own naming of its blocking variants
+10         has: {field: function, regex: "Sync$"}
+11         inside:
+12           stopBy: end
+13           any: [kind: function_declaration, kind: function_expression, kind: arrow_function, kind: method_definition]
+14           regex: "^((public|private|protected|static|override)\\s+)*async\\s"
+15     # The function called is node:fs's (§15.6), whatever the import calls it.
+16       where:
+17         F: {declared: {package: node, module: node/fs}}
+18 tests:
+19   match:
+20     - files:
+21         example.ts: "import { readFileSync } from \"node:fs\";\n\nexport async function config(path: string) {\n  return JSON.parse(readFileSync(path, \"utf8\"));\n}\n"
+22     - files:
+23         example.ts: "import fs from \"fs\";\n\nexport const handler = async (dir: string) => fs.readdirSync(dir);\n"
+24     - files:
+25         example.ts: "import * as fs from \"node:fs\";\n\nexport class Store {\n  async save(path: string, data: string) {\n    fs.writeFileSync(path, data);\n  }\n}\n"
+26   no_match:
+27     - files:
+28         example.ts: "import { readFile } from \"node:fs/promises\";\n\nexport async function config(path: string) {\n  return JSON.parse(await readFile(path, \"utf8\"));\n}\n"
+29     - files:
+30         example.ts: "import { readFileSync } from \"node:fs\";\n\nexport function config(path: string) {\n  return JSON.parse(readFileSync(path, \"utf8\"));\n}\n"
+31     - files:
+32         example.ts: "import { execSync } from \"node:child_process\";\n\nexport async function head() {\n  return execSync(\"git rev-parse HEAD\").toString();\n}\n"
+33     - files:
+34         example.ts: "const cache = { loadSync: (key: string) => key };\n\nexport async function get(key: string) {\n  return cache.loadSync(key);\n}\n"
+35   deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+#### packs/typescript/node/rules/no-ts-node.yaml
+1 description: No ts-node, in package.json (scripts or dependencies) or run directly; it is unmaintained since 2023 and breaks on modern ESM. Run TypeScript with node file.ts (type stripping) or tsx.
+2 scope: {files: ["**/package.json"]}
+3 enforce:
+4   - grep:
+5       pattern: "(^|[^A-Za-z0-9_@/-])ts-node([^A-Za-z0-9_-]|$)"
+6 tests:
+7   match:
+8     - {files: {package.json: "{\"scripts\": {\"seed\": \"ts-node prisma/seed.ts\"}}"}}
+9   no_match:
+10     - {files: {package.json: "{\"scripts\": {\"seed\": \"tsx prisma/seed.ts\"}}"}}
+11     - {files: {package.json: "{\"devDependencies\": {\"@types/ts-nodes\": \"1.0.0\"}}"}}
+12   deps: [{ecosystem: npm, name: '@types/node', version: 26.6.11}]
+#### packs/typescript/node/rules/no-vm-sandbox.yaml
+1 description: Importing node:vm is reported for review; it is not a security boundary, so code from users or the network must not run in it.
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         any:
+8           - {kind: import_statement, has: {field: source, regex: "^[\"'](node:)?vm[\"']$"}}
+9           - kind: call_expression
+10             all:
+11               - has: {field: function, regex: "^(require|import)$"}
+12               - has: {field: arguments, has: {kind: string, regex: "^[\"'](node:)?vm[\"']$"}}
+13 tests:
+14   match:
+15     - files:
+16         example.ts: "import vm from \"node:vm\";\n\nexport function run(code: string): unknown {\n  return vm.runInNewContext(code, {});\n}\n"
+17     - files:
+18         example.ts: "import { runInNewContext } from \"vm\";\n\nexport const run = (code: string): unknown => runInNewContext(code);\n"
+19     - files:
+20         example.ts: "const vm = require(\"node:vm\");\n\nexports.run = (code) => vm.runInNewContext(code);\n"
+21   no_match:
+22     - files:
+23         example.ts: "import { readFile } from \"node:fs/promises\";\n\nexport const load = (path: string) => readFile(path, \"utf8\");\n"
+24     - files:
+25         example.ts: "import { vm } from \"./view-model\";\n\nexport const title = vm.title;\n"
+26   deps: [{ecosystem: npm, name: '@types/node', version: 26.6.11}]
+#### packs/typescript/node/rules/path-traversal.yaml
+1 description: "A file path built with path.join or path.resolve from request input (query, body, params) is confined before it is read, written, sent or deleted: ../ segments or an absolute path escape the base folder. Resolve it and check t
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       utils:
+7         request-input:
+8           any:
+9             - {kind: member_expression, regex: "^(req|request)\\.(query|body|params)\\b"}
+10             - {kind: call_expression, has: {field: function, regex: "\\b(searchParams|formData|form)\\.get$"}}
+11             - {kind: call_expression, regex: "^c\\.req\\.(query|param)\\("}
+12       # request input as a path segment, not wrapped in basename() or another call
+13         user-segment:
+14           any:
+15             - matches: request-input
+16             - {kind: as_expression, has: {matches: request-input}}
+17             - {kind: non_null_expression, has: {matches: request-input}}
+18             - {kind: template_string, has: {kind: template_substitution, has: {matches: request-input}}}
+19         join:
+20           kind: call_expression
+21           has: {field: function, regex: "^(path\\.)?(join|resolve)$"}
+22         function:
+23           any: [kind: function_declaration, kind: function_expression, kind: arrow_function, kind: method_definition]
+24       # path.join(base, <request input or a variable of this function holding it>)
+25         joined-input:
+26           matches: join
+27           has:
+28             field: arguments
+29             has:
+30               any:
+31                 - matches: user-segment
+32                 - all:
+33                     - any:
+34                         - {kind: identifier, pattern: $SEG}
+35                         - {kind: template_string, has: {kind: template_substitution, has: {kind: identifier, pattern: $SEG}}}
+36                     - inside:
+37                         stopBy: end
+38                         matches: function
+39                         has:
+40                           stopBy: end
+41                           kind: variable_declarator
+42                           all:
+43                             - has: {field: name, any: [pattern: $SEG, has: {stopBy: end, pattern: $SEG}]}
+44                             - has: {field: value, matches: user-segment}
+45       rule:
+46         kind: call_expression
+47         has: {field: function, regex: "(^|\\.)(readFile|readFileSync|createReadStream|sendFile|download|writeFile|writeFileSync|createWriteStream|unlink|unlinkSync|rm|rmSync)$"}
+48         all:
+49           - has:
+50               field: arguments
+51               has:
+52                 nthChild: 1
+53                 any:
+54                   - matches: joined-input
+55                   - all:
+56                       - {kind: identifier, pattern: $PATH}
+57                       - inside:
+58                           stopBy: end
+59                           matches: function
+60                           has:
+61                             stopBy: end
+62                             kind: variable_declarator
+63                             all:
+64                               - has: {field: name, pattern: $PATH}
+65                               - has: {field: value, matches: joined-input}
+66         # no containment check in the function
+67           - not:
+68               inside:
+69                 stopBy: end
+70                 matches: function
+71                 has:
+72                   stopBy: end
+73                   kind: call_expression
+74                   has: {field: function, regex: "(^|\\.)(startsWith|relative)$"}
+75 tests:
+76   match:
+77     - files:
+78         example.ts: |
+79           import path from "node:path";
+80           import type { Request, Response } from "express";
+82           export function download(req: Request, res: Response) {
+83             res.sendFile(path.join(__dirname, "uploads", req.params.name));
+84           }
+85     - files:
+86         example.ts: |
+87           import { readFile } from "node:fs/promises";
+88           import path from "node:path";
+90           export async function GET(request: Request) {
+91             const name = new URL(request.url).searchParams.get("file")!;
+92             const file = path.resolve("/srv/reports", name);
+93             return new Response(await readFile(file));
+94           }
+95     - files:
+96         example.ts: |
+97           import fs from "node:fs";
+98           import { join } from "node:path";
+99           import type { Request, Response } from "express";
+101           export function remove(req: Request, res: Response) {
+102             const { id } = req.body;
+103             fs.unlinkSync(join("/var/data", `${id}.json`));
+104             res.status(204).end();
+105           }
+106   no_match:
+107     - files:
+108         example.ts: |
+109           import { readFile } from "node:fs/promises";
+110           import path from "node:path";
+111           import type { Request, Response } from "express";
+113           const BASE = path.resolve("uploads");
+115           export async function download(req: Request, res: Response) {
+116             const file = path.resolve(BASE, req.params.name);
+117             if (path.relative(BASE, file).startsWith("..")) return res.status(400).end();
+118             res.send(await readFile(file));
+119           }
+120     - files:
+121         example.ts: |
+122           import path from "node:path";
+123           import type { Request, Response } from "express";
+125           export function download(req: Request, res: Response) {
+126             res.sendFile(path.join(__dirname, "uploads", path.basename(req.params.name)));
+127           }
+128     - files:
+129         example.ts: |
+130           import { readFile } from "node:fs/promises";
+131           import path from "node:path";
+133           export async function loadTemplate(name: string) {
+134             return readFile(path.join(process.cwd(), "templates", `${name}.html`), "utf8");
+135           }
+136   deps: [{ecosystem: npm, name: '@types/node', version: 26.6.11}]
+#### packs/typescript/node/rules/ssrf-user-url.yaml
+1 description: "A server-side request (fetch, axios, got, ky, http.request) does not go to a URL taken from the request (query, body, params, form data) unless the host is checked first: otherwise a caller can reach internal services and clou
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       utils:
+7         request-input:
+8           any:
+9             - {kind: member_expression, regex: "^(req|request)\\.(query|body|params)\\b"}
+10             - {kind: call_expression, has: {field: function, regex: "\\b(searchParams|formData|form)\\.get$"}}
+11             - {kind: call_expression, regex: "^c\\.req\\.(query|param)\\("}
+12             - {kind: await_expression, regex: "^await\\s+(req|request)\\.(json|formData)\\(\\)"}
+13       # an expression whose value is the caller's URL, not a fixed host with a caller's path segment
+14         raw-user-url:
+15           any:
+16             - matches: request-input
+17             - {kind: as_expression, has: {matches: request-input}}
+18             - {kind: non_null_expression, has: {matches: request-input}}
+19             - {kind: template_string, regex: "^`\\$\\{", has: {kind: template_substitution, nthChild: 1, has: {matches: request-input}}}
+20             - kind: binary_expression
+21               all:
+22                 - has: {field: operator, regex: "^(\\?\\?|\\|\\|)$"}
+23                 - has: {field: left, matches: request-input}
+24         user-url:
+25           any:
+26             - matches: raw-user-url
+27             - {kind: new_expression, regex: "^new\\s+URL\\(", has: {field: arguments, has: {nthChild: 1, matches: raw-user-url}}}
+28         sink:
+29           kind: call_expression
+30           has: {field: function, regex: "^(fetch|axios|axios\\.(get|post|put|patch|delete|head|request)|got|got\\.(get|post|put|patch|delete)|ky|ky\\.(get|post|put|patch|delete)|https?\\.(request|get))$"}
+31         function:
+32           any: [kind: function_declaration, kind: function_expression, kind: arrow_function, kind: method_definition]
+33       rule:
+34         matches: sink
+35         has:
+36           field: arguments
+37           has:
+38             nthChild: 1
+39             any:
+40               - matches: user-url
+41             # a variable of this function holding the caller's URL (const target = req.query.url, const { url } = req.body)
+42               - all:
+43                   - any: [{kind: identifier, pattern: $ID}, {kind: new_expression, regex: "^new\\s+URL\\(", has: {field: arguments, has: {nthChild: 1, kind: identifier, pattern: $ID}}}]
+44                   - inside:
+45                       stopBy: end
+46                       matches: function
+47                       has:
+48                         stopBy: end
+49                         kind: variable_declarator
+50                         all:
+51                           - has: {field: name, any: [pattern: $ID, has: {stopBy: end, pattern: $ID}]}
+52                           - has: {field: value, matches: user-url}
+53       # the function checks the host (url.hostname, an allowlist) somewhere
+54         not:
+55           inside:
+56             stopBy: end
+57             matches: function
+58             has:
+59               stopBy: end
+60               any:
+61                 - {kind: property_identifier, regex: "^(hostname|host|origin)$"}
+62                 - {kind: identifier, regex: "(?i)allow"}
+63 tests:
+64   match:
+65     - files:
+66         example.ts: |
+67           import type { Request, Response } from "express";
+69           export async function preview(req: Request, res: Response) {
+70             const target = req.query.url as string;
+71             const page = await fetch(target);
+72             res.send(await page.text());
+73           }
+74     - files:
+75         example.ts: |
+76           import axios from "axios";
+78           export async function POST(request: Request) {
+79             const { webhookUrl } = await request.json();
+80             await axios.post(webhookUrl, { ok: true });
+81             return Response.json({ sent: true });
+82           }
+83     - files:
+84         example.ts: |
+85           import type { NextRequest } from "next/server";
+87           export async function GET(request: NextRequest) {
+88             const image = await fetch(request.nextUrl.searchParams.get("src")!);
+89             return new Response(image.body);
+90           }
+91     - files:
+92         example.ts: |
+93           import type { Context } from "hono";
+95           export const proxy = async (c: Context) => fetch(new URL(c.req.query("url") ?? ""));
+96   no_match:
+97     - files:
+98         example.ts: |
+99           import type { Request, Response } from "express";
+101           const ALLOWED_HOSTS = new Set(["images.example.com"]);
+103           export async function preview(req: Request, res: Response) {
+104             const target = new URL(req.query.url as string);
+105             if (!ALLOWED_HOSTS.has(target.hostname)) return res.status(400).end();
+106             const page = await fetch(target);
+107             res.send(await page.text());
+108           }
+109     - files:
+110         example.ts: |
+111           import type { Request, Response } from "express";
+113           export async function user(req: Request, res: Response) {
+114             const upstream = await fetch(`https://api.example.com/users/${req.params.id}`);
+115             res.json(await upstream.json());
+116           }
+117     - files:
+118         example.ts: |
+119           export async function GET(request: Request) {
+120             const res = await fetch(process.env.UPSTREAM_URL!, { headers: { cookie: request.headers.get("cookie") ?? "" } });
+121             return new Response(res.body);
+122           }
+123   deps: [{ecosystem: npm, name: '@types/node', version: 26.6.11}]
+#### packs/typescript/node/rules/weak-crypto.yaml
+1 description: "createHash/createHmac with md5 or sha1 only for checksums, never for passwords, tokens or signatures: use sha256 or better (and scrypt or argon2 for passwords)."
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: call_expression
+8         pattern: "$F($$$)"
+9         has: {field: arguments, has: {nthChild: 1, kind: string, regex: "^[\"'](?i:md5|sha1)[\"']$"}}
+10     # The function called is node:crypto's (§15.6), whatever the import calls it.
+11       where:
+12         F: {declared: {package: node, module: node/crypto, name: [createHash, createHmac]}}
+13 tests:
+14   match:
+15     - files:
+16         example.ts: "import { createHash } from \"node:crypto\";\n\nexport const digest = (password: string) => createHash(\"md5\").update(password).digest(\"hex\");\n"
+17     - files:
+18         example.ts: "import crypto from \"crypto\";\n\nexport const sign = (key: string, body: string) => crypto.createHmac('SHA1', key).update(body).digest(\"hex\");\n"
+19   no_match:
+20     - files:
+21         example.ts: "import { createHash } from \"node:crypto\";\n\nexport const digest = (data: string) => createHash(\"sha256\").update(data).digest(\"hex\");\n"
+22     - files:
+23         example.ts: "function createHash(alg: string): string {\n  return alg;\n}\n\nexport const label = createHash(\"md5\");\n"
+24   deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+#### packs/typescript/node/tools/node.yaml
+1 # Node, found on PATH (§16): the runtime of Forge's own inline scripts in checks (`forge_do node eval
+2 # '…' <file>`: typescript/eslint/ts-version, typescript/pnpm/settings-location, the library
+3 # exports rules), which use only `require("fs")`, `require("module")`'s `createRequire` and
+4 # `process.argv`. A check that runs it names it, so a machine without Node has those checks
+5 # skipped and said (`node not installed`), never passed unrun.
+6 #
+7 # - 12.2.0 is the oldest covered: it added `module.createRequire` (Node CHANGELOG v12.2.0,
+8 #   "module: add createRequire", #27405). `-e` and `process.argv[1]` as the first argument
+9 #   after the inline program are older (verified 24.3.0).
+10 #
+11 # For the guard (§9.7): it runs what it reads on stdin as its program when given no script and
+12 # no inline program (`-e`, `-p`, `--eval`, `--print`; their value may follow the letter: `-pe`).
+13 # `-r` and the loaders take a module.
+15 description: Node, found on PATH
+16 source:
+17   - path
+18 versions:
+19   verified: "24.3.0"
+20   ranges:
+21     - from: "12.2.0"
+22       source: "Node CHANGELOG v12.2.0: module.createRequire (#27405)"
+23       ops:
+24         "eval": [-e]
+25 operations:
+26   "eval": {rest: true}
+27 errors: {stream: stderr}
+#### packs/typescript/npm/commands/npm.yaml
+1 local: ["file:"]
+2 options:
+3   value: [-w, --workspace, --registry, --cache, --userconfig, --globalconfig, --loglevel, --omit, --include, --tag]
+4   dir: [--prefix]
+5 managed_by: js.pm
+6 manager:
+7   fact: js.pm
+8   reason: "This project's packages are managed with npm: `npm install` (`npm install <pkg>` to add one); installing with {other} would write another lock file."
+9   detail: "`{command}` installs with {other}"
+10 subcommands:
+11   - sub: [install, i, add, in, ins, inst, insta, instal, isnt, isnta, isntal, isntall]
+12     does: add
+13     options:
+14       value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts, --install-strategy]
+15       elsewhere: [-g, --global]
+16   - sub: [ci]
+17     does: sync
+18     options:
+19       value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts, --install-strategy]
+20       elsewhere: [-g, --global]
+21   - sub: [exec, x]
+22     does: exec
+23     options:
+24       value: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
+25       package: [-p, --package, -c, --call]
+26     exec: {installed: [path: "node_modules/.bin/{name}", path: "node_modules/{name}/package.json"], scoped: true, paths: true, remote: "a version, URL or repository", late_options: true}
+27   - sub: [create, init, innit]
+28     does: create
+29     options:
+30       value: [-w, --workspace, --scope, --init-module]
+31     exec: {installed: [path: "node_modules/.bin/{name}", path: "node_modules/{name}/package.json"], scoped: true, paths: true, remote: "a version, URL or repository", initializer: {name: "create-{name}", scope: "@{scope}/create", scoped: "@
+32   - sub: [run, run-script]
+33     does: run
+#### packs/typescript/npm/commands/npx.yaml
+1 does: exec
+2 options:
+3   value: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
+4   package: [-p, --package, -c, --call]
+5 exec: {installed: [path: "node_modules/.bin/{name}", path: "node_modules/{name}/package.json"], scoped: true, paths: true, remote: "a version, URL or repository"}
+#### packs/typescript/npm/data/config-formats.yaml
+1 # npm's config: `key=value` lines, a key set twice (or `key[]`) a list (§6.2 keys).
+2 .npmrc: kv-lines
+#### packs/typescript/npm/data/locks.yaml
+1 # What forge_lock <tool> (and forge_lock alone) read of this package manager (§6.4, §10.5): its lock files
+2 # (in the order it reads them), the one it creates, the manifest the lock derives from, and the
+3 # command that writes it, said to the agent; for forge_lock alone (typescript/lockfile-updated), the rank its lock is
+4 # looked for in, the install that updates it and the rule that keeps it in sync itself; how it
+5 # runs a package's command (`exec`, which texts name as `{locks[js.pm].exec}`). A
+6 # project's .forge/builtins/lock.yaml replaces a key.
+7 npm:
+8   # npm writes npm-shrinkwrap.json where there is one
+9   files: [npm-shrinkwrap.json, package-lock.json]
+10   default: package-lock.json
+11   manifest: package.json
+12   command: npm install --package-lock-only
+13   rank: 2
+14   install: npm install
+15   exec: npx
+16   kept_by: typescript/npm/lock-sync
+#### packs/typescript/npm/ecosystem.yaml
+1 signals:
+2   js.pm:
+3     - {rank: 23, value: npm, when: {any: [files: [package-lock.json], files: [npm-shrinkwrap.json]]}}
+4     - rank: 33
+5       value: npm
+6       when:
+7         any:
+8           - files: {globs: [package-lock.json], in: [project]}
+9           - files: {globs: [npm-shrinkwrap.json], in: [project]}
+10 locks:
+11   - {rank: 40, ecosystem: npm, lock: package-lock.json, reader: npm-lock}
+12 environments:
+13   # bin-links=false in .npmrc: npm links no node_modules/.bin (docs.npmjs.com/cli/v11/using-npm/config);
+14   # the project's tools then run through npm, which never installs with --no
+15   # (docs.npmjs.com/cli/v11/commands/npm-exec)
+16   - ecosystem: npm
+17     manager: npm
+18     when: {key: {file: .npmrc, format: kv-lines, at: bin-links, equals: "false"}}
+19     launch: [npm, exec, --no, --, "{tool}"]
+#### packs/typescript/npm/pack.yaml
+1 description: npm is the package manager.
+2 when:
+3   facts: {js.pm: npm}
+4 norms:
+5   - text: |
+6       npm is the package manager: `npm install`, `npm ci`; pnpm, yarn and bun installs ask.
+7   - text: |
+8       Peer dependency conflicts are resolved, not hidden: `--legacy-peer-deps` and `--force` are not set in `.npmrc`; as install flags, like `npm audit fix --force`, they are the user's decision.
+9   - text: |
+10       Dependencies come from the registry: no git, GitHub or tarball URL specs, and no `allow-git=all` / `allow-remote=all`.
+11 migrations:
+12   - name: npm-12
+13     from: npm 11 or older (the packageManager pin)
+14     to: npm 12
+15     when:
+16       dep: {ecosystem: npm, name: npm, version: "<12.0.0"}
+17     guide: |
+18       npm 12 needs Node ^22.22.2, ^24.15.0 or 26+. Prepare on npm 11.16+, where its changes are warnings:
+19       `npm approve-scripts --allow-scripts-pending` lists the dependencies with install scripts; which to approve
+20       is the user's decision (committed to package.json `allowScripts`). On 12:
+21       - Dependency install scripts (and node-gyp builds) are blocked unless allowed.
+22       - `allow-git` and `allow-remote` default to `none`: git and tarball-URL dependencies need an explicit allow.
+23       - Unknown, abbreviated and single-hyphen multi-letter CLI flags are errors (unknown `.npmrc` keys still warn).
+24       - `npm-shrinkwrap.json` is ignored (rename it `package-lock.json`); `npm view --json` always prints an array;
+25         the root `preinstall` runs before dependencies are installed.
+26     sources:
+27       - "https://github.blog/changelog/2026-06-24-upcoming-breaking-changes-for-npm-v12/"
+28       - "https://github.com/npm/cli/releases/tag/v12.0.0"
+#### packs/typescript/npm/policies/allow-scripts-command.yaml
+1 description: Claude asks before approving dependency install scripts (npm approve-scripts, npm install-scripts approve, --allow-scripts, --dangerously-allow-all-scripts); npm 12 blocks them by default, and a failed build is not a reason to 
+2 review: "Did the user ask to let these packages run their install scripts (approve them), rather than Claude working around a failed install?"
+3 guards:
+4   - decision: ask
+5     command:
+6       - {name: npm, sub: [approve-scripts, '*']}
+7       - {name: npm, sub: [approve-scripts], flags_any: [--all, --no-allow-scripts-pin]}
+8       - {name: npm, sub: [install-scripts, approve]}
+9       - {name: [npm, pnpm, yarn, bun, npx], flags_any: [--dangerously-allow-all-scripts]}
+10       - {name: [npm, pnpm, yarn, bun, npx], option_values: {'--allow-scripts': '^[^-]'}}
+11 tests:
+12   match: ["npm approve-scripts --all", "npm approve-scripts --no-allow-scripts-pin sharp", "npm install-scripts approve sharp", "npm install -g --allow-scripts=canvas,sharp canvas", "npm ci --dangerously-allow-all-scripts"]
+13   no_match: ["npm approve-scripts --allow-scripts-pending", "npm install-scripts ls", "npm deny-scripts core-js", "npm install sharp"]
+#### packs/typescript/npm/policies/no-audit-fix-force.yaml
+1 description: npm audit fix --force asks; it installs versions outside the declared ranges, major upgrades included.
+2 guards:
+3   - decision: ask
+4     command: {name: npm, sub: [audit, fix], flags_any: [--force]}
+5 tests:
+6   match: ["npm audit fix --force", "npm audit fix --omit=dev --force"]
+7   no_match: ["npm audit fix", "npm audit", "npm audit fix && git push --force"]
+#### packs/typescript/npm/policies/no-exotic-sources-command.yaml
+1 description: npm is not allowed to install from any git or remote source (allow-git=all, allow-remote=all, in .npmrc or as a flag); such dependencies bypass the registry, its release-age checks and --ignore-scripts.
+2 guards:
+3   - decision: deny
+4     command: {flags_any: ['--allow-git=all', '--allow-remote=all'], value_flags: [--allow-git, --allow-remote]}
+5 tests:
+6   match:
+7     - "npm install --allow-remote=all https://example.com/pkg.tgz"
+8   no_match:
+9     - "npm install --allow-git=root"
+#### packs/typescript/npm/policies/no-legacy-peer-deps.yaml
+1 description: Claude asks before installing with --legacy-peer-deps or --force; they install past a peer dependency conflict instead of resolving it, which can leave packages running against versions they do not support.
+2 review: "Does the user's request call for installing past the peer dependency conflict (they asked for this flag, or the conflict is known and accepted), rather than resolving it by choosing compatible versions?"
+3 guards:
+4   - decision: ask
+5     command: {name: npm, sub: ['install|i|ci|add'], flags_any: [--legacy-peer-deps, --force]}
+6 tests:
+7   match: ["npm install --legacy-peer-deps", "npm i react@19 --force", "npm ci --legacy-peer-deps"]
+8   no_match: ["npm install", "npm i react@19", "npm audit fix --force", "npm ci && git push --force-with-lease"]
+#### packs/typescript/npm/policies/release-age-command.yaml
+1 description: Claude asks before turning npm's release-age cooldown off for a command (--min-release-age=0); a package that must update sooner goes in min-release-age-exclude.
+2 review: "Does the task need a version published in the last days (a security fix the user asked for), so that skipping the release-age cooldown for this one command is intended?"
+3 guards:
+4   - decision: ask
+5     command: {option_values: {'--min-release-age': '^0*$'}}
+6 tests:
+7   match: ["npm install zod@4.1.0 --min-release-age=0", "npm ci --min-release-age 0", "npm i --min-release-age=00 react"]
+8   no_match: ["npm install zod@4.1.0", "npm ci --min-release-age=3", "npm i --min-release-age 10 react", "npm config get min-release-age"]
+#### packs/typescript/npm/rules/allow-scripts.yaml
+1 description: "No new install-script approvals: package.json allowScripts gains no entry that is not false, and .npmrc gains no ignore-scripts=false, allow-scripts entry or dangerously-allow-all-scripts=true. npm 12 blocks dependency install
+2 hint: Restore it, or ask the user to accept this change.
+3 enforce:
+4   - keys:
+5       files: [file: package.json]
+6       absent: empty
+7       assert:
+8         - {key: "allowScripts.*", op: stays-off, unless: false, says: "allowScripts approves {1} (its install scripts would run); the user approves it, not Claude"}
+9   - keys:
+10       files: [file: .npmrc]
+11       absent: empty
+12       assert:
+13         - {key: ignore-scripts, op: stays-off, value: false, says: "ignore-scripts=false; the user approves it, not Claude"}
+14         - {key: dangerously-allow-all-scripts, op: stays-off, value: true, says: "dangerously-allow-all-scripts=true runs every dependency's install scripts; the user approves it, not Claude"}
+15         - {key: allow-scripts, op: no-new-entries, split: ",", says: "allow-scripts adds {entry} (its install scripts would run); the user approves it, not Claude"}
+16 tests:
+17   match:
+18     - head: {package.json: "{\n  \"name\": \"shop\",\n  \"allowScripts\": {\"esbuild@0.25.0\": true}\n}\n"}
+19       files: {package.json: "{\n  \"name\": \"shop\",\n  \"allowScripts\": {\"esbuild@0.25.0\": true, \"sharp\": true}\n}\n"}
+20     - head: {package.json: "{\n  \"name\": \"shop\",\n  \"allowScripts\": {\"core-js\": false}\n}\n"}
+21       files: {package.json: "{\n  \"name\": \"shop\",\n  \"allowScripts\": {\"core-js\": true}\n}\n"}
+22     - files: {.npmrc: "ignore-scripts=false\n"}
+23     - files: {.npmrc: "allow-scripts=canvas,sharp\n"}
+24     - head: {.npmrc: "allow-scripts=canvas\n"}
+25       files: {.npmrc: "allow-scripts=canvas,sharp\n"}
+26     - files: {.npmrc: "dangerously-allow-all-scripts=true\n"}
+27   no_match:
+28     - head: {package.json: "{\n  \"name\": \"shop\",\n  \"allowScripts\": {\"esbuild\": true, \"sharp\": true}\n}\n"}
+29       files: {package.json: "{\n  \"name\": \"shop\",\n  \"allowScripts\": {\"esbuild\": true}\n}\n"}
+30     - head: {package.json: "{\n  \"name\": \"shop\"\n}\n"}
+31       files: {package.json: "{\n  \"name\": \"shop\",\n  \"allowScripts\": {\"core-js\": false}\n}\n"}
+32     - files: {.npmrc: "ignore-scripts=true\nallow-scripts-pin=true\n"}
+33     - files: {packages/ui/package.json: "{\n  \"name\": \"ui\",\n  \"dependencies\": {\"zod\": \"4.1.0\"}\n}\n"}
+#### packs/typescript/npm/rules/lock-sync.yaml
+1 description: "package-lock.json matches the package.json files; a stale lock is updated with npm install --package-lock-only --ignore-scripts (checked with npm ci --dry-run --ignore-scripts from npm 10.5.1, which leaves node_modules alone; 
+2 # a workspace member's lock is its project root's (03.23): judged there, with the members' manifests
+3 when:
+4   not: {unit: member}
+5 enforce:
+6   # Forge keeps the lock in sync (forge_lock relocks a stale one; §10.5), after the lint
+7   # stage's new-dependency checks
+8   - run:
+9       phase: codegen
+10       whole: {function: lock-sync, with: {tool: npm}}
+11       when_changed: ["**/package.json", "package-lock.json", "npm-shrinkwrap.json"]
+12 tests:
+13   # a stale lock needs the package manager: crates/forge-cli/tests/check.rs::the_js_lock_is_kept_in_sync
+14   no_match:
+15     - head:
+16         package.json: "{\"name\": \"shop\", \"version\": \"1.0.0\", \"private\": true}\n"
+17         package-lock.json: "{\n  \"name\": \"shop\",\n  \"version\": \"1.0.0\",\n  \"lockfileVersion\": 3,\n  \"requires\": true,\n  \"packages\": {\n    \"\": {\n      \"name\": \"shop\",\n      \"version\": \"1.0.0\"\n    }\n  }\n}\n"
+18       files:
+19         package.json: "{\"name\": \"shop\", \"version\": \"1.0.0\", \"private\": true, \"scripts\": {\"test\": \"vitest run\"}}\n"
+20     # a lock the project never had is setup (forge apply), not the change's
+21     - head:
+22         package.json: "{\"name\": \"shop\", \"private\": true}\n"
+23       files:
+24         package.json: "{\"name\": \"shop\", \"private\": true, \"dependencies\": {\"zod\": \"4.1.12\"}}\n"
+25     - head:
+26         package.json: "{\"name\": \"shop\", \"private\": true}\n"
+27         package-lock.json: "{\n  \"name\": \"shop\",\n  \"lockfileVersion\": 3,\n  \"requires\": true,\n  \"packages\": {\n    \"\": {\n      \"name\": \"shop\"\n    }\n  }\n}\n"
+28       files:
+29         src/index.ts: "export const x = 1;\n"
+30   match:
+31     - head:
+32         package.json: "{\"name\": \"shop\", \"private\": true}\n"
+33         package-lock.json: "{\n  \"name\": \"shop\",\n  \"lockfileVersion\": 3,\n  \"requires\": true,\n  \"packages\": {\n    \"\": {\n      \"name\": \"shop\"\n    }\n  }\n}\n"
+34       files:
+35         package.json: "{\"name\": \"shop\", \"private\": true, \"dependencies\": {\"zod\": \"4.1.12\"}}\n"
+#### packs/typescript/npm/rules/lockfile-lint.yaml
+1 description: package-lock.json resolves every package from registry.npmjs.org, over https, with a sha512 integrity (pinned lockfile-lint); a project on a private registry replaces the rule locally with its hosts.
+2 scope: {files: ["@lockfiles"]}
+3 enforce:
+4   - run:
+5       phase: lint
+6       whole: {tool: lockfile-lint, op: lint}
+7       when_changed: ["@lockfiles"]
+8 tests:
+9   fails:
+10     - files: {"package-lock.json": "{\"name\": \n"}
+11       says: "Unable to parse npm lockfile \"package-lock.json\" | SyntaxError: JSON Parse error: Unexpected EOF"
+12   match:
+13     - files: {package-lock.json: "{\"name\": \"shop\", \"lockfileVersion\": 3, \"packages\": {\"\": {\"name\": \"shop\"}, \"node_modules/left-pad\": {\"version\": \"1.3.0\", \"resolved\": \"https://evil.example.com/left-pad-1.3.0.tgz\", \"i
+14     - files: {package-lock.json: "{\"name\": \"shop\", \"lockfileVersion\": 3, \"packages\": {\"\": {\"name\": \"shop\"}, \"node_modules/left-pad\": {\"version\": \"1.3.0\", \"resolved\": \"http://registry.npmjs.org/left-pad/-/left-pad-1.3.
+15     - files: {package-lock.json: "{\"name\": \"shop\", \"lockfileVersion\": 3, \"packages\": {\"\": {\"name\": \"shop\"}, \"node_modules/left-pad\": {\"version\": \"1.3.0\", \"resolved\": \"https://registry.npmjs.org/left-pad/-/left-pad-1.3
+16   no_match:
+17     - files: {package-lock.json: "{\"name\": \"shop\", \"lockfileVersion\": 3, \"packages\": {\"\": {\"name\": \"shop\"}, \"node_modules/left-pad\": {\"version\": \"1.3.0\", \"resolved\": \"https://registry.npmjs.org/left-pad/-/left-pad-1.3
+18     - files: {pnpm-lock.yaml: "lockfileVersion: '9.0'\n"}
+#### packs/typescript/npm/rules/no-exotic-deps.yaml
+1 description: "No dependency added (or changed) with a git, GitHub, GitLab, Bitbucket or tarball URL spec (git+…, github:…, user/repo, https://…): they bypass the registry, its release-age checks and --ignore-scripts. Publish to a registry o
+2 scope: {files: ["**/package.json"]}
+3 enforce:
+4   - keys:
+5       files: [file: "**/package.json"]
+6       absent: empty
+7       assert:
+8         - key: '{dependencies,devDependencies,optionalDependencies,peerDependencies}.*'
+9           op: no-new-entries
+10           values_matching: '^(git\+|git:|github:|gitlab:|bitbucket:|https?://|[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(#.*)?$)'
+11           says: "{1} {entry} is {value}, not a registry version"
+12 tests:
+13   match:
+14     - head: {package.json: "{\"name\": \"shop\", \"dependencies\": {\"zod\": \"4.1.12\"}}\n"}
+15       files: {package.json: "{\"name\": \"shop\", \"dependencies\": {\"zod\": \"4.1.12\", \"left-pad\": \"github:stevemao/left-pad\"}}\n"}
+16     - head: {package.json: "{\"name\": \"shop\", \"dependencies\": {\"zod\": \"4.1.12\"}}\n"}
+17       files: {package.json: "{\"name\": \"shop\", \"dependencies\": {\"zod\": \"git+https://github.com/colinhacks/zod.git#v4.1.12\"}}\n"}
+18     - files: {package.json: "{\"name\": \"shop\", \"devDependencies\": {\"utils\": \"https://example.com/utils-1.0.0.tgz\"}}\n"}
+19   no_match:
+20     - head: {package.json: "{\"name\": \"shop\", \"dependencies\": {\"zod\": \"4.1.12\"}}\n"}
+21       files: {package.json: "{\"name\": \"shop\", \"repository\": {\"url\": \"git+https://github.com/acme/shop.git\"}, \"homepage\": \"https://acme.dev\", \"dependencies\": {\"zod\": \"4.1.12\", \"@acme/ui\": \"workspace:*\", \"left\": \"np
+22     - head: {package.json: "{\"name\": \"shop\", \"dependencies\": {\"legacy\": \"github:acme/legacy\"}}\n"}
+23       files: {package.json: "{\"name\": \"shop\", \"dependencies\": {\"legacy\": \"github:acme/legacy\", \"zod\": \"4.1.12\"}}\n"}
+#### packs/typescript/npm/rules/no-exotic-sources.yaml
+1 description: npm is not allowed to install from any git or remote source (allow-git=all, allow-remote=all, in .npmrc or as a flag); such dependencies bypass the registry, its release-age checks and --ignore-scripts.
+2 scope: {files: ["**/.npmrc"]}
+3 enforce:
+4   - grep:
+5       pattern: "allow-(git|remote)\\s*=\\s*all"
+6 tests:
+7   match:
+8     - files:
+9         .npmrc: "allow-git=all\n"
+10   no_match:
+11     - files:
+12         .npmrc: "allow-git=none\n"
+#### packs/typescript/npm/rules/no-legacy-peer-deps-config.yaml
+1 description: No legacy-peer-deps=true or force=true in .npmrc; they hide every peer dependency conflict of every install.
+2 scope: {files: ["**/.npmrc"]}
+3 enforce:
+4   - grep:
+5       pattern: "^\\s*(legacy-peer-deps|force)\\s*=\\s*true"
+6 tests:
+7   match: [files: {.npmrc: "registry=https://registry.npmjs.org/\nlegacy-peer-deps=true\n"}, files: {.npmrc: "force = true\n"}]
+8   no_match: [files: {.npmrc: "registry=https://registry.npmjs.org/\nlegacy-peer-deps=false\n"}, files: {.npmrc: "# legacy-peer-deps=true\n"}]

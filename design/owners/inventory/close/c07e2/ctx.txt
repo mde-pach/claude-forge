@@ -1,0 +1,2288 @@
+=== [0] crates/forge-cli/src/main.rs:275
+   271 
+   272 /// `forge hook [--user] <event>`: Claude Code's input on stdin, the response on stdout (11.33).
+   273 fn hook_call(ctx: &Context<'_>, h: &cli::HookArgs) -> u8 {
+   274     let level = if h.user { HookLevel::User } else { HookLevel::Project };
+>  275     let input = stdin_request().unwrap_or_default();
+   276     let emitted = forge_app::hook::run(*ctx, level, &h.event, &input);
+   277     let _ = std::io::stdout().lock().write_all(&emitted.stdout);
+=== [1] crates/forge-cli/src/main.rs:277
+   273 fn hook_call(ctx: &Context<'_>, h: &cli::HookArgs) -> u8 {
+   274     let level = if h.user { HookLevel::User } else { HookLevel::Project };
+   275     let input = stdin_request().unwrap_or_default();
+   276     let emitted = forge_app::hook::run(*ctx, level, &h.event, &input);
+>  277     let _ = std::io::stdout().lock().write_all(&emitted.stdout);
+   278     let _ = std::io::stderr().lock().write_all(&emitted.stderr);
+   279     u8::try_from(emitted.code).unwrap_or(0)
+=== [2] crates/forge-cli/src/main.rs:278
+   274     let level = if h.user { HookLevel::User } else { HookLevel::Project };
+   275     let input = stdin_request().unwrap_or_default();
+   276     let emitted = forge_app::hook::run(*ctx, level, &h.event, &input);
+   277     let _ = std::io::stdout().lock().write_all(&emitted.stdout);
+>  278     let _ = std::io::stderr().lock().write_all(&emitted.stderr);
+   279     u8::try_from(emitted.code).unwrap_or(0)
+   280 }
+=== [3] crates/forge-cli/src/internal.rs:29
+    25             Some(function) => function,
+    26             None => return 2,
+    27         },
+    28     };
+>   29     match call(ctx, function, &stdin_request().unwrap_or_default()) {
+    30         Ok(bytes) => {
+    31             let mut out = std::io::stdout().lock();
+=== [4] crates/forge-cli/src/internal.rs:48
+    44 fn call(ctx: &Context<'_>, function: &str, request: &[u8]) -> Result<Vec<u8>, String> {
+    45     let request: ActionRequest = serde_json::from_slice(request).map_err(|e| format!("unreadable request: {e}"))?;
+    46     let inputs = match forge_app::project::repository(ctx.world) {
+    47         Ok(root) => Inputs::with_project(&root).map_err(|e| e.to_string())?,
+>   48         Err(_) => Inputs::bundled_only(),
+    49     }
+    50     .trusting_bundled();
+=== [5] crates/forge-cli/src/tour.rs:89
+    85     /// Takes the terminal: raw mode, the alternate screen; told lines are held from now on.
+    86     pub(crate) fn open() -> Screen {
+    87         hold();
+    88         let term = enable_raw_mode()
+>   89             .ok()
+    90             .and_then(|()| execute!(std::io::stderr(), EnterAlternateScreen).ok())
+    91             .and_then(|()| Terminal::new(CrosstermBackend::new(std::io::stderr())).ok());
+=== [6] crates/forge-cli/src/tour.rs:90
+    86     pub(crate) fn open() -> Screen {
+    87         hold();
+    88         let term = enable_raw_mode()
+    89             .ok()
+>   90             .and_then(|()| execute!(std::io::stderr(), EnterAlternateScreen).ok())
+    91             .and_then(|()| Terminal::new(CrosstermBackend::new(std::io::stderr())).ok());
+    92         Screen {
+=== [7] crates/forge-cli/src/tour.rs:91
+    87         hold();
+    88         let term = enable_raw_mode()
+    89             .ok()
+    90             .and_then(|()| execute!(std::io::stderr(), EnterAlternateScreen).ok())
+>   91             .and_then(|()| Terminal::new(CrosstermBackend::new(std::io::stderr())).ok());
+    92         Screen {
+    93             term,
+=== [8] crates/forge-cli/src/tour.rs:135
+   131     }
+   132 
+   133     /// The first unanswered pack; the number of packs when every one is.
+   134     fn front(&self) -> usize {
+>  135         self.answered.iter().position(|a| !a).unwrap_or(self.packs.len())
+   136     }
+   137 
+=== [9] crates/forge-cli/src/tour.rs:139
+   135         self.answered.iter().position(|a| !a).unwrap_or(self.packs.len())
+   136     }
+   137 
+   138     fn files_front(&self) -> usize {
+>  139         self.files.iter().position(|(_, a)| a.is_none()).unwrap_or(self.files.len())
+   140     }
+   141 
+=== [10] crates/forge-cli/src/tour.rs:351
+   347                     Step::Done => return true,
+   348                     Step::Quit => return false,
+   349                 },
+   350                 Ok(_) => {}
+>  351                 Err(_) => return false,
+   352             }
+   353         }
+=== [11] crates/forge-cli/src/tour.rs:358
+   354     }
+   355 
+   356     fn draw(&mut self) {
+   357         let Some(mut term) = self.term.take() else { return };
+>  358         let _ = term.draw(|f| self.frame(f));
+   359         self.term = Some(term);
+   360     }
+=== [12] crates/forge-cli/src/tour.rs:408
+   404         let inner = block.inner(area);
+   405         f.render_widget(block, area);
+   406         let rows = self.rows();
+   407         let h = usize::from(inner.height);
+>  408         let at = rows.iter().position(|r| *r == self.focus).unwrap_or(0);
+   409         if at < self.top + 1 {
+   410             self.top = at.saturating_sub(1);
+=== [13] crates/forge-cli/src/tour.rs:605
+   601                 ];
+   602                 let done = self.tools.iter().filter(|(_, n)| n.is_some_and(|n| n != Progress::Installing)).count();
+   603                 lines.push(Line::styled(format!("{done} of {} ready", self.tools.len()), bold));
+   604                 lines.push(Line::raw(""));
+>  605                 let width = self.tools.iter().map(|(n, _)| n.chars().count()).max().unwrap_or(0);
+   606                 lines.extend(self.tools.iter().map(|(name, now)| {
+   607                     let (mark, ms, label) = tool_look(*now);
+=== [14] crates/forge-cli/src/tour.rs:672
+   668         self.stage = Stage::Rules;
+   669         let first = (0..packs.len())
+   670             .find(|i| !self.answered[*i])
+   671             .or_else(|| (0..packs.len()).find(|i| packs[*i].rules.iter().any(|r| r.new)))
+>  672             .unwrap_or(0);
+   673         self.focus_on(Row::Pack(first));
+   674         if !self.run() {
+=== [15] crates/forge-cli/src/tour.rs:688
+   684         self.focus_on(Row::File(self.files_from));
+   685         if !self.run() {
+   686             return None;
+   687         }
+>  688         Some(self.files[self.files_from..].iter().map(|(_, a)| a.clone().unwrap_or(StepAnswer::Yes)).collect())
+   689     }
+   690 
+=== [16] crates/forge-cli/src/tour.rs:709
+   705 
+   706 impl Drop for Screen {
+   707     fn drop(&mut self) {
+   708         if self.term.take().is_some() {
+>  709             let _ = execute!(std::io::stderr(), LeaveAlternateScreen);
+   710             let _ = disable_raw_mode();
+   711         }
+=== [17] crates/forge-cli/src/tour.rs:710
+   706 impl Drop for Screen {
+   707     fn drop(&mut self) {
+   708         if self.term.take().is_some() {
+   709             let _ = execute!(std::io::stderr(), LeaveAlternateScreen);
+>  710             let _ = disable_raw_mode();
+   711         }
+   712         release();
+=== [18] crates/forge-cli/src/terminal.rs:26
+    22 }
+    23 
+    24 /// Prints the held lines, in order, and stops holding.
+    25 pub(crate) fn release() {
+>   26     let lines = HELD.lock().ok().and_then(|mut h| h.take()).unwrap_or_default();
+    27     for line in lines {
+    28         match line {
+=== [19] crates/forge-cli/src/terminal.rs:47
+    43                 None
+    44             }
+    45             None => Some(line),
+    46         },
+>   47         Err(_) => Some(line),
+    48     }
+    49 }
+=== [20] crates/forge-cli/src/terminal.rs:73
+    69     fn tell(&self, line: &str) {
+    70         let Some(Held::Person(line)) = held(Held::Person(line.to_owned())) else {
+    71             return;
+    72         };
+>   73         let _ = std::io::stderr().lock().write_all(person_lines(&line).as_bytes());
+    74     }
+    75 }
+=== [21] crates/forge-cli/src/terminal.rs:91
+    87 
+    88     fn show(text: &str) {
+    89         let mut err = std::io::stderr().lock();
+    90         let _ = err.write_all(format!("forge: {text} ").as_bytes());
+>   91         let _ = err.flush();
+    92     }
+    93 }
+=== [22] crates/forge-cli/src/terminal.rs:134
+   130             }
+   131             Question::Secret(text) => {
+   132                 Console::show(text);
+   133                 let answer = without_echo(Console::read_line);
+>  134                 let _ = std::io::stderr().write_all(b"\n");
+   135                 Reply::Text(answer)
+   136             }
+=== [23] crates/forge-cli/src/terminal.rs:151
+   147         return read();
+   148     };
+   149     let mut quiet = before.clone();
+   150     quiet.local_modes.remove(LocalModes::ECHO);
+>  151     let _ = tcsetattr(&stdin, OptionalActions::Now, &quiet);
+   152     let answer = read();
+   153     let _ = tcsetattr(&stdin, OptionalActions::Now, &before);
+=== [24] crates/forge-cli/src/terminal.rs:153
+   149     let mut quiet = before.clone();
+   150     quiet.local_modes.remove(LocalModes::ECHO);
+   151     let _ = tcsetattr(&stdin, OptionalActions::Now, &quiet);
+   152     let answer = read();
+>  153     let _ = tcsetattr(&stdin, OptionalActions::Now, &before);
+   154     answer
+   155 }
+=== [25] crates/forge-capabilities/src/digest.rs:96
+    92         if let Ok(rel) = p.strip_prefix(self.root) {
+    93             let r = rel.to_string_lossy();
+    94             return if r.is_empty() { ".".to_owned() } else { r.into_owned() };
+    95         }
+>   96         if let Some(rel) = self.home.and_then(|h| p.strip_prefix(h).ok()) {
+    97             return format!("~/{}", rel.to_string_lossy());
+    98         }
+=== [26] crates/forge-check/src/base_tree.rs:83
+    79     if m.file_type().is_symlink() {
+    80         std::os::unix::fs::symlink(std::fs::read_link(src)?, dst)
+    81     } else if m.is_dir() {
+    82         std::fs::create_dir_all(dst)?;
+>   83         for e in std::fs::read_dir(src)?.flatten() {
+    84             copy_rec(&e.path(), &dst.join(e.file_name()))?;
+    85         }
+=== [27] crates/forge-check/src/base_tree.rs:109
+   105     }
+   106     if !m.is_dir() {
+   107         return 0;
+   108     }
+>  109     std::fs::read_dir(p).map(|rd| rd.flatten().map(|e| size(&e.path())).sum()).unwrap_or(0)
+   110 }
+   111 
+=== [28] crates/forge-check/src/base_tree.rs:118
+   114 /// directory holding such links (a scope) is rebuilt the same way.
+   115 fn packages(root: &Path, rel: &str, dest: &Path, tool_cache: &dyn Fn(&str) -> bool) -> std::io::Result<()> {
+   116     std::fs::create_dir_all(dest.join(rel))?;
+   117     let env_root = root.join(rel);
+>  118     for e in std::fs::read_dir(&env_root)?.flatten() {
+   119         let entry = format!("{rel}/{}", e.file_name().to_string_lossy());
+   120         if tool_cache(&entry) {
+=== [29] crates/forge-check/src/base_tree.rs:144
+   140     Ok(())
+   141 }
+   142 
+   143 fn holds_links(dir: &Path) -> bool {
+>  144     std::fs::read_dir(dir).map(|rd| rd.flatten().any(|e| e.file_type().is_ok_and(|t| t.is_symlink()))).unwrap_or(false)
+   145 }
+   146 
+=== [30] crates/forge-check/src/run.rs:225
+   221         let excluded = |p: &str| facts.is_marked(RoleMarker::Excluded, p);
+   222         let ground = Ground { root, git: self.git, scratch, excluded: &excluded };
+   223         let mut coverage = ground.coverage(request)?;
+   224         let branch = self.branch_coverage(policy, &ground, &coverage)?;
+>  225         let mut planned = self.prepare(policy, &coverage, branch.as_ref().and_then(|b| b.as_ref().ok()));
+   226         let deadline = std::time::Instant::now() + policy.budget;
+   227         let types = crate::types::RunTypes::new(self.world, root);
+=== [31] crates/forge-check/src/exec/keys.rs:124
+   120     };
+   121     job.rule.enforce[..own.min(job.rule.enforce.len())]
+   122         .iter()
+   123         .filter_map(|e| e.keys().map(|k| places_of(exec, k)))
+>  124         .flatten()
+   125         .collect()
+   126 }
+=== [32] crates/forge-check/src/exec/keys.rs:222
+   218             || !self.out.broken.insert(l.path.clone())
+   219         {
+   220             return;
+   221         }
+>  222         let first = e.lines().next().unwrap_or(e);
+   223         self.out.findings.push(
+   224             Finding::new(self.tree.job.rule.id.clone(), self.severity, format!("cannot be parsed ({first})"))
+=== [33] crates/forge-check/src/exec/records.rs:25
+    21         let number = u32::try_from(i + 1).unwrap_or(u32::MAX);
+    22         if syntax.comment.as_ref().is_some_and(|c| c.is_match(line)) {
+    23             continue;
+    24         }
+>   25         let (part, goes_on) = match syntax.continued.as_ref().and_then(|c| c.regex().find(line).ok().flatten()) {
+    26             Some(m) => (&line[..m.start()], true),
+    27             None => (line, false),
+=== [34] crates/forge-check/src/exec/records.rs:104
+   100 /// What the patterns match in a record's body (after its head, at `at`), and its installs.
+   101 fn hits(asks: &Asks<'_>, rec: &Record, at: usize, key: &str) -> Vec<(u32, String)> {
+   102     let body = &rec.text[at..];
+   103     let matched = |c: &Compiled| -> Vec<(u32, String)> {
+>  104         let kept = c.regex.captures_iter(body).flatten().filter(|caps| !super::pattern::dropped(c, caps));
+   105         let hit = |caps: fancy_regex::Captures<'_, str>| {
+   106             let start = caps.get(0).map_or(0, |m| m.start());
+=== [35] crates/forge-check/src/exec/filter.rs:18
+    14     let files = [path.to_owned()];
+    15     let out = match action {
+    16         // A tool's filter is its `format` operation, run by forge-tools' formatters (bytes in, bytes out).
+    17         Action::Tool { tool, .. } => {
+>   18             let resolved = exec.tools.resolve(&job.unit.dir, tool).ok()?;
+    19             let covering = Covering {
+    20                 tool: resolved,
+=== [36] crates/forge-check/src/exec/filter.rs:34
+    30             }
+    31             out
+    32         }
+    33         Action::Shell { script, tools, .. } => {
+>   34             let line = shell::expand(exec, job, script, &files).ok()?;
+    35             let path_var = shell::tool_path(exec, job, tools).ok()?;
+    36             let inv = Invocation::new("sh")
+=== [37] crates/forge-check/src/exec/filter.rs:35
+    31             out
+    32         }
+    33         Action::Shell { script, tools, .. } => {
+    34             let line = shell::expand(exec, job, script, &files).ok()?;
+>   35             let path_var = shell::tool_path(exec, job, tools).ok()?;
+    36             let inv = Invocation::new("sh")
+    37                 .arg("-c")
+=== [38] crates/forge-check/src/exec/action/fix.rs:21
+    17     let p = perform(exec, job, &fix.apply, &job.files, exec.policy.default_timeout);
+    18     let mut notes = p.notes;
+    19     let rewrote: Vec<Rewrite> = before
+    20         .into_iter()
+>   21         .filter(|(path, bytes)| std::fs::read(exec.root.join(path)).ok() != *bytes)
+    22         .map(|(path, before)| Rewrite { path, before })
+    23         .collect();
+=== [39] crates/forge-check/src/exec/action/fix.rs:55
+    51     let mut codes: Vec<String> = exec
+    52         .tools
+    53         .spec(tool)
+    54         .map(|s| s.diagnostics.fixed(output))
+>   55         .unwrap_or_default()
+    56         .into_iter()
+    57         .flat_map(|(_, c)| c)
+=== [40] crates/forge-check/src/exec/files/related.rs:58
+    54     let check = Check {
+    55         tree,
+    56         t,
+    57         says,
+>   58         files: Globs::new(tree, t.files.as_deref().unwrap_or_default())?,
+    59         named: Globs::new(tree, t.named.as_deref().unwrap_or_default())?,
+    60         same: Globs::new(tree, t.related.files.as_deref().unwrap_or_default())?,
+=== [41] crates/forge-check/src/exec/files/related.rs:59
+    55         tree,
+    56         t,
+    57         says,
+    58         files: Globs::new(tree, t.files.as_deref().unwrap_or_default())?,
+>   59         named: Globs::new(tree, t.named.as_deref().unwrap_or_default())?,
+    60         same: Globs::new(tree, t.related.files.as_deref().unwrap_or_default())?,
+    61         comments: if t.comments.is_some() { Comments::of(tree) } else { Comments::default() },
+=== [42] crates/forge-check/src/exec/files/related.rs:60
+    56         t,
+    57         says,
+    58         files: Globs::new(tree, t.files.as_deref().unwrap_or_default())?,
+    59         named: Globs::new(tree, t.named.as_deref().unwrap_or_default())?,
+>   60         same: Globs::new(tree, t.related.files.as_deref().unwrap_or_default())?,
+    61         comments: if t.comments.is_some() { Comments::of(tree) } else { Comments::default() },
+    62         project: tree.project(),
+=== [43] crates/forge-check/src/exec/files/related.rs:96
+    92 }
+    93 
+    94 impl Check<'_, '_> {
+    95     fn template(&self, template_: &str, path: &str) -> String {
+>   96         template(self.tree, template_, path, self.t.package.as_deref().unwrap_or_default())
+    97     }
+    98 
+=== [44] crates/forge-check/src/exec/files/related.rs:114
+   110 
+   111     /// A file's related files: the project's files with the same key, or its templates filled.
+   112     fn related_of(&self, f: &str) -> Vec<String> {
+   113         let Some(key) = &self.t.related.same else {
+>  114             return self.t.related.templates.iter().flatten().map(|x| self.template(x, f)).collect();
+   115         };
+   116         let mine = self.template(key, f);
+=== [45] crates/forge-check/src/exec/files/related.rs:156
+   152 
+   153     /// Every name in each related file there: one finding per file that lacks some.
+   154     fn every_name(&self, f: &str, related: &[String], names: &[(String, u32)]) -> Vec<Said> {
+   155         let lacking = |r: &String| {
+>  156             let text = self.text_of(r).unwrap_or_default();
+   157             let missing: Vec<&str> =
+   158                 names.iter().filter(|(n, _)| !has_word(&text, n)).map(|(n, _)| n.as_str()).collect();
+=== [46] crates/forge-check/src/scratch.rs:30
+    26 
+    27 impl Drop for Scratch {
+    28     fn drop(&mut self) {
+    29         // What a failed removal leaves is the next cleanup's: the run's result does not depend on it.
+>   30         let _ = std::fs::remove_dir_all(&self.dir);
+    31     }
+    32 }
+=== [47] crates/forge-check/src/exec/files/forbidden.rs:18
+    14     let check = Check { tree, t, sel, project: tree.project() };
+    15     let (domain, mut asked_by) = check.domain()?;
+    16     let candidates: Vec<String> = domain.into_iter().filter(|f| check.candidate(f)).collect();
+    17     let attribute = t.attribute.as_deref().map(|a| {
+>   18         let name = a.trim_start_matches('!').split('=').next().unwrap_or(a);
+    19         (a, tree.attribute(name, &candidates))
+    20     });
+=== [48] crates/forge-check/src/exec/files/forbidden.rs:33
+    29             continue;
+    30         };
+    31         let refs: Vec<(&str, &str)> = vars.iter().map(|(k, v)| (*k, v.as_str())).collect();
+    32         let message = forge_core::template::fill(says, &refs);
+>   33         let judged = asked_by.remove(&f).unwrap_or(f);
+    34         placed.push((at.clone(), Said { at: Some(at), line: None, message }, judged));
+    35     }
+=== [49] crates/forge-check/src/exec/files/forbidden.rs:103
+    99             return true;
+   100         };
+   101         let tree = self.tree;
+   102         let over = |s: Option<u64>| s.is_some_and(|s| s > limit);
+>  103         let size = std::fs::metadata(tree.exec.root.join(tree.repo(f))).ok().map(|m| m.len());
+   104         let in_change = !tree.whole() && tree.is_changed(f) && tree.in_base(f);
+   105         over(size) && !(in_change && over(tree.base(f).map(|t| t.len() as u64)))
+=== [50] crates/forge-check/src/exec/keys/compare.rs:68
+    64 
+    65     /// `no-removed-entries`: what each file's base had and it has not now, unless the entry moved to another file
+    66     /// of the enforcement.
+    67     fn no_removed_entries(&mut self, a: &Assertion<'_>, sides: &[Compared]) {
+>   68         let entry = |h: &Hit| h.vars.get("entry").cloned().unwrap_or_default();
+    69         let mut removed: Vec<(usize, Finding, String)> = Vec::new();
+    70         let mut added: Vec<(usize, String)> = Vec::new();
+=== [51] crates/forge-check/src/exec/keys/ops/values.rs:94
+    90     if lo.stricter.is_some() {
+    91         return number(v);
+    92     }
+    93     let t = text(v);
+>   94     lo.levels.iter().position(|l| l.contains(&t)).and_then(|i| u32::try_from(i).ok()).map(f64::from)
+    95 }
+    96 
+=== [52] crates/forge-check/src/exec/keys/ops/requirements.rs:31
+    27 /// A duration in seconds: `3d`, `72h`, `90s`, `500ms`, `2w`, `5m`; `7 days`, `36 hours`, `2 weeks`; ISO 8601's
+    28 /// `P1W`, `P3D`, `PT72H`.
+    29 fn duration_seconds(v: &str) -> Option<f64> {
+    30     let v = v.trim().to_lowercase();
+>   31     let num = |s: &str| s.parse::<f64>().ok();
+    32     let short = Regex::new(r"^([0-9]+(?:\.[0-9]+)?)(ms|s|m|h|d|w)$").ok()?;
+    33     if let Ok(Some(c)) = short.captures(&v) {
+=== [53] crates/forge-check/src/exec/keys/ops/requirements.rs:32
+    28 /// `P1W`, `P3D`, `PT72H`.
+    29 fn duration_seconds(v: &str) -> Option<f64> {
+    30     let v = v.trim().to_lowercase();
+    31     let num = |s: &str| s.parse::<f64>().ok();
+>   32     let short = Regex::new(r"^([0-9]+(?:\.[0-9]+)?)(ms|s|m|h|d|w)$").ok()?;
+    33     if let Ok(Some(c)) = short.captures(&v) {
+    34         let n = num(c.get(1)?.as_str())?;
+=== [54] crates/forge-check/src/exec/keys/ops/requirements.rs:45
+    41             _ => 604_800.0,
+    42         };
+    43         return Some(n * unit);
+    44     }
+>   45     let iso = Regex::new(r"^p(?:([0-9]+)w)?(?:([0-9]+)d)?(?:t(?:([0-9]+)h)?(?:([0-9]+)m)?(?:([0-9]+)s)?)?$").ok()?;
+    46     if v.len() > 1
+    47         && !v.ends_with('t')
+=== [55] crates/forge-check/src/exec/keys/ops/requirements.rs:53
+    49     {
+    50         let part = |i: usize, s: f64| c.get(i).and_then(|m| num(m.as_str())).map_or(0.0, |n| n * s);
+    51         return Some(part(1, 604_800.0) + part(2, 86_400.0) + part(3, 3600.0) + part(4, 60.0) + part(5, 1.0));
+    52     }
+>   53     let words = Regex::new(r"^([0-9]+)[ \t]*(weeks?|days?|hours?|minutes?|seconds?)$").ok()?;
+    54     if let Ok(Some(c)) = words.captures(&v) {
+    55         let n = num(c.get(1)?.as_str())?;
+=== [56] crates/forge-check/src/exec/keys/ops/requirements.rs:83
+    79     let secs = value.as_ref().and_then(|v| match v {
+    80         Value::Number(n) => n.as_f64().and_then(|n| unit.map(|u| n * u)),
+    81         Value::String(s) => match s.trim().parse::<f64>() {
+    82             Ok(n) => unit.map(|u| n * u),
+>   83             Err(_) if p.durations => duration_seconds(s),
+    84             Err(_) => None,
+    85         },
+=== [57] crates/forge-check/src/exec/keys/ops/requirements.rs:84
+    80         Value::Number(n) => n.as_f64().and_then(|n| unit.map(|u| n * u)),
+    81         Value::String(s) => match s.trim().parse::<f64>() {
+    82             Ok(n) => unit.map(|u| n * u),
+    83             Err(_) if p.durations => duration_seconds(s),
+>   84             Err(_) => None,
+    85         },
+    86         _ => None,
+=== [58] crates/forge-check/src/functions/mod.rs:111
+   107 
+   108     /// Its text at the base, when the base had it; `None` in the full report.
+   109     fn base(&self, path: &str) -> Option<String> {
+   110         let c = self.change()?;
+>  111         c.in_base.iter().any(|p| p == path).then(|| read(&c.base_copies.join(path))).flatten()
+   112     }
+   113 
+=== [59] crates/forge-check/src/functions/mod.rs:130
+   126     }
+   127 }
+   128 
+   129 fn read(path: &std::path::Path) -> Option<String> {
+>  130     std::fs::read(path).ok().map(|b| String::from_utf8_lossy(&b).into_owned())
+   131 }
+   132 
+=== [60] crates/forge-check/src/change.rs:138
+   134         Ok(now) => {
+   135             change.existing.insert(path.to_owned());
+   136             change.added.insert(path.to_owned(), added_lines(base.as_deref(), &now));
+   137         }
+>  138         Err(_) => {
+   139             change.existing.remove(path);
+   140             change.added.remove(path);
+=== [61] crates/forge-check/src/change.rs:398
+   394 /// The lines of `now` added against `before` (08.12): git's Myers diff with its line heuristics; every line when the
+   395 /// base lacks the file.
+   396 pub(crate) fn added_lines(before: Option<&[u8]>, now: &[u8]) -> Vec<Lines> {
+   397     let now = String::from_utf8_lossy(now);
+>  398     let count = u32::try_from(now.lines().count()).unwrap_or(u32::MAX);
+   399     let Some(before) = before else {
+   400         return if count == 0 { Vec::new() } else { vec![LineRange(1, count)] };
+=== [62] crates/forge-check/src/run/base.rs:271
+   267 fn compared(comparison: BaseComparison, f: &forge_core::output::Finding) -> String {
+   268     match comparison {
+   269         BaseComparison::Lines => f.agent_text().chars().filter(|c| !c.is_ascii_digit()).collect(),
+   270         BaseComparison::Diagnostics | BaseComparison::None => {
+>  271             format!("{}\u{0}{}", f.code.as_deref().unwrap_or_default(), f.message)
+   272         }
+   273     }
+=== [63] crates/forge-capabilities/src/triggers.rs:181
+   177         for t in &list {
+   178             if t.request.is_some() == t.keep.is_some() {
+   179                 return Err(shape(format!("trigger `{}` needs exactly one of `request` and `keep`", t.id)));
+   180             }
+>  181             for part in t.request.iter().flatten().flatten() {
+   182                 if let Part::Kept { kept, .. } = part
+   183                     && !keepers.contains(kept)
+=== [64] crates/forge-capabilities/src/triggers.rs:229
+   225 
+   226     /// The items it reads in `input`: the array at `each`, or the input itself.
+   227     fn items<'v>(&self, input: &'v Value) -> Vec<&'v Value> {
+   228         match &self.each {
+>  229             Some(p) => p.get(input).and_then(Value::as_array).map(|a| a.iter().collect()).unwrap_or_default(),
+   230             None => vec![input],
+   231         }
+=== [65] crates/forge-capabilities/src/triggers.rs:268
+   264         let part = |part: &Part| match part {
+   265             Part::Path(p) => p.text(item),
+   266             Part::Kept { kept, key } => memory.kept.get(kept)?.get(&key.text(item)?).cloned(),
+   267         };
+>  268         self.request.iter().flatten().find_map(|alt| join(alt.iter().filter_map(part)))
+   269     }
+   270 }
+=== [66] crates/forge-check/src/exec/shell.rs:70
+    66             read: Reading::Decided,
+    67             keyed: None,
+    68         }),
+    69         ExitStatus::Exited(SKIP_STATUS) => {
+>   70             let why = stdout.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("no reason given").to_owned();
+    71             Ended::Skipped(Skip::ByAction(why))
+    72         }
+=== [67] crates/forge-check/src/exec/shell.rs:118
+   114 
+   115 /// A line `path: message` about a whole file, when `path` is a file of the unit (04.74).
+   116 fn file_line() -> Option<&'static Regex> {
+   117     static RE: OnceLock<Option<Regex>> = OnceLock::new();
+>  118     RE.get_or_init(|| Regex::new(r"^(?P<path>[^:\s][^:]*?): (?P<message>.*)$").ok()).as_ref()
+   119 }
+   120 
+=== [68] crates/forge-check/src/exec/shell.rs:129
+   125     for raw in text.lines() {
+   126         if raw.trim().is_empty() {
+   127             continue;
+   128         }
+>  129         let caps = location_line().and_then(|re| re.captures(raw).ok().flatten());
+   130         let whole_file = caps.is_none().then(|| file_line().and_then(|re| re.captures(raw).ok().flatten())).flatten();
+   131         if let Some(c) = whole_file.filter(|c| c.name("path").is_some_and(|m| is_file(m.as_str()))) {
+=== [69] crates/forge-check/src/exec/shell.rs:130
+   126         if raw.trim().is_empty() {
+   127             continue;
+   128         }
+   129         let caps = location_line().and_then(|re| re.captures(raw).ok().flatten());
+>  130         let whole_file = caps.is_none().then(|| file_line().and_then(|re| re.captures(raw).ok().flatten())).flatten();
+   131         if let Some(c) = whole_file.filter(|c| c.name("path").is_some_and(|m| is_file(m.as_str()))) {
+   132             let path = c.name("path").map_or("", |m| m.as_str());
+=== [70] crates/forge-check/src/exec/shell.rs:141
+   137         }
+   138         match caps {
+   139             Some(c) => {
+   140                 let path = c.name("path").map_or("", |m| m.as_str());
+>  141                 let line = c.name("line").and_then(|m| m.as_str().parse().ok()).unwrap_or(1);
+   142                 let column = c.name("column").and_then(|m| m.as_str().parse().ok());
+   143                 let message = c.name("message").map_or("", |m| m.as_str()).trim();
+=== [71] crates/forge-check/src/exec/shell.rs:142
+   138         match caps {
+   139             Some(c) => {
+   140                 let path = c.name("path").map_or("", |m| m.as_str());
+   141                 let line = c.name("line").and_then(|m| m.as_str().parse().ok()).unwrap_or(1);
+>  142                 let column = c.name("column").and_then(|m| m.as_str().parse().ok());
+   143                 let message = c.name("message").map_or("", |m| m.as_str()).trim();
+   144                 let message = if message.is_empty() { job.rule.description.clone() } else { message.to_owned() };
+=== [72] crates/forge-check/src/exec/shell.rs:182
+   178         "tmp" => Some(quote(&exec.scratch.to_string_lossy())),
+   179         "state_dir" => Some(quote(&state_dir(exec, job)?.to_string_lossy())),
+   180         n => {
+   181             if let Some(role) = n.strip_prefix("role:") {
+>  182                 let files = unit.roles.get(role).cloned().unwrap_or_default();
+   183                 Some(quote(&files.iter().map(|f| unit.relative(f)).collect::<Vec<_>>().join("\n")))
+   184             } else if let Some(fact) = n.strip_prefix("fact:") {
+=== [73] crates/forge-check/src/run/jobs.rs:97
+    93             .enforce
+    94             .iter()
+    95             .filter_map(Enforcement::step)
+    96             .min_by_key(|st| Step::ORDER.iter().position(|o| o == st))
+>   97             .unwrap_or(Step::Phase(Phase::Lint));
+    98         let due = !unit.files.is_empty() || matches!(coverage, Coverage::Whole(_));
+    99         let not_due = (!due).then(|| Done::of(RuleRun::NotDue));
+=== [74] crates/forge-check/src/exec/astgrep.rs:23
+    19 const LINKED: [SupportLang; 4] = [SupportLang::Python, SupportLang::Tsx, SupportLang::TypeScript, SupportLang::Yaml];
+    20 
+    21 /// The grammar named `name`, when this build links it.
+    22 pub(crate) fn grammar(name: &str) -> Option<SupportLang> {
+>   23     name.parse::<SupportLang>().ok().filter(|l| LINKED.contains(l))
+    24 }
+    25 
+=== [75] crates/forge-check/src/exec/astgrep.rs:89
+    85                         Binding { start: range.start, end: range.end, text: node.text().into_owned() },
+    86                     ))
+    87                 })
+    88                 .collect();
+>   89             let first = m.text().lines().next().unwrap_or_default().trim().to_owned();
+    90             Hit { line: u32::try_from(m.start_pos().line() + 1).unwrap_or(u32::MAX), first, bindings }
+    91         })
+=== [76] crates/forge-check/src/exec/astgrep.rs:90
+    86                     ))
+    87                 })
+    88                 .collect();
+    89             let first = m.text().lines().next().unwrap_or_default().trim().to_owned();
+>   90             Hit { line: u32::try_from(m.start_pos().line() + 1).unwrap_or(u32::MAX), first, bindings }
+    91         })
+    92         .collect();
+=== [77] crates/forge-check/src/exec/pattern.rs:95
+    91                         .filter(|(_, f)| u.rows.as_ref().is_none_or(|r| selects(r, f)))
+    92                         .map(|(k, _)| k.clone())
+    93                         .collect()
+    94                 })
+>   95                 .unwrap_or_default();
+    96             Some((u.group as usize, values))
+    97         };
+=== [78] crates/forge-check/src/exec/pattern.rs:126
+   122 fn scan(text: &str, compiled: &[Compiled], description: &str) -> Vec<(u32, String)> {
+   123     let mut out = Vec::new();
+   124     for (i, line) in text.lines().enumerate() {
+   125         let messages = compiled.iter().filter_map(|c| {
+>  126             let caps = c.regex.captures(line).ok()??;
+   127             (!dropped(c, &caps)).then(|| message(c, &caps, description))
+   128         });
+=== [79] crates/forge-check/src/exec/pattern.rs:174
+   170     mode: PatternMode,
+   171     scan: impl Fn(&str) -> Vec<(u32, String)>,
+   172 ) -> Done {
+   173     let read = |path: &std::path::Path| {
+>  174         std::fs::read(path).ok().filter(|b| !super::is_binary(b)).map(|b| String::from_utf8_lossy(&b).into_owned())
+   175     };
+   176     let severity = super::rule_severity(job.rule);
+=== [80] crates/forge-check/src/exec/action/tool.rs:78
+    74             let one = One { exec, job, bound: &bound, reader, report: &report, timeout, own, sub: sub.as_deref() };
+    75             one.run(&group, placeholders)
+    76         })
+    77         .collect();
+>   78     let command = runs.iter().map(|(_, line)| line).find(|line| !line.is_empty()).cloned().unwrap_or_default();
+    79     let mut ended = runs.into_iter().map(|(e, _)| e).reduce(Ended::then).unwrap_or(Ended::NothingToRead);
+    80     // Only a tool whose diagnostics declare `unresolved` (a type checker, 06.82) drops any.
+=== [81] crates/forge-check/src/exec/action/tool.rs:79
+    75             one.run(&group, placeholders)
+    76         })
+    77         .collect();
+    78     let command = runs.iter().map(|(_, line)| line).find(|line| !line.is_empty()).cloned().unwrap_or_default();
+>   79     let mut ended = runs.into_iter().map(|(e, _)| e).reduce(Ended::then).unwrap_or(Ended::NothingToRead);
+    80     // Only a tool whose diagnostics declare `unresolved` (a type checker, 06.82) drops any.
+    81     if let Ended::Read(r) = &mut ended {
+=== [82] crates/forge-check/src/exec/action/tool.rs:153
+   149             false
+   150         })
+   151         .collect();
+   152     let mut kept = keep.iter();
+>  153     findings.retain(|_| kept.next().copied().unwrap_or(true));
+   154     if let Some(k) = keyed {
+   155         let mut kept = keep.iter();
+=== [83] crates/forge-check/src/exec/action/tool.rs:156
+   152     let mut kept = keep.iter();
+   153     findings.retain(|_| kept.next().copied().unwrap_or(true));
+   154     if let Some(k) = keyed {
+   155         let mut kept = keep.iter();
+>  156         k.keys.retain(|_| kept.next().copied().unwrap_or(true));
+   157     }
+   158     dropped.sort();
+=== [84] crates/forge-check/src/exec/action/tool.rs:218
+   214     job.rule
+   215         .enforce
+   216         .iter()
+   217         .filter_map(|e| e.tool_check().filter(|t| &t.tool == tool).map(|t| t.codes.clone()))
+>  218         .flatten()
+   219         .collect()
+   220 }
+=== [85] crates/forge-check/src/exec/action/tool.rs:240
+   236                 other => other.to_string(),
+   237             },
+   238             WrittenFrom::Blocks { files, keep } => files
+   239                 .iter()
+>  240                 .find_map(|f| std::fs::read_to_string(unit.join(f)).ok())
+   241                 .map(|text| kept_blocks(&text, keep))
+   242                 .unwrap_or_default(),
+=== [86] crates/forge-check/src/exec/action/tool.rs:242
+   238             WrittenFrom::Blocks { files, keep } => files
+   239                 .iter()
+   240                 .find_map(|f| std::fs::read_to_string(unit.join(f)).ok())
+   241                 .map(|text| kept_blocks(&text, keep))
+>  242                 .unwrap_or_default(),
+   243         };
+   244         let path = work.join(&w.file);
+=== [87] crates/forge-capabilities/src/select.rs:15
+    11 pub const DEFAULT_THRESHOLD: f64 = 0.7;
+    12 
+    13 /// A capability's threshold.
+    14 pub fn threshold(capability: &Capability) -> f64 {
+>   15     capability.threshold.unwrap_or(DEFAULT_THRESHOLD)
+    16 }
+    17 
+=== [88] crates/forge-capabilities/src/select.rs:79
+    75         .map(|i| answer.values.get(&StatementKey::of(&capability.id, i)).copied().filter(|v| (0.0..=1.0).contains(v)))
+    76         .collect();
+    77     let threshold = threshold(capability);
+    78     let verdict =
+>   79         if values.iter().flatten().any(|v| *v >= threshold) { Verdict::Selected } else { Verdict::NotSelected };
+    80     Decision { id: capability.id.clone(), values, threshold, verdict }
+    81 }
+=== [89] crates/forge-check/src/exec/files/pair.rs:33
+    29         .filter(|f| sel.has(tree, f) && (side.deleted.is_some() || tree.exists(f)))
+    30         .filter(judged)
+    31         .cloned()
+    32         .collect();
+>   33     let needs = p.needs.as_deref().unwrap_or_default();
+    34     if changed.is_empty() || unheld_role(tree, needs)? {
+    35         return Ok(Vec::new());
+=== [90] crates/forge-check/src/exec/files/pair.rs:47
+    43     }
+    44     if missing.is_empty() {
+    45         return Ok(Vec::new());
+    46     }
+>   47     Ok(condition(tree, p)?.map(|cond| report(tree, p, says, &missing, &cond)).unwrap_or_default())
+    48 }
+    49 
+=== [91] crates/forge-check/src/exec/files/pair.rs:96
+    92         }
+    93         return Ok((false, None));
+    94     }
+    95     if let Some(key) = &n.key {
+>   96         let first = n.set.files.as_ref().and_then(|f| f.first()).cloned().unwrap_or_default();
+    97         let file = join("", &fill(&first, &[("dir", dir.unwrap_or_default())]));
+    98         let now = key_value(tree.now(&file).as_deref(), &file, key);
+=== [92] crates/forge-check/src/exec/files/pair.rs:97
+    93         return Ok((false, None));
+    94     }
+    95     if let Some(key) = &n.key {
+    96         let first = n.set.files.as_ref().and_then(|f| f.first()).cloned().unwrap_or_default();
+>   97         let file = join("", &fill(&first, &[("dir", dir.unwrap_or_default())]));
+    98         let now = key_value(tree.now(&file).as_deref(), &file, key);
+    99         let Some(was) = key_value(tree.base(&file).as_deref(), &file, key) else {
+=== [93] crates/forge-check/src/exec/files/pair.rs:136
+   132 /// `{if}`.
+   133 fn condition(tree: &Tree<'_>, p: &Pair) -> Result<Option<String>, String> {
+   134     let mut cond = String::new();
+   135     let project = tree.project();
+>  136     for (i, s) in p.if_.iter().flatten().enumerate() {
+   137         let sel = Sel::new(tree, &s.set, None)?;
+   138         match project.iter().filter(|f| sel.has(tree, f)).find_map(|f| sel.test(tree.now(f).as_deref())) {
+=== [94] crates/forge-check/src/exec/files/pair.rs:140
+   136     for (i, s) in p.if_.iter().flatten().enumerate() {
+   137         let sel = Sel::new(tree, &s.set, None)?;
+   138         match project.iter().filter(|f| sel.has(tree, f)).find_map(|f| sel.test(tree.now(f).as_deref())) {
+   139             None => return Ok(None),
+>  140             Some(c) if i == 0 => cond = c.unwrap_or_default(),
+   141             Some(_) => {}
+   142         }
+=== [95] crates/forge-check/src/exec/files/pair.rs:151
+   147 /// The findings for the groups missing a need, as `report` says: one per file, per group, or one in all.
+   148 fn report(tree: &Tree<'_>, p: &Pair, says: &str, missing: &[Missing], cond: &str) -> Vec<Said> {
+   149     let shown = |d: &str| if d.is_empty() { ".".to_owned() } else { d.to_owned() };
+   150     let said = |at: Option<&String>, message: String| Said { at: at.cloned(), line: None, message };
+>  151     match (p.report.unwrap_or_default(), p.group.is_some()) {
+   152         (Report::Each, false) => {
+   153             let files = missing.iter().flat_map(|(_, files, _)| files);
+=== [96] crates/forge-check/src/exec/files/pair.rs:159
+   155         }
+   156         (Report::Each, true) => missing
+   157             .iter()
+   158             .map(|(dir, _, value)| {
+>  159                 let value = value.as_deref().unwrap_or("unset");
+   160                 said(None, fill(says, &[("dir", &shown(dir)), ("value", value), ("if", cond)]))
+   161             })
+=== [97] crates/forge-check/src/exec/files/pair.rs:199
+   195             continue;
+   196         }
+   197         let message = match chosen {
+   198             None => fill(says, &[("file", &f)]),
+>  199             Some(i) if tree.now(&cands[i]).unwrap_or_default().lines().any(|l| c.line.is_match(l)) => continue,
+   200             Some(i) => fill(&c.unmatched, &[("file", &f), ("companion", &tree.repo(&cands[i]))]),
+   201         };
+=== [98] crates/forge-check/src/exec/files.rs:45
+    41         Tree {
+    42             exec,
+    43             job,
+    44             change,
+>   45             changed: change.map(|c| c.changed.iter().filter_map(rel).collect()).unwrap_or_default(),
+    46             scope: job.files.iter().filter_map(rel).collect(),
+    47             roles: job.unit.roles.iter().map(|(n, fs)| (n.clone(), fs.iter().filter_map(rel).collect())).collect(),
+=== [99] crates/forge-check/src/exec/files.rs:137
+   133     }
+   134 
+   135     /// A role's files in the unit.
+   136     pub(super) fn role(&self, name: &str) -> BTreeSet<String> {
+>  137         self.roles.get(name).cloned().unwrap_or_default()
+   138     }
+   139 
+=== [100] crates/forge-check/src/exec/keys/tree.rs:110
+   106     }
+   107 
+   108     /// A file of `place` read on `side`; `path` repository-relative.
+   109     pub(super) fn load(&self, side: Side, path: &str, place: &Place) -> Loaded {
+>  110         let format = place.format.or_else(|| self.format_of(path)).unwrap_or(DataFormat::Text);
+   111         let text = self.read(side, path);
+   112         let (doc, error) = match text.as_deref().map(|t| format.parse(t)) {
+=== [101] crates/forge-check/src/exec/keys/tree.rs:114
+   110         let format = place.format.or_else(|| self.format_of(path)).unwrap_or(DataFormat::Text);
+   111         let text = self.read(side, path);
+   112         let (doc, error) = match text.as_deref().map(|t| format.parse(t)) {
+   113             None => (None, None),
+>  114             Some(Ok(v)) => (Some(doc::table(&v, format, place.table.as_deref()).cloned().unwrap_or(Value::Null)), None),
+   115             Some(Err(e)) => (None, Some(e)),
+   116         };
+=== [102] crates/forge-check/src/exec/keys/tree.rs:127
+   123     }
+   124 
+   125     /// A whole file (repository-relative) parsed on `side`, its format from its name.
+   126     fn document_at(&self, side: Side, path: &str) -> Option<Value> {
+>  127         self.format_of(path)?.parse(&self.read(side, path)?).ok()
+   128     }
+   129 
+=== [103] crates/forge-check/src/exec/keys/tree.rs:147
+   143         let mut dir = self.job.unit.dir.clone();
+   144         loop {
+   145             let path = if dir.is_empty() { unit_relative.to_owned() } else { format!("{dir}/{unit_relative}") };
+   146             if let Some(text) = self.read(side, &path) {
+>  147                 return self.format_of(&path)?.parse(&text).ok();
+   148             }
+   149             if dir.is_empty() {
+=== [104] crates/forge-check/src/exec/action/code.rs:30
+    26     function: &BuiltinRef,
+    27     with: &Map<String, Value>,
+    28     files: &[String],
+    29 ) -> Performed {
+>   30     let tools = with.get("tool").and_then(Value::as_str).and_then(|t| ToolId::parse(t).ok());
+    31     let (roles, tools) = (job.unit.roles.keys().cloned().collect(), tools.into_iter().collect());
+    32     let declared = Declared { data: Vec::new(), roles, tools };
+=== [105] crates/forge-check/src/exec/action/code.rs:63
+    59     let ports = forge_sdk::Ports::of(exec.world, &sdk);
+    60     let call = || exec.functions.call(code.name().as_str(), &request, &ports);
+    61     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(call)) {
+    62         Ok(r) => response(exec, job, r),
+>   63         Err(_) => Performed::ended(Ended::Failed(failure(job, format!("the extension {} broke", code.name())))),
+    64     }
+    65 }
+=== [106] crates/forge-check/src/exec/action/code.rs:83
+    79 fn pack_tools<'e>(exec: &Exec<'e>, job: &Job<'_>, request: &ActionRequest) -> forge_tools::sdk::PackTools<'e> {
+    80     let resolved = request
+    81         .tools
+    82         .keys()
+>   83         .filter_map(|t| ToolId::parse(t).ok())
+    84         .filter_map(|t| exec.tools.resolve(&job.unit.dir, &t).ok());
+    85     forge_tools::sdk::PackTools::new(exec.tools.specs(), exec.tools.runner(), resolved)
+=== [107] crates/forge-check/src/exec/action/code.rs:84
+    80     let resolved = request
+    81         .tools
+    82         .keys()
+    83         .filter_map(|t| ToolId::parse(t).ok())
+>   84         .filter_map(|t| exec.tools.resolve(&job.unit.dir, &t).ok());
+    85     forge_tools::sdk::PackTools::new(exec.tools.specs(), exec.tools.runner(), resolved)
+    86 }
+=== [108] crates/forge-check/src/exec/action/code.rs:160
+   156             config: declared
+   157                 .tools
+   158                 .iter()
+   159                 .map(|t| {
+>  160                     (t.as_str().to_owned(), exec.tools.spec(t).map(forge_tools::config::places).unwrap_or_default())
+   161                 })
+   162                 .collect(),
+=== [109] crates/forge-check/src/exec/action/code.rs:165
+   161                 })
+   162                 .collect(),
+   163             active_rules: unit.active_rules.clone(),
+   164             active_packs: unit.active_packs.clone(),
+>  165             settings: unit.settings.clone().unwrap_or(Value::Null),
+   166         },
+   167         rule: RuleRef {
+=== [110] crates/forge-check/src/exec/keys/ops.rs:36
+    32 
+    33 impl Assertion<'_> {
+    34     /// The first key path's first alternative, as findings name an unset key.
+    35     fn first_key(&self) -> String {
+>   36         self.keys.first().and_then(|k| k.split('|').next()).unwrap_or("").to_owned()
+    37     }
+    38 }
+=== [111] crates/forge-check/src/exec/keys/ops.rs:75
+    71 
+    72     fn named(l: &Loaded, key: &str) -> Hit {
+    73         let mut h = Hit::default();
+    74         h.vars.insert("key".into(), format!("{}{key}", l.table));
+>   75         h.at = vec![(key.rsplit('.').next().unwrap_or(key).to_owned(), false)];
+    76         h
+    77     }
+=== [112] crates/forge-check/src/exec/keys/ops.rs:98
+    94 /// it read (a finding about two files is placed in the one the change touched).
+    95 pub(crate) type Failing = (String, Hit, Option<String>);
+    96 
+    97 fn paths(keys: &[String]) -> Vec<KeyPath> {
+>   98     keys.iter().filter_map(|k| KeyPath::parse(k).ok()).collect()
+    99 }
+   100 
+=== [113] crates/forge-check/src/exec/keys/ops.rs:109
+   105 
+   106 /// A value read at the assertion's `object_key` when it is a map that has it.
+   107 fn read<'v>(a: &Assertion<'_>, v: &'v Value) -> &'v Value {
+   108     match (&a.e.object_key, v) {
+>  109         (Some(k), Value::Object(o)) => o.get(k).unwrap_or(v),
+   110         _ => v,
+   111     }
+=== [114] crates/forge-check/src/exec/keys/ops.rs:156
+   152 }
+   153 
+   154 fn fill(name: &str, vars: &BTreeMap<String, String>, caps: &[String], entry: Option<&Value>) -> Option<String> {
+   155     if let Ok(i) = name.parse::<usize>() {
+>  156         return Some(caps.get(i.wrapping_sub(1)).cloned().unwrap_or_default());
+   157     }
+   158     if let Some(p) = name.strip_prefix("entry.") {
+=== [115] crates/forge-check/src/run/plan.rs:115
+   111         let facts = self.facts();
+   112         coverage
+   113             .change()
+   114             .map(|c| c.deleted().filter(|p| ru.scope.contains(facts, ScopePath::Repository(p))).cloned().collect())
+>  115             .unwrap_or_default()
+   116     }
+   117 }
+=== [116] crates/forge-check/src/exec/action/once.rs:54
+    50         // the reader's copies, laid out under the run's work directory (06 Formats, "Runs")
+    51         let mirror = self.reader.and_then(|r| r.copies.as_ref()).zip(self.report.parent()).map(|(c, w)| {
+    52             (
+    53                 w.join("copies"),
+>   54                 Copies { texts: c.neutralise.clone(), dir: w.join("copies").join(self.sub.unwrap_or_default()) },
+    55             )
+    56         });
+=== [117] crates/forge-check/src/exec/action/once.rs:133
+   129             .map(|a| Keyed { keys: hits.iter().map(|h| attribution_key(&a.key, h)).collect(), no_base: a.no_base });
+   130         Ended::Read(Readout {
+   131             // the reader made the paths the repository's (06.77)
+   132             findings: hits.iter().map(|h| self.finding(h, false)).collect(),
+>  133             status: out.code().unwrap_or(-1),
+   134             output: out.both(),
+   135             attribution: Attribution::ByFile,
+=== [118] crates/forge-check/src/exec/action/once.rs:148
+   144         let hits = read_plain(&self.bound.spec().diagnostics, &output);
+   145         let findings: Vec<Finding> = hits.iter().filter(|h| self.keeps(h)).map(|h| self.finding(h, true)).collect();
+   146         // Diagnostics left out by their codes account for the failure: it is read, not unread (08.47).
+   147         let read = if findings.len() < hits.len() { Reading::Decided } else { Reading::Plain };
+>  148         let status = out.code().unwrap_or(-1);
+   149         Ended::Read(Readout { findings, status, output, attribution: Attribution::ByFile, read, keyed: None })
+   150     }
+=== [119] crates/forge-check/src/exec/action/once.rs:190
+   186 /// A finding's attribution key: the reader's template over its fields, never its line (06.83).
+   187 fn attribution_key(template: &str, hit: &Hit) -> String {
+   188     forge_core::template::render(template, |n| {
+   189         hit.fields.get(n).cloned().or_else(|| match n {
+>  190             "path" | "file" => Some(hit.path.clone().unwrap_or_default()),
+   191             "code" => Some(hit.code.clone().unwrap_or_default()),
+   192             "message" => Some(hit.message.clone()),
+=== [120] crates/forge-check/src/exec/action/once.rs:191
+   187 fn attribution_key(template: &str, hit: &Hit) -> String {
+   188     forge_core::template::render(template, |n| {
+   189         hit.fields.get(n).cloned().or_else(|| match n {
+   190             "path" | "file" => Some(hit.path.clone().unwrap_or_default()),
+>  191             "code" => Some(hit.code.clone().unwrap_or_default()),
+   192             "message" => Some(hit.message.clone()),
+   193             _ => Some(String::new()),
+=== [121] crates/forge-check/src/exec/files/sets.rs:128
+   124             prefixes.iter().any(|p| t.starts_with(p.as_str()))
+   125         };
+   126         let c = self.compare;
+   127         // A skipped line starts no block.
+>  128         let skipped = |l: &str| l.trim().is_empty() || c.skip.iter().flatten().any(|r| r.is_match(l)) || comment(l);
+   129         let mut out = Vec::new();
+   130         let mut open: Option<(&BlockEnd, i64)> = None;
+=== [122] crates/forge-check/src/exec/files/sets.rs:131
+   127         // A skipped line starts no block.
+   128         let skipped = |l: &str| l.trim().is_empty() || c.skip.iter().flatten().any(|r| r.is_match(l)) || comment(l);
+   129         let mut out = Vec::new();
+   130         let mut open: Option<(&BlockEnd, i64)> = None;
+>  131         for l in text.unwrap_or("").lines() {
+   132             if in_block(&mut open, l) || skipped(l) {
+   133                 continue;
+=== [123] crates/forge-check/src/exec/files/sets.rs:135
+   131         for l in text.unwrap_or("").lines() {
+   132             if in_block(&mut open, l) || skipped(l) {
+   133                 continue;
+   134             }
+>  135             match c.blocks.iter().flatten().find(|b| b.from.is_match(l)) {
+   136                 Some(b) => open = b.end.opened(l).map(|depth| (&b.end, depth)),
+   137                 None => out.push(if c.indent.is_some() { l.trim() } else { l }.to_owned()),
+=== [124] crates/forge-check/src/exec/files/sets.rs:248
+   244         let ok = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || "_-.".contains(c));
+   245         if !(ok(data) && ok(fact) && ok(key)) {
+   246             return None;
+   247         }
+>  248         let value = tree.fact(fact).unwrap_or_default();
+   249         Some(tree.data(data).and_then(|d| d.get(&value)?.get(key)?.as_str().map(str::to_owned)).unwrap_or(value))
+   250     })
+=== [125] crates/forge-check/src/exec/files/sets.rs:249
+   245         if !(ok(data) && ok(fact) && ok(key)) {
+   246             return None;
+   247         }
+   248         let value = tree.fact(fact).unwrap_or_default();
+>  249         Some(tree.data(data).and_then(|d| d.get(&value)?.get(key)?.as_str().map(str::to_owned)).unwrap_or(value))
+   250     })
+   251 }
+=== [126] crates/forge-check/src/exec/files/sets.rs:259
+   255     let format = match DataFormat::from_extension(name_of(path))? {
+   256         DataFormat::Json => DataFormat::Jsonc,
+   257         f => f,
+   258     };
+>  259     let doc = format.parse(text?).ok()?;
+   260     match forge_core::keypath::KeyPath::parse(key).ok()?.value(&doc)? {
+   261         Value::Null => None,
+=== [127] crates/forge-check/src/exec/files/sets.rs:260
+   256         DataFormat::Json => DataFormat::Jsonc,
+   257         f => f,
+   258     };
+   259     let doc = format.parse(text?).ok()?;
+>  260     match forge_core::keypath::KeyPath::parse(key).ok()?.value(&doc)? {
+   261         Value::Null => None,
+   262         v => Some(forge_core::keypath::text(&v)),
+=== [128] crates/forge-check/src/exec/action.rs:160
+   156             None => job.unit.dir == shared.dir,
+   157         };
+   158         let keep: Vec<bool> = r.findings.iter().map(mine).collect();
+   159         let mut it = keep.iter();
+>  160         r.findings.retain(|_| *it.next().unwrap_or(&false));
+   161         if let Some(k) = r.keyed.as_mut() {
+   162             let mut it = keep.iter();
+=== [129] crates/forge-check/src/exec/action.rs:163
+   159         let mut it = keep.iter();
+   160         r.findings.retain(|_| *it.next().unwrap_or(&false));
+   161         if let Some(k) = r.keyed.as_mut() {
+   162             let mut it = keep.iter();
+>  163             k.keys.retain(|_| *it.next().unwrap_or(&false));
+   164         }
+   165         // its failing exit was the other units' findings: this unit's part passed
+=== [130] crates/forge-check/src/exec/action.rs:205
+   201 }
+   202 
+   203 /// The data entry `<data>.<key>`.
+   204 fn data_entry(exec: &Exec<'_>, entry: &str) -> serde_json::Value {
+>  205     let (name, key) = entry.split_once('.').unwrap_or((entry, ""));
+   206     exec.catalog.data(name).and_then(|d| d.entries.get(key).cloned()).unwrap_or(serde_json::Value::Null)
+   207 }
+=== [131] crates/forge-check/src/exec/action.rs:211
+   207 }
+   208 
+   209 /// The data entry `<data>.<key>` as a list of strings.
+   210 fn data_list(exec: &Exec<'_>, entry: &str) -> Vec<String> {
+>  211     data_entry(exec, entry).as_array().into_iter().flatten().filter_map(|c| c.as_str().map(str::to_owned)).collect()
+   212 }
+   213 
+=== [132] crates/forge-check/src/exec/action.rs:221
+   217 }
+   218 
+   219 /// The bytes of each file, to see what an action rewrote.
+   220 fn snapshot(root: &Path, files: &[String]) -> Vec<(String, Option<Vec<u8>>)> {
+>  221     files.iter().map(|f| (f.clone(), std::fs::read(root.join(f)).ok())).collect()
+   222 }
+   223 
+=== [133] crates/forge-check/src/exec/action.rs:229
+   225 fn changed<'b>(
+   226     root: &Path,
+   227     before: &'b [(String, Option<Vec<u8>>)],
+   228 ) -> impl Iterator<Item = (&'b String, &'b Option<Vec<u8>>)> {
+>  229     before.iter().filter(move |(path, bytes)| std::fs::read(root.join(path)).ok() != *bytes).map(|(p, b)| (p, b))
+   230 }
+   231 
+=== [134] crates/forge-check/src/exec/keys/require.rs:52
+    48                 }
+    49                 continue;
+    50             }
+    51             // an absent file has none of its settings
+>   52             let doc = l.doc.clone().unwrap_or(Value::Null);
+    53             if !precondition(a.k, &doc) {
+    54                 continue;
+=== [135] crates/forge-check/src/exec/keys/require.rs:77
+    73             Requirement::Present(p) => ops::presence(a, *p == Presence::Required, doc, l),
+    74             Requirement::AtLeast(p) => ops::at_least(a, p, doc, l, COOLDOWN_SECONDS),
+    75             Requirement::VersionAtLeast(p) => {
+    76                 let want = self.wanted_version(a, p);
+>   77                 want.map(|want| ops::version_at_least(a, p, &want, doc, l)).unwrap_or_default()
+    78             }
+    79             Requirement::ContainsAny(values) => ops::contains_any(a, values, doc, l),
+=== [136] crates/forge-check/src/exec/keys/require.rs:116
+   112             return Some(v.clone());
+   113         }
+   114         let key = a.keys.first()?.split('|').next()?.to_owned();
+   115         let raw = self.setup.get(&key)?;
+>  116         let value = raw.trim().strip_prefix('"').and_then(|v| v.strip_suffix('"')).unwrap_or(raw.trim());
+   117         match &p.pattern {
+   118             Some(re) => re
+=== [137] crates/forge-check/src/exec/keys/require.rs:121
+   117         match &p.pattern {
+   118             Some(re) => re
+   119                 .regex()
+   120                 .captures(value)
+>  121                 .ok()?
+   122                 .and_then(|c| c.get(1).or_else(|| c.get(0)))
+   123                 .map(|m| m.as_str().trim().to_owned()),
+=== [138] crates/forge-check/src/exec/keys/ops/entries.rs:76
+    72 /// The entries the assertion's patterns capture in a value's text (each its first group, else its match).
+    73 fn captured(a: &Assertion<'_>, v: &Value) -> Vec<Raw> {
+    74     let s = text(v);
+    75     let found = |p: &Pattern| -> Vec<Raw> {
+>   76         let caps = p.regex().captures_iter(&s).flatten();
+    77         caps.map(|c| string(c.get(1).or_else(|| c.get(0)).map_or("", |m| m.as_str()).trim().to_owned())).collect()
+    78     };
+=== [139] crates/forge-check/src/exec/keys/ops/entries.rs:84
+    80 }
+    81 
+    82 /// An entry as `matching` keeps it: what its group captured, else the whole entry; `None` when it does not match.
+    83 fn matching(r: &Regex, (s, v): Raw) -> Option<Raw> {
+>   84     let c = r.captures(&s).ok()??;
+    85     Some(match c.get(1) {
+    86         Some(m) => string(m.as_str().to_owned()),
+=== [140] crates/forge-check/src/exec/keys/ops/entries.rs:145
+   141 }
+   142 
+   143 /// The hit of a match that is new (`added`) or removed: its entry, its value before and after.
+   144 fn match_hit(a: &Assertion<'_>, m: &Match, l: &Loaded, added: bool) -> Hit {
+>  145     let entry = m.caps.last().cloned().unwrap_or_default();
+   146     let value = show(Some(read(a, &m.value)));
+   147     let (before, after) = if added { ("unset".to_owned(), value) } else { (value, "unset".to_owned()) };
+=== [141] crates/forge-check/src/exec/keys/ops/entries.rs:184
+   180 }
+   181 
+   182 /// `coverage-by-prefix`: each base entry no entry of `by` (or of the key itself) covers now.
+   183 pub(crate) fn coverage(a: &Assertion<'_>, by: &By, b: &Value, n: &Value, l: &Loaded) -> Vec<Hit> {
+>  184     let keys = by.by.as_deref().unwrap_or(a.keys);
+   185     let now: Vec<Entry> = all_matches(&paths(keys), n).iter().flat_map(|(_, m)| entries(a, Some(&m.value))).collect();
+   186     let covered =
+=== [142] crates/forge-check/src/exec/action/check.rs:164
+   160     };
+   161     let RuleRun::Ran(Ran::Found(cands)) = &mut done.run else {
+   162         return;
+   163     };
+>  164     let was = before.and_then(|b| b.rerun.as_ref()).into_iter().flat_map(|r| r.keys.iter().flatten().cloned());
+   165     let mut keys = rerun.keys.into_iter();
+   166     crate::exec::drop_seen(
+=== [143] crates/forge-check/src/exec/action/check.rs:169
+   165     let mut keys = rerun.keys.into_iter();
+   166     crate::exec::drop_seen(
+   167         cands,
+   168         was,
+>  169         |_| keys.next().flatten(),
+   170         |c, key| {
+   171             let no_base = c.finding.location.as_ref().is_some_and(|l| !change.in_base.contains(&l.path));
+=== [144] crates/forge-check/src/functions/locks.rs:119
+   115     let mut out = Vec::new();
+   116     for h in diff.hunks() {
+   117         let take = |lines: &[&str], r: std::ops::Range<u32>| -> Vec<String> {
+   118             let (a, b) = (r.start as usize, (r.end as usize).min(lines.len()));
+>  119             lines.get(a..b).unwrap_or_default().iter().map(|l| (*l).to_owned()).collect()
+   120         };
+   121         out.extend(take(&before, h.before));
+=== [145] crates/forge-check/src/functions/locks.rs:151
+   147         };
+   148         let Some(now) = m.now(f).and_then(|t| manifests.declared(f, &t)) else {
+   149             continue;
+   150         };
+>  151         let then = m.base(f).and_then(|t| manifests.declared(f, &t)).unwrap_or_default();
+   152         if then == now {
+   153             continue;
+=== [146] crates/forge-check/src/functions/locks.rs:156
+   152         if then == now {
+   153             continue;
+   154         }
+   155         let lines = if m.changed(&lock_path) {
+>  156             changed_lines(&m.base(&lock_path).unwrap_or_default(), &m.now(&lock_path).unwrap_or_default())
+   157         } else {
+   158             Vec::new()
+=== [147] crates/forge-ecosystems/src/python/mod.rs:60
+    56 }
+    57 
+    58 /// Form `requirements`: a list of PEP 508 requirement strings.
+    59 fn requirements(input: &FormInput<'_>) -> Vec<Declared> {
+>   60     let strings = input.value.as_array().into_iter().flatten().filter_map(Value::as_str);
+    61     strings.filter_map(Requirement::parse).map(declared).collect()
+    62 }
+=== [148] crates/forge-ecosystems/src/python/mod.rs:66
+    62 }
+    63 
+    64 /// Form `requirements-file`: a requirements file's text.
+    65 fn requirements_file(input: &FormInput<'_>) -> Vec<Declared> {
+>   66     input.value.as_str().map(requirements_lines).unwrap_or_default().into_iter().map(declared).collect()
+    67 }
+    68 
+=== [149] crates/forge-ecosystems/src/python/mod.rs:140
+   136     input
+   137         .value
+   138         .as_object()
+   139         .into_iter()
+>  140         .flatten()
+   141         .map(|(name, spec)| Declared {
+   142             name: name.clone(),
+=== [150] crates/forge-ecosystems/src/python/mod.rs:177
+   173     Ok(doc
+   174         .get("package")
+   175         .and_then(Value::as_array)
+   176         .into_iter()
+>  177         .flatten()
+   178         .filter_map(|p| {
+   179             Some(Locked {
+=== [151] crates/forge-ecosystems/src/python/mod.rs:192
+   188 fn pipfile_lock(text: &str) -> Result<Vec<Locked>, Unreadable> {
+   189     let v: Value = serde_json::from_str(text).map_err(|e| Unreadable(e.to_string()))?;
+   190     let mut out = Vec::new();
+   191     for section in ["default", "develop"] {
+>  192         for (name, p) in v.get(section).and_then(Value::as_object).into_iter().flatten() {
+   193             if let Some(ver) = p.get("version").and_then(Value::as_str) {
+   194                 out.push(Locked { name: name.clone(), version: DepVersion::coerce(ver.trim_start_matches('=')) });
+=== [152] crates/forge-check/src/functions/tests.rs:195
+   191             let mut key = String::new();
+   192             for s in
+   193                 scopes.iter().filter(|s| s.start <= h.start && h.end <= s.end && (s.start, s.end) != (h.start, h.end))
+   194             {
+>  195                 key.push_str(s.name.as_deref().unwrap_or_default());
+   196                 key.push_str(" > ");
+   197             }
+=== [153] crates/forge-check/src/functions/tests.rs:198
+   194             {
+   195                 key.push_str(s.name.as_deref().unwrap_or_default());
+   196                 key.push_str(" > ");
+   197             }
+>  198             key.push_str(h.name.as_deref().unwrap_or_default());
+   199             out.push(Block { key: numbered(key), support: false, print: fingerprint(&h.text) });
+   200         }
+=== [154] crates/forge-check/src/functions/tests.rs:207
+   203 
+   204     /// The blocks of `before` (the file `path` when the turn opened) that `now` (its text now; `None`: deleted)
+   205     /// changes or removes; new blocks are no edit.
+   206     pub fn edits(&self, path: &str, before: &str, now: Option<&str>) -> Vec<TestEdit> {
+>  207         let now: Vec<Block> = now.map(|t| self.blocks(path, t)).unwrap_or_default();
+   208         let mut out: Vec<TestEdit> = self
+   209             .blocks(path, before)
+=== [155] crates/forge-ecosystems/src/python/environment.rs:63
+    59             }
+    60         }
+    61     }
+    62     let inherited: Vec<PathBuf> =
+>   63         ports.env.get_os(PYTHONPATH).map(|p| std::env::split_paths(p).collect()).unwrap_or_default();
+    64     let joined = std::env::join_paths(paths.iter().chain(&inherited)).unwrap_or_default();
+    65     for venv in input.environments {
+=== [156] crates/forge-ecosystems/src/python/environment.rs:76
+    72 fn site_files(repo: &FileView, venv: &str) -> Vec<(String, String)> {
+    73     let mut out = Vec::new();
+    74     for lib in ["lib", "lib64"] {
+    75         let lib_dir = format!("{venv}/{lib}");
+>   76         for py in repo.entries(&lib_dir).unwrap_or_default().into_iter().filter(|e| e.kind == EntryKind::Dir) {
+    77             let site = format!("{lib_dir}/{}/site-packages", py.name);
+    78             let files = repo.entries(&site).unwrap_or_default().into_iter().filter(|e| e.kind == EntryKind::File);
+=== [157] crates/forge-ecosystems/src/python/environment.rs:78
+    74     for lib in ["lib", "lib64"] {
+    75         let lib_dir = format!("{venv}/{lib}");
+    76         for py in repo.entries(&lib_dir).unwrap_or_default().into_iter().filter(|e| e.kind == EntryKind::Dir) {
+    77             let site = format!("{lib_dir}/{}/site-packages", py.name);
+>   78             let files = repo.entries(&site).unwrap_or_default().into_iter().filter(|e| e.kind == EntryKind::File);
+    79             out.extend(files.map(|e| (format!("{site}/{}", e.name), e.name)));
+    80         }
+=== [158] crates/forge-ecosystems/src/python/environment.rs:107
+   103 }
+   104 
+   105 /// The absolute paths a venv's site-packages add.
+   106 fn added_paths(repo: &FileView, venv: &str) -> Vec<PathBuf> {
+>  107     let read = |path: &str| repo.read_text(path).ok().flatten().unwrap_or_default();
+   108     site_files(repo, venv).into_iter().flat_map(|(path, name)| file_paths(&name, || read(&path))).collect()
+   109 }
+=== [159] crates/forge-check/src/exec/keys/doc.rs:32
+    28 /// A number, from a number or a text holding one.
+    29 pub(crate) fn number(v: &Value) -> Option<f64> {
+    30     match v {
+    31         Value::Number(n) => n.as_f64(),
+>   32         Value::String(s) => s.trim().parse().ok(),
+    33         _ => None,
+    34     }
+=== [160] crates/forge-check/src/exec/keys/doc.rs:67
+    63             format!(r"(?i)(^\s*{n}(\[\])?\s*[=:])|(^\s*\[{n}\]\s*$)")
+    64         }
+    65         (DataFormat::Ini | DataFormat::KvLines, true) | (DataFormat::Text, _) => n.into_owned(),
+    66     };
+>   67     let re = Regex::new(&format!("(?m){pattern}")).ok()?;
+    68     let at = re.find(text).ok()??.start();
+    69     u32::try_from(text[..at].matches('\n').count() + 1).ok()
+=== [161] crates/forge-check/src/exec/keys/doc.rs:68
+    64         }
+    65         (DataFormat::Ini | DataFormat::KvLines, true) | (DataFormat::Text, _) => n.into_owned(),
+    66     };
+    67     let re = Regex::new(&format!("(?m){pattern}")).ok()?;
+>   68     let at = re.find(text).ok()??.start();
+    69     u32::try_from(text[..at].matches('\n').count() + 1).ok()
+    70 }
+=== [162] crates/forge-check/src/exec/keys/doc.rs:69
+    65         (DataFormat::Ini | DataFormat::KvLines, true) | (DataFormat::Text, _) => n.into_owned(),
+    66     };
+    67     let re = Regex::new(&format!("(?m){pattern}")).ok()?;
+    68     let at = re.find(text).ok()??.start();
+>   69     u32::try_from(text[..at].matches('\n').count() + 1).ok()
+    70 }
+    71 
+=== [163] crates/forge-check/src/run/added.rs:28
+    24         let filters = self.format_filters(path);
+    25         if filters.is_empty() {
+    26             return None;
+    27         }
+>   28         let mut text = std::fs::read(change.base_copy(path)?).ok()?;
+    29         for (job, action) in &filters {
+    30             text = exec::filter::format_copy(exec, job, action, path, &text)?;
+=== [164] crates/forge-check/src/run/added.rs:32
+    28         let mut text = std::fs::read(change.base_copy(path)?).ok()?;
+    29         for (job, action) in &filters {
+    30             text = exec::filter::format_copy(exec, job, action, path, &text)?;
+    31         }
+>   32         let now = std::fs::read(exec.root.join(path)).ok()?;
+    33         let against_formatted = crate::change::added_lines(Some(&text), &now);
+    34         let plain = change.added.get(path).cloned().unwrap_or_default();
+=== [165] crates/forge-check/src/run/added.rs:34
+    30             text = exec::filter::format_copy(exec, job, action, path, &text)?;
+    31         }
+    32         let now = std::fs::read(exec.root.join(path)).ok()?;
+    33         let against_formatted = crate::change::added_lines(Some(&text), &now);
+>   34         let plain = change.added.get(path).cloned().unwrap_or_default();
+    35         Some((path.clone(), crate::change::intersect(&plain, &against_formatted)))
+    36     }
+=== [166] crates/forge-ecosystems/src/typescript/tsserver.rs:34
+    30         let Some(id) = msg["request_seq"].as_i64().filter(|_| msg["type"] == "response") else {
+    31             return Incoming::Other;
+    32         };
+    33         let answer = if msg["success"] == true {
+>   34             Ok(msg.get("body").cloned().unwrap_or(Value::Null))
+    35         } else {
+    36             Err(msg["message"].as_str().unwrap_or("failed").to_owned())
+=== [167] crates/forge-ecosystems/src/typescript/tsserver.rs:36
+    32         };
+    33         let answer = if msg["success"] == true {
+    34             Ok(msg.get("body").cloned().unwrap_or(Value::Null))
+    35         } else {
+>   36             Err(msg["message"].as_str().unwrap_or("failed").to_owned())
+    37         };
+    38         Incoming::Answer(id, answer)
+=== [168] crates/forge-ecosystems/src/typescript/tsserver.rs:53
+    49     shown: HashMap<PathBuf, String>,
+    50 }
+    51 
+    52 fn ts_pos(p: &Value) -> Pos {
+>   53     let n = |k: &str| u32::try_from(p[k].as_u64().unwrap_or(1).saturating_sub(1)).unwrap_or(u32::MAX);
+    54     Pos { line: n("line"), character: n("offset") }
+    55 }
+=== [169] crates/forge-ecosystems/src/typescript/tsserver.rs:170
+   166                 line: p.line + 1,
+   167                 column: p.character + 1,
+   168                 severity,
+   169                 code: d["code"].as_i64().map(|c| c.to_string()),
+>  170                 message: d["text"].as_str().unwrap_or("").split('\n').collect::<Vec<_>>().join(" "),
+   171             });
+   172         }
+=== [170] crates/forge-ecosystems/src/typescript/tsserver.rs:199
+   195             .map(|h| {
+   196                 let parts = match h["displayParts"].as_array() {
+   197                     Some(parts) => parts
+   198                         .iter()
+>  199                         .map(|p| (p["text"].as_str().unwrap_or("").to_owned(), p.get("span").and_then(ts_loc)))
+   200                         .collect(),
+   201                     None => vec![(h["text"].as_str().unwrap_or("").to_owned(), None)],
+=== [171] crates/forge-ecosystems/src/typescript/tsserver.rs:201
+   197                     Some(parts) => parts
+   198                         .iter()
+   199                         .map(|p| (p["text"].as_str().unwrap_or("").to_owned(), p.get("span").and_then(ts_loc)))
+   200                         .collect(),
+>  201                     None => vec![(h["text"].as_str().unwrap_or("").to_owned(), None)],
+   202                 };
+   203                 Hint { pos: ts_pos(&h["position"]), parts }
+=== [172] crates/forge-ecosystems/src/typescript/tsserver.rs:219
+   215     }
+   216 
+   217     fn deprecated_at(&self, file: &Path, pos: Pos) -> Result<bool, ServerError> {
+   218         let r = self.ask("quickinfo", ts_at(file, pos))?;
+>  219         Ok(r["kindModifiers"].as_str().unwrap_or("").split(',').any(|m| m == "deprecated"))
+   220     }
+   221 
+=== [173] crates/forge-check/src/exec/keys/ops/versions.rs:67
+    63 /// A version as `satisfies` reads it: `22`, `v22.11`, `22.11.0`; a partial version stands for the newest release of
+    64 /// its line.
+    65 fn full_version(raw: &str) -> Option<Version> {
+    66     let re = Regex::new(r"^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?$").ok()?;
+>   67     let c = re.captures(raw.trim()).ok()??;
+    68     let part = |i: usize| c.get(i).map_or("9999", |x| x.as_str());
+    69     Version::parse(&format!("{}.{}.{}", part(1), part(2), part(3))).ok()
+=== [174] crates/forge-check/src/exec/keys/ops/versions.rs:69
+    65 fn full_version(raw: &str) -> Option<Version> {
+    66     let re = Regex::new(r"^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?$").ok()?;
+    67     let c = re.captures(raw.trim()).ok()??;
+    68     let part = |i: usize| c.get(i).map_or("9999", |x| x.as_str());
+>   69     Version::parse(&format!("{}.{}.{}", part(1), part(2), part(3))).ok()
+    70 }
+    71 
+=== [175] crates/forge-check/src/exec/keys/ops/versions.rs:118
+   114     let Some((_, m)) = all_matches(&a.paths, doc).into_iter().next() else {
+   115         return (out, notes);
+   116     };
+   117     let have = text(&m.value);
+>  118     let name = m.keys.last().cloned().unwrap_or_default();
+   119     for w in with {
+   120         let Some((_, o)) = all_matches(&paths(std::slice::from_ref(w)), doc).into_iter().next() else {
+=== [176] crates/forge-check/src/exec/keys/ops/versions.rs:124
+   120         let Some((_, o)) = all_matches(&paths(std::slice::from_ref(w)), doc).into_iter().next() else {
+   121             continue;
+   122         };
+   123         let spec = text(&o.value);
+>  124         let other = o.keys.last().cloned().unwrap_or_default();
+   125         let (Some(x), Some(y)) = (lowest(&have).map(|v| v.major()), lowest(&spec).map(|v| v.major())) else {
+   126             notes.push(Note::new(
+=== [177] crates/forge-check/src/exec/keys/ops/versions.rs:163
+   159         .collect();
+   160     let Some((first, value, major)) = ranged.first() else {
+   161         return Vec::new();
+   162     };
+>  163     let name = first.keys.last().cloned().unwrap_or_default();
+   164     ranged[1..]
+   165         .iter()
+=== [178] crates/forge-check/src/exec/keys/ops/versions.rs:168
+   164     ranged[1..]
+   165         .iter()
+   166         .filter(|(_, _, y)| y != major)
+   167         .map(|(o, spec, y)| {
+>  168             let other = o.keys.last().cloned().unwrap_or_default();
+   169             let h = Hit::of(o, l)
+   170                 .var("name", name.clone())
+=== [179] crates/forge-extensions/src/terraform/tflint.rs:106
+   102             .args([".".to_owned(), config.display().to_string()])
+   103             .dir(RunDir::Unit(d.to_owned()));
+   104         for f in call.read_tool(&lint)? {
+   105             found.push(match f.file {
+>  106                 Some(file) => call.at_line(&file, f.line.unwrap_or(0), f.message),
+   107                 None => candidate(Location::Nowhere(Nowhere::Nowhere), f.message, call.severity()),
+   108             });
+=== [180] crates/forge-check/src/run/steps.rs:265
+   261     let tool_there = |tool: &forge_core::ids::ToolId| {
+   262         // what the resolution says beside the tool (06.20) changes nothing it runs
+   263         let resolved = forge_tools::ResolvedTool { notes: Vec::new(), ..exec.tools.resolve(&job.unit.dir, tool).ok()? };
+   264         let config = exec.tools.spec(tool).and_then(|s| forge_tools::config::location(s, exec.repo, &job.unit.dir));
+>  265         Some(format!("{}\0{config:?}", serde_json::to_string(&resolved).ok()?))
+   266     };
+   267     match &check.whole {
+=== [181] crates/forge-extensions/src/docker/compose/advice.rs:34
+    30     let data: Data = call.data(DATA)?;
+    31     let settings = call.req.settings::<Option<Settings>>()?.unwrap_or_default();
+    32     let mut services: Vec<ComposeService> = Vec::new();
+    33     for f in call.role(COMPOSE)? {
+>   34         for s in data.third_party_services(&call.read(f)?.unwrap_or_default(), &settings) {
+    35             if !services.iter().any(|x| x.name == s.name) {
+    36                 services.push(s);
+=== [182] crates/forge-extensions/src/docker/compose/advice.rs:87
+    83         Some(role) => call.role(role)?,
+    84         None => &[],
+    85     };
+    86     for f in tests.iter().chain(setup) {
+>   87         let text = call.read(f)?.unwrap_or_default();
+    88         let hit = if lang.by_line { text.lines().any(|l| imports.is_match(l)) } else { imports.is_match(&text) };
+    89         if hit {
+=== [183] crates/forge-extensions/src/docker/compose/setup.rs:50
+    46 
+    47 pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
+    48     let value: Value = setup.value()?;
+    49     let data: Data = setup.data(DATA)?;
+>   50     let settings = setup.req.settings::<Option<Settings>>()?.unwrap_or_default();
+    51     let lang = data.testcontainers.languages.iter().find(|l| l.language == value.language).ok_or_else(|| {
+    52         ExtError::Unusable {
+=== [184] crates/forge-ecosystems/src/docker/mod.rs:72
+    68 }
+    69 
+    70 /// The entries of `dir` whose name matches `pattern` (one `*`), by name.
+    71 fn matching(dir: &Path, pattern: &str) -> Vec<PathBuf> {
+>   72     let (pre, post) = pattern.split_once('*').unwrap_or((pattern, ""));
+    73     let mut out: Vec<PathBuf> = std::fs::read_dir(dir)
+    74         .into_iter()
+=== [185] crates/forge-ecosystems/src/docker/mod.rs:75
+    71 fn matching(dir: &Path, pattern: &str) -> Vec<PathBuf> {
+    72     let (pre, post) = pattern.split_once('*').unwrap_or((pattern, ""));
+    73     let mut out: Vec<PathBuf> = std::fs::read_dir(dir)
+    74         .into_iter()
+>   75         .flatten()
+    76         .flatten()
+    77         .filter(|e| {
+=== [186] crates/forge-ecosystems/src/docker/mod.rs:76
+    72     let (pre, post) = pattern.split_once('*').unwrap_or((pattern, ""));
+    73     let mut out: Vec<PathBuf> = std::fs::read_dir(dir)
+    74         .into_iter()
+    75         .flatten()
+>   76         .flatten()
+    77         .filter(|e| {
+    78             let n = e.file_name().to_string_lossy().into_owned();
+=== [187] crates/forge-ecosystems/src/docker/mod.rs:110
+   106         };
+   107         let full = base.join(path);
+   108         match full.file_name().map(|n| n.to_string_lossy().into_owned()) {
+   109             Some(name) if name.contains('*') => {
+>  110                 let dir = full.parent().map(Path::to_path_buf).unwrap_or_default();
+   111                 out.extend(matching(&dir, &name).into_iter().map(|p| (p, c.runtime.clone())));
+   112             }
+=== [188] crates/forge-ecosystems/src/docker/mod.rs:127
+   123         return h;
+   124     }
+   125     let present: Vec<PathBuf> =
+   126         candidates(data, ports).into_iter().map(|(p, _)| p).filter(|p| socket::is_socket(p)).collect();
+>  127     let live = present.iter().position(|p| socket::answers(p)).unwrap_or(0);
+   128     present.into_iter().nth(live)
+   129 }
+=== [189] crates/forge-extensions/src/python/env_example.rs:28
+    24 
+    25 /// The fields of each `BaseSettings` subclass (`env_prefix`, `alias`, `case_sensitive` applied); fields with
+    26 /// `AliasChoices` or `AliasPath` are left out.
+    27 fn fields(text: &str) -> Vec<Field> {
+>   28     let lines: Vec<&str> = text.lines().map(|l| l.strip_suffix('\r').unwrap_or(l)).collect();
+    29     let body = body_lines(&lines);
+    30     let mut prefix: BTreeMap<&str, String> = BTreeMap::new();
+=== [190] crates/forge-extensions/src/python/env_example.rs:70
+    66     let mut body_indent: Option<usize> = None;
+    67     for (index, line) in lines.iter().enumerate() {
+    68         if regex!(r"^class[ \t]").is_match(line) {
+    69             class = if regex!(r"\(.*BaseSettings.*\)[ \t]*:").is_match(line) {
+>   70                 regex!(r"^class[ \t]+([A-Za-z0-9_]*)").captures(line).map(|c| c[1].to_owned()).unwrap_or_default()
+    71             } else {
+    72                 String::new()
+=== [191] crates/forge-ecosystems/src/python/types.rs:99
+    95         s.server.show(&probe, &text);
+    96         let diagnostics = s.server.diagnostics(&probe, IMPORT_PROBE)?;
+    97         let unresolved = |(line, package): (u32, &String)| {
+    98             diagnostics.iter().filter(|d| d.line == line).any(|d| {
+>   99                 let said = format!("[{}] {}", d.code.as_deref().unwrap_or(""), d.message);
+   100                 pattern.captures(&said).and_then(|c| c.name("module")).is_some_and(|m| m.as_str() == package)
+   101             })
+=== [192] crates/forge-ecosystems/src/python/types.rs:189
+   185         let mut results = results;
+   186         results.extend(by_name);
+   187         if !unchecked.is_empty() {
+   188             // where binding in place is not Python (a comprehension's iterable, an annotation): a probe name
+>  189             let base = base_errors.unwrap_or_default();
+   190             for (n, locs) in probed(s, (path, &text), &ranges, &unchecked, &base)? {
+   191                 results.insert(n, locs);
+=== [193] crates/forge-ecosystems/src/python/types.rs:197
+   193             }
+   194             s.server.show(path, &text);
+   195         }
+   196         let types =
+>  197             (0..ranges.len()).map(|n| (!unchecked.contains(&n)).then(|| results.get(&n).cloned().unwrap_or_default()));
+   198         found.extend(s.types_found(wanted, &slot, types.collect())?);
+   199         Ok(found)
+=== [194] crates/forge-ecosystems/src/python/types.rs:306
+   302             let mut k = starts.partition_point(|&st| st <= a).saturating_sub(1);
+   303             while k > 0 && text[starts[k - 1] + indent(starts[k - 1])..].starts_with('@') {
+   304                 k -= 1;
+   305             }
+>  306             let at = starts.get(k).copied().unwrap_or(0);
+   307             let pad = indent(at);
+   308             (at, n, pad, format!("{}__forge_h{n} = ({})\n", &text[at..at + pad], &text[a..e]))
+=== [195] crates/forge-ecosystems/src/python/types.rs:358
+   354     let (rel, project) = match library_rel(&p) {
+   355         Some(rel) => (rel, false),
+   356         None => (project_rel(root, path)?, true),
+   357     };
+>  358     let rel = rel.strip_suffix(".pyi").or_else(|| rel.strip_suffix(".py")).unwrap_or(&rel);
+   359     let mut segs: Vec<&str> = rel.split('/').filter(|s| !s.is_empty()).collect();
+   360     if segs.last() == Some(&"__init__") {
+=== [196] crates/forge-ecosystems/src/python/types.rs:363
+   359     let mut segs: Vec<&str> = rel.split('/').filter(|s| !s.is_empty()).collect();
+   360     if segs.last() == Some(&"__init__") {
+   361         segs.pop();
+   362     }
+>  363     let top = segs.first()?.strip_suffix("-stubs").unwrap_or(segs[0]);
+   364     let module = std::iter::once(top).chain(segs[1..].iter().copied()).collect::<Vec<_>>().join(".");
+   365     Some(((!project).then(|| top.to_owned()), module))
+=== [197] crates/forge-ecosystems/src/python/types.rs:391
+   387     if let Some(s) = rest.iter().position(|s| *s == "stdlib") {
+   388         return Some(rest[s + 1..].join("/"));
+   389     }
+   390     let s = rest.iter().position(|s| *s == "stubs")?;
+>  391     Some(rest.get(s + 2..).unwrap_or_default().join("/"))
+   392 }
+   393 
+=== [198] crates/forge-ecosystems/src/python/types.rs:397
+   393 
+   394 /// A project file's path in the repository, `src/` left out.
+   395 fn project_rel(root: &Path, path: &Path) -> Option<String> {
+   396     let real = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+>  397     let r = real.strip_prefix(root).ok()?.to_string_lossy().into_owned();
+   398     Some(r.strip_prefix("src/").map(str::to_owned).unwrap_or(r))
+   399 }
+=== [199] crates/forge-ecosystems/src/python/types.rs:398
+   394 /// A project file's path in the repository, `src/` left out.
+   395 fn project_rel(root: &Path, path: &Path) -> Option<String> {
+   396     let real = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+   397     let r = real.strip_prefix(root).ok()?.to_string_lossy().into_owned();
+>  398     Some(r.strip_prefix("src/").map(str::to_owned).unwrap_or(r))
+   399 }
+   400 
+=== [200] crates/forge-ecosystems/src/python/types.rs:414
+   410         push_new(&mut out, Decl { package, module, name: read_text(&file).and_then(|t| word_at(&t, loc.pos)) });
+   411     }
+   412     let mut todo = items;
+   413     while let Some(item) = todo.pop().filter(|_| seen.len() < 64) {
+>  414         let key = (item["uri"].as_str().unwrap_or("").to_owned(), item["selectionRange"]["start"].to_string());
+   415         if !seen.insert(key) {
+   416             continue;
+=== [201] crates/forge-ecosystems/src/python/types.rs:418
+   414         let key = (item["uri"].as_str().unwrap_or("").to_owned(), item["selectionRange"]["start"].to_string());
+   415         if !seen.insert(key) {
+   416             continue;
+   417         }
+>  418         let (package, module) = declared_in(&s.root, &path_of(item["uri"].as_str().unwrap_or("")));
+   419         push_new(&mut out, Decl { package, module, name: item["name"].as_str().map(str::to_owned) });
+   420         let sup = s.server.request("typeHierarchy/supertypes", json!({"item": item})).wait()?;
+=== [202] crates/forge-ecosystems/src/python/modules.rs:25
+    21 /// Installed distributions → their top-level modules, from their metadata in the package directories.
+    22 fn installed(dirs: &[FileView], names: &NamesCode) -> InstalledModules {
+    23     let mut out = InstalledModules::new();
+    24     for site in dirs {
+>   25         for e in site.entries("").unwrap_or_default() {
+    26             let Some(stem) = e.name.strip_suffix(".dist-info").filter(|_| e.kind == EntryKind::Dir) else {
+    27                 continue;
+=== [203] crates/forge-ecosystems/src/python/modules.rs:35
+    31             if let Ok(Some(top)) = site.read_text(&format!("{}/top_level.txt", e.name)) {
+    32                 modules.extend(top.lines().map(str::trim).filter(|l| !l.is_empty()).map(str::to_owned));
+    33                 continue;
+    34             }
+>   35             let record = site.read_text(&format!("{}/RECORD", e.name)).ok().flatten().unwrap_or_default();
+    36             modules.extend(record.lines().filter_map(record_module));
+    37         }
+=== [204] crates/forge-ecosystems/src/python/modules.rs:46
+    42 /// The distributions in `dirs` and the local folders they were installed from.
+    43 fn holding(dirs: &[FileView]) -> Holding {
+    44     let mut out = Holding::default();
+    45     for site in dirs {
+>   46         for e in site.entries("").unwrap_or_default() {
+    47             let Some(stem) = e.name.strip_suffix(".dist-info").filter(|_| e.kind == EntryKind::Dir) else {
+    48                 continue;
+=== [205] crates/forge-ecosystems/src/python/modules.rs:51
+    47             let Some(stem) = e.name.strip_suffix(".dist-info").filter(|_| e.kind == EntryKind::Dir) else {
+    48                 continue;
+    49             };
+    50             out.names.push(stem.split('-').next().unwrap_or(stem).to_owned());
+>   51             let direct = site.read_text(&format!("{}/direct_url.json", e.name)).ok().flatten();
+    52             let url = direct.and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok());
+    53             let folder = url.as_ref().and_then(|u| u.get("url")?.as_str()?.strip_prefix("file://").map(unescape));
+=== [206] crates/forge-ecosystems/src/python/modules.rs:52
+    48                 continue;
+    49             };
+    50             out.names.push(stem.split('-').next().unwrap_or(stem).to_owned());
+    51             let direct = site.read_text(&format!("{}/direct_url.json", e.name)).ok().flatten();
+>   52             let url = direct.and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok());
+    53             let folder = url.as_ref().and_then(|u| u.get("url")?.as_str()?.strip_prefix("file://").map(unescape));
+    54             out.folders.extend(folder.map(std::path::PathBuf::from));
+=== [207] crates/forge-ecosystems/src/python/modules.rs:68
+    64     let mut i = 0;
+    65     while i < bytes.len() {
+    66         let hex = bytes
+    67             .get(i + 1..i + 3)
+>   68             .and_then(|h| std::str::from_utf8(h).ok())
+    69             .and_then(|h| u8::from_str_radix(h, 16).ok());
+    70         match (bytes[i], hex) {
+=== [208] crates/forge-ecosystems/src/python/modules.rs:69
+    65     while i < bytes.len() {
+    66         let hex = bytes
+    67             .get(i + 1..i + 3)
+    68             .and_then(|h| std::str::from_utf8(h).ok())
+>   69             .and_then(|h| u8::from_str_radix(h, 16).ok());
+    70         match (bytes[i], hex) {
+    71             (b'%', Some(b)) => {
+=== [209] crates/forge-ecosystems/src/python/modules.rs:86
+    82 }
+    83 
+    84 /// The top-level module a `RECORD` line's path installs, if any.
+    85 fn record_module(line: &str) -> Option<String> {
+>   86     let path = line.split(',').next().unwrap_or("");
+    87     let first = path.split('/').next().unwrap_or("");
+    88     let skipped = first.is_empty()
+=== [210] crates/forge-ecosystems/src/python/modules.rs:87
+    83 
+    84 /// The top-level module a `RECORD` line's path installs, if any.
+    85 fn record_module(line: &str) -> Option<String> {
+    86     let path = line.split(',').next().unwrap_or("");
+>   87     let first = path.split('/').next().unwrap_or("");
+    88     let skipped = first.is_empty()
+    89         || first == ".."
+=== [211] crates/forge-ecosystems/src/python/modules.rs:99
+    95         Some(first.to_owned())
+    96     } else if let Some(m) = first.strip_suffix(".py") {
+    97         Some(m.to_owned())
+    98     } else if first.ends_with(".so") || first.ends_with(".pyd") {
+>   99         Some(first.split('.').next().unwrap_or(first).to_owned())
+   100     } else {
+   101         None
+=== [212] crates/forge-extensions/src/python/pinned_requirements.rs:24
+    20             let line = line.as_str();
+    21             if !unpinned_requirement(line) {
+    22                 continue;
+    23             }
+>   24             let entry = line.split(" #").next().unwrap_or(line).trim();
+    25             let name = regex!(r"^[A-Za-z0-9][A-Za-z0-9._-]*(\[[^\]]*\])?").find(entry).map_or(entry, |m| m.as_str());
+    26             found.push(call.at_line(
+=== [213] crates/forge-ecosystems/src/typescript/types.rs:54
+    50     };
+    51     let sources: Vec<&String> = files.iter().filter(|f| is_source(f)).collect();
+    52     let mut picked: Vec<PathBuf> = Vec::new();
+    53     for t in files.iter().filter(|f| f.as_str() == "tsconfig.json" || f.ends_with("/tsconfig.json")) {
+>   54         let dir = t.strip_suffix("tsconfig.json").unwrap_or("");
+    55         if let Some(s) = sources.iter().find(|s| s.starts_with(dir)) {
+    56             let p = root.join(s.as_str());
+=== [214] crates/forge-ecosystems/src/typescript/types.rs:103
+    99                                     uri: l["uri"].as_str()?.to_owned(),
+   100                                     pos: Pos::from_json(&l["range"]["start"])?,
+   101                                 })
+   102                             });
+>  103                             (p["value"].as_str().unwrap_or("").to_owned(), loc)
+   104                         })
+   105                         .collect(),
+=== [215] crates/forge-ecosystems/src/typescript/types.rs:106
+   102                             });
+   103                             (p["value"].as_str().unwrap_or("").to_owned(), loc)
+   104                         })
+   105                         .collect(),
+>  106                     l => vec![(l.as_str().unwrap_or("").to_owned(), None)],
+   107                 };
+   108                 Some(Hint { pos, parts })
+=== [216] crates/forge-ecosystems/src/typescript/types.rs:118
+   114         let r = self.report(file).wait()?;
+   115         Ok(as_array(&r["items"])
+   116             .iter()
+   117             .filter(|d| {
+>  118                 let c = d["code"].as_i64().or_else(|| d["code"].as_str().and_then(|s| s.parse().ok()));
+   119                 c.is_some_and(|c| codes.contains(&c))
+   120             })
+=== [217] crates/forge-ecosystems/src/typescript/types.rs:132
+   128         let text = match c {
+   129             Value::String(s) => s.clone(),
+   130             Value::Array(a) => a
+   131                 .iter()
+>  132                 .map(|x| x.as_str().or_else(|| x["value"].as_str()).unwrap_or(""))
+   133                 .collect::<Vec<_>>()
+   134                 .join("\n"),
+=== [218] crates/forge-ecosystems/src/typescript/types.rs:135
+   131                 .iter()
+   132                 .map(|x| x.as_str().or_else(|| x["value"].as_str()).unwrap_or(""))
+   133                 .collect::<Vec<_>>()
+   134                 .join("\n"),
+>  135             _ => c["value"].as_str().unwrap_or("").to_owned(),
+   136         };
+   137         Ok(text.starts_with("*@deprecated*") || text.contains("\n*@deprecated*"))
+=== [219] crates/forge-ecosystems/src/typescript/types.rs:255
+   251         .map(|n| anchor(shown, n).map(|(a, _)| s.server.locations("typeDefinition", file, at(a))))
+   252         .collect();
+   253     let mut results: Vec<Vec<Loc>> = Vec::new();
+   254     for w in waits {
+>  255         results.push(w.map(|w| w()).transpose()?.unwrap_or_default().into_iter().map(|l| l.0).collect());
+   256     }
+   257     let mut unknown = Vec::new();
+=== [220] crates/forge-ecosystems/src/typescript/types.rs:294
+   290 
+   291 /// A declaration file's path without its extension.
+   292 fn without_ext(s: &str) -> String {
+   293     let exts = [".d.ts", ".d.mts", ".d.cts", ".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];
+>  294     exts.iter().find_map(|e| s.strip_suffix(e)).unwrap_or(s).to_owned()
+   295 }
+   296 
+=== [221] crates/forge-ecosystems/src/typescript/types.rs:316
+   312 fn declared_in(root: &Path, file: &Path) -> (Option<String>, Option<String>) {
+   313     let p = file.to_string_lossy().replace('\\', "/");
+   314     let Some(i) = p.rfind("/node_modules/") else {
+   315         let real = std::fs::canonicalize(file).unwrap_or_else(|_| file.to_path_buf());
+>  316         return (None, real.strip_prefix(root).ok().map(|r| without_ext(&r.to_string_lossy())));
+   317     };
+   318     let segs: Vec<&str> = p[i + "/node_modules/".len()..].split('/').collect();
+=== [222] crates/forge-ecosystems/src/typescript/mod.rs:46
+    42     input
+    43         .value
+    44         .as_object()
+    45         .into_iter()
+>   46         .flatten()
+    47         .filter_map(|(name, spec)| {
+    48             spec.as_str().map(|range| Declared {
+=== [223] crates/forge-ecosystems/src/typescript/mod.rs:51
+    47         .filter_map(|(name, spec)| {
+    48             spec.as_str().map(|range| Declared {
+    49                 name: name.clone(),
+    50                 version: DepVersion::npm_lowest(range),
+>   51                 range: VersionRange::parse(range).ok(),
+    52             })
+    53         })
+=== [224] crates/forge-ecosystems/src/typescript/mod.rs:78
+    74     let spec = match v {
+    75         Value::String(s) => s.clone(),
+    76         Value::Object(_) => {
+    77             let name = v.get("name")?.as_str()?;
+>   78             format!("{name}@{}", v.get("version").and_then(Value::as_str).unwrap_or(""))
+    79         }
+    80         _ => return None,
+=== [225] crates/forge-ecosystems/src/typescript/mod.rs:98
+    94     for (name, entry) in v.get("packages").and_then(Value::as_object).into_iter().flatten() {
+    95         if name.contains('/') && !name.starts_with('@') {
+    96             continue;
+    97         }
+>   98         let spec = entry.get(0).and_then(Value::as_str).unwrap_or("");
+    99         if let Some(at) = spec.rfind('@').filter(|&at| at > 0) {
+   100             out.push(locked(name, &spec[at + 1..]));
+=== [226] crates/forge-ecosystems/src/typescript/mod.rs:114
+   110     let mut out: Vec<Locked> = v
+   111         .get("packages")
+   112         .and_then(Value::as_object)
+   113         .into_iter()
+>  114         .flatten()
+   115         .filter_map(|(key, p)| {
+   116             let name = key.strip_prefix("node_modules/").filter(|n| !n.contains("/node_modules/"))?;
+=== [227] crates/forge-ecosystems/src/typescript/mod.rs:125
+   121         out = v
+   122             .get("dependencies")
+   123             .and_then(Value::as_object)
+   124             .into_iter()
+>  125             .flatten()
+   126             .filter_map(|(name, p)| Some(locked(name, &version(p)?)))
+   127             .collect();
+=== [228] crates/forge-ecosystems/src/typescript/mod.rs:147
+   143     }
+   144     let mut out = Vec::new();
+   145     for imp in importers {
+   146         for key in ["dependencies", "devDependencies", "optionalDependencies"] {
+>  147             for (name, d) in imp.get(key).and_then(Value::as_object).into_iter().flatten() {
+   148                 let ver = match d {
+   149                     Value::String(s) => s.as_str(),
+=== [229] crates/forge-ecosystems/src/typescript/mod.rs:150
+   146         for key in ["dependencies", "devDependencies", "optionalDependencies"] {
+   147             for (name, d) in imp.get(key).and_then(Value::as_object).into_iter().flatten() {
+   148                 let ver = match d {
+   149                     Value::String(s) => s.as_str(),
+>  150                     _ => d.get("version").and_then(Value::as_str).unwrap_or(""),
+   151                 };
+   152                 let ver = ver.split('(').next().unwrap_or("");
+=== [230] crates/forge-ecosystems/src/typescript/mod.rs:152
+   148                 let ver = match d {
+   149                     Value::String(s) => s.as_str(),
+   150                     _ => d.get("version").and_then(Value::as_str).unwrap_or(""),
+   151                 };
+>  152                 let ver = ver.split('(').next().unwrap_or("");
+   153                 if ver.starts_with(|c: char| c.is_ascii_digit()) {
+   154                     out.push(locked(name, ver));
+=== [231] crates/forge-ecosystems/src/lsp.rs:49
+    45         ask: ServedAsk,
+    46         files: &[PathBuf],
+    47         overlay: &[(PathBuf, String)],
+    48     ) -> Result<Vec<ServedFile>, ServerError> {
+>   49         let _ = (ask, files, overlay);
+    50         Err(ServerError::Failed(format!("{} answers no served operation", self.describe())))
+    51     }
+=== [232] crates/forge-ecosystems/src/lsp.rs:160
+   156                     let u = l.get("targetUri").or_else(|| l.get("uri"))?.as_str()?.to_owned();
+   157                     let rg =
+   158                         l.get("targetSelectionRange").or_else(|| l.get("targetRange")).or_else(|| l.get("range"))?;
+   159                     let pos = Pos::from_json(&rg["start"])?;
+>  160                     let whole = l.get("targetRange").or_else(|| l.get("range")).unwrap_or(&Value::Null);
+   161                     let zero = json!({"line": 0, "character": 0});
+   162                     Some((Loc { uri: u, pos }, whole["start"] == zero && whole["end"] == zero))
+=== [233] crates/forge-ecosystems/src/lsp.rs:187
+   183 
+   184     /// As LSP wrote it.
+   185     pub(crate) fn from_json(v: &Value) -> Option<Pos> {
+   186         Some(Pos {
+>  187             line: u32::try_from(v.get("line")?.as_u64()?).ok()?,
+   188             character: u32::try_from(v.get("character")?.as_u64()?).ok()?,
+   189         })
+=== [234] crates/forge-ecosystems/src/lsp.rs:188
+   184     /// As LSP wrote it.
+   185     pub(crate) fn from_json(v: &Value) -> Option<Pos> {
+   186         Some(Pos {
+   187             line: u32::try_from(v.get("line")?.as_u64()?).ok()?,
+>  188             character: u32::try_from(v.get("character")?.as_u64()?).ok()?,
+   189         })
+   190     }
+=== [235] crates/forge-ecosystems/src/lsp.rs:209
+   205     let before = &text[..index];
+   206     let line = before.bytes().filter(|&b| b == b'\n').count();
+   207     let start = before.rfind('\n').map_or(0, |i| i + 1);
+   208     let character: usize = text[start..index].chars().map(char::len_utf16).sum();
+>  209     Pos { line: u32::try_from(line).unwrap_or(u32::MAX), character: u32::try_from(character).unwrap_or(u32::MAX) }
+   210 }
+   211 
+=== [236] crates/forge-ecosystems/src/lsp.rs:255
+   251 }
+   252 
+   253 /// A file's text, lossily.
+   254 pub(crate) fn read_text(path: &Path) -> Option<String> {
+>  255     std::fs::read(path).ok().map(|b| String::from_utf8_lossy(&b).into_owned())
+   256 }
+   257 
+=== [237] crates/forge-ecosystems/src/lsp.rs:328
+   324         Some(Value::String(s)) => Some(s.clone()),
+   325         Some(Value::Number(n)) => Some(n.to_string()),
+   326         _ => None,
+   327     };
+>  328     let message = d.get("message").and_then(Value::as_str).unwrap_or("").split('\n').collect::<Vec<_>>().join(" ");
+   329     let at = |k: &str| u32::try_from(start[k].as_u64().unwrap_or(0)).unwrap_or(u32::MAX).saturating_add(1);
+   330     Diagnostic { path: path.to_owned(), line: at("line"), column: at("character"), severity, code, message }
+=== [238] crates/forge-ecosystems/src/lsp.rs:329
+   325         Some(Value::Number(n)) => Some(n.to_string()),
+   326         _ => None,
+   327     };
+   328     let message = d.get("message").and_then(Value::as_str).unwrap_or("").split('\n').collect::<Vec<_>>().join(" ");
+>  329     let at = |k: &str| u32::try_from(start[k].as_u64().unwrap_or(0)).unwrap_or(u32::MAX).saturating_add(1);
+   330     Diagnostic { path: path.to_owned(), line: at("line"), column: at("character"), severity, code, message }
+   331 }
+=== [239] crates/forge-ecosystems/src/typescript/tsscan/mod.rs:12
+     8 pub(crate) use members::{alias_members, heritage, top_level_names};
+     9 pub(crate) use names::{NameAt, in_import, key_position, name_at};
+    10 
+    11 fn at(text: &str, i: usize) -> u8 {
+>   12     text.as_bytes().get(i).copied().unwrap_or(0)
+    13 }
+    14 
+=== [240] crates/forge-extensions/src/python/pytest_settings/file.rs:119
+   115         if read.is_none() && !p.always {
+   116             return ControlFlow::Continue(());
+   117         }
+   118         let file = SettingsFile::Ini { file: p.file.clone(), section: section.clone() };
+>  119         return ControlFlow::Break(Some(settings(opts.unwrap_or(&serde_json::Map::new()), file, layout)));
+   120     }
+   121     let Some(table) = &p.table else {
+=== [241] crates/forge-extensions/src/python/pytest_settings/file.rs:270
+   266 /// The settings added in TOML: in the table itself (native: options a list, a number a string), else in its
+   267 /// `legacy` sub-table (INI-style: options one string).
+   268 fn toml_with(text: &str, table: &str, form: TomlForm, layout: &Layout, want: &Want) -> Option<String> {
+   269     use toml_edit::{DocumentMut, Item, Table, value};
+>  270     let mut doc: DocumentMut = text.parse().ok()?;
+   271     let mut t: &mut Table = forge_core::toml_doc::table_mut(doc.as_table_mut(), table.split('.'))?;
+   272     if form == TomlForm::Legacy {
+=== [242] crates/forge-extensions/src/python/pytest_settings/file.rs:289
+   285         };
+   286         t.insert(k, item);
+   287     }
+   288     let out = doc.to_string();
+>  289     forge_core::toml_doc::parse(&out).ok().map(|_| out)
+   290 }
+   291 
+=== [243] crates/forge-ecosystems/src/python/requirements.rs:22
+    18 /// A PEP 440 specifier as a range in npm's syntax (`>=5` → `>=5.0.0`, `~=1.4` → `>=1.4.0 <2.0.0`, `>=1,<2` →
+    19 /// `>=1.0.0 <2.0.0`), its markers left out and `!=` clauses dropped; `None` for an exact pin (`==`, `===`), a
+    20 /// wildcard, or what it cannot read.
+    21 pub(super) fn pep440_range(spec: &str) -> Option<VersionRange> {
+>   22     let spec = spec.split(';').next().unwrap_or_default().trim();
+    23     let mut parts = Vec::new();
+    24     for clause in spec.split(',').map(str::trim).filter(|c| !c.is_empty()) {
+=== [244] crates/forge-ecosystems/src/python/requirements.rs:50
+    46     }
+    47     if parts.is_empty() {
+    48         return None;
+    49     }
+>   50     VersionRange::parse(&parts.join(" ")).ok()
+    51 }
+    52 
+=== [245] crates/forge-ecosystems/src/python/requirements.rs:58
+    54 /// [`pep440_range`] reads them; `None` for `*`, an exact version, or what it cannot read.
+    55 pub(super) fn poetry_range(spec: &str) -> Option<VersionRange> {
+    56     let s = spec.trim();
+    57     if (s.starts_with('^') || s.starts_with('~')) && !s.starts_with("~=") {
+>   58         VersionRange::parse(s).ok()
+    59     } else if s.is_empty() || s == "*" || s.starts_with(|c: char| c.is_ascii_digit()) {
+    60         None
+=== [246] crates/forge-ecosystems/src/python/requirements.rs:111
+   107 pub(super) fn requirements_lines(text: &str) -> Vec<Requirement> {
+   108     let mut out = Vec::new();
+   109     for raw in text.lines() {
+   110         let line = raw.find(" #").map_or(raw, |i| &raw[..i]).trim();
+>  111         let line = line.split(';').next().unwrap_or("");
+   112         let line = line.split(" @ ").next().unwrap_or("").trim();
+   113         if line.is_empty() || line.starts_with('#') || line.starts_with('-') || line.contains("://") {
+=== [247] crates/forge-ecosystems/src/python/requirements.rs:112
+   108     let mut out = Vec::new();
+   109     for raw in text.lines() {
+   110         let line = raw.find(" #").map_or(raw, |i| &raw[..i]).trim();
+   111         let line = line.split(';').next().unwrap_or("");
+>  112         let line = line.split(" @ ").next().unwrap_or("").trim();
+   113         if line.is_empty() || line.starts_with('#') || line.starts_with('-') || line.contains("://") {
+   114             continue;
+=== [248] crates/forge-extensions/src/docker/nonroot.rs:81
+    77 /// The stages of a Dockerfile, in order.
+    78 fn stages(text: &str) -> Vec<Stage> {
+    79     let mut out: Vec<Stage> = Vec::new();
+    80     for rec in records(text) {
+>   81         let instr = rec.split(char::is_whitespace).next().unwrap_or("").to_uppercase();
+    82         let args = regex!(r"^\s*[A-Za-z]+\s*").replace(&rec, "");
+    83         let w: Vec<&str> = args.split_whitespace().collect();
+=== [249] crates/forge-extensions/src/docker/nonroot.rs:86
+    82         let args = regex!(r"^\s*[A-Za-z]+\s*").replace(&rec, "");
+    83         let w: Vec<&str> = args.split_whitespace().collect();
+    84         match instr.as_str() {
+    85             "FROM" => {
+>   86                 let i = w.iter().position(|x| !x.starts_with("--")).unwrap_or(w.len());
+    87                 let image = w.get(i).copied().unwrap_or("").to_owned();
+    88                 let name = match w.get(i + 1) {
+=== [250] crates/forge-extensions/src/docker/nonroot.rs:87
+    83         let w: Vec<&str> = args.split_whitespace().collect();
+    84         match instr.as_str() {
+    85             "FROM" => {
+    86                 let i = w.iter().position(|x| !x.starts_with("--")).unwrap_or(w.len());
+>   87                 let image = w.get(i).copied().unwrap_or("").to_owned();
+    88                 let name = match w.get(i + 1) {
+    89                     Some(a) if a.eq_ignore_ascii_case("as") => {
+=== [251] crates/forge-extensions/src/docker/nonroot.rs:90
+    86                 let i = w.iter().position(|x| !x.starts_with("--")).unwrap_or(w.len());
+    87                 let image = w.get(i).copied().unwrap_or("").to_owned();
+    88                 let name = match w.get(i + 1) {
+    89                     Some(a) if a.eq_ignore_ascii_case("as") => {
+>   90                         w.get(i + 2).map(|x| x.to_lowercase()).unwrap_or_default()
+    91                     }
+    92                     _ => String::new(),
+=== [252] crates/forge-extensions/src/docker/nonroot.rs:98
+    94                 out.push(Stage { image, name, user: String::new() });
+    95             }
+    96             "USER" => {
+    97                 if let Some(s) = out.last_mut() {
+>   98                     w.first().copied().unwrap_or("").clone_into(&mut s.user);
+    99                 }
+   100             }
+=== [253] crates/forge-extensions/src/docker/nonroot.rs:112
+   108 fn records(text: &str) -> Vec<String> {
+   109     let mut out = Vec::new();
+   110     let mut cur: Option<String> = None;
+   111     for raw in text.lines() {
+>  112         let line = raw.strip_suffix('\r').unwrap_or(raw);
+   113         match &cur {
+   114             None if regex!(r"^\s*(#|$)").is_match(line) => continue,
+=== [254] crates/forge-extensions/src/docker/nonroot.rs:118
+   114             None if regex!(r"^\s*(#|$)").is_match(line) => continue,
+   115             Some(_) if regex!(r"^\s*#").is_match(line) => continue,
+   116             _ => {}
+   117         }
+>  118         let mut c = cur.take().unwrap_or_default();
+   119         if let Some(m) = regex!(r"\\\s*$").find(line) {
+   120             c.push_str(&line[..m.start()]);
+=== [255] crates/forge-extensions/src/docker/compose/services.rs:75
+    71 
+    72     /// Whether the image reference `image` is this one.
+    73     fn matches(&self, image: &str) -> bool {
+    74         let repo = image_repository(image);
+>   75         let last = repo.rsplit('/').next().unwrap_or(&repo);
+    76         (self.name() == last || self.name() == repo) && self.contains().is_none_or(|c| image.contains(c))
+    77     }
+=== [256] crates/forge-extensions/src/docker/compose/services.rs:153
+   149 impl Data {
+   150     /// The third-party services of a compose file's text: `image:` and no `build:`, not one the project's settings
+   151     /// name (`not_dependencies`). A file that does not parse has none.
+   152     pub(super) fn third_party_services(&self, text: &str, settings: &Settings) -> Vec<ComposeService> {
+>  153         let Some(doc) = forge_core::yaml::parse_lenient(text).ok().and_then(|d| d.into_iter().next()) else {
+   154             return Vec::new();
+   155         };
+=== [257] crates/forge-extensions/src/docker/compose/services.rs:203
+   199 }
+   200 
+   201 /// An image's repository: no registry host, tag or digest (`ghcr.io/acme/db:1@sha256:…` → `acme/db`), lower case.
+   202 fn image_repository(image: &str) -> String {
+>  203     let no_digest = image.split('@').next().unwrap_or(image);
+   204     let mut parts: Vec<&str> = no_digest.split('/').collect();
+   205     if parts.len() > 1 && (parts[0].contains('.') || parts[0].contains(':') || parts[0] == "localhost") {
+=== [258] crates/forge-extensions/src/docker/compose/services.rs:214
+   210         && !repo[i..].contains('/')
+   211     {
+   212         repo.truncate(i);
+   213     }
+>  214     repo.strip_prefix("library/").unwrap_or(&repo).to_lowercase()
+   215 }
+   216 
+=== [259] crates/forge-extensions/src/python/alembic/mod.rs:28
+    24 /// The value of a revision file's `down_revision` as written (`""` without one).
+    25 fn down_revision_of(text: &str) -> String {
+    26     text.lines()
+    27         .find_map(|l| regex!(r"^down_revision[^=]*=[ \t]*(.*)$").captures(l).map(|c| c[1].to_owned()))
+>   28         .unwrap_or_default()
+    29 }
+    30 
+=== [260] crates/forge-extensions/src/python/public_api.rs:129
+   125         return Vec::new();
+   126     };
+   127     match f.field("attribute").map(|x| x.text().into_owned()).as_deref() {
+   128         Some("append") => string(&arg).into_iter().collect(),
+>  129         Some("extend") => strings(&arg).unwrap_or_default(),
+   130         _ => Vec::new(),
+   131     }
+=== [261] crates/forge-extensions/src/python/public_api.rs:136
+   132 }
+   133 
+   134 /// The last segment of a dotted name (`""` for anything else).
+   135 fn last_of(n: &N) -> String {
+>  136     dotted(n).map(|d| d.rsplit('.').next().unwrap_or_default().to_owned()).unwrap_or_default()
+   137 }
+   138 
+=== [262] crates/forge-extensions/src/python/public_api.rs:181
+   177     }
+   178 
+   179     fn is_deprecated_decorator(&self, node: &N) -> bool {
+   180         let target = if node.kind() == "call" { node.field("function") } else { Some(node.clone()) };
+>  181         let name = target.and_then(|t| dotted(&t)).unwrap_or_default();
+   182         matches!(
+   183             name.as_str(),
+=== [263] crates/forge-extensions/src/python/public_api.rs:185
+   181         let name = target.and_then(|t| dotted(&t)).unwrap_or_default();
+   182         matches!(
+   183             name.as_str(),
+   184             "deprecated" | "typing_extensions.deprecated" | "warnings.deprecated" | "deprecation.deprecated"
+>  185         ) || self.warners.contains(name.rsplit('.').next().unwrap_or_default())
+   186     }
+   187 
+=== [264] crates/forge-extensions/src/python/public_api.rs:192
+   188     fn warn_call(&self, node: &N, func: Option<&N>) -> bool {
+   189         let Some(f) = node.field("function").filter(|_| node.kind() == "call") else {
+   190             return false;
+   191         };
+>  192         let name = dotted(&f).unwrap_or_default();
+   193         if matches!(name.as_str(), "warnings.warn" | "warn" | "warnings.warn_explicit" | "warn_explicit") {
+   194             return self.warns_deprecation(node, func);
+=== [265] crates/forge-extensions/src/python/public_api.rs:197
+   193         if matches!(name.as_str(), "warnings.warn" | "warn" | "warnings.warn_explicit" | "warn_explicit") {
+   194             return self.warns_deprecation(node, func);
+   195         }
+   196         // deprecated("...")(target): an alias wrapped by the decorator
+>  197         self.warners.contains(name.rsplit('.').next().unwrap_or_default())
+   198             || (f.kind() == "call" && self.is_deprecated_decorator(&f))
+   199     }
+=== [266] crates/forge-extensions/src/python/condor.rs:103
+    99 
+   100 impl Hit {
+   101     /// A private name: a leading `_`, not a dunder.
+   102     fn private(&self) -> bool {
+>  103         let last = self.name.rsplit('.').next().unwrap_or(&self.name);
+   104         last.starts_with('_') && !(last.starts_with("__") && last.ends_with("__"))
+   105     }
+=== [267] crates/forge-extensions/src/python/condor.rs:162
+   158         }
+   159         _ => now,
+   160     };
+   161     for h in hits.iter_mut().filter(|h| h.kind == "class") {
+>  162         let source = call.read(&h.path)?.unwrap_or_default();
+   163         h.nesting = if in_class_body(&source, h.line) { Nesting::InClass } else { Nesting::Top };
+   164     }
+=== [268] crates/forge-extensions/src/python/condor.rs:240
+   236     Ok(call
+   237         .read_tool(&run)?
+   238         .into_iter()
+   239         .map(|f| Hit {
+>  240             path: f.file.clone().unwrap_or_default(),
+   241             line: f.line.unwrap_or(0),
+   242             kind: f.field("kind").to_owned(),
+=== [269] crates/forge-extensions/src/python/condor.rs:241
+   237         .read_tool(&run)?
+   238         .into_iter()
+   239         .map(|f| Hit {
+   240             path: f.file.clone().unwrap_or_default(),
+>  241             line: f.line.unwrap_or(0),
+   242             kind: f.field("kind").to_owned(),
+   243             name: f.field("name").to_owned(),
+=== [270] crates/forge-extensions/src/python/condor.rs:304
+   300 /// Whether the definition at `line` (1-based) of `source` is in a class's body: the first block above it with less
+   301 /// indentation is a `class` (a `def` in between: it is not).
+   302 fn in_class_body(source: &str, line: u32) -> bool {
+   303     let lines: Vec<&str> = source.lines().collect();
+>  304     let Some(at) = usize::try_from(line).ok().and_then(|l| l.checked_sub(1)) else {
+   305         return false;
+   306     };
+=== [271] crates/forge-extensions/src/python/condor.rs:335
+   331 
+   332 /// Whether the unit publishes a Python library: its `pyproject.toml` names a project with a build backend, no
+   333 /// scripts, classifiers, none `Private ::`, and the unit has no `manage.py` at its top.
+   334 fn library(unit: &FileView) -> Result<Use, ExtError> {
+>  335     let doc = unit.read_text("pyproject.toml")?.and_then(|t| forge_core::toml_doc::parse(&t).ok());
+   336     let published = doc.as_ref().is_some_and(publishes) && !unit.is_file("manage.py");
+   337     Ok(if published { Use::Library } else { Use::Application })
+=== [272] crates/forge-extensions/src/python/condor.rs:347
+   343     let classifiers: Vec<&str> = project
+   344         .get("classifiers")
+   345         .and_then(Value::as_array)
+   346         .map(|a| a.iter().filter_map(Value::as_str).collect())
+>  347         .unwrap_or_default();
+   348     let built = project.get("name").is_some_and(Value::is_string) && doc.get("build-system").is_some();
+   349     let scripts = project.get("scripts").is_some() || project.get("gui-scripts").is_some();
+=== [273] crates/forge-extensions/src/python/pytest_settings/mod.rs:212
+   208         want.options.extend(st.option.iter().cloned());
+   209         want.keys.extend(st.key.iter().map(|k| (k.clone(), Setting::Bool(true))));
+   210     }
+   211     let file = cfg.file.path().to_owned();
+>  212     let before = setup.read(&file)?.unwrap_or_default();
+   213     let after = if want.is_empty() { None } else { with_settings(&before, &cfg, layout, &want) };
+   214     if after.is_none() {
+=== [274] crates/forge-extensions/src/python/pytest_settings/mod.rs:231
+   227     if packages.is_empty() && edit.is_none() {
+   228         return SetupResponse::NothingToDo;
+   229     }
+   230     let (set, edit) = edit.unzip();
+>  231     SetupResponse::Proposed { what: set.unwrap_or_default(), edits: edit.into_iter().collect(), packages }
+   232 }
+   233 
+=== [275] crates/forge-extensions/src/python/drf_permissions.rs:123
+   119     };
+   120     let root = dir_of(path);
+   121     let root_src = if root.is_empty() { "src".to_owned() } else { format!("{root}/src") };
+   122     let bases = [root, "", "src", &root_src];
+>  123     walk(&tree).iter().filter_map(settings_module).flat_map(|m| bases.map(|b| module_files(b, &m))).flatten().collect()
+   124 }
+   125 
+=== [276] crates/forge-extensions/src/python/drf_permissions.rs:166
+   162         .children()
+   163         .find(|c| c.kind() == "import_prefix")
+   164         .map_or(0, |p| p.text().chars().filter(|c| *c == '.').count());
+   165     let module =
+>  166         m.children().find(|c| c.kind() == "dotted_name").map(|d| d.text().replace('.', "/")).unwrap_or_default();
+   167     let base = (1..dots).fold(pkg, |b, _| dir_of(b));
+   168     module_files(base, &module).into()
+=== [277] crates/forge-extensions/src/python/drf_permissions.rs:275
+   271         let names: Vec<String> = bases(cls).iter().map(last_name).collect();
+   272         let parents: Vec<Resolved> = names
+   273             .iter()
+   274             .filter(|n| !drf_base.is_match(n))
+>  275             .flat_map(|n| self.by_name.get(n).into_iter().flatten())
+   276             .map(|p| self.resolve(p, seen))
+   277             .collect();
+=== [278] crates/forge-extensions/src/typescript/public_api.rs:31
+    27     let Some(pkg) = call.read("package.json")?.and_then(|t| serde_json::from_str::<Value>(&t).ok()) else {
+    28         return Ok(ActionResponse::ran(found, Attribution::SelfAttributed));
+    29     };
+    30     let base_pkg =
+>   31         js.read("package.json", When::Base)?.and_then(|t| serde_json::from_str::<Value>(&t).ok()).unwrap_or(pkg);
+    32     for entry in js.entries(&base_pkg) {
+    33         let was = js.exports_of(&entry, When::Base, &mut HashSet::new())?;
+=== [279] crates/forge-extensions/src/typescript/public_api.rs:161
+   157         };
+   158         let module = Module { file, text: strip_comments(&raw) };
+   159         let mut out: Vec<(String, Export)> = Vec::new();
+   160         let own = [module.declared(), module.defaults(), module.listed(), module.namespaces()];
+>  161         for (name, e) in own.into_iter().flatten() {
+   162             add(&mut out, name, e);
+   163         }
+=== [280] crates/forge-extensions/src/typescript/public_api.rs:177
+   173     }
+   174 
+   175     /// Whether a JSDoc block right before its declaration or its specifier (now) has `@deprecated`.
+   176     fn documented(&self, e: &Export) -> Result<bool, ExtError> {
+>  177         for at in [e.at, e.spec].into_iter().flatten() {
+   178             if self.deprecated_doc(&e.file, at)? {
+   179                 return Ok(true);
+=== [281] crates/forge-extensions/src/typescript/public_api.rs:187
+   183     }
+   184 
+   185     /// Whether a JSDoc block right before offset `at` of `file` (now) has `@deprecated`.
+   186     fn deprecated_doc(&self, file: &str, at: usize) -> Result<bool, ExtError> {
+>  187         let raw = self.call.read(file)?.unwrap_or_default();
+   188         let mut at = at.min(raw.len());
+   189         while at > 0 && !raw.is_char_boundary(at) {
+=== [282] crates/forge-extensions/src/typescript/public_api.rs:238
+   234         );
+   235         decl.captures_iter(&self.text)
+   236             .filter_map(|m| {
+   237                 let (whole, name) = (m.get(0)?, m.get(1)?);
+>  238                 let rest = self.text[whole.end()..].split('\n').next().unwrap_or("");
+   239                 let of = regex!(r"\b(const|let|var)\s+[\w$]+$")
+   240                     .is_match(whole.as_str())
+=== [283] crates/forge-extensions/src/typescript/public_api.rs:242
+   238                 let rest = self.text[whole.end()..].split('\n').next().unwrap_or("");
+   239                 let of = regex!(r"\b(const|let|var)\s+[\w$]+$")
+   240                     .is_match(whole.as_str())
+   241                     .then(|| regex!(r"^\s*(?::[^=]+)?=\s*([A-Za-z_$][\w$]*)\s*;?\s*$").captures(rest))
+>  242                     .flatten()
+   243                     .map(|c| c[1].to_owned());
+   244                 Some((name.as_str().to_owned(), self.export(whole.start(), Some(whole.start()), None, of)))
+=== [284] crates/forge-extensions/src/typescript/public_api.rs:273
+   269                 if p.is_empty() {
+   270                     continue;
+   271                 }
+   272                 let mut it = regex!(r"\s+as\s+").splitn(&p, 2);
+>  273                 let local = it.next().unwrap_or("").trim().to_owned();
+   274                 let name = it.next().map_or_else(|| local.clone(), |x| x.trim().to_owned());
+   275                 let of = (local != name && name != "default").then_some(local);
+=== [285] crates/forge-extensions/src/python/import_linter.rs:33
+    29 /// The contracts in `text`, a file of one of lint-imports' config places, as they compare between two versions:
+    30 /// an INI section with its `section:…` subsections (forge-core's INI reader), a table, or the whole file.
+    31 fn contracts(place: &ConfigPlace, text: &str) -> String {
+    32     let Some(section) = &place.section else {
+>   33         return place.read(text).map(|v| v.to_string()).unwrap_or_default();
+    34     };
+    35     let Ok(ini) = forge_core::ini::Ini::parse(text) else {

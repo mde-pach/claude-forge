@@ -1,0 +1,847 @@
+{
+ "modality": "names and bodies: same or near-identical names across crates/modules, near-identical bodies (shingle Jaccard>=0.35 over 4-token shingles of every product fn, 157 pairs; 168 free fn names and 221 type names defined in 2+ files)",
+ "findings": [
+  {
+   "code": "DUP",
+   "family": "project-facts",
+   "concept": "dependency version (known or unreadable)",
+   "at": "crates/forge-model/src/deps.rs:21",
+   "others": [
+    "crates/forge-sdk/src/version.rs:12"
+   ],
+   "what": "Two DepVersion enums answer the same question with identical satisfies(); the model's names its second variant Unreadable, the SDK's Unknown, and their Display texts differ.",
+   "evidence": "model: DepVersion::Unreadable => f.write_str(\"an unreadable version\") / sdk: DepVersion::Unknown => f.write_str(\"unknown\")",
+   "severity": "drift",
+   "input": "an unreadable version is shown as 'an unreadable version' in a reason, as 'unknown' through the SDK type",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "project-facts",
+   "concept": "dependency a form reads (port types)",
+   "at": "crates/forge-model/src/ports.rs:184",
+   "others": [
+    "crates/forge-sdk/src/ecosystem.rs:18",
+    "crates/forge-sdk/src/ecosystem.rs:26",
+    "crates/forge-sdk/src/ecosystem.rs:41",
+    "crates/forge-model/src/ports.rs:214",
+    "crates/forge-model/src/ports.rs:225"
+   ],
+   "what": "The form/lock-reader result is typed twice: forge-model ports (FormInput Value|Text, Declared Range|Exact|Unreadable, FormEntry, Locked{version: String}) and forge-sdk ecosystem (FormInput{value}, Declared{version: DepVersion}, Locked{version: DepVersion}); forge-sdk/src/ecosystem.rs:208-260 converts one into the other, re-wrapping Text as Value::String and turning a known version back into a string.",
+   "evidence": "Locked { name: l.name, version: v.to_string() }  ...  DepVersion::Unknown => None",
+   "severity": "drift",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DEAD",
+   "family": "project-facts",
+   "concept": "declared range of a dependency",
+   "at": "crates/forge-model/src/ports.rs:195",
+   "others": [
+    "crates/forge-model/src/deps.rs:342",
+    "crates/forge-model/src/ports.rs:205",
+    "crates/forge-sdk/src/ecosystem.rs:210"
+   ],
+   "what": "Declared::Range is never constructed: the only producer, forge-sdk's declared(), maps Known\u2192Exact and Unknown\u2192Unreadable, so the Range arms of lowest() and Display are dead; the range travels in FormEntry.range instead.",
+   "evidence": "fn declared(v: &DepVersion) -> forge_model::ports::Declared { match v { DepVersion::Known(v) => ...Declared::Exact(v.clone()), DepVersion::Unknown => ...Declared::Unreadable } }",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "project-facts",
+   "concept": "version a lock resolves",
+   "at": "crates/forge-model/src/deps.rs:251",
+   "others": [
+    "crates/forge-sdk/src/ecosystem.rs:251",
+    "crates/forge-core/src/version.rs:33"
+   ],
+   "what": "A locked version crosses the port as text and is re-read with Version::coerce, which keeps only the numeric parts: a locked pre-release loses its pre-release tag.",
+   "evidence": "DepVersion::Known(v) => Some(Locked { name: l.name, version: v.to_string() }) ... dep.version = Version::coerce(version).map_or(DepVersion::Unreadable, DepVersion::Known);",
+   "severity": "defect",
+   "input": "a lock resolving pkg 1.0.0-rc.1: the lock-reader gives Known(1.0.0-rc.1); the project facts hold 1.0.0, so a condition 'pkg >=1.0.0' holds although the installed version is below it",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "tool-resolution-provision",
+   "concept": "tool configured for a unit",
+   "at": "crates/forge-app/src/wiring.rs:364",
+   "others": [
+    "crates/forge-app/src/hook/runtime/planning.rs:244",
+    "crates/forge-check/src/tools.rs:104"
+   ],
+   "what": "Two structs named ToolsConfigured in forge-app implement forge_model::ToolConfigs with the same body (planning's also records answers); forge-check's ToolBench::configured answers the same question with is_some_and instead of is_none_or.",
+   "evidence": "wiring/planning: self.specs.get(tool).is_none_or(|s| forge_tools::config::configured(s, self.root, unit_dir)) / check: self.spec(tool).is_some_and(|s| forge_tools::config::configured(s, self.root, unit))",
+   "severity": "drift",
+   "input": "a tool id with no spec in the table: the plan counts it configured (true), the run's ToolBench says not configured (false)",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "tool-run",
+   "concept": "running a tool operation through its reader",
+   "at": "crates/forge-tools/src/sdk.rs:73",
+   "others": [
+    "crates/forge-check/src/exec/action/tool.rs:21",
+    "crates/forge-tools/src/sdk.rs:169",
+    "crates/forge-check/src/exec/action/tool.rs:223",
+    "crates/forge-tools/src/sdk.rs:199",
+    "crates/forge-check/src/exec/action.rs:204",
+    "crates/forge-tools/src/sdk.rs:206",
+    "crates/forge-check/src/exec/action/once.rs:121"
+   ],
+   "what": "The reader-driven run of an operation (work dir, placeholders, writes, report file, copies, read, keep codes) is implemented twice: forge-check tool_op/One and forge-tools PackTools::run for pack code; write_files and data_entry are line-for-line copies. They differ: the SDK path refuses WrittenFrom::Blocks, never sets the {dir}, {state_dir} or default {report} placeholders, ignores the reader's `each` grouping and drops no unresolved-import findings.",
+   "evidence": "check: (\"report\".to_owned(), report...) always inserted; sdk: match &r.report { ReportFile::Output => {} ... } / sdk: WrittenFrom::Blocks { .. } => return Ok(Some(\"...which pack code cannot\"))",
+   "severity": "drift",
+   "input": "a reader with writes: {from: blocks} or `each: dir`, called from pack code through the SDK: skipped with a note, or run once over all files; the same op run by a rule writes the blocks and runs per directory",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "tool-run",
+   "concept": "which finding codes a reader keeps",
+   "at": "crates/forge-tools/src/ops.rs:230",
+   "others": [
+    "crates/forge-check/src/exec/mod.rs:301",
+    "crates/forge-check/src/exec/action/once.rs:165"
+   ],
+   "what": "Two enums named Codes {Every, Only} with the same keeps() body, one over Vec, one over BTreeSet; once.rs applies both in sequence.",
+   "evidence": "Codes::Only(codes) => code.is_some_and(|c| codes.iter().any(|k| k == c)) / Codes::Only(codes) => code.is_some_and(|c| codes.contains(c))",
+   "severity": "drift",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "paths-files",
+   "concept": "directory of a repository path",
+   "at": "crates/forge-core/src/relpath.rs:69",
+   "others": [
+    "crates/forge-check/src/catalogue.rs:67",
+    "crates/forge-model/src/files.rs:231",
+    "crates/forge-tools/src/config/mod.rs:45",
+    "crates/forge-apply/src/desired/tools.rs:109",
+    "crates/forge-apply/src/setup/propose.rs:117",
+    "crates/forge-check/src/exec/action/tool.rs:111",
+    "crates/forge-check/src/exec/keys/tree.rs:152"
+   ],
+   "what": "dir_of is written 4 times as functions (core, check catalogue (pub, used by forge-app), model dirname, tools parent) and 4 times inline; core trims a trailing '/', the others do not.",
+   "evidence": "core: path.trim_end_matches('/').rsplit_once('/') / check catalogue: path.rsplit_once('/').map_or(\"\", |(d, _)| d)",
+   "severity": "drift",
+   "input": "path \"a/b/\": core dir_of \u2192 \"a\", catalogue dir_of and model dirname \u2192 \"a/b\"",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "paths-files",
+   "concept": "directories at and above a path",
+   "at": "crates/forge-core/src/relpath.rs:74",
+   "others": [
+    "crates/forge-model/src/units.rs:242",
+    "crates/forge-check/src/exec/files/forbidden.rs:161",
+    "crates/forge-app/src/servers.rs:335",
+    "crates/forge-check/src/exec/files/pair.rs:112",
+    "crates/forge-check/src/exec/files/related.rs:19",
+    "crates/forge-check/src/exec/keys/tree.rs:144"
+   ],
+   "what": "Walking up from a directory is written 7 times: core ancestors (self then parents then \"\"), model ancestors (parents then \"\", not self), forbidden ancestors (top-down, no self, no \"\"), app servers up (= core), and three hand loops in forge-check.",
+   "evidence": "model: dir.match_indices('/').map(|(i, _)| &dir[..i]).rev().chain(std::iter::once(\"\")) / forbidden: (1..parts.len()).map(|n| parts[..n].join(\"/\"))",
+   "severity": "drift",
+   "input": "dir \"a/b\": core \u2192 a/b, a, \"\"; model \u2192 a, \"\"; forbidden(\"a/b\") \u2192 a",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "paths-files",
+   "concept": "repository path join",
+   "at": "crates/forge-core/src/relpath.rs:84",
+   "others": [
+    "crates/forge-model/src/files.rs:220",
+    "crates/forge-tools/src/config/mod.rs:37",
+    "crates/forge-apply/src/setup/mod.rs:103"
+   ],
+   "what": "Joining a directory and a relative path is written 4 times; core drops empty and '.' segments, the copies concatenate.",
+   "evidence": "core: .filter(|s| !s.is_empty() && *s != \".\") / apply: if dir.is_empty() { rel.to_owned() } else { format!(\"{dir}/{rel}\") }",
+   "severity": "drift",
+   "input": "join(\"a\", \"\"): core \u2192 \"a\", apply setup \u2192 \"a/\"; join(\".\", \"x\"): core \u2192 \"x\", model/tools/apply \u2192 \"./x\"",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "paths-files",
+   "concept": "repository path relative to a unit",
+   "at": "crates/forge-check/src/exec/mod.rs:180",
+   "others": [
+    "crates/forge-check/src/exec/files.rs:52",
+    "crates/forge-check/src/exec/action/once.rs:39",
+    "crates/forge-check/src/run/jobs.rs:275",
+    "crates/forge-sdk/src/action.rs:171",
+    "crates/forge-model/src/units.rs:190"
+   ],
+   "what": "Stripping a unit directory from a repository path is written 6 times; rel_of answers None outside the unit, the others return the path unchanged, which then reads as a path inside the unit.",
+   "evidence": "rel_of: path.strip_prefix(&format!(\"{dir}/\")).map(str::to_owned) / jobs: path.strip_prefix(&format!(\"{unit_dir}/\")).unwrap_or(path)",
+   "severity": "drift",
+   "input": "unit \"pkg\", path \"src/a.py\" (outside it): rel_of \u2192 None; relative/in_unit/matches_patterns \u2192 \"src/a.py\", matched against the unit's patterns as if it were pkg/src/a.py",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "paths-files",
+   "concept": "absolute path a command names",
+   "at": "crates/forge-app/src/hook/decide/pre.rs:41",
+   "others": [
+    "crates/forge-guard/src/context.rs:74",
+    "crates/forge-app/src/hook/decide/events.rs:169"
+   ],
+   "what": "pre.rs absolute() and guard Context::absolute() are the same composition (relpath::resolve, else normalize_lexically(cwd.join)).",
+   "evidence": "forge_core::relpath::resolve(written, Some(&ctx.scope.cwd), home).unwrap_or_else(|| super::events::absolute_path(ctx, written))",
+   "severity": "drift",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "guard-commands",
+   "concept": "shell quoting of a word",
+   "at": "crates/forge-core/src/shell.rs:4",
+   "others": [
+    "crates/forge-app/src/servers.rs:441",
+    "crates/forge-app/src/exec.rs:93",
+    "crates/forge-app/src/activate.rs:171"
+   ],
+   "what": "POSIX quoting is written 4 times; servers' shell_word has a smaller safe set than core::shell::quote, exec.rs and activate.rs always quote.",
+   "evidence": "core safe: \"@%+=:,./_-\" / servers: matches!(c, '-' | '_' | '.' | '/' | '=' | ':' | ',' | '+' | '@')",
+   "severity": "drift",
+   "input": "word \"50%\": core \u2192 50%, servers shell_word \u2192 '50%'",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "notes-text-output",
+   "concept": "whole-word occurrence of an identifier",
+   "at": "crates/forge-extensions/src/support/text.rs:11",
+   "others": [
+    "crates/forge-check/src/exec/files/related.rs:44",
+    "crates/forge-ecosystems/src/lsp.rs:264"
+   ],
+   "what": "Whole-word search is written in forge-check and forge-extensions (and a word-byte test in forge-ecosystems); extensions counts '$' as a word character, check does not.",
+   "evidence": "check: let word = |c: char| c.is_ascii_alphanumeric() || c == '_'; / extensions: c.is_ascii_alphanumeric() || c == '_' || c == '$'",
+   "severity": "drift",
+   "input": "text \"$foo\", name \"foo\": check has_word \u2192 true, extensions has_word \u2192 false",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "paths-files",
+   "concept": "read a file that may be absent",
+   "at": "crates/forge-app/src/project.rs:252",
+   "others": [
+    "crates/forge-capabilities/src/store.rs:128",
+    "crates/forge-sdk/src/files.rs:55",
+    "crates/forge-apply/src/write.rs:71",
+    "crates/forge-apply/src/actual.rs:49",
+    "crates/forge-apply/src/record.rs:373",
+    "crates/forge-app/src/hook/store.rs:150",
+    "crates/forge-capabilities/src/log.rs:100",
+    "crates/forge-ecosystems/src/lsp.rs:254"
+   ],
+   "what": "Absent-file-as-None reads are written 9 times with different treatment of directories and non-UTF-8; inside forge-apply, write.rs reads lossily while actual.rs errors.",
+   "evidence": "write.rs: Ok(Some(String::from_utf8_lossy(&b).into_owned())), NotFound | IsADirectory => Ok(None) / actual.rs: String::from_utf8(bytes).map_err(...)? / project.rs: only NotFound => Ok(None)",
+   "severity": "drift",
+   "input": "a non-UTF-8 file: apply write::current \u2192 lossy text, apply Actual \u2192 ReadError; a directory at the path: write::current \u2192 None, project::read_optional \u2192 Err",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "packs-loading-model",
+   "concept": "template placeholders",
+   "at": "crates/forge-core/src/template.rs:45",
+   "others": [
+    "crates/forge-packs/src/model/values.rs:240"
+   ],
+   "what": "forge-packs re-implements the {name} scanner instead of forge_core::template::placeholders; the copy does not treat {{\u2026}} as literal, which core documents as the one reading of every template.",
+   "evidence": "packs: while let Some(start) = rest.find('{') { ... _ => rest = after } (no {{ case) / core: if template[s..].starts_with(\"{{\") { ... continue; }",
+   "severity": "drift",
+   "input": "text \"echo {{files}}\": packs placeholders \u2192 [\"files\"] (load treats the shell as receiving files), core placeholders/render \u2192 none (the run leaves it literal)",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "paths-files",
+   "concept": "whether a path text is a glob",
+   "at": "crates/forge-core/src/glob.rs:168",
+   "others": [
+    "crates/forge-packs/src/model/environment.rs:77"
+   ],
+   "what": "has_wildcard and is_pattern answer the same question with different character sets.",
+   "evidence": "core: pattern.contains(['*', '?', '[', '{']) / packs: path.contains(['*', '?', '['])",
+   "severity": "drift",
+   "input": "\"lib/{a,b}\": core \u2192 glob; packs is_pattern \u2192 literal directory",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "tool-run",
+   "concept": "location line in tool output",
+   "at": "crates/forge-tools/src/read/diagnostics.rs:13",
+   "others": [
+    "crates/forge-check/src/exec/shell.rs:107"
+   ],
+   "what": "Two engine regexes parse 'path:line[:col]: message'; tools requires a dotted path without spaces, check does not. Text parsing of third-party output belongs in tool data (DR8).",
+   "evidence": "tools: ^(?P<path>[^\\s:]+\\.[^\\s:]+):(?P<line>[0-9]+) / check: ^(?P<path>[^:\\s][^:]*?):(?P<line>[0-9]+)",
+   "severity": "drift",
+   "input": "\"Makefile:3: missing separator\": check \u2192 finding at Makefile:3; tools location_form \u2192 no location",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "packs-loading-model",
+   "concept": "pack regular expression compiled at load",
+   "at": "crates/forge-packs/src/model/values.rs:18",
+   "others": [
+    "crates/forge-packs/src/model/command.rs:46",
+    "crates/forge-packs/src/model/guard.rs:49"
+   ],
+   "what": "Pack regexes compile through Pattern (fancy_regex) except command.rs spec and guard.rs, which use the regex crate: the accepted syntax differs by field.",
+   "evidence": "values: fancy_regex::Regex::new(source) / command.rs: Regex::new(&s) (use regex::Regex)",
+   "severity": "drift",
+   "input": "a requirement `spec` pattern with a look-ahead \"==(?=\\d)\": refused at load; the same text in a grep pattern loads",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "packs-loading-model",
+   "concept": "one value or a list",
+   "at": "crates/forge-packs/src/wire/mod.rs:38",
+   "others": [
+    "crates/forge-packs/src/wire/mod.rs:54",
+    "crates/forge-packs/src/model/role_config.rs:187",
+    "crates/forge-packs/src/model/data.rs:154",
+    "crates/forge-sdk/src/types.rs:20"
+   ],
+   "what": "OneOrMany is defined in forge-packs wire and in forge-sdk types; the deserialize helper one_or_many is written three times in forge-packs (model files deserialize directly).",
+   "evidence": "role_config.rs/data.rs: fn one_or_many<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> { OneOrMany::deserialize(d)... }",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "packs-loading-model",
+   "concept": "glob list compiled at load",
+   "at": "crates/forge-packs/src/model/files.rs:98",
+   "others": [
+    "crates/forge-packs/src/model/data.rs:53"
+   ],
+   "what": "Matching::deserialize and data.rs globs() compile a glob list with the same body.",
+   "evidence": "Vec::<String>::deserialize(d)?.iter().map(|g| Glob::new(g, Dialect::FILES).map_err(serde::de::Error::custom))",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DR1",
+   "family": "conditions-plan",
+   "concept": "file pattern list (glob, @role, !, /anchor)",
+   "at": "crates/forge-check/src/exec/files/sets.rs:39",
+   "others": [
+    "crates/forge-packs/src/model/values.rs:98",
+    "crates/forge-check/src/exec/action/tool.rs:190"
+   ],
+   "what": "The pattern-list grammar packs parse at load into FilePattern is parsed again at run by forge-check's Globs::new from pack strings (pairs, forbidden, related lists); tool.rs compiles core Globs at run and drops a bad list silently.",
+   "evidence": "let entry = if let Some(role) = p.strip_prefix('@') { Entry::Role(...) } else if let Some(anchored) = p.strip_prefix('/') { ... } / Globs::new(pats, Dialect::FILES).unwrap_or_default()",
+   "severity": "drift",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G13"
+  },
+  {
+   "code": "DR1",
+   "family": "state-cache",
+   "concept": "key path of pack text",
+   "at": "crates/forge-packs/src/model/values.rs:259",
+   "others": [
+    "crates/forge-check/src/exec/keys.rs:64",
+    "crates/forge-check/src/exec/files/sets.rs:260",
+    "crates/forge-check/src/exec/keys/ops.rs:98",
+    "crates/forge-check/src/exec/keys/ops.rs:133",
+    "crates/forge-check/src/exec/keys/ops.rs:159",
+    "crates/forge-model/src/deps.rs:332",
+    "crates/forge-model/src/doc.rs:11",
+    "crates/forge-tools/src/read/json.rs:22"
+   ],
+   "what": "forge-packs' KeyPath is the text as written; each consumer parses it with forge_core::keypath::KeyPath::parse at use, most dropping a parse error (.ok()); sets.rs:260 and doc.rs:11 are the same body.",
+   "evidence": "pub struct KeyPath(String); ... KeyPath::parse(key).ok()?.value(doc)",
+   "severity": "drift",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G13"
+  },
+  {
+   "code": "DUP",
+   "family": "servers",
+   "concept": "LSP position to byte offset",
+   "at": "crates/forge-ecosystems/src/lsp.rs:213",
+   "others": [
+    "crates/forge-sdk/src/lsp.rs:254",
+    "crates/forge-services/src/types/service/docs.rs:83"
+   ],
+   "what": "The UTF-16 line/character to byte offset conversion is written three times (and LSP edits applied twice: sdk edited(), services Docs::apply).",
+   "evidence": "ecosystems: col += c.len_utf16() / sdk: units = units.saturating_sub(c.len_utf16()) / services: units += ch.len_utf16()",
+   "severity": "drift",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "servers",
+   "concept": "JSON value as a list",
+   "at": "crates/forge-sdk/src/lsp.rs:356",
+   "others": [
+    "crates/forge-ecosystems/src/lsp.rs:307"
+   ],
+   "what": "ecosystems as_array is a copy of the public forge_sdk::lsp::list it already depends on.",
+   "evidence": "match v { Value::Array(a) => a.clone(), Value::Null => Vec::new(), other => vec![other.clone()] }",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "sdk",
+   "concept": "change a run judges",
+   "at": "crates/forge-sdk/src/action.rs:210",
+   "others": [
+    "crates/forge-check/src/functions/mod.rs:86",
+    "crates/forge-extensions/src/support/mod.rs:130"
+   ],
+   "what": "Coverage \u2192 Option<Change> is a From impl in the SDK and is re-written as a borrowing accessor in forge-check and forge-extensions.",
+   "evidence": "match &self.request.change { Coverage::Whole => None, Coverage::Change(c) => Some(c) }",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "sdk",
+   "concept": "core severity as the SDK's",
+   "at": "crates/forge-check/src/exec/action/code.rs:170",
+   "others": [
+    "crates/forge-tools/src/sdk.rs:156",
+    "crates/forge-tools/src/sdk.rs:219",
+    "crates/forge-sdk/src/action.rs:35",
+    "crates/forge-sdk/src/action.rs:503"
+   ],
+   "what": "SDK \u2192 core conversions are From impls in forge-sdk; core \u2192 SDK (Severity, NoteKind) are inline matches in forge-check and forge-tools.",
+   "evidence": "Severity::Error => forge_sdk::action::Severity::Error, Severity::Advice => forge_sdk::action::Severity::Advice",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "packs-loading-model",
+   "concept": "id segment syntax",
+   "at": "crates/forge-core/src/ids.rs:93",
+   "others": [
+    "crates/forge-packs/src/ids.rs:55"
+   ],
+   "what": "is_segment is copied byte for byte from forge-core into forge-packs.",
+   "evidence": "!b.is_empty() && b[0].is_ascii_lowercase() && b.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'-')",
+   "severity": "drift",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "paths-files",
+   "concept": "executable file test",
+   "at": "crates/forge-core/src/fs.rs:58",
+   "others": [
+    "crates/forge-app/src/exec.rs:123",
+    "crates/forge-guard/src/context.rs:30"
+   ],
+   "what": "is_executable exists in forge-core and is copied in forge-app and forge-guard.",
+   "evidence": "std::fs::metadata(p).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "tool-resolution-provision",
+   "concept": "first version in a text",
+   "at": "crates/forge-tools/src/versions.rs:150",
+   "others": [
+    "crates/forge-core/src/version.rs:33"
+   ],
+   "what": "version_in (regex x.y[.z]) and Version::coerce (first N[.N[.N]]) both read a version out of loose text; they disagree on a lone number.",
+   "evidence": "tools: regex::Regex::new(r\"(\\d+)\\.(\\d+)(?:\\.(\\d+))?\") / core: parts.resize(3, 0)",
+   "severity": "drift",
+   "input": "\"node 22\": Version::coerce \u2192 22.0.0, version_in \u2192 None",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "state-cache",
+   "concept": "exclusive lock file",
+   "at": "crates/forge-core/src/release.rs:41",
+   "others": [
+    "crates/forge-app/src/hook/store.rs:182"
+   ],
+   "what": "The session store opens its lock file with the same OpenOptions sequence as core release::lock_file.",
+   "evidence": "OpenOptions::new().create(true).truncate(false).write(true).open(&path)",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "servers",
+   "concept": "short digest of a path",
+   "at": "crates/forge-core/src/world/home.rs:33",
+   "others": [
+    "crates/forge-services/src/socket.rs:22"
+   ],
+   "what": "RepoId::of_physical_path and the socket address both take sha256 of the path bytes and print its first 8 bytes in hex.",
+   "evidence": "let digest = Sha256::digest(path.as_os_str().as_encoded_bytes()); hex(&digest[..8])",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "packs-loading-model",
+   "concept": "pack and its enclosing packs",
+   "at": "crates/forge-core/src/ids.rs:248",
+   "others": [
+    "crates/forge-app/src/apply/tour.rs:40"
+   ],
+   "what": "tour.rs with_parents re-derives PackId::ancestors on strings.",
+   "evidence": "while let Some((parent, _)) = at.rsplit_once('/') { out.push(parent.to_owned()); at = parent; }",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "packs-loading-model",
+   "concept": "owning pack of an item",
+   "at": "crates/forge-packs/src/model/mod.rs:47",
+   "others": [
+    "crates/forge-check/src/run/unit_data.rs:122"
+   ],
+   "what": "unit_data pack_of re-writes Owner::pack.",
+   "evidence": "match &rule.provenance.owner { Owner::Pack(p) => Some(p), Owner::Project => None }",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "hooks-session",
+   "concept": "deny decision",
+   "at": "crates/forge-app/src/hook/decide/pre.rs:27",
+   "others": [
+    "crates/forge-app/src/hook/decide/agents.rs:11"
+   ],
+   "what": "Two deny() helpers in sibling decide modules build the same Decision.",
+   "evidence": "Decision::of(Response::Pre(Pre::Deny(reason.into())))",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "DUP",
+   "family": "notes-text-output",
+   "concept": "JSON string quoting",
+   "at": "crates/forge-app/src/check.rs:427",
+   "others": [
+    "crates/forge-extensions/src/typescript/test_runners/edit.rs:220"
+   ],
+   "what": "quoted() is the same one-liner in forge-app and forge-extensions, with the serialisation error turned into an empty string.",
+   "evidence": "serde_json::to_string(s).unwrap_or_default()",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G14"
+  },
+  {
+   "code": "ERR",
+   "family": "state-cache",
+   "concept": "poisoned lock policy",
+   "at": "crates/forge-core/src/glob.rs:80",
+   "others": [
+    "crates/forge-services/src/rpc.rs:127",
+    "crates/forge-tools/src/versions.rs:93",
+    "crates/forge-services/src/types/service/connections.rs:92",
+    "crates/forge-check/src/tools.rs:74",
+    "crates/forge-model/src/files.rs:187"
+   ],
+   "what": "A poisoned mutex is recovered with PoisonError::into_inner at 18 sites and treated as absent with .ok() at others; the rpc reader then drops the waiter of a response.",
+   "evidence": "waiting.lock().ok().and_then(|mut w| w.remove(&id)) / self.table.lock().unwrap_or_else(std::sync::PoisonError::into_inner)",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G12"
+  }
+ ],
+ "items": [
+  {
+   "candidate": "is_segment",
+   "kind": "copy",
+   "verdict": "see DUP"
+  },
+  {
+   "candidate": "skip_string ecosystems/python/imports.rs:4 vs typescript/tsscan/mod.rs:42",
+   "kind": "local",
+   "verdict": "language lexers: Python strings stop at newline, TS ones do not; different questions"
+  },
+  {
+   "candidate": "last_name pyast.rs:142 vs python/types.rs:436",
+   "kind": "local",
+   "verdict": "AST node name vs text offset of a dotted name; different concepts"
+  },
+  {
+   "candidate": "unescape pyast.rs:224 vs python/modules.rs:61",
+   "kind": "local",
+   "verdict": "Python string escapes vs percent-decoding of RECORD paths"
+  },
+  {
+   "candidate": "unquote functions/tests.rs:94 vs prisma_drops.rs:199",
+   "kind": "local",
+   "verdict": "different stripping rules for different inputs"
+  },
+  {
+   "candidate": "quoted activate.rs:171",
+   "kind": "copy",
+   "verdict": "shell quoting, part of shell quoting DUP"
+  },
+  {
+   "candidate": "command_line round.rs:135 / pre.rs:99 / action.rs:215",
+   "kind": "local",
+   "verdict": "display of a setup command, refusal text, cd-prefixed line: different concepts"
+  },
+  {
+   "candidate": "fingerprint cache.rs:364 / tests.rs:89 / host.rs:46",
+   "kind": "local",
+   "verdict": "session cache key, test-text normalisation, server fingerprint: different"
+  },
+  {
+   "candidate": "hash layout.rs:261 / sdk lsp.rs:288 / block.rs:27 / memory.rs:149",
+   "kind": "local",
+   "verdict": "different inputs and purposes; all sha256 ones go through Sha256Hex"
+  },
+  {
+   "candidate": "Fingerprint services/server.rs:100",
+   "kind": "owner",
+   "verdict": "only definition"
+  },
+  {
+   "candidate": "millis capabilities/config.rs:55 vs services/lifecycle.rs:119",
+   "kind": "local",
+   "verdict": "serde serializer vs u64 clamp"
+  },
+  {
+   "candidate": "diff_text writing.rs:25 vs report/text.rs:27",
+   "kind": "delegate",
+   "verdict": "writing delegates to report"
+  },
+  {
+   "candidate": "message sdk types.rs:501 vs tsserver.rs:25",
+   "kind": "local",
+   "verdict": "JSON-RPC vs tsserver protocol framing, trait impls"
+  },
+  {
+   "candidate": "served (sdk lsp, ecosystems lsp/type_server, services)",
+   "kind": "delegate",
+   "verdict": "trait impls delegating to Lsp::diagnostics"
+  },
+  {
+   "candidate": "list guard package.rs:152 / report sources list / drf list",
+   "kind": "local",
+   "verdict": "different (English list, bracket list, AST list)"
+  },
+  {
+   "candidate": "installed app servers / guard ephemeral / python modules / provision",
+   "kind": "local",
+   "verdict": "different questions"
+  },
+  {
+   "candidate": "imported drf_permissions.rs:155 vs python/reach.rs:214",
+   "kind": "local",
+   "verdict": "files a relative import names vs module names of import statements"
+  },
+  {
+   "candidate": "ident / string / strings / literal",
+   "kind": "local",
+   "verdict": "AST helpers vs text helpers; different"
+  },
+  {
+   "candidate": "satisfies check versions.rs:73 / sdk types.rs:170",
+   "kind": "local",
+   "verdict": "assertion op and type-spec match; differ from DepVersion::satisfies"
+  },
+  {
+   "candidate": "lowest check versions.rs:16",
+   "kind": "local",
+   "verdict": "filters 0.0.0 for an assertion; deliberate"
+  },
+  {
+   "candidate": "full_version check versions.rs:65",
+   "kind": "local",
+   "verdict": "partial version means newest of its line; different concept from coerce"
+  },
+  {
+   "candidate": "Debug fmt impls (context, eval, tools, facts, run, selector, settle, memory, files)",
+   "kind": "local",
+   "verdict": "boilerplate"
+  },
+  {
+   "candidate": "fact/release_version/sha256/pattern deserialize_with helpers in forge-packs model",
+   "kind": "local",
+   "verdict": "each parses its own type at load (DR1-conform)"
+  },
+  {
+   "candidate": "trace/table/installed mutex accessors",
+   "kind": "local",
+   "verdict": "per-struct lock accessors"
+  },
+  {
+   "candidate": "has_errors/errors/warnings issues.rs",
+   "kind": "local",
+   "verdict": "filters on one list"
+  },
+  {
+   "candidate": "project/packs_dir source.rs",
+   "kind": "local",
+   "verdict": "sibling accessors"
+  },
+  {
+   "candidate": "note() methods (tools, services, capabilities, check outcome)",
+   "kind": "local",
+   "verdict": "each error type renders its own note"
+  },
+  {
+   "candidate": "expand hooks.rs:100 / shell.rs:164 / provided.rs:103",
+   "kind": "local",
+   "verdict": "different (matcher names, template render, glob per value)"
+  },
+  {
+   "candidate": "number yaml.rs:307 vs keys/doc.rs:29",
+   "kind": "local",
+   "verdict": "YAML scalar resolution vs JSON number reading"
+  },
+  {
+   "candidate": "words wire/mod.rs:71 / items.rs:1182 / entries.rs:29",
+   "kind": "local",
+   "verdict": "schema transform, label, argv grouping"
+  },
+  {
+   "candidate": "check (extension entry points), register, parse, render, read, run_check, decide, serve",
+   "kind": "local",
+   "verdict": "per-module entry points sharing a verb"
+  },
+  {
+   "candidate": "make_dir tools/sdk.rs:214 vs create_dir tflint.rs:155",
+   "kind": "local",
+   "verdict": "each maps to its own crate error"
+  },
+  {
+   "candidate": "of_physical_path vs address",
+   "kind": "copy",
+   "verdict": "see short digest DUP"
+  },
+  {
+   "candidate": "node_at json_edit.rs:29 vs at_table dialect.rs:192",
+   "kind": "local",
+   "verdict": "different tree types (jsonc Node vs serde Value); same one-line fold"
+  },
+  {
+   "candidate": "table_mut toml_doc.rs:8 vs dialect.rs:224",
+   "kind": "delegate",
+   "verdict": "dialect delegates to core"
+  },
+  {
+   "candidate": "path_of model units.rs:84 / file_uri.rs:19 / launch.rs:81",
+   "kind": "local",
+   "verdict": "different"
+  },
+  {
+   "candidate": "Lsp sdk/lsp.rs:20 vs ecosystems/lsp.rs:60",
+   "kind": "delegate",
+   "verdict": "ecosystems wraps the SDK client"
+  },
+  {
+   "candidate": "Coverage check change.rs:153 vs sdk action.rs:196",
+   "kind": "local",
+   "verdict": "check's carries the whole file list; translated at the SDK boundary"
+  },
+  {
+   "candidate": "Note/NoteKind/Severity sdk vs core",
+   "kind": "local",
+   "verdict": "typed JSON contract mirror (INV5); conversions noted in DUP"
+  },
+  {
+   "candidate": "Severity packs items.rs:126 (3 values) vs core output.rs:17",
+   "kind": "local",
+   "verdict": "rule severity vs finding severity; mapped once in rule_severity"
+  },
+  {
+   "candidate": "KeyPath apply place.rs:112 (segments) vs core keypath (parsed)",
+   "kind": "local",
+   "verdict": "apply's is a literal segment path; core's is the query language"
+  },
+  {
+   "candidate": "Globs core glob.rs:193 vs check sets.rs:34",
+   "kind": "copy",
+   "verdict": "see DR1 file pattern list"
+  },
+  {
+   "candidate": "model/wire type pairs (Accept, AstGrep, Condition, KeyAtom, DepRead, DepSource, EnvEntry, Fact, Library, Publish, Signal, Language, Grep, Keys, Fix, RuleTests, TestDep, SandboxEntry, ToolOff, Migration, Norm, Needs, Rename, Substitute, Usage, Versions, Preferred, Errors, Codes, Operation, CodeEntry, Enforcement, FilesVia, RoleChange)",
+   "kind": "local",
+   "verdict": "wire\u2192model pairs by design (INV1); meaning added per pair not judged in this modality"
+  },
+  {
+   "candidate": "other same-named types (Entry, Hit, Found, Settings, Context, Scope, ...)",
+   "kind": "local",
+   "verdict": "generic names for unrelated concepts"
+  }
+ ]
+}

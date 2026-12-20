@@ -1,0 +1,1353 @@
+{
+ "verdicts": [
+  {
+   "claim": "M0 concept 'shell quoting of a word': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/shell.rs:5 safe set \"@%+=:,./_-\"; crates/forge-app/src/servers.rs:442 matches!(c,'-'|'_'|'.'|'/'|'='|':'|','|'+'|'@') (no %); activate.rs:171 and exec.rs:93 always format!(\"'{}'\"); forge-check exec/shell.rs:168 quoted_list = map(quote).join(\" \")",
+   "why": "Same question (POSIX quoting of a word); '50%' and 'abc' differences hold as stated; quoted_list is shell::join verbatim."
+  },
+  {
+   "claim": "M1 concept 'action request about a unit handed to pack code (UnitRequest)': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-app/src/pipeline.rs:309-315 roles via facts.role_files_in (facts.rs:209 repository paths) vs forge-check exec/action/code.rs:116-119 unit.relative(f); pipeline.rs:332 active_rules = every rule placed in unit vs forge-check run/plan.rs:41-43 only `gate.is_none()`; pipeline.rs:348 `tools: BTreeMap::new()`",
+   "why": "All four stated differences read in code; UnitRequest literal built twice."
+  },
+  {
+   "claim": "M2 concept 'data a code entry declares': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-app/src/wiring.rs:36-49 declared_data; forge-check/src/exec/action/code.rs:106-111 same loop over declared.data and catalog.data(name)",
+   "why": "Identical construction, no owner."
+  },
+  {
+   "claim": "M3 concept 'the change as pack code reads it (text now, text at base, existed, changed)': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-check/src/functions/mod.rs:109-112 Moments::base `c.in_base.iter().any(..).then(read(base_copies.join(path)))`; change.rs:184-189 text_at_base returns text(&root.join(path)) when not changed; extensions support/mod.rs:149-155 before() reads now when not changed; sdk files.rs:47-50 path() refuses ..; mod.rs:128 read lossy vs files.rs:56 read_to_string",
+   "why": "All five differences hold (unchanged file base None vs text; ../x; invalid UTF-8; absolute path join; linear vs binary search)."
+  },
+  {
+   "claim": "M4 concept 'candidate built by pack code (at a file, at a line, nowhere)': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-check/src/functions/mod.rs:134-141 at_file/nowhere; forge-extensions/src/support/mod.rs:241-244 candidate",
+   "why": "Same Candidate shape."
+  },
+  {
+   "claim": "M5 concept 'forge-failure response of pack code': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-sdk/src/action.rs:554-557 failure -> Attribution::ByFile; forge-check functions/mod.rs:144-147 failed -> SelfAttributed; extensions support/mod.rs:77 ExtError::Skipped -> ran+note vs forge-check functions/locks.rs:87 ToolAnswer::Skipped -> ActionResponse::skipped",
+   "why": "Both differences hold."
+  },
+  {
+   "claim": "M6 concept 'SDK mirror of core output kinds (severity, note kind) and their conversions': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-sdk/src/action.rs:27,487 mirror enums with From<sdk>; forge-tools/src/sdk.rs:156-159 and 219-228, forge-check exec/action/code.rs:170-173 inline core->sdk",
+   "why": "Mirror plus hand-written reverse maps as stated."
+  },
+  {
+   "claim": "M7 concept 'reading of a tool operation run for a reader (placeholders, writes, report, keep)': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-check exec/action/tool.rs:35-39 placeholders scratch, dir, report always; forge-tools/src/sdk.rs:83-101 only scratch, report only for Forge/Named; ops.rs:341 unknown placeholder -> inputs.reader.get(n) and template::try_render keeps `{dir}` literal (template.rs:63-67); sdk.rs:133 `file: None`; sdk.rs:182-187 Blocks refused vs tool.rs:238-242 written",
+   "why": "Every stated difference verified."
+  },
+  {
+   "claim": "M8 concept 'which command an argument list runs': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-launcher/src/command.rs:41 `Some(\"exec\"|\"internal\"|\"serve\"|\"types\"|\"self\") => Command::Exempt` vs spec/11-outputs-and-cli.md:159 '`serve` included, except `exec`, `internal` and `types`'; forge-cli/src/main.rs:48 is_hook skips flags; forge-app/src/check.rs:57 `words.first()`; lib.rs:38 BACKGROUND_DOWNLOAD literal vs cli.rs:242 Internal::DownloadForge",
+   "why": "Serve-exempt defect and literal re-classification confirmed. The activate/statusline line is not a difference of the same question (launching vs agent permission); `forge -v hook stop` differs only for the guard's agent_may_run (pre.rs:104) since main.rs:122 refuses only parsed commands and clap rejects -v."
+  },
+  {
+   "claim": "M9 concept 'program name of Forge in messages and generated files': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-core/src/lib.rs:38 PROGRAM; http.rs:215 concat!(\"claude-forge/\", ...); forge-apply desired/commit.rs:12,18-19, diff/blocks.rs:10, desired/mod.rs:119; forge-app servers.rs:413, catalogue.rs:158, tour.rs:151,155, round.rs:87, text.rs:178, machine.rs:248, self_update.rs:78,89; forge-packs migrations.rs:168; forge-capabilities store.rs:52-60 and error.rs:111 '`forge apply --user`'; forge-app apply/ask.rs:154 'forge check --all'",
+   "why": "Literals and mixed spellings verified."
+  },
+  {
+   "claim": "M10 concept 'Forge's repository URL': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-core/src/world/env.rs:15; forge-app/src/self_update.rs:14; forge-app/src/host/hooks.rs:119; install.sh:2,21,35",
+   "why": "Four spellings; the ledger's install.sh:43 cites the asset line, the URL is at install.sh:21 (and :2, :35)."
+  },
+  {
+   "claim": "M11 concept 'variable naming the launched version': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-launcher/src/lib.rs:34 LAUNCHED_VERSION_VAR = \"FORGE_LAUNCHED_VERSION\"; forge-core/src/world/env.rs:214 self.get(\"FORGE_LAUNCHED_VERSION\")",
+   "why": "Two literals."
+  },
+  {
+   "claim": "M12 concept 'starting directory of a command (CLAUDE_PROJECT_DIR else the working directory)': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-launcher/src/lib.rs:72-76 (Some(dir),None) => filter(is_absolute); forge-app/src/project.rs:58 claude_project_dir().or_else(cwd) raw; hook/scope.rs:108-111 unwrap_or_else(|| PathBuf::from(\"/\"))",
+   "why": "All three differences hold."
+  },
+  {
+   "claim": "M13 concept 'refusal of apply --upgrade when the pin is newer than the installed Forge': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-launcher/src/lib.rs:175-183 upgrade(); forge-app/src/apply/ask.rs:60-79 same compare and same message text; pin.rs:74-86 find_lock takes the nearest lock below the .git dir vs ask.rs:65 read_lock_state(&toplevel)",
+   "why": "Copy confirmed; locks read from different start directories (nearest from cwd vs toplevel)."
+  },
+  {
+   "claim": "M14 concept 'release asset name and SHA256SUMS line of a release': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-launcher/src/download.rs:114 format!(\"{}-{pin}-{}.tar.gz\", PROGRAM, forge_triple()); download.rs:123-129 sum_for trims '*'; install.sh:43 asset=claude-forge-$version-$target.tar.gz, install.sh:74 awk sub(/^\\*/, \"\", n)",
+   "why": "Agree today, two writers."
+  },
+  {
+   "claim": "M15 concept 'this machine's operating system': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-app/src/pipeline.rs:108-113 `_ => Os::Linux`; forge-core platform.rs:46-58 current() None for other OS or arch; environments.rs:335 cfg!(target_os=\"macos\"); forge-tests s04_rules/policies.rs:62 std::env::consts::OS",
+   "why": "FreeBSD and unknown-arch cases hold."
+  },
+  {
+   "claim": "M16 concept 'depth of a pack': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-cli/src/tour.rs:110-118 depth by parent indices; tour.rs:473 and 494 rsplit('/')",
+   "why": "Tour re-derives on String ids."
+  },
+  {
+   "claim": "M17 concept 'choices of a tour step and what each writes': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-cli/src/tour.rs:22-28 BINDS/WRITES; :300 `if matches!(self.focus, Row::File(_)) { 2 } else { 3 }`; :642 `labels.len() == 3`; :727-741 index/bind_of",
+   "why": "Five places encode the same choice set."
+  },
+  {
+   "claim": "M18 concept 'char boundary at or before an offset': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-ecosystems/src/lsp.rs:237-242; forge-services types/service/docs.rs:91-93; forge-extensions typescript/public_api.rs:189-191; forge-ecosystems typescript/tsserver.rs:122",
+   "why": "Same loop four times."
+  },
+  {
+   "claim": "M19 concept 'identifier at an offset (identifier characters)': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-ecosystems/src/python/types.rs:459-468 word_at -> next_word(text,i,false) ASCII; types.rs:441 is_alphabetic (Unicode); forge-extensions support/text.rs:6 `c == '$'` always",
+   "why": "Copies confirmed; the `$x` type-head difference is refuted (see separate verdict)."
+  },
+  {
+   "claim": "M20 concept 'whether a name occurs as a whole word in a text': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-extensions/src/support/text.rs:6-17 is_word includes '$'; forge-check/src/exec/files/related.rs:44-50 word = alnum or '_'",
+   "why": "'x' in '$x' differs as stated."
+  },
+  {
+   "claim": "M21 concept 'PEP 503 normalised package name': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-ecosystems python/mod.rs:48-51 regex [-_.]+ -> '-'; python/reach.rs:273-287 drops leading separators (dash && !out.is_empty()) and trailing ones; new_deps/pypi.rs:22-24 regex",
+   "why": "'_foo' -> 'foo' vs '-foo' verified by reading."
+  },
+  {
+   "claim": "M22 concept 'package directories (site-packages) of a Python environment': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-ecosystems python/probe.rs:31-49 asks sysconfig; environment.rs:72-84 lib and lib64, every python dir; reach.rs:265-270 first read_dir hit then Lib/site-packages",
+   "why": "Both differences hold."
+  },
+  {
+   "claim": "M23 concept 'interpreter of a Python environment': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-ecosystems python/probe.rs:53-58 bin/python3, bin/python, Scripts/python.exe; environment.rs:118-121 `input.root.join(venv).join(\"bin/python\")` and `if !python.exists() { return Ok(()) }`",
+   "why": "check_isolated differences hold. reach.rs:266 answers a different question (the environment of a given interpreter, python.parent().parent()) and belongs to M22, not to this concept."
+  },
+  {
+   "claim": "M24 concept 'installed distributions and their top-level modules': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-ecosystems python/modules.rs:22-39 installed (continue after empty top_level.txt), :85-103 record_module keeps `_cffi_backend` from .so; reach.rs:240-262 tops_of falls back to RECORD when top_level empty and drops names containing '.'; no caller of ModulesCode.installed (only environments.rs:193 `(code.holding)`)",
+   "why": "Dead owner and all differences confirmed."
+  },
+  {
+   "claim": "M25 concept 'lowest version of a Poetry/Pipenv constraint value': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-ecosystems python/mod.rs:150-169 table_constraint/table_spec walk the same three shapes",
+   "why": "Equal by construction."
+  },
+  {
+   "claim": "M26 concept 'name and entries of PEP 508 requirements / requirements files': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-ecosystems python/requirements.rs:91-97 parse keeps name of `pkg @ url`; new_deps/pypi.rs:126-131 `contains('@')` -> None; pinned_requirements.rs:54-65 entries filter only '#'/'-' lines",
+   "why": "Differences hold."
+  },
+  {
+   "claim": "M27 concept 'dependency keys a manifest declares (package.json sections, pyproject keys)': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "packs/python/poetry/ecosystem.yaml:12 `{key: tool.poetry.dependencies, form: constraints}` (no skip) vs new_deps/pypi.rs:19 NOT_PACKAGES python; forge-extensions new_deps/npm.rs:12 NPM_SECTIONS; forge-ecosystems typescript/mod.rs:146 three importer keys and :202 four sections",
+   "why": "Copies confirmed. The pnpm peer-dependency difference is unsure: pnpm-lock importers list dependencies/devDependencies/optionalDependencies only, so not reading a `peerDependencies` importer key may be correct for the format."
+  },
+  {
+   "claim": "M28 concept 'project files of a Python module': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-extensions python/drf_permissions.rs:155-159 `c.ends_with(e)` without '/' boundary; import_linter.rs:236-245 `*f == n || f.ends_with(&format!(\"/{n}\"))` and min_by_key(len); forge-ecosystems reach.rs:148 resolve from roots on disk",
+   "why": "Three resolutions, differences hold."
+  },
+  {
+   "claim": "M29 concept 'whether a package name matches a scope wildcard (@scope/*)': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-ecosystems typescript/mod.rs:34-38 scope_prefix only reachable through NamesCode::wildcard (forge-sdk ecosystem.rs:87) which nothing calls; forge-extensions docker/compose/services.rs:123-129 is_testcontainers re-implements it, unnormalised",
+   "why": "Dead owner, live copy."
+  },
+  {
+   "claim": "M30 concept 'module path of a JS/TS specifier without its extension, and the source extensions': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-extensions typescript/public_api.rs:21 SOURCE without .cjs, :137 regex `\\.[cm]?jsx?$` strips js only; snapshot_stale.rs:103 `\\.(d\\.)?[cm]?[jt]sx?$`; forge-ecosystems typescript/types.rs:292 list with .cjs/.d.mts",
+   "why": "'./impl.ts' resolves to impl.ts.ts / impl.ts/index.ts: nothing found."
+  },
+  {
+   "claim": "M31 concept 'whether a Python name is private': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-extensions python/condor.rs:102-105 dunder public; public_api.rs:67 `!n.starts_with('_')`; docs/mentions.rs:183 `!id.starts_with('_')`",
+   "why": "__version__ difference holds."
+  },
+  {
+   "claim": "M32 concept 'Python source structure read by text where the syntax tree reader exists': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-extensions python/alembic/fk_index.rs:174-177 body ends at regex `^[^ \\t#]` (any column-0 line, inside strings too); close_of :124-150 keeps quotes across newlines; forge-ecosystems python/imports.rs:4-10 skip_string stops at '\\n'",
+   "why": "Both differences hold; they compare two different text scanners, both re-deciding what pyast answers."
+  },
+  {
+   "claim": "M33 concept 'candidate of a reader finding (file, line, code)': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-extensions openapi/specs.rs:98-107 at_line(file.unwrap_or_default) + code; kubernetes/manifests.rs:69-76 at_file + code; terraform/tflint.rs:104-109 Nowhere when no file, code dropped",
+   "why": "All four differences hold."
+  },
+  {
+   "claim": "M34 concept 'tree as it was at the base for a whole-tree run': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-extensions python/whole.rs:105-123 writes base copies with std::fs, no env prepare; openapi/specs.rs:129-150 writes into tmp/openapi-base without clearing it",
+   "why": "Stated differences hold (the engine-side differences are taken from the ledger; base_tree.rs not re-read line by line)."
+  },
+  {
+   "claim": "M35 concept 'attribution of a whole-tree run's findings against its base': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-extensions python/condor.rs:143-158 runs a base scan and `counted(&now,&base,..)` with SelfAttributed",
+   "why": "Re-decides attribution; as stated a reader note."
+  },
+  {
+   "claim": "M36 concept 'directories never scanned as project sources': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-model/src/files.rs:14 NEVER_SOURCES [\".forge\", \".git\", \".claude\"]; condor.rs:281-286 anchored(\".git\"), \".claude/worktrees\", \".forge\"",
+   "why": "`.claude/hooks/check.py` difference holds."
+  },
+  {
+   "claim": "M37 concept 'role and path names written in pack code': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-extensions: TEST_FILES \"test-files\" in drf_permissions.rs:23, public_api.rs:20, typescript/public_api.rs:15, docs/mentions.rs:20 TESTS; CHARTS \"helm-charts\" twice; regex `(^|/)migrations/` at drf_permissions.rs:30 and public_api.rs:36",
+   "why": "Literals as stated."
+  },
+  {
+   "claim": "M38 concept 'compose services of a unit': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-extensions docker/compose/advice.rs:31-38 role @compose, dedup by name; setup.rs:57-62 data.compose.files, extend without dedup",
+   "why": "Both differences hold."
+  },
+  {
+   "claim": "M39 concept 'whether the unit declares a dependency': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-extensions support/mod.rs:288-290 exact `contains_key(name)`; docker/compose/advice.rs:73-74 `n.keys().any(|n| lang.is_testcontainers(n))`",
+   "why": "Copies confirmed, but the 'same lookup today' remark is wrong: advice matches `@scope/*` wildcards, Setup::depends_on is exact. The cited forge-model/src/deps.rs:16 is a `use` line; the model's lookup is forge-model/src/facts.rs:267 depends_on."
+  },
+  {
+   "claim": "M40 concept 'a dependency's version': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-sdk/src/version.rs:22-27 coerce = parse (keeps pre-release) else coerce; forge-model deps.rs:251 Version::coerce (core version.rs:33 drops pre-release); deps.rs:38-43 'an unreadable version' vs sdk 'unknown'; forge-check keys/ops/versions.rs:16 filter 0.0.0; forge-packs load/support/versions.rs:15 refuses 'v2.16' (dotted check fails on 'v2')",
+   "why": "All four differences hold."
+  },
+  {
+   "claim": "M41 concept 'one value or a list': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-packs/src/wire/mod.rs:38 OneOrMany; forge-sdk/src/types.rs:20; only Many built (forge-check astgrep.rs:99)",
+   "why": "Same type twice."
+  },
+  {
+   "claim": "M42 concept 'type question a where asks': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-sdk/src/types.rs:39-62 Spec/Question mirror; forge-check astgrep.rs:107 only `Question::Deprecated(true)`",
+   "why": "As stated."
+  },
+  {
+   "claim": "M43 concept 'environment variable, empty as unset': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-core/src/world/env.rs:96-97 get filters empty; forge-sdk ports.rs:35-37 and forge-app environments.rs:246 re-filter",
+   "why": "Redundant filter."
+  },
+  {
+   "claim": "M44 concept 'home directory': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-ecosystems docker/socket.rs:44 ports.var(\"HOME\") joined; forge-core env.rs:165 home_dir = absolute_path(\"HOME\")",
+   "why": "Relative HOME difference holds."
+  },
+  {
+   "claim": "M45 concept 'logical records and stages of a Dockerfile': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-check/src/exec/records.rs:17-42 vs forge-extensions docker/nonroot.rs:108-133",
+   "why": "Copy confirmed; the CRLF difference is refuted (see separate verdict)."
+  },
+  {
+   "claim": "M46 concept 'version of an installed package from its manifest': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-packs model/environment.rs:25-29 `self.format.parse(text).ok()?`; forge-app wiring.rs:121 Version::parse strict; servers.rs:372 Version::coerce; forge-extensions typescript/test_runners/mod.rs:205-212 reads node_modules/<name>/package.json and does not check the name",
+   "why": "'Version: 2.1' difference holds."
+  },
+  {
+   "claim": "M47 concept 'whether an environment way path is a glob pattern': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-core/src/glob.rs:168-170 contains ['*','?','[','{']; forge-packs model/environment.rs:76-78 is_pattern ['*','?','[']; forge-tools/src/launch.rs:136 name.contains(['*','?','['])",
+   "why": "'{venv,.venv}' difference holds; launch.rs is a third copy."
+  },
+  {
+   "claim": "M48 concept 'compiled regular expression of pack data': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-packs model/values.rs:22-27 fancy_regex; guard.rs:49-52 regex with (?s); command.rs:46-50 regex crate; forge-ecosystems python/types.rs:38 `regex::Regex::new(p).ok()`",
+   "why": "Dialect differences hold; types.rs also drops a pattern that does not compile silently."
+  },
+  {
+   "claim": "M49 concept 'lock files of a package manager': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "packs/python/uv/data/locks.yaml:5 files [uv.lock]; packs/python/uv/ecosystem.yaml:23 lock: uv.lock",
+   "why": "Two pack sources, two models (forge-packs model/data.rs:22, ecosystem.rs:139)."
+  },
+  {
+   "claim": "M50 concept 'graph has no cycle, rendered a -> b': implementations are copies answering one question; stated differences hold",
+   "verdict": "refuted",
+   "evidence": "forge-packs load/eco.rs:160-170, load/packs.rs:139-147, load/support.rs:55-65 each call `find_cycle(..)` (load/mod.rs:345)",
+   "why": "They are delegates of the owner find_cycle; only the edge build and the ` → ` join are repeated glue, not a second decision of 'has a cycle'. At most a smell (repeated driver loop)."
+  },
+  {
+   "claim": "M51 concept 'whether a condition reads the machine (run time)': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-packs load/eco.rs:54-62 FactSeen::see `c.env.is_some() || c.local_file.is_some()` on wire; model/condition.rs:303-308 Atom::time Env|LocalFile|Environment",
+   "why": "As stated."
+  },
+  {
+   "claim": "M52 concept 'version of a Forge launcher-download caller (running version)': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-launcher/src/lib.rs:94 running: FORGE_VERSION; :230-232 not_downloaded reads FORGE_VERSION",
+   "why": "Same value, two sources."
+  },
+  {
+   "claim": "M53 concept 'trigger kinds a check extension runs at': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-sdk/src/action.rs:70 Trigger; forge-packs model/code.rs:165 RunsAt; forge-check exec/action/code.rs:68-76 runs_at map; forge-app hook/decide/mod.rs:172 OutsideArea {Scratch, Elsewhere} beside sdk Area {Repo, Outside, Scratch}",
+   "why": "Parallel enums mapped by hand."
+  },
+  {
+   "claim": "M54 concept 'a level read and made ready for commands': implementations are copies answering one question; stated differences hold",
+   "verdict": "refuted",
+   "evidence": "forge-app/src/analysis.rs:64-71 analyse calls `checking(ctx, loaded, net, |c| ...)` (check.rs:188) and takes plan/tools/resolver/units from the Checker",
+   "why": "Analysis is built from the Checker through the owner (a delegate holding its references), not a second reading of the level. Only the root tool-version map at analysis.rs:83-87 is local logic, with no second copy found."
+  },
+  {
+   "claim": "M55 concept 'registry of the code compiled into Forge': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-cli/src/code.rs:7-14 registry(); forge-cli/tests/refusals.rs:17-24 same five lines",
+   "why": "Test copy."
+  },
+  {
+   "claim": "M56 concept 'milliseconds of a duration': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-services lifecycle.rs:119-121; forge-app pack/rules.rs:123",
+   "why": "Same conversion."
+  },
+  {
+   "claim": "M57 concept 'seconds in an hour and a day; calendar arithmetic': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-app hook/budgets.rs:96-97; forge-extensions new_deps/mod.rs:37 DAY, :210 86_400 inline, :222-249 civil date code",
+   "why": "Confirmed; the ledger misses further day-length copies (see missed)."
+  },
+  {
+   "claim": "M58 concept 'item appended once (append unless present)': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-apply desired/tools.rs:101-105; forge-ecosystems type_server.rs:212-216 identical push_new",
+   "why": "Same helper."
+  },
+  {
+   "claim": "M59 concept 'lines joined with a trailing newline': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-apply edit/block.rs:61-66 join adds '\\n' only when trailing && !empty; setup/edit.rs:80 `lines.join(\"\\n\") + \"\\n\"`, :130-132 push('\\n') always",
+   "why": "Copies confirmed, but 'same answer' is not literal: for no lines block.rs gives \"\" and edit.rs gives \"\\n\"."
+  },
+  {
+   "claim": "M60 concept 'file text read lossily': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-check change.rs:147-149, functions/mod.rs:128-130, forge-ecosystems lsp.rs:253-255 lossy, no binary check; exec/pattern.rs:173-175 and astgrep.rs:147 filter is_binary",
+   "why": "Binary difference holds."
+  },
+  {
+   "claim": "M61 concept 'serve words of a server': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-services server.rs:43-50 serve_args (no lsp); serve.rs:41-50 parse incl. lsp; mcp/mod.rs:122 vec![forge, \"serve\", \"lsp\", id]; forge-app servers.rs:413 'claude-forge serve mcp {server}'",
+   "why": "As stated."
+  },
+  {
+   "claim": "M62 concept 'exit code of a use case's end': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-cli/src/internal.rs:17 doc 'exit 0 with its answer, 2 when it could not answer', :21 `u8::from(..is_err())` = 1; main.rs:163 `{ 2 } else { 0 }`",
+   "why": "Both differences hold."
+  },
+  {
+   "claim": "M63 concept 'text of an unavailable capability for forge use': implementations are copies answering one question; stated differences hold",
+   "verdict": "confirmed",
+   "evidence": "forge-capabilities use_cmd.rs:8 #[error(\"No capability named \\\"{name}\\\" is available here.\")]; forge-app capability.rs:39 same sentence, :51 `if let Ok(text) = use_capability(..)`",
+   "why": "As stated."
+  },
+  {
+   "claim": "M19 difference: `$x` in a TypeScript type alias head is not a name because type_heads passes dollar=false",
+   "verdict": "refuted",
+   "evidence": "crates/forge-ecosystems/src/typescript/tsscan/names.rs:32 `let name = word_at_index(head, i, true)`; only the boundary test before `type` (:29) uses is_word(.., false)",
+   "why": "The name is read with dollar=true, so `type $x = ...` yields `$x`. The real quirk is the other way: `$type Foo` passes the boundary test, since `$` is not a word char there."
+  },
+  {
+   "claim": "M45 difference: CRLF `RUN a \\\\\\r\\n  b` cuts the engine's record because the continued regex does not match before \\r",
+   "verdict": "refuted",
+   "evidence": "crates/forge-check/src/exec/records.rs:20 `for (i, line) in text.lines().enumerate()`",
+   "why": "str::lines strips a trailing \\r of each \\r\\n line, so the engine's line is `RUN a \\\\` and '\\\\[ \\t]*$' matches; nonroot.rs:113 strip_suffix('\\r') is redundant. No difference for CRLF."
+  },
+  {
+   "claim": "M27 difference: a peer dependency locked in pnpm-lock.yaml keeps its declared lowest because pnpm_lock skips importers' peerDependencies",
+   "verdict": "unsure",
+   "evidence": "crates/forge-ecosystems/src/typescript/mod.rs:146 `for key in [\"dependencies\", \"devDependencies\", \"optionalDependencies\"]`",
+   "why": "pnpm lockfile importers do not carry a peerDependencies section (peers resolved as dependencies of the importer), so this may be the format, not a gap; needs a real pnpm-lock to decide."
+  },
+  {
+   "claim": "M8 difference: `forge activate`/`statusline` launched to the pin while agent_may_run allows activate",
+   "verdict": "refuted",
+   "evidence": "forge-launcher/src/command.rs:43 `_ => Command::Other`; forge-app/src/check.rs:53 AGENT_COMMANDS",
+   "why": "Different questions (whether to launch the pinned release vs whether the agent may run it); no contradiction between the two answers."
+  },
+  {
+   "claim": "F1 [defect] DEAD crates/forge-sdk/src/registry.rs:243: Registry::check (and entry_issues) is called nowhere; the crate docs say the composition root checks the registry and reports issues as a forge-failure. Duplicate registrations, da",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-sdk/src/registry.rs:243 pub fn check; no call of `.check(` on a Registry in any crate (grep); registry.rs:182-184 Occupied -> issues.push only; forge-cli/src/code.rs:7-14 returns without check",
+   "why": "Duplicates and other registry issues are never surfaced."
+  },
+  {
+   "claim": "F14 [defect] DOC crates/forge-ecosystems/src/docker/mod.rs:121: Doc: DOCKER_HOST when it names a socket, else the first candidate; code: DOCKER_HOST naming another scheme ends the search with no socket",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/docker/mod.rs:118-123 doc 'DOCKER_HOST's when it names one; else the first present candidate' / `if let Some(h) = socket::host_socket(ports) { return h; }`; socket.rs:33-35 Some(None) for another scheme",
+   "why": "Doc/code disagree for tcp:// DOCKER_HOST; whether returning no socket is intended is a spec question, but the doc is wrong either way."
+  },
+  {
+   "claim": "F15 [defect] DOC crates/forge-ecosystems/src/python/imports.rs:36: Strings are skipped only to the end of their line, so the text of a multi-line string is scanned as code",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/python/imports.rs:4-10 skip_string stops at b'\\n'; line_end :24 uses it",
+   "why": "`\"\"\"` is read as an empty string then a one-line string; the docstring's next line `import os` is scanned as code."
+  },
+  {
+   "claim": "F16 [defect] DOC crates/forge-extensions/src/python/alembic/squawk.rs:101: Any tuple/list down_revision is taken as a merge revision and skipped, a one-element tuple included; the docs say merge revisions are left out.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/python/alembic/squawk.rs:101-103 `if down.starts_with('(') || down.starts_with('[') { return None; }`",
+   "why": "A one-element tuple is skipped like a merge."
+  },
+  {
+   "claim": "F17 [defect] DOC crates/forge-extensions/src/python/drf_permissions.rs:182: The value taken is the last one in breadth-first order (walk is BFS), not the last assignment in the file: a dict value at depth 3 wins over a later subscript assignment at depth 2",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/support/pyast.rs:30-37 walk is BFS (VecDeque); drf_permissions.rs:182 `walk(&tree).iter().flat_map(permission_values).last()`",
+   "why": "The dict at depth 3 comes after the subscript assignment at depth 2 in BFS order, so the earlier dict value wins."
+  },
+  {
+   "claim": "F18 [defect] DOC crates/forge-launcher/src/command.rs:41: The launcher exempts `serve` from launching (Command::Exempt), while spec 11.35 says every command runs the version launcher, `serve` included, except exec, internal and types.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-launcher/src/command.rs:41; spec/11-outputs-and-cli.md:159",
+   "why": "Serve exempted against 11.35."
+  },
+  {
+   "claim": "F60 [defect] DUP crates/forge-app/src/pipeline.rs:299: UnitRequest is built twice (setup extension here, check actions in forge-check): dependencies, known facts, active packs, config places are copied; active_rules differs (here every",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/pipeline.rs:332-333; crates/forge-check/src/run/plan.rs:41-43",
+   "why": "Gated rule listed to setup code only."
+  },
+  {
+   "claim": "F61 [defect] DUP crates/forge-app/src/pipeline.rs:313: Setup extension requests pass role files repository-relative; UnitRequest's contract and forge-check's builder give them unit-relative.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/pipeline.rs:313 role_files_in (repository paths, forge-model facts.rs:209-211); forge-sdk action.rs:295 'their files, unit-relative'; forge-check exec/action/code.rs:118 unit.relative",
+   "why": "Contract broken for a non-root unit."
+  },
+  {
+   "claim": "F62 [defect] DUP crates/forge-capabilities/src/deliver.rs:17: The `use` subcommand name is a constant here, repeated as a literal in forge-app's AGENT_COMMANDS (and in clap). Renaming it breaks both the on-demand lines and the load counting s",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-capabilities/src/deliver.rs:17 USE; forge-app/src/check.rs:53 \"use\" literal; session.rs:178 compares USE",
+   "why": "Duplication real, but severity is drift, not defect: nothing differs today, and the finding's input (serve exempt) is copied from F66/F84 and does not belong to it."
+  },
+  {
+   "claim": "F63 [defect] DUP crates/forge-check/src/base_tree.rs:149: tree as it was at the base for a whole-tree run: decided in 6 places; owner should be forge-check: the base tree offered to extensions (request field or ToolCall base) instead of e",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/python/whole.rs:105-123",
+   "why": "See M34."
+  },
+  {
+   "claim": "F64 [defect] DUP crates/forge-check/src/exec/records.rs:17: logical records and stages of a Dockerfile: decided in 5 places; owner should be forge-check records over pack data.",
+   "verdict": "refuted",
+   "evidence": "crates/forge-check/src/exec/records.rs:20 text.lines()",
+   "why": "The copy exists (drift), but its defect input (CRLF record cut) is wrong: str::lines drops the \\r. Severity should be drift."
+  },
+  {
+   "claim": "F65 [defect] DUP crates/forge-check/src/functions/mod.rs:77: Moments re-implements the request view the extensions' Call has and the SDK half-provides (base_copy, is_changed, FileView). Moments::base gives None for an unchanged file where Ca",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/functions/mod.rs:109-112 vs crates/forge-extensions/src/support/mod.rs:149-155",
+   "why": "Unchanged file: None vs its text."
+  },
+  {
+   "claim": "F66 [defect] DUP crates/forge-cli/src/main.rs:48: The command is classified by clap, by is_hook (first non-flag word), by the launcher's Command::classify (first non-flag word) and by agent_may_run (first word, flags not skipped).",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-cli/src/main.rs:48-50, forge-launcher/src/command.rs:38-46, forge-app/src/check.rs:56-58",
+   "why": "Four classifiers; the attached input is F18's (serve) and is real."
+  },
+  {
+   "claim": "F67 [defect] DUP crates/forge-ecosystems/src/docker/socket.rs:44: ~/.docker is derived from ports.var(\"HOME\") instead of Env::home_dir, which requires an absolute HOME",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/docker/socket.rs:44",
+   "why": "Relative HOME used."
+  },
+  {
+   "claim": "F68 [defect] DUP crates/forge-ecosystems/src/lsp.rs:264: ASCII identifiers in lsp.rs (used for Python too: DOLLAR=false), Unicode in python last_name; the two disagree for non-ASCII Python names",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/python/types.rs:459-468 next_word(..,false) ASCII",
+   "why": "`Café` named `Caf`."
+  },
+  {
+   "claim": "F69 [defect] DUP crates/forge-ecosystems/src/python/environment.rs:118: check_isolated looks for bin/python only and silently skips the check when absent; the probe accepts bin/python3 and Scripts/python.exe",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/python/environment.rs:118-121",
+   "why": "bin/python3-only venv not checked, reported isolated."
+  },
+  {
+   "claim": "F70 [defect] DUP crates/forge-ecosystems/src/python/reach.rs:131: Two resolutions of a Python module (relative by dots, absolute) to project files: roots + package dirs here, suffix match over the file list in forge-extensions",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/python/drf_permissions.rs:158-159; import_linter.rs:240-243",
+   "why": "As M28."
+  },
+  {
+   "claim": "F71 [defect] DUP crates/forge-ecosystems/src/python/reach.rs:177: `stem.split('-').next()` of a .dist-info name in three places, normalised three ways (names.normalise, none, normalized)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/python/modules.rs:29 names.normalise, :50 raw, reach.rs:177 normalized",
+   "why": "Three normalisations of one dist name."
+  },
+  {
+   "claim": "F72 [defect] DUP crates/forge-ecosystems/src/python/reach.rs:240: Two readers of dist-info top_level.txt/RECORD answer differently",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/python/modules.rs:31-37 vs reach.rs:240-262",
+   "why": "Differences as M24."
+  },
+  {
+   "claim": "F73 [defect] DUP crates/forge-ecosystems/src/python/reach.rs:265: Package directories of an environment decided three ways: sysconfig in the probe, lib and lib64 in environment.rs, first lib/*/site-packages in reach",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/python/reach.rs:265-270",
+   "why": "read_dir order and lib64 cases hold."
+  },
+  {
+   "claim": "F74 [defect] DUP crates/forge-extensions/src/docker/compose/advice.rs:29: compose services of a unit: decided in 3 places; owner should be forge-extensions docker/compose services Data::services(call).",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/docker/compose/advice.rs:31-38, setup.rs:57-62",
+   "why": "Duplicate 'db and db'."
+  },
+  {
+   "claim": "F75 [defect] DUP crates/forge-extensions/src/docker/compose/setup.rs:57: advice and setup gather third-party services differently: advice from the @compose role, deduplicated by name; setup from data compose.files, not deduplicated, so the proposal can ",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/docker/compose/setup.rs:57-62, :83",
+   "why": "and_list(&names) over undeduplicated names."
+  },
+  {
+   "claim": "F76 [defect] DUP crates/forge-extensions/src/openapi/specs.rs:98: Mapping a reader's finding (file, line, message, code) to a candidate repeated in three checks with small variations (code kept or not, nowhere when no file).",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/openapi/specs.rs:103",
+   "why": "File \"\" for a fileless finding."
+  },
+  {
+   "claim": "F77 [defect] DUP crates/forge-extensions/src/python/alembic/fk_index.rs:165: Python bodies read by text in fk_index (and condor's in_class_body, env_example's body_lines) though the crate has a syntax-tree reader. The text reader ends the body at any column",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/python/alembic/fk_index.rs:174-177",
+   "why": "Body cut at the column-0 CREATE INDEX line."
+  },
+  {
+   "claim": "F78 [defect] DUP crates/forge-extensions/src/python/condor.rs:278: condor excludes .git, .claude/worktrees and .forge; the engine's never-sources are .forge, .git and all of .claude (03.52).",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/python/condor.rs:281-286; forge-model/src/files.rs:14",
+   "why": "`.claude/hooks/*.py` scanned."
+  },
+  {
+   "claim": "F79 [defect] DUP crates/forge-extensions/src/python/drf_permissions.rs:137: Python module → file resolution in three places (drf_permissions module_files/imported, import_linter module_file, forge-ecosystems reach resolve) with different matching rules.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/python/drf_permissions.rs:137-140,155-159",
+   "why": "As M28."
+  },
+  {
+   "claim": "F80 [defect] DUP crates/forge-extensions/src/python/drf_permissions.rs:159: imported() matches absolute modules by ends_with without a path boundary (import_linter checks `/{n}`), so a module named like the end of another path is followed too.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/python/drf_permissions.rs:159 `c.ends_with(e.as_str())`",
+   "why": "appconfig/base.py followed."
+  },
+  {
+   "claim": "F81 [defect] DUP crates/forge-extensions/src/terraform/tflint.rs:104: A reader finding becomes a candidate three ways: without a file, openapi-specs and kube-manifests place it at Location::File{file: \"\"} while tflint uses Nowhere; tflint drops the c",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/terraform/tflint.rs:104-107",
+   "why": "Nowhere vs File \"\"."
+  },
+  {
+   "claim": "F82 [defect] DUP crates/forge-extensions/src/typescript/public_api.rs:137: Four extension-strippers with different extension sets. Js::resolve strips only .js/.jsx/.mjs/.cjs before adding source extensions, so a specifier written with its .ts extension re",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/typescript/public_api.rs:137-142",
+   "why": "impl.ts.ts candidates."
+  },
+  {
+   "claim": "F83 [defect] DUP crates/forge-extensions/src/typescript/test_runners/mod.rs:205: The version of an installed npm package is read from node_modules/<name>/package.json by path literal in pack code, beside the ecosystem's `installed` data (manifest, name and vers",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/typescript/test_runners/mod.rs:205-212 hard-coded node_modules/<name>/package.json",
+   "why": "Engine's package_dir (forge-app servers.rs:357 default_dir above units) is not used."
+  },
+  {
+   "claim": "F84 [defect] DUP crates/forge-launcher/src/command.rs:38: The launcher re-classifies argv by literal command names that clap already parsed in forge-cli; nothing ties the two lists, so a renamed or added hidden command is silently 'Other'",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-launcher/src/command.rs:38-46",
+   "why": "Literal re-classification."
+  },
+  {
+   "claim": "F85 [defect] DUP crates/forge-packs/src/model/environment.rs:77: is_pattern re-decides forge_core::glob::has_wildcard with a different character set: `{` alternation is a pattern for has_wildcard and the glob dialect, a literal for is_pattern.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/environment.rs:76-78; forge-app/src/environments.rs:219",
+   "why": "Brace pattern treated as a folder name."
+  },
+  {
+   "claim": "F86 [defect] DUP crates/forge-packs/src/model/guard.rs:49: Pack regexes compile in three dialects: Pattern (fancy_regex, lookaround), guard::regex (regex crate, implicit (?s)), command::pattern (regex crate). The same pack author writes on",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/guard.rs:49-52 regex crate with (?s); values.rs:22-27 fancy_regex",
+   "why": "Lookaround refused in guards."
+  },
+  {
+   "claim": "F87 [defect] DUP crates/forge-sdk/src/version.rs:12: Two DepVersion types with the same meaning: forge-sdk {Known, Unknown} and forge-model {Known, Unreadable}, each with an identical satisfies() and a Display that differ; adapter de",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-sdk/src/version.rs:22-27; forge-model/src/deps.rs:251",
+   "why": "Pre-release dropped by the model."
+  },
+  {
+   "claim": "F88 [defect] DUP crates/forge-tests/tests/forge/s04_rules/policies.rs:62: The test oracle re-derives the OS name from std::env::consts::OS while the product maps Platform::current(); they disagree on any OS other than linux/macos.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/tests/forge/s04_rules/policies.rs:62-64 std::env::consts::OS",
+   "why": "FreeBSD case holds (test family)."
+  },
+  {
+   "claim": "F89 [defect] DUP crates/forge-tools/src/sdk.rs:169: Copy of forge-check write_files; `writes.from: blocks` is refused here and written there.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/sdk.rs:182-187 Blocks refused vs forge-check exec/action/tool.rs:238-242 written",
+   "why": "Real difference is `blocks`; the attached `{dir}` input belongs to F91."
+  },
+  {
+   "claim": "F90 [defect] DUP crates/forge-tools/src/sdk.rs:199: data_entry and kept_codes are copies of forge-check data_entry/data_list (same split and list filter), over a different data source.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/sdk.rs:191-205",
+   "why": "Same split and filter; attached input belongs to F91, this copy agrees today (drift)."
+  },
+  {
+   "claim": "F91 [defect] DUP crates/forge-tools/src/sdk.rs:73: The SDK port re-implements the rule run's reader setup (scratch/report placeholders, writes, copies, report read, ReadContext, keep and bound filters). They differ: SDK gives no `{",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/sdk.rs:83-101,133; ops.rs:341; template.rs:63-67",
+   "why": "`{dir}` stays literal."
+  },
+  {
+   "claim": "F147 [defect] ERR crates/forge-ecosystems/src/python/environment.rs:64: A join failure becomes an empty PYTHONPATH, which is then exported and used for the isolation check",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/python/environment.rs:64 `std::env::join_paths(..).unwrap_or_default()` then :68 exported when paths non-empty",
+   "why": "Empty PYTHONPATH exported."
+  },
+  {
+   "claim": "F148 [defect] ERR crates/forge-ecosystems/src/typescript/mod.rs:95: Nested resolutions are skipped only under unscoped parents",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/typescript/mod.rs:94-96 `if name.contains('/') && !name.starts_with('@') { continue; }`",
+   "why": "`@babel/core/semver` kept as a package."
+  },
+  {
+   "claim": "F149 [defect] ERR crates/forge-packs/src/load/eco.rs:381: A dependency source name that does not parse is dropped silently in both places that read it; no issue is ever raised, the source just loses its name and `declares` atoms naming it",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/load/eco.rs:381 `name: d.name.as_deref().and_then(|n| SourceName::parse(n).ok())`",
+   "why": "Dropped without an issue (the second place, eco.rs:129, not re-read)."
+  },
+  {
+   "claim": "F225 [defect] NAME crates/forge-capabilities/src/store.rs:52: OffReason and KeyRefused texts tell the person to run `forge apply --user`, but the binary is `claude-forge` (PROGRAM). deliver.rs uses PROGRAM for the same purpose.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-capabilities/src/store.rs:52-60, error.rs:111 'forge apply --user'",
+   "why": "Names a command only the `forge` link provides."
+  },
+  {
+   "claim": "F250 [defect] SPECGAP spec/10-apply.md (10.24): 10.24 adds `Bash(claude-forge use *)` only with an active capability; catalogues also hand the agent `claude-forge use <name> <directory>` (05.101) and `use` lists them (05.99). Co",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-apply/src/desired/mod.rs:307-321 `self.plan.capabilities()` only",
+   "why": "No allow entry for catalogue-only projects."
+  },
+  {
+   "claim": "F2 [drift] DEAD crates/forge-sdk/src/action.rs:567: forge_sdk::action::schemas() has no caller; the schemas the module doc and 08.56 promise are never emitted (forge-app's schemas() returns only forge_packs::schemas).",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-sdk/src/action.rs:567 schemas(); forge-app/src/pack/mod.rs:67-68 returns forge_packs::schemas() only; no other caller",
+   "why": "Dead; schemas/ holds no action-request schema."
+  },
+  {
+   "claim": "F3 [drift] DEAD crates/forge-sdk/src/ecosystem.rs:100: ModulesCode.installed and .guess are never called (only .holding is); with them ImportNames, InstalledModules and the ecosystem's import_names (loaded into the model) are unused. N",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-sdk/src/ecosystem.rs:100-110; only forge-app/src/environments.rs:193 `(code.holding)`; no reader of .guess, .installed, .wildcard, .layout",
+   "why": "Dead fields."
+  },
+  {
+   "claim": "F45 [drift] DR5 crates/forge-app/src/pipeline.rs:111: Any non-Darwin or unknown platform becomes Linux; environments decides macOS by cfg! instead. | Two Os enums for one concept (forge-core platform::Os {Linux, Darwin}, forge-packs m",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/pipeline.rs:108-113",
+   "why": "Catch-all to Linux."
+  },
+  {
+   "claim": "F56 [drift] DR8 crates/forge-check/src/run/unit_data.rs:49: UnitRequest.dependencies carries each version as forge-model DepVersion's Display text (prose 'an unreadable version' for an unreadable one) and pack code re-parses it as a range (",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/run/unit_data.rs:55 `d.version.to_string()`; forge-model deps.rs:41 'an unreadable version'; test_runners/mod.rs:216 npm_lowest(v)",
+   "why": "Prose re-parsed by pack code."
+  },
+  {
+   "claim": "F92 [drift] DUP crates/forge-app/src/activate.rs:171: Three local shell quoters beside forge_core::shell::quote. activate/exec always single-quote; servers::shell_word's safe set lacks '%'.",
+   "verdict": "confirmed",
+   "evidence": "see M0",
+   "why": "As M0."
+  },
+  {
+   "claim": "F93 [drift] DUP crates/forge-app/src/check.rs:128: a level read and made ready for commands: decided in 3 places; owner should be forge-app check.rs.",
+   "verdict": "refuted",
+   "evidence": "see M54",
+   "why": "Delegate, not a copy."
+  },
+  {
+   "claim": "F94 [drift] DUP crates/forge-app/src/exit.rs:24: exit code of a use case's end: decided in 6 places; owner should be forge-app exit.rs.",
+   "verdict": "confirmed",
+   "evidence": "see M62",
+   "why": ""
+  },
+  {
+   "claim": "F95 [drift] DUP crates/forge-app/src/hook/budgets.rs:96: seconds in an hour and a day; calendar arithmetic: decided in 7 places; owner should be forge-core time (consts and ISO 8601 / civil-date conversions).",
+   "verdict": "confirmed",
+   "evidence": "see M57",
+   "why": ""
+  },
+  {
+   "claim": "F96 [drift] DUP crates/forge-app/src/wiring.rs:36: Declared data map built in two crates.",
+   "verdict": "confirmed",
+   "evidence": "see M2",
+   "why": ""
+  },
+  {
+   "claim": "F97 [drift] DUP crates/forge-apply/src/edit/block.rs:61: lines joined with a trailing newline: decided in 3 places; owner should be forge-core text helper.",
+   "verdict": "confirmed",
+   "evidence": "see M59",
+   "why": "Empty-input difference exists."
+  },
+  {
+   "claim": "F98 [drift] DUP crates/forge-capabilities/src/use_cmd.rs:8: The typed NotAvailable error is never rendered: forge-app throws it away with `if let Ok` and prints its own copy of the same sentence. Two texts must stay equal, and the typed fai",
+   "verdict": "confirmed",
+   "evidence": "see M63",
+   "why": ""
+  },
+  {
+   "claim": "F99 [drift] DUP crates/forge-check/src/change.rs:147: A file's text read lossily is written five times; two skip binary files, three do not; all turn a read error into None.",
+   "verdict": "confirmed",
+   "evidence": "see M60",
+   "why": ""
+  },
+  {
+   "claim": "F100 [drift] DUP crates/forge-check/src/exec/action/check.rs:157: attribution of a whole-tree run's findings against its base: decided in 3 places; owner should be forge-check.",
+   "verdict": "confirmed",
+   "evidence": "see M35",
+   "why": ""
+  },
+  {
+   "claim": "F101 [drift] DUP crates/forge-check/src/exec/files/related.rs:44: Whole-word test of a name decided twice with different identifier characters: extensions count `$` as a word character, forge-check does not.",
+   "verdict": "confirmed",
+   "evidence": "see M20",
+   "why": ""
+  },
+  {
+   "claim": "F102 [drift] DUP crates/forge-check/src/functions/mod.rs:94: Moments::now_path joins any path to the unit directory; the SDK's FileView refuses absolute paths and `..` (SdkError::Escapes). Engine functions can read outside the unit where ext",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/functions/mod.rs:94-96 `self.request.unit_dir().join(path)`; forge-sdk files.rs:47-50 Escapes",
+   "why": "As stated."
+  },
+  {
+   "claim": "F103 [drift] DUP crates/forge-cli/src/code.rs:7: registry of the code compiled into Forge: decided in 2 places; owner should be forge-cli code.rs registry(), called by the test.",
+   "verdict": "confirmed",
+   "evidence": "see M55",
+   "why": ""
+  },
+  {
+   "claim": "F104 [drift] DUP crates/forge-core/src/world/env.rs:15: github.com/mde-pach/claude-forge is spelled in three product constants (download base, cargo line, install line); a move of the repository needs three edits nothing keeps together.",
+   "verdict": "confirmed",
+   "evidence": "see M10",
+   "why": ""
+  },
+  {
+   "claim": "F105 [drift] DUP crates/forge-core/src/world/http.rs:215: The user agent re-spells PROGRAM and FORGE_VERSION.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/world/http.rs:215",
+   "why": ""
+  },
+  {
+   "claim": "F106 [drift] DUP crates/forge-ecosystems/src/python/mod.rs:161: table_spec re-walks the same shapes (string, table version, list first) as table_constraint; it equals table_constraint(spec).map_or(Unknown, poetry_lowest)",
+   "verdict": "confirmed",
+   "evidence": "see M25",
+   "why": ""
+  },
+  {
+   "claim": "F107 [drift] DUP crates/forge-ecosystems/src/python/reach.rs:273: Three PEP 503 normalisers; reach's drops leading and trailing separators, the regex ones keep them as '-'",
+   "verdict": "confirmed",
+   "evidence": "see M21",
+   "why": ""
+  },
+  {
+   "claim": "F108 [drift] DUP crates/forge-ecosystems/src/python/requirements.rs:91: The PEP 508 name regex is written again in forge-extensions",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:130; pinned_requirements.rs:39",
+   "why": ""
+  },
+  {
+   "claim": "F109 [drift] DUP crates/forge-ecosystems/src/typescript/mod.rs:202: The list of package.json dependency sections is written in pack code twice (pnpm_lock without peer) and again in forge-extensions",
+   "verdict": "confirmed",
+   "evidence": "see M27",
+   "why": ""
+  },
+  {
+   "claim": "F110 [drift] DUP crates/forge-extensions/src/docker/compose/services.rs:123: The `@scope/*` wildcard rule is the ecosystem's NamesCode::wildcard (scope_prefix); TestLanguage re-implements it. | is_testcontainers re-implements the `@scope/*` wildcard of the ",
+   "verdict": "confirmed",
+   "evidence": "see M29",
+   "why": ""
+  },
+  {
+   "claim": "F111 [drift] DUP crates/forge-extensions/src/docs/mentions.rs:20: role and path names written in pack code: decided in 9 places; owner should be the code entry's declared `roles` (pack data); one const per name in forge-extensions support.",
+   "verdict": "confirmed",
+   "evidence": "see M37",
+   "why": ""
+  },
+  {
+   "claim": "F112 [drift] DUP crates/forge-extensions/src/python/condor.rs:102: Three answers: condor treats dunders as public, public-api-py and docs-mentions treat any leading '_' (dunders too) as private.",
+   "verdict": "confirmed",
+   "evidence": "see M31",
+   "why": ""
+  },
+  {
+   "claim": "F113 [drift] DUP crates/forge-extensions/src/python/pinned_requirements.rs:54: pinned-requirements filters requirement lines itself (# and - lines) instead of the ecosystem's requirements_lines (which also strips ' #' comments, URLs and `name @ url`).",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/python/pinned_requirements.rs:56-57",
+   "why": ""
+  },
+  {
+   "claim": "F114 [drift] DUP crates/forge-extensions/src/supply_chain/new_deps/npm.rs:12: package.json dependency sections hard-coded beside the typescript ecosystem's dependency reads.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/supply_chain/new_deps/npm.rs:12",
+   "why": ""
+  },
+  {
+   "claim": "F115 [drift] DUP crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:106: The keys holding a pyproject's dependencies (project.dependencies, optional-dependencies.*, dependency-groups.*, tool.uv.dev-dependencies, Poetry tables, skip python) are pack data",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:11-19",
+   "why": ""
+  },
+  {
+   "claim": "F116 [drift] DUP crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:126: Three PEP 508 name readers: forge-ecosystems Requirement::parse, new-deps requirement_name and pinned-requirements' regex. requirement_name drops a `name @ url` requirement, Requir",
+   "verdict": "confirmed",
+   "evidence": "see M26",
+   "why": ""
+  },
+  {
+   "claim": "F117 [drift] DUP crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:22: new-deps normalises names itself instead of the python ecosystem's `pep503` names code.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:22-24",
+   "why": ""
+  },
+  {
+   "claim": "F118 [drift] DUP crates/forge-extensions/src/support/mod.rs:288: whether the unit declares a dependency: decided in 3 places; owner should be forge-extensions support (Call and Setup), delegating to the request.",
+   "verdict": "confirmed",
+   "evidence": "see M39",
+   "why": "But not the 'same lookup': advice uses the scope wildcard."
+  },
+  {
+   "claim": "F119 [drift] DUP crates/forge-launcher/src/download.rs:123: SHA256SUMS line parsing and the archive name are written again in install.sh.",
+   "verdict": "confirmed",
+   "evidence": "see M14",
+   "why": ""
+  },
+  {
+   "claim": "F120 [drift] DUP crates/forge-launcher/src/lib.rs:175: The pin-newer-than-installed check and its exact message are decided twice: in the launcher and again in forge-app's upgrade_refusal.",
+   "verdict": "confirmed",
+   "evidence": "see M13",
+   "why": ""
+  },
+  {
+   "claim": "F121 [drift] DUP crates/forge-launcher/src/lib.rs:34: The variable name is a literal in the launcher (writer) and again in forge-core Env (reader).",
+   "verdict": "confirmed",
+   "evidence": "see M11",
+   "why": ""
+  },
+  {
+   "claim": "F122 [drift] DUP crates/forge-launcher/src/lib.rs:72: CLAUDE_PROJECT_DIR-else-cwd is decided three times; the launcher joins a relative CLAUDE_PROJECT_DIR to cwd (and drops it when cwd is unknown), forge-app passes it raw.",
+   "verdict": "confirmed",
+   "evidence": "see M12",
+   "why": ""
+  },
+  {
+   "claim": "F123 [drift] DUP crates/forge-packs/src/load/eco.rs:59: FactSeen::see decides machine-reading on the wire (env, local_file) while Atom::time decides Env, LocalFile and Environment are run-time. They agree today only because Site::allows",
+   "verdict": "confirmed",
+   "evidence": "see M51",
+   "why": ""
+  },
+  {
+   "claim": "F124 [drift] DUP crates/forge-packs/src/model/condition.rs:303: whether a condition reads the machine (run time): decided in 3 places; owner should be forge-packs Atom::time on the compiled condition.",
+   "verdict": "confirmed",
+   "evidence": "see M51",
+   "why": ""
+  },
+  {
+   "claim": "F125 [drift] DUP crates/forge-packs/src/model/data.rs:22: Lock file names live in two models fed by two pack files: engine data `locks.<manager>.files/default` (lock-sync, lock-updated) and ecosystem `locks[].lock` (lock readers). Both sa",
+   "verdict": "confirmed",
+   "evidence": "see M49",
+   "why": ""
+  },
+  {
+   "claim": "F126 [drift] DUP crates/forge-packs/src/model/items.rs:184: type question a where asks: decided in 5 places; owner should be forge-packs model, the SDK serialising it (no mirror).",
+   "verdict": "confirmed",
+   "evidence": "see M42",
+   "why": ""
+  },
+  {
+   "claim": "F127 [drift] DUP crates/forge-packs/src/wire/mod.rs:38: one value or a list: decided in 4 places; owner should be forge-core (or forge-sdk re-exporting one type).",
+   "verdict": "confirmed",
+   "evidence": "see M41",
+   "why": ""
+  },
+  {
+   "claim": "F128 [drift] DUP crates/forge-sdk/src/action.rs:34: sdk::Severity and sdk::NoteKind mirror forge-core's output enums (NoteKind already serialises identically); SDK->core conversions are From impls here, core->SDK conversions are wri",
+   "verdict": "confirmed",
+   "evidence": "see M6",
+   "why": ""
+  },
+  {
+   "claim": "F129 [drift] DUP crates/forge-sdk/src/action.rs:70: trigger kinds a check extension runs at: decided in 4 places; owner should be forge-packs RunsAt as the one trigger-kind enum (Trigger carries its area beside it).",
+   "verdict": "confirmed",
+   "evidence": "see M53",
+   "why": ""
+  },
+  {
+   "claim": "F130 [drift] DUP crates/forge-services/src/lifecycle.rs:119: milliseconds of a duration: decided in 2 places; owner should be forge-core (one saturating conversion).",
+   "verdict": "confirmed",
+   "evidence": "see M56",
+   "why": ""
+  },
+  {
+   "claim": "F131 [drift] DUP crates/forge-services/src/server.rs:43: serve words of a server: decided in 5 places; owner should be forge-services (one enum including the lsp relay, with words both ways).",
+   "verdict": "confirmed",
+   "evidence": "see M61",
+   "why": ""
+  },
+  {
+   "claim": "F132 [drift] DUP crates/forge-tests/src/terminal.rs:215: Run.code is 128 + signal for a signal death (run_command, Running); Terminal::finish takes portable_pty's exit_code, which reports a signal death differently, so `Run::exit(130)` m",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/terminal.rs:215 status.exit_code(); portable-pty-0.9.0/src/lib.rs:214-226 signal -> code unwrap_or(1); forge-tests/src/run.rs:175 128 + signal",
+   "why": "SIGINT gives 1 under a terminal, 130 otherwise."
+  },
+  {
+   "claim": "F133 [drift] DUP crates/forge-tests/src/terminal.rs:49: The 50 x 200 terminal is written in start() and restated in screen() as NonZeroU16::MIN + 49 / + 199; nothing ties them.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/terminal.rs:49 rows 50 cols 200; :122 NonZeroU16::MIN.saturating_add(49)/(199)",
+   "why": ""
+  },
+  {
+   "claim": "F150 [drift] ERR crates/forge-packs/src/model/environment.rs:26: A manifest that does not parse reads as 'no version' with no note; its two callers then read the text differently (wiring: strict Version::parse, servers: Version::coerce).",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/environment.rs:26 `self.format.parse(text).ok()?`; forge-app wiring.rs:121 parse vs servers.rs:372 coerce",
+   "why": ""
+  },
+  {
+   "claim": "F193 [drift] LIT crates/forge-app/src/servers.rs:413: 'claude-forge' written as a literal in seven messages/commands while forge_core::PROGRAM owns it; other messages say 'forge' (ask.rs:154 'forge check --all', apply/mod.rs:148 'forg",
+   "verdict": "confirmed",
+   "evidence": "see M9",
+   "why": ""
+  },
+  {
+   "claim": "F244 [drift] SPECCONFLICT spec/02-packs.md (02.62, 02.63): 02.62: '`forge pack test` runs every test case of every loaded rule and policy'; 05.106: catalogue cases exist and '`forge pack test` runs every case'. 02.62/02.63 (the chapter tha",
+   "verdict": "confirmed",
+   "evidence": "spec/02-packs.md:123 vs spec/05-norms-capabilities-setups.md:297-299",
+   "why": ""
+  },
+  {
+   "claim": "F245 [drift] SPECCONFLICT spec/02-packs.md (02.64): 02.64: 'A case passes when a `match` case gives a finding and a `no_match` case none.' 04.84: 'a `no_match` case when it reports no error'. Code follows 04.84 (errors == 0), so 02.",
+   "verdict": "confirmed",
+   "evidence": "spec/02-packs.md:125 vs spec/04-rules-and-policies.md:353-354",
+   "why": ""
+  },
+  {
+   "claim": "F246 [drift] SPECCONFLICT spec/10-apply.md (10.79): 10.79: on Esc/Ctrl-C 'what the earlier stages recorded or wrote stays, nothing more is, apply prints `forge: cancelled; nothing written`'. The printed text says nothing was written",
+   "verdict": "confirmed",
+   "evidence": "spec/10-apply.md:226-231 (Esc: what the earlier stages recorded stays) and the printed 'nothing written'",
+   "why": ""
+  },
+  {
+   "claim": "F0 [smell] COMPAT crates/forge-sdk/src/action.rs:299: #[serde(default)] on request fields the engine always writes (dependencies, config, active_packs) only tolerates older requests.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-sdk/src/action.rs:299,309,315 #[serde(default)]",
+   "why": "Fields the engine always writes."
+  },
+  {
+   "claim": "F5 [smell] DEAD crates/forge-app/src/port.rs:187: NoTerminal and NoTour are never constructed (forge-cli's Console covers the absent terminal).",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/port.rs:187 NoTerminal; no use outside port.rs",
+   "why": ""
+  },
+  {
+   "claim": "F7 [smell] DEAD crates/forge-cli/src/cli.rs:176: CheckArgs.all is parsed (for the ArgGroup) but never read; Scope::All is the fallthrough.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-cli/src/cli.rs:176 `pub(crate) all: bool`; no `.all` read in forge-cli",
+   "why": ""
+  },
+  {
+   "claim": "F8 [smell] DEAD crates/forge-cli/src/main.rs:211: Command::Reap arm is unreachable: run_in returns for Reap before command() is called.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-cli/src/main.rs:100-103 returns for Reap; :211 `Command::Reap => return 0` unreachable",
+   "why": ""
+  },
+  {
+   "claim": "F9 [smell] DEAD crates/forge-core/src/world/env.rs:81: Env::from_vars has no caller in product or tests, so World::new no longer needs to be pub.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/world/env.rs:81 from_vars; no caller",
+   "why": ""
+  },
+  {
+   "claim": "F10 [smell] DEAD crates/forge-ecosystems/src/docker/mod.rs:88: candidates returns each path with its runtime (template-filled for contexts) but both callers discard it; Candidate.runtime is required pack data no decision reads",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/docker/mod.rs:126,140 discard the runtime",
+   "why": ""
+  },
+  {
+   "claim": "F11 [smell] DEAD crates/forge-sdk/src/action.rs:404: ActionRequest::listed and UnitRequest::fact have no caller in any crate.",
+   "verdict": "confirmed",
+   "evidence": "no caller of ActionRequest::listed / UnitRequest::fact (grep hits are other types' methods)",
+   "why": ""
+  },
+  {
+   "claim": "F20 [smell] DOC crates/forge-cli/src/internal.rs:17: Doc says exit 2 when it could not answer; download-forge returns 1 on failure; literal exit codes instead of Exit.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-cli/src/internal.rs:17,21",
+   "why": ""
+  },
+  {
+   "claim": "F23 [smell] DOC crates/forge-extensions/src/supply_chain/new_deps/npm.rs:59: registries .npmrc names (package dir, then repository): reads the repository root's .npmrc outside the unit view (support docs say never outside)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/supply_chain/new_deps/npm.rs:60-61 FileView::new(&call.req.root)",
+   "why": ""
+  },
+  {
+   "claim": "F25 [smell] DOC crates/forge-extensions/src/support/mod.rs:6: The support module says an extension reads only views of the unit and base copies, never outside; npm_registries opens a FileView of the repository root.",
+   "verdict": "confirmed",
+   "evidence": "same as F23",
+   "why": ""
+  },
+  {
+   "claim": "F26 [smell] DOC crates/forge-launcher/src/command.rs:12: Exempt's doc lists internal, serve, types and self but classify also exempts exec.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-launcher/src/command.rs:12-13 vs :41 exec",
+   "why": ""
+  },
+  {
+   "claim": "F27 [smell] DOC crates/forge-launcher/src/lib.rs:36: Doc says forge-cli answers BACKGROUND_DOWNLOAD; forge-cli matches its own clap Internal::DownloadForge, the const is only the spawner's words.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-launcher/src/lib.rs:36-38; forge-cli/src/internal.rs:21 matches Internal::DownloadForge",
+   "why": ""
+  },
+  {
+   "claim": "F29 [smell] DR1 crates/forge-check/src/exec/pattern.rs:68: Patterns (and per-record renderings) compiled on every job; a pattern that does not compile is found at run time (Skip::DoesNotCompile) rather than at load.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/exec/pattern.rs:63-72 compile() per job",
+   "why": ""
+  },
+  {
+   "claim": "F31 [smell] DR16 crates/forge-core/src/yaml.rs:295: These functions are pub but have no caller outside forge-core (unreachable_pub, VIS).",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/yaml.rs:295, world/proc.rs:502; only forge-core callers",
+   "why": ""
+  },
+  {
+   "claim": "F41 [smell] DR4 crates/forge-extensions/src/kubernetes/manifests.rs:36: A `with.op` that can only be `lint`: an option with one value, bound and ignored.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/kubernetes/manifests.rs:33-38 enum Op { Lint }",
+   "why": ""
+  },
+  {
+   "claim": "F44 [smell] DR4 crates/forge-packs/src/load/mod.rs:351: Visit state encoded as u8 0/1/2 instead of an enum.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/load/mod.rs:351-360",
+   "why": ""
+  },
+  {
+   "claim": "F46 [smell] DR5 crates/forge-check/src/exec/pattern.rs:217: Forbid arm that cannot be there (ratchet only runs for NoIncrease/NoDecrease).",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/exec/pattern.rs:217",
+   "why": ""
+  },
+  {
+   "claim": "F52 [smell] DR5 crates/forge-packs/src/load/eco.rs:375: Catch-all default FormShape::List for a form entry, which always has a shape (02.42).",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/load/eco.rs:375",
+   "why": ""
+  },
+  {
+   "claim": "F54 [smell] DR6 crates/forge-ecosystems/src/docker/socket.rs:86: whether a docker daemon answers ping: raw HTTP over UnixStream in pack code, outside the Http port; 400ms PING_TIMEOUT and 16-byte read are literals",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/docker/socket.rs:86-103 UnixStream + raw HTTP",
+   "why": ""
+  },
+  {
+   "claim": "F57 [smell] DR8 crates/forge-cli/src/main.rs:158: exit and text of a clap error: literal exit 2 instead of Exit::CouldNotRun; strips 'error: ' from clap's prose",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-cli/src/main.rs:158-171",
+   "why": ""
+  },
+  {
+   "claim": "F141 [smell] DUP crates/forge-extensions/src/typescript/snapshot_stale.rs:79: Two near-identical regexes differ only by `Inline` in the snapshot matcher.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/typescript/snapshot_stale.rs:80,83 two regexes differing by `Inline`",
+   "why": ""
+  },
+  {
+   "claim": "F143 [smell] DUP crates/forge-packs/src/load/eco.rs:160: The same edges+state+find_cycle+join(\" → \") block is written three times.",
+   "verdict": "refuted",
+   "evidence": "see M50",
+   "why": "Delegates of find_cycle; repeated glue only (keep as a small smell, not a DUP)."
+  },
+  {
+   "claim": "F152 [smell] ERR crates/forge-app/src/self_update.rs:28: Unreadable install.toml becomes 'built from source'; an unreadable forge.lock is treated as unpinned by --upgrade.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/self_update.rs:28-31 read_to_string(..).ok()?",
+   "why": ""
+  },
+  {
+   "claim": "F162 [smell] ERR crates/forge-cli/src/terminal.rs:84: read_line errors are swallowed into an empty answer; a Choice question re-asks forever when every read fails.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-cli/src/terminal.rs:84 `let _ = ...read_line(&mut line)`",
+   "why": ""
+  },
+  {
+   "claim": "F167 [smell] ERR crates/forge-core/src/world/clock.rs:18: wall clock time since epoch: clock before 1970 is zero",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/world/clock.rs:22 unwrap_or_default",
+   "why": ""
+  },
+  {
+   "claim": "F168 [smell] ERR crates/forge-core/src/world/env.rs:242: EnvError (name, value, expected) is built but every caller drops it with unwrap_or or `if let Ok`. An invalid FORGE_ASK_REVIEW/FORGE_EDIT_TYPECHECK is ignored without a note, and t",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/mod.rs:61-62 unwrap_or(Forced::Auto)",
+   "why": ""
+  },
+  {
+   "claim": "F171 [smell] ERR crates/forge-ecosystems/src/python/environment.rs:49: PYTHONPATH of a base tree copy: join_paths(..).unwrap_or_default(): a path holding ':' yields an empty PYTHONPATH, inherited entries dropped",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/python/environment.rs:64",
+   "why": ""
+  },
+  {
+   "claim": "F174 [smell] ERR crates/forge-extensions/src/typescript/public_api.rs:27: A package.json that does not parse ends the check with no finding and no note; a base package.json that does not parse silently falls back to the current one.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/typescript/public_api.rs:27-29",
+   "why": ""
+  },
+  {
+   "claim": "F178 [smell] ERR crates/forge-packs/src/model/values.rs:34: whether a pattern matches a text: backtrack-limit error read as no match (documented)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/values.rs:34 is_match(..).unwrap_or(false)",
+   "why": ""
+  },
+  {
+   "claim": "F179 [smell] ERR crates/forge-sdk/src/ecosystem.rs:257: A names code that is not registered silently compares names as written.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-sdk/src/ecosystem.rs:257",
+   "why": ""
+  },
+  {
+   "claim": "F182 [smell] ERR crates/forge-sdk/src/types.rs:227: A question the server left unanswered counts as holding, so the match stands silently.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-sdk/src/types.rs:226 is_none_or(..)",
+   "why": ""
+  },
+  {
+   "claim": "F186 [smell] INV4 crates/forge-check/src/exec/action/tool.rs:144: Python's dotted module syntax in the engine.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/exec/action/tool.rs:144 module.split('.')",
+   "why": ""
+  },
+  {
+   "claim": "F189 [smell] INV4 crates/forge-check/src/functions/tests.rs:89: Language punctuation rules (semicolons, quotes, trailing commas) in engine code.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/functions/tests.rs:89-91",
+   "why": ""
+  },
+  {
+   "claim": "F192 [smell] KNOB crates/forge-extensions/src/supply_chain/new_deps/mod.rs:55: The data documents FORGE_REGISTRY_PYPI/NPM as existing for 'the tests'; no test sets them (pack tests reach the real registries). A knob for tests, stale doc.",
+   "verdict": "confirmed",
+   "evidence": "packs/supply-chain/data/new-deps.yaml:1-5 'the tests'; no FORGE_REGISTRY_* in crates/forge-tests",
+   "why": ""
+  },
+  {
+   "claim": "F196 [smell] LIT crates/forge-check/src/functions/locks.rs:164: Bare 5.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/functions/locks.rs:164 take(5)",
+   "why": ""
+  },
+  {
+   "claim": "F200 [smell] LIT crates/forge-cli/src/main.rs:163: Bare exit code 2 where Exit::CouldNotRun owns it; other bare 0 returns in command().",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-cli/src/main.rs:163",
+   "why": ""
+  },
+  {
+   "claim": "F202 [smell] LIT crates/forge-cli/src/tour.rs:373: Accent Rgb(251,146,60) written 8 times; answer_col 9 and layout numbers inline.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-cli/src/tour.rs: 8 occurrences of Rgb(251, 146, 60)",
+   "why": ""
+  },
+  {
+   "claim": "F209 [smell] LIT crates/forge-ecosystems/src/typescript/tsscan/names.rs:107: whether an offset is in an import clause (TypeScript): 200-byte look-back literal; `import{a}` (no space) not seen",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/typescript/tsscan/names.rs:119 saturating_sub(200); :111 keyword needs whitespace after `import`",
+   "why": ""
+  },
+  {
+   "claim": "F210 [smell] LIT crates/forge-ecosystems/src/typescript/tsscan/names.rs:77: whether a name is preceded by type: 64-byte look-back literal",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/typescript/tsscan/names.rs:78 saturating_sub(64)",
+   "why": ""
+  },
+  {
+   "claim": "F217 [smell] LIT crates/forge-extensions/src/supply_chain/new_deps/mod.rs:210: parse_iso8601 writes 86_400 inline though DAY is defined in the same file; calendar arithmetic (ISO 8601, civil dates) lives in pack code with no forge-core owner.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/supply_chain/new_deps/mod.rs:210 86_400 beside DAY at :37",
+   "why": ""
+  },
+  {
+   "claim": "F223 [smell] LIT crates/forge-packs/src/load/mod.rs:345: cycle through a node of a graph: state 0/1/2 as u8 magic numbers instead of an enum",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/load/mod.rs:351 u8 states",
+   "why": ""
+  },
+  {
+   "claim": "F228 [smell] NAME crates/forge-extensions/src/support/env_template.rs:18: An enum named `Default` shadows the prelude's Default trait in every module importing it.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/support/env_template.rs:18 enum Default",
+   "why": ""
+  },
+  {
+   "claim": "F230 [smell] NAME crates/forge-sdk/src/action.rs:338: SdkError::DataShape ('the data {name} does not have the shape') is reused for settings, with and value, which are not declared data.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-sdk/src/action.rs:338 DataShape{name:\"settings\"}",
+   "why": ""
+  },
+  {
+   "claim": "F253 [smell] VIS crates/forge-ecosystems/src/lib.rs:18: pub mod docker/python/typescript, pub register fns, pub pyproject_deps/package_json_deps and pub SandboxValues/DockerSocket/Candidate are used only inside the crate (through lib.rs",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/lib.rs:18-22 pub mod; no forge_ecosystems::{docker,python,typescript} path used outside the crate",
+   "why": ""
+  },
+  {
+   "claim": "F256 [smell] VIS crates/forge-extensions/src/support/pyast.rs:42: pub(crate) but used only inside pyast.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/support/pyast.rs:42 stmt; no use outside pyast.rs",
+   "why": ""
+  },
+  {
+   "claim": "F257 [smell] VIS crates/forge-launcher/src/lib.rs:153: decide, dispatch, perform, Situation, Cached, Decision, Command, OnMissing, LAUNCHED_VERSION_VAR and BACKGROUND_DOWNLOAD are pub but only launch/Outcome/notes/read_lock_state/backg",
+   "verdict": "confirmed",
+   "evidence": "no use of forge_launcher::{decide,dispatch,perform,Situation,Decision,Command,OnMissing,Cached,LAUNCHED_VERSION_VAR,BACKGROUND_DOWNLOAD} outside forge-launcher",
+   "why": ""
+  },
+  {
+   "claim": "F258 [smell] VIS crates/forge-packs/src/model/values.rs:39: first groups of a pattern's matches: used only in forge-packs",
+   "verdict": "confirmed",
+   "evidence": "Pattern::firsts used only in crates/forge-packs/src/model/files.rs:497,532",
+   "why": ""
+  },
+  {
+   "claim": "F4 [smell] DEAD crates/forge-app/src/apply/ask.rs:60: upgrade_refusal re-decides the launcher's refusal; every non-user `apply --upgrade` passes the launcher first, which already refused a newer pin, so this copy only fires when the t",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/apply/ask.rs:60-79 after forge-launcher/src/lib.rs:161-163 refused",
+   "why": "Reachable only when the two read different locks (pin.rs:74-86 nearest lock vs toplevel)."
+  },
+  {
+   "claim": "F21 [smell] DOC crates/forge-cli/src/main.rs:4: Header and ARCHITECTURE say forge-cli makes no decision; run_in/command decide where the launcher note goes (11.8), when the launcher is skipped (12.51) and the refusal order (11.3",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-cli/src/main.rs:120-146 refusal order, at_user_level launcher bypass, note routing",
+   "why": "Decisions in the layer documented as making none."
+  },
+  {
+   "claim": "F36 [smell] DR4 crates/forge-ecosystems/src/docker/socket.rs:34: socket named by DOCKER_HOST: Option<Option<PathBuf>> carries meaning (unset vs other scheme)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/docker/socket.rs:33-35 Option<Option<PathBuf>>",
+   "why": ""
+  },
+  {
+   "claim": "F134 [smell] DUP crates/forge-check/src/functions/mod.rs:134: Same Candidate builder in extensions' support.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/functions/mod.rs:134-136 vs forge-extensions support/mod.rs:241-244",
+   "why": ""
+  },
+  {
+   "claim": "F135 [smell] DUP crates/forge-check/src/functions/mod.rs:144: ActionResponse::failure exists; this copy differs only in attribution.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/functions/mod.rs:144-147 vs forge-sdk action.rs:554-557",
+   "why": ""
+  },
+  {
+   "claim": "F137 [smell] DUP crates/forge-cli/src/tour.rs:110: Pack depth recomputed by walking parent indices; pack names shortened by rsplit('/') on string ids.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-cli/src/tour.rs:110-118",
+   "why": ""
+  },
+  {
+   "claim": "F138 [smell] DUP crates/forge-cli/src/tour.rs:300: Choice count (2 or 3) in key() is separate from the label arrays main() draws; choices() picks WRITES by labels.len()==3.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-cli/src/tour.rs:300, :642",
+   "why": ""
+  },
+  {
+   "claim": "F139 [smell] DUP crates/forge-ecosystems/src/lsp.rs:237: The same while !is_char_boundary { i -= 1 } loop in four places; std str::floor_char_boundary answers it",
+   "verdict": "confirmed",
+   "evidence": "see M18",
+   "why": ""
+  },
+  {
+   "claim": "F140 [smell] DUP crates/forge-ecosystems/src/type_server.rs:212: push_new here and generic in forge-apply, inline in three more places",
+   "verdict": "confirmed",
+   "evidence": "see M58",
+   "why": ""
+  },
+  {
+   "claim": "F142 [smell] DUP crates/forge-launcher/src/lib.rs:231: not_downloaded reads FORGE_VERSION while decide/missing use Situation.running: two sources for the same value.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-launcher/src/lib.rs:231",
+   "why": ""
+  },
+  {
+   "claim": "F145 [smell] DUP crates/forge-sdk/src/ports.rs:35: Env::get already returns None for an empty value; Ports::var and environments.rs re-apply the same filter.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-sdk/src/ports.rs:35-37",
+   "why": ""
+  },
+  {
+   "claim": "F146 [smell] DUP crates/forge-tools/src/sdk.rs:219: Core→SDK maps are hand-written in forge-tools and forge-check while the SDK→core maps are From impls in forge-sdk.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/sdk.rs:219-228; forge-check exec/action/code.rs:170-173",
+   "why": ""
+  },
+  {
+   "claim": "F153 [smell] ERR crates/forge-check/src/exec/action/code.rs:146: create_dir_all error swallowed.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/exec/action/code.rs:146 `let _ = std::fs::create_dir_all(&tmp);`",
+   "why": "Commented as intended, still a swallowed error."
+  },
+  {
+   "claim": "F158 [smell] ERR crates/forge-cli/src/internal.rs:32: A failed write of the response to stdout is ignored and the entry exits 0.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-cli/src/internal.rs:32-33 `let _ = out.write_all(..)` then 0",
+   "why": ""
+  }
+ ],
+ "missed": [
+  "DUP (drift, families other/pack-data): length of the supply-chain release cooldown and of a day. forge-check/src/exec/keys.rs:31 `const COOLDOWN_SECONDS: u64 = 3 * 86_400;` (engine literal, DR13) is what `at_least: cooldown` means; packs/supply-chain/rules/new-npm-dep-exists.yaml:6 and new-pypi-dep-exists.yaml:6 write `cooldown_seconds: 259200` again; the setups that fix those rules propose another value (packs/python/uv/setups/setup/setup.yaml:18 `exclude-newer: '7 days'`, packs/typescript/pnpm/setups/setup/setup.yaml:9 `minimumReleaseAge: 10080`). Seconds in a day are also written in forge-check/src/exec/keys/ops/requirements.rs:18-19,40,51,58 and forge-packs/src/model/keys.rs:145, beyond M57's list.",
+  "DUP (drift/defect-prone, cli-composition and others): placeholder filling of a template by chained str::replace beside forge_core::template::fill. forge-app/src/servers.rs:405 `vars.iter().fold(w.to_owned(), |t, (k, v)| t.replace(&format!(\"{{{k}}}\"), v))`; also forge-app audit.rs:299, environments.rs:340, pack/project.rs:57,165; forge-check exec/files/pair.rs:173; forge-tools config/mod.rs:354-356; forge-apply desired/commit.rs:45, setup/propose.rs:118,186,212. Difference: chained replace substitutes inside an earlier value (propose.rs:118 a path containing `{dir}` gets it replaced), template::fill does not, and `{{` escapes are not honoured.",
+  "DUP (drift, ecosystems/other): whether a path is a glob pattern has a third copy at forge-tools/src/launch.rs:136 `name.contains(['*', '?', '['])` (M47 lists the line but not as a copy with the `{` difference).",
+  "ERR (smell, ecosystems): forge-ecosystems/src/python/types.rs:38 `regex::Regex::new(p).ok()` compiles the tool file's `unresolved` pattern (a fancy_regex Pattern at load) with the regex crate and drops it silently when it uses lookaround: unresolved imports are then not recognised, no note.",
+  "NAME/quirk (smell, ecosystems): forge-ecosystems/src/typescript/tsscan/names.rs:29 and :82 test the byte before `type` with is_word(.., false), so in `$type Foo` the `type` is read as a keyword (TypeScript identifiers include `$`).",
+  "DOC (smell, cli-composition): forge-cli/src/tour.rs:30 OFF \"off at forge apply\" (rules, 10.80) and forge-app/src/forge_yaml.rs:13 DECLINED \"declined at forge apply\" (setups, 05) are distinct, but forge-app/src/apply/round.rs:58 repeats the DECLINED text as a literal inside the prompt instead of using the constant.",
+  "DOC (smell, other): packs/python/uv/data/locks.yaml:1 and packs/supply-chain/data/new-deps.yaml:1 cite `forge_lock`/`forge_new_deps` and '§6.4, §10.5', names and section style from an older spec.",
+  "Ledger inputs misattached: F62, F66 and F84 carry F18's serve input; F89 and F90 carry F91's `{dir}` input; F64's CRLF input is wrong. Severities of F62, F64 and F90 should be drift.",
+  "Location errors: M10 cites install.sh:43 (the asset line) for the repository URL, which is at install.sh:2, 21 and 35; M39 cites forge-model/src/deps.rs:16 (a `use` line), the model's lookup is forge-model/src/facts.rs:267; M23 lists reach.rs:266 as an interpreter copy, but it derives the environment from a given interpreter (M22's concept)."
+ ]
+}

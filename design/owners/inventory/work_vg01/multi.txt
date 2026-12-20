@@ -1,0 +1,743 @@
+=== M0 repository path of an absolute path
+owner_now: forge-core relpath::relative_to (crates/forge-core/src/relpath.rs:7)
+  I crates/forge-core/src/relpath.rs:7 relative_to (owner: lexical normalise both, None outside, None non-UTF-8)
+  I crates/forge-app/src/hook/decide/events.rs:175 repo_path (delegate)
+  I crates/forge-tools/src/served.rs:35 in_repo + served.rs:138 normal (copy: root not normalised, lossy)
+  I crates/forge-tools/src/read/mod.rs:240 ReadContext::repo_path (copy: strips root, canonical root, copies, scratch and './' as text prefixes)
+  I crates/forge-check/src/exec/action.rs:179 repo_path (copy: strip_prefix of exec.root/exec.repo, absolute kept when outside)
+  I crates/forge-check/src/exec/shell.rs:134 (copy path: UnitData::repo_path keeps absolute paths)
+  I crates/forge-ecosystems/src/python/types.rs:395 project_rel (copy: canonicalize + strip_prefix)
+  I crates/forge-ecosystems/src/typescript/types.rs:315 declared_in (copy: canonicalize + strip_prefix)
+  I crates/forge-app/src/capability.rs:15 reach_dir (copy: canonicalize both, lossy)
+  I crates/forge-app/src/exec.rs:51 (copy: cwd.strip_prefix(root), outside -> "")
+  I crates/forge-app/src/pipeline.rs:137 hooks_dir (copy: strip_prefix, no normalisation)
+  I crates/forge-app/src/activate.rs:56 place (copy: outside -> absolute display)
+  D /repo/a/../b.py under /repo: relative_to -> "b.py"; check action::repo_path and app exec.rs -> "a/../b.py"
+  D repository at /tmp/r (macOS /private/tmp/r), tool prints /private/tmp/r/a.py: ReadContext -> "a.py"; check action::repo_path -> "/private/tmp/r/a.py" (finding origin InUnchangedFile); relative_to(/tmp/r, ..) -> None
+  D shell action printing "$PWD/src/a.py:3: bad": shell.rs keeps "/abs/repo/src/a.py" (UnitData::repo_path keeps absolutes) while function responses get "src/a.py"
+  D cwd reached through a symlink (/tmp/r/pkg, toplevel /private/tmp/r): exec.rs rel -> "" (root unit); capability reach_dir -> "pkg"
+  D path outside the root: relative_to -> None; exec.rs -> "" (root); activate place -> the absolute path text; action::repo_path -> absolute path kept
+  D non-UTF-8 file name: relative_to -> None; reach_dir, served in_repo, ecosystems project_rel -> lossy text with U+FFFD
+
+=== M1 absolute path of a path a call names
+owner_now: forge-guard Context::absolute (crates/forge-guard/src/context.rs:74) over forge-core relpath::resolve
+  I crates/forge-guard/src/context.rs:74 Context::absolute (owner: ~/$HOME expanded, else cwd.join normalised)
+  I crates/forge-app/src/hook/decide/pre.rs:41 absolute (copy of Context::absolute)
+  I crates/forge-app/src/hook/decide/events.rs:169 absolute_path (copy without ~ expansion; used by repo_path, keep_before, outside mirror)
+  I crates/forge-guard/src/permission.rs:158 path_matches (copy: relative joined to the ROOT, not the cwd)
+  I crates/forge-guard/src/decider/package.rs:135 inside (copy: unresolvable -> assumed inside)
+  I crates/forge-core/src/relpath.rs:33 resolve (owner of the shell reading)
+  D Edit file_path "~/notes.md": pre::absolute and Context::absolute -> $HOME/notes.md; events::absolute_path -> <cwd>/~/notes.md (repo_path None, mirror copies a non-existent file)
+  D Edit of ~/proj/pyproject.toml with root /home/u/proj: behaviour matchers see pyproject.toml; forge-app manifest adds/test-edit repo_path -> None
+  D relative "a.txt" with cwd /r/sub: Context::absolute -> /r/sub/a.txt; permission path_matches (if reached with a relative path) -> /r/a.txt
+  D "$X/a": Context::absolute and pre::absolute -> <cwd>/$X/a (a literal path); package::inside -> unknown, taken as inside
+
+=== M2 lexical normal form of a path
+owner_now: forge-core relpath::normalize_lexically (crates/forge-core/src/relpath.rs:50)
+  I crates/forge-core/src/relpath.rs:50 normalize_lexically (owner: a leading .. is kept)
+  I crates/forge-tools/src/served.rs:138 normal (copy: pops on .. with nothing to pop)
+  D "../a": normalize_lexically -> "../a"; served::normal -> "a" (only reached through cwd.join today, so absolute inputs agree)
+
+=== M3 clean relative path under a root (refused when it escapes)
+owner_now: none (three deciders)
+  I crates/forge-core/src/relpath.rs:16 normalize_rel (resolves . and .., None above start)
+  I crates/forge-sdk/src/files.rs:46 FileView::path (copy: accepts Normal and CurDir components)
+  I crates/forge-apply/src/place.rs:43 check (copy: refuses empty, '.', '..' segments and backslashes)
+  D "./a": normalize_rel -> "a"; FileView accepts root/./a; place::check refuses
+  D "a//b": normalize_rel -> "a/b"; FileView accepts; place::check refuses
+  D "a/../b": normalize_rel -> "b"; FileView and place::check refuse
+  D "a\\b": place::check refuses; FileView and normalize_rel accept
+
+=== M4 directory of a relative path
+owner_now: forge-core relpath::dir_of (crates/forge-core/src/relpath.rs:69)
+  I crates/forge-core/src/relpath.rs:69 dir_of (owner: trailing / trimmed)
+  I crates/forge-check/src/catalogue.rs:67 dir_of (copy, pub; imported by crates/forge-app/src/catalogue.rs:7, hook/runtime/catalogues.rs:6, pack/catalogue.rs:3)
+  I crates/forge-model/src/files.rs:231 dirname (copy)
+  I crates/forge-tools/src/config/mod.rs:45 parent (copy: None at the root)
+  I crates/forge-apply/src/desired/tools.rs:109 inline rsplit_once (copy)
+  D "a/b/": relpath::dir_of -> "a"; catalogue::dir_of, files::dirname, desired/tools.rs inline -> "a/b"; config::parent -> "a/b"
+  D "": dir_of -> ""; config::parent -> None
+  D forge-check exec uses the core dir_of while forge-app catalogues use catalogue::dir_of: two answers inside one run for a path with a trailing /
+
+=== M5 file name of a path
+owner_now: none (forge-check files/sets.rs name_of is local)
+  I crates/forge-check/src/exec/files/sets.rs:17 name_of
+  I crates/forge-guard/src/line/mod.rs:250 basename (pub, no outside caller)
+  I crates/forge-apply/src/place.rs:79 ArtifactPath::name
+  I crates/forge-check/src/exec/action/tool.rs:189 inline
+  I crates/forge-check/src/exec/keys/tree.rs:103 inline
+  I crates/forge-check/src/functions/tests.rs:137 inline
+  I crates/forge-check/src/functions/locks.rs:183 inline
+  I crates/forge-packs/src/model/data.rs:261 inline
+  I crates/forge-packs/src/model/files.rs:92 inline
+  I crates/forge-model/src/plan/scope.rs:140 inline
+  I crates/forge-model/src/deps.rs:284 inline
+  D all agree today (rsplit('/').next() and rsplit_once map_or give the same answer, "a/" -> "" in both): drift
+
+=== M6 directories at and above a directory
+owner_now: forge-core relpath::ancestors (crates/forge-core/src/relpath.rs:74)
+  I crates/forge-core/src/relpath.rs:74 ancestors (owner: self first, "" last)
+  I crates/forge-model/src/units.rs:242 ancestors (copy: starts above self)
+  I crates/forge-check/src/exec/files/forbidden.rs:161 ancestors (copy: shallowest first, no self, no root)
+  I crates/forge-app/src/servers.rs:335 ProjectServers::up (copy)
+  I crates/forge-app/src/environments.rs:272 Finder::up (copy, absolute, up to the root)
+  I crates/forge-app/src/environments.rs:79 and :166 (hand walks, per p00 finding)
+  I crates/forge-check/src/catalogue.rs:77 in_reach (copy by segment prefix)
+  I crates/forge-tools/src/config/mod.rs:45 parent loop in location() (copy)
+  I crates/forge-guard/src/decider/ephemeral.rs:107 installed (copy, absolute, stops at root or a dir holding .git)
+  I crates/forge-launcher/src/pin.rs:74 find_lock (copy, absolute, stops at a dir holding .git)
+  I crates/forge-app/src/hook/scope.rs:95 nearest (Path::ancestors take_while under the git top)
+  D "a/b/c": relpath::ancestors -> [a/b/c, a/b, a, ""]; units.rs -> [a/b, a, ""]; forbidden.rs -> [a, a/b]
+  D "": relpath -> [""]; units.rs ancestors("") -> [""] (self, against its own 'above' contract)
+  D "a/b/": relpath -> [a/b/, a, ""]; servers::up -> [a/b/, a/b, a, ""]
+  D stop: ephemeral stops at ctx.root or any directory holding .git; launcher find_lock returns None when no .git is met (no pin outside git); scope::nearest stops at the git toplevel
+
+=== M7 nearest directory at or above holding a file of a set
+owner_now: none
+  I crates/forge-extensions/src/support/env_template.rs:74 nearest
+  I crates/forge-extensions/src/kubernetes/helm/lint.rs:49 chart_of
+  I crates/forge-extensions/src/kubernetes/manifests.rs:87
+  I crates/forge-extensions/src/terraform/tflint.rs:115 lock_texts
+  I crates/forge-model/src/units.rs:189 (root of a candidate)
+  I crates/forge-app/src/hook/scope.rs:95 nearest (project files)
+  I crates/forge-check/src/exec/files/pair.rs:112 group_of
+  I crates/forge-check/src/exec/keys/tree.rs:142 enclosing_document
+  I crates/forge-check/src/exec/files/related.rs:19 module_of
+  I crates/forge-launcher/src/pin.rs:74 find_lock
+  I crates/forge-guard/src/decider/ephemeral.rs:107 installed
+  D scope::nearest tries forge.lock over every ancestor before forge.yaml (preference first, distance second): /r/forge.lock and /r/sub/forge.yaml, cwd /r/sub -> root /r; a per-ancestor search would give /r/sub
+  D launcher find_lock: no directory holding .git above -> None even when a forge.lock was found
+
+=== M8 repository the working directory is in
+owner_now: split: forge-app project::repository (commands), forge-app hook::scope::resolve_at (hooks), forge-launcher Situation::read (launcher)
+  I crates/forge-app/src/project.rs:55 repository (CLAUDE_PROJECT_DIR else cwd; root = git toplevel)
+  I crates/forge-app/src/hook/scope.rs:107 resolve_at (envelope cwd else CLAUDE_PROJECT_DIR else cwd else /; canonicalised; root = nearest forge.lock/forge.yaml under the toplevel)
+  I crates/forge-app/src/hook/scope.rs:89 Scope::root
+  I crates/forge-launcher/src/lib.rs:72 Situation::read (cwd.join(CLAUDE_PROJECT_DIR); dropped when cwd unknown and relative)
+  I crates/forge-launcher/src/pin.rs:74 find_lock (walks to a .git entry with std::fs)
+  D git repo /r with forge.yaml only in /r/sub and no forge.lock, cwd /r/sub: hooks root /r/sub (RepoId of /r/sub, its own state); forge apply/check root /r
+  D CLAUDE_PROJECT_DIR=/a, envelope cwd /a/nested (its own git repo): hooks scope /a/nested; forge exec/activate resolve /a
+  D CLAUDE_PROJECT_DIR relative "proj" and no cwd: launcher -> no start (unpinned); forge-app passes "proj" to git as is
+
+=== M9 whether a path is at or under a directory
+owner_now: none
+  I crates/forge-apply/src/place.rs:74 ArtifactPath::is_under ("" is not everything)
+  I crates/forge-app/src/hook/cache.rs:50 Placed::covers ("" everything, equal counts)
+  I crates/forge-check/src/exec/mod.rs:293 SharedRun::owner (equal counts)
+  I crates/forge-tools/src/launch.rs:175 Launches::unit_of (equal counts)
+  I crates/forge-tools/src/served.rs:153 under (equal does not count)
+  I crates/forge-apply/src/setup/propose.rs:324 (strictly below)
+  I crates/forge-guard/src/decider/discard.rs:56 covers ("" everything, equal counts)
+  I crates/forge-model/src/units.rs:122 Units::of_path (strictly below, root unit filtered)
+  I crates/forge-model/src/units.rs:192 inside_member (strictly below)
+  I crates/forge-check/src/run/steps.rs:153 under (strictly below)
+  I crates/forge-model/src/facts.rs:344 (strictly below)
+  I crates/forge-model/src/roles/parts.rs:109 below_selected (strictly below)
+  I crates/forge-check/src/exec/keys/tree.rs:97 Tree::in_unit (strictly below)
+  I crates/forge-extensions/src/python/condor.rs:212 skipped ("" skips nothing)
+  I crates/forge-extensions/src/support/mod.rs:190 Call::listed_where skipped ("" skips nothing)
+  D dir "" and path "a": cache covers, discard covers, served under, launch unit_of, exec owner -> true; place.rs is_under -> false; condor/support skipped -> false
+  D path equal to dir ("pkg", "pkg"): place, cache, discard, launch, exec -> true; served, propose, steps, units.rs of_path, facts, parts, keys in_unit -> false; so Units::of_path("pkg") is the root unit while Launches::unit_of("pkg") is "pkg"
+
+=== M10 repository path of a unit-relative path
+owner_now: forge-core relpath::join (crates/forge-core/src/relpath.rs:84)
+  I crates/forge-core/src/relpath.rs:84 join (owner: drops empty and . segments)
+  I crates/forge-check/src/exec/mod.rs:188 UnitData::repo_path (copy: keeps absolute paths, keeps . segments)
+  I crates/forge-check/src/exec/files.rs:63 Tree::repo (delegate)
+  I crates/forge-check/src/exec/keys/tree.rs:73 Tree::repo (delegate)
+  I crates/forge-model/src/files.rs:220 join (copy; used by Unit::path_of crates/forge-model/src/units.rs:84)
+  I crates/forge-apply/src/setup/mod.rs:103 join (copy)
+  I crates/forge-tools/src/config/mod.rs:37 join (copy)
+  I crates/forge-app/src/pipeline.rs:291 (copy)
+  I crates/forge-app/src/pipeline.rs:205 (copy, absolute)
+  I crates/forge-app/src/servers.rs:320 (copy)
+  I crates/forge-app/src/audit.rs:148 (copy, absolute)
+  I crates/forge-app/src/audit.rs:231 (copy, absolute)
+  I crates/forge-check/src/functions/tests.rs:243 (copy)
+  I crates/forge-check/src/exec/keys/tree.rs:136 (copy)
+  I crates/forge-check/src/exec/keys/tree.rs:145 (copy)
+  I crates/forge-check/src/functions/locks.rs:187 (copy)
+  D ("pkg", ""): relpath::join -> "pkg"; UnitData::repo_path and setup::join -> "pkg/"; files::join and config::join -> "pkg"
+  D ("", "./uv.lock"): relpath::join -> "uv.lock"; files::join -> "./uv.lock" (not in RepoFiles)
+  D ("pkg", "./ruff.toml"): relpath::join -> "pkg/ruff.toml"; config::join -> "pkg/./ruff.toml"
+  D ("pkg", "/abs/x"): relpath::join -> "pkg/abs/x"; UnitData::repo_path -> "/abs/x"; files::join -> "pkg//abs/x"
+
+=== M11 unit-relative path of a repository path
+owner_now: forge-check UnitData::relative (crates/forge-check/src/exec/mod.rs:180)
+  I crates/forge-check/src/exec/mod.rs:180 UnitData::relative (owner: outside or absolute kept as is)
+  I crates/forge-check/src/exec/files.rs:52 Tree::rel_of (copy: None outside or absolute)
+  I crates/forge-sdk/src/action.rs:171 Change::in_unit rel (copy)
+  I crates/forge-check/src/run/jobs.rs:275 matches_patterns (copy: outside kept)
+  I crates/forge-check/src/exec/action/once.rs:39 in_sub (copy)
+  I crates/forge-app/src/hook/runtime/mod.rs:307 (copy: strip_prefix then trim '/')
+  I crates/forge-check/src/run/steps.rs:203 below (copy)
+  I crates/forge-model/src/units.rs:190 below (copy)
+  D dir "pkg", path "other/a.py": relative, in_unit, jobs.rs -> "other/a.py" (indistinguishable from a unit path); rel_of -> None
+  D dir "pkg", path "/abs/a": relative -> "/abs/a"; rel_of -> None
+  D unit "app", change holding root file "lib/a.py" and unit file app/lib/a.py unchanged: in_unit keeps "lib/a.py", so an extension's is_changed("lib/a.py") is true for the unit's own file
+
+=== M12 path shown relative to the repository
+owner_now: none
+  I crates/forge-guard/src/context.rs:65 Context::shown
+  I crates/forge-capabilities/src/digest.rs:89 Places::show
+  I crates/forge-apply/src/desired/mod.rs:244 (~/ form)
+  I crates/forge-app/src/activate.rs:56 place
+  D the root itself: shown -> "the repository root"; Places::show -> "."
+  D "/repo/a/../../etc/hosts": Places::show -> "a/../../etc/hosts" (not normalised) where relative_to says outside (/etc/hosts)
+  D a path under $HOME outside the repository: Places::show -> "~/x"; Context::shown -> absolute
+
+=== M13 physical form of a path that may not exist
+owner_now: forge-core Home physically (private, crates/forge-core/src/world/home.rs:311) via Home::contains
+  I crates/forge-core/src/world/home.rs:311 physically (owner: deepest existing ancestor canonicalised)
+  I crates/forge-core/src/world/home.rs:157 Home::contains
+  I crates/forge-app/src/hook/runtime/mod.rs:61 canonical_parent (copy: only the direct parent)
+  I crates/forge-app/src/hook/runtime/mod.rs:404 Live::outside_area (copy of contains' lexical-or-physical rule for temp dirs)
+  I crates/forge-app/src/hook/runtime/mod.rs:463 (delegate to Home::contains)
+  D a not-yet-existing file two levels under a symlinked temp dir (/var/folders/x/new/sub/f with /var -> /private/var): physically -> /private/var/folders/x/new/sub/f; canonical_parent fails on new/sub and returns the path unresolved, so outside_area can answer Elsewhere for a Scratch file
+
+=== M14 whether a path is an executable file
+owner_now: forge-core fs::is_executable (crates/forge-core/src/fs.rs:58)
+  I crates/forge-core/src/fs.rs:58 is_executable (owner)
+  I crates/forge-app/src/exec.rs:123 is_executable (verbatim copy)
+  I crates/forge-guard/src/context.rs:30 Surroundings::is_executable default (verbatim copy; reads the file system from a pure crate)
+  I crates/forge-guard/src/context.rs:25 Surroundings::exists default (file system read in forge-guard)
+  D identical answers today: drift
+
+=== M15 first executable named on the search path
+owner_now: forge-core Env::find_executable (crates/forge-core/src/world/env.rs:128) and forge-tools SearchPath::find (crates/forge-tools/src/runner.rs:36)
+  I crates/forge-core/src/world/env.rs:128 Env::find_executable (any name, launchers included)
+  I crates/forge-tools/src/runner.rs:36 SearchPath::find (refuses a name with /)
+  I crates/forge-app/src/exec.rs:112 on_path (copy, launch root excluded, own is_executable)
+  I crates/forge-app/src/wiring.rs:300 ToolBase::of_specs (launch-root filter decided again)
+  I crates/forge-app/src/apply/ask.rs:40 claude_code_refusal (copy: is_file, no execute bit)
+  I crates/forge-tests/src/gg.rs:17 git_exe (test copy: is_file)
+  I crates/forge-tests/src/paths.rs:227 find_on_path (test copy: is_file)
+  D a non-executable file named claude earlier on PATH than the real one: ask.rs picks it, its --version run fails -> 'Claude Code not found'; find_executable skips it
+  D name "bin/x": Env::find_executable joins it under each PATH dir; SearchPath::find -> None
+  D <cache>/launch/<tool> on PATH: Env::find_executable returns Forge's launcher; on_path and SearchPath skip it
+
+=== M16 bytes of a file, none when absent
+owner_now: forge-app project::read_optional (crates/forge-app/src/project.rs:252)
+  I crates/forge-app/src/project.rs:252 read_optional (bytes)
+  I crates/forge-app/src/hook/runtime/planning.rs:53 read_optional (delegate)
+  I crates/forge-app/src/hook/store.rs:145 read_json (copy, default when absent)
+  I crates/forge-capabilities/src/store.rs:128 read_optional (copy, text)
+  I crates/forge-capabilities/src/log.rs:98 counts (inline copy)
+  I crates/forge-capabilities/src/config.rs:71 SelectorConfig::load (inline copy)
+  I crates/forge-sdk/src/files.rs:55 FileView::read_text (copy, text)
+  I crates/forge-apply/src/write.rs:71 current (copy: lossy text, IsADirectory -> None)
+  I crates/forge-apply/src/record.rs:370 read_store (inline copy)
+  D the path is a directory: apply write.rs current -> Ok(None); every other copy -> an error
+  D a file with invalid UTF-8: write.rs current -> lossy text; capabilities store/log/config, sdk read_text, record read_store -> InvalidData error; project.rs -> bytes
+
+=== M17 text of a file
+owner_now: forge-check change::text (lossy) and forge-sdk FileView::read_text (strict): no single owner
+  I crates/forge-check/src/change.rs:147 text (lossy, any failure None)
+  I crates/forge-check/src/functions/mod.rs:129 read (verbatim copy)
+  I crates/forge-check/src/functions/mod.rs:99 Moments::now (copy, lossy)
+  I crates/forge-ecosystems/src/lsp.rs:254 read_text (verbatim copy)
+  I crates/forge-app/src/hook/runtime/mod.rs:343 (inline copy)
+  I crates/forge-sdk/src/lsp.rs:132 sync (lossy, error kept)
+  I crates/forge-sdk/src/lsp.rs:238 (strict read_to_string)
+  I crates/forge-sdk/src/files.rs:55 FileView::read_text (strict)
+  I crates/forge-extensions/src/support/mod.rs:143 Call::read and :268 Setup::read (delegate to FileView)
+  I crates/forge-check/src/exec/files.rs:81 Tree::now and keys/tree.rs:77 (delegate to change::text)
+  I crates/forge-check/src/run/base.rs:213 overlay (strict, failure dropped)
+  D a file with one invalid UTF-8 byte: change::text, ecosystems read_text, sdk sync -> text with U+FFFD; sdk FileView::read_text and lsp formatting (238) -> error; run/base.rs overlay -> left out, so the server reads the current file as the base
+  D an unreadable file (EACCES): change::text -> None (read as absent/deleted); FileView::read_text and sdk sync -> error
+
+=== M18 lines appended to a log file
+owner_now: none
+  I crates/forge-core/src/world/debug.rs:9 log (no directory made; failure skipped)
+  I crates/forge-app/src/hook/runtime/effects.rs:25 append (umask mode; one write per line)
+  I crates/forge-capabilities/src/log.rs:84 CapabilityLog::append (0600, one write)
+  I crates/forge-services/src/server.rs:125 append (directory error dropped, open error -> None)
+  D verdicts log written through effects::append is created 0644 (umask) though it holds tool inputs; the capability log is 0600
+  D missing parent directory: debug.rs drops the line; server.rs ignores the create error then fails to open (None); effects/log.rs return the error
+  D two hooks appending at once: effects::append issues one write per line, so lines of a batch can interleave; debug.rs and log.rs write once
+
+=== M19 atomic write of a file
+owner_now: forge-core fs::write_atomic / write_atomic_mode (crates/forge-core/src/fs.rs:29, :34)
+  I crates/forge-core/src/fs.rs:34 write_atomic_mode (owner)
+  I crates/forge-model/src/ports.rs:108 MemoryFile::keep (copy: fixed .memory.<pid> aside, every error dropped)
+  I crates/forge-app/src/self_update.rs:86 (copy: rename by hand)
+  I crates/forge-core/src/world/http.rs:275 download_verified (copy: own temp + persist)
+  I crates/forge-services/src/socket.rs:32 link (copy: temp link + rename; dead)
+  I crates/forge-tools/src/provision/path.rs:45 (copy: tempfile symlink persist)
+  I crates/forge-services/src/start.rs:69 save_record (create_dir_all before write_atomic, which makes it)
+  I crates/forge-services/src/mcp/mod.rs:186 (same redundant create_dir_all)
+  D a memory write that fails (disk full): MemoryFile::keep drops it silently; write_atomic returns WriteError
+  D two threads of one process keeping the memory: both write .memory.<pid> (same aside name); write_atomic uses a random temp name
+  D a downloaded asset: download_verified's NamedTempFile lands 0600; write_atomic(Mode::Keep) gives 0666 less the umask
+
+=== M20 symbolic link made at a path
+owner_now: none
+  I crates/forge-check/src/base_tree.rs:92 link (parents made, fails on an existing entry)
+  I crates/forge-services/src/socket.rs:31 link (replace through a temp + rename; dead: no caller)
+  I crates/forge-tools/src/provision/path.rs:45 (replace through tempfile persist, skip when same)
+  D an entry already at the path: base_tree::link -> EEXIST error; socket::link and provision -> replaced atomically; same target: socket/provision no-op, base_tree error
+
+=== M21 file written with its directories made
+owner_now: forge-core fs::write_atomic (makes the directory)
+  I crates/forge-core/src/fs.rs:29 write_atomic (owner)
+  I crates/forge-extensions/src/terraform/tflint.rs:155 create_dir (local helper the others do not use)
+  I crates/forge-extensions/src/kubernetes/helm/lint.rs:78
+  I crates/forge-extensions/src/python/alembic/squawk.rs:60
+  I crates/forge-extensions/src/python/condor.rs:221
+  I crates/forge-extensions/src/python/whole.rs:116
+  I crates/forge-extensions/src/openapi/specs.rs:148
+  I crates/forge-check/src/change.rs:108 keep_base (create_dir_all + write)
+  I crates/forge-core/src/fs.rs:64 copy_replacing (create_dir_all + write)
+  I crates/forge-app/src/pack/files.rs:9 write_files
+  I crates/forge-tests/src/pack.rs:156 write (test)
+  D same bytes written; none atomic except write_atomic; error mapping differs (ExtError::Write per site): drift
+
+=== M22 private directory and private file modes
+owner_now: none (forge-app hook::store and forge-capabilities store each declare 0700/0600)
+  I crates/forge-app/src/hook/store.rs:129 PRIVATE_DIR, :130 PRIVATE_FILE, :133 private_dir (every missing parent 0700), :139 write_json
+  I crates/forge-capabilities/src/store.rs:20 DIR_MODE, :22 FILE_MODE, :114 SelectorStore::write (parents with the umask, leaf chmod 0700)
+  I crates/forge-capabilities/src/log.rs:17 FILE_MODE
+  D fresh state root, selector consent stored first: <state>/user/ is created 0755 (umask) and only <state>/user/selector 0700; the session store's private_dir would have made <state>/user 0700
+
+=== M23 lock file opened for a lock
+owner_now: forge-core release::lock_file (crates/forge-core/src/release.rs:41)
+  I crates/forge-core/src/release.rs:41 lock_file (owner; callers crates/forge-launcher/src/download.rs:98, crates/forge-tools/src/provision.rs:472)
+  I crates/forge-services/src/lock.rs:19 StartLock::take (verbatim opening)
+  I crates/forge-app/src/hook/store.rs:184 SessionStore::lock (verbatim opening, private_dir first)
+  I crates/forge-tests/src/pack_test.rs:144 lock_file (test)
+  D same OpenOptions today: drift
+
+=== M24 modification time of a path
+owner_now: none
+  I crates/forge-model/src/ports.rs:60 (inside WorkTree::identity, follows links)
+  I crates/forge-app/src/hook/runtime/effects.rs:100 modified (symlink_metadata: the link's own time)
+  I crates/forge-tests/src/files.rs:76 mtimes (test)
+  I crates/forge-tests/src/paths.rs:186 and crates/forge-tests/src/pack_test.rs:199 (test, age)
+  D a session store entry that is a symbolic link: effects::modified gives the link's time, the identity the target's
+
+=== M25 identity of a file (changed without reading it)
+owner_now: forge-model Identity (crates/forge-model/src/memory.rs:20, ports.rs:56) for repository files; forge-tools versions Identity for executables
+  I crates/forge-model/src/memory.rs:20 Identity + crates/forge-model/src/ports.rs:56 WorkTree::identity (size, mtime ns, ctime ns, inode, mode; 2 s racy window re-hashes)
+  I crates/forge-tools/src/versions.rs:22 Identity / :26 Identity::of (path, size, whole-second mtime of link and target)
+  I crates/forge-tools/src/launch.rs:126 identities (path, size, mtime s.ns; glob: directory + matches)
+  I crates/forge-app/src/environments.rs:298 Finder::inputs (size, whole-second mtime)
+  I crates/forge-app/src/activate.rs:93 Kept::now (delegate to launch::identities)
+  I crates/forge-ecosystems/src/python/reach.rs:13 Stamp / :15 stamp (len, SystemTime; a directory's for site-packages)
+  I spec 03.65
+  I spec 06.12
+  D uv.lock rewritten twice within one second with the same size: environments inputs unchanged (the manager's earlier answer kept); launch identities changed; memory Identity changed
+  D an executable replaced by one of the same size within the same second: versions Identity unchanged (old version kept); a launch sees the change
+  D a dist reinstalled in place with the same dist-info directory: reach's directory stamp may not change; Requires-Dist stays stale
+
+=== M26 sha256 of bytes, of a file, and whether a text is one
+owner_now: forge-core hash Sha256Hex (crates/forge-core/src/hash.rs:29-51)
+  I crates/forge-core/src/hash.rs:29 Sha256Hex, :33 parse, :46 of_bytes, :51 of_file (owner)
+  I crates/forge-apply/src/record.rs:237 is_hash (copy: lowercase only; hashes kept as String)
+  I crates/forge-services/src/server.rs:105 Fingerprint::of (copy: Sha256 + hex by hand; sha2 dependency of its own)
+  I crates/forge-core/src/world/http.rs:275 download_verified (copy of of_file's streaming hash)
+  I crates/forge-packs/src/model/tool_provision.rs:20 sha256s (copy of parse mapping)
+  I crates/forge-sdk/src/lsp.rs:288 hash (DefaultHasher for the same 'same text' purpose)
+  I crates/forge-tests/src/files.rs:12 sha256_hex (test copy)
+  I crates/forge-tests/src/files.rs:18 file_sha256 (test)
+  D 64 uppercase hex digits: Sha256Hex::parse -> Ok (lowercased); record is_hash -> refused (the record is refused)
+
+=== M27 short id of a physical path (repository id, socket name)
+owner_now: forge-core RepoId::of_physical_path (crates/forge-core/src/world/home.rs:33)
+  I crates/forge-core/src/world/home.rs:28 RepoId::of_root, :33 of_physical_path (owner)
+  I crates/forge-services/src/socket.rs:26 address (copy of the 8-byte digest + hex)
+  I crates/forge-tests/src/state.rs:16 repo_id (test copy: hashes display(), falls back to the unresolved path)
+  I crates/forge-tests/src/state.rs:83 types_socket (test: any forge-<16 hex>.sock in TMPDIR)
+  D a repository path with non-UTF-8 bytes: RepoId hashes the raw bytes; the harness hashes the lossy display() -> another id
+  D a root that cannot be canonicalised: RepoId::of_root errors; the harness hashes the path as given
+  D two repositories with sockets in TMPDIR: the harness takes the first forge-*.sock, not this repository's
+
+=== M28 paths never part of a change (Forge's, git's and Claude Code's own)
+owner_now: forge-model is_forges_own (crates/forge-model/src/files.rs:19)
+  I crates/forge-model/src/files.rs:15 NEVER_SOURCES, :19 is_forges_own (owner: .forge/.git/.claude at any depth)
+  I crates/forge-app/src/hook/snapshot.rs:19 left_out (copy: top .git/ and .claude/worktrees/ only)
+  I crates/forge-app/src/hook/snapshot.rs:215 tree (copy: ':(exclude).claude/worktrees')
+  I crates/forge-extensions/src/python/condor.rs:278 args (copy: .git, .claude/worktrees, .forge at depth 0 or 1)
+  I crates/forge-app/src/hook/decide/post.rs:66 (delegate)
+  I crates/forge-check/src/change.rs:214 Ground::judged (delegate)
+  I spec 03.52
+  I spec 08.5
+  I spec 09.57
+  D uncommitted .forge/rules/x.yaml or pkg/.claude/settings.json: is_forges_own -> never part of a change; snapshot copies it into the turn base and the tree hash
+  D .claude/agents/hook.py: never a source for the engine; condor scans it
+  D a/b/.forge/x.py: is_forges_own true; condor's two-level anchors scan it
+
+=== M29 Forge's directory layout in a repository (.forge and its outputs)
+owner_now: none (.forge spelled in forge-apply, forge-app, forge-packs, forge-tools)
+  I crates/forge-apply/src/write.rs:114 FORGE_DIR
+  I crates/forge-app/src/project.rs:24 PERSONAL_FILE, :110
+  I crates/forge-app/src/hook/cache.rs:26 OUTPUT_DIRS, :372
+  I crates/forge-apply/src/desired/tools.rs:347 PERSONAL_IGNORE
+  I crates/forge-tools/src/config/mod.rs:19 FORGE_LAYERS, :21 PERSONAL_LAYERS
+  I crates/forge-packs/src/source.rs:86
+  I crates/forge-packs/src/load/layout.rs:213
+  I crates/forge-app/src/pack/mod.rs:35
+  I crates/forge-app/src/pack/rules.rs:94
+  I crates/forge-app/src/hook/runtime/planning.rs:74
+  I crates/forge-apply/src/desired/mod.rs:116 PROJECT_ASKS
+  D hook/cache.rs OUTPUT_DIRS {tools, personal} decides what under .forge/ is not a plan input; nothing ties it to FORGE_LAYERS/PERSONAL_LAYERS: a new output directory written by forge-tools would invalidate the session plan at every write
+
+=== M30 paths of the state and cache roots' layout
+owner_now: forge-core Home (crates/forge-core/src/world/home.rs) for most; several files named elsewhere
+  I crates/forge-core/src/world/home.rs:229 repo_state_dir and siblings (owner)
+  I crates/forge-check/src/scratch.rs:16 runs/<id> (copy)
+  I crates/forge-check/src/run.rs:205 rules (copy)
+  I crates/forge-check/src/change.rs:349 base / branch-base (copy)
+  I crates/forge-check/src/run/base.rs:127 base-tree (copy)
+  I crates/forge-tools/src/provision.rs:408 tools/failures.json (copy)
+  I crates/forge-tools/src/versions.rs:18 tool-versions.json under facts (copy)
+  I crates/forge-app/src/exec.rs:44 launch.json (copy)
+  I crates/forge-app/src/activate.rs:109 activation.json (copy)
+  I crates/forge-app/src/hook/notes.rs:16 hooks.json (copy)
+  I crates/forge-app/src/hook/cache.rs:406 <level>.json (copy)
+  I crates/forge-app/src/hook/store.rs:162-177 bases, mirror, bash (copy)
+  I crates/forge-app/src/hook/runtime/types.rs:33 types (copy)
+  I crates/forge-services/src/server.rs:90 .starting, :91 .supervision.json (copy)
+  I crates/forge-app/src/pack/files.rs:67 (knows the type service's TYPES_STEM entries)
+  I crates/forge-tests/src/state.rs:30-83 repo_state, machine_record, session_store, user_session_store, rule_state, capability_log_path, facts_dir, selector_dir, config_root, types_socket (test oracle copies)
+  I crates/forge-tests/src/project.rs:119 state_root, :124 cache_root; crates/forge-tests/src/paths.rs:107 shared_cache_root; crates/forge-tests/src/release.rs:64 cached_release; crates/forge-tests/tests/forge/s12_distribution/roots.rs:22 record_under (test copies)
+  I spec 12.44
+  I spec 04.131
+  I spec 08.63
+  I spec 06.94
+  D the rule state directory is <repo_state>/rules/<rule id> with the id's '/' kept (nested directories) while call directories flatten '/' to '-': two encodings of one id under one root
+  D spec 12.44's Formats table omits launch/<tool>/, <repo-id>/memory and <repo-id>/activation.json that the code writes
+
+=== M31 key of the session plan
+owner_now: forge-app hook::cache PlanCache (crates/forge-app/src/hook/cache.rs:406, :432)
+  I crates/forge-app/src/hook/cache.rs:406 PlanCache::in_dir (file <level>.json), :432 store
+  I crates/forge-app/src/exec.rs:67 plan_key (copy: re-derives 'project.json', reads 'key' from untyped JSON)
+  D a plan cache whose format changes or a level text other than "project": plan_key reads "" and every kept launch is dropped without a note
+
+=== M32 machine record path of a repository
+owner_now: forge-core Home::machine_record (crates/forge-core/src/world/home.rs:249)
+  I crates/forge-core/src/world/home.rs:249 machine_record (owner)
+  I crates/forge-apply/src/place.rs:208 Bases::machine_record (holds the given path)
+  I crates/forge-app/src/remove.rs:40 other_records (copy: joins record.toml to every directory of the state root)
+  I crates/forge-app/src/hook/scope.rs:117 (delegate, existence decides 'applied')
+  I crates/forge-tests/src/state.rs:35 machine_record (test copy)
+  I crates/forge-tests/tests/forge/s12_distribution/roots.rs:22 record_under (test copy)
+  D remove.rs takes <state>/<any directory>/record.toml (facts/, user/ or a stale directory included) as a project machine record with a fake '/' root
+
+=== M33 shared record file name and what its presence means
+owner_now: forge-apply place::SHARED_RECORD (crates/forge-apply/src/place.rs:225)
+  I crates/forge-apply/src/place.rs:225 SHARED_RECORD (owner)
+  I crates/forge-launcher/src/pin.rs:13 LOCK_FILE (copy literal)
+  I crates/forge-app/src/hook/scope.rs:18 PROJECT_FILES (delegate)
+  I crates/forge-app/src/hook/scope.rs:117 applied = record file exists (DR9)
+  I crates/forge-app/src/hook/cache.rs:368 (delegate)
+  I crates/forge-apply/src/desired/mod.rs:116 (delegate)
+  I crates/forge-apply/src/place.rs:200 Bases::shared_record
+  D same literal today; 'applied' is decided by the file's existence in the hook scope while forge-apply decides it by reading the record
+
+=== M34 reader of the record format (forge.lock, machine record)
+owner_now: forge-apply record (crates/forge-apply/src/record.rs:339, :370, :406)
+  I crates/forge-apply/src/record.rs:370 read_store, :339 Reader::read, :406 Record::read (owner)
+  I crates/forge-launcher/src/pin.rs:64 read_lock_state, :89 read_pin, :16 PIN_KEY (copy for the forge key)
+  I crates/forge-tests/src/record.rs:14 record_entries, :54 pin_version_at (test copy, line based)
+  D forge.lock with claude_code_min = "…" written before forge = "…": forge-apply reads it; the launcher refuses (LockError::NoPin: the first key is not forge)
+  D a value holding an escaped backslash: TOML unescapes it; tests record_entries unescapes only \"
+
+=== M35 paths of NUL-separated git output
+owner_now: forge-core git split_nul (crates/forge-core/src/world/git.rs:158, private)
+  I crates/forge-core/src/world/git.rs:158 split_nul (owner, drops empty records)
+  I crates/forge-app/src/hook/snapshot.rs:60 scan (copy)
+  I crates/forge-app/src/hook/snapshot.rs:238 BashTrees::changed (copy, keeps empty records)
+  I crates/forge-check/src/base_tree.rs:195 place_ignored (copy, trims trailing /)
+  I crates/forge-check/src/exec/files.rs:169 Tree::attribute (copy)
+  D all lossy on non-UTF-8 paths; split_nul drops empty records, BashTrees::changed keeps them and relies on chunks(2) pairing: drift
+
+=== M36 changed paths of the working tree (git status)
+owner_now: forge-core GitRepo::status_paths (crates/forge-core/src/world/git.rs:210)
+  I crates/forge-core/src/world/git.rs:210 status_paths (porcelain v1, submodules listed)
+  I crates/forge-app/src/hook/snapshot.rs:48 scan (copy: porcelain v2, --ignore-submodules=all, left_out, newline paths dropped)
+  I crates/forge-app/src/hook/snapshot.rs:92 paths_only (delegate)
+  D a modified submodule vendor/lib: status_paths lists it (Stop without a turn judges it); scan leaves it out of the turn base and the tree hash
+  D an uncommitted file whose name holds a newline: scan drops it; status_paths keeps it
+  D .git/x or .claude/worktrees/x: scan drops it; status_paths keeps it (forge-check then filters .git/.claude)
+
+=== M37 git invocation with Forge's flags
+owner_now: forge-core Git::invocation (crates/forge-core/src/world/git.rs:97, private)
+  I crates/forge-core/src/world/git.rs:97 invocation (owner)
+  I crates/forge-app/src/hook/snapshot.rs:186 BashTrees::invocation (copy of the -c flags and GIT_OPTIONAL_LOCKS, plus objects/index env and a timeout)
+  D same flags today; a flag added to the port (e.g. safe.directory) would not reach Bash snapshots
+
+=== M38 HEAD commit
+owner_now: forge-core GitRepo::head (crates/forge-core/src/world/git.rs:226)
+  I crates/forge-core/src/world/git.rs:226 head (owner: None before the first commit)
+  I crates/forge-app/src/pack/judge.rs:166 raw `git rev-parse HEAD` (copy)
+  D repository without commits: head -> Ok(None); judge's rev-parse -> Err text (not reached today: judge commits first)
+
+=== M39 path inside the git directory
+owner_now: none
+  I crates/forge-check/src/writes.rs:19 patch_path (rev-parse --git-dir)
+  I crates/forge-app/src/hook/snapshot.rs:176 git_paths (rev-parse --git-path objects/index)
+  I crates/forge-app/src/pipeline.rs:131 hooks_dir (rev-parse --git-path hooks)
+  I crates/forge-app/src/pack/install.rs:41 (.git/info/exclude joined by hand)
+  I crates/forge-check/src/writes.rs:26 left_behind (.git/ literal in the message)
+  D commit run in a linked worktree whose patch fails to re-apply: the message says `git apply .git/forge-unstaged.patch`; the patch is at <main>/.git/worktrees/<name>/forge-unstaged.patch
+
+=== M40 ignored files of the repository
+owner_now: forge-core GitRepo::ls_files (no Ignored variant)
+  I crates/forge-core/src/world/git.rs:179 ls_files (owner of listings)
+  I crates/forge-check/src/base_tree.rs:187 place_ignored (raw ls-files --ignored --directory + own NUL split)
+  D same git output; the copy trims directory entries' trailing / itself: drift
+
+=== M41 lines changed between two texts
+owner_now: forge-core lines::hunks / removed (crates/forge-core/src/lines.rs:10, :18)
+  I crates/forge-core/src/lines.rs:10 hunks, :18 removed (owner)
+  I crates/forge-check/src/change.rs:396 added_lines (delegate)
+  I crates/forge-check/src/functions/locks.rs:109 changed_lines (copy on imara_diff)
+  D same algorithm and postprocessing today: drift
+
+=== M42 whether a line is one the change added
+owner_now: forge-sdk Change::is_added (crates/forge-sdk/src/action.rs:188)
+  I crates/forge-sdk/src/action.rs:188 is_added (owner)
+  I crates/forge-extensions/src/typescript/snapshot_stale.rs:109 (copy over its own LineRanges)
+  I crates/forge-extensions/src/openapi/specs.rs:111 (delegate)
+  I crates/forge-extensions/src/support/mod.rs:158 added_lines (delegate)
+  D agree today: drift
+
+=== M43 base copy path of a changed path
+owner_now: forge-sdk Change::base_copy (crates/forge-sdk/src/action.rs:154)
+  I crates/forge-sdk/src/action.rs:154 base_copy (owner: leading / trimmed)
+  I crates/forge-check/src/change.rs:108 keep_base (copy of the path rule)
+  I crates/forge-check/src/functions/mod.rs:109 Moments::base (copy without the trim)
+  D an engine function judging an outside-repository change with path /tmp/x.py: base_copy -> <base_copies>/tmp/x.py; Moments::base joins "/tmp/x.py" -> /tmp/x.py itself, so the base is the current text
+
+=== M44 text of a file at the base
+owner_now: forge-check Coverage::text_at_base (crates/forge-check/src/change.rs:184)
+  I crates/forge-check/src/change.rs:184 Coverage::text_at_base (owner: unchanged file -> its current text, lossy)
+  I crates/forge-check/src/exec/files.rs:86 Tree::base, crates/forge-check/src/exec/keys/tree.rs:77 (delegates)
+  I crates/forge-check/src/functions/mod.rs:109 Moments::base (copy: unchanged file -> None)
+  I crates/forge-extensions/src/support/mod.rs:149 Call::before (copy: unchanged -> current text, strict UTF-8)
+  I crates/forge-extensions/src/typescript/public_api.rs:99 Js::read (delegate)
+  I crates/forge-check/src/run/base.rs:208 overlay (copy: strict, unreadable dropped)
+  D unchanged file a.py in a change run: text_at_base and Call::before -> its text; engine function base("a.py") -> None
+  D a base copy with invalid UTF-8: text_at_base -> lossy text; Call::before -> error; overlay -> left out (the type server then reads the current file as the base)
+
+=== M45 whether the base had a path
+owner_now: forge-check Coverage::existed (crates/forge-check/src/change.rs:192)
+  I crates/forge-check/src/change.rs:192 Coverage::existed (owner)
+  I crates/forge-check/src/exec/files.rs:95 Tree::in_base (delegate)
+  I crates/forge-check/src/functions/mod.rs:115 Moments::existed (copy, linear search, unit-relative)
+  D agree today: drift
+
+=== M46 whether a change holds a path
+owner_now: forge-sdk Change::is_changed (crates/forge-sdk/src/action.rs:159)
+  I crates/forge-sdk/src/action.rs:159 is_changed (owner: binary search on a pub Vec documented sorted)
+  I crates/forge-check/src/change.rs:178 Coverage::is_changed (delegate)
+  I crates/forge-check/src/functions/mod.rs:124 Moments::changed (copy, linear)
+  I crates/forge-check/src/base_tree.rs:176 copy_seen (copy, linear)
+  I crates/forge-check/src/run/base.rs:233 only_the_runs (copy, linear)
+  I crates/forge-check/src/run/finish.rs:131 (copy, linear)
+  I crates/forge-extensions/src/support/mod.rs:138 Call::is_changed (delegate)
+  I crates/forge-check/src/exec/files.rs:90 (delegate)
+  D a Change whose `changed` is not sorted (built by hand, or after a push without sort): is_changed can miss a path that the linear copies find
+
+=== M47 changed files there now
+owner_now: forge-sdk Change.existing (computed when the change is made)
+  I crates/forge-sdk/src/action.rs:164 deleted (owner side)
+  I crates/forge-check/src/change.rs:166 Coverage::files (owner)
+  I crates/forge-check/src/exec/files.rs:110 Tree::existing (copy: re-reads the disk with is_file)
+  D a changed file a fix deleted after the change was computed: Change.existing still lists it; Tree::existing does not
+
+=== M48 what a run judges (coverage)
+owner_now: two types: forge-check change::Coverage (crates/forge-check/src/change.rs:153) and forge-sdk action::Coverage (crates/forge-sdk/src/action.rs:196)
+  I crates/forge-check/src/change.rs:153 Coverage {Whole(files), Change}
+  I crates/forge-sdk/src/action.rs:196 Coverage {Whole, Change}
+  I crates/forge-check/src/exec/action/code.rs:138 (conversion)
+  I crates/forge-check/src/exec/mod.rs:131 Exec::whole, crates/forge-check/src/exec/files.rs:72 Tree::whole, crates/forge-check/src/exec/keys/tree.rs:68 Tree::whole (three predicates)
+  D agree today: drift (Tree::whole reads self.change.is_none(), the others match the variant)
+
+=== M49 base tree written for a rerun
+owner_now: forge-check base_tree::Ground::build (crates/forge-check/src/base_tree.rs:149)
+  I crates/forge-check/src/base_tree.rs:149 Ground::build (owner: tracked+untracked, ignored copied or linked, environments prepared)
+  I crates/forge-extensions/src/python/whole.rs:105 base_tree (copy: unit's listed files only)
+  I crates/forge-extensions/src/openapi/specs.rs:142 (inline copy)
+  D import-linter whose root package imports a module generated into an untracked, non-ignored file: the engine's base tree has it, the extension's does not, so the base run reports differently
+
+=== M50 findings the change caused against a base run, by key
+owner_now: forge-check attribute_by_key / drop_seen (crates/forge-check/src/exec/action/check.rs:157, crates/forge-check/src/exec/mod.rs:413)
+  I crates/forge-check/src/exec/action/check.rs:157 attribute_by_key (owner)
+  I crates/forge-check/src/exec/mod.rs:413 drop_seen
+  I crates/forge-check/src/run/base.rs:134 compare_keyed
+  I crates/forge-check/src/run/base.rs:42 compare_with_base
+  I crates/forge-extensions/src/python/whole.rs:20, :40 counted, :70 beyond_base (copy for condor and import-linter)
+  I crates/forge-services/src/types/diag.rs:23 (copy: diagnostics beyond the base, one for one)
+  D a change deleting a file whose findings moved elsewhere: whole.rs counts the base's findings in deleted files ('moved code'); the engine has no such rule
+  D a base tree that cannot be built: compare_keyed notes 'all of it counts'; compare_with_base for a Diagnostics phase says 'only those in the changed files count' (08.44 wording)
+
+=== M51 a path taken into the change
+owner_now: forge-check Ground::change (crates/forge-check/src/change.rs:364)
+  I crates/forge-check/src/change.rs:364 Ground::change (owner)
+  I crates/forge-check/src/change.rs:121 take_in (copy of the per-path bookkeeping)
+  I crates/forge-check/src/run/steps.rs:280 take_rewrites (delegate)
+  D agree on reads (any read error is 'deleted' in both); take_in does not apply Ground::judged, so a fix rewriting a path under .forge/ is taken into the change: drift
+
+=== M52 scratch work directory of a call
+owner_now: forge-check action::tool::call_dir (crates/forge-check/src/exec/action/tool.rs:95)
+  I crates/forge-check/src/exec/action/tool.rs:95 call_dir ({rule}-{unit}-{tool}-{op}, '/' -> '-')
+  I crates/forge-check/src/exec/action/code.rs:140 ({rule}-{unit})
+  I crates/forge-tools/src/sdk.rs:74 ({tool}-{op} under the request's tmp)
+  D rule a/b in unit c and rule a in unit b/c with the same tool and operation: call_dir gives calls/a-b-c-<tool>-<op> to both (shared scratch)
+  D rule x/y in unit z and rule x in unit y/z: code.rs gives calls/x-y-z to both
+
+=== M53 file-system-safe name of an id or a unit path
+owner_now: forge-core ids PathComponent (crates/forge-core/src/ids.rs:377) checks; no encoder
+  I crates/forge-core/src/ids.rs:377 PathComponent (owner of the check)
+  I crates/forge-app/src/host/wire.rs:59 safe (sanitise to [A-Za-z0-9_-], 120 chars)
+  I crates/forge-apply/src/desired/norms.rs:21 (replace '/' -> '-')
+  I crates/forge-app/src/pack/policy.rs:180
+  I crates/forge-app/src/pack/catalogue.rs:43
+  I crates/forge-check/src/exec/shell.rs:233
+  I crates/forge-check/src/exec/action/code.rs:142
+  I crates/forge-check/src/exec/action/tool.rs:96
+  I spec 09.105
+  I spec 12.46
+  D project pack github with child actions and bundled pack github-actions, both with norms: both write .claude/rules/forge-github-actions.md
+  D session id "a/b": host safe -> "a_b" (09.105 sanitises); PathComponent::parse refuses "a/b" (12.46 refuses)
+
+=== M54 answer kept under a key in the version cache
+owner_now: forge-tools VersionCache::answer / keep (crates/forge-tools/src/versions.rs:107, :118)
+  I crates/forge-tools/src/versions.rs:107 answer, :118 keep (owner)
+  I crates/forge-tools/src/versions.rs:91 get (copy of answer's body, then parse)
+  I crates/forge-tools/src/versions.rs:102 put (delegate)
+  D agree today: drift
+
+=== M55 entries of a directory matching a one-name glob
+owner_now: none
+  I crates/forge-tools/src/serve.rs:67 first_match (Hidden::Matched)
+  I crates/forge-tools/src/launch.rs:136 identities glob branch (Dialect::FILES: hidden skipped)
+  I crates/forge-app/src/environments.rs:221 way_read (Hidden::Matched)
+  I crates/forge-ecosystems/src/docker/mod.rs:71 matching (one '*' by hand)
+  D kept_by glob {environment.packages}/.*.pth: launch identities (hidden skipped) match nothing, so the launch never notices the .pth files change; serve and environments would match them
+  D docker pattern with two '*' (a*b*): matching takes the second '*' literally; a glob would match
+
+=== M56 whether a pattern has a wildcard
+owner_now: forge-core glob::has_wildcard (crates/forge-core/src/glob.rs:168)
+  I crates/forge-core/src/glob.rs:168 has_wildcard (owner: * ? [ {)
+  I crates/forge-packs/src/model/environment.rs:77 is_pattern (copy: * ? [ only)
+  I crates/forge-tools/src/launch.rs:136 (copy: * ? [ only)
+  D "{.venv,venv}": has_wildcard -> true; is_pattern -> false, so default_dir takes it as a literal directory
+  D "cfg/{a,b}.yml" kept by a launch: identities take it as one literal path, so the identity never changes
+
+=== M57 polarity of a glob pattern (! prefix)
+owner_now: forge-core Globs::new (crates/forge-core/src/glob.rs:204)
+  I crates/forge-core/src/glob.rs:204 (owner)
+  I crates/forge-packs/src/load/globs.rs:10 split (copy)
+  I crates/forge-check/src/exec/files/sets.rs:43 (copy)
+  I crates/forge-model/src/units.rs:278 (copy)
+  I crates/forge-model/src/roles.rs:194 (copy)
+  I crates/forge-model/src/roles/parts.rs:152 (copy)
+  D agree today (one '!' stripped): drift
+
+=== M58 glob list compiled with exclusions
+owner_now: forge-core Globs::new (crates/forge-core/src/glob.rs:199)
+  I crates/forge-core/src/glob.rs:199 Globs::new (owner)
+  I crates/forge-packs/src/load/globs.rs:17 globs_in (line-for-line copy)
+  I crates/forge-packs/src/model/files.rs:98 Matching::deserialize (copy without '!')
+  I crates/forge-packs/src/model/data.rs:53 globs (copy without '!')
+  D matching: ["*.py", "!test_*.py"]: Globs::new excludes test_*.py; Matching compiles "!test_*.py" as a glob starting with a literal '!' and excludes nothing
+
+=== M59 file-pattern list compiled (@role, /anchor, !exclude)
+owner_now: forge-packs load::globs::patterns (crates/forge-packs/src/load/globs.rs:48)
+  I crates/forge-packs/src/load/globs.rs:48 patterns (owner: role must be loaded)
+  I crates/forge-check/src/exec/files/sets.rs:34 Globs, :40 Globs::new (copy: re-parsed from strings per job, role not checked)
+  I crates/forge-packs/src/model/guard.rs:217 Files, :227 Files::try_from (copy: @role split, role not checked)
+  D call matcher files: ["@no-such-role"]: Files loads and never matches; patterns() refuses at load ('no role … is loaded')
+  D "!@r": patterns() -> an excluded role r; guard Files -> an excluding glob for the literal name "@r"; sets.rs -> excluded role r
+
+=== M60 whether a path matches a glob list (an including entry and no excluding one)
+owner_now: forge-core Globs::is_match (crates/forge-core/src/glob.rs:224)
+  I crates/forge-core/src/glob.rs:224 Globs::is_match (owner)
+  I crates/forge-check/src/exec/files/sets.rs:74 Globs::has (copy over its own entries)
+  I crates/forge-model/src/eval/atoms.rs:28 first_file (copy)
+  I crates/forge-model/src/plan/scope.rs:146 UnitScope::contains (copy)
+  I crates/forge-model/src/roles.rs:100 EffectiveRole::matches (copy)
+  I crates/forge-model/src/facts.rs:363 published (copy ignoring polarity)
+  I crates/forge-check/src/run/jobs.rs:274 matches_patterns (copy: last entry wins)
+  D ci globs ["*.yml", "!ci.yml"], path ci.yml: is_match -> false; published() -> true (the exclusion adds the file)
+  D when_changed ["!a/*", "a/b"], path a/b: is_match -> false; matches_patterns (last entry wins) -> true
+
+=== M61 whether a path or its file name matches name globs
+owner_now: forge-packs Matching::is_match (crates/forge-packs/src/model/files.rs:91)
+  I crates/forge-packs/src/model/files.rs:91 Matching::is_match (owner)
+  I crates/forge-packs/src/model/data.rs:260 EngineData::comment_prefixes (copy)
+  D agree today (name tried before path in the copy): drift
+
+=== M62 files below a directory
+owner_now: forge-packs source::read_dir (crates/forge-packs/src/source.rs:203) for packs; none for the harness
+  I crates/forge-packs/src/source.rs:203 read_dir (follows symlinked files)
+  I crates/forge-packs/build.rs:71 walk (copy: skips symlinked files)
+  I crates/forge-tests/src/files.rs:23 files_below (test: follows symlinked dirs)
+  I crates/forge-tests/src/files.rs:51 walk/tree (test: records links)
+  I crates/forge-tests/src/fixtures.rs:202 find_named (test)
+  I crates/forge-packs/tests/schemas.rs:8 (test)
+  I crates/forge-tests/tests/forge/s09_session/support.rs:133 (test)
+  D packs/python/rules/x.yaml as a symbolic link: build.rs leaves it out of the binary; the same tree under .forge/ is read
+  D a symlink loop (loop -> .): files_below and find_named recurse until the stack overflows; tree() records "-> ."
+
+=== M63 directory after cd
+owner_now: forge-guard line::chdir (crates/forge-guard/src/line/mod.rs:219) over relpath::resolve
+  I crates/forge-guard/src/line/mod.rs:219 chdir (owner)
+  I crates/forge-guard/src/line/walk/run.rs:90 Walker::moves_to (copy: cd alone goes home)
+  I crates/forge-core/src/relpath.rs:33 resolve
+  D agree on 'cd alone goes home'; both let a dynamic word starting with $HOME through: `cd "$HOME/$P"` -> Known(<home>/$P) instead of Unknown (relpath::resolve checks '$' only when no home prefix matched)
+
+=== M64 whether a directory holds an entry
+owner_now: forge-app environments::holds_entry (crates/forge-app/src/environments.rs:371)
+  I crates/forge-app/src/environments.rs:371 holds_entry (owner: file, directory or pattern)
+  I crates/forge-app/src/activate.rs:51 (copy: is_file only)
+  D an environment whose activation `holds` is a directory (bin) or a pattern (lib/python*/site-packages): holds_entry -> true; activate -> false, the environment is not activated
+
+=== M65 home directory
+owner_now: forge-core Env::home_dir (crates/forge-core/src/world/env.rs:164)
+  I crates/forge-core/src/world/env.rs:164 home_dir (owner: absolute HOME only)
+  I crates/forge-ecosystems/src/docker/socket.rs:44 (copy: ports.var("HOME"))
+  I crates/forge-tests/src/paths.rs:221 machine_docker_config (test)
+  D HOME=relative/dir: home_dir -> None; docker socket -> relative/dir/.docker
+
+=== M66 copy of a file with texts replaced
+owner_now: forge-core fs::copy_replacing (crates/forge-core/src/fs.rs:64)
+  I crates/forge-core/src/fs.rs:64 copy_replacing (owner: on bytes)
+  I crates/forge-tools/src/ops.rs:153 Copies::text (copy on UTF-8 text)
+  D a non-UTF-8 file: copy_replacing replaces its bytes; Copies::text -> None (the file is not neutralised)
+
+=== M67 install-complete marker of a package install
+owner_now: forge-tools provision::MARKER (crates/forge-tools/src/provision.rs:39)
+  I crates/forge-tools/src/provision.rs:39 MARKER (owner)
+  I crates/forge-app/src/pack/install.rs:27 INSTALLED_MARKER (copy literal; key written, never compared)
+  D test project whose manifests changed under the same hash prefix: the marker's existence alone says installed (DR9)
+
+=== M68 repository files a glob reaches
+owner_now: forge-model RepoFiles::reaches/hits (crates/forge-model/src/files.rs:199, :213)
+  I crates/forge-model/src/files.rs:199 reaches, :213 hits (owner)
+  I crates/forge-model/src/roles/parts.rs:79 glob_files (repository-wide; bad glob noted)
+  I crates/forge-model/src/deps.rs:191 manifests glob_hits (unit-relative; bad glob silently none)
+  D a source file glob that does not compile: parts notes it; deps silently reads no manifest
+
+=== M69 settings files an entry of a store may be in
+owner_now: forge-apply desired (crates/forge-apply/src/desired/mod.rs:189, :198)
+  I crates/forge-apply/src/desired/mod.rs:189 shared_target, :198 machine_target (owner)
+  I crates/forge-apply/src/record.rs:277 Reader::entry_files (copy)
+  D agree today; a new settings file in the builder is refused by the reader until it is added there too: drift
+
+=== M70 places Forge writes owned files
+owner_now: forge-apply desired builders
+  I crates/forge-apply/src/desired/mod.rs:151, :336 (builders)
+  I crates/forge-apply/src/desired/commit.rs:81
+  I crates/forge-apply/src/desired/tools.rs:347
+  I crates/forge-apply/src/record.rs:289 Reader::owned_place (copy: dot directory, commit hook or Claude's directory)
+  D a serve.mcp facet with files {serena.yml: …}: apply writes and records it at the root; the next record read refuses `serena.yml: Forge writes no owned file there`
+
+=== M71 cold-cache command in the harness
+owner_now: forge-tests Project::cold (crates/forge-tests/src/state.rs:101)
+  I crates/forge-tests/src/state.rs:101 Project::cold
+  I crates/forge-tests/src/session.rs:76 Session::cold (copy)
+  D agree today: drift
+

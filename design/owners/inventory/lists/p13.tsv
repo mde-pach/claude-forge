@@ -1,0 +1,242 @@
+id	file	line	end	label	role	vis	code_lines	in_callers	uncalled
+3368	crates/forge-packs/src/model/code.rs	104	106	CodeRef::new	product	pub(crate)	3	1	false
+3369	crates/forge-packs/src/model/code.rs	109	111	CodeRef::name	product	pub	3	3	false
+3370	crates/forge-packs/src/model/code.rs	114	116	CodeRef::pack	product	pub	3	0	false
+3371	crates/forge-packs/src/model/code.rs	119	121	CodeRef::kind	product	pub	3	0	false
+3372	crates/forge-packs/src/model/code.rs	125	127	CodeRef::clone	product		3	0	false
+3373	crates/forge-packs/src/model/code.rs	131	133	CodeRef::fmt	product		3	0	false
+3374	crates/forge-packs/src/model/code.rs	137	139	CodeRef::eq	product		3	0	false
+3375	crates/forge-packs/src/model/code.rs	228	230	BuiltinRef::new	product	pub(crate)	3	1	false
+3376	crates/forge-packs/src/model/code.rs	233	235	BuiltinRef::as_str	product	pub	3	0	false
+3377	crates/forge-packs/src/model/code.rs	238	240	BuiltinRef::builtin	product	pub	3	0	false
+3378	crates/forge-packs/src/model/command.rs	22	30	file_fields	product		9	0	false
+3379	crates/forge-packs/src/model/command.rs	33	35	or_default	product		3	0	false
+3380	crates/forge-packs/src/model/command.rs	38	40	marker	product		3	0	false
+3381	crates/forge-packs/src/model/command.rs	42	44	fact	product		3	0	false
+3382	crates/forge-packs/src/model/command.rs	46	50	pattern	product		5	0	false
+3383	crates/forge-packs/src/model/command.rs	81	83	Does::installs	product	pub	3	1	false
+3384	crates/forge-packs/src/model/command.rs	86	88	Does::launches	product	pub	3	0	false
+3385	crates/forge-packs/src/model/command.rs	134	148	OptionClass::takes_value	product	pub	15	0	false
+3386	crates/forge-packs/src/model/command.rs	165	167	Options::default	product		3	1	false
+3387	crates/forge-packs/src/model/command.rs	172	174	Options::of	product	pub	3	0	false
+3388	crates/forge-packs/src/model/command.rs	177	179	Options::is	product	pub	3	0	false
+3389	crates/forge-packs/src/model/command.rs	182	184	Options::takes_value	product	pub	3	0	false
+3390	crates/forge-packs/src/model/command.rs	187	189	Options::clusters	product	pub	3	0	false
+3391	crates/forge-packs/src/model/command.rs	192	194	Options::plus	product	pub	3	0	false
+3392	crates/forge-packs/src/model/command.rs	196	202	Options::add	product		7	2	false
+3393	crates/forge-packs/src/model/command.rs	226	247	Options::from	product		22	0	false
+3394	crates/forge-packs/src/model/command.rs	277	284	Initializer::package	product	pub	8	1	false
+3395	crates/forge-packs/src/model/command.rs	352	355	names	product		4	0	false
+3396	crates/forge-packs/src/model/command.rs	359	361	Subcommand::first_name	product	pub	3	2	false
+3397	crates/forge-packs/src/model/command.rs	505	519	Command::subcommand	product	pub	15	1	false
+3398	crates/forge-packs/src/model/command.rs	523	528	Command::does_with	product	pub	6	1	false
+3399	crates/forge-packs/src/model/command.rs	531	533	Command::launches	product	pub	3	0	false
+3400	crates/forge-packs/src/model/command.rs	536	541	Command::launching_words	product	pub	6	1	false
+3401	crates/forge-packs/src/model/command.rs	622	671	Command::try_from	product		49	0	false
+3402	crates/forge-packs/src/model/condition.rs	66	68	Condition::clone	product		3	0	false
+3403	crates/forge-packs/src/model/condition.rs	73	75	Condition::always	product	pub	3	3	false
+3404	crates/forge-packs/src/model/condition.rs	78	80	Condition::is_always	product	pub	3	3	false
+3405	crates/forge-packs/src/model/condition.rs	83	85	Condition::node	product	pub	3	0	false
+3406	crates/forge-packs/src/model/condition.rs	88	90	Condition::time	product	pub	3	0	false
+3407	crates/forge-packs/src/model/condition.rs	93	97	Condition::atoms	product	pub	5	4	false
+3408	crates/forge-packs/src/model/condition.rs	100	104	Condition::affirmed_atoms	product	pub	5	1	false
+3409	crates/forge-packs/src/model/condition.rs	109	111	Condition::into_run	product	pub	3	0	true
+3410	crates/forge-packs/src/model/condition.rs	114	116	Condition::try_from_node	product	pub	3	2	false
+3411	crates/forge-packs/src/model/condition.rs	121	123	Condition::from_tree	product	pub	3	1	false
+3412	crates/forge-packs/src/model/condition.rs	141	147	Node::time	product	pub	7	0	false
+3413	crates/forge-packs/src/model/condition.rs	149	155	Node::collect_atoms	product		7	2	false
+3414	crates/forge-packs/src/model/condition.rs	157	163	Node::collect_affirmed	product		7	2	false
+3415	crates/forge-packs/src/model/condition.rs	303	309	Atom::time	product	pub	7	0	false
+3416	crates/forge-packs/src/model/condition.rs	312	332	Atom::kind	product	pub	21	0	false
+3417	crates/forge-packs/src/model/condition.rs	377	379	AtomKind::as_str	product	pub	3	0	false
+3418	crates/forge-packs/src/model/condition.rs	434	452	Site::time	product	pub	19	0	false
+3419	crates/forge-packs/src/model/condition.rs	455	464	Site::allows	product	pub	9	1	false
+3420	crates/forge-packs/src/model/data.rs	53	58	globs	product		6	1	false
+3421	crates/forge-packs/src/model/data.rs	154	156	one_or_many	product		3	0	false
+3422	crates/forge-packs/src/model/data.rs	174	183	TestBlock::object	product	pub	10	0	false
+3423	crates/forge-packs/src/model/data.rs	213	215	EngineData::schemas	product	pub(crate)	3	2	false
+3424	crates/forge-packs/src/model/data.rs	219	224	EngineData::entry_error	product	pub(crate)	6	1	false
+3425	crates/forge-packs/src/model/data.rs	227	229	EngineData::read	product	pub(crate)	3	1	false
+3426	crates/forge-packs/src/model/data.rs	247	255	entries	product		9	1	false
+3427	crates/forge-packs/src/model/data.rs	260	266	EngineData::comment_prefixes	product	pub	7	1	false
+3428	crates/forge-packs/src/model/ecosystem.rs	66	76	Fact::values	product	pub	11	0	false
+3429	crates/forge-packs/src/model/environment.rs	25	29	Installed::version	product	pub	5	0	false
+3430	crates/forge-packs/src/model/environment.rs	68	73	Environment::default_dir	product	pub	6	1	false
+3431	crates/forge-packs/src/model/environment.rs	77	79	is_pattern	product	pub	3	3	false
+3432	crates/forge-packs/src/model/files.rs	44	46	FilesForm::compares_with_base	product	pub	3	0	false
+3433	crates/forge-packs/src/model/files.rs	50	52	FilesForm::across_files	product	pub	3	1	false
+3434	crates/forge-packs/src/model/files.rs	73	82	FilesCheck::try_from	product		10	0	false
+3435	crates/forge-packs/src/model/files.rs	91	94	Matching::is_match	product	pub	4	0	false
+3436	crates/forge-packs/src/model/files.rs	98	104	Matching::deserialize	product		7	0	false
+3437	crates/forge-packs/src/model/files.rs	108	110	Matching::inline_schema	product		3	0	false
+3438	crates/forge-packs/src/model/files.rs	112	114	Matching::schema_name	product		3	0	false
+3439	crates/forge-packs/src/model/files.rs	116	118	Matching::json_schema	product		3	0	false
+3440	crates/forge-packs/src/model/files.rs	147	159	Content::test	product	pub	13	0	false
+3441	crates/forge-packs/src/model/files.rs	213	226	Block::try_from	product		14	0	false
+3442	crates/forge-packs/src/model/files.rs	230	232	count	product		3	6	false
+3443	crates/forge-packs/src/model/files.rs	236	243	BlockEnd::opened	product	pub	8	1	false
+3444	crates/forge-packs/src/model/files.rs	247	255	BlockEnd::closes	product	pub	9	1	false
+3445	crates/forge-packs/src/model/files.rs	260	289	Block::ranges	product	pub	30	1	false
+3446	crates/forge-packs/src/model/files.rs	483	503	NameSource::names	product	pub	21	0	false
+3447	crates/forge-packs/src/model/files.rs	506	510	NameSource::block_name	product		5	1	false
+3448	crates/forge-packs/src/model/files.rs	516	526	Names::names	product	pub	11	0	false
+3449	crates/forge-packs/src/model/files.rs	529	534	Names::had	product		6	1	false
+3450	crates/forge-packs/src/model/grep.rs	69	78	selects	product	pub	10	1	false
+3451	crates/forge-packs/src/model/grep.rs	151	154	RecordSyntax::of	product	pub(crate)	4	1	false
+3452	crates/forge-packs/src/model/guard.rs	21	23	Wild::new	product	pub	3	3	false
+3453	crates/forge-packs/src/model/guard.rs	26	45	Wild::matches	product	pub	20	0	false
+3454	crates/forge-packs/src/model/guard.rs	49	52	regex	product		4	2	false
+3455	crates/forge-packs/src/model/guard.rs	64	69	ArgPattern::new	product		6	1	false
+3456	crates/forge-packs/src/model/guard.rs	72	77	ArgPattern::matches	product	pub	6	0	false
+3457	crates/forge-packs/src/model/guard.rs	122	133	CommandMatcher::needs_args	product	pub	12	2	false
+3458	crates/forge-packs/src/model/guard.rs	136	138	CommandMatcher::env_named	product	pub	3	3	false
+3459	crates/forge-packs/src/model/guard.rs	166	212	CommandMatcher::try_from	product		46	0	false
+3460	crates/forge-packs/src/model/guard.rs	227	238	Files::try_from	product		12	0	false
+3461	crates/forge-packs/src/model/guard.rs	273	280	CallMatcher::try_from	product		8	0	false
+3462	crates/forge-packs/src/model/guard.rs	366	385	Behaviour::from	product		20	0	false
+3463	crates/forge-packs/src/model/items.rs	62	64	Shape::new	product	pub(crate)	3	1	false
+3464	crates/forge-packs/src/model/items.rs	67	69	Shape::schema	product	pub	3	0	false
+3465	crates/forge-packs/src/model/items.rs	334	340	Action::tools	product	pub	7	0	false
+3466	crates/forge-packs/src/model/items.rs	343	348	Action::extension_pack	product	pub	6	0	false
+3467	crates/forge-packs/src/model/items.rs	378	380	RunCheck::files_action	product	pub	3	3	false
+3468	crates/forge-packs/src/model/items.rs	383	385	RunCheck::actions	product	pub	3	0	false
+3469	crates/forge-packs/src/model/items.rs	409	417	Enforcement::compares_with_base	product	pub	9	0	false
+3470	crates/forge-packs/src/model/items.rs	420	429	Enforcement::kind	product	pub	10	0	false
+3471	crates/forge-packs/src/model/items.rs	433	446	Enforcement::step	product	pub	14	0	false
+3472	crates/forge-packs/src/model/items.rs	449	454	Enforcement::tool_check	product	pub	6	15	false
+3473	crates/forge-packs/src/model/items.rs	457	462	Enforcement::run	product	pub	6	0	false
+3474	crates/forge-packs/src/model/items.rs	465	470	Enforcement::keys	product	pub	6	0	false
+3475	crates/forge-packs/src/model/items.rs	473	475	Enforcement::runs_phase	product	pub	3	2	false
+3476	crates/forge-packs/src/model/items.rs	478	480	Enforcement::actions	product	pub	3	0	false
+3477	crates/forge-packs/src/model/items.rs	484	496	Enforcement::served_tools	product	pub	13	2	false
+3478	crates/forge-packs/src/model/items.rs	499	501	Enforcement::tools	product	pub	3	0	false
+3479	crates/forge-packs/src/model/items.rs	505	511	Enforcement::asks_types	product	pub	7	0	false
+3480	crates/forge-packs/src/model/items.rs	514	516	Enforcement::stand_in	product	pub	3	1	false
+3481	crates/forge-packs/src/model/items.rs	519	524	Enforcement::needs	product	pub	6	0	false
+3482	crates/forge-packs/src/model/items.rs	527	529	Enforcement::when	product	pub	3	1	false
+3483	crates/forge-packs/src/model/items.rs	532	537	Enforcement::base	product	pub	6	0	false
+3484	crates/forge-packs/src/model/items.rs	540	542	Enforcement::reads_roles	product	pub	3	1	false
+3485	crates/forge-packs/src/model/items.rs	545	547	Enforcement::reads_unit_data	product	pub	3	0	false
+3486	crates/forge-packs/src/model/items.rs	586	588	Fix::actions	product	pub	3	0	false
+3487	crates/forge-packs/src/model/items.rs	669	672	Rule::all_tools	product	pub	4	2	false
+3488	crates/forge-packs/src/model/items.rs	675	677	Rule::actions	product	pub	3	0	false
+3489	crates/forge-packs/src/model/items.rs	733	735	FileTool::edits	product	pub	3	1	false
+3490	crates/forge-packs/src/model/items.rs	738	744	FileTool::covers	product	pub	7	1	false
+3491	crates/forge-packs/src/model/items.rs	880	896	PolicyCase::fmt	product		17	0	false
+3492	crates/forge-packs/src/model/items.rs	1092	1100	SetupStep::file	product	pub	9	0	false
+3493	crates/forge-packs/src/model/items.rs	1149	1157	Setup::tools	product	pub	9	0	false
+3494	crates/forge-packs/src/model/items.rs	1182	1187	NeedRole::words	product	pub	6	0	false
+3495	crates/forge-packs/src/model/keys.rs	32	34	Keys::compares_with_base	product	pub	3	0	false
+3496	crates/forge-packs/src/model/keys.rs	143	149	DurationUnit::seconds	product	pub	7	1	false
+3497	crates/forge-packs/src/model/keys.rs	222	224	EntryRead::whole	product	pub	3	0	false
+3498	crates/forge-packs/src/model/keys.rs	366	489	KeyAssert::try_from	product		123	1	false
+3499	crates/forge-packs/src/model/mod.rs	47	52	Owner::pack	product	pub	6	0	false
+3500	crates/forge-packs/src/model/mod.rs	55	60	Owner::depth	product	pub	6	2	false
+3501	crates/forge-packs/src/model/mod.rs	73	78	Owner::fmt	product		6	0	false
+3502	crates/forge-packs/src/model/project.rs	91	94	read_value	product		4	2	false
+3503	crates/forge-packs/src/model/project.rs	97	103	strip_nulls	product		7	1	false
+3504	crates/forge-packs/src/model/project.rs	115	117	Parsing::note	product		3	0	false
+3505	crates/forge-packs/src/model/project.rs	120	140	Parsing::packs	product		21	7	false
+3506	crates/forge-packs/src/model/project.rs	143	155	Parsing::decision	product		13	1	false
+3507	crates/forge-packs/src/model/project.rs	158	172	Parsing::accept	product		15	1	false
+3508	crates/forge-packs/src/model/project.rs	175	189	Parsing::accepted_rule	product		15	1	false
+3509	crates/forge-packs/src/model/project.rs	192	212	Parsing::role	product		21	2	false
+3510	crates/forge-packs/src/model/project.rs	215	244	Parsing::settings	product		30	1	false
+3511	crates/forge-packs/src/model/project.rs	249	277	ProjectConfig::parse	product	pub	29	2	false
+3512	crates/forge-packs/src/model/project.rs	282	320	PersonalConfig::parse	product	pub	38	2	false
+3513	crates/forge-packs/src/model/role_config.rs	141	147	Step::run	product	pub	7	2	false
+3514	crates/forge-packs/src/model/role_config.rs	149	163	Step::apply	product		15	1	false
+3515	crates/forge-packs/src/model/role_config.rs	187	189	one_or_many	product		3	1	false
+3516	crates/forge-packs/src/model/role_config.rs	191	193	some_one_or_many	product		3	0	false
+3517	crates/forge-packs/src/model/role_config.rs	196	198	no_default	product		3	0	false
+3518	crates/forge-packs/src/model/setup.rs	24	26	TomlEdit::table_path	product	pub	3	2	false
+3519	crates/forge-packs/src/model/setup.rs	43	45	JsonEdit::key	product	pub	3	1	false
+3520	crates/forge-packs/src/model/support.rs	252	254	ServedAsk::per_file	product	pub	3	3	false
+3521	crates/forge-packs/src/model/support.rs	402	409	Errors::failure	product	pub	8	2	false
+3522	crates/forge-packs/src/model/support.rs	468	470	Tool::failure	product	pub	3	0	false
+3523	crates/forge-packs/src/model/support.rs	474	477	Tool::server_slot	product	pub	4	2	false
+3524	crates/forge-packs/src/model/support.rs	480	483	Tool::span	product	pub	4	4	false
+3525	crates/forge-packs/src/model/support.rs	487	492	Tool::at_release	product	pub	6	1	false
+3526	crates/forge-packs/src/model/support.rs	495	501	Tool::at_each_release	product	pub	7	2	false
+3527	crates/forge-packs/src/model/support.rs	504	506	Tool::before	product	pub	3	1	false
+3528	crates/forge-packs/src/model/support.rs	509	511	Tool::oldest	product	pub	3	4	false
+3529	crates/forge-packs/src/model/support.rs	514	516	Tool::verified	product	pub	3	1	false
+3530	crates/forge-packs/src/model/support.rs	519	521	Tool::is_driven	product	pub	3	1	false
+3531	crates/forge-packs/src/model/support.rs	525	529	Tool::include_setup	product	pub	5	2	false
+3532	crates/forge-packs/src/model/support.rs	532	535	Tool::code_places	product	pub	4	0	false
+3533	crates/forge-packs/src/model/support.rs	540	555	Tool::code_keys	product	pub	16	1	false
+3534	crates/forge-packs/src/model/support.rs	541	543	cut	product		3	1	false
+3535	crates/forge-packs/src/model/support.rs	558	560	Tool::code_at	product		3	2	false
+3536	crates/forge-packs/src/model/tool_audit.rs	68	75	Example::from	product		8	0	false
+3537	crates/forge-packs/src/model/tool_audit.rs	106	108	AuditReport::skip_for	product	pub	3	1	false
+3538	crates/forge-packs/src/model/tool_audit.rs	185	193	Applies::applies	product	pub	9	1	false
+3539	crates/forge-packs/src/model/tool_config.rs	14	16	key_path	product		3	0	false
+3540	crates/forge-packs/src/model/tool_config.rs	18	20	split	product		3	2	false
+3541	crates/forge-packs/src/model/tool_config.rs	40	48	DialectKind::of_file	product	pub	9	3	false
+3542	crates/forge-packs/src/model/tool_config.rs	52	57	DialectKind::of_config	product	pub	6	2	false
+3543	crates/forge-packs/src/model/tool_config.rs	73	78	Within::table	product	pub	6	6	false
+3544	crates/forge-packs/src/model/tool_config.rs	112	119	Location::from	product		8	0	false
+3545	crates/forge-packs/src/model/tool_config.rs	197	199	Config::dialect_kind	product	pub	3	1	false
+3546	crates/forge-packs/src/model/tool_diagnostics.rs	80	82	Diagnostics::is_summary	product	pub	3	2	false
+3547	crates/forge-packs/src/model/tool_diagnostics.rs	85	107	Diagnostics::fixed	product	pub	23	1	false
+3548	crates/forge-packs/src/model/tool_diagnostics.rs	111	119	Diagnostics::unresolved	product	pub	9	1	false
+3549	crates/forge-packs/src/model/tool_provision.rs	16	18	sha256	product		3	0	false
+3550	crates/forge-packs/src/model/tool_provision.rs	20	25	sha256s	product		6	0	false
+3551	crates/forge-packs/src/model/tool_provision.rs	130	132	release_version	product		3	0	false
+3552	crates/forge-packs/src/model/tool_provision.rs	187	202	ProvisionFile::source	product	pub(crate)	16	0	false
+3553	crates/forge-packs/src/model/tool_reader.rs	18	20	flag	product	pub(crate)	3	0	false
+3554	crates/forge-packs/src/model/tool_reader.rs	23	25	pattern	product	pub(crate)	3	0	false
+3555	crates/forge-packs/src/model/tool_reader.rs	28	30	patterns	product	pub(crate)	3	0	false
+3556	crates/forge-packs/src/model/tool_reader.rs	33	35	pattern_opt	product	pub(crate)	3	0	false
+3557	crates/forge-packs/src/model/tool_reader.rs	175	183	Written::from	product		9	0	false
+3558	crates/forge-packs/src/model/tool_reader.rs	218	220	BaseCopy::from	product		3	0	false
+3559	crates/forge-packs/src/model/tool_reader.rs	247	252	ReportFile::from	product		6	0	false
+3560	crates/forge-packs/src/model/tool_reader.rs	265	267	zero	product		3	1	false
+3561	crates/forge-packs/src/model/tool_reader.rs	282	284	Exit::default	product		3	0	false
+3562	crates/forge-packs/src/model/tool_reader.rs	375	399	JsonRead::from	product		25	0	false
+3563	crates/forge-packs/src/model/tool_reader.rs	442	444	level	product		3	0	false
+3564	crates/forge-packs/src/model/tool_reader.rs	463	476	SeverityMap::of	product	pub	14	0	false
+3565	crates/forge-packs/src/model/tool_serve.rs	35	43	PackageVersion::holds	product	pub	9	0	false
+3566	crates/forge-packs/src/model/tool_serve.rs	62	67	Names::from	product		6	0	false
+3567	crates/forge-packs/src/model/tool_serve.rs	72	74	Names::release_name	product	pub	3	1	false
+3568	crates/forge-packs/src/model/tool_serve.rs	154	163	Candidate::try_from	product		10	0	false
+3569	crates/forge-packs/src/model/tool_serve.rs	214	219	TypesServe::server_for	product	pub	6	1	false
+3570	crates/forge-packs/src/model/tool_serve.rs	222	224	TypesServe::server	product	pub	3	1	false
+3571	crates/forge-packs/src/model/tool_serve.rs	253	255	Majors::holds	product	pub	3	0	false
+3572	crates/forge-packs/src/model/tool_serve.rs	258	260	Majors::is_any	product	pub	3	0	false
+3573	crates/forge-packs/src/model/tool_serve.rs	442	447	Provider::forge	product	pub	6	2	false
+3574	crates/forge-packs/src/model/tool_version.rs	31	33	version_args	product		3	1	false
+3575	crates/forge-packs/src/model/tool_version.rs	35	37	yes	product		3	0	false
+3576	crates/forge-packs/src/model/tool_version.rs	59	61	VersionRead::default	product		3	0	false
+3577	crates/forge-packs/src/model/values.rs	22	26	Pattern::new	product	pub	5	9	false
+3578	crates/forge-packs/src/model/values.rs	29	31	Pattern::as_str	product	pub	3	0	false
+3579	crates/forge-packs/src/model/values.rs	34	36	Pattern::is_match	product	pub	3	0	false
+3580	crates/forge-packs/src/model/values.rs	39	41	Pattern::firsts	product	pub	3	2	false
+3581	crates/forge-packs/src/model/values.rs	44	46	Pattern::regex	product	pub	3	17	false
+3582	crates/forge-packs/src/model/values.rs	51	53	Pattern::deserialize	product		3	0	false
+3583	crates/forge-packs/src/model/values.rs	57	59	Pattern::inline_schema	product		3	0	false
+3584	crates/forge-packs/src/model/values.rs	61	63	Pattern::schema_name	product		3	0	false
+3585	crates/forge-packs/src/model/values.rs	65	67	Pattern::json_schema	product		3	0	false
+3586	crates/forge-packs/src/model/values.rs	71	73	Pattern::eq	product		3	0	false
+3587	crates/forge-packs/src/model/values.rs	79	81	Pattern::fmt	product		3	0	false
+3588	crates/forge-packs/src/model/values.rs	125	127	FilePatterns::from_entries	product	pub(crate)	3	1	false
+3589	crates/forge-packs/src/model/values.rs	130	132	FilePatterns::entries	product	pub	3	0	false
+3590	crates/forge-packs/src/model/values.rs	135	140	FilePatterns::roles	product	pub	6	0	false
+3591	crates/forge-packs/src/model/values.rs	143	145	FilePatterns::is_empty	product	pub	3	0	false
+3592	crates/forge-packs/src/model/values.rs	162	168	UnitIs::fmt	product		7	0	false
+3593	crates/forge-packs/src/model/values.rs	187	192	Places::new	product	pub(crate)	6	6	false
+3594	crates/forge-packs/src/model/values.rs	195	197	Places::iter	product	pub	3	0	false
+3595	crates/forge-packs/src/model/values.rs	201	203	Places::default	product		3	2	false
+3596	crates/forge-packs/src/model/values.rs	213	215	Template::inline_schema	product		3	0	false
+3597	crates/forge-packs/src/model/values.rs	217	219	Template::schema_name	product		3	0	false
+3598	crates/forge-packs/src/model/values.rs	221	223	Template::json_schema	product		3	0	false
+3599	crates/forge-packs/src/model/values.rs	228	230	Template::as_str	product	pub	3	0	false
+3600	crates/forge-packs/src/model/values.rs	234	236	Template::fmt	product		3	0	false
+3601	crates/forge-packs/src/model/values.rs	240	254	placeholders	product	pub(crate)	15	5	false
+3602	crates/forge-packs/src/model/values.rs	262	264	KeyPath::new	product	pub(crate)	3	1	false
+3603	crates/forge-packs/src/model/values.rs	267	269	KeyPath::as_str	product	pub	3	0	false
+3604	crates/forge-packs/src/model/values.rs	273	275	KeyPath::fmt	product		3	0	false
+3605	crates/forge-packs/src/model/values.rs	301	312	DataFormat::parse	product	pub	12	0	false
+3606	crates/forge-packs/src/model/values.rs	315	325	DataFormat::from_extension	product	pub	11	2	false
+3607	crates/forge-packs/src/model/values.rs	330	339	kv_line	product		10	0	false
+3608	crates/forge-packs/src/model/values.rs	343	367	kv_lines	product		25	1	false

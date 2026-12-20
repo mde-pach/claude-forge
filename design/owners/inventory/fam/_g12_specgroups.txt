@@ -1,0 +1,638 @@
+G0
+  01.10 [structural matching of enforcements] Enforcements match structure, never prose: code structure, parsed commands or scoped configuration files. A word in a comment, a commit message, a heredoc body or a quote
+  04.98 [guard matches parsed simple commands] The guard parses the command line into simple commands and matches those, never the raw text; a quoted argument, or a heredoc or here-string fed to a command that is not 
+G1
+  01.11 [capability never enforces] A capability or a catalogue never produces a finding, never denies or asks, never blocks Stop and never grants a permission. Whatever must hold is a rule; whatever is all
+  05.61 [capabilities never block a hook] No capability text, line or selector outcome ever blocks, asks or fails a hook.
+G2
+  01.13 [selector failure outcome] A failure of the capability selector selects nothing for that trigger and never delays or blocks the agent beyond the selection budget.
+  05.43 [selector timeout and unreachable outcome] A selector that does not answer within the configured time, or is unreachable, rate-limited or overloaded, selects nothing for that trigger and leaves one `machine` note 
+  05.44 [refused selector key outcome] A refused key selects nothing and leaves one `config` note saying to give another key with `forge apply --user`.
+  05.45 [other selector failure outcome] Any other failure, or an answer that does not parse, selects nothing and leaves one `forge-failure` note.
+  05.46 [selector failure never reaches agent] A selector failure never reaches the agent, never delays the hook beyond the configured time, and is not retried.
+G3
+  01.16 [bundled-only pack powers] Two powers are bundled-only: pack extensions (code ships inside the binary) and tool downloads (a project pack's tool cannot declare a `provision` section).
+  02.42 [project pack code list rejected] A project pack's `code:` list is rejected: project packs reference bundled code and declare none.
+  06.4 [project tool without provision or serve] A project pack's tool file that has a `provision` or `serve` section is refused when it loads: `invalid tool: <tool> has a <section> section; Forge downloads and serves o
+  06.84 [pins fixed at build] Only a bundled pack's tool file can have a `provision` section. The set of pins is fixed when Forge is built. Nothing that a repository contains can add a download.
+G4
+  01.17 [identity of a pack item by path] A pack's identity is its path: pack id `python/django`, rule id `python/django/no-raw-sql`, tool id the file stem. No file repeats its id in a field.
+  02.2 [pack id of a pack directory] A pack's id is its directory path relative to `packs/` (bundled) or `.forge/packs/` (project); `pack.yaml` has no `id` field.
+  02.24 [owner and id of a project rule] A project rule's id is its path below `.forge/rules/` without `.yaml`: `.forge/rules/<pack id>/<name>.yaml` belongs to that pack, `.forge/rules/<name>.yaml` belongs to th
+  02.28 [project layer kinds following rule behaviour] Behaviours 02.24–02.27 hold alike for `.forge/policies/`, `.forge/capabilities/`, `.forge/catalogues/` and `.forge/setups/<path>/setup.yaml`.
+  02.3 [item id of a pack file] A rule's id is `<pack id>/<file stem>` of `rules/<stem>.yaml`; the same holds for `policies/`, `capabilities/`, `catalogues/`, and `setups/<stem>/setup.yaml`.
+G5
+  01.19 [granularity of a tool-config rule] A rule that runs a tool's configured checks holds one tool configuration (`<lang>/<package>/<tool>`); codes are grouped in one rule only when they are switched on togethe
+  04.44 [granularity of a tool-config rule] A rule has at most one `tool` enforcement per tool. The grain is one rule per tool configuration: a tool's codes are grouped in one rule, or in a rule per group of codes 
+G6
+  01.2 [note text kept from agent text] A note never reaches the agent: no hook response, deny or ask reason, Stop reason, capability or catalogue holds a note's text.
+  11.7 [note never reaches agent or fails] A note never reaches the agent (01.2), never fails a run and never denies a command.
+G7
+  01.20 [ways Forge writes project files] Forge writes the project's files only through an include line it owns or a setup the person accepts.
+  05.78 [accepted setup files are the project's] After acceptance, the files a setup changed are the project's, but for the include line (05.89): they are not drift, `forge diff` does not show them, and `forge remove` d
+G8
+  01.22 [project value never changed] A value the project set is never changed by Forge, in a setup or anywhere else.
+  05.81 [edit action adds only what is lacking] An edit action adds only what the file lacks: a key, value or item the project set is never changed, and the file's formatting and comments outside the edit are kept.
+G9
+  01.25 [internals kept out of agent text] No agent-facing text names Forge's internals: its files (`.forge`, `forge.yaml`, `forge.lock`), its commands, its variables (`FORGE_*`), its cache or state paths, or `acc
+  01.3 [agent form of a finding] A finding never carries a rule id; the agent reads `path:line message` (chapter 11).
+  04.25 [ratchet finding message and location] A ratchet finding's message is `<description> (<before> -> <after>)`; it is located at the file whose count moved, and when several did, at the first of them with the oth
+  09.54 [agent reasons name no internals] A reason the agent reads names no rule id, no path or command of Forge's internals, and does not name Forge. An ask's reason in an attended session is the person's (09.81
+  11.1 [agent form of a finding] The agent reads a finding as `<path>:<line> <message>`; `<path> <message>` when it has no line; the message alone when it has no path. Paths are repository-relative. A fi
+  11.3 [agent text without rule id or internals] A finding's agent text never holds its rule id, and no agent text names Forge's internals (01.25).
+G10
+  01.26 [agent refused Forge's cache and state roots] The agent is refused Forge's cache and state roots with a neutral reason, whatever tool it reaches them with (chapter 09).
+  09.42 [internals refusal] A call that names a path inside Forge's cache or state roots, or changes a record file (`forge.lock`, the user lock), is denied with: `Internal files of this project's qu
+G11
+  01.27 [command-line refusal from an agent] Run from an agent's command, Forge's command line refuses every command but the ones the session and the agent need (chapter 11).
+  09.46 [command-line refusal] A Bash command that runs a Forge command 11.30 refuses, or `forge statusline` (the person's, 11.44), is denied with: `This project's checks run by themselves after each e
+  11.30 [command-line refusal to the agent] Run from an agent's command (`CLAUDECODE` set, non-empty), every command except `activate`, `exec`, `hook`, `statusline`, `internal`, `serve`, `types`, `use`, `pack valid
+G12
+  01.28 [machine independence of committed artifacts] Everything Forge commits (norms files, `forge.lock`, settings entries, its tool configuration files) depends only on the repository's content and decisions, never on the 
+  05.8 [machine independence of norms files] Two machines with the same committed files and different installed tools, environments or ignored files write byte-identical norms files.
+  10.4 [shared artifacts machine independent] Shared artifacts depend only on the repository's content: two clones with the same commit and the same decisions get byte-identical shared artifacts and shared records.
+  10.53 [shared record machine independent] The shared record is the same on every machine for the same commit and decisions.
+G13
+  01.31 [same findings across triggers] The same rules give the same findings on the same change in a session, at commit and in CI; only the run policy of the trigger (what runs, what blocks, what is written ba
+  04.16 [advice-in-turn severity per trigger] A rule of severity `advice-in-turn` gives advice in after-edit and turn-end runs and errors in every other run (chapter 08).
+  08.6 [run policy table] Each trigger's run follows its column of this table; each cell is one behaviour, tested as such.
+G14
+  01.4 [forge failure as a note] Forge's own failures never block: a failure of Forge itself (a service that did not start, a pack extension that broke, a budget spent, an unreadable record) is a note; i
+  05.104 [unreadable catalogue] A catalogue that cannot be read (a file that does not parse, a turn-base copy that cannot be read) gives nothing for that file and leaves a `machine` note; it never block
+  08.60 [action that cannot work] A function or extension that cannot do its work answers with a skip (`skipped` and its why) or a `forge-failure` note; it never fails a run by its own failure.
+G15
+  01.5 [hook that cannot do its work] A hook that cannot do its work exits 0 and prints nothing.
+  09.8 [hook exit status] Every hook exits 0, except a `post-tool-types` that wakes the agent, which exits 2.
+G16
+  01.9 [machine fact marking] A fact read from the machine (not from committed files) is marked as a machine fact; a rule's activation never depends on a machine fact, and a run that uses one says so 
+  03.32 [machine fact at plan time] A machine fact is `unknown` at plan time and computed at run time on this machine.
+  03.34 [marking of a machine fact value] `forge status` and `forge explain` mark a machine fact's value `(this machine)`.
+  03.5 [run atom at plan time] A run atom judged at plan time is `unknown` and reads nothing from the machine.
+G17
+  02.10 [activation of a child pack] A child pack is active in a unit if and only if its parent is active in that unit and its own `when` holds there (holding in the root unit counts for every unit).
+  02.11 [activation of a pack without when] A pack without `when` is active wherever its parent is; a root pack without `when` is active in every unit.
+  02.9 [activation of a root pack] A root pack is active in the units where its own `when` holds (chapter 03); holding in the root unit makes it active in every unit.
+G18
+  02.16 [status of active and inactive packs] `forge status` shows each active pack's units and cause, and for an inactive pack the failing branch of its condition's (or its parent's) reason tree (03.11).
+  03.11 [failing branch line of an inactive item] `forge status` shows, for each inactive pack and each inactive item, the failing branch of its reason tree in one line (`needs next >=15 (services/web has 14.2)`).
+G19
+  02.17 [no pack active at user level] Every pack is a project's: no pack is active at user level (10.69).
+  10.69 [user level apply] `forge apply --user` writes `~/.claude/settings.json` (the always-written ask and the user hook entries), the reviewer definition, and `~/.claude/forge-user.lock`; no pac
+G20
+  02.20 [effect of a replacement] A rule, policy, capability or setup with `replaces: [<id>]` makes each named item inactive in the units where the replacing item's pack is active; elsewhere the replaced 
+  02.21 [allowed replacement targets] A `replaces` entry naming an item whose pack the replacing item's pack does not compose is rejected; a project-owned item (02.24) may replace any item of its kind.
+G21
+  02.22 [replacement of unknown or other-kind item] A `replaces` entry naming an unknown id, or an item of a different kind (a rule replacing a capability; rules and policies count as one kind), is rejected.
+  02.5 [shared namespace of rules and policies] A rule and a policy with the same id are rejected: rules and policies share one namespace.
+G22
+  02.25 [project rule naming no pack] A project rule whose directory part names no loaded pack is rejected; a project-owned rule whose name equals a pack id is rejected.
+  02.69 [pack id colliding with an item id] A pack id equal to a rule, policy, capability or setup id (`python/uv` as a pack and as a rule of the pack `python`) is rejected, so that a key of `forge.yaml`'s decision
+G23
+  02.26 [project override of a pack item] A project rule with a pack rule's id overrides it whole wherever that pack is active; `forge status` shows it as `overridden by .forge/rules/<path>`.
+  02.29 [project role and command model override] `.forge/roles/<name>.yaml` and `.forge/commands/<id>.yaml` add a role or command model, or override the loaded one of that name.
+  02.30 [project tool override] A project pack's `tools/<tool>.yaml` with a bundled tool's id overrides the bundled definition; two project packs defining one tool id are rejected.
+  02.31 [project data key override] A key of `.forge/data/<name>.yaml` overrides that key of the packs' `data/<name>.yaml`, whole.
+  02.33 [tool and command model sharing an id] A command model (`commands/<cmd>.yaml`) and a tool (`tools/<tool>.yaml`) may share an id (`docker`, `uv`): the tool is what Forge runs, the command model what the guard r
+  02.37 [merging of data files] `data/<name>.yaml` of every loaded pack, active or not, are merged by top-level key into one value per data name; a key defined by two packs is rejected. A data file is a
+  02.4 [uniqueness of role, tool and command model ids] A role's name, a tool's id and a command model's id are their file stems; each is defined in one pack only across all loaded packs. Ids are per kind: a role, a tool and a
+  04.33 [grep patterns rendered from a data table] `table: <name>` reads the data `<name>` (chapter 02), a map of records: each key is a record's key and its entry the record's fields (scalars, lists or `null`); each `pat
+G24
+  02.34 [files a pack directory may hold] A pack directory holds only `pack.yaml`, `ecosystem.yaml`, the reserved directories `rules/`, `policies/`, `capabilities/`, `catalogues/`, `roles/`, `tools/`, `commands/`
+  02.35 [non-reserved subdirectory without pack.yaml] A non-reserved subdirectory without a `pack.yaml` is rejected; no pack, top-level or child, can be named after a reserved directory.
+G25
+  02.38 [unused or ill-shaped data name] A data name that no code entry, rule enforcement (`table`, `records`, `files_via`) or tool reader (`keep`, `writes.*.data`) names, and that is not one the engine reads (0
+  03.56 [engine data names] The engine reads five data names, the engine data: `locks`, `comments`, `config-formats`, `hook-managers` and `test-blocks` (Formats); any pack may give their keys, each 
+G26
+  02.40 [code entry binding to compiled extension] A code entry names a kind and a name; the pair must be a pack extension compiled into Forge for that pack, else it is rejected.
+  02.47 [every extension declared exactly once] Every pack extension compiled into Forge is declared by exactly one bundled code entry; `forge pack validate` reports one that is not.
+G27
+  02.43 [resolution of a code reference] An item's code reference (a rule's check, a lock's reader, a setup action, a sandbox value) resolves to a declared code entry of the expected kind, else it is rejected.
+  02.44 [code a pack item may reference] An item of a bundled pack may reference only code declared by its own pack or a pack its pack composes; another reference is rejected. An item of a project pack may refer
+  03.54 [code an ecosystem may name] An ecosystem's code names (`names`, `modules`, a form, a reader, a prepare) resolve to code entries of its declaring pack or a pack it composes; a project pack's ecosyste
+  03.55 [kinds of form and reader references] A dependency source's `form` is a `form` code entry; a lock's `reader` is a `lock-reader` code entry. Both resolve like every code reference (02.44).
+G28
+  02.52 [printed form of a load issue] Each load issue is printed as `<file>: <JSON pointer>: <message>`, with the file shown as `packs/…` for a bundled file and as its repository path for a project file.
+  02.61 [JSON form of a load issue] `forge pack validate --json` prints one JSON object per issue with `file`, `pointer`, `severity` and `message`.
+G29
+  02.56 [pack settings shape] A pack's `settings` is one Shape: it validates the pack's section of `forge.yaml`'s `settings`, keyed by the pack's id (07.35); a Shape outside the subset of Formats is r
+  07.35 [pack settings validation] `settings: {<pack id>: <section>}` holds a pack's settings; the section is validated against the shape the pack declares in its `pack.yaml` (chapter 02): `forge: forge.ya
+G30
+  02.60 [warning never stops a command] A warning (a content lint of chapters 04 and 05) never stops a command; a rule without `tests` is a load issue (04.82).
+  04.82 [tests required of a rule] A rule has `tests` with at least one `match` case, except: a rule whose enforcements are all `tool` enforcements without `settings`; a rule whose `when` reads a machine f
+G31
+  02.66 [pack test text output and exit] `forge pack test` prints each failing case with its item id, case index and what happened as soon as the case ends, then a summary line (`<n> passed, <m> failed in <s> s`
+  02.67 [pack test JSON output] `forge pack test --json` prints one JSON object per case with `item`, `case`, `expect`, `outcome`, `detail` and `ms` (how long the case ran), each line written as soon as
+G32
+  02.7 [project pack colliding with a bundled pack id] A project pack whose id is a bundled pack's id and whose directory holds a `pack.yaml` is rejected.
+  02.8 [project children of a bundled pack] A directory of `.forge/packs/` whose path is a bundled pack's id holds no `pack.yaml` and only child pack directories; its child packs are children of that bundled pack.
+G33
+  03.10 [rule skipped by its run atoms] A run evaluates a rule's remaining run atoms; a `false` result skips the rule for that run and reports the rule's skip note (chapter 04) with the reason tree.
+  03.9 [rule activation from a plan-time judgement] A rule's `when` judged at plan time to `false` in a unit makes the rule inactive there; `unknown` keeps it active there with its run atoms left to judge.
+G34
+  03.12 [explain's full reason tree] `forge explain <id>` prints the whole reason tree of the pack's or item's condition, per unit, each atom with what it observed.
+  11.21 [explain of an item] `forge explain <id>` takes a pack, rule, policy, capability or setup id. It prints the item's file, then every section's entries about that item: for a rule, its decision
+G35
+  03.15 [wildcard reach into hidden and vendored paths] A glob wildcard (`*`, `**`, `?`, `[…]`, `{a,b}`) never matches into a hidden directory, a vendored directory, or a hidden file name.
+  03.16 [literal segment reaching hidden path] A glob reaches a hidden or vendored path only by naming its segment literally (`.github/workflows/*.yml` reaches `.github/`; `**/compose*.yaml` does not reach `.forge/rul
+  03.17 [build dist env reachable by wildcards] `build/`, `dist/` and `env/` are reachable by wildcards unless a role marked `vendored` matches them.
+  03.18 [glob rules at every site] These glob rules hold at every site that matches repository files: atoms, roles, scopes, setups and runs.
+  03.39 [languages of a file] A file is of every language whose `files` globs match its name; a wildcard matches a hidden name too (`*.yml` takes `.gitlab-ci.yml`).
+G36
+  03.19 [units of a repository] The units are the root and every workspace package: directories named by a workspace declaration of a project root (`workspaces.members`), and, under a root that declares
+  03.20 [undeclared directory under a workspace] Under a project root that declares a workspace, a directory it does not name is not a unit.
+  03.21 [directories that are never units] A directory under a `workspaces.skip` name, a hidden or vendored directory, or one whose path has characters outside `[A-Za-z0-9._@+/-]` is not a unit.
+G37
+  03.23 [locks a unit's versions come from] A unit's dependency versions are resolved from the locks of its project root.
+  03.25 [resolved version of a dependency] A version is resolved from the project root's locks in rank order, the first lock holding the package winning. Without one, a dependency is the range its declaration allo
+  03.26 [unreadable version satisfies every range] A version that cannot be read (`workspace:*`, a URL) satisfies every range.
+G38
+  03.30 [value of a fact in a unit] A fact's value in a unit is the value of its first signal, by rank, whose `when` holds there, else its `otherwise`.
+  03.36 [fact value from a dependency source] A signal with `source` gives the first package that dependency source declares in the unit (or the places `in` names) that is one of the fact's values.
+G39
+  03.43 [effective patterns of a role] A role's effective patterns are, in order: its tool-config parts that apply (each in order), else its `files`; then each role that is `part_of` it, by name; then `forge.y
+  03.62 [base a role glob is matched against] A role's own globs (`files`, a part's `otherwise`) are relative to the unit holding the file: a repository file is of the role when the glob matches its path within the d
+  07.34 [role change] `roles: {<role>: {add: [glob]}}` adds patterns to a role's effective patterns; `{set: [glob]}` replaces them. One of `add` or `set` is required; both together are refused
+G40
+  03.44 [roles compose only by part_of] `part_of` is the only way roles compose: a role's patterns never name another role; a pattern starting with `@` is rejected.
+  03.45 [unknown part_of or cycle rejected] A `part_of` naming an unknown role, or a cycle through `part_of`, is rejected.
+G41
+  03.48 [one index of file roles per command] Roles are computed once per command from the packs, the project layer, the tool configs and `forge.yaml`; every site uses the same effective patterns, and reads each file
+  03.64 [kept index of file roles] A file's roles depend only on its path, the roles' effective patterns, the units and the vendored directories. The index is kept between commands under those inputs: whil
+  03.65 [kept observations of a repository file] What Forge observed of a repository file (its text's hash, and the first line each pattern matches) is kept between commands under the file's identity: its size, modifica
+  03.68 [kept answer of an ask way] An `ask` answer is kept across runs in `<state>/facts/` with the identities of its `inputs` (the `files` of the unit and the units above it, the `machine` files, the valu
+  06.12 [kept version of an executable] A version is asked at most once per executable identity: the executable's path, size and modification time, and those of the file it resolves to. The answer is kept in `<
+  06.151 [provided values] A `provided` value is the output of another tool's operation (`from: {tool, op, args}`, its args filled as 06.150), run once per unit and run, from the unit's directory: 
+G42
+  03.57 [locks engine data] `locks` holds, per package manager (its key is a value of an ecosystem's `manager` fact), the lock files it reads in order, the one it creates, the manifest the lock deri
+  03.63 [test-blocks engine data] `test-blocks` holds, per language (its key is a language of chapter 03's `languages`), the ast-grep rules that find a test file's blocks: `forge-test` (a test), `forge-te
+  04.64 [data entry placeholder by fact] In any text of a `files` enforcement, `{<data>[<fact>].<key>}` is the entry of `data/<data>.yaml` named by the unit's fact `<fact>`, its `<key>`, else the fact's value.
+  04.72 [engine functions] Engine functions: `lock-sync` (a unit's lock matches its manifest, from the `locks` data, 03.57; `with: {tool}`, whose operations `lock-check` and `lock` it runs), `lock-
+  09.50 [test-edit ask] At project level, an edit tool's call on a repository file that an active rule running the engine function `test-edits` (04.72) judges (the file in the rule's scope and i
+G43
+  03.58 [comments engine data] `comments` holds, per key, file globs and the prefixes that start a line that is only a comment; a file takes the first entry, by key, whose globs match its name. `compar
+  04.57 [file set and compare] A file set is `files` (globs, `@role`, `!`), narrowed by `matching` (globs) and `content` (`{pattern, lines}`); `compare` says what counts as a change: `skip` patterns, `
+G44
+  03.59 [config-formats engine data] `config-formats` maps a file name, or `*.<extension>`, to a `keys` format (04.49); a `keys` place without `format` takes its file name's format, else its extension's, els
+  04.49 [keys enforcement formats] A `keys` enforcement reads configuration files by format (jsonc, json, yaml, toml, ini, kv-lines, text; without `format`, the `config-formats` data's, 03.59) and asserts 
+G45
+  03.6 [run atom at a plan-time site rejected] A condition at a plan-time site containing a run atom, or a fact atom naming a machine fact, is rejected at load with the site and the atom named.
+  03.7 [atom a site does not allow rejected] An atom a site does not allow is rejected at load with the site named.
+G46
+  03.60 [hook-managers engine data] `hook-managers` holds, per hook manager, its `rank`, how it is found (`detect`), how it is known to be installed (`installed`), the command that installs it, and the form
+  10.40 [commit check proposal] Apply proposes, needing consent, to check commits with `claude-forge check --changed`: git's pre-commit hook where the project uses no hook manager, else a block in the f
+G47
+  03.66 [environment entry chosen for a unit] A unit's environment of an ecosystem is found once per run by the first `environments` entry for that ecosystem whose `manager` is the value of the ecosystem's manager fa
+  03.70 [one environment for every reader in a run] An environment found is the one every reader of the project's environment uses in that run: tool resolution (06.17), the type service's settings (06.121), installed versi
+  06.156 [served operation at the base] A served operation's run at the base of a change (chapter 08) asks the same server with each changed file shown as the base has it, in memory, then shown as it is on disk
+  06.17 [project source entry and its provenance] A `project` entry yields the tool installed in the project (Definitions), with provenance `repo` when the environment's root is inside the repository and `environment` wh
+  08.44 [base tree copy] The base tree copy holds the files git sees with the change undone; the files of roles marked `tool_cache` are left out, and each unit's environment (03.66) whose root is
+G48
+  03.71 [activatable environment] An `environment` with `activate: {var, holds}` can be activated in the agent's shell (09.114): an environment found whose root holds the file `holds` (`pyvenv.cfg`), with
+  09.114 [environment activated at SessionStart] For each ecosystem whose environment can be activated (03.71), the root unit's environment of it is activated in the agent's shell, and the context says ``The project's e
+  09.115 [activation before each command] With `CLAUDE_ENV_FILE`, SessionStart appends `eval "$('<forge>' activate 2>/dev/null)"`, which Claude Code runs before each Bash command, when the root unit uses an ecosy
+G49
+  04.10 [finding outside rule scope] A finding about a file out of the rule's scope is dropped (chapter 08, disposition `out-of-scope`).
+  07.32 [held finding dropped] A held finding is dropped from the run: it neither fails its phase nor appears as advice, and the later phases run.
+  08.50 [disposition order] Each candidate is settled once, in this order: (1) scope: a candidate about a file out of its rule's scope is `out-of-scope`; (2) attribution: one not the change's by 08.
+G50
+  04.100 [command positions] Command positions follow the command models' `wrapper`, `run`, `exec` and `bins` (chapter 06, Formats): `sudo -u bob nice -n 5 npx prisma migrate reset` has positions at 
+  04.105 [run and exec subcommands] A subcommand or command whose `does` is `run` makes the word after its options a command position; one whose `does` is `exec` runs a package's binary, and fetches it unle
+  04.112 [ephemeral-exec decider] `ephemeral-exec` finds a launcher that would fetch what it runs: one that `always` fetches, one given a package option, a spec that is not a bare name, or a command insta
+G51
+  04.106 [nested command lines] A command with `shell` parses the value of its `script` option as a nested command line; one that `interprets: stdin` parses the input it reads when it has neither a scri
+  04.99 [what the guard follows] The guard follows what runs: lists, pipelines, subshells, `$(…)`, backticks, `<(…)`, the bodies of `if`, `while`, `for`, `case` and functions, and what the command models
+G52
+  04.113 [package-add decider] `package-add` finds an install naming a package (`does: install | add | sync | tool-install`); local paths, requirements files and editable installs name none, `with` opt
+  04.40 [installs read from records] With `records`, `installs: {which, says}` reads each record body's commands as the command guard parses them (04.98) and reports installs: `which: any`, the record's firs
+G53
+  04.116 [sandbox entry writing and merging] A sandbox entry `{key, value, os}` is written under `sandbox.<key>` of the settings file of its level (chapter 10), only where Claude Code's sandbox runs on `os` when giv
+  07.17 [policy decisions] A policy follows 07.14–07.16: `project` writes its permission entries to the shared settings (its sandbox entries go where 10.23 says) and decides tool calls in every ses
+  10.23 [sandbox entries as machine entries] Sandbox policies add their entries to `.claude/settings.local.json` as machine entries, whatever `--settings-local` says.
+G54
+  04.12 [rule when read at run time and its skip note] A `when` that reads a machine fact (chapter 03) is evaluated when the rule is about to run, on this machine; the rule stays in the plan, and a run where it does not hold 
+  04.28 [where enforcement without type answers] Where the type service cannot answer, an enforcement with `where` is skipped with a note (chapter 08).
+  06.50 [killed or timed-out tool] A process killed by a signal is the `forge-failure` note `<tool> was killed by signal <n>`, never a finding. A process stopped by its timeout outside a rule run (a versio
+  08.29 [skipped rule run and its notes] A rule run is `skipped`, never failing, with its note, when: its tool is unavailable (the reason's note, 06.29); its rule's machine-fact `when` does not hold (04.12); the
+  08.31 [timeout of a run action] A run past its enforcement's `timeout` is stopped with its process group and is the finding `timed out after <n>s and was stopped (a hung test, or a service that never an
+G55
+  04.126 [policy test case forms] A permission case is a string `Tool` or `Tool(<argument>)`, the call the agent would make: for `Bash` the argument is a command line (`Bash(rm -rf build/x)`), judged as i
+  04.94 [settings permission and Bash prefix matching] A permission `via: settings` (default) is an entry under `permissions.<decision>` of the settings file of its level (chapter 10); it holds where Forge's hooks do not run 
+  10.22 [permission policy entries] Each permission policy decided by settings (chapter 04) adds its `permissions.deny` or `permissions.ask` entry; one decided by the hook adds none.
+G56
+  04.127 [options of codes] `options: {<code>: <value>}` gives the options of codes that take some (ESLint, oxlint, Biome rules): apply writes the code switched on at a blocking level and its value,
+  04.43 [tool enforcement codes and settings] A `tool` enforcement names a tool (chapter 06) and the `codes` it switches on in that tool's configuration, its `settings`, or both; a tool without an `audit` facet (chap
+  06.145 [where codes go in a config] A tool whose codes rules switch on declares where they go: `audit.effective.at`. Apply writes a code at the first pointer of the first `at` pattern that matches it, fille
+  06.146 [where code options go] A code's options (04.127) go where the `options` of the `audit.effective.at` entry that placed the code says: a pointer filled with `{code}` and that entry's named groups
+G57
+  04.128 [presence check] An assert with `present: required` in place of `op` reports a key path that holds no value; with `present: forbidden`, one that holds a value. Both are requirement operat
+  04.53 [keys requirement operations] Requirement operations (`at-least`, `version-at-least`, `contains-any`, `satisfies`, `same-major`, `in-set`) are asked of the file now and at its base: what fails now and
+G58
+  04.129 [files mapping of a run] `files_via: {data: <name>}` maps each of the run's files through the `related` entry of the data `<name>` (`data/<name>.yaml`, Formats); a data name that is not loaded, o
+  04.63 [related files naming] `related`: each changed file of `files` narrowed by `named` declares names (`names.first`: sources tried in order, a `pattern` or a `within` block with `has`; `new: true`
+G59
+  04.130 [shell command exit statuses] A shell command's exit status: 0 is a pass (04.74), 1 reports its findings (04.74; none read: its output is one finding), 77 skips the enforcement for this run with the n
+  04.74 [shell command output lines] A shell command's output is read as lines `path:line[:col] message`, and lines `path: message` about a whole file where `path` is a file of the unit; each line naming no 
+G60
+  04.17 [agent form of an advice finding] The agent reads an advice finding as `<location> Advice: <message>`; a `description` or message that starts with `Advice` is reported by the content lints (chapter 02).
+  11.2 [agent form of an advice finding] The agent reads advice as `<path>:<line> Advice: <message>`, with the same forms as 11.1.
+G61
+  04.20 [review question of a rule] `review` (one line) is the question a reviewer answers for an ask nobody can answer (chapter 09); on a rule it is accepted only when one of its `run` actions is the engin
+  04.92 [review question of a policy] `review` is accepted only on a policy with an `ask`; an ask nobody can answer goes to the reviewer (chapter 09) with it.
+G62
+  04.23 [forbid-mode findings] In mode `forbid`, each match in a judged file is a finding at the match's first line, whatever line of the file it is on.
+  04.24 [ratchet count over a change] In a ratchet mode, the count is the number of matches over the change's files in scope, deleted files counted at their base copy; `no-increase` reports when the count ros
+  04.30 [grep enforcement line match] A `grep` enforcement matches a regular expression `pattern` (one line; 03's dialect, 03.61), or each of its `patterns`, against each line of a judged file; `ignore_case: 
+G63
+  04.29 [one ast-grep enforcement per rule] A rule has at most one `ast-grep` enforcement.
+  04.41 [one grep enforcement per rule and its pattern fields] A rule has at most one `grep` enforcement; a grep with both `pattern` and `patterns`, or with none of `pattern`, `patterns`, `table` and `records`, is refused.
+G64
+  04.38 [logical records of a grep] `records: <name>` reads logical records instead of lines, with the record syntax `data/<name>.yaml` gives: `continued` (a line it matches goes on with the next, the match
+  04.39 [record key and stage filters] With `records`, `key` keeps records of these keys; `after: {key, pattern}` keeps only records after a record of the same stage whose key is one of these and whose body `p
+G65
+  04.42 [stand-in enforcement] `stand_in: true` (an `ast-grep` enforcement) makes it apply only in units where none of the rule's `tool` enforcements is in effect; `stand_in` in a rule with no `tool` e
+  04.47 [tool enforcement in effect] A `tool` enforcement is in effect only where its tool is configured in the unit (chapter 06) and its codes are not switched off by an active pack (`tool_off`, chapter 02)
+  04.86 [enforcement not in effect and its reason] An enforcement of an active rule is not in effect in a unit, with its reason, when: its role holds no files there; its tool is not configured there; its codes are switche
+G66
+  04.45 [tool enforcement written into Forge's layer] `apply` writes each `tool` enforcement in effect into Forge's layer of that tool (chapter 06, chapter 10): its codes switched on at a blocking level, each with its `optio
+  06.59 [content of Forge's layer] Forge's layer `.forge/tools/<file>` holds the tool's `config.base`, followed by the settings snippets of the active enforcements of every rule that the project enforces (
+  10.30 [Forge's tool config file] For each tool an active enforcement runs whose tool has a config facet (chapter 06), apply writes the owned, shared file `.forge/tools/<file>`: the facet's base, then the
+G67
+  04.51 [keys comparison operations] Comparison operations (`no-new-entries`, `no-removed-entries`, `coverage-by-prefix`, `stays-on`, `stays-off`, `unchanged`, `no-loosen`) compare each changed file with its
+  04.52 [config ratchet] A config **ratchet** is a rule of comparison operations over a tool's configuration: it refuses loosening; a stricter value, an added selection, a removed ignore are neve
+G68
+  04.58 [pair needs] `pair` with `needs`: each changed file of `changed` (deleted ones with `deleted: true`) needs a changed file in each `needs` set (`added: true`: created; `key`: that key'
+  04.59 [pair companion] `pair` with `companion: {first, line, unmatched}`: each file of `changed` has the first existing companion of `first`, holding a line `line` matches; a file with none is 
+  04.60 [pair report forms and placeholders] `pair` `report: each` (default) gives a finding per changed file (`says` taking `{file}`), or per group with `group` (no location; `{dir}`, the group's directory, `.` for
+G69
+  04.65 [phase and base of a files enforcement] `phase` (default `lint`) and `base` (`change` or `branch`, chapter 08) apply to the enforcement; a rule's `files` enforcements share one `phase` and one `base`, and do no
+  04.77 [branch base forbids fix] `base: branch` makes the enforcement's change the branch's (chapter 08); a rule with one and a `fix` is refused.
+G70
+  04.70 [tool operation run through the tool table] A tool operation runs through the tool table (chapter 06); its output is read by the tool's reader, its diagnostics carrying their location, code and severity.
+  06.155 [served operation] An operation declared with `served` is answered by a server of the tool's `serve.types` (`by`, by name) instead of its command line, whatever runs it (a rule, the base of
+  06.160 [fixed output form of an operation] An operation's template fixes the form of what it prints: a machine format, or the flags that override every presentation setting the project's config can make (mypy's `-
+  06.43 [one runner for every tool process] Every process run of a tool, whether it comes from an enforcement, a reader, an audit, a server or a pack extension, goes through one runner. The runner constructs the sa
+G71
+  04.76 [run enforcement options] `when_changed` (globs, `@role`) makes the run due when a changed file matches, even with no changed file in scope; in a rule with no scope, only then (08.22); `config_fil
+  08.22 [run enforcement due] In a change, a `run` enforcement is due when its scope holds a changed file, there or deleted (a deleted file can break the files that used it), or with `when_changed` wh
+  08.27 [not-due rule run] A rule run is `not-due` when 08.22 does not make it due; it says nothing.
+G72
+  04.95 [hook permission allowed tools] A permission `via: hook` is decided by Forge's PreToolUse hook and gives its reason; only file tools (`Read`, `NotebookRead`, `Edit`, `MultiEdit`, `Write`, `NotebookEdit`
+  04.96 [hook permission path matching] A hook permission matches a call as Claude Code reads the rule: `Read(…)` covers Read and NotebookRead, `Edit(…)` every tool that edits a file, `Write(…)` Write; paths ar
+G73
+  05.1 [norm holds without when] A norm without `when` holds in every unit where its pack is active.
+  05.2 [norm holds with when] A norm with `when` holds in a unit where its pack is active and its Condition holds in that unit.
+G74
+  05.100 [name of a catalogue and use resolution] A catalogue's name is the last segment of its id when no other active catalogue has that segment, else its whole id. `claude-forge use <name>` names a capability when an 
+  05.57 [use prints a capability text] `claude-forge use <name>` prints the capability's text on stdout, ending with a newline, and nothing else, for any active capability, selected or not.
+  05.99 [use prints a catalogue listing] `claude-forge use <name> [<path>]` prints, for an active catalogue, its description, then each entry line in reach of `<path>` (a repository path, file or directory, rela
+G75
+  05.102 [catalogue given once per turn] A catalogue given in a turn is not given again in that turn; a new turn may give it again.
+  05.53 [capability given once per session] A capability is given at most once per session.
+G76
+  05.107 [preferred-tool migration norm and capability] A move to what Forge prefers is declared where the old thing is described: a tool's `preferred` (another tool for the same job), a range's `migration` (from that range to
+  06.158 [span of a tool and items outside it] A tool's **span** is what its ranges cover, from the first range's `from` to the last's `to` (open: every later version). A unit's version of a tool, at plan time, is the
+  06.52 [code newer than the installed release] `codes.<code>.since` is the oldest release that has the code. An audit or an operation call that expects a code on an older release is refused with `code-too-new`: `<code
+G77
+  05.11 [norm update for a newly active pack] When a pack became active during a session (a file of a role marked `packaging` changed), the next PostToolUse or Stop response's additional context gives, once per sessi
+  05.12 [norm update for norms no longer holding] When a norm the session's norms file holds no longer holds, the agent is told once per session `This no longer applies: <norm text>`; when the file's pack is no longer ac
+  05.13 [order of norm updates] Norm updates that no longer hold come before those of packs that became active; a Stop that blocks puts all of them before its findings.
+G78
+  05.14 [hooks never write norms files] No hook writes or rewrites a norms file.
+  05.66 [where setups are proposed] A setup is proposed only at project level, by `forge apply`, in the setup stage.
+  05.91 [setups never in hooks] Setups never run in hooks.
+G79
+  05.15 [active gate of a capability] A capability is active when its pack is active, its `when` (if any) holds in a unit where the pack is active, and its decision is not `off`; decided `personal`, it is act
+  05.94 [active gate of a catalogue] A catalogue is active as a capability is (05.15): its pack is active, its `when` holds in a unit where the pack is active, and its decision is not `off`.
+  07.18 [capability decisions] A capability decided `project` (or undecided) is active; `personal`, active only in the sessions of the persons who take it; `off`, not active, and `forge status` lists i
+G80
+  05.19 [selection by threshold] A capability is selected at a trigger when the selector gives one of its statements a value at or above its threshold.
+  05.20 [statement omitted or out of range] A statement the selector's answer leaves out, or answers with a value outside 0 to 1, does not hold.
+G81
+  05.23 [task-created keep trigger] `task-created` (TaskCreated) keeps the task's subject and description under its task id and asks nothing.
+  05.24 [task-started trigger] `task-started` (PostToolUse of TaskUpdate setting `status` to `in_progress`) requests with the update's subject and description, else with the text `task-created` kept fo
+G82
+  05.29 [digest of a trigger] The digest is: the request, its first 8,000 characters; the agent's last message in the transcript, its first 2,000 characters; the newest 30 tool calls of the last turn,
+  05.30 [target of a call in the digest] A call's target is its file path (relative inside the repository, `~/…` under the home directory), or, for Bash, each parsed command's program and subcommand, `; `-separa
+  05.31 [digest on first prompt] On a session's first prompt (no transcript yet) the digest is the request alone.
+  05.32 [transcript records left out of the digest] The transcript's subagent records, meta records and compaction summary are not read into the digest.
+G83
+  05.36 [selector asked only with consent and key] The selector is asked only on a machine where the person consented to the current disclosure and a key is stored; otherwise no selector call is made, no note is left per 
+  05.37 [consent at apply --user] `forge apply --user` shows the disclosure and asks for consent once per machine; `y` at the terminal, or `--capability-selector`, consents; anything else leaves capabilit
+  05.38 [new disclosure asks consent again] A disclosure text different from the one consented to asks for consent again.
+G84
+  05.41 [key confined to authorization] The key is sent only in the selector call's authorization; it never appears on a command line, in a log, a note, an error or the record.
+  05.42 [hooks never read key from environment] The hooks never read the key from the session's environment.
+G85
+  05.47 [selector configuration override] A selector configuration at `<config>/selector.yaml` (the config root, chapter 12) replaces the shipped one, whole.
+  12.49 [config root] The config root is `$XDG_CONFIG_HOME/forge`, else `~/.config/forge`; a relative or empty `XDG_CONFIG_HOME` is ignored. It holds only files the person writes; Forge never 
+G86
+  05.48 [capability log decision line] Each selector decision is one line in the capability log: the time, the session, the capability id, one value per statement in order (`-` for one left out), and `selected
+  05.60 [capability load logged from a guarded command] A Bash call the guard lets through that runs `claude-forge use <name>` logs a load of the capability the name resolves to.
+G87
+  05.50 [additional context of selected capabilities] The selected capabilities are the hook's additional context: the injected ones' texts in pack-id order separated by one blank line, then the on-demand ones under the line
+  05.51 [on-demand line] An on-demand line reads `- <capability name>: <description> To use it, run: claude-forge use <capability name>`.
+G88
+  05.55 [size budget of capabilities at a trigger] The capabilities given at one trigger total at most 8,000 characters; injected ones that do not fit, in pack-id order, are given as on-demand lines, with a `machine` note
+  05.56 [on-demand line that does not fit] An on-demand line that does not fit is left out, not marked given, and named in a note.
+G89
+  05.67 [open setup in a unit] A setup is open in a unit when its pack is active there, its decision is not `off`, its `when` holds in that unit (judged per unit, like every item; holding at the root d
+  05.79 [accepted setup proposed again] An accepted setup is proposed again only when its `when` holds and an action has something to do again.
+G90
+  05.71 [--yes accepts every setup] `--yes` accepts every open setup without asking.
+  07.28 [no asking without terminal] With `--yes`, `--dry-run`, or no terminal, nothing is asked and undecided items stay undecided.
+G91
+  05.76 [setup files in to-commit line] The files an accepted setup changed are listed in apply's `to commit` line; the record lists none of them (chapter 10).
+  10.74 [apply summary line] An apply that wrote changes or accepted setups ends with one line, `forge: applied <n> change(s)`, where `<n>` counts the change set's changes written; when accepted setu
+G92
+  05.80 [apply rounds after a setup] An accepted setup that changes the project facts (a dependency added, a lock created) makes apply plan again, write what the new plan adds and propose the setups it opens
+  06.99 [pins installed by apply] `forge apply` installs the pins of every tool that an active rule calls, of every tool an MCP server it sets up (10.32) runs on (the server's tool and the tools Forge pro
+G93
+  05.82 [setup waiting for packages] Forge never installs a package. The packages a setup needs (`add`'s, an extension's) that the unit does not declare make it wait: it is not proposed, writes nothing and r
+  05.83 [requirement of an add action] `add: {tool}` needs that tool's package of the setup's `needs.ecosystem`, at the oldest release its tool file drives (`<package>>=<first>` in the ecosystem's syntax); `ad
+  05.84 [needs of a setup with add] A setup with an `add` action declares `needs: {ecosystem, role}` (`role`: `test` or `dev`, the words of its waiting line); the loader refuses one without.
+G94
+  05.87 [open include setup] An include setup is open in a unit where Forge writes `.forge/tools/<file>` for a tool and the project's config of that tool there does not include it; accepted, it adds 
+  06.61 [include line and created config] With `layering: include`, the include line is the edit that the dialect makes to the project's config in each config location where an active rule's enforcement calls the
+G95
+  05.88 [include setup the dialect cannot make] An include setup that cannot be made on the project's config (a form the tool's dialect does not edit) is reported with the change to make, and has nothing to do.
+  06.62 [dialect result per location] The dialect reports, for each location, one of: `already-included`, `edited`, `created`, or `manual` (with the reason it cannot edit structurally, such as a computed valu
+G96
+  05.97 [order of entries in reach] The entries in reach of a path are listed by distance, then path, then line: nearest first.
+  05.98 [inherited reach] An `inherited` catalogue never lists the entries of a directory beside the path's directory or below it.
+G97
+  06.10 [command models read by a hook] A hook reads command models without loading any pack: bundled models come from a build-time index, and project models from the session's cached plan (chapter 09).
+  09.20 [session plan cache key] The session plan is rebuilt only when an answer it was built from changed: the bytes of the record, `forge.yaml`, the personal file, a project pack or project item (`.for
+G98
+  06.100 [path directory of a pin] A pin's `provision.path` executables are linked into `<cache>/path/<tool>/` when the pin is installed; anything else at that path (a link, a file) is replaced by the dire
+  06.23 [search path] The search path is Forge's path directories (06.100), followed by the `PATH` that Forge read once at startup without Forge's launcher directories (06.102). Forge never ch
+G99
+  06.107 [audit with a refused operation] An audit's operation (`audit.op`) refused with `cannot` or for an uncovered version makes the audit `unavailable`. A refusal with `code-too-new` also makes it `unavailabl
+  06.53 [audit refused as code-too-new] An audit that is refused with `code-too-new` is `unavailable` with the `code-too-new` text alone: neither `forge apply` nor `forge status` shows a configuration snippet f
+G100
+  06.11 [one resolution per tool and unit in a run] A tool is resolved at most once per (tool, unit) in a run. Every enforcement, reader, audit and server in that run that uses the tool in that unit gets the same resolutio
+  06.32 [resolutions never stored across processes] Resolutions are made per process and never stored: a Forge process started by one of a run's own commands resolves again (06.12 keeps that cheap). Project facts are not s
+G101
+  06.110 [audit output reading] The audit's output is read by `audit.report`, a reader's line and severity parts (06.70–06.79). A diagnostic that matches `report.skips` makes the audit `skipped` with `s
+  06.76 [JSON reading of output] With `format: json`, Forge reads the first JSON document in the output (or in the report file) that has the shape of `json.items`, trying the first `[` or `{` of the outp
+G102
+  06.114 [supervision lifecycle] Every server, whatever its kind, follows one supervision lifecycle:
+  06.117 [supervision numbers] Supervision numbers are policy, one table for every server kind:
+G103
+  06.115 [start lock of a server] Starters of the same server are serialised by an exclusive lock on a file (`<state>/<repo-id>/<server>.starting`, chapter 12). The system releases it when its holder exit
+  06.86 [install lock] Every install holds the lock file `<cache>/tools/<tool>/.<version>.lock`. Once it has the lock it checks the install state again, so concurrent processes download and ins
+G104
+  06.120 [server executables resolution] A server's executables are resolved through the tool table (06.11) and its launch candidates (06.123), under the invocation's network policy. A server that cannot be reso
+  06.123 [launch candidates] Launch candidates are tried in order. A candidate's file may hold globs (`node_modules/@typescript/*/lib/tsc`, the dialect of spec 03, hidden names included), each matchi
+G105
+  06.121 [server fingerprint] A server's fingerprint covers Forge's version, the tool file that declares the server (so its server section), the resolved executables and versions, and the configuratio
+  06.150 [environment and provided placeholders] Every template may also use `{environment.<value>}`, a value the probe of the unit's environment gave (03.69), and `{<name>}`, a value the tool's `provided` section names
+  06.152 [server configuration templates] A server entry's `configuration` answers the server's `workspace/configuration`, by section, and its `initialization` is its `initializationOptions`. Their strings may na
+G106
+  06.124 [type service instances per folder] The type service runs once per repository, on `<cache>/types/<repo-id>.sock` (a socket path longer than 103 bytes is replaced by `$TMPDIR/forge-<16 hex>.sock`). Every req
+  06.157 [slot of a unit's server] A unit's server runs in a slot of its own: its language's when its `serve.types` has code (the language's code questions go to it), else its tool's; so a language's type 
+G107
+  06.126 [who starts the type service] `forge check` and the Stop hook start the type service when none answers, and `load` each unit with a file where an active rule asks a code question (chapter 04) or runs 
+  06.129 [type service stops with last session] SessionEnd unregisters its session. The last session to leave the type service stops it.
+G108
+  06.133 [LSP client relay] `forge serve lsp <language>` relays its stdin and stdout, as an LSP client's, to the type service, which it starts (06.115) when none answers. The service relays the clie
+  06.134 [relayed client initialize] A client's `initialize` starts the server when it does not run, and gets the server's `initialize` answer; the server was initialized by the service, with its entry's `ca
+  06.135 [relayed requests and notifications] A client's requests are sent to the server as the service's own, and each answer goes back to it with its id. The server's own requests are answered by the service (`work
+G109
+  06.142 [pointer to MCP apply and hooks] What apply writes for an MCP server (its `.mcp.json` entry, `files`, settings, plugin conflicts) and how hooks treat its tools (`tools`, `edits`, `paths`) are in 10 and 0
+  10.32 [MCP server entries] For each active tool with a server facet and at least one of its languages holding (06.141), apply adds its server to `.mcp.json` (`mcpServers.<server>`), and `enabledMcp
+G110
+  06.148 [formatter operation] An operation declared with `formats: true` also declares `stdin: true` and `files: one`, and a tool declares at most one; otherwise the tool file is refused when it loads
+  10.13 [Forge's writes formatted as the project's formatter] Shared JSON and the setups' edits (include lines among them) are written as the project's formatter would leave them, where an active formatter covers the file: a formatt
+G111
+  06.149 [include taken out by the dialect] Taking the include (or an owned key) out of a config is the same dialect's operation, from the recorded key path and value alone, for every dialect (`yaml` included): the
+  06.63 [include detection by the dialect] Detecting the include and following the includes of a config use the same dialect operation as writing it. A path is matched whether it is written with or without `./`.
+  10.61 [apply then remove restores files] After `forge apply` then `forge remove` on a level, every file is as it was before the apply, but for setup-written changes.
+G112
+  06.18 [project tool run by the environment's launch] When the unit's environment entry has a `launch`, a `project` entry yields that launch (`{tool}`: the tool's first `path_names`), with provenance `launcher`, for a tool i
+  06.21 [runtime of a launched tool] A tool whose `project` source names a `runtime` (`node`) is never launched (06.18) by an entry whose `runtime` is another; it runs from the environment's `bin` instead. U
+G113
+  06.25 [pinned tool with a different copy on PATH] A pinned tool whose search path has a copy that reports a different version resolves to `pin-missing`; its note names both versions, in the `pin-missing` text of 06.29.
+  06.28 [uncovered version] A tool whose `version.uncovered` is `absent` resolves to `not-covered` when no range covers its version. For any other tool, a version that no range covers still resolves
+  06.29 [note of an unavailable reason] Each unavailable reason gives exactly one note:
+  06.36 [uncovered refusal] An operation call on a version that no range covers is refused, with the note `not enforced: no Forge tool file covers <tool> <version> (Forge drives <tool> <oldest> and 
+G114
+  06.26 [substitute selection] Substitutes are evaluated once per unit, in order. The first substitute whose `when` condition holds (chapter 03) replaces the tool in that unit. A substitute with `when_
+  06.27 [id carried after substitution] A resolved tool carries the id that actually runs after substitution (`tofu`). Notes and findings name that id. Rules keep naming the tool (`terraform`).
+G115
+  06.37 [version newer than verified] A version newer than `verified` is driven by the newest range. `forge apply` and `forge status` report it (06.42).
+  06.42 [version problem lines] `forge apply` and `forge status` print one line for each problem with the version of a tool that an active rule calls in a unit. The hooks print nothing about this: - `<t
+G116
+  06.38 [operation parameters and placeholders] An operation declares its parameters once: - `params: N` is the number of positional placeholders `{1}`…`{N}`. - `rest` says whether `{args}` takes the caller's remaining
+  06.39 [filling of template arguments] The caller's first `N` arguments fill `{1}`…`{N}`. The rest fill `{args}`. When the operation has `rest` and the template has no `{args}`, the rest are appended after the
+G117
+  06.40 [operation call with too few arguments] An operation call with fewer arguments than its `params` is refused when its enforcement loads (chapter 04).
+  06.41 [operation call naming an unknown operation] An operation call that names an operation the tool does not declare is refused when its enforcement loads: `invalid rule: <tool> has no operation <op>`.
+G118
+  06.45 [personal layer argument] When the tool declares a personal layer argument (`config.personal.arg`) and a personal layer file applies to the invocation's directory (06.66), every invocation appends
+  06.56 [config location of a tool for a directory] A tool's config location for a directory is the first location, in the tool's order, found in that directory or in the nearest directory above it, up to the repository ro
+  06.57 [one function for config location] Every consumer of "where does the project configure tool T for directory D" gets the same answer from one function: setups, audits, readers, the session's personal layer,
+  06.66 [personal layer of a directory] A person's personal layer for directory D is the file `.forge/personal/tools/<dir>/<file>` of D's nearest config location directory. A layer at the root is `.forge/person
+G119
+  06.47 [usage error] An exit status that matches `usage.exit`, together with a line that matches `usage.pattern`, is a usage error. A usage error gives the `not-enforced` note `skipped: <tool
+  06.48 [stdin operation never a usage error] The output of an operation declared with `stdin: true` is never read as a usage error.
+G120
+  06.64 [owned keys layering] With `layering: owned-keys`, Forge writes each expected code at `level` under `table` in the project's config location, proposed as the include setup, and records that ta
+  10.31 [include line proposed] The project's config of that tool, in each unit where the tool applies, gets the tool's include line (the facet's include key, or, for a tool whose config includes no oth
+G121
+  06.69 [personal layer given to the agent] A tool that declares `config.personal.env` gets that variable set to the root personal layer's path in the agent's session (09.27). A tool that declares only `config.pers
+  09.27 [personal layer given to the session] For each personal layer (chapter 06) of a tool that reads its config path from a variable, one `export <variable>='<path>'` line is appended to `CLAUDE_ENV_FILE`; for the
+G122
+  06.80 [output without a reader] An operation without a reader, run by a phase enforcement (chapter 08), has its output read with the diagnostics forms of exactly the tools that the enforcement calls. Th
+  08.24 [phase traits] Phase traits:
+  08.47 [candidates from unread output] An unattributed failure's output becomes candidates: for `format`, `lint`, `typecheck`, one per line naming a file; for other phases, one per location when the excerpt st
+G123
+  06.85 [install directory of a pin] A pin is installed into `<cache>/tools/<tool>/<version>/`. A tool or version name that would leave its directory is refused.
+  12.46 [safe path component] A path component that comes from outside (a version, a tool id, a session id) is used only when it is 1 to 128 bytes of `[A-Za-z0-9._+-]` starting with a letter or digit 
+G124
+  06.95 [download transport limits] Downloads use only `https://`. A redirect can never downgrade to plain HTTP. Certificates use the platform's verifier, and `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY` are h
+  12.35 [download transport] Downloads use HTTPS only (a redirect cannot go to plain HTTP), the platform's certificate store, and the proxies of `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY`; the user ag
+G125
+  06.96 [network policy of an invocation] The network policy is decided once per invocation:
+  12.34 [downloads turned off for releases] With `FORGE_NO_DOWNLOAD` set to a non-empty value, nothing is downloaded: the launcher runs the installed version (12.26, `The download did not happen: downloads are turn
+G126
+  07.1 [absent forge.yaml] `forge.yaml` is optional. Without it, activation alone decides the packs, every active item is undecided, and nothing is accepted.
+  07.12 [undecided item] An active item with no deciding entry is undecided: it binds as `project`, and `forge status` lists it under `undecided` until someone decides.
+G127
+  07.10 [deciding entry of an item] The deciding entry of an item is the entry of its own id, else of its nearest enclosing pack (`python/django` before `python` for `python/django/no-raw-sql`).
+  07.11 [pack entry decides nested items] An entry naming a pack decides that pack's items and those of every pack nested under it that has no nearer entry. It never deactivates the pack: its norms stay.
+G128
+  07.13 [decision naming no known id] An id in `decisions`, `accept` (`rule`), `packs` or `roles` that names no known pack, item or role is a `config` note: `forge apply`, `forge diff` and `forge check` print
+  07.3 [invalid forge.yaml] An unknown key, a value of the wrong shape, or an id that is not a valid id is refused, naming its path: `forge: forge.yaml: /<path>: <error>`. Every command that loads t
+G129
+  07.15 [personal rule binding] A rule decided `personal` is enforced only in the sessions and commit checks of the persons who take it; `forge check` in CI (no personal file) does not run it. It is nev
+  10.25 [personal rule entries] A personal rule's entries are machine entries; a rule decided off adds none.
+G130
+  07.21 [personal entry takes an item] A personal entry takes an item (by its id, or by a pack's) whose project decision is `personal` or `off`. An entry for an item the project binds already changes nothing.
+  07.22 [personal file never weakens the project] The personal file never turns an item off and never changes what the project binds: a `project` rule stays enforced for everyone.
+G131
+  07.25 [asking who undecided rules bind] At project level with a terminal, `forge apply` asks who the undecided rules bind in its tour's Rules stage (10.80): a pack at a time, a parent before its children, each 
+  10.80 [Rules stage] The Rules stage opens whenever a rule or policy is active, so that any answer can be changed; it opens on the first unanswered pack, else the first with a rule new since 
+G132
+  07.26 [recording answers] Each answer is recorded in `forge.yaml`'s `decisions` (the file is created when absent); a `Me` answer is recorded as `personal` there and also taken in the personal file
+  07.4 [forge.yaml written only for answers] `forge.yaml` is an input. Forge writes it only to record the person's answers in `decisions` (07.25); it keeps the rest of the file, comments and formatting included.
+G133
+  07.30 [accept entry holds for a finding] An entry holds for a finding when `rule` is the finding's rule, `file` (a glob, repository-relative) matches the finding's path, and `text` equals the finding's message, 
+  07.31 [accept of multi-file findings] A finding about several files (a count; its location and related locations, 11.1) is held by a `file` only when every one of its paths matches; a finding with no path is 
+G134
+  07.6 [packs added in forge.yaml] `packs.add: [<pack id>]` activates each pack, and every ancestor of a child pack, in every unit, whatever their conditions; `forge status` shows the cause `added in forge
+  07.7 [packs removed in forge.yaml] `packs.remove: [<pack id>]` deactivates each pack everywhere, with every pack nested under it and every pack whose condition needs it to be active; `forge status` shows t
+G135
+  08.12 [added lines of a changed file] Added lines are those `git diff --no-index -U0` reports against the base copy (Myers, git's slider heuristics, in process); a file absent from the base is added whole; an
+  08.13 [added lines against a formatted base copy] Where a run in a file's scope has `format_stdin`, the base copy is also formatted with it, and a line counts as added only when added against both copies (a line equal to
+G136
+  08.15 [branch base enforcement in turn-end and commit] An enforcement with `base: branch` in a turn-end or commit run is due only when the run's own change touches its scope, and then judges the change since branch-start: fil
+  08.17 [branch base finding outside the run's change] A finding of a `base: branch` enforcement about a file the run itself did not change is dropped; one with no path stays.
+  08.18 [branch base fallback] With no default branch or no merge base, a `base: branch` enforcement judges the run's own change, with the note `compared with <base> instead of the branch's start: <why
+G137
+  08.36 [staged content of a commit run] A commit run judges the staged content: unstaged edits of tracked files are saved as a patch (`.git/forge-unstaged.patch`), those files get their index copy, the run goes
+  08.37 [unstaged patch put back] Putting edits back never overwrites a file changed during the run; a patch that does not apply is kept, the run ends `not-run`, and its message says `git apply .git/forge
+  08.8 [commit change] A commit change is the paths the index changes against HEAD (every staged path before the first commit), judged at their staged content (08.36).
+G138
+  08.38 [interrupt during a run] An interrupt (INT, HUP, TERM) during a run stops every action's process group at once and ends the run `not-run`; a commit run puts the edits back first. A type service t
+  08.55 [process group of an action] An action's process runs in a process group of its own; when the budget ends it is stopped with its group.
+  08.68 [watcher of process groups] A Forge process that starts a process group also starts, once, a watcher of its own (Forge's binary, in its own process group), and tells it each group it starts and each
+G139
+  08.41 [pattern match attribution] A pattern match in a changed file counts, at any line of the file (`in-changed-file`).
+  08.42 [diagnostic attribution by file] A diagnostic of a run whose phase attributes by file counts when it is in a changed file, at any line.
+G140
+  08.48 [self-attributed candidates] An action response marked `self-attributed`, and the findings of `keys`, `pair`, `immutable` and `related` enforcements, are taken as they are (`self-attributed`); a read
+  08.59 [attribution of an action response] An action response with `attribution: self` is taken as it is (08.48); with `attribution: by-file`, its candidates go through 08.41–08.47.
+G141
+  08.62 [exit code of forge check] The exit code of `forge check` is its run status's, after 08.6's last row: `pass` 0, `fail` 1, `not-run` 2 (chapter 11).
+  11.31 [exit codes] Every command ends with one of these codes:
+G142
+  09.1 [hook entries registered per level] `forge apply` at project level registers exactly the project-level hook entries of the Formats table; at user level, exactly the user-level ones.
+  10.26 [hook entry as matcher group] Each row of chapter 09's hook entries for the level is one matcher group appended to `hooks.<Event>`, recorded as one entry.
+G143
+  09.100 [permission request answer] PermissionRequest (`permission`) answers only for the level that holds the ask-review duty, and only when the request is routed to the reviewer; otherwise no opinion.
+  09.14 [permission review duty] With the user level applied, a permission request is reviewed once, by the user level.
+  09.86 [permission request routing] A permission request is routed the same way (with its own key: tool, input, turn request) and judged against the fixed permission criteria; its answer is a verdict.
+G144
+  09.108 [failure inside Forge in a hook] A failure inside Forge (a missing record, an unreadable plan, git failing, the type service or the capability selector failing, a run crashing) answers no opinion and lea
+  09.22 [session plan build failure] The session plan fails to build when the packs do not load (a load error), `forge.yaml` or the personal file is refused (07.3), or git cannot list the repository's files.
+G145
+  09.110 [hook notes recorded not printed] Hooks never print notes (the session line of 09.113 aside): they record them for `forge status` (chapter 11), keeping the newest notes-budget of them, each note once (11.
+  11.10 [note identity] A note recorded again with the same kind, `about` and text replaces the earlier one: a hook repeated a hundred times leaves one note, and two different failures about one
+  11.9 [hook notes printed and cleared] A hook records its notes in the repository's state (chapter 12); `forge status` (text) and `forge apply` print them and then clear them; a report printed as JSON, the Ses
+G146
+  09.113 [session line at SessionStart] When the notes file holds notes other than `not-applicable`, the SessionStart message holds the session line (11.42) after the launcher's note, if any. Reading the notes 
+  11.42 [session line] The session line is `Forge: <text>` for each of the first two notes (newest first, `not-applicable` left out), each followed by its next step as `forge status` prints it,
+G147
+  09.12 [internals refusal duty with user level] With the user level applied, a call into Forge's internals is refused once, by the user level; the project-level entry gives no opinion on it.
+  09.13 [internals refusal duty without user level] Without the user level applied, the project level refuses the same call with the same reason.
+G148
+  09.18 [session plan follows the repository] The hooks judge with the session plan of the repository as it is now: a policy of a pack that became active during the session applies from the next call.
+  09.19 [package manager change in a session] A project moved from one package manager to another during the session gets the new manager's command guard and loses the old one's at the next call.
+G149
+  09.2 [matchers generated from tool kinds] Each tool name of a kind appears in the matcher of every entry that judges that kind; no matcher lists a tool name by hand outside the tool-kind table and the servers' to
+  09.3 [server tool calls reach kind entries] A server tool's calls (`mcp__<server>__<tool>`) reach the same entries as Claude Code's own tools of the same kind.
+G150
+  09.23 [SessionStart git context limits] The agent receives, as context, at most 20 lines: the branch, the number of changed files, the first 10 changed paths, and the last 5 commits' short hash and subject (eac
+  09.24 [SessionStart git context text] The context's first line is `Git branch <branch>, <n> changed file<s>:` (`file` when `<n>` is 1, `files` otherwise), followed by the changed paths, each on its own line i
+G151
+  09.30 [launcher note at SessionStart] When the version launcher ran this Forge instead of the version the record pins, the person receives, as the SessionStart message, the launcher's note (12.26–12.29) with 
+  12.26 [installed-instead note] Each time the installed version runs instead of the pinned one, a `machine` note says so: `This project pins Forge <pinned>, which is not downloaded yet, so Forge <runnin
+G152
+  09.31 [sweep of snapshots and stores] The hook removes this session's Bash snapshots older than the sweep budget and other sessions' stores untouched for longer than the session sweep budget.
+  09.65 [empty batch and held sweep] A batch with no held findings answers no opinion; held findings whose batch never ended are dropped after the held-findings sweep.
+G153
+  09.33 [turn opened by a person's prompt] A person's prompt with the turn none or ended takes a turn snapshot and opens a new turn whose turn request is the prompt.
+  09.34 [turn continued by a prompt] A person's prompt with the turn open (queued while the agent worked, or sent after an interrupt) continues it: the base and the stop record stay, and the prompt is append
+G154
+  09.4 [hook input parsing] A hook process reads its input as JSON from stdin; input that is not JSON is read as an empty input.
+  09.5 [missing input fields] A field Claude Code leaves out never fails a hook; a call missing what an event needs is answered with no opinion.
+G155
+  09.52 [snapshot before a shell call] After a shell call or a server edit call that is not denied, the hook snapshots the working tree without writing the repository's index or object store.
+  09.53 [Bash snapshot budget] A Bash snapshot past the snapshot budget is recorded as skipped and leaves a `machine` note once per session; the call's changes are then left to Stop. The budget is 3 s,
+  09.55 [files a call changed] The files a call changed are: an edit tool's file; for a shell call or a server edit call, the files added or modified between its two snapshots that still exist.
+G156
+  09.61 [findings held for the batch] A call with a `tool_use_id` gives no findings itself: they are held for its batch.
+  09.64 [held findings given at batch end] The batch's held findings are given as context: for each file, the findings of the last run of the batch that judged it, at most the after-edit lines budget (`(<n> more l
+G157
+  09.69 [block count reset] A stop that does not continue a blocked one resets the turn's block count.
+  09.76 [blocked stop keeps the turn] A blocked stop keeps the turn open and adds one to the block count; a stop let through ends the turn.
+G158
+  09.87 [reviewer Agent call rewritten] The main agent's Agent call for the reviewer agent type is rewritten: its prompt replaced by the oldest waiting review's, its model removed, and it runs in the foreground
+  09.89 [reviewer linked to review] SubagentStart of the reviewer agent type links it to the oldest waiting review, which becomes running.
+G159
+  09.92 [reviewer answer validation] At SubagentStop, an answer that is not one JSON object `{decision: allow|deny, reason}` in exactly one ```` ```json ```` block (with `reason` a non-empty text) is refused
+  09.94 [reviewer hand-back] A reviewer's hand-back (SubagentHandback) is its answer, handled as at SubagentStop.
+G160
+  10.1 [apply writes the change set] `forge apply` computes the change set of the level's desired state, writes its changes, and writes the record; it writes nothing that is not a change of the change set.
+  10.45 [one drift computation] Drift is computed only by the diff of the change set: apply, diff, status and remove report the same drift for the same state.
+G161
+  10.17 [pre-existing entry not recorded] An entry already present before Forge added it is neither recorded nor ever removed.
+  10.18 [unrecorded entry never changed] Apply never changes or removes an entry it did not record.
+  10.63 [remove never removes unrecorded] `forge remove` never removes an entry, key or line it did not record.
+G162
+  10.20 [settings file of shared entries] At project level, the shared entries go to `.claude/settings.json`; with `--settings-local`, they go to `.claude/settings.local.json` as machine entries instead.
+  10.34 [no MCP entry with settings-local] With `--settings-local`, no `.mcp.json` entry is written, and apply says the server is not set up.
+G163
+  10.28 [hook wrapper without Forge] With `claude-forge` not on PATH, the wrapper exits 0 silently, except for `session-start`, whose wrapper prints the not-installed message (Formats) and exits 0; it runs a
+  10.29 [POSIX hook wrapper] The wrapper is POSIX, uses only builtins when Forge is missing, and holds no single quote or backslash pair.
+G164
+  10.35 [conflicting plugins disabled] For each Claude Code plugin a server facet conflicts with that the person's user settings enable, apply adds `enabledPlugins.<plugin>` `false` to `.claude/settings.local.
+  10.36 [plugin entry removed] A plugin entry is removed when the person's user settings no longer enable the plugin or the server is no longer active; a `false` the person wrote is never removed.
+G165
+  10.46 [modified drift] A recorded owned file whose content no longer has its recorded hash is modified drift.
+  10.47 [not-Forge's drift] A file at a path the desired state claims as owned, not in the record, is not-Forge's drift.
+  10.48 [entry drift] A recorded entry gone from its file is entry-missing drift; a recorded scalar entry with another value is entry-overridden drift.
+  10.49 [block drift] A recorded block whose lines no longer hash to the record, or whose markers are gone, is block-modified drift.
+  10.50 [include drift] A recorded include gone from, or changed in, the project's config is include-missing drift; apply proposes it again, needing consent. Where Forge owns only some keys of a
+  10.73 [drift lines] Each drift is one line, in these words (`<path>` repository- or level-relative as recorded, `<key>` the entry's key path, its segments joined by `.`, values as JSON):
+G166
+  10.5 [stuck changes stop apply] With stuck changes, apply writes nothing, lists each stuck change with its drift and diff, prints `forge: stopped. Re-run with --force to overwrite, or move the files awa
+  10.6 [force overwrite] `--force` makes apply overwrite modified and not-Forge's files; a block whose markers are gone is never overwritten and is reported with what to do.
+  10.64 [stuck changes stop remove] Stuck changes stop `forge remove` as they stop apply (10.5); `--force` deletes modified owned files; a block whose markers are gone is left in place with instructions, an
+G167
+  10.58 [apply dry-run] `forge apply --dry-run` prints what `forge diff` prints (11.23), writes nothing, and exits 0.
+  11.23 [diff rendering] `forge diff` renders the `changes` and `drift` sections: each change as a unified diff of its path (a settings entry, an include line or a marked block as the diff of its
+G168
+  10.65 [consent for remove] Consent for shared changes is asked as apply asks it.
+  10.7 [consent for a change] A change needing consent is shown as a diff first; without consent (no terminal and no `--yes`), apply fails with `forge: <question> Re-run with --yes to confirm non-inte
+  10.9 [machine changes need no consent] Machine-audience changes need no consent and are shown as this machine's (`(this machine, not committed)`).
+G169
+  10.77 [rules new since the last apply] A rule new since the last apply is an active rule or policy whose id the record's `rules` table does not hold, whose deciding entry is a pack's (07.10), and that is not u
+  10.78 [new rules listed not asked] Listed, they are not asked about: the pack's decision binds them, and the list ends with `forge: forge check --all --rules <ids> shows what they find`.
+  10.81 [rules listed under a pack in the tour] `Space` on a pack lists its rules under it in the sidebar, and again hides them. A rule shows its description, `forge explain <id>`, `new` when new since the last apply (
+G170
+  10.79 [apply tour] At project level, with a terminal and without `--yes` or `--dry-run`, apply asks its questions in a tour that takes the whole terminal (the alternate screen) until apply 
+  10.8 [answering no] Answering no prints `forge: cancelled; nothing written`, writes nothing, and exits 1.
+G171
+  11.25 [check text report] `forge check` prints, for the person, on stdout: the findings that block, then the advice, each as in 11.5; then, when there is a note, `Notes:` and one line per note ind
+  11.8 [where a command prints its notes] A command that renders a report (`forge check`, `forge status`, `forge explain`) prints its notes in that report on stdout, never on stderr: as text under `Notes:` (11.25
+G172
+  11.35 [commands through the version launcher] Every command first runs the version launcher (chapter 12), `serve` included, except `exec`, `internal` and `types`, which the running binary started for itself; `forge s
+  12.30 [user lock pins nothing] The user-level lock pins nothing: the launcher never reads it.
+  12.50 [self commands never launched] `forge self …` is never launched by a pin: it always runs in the installed Forge, which manages the install itself.
+  12.51 [user commands run the installed Forge] A `--user` command and a user-level hook (`forge hook --user <event>`) run the installed Forge, never a project's pin, whatever the directory they run in.
+G173
+  11.43 [status line segment] `forge statusline` reads Claude Code's status line input on stdin (its `session_id` and `workspace.current_dir`) and prints one line for the person, the first that holds:
+  11.44 [statusLine setting never written] Forge never writes Claude Code's `statusLine` setting: it is the person's; `forge statusline` is a segment their own status line command prints.
+G174
+  12.11 [install.sh checksum] The archive's sha256 must be its line in `SHA256SUMS`; otherwise nothing is installed.
+  12.31 [release download and check] The launcher and `forge self update` download from `FORGE_DOWNLOAD_URL` (default the GitHub releases): `SHA256SUMS`, then this platform's archive; the archive must match 
+G175
+  12.12 [install.sh placement and forge symlink] `claude-forge` is installed into `FORGE_INSTALL_DIR` (default `~/.local/bin`) through a temporary file and a rename; `forge` is a symlink to it, unless another program na
+  12.19 [install marker written by packages] The npm and PyPI installs write the install marker (`npm`, `pypi`) the first time their binary runs without one; `cargo install` writes none.
+G176
+  12.15 [npm package] npm: `@maximedepachtere/claude-forge` provides `claude-forge` and `forge` as one Node script (Node 18 or later) that runs the platform package's binary with the same argu
+  12.16 [npm without platform package] On a platform without a package, or an install that left optional dependencies out, the npm commands fail with one line naming the fix.
+G177
+  12.17 [npm dist tags] A pre-release is published on npm under the tag `next`, a release under `latest`.
+  12.2 [release version from the workspace] A release's version is the workspace's; a tag `v<version>` that differs from it publishes nothing. A version holding `-` is published as a pre-release.
+G178
+  12.20 [repository found by the launcher] Before any command (11.35), the binary finds the repository from `CLAUDE_PROJECT_DIR`, else the working directory: the nearest directory holding `forge.lock`, else the ne
+  12.52 [launcher outside a project] Outside a project (no `forge.lock` or `forge.yaml` up to the git root, or no git repository), the launcher runs the installed Forge in this process; a note a hook gives o
+G179
+  12.22 [lock pins the running version] When the lock pins the running version, or pins none, the command runs in this process.
+  12.23 [launcher execs the pinned binary] Otherwise the launcher replaces itself with `<cache>/bin/forge-<version>`, passing arguments, stdio and environment, and sets `FORGE_LAUNCHED_VERSION=<version>` on it.
+G180
+  12.38 [self update by install method] `forge self update` recognises the install by its install marker. An install npm or PyPI made is not replaced: it prints the package manager's command (`npm install -g @m
+  12.4 [platforms built from source] Windows and any platform outside the table have no release; Forge is built from source there: `cargo install --git https://github.com/mde-pach/claude-forge forge-cli`.
+  12.9 [install.sh platform] The platform comes from `uname -s` (Linux: the musl archive; Darwin) and `uname -m` (`x86_64` or `amd64`, `aarch64` or `arm64`); any other is refused with the `cargo inst

@@ -1,0 +1,1222 @@
+{
+ "verdicts": [
+  {
+   "claim": "M0 starting the type service under its lifecycle: hook start() copies Starter::ensure/spawn (6 differences)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/runtime/types.rs:93 `if world.env.servers() == Switch::Off || service.client.register(session).is_ok() { return None; }`; :97 `StartLock::take(&service.place.lock, until, &HOOK_WAITS).ok()`; :99 `Invocation::new(live.planning.ctx.exe).args(ServerName::Types.serve_args())`; start.rs:127 `load_record`, :147 `save_record`, :170 `h.fingerprint == *fingerprint`",
+   "why": "Same question (make the repo's type service answer, spawning `forge serve types` under the start lock). All six differences hold: the hook never loads/saves the record, accepts any fingerprint via register(), drops the lock error with .ok(), and words its own failure note. Extra consequence: since (_, Answering) -> Ready in lifecycle.rs:139, a service the hook starts later turns a GaveUp/Failed record back to Ready at the next ensure, so the hook bypasses the restart limit. Missed implementation: crates/forge-services/src/serve.rs:102-105 re-does client::ensure (Starter::ensure + TypesClient::new + load mapped to Unavailable) for `forge serve lsp`."
+  },
+  {
+   "claim": "M1 whether servers are switched off: FORGE_SERVERS=off persisted as Disabled by Starter::ensure (defect)",
+   "verdict": "confirmed",
+   "evidence": "start.rs:129-132 `if self.servers == Switch::Off { sup.step(Event::SwitchedOff, ..); save_record(place, &sup)?; return Err(ServiceError::Disabled); }`; lifecycle.rs:137-138 `(State::Disabled, Event::StartRequested) => Refuse(Disabled)`, `(State::Disabled, _) => (State::Disabled, ..)` placed BEFORE `(_, Event::Answering(..))`; start.rs:209-211 status returns `other => other` from the record",
+   "why": "Input FORGE_SERVERS=off forge check, then forge check with servers on: load_record gives Disabled; whether or not a service answers, the Disabled arms win (even Answering cannot leave Disabled), ensure returns Err(Disabled) which servers.rs:127 swallows silently; forge status reports 'disabled'. Four readers of Env::servers confirmed (start.rs:129, :198, serve.rs:90, hook types.rs:93). Also: step() returns Effect::Stop for a Ready record but ensure calls step, not drive, so that effect is silently dropped."
+  },
+  {
+   "claim": "M2 error of a server that is not running: starter, proxy::ended, Service::supervise/server/Slot::failure each map State/Refusal to an error",
+   "verdict": "confirmed",
+   "evidence": "error.rs:87 `ServiceError::refused`; start.rs:149-158 State match; proxy.rs:103-108 `other => ServiceError::Failed { label, why: other.to_string() }`; types/service/mod.rs:235 `Refusal::Disabled => \"servers are switched off\".to_owned()`; error.rs:13 `servers are switched off (FORGE_SERVERS=off)`",
+   "why": "Copies confirmed. Correction to the stated text: proxy::ended for Absent/Starting renders through ServiceError::Failed's format, i.e. '<label> did not start: starting' (error.rs:24), not 'the X MCP server failed: starting'. The not-ready text is duplicated (start.rs:190 'not ready within {} s; see {}' vs error.rs:46 '{label} was not ready within {secs} s; see {log}')."
+  },
+  {
+   "claim": "M3 health of a server on its socket: control::ping/Health/Answer vs TypesClient::ping/Status",
+   "verdict": "confirmed",
+   "evidence": "control.rs:25-33 Health{pid,fingerprint,notes}; types/mod.rs:126-149 Status{pid,..,fingerprint,..,notes}; connections.rs:91-96 `None => (self.fingerprint.clone(), ..)`, `Some(u) => .. get(u).cloned().unwrap_or_default()`; running.rs:44 `if status.fingerprint == Fingerprint::default()`",
+   "why": "Same op on the same socket answered by Shared::status; unaddressed ping (control) yields the service fingerprint, addressed ping a unit's or the default for an unprepared unit. Difference as stated."
+  },
+  {
+   "claim": "M4 stopping the server on a socket: control::stop vs TypesClient::stop",
+   "verdict": "confirmed",
+   "evidence": "control.rs:54-57 `let _: serde_json::Value = crate::socket::call(addr, &Control::Stop, wait)?; wait_gone(..)`; client.rs:218-221 `self.checked(&Request::Stop)?; crate::control::wait_gone(..)`; connections.rs:252 stopped() -> Failure::Stopping",
+   "why": "TypesClient::stop goes through failure(): a Stopping answer becomes Err(TypesError::Stopping) before wait_gone; control::stop ignores the body. Difference holds."
+  },
+  {
+   "claim": "M5 one JSON-line call on a socket: opened/call vs call_while vs client::relay",
+   "verdict": "confirmed",
+   "evidence": "socket.rs:117-136 call_while and :145-163 opened are line-for-line the same connect/timeout/write/read; client.rs:280-286 `UnixStream::connect(..)`, `from_service.read_line(&mut line)` with no set_read_timeout; socket.rs:158 `drop(reader)`; forge-tests/src/serve.rs:77 `set_read_timeout(Some(Duration::from_secs(START_SECS)))`",
+   "why": "All four differences hold: relay can block forever (a hung host never answers), call_while loops on more(), opened drops its BufReader, the harness uses the 60 s start wait per answer."
+  },
+  {
+   "claim": "M6 writing one JSON line: rpc::write_line copied in call_while, opened, serve_lines, proxy::send, Input::send",
+   "verdict": "confirmed",
+   "evidence": "rpc.rs:63-68; socket.rs:120-123 `line.push(b'\\n')`; socket.rs:148-151; socket.rs:194; proxy.rs:98-100 `let _ = w.write_all(..)...`; child.rs:78 `writeln!(w, \"{body}\")`",
+   "why": "Same bytes; proxy::send discards errors."
+  },
+  {
+   "claim": "M7 Content-Length framed message written: write_frame vs Input::send Frame arm vs harness Lsp::send",
+   "verdict": "confirmed",
+   "evidence": "rpc.rs:57 `write!(w, \"Content-Length: {}\\r\\n\\r\\n\", body.len())`; child.rs:77 `write!(w, \"Content-Length: {}\\r\\n\\r\\n{body}\", body.len())`; forge-tests/src/lsp.rs:67",
+   "why": "Identical bytes, three writers."
+  },
+  {
+   "claim": "M8 Content-Length framed message read: product read_body vs harness read (3 differences)",
+   "verdict": "confirmed",
+   "evidence": "rpc.rs:37-41 `k.eq_ignore_ascii_case(\"content-length\")`, `len = v.trim().parse().ok()`; rpc.rs:51 `unwrap_or(Value::Null)`; forge-tests/src/lsp.rs:55-61 `line.strip_prefix(\"Content-Length:\")`, `len = v.trim().parse().ok()?`, `serde_json::from_slice(&body).ok()`",
+   "why": "Lower-case header: harness len stays 0, empty body fails JSON, read returns None and the reader thread ends. Non-JSON: product null, harness ends. Small correction: on an unparsable length the harness returns None at that header line (`.ok()?`), it does not 'stop at the blank line'; the product skips to the next header block."
+  },
+  {
+   "claim": "M9 serving JSON-line requests on a connection: connections::serve vs dead socket::serve_lines",
+   "verdict": "confirmed",
+   "evidence": "socket.rs:168 `pub fn serve_lines` (no caller in the workspace); connections.rs:145-180 serve",
+   "why": "grep finds no caller of serve_lines; serve adds the relay switch and the held-session unregister."
+  },
+  {
+   "claim": "M10 LSP position and its byte offset: ecosystems Pos/index_of, sdk edited offset, docs::offset",
+   "verdict": "confirmed",
+   "evidence": "ecosystems/lsp.rs:185-189 Pos::from_json `v.get(\"line\")?`; sdk/lsp.rs:254 `p[\"line\"].as_u64()?` inside `.collect::<Option<_>>()?`; docs.rs:84-85 `.unwrap_or(0)`; docs.rs:89 utf8 branch; sdk/lsp.rs:44 `\"positionEncodings\": [\"utf-16\"]`",
+   "why": "Missing line/character: 0 in docs, whole edit list None in edited(), location skipped in ecosystems. Clamping: index_of returns text.len() past the last line and stops at '\\n'; docs returns end; edited returns text.len() / line end: agree. UTF-8 branch reachable only if a server ignores the offered encodings."
+  },
+  {
+   "claim": "M11 JSON value as a list: sdk lsp::list vs ecosystems as_array",
+   "verdict": "confirmed",
+   "evidence": "sdk/lsp.rs:355-362 and ecosystems/lsp.rs:306-313: same doc comment and same three-arm match",
+   "why": "Byte-identical copy."
+  },
+  {
+   "claim": "M12 diagnostic of an LSP diagnostic: ecosystems lsp::diagnostic, tsserver diagnostics, served.rs output/level",
+   "verdict": "confirmed",
+   "evidence": "ecosystems/lsp.rs:328 `.split('\\n').collect::<Vec<_>>().join(\" \")`; served.rs:194 `.lines().next().unwrap_or_default()`; ecosystems/lsp.rs:320 `Some(3 | 4) => DiagSeverity::Info`; served.rs:273-274 `levels.get(&severity).or_else(|| served.levels.get(\"*\"))`",
+   "why": "Message 'Type X\\nis not assignable' -> 'Type X is not assignable' vs 'Type X'. Severity mapping differs as stated; position +1 and string/number code read alike."
+  },
+  {
+   "claim": "M13 which diagnostic severities count: ecosystems filter <=2 before diag::counts",
+   "verdict": "confirmed",
+   "evidence": "ecosystems/lsp.rs:134 `.filter(|d| d[\"severity\"].as_u64().is_none_or(|s| s <= 2))`; diag.rs:8-14 counts with `DiagSeverity::Info => false`; tsserver.rs:160 `Some(\"suggestion\" | \"message\") => continue`",
+   "why": "Info never reaches counts from either protocol; two filters decide."
+  },
+  {
+   "claim": "M14 pull diagnostics request of a file: sdk Lsp::asked vs ecosystems Lsp::report",
+   "verdict": "confirmed",
+   "evidence": "sdk/lsp.rs:207 and ecosystems/lsp.rs:83 both `\"textDocument/diagnostic\", json!({\"textDocument\": {\"uri\": uri(f)}})`",
+   "why": "Identical request built twice over the same connection."
+  },
+  {
+   "claim": "M15 name and version of a server, and its did-not-start failure: sdk describe/start vs TsServer::start",
+   "verdict": "confirmed",
+   "evidence": "sdk/lsp.rs:52 `format!(\"{name} did not start: {e}\")`, :82 `self.name.split(' ').next()`; tsserver.rs:67-68 `server.name.split(' ').next()`, same did_not_start closure",
+   "why": "Same first-word rule and failure text written twice."
+  },
+  {
+   "claim": "M16 what a server is told when a file changed on disk: sdk Lsp::changed vs TypeService::changed",
+   "verdict": "confirmed",
+   "evidence": "sdk/lsp.rs:309-316 `(true, false) => self.close(path)`; type_server.rs:296-303 `if self.server.is_open(file) { if file.exists() { let _ = self.sync(file); } return; }`",
+   "why": "Shown-then-deleted file: SDK sends didClose; ecosystems sends nothing and keeps texts/versions. Defect as stated."
+  },
+  {
+   "claim": "M17 what a server was shown: TypeService.texts vs sdk Lsp.versions vs TsServer.shown",
+   "verdict": "confirmed",
+   "evidence": "type_server.rs:94-100 sync compares `self.texts.get(file) != Some(&text)`; python/types.rs:225 `s.server.show(path, &shown.text)` (also :95,:177,:183,:194,:257,:325) bypass texts; python/types.rs:150 `ask_types(s, path, &shown, &active)?` returns early on error",
+   "why": "After a failed question (any `?` between an overlay show and the restoring show at :183/:194), texts still holds the disk text, so the next sync does not re-show and the server keeps the overlay. Same hole in type_server.rs:359 diagnose (base shown via server.show, then `?`)."
+  },
+  {
+   "claim": "M18 served diagnostics of a type service's server: Lsp::served vs TypeService::served",
+   "verdict": "confirmed",
+   "evidence": "sdk/lsp.rs:327-330 and type_server.rs:370-373 both `absolute(root, asked)` then `asked.ask.unwrap_or(ServedAsk::WorkspaceDiagnostic)`; served.rs:76 `Asked { ask: Some(served.ask), .. }`",
+   "why": "Identical bodies; None default decided twice though the only producer sets Some."
+  },
+  {
+   "claim": "M19 whether an operation is answered by its server: served.is_some() inline",
+   "verdict": "confirmed",
+   "evidence": "items.rs:485-488 `o.served.is_some()`; base.rs:197 `d.served.is_some()`; served.rs:27 `bound.decl().served.as_ref()?`; judge.rs:226-229 `rule.enforce.iter().any(|e| e.served_tools(catalog).next().is_some())`",
+   "why": "Predicate rewritten inline. judge counts every enforcement, plan type_tools only those in_effect (plan.rs:242) - difference holds."
+  },
+  {
+   "claim": "M20 whether a path is a type server's watched file: empty watch any vs none",
+   "verdict": "confirmed",
+   "evidence": "types/service/mod.rs:413 `watch.is_empty() || ..`; base.rs:201-203 `types.watch.iter().any(|w| w == e)`; served.rs:51-52 same; tool_serve.rs:195 doc 'empty: any'; served.rs:60 `if !watched(file) { return None; }`",
+   "why": "watch: [] -> service re-sends all, base.rs shown() returns true (nothing watched changed), served.rs drops every overlay and an stdin op returns None. Defect as stated."
+  },
+  {
+   "claim": "M21 whether a rule needs the type service, and which tools' servers: plan vs hook asked vs type_project vs judge",
+   "verdict": "confirmed",
+   "evidence": "project.rs:130 `rule.enforce.iter().any(|e| e.asks_types(true))` then only `language.types` tool; hook types.rs:179-184 `u.scope.language()?.types` + `e.enforcement.tools().contains(&tool)` + `service_language`; plan.rs:244 `out.dedup()`; servers.rs:166 `if !tools.iter().any(|t| t.id == tool.id)`",
+   "why": "All three differences hold; dedup is adjacent-only but the consumer de-duplicates again."
+  },
+  {
+   "claim": "M22 type service slot of a tool's server: server_slot vs config.rs fallback vs hook service_language",
+   "verdict": "confirmed",
+   "evidence": "support.rs:474-477 `Some(if self.type_service.is_some() { types.language.clone() } else { self.id.to_string() })`; config.rs:262 `tool.server_slot().unwrap_or_else(|| types.language.clone())`; hook types.rs:131-132 serve.types.language; host.rs:243-245 UnknownLanguage; client.rs:53 UnknownLanguage -> ForgeFailure; hook types.rs:225 `Err(e) => answer.notes.push(e.note())`",
+   "why": "Fallback unreachable (server_slot is Some whenever types is). A language whose types tool has no type_service code: slot = tool id, hook asks Diagnostics with language name -> 'the type service has no X language' -> forge-failure note after every edit. Mechanism confirmed; whether a bundled pack declares such a language was not checked."
+  },
+  {
+   "claim": "M23 failure of a request for a slot no server serves: Host::route vs Service on_job/not_by/unavailable/server",
+   "verdict": "confirmed",
+   "evidence": "host.rs:240-246 Served -> Failed 'has no {slot} server', else UnknownLanguage 'has no {slot} language'; host.rs:185 and mod.rs:135 both `format!(\"no server serves {language} here\")`; mod.rs:388-394 unavailable by config membership; mod.rs:381 not_by 'has no {slot} server'; mod.rs:194 'has no {lang} language'",
+   "why": "Decided in host and again in the instance. Also mod.rs:355-356 computes not_by twice and unwrap_or_default()s an Option it just matched Some."
+  },
+  {
+   "claim": "M24 what a changed file does to the type service's servers: Service::changed environment branch unreachable",
+   "verdict": "confirmed",
+   "evidence": "config.rs:293 `environment: Globs::default()` in TypesConfig::instance; mod.rs:399 `if paths.iter().any(|p| self.config.environment.is_match(p))`; host.rs:390-404 Host::changed sends Job::Reset",
+   "why": "Instances only receive instance() configs, so the branch is dead; Host decides the reset."
+  },
+  {
+   "claim": "M25 JSON-RPC message envelope: JsonRpc vs relay.rs inline json!",
+   "verdict": "confirmed",
+   "evidence": "relay.rs:48 `json!({\"jsonrpc\": \"2.0\", \"method\": ..})`, :84, :112, :140 `json!({\"jsonrpc\": \"2.0\", \"id\": id, \"result\": ..})`; types.rs:498 JsonRpc::error; types.rs:503-507 Wire::message; forge-tests/src/lsp.rs:72",
+   "why": "Envelope spelled in five places."
+  },
+  {
+   "claim": "M26 kind of a JSON-RPC message: JsonRpc::incoming vs proxy answer_id/client_line vs relay vs harness",
+   "verdict": "confirmed",
+   "evidence": "types.rs:510 `msg.get(\"id\").filter(|i| !i.is_null())`; proxy.rs:127 `msg.get(\"method\").is_none().then(|| msg.get(\"id\").cloned()).flatten()`; relay.rs:81 `match (method.as_str(), msg.get(\"id\").cloned())` with arm `(_, Some(id))`; forge-tests/src/lsp.rs:88-93",
+   "why": "id:null error line -> proxy Some(Null) (also triggers ReadyCheckPassed at proxy.rs:238); incoming -> Other. Relay: any message with id:null (even didOpen, since its arm requires None) becomes a request answered with id null. Harness drops server-to-client requests."
+  },
+  {
+   "claim": "M27 whether a major version is in a range: Majors::holds vs PackageVersion::holds",
+   "verdict": "confirmed",
+   "evidence": "tool_serve.rs:39-40 `self.min.is_none_or(|m| major >= m) && self.max.is_none_or(|m| major <= m)`; tool_serve.rs:253-255 identical",
+   "why": "Same min..=max test and same fields twice."
+  },
+  {
+   "claim": "M28 type service client of a unit: Place::of + TypesClient::new at each site",
+   "verdict": "confirmed",
+   "evidence": "running.rs:29-31; hook types.rs:44-45 `.ok()?`; app types.rs:17-19 AppError::Other; judge.rs:90 `.ok()?.socket`; servers.rs:117; machine.rs:192",
+   "why": "Five assemblies, errors differ as stated."
+  },
+  {
+   "claim": "M29 waits capped by a deadline",
+   "verdict": "confirmed",
+   "evidence": "running.rs:62-64 `waits.question = waits.question.min(within); waits.ping = waits.ping.min(within);`; forge-check/src/types.rs:36-38 identical with `left`",
+   "why": "Identical."
+  },
+  {
+   "claim": "M30 timeout while a language loads: loading_aware vs types() inline",
+   "verdict": "confirmed",
+   "evidence": "client.rs:187 `Err(TypesError::Timeout) if self.ping().is_ok_and(|s| s.loading.iter().any(|l| l == lang)) => Err(TypesError::Loading)`; client.rs:226-228 same rule",
+   "why": "Same rule written twice."
+  },
+  {
+   "claim": "M31 MCP server section of a tool: mcp_of inline copies",
+   "verdict": "confirmed",
+   "evidence": "mcp/mod.rs:65-67; servers.rs:265 `tool.serve.as_ref()?.mcp.as_ref()?`; hook/cache.rs:267 `t.serve.as_ref()?.mcp.as_ref()?`; machine.rs:183 `tool.serve.as_ref().and_then(|s| s.mcp.as_ref())`",
+   "why": "Identical accessor."
+  },
+  {
+   "claim": "M32 MCP servers set up in a project: mcp_holding vs session plan vs status vs relayed",
+   "verdict": "confirmed",
+   "evidence": "servers.rs:258-269 active pack + holding; hook/cache.rs:265-268 every catalog tool; machine.rs:179-185 tools in the resolved table; servers.rs:198 `catalog.tools().filter_map(mcp::mcp_of)` (every tool)",
+   "why": "Four different selections of the same set; difference as stated."
+  },
+  {
+   "claim": "M33 how notes name a server",
+   "verdict": "confirmed",
+   "evidence": "client.rs:252-254 'the type service'; hook types.rs:124-128 capitalised; machine.rs:187 `format!(\"the {m} MCP server\")`; mcp/mod.rs:89 `mcp.label.clone()`; lifecycle.rs:234 Supervisor::label (no caller)",
+   "why": "Status names the MCP server differently from its supervisor/notes."
+  },
+  {
+   "claim": "M34 MCP server's start arguments ({project} expansion): prepare vs mcp_entry",
+   "verdict": "confirmed",
+   "evidence": "mcp/mod.rs:96-104 fills {root} and expands PROJECT to start.project; servers.rs:408 `if a == \"{project}\" { from_cwd }` and no fill of other args",
+   "why": "All three differences hold ('{root}' stays literal in the .mcp.json fallback)."
+  },
+  {
+   "claim": "M35 placeholder values of a pinned package: package_vars vs mcp_entry vars",
+   "verdict": "confirmed",
+   "evidence": "provision.rs:715 `(\"name\", pin.tool.as_str())`; servers.rs:404 `(\"tool\", tool.to_string())`; servers.rs:393 `PinSource::Release(_) => (tool.to_string(), ..)`",
+   "why": "{name} vs {tool} confirmed; package_vars is only built for package pins (it takes &Package), so the release difference is a scope difference rather than a conflicting answer."
+  },
+  {
+   "claim": "M36 template with named values filled: template::fill vs replace-fold, project_files, lone placeholder copies",
+   "verdict": "confirmed",
+   "evidence": "servers.rs:405 `vars.iter().fold(w.to_owned(), |t, (k, v)| t.replace(..))`; template.rs:4 'a value is never read for placeholders again'; servers.rs:426-435 per-line {languages} and `text.replace(\"{name}\", ..)`; config.rs:229-231 lone_placeholder; served.rs:250 same strip_prefix/strip_suffix",
+   "why": "Fold re-fills values (runtime value containing '{package}' is filled again by the next fold step). Extra difference: lone_placeholder accepts names with whitespace ('{a b}') which template::parts treats as literal text."
+  },
+  {
+   "claim": "M37 shell quoting of a word: shell::quote vs shell_word vs exec/activate",
+   "verdict": "confirmed",
+   "evidence": "shell.rs:5 safe set `\"@%+=:,./_-\"`; servers.rs:443-444 set without '%'; exec.rs:93 and activate.rs:171 always quote",
+   "why": "'50%' bare in quote, quoted in shell_word."
+  },
+  {
+   "claim": "M38 forge serve words of a server",
+   "verdict": "confirmed",
+   "evidence": "server.rs:43-50 serve_args (Types, Mcp); serve.rs:41-48 parse; mcp/mod.rs:122 `vec![forge, \"serve\", \"lsp\", id]`; servers.rs:413 `exec claude-forge serve mcp {server}`",
+   "why": "Words built in three places plus a parser. Additional: the ServerName::Mcp arm of serve_args is dead (no Starter ever ensures an MCP ServerName; ServerName::Mcp is built only in machine.rs:187 for status)."
+  },
+  {
+   "claim": "M39 hash of bytes as hex: Fingerprint::of and socket::address hand-roll sha256+hex",
+   "verdict": "confirmed",
+   "evidence": "server.rs:105-109 `Sha256::new(); h.update(FORGE_VERSION..); h.update(b\"\\n\"); ..; hex(&h.finalize())`; socket.rs:26-27 `Sha256::digest(..)`, `hex(&digest[..8])`; hash.rs:47 of_bytes",
+   "why": "Fingerprint::of and address are copies. The sdk lsp.rs:288 DefaultHasher entry answers a different question (an in-process change marker, not a stable hex digest); counting it as a copy is doubtful."
+  },
+  {
+   "claim": "M39 implementation sdk/lsp.rs:288 hash listed as copy of 'hash of bytes as hex'",
+   "verdict": "refuted",
+   "evidence": "sdk/lsp.rs:288-293 `DefaultHasher::new(); text.hash(&mut h); h.finish()` used only at :106 and :134 to compare texts in memory",
+   "why": "Different question: whether a document's text changed within one process, returns u64, never hex nor persisted."
+  },
+  {
+   "claim": "M40 path of a file uri: path_of vs modules.rs unescape",
+   "verdict": "confirmed",
+   "evidence": "file_uri.rs:21 `percent_decode_str(rest)`; modules.rs:66-68 `u8::from_str_radix(h, 16)` (accepts a leading '+'), :80 `String::from_utf8_lossy(&out)`",
+   "why": "'%FF' -> byte 0xFF vs U+FFFD; '%+1' decoded by unescape only."
+  },
+  {
+   "claim": "M41 place of a server on disk: Place::of joins lock/record beside Home; harness re-derives socket",
+   "verdict": "confirmed",
+   "evidence": "server.rs:90-91 `state.join(format!(\"{stem}.starting\"))`, `state.join(format!(\"{stem}.supervision.json\"))`; forge-tests/src/state.rs:88-94 any `^forge-[0-9a-f]{16}\\.sock$` in tmp; s06_tools/servers.rs:145 `n.starts_with(\"forge-\")`",
+   "why": "Confirmed as stated."
+  },
+  {
+   "claim": "M42 socket address of a server",
+   "verdict": "confirmed",
+   "evidence": "socket.rs:19 `SUN_PATH_MAX: usize = 103`; s06_tools/servers.rs:123 `<= 103`; :134 regex",
+   "why": "Harness re-types the limit and the name pattern."
+  },
+  {
+   "claim": "M43 start lock of a server: release::lock_file vs StartLock::take",
+   "verdict": "confirmed",
+   "evidence": "release.rs:41-45 create_dir_all + `OpenOptions::new().create(true).truncate(false).write(true)`; lock.rs:20-28 same",
+   "why": "StartLock re-implements the opening. The launcher entry (download.rs:87-90) calls release::lock_file: it is a delegate, not a copy."
+  },
+  {
+   "claim": "M43 implementation forge-launcher/src/download.rs:87 listed as copy",
+   "verdict": "refuted",
+   "evidence": "download.rs:90 `let lock = release::lock_file(&lock_path).map_err(..)?;`",
+   "why": "Calls the owner; kind is delegate."
+  },
+  {
+   "claim": "M44 polling until a deadline: six loops with Instant::now/sleep",
+   "verdict": "confirmed",
+   "evidence": "child.rs:153-159; control.rs:62-65; lock.rs:29-37; start.rs:164,179-187; hook types.rs:96,104-109; judge.rs:95-100 `Duration::from_millis(500)`; connections.rs:259 `Duration::from_millis(200)`",
+   "why": "All present; Starter holds &Clock (start.rs:29) yet uses Instant::now."
+  },
+  {
+   "claim": "M45 text of a file a server is shown: lossy vs strict reads",
+   "verdict": "confirmed",
+   "evidence": "sdk/lsp.rs:132-133 lossy; sdk/lsp.rs:238 `std::fs::read_to_string(f)`; ecosystems/lsp.rs:254-256 lossy; base.rs:213 `std::fs::read_to_string(change.base_copy(path)?).ok()?`; change.rs:147-148 lossy",
+   "why": "Invalid UTF-8 byte: diagnostics lossy, formatting io error, base overlay entry silently dropped."
+  },
+  {
+   "claim": "M46 lexical normal form of a path: normalize_lexically vs served.rs normal",
+   "verdict": "confirmed",
+   "evidence": "served.rs:143-145 `ParentDir => { out.pop(); }`; relpath.rs:56-62 keeps a leading '..'",
+   "why": "'../a' -> 'a' vs '../a'. In served.rs the input is cwd.join(f) (absolute) so the leading-'..' case needs a relative cwd, but the answers differ."
+  },
+  {
+   "claim": "M47 identifier character of a type-service language: ASCII helpers vs Unicode last_name",
+   "verdict": "confirmed",
+   "evidence": "ecosystems/lsp.rs:259-266 `b.is_ascii_alphabetic()`; python/types.rs:441-443 `f.is_alphabetic()`; python/types.rs:459-465 word_at via next_word",
+   "why": "'class Café' -> word_at 'Caf'; last_name accepts 'café.x'."
+  },
+  {
+   "claim": "M48 fresh binding name of a range",
+   "verdict": "confirmed",
+   "evidence": "python/types.rs:429 `format!(\"(__forge_t{n} := (\")`; python/types.rs:228 `open + 3`; typescript/types.rs:232-238 (per ledger)",
+   "why": "Format and hand-coupled offsets confirmed in Python; TS lines not re-read."
+  },
+  {
+   "claim": "M49 byte offsets of the syntax errors of a shown text",
+   "verdict": "confirmed",
+   "evidence": "python/types.rs:232 `syntax()?.into_iter().map(|p| index_of(&shown.text, p)).collect()`; :261 same; :326 same",
+   "why": "Identical map repeated."
+  },
+  {
+   "claim": "M50 server failure of an unreadable file: failed() vs TS check inline",
+   "verdict": "unsure",
+   "evidence": "type_server.rs:95 `read_text(file).ok_or_else(|| failed(format!(\"cannot read {}\", ..)))`",
+   "why": "Owner seen; typescript/types.rs:165-173 not re-read in detail (ledger F49 quotes the inline copy)."
+  },
+  {
+   "claim": "M51 declarations of a type and its supertypes: walk and 64 limit twice",
+   "verdict": "confirmed",
+   "evidence": "python/types.rs:413 `todo.pop().filter(|_| seen.len() < 64)`",
+   "why": "Python side confirmed; TS walk per ledger."
+  },
+  {
+   "claim": "M52 starting a supervised child for a server: Child::start vs Connection::start vs Proxy::spawn",
+   "verdict": "confirmed",
+   "evidence": "rpc.rs:105-107 `launch.command.split_first()`, `Invocation::new(program).args(args).cwd(..)`; proxy.rs:56-63 same split, `let _ = std::fs::create_dir_all(dir);`",
+   "why": "Same argv->Invocation build twice; proxy ignores the home creation error."
+  },
+  {
+   "claim": "M53 how tools are found for a server: Resolution vs LaunchContext",
+   "verdict": "confirmed",
+   "evidence": "launch.rs:15-28 Resolution fields; launch.rs:47-55 rebuilds LaunchContext field for field with package_dir from Package",
+   "why": "Mirror type."
+  },
+  {
+   "claim": "M54 first file matching a one-segment glob path: first_match vs way_read vs identities",
+   "verdict": "confirmed",
+   "evidence": "tools/serve.rs:67-84 `Dialect { hidden: Hidden::Matched }`, sorted read_dir; environments.rs:221-232 same with Hidden::Matched; tools/launch.rs:141-145 `Dialect::FILES`, sorted read_dir",
+   "why": "The shared step is 'entries of a directory matching a one-name glob, in name order' (the three then take first / all / ids). Hidden-file difference holds. Concept name should be the shared step."
+  },
+  {
+   "claim": "M55 installed version of a package from its manifest: coerce vs parse",
+   "verdict": "confirmed",
+   "evidence": "servers.rs:372 `.and_then(|v| Version::coerce(&v))`; wiring.rs:122 `return Version::parse(&v).ok();`; version.rs:27-28 parse = nodejs_semver strict",
+   "why": "'0.6.0.post1' -> 0.6.0 vs None. Whether nodejs_semver rejects '2.0' was not verified."
+  },
+  {
+   "claim": "M56 environment files of a unit as globs: format! prefix vs relpath::join",
+   "verdict": "confirmed",
+   "evidence": "servers.rs:320 `format!(\"{unit}/{}\", p.glob)`; relpath.rs:84-86 join drops '.'; servers.rs:325 `Globs::new(..).unwrap_or_default()`",
+   "why": "'./pyproject.toml' in 'a' -> 'a/./pyproject.toml'; one invalid glob drops all."
+  },
+  {
+   "claim": "M57 kind of a server's tool (read, edit, refused): hook Server vs apply ServerTools",
+   "verdict": "confirmed",
+   "evidence": "hook/cache.rs:73-88 Server{read,edit,refused,paths}; cache.rs:318-321 server_of; servers.rs:296-300 ServerTools{server,read,edit}; cache.rs:265-268 every catalog tool vs servers.rs:290 mcp_holding",
+   "why": "Two projections of serve.mcp.tools; refused only in hooks."
+  },
+  {
+   "claim": "M58 MCP tool name of a server tool: host vs forge-apply 'mcp__{name}' vs guard permission",
+   "verdict": "confirmed",
+   "evidence": "desired/mod.rs:334 `format!(\"mcp__{name}\")`; host/hooks.rs:95 `format!(\"mcp__{}__{t}\", s.server)`; host/wire.rs:75 `strip_prefix(\"mcp__\")`",
+   "why": "forge-apply copy confirmed."
+  },
+  {
+   "claim": "M58 implementation crates/forge-guard/src/permission.rs:139 listed as copy of 'MCP tool name of a server tool'",
+   "verdict": "refuted",
+   "evidence": "permission.rs:139 `let tool_ok = rt == tool || tool.strip_prefix(rt.as_str()).is_some_and(|r| r.starts_with(\"__\"));`",
+   "why": "Answers 'does a permission rule name cover a tool name' (Claude Code's '__' prefix rule), has no 'mcp__' literal and does not compose a server tool name; a different question (still Claude Code knowledge outside host, INV7)."
+  },
+  {
+   "claim": "F18 [defect/DR10] lifecycle.rs:137",
+   "verdict": "confirmed",
+   "evidence": "start.rs:129-132 save_record after SwitchedOff; lifecycle.rs:137-138 Disabled arms before Answering; servers.rs:127 `Err(ServiceError::Disabled) => {}`",
+   "why": "Disabled is persisted and never left; even an answering service cannot move the record out of Disabled. Input as stated."
+  },
+  {
+   "claim": "F19 [defect/DR10] lifecycle.rs:140",
+   "verdict": "confirmed",
+   "evidence": "lifecycle.rs:140-144 GaveUp arms; start.rs:139-141 StartRequested when ping fails; spec/06-tools.md:676 'not started again in that session'",
+   "why": "Persisted across sessions for forge check. Nuance: the SessionStart hook ignores the record and starts the service; the next ensure then steps Answering -> Ready, so a session start clears it (by bypassing the limit), not only deleting the file."
+  },
+  {
+   "claim": "F21 [defect/DR3] typescript/types.rs:33",
+   "verdict": "confirmed",
+   "evidence": "typescript/types.rs:33 `if launch.server.protocol.as_deref() == Some(\"tsserver\")`; tool_serve.rs:296 `pub protocol: Option<String>`",
+   "why": "Any other value silently means LSP; no load validation found."
+  },
+  {
+   "claim": "F22 [drift/DR4] sdk/types.rs:345",
+   "verdict": "confirmed",
+   "evidence": "types.rs:343-345 `pub ask: Option<ServedAsk>`; sdk/lsp.rs:329 and type_server.rs:372 unwrap_or(WorkspaceDiagnostic); served.rs:76 Some",
+   "why": "As stated."
+  },
+  {
+   "claim": "F33 [defect/DR9] type_server.rs:81",
+   "verdict": "confirmed",
+   "evidence": "type_server.rs:81 texts; python/types.rs:225/257/325/95 `s.server.show(..)`; python/types.rs:150 `ask_types(..)?`",
+   "why": "Error after an overlay show leaves the server on the overlay while texts says disk text. Confirmed."
+  },
+  {
+   "claim": "F34 [defect/DR9] mcp/proxy.rs:217",
+   "verdict": "confirmed",
+   "evidence": "proxy.rs:217 in-memory Supervisor, no save_record anywhere in mcp/; start.rs:201-211 status: socket None -> record; server.rs:84 MCP socket None",
+   "why": "forge status always reports an MCP server 'absent' with no notes, even while it runs."
+  },
+  {
+   "claim": "F35 [drift/DUP] hook/cache.rs:75",
+   "verdict": "confirmed",
+   "evidence": "see M57",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F37 [drift/DUP] hook/runtime/types.rs:166",
+   "verdict": "confirmed",
+   "evidence": "see M21",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F39 [defect/DUP] hook/runtime/types.rs:91",
+   "verdict": "confirmed",
+   "evidence": "see M0",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F40 [drift/DUP] pack/project.rs:130",
+   "verdict": "confirmed",
+   "evidence": "see M21",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F41 [drift/DUP] machine.rs:187",
+   "verdict": "confirmed",
+   "evidence": "see M33",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F42 [defect/DUP] base.rs:201",
+   "verdict": "confirmed",
+   "evidence": "see M20",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F43 [drift/DUP] file_uri.rs:19",
+   "verdict": "confirmed",
+   "evidence": "see M40",
+   "why": "Confirmed (the ledger's own difference makes it a difference, not only drift)."
+  },
+  {
+   "claim": "F44 [drift/DUP] ecosystems/lsp.rs:134",
+   "verdict": "confirmed",
+   "evidence": "see M13",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F46 [drift/DUP] python/types.rs:97",
+   "verdict": "confirmed",
+   "evidence": "python/types.rs:99-100 `format!(\"[{}] {}\", ..)`, `pattern.captures(&said)`; tool_diagnostics.rs:111-118 unresolved() applies `relative`; python/types.rs:38 `regex::Regex::new(p)`",
+   "why": "Copy ignores `relative` and recompiles the pattern with another engine."
+  },
+  {
+   "claim": "F47 [drift/DUP] type_server.rs:370",
+   "verdict": "confirmed",
+   "evidence": "see M18",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F50 [drift/DUP] plan.rs:244",
+   "verdict": "confirmed",
+   "evidence": "plan.rs:244 `out.dedup()`; servers.rs:166",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F51 [drift/DUP] load/checks.rs:257",
+   "verdict": "confirmed",
+   "evidence": "see M19",
+   "why": "Confirmed for base.rs and items.rs; checks.rs lines not re-read."
+  },
+  {
+   "claim": "F53 [drift/DUP] tool_serve.rs:35",
+   "verdict": "confirmed",
+   "evidence": "see M27",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F55 [drift/DUP] sdk/lsp.rs:253",
+   "verdict": "confirmed",
+   "evidence": "see M10",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F56 [defect/DUP] sdk/lsp.rs:276",
+   "verdict": "confirmed",
+   "evidence": "sdk/lsp.rs:276 `spans.sort_by(|a, b| b.0.cmp(&a.0))` (stable) then per-span replace_range",
+   "why": "Two inserts at 0:0 ['a','b'] on 'x' -> 'bax' (LSP: 'abx'). Defect confirmed. The DUP pairing with docs.rs:65 is doubtful: didChange contentChanges are applied sequentially by LSP, TextEdits simultaneously; different questions."
+  },
+  {
+   "claim": "F58 [defect/DUP] sdk/lsp.rs:309",
+   "verdict": "confirmed",
+   "evidence": "see M16",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F59 [drift/DUP] sdk/lsp.rs:356",
+   "verdict": "confirmed",
+   "evidence": "see M11",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F61 [drift/DUP] sdk/types.rs:501",
+   "verdict": "confirmed",
+   "evidence": "see M25",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F63 [drift/DUP] child.rs:77",
+   "verdict": "confirmed",
+   "evidence": "see M7",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F64 [drift/DUP] control.rs:44",
+   "verdict": "confirmed",
+   "evidence": "see M3",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F65 [drift/DUP] control.rs:54",
+   "verdict": "confirmed",
+   "evidence": "see M4",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F67 [drift/DUP] mcp/mod.rs:97",
+   "verdict": "confirmed",
+   "evidence": "see M34",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F68 [drift/DUP] mcp/proxy.rs:125",
+   "verdict": "confirmed",
+   "evidence": "see M26",
+   "why": "Confirmed; differences make it more than drift."
+  },
+  {
+   "claim": "F69 [drift/DUP] rpc.rs:63",
+   "verdict": "confirmed",
+   "evidence": "see M6",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F72 [drift/DUP] server.rs:43",
+   "verdict": "confirmed",
+   "evidence": "see M38",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F73 [drift/DUP] socket.rs:111",
+   "verdict": "confirmed",
+   "evidence": "see M5",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F74 [drift/DUP] start.rs:149",
+   "verdict": "confirmed",
+   "evidence": "see M2",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F75 [drift/DUP] client.rs:186",
+   "verdict": "confirmed",
+   "evidence": "see M30",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F76 [drift/DUP] config.rs:262",
+   "verdict": "confirmed",
+   "evidence": "see M22",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F77 [drift/DUP] diag.rs:23",
+   "verdict": "confirmed",
+   "evidence": "diag.rs:23-37; forge-check exec/mod.rs:413-430 drop_seen `*was.entry(k).or_default() += 1` then consume; extensions python/whole.rs:47-49 base_n counting",
+   "why": "Same one-for-one multiset difference three times."
+  },
+  {
+   "claim": "F78 [drift/DUP] running.rs:62",
+   "verdict": "confirmed",
+   "evidence": "see M29",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F79 [drift/DUP] host.rs:236",
+   "verdict": "confirmed",
+   "evidence": "see M23",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F80 [drift/DUP] forge-tests/src/lsp.rs:44",
+   "verdict": "confirmed",
+   "evidence": "see M8",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F81 [drift/DUP] forge-tests/src/state.rs:83",
+   "verdict": "confirmed",
+   "evidence": "see M41",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F82 [defect/DUP] served.rs:186",
+   "verdict": "confirmed",
+   "evidence": "see M12",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F84 [defect/ERR] hook/runtime/types.rs:67",
+   "verdict": "unsure",
+   "evidence": "types.rs:63-67 `if !started { return; }`; :70 `let _ = service.client.load(None);`; connections.rs:236-240 register is service-level (status(None))",
+   "why": "Dropping load() errors silently is real (ERR). The early return is less clear as a defect: registration is unaddressed, so a failure for unit 'a' is the service not answering, which unit 'b' would hit too; the 'a fails transiently, b skipped' input is possible but marginal."
+  },
+  {
+   "claim": "F85 [defect/ERR] base.rs:213",
+   "verdict": "confirmed",
+   "evidence": "see M45",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F86 [defect/ERR] python/types.rs:38",
+   "verdict": "confirmed",
+   "evidence": "python/types.rs:38 `regex::Regex::new(p).ok()`; tool_diagnostics.rs:113 `u.pattern.regex().captures(line).ok()??` (fallible engine with look-around)",
+   "why": "A Pattern the regex crate cannot compile turns 06.164 off silently."
+  },
+  {
+   "claim": "F96 [drift/INV7] desired/mod.rs:334",
+   "verdict": "confirmed",
+   "evidence": "desired/mod.rs:334 `format!(\"mcp__{name}\")`",
+   "why": "Claude Code naming outside host."
+  },
+  {
+   "claim": "F101 [drift/LIT] python/types.rs:429",
+   "verdict": "confirmed",
+   "evidence": "see M48",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F122 [drift/ARCHWRONG] ARCHITECTURE.md",
+   "verdict": "confirmed",
+   "evidence": "start.rs:164 `Instant::now()`; socket.rs:59 `UnixStream::connect`; ARCHITECTURE.md layer 0 'The only crate that touches the environment, processes, HTTP or the clock'",
+   "why": "Clock and sockets are touched in forge-services directly."
+  },
+  {
+   "claim": "F124 [drift/DOC] s06_tools.rs:21",
+   "verdict": "confirmed",
+   "evidence": "s06_tools.rs:21-23 lists 06.123, 06.126, 06.133, 06.137 as untested; servers.rs:37 s06_123_b, :217 s06_126_b, :579 s06_133_a, :606 s06_137",
+   "why": "Doc contradicts tests."
+  },
+  {
+   "claim": "F129 [drift/DUP] host/hooks.rs:95",
+   "verdict": "confirmed",
+   "evidence": "see M58",
+   "why": "Confirmed for apply; the guard pairing answers another question (see M58 refutation)."
+  },
+  {
+   "claim": "F131 [defect/DUP] servers.rs:388",
+   "verdict": "confirmed",
+   "evidence": "see M35/M36",
+   "why": "Confirmed for {name}/{tool}; release part is a scope difference."
+  },
+  {
+   "claim": "F132 [defect/DUP] wiring.rs:122",
+   "verdict": "confirmed",
+   "evidence": "see M55",
+   "why": "Confirmed for '0.6.0.post1'; npm '2.0' not verified."
+  },
+  {
+   "claim": "F133 [drift/DUP] forge-apply record.rs:289",
+   "verdict": "confirmed",
+   "evidence": "record.rs:288-296 `in_dot_dir = rel.starts_with('.') && rel.contains('/')`; desired/mod.rs:336-338 `self.owned(ArtifactPath::base(path)?, ..)` for every serve.mcp file",
+   "why": "No load check ties serve.mcp files to dot directories; bundled serena uses .serena/ so no current failure."
+  },
+  {
+   "claim": "F134 [defect/DUP] relpath.rs:50",
+   "verdict": "confirmed",
+   "evidence": "see M46",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F135 [drift/DUP] shell.rs:4",
+   "verdict": "confirmed",
+   "evidence": "see M37",
+   "why": "Confirmed; '50%' makes it a difference."
+  },
+  {
+   "claim": "F136 [defect/DUP] ecosystems/lsp.rs:264",
+   "verdict": "confirmed",
+   "evidence": "see M47",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F138 [drift/DUP] launch.rs:102",
+   "verdict": "confirmed",
+   "evidence": "launch.rs:102-104 delegates to template::render; servers.rs:405 fold-replace",
+   "why": "launch::fill is a delegate (fine); the servers.rs copy is the problem."
+  },
+  {
+   "claim": "F140 [drift/DUP] lock.rs:20",
+   "verdict": "confirmed",
+   "evidence": "see M43",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F141 [drift/DUP] server.rs:90",
+   "verdict": "confirmed",
+   "evidence": "see M41",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F142 [drift/DUP] socket.rs:26",
+   "verdict": "confirmed",
+   "evidence": "see M39",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F144 [drift/DUP] s06_tools/servers.rs:138",
+   "verdict": "confirmed",
+   "evidence": "see M41",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F147 [drift/ERR] environment.rs:26",
+   "verdict": "confirmed",
+   "evidence": "environment.rs:27 `self.format.parse(text).ok()?`",
+   "why": "Parse failure reads as no version with no note. The 'Version: 2.1' example depends on nodejs_semver strictness (not verified)."
+  },
+  {
+   "claim": "F156 [drift/SPECCODE] spec/12 state root",
+   "verdict": "confirmed",
+   "evidence": "server.rs:90-91 joins `{stem}.starting`, `{stem}.supervision.json` outside Home",
+   "why": "Confirmed for the servers part; other crates not re-read."
+  },
+  {
+   "claim": "F157 [drift/SPECCONFLICT] spec/06 vs 01",
+   "verdict": "confirmed",
+   "evidence": "spec/06-tools.md:149 'two **server kinds**'; spec/01-principles.md:481 'types, lsp or mcp'",
+   "why": "Conflict."
+  },
+  {
+   "claim": "F159 [defect/ERR] client.rs:280",
+   "verdict": "confirmed",
+   "evidence": "see M5",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F160 [drift/DUP] hook/cache.rs:265",
+   "verdict": "confirmed",
+   "evidence": "see M32",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F161 [drift/DUP] config.rs:230",
+   "verdict": "confirmed",
+   "evidence": "see M36",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F162 [drift/DUP] servers.rs:421",
+   "verdict": "confirmed",
+   "evidence": "see M36",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F167 [defect/ERR] hook/decide/mod.rs:407",
+   "verdict": "confirmed",
+   "evidence": "decide/mod.rs:407-410 `(Tool::Server{..}, Ok(plan)) => plan.server_tool(..), _ => ServerTool::Other`",
+   "why": "Unreadable plan lets a refused server tool through."
+  },
+  {
+   "claim": "F168 [drift/DUP] astgrep.rs:136",
+   "verdict": "confirmed",
+   "evidence": "astgrep.rs:146 `std::fs::read(..).ok().filter(|b| !super::is_binary(b))`; pattern.rs:173-175 same closure",
+   "why": "Copy; unreadable file skipped silently in both."
+  },
+  {
+   "claim": "F183 [drift/DUP] tools/serve.rs:67",
+   "verdict": "confirmed",
+   "evidence": "see M54",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F184 [defect/ERR] servers.rs:325",
+   "verdict": "confirmed",
+   "evidence": "see M56",
+   "why": "Confirmed; an invalid role glob would normally be refused at load, so the input needs a glob valid for its loader but not for Globs::new."
+  },
+  {
+   "claim": "F0 [smell/COMPAT] crates/forge-services/src/lifecycle.rs:100: serde(default) on fields this Forge always writes only serves records/answers from other Forge versions.",
+   "verdict": "confirmed",
+   "evidence": "lifecycle.rs:100,105 `#[serde(default)]` on restarts/notes; control.rs:31",
+   "why": "Only records/answers lacking the fields (another Forge build) need it."
+  },
+  {
+   "claim": "F1 [smell/DEAD] crates/forge-services/src/lifecycle.rs:234: Supervisor::label has no caller.",
+   "verdict": "confirmed",
+   "evidence": "lifecycle.rs:234 Supervisor::label; no `.label()` caller on a Supervisor",
+   "why": "Dead."
+  },
+  {
+   "claim": "F2 [smell/DEAD] crates/forge-services/src/mcp/proxy.rs:249: The same Stopped step is applied twice to a supervisor that is dropped right after; neither step has any effect.",
+   "verdict": "confirmed",
+   "evidence": "proxy.rs:249-250 the same `sup.step(Life::Stopped, ..)` twice, sup dropped after",
+   "why": "Dead duplicate line."
+  },
+  {
+   "claim": "F3 [smell/DEAD] crates/forge-services/src/server.rs:113: Fingerprint::as_str has no caller.",
+   "verdict": "confirmed",
+   "evidence": "server.rs:113 Fingerprint::as_str; grep finds no caller",
+   "why": "Dead."
+  },
+  {
+   "claim": "F4 [smell/DEAD] crates/forge-services/src/socket.rs:168: serve_lines has no caller; connections::serve is a hand-written copy of it.",
+   "verdict": "confirmed",
+   "evidence": "socket.rs:168 serve_lines; no caller",
+   "why": "Dead."
+  },
+  {
+   "claim": "F5 [smell/DEAD] crates/forge-services/src/socket.rs:99: Bound::path has no caller.",
+   "verdict": "confirmed",
+   "evidence": "socket.rs:99 Bound::path; no caller",
+   "why": "Dead."
+  },
+  {
+   "claim": "F6 [smell/DEAD] crates/forge-services/src/types/client.rs:163: Leaving is computed but its only caller discards it.",
+   "verdict": "confirmed",
+   "evidence": "hook types.rs:82 `let _ = service.client.unregister(session);` only caller",
+   "why": "Leaving discarded."
+  },
+  {
+   "claim": "F7 [smell/DEAD] crates/forge-services/src/types/client.rs:213: TypesClient::restart has no caller; `forge types restart` goes through question().",
+   "verdict": "confirmed",
+   "evidence": "client.rs:213 restart; no `.restart()` caller",
+   "why": "Dead."
+  },
+  {
+   "claim": "F8 [smell/DEAD] crates/forge-services/src/types/service/mod.rs:399: An instance's config always has an empty environment (TypesConfig::instance), so Service::changed's environment branch c",
+   "verdict": "confirmed",
+   "evidence": "config.rs:293 + mod.rs:399",
+   "why": "Dead branch."
+  },
+  {
+   "claim": "F9 [smell/DEAD] crates/forge-services/src/types/service/relay.rs:93: The utf-8 position branch needs a server that chose utf-8, but the SDK's initialize offers only utf-16, so a conforming ",
+   "verdict": "confirmed",
+   "evidence": "sdk/lsp.rs:44 only utf-16 offered; relay.rs:93",
+   "why": "Unreachable for a conforming server."
+  },
+  {
+   "claim": "F10 [smell/DEAD] crates/forge-tests/src/lsp.rs:20: pub field `notices` is filled and never read by any test.",
+   "verdict": "confirmed",
+   "evidence": "forge-tests/src/lsp.rs:92 only push; no read",
+   "why": "Dead field."
+  },
+  {
+   "claim": "F11 [smell/DOC] crates/forge-core/src/world/env.rs:148: The doc limits tmpdir to too-long socket paths, but pack test uses it as its scratch root.",
+   "verdict": "confirmed",
+   "evidence": "env.rs:148 doc vs pack/test.rs:56 `world.env.tmpdir().join(\"forge-pack-test-..\")`",
+   "why": "Doc too narrow."
+  },
+  {
+   "claim": "F12 [smell/DOC] crates/forge-sdk/src/lsp.rs:25: Lsp.root is documented as 'the workspace folder's' URI but holds the repository's (launch.root, not launch.folder); the ",
+   "verdict": "confirmed",
+   "evidence": "sdk/lsp.rs:25 doc vs :38 `let root = uri(&launch.root)`",
+   "why": "Doc wrong."
+  },
+  {
+   "claim": "F13 [smell/DOC] crates/forge-services/src/lib.rs:1: Says the type service is per unit; it is one per repository.",
+   "verdict": "confirmed",
+   "evidence": "forge-services/src/lib.rs:1 'the type service per unit'",
+   "why": "One per repository."
+  },
+  {
+   "claim": "F14 [smell/DOC] crates/forge-services/src/policy.rs:6: Docs name an LSP hub / the hub's shim / a hub that tells control lines by '{'; no hub exists (clients are relayed by the",
+   "verdict": "confirmed",
+   "evidence": "policy.rs:6,27; control.rs:3; lifecycle.rs:3 mention a hub",
+   "why": "No hub exists."
+  },
+  {
+   "claim": "F15 [smell/DOC] crates/forge-services/src/types/client.rs:1: Names a forge-hooks crate that does not exist (the session is forge-app's hook).",
+   "verdict": "confirmed",
+   "evidence": "client.rs:1 'forge-hooks'",
+   "why": "No such crate."
+  },
+  {
+   "claim": "F17 [smell/DR10] crates/forge-app/src/hook/runtime/types.rs:91: Service lifecycle transitions outside the Service state enum.",
+   "verdict": "confirmed",
+   "evidence": "hook types.rs:104-109 polling register",
+   "why": "Lifecycle outside the state enum."
+  },
+  {
+   "claim": "F20 [smell/DR10] crates/forge-services/src/types/service/connections.rs:245: The service's stopping state is an AtomicBool set from three places, not a lifecycle state with one transition.",
+   "verdict": "confirmed",
+   "evidence": "connections.rs:245; host.rs:92; host.rs:162 `stopping.store(true, ..)`",
+   "why": "Three setters."
+  },
+  {
+   "claim": "F23 [smell/DR4] crates/forge-sdk/src/types.rs:451: Wire::lines() returns a bool for a framing choice that forge-services turns into its Framing enum.",
+   "verdict": "confirmed",
+   "evidence": "sdk types.rs:449-451 `fn lines(&self) -> bool`; rpc.rs:116",
+   "why": "Bool for framing."
+  },
+  {
+   "claim": "F24 [smell/DR4] crates/forge-services/src/types/running.rs:44: Fingerprint::default() means 'unit not prepared'.",
+   "verdict": "confirmed",
+   "evidence": "running.rs:44",
+   "why": "Default fingerprint means not prepared."
+  },
+  {
+   "claim": "F26 [smell/DR4] crates/forge-services/src/types/service/host.rs:168: The root unit is both None and \"\"; a folder of \"\" means the repository.",
+   "verdict": "confirmed",
+   "evidence": "host.rs:168 `unit.unwrap_or_default()`",
+   "why": "None and \"\" both root."
+  },
+  {
+   "claim": "F27 [smell/DR5] crates/forge-ecosystems/src/lsp.rs:320: The Info arm cannot be reached from the only caller, which keeps severity <= 2 (or none); the severities that count are ",
+   "verdict": "confirmed",
+   "evidence": "ecosystems/lsp.rs:134 + :320",
+   "why": "Unreachable Info arm."
+  },
+  {
+   "claim": "F29 [smell/DR5] crates/forge-services/src/start.rs:126: A server without a socket is reported with ServiceError::Unknown, whose text is 'no bundled tool serves …'.",
+   "verdict": "confirmed",
+   "evidence": "start.rs:126 `ServiceError::Unknown(name.to_string())` -> 'no bundled tool serves types'",
+   "why": "Misleading error; the ledger's quoted literal differs from the code but the point holds."
+  },
+  {
+   "claim": "F30 [smell/DR5] crates/forge-services/src/types/config.rs:190: language() fills lazy/folder/key with placeholder values that prepare() always overwrites.",
+   "verdict": "confirmed",
+   "evidence": "config.rs:190-192 placeholders overwritten in prepare at :265-267",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F31 [smell/DR6] crates/forge-services/src/mcp/proxy.rs:114: Library code reads and writes the process's stdin/stdout directly instead of receiving them from the edge.",
+   "verdict": "confirmed",
+   "evidence": "proxy.rs:114 `std::io::stdin()`, :216 `std::io::stdout()`; client.rs:293,296",
+   "why": "Library touches process stdio."
+  },
+  {
+   "claim": "F32 [smell/DR7] crates/forge-services/src/types/client.rs:272: Typed failures (TypesError, PrepareError, ServiceError) are turned into Strings before the edge.",
+   "verdict": "confirmed",
+   "evidence": "client.rs:272 `.map_err(|e| ServiceError::Unavailable(e.to_string()))`",
+   "why": "Typed error stringified."
+  },
+  {
+   "claim": "F36 [smell/DUP] crates/forge-app/src/hook/runtime/types.rs:131: serve.types.language looked up by hand again.",
+   "verdict": "confirmed",
+   "evidence": "hook types.rs:131-132",
+   "why": "Duplicate lookup."
+  },
+  {
+   "claim": "F38 [smell/DUP] crates/forge-app/src/hook/runtime/types.rs:42: Place::of + TypesClient::new assembled again.",
+   "verdict": "confirmed",
+   "evidence": "hook types.rs:44-45",
+   "why": "Duplicate assembly."
+  },
+  {
+   "claim": "F45 [smell/DUP] crates/forge-ecosystems/src/python/types.rs:324: The same syntax_errors()->index_of collection written four times",
+   "verdict": "confirmed",
+   "evidence": "python/types.rs:232,261,326",
+   "why": "Repeated map."
+  },
+  {
+   "claim": "F52 [smell/DUP] crates/forge-packs/src/model/support.rs:474: forge-services re-falls-back to types.language when server_slot is None, re-deciding part of the slot rule (unreachable ",
+   "verdict": "confirmed",
+   "evidence": "config.rs:262",
+   "why": "Unreachable fallback."
+  },
+  {
+   "claim": "F54 [smell/DUP] crates/forge-sdk/src/lsp.rs:207: The textDocument/diagnostic request for a file is built in the SDK Lsp::asked and again in forge-ecosystems Lsp::report ",
+   "verdict": "confirmed",
+   "evidence": "see M14",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F57 [smell/DUP] crates/forge-sdk/src/lsp.rs:288: lsp.rs hashes texts with std DefaultHasher; forge-core owns hashing utilities.",
+   "verdict": "unsure",
+   "evidence": "sdk/lsp.rs:288",
+   "why": "Different purpose from forge-core's stable hashing (see M39 refutation); whether it must live in forge-core is a judgement."
+  },
+  {
+   "claim": "F60 [smell/DUP] crates/forge-sdk/src/lsp.rs:82: The server's short name (entry name's first word) and the `{name} did not start: {e}` failure are written in both Lsp::s",
+   "verdict": "confirmed",
+   "evidence": "see M15",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F62 [smell/DUP] crates/forge-services/src/child.rs:154: Six hand-written poll-until-deadline loops, each with its own sleep.",
+   "verdict": "confirmed",
+   "evidence": "see M44",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F66 [smell/DUP] crates/forge-services/src/mcp/mod.rs:65: serve.as_ref()?.mcp.as_ref() is spelled inline at three app sites instead of mcp_of.",
+   "verdict": "confirmed",
+   "evidence": "see M31",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F70 [smell/DUP] crates/forge-services/src/serve.rs:90: FORGE_SERVERS=off is checked at four sites, outside the lifecycle's SwitchedOff event except at one.",
+   "verdict": "confirmed",
+   "evidence": "see M1",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F71 [smell/DUP] crates/forge-services/src/server.rs:105: Hand-rolled Sha256 + hex where Sha256Hex::of_bytes exists; the crate also depends on sha2 directly for it.",
+   "verdict": "confirmed",
+   "evidence": "server.rs:105-109",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F83 [smell/ERR] crates/forge-app/src/hook/runtime/types.rs:159: A failed base copy means no base: every type error of the file reads as new.",
+   "verdict": "confirmed",
+   "evidence": "hook types.rs:157-161 Copies::write -> None; type_server.rs:354-357 base None -> vec![]",
+   "why": "Every error reads as new."
+  },
+  {
+   "claim": "F88 [smell/ERR] crates/forge-sdk/src/lsp.rs:96: The shutdown request's Pending is dropped unawaited and exit is sent at once; LSP wants exit after the shutdown answer.",
+   "verdict": "confirmed",
+   "evidence": "sdk/lsp.rs:96-97 `let _ = self.request(\"shutdown\", ..); self.conn.notify(\"exit\", ..)`",
+   "why": "exit sent without waiting for the shutdown answer."
+  },
+  {
+   "claim": "F89 [smell/ERR] crates/forge-services/src/mcp/proxy.rs:99: Write errors to Claude Code's stdout and the home dir creation error are ignored.",
+   "verdict": "confirmed",
+   "evidence": "proxy.rs:99, :61",
+   "why": "Errors ignored."
+  },
+  {
+   "claim": "F90 [smell/ERR] crates/forge-services/src/rpc.rs:40: An unparsable Content-Length silently skips to the next header block; a non-JSON body becomes null.",
+   "verdict": "confirmed",
+   "evidence": "rpc.rs:40, :51",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F91 [smell/ERR] crates/forge-services/src/socket.rs:118: set_read_timeout/set_write_timeout failures are ignored; the call then blocks without a bound.",
+   "verdict": "confirmed",
+   "evidence": "socket.rs:118-119, :146-147 `let _ = stream.set_read_timeout(..)`",
+   "why": "Ignored."
+  },
+  {
+   "claim": "F92 [smell/ERR] crates/forge-services/src/types/service/docs.rs:75: A change whose range ends before it starts is silently dropped, leaving the relayed text out of sync.",
+   "verdict": "confirmed",
+   "evidence": "docs.rs:75-77",
+   "why": "Silently dropped."
+  },
+  {
+   "claim": "F93 [smell/ERR] crates/forge-tests/src/lsp.rs:88: A server-to-client request (has id and method) is neither returned, kept in notices, nor answered; a server waiting on i",
+   "verdict": "confirmed",
+   "evidence": "forge-tests/src/lsp.rs:88-93",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F94 [smell/INV3] crates/forge-sdk/src/lsp.rs:40: Lsp::start reads the process id from std directly instead of a forge-core port.",
+   "verdict": "confirmed",
+   "evidence": "sdk/lsp.rs:40 `std::process::id()`",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F95 [smell/INV7] crates/forge-app/src/servers.rs:416: Claude Code's .mcp.json entry shape is written outside the host module.",
+   "verdict": "confirmed",
+   "evidence": "servers.rs:416 `json!({\"command\": \"sh\", \"args\": [..], \"alwaysLoad\": true})`",
+   "why": "Claude Code .mcp.json shape outside host."
+  },
+  {
+   "claim": "F97 [smell/LIT] crates/forge-app/src/hook/runtime/types.rs:30: Waits and poll numbers outside Budgets/WAITS.",
+   "verdict": "confirmed",
+   "evidence": "hook types.rs:30",
+   "why": "Bare durations."
+  },
+  {
+   "claim": "F103 [smell/LIT] crates/forge-services/src/types/client.rs:302: Bare buffer size.",
+   "verdict": "confirmed",
+   "evidence": "client.rs:302 `[0u8; 8192]`",
+   "why": "Bare literal."
+  },
+  {
+   "claim": "F104 [smell/LIT] crates/forge-services/src/types/service/connections.rs:259: Bare 200 ms poll in logic; Waits has a poll entry.",
+   "verdict": "confirmed",
+   "evidence": "connections.rs:259",
+   "why": "Bare 200 ms."
+  },
+  {
+   "claim": "F106 [smell/NAME] crates/forge-services/src/start.rs:42: Two pub types named Running with different meanings (a started server's socket+notes vs the repository's running type se",
+   "verdict": "confirmed",
+   "evidence": "start.rs:42 Running; types/running.rs:18 Running",
+   "why": "Two pub Running."
+  },
+  {
+   "claim": "F107 [smell/NAME] crates/forge-services/src/types/client.rs:124: failure() returns Ok(response) when there is none.",
+   "verdict": "confirmed",
+   "evidence": "client.rs:124",
+   "why": "Misleading name."
+  },
+  {
+   "claim": "F108 [smell/NAME] crates/forge-services/src/types/service/mod.rs:81: Service is one instance; the service is Host.",
+   "verdict": "confirmed",
+   "evidence": "types/service/mod.rs:81",
+   "why": "Service is one instance."
+  },
+  {
+   "claim": "F113 [smell/SIZE] crates/forge-services/src/rpc.rs:100: 62 code lines with two inline closures.",
+   "verdict": "confirmed",
+   "evidence": "rpc.rs:100-161",
+   "why": "Over 60 lines."
+  },
+  {
+   "claim": "F115 [smell/VIS] crates/forge-services/src/lib.rs:21: child, control, rpc, socket are pub modules used by no other crate; command_of/path_of/unavailable, settings_text, added",
+   "verdict": "confirmed",
+   "evidence": "lib.rs:21-32 pub mod child/control/rpc/socket; only launch and lock used outside",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F123 [smell/DEAD] crates/forge-services/src/socket.rs:31: socket::link has no caller anywhere.",
+   "verdict": "confirmed",
+   "evidence": "socket.rs:31 link; no caller",
+   "why": "Dead."
+  },
+  {
+   "claim": "F127 [smell/DR5] crates/forge-app/src/host/hooks.rs:93: `_ => Vec::new()` swallows every other kind; a new server-facing kind would silently get no server tools.",
+   "verdict": "confirmed",
+   "evidence": "host/hooks.rs:93 `_ => Vec::new()`",
+   "why": "Catch-all."
+  },
+  {
+   "claim": "F128 [smell/DR5] crates/forge-app/src/host/wire.rs:110: Catch-all arm for pairs that cannot occur: kind_of never yields ServerOther, and Read/Edit kinds come only from a FileTo",
+   "verdict": "confirmed",
+   "evidence": "host/wire.rs:110",
+   "why": "Catch-all."
+  },
+  {
+   "claim": "F143 [smell/DUP] crates/forge-services/src/start.rs:189: 'not ready within N s; see LOG' is written twice.",
+   "verdict": "confirmed",
+   "evidence": "start.rs:190 vs error.rs:46",
+   "why": "Duplicate text."
+  },
+  {
+   "claim": "F148 [smell/ERR] crates/forge-sdk/src/types.rs:227: A question the server left unanswered counts as holding, so the match stands silently.",
+   "verdict": "confirmed",
+   "evidence": "sdk types.rs:227 `.is_none_or(|f| holds(f, q, sep))`",
+   "why": "Unanswered counts as holding."
+  },
+  {
+   "claim": "F149 [smell/ERR] crates/forge-services/src/start.rs:59: An unreadable record reads as a never-started server and a failed write of 'ended' is dropped.",
+   "verdict": "confirmed",
+   "evidence": "start.rs:59-64, :76-78",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F166 [smell/ERR] crates/forge-app/src/report/sources/machine.rs:185: forge status skips an MCP server whose name does not parse as a PathComponent and any server whose Place cannot be made,",
+   "verdict": "confirmed",
+   "evidence": "machine.rs:186-194",
+   "why": "Silently skipped."
+  },
+  {
+   "claim": "F172 [smell/ERR] crates/forge-sdk/src/lsp.rs:350: language_id gives an empty language id when neither the extension nor '*' is in the server's languages; didOpen is then ",
+   "verdict": "confirmed",
+   "evidence": "sdk/lsp.rs:352 `.cloned().unwrap_or_default()`",
+   "why": "Empty languageId."
+  },
+  {
+   "claim": "F173 [smell/ERR] crates/forge-services/src/child.rs:35: A child's stderr log that cannot be opened silently becomes io::sink; stderr copy errors are ignored; a poisoned process",
+   "verdict": "confirmed",
+   "evidence": "child.rs:38-41 sink",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F175 [smell/ERR] crates/forge-services/src/server.rs:143: Server log write errors are ignored.",
+   "verdict": "confirmed",
+   "evidence": "server.rs:147 `let _ = writeln!`",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F176 [smell/ERR] crates/forge-services/src/start.rs:97: Stopping a stale server: the stop error is dropped, then the start proceeds against a socket that may still answer.",
+   "verdict": "confirmed",
+   "evidence": "start.rs:97 `let _ = control::stop(..)`",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F178 [smell/ERR] crates/forge-services/src/types/service/connections.rs:90: A poisoned lock makes ping answer no status and 0 sessions.",
+   "verdict": "confirmed",
+   "evidence": "connections.rs:92-94 `.lock().ok()?`, :106 `unwrap_or(0)`",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F179 [smell/ERR] crates/forge-core/src/file_uri.rs:13: uri() falls back to the path as given when canonicalize fails (documented): two spellings of one file give two URIs.",
+   "verdict": "confirmed",
+   "evidence": "file_uri.rs:14",
+   "why": "Documented fallback; confirmed."
+  },
+  {
+   "claim": "F186 [smell/DOC] crates/forge-sdk/src/lsp.rs:190: workspace(): the comment says the held previousResultId is the workspace folder's, but it uses self.root.1, the reposito",
+   "verdict": "confirmed",
+   "evidence": "sdk/lsp.rs:192 `self.root.1` (repository URI)",
+   "why": "Comment says workspace folder."
+  }
+ ],
+ "missed": [
+  "COPY crates/forge-services/src/serve.rs:102-105 (LspProxy) re-does types::client::ensure (Starter::ensure + TypesClient::new + load mapped to ServiceError::Unavailable) with load(None) instead of the config fingerprint: a fourth implementation of 'starting the type service under its lifecycle'.",
+  "DEAD crates/forge-services/src/server.rs:46-48: the ServerName::Mcp arm of serve_args has no caller path (no Starter ever ensures an MCP server; ServerName::Mcp is built only in forge-app report/sources/machine.rs:187 for status).",
+  "ERR/DR12 crates/forge-services/src/start.rs:130: Starter::ensure calls sup.step(Event::SwitchedOff, ..) and drops the returned effects; for a Ready/Starting record lifecycle.rs:135 returns Effect::Stop, which nothing performs (a decision's effect silently discarded; the record is saved as Disabled anyway).",
+  "DEFECT crates/forge-services/src/lifecycle.rs:136-139 arm order: (State::Disabled, _) precedes (_, Event::Answering), so a Disabled record stays Disabled even when a running service answers with the wanted fingerprint; Starter::ensure then returns Err(Disabled) for a service that is up (input: FORGE_SERVERS=off forge check, then a SessionStart starts the service via the hook, then forge check with servers on -> refused, notes silently dropped by servers.rs:127).",
+  "DEFECT bypass of the restart limit: the SessionStart hook (forge-app hook/runtime/types.rs:91-121) never reads the supervision record, and lifecycle.rs:139 `(_, Event::Answering(..)) => Ready` turns a GaveUp/Failed record back to Ready at the next Starter::ensure; 06.118's gave-up is undone by any session start.",
+  "SMELL crates/forge-services/src/types/service/mod.rs:355-356: Request::Served guard computes self.not_by(&slot, &by) twice and unwrap_or_default()s an Option it has just matched Some.",
+  "DOC crates/forge-services/README.md:31 names 'forge-hooks' SessionEnd' and the Leaving result; no forge-hooks crate exists and the only caller discards Leaving.",
+  "DEFECT crates/forge-services/src/types/service/relay.rs:81-104: a relayed client notification carrying \"id\": null (e.g. didOpen/didChange) misses its (…, None) arm and is forwarded to the server as a request; its document is then not recorded in Docs, so a restarted server is not shown it (06.137).",
+  "DEFECT crates/forge-ecosystems/src/type_server.rs:357-364 diagnose: shows the base text with self.server.show (bypassing texts) and then `?` on diagnostics; on that error the server keeps the base text while texts holds the previous one (same mechanism as F33, in the language-independent skeleton).",
+  "DIFFERENCE crates/forge-services/src/types/config.rs:229-231 lone_placeholder (and served.rs:250) accept a name with whitespace or empty-after-trim rules differently from forge-core template::parts (which treats '{a b}' as literal text): '{a b}' is a lone placeholder for config/served but literal for template::render."
+ ]
+}

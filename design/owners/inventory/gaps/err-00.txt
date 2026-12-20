@@ -1,0 +1,286 @@
+crates/forge-core/src/jsonc.rs:156:        self.b.get(self.i..).unwrap_or_default()
+crates/forge-core/src/relpath.rs:9:    let rest = rest.strip_prefix(normalize_lexically(root)).ok()?;
+crates/forge-core/src/ini.rs:60:        let defaults = join(it.next().map(|d| d.1).unwrap_or_default());
+crates/forge-core/src/archive.rs:105:            keep(raw.rsplit(['/', '\\']).next().unwrap_or(""), &mut file)?;
+crates/forge-core/src/keypath.rs:89:        self.alts.iter().flatten().any(Seg::wild)
+crates/forge-core/src/fs.rs:36:    let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
+crates/forge-core/src/fs.rs:40:        Mode::Keep => fs::metadata(path).ok().map(|m| m.permissions().mode() & 0o7777),
+crates/forge-core/src/fs.rs:44:        .permissions(fs::Permissions::from_mode(bits.unwrap_or(0o666)))
+crates/forge-core/src/yaml.rs:95:    parse(text, false).map(|docs| docs.into_iter().next().unwrap_or(Value::Null))
+crates/forge-core/src/yaml.rs:125:        let (event, span) = item.ok()?;
+crates/forge-core/src/yaml.rs:205:                let v = self.anchors.get(&id).cloned().unwrap_or(Value::Null);
+crates/forge-core/src/yaml.rs:226:                let anchor = self.open.pop().unwrap_or(0);
+crates/forge-core/src/yaml.rs:296:    let unsigned = s.strip_prefix(['-', '+']).unwrap_or(s);
+crates/forge-core/src/yaml.rs:318:            Err(_) => float(s.parse::<f64>().unwrap_or(f64::NAN)),
+crates/forge-core/src/yaml.rs:330:    norm.replace(".e", ".0e").replace(".E", ".0E").parse::<f64>().ok().map(float)
+crates/forge-core/src/yaml.rs:337:        Some((m, e)) => (m, Some(e.strip_prefix(['-', '+']).unwrap_or(e))),
+crates/forge-core/src/yaml.rs:353:        Err(_) => {
+crates/forge-core/src/yaml.rs:354:            float(digits.chars().fold(0f64, |acc, c| acc * f64::from(base) + f64::from(c.to_digit(base).unwrap_or(0))))
+crates/forge-core/src/world/interrupt.rs:43:                signal_hook::flag::register_conditional_default(s, Arc::clone(&flags.idle)).ok()?;
+crates/forge-core/src/world/interrupt.rs:44:                signal_hook::flag::register_usize(s, Arc::clone(&flags.signal), usize::try_from(s).ok()?).ok()?;
+crates/forge-core/src/world/interrupt.rs:45:                signal_hook::flag::register(s, Arc::clone(&flags.interrupted)).ok()?;
+crates/forge-core/src/world/interrupt.rs:115:                    let signal = i32::try_from(flags.signal.load(Ordering::SeqCst)).unwrap_or(SIGNALS[0]);
+crates/forge-core/src/world/interrupt.rs:116:                    let _ = signal_hook::low_level::emulate_default_handler(signal);
+crates/forge-core/src/world/interrupt.rs:130:            let _ = w.join();
+crates/forge-core/src/world/clock.rs:19:        self.now().duration_since(UNIX_EPOCH).unwrap_or_default()
+crates/forge-core/src/version.rs:43:            parts.push(text[from..i].parse().ok()?);
+crates/forge-core/src/version.rs:51:        Version::parse(&format!("{}.{}.{}", parts[0], parts[1], parts[2])).ok()
+crates/forge-core/src/version.rs:165:            *slot = digits.parse().unwrap_or(0);
+crates/forge-core/src/world/env.rs:76:        let exe = std::env::current_exe().ok();
+crates/forge-core/src/world/env.rs:124:            .unwrap_or_default()
+crates/forge-core/src/world/env.rs:210:        self.get("FORGE_DOWNLOAD_URL").unwrap_or(DEFAULT_DOWNLOAD_URL).trim_end_matches('/')
+crates/forge-core/src/world/env.rs:284:            .unwrap_or_default()
+crates/forge-core/src/world/http.rs:90:    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+crates/forge-core/src/world/http.rs:92:        Some(v6) => v6.split(']').next().unwrap_or(""),
+crates/forge-core/src/world/http.rs:93:        None => authority.split(':').next().unwrap_or(""),
+crates/forge-core/src/world/http.rs:197:        b.build().ok()
+crates/forge-core/src/world/http.rs:280:        let dir = dest.parent().unwrap_or(Path::new("."));
+crates/forge-core/src/release.rs:53:    let dir = place.parent().unwrap_or(Path::new("."));
+crates/forge-core/src/ids.rs:203:                self.0.rsplit('/').next().unwrap_or(&self.0)
+crates/forge-core/src/json_edit.rs:74:        let text = text.unwrap_or("{}\n");
+crates/forge-core/src/toml_doc.rs:25:    serde::Serialize::serialize(v, toml_edit::ser::ValueSerializer::new()).ok()
+crates/forge-core/src/world/git.rs:79:            self.0.proc.run(&Invocation::new(&git).arg("--exec-path")).ok().filter(|o| o.status.success()).and_then(
+crates/forge-core/src/world/git.rs:90:                let _ = write_atomic(&self.0.fact, r.as_os_str().as_encoded_bytes());
+crates/forge-core/src/lines.rs:23:        out.extend(lines.get(a..b).unwrap_or_default());
+crates/forge-core/src/world/proc.rs:241:                    Err(_) => break,
+crates/forge-core/src/world/proc.rs:244:            let _ = done.send(());
+crates/forge-core/src/world/proc.rs:250:        self.bytes.lock().map(|mut b| std::mem::take(&mut *b)).unwrap_or_default()
+crates/forge-core/src/world/proc.rs:331:                let _ = pipe.write_all(&bytes);
+crates/forge-core/src/world/proc.rs:373:            stdout: stdout.map(|c| c.take()).unwrap_or_default(),
+crates/forge-core/src/world/proc.rs:374:            stderr: stderr.map(|c| c.take()).unwrap_or_default(),
+crates/forge-core/src/world/proc.rs:406:            let _ = child.wait();
+crates/forge-core/src/world/proc.rs:503:    if let Some(pid) = i32::try_from(pid).ok().and_then(rustix::process::Pid::from_raw) {
+crates/forge-core/src/world/proc.rs:504:        let _ = rustix::process::kill_process_group(pid, rustix::process::Signal::KILL);
+crates/forge-core/src/world/proc.rs:511:    let _ = child.kill();
+crates/forge-core/src/world/proc.rs:512:    let _ = child.wait();
+crates/forge-core/src/world/proc.rs:564:    let _ = WATCHER.set(Watcher { program, env: env.clone(), pipe: Mutex::new(Pipe::Unstarted) });
+crates/forge-core/src/world/proc.rs:585:        let (reader, writer) = std::io::pipe().ok()?;
+crates/forge-core/src/world/proc.rs:596:        let mut child = cmd.spawn().ok()?;
+crates/forge-core/src/world/proc.rs:598:            let _ = child.wait();
+crates/forge-core/src/world/proc.rs:631:        let (sign, group) = line.split_at_checked(1).unwrap_or_default();
+crates/forge-core/src/world/debug.rs:20:    let _ = file.write_all(format!("{line}\n").as_bytes());
+crates/forge-guard/src/line/mod.rs:243:    let name = name.strip_suffix('+').unwrap_or(name);
+crates/forge-guard/src/decider/ephemeral.rs:55:    let first = places.first().map(|i| forge_core::template::fill(&i.path, &[("name", &name)])).unwrap_or_default();
+crates/forge-guard/src/decider/ephemeral.rs:99:            let first = v.split_whitespace().next().unwrap_or("");
+crates/forge-guard/src/permission.rs:87:        let tool = tool.parse::<FileTool>().ok().map_or_else(|| RuleTool::Named(tool.to_owned()), RuleTool::File);
+crates/forge-guard/src/permission.rs:99:                        (Anchor::Root, s.strip_prefix('/').unwrap_or(s))
+crates/forge-guard/src/permission.rs:161:        let rel = abs.strip_prefix(root).ok().map(text);
+crates/forge-guard/src/permission.rs:167:            Anchor::Home => home.and_then(|h| abs.strip_prefix(h).ok()).is_some_and(|r| glob.is_match(&text(r))),
+crates/forge-model/src/memory.rs:113:            .and_then(|(b, written_ns)| Some(Kept { written_ns, ..serde_json::from_slice::<Kept>(&b).ok()? }))
+crates/forge-model/src/memory.rs:115:            .unwrap_or_default();
+crates/forge-guard/src/context.rs:69:            Err(_) => p.display().to_string(),
+crates/forge-launcher/src/pin.rs:96:        let text = line.strip_prefix('\u{feff}').unwrap_or(&line).trim();
+crates/forge-guard/src/line/call.rs:188:    decided.unwrap_or(true)
+crates/forge-model/src/roles.rs:188:            let mut notes = own.get(&role.name).map(|(_, n)| n.clone()).unwrap_or_default();
+crates/forge-guard/src/line/walk/redirect.rs:136:        Redirect { op, target: target.unwrap_or_default() }
+crates/forge-model/src/facts.rs:215:        self.files.paths().binary_search_by(|p| p.as_str().cmp(path)).ok()
+crates/forge-model/src/facts.rs:252:            .filter_map(|source| Some((source, source.format.parse(text).ok()?)))
+crates/forge-model/src/roles/parts.rs:32:        out.extend(given.into_iter().flatten());
+crates/forge-model/src/roles/parts.rs:102:        let value = files.text(f).and_then(|t| n.format.parse(&t).ok()).and_then(|v| doc::navigate(&v, &n.key));
+crates/forge-model/src/roles/parts.rs:173:        let items = read_value(files, doc, spec, notes).ok()?;
+crates/forge-guard/src/line/walk/run.rs:170:                let mut text = o.value.unwrap_or_default().to_owned();
+crates/forge-guard/src/line/walk/run.rs:205:    let found = words.get(from..).unwrap_or(&[]).iter().take_while(|w| is_assignment(&w.text) && (quoted || !w.quoted));
+crates/forge-guard/src/line/walk/run.rs:208:        let (a, v) = w.text.split_once('=').unwrap_or_default();
+crates/forge-model/src/doc.rs:11:    KeyPath::parse(key).ok()?.value(doc)
+crates/forge-packs/src/source.rs:197:            Origin::Project => std::fs::read(root?.join(self.shown())).ok()?,
+crates/forge-guard/src/decider/package.rs:169:    let add = m.add.as_deref().unwrap_or_default();
+crates/forge-guard/src/decider/package.rs:170:    let sync = m.sync.as_deref().unwrap_or(add);
+crates/forge-guard/src/decider/package.rs:178:            c.push_str(m.requirements.as_deref().unwrap_or_default());
+crates/forge-guard/src/decider/package.rs:221:    let sync = m.sync.as_deref().or(m.add.as_deref()).unwrap_or_default();
+crates/forge-guard/src/decider/package.rs:258:    let pin = d.pin.as_deref().unwrap_or_default();
+crates/forge-guard/src/decider/discard.rs:49:        let rel = abs.strip_prefix(&root).ok()?;
+crates/forge-model/src/ports.rs:53:        std::fs::read(self.root.join(path)).ok()
+crates/forge-model/src/ports.rs:57:        let m = std::fs::metadata(self.root.join(path)).ok().filter(std::fs::Metadata::is_file)?;
+crates/forge-model/src/ports.rs:59:            t.ok()
+crates/forge-model/src/ports.rs:61:                .map_or(0, |d| u64::try_from(d.as_nanos()).unwrap_or(u64::MAX))
+crates/forge-model/src/ports.rs:67:                u64::try_from(m.ctime()).unwrap_or(0) * 1_000_000_000 + u64::try_from(m.ctime_nsec()).unwrap_or(0);
+crates/forge-model/src/ports.rs:102:        let bytes = std::fs::read(&self.path).ok()?;
+crates/forge-model/src/ports.rs:103:        let modified = std::fs::metadata(&self.path).and_then(|m| m.modified()).ok()?;
+crates/forge-model/src/ports.rs:104:        let ns = modified.duration_since(std::time::UNIX_EPOCH).ok()?.as_nanos();
+crates/forge-model/src/ports.rs:105:        Some((bytes, u64::try_from(ns).unwrap_or(u64::MAX)))
+crates/forge-model/src/ports.rs:114:            let _ = std::fs::remove_file(&aside);
+crates/forge-model/src/ports.rs:178:        std::fs::read(self.root.join(path)).ok()
+crates/forge-packs/src/load/checks.rs:150:        .ok()
+crates/forge-packs/src/load/checks.rs:161:    let named = g.patterns.iter().flatten().enumerate();
+crates/forge-packs/src/load/checks.rs:212:        let name = place.rsplit('/').next().unwrap_or(place);
+crates/forge-packs/src/load/checks.rs:216:    let formatless = k.files.iter().flatten().enumerate().filter(|(_, f)| f.format.is_none() && !known(&f.file));
+crates/forge-packs/src/load/checks.rs:238:                .ok()
+crates/forge-packs/src/load/checks.rs:259:            .ok()
+crates/forge-packs/src/load/checks.rs:266:            for (i, arg) in t.args.iter().flatten().enumerate().filter(|(_, a)| a.starts_with('-')) {
+crates/forge-packs/src/load/packs.rs:19:        let named = w.when.iter().flat_map(|when| when.packs_named(true)).filter_map(|p| PackId::parse(p).ok());
+crates/forge-packs/src/load/packs.rs:54:    id.segments().next().and_then(|s| PackId::parse(s).ok())
+crates/forge-packs/src/load/packs.rs:75:    for (i, n) in w.norms.iter().flatten().enumerate() {
+crates/forge-packs/src/load/packs.rs:77:        let tools = (n.tools.iter().flatten().enumerate())
+crates/forge-packs/src/load/packs.rs:84:    let tool_off = w.tool_off.iter().flatten().enumerate().filter_map(|(i, t)| {
+crates/forge-packs/src/load/packs.rs:89:    let migrations = (w.migrations.iter().flatten().enumerate())
+crates/forge-packs/src/load/packs.rs:106:    let composes = ctx.composes.get(&id).map(|s| s.iter().filter(|p| **p != id).cloned().collect()).unwrap_or_default();
+crates/forge-packs/src/load/packs.rs:128:            let named = w.when.as_ref()?.packs_named(false).into_iter().filter_map(|p| PackId::parse(p).ok());
+crates/forge-guard/src/behaviour.rs:88:    let shown = rel.as_deref().unwrap_or(written);
+crates/forge-model/src/units.rs:134:        self.of_dir(dir).unwrap_or(UnitId::ROOT)
+crates/forge-model/src/units.rs:158:        let id = |i: usize| UnitId(u32::try_from(i + 1).unwrap_or(u32::MAX));
+crates/forge-model/src/units.rs:164:                Some(r) => UnitKind::Member { project_root: index.get(r.as_str()).copied().unwrap_or(UnitId::ROOT) },
+crates/forge-model/src/units.rs:275:            _ => m.default.clone().unwrap_or_default(),
+crates/forge-guard/src/line/lex.rs:97:        self.cs.get(self.i + k).copied().unwrap_or('\0')
+crates/forge-packs/src/wire/condition.rs:65:            for child in c.all.iter().flatten().chain(c.any.iter().flatten()) {
+crates/forge-packs/src/wire/condition.rs:82:            .flat_map(|(c, _)| c.packs.iter().flatten())
+crates/forge-packs/src/load/code.rs:59:    let raw = (file.clone(), pointer, data.unwrap_or_default(), roles.unwrap_or_default(), tools.unwrap_or_default());
+crates/forge-guard/src/line/walk.rs:207:        let name = n.child_by_field_name("name").map(|k| text(k, src).to_owned()).unwrap_or_default();
+crates/forge-guard/src/line/walk.rs:208:        let value = n.child_by_field_name("value").map(|k| self.word(k, src).text).unwrap_or_default();
+crates/forge-guard/src/line/walk.rs:237:        let pending = self.pending.take().unwrap_or_default();
+crates/forge-guard/src/line/walk.rs:244:        let pending = self.pending.take().unwrap_or_default();
+crates/forge-guard/src/line/walk.rs:281:    u32::try_from(i).unwrap_or(u32::MAX)
+crates/forge-packs/src/load/support/versions.rs:35:    for (name, op) in w.operations.iter().flatten() {
+crates/forge-packs/src/load/support/versions.rs:166:            let decl = w.operations.as_ref().and_then(|o| o.get(name)).unwrap_or(&none);
+crates/forge-packs/src/load/support/versions.rs:168:            let provided: Vec<&str> = w.provided.iter().flatten().map(|(k, _)| k.as_str()).collect();
+crates/forge-model/src/deps.rs:244:        read.map_err(|e| self.notes.push(FactNote { file: path.to_owned(), message: e.message })).ok()
+crates/forge-model/src/deps.rs:335:            Err(_) => Vec::new(),
+crates/forge-guard/src/line/walk/word.rs:75:    if s.len() >= front + back { s.get(front..s.len() - back).unwrap_or(s) } else { s }
+crates/forge-model/src/eval.rs:303:                let truth = verdicts.iter().map(|v| v.truth).min().unwrap_or(Truth::True);
+crates/forge-model/src/eval.rs:308:                let truth = verdicts.iter().map(|v| v.truth).max().unwrap_or(Truth::False);
+crates/forge-launcher/src/download.rs:127:        if name.trim_start_matches('*') == asset { Sha256Hex::parse(hex).ok() } else { None }
+crates/forge-packs/src/load/mod.rs:254:    ctx.names.roles = roles_found.iter().filter_map(|f| RoleName::parse(&f.id).ok()).collect();
+crates/forge-packs/src/load/mod.rs:255:    ctx.names.tools = tools_found.iter().filter_map(|f| ToolId::parse(&f.id).ok()).collect();
+crates/forge-packs/src/load/mod.rs:256:    ctx.names.rules = rules_found.iter().chain(&policies_found).filter_map(|f| RuleId::parse(&f.id).ok()).collect();
+crates/forge-packs/src/load/mod.rs:354:            let start = stack.iter().position(|x| x == id).unwrap_or(0);
+crates/forge-packs/src/load/mod.rs:363:    for next in edges.get(id).into_iter().flatten() {
+crates/forge-packs/src/load/items/catalogue.rs:40:    match language.as_ref().and_then(|l| env.grammars.get(l).cloned().flatten()) {
+crates/forge-packs/src/load/items/catalogue.rs:66:        replaces: w.replaces.iter().flatten().filter_map(|r| CatalogueId::parse(r).ok()).collect(),
+crates/forge-packs/src/load/found.rs:22:        let templates = templates.cloned().unwrap_or_default();
+crates/forge-packs/src/load/found.rs:32:        let templates = templates.cloned().unwrap_or_default();
+crates/forge-packs/src/load/found.rs:52:    let loaded = |pack: &str| PackId::parse(pack).ok().filter(|p| layout.packs.contains_key(p));
+crates/forge-packs/src/load/found.rs:68:    for f in items.into_iter().flatten().filter(|f| layout.packs.keys().any(|p| p.as_str() == f.id)) {
+crates/forge-model/src/roles/index.rs:141:        kept.names.iter().map(|n| RoleName::parse(n).ok().and_then(|n| position.get(&n).copied())).collect();
+crates/forge-model/src/roles/index.rs:146:            for r in roles.into_iter().filter_map(|r| names.get(usize::from(r)).copied().flatten()) {
+crates/forge-model/src/roles/index.rs:159:        let _ = writeln!(text, "role {} {:?}", role.name(), role.markers());
+crates/forge-model/src/roles/index.rs:161:            let _ = writeln!(text, "  {:?} {:?} {}", p.polarity, p.anchor, p.glob);
+crates/forge-model/src/roles/index.rs:165:        let _ = writeln!(text, "unit {}", unit.dir());
+crates/forge-model/src/roles/index.rs:168:        let _ = writeln!(text, "vendored {dir}");
+crates/forge-packs/src/load/support/tool.rs:45:        for (name, p) in t.wire.provided.iter().flatten() {
+crates/forge-packs/src/load/support/tool.rs:60:    let id = ToolId::parse(&f.id).ok()?;
+crates/forge-packs/src/load/support/tool.rs:100:        .flatten()
+crates/forge-packs/src/load/support/tool.rs:106:        .flatten()
+crates/forge-packs/src/load/support/tool.rs:123:    let codes = w.codes.as_ref().map(|c| codes(c, &file, ctx)).unwrap_or_default();
+crates/forge-packs/src/load/support/tool.rs:125:        w.read.take().into_iter().flatten().filter_map(|(name, r)| reader(&name, r, &operations, &file, ctx)).collect();
+crates/forge-packs/src/load/support/tool.rs:131:    let needs = (w.needs.iter().flatten().enumerate())
+crates/forge-packs/src/load/support/tool.rs:156:        version: w.version.take().unwrap_or_default(),
+crates/forge-packs/src/load/support/tool.rs:161:        env: w.env.take().into_iter().flatten().collect(),
+crates/forge-packs/src/load/support/tool.rs:166:        diagnostics: w.diagnostics.take().unwrap_or_default(),
+crates/forge-packs/src/load/support/tool.rs:170:        provided: w.provided.clone().unwrap_or_default().into_iter().collect(),
+crates/forge-packs/src/load/support/tool.rs:287:        .flatten()
+crates/forge-packs/src/load/support/tool.rs:325:        ctx.resolve::<RoleName>(role.strip_prefix('@').unwrap_or(role), file, ptr(&p, "role"));
+crates/forge-packs/src/load/support/tool.rs:346:        path: pv.path.clone().unwrap_or_default(),
+crates/forge-model/src/eval/atoms.rs:205:        (Truth::False, first.unwrap_or(Seen::NoFile))
+crates/forge-packs/src/model/keys.rs:368:        let at = keys.first().cloned().unwrap_or_default();
+crates/forge-packs/src/model/keys.rs:405:                        by_default: a.by_default.clone().unwrap_or_default(),
+crates/forge-packs/src/model/keys.rs:417:                        levels: a.levels.clone().unwrap_or_default().into_iter().map(|l| l.into_vec()).collect(),
+crates/forge-packs/src/model/keys.rs:447:                    (KeyCheck::Require(Requirement::ContainsAny(a.values.clone().unwrap_or_default())), &["values"])
+crates/forge-packs/src/model/keys.rs:480:                value_flags: a.value_flags.unwrap_or_default(),
+crates/forge-packs/src/model/keys.rs:483:                patterns: a.patterns.unwrap_or_default(),
+crates/forge-packs/src/load/items/policy.rs:45:    let tests = w.tests.unwrap_or_default();
+crates/forge-packs/src/load/items/policy.rs:56:        os_notes: w.os_notes.unwrap_or_default(),
+crates/forge-packs/src/load/items/policy.rs:58:        replaces: w.replaces.iter().flatten().filter_map(|r| RuleId::parse(r).ok()).collect(),
+crates/forge-packs/src/load/items/policy.rs:76:    let permissions = w.permissions.clone().unwrap_or_default();
+crates/forge-packs/src/load/items/policy.rs:93:    let guards = w.guards.iter().flatten().enumerate().filter_map(|(i, g)| guard(g, ptr("/guards", i), file, ctx));
+crates/forge-packs/src/load/items/policy.rs:95:    let sandbox = w.sandbox.iter().flatten().enumerate();
+crates/forge-packs/src/load/items/policy.rs:154:        .flatten()
+crates/forge-model/src/plan.rs:788:        .flatten()
+crates/forge-model/src/plan.rs:813:        ru.scope.leave_formatted(formatters.get(&ru.unit).cloned().unwrap_or_default());
+crates/forge-model/src/plan.rs:881:        for check in checks.iter().flatten() {
+crates/forge-model/src/plan.rs:941:    forge_core::version::VersionRange::parse(&text).ok()
+crates/forge-packs/src/load/items/setup.rs:19:    for (i, y) in w.yields_to.iter().flatten().enumerate() {
+crates/forge-packs/src/load/items/setup.rs:32:        replaces: w.replaces.iter().flatten().filter_map(|r| CapabilityId::parse(r).ok()).collect(),
+crates/forge-packs/src/load/items/setup.rs:69:        replaces: w.replaces.iter().flatten().filter_map(|r| SetupId::parse(r).ok()).collect(),
+crates/forge-packs/src/load/items/setup.rs:96:    for (j, x) in a.after.iter().flatten().enumerate() {
+crates/forge-model/src/roles/source.rs:25:    let parsed = s.format.unwrap_or(DataFormat::Text).parse(&files.text(file)?).ok()?;
+crates/forge-model/src/roles/source.rs:50:            (!tables.is_empty()).then(|| Value::Object(tables.into_iter().flatten().collect()))
+crates/forge-packs/src/wire/mod.rs:170:        context.iter().flatten().for_each(|e| leaves(e, &mut inside));
+crates/forge-packs/src/wire/mod.rs:173:        let deepest = inside.iter().map(|e| depth(&e.at)).max().unwrap_or(0);
+crates/forge-packs/src/wire/mod.rs:202:            context.iter().flatten().for_each(|e| leaves(e, out));
+crates/forge-packs/src/model/command.rs:197:        let list = list.unwrap_or_default();
+crates/forge-packs/src/model/command.rs:360:        self.names.first().map(|n| n.join(" ")).unwrap_or_default()
+crates/forge-packs/src/model/command.rs:624:        let mut options = w.options.unwrap_or_default();
+crates/forge-packs/src/model/command.rs:638:            runs.push(Runs::Script { files: s.files.unwrap_or(true), applets: s.applets.unwrap_or_default() });
+crates/forge-packs/src/model/command.rs:650:            Stdin { before: s.before.unwrap_or_default() }
+crates/forge-packs/src/model/command.rs:653:            aliases: w.aliases.unwrap_or_default(),
+crates/forge-packs/src/model/command.rs:660:            subcommands: w.subcommands.unwrap_or_default(),
+crates/forge-packs/src/model/command.rs:666:            declared: w.declared.unwrap_or_default(),
+crates/forge-packs/src/model/command.rs:667:            local: w.local.unwrap_or_default(),
+crates/forge-packs/src/catalog.rs:113:        DataName::parse(name).ok().and_then(|n| self.data.get(&n))
+crates/forge-packs/src/model/role_config.rs:159:                vec![Some(replaced.unwrap_or(item))]
+crates/forge-packs/src/load/support.rs:29:        let files = match globs::role_files(w.files.as_deref().unwrap_or_default()) {
+crates/forge-packs/src/load/support.rs:37:        for (i, p) in w.part_of.iter().flatten().enumerate() {
+crates/forge-packs/src/load/support.rs:48:                config: w.config.unwrap_or_default(),
+crates/forge-packs/src/model/data.rs:155:    Option::<OneOrMany<String>>::deserialize(d).map(|o| o.map(OneOrMany::into_vec).unwrap_or_default())
+crates/forge-packs/src/model/data.rs:251:    let Some(entries) = DataName::parse(name).ok().and_then(|n| data.get(&n)) else {
+crates/forge-packs/src/model/data.rs:254:    entries.iter().filter_map(|(k, v)| Some((k.clone(), T::deserialize(v).ok()?))).collect()
+crates/forge-packs/src/model/support.rs:559:        self.audit.as_ref().and_then(|a| a.effective.as_ref()).map(|e| e.at.as_slice()).unwrap_or_default()
+crates/forge-packs/src/load/items.rs:62:    ctx.names.capabilities = found.capabilities.iter().filter_map(|f| CapabilityId::parse(&f.id).ok()).collect();
+crates/forge-packs/src/load/items.rs:144:        replaces.push((f.file.file.clone(), f.owner.clone(), class, w.replaces().cloned().unwrap_or_default()));
+crates/forge-packs/src/load/items.rs:183:                ItemClass::Rule => RuleId::parse(t).ok().and_then(|id| {
+crates/forge-packs/src/load/items.rs:191:                    .ok()
+crates/forge-packs/src/load/items.rs:194:                    .ok()
+crates/forge-packs/src/load/items.rs:197:                    SetupId::parse(t).ok().and_then(|id| items.setups.get(&id).map(|s| s.provenance.owner.clone()))
+crates/forge-packs/src/load/items.rs:240:    match globs::patterns(list.map(Vec::as_slice).unwrap_or_default(), &ctx.names.roles) {
+crates/forge-packs/src/model/guard.rs:169:            list.unwrap_or_default()
+crates/forge-packs/src/model/guard.rs:175:        let wild = |list: Option<Vec<String>>| list.unwrap_or_default().iter().map(|s| Wild::new(s)).collect();
+crates/forge-packs/src/model/guard.rs:177:        for (k, v) in w.option_values.unwrap_or_default() {
+crates/forge-packs/src/model/guard.rs:181:            names: w.name.map(OneOrMany::into_vec).unwrap_or_default().iter().map(|n| Wild::new(n)).collect(),
+crates/forge-packs/src/model/guard.rs:185:            flags_any: w.flags_any.unwrap_or_default(),
+crates/forge-packs/src/model/guard.rs:186:            flags_all: w.flags_all.unwrap_or_default(),
+crates/forge-packs/src/model/guard.rs:187:            flags_none: w.flags_none.unwrap_or_default(),
+crates/forge-packs/src/model/guard.rs:191:                .unwrap_or_default()
+crates/forge-packs/src/model/guard.rs:200:                .unwrap_or_default()
+crates/forge-packs/src/model/guard.rs:375:            reset: w.reset.unwrap_or_default(),
+crates/forge-packs/src/load/layout.rs:64:        _ => items.get(&kind).into_iter().flatten().map(|(stem, f)| (stem, f, None)).collect(),
+crates/forge-packs/src/load/cond.rs:157:    Pattern::new(text).map_err(|e| issues.error(at.file, at.pointer.clone(), e)).ok()
+crates/forge-packs/src/load/cond.rs:218:    for (name, values) in c.facts.iter().flatten() {
+crates/forge-packs/src/load/cond.rs:233:        let matches = optional_pattern(e.matches.as_deref(), &at.sub("matches"), issues).ok()?;
+crates/forge-packs/src/load/cond.rs:238:        let pat = optional_pattern(l.pattern.as_deref(), &at.sub("pattern"), issues).ok()?;
+crates/forge-packs/src/load/cond.rs:258:    globs::files(list).map_err(|e| issues.error(at.file, at.pointer.clone(), e)).ok()
+crates/forge-packs/src/load/cond.rs:284:    let range = range(d.version.as_deref(), &at.sub("version"), issues).ok()?;
+crates/forge-packs/src/model/condition.rs:143:            Node::All(c) | Node::Any(c) => c.iter().map(Node::time).max().unwrap_or(EvalTime::Plan),
+crates/forge-packs/src/load/items/rule.rs:20:                .map(|op| Action::Tool { tool, op, args: t.args.clone().unwrap_or_default() })
+crates/forge-packs/src/load/items/rule.rs:23:            Some(function) => Some(Action::Function { function, with: f.with.clone().unwrap_or_default() }),
+crates/forge-packs/src/load/items/rule.rs:31:            Some(Action::Extension { code, with: x.with.clone().unwrap_or_default() })
+crates/forge-packs/src/load/items/rule.rs:35:            for (i, t) in s.tools.iter().flatten().enumerate() {
+crates/forge-packs/src/load/items/rule.rs:52:    let n = OpName::parse(name).map_err(|e| ctx.issues.error(file, pointer.clone(), e.to_string())).ok()?;
+crates/forge-packs/src/load/items/rule.rs:61:    let params = usize::try_from(decl.params).unwrap_or(usize::MAX);
+crates/forge-packs/src/load/items/rule.rs:91:    let replaces = w.replaces.iter().flatten().filter_map(|r| RuleId::parse(r).ok()).collect();
+crates/forge-packs/src/load/items/rule.rs:92:    let tests = w.tests.as_ref().map(|t| rule_tests(t, &scope, file, ctx)).unwrap_or_default();
+crates/forge-packs/src/load/items/rule.rs:93:    let tools = (w.tools.iter().flatten().enumerate())
+crates/forge-packs/src/load/items/rule.rs:103:        severity: w.severity.unwrap_or_default(),
+crates/forge-packs/src/load/items/rule.rs:203:                head: fx.head.clone().unwrap_or_default().into_iter().collect(),
+crates/forge-packs/src/load/items/rule.rs:208:    let matching = t.match_.iter().flatten().enumerate().filter_map(|(i, c)| case("match", i, c)).collect();
+crates/forge-packs/src/load/items/rule.rs:209:    let not_matching = t.no_match.iter().flatten().enumerate().filter_map(|(i, c)| case("no_match", i, c)).collect();
+crates/forge-packs/src/load/items/rule.rs:211:    for (i, d) in t.deps.iter().flatten().enumerate() {
+crates/forge-packs/src/load/items/rule.rs:219:        .flatten()
+crates/forge-packs/src/load/items/rule.rs:222:                head: f.head.clone().unwrap_or_default().into_iter().collect(),
+crates/forge-packs/src/load/eco.rs:60:            self.names.extend(c.facts.iter().flat_map(|f| f.keys()).filter_map(|f| FactName::parse(f).ok()));
+crates/forge-packs/src/load/eco.rs:81:    entries.into_iter().flatten().filter_map(one).collect()
+crates/forge-packs/src/load/eco.rs:268:            index.workspace_packages.extend(ws.packages.iter().flatten().cloned());
+crates/forge-packs/src/load/eco.rs:269:            index.workspace_skip.extend(ws.skip.iter().flatten().cloned());
+crates/forge-packs/src/load/eco.rs:270:            index.workspace_members.extend(ws.members.iter().flatten().cloned());
+crates/forge-packs/src/load/eco.rs:297:    entries.into_iter().flatten().filter_map(move |(name, e)| Some((parse(name).ok()?, name, e)))
+crates/forge-packs/src/load/eco.rs:302:    list.into_iter().flatten().enumerate().filter_map(|(i, x)| one(x, ptr(section, i))).collect()
+crates/forge-packs/src/load/eco.rs:376:            Some(DepRead { key: r.key.clone(), form, shape, skip: r.skip.clone().unwrap_or_default() })
+crates/forge-packs/src/load/eco.rs:441:    let ci = globs::files(&pb.ci).map_err(|e| ctx.issues.error(file, ptr(&p, "ci"), e)).ok();
+crates/forge-packs/src/load/eco.rs:443:    Some(Publish { ecosystem, ci: ci?, matches: matches?, files: pb.files.clone().unwrap_or_default() })
+crates/forge-packs/src/load/eco.rs:450:    let files = globs::names(&l.files).map_err(|e| ctx.issues.error(file, ptr(&p, "files"), e)).ok()?;
+crates/forge-packs/src/load/eco.rs:467:        parses: l.parses.clone().unwrap_or_default(),
+crates/forge-packs/src/model/grep.rs:71:        let v = fields.get(field).unwrap_or(&Value::Null);
+crates/forge-packs/src/load/data.rs:27:    let in_packs = layout.packs.values().flat_map(|dir| dir.items.get(&ItemKind::Data).into_iter().flatten());
+crates/forge-packs/src/load/data.rs:40:    for (stem, file) in layout.layer.items.get(&ItemKind::Data).into_iter().flatten() {
+crates/forge-packs/src/load/data.rs:55:    let name = DataName::parse(stem).map_err(|e| ctx.issues.error(&file.file, "", e.to_string())).ok()?;
+crates/forge-packs/src/load/data.rs:68:        EngineData::schemas().into_iter().filter_map(|(n, schema)| Some((DataName::parse(n).ok()?, schema))).collect();
+crates/forge-packs/src/load/data.rs:71:        let list = files.get(name).map(Vec::as_slice).unwrap_or_default();
+crates/forge-packs/src/load/data.rs:101:            let entries = value.as_object().into_iter().flatten();
+crates/forge-packs/src/model/values.rs:35:        self.0.is_match(text).unwrap_or(false)
+crates/forge-packs/src/model/values.rs:338:    Some((k.strip_suffix("[]").unwrap_or(k), k.ends_with("[]"), unquoted.unwrap_or(v)))
+crates/forge-packs/src/model/tool_reader.rs:219:        if b.tree { BaseCopy::Tree } else { BaseCopy::Files(b.files.unwrap_or_default()) }
+crates/forge-packs/src/load/items/enforce.rs:31:    match scope.language.as_ref().and_then(|l| here.env.grammars.get(l).cloned().flatten()) {
+crates/forge-packs/src/load/items/enforce.rs:43:        .flatten()
+crates/forge-packs/src/load/items/enforce.rs:51:        mode: a.mode.unwrap_or_default(),
+crates/forge-packs/src/load/items/enforce.rs:53:        where_: a.where_.clone().unwrap_or_default().into_iter().collect(),
+crates/forge-packs/src/load/items/enforce.rs:64:        let entries = ctx.names.data.get(&data).cloned().unwrap_or_default();
+crates/forge-packs/src/load/items/enforce.rs:65:        RecordSyntax::of(&entries).map_err(|e| ctx.issues.error(file, ptr(&p, "records"), e)).ok().map(|syntax| {
+crates/forge-packs/src/load/items/enforce.rs:69:                key: g.key.clone().unwrap_or_default(),

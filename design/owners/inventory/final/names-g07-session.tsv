@@ -1,0 +1,1476 @@
+.forge output directories excluded from plan inputs	.forge output directories excluded from plan inputs	priv const; findings F8
+`claude-forge use <name> [<path>]`: an active capability's text, else an active catalogue's entries in reach of a path; 	use command output	what `claude-forge use <name> [<path>]` prints: an active capability's text, else an active catalogue's entries in reach of a path
+`claude-forge use <name>`: the text of an active capability, selected or not	use command output	what `claude-forge use <name> [<path>]` prints: an active capability's text, else an active catalogue's entries in reach of a path
+`decide`: one hook event → a Response and the Effects the runtime performs (ARCHITECTURE invariant 7, design rule 12, AR	hook decision dispatch	one hook event turned into a response and the effects the runtime performs
+`ephemeral-exec`: a package launcher that would fetch what it runs from a registry, as the command models' `does: exec |	ephemeral-exec decider	the decider that refuses a package launcher fetching what it runs from a registry
+`forge statusline`: the person's status line segment, from the session store and the notes file only; it never plans and	status line segment	`forge statusline`: the person's status line segment from the store and notes file only
+`package-add` and `package-manager`: commands that install packages, read through their models	package deciders	package-add and package-manager: commands that install packages, read through their models
+`pre-turn-changes`: a command whose pathspecs reach a path that had uncommitted changes when the turn opened	pre-turn-changes decider	the decider refusing a command whose pathspecs reach paths with uncommitted changes when the turn opened
+A Bash command line as the simple commands it runs	parsed command line	a Bash command line parsed (from a directory, with the command models) into the simple commands it runs
+A command at a command position, read through its model: its options before the subcommand (some move the directory it r	command at a position read through its model	a command at a command position read through its model: options before the subcommand, directory, subcommand
+a command's arguments read through its option vocabulary	a command's arguments read through its option vocabulary	the one tokenizer every reading of options uses
+A command's arguments read through its option vocabulary: the one tokenizer every reading of options uses (subcommands, 	a command's arguments read through its option vocabulary	the one tokenizer every reading of options uses
+a controls policy's own decision on a call	a controls policy's own decision on a call	A controls policy's own decision on `call`: its deny entries, then its ask entries;
+A hook call as Forge's types: the event, the tool call and its kind, who made it, and the prompt	one hook call parsed	a hook call read into Forge's types: event, tool call and kind, actor, prompt
+a pack's own name (last id segment)	a pack's own name (last id segment)	A pack's name as the agent reads it: the last segment of its id.
+a request a capability trigger made	request a trigger made	the request a capability trigger made
+a response and its effects	a response and its effects	A response and its effects.
+a subcommand of a command model	a subcommand of a command model	A subcommand (spec 06, `subcommands`).
+A word's text without its quotes, and the command substitutions in it	word text without its quotes	a shell word's text with its quoting removed, and the command substitutions in it
+absolute path of a path a call names	absolute path of a path a call names	`path` as written, from `cwd`: absolute, `~/` expanded, normalised.
+activatable environments of the root unit	activatable environments of the root unit	the environments of the root unit that can be activated
+active capabilities of a plan	active capabilities of a plan	the capabilities the plan makes active (the active gate)
+active capabilities of a plan and their names	agent name of an active item	the short name the agent uses for an active capability or catalogue, listed with the active items
+active capability by id	active capability by id	An active capability by id.
+active capability named by the agent	active item named by the agent	the active capability or catalogue a name the agent gives resolves to (use resolution)
+active capability with its name	agent name of an active item	the short name the agent uses for an active capability or catalogue, listed with the active items
+active catalogues and their agent names	agent name of an active item	the short name the agent uses for an active capability or catalogue, listed with the active items
+active item named by the agent (use resolution)	active item named by the agent	the active capability or catalogue a name the agent gives resolves to (use resolution)
+active items and the name the agent uses for them	agent name of an active item	the short name the agent uses for an active capability or catalogue, listed with the active items
+active items and their short names	agent name of an active item	the short name the agent uses for an active capability or catalogue, listed with the active items
+added context of responses joined	added context of responses joined	The added context of every response, joined by newlines (what Claude Code gives the agent from one event).
+adding a class's options to the vocabulary	adding a class's options to the vocabulary	also derives plus from a `+` option
+additionalContext of a response	additionalContext of a response	the additionalContext of a hook response (test harness)
+additionalcontext of a response	additionalContext of a response	the additionalContext of a hook response (test harness)
+after-edit judgement of a file outside the repository	after-edit run of a file outside the repository	the after-edit judgement of a file written outside the repository (scratch or elsewhere)
+after-edit run of a file outside the repository	after-edit run of a file outside the repository	the after-edit judgement of a file written outside the repository (scratch or elsewhere)
+after-edit run of repository files	after-edit run of repository files	the after-edit run of the repository files a call changed
+agent input rewritten for the reviewer	agent input rewritten for the reviewer	the agent tool input rewritten so the reviewer is called
+agent kind of a subagent type	agent kind of a subagent type	A subagent agent type, as far as the session cares.
+an activated environment	an activated environment	One environment activated (09.114).
+an active catalogue and its agent name	agent name of an active item	the short name the agent uses for an active capability or catalogue, listed with the active items
+ancestors looked at for streamed input	ancestors looked at for streamed input	How many ancestors of the hook are looked at for Claude Code's streamed input (09.68).
+anchor of a permission path pattern	anchor of a permission path pattern	Where a path pattern is anchored.
+ANSI-C quoted escapes removed	ANSI-C quoted escapes removed	the escapes removed inside $'...' quoting
+ansi-c quoted escapes removed	ANSI-C quoted escapes removed	the escapes removed inside $'...' quoting
+answer and calls of an assistant record	answer and calls of an assistant record	An assistant record: its tool calls, and its text as the answer when it has some.
+answer of one hook call	answer of one hook process	what one hook process answers before the wire writes it
+answer of one hook process	answer of one hook process	what one hook process answers before the wire writes it
+answer of the configured selector	selector answer	the answer the configured capability selector returns for one call
+area of a file outside the repository	area of a file outside the repository	Where a file outside the repository is (chapter 08 "Area").
+ask routed to the reviewer	ask routed to the reviewer	an ask routed to the reviewer
+ask routing policy	where an ask goes	where an ask goes: denied to the reviewer itself, to the person, or to the reviewer
+ask under review	ask under review	One ask waiting for or under review.
+assertion a deny	assertion a deny	Asserts a deny whose reason contains `reason_has`.
+assertion a hook has no opinion	assertion a hook has no opinion	Asserts the hook exited 0 with nothing on stdout.
+assertion a message for the person	assertion a message for the person	Asserts a message for the person containing `text`.
+assertion a Stop block	assertion a Stop block	a test assertion that a Stop was blocked
+assertion a stop block	assertion a Stop block	a test assertion that a Stop was blocked
+assertion a subagent block	assertion a subagent block	Asserts a subagent block whose reason contains `text`.
+assertion a wake	assertion a wake	a test assertion that a hook woke the agent (exit 2)
+assertion added context contains a text	assertion added context contains a text	Asserts added context containing `text`.
+assertion an allow	assertion an allow	assertion an allow (Asserts an allow)
+assertion an ask	assertion an ask	Asserts an ask whose reason contains `reason_has`.
+assertion context lacks a text	assertion context lacks a text	Asserts the context, if any, does not contain `text`.
+assertion neither deny nor ask	assertion neither deny nor ask	Asserts neither deny nor ask.
+assertion of a permission decision	assertion of a permission decision	assertion of a permission decision, as HookResponse::permission_is at crates/forge-tests/src/session.rs:571 answers it
+assertion the hook exited 0	assertion the hook exited 0	assertion the hook exited 0, as HookResponse::exit0 at crates/forge-tests/src/session.rs:669 answers it
+assignment words moved to assigns	assignment words moved to assigns	Moves the assignment words from `from` (`NAME=value`;
+attention notification text	attention notification text	attention notification text (priv const)
+Bash command carried through the hooks	Bash command carried through the hooks	A Bash command carried through: PreToolUse (which must not deny or ask), the command run with `sh -c` in the project with the sandbox's environment, PostToolUse (or PostToolUseFailure when it fails), PostToolBatch.
+bash nested script max depth	nesting depth followed	the depth of nested scripts the walk follows
+Bash snapshot budget	Bash snapshot budget	the time budget of a Bash working-tree snapshot (FORGE_SNAPSHOT_TIMEOUT)
+Bash snapshot budget from FORGE_SNAPSHOT_TIMEOUT	Bash snapshot budget	the time budget of a Bash working-tree snapshot (FORGE_SNAPSHOT_TIMEOUT)
+Bash tool call	Bash tool call	a Bash tool call the test harness makes
+bash tool call	Bash tool call	a Bash tool call the test harness makes
+behaviour counts as the session store keeps them	behaviour counts as the session store keeps them	The behaviour counts: per agent (`main`, `agent-<id>`), per behaviour policy.
+behaviour counts key of an actor	behaviour counts key of an actor	The key its behaviour counts are kept under.
+behaviour counts of a fresh session	behaviour state of a policy for an agent	the counts and quiet state of a behaviour policy for an agent, through the port that reads them
+behaviour counts of a policy case	behaviour state of a policy for an agent	the counts and quiet state of a behaviour policy for an agent, through the port that reads them
+behaviour counts of the calling agent	behaviour state of a policy for an agent	the counts and quiet state of a behaviour policy for an agent, through the port that reads them
+behaviour of its file form	behaviour of its file form	A behaviour without `count` gets a synthesised kind named by the literal "decides".
+Behaviour policies: counts of the session's calls per agent, a decision when a count is reached, then a quiet period	behaviour policy	a behaviour policy: counts of calls per agent, a decision at a count, then a quiet period
+behaviour policy	behaviour policy	a behaviour policy: counts of calls per agent, a decision at a count, then a quiet period
+behaviour state after a call	behaviour state after a call	the behaviour state after a call and whether it decides
+behaviour state after a call and whether it decides	behaviour state after a call	the behaviour state after a call and whether it decides
+behaviour state of a fresh session	behaviour state of a policy for an agent	the counts and quiet state of a behaviour policy for an agent, through the port that reads them
+behaviour state of a policy for an agent	behaviour state of a policy for an agent	the counts and quiet state of a behaviour policy for an agent, through the port that reads them
+behaviour state of a policy for the agent	behaviour state of a policy for an agent	the counts and quiet state of a behaviour policy for an agent, through the port that reads them
+behaviour state of a policy for the calling agent	behaviour state of a policy for an agent	the counts and quiet state of a behaviour policy for an agent, through the port that reads them
+behaviour state of a policy in a case	behaviour state of a policy for an agent	the counts and quiet state of a behaviour policy for an agent, through the port that reads them
+behaviour state to record	behaviour state to record	A behaviour state to record for the calling agent (the default state: forget it).
+call as a permission rule sees it	call as a permission rule sees it	A call, as a permission rule sees it.
+call from tool name, input and id	call from tool name, input and id	call from tool name, input and id, as call_from at crates/forge-app/src/host/wire.rs:145 answers it
+call matcher	call matcher	A call matcher: `{tool}` or `{command}`, with optional `files` (spec 04 Formats).
+call matcher files made only of roles holding no file	call matcher files made only of roles holding no file	Made only of roles holding no file here: it matches nothing (04.123).
+call matcher of its file form	call matcher of its file form	call matcher of its file form, as CallMatcher::try_from at crates/forge-packs/src/model/guard.rs:273 answers it
+call of a batch entry	call of a batch entry	One call of a PostToolBatch's `tool_calls`.
+call of a hook input	call of a hook input	call of a hook input, as call at crates/forge-app/src/host/wire.rs:135 answers it
+caller of this process	who started Forge	the caller of this process (agent, person, hook)
+caller's role in the session	caller's role in the session	Whether the caller is one of the session's reviewers (09.9), resolved once from the actor and the state.
+calls a behaviour decides	calls a behaviour decides	The counted calls it decides;
+calls of a policy case	calls of a policy case	The calls of a case (04.126): `Tool(specifier)`, a command string, `{command, files}`, or a list of calls.
+candidate capabilities	candidate capabilities	the active capabilities a trigger offers the selector to decide on
+candidate capabilities sent to the selector	candidate capabilities	the active capabilities a trigger offers the selector to decide on
+capabilities at a trigger (trigger listens)	whether a trigger reads a hook call	whether a capability trigger listens to (matches) a given hook call
+capabilities given again after a compaction	capabilities given again after a compaction	the capabilities re-given once Claude Code compacts the conversation
+capabilities given in a session	capability memory of a session	what capabilities and catalogues a session has already been given, so each is given once
+Capabilities in a session: what a hook call gives the agent at a trigger, decided purely from the call, the session's ca	what a hook call gives at its triggers	the capability text, loads and effects a hook call yields at the triggers it fires
+capabilities of a plan	active capabilities of a plan	the capabilities the plan makes active (the active gate)
+capability	capability	A capability (spec 05).
+capability compiled	capability compiled	capability compiled, as capability at crates/forge-packs/src/load/items/setup.rs:15 answers it
+capability config not yaml	selector configuration failure	a selector configuration that cannot be read as YAML or has the wrong shape
+capability config wrong shape	selector configuration failure	a selector configuration that cannot be read as YAML or has the wrong shape
+capability counts from the log	capability log counts	the counts of selector decisions and loads read back from the capability log
+capability effect	capability effect	What the runtime does after a trigger.
+capability effects as session effects	capability effects as session effects	Capability effects as session effects.
+capability loads a Bash line makes	capability loads of a command line	the capabilities and catalogues a Bash line loads (claude-forge use), logged as loads
+capability loads of a command line	capability loads of a command line	the capabilities and catalogues a Bash line loads (claude-forge use), logged as loads
+capability loads of a line	capability loads of a command line	the capabilities and catalogues a Bash line loads (claude-forge use), logged as loads
+capability log counts	capability log counts	the counts of selector decisions and loads read back from the capability log
+capability log file mode	private file mode	the file mode (0600) Forge gives its private state files
+capability log line	capability log line	one tab-separated line of the capability log (a selector decision or a load) as written and as read back
+capability log line format	capability log line	one tab-separated line of the capability log (a selector decision or a load) as written and as read back
+capability memory of a session	capability memory of a session	what capabilities and catalogues a session has already been given, so each is given once
+capability memory once a turn opens	capability memory once a turn opens	The memory once a turn opens: the turn's capabilities are forgotten (09.37).
+capability not available here	capability not available here	error variant/type (G9): use_cmd.rs:16 only
+capability path at a trigger	capability path at a trigger	The full capability path: the plan's capabilities, the selector.
+capability selector state here	whether the selector is asked here	whether the capability selector is consulted for this session and repository
+capability selector's values for statements	capability selector's values for statements	The values of `call`'s statements, in one selector call;
+capability trigger	capability trigger	One capability trigger: it requests (with the first alternative that gives text) or keeps, never both.
+capability trigger call of a hook call	capability trigger call of a hook call	The capability trigger call of this hook call.
+capability trigger entry decision	capability trigger entry decision	A capability trigger's own entry (09.99).
+capability triggers	capability triggers	the set of capability triggers in force (the embedded triggers file)
+Capability triggers: the hook events at which Forge asks the capability selector, read from their input	capability triggers	the set of capability triggers in force (the embedded triggers file)
+case lines of a policy	case lines of a policy	A policy's cases: its decider alone, run from a directory holding the case's files (04.126);
+catalogue	catalogue	A catalogue (spec 05).
+catalogue entries in reach of a directory	catalogue entries in reach of a path	the entries of a catalogue in reach of a directory or path, in reach order
+Catalogue entries: what one catalogue's entry rule matches in a file, and where a path's reach lies	catalogue entries in reach of a path	the entries of a catalogue in reach of a directory or path, in reach order
+catalogue entry rule	catalogue entry rule	the rule of a catalogue that says which entries it lists
+catalogue reading place	catalogue reading place	the place (Here) a catalogue is read from
+catalogue reading place (Here assembly)	catalogue reading place	the place (Here) a catalogue is read from
+catalogue test case	catalogue test case	One test case of a catalogue (05.106).
+catalogues an edit gives	catalogues given after an edit	the catalogues given to the agent after an edit, once per turn, for edited files in their scope
+catalogues port	catalogues port	catalogues port, as Live::catalogues at crates/forge-app/src/hook/runtime/mod.rs:449 answers it
+Catalogues: the active ones and their names, the entries in reach of a path, the text the agent is given after an edit a	catalogues of a session	the active catalogues, their names, entries in reach and the text given after an edit
+change to the reviews	change to the reviews	A change to the reviews.
+character appended to the current word (tokenizer)	character appended to the current word (tokenizer)	character appended to the current word (tokenizer), as Lexer::push at crates/forge-guard/src/line/lex.rs:79 answers it
+character k places ahead (tokenizer)	character k places ahead (tokenizer)	The character `k` places ahead, `\0` past the end.
+character length of a text	character length of a text	character length of a text (chars().count())
+check run failure	check run failure	error variant/type (G9): #[from] CheckError via checks.rs:79 (not inside kept)
+class of a call for a behaviour (reset, counted kind, untouched)	class of a call for a behaviour	what a tool call is to one behaviour policy (reset, counted kind or untouched)
+class of a command option	class of a command option	An option class (spec 06 Formats, "Option classes").
+class of a tool call	kind of a tool call	the kind (shell, read, edit, server, agent, other) of a Claude Code tool call by its tool name
+claude -p entrypoint	entrypoints of an unattended session	the CLAUDE_CODE_ENTRYPOINT values that mean no person attends (claude -p / sdk-cli)
+Claude Code configuration directory and user settings	Claude Code configuration directory	the Claude Code configuration directory (~/.claude or CLAUDE_CONFIG_DIR) of the user level
+Claude Code dispatch of an event to Forge hook entries	Claude Code dispatch of an event to Forge hook entries	how Claude Code runs the hook entries registered for an event (test harness)
+claude code dispatch of an event to forge hook entries	Claude Code dispatch of an event to Forge hook entries	how Claude Code runs the hook entries registered for an event (test harness)
+claude code entrypoint	claude code entrypoint	`CLAUDE_CODE_ENTRYPOINT`: how Claude Code was started (whether the session is attended is the session's decision, from this value).
+Claude Code entrypoint values	entrypoints of an unattended session	the CLAUDE_CODE_ENTRYPOINT values that mean no person attends (claude -p / sdk-cli)
+Claude Code entrypoints	entrypoints of an unattended session	the CLAUDE_CODE_ENTRYPOINT values that mean no person attends (claude -p / sdk-cli)
+Claude Code environment variables	Claude Code environment variables	`CLAUDE_CODE_ENTRYPOINT`: how Claude Code was started (whether the session is attended is the session's decision, from this value).
+Claude Code event of a hook word	Claude Code event of a hook word	the Claude Code hook event name a Forge hook word stands for, and back
+claude code event of a hook word	Claude Code event of a hook word	the Claude Code hook event name a Forge hook word stands for, and back
+Claude Code file tool a permission names	Claude Code file tools	the Claude Code tools that read or edit files, as permission rules name them
+claude code file tool a permission names	Claude Code file tools	the Claude Code tools that read or edit files, as permission rules name them
+Claude Code file tool names	Claude Code file tools	the Claude Code tools that read or edit files, as permission rules name them
+Claude Code file tools	Claude Code file tools	the Claude Code tools that read or edit files, as permission rules name them
+Claude Code hook event names	Claude Code event of a hook word	the Claude Code hook event name a Forge hook word stands for, and back
+Claude Code knowledge outside host	Claude Code knowledge outside the host module	Claude Code names and protocol known outside the host module that owns them
+Claude Code knowledge outside the host module	Claude Code knowledge outside the host module	Claude Code names and protocol known outside the host module that owns them
+Claude Code non-file tools by kind	Claude Code's non-file tools by kind	the table of Claude Code's non-file tools and the kind each has
+Claude Code own prompt markers	Claude Code's own message markers	the prompt markers that show a prompt is Claude Code's own message, not the person's
+Claude Code permission rules (`Tool` or `Tool`), read the way Claude Code reads them, so the hook can decide a `via: hoo	permission rule read	a Claude Code permission rule read the way Claude Code reads it (tool, anchor, glob)
+Claude Code shell tool name	Claude Code's shell tool name	the name of Claude Code's shell tool (Bash)
+Claude Code streamed-input argv words	command-line words of streamed input	the argv words that make a Claude Code process stream its input
+Claude Code tools of a tool kind	Claude Code tools of a tool kind	the Claude Code tool names of one tool kind, as matchers and triggers list them
+claude code tools of a tool kind	Claude Code tools of a tool kind	the Claude Code tool names of one tool kind, as matchers and triggers list them
+Claude Code tools of the agent kind	Claude Code tools of a tool kind	the Claude Code tool names of one tool kind, as matchers and triggers list them
+Claude Code's configuration directory	Claude Code configuration directory	the Claude Code configuration directory (~/.claude or CLAUDE_CONFIG_DIR) of the user level
+Claude Code's hook JSON: the only module that knows it (ARCHITECTURE invariant 7)	Claude Code's hook JSON	Claude Code's hook JSON, known only to the wire module
+Claude Code's injected prompt markers	Claude Code's own message markers	the prompt markers that show a prompt is Claude Code's own message, not the person's
+Claude Code's non-file tools by kind	Claude Code's non-file tools by kind	the table of Claude Code's non-file tools and the kind each has
+claude code's non-file tools by kind	Claude Code's non-file tools by kind	the table of Claude Code's non-file tools and the kind each has
+Claude Code's own message markers	Claude Code's own message markers	the prompt markers that show a prompt is Claude Code's own message, not the person's
+claude code's own message markers	Claude Code's own message markers	the prompt markers that show a prompt is Claude Code's own message, not the person's
+Claude Code's session transcript (JSON lines): the last turn the capability digest reads	last turn of a session transcript	the last turn of Claude Code's session transcript, as the capability digest reads it
+Claude Code's shell tool name	Claude Code's shell tool name	the name of Claude Code's shell tool (Bash)
+claude code's shell tool name	Claude Code's shell tool name	the name of Claude Code's shell tool (Bash)
+Claude Code's worktree directory	Claude Code's worktree directory	Claude Code's `.claude/worktrees` is a literal in hook/snapshot.rs (twice), in pack code (condor) and `.claude` in forge-model's never-sources.
+Claude Code, the host: the one module that knows its tool names, its tools' input keys, its hook JSON (wire), the hook e	host module	the one module that knows Claude Code: tool names, input keys, hook JSON, events
+claude config directory	Claude Code configuration directory	the Claude Code configuration directory (~/.claude or CLAUDE_CONFIG_DIR) of the user level
+collect poll interval	collect poll interval	how often the post-tool-types collect polls for files changed by a call
+combined answer of verdicts (deny > ask > no opinion, first by origin)	precedence of policy answers	how answers combine: deny over ask over no opinion, first by origin
+combined answer on a call	combined answer on a call	every active policy's answer on a call, combined into one
+command a statement's redirections go to	command a statement's redirections go to	Walks the body of a redirected statement, its redirections and input going to the command they apply to: the command itself, a pipeline's last stage, or (tree-sitter attaches them to a whole `a && b <<EOF` list) the list
+command at a position read through its model	command at a position read through its model	a command at a command position read through its model: options before the subcommand, directory, subcommand
+command at a position read through its model (options before the subcommand, dir, subcommand)	command at a position read through its model	a command at a command position read through its model: options before the subcommand, directory, subcommand
+command before wrappers and runners are read	command before wrappers and runners are read	A command before its wrappers and runners are read.
+command its wrappers run (position)	command position a wrapper runs	where the command a wrapper runs starts in a simple command
+command line a command runs	command lines a command runs besides its positions	the nested command lines (sh -c, find -exec and the like) a command runs besides its positions
+command line a command runs besides its positions	command lines a command runs besides its positions	the nested command lines (sh -c, find -exec and the like) a command runs besides its positions
+command line as the agent's Bash runs it	command line as the agent's Bash runs it	how the test harness runs a command line the way the agent's Bash would
+command line as the agent's Bash runs it (test harness)	command line as the agent's Bash runs it	how the test harness runs a command line the way the agent's Bash would
+command line of a shell call input	command line of a shell call input	The command line of a shell call's input.
+command line parse port	parsed command line	a Bash command line parsed (from a directory, with the command models) into the simple commands it runs
+command line parsed from a directory	parsed command line	a Bash command line parsed (from a directory, with the command models) into the simple commands it runs
+command line parsed with the command models	parsed command line	a Bash command line parsed (from a directory, with the command models) into the simple commands it runs
+command line that loads a capability	command line that loads a capability	the on-demand line `claude-forge use <name>` the agent is told to run to load a capability or catalogue
+command line that loads a capability or catalogue (claude-forge use <name>)	command line that loads a capability	the on-demand line `claude-forge use <name>` the agent is told to run to load a capability or catalogue
+command lines a command runs	command lines a command runs besides its positions	the nested command lines (sh -c, find -exec and the like) a command runs besides its positions
+command lines a command runs besides its positions	command lines a command runs besides its positions	the nested command lines (sh -c, find -exec and the like) a command runs besides its positions
+command matcher of its file form	command matcher of its file form	46 lines; compiles every regex with field pointer
+Command matchers held against a parsed line: a matcher holds when every field it gives holds at one command position	command matcher	the structural command matcher a guard or rule holds against a parsed line
+command model	command model	one command model as pack data defines it
+command model item	command model item	A command model: what the guard knows about a command line beyond the shell (spec 06).
+command model of a command file	command model of a command file	49 lines; wrapper/shell/stdin options folded in;
+command models	command models a hook reads	the command models one hook process reads from the session plan
+command models a hook reads	command models a hook reads	the command models one hook process reads from the session plan
+command models by name	command model of a command name	the command model a command name (or alias, or versioned name) finds
+command models by name and alias	command model of a command name	the command model a command name (or alias, or versioned name) finds
+command models compiled	command models compiled with their facts	the command models compiled at load with the facts they manage
+command models compiled with their facts	command models compiled with their facts	the command models compiled at load with the facts they manage
+command models managing a fact	command models managing a fact	The models that are a manager of `fact` or declare dependencies for it, in name order.
+command models of a catalog	command models of a catalog	the command models built from a catalog (bundled or loaded)
+command models of a guard	the guard's command models	the command models the compiled guard holds
+command models re-exported	command models re-exported	forge-guard re-exports forge-packs command model types that are themselves the serde/JsonSchema file format (Options from OptionClasses, Command from CommandFile), so the file shape reaches downstream crates through two 
+Command models, as forge-packs reads them, found by command name	command model of a command name	the command model a command name (or alias, or versioned name) finds
+command name at a position (basename)	command name at a position (basename)	The basename of the word at `i` (`/usr/bin/git` → `git`).
+command names at a command's positions	command names at a command's positions	The command names at its positions, in order.
+command position a runner runs	command position a runner runs	The index of the command a runner at `at` runs (04.105): a command or subcommand that runs (`does: run`) or launches (`does: exec`, not a module launcher) the command after its options, or a project binary in a subcomman
+command position after a runner's module option	command position after a runner's options	the first command position after a runner's (module) options
+command positions a command matcher holds at	command positions a command matcher holds at	the command positions of a line at which a command matcher holds
+command substitutions walked	command substitutions walked	Walks `n` when it is a command or process substitution, else the substitutions anywhere below it.
+command text shown in a finding (shell quoting of command words)	command text shown in a finding (shell quoting of command words)	Joins words into one command line, each quoted as needed.
+command-line refusal of forge commands	command-line refusal	the PreToolUse refusal of a forge command the agent may not run
+command-line words of streamed input	command-line words of streamed input	the argv words that make a Claude Code process stream its input
+commands a guard entry judges	commands a guard entry judges	Absent: every command of the line.
+commands of a line read by the plain tokenizer	line read by the plain tokenizer	the commands of a script read by the fallback tokenizer when tree-sitter finds a syntax error
+committed applied project with selector consent	committed applied project with selector consent	A project on a machine that consented to this selector, its packs applied: `pack`s are written, committed, and `forge apply --yes` runs after consent.
+compiled guard entry	compiled guard entry	one guard entry of a policy compiled (command matcher and decider)
+compiled guard of the active policies	the compiled guard	the guard compiled from the active policies that decides a tool call
+compiled guard regular expression with dotall	compiled regular expression of pack data	a regular expression from pack data compiled (command-model fields, guard patterns, dotall)
+compiled permission entry	compiled permission entry	compiled permission entry, as the item at crates/forge-guard/src/guard.rs:68 answers it
+compiled policy	compiled policy	one policy compiled for the guard
+compiled policy body	compiled policy body	compiled policy body, as the item at crates/forge-guard/src/guard.rs:85 answers it
+compiled regular expression of a command-model field	compiled regular expression of pack data	a regular expression from pack data compiled (command-model fields, guard patterns, dotall)
+compiled regular expression of pack data	compiled regular expression of pack data	a regular expression from pack data compiled (command-model fields, guard patterns, dotall)
+concatenation parts read	concatenation parts read	The parts of a concatenation, the text between them read as bare.
+concern a reviewer weighs	concern a reviewer weighs	What the reviewer is asked to weigh: the rule's reason, or the criteria every permission request is judged against (09.86).
+configured selector	selector configuration	which selector implementation speaks to which service, with which model, key variable and limits
+consent file name	consent file name	consent file name (priv const)
+consent to the capability selector and its key	consent to the capability selector	the person's consent to the selector disclosure and its key, given at apply --user
+consent to the loopback selector	consent to the loopback selector	Consents on `p`'s machine to this selector with the dummy key: `forge apply --user --yes --capability-selector` (05.37, 05.39).
+context response or no opinion	context response or no opinion	Context, or no opinion when there is no text.
+context text of a delivery	context text of a delivery	the context text a delivery renders, with its on-demand section
+context text of a delivery (on-demand section)	context text of a delivery	the context text a delivery renders, with its on-demand section
+count of a catalogue's entries	count of a catalogue's entries	Every entry of `catalogue` in the repository (05.105).
+counted call kind of a behaviour	counted call kind of a behaviour	one kind of call a behaviour policy counts
+crate description of forge-capabilities	crate description of forge-capabilities	Description says three gates and capability tests;
+crate root of capabilities	crate root of forge-capabilities	forge-capabilities' crate root and layer statement (layer 4)
+crate root of the guard	crate root of forge-guard	forge-guard's crate root and layer statement (layer 2)
+crate-internal items declared pub	public surface of forge-guard	the items forge-guard makes public and their public paths
+debug view of a selector key	debug view of a selector key	debug view of a selector key (hides the key)
+debug view of selector presence	debug view of selector presence	debug view of selector presence, as SelectorHere::fmt at crates/forge-capabilities/src/session.rs:68 answers it
+debug view of the model selector	debug view of the model selector	hides nothing extra; key Debug is hidden by SelectorKey
+decide and perform under the store lock	store held while a hook decides	whether and how the session store stays locked while a hook loads, decides and performs
+decider and behaviour results	decider and behaviour results	`Some(detail)`: found (`None` detail when the turn or the paths are not known);
+decider finding with a detail only	decider finding with a detail only	used as a fn pointer in DECIDERS (static graph shows 0 callers)
+decider function type	decider function type	A decider: what it found in `inputs`, given the fact its guard names.
+decider run by name	decider run by name	Runs the decider a guard names (with the fact it names) on `inputs`;
+decision code reading the world	world questions of decision code	the narrow questions decision code may ask of the world, and code that reads the world beyond them
+decision line of the capability log	capability log line	one tab-separated line of the capability log (a selector decision or a load) as written and as read back
+decision lines of the capability log	capability log line	one tab-separated line of the capability log (a selector decision or a load) as written and as read back
+decision of a response	decision of a response	decision of a response, as Decision::of at crates/forge-app/src/hook/decide/mod.rs:450 answers it
+decision on a call with verdicts and effects	decision on a call with verdicts and effects	The decision on a call: the combined answer, every policy's verdict, and the states to record.
+decision on one capability	selector decision on a capability	the selector's decision on one candidate capability
+decision with effects added	decision with effects added	decision with effects added, as Decision::with at crates/forge-app/src/hook/decide/mod.rs:458 answers it
+decisions on candidates	decisions on candidates	One decision per candidate, in candidate order (05.19, 05.20).
+declaration builtins	declaration builtins	the shell builtins that declare variables (export, declare, local, ...)
+declarations of the engine deciders	table of engine deciders	the engine deciders a guard entry may name, declared in one table
+default capability threshold	default capability threshold	The threshold of a capability whose file sets none (05 "Threshold").
+default option vocabulary	default option vocabulary	clusters on by default
+default reviewer effort	reviewer model and effort	the model and effort the reviewer agent runs with, from the environment or the default
+default reviewer model	reviewer model and effort	the model and effort the reviewer agent runs with, from the environment or the default
+default session id	session id when absent	the session id used when a hook input has none
+definition of a command model	command model	one command model as pack data defines it
+delivery budget	delivery budget	the size budget of the capabilities given at one trigger
+delivery mode of an active capability	delivery mode of a capability	how a capability reaches the agent (context or on demand)
+delivery of selected capabilities within the budget	delivery of selected capabilities at a trigger	what the agent reads of the capabilities selected at one trigger, fitted to the budget
+delivery parts	delivery parts	delivery parts, as the item at crates/forge-capabilities/src/deliver.rs:142 answers it
+Delivery: what the agent reads of the capabilities selected at one trigger	delivery of selected capabilities at a trigger	what the agent reads of the capabilities selected at one trigger, fitted to the budget
+deny response with a reason	deny response with a reason	same as pre::deny (which takes impl Into<String>)
+dependencies declared in files for fact values	dependencies declared in files for fact values	Dependencies declared in files, for the values of a fact (spec 06, `declared`).
+detail of a declaration's refusal	detail of a declaration's refusal	The detail of a declaration's refusal, from its template.
+digest	digest	what the capability selector reads about the task
+digest of a first prompt	digest of a first prompt	the digest made from the first prompt of a session
+digest of a request and the last turn	digest of a request and the last turn	the digest of a trigger's request with the session's last turn
+directory a cd moves to	directory a cd moves to	The directory after `cd <target>` from `base` (04.101): a target with an expansion other than `$HOME`, a glob, a backtick or `-` leaves it unknown.
+directory-changing commands	directory-changing commands	the shell builtins that move the working directory
+directory-forgetting command	directory-forgetting command	the shell builtin that returns to a remembered directory (popd)
+disclosure text of the selector	disclosure text of the selector	The disclosure the person consents to (spec 05 Formats, "The disclosure"): what each selector call sends, and where.
+dispatch of a tool call event	dispatch of a tool call event	[`Session::dispatch`] of a tool call's event: its fields, with `response` as `tool_response` when given.
+display form of a path for the selector	display form of a path for the selector	The repository-relative form of `path` under `root` (both absolute and normalised), or `None` when it is outside.
+display of a statement key	text of a statement key	how a selector statement key is written
+display of a trigger id	text of a trigger id	how a trigger id is written
+double-quote escape removal	double-quoted escapes removed	the escapes removed inside double quotes (lexer and walker)
+double-quoted escapes removed	double-quoted escapes removed	the escapes removed inside double quotes (lexer and walker)
+dummy selector key	dummy selector key	The dummy key a test's Forge is given.
+echo builtin	echo builtin	the echo builtin the walk knows
+echo command	echo builtin	the echo builtin the walk knows
+ecosystem by id	ecosystem by id	Ecosystem lookup by linear scan of the map vs parse+get.
+Edit tool call	Edit tool call	an Edit tool call the test harness makes
+edit tool call	Edit tool call	an Edit tool call the test harness makes
+effects of a hook decision	state writes performed while a hook decides	state written by port questions during decision instead of returned as effects
+effects performed while a hook decides	state writes performed while a hook decides	state written by port questions during decision instead of returned as effects
+effects the runtime performs	effects the runtime performs	the effects decision code returns, performed against the session store, state root and services
+embedded capability triggers	capability triggers	the set of capability triggers in force (the embedded triggers file)
+embedded triggers	capability triggers	the set of capability triggers in force (the embedded triggers file)
+embedded triggers name	embedded triggers name	embedded triggers name (priv const)
+emitted stdout of a JSON value	emitted stdout of a JSON value	a JSON value written to the hook's stdout
+emitted stdout of a json value	emitted stdout of a JSON value	a JSON value written to the hook's stdout
+end of a command and its pipeline stage (tokenizer)	end of a command and its pipeline stage (tokenizer)	Ends the current command;
+end of a word (tokenizer)	end of a word (tokenizer)	end of a word (tokenizer), as Lexer::end_word at crates/forge-guard/src/line/lex.rs:40 answers it
+end of the current text line (tokenizer)	end of the current text line (tokenizer)	Where the current line ends: its newline, or the end of the text.
+entries a file adds since its turn base	entries a file adds since its turn base	The entries of `path` whose names its turn-base copy `before` (`None`: absent then) holds no entry of (05 "Added entry").
+entry reader of a catalogue's language	entry reader of a catalogue's language	The catalogue's entry reader for its language, or why there is none.
+entrypoint of claude -p	entrypoints of an unattended session	the CLAUDE_CODE_ENTRYPOINT values that mean no person attends (claude -p / sdk-cli)
+entrypoints of an unattended session	entrypoints of an unattended session	the CLAUDE_CODE_ENTRYPOINT values that mean no person attends (claude -p / sdk-cli)
+envelope of hook stdin	envelope of hook stdin	Reads stdin into an [`Envelope`];
+environments found now	environments found now	the environments found at this moment, with what finding them read
+environments found now with what finding read	environments found now	the environments found at this moment, with what finding them read
+ephemeral finding for what a launcher was seen to run (installed check and message)	ephemeral finding of a package launcher	the finding for what a package launcher was seen to run (installed check and message)
+ephemeral finding of a package launcher	ephemeral finding of a package launcher	the finding for what a package launcher was seen to run (installed check and message)
+ephemeral-exec decider finding	ephemeral-exec decider	the decider that refuses a package launcher fetching what it runs from a registry
+errors building the guard	errors building the guard	what can go wrong while the guard is built
+event and what it carries	event and what it carries	The event and what it carries.
+every active capability	active capabilities of a plan	the capabilities the plan makes active (the active gate)
+every active policy's verdict on a call	combined answer on a call	every active policy's answer on a call, combined into one
+Every cap of the session in one table	session budgets table	every cap and budget of the session, in one table (spec 09 values)
+every command model in name order	every command model in name order	Every model with its command name, in name order.
+every policy's verdict on a call, combined	combined answer on a call	every active policy's answer on a call, combined into one
+every trigger	capability triggers	the set of capability triggers in force (the embedded triggers file)
+executability of a path for a detached record (nothing known)	executability of a path for a detached record (nothing known)	executability of a path for a detached record (nothing known), as Detached::is_executable at crates/forge-check/src/exec/records.rs:129 answers it
+existence of a path for a detached record (nothing known)	existence of a path for a detached record (nothing known)	existence of a path for a detached record (nothing known), as Detached::exists at crates/forge-check/src/exec/records.rs:126 answers it
+exit code of a hook call	exit code of a hook call	the exit code a hook process ends with, 2 waking the agent
+exit code that wakes the agent	exit code of a hook call	the exit code a hook process ends with, 2 waking the agent
+export lines of an activated environment	shell lines moving PATH and variables from before to now	the shell lines that move PATH and variables from a previous activation to the current one
+export lines of the agent's shell (shell quoting of a word)	export lines of the agent's shell (shell quoting of a word)	Quotes `word` for a POSIX shell: unchanged when it holds only safe characters, else in single quotes.
+extra hook fields of a row	extra hook fields of a row	extra hook fields of a row, as the item at crates/forge-app/src/host/hooks.rs:28 answers it
+fact for a detached record (nothing known)	fact for the guard	a project fact value, as the guard's surroundings answer it
+fact name of a command-model field	fact name of a command-model field	Command::try_from parses managed_by with FactName::parse inline while Manager/Declared use the `fact` deserializer.
+fact of the root for the guard	fact for the guard	a project fact value, as the guard's surroundings answer it
+fact value for a guard in a policy case	fact for the guard	a project fact value, as the guard's surroundings answer it
+failure of a library function	failure of a library function	forge-capabilities has 1 functions returning Result<_, String>: failures become prose inside the library instead of a thiserror variant, so callers can only show or drop them.
+field of the shipped selector configuration	field of the shipped selector configuration	A value of the shipped selector configuration (`<field>: <value>` at the top level).
+file line of an offset in a record	file line of an offset in a record	The line of the file holding the text at `offset`.
+file shape of a command model's shell option	file shape of a command model's shell option	private; its siblings are named WrapperFile, StdinFile
+file system reads in a pure layer	file system reads in a pure layer	Whether `path` exists (a symbolic link counts);
+file text after an edit	file text after an edit	The file's text after the edit, from its text before (`None`: it does not exist);
+file text at the turn's base	file text at the turn's base	A repository file's text at the turn's base (HEAD without a turn);
+file tool input path keys	file tool input path keys	The input keys naming a file tool's file (`Read`, `Edit`, `Write`, the notebook tools), then the path a search tool searches (`Grep`, `Glob`): resolution 158.
+file tools a permission rule covers	file tools a permission rule covers	The tools a permission rule naming this tool covers (04.96): `Read` covers the reads, `Edit` every edit.
+file unreadable at a path	file unreadable at a path	error variant/type (G9): 'cannot read {path}: {source}' copy
+file unwritable at a path	file unwritable at a path	error variant/type (G9): 'cannot write {path}: {source}' copy of forge_core::fs::WriteError;
+file written outside the repository	file written outside the repository	A file the session wrote outside the repository, as an after-edit run judges it (09.60).
+files a call changed once collected	files a call changed once collected	the files a shell call changed, once collected after the call
+files a shell call changed, once collected	files a call changed once collected	the files a shell call changed, once collected after the call
+files of a call an after-edit run judges	files of a call an after-edit run judges	which files of a call the after-edit run judges
+files part of a call matcher	files part of a call matcher	The files part of a call matcher: globs and roles (04.123).
+files that make a directory a project	files that make a directory a project	files that make a directory a project (priv const)
+files told to the type service at a turn	files told to the type service at a turn	What the type service is told (09.29, 09.39, 09.102).
+findings of a records grep	findings of a records grep	The findings of a records grep in `text`: (1-based line, message), each once.
+findings released at batch end	findings released at batch end	after-edit findings held for a batch and released at its end
+first command after a runner's options	command position after a runner's options	the first command position after a runner's (module) options
+first name of a subcommand as written	first name of a subcommand as written	Its first name, as written.
+first words of launching subcommands	first words of launching subcommands	The first words of its launching subcommands.
+forced ask routing	forced ask routing	`FORGE_ASK_REVIEW`: where an ask is routed.
+forced choice	forced choice	A variable that forces a choice Forge otherwise makes itself (`FORGE_ASK_REVIEW`, `FORGE_EDIT_TYPECHECK`).
+forced edit typecheck	forced edit typecheck	`FORGE_EDIT_TYPECHECK`: the type check after an edit.
+forge activate command	forge activate command	Prints the shell lines that activate the root unit's environments in the agent's shell;
+forge commands the agent may run	forge commands the agent may run	the forge subcommands the agent's Bash may run, and whether a given one is among them
+forge commands the agent may run / name of the use subcommand	forge commands the agent may run	the forge subcommands the agent's Bash may run, and whether a given one is among them
+Forge hook entries of a settings file	Forge hook entries of a settings file	the Forge hook entries found in a settings file (test harness)
+forge hook entries of a settings file	Forge hook entries of a settings file	the Forge hook entries found in a settings file (test harness)
+Forge hook entry of a settings file	Forge hook entry of a settings file	one Forge hook entry of a settings file (test harness)
+forge hook entry of a settings file	Forge hook entry of a settings file	one Forge hook entry of a settings file (test harness)
+Forge tool of a Claude Code call	Forge tool of a Claude Code call	the Forge tool view of a Claude Code tool call
+forge tool of a claude code call	Forge tool of a Claude Code call	the Forge tool view of a Claude Code tool call
+forge use command	use command output	what `claude-forge use <name> [<path>]` prints: an active capability's text, else an active catalogue's entries in reach of a path
+forge use subcommand name	forge use subcommand name	pub const; findings F11
+forge-failure note of a failure	forge-failure note of a failure	A failure becomes a `forge-failure` note and no opinion (09.108).
+gates of a capability	gates of a capability	the gates a capability passes before it is given: active (plan) then relevant (selector)
+git failure	git failure	error variant/type (G9): #[from] GitError;
+glob dialect of permission paths	glob dialect of permission paths	the glob dialect permission rule paths are matched in
+guard act of a call	what the guard reads a call as	the act the guard reads a tool call as (shell line, file touch, server call)
+guard deciders registry	table of engine deciders	the engine deciders a guard entry may name, declared in one table
+guard decision port	guard decision port	guard decision port, as Live::guard at crates/forge-app/src/hook/runtime/mod.rs:258 answers it
+guard not built	guard not built	error variant/type (G9): #[from] GuardError (planning.rs:237) but inside kept(): reaches callers as Plan(String)
+guard over active policies where the call is made	guard over active policies where the call is made	The guard over this level's active policies placed where the call is made (09.41).
+guard surroundings	guard surroundings	the lookups the guard makes of the project and machine, given by the caller
+guard surroundings of a policy case	guard surroundings	the lookups the guard makes of the project and machine, given by the caller
+guard's decider	guard's decider	A guard's decider: an engine decider of the guard's decision, given a fact when it reads one (04.111, 04.114).
+heading of on-demand lines	heading of on-demand lines	the heading above the on-demand capability lines
+here-string text	here-string text	here-string text, as Walker::herestring at crates/forge-guard/src/line/walk/redirect.rs:113 answers it
+heredoc bodies, tabs stripped for <<-	heredoc bodies, tabs stripped for <<-	The bodies of the heredocs declared on the line just ended, each up to its delimiter line.
+heredoc delimiter reading	heredoc delimiter reading	After `<<`: a heredoc's `[-]DELIM`;
+heredoc parts (body, redirects, continuation)	heredoc parts (body, redirects, continuation)	heredoc parts (body, redirects, continuation), as Walker::heredoc at crates/forge-guard/src/line/walk/redirect.rs:85 answers it
+home directory port	home directory port	home directory port, as Live::home_dir at crates/forge-app/src/hook/runtime/mod.rs:486 answers it
+homonym types inside forge-app	homonym types inside forge-app	The person at the terminal.
+hook call as triggers read it	hook call as triggers read it	A hook call, as the triggers read it.
+hook decision dispatch	hook decision dispatch	one hook event turned into a response and the effects the runtime performs
+hook decisions performing state writes	state writes performed while a hook decides	state written by port questions during decision instead of returned as effects
+hook entries registered for a level	hook entries registered for a level	A level's matcher groups, each `(Claude Code event, group)`: spec 09's rows for the level, then (project level) one `trigger` entry per trigger event and tools no row answers.
+hook entries table	hook entries table	the hook entries Forge registers and the hook wrapper each runs
+hook entries table (spec 09)	hook entries table	the hook entries Forge registers and the hook wrapper each runs
+hook entries the triggers need	hook entries the triggers need	the hook entries the capability triggers need registered
+hook entry of the triggers	hook entries the triggers need	the hook entries the capability triggers need registered
+hook entry row	hook entry row	one row of the registered hook entries table
+hook entry row of the registered table	hook entry row	one row of the registered hook entries table
+hook entry timeout	timeout of a hook entry	the timeout a registered hook entry has (pre-tool, post-tool, trigger and others)
+hook entry timeouts	timeout of a hook entry	the timeout a registered hook entry has (pre-tool, post-tool, trigger and others)
+hook event of a Forge hook wrapper command	hook event of a Forge hook wrapper command	the hook event a Forge hook wrapper command runs, read back by the test harness
+hook event of a Forge hook wrapper command (test harness)	hook event of a Forge hook wrapper command	the hook event a Forge hook wrapper command runs, read back by the test harness
+hook event of a hook input	hook event of a hook input	36 lines, flat match
+hook input as Claude Code writes it	hook input as Claude Code writes it	the hook stdin JSON as Claude Code writes it
+hook input as claude code writes it	hook input as Claude Code writes it	the hook stdin JSON as Claude Code writes it
+hook input JSON of an event	hook input JSON of an event	the hook input JSON the test harness writes for an event
+hook input json of an event	hook input JSON of an event	the hook input JSON the test harness writes for an event
+hook matcher group JSON	hook matcher group JSON	one matcher group of the hook settings JSON
+hook matcher group json	hook matcher group JSON	one matcher group of the hook settings JSON
+hook module public surface	public surface of the hook module	the items the hook module makes public
+hook of a Claude Code event	hook of a Claude Code event	the test harness running the hook of a Claude Code event
+hook of a claude code event	hook of a Claude Code event	the test harness running the hook of a Claude Code event
+hook output of a response	hook process output	the stdout and exit code a hook response is written as
+hook plan cache freshness	session plan cache freshness	whether the hook's cached session plan is still fresh (tool table answers unchanged)
+hook plan cache reader	hook plan cache	what the hooks read of the session plan, kept under the state root with what it was built from, and its reader
+hook process entry	hook process entry	Answers one hook call: `event` is the word `forge hook` was given (`pre-tool`, `stop`, …) at `level`, `stdin` Claude Code's input.
+hook process of the session	hook process of the session	The `claude-forge hook [--user] <hook_event>` process of this session, and how it is shown.
+hook process output	hook process output	the stdout and exit code a hook response is written as
+hook public surface	public surface of the hook module	the items the hook module makes public
+hook run with exact stdin	hook run with exact stdin	A hook given these exact stdin bytes (spec 09.4: input that is not JSON).
+hook scope resolved once	scope of a hook process	what a hook process knows about where it runs, resolved once: level, project, store
+hook state file io failure	hook state file io failure	error variant/type (G9): '{path}: {source}' copy of AppError::Io shape;
+hook state file not json	hook state file not json	error variant/type (G9): store.rs:140/148;
+hook stdout as JSON	hook stdout as JSON	a hook's stdout parsed as JSON (test harness)
+hook stdout as json	hook stdout as JSON	a hook's stdout parsed as JSON (test harness)
+hook waits on a type service	hook waits on a type service	the waits a hook makes on the type service
+hook word and its Claude Code event	Claude Code event of a hook word	the Claude Code hook event name a Forge hook word stands for, and back
+hook word of a trigger entry	trigger entry hook name	the hook word of a trigger entry
+hook wrapper command (run Forge when installed)	hook wrapper command	the shell wrapper a hook entry runs, which runs Forge when installed
+hook wrapper command of a hook event	hook wrapper command	the shell wrapper a hook entry runs, which runs Forge when installed
+hook's type-service waits	hook waits on a type service	the waits a hook makes on the type service
+hooks run at the same moment	hooks run at the same moment	Several hooks run at the same moment, as Claude Code runs the hooks of parallel tool calls: each `(hook_event, claude_event, fields)` is one process, all started together;
+hookSpecificOutput field	hookSpecificOutput field	a field of hookSpecificOutput of a response (test harness)
+hookspecificoutput field	hookSpecificOutput field	a field of hookSpecificOutput of a response (test harness)
+hookSpecificOutput text field	hookSpecificOutput text field	a text field of hookSpecificOutput of a response (test harness)
+hookspecificoutput text field	hookSpecificOutput text field	a text field of hookSpecificOutput of a response (test harness)
+how a call touches a path	how a call touches a path	the paths a call names and how it touches each
+how a capability reaches the agent	delivery mode of a capability	how a capability reaches the agent (context or on demand)
+how a command matcher holds	how a command matcher holds	How a command matcher holds on a line.
+how a command reads its program from stdin	program read from stdin	whether and how a command runs its stdin as its program
+how a line was read	how a line was read	Line.reading (and the Reading enum) is written by the walk and never read anywhere.
+how a nested script runs	how a nested script runs	How a nested script runs relative to its parent's directory.
+how a reviewer answer is sent back	how a reviewer's answer is sent back	how a reviewer's answer is handed back to the main agent
+how a reviewer's answer is sent back	how a reviewer's answer is sent back	how a reviewer's answer is handed back to the main agent
+how a session started	how a session started	How a session started (SessionStart's matcher values).
+how a tool call ended	how a tool call ended	How a tool call ended (PostToolUse or PostToolUseFailure).
+how after-edit findings reach the agent	how after-edit findings reach the agent	How an after-edit run's findings reach the agent: held for the call's batch, or at once without a `tool_use_id` (09.61, 09.62).
+how catalogue files are read	how catalogue files are read	How the files are read: their content now, `None` when one cannot be read.
+how Claude Code runs an async hook	how Claude Code runs an async hook	how Claude Code runs an asynchronous hook entry
+how claude code runs an async hook	how Claude Code runs an async hook	how Claude Code runs an asynchronous hook entry
+how the session's commands reach exposed tools and personal layers	how the session's commands reach exposed tools and personal layers	How the session's commands reach the exposed tools and the personal layers (09.26, 09.27): exported to the env file when there is one, else told;
+HTTP statuses of the selector	HTTP statuses of the selector	the HTTP statuses the selector answers with and what each means
+http statuses of the selector	HTTP statuses of the selector	the HTTP statuses the selector answers with and what each means
+id of a call a snapshot collects	id of a call a snapshot collects	The id of a call whose changes a snapshot collects: a shell call, or a server's edit tool (09.55).
+id of an active capability	id of an active capability	id of an active capability (Its id)
+identities of what environment finding read	identities of what environment finding read	The identities of what it read, now: a variable naming an environment it activated counts as unset, so the activation's own export changes nothing.
+identity of an ask	identity of an ask	The key of an ask about `tool` with `input` during a turn whose request is `request`.
+index as u32, saturating	index as u32, saturating	index as u32, saturating, as index at crates/forge-guard/src/line/walk.rs:280 answers it
+initializer package a create command runs	initializer package a create runs	the initializer package a create command runs
+initializer package a create runs	initializer package a create runs	the initializer package a create command runs
+initializer package templates of a create	initializer package templates of a create	The initializer package a `create` runs (`create-{name}`, `@{scope}/create`, `@{scope}/create-{name}`).
+inputs of one decision	inputs of one decision	Whether the caller is one of the session's reviewers (09.9), resolved once from the actor and the state.
+inputs of the plan cache	inputs of the plan cache	The catch-all treats (Level::Project, None) like the user level: a project-level scope without a project silently plans with user inputs.
+install at a command position	install at a command position	the install a command at a position makes (packages, requirements, source, elsewhere)
+install at a command position (packages, requirements, source, elsewhere)	install at a command position	the install a command at a position makes (packages, requirements, source, elsewhere)
+install that may not take the lock as it is	install that may not take the lock as it is	An install that may not take the lock as it is: the option that makes it take it, or a subcommand that does.
+installer command line	installer command line	the installer command line given in the not-installed message
+installer line of the not-installed message	installer command line	the installer command line given in the not-installed message
+installs a command line runs (public)	installs of commands at every command position	the installs a command line runs at every command position
+installs of a record's commands	installs of a record's commands	the installs read from the commands of a record file
+installs of commands at every command position	installs of commands at every command position	the installs a command line runs at every command position
+internal files read refusal text	internals refusal	the refusal of a call that touches Forge's internals, and its text
+internals of Forge a path belongs to	what a path is to Forge's internals	whether and how a path belongs to Forge's internals
+internals refusal	internals refusal	the refusal of a call that touches Forge's internals, and its text
+items a trigger reads	items a trigger reads	The items it reads in `input`: the array at `each`, or the input itself.
+json post request	json post request	A JSON POST: where, with which bearer token, what body, within how long, and the largest reply read.
+kept text	kept text	What a keeping trigger keeps: the text at `text` under the value at `key`.
+key of a selector statement	key of a selector statement	the key of one selector statement
+key of the session plan	key of the session plan cache	the key/fingerprint the session plan cache is kept under
+kind of a Claude Code tool call	kind of a tool call	the kind (shell, read, edit, server, agent, other) of a Claude Code tool call by its tool name
+kind of a tool call	kind of a tool call	the kind (shell, read, edit, server, agent, other) of a Claude Code tool call by its tool name
+largest selector reply	largest selector reply	the largest selector reply Forge reads
+largest selector reply read	largest selector reply	the largest selector reply Forge reads
+last turn as the host reads it	last turn of a session transcript	the last turn of Claude Code's session transcript, as the capability digest reads it
+last turn being read	last turn being read	The last turn, as far as the records are read.
+last turn of a session transcript	last turn of a session transcript	the last turn of Claude Code's session transcript, as the capability digest reads it
+launcher reading state	launcher reading state	launcher reading state, as the item at crates/forge-guard/src/decider/ephemeral.rs:138 answers it
+Layer 2 of Forge: the command model and the policy deciders	crate root of forge-guard	forge-guard's crate root and layer statement (layer 2)
+Layer 4 of Forge: capabilities	crate root of forge-capabilities	forge-capabilities' crate root and layer statement (layer 4)
+Layer 5 of Forge: the session	Layer 5 of Forge: the session	module, 157 lines (c14 module map)
+layout of a session store	layout of a session store	the session store's layout: one directory per session, one file per item
+lazy planning of one hook process	planning of one hook process	the session plan built lazily for one hook process (catalog, configs, decisions, facts, plan)
+lazy planning of one hook process (catalog, configs, decisions, facts, plan of a level)	planning of one hook process	the session plan built lazily for one hook process (catalog, configs, decisions, facts, plan)
+length of a delivery's context	length of a delivery's context	how long the context a delivery injects is (texts and on-demand section) measured against the budget
+length of the injected texts	length of a delivery's context	how long the context a delivery injects is (texts and on-demand section) measured against the budget
+length of the on-demand section	length of a delivery's context	how long the context a delivery injects is (texts and on-demand section) measured against the budget
+level holding the duties	level holding the duties	which level holds the session duties, and whether this one does
+levels a hook row registers at	levels a hook row registers at	Both is a third value beside forge_packs Level
+limits of the digest	limits of the digest	the size limits of the capability digest
+line appended to a log file	line appended to a log file	The hook runtime's append() writes each line with writeln!, which issues two write calls (the text, then the newline).
+line that activates environments before each command	activation before each command	the line that activates environments before each agent command
+list of names for a person (a, b and c)	list of names for a person (a, b and c)	A list for the person: `a`, `a and b`, `a, b and c`.
+live ports of one hook process	ports over the world for one hook	the live ports decision code asks, over the World, for one hook process
+logical record	logical record	One logical record: its text and where each of its lines starts in it.
+logical records of a file	logical records of a file	the logical records of a file (continuations joined)
+logical records of a file (continuations joined)	logical records of a file	the logical records of a file (continuations joined)
+longest subcommand matching the start of words	longest subcommand matching the start of words	The longest subcommand matching the start of `words` (spec 04.103), and how many words it takes.
+lookups the guard makes of project and machine	guard surroundings	the lookups the guard makes of the project and machine, given by the caller
+lookups the guard makes of project and machine (Surroundings)	guard surroundings	the lookups the guard makes of the project and machine, given by the caller
+loopback capability selector	loopback capability selector	the test harness's loopback capability selector, started
+loopback selector reply to a call	what the loopback selector answers	the reply the loopback selector gives a call
+loopback selector started	loopback capability selector	the test harness's loopback capability selector, started
+main agent call to the reviewer lifecycle	main agent call to the reviewer lifecycle	A call of another agent the reviewer lifecycle answers (09.87, 09.96);
+manager command for what an install would have done	manager command for what an install would have done	The manager's command for what an install would have done.
+manager command that installs the project	manager command that installs the project	manager command that installs the project (named in the ledger; no further definition)
+matcher of a hook row	matcher of a hook row	the matcher text of a hook row
+matcher reading vocabulary	matcher reading vocabulary	How a matcher reads a command's words: its model's vocabulary, and the options whose value it matches take one.
+matcher text of a hook row	matcher of a hook row	the matcher text of a hook row
+matcher tool names of a tool kind	Claude Code tools of a tool kind	the Claude Code tool names of one tool kind, as matchers and triggers list them
+matches and installs in a record body	matches and installs in a record body	What the patterns match in a record's body (after its head, at `at`), and its installs.
+MCP tool name of a server tool	MCP tool name of a server tool	the MCP tool name (mcp__<server>__<tool>) of a server tool
+MCP tool name of a server tool (mcp__<server>__<tool>)	MCP tool name of a server tool	the MCP tool name (mcp__<server>__<tool>) of a server tool
+memory effect when memory changed	memory effect when memory changed	memory effect when memory changed, as remember at crates/forge-capabilities/src/session.rs:165 answers it
+migrations desugared into norms and on-demand capabilities	migrations desugared into norms and on-demand capabilities	Every move becomes its pack's norm and capability;
+milliseconds in a second	milliseconds in a second	Moment's unit conversion is written in forge-guard and again in forge-app when building the moment from seconds.
+milliseconds serialisation of a selector timeout	milliseconds serialisation of a selector timeout	SelectorConfig derives Serialize, with a custom millis serializer, but nothing in the product serializes it.
+model of a command name	command model of a command name	the command model a command name (or alias, or versioned name) finds
+model of an exact name or alias	command model of a command name	the command model a command name (or alias, or versioned name) finds
+model selector construction	model selector construction	The selector of `config`, asked with `key` through `http`.
+moment in milliseconds from seconds	moment some seconds later	a moment some seconds later in milliseconds
+moment in ms since the epoch	moment in ms since the epoch	A moment, in milliseconds since the Unix epoch (from the caller's clock).
+moment some seconds later	moment some seconds later	a moment some seconds later in milliseconds
+moments that call the selector (disclosure vs triggers)	moments that call the selector (disclosure vs triggers)	The disclosure the person consents to (spec 05 Formats, "The disclosure"): what each selector call sends, and where.
+monotonic clock read	monotonic clock read	forge-app reads Instant::now directly in five places (waits and timings) outside the Clock port.
+moves a tool file declares	moves a tool file declares	The moves a tool file declares: to its `preferred` tool, and from its older releases to its last range.
+name `Action` across crates	name `Action` across crates	One tool call of the last turn.
+name `Context` across crates	name `Context` across crates	The World, the registries and the ports of one command.
+name `Counts` across crates	name `Counts` across crates	2 crates export different items named `Counts`: forge_app::report::Counts (struct, crates/forge-app/src/report/mod.rs:30: `counts`.);
+name `decide` across crates	name `decide` across crates	One decision per candidate, in candidate order (05.19, 05.20).
+name `Decision` across crates	name `Decision` across crates	The selector's decision on one capability.
+name `diff` across crates	name `diff` across crates	`forge diff`: the `changes` and `drift` sections (11.23);
+name `Exit` across crates	name `Exit` across crates	The status a command ends with (11.31).
+name `Install` across crates	name `Install` across crates	2 crates export different items named `Install`: forge_guard::Install (outside the public modules, crates/forge-guard/src/lib.rs:29);
+name `Level` across crates	name `Level` across crates	2 crates export different items named `Level`: forge_app::hook::Level (outside the public modules, crates/forge-app/src/hook/mod.rs:37);
+name `Moment` across crates	name `Moment` across crates	2 crates export different items named `Moment`: forge_guard::Moment (outside the public modules, crates/forge-guard/src/lib.rs:27);
+name `Origin` across crates	name `Origin` across crates	Where a configuration text comes from.
+name `Places` across crates	name `Places` across crates	Where paths are shown from, and how Bash calls are read.
+name `Question` across crates	name `Question` across crates	One question to the person.
+name `Reason` across crates	name `Reason` across crates	2 crates export different items named `Reason`: forge_guard::Reason (outside the public modules, crates/forge-guard/src/lib.rs:26);
+name `Reply` across crates	name `Reply` across crates	2 crates export different items named `Reply`: forge_app::port::Reply (enum, crates/forge-app/src/port.rs:63: The person's answer.);
+name `Report` across crates	name `Report` across crates	The report of one level (11.17): its sections in order.
+name `Request` across crates	name `Request` across crates	A request a trigger made.
+name `run` across crates	name `run` across crates	Answers one hook call: `event` is the word `forge hook` was given (`pre-tool`, `stop`, …) at `level`, `stdin` Claude Code's input.
+name `schemas` across crates	name `schemas` across crates	`forge pack schemas`: the published JSON Schemas, as `(path, schema)` (02 Formats).
+name `Scope` across crates	name `Scope` across crates	What `forge check` runs on (`--changed`, `--since`, `--all` exclude each other).
+name `serve` across crates	name `serve` across crates	`forge serve <words>` (hidden): runs the server the words name until it ends.
+name `Settings` across crates	name `Settings` across crates	2 crates export different items named `Settings`: forge_app::hook::Settings (outside the public modules, crates/forge-app/src/hook/mod.rs:33);
+name `Terminal` across crates	name `Terminal` across crates	2 crates export different items named `Terminal`: forge_app::hook::Terminal (outside the public modules, crates/forge-app/src/hook/mod.rs:33);
+name `ToolCall` across crates	name `ToolCall` across crates	3 crates export different items named `ToolCall`: forge_guard::ToolCall (outside the public modules, crates/forge-guard/src/lib.rs:27);
+name `Trigger` across crates	name `Trigger` across crates	One capability trigger: it requests (with the first alternative that gives text) or keeps, never both.
+name `Verdict` across crates	name `Verdict` across crates	Whether the selector selected a capability.
+name and value of an assignment node	name and value of an assignment node	name and value of an assignment node, as Walker::assignment at crates/forge-guard/src/line/walk.rs:206 answers it
+name of the selector configuration file	name of the selector configuration file	the file name (and shipped path) of the selector configuration
+named children of a node	named children of a node	named children of a node, as named at crates/forge-guard/src/line/walk.rs:284 answers it
+named children walked	named children walked	named children walked, as Walker::children at crates/forge-guard/src/line/walk.rs:171 answers it
+narrow world questions of decision code	world questions of decision code	the narrow questions decision code may ask of the world, and code that reads the world beyond them
+nearest directory at or above holding something	nearest directory at or above holding something	The nearest directory from `start` up to `top` holding one of the project files, in their preference order.
+nesting depth followed	nesting depth followed	the depth of nested scripts the walk follows
+next pipeline id	next pipeline id	next pipeline id (named in the ledger; no further definition)
+next pipeline stage of a command	next pipeline stage of a command	The command after `stage` in its pipeline.
+no approved test edits	no approved test edits	no approved test edits (None approved)
+no command models	no command models	No model: every command is read by the shell grammar alone.
+no session plan here	no session plan here	error variant/type (G9): planning.rs:165/168 build it inside kept(), so callers of session() get Plan("no session plan here"), never NoPlan
+no-opinion decision	no-opinion decision	no-opinion decision, as Decision::none at crates/forge-app/src/hook/decide/mod.rs:454 answers it
+non-empty paths a tool input names	paths a tool call names	the non-empty paths a tool call's input names (its target)
+norm updates against norms files	norm updates against norms files	what the agent is told when the norms that hold differ from the norms files
+norm updates not told yet	norm updates not told yet	The norm updates not told yet this session, as one text, and the effect remembering them.
+Norm updates: what the agent is told, once per session, when the norms that hold differ from the norms files the session	norm updates against norms files	what the agent is told when the norms that hold differ from the norms files
+note for a selector configuration error	note for a selector configuration error	The one note for the person: a `config` note for their file, a `forge-failure` for Forge's own data.
+note for a selector failure	note for a selector failure	The one note it leaves for the person (05.43–05.45).
+note kind of a selector failure	note kind of a selector failure	Its note kind: the machine for time, reach, rate and load;
+notes file name	notes file name	notes file name (priv const)
+Notes hooks leave for the person: never printed, recorded for `forge status` and `forge apply`, the newest notes-budget 	notes hooks leave for the person	notes hooks record for forge status and forge apply, never printed
+notes of a delivery	notes of a delivery	The notes it leaves for the person (05.55, 05.56).
+Notification hook	Notification hook	the test harness running the Notification hook
+notification hook	Notification hook	the test harness running the Notification hook
+noul answer values	noul answer values	The values the answer gives for the call's statements;
+noul protocol texts	noul protocol texts	The state's first field: who is talking to whom, and which field is the user's message.
+noul request body	noul request body	protocol framing; prompt texts are protocol constants
+numbers of the capability path (digest limits vs session budgets)	numbers of the capability path (digest limits vs session budgets)	The limits of 05.29 and 05.30, the ones the disclosure names.
+occurrences a replacement replaces	occurrences a replacement replaces	Which occurrences a replacement replaces.
+on-demand capabilities heading	heading of on-demand lines	the heading above the on-demand capability lines
+on-demand line of a capability	on-demand line of a capability	An on-demand line (05.51).
+on-demand lines offered in a session	on-demand lines offered in a session	The on-demand lines offered so far in this session, in order (09.46).
+one answer deciding a call	one answer deciding a call	One answer that decides a call.
+one call of a policy case	one call of a policy case	One call of a policy case: the tool, its command text or its path.
+one Claude Code session	one Claude Code session	one Claude Code session the test harness drives
+one claude code session	one Claude Code session	one Claude Code session the test harness drives
+one counted kind of a behaviour	counted call kind of a behaviour	one kind of call a behaviour policy counts
+one effect performed	performing one effect	carrying out one effect against the world
+one guard	compiled guard entry	one guard entry of a policy compiled (command matcher and decider)
+one hook call parsed	one hook call parsed	a hook call read into Forge's types: event, tool call and kind, actor, prompt
+one hook process answer	one hook process answer	One hook process's answer (spec 09, "Responses").
+one install a line runs	one install a line runs	One install a command line runs (spec 04.113).
+one migration with its declaration	one migration with its declaration	One move, with where it was declared.
+one option as read	one option as read	One option, as read.
+one replacement of an edit	one replacement of an edit	one replacement an edit input makes
+one replacement of an edit input	one replacement of an edit	one replacement an edit input makes
+one sandbox entry ({name} found or literal)	one sandbox entry ({name} found or literal)	One sandbox entry: a literal value, or `{name}`, a sandbox value an extension finds.
+one scripted selector value	scripted value of a statement	a selector value scripted by the test harness for a statement
+one simple command	one simple command	one simple command (One simple command)
+one tool call	one tool call	One tool call: its tool, input, and `tool_use_id` (None for a call Claude Code gives no id).
+one word of the arguments	one word of the arguments	One word of the arguments.
+one-letter options a single-sign word is written as	one-letter options a single-sign word is written as	the one-letter options an option cluster word stands for
+one-letter options a single-sign word is written as (option cluster)	one-letter options a single-sign word is written as	the one-letter options an option cluster word stands for
+operand and package option of a launcher	operand and package option of a launcher	The word its options lead to from `from` (the one after a `--` too), and the last `package` option before it, or after it up to a `--` with `late_options`.
+option vocabulary of a command	option vocabulary of a command	the option vocabulary of a command model's options
+option vocabulary of a model's options	option vocabulary of a command	the option vocabulary of a command model's options
+option vocabulary of what a call does	option vocabulary of what a call does	The options of what it does: its subcommand's, else the command's.
+optional user configuration file (absent means default)	optional user configuration file (absent means default)	The configuration at `file` (the config root's `selector.yaml`), else the shipped one when there is no such file or no config root (05.47, 12.49).
+options and positionals	options and positionals of words	words read into options and positionals
+options and positionals of words	options and positionals of words	words read into options and positionals
+options of an option class	options of an option class	The options of `class`.
+package manager owning installs	package manager owning installs	The manager that owns what the commands `managed_by` its fact install (spec 06, `manager`).
+package-add decider finding	package-add decider	the decider that judges commands adding packages
+package-add detail text (it adds a, b and c)	package-add detail text (it adds a, b and c)	`package-add`: the first install that adds a named package.
+package-add judging an edit	package-add judging an edit	The guard branches inline on the decider's name to give `package-add` its edit behaviour, instead of a property in the DECIDERS table.
+package-manager bypass at a command position	package-manager bypass at a command position	the bypass of the package manager at a command position (reason, detail)
+package-manager bypass at a command position (reason, detail)	package-manager bypass at a command position	the bypass of the package manager at a command position (reason, detail)
+package-manager decider finding	package-manager decider	the decider that judges commands bypassing the project's package manager
+packages an edit adds to a dependency manifest	packages an edit adds to a dependency manifest	the packages an edit adds to a dependency manifest (package-add gate)
+packages an edit adds to a manifest (gate)	packages an edit adds to a dependency manifest	the packages an edit adds to a dependency manifest (package-add gate)
+packs do not load	packs do not load	error variant/type (G9): String of first 3 errors joined ';
+panic inside a hook	panic inside a hook	a panic inside a hook process and how it is answered
+parse of a command line from a directory	parsed command line	a Bash command line parsed (from a directory, with the command models) into the simple commands it runs
+parse of a command line run from a directory	parsed command line	a Bash command line parsed (from a directory, with the command models) into the simple commands it runs
+parsed command line	parsed command line	a Bash command line parsed (from a directory, with the command models) into the simple commands it runs
+parsed command line of a shell call	parsed command line	a Bash command line parsed (from a directory, with the command models) into the simple commands it runs
+parsed line from text (walk set-up)	parsed command line	a Bash command line parsed (from a directory, with the command models) into the simple commands it runs
+parts joined by a blank line	separator of parts	the blank line joining parts of a request or context
+path of the shipped selector configuration	name of the selector configuration file	the file name (and shipped path) of the selector configuration
+path selector calls are posted to	path selector calls are posted to	The path selector calls are posted to.
+paths a call names and how it touches each	how a call touches a path	the paths a call names and how it touches each
+paths a file tool input names	paths a tool call names	the non-empty paths a tool call's input names (its target)
+paths a snapshot leaves out	paths a snapshot leaves out	Claude Code's worktree directory '.claude/worktrees' is a literal outside forge-app's host module, written twice in the same file (status filter and git add pathspec).
+per-hook-word behaviour (spinner, not-installed message, locks while deciding)	per-hook-word behaviour	the spinner, not-installed message and lock-while-deciding of each hook word
+performing effects	performing effects	Performs effects; the notes they make are returned for recording.
+performing one effect	performing one effect	carrying out one effect against the world
+permission for the use command	permission for the use command	the settings permission that lets the agent run the use command
+permission mode for routing	permission mode for routing	The session's permission mode, as far as routing an ask cares (09.80).
+permission path glob dialect	glob dialect of permission paths	the glob dialect permission rule paths are matched in
+permission request verdict	permission request verdict	the verdict a PermissionRequest answer carries
+permission request verdict of a response	permission request verdict	the verdict a PermissionRequest answer carries
+permission rule invalid	permission rule invalid	error variant/type (G9): one owner
+permission rule read	permission rule read	a Claude Code permission rule read the way Claude Code reads it (tool, anchor, glob)
+permission rule read (tool, anchor, glob)	permission rule read	a Claude Code permission rule read the way Claude Code reads it (tool, anchor, glob)
+permission rule syntax	permission rule syntax	the Tool(specifier) syntax of a permission rule
+permission rule syntax (Tool(specifier))	permission rule syntax	the Tool(specifier) syntax of a permission rule
+permissionDecision of a response	permissionDecision of a response	the permissionDecision of a hook response (test harness)
+permissiondecision of a response	permissionDecision of a response	the permissionDecision of a hook response (test harness)
+permissionDecisionReason of a response	permissionDecisionReason of a response	the permissionDecisionReason of a hook response (test harness)
+permissiondecisionreason of a response	permissionDecisionReason of a response	the permissionDecisionReason of a hook response (test harness)
+PermissionRequest hook	PermissionRequest hook	the test harness running the PermissionRequest hook
+permissionrequest hook	PermissionRequest hook	the test harness running the PermissionRequest hook
+permissions of a policy	permissions of a policy	The loader checks permission tools against FileTool, an enum of Claude Code tool names (Read, Edit, Write, NotebookEdit...) living in forge-packs;
+permissions, guards and sandbox of a policy	permissions, guards and sandbox of a policy	A policy's permissions, guards and sandbox entries.
+pipeline stage	pipeline stage	A command's place in a pipeline: the next stage reads its output.
+pipeline stage walked	pipeline stage walked	Walks `k` as `stage` of its pipeline (with the redirections pending, if any);
+pipeline walked	pipeline walked	pipeline walked, as Walker::pipeline at crates/forge-guard/src/line/walk.rs:196 answers it
+place a launcher binary is installed	place a launcher binary is installed	A place a launcher's binary is installed in, relative to a directory (`node_modules/.bin/{name}`).
+plain tokenizer state	plain tokenizer state	plain tokenizer state, as the item at crates/forge-guard/src/line/lex.rs:18 answers it
+planning failure (stringified)	planning failure (stringified)	kept() caches each lazily planned value as Result<T, String>, so every HookError from catalog, configs, facts, decisions, plan, session, guard and models (Packs, Config, Facts, Guard, NoPlan, State, Git) reaches its call
+planning of one hook process	planning of one hook process	the session plan built lazily for one hook process (catalog, configs, decisions, facts, plan)
+plugins the person's user settings enable	plugins the person's user settings enable	The plugins the person's user settings enable (`enabledPlugins`, 10.35).
+policies' answer on a call	combined answer on a call	every active policy's answer on a call, combined into one
+policy compiled	compiled policy	one policy compiled for the guard
+policy glob invalid	policy glob invalid	error variant/type (G9): typed GlobError
+policy invalid	policy invalid	error variant/type (G9): typed Problem
+popd builtin	directory-forgetting command	the shell builtin that returns to a remembered directory (popd)
+port questions that write	state writes performed while a hook decides	state written by port questions during decision instead of returned as effects
+port to read behaviour states	behaviour state of a policy for an agent	the counts and quiet state of a behaviour policy for an agent, through the port that reads them
+ports over the World for one hook	ports over the world for one hook	the live ports decision code asks, over the World, for one hook process
+ports over the world for one hook	ports over the world for one hook	the live ports decision code asks, over the World, for one hook process
+positional argument pattern	positional argument pattern	A positional pattern: `*` globs, `|` alternatives (in `sub`), or a `/regex/`.
+post reply	reply to a JSON post	the reply of a JSON POST request
+post-tool entry timeout	timeout of a hook entry	the timeout a registered hook entry has (pre-tool, post-tool, trigger and others)
+post-tool hook entry timeout	timeout of a hook entry	the timeout a registered hook entry has (pre-tool, post-tool, trigger and others)
+post-tool-types collect poll interval	collect poll interval	how often the post-tool-types collect polls for files changed by a call
+post-tool-types decision	post-tool-types decision	The asynchronous type check after a batch of calls (09.66–09.68): the running type services' errors in the files the batch's calls changed wake the agent, once the whole batch has landed.
+post-tool-types hook	post-tool-types hook	The asynchronous type check after a batch of `calls` (`post-tool-types` on PostToolBatch).
+PostToolBatch hook	PostToolBatch hook	the test harness running the PostToolBatch hook
+posttoolbatch hook	PostToolBatch hook	the test harness running the PostToolBatch hook
+PostToolUse and the asynchronous type check after a call	PostToolUse decision	the decision on PostToolUse and the asynchronous type check after a call
+PostToolUse decision	PostToolUse decision	the decision on PostToolUse and the asynchronous type check after a call
+posttooluse decision	PostToolUse decision	the decision on PostToolUse and the asynchronous type check after a call
+PostToolUse hook	PostToolUse hook	the test harness running the PostToolUse hook
+posttooluse hook	PostToolUse hook	the test harness running the PostToolUse hook
+PostToolUse hooks run at the same moment	PostToolUse hooks run at the same moment	the test harness running several PostToolUse hooks at once
+posttooluse hooks run at the same moment	PostToolUse hooks run at the same moment	the test harness running several PostToolUse hooks at once
+PostToolUseFailure hook	PostToolUseFailure hook	the test harness running the PostToolUseFailure hook
+posttoolusefailure hook	PostToolUseFailure hook	the test harness running the PostToolUseFailure hook
+pre-tool entry timeout	timeout of a hook entry	the timeout a registered hook entry has (pre-tool, post-tool, trigger and others)
+pre-tool hook entry timeout	timeout of a hook entry	the timeout a registered hook entry has (pre-tool, post-tool, trigger and others)
+pre-turn-changes decider finding	pre-turn-changes decider	the decider refusing a command whose pathspecs reach paths with uncommitted changes when the turn opened
+PreToolUse answer that decides	PreToolUse answer that decides	the PreToolUse answer that decides a call
+pretooluse answer that decides	PreToolUse answer that decides	the PreToolUse answer that decides a call
+PreToolUse decision	PreToolUse decision	the PreToolUse decision: reviewer lifecycle, internals and command-line refusal, then every policy
+pretooluse decision	PreToolUse decision	the PreToolUse decision: reviewer lifecycle, internals and command-line refusal, then every policy
+PreToolUse hook	PreToolUse hook	the test harness running the PreToolUse hook
+pretooluse hook	PreToolUse hook	the test harness running the PreToolUse hook
+PreToolUse: the reviewer lifecycle first, then the internals refusal and the command-line refusal, then every policy of 	PreToolUse decision	the PreToolUse decision: reviewer lifecycle, internals and command-line refusal, then every policy
+private directory mode	private directory mode	the directory mode (0700) Forge gives its private state directories
+private file mode	private file mode	the file mode (0600) Forge gives its private state files
+process constants of a decision	process constants of a decision	What does not change during a process: settings, budgets, the moment.
+process failure	process failure	error variant/type (G9): #[from] ProcError;
+process lister	process lister	the process lister and its program
+process lister program	process lister	the process lister and its program
+process lister timeout	process lister timeout	the time the process lister may take
+program and subcommand of a command line	program and subcommand of a command line	the program and subcommand of a command line (shown to the selector)
+program and subcommand of a command line (shown to the selector)	program and subcommand of a command line	the program and subcommand of a command line (shown to the selector)
+program name in messages to the person	program name in messages to the person	Forge's program: its release binary, and the name the agent runs it by (05.51, 05.57).
+project a call is made in	project a call is made in	The project a call is made in.
+project config refused	project config refused	error variant/type (G9): planning.rs:93/99/112 stringify Issues and DecisionError;
+project directory of claude code	project directory of claude code	`CLAUDE_PROJECT_DIR`: the repository a hook or the launcher works in;
+project facts not gathered	project facts not gathered	error variant/type (G9): #[from] FactsError but planning.rs:49-50 kept() turns it into HookError::Plan(String) for every caller
+project of the process	project of the process	project of the process, as Live::project at crates/forge-app/src/hook/runtime/mod.rs:98 answers it
+project pointed at the loopback selector	project pointed at the loopback selector	Points `p`'s Forge at this selector: `<config>/selector.yaml` with this endpoint and the shipped model, the key read from [`KEY_VARIABLE`], which is set to [`DUMMY_KEY`] for every later run of `p`.
+project root of the level	project root of the level	project root of the level, as Planning::project_root at crates/forge-app/src/hook/runtime/planning.rs:63 answers it
+ps timeout	process lister timeout	the time the process lister may take
+pub API used only by forge-guard's own tests	public surface of forge-guard	the items forge-guard makes public and their public paths
+pub items used only in the crate	public surface of forge-app	the items forge-app makes public and their public paths
+public path of an item of forge-app	public surface of forge-app	the items forge-app makes public and their public paths
+public path of an item of forge-capabilities	public surface of forge-capabilities	the items forge-capabilities makes public and their public paths
+public path of an item of forge-guard	public surface of forge-guard	the items forge-guard makes public and their public paths
+public surface of forge-app	public surface of forge-app	the items forge-app makes public and their public paths
+public surface of forge-capabilities	public surface of forge-capabilities	the items forge-capabilities makes public and their public paths
+public surface of forge-guard	public surface of forge-guard	the items forge-guard makes public and their public paths
+question a reviewer is asked	question a reviewer is asked	the question a reviewer is asked about a policy's ask
+quiet period after a behaviour decides	quiet period of a behaviour	the quiet period after a behaviour decides
+quiet period of a behaviour	quiet period of a behaviour	the quiet period after a behaviour decides
+quote and escape removal of a shell word	word text without its quotes	a shell word's text with its quoting removed, and the command substitutions in it
+quote removal of a shell word	word text without its quotes	a shell word's text with its quoting removed, and the command substitutions in it
+raw command of a command node	raw command of a command node	raw command of a command node, as Walker::command at crates/forge-guard/src/line/walk.rs:242 answers it
+raw command of words only	raw command of words only	raw command of words only, as Raw::words at crates/forge-guard/src/line/walk.rs:74 answers it
+raw tool call	raw tool call	a tool call as the digest reads it raw
+raw tool call target	target of a tool call in the digest	what a tool call targets, as the digest shows it
+Read tool call	Read tool call	a Read tool call the test harness makes
+read tool call	Read tool call	a Read tool call the test harness makes
+Reading a command: its wrappers and runners, the directory it moves to, and the command lines it runs	reading a command's wrappers and runners	reading a command: wrappers, runners, directory moves and the command lines it runs
+reason of a verdict without a detail	reason of a verdict without a detail	A reason with no detail.
+reason text of a policy entry	reason text of a policy entry	'the entry's reason, else the policy's description' is written four times.
+reason the agent reads	reason the agent reads	The reason the agent reads (04.91): the entry's reason (or its policy's description), followed by ` Here: <detail>.` when a decider found a detail.
+record of consent	record of consent	Records consent to `disclosure`, given at `at` (time since the Unix epoch).
+redirected statement walked	redirected statement walked	redirected statement walked, as Walker::redirected at crates/forge-guard/src/line/walk/redirect.rs:16 answers it
+redirection and heredoc reading	redirection operator and target	a redirection's operator and target as read (lexer and walker)
+redirection and target	redirection operator and target	a redirection's operator and target as read (lexer and walker)
+redirection operator and target	redirection operator and target	a redirection's operator and target as read (lexer and walker)
+redirection operator and target reading	redirection operator and target	a redirection's operator and target as read (lexer and walker)
+redirections waiting for their command	redirections waiting for their command	Redirections and input waiting for the command of a redirected statement.
+Redirections, heredocs and here-strings: what they hold, and the command they go to	redirections, heredocs and here-strings	what redirections, heredocs and here-strings hold and the command they go to
+refusal text of use for an unavailable name	refusal text of use for an unavailable name	No active capability has the name here (or there is no project): stderr, exit 1 (05.59).
+refusing a command the agent runs	command-line refusal	the PreToolUse refusal of a forge command the agent may not run
+remote spec text of a launcher	remote spec text of a launcher	Fallback text duplicates the value packs give in exec.remote.
+reply to a json post	reply to a JSON post	the reply of a JSON POST request
+repository facts SessionStart gives	repository facts SessionStart gives	the repository facts SessionStart gives the agent
+repository path of the hook's working directory	repository path of the hook's working directory	the repository and repository path of the hook's working directory (scope root)
+repository paths a command's pathspecs discard	repository paths a command's pathspecs discard	What a command discards: the repository-relative paths its pathspecs name ("" is the whole repository).
+repository unreadable	repository unreadable	HookError::Repository is never constructed (no `HookError::Repository`, no `Repository {` outside its definition).
+request a trigger made	request a trigger made	the request a capability trigger made
+request part	request part	One part of a request alternative.
+request text of a trigger	request text of a trigger	The text of its first request alternative that gives one.
+requests a hook call fires	requests a hook call fires	the requests a hook call fires at the capability triggers
+requests the selector got	requests the selector got	Every request so far, in order.
+response of the policies' answer	response of the policies' answer	The policies' answer on the call: a deny, an ask where it goes, or no opinion.
+responses of a tool call carried through	responses of a tool call carried through	The three responses of a tool call carried through: PreToolUse, PostToolUse, PostToolBatch.
+review closing at SubagentStop	review closing at SubagentStop	the review closed at SubagentStop with its verdict recorded
+review closing at subagentstop	review closing at SubagentStop	the review closed at SubagentStop with its verdict recorded
+review lifecycle state	review lifecycle state	the state of the review lifecycle as one enum
+review lifecycle transition	review lifecycle transition	ReviewState has no transition function: Waiting, Running and Closing are built inline at four decision sites.
+review linked at SubagentStart	review linked at SubagentStart	the reviewer linked to its review at SubagentStart
+review linked at subagentstart	review linked at SubagentStart	the reviewer linked to its review at SubagentStart
+review linked to the calling reviewer	review linked to the calling reviewer	The review linked to the calling reviewer.
+review margin under pre-tool timeout	review margin under pre-tool timeout	review margin under pre-tool timeout (priv const)
+review margin under the pre-tool timeout	review margin under the pre-tool timeout	What a review leaves of the `pre-tool` timeout.
+review retry text	review retry text	review retry text (pub(crate) const)
+reviewer agent definition text	reviewer agent definition text	The reviewer's definition (`agents/quality-reviewer.md`) with this machine's model and effort (10.37).
+reviewer agent model and effort	reviewer model and effort	the model and effort the reviewer agent runs with, from the environment or the default
+reviewer agent name	reviewer agent name and definition path	the reviewer agent's type name and the path of its definition
+reviewer agent name and definition path	reviewer agent name and definition path	the reviewer agent's type name and the path of its definition
+reviewer agent type	reviewer agent name and definition path	the reviewer agent's type name and the path of its definition
+reviewer agent type and its definition path	reviewer agent name and definition path	the reviewer agent's type name and the path of its definition
+reviewer agent type name	reviewer agent name and definition path	the reviewer agent's type name and the path of its definition
+reviewer answer parsed	reviewer answer parsed	the reviewer's answer read and validated
+reviewer answer shape text	reviewer answer shape text	reviewer answer shape text (priv const)
+reviewer answer transition	reviewer answer transition	A reviewer's answer (09.92–09.94, 09.97).
+reviewer answer-recorded text	reviewer answer-recorded text	reviewer answer-recorded text (pub(crate) const)
+reviewer effort	reviewer model and effort	the model and effort the reviewer agent runs with, from the environment or the default
+reviewer linked to a review	review linked at SubagentStart	the reviewer linked to its review at SubagentStart
+reviewer model	reviewer model and effort	the model and effort the reviewer agent runs with, from the environment or the default
+reviewer no-changes instruction text	reviewer no-changes instruction text	reviewer no-changes instruction text (pub(crate) const)
+reviewer no-messages text	reviewer no-messages text	reviewer no-messages text (pub(crate) const)
+reviewer time-up text	reviewer time-up text	reviewer time-up text (pub(crate) const)
+reviewer verdict decision	reviewer verdict decision	A verdict: a reviewer's, or one already reached for the same ask.
+reviewer's own call decision	reviewer's own call decision	A call of a reviewer (09.90–09.94, 09.96);
+role emptiness for a detached record (nothing known)	whether a role holds no file for the guard	whether a role holds no file, as the guard's surroundings answer it
+role membership for a detached record (nothing known)	whether a path has a role for the guard	whether a path has a role, as the guard's surroundings answer it
+Routing an ask and the reviewer: where an ask goes, the review lifecycle as one state enum, and reading a reviewer's ans	routing of asks and the reviewer	routing an ask and the reviewer: ask destination, review lifecycle, reviewer answer
+run as from an agent (CLAUDECODE=1)	run as from an agent	a test run as if from an agent (CLAUDECODE=1)
+run as from an agent (claudecode=1)	run as from an agent	a test run as if from an agent (CLAUDECODE=1)
+safe path component of a host id	safe path component of a host id	a host id (session id) made safe as a directory name
+sandbox value of this machine	sandbox value of this machine	A `sandbox-value` pack extension's answer, run by the caller through forge-sdk (04.117).
+scope of a hook call	scope of a hook process	what a hook process knows about where it runs, resolved once: level, project, store
+scope of a hook process	scope of a hook process	what a hook process knows about where it runs, resolved once: level, project, store
+scope of a nested script (dir, pending, stage saved)	scope of a nested script (dir, pending, stage saved)	Runs `f` as a nested script runs: one level deeper, with no pending redirection or stage;
+scope of one hook process	scope of a hook process	what a hook process knows about where it runs, resolved once: level, project, store
+scratch directories of the session	scratch directories of the session	`CLAUDE_CODE_TMPDIR` then `TMPDIR`, when absolute: the scratch directories searched for files a command wrote.
+script of a sh -c wrapper command	script of a sh -c wrapper command	The script inside a wrapper command `sh -c '<script>'`.
+script parsed and walked at its depth	script parsed and walked at its depth	Parses and walks a script: the line itself, or text a nested shell runs.
+script read by the tokenizer	line read by the plain tokenizer	the commands of a script read by the fallback tokenizer when tree-sitter finds a syntax error
+script text or file a shell is given	what a shell is given	the script text or file a shell is given
+scripted value of a statement	scripted value of a statement	a selector value scripted by the test harness for a statement
+seconds per day	seconds per day	priv const; findings F16
+seconds per hour	seconds per hour	priv const; findings F16
+selection internals	selection internals	A capability's threshold.
+selector answer	selector answer	the answer the configured capability selector returns for one call
+selector answer unparsable	selector answer unparsable	error variant/type (G9): third-party answer text
+selector answering a body	selector answering a body	Answers every later call with `body` (200).
+selector answering a status	selector answering a status	Answers every later call with HTTP `status` and no body.
+selector call	selector call	the one selector call for the candidates of a trigger
+selector call bodies	selector call bodies	The bodies of the selector calls so far, in order.
+selector call failure	selector call failure	Why one selector call gave no answer (05.43–05.45).
+selector call for candidates	selector call	the one selector call for the candidates of a trigger
+selector call refused	selector call refused	error variant/type (G9): one owner
+selector call timed out	selector call timed out	error variant/type (G9): third-party API failure;
+selector configuration	selector configuration	which selector implementation speaks to which service, with which model, key variable and limits
+selector configuration failure	selector configuration failure	a selector configuration that cannot be read as YAML or has the wrong shape
+selector configuration file written	selector configuration file written	Writes a selector configuration `<config>/selector.yaml` (05.47) that replaces the shipped one: the shipped protocol and model, `endpoint`, the key read from `key_variable`, and `timeout_ms`.
+selector configuration shape	selector configuration shape	A value of the shipped selector configuration (`<field>: <value>` at the top level).
+selector decision	selector decision on a capability	the selector's decision on one candidate capability
+selector digest limits	limits of the digest	the size limits of the capability digest
+selector HTTP status forbidden	HTTP statuses of the selector	the HTTP statuses the selector answers with and what each means
+selector HTTP status OK	HTTP statuses of the selector	the HTTP statuses the selector answers with and what each means
+selector HTTP status overloaded	HTTP statuses of the selector	the HTTP statuses the selector answers with and what each means
+selector HTTP status rate limited	HTTP statuses of the selector	the HTTP statuses the selector answers with and what each means
+selector HTTP status unauthorized	HTTP statuses of the selector	the HTTP statuses the selector answers with and what each means
+selector HTTP status unavailable	HTTP statuses of the selector	the HTTP statuses the selector answers with and what each means
+selector key	store of the selector key	where the selector key is stored
+selector key exposure	selector key exposure	The key itself, for the authorization of a selector call and nothing else.
+selector key file name	selector key file name	selector key file name (priv const)
+selector key from text	selector key from text	A key typed or read from the key variable;
+selector key refused	selector key refused	error variant/type (G9): one owner
+selector limits	selector limits	The threshold of a capability whose file sets none (05 "Threshold").
+selector overloaded	selector overloaded	error variant/type (G9): one owner
+selector port	selector port	the port that decides the relevant gate
+selector port implementations	selector port implementations	The port implementations Forge has: how a selector call is framed and its answer read.
+selector presence	selector presence	Whether the selector is asked in this session.
+selector prompt false criterion	selector prompt wording	the wording of the selector prompt (task, situation, criteria)
+selector prompt situation text	selector prompt wording	the wording of the selector prompt (task, situation, criteria)
+selector prompt task text	selector prompt wording	the wording of the selector prompt (task, situation, criteria)
+selector prompt true criterion	selector prompt wording	the wording of the selector prompt (task, situation, criteria)
+selector prompt wording	selector prompt wording	the wording of the selector prompt (task, situation, criteria)
+selector protocol the harness speaks	selector protocol the harness speaks	The protocol the harness speaks.
+selector rate limited	selector rate limited	error variant/type (G9): one owner
+selector state	selector state of this machine	this machine's consent and key state deciding whether the selector may be asked
+selector store directory mode	private directory mode	the directory mode (0700) Forge gives its private state directories
+selector store file mode	private file mode	the file mode (0600) Forge gives its private state files
+selector unreachable	selector unreachable	error variant/type (G9): third-party error text at the port
+selector verdict	selector verdict	Whether the selector selected a capability.
+separator of context parts	separator of parts	the blank line joining parts of a request or context
+separator of request parts	separator of parts	the blank line joining parts of a request or context
+server and tool of an MCP tool name	server and tool of an MCP tool name	The server and tool of an MCP tool name (`mcp__<server>__<tool>`).
+session as a subagent	session as a subagent	The same session, its calls made by subagent `agent_id` of type `agent_type`.
+session budgets table	session budgets table	every cap and budget of the session, in one table (spec 09 values)
+session directory from Claude Code's input	session directory from Claude Code's input	DUP/INV7 with DIFFERENCE (the inventory has only the INV7 smell): the status line reads Claude Code's JSON itself and prefers workspace.current_dir over cwd, the hooks take cwd.
+session environment file	session environment file	`CLAUDE_ENV_FILE`: the session's environment file, given to SessionStart.
+session failures	session failures	the session's failures, typed until they become a forge-failure note
+session id	session id	session id, as the item at crates/forge-core/src/ids.rs:324 answers it
+session id as a directory name	safe path component of a host id	a host id (session id) made safe as a directory name
+session id of a hook input	session id of a hook input	The session's id as a directory name;
+session id when absent	session id when absent	the session id used when a hook input has none
+session of the project	session of the project	A Claude Code session in this project, to drive the hooks (chapter 09).
+session permission mode	session permission mode	`permission_mode` of every input (`default`, `acceptEdits`, `plan`, `dontAsk`, `bypassPermissions`).
+session plan cache fingerprint	key of the session plan cache	the key/fingerprint the session plan cache is kept under
+session plan cache freshness	session plan cache freshness	whether the hook's cached session plan is still fresh (tool table answers unchanged)
+session plan cache freshness (tool table answers unchanged)	session plan cache freshness	whether the hook's cached session plan is still fresh (tool table answers unchanged)
+session plan of this level	session plan of this level	the session plan of this level, through its port
+session plan port	session plan of this level	the session plan of this level, through its port
+session plan read without planning	hook plan cache	what the hooks read of the session plan, kept under the state root with what it was built from, and its reader
+session settings from the environment	session settings from the environment	The entrypoint of `claude -p`, which runs an asynchronous hook in the foreground unless its input is streamed (09.68).
+session store dir of type-check base copies	session store dir of type-check base copies	session store dir of type-check base copies (priv const)
+session store item update	session store item update	post-tool, post-tool-types, stop and session-start load the session state WITHOUT the store lock and decide on it;
+session store sweep	session store sweep	The SessionStart sweep (09.31): other sessions' stores and old Bash snapshots.
+session-start hook name	session-start hook name	The hook event that downloads in the background.
+SessionEnd hook	SessionEnd hook	the test harness running the SessionEnd hook
+sessionend hook	SessionEnd hook	the test harness running the SessionEnd hook
+SessionStart decision	SessionStart decision	the decision on SessionStart
+sessionstart decision	SessionStart decision	the decision on SessionStart
+SessionStart hook	SessionStart hook	the test harness running the SessionStart hook
+sessionstart hook	SessionStart hook	the test harness running the SessionStart hook
+SessionStart, UserPromptSubmit, PostToolUse, PostToolBatch, capability triggers and Notification	decisions of the session events	the decisions on SessionStart, UserPromptSubmit, PostToolUse, PostToolBatch, triggers and Notification
+setup statements	setup statements	shell statements that only set up (05.30)
+setup statements (05.30)	setup statements	shell statements that only set up (05.30)
+setup statements of the shell (05.30)	setup statements	shell statements that only set up (05.30)
+setup-only shell statements	setup statements	shell statements that only set up (05.30)
+setup-only statements	setup statements	shell statements that only set up (05.30)
+shell builtins that move the directory	directory-changing commands	the shell builtins that move the working directory
+shell call of a policy case	shell call of a policy case	shell call of a policy case, as shell at crates/forge-app/src/pack/policy.rs:66 answers it
+shell comment in a command line	shell comment in a command line	01.10: no test pins that a word in a shell comment never triggers a guard;
+shell input key	shell input key	the input key holding the command line of a shell tool call
+shell lines moving PATH and variables from before to now	shell lines moving PATH and variables from before to now	the shell lines that move PATH and variables from a previous activation to the current one
+shell lines moving path and variables from before to now	shell lines moving PATH and variables from before to now	the shell lines that move PATH and variables from a previous activation to the current one
+shell tool input command key	shell input key	the input key holding the command line of a shell tool call
+shell wrapper running Forge when installed	hook wrapper command	the shell wrapper a hook entry runs, which runs Forge when installed
+shipped capability selector configuration	shipped selector configuration	the selector configuration bundled with Forge
+shipped selector configuration	shipped selector configuration	the selector configuration bundled with Forge
+shipped selector configuration name	name of the selector configuration file	the file name (and shipped path) of the selector configuration
+simple command with positions, dir and the lines it runs	simple command with positions, dir and the lines it runs	Reads a command's wrappers and runners, records it, and walks the command lines it runs.
+single-quote removal	single-quote removal	tokenizer form of raw_string strip
+snapshot budget of the environment	Bash snapshot budget	the time budget of a Bash working-tree snapshot (FORGE_SNAPSHOT_TIMEOUT)
+snapshot over its time budget	snapshot over its time budget	error variant/type (G9): snapshot.rs:218/223, matched in decide/pre.rs:243;
+source text of a node	source text of a node	the source text of a tree-sitter node
+source text of a node / tree of a script	source text of a node	the source text of a tree-sitter node
+spec 09 budgets values	session budgets table	every cap and budget of the session, in one table (spec 09 values)
+spec: activatable environment	activatable environments of the root unit	the environments of the root unit that can be activated
+spec: activation before each command	activation before each command	the line that activates environments before each agent command
+spec: active gate of a capability	active capabilities of a plan	the capabilities the plan makes active (the active gate)
+spec: active gate of a catalogue	active gate of a catalogue	active gate of a catalogue (spec 05.94 ;)
+spec: advice ledger	advice ledger	advice ledger (spec 08.52 ;)
+spec: after-edit run of collected files	after-edit run of repository files	the after-edit run of the repository files a call changed
+spec: agent refused forge's cache and state roots	agent refused forge's cache and state roots	agent refused forge's cache and state roots (spec 01.26 ;)
+spec: approved test edits	test edits approved this turn	the test edits approved this turn
+spec: ask route	where an ask goes	where an ask goes: denied to the reviewer itself, to the person, or to the reviewer
+spec: ask routed to the person	ask routed to the person	ask routed to the person (spec 09.81 ;)
+spec: ask routed to the reviewer	ask routed to the reviewer	an ask routed to the reviewer
+spec: bash pre-tool fails closed	bash pre-tool fails closed	bash pre-tool fails closed (spec 09.111 ;)
+spec: behaviour counting per agent	behaviour state of a policy for an agent	the counts and quiet state of a behaviour policy for an agent, through the port that reads them
+spec: behaviour counts per agent	behaviour state of a policy for an agent	the counts and quiet state of a behaviour policy for an agent, through the port that reads them
+spec: behaviour limit and total	behaviour limit and total	behaviour limit and total (spec 04.119 ;)
+spec: behaviour quiet period	quiet period of a behaviour	the quiet period after a behaviour decides
+spec: behaviour reset and gap	behaviour reset and gap	behaviour reset and gap (spec 04.120 ;)
+spec: behaviour without count	behaviour without count	behaviour without count (spec 04.121 ;)
+spec: call matcher files	whether a call matcher's files hold for a path	whether a path a call names matches a call matcher's files (globs or roles)
+spec: call matching no kind	call matching no kind	call matching no kind (spec 04.124 ;)
+spec: capabilities given again after compaction	capabilities given again after a compaction	the capabilities re-given once Claude Code compacts the conversation
+spec: capabilities never block a hook	capabilities never block a hook	capabilities never block a hook (spec 05.61 ;)
+spec: capabilities switched off by variable	whether capabilities are switched off	whether capabilities are switched off by variable
+spec: capability decisions	capability decisions	capability decisions (spec 07.18 ;)
+spec: capability given once per session	capability memory of a session	what capabilities and catalogues a session has already been given, so each is given once
+spec: capability load logged from a guarded command	capability loads of a command line	the capabilities and catalogues a Bash line loads (claude-forge use), logged as loads
+spec: capability never enforces	capability never enforces	capability never enforces (spec 01.11 ;)
+spec: capability reaches agent as context	delivery mode of a capability	how a capability reaches the agent (context or on demand)
+spec: capability text unchanged	capability text unchanged	capability text unchanged (spec 11.12 ;)
+spec: catalogue given after an edit	catalogues given after an edit	the catalogues given to the agent after an edit, once per turn, for edited files in their scope
+spec: catalogue given once per turn	catalogues given after an edit	the catalogues given to the agent after an edit, once per turn, for edited files in their scope
+spec: claude code's own messages not a prompt trigger	whether a prompt is the person's	whether a prompt was written by the person or is Claude Code's own injected message
+spec: command matcher	command matcher	the structural command matcher a guard or rule holds against a parsed line
+spec: command models read by a hook	command models a hook reads	the command models one hook process reads from the session plan
+spec: command positions	command positions	command positions (spec 04.100 ;)
+spec: command read through its model	command at a position read through its model	a command at a command position read through its model: options before the subcommand, directory, subcommand
+spec: command-failed trigger	command-failed trigger	command-failed trigger (spec 05.28 ;)
+spec: command-line refusal	command-line refusal	the PreToolUse refusal of a forge command the agent may not run
+spec: consent at apply --user	consent to the capability selector	the person's consent to the selector disclosure and its key, given at apply --user
+spec: decision of each decider	decision of each decider	decision of each decider (spec 04.111 ;)
+spec: digest of a trigger	digest of a request and the last turn	the digest of a trigger's request with the session's last turn
+spec: digest on first prompt	digest of a first prompt	the digest made from the first prompt of a session
+spec: directory a command runs in	where a command runs	the directory a command runs in
+spec: empty batch and held sweep	empty batch and held sweep	empty batch and held sweep (spec 09.65 ;)
+spec: entries of a catalogue	catalogue entries in reach of a path	the entries of a catalogue in reach of a directory or path, in reach order
+spec: environment activated at sessionstart	environment activated at sessionstart	environment activated at sessionstart (spec 09.114 ;)
+spec: ephemeral-exec decider	ephemeral-exec decider	the decider that refuses a package launcher fetching what it runs from a registry
+spec: failure inside forge in a hook	failure inside forge in a hook	failure inside forge in a hook (spec 09.108 ;)
+spec: files judged per call	files of a call an after-edit run judges	which files of a call the after-edit run judges
+spec: findings held for the batch	findings released at batch end	after-edit findings held for a batch and released at its end
+spec: findings without tool_use_id	findings without tool_use_id	findings without tool_use_id (spec 09.62 ;)
+spec: guard entry command and decider	compiled guard entry	one guard entry of a policy compiled (command matcher and decider)
+spec: guard matches parsed simple commands	guard matches parsed simple commands	guard matches parsed simple commands (spec 04.98 ;)
+spec: held findings given at batch end	findings released at batch end	after-edit findings held for a batch and released at its end
+spec: hook cost independent of repository size	hook cost independent of repository size	hook cost independent of repository size (spec 09.112 ;)
+spec: hook exit codes	exit code of a hook call	the exit code a hook process ends with, 2 waking the agent
+spec: hook exit status	exit code of a hook call	the exit code a hook process ends with, 2 waking the agent
+spec: hook input parsing	one hook call parsed	a hook call read into Forge's types: event, tool call and kind, actor, prompt
+spec: hook permission allowed tools	hook permission allowed tools	hook permission allowed tools (spec 04.95 ;)
+spec: hook permission path matching	whether a permission rule covers a call	whether a permission rule covers a tool call (path and Bash prefix matching)
+spec: hook permission reason	hook permission reason	hook permission reason (spec 09.48 ;)
+spec: hook scope resolved once	scope of a hook process	what a hook process knows about where it runs, resolved once: level, project, store
+spec: hook that cannot do its work	hook that cannot do its work	hook that cannot do its work (spec 01.5 ;)
+spec: hooks never read key from environment	hooks never read key from environment	hooks never read key from environment (spec 05.42 ;)
+spec: hooks never write norms files	hooks never write norms files	hooks never write norms files (spec 05.14 ;)
+spec: inherited reach	catalogue entries in reach of a path	the entries of a catalogue in reach of a directory or path, in reach order
+spec: installs read from records	installs of a record's commands	the installs read from the commands of a record file
+spec: internals path matching	what a path is to Forge's internals	whether and how a path belongs to Forge's internals
+spec: internals refusal	internals refusal	the refusal of a call that touches Forge's internals, and its text
+spec: internals refusal duty with user level	internals refusal duty with user level	internals refusal duty with user level (spec 09.12 ;)
+spec: internals refusal duty without user level	internals refusal duty without user level	internals refusal duty without user level (spec 09.13 ;)
+spec: key confined to authorization	key confined to authorization	key confined to authorization (spec 05.41 ;)
+spec: launcher note at sessionstart	launcher note at sessionstart	launcher note at sessionstart (spec 09.30 ;)
+spec: launcher path for exposed tools	launcher path for exposed tools	launcher path for exposed tools (spec 09.26 ;)
+spec: matchers generated from tool kinds	Claude Code tools of a tool kind	the Claude Code tool names of one tool kind, as matchers and triggers list them
+spec: messages to reviewers denied	messages to reviewers denied	messages to reviewers denied (spec 09.96 ;)
+spec: missing input fields	missing input fields	missing input fields (spec 09.5 ;)
+spec: name of a catalogue and use resolution	active item named by the agent	the active capability or catalogue a name the agent gives resolves to (use resolution)
+spec: nested command lines	command lines a command runs besides its positions	the nested command lines (sh -c, find -exec and the like) a command runs besides its positions
+spec: new disclosure asks consent again	whether consent was given to a disclosure	whether this machine consented to the current selector disclosure (a new disclosure asks again)
+spec: no record means no active policy	no record means no active policy	no record means no active policy (spec 09.21 ;)
+spec: no selector call without candidates	no selector call without candidates	no selector call without candidates (spec 05.33 ;)
+spec: norm update for a newly active pack	norm updates against norms files	what the agent is told when the norms that hold differ from the norms files
+spec: norm update for norms no longer holding	norm updates against norms files	what the agent is told when the norms that hold differ from the norms files
+spec: notification terminal sequence	terminal notification sequence	the terminal sequence a notification writes
+spec: on-demand line that does not fit	on-demand line that does not fit	on-demand line that does not fit (spec 05.56 ;)
+spec: one selector call per trigger	selector call	the one selector call for the candidates of a trigger
+spec: option word-taking	whether an option takes a value	whether an option (or option class) takes the next word as its value
+spec: order of entries in reach	catalogue entries in reach of a path	the entries of a catalogue in reach of a directory or path, in reach order
+spec: order of norm updates	norm updates against norms files	what the agent is told when the norms that hold differ from the norms files
+spec: order of pretooluse decisions	PreToolUse decision	the PreToolUse decision: reviewer lifecycle, internals and command-line refusal, then every policy
+spec: other selector failure outcome	other selector failure outcome	other selector failure outcome (spec 05.45 ;)
+spec: outside and scratch files judged	after-edit run of a file outside the repository	the after-edit judgement of a file written outside the repository (scratch or elsewhere)
+spec: package manager change in a session	package manager change in a session	package manager change in a session (spec 09.19 ;)
+spec: package-add decider	package-add decider	the decider that judges commands adding packages
+spec: package-manager decider	package-manager decider	the decider that judges commands bypassing the project's package manager
+spec: panic in a hook	panic inside a hook	a panic inside a hook process and how it is answered
+spec: path directories readable	path directories readable	path directories readable (spec 09.44 ;)
+spec: permission request answer	permission request verdict	the verdict a PermissionRequest answer carries
+spec: permission request routing	permission request routing	permission request routing (spec 09.86 ;)
+spec: permission review duty	permission review duty	permission review duty (spec 09.14 ;)
+spec: personal layer given to the agent	personal layer given to the session	the personal layer given to the agent of a session
+spec: personal layer given to the session	personal layer given to the session	the personal layer given to the agent of a session
+spec: place a model takes part	place a model takes part	place a model takes part (spec 01.12 ;)
+spec: plan-approved trigger	plan-approved trigger	plan-approved trigger (spec 05.26 ;)
+spec: policies judged per level	policies judged per level	policies judged per level (spec 09.10 ;)
+spec: pre-turn-changes decider	pre-turn-changes decider	the decider refusing a command whose pathspecs reach paths with uncommitted changes when the turn opened
+spec: precedence of policy decisions	precedence of policy answers	how answers combine: deny over ask over no opinion, first by origin
+spec: program read from stdin	program read from stdin	whether and how a command runs its stdin as its program
+spec: project hook outside a project	project hook outside a project	project hook outside a project (spec 09.7 ;)
+spec: prompt as capability trigger	prompt trigger	the prompt as a capability trigger
+spec: prompt trigger	prompt trigger	the prompt as a capability trigger
+spec: record files readable	record files readable	record files readable (spec 09.43 ;)
+spec: refused selector key outcome	refused selector key outcome	refused selector key outcome (spec 05.44 ;)
+spec: review prompt	review prompt	what a review prompt holds
+spec: review question of a policy	question a reviewer is asked	the question a reviewer is asked about a policy's ask
+spec: review question of a rule	review question of a rule	review question of a rule (spec 04.20 ;)
+spec: review recorded context	review recorded context	review recorded context (spec 09.95 ;)
+spec: review time budget	whether a reviewer is past the review budget	whether a reviewer is past the review time budget
+spec: review without verdict	review without verdict	review without verdict (spec 09.98 ;)
+spec: reviewer agent call rewritten	agent input rewritten for the reviewer	the agent tool input rewritten so the reviewer is called
+spec: reviewer answer validation	reviewer answer parsed	the reviewer's answer read and validated
+spec: reviewer edits denied	reviewer edits denied	reviewer edits denied (spec 09.90 ;)
+spec: reviewer hand-back	how a reviewer's answer is sent back	how a reviewer's answer is handed back to the main agent
+spec: reviewer lifecycle duty	review lifecycle state	the state of the review lifecycle as one enum
+spec: reviewer linked to review	review linked at SubagentStart	the reviewer linked to its review at SubagentStart
+spec: reviewer's own ask	reviewer's own ask	reviewer's own ask (spec 09.84 ;)
+spec: run and exec subcommands	run and exec subcommands	run and exec subcommands (spec 04.105 ;)
+spec: selection by threshold	relevant gate of a capability	one selector call for every statement of every candidate, then a decision per candidate by threshold
+spec: selector asked only with consent and key	selector state of this machine	this machine's consent and key state deciding whether the selector may be asked
+spec: selector failure never reaches agent	selector failure never reaches agent	selector failure never reaches agent (spec 05.46 ;)
+spec: selector failure outcome	selector failure outcome	selector failure outcome (spec 01.13 ;)
+spec: selector key read and replaced	selector key read and replaced	selector key read and replaced (spec 05.39 ;)
+spec: selector timeout and unreachable outcome	selector timeout and unreachable outcome	selector timeout and unreachable outcome (spec 05.43 ;)
+spec: server tool calls reach kind entries	server tool calls reach kind entries	server tool calls reach kind entries (spec 09.3 ;)
+spec: server tool refused by its facet	server tool refused by its facet	server tool refused by its facet (spec 09.49 ;)
+spec: session end	session end	session end (spec 09.102 ;)
+spec: session line at sessionstart	session line at sessionstart	session line at sessionstart (spec 09.113 ;)
+spec: session plan build failure	session plan build failure	session plan build failure (spec 09.22 ;)
+spec: session plan follows the repository	session plan follows the repository	session plan follows the repository (spec 09.18 ;)
+spec: sessionstart context holds repository facts only	repository facts SessionStart gives	the repository facts SessionStart gives the agent
+spec: sessionstart git context limits	sessionstart git context limits	sessionstart git context limits (spec 09.23 ;)
+spec: settings permission and bash prefix matching	whether a permission rule covers a call	whether a permission rule covers a tool call (path and Bash prefix matching)
+spec: settled ask	settled ask	settled ask (spec 09.82 ;)
+spec: setups never in hooks	setups never in hooks	setups never in hooks (spec 05.91 ;)
+spec: silent success of a hook	silent success of a hook	silent success of a hook (spec 01.6 ;)
+spec: size budget of capabilities at a trigger	delivery budget	the size budget of the capabilities given at one trigger
+spec: statement omitted or out of range	statement omitted or out of range	statement omitted or out of range (spec 05.20 ;)
+spec: structural matching of enforcements	structural matching of enforcements	structural matching of enforcements (spec 01.10 ;)
+spec: subagent-started trigger	subagent-started trigger	subagent-started trigger (spec 05.27 ;)
+spec: subcommand selection and versioned names	subcommand selection and versioned names	subcommand selection and versioned names (spec 04.103 ;)
+spec: syntax error fallback	line read by the plain tokenizer	the commands of a script read by the fallback tokenizer when tree-sitter finds a syntax error
+spec: target of a call in the digest	target of a tool call in the digest	what a tool call targets, as the digest shows it
+spec: task-created keep trigger	task-created keep trigger	task-created keep trigger (spec 05.23 ;)
+spec: task-started trigger	task-started trigger	task-started trigger (spec 05.24 ;)
+spec: test-edit ask	test-edit ask	the ask before an edit to a test file
+spec: todo-started trigger	todo-started trigger	todo-started trigger (spec 05.25 ;)
+spec: tool server reads and edits as read and edit	tool server reads and edits as read and edit	tool server reads and edits as read and edit (spec 04.97 ;)
+spec: tools exposed to a session	tools exposed to a session	tools exposed to a session (spec 06.101 ;)
+spec: transcript records left out of the digest	transcript records the digest skips	the transcript records left out of the digest
+spec: trigger answered by the existing entry	whether a trigger entry is answered by a row	whether a trigger's hook entry is already covered by a registered hook row
+spec: triggers started by hooks	triggers started by hooks	triggers started by hooks (spec 08.2 ;)
+spec: type check in unattended sessions	type check in unattended sessions	type check in unattended sessions (spec 09.68 ;)
+spec: unknown hook event	unknown hook event	unknown hook event (spec 09.6 ;)
+spec: unreadable catalogue	unreadable catalogue	unreadable catalogue (spec 05.104 ;)
+spec: variables without claude_env_file	variables without claude_env_file	variables without claude_env_file (spec 09.28 ;)
+spec: verdict recorded and review closing	review closing at SubagentStop	the review closed at SubagentStop with its verdict recorded
+spec: verdicts expire with the turn request	verdicts expire with the turn request	verdicts expire with the turn request (spec 09.85 ;)
+spec: what judges a reviewer call	what judges a reviewer call	what judges a reviewer call (spec 09.9 ;)
+spec: what the guard follows	what the guard follows	what the guard follows (spec 04.99 ;)
+spec: yields_to suppression	yields_to suppression	yields_to suppression (spec 05.52 ;)
+spinner text of a hook event	spinner text of a hook event	The spinner text Claude Code shows while a hook event runs (10.27);
+state file error	state file error	state file error (A state file error)
+state of a behaviour policy for an agent	behaviour state of a policy for an agent	the counts and quiet state of a behaviour policy for an agent, through the port that reads them
+statement	statement	One statement asked about.
+statement answered for every call	statement answered for every call	Answers `value` to `statement` in every call (a value outside 0 to 1 included).
+statement answered for matching requests	statement answered for matching requests	Answers `value` to `statement` in every call whose request (the digest's `user_message`) contains `needle`.
+statement key	key of a selector statement	the key of one selector statement
+statement left out of every answer	statement left out of every answer	Leaves `statement` out of every answer.
+statement walked by node kind	statement walked by node kind	statement walked by node kind, as Walker::stmt at crates/forge-guard/src/line/walk.rs:147 answers it
+stop check shown-once note text	stop check shown-once note text	stop check shown-once note text (priv const)
+Stop decision	Stop decision	the decision on Stop: the turn's transition, with a run only when nothing settles the stop
+stop decision	Stop decision	the decision on Stop: the turn's transition, with a run only when nothing settles the stop
+Stop hook	Stop hook	the test harness running the Stop hook
+stop hook	Stop hook	the test harness running the Stop hook
+Stop hook continuing a block	Stop hook continuing a block	the test harness running a Stop that continues a block
+stop hook continuing a block	Stop hook continuing a block	the test harness running a Stop that continues a block
+Stop: the turn's transition, with the run asked for only when nothing settles the stop first	Stop decision	the decision on Stop: the turn's transition, with a run only when nothing settles the stop
+store of the selector key	store of the selector key	where the selector key is stored
+strength order of a policy decision (deny over ask)	precedence of policy answers	how answers combine: deny over ask over no opinion, first by origin
+string field of a JSON object	string field of a JSON object	a string field of a JSON object
+string field of a json object	string field of a JSON object	a string field of a JSON object
+structural command matcher	command matcher	the structural command matcher a guard or rule holds against a parsed line
+subagent block reason of a response	subagent block reason of a response	A subagent block's `reason` (`{"decision": "block", "reason": …}`).
+subagent type as the session cares	subagent type as the session cares	A subagent's agent type, as far as the session cares.
+SubagentStart hook	SubagentStart hook	the test harness running the SubagentStart hook
+subagentstart hook	SubagentStart hook	the test harness running the SubagentStart hook
+SubagentStop hook	SubagentStop hook	the test harness running the SubagentStop hook
+subagentstop hook	SubagentStop hook	the test harness running the SubagentStop hook
+subcommand names split into words	subcommand names split into words	A blank subcommand name splits into no words and then matches every word list with length 0 in Command::subcommand.
+subcommand of a call	subcommand of a call	pub, no caller outside the crate
+subcommand of a command line	program and subcommand of a command line	the program and subcommand of a command line (shown to the selector)
+surroundings with nothing known	surroundings with nothing known	The surroundings of a file's commands: no repository, no fact, nothing on disk (a record is read as written).
+systemMessage of a response	systemMessage of a response	the systemMessage of a hook response (test harness)
+systemmessage of a response	systemMessage of a response	the systemMessage of a hook response (test harness)
+table of engine deciders	table of engine deciders	the engine deciders a guard entry may name, declared in one table
+target of a tool call as the digest shows it	target of a tool call in the digest	what a tool call targets, as the digest shows it
+terminal notification sequence	terminal notification sequence	the terminal sequence a notification writes
+terminal notification sequence kind	terminal notification sequence kind	The terminal's notification sequence (09.101).
+terminal program	terminal program	`TERM_PROGRAM`: the terminal, for the notification's escape sequence.
+terminals reading OSC 9	terminals reading OSC 9	the terminals that read OSC 9 notifications
+terminals that read OSC 9	terminals reading OSC 9	the terminals that read OSC 9 notifications
+terminalSequence of a response	terminalSequence of a response	the terminalSequence of a hook response (test harness)
+terminalsequence of a response	terminalSequence of a response	the terminalSequence of a hook response (test harness)
+test blocks compiled from the catalog	test blocks compiled from the catalog	In one PostToolUse process for an edit of a test file, approvals() calls the test_edits port, which compiles every test-block ast-grep rule of the catalog (TestBlocks::of_catalog) and reads the base through git;
+test cases of a capability	test cases of a capability	ADR 0014 says capabilities have selected/not_selected cases and ADR 0015 that capability tests call the selector for real with answers kept in <cache>/selector/;
+test edit approved	test edit approved	Approves the edit of the test `key` of `path` (repository-relative).
+test edits approved by a call that ran	test edits approved by a call that ran	The test edits a call that ran approved (09.51): an edit tool's file, as it is now, against the turn's base.
+test edits approved this turn	test edits approved this turn	the test edits approved this turn
+test edits of a file	test edits of a file	the test edits of a file and the rule judging them
+test edits of a file and its rule	test edits of a file	the test edits of a file and the rule judging them
+test file a test-edits rule judges	test file a test-edits rule judges	the test file a test-edits rule judges
+test file judged by test-edits	test file a test-edits rule judges	the test file a test-edits rule judges
+test-edit ask	test-edit ask	the ask before an edit to a test file
+test-edit ask reason prefix	test-edit ask reason prefix	test-edit ask reason prefix (priv const)
+test-edit gate of an edit call	test-edit gate of an edit call	The test edits a call that ran approved (09.51): an edit tool's file, as it is now, against the turn's base.
+test-edits engine function	test-edits engine function	`test-edits` (04.72).
+tests a change of a test file edits	tests a change of a test file edits	The tests of a repository file that existed at the turn's base (HEAD without one) and that the file's text changes or removes, `text` being the text after a proposed edit or the file as it is now;
+text a pipeline stage writes	text a pipeline stage writes	The text a pipeline stage writes, when the line holds it: a command fed a heredoc or here-string and given no argument passes it on (`cat <<EOF | sh`);
+text a test-edit question compares	text a test-edit question compares	The text a test-edit question compares with the turn's base.
+text forge use prints	use command output	what `claude-forge use <name> [<path>]` prints: an active capability's text, else an active catalogue's entries in reach of a path
+text of a statement key	text of a statement key	how a selector statement key is written
+text of a trigger id	text of a trigger id	how a trigger id is written
+text piped into a stage	text piped into a stage	The text the stage before `stage` pipes in, when the line holds it.
+text that would crash tree-sitter-bash 0.25.1's brace scanner	text that would crash tree-sitter-bash 0.25.1's brace scanner	tree-sitter-bash 0.25.1's scanner reads a brace range (`{1..2}`) with C `isdigit` on the code point after `{` and its digits, and after `..` and its digits;
+text without its first and last characters	text without its first and last characters	text without its first and last characters, as strip at crates/forge-guard/src/line/walk/word.rs:74 answers it
+The active policies, compiled, and the decision on a tool call	the compiled guard	the guard compiled from the active policies that decides a tool call
+the agent's process ancestry	the agent's process ancestry	The parent process id is read from std in forge-app (not a port), then `ps` is run per ancestor.
+the bundled command models	command models of a catalog	the command models built from a catalog (bundled or loaded)
+The capability log, `<state>/<repo-id>/capabilities.log`: one tab-separated line per selector decision and per load	capability log	the capability log file under the state root
+The capability selector: the port that decides the relevant gate	selector port	the port that decides the relevant gate
+The catalogues given after an edit: for each active catalogue not given this turn, the first edited file of its scope th	catalogues given after an edit	the catalogues given to the agent after an edit, once per turn, for edited files in their scope
+the compiled guard	the compiled guard	the guard compiled from the active policies that decides a tool call
+The digest: what the capability selector reads about the task	digest	what the capability selector reads about the task
+The effects decision code returns, performed against the session store, the state root and the services	effects the runtime performs	the effects decision code returns, performed against the session store, state root and services
+The engine deciders: pure functions of the parsed line, the command models and what the caller's Surroundings(crate::Sur	table of engine deciders	the engine deciders a guard entry may name, declared in one table
+The failures of this crate, typed until the edge renders them (ARCHITECTURE.md design rule 7)	failures of forge-capabilities	forge-capabilities' typed failures until the edge renders them
+The gate a capability passes before the selector is asked about it: **active** (the plan decides it)	gates of a capability	the gates a capability passes before it is given: active (plan) then relevant (selector)
+the guard's command models	the guard's command models	the command models the compiled guard holds
+The hook cache: what the hooks read of the session plan, kept under the state root with what it was built from	hook plan cache	what the hooks read of the session plan, kept under the state root with what it was built from, and its reader
+The hook entries Forge registers and the hook wrapper each runs	hook entries table	the hook entries Forge registers and the hook wrapper each runs
+the one selector call	the one selector call	The one selector call made, panicking when there is not exactly one.
+The plain tokenizer used when tree-sitter finds a syntax error	line read by the plain tokenizer	the commands of a script read by the fallback tokenizer when tree-sitter finds a syntax error
+The relevant gate: one selector call for every statement of every candidate, then one decision per candidate from the va	relevant gate of a capability	one selector call for every statement of every candidate, then a decision per candidate by threshold
+The reviewer's lifecycle and permission requests	reviewer's lifecycle and permission requests	the reviewer's lifecycle and permission request decisions
+The runs the session asks for (after-edit, turn-end), composed over forge-check	runs the session asks for	the after-edit and turn-end runs the session asks forge-check for
+The runtime: the ports decision code asks, and the effects it returns, performed against the session store, the state ro	ports over the world for one hook	the live ports decision code asks, over the World, for one hook process
+The selector configuration: which implementation of the port speaks to which service, with which model, the variable its	selector configuration	which selector implementation speaks to which service, with which model, key variable and limits
+The session plan, built lazily: the catalog, `forge.yaml` and the personal file, the project facts and the plan are each	planning of one hook process	the session plan built lazily for one hook process (catalog, configs, decisions, facts, plan)
+The session store: one directory per session under the state root, one file per item, each item one type	layout of a session store	the session store's layout: one directory per session, one file per item
+The session's failures, typed until they become a `forge-failure` note: a failure inside Forge never denies, asks or blo	session failures	the session's failures, typed until they become a forge-failure note
+The setup edits of 04.54, made before a run asserts, and the run itself	the setup edits of 04.54, made before a run asserts, and the run itself	module, 86 lines (c14 module map)
+the turn's transitions	the turn	the turn from a person's prompt to the stop Forge lets through, as one state enum with its transitions
+The turn: from a person's prompt to the stop Forge lets through, as one state enum with its transitions	the turn	the turn from a person's prompt to the stop Forge lets through, as one state enum with its transitions
+The type service as the session uses it: registered with at SessionStart (started detached when none answers, then waite	type service as the session uses it	the type service registered at SessionStart and waited on by hooks
+The walk from tree-sitter-bash's tree to SimpleCommands, following what runs	walk of a command line tree	the walk from tree-sitter-bash's tree to simple commands, following what runs
+The working tree, read through git: the uncommitted state and its tree hash, the turn base with its copies, and Bash sna	working tree read through git	the uncommitted state, tree hash, turn base copies and Bash snapshots read through git
+This machine's consent and key: `<state>/user/selector/` (directory 0700, files 0600), never in a repository or under `~	selector store of this machine	this machine's consent and key directory, private to the user
+thread-local bash parser	thread-local tree-sitter parser	the bash parser kept per thread
+thread-local tree-sitter parser	thread-local tree-sitter parser	the bash parser kept per thread
+threshold of a capability	threshold of a capability	A capability's threshold.
+time limit of a git diff-tree	time limit of a git diff-tree	A behaviour number is a bare literal in logic, not a cell of RunPolicy, PhaseTraits or Budgets.
+timeout of a hook entry	timeout of a hook entry	the timeout a registered hook entry has (pre-tool, post-tool, trigger and others)
+tokenizer main loop	tokenizer main loop	tokenizer main loop, as Lexer::run at crates/forge-guard/src/line/lex.rs:84 answers it
+tool a refused server call belongs to	tool a refused server call belongs to	The plan carries the server's tool as String and decide parses it per call;
+tool and specifier of a Tool(specifier) text	tool and specifier of a Tool(specifier) text	A case's `Tool(specifier)`, else a command string.
+tool call as policies see it	tool call as policies see it	A tool call, as the policies see it.
+tool call fields of a hook input	tool call fields of a hook input	tool call fields of a hook input, as call_fields at crates/forge-tests/src/session.rs:466 answers it
+tool call id	tool call id	A tool call's id (`tool_use_id`), safe as a file name.
+tool call in the digest	raw tool call	a tool call as the digest reads it raw
+tool call of a transcript record, once per id	tool call of a transcript record, once per id	tool call of a transcript record, once per id, as Reading::tool_use at crates/forge-app/src/host/transcript.rs:47 answers it
+tool call with a fresh tool_use_id	tool call with a fresh tool_use_id	A tool call with a fresh `tool_use_id`.
+tool call without id	tool call without id	A tool call without a `tool_use_id`.
+tool kind of a Claude Code tool name	kind of a tool call	the kind (shell, read, edit, server, agent, other) of a Claude Code tool call by its tool name
+tool kind of a claude code tool name	kind of a tool call	the kind (shell, read, edit, server, agent, other) of a Claude Code tool call by its tool name
+tool kind of a file tool	kind of a tool call	the kind (shell, read, edit, server, agent, other) of a Claude Code tool call by its tool name
+tool of a permission rule	tool of a permission rule	the tool part of a permission rule
+tool part of a permission rule	tool of a permission rule	the tool part of a permission rule
+tool use id as written	tool use id as written	tool use id as written (The id as written)
+tool use id of a batch entry	tool use id of a batch entry	tool use id of a batch entry, as call_of at crates/forge-app/src/host/wire.rs:151 answers it
+tracked paths changed before the turn	turn changes for the guard	the tracked paths changed before the turn, as the guard's surroundings answer it
+transcript path of the session	transcript path of the session	The transcript every input names (`<sandbox>/transcript.jsonl`;
+transcript records the digest skips	transcript records the digest skips	the transcript records left out of the digest
+transcript written	transcript written	Writes the transcript: one JSON record per line, as Claude Code keeps it.
+tree of a command line	tree of a command line	the tree-sitter tree of a script
+tree walk state	tree walk state	tree walk state, as the item at crates/forge-guard/src/line/walk.rs:95 answers it
+tree-sitter tree of a script	tree of a command line	the tree-sitter tree of a script
+trigger entry hook name	trigger entry hook name	the hook word of a trigger entry
+trigger entry timeout	timeout of a hook entry	the timeout a registered hook entry has (pre-tool, post-tool, trigger and others)
+trigger hook	trigger hook	A capability trigger's entry on Claude Code event `event` with its own fields.
+trigger id	trigger id	A trigger's id (`prompt`, `task-started`, …).
+trigger memory	trigger memory	What the triggers remember in a session: kept texts and `once` values (spec 09 "told").
+trigger of a run the hook asks	trigger of a run the hook asks	hook-local mirror of three Request variants, mapped at checks.rs:56-75
+trigger outcome	trigger outcome	What a hook call gives at its triggers.
+triggers file shape	triggers file shape	triggers file shape (The file's shape)
+turn changes for a detached record (nothing known)	turn changes for the guard	the tracked paths changed before the turn, as the guard's surroundings answer it
+turn changes for a guard in a policy case	turn changes for the guard	the tracked paths changed before the turn, as the guard's surroundings answer it
+turn changes for the guard	turn changes for the guard	the tracked paths changed before the turn, as the guard's surroundings answer it
+turn held in the session store while a hook decides	store held while a hook decides	whether and how the session store stays locked while a hook loads, decides and performs
+turn-end run	turn-end run	A turn-end run against the turn's base (every uncommitted change without one).
+two command models name one command	two command models name one command	error variant/type (G9): one owner
+two sandbox entries at one depth conflict	two sandbox entries at one depth conflict	Two sandbox entries setting one key from packs at the same depth of one level (resolutions 93, 175): which one wins is not decided, unless both are lists (merged) or both set the same value.
+two sandbox entries at one depth conflict (merge of sandbox values)	two sandbox entries at one depth conflict (merge of sandbox values)	Two sandbox entries setting one key from packs at the same depth of one level (resolutions 93, 175): which one wins is not decided, unless both are lists (merged) or both set the same value.
+type errors wake text	type errors wake text	type errors wake text (priv const)
+unattended session (CLAUDE_CODE_ENTRYPOINT=sdk-cli)	unattended session	a test session with CLAUDE_CODE_ENTRYPOINT=sdk-cli
+unattended session (claude_code_entrypoint=sdk-cli)	unattended session	a test session with CLAUDE_CODE_ENTRYPOINT=sdk-cli
+unattended session entrypoints	entrypoints of an unattended session	the CLAUDE_CODE_ENTRYPOINT values that mean no person attends (claude -p / sdk-cli)
+unquoted character reading with escapes	unquoted word escapes removed	the backslash escapes removed in an unquoted word (lexer and walker)
+unquoted literal word	unquoted literal word	An unquoted, literal word.
+unquoted word escapes removed	unquoted word escapes removed	the backslash escapes removed in an unquoted word (lexer and walker)
+unversioned name of a versioned command	unversioned name of a versioned command	The name of the versioned command `name` is a versioned name of (`python` for `python3.12`, 04.103);
+updatedInput of a response	updatedInput of a response	the updatedInput of a hook response (test harness)
+updatedinput of a response	updatedInput of a response	the updatedInput of a hook response (test harness)
+use command permission	permission for the use command	the settings permission that lets the agent run the use command
+user level directory (~/.claude)	Claude Code configuration directory	the Claude Code configuration directory (~/.claude or CLAUDE_CONFIG_DIR) of the user level
+user level settings.json	user level settings.json	The user level's `settings.json`.
+UserPromptSubmit decision	UserPromptSubmit decision	the decision on UserPromptSubmit
+userpromptsubmit decision	UserPromptSubmit decision	the decision on UserPromptSubmit
+UserPromptSubmit hook	UserPromptSubmit hook	the test harness running the UserPromptSubmit hook
+userpromptsubmit hook	UserPromptSubmit hook	the test harness running the UserPromptSubmit hook
+UserPromptSubmit text	UserPromptSubmit text	the prompt text of UserPromptSubmit
+userpromptsubmit text	UserPromptSubmit text	the prompt text of UserPromptSubmit
+UTF-8 slice of the source	UTF-8 slice of the source	a UTF-8 slice of the source
+utf-8 slice of the source	UTF-8 slice of the source	a UTF-8 slice of the source
+value at a dot path of a hook's input	value at a dot path of a hook's input	DUP: capability triggers parse and walk dotted paths into a hook's JSON input with their own DotPath, a subset of core KeyPath (no alternatives, wildcards or filters).
+value made once per process	value made once per hook process	a value made once per hook process and kept
+value of a dynamic command name's variable, and whether it launches	value of a dynamic command name's variable, and whether it launches	parses $VAR/${VAR} names with its own character rule (alnum or _), as is_assignment does for NAME=
+value of a variable assigned as a statement	value of a variable assigned as a statement	The value of a variable assigned as a statement, the last assignment winning.
+values made once per hook process	value made once per hook process	a value made once per hook process and kept
+values text of a decision	values text of a decision	The values as the log and test failures write them: `0.912`, `-` for none.
+variable holding the dummy selector key	variable holding the dummy selector key	The variable the loopback configuration reads its key from.
+variable-declaring commands	declaration builtins	the shell builtins that declare variables (export, declare, local, ...)
+variables a declaration command sets	variables a declaration command sets	the words and variables a declaration command sets
+verdict of a combined answer	verdict of a combined answer	The verdict, when there is one.
+verdict with its reason	verdict with its reason	A verdict with its reason.
+wake exit code	exit code of a hook call	the exit code a hook process ends with, 2 waking the agent
+what a call gives at the capability triggers	what a hook call gives at its triggers	the capability text, loads and effects a hook call yields at the triggers it fires
+what a call is to one behaviour	class of a call for a behaviour	what a tool call is to one behaviour policy (reset, counted kind or untouched)
+what a call launches	what a call launches	what a call launches (What it launches)
+what a call matcher names	what a call matcher names	What a call matcher names.
+what a command at a position does	what a command at a position does	What it does: its subcommand's, the command's own (one without subcommands), or what it does alone.
+what a command does	what a command or subcommand does	what a command or subcommand does with its arguments
+what a command does with its arguments	what a command or subcommand does	what a command or subcommand does with its arguments
+what a command does with no subcommand	what a command does with no subcommand	The command with no subcommand and only these options (spec 06, `alone`).
+what a command or subcommand does	what a command or subcommand does	what a command or subcommand does with its arguments
+what a decider found	what a decider found	What a decider found.
+what a decider reads	what a decider reads	What a decider reads besides the line.
+what a hook call fired	requests a hook call fires	the requests a hook call fires at the capability triggers
+what a hook call gives at its triggers	what a hook call gives at its triggers	the capability text, loads and effects a hook call yields at the triggers it fires
+What a hook process knows about where it runs, resolved once: its level, the project of the call, the session store, and	scope of a hook process	what a hook process knows about where it runs, resolved once: level, project, store
+what a launcher at a command position runs	what a launcher at a command position runs	what a launcher at a command position runs, as at at crates/forge-guard/src/decider/ephemeral.rs:124 answers it
+what a launcher runs and where	what a launcher runs and where	What a launcher runs and where it finds it (spec 06, `exec`).
+what a launcher was seen to run	what a launcher was seen to run	what a launcher was seen to run, as the item at crates/forge-guard/src/decider/ephemeral.rs:20 answers it
+what a package or launcher call does	what a package or launcher call does	what a package or launcher call does (named in the ledger; no further definition)
+what a path is to Forge's internals	what a path is to Forge's internals	whether and how a path belongs to Forge's internals
+what a path is to forge's internals	what a path is to Forge's internals	whether and how a path belongs to Forge's internals
+what a permission specifier matches	what a permission specifier matches	What a rule's specifier matches.
+what a permission, guard or behaviour decides	what a permission, guard or behaviour decides	What a permission, guard or behaviour decides.
+What a policy says about a call, and the one function combining every answer: deny wins over ask, ask over no opinion, w	precedence of policy answers	how answers combine: deny over ask over no opinion, first by origin
+what a policy's cases run with	what a policy's cases run with	What a policy's cases run with.
+what a records grep asks	what a records grep asks	What a records grep asks: its records, its patterns, how its commands are read.
+what a review prompt holds	review prompt	what a review prompt holds
+what a shell is given	what a shell is given	the script text or file a shell is given
+what a tool call does	what a tool call does	What a tool call does.
+what a tool call names	paths a tool call names	the non-empty paths a tool call's input names (its target)
+what a tool call names (target)	paths a tool call names	the non-empty paths a tool call's input names (its target)
+what a trigger does on one item	what a trigger does on one item	What it does on one item: a keeping trigger keeps its text, a requesting one gives its request text.
+what a trigger needs	what a trigger needs	Everything a trigger needs besides the call and the memory.
+what an ask is about	what an ask is about	What an ask is about.
+what an edit does to a file's text	what an edit does to a file's text	what an edit tool input does to a file's text
+what an edit tool input writes	what an edit does to a file's text	what an edit tool input does to a file's text
+what an install takes besides named packages	what an install takes besides named packages	What an install takes besides named packages.
+What can go wrong while the guard is built	errors building the guard	what can go wrong while the guard is built
+what in a permission rule does not compile	what in a permission rule does not compile	What in a permission rule does not compile.
+what is kept before a call	what is kept before a call	What is kept before a call the main agent may make at project level: the working tree's snapshot for a call whose changes a snapshot collects (09.55), the file outside the repository an edit tool changes (09.60).
+What one hook process answers, before crate::host::wire writes it as Claude Code reads it	answer of one hook process	what one hook process answers before the wire writes it
+what one trigger gives	delivery of selected capabilities at a trigger	what the agent reads of the capabilities selected at one trigger, fitted to the budget
+what tells option words apart	what tells option words apart	What tells option words apart.
+what the catalogues give after an edit	catalogues given after an edit	the catalogues given to the agent after an edit, once per turn, for edited files in their scope
+what the data says of an install	what the data says of an install	Kinds of install messages are string keys ('requirements','sync','packages','instead','option') into a map instead of a typed table.
+what the data says of an install it reports	what the data says of an install it reports	What the data says of an install of `command` it reports, if it reports it.
+what the guard reads a call as	what the guard reads a call as	the act the guard reads a tool call as (shell line, file touch, server call)
+what the guard reads a call as (Act)	what the guard reads a call as	the act the guard reads a tool call as (shell line, file touch, server call)
+What the guard reads of the project and the machine, given by the caller	guard surroundings	the lookups the guard makes of the project and machine, given by the caller
+what the loopback selector answers	what the loopback selector answers	the reply the loopback selector gives a call
+where a call is judged	where a call is judged	Where a call is judged.
+where a catalogue is read	catalogue reading place	the place (Here) a catalogue is read from
+where a command runs	where a command runs	the directory a command runs in
+where a line starts running	where a line starts running	Where a line starts running.
+where a wrapper's command starts	command position a wrapper runs	where the command a wrapper runs starts in a simple command
+where an ask goes	where an ask goes	where an ask goes: denied to the reviewer itself, to the person, or to the reviewer
+Where an ask goes: denied to the reviewer itself, to the person, or to the reviewer, whose settled verdict answers it on	where an ask goes	where an ask goes: denied to the reviewer itself, to the person, or to the reviewer
+where asks go	where an ask goes	where an ask goes: denied to the reviewer itself, to the person, or to the reviewer
+where digest paths are shown from	where digest paths are shown from	Where paths are shown from, and how Bash calls are read.
+where heredoc parts go	where heredoc parts go	Where a heredoc's parts go.
+whether a behaviour is in its quiet period	whether a behaviour is in its quiet period	whether a behaviour is in its quiet period, as BehaviourState::is_quiet at crates/forge-guard/src/behaviour.rs:53 answers it
+whether a call matcher holds for a tool call	whether a call matcher holds for a tool call	Whether the call matcher `m` holds for `call`.
+whether a call matcher's variable is set by a declaration command	whether a command sets a matcher's variable	whether a command or statement sets a variable a call matcher names
+whether a call needs a working-tree snapshot	whether a call needs a working-tree snapshot	Whether the call changes the tree in ways only a snapshot sees (09.52, 09.55): Bash, or a server's edit tool.
+whether a call runs a project binary in its subcommand's place	whether a call runs a project binary in its subcommand's place	Whether the word where its subcommand would be runs the project's binary of that name (`pnpm vitest`).
+whether a call's changed files are kept for the type check	whether the plan has a type check	whether the plan has a type check, so a call's changed files are kept for it
+whether a catalogue's scope holds a path	whether a catalogue's scope holds a path	Whether `catalogue`'s scope holds the repository path `path` where it is active.
+whether a Claude Code process streams its input	whether Claude Code streams input	whether the Claude Code process of the session reads its input as a stream
+whether a claude code process streams its input	whether Claude Code streams input	whether the Claude Code process of the session reads its input as a stream
+whether a command action installs packages	whether a command action installs packages	Whether it puts packages into an environment or the declared dependencies.
+whether a command action launches a package	whether a command action launches a package	Whether it launches a package (spec 04.112).
+whether a command assigns a matcher's variable	whether a command sets a matcher's variable	whether a command or statement sets a variable a call matcher names
+whether a command is installed from its dir up to the repository	whether a command is installed from its dir up to the repository	whether a command is installed in a launcher's places from its dir up to the repository
+whether a command is installed in a launcher's places from its dir up to the repository	whether a command is installed from its dir up to the repository	whether a command is installed in a launcher's places from its dir up to the repository
+whether a command matcher reads arguments	whether a command matcher reads arguments	Whether it reads the command's options and positionals.
+whether a command name runs forge	whether a command name runs forge	Whether a command name (a basename) runs Forge: either name every install provides (12.5).
+whether a command only reads	whether a command only reads	whether a simple command only reads
+whether a command or its subcommands launch packages	whether a command or its subcommands launch packages	Whether it, or one of its subcommands, launches packages.
+whether a command runs in a known directory outside the repository	whether a command runs in a known directory outside the repository	Whether the command runs in a directory known to be outside the repository.
+whether a command runs in an environment outside the repository	whether a command runs in an environment outside the repository	Whether the command at `p` runs in an environment outside the repository: it runs outside the repository, an environment's command (it or a runner before it) is run by a path outside it, or the environment variable `var`
+whether a command runs its stdin as its program	program read from stdin	whether and how a command runs its stdin as its program
+whether a command's arguments meet a matcher's conditions	whether a matcher's argument conditions hold at a position	whether a command's arguments at a position meet a matcher's argument conditions
+whether a file tool edits	whether a file tool edits	Whether it edits files (else it reads or searches them).
+whether a guard entry holds for a line	whether a guard entry holds for a line	Whether a guard entry holds for `line` (04.109): what its decider found (no detail without one).
+whether a launched spec is a name, a path or a remote spec	whether a launched spec is a name, a path or a remote spec	fallback text 'a version or source' duplicates the pack data value of uv/uvx 'remote'
+whether a launcher spec is a bare package name	whether a launcher spec is a bare package name	whether a launcher spec is a bare package name, as bare_name at crates/forge-guard/src/decider/ephemeral.rs:144 answers it
+whether a level's record exists	whether a level's record exists	Whether a level's record exists.
+whether a line's text names a launcher	whether a line's text names a launcher	Whether the line names a launcher somewhere: a launching command, followed (for one whose subcommands launch) by one of those subcommands' first words.
+whether a matcher holds at some position	command positions a command matcher holds at	the command positions of a line at which a command matcher holds
+whether a matcher's argument conditions hold at a position	whether a matcher's argument conditions hold at a position	whether a command's arguments at a position meet a matcher's argument conditions
+whether a module launcher fetches its module	whether a module launcher fetches its module	A module launcher: a module named with one of its prefixes is fetched.
+whether a name matches a wildcard pattern whole	whether a name matches a wildcard pattern whole	Whether `s` matches it whole.
+whether a name pattern names a command (versioned names too)	whether a name pattern names a command (versioned names too)	Whether the command name pattern `g` names the command `name`: as written, or, for a versioned command, by its name without the version (`python3.12` is `python`, 04.103).
+whether a path a call names matches a call matcher's files (globs or roles)	whether a call matcher's files hold for a path	whether a path a call names matches a call matcher's files (globs or roles)
+whether a path has a role (guard)	whether a path has a role for the guard	whether a path has a role, as the guard's surroundings answer it
+whether a path has a role, for a guard	whether a path has a role for the guard	whether a path has a role, as the guard's surroundings answer it
+whether a permission rule covers a call	whether a permission rule covers a call	whether a permission rule covers a tool call (path and Bash prefix matching)
+whether a permission rule covers a tool call	whether a permission rule covers a call	whether a permission rule covers a tool call (path and Bash prefix matching)
+whether a person attends / Claude Code entrypoint values	whether a person attends the session	whether a person attends the session (entrypoint values)
+whether a person attends the session	whether a person attends the session	whether a person attends the session (entrypoint values)
+whether a person can answer	whether a person can answer	Whether a person can answer an ask in this session.
+whether a policy asks	whether a policy asks	Whether a policy asks: its behaviour, or one of its permissions or guards.
+whether a prompt is Claude Code's own message	whether a prompt is the person's	whether a prompt was written by the person or is Claude Code's own injected message
+whether a prompt is the person's	whether a prompt is the person's	whether a prompt was written by the person or is Claude Code's own injected message
+whether a prompt runs Forge (load pre-check)	whether a prompt runs Forge (load pre-check)	The loads a Bash call the guard let through makes: one per `claude-forge use <name>` naming an active capability (05.60).
+whether a read option is of a class	whether an option word is of an option class	whether an option word is of an option class (by name or by its cluster letters)
+whether a read option is of a class (by name or by its letters)	whether an option word is of an option class	whether an option word is of an option class (by name or by its cluster letters)
+whether a redirection writes a file	whether a redirection writes a file	Whether it writes a file (not a descriptor copy such as `2>&1`).
+whether a repository path is at or under another	whether a repository path is at or under another	Whether `path` is `spec` or below it ("" is everything).
+whether a reviewer is past the review budget	whether a reviewer is past the review budget	whether a reviewer is past the review time budget
+whether a role holds no file (guard)	whether a role holds no file for the guard	whether a role holds no file, as the guard's surroundings answer it
+whether a role is empty, for a guard	whether a role holds no file for the guard	whether a role holds no file, as the guard's surroundings answer it
+whether a settings matcher matches a tool	whether a settings matcher matches a tool	Whether a settings matcher matches `tool`: absent, empty and `*` match everything;
+whether a simple command only reads	whether a command only reads	whether a simple command only reads
+whether a statement sets a matcher's variable	whether a command sets a matcher's variable	whether a command or statement sets a variable a call matcher names
+whether a Stop continues a blocked one	whether a stop continues a blocked one	whether a Stop continues a blocked one
+whether a stop continues a blocked one	whether a stop continues a blocked one	whether a Stop continues a blocked one
+whether a test edit was approved	whether a test edit was approved	Whether the edit of the test `key` of `path` was approved.
+whether a trigger entry is answered by a row	whether a trigger entry is answered by a row	whether a trigger's hook entry is already covered by a registered hook row
+whether a trigger listens to a call	whether a trigger reads a hook call	whether a capability trigger listens to (matches) a given hook call
+whether a trigger reads a hook call	whether a trigger reads a hook call	whether a capability trigger listens to (matches) a given hook call
+whether a trigger's match holds	whether a trigger reads a hook call	whether a capability trigger listens to (matches) a given hook call
+whether a variable setting is one a matcher names	whether a variable setting is one a matcher names	Whether setting the variable `n` to `v` is one `env_any` names.
+whether a word is NAME=value	whether a word is NAME=value	Whether `s` is `NAME=value` (or `NAME+=value`).
+whether a word is written as an option	whether a word is written as an option	Whether `w` is written as an option (`-x`, `--x`;
+whether a word names a local path or package	whether a word names a local path or package	Whether `a` names a local package: a path, or one of the model's `local` prefixes.
+whether a word reads as a subcommand	whether a word reads as a subcommand	A word that reads as a subcommand: plain, lowercase letters, digits and dashes.
+whether an argument matches a positional pattern	whether an argument matches a positional pattern	Whether the argument `a` matches.
+whether an install changes the project's packages	whether an install changes the project's packages	Whether it changes the project's packages: it is no dry run and is not aimed elsewhere.
+whether an install gives an option of a class	whether an install gives an option of a class	Whether it gives one of its options of `class` (`locked`: it takes the lock as it is, 04.40).
+whether an option class takes the next word	whether an option takes a value	whether an option (or option class) takes the next word as its value
+whether an option is given (clusters, attached values)	whether an option is given (clusters, attached values)	Whether option `flag` is given: `--force` (also `--force=x`, not `--force-with-lease`), `-f` (also inside a cluster `-uf`, or with a value attached by `.` or `=`: `-i.bak`);
+whether an option is of a class	whether an option word is of an option class	whether an option word is of an option class (by name or by its cluster letters)
+whether an option takes a value	whether an option takes a value	whether an option (or option class) takes the next word as its value
+whether an option takes a value (vocabulary of a model)	whether an option takes a value	whether an option (or option class) takes the next word as its value
+whether an option takes a value for a matcher	whether an option takes a value	whether an option (or option class) takes the next word as its value
+whether an option takes the next word	whether an option takes a value	whether an option (or option class) takes the next word as its value
+whether an option word is of an option class	whether an option word is of an option class	whether an option word is of an option class (by name or by its cluster letters)
+whether capabilities are switched off	whether capabilities are switched off	whether capabilities are switched off by variable
+whether Claude Code reads the session input as a stream	whether Claude Code streams input	whether the Claude Code process of the session reads its input as a stream
+whether Claude Code streams input	whether Claude Code streams input	whether the Claude Code process of the session reads its input as a stream
+whether claude code streams input	whether Claude Code streams input	whether the Claude Code process of the session reads its input as a stream
+whether consent was given to a disclosure	whether consent was given to a disclosure	whether this machine consented to the current selector disclosure (a new disclosure asks again)
+whether Forge was applied here	whether this level is applied	whether Forge was applied at this level (store used, opinion held)
+whether options cluster for a matcher	whether short options cluster	whether a vocabulary's short options cluster
+whether options may start with +	whether options may start with +	whether a vocabulary's options may start with +
+whether options may start with + (vocabulary of a model)	whether options may start with +	whether a vocabulary's options may start with +
+whether options start with + for a matcher	whether options may start with +	whether a vocabulary's options may start with +
+whether SessionStart has an env file	whether SessionStart has an env file	whether SessionStart has a CLAUDE_ENV_FILE to write
+whether sessionstart has an env file	whether SessionStart has an env file	whether SessionStart has a CLAUDE_ENV_FILE to write
+whether short options cluster	whether short options cluster	whether a vocabulary's short options cluster
+whether short options cluster (vocabulary of a model)	whether short options cluster	whether a vocabulary's short options cluster
+whether some active policy is a behaviour	whether some active policy is a behaviour	Whether some active policy is a behaviour: a caller with none need not keep counts.
+whether the agent may run a forge command	forge commands the agent may run	the forge subcommands the agent's Bash may run, and whether a given one is among them
+whether the agent woke (exit 2) (test harness)	assertion a wake	a test assertion that a hook woke the agent (exit 2)
+whether the asynchronous type check runs	whether the asynchronous type check runs	Whether the asynchronous type check runs for this session (09.68): `FORGE_EDIT_TYPECHECK` decides, else it gives no opinion at once where Claude Code would wait for it (`claude -p` without streamed input).
+whether the capability selector is asked on this machine	selector state of this machine	this machine's consent and key state deciding whether the selector may be asked
+whether the plan has a type check	whether the plan has a type check	whether the plan has a type check, so a call's changed files are kept for it
+whether the selector is asked here	whether the selector is asked here	whether the capability selector is consulted for this session and repository
+whether the selector is asked on this machine	selector state of this machine	this machine's consent and key state deciding whether the selector may be asked
+whether the session store is used here	whether the session store is used here	Whether the session store is used here: a project or user level whose record exists, or the user level.
+whether the store stays locked while deciding	store held while a hook decides	whether and how the session store stays locked while a hook loads, decides and performs
+whether this Claude Code is new enough	whether this Claude Code is new enough	Claude Code's executable name and version output are known outside the host module.
+whether this level holds the duties	level holding the duties	which level holds the session duties, and whether this one does
+whether this level is applied	whether this level is applied	whether Forge was applied at this level (store used, opinion held)
+whether this level is applied (project of an applied project-level entry)	whether this level is applied	whether Forge was applied at this level (store used, opinion held)
+whether this level is applied (store used, opinion held)	whether this level is applied	whether Forge was applied at this level (store used, opinion held)
+which entries a catalogue lists	catalogue entry rule	the rule of a catalogue that says which entries it lists
+which permissions the guard decides	which permissions the guard decides	Every one: what the call's answer would be with the settings applied too (`forge explain`, policy tests).
+who answered a call	who answered a call	Who answered. The order of origins is the order 04.90 picks a reason in: policies (and rules) by id, then tools.
+who made a call	who made a call	Who made a call (spec 09 "Actor").
+who started forge	who started Forge	the caller of this process (agent, person, hook)
+why the selector is off	why the selector is off	Why the selector is not asked on this machine (05.36).
+wildcard name pattern	wildcard name pattern	The pattern as written.
+word parts read by node kind	word parts read by node kind	word parts read by node kind, as Walker::word_parts at crates/forge-guard/src/line/walk/word.rs:16 answers it
+word text without quotes	word text without its quotes	a shell word's text with its quoting removed, and the command substitutions in it
+word with quoting removed	word text without its quotes	a shell word's text with its quoting removed, and the command substitutions in it
+words and variables of a declaration command	variables a declaration command sets	the words and variables a declaration command sets
+words between delimiters (find -exec … ;)	words between delimiters (find -exec … ;)	The words between one of `after` and the next of `until` (`find .
+words of a simple command that may name a file	words of a simple command that may name a file	the non-position words of a simple command that may name a file
+words of a simple command that may name a file (non-position words)	words of a simple command that may name a file	the non-position words of a simple command that may name a file
+working repository of a run (scope root)	repository path of the hook's working directory	the repository and repository path of the hook's working directory (scope root)
+wrapper command operand	wrapper command operand	A wrapper: the command runs another command after its own options (spec 06, `wrapper`).
+Write carried through the hooks	Write carried through the hooks	a Write tool call carried through the hooks as Claude Code would (test harness)
+write carried through the hooks	Write carried through the hooks	a Write tool call carried through the hooks as Claude Code would (test harness)
+Write tool call	Write tool call	a Write tool call the test harness makes
+write tool call	Write tool call	a Write tool call the test harness makes

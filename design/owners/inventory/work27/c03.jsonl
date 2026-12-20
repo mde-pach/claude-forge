@@ -1,0 +1,70 @@
+{"item": "03.1", "concept": "shape of a condition", "family": "spec", "topic": "conditions-plan", "same_as": [], "note": "multi-key mapping = all"}
+{"item": "03.2", "concept": "absent condition holds", "family": "spec", "topic": "conditions-plan", "same_as": ["02.11"], "note": ""}
+{"item": "03.3", "concept": "units an item applies in from its condition", "family": "spec", "topic": "conditions-plan", "same_as": ["02.9", "02.10"], "note": "root-unit-means-every-unit, except `unit` and `facts` atoms; same rule restated in 02.9/02.10 without the exceptions"}
+{"item": "03.4", "concept": "three-valued truth of a condition", "family": "spec", "topic": "conditions-plan", "same_as": [], "note": "Kleene"}
+{"item": "03.5", "concept": "run atom at plan time", "family": "spec", "topic": "conditions-plan", "same_as": ["03.32"], "note": "unknown, reads nothing"}
+{"item": "03.6", "concept": "run atom at a plan-time site rejected", "family": "spec", "topic": "conditions-plan", "same_as": ["03.7"], "note": "load check"}
+{"item": "03.7", "concept": "atom a site does not allow rejected", "family": "spec", "topic": "conditions-plan", "same_as": ["03.6"], "note": "code forge-packs model/condition.rs Site::allows"}
+{"item": "03.8", "concept": "fact atom value outside the fact's values", "family": "spec", "topic": "conditions-plan", "same_as": [], "note": ""}
+{"item": "03.9", "concept": "rule activation from a plan-time judgement", "family": "spec", "topic": "conditions-plan", "same_as": ["03.10"], "note": ""}
+{"item": "03.10", "concept": "rule skipped by its run atoms", "family": "spec", "topic": "conditions-plan", "same_as": ["03.9", "04.8"], "note": "skip note with the reason tree"}
+{"item": "03.11", "concept": "failing branch line of an inactive item", "family": "spec", "topic": "report-status", "same_as": ["02.16"], "note": ""}
+{"item": "03.12", "concept": "explain's full reason tree", "family": "spec", "topic": "report-status", "same_as": ["11.21"], "note": ""}
+{"item": "03.13", "concept": "display of a deferred condition", "family": "spec", "topic": "report-status", "same_as": [], "note": "`judged when it runs: <atoms>`"}
+{"item": "03.14", "concept": "repository file listing", "family": "spec", "topic": "paths-files", "same_as": [], "note": "once per command from git"}
+{"item": "03.15", "concept": "wildcard reach into hidden and vendored paths", "family": "spec", "topic": "paths-files", "same_as": ["03.16", "03.17", "03.18", "03.39"], "note": "03.39 says a wildcard matches a hidden NAME for language files; 03.15 says never matches a hidden file name"}
+{"item": "03.16", "concept": "literal segment reaching hidden path", "family": "spec", "topic": "paths-files", "same_as": ["03.15"], "note": ""}
+{"item": "03.17", "concept": "build dist env reachable by wildcards", "family": "spec", "topic": "paths-files", "same_as": ["03.15"], "note": "names build/dist/env in the spec, not in code (pack data)"}
+{"item": "03.18", "concept": "glob rules at every site", "family": "spec", "topic": "paths-files", "same_as": ["03.15"], "note": ""}
+{"item": "03.19", "concept": "units of a repository", "family": "spec", "topic": "units-placement", "same_as": ["03.20", "03.21"], "note": ""}
+{"item": "03.20", "concept": "undeclared directory under a workspace", "family": "spec", "topic": "units-placement", "same_as": ["03.19"], "note": ""}
+{"item": "03.21", "concept": "directories that are never units", "family": "spec", "topic": "units-placement", "same_as": ["03.19"], "note": "char class `[A-Za-z0-9._@+/-]`"}
+{"item": "03.22", "concept": "per-unit judgement of facts and versions", "family": "spec", "topic": "units-placement", "same_as": ["03.23"], "note": ""}
+{"item": "03.23", "concept": "locks a unit's versions come from", "family": "spec", "topic": "project-facts", "same_as": ["03.25"], "note": "project root's locks"}
+{"item": "03.24", "concept": "dependencies of a unit", "family": "spec", "topic": "project-facts", "same_as": [], "note": "rank order; last in file wins; first across sources unless replaces"}
+{"item": "03.25", "concept": "resolved version of a dependency", "family": "spec", "topic": "project-facts", "same_as": ["03.23", "03.26"], "note": "declared range must be wholly in a dep range"}
+{"item": "03.26", "concept": "unreadable version satisfies every range", "family": "spec", "topic": "project-facts", "same_as": ["03.25"], "note": "workspace:*, URL"}
+{"item": "03.27", "concept": "package name comparison", "family": "spec", "topic": "ecosystems", "same_as": [], "note": "`names` code"}
+{"item": "03.28", "concept": "strict manifest parse failure", "family": "spec", "topic": "project-facts", "same_as": [], "note": ""}
+{"item": "03.30", "concept": "value of a fact in a unit", "family": "spec", "topic": "project-facts", "same_as": ["03.36"], "note": "first holding signal by rank else otherwise"}
+{"item": "03.31", "concept": "cycle between facts", "family": "spec", "topic": "project-facts", "same_as": ["02.14"], "note": ""}
+{"item": "03.32", "concept": "machine fact at plan time", "family": "spec", "topic": "project-facts", "same_as": ["03.5", "01.9"], "note": ""}
+{"item": "03.33", "concept": "repo fact stable across times", "family": "spec", "topic": "project-facts", "same_as": [], "note": ""}
+{"item": "03.34", "concept": "marking of a machine fact value", "family": "spec", "topic": "report-status", "same_as": ["01.9"], "note": "`(this machine)`"}
+{"item": "03.35", "concept": "rank ordering and uniqueness of ecosystem entries", "family": "spec", "topic": "project-facts", "same_as": [], "note": "project pack entry replaces bundled entry of its rank: a second override mechanism beside 02.26"}
+{"item": "03.36", "concept": "fact value from a dependency source", "family": "spec", "topic": "project-facts", "same_as": ["03.30"], "note": ""}
+{"item": "03.37", "concept": "unit publishes a library", "family": "spec", "topic": "project-facts", "same_as": [], "note": ""}
+{"item": "03.38", "concept": "published atom", "family": "spec", "topic": "project-facts", "same_as": [], "note": ""}
+{"item": "03.39", "concept": "languages of a file", "family": "spec", "topic": "project-facts", "same_as": ["03.15"], "note": "wildcard matches hidden name here, contrary to 03.15's general rule"}
+{"item": "03.40", "concept": "grammar a file parses with", "family": "spec", "topic": "project-facts", "same_as": ["03.39"], "note": ""}
+{"item": "03.41", "concept": "grammar built into Forge", "family": "spec", "topic": "packs-loading-model", "same_as": [], "note": ""}
+{"item": "03.42", "concept": "tool serving a language's types", "family": "spec", "topic": "servers", "same_as": ["06.113"], "note": "at most one"}
+{"item": "03.43", "concept": "effective patterns of a role", "family": "spec", "topic": "project-facts", "same_as": ["07.34", "03.62"], "note": ""}
+{"item": "03.62", "concept": "base a role glob is matched against", "family": "spec", "topic": "project-facts", "same_as": ["03.43"], "note": "unit-relative vs repository paths; numbered out of order"}
+{"item": "03.44", "concept": "roles compose only by part_of", "family": "spec", "topic": "project-facts", "same_as": ["03.45"], "note": "`@` pattern rejected"}
+{"item": "03.45", "concept": "unknown part_of or cycle rejected", "family": "spec", "topic": "project-facts", "same_as": ["03.44"], "note": ""}
+{"item": "03.46", "concept": "tool config read as data for a role", "family": "spec", "topic": "documents-config", "same_as": [], "note": "INI, TOML, JSON, YAML, text; steps"}
+{"item": "03.47", "concept": "non-repository config value of a role", "family": "spec", "topic": "project-facts", "same_as": [], "note": "dropped or part fails per `invalid`"}
+{"item": "03.48", "concept": "one index of file roles per command", "family": "spec", "topic": "project-facts", "same_as": ["03.64"], "note": ""}
+{"item": "03.64", "concept": "kept index of file roles", "family": "spec", "topic": "state-cache", "same_as": ["03.48", "03.65"], "note": "incremental, same answers"}
+{"item": "03.65", "concept": "kept observations of a repository file", "family": "spec", "topic": "state-cache", "same_as": ["03.64", "03.68", "06.12"], "note": "identity: size, mtime, ctime, inode, mode; two-second racy window"}
+{"item": "03.49", "concept": "role defined regardless of activation", "family": "spec", "topic": "project-facts", "same_as": ["02.39"], "note": ""}
+{"item": "03.50", "concept": "status of roles", "family": "spec", "topic": "report-status", "same_as": [], "note": "pattern sources; `matches no file here`"}
+{"item": "03.51", "concept": "closed list of role markers", "family": "spec", "topic": "project-facts", "same_as": ["02.68"], "note": "code forge-packs model/support.rs matches the 9 marks"}
+{"item": "03.52", "concept": "Forge, git and Claude directories never sources", "family": "spec", "topic": "paths-files", "same_as": [], "note": "code forge-model files.rs NEVER_SOURCES"}
+{"item": "03.66", "concept": "environment entry chosen for a unit", "family": "spec", "topic": "ecosystems", "same_as": ["03.70", "06.17"], "note": ""}
+{"item": "03.67", "concept": "ways an environment is found", "family": "spec", "topic": "ecosystems", "same_as": ["03.66"], "note": "var/dir/file/ask; holds_project check; SIZE: one item specifies four mechanisms"}
+{"item": "03.68", "concept": "kept answer of an ask way", "family": "spec", "topic": "state-cache", "same_as": ["03.65", "06.12"], "note": "`<state>/facts/`; never runs install/sync/lock"}
+{"item": "03.69", "concept": "probe of a found environment", "family": "spec", "topic": "ecosystems", "same_as": ["06.12"], "note": "names the python pack's values in the spec"}
+{"item": "03.70", "concept": "one environment for every reader in a run", "family": "spec", "topic": "ecosystems", "same_as": ["06.17", "06.121", "08.45", "08.44", "06.39", "06.150"], "note": "status names where and which way"}
+{"item": "03.71", "concept": "activatable environment", "family": "spec", "topic": "hooks-session", "same_as": ["09.114"], "note": "`activate: {var, holds}`"}
+{"item": "03.53", "concept": "ecosystem id declared once", "family": "spec", "topic": "ecosystems", "same_as": ["02.54"], "note": ""}
+{"item": "03.54", "concept": "code an ecosystem may name", "family": "spec", "topic": "extensions", "same_as": ["02.44", "03.55"], "note": "restates 02.44"}
+{"item": "03.55", "concept": "kinds of form and reader references", "family": "spec", "topic": "extensions", "same_as": ["02.43", "03.54"], "note": ""}
+{"item": "03.56", "concept": "engine data names", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.38"], "note": "five names incl. test-blocks; glossary lists four"}
+{"item": "03.57", "concept": "locks engine data", "family": "spec", "topic": "pack-data", "same_as": ["04.72", "04.64"], "note": ""}
+{"item": "03.58", "concept": "comments engine data", "family": "spec", "topic": "pack-data", "same_as": ["04.57", "04.63"], "note": "first entry by key whose globs match"}
+{"item": "03.59", "concept": "config-formats engine data", "family": "spec", "topic": "documents-config", "same_as": ["04.49"], "note": ""}
+{"item": "03.60", "concept": "hook-managers engine data", "family": "spec", "topic": "pack-data", "same_as": ["10.40"], "note": ""}
+{"item": "03.63", "concept": "test-blocks engine data", "family": "spec", "topic": "pack-data", "same_as": ["04.72"], "note": ""}
+{"item": "03.61", "concept": "regex dialect of pack data", "family": "spec", "topic": "documents-config", "same_as": [], "note": "fancy-regex; backtrack limit = no match"}

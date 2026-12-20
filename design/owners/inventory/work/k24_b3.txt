@@ -1,0 +1,1043 @@
+=== packs/python/elasticsearch/pack.yaml
+     1	# A service pack: the Python code talks to Elasticsearch (Testcontainers' elasticsearch module,
+     2	# packs/testcontainers/data/compose-services.yaml).
+     3	description: The Python code uses Elasticsearch, through a client it declares.
+     4	when:
+     5	  dep: {ecosystem: pypi, name: [elasticsearch, elasticsearch-dsl]}
+     6	migrations:
+     7	  - name: elasticsearch-dsl-module
+     8	    from: the elasticsearch-dsl package
+     9	    to: the elasticsearch client's dsl module (elasticsearch.dsl)
+    10	    when:
+    11	      dep: {ecosystem: pypi, name: elasticsearch-dsl}
+    12	    guide: |
+    13	      elasticsearch-dsl is deprecated: from 8.18.0 the DSL is part of the `elasticsearch` client.
+    14	      - Remove the `elasticsearch-dsl` dependency and depend on `elasticsearch>=8.18.0`.
+    15	      - Change every `elasticsearch_dsl` import to `elasticsearch.dsl`: `from elasticsearch_dsl import Document`
+    16	        becomes `from elasticsearch.dsl import Document`; `import elasticsearch_dsl as dsl` becomes
+    17	        `from elasticsearch import dsl`.
+    18	    sources: ["https://www.elastic.co/docs/reference/elasticsearch/clients/python/dsl_migrating", "https://pypi.org/project/elasticsearch-dsl/"]
+=== packs/python/eventlet/pack.yaml
+     1	description: eventlet, in bug-fix-only maintenance (its maintainers plan its retirement and discourage new use).
+     2	when:
+     3	  dep: {ecosystem: pypi, name: eventlet}
+     4	migrations:
+     5	  - name: asyncio-from-eventlet
+     6	    from: eventlet
+     7	    to: asyncio
+     8	    when:
+     9	      dep: {ecosystem: pypi, name: eventlet}
+    10	    guide: |
+    11	      eventlet's maintainers discourage new use and plan its retirement; they recommend asyncio and provide a gradual path.
+    12	      1. Run eventlet on the asyncio hub: set `EVENTLET_HUB=asyncio` before starting the program.
+    13	      2. Migrate code piece by piece: call asyncio code from eventlet with `eventlet.asyncio.spawn_for_awaitable(...)`
+    14	         (for example an aiohttp request), and the reverse with the bridge the migration guide describes.
+    15	      3. Remove eventlet once no green threads or monkey-patching remain.
+    16	      Where eventlet is only a pluggable backend of another framework (a gunicorn or Celery worker pool), switch that
+    17	      framework's worker type instead.
+    18	    sources:
+    19	      - "https://pypi.org/project/eventlet/"
+    20	      - "https://eventlet.readthedocs.io/en/latest/asyncio/migration.html"
+=== packs/python/fastapi/catalogues/routers.yaml
+     1	description: "FastAPI routers: add an endpoint to the router of its resource before creating another router."
+     2	scope: {language: python}
+     3	entry:
+     4	  rule: {pattern: $NAME = APIRouter($$$)}
+     5	  name: NAME
+     6	reach: project
+     7	tests:
+     8	  - files:
+     9	      app/users.py: "from fastapi import APIRouter\n\nrouter = APIRouter(prefix=\"/users\")\n"
+    10	      app/billing/invoices.py: "from fastapi import APIRouter\n\ninvoices = APIRouter(prefix=\"/invoices\", tags=[\"billing\"])\n"
+    11	      app/main.py: "from fastapi import FastAPI\n\napp = FastAPI()\n"
+    12	    at: app/main.py
+    13	    lists: [router, invoices]
+=== packs/python/fastapi/pack.yaml
+     1	description: FastAPI conventions.
+     2	when:
+     3	  dep: {ecosystem: pypi, name: fastapi}
+     4	norms:
+     5	  - text: |
+     6	      FastAPI. Dependencies use `Annotated[T, Depends(...)]`. Startup and shutdown use `lifespan` (not `@app.on_event`, `on_startup=` or `on_shutdown=`).
+     7	  - text: |
+     8	      FastAPI reads request and response bodies from Pydantic v2 models.
+     9	    when:
+    10	      dep: {ecosystem: pypi, name: fastapi, version: '>=0.100.0'}
+    11	  - text: |
+    12	      `FastAPI(debug=True)` is used only in tests. Tests enter `with TestClient(app) as client:` so the lifespan runs; async tests use `httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")` (not TestClient in an `async def`).
+    13	  - text: |
+    14	      HTTP Basic credentials (`HTTPBasicCredentials.username` / `.password`) are compared with `secrets.compare_digest`, never `==`.
+    15	migrations:
+    16	  # FastAPI before 0.100 runs on Pydantic 1 only; pydantic-2 (python pack) is the models' own move
+    17	  - name: fastapi-pydantic-2
+    18	    from: a FastAPI older than 0.100 (Pydantic 1)
+    19	    to: the latest FastAPI on Pydantic 2
+    20	    when:
+    21	      dep: {ecosystem: pypi, name: fastapi, version: "<0.100.0"}
+    22	    guide: |
+    23	      FastAPI 0.128 and later require Pydantic 2; the move goes in steps:
+    24	      1. Upgrade FastAPI to 0.119-0.125, which runs Pydantic 2 and still accepts `pydantic.v1` models, and Pydantic to 2.
+    25	      2. Change every model's import to `pydantic.v1`, then migrate the models to v2 in groups (`bump-pydantic` does
+    26	         the mechanical part), running the tests after each group.
+    27	      3. With no `pydantic.v1` import left, upgrade FastAPI to the latest release.
+    28	    sources:
+    29	      - "https://fastapi.tiangolo.com/how-to/migrate-from-pydantic-v1-to-pydantic-v2/"
+    30	      - "https://docs.pydantic.dev/latest/migration/"
+=== packs/python/fastapi/rules/basic-auth-compare-digest.yaml
+     1	description: "HTTP Basic credentials (HTTPBasicCredentials.username / .password) are compared with secrets.compare_digest, never == or !=, which leak through timing how much of the value matched."
+     2	scope: {language: python}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        kind: comparison_operator
+     7	        regex: "(==|!=)"
+     8	        has:
+     9	          any:
+    10	            - {pattern: "$C.password"}
+    11	            - {pattern: "$C.username"}
+    12	    # the credentials are FastAPI's by their type (§15.1), whatever the parameter is called
+    13	      where:
+    14	        C: {type: {package: fastapi, name: HTTPBasicCredentials}}
+    15	tests:
+    16	  match:
+    17	    - files:
+    18	        example.py: "from typing import Annotated\n\nfrom fastapi import Depends, FastAPI, HTTPException\nfrom fastapi.security import HTTPBasic, HTTPBasicCredentials\n\napp = FastAPI()\nsecurity = HTTPBasic()\n\n\n@app.get(\"/me\")\ndef me(credentials: Annotated[HTTPBasicCredentials, Depends(security)]) -> str:\n    if credentials.username != \"admin\" or credentials.password != \"s3cret\":\n        raise HTTPException(status_code=401)\n    return credentials.username\n"
+    19	    - files:
+    20	        example.py: "from fastapi.security import HTTPBasicCredentials as Basic\n\n\ndef check(c: Basic, expected: str) -> bool:\n    return c.password == expected\n"
+    21	  no_match:
+    22	    - files:
+    23	        example.py: "import secrets\nfrom typing import Annotated\n\nfrom fastapi import Depends, FastAPI, HTTPException\nfrom fastapi.security import HTTPBasic, HTTPBasicCredentials\n\napp = FastAPI()\nsecurity = HTTPBasic()\n\n\n@app.get(\"/me\")\ndef me(credentials: Annotated[HTTPBasicCredentials, Depends(security)]) -> str:\n    ok_user = secrets.compare_digest(credentials.username.encode(), b\"admin\")\n    ok_pass = secrets.compare_digest(credentials.password.encode(), b\"s3cret\")\n    if not (ok_user and ok_pass):\n        raise HTTPException(status_code=401)\n    return credentials.username\n"
+    24	    - files:
+    25	        example.py: "from dataclasses import dataclass\n\n\n@dataclass\nclass Account:\n    username: str\n    password: str\n\n\ndef same_user(a: Account, b: Account) -> bool:\n    return a.username == b.username\n"
+    26	  deps: [{ecosystem: pypi, name: fastapi, version: "0.162.0"}]
+=== packs/python/fastapi/rules/bounded-pagination.yaml
+     1	description: "A page-size query parameter (limit, page_size, per_page, size, max_results) has an upper bound: Query(le=100) (or lt=). Without one a client asks for every row in one request, which loads the whole table into memory. Clamp it with le= on the Query."
+     2	scope: {language: python}
+     3	enforce:
+     4	  # Query() is already the parameter's validation: a missing le= is an omission (bare int
+     5	  # defaults: python/fastapi/pagination-default-bound)
+     6	  - ast-grep:
+     7	      rule:
+     8	        kind: call
+     9	        pattern: $F($$$)
+    10	        not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^(le|lt)\\s*="}}}
+    11	        inside:
+    12	          stopBy: end
+    13	          any: [kind: typed_parameter, kind: typed_default_parameter, kind: default_parameter]
+    14	          regex: "^(limit|page_size|pagesize|per_page|perpage|size|max_results)\\s*[:=]"
+    15	      where:
+    16	        F: {declared: {package: fastapi, name: Query}}
+    17	tests:
+    18	  match:
+    19	    - files:
+    20	        example.py: |
+    21	          from typing import Annotated
+    22	
+    23	          from fastapi import APIRouter, Query
+    24	
+    25	          router = APIRouter()
+    26	          ITEMS = list(range(1000))
+    27	
+    28	
+    29	          @router.get("/items")
+    30	          def list_items(offset: int = 0, limit: Annotated[int, Query(ge=1)] = 50) -> list[int]:
+    31	              return ITEMS[offset : offset + limit]
+    32	    - files:
+    33	        example.py: |
+    34	          import fastapi
+    35	
+    36	          app = fastapi.FastAPI()
+    37	
+    38	
+    39	          @app.get("/users")
+    40	          def users(page_size: int = fastapi.Query(20, ge=1)) -> list[str]:
+    41	              return ["a"] * page_size
+    42	  no_match:
+    43	    - files:
+    44	        example.py: |
+    45	          from typing import Annotated
+    46	
+    47	          from fastapi import APIRouter, Query
+    48	
+    49	          router = APIRouter()
+    50	          ITEMS = list(range(1000))
+    51	
+    52	
+    53	          @router.get("/items")
+    54	          def list_items(offset: Annotated[int, Query(ge=0)] = 0, limit: Annotated[int, Query(ge=1, le=100)] = 50) -> list[int]:
+    55	              return ITEMS[offset : offset + limit]
+    56	    - files:
+    57	        example.py: |
+    58	          from typing import Annotated
+    59	
+    60	          from fastapi import FastAPI, Query
+    61	
+    62	          app = FastAPI()
+    63	
+    64	
+    65	          @app.get("/search")
+    66	          def search(q: Annotated[str, Query(min_length=2)], tags: Annotated[list[str] | None, Query()] = None) -> list[str]:
+    67	              return [q, *(tags or [])]
+    68	    - # a bare int default is python/fastapi/pagination-default-bound's
+    69	      files:
+    70	        example.py: |
+    71	          def chunk(rows: list[int], size: int = 100) -> list[list[int]]:
+    72	              return [rows[i : i + size] for i in range(0, len(rows), size)]
+    73	    - files:
+    74	        example.py: |
+    75	          from fastapi import FastAPI
+    76	
+    77	          app = FastAPI()
+    78	
+    79	
+    80	          @app.get("/orders")
+    81	          def orders(skip: int = 0, limit: int = 100) -> list[int]:
+    82	              return list(range(skip, skip + min(limit, 100)))
+    83	  deps: [{ecosystem: pypi, name: fastapi, version: "0.162.0"}, {ecosystem: pypi, name: httpx, version: "0.28.1"}]
+=== packs/python/fastapi/rules/cors-credentials-wildcard.yaml
+     1	description: CORS never combines allow_origins=["*"] with allow_credentials=True. List the allowed origins.
+     2	scope: {language: python}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        pattern: "$APP.add_middleware(CORSMiddleware, $$$)"
+     7	        all:
+     8	          - has: {stopBy: end, kind: keyword_argument, regex: "^allow_origins\\s*=\\s*\\[\\s*[\"']\\*[\"']\\s*,?\\s*\\]$"}
+     9	          - has: {stopBy: end, kind: keyword_argument, regex: "^allow_credentials\\s*=\\s*True$"}
+    10	tests:
+    11	  match: [files: {example.py: "app.add_middleware(CORSMiddleware, allow_origins=[\"*\"], allow_credentials=True)\n"}, files: {example.py: "app.add_middleware(\n    CORSMiddleware,\n    allow_credentials=True,\n    allow_methods=[\"*\"],\n    allow_origins=['*'],\n)\n"}]
+    12	  no_match: [files: {example.py: "app.add_middleware(CORSMiddleware, allow_origins=settings.origins, allow_credentials=True)\n"}, files: {example.py: "app.add_middleware(CORSMiddleware, allow_origins=[\"*\"])\n"}]
+    13	  deps: [{ecosystem: pypi, name: fastapi, version: 0.165.2}]
+=== packs/python/fastapi/rules/cors-explicit-origins.yaml
+     1	description: "CORSMiddleware lists the origins allowed (allow_origins=[\"https://app.example.com\"]) rather than \"*\", unless the API is public and reads no cookies or credentials: with \"*\", any website can call it from a visitor's browser."
+     2	scope: {language: python}
+     3	severity: advice
+     4	enforce:
+     5	  - ast-grep:
+     6	      rule:
+     7	        kind: call
+     8	        any:
+     9	          - pattern: "$APP.add_middleware(CORSMiddleware, $$$)"
+    10	          - pattern: "Middleware(CORSMiddleware, $$$)"
+    11	        has: {stopBy: end, kind: keyword_argument, regex: "^allow_origins\\s*=\\s*[\\[(]\\s*[\"']\\*[\"']\\s*,?\\s*[\\])]$"}
+    12	        not: {has: {stopBy: end, kind: keyword_argument, regex: "^allow_credentials\\s*=\\s*True$"}}
+    13	tests:
+    14	  match:
+    15	    - files:
+    16	        example.py: "from fastapi import FastAPI\nfrom fastapi.middleware.cors import CORSMiddleware\n\napp = FastAPI()\napp.add_middleware(CORSMiddleware, allow_origins=[\"*\"], allow_methods=[\"*\"])\n"
+    17	    - files:
+    18	        example.py: "from starlette.middleware import Middleware\nfrom starlette.middleware.cors import CORSMiddleware\n\nmiddleware = [Middleware(CORSMiddleware, allow_origins=['*'])]\n"
+    19	  no_match:
+    20	    - files:
+    21	        example.py: "from fastapi import FastAPI\nfrom fastapi.middleware.cors import CORSMiddleware\n\napp = FastAPI()\napp.add_middleware(CORSMiddleware, allow_origins=[\"https://shop.example.com\"])\n"
+    22	    - files:
+    23	        example.py: "from fastapi import FastAPI\nfrom fastapi.middleware.cors import CORSMiddleware\n\napp = FastAPI()\napp.add_middleware(CORSMiddleware, allow_origins=settings.origins, allow_credentials=True)\n"
+    24	  deps: [{ecosystem: pypi, name: fastapi, version: 0.165.2}]
+=== packs/python/fastapi/rules/deprecated-params.yaml
+     1	description: No FastAPI parameters deprecated only at run time. Query/Path/Header/Cookie/Body/Form/File take pattern= (not regex=) and examples= or openapi_examples= (not example=); FastAPI() takes no root_path= (pass --root-path to fastapi run or uvicorn).
+     2	scope: {language: python}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        kind: call
+     7	        any:
+     8	        # these functions return Any: the function called is asked (§15.6), not the call's type
+     9	          - all:
+    10	              - pattern: "$F($$$)"
+    11	              - has: {field: arguments, has: {kind: keyword_argument, regex: "^(regex|example)\\s*="}}
+    12	          - all:
+    13	              - pattern: $APP
+    14	              - has: {field: arguments, has: {kind: keyword_argument, regex: "^root_path\\s*="}}
+    15	      where:
+    16	        F: {declared: {package: fastapi, name: [Query, Path, Header, Cookie, Body, Form, File]}}
+    17	        APP: {type: {package: fastapi, name: FastAPI}}
+    18	tests:
+    19	  match:
+    20	    - files:
+    21	        example.py: "from typing import Annotated\n\nfrom fastapi import FastAPI, Query\n\napp = FastAPI()\n\n\n@app.get(\"/items\")\ndef items(q: Annotated[str, Query(regex=\"^[a-z]+$\")]) -> str:\n    return q\n"
+    22	    - files:
+    23	        example.py: "from typing import Annotated\n\nimport fastapi\n\napp = fastapi.FastAPI()\n\n\n@app.post(\"/items\")\ndef create(name: Annotated[str, fastapi.Body(example=\"pen\")]) -> str:\n    return name\n"
+    24	    - files:
+    25	        example.py: "from fastapi import FastAPI\n\napp = FastAPI(title=\"api\", root_path=\"/api/v1\")\n"
+    26	  no_match:
+    27	    - files:
+    28	        example.py: "from typing import Annotated\n\nfrom fastapi import FastAPI, Query\n\napp = FastAPI()\n\n\n@app.get(\"/items\")\ndef items(q: Annotated[str, Query(pattern=\"^[a-z]+$\", examples=[\"pen\"])]) -> str:\n    return q\n"
+    29	    - files:
+    30	        example.py: "from fastapi import FastAPI\n\napp = FastAPI(title=\"api\")\n"
+    31	    - files:
+    32	        example.py: "import re\n\nfrom fastapi import FastAPI\n\napp = FastAPI()\nword = re.compile(\"[a-z]+\")\n\n\ndef Query(regex: str) -> str:\n    return regex\n\n\nq = Query(regex=\"x\")\n"
+    33	    - files:
+    34	        example.py: "from fastapi import APIRouter\n\n\ndef make(root_path: str) -> APIRouter:\n    return APIRouter()\n\n\nrouter = make(root_path=\"/v1\")\n"
+    35	  deps: [{ecosystem: pypi, name: fastapi, version: "0.162.0"}]
+=== packs/python/fastapi/rules/input-extra-forbid.yaml
+     1	description: "A request-body model (a BaseModel subclass named *Create, *Update, *Patch, *In or *Request) sets model_config = ConfigDict(extra=\"forbid\"): by default Pydantic drops unknown fields in silence, so a misspelled field is accepted and ignored instead of returning 422."
+     2	scope: {language: python}
+     3	severity: advice
+     4	enforce:
+     5	  - ast-grep:
+     6	      rule:
+     7	        kind: class_definition
+     8	        all:
+     9	          - has: {field: name, regex: "(Create|Update|Patch|In|Request)$"}
+    10	          - has: {field: superclasses, has: {pattern: $B}}
+    11	          - not:
+    12	              has:
+    13	                field: body
+    14	                has:
+    15	                  kind: expression_statement
+    16	                  has:
+    17	                    kind: assignment
+    18	                    all:
+    19	                      - has: {field: left, regex: "^model_config$"}
+    20	                      - has: {field: right, regex: "extra[\"']?\\s*[=:]\\s*([\"']forbid[\"']|(\\w+\\.)*Extra\\.forbid)"}
+    21	    # BaseModel itself as the base: a subclass of the project's own strict base inherits its config
+    22	      where:
+    23	        B: {declared: {package: pydantic, name: BaseModel}}
+    24	tests:
+    25	  match:
+    26	    - files:
+    27	        example.py: |
+    28	          from pydantic import BaseModel, Field
+    29	
+    30	
+    31	          class ItemCreate(BaseModel):
+    32	              name: str = Field(min_length=1)
+    33	              price: int
+    34	    - files:
+    35	        example.py: |
+    36	          import pydantic
+    37	
+    38	
+    39	          class LoginRequest(pydantic.BaseModel):
+    40	              model_config = pydantic.ConfigDict(str_strip_whitespace=True)
+    41	
+    42	              email: str
+    43	              password: str
+    44	  no_match:
+    45	    - files:
+    46	        example.py: |
+    47	          from pydantic import BaseModel, ConfigDict
+    48	
+    49	
+    50	          class ItemCreate(BaseModel):
+    51	              model_config = ConfigDict(extra="forbid")
+    52	
+    53	              name: str
+    54	              price: int
+    55	    - files:
+    56	        example.py: |
+    57	          from pydantic import BaseModel, ConfigDict
+    58	
+    59	
+    60	          class StrictModel(BaseModel):
+    61	              model_config = ConfigDict(extra="forbid", frozen=True)
+    62	
+    63	
+    64	          class ItemUpdate(StrictModel):
+    65	              name: str | None = None
+    66	    - files:
+    67	        example.py: |
+    68	          from pydantic import BaseModel
+    69	
+    70	
+    71	          class ItemOut(BaseModel):
+    72	              id: int
+    73	              name: str
+    74	  deps: [{ecosystem: pypi, name: pydantic, version: "2.14.1"}, {ecosystem: pypi, name: fastapi, version: 0.165.2}]
+=== packs/python/fastapi/rules/no-debug-true.yaml
+     1	description: "No FastAPI(debug=True) or Starlette(debug=True) outside tests: debug mode returns tracebacks (code, settings, local values) to any client that triggers an error."
+     2	scope: {language: python, files: ['**', "!**/tests/**", "!**/test_*.py", "!**/*_test.py", "!**/conftest.py"]}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        kind: call
+     7	        pattern: $C
+     8	        has: {field: arguments, has: {kind: keyword_argument, regex: "^debug\\s*=\\s*True$"}}
+     9	    # FastAPI subclasses Starlette
+    10	      where:
+    11	        C: {type: {package: starlette, name: Starlette}}
+    12	tests:
+    13	  match:
+    14	    - files:
+    15	        example.py: "from fastapi import FastAPI\n\napp = FastAPI(title=\"shop\", debug=True)\n"
+    16	    - files:
+    17	        example.py: "from starlette.applications import Starlette\n\napp = Starlette(debug=True, routes=[])\n"
+    18	  no_match:
+    19	    - files:
+    20	        example.py: "import os\n\nfrom fastapi import FastAPI\n\napp = FastAPI(debug=os.environ.get(\"DEBUG\") == \"1\")\n"
+    21	    - files:
+    22	        example.py: "from fastapi import FastAPI\n\napp = FastAPI(debug=False)\n"
+    23	    - files:
+    24	        example.py: "import logging\n\nlogging.basicConfig(level=logging.DEBUG)\n\n\ndef configure(debug: bool) -> None:\n    pass\n\n\nconfigure(debug=True)\n"
+    25	  deps: [{ecosystem: pypi, name: fastapi, version: "0.162.0"}, {ecosystem: pypi, name: httpx, version: "0.28.1"}]
+=== packs/python/fastapi/rules/no-httpexception-in-services.yaml
+     1	description: "Service, repository and domain modules do not raise FastAPI's HTTPException: they then depend on HTTP and cannot be reused from a worker, a CLI or a test without it. Raise a domain exception (OrderNotFound) and map it to a status code in the route or an app.exception_handler."
+     2	scope: {language: python, files: ["**/services/**", "**/service/**", "**/repositories/**", "**/repository/**", "**/domain/**", "**/*_service.py", "**/services.py", "**/repository.py", "**/*_repository.py", "**/repositories.py"]}
+     3	severity: advice
+     4	enforce:
+     5	  - ast-grep:
+     6	      rule:
+     7	        kind: raise_statement
+     8	        has: {kind: call, has: {field: function, pattern: $F}}
+     9	    # FastAPI's HTTPException derives from Starlette's; the name is asked, not guessed
+    10	      where:
+    11	        F: {declared: {package: [fastapi, starlette], name: HTTPException}}
+    12	tests:
+    13	  match:
+    14	    - files:
+    15	        services/example.py: |
+    16	          from fastapi import HTTPException
+    17	
+    18	
+    19	          def find_order(orders: dict[int, str], order_id: int) -> str:
+    20	              if order_id not in orders:
+    21	                  raise HTTPException(status_code=404, detail="Order not found")
+    22	              return orders[order_id]
+    23	    - files:
+    24	        services/example.py: |
+    25	          import fastapi
+    26	
+    27	
+    28	          def check_stock(stock: int, wanted: int) -> None:
+    29	              if wanted > stock:
+    30	                  raise fastapi.HTTPException(409, "Out of stock")
+    31	  no_match:
+    32	    - files:
+    33	        services/example.py: |
+    34	          class OrderNotFoundError(Exception):
+    35	              pass
+    36	
+    37	
+    38	          def find_order(orders: dict[int, str], order_id: int) -> str:
+    39	              if order_id not in orders:
+    40	                  raise OrderNotFoundError(order_id)
+    41	              return orders[order_id]
+    42	    - files:
+    43	        services/example.py: |
+    44	          class HTTPException(Exception):
+    45	              def __init__(self, status_code: int) -> None:
+    46	                  self.status_code = status_code
+    47	
+    48	
+    49	          def fail() -> None:
+    50	              raise HTTPException(500)
+    51	  deps: [{ecosystem: pypi, name: fastapi, version: "0.162.0"}, {ecosystem: pypi, name: httpx, version: "0.28.1"}]
+=== packs/python/fastapi/rules/no-on-event.yaml
+     1	description: "FastAPI() and APIRouter() take no on_startup or on_shutdown handlers: startup and shutdown go in the lifespan context manager (FastAPI(lifespan=lifespan)). The @app.on_event decorator is deprecated as well."
+     2	scope: {language: python}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        kind: call
+     7	        pattern: $C
+     8	        has: {field: arguments, has: {kind: keyword_argument, regex: "^on_(startup|shutdown)\\s*="}}
+     9	    # the call's result is the application or router, whatever the import is called
+    10	      where:
+    11	        C: {type: {package: fastapi, name: [FastAPI, APIRouter]}}
+    12	tests:
+    13	  match:
+    14	    - files:
+    15	        example.py: "from fastapi import FastAPI\n\n\nasync def connect() -> None:\n    pass\n\n\napp = FastAPI(on_startup=[connect])\n"
+    16	    - files:
+    17	        example.py: "from fastapi import APIRouter\n\n\ndef close() -> None:\n    pass\n\n\nrouter = APIRouter(prefix=\"/items\", on_shutdown=[close])\n"
+    18	    - files:
+    19	        example.py: "import fastapi as fa\n\napi = fa.FastAPI(title=\"shop\", on_shutdown=[])\n"
+    20	  no_match:
+    21	    - files:
+    22	        example.py: "from contextlib import asynccontextmanager\n\nfrom fastapi import FastAPI\n\n\n@asynccontextmanager\nasync def lifespan(app: FastAPI):\n    yield\n\n\napp = FastAPI(lifespan=lifespan)\n"
+    23	    - files:
+    24	        example.py: "def schedule(on_startup: list[str]) -> None:\n    pass\n\n\nschedule(on_startup=[\"warm\"])\n"
+    25	  deps: [{ecosystem: pypi, name: fastapi, version: "0.162.0"}, {ecosystem: pypi, name: httpx, version: "0.28.1"}]
+=== packs/python/fastapi/rules/no-raw-request-body.yaml
+     1	description: "A route reads its input from a declared parameter (a Pydantic model body, Form(), File()), not from request.json(), .form(), .body() or .stream() on the Starlette Request, which skip validation and the OpenAPI schema. Reading the raw body stays right where the bytes matter, such as a webhook signature check."
+     2	scope: {language: python}
+     3	severity: advice
+     4	enforce:
+     5	  - ast-grep:
+     6	      rule:
+     7	        any:
+     8	          - pattern: await $REQ.json()
+     9	          - pattern: await $REQ.form($$$)
+    10	          - pattern: await $REQ.body()
+    11	          - pattern: $REQ.stream()
+    12	      where:
+    13	        REQ: {type: {package: starlette, name: Request}}
+    14	tests:
+    15	  match:
+    16	    - files:
+    17	        example.py: "from fastapi import FastAPI, Request\n\napp = FastAPI()\n\n\n@app.post(\"/items\")\nasync def create(request: Request) -> dict[str, str]:\n    data = await request.json()\n    return {\"name\": data[\"name\"]}\n"
+    18	    - files:
+    19	        example.py: "from fastapi import FastAPI\nfrom starlette.requests import Request\n\napp = FastAPI()\n\n\n@app.post(\"/upload\")\nasync def upload(req: Request) -> int:\n    form = await req.form()\n    return len(form)\n"
+    20	    - files:
+    21	        example.py: "from fastapi import FastAPI, Request\n\napp = FastAPI()\n\n\n@app.post(\"/raw\")\nasync def raw(request: Request) -> int:\n    size = 0\n    async for chunk in request.stream():\n        size += len(chunk)\n    return size\n"
+    22	  no_match:
+    23	    - files:
+    24	        example.py: "from fastapi import FastAPI\nfrom pydantic import BaseModel\n\napp = FastAPI()\n\n\nclass Item(BaseModel):\n    name: str\n\n\n@app.post(\"/items\")\nasync def create(item: Item) -> dict[str, str]:\n    return {\"name\": item.name}\n"
+    25	    - files:
+    26	        example.py: "import httpx\n\n\nasync def fetch(client: httpx.AsyncClient) -> object:\n    response = await client.get(\"https://example.com\")\n    return response.json()\n"
+    27	  deps: [{ecosystem: pypi, name: fastapi, version: "0.162.0"}, {ecosystem: pypi, name: httpx, version: "0.28.1"}]
+=== packs/python/fastapi/rules/no-secret-fields-in-response.yaml
+     1	description: "A response model (a Pydantic model whose name ends in Out, Read, Response or Public) declares no password or password-hash field (password, hashed_password, password_hash, password_digest): every field it declares is serialized to the client. Leave the field out of the response model; keep it on the ORM model or an input model."
+     2	scope: {language: python}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        kind: assignment
+     7	        all:
+     8	          - has: {field: left, regex: "^(password|passwd|hashed_password|password_hash|password_digest|hashed_pw)$"}
+     9	          - inside:
+    10	              kind: expression_statement
+    11	              inside:
+    12	                kind: block
+    13	                inside:
+    14	                  kind: class_definition
+    15	                  all:
+    16	                    - has: {field: name, regex: "(Out|Read|Response|Public)$"}
+    17	                    - has: {field: superclasses, has: {pattern: $B}}
+    18	    # SQLModel and BaseSettings derive from BaseModel too; the name suffix is what marks a response
+    19	      where:
+    20	        B: {type: {package: pydantic, name: BaseModel}}
+    21	tests:
+    22	  match:
+    23	    - files:
+    24	        example.py: |
+    25	          from pydantic import BaseModel, ConfigDict
+    26	
+    27	
+    28	          class UserOut(BaseModel):
+    29	              model_config = ConfigDict(from_attributes=True)
+    30	
+    31	              id: int
+    32	              email: str
+    33	              hashed_password: str
+    34	    - files:
+    35	        example.py: |
+    36	          from pydantic import BaseModel
+    37	
+    38	
+    39	          class UserBase(BaseModel):
+    40	              email: str
+    41	
+    42	
+    43	          class UserPublic(UserBase):
+    44	              id: int
+    45	              password: str | None = None
+    46	  no_match:
+    47	      # an OAuth token endpoint returns its token
+    48	    - files:
+    49	        example.py: |
+    50	          from pydantic import BaseModel
+    51	
+    52	
+    53	          class UserCreate(BaseModel):
+    54	              email: str
+    55	              password: str
+    56	
+    57	
+    58	          class UserInDB(BaseModel):
+    59	              id: int
+    60	              hashed_password: str
+    61	
+    62	
+    63	          class UserOut(BaseModel):
+    64	              id: int
+    65	              email: str
+    66	    - files:
+    67	        example.py: |
+    68	          from pydantic import BaseModel
+    69	
+    70	
+    71	          class TokenResponse(BaseModel):
+    72	              access_token: str
+    73	              refresh_token: str
+    74	              token_type: str = "bearer"
+    75	    - files:
+    76	        example.py: |
+    77	          from dataclasses import dataclass
+    78	
+    79	
+    80	          @dataclass
+    81	          class LoginResponse:
+    82	              ok: bool
+    83	              password: str
+    84	  deps: [{ecosystem: pypi, name: pydantic, version: "2.14.1"}, {ecosystem: pypi, name: fastapi, version: 0.165.2}]
+=== packs/python/fastapi/rules/no-session-in-background-task.yaml
+     1	description: "A background task does not receive the request's SQLAlchemy session (background_tasks.add_task(fn, ..., db)): the session belongs to the request's dependency, which may close it before the task runs or hold its connection through the task. Pass ids and open a new session inside the task function."
+     2	scope: {language: python}
+     3	severity: advice
+     4	enforce:
+     5	  - ast-grep:
+     6	      rule:
+     7	        pattern: $S
+     8	        all:
+     9	          - any: [kind: identifier, kind: attribute]
+    10	          - any:
+    11	              - inside: {kind: argument_list, inside: {kind: call, pattern: "$BT.add_task($$$)"}}
+    12	              - inside: {kind: keyword_argument, field: value, inside: {kind: argument_list, inside: {kind: call, pattern: "$BT.add_task($$$)"}}}
+    13	    # FastAPI's BackgroundTasks derives from Starlette's
+    14	      where:
+    15	        S: {type: {package: sqlalchemy, name: [Session, AsyncSession, scoped_session, async_scoped_session]}}
+    16	        BT: {type: {package: starlette, name: BackgroundTasks}}
+    17	tests:
+    18	  match:
+    19	    - files:
+    20	        example.py: |
+    21	          from collections.abc import Iterator
+    22	          from typing import Annotated
+    23	
+    24	          from fastapi import BackgroundTasks, Depends, FastAPI
+    25	          from sqlalchemy import create_engine, text
+    26	          from sqlalchemy.orm import Session
+    27	
+    28	          engine = create_engine("sqlite://")
+    29	          app = FastAPI()
+    30	
+    31	
+    32	          def get_db() -> Iterator[Session]:
+    33	              with Session(engine) as session:
+    34	                  yield session
+    35	
+    36	
+    37	          def audit(db: Session, order_id: int) -> None:
+    38	              db.execute(text("INSERT INTO audit (order_id) VALUES (:id)"), {"id": order_id})
+    39	              db.commit()
+    40	
+    41	
+    42	          @app.post("/orders/{order_id}/pay")
+    43	          def pay(order_id: int, background_tasks: BackgroundTasks, db: Annotated[Session, Depends(get_db)]) -> dict[str, int]:
+    44	              background_tasks.add_task(audit, db, order_id)
+    45	              return {"id": order_id}
+    46	    - files:
+    47	        example.py: |
+    48	          from collections.abc import AsyncIterator
+    49	          from typing import Annotated
+    50	
+    51	          from fastapi import BackgroundTasks, Depends, FastAPI
+    52	          from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+    53	
+    54	          SessionLocal = async_sessionmaker(create_async_engine("sqlite+aiosqlite://"), expire_on_commit=False)
+    55	          app = FastAPI()
+    56	
+    57	
+    58	          async def get_db() -> AsyncIterator[AsyncSession]:
+    59	              async with SessionLocal() as session:
+    60	                  yield session
+    61	
+    62	
+    63	          async def notify(user_id: int, session: AsyncSession) -> None:
+    64	              await session.commit()
+    65	
+    66	
+    67	          @app.post("/users/{user_id}/notify")
+    68	          async def send(user_id: int, tasks: BackgroundTasks, session: Annotated[AsyncSession, Depends(get_db)]) -> None:
+    69	              tasks.add_task(notify, user_id, session=session)
+    70	  no_match:
+    71	    - files:
+    72	        example.py: |
+    73	          from collections.abc import Iterator
+    74	          from typing import Annotated
+    75	
+    76	          from fastapi import BackgroundTasks, Depends, FastAPI
+    77	          from sqlalchemy import create_engine, text
+    78	          from sqlalchemy.orm import Session
+    79	
+    80	          engine = create_engine("sqlite://")
+    81	          app = FastAPI()
+    82	
+    83	
+    84	          def get_db() -> Iterator[Session]:
+    85	              with Session(engine) as session:
+    86	                  yield session
+    87	
+    88	
+    89	          def audit(order_id: int) -> None:
+    90	              with Session(engine) as db:
+    91	                  db.execute(text("INSERT INTO audit (order_id) VALUES (:id)"), {"id": order_id})
+    92	                  db.commit()
+    93	
+    94	
+    95	          @app.post("/orders/{order_id}/pay")
+    96	          def pay(order_id: int, background_tasks: BackgroundTasks, db: Annotated[Session, Depends(get_db)]) -> dict[str, int]:
+    97	              background_tasks.add_task(audit, order_id)
+    98	              return {"id": order_id}
+    99	    - files:
+   100	        example.py: |
+   101	          from sqlalchemy.orm import Session
+   102	
+   103	
+   104	          class Scheduler:
+   105	              def add_task(self, fn: object, *args: object) -> None:
+   106	                  pass
+   107	
+   108	
+   109	          def plan(scheduler: Scheduler, db: Session) -> None:
+   110	              scheduler.add_task(print, db)
+   111	  deps: [{ecosystem: pypi, name: fastapi, version: "0.162.0"}, {ecosystem: pypi, name: httpx, version: "0.28.1"}, {ecosystem: pypi, name: sqlalchemy, version: "2.0.44"}]
+=== packs/python/fastapi/rules/no-testclient-in-async-test.yaml
+     1	description: "No TestClient inside an async def: it runs the app on another event loop in a thread, so async fixtures (database sessions, pools) cross loops and fail or hang. Use httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=\"http://test\")."
+     2	scope: {language: python, files: ["@python-tests"]}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        kind: call
+     7	        pattern: $C
+     8	        inside: {kind: function_definition, regex: "^async\\s", stopBy: end}
+     9	      where:
+    10	        C: {type: {package: starlette, name: TestClient}}
+    11	tests:
+    12	  match:
+    13	    - files:
+    14	        test_example.py: "from fastapi import FastAPI\nfrom fastapi.testclient import TestClient\n\napp = FastAPI()\n\n\nasync def test_root() -> None:\n    with TestClient(app) as client:\n        assert client.get(\"/\").status_code == 404\n"
+    15	  no_match:
+    16	    - files:
+    17	        test_example.py: "from fastapi import FastAPI\nfrom fastapi.testclient import TestClient\n\napp = FastAPI()\n\n\ndef test_root() -> None:\n    with TestClient(app) as client:\n        assert client.get(\"/\").status_code == 404\n"
+    18	    - files:
+    19	        test_example.py: "import httpx\nfrom fastapi import FastAPI\n\napp = FastAPI()\n\n\nasync def test_root() -> None:\n    transport = httpx.ASGITransport(app=app)\n    async with httpx.AsyncClient(transport=transport, base_url=\"http://test\") as client:\n        assert (await client.get(\"/\")).status_code == 404\n"
+    20	  deps: [{ecosystem: pypi, name: fastapi, version: "0.162.0"}, {ecosystem: pypi, name: httpx, version: "0.28.1"}]
+=== packs/python/fastapi/rules/pagination-default-bound.yaml
+     1	description: "A route's page-size parameter declared as a bare int (limit: int = 100, page_size: int | None = None) has no upper bound, so a client can ask for every row at once. Declare it Annotated[int, Query(ge=1, le=100)] = 100, which also documents the bound in the OpenAPI schema; a handler that clamps the value itself may keep it."
+     2	scope: {language: python}
+     3	severity: advice
+     4	enforce:
+     5	  - ast-grep:
+     6	      rule:
+     7	        kind: typed_default_parameter
+     8	        regex: "^(limit|page_size|pagesize|per_page|perpage|size|max_results)\\s*:\\s*(int|int\\s*\\|\\s*None|Optional\\[int\\])\\s*=\\s*([0-9_]+|None)$"
+     9	        inside:
+    10	          kind: parameters
+    11	          inside:
+    12	            kind: function_definition
+    13	            inside:
+    14	              kind: decorated_definition
+    15	              has: {kind: decorator, regex: "^@[A-Za-z_][A-Za-z0-9_.]*\\.(get|post|put|patch|delete|api_route)\\("}
+    16	tests:
+    17	  match:
+    18	    - files:
+    19	        example.py: |
+    20	          from fastapi import FastAPI
+    21	
+    22	          app = FastAPI()
+    23	
+    24	
+    25	          @app.get("/orders")
+    26	          def orders(skip: int = 0, limit: int = 100) -> list[int]:
+    27	              return list(range(skip, skip + limit))
+    28	    - files:
+    29	        example.py: |
+    30	          from fastapi import APIRouter
+    31	
+    32	          router = APIRouter()
+    33	
+    34	
+    35	          @router.get("/users")
+    36	          async def users(page: int = 1, per_page: int | None = None) -> list[int]:
+    37	              return [page] * (per_page or 10)
+    38	  no_match:
+    39	    - files:
+    40	        example.py: |
+    41	          from typing import Annotated
+    42	
+    43	          from fastapi import FastAPI, Query
+    44	
+    45	          app = FastAPI()
+    46	
+    47	
+    48	          @app.get("/orders")
+    49	          def orders(skip: int = 0, limit: Annotated[int, Query(ge=1, le=100)] = 100) -> list[int]:
+    50	              return list(range(skip, skip + limit))
+    51	    - files:
+    52	        example.py: |
+    53	          from functools import lru_cache
+    54	
+    55	
+    56	          @lru_cache
+    57	          def chunk_count(total: int, size: int = 100) -> int:
+    58	              return -(-total // size)
+    59	  deps: [{ecosystem: pypi, name: fastapi, version: 0.165.2}]
+=== packs/python/fastapi/rules/ruff.yaml
+     1	description: "The ruff checks switched on in fastapi code report as errors: fix what ruff says."
+     2	scope: {"language": "python"}
+     3	enforce:
+     4	  # FastAPI dependencies use Annotated[T, Depends(dep)], not a Depends() default value.
+     5	  - tool: {tool: ruff, codes: [FAST002, FAST003]}
+=== packs/python/fastapi/rules/set-cookie-flags.yaml
+     1	description: "A session or token cookie (a name containing session, sid, token, auth, jwt or remember) is set with httponly=True and secure= (True, or a setting): Starlette's set_cookie defaults both to False, so scripts can read the cookie and it travels over plain HTTP. Pass httponly=True, secure=settings.cookie_secure (True in production) and keep samesite=\"lax\" or \"strict\"."
+     2	scope: {language: python}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        kind: call
+     7	        pattern: $R.set_cookie($$$)
+     8	        all:
+     9	          - has:
+    10	              field: arguments
+    11	              any:
+    12	                - has: {nthChild: 1, kind: string, regex: "(?i)(session|sess|sid|token|auth|jwt|remember)", not: {regex: "(?i)(csrf|xsrf)"}}
+    13	                - has: {kind: keyword_argument, regex: "(?i)^key\\s*=\\s*[rbuf]*[\"'][^\"']*(session|sess|sid|token|auth|jwt|remember)", not: {regex: "(?i)(csrf|xsrf)"}}
+    14	          - any:
+    15	              - not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^httponly\\s*="}}}
+    16	              - not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^secure\\s*="}}}
+    17	              - has: {field: arguments, has: {kind: keyword_argument, regex: "^(httponly|secure)\\s*=\\s*False$"}}
+    18	    # Starlette's Response and its subclasses (JSONResponse, RedirectResponse, …)
+    19	      where:
+    20	        R: {type: {package: starlette, name: Response}}
+    21	tests:
+    22	  match:
+    23	    - files:
+    24	        example.py: |
+    25	          from fastapi import FastAPI, Response
+    26	
+    27	          app = FastAPI()
+    28	
+    29	
+    30	          @app.post("/login")
+    31	          def login(response: Response) -> dict[str, bool]:
+    32	              response.set_cookie("session_id", "abc123", max_age=3600)
+    33	              return {"ok": True}
+    34	    - files:
+    35	        example.py: |
+    36	          from fastapi import FastAPI
+    37	          from fastapi.responses import JSONResponse
+    38	
+    39	          app = FastAPI()
+    40	
+    41	
+    42	          @app.post("/token")
+    43	          def token() -> JSONResponse:
+    44	              response = JSONResponse({"ok": True})
+    45	              response.set_cookie(key="refresh_token", value="r", httponly=True, secure=False, samesite="strict")
+    46	              return response
+    47	  no_match:
+    48	    - # a double-submit CSRF cookie and a UI preference are read by scripts
+    49	      files:
+    50	        example.py: |
+    51	          from fastapi import FastAPI, Response
+    52	
+    53	          app = FastAPI()
+    54	          COOKIE_SECURE = True
+    55	
+    56	
+    57	          @app.post("/login")
+    58	          def login(response: Response) -> dict[str, bool]:
+    59	              response.set_cookie("session_id", "abc123", httponly=True, secure=COOKIE_SECURE, samesite="lax")
+    60	              return {"ok": True}
+    61	    - files:
+    62	        example.py: |
+    63	          from fastapi import FastAPI, Response
+    64	
+    65	          app = FastAPI()
+    66	
+    67	
+    68	          @app.get("/")
+    69	          def home(response: Response) -> dict[str, bool]:
+    70	              response.set_cookie("csrftoken", "t", secure=True, samesite="strict")
+    71	              response.set_cookie("theme", "dark")
+    72	              return {"ok": True}
+    73	    - files:
+    74	        example.py: |
+    75	          class Jar:
+    76	              def set_cookie(self, key: str, value: str) -> None:
+    77	                  pass
+    78	
+    79	
+    80	          Jar().set_cookie("session_id", "x")
+    81	  deps: [{ecosystem: pypi, name: fastapi, version: "0.162.0"}, {ecosystem: pypi, name: httpx, version: "0.28.1"}]
+=== packs/python/fastapi/rules/shared-http-client.yaml
+     1	description: "A path operation does not create an httpx.Client or httpx.AsyncClient per request: each one opens its own connection pool (and TLS handshakes) and throws it away. Create one client in the app's lifespan (stored on app.state, or a dependency that returns it) and reuse it."
+     2	scope: {language: python}
+     3	severity: advice
+     4	enforce:
+     5	  - ast-grep:
+     6	      rule:
+     7	        kind: call
+     8	        pattern: $C
+     9	        inside:
+    10	          kind: decorated_definition
+    11	          stopBy: end
+    12	          has:
+    13	            kind: decorator
+    14	            has:
+    15	              kind: call
+    16	              has:
+    17	                field: function
+    18	                kind: attribute
+    19	                regex: "\\.(get|post|put|patch|delete|head|options|api_route|websocket)$"
+    20	                has: {field: object, pattern: $R}
+    21	      where:
+    22	        C: {type: {package: httpx, name: [Client, AsyncClient]}}
+    23	        R: {type: {package: fastapi, name: [FastAPI, APIRouter]}}
+    24	tests:
+    25	  match:
+    26	    - files:
+    27	        example.py: |
+    28	          import httpx
+    29	          from fastapi import APIRouter
+    30	
+    31	          router = APIRouter()
+    32	
+    33	
+    34	          @router.get("/weather/{city}")
+    35	          async def weather(city: str) -> dict[str, object]:
+    36	              async with httpx.AsyncClient(timeout=10) as client:
+    37	                  response = await client.get(f"https://api.example.com/weather/{city}")
+    38	              return response.json()
+    39	    - files:
+    40	        example.py: |
+    41	          from fastapi import FastAPI
+    42	          from httpx import Client
+    43	
+    44	          app = FastAPI()
+    45	
+    46	
+    47	          @app.post("/hooks/forward")
+    48	          def forward(payload: dict[str, str]) -> int:
+    49	              client = Client(timeout=5)
+    50	              return client.post("https://hooks.example.com", json=payload).status_code
+    51	  no_match:
+    52	    - # a test client, not a route
+    53	      files:
+    54	        example.py: |
+    55	          from collections.abc import AsyncIterator
+    56	          from contextlib import asynccontextmanager
+    57	
+    58	          import httpx
+    59	          from fastapi import FastAPI, Request
+    60	
+    61	
+    62	          @asynccontextmanager
+    63	          async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    64	              async with httpx.AsyncClient(timeout=10) as client:
+    65	                  app.state.http = client
+    66	                  yield
+    67	
+    68	
+    69	          app = FastAPI(lifespan=lifespan)
+    70	
+    71	
+    72	          @app.get("/weather/{city}")
+    73	          async def weather(city: str, request: Request) -> dict[str, object]:
+    74	              client: httpx.AsyncClient = request.app.state.http
+    75	              response = await client.get(f"https://api.example.com/weather/{city}")
+    76	              return response.json()
+    77	    - files:
+    78	        example.py: |
+    79	          import httpx
+    80	          import pytest
+    81	          from fastapi import FastAPI
+    82	
+    83	          app = FastAPI()
+    84	
+    85	
+    86	          @pytest.mark.anyio
+    87	          async def test_root() -> None:
+    88	              transport = httpx.ASGITransport(app=app)
+    89	              async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+    90	                  assert (await client.get("/")).status_code == 404
+    91	  deps: [{ecosystem: pypi, name: fastapi, version: "0.162.0"}, {ecosystem: pypi, name: httpx, version: "0.28.1"}]
+=== packs/python/fastapi/rules/testclient-lifespan.yaml
+     1	description: "TestClient(app) is entered as a context manager (with TestClient(app) as client:, a fixture yielding inside the with): otherwise the app's lifespan never runs, and startup work such as opening the database pool is skipped."
+     2	scope: {language: python, files: ["@python-tests"]}
+     3	severity: advice
+     4	enforce:
+     5	  - ast-grep:
+     6	      rule:
+     7	        kind: call
+     8	        pattern: $C
+     9	        not: {inside: {kind: with_item, stopBy: end}}
+    10	      where:
+    11	        C: {type: {package: starlette, name: TestClient}}
+    12	tests:
+    13	  match:
+    14	    - files:
+    15	        test_example.py: "from fastapi import FastAPI\nfrom fastapi.testclient import TestClient\n\napp = FastAPI()\nclient = TestClient(app)\n\n\ndef test_root() -> None:\n    assert client.get(\"/\").status_code == 404\n"
+    16	  no_match:
+    17	    - files:
+    18	        test_example.py: "from collections.abc import Iterator\n\nimport pytest\nfrom fastapi import FastAPI\nfrom fastapi.testclient import TestClient\n\napp = FastAPI()\n\n\n@pytest.fixture\ndef client() -> Iterator[TestClient]:\n    with TestClient(app) as c:\n        yield c\n"
+    19	    - files:
+    20	        test_example.py: "import httpx\n\n\ndef test_ping() -> None:\n    client = httpx.Client(base_url=\"http://testserver\")\n    assert client is not None\n"
+    21	  deps: [{ecosystem: pypi, name: fastapi, version: "0.162.0"}, {ecosystem: pypi, name: httpx, version: "0.28.1"}]
+=== packs/python/flake8/pack.yaml
+     1	description: The project lints with its own flake8; Forge prefers ruff, and the move is a guide.
+     2	# Where the project lints with flake8: its settings (.flake8, setup.cfg or tox.ini [flake8]), its
+     3	# pre-commit hook, or a declared flake8. Its flake8 lints in place of ruff check (python/lint);
+     4	# flake8's `preferred` gives the move to ruff (05.107).
+     5	when:
+     6	  any:
+     7	    - files: [.flake8]
+     8	    - content: {files: [setup.cfg, tox.ini], pattern: '^\[flake8\]'}
+     9	    - content: {files: [.pre-commit-config.yaml], pattern: 'repo:\s*https://github\.com/(pycqa|PyCQA)/flake8(\.git)?\s*$'}
+    10	    - dep: {ecosystem: pypi, name: flake8}
+    11	norms:
+    12	  - tools: [flake8]
+    13	    text: |
+    14	      Python is linted with flake8 and the project's flake8 settings: a change passes flake8.
+=== packs/python/flake8/rules/lint.yaml
+     1	description: Python files pass the project's flake8.
+     2	scope: {language: python}
+     3	replaces: [python/lint]
+     4	enforce:
+     5	  - run:
+     6	      phase: lint
+     7	      whole: {tool: flake8, op: lint}
+     8	tests:
+     9	  match: [files: {example.py: "import os\n"}]
+    10	  no_match: [files: {example.py: "X = 1\n"}]
+=== packs/python/flake8/tools/flake8.yaml
+     1	# flake8, the project's own, else Forge's pin. What Forge asks of it (`flake8`, the working
+     2	# directory by default):
+     3	#
+     4	# - 5.0.4 is the oldest covered: the line format `<path>:<line>:<column>: <code> <message>` and exit 1
+     5	#   on a finding are alike from 5.0.4 to 7.5.0 (verified 5.0.4, 6.1.0, 7.3.0, 7.5.0 on Python 3.11).
+     6	# - An unknown option is argparse's usage error: `flake8: error: unrecognized arguments: ...` on
+     7	#   stderr, exit 2.
+     8	
+     9	description: flake8, the project's own
+    10	source:
+    11	  - {project: {declared: true}}
+    12	  - pinned
+    13	packages: {pypi: flake8}
+    14	preferred:
+    15	  tool: ruff
+    16	  guide: |
+    17	    ruff check reimplements flake8 and many of its plugins; used without many plugins it is a drop-in.
+    18	    - Codes keep their names: flake8's `select`/`extend-select`/`ignore`/`per-file-ignores` become
+    19	      `[tool.ruff.lint] select`, `extend-select`, `ignore`, `per-file-ignores`; `max-line-length` becomes
+    20	      `[tool.ruff] line-length`.
+    21	    - Plugins: each flake8 plugin the project uses maps to a ruff rule prefix (flake8-bugbear → B,
+    22	      flake8-comprehensions → C4, …); a plugin ruff does not implement has no equivalent: say so in the change.
+    23	    - isort, pyupgrade and autoflake are covered too: I (with `profile = "black"` behaviour), UP, F401/F841.
+    24	    - `# noqa: <code>` comments are read by ruff as they are.
+    25	    - Swap flake8 (and its plugins) for ruff in the dev dependencies, pre-commit and CI together, then
+    26	      remove .flake8 or the [flake8] section.
+    27	  sources:
+    28	    - "https://docs.astral.sh/ruff/faq/"
+    29	    - "https://docs.astral.sh/ruff/linter/"
+    30	versions:
+    31	  verified: "7.5.0"
+    32	  ranges:
+    33	    - from: "5.0.4"
+    34	      source: "flake8 5.0.4; verified 5.0.4, 6.1.0, 7.3.0, 7.5.0"
+    35	      ops:
+    36	        "lint": ['{files}']
+    37	operations:
+    38	  "lint": {rest: true, files: many}
+    39	usage: {exit: [2], pattern: "^flake8: error: "}
+    40	errors: {stream: stderr, lines: '^flake8: error: '}
+    41	needs: [{ecosystem: pypi, name: python, from: "3.0.0"}]
+    42	diagnostics:
+    43	  lines:
+    44	    - {pattern: '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<code>[A-Z]+[0-9]+) (?P<message>.*)$'}
+    45	read:
+    46	  lint:
+    47	    # the rule's .py files, never a walk of the directory: flake8 does not read .gitignore, and its default
+    48	    # excludes leave a venv in; the project's own `exclude` still applies to the files given
+    49	    files: scope
+    50	    exit: {ok: [0], found: [1]}
+    51	    lines:
+    52	      - pattern: '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+):(?P<column>[0-9]+): (?P<code>[A-Z]+[0-9]+) (?P<message>.*)$'
+    53	provision:
+    54	  version: "7.5.0"
+    55	  package:
+    56	    from: pypi
+    57	    name: "flake8"
+    58	  path: [flake8]

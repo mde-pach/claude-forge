@@ -1,0 +1,10 @@
+DOC crates/forge-packs/src/model/command.rs:460 | The command.schema.json description says a command model is what the guard knows 'about a command line'; spec 01 defines it as what the guar
+DOC crates/forge-packs/src/model/data.rs:60 | The HookManager doc (which becomes the schema description in schemas/data/hook-managers.schema.json) cites 10.44; 10.44 is about a commit ru
+DRIFT crates/forge-packs/src/model/condition.rs:396 | ADR 0010: a new site must be added to 03's sites table with its time. The code has Site::Catalogue (plan time), absent from the table; a pac
+DUP crates/forge-packs/src/load/layout.rs:13 | The item-kind directories (rules, policies, capabilities, catalogues, setups, roles, commands, data) are listed twice in forge-packs: a pack
+DUP crates/forge-packs/src/model/values.rs:34 | Pattern documents the policy 'a match that exceeds the backtracking limit counts as no match' and owns is_match/firsts, but exposes regex() 
+ERR crates/forge-packs/src/model/values.rs:35 | A fancy_regex runtime error (backtrack limit exceeded) is defaulted to "no match" (and, in role steps, to the unchanged item / dropped captu
+INV1 crates/forge-packs/src/load/support.rs:80 | The command model is the file's serde shape (deny_unknown_fields parts, try_from CommandFile hidden in serde); forge-guard reads those serde
+INV1 crates/forge-packs/src/model/values.rs:13 | The private wire module's `True` type is re-exported publicly through model::values, so a wire type leaves forge-packs (no downstream crate 
+INV4 crates/forge-packs/src/model/tool_config.rs:35 | The engine names a tool (ESLint) as a config dialect and decides by a hard-coded JS/TS extension list that a config module is an ESLint flat
+VIS crates/forge-packs/src/model/values.rs:13 | 2 pub item(s) of forge_packs named by no other crate: model::values::True (re-export), model::values::GlobEntry (re-export). They should be 

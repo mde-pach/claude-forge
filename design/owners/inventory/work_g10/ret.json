@@ -1,0 +1,2320 @@
+{
+ "group": "g10-tests",
+ "rows_read": 2017,
+ "concepts_total": 1468,
+ "multi": [
+  {
+   "concept": "PATH of a sandbox process",
+   "owner_now": "crates/forge-tests/src/project.rs:170 Project::base_env",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): Project::base_env plus one Project::prepend_path(dir) that composes onto the current PATH",
+   "implementations": [
+    "crates/forge-tests/src/project.rs:170 owner Project::base_env (sandbox_bin:base_path)",
+    "crates/forge-tests/src/fixtures.rs:231 copy on_path (bin:sandbox_bin:base_path, set from scratch)",
+    "crates/forge-tests/src/pack_test.rs:164 copy ensure (sandbox_bin:machine_path)",
+    "crates/forge-tests/tests/forge/s03_conditions/managers.rs:47 copy path_with (bin:base_path, no sandbox bin)",
+    "crates/forge-tests/tests/forge/s06_tools/resolution.rs:463 copy inline PATH of s06_151_d",
+    "crates/forge-tests/tests/forge/s06_tools/resolution.rs:484 copy inline PATH of s06_151_e"
+   ],
+   "differences": [
+    "on_path(&p,'a','x',t1); on_path(&p,'b','y',t2) -> PATH=b:<sandbox bin>:<base>; x is no longer found (each call rebuilds PATH from scratch instead of prepending)",
+    "p.env(\"PATH\", &path_with(bin)) in s03_68_b/c -> PATH=<bin>:<base>; claude-forge and forge (sandbox bin) are no longer on PATH for any later run; base_env and on_path keep them",
+    "pack_test::ensure -> PATH uses paths::machine_path() (the developer's PATH), every other composer uses paths::base_path()"
+   ],
+   "enforce": "Make Project::env private for PATH (a typed Project::prepend_path is the only door); CI pattern check in scripts/ci/architecture.py over crates/*/tests and crates/forge-tests/tests: no `\"PATH\"` string literal outside crates/forge-tests/src/project.rs"
+  },
+  {
+   "concept": "process run that must succeed",
+   "owner_now": "crates/forge-tests/src/run.rs:212 Run::success",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): Forge::run().success() (Project::program for any program)",
+   "implementations": [
+    "crates/forge-tests/src/run.rs:212 owner Run::success",
+    "crates/forge-tests/src/npm.rs:56 copy run (raw Command + assert)",
+    "crates/forge-tests/src/uv.rs:107 copy tool_bin inline Command + assert",
+    "crates/forge-tests/src/uv.rs:129 copy python312 inline Command + assert"
+   ],
+   "differences": [
+    "uv::tool_bin / python312 use std::process::Command: the developer's whole environment is inherited; Project::uv / Run::success run with the sandbox env only (env_clear + base_env)",
+    "failure output: Run::success panics with the whole run shown (command, code, stdout, stderr); npm::run shows only its own message"
+   ],
+   "enforce": "Route every harness process through run::Forge; CI pattern check in scripts/ci/architecture.py over crates/*/tests and crates/forge-tests/tests: no `Command::new` outside crates/forge-tests/src/run.rs, process.rs, terminal.rs"
+  },
+  {
+   "concept": "uv environment of a harness uv run",
+   "owner_now": "crates/forge-tests/src/uv.rs:72 Project::uv",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): one fn uv_env() used by Project::uv, tool_bin, python312, pack_test::ensure",
+   "implementations": [
+    "crates/forge-tests/src/uv.rs:72 owner Project::uv",
+    "crates/forge-tests/src/uv.rs:107 copy tool_bin",
+    "crates/forge-tests/src/uv.rs:129 copy python312 (twice)",
+    "crates/forge-tests/src/pack_test.rs:167 copy ensure (UV_PYTHON_INSTALL_DIR)"
+   ],
+   "differences": [
+    "tool_bin/python312: raw Command, so UV_* variables are added over the developer's environment (a developer UV_INDEX_URL leaks in); Project::uv: sandbox env only"
+   ],
+   "enforce": "One private fn uv_env in uv.rs; CI pattern check in scripts/ci/architecture.py over crates/*/tests and crates/forge-tests/tests: no `UV_PYTHON_INSTALL_DIR` literal outside uv.rs"
+  },
+  {
+   "concept": "exit code of an ended process",
+   "owner_now": "crates/forge-tests/src/run.rs:173 exit_code",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): run::exit_code, applied to the pty status too",
+   "implementations": [
+    "crates/forge-tests/src/run.rs:173 owner exit_code (128 + signal)",
+    "crates/forge-tests/src/run.rs:179 dead exit_code (non-unix)",
+    "crates/forge-tests/src/terminal.rs:207 copy Terminal::finish (portable_pty exit_code)"
+   ],
+   "differences": [
+    "process killed by SIGINT: run_command/Running give 130; Terminal::finish gives portable_pty's code (not 128+signal), so Run::exit(130) means different things by how the run was started"
+   ],
+   "enforce": "Terminal::finish converts through run::exit_code; delete the cfg(not(unix)) twin"
+  },
+  {
+   "concept": "bounded wait for a condition",
+   "owner_now": "crates/forge-tests/src/process.rs:64 poll",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): process::poll (named wait constants in one policy table)",
+   "implementations": [
+    "crates/forge-tests/src/process.rs:64 owner poll",
+    "crates/forge-tests/src/files.rs:94 delegate wait_until",
+    "crates/forge-tests/src/process.rs:174 delegate Running::wait_for",
+    "crates/forge-tests/src/terminal.rs:98 copy Terminal::expect loop",
+    "crates/forge-tests/src/terminal.rs:130 copy Terminal::expect_screen loop",
+    "crates/forge-tests/src/lsp.rs:79 copy Lsp::request own timeout",
+    "crates/forge-tests/src/serve.rs:75 copy ask_socket read timeout",
+    "crates/forge-tests/src/terminal.rs:152 copy Terminal::press 40 ms sleep",
+    "crates/forge-tests/src/pack_test.rs:143 copy lock wait",
+    "crates/forge-tests/tests/forge/s06_tools/servers.rs:217 copy hand loop (200 ms sleep, bare 30 s)",
+    "crates/forge-tests/tests/forge/s06_tools/servers.rs:233 copy hand loop"
+   ],
+   "differences": [
+    "expect and expect_screen duplicate the poll/gone/panic loop",
+    "s06_126_b/d sleep 200 ms against a bare 30 s; poll uses its own interval",
+    "ask_socket uses START_SECS (a start wait) as per-answer read timeout"
+   ],
+   "enforce": "One wait (process::poll) with the waits named in one harness table; CI pattern check in scripts/ci/architecture.py over crates/*/tests and crates/forge-tests/tests: no `thread::sleep` in crates/forge-tests/tests"
+  },
+  {
+   "concept": "terminal size of a pty run",
+   "owner_now": "crates/forge-tests/src/terminal.rs:41 Terminal::start",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): one const SIZE in terminal.rs",
+   "implementations": [
+    "crates/forge-tests/src/terminal.rs:41 owner Terminal::start (50x200 literal)",
+    "crates/forge-tests/src/terminal.rs:120 copy Terminal::screen (NonZeroU16::MIN+49 / +199)"
+   ],
+   "differences": [
+    "changing start() to 60x200 leaves screen() parsing 50 rows: the vt parser cuts the screen"
+   ],
+   "enforce": "One const (rows, cols) used by both"
+  },
+  {
+   "concept": "terminal escape sequences removed",
+   "owner_now": "crates/forge-tools/src/output.rs:8 (product)",
+   "owner_should": "product forge-tools output.rs (the harness keeps one oracle copy, documented as such)",
+   "implementations": [
+    "crates/forge-tools/src/output.rs:8 owner (product)",
+    "crates/forge-tests/src/terminal.rs:258 copy clean"
+   ],
+   "differences": [
+    "CSI with ':' parameters (e.g. ESC[38:5:1m): product strips it ([0-?]), harness leaves it in the transcript ([0-9;?<=>])",
+    "harness also normalises CR, product does not"
+   ],
+   "enforce": "Align the class to [0-?]; harness comment names output.rs as the oracle"
+  },
+  {
+   "concept": "Content-Length framed message",
+   "owner_now": "crates/forge-services/src/rpc.rs:23 read_body / :55 write_frame",
+   "owner_should": "product rpc.rs; test client keeps a black-box copy that follows the LSP base protocol",
+   "implementations": [
+    "crates/forge-services/src/rpc.rs:23 owner read_body/read_frame",
+    "crates/forge-services/src/rpc.rs:55 owner write_frame",
+    "crates/forge-tests/src/lsp.rs:44 copy read",
+    "crates/forge-tests/src/lsp.rs:65 copy Lsp::send"
+   ],
+   "differences": [
+    "header 'content-length: 5': product reads it (case-insensitive), lsp.rs read ignores it -> body len 0",
+    "blank line before any header: product skips it, lsp.rs ends the headers -> reads 0 bytes",
+    "non-JSON body: product gives Value::Null, lsp.rs returns None and ends the stream"
+   ],
+   "enforce": "Make the test client follow the same rules (case-insensitive name, skip leading blank lines); CI pattern check in scripts/ci/architecture.py over crates/*/tests and crates/forge-tests/tests: `Content-Length` literal only in rpc.rs and lsp.rs"
+  },
+  {
+   "concept": "JSON line exchange on a Unix socket",
+   "owner_now": "crates/forge-services/src/socket.rs:105 (product)",
+   "owner_should": "product socket.rs; harness serve::ask_socket is the test client",
+   "implementations": [
+    "crates/forge-services/src/socket.rs:105 owner",
+    "crates/forge-tests/src/serve.rs:75 copy ask_socket"
+   ],
+   "differences": [
+    "ask_socket reads with START_SECS (a start wait) as the read timeout; product uses its policy answer wait"
+   ],
+   "enforce": "Name an ANSWER wait in the harness waits table"
+  },
+  {
+   "concept": "every file below a directory",
+   "owner_now": "crates/forge-tests/src/files.rs:23 files_below",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): files::files_below / files::tree (one walk, symlinks not followed)",
+   "implementations": [
+    "crates/forge-tests/src/files.rs:23 owner files_below",
+    "crates/forge-tests/src/files.rs:51 copy walk (tree snapshot)",
+    "crates/forge-tests/src/fixtures.rs:202 copy find_named",
+    "crates/forge-tests/tests/forge/s09_session/support.rs:133 copy walk in backdate_reviews",
+    "crates/forge-guard/tests/guard.rs:150 copy walk (command model files)",
+    "crates/forge-packs/tests/schemas.rs:8 copy walk",
+    "crates/forge-packs/build.rs:71 owner (product build: bundled tree)"
+   ],
+   "differences": [
+    "a symlink to a directory: files_below/find_named follow it (Path::is_dir), walk records '-> target'; a link loop recurses until stack overflow in the first two",
+    "unreadable entry: walk gives empty bytes, schemas.rs drops it, files_below panics"
+   ],
+   "enforce": "Expose one walk in forge_tests::files (lib.rs) and use it from every test crate; CI pattern check in scripts/ci/architecture.py over crates/*/tests and crates/forge-tests/tests: no `read_dir` in crates/*/tests outside crates/forge-tests/src/files.rs"
+  },
+  {
+   "concept": "JSON of a project file",
+   "owner_now": "crates/forge-tests/src/fixtures.rs:390 read_json",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): fixtures::read_json/json_at",
+   "implementations": [
+    "crates/forge-tests/src/fixtures.rs:390 owner read_json",
+    "crates/forge-tests/src/fixtures.rs:384 delegate json_at",
+    "crates/forge-tests/tests/forge/s04_rules/policies.rs:54 copy json_file",
+    "crates/forge-tests/tests/forge/s10_apply.rs:57 delegate settings"
+   ],
+   "differences": [
+    "absent file: read_json panics, json_file returns Null"
+   ],
+   "enforce": "Delete json_file; one read_json with an explicit Option form if absence is a case"
+  },
+  {
+   "concept": "strings at a JSON path",
+   "owner_now": "crates/forge-tests/src/fixtures.rs:402 strings_at",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): fixtures::strings_at",
+   "implementations": [
+    "crates/forge-tests/src/fixtures.rs:402 owner strings_at (dotted path)",
+    "crates/forge-tests/tests/forge/s04_rules/policies.rs:68 copy strings"
+   ],
+   "differences": [
+    "strings_at takes a dotted path, strings a Value; both give [] for a typo'd path or non-array, hiding the typo"
+   ],
+   "enforce": "Delete strings; strings_at panics on an absent path"
+  },
+  {
+   "concept": "text of a project file, empty when absent",
+   "owner_now": "crates/forge-tests/src/project.rs:222 Project::read (panics)",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): Project::read_or_empty beside Project::read",
+   "implementations": [
+    "crates/forge-tests/src/project.rs:222 owner Project::read",
+    "crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:334 copy file_or_empty",
+    "about 15 inline fs::read_to_string(..).unwrap_or_default() (env file, logs) in s06/s09/s12 tests"
+   ],
+   "differences": [
+    "unreadable file: Project::read panics, file_or_empty and inline copies give \"\" so the test passes vacuously"
+   ],
+   "enforce": "CI pattern check in scripts/ci/architecture.py over crates/*/tests and crates/forge-tests/tests: no `read_to_string(` in crates/forge-tests/tests"
+  },
+  {
+   "concept": "snapshot of a directory tree",
+   "owner_now": "crates/forge-tests/src/files.rs:45 tree",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): files::tree",
+   "implementations": [
+    "crates/forge-tests/src/files.rs:45 owner tree",
+    "crates/forge-tests/src/files.rs:76 delegate mtimes (reads every byte to list keys)",
+    "crates/forge-tests/tests/forge/s09_session/plan.rs:40 copy mtimes+age block",
+    "crates/forge-tests/tests/forge/s09_session/plan.rs:60 copy mtimes+age block"
+   ],
+   "differences": [
+    "unreadable file in tree: empty bytes, so two snapshots compare equal while reads failed"
+   ],
+   "enforce": "tree returns Result/panics on read errors; plan tests share one helper"
+  },
+  {
+   "concept": "sha256 hex of bytes",
+   "owner_now": "crates/forge-core/src/hash.rs:11 (product)",
+   "owner_should": "product forge-core hash (harness may not import forge_*: one harness copy, the oracle)",
+   "implementations": [
+    "crates/forge-core/src/hash.rs:11 owner",
+    "crates/forge-tests/src/files.rs:12 copy sha256_hex",
+    "crates/forge-tests/src/files.rs:18 delegate file_sha256"
+   ],
+   "differences": [
+    "agree today (lowercase hex); file_sha256 reads the whole file, product streams"
+   ],
+   "enforce": "Keep one harness oracle; document it as the oracle of hash.rs"
+  },
+  {
+   "concept": "repo id of a repository root",
+   "owner_now": "crates/forge-core/src/world/home.rs:28 RepoId::of_root",
+   "owner_should": "product home.rs; harness state::repo_id is the one oracle (spec 12)",
+   "implementations": [
+    "crates/forge-core/src/world/home.rs:28 owner RepoId::of_root",
+    "crates/forge-tests/src/state.rs:16 copy repo_id",
+    "crates/forge-tests/src/state.rs:25 delegate Project::repo_id",
+    "crates/forge-tests/tests/forge/s12_distribution/roots.rs:82 copy inline 16-hex shape check"
+   ],
+   "differences": [
+    "root whose canonicalize fails: product errors, harness hashes the unresolved path",
+    "non-UTF-8 path: product hashes the encoded bytes, harness hashes display() (lossy U+FFFD) -> different id"
+   ],
+   "enforce": "Harness hashes as_os_str bytes and panics on canonicalize failure"
+  },
+  {
+   "concept": "Forge state and cache layout of a sandbox",
+   "owner_now": "crates/forge-core/src/world/home.rs (Home: state_root, cache_root, repo_state, machine_record, session store, capability log, facts, selector, tool pin, launch dir, logs)",
+   "owner_should": "product forge-core Home; harness state.rs is the single oracle module (one fn per spec-12 path), no test re-derives a path",
+   "implementations": [
+    "crates/forge-tests/src/state.rs:30 copy repo_state",
+    "crates/forge-tests/src/state.rs:35 copy machine_record",
+    "crates/forge-tests/src/state.rs:40 copy session_store",
+    "crates/forge-tests/src/state.rs:45 copy user_session_store",
+    "crates/forge-tests/src/state.rs:50 copy rule_state (product decides it in forge-check run.rs:205)",
+    "crates/forge-tests/src/state.rs:55 copy capability_log_path",
+    "crates/forge-tests/src/state.rs:65 copy facts_dir",
+    "crates/forge-tests/src/state.rs:70 copy selector_dir",
+    "crates/forge-tests/src/state.rs:77 copy config_root",
+    "crates/forge-tests/src/project.rs:64 copy Project::without_git (config/forge again)",
+    "crates/forge-tests/src/project.rs:119 copy state_root",
+    "crates/forge-tests/src/project.rs:124 copy cache_root",
+    "crates/forge-tests/src/paths.rs:107 copy shared_cache_root",
+    "crates/forge-tests/src/release.rs:64 copy cached_release",
+    "crates/forge-tests/tests/forge/s12_distribution/roots.rs:22 copy record_under",
+    "crates/forge-tests/tests/forge/s06_tools/provisioning.rs:12 copy pin_dir (+7 inline <cache>/tools/<tool>/<version>)",
+    "crates/forge-tests/src/fixtures.rs:220 copy installed_pin lookup path",
+    "crates/forge-tests/tests/forge/s06_tools/provisioning.rs:352 copy launched (<cache>/launch/<tool>)",
+    "crates/forge-tests/tests/forge/s09_session/start.rs:64 copy inline launch dir",
+    "crates/forge-tests/tests/forge/s06_tools/servers.rs:89 copy log location",
+    "crates/forge-tests/tests/forge/s06_tools/servers.rs:641 copy log location",
+    "crates/forge-tests/tests/forge/s06_tools/servers.rs:918 copy log location",
+    "crates/forge-tests/tests/forge/s06_tools/provisioning.rs:208 copy failures.json path",
+    "crates/forge-tests/tests/forge/s09_session/review.rs:272 copy verdicts.log path",
+    "crates/forge-tests/tests/forge/s12_distribution/install.rs:143 copy install.toml path",
+    "crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:44 copy notes dir",
+    "crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:215 copy notes dir"
+   ],
+   "differences": [
+    "record_under(state_root) re-writes <state>/<repo-id>/record.toml for another root instead of machine_record taking the root",
+    "the server log is found three ways: any *.log under repo_state, files starting 'types' under state_root/repo_id, repo_state/types.log",
+    "config/forge written by without_git and by config_root separately",
+    "pin_dir and installed_pin both build <cache>/tools/<tool>/<version>; the lock name .{pin}.lock re-derived twice"
+   ],
+   "enforce": "All layout fns in harness state.rs taking the root; CI pattern check in scripts/ci/architecture.py over crates/*/tests and crates/forge-tests/tests: no `join(\"tools/`, `\"record.toml\"`, `\"launch\"`, `.log\"` literals in crates/forge-tests/tests"
+  },
+  {
+   "concept": "type service socket of a repository",
+   "owner_now": "crates/forge-services/src/socket.rs:22 address",
+   "owner_should": "product socket.rs; harness Project::types_socket the one oracle",
+   "implementations": [
+    "crates/forge-services/src/socket.rs:22 owner address",
+    "crates/forge-tests/src/state.rs:83 copy Project::types_socket",
+    "crates/forge-tests/src/serve.rs:55 delegate Served::types_socket",
+    "crates/forge-tests/tests/forge/s06_tools/servers.rs:138 copy type_sockets",
+    "crates/forge-tests/tests/forge/s06_tools/servers.rs:127 copy regex in s06_124_b",
+    "crates/forge-tests/tests/forge/s06_tools/servers.rs:114 copy 103 limit"
+   ],
+   "differences": [
+    "long cache path: product uses TMPDIR/forge-<hash of this repo's socket path>.sock; types_socket returns ANY forge-<16hex>.sock in TMPDIR (another repo's socket matches)",
+    "a file forge-old.sock in TMPDIR: type_sockets counts it (forge-*.sock), types_socket ignores it (regex)",
+    "s06_124_a re-types 103 that forge-services names SUN_PATH_MAX"
+   ],
+   "enforce": "types_socket computes the hash; type_sockets delegates; CI pattern check in scripts/ci/architecture.py over crates/*/tests and crates/forge-tests/tests: no `forge-[0-9a-f]` regex in tests"
+  },
+  {
+   "concept": "cold cache of a sandbox run",
+   "owner_now": "crates/forge-tests/src/state.rs:101 Project::cold",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): one fn applying private_cache + FORGE_TOOL_CACHE removal, used by Project::cold and Session::cold",
+   "implementations": [
+    "crates/forge-tests/src/state.rs:101 owner Project::cold",
+    "crates/forge-tests/src/session.rs:76 copy Session::cold"
+   ],
+   "differences": [
+    "agree today (private_cache + env_remove FORGE_TOOL_CACHE)"
+   ],
+   "enforce": "Session::cold delegates to the project"
+  },
+  {
+   "concept": "old test runs removed by age",
+   "owner_now": "crates/forge-tests/src/paths.rs:177 clear_old_runs",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): one prune(dir, age) in paths.rs",
+   "implementations": [
+    "crates/forge-tests/src/paths.rs:177 owner clear_old_runs (TEST_PROJECT_DAYS)",
+    "crates/forge-tests/src/pack_test.rs:199 copy prune loop in ensure (KEEP_OLD)"
+   ],
+   "differences": [
+    "clear_old_runs skips locked runs; pack_test prune skips only the .lock name and the current dir"
+   ],
+   "enforce": "One prune fn"
+  },
+  {
+   "concept": "user level settings of the sandbox",
+   "owner_now": "crates/forge-core/src/world/env.rs:170 (product, honours CLAUDE_CONFIG_DIR)",
+   "owner_should": "product env.rs; one harness oracle Project::user_claude_dir",
+   "implementations": [
+    "crates/forge-core/src/world/env.rs:170 owner",
+    "crates/forge-tests/src/project.rs:114 copy Project::user_claude_dir",
+    "crates/forge-tests/src/fixtures.rs:397 copy user_settings"
+   ],
+   "differences": [
+    "CLAUDE_CONFIG_DIR set: product uses it, harness always home/.claude (not set by the sandbox today)"
+   ],
+   "enforce": "user_settings delegates to user_claude_dir"
+  },
+  {
+   "concept": "machine docker configuration directory",
+   "owner_now": "crates/forge-ecosystems/src/docker/socket.rs:40 (product)",
+   "owner_should": "product; harness paths::machine_docker_config is test plumbing",
+   "implementations": [
+    "crates/forge-ecosystems/src/docker/socket.rs:40 owner",
+    "crates/forge-tests/src/paths.rs:221 copy machine_docker_config"
+   ],
+   "differences": [
+    "harness uses DOCKER_CONFIG else $HOME/.docker of the developer; product derives from ports.var(HOME)"
+   ],
+   "enforce": "Document as plumbing; no shared code possible"
+  },
+  {
+   "concept": "asset key of this machine in a tool pin",
+   "owner_now": "crates/forge-tools/src/provision.rs:45 platform_keys",
+   "owner_should": "product provision.rs; one harness oracle (npm::asset_key) with the musl key",
+   "implementations": [
+    "crates/forge-tools/src/provision.rs:45 owner platform_keys",
+    "crates/forge-core/src/platform.rs:75 owner os_name/arch_name",
+    "crates/forge-tests/src/npm.rs:29 copy asset_key",
+    "crates/forge-tests/src/uv.rs:17 copy asset_key"
+   ],
+   "differences": [
+    "musl Linux x86_64: product picks Linux-x86_64-musl first, harness Linux-x86_64 (glibc Bun/uv) -> pinned_bun downloads a binary that does not run there"
+   ],
+   "enforce": "One harness fn in a shared module (pin.rs) returning the same ordered keys"
+  },
+  {
+   "concept": "release pin of a bundled tool",
+   "owner_now": "crates/forge-tests/src/npm.rs:42 pin",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): one pin(tool) in a harness pin module",
+   "implementations": [
+    "crates/forge-tools/src/provision.rs:507 owner (product)",
+    "crates/forge-tests/src/npm.rs:21 copy Pin",
+    "crates/forge-tests/src/npm.rs:42 copy pin",
+    "crates/forge-tests/src/uv.rs:31 copy inline in pinned_uv"
+   ],
+   "differences": [
+    "{version} template filled by hand in both; agree today"
+   ],
+   "enforce": "pinned_uv calls the shared pin()"
+  },
+  {
+   "concept": "pinned release unpacked into a directory once",
+   "owner_now": "crates/forge-core/src/archive.rs:55 (product)",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): one download(url, sha, dir, unpack) for npm and uv",
+   "implementations": [
+    "crates/forge-core/src/archive.rs:55 owner (product)",
+    "crates/forge-tests/src/npm.rs:67 copy download (unzip)",
+    "crates/forge-tests/src/uv.rs:54 copy download (tar --strip-components=1)",
+    "crates/forge-tests/src/http.rs:224 copy tmp-then-rename",
+    "crates/forge-tests/src/pack_test.rs:183 copy tmp-then-rename"
+   ],
+   "differences": [
+    "unpack tool differs (unzip+move vs tar --strip); rename-into-place repeated 4 times"
+   ],
+   "enforce": "One harness download+install_whole fn"
+  },
+  {
+   "concept": "executable of a pinned tool",
+   "owner_now": "none (four harness ways)",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): fixtures::installed_pin (read-only cache, shared cache, else install through forge)",
+   "implementations": [
+    "crates/forge-tests/src/fixtures.rs:220 copy installed_pin",
+    "crates/forge-tests/src/npm.rs:86 copy pinned_bun",
+    "crates/forge-tests/src/uv.rs:28 copy pinned_uv",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:49 copy uv_exe",
+    "crates/forge-tests/tests/forge/s06_tools/support.rs:79 delegate actionlint_exe"
+   ],
+   "differences": [
+    "only the read-only tool cache (FORGE_TEST_TOOL_CACHE) holds uv: uv_exe/installed_pin find it, pinned_uv downloads another copy into the shared cache",
+    "pinned_bun/pinned_uv download with the harness's own downloader; installed_pin installs through Forge"
+   ],
+   "enforce": "pinned_uv/pinned_bun delegate to installed_pin; CI pattern check in scripts/ci/architecture.py over crates/*/tests and crates/forge-tests/tests: no `harness/uv-` paths"
+  },
+  {
+   "concept": "first file named X on a PATH",
+   "owner_now": "crates/forge-tools/src/resolve.rs:436 (product)",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): paths::find_on_path(path, name) requiring the executable bit",
+   "implementations": [
+    "crates/forge-tools/src/resolve.rs:436 owner (product)",
+    "crates/forge-app/src/exec.rs:112 copy (product)",
+    "crates/forge-tests/src/paths.rs:227 copy find_on_path (process PATH)",
+    "crates/forge-tests/src/gg.rs:17 copy git_exe (base_path)",
+    "crates/forge-tests/tests/forge/s10_apply/entries.rs:292 copy which (machine PATH)"
+   ],
+   "differences": [
+    "a non-executable regular file 'git' earlier on PATH: harness picks it (is_file), product skips it (executable bit)",
+    "three PATHs searched: process PATH, base_path, machine_path"
+   ],
+   "enforce": "One harness fn taking the PATH; CI pattern check in scripts/ci/architecture.py over crates/*/tests and crates/forge-tests/tests: no `split(':')` over PATH in tests"
+  },
+  {
+   "concept": "version of a tool from its --version text",
+   "owner_now": "crates/forge-tools/src/versions.rs:150 version_in",
+   "owner_should": "product versions.rs; harness gg::git_version stays a literal oracle or asks Forge",
+   "implementations": [
+    "crates/forge-tools/src/versions.rs:150 owner",
+    "crates/forge-app/src/apply/ask.rs:23 copy (product, needs x.y.z)",
+    "crates/forge-tests/src/gg.rs:36 copy git_version"
+   ],
+   "differences": [
+    "agree today (same regex and padding)"
+   ],
+   "enforce": "Doc the oracle; drift guarded by s06 tests"
+  },
+  {
+   "concept": "PyPI index of the release mirror",
+   "owner_now": "crates/forge-tests/src/http.rs:179 package_mirrors",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): http::package_mirrors exposes the index",
+   "implementations": [
+    "crates/forge-tests/src/http.rs:179 owner package_mirrors (UV_DEFAULT_INDEX)",
+    "crates/forge-tests/src/uv.rs:153 copy pypi_mirror"
+   ],
+   "differences": [
+    "agree today"
+   ],
+   "enforce": "pypi_mirror reads it from package_mirrors"
+  },
+  {
+   "concept": "platform triple of Forge's release archive",
+   "owner_now": "crates/forge-core/src/platform.rs:65 forge_triple",
+   "owner_should": "product; harness oracle",
+   "implementations": [
+    "crates/forge-core/src/platform.rs:65 owner",
+    "crates/forge-tests/src/release.rs:14 copy triple"
+   ],
+   "differences": [
+    "agree (Linux always musl)"
+   ],
+   "enforce": "Document oracle"
+  },
+  {
+   "concept": "notes of a kind in a report",
+   "owner_now": "crates/forge-tests/src/report.rs:10 note_texts",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): report::note_texts over any report Value (run or status)",
+   "implementations": [
+    "crates/forge-tests/src/report.rs:10 owner note_texts",
+    "crates/forge-tests/src/state.rs:190 copy Project::take_notes_of",
+    "crates/forge-tests/src/run.rs:353 copy Run::has_note_with",
+    "crates/forge-tests/src/project.rs:480 copy Project::assert_note",
+    "crates/forge-tests/tests/forge/s04_rules/rules.rs:47 copy notes_text (no kind filter)",
+    "crates/forge-tests/tests/forge/s06_tools/reading.rs:54 copy inline (4 tests)",
+    "crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:198 copy inline status filter",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:76 copy selector_notes (text contains 'selector')",
+    "crates/forge-tests/tests/forge/s06_tools/resolution.rs:338 copy inline note check"
+   ],
+   "differences": [
+    "notes_text returns notes of every kind joined; note_texts filters by kind",
+    "selector_notes filters by text contains 'selector' (DR7): a reworded note makes s05_34/36/42 pass with a call made"
+   ],
+   "enforce": "Run and status report one Report type in the harness with notes_of(kind); CI pattern check in scripts/ci/architecture.py over crates/*/tests and crates/forge-tests/tests: no `[\"notes\"]` index in crates/forge-tests/tests"
+  },
+  {
+   "concept": "notes a hook recorded",
+   "owner_now": "crates/forge-tests/src/project.rs:472 take_notes (through forge status)",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): Project::take_notes (black box)",
+   "implementations": [
+    "crates/forge-tests/src/project.rs:472 owner take_notes",
+    "crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:44 copy reads <state>/<repo>/notes on disk",
+    "crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:215 copy reads notes dir"
+   ],
+   "differences": [
+    "s07_3_b/s07_13_c read the store files on disk: a second reader of the notes format (DR9) and of internal state (forge-tests boundary)"
+   ],
+   "enforce": "Delete the disk readers"
+  },
+  {
+   "concept": "sorted paths of a rule's findings",
+   "owner_now": "crates/forge-tests/src/run.rs:385 Run::finding_paths",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): Run::finding_paths / finding_messages (both sorted)",
+   "implementations": [
+    "crates/forge-tests/src/run.rs:385 owner finding_paths (sorted)",
+    "crates/forge-tests/src/run.rs:394 owner finding_messages (unsorted)",
+    "crates/forge-tests/src/report.rs:35 delegate finding_tuples",
+    "crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:30 copy sorted_messages",
+    "crates/forge-tests/tests/forge/s08_runs/change.rs:97 copy map .0",
+    "crates/forge-tests/tests/forge/s08_runs/change.rs:324 copy map .0+sort",
+    "crates/forge-tests/tests/forge/s08_runs/change.rs:341 copy",
+    "crates/forge-tests/tests/forge/s08_runs/change.rs:441 copy",
+    "crates/forge-tests/tests/forge/s08_runs/steps.rs:133 copy",
+    "crates/forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:341 copy",
+    "crates/forge-tests/tests/forge/s06_tools/servers.rs:404 copy",
+    "crates/forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:201 delegate messages"
+   ],
+   "differences": [
+    "finding_paths sorts, finding_messages does not: patterns.rs sorts locally and files_run/tool_keys sort inline three more times; three tests re-sort finding_paths"
+   ],
+   "enforce": "finding_messages sorts too; CI pattern check in scripts/ci/architecture.py over crates/*/tests and crates/forge-tests/tests: no `finding_tuples(` outside report.rs/run.rs"
+  },
+  {
+   "concept": "agent texts of a check run",
+   "owner_now": "none",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): Run::agent_texts",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s11_outputs_cli.rs:66 copy finding_texts",
+    "crates/forge-tests/tests/forge/s04_rules/rules/tool_keys.rs:264 copy inline"
+   ],
+   "differences": [
+    "agree today"
+   ],
+   "enforce": "Add Run::agent_texts"
+  },
+  {
+   "concept": "entry of a report section by id",
+   "owner_now": "crates/forge-tests/src/report.rs:63 entry",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): report::entry (exact) and report::find_id (deep) with distinct names",
+   "implementations": [
+    "crates/forge-tests/src/report.rs:63 owner entry",
+    "crates/forge-tests/src/report.rs:72 owner find_id (deep)",
+    "crates/forge-tests/src/fixtures.rs:156 delegate status_entry",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:70 copy capability_status (find_id)",
+    "crates/forge-tests/tests/forge/s06_tools/audit.rs:31 copy eval_audit_is (by rule id)",
+    "crates/forge-tests/tests/forge/s04_rules/rules/tool_keys.rs:27 copy first_enforced",
+    "crates/forge-tests/tests/forge/s04_rules/rules/fix_tests.rs:124 copy inline enforcements[0]"
+   ],
+   "differences": [
+    "capability_status searches deep (find_id): an id nested anywhere matches; status_entry looks in the section only"
+   ],
+   "enforce": "status_entry(section, id) the only lookup"
+  },
+  {
+   "concept": "section of status as text",
+   "owner_now": "crates/forge-tests/src/report.rs:50 section_has",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): report::section_has/section_lacks",
+   "implementations": [
+    "crates/forge-tests/src/report.rs:50 owner section_has",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:29 copy setups_json",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:722 copy inline",
+    "crates/forge-tests/tests/forge/s06_tools/versions.rs:344 copy inline"
+   ],
+   "differences": [
+    "agree today (to_string contains)"
+   ],
+   "enforce": "Delete setups_json"
+  },
+  {
+   "concept": "status json after apply",
+   "owner_now": "crates/forge-tests/src/project.rs:463 status_json",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): Project::status_json",
+   "implementations": [
+    "crates/forge-tests/src/project.rs:463 owner status_json",
+    "crates/forge-tests/tests/forge/s06_tools/audit.rs:24 delegate audits_after_apply (doc says audits section as text)"
+   ],
+   "differences": [
+    "audits_after_apply returns the whole status Value, its doc promises the audits section as text"
+   ],
+   "enforce": "Fix doc or return the section"
+  },
+  {
+   "concept": "pack validation run and its output",
+   "owner_now": "crates/forge-tests/src/state.rs:113 Project::pack_validate / run.rs:379 Run::output",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): pack_validate + assert_refused_*",
+   "implementations": [
+    "crates/forge-tests/src/state.rs:113 owner pack_validate",
+    "crates/forge-tests/src/run.rs:379 owner Run::output",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:100 copy inline validate + format! join (7 joins in the suite)"
+   ],
+   "differences": [
+    "agree today"
+   ],
+   "enforce": "CI pattern check in scripts/ci/architecture.py over crates/*/tests and crates/forge-tests/tests: no `\"validate\"` arg in crates/forge-tests/tests"
+  },
+  {
+   "concept": "hook event of a Forge hook wrapper command",
+   "owner_now": "crates/forge-app/src/host/hooks.rs:122 (product writer)",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): one parser (fixtures::hook_event_of) used by forge_entries and Session::dispatch",
+   "implementations": [
+    "crates/forge-app/src/host/hooks.rs:122 owner (writer)",
+    "crates/forge-tests/src/fixtures.rs:467 copy hook_event_of",
+    "crates/forge-tests/src/session.rs:455 copy forge_hook_of"
+   ],
+   "differences": [
+    "command \"sh -c '... claude-forge hook pre-tool --x'\" without 'exec ': forge_hook_of reads (false,'pre-tool'), hook_event_of reads nothing (entry dropped from forge_entries)",
+    "command '... exec claude-forge hook pre-tool extra': hook_event_of gives 'pre-tool extra', forge_hook_of 'pre-tool'"
+   ],
+   "enforce": "Delete one; make the other pub(crate) in one module"
+  },
+  {
+   "concept": "Forge hook entries of a settings file",
+   "owner_now": "crates/forge-tests/src/fixtures.rs:437 forge_entries",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): fixtures::forge_entries (Session::dispatch iterates it)",
+   "implementations": [
+    "crates/forge-tests/src/fixtures.rs:437 owner forge_entries",
+    "crates/forge-tests/src/session.rs:339 copy Session::dispatch settings walk",
+    "crates/forge-tests/tests/forge/s09_session/entries.rs:24 delegate rows",
+    "crates/forge-tests/tests/forge/s10_apply/entries.rs:196 copy hand walk of hook groups"
+   ],
+   "differences": [
+    "dispatch panics on non-JSON settings, forge_entries returns empty for a non-object hooks"
+   ],
+   "enforce": "dispatch built on forge_entries"
+  },
+  {
+   "concept": "command line as the agent's Bash runs it",
+   "owner_now": "crates/forge-tests/src/session.rs:392 Session::agent_bash",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): Session::agent_bash (bash_through runs through it)",
+   "implementations": [
+    "crates/forge-tests/src/session.rs:392 owner agent_bash",
+    "crates/forge-tests/src/session.rs:421 copy bash_through",
+    "crates/forge-tests/tests/forge/s09_session/start.rs:211 copy in_shell",
+    "crates/forge-tests/tests/forge/s06_tools/provisioning.rs:459 copy inline s06_102_d",
+    "crates/forge-tests/tests/forge/s10_apply/entries.rs:261 copy run_without_forge (raw Command)",
+    "crates/forge-tests/tests/forge/s10_apply/tools.rs:246 copy raw Command"
+   ],
+   "differences": [
+    "bash_through: sh -c without sourcing CLAUDE_ENV_FILE and without CLAUDE_PROJECT_DIR; agent_bash sources it -> a PATH SessionStart exported is visible to agent_bash, not to bash_through",
+    "in_shell and s06_102_d inline: no CLAUDE_PROJECT_DIR, trims stdout"
+   ],
+   "enforce": "bash_through calls agent_bash; CI pattern check in scripts/ci/architecture.py over crates/*/tests and crates/forge-tests/tests: no `\"sh\"`/`\"/bin/sh\"` program literal in crates/forge-tests/tests"
+  },
+  {
+   "concept": "whether a hook woke the agent",
+   "owner_now": "crates/forge-tests/src/session.rs:661 HookResponse::wakes",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): HookResponse::wakes",
+   "implementations": [
+    "crates/forge-tests/src/session.rs:661 owner wakes (exit 2 restating WAKE_EXIT)",
+    "crates/forge-tests/tests/forge/s09_session/post_tool.rs:264 copy wake"
+   ],
+   "differences": [
+    "wake() re-decides 'woke' as code==2 without the stderr text"
+   ],
+   "enforce": "wake delegates"
+  },
+  {
+   "concept": "added context of a write cycle",
+   "owner_now": "crates/forge-tests/src/session.rs:437 contexts",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): Cycle::contexts",
+   "implementations": [
+    "crates/forge-tests/src/session.rs:437 owner contexts",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/norms.rs:36 copy contexts",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:78 delegate post"
+   ],
+   "differences": [
+    "agree today"
+   ],
+   "enforce": "Add Cycle::contexts"
+  },
+  {
+   "concept": "tool call carried through the hooks",
+   "owner_now": "crates/forge-tests/src/session.rs:408 Session::write_through",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): write_through plus a several-calls-one-batch form",
+   "implementations": [
+    "crates/forge-tests/src/session.rs:408 owner write_through",
+    "crates/forge-tests/tests/forge/s09_session/post_tool.rs:165 copy hand cycle",
+    "crates/forge-tests/tests/forge/s09_session/post_tool.rs:228 copy",
+    "crates/forge-tests/tests/forge/s09_session/post_tool.rs:364 copy",
+    "crates/forge-tests/tests/forge/s09_session/post_tool.rs:469 copy",
+    "crates/forge-tests/tests/forge/s09_session/pre_tool.rs:177 copy"
+   ],
+   "differences": [
+    "hand cycles skip PreToolUse's not_refused assertion"
+   ],
+   "enforce": "Add Session::writes_through(&[..])"
+  },
+  {
+   "concept": "started session",
+   "owner_now": "none",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): Project::started_session",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:51 copy started",
+    "11 inline `p.session(); s.session_start(\"startup\")` in chapter 05"
+   ],
+   "differences": [
+    "agree"
+   ],
+   "enforce": "Harness helper"
+  },
+  {
+   "concept": "tool names of a hook matcher",
+   "owner_now": "crates/forge-app/src/host/hooks.rs:113 (product)",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): session::matcher_matches / one matcher_names",
+   "implementations": [
+    "crates/forge-app/src/host/hooks.rs:113 owner",
+    "crates/forge-tests/tests/forge/s09_session/support.rs:57 copy matcher_names",
+    "crates/forge-tests/tests/forge/s09_session/entries.rs:128 copy inline split",
+    "crates/forge-tests/src/session.rs:445 copy matcher_matches"
+   ],
+   "differences": [
+    "matcher_names splits on '|', matcher_matches applies an anchored regex"
+   ],
+   "enforce": "One harness fn"
+  },
+  {
+   "concept": "FORGE_DEBUG log of a run",
+   "owner_now": "none",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): a Project::debug_log() reader of the 11.39 log (typed JSON lines)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s09_session/post_tool.rs:418 copy post_tool_cpu",
+    "crates/forge-tests/tests/forge/s06_tools/audit.rs:171 copy",
+    "crates/forge-tests/tests/forge/s06_tools/servers.rs:420 copy",
+    "crates/forge-tests/tests/forge/s06_tools/servers.rs:428 copy",
+    "crates/forge-tests/tests/forge/s06_tools/servers.rs:467 copy",
+    "crates/forge-tests/tests/forge/s06_tools/servers.rs:486 copy",
+    "crates/forge-tests/tests/forge/s08_runs/steps.rs:301 copy",
+    "crates/forge-tests/tests/forge/s08_runs/steps.rs:305 copy",
+    "crates/forge-tests/tests/forge/s06_tools/reading.rs:115 copy",
+    "crates/forge-tests/tests/forge/s11_outputs_cli.rs:688 copy"
+   ],
+   "differences": [
+    "tests grep raw text '\"ran\"' plus ruff argument fragments: they depend on argument order in the bundled ruff tool file"
+   ],
+   "enforce": "CI pattern check in scripts/ci/architecture.py over crates/*/tests and crates/forge-tests/tests: `FORGE_DEBUG` only in crates/forge-tests/src"
+  },
+  {
+   "concept": "hook wrapper command of a hook event",
+   "owner_now": "crates/forge-app/src/host/hooks.rs:122",
+   "owner_should": "product; test expectation a literal (spec 10 Formats)",
+   "implementations": [
+    "crates/forge-app/src/host/hooks.rs:122 owner",
+    "crates/forge-tests/tests/forge/s10_apply/entries.rs:221 copy wrapper",
+    "crates/forge-tests/tests/forge/s10_apply/entries.rs:229 copy expected escaping chain",
+    "crates/forge-tests/src/fixtures.rs:478 copy wrapper_script (inverse)"
+   ],
+   "differences": [
+    "s10_27 builds its expectation with the product's own escaping (replace '\"'->'\\\\\"', '\\''->'\\\\047'): an escaping defect is reproduced, not caught"
+   ],
+   "enforce": "Expected wrapper as a literal string in the test"
+  },
+  {
+   "concept": "transcript record of the session",
+   "owner_now": "crates/forge-app/src/host (reader)",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): session.rs transcript writers",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:98 copy user_text",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:102 copy assistant_text",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:107 copy tool_use",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:112 copy tool_result",
+    "crates/forge-tests/src/session.rs:283 owner write_transcript"
+   ],
+   "differences": [
+    "Claude Code's transcript shape known in a chapter file instead of the harness session module"
+   ],
+   "enforce": "Move record builders to session.rs"
+  },
+  {
+   "concept": "assertion of a load issue",
+   "owner_now": "crates/forge-tests/src/state.rs:127..165 Project::assert_refused*/assert_loads/load_errors (through pack validate)",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): one trait LoadIssues with the assertions, implemented by the binary run only (refusals moved into the suite)",
+   "implementations": [
+    "crates/forge-tests/src/state.rs:119 owner Project::load_errors",
+    "crates/forge-tests/src/state.rs:127 dead Project::assert_refused",
+    "crates/forge-tests/src/state.rs:140 owner assert_refused_at",
+    "crates/forge-tests/src/state.rs:154 owner assert_refused_saying",
+    "crates/forge-tests/src/state.rs:165 owner assert_loads",
+    "crates/forge-cli/tests/refusals.rs:78 copy Load::load_errors",
+    "crates/forge-cli/tests/refusals.rs:86 copy Load::assert_loads",
+    "crates/forge-cli/tests/refusals.rs:94 copy Load::assert_refused",
+    "crates/forge-cli/tests/refusals.rs:107 copy Load::assert_refused_at",
+    "crates/forge-cli/tests/refusals.rs:121 copy Load::assert_refused_saying"
+   ],
+   "differences": [
+    "load failed: harness = `pack validate` exit 1; refusals = Catalog::load Err and non-empty issues",
+    "bodies of the assert_* are verbatim; only the issue source differs"
+   ],
+   "enforce": "Move the refusal cases into the behaviour suite (INV8) and delete Load; else a shared trait in forge_tests"
+  },
+  {
+   "concept": "load issues as forge pack validate reports them",
+   "owner_now": "crates/forge-app/src/pack/mod.rs:46 (product validate)",
+   "owner_should": "product forge pack validate (tests call the binary)",
+   "implementations": [
+    "crates/forge-app/src/pack/mod.rs:46 owner validate",
+    "crates/forge-cli/tests/refusals.rs:57 copy Load::issues"
+   ],
+   "differences": [
+    "a refusal only BundledChecks::Full raises: validate reports it, Load::issues (Trusted) does not",
+    "Load::issues drops severity; failed = Err, validate = any Error"
+   ],
+   "enforce": "Delete Load::issues; tests run the binary"
+  },
+  {
+   "concept": "registry of the code compiled into this Forge",
+   "owner_now": "crates/forge-cli/src/code.rs:7 registry",
+   "owner_should": "forge-cli code::registry (the composition root)",
+   "implementations": [
+    "crates/forge-cli/src/code.rs:7 owner registry",
+    "crates/forge-cli/tests/refusals.rs:17 copy REGISTRY"
+   ],
+   "differences": [
+    "a new code kind registered in code.rs: the binary accepts a pack referencing it, refusals.rs refuses it (missing registration)"
+   ],
+   "enforce": "Tests go through the binary; else forge-cli exports registry() to its own test target only"
+  },
+  {
+   "concept": "in-memory catalog load of test packs",
+   "owner_now": "crates/forge-app/src/hook/runtime/planning.rs:237 (product load)",
+   "owner_should": "product Catalog::load from the binary; no library-level loads in tests (INV8)",
+   "implementations": [
+    "crates/forge-app/src/hook/runtime/planning.rs:237 owner (product)",
+    "crates/forge-cli/tests/refusals.rs:57 copy Load::issues load",
+    "crates/forge-guard/tests/guard.rs:120 copy Acme::guard load",
+    "crates/forge-model/tests/conditions.rs:66 copy truth load",
+    "crates/forge-packs/src/source.rs:114 owner FileTree::project_from_files (pub only for these tests)"
+   ],
+   "differences": [
+    "bundled tree: guard.rs FileTree::empty + its own bundled_commands walk; refusals/conditions FileTree::bundled",
+    "permissions: guard.rs Permissions::All vs product"
+   ],
+   "enforce": "Remove the library test targets; make project_from_files crate-private"
+  },
+  {
+   "concept": "inventory with no compiled pack code",
+   "owner_now": "crates/forge-sdk/src/registry.rs:301 (Inventory trait)",
+   "owner_should": "none needed once library tests go (INV8); else one stub in a shared dev-only crate",
+   "implementations": [
+    "crates/forge-guard/tests/guard.rs:30 copy NoCode",
+    "crates/forge-guard/tests/guard.rs:33 copy code",
+    "crates/forge-guard/tests/guard.rs:37 copy builtins",
+    "crates/forge-guard/tests/guard.rs:41 copy grammars",
+    "crates/forge-guard/tests/guard.rs:45 copy data_schema",
+    "crates/forge-guard/tests/guard.rs:49 copy check_ast_grep",
+    "crates/forge-model/tests/conditions.rs:18 copy NoCode",
+    "crates/forge-model/tests/conditions.rs:21 copy code",
+    "crates/forge-model/tests/conditions.rs:25 copy builtins",
+    "crates/forge-model/tests/conditions.rs:29 copy grammars",
+    "crates/forge-model/tests/conditions.rs:33 copy data_schema",
+    "crates/forge-model/tests/conditions.rs:37 copy check_ast_grep"
+   ],
+   "differences": [
+    "builtins: guard.rs returns forge_guard::builtins(), conditions.rs none -> a condition test referencing a guard builtin is refused in conditions.rs and accepted in guard.rs"
+   ],
+   "enforce": "Delete with the library test targets"
+  },
+  {
+   "concept": "bundled command models",
+   "owner_now": "crates/forge-packs/src/source.rs:67 FileTree::bundled + Catalog::load",
+   "owner_should": "forge-packs loader (one reader per on-disk format, DR9)",
+   "implementations": [
+    "crates/forge-packs/src/source.rs:67 owner",
+    "crates/forge-guard/tests/guard.rs:149 copy bundled_commands (parse_strict + serde)",
+    "crates/forge-guard/tests/guard.rs:150 copy walk",
+    "crates/forge-guard/tests/guard.rs:167 copy reader",
+    "crates/forge-guard/tests/guard.rs:606 delegate bundled_models (Guard::models)",
+    "crates/forge-guard/src/guard.rs:150 owner Guard::models (pub only for the test)"
+   ],
+   "differences": [
+    "a bundled command model the loader refuses or rewrites (fact refs, id rules): guard.rs builds its guard from it anyway"
+   ],
+   "enforce": "Delete; Guard::models crate-private"
+  },
+  {
+   "concept": "project pack files written below .forge",
+   "owner_now": "crates/forge-tests/src/pack.rs:130 Pack::write_into / project.rs:242 Project::pack",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): Pack::files is the one layout",
+   "implementations": [
+    "crates/forge-tests/src/pack.rs:138 owner Pack::files",
+    "crates/forge-tests/src/pack.rs:148 owner Pack::write_items",
+    "crates/forge-tests/src/project.rs:242 delegate Project::pack",
+    "crates/forge-tests/src/project.rs:254 local Project::items",
+    "crates/forge-cli/tests/refusals.rs:38 copy Load::pack",
+    "crates/forge-cli/tests/refusals.rs:45 copy Load::items",
+    "crates/forge-cli/tests/refusals.rs:52 copy Load::rule",
+    "crates/forge-cli/tests/refusals.rs:28 copy Load (in-memory .forge)"
+   ],
+   "differences": [
+    "Pack::new(\"\").child(c) items: Load::items writes the child's files below .forge (Pack::files includes children), write_items writes only self.files"
+   ],
+   "enforce": "Delete Load (move refusal cases into the suite)"
+  },
+  {
+   "concept": "pack item directory of a kind",
+   "owner_now": "crates/forge-packs/src/load/layout.rs:14",
+   "owner_should": "forge-packs layout (harness restates it as the spec-02 layout oracle, once)",
+   "implementations": [
+    "crates/forge-packs/src/load/layout.rs:14 owner",
+    "crates/forge-tests/src/pack.rs:74 delegate Pack::rule",
+    "crates/forge-tests/src/pack.rs:79 delegate policy",
+    "crates/forge-tests/src/pack.rs:84 capability",
+    "crates/forge-tests/src/pack.rs:89 catalogue",
+    "crates/forge-tests/src/pack.rs:94 role",
+    "crates/forge-tests/src/pack.rs:99 tool",
+    "crates/forge-tests/src/pack.rs:104 command",
+    "crates/forge-tests/src/pack.rs:109 setup",
+    "crates/forge-tests/src/pack.rs:114 data",
+    "crates/forge-tests/src/project.rs:260 delegate Project::rule",
+    "crates/forge-tests/src/project.rs:237 copy personal_yaml path"
+   ],
+   "differences": [
+    "agree today; a renamed kind directory in the loader breaks every test at once (wanted)"
+   ],
+   "enforce": "Keep pack.rs as the one oracle table"
+  },
+  {
+   "concept": "pack test cases as trials",
+   "owner_now": "crates/forge-app/src/pack/rules.rs:55, pack/catalogue.rs:36, forge-tools/src/audit.rs:74 (product case kinds)",
+   "owner_should": "product `pack test` (the trial list read from its own output, not re-derived from pack dump)",
+   "implementations": [
+    "crates/forge-app/src/pack/rules.rs:55 owner",
+    "crates/forge-app/src/pack/catalogue.rs:36 owner",
+    "crates/forge-tools/src/audit.rs:74 owner",
+    "crates/forge-tests/src/pack_test.rs:30 copy CASE_KEYS",
+    "crates/forge-tests/src/pack_test.rs:49 copy names",
+    "crates/forge-tests/tests/packs/main.rs:15 glue main"
+   ],
+   "differences": [
+    "rule with tests.fails (packs/python/pytest/rules/run.yaml): pack test runs it, names() lists no trial, a failing fails case never fails cargo t",
+    "catalogue tests is a list (packs/python/catalogues/helpers.yaml): tests['match'] is Null, every catalogue case is missing from the trials"
+   ],
+   "enforce": "Derive trial names from `pack test --list --json` (or the pack test lines) only"
+  },
+  {
+   "concept": "trial name of a pack test case",
+   "owner_now": "crates/forge-tests/src/pack_test.rs:40 trial_name",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): pack_test::trial_name",
+   "implementations": [
+    "crates/forge-app/src/pack/test.rs:28 owner (product line)",
+    "crates/forge-tests/src/pack_test.rs:40 owner trial_name",
+    "crates/forge-tests/src/pack_test.rs:125 delegate line_name"
+   ],
+   "differences": [
+    "agree today"
+   ],
+   "enforce": "-"
+  },
+  {
+   "concept": "cargo profile of the binary under test",
+   "owner_now": "crates/forge-tests/src/paths.rs:59 BUILD_PROFILE",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): paths::BUILD_PROFILE",
+   "implementations": [
+    "crates/forge-tests/src/paths.rs:59 owner BUILD_PROFILE",
+    "crates/forge-tests/src/bin/forge-t.rs:22 copy literal forge-test",
+    "crates/forge-tests/src/paths.rs:70 copy message restating the build command",
+    "crates/forge-tests/src/paths.rs:7 copy module doc (says debug)"
+   ],
+   "differences": [
+    "module doc says <target>/debug/claude-forge, code uses <target>/forge-test/claude-forge"
+   ],
+   "enforce": "forge-t imports paths::BUILD_PROFILE (same crate)"
+  },
+  {
+   "concept": "committed applied project",
+   "owner_now": "crates/forge-tests/src/fixtures.rs:368 ready",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): fixtures::ready(packs) (python_shop and Selector::project built on it)",
+   "implementations": [
+    "crates/forge-tests/src/fixtures.rs:368 owner ready",
+    "crates/forge-tests/src/fixtures.rs:343 copy python_shop",
+    "crates/forge-tests/src/selector.rs:209 copy Selector::project",
+    "crates/forge-tests/tests/forge/s04_rules/policies/behaviours.rs:10 copy behaviour_project",
+    "crates/forge-tests/tests/forge/s04_rules/policies/guards.rs:13 copy deploy_project",
+    "crates/forge-tests/tests/forge/s04_rules/policies/guards.rs:22 copy ephemeral_project",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:185 delegate session_billing",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:81 copy unreachable_selector",
+    "46 inline `p.file(\"app.txt\",\"x\\n\").commit(\"init\"); p.apply();` across policies/*.rs, setups.rs, s07, s08"
+   ],
+   "differences": [
+    "python_shop runs uv lock first; Selector::project adds bundled_off and consent; otherwise the same init/apply/commit"
+   ],
+   "enforce": "ready takes options; CI pattern check in scripts/ci/architecture.py over crates/*/tests and crates/forge-tests/tests: count of `commit(\"init\")` followed by apply outside fixtures.rs"
+  },
+  {
+   "concept": "committed project holding one pack, not applied",
+   "owner_now": "none",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): fixtures::committed(pack)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s10_apply/entries.rs:18 copy project_with",
+    "crates/forge-tests/tests/forge/s12_distribution/roots.rs:26 copy project (= project_with(todo_pack()))",
+    "crates/forge-tests/tests/forge/s10_apply.rs:29 copy fresh",
+    "crates/forge-tests/tests/forge/s10_apply.rs:77 copy served (fresh + 2 files)",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:21 copy ignore_project"
+   ],
+   "differences": [
+    "byte-identical bodies today"
+   ],
+   "enforce": "Harness helper"
+  },
+  {
+   "concept": "minimal python project",
+   "owner_now": "none",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): fixtures::python_project(pyproject) without uv lock/apply",
+   "implementations": [
+    "crates/forge-tests/src/fixtures.rs:343 owner python_shop (with uv lock+apply)",
+    "crates/forge-tests/tests/forge/s06_tools/config.rs:30 copy PYPROJECT const",
+    "31 pyproject literals across tests and src",
+    "crates/forge-tests/tests/forge/s09_session/entries.rs:113 copy inline shop",
+    "crates/forge-tests/tests/forge/s09_session/plan.rs:18 copy",
+    "crates/forge-tests/tests/forge/s09_session/pre_tool.rs:148 copy pytest_project",
+    "crates/forge-tests/tests/forge/s09_session/start.rs:79 copy",
+    "crates/forge-tests/tests/forge/s09_session/start.rs:104 copy",
+    "crates/forge-tests/tests/forge/s09_session/start.rs:189 copy python_app",
+    "crates/forge-tests/tests/forge/s10_apply/apply.rs:264 copy",
+    "crates/forge-tests/tests/forge/s10_apply/tools.rs:11 copy python",
+    "crates/forge-tests/tests/forge/s06_tools/config.rs:8 copy python_with",
+    "crates/forge-tests/tests/forge/s06_tools/audit.rs:13 copy audited",
+    "crates/forge-tests/tests/forge/s06_tools/invocation.rs:125 copy ruff_project",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:705 copy inline"
+   ],
+   "differences": [
+    "python(None) means 'requirements.txt with ruff' (Option for meaning)"
+   ],
+   "enforce": "Harness helper; CI pattern check in scripts/ci/architecture.py over crates/*/tests and crates/forge-tests/tests: no `[project]\\nname` literal outside fixtures.rs"
+  },
+  {
+   "concept": "python project type-checked with ty",
+   "owner_now": "crates/forge-tests/src/fixtures.rs:328 ty_rule",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): fixtures::ty_project",
+   "implementations": [
+    "crates/forge-tests/src/fixtures.rs:328 owner ty_rule",
+    "crates/forge-tests/src/uv.rs:88 copy six_project",
+    "crates/forge-tests/tests/forge/s06_tools/provisioning.rs:22 copy ty_project",
+    "crates/forge-tests/tests/forge/s06_tools/servers.rs:300 copy served_project",
+    "crates/forge-tests/tests/forge/s08_runs/steps.rs:677 copy inline",
+    "crates/forge-tests/tests/forge/s06_tools/config.rs:17 copy ty_rule_project",
+    "crates/forge-tests/tests/forge/s06_tools/config.rs:134 copy inline ty rule",
+    "crates/forge-tests/tests/forge/s06_tools/config.rs:180 copy inline",
+    "crates/forge-tests/tests/forge/s06_tools/config.rs:295 copy inline"
+   ],
+   "differences": [
+    "same shape; ty rule JSON typed 4 times in config.rs"
+   ],
+   "enforce": "Harness helper"
+  },
+  {
+   "concept": "gg project with a tool and the t/no-todo rule",
+   "owner_now": "crates/forge-tests/src/gg.rs:172 gg_project",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): gg::gg_project(tool, rule)",
+   "implementations": [
+    "crates/forge-tests/src/gg.rs:172 owner gg_project",
+    "crates/forge-tests/tests/forge/s06_tools/resolution.rs:8 copy with_tool",
+    "crates/forge-tests/tests/forge/s06_tools/versions.rs:8 copy with",
+    "crates/forge-tests/tests/forge/s06_tools/support.rs:93 copy out_project",
+    "crates/forge-tests/tests/forge/s06_tools/reading.rs:244 copy unread_project",
+    "crates/forge-tests/tests/forge/s06_tools/invocation.rs:8 copy inline",
+    "crates/forge-tests/tests/forge/s06_tools/invocation.rs:20 copy inline",
+    "crates/forge-tests/tests/forge/s06_tools/invocation.rs:59 copy inline",
+    "crates/forge-tests/tests/forge/s06_tools/invocation.rs:79 copy inline",
+    "about 13 more inline copies (s06 reading/resolution/versions, s07_31)"
+   ],
+   "differences": [
+    "gg_project writes 't' and 'no-todo' separately while fixtures::RULE is 't/no-todo'",
+    "unread_project/project_only use Value::Null as an 'absent' sentinel (DR4)"
+   ],
+   "enforce": "gg_project takes tool and rule"
+  },
+  {
+   "concept": "gg tool fixture lint templates",
+   "owner_now": "crates/forge-tests/src/gg.rs:53 gg",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): gg.rs consts",
+   "implementations": [
+    "crates/forge-tests/src/gg.rs:62 owner lint template",
+    "crates/forge-tests/tests/forge/s06_tools/versions.rs:22 copy TODO template",
+    "crates/forge-cli/tests/refusals.rs:1301 copy TODO template",
+    "crates/forge-tests/tests/forge/s06_tools/versions.rs:23 copy FIXME template",
+    "crates/forge-tests/tests/forge/s06_tools/resolution.rs:242 copy gg2 FIXME"
+   ],
+   "differences": [
+    "gg() changes its template: versions.rs TODO stops matching the tool it stands for"
+   ],
+   "enforce": "Export the template from gg.rs"
+  },
+  {
+   "concept": "gg tool with version ranges",
+   "owner_now": "crates/forge-tests/tests/forge/s06_tools/versions.rs:16 ranged",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): gg::ranged",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s06_tools/versions.rs:16 owner ranged",
+    "crates/forge-cli/tests/refusals.rs:1304 copy ranged"
+   ],
+   "differences": [
+    "verbatim"
+   ],
+   "enforce": "Move to harness"
+  },
+  {
+   "concept": "grep rule fixture with match and no_match cases",
+   "owner_now": "crates/forge-tests/src/fixtures.rs:87 grep_rule_at",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): fixtures::grep_rule_at (gg::grep_rule delegates)",
+   "implementations": [
+    "crates/forge-tests/src/fixtures.rs:87 owner grep_rule_at",
+    "crates/forge-tests/src/fixtures.rs:76 delegate grep_rule_in",
+    "crates/forge-tests/src/gg.rs:133 copy grep_rule",
+    "crates/forge-tests/src/gg.rs:167 copy file_case shape",
+    "crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:20 copy grep_entry_rule",
+    "crates/forge-cli/tests/refusals.rs:975 copy grep_entry_rule",
+    "crates/forge-tests/tests/forge/s09_session/post_tool.rs:30 copy FIXME rule"
+   ],
+   "differences": [
+    "no_match text: grep_rule 'nothing to see\\n', grep_rule_at 'fine\\n'",
+    "grep_rule(pattern) always describes itself as 'No TODO is left in the text files.' whatever the pattern (s10_77 pins that for a FIXME rule)"
+   ],
+   "enforce": "grep_rule delegates; description from the pattern"
+  },
+  {
+   "concept": "rule item with one enforcement and a match case",
+   "owner_now": "none (several builders)",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): one fixtures::rule(enforcement, case)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s04_rules/rules.rs:18 copy rule_with",
+    "crates/forge-cli/tests/refusals.rs:812 copy rule_with",
+    "crates/forge-tests/src/gg.rs:147 copy shell_rule",
+    "crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:18 copy shell_rule",
+    "crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:9 copy files_rule",
+    "crates/forge-cli/tests/refusals.rs:795 copy files_rule",
+    "crates/forge-tests/tests/forge/s08_runs.rs:63 copy files_rule (other contract)",
+    "crates/forge-tests/src/gg.rs:123 copy run_rule"
+   ],
+   "differences": [
+    "shell_rule: gg.rs scoped, phase given, case a.txt BROKEN; files_run.rs unscoped, phase lint, case src/a.txt",
+    "files_rule names two contracts (files_run.rs fixture case vs s08_runs.rs clean whole action)"
+   ],
+   "enforce": "One builder; distinct names"
+  },
+  {
+   "concept": "ruff S307 rule item of a test",
+   "owner_now": "crates/forge-tests/tests/forge/s06_tools/support.rs:17 ruff_rule",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): fixtures::ruff_rule (scoped to **/*.py)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s06_tools/support.rs:17 owner ruff_rule",
+    "crates/forge-tests/tests/forge/s04_rules/rules/tool_keys.rs:9 copy ruff_rule (unscoped)",
+    "crates/forge-cli/tests/refusals.rs:1112 copy ruff_rule (tool entry)",
+    "crates/forge-cli/tests/refusals.rs:1183 copy ruff_rule (codes)",
+    "crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:335 copy inline s04_42",
+    "crates/forge-tests/tests/forge/s06_tools/audit.rs:8 delegate eval_rule"
+   ],
+   "differences": [
+    "unscoped (tool_keys, refusals:1112): counts as the formatter of every file apply writes (10.13), support.rs's comment says why it is scoped"
+   ],
+   "enforce": "Move to harness; one name"
+  },
+  {
+   "concept": "policy item of a test",
+   "owner_now": "crates/forge-tests/tests/forge/s04_rules/policies.rs:17 guard",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): fixtures::guard_policy(command, tests)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s04_rules/policies.rs:17 owner guard",
+    "crates/forge-guard/tests/guard.rs:175 copy guard",
+    "crates/forge-tests/tests/forge/s04_rules/policies.rs:26 delegate deploy_guard",
+    "crates/forge-guard/tests/guard.rs:180 copy deploy",
+    "crates/forge-guard/tests/guard.rs:26 copy deny deploy reason",
+    "crates/forge-tests/tests/forge/s04_rules/policies.rs:35 owner decider_policy",
+    "crates/forge-guard/tests/guard.rs:184 copy decider",
+    "crates/forge-cli/tests/refusals.rs:673 copy decider_policy",
+    "crates/forge-tests/tests/forge/s04_rules/policies.rs:44 owner behaviour_policy",
+    "crates/forge-tests/src/fixtures.rs:112 copy deny_policy (rm -r)",
+    "crates/forge-tests/src/fixtures.rs:319 copy no_rm_policy (any rm)"
+   ],
+   "differences": [
+    "guard()/decider_policy() hard-code tests matching 'deploy prod'/'npx cowsay' whatever command or decider: s04_100's prisma guard carries a false match case (pack test fails it)",
+    "guard.rs guard has no tests (Acme::guard patches them in)",
+    "deny_policy denies rm with -r flags, no_rm_policy any rm"
+   ],
+   "enforce": "tests derived from the command given; one harness builder"
+  },
+  {
+   "concept": "hook permission policy of 04.96",
+   "owner_now": "crates/forge-tests/tests/forge/s04_rules/policies/permissions.rs:77",
+   "owner_should": "forge-tests suite",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s04_rules/policies/permissions.rs:77 owner",
+    "crates/forge-guard/tests/guard.rs:581 copy s04_96 policy"
+   ],
+   "differences": [
+    "verbatim; guard.rs names the tool via Debug, product via strum Display"
+   ],
+   "enforce": "Delete guard.rs copy (INV8)"
+  },
+  {
+   "concept": "refusal-test helper copied out of the suite",
+   "owner_now": "crates/forge-tests/tests/forge (suite helpers)",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): fixtures module, used by both (or the refusal cases move into the suite)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s02_packs/items.rs:223 owner nonroot_rule",
+    "crates/forge-cli/tests/refusals.rs:224 copy nonroot_rule",
+    "crates/forge-tests/tests/forge/s02_packs/items.rs:8 owner replacing",
+    "crates/forge-cli/tests/refusals.rs:234 copy replacing",
+    "crates/forge-tests/tests/forge/s03_conditions/roles.rs:25 owner role",
+    "crates/forge-cli/tests/refusals.rs:599 copy role",
+    "crates/forge-tests/tests/forge/s04_rules/rules/fix_tests.rs:20 owner shell fix",
+    "crates/forge-cli/tests/refusals.rs:911 copy shell fix",
+    "crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:9 owner print_rule",
+    "crates/forge-cli/tests/refusals.rs:985 copy print_rule"
+   ],
+   "differences": [
+    "verbatim today"
+   ],
+   "enforce": "Move into fixtures or move refusals.rs into the suite"
+  },
+  {
+   "concept": "rule document edits in refusal tests",
+   "owner_now": "none",
+   "owner_should": "one fn each in the refusal module (or serde_json helpers in harness)",
+   "implementations": [
+    "crates/forge-cli/tests/refusals.rs:712 copy drop_field",
+    "crates/forge-cli/tests/refusals.rs:914 copy drop_field",
+    "crates/forge-cli/tests/refusals.rs:968 copy drop_field",
+    "crates/forge-cli/tests/refusals.rs:804 copy push_enforce",
+    "crates/forge-cli/tests/refusals.rs:996 copy push_enforce",
+    "crates/forge-cli/tests/refusals.rs:1105 copy push_enforce"
+   ],
+   "differences": [
+    "identical"
+   ],
+   "enforce": "One definition at file level"
+  },
+  {
+   "concept": "pack declaring the machine fact acme.mode",
+   "owner_now": "crates/forge-tests/src/fixtures.rs:30 facts_pack",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): fixtures::facts_pack",
+   "implementations": [
+    "crates/forge-tests/src/fixtures.rs:30 owner facts_pack",
+    "crates/forge-tests/tests/forge/s04_rules/rules/file_scope.rs:198 copy machine_fact_pack"
+   ],
+   "differences": [
+    "description differs"
+   ],
+   "enforce": "Use facts_pack"
+  },
+  {
+   "concept": "workspace units pack",
+   "owner_now": "crates/forge-tests/src/fixtures.rs:143 units_pack",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): fixtures::units_pack",
+   "implementations": [
+    "crates/forge-tests/src/fixtures.rs:143 owner units_pack",
+    "crates/forge-tests/tests/forge/s03_conditions/files_units.rs:20 copy workspace_pack",
+    "crates/forge-tests/tests/forge/s03_conditions/conditions.rs:66 copy inline subset"
+   ],
+   "differences": [
+    "members/skip only in workspace_pack"
+   ],
+   "enforce": "Extend units_pack"
+  },
+  {
+   "concept": "whether a probe pack is active",
+   "owner_now": "crates/forge-tests/tests/forge/s03_conditions/facts.rs:11 active_at_root",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): fixtures::pack_active (status) or one probe helper",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s03_conditions/facts.rs:11 owner active_at_root",
+    "crates/forge-tests/tests/forge/s03_conditions/conditions.rs:21 copy closure active",
+    "crates/forge-tests/tests/forge/s03_conditions/facts.rs:104 copy closure kinds",
+    "crates/forge-tests/src/fixtures.rs:165 copy pack_active (status JSON)"
+   ],
+   "differences": [
+    "active_at_root: marker finding exists; pack_active: status active/why fields"
+   ],
+   "enforce": "One helper"
+  },
+  {
+   "concept": "forge check with one more variable",
+   "owner_now": "crates/forge-tests/tests/forge/s03_conditions/conditions.rs:203 checked_with",
+   "owner_should": "same module",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s03_conditions/conditions.rs:203 owner checked_with",
+    "crates/forge-tests/tests/forge/s03_conditions/facts.rs:156 copy inline (no ran check)"
+   ],
+   "differences": [
+    "inline copy lacks the exit check"
+   ],
+   "enforce": "Use checked_with"
+  },
+  {
+   "concept": "no-increase TODO rule",
+   "owner_now": "crates/forge-tests/src/fixtures.rs:289 NO_MORE_HACKS",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): fixtures::NO_MORE_HACKS",
+   "implementations": [
+    "crates/forge-tests/src/fixtures.rs:289 owner",
+    "crates/forge-tests/tests/forge/s08_runs/change.rs:240 copy",
+    "crates/forge-tests/tests/forge/s08_runs/change.rs:356 copy",
+    "crates/forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:250 copy counted"
+   ],
+   "differences": [
+    "identical JSON"
+   ],
+   "enforce": "Use the const"
+  },
+  {
+   "concept": "advice-only gg out project",
+   "owner_now": "none",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): gg helper",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s08_runs/change.rs:201 copy",
+    "crates/forge-tests/tests/forge/s08_runs/change.rs:225 copy",
+    "crates/forge-tests/tests/forge/s08_runs/steps.rs:20 copy"
+   ],
+   "differences": [
+    "identical"
+   ],
+   "enforce": "Harness helper"
+  },
+  {
+   "concept": "capability items of the tests",
+   "owner_now": "crates/forge-tests/src/fixtures.rs:102 capability",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): fixtures::capability",
+   "implementations": [
+    "crates/forge-tests/src/fixtures.rs:102 owner capability",
+    "crates/forge-tests/src/fixtures.rs:309 copy const",
+    "crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:370 copy inline",
+    "crates/forge-tests/tests/forge/s09_session/triggers.rs:19 copy bread",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:24 copy bread",
+    "crates/forge-tests/tests/forge/s09_session/triggers.rs:9 copy BREAD_TEXT"
+   ],
+   "differences": [
+    "bread text: triggers.rs '\u2026bake it at 230 C.', selection.rs '\u2026230 C for forty minutes.'; one returns Pack, the other Value"
+   ],
+   "enforce": "One bread in harness"
+  },
+  {
+   "concept": "`claude-forge use` as the agent runs it",
+   "owner_now": "none",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): Project::use_as_agent(dir, args)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:38 copy use_cap",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs:9 copy use_guide",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:46 copy use_from"
+   ],
+   "differences": [
+    "use_from adds cwd"
+   ],
+   "enforce": "Harness helper"
+  },
+  {
+   "concept": "apply --user consenting to the selector",
+   "owner_now": "crates/forge-tests/src/project.rs:433 apply_user + selector.rs:194 consent",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): Selector::consent with options",
+   "implementations": [
+    "crates/forge-tests/src/project.rs:433 owner apply_user",
+    "crates/forge-tests/src/selector.rs:194 owner consent",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:55 copy apply_user"
+   ],
+   "differences": [
+    "options re-built"
+   ],
+   "enforce": "Extend consent"
+  },
+  {
+   "concept": "timeout of the test selector configuration",
+   "owner_now": "crates/forge-tests/src/selector.rs:185 Selector::configure",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): one named const",
+   "implementations": [
+    "crates/forge-tests/src/selector.rs:185 owner configure (3000 ms)",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:49 copy selector_config (500 ms)"
+   ],
+   "differences": [
+    "500 ms vs 3000 ms for one test selector"
+   ],
+   "enforce": "Named const"
+  },
+  {
+   "concept": "shipped selector configuration read",
+   "owner_now": "crates/forge-capabilities/src/config.rs:78",
+   "owner_should": "product; tests read it through the binary",
+   "implementations": [
+    "crates/forge-capabilities/src/config.rs:78 owner",
+    "crates/forge-tests/src/selector.rs:34 copy shipped",
+    "crates/forge-tests/src/selector.rs:46 copy shipped_config_path (reads a product crate source file)"
+   ],
+   "differences": [
+    "a value line 'model: x # comment': product YAML gives 'x', harness gives 'x # comment'"
+   ],
+   "enforce": "Read through forge (or a parsed YAML)"
+  },
+  {
+   "concept": "decision lines of the capability log",
+   "owner_now": "crates/forge-capabilities/src/log.rs:44/97",
+   "owner_should": "product; harness selector::decisions the one test reader",
+   "implementations": [
+    "crates/forge-capabilities/src/log.rs:97 owner",
+    "crates/forge-tests/src/selector.rs:242 copy decisions",
+    "crates/forge-tests/src/selector.rs:261 copy Decision",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:465 copy inline s05_48",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:58 delegate decided"
+   ],
+   "differences": [
+    "agree today; three tab-column readers"
+   ],
+   "enforce": "CI pattern check in scripts/ci/architecture.py over crates/*/tests and crates/forge-tests/tests: no `split('\\t')` in tests"
+  },
+  {
+   "concept": "norms files a project holds",
+   "owner_now": "crates/forge-apply/src/desired/norms.rs:37",
+   "owner_should": "product; one harness oracle",
+   "implementations": [
+    "crates/forge-apply/src/desired/norms.rs:37 owner",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups.rs:21 copy norms_files",
+    "crates/forge-tests/tests/forge/s10_apply.rs:39 copy norms_file",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/norms.rs:11 copy is_unit_set_file",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups.rs:41 copy norms defaults line"
+   ],
+   "differences": [
+    "norms_files lists by directory (unreadable dir -> empty), norms_file reads forge.lock"
+   ],
+   "enforce": "One harness fn"
+  },
+  {
+   "concept": "forge block markers in a text",
+   "owner_now": "crates/forge-apply/src/edit/block.rs:9",
+   "owner_should": "product; one harness oracle",
+   "implementations": [
+    "crates/forge-apply/src/edit/block.rs:9 owner",
+    "crates/forge-tests/tests/forge/s10_apply.rs:47 copy unmarked",
+    "crates/forge-tests/tests/forge/s10_apply/tools.rs:191 copy inline marker parser"
+   ],
+   "differences": [
+    "a user line '# forge: keep' outside the block: unmarked drops it, the product keeps it"
+   ],
+   "enforce": "Match BEGIN/END lines only"
+  },
+  {
+   "concept": "record entries of a record file",
+   "owner_now": "crates/forge-apply/src/record.rs:406",
+   "owner_should": "product; harness record.rs one oracle (DR9 accepted for tests)",
+   "implementations": [
+    "crates/forge-apply/src/record.rs:406 owner",
+    "crates/forge-tests/src/record.rs:14 copy record_entries",
+    "crates/forge-tests/src/record.rs:11 copy entry map",
+    "crates/forge-tests/tests/forge/s10_apply.rs:63 copy key_path",
+    "crates/forge-tests/tests/forge/s10_apply/apply.rs:12 delegate recorded_paths"
+   ],
+   "differences": [
+    "path = [\"a,b\", \"c\"]: key_path gives a.b.c, product a,b.c",
+    "string with \\\\: harness keeps it doubled"
+   ],
+   "enforce": "Parse with the toml crate in the harness"
+  },
+  {
+   "concept": "Forge version pinned in a lock",
+   "owner_now": "crates/forge-launcher/src/pin.rs:64",
+   "owner_should": "product launcher; harness writer",
+   "implementations": [
+    "crates/forge-launcher/src/pin.rs:64 owner",
+    "crates/forge-tests/src/record.rs:54 copy pin_version_at",
+    "crates/forge-tests/src/record.rs:47 delegate pin_version"
+   ],
+   "differences": [
+    "lock with 'forge = ' not as first key: harness replaces it, launcher requires the first key"
+   ],
+   "enforce": "Harness writes the first key"
+  },
+  {
+   "concept": "reviewer definition path",
+   "owner_now": "crates/forge-apply/src/desired/mod.rs:122 / host REVIEWER",
+   "owner_should": "product host module; one test helper",
+   "implementations": [
+    "crates/forge-apply/src/desired/mod.rs:122 owner",
+    "crates/forge-tests/tests/forge/s10_apply/tools.rs:115 copy reviewer",
+    "crates/forge-tests/tests/forge/s10_apply/apply.rs:201 copy inline",
+    "crates/forge-tests/tests/forge/s10_apply/remove.rs:158 copy inline"
+   ],
+   "differences": [
+    "agree"
+   ],
+   "enforce": "Use reviewer()"
+  },
+  {
+   "concept": "local release served over loopback",
+   "owner_now": "none",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): release::serve_release",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s12_distribution/install.rs:38 copy release",
+    "crates/forge-tests/tests/forge/s12_distribution/launcher.rs:74 copy release_server",
+    "crates/forge-tests/tests/forge/s12_distribution/update.rs:25 copy release_999"
+   ],
+   "differences": [
+    "release_999 writes a script binary"
+   ],
+   "enforce": "Harness helper"
+  },
+  {
+   "concept": "program run with variables set and removed",
+   "owner_now": "crates/forge-tests/src/release.rs:87 run_program",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): Forge::envs(&[(k, Option<v>)])",
+   "implementations": [
+    "crates/forge-tests/src/release.rs:87 owner run_program",
+    "crates/forge-tests/src/run.rs:67 owner Forge::envs",
+    "crates/forge-tests/tests/forge/s12_distribution/roots.rs:11 copy apply_with",
+    "crates/forge-tests/tests/forge/s12_distribution/update.rs:70 copy 5-arg run_program x4"
+   ],
+   "differences": [
+    "agree"
+   ],
+   "enforce": "One builder"
+  },
+  {
+   "concept": "whether a run is a launcher stub's",
+   "owner_now": "crates/forge-tests/src/release.rs:81 launched",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): release::launched",
+   "implementations": [
+    "crates/forge-tests/src/release.rs:81 owner launched",
+    "crates/forge-tests/tests/forge/s12_distribution/launcher.rs:221 copy starts_with('launched')",
+    "crates/forge-tests/tests/forge/s12_distribution/roots.rs:108 copy",
+    "crates/forge-tests/tests/forge/s12_distribution/launcher.rs:226 copy"
+   ],
+   "differences": [
+    "agree"
+   ],
+   "enforce": "Use launched"
+  },
+  {
+   "concept": "pack whose rules each run a missing tool",
+   "owner_now": "crates/forge-tests/tests/forge/s09_session/start.rs:165 unchecked",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): fixtures::unchecked",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s09_session/start.rs:165 owner unchecked",
+    "crates/forge-tests/tests/forge/s11_outputs_cli.rs:701 copy unchecked"
+   ],
+   "differences": [
+    "byte-identical"
+   ],
+   "enforce": "Move to harness"
+  },
+  {
+   "concept": "virtual environment with the project installed",
+   "owner_now": "crates/forge-tests/tests/forge/s06_tools/resolution.rs:29 venv_with_app",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): uv helper make_venv(installed)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s06_tools/resolution.rs:29 owner venv_with_app",
+    "crates/forge-tests/tests/forge/s09_session/start.rs:200 copy install_in_venv",
+    "crates/forge-tests/tests/forge/s09_session/start.rs:206 copy make_venv",
+    "crates/forge-tests/tests/forge/s06_tools/invocation.rs:208 copy inline",
+    "crates/forge-tests/tests/forge/s06_tools/invocation.rs:242 copy inline",
+    "crates/forge-tests/tests/forge/s06_tools/resolution.rs:116 copy inline (--no-deps)",
+    "crates/forge-tests/tests/forge/s06_tools/resolution.rs:136 copy inline",
+    "crates/forge-tests/tests/forge/s09_session/start.rs:252 copy inline pip install",
+    "crates/forge-tests/tests/forge/s06_tools/provisioning.rs:418 copy editable_project",
+    "crates/forge-tests/tests/forge/s06_tools/resolution.rs:438 copy inline editable"
+   ],
+   "differences": [
+    "s06_20_b installs --no-deps, others with deps"
+   ],
+   "enforce": "Harness helper"
+  },
+  {
+   "concept": "background action's process id",
+   "owner_now": "none",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): a helper reading the pid file and panicking when absent",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s08_runs/steps.rs:527 copy (panics)",
+    "crates/forge-tests/tests/forge/s08_runs/steps.rs:572 copy (unwrap_or_default)",
+    "crates/forge-tests/tests/forge/s08_runs/steps.rs:594 copy (unwrap_or_default)",
+    "crates/forge-tests/tests/forge/s06_tools/servers.rs:233 copy (unwrap_or_default)"
+   ],
+   "differences": [
+    "empty pid file: s08_38 panics; s08_38_b, s08_68, s06_126_d take pid 0 -> Pid::from_raw(0)=None -> process_alive false -> 'process gone' passes vacuously"
+   ],
+   "enforce": "One helper that panics"
+  },
+  {
+   "concept": "git status lines of the working tree",
+   "owner_now": "crates/forge-tests/tests/forge/s09_session/support.rs:62 git_status",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): Project::git_status",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s09_session/support.rs:62 owner",
+    "crates/forge-tests/tests/forge/s06_tools/audit.rs:105 copy",
+    "crates/forge-tests/tests/forge/s06_tools/servers.rs:102 copy",
+    "crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:461 copy",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:324 copy"
+   ],
+   "differences": [
+    "agree"
+   ],
+   "enforce": "Move to Project"
+  },
+  {
+   "concept": "git commit argument list",
+   "owner_now": "crates/forge-tests/src/project.rs:363 commit",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): one private fn",
+   "implementations": [
+    "crates/forge-tests/src/project.rs:363 owner commit",
+    "crates/forge-tests/src/project.rs:370 copy commit_staged"
+   ],
+   "differences": [
+    "agree"
+   ],
+   "enforce": "Private fn"
+  },
+  {
+   "concept": "this machine's OS as policies name it",
+   "owner_now": "crates/forge-app/src/pipeline.rs:108 this_os",
+   "owner_should": "product; test oracle a literal per platform",
+   "implementations": [
+    "crates/forge-app/src/pipeline.rs:108 owner",
+    "crates/forge-tests/tests/forge/s04_rules/policies.rs:62 copy here_and_other"
+   ],
+   "differences": [
+    "OS 'freebsd': product Linux, test 'freebsd'"
+   ],
+   "enforce": "cfg-based literal in the test"
+  },
+  {
+   "concept": "dated codes of a bundled tool",
+   "owner_now": "crates/forge-packs/src/load/support/tool.rs:277",
+   "owner_should": "forge-packs loader; tests read through pack dump",
+   "implementations": [
+    "crates/forge-packs/src/load/support/tool.rs:277 owner",
+    "crates/forge-tests/tests/forge/s06_tools/invocation.rs:279 copy bundled_dated_codes",
+    "crates/forge-tests/tests/forge/s06_tools/support.rs:28 copy bundled_without_provision (bundled-only keys)"
+   ],
+   "differences": [
+    "a new key in codes: test takes it as a code",
+    "a new bundled-only section: every test using bundled_without_provision fails at load"
+   ],
+   "enforce": "Read the shape from pack dump's typed output"
+  },
+  {
+   "concept": "crate layer map",
+   "owner_now": "ARCHITECTURE.md Crates table",
+   "owner_should": "ARCHITECTURE.md table, checked by one CI script",
+   "implementations": [
+    "ARCHITECTURE.md:56 owner",
+    "crates/forge-tests/tests/forge/main.rs:34 copy MAP",
+    "crates/forge-tests/tests/forge/main.rs:53 copy ONLY",
+    "scripts/ci/architecture.py copy (CI layer checks)"
+   ],
+   "differences": [
+    "forge-hooks (no such crate) at 5; forge-launcher at 1 (ARCHITECTURE: \u2014); forge-tests at 7 (ARCHITECTURE: \u2014)"
+   ],
+   "enforce": "Parse the table in one place (architecture.py) and delete the test"
+  },
+  {
+   "concept": "expected product texts in tests",
+   "owner_now": "product consts (forge-app hook/review.rs, decide/pre.rs, turn.rs, capabilities deliver.rs, apply desired/commit.rs, host/hooks.rs)",
+   "owner_should": "spec text, written once in the harness per spec item",
+   "implementations": [
+    "crates/forge-tests/src/fixtures.rs:243 copy BY_HAND",
+    "crates/forge-tests/src/fixtures.rs:246 copy",
+    "crates/forge-tests/src/fixtures.rs:248 copy",
+    "crates/forge-tests/src/fixtures.rs:260 copy TODO_MSG",
+    "crates/forge-tests/src/fixtures.rs:272 copy NOTE_MSG",
+    "crates/forge-tests/src/fixtures.rs:286 copy SHIPIT_REASON",
+    "crates/forge-tests/tests/forge/s09_session/support.rs:16 copy",
+    "crates/forge-tests/tests/forge/s09_session/support.rs:18 copy",
+    "crates/forge-tests/tests/forge/s09_session/support.rs:20 copy",
+    "crates/forge-tests/tests/forge/s09_session/support.rs:22 copy",
+    "crates/forge-tests/tests/forge/s09_session/support.rs:24 copy",
+    "crates/forge-tests/tests/forge/s09_session/support.rs:26 copy",
+    "crates/forge-tests/tests/forge/s09_session/support.rs:28 copy",
+    "crates/forge-tests/tests/forge/s09_session/support.rs:30 copy",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:21 copy ON_DEMAND_HEADING",
+    "crates/forge-tests/tests/forge/s10_apply/entries.rs:226 copy",
+    "crates/forge-tests/tests/forge/s10_apply/tools.rs:164 copy",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:201 copy given_for",
+    "crates/forge-tests/tests/forge/s08_runs.rs:25 copy SAYS",
+    "crates/forge-tests/tests/forge/s03_conditions/environments.rs:14 copy RULE",
+    "crates/forge-tests/src/fixtures.rs:173 owner RULE"
+   ],
+   "differences": [
+    "TODO_MSG/NOTE_MSG/SHIPIT_REASON repeat TODO_RULE/NOTE_RULE/SHIPIT_DENY text by hand",
+    "same const name NOT_INSTALLED means two texts (entries.rs vs managers.rs)"
+   ],
+   "enforce": "Derive the message from the fixture it describes; one support module of spec texts"
+  },
+  {
+   "concept": "report section keys in order",
+   "owner_now": "crates/forge-app/src/status (section table)",
+   "owner_should": "product; test pins spec 11 list once",
+   "implementations": [
+    "crates/forge-app/src/status owner",
+    "crates/forge-tests/tests/forge/s11_outputs_cli.rs:314 copy SECTIONS",
+    "crates/forge-tests/tests/forge/s11_outputs_cli.rs:339 copy headings",
+    "crates/forge-tests/tests/forge/s11_outputs_cli.rs:368 copy order"
+   ],
+   "differences": [
+    "three lists in one file"
+   ],
+   "enforce": "One const"
+  },
+  {
+   "concept": "bundled packs active in a text project",
+   "owner_now": "crates/forge-tests/src/fixtures.rs:196 bundled_off",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): bundled_off from pack dump",
+   "implementations": [
+    "crates/forge-tests/src/fixtures.rs:196 owner bundled_off",
+    "crates/forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:136 copy hard-coded list"
+   ],
+   "differences": [
+    "a new bundled pack active on text projects changes the s07_27 tour"
+   ],
+   "enforce": "Use bundled_off"
+  },
+  {
+   "concept": "text written for a test file",
+   "owner_now": "crates/forge-tests/src/project.rs:202 Project::file (as is)",
+   "owner_should": "forge-tests harness (crates/forge-tests/src): one rule (dedent explicitly opted in)",
+   "implementations": [
+    "crates/forge-tests/src/project.rs:202 owner Project::file",
+    "crates/forge-tests/src/yaml.rs:7 copy Doc (dedents)",
+    "crates/forge-tests/src/yaml.rs:36 copy dedent",
+    "crates/forge-tests/src/pack.rs:68 copy Pack::file (dedents)"
+   ],
+   "differences": [
+    "Pack::file('setups/s/t.py', '  x = 1\\n') writes 'x = 1\\n'; Project::file writes '  x = 1\\n'"
+   ],
+   "enforce": "Name the dedenting form"
+  },
+  {
+   "concept": "guard behaviours 04.96-04.115 tested twice",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-guard/tests/guard.rs:251..581 test s04_96..s04_115 (library API)",
+    "crates/forge-tests/tests/forge/s04_rules/policies/guards.rs:42..268 test s04_96..s04_115 (binary)",
+    "crates/forge-tests/tests/forge/s04_rules/policies/permissions.rs:77 test s04_96"
+   ],
+   "differences": [
+    "same test names in two binaries: nextest -E 'test(/s04_99/)' runs both; forge-guard's run Guard::decide, not the binary (INV8)"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "refusal tests numbered under another spec item",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-cli/tests/refusals.rs:203 test s02_16_a (pins 02.14)",
+    "crates/forge-tests/tests/forge/s02_packs/activation.rs:159 test s02_14",
+    "crates/forge-tests/tests/forge/s02_packs/activation.rs:178 test s02_16"
+   ],
+   "differences": [
+    "cargo t -E 'test(/s02_14_/)' misses refusals.rs:203"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "pack validate exits 1 on a load issue",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s02_packs/validation.rs:23 test s02_51",
+    "crates/forge-tests/tests/forge/s02_packs/validation.rs:83 test s02_58",
+    "crates/forge-tests/tests/forge/s02_packs/validation.rs:132 test s02_61"
+   ],
+   "differences": [
+    "three tests pin exit 1; refused rule setup copied six times"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "a condition is judged per unit",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s02_packs/activation.rs:68 test s02_9",
+    "crates/forge-tests/tests/forge/s03_conditions/conditions.rs:42 test s03_3"
+   ],
+   "differences": [
+    "same units and paths; pack when vs rule when"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "a machine fact is computed at run time",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s03_conditions/conditions.rs:140 test s03_10",
+    "crates/forge-tests/tests/forge/s03_conditions/facts.rs:147 test s03_32"
+   ],
+   "differences": [
+    "same ACME_MODE run"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "uv exclude-newer held at the root",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s03_conditions/files_units.rs:194 test s03_23_b",
+    "crates/forge-tests/tests/forge/s03_conditions/files_units.rs:232 test s03_3_c"
+   ],
+   "differences": [
+    "same assertions"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "pre-turn-changes deny names the discarded file",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s04_rules/policies/file.rs:87 test s04_91 (third part)",
+    "crates/forge-tests/tests/forge/s04_rules/policies/guards.rs:268 test s04_115"
+   ],
+   "differences": [
+    "same policy and assertion"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "marker finding is an error in the full report",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s04_rules/rules/file_scope.rs:241 test s04_14",
+    "crates/forge-tests/tests/forge/s04_rules/rules/file_scope.rs:266 test s04_16 (second half)"
+   ],
+   "differences": [
+    "re-pin"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "an unreachable selector leaves the prompt hook silent",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:275 test s05_46",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:367 test s05_61"
+   ],
+   "differences": [
+    "same project and assertion"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "an audit listed per tool enforcement",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s06_tools/audit.rs:45 test s06_104",
+    "crates/forge-tests/tests/forge/s06_tools/audit.rs:113 test s06_111_a"
+   ],
+   "differences": [
+    "subset"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "a code switched off by config is an unsatisfied audit",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s06_tools/audit.rs:88 test s06_108",
+    "crates/forge-tests/tests/forge/s06_tools/audit.rs:161 test s06_113"
+   ],
+   "differences": [
+    "same setup"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "uncovered version note",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s06_tools/resolution.rs:293 test s06_28",
+    "crates/forge-tests/tests/forge/s06_tools/versions.rs:59 test s06_36"
+   ],
+   "differences": [
+    "s06_28 asserts the note s06_36 asserts without uncovered: absent: the option's effect is not shown"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "personal layers given to the session",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s06_tools/config.rs:285 test s06_69_a",
+    "crates/forge-tests/tests/forge/s06_tools/config.rs:295 test s06_69_b",
+    "crates/forge-tests/tests/forge/s09_session/start.rs:79 test s09_27"
+   ],
+   "differences": [
+    "same two outputs"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "an absent pin installed when downloads are allowed",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s06_tools/provisioning.rs:77 test s06_85",
+    "crates/forge-tests/tests/forge/s06_tools/resolution.rs:186 test s06_24_a"
+   ],
+   "differences": [
+    "overlap"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "a pinned tool's launcher dir on the session PATH",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s06_tools/provisioning.rs:359 test s06_101_a",
+    "crates/forge-tests/tests/forge/s09_session/start.rs:64 test s09_26"
+   ],
+   "differences": [
+    "same env-file assertion"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "check outside git does not run",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s08_runs/change.rs:53 test s08_3_a",
+    "crates/forge-tests/tests/forge/s08_runs/steps.rs:791 test s08_62 not_run case"
+   ],
+   "differences": [
+    "same exit 2"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "full report finds at app.txt without record",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s08_runs/change.rs:73 test s08_4",
+    "crates/forge-tests/tests/forge/s08_runs/steps.rs:722 test s08_49"
+   ],
+   "differences": [
+    "same assertion"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "commit check caps a rule run at 15",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s08_runs/change.rs:261 test s08_6_k",
+    "crates/forge-tests/tests/forge/s08_runs/steps.rs:749 test s08_51"
+   ],
+   "differences": [
+    "subset"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "a change to forge.lock is refused as internal",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s09_session/entries.rs:243 test s09_13",
+    "crates/forge-tests/tests/forge/s09_session/pre_tool.rs:49 test s09_42"
+   ],
+   "differences": [
+    "same deny"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "an unattended permission request gets a verdict",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s09_session/entries.rs:250 test s09_14",
+    "crates/forge-tests/tests/forge/s09_session/review.rs:100 test s09_86",
+    "crates/forge-tests/tests/forge/s09_session/state.rs:12 test s09_100"
+   ],
+   "differences": [
+    "three tests"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "Stop without a turn judges every uncommitted change",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s09_session/turn.rs:8 test s09_32 last assertion",
+    "crates/forge-tests/tests/forge/s09_session/stop.rs:159 test s09_77"
+   ],
+   "differences": [
+    "re-pin"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "the stop-blocks budget",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s09_session/turn.rs:48 test s09_37",
+    "crates/forge-tests/tests/forge/s09_session/stop.rs:81 test s09_73"
+   ],
+   "differences": [
+    "same 3-blocks-then-through"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "only the Bash pre-tool entry fails closed",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s09_session/entries.rs:44 test s09_1",
+    "crates/forge-tests/tests/forge/s09_session/state.rs:139 test s09_111"
+   ],
+   "differences": [
+    "s09_1's table pins onFailure"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "shared record identical across clones",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s10_apply/apply.rs:70 test s10_4",
+    "crates/forge-tests/tests/forge/s10_apply/record.rs:22 test s10_53"
+   ],
+   "differences": [
+    "same forge.lock equality"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "the user-lock ask entry",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s10_apply/entries.rs:120 test s10_21",
+    "crates/forge-tests/tests/forge/s10_apply/remove.rs:151 test s10_69"
+   ],
+   "differences": [
+    "same ask"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "git hook recorded in the machine record",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s10_apply/record.rs:8 test s10_52",
+    "crates/forge-tests/tests/forge/s10_apply/tools.rs:180 test s10_41"
+   ],
+   "differences": [
+    "same"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "remove deletes the machine record",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s10_apply/record.rs:34 test s10_54",
+    "s10_60 test"
+   ],
+   "differences": [
+    "same"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "the user lock pins nothing for the launcher",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s10_apply/remove.rs:204 test s10_72",
+    "crates/forge-tests/tests/forge/s12_distribution/launcher.rs:147 test s12_30"
+   ],
+   "differences": [
+    "text absence vs stub"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "launcher note under FORGE_NO_DOWNLOAD",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s11_outputs_cli.rs:166 test s11_8",
+    "crates/forge-tests/tests/forge/s11_outputs_cli.rs:638 test s11_35"
+   ],
+   "differences": [
+    "same note"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "explain of an unknown id exits 2",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s11_outputs_cli.rs:260 test s11_14",
+    "crates/forge-tests/tests/forge/s11_outputs_cli.rs:413 test s11_22",
+    "crates/forge-tests/tests/forge/s11_outputs_cli.rs:570 test s11_31"
+   ],
+   "differences": [
+    "three pins"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "--version names the program as invoked",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/main.rs:23 test smoke_version",
+    "crates/forge-tests/tests/forge/s11_outputs_cli.rs:271 test s11_15",
+    "crates/forge-tests/tests/forge/s11_outputs_cli.rs:630 test s11_34"
+   ],
+   "differences": [
+    "three pins"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "diff exits 1 on drift / no git exits 2",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s11_outputs_cli.rs:433 test s11_24",
+    "crates/forge-tests/tests/forge/s11_outputs_cli.rs:646 test s11_36",
+    "crates/forge-tests/tests/forge/s11_outputs_cli.rs:570 test s11_31"
+   ],
+   "differences": [
+    "s11_31 repeats both"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "hook commands and git hook run claude-forge",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s12_distribution/install.rs:48 test s12_5",
+    "crates/forge-tests/tests/forge/s10_apply/entries.rs:229 test s10_27",
+    "crates/forge-tests/tests/forge/s10_apply/tools.rs:167 test s10_40"
+   ],
+   "differences": [
+    "weaker re-pin"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "session directory name sanitised",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s09_session/state.rs:90 test s09_105",
+    "crates/forge-tests/tests/forge/s12_distribution/roots.rs:108 test s12_46"
+   ],
+   "differences": [
+    "overlap"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "default state root",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s12_distribution/roots.rs:46 test s12_42",
+    "crates/forge-tests/tests/forge/s12_distribution/roots.rs:82 test s12_45"
+   ],
+   "differences": [
+    "re-pin"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "reviewer judged by internals refusal",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s09_session/entries.rs:199 test s09_9",
+    "crates/forge-tests/tests/forge/s09_session/pre_tool.rs:49 test s09_42",
+    "crates/forge-tests/tests/forge/s09_session/pre_tool.rs:104 test s09_46"
+   ],
+   "differences": [
+    "re-pin"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "advice gg out setup in advice tests",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s08_runs/change.rs:201 test s08_6_g",
+    "crates/forge-tests/tests/forge/s08_runs/change.rs:225 test s08_6_i",
+    "crates/forge-tests/tests/forge/s08_runs/steps.rs:20 test s08_20"
+   ],
+   "differences": [
+    "same setup, different assertions (setup dup only)"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "type service LSP client setup",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s06_tools/servers.rs:579 test s06_133_a",
+    "crates/forge-tests/tests/forge/s06_tools/servers.rs:606 test s06_137"
+   ],
+   "differences": [
+    "same initialize/didOpen/diagnostic steps"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "timed type question",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s06_tools/servers.rs:681 test s06_162",
+    "crates/forge-tests/tests/forge/s06_tools/servers.rs:753 test s06_164_a",
+    "crates/forge-tests/tests/forge/s06_tools/servers.rs:878 test s06_163_b"
+   ],
+   "differences": [
+    "closure copied; wall-clock ratios"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "tool cache listing without its lock",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s06_tools/provisioning.rs:91 test s06_86",
+    "crates/forge-tests/tests/forge/s06_tools/provisioning.rs:125 test s06_88"
+   ],
+   "differences": [
+    "listing copied"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "gg-lint npm tool setup",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s06_tools/versions.rs:217 test s06_158_a",
+    "crates/forge-tests/tests/forge/s06_tools/versions.rs:271 s06_158_b",
+    "crates/forge-tests/tests/forge/s06_tools/versions.rs:318 s06_158_d",
+    "crates/forge-tests/tests/forge/s06_tools/versions.rs:330 s06_158_e"
+   ],
+   "differences": [
+    "setup copied 4 times"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  },
+  {
+   "concept": "pre-commit configured project applied with --pre-commit",
+   "owner_now": "none (two tests)",
+   "owner_should": "one test per spec item (the item it is named after)",
+   "implementations": [
+    "crates/forge-tests/tests/forge/s10_apply/apply.rs:98 s10_6",
+    "crates/forge-tests/tests/forge/s10_apply/tools.rs:167 s10_40",
+    "s10_42, s10_44, s10_49",
+    "crates/forge-tests/tests/forge/s10_apply/remove.rs:85 s10_64"
+   ],
+   "differences": [
+    "setup copied 6 times"
+   ],
+   "enforce": "CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids"
+  }
+ ],
+ "rule_findings": 349,
+ "defects": [
+  "DUP crates/forge-tests/src/pack_test.rs:30: CASE_KEYS copies the case kinds of `pack test` but lacks `fails` (Expect::Fails, 06.73). names() lists no trial for a rule's fails cases, and outcome() is never asked about them, so a failing fails case never fails `cargo t`. [input: bundled packs/python/pytest/rules/run.yaml has tests.fails[0]; `pack test --json` prints {\"item\":\"python/pytest/run\",\"expect\":\"fails\",\"case\":0,...}; no trial `python/pytest/run::fails[0]` exists, so o]",
+  "DUP crates/forge-tests/src/pack_test.rs:62: names() counts cases as value.tests.match / value.tests.no_match; a catalogue's `tests` is a list (Vec<CatalogueCase>), so tests[\"match\"] is Null and every catalogue case is missing from the trials. pack test runs and prints them as expect \"match\". [input: packs/python/catalogues/helpers.yaml `tests: [- files: ...]`: pack test prints {\"item\":\"python/helpers\",\"expect\":\"match\",\"case\":0}; names() lists no python/helpers trial, so a failing catalogue case p]",
+  "DOC crates/forge-tests/src/paths.rs:7: The module table gives FORGE_BIN's default as <target>/debug/claude-forge; the code uses <target>/forge-test/claude-forge. [input: a person reading the table builds `cargo build -p forge-cli` and gets \"the binary under test is missing\"]",
+  "DOC crates/forge-tests/src/run.rs:418: Doc promises \"JSON lines, or one JSON array, as values\"; the code parses line by line only. [input: stdout \"[\\n {\\\"a\\\":1}\\n]\" gives Err(\"not a JSON line\"); stdout \"[{\\\"a\\\":1}]\" gives one array value, not its item]",
+  "ERR crates/forge-tests/src/http.rs:236: Every 4xx from upstream is kept as `status` forever, though the doc reasons about \"a package that does not exist\"; a rate limit (403/429) poisons the shared cache for every later run. [input: GitHub answers 429 once for the uv release asset: <shared cache>/mirror/github.com/.../status = 429; every later test needing uv fails with HTTP 429 until the cache is wiped]",
+  "DUP crates/forge-tests/src/fixtures.rs:236: PATH composed three times; on_path sets it from scratch, so a second on_path (or an earlier p.env(\"PATH\")) loses the first directory. [input: on_path(&p, \"a\", \"x\", t1); on_path(&p, \"b\", \"y\", t2): PATH = b:bin:base, x is no longer found (no current test does this)]",
+  "NAME crates/forge-cli/tests/refusals.rs:203: The test pins 02.14 (a pack naming itself or a pack of its own subtree in `packs`) but is named s02_16; 02.16 is \"forge status shows why each pack is active\", which activation.rs:178 pins. activation.rs:174 points here for 02.14. [input: cargo t -E 'test(/s02_14_/)' (and nextest over both binaries) does not run it; a filter on s02_16 runs two unrelated behaviours]",
+  "DUP crates/forge-tests/tests/forge/s04_rules/policies.rs:17: guard() and decider_policy() hard-code their `tests` (match 'deploy prod' / 'npx cowsay') whatever command or decider they are given, so most policies built with them carry match cases that are false: the fixtures violate the pack contract they claim to follow ('with tests'). [input: s04_100's pack (prisma migrate reset guard) or s04_113's package-add policy: `forge pack test acme/no-reset` / `acme/adds` fails the match case 'deploy prod' / 'npx cowsay']",
+  "DUP crates/forge-tests/tests/forge/s08_runs/steps.rs:527: The setup where an action writes $$ and then runs exec sleep 300 is copied 4 times. The copies read the pid differently. s08_38 panics when it cannot be read. s08_38_b and s08_68 fall back to pid 0: Pid::from_raw(0) is None, so process_alive is false and the 'action stopped' check passes without che [input: the started file is empty or holds no number, e.g. the action's echo failed: s08_38_b and s08_68 pass and never check that the process stopped]",
+  "DUP crates/forge-tests/src/npm.rs:29: The harness asset key has no libc: product platform_keys tries `<os>-<arch>-musl` first on musl Linux. pinned_bun then downloads the glibc Bun on a musl machine while Forge would use the musl one. [input: cargo t on Alpine x86_64 with no Forge-cached Bun: harness unpacks bun-linux-x64-baseline.zip (glibc), which does not run; install_npm_tools fails; Forge picks Linux-x86_64-musl]",
+  "DUP crates/forge-tests/src/fixtures.rs:467: Two parsers of the product wrapper (hooks.rs wrapper) give different answers: hook_event_of needs \"exec claude-forge hook \" and keeps the whole rest; forge_hook_of needs only \"claude-forge hook \" and keeps the first word. | Two parsers of the Forge hook wrapper: a command without 'exec ' before 'cla [input: command `sh -c '... exec claude-forge hook pre-tool --x'`: forge_entries says hook_event \"pre-tool --x\", dispatch runs \"pre-tool\"; command `claude-forge hook stop` (no exec): dispatch runs it, forge_e]",
+  "DUP crates/forge-tests/src/state.rs:16: The harness computes the repo id itself (by design, \"never asked of Forge\"); it hashes display() (lossy) and falls back to the unresolved path where the product errors. | The harness repo id hashes display() (lossy for non-UTF-8 paths) where the product hashes the encoded OS bytes; a sandbox under a [input: sandbox root containing byte 0xFF: harness repo id differs from Forge's]",
+  "ERR crates/forge-tests/tests/forge/s08_runs/steps.rs:572: A pid file that is empty parses to 0 (unwrap_or_default); Pid::from_raw(0) is None so process_alive is false and the 'process stopped' wait passes vacuously. [input: action fails before writing $$: s08_38_b, s08_68, s06_126_d pass without checking anything]"
+ ]
+}

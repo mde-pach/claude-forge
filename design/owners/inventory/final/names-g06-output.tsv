@@ -1,0 +1,684 @@
+run status	run status	the pass, fail, advice-only or not-run status a check run ends with
+spec: run status	run status	the pass, fail, advice-only or not-run status a check run ends with
+run status of a settlement	run status	the pass, fail, advice-only or not-run status a check run ends with
+status a run ends with	run status	the pass, fail, advice-only or not-run status a check run ends with
+verdict of a Stop run that did not run	run status	the pass, fail, advice-only or not-run status a check run ends with
+exit code of a run status	exit code of a run status	the process exit code a run status maps to
+exit code of a run result	exit code of a run status	the process exit code a run status maps to
+name of a run status in the check report	name of a run status in the check report	the word a run status is written as in the check JSON report
+status a command ends with	exit status of a command	the Exit a Forge command ends with and its process code
+process exit code of an outcome	exit status of a command	the Exit a Forge command ends with and its process code
+exit of an error	exit of an error	which Exit an application error ends the command with
+exit No when a condition holds	exit No when a condition holds	a command ending with Exit No when a condition holds
+exit no when a condition holds	exit No when a condition holds	a command ending with Exit No when a condition holds
+a use case that could not run	error of a use case	the typed error a use case could not run with
+error items one per line	error items one per line	the items of an error written one per line
+closed stdout as an error	closed stdout as an error	standard output closed under Forge, treated as an error
+stdout closed error	closed stdout as an error	standard output closed under Forge, treated as an error
+io error at a path	io error at a path	an I/O error carrying the path it happened at
+result of a run	result of a run	what a check run produced: its status, findings, notes, attribution and disposition
+run result	result of a run	what a check run produced: its status, findings, notes, attribution and disposition
+result of a run: attribution, disposition, notes	result of a run	what a check run produced: its status, findings, notes, attribution and disposition
+result of a run that could not run	result of a run that could not run	the result of a check run that could not run at all
+spec: check that does not run	result of a run that could not run	the result of a check run that could not run at all
+run result as the session reads it	run result as the session reads it	the summary of a finished run that the hook session keeps
+finished run as the session reads it	run result as the session reads it	the summary of a finished run that the hook session keeps
+rule run outcome	rule run outcome	what one rule run became (ran with candidates, or skipped)
+what a rule run gave	rule run outcome	what one rule run became (ran with candidates, or skipped)
+What one rule run became, and the candidates it gave: values, never a pass plus a note	rule run outcome	what one rule run became (ran with candidates, or skipped)
+spec: result of a ran rule run	rule run outcome	what one rule run became (ran with candidates, or skipped)
+rule run record	rule run record	the record a run keeps of one rule run
+what a job gave	what a job gave	the outcome one job of a run gives back (done or skipped)
+done of a rule run	what a job gave	the outcome one job of a run gives back (done or skipped)
+done of a skip	what a job gave	the outcome one job of a run gives back (done or skipped)
+part of a rule	part of a rule	which part of a rule (fix or an enforcement) a rule run is
+which part of a rule a rule run is	part of a rule	which part of a rule (fix or an enforcement) a rule run is
+rule run of an action that read its output (unread failure, only warnings, Forge files)	rule run of an action that read its output	how an action's output becomes a rule run (unread failure, only warnings, Forge files)
+rule run of an action that read its output (unread failure, only warnings, forge files)	rule run of an action that read its output	how an action's output becomes a rule run (unread failure, only warnings, Forge files)
+judging of a run enforcement's output	rule run of an action that read its output	how an action's output becomes a rule run (unread failure, only warnings, Forge files)
+text of a skipped rule run	text of a skipped rule run	the note text a skipped rule run gives, per skip reason
+note of a skipped rule run	text of a skipped rule run	the note text a skipped rule run gives, per skip reason
+spec: skipped rule run and its notes	text of a skipped rule run	the note text a skipped rule run gives, per skip reason
+why a rule run did not judge	text of a skipped rule run	the note text a skipped rule run gives, per skip reason
+note of a check needing the type service	text of a skipped rule run	the note text a skipped rule run gives, per skip reason
+note of a check that did not check	note of a check that did not check	the forge-failure note of a check that did not compile or check
+notes meaning a rule is not covered here	notes meaning a rule is not covered here	the note kinds that mean a rule is not covered here
+notes not covered	notes meaning a rule is not covered here	the note kinds that mean a rule is not covered here
+whether a rule run counts as checked	whether a rule run counts as checked	whether a rule run counts as having checked its rule
+rules whose enforcements ran	whether a rule run counts as checked	whether a rule run counts as having checked its rule
+spec: rules counted as checked	whether a rule run counts as checked	whether a rule run counts as having checked its rule
+why a rule was not enforced	why a rule was not enforced	the reason a rule that ran was not enforced
+rules not enforced and why	why a rule was not enforced	the reason a rule that ran was not enforced
+not-enforced rules line	not-enforced rules line	the line telling the agent which rules were not enforced
+spec: not-enforced rules told to the agent	not-enforced rules line	the line telling the agent which rules were not enforced
+note of a rule not applicable to the whole project	note of a rule not applicable here	the note and rule list for rules whose every enforcement was not applicable
+not-applicable rule note text	note of a rule not applicable here	the note and rule list for rules whose every enforcement was not applicable
+rules whose every enforcement was not applicable	note of a rule not applicable here	the note and rule list for rules whose every enforcement was not applicable
+spec: not-applicable in the full report	note of a rule not applicable here	the note and rule list for rules whose every enforcement was not applicable
+spec: rules that did not run	rules that did not run	spec: the rules of a run that did not run and how they are told
+spec: not-due rule run	not-due rule run	spec: a rule run that is not due in this run
+cap of a rule run's findings	cap of a rule run's findings	the most findings one rule run reports and the count of the rest
+most findings one rule run reports	cap of a rule run's findings	the most findings one rule run reports and the count of the rest
+count beyond the cap	cap of a rule run's findings	the most findings one rule run reports and the count of the rest
+spec: cap message	cap of a rule run's findings	the most findings one rule run reports and the count of the rest
+candidates of a rule run	candidates of a rule run	the candidates one rule run gave, grouped for settlement
+candidate finding	candidate	a finding before the run decides what it means, with its origin
+finding before the run decides what it means (candidate)	candidate	a finding before the run decides what it means, with its origin
+candidates of findings with an origin	candidate	a finding before the run decides what it means, with its origin
+candidate at a location	candidate at a location	a candidate built at a line, a file, a location or the run as a whole
+candidate at a line of a file	candidate at a location	a candidate built at a line, a file, a location or the run as a whole
+candidate about a file	candidate at a location	a candidate built at a line, a file, a location or the run as a whole
+candidate about a run as a whole	candidate at a location	a candidate built at a line, a file, a location or the run as a whole
+candidate at the first run file else nowhere	candidate at a location	a candidate built at a line, a file, a location or the run as a whole
+candidate for a file a formatter rewrote and the run restored	candidate for a file a formatter rewrote	the candidate for a file a formatter rewrote and the run restored
+candidate for an action past its own timeout	candidate for an action past its timeout	the candidate for an action that ran past its own timeout
+candidates followed by advice	candidates followed by advice	test-edits candidates followed by their advice
+origin of a candidate	origin of a candidate	why a candidate is the change's (changed file, unchanged file, self-attributed, whole project)
+why a candidate is the change's	origin of a candidate	why a candidate is the change's (changed file, unchanged file, self-attributed, whole project)
+origin of a candidate by its file	origin of a candidate	why a candidate is the change's (changed file, unchanged file, self-attributed, whole project)
+origin of a job's candidates after the steps	origin of a candidate	why a candidate is the change's (changed file, unchanged file, self-attributed, whole project)
+origin of a run finding by attribution and phase traits	origin of a candidate	why a candidate is the change's (changed file, unchanged file, self-attributed, whole project)
+origin of a self-attributed candidate	origin of a candidate	why a candidate is the change's (changed file, unchanged file, self-attributed, whole project)
+origin of findings naming files mapped via data	origin of a candidate	why a candidate is the change's (changed file, unchanged file, self-attributed, whole project)
+self-attributed candidates of a form	origin of a candidate	why a candidate is the change's (changed file, unchanged file, self-attributed, whole project)
+attribution key of a finding (06.83)	attribution key of a finding	the keys a run uses to attribute a finding to its reader or rerun
+attribution keys of a reader's findings	attribution key of a finding	the keys a run uses to attribute a finding to its reader or rerun
+attribution keys of a run's candidates	attribution key of a finding	the keys a run uses to attribute a finding to its reader or rerun
+disposition of one candidate	disposition of a candidate	what a candidate becomes, decided in one fixed order (scope, attribution, accept, severity, once)
+what a candidate becomes	disposition of a candidate	what a candidate becomes, decided in one fixed order (scope, attribution, accept, severity, once)
+The disposition of every candidate: one function, one fixed order	disposition of a candidate	what a candidate becomes, decided in one fixed order (scope, attribution, accept, severity, once)
+spec: disposition order	disposition of a candidate	what a candidate becomes, decided in one fixed order (scope, attribution, accept, severity, once)
+disposition inputs	disposition of a candidate	what a candidate becomes, decided in one fixed order (scope, attribution, accept, severity, once)
+what a finding becomes	disposition of a candidate	what a candidate becomes, decided in one fixed order (scope, attribution, accept, severity, once)
+settlement	settlement of a run	the settled candidates of a run's rule runs and the status they give
+settlement of rule runs	settlement of a run	the settled candidates of a run's rule runs and the status they give
+settled candidate	settlement of a run	the settled candidates of a run's rule runs and the status they give
+whether a disposition is shown	whether a disposition is shown	whether a candidate's disposition is shown to a reader
+debug view of dispositions	debug view of dispositions	the debug rendering of a run's dispositions
+findings the agent reads	findings the agent reads	the settled findings that reach the agent
+blocking findings of a run	blocking findings of a run	the findings of a run that block
+advice findings of a run	advice findings of a run	the findings of a run that are advice
+whether a finding's path is in its rule's scope	whether a finding's path is in its rule's scope	whether a finding's path lies in the units its rule is placed in
+settlement of candidates	whether a finding's path is in its rule's scope	whether a finding's path lies in the units its rule is placed in
+spec: finding outside rule scope	whether a finding's path is in its rule's scope	whether a finding's path lies in the units its rule is placed in
+whether a run's candidates are only in unchanged files	whether a run's candidates are only in unchanged files	whether every candidate of a run is in a file the change did not touch
+what becomes of findings only in unchanged files	what becomes of findings only in unchanged files	the policy for findings only in unchanged files and its application
+fate of candidates only in unchanged files under the policy	what becomes of findings only in unchanged files	the policy for findings only in unchanged files and its application
+branch-start findings kept for the run's own change	branch-start findings kept for the run's own change	the branch-start findings kept because they are the run's own change
+note of a run not compared with its base	note of a run not compared with its base	the note when a run could not be compared with its base
+note of base: branch jobs compared with the run's base instead	note of base: branch jobs compared with the run's base	the note that base: branch jobs were compared with the run's base instead
+run policy of a trigger	run policy of a trigger	the run policy a trigger gives (rules, steps, phases, advice, caps)
+run policy types	run policy of a trigger	the run policy a trigger gives (rules, steps, phases, advice, caps)
+crate root of runs	run policy of a trigger	the run policy a trigger gives (rules, steps, phases, advice, caps)
+whether phases run as after an edit	whether phases run as after an edit	the phase mode of a run
+how a phase runs after an edit	how a phase runs after an edit	the in-edit trait of a phase
+how a phase's findings elsewhere are compared with the base	how a phase's findings elsewhere are compared with the base	the base-comparison trait of a phase
+which diagnostics of a phase are attributed by file	which diagnostics of a phase are attributed by file	the by-file attribution trait of a phase
+what a base: branch enforcement compares with	what a base: branch enforcement compares with	the base a base: branch enforcement is compared with
+whether base-relative enforcements judge	whether base-relative enforcements judge	whether base-relative enforcements judge in a run
+when a step runs in a run	when a step runs in a run	the time a step runs in a run
+what follows a step holding a blocking finding	what follows a step holding a blocking finding	what a run does after a step holding a blocking finding
+whether a step holds a blocking finding	whether a step holds a blocking finding	whether a step's settled candidates include a blocking one
+a step of a check run	a step of a check run	one step of a check run as the pack model declares it
+which rules a run judges with	which rules a run judges with	the rule set a run judges with
+whether advice rules run in a run	whether advice rules run in a run	whether advice rules run in a run
+whether test-edits judges a run	whether test-edits judges a run	whether the test-edits function judges a run
+what a run judges as the change	what a run judges as the change	what a run takes as the change it judges
+what a run is asked to judge	what a run is asked to judge	the request a run is given (trigger and its inputs)
+what forge check runs on	what forge check runs on	the scope forge check runs on
+what forge check was asked	what forge check was asked	the flags forge check was given
+what a run does with a rule's fix	what a run does with a rule's fix	the policy for a rule's fix in a run
+what becomes of an action's rewrites	what becomes of an action's rewrites	the policy for the files an action rewrites
+what becomes of advice in a run	what becomes of advice in a run	the policy for advice already shown in a run
+what an error or advice-in-turn becomes	weight of a severity in a run	what an error or advice-in-turn finding weighs under a trigger
+spec: advice-in-turn severity per trigger	weight of a severity in a run	what an error or advice-in-turn finding weighs under a trigger
+weight of a finding	severity of a finding	how bad a finding is (rule severity and finding severity, and the map between them)
+how bad a rule's finding is	severity of a finding	how bad a finding is (rule severity and finding severity, and the map between them)
+severity of a rule's match before the run policy	severity of a finding	how bad a finding is (rule severity and finding severity, and the map between them)
+spec: default rule severity	severity of a finding	how bad a finding is (rule severity and finding severity, and the map between them)
+spec: severity of a read finding	severity of a finding	how bad a finding is (rule severity and finding severity, and the map between them)
+spec: severity of findings of advice and error rules	severity of a finding	how bad a finding is (rule severity and finding severity, and the map between them)
+advice shown this turn	advice shown this turn	the ledger of advice already shown this turn
+record of shown advice	advice shown this turn	the ledger of advice already shown this turn
+whether advice was shown this turn	advice shown this turn	the ledger of advice already shown this turn
+union of advice ledgers	advice shown this turn	the ledger of advice already shown this turn
+empty advice ledger	advice shown this turn	the ledger of advice already shown this turn
+whether the ledger is empty	advice shown this turn	the ledger of advice already shown this turn
+spec: advice after an applied fix	advice after an applied fix	spec: the advice given after a fix was applied
+advice texts of test-edits	advice texts of test-edits	the advice paragraphs the test-edits function gives the agent
+test-edit ask text	test-edit ask text	the ask text shown when the agent edits tests
+advice of a written setup action	advice of a written setup action	the advice a written setup action gives
+findings and notes of a piece of work	findings and notes of a piece of work	the output of a piece of work: findings for the agent, notes for the person
+What Forge says, typed by its reader: a Finding for the agent, a Note for the person	findings and notes of a piece of work	the output of a piece of work: findings for the agent, notes for the person
+finding added to an output	findings and notes of a piece of work	the output of a piece of work: findings for the agent, notes for the person
+outputs merged	findings and notes of a piece of work	the output of a piece of work: findings for the agent, notes for the person
+spec: reader of an output	findings and notes of a piece of work	the output of a piece of work: findings for the agent, notes for the person
+finding	finding	a finding: rule, location, message, severity, related locations, tool code
+finding of a rule	finding	a finding: rule, location, message, severity, related locations, tool code
+finding with a related location	finding	a finding: rule, location, message, severity, related locations, tool code
+finding with a tool code	finding	a finding: rule, location, message, severity, related locations, tool code
+whether an output has an error finding	whether an output has an error finding	whether an output holds a finding of error severity
+whether an output is empty	whether an output is empty	whether an output holds no finding and no note
+paths a finding is about	paths a finding is about	every path a finding names (location and related)
+json of a finding	json of a finding	the JSON form of a finding
+agent text of a finding	agent text of a finding	a finding as the agent reads it
+spec: agent form of a finding	agent text of a finding	a finding as the agent reads it
+spec: agent form of an advice finding	agent text of a finding	a finding as the agent reads it
+person text of a finding	person text of a finding	a finding as the person reads it
+spec: person form of a finding	person text of a finding	a finding as the person reads it
+spec: agent reasons name no internals	internals kept out of agent text	the rule that agent text names no rule id or Forge internals
+spec: agent text without rule id or internals	internals kept out of agent text	the rule that agent text names no rule id or Forge internals
+spec: internals kept out of agent text	internals kept out of agent text	the rule that agent text names no rule id or Forge internals
+spec: channels findings reach the agent	channels findings reach the agent	spec: the channels by which findings reach the agent
+spec: note never reaches agent or fails	notes kept from the agent	spec: a note never reaches the agent nor fails a run, its text kept from agent text
+spec: note text kept from agent text	notes kept from the agent	spec: a note never reaches the agent nor fails a run, its text kept from agent text
+spec: held finding dropped	held finding dropped	spec: a held finding that is dropped
+where a finding is (location)	where a finding is (location)	the location of a finding: path, line, column, whole file or nowhere
+location of a finding	where a finding is (location)	the location of a finding: path, line, column, whole file or nowhere
+location at a line	where a finding is (location)	the location of a finding: path, line, column, whole file or nowhere
+location of a whole file	where a finding is (location)	the location of a finding: path, line, column, whole file or nowhere
+line and column	where a finding is (location)	the location of a finding: path, line, column, whole file or nowhere
+column of a finding relayed by pack code	where a finding is (location)	the location of a finding: path, line, column, whole file or nowhere
+finding at a location	where a finding is (location)	the location of a finding: path, line, column, whole file or nowhere
+finding at a path and line	where a finding is (location)	the location of a finding: path, line, column, whole file or nowhere
+finding of a files form placed at its path	where a finding is (location)	the location of a finding: path, line, column, whole file or nowhere
+finding of a files form	where a finding is (location)	the location of a finding: path, line, column, whole file or nowhere
+text of a location	text of a location	a location written as text or JSON
+json of a location	text of a location	a location written as text or JSON
+location line of tool output	location line of tool output	a location read from a line of tool output
+note	note	a note for the person: kind, subject, text, next step
+note for the person (SDK form)	note	a note for the person: kind, subject, text, next step
+note of a kind	note	a note for the person: kind, subject, text, next step
+kinds of note	kinds of note	the kinds a note can be
+kind of note	kinds of note	the kinds a note can be
+spec: note kinds	kinds of note	the kinds a note can be
+spec: note kinds of download errors	kinds of note	the kinds a note can be
+subject of a note	subject of a note	the item a note is about and its id
+id of a note subject	subject of a note	the item a note is about and its id
+note about a subject	subject of a note	the item a note is about and its id
+next step of a note	next step of a note	the next step a note gives and who takes it
+note with a next step	next step of a note	the next step a note gives and who takes it
+text of a next step	next step of a note	the next step a note gives and who takes it
+who takes a next step	next step of a note	the next step a note gives and who takes it
+spec: next step of a note	next step of a note	the next step a note gives and who takes it
+spec: next step never sent to the agent	next step of a note	the next step a note gives and who takes it
+note line with its next step	note line with its next step	a note and its next step written as lines for the person
+person line of a note	note line with its next step	a note and its next step written as lines for the person
+line with notes	note line with its next step	a note and its next step written as lines for the person
+identity of a note	identity of a note	what makes two notes the same note
+same note identity	identity of a note	what makes two notes the same note
+spec: note identity	identity of a note	what makes two notes the same note
+notes without repeats	notes without repeats	notes kept once each, by identity
+note recorded once, newest kept	notes without repeats	notes kept once each, by identity
+note added to an output	notes without repeats	notes kept once each, by identity
+notes of a kind	notes of a kind	the notes of one kind among recorded or reported notes
+notes of a kind (test support)	notes of a kind	the notes of one kind among recorded or reported notes
+texts of a report's notes of a kind	notes of a kind	the notes of one kind among recorded or reported notes
+notes of a kind recorded so far	notes of a kind	the notes of one kind among recorded or reported notes
+notes of a report	notes of a report	the notes of a run's report (test support)
+forge-failure note of a failure	forge-failure note of a failure	the forge-failure note a failure inside Forge gives, about a rule or not
+forge-failure note about a rule	forge-failure note of a failure	the forge-failure note a failure inside Forge gives, about a rule or not
+spec: forge failure as a note	forge-failure note of a failure	the forge-failure note a failure inside Forge gives, about a rule or not
+spec: forge failure in a rule run	forge-failure note of a failure	the forge-failure note a failure inside Forge gives, about a rule or not
+note of an unavailable tool given to pack code	note of an unavailable tool	the note an unavailable or missing tool gives instead of a finding
+note of a declared tool not installed	note of an unavailable tool	the note an unavailable or missing tool gives instead of a finding
+spec: note of an unavailable reason	note of an unavailable tool	the note an unavailable or missing tool gives instead of a finding
+spec: unavailable tool never a finding	note of an unavailable tool	the note an unavailable or missing tool gives instead of a finding
+note a type-service failure gives	note a type-service failure gives	the note a type service failure gives
+note of a setup waiting for packages	note of a setup waiting for packages	the note of a setup waiting for its packages
+note that the pinned release was not downloaded	note that the pinned release was not downloaded	the launcher note that the pinned release was not downloaded
+spec: apply note when downloads are off	apply note when downloads are off	spec: the note apply gives when downloads are off
+why the installed version ran instead of the pin	why the installed version ran instead of the pin	the note that the installed version ran instead of the pinned one
+spec: installed-instead note	why the installed version ran instead of the pin	the note that the installed version ran instead of the pinned one
+spec: cached binary that cannot start	note of a cached binary that cannot start	spec: the note of a cached binary that cannot start
+spec: cached binary with wrong version	note of a cached binary with a wrong version	spec: the note of a cached binary with the wrong version
+spec: unreadable lock in the launcher	unreadable lock in the launcher	spec: what the launcher says of an unreadable lock
+launcher note as a recorded note	launcher note as a note	a launcher note's kind and text as a recorded note
+text of a launcher note	launcher note as a note	a launcher note's kind and text as a recorded note
+note kind of a launcher note	launcher note as a note	a launcher note's kind and text as a recorded note
+running version of Forge in the launcher	running version of Forge in the launcher	the running Forge version the launcher reasons with
+notes of active policies for this OS	notes of active policies for this OS	the notes of active policies that apply to this operating system
+notes of active policies for this os	notes of active policies for this OS	the notes of active policies that apply to this operating system
+spec: os notes of a policy	notes of active policies for this OS	the notes of active policies that apply to this operating system
+name of the machine in notes	name of the machine in notes	the platform name notes use for this machine
+Stop gave-up note text	Stop gave-up note text	the note text when Stop gives up
+stop gave-up note text	Stop gave-up note text	the note text when Stop gives up
+findings-left note text	findings-left note text	the note text of findings left
+a note as the notes file holds it	a note as the notes file holds it	the stored form of a note in the notes file
+note as the notes file holds it	a note as the notes file holds it	the stored form of a note in the notes file
+notes file of a level	notes file of a level	the notes file of a level and its updates
+notes file update	notes file of a level	the notes file of a level and its updates
+notes read from the notes file	notes waiting in the notes file	the notes read from the notes file
+notes waiting in the notes file	notes waiting in the notes file	the notes read from the notes file
+stored notes	notes waiting in the notes file	the notes read from the notes file
+waiting notes port	notes waiting in the notes file	the notes read from the notes file
+texts of every note recorded so far	notes waiting in the notes file	the notes read from the notes file
+notes taken and file emptied	notes taken from the notes file	the notes read and the file emptied
+notes recorded so far, then cleared	notes taken from the notes file	the notes read and the file emptied
+what a report does with hook notes	what a report does with hook notes	whether a report takes, reads or leaves the hook notes
+spec: hook notes printed and cleared	what a report does with hook notes	whether a report takes, reads or leaves the hook notes
+spec: hook notes recorded not printed	what a report does with hook notes	whether a report takes, reads or leaves the hook notes
+notes of a level shown to the person	notes of a level shown to the person	the notes a command shows the person beyond its own output
+notes a report shows beyond the plan's	notes of a level shown to the person	the notes a command shows the person beyond its own output
+spec: where a command prints its notes	notes of a level shown to the person	the notes a command shows the person beyond its own output
+notes the person is told are waiting	notes the person is told are waiting	the session line telling the person notes are waiting
+notes shown at session start	notes the person is told are waiting	the session line telling the person notes are waiting
+session line of waiting notes	notes the person is told are waiting	the session line telling the person notes are waiting
+spec: session line	notes the person is told are waiting	the session line telling the person notes are waiting
+status line segment	status line segment	Forge's segment of Claude Code's status line
+spec: status line segment	status line segment	Forge's segment of Claude Code's status line
+status lines of units' environments	status lines of units' environments	the lines naming each unit's environment
+machine note effect	machine note effect	the effect a machine note has in a hook
+SessionStart repository facts text	SessionStart repository facts text	the repository facts text given at SessionStart
+sessionstart repository facts text	SessionStart repository facts text	the repository facts text given at SessionStart
+spec: sessionstart git context text	SessionStart repository facts text	the repository facts text given at SessionStart
+default notification text	default notification text	the default text of a Claude Code notification
+type errors wake heading	type errors wake heading	the heading of type errors that wake the agent
+formatter rewrite sentence	formatter rewrite sentence	the sentence telling the agent a formatter rewrote a file
+internals refusal text	internals refusal text	the refusal text when the agent touches Forge internals
+diagnostic line for the agent	diagnostic line for the agent	a type-service diagnostic as a line the agent reads
+how notes name the type service	how notes name the type service	the label notes use for the type service
+type service label capitalised	how notes name the type service	the label notes use for the type service
+routing and review texts	routing and review texts	the texts of the review routing and review-needed messages
+review-needed text	routing and review texts	the texts of the review routing and review-needed messages
+review prompt	review prompt	the prompt given to the reviewer
+reviewer answer shape text	reviewer answer shape text	the text describing the reviewer's answer shape
+settled verdict text	settled verdict text	the text of a settled review verdict
+agent text of a verdict reason (text, then ' Here: <detail>.')	agent text of a verdict reason	a guard or policy verdict reason as the agent reads it, with its detail
+agent text of a verdict reason (text, then ' here: <detail>.')	agent text of a verdict reason	a guard or policy verdict reason as the agent reads it, with its detail
+spec: reason the agent reads from a policy	agent text of a verdict reason	a guard or policy verdict reason as the agent reads it, with its detail
+display of a verdict origin	display of a verdict origin	the origin of a guard verdict as text
+launcher name as findings name it	launcher name as findings name it	the name a launcher is given in findings
+forge check command	forge check command	the forge check use case
+building and running a check	building and running a check	building and running one check for forge check
+one run outside a session	one run outside a session	a check run outside any session
+one run with every operation unserved	one run with every operation unserved	a check run with every operation unserved
+one run with a turn's approvals and advice	one run with a turn's approvals and advice	a check run with a turn's approvals and advice
+person's report of a run	person's report of a run	the text report of a check run for the person
+spec: check text report	person's report of a run	the text report of a check run for the person
+full report text	full report text	the full text report of a run
+spec: full report text	full report text	the full text report of a run
+run report as JSON	run report as JSON	the JSON report of a check run
+spec: check json report	run report as JSON	the JSON report of a check run
+a rule's findings in the full report	a rule's findings in the full report	a rule's findings tallied and grouped by message in the full report
+a rule's findings grouped by message	a rule's findings in the full report	a rule's findings tallied and grouped by message in the full report
+findings by rule section	a rule's findings in the full report	a rule's findings tallied and grouped by message in the full report
+counting a finding into a rule's tally	a rule's findings in the full report	a rule's findings tallied and grouped by message in the full report
+heading and list as text	heading and list as text	a heading followed by its entries one per line
+notes section text	heading and list as text	a heading followed by its entries one per line
+Notes section text	heading and list as text	a heading followed by its entries one per line
+accept entries	accept entries	the accept entries of forge.yaml
+accept entries of forge.yaml	accept entries	the accept entries of forge.yaml
+every accept entry	accept entries	the accept entries of forge.yaml
+whether an accept entry holds a finding	whether an accept entry holds a finding	whether an accept entry covers a finding
+accept entry holding a finding	whether an accept entry holds a finding	whether an accept entry covers a finding
+spec: accept entry holds for a finding	whether an accept entry holds a finding	whether an accept entry covers a finding
+spec: file-only accept entry	whether an accept entry holds a finding	whether an accept entry covers a finding
+spec: accept of multi-file findings	whether an accept entry holds a finding	whether an accept entry covers a finding
+accept entries for blocking findings	accept entry suggested for a finding	the accept entry suggested for a blocking finding
+spec: accept entry suggestion	accept entry suggested for a finding	the accept entry suggested for a blocking finding
+spec: pack test json output	pack test report	spec: the text, JSON output and exit of forge pack test
+spec: pack test text output and exit	pack test report	spec: the text, JSON output and exit of forge pack test
+report of one level	report of one level	the one report model of a level, built once for status, explain and diff
+report model	report of one level	the one report model of a level, built once for status, explain and diff
+report of an analysed level	report of one level	the one report model of a level, built once for status, explain and diff
+Building the Report once from the plan, the decisions, the record, the change set and this machine	report of one level	the one report model of a level, built once for status, explain and diff
+The one report model behind `forge status`, `forge explain` and `forge diff`: built once per command (build), rendered a	report of one level	the one report model of a level, built once for status, explain and diff
+`forge status`, `forge explain` and `forge diff`: one report, built once, rendered whole, for one item, or as the change	report of one level	the one report model of a level, built once for status, explain and diff
+spec: one report model	report of one level	the one report model of a level, built once for status, explain and diff
+what a report is read from	what a report is read from	the sources a report is built from, and its level
+report's level	what a report is read from	the sources a report is built from, and its level
+report section	report section	one section of the report
+report line fields	report line fields	the fields of the report's line types
+report as text	report as text	the report rendered as text, each section under its heading
+a section as text	report as text	the report rendered as text, each section under its heading
+The report as text: each section under its heading, a list one entry a line	report as text	the report rendered as text, each section under its heading
+report as forge status shows it	report as text	the report rendered as text, each section under its heading
+spec: sections as text and json	report as text	the report rendered as text, each section under its heading
+spec: status renders every section	report as text	the report rendered as text, each section under its heading
+report as JSON	report as JSON	the report rendered as JSON
+report as json	report as JSON	the report rendered as JSON
+how a report is printed	how a report is printed	the form (text or JSON) a report is printed in and its printing
+printing a report	how a report is printed	the form (text or JSON) a report is printed in and its printing
+print of a report to stdout	how a report is printed	the form (text or JSON) a report is printed in and its printing
+printing an item's file and report	printing an item's file and report	forge explain printing an item's file and its report
+report entries about an item	report entries about an item	the report entries about one item
+a section's entries about an item	report entries about an item	the report entries about one item
+spec: explain of an item	report entries about an item	the report entries about one item
+cloned entries matching a predicate	cloned entries matching a predicate	the entries of a section that match a predicate
+whether an id is within an item (subtree)	whether an id is within an item (subtree)	whether an id is the item or below it
+forge status command	forge status command	the forge status use case
+forge explain command	forge explain command	the forge explain use case
+forge diff command	forge diff command	the forge diff use case
+forge diff's sections	forge diff's sections	the sections forge diff shows
+forge diff's text	forge diff's text	the text forge diff prints
+a change as forge diff shows it	a change as forge diff shows it	a change rendered as forge diff shows it
+change line	a change as forge diff shows it	a change rendered as forge diff shows it
+spec: diff rendering	a change as forge diff shows it	a change rendered as forge diff shows it
+unified diff of two texts	unified diff of two texts	a unified diff of two texts
+A unified diff of two texts, as `forge diff` shows a change	unified diff of two texts	a unified diff of two texts
+report wording of a change's edit	report wording of a change's edit	an edit of a change worded for the report
+notice lines of a change set	notice lines of a change set	the notice lines of a change set
+drift lines told to the person	drift lines told to the person	the words and lines telling the person about drift
+drift line words	drift lines told to the person	the words and lines telling the person about drift
+report wording of a drift	drift lines told to the person	the words and lines telling the person about drift
+spec: drift lines	drift lines told to the person	the words and lines telling the person about drift
+file a drift is in	file a drift is in	the file a drift is in
+stopped write message	stopped write message	the message when writing stopped
+spec text: apply stopped	stopped write message	the message when writing stopped
+spec text: checks are not run by hand	checks-not-run-by-hand text	spec text: checks are not run by hand
+spec text: re-run with --yes	re-run with --yes text	spec text: re-run with --yes
+closing summary of an apply	closing summary of an apply	the closing summary line of an apply
+spec: apply summary line	closing summary of an apply	the closing summary line of an apply
+spec: apply next line	apply next line	spec: the next line apply shows
+forge section	forge section	the forge line of the report
+forge line as text	forge section	the forge line of the report
+counts section	counts of the report	the counts the report shows (active rules, not enforced)
+active rule counted	counts of the report	the counts the report shows (active rules, not enforced)
+count of active rules not enforced	counts of the report	the counts the report shows (active rules, not enforced)
+rules section and counts	rules section	the rules and policies sections, their audits and what is not applicable
+The rules and policies sections, their audits, and what is not applicable here	rules section	the rules and policies sections, their audits and what is not applicable
+one rule or policy line	rule or policy line	one rule or policy line of the report
+rule line as text	rule or policy line	one rule or policy line of the report
+an active or replaced policy's line	rule or policy line	one rule or policy line of the report
+enforcement line as text	enforcement line	one enforcement line of the report
+an enforcement's line	enforcement line	one enforcement line of the report
+one enforcement line	enforcement line	one enforcement line of the report
+kind text of an enforcement	enforcement line	one enforcement line of the report
+items replacing an item	items replacing an item	the items that replace an item and why
+project file overriding a bundled item	items replacing an item	the items that replace an item and why
+spec: status of replaced and replacing items	items replacing an item	the items that replace an item and why
+items not applicable here and why	items not applicable here and why	the report's items not applicable here with their reasons
+item and reason	item and reason	an item with its reason as a report line
+item-and-reason lines	item and reason	an item with its reason as a report line
+why an item is inactive (text)	why an item is inactive (text)	the text of why an item is inactive
+spec: failing branch line of an inactive item	why an item is inactive (text)	the text of why an item is inactive
+spec: explain's full reason tree	full reason tree of an item	spec: explain's full reason tree
+why an enforcement is not enforced	why an enforcement is not enforced	the reason an enforcement is not enforced in a unit
+why an enforcement is not enforced in a unit	why an enforcement is not enforced	the reason an enforcement is not enforced in a unit
+why an enforcement is not in effect (text)	why an enforcement is not enforced	the reason an enforcement is not enforced in a unit
+whether a deferred condition holds on this machine	whether a deferred condition holds on this machine	whether a deferred condition holds here
+spec: display of a deferred condition	display of a deferred condition	spec: how a deferred condition is shown
+active decidable items with their bindings	active decidable items with their bindings	the active decidable items and their bindings
+spec: status of taken items	active decidable items with their bindings	the active decidable items and their bindings
+decision text of a binding	decision text of a binding	the decision word of a binding
+one personal item	one personal item	one personal item line
+Audits, run by `forge status` and `forge explain` at project level: whether each active rule's tool, as the project conf	audit of a rule's tool	whether each active rule's tool, as the project configures it, enforces the rule
+audited enforcements	audit of a rule's tool	whether each active rule's tool, as the project configures it, enforces the rule
+spec: rule enforced by its tool	audit of a rule's tool	whether each active rule's tool, as the project configures it, enforces the rule
+audit status text	audit status text	an audit status as its word and text
+audit status shown	audit status text	an audit status as its word and text
+audit status text of a rule's tool	audit status text	an audit status as its word and text
+status line of an audit status	audit status text	an audit status as its word and text
+audit line	audit status text	an audit status as its word and text
+audit line as text	audit status text	an audit status as its word and text
+spec: audit statuses	audit status text	an audit status as its word and text
+audit's files in the working tree	audit's files in the working tree	the temporary files an audit writes in the working tree
+named progress states	progress states	the named progress states and their line
+progress state line	progress states	the named progress states and their line
+spec: recommended setup states	recommended setup states	spec: the recommended setup states
+move line	move line	a move line (open or declined)
+open and declined moves	move line	a move line (open or declined)
+tools section	tools section	the tools section: missing tools, versions, pins, replaced tool files
+tools section as text	tools section	the tools section: missing tools, versions, pins, replaced tool files
+The tools section: missing tools, versions, pins, replaced tool files, and releases that leave rules not enforced	tools section	the tools section: missing tools, versions, pins, replaced tool files
+missing tool line	missing tool line	a missing tool as a report line
+missing tool as text	missing tool line	a missing tool as a report line
+spec: label of a missing tool	missing tool line	a missing tool as a report line
+pin line	pin line	a pin as a report line
+pin line as text	pin line	a pin as a report line
+line of the pins installed	pin line	a pin as a report line
+text of a pin without a platform asset	text of a pin without a platform asset	the text of a pin with no asset for this platform
+replaced bundled tool	replaced bundled tool	a bundled tool file replaced by the project
+releases leaving rules not enforced	releases leaving rules not enforced	the tool releases that leave rules not enforced
+what keeps a tool release from an operation (text)	what keeps a tool release from an operation (text)	the text of why a tool release cannot do an operation
+what keeps a release from an operation (text)	what keeps a tool release from an operation (text)	the text of why a tool release cannot do an operation
+no tool file covers a release (text)	what keeps a tool release from an operation (text)	the text of why a tool release cannot do an operation
+text of a span miss	what keeps a tool release from an operation (text)	the text of why a tool release cannot do an operation
+version problem lines of a table	version problem lines	the version problem lines of a tool table
+spec: version problem lines	version problem lines	the version problem lines of a tool table
+What this machine has: capabilities, open setups, roles, servers, the commit check and CI	machine sections of the report	what this machine has: capabilities, setups, roles, servers, commit check, CI
+capabilities section	capabilities section	the capabilities section of the report
+spec: status of capabilities	capabilities section	the capabilities section of the report
+capability line as text	capability line	one active capability line
+one active capability line	capability line	one active capability line
+capability counts from the log	capability counts from the log	the use counts of capabilities read from the log
+one catalogue line	catalogue line	one catalogue line with reach and entry count
+active catalogues with reach and entry count	catalogue line	one catalogue line with reach and entry count
+spec: status of catalogues	catalogue line	one catalogue line with reach and entry count
+count of a catalogue's entries	count of a catalogue's entries	how many entries a catalogue has
+text of a catalogue listing	text of a catalogue listing	the text listing a catalogue's entries
+entry line of a catalogue entry	entry line of a catalogue entry	one catalogue entry as a line
+text given after an edit adds a catalogue entry	text given after an edit adds a catalogue entry	the text given when an edit adds a catalogue entry
+spec: order of catalogues in additional context	order of catalogues in additional context	spec: the order of catalogues in additional context
+spec: additional context of selected capabilities	additional context of selected capabilities	spec: the additional context of selected capabilities
+command line that loads a capability or catalogue	command line that loads a capability or catalogue	the use command line that loads a capability or catalogue
+spec: on-demand line	command line that loads a capability or catalogue	the use command line that loads a capability or catalogue
+name a capability is used by	name a capability is used by	the name a capability is used by
+whether the capability selector is on here	whether the capability selector is on here	whether the capability selector is on here
+commit check section	commit check section	the commit check section of the report
+whether the commit check is installed	whether the commit check is installed	whether the commit check is installed
+CI command lines	CI command lines	the CI command lines the report shows
+ci command lines	CI command lines	the CI command lines the report shows
+setups section	setups section	the setups section: open setups and declined include notes
+open setups and declined include notes	setups section	the setups section: open setups and declined include notes
+spec: status of open setups	setups section	the setups section: open setups and declined include notes
+text of an open include setup	text of an open include setup	the text of an open include setup
+open include setup (text)	text of an open include setup	the text of an open include setup
+roles section	roles section	the roles section of the report
+spec: status of roles	roles section	the roles section of the report
+role line	role line	one role as a report line
+role line as text	role line	one role as a report line
+role pattern line	role pattern line	one role pattern as a report line
+text of a role pattern's source	text of a role pattern's source	the source of a role pattern as text
+a server as forge status shows it	server as forge status shows it	a server's state and line as forge status shows it
+state forge status reports for a server	server as forge status shows it	a server's state and line as forge status shows it
+server line	server as forge status shows it	a server's state and line as forge status shows it
+server line as text	server as forge status shows it	a server's state and line as forge status shows it
+packs section	packs section	the packs section: active and inactive packs
+spec: status of active and inactive packs	packs section	the packs section: active and inactive packs
+one pack of packs	pack line	one pack as a report line
+pack line as text	pack line	one pack as a report line
+id of a pack line	pack line	one pack as a report line
+why an active pack is active	why an active pack is active	the reason an active pack is active
+whether status lists a pack as active	whether status lists a pack as active	whether forge status lists a pack as active (test support)
+load issue line <file>: <pointer>: <message>	load issue as text	a load issue in its printed and JSON forms
+load issues as lines	load issue as text	a load issue in its printed and JSON forms
+load issues shown in a hook error	load issue as text	a load issue in its printed and JSON forms
+spec: json form of a load issue	load issue as text	a load issue in its printed and JSON forms
+spec: printed form of a load issue	load issue as text	a load issue in its printed and JSON forms
+question text of a setup proposal	question text of a setup proposal	the question a setup proposal asks
+spec: setup proposal question	question text of a setup proposal	the question a setup proposal asks
+why of a setup question	why of a setup question	the why line of a setup question
+setup proposal shown as diffs and commands	setup proposal shown as diffs and commands	a setup proposal shown as its diffs and commands
+command line text of a setup command	command line text of a setup command	a setup command as a command line
+tour step of a proposal	tour step of a setup	a setup or proposal as a tour step
+tour step of a setup	tour step of a setup	a setup or proposal as a tour step
+dependency role words	dependency role words	the words naming a dependency role
+words naming a setup's dependency role	dependency role words	the words naming a dependency role
+text of a dependency version	text of a dependency version	a dependency or declared version as text (unreadable included)
+dependency version as a reason shows it	text of a dependency version	a dependency or declared version as text (unreadable included)
+text of a declared version	text of a dependency version	a dependency or declared version as text (unreadable included)
+text of an unreadable version	text of a dependency version	a dependency or declared version as text (unreadable included)
+spec: content of a norms file	norms file content	spec: the content of a norms file, its limits, duplicates left out
+spec: norm content limits	norms file content	spec: the content of a norms file, its limits, duplicates left out
+spec: duplicate norm text left out	norms file content	spec: the content of a norms file, its limits, duplicates left out
+spec: norm holds with when	whether a norm holds	spec: whether a norm holds, with or without when
+spec: norm holds without when	whether a norm holds	spec: whether a norm holds, with or without when
+defaults line of norms files	defaults line of norms files	the defaults line of norms files and its place
+spec: defaults line placement	defaults line of norms files	the defaults line of norms files and its place
+a line told to the person	a line told to the person	a line told to the person with the forge: prefix
+tell of a line to the person	a line told to the person	a line told to the person with the forge: prefix
+a line told to the person before the ports exist	a line told to the person	a line told to the person with the forge: prefix
+person line prefix forge:	a line told to the person	a line told to the person with the forge: prefix
+spec: stderr line prefix	a line told to the person	a line told to the person with the forge: prefix
+question shown to the person	a line told to the person	a line told to the person with the forge: prefix
+ask reason shown to a person	a line told to the person	a line told to the person with the forge: prefix
+assertion every stderr line has the forge: prefix	assertion every stderr line has the forge: prefix	test assertion that every stderr line has the forge: prefix
+writing a use case's text to stdout	Out port	the port through which a use case prints to standard output and error
+stdout/stderr Out port	Out port	the port through which a use case prints to standard output and error
+stdout/stderr out port	Out port	the port through which a use case prints to standard output and error
+standard output of a command	Out port	the port through which a use case prints to standard output and error
+a line held while the tour has the terminal	lines held while the tour has the terminal	printed and told lines held while the tour has the terminal
+held lines (process global)	lines held while the tour has the terminal	printed and told lines held while the tour has the terminal
+whether a line is held	lines held while the tour has the terminal	printed and told lines held while the tour has the terminal
+start holding printed and told lines	lines held while the tour has the terminal	printed and told lines held while the tour has the terminal
+print held lines and stop holding	lines held while the tour has the terminal	printed and told lines held while the tour has the terminal
+debug log line appended	debug log line appended	a line appended to a log file
+line appended to a log file	debug log line appended	a line appended to a log file
+log text of a question	log text of a question	a type-service question as log text
+text of a unit	text of a unit	a unit as text in notes and logs
+how logs name a unit	text of a unit	a unit as text in notes and logs
+summary of what a process printed	summary of what a process printed	the lines of a process output shown when it fails
+excerpt of a process output	summary of what a process printed	the lines of a process output shown when it fails
+reason a failed process gives	summary of what a process printed	the lines of a process output shown when it fails
+lines a failure shows	summary of what a process printed	the lines of a process output shown when it fails
+declared error lines a failure shows	summary of what a process printed	the lines of a process output shown when it fails
+failure matched error line count	summary of what a process printed	the lines of a process output shown when it fails
+failure tail line count	summary of what a process printed	the lines of a process output shown when it fails
+lines of unreadable audit output shown	summary of what a process printed	the lines of a process output shown when it fails
+list shortened with a count of the rest	list shortened with a count of the rest	a list cut to a few items plus 'and N more'
+list shortened for the agent (N then 'and M more')	list shortened with a count of the rest	a list cut to a few items plus 'and N more'
+list shortened for the reader	list shortened with a count of the rest	a list cut to a few items plus 'and N more'
+list with overflow count	list shortened with a count of the rest	a list cut to a few items plus 'and N more'
+items named in a finding	list shortened with a count of the rest	a list cut to a few items plus 'and N more'
+missing entries named in a finding	list shortened with a count of the rest	a list cut to a few items plus 'and N more'
+text cut to a character cap	text cut to a character cap	a text cut to a cap of lines or characters
+text cut to a line and character cap	text cut to a character cap	a text cut to a cap of lines or characters
+cap on text the agent reads	text cut to a character cap	a text cut to a cap of lines or characters
+prompt cut to its cap	text cut to a character cap	a text cut to a cap of lines or characters
+first n characters of a text	text cut to a character cap	a text cut to a cap of lines or characters
+text cut to a width with ellipsis	text cut to a character cap	a text cut to a cap of lines or characters
+display cut of an audit test text	text cut to a character cap	a text cut to a cap of lines or characters
+length of an audit line	text cut to a character cap	a text cut to a cap of lines or characters
+length of a test's name	text cut to a character cap	a text cut to a cap of lines or characters
+length of a bound code excerpt	text cut to a character cap	a text cut to a cap of lines or characters
+texts joined by a blank line	texts joined by a blank line	texts joined with a blank line or newline between them
+texts joined by blank lines	texts joined by a blank line	texts joined with a blank line or newline between them
+texts joined by newline	texts joined by a blank line	texts joined with a blank line or newline between them
+parts joined by a blank line	texts joined by a blank line	texts joined with a blank line or newline between them
+paragraph separator	texts joined by a blank line	texts joined with a blank line or newline between them
+separator of context parts	texts joined by a blank line	texts joined with a blank line or newline between them
+separator of request parts	texts joined by a blank line	texts joined with a blank line or newline between them
+words joined by spaces	words joined by spaces	words joined by spaces without quoting
+shell quoting of words	shell quoting of words	words quoted for a POSIX command line
+shell quoting of a word	shell quoting of words	words quoted for a POSIX command line
+shell quoting of a list of words	shell quoting of words	words quoted for a POSIX command line
+shell quoting of command words	shell quoting of words	words quoted for a POSIX command line
+Shell words: quoting words for a person to read or paste as a POSIX command line	shell quoting of words	words quoted for a POSIX command line
+command text from a word on, words with whitespace single-quoted	shell quoting of words	words quoted for a POSIX command line
+command line shown from a unit's directory	command line shown from a unit's directory	a command line as the person runs it from the unit
+command line as the person runs it from the unit	command line shown from a unit's directory	a command line as the person runs it from the unit
+list of names for a person (a, b and c)	list of names for a person (a, b and c)	names joined as 'a, b and c'
+list of names for a person	list of names for a person (a, b and c)	names joined as 'a, b and c'
+list joined for a person (a, b and c)	list of names for a person (a, b and c)	names joined as 'a, b and c'
+package-add detail	list of names for a person (a, b and c)	names joined as 'a, b and c'
+value as text	value as text	a document value written as text
+JSON value as text	value as text	a document value written as text
+scalar value as text	value as text	a document value written as text
+scalar of a record field as text	value as text	a document value written as text
+value as the agent reads it	value as text	a document value written as text
+pretty JSON text	pretty JSON text	a value as pretty JSON text
+terminal escape sequences removed	terminal escape sequences removed	a text with terminal escape sequences removed
+text without terminal escapes	terminal escape sequences removed	a text with terminal escape sequences removed
+whitespace collapsed	whitespace collapsed	a text with runs of whitespace collapsed
+input with whitespace collapsed	whitespace collapsed	a text with runs of whitespace collapsed
+text without surrounding quotes	text without surrounding quotes	a text with its surrounding quotes removed
+identifier at the start of a text	identifier at the start of a text	the identifier a text starts with, and identifier characters
+whether a char is part of an identifier	identifier at the start of a text	the identifier a text starts with, and identifier characters
+whether a name is a whole word of a text	whether a name is a whole word of a text	whether and where a name occurs as a whole word
+whether a whole word occurs in a text	whether a name is a whole word of a text	whether and where a name occurs as a whole word
+offsets of a whole word in a text	whether a name is a whole word of a text	whether and where a name occurs as a whole word
+1-based line number of an index	line number of a byte offset	the line a byte offset falls on (1- or 0-based)
+0-based line of a byte offset	line number of a byte offset	the line a byte offset falls on (1- or 0-based)
+line of a key in a JSON text	line of a key in a JSON text	the line a key is written on in a JSON text
+line of the first matching line	line of a key in a JSON text	the line a key is written on in a JSON text
+quoted strings of a text	quoted strings of a text	the quoted strings or ids in a text
+quoted ids of a value	quoted strings of a text	the quoted strings or ids in a text
+position of the bracket closing an opening one	position of the bracket closing an opening one	where the bracket closing an opening one is
+position of the closing bracket (strings skipped)	position of the bracket closing an opening one	where the bracket closing an opening one is
+first bracketed list of a text	first bracketed list of a text	the first bracketed list in a text
+parts of a line inside or outside backticks	parts of a line inside or outside backticks	a line split into parts inside and outside backticks
+regex escaping of a text	regex escaping of a text	a text escaped for a regex
+regex compiled once	regex compiled once	a regex compiled once per process
+whole days of a cooldown in a message	whole days of a cooldown in a message	seconds of a cooldown as whole days in a message
+whole days of seconds, half to even	whole days of a cooldown in a message	seconds of a cooldown as whole days in a message
+whole days of seconds, half up	whole days of a cooldown in a message	seconds of a cooldown as whole days in a message
+duration in words	duration in words	a duration written in words
+thousands grouping of a number	thousands grouping of a number	a number with thousands grouped
+short form of a commit id	short form of a commit id	the short form of a commit id, as a run's base label
+label of a run's base in notes	short form of a commit id	the short form of a commit id, as a run's base label
+display of a path for messages	display of a path for messages	a path shown relative to the repository root for messages
+path shown relative to the repository root, for messages	display of a path for messages	a path shown relative to the repository root for messages
+key path joined for display	key path joined for display	a key path joined with dots for display
+key path written in a pack	key path written in a pack	a key path as a pack writes it
+program name in output text	program name in output text	the program name written in output text
+program name in report text	program name in output text	the program name written in output text
+`{name}` template of a pack	{name} template of a pack	a one-line {name} template a pack writes, as written and displayed
+`{name}` templates: the one reading and filling of every `{name}` a pack writes (an operation word, a message, a script,	{name} template of a pack	a one-line {name} template a pack writes, as written and displayed
+one-line text with placeholders	{name} template of a pack	a one-line {name} template a pack writes, as written and displayed
+template as written	{name} template of a pack	a one-line {name} template a pack writes, as written and displayed
+display of a template	{name} template of a pack	a one-line {name} template a pack writes, as written and displayed
+placeholders of a template	placeholders of a template	the placeholder names a template uses
+template with named values filled	template with named values filled	a template with its placeholders filled from named values
+says with its placeholders filled	template with named values filled	a template with its placeholders filled from named values
+value of one placeholder of says	template with named values filled	a template with its placeholders filled from named values
+record placeholders rendered in a pattern or message	template with named values filled	a template with its placeholders filled from named values
+{data[fact].key} placeholders filled	template with named values filled	a template with its placeholders filled from named values
+{file} placeholder of files forms	{file} placeholder of files forms	the value of {file} and its siblings in files-form messages
+message values of a forbidden file ({file}, {original})	{file} placeholder of files forms	the value of {file} and its siblings in files-form messages
+findings of groups missing a need (report)	findings of groups missing a need	the report-form findings of pair groups missing a need
+spec: pair report forms and placeholders	findings of groups missing a need	the report-form findings of pair groups missing a need
+message of a related finding	message of a related finding	the message of a related-files finding
+message of a match	message of a match	the message of a pattern match finding
+spec: message of a grep finding	message of a match	the message of a pattern match finding
+spec: keys finding text	text of a keys finding	spec: the text of a keys finding
+spec: ratchet finding message and location	ratchet finding message and location	spec: the message and location of a ratchet finding
+what {table} says for a place	what {table} says for a place	the says a {table} gives for a place
+data's says of a kind for an install	data's says of a kind for an install	the says data gives of a kind for an install
+text of what an atom saw	text of what an atom saw	what a condition atom saw, as text
+spec: marking of a machine fact value	marking of a machine fact value	spec: how a machine fact value is marked
+spec: description of a rule	description of a rule	spec: the description of a rule
+hints of the rules with shown findings	hint of a rule	the hint of a rule shown with its findings
+spec: hint of a rule	hint of a rule	the hint of a rule shown with its findings
+display of an item's owner	display of an item's owner	an item's owner as text
+display text of a policy test case	display text of a policy test case	a policy test case as text
+network policy of a read-only command	network policy of a read-only command	the network policy of a read-only command
+words of a network policy	words of a network policy	a network policy as words
+did-not-start text of a language server	did-not-start text of a language server	the text when a language server did not start
+text of a server not ready in time	text of a server not ready in time	the text when a server was not ready in time
+response for a tool call the runner skipped	response for a tool call the runner skipped	the action response for a tool call the runner skipped
+response of an extension's failure	response for a tool call the runner skipped	the action response for a tool call the runner skipped
+agent hint text of a removed public API	agent hint text of a removed public API	the agent hint when a public API is removed (major version)
+major-version hint text	agent hint text of a removed public API	the agent hint when a public API is removed (major version)
+major-version hint and test-files role	agent hint text of a removed public API	the agent hint when a public API is removed (major version)
+agent hint for unused code	agent hint for unused code	the agent hint for unused code
+agent text of a condor finding	agent text of a condor finding	a condor finding as the agent reads it
+drf hint text	drf hint text	the hint of the DRF permissions check
+drf open-view text	drf open-view text	the text of an open DRF view
+snapshot hint text	snapshot hint text	the hint of the stale snapshot check
+docs-mentions message (first hits and count)	docs-mentions message	the docs-mentions message with its first hits and count
+message of a migration's squawk hits	message of a migration's squawk hits	the message of a migration's squawk hits
+text of an import chain	text of an import chain	an import chain as text
+agent message of a broken chain	agent message of a broken chain	the agent message of a broken import chain
+words of a planned runner edit	words of a planned runner edit	a planned test runner edit in words
+finding paths and messages of a rule (test support)	findings of a rule (test support)	the paths and messages of a rule's findings in a test run
+finding messages of a rule	findings of a rule (test support)	the paths and messages of a rule's findings in a test run
+findings of a rule as tuples	findings of a rule (test support)	the paths and messages of a rule's findings in a test run
+sorted finding paths of a rule	findings of a rule (test support)	the paths and messages of a rule's findings in a test run
+findings of a rule	findings of a rule (test support)	the paths and messages of a rule's findings in a test run
+findings of a report	findings of a rule (test support)	the paths and messages of a rule's findings in a test run
+assertion a finding of a rule	assertion a finding of a rule	test assertion that a rule has (or has no) finding, at a path
+assertion a finding of a rule at a path	assertion a finding of a rule	test assertion that a rule has (or has no) finding, at a path
+assertion no finding of a rule	assertion a finding of a rule	test assertion that a rule has (or has no) finding, at a path
+assertion a note of a kind containing a text	assertion a note of a kind	test assertion that a note of a kind was recorded, containing a text
+assertion a note of a kind was recorded	assertion a note of a kind	test assertion that a note of a kind was recorded, containing a text
+assertion a rule ran	assertion whether a rule ran	test assertion that a rule ran or did not run
+assertion a rule did not run	assertion whether a rule ran	test assertion that a rule ran or did not run
+status entry by id (test support)	status entry by id (test support)	a status entry looked up by id in a section or anywhere
+entry of a report section by id	status entry by id (test support)	a status entry looked up by id in a section or anywhere
+entry of a status section by id (asserted)	status entry by id (test support)	a status entry looked up by id in a section or anywhere
+first object with an id anywhere below a value	status entry by id (test support)	a status entry looked up by id in a section or anywhere
+forge status as text (must succeed)	forge status as text (test support)	forge status text a test requires to succeed
+forge explain --json (must succeed)	forge explain JSON (test support)	forge explain --json a test requires to succeed
+product texts restated in tests	product texts restated in tests	product texts that tests restate

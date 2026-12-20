@@ -1,0 +1,841 @@
+1: `file://` URIs of paths, as language servers write them  ~ forge-core/src/file_uri.rs:1 owner
+2: `forge serve <server>`: the one hidden command that runs every supervised server  ~ forge-services/src/serve.rs:1 owner
+3: `forge serve mcp <server>`: the MCP server a bundled tool's `serve.mcp` declares, for one Claude Code session  ~ forge-services/src/mcp/mod.rs:1 owner
+4: `forge serve types`: the repository's type service  ~ forge-services/src/types/service/mod.rs:1 owner
+5: `forge types <op>`: one question to the unit's running type service, JSON in and out  ~ forge-app/src/types.rs:1 owner
+6: a child's shared input  ~ forge-services/src/child.rs:62 Input
+7: a control request  ~ forge-services/src/control.rs:16 Control
+8: a failed type-service answer  ~ forge-services/src/types/mod.rs:178 Response::failed
+9: a file's diagnostics now and at base  ~ forge-sdk/src/types.rs:275 FileDiagnostics
+10: a language server as resolved  ~ forge-services/src/types/config.rs:25 Launched
+11: a language server process and its messages  ~ forge-services/src/rpc.rs:87 Connection
+12: a language's server and what it was shown  ~ forge-ecosystems/src/type_server.rs:74 TypeService
+13: a language's server as the type service asks it  ~ forge-sdk/src/types.rs:296 TypeServer
+14: a language-server request's pending answer  ~ forge-services/src/rpc.rs:187 Connection::request
+15: a new absent supervisor  ~ forge-services/src/lifecycle.rs:125 Supervisor::new
+16: a ping answer envelope  ~ forge-services/src/control.rs:36 Answer
+17: A project's servers, prepared from its plan, in one place: what `forge serve` runs, the type services `forge check` star  ~ forge-app/src/servers.rs:1 owner
+18: a relayed client connecting  ~ forge-services/src/types/service/relay.rs:54 Service::relay_open
+19: a relayed client leaving  ~ forge-services/src/types/service/relay.rs:59 Service::relay_gone
+20: a relayed client's initialize  ~ forge-services/src/types/service/relay.rs:128 Service::initialize
+21: a request addressed to the client's unit  ~ forge-services/src/types/client.rs:102 TypesClient::addressed
+22: a running instance's handle  ~ forge-services/src/types/service/host.rs:102 Instance
+23: a running server  ~ forge-services/src/start.rs:42 
+24: a served operation asked of a running server  ~ forge-sdk/src/types.rs:378 owner
+25: a server as apply writes it  ~ forge-apply/src/desired/mod.rs:55 Server
+26: a server that answers  ~ forge-services/src/start.rs:42 Running
+27: a server's log  ~ forge-services/src/server.rs:134 Log
+28: a server's name and version  ~ forge-ecosystems/src/lsp.rs:23 delegate
+29: a server's ping answer  ~ forge-services/src/control.rs:25 Health
+30: a server's supervision record  ~ forge-services/src/lifecycle.rs:100 
+31: a server's tools by kind  ~ forge-apply/src/desired/mod.rs:44 ServerTools
+32: A server's Unix socket: its address, binding it once, knowing whether it is still the server's own (an orphan stops), an  ~ forge-services/src/socket.rs:1 owner
+33: a session's hold on the type service  ~ forge-services/src/types/client.rs:74 Held
+34: a slot's LSP connection, started  ~ forge-services/src/types/service/relay.rs:181 Service::running
+35: a slot's lsp connection, started  ~ forge-services/src/types/service/relay.rs:181 delegate Service::runnin
+36: a slot's open documents  ~ forge-services/src/types/service/docs.rs:15 Docs
+37: a slot's running LSP connection  ~ forge-services/src/types/service/relay.rs:186 Service::lsp_of
+38: a slot's running lsp connection  ~ forge-services/src/types/service/relay.rs:186 local Service::lsp_of
+39: a socket this server bound  ~ forge-services/src/socket.rs:51 Bound
+40: a started supervised child  ~ forge-services/src/child.rs:106 Child
+41: a starter performing effects  ~ forge-services/src/start.rs:81 Starting
+42: A supervised child with piped standard streams (a language server, an MCP server), the one relay every server kind sits  ~ forge-services/src/child.rs:1 owner
+43: a tool's MCP server section  ~ forge-services/src/mcp/mod.rs:65 
+44: a tool's type-service language  ~ forge-services/src/types/config.rs:122 
+45: a type question begins  ~ forge-ecosystems/src/type_server.rs:292 TypeService::asking
+46: a type question begins (Python)  ~ forge-ecosystems/src/python/types.rs:75 Python::asking
+47: a type question begins (python)  ~ forge-ecosystems/src/python/types.rs:75 glue Python::asking
+48: a type service's server whatever its protocol  ~ forge-ecosystems/src/lsp.rs:21 Protocol
+49: a type-service answer  ~ forge-services/src/types/mod.rs:153 Response
+50: a type-service answer with its failure typed  ~ forge-services/src/types/client.rs:120 TypesClient::checked
+51: a type-service client for a unit  ~ forge-services/src/types/client.rs:98 TypesClient::new
+52: a type-service client for one unit  ~ forge-services/src/types/client.rs:89 TypesClient
+53: a type-service request  ~ forge-services/src/types/mod.rs:42 Request
+54: a type-service request for a unit  ~ forge-services/src/types/mod.rs:30 Addressed
+55: a unit as the host prepared it  ~ forge-services/src/types/service/connections.rs:61 UnitView
+56: a unit's type service config  ~ forge-app/src/servers.rs:158 ProjectServers::types
+57: a unit's type service configuration  ~ forge-services/src/types/config.rs:235 owner prepare
+58: accepting type-service connections  ~ forge-services/src/types/service/connections.rs:128 accept
+59: active tools with an MCP server set up  ~ forge-app/src/servers.rs:258 ProjectServers::mcp_holding
+60: address of a bound socket  ~ forge-services/src/socket.rs:99 
+61: an answer to come from a server  ~ forge-ecosystems/src/lsp.rs:14 Later
+62: an instance performing a slot's effects  ~ forge-services/src/types/service/mod.rs:423 SlotRun
+63: an instance's note  ~ forge-services/src/types/service/mod.rs:184 Service::note
+64: an instance's state as connections read it  ~ forge-services/src/types/service/connections.rs:50 InstanceState
+65: an MCP proxy event  ~ forge-services/src/mcp/proxy.rs:37 Event
+66: an mcp proxy event  ~ forge-services/src/mcp/proxy.rs:37 local Event
+67: an MCP server's .mcp.json entry  ~ forge-app/src/servers.rs:388 mcp_entry
+68: an MCP server's config  ~ forge-app/src/servers.rs:212 ProjectServers::mcp
+69: an mcp server's config  ~ forge-app/src/servers.rs:212 owner ProjectServers::mcp
+70: an MCP server's project files  ~ forge-app/src/servers.rs:421 project_files
+71: answer a server owes  ~ forge-sdk/src/types.rs:414 Pending
+72: answer of a pending request  ~ forge-sdk/src/types.rs:429 Pending::wait
+73: answer of a type-service request on its connection  ~ forge-services/src/types/service/connections.rs:225 answer
+74: answer of an instance request  ~ forge-services/src/types/service/mod.rs:326 Service::handle
+75: answer of the type service  ~ forge-services/src/types/client.rs:203 
+76: answer to a server's own request  ~ forge-sdk/src/types.rs:479 JsonRpc::answer
+77: answering a connection's JSON lines  ~ forge-services/src/types/service/connections.rs:145 serve
+78: answers of code questions grouped by file  ~ forge-ecosystems/src/type_server.rs:306 TypeService::find
+79: applying a relayed document change  ~ forge-services/src/types/service/docs.rs:30 
+80: Asking the type service for a unit: what forge-check, forge-hooks and `forge types` use  ~ forge-services/src/types/client.rs:1 owner
+81: available launch candidate  ~ forge-tools/src/serve.rs:18 Launchable
+82: base copy written for a check  ~ forge-app/src/hook/runtime/types.rs:159 
+83: base texts of a change's files  ~ forge-check/src/run/base.rs:208 overlay
+84: binding a server socket once  ~ forge-services/src/socket.rs:58 Bound::bind
+85: byte offset of an LSP position  ~ forge-ecosystems/src/lsp.rs:213 
+86: byte offsets of the syntax errors of a shown text  ~ forge-ecosystems/src/python/types.rs:232 copy ask_types
+87: bytes percent-encoded in a file uri  ~ forge-core/src/file_uri.rs:10 ENCODED
+88: changed case files told to the type service  ~ forge-app/src/pack/judge.rs:134 RuleCases::tell_changed
+89: changed file a diagnostics question names  ~ forge-sdk/src/types.rs:235 DiagFile
+90: Claude Code's stdin lines as events  ~ forge-services/src/mcp/proxy.rs:112 read_stdin
+91: claude code's stdin lines as events  ~ forge-services/src/mcp/proxy.rs:112 local read_stdin
+92: client wait numbers  ~ forge-services/src/policy.rs:29 Waits
+93: closing a child's input  ~ forge-services/src/child.rs:83 Input::close
+94: command placeholder  ~ None:None local
+95: command-line output of a formatting answer  ~ forge-tools/src/served.rs:97 formatting
+96: command-line output of served diagnostics  ~ forge-tools/src/served.rs:172 output
+97: configuration of a prepared unit  ~ forge-services/src/types/service/host.rs:261 Host::config
+98: configuration of one instance  ~ forge-services/src/types/config.rs:286 TypesConfig::instance
+99: Content-Length framed message read  ~ forge-services/src/child.rs:48 owner Framing::read
+100: Content-Length framed message written  ~ forge-services/src/child.rs:69 copy Input::send (Frame arm)
+101: context of choosing a candidate  ~ forge-tools/src/serve.rs:38 LaunchContext
+102: copying bytes between streams  ~ forge-services/src/types/client.rs:301 local pump
+103: crate root of supervised servers  ~ forge-services/src/lib.rs:None glue
+104: crate-internal modules  ~ forge-services/src/lib.rs:21 
+105: debug text of a pending answer  ~ forge-sdk/src/types.rs:417 Pending::fmt
+106: declaration a definition names  ~ forge-ecosystems/src/type_server.rs:31 owner
+107: declaration a definition names (Python)  ~ forge-ecosystems/src/python/types.rs:60 Python::decl
+108: declaration a definition names (python)  ~ forge-ecosystems/src/python/types.rs:60 owner Python::decl
+109: declaration a definition names (TypeScript)  ~ forge-ecosystems/src/typescript/types.rs:152 TypeScript::decl
+110: declaration a definition names (typescript)  ~ forge-ecosystems/src/typescript/types.rs:152 owner TypeScript::decl
+111: declaration file path without extension  ~ forge-ecosystems/src/typescript/types.rs:292 local without_ext
+112: declaration location as a server answers it  ~ forge-ecosystems/src/lsp.rs:195 Loc
+113: declaration location of a tsserver span  ~ forge-ecosystems/src/typescript/tsserver.rs:61 owner ts_loc
+114: declaration locations a server gives at a position  ~ forge-ecosystems/src/lsp.rs:150 Lsp::locations
+115: declaration locations a server gives at a position over LSP  ~ forge-ecosystems/src/lsp.rs:150 owner
+116: declaration locations a server gives at a position over tsserver  ~ forge-ecosystems/src/typescript/tsserver.rs:181 owner
+117: declarations each expression's last name refers to  ~ forge-ecosystems/src/type_server.rs:161 TypeService::declared
+118: declarations locations name  ~ forge-ecosystems/src/type_server.rs:147 TypeService::named_by
+119: declarations of a type and its supertypes  ~ forge-ecosystems/src/python/types.rs:402 owner hierarchy
+120: declarations of a type and its supertypes (Python)  ~ forge-ecosystems/src/python/types.rs:202 Python::hierarchy
+121: declarations of a type and its supertypes (python)  ~ forge-ecosystems/src/python/types.rs:202 delegate Python::hierarchy
+122: declarations of a type and its supertypes (TypeScript)  ~ forge-ecosystems/src/typescript/types.rs:196 TypeScript::hierarchy
+123: declarations of a type and its supertypes (typescript)  ~ forge-ecosystems/src/typescript/types.rs:196 delegate TypeScript::hier
+124: declarations of an intersection's members from its inlay hint  ~ forge-ecosystems/src/typescript/types.rs:372 local type_of_intersectio
+125: declared name at a position (Python)  ~ forge-ecosystems/src/python/types.rs:459 word_at
+126: deprecated questions of a file  ~ forge-ecosystems/src/type_server.rs:64 
+127: diagnostic of an LSP diagnostic  ~ forge-ecosystems/src/lsp.rs:316 copy diagnostic
+128: diagnostics a change added, asked  ~ forge-services/src/types/client.rs:201 TypesClient::diagnostics
+129: diagnostics a running server gives for a served operation  ~ forge-services/src/types/running.rs:65 
+130: diagnostics a served ask gives  ~ forge-sdk/src/lsp.rs:155 Lsp::diagnostics
+131: diagnostics a served operation asks  ~ forge-sdk/src/lsp.rs:327 Lsp::served
+132: diagnostics beyond the base, one for one  ~ forge-services/src/types/diag.rs:23 
+133: diagnostics of files with and without the change  ~ forge-ecosystems/src/type_server.rs:349 TypeService::diagnose
+134: diagnostics of what a server has for a file  ~ forge-ecosystems/src/lsp.rs:35 owner
+135: did-not-start text of a language server  ~ 
+136: directory of an installed package  ~ forge-app/src/servers.rs:347 ProjectServers::package_dir
+137: display name of a server  ~ forge-services/src/server.rs:54 ServerName::fmt
+138: display of a fingerprint  ~ forge-services/src/server.rs:119 Fingerprint::fmt
+139: distinct ranges of items  ~ forge-ecosystems/src/type_server.rs:219 owner slots
+140: document closed for a server  ~ forge-sdk/src/lsp.rs:122 Lsp::close
+141: document shown as it is on disk  ~ forge-sdk/src/lsp.rs:131 Lsp::sync
+142: document shown to a server in memory  ~ forge-sdk/src/lsp.rs:103 Lsp::show
+143: document sync to tsserver by changed span  ~ forge-ecosystems/src/typescript/tsserver.rs:107 TsServer::show
+144: documented roles that the code does not have  ~ forge-sdk/src/lsp.rs:25 
+145: documents a client has open  ~ forge-services/src/types/service/docs.rs:53 Docs::of
+146: each file's pulled diagnostics  ~ forge-sdk/src/lsp.rs:204 Lsp::asked
+147: ending a child gracefully  ~ forge-services/src/child.rs:151 Child::end
+148: ending a server connection  ~ forge-sdk/src/types.rs:536 owner
+149: ensuring a unit's type service  ~ forge-services/src/types/client.rs:260 ensure
+150: ensuring the server with a fingerprint answers  ~ forge-app/src/hook/runtime/types.rs:91 
+151: environment files of a unit as globs  ~ forge-app/src/servers.rs:313 ProjectServers::environment_files
+152: error of a server that is not running  ~ forge-services/src/error.rs:87 owner ServiceError::refused
+153: every file's diagnostics (workspace/diagnostic)  ~ forge-sdk/src/lsp.rs:189 Lsp::workspace
+154: every open document's text  ~ forge-services/src/types/service/docs.rs:58 Docs::all
+155: every started type service stopped  ~ forge-app/src/pack/test.rs:164 Started::close
+156: failure answer of a server error  ~ forge-services/src/types/service/mod.rs:495 owner server_failure
+157: failure kind of an unavailable slot  ~ forge-services/src/types/service/host.rs:236 
+158: failure of a library function  ~ forge-services/src/rpc.rs:164 
+159: failure of a request for a slot no server serves  ~ forge-services/src/types/service/host.rs:154 copy Host::on_job (RelayO
+160: file a served tool's pattern names  ~ forge-tools/src/serve.rs:71 
+161: file a server's templates name  ~ forge-packs/src/model/tool_serve.rs:364 ServerPath
+162: file adopted into a project  ~ forge-ecosystems/src/typescript/types.rs:80 TsProtocol::adopt
+163: file adopted into a tsserver project  ~ forge-ecosystems/src/typescript/tsserver.rs:224 TsServer::adopt
+164: file changed on disk told to a server  ~ forge-ecosystems/src/lsp.rs:33 owner
+165: file of a type test project  ~ forge-packs/src/model/tool_serve.rs:337 TestFile
+166: file read as another text  ~ forge-sdk/src/types.rs:333 Overlaid
+167: file shown to a server as on disk  ~ forge-ecosystems/src/type_server.rs:94 TypeService::sync
+168: file shown to a server in memory  ~ forge-ecosystems/src/lsp.rs:105 Lsp::show
+169: file uri of a path  ~ forge-core/src/file_uri.rs:13 owner uri
+170: files a lister operation names  ~ forge-tools/src/served.rs:160 
+171: files an operation lists  ~ forge-tools/src/served.rs:159 listed
+172: files that restart a unit's servers  ~ 
+173: files to load once started  ~ forge-ecosystems/src/type_server.rs:383 TypeService::preload
+174: files to preload  ~ forge-sdk/src/types.rs:320 TypeServer::preload
+175: fingerprint of a server configuration  ~ forge-services/src/server.rs:104 Fingerprint::of
+176: fingerprint of the type service  ~ forge-services/src/types/service/host.rs:46 fingerprint
+177: first available launch candidate  ~ forge-tools/src/serve.rs:90 choose
+178: first file matching a one-segment glob path  ~ forge-app/src/environments.rs:221 copy way_read
+179: first file matching a segment-glob path  ~ forge-tools/src/serve.rs:67 first_match
+180: first range whose wrapping the parser rejects  ~ forge-ecosystems/src/typescript/types.rs:270 first_unbound
+181: folder a type server opens  ~ forge-packs/src/model/tool_serve.rs:266 ServerRoot
+182: forbid-with-where matches  ~ forge-check/src/exec/astgrep.rs:136 
+183: forbid-with-where matches confirmed by the type service  ~ forge-check/src/exec/astgrep.rs:136 owner typed
+184: forge serve command  ~ forge-app/src/servers.rs:42 glue serve
+185: forge serve for one test  ~ forge-tests/src/serve.rs:20 Served
+186: forge serve mcp start  ~ forge-app/src/servers.rs:57 
+187: forge serve started for one test  ~ forge-tests/src/serve.rs:27 Project::serve
+188: forge serve words of a server  ~ forge-cli/src/cli.rs:253 owner ServeArgs
+189: forge types command  ~ forge-app/src/types.rs:14 types
+190: Forge-provided language server tools  ~ forge-packs/src/model/tool_serve.rs:453 ForgeProvider
+191: forge-provided language server tools  ~ forge-packs/src/model/tool_serve.rs:453 owner ForgeProvider
+192: formatting options of a served formatting ask  ~ forge-sdk/src/lsp.rs:218 
+193: framing of messages to a server  ~ forge-sdk/src/types.rs:451 
+194: fresh binding name of a range  ~ forge-ecosystems/src/python/types.rs:219 copy ask_types (open + 3)
+195: handing a job to an instance  ~ forge-services/src/types/service/host.rs:275 Host::send
+196: handling one host job  ~ forge-services/src/types/service/host.rs:154 Host::on_job
+197: handling one instance job  ~ forge-services/src/types/service/mod.rs:117 Service::on_job
+198: handshake and in-flight calls of a session  ~ forge-services/src/mcp/proxy.rs:132 Session
+199: handshake and in-flight calls of an MCP session  ~ forge-services/src/mcp/proxy.rs:140 Session::client_line
+200: hash of bytes as hex  ~ forge-core/src/hash.rs:47 owner Sha256Hex::of_bytes
+201: health of a server on its socket (ping)  ~ forge-services/src/control.rs:25 copy Health (subset of Status)
+202: health of the server on a socket  ~ forge-services/src/control.rs:44 
+203: hearer of a server's notifications  ~ forge-sdk/src/types.rs:548 Listener
+204: hearing a language server's notifications  ~ forge-services/src/rpc.rs:202 Connection::listen
+205: hex text of a fingerprint  ~ forge-services/src/server.rs:113 
+206: holding the type service for a session  ~ forge-services/src/types/client.rs:156 TypesClient::hold
+207: hook waits on the type service  ~ forge-app/src/hook/runtime/types.rs:30 
+208: hooks' view of a tool's serve.mcp  ~ forge-app/src/hook/cache.rs:317 server_of
+209: host loop of the type service  ~ forge-services/src/types/service/host.rs:122 Host::run
+210: how a child is started  ~ forge-services/src/child.rs:91 Spawn
+211: how a language server is launched  ~ 
+212: how a server answers an operation  ~ forge-packs/src/model/support.rs:195 Served
+213: how a server is started  ~ forge-sdk/src/types.rs:389 ServerLaunch
+214: how a server's messages are written and read  ~ forge-sdk/src/types.rs:449 Wire
+215: how a server's tool counts  ~ forge-app/src/hook/cache.rs:101 ServerTool
+216: how an MCP server starts  ~ forge-packs/src/model/tool_serve.rs:469 McpStart
+217: how an mcp server starts  ~ forge-packs/src/model/tool_serve.rs:469 owner McpStart
+218: how long a server request is waited for  ~ None:None copy
+219: how messages are delimited on a stream  ~ forge-services/src/child.rs:26 Framing
+220: how notes name a server  ~ forge-app/src/hook/runtime/types.rs:124 local label_of
+221: how notes name an MCP server  ~ forge-app/src/report/sources/machine.rs:186 
+222: how other agent tools are treated  ~ forge-packs/src/model/tool_serve.rs:511 OtherTools
+223: how tools are found for a server  ~ forge-services/src/launch.rs:15 copy Resolution
+224: how tools resolve in a unit for a server  ~ forge-app/src/servers.rs:136 ProjectServers::resolving
+225: id a server line answers  ~ forge-services/src/mcp/proxy.rs:125 answer_id
+226: id of a replayed initialize  ~ forge-services/src/mcp/proxy.rs:20 REPLAY_ID
+227: identifier character of a type-service language  ~ forge-ecosystems/src/lsp.rs:259 copy is_word_start/is_word (ASCII)
+228: identity hash of a text  ~ forge-sdk/src/lsp.rs:288 
+229: identity of a diagnostic without location  ~ forge-services/src/types/diag.rs:17 key
+230: identity of a socket file  ~ forge-services/src/socket.rs:45 identity
+231: in-memory module packages are imported in  ~ forge-ecosystems/src/python/types.rs:52 IMPORT_PROBE
+232: initialize answer of a server  ~ forge-sdk/src/lsp.rs:76 Lsp::info
+233: inlay hint  ~ forge-ecosystems/src/typescript/types.rs:66 Hint
+234: inlay hints of a range  ~ forge-ecosystems/src/typescript/tsserver.rs:188 TsServer::inlay_hints
+235: inlay hints of a range over LSP  ~ forge-ecosystems/src/typescript/types.rs:84 owner
+236: inlay hints of a range over tsserver  ~ forge-ecosystems/src/typescript/tsserver.rs:188 owner
+237: installed version of a package  ~ forge-app/src/servers.rs:365 ProjectServers::installed
+238: installed version of a package from its manifest  ~ forge-app/src/servers.rs:365 copy ProjectServers::installed (Version::
+239: instance a request goes to  ~ forge-services/src/types/service/host.rs:208 Host::route
+240: instance a unit's request goes to  ~ forge-services/src/types/service/host.rs:177 
+241: instance loop  ~ forge-services/src/types/service/mod.rs:99 Service::run
+242: instances a unit uses  ~ forge-services/src/types/service/host.rs:270 Host::keys
+243: instances started and stopped to match units  ~ forge-services/src/types/service/host.rs:312 Host::sync
+244: JSON a served operation writes  ~ forge-packs/src/model/support.rs:227 ServedJson
+245: json a served operation writes  ~ forge-packs/src/model/support.rs:227 owner ServedJson
+246: JSON line exchange on a Unix socket  ~ forge-tests/src/serve.rs:75 ask_socket
+247: JSON template filled  ~ forge-tools/src/served.rs:247 filled
+248: JSON value as a list  ~ forge-ecosystems/src/lsp.rs:307 copy as_array
+249: JSON-RPC error answer  ~ forge-sdk/src/types.rs:495 JsonRpc::error
+250: JSON-RPC message envelope  ~ forge-sdk/src/types.rs:495 owner JsonRpc::error
+251: JSON-RPC message of a request or notification  ~ forge-sdk/src/types.rs:501 JsonRpc::message
+252: JSON-RPC message of a result or notification  ~ forge-sdk/src/types.rs:501 
+253: kind of a JSON-RPC message  ~ forge-sdk/src/types.rs:509 owner JsonRpc::incoming
+254: kind of a server tool call  ~ forge-app/src/hook/decide/mod.rs:407 Ctx::server_tool
+255: kind of a server's tool  ~ forge-app/src/hook/cache.rs:188 SessionPlan::server_tool
+256: kind of a server's tool (read, edit, refused)  ~ forge-app/src/hook/cache.rs:188 owner SessionPlan::server_tool
+257: kind of a type-service failure  ~ forge-services/src/types/mod.rs:111 Failure
+258: known-ness of found declarations  ~ forge-ecosystems/src/type_server.rs:201 decls_found
+259: label of a server  ~ forge-app/src/report/sources/machine.rs:187 
+260: language a type-service tool serves  ~ forge-app/src/hook/runtime/types.rs:131 
+261: language of an MCP server holding  ~ forge-app/src/servers.rs:228 
+262: language server failed (stringified)  ~ forge-sdk/src/types.rs:292 
+263: language server with its syntax-error test  ~ forge-ecosystems/src/lsp.rs:60 
+264: language-server client opened  ~ forge-sdk/src/types.rs:554 owner
+265: languages of an MCP server that hold here  ~ forge-app/src/servers.rs:230 ProjectServers::holding
+266: languages of an mcp server that hold here  ~ forge-app/src/servers.rs:230 owner ProjectServers::holding
+267: launch candidate  ~ forge-packs/src/model/tool_serve.rs:120 Candidate
+268: launch candidate of its file form  ~ forge-packs/src/model/tool_serve.rs:154 Candidate::try_from
+269: launch of a tool candidate  ~ forge-tools/src/serve.rs:119 in_install
+270: launch of a type-service language  ~ forge-services/src/types/config.rs:139 
+271: Layer 4 of Forge: supervised long-running servers: the type service per unit, which also serves the LSP clients relayed  ~ forge-services/src/lib.rs:1 glue
+272: length of a Content-Length framed body  ~ 
+273: level word of an LSP diagnostic  ~ forge-tools/src/served.rs:272 level
+274: lexical normal form of a path  ~ forge-core/src/relpath.rs:50 owner normalize_lexically
+275: library file's path under its import root  ~ forge-ecosystems/src/python/types.rs:370 library_rel
+276: lifecycle of a type service's server  ~ 
+277: lifecycle state of a server  ~ forge-services/src/lifecycle.rs:20 State
+278: lifecycle transition of a server  ~ forge-services/src/lifecycle.rs:131 Supervisor::step
+279: listener of a server's notifications  ~ forge-sdk/src/lsp.rs:71 Lsp::listen
+280: loading a unit into the type service  ~ forge-services/src/types/client.rs:138 TypesClient::load
+281: loading answer of a type question  ~ forge-services/src/types/client.rs:29 
+282: locations a request gives  ~ forge-ecosystems/src/lsp.rs:17 Locations
+283: longest socket path  ~ forge-services/src/socket.rs:19 SUN_PATH_MAX
+284: LSP client of a Forge command  ~ forge-tests/src/lsp.rs:14 Lsp
+285: lsp client of a forge command  ~ forge-tests/src/lsp.rs:14 test Lsp
+286: LSP client process killed on drop  ~ forge-tests/src/lsp.rs:110 Lsp::drop
+287: lsp client process killed on drop  ~ forge-tests/src/lsp.rs:110 test Lsp::drop
+288: LSP clients relayed to a slot's server: an editor's or an MCP server's language client speaks to the very server the uni  ~ forge-services/src/types/service/relay.rs:1 owner
+289: LSP connection a client is relayed to  ~ forge-sdk/src/lsp.rs:338 Lsp::relay
+290: lsp connection a client is relayed to  ~ forge-sdk/src/lsp.rs:338 glue Lsp::relay
+291: LSP connection of a type service's server  ~ forge-ecosystems/src/lsp.rs:122 Lsp::relay
+292: lsp connection of a type service's server  ~ forge-ecosystems/src/lsp.rs:122 delegate Lsp::relay
+293: LSP initialize handshake  ~ forge-tests/src/lsp.rs:99 Lsp::initialize
+294: lsp initialize handshake  ~ forge-tests/src/lsp.rs:99 test Lsp::initialize
+295: LSP JSON of a position  ~ forge-ecosystems/src/lsp.rs:180 Pos::json
+296: lsp json of a position  ~ forge-ecosystems/src/lsp.rs:180 owner Pos::json
+297: LSP JSON-RPC wire  ~ forge-sdk/src/types.rs:464 JsonRpc
+298: lsp json-rpc wire  ~ forge-sdk/src/types.rs:464 owner JsonRpc
+299: LSP language id of a path  ~ forge-sdk/src/lsp.rs:350 language_id
+300: lsp language id of a path  ~ forge-sdk/src/lsp.rs:350 owner language_id
+301: LSP method a server is asked  ~ forge-packs/src/model/support.rs:238 ServedAsk
+302: lsp method a server is asked  ~ forge-packs/src/model/support.rs:238 owner ServedAsk
+303: LSP methods of served asks  ~ 
+304: LSP notification sent  ~ forge-tests/src/lsp.rs:72 Lsp::notify
+305: LSP position  ~ forge-ecosystems/src/lsp.rs:171 Pos
+306: LSP position and its byte offset  ~ forge-ecosystems/src/lsp.rs:171 owner Pos
+307: LSP position of a byte offset  ~ forge-ecosystems/src/lsp.rs:203 position
+308: LSP position of a tsserver location  ~ forge-ecosystems/src/typescript/tsserver.rs:52 ts_pos
+309: LSP relay languages  ~ forge-packs/src/model/tool_serve.rs:353 LspServe
+310: lsp relay languages  ~ forge-packs/src/model/tool_serve.rs:353 owner LspServe
+311: LSP request answered within a wait  ~ forge-tests/src/lsp.rs:79 Lsp::request
+312: LSP request at a position of a file  ~ forge-ecosystems/src/lsp.rs:87 Lsp::at
+313: lsp request at a position of a file  ~ forge-ecosystems/src/lsp.rs:87 local Lsp::at
+314: LSP tools a type service relays  ~ forge-app/src/servers.rs:195 ProjectServers::relayed
+315: major condition on an installed package  ~ forge-packs/src/model/tool_serve.rs:18 PackageVersion
+316: marking service activity  ~ forge-services/src/types/service/connections.rs:83 Shared::touch
+317: max socket path length  ~ None:None local
+318: MCP pass-through of a session  ~ forge-services/src/mcp/proxy.rs:207 run
+319: mcp pass-through of a session  ~ forge-services/src/mcp/proxy.rs:207 owner run
+320: MCP proxy restart  ~ forge-services/src/mcp/proxy.rs:179 
+321: MCP server  ~ forge-packs/src/model/tool_serve.rs:376 McpServe
+322: mcp server  ~ forge-packs/src/model/tool_serve.rs:376 owner McpServe
+323: MCP server config  ~ forge-app/src/servers.rs:86 FromProject::mcp
+324: mcp server config  ~ forge-app/src/servers.rs:86 delegate FromProject::mcp
+325: MCP server configuration  ~ forge-services/src/mcp/mod.rs:107 
+326: MCP server configuration prepared  ~ forge-services/src/serve.rs:58 owner
+327: MCP server home  ~ forge-packs/src/model/tool_serve.rs:486 McpHome
+328: mcp server home  ~ forge-packs/src/model/tool_serve.rs:486 owner McpHome
+329: MCP server language  ~ forge-packs/src/model/tool_serve.rs:414 McpLanguage
+330: mcp server language  ~ forge-packs/src/model/tool_serve.rs:414 owner McpLanguage
+331: MCP server restart within a session  ~ forge-services/src/mcp/proxy.rs:180 restart
+332: mcp server restart within a session  ~ forge-services/src/mcp/proxy.rs:180 glue restart
+333: MCP server section of a tool  ~ forge-app/src/servers.rs:265 copy mcp_holding
+334: MCP server settings file  ~ forge-services/src/mcp/mod.rs:180 
+335: MCP server tools as the agent sees them  ~ forge-packs/src/model/tool_serve.rs:523 McpTools
+336: mcp server tools as the agent sees them  ~ forge-packs/src/model/tool_serve.rs:523 owner McpTools
+337: MCP server's start arguments ({project} expansion)  ~ forge-app/src/servers.rs:388 owner mcp_entry
+338: MCP servers apply writes  ~ forge-app/src/servers.rs:288 ProjectServers::mcp_servers
+339: mcp servers apply writes  ~ forge-app/src/servers.rs:288 owner ProjectServers::mcp_servers
+340: MCP servers set up in a project  ~ forge-app/src/hook/cache.rs:265 copy (every catalog tool with serve.mc
+341: MCP settings of a language server Forge provides  ~ forge-services/src/mcp/mod.rs:116 
+342: MCP settings section  ~ forge-packs/src/model/tool_serve.rs:496 McpSettings
+343: mcp settings section  ~ forge-packs/src/model/tool_serve.rs:496 owner McpSettings
+344: MCP tool name of a server  ~ forge-apply/src/desired/mod.rs:334 
+345: MCP tool name of a server tool  ~ forge-app/src/host/hooks.rs:95 owner names
+346: MCP tools refused  ~ forge-packs/src/model/tool_serve.rs:543 Refused
+347: mcp tools refused  ~ forge-packs/src/model/tool_serve.rs:543 owner Refused
+348: message written to a language server  ~ forge-sdk/src/types.rs:455 owner
+349: Messages to and from a language server: `Content-Length` framing, and a Connection that numbers requests, waits for thei  ~ forge-services/src/rpc.rs:1 owner
+350: module an unresolved-import line names  ~ forge-ecosystems/src/python/types.rs:38 
+351: module dependency direction in forge-services::(root)  ~ forge-services/src/child.rs:13 
+352: module dependency direction in forge-services::types  ~ forge-services/src/types/client.rs:269 
+353: module path separator of a server's language  ~ forge-sdk/src/lsp.rs:332 Lsp::module_separator
+354: module separator of a language  ~ forge-ecosystems/src/type_server.rs:379 TypeService::module_separator
+355: modules of the type service  ~ forge-sdk/src/types.rs:1 
+356: monotonic clock read  ~ forge-services/src/start.rs:164 
+357: name `Resolution` across crates  ~ forge-services/src/launch.rs:15 
+358: name `Running` across crates  ~ forge-services/src/start.rs:42 
+359: name `unavailable` across crates  ~ forge-services/src/launch.rs:91 
+360: name and version of a server  ~ forge-sdk/src/lsp.rs:297 Lsp::describe
+361: name and version of a server, and its did-not-start failure  ~ forge-ecosystems/src/typescript/tsserver.rs:67 owner TsServer::start
+362: name and version of a type service's server  ~ forge-ecosystems/src/lsp.rs:93 Lsp::describe
+363: names a declaration's type is made of  ~ forge-ecosystems/src/typescript/types.rs:334 bases
+364: native candidate file for this machine  ~ forge-tools/src/serve.rs:128 native_file
+365: new type errors after an edit  ~ forge-app/src/hook/runtime/types.rs:198 errors
+366: next connection id  ~ None:None local
+367: next message of a framed stream  ~ forge-services/src/child.rs:48 Framing::read
+368: no bundled tool serves it  ~ forge-services/src/error.rs:71:None ServiceError.Unknown
+369: notes a supervisor kept  ~ forge-services/src/lifecycle.rs:208 Supervisor::notes
+370: notes of a server's supervision  ~ forge-services/src/lifecycle.rs:229 
+371: notification listeners  ~ forge-services/src/rpc.rs:73 Listeners
+372: notification sent to a language server  ~ forge-sdk/src/lsp.rs:66 Lsp::notify
+373: notifications an LSP client read  ~ forge-tests/src/lsp.rs:20 
+374: now since the epoch  ~ forge-services/src/types/service/mod.rs:94 Service::now
+375: one case repository's type service stopped  ~ forge-app/src/pack/test.rs:156 Started::stop
+376: one Content-Length framed body  ~ forge-services/src/rpc.rs:23 read_body
+377: one Content-Length framed JSON message  ~ forge-services/src/rpc.rs:50 read_frame
+378: one Content-Length framed message read  ~ forge-tests/src/lsp.rs:44 
+379: one Content-Length framed message written  ~ forge-tests/src/lsp.rs:65 Lsp::send
+380: one file's served diagnostics  ~ forge-sdk/src/types.rs:356 ServedFile
+381: one instance of a server  ~ forge-services/src/types/service/mod.rs:81 
+382: one JSON-line call keeping the connection  ~ forge-services/src/socket.rs:140 opened
+383: one JSON-line call on a socket  ~ forge-services/src/socket.rs:105 call
+384: one JSON-line call waited in slices  ~ forge-services/src/socket.rs:111 call_while
+385: one language of a unit's type service  ~ forge-services/src/types/config.rs:40 Language
+386: one language's server and lifecycle  ~ forge-services/src/types/service/mod.rs:65 Slot
+387: one LSP content change applied  ~ forge-services/src/types/service/docs.rs:65 Doc::apply
+388: one lsp content change applied  ~ forge-services/src/types/service/docs.rs:65 owner Doc::apply
+389: one question's metavariable range  ~ forge-ecosystems/src/type_server.rs:17 Item
+390: one relayed client  ~ forge-services/src/types/service/relay.rs:28 Client
+391: one relayed client message  ~ forge-services/src/types/service/relay.rs:74 Service::relay
+392: one relayed document  ~ forge-services/src/types/service/docs.rs:8 Doc
+393: one server diagnostic  ~ forge-sdk/src/types.rs:257 Diagnostic
+394: one server's lifecycle and restarts  ~ forge-services/src/lifecycle.rs:96 Supervisor
+395: one source file per tsconfig project  ~ forge-ecosystems/src/typescript/types.rs:46 owner preload
+396: opening a relayed document  ~ forge-services/src/types/service/docs.rs:19 Docs::open
+397: opening a server log  ~ forge-services/src/server.rs:138 Log::open
+398: output a server gives for an operation  ~ forge-tools/src/served.rs:26 ask
+399: overlay binding each range to a fresh name (Python)  ~ forge-ecosystems/src/python/types.rs:428 bind
+400: overlay wrapping of a range (TypeScript)  ~ forge-ecosystems/src/typescript/types.rs:232 wrapping
+401: package and module of a declaration file (Python)  ~ forge-ecosystems/src/python/types.rs:347 declared_in
+402: package and module of a declaration file (python)  ~ forge-ecosystems/src/python/types.rs:347 owner declared_in
+403: package and module of a declaration file (TypeScript)  ~ forge-ecosystems/src/typescript/types.rs:312 declared_in
+404: package and module of a declaration file (typescript)  ~ forge-ecosystems/src/typescript/types.rs:312 owner declared_in
+405: package type servers come from  ~ forge-packs/src/model/tool_serve.rs:230 TypesPackage
+406: packages a question is only about  ~ forge-ecosystems/src/type_server.rs:393 local packages_of
+407: path of a file uri  ~ forge-core/src/file_uri.rs:19 
+408: paths a server tool call names  ~ forge-app/src/hook/cache.rs:178 SessionPlan::server_paths
+409: pending answer of a request  ~ forge-sdk/src/types.rs:424 Pending::new
+410: pending answers by request id  ~ forge-services/src/rpc.rs:70 Waiting
+411: performing a supervisor's effects  ~ forge-services/src/lifecycle.rs:183 Supervisor::drive
+412: place of a server in a serve world  ~ forge-services/src/serve.rs:83 ServeWorld::place
+413: place of a server on disk  ~ forge-core/src/world/home.rs:212 owner Home::types_socket
+414: placeholder of a served diagnostic  ~ forge-tools/src/served.rs:232 Values::get
+415: placeholder values of a pinned package  ~ forge-app/src/servers.rs:388 copy mcp_entry vars
+416: placeholders of a served diagnostic  ~ forge-tools/src/served.rs:222 Values
+417: platform names of their file form  ~ forge-packs/src/model/tool_serve.rs:62 Names::from
+418: platform names with release names  ~ forge-packs/src/model/tool_serve.rs:59 Names (platforms)
+419: poll interval of a connection  ~ forge-services/src/types/service/connections.rs:259 
+420: polling until a deadline  ~ forge-app/src/pack/judge.rs:94 local RuleCases::wait_loaded
+421: port opening language clients  ~ forge-sdk/src/types.rs:552 LanguageClients
+422: position from LSP JSON  ~ forge-ecosystems/src/lsp.rs:185 Pos::from_json
+423: preloading one file  ~ forge-services/src/types/service/mod.rs:312 Service::preload_one
+424: prepared units or why not  ~ forge-services/src/types/service/host.rs:30 Prepared
+425: preparing units again when stale  ~ forge-services/src/types/service/host.rs:281 Host::load
+426: probe ask result  ~ forge-ecosystems/src/python/types.rs:254 Asked
+427: process failure  ~ forge-services/src/error.rs:57:None ServiceError.Proc
+428: process of a served command  ~ forge-tests/src/serve.rs:44 Served::running
+429: project facts of the servers  ~ forge-app/src/servers.rs:103 ProjectServers::facts
+430: project loaded for a file  ~ forge-sdk/src/lsp.rs:336 Lsp::warm
+431: project of a file loaded  ~ forge-ecosystems/src/type_server.rs:387 TypeService::warm
+432: project's servers from a checker  ~ forge-app/src/check.rs:204 Checker::servers
+433: project's servers prepared when asked  ~ forge-app/src/servers.rs:59 FromProject::with
+434: proxy performing its server's effects  ~ forge-services/src/mcp/proxy.rs:45 Proxy
+435: public path of an item of forge-services  ~ forge-services/src/lib.rs:36 
+436: public surface of forge-services  ~ forge-services/src/child.rs:17 
+437: publishing an instance's view  ~ forge-services/src/types/service/mod.rs:172 Service::publish
+438: pull diagnostics request of a file  ~ forge-ecosystems/src/lsp.rs:82 
+439: range of major versions  ~ forge-packs/src/model/tool_serve.rs:244 Majors
+440: ranges of deprecated diagnostics  ~ forge-ecosystems/src/typescript/tsserver.rs:208 TsServer::deprecated_r
+441: ranges of deprecated diagnostics over LSP  ~ forge-ecosystems/src/typescript/types.rs:113 owner
+442: ranges of deprecated diagnostics over tsserver  ~ forge-ecosystems/src/typescript/tsserver.rs:208 owner
+443: ranges of diagnostics with given codes  ~ forge-ecosystems/src/typescript/types.rs:76 owner
+444: ranges whose binding alone adds syntax errors  ~ forge-ecosystems/src/python/types.rs:330 local unparsable
+445: raw answer to a type-service request  ~ forge-services/src/types/client.rs:107 TypesClient::ask
+446: reason no candidate is available  ~ forge-tools/src/serve.rs:57 NoLaunch
+447: refusal of a code question by a protocol-only server  ~ forge-sdk/src/lsp.rs:319 Lsp::find
+448: refusal of a server's tools  ~ forge-app/src/hook/cache.rs:66 Refusal
+449: registering a session with the type service  ~ forge-services/src/types/client.rs:149 TypesClient::register
+450: relay of client requests and server messages  ~ forge-services/src/types/service/relay.rs:8 
+451: relayed client hearing notifications  ~ forge-services/src/types/service/relay.rs:46 listen
+452: relayed client's number  ~ forge-services/src/types/service/connections.rs:191 NEXT
+453: relayed clients and their documents  ~ forge-services/src/types/service/relay.rs:36 Relays
+454: relayed LSP client lifecycle messages  ~ forge-services/src/types/service/relay.rs:6 
+455: relaying an LSP client connection  ~ forge-services/src/types/service/connections.rs:184 relay
+456: relaying an lsp client connection  ~ forge-services/src/types/service/connections.rs:184 owner relay
+457: relaying stdio to the type service  ~ forge-services/src/types/client.rs:278 relay
+458: release name of a Forge platform name  ~ forge-packs/src/model/tool_serve.rs:72 Names::release_name
+459: release name of a forge platform name  ~ forge-packs/src/model/tool_serve.rs:72 owner Names::release_name
+460: releasing a bound socket  ~ forge-services/src/socket.rs:91 Bound::release
+461: releasing a client's document  ~ forge-services/src/types/service/docs.rs:40 Docs::release
+462: rendering of a server start refusal  ~ 
+463: replayed initialize id  ~ None:None local
+464: replaying the MCP handshake  ~ forge-services/src/mcp/proxy.rs:167 Session::replay
+465: replaying the mcp handshake  ~ forge-services/src/mcp/proxy.rs:167 local Session::replay
+466: repository of the running servers  ~ forge-services/src/types/running.rs:52 Running::root
+467: repository root of the running servers  ~ forge-sdk/src/types.rs:371 owner
+468: repository unreadable  ~ forge-services/src/error.rs:60:None ServiceError.Repository
+469: request sent to a language server  ~ forge-sdk/src/lsp.rs:61 Lsp::request
+470: request sent to a server connection  ~ forge-sdk/src/types.rs:538 owner
+471: request to a language server  ~ forge-ecosystems/src/lsp.rs:77 Lsp::request
+472: request to tsserver  ~ forge-ecosystems/src/typescript/tsserver.rs:82 TsServer::ask
+473: Resolving what a server runs: launch candidates through the tool table, under the invocation's network policy  ~ forge-services/src/launch.rs:1 owner
+474: restart on a type-environment file change  ~ forge-app/src/servers.rs:312 
+475: restart or give-up of an exited ready server  ~ forge-services/src/lifecycle.rs:213 Supervisor::restart
+476: restarted server shown relayed documents  ~ forge-services/src/types/service/relay.rs:148 Service::relay_restarted
+477: restarting the type service's servers  ~ forge-services/src/types/client.rs:213 
+478: root placeholder  ~ None:None local
+479: running a forge serve target  ~ forge-services/src/serve.rs:89 owner serve
+480: running server of a slot  ~ forge-services/src/types/service/mod.rs:192 Service::server
+481: script candidate launch  ~ forge-tools/src/serve.rs:141 owner script_run
+482: SDK diagnostic of a tsserver diagnostic  ~ forge-ecosystems/src/typescript/tsserver.rs:164 
+483: SDK diagnostic of an LSP diagnostic  ~ forge-ecosystems/src/lsp.rs:316 
+484: SDK diagnostics of a file from a language server  ~ forge-ecosystems/src/lsp.rs:130 Lsp::diagnostics
+485: SDK diagnostics of a file from tsserver  ~ forge-ecosystems/src/typescript/tsserver.rs:153 TsServer::diagnostics
+486: sending a language-server notification  ~ forge-services/src/rpc.rs:198 Connection::notify
+487: sending a numbered language-server message  ~ forge-services/src/rpc.rs:164 Connection::send
+488: served answer within a deadline  ~ forge-services/src/types/running.rs:60 Running::served
+489: served diagnostics of a server without serving  ~ forge-sdk/src/types.rs:313 TypeServer::served
+490: served diagnostics of a type service's server  ~ forge-ecosystems/src/lsp.rs:113 Lsp::served
+491: served operation's files made absolute  ~ forge-sdk/src/lsp.rs:344 absolute
+492: served operations name a server of serve.types  ~ forge-packs/src/load/support/tool.rs:179 check_served
+493: served-operation diagnostics, asked  ~ forge-services/src/types/client.rs:207 TypesClient::served
+494: server answers no served operation  ~ forge-sdk/src/types.rs:315 
+495: server as the hooks see it  ~ forge-app/src/hook/cache.rs:75 Server
+496: server chosen for a language  ~ forge-app/src/servers.rs:157 
+497: server client waits table  ~ None:None owner
+498: server did not start  ~ forge-sdk/src/lsp.rs:52 
+499: server executable unavailable  ~ forge-app/src/servers.rs:63 
+500: server failure  ~ forge-sdk/src/types.rs:286 ServerError
+501: server failure of a message  ~ forge-ecosystems/src/type_server.rs:207 failed
+502: server failure of an unreadable file  ~ forge-ecosystems/src/type_server.rs:207 owner failed
+503: server fingerprint  ~ forge-services/src/server.rs:96 
+504: server gave up after restarts  ~ forge-services/src/error.rs:17:None ServiceError.GaveUp
+505: server name invalid  ~ forge-services/src/error.rs:68:None ServiceError.Name
+506: server not ready in time  ~ forge-services/src/error.rs:47:None ServiceError.NotReady
+507: server state file io failure  ~ forge-services/src/error.rs:77:None ServiceError.State
+508: server still loading  ~ forge-sdk/src/types.rs:289:None ServerError.Loading
+509: server stopped (TERM then KILL)  ~ forge-tests/src/serve.rs:66 Served::stop
+510: server stopped (term then kill)  ~ forge-tests/src/serve.rs:66 test Served::stop
+511: server supervision lifecycle  ~ forge-services/src/start.rs:2 
+512: server supervision table  ~ None:None owner
+513: server told a file changed on disk  ~ forge-ecosystems/src/lsp.rs:126 Lsp::changed_on_disk
+514: server told a file changed on disk over LSP  ~ forge-sdk/src/lsp.rs:146 owner
+515: server told a file changed on disk over tsserver  ~ forge-ecosystems/src/typescript/tsserver.rs:145 owner
+516: server told of a changed file  ~ forge-ecosystems/src/type_server.rs:296 
+517: server with another fingerprint  ~ forge-services/src/socket.rs:1 
+518: server-provided word  ~ forge-packs/src/model/tool_serve.rs:461 ServerProvider
+519: servers a project uses and their state  ~ forge-app/src/report/sources/machine.rs:167 Sources::servers
+520: servers read from the project when asked  ~ forge-app/src/servers.rs:52 FromProject
+521: servers switched off  ~ forge-services/src/error.rs:14:None ServiceError.Disabled
+522: service error a lifecycle refusal is  ~ forge-services/src/error.rs:87 ServiceError::refused
+523: serving JSON-line requests on a connection  ~ forge-services/src/socket.rs:168 
+524: serving the repository's type service  ~ forge-services/src/types/service/host.rs:53 owner serve
+525: settings entries and files of active servers  ~ forge-apply/src/desired/mod.rs:325 Builder::servers
+526: shell quoting of a word  ~ forge-app/src/servers.rs:441 copy shell_word
+527: showing a document to a slot's server  ~ forge-services/src/types/service/relay.rs:174 Service::show
+528: sink of a supervised child's stderr  ~ forge-services/src/child.rs:35 Stderr::writer
+529: slot of a type server  ~ forge-services/src/types/config.rs:262 
+530: slot runtime note  ~ forge-services/src/types/service/mod.rs:437 SlotRun::note
+531: slot runtime spawn  ~ forge-services/src/types/service/mod.rs:429 SlotRun::spawn
+532: slot runtime stop  ~ forge-services/src/types/service/mod.rs:433 SlotRun::stop
+533: socket address of a server  ~ forge-services/src/socket.rs:19 owner SUN_PATH_MAX
+534: socket already served  ~ forge-services/src/error.rs:33:None ServiceError.AlreadyServing
+535: socket answer unreadable  ~ forge-services/src/error.rs:114:None CallError.Unreadable
+536: socket bind failure  ~ 
+537: socket call closed  ~ forge-services/src/error.rs:111:None CallError.Closed
+538: socket call failure  ~ forge-services/src/types/client.rs:64 
+539: socket call timed out  ~ forge-services/src/error.rs:108:None CallError.Timeout
+540: socket call: nothing answers  ~ forge-services/src/error.rs:105:None CallError.NotRunning
+541: socket not bound  ~ forge-services/src/error.rs:36:None ServiceError.Bind
+542: socket serving a unit, looked up once  ~ forge-services/src/types/running.rs:36 Running::socket
+543: start lock held  ~ forge-services/src/error.rs:44:None ServiceError.Locked
+544: start lock of a server  ~ forge-core/src/release.rs:41 owner lock_file
+545: start of a language server with its syntax-error test  ~ forge-ecosystems/src/lsp.rs:68 Lsp::start
+546: start of a server: name and failure  ~ forge-ecosystems/src/typescript/tsserver.rs:69 
+547: start of a types request  ~ forge-sdk/src/types.rs:306 TypeServer::asking
+548: start of the last name of a name expression  ~ forge-ecosystems/src/python/types.rs:436 last_name
+549: start of the ty type service  ~ forge-ecosystems/src/python/types.rs:23 owner start
+550: start of the type service  ~ forge-app/src/hook/runtime/types.rs:91 
+551: start of the typescript type service  ~ forge-ecosystems/src/typescript/types.rs:27 owner start
+552: start of tsserver  ~ forge-ecosystems/src/typescript/tsserver.rs:67 TsServer::start
+553: start wait of a server  ~ forge-tests/src/serve.rs:17 START_SECS
+554: start.args project placeholder  ~ None:None copy
+555: started language server connection  ~ forge-sdk/src/types.rs:532 LanguageConnection
+556: started language server with shown documents  ~ forge-sdk/src/lsp.rs:20 Lsp
+557: started services closed on drop  ~ forge-app/src/pack/test.rs:176 Started::drop
+558: started, initialized language server  ~ forge-sdk/src/lsp.rs:33 Lsp::start
+559: starter of a serve world  ~ forge-services/src/serve.rs:78 ServeWorld::starter
+560: starter spawning a server  ~ forge-services/src/start.rs:91 Starting::spawn
+561: starter stopping a stale server  ~ forge-services/src/start.rs:95 Starting::stop
+562: starter's notes  ~ forge-services/src/start.rs:100 Starting::note
+563: Starters of one server are serialised by an exclusive lock on a file; the system releases it when its holder exits, so a  ~ forge-services/src/lock.rs:1 owner
+564: starting a language client for pack code  ~ forge-services/src/rpc.rs:214 Clients::start
+565: starting a language-server connection  ~ forge-services/src/rpc.rs:100 
+566: starting a server detached under its lock  ~ forge-services/src/start.rs:163 Starter::spawn
+567: starting a slot's configured servers  ~ forge-services/src/types/service/mod.rs:159 Service::start_all
+568: starting a slot's server through its code  ~ forge-services/src/types/service/mod.rs:241 Service::start
+569: starting a supervised child for a server  ~ forge-services/src/child.rs:115 owner Child::start
+570: starting a supervised piped child  ~ forge-services/src/child.rs:115 Child::start
+571: starting a supervised server  ~ forge-services/src/lifecycle.rs:112 owner
+572: starting an instance thread  ~ forge-services/src/types/service/host.rs:361 Host::spawn
+573: starting an MCP server child  ~ forge-services/src/mcp/proxy.rs:55 Proxy::spawn
+574: starting the type service under its lifecycle  ~ forge-app/src/check.rs:217 delegate Checker::start_types
+575: starting type services  ~ forge-app/src/check.rs:217 Checker::start_types
+576: starting type services that none answers  ~ forge-app/src/servers.rs:110 ProjectServers::ensure_types
+577: state-file error of a path  ~ forge-services/src/error.rs:95 ServiceError::state
+578: state-file stem of a server  ~ forge-services/src/server.rs:35 ServerName::stem
+579: status of a unit in the type service  ~ forge-services/src/types/client.rs:144 TypesClient::ping
+580: status of a unit's or the service's servers  ~ forge-services/src/types/service/connections.rs:90 Shared::status
+581: stepping a slot's supervisor  ~ forge-services/src/types/service/mod.rs:214 Service::supervise
+582: stop of a server  ~ forge-ecosystems/src/lsp.rs:101 Lsp::stop
+583: stopped language server  ~ forge-sdk/src/lsp.rs:305 Lsp::stop
+584: stopping a language server  ~ forge-services/src/rpc.rs:183 Connection::stop
+585: stopping a server  ~ forge-ecosystems/src/lsp.rs:27 delegate
+586: stopping a slot's server  ~ forge-services/src/types/service/mod.rs:291 Service::stop
+587: stopping a supervised server  ~ forge-services/src/lifecycle.rs:114 owner
+588: stopping all slots  ~ forge-services/src/types/service/mod.rs:300 Service::stop_all
+589: stopping an MCP server child  ~ forge-services/src/mcp/proxy.rs:87 Proxy::stop
+590: stopping an mcp server child  ~ forge-services/src/mcp/proxy.rs:87 delegate Proxy::stop
+591: stopping every instance  ~ forge-services/src/types/service/host.rs:408 Host::stop_all
+592: stopping the server on a socket  ~ forge-services/src/control.rs:54 
+593: stopping the type service  ~ forge-services/src/types/client.rs:218 TypesClient::stop
+594: supervision numbers  ~ forge-services/src/policy.rs:6 
+595: supervision record update  ~ forge-services/src/start.rs:127 
+596: syntax error positions of a file  ~ forge-ecosystems/src/lsp.rs:139 Lsp::syntax_errors
+597: syntax error positions of a file over LSP  ~ forge-ecosystems/src/lsp.rs:139 owner
+598: syntax error positions of a file over tsserver  ~ forge-ecosystems/src/typescript/tsserver.rs:176 owner
+599: syntax errors and type definitions of a shown text  ~ forge-ecosystems/src/python/types.rs:214 Answered
+600: syntax errors of what a server has  ~ forge-ecosystems/src/lsp.rs:37 owner
+601: telling the type service files changed  ~ forge-services/src/types/client.rs:169 TypesClient::changed
+602: template with named values filled  ~ forge-app/src/servers.rs:421 owner project_files
+603: temporary directory  ~ forge-core/src/world/env.rs:148 
+604: text a server formats a file to  ~ forge-sdk/src/lsp.rs:217 Lsp::formatted
+605: text of a file a server is shown  ~ forge-check/src/run/base.rs:208 owner overlay
+606: text of a server not ready in time  ~ forge-services/src/start.rs:189 
+607: text shown to a server in memory  ~ forge-ecosystems/src/lsp.rs:29 owner
+608: text with LSP edits applied  ~ forge-sdk/src/lsp.rs:250 edited
+609: text with probe bindings  ~ forge-ecosystems/src/python/types.rs:289 local probe
+610: text with ranges wrapped  ~ forge-ecosystems/src/type_server.rs:235 Overlay
+611: the clients' waits table  ~ forge-services/src/policy.rs:55 WAITS
+612: The control requests every socket server answers, whatever its kind: `ping` (its health: process id and fingerprint, the  ~ forge-services/src/control.rs:1 owner
+613: The crate's failures, typed until the edge renders them (ARCHITECTURE.md design rule 7)  ~ forge-services/src/error.rs:1 owner
+614: the crate's servers  ~ forge-services/src/lib.rs:1 
+615: The diagnostics a change added: a file's diagnostics now, less those its base copy already had  ~ forge-services/src/types/diag.rs:1 owner
+616: The documents relayed clients have open: one text per document, open while any client has it open, each change applied t  ~ forge-services/src/types/service/docs.rs:1 owner
+617: the LanguageClients port  ~ forge-services/src/rpc.rs:211 Clients
+618: the languageclients port  ~ forge-services/src/rpc.rs:211 owner Clients
+619: The numbers of supervision and of the clients' waits: policy, one table for every server kind  ~ forge-services/src/policy.rs:1 owner
+620: The one supervision lifecycle every server follows, whatever its kind: a state enum and one transition function, Supervi  ~ forge-services/src/lifecycle.rs:1 owner
+621: The pass-through between Claude Code and the MCP server: lines both ways, the server started again by its Supervisor whe  ~ forge-services/src/mcp/proxy.rs:1 owner
+622: the repository's running servers port  ~ forge-sdk/src/types.rs:369 Servers
+623: the repository's running type service  ~ forge-services/src/types/running.rs:18 Running
+624: The repository's running type service, as every tool run reaches it: each unit's place in it looked up once (its socket  ~ forge-services/src/types/running.rs:1 owner
+625: the repository's type service host  ~ forge-services/src/types/service/host.rs:107 Host
+626: The repository's type service: it prepares the units a request names, runs one instance of each server per folder on a t  ~ forge-services/src/types/service/host.rs:1 owner
+627: the root placeholder  ~ forge-services/src/mcp/mod.rs:25 ROOT
+628: the service (supervision) lifecycle's record writers  ~ 
+629: The service's socket: each connection served on a thread of its own, where `ping`, `register` and `unregister` are answe  ~ forge-services/src/types/service/connections.rs:1 owner
+630: The starter side of a socket server (the type service): make sure the server with the wanted fingerprint answers, starti  ~ forge-services/src/start.rs:1 owner
+631: the supervision table  ~ forge-services/src/policy.rs:43 SUPERVISION
+632: the type service's state-file stem  ~ forge-services/src/server.rs:31 TYPES_STEM
+633: the type service's status  ~ forge-services/src/types/mod.rs:126 Status
+634: The type service: one per repository, on its socket, keeping each unit's servers running (one instance per server and fo  ~ forge-services/src/types/mod.rs:1 owner
+635: the World's starter  ~ forge-services/src/start.rs:107 Starter::of
+636: the world's starter  ~ forge-services/src/start.rs:107 owner Starter::of
+637: the {command} placeholder  ~ forge-services/src/mcp/mod.rs:27 COMMAND
+638: the {project} placeholder  ~ forge-services/src/mcp/mod.rs:23 PROJECT
+639: time limit of a served ask  ~ forge-tools/src/served.rs:19 ASK_LIMIT
+640: timeout while a language loads  ~ forge-services/src/types/client.rs:175 copy TypesClient::types (inline
+641: tool serving an MCP server  ~ forge-services/src/mcp/mod.rs:60 tool_for
+642: tool serving an mcp server  ~ forge-services/src/mcp/mod.rs:60 owner tool_for
+643: tools Forge provides an MCP language through  ~ forge-packs/src/model/tool_serve.rs:442 Provider::forge
+644: tools forge provides an mcp language through  ~ forge-packs/src/model/tool_serve.rs:442 local Provider::forge
+645: tools MCP servers run on  ~ forge-app/src/servers.rs:274 ProjectServers::mcp_pins
+646: tools mcp servers run on  ~ forge-app/src/servers.rs:274 owner ProjectServers::mcp_pins
+647: tools whose server answers an enforcement's operations  ~ forge-packs/src/model/items.rs:484 Enforcement::served_tools
+648: tools whose type service a rule in a unit needs  ~ forge-model/src/plan.rs:239 RuleInUnit::type_tools
+649: tools whose type service a rule needs  ~ forge-app/src/pack/project.rs:130 
+650: tsserver connection and shown texts  ~ forge-ecosystems/src/typescript/tsserver.rs:43 TsServer
+651: tsserver line/offset of a byte offset  ~ forge-ecosystems/src/typescript/tsserver.rs:88 line_offset
+652: tsserver location of an LSP position  ~ forge-ecosystems/src/typescript/tsserver.rs:57 ts_at
+653: tsserver wire  ~ forge-ecosystems/src/typescript/tsserver.rs:18 TsserverFraming
+654: tsserver wire: incoming answer  ~ forge-ecosystems/src/typescript/tsserver.rs:29 TsserverFraming::incomi
+655: tsserver wire: line framing  ~ forge-ecosystems/src/typescript/tsserver.rs:21 TsserverFraming::lines
+656: tsserver wire: request message  ~ forge-ecosystems/src/typescript/tsserver.rs:25 TsserverFraming::messag
+657: ty server's language state  ~ forge-ecosystems/src/python/types.rs:45 Python
+658: type and declared questions of one file  ~ forge-ecosystems/src/type_server.rs:51 owner
+659: type definitions of bound ranges  ~ forge-ecosystems/src/python/types.rs:219 ask_types
+660: type definitions of expressions (Python)  ~ forge-ecosystems/src/python/types.rs:118 
+661: type definitions of expressions (python)  ~ forge-ecosystems/src/python/types.rs:118 owner Python::check
+662: type definitions of expressions (TypeScript)  ~ forge-ecosystems/src/typescript/types.rs:165 TypeScript::check
+663: type definitions of ranges bound to probe names  ~ forge-ecosystems/src/python/types.rs:244 local probed
+664: type definitions of wrapped ranges  ~ forge-ecosystems/src/typescript/types.rs:243 local type_definitions
+665: type errors an edit added  ~ forge-app/src/hook/decide/mod.rs:78 delegate
+666: type errors port  ~ forge-app/src/hook/runtime/mod.rs:372 Live::type_errors
+667: type server  ~ forge-packs/src/model/tool_serve.rs:277 TypesServer
+668: type server by name  ~ forge-packs/src/model/tool_serve.rs:222 TypesServe::server
+669: type server for a package major  ~ forge-packs/src/model/tool_serve.rs:214 TypesServe::server_for
+670: type service answer (wire response)  ~ 
+671: type service answer after an edit  ~ forge-app/src/hook/decide/mod.rs:201 TypeAnswer
+672: type service client of a unit  ~ forge-app/src/hook/runtime/types.rs:42 copy Service::of
+673: type service configs of units  ~ forge-app/src/servers.rs:71 FromProject::types
+674: type service configuration prepared  ~ forge-services/src/serve.rs:56 owner
+675: type service failed  ~ forge-services/src/types/client.rs:34:None TypesError.Failed
+676: type service lacks the language  ~ forge-services/src/types/client.rs:37:None TypesError.UnknownLanguage
+677: type service language  ~ forge-packs/src/model/tool_serve.rs:183 TypesServe
+678: type service of a server  ~ forge-ecosystems/src/type_server.rs:88 TypeService::new
+679: type service of a unit  ~ forge-app/src/hook/runtime/types.rs:36 Service
+680: type service preparation failed  ~ forge-services/src/types/config.rs:113:None PrepareError.Code
+681: type service slot of a tool's server  ~ forge-app/src/hook/runtime/types.rs:131 copy service_language
+682: type service socket  ~ design/adr/0020-one-server-lifecycle.md:12 
+683: type service socket answering  ~ forge-tests/src/serve.rs:55 Served::types_socket
+684: type service socket of a case repository  ~ forge-app/src/pack/judge.rs:86 RuleCases::types_socket
+685: type service socket of the repository  ~ forge-tests/src/state.rs:83 
+686: type service started and registered  ~ forge-app/src/hook/runtime/types.rs:91 
+687: type service state stem  ~ None:None owner
+688: type service stopping  ~ forge-services/src/types/client.rs:40:None TypesError.Stopping
+689: type service stopping and asker gone answers  ~ 
+690: type service test project  ~ forge-packs/src/model/tool_serve.rs:322 TypesTests
+691: type service test project of a case  ~ forge-app/src/pack/project.rs:123 
+692: type service told of a session's units  ~ forge-app/src/hook/runtime/types.rs:70 
+693: type service told of the session  ~ forge-app/src/hook/runtime/types.rs:52 owner tell
+694: type services a pack test started  ~ forge-app/src/pack/mod.rs:140 Started
+695: type services of a run  ~ forge-check/src/types.rs:16 RunTypes
+696: type services start unless closing  ~ forge-app/src/pack/test.rs:136 Started::starting
+697: type verdicts answered file by file  ~ forge-services/src/types/service/mod.rs:461 owner types_by_file
+698: type verdicts of matches  ~ forge-services/src/types/client.rs:175 TypesClient::types
+699: type-service clients  ~ forge-services/src/types/client.rs:1 
+700: type-service code  ~ forge-sdk/src/types.rs:562 TypeServiceCode
+701: type-service code entry of a types section  ~ forge-packs/src/load/support/tool.rs:148 
+702: type-service code ty  ~ forge-ecosystems/src/python/types.rs:21 TY
+703: type-service code typescript  ~ forge-ecosystems/src/typescript/types.rs:24 TYPESCRIPT
+704: type-service error of a call error  ~ forge-services/src/types/client.rs:62 TypesError::from
+705: type-service error of an answer's failure  ~ forge-services/src/types/client.rs:124 
+706: type-service start signature  ~ forge-sdk/src/types.rs:558 StartFn
+707: TypeScript language state (deprecated codes)  ~ forge-ecosystems/src/typescript/types.rs:142 TypeScript
+708: typescript language state (deprecated codes)  ~ forge-ecosystems/src/typescript/types.rs:142 owner TypeScript
+709: TypeScript lib file name  ~ forge-ecosystems/src/typescript/types.rs:299 lib_file
+710: typescript lib file name  ~ forge-ecosystems/src/typescript/types.rs:299 local lib_file
+711: typeshed file's path under its import root  ~ forge-ecosystems/src/python/types.rs:384 local typeshed_rel
+712: unit directories whose type service a run loads  ~ forge-model/src/plan.rs:521 Plan::type_units
+713: unit of a type-service request  ~ forge-services/src/types/service/host.rs:168 
+714: units and languages whose type service judges files  ~ forge-app/src/hook/runtime/types.rs:166 
+715: unregistering a session  ~ forge-services/src/types/client.rs:163 
+716: unresolved-import line of a type server  ~ forge-ecosystems/src/python/types.rs:38 
+717: UTF-16 offset of a byte offset  ~ forge-ecosystems/src/lsp.rs:232 utf16_index
+718: value as a list  ~ forge-ecosystems/src/lsp.rs:307 
+719: verdicts of matches from the type service  ~ forge-check/src/types.rs:28 RunTypes::verdicts
+720: wait for a case type service to load  ~ forge-app/src/pack/judge.rs:31 TYPES_LOADED_WAIT
+721: wait while a case's type service loads  ~ forge-app/src/pack/judge.rs:100 
+722: waiting by polling until a deadline  ~ forge-services/src/child.rs:154 
+723: waiting for a socket to go away  ~ forge-services/src/control.rs:61 wait_gone
+724: waits capped by a deadline  ~ forge-check/src/types.rs:28 copy RunTypes::verdicts
+725: weight of a server diagnostic  ~ forge-sdk/src/types.rs:246 DiagSeverity
+726: what a changed file does to a slot  ~ forge-services/src/types/service/mod.rs:398 Service::changed
+727: what a changed file does to instances  ~ forge-services/src/types/service/host.rs:390 Host::changed
+728: what a changed file does to the type service's servers  ~ forge-services/src/types/config.rs:286 owner TypesConfig::instance
+729: what a JSON-RPC message from a server is  ~ forge-sdk/src/types.rs:509 JsonRpc::incoming
+730: what a language adds to the type server skeleton  ~ forge-ecosystems/src/type_server.rs:20 Language
+731: what a language connection needs  ~ forge-services/src/rpc.rs:77 ClientWorld
+732: what a message from a server is  ~ forge-sdk/src/types.rs:457 owner
+733: what a project's servers are prepared from  ~ forge-app/src/servers.rs:92 ProjectServers
+734: what a served operation asks  ~ forge-sdk/src/types.rs:342 Asked
+735: what a server is told when a file changed on disk  ~ forge-ecosystems/src/type_server.rs:296 copy TypeService::changed
+736: what a server message is  ~ forge-sdk/src/types.rs:436 Incoming
+737: what a server runs with, hashed  ~ forge-services/src/server.rs:100 Fingerprint
+738: what a server was shown  ~ forge-ecosystems/src/type_server.rs:104 copy TypeService::show
+739: What a unit's type service runs with (TypesConfig), prepared from the tools whose `serve.types` the unit's active rules  ~ forge-services/src/types/config.rs:1 owner
+740: what an instance needs  ~ forge-services/src/types/service/mod.rs:39 ServiceWorld
+741: what an instance says of its server  ~ forge-services/src/types/service/connections.rs:37 View
+742: what an MCP server conflicts with  ~ forge-packs/src/model/tool_serve.rs:553 McpConflicts
+743: what an mcp server conflicts with  ~ forge-packs/src/model/tool_serve.rs:553 owner McpConflicts
+744: what an MCP server runs with  ~ forge-services/src/mcp/mod.rs:31 McpConfig
+745: what an mcp server runs with  ~ forge-services/src/mcp/mod.rs:31 owner McpConfig
+746: what connections share with the host  ~ forge-services/src/types/service/connections.rs:67 Shared
+747: what each server runs with, from the root  ~ forge-services/src/serve.rs:54 Prepare
+748: what forge serve needs from the root  ~ forge-services/src/serve.rs:63 ServeWorld
+749: what Forge serves from a tool  ~ forge-packs/src/model/tool_serve.rs:171 Serve
+750: what forge serves from a tool  ~ forge-packs/src/model/tool_serve.rs:171 owner Serve
+751: what happened to a server  ~ forge-services/src/lifecycle.rs:48 
+752: what performs a supervisor's effects  ~ forge-services/src/lifecycle.rs:110 Runtime
+753: what preparing a unit's service needs  ~ forge-services/src/types/config.rs:86 TypesInput
+754: what preparing an MCP server needs  ~ forge-services/src/mcp/mod.rs:70 McpInput
+755: what preparing an mcp server needs  ~ forge-services/src/mcp/mod.rs:70 owner McpInput
+756: what starting a server needs  ~ forge-services/src/start.rs:25 Starter
+757: what the connections hand the host  ~ forge-services/src/types/service/connections.rs:22 HostJob
+758: what the host hands an instance  ~ forge-services/src/types/service/mod.rs:51 Job
+759: what the host needs from the World  ~ forge-services/src/types/service/host.rs:34 HostWorld
+760: what the host needs from the world  ~ forge-services/src/types/service/host.rs:34 owner HostWorld
+761: what the MCP proxy needs  ~ forge-services/src/mcp/proxy.rs:24 McpWorld
+762: what the mcp proxy needs  ~ forge-services/src/mcp/proxy.rs:24 owner McpWorld
+763: what the runtime does after a step  ~ forge-services/src/lifecycle.rs:71 Effect
+764: what the TS service asks beyond both languages  ~ forge-ecosystems/src/typescript/types.rs:72 TsProtocol
+765: what the ts service asks beyond both languages  ~ forge-ecosystems/src/typescript/types.rs:72 owner TsProtocol
+766: what the type service is told  ~ forge-app/src/hook/decide/mod.rs:289 TypesEffect
+767: what type questions find of ranges  ~ forge-ecosystems/src/type_server.rs:125 TypeService::types_found
+768: where a child's stderr goes  ~ forge-services/src/child.rs:17 Stderr
+769: where a relayed client's messages go  ~ forge-services/src/types/service/relay.rs:26 Out
+770: where a wrapped range's name is  ~ forge-ecosystems/src/typescript/types.rs:237 anchor
+771: where an MCP proxy's notes go  ~ forge-services/src/mcp/proxy.rs:93 Proxy::note
+772: where an mcp proxy's notes go  ~ forge-services/src/mcp/proxy.rs:93 glue Proxy::note
+773: where test as the type service's question  ~ forge-check/src/exec/astgrep.rs:98 owner question
+774: whether a bound socket is still ours  ~ forge-services/src/socket.rs:76 Bound::still_ours
+775: whether a child has exited  ~ forge-services/src/child.rs:146 Child::exited
+776: whether a client is relayed to a slot  ~ forge-services/src/types/service/relay.rs:169 Service::relayed
+777: whether a declaration says nothing of a type  ~ forge-ecosystems/src/python/types.rs:207 Python::says_nothing
+778: whether a diagnostic counts  ~ forge-services/src/types/diag.rs:8 counts
+779: whether a document was shown  ~ forge-sdk/src/lsp.rs:141 Lsp::is_open
+780: whether a file can see a package's types  ~ forge-ecosystems/src/python/types.rs:80 Python::reaches
+781: whether a file was shown to a server  ~ forge-ecosystems/src/lsp.rs:109 Lsp::is_open
+782: whether a language server still runs  ~ forge-services/src/rpc.rs:179 Connection::alive
+783: whether a major is in a range  ~ forge-packs/src/model/tool_serve.rs:253 Majors::holds
+784: whether a major range is unbounded  ~ forge-packs/src/model/tool_serve.rs:258 Majors::is_any
+785: whether a major version is in a range  ~ forge-packs/src/model/tool_serve.rs:253 owner Majors::holds
+786: whether a name is called  ~ forge-ecosystems/src/type_server.rs:47 Language::called
+787: whether a path is a type server's watched file  ~ forge-check/src/run/base.rs:201 
+788: whether a position is deprecated  ~ forge-ecosystems/src/typescript/tsserver.rs:217 TsServer::deprecated_a
+789: whether a position is deprecated over LSP  ~ forge-ecosystems/src/typescript/types.rs:125 owner
+790: whether a position is deprecated over tsserver  ~ forge-ecosystems/src/typescript/tsserver.rs:217 owner
+791: whether a rule in a unit needs the type service  ~ forge-model/src/plan.rs:232 RuleInUnit::asks_types
+792: whether a rule needs the type service, and which tools' servers  ~ forge-app/src/hook/runtime/types.rs:166 copy asked
+793: Whether a run has types, and their answers: the one owner of a run's type-service questions  ~ forge-check/src/types.rs:1 owner
+794: whether a served ask goes file by file  ~ forge-packs/src/model/support.rs:252 ServedAsk::per_file
+795: whether a server connection still runs  ~ forge-sdk/src/types.rs:534 owner
+796: whether a server has a file's current text  ~ None:None copy
+797: whether a server line reaches Claude Code  ~ forge-services/src/mcp/proxy.rs:155 Session::passes
+798: whether a server line reaches claude code  ~ forge-services/src/mcp/proxy.rs:155 local Session::passes
+799: whether a server still runs  ~ forge-ecosystems/src/lsp.rs:25 delegate
+800: whether a server's repository and socket remain  ~ forge-services/src/socket.rs:82 Bound::kept
+801: whether a tool operation is served  ~ forge-check/src/run/base.rs:197 
+802: whether a unit is served  ~ forge-services/src/types/running.rs:56 Running::serving
+803: whether an enforcement asks the type service  ~ forge-packs/src/model/items.rs:505 Enforcement::asks_types
+804: whether an installed package version satisfies a major range  ~ forge-packs/src/model/tool_serve.rs:35 PackageVersion::holds
+805: whether an offset is in an import clause (TypeScript)  ~ forge-ecosystems/src/typescript/types.rs:157 TypeScript::in_import
+806: whether an offset is in an import clause (typescript)  ~ forge-ecosystems/src/typescript/types.rs:157 delegate TypeScript::in_i
+807: whether an offset is inside a Python import  ~ forge-ecosystems/src/python/types.rs:71 Python::in_import
+808: whether an offset is inside a python import  ~ forge-ecosystems/src/python/types.rs:71 delegate Python::in_import
+809: whether an operation is answered by its server  ~ forge-packs/src/load/checks.rs:256 copy served_ops
+810: whether expected codes are on in effective config  ~ forge-app/src/audit.rs:235 
+811: whether servers are switched off  ~ forge-core/src/world/env.rs:228 Env::servers
+812: whether the asker closed its connection  ~ forge-services/src/types/service/connections.rs:217 closed
+813: whether the base can be shown to a served operation  ~ forge-check/src/run/base.rs:190 owner shown
+814: whether the pack test is closing  ~ forge-app/src/pack/test.rs:152 Started::closed
+815: whether the running service has a unit prepared  ~ forge-sdk/src/types.rs:374 
+816: whether the server ended within a wait  ~ forge-tests/src/serve.rs:49 Served::exited_within
+817: whether the service stays after a session left  ~ forge-services/src/types/client.rs:80 Leaving
+818: whether the type service ends (idle, orphan)  ~ forge-services/src/types/service/host.rs:138 Host::check
+819: whether the type service has a unit prepared  ~ forge-services/src/types/running.rs:41 Running::look_up
+820: whether the type service is stopping  ~ forge-services/src/types/service/connections.rs:245 
+821: which diagnostic severities count  ~ forge-ecosystems/src/lsp.rs:130 copy Lsp::diagnostics (filter severity
+822: which server of a repository  ~ forge-services/src/server.rs:20 ServerName
+823: Which server: its kind and name, where it lives on disk (socket, log, start lock, supervision record), the `forge serve`  ~ forge-services/src/server.rs:1 owner
+824: who provides an MCP language server  ~ forge-packs/src/model/tool_serve.rs:433 Provider
+825: who provides an mcp language server  ~ forge-packs/src/model/tool_serve.rs:433 owner Provider
+826: why a server could not start or be reached  ~ forge-services/src/error.rs:11 ServiceError
+827: why a server did not start  ~ forge-services/src/mcp/proxy.rs:222 
+828: why a slot's server is not running  ~ forge-services/src/types/service/mod.rs:72 Slot::failure
+829: why a slot's server is not the one named  ~ forge-services/src/types/service/mod.rs:379 Service::not_by
+830: why a socket call gave no answer  ~ forge-services/src/error.rs:102 CallError
+831: why a start is refused  ~ forge-services/src/lifecycle.rs:84 Refusal
+832: why packages cannot be imported where the server checks  ~ forge-ecosystems/src/python/types.rs:86 Python::unimportable
+833: why preparing failed outright  ~ forge-services/src/types/config.rs:110 PrepareError
+834: why the type service gave no answer  ~ forge-services/src/types/client.rs:22 TypesError
+835: workspace folder object of a server  ~ forge-sdk/src/types.rs:473 JsonRpc::folder
+836: writing a frame to a relayed client  ~ forge-services/src/types/service/relay.rs:41 delegate send
+837: writing a server log line  ~ forge-services/src/server.rs:143 Log::line
+838: writing one Content-Length framed message  ~ forge-services/src/rpc.rs:55 write_frame
+839: writing one JSON line  ~ forge-services/src/child.rs:69 copy Input::send
+840: writing one line to Claude Code  ~ forge-services/src/mcp/proxy.rs:98 send
+841: writing one message in a stream's framing  ~ forge-services/src/child.rs:69 Input::send

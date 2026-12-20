@@ -1,0 +1,853 @@
+41	'.claude/settings.json'
+	forge-apply/src/place.rs:216
+	forge-tests/tests/forge/s10_apply.rs:58 T
+	forge-tests/tests/forge/s11_outputs_cli.rs:302 T
+	forge-tests/tests/forge/s11_outputs_cli.rs:395 T
+	forge-tests/tests/forge/s11_outputs_cli.rs:426 T
+	forge-tests/tests/forge/s11_outputs_cli.rs:439 T
+	forge-tests/tests/forge/s11_outputs_cli.rs:579 T
+	forge-tests/tests/forge/s11_outputs_cli.rs:793 T
+	forge-tests/tests/forge/s09_session/triggers.rs:46 T
+	forge-tests/tests/forge/s09_session/entries.rs:64 T
+	forge-tests/tests/forge/s09_session/entries.rs:82 T
+	forge-tests/tests/forge/s09_session/entries.rs:122 T
+33	'quality-reviewer'
+	forge-app/src/host/mod.rs:81
+	forge-tests/tests/forge/s09_session/review.rs:83 T
+	forge-tests/tests/forge/s09_session/review.rs:122 T
+	forge-tests/tests/forge/s09_session/review.rs:169 T
+	forge-tests/tests/forge/s09_session/review.rs:171 T
+	forge-tests/tests/forge/s09_session/review.rs:178 T
+	forge-tests/tests/forge/s09_session/review.rs:195 T
+	forge-tests/tests/forge/s09_session/review.rs:213 T
+	forge-tests/tests/forge/s09_session/review.rs:229 T
+	forge-tests/tests/forge/s09_session/review.rs:230 T
+	forge-tests/tests/forge/s09_session/review.rs:233 T
+	forge-tests/tests/forge/s09_session/review.rs:241 T
+33	'Option::is_none'
+	forge-app/src/report/mod.rs:78
+	forge-app/src/report/mod.rs:81
+	forge-app/src/report/mod.rs:105
+	forge-app/src/report/mod.rs:108
+	forge-app/src/report/mod.rs:209
+	forge-app/src/report/mod.rs:267
+	forge-app/src/report/mod.rs:281
+	forge-app/src/report/mod.rs:297
+	forge-app/src/hook/notes.rs:26
+	forge-core/src/output.rs:282
+	forge-sdk/src/action.rs:467
+	forge-sdk/src/types.rs:41
+24	'.claude/settings.local.json'
+	forge-apply/src/place.rs:217
+	forge-tests/tests/forge/s11_outputs_cli.rs:793 T
+	forge-tests/tests/forge/s10_apply/drift.rs:56 T
+	forge-tests/tests/forge/s10_apply/drift.rs:58 T
+	forge-tests/tests/forge/s10_apply/tools.rs:95 T
+	forge-tests/tests/forge/s10_apply/tools.rs:105 T
+	forge-tests/tests/forge/s10_apply/tools.rs:109 T
+	forge-tests/tests/forge/s10_apply/entries.rs:98 T
+	forge-tests/tests/forge/s10_apply/entries.rs:104 T
+	forge-tests/tests/forge/s10_apply/entries.rs:112 T
+	forge-tests/tests/forge/s10_apply/entries.rs:150 T
+	forge-tests/tests/forge/s10_apply/entries.rs:159 T
+19	'FORGE_NO_DOWNLOAD'
+	forge-core/src/world/env.rs:205
+	forge-tests/tests/forge/s11_outputs_cli.rs:174 T
+	forge-tests/tests/forge/s11_outputs_cli.rs:601 T
+	forge-tests/tests/forge/s11_outputs_cli.rs:641 T
+	forge-tests/tests/forge/s06_tools/audit.rs:70 T
+	forge-tests/tests/forge/s06_tools/provisioning.rs:226 T
+	forge-tests/tests/forge/s06_tools/provisioning.rs:250 T
+	forge-tests/tests/forge/s06_tools/provisioning.rs:279 T
+	forge-tests/tests/forge/s06_tools/provisioning.rs:308 T
+	forge-tests/tests/forge/s06_tools/resolution.rs:199 T
+	forge-tests/tests/forge/s06_tools/resolution.rs:209 T
+	forge-tests/tests/forge/s06_tools/resolution.rs:226 T
+16	'].as_str().unwrap_or('
+	forge-sdk/src/lsp.rs:84
+	forge-ecosystems/src/python/types.rs:414
+	forge-ecosystems/src/python/types.rs:418
+	forge-ecosystems/src/typescript/types.rs:103
+	forge-ecosystems/src/typescript/types.rs:135
+	forge-ecosystems/src/typescript/tsserver.rs:36
+	forge-ecosystems/src/typescript/tsserver.rs:170
+	forge-ecosystems/src/typescript/tsserver.rs:199
+	forge-ecosystems/src/typescript/tsserver.rs:201
+	forge-ecosystems/src/typescript/tsserver.rs:219
+	forge-tests/tests/forge/s04_rules/rules/patterns.rs:331 T
+	forge-tests/tests/forge/s04_rules/rules/file_scope.rs:301 T
+13	', rename_all = '
+	forge-app/src/report/mod.rs:41
+	forge-app/src/hook/review.rs:120
+	forge-app/src/hook/store.rs:35
+	forge-app/src/hook/store.rs:53
+	forge-app/src/hook/turn.rs:91
+	forge-app/src/hook/turn.rs:150
+	forge-sdk/src/action.rs:69
+	forge-sdk/src/action.rs:88
+	forge-sdk/src/action.rs:220
+	forge-sdk/src/setup.rs:40
+	forge-services/src/control.rs:15
+	forge-services/src/lifecycle.rs:18
+13	'FORGE_DOWNLOAD_URL'
+	forge-core/src/world/env.rs:210
+	forge-tests/tests/forge/s12_distribution/update.rs:41 T
+	forge-tests/tests/forge/s12_distribution/update.rs:59 T
+	forge-tests/tests/forge/s12_distribution/update.rs:79 T
+	forge-tests/tests/forge/s12_distribution/update.rs:97 T
+	forge-tests/tests/forge/s12_distribution/install.rs:44 T
+	forge-tests/tests/forge/s12_distribution/launcher.rs:84 T
+	forge-tests/tests/forge/s12_distribution/launcher.rs:88 T
+	forge-tests/tests/forge/s12_distribution/launcher.rs:95 T
+	forge-tests/tests/forge/s12_distribution/launcher.rs:163 T
+	forge-tests/tests/forge/s12_distribution/launcher.rs:176 T
+	forge-tests/tests/forge/s12_distribution/launcher.rs:191 T
+8	').join(format!('
+	forge-core/src/world/home.rs:89
+	forge-core/src/world/home.rs:94
+	forge-core/src/world/home.rs:213
+	forge-tests/src/npm.rs:94
+	forge-tests/src/release.rs:65
+	forge-tests/src/state.rs:84
+	forge-tests/src/pack_test.rs:216
+	forge-tests/src/uv.rs:38
+8	'forge-user.lock'
+	forge-apply/src/place.rs:227
+	forge-tests/tests/forge/s09_session/pre_tool.rs:59 T
+	forge-tests/tests/forge/s12_distribution/launcher.rs:152 T
+	forge-tests/tests/forge/s10_apply/remove.rs:140 T
+	forge-tests/tests/forge/s10_apply/remove.rs:159 T
+	forge-tests/tests/forge/s10_apply/remove.rs:172 T
+	forge-tests/tests/forge/s10_apply/remove.rs:183 T
+	forge-tests/tests/forge/s10_apply/remove.rs:207 T
+8	'def total(xs: list[int]) -> int:\\n    return sum(xs)\\n'
+	forge-tests/tests/forge/s10_apply.rs:81 T
+	forge-tests/tests/forge/s09_session/start.rs:82 T
+	forge-tests/tests/forge/s09_session/start.rs:107 T
+	forge-tests/tests/forge/s09_session/start.rs:192 T
+	forge-tests/tests/forge/s10_apply/drift.rs:92 T
+	forge-tests/tests/forge/s10_apply/tools.rs:22 T
+	forge-tests/tests/forge/s10_apply/tour.rs:146 T
+	forge-tests/src/fixtures.rs:350
+7	'UserPromptSubmit'
+	forge-app/src/host/hooks.rs:53
+	forge-app/src/hook/event.rs:21
+	forge-tests/tests/forge/s09_session/triggers.rs:48 T
+	forge-tests/tests/forge/s09_session/triggers.rs:56 T
+	forge-tests/tests/forge/s09_session/entries.rs:50 T
+	forge-tests/tests/forge/s09_session/state.rs:98 T
+	forge-tests/src/session.rs:176
+7	'Edit(forge.yaml)'
+	forge-apply/src/desired/mod.rs:116
+	forge-tests/tests/forge/s10_apply/entries.rs:35 T
+	forge-tests/tests/forge/s10_apply/entries.rs:72 T
+	forge-tests/tests/forge/s10_apply/entries.rs:113 T
+	forge-tests/tests/forge/s10_apply/entries.rs:124 T
+	forge-tests/tests/forge/s10_apply/apply.rs:163 T
+	forge-tests/tests/forge/s10_apply/apply.rs:167 T
+7	'^(?P<path>[^:]+):(?P<line>[0-9]+):(?P<message>.*)$'
+	forge-tests/tests/forge/s06_tools/reading.rs:40 T
+	forge-tests/tests/forge/s06_tools/config.rs:330 T
+	forge-tests/tests/forge/s08_runs/steps.rs:194 T
+	forge-tests/tests/forge/s08_runs/steps.rs:271 T
+	forge-tests/tests/forge/s04_rules/rules/fix_tests.rs:77 T
+	forge-tests/src/gg.rs:72
+	forge-tests/src/gg.rs:111
+7	'cannot read {}: {e}'
+	forge-tests/tests/forge/s09_session/support.rs:139 T
+	forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:205 T
+	forge-tests/src/npm.rs:74
+	forge-tests/src/files.rs:19
+	forge-tests/src/fixtures.rs:391
+	forge-tests/src/project.rs:391
+	forge-tests/src/uv.rs:60
+7	'cannot create {}: {e}'
+	forge-tests/src/npm.rs:70
+	forge-tests/src/selector.rs:228
+	forge-tests/src/release.rs:46
+	forge-tests/src/release.rs:73
+	forge-tests/src/pack.rs:158
+	forge-tests/src/http.rs:196
+	forge-tests/src/uv.rs:57
+6	'CLAUDE_ENV_FILE'
+	forge-core/src/world/env.rs:175
+	forge-tests/tests/forge/s06_tools/provisioning.rs:477 T
+	forge-tests/tests/forge/s09_session/start.rs:114 T
+	forge-tests/tests/forge/s09_session/start.rs:217 T
+	forge-tests/src/session.rs:384
+	forge-tests/src/session.rs:399
+6	'FORGE_TOOL_CACHE'
+	forge-core/src/world/env.rs:200
+	forge-tests/tests/forge/s06_tools/provisioning.rs:103 T
+	forge-tests/tests/forge/s12_distribution/roots.rs:127 T
+	forge-tests/src/session.rs:78
+	forge-tests/src/project.rs:192
+	forge-tests/src/state.rs:107
+6	'textDocument/diagnostic'
+	forge-packs/src/model/support.rs:243
+	forge-sdk/src/lsp.rs:207
+	forge-ecosystems/src/lsp.rs:83
+	forge-tests/tests/forge/s06_tools/servers.rs:592 T
+	forge-tests/tests/forge/s06_tools/servers.rs:618 T
+	forge-tests/tests/forge/s06_tools/servers.rs:621 T
+6	').ecosystem(json!({'
+	forge-cli/tests/refusals.rs:551 T
+	forge-cli/tests/refusals.rs:552 T
+	forge-cli/tests/refusals.rs:606 T
+	forge-tests/tests/forge/s03_conditions/roles.rs:102 T
+	forge-tests/tests/forge/s03_conditions/conditions.rs:66 T
+	forge-tests/src/fixtures.rs:144
+6	'cannot write {}: {e}'
+	forge-tests/tests/forge/s09_session/support.rs:143 T
+	forge-tests/src/selector.rs:238
+	forge-tests/src/release.rs:76
+	forge-tests/src/pack.rs:160
+	forge-tests/src/http.rs:198
+	forge-tests/src/uv.rs:124
+5	'one field per command-line flag (11 Formats)'
+	forge-app/src/remove.rs:18
+	forge-app/src/apply/mod.rs:28
+	forge-cli/src/cli.rs:99
+	forge-cli/src/cli.rs:148
+	forge-cli/src/cli.rs:165
+5	').and_then(Value::as_str).unwrap_or('
+	forge-app/src/host/transcript.rs:48
+	forge-sdk/src/types.rs:519
+	forge-ecosystems/src/lsp.rs:328
+	forge-ecosystems/src/typescript/mod.rs:78
+	forge-ecosystems/src/typescript/mod.rs:150
+5	'PostToolUseFailure'
+	forge-app/src/host/hooks.rs:70
+	forge-app/src/host/wire.rs:188
+	forge-tests/tests/forge/s09_session/entries.rs:54 T
+	forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:294 T
+	forge-tests/src/session.rs:194
+5	'PermissionRequest'
+	forge-app/src/host/hooks.rs:74
+	forge-app/src/hook/event.rs:39
+	forge-tests/tests/forge/s09_session/entries.rs:58 T
+	forge-tests/tests/forge/s09_session/entries.rs:70 T
+	forge-tests/src/session.rs:221
+5	'CLAUDE_PROJECT_DIR'
+	forge-core/src/world/env.rs:160
+	forge-tests/tests/forge/s12_distribution/launcher.rs:20 T
+	forge-tests/src/serve.rs:36
+	forge-tests/src/session.rs:383
+	forge-tests/src/session.rs:398
+5	'package-manager'
+	forge-cli/tests/refusals.rs:691 T
+	forge-guard/tests/guard.rs:537 T
+	forge-guard/src/decider/mod.rs:54
+	forge-tests/tests/forge/s04_rules/policies/guards.rs:233 T
+	forge-tests/tests/forge/s04_rules/policies/guards.rs:250 T
+5	'Who should these rules bind?'
+	forge-cli/src/tour.rs:553
+	forge-tests/tests/forge/s10_apply/apply.rs:287 T
+	forge-tests/tests/forge/s10_apply/tour.rs:13 T
+	forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:68 T
+	forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:105 T
+5	'devDependencies'
+	forge-extensions/src/supply_chain/new_deps/npm.rs:12
+	forge-ecosystems/src/typescript/mod.rs:146
+	forge-ecosystems/src/typescript/mod.rs:202
+	forge-tests/tests/forge/s06_tools/servers.rs:49 T
+	forge-tests/tests/forge/s06_tools/servers.rs:52 T
+5	'agents/quality-reviewer.md'
+	forge-apply/src/desired/mod.rs:122
+	forge-tests/tests/forge/s10_apply/remove.rs:158 T
+	forge-tests/tests/forge/s10_apply/tools.rs:116 T
+	forge-tests/tests/forge/s10_apply/tools.rs:129 T
+	forge-tests/tests/forge/s10_apply/apply.rs:201 T
+5	'A test project.\\n'
+	forge-tests/tests/forge/s10_apply.rs:31 T
+	forge-tests/tests/forge/s10_apply.rs:79 T
+	forge-tests/tests/forge/s10_apply/tour.rs:130 T
+	forge-tests/src/selector.rs:211
+	forge-tests/src/fixtures.rs:370
+5	'UV_PYTHON_INSTALL_DIR'
+	forge-tests/src/pack_test.rs:167
+	forge-tests/src/uv.rs:80
+	forge-tests/src/uv.rs:118
+	forge-tests/src/uv.rs:133
+	forge-tests/src/uv.rs:141
+4	'cargo install --git https://github.com/mde-pach/claude-forge forge-cli'
+	forge-app/src/self_update.rs:14
+	forge-tests/tests/forge/s12_distribution/update.rs:68 T
+	forge-tests/tests/forge/s12_distribution/update.rs:69 T
+	forge-tests/tests/forge/s12_distribution/install.rs:118 T
+4	').and_then(Value::as_str) == Some('
+	forge-app/src/host/transcript.rs:19
+	forge-app/src/host/transcript.rs:24
+	forge-extensions/src/supply_chain/new_deps/pypi.rs:87
+	forge-ecosystems/src/python/types.rs:28
+4	'SubagentHandback'
+	forge-app/src/host/mod.rs:40
+	forge-tests/tests/forge/s09_session/review.rs:242 T
+	forge-tests/tests/forge/s09_session/entries.rs:95 T
+	forge-tests/tests/forge/s09_session/entries.rs:104 T
+4	'permissionDecisionReason'
+	forge-app/src/host/wire.rs:265
+	forge-app/src/host/wire.rs:266
+	forge-app/src/host/wire.rs:267
+	forge-tests/src/session.rs:522
+4	'cannot write {}: {source}'
+	forge-core/src/fs.rs:10
+	forge-core/src/world/http.rs:50
+	forge-launcher/src/download.rs:56
+	forge-capabilities/src/error.rs:85
+4	'FORGE_LAUNCHED_VERSION'
+	forge-core/src/world/env.rs:215
+	forge-launcher/src/lib.rs:34
+	forge-tests/tests/forge/s12_distribution/launcher.rs:60 T
+	forge-tests/tests/forge/s12_distribution/launcher.rs:70 T
+4	'FORGE_ASK_REVIEW'
+	forge-core/src/world/env.rs:253
+	forge-tests/tests/forge/s09_session/review.rs:20 T
+	forge-tests/tests/forge/s09_session/review.rs:28 T
+	forge-tests/tests/forge/s09_session/pre_tool.rs:221 T
+4	'CARGO_MANIFEST_DIR'
+	forge-packs/build.rs:22
+	forge-packs/tests/schemas.rs:26 T
+	forge-guard/tests/guard.rs:169 T
+	forge-tests/src/paths.rs:21
+4	'^[a-z][a-z0-9-]*$'
+	forge-packs/src/wire/policy.rs:35
+	forge-packs/src/wire/pack.rs:68
+	forge-packs/src/wire/setup.rs:43
+	forge-packs/src/model/guard.rs:290
+4	'/scope/language'
+	forge-packs/src/load/items/catalogue.rs:30
+	forge-packs/src/load/items/catalogue.rs:47
+	forge-packs/src/load/items/rule.rs:123
+	forge-tests/tests/forge/s04_rules/rules/file_scope.rs:75 T
+4	'cannot read {}: {source}'
+	forge-launcher/src/pin.rs:22
+	forge-capabilities/src/error.rs:31
+	forge-capabilities/src/error.rs:76
+	forge-apply/src/actual.rs:11
+4	'unreadable request: {e}'
+	forge-cli/src/internal.rs:45
+	forge-services/src/types/client.rs:240
+	forge-services/src/types/client.rs:246
+	forge-services/src/types/service/connections.rs:174
+4	'pre-turn-changes'
+	forge-guard/tests/guard.rs:557 T
+	forge-guard/src/decider/mod.rs:57
+	forge-tests/tests/forge/s04_rules/policies/guards.rs:274 T
+	forge-tests/tests/forge/s04_rules/policies/file.rs:104 T
+4	'textDocument/didOpen'
+	forge-sdk/src/lsp.rs:110
+	forge-services/src/types/service/relay.rs:88
+	forge-tests/tests/forge/s06_tools/servers.rs:589 T
+	forge-tests/tests/forge/s06_tools/servers.rs:615 T
+4	'No TODO is left in the text files.'
+	forge-tests/tests/forge/s08_runs.rs:25 T
+	forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:188 T
+	forge-tests/src/gg.rs:125
+	forge-tests/src/gg.rs:135
+3	'The download did not happen: downloads are turned off.'
+	forge-app/src/self_update.rs:70
+	forge-tests/tests/forge/s09_session/start.rs:143 T
+	forge-tests/tests/forge/s12_distribution/launcher.rs:193 T
+3	'declined at forge apply'
+	forge-app/src/forge_yaml.rs:13
+	forge-tests/tests/forge/s10_apply/remove.rs:32 T
+	forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:330 T
+3	'.forge/personal/forge.yaml'
+	forge-app/src/project.rs:24
+	forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:127 T
+	forge-tests/src/project.rs:238
+3	'No capability named \\"{name}\\" is available here.'
+	forge-app/src/capability.rs:39
+	forge-capabilities/src/use_cmd.rs:8
+	forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:45 T
+3	'run_in_background'
+	forge-app/src/host/wire.rs:243
+	forge-tests/tests/forge/s09_session/review.rs:127 T
+	forge-tests/tests/forge/s09_session/support.rs:77 T
+3	'hookSpecificOutput'
+	forge-app/src/host/wire.rs:259
+	forge-app/src/host/wire.rs:281
+	forge-tests/src/session.rs:508
+3	'its condition does not hold'
+	forge-app/src/report/sources/rules.rs:243
+	forge-app/src/report/sources/mod.rs:131
+	forge-app/src/report/sources/machine.rs:98
+3	'--untracked-files=all'
+	forge-app/src/hook/snapshot.rs:55
+	forge-core/src/world/git.rs:211
+	forge-tests/tests/forge/s09_session/support.rs:63 T
+3	'The edited files have type errors:'
+	forge-app/src/hook/decide/post.rs:252
+	forge-tests/tests/forge/s09_session/post_tool.rs:285 T
+	forge-tests/tests/forge/s09_session/post_tool.rs:306 T
+3	'cannot create its directory'
+	forge-core/src/release.rs:54
+	forge-core/src/release.rs:63
+	forge-tools/src/provision.rs:534
+3	'.local/state/forge'
+	forge-core/src/world/home.rs:127
+	forge-tests/tests/forge/s12_distribution/roots.rs:58 T
+	forge-tests/tests/forge/s12_distribution/roots.rs:65 T
+3	'CLAUDE_CODE_ENTRYPOINT'
+	forge-core/src/world/env.rs:140
+	forge-tests/src/session.rs:100
+	forge-tests/src/session.rs:385
+3	'FORGE_EDIT_TYPECHECK'
+	forge-core/src/world/env.rs:258
+	forge-tests/tests/forge/s09_session/post_tool.rs:356 T
+	forge-tests/tests/forge/s09_session/post_tool.rs:358 T
+3	'FORGE_SNAPSHOT_TIMEOUT'
+	forge-core/src/world/env.rs:263
+	forge-core/src/world/env.rs:267
+	forge-tests/tests/forge/s09_session/pre_tool.rs:206 T
+3	'--exclude-standard'
+	forge-core/src/world/git.rs:183
+	forge-core/src/world/git.rs:184
+	forge-check/src/base_tree.rs:191
+3	'application/json'
+	forge-core/src/world/http.rs:244
+	forge-tests/src/selector.rs:83
+	forge-tests/src/selector.rs:96
+3	') || rel.ends_with('
+	forge-packs/build.rs:62
+	forge-extensions/src/openapi/specs.rs:63
+	forge-extensions/src/openapi/specs.rs:63
+3	").replace('/', "
+	forge-packs/src/issues.rs:173
+	forge-tools/src/config/mod.rs:353
+	forge-tests/src/pack_test.rs:132
+3	'textDocument/formatting'
+	forge-packs/src/model/support.rs:246
+	forge-sdk/src/lsp.rs:225
+	forge-tests/tests/forge/s06_tools/servers.rs:513 T
+3	'only personal is decided here'
+	forge-packs/src/model/project.rs:292
+	forge-packs/src/model/project.rs:298
+	forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:18 T
+3	'workspaceFolders'
+	forge-sdk/src/lsp.rs:42
+	forge-sdk/src/lsp.rs:46
+	forge-tests/src/lsp.rs:102
+3	'{label} did not start: {why}'
+	forge-services/src/error.rs:24
+	forge-services/src/types/service/mod.rs:200
+	forge-services/src/types/service/mod.rs:205
+3	'optionalDependencies'
+	forge-extensions/src/supply_chain/new_deps/npm.rs:12
+	forge-ecosystems/src/typescript/mod.rs:146
+	forge-ecosystems/src/typescript/mod.rs:202
+3	'function_definition'
+	forge-extensions/src/support/pyast.rs:63
+	forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:19 T
+	forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:78 T
+3	') && name.ends_with('
+	forge-apply/src/desired/norms.rs:37
+	forge-ecosystems/src/python/environment.rs:92
+	forge-tests/tests/forge/s06_tools/resolution.rs:453 T
+3	'post-tool-types'
+	forge-tests/tests/forge/s11_outputs_cli.rs:614 T
+	forge-tests/tests/forge/s09_session/entries.rs:56 T
+	forge-tests/src/session.rs:200
+3	'rm is not used here'
+	forge-tests/tests/forge/s06_tools/files.rs:88 T
+	forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:224 T
+	forge-tests/src/fixtures.rs:322
+3	'. \\"$CLAUDE_ENV_FILE\\"; {line}'
+	forge-tests/tests/forge/s06_tools/provisioning.rs:475 T
+	forge-tests/tests/forge/s09_session/start.rs:215 T
+	forge-tests/src/session.rs:396
+3	'exec claude-forge hook '
+	forge-tests/tests/forge/s12_distribution/install.rs:51 T
+	forge-tests/src/fixtures.rs:468
+	forge-tests/src/fixtures.rs:469
+3	'cannot run {cmd:?}: {e}'
+	forge-tests/src/npm.rs:57
+	forge-tests/src/uv.rs:122
+	forge-tests/src/uv.rs:147
+3	'cannot start `{shown}`: {e}'
+	forge-tests/src/run.rs:152
+	forge-tests/src/process.rs:129
+	forge-tests/src/lsp.rs:28
+3	').unwrap_or_else(|e| panic!('
+	forge-tests/src/project.rs:393
+	forge-tests/src/http.rs:78
+	forge-tests/src/record.rs:69
+2	'cancelled; nothing written'
+	forge-app/src/writing.rs:54
+	forge-app/src/apply/mod.rs:96
+2	'stdout is closed'
+	forge-app/src/port.rs:14
+	forge-app/src/exit.rs:44
+2	'export PATH={}:$PATH'
+	forge-app/src/activate.rs:38
+	forge-app/src/hook/decide/events.rs:62
+2	'git is not installed'
+	forge-app/src/exit.rs:53
+	forge-core/src/world/git.rs:18
+2	'cannot find a home directory: set HOME or FORGE_HOME to an absolute path'
+	forge-app/src/exit.rs:86
+	forge-core/src/world/home.rs:19
+2	"This project's checks run by themselves after each edit and when you stop; they are not run by hand."
+	forge-app/src/exit.rs:89
+	forge-tests/src/fixtures.rs:244
+2	"Forge's tools were not installed: downloads are turned off (FORGE_NO_DOWNLOAD)"
+	forge-app/src/apply/mod.rs:206
+	forge-tests/tests/forge/s06_tools/provisioning.rs:312 T
+2	"add forge's include to {}"
+	forge-app/src/apply/round.rs:91
+	forge-app/src/report/sources/machine.rs:120
+2	') } else { format!('
+	forge-app/src/apply/round.rs:136
+	forge-extensions/src/typescript/test_runners/edit.rs:72
+2	'isCompactSummary'
+	forge-app/src/host/transcript.rs:35
+	forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:383 T
+2	").replace('\\'', "
+	forge-app/src/host/hooks.rs:130
+	forge-check/src/functions/tests.rs:91
+2	'forge: preparing the session'
+	forge-app/src/host/hooks.rs:141
+	forge-tests/tests/forge/s10_apply/entries.rs:249 T
+2	'forge: checking the call'
+	forge-app/src/host/hooks.rs:142
+	forge-tests/tests/forge/s10_apply/entries.rs:250 T
+2	'forge: checking the change'
+	forge-app/src/host/hooks.rs:143
+	forge-tests/tests/forge/s10_apply/entries.rs:251 T
+2	"forge: checking the turn's change"
+	forge-app/src/host/hooks.rs:144
+	forge-tests/tests/forge/s10_apply/entries.rs:252 T
+2	'permissionDecision'
+	forge-app/src/host/wire.rs:270
+	forge-tests/src/session.rs:517
+2	'additionalContext'
+	forge-app/src/host/wire.rs:276
+	forge-tests/src/session.rs:532
+2	'terminalSequence'
+	forge-app/src/host/wire.rs:298
+	forge-tests/src/session.rs:556
+2	'.forge-installed'
+	forge-app/src/pack/install.rs:27
+	forge-tools/src/provision.rs:39
+2	'Forge has no tool {tool}'
+	forge-app/src/pack/install.rs:141
+	forge-tools/src/resolve.rs:192
+2	' (it needs {tool} {n} or later)'
+	forge-app/src/report/sources/tools.rs:77
+	forge-tools/src/ops.rs:101
+2	'removed in forge.yaml'
+	forge-app/src/report/sources/mod.rs:127
+	forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:111 T
+2	'every rule decided'
+	forge-app/src/report/sources/mod.rs:277
+	forge-tests/tests/forge/s11_outputs_cli.rs:811 T
+2	'every setup complete'
+	forge-app/src/report/sources/mod.rs:278
+	forge-tests/tests/forge/s11_outputs_cli.rs:812 T
+2	'every audit satisfied'
+	forge-app/src/report/sources/mod.rs:279
+	forge-tests/tests/forge/s11_outputs_cli.rs:813 T
+2	'every move taken or declined'
+	forge-app/src/report/sources/mod.rs:280
+	forge-tests/tests/forge/s11_outputs_cli.rs:814 T
+2	'commit check on'
+	forge-app/src/report/sources/mod.rs:281
+	forge-tests/tests/forge/s11_outputs_cli.rs:815 T
+2	'added in forge.yaml'
+	forge-app/src/report/sources/mod.rs:289
+	forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:95 T
+2	'claude-forge check --all'
+	forge-app/src/report/sources/machine.rs:248
+	forge-tests/tests/forge/s10_apply/drift.rs:73 T
+2	"You never change the project's files."
+	forge-app/src/hook/review.rs:186
+	forge-tests/tests/forge/s09_session/support.rs:26 T
+2	'Time is up: end now with your answer as it stands.'
+	forge-app/src/hook/review.rs:188
+	forge-tests/tests/forge/s09_session/support.rs:28 T
+2	'Your answer is recorded. End now with only the word: done.'
+	forge-app/src/hook/review.rs:190
+	forge-tests/tests/forge/s09_session/support.rs:22 T
+2	'The review is recorded: retry the same call unchanged.'
+	forge-app/src/hook/review.rs:192
+	forge-tests/tests/forge/s09_session/support.rs:24 T
+2	'forge ✗ stop blocked'
+	forge-app/src/hook/statusline.rs:39
+	forge-tests/tests/forge/s11_outputs_cli.rs:787 T
+2	"Claude stopped with the Stop check's findings left after being shown them once; run forge check to see them."
+	forge-app/src/hook/turn.rs:342
+	forge-tests/tests/forge/s09_session/support.rs:31 T
+2	'(no commits yet)'
+	forge-app/src/hook/snapshot.rs:142
+	forge-tests/tests/forge/s09_session/start.rs:49 T
+2	'(detached at {})'
+	forge-app/src/hook/snapshot.rs:144
+	forge-tests/tests/forge/s09_session/start.rs:43 T
+2	'core.quotePath=false'
+	forge-app/src/hook/snapshot.rs:188
+	forge-core/src/world/git.rs:99
+2	'maintenance.auto=false'
+	forge-app/src/hook/snapshot.rs:188
+	forge-core/src/world/git.rs:99
+2	'GIT_OPTIONAL_LOCKS'
+	forge-app/src/hook/snapshot.rs:191
+	forge-core/src/world/git.rs:102
+2	'Claude Code needs your attention'
+	forge-app/src/hook/decide/events.rs:212
+	forge-tests/tests/forge/s09_session/state.rs:45 T
+2	"Internal files of this project's quality tooling: its checks run by themselves after each edit and when you stop; nothing here is needed for your task."
+	forge-app/src/hook/decide/pre.rs:23
+	forge-tests/tests/forge/s09_session/support.rs:16 T
+2	'an unreadable version'
+	forge-model/src/ports.rs:207
+	forge-model/src/deps.rs:42
+2	'{name} {version}'
+	forge-model/src/eval.rs:202
+	forge-sdk/src/lsp.rs:85
+2	'{what}: {source}'
+	forge-core/src/release.rs:30
+	forge-check/src/error.rs:13
+2	'CARGO_PKG_VERSION'
+	forge-core/src/lib.rs:35
+	forge-core/src/world/http.rs:215
+2	'capabilities.log'
+	forge-core/src/world/home.rs:270
+	forge-tests/src/state.rs:56
+2	'CLAUDE_CONFIG_DIR'
+	forge-core/src/world/env.rs:170
+	forge-tests/tests/forge/s10_apply/entries.rs:134 T
+2	'XDG_CONFIG_HOME'
+	forge-core/src/world/env.rs:190
+	forge-tests/src/project.rs:177
+2	'FORGE_CAPABILITIES'
+	forge-core/src/world/env.rs:224
+	forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:132 T
+2	'FORGE_REVIEW_MODEL'
+	forge-core/src/world/env.rs:234
+	forge-tests/tests/forge/s10_apply/tools.rs:134 T
+2	'FORGE_REVIEW_EFFORT'
+	forge-core/src/world/env.rs:239
+	forge-tests/tests/forge/s10_apply/tools.rs:135 T
+2	'a whole number of seconds'
+	forge-core/src/world/env.rs:269
+	forge-check/src/exec/keys/ops/requirements.rs:72
+2	') || path.ends_with('
+	forge-packs/src/source.rs:62
+	forge-extensions/src/kubernetes/manifests.rs:84
+2	'{p}/patterns/{j}/pattern'
+	forge-packs/src/load/checks.rs:168
+	forge-packs/src/load/items/enforce.rs:84
+2	'no role {role} is loaded'
+	forge-packs/src/load/globs.rs:55
+	forge-packs/src/model/project.rs:199
+2	'the operation {name} is not declared in operations'
+	forge-packs/src/load/support/tool.rs:308
+	forge-packs/src/load/support/versions.rs:98
+2	'an operation that formats reads standard input and takes one file (`stdin: true`, `files: one`)'
+	forge-packs/src/load/support/versions.rs:45
+	forge-cli/tests/refusals.rs:1282 T
+2	'one field per flag of the tool file (06 Formats)'
+	forge-packs/src/model/support.rs:169
+	forge-packs/src/model/tool_reader.rs:496
+2	'workspace/diagnostic'
+	forge-packs/src/model/support.rs:240
+	forge-sdk/src/lsp.rs:193
+2	'give file, text or both'
+	forge-packs/src/model/project.rs:164
+	forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:169 T
+2	'no load issue in {file} saying {message:?}: {issues:#?}'
+	forge-cli/tests/refusals.rs:99 T
+	forge-tests/src/state.rs:132
+2	'no load issue in {file} at {pointer}: {issues:#?}'
+	forge-cli/tests/refusals.rs:116 T
+	forge-tests/src/state.rs:149
+2	'no load issue saying {text:?}: {issues:#?}'
+	forge-cli/tests/refusals.rs:127 T
+	forge-tests/src/state.rs:160
+2	'Project (default)'
+	forge-cli/src/tour.rs:22
+	forge-tests/tests/forge/s10_apply/tour.rs:57 T
+2	'space shows them under the pack'
+	forge-cli/src/tour.rs:544
+	forge-tests/tests/forge/s10_apply/tour.rs:93 T
+2	'not checked: {why}'
+	forge-check/src/outcome.rs:76
+	forge-check/src/exec/astgrep.rs:190
+2	'The generated code is not up to date:'
+	forge-check/src/policy.rs:436
+	forge-tests/tests/forge/s08_runs/steps.rs:167 T
+2	'this Forge has no grammar {grammar_name}'
+	forge-check/src/catalogue.rs:42
+	forge-check/src/exec/astgrep.rs:113
+2	'#!/bin/sh\\nexec {} \\"$@\\"\\n'
+	forge-check/src/exec/shell.rs:244
+	forge-tools/src/provision.rs:591
+2	'(it printed nothing)'
+	forge-check/src/exec/action/check.rs:17
+	forge-tests/tests/forge/s08_runs/steps.rs:718 T
+2	'ok: only warnings'
+	forge-check/src/exec/action/check.rs:144
+	forge-tests/tests/forge/s08_runs/steps.rs:400 T
+2	"').and_then(|v| v.strip_suffix('"
+	forge-check/src/exec/keys/require.rs:116
+	forge-tests/src/record.rs:26
+2	'not applicable to the whole project: it holds what a change does, against what was there before'
+	forge-check/src/run/finish.rs:160
+	forge-tests/tests/forge/s08_runs/steps.rs:370 T
+2	'command_substitution'
+	forge-guard/src/line/walk.rs:152
+	forge-guard/src/line/walk/word.rs:64
+2	'process_substitution'
+	forge-guard/src/line/walk.rs:152
+	forge-guard/src/line/walk/word.rs:64
+2	'herestring_redirect'
+	forge-guard/src/line/walk.rs:265
+	forge-guard/src/line/walk/redirect.rs:30
+2	'{name} did not start: {e}'
+	forge-sdk/src/lsp.rs:52
+	forge-ecosystems/src/typescript/tsserver.rs:70
+2	'textDocument/didChange'
+	forge-sdk/src/lsp.rs:115
+	forge-services/src/types/service/relay.rs:92
+2	'textDocument/didClose'
+	forge-sdk/src/lsp.rs:125
+	forge-services/src/types/service/relay.rs:97
+2	'<task-notification>'
+	forge-capabilities/src/digest.rs:108
+	forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:174 T
+2	'<system-reminder>'
+	forge-capabilities/src/digest.rs:110
+	forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:176 T
+2	'Available if the task turns out to need them:'
+	forge-capabilities/src/deliver.rs:15
+	forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:21 T
+2	'(\\d+)\\.(\\d+)(?:\\.(\\d+))?'
+	forge-tools/src/versions.rs:152
+	forge-tests/src/gg.rs:44
+2	'export_statement'
+	forge-tools/src/config/dialect.rs:516
+	forge-extensions/src/typescript/snapshot_stale.rs:121
+2	'import_statement'
+	forge-tools/src/config/dialect.rs:539
+	forge-extensions/src/typescript/snapshot_stale.rs:26
+2	') || t.contains('
+	forge-tools/src/config/dialect.rs:713
+	forge-tests/src/http.rs:256
+2	'Content-Length: {}\\r\\n\\r\\n{body}'
+	forge-services/src/child.rs:77
+	forge-tests/src/lsp.rs:67
+2	'the type service is stopping'
+	forge-services/src/types/client.rs:39
+	forge-services/src/types/service/connections.rs:252
+2	'no server serves {language} here'
+	forge-services/src/types/service/host.rs:185
+	forge-services/src/types/service/mod.rs:135
+2	'the type service has no {slot} server'
+	forge-services/src/types/service/host.rs:241
+	forge-services/src/types/service/mod.rs:381
+2	'its asker stopped waiting'
+	forge-services/src/types/service/connections.rs:264
+	forge-services/src/types/service/mod.rs:478
+2	'compose-services'
+	forge-extensions/src/lib.rs:79
+	forge-extensions/src/docker/compose/services.rs:17
+2	') || f.ends_with('
+	forge-extensions/src/python/condor.rs:205
+	forge-extensions/src/kubernetes/manifests.rs:49
+2	'(^|/)migrations/'
+	forge-extensions/src/python/drf_permissions.rs:30
+	forge-extensions/src/python/public_api.rs:36
+2	'if the removal is intended for a major version, ask the user to accept this change'
+	forge-extensions/src/python/public_api.rs:23
+	forge-extensions/src/typescript/public_api.rs:18
+2	') || text.contains('
+	forge-extensions/src/typescript/env_example.rs:14
+	forge-ecosystems/src/typescript/types.rs:137
+2	'peerDependencies'
+	forge-extensions/src/supply_chain/new_deps/npm.rs:12
+	forge-ecosystems/src/typescript/mod.rs:202
+2	'class_definition'
+	forge-extensions/src/support/pyast.rs:68
+	forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:80 T
+2	'forge: stopped. Re-run with --force to overwrite, or move the files away.'
+	forge-apply/src/write.rs:36
+	forge-tests/src/fixtures.rs:246
+2	'.forge/personal/.gitignore'
+	forge-apply/src/desired/tools.rs:347
+	forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:49 T
+2	"These are this project's defaults. When the task or the user explicitly asks for something different, do what they ask and point out the conflict; never override an explicit instruction with these defaults."
+	forge-apply/src/desired/norms.rs:14
+	forge-tests/tests/forge/s05_norms_capabilities_setups.rs:41 T
+2	'Edit(forge.lock)'
+	forge-apply/src/desired/mod.rs:116
+	forge-tests/tests/forge/s10_apply/entries.rs:124 T
+2	'Edit(.forge/**)'
+	forge-apply/src/desired/mod.rs:116
+	forge-tests/tests/forge/s10_apply/entries.rs:124 T
+2	'Edit(.claude/rules/forge-*.md)'
+	forge-apply/src/desired/mod.rs:116
+	forge-tests/tests/forge/s10_apply/entries.rs:124 T
+2	'Bash(claude-forge use *)'
+	forge-apply/src/desired/mod.rs:119
+	forge-tests/tests/forge/s10_apply/entries.rs:169 T
+2	'enabledMcpjsonServers'
+	forge-apply/src/desired/mod.rs:333
+	forge-tests/tests/forge/s10_apply/tools.rs:63 T
+2	'claude-forge check'
+	forge-apply/src/diff/blocks.rs:10
+	forge-tests/tests/forge/s09_session/pre_tool.rs:226 T
+2	'# forge: begin (forge remove deletes this block)'
+	forge-apply/src/edit/block.rs:9
+	forge-tests/tests/forge/s10_apply/tools.rs:196 T
+2	").split('\\n').collect::<Vec<_>>().join("
+	forge-ecosystems/src/lsp.rs:328
+	forge-ecosystems/src/typescript/tsserver.rs:170
+2	').unwrap_or_else(|| '
+	forge-tests/tests/forge/main.rs:59 T
+	forge-tests/src/bin/forge-t.rs:24
+2	'The task needs a page checked in a real browser.'
+	forge-tests/tests/forge/s11_outputs_cli.rs:218 T
+	forge-tests/src/fixtures.rs:311
+2	'No TODO left in code.'
+	forge-tests/tests/forge/s11_outputs_cli.rs:670 T
+	forge-tests/src/fixtures.rs:260
+2	'^forge-[0-9a-f]{16}\\.sock$'
+	forge-tests/tests/forge/s06_tools/servers.rs:132 T
+	forge-tests/src/state.rs:88
+2	'{} is not JSON: {e}'
+	forge-tests/tests/forge/s09_session/support.rs:141 T
+	forge-tests/src/session.rs:352
+2	'Read(secrets/**)'
+	forge-tests/tests/forge/s09_session/pre_tool.rs:133 T
+	forge-tests/src/fixtures.rs:302
+2	'].as_object().expect('
+	forge-tests/tests/forge/s10_apply/entries.rs:201 T
+	forge-tests/src/fixtures.rs:180
+2	'import six\\n\\nsix.ensure_text(b\\"a\\")\\n'
+	forge-tests/tests/forge/s03_conditions/managers.rs:41 T
+	forge-tests/src/uv.rs:99
+2	'import six\\n\\nsix.ensure_text(b\\"b\\")\\n'
+	forge-tests/tests/forge/s03_conditions/managers.rs:42 T
+	forge-tests/src/uv.rs:100
+2	'{dir}/unit.toml'
+	forge-tests/tests/forge/s03_conditions/files_units.rs:140 T
+	forge-tests/src/fixtures.rs:149
+2	'the check did not run\\n{run:?}'
+	forge-tests/tests/forge/s03_conditions/conditions.rs:205 T
+	forge-tests/src/project.rs:442
+2	'No MARK left in text files.'
+	forge-tests/tests/forge/s04_rules/rules/file_scope.rs:33 T
+	forge-tests/src/fixtures.rs:20
+2	'--capability-selector'
+	forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:58 T
+	forge-tests/src/selector.rs:196
+2	'{what}\\n{self:?}'
+	forge-tests/src/session.rs:495
+	forge-tests/src/run.rs:207
+2	'stdout is not JSON: {e}'
+	forge-tests/src/session.rs:504
+	forge-tests/src/run.rs:291
+2	'cannot download {url}: HTTP {status}'
+	forge-tests/src/npm.rs:73
+	forge-tests/src/uv.rs:59

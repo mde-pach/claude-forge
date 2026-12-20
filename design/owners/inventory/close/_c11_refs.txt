@@ -1,0 +1,370 @@
+== 01.1 tests: 0 src: 0
+== 01.2 tests: 0 src: 0
+== 01.3 tests: 0 src: 0
+== 01.4 tests: 0 src: 0
+== 01.5 tests: 0 src: 0
+== 01.6 tests: 0 src: 0
+== 01.7 tests: 0 src: 0
+== 01.8 tests: 0 src: 0
+== 01.9 tests: 0 src: 0
+== 01.10 tests: 0 src: 0
+== 01.11 tests: 0 src: 0
+== 01.12 tests: 0 src: 0
+== 01.13 tests: 0 src: 0
+== 01.14 tests: 0 src: 0
+== 01.15 tests: 0 src: 2
+  S crates/forge-packs/build.rs:7: //! (spec 02.51), by the same loader and wire types as a project pack (spec 01.15).
+  S crates/forge-packs/src/source.rs:5: //! with the same wire types and the same checks (spec 01.15).
+== 01.16 tests: 0 src: 0
+== 01.17 tests: 0 src: 0
+== 01.18 tests: 0 src: 0
+== 01.19 tests: 0 src: 0
+== 01.20 tests: 0 src: 0
+== 01.21 tests: 0 src: 0
+== 01.22 tests: 0 src: 0
+== 01.23 tests: 0 src: 0
+== 01.24 tests: 0 src: 0
+== 01.25 tests: 0 src: 0
+== 01.26 tests: 0 src: 0
+== 01.27 tests: 0 src: 0
+== 01.28 tests: 0 src: 0
+== 01.29 tests: 0 src: 0
+== 01.30 tests: 0 src: 0
+== 01.31 tests: 0 src: 0
+== 01.32 tests: 0 src: 0
+== 02.17 tests: 0 src: 4
+  S crates/forge-model/src/facts.rs:152: /// The facts of the user level (02.17): no repository, one unit with no file.
+  S crates/forge-model/src/activation.rs:1: //! Activation (spec 02.9–02.17, 07.6–07.7): where each pack is active and why, computed once. A root pack is
+  S crates/forge-model/src/activation.rs:32: /// The plan is the user level's, where no pack is active (02.17).
+== 02.32 tests: 1 src: 4
+  T crates/forge-tests/tests/forge/s02_packs.rs:7: // Not observable: 02.32 (constrains the bundled packs only; a test cannot add a bundled pack), 02.40, 02.41, 02.45,
+  S crates/forge-packs/src/load/layout.rs:31: /// Who wins when two files define one id of a kind (02.3, 02.4, 02.24–02.32, 06.3, 06.8). Data files are not
+  S crates/forge-packs/src/load/layout.rs:152: /// 02.32: a bundled tool named after a bundled pack is defined in that pack.
+  S crates/forge-packs/src/load/layout.rs:161: issues.error(&file.file, "", format!("the tool {stem} belongs in {home}/tools/ (02.32)"));
+== 02.40 tests: 1 src: 6
+  T crates/forge-tests/tests/forge/s02_packs.rs:7: // Not observable: 02.32 (constrains the bundled packs only; a test cannot add a bundled pack), 02.40, 02.41, 02.45,
+  S crates/forge-packs/src/load/code.rs:1: //! Code entries (02.40–02.47) and the settings Shape (02.56).
+  S crates/forge-packs/src/load/code.rs:29: /// Code entries: 02.40–02.42 and 02.47 (02.45 once every name is known).
+  S crates/forge-packs/src/load/code.rs:76: /// 02.40: every declared entry is compiled into Forge; 02.47: every compiled extension is declared.
+== 02.41 tests: 1 src: 4
+  T crates/forge-tests/tests/forge/s02_packs.rs:7: // Not observable: 02.32 (constrains the bundled packs only; a test cannot add a bundled pack), 02.40, 02.41, 02.45,
+  S crates/forge-packs/src/ids.rs:130: /// A code entry's name, unique per code kind across packs (spec 02.41).
+  S crates/forge-packs/src/load/code.rs:47: /// One code entry of `pack`, at `pointer`: well shaped (02.42) and declared once (02.41).
+  S crates/forge-packs/src/load/code.rs:55: let m = format!("the {} code {name} is already declared by {} (02.41)", key.0, prev.pack);
+== 02.45 tests: 1 src: 7
+  T crates/forge-tests/tests/forge/s02_packs.rs:7: // Not observable: 02.32 (constrains the bundled packs only; a test cannot add a bundled pack), 02.40, 02.41, 02.45,
+  S crates/forge-packs/src/load/code.rs:14: /// A code entry's file, pointer and raw `data`, `roles` and `tools`, checked once every name is known (02.45).
+  S crates/forge-packs/src/load/code.rs:29: /// Code entries: 02.40–02.42 and 02.47 (02.45 once every name is known).
+  S crates/forge-packs/src/load/code.rs:95: /// 02.45: a code entry's data, roles and tools exist; resolved onto the entry.
+== 02.47 tests: 1 src: 5
+  T crates/forge-tests/tests/forge/s02_packs.rs:8: // 02.47 (code entries exist only in bundled packs, 02.42; their soundness is 02.57).
+  S crates/forge-packs/src/load/code.rs:1: //! Code entries (02.40–02.47) and the settings Shape (02.56).
+  S crates/forge-packs/src/load/code.rs:29: /// Code entries: 02.40–02.42 and 02.47 (02.45 once every name is known).
+  S crates/forge-packs/src/load/code.rs:76: /// 02.40: every declared entry is compiled into Forge; 02.47: every compiled extension is declared.
+== 03.42 tests: 1 src: 0
+  T crates/forge-tests/tests/forge/s03_conditions.rs:7: // Not observable: 03.42 (a language's `types` is one map: two type tools cannot be written), 03.48 (computing roles
+== 03.48 tests: 1 src: 2
+  T crates/forge-tests/tests/forge/s03_conditions.rs:7: // Not observable: 03.42 (a language's `types` is one map: two type tools cannot be written), 03.48 (computing roles
+  S crates/forge-model/src/roles.rs:149: /// Computes every role (03.43, 03.48).
+  S crates/forge-model/src/roles/index.rs:1: //! Which repository files each role holds (03.48): computed once per role definition, kept between commands, and
+== 03.69 tests: 1 src: 10
+  T crates/forge-tests/tests/forge/s03_conditions/managers.rs:1: //! 03.66–03.69 with the package managers the bundled packs name. The Python ones are real (uv pinned, Poetry, PDM and
+  S crates/forge-app/src/wiring.rs:143: /// (03.66–03.69).
+  S crates/forge-app/src/environments.rs:347: /// The ecosystem's probe of `path`, kept by the path's identity (03.69); without a probe, the path itself.
+  S crates/forge-packs/src/load/support/versions.rs:185: // `{name:--flag}` names `name`; an environment value (03.69) and a provided value (06.151) are always declared
+== 03.71 tests: 0 src: 3
+  S crates/forge-app/src/activate.rs:42: /// The root unit's environments that can be activated (03.71), and the ecosystems it uses that can be, with none
+  S crates/forge-packs/src/model/environment.rs:49: /// How it is activated in the agent's shell (03.71); never, without.
+  S crates/forge-packs/src/model/environment.rs:54: /// An environment's activation (03.71): its root's `bin` first on `PATH` and `var` naming the root, for a root
+== 04.89 tests: 0 src: 0
+== 04.117 tests: 1 src: 4
+  T crates/forge-tests/tests/forge/s04_rules/policies.rs:6: //! Not observable: none. Untestable as written: 04.117 (a `{<name>}` sandbox value needs a bundled `sandbox-value`
+  S crates/forge-app/src/wiring.rs:52: /// This machine's sandbox values (04.117), found by the `sandbox-value` pack code.
+  S crates/forge-sdk/src/sandbox.rs:1: //! The contract of a `sandbox-value` (spec 04.117): a value of this machine a sandbox policy names as `"{<name>}"`,
+  S crates/forge-apply/src/desired/mod.rs:70: /// A `sandbox-value` pack extension's answer, run by the caller through forge-sdk (04.117).
+== 05.62 tests: 0 src: 1
+  S crates/forge-capabilities/src/digest.rs:55: /// The digest of a first prompt: the request alone (05.31; capability tests, 05.62).
+== 05.70 tests: 1 src: 5
+  T crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:5: //! Not tested yet: 05.70 (the proposal and its `[y/N]` question) and 05.77's first half (the reason typed at that
+  S crates/forge-app/src/apply/tour.rs:226: /// A setup, by id (05.70).
+  S crates/forge-app/src/apply/round.rs:45: /// Asks to accept a setup's proposal, an include or a pack's setup (05.70–05.72): a no turns the setup off with
+  S crates/forge-sdk/src/setup.rs:71: /// Edits and the packages they need, and what the proposal says of them (`<what>`, 05.70).
+== 05.88 tests: 1 src: 1
+  T crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:9: //! Not tested: 05.88 (no form of a bundled tool's config is named that its dialect cannot edit).
+  S crates/forge-apply/src/change.rs:243: /// An include (or owned key) the tool's dialect cannot write: the change to make by hand (05.88, 06.62).
+== 06.2 tests: 1 src: 1
+  T crates/forge-tests/tests/forge/s06_tools.rs:9: //! - 06.2 (the build of the bundled packs), 06.10 (hooks read command models without loading packs: an internal
+  S crates/forge-packs/src/load/support/tool.rs:29: /// Tools: one pack each (02.4, 06.2), a project pack's replacing a bundled one (06.3, 02.30).
+== 06.10 tests: 2 src: 0
+  T crates/forge-tests/tests/forge/s06_tools.rs:9: //! - 06.2 (the build of the bundled packs), 06.10 (hooks read command models without loading packs: an internal
+  T crates/forge-tests/tests/forge/s06_tools/files.rs:1: //! 06.1–06.10 and 06.148: tool files, command models and formatters.
+== 06.11 tests: 2 src: 3
+  T crates/forge-tests/tests/forge/s06_tools.rs:10: //!   path), 06.11 (one resolution per tool and unit), 06.16 (a pin is never asked its version), 06.32 (resolutions
+  T crates/forge-tests/tests/forge/s06_tools/resolution.rs:1: //! 06.11–06.32: source and resolution.
+  S crates/forge-check/src/tools.rs:2: //! operations and resolve tools without knowing how the table is kept (06.11; the table is per process and never stored).
+  S crates/forge-tools/src/resolve.rs:1: //! Resolution (06.11–06.32): which executable runs tool T in unit U, at which version, decided once per (tool,
+  S crates/forge-tools/src/resolve.rs:652: /// A process's resolutions, by (tool, unit directory): each made at most once (06.11). A value, resolved per
+== 06.14 tests: 1 src: 1
+  T crates/forge-tests/tests/forge/s06_tools.rs:17: //! - Need a package manager's installed project, which no small real tool gives: 06.14 (`launcher` provenance),
+  S crates/forge-tools/src/resolve.rs:600: // A launcher's or a per-run version is asked once per run and never kept (06.13, 06.14).
+== 06.15 tests: 1 src: 6
+  T crates/forge-tests/tests/forge/s06_tools.rs:18: //!   06.15 (`version.from: manifest`), 06.82
+  S crates/forge-app/src/wiring.rs:86: /// Each ecosystem's `installed` description: the manifest file and its name and version keys (06.15).
+  S crates/forge-app/src/wiring.rs:111: /// 06.15: walking up from the executable's real path, the first directory holding an ecosystem's manifest
+  S crates/forge-packs/src/model/tool_version.rs:1: //! How a tool's version is read (spec 06 `version`, 06.12–06.15, 06.28). The same type is the file's schema and
+== 06.16 tests: 1 src: 0
+  T crates/forge-tests/tests/forge/s06_tools.rs:10: //!   path), 06.11 (one resolution per tool and unit), 06.16 (a pin is never asked its version), 06.32 (resolutions
+== 06.21 tests: 0 src: 2
+  S crates/forge-packs/src/model/ecosystem.rs:165: /// The runtime `launch` runs tools on (06.21).
+  S crates/forge-tools/src/unit.rs:27: /// The runtime `launch` runs tools on (06.21).
+== 06.32 tests: 2 src: 1
+  T crates/forge-tests/tests/forge/s06_tools.rs:10: //!   path), 06.11 (one resolution per tool and unit), 06.16 (a pin is never asked its version), 06.32 (resolutions
+  T crates/forge-tests/tests/forge/s06_tools/resolution.rs:1: //! 06.11–06.32: source and resolution.
+  S crates/forge-tools/src/resolve.rs:1: //! Resolution (06.11–06.32): which executable runs tool T in unit U, at which version, decided once per (tool,
+== 06.43 tests: 2 src: 4
+  T crates/forge-tests/tests/forge/s06_tools.rs:11: //!   are not stored), 06.43 (one runner), 06.57 (one function answers the config location), 06.95 (download timeouts,
+  T crates/forge-tests/tests/forge/s06_tools/invocation.rs:1: //! 06.43–06.55: invocation, usage errors and codes.
+  S crates/forge-tools/src/resolve.rs:626: /// Runs the executable with the version words, through the runner (06.43).
+  S crates/forge-tools/src/runner.rs:1: //! The one runner (06.43): every process run of a tool, whatever asks for it (an enforcement, a reader, an audit,
+  S crates/forge-tools/src/ops.rs:346: /// The invocation of this call through `runner` (06.43, 06.44).
+== 06.49 tests: 1 src: 3
+  T crates/forge-tests/tests/forge/s06_tools.rs:20: //! - 06.49 (a tool that cannot be started): its version is asked first, so it is `version-unreadable` (06.29).
+  S crates/forge-tools/src/runner.rs:3: //! the same reading of how it ended (06.49, 06.50).
+  S crates/forge-tools/src/runner.rs:49: /// A run that gave no output to read (06.49, 06.50). Never a finding.
+  S crates/forge-tools/src/runner.rs:79: /// The note it gives (06.49: `missing-tool`; 06.50: `forge-failure`).
+== 06.57 tests: 1 src: 1
+  T crates/forge-tests/tests/forge/s06_tools.rs:11: //!   are not stored), 06.43 (one runner), 06.57 (one function answers the config location), 06.95 (download timeouts,
+  S crates/forge-tools/src/config/mod.rs:65: /// in `dir` or the nearest directory above it, up to the root. The one answer every consumer gets (06.57).
+== 06.82 tests: 1 src: 9
+  T crates/forge-tests/tests/forge/s06_tools.rs:18: //!   06.15 (`version.from: manifest`), 06.82
+  S crates/forge-packs/src/model/tool_diagnostics.rs:1: //! A tool's diagnostics forms (spec 06 `diagnostics`, 06.78–06.82): how its plain output names files, locations,
+  S crates/forge-packs/src/model/tool_diagnostics.rs:27: /// An unresolved-import line (06.82).
+  S crates/forge-packs/src/model/tool_diagnostics.rs:109: /// The module an unresolved-import line names and the ecosystem that may provide it (06.82); a relative
+== 06.87 tests: 1 src: 1
+  T crates/forge-tests/tests/forge/s06_tools.rs:14: //! - Not arrangeable from a repository, since only bundled packs provision and serve (06.4): 06.87 (a sha256
+  S crates/forge-tools/src/provision.rs:150: /// The asset's sha256 is not the pin's (06.87).
+== 06.90 tests: 1 src: 2
+  T crates/forge-tests/tests/forge/s06_tools.rs:15: //!   mismatch), 06.90 (a repackaged binary with another sha256), 06.92 (an install without its executable), 06.110
+  S crates/forge-packs/src/model/tool_provision.rs:154: /// For a package repackaging an upstream binary: that binary's sha256 per platform (06.90).
+  S crates/forge-tools/src/provision.rs:211: /// A repackaged binary is not the upstream one (06.90).
+== 06.92 tests: 1 src: 1
+  T crates/forge-tests/tests/forge/s06_tools.rs:15: //!   mismatch), 06.90 (a repackaged binary with another sha256), 06.92 (an install without its executable), 06.110
+  S crates/forge-tools/src/provision.rs:199: /// The install left no executable (06.92).
+== 06.95 tests: 1 src: 1
+  T crates/forge-tests/tests/forge/s06_tools.rs:11: //!   are not stored), 06.43 (one runner), 06.57 (one function answers the config location), 06.95 (download timeouts,
+  S crates/forge-core/src/release.rs:17: /// The largest release asset downloaded (06.95).
+== 06.114 tests: 2 src: 7
+  T crates/forge-tests/tests/forge/s06_tools.rs:22: //!   driven over time: 06.114, 06.115, 06.116, 06.118, 06.120, 06.121, 06.123, 06.125, 06.126, 06.128, 06.130,
+  T crates/forge-tests/tests/forge/s06_tools/servers.rs:1: //! 06.114–06.143: servers, through `forge serve types` and its socket protocol (06 Formats, "Type service
+  S crates/forge-app/src/report/mod.rs:264: /// Its state (06.114).
+  S crates/forge-services/src/start.rs:2: //! fingerprint answers, starting it detached through `forge serve …` when it does not (06.114–06.116).
+  S crates/forge-services/src/control.rs:2: //! fingerprint, the ready check of 06.114) and `stop`. One JSON object per line; a server whose own protocol is
+== 06.115 tests: 1 src: 4
+  T crates/forge-tests/tests/forge/s06_tools.rs:22: //!   driven over time: 06.114, 06.115, 06.116, 06.118, 06.120, 06.121, 06.123, 06.125, 06.126, 06.128, 06.130,
+  S crates/forge-services/src/start.rs:162: /// Starts the server under the start lock (06.115) and waits for its ready check: the event that ends `starting`.
+  S crates/forge-services/src/error.rs:42: /// Another starter holds the start lock for longer than the start wait (06.115).
+  S crates/forge-services/src/server.rs:68: /// Its starters' lock file (06.115).
+== 06.116 tests: 1 src: 5
+  T crates/forge-tests/tests/forge/s06_tools.rs:22: //!   driven over time: 06.114, 06.115, 06.116, 06.118, 06.120, 06.121, 06.123, 06.125, 06.126, 06.128, 06.130,
+  S crates/forge-services/src/start.rs:2: //! fingerprint answers, starting it detached through `forge serve …` when it does not (06.114–06.116).
+  S crates/forge-services/src/error.rs:31: /// Another server already answers on the socket (06.116).
+  S crates/forge-services/src/socket.rs:1: //! A server's Unix socket: its address (06.124's long-path rule), binding it once (06.116), knowing whether it is
+== 06.117 tests: 2 src: 3
+  T crates/forge-tests/tests/forge/s06_tools.rs:12: //!   size limit and redirect policy; only the proxy is observable, tested under 06.93), 06.117 (the supervision
+  T crates/forge-tests/src/serve.rs:16: /// How long a server is given to answer on its socket: the start wait of 06.117.
+  S crates/forge-services/src/policy.rs:1: //! The numbers of supervision (06.117) and of the clients' waits: policy, one table for every server kind.
+  S crates/forge-services/src/policy.rs:6: /// The supervision table: one for the type service, the LSP hub and MCP servers alike (06.117).
+  S crates/forge-services/src/policy.rs:42: /// The one supervision table (06.117).
+== 06.118 tests: 1 src: 11
+  T crates/forge-tests/tests/forge/s06_tools.rs:22: //!   driven over time: 06.114, 06.115, 06.116, 06.118, 06.120, 06.121, 06.123, 06.125, 06.126, 06.128, 06.130,
+  S crates/forge-app/src/report/mod.rs:269: /// What its supervision said for the person (06.118).
+  S crates/forge-services/src/start.rs:45: /// What starting it said for the person (restarts, 06.118).
+  S crates/forge-services/src/start.rs:49: /// A server as `forge status` shows it (06.118, 06.119): its state and what its supervision said for the person.
+== 06.120 tests: 1 src: 7
+  T crates/forge-tests/tests/forge/s06_tools.rs:22: //!   driven over time: 06.114, 06.115, 06.116, 06.118, 06.120, 06.121, 06.123, 06.125, 06.126, 06.128, 06.130,
+  S crates/forge-packs/src/model/tool_serve.rs:1: //! The launch candidates of a tool's `serve` section (06.120, 06.123): one way each to obtain a file or command a
+  S crates/forge-tools/src/serve.rs:2: //! forge-packs, checked at load) is available (06.120, 06.123). Supervision, fingerprints and logs are
+  S crates/forge-tools/src/serve.rs:58: /// A tool candidate's tool is unavailable (its reason gives the note, 06.120).
+== 06.121 tests: 1 src: 7
+  T crates/forge-tests/tests/forge/s06_tools.rs:22: //!   driven over time: 06.114, 06.115, 06.116, 06.118, 06.120, 06.121, 06.123, 06.125, 06.126, 06.128, 06.130,
+  S crates/forge-services/src/server.rs:2: //! `forge serve` words that start it, and its fingerprint (06.121).
+  S crates/forge-services/src/server.rs:96: /// A stable hash of Forge's version and a server's full configuration (06.121). A running server with another
+  S crates/forge-services/src/types/config.rs:3: //! (06.152). Its starters and the service prepare it the same way, so they agree on the fingerprint (06.121).
+== 06.125 tests: 1 src: 6
+  T crates/forge-tests/tests/forge/s06_tools.rs:22: //!   driven over time: 06.114, 06.115, 06.116, 06.118, 06.120, 06.121, 06.123, 06.125, 06.126, 06.128, 06.130,
+  S crates/forge-app/src/servers.rs:157: /// need, its environment and the files that restart it (06.125, 06.128).
+  S crates/forge-app/src/hook/runtime/types.rs:69: // the service prepares the unit, and starts its servers (06.124, 06.125)
+  S crates/forge-packs/src/model/tool_serve.rs:172: /// The type service's language (06.125).
+== 06.128 tests: 1 src: 10
+  T crates/forge-tests/tests/forge/s06_tools.rs:22: //!   driven over time: 06.114, 06.115, 06.116, 06.118, 06.120, 06.121, 06.123, 06.125, 06.126, 06.128, 06.130,
+  S crates/forge-app/src/servers.rs:157: /// need, its environment and the files that restart it (06.125, 06.128).
+  S crates/forge-app/src/servers.rs:312: /// restarts the unit's servers (06.128).
+  S crates/forge-app/src/pack/judge.rs:133: /// (06.128).
+== 06.132 tests: 1 src: 6
+  T crates/forge-tests/tests/forge/s06_tools.rs:23: //!   06.131, 06.132, 06.133, 06.134, 06.135, 06.136, 06.137, 06.138, 06.139, 06.140, 06.141.
+  S crates/forge-sdk/src/types.rs:287: /// The server is still loading the project (06.132).
+  S crates/forge-services/src/types/client.rs:29: /// No answer in time while the language is still loading (06.132).
+  S crates/forge-services/src/types/client.rs:47: /// The note a failure gives the person (chapter 04's code questions; 06.132 says when a `Loading` is silent).
+== 06.134 tests: 1 src: 1
+  T crates/forge-tests/tests/forge/s06_tools.rs:23: //!   06.131, 06.132, 06.133, 06.134, 06.135, 06.136, 06.137, 06.138, 06.139, 06.140, 06.141.
+  S crates/forge-services/src/types/service/relay.rs:6: //!   answer; its `initialized`, `shutdown`, `exit` and `$/cancelRequest` are not passed on (06.134).
+== 06.135 tests: 1 src: 2
+  T crates/forge-tests/tests/forge/s06_tools.rs:23: //!   06.131, 06.132, 06.133, 06.134, 06.135, 06.136, 06.137, 06.138, 06.139, 06.140, 06.141.
+  S crates/forge-sdk/src/types.rs:460: /// LSP's JSON-RPC 2.0. A server's own requests are answered as the hub answers them (06.135): each item of
+  S crates/forge-services/src/types/service/relay.rs:8: //!   notifications go to every initialized client; its requests are answered by the slot's settings (06.135).
+== 06.136 tests: 1 src: 2
+  T crates/forge-tests/tests/forge/s06_tools.rs:23: //!   06.131, 06.132, 06.133, 06.134, 06.135, 06.136, 06.137, 06.138, 06.139, 06.140, 06.141.
+  S crates/forge-services/src/types/service/docs.rs:1: //! The documents relayed clients have open (06.136): one text per document, open while any client has it open,
+  S crates/forge-services/src/types/service/relay.rs:9: //! - One text per open document, the server shown the whole text (06.136).
+== 06.138 tests: 1 src: 7
+  T crates/forge-tests/tests/forge/s06_tools.rs:23: //!   06.131, 06.132, 06.133, 06.134, 06.135, 06.136, 06.137, 06.138, 06.139, 06.140, 06.141.
+  S crates/forge-app/src/servers.rs:1: //! A project's servers, prepared from its plan, in one place: what `forge serve` runs (06.124, 06.133, 06.138), the
+  S crates/forge-app/src/servers.rs:57: /// `f` on the project's servers, prepared from its plan; 06.138: an MCP server's pin is installed first, under
+  S crates/forge-app/src/servers.rs:211: /// An MCP server (06.138), with the languages that hold in the project (06.141).
+== 06.139 tests: 1 src: 3
+  T crates/forge-tests/tests/forge/s06_tools.rs:23: //!   06.131, 06.132, 06.133, 06.134, 06.135, 06.136, 06.137, 06.138, 06.139, 06.140, 06.141.
+  S crates/forge-services/src/mcp/mod.rs:2: //! Claude Code session. Its settings are written in its home (06.139), then this process stays between Claude
+  S crates/forge-services/src/mcp/mod.rs:40: /// Its settings file and the text it gets (06.139).
+  S crates/forge-services/src/mcp/mod.rs:140: /// then the owned section, one entry per Forge-provided language (06.139). Values are written as JSON, which YAML
+== 06.140 tests: 1 src: 3
+  T crates/forge-tests/tests/forge/s06_tools.rs:23: //!   06.131, 06.132, 06.133, 06.134, 06.135, 06.136, 06.137, 06.138, 06.139, 06.140, 06.141.
+  S crates/forge-services/src/mcp/proxy.rs:2: //! [`Supervisor`] when it exits during the session, the handshake replayed (06.140).
+  S crates/forge-services/src/mcp/proxy.rs:179: /// handshake is replayed (06.140); an error when it does not start.
+  S crates/forge-services/src/mcp/mod.rs:4: //! it again, the MCP handshake is replayed and the calls in flight are answered with an error (06.140). The server
+== 06.141 tests: 2 src: 6
+  T crates/forge-tests/tests/forge/s06_tools.rs:23: //!   06.131, 06.132, 06.133, 06.134, 06.135, 06.136, 06.137, 06.138, 06.139, 06.140, 06.141.
+  T crates/forge-tests/tests/forge/s10_apply.rs:75: /// `fresh()` plus a Python project, so a language of the bundled Serena server holds (06.141) and apply sets the
+  S crates/forge-app/src/servers.rs:193: /// The tools whose `serve.lsp` serves a language the project's MCP servers are given (06.141): every unit's type
+  S crates/forge-app/src/servers.rs:211: /// An MCP server (06.138), with the languages that hold in the project (06.141).
+  S crates/forge-app/src/servers.rs:228: /// The ids of an MCP server's languages that hold here, in its order, each once (06.141): its pack is active
+== 06.142 tests: 1 src: 0
+  T crates/forge-tests/tests/forge/s06_tools.rs:13: //!   numbers), 06.142 (a pointer to chapters 09 and 10).
+== 06.143 tests: 2 src: 0
+  T crates/forge-tests/tests/forge/s06_tools.rs:16: //!   (an audit report that cannot be read), 06.143 (a `types` section without its code entry).
+  T crates/forge-tests/tests/forge/s06_tools/servers.rs:1: //! 06.114–06.143: servers, through `forge serve types` and its socket protocol (06 Formats, "Type service
+== 06.149 tests: 0 src: 0
+== 06.150 tests: 0 src: 6
+  S crates/forge-app/src/exec.rs:3: //! rules resolve it, and the call gets the value words of the operation it starts with (06.150); the launch is kept
+  S crates/forge-tools/src/resolve.rs:68: /// The values its templates may name (06.150): its unit's environment's (`environment.<value>`) and its
+  S crates/forge-tools/src/resolve.rs:547: /// The values the tool's templates may name in the unit (06.150): its environment's, then its provided ones.
+== 06.157 tests: 1 src: 0
+  T crates/forge-tests/tests/forge/s06_tools/servers.rs:387: /// its own slot beside ty's (06.157), with `rules` beside it; `a.py` and `b.py` committed clean, and Forge's layers
+== 06.160 tests: 0 src: 0
+== 08.13 tests: 1 src: 4
+  T crates/forge-tests/tests/forge/s08_runs.rs:8: //! - 08.12, 08.13, 08.14 (how added lines are computed and formatted base copies kept: internal to attribution),
+  S crates/forge-check/src/change.rs:379: /// The lines in both sets of ranges (08.13: added against the base copy and against its formatted copy).
+  S crates/forge-check/src/exec/filter.rs:2: //! formatted (a tool's `format` operation, through forge-tools' formatters, or a shell command), as `{file}` would be. Runs use it on base copies (08
+  S crates/forge-check/src/run/added.rs:1: //! The lines a change added, against its base copies as their formatters write them (08.13).
+== 08.14 tests: 1 src: 0
+  T crates/forge-tests/tests/forge/s08_runs.rs:8: //! - 08.12, 08.13, 08.14 (how added lines are computed and formatted base copies kept: internal to attribution),
+== 08.21 tests: 1 src: 2
+  T crates/forge-tests/tests/forge/s08_runs.rs:9: //!   08.21 (concurrency inside a phase; its result equals a sequential run's), 08.44 (how the base tree copy is
+  S crates/forge-check/src/run/steps.rs:1: //! The steps of a run in order (08.19–08.21): each step's jobs, fixes and rewriting actions alone, the rest
+  S crates/forge-check/src/run/steps.rs:103: /// most one per core (08.21, 08.35, 08.39).
+== 08.26 tests: 1 src: 6
+  T crates/forge-tests/tests/forge/s08_runs.rs:13: //! - 08.26: needs a scratch rule's tool codes and the tool's configuration built from them (ruff's), driven by a
+  S crates/forge-check/src/exec/mod.rs:299: /// Which diagnostics of a `run` job's tool are candidates (08.26).
+  S crates/forge-check/src/exec/action/tool.rs:209: /// The codes the rule's `tool` enforcements of `tool` switch on; in a scratch run, the scratch rules' (08.26).
+  S crates/forge-check/src/run/plan.rs:75: /// The codes each tool's `tool` enforcements of scratch rules switch on (08.26); empty outside scratch runs.
+== 08.44 tests: 1 src: 14
+  T crates/forge-tests/tests/forge/s08_runs.rs:9: //!   08.21 (concurrency inside a phase; its result equals a sequential run's), 08.44 (how the base tree copy is
+  S crates/forge-packs/src/model/environment.rs:47: /// How a base tree copy takes it (08.44).
+  S crates/forge-check/src/base_tree.rs:1: //! A copy of the base tree (08.44), where an action runs again to tell what the change caused from what was already
+  S crates/forge-check/src/base_tree.rs:22: /// The most bytes of ignored files a copy takes: past it the comparison is not made (08.44's `why`).
+== 08.48 tests: 1 src: 4
+  T crates/forge-tests/tests/forge/s08_runs.rs:10: //!   built), 08.48 (self-attributed findings are taken as they are: no outside difference from 08.41), 08.54 and
+  S crates/forge-check/src/exec/keys.rs:6: //! (self-attributed, 08.48). The engine knows formats, paths and operations; which files, keys and values matter is
+  S crates/forge-check/src/exec/mod.rs:145: /// A candidate whose origin is decided by its producer, not by its file (08.48): self-attributed in a change,
+  S crates/forge-sdk/src/action.rs:477: /// Taken as they are: the code compared with the base itself (08.48).
+== 08.54 tests: 1 src: 2
+  T crates/forge-tests/tests/forge/s08_runs.rs:10: //!   built), 08.48 (self-attributed findings are taken as they are: no outside difference from 08.41), 08.54 and
+  S crates/forge-check/src/exec/action.rs:3: //! policy says (08.34, 08.35), their timeouts against the run's budget (08.31, 08.54).
+  S crates/forge-check/src/exec/mod.rs:115: /// The time left in the budget; `None` when it ran out (08.54).
+== 08.55 tests: 1 src: 1
+  T crates/forge-tests/tests/forge/s08_runs.rs:11: //!   08.55 (budget accounting and process groups), 08.56, 08.57, 08.58, 08.59, 08.60, 08.61, 08.64, 08.65 (the
+  S crates/forge-core/src/world/interrupt.rs:8: //! action runs in a process group of its own (08.55), led by the child Forge started.
+== 08.56 tests: 1 src: 6
+  T crates/forge-tests/tests/forge/s08_runs.rs:11: //!   08.55 (budget accounting and process groups), 08.56, 08.57, 08.58, 08.59, 08.60, 08.61, 08.64, 08.65 (the
+  S crates/forge-cli/src/internal.rs:2: //! request's JSON on stdin and the response's JSON on stdout (08.56); and `internal download-forge <version>`, the
+  S crates/forge-check/src/exec/mod.rs:34: /// The engine functions (04.72), under the one contract of engine functions and pack extensions (08.56): the
+  S crates/forge-check/src/functions/mod.rs:2: //! functions and pack extensions (08.56). Each reads only its action request and the ports; what differs between
+== 08.57 tests: 1 src: 7
+  T crates/forge-tests/tests/forge/s08_runs.rs:11: //!   08.55 (budget accounting and process groups), 08.56, 08.57, 08.58, 08.59, 08.60, 08.61, 08.64, 08.65 (the
+  S crates/forge-check/src/exec/action/code.rs:1: //! Engine functions and pack extensions run as actions (08.57–08.61): given an action request of only what they
+  S crates/forge-check/src/exec/action/code.rs:96: /// The action request of an engine function or pack extension (spec 08 Formats): only what it `declared` (08.57),
+  S crates/forge-sdk/src/action.rs:288: /// (08.57), and no accept entry (08.61). [`ActionRequest`] and [`crate::setup::SetupRequest`] add their own fields.
+== 08.58 tests: 1 src: 2
+  T crates/forge-tests/tests/forge/s08_runs.rs:11: //!   08.55 (budget accounting and process groups), 08.56, 08.57, 08.58, 08.59, 08.60, 08.61, 08.64, 08.65 (the
+  S crates/forge-check/src/outcome.rs:29: /// The finding (its rule is the rule whose action gave it, 08.58).
+  S crates/forge-check/src/exec/action/code.rs:185: /// The response of a function or extension, as the run reads it (08.58–08.60).
+== 08.59 tests: 1 src: 1
+  T crates/forge-tests/tests/forge/s08_runs.rs:11: //!   08.55 (budget accounting and process groups), 08.56, 08.57, 08.58, 08.59, 08.60, 08.61, 08.64, 08.65 (the
+  S crates/forge-sdk/src/action.rs:473: /// How the run attributes the candidates (spec 08.59).
+== 08.60 tests: 1 src: 7
+  T crates/forge-tests/tests/forge/s08_runs.rs:11: //!   08.55 (budget accounting and process groups), 08.56, 08.57, 08.58, 08.59, 08.60, 08.61, 08.64, 08.65 (the
+  S crates/forge-check/src/exec/action/code.rs:185: /// The response of a function or extension, as the run reads it (08.58–08.60).
+  S crates/forge-check/src/functions/mod.rs:143: /// A `forge-failure` answer (08.60).
+  S crates/forge-sdk/src/action.rs:21: /// its own failure (08.60): it answers a skip or a `forge-failure` note.
+== 08.61 tests: 1 src: 3
+  T crates/forge-tests/tests/forge/s08_runs.rs:11: //!   08.55 (budget accounting and process groups), 08.56, 08.57, 08.58, 08.59, 08.60, 08.61, 08.64, 08.65 (the
+  S crates/forge-check/src/exec/action/code.rs:1: //! Engine functions and pack extensions run as actions (08.57–08.61): given an action request of only what they
+  S crates/forge-check/src/exec/action/code.rs:97: /// never an accept entry (08.61).
+  S crates/forge-sdk/src/action.rs:288: /// (08.57), and no accept entry (08.61). [`ActionRequest`] and [`crate::setup::SetupRequest`] add their own fields.
+== 08.64 tests: 1 src: 0
+  T crates/forge-tests/tests/forge/s08_runs.rs:11: //!   08.55 (budget accounting and process groups), 08.56, 08.57, 08.58, 08.59, 08.60, 08.61, 08.64, 08.65 (the
+== 08.65 tests: 1 src: 0
+  T crates/forge-tests/tests/forge/s08_runs.rs:11: //!   08.55 (budget accounting and process groups), 08.56, 08.57, 08.58, 08.59, 08.60, 08.61, 08.64, 08.65 (the
+== 09.17 tests: 1 src: 1
+  T crates/forge-tests/tests/forge/s09_session.rs:7: // Not observable: 09.17 (a hook resolves its scope once per process), 09.35 (what the turn snapshot holds inside
+  S crates/forge-app/src/hook/scope.rs:101: /// Resolves the scope of `envelope` at `level` (09.17), once.
+== 09.35 tests: 2 src: 4
+  T crates/forge-tests/tests/forge/s09_session.rs:7: // Not observable: 09.17 (a hook resolves its scope once per process), 09.35 (what the turn snapshot holds inside
+  T crates/forge-tests/tests/forge/s09_session/turn.rs:1: //! 09 "UserPromptSubmit and the turn": 09.32–09.38 (09.35, 09.39 and 09.40: see the chapter's module).
+  S crates/forge-app/src/hook/turn.rs:34: /// Larger than the copy budget: not copied (09.35).
+  S crates/forge-app/src/hook/snapshot.rs:1: //! The working tree, read through git (spec 09 "Turn snapshot", "Tree hash", 09.35, 09.52–09.55): the uncommitted
+  S crates/forge-app/src/hook/snapshot.rs:18: /// Paths a snapshot leaves out besides ignored files (09.35).
+== 09.39 tests: 2 src: 2
+  T crates/forge-tests/tests/forge/s09_session.rs:8: // the store), 09.39 (what the type service is told when a turn opens), 09.106 (the store's items as files), 09.109
+  T crates/forge-tests/tests/forge/s09_session/turn.rs:1: //! 09 "UserPromptSubmit and the turn": 09.32–09.38 (09.35, 09.39 and 09.40: see the chapter's module).
+  S crates/forge-app/src/hook/decide/mod.rs:287: /// What the type service is told (09.29, 09.39, 09.102).
+  S crates/forge-app/src/hook/runtime/types.rs:1: //! The type service as the session uses it (09.29, 09.39, 09.66–09.68, 09.102): registered with at SessionStart
+== 09.106 tests: 2 src: 1
+  T crates/forge-tests/tests/forge/s09_session.rs:8: // the store), 09.39 (what the type service is told when a turn opens), 09.106 (the store's items as files), 09.109
+  T crates/forge-tests/tests/forge/s09_session/state.rs:2: //! the post-tool tests; 09.106 and 09.109: see the chapter's module).
+  S crates/forge-app/src/hook/store.rs:4: //! they change. No item is meant by a file's existence alone (09.106): a missing file is the item's default value.
+== 09.109 tests: 2 src: 0
+  T crates/forge-tests/tests/forge/s09_session.rs:8: // the store), 09.39 (what the type service is told when a turn opens), 09.106 (the store's items as files), 09.109
+  T crates/forge-tests/tests/forge/s09_session/state.rs:2: //! the post-tool tests; 09.106 and 09.109: see the chapter's module).
+== 10.73 tests: 2 src: 0
+  T crates/forge-tests/tests/forge/s10_apply.rs:62: /// its segments joined by `.`, as drift lines name it (10.73).
+  T crates/forge-tests/tests/forge/s10_apply/drift.rs:60: // 10.73: `<file>: <key> <value> is missing`; `<file>: <key> is <actual> (forge wrote <recorded>)`.
+== 10.74 tests: 0 src: 0
+== 12.1 tests: 1 src: 0
+  T crates/forge-tests/tests/forge/s12_distribution.rs:8: // Not observable: 12.1, 12.2, 12.3, 12.4 (what the release workflow publishes and how it builds), 12.33 (the detached
+== 12.2 tests: 1 src: 0
+  T crates/forge-tests/tests/forge/s12_distribution.rs:8: // Not observable: 12.1, 12.2, 12.3, 12.4 (what the release workflow publishes and how it builds), 12.33 (the detached
+== 12.3 tests: 1 src: 0
+  T crates/forge-tests/tests/forge/s12_distribution.rs:8: // Not observable: 12.1, 12.2, 12.3, 12.4 (what the release workflow publishes and how it builds), 12.33 (the detached
+== 12.4 tests: 1 src: 2
+  T crates/forge-tests/tests/forge/s12_distribution.rs:8: // Not observable: 12.1, 12.2, 12.3, 12.4 (what the release workflow publishes and how it builds), 12.33 (the detached
+  S crates/forge-app/src/self_update.rs:13: /// The `cargo install` line of 12.4.
+  S crates/forge-launcher/src/download.rs:26: /// Forge publishes no release for this platform (spec 12.4).
+== 12.15 tests: 1 src: 0
+  T crates/forge-tests/tests/forge/s12_distribution.rs:11: // Need a harness helper (the npm and PyPI packages built and installed locally): 12.15, 12.16, 12.17, 12.18, 12.19.
+== 12.16 tests: 1 src: 0
+  T crates/forge-tests/tests/forge/s12_distribution.rs:11: // Need a harness helper (the npm and PyPI packages built and installed locally): 12.15, 12.16, 12.17, 12.18, 12.19.
+== 12.17 tests: 1 src: 0
+  T crates/forge-tests/tests/forge/s12_distribution.rs:11: // Need a harness helper (the npm and PyPI packages built and installed locally): 12.15, 12.16, 12.17, 12.18, 12.19.
+== 12.18 tests: 1 src: 0
+  T crates/forge-tests/tests/forge/s12_distribution.rs:11: // Need a harness helper (the npm and PyPI packages built and installed locally): 12.15, 12.16, 12.17, 12.18, 12.19.
+== 12.19 tests: 1 src: 0
+  T crates/forge-tests/tests/forge/s12_distribution.rs:11: // Need a harness helper (the npm and PyPI packages built and installed locally): 12.15, 12.16, 12.17, 12.18, 12.19.
+== 12.33 tests: 1 src: 5
+  T crates/forge-tests/tests/forge/s12_distribution.rs:8: // Not observable: 12.1, 12.2, 12.3, 12.4 (what the release workflow publishes and how it builds), 12.33 (the detached
+  S crates/forge-launcher/src/download.rs:1: //! Getting a pinned Forge release into `<cache>/bin/forge-<version>` (spec 12.31–12.33): `SHA256SUMS`, then this
+  S crates/forge-launcher/src/lib.rs:36: /// The hidden command the detached download runs: `claude-forge internal download-forge <version>` (spec 12.33).
+  S crates/forge-launcher/src/lib.rs:244: /// Starts this executable's detached download of `pin` (spec 12.33): own process group, stdio on `/dev/null`,
+== 12.44 tests: 1 src: 0
+  T crates/forge-tests/tests/forge/s12_distribution.rs:9: // download's process group and stdio), 12.44 (the same roots on the other operating system), 12.53 (the minimum
+== 12.53 tests: 1 src: 0
+  T crates/forge-tests/tests/forge/s12_distribution.rs:9: // download's process group and stdio), 12.44 (the same roots on the other operating system), 12.53 (the minimum

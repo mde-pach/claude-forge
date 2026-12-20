@@ -1,0 +1,26 @@
+g07 | M53 test file a test-edits rule judges || Ledger itself says unverified; not checked further.
+g07 | M55 whether the plan has a type check || Not read.
+g07 | M56 id of a call a snapshot collects || pre.rs side read; post.rs not read.
+g07 | M60 whether the agent woke (exit 2) (test harness) || Not read.
+g07 | M73 capability log line format || Not read.
+g07 | M76 catalogue reading place (Here assembly) || machine.rs confirmed; the other two not read.
+g07 | F0 DOC smell crates/forge-capabilities/Cargo.toml:3: Description says 'the three gates' and 'capability tests'; spec 02.63: a capability has no test cases; gates are two. || Spec 02.63 not checked.
+g07 | F6 NAME smell crates/forge-tests/src/session.rs:635: blocks() is has_context(): a Stop block and plain added context render identically, so the name promises a distinction the assertion cannot make. || Not read beyond evidence match.
+g07 | F56 DUP smell crates/forge-app/src/hook/decide/norms.rs:10: PackId::last on a String id. || Not read.
+g07 | F59 DUP smell crates/forge-app/src/hook/runtime/effects.rs:100: mtime as Duration since epoch written twice. || Not read.
+g07 | F72 DR4 smell crates/forge-app/src/hook/decide/mod.rs:401: reviewer: bool for the caller's role. || Not read.
+g07 | F81 SIZE smell crates/forge-app/src/hook/runtime/effects.rs:37: 62 lines. || Size not counted.
+g07 | F84 VIS smell crates/forge-app/src/hook/mod.rs:32: Budgets, TextCap, Settings, EnvFile, Rewake, Terminal, HookError, EventName, NoteStore, Attendance are pub; only run, statusline, Level, Emitted are used outsid || pub list not audited.
+g07 | F98 LIT smell crates/forge-app/src/host/wire.rs:61: Bare 120-char cap and character set decided in host while SessionId's component rules live in forge-core. || Not read.
+g07 | F124 DOC smell crates/forge-capabilities/src/digest.rs:55: The doc says capability tests (05.62) use this, but its only caller is Digest::of. || Not read.
+g07 | F183 ERR smell crates/forge-guard/src/line/walk.rs:294: Invalid UTF-8 slices become '' and a set_language failure becomes 'no tree' silently. || Not read.
+g07 | F190 INV1 smell crates/forge-packs/src/load/support.rs:80: Command models are deserialized into the model type itself (Deserialize via serde try_from CommandFile, JsonSchema with CommandFile): the conversion is hidden i || Not read.
+g07 | F197 DUP smell crates/forge-app/src/activate.rs:56: activate renders an environment's place as its root only; EnvironmentRecord::place adds 'run by <launch>' and found_by. || Other side not read.
+g07 | F202 KNOB smell crates/forge-guard/src/guard.rs:150: Guard::models is pub and its only caller is the guard test (bundled_models). || Callers not fully grepped (hook may use models via planning).
+g07 | F206 DUP smell crates/forge-guard/tests/guard.rs:586: The five-permission policy of s04_96 is written out verbatim in both test binaries. || Not read.
+g07 | F218 DUP smell crates/forge-tests/src/selector.rs:209: committed applied project with selector consent: ready() sequence plus bundled_off and consent || Not read.
+g07 | F224 ERR smell crates/forge-app/src/apply/ask.rs:80: consent to the capability selector and its key: `_ => None` over Reply; store.state error treated as not-on (asks again) || Partly read; Reply catch-all not seen.
+g07 | F227 ERR smell crates/forge-app/src/pipeline.rs:144: plugins the person's user settings enable: Claude Code settings.json/enabledPlugins read outside host module; parse errors -> empty || Not read.
+g07 | F260 INV2 smell crates/forge-check/src/functions/tests.rs:226: test-edits engine function: tests-role membership re-decided from role default globs (model's is_marked owns it); repo_path closure copy; advice texts literal || Not read.
+g07 | F266 DR5 smell crates/forge-guard/src/behaviour.rs:140: behaviour state after a call and whether it decides: b.kinds.get(i) else-branch is impossible (i comes from classify on the same b); returns (bool, state) || Not read.
+g07 | F284 LIT smell crates/forge-packs/src/load/migrations.rs:119: migrations desugared into norms and on-demand capabilities: 58 lines; engine writes prose and the literal 'claude-forge use {name}' though forge_core::PROGRAM e || Not read.

@@ -1,0 +1,1208 @@
+===== crates/forge-packs/src/load/checks.rs [150, 161, 212, 216, 238, 259, 266]
+ 141         ctx.issues.error(file, p, "a grep gives pattern or patterns, not both (04.41)");
+ 142     }
+ 143     if g.table.is_some() && g.records.is_some() {
+ 144         ctx.issues.error(file, p, "a grep gives table or records, not both (04.33)");
+ 145     }
+ 146     let Some(table) = g.table.as_deref() else {
+ 147         return;
+ 148     };
+ 149     let fields: Option<BTreeSet<String>> = DataName::parse(table)
+>150         .ok()
+ 151         .and_then(|n| ctx.names.data.get(&n))
+ 152         .map(|entries| entries.values().filter_map(Value::as_object).flat_map(|o| o.keys().cloned()).collect());
+ 153     if let Some(name) = g.pattern.as_deref().and_then(|pattern| fields_named(pattern).first().copied()) {
+ 154         ctx.issues.error(
+ 155             file,
+ 156             ptr(p, "pattern"),
+ 157             format!("{{{name}}}: a pattern without rows names no placeholder (04.37)"),
+ 158         );
+ 159     }
+ 160     let unknown = |name: &str| name != "key" && fields.as_ref().is_some_and(|f| !f.contains(name));
+>161     let named = g.patterns.iter().flatten().enumerate();
+ 162     for (j, entry, name) in named.flat_map(|(j, e)| fields_named(&e.pattern).into_iter().map(move |n| (j, e, n))) {
+ 163         let message = match entry.rows {
+ 164             None => format!("{{{name}}}: an entry without rows names no placeholder (04.37)"),
+ 165             Some(_) if unknown(name) => format!("{{{name}}}: no record of {table} has the field {name} (04.37)"),
+  --
+ 203         at.pop();
+ 204     }
+ 205 }
+ 206 
+ 207 /// 03.59: each `keys` place has a format: its own, else the `config-formats` data's for its name, else for its
+ 208 /// extension.
+ 209 fn keys_formats(k: &wr::Keys, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) {
+ 210     let formats = &ctx.engine.config_formats;
+ 211     let known = |place: &str| {
+>212         let name = place.rsplit('/').next().unwrap_or(place);
+ 213         formats.contains_key(name)
+ 214             || name.rsplit_once('.').is_some_and(|(_, ext)| formats.contains_key(&format!("*.{ext}")))
+ 215     };
+>216     let formatless = k.files.iter().flatten().enumerate().filter(|(_, f)| f.format.is_none() && !known(&f.file));
+ 217     for (j, f) in formatless {
+ 218         let m = format!(
+ 219             "{} has no format: give format, or a config-formats entry for its name or extension (03.59)",
+ 220             f.file
+  --
+ 229     // `files_via: tool`: the tool selects the files itself (resolution 68).
+ 230     if matches!(r.files_via, Some(wr::FilesVia::Tool(_))) {
+ 231         return;
+ 232     }
+ 233     let receives = match action {
+ 234         wr::Action::Function(_) | wr::Action::Extension(_) => true,
+ 235         wr::Action::Shell(sh) => placeholders(&sh.shell).contains(&"files"),
+ 236         wr::Action::Tool(t) => {
+ 237             let decl = ToolId::parse(&t.tool)
+>238                 .ok()
+ 239                 .and_then(|id| s.tools.get(&id))
+ 240                 .and_then(|tool| tool.operations.iter().find(|(n, _)| n.as_str() == t.op));
+ 241             // An undeclared operation is reported where it is named.
+ 242             decl.is_none_or(|(_, op)| op.files != OpFiles::None)
+  --
+ 250         );
+ 251     }
+ 252 }
+ 253 
+ 254 /// 06.155: an operation a server answers is given no option, which no server request carries (a path selects files),
+ 255 /// and a shell command names none: it would paste a command line, which never asks the server (06.51).
+ 256 fn served_ops(action: &wr::Action, p: &str, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
+ 257     let served = |tool: &str, op: &str| {
+ 258         ToolId::parse(tool)
+>259             .ok()
+ 260             .and_then(|id| s.tools.get(&id))
+ 261             .and_then(|t| t.operations.iter().find(|(n, _)| n.as_str() == op))
+ 262             .is_some_and(|(_, o)| o.served.is_some())
+ 263     };
+ 264     match action {
+ 265         wr::Action::Tool(t) if served(&t.tool, &t.op) => {
+>266             for (i, arg) in t.args.iter().flatten().enumerate().filter(|(_, a)| a.starts_with('-')) {
+ 267                 ctx.issues.error(
+ 268                     s.file,
+ 269                     ptr(&ptr(p, "args"), i),
+ 270                     format!("{} {} is answered by its server, which takes no option ({arg}): a setting is the tool's configuration (06.155)", t.tool, t.op),
+  --
+===== crates/forge-packs/src/load/packs.rs [19, 54, 75, 77, 84, 89, 106, 128]
+ 10 use crate::issues::{FileRef, Issues, ptr};
+ 11 use crate::model::condition::Site;
+ 12 use crate::model::items::{Norm, Pack, Shape, ToolOff};
+ 13 use crate::model::{Owner, Provenance};
+ 14 use crate::wire::pack::PackFile;
+ 15 
+ 16 /// Each pack's composed packs: itself, its parent chain, and the packs its own `when` names positively.
+ 17 pub(super) fn composes(packs: &BTreeMap<PackId, PackFile>) -> BTreeMap<PackId, BTreeSet<PackId>> {
+ 18     let composed = |id: &PackId, w: &PackFile| -> BTreeSet<PackId> {
+>19         let named = w.when.iter().flat_map(|when| when.packs_named(true)).filter_map(|p| PackId::parse(p).ok());
+ 20         let with_ancestors = |p: PackId| p.ancestors().chain([p.clone()]).collect::<Vec<_>>();
+ 21         std::iter::once(id.clone()).chain(named).flat_map(with_ancestors).collect()
+ 22     };
+ 23     packs.iter().map(|(id, w)| (id.clone(), composed(id, w))).collect()
+  --
+ 45     for id in ids {
+ 46         if let Some(p) = id.parent().and_then(|parent| packs.get_mut(&parent)) {
+ 47             p.children.push(id);
+ 48         }
+ 49     }
+ 50 }
+ 51 
+ 52 /// The root pack of `id`.
+ 53 fn root_of(id: &PackId) -> Option<PackId> {
+>54     id.segments().next().and_then(|s| PackId::parse(s).ok())
+ 55 }
+ 56 
+ 57 /// A child pack's root and parent packs are loaded (02.35).
+ 58 fn check_lineage(id: &PackId, layout: &Layout, file: &FileRef, issues: &mut Issues) {
+  --
+ 66         issues.error(file, "", format!("the parent pack {parent} is not loaded (02.35)"));
+ 67     }
+ 68 }
+ 69 
+ 70 /// One pack.
+ 71 fn compile_pack(id: PackId, w: PackFile, dir: &PackDir, ctx: &mut Ctx<'_>) -> Pack {
+ 72     let file = &dir.pack.file;
+ 73     let when = ctx.plan(w.when.as_ref(), file, "/when".into(), Site::Pack);
+ 74     let mut norms = Vec::new();
+>75     for (i, n) in w.norms.iter().flatten().enumerate() {
+ 76         let at = ptr("/norms", i);
+>77         let tools = (n.tools.iter().flatten().enumerate())
+ 78             .filter_map(|(j, t)| ctx.resolve::<ToolId>(t, file, ptr(&ptr(&at, "tools"), j)))
+ 79             .collect();
+ 80         let when = ctx.plan(n.when.as_ref(), file, ptr(&at, "when"), Site::Norm);
+ 81         norms.push(Norm { text: n.text.clone(), when, tools });
+ 82     }
+ 83     let settings = w.settings.as_ref().filter(|s| check_shape(s, "/settings", file, &mut ctx.issues));
+>84     let tool_off = w.tool_off.iter().flatten().enumerate().filter_map(|(i, t)| {
+ 85         let tool = ctx.resolve::<ToolId>(&t.tool, file, ptr(&ptr("/tool_off", i), "tool"))?;
+ 86         Some(ToolOff { tool, code: t.code.clone(), reason: t.reason.clone() })
+ 87     });
+ 88     let tool_off = tool_off.collect();
+>89     let migrations = (w.migrations.iter().flatten().enumerate())
+ 90         .map(|(i, m)| crate::model::items::Migration {
+ 91             name: m.name.clone(),
+ 92             from: m.from.clone(),
+ 93             to: m.to.clone(),
+  --
+ 97         })
+ 98         .collect();
+ 99     let code = ctx.code.values().filter(|c| c.pack == id).cloned().collect();
+ 100     let provenance = Provenance {
+ 101         file: file.clone(),
+ 102         owner: Owner::Pack(id.clone()),
+ 103         overrides: None,
+ 104         hash: layout::hash(&dir.pack),
+ 105     };
+>106     let composes = ctx.composes.get(&id).map(|s| s.iter().filter(|p| **p != id).cloned().collect()).unwrap_or_default();
+ 107     Pack {
+ 108         parent: id.parent(),
+ 109         id,
+ 110         provenance,
+  --
+ 119         migrations,
+ 120     }
+ 121 }
+ 122 
+ 123 /// 02.14: a pack's when names no pack of its own subtree, and the packs' whens form no cycle.
+ 124 fn check_whens(layout: &Layout, wire: &BTreeMap<PackId, PackFile>, issues: &mut Issues) {
+ 125     let edges: BTreeMap<PackId, Vec<PackId>> = wire
+ 126         .iter()
+ 127         .filter_map(|(id, w)| {
+>128             let named = w.when.as_ref()?.packs_named(false).into_iter().filter_map(|p| PackId::parse(p).ok());
+ 129             Some((id.clone(), named.collect()))
+ 130         })
+ 131         .collect();
+ 132     let file = |id: &PackId| layout.packs.get(id).map(|d| &d.pack.file);
+  --
+===== crates/forge-packs/src/load/code.rs [59]
+ 50         return ctx.issues.error(file, pointer, m);
+ 51     }
+ 52     let Ok(name) = CodeName::parse(&e.name) else { return };
+ 53     let key = (e.kind, name.clone());
+ 54     if let Some(prev) = ctx.code.get(&key) {
+ 55         let m = format!("the {} code {name} is already declared by {} (02.41)", key.0, prev.pack);
+ 56         return ctx.issues.error(file, ptr(&pointer, "name"), m);
+ 57     }
+ 58     let (data, roles, tools) = (e.data.clone(), e.roles.clone(), e.tools.clone());
+>59     let raw = (file.clone(), pointer, data.unwrap_or_default(), roles.unwrap_or_default(), tools.unwrap_or_default());
+ 60     ctx.pending_code.insert(key.clone(), raw);
+ 61     let (kind, shape, runs, description) = (e.kind, e.shape, e.runs.clone(), e.description.clone());
+ 62     let entry = CodeEntry {
+ 63         pack: pack.clone(),
+  --
+===== crates/forge-packs/src/load/support/versions.rs [35, 166, 168]
+ 26 
+ 27 /// The operations; 06.148: a formatting operation reads standard input and takes one file, and a tool has
+ 28 /// at most one.
+ 29 pub(super) fn operations(
+ 30     w: &wt::ToolFile,
+ 31     file: &crate::issues::FileRef,
+ 32     ctx: &mut Ctx<'_>,
+ 33 ) -> BTreeMap<OpName, Operation> {
+ 34     let mut operations = BTreeMap::new();
+>35     for (name, op) in w.operations.iter().flatten() {
+ 36         let p = ptr("/operations", name);
+ 37         let Ok(n) = OpName::parse(name).map_err(|e| ctx.issues.error(file, p.clone(), e.to_string())) else {
+ 38             continue;
+ 39         };
+  --
+ 157 }
+ 158 
+ 159 /// 06.38: every placeholder of a template is declared by its operation (or by the operation's reader), and every
+ 160 /// declared parameter, file and base is used.
+ 161 pub(super) fn check_templates(w: &wt::ToolFile, file: &crate::issues::FileRef, ctx: &mut Ctx<'_>) {
+ 162     let Some(v) = &w.versions else { return };
+ 163     let none = Operation::default();
+ 164     for (i, r) in v.ranges.iter().enumerate() {
+ 165         for (name, words) in r.ops.iter().filter_map(|(n, w)| Some((n, w.as_ref()?))) {
+>166             let decl = w.operations.as_ref().and_then(|o| o.get(name)).unwrap_or(&none);
+ 167             let reader = w.read.as_ref().and_then(|rd| rd.get(name));
+>168             let provided: Vec<&str> = w.provided.iter().flatten().map(|(k, _)| k.as_str()).collect();
+ 169             for y in template_problems(name, words, decl, reader, &provided) {
+ 170                 ctx.issues.error(file, ptr(&ptr(&ptr("/versions/ranges", i), "ops"), name), format!("{y} (06.38)"));
+ 171             }
+ 172         }
+  --
+===== crates/forge-packs/src/load/mod.rs [254, 255, 256, 354, 363]
+ 245     let (rules_found, policies_found) = (found(ItemKind::Rule), found(ItemKind::Policy));
+ 246     let (capabilities_found, catalogues_found, setups_found) =
+ 247         (found(ItemKind::Capability), found(ItemKind::Catalogue), found(ItemKind::Setup));
+ 248     let (roles_found, tools_found, commands_found) =
+ 249         (found(ItemKind::Role), found(ItemKind::Tool), found(ItemKind::Command));
+ 250     let items = [&rules_found, &policies_found, &capabilities_found, &catalogues_found, &setups_found];
+ 251     found::check_id_collisions(&layout, items, &mut ctx.issues);
+ 252 
+ 253     // Names.
+>254     ctx.names.roles = roles_found.iter().filter_map(|f| RoleName::parse(&f.id).ok()).collect();
+>255     ctx.names.tools = tools_found.iter().filter_map(|f| ToolId::parse(&f.id).ok()).collect();
+>256     ctx.names.rules = rules_found.iter().chain(&policies_found).filter_map(|f| RuleId::parse(&f.id).ok()).collect();
+ 257     let eco_wire = eco::read(&layout, &mut ctx);
+ 258     eco::names(&eco_wire, &mut ctx);
+ 259     let (data, data_files) = data::read_data(&layout, &mut ctx);
+ 260     ctx.names.data.clone_from(&data);
+  --
+ 345 pub(crate) fn find_cycle<T: Ord + Clone>(
+ 346     id: &T,
+ 347     edges: &BTreeMap<T, Vec<T>>,
+ 348     state: &mut BTreeMap<T, u8>,
+ 349     stack: &mut Vec<T>,
+ 350 ) -> Option<Vec<T>> {
+ 351     match state.get(id).copied().unwrap_or(0) {
+ 352         2 => return None,
+ 353         1 => {
+>354             let start = stack.iter().position(|x| x == id).unwrap_or(0);
+ 355             let mut cycle = stack[start..].to_vec();
+ 356             cycle.push(id.clone());
+ 357             return Some(cycle);
+ 358         }
+ 359         _ => {}
+ 360     }
+ 361     state.insert(id.clone(), 1);
+ 362     stack.push(id.clone());
+>363     for next in edges.get(id).into_iter().flatten() {
+ 364         if let Some(c) = find_cycle(next, edges, state, stack) {
+ 365             return Some(c);
+ 366         }
+ 367     }
+  --
+===== crates/forge-packs/src/load/items/catalogue.rs [40, 66]
+ 31     let files = match &w.scope.files {
+ 32         Some(list) => ScopeFiles::Matching(patterns(Some(list), file, "/scope/files".into(), ctx)),
+ 33         None => ScopeFiles::All,
+ 34     };
+ 35     let mut rule = serde_json::Map::new();
+ 36     rule.insert("rule".into(), Value::Object(w.entry.rule.clone()));
+ 37     if let Some(c) = &w.entry.constraints {
+ 38         rule.insert("constraints".into(), Value::Object(c.clone()));
+ 39     }
+>40     match language.as_ref().and_then(|l| env.grammars.get(l).cloned().flatten()) {
+ 41         Some(grammar) => ctx.ast_grep_checks.push(AstGrepCheck {
+ 42             file: file.clone(),
+ 43             pointer: "/entry/rule".into(),
+ 44             grammar,
+  --
+ 57     Some(Catalogue {
+ 58         id,
+ 59         provenance: f.provenance(),
+ 60         description: w.description,
+ 61         scope: Scope { language, files, scratch: Scratch::Repository, unformatted: false },
+ 62         entry: EntryRule { rule, name: w.entry.name },
+ 63         reach: w.reach,
+ 64         when,
+ 65         tests,
+>66         replaces: w.replaces.iter().flatten().filter_map(|r| CatalogueId::parse(r).ok()).collect(),
+ 67     })
+ 68 }
+ 69 
+  --
+===== crates/forge-packs/src/load/found.rs [22, 32, 52, 68]
+ 13 pub(super) fn gather(layout: &Layout, kind: ItemKind, issues: &mut Issues) -> Vec<Found> {
+ 14     let scoped = kind.gathering().scoped;
+ 15     let mut by_id: BTreeMap<String, Found> = BTreeMap::new();
+ 16     let packs = [Origin::Bundled, Origin::Project]
+ 17         .into_iter()
+ 18         .flat_map(|origin| layout.packs.iter().filter(move |(_, d)| d.origin == origin))
+ 19         .flat_map(|(pack, dir)| dir.files(kind).into_iter().map(move |f| (pack, f)));
+ 20     for (pack, (stem, file, templates)) in packs {
+ 21         let id = if scoped { format!("{pack}/{stem}") } else { stem.clone() };
+>22         let templates = templates.cloned().unwrap_or_default();
+ 23         let found =
+ 24             Found { id: id.clone(), owner: Owner::Pack(pack.clone()), file: file.clone(), replaced: None, templates };
+ 25         let winner = winner(by_id.remove(&id), found, kind, issues);
+ 26         by_id.insert(id, winner);
+ 27     }
+ 28     for (id, file, templates) in layout.layer.files(kind) {
+ 29         let owner = if scoped { layer_owner(id, layout, &file.file, issues) } else { Some(Owner::Project) };
+ 30         let Some(owner) = owner else { continue };
+ 31         let replaced = by_id.remove(id).map(|f| f.file);
+>32         let templates = templates.cloned().unwrap_or_default();
+ 33         by_id.insert(id.clone(), Found { id: id.clone(), owner, file: file.clone(), replaced, templates });
+ 34     }
+ 35     by_id.into_values().collect()
+ 36 }
+  --
+ 43         return Found { replaced: Some(prev.file), ..found };
+ 44     }
+ 45     let m = format!("the {kind} {} is already defined in {} (02.4)", found.id, prev.file.file);
+ 46     issues.error(&found.file.file, "", m);
+ 47     prev
+ 48 }
+ 49 
+ 50 /// The owner of a project-layer item from its id path (02.24, 02.25).
+ 51 fn layer_owner(id: &str, layout: &Layout, file: &FileRef, issues: &mut Issues) -> Option<Owner> {
+>52     let loaded = |pack: &str| PackId::parse(pack).ok().filter(|p| layout.packs.contains_key(p));
+ 53     let message = match id.rsplit_once('/') {
+ 54         Some((pack, _)) => match loaded(pack) {
+ 55             Some(p) => return Some(Owner::Pack(p)),
+ 56             None => format!("{pack} names no loaded pack (02.25)"),
+  --
+ 59         None => return Some(Owner::Project),
+ 60     };
+ 61     issues.error(file, "", message);
+ 62     None
+ 63 }
+ 64 
+ 65 /// 02.69: no pack id is also a rule, policy, capability, catalogue or setup id (decision keys stay unambiguous);
+ 66 /// 02.5: no rule and policy share a name; 05.100: no capability and catalogue share an id.
+ 67 pub(super) fn check_id_collisions(layout: &Layout, items: [&Vec<Found>; 5], issues: &mut Issues) {
+>68     for f in items.into_iter().flatten().filter(|f| layout.packs.keys().any(|p| p.as_str() == f.id)) {
+ 69         issues.error(&f.file.file, "", format!("{} is both a pack id and an item id (02.69)", f.id));
+ 70     }
+ 71     let [rules, policies, capabilities, catalogues, _] = items;
+ 72     let rule_ids: BTreeSet<&str> = rules.iter().map(|f| f.id.as_str()).collect();
+  --
+===== crates/forge-packs/src/load/support/tool.rs [45, 60, 100, 106, 123, 125, 131, 156, 161, 166, 170, 287, 325, 346]
+ 36         .map(|t| t.id.clone())
+ 37         .collect();
+ 38     check_providers(&read, ctx);
+ 39     read.into_iter().map(|t| (t.id.clone(), tool(t, &provisioned, ctx))).collect()
+ 40 }
+ 41 
+ 42 /// 06.151: a `provided` value names a loaded tool and one of its operations, as an operation call must (06.40, 06.41).
+ 43 fn check_providers(read: &[ReadTool], ctx: &mut Ctx<'_>) {
+ 44     for t in read {
+>45         for (name, p) in t.wire.provided.iter().flatten() {
+ 46             let from = read.iter().find(|o| o.id.as_str() == p.from.tool);
+ 47             let has = |o: &ReadTool| o.wire.operations.as_ref().is_some_and(|ops| ops.contains_key(&p.from.op));
+ 48             let why = match from {
+ 49                 None => format!("invalid tool: {} provides {name} from {}, which no pack defines", t.id, p.from.tool),
+  --
+ 51                 Some(_) => continue,
+ 52             };
+ 53             ctx.issues.error(&t.found.file.file, ptr(&ptr("/provided", name), "from"), why);
+ 54         }
+ 55     }
+ 56 }
+ 57 
+ 58 /// A tool file, read; `None` when its id or content does not read.
+ 59 fn read_tool(f: Found, ctx: &mut Ctx<'_>) -> Option<ReadTool> {
+>60     let id = ToolId::parse(&f.id).ok()?;
+ 61     let origin = f.file.file.origin();
+ 62     // A bundled file an override replaced still says whether a pin exists (06.5), and its pin is the override's
+ 63     // (resolution 104: a project tool file states no provision of its own, 06.4).
+ 64     let bundled_pin = f.replaced.clone().and_then(|b| {
+  --
+ 91 /// One tool's sections, compiled.
+ 92 fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool {
+ 93     let ReadTool { id, found: f, origin, wire: mut w, bundled_pin } = t;
+ 94     let file = f.file.file.clone();
+ 95     let here = (&id, origin, w.provision.is_some(), provisioned.contains(&id));
+ 96     let sources = w.source.iter().enumerate().map(|(i, s)| source(s, ptr("/source", i), here, &file, ctx)).collect();
+ 97     let packages = w
+ 98         .packages
+ 99         .iter()
+>100         .flatten()
+ 101         .filter_map(|(eco, pkg)| Some((ctx.resolve::<EcosystemId>(eco, &file, ptr("/packages", eco))?, pkg.clone())))
+ 102         .collect();
+ 103     let substitutes = w
+ 104         .substitutes
+ 105         .iter()
+>106         .flatten()
+ 107         .enumerate()
+ 108         .filter_map(|(i, s)| substitute(s, ptr("/substitutes", i), &file, ctx))
+ 109         .collect();
+ 110     let operations = operations(&w, &file, ctx);
+  --
+ 114     // 06.73: a tool that runs says how its failure reads
+ 115     let errors = w.errors.take().map(|e| Errors { stream: e.stream, lines: e.lines });
+ 116     if errors.is_none() && !operations.is_empty() {
+ 117         ctx.issues.error(
+ 118             &file,
+ 119             "",
+ 120             "a tool with operations declares `errors: {stream, lines?}`: where and how its failure reads (06.73)",
+ 121         );
+ 122     }
+>123     let codes = w.codes.as_ref().map(|c| codes(c, &file, ctx)).unwrap_or_default();
+ 124     let readers =
+>125         w.read.take().into_iter().flatten().filter_map(|(name, r)| reader(&name, r, &operations, &file, ctx)).collect();
+ 126     let provision = match (&w.provision, origin) {
+ 127         (Some(pv), Origin::Bundled) => compile_provision(pv, &id, &file, ctx),
+ 128         _ => bundled_pin,
+ 129     };
+ 130     check_served(&operations, w.serve.as_ref(), &file, ctx);
+>131     let needs = (w.needs.iter().flatten().enumerate())
+ 132         .filter_map(|(i, n)| {
+ 133             let ecosystem = ctx.resolve(&n.ecosystem, &file, format!("/needs/{i}/ecosystem"))?;
+ 134             let from = version(&n.from, &file, format!("/needs/{i}/from"), ctx)?;
+ 135             Some(crate::model::support::Need { ecosystem, name: n.name.clone(), from })
+  --
+ 147         .and_then(|t| t.code.as_ref())
+ 148         .and_then(|code| ctx.code_ref::<kind::TypeService>(code, &f.owner, &file, "/serve/types/code".into()));
+ 149     Tool {
+ 150         label: w.label.clone().unwrap_or_else(|| id.to_string()),
+ 151         provenance: f.provenance(),
+ 152         description: w.description.clone(),
+ 153         sources,
+ 154         packages,
+ 155         substitutes,
+>156         version: w.version.take().unwrap_or_default(),
+ 157         versions,
+ 158         operations,
+ 159         usage,
+ 160         errors,
+>161         env: w.env.take().into_iter().flatten().collect(),
+ 162         codes,
+ 163         config: w.config.take(),
+ 164         audit: w.audit.take(),
+ 165         readers,
+>166         diagnostics: w.diagnostics.take().unwrap_or_default(),
+ 167         provision,
+ 168         serve: w.serve.take(),
+ 169         type_service,
+>170         provided: w.provided.clone().unwrap_or_default().into_iter().collect(),
+ 171         needs,
+ 172         preferred,
+ 173         id,
+ 174     }
+  --
+ 278 fn codes(c: &wt::Codes, file: &crate::issues::FileRef, ctx: &mut Ctx<'_>) -> Codes {
+ 279     let since = c
+ 280         .since
+ 281         .iter()
+ 282         .filter_map(|(code, s)| Some((code.clone(), version(&s.since, file, format!("/codes/{code}/since"), ctx)?)))
+ 283         .collect();
+ 284     let renames = c
+ 285         .renames
+ 286         .iter()
+>287         .flatten()
+ 288         .enumerate()
+ 289         .filter_map(|(i, r)| {
+ 290             let since = version(&r.since, file, format!("/codes/renames/{i}/since"), ctx)?;
+ 291             Some(Rename { code: r.code.clone(), since, earlier: r.earlier.clone() })
+  --
+ 316             r.data.push(d);
+ 317         }
+ 318     }
+ 319     if let Some(keep) = &r.keep
+ 320         && let Some((d, _)) = ctx.data_entry(keep, file, ptr(&p, "keep"))
+ 321     {
+ 322         r.data.push(d);
+ 323     }
+ 324     if let Some(role) = &r.role {
+>325         ctx.resolve::<RoleName>(role.strip_prefix('@').unwrap_or(role), file, ptr(&p, "role"));
+ 326     }
+ 327     Some((op, r))
+ 328 }
+ 329 
+  --
+ 337         ctx.issues.error(file, "/provision", "exactly one of release and package is given");
+ 338         return None;
+ 339     };
+ 340     let expose =
+ 341         pv.expose.as_ref().map(|e| ctx.plan(Some(&e.when), file, "/provision/expose/when".into(), Site::Expose));
+ 342     Some(Provision {
+ 343         tool: tool.clone(),
+ 344         version: pv.version.clone(),
+ 345         source,
+>346         path: pv.path.clone().unwrap_or_default(),
+ 347         installs: pv.installs.clone(),
+ 348         expose,
+ 349     })
+ 350 }
+  --
+===== crates/forge-packs/src/load/items/policy.rs [45, 56, 58, 76, 93, 95, 154]
+ 36                 "a policy holds permissions, guards or sandbox, or a behaviour alone (02 item shape)",
+ 37             );
+ 38             return None;
+ 39         }
+ 40     };
+ 41     if w.review.is_some() && !asks(&body) {
+ 42         ctx.issues.error(file, "/review", "review is accepted only on a policy with an ask (04.92)");
+ 43     }
+ 44     let sandbox_only = matches!(&body, PolicyBody::Controls { permissions, guards, .. } if permissions.is_empty() && guards.is_empty());
+>45     let tests = w.tests.unwrap_or_default();
+ 46     if tests.matching.is_empty() && tests.not_matching.is_empty() && !sandbox_only {
+ 47         ctx.issues.error(file, "", "a policy has tests, unless it is made only of sandbox entries (04.125)");
+ 48     }
+ 49     Some(Policy {
+ 50         id,
+ 51         provenance: f.provenance(),
+ 52         description: w.description,
+ 53         when,
+ 54         review: w.review,
+ 55         body,
+>56         os_notes: w.os_notes.unwrap_or_default(),
+ 57         tests,
+>58         replaces: w.replaces.iter().flatten().filter_map(|r| RuleId::parse(r).ok()).collect(),
+ 59     })
+ 60 }
+ 61 
+ 62 /// Whether a policy asks: its behaviour, or one of its permissions or guards.
+  --
+ 67             permissions.iter().any(|p| p.decision == Decision::Ask)
+ 68                 || guards.iter().any(|g| g.decision == Decision::Ask)
+ 69         }
+ 70     }
+ 71 }
+ 72 
+ 73 /// A policy's permissions, guards and sandbox entries.
+ 74 fn controls(w: &wp::PolicyFile, f: &Found, ctx: &mut Ctx<'_>) -> PolicyBody {
+ 75     let file = &f.file.file;
+>76     let permissions = w.permissions.clone().unwrap_or_default();
+ 77     for (i, p) in permissions.iter().enumerate() {
+ 78         let tool = p.rule.split_once('(').map_or(p.rule.as_str(), |(t, _)| t);
+ 79         if p.via == Via::Hook && tool.parse::<FileTool>().is_err() {
+ 80             ctx.issues.error(
+  --
+ 84                     "a via: hook permission names a file tool ({}), not {tool} (04.95)",
+ 85                     <FileTool as strum::VariantNames>::VARIANTS.join(", ")
+ 86                 ),
+ 87             );
+ 88         }
+ 89         if p.via == Via::Settings && p.reason.is_some() {
+ 90             ctx.issues.error(file, ptr(&ptr("/permissions", i), "reason"), "reason is given only via: hook (04.95)");
+ 91         }
+ 92     }
+>93     let guards = w.guards.iter().flatten().enumerate().filter_map(|(i, g)| guard(g, ptr("/guards", i), file, ctx));
+ 94     let guards = guards.collect();
+>95     let sandbox = w.sandbox.iter().flatten().enumerate();
+ 96     let sandbox = sandbox.filter_map(|(i, s)| sandbox_entry(s, ptr("/sandbox", i), f, ctx)).collect();
+ 97     PolicyBody::Controls { permissions, guards, sandbox }
+ 98 }
+ 99 
+  --
+ 145 /// one wins is not decided, unless both are lists (merged) or both set the same value. Entries of two levels go to two
+ 146 /// settings files.
+ 147 pub(super) fn check_sandbox_keys(policies: &BTreeMap<RuleId, Policy>, ctx: &mut Ctx<'_>) {
+ 148     let entries: Vec<(&RuleId, &Policy, &SandboxEntry)> = policies
+ 149         .iter()
+ 150         .filter_map(|(id, p)| match &p.body {
+ 151             PolicyBody::Controls { sandbox, .. } => Some(sandbox.iter().map(move |e| (id, p, e))),
+ 152             PolicyBody::Behaviour(_) => None,
+ 153         })
+>154         .flatten()
+ 155         .collect();
+ 156     for (i, (id, p, e)) in entries.iter().enumerate() {
+ 157         for (other_id, other, o) in entries[..i].iter().filter(|(_, _, o)| o.key == e.key) {
+ 158             let same_os = e.os.is_none() || o.os.is_none() || e.os == o.os;
+  --
+===== crates/forge-packs/src/load/items/setup.rs [19, 32, 69, 96]
+ 10 use crate::model::code::kind;
+ 11 use crate::model::condition::Site;
+ 12 use crate::model::items::{Capability, Setup, SetupAction, SetupStep};
+ 13 use crate::wire::{capability as wc, setup as ws};
+ 14 
+ 15 pub(super) fn capability(id: CapabilityId, f: &Found, w: wc::CapabilityFile, ctx: &mut Ctx<'_>) -> Option<Capability> {
+ 16     let file = &f.file.file.clone();
+ 17     let when = ctx.plan(w.when.as_ref(), file, "/when".into(), Site::Capability);
+ 18     let mut yields_to = Vec::new();
+>19     for (i, y) in w.yields_to.iter().flatten().enumerate() {
+ 20         yields_to.extend(ctx.resolve::<CapabilityId>(y, file, ptr("/yields_to", i)));
+ 21     }
+ 22     Some(Capability {
+ 23         id,
+ 24         provenance: f.provenance(),
+ 25         description: w.description,
+ 26         relevant: w.relevant,
+ 27         threshold: w.threshold,
+ 28         deliver: w.deliver,
+ 29         text: w.text,
+ 30         when,
+ 31         yields_to,
+>32         replaces: w.replaces.iter().flatten().filter_map(|r| CapabilityId::parse(r).ok()).collect(),
+ 33         moves: None,
+ 34     })
+ 35 }
+ 36 
+  --
+ 60     Some(Setup {
+ 61         id,
+ 62         provenance: f.provenance(),
+ 63         title: w.title,
+ 64         order: w.order.unwrap_or(0),
+ 65         when,
+ 66         why: w.why,
+ 67         actions,
+ 68         templates: f.templates.clone(),
+>69         replaces: w.replaces.iter().flatten().filter_map(|r| SetupId::parse(r).ok()).collect(),
+ 70         needs,
+ 71     })
+ 72 }
+ 73 
+  --
+ 87             }
+ 88             Some(x)
+ 89         }
+ 90         Err(e) => {
+ 91             ctx.issues.error(file, ptr(&p, "id"), e.to_string());
+ 92             None
+ 93         }
+ 94     });
+ 95     let mut after = Vec::new();
+>96     for (j, x) in a.after.iter().flatten().enumerate() {
+ 97         match ActionId::parse(x) {
+ 98             Ok(x) if seen.contains(&x) => after.push(x),
+ 99             _ => ctx.issues.error(file, format!("{p}/after/{j}"), format!("no earlier action is named {x}")),
+ 100         }
+  --
+===== crates/forge-packs/src/load/support.rs [29, 37, 48]
+ 20     for f in found {
+ 21         let file = f.file.file.clone();
+ 22         let Ok(name) = RoleName::parse(&f.id) else {
+ 23             continue;
+ 24         };
+ 25         let Some(w) = ctx.reader.read::<wr::RoleFile>(Kind::Role, &file, f.file.content.as_bytes(), &mut ctx.issues)
+ 26         else {
+ 27             continue;
+ 28         };
+>29         let files = match globs::role_files(w.files.as_deref().unwrap_or_default()) {
+ 30             Ok(g) => g,
+ 31             Err(e) => {
+ 32                 ctx.issues.error(&file, "/files", e);
+ 33                 continue;
+ 34             }
+ 35         };
+ 36         let mut part_of = Vec::new();
+>37         for (i, p) in w.part_of.iter().flatten().enumerate() {
+ 38             part_of.extend(ctx.resolve::<RoleName>(p, &file, ptr("/part_of", i)));
+ 39         }
+ 40         edges.insert(name.clone(), part_of.clone());
+ 41         out.insert(
+ 42             name.clone(),
+ 43             Role {
+ 44                 name,
+ 45                 provenance: f.provenance(),
+ 46                 description: w.description,
+ 47                 files,
+>48                 config: w.config.unwrap_or_default(),
+ 49                 part_of,
+ 50                 markers: w.marks,
+ 51             },
+ 52         );
+  --
+===== crates/forge-packs/src/load/items.rs [62, 144, 183, 191, 194, 197, 240]
+ 53     action: ActionId,
+ 54 }
+ 55 
+ 56 pub(crate) fn compile(
+ 57     found: Gathered,
+ 58     tools: &BTreeMap<ToolId, Tool>,
+ 59     grammars: BTreeMap<LanguageId, Option<String>>,
+ 60     ctx: &mut Ctx<'_>,
+ 61 ) -> Items {
+>62     ctx.names.capabilities = found.capabilities.iter().filter_map(|f| CapabilityId::parse(&f.id).ok()).collect();
+ 63     let env = Env { tools, grammars };
+ 64     let (mut items, mut setup_refs, mut replaces) = (Items::default(), Vec::new(), Vec::new());
+ 65     let rules = read::<wr::RuleFile, RuleId>(found.rules, (Kind::Rule, ItemClass::Rule), (&mut replaces, ctx));
+ 66     for (id, f, w) in rules {
+  --
+ 135     (kind, class): (Kind, ItemClass),
+ 136     (replaces, ctx): (&mut Vec<Replaces>, &mut Ctx<'_>),
+ 137 ) -> Vec<(I, Found, W)> {
+ 138     let mut out = Vec::new();
+ 139     for f in found {
+ 140         let Some(w) = ctx.reader.read::<W>(kind, &f.file.file, f.file.content.as_bytes(), &mut ctx.issues) else {
+ 141             continue;
+ 142         };
+ 143         let Ok(id) = f.id.parse::<I>() else { continue };
+>144         replaces.push((f.file.file.clone(), f.owner.clone(), class, w.replaces().cloned().unwrap_or_default()));
+ 145         out.push((id, f, w));
+ 146     }
+ 147     out
+ 148 }
+  --
+ 174     Setup,
+ 175 }
+ 176 
+ 177 /// 02.20–02.22.
+ 178 fn check_replaces(list: Vec<Replaces>, items: &Items, ctx: &mut Ctx<'_>) {
+ 179     for (file, owner, class, targets) in list {
+ 180         for (i, t) in targets.iter().enumerate() {
+ 181             let pointer = ptr("/replaces", i);
+ 182             let target_owner = match class {
+>183                 ItemClass::Rule => RuleId::parse(t).ok().and_then(|id| {
+ 184                     items
+ 185                         .rules
+ 186                         .get(&id)
+ 187                         .map(|r| r.provenance.owner.clone())
+ 188                         .or_else(|| items.policies.get(&id).map(|p| p.provenance.owner.clone()))
+ 189                 }),
+ 190                 ItemClass::Capability => CapabilityId::parse(t)
+>191                     .ok()
+ 192                     .and_then(|id| items.capabilities.get(&id).map(|c| c.provenance.owner.clone())),
+ 193                 ItemClass::Catalogue => CatalogueId::parse(t)
+>194                     .ok()
+ 195                     .and_then(|id| items.catalogues.get(&id).map(|c| c.provenance.owner.clone())),
+ 196                 ItemClass::Setup => {
+>197                     SetupId::parse(t).ok().and_then(|id| items.setups.get(&id).map(|s| s.provenance.owner.clone()))
+ 198                 }
+ 199             };
+ 200             let Some(target_owner) = target_owner else {
+ 201                 ctx.issues.error(&file, pointer, format!("{t} names no loaded item of this kind (02.22)"));
+  --
+ 231                     ptr("/relevant", i),
+ 232                     format!("{other} has the same relevant statement (05.65)"),
+ 233                 );
+ 234             }
+ 235         }
+ 236     }
+ 237 }
+ 238 
+ 239 fn patterns(list: Option<&Vec<String>>, file: &FileRef, pointer: String, ctx: &mut Ctx<'_>) -> FilePatterns {
+>240     match globs::patterns(list.map(Vec::as_slice).unwrap_or_default(), &ctx.names.roles) {
+ 241         Ok(p) => p,
+ 242         Err(e) => {
+ 243             ctx.issues.error(file, pointer, e);
+ 244             FilePatterns::default()
+  --
+===== crates/forge-packs/src/load/layout.rs [64]
+ 55 
+ 56 /// The files of `kind` among `items` (by stem or id path) and `setups`.
+ 57 fn files_of<'a>(
+ 58     kind: ItemKind,
+ 59     items: &'a BTreeMap<ItemKind, BTreeMap<String, TreeFile>>,
+ 60     setups: &'a BTreeMap<String, SetupDir>,
+ 61 ) -> ItemFiles<'a> {
+ 62     match kind {
+ 63         ItemKind::Setup => setups.iter().map(|(name, s)| (name, &s.file, Some(&s.templates))).collect(),
+>64         _ => items.get(&kind).into_iter().flatten().map(|(stem, f)| (stem, f, None)).collect(),
+ 65     }
+ 66 }
+ 67 
+ 68 impl ItemKind {
+  --
+===== crates/forge-packs/src/load/cond.rs [157, 218, 233, 238, 258, 284]
+ 148 
+ 149 pub(crate) fn run(c: Option<&w::Condition>, at: &At<'_>, names: &Names, issues: &mut Issues) -> Condition<Run> {
+ 150     match c.and_then(|c| node(c, at, names, issues)) {
+ 151         Some(n) => Condition::from_tree(n),
+ 152         None => Condition::always(),
+ 153     }
+ 154 }
+ 155 
+ 156 fn pattern(text: &str, at: &At<'_>, issues: &mut Issues) -> Option<Pattern> {
+>157     Pattern::new(text).map_err(|e| issues.error(at.file, at.pointer.clone(), e)).ok()
+ 158 }
+ 159 
+ 160 /// A pattern that may be left out; `Err` when it is given and does not compile.
+ 161 fn optional_pattern(text: Option<&str>, at: &At<'_>, issues: &mut Issues) -> Result<Option<Pattern>, ()> {
+  --
+ 209     let o = &mut out;
+ 210     add(o, at.sub("files"), issues, |at, issues| files_atom(c.files.as_ref()?, at, issues));
+ 211     add(o, at.sub("sources"), issues, |at, issues| globs_at(c.sources.as_ref()?, at, issues).map(Atom::Sources));
+ 212     add(o, at.sub("content"), issues, |at, issues| content_atom(c.content.as_ref()?, at, issues));
+ 213     add(o, at.sub("key"), issues, |at, issues| key_atom(c.key.as_ref()?, at, issues).map(Atom::Key));
+ 214     add(o, at.sub("dep"), issues, |at, issues| dep_atom(c.dep.as_ref()?, at, names, issues));
+ 215     add(o, at.sub("declares"), issues, |at, issues| names.at(c.declares.as_ref()?, at, issues).map(Atom::Declares));
+ 216     add(o, at.sub("library"), issues, |at, issues| names.at(c.library.as_ref()?, at, issues).map(Atom::Library));
+ 217     add(o, at.sub("published"), issues, |at, issues| names.at(c.published.as_ref()?, at, issues).map(Atom::Published));
+>218     for (name, values) in c.facts.iter().flatten() {
+ 219         add(o, at.sub("facts").sub(name), issues, |at, issues| fact_atom(name, values, at, names, issues));
+ 220     }
+ 221     add(o, at.sub("packs"), issues, |at, issues| names.all_at(c.packs.as_ref()?, at, issues).map(Atom::Packs));
+ 222     add(o, at.sub("roles"), issues, |at, issues| names.all_at(c.roles.as_ref()?, at, issues).map(Atom::Roles));
+  --
+ 224     add(o, at.sub("configured"), issues, |at, issues| {
+ 225         names.all_at(c.configured.as_ref()?, at, issues).map(Atom::Configured)
+ 226     });
+ 227     add(o, at.sub("environment"), issues, |at, issues| {
+ 228         names.at(c.environment.as_ref()?, at, issues).map(Atom::Environment)
+ 229     });
+ 230     add(o, at.sub("unit"), issues, |_, _| Some(Atom::Unit(c.unit.clone()?.into_vec())));
+ 231     if let Some(e) = &c.env {
+ 232         let at = at.sub("env");
+>233         let matches = optional_pattern(e.matches.as_deref(), &at.sub("matches"), issues).ok()?;
+ 234         push(&mut out, Atom::Env { var: e.var.clone(), matches }, &at, issues);
+ 235     }
+ 236     if let Some(l) = &c.local_file {
+ 237         let at = at.sub("local_file");
+>238         let pat = optional_pattern(l.pattern.as_deref(), &at.sub("pattern"), issues).ok()?;
+ 239         let places = Places::new(l.places.as_ref());
+ 240         push(&mut out, Atom::LocalFile { file: l.file.clone(), pattern: pat, places }, &at, issues);
+ 241     }
+ 242     if out.len() == 1 { out.pop() } else { Some(Node::All(out)) }
+  --
+ 249 
+ 250 /// Compiles the atom at `at` with `atom` (none when its field is absent or does not compile), then adds it.
+ 251 fn add(out: &mut Vec<Node>, at: At<'_>, issues: &mut Issues, atom: impl FnOnce(&At<'_>, &mut Issues) -> Option<Atom>) {
+ 252     if let Some(a) = atom(&at, issues) {
+ 253         push(out, a, &at, issues);
+ 254     }
+ 255 }
+ 256 
+ 257 fn globs_at(list: &[String], at: &At<'_>, issues: &mut Issues) -> Option<Globs> {
+>258     globs::files(list).map_err(|e| issues.error(at.file, at.pointer.clone(), e)).ok()
+ 259 }
+ 260 
+ 261 fn files_atom(files: &w::FilesAtom, at: &At<'_>, issues: &mut Issues) -> Option<Atom> {
+ 262     let (list, places) = match files {
+  --
+ 275 fn dep_atom(d: &w::DepAtom, at: &At<'_>, names: &Names, issues: &mut Issues) -> Option<Atom> {
+ 276     let of = match (&d.ecosystem, &d.source) {
+ 277         (Some(e), None) => names.resolve(e, at.file, ptr(&at.pointer, "ecosystem"), issues).map(DepOf::Ecosystem),
+ 278         (None, Some(s)) => names.resolve(s, at.file, ptr(&at.pointer, "source"), issues).map(DepOf::Source),
+ 279         _ => {
+ 280             issues.error(at.file, at.pointer.clone(), "a dep atom names one of ecosystem and source");
+ 281             None
+ 282         }
+ 283     }?;
+>284     let range = range(d.version.as_deref(), &at.sub("version"), issues).ok()?;
+ 285     Some(Atom::Dep { of, names: d.name.clone().into_vec(), range, places: Places::new(d.places.as_ref()) })
+ 286 }
+ 287 
+ 288 /// A `facts` entry: a declared fact, and values it can take (03.8).
+  --
+===== crates/forge-packs/src/load/items/rule.rs [20, 23, 31, 35, 52, 61, 91, 92, 93, 103, 203, 208, 209, 211, 219, 222]
+ 11 use crate::model::values::{FilePattern, Polarity};
+ 12 use crate::wire::rule as wr;
+ 13 
+ 14 pub(super) fn action(a: &wr::Action, here: &Here<'_>, pointer: String, ctx: &mut Ctx<'_>) -> Option<Action> {
+ 15     let (owner, file) = (here.owner, here.file);
+ 16     match a {
+ 17         wr::Action::Tool(t) => {
+ 18             let tool = ctx.resolve::<ToolId>(&t.tool, file, ptr(&pointer, "tool"))?;
+ 19             op(&tool, (&t.op, t.args.as_ref().map_or(0, Vec::len)), here, ptr(&pointer, "op"), ctx)
+>20                 .map(|op| Action::Tool { tool, op, args: t.args.clone().unwrap_or_default() })
+ 21         }
+ 22         wr::Action::Function(f) => match ctx.builtin(&f.function, true) {
+>23             Some(function) => Some(Action::Function { function, with: f.with.clone().unwrap_or_default() }),
+ 24             None => {
+ 25                 ctx.issues.error(file, ptr(&pointer, "function"), format!("no engine function {}", f.function));
+ 26                 None
+ 27             }
+ 28         },
+ 29         wr::Action::Extension(x) => {
+ 30             let code = ctx.code_ref::<kind::Check>(&x.extension, owner, file, ptr(&pointer, "extension"))?;
+>31             Some(Action::Extension { code, with: x.with.clone().unwrap_or_default() })
+ 32         }
+ 33         wr::Action::Shell(s) => {
+ 34             let mut tools = Vec::new();
+>35             for (i, t) in s.tools.iter().flatten().enumerate() {
+ 36                 tools.push(ctx.resolve::<ToolId>(t, file, ptr(&ptr(&pointer, "tools"), i))?);
+ 37             }
+ 38             Some(Action::Shell { script: s.shell.clone(), tools })
+ 39         }
+  --
+ 43 /// An operation of a tool, declared, taking `args` arguments.
+ 44 pub(super) fn op(
+ 45     tool: &ToolId,
+ 46     (name, args): (&str, usize),
+ 47     here: &Here<'_>,
+ 48     pointer: String,
+ 49     ctx: &mut Ctx<'_>,
+ 50 ) -> Option<OpName> {
+ 51     let (file, env) = (here.file, here.env);
+>52     let n = OpName::parse(name).map_err(|e| ctx.issues.error(file, pointer.clone(), e.to_string())).ok()?;
+ 53     // A tool whose own file has issues is reported there; its operations are not judged twice.
+ 54     let Some(t) = env.tools.get(tool) else {
+ 55         return Some(n);
+ 56     };
+ 57     let Some(decl) = t.operations.get(&n) else {
+ 58         ctx.issues.error(file, pointer, format!("invalid rule: {tool} has no operation {n}"));
+ 59         return None;
+ 60     };
+>61     let params = usize::try_from(decl.params).unwrap_or(usize::MAX);
+ 62     let fits = args == params || (args > params && decl.rest);
+ 63     if !fits {
+ 64         ctx.issues.error(file, pointer, format!("{tool} {n} takes {params} argument(s), {args} given"));
+ 65     }
+  --
+ 82     crate::load::checks::rule(&w, &crate::load::checks::Subject { file, tools: env.tools, when: &when }, ctx);
+ 83     let enforce = w
+ 84         .enforce
+ 85         .iter()
+ 86         .enumerate()
+ 87         .filter_map(|(i, e)| enforcement(e, ptr("/enforce", i), (&here, &scope), setup_refs, ctx))
+ 88         .collect();
+ 89     stand_ins_stand_in(&w.enforce, file, ctx);
+ 90     let fix = w.fix.as_ref().and_then(|fx| fix(fx, &here, ctx));
+>91     let replaces = w.replaces.iter().flatten().filter_map(|r| RuleId::parse(r).ok()).collect();
+>92     let tests = w.tests.as_ref().map(|t| rule_tests(t, &scope, file, ctx)).unwrap_or_default();
+>93     let tools = (w.tools.iter().flatten().enumerate())
+ 94         .filter_map(|(i, t)| ctx.resolve::<ToolId>(t, file, ptr("/tools", i)))
+ 95         .collect();
+ 96     let rule = Rule {
+ 97         id,
+ 98         provenance: f.provenance(),
+ 99         description: w.description,
+ 100         scope,
+ 101         when,
+ 102         unmet: w.unmet,
+>103         severity: w.severity.unwrap_or_default(),
+ 104         enforce,
+ 105         fix,
+ 106         hint: w.hint.clone(),
+ 107         review: w.review,
+  --
+ 194                     format!("/tests/{list}/{i}"),
+ 195                     "a text case is written at the rule's scope when it is one literal path; give a fixture {files: {<path>: <text>}} (04.83)",
+ 196                 );
+ 197                 None
+ 198             }
+ 199         };
+ 200         match c {
+ 201             wr::Case::Text(t) => text(t, ctx),
+ 202             wr::Case::Fixture(fx) => Some(RuleCase::Fixture {
+>203                 head: fx.head.clone().unwrap_or_default().into_iter().collect(),
+ 204                 files: fx.files.clone().into_iter().collect(),
+ 205             }),
+ 206         }
+ 207     };
+>208     let matching = t.match_.iter().flatten().enumerate().filter_map(|(i, c)| case("match", i, c)).collect();
+>209     let not_matching = t.no_match.iter().flatten().enumerate().filter_map(|(i, c)| case("no_match", i, c)).collect();
+ 210     let mut deps = Vec::new();
+>211     for (i, d) in t.deps.iter().flatten().enumerate() {
+ 212         if let Some(e) = ctx.resolve::<EcosystemId>(&d.ecosystem, file, format!("/tests/deps/{i}/ecosystem")) {
+ 213             deps.push(TestDep { ecosystem: e, name: d.name.clone(), version: d.version.clone() });
+ 214         }
+ 215     }
+ 216     let failing = t
+ 217         .fails
+ 218         .iter()
+>219         .flatten()
+ 220         .map(|f| {
+ 221             let case = RuleCase::Fixture {
+>222                 head: f.head.clone().unwrap_or_default().into_iter().collect(),
+ 223                 files: f.files.clone().into_iter().collect(),
+ 224             };
+ 225             (case, f.says.clone())
+ 226         })
+  --
+===== crates/forge-packs/src/load/eco.rs [60, 81, 268, 269, 270, 297, 302, 376, 441, 443, 450, 467]
+ 51 
+ 52 impl FactSeen {
+ 53     /// What one of its signals says: a value it can take, what the signal's `when` reads.
+ 54     fn see(&mut self, s: &w::Signal) {
+ 55         if let Some(v) = s.value.as_ref().filter(|v| !self.values.contains(v)) {
+ 56             self.values.push(v.clone());
+ 57         }
+ 58         for (c, _) in s.when.iter().flat_map(|when| when.walk()) {
+ 59             self.reads_machine |= c.env.is_some() || c.local_file.is_some();
+>60             self.names.extend(c.facts.iter().flat_map(|f| f.keys()).filter_map(|f| FactName::parse(f).ok()));
+ 61         }
+ 62     }
+ 63 }
+ 64 
+  --
+ 72     issues: &mut Issues,
+ 73 ) -> Vec<(I, &'a T, String)> {
+ 74     let one = |(name, entry): (&String, &'a T)| match parse(name) {
+ 75         Ok(id) => Some((id, entry, ptr(section, name))),
+ 76         Err(e) => {
+ 77             issues.error(file, ptr(section, name), e.to_string());
+ 78             None
+ 79         }
+ 80     };
+>81     entries.into_iter().flatten().filter_map(one).collect()
+ 82 }
+ 83 
+ 84 /// Declared names: ecosystems (03.53), facts with their values and time (03.8, 03.31, 03.32), source names,
+ 85 /// languages.
+  --
+ 259         }
+ 260         for (n, name, list) in valid(wire.signals.as_ref(), FactName::parse) {
+ 261             let list = each(Some(list), &ptr("/signals", name), |s, p| signal(s, f, p, ctx));
+ 262             signals.entry(n).or_default().extend(list);
+ 263         }
+ 264         deps.extend(each(wire.dependencies.as_ref(), "/dependencies", |d, p| dep_source(d, f, p, ctx)));
+ 265         locks.extend(each(wire.locks.as_ref(), "/locks", |l, p| lock(l, f, p, ctx)));
+ 266         runs.extend(each(wire.environments.as_ref(), "/environments", |r, p| env_entry(r, f, p, ctx)));
+ 267         if let Some(ws) = &wire.workspaces {
+>268             index.workspace_packages.extend(ws.packages.iter().flatten().cloned());
+>269             index.workspace_skip.extend(ws.skip.iter().flatten().cloned());
+>270             index.workspace_members.extend(ws.members.iter().flatten().cloned());
+ 271         }
+ 272         index.libraries.extend(each(wire.libraries.as_ref(), "/libraries", |l, p| library(l, file, p, ctx)));
+ 273         index.publish.extend(each(wire.publish.as_ref(), "/publish", |pb, p| publish(pb, file, p, ctx)));
+ 274         let languages = valid(wire.languages.as_ref(), LanguageId::parse)
+  --
+ 288     index
+ 289 }
+ 290 
+ 291 /// The entries of a map section whose names parse, with their names (a name that does not was reported by
+ 292 /// [`names`]).
+ 293 fn valid<I, T>(
+ 294     entries: Option<&indexmap::IndexMap<String, T>>,
+ 295     parse: fn(&str) -> Result<I, NameError>,
+ 296 ) -> impl Iterator<Item = (I, &String, &T)> {
+>297     entries.into_iter().flatten().filter_map(move |(name, e)| Some((parse(name).ok()?, name, e)))
+ 298 }
+ 299 
+ 300 /// The entries of a list section compiled by `one`, each given its pointer under `section`.
+ 301 fn each<T, U>(list: Option<&Vec<T>>, section: &str, mut one: impl FnMut(&T, String) -> Option<U>) -> Vec<U> {
+>302     list.into_iter().flatten().enumerate().filter_map(|(i, x)| one(x, ptr(section, i))).collect()
+ 303 }
+ 304 
+ 305 /// One ecosystem: its code (names, modules, prepare, probe, write_deps) and its manager fact resolve.
+ 306 fn ecosystem(id: EcosystemId, e: &w::Ecosystem, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Ecosystem {
+  --
+ 367         .iter()
+ 368         .enumerate()
+ 369         .filter_map(|(j, r)| {
+ 370             let form = ctx.code_ref::<kind::Form>(&r.form, owner, file, format!("{p}/read/{j}/form"))?;
+ 371             let shape = ctx
+ 372                 .code
+ 373                 .get(&(crate::model::code::CodeKind::Form, form.name().clone()))
+ 374                 .and_then(|c| c.shape)
+ 375                 .unwrap_or(FormShape::List);
+>376             Some(DepRead { key: r.key.clone(), form, shape, skip: r.skip.clone().unwrap_or_default() })
+ 377         })
+ 378         .collect();
+ 379     let entry = DepSource {
+ 380         rank: d.rank,
+  --
+ 432     let ecosystem = ctx.resolve::<EcosystemId>(&l.ecosystem, file, ptr(&p, "ecosystem"))?;
+ 433     let at = At { file, pointer: ptr(&p, "when"), site: Site::Library, default_file: Some(&l.file) };
+ 434     let when = cond::plan(Some(&l.when), &at, &ctx.names, &mut ctx.issues);
+ 435     Some(Library { ecosystem, file: l.file.clone(), when })
+ 436 }
+ 437 
+ 438 /// One publish entry: its CI globs and pattern compile.
+ 439 fn publish(pb: &w::Publish, file: &FileRef, p: String, ctx: &mut Ctx<'_>) -> Option<Publish> {
+ 440     let ecosystem = ctx.resolve::<EcosystemId>(&pb.ecosystem, file, ptr(&p, "ecosystem"))?;
+>441     let ci = globs::files(&pb.ci).map_err(|e| ctx.issues.error(file, ptr(&p, "ci"), e)).ok();
+ 442     let matches = Pattern::new(&pb.matches).map_err(|e| ctx.issues.error(file, ptr(&p, "matches"), e)).ok();
+>443     Some(Publish { ecosystem, ci: ci?, matches: matches?, files: pb.files.clone().unwrap_or_default() })
+ 444 }
+ 445 
+ 446 /// One language: its file globs compile, its grammar is built in (03.41), its ecosystem and type tool
+ 447 /// resolve.
+ 448 fn language(id: LanguageId, l: &w::Language, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Option<Language> {
+ 449     let file = &f.file;
+>450     let files = globs::names(&l.files).map_err(|e| ctx.issues.error(file, ptr(&p, "files"), e)).ok()?;
+ 451     if let Some(g) = &l.grammar
+ 452         && !ctx.inventory.grammars().contains(g)
+ 453     {
+ 454         ctx.issues.error(file, ptr(&p, "grammar"), format!("this Forge is built with no grammar {g} (03.41)"));
+  --
+ 458         let tool = ctx.resolve::<ToolId>(&t.tool, file, format!("{p}/types/tool"))?;
+ 459         Some((tool, t.edits.clone()))
+ 460     });
+ 461     Some(Language {
+ 462         id,
+ 463         pack: f.pack.clone(),
+ 464         description: l.description.clone(),
+ 465         files,
+ 466         grammar: l.grammar.clone(),
+>467         parses: l.parses.clone().unwrap_or_default(),
+ 468         example: l.example.clone(),
+ 469         ecosystem,
+ 470         types,
+ 471     })
+  --
+===== crates/forge-packs/src/load/data.rs [27, 40, 55, 68, 71, 101]
+ 18 pub(super) type DataFiles = BTreeMap<DataName, Vec<(FileRef, Value)>>;
+ 19 
+ 20 /// Each data name's entries, by key.
+ 21 pub(super) type DataSet = BTreeMap<DataName, BTreeMap<String, Value>>;
+ 22 
+ 23 /// 02.37, 02.31: data files merged by top-level key; a key twice in packs is refused, the project layer's replaces.
+ 24 pub(super) fn read_data(layout: &Layout, ctx: &mut Ctx<'_>) -> (DataSet, DataFiles) {
+ 25     let mut merged: BTreeMap<DataName, BTreeMap<String, (Value, FileRef)>> = BTreeMap::new();
+ 26     let mut files = DataFiles::new();
+>27     let in_packs = layout.packs.values().flat_map(|dir| dir.items.get(&ItemKind::Data).into_iter().flatten());
+ 28     for (stem, file) in in_packs {
+ 29         let Some((name, map)) = read_file(stem, file, &mut files, ctx) else { continue };
+ 30         let slot = merged.entry(name.clone()).or_default();
+ 31         for (k, v) in map {
+ 32             if let Some((_, prev)) = slot.get(&k) {
+ 33                 let m = format!("the data {name} key {k} is already defined in {prev} (02.37)");
+ 34                 ctx.issues.error(&file.file, ptr("", &k), m);
+ 35                 continue;
+ 36             }
+ 37             slot.insert(k, (v, file.file.clone()));
+ 38         }
+ 39     }
+>40     for (stem, file) in layout.layer.items.get(&ItemKind::Data).into_iter().flatten() {
+ 41         let Some((name, map)) = read_file(stem, file, &mut files, ctx) else { continue };
+ 42         merged.entry(name).or_default().extend(map.into_iter().map(|(k, v)| (k, (v, file.file.clone()))));
+ 43     }
+ 44     let out = merged.into_iter().map(|(n, m)| (n, m.into_iter().map(|(k, (v, _))| (k, v)).collect())).collect();
+  --
+ 46 }
+ 47 
+ 48 /// One data file's name and entries, kept in `files` as read.
+ 49 fn read_file(
+ 50     stem: &str,
+ 51     file: &TreeFile,
+ 52     files: &mut DataFiles,
+ 53     ctx: &mut Ctx<'_>,
+ 54 ) -> Option<(DataName, Map<String, Value>)> {
+>55     let name = DataName::parse(stem).map_err(|e| ctx.issues.error(&file.file, "", e.to_string())).ok()?;
+ 56     let Value::Object(map) = ctx.reader.yaml_of(&file.file, file.content.as_bytes(), &mut ctx.issues)? else {
+ 57         ctx.issues.error(&file.file, "", "a data file is a mapping of entries (02 data/<name>.yaml)");
+ 58         return None;
+ 59     };
+ 60     files.entry(name.clone()).or_default().push((file.file.clone(), Value::Object(map.clone())));
+ 61     Some((name, map))
+ 62 }
+ 63 
+ 64 /// 02.38: every data name has a consumer, and each file matches the consumer's schema.
+ 65 pub(super) fn check_data(data: &DataSet, files: &DataFiles, ctx: &mut Ctx<'_>) {
+ 66     // The engine data (03.56): the engine reads it, each name in its type.
+ 67     let engine: BTreeMap<DataName, Value> =
+>68         EngineData::schemas().into_iter().filter_map(|(n, schema)| Some((DataName::parse(n).ok()?, schema))).collect();
+ 69     ctx.data_consumed.extend(engine.keys().cloned());
+ 70     for name in data.keys() {
+>71         let list = files.get(name).map(Vec::as_slice).unwrap_or_default();
+ 72         if !ctx.data_consumed.contains(name) {
+ 73             let m = format!("no code entry, rule enforcement or tool reader reads the data {name} (02.38)");
+ 74             list.iter().for_each(|(file, _)| ctx.issues.error(file, "", m.clone()));
+ 75             continue;
+  --
+ 92 }
+ 93 
+ 94 /// Each file of `name` matches its consumer's `schema`; what the schema cannot say (a glob that does not compile),
+ 95 /// the engine data's type says.
+ 96 fn check_schema(name: &DataName, schema: Option<Value>, list: &[(FileRef, Value)], issues: &mut Issues) {
+ 97     let Some(validator) = schema.and_then(|s| jsonschema::validator_for(&s).ok()) else { return };
+ 98     for (file, value) in list {
+ 99         let mut errors = wire::schema_errors(&validator, value);
+ 100         if errors.is_empty() {
+>101             let entries = value.as_object().into_iter().flatten();
+ 102             errors =
+ 103                 entries.filter_map(|(k, v)| Some((ptr("", k), EngineData::entry_error(name.as_str(), v)?))).collect();
+ 104         }
+ 105         for (at, message) in errors {
+  --
+===== crates/forge-packs/src/load/items/enforce.rs [31, 43, 51, 53, 64, 65, 69]
+ 22 pub(super) fn ast_grep(a: &wr::AstGrep, p: String, here: &Here<'_>, scope: &Scope, ctx: &mut Ctx<'_>) -> AstGrep {
+ 23     let file = here.file;
+ 24     let mut rule_obj = Map::new();
+ 25     rule_obj.insert("rule".into(), Value::Object(a.rule.clone()));
+ 26     for (k, v) in [("constraints", &a.constraints), ("utils", &a.utils)] {
+ 27         if let Some(v) = v {
+ 28             rule_obj.insert(k.into(), Value::Object(v.clone()));
+ 29         }
+ 30     }
+>31     match scope.language.as_ref().and_then(|l| here.env.grammars.get(l).cloned().flatten()) {
+ 32         Some(grammar) => ctx.ast_grep_checks.push(crate::load::AstGrepCheck {
+ 33             file: file.clone(),
+ 34             pointer: ptr(&p, "rule"),
+ 35             grammar,
+ 36             rule: Value::Object(rule_obj.clone()),
+ 37         }),
+ 38         None => ctx.issues.error(file, p.clone(), "an ast-grep enforcement needs scope.language with a grammar"),
+ 39     }
+ 40     let needs = a
+ 41         .needs
+ 42         .iter()
+>43         .flatten()
+ 44         .enumerate()
+ 45         .filter_map(|(j, n)| {
+ 46             let ecosystem = ctx.resolve::<EcosystemId>(&n.ecosystem, file, format!("{p}/needs/{j}/ecosystem"))?;
+ 47             Some(Need { ecosystem, name: n.name.clone() })
+ 48         })
+ 49         .collect();
+ 50     AstGrep {
+>51         mode: a.mode.unwrap_or_default(),
+ 52         rule: rule_obj,
+>53         where_: a.where_.clone().unwrap_or_default().into_iter().collect(),
+ 54         needs,
+ 55         stand_in: a.stand_in.is_some(),
+ 56     }
+ 57 }
+ 58 
+ 59 /// A `grep` enforcement: its patterns compile (a table's once rendered); `records` reads its record syntax
+ 60 /// from the data of that name.
+ 61 pub(super) fn grep(g: &wr::Grep, p: String, file: &FileRef, ctx: &mut Ctx<'_>) -> Grep {
+ 62     let table = g.table.as_deref().and_then(|t| ctx.data_name(t, file, ptr(&p, "table")));
+ 63     let records = g.records.as_deref().and_then(|r| ctx.data_name(r, file, ptr(&p, "records"))).and_then(|data| {
+>64         let entries = ctx.names.data.get(&data).cloned().unwrap_or_default();
+>65         RecordSyntax::of(&entries).map_err(|e| ctx.issues.error(file, ptr(&p, "records"), e)).ok().map(|syntax| {
+ 66             Records {
+ 67                 data,
+ 68                 syntax,
+>69                 key: g.key.clone().unwrap_or_default(),
+ 70                 after: g.after.clone(),
+ 71                 installs: g.installs.clone(),
+ 72             }
+ 73         })
+  --

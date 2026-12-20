@@ -1,0 +1,158 @@
+#### packs/typescript/zod/rules/no-loose-request-schema.yaml
+1 description: "A Zod schema that parses request input (a JSON or form body, search params) keeps unknown keys (.passthrough(), z.looseObject() or .catchall(…)): the parsed object then carries any field the client adds, and spreading it into 
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       utils:
+7       # a read of the request: await req.json() / req.formData() (of a Request, not a fetch Response), x.body, x.query, x.searchParams
+8         request-read:
+9           any:
+10             - kind: await_expression
+11               has: {kind: call_expression, has: {field: function, kind: member_expression, all: [has: {field: property, regex: "^(json|formData)$"}, has: {field: object, pattern: $R}]}}
+12             - kind: member_expression
+13               has: {field: property, regex: "^(body|query|searchParams)$"}
+14             - {kind: identifier, regex: "^searchParams$"}
+15           # Object.fromEntries(formData): bound only there, since a binding is type-checked after the match
+16             - kind: call_expression
+17               all:
+18                 - has: {field: function, regex: "^Object\\.fromEntries$"}
+19                 - has: {field: arguments, has: {nthChild: 1, kind: identifier, pattern: $FD}}
+20       # request input, or a variable declared from it in the same file
+21         from-request:
+22           any:
+23             - matches: request-read
+24             - has: {stopBy: end, matches: request-read}
+25             - kind: identifier
+26               pattern: $I
+27               inside:
+28                 stopBy: end
+29                 kind: program
+30                 has:
+31                   stopBy: end
+32                   kind: variable_declarator
+33                   all:
+34                     - has: {field: name, kind: identifier, pattern: $I}
+35                     - has: {field: value, any: [matches: request-read, has: {stopBy: end, matches: request-read}]}
+36       # schema.parse(<request input>), and the safe / async forms
+37         parses-request:
+38           kind: call_expression
+39           all:
+40             - has: {field: function, kind: member_expression, has: {field: property, regex: "^(parse|safeParse|parseAsync|safeParseAsync|spa)$"}}
+41             - has: {field: arguments, has: {nthChild: 1, matches: from-request}}
+42       rule:
+43         kind: call_expression
+44         all:
+45           - pattern: $CALL
+46           - has:
+47               field: function
+48               kind: member_expression
+49               has: {field: property, regex: "^(passthrough|catchall|looseObject)$"}
+50           - any:
+51             # z.object({…}).passthrough().parse(await req.json())
+52               - inside: {stopBy: end, matches: parses-request}
+53             # const Body = z.looseObject({…}); … Body.parse(await req.json())
+54               - inside:
+55                   stopBy: end
+56                   kind: variable_declarator
+57                   all:
+58                     - has: {field: name, kind: identifier, pattern: $N}
+59                     - inside:
+60                         stopBy: end
+61                         kind: program
+62                         has:
+63                           stopBy: end
+64                           matches: parses-request
+65                           has: {field: function, has: {field: object, pattern: $N}}
+66     # the call builds a Zod schema; Request and FormData are the platform's
+67       where:
+68         CALL: {type: {package: zod}}
+69         R: {type: {package: [typescript, undici-types], name: Request}}
+70         FD: {type: {package: [typescript, undici-types], name: FormData}}
+71 tests:
+72   match:
+73     - files:
+74         example.ts: "import { z } from \"zod\";\n\nconst Body = z.object({ name: z.string() }).passthrough();\n\nexport async function POST(req: Request) {\n  const body = Body.parse(await req.json());\n  return Response.json(body);\n}\n"
+75     - files:
+76         example.ts: "import { z } from \"zod\";\n\nconst Profile = z.looseObject({ bio: z.string() });\n\nexport async function save(formData: FormData) {\n  const input = Profile.safeParse(Object.fromEntries(formData));\n  return input.suc
+77     - files:
+78         example.ts: "import { z } from \"zod\";\n\nexport async function POST(req: Request) {\n  const raw = await req.json();\n  const input = z.object({ title: z.string() }).catchall(z.unknown()).parse(raw);\n  return Response.json(input)
+79   no_match:
+80     - files:
+81         example.ts: "import { z } from \"zod\";\n\nconst Body = z.object({ name: z.string() });\n\nexport async function POST(req: Request) {\n  const body = Body.parse(await req.json());\n  return Response.json(body);\n}\n"
+82     - files:
+83         example.ts: "import { z } from \"zod\";\n\nconst Upstream = z.looseObject({ id: z.string() });\n\nexport async function fetchItem(url: string) {\n  const res = await fetch(url);\n  return Upstream.parse(await res.json());\n}\n"
+84     - files:
+85         example.ts: "import { z } from \"zod\";\n\nconst Config = z.object({ port: z.number() }).passthrough();\n\nexport const config = Config.parse({ port: 3000 });\n"
+86     - files:
+87         example.ts: "const s = { passthrough: () => ({ parse: (v: unknown) => v }) };\n\nexport async function POST(req: Request) {\n  return Response.json(s.passthrough().parse(await req.json()));\n}\n"
+88   deps: [{ecosystem: npm, name: zod, version: "4.1.12"}, {ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+#### packs/typescript/zod/rules/record-key-value.yaml
+1 description: "Zod 4's z.record() takes the key schema and the value schema, z.record(z.string(), z.number()); the one-argument form is gone. Use z.partialRecord() for optional enum keys."
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - has: {field: function, pattern: $F}
+9           - has: {field: arguments, kind: arguments, not: {has: {nthChild: 2}}}
+10     # the callee is Zod 4's record(), however it was imported
+11       where:
+12         F: {declared: {module: zod/v4, name: record}}
+13 when:
+14   dep: {ecosystem: npm, name: zod, version: '>=4.0.0'}
+15 tests:
+16   match:
+17     - files:
+18         example.ts: "import { z } from \"zod\";\n\nexport const Scores = z.record(z.number());\n"
+19     - files:
+20         example.ts: "import * as zod from \"zod\";\n\nexport const Tags = zod.object({ tags: zod.record(zod.string()) });\n"
+21   no_match:
+22     - files:
+23         example.ts: "import { z } from \"zod\";\n\nexport const Scores = z.record(z.string(), z.number());\n"
+24     - files:
+25         example.ts: "import { z } from \"zod\";\n\nexport const Flags = z.partialRecord(z.enum([\"a\", \"b\"]), z.boolean());\n"
+26     - files:
+27         example.ts: "const log = { record: (event: string): string => event };\n\nexport const r = log.record(\"start\");\n"
+28   deps: [{ecosystem: npm, name: zod, version: "4.1.12"}]
+#### packs/typescript/zod/rules/v4-string-formats.yaml
+1 description: Zod 4 string formats are top-level (z.email(), z.uuid(), z.iso.datetime()), not z.string().email().
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         has:
+8           field: function
+9           kind: member_expression
+10           all:
+11             - has: {field: property, regex: "^(email|uuid|guid|url|cuid|cuid2|ulid|ipv4|ipv6|ip|datetime|date|time|duration|base64|base64url|nanoid|emoji|jwt)$"}
+12             - has: {field: object, pattern: $S}
+13     # The receiver is a Zod 4 string schema by its type (§15.1), however it was built or
+14     # imported (z, a namespace import, a variable, a parameter); not an object of the
+15     # project's with an email() method, nor Zod 3's ZodString.
+16       where:
+17         S: {type: {module: zod/v4, name: ZodString}}
+18 tests:
+19   match:
+20     - files:
+21         example.ts: "import { z } from \"zod\";\n\nexport const Email = z.string().email();\n"
+22     - files:
+23         example.ts: "import * as zod from \"zod\";\n\nexport const Url = zod.string().min(1).url();\n"
+24     - files:
+25         example.ts: "import { z } from \"zod\";\n\nconst base = z.string();\nexport const Id = base.uuid();\n"
+26     - files:
+27         example.ts: "import { z } from \"zod\";\n\nexport function at(s: z.ZodString) {\n  return s.datetime({ offset: true });\n}\n"
+28   no_match:
+29     - files:
+30         example.ts: "import { z } from \"zod\";\n\nexport const Email = z.email();\n"
+31     - files:
+32         example.ts: "import { z } from \"zod\";\n\nexport const At = z.iso.datetime();\n"
+33     - files:
+34         example.ts: "import { z } from \"zod\";\n\nexport const S = z.string().min(1).max(10);\n"
+35     - files:
+36         example.ts: "class ZodString {\n  email(): string {\n    return \"\";\n  }\n}\n\nexport const e = new ZodString().email();\n"
+37     - files:
+38         example.ts: "export const user = { email: (): string => \"a@b\" };\nexport const e = user.email();\n"
+39   deps: [{ecosystem: npm, name: zod, version: "4.1.12"}]

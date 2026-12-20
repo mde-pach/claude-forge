@@ -1,0 +1,414 @@
+
+## JSON state file read and written | multi-same
+   owner crates/forge-app/src/hook/store.rs:139 | write_json 
+   owner crates/forge-app/src/hook/store.rs:145 | read_json 
+   copy crates/forge-services/src/start.rs:60 | 
+   copy crates/forge-tools/src/provision.rs:413 | 
+   copy crates/forge-tools/src/versions.rs:77 | 
+   FRESH DUP with DIFFERENCE: four state stores each implement read-JSON / atomic-write. Input: a state file truncated by a crash: the session store fails with HookError::Stored, the version cache, install-failure memory and supervision record read it as empt
+
+## a server's supervision record | multi-same
+   owner crates/forge-services/src/lifecycle.rs:125 | Supervisor::new 
+   owner crates/forge-services/src/lifecycle.rs:96 | Supervisor serde(default) on restarts/notes only serves old records (COMPAT)
+   owner crates/forge-services/src/start.rs:59 | load_record unreadable record silently = never started
+   owner crates/forge-services/src/start.rs:67 | save_record create_dir_all redundant with write_atomic
+   deleg crates/forge-services/src/start.rs:76 | save_ended write error dropped
+   F COMPAT smell crates/forge-services/src/lifecycle.rs:100 | serde(default) on fields this Forge always writes only serves records/answers from other Forge versions. | IN: 
+   F ERR smell crates/forge-services/src/start.rs:59 | An unreadable record reads as a never-started server and a failed write of 'ended' is dropped. | IN: 
+
+## cache key header | multi-same
+   copy crates/forge-app/src/hook/cache.rs:365 | 
+   copy crates/forge-model/src/memory.rs:114 | 
+   copy crates/forge-model/src/roles/index.rs:157 | 
+   copy crates/forge-services/src/server.rs:106 | 
+   FRESH DUP: each cache adds the Forge version to its own key in its own way. No single owner decides what invalidates a cache.
+
+## capability log | multi-same
+   owner crates/forge-capabilities/src/log.rs:71 | CapabilityLog 
+   deleg crates/forge-capabilities/src/log.rs:77 | CapabilityLog::new path from Home::capability_log
+   owner crates/forge-capabilities/src/log.rs:82 | CapabilityLog::append private file mode 0o600 re-declared (also store.rs, forge-app hook/store.rs)
+   owner crates/forge-core/src/world/home.rs:269 | Home::capability_log 
+   copy crates/forge-tests/src/state.rs:55 | Project::capability_log_path pub, used only by capability_log
+
+## change since the branch's start | multi-same
+   owner crates/forge-check/src/change.rs:295 | Ground::branch_change Result<Result<Change, String>>: prose reason later formatted into a note
+   owner crates/forge-check/src/run/base.rs:18 | Check::branch_coverage returns Result<Option<Result<Coverage,String>>>: Option and String for meaning; delegates Ground::branch_ch
+   local crates/forge-check/src/run/base.rs:220 | branch_based reads Enforcement::base(); only caller branch_stood_in
+   F DR7 smell crates/forge-check/src/run/base.rs:23 | Failure reasons travel as String prose (branch change, base tree, rerun) and are glued into note text; nested Option<Result<_, String>> carries meanin | IN: 
+
+## cleanup of run and rule state directories | multi-same
+   copy crates/forge-app/src/hook/runtime/effects.rs:117 | 
+   copy crates/forge-check/src/run.rs:205 | 
+   copy crates/forge-check/src/scratch.rs:27 | 
+   FRESH DOC + leak: scratch.rs says what a failed removal leaves 'is the next cleanup's', but no cleanup of <repo-id>/runs/ exists. A hook killed by Claude Code's timeout (SIGKILL, no Drop) leaves runs/<pid>-<nanos>/ forever; <repo-id>/rules/<rule>/ of a rul
+
+## concurrent update of a shared state file | multi-same
+   copy crates/forge-app/src/exec.rs:46 | 
+   copy crates/forge-app/src/hook/notes.rs:56 | 
+   copy crates/forge-app/src/hook/notes.rs:81 | 
+   owner crates/forge-app/src/hook/store.rs:208 | 
+   copy crates/forge-tools/src/versions.rs:137 | 
+   FRESH DUP with DIFFERENCE (defect): only the session store serialises its read-modify-write. The notes file is per level, shared by every session: two hooks (two sessions, or a main agent and a subagent) recording a note at once both read hooks.json and ea
+
+## config root | multi-same
+   owner crates/forge-core/src/world/home.rs:142 | Home::config_root 
+   copy crates/forge-tests/src/state.rs:77 | Project::config_root config/forge also hard-coded in Project::without_git
+   F DUP drift crates/forge-tests/src/state.rs:77 | config/forge is written in Project::without_git (mirror config) and again in config_root. | IN: 
+
+## cross-run answer cache | multi-same
+   local crates/forge-app/src/wiring.rs:307 | ToolBase::kept 
+   local crates/forge-tools/src/versions.rs:18 | FILE 
+   local crates/forge-tools/src/versions.rs:43 | Entry field `version` holds any kept answer text
+   local crates/forge-tools/src/versions.rs:51 | Stored 
+   owner crates/forge-tools/src/versions.rs:61 | VersionCache NAME: keeps env asks/probes and provided values too
+   glue crates/forge-tools/src/versions.rs:69 | VersionCache::new also keeps environments' and providers' answers, not only versions
+   F DOC smell ARCHITECTURE.md:42 | forge-tools: concept with no row in the Owns table nor in invariant 2: version cache by executable identity (versions.rs, 06.12). | IN: 
+   F NAME smell crates/forge-tools/src/versions.rs:61 | VersionCache/versions() and Entry.version also keep providers' and environments' answers. | IN: 
+
+## directory of a test project | multi-same
+   owner crates/forge-app/src/pack/install.rs:24 | TEST_PROJECT_HASH_LEN 
+   owner crates/forge-core/src/world/home.rs:222 | Home::test_project_dir 
+
+## directory removed when its holder ends | multi-same
+   copy crates/forge-app/src/hook/runtime/types.rs:145 | 
+   local crates/forge-app/src/hook/runtime/types.rs:147 | Copies::drop cleanup errors ignored (fine)
+   copy crates/forge-check/src/scratch.rs:26 | 
+   owner crates/forge-check/src/scratch.rs:28 | Scratch::drop removal failure ignored (documented)
+   FRESH DUP: two hand-written Drop guards remove a directory made for one run/check, each ignoring the failure; forge-core already depends on tempfile (TempDir) but owns no such guard. (The candidate's third, audit.rs:326 Written, removes files written into 
+
+## errors of state reads turned into defaults | multi-same
+   copy crates/forge-app/src/activate.rs:111 | 
+   copy crates/forge-app/src/exec.rs:47 | 
+   copy crates/forge-app/src/hook/statusline.rs:17 | 
+   copy crates/forge-app/src/remove.rs:37 | 
+   copy crates/forge-tools/src/provision.rs:413 | 
+   copy crates/forge-tools/src/versions.rs:79 | 
+   FRESH ERR: state and input read failures become empty defaults without a note. remove.rs is the sharpest: if the state root cannot be listed, other repositories' machine records are not seen and `forge remove` deletes the machine-wide reviewer they still u
+
+## facts directory | multi-same
+   owner crates/forge-core/src/world/home.rs:279 | Home::facts_dir 
+   copy crates/forge-tests/src/state.rs:65 | Project::facts_dir 
+
+## file I/O error at a path | multi-same
+   copy crates/forge-app/src/exit.rs:78 | 
+   copy crates/forge-apply/src/actual.rs:11 | 
+   copy crates/forge-capabilities/src/error.rs:31 | 
+   local crates/forge-check/src/error.rs:42 | CheckError::io constructor
+   copy crates/forge-core/src/fs.rs:10 | 
+   owner crates/forge-core/src/fs.rs:11 | WriteError 
+   copy crates/forge-core/src/world/http.rs:50 | 
+   copy crates/forge-launcher/src/download.rs:56 | 
+   copy crates/forge-launcher/src/pin.rs:22 | 
+   FRESH DUP: a {path, io::Error} error with 'cannot read/write {}: {source}' is declared 8 times. AppError::Io words it differently, with no verb, so the same failure reads differently depending on the crate that raised it.
+
+## file content at a revision | multi-same
+   local crates/forge-check/src/change.rs:314 | Ground::at_rev 
+   owner crates/forge-core/src/world/git.rs:240 | GitRepo::show any git failure reads as file absent at rev
+   owner crates/forge-core/src/world/git.rs:250 | GitRepo::show_many unparsable size read as 0
+   F ERR smell crates/forge-core/src/world/git.rs:240 | Every git failure is turned into an answer: toplevel reports NotARepository, rev_parse and show return None (absent), on_branch false, show_many a siz | IN: 
+
+## file unreadable at a path | multi-same
+   owner crates/forge-apply/src/actual.rs:12 | 
+   owner crates/forge-apply/src/diff/mod.rs:26 | 
+   copy crates/forge-capabilities/src/error.rs:32 | 
+   copy crates/forge-capabilities/src/error.rs:77 | 
+   copy crates/forge-launcher/src/pin.rs:23 | 
+   copy crates/forge-sdk/src/error.rs:44 | 
+   F DUP drift crates/forge-apply/src/actual.rs:12 | Four crates each declare 'cannot read {path}: {source}' (forge-sdk: 'could not read'), with no core owner, unlike the write side. | IN: 
+
+## files a call changed | multi-same
+   owner crates/forge-app/src/hook/decide/mod.rs:75 |  Live::collected polls store.bash within budgets.post_tool_wait; caller post.rs:287
+   owner crates/forge-app/src/hook/decide/post.rs:28 | changed_files decision code reads the file system (root.join(f).is_file())
+   owner crates/forge-app/src/hook/runtime/mod.rs:359 | Live::collected Instant::now + thread::sleep poll
+   owner crates/forge-app/src/hook/store.rs:327 | SessionStore::bash_changed index remove error ignored
+   F INV7 smell crates/forge-app/src/hook/decide/post.rs:50 | Decision code reads the file system; the module doc says it never touches the world but through Ports. | IN: 
+   F DR6 smell crates/forge-app/src/hook/runtime/mod.rs:361 | Time read with Instant::now outside the Clock port. | IN: 
+
+## git failure | multi-same
+   owner crates/forge-app/src/hook/error.rs:27 | 
+   owner crates/forge-check/src/error.rs:11 | 
+   owner crates/forge-core/src/world/git.rs:16 | GitError 
+   owner crates/forge-core/src/world/git.rs:25 | 
+
+## git not installed | multi-same
+   copy crates/forge-app/src/exit.rs:53 | 
+   copy crates/forge-app/src/exit.rs:54 | 
+   copy crates/forge-app/src/project.rs:56 | 
+   owner crates/forge-core/src/world/git.rs:16 | 
+   owner crates/forge-core/src/world/git.rs:19 | 
+   F DUP drift crates/forge-app/src/exit.rs:54 | AppError::NoGit has the same message as GitError::NotInstalled and is made by dropping that typed error with `|_|`. | IN: 
+   FRESH DUP + ERR: AppError restates GitError's message and project.rs maps any executable() error to NoGit instead of wrapping it with #[from].
+
+## hook decisions performing state writes | multi-same
+   copy crates/forge-app/src/hook/decide/events.rs:148 | 
+   copy crates/forge-app/src/hook/decide/events.rs:60 | 
+   copy crates/forge-app/src/hook/runtime/mod.rs:274 | 
+   copy crates/forge-app/src/hook/runtime/mod.rs:506 | 
+   FRESH INV7/DR12: two ports the decision code calls write files (launchers under the cache, base copies in the session store), so a decision later discarded (a caught panic, NoOpinion) still leaves them on disk, and the decide layer is not pure.
+
+## io failure at a path | multi-same
+   owner crates/forge-app/src/exit.rs:78 | 
+   owner crates/forge-apply/src/write.rs:51 | 
+   owner crates/forge-check/src/error.rs:14 | 
+   F DUP smell crates/forge-app/src/exit.rs:78 | The bare '{path}: {source}' io failure is declared three times. | IN: 
+
+## job's files in scope | multi-same
+   owner crates/forge-check/src/change.rs:162 | Coverage::files 
+   local crates/forge-check/src/exec/files.rs:122 | Tree::scope 
+   local crates/forge-check/src/exec/files.rs:126 | Tree::in_scope 
+
+## kept launch and activation state | multi-same
+   copy crates/forge-app/src/activate.rs:111 | 
+   owner crates/forge-app/src/activate.rs:77 | Kept activation.json; same kept-per-plan shape as Launches (launch.json)
+   copy crates/forge-app/src/exec.rs:47 | 
+   owner crates/forge-tools/src/launch.rs:156 | Launches 
+   F DUP smell crates/forge-app/src/activate.rs:109 | activation.json and launch.json: two hand-rolled 'kept while the plan key and identities hold' stores, file names as literals in each. | IN: 
+   F RACE smell crates/forge-app/src/exec.rs:44 | launch.json (forge exec) and activation.json (forge activate) are unlocked read-modify-write caches: concurrent `forge exec` calls (the agent running  | IN: Two parallel Bash calls run `ruff` and `mypy` through Forge's launchers: each re
+   F DRIFT drift crates/forge-app/src/exec.rs:44 | ARCHITECTURE gives forge-core 'the cache and state paths' (Home), yet a dozen state files are named where they are used: launch.json, activation.json, | IN: 
+   FRESH [state-cache] ERR: an unreadable launch.json / activation.json is read as default and a failed write is dropped (`let _ = write_json`), so a broken state file makes every `forge exec`/`forge activate` re-plan the project silently.
+
+## launcher directory of a tool | multi-same
+   owner crates/forge-app/src/hook/decide/mod.rs:100 |  Live::launch_dirs (runtime/mod.rs:506) writes launcher scripts (exec::write_launchers) during decide (events.r
+   deleg crates/forge-app/src/hook/runtime/mod.rs:506 | Live::launch_dirs write_launchers failure and bad tool ids dropped silently
+   owner crates/forge-core/src/world/home.rs:200 | Home::launch_root 
+   owner crates/forge-core/src/world/home.rs:206 | Home::launch_dir 
+   F ERR smell crates/forge-app/src/hook/runtime/mod.rs:512 | A launcher write failure drops the tool from PATH with no note. | IN: 
+
+## name glob list | multi-same
+   copy crates/forge-packs/src/model/data.rs:53 | globs same body as Matching::deserialize; neither reads `!` as exclude like load::globs::files
+   glue crates/forge-packs/src/model/files.rs:108 | Matching::inline_schema same 3-method String/Vec<String> schema delegation as Pattern and Template
+   glue crates/forge-packs/src/model/files.rs:112 | Matching::schema_name 
+   glue crates/forge-packs/src/model/files.rs:116 | Matching::json_schema 
+   owner crates/forge-packs/src/model/files.rs:87 | Matching no `!` exclusion
+   copy crates/forge-packs/src/model/files.rs:98 | Matching::deserialize `!x` compiled as a literal glob, no exclusion (load::globs splits polarity)
+   F DUP drift crates/forge-packs/src/model/files.rs:98 | Matching::deserialize and data::globs compile glob lists with the same body; load::globs::files (the owner) reads a leading `!` as exclude, these two  | IN: `matching: ["*.py", "!test_*.py"]` excludes nothing: `!test_*.py` matches no fil
+
+## nearest project directory | multi-same
+   owner crates/forge-app/src/hook/scope.rs:95 | nearest nearest forge.lock/forge.yaml below the git top, the CLI uses the git top
+   copy crates/forge-launcher/src/pin.rs:74 | find_lock git root by '.git' existence instead of the Git port's toplevel used by forge-app; LOCK_FILE repeats forge-app
+   F DUP drift crates/forge-launcher/src/pin.rs:74 | The launcher finds the repository by walking up to a '.git' entry with std::fs, while forge-app asks the Git port's toplevel and applies its own neare | IN: 
+
+## no cache or state root found | multi-same
+   copy crates/forge-app/src/exit.rs:86 | 
+   copy crates/forge-app/src/exit.rs:87 | 
+   copy crates/forge-app/src/project.rs:64 | 
+   owner crates/forge-core/src/world/home.rs:18 | 
+   owner crates/forge-core/src/world/home.rs:20 | HomeError 
+   F DUP drift crates/forge-app/src/exit.rs:87 | AppError::NoHome repeats HomeError's message word for word; main.rs prints AppError::NoHome for the HomeError it has instead of rendering that error. | IN: 
+   FRESH DUP + defect: AppError::NoHome restates HomeError's text instead of wrapping it, and is reused for a different cause. Input: HOME unset, FORGE_HOME=/abs, CLAUDE_CONFIG_DIR unset, then 'claude-forge apply --user'. The World builds (FORGE_HOME is set),
+
+## notes file of a level | multi-same
+   owner crates/forge-app/src/hook/notes.rs:39 | NoteStore 
+   owner crates/forge-app/src/hook/notes.rs:45 | NoteStore::of 'hooks.json' state path decided outside forge-core Home
+   owner crates/forge-core/src/world/home.rs:244 | Home::notes_dir 
+   F LIT smell crates/forge-app/src/hook/notes.rs:16 | State file and directory names decided in forge-app while forge-core owns the state paths. | IN: 
+   F RACE defect crates/forge-app/src/hook/notes.rs:81 | The repository's notes file (<state>/<repo-id>/notes/hooks.json) is shared by every session's hooks and by forge status/apply, but NoteStore::record i | IN: Two post-tool hooks of one batch both fail to reach the type service and record 
+
+## pack code's view of a directory's files | multi-same
+   copy crates/forge-ecosystems/src/docker/socket.rs:48 | 
+   copy crates/forge-ecosystems/src/lsp.rs:247 | 
+   copy crates/forge-ecosystems/src/python/reach.rs:16 | 
+   copy crates/forge-extensions/src/terraform/tflint.rs:90 | 
+   copy crates/forge-sdk/src/files.rs | 
+   owner crates/forge-sdk/src/files.rs:30 | FileView 
+   glue crates/forge-sdk/src/files.rs:36 | FileView::new 
+   local crates/forge-sdk/src/files.rs:41 | FileView::root getter
+   FRESH INV5: 'pack code talks to the engine only through forge-sdk', yet ecosystems/extensions read and write the file system with std::fs beside FileView, each with its own error mapping; FileView's escape check (no '..', no absolute) is bypassed.
+
+## pair of a file and its companion | multi-same
+   owner crates/forge-check/src/exec/files/pair.rs:177 | companion 
+   owner crates/forge-packs/src/model/files.rs:369 | Companion 
+
+## path of a forge release binary | multi-same
+   owner crates/forge-core/src/world/home.rs:88 | ToolCacheLayer::forge_binary 
+   copy crates/forge-tests/src/release.rs:64 | cached_release <cache>/bin/forge-<version> restated
+
+## path of a machine input | multi-same
+   owner crates/forge-app/src/environments.rs:332 | Finder::machine_path ~/ expanded by hand; {config_dir} by replace; OS by cfg!(target_os) not Platform
+   copy crates/forge-core/src/relpath.rs:33 | 
+   copy crates/forge-core/src/world/home.rs:116 | 
+   copy crates/forge-ecosystems/src/docker/socket.rs:44 | 
+   copy crates/forge-guard/src/permission.rs:92 | 
+   F ERR smell crates/forge-app/src/environments.rs:334 | If HOME is unset, home becomes the empty path, so '~/x' and {config_dir} turn into paths relative to the process's working directory. The machine inpu | IN: a hook run with HOME unset (some CI containers) and an environment input '~/.con
+   FRESH DUP + DIFFERENCE: environments.rs expands '~/' itself (a bare '~' is not expanded; relpath::resolve expands it) and decides the per-user config directory per OS in forge-app; docker/socket.rs reads HOME raw where Env::home_dir requires it absolute (H
+
+## pin directory of a tool release | multi-same
+   owner crates/forge-core/src/world/home.rs:78 | ToolCacheLayer::tool_dir 
+   copy crates/forge-tests/tests/forge/s06_tools/provisioning.rs:12 | pin_dir re-derives <cache>/tools/<tool>/<version>; also inline in s06_84/88/96/97 and fixtures installed_pin
+   F DUP smell crates/forge-tests/tests/forge/s06_tools/provisioning.rs:12 | The pin directory layout <cache>/tools/<tool>/<version> is computed by pin_dir, by installed_pin's lookup and inline in 7 tests. The lock name .{pin}. | IN: 
+
+## range of added lines | multi-same
+   local crates/forge-check/src/change.rs:105 | Lines 
+   owner crates/forge-sdk/src/action.rs:132 | LineRange aliased as Lines
+
+## repository root of a directory | multi-same
+   copy crates/forge-app/src/project.rs:59 | 
+   owner crates/forge-core/src/world/git.rs:115 | Git::toplevel any git failure (dubious ownership, corrupt repo) becomes NotARepository
+   owner crates/forge-core/src/world/git.rs:164 | GitRepo::root 
+   F INV3 smell crates/forge-launcher/src/pin.rs:81 | The launcher decides where the repository ends by the existence of a `.git` entry, a second answer to the Git port's `toplevel` (git rev-parse --show- | IN: 
+   FRESH ERR: forge-app collapses every error of `git rev-parse --show-toplevel` into `not inside a git repository`, including the ProcError core keeps apart (spawn failure, timeout). Input: git installed but `git rev-parse` cannot be started (EMFILE, a timeo
+
+## roles kept in memory | multi-same
+   glue crates/forge-model/src/files.rs:154 | RepoFiles::kept_roles 
+   glue crates/forge-model/src/files.rs:159 | RepoFiles::keep_roles 
+   glue crates/forge-model/src/memory.rs:181 | Memory::roles 
+   glue crates/forge-model/src/memory.rs:186 | Memory::keep_roles 
+   owner crates/forge-model/src/memory.rs:71 | KeptRoles 
+   owner crates/forge-model/src/roles/index.rs:121 | RoleIndex::kept a role position over u16::MAX saturates silently
+   owner crates/forge-model/src/roles/index.rs:139 | recalled 
+   F ERR smell crates/forge-model/src/roles/index.rs:124 | A role position over u16::MAX saturates silently and would be read back as another role. | IN: 
+
+## rule state directory | multi-same
+   owner crates/forge-check/src/exec/shell.rs:203 | state_dir 
+   copy crates/forge-tests/src/state.rs:50 | Project::rule_state product decides it in forge-check, not Home
+
+## selector configuration file | multi-same
+   copy crates/forge-capabilities/src/config.rs:15 | 
+   owner crates/forge-core/src/world/home.rs:294 | Home::selector_configuration 
+   owner crates/forge-core/src/world/home.rs:295 | 
+   FRESH DUP/LIT: `selector.yaml` is spelled in forge-core and twice in forge-capabilities; a rename of the person's file leaves messages naming the old one.
+
+## selector directory | multi-same
+   owner crates/forge-core/src/world/home.rs:289 | Home::selector_dir 
+   copy crates/forge-tests/src/state.rs:70 | Project::selector_dir 
+
+## session plan cache | multi-same
+   owner crates/forge-app/src/hook/cache.rs:400 | PlanCache 
+   owner crates/forge-app/src/hook/cache.rs:406 | PlanCache::in_dir level passed as &str ('project'/'user') instead of Level; path decided outside forge-core Home
+   owner crates/forge-app/src/hook/runtime/planning.rs:158 | Planning::session config note line format copied from Loaded::unknown_ids; 'project'/'user' cache names
+   glue crates/forge-app/src/hook/runtime/planning.rs:216 | Planning::read_session 
+   owner crates/forge-core/src/world/home.rs:254 | Home::plan_cache_dir 
+   F DR4 smell crates/forge-app/src/hook/cache.rs:406 | Level passed as text. | IN: 
+   F SIZE smell crates/forge-app/src/hook/runtime/planning.rs:158 | 54 lines with nested closures. | IN: 
+   F DR9 drift crates/forge-app/src/exec.rs:67 | The plan cache file has a second reader: plan_key rebuilds its path with the literal "project.json" and reads its "key" field as untyped JSON, beside  | IN: 
+
+## session store location | multi-same
+   copy crates/forge-app/src/hook/runtime/effects.rs:47 | 
+   copy crates/forge-app/src/hook/snapshot.rs:100 | 
+   copy crates/forge-app/src/hook/snapshot.rs:206 | 
+   owner crates/forge-app/src/hook/store.rs:125 | SessionStore 
+   glue crates/forge-app/src/hook/store.rs:157 | SessionStore::at 
+   glue crates/forge-app/src/hook/store.rs:162 | SessionStore::dir 
+   owner crates/forge-app/src/hook/store.rs:167 | SessionStore::bases_dir 
+   owner crates/forge-app/src/hook/store.rs:172 | SessionStore::mirror_dir 
+   owner crates/forge-app/src/hook/store.rs:177 | SessionStore::bash_dir 
+   local crates/forge-app/src/hook/store.rs:195 | SessionStore::path 
+   owner crates/forge-app/src/hook/store.rs:219 | SessionStore::load 
+   copy crates/forge-app/src/hook/store.rs:328 | 
+   owner crates/forge-app/src/hook/store.rs:71 | SessionState 
+   owner crates/forge-app/src/hook/store.rs:97 | Item 
+   copy crates/forge-app/src/hook/turn.rs:64 | 
+   owner crates/forge-core/src/world/home.rs:264 | Home::session_dir 
+   copy crates/forge-tests/src/state.rs:40 | Project::session_store 
+   copy crates/forge-tests/src/state.rs:45 | Project::user_session_store 
+   F GAP smell crates/forge-app/src/hook/store.rs:4 | 09.106: no test pins that the store holds exactly the Formats table's items and that a missing file reads as the item's default | IN: 
+   FRESH DUP: the session store's file names are built outside SessionStore: the Bash index name `<id>.index` in three places, a turn base's `files/` directory in the writer and the reader. A rename in one leaves the other reading or removing the wrong path.
+
+## state directory of a level | multi-same
+   deleg crates/forge-app/src/apply/mod.rs:234 | 
+   deleg crates/forge-app/src/hook/scope.rs:130 | 
+   copy crates/forge-app/src/project.rs:70 | 
+   deleg crates/forge-app/src/status.rs:46 | 
+   owner crates/forge-core/src/world/home.rs:229 | Home::repo_state_dir 
+   owner crates/forge-core/src/world/home.rs:239 | Home::level_state_dir Option<&RepoId> None means user level
+   owner crates/forge-core/src/world/home.rs:284 | Home::user_state_dir 
+   copy crates/forge-tests/src/state.rs:30 | Project::repo_state 
+   FRESH DUP with DIFFERENCE (defect): two answers to where the user level keeps its state. Hooks outside a project record notes in <state>/user/notes/hooks.json; `forge status --user` and `forge apply --user` read and take <state>/<sha256(~/.claude)>/notes/h
+
+## temporary files written into the working tree | multi-same
+   copy crates/forge-app/src/audit.rs:234 | 
+   copy crates/forge-app/src/audit.rs:264 | 
+   owner crates/forge-check/src/scratch.rs | 
+   FRESH DR9/INV6: the audit writes and deletes files in the repository itself rather than the run scratch; a killed process leaves forge_audit_* files in the project (no sweep), concurrent hooks see them in git status, and removal errors are ignored.
+
+## text of a file on a side of a change | multi-same
+   owner crates/forge-check/src/exec/keys/tree.rs:54 | Side 
+   deleg crates/forge-check/src/exec/keys/tree.rs:77 | Tree::read 
+   local crates/forge-extensions/src/docs/mentions.rs:71 | Side 
+   local crates/forge-extensions/src/typescript/public_api.rs:63 | When 
+   deleg crates/forge-extensions/src/typescript/public_api.rs:99 | Js::read 
+
+## turn snapshot | multi-same
+   deleg crates/forge-app/src/hook/decide/mod.rs:48 |  Live::snapshot (runtime/mod.rs:274) writes the base copies under bases/ while decide runs (events.rs:148); the
+   deleg crates/forge-app/src/hook/runtime/mod.rs:274 | Live::snapshot 
+   owner crates/forge-app/src/hook/snapshot.rs:97 | write_base ARCHITECTURE puts turn snapshots in forge-check; take(16)
+   owner crates/forge-app/src/hook/turn.rs:194 | Turn::base 
+   owner crates/forge-app/src/hook/turn.rs:50 | TurnBase converted to forge_check::TurnStart
+   F DOC smell crates/forge-app/src/hook/snapshot.rs:97 | ARCHITECTURE puts 'bases and turn snapshots' in forge-check; the turn snapshot, tree hash and Bash snapshots live in forge-app. | IN: 
+   F GAP smell crates/forge-app/src/hook/snapshot.rs:18 | 09.35: no test pins that the snapshot leaves out ignored files, `.git/` and `.claude/worktrees/`, nor the copy budget for a large uncommitted file (ob | IN: 
+
+## turn snapshot as a run reads it | multi-same
+   owner crates/forge-app/src/hook/decide/mod.rs:150 | TurnView 
+   owner crates/forge-app/src/hook/turn.rs:50 | 
+   deleg crates/forge-app/src/hook/turn.rs:68 | TurnBase::turn_start 
+   owner crates/forge-check/src/change.rs:27 | TurnStart 
+   copy crates/forge-check/src/change.rs:28 | 
+   F DR4 smell crates/forge-check/src/change.rs:77 | Option<TurnStart> where None means 'every uncommitted change': a base kind carried by an Option rather than a Base variant. | IN: 
+   FRESH Parallel models with a lossy conversion: a path uncommitted at the turn's start but too large to copy (09.35) is dropped from TurnStart.uncommitted, so TurnStart::contents reads HEAD's copy as its base: lines changed before the turn in that file are 
+
+## turn transitions | multi-same
+   copy crates/forge-app/src/hook/decide/events.rs:148 | 
+   copy crates/forge-app/src/hook/turn.rs:219 | 
+   owner crates/forge-app/src/hook/turn.rs:269 | 
+   owner crates/forge-app/src/hook/turn.rs:363 | 
+   F DR10 smell crates/forge-app/src/hook/turn.rs:269 | Turn is a state enum, but it changes in on_person_prompt, on_stop and three with_* mutators: there is no one transition function. | IN: 
+   FRESH DR10 drift with a leak: the turn lifecycle has two transition functions plus three in-place mutators applied as effects. PromptStep::NoSnapshot moves to Turn::None and drops the earlier turn's base from the state, but no DropBase is emitted for it, s
+
+## uncommitted paths at turn start | multi-same
+   owner crates/forge-app/src/hook/turn.rs:19 | Tracking 
+   owner crates/forge-app/src/hook/turn.rs:29 | BaseState 
+   owner crates/forge-app/src/hook/turn.rs:40 | BaseEntry 
+   owner crates/forge-app/src/hook/turn.rs:82 | TurnBase::changes 
+   owner crates/forge-guard/src/context.rs:36 |  Surroundings impls Around, CaseSurroundings, Detached, test World
+
+## unique scratch name in this process | multi-same
+   copy crates/forge-app/src/audit.rs:160 | 
+   copy crates/forge-app/src/check.rs:97 | 
+   copy crates/forge-app/src/hook/runtime/types.rs:205 | 
+   copy crates/forge-app/src/pack/test.rs:56 | 
+   copy crates/forge-check/src/run.rs:169 | 
+   copy crates/forge-model/src/ports.rs:111 | 
+   copy crates/forge-services/src/socket.rs:38 | 
+   F INV3 smell crates/forge-check/src/run.rs:169 | The process id is read with std::process::id() in 10 places across 5 library crates, outside the World; clippy.toml's disallowed-methods does not list | IN: 
+   FRESH DUP: seven ad-hoc std::process::id() naming schemes for 'a name no other user of this directory has'; no owner (forge-core has tempfile). Two threads of one process (the type service host, parallel jobs) get the same pid-only name: types.rs:205 copie
+
+## where a file outside the repository is | multi-same
+   copy crates/forge-app/src/hook/decide/mod.rs:172 | OutsideArea mapped 1:1 to forge_check::Area in checks::run
+   owner crates/forge-app/src/hook/decide/mod.rs:82 |  Live::outside_area via env.temp_dirs; caller post.rs:158
+   owner crates/forge-app/src/hook/runtime/mod.rs:404 | Live::outside_area 
+
+## where git runs hooks | multi-same
+   owner crates/forge-app/src/pipeline.rs:131 | hooks_dir strip_prefix + backslash replace instead of relative_to; git error -> Outside
+   owner crates/forge-apply/src/desired/commit.rs:25 | HooksDir 
+
+## whether a file exists | multi-same
+   local crates/forge-check/src/exec/files.rs:76 | Tree::exists 
+   deleg crates/forge-extensions/src/typescript/public_api.rs:95 | Js::exists 
+   local crates/forge-guard/src/context.rs:25 | Surroundings::exists default trait method reads the file system in a crate documented 'Pure: no file system' (lib.rs:11); forge-ap
+   local crates/forge-sdk/src/files.rs:65 | FileView::is_file 
+   F INV3 drift crates/forge-guard/src/context.rs:25 | Surroundings' default methods read the file system from forge-guard, a crate ARCHITECTURE and lib.rs call pure ('no file system'); forge-app's Around  | IN: 
+
+## whether a path matches a glob | multi-same
+   owner crates/forge-core/src/glob.rs:126 | Glob::is_match fancy-regex backtrack-limit error counted as no match (documented)
+   local crates/forge-tests/src/fixtures.rs:97 | filled naive fill: "{a,b}" or "[ab]" globs give paths no glob matches
+   F ERR smell crates/forge-core/src/glob.rs:135 | Regex engine errors (backtrack limit) count as no match, both in Glob::is_match and in a key path regex step. A poisoned glob cache is skipped silentl | IN: 
+
+## working directory of a hook call | multi-same
+   copy crates/forge-app/src/hook/statusline.rs:17 | 
+   owner crates/forge-app/src/host/wire.rs:223 | 
+   FRESH DUP/INV7 with DIFFERENCE (the inventory has only the INV7 smell): the status line reads Claude Code's JSON itself and prefers workspace.current_dir over cwd, the hooks take cwd. Input: a status line input whose workspace.current_dir and cwd differ: t
+
+## working tree read through git | multi-same
+   owner crates/forge-app/src/hook/decide/mod.rs:210 | Fresh turned back into bool for BashTrees::tree
+   deleg crates/forge-app/src/hook/decide/mod.rs:50 |  Live::bash_tree -> BashSnapshots::tree; callers pre.rs:241, post.rs:49
+   deleg crates/forge-app/src/hook/runtime/mod.rs:280 | Live::bash_tree Fresh turned back into a bool for BashTrees::tree
+   owner crates/forge-app/src/hook/snapshot.rs:203 | BashTrees::tree fresh: bool; remove_file error ignored
+   owner crates/forge-app/src/hook/snapshot.rs:38 | Status::tree_hash 
+   F DR4 smell crates/forge-app/src/hook/snapshot.rs:203 | Fresh enum turned back into a bool. | IN: 
+
+## writing the memory | multi-same
+   owner crates/forge-model/src/files.rs:39 | RepoFiles::drop writes the memory through the port inside Drop: a hidden effect in a pure crate
+   owner crates/forge-model/src/memory.rs:192 | Memory::write serialisation failure ignored; changed is reset anyway
+   F DR12 smell crates/forge-model/src/files.rs:38 | Dropping RepoFiles writes the memory through its port: an effect hidden in a destructor of a pure crate rather than returned to the runtime. | IN: 
+   F ERR smell crates/forge-model/src/memory.rs:198 | Serialisation failure is ignored and changed is reset anyway. | IN: 
+56

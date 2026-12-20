@@ -1,0 +1,573 @@
+Counter({(True, True): 1408, (True, False): 393, (False, False): 179, (False, True): 88})
+S| 'use client' directive of a file | rule:typescript/nextjs/dal-server-only rule:typescript/nextjs/error-boundary-client rule:typescript/nextjs/react/client-env-public-only rule
+S| .dockerignore companion and .env exclusion | rule:docker/dockerignore rule:docker/dockerignore-ratchet setup:docker/dockerignore
+S| .env excluded from the Docker build context | rule:docker/dockerignore
+S| 1 MiB limit and fixture | rule:git/large-files
+S| AI model ids and their capabilities | data:ai-models/models rule:ai-models/deprecated-model-ids rule:ai-models/model-ids rule:python/anthropic/no-budget-tokens rule:typescript/an
+S| Alembic migrations and env.py location | ecosystem:python/sqlalchemy/alembic role:python/sqlalchemy/alembic/alembic-migrations rule:python/sqlalchemy/alembic/fk-index rule:python/sq
+S| Biome and ESLint config files | pack:typescript/biome pack:typescript/eslint tool:typescript/biome/biome tool:typescript/eslint/eslint
+S| Biome starting config template | setup:typescript/biome/biome-config
+S| Biome, the project's own | tool:typescript/biome/biome
+S| CI step forced to pass | rule:github-actions/ci-ratchet rule:gitlab-ci/ci-ratchet
+S| CORS allowing every origin | rule:python/fastapi/cors-credentials-wildcard
+S| CORS allowing every origin (FastAPI/Starlette) | rule:python/fastapi/cors-credentials-wildcard rule:python/fastapi/cors-explicit-origins
+S| CancelledError caught and not re-raised | rule:python/no-swallowed-cancel
+S| Column() instead of mapped_column() | rule:python/sqlalchemy/mapped-column
+S| DATABASE_URL in .env | ecosystem:sql
+S| DB driver knowledge in nextjs | rule:typescript/nextjs/dal-server-only
+S| Django migration modules file role | role:python/django/django-migrations
+S| Django settings files | role:python/django/django-settings rule:python/django/allowed-hosts-wildcard rule:python/django/cors-allow-all rule:python/django/drf/permis
+S| Django templates file role | role:python/django/django-templates
+S| Docker Compose files | data:docker/compose/compose-services data:testcontainers/compose-services pack:docker pack:docker/compose pack:grafana pack:graphql/apollo-m
+S| Drizzle config file names | ecosystem:typescript/drizzle role:typescript/drizzle/drizzle-migrations role:typescript/drizzle/drizzle-schema
+S| Drizzle migrations: drizzle-kit's out folder | role:typescript/drizzle/drizzle-migrations
+S| ESLint, the project's own | tool:typescript/eslint/eslint
+S| Effect.gen body | rule:typescript/effect/no-run-inside-gen rule:typescript/effect/no-throw-in-gen
+S| Express 5 route path syntax | rule:typescript/express/path-syntax-v5 rule:typescript/nestjs/express-path-syntax
+S| Forge's own install methods named in an engine crate | 
+S| Forge's release cooldown | setup:typescript/pnpm/setup
+S| GitHub workflow and action files | pack:github-actions rule:github-actions/actionlint rule:github-actions/ai-action-dangerous-sandbox rule:github-actions/ai-action-wildcard-us
+S| GitLab CI files | rule:gitlab-ci/rules-not-only-except
+S| GitLab CI files and reserved top-level keys | rule:gitlab-ci/ci-ratchet rule:gitlab-ci/global-keywords-in-default rule:gitlab-ci/kubernetes-dashboard-keywords rule:gitlab-ci/no-debug-tra
+S| GraphQL Code Generator, the project's own | tool:typescript/graphql-codegen/graphql-codegen
+S| HTML sink rule | rule:typescript/no-html-sinks rule:typescript/react/no-dangerous-html rule:typescript/svelte/no-at-html rule:typescript/vue/no-v-html
+S| Helm chart files | pack:kubernetes pack:kubernetes/helm role:kubernetes/helm/helm-charts rule:kubernetes/helm/chart-api-v2 tool:kubernetes/helm/helm
+S| Helm templates (not YAML) | role:kubernetes/helm/helm-templates rule:kubernetes/no-plain-secret rule:kubernetes/removed-apis rule:yaml/valid
+S| Helm templates are not YAML | rule:kubernetes/no-plain-secret
+S| I/O exception turned into an empty fallback | rule:python/no-silent-fallback
+S| JWT algorithm pinning | rule:typescript/hono/jwt-alg rule:typescript/jsonwebtoken/verify-algorithms
+S| Jest, the project's own | tool:typescript/jest/jest
+S| LSP language ids of TS/JS files | tool:typescript/tsc tool:typescript/typescript-language-server tool:typescript/typescript-native
+S| MetaData.create_all outside tests | rule:python/sqlalchemy/alembic/no-create-all
+S| MikroORM's CLI, the project's own | tool:typescript/mikro-orm/mikro-orm
+S| N+1 query in a loop | rule:typescript/prisma/no-query-in-loop
+S| NestJS test deps | rule:typescript/nestjs/express-path-syntax
+S| Next.js 16 gate comment | rule:typescript/nextjs/no-request-apis-in-use-cache
+S| Next.js app router files | rule:typescript/nextjs/cache-components/no-segment-config rule:typescript/nextjs/no-next-head-in-app rule:typescript/nextjs/no-pages-data ru
+S| Next.js version literal | rule:typescript/nextjs/update-tag-actions-only
+S| Node, found on PATH | tool:typescript/node/node
+S| ORM query inside a loop | rule:typescript/drizzle/no-query-in-loop rule:typescript/kysely/no-query-in-loop rule:typescript/mongoose/no-query-in-loop rule:typescript/p
+S| OpenAPI linter config files | pack:openapi rule:openapi/config-ratchet tool:openapi/redocly tool:openapi/spectral
+S| OpenTelemetry old attribute keys | rule:typescript/opentelemetry/semconv-stable-keys
+S| Prisma migrations and schema location | rule:typescript/prisma/migration-lint
+S| Prisma migrations location | role:typescript/prisma/prisma-migration-sql
+S| Prisma migrations roles config block | role:typescript/prisma/prisma-migration-sql role:typescript/prisma/prisma-migrations
+S| Prisma schema and migrations location | role:typescript/prisma/prisma-migration-sql role:typescript/prisma/prisma-migrations rule:typescript/prisma/migration-lint rule:typescript/p
+S| Python environment and cache directories | data:python/condor pack:python role:python/python-environments role:python/python-non-sources role:python/python-tool-caches role:python/pyt
+S| Python manager tool asked only for sync (pdm, pipenv) | tool:python/pdm/pdm tool:python/pipenv/pipenv
+S| Python manifests and lock files | role:python/python-packaging-files role:python/python-type-environment
+S| Python project type-checked with ty (fixture) | 
+S| Python version of rule-test environments | ecosystem:python
+S| SQL built by interpolation | rule:typescript/typeorm/no-raw-query-interpolation
+S| SQL built by interpolation (tainted SQL argument) | rule:typescript/drizzle/no-sql-raw rule:typescript/hono/no-raw-interpolation rule:typescript/kysely/no-sql-raw rule:typescript/prisma/no-raw
+S| SQL text passed to execute() (raw SQL vs placeholder style) | pack:python/psycopg rule:python/psycopg/placeholder-style rule:python/sqlalchemy/no-raw-execute
+S| Serena's languages | role:code/serena-code
+S| Server Action detection | rule:typescript/nextjs/mutation-revalidates rule:typescript/nextjs/rate-limit-sensitive-actions rule:typescript/nextjs/server-action-auth ru
+S| Server Action utils | rule:typescript/nextjs/server-action-auth
+S| Shopify theme / Azure ARM detection in parent and child pack | pack:azure pack:azure/bicep pack:shopify pack:shopify/theme pack:supabase
+S| Shopify theme detection | pack:shopify
+S| Supabase project location | ecosystem:sql pack:sql pack:supabase role:sql/sql-migrations
+S| TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD set | rule:python/torch/no-unsafe-load-env
+S| Terraform and OpenTofu tool contract | tool:terraform/terraform tool:terraform/tofu
+S| Terraform files | rule:terraform/ephemeral-secret rule:terraform/fmt rule:terraform/iam-no-wildcard-resource rule:terraform/misconfig rule:terraform/no-dynamo
+S| TypeAdapter built inside a function body | rule:python/pydantic/typeadapter-module-level
+S| TypeGuard used where TypeIs fits | rule:python/typeis-over-typeguard
+S| TypeORM CLI tool | tool:typescript/typeorm/typeorm-ts-node-esm
+S| TypeORM CLI tool and command model per binary | command model:typescript/typeorm/typeorm command model:typescript/typeorm/typeorm-ts-node-commonjs command model:typescript/typeorm/typeorm-
+S| TypeORM DataSource / TypeOrmModule options matcher | rule:typescript/typeorm/no-synchronize
+S| TypeORM DataSource/TypeOrmModule options matcher | rule:typescript/typeorm/no-synchronize rule:typescript/typeorm/synchronize-expression
+S| UI source files | rule:code/no-ease-in-ui rule:code/no-scale-zero-entrance rule:code/no-transition-all
+S| ValidationPipe option rule | rule:typescript/nestjs/validation-pipe-forbid-non-whitelisted rule:typescript/nestjs/validation-pipe-whitelist
+S| ValidationPipe option rules | rule:typescript/nestjs/validation-pipe-whitelist
+S| Wrangler configs | role:typescript/cloudflare-workers/wrangler-config
+S| YAML ast-grep idioms | rule:docker/compose/no-links
+S| a package manager's lock files for lock-sync | 
+S| a path a glob matches | 
+S| activation condition of a cross-language service pack | 
+S| activity call without close timeout | rule:python/temporal/activity-timeout
+S| advice NOTE rule fixture | 
+S| agent text of a NOTE finding | 
+S| agent text of a TODO finding | 
+S| alembic as a tool: heads, check, upgrade --sql | tool:python/sqlalchemy/alembic/alembic
+S| alembic downgrade base | policy:python/sqlalchemy/alembic/no-downgrade-base
+S| alembic facts: sqlite batch mode, db.url, db.host | ecosystem:python/sqlalchemy/alembic
+S| alembic has a single head | rule:python/sqlalchemy/alembic/single-head
+S| alembic migration files | rule:python/sqlalchemy/fk-index
+S| alembic revision importing app models | rule:python/sqlalchemy/alembic/no-app-model-imports
+S| alter operations outside batch mode on sqlite | rule:python/sqlalchemy/alembic/sqlite-batch
+S| anthropic/openai sdk rule placement | rule:python/llm-client-timeout
+S| app router globs | rule:typescript/nextjs/no-pages-data
+S| application code (production files, not tests) | rule:typescript/no-hardcoded-session-secret
+S| application code branching on pytest | rule:python/pytest/no-test-env-branch
+S| assert under an if in a test | rule:python/pytest/no-conditional-assert
+S| assertions removed from tests | rule:python/pytest/no-fewer-asserts
+S| assertions that test nothing | rule:python/pytest/no-tautological-assert
+S| assignment to a pytest Session's exitstatus | rule:python/pytest/no-exitstatus
+S| ast-grep rules finding python test blocks | data:python/pytest/test-blocks
+S| astro, the project's own | tool:typescript/astro/astro
+S| async fixture under @pytest.fixture | rule:python/pytest/asyncio/async-fixture-decorator
+S| async_sessionmaker without expire_on_commit=False | rule:python/sqlalchemy/async-expire-on-commit
+S| asyncio redis client closed with close() | rule:python/redis/aclose
+S| auth-call heuristics | rule:typescript/nextjs/route-handler-auth
+S| banned Python API through ruff TID251 | rule:python/airflow/airflow3 rule:python/attrs/banned-api rule:python/banned-api rule:python/langchain/banned-api rule:python/llamaindex/ban
+S| banned python api through ruff TID251 | rule:python/banned-api
+S| banned python apis and removed stdlib modules | rule:python/banned-api
+S| block a hook manager's file gets | 
+S| blocking redis pop without timeout | rule:python/redis/blocking-timeout
+S| bun lock command | data:typescript/bun/locks
+S| call option set to a forbidden literal | rule:typescript/apollo/csrf-prevention
+S| call that checks authentication | rule:typescript/nextjs/route-handler-auth rule:typescript/nextjs/server-action-auth
+S| call that validates input against a schema | rule:typescript/nextjs/route-handler-validate rule:typescript/nextjs/server-action-validate-input
+S| client packages of tests that connect to this machine | pack:python/postgres pack:python/rabbitmq pack:python/redis setup:python/pytest/setup
+S| cloud CLI value options | command model:safety/gcloud
+S| cloud CLI value options (gcloud/doctl/az) | command model:azure/az command model:safety/doctl command model:safety/gcloud
+S| code ecosystem facts/signals | ecosystem:code
+S| codes condor leaves to the linter | data:python/condor
+S| command-line model of bun for the guard | command model:typescript/bun/bun
+S| command-line model of bunx for the guard | command model:typescript/bun/bunx
+S| command-line model of cdk for the guard | command model:typescript/aws-cdk/cdk
+S| command-line model of deno for the guard | command model:typescript/deno
+S| command-line model of drizzle-kit for the guard | command model:typescript/drizzle/drizzle-kit
+S| command-line model of mikro-orm for the guard | command model:typescript/mikro-orm/mikro-orm
+S| command-line model of node for the guard | command model:typescript/node/node
+S| command-line model of npm for the guard | command model:typescript/npm/npm
+S| command-line model of npx for the guard | command model:typescript/npm/npx
+S| command-line model of wrangler for the guard | command model:typescript/cloudflare-workers/wrangler
+S| comment placement in tool files | tool:python/ruff
+S| compose config validity | rule:docker/compose/config-valid
+S| compose files | role:docker/compose/compose
+S| concurrent index outside autocommit_block | rule:python/sqlalchemy/alembic/concurrent-index-autocommit
+S| conditions in migration and rule for a dead package | rule:python/pypdf2/no-pypdf2-import
+S| condor dead-code finder as a pinned tool | tool:python/condor
+S| config file lists | tool:typescript/biome/biome
+S| config file must be git-ignored | rule:code/stryker-output-ignored
+S| config read by regex from source | role:typescript/drizzle/drizzle-schema
+S| configuration read in place from os.environ | rule:python/pydantic/settings/no-scattered-getenv
+S| confirmation before editing a python tool config file | policy:python/config-files
+S| confirmation of alembic downgrade/stamp | policy:python/sqlalchemy/alembic/downgrade
+S| contextmanager cleanup outside try/finally | rule:python/contextmanager-finally
+S| cookie store detection | rule:typescript/express/session-cookie-flags rule:typescript/nextjs/cookie-flags rule:typescript/nextjs/cookies-set-in-render
+S| creation of a starting ruff.toml | setup:python/ruff-config
+S| creation of setup.py or setup.cfg | policy:python/no-setup-py
+S| credential files | pack:secrets role:secrets/credential-files rule:secrets/no-credential-files
+S| curl value options | policy:supply-chain/insecure-download
+S| database driver modules (Next.js DAL) | ecosystem:typescript/drizzle pack:typescript/kysely pack:typescript/mongoose rule:typescript/nextjs/dal-server-only
+S| dead package described as migration and TID251 rule | pack:python/orjson rule:python/orjson/no-orjson-import rule:python/pycrypto/no-pycrypto-import rule:python/pypdf2/no-pypdf2-import rule:type
+S| debug=True on an ASGI app | rule:python/fastapi/no-debug-true rule:python/litestar/no-debug-true
+S| debug=True on an ASGI app outside tests | rule:python/fastapi/no-debug-true
+S| declaration of related files | 
+S| declaration of what counts as a change (compare) | 
+S| declarative base without a naming convention | rule:python/sqlalchemy/alembic/naming-convention
+S| declarative_base() | rule:python/sqlalchemy/no-declarative-base
+S| dependency confusion policy vs rule | policy:supply-chain/no-dependency-confusion-command
+S| dependency ecosystem pack fixture (acmedeps) | 
+S| dependency extras declared by the project | rule:python/sqlalchemy/asyncio-extra
+S| dependency sections of a manifest (package.json, pyproject) | ecosystem:python ecosystem:python/poetry ecosystem:python/uv ecosystem:typescript
+S| dependency-cruiser, the project's own | tool:typescript/dependency-cruiser/depcruise
+S| deprecated ruff setting names | rule:python/ruff-config-current
+S| deprecated ruff settings in the project's config | rule:python/ruff-config-current
+S| deprecated uvicorn.workers.UvicornWorker | rule:python/uvicorn/uvicorn-worker
+S| destructive IaC commands ask | policy:safety/cdk-destructive policy:safety/pulumi-destructive policy:safety/terraform-destroy
+S| development server in Dockerfile/Procfile | rule:python/no-dev-server-in-image
+S| directory made a unit (unit.toml written) | 
+S| django deprecation warnings as pytest errors | rule:python/pytest/django-deprecations-error
+S| docker-like CLI global/value options | command model:docker/compose/docker-compose command model:docker/docker command model:docker/podman
+S| docker-like CLI options | command model:docker/docker
+S| documentation files | pack:docs role:docs/docs role:docs/prose
+S| dotenv templates | pack:neon role:code/env-files role:code/env-template setup:docker/dockerignore
+S| dotenv.load_dotenv where pydantic-settings is used | rule:python/pydantic/settings/banned-api
+S| drf deprecation warnings as pytest errors | rule:python/pytest/drf-deprecations-error
+S| drizzle config names | role:typescript/drizzle/drizzle-schema
+S| duplicated description text | policy:typescript/node/no-ts-node-command
+S| eagerly formatted log message | rule:python/lazy-log-args
+S| eagerly formatted logging message | rule:python/lazy-log-args
+S| edits to applied alembic revisions | rule:python/sqlalchemy/alembic/applied-migrations
+S| effect gen block | rule:typescript/effect/no-run-inside-gen
+S| environment created from uv.lock by uv sync | setup:python/uv/environment
+S| environment made from the lock by the manager's sync | setup:typescript/npm/environment
+S| event_loop fixture defined or requested | rule:python/pytest/asyncio/no-event-loop-fixture
+S| event_loop_policy fixture override | rule:python/pytest/asyncio/no-loop-policy-fixture
+S| exit 77 convention | rule:typescript/angular/typecheck
+S| exit status 0 forced from test or conftest | rule:python/pytest/no-exit-zero
+S| file path built from request input | rule:python/path-traversal
+S| files a change of which restarts the python type service | role:python/python-type-environment
+S| files of a pack tree by path | 
+S| files of the python language | data:python/comments
+S| files that must never be committed | rule:code/stryker-output-ignored rule:git/no-build-artifacts rule:secrets/env-not-committed rule:secrets/no-credential-files rule:terraform/
+S| finding texts restating fixture descriptions | tool:code/serena
+S| fixed sleeps in tests | rule:python/pytest/no-sleep
+S| fixtures a test can request (conftest reach) | catalogue:python/pytest/fixtures
+S| flake8 output line format | tool:python/flake8/flake8
+S| float-typed amount-like model field (advice) | rule:python/no-float-amount
+S| float-typed money field of a model | rule:python/no-float-money
+S| float-typed price/fee model field | rule:python/no-float-money
+S| focused tests | rule:typescript/vitest/no-new-skip
+S| focused tests (.only) | rule:typescript/no-focused-tests rule:typescript/vitest/no-new-skip
+S| forbidden file present | rule:typescript/bun/text-lockfile
+S| foreign key column without index in a model | rule:python/sqlalchemy/fk-index
+S| foreign key without index in a revision | rule:python/sqlalchemy/alembic/fk-index
+S| format-files op of terraform vs tofu | tool:terraform/tofu
+S| forwarded-allow-ips * | rule:python/uvicorn/forwarded-allow-all
+S| gather over one AsyncSession | rule:python/sqlalchemy/no-concurrent-session
+S| generated OpenAPI client regexes | policy:typescript/tanstack-router/no-generated-edits rule:typescript/openapi/no-generated-edits rule:typescript/openapi/regenerate
+S| generated protobuf python modules | role:python/python-generated
+S| generated regex | rule:typescript/astro/no-secret-in-client-script
+S| gg project builder | 
+S| git checkout and restore value options | command model:git/git
+S| git restore options | command model:git/git
+S| gitattributes linguist-generated marks for protobuf modules | setup:python/generated-marks
+S| grep-like and read commands | policy:code/use-serena
+S| guard blocks repeated | policy:safety/docker-privileged
+S| guard fixture denying shipit | 
+S| guard matcher blocks repeated within a policy | policy:safety/docker-privileged policy:safety/git-discard policy:safety/git-no-verify
+S| guard scope vs pack activation | policy:typescript/npm/allow-scripts-command
+S| gunicorn config files | role:python/gunicorn-config
+S| hard-coded localhost url in application code | rule:python/no-localhost-in-src
+S| hmac digest compared with == | rule:python/hmac-compare
+S| host mounts of containers | policy:safety/docker-privileged rule:docker/compose/no-host-root-mounts
+S| how a hook manager is seen to be installed | 
+S| how a manager adds a dev dependency (norm vs guard reason) | pack:python/pdm
+S| how a provider's output splits into items | 
+S| huggingface-cli replaced by hf | rule:python/huggingface/no-huggingface-cli
+S| id of a pack builder | 
+S| ignore action fixture for .gitignore | 
+S| import alias resolution | rule:typescript/nestjs/http-exception
+S| import of PyPDF2 | rule:python/pypdf2/no-pypdf2-import
+S| import of a banned module (TS) | rule:typescript/apollo/no-legacy-server-imports rule:typescript/express/no-async-errors rule:typescript/express/no-async-handler rule:typesc
+S| import of aioredis | rule:python/redis/banned-api
+S| import of pycrypto's Crypto package | rule:python/pycrypto/no-pycrypto-import
+S| import of pydantic.v1 | rule:python/pydantic/banned-api
+S| import of websockets.legacy | rule:python/websockets/banned-api
+S| inline node script | rule:typescript/library/exports-map
+S| inplace=True on a pandas selection | rule:python/pandas/no-chained-assignment rule:python/pandas/no-chained-inplace rule:python/pandas/no-deprecated-inplace
+S| install/ci options | command model:typescript/npm/npm
+S| installs bypassing the project's package manager | command model:python/uv/uv policy:python/pip-install
+S| items gated on one dependency version range | pack:typescript/prisma pack:typescript/react pack:typescript/tailwind pack:typescript/zod rule:python/sqlalchemy/async-expire-on-commit rule
+S| jscpd activation | pack:code/jscpd tool:code/jscpd/jscpd
+S| jwt.decode without algorithms or with verification off | rule:python/pyjwt/jwt-verify
+S| knip, the project's own | tool:typescript/knip/knip
+S| kubectl/kustomize build operation | tool:kubernetes/kubectl tool:kubernetes/kustomize/kustomize
+S| kustomize build op | tool:kubernetes/kustomize/kustomize
+S| language extension list | ecosystem:typescript
+S| language file globs | ecosystem:typescript
+S| language of a path by extension | data:python/comments data:typescript/comments ecosystem:python ecosystem:typescript rule:typescript/better-auth/schema-check rule:typescript
+S| languages and files Serena serves | role:code/serena-code tool:code/serena
+S| lazy="dynamic" relationships | rule:python/sqlalchemy/no-lazy-dynamic
+S| legacy session.query() | rule:python/sqlalchemy/no-query-api
+S| legacy uvicorn websockets implementation | rule:python/uvicorn/no-legacy-ws-impl
+S| library wheel ships py.typed per package | rule:python/library/py-typed
+S| lint the newest migration | rule:sql/migration-lint rule:typescript/drizzle/migration-lint rule:typescript/prisma/migration-lint
+S| linter codes switched on for a pack (rule template) | rule:python/airflow/ruff rule:python/django/ruff rule:python/fastapi/ruff rule:python/flask/ruff rule:python/numpy/ruff rule:typescript/biom
+S| literal default of a secret settings field | rule:python/pydantic/settings-no-secret-default
+S| local database gate (db.host) | rule:typescript/better-auth/schema-check
+S| location of alembic's env.py | ecosystem:python/sqlalchemy/alembic
+S| lock check operation name | 
+S| lock file names of the JS package managers | rule:typescript/eslint/ts-version
+S| lock files | policy:safety/lockfile-hand-edit
+S| lock files (cross-ecosystem) | pack:supply-chain policy:safety/lockfile-bash-write policy:safety/lockfile-hand-edit role:code/lockfiles rule:supply-chain/vuln-audit
+S| lock files and lock command of a package manager | data:python/uv/locks data:typescript/bun/locks data:typescript/npm/locks data:typescript/pnpm/locks data:typescript/yarn/locks ecosystem:pyt
+S| lock kept in sync rule per manager | rule:python/uv/lock-sync rule:typescript/bun/lock-sync rule:typescript/npm/lock-sync rule:typescript/pnpm/lock-sync rule:typescript/yarn/loc
+S| lock write operation name | 
+S| lock-sync operations | 
+S| logger.error inside except without traceback | rule:python/log-exception
+S| logging call and eagerly formatted message | rule:python/lazy-log-args rule:python/log-exception rule:python/log-pii rule:python/structlog/constant-event
+S| logic in shell | rule:typescript/better-auth/schema-check
+S| logic written as shell/Python in rule data | rule:python/django/makemigrations
+S| logical records of a Dockerfile | 
+S| loosening of ruff/pytest/coverage/mypy/ty/pyright config | rule:python/config-ratchet
+S| manager identity stated twice in one command model | command model:python/pdm/pdm
+S| match over enum/literals without assert_never | rule:python/exhaustive-match
+S| matcher name list | rule:typescript/bun/no-matcher-override
+S| migration present after a schema change | rule:typescript/drizzle/migration-present rule:typescript/mikro-orm/migration-present rule:typescript/prisma/migration-present rule:typescri
+S| mise config files | pack:toolchain rule:toolchain/pinned-versions
+S| mise files | pack:toolchain
+S| missing referenced doc | tool:typescript/angular/ngc
+S| mocks added to a test file | rule:python/pytest/no-mock-increase
+S| model changes come with a migration (alembic check) | rule:python/sqlalchemy/alembic/check
+S| model table in regex | rule:typescript/anthropic/no-budget-tokens
+S| models that reject thinking budget_tokens | rule:python/anthropic/no-budget-tokens
+S| module state shared across SSR requests | rule:typescript/svelte/kit/no-shared-module-state rule:typescript/vue/nuxt/no-shared-module-state
+S| modules exempt from configuration rules | rule:python/no-localhost-in-src rule:python/pydantic/settings/no-scattered-getenv
+S| money amounts as floats | rule:typescript/prisma/no-float-money
+S| mypy 2.0 migration guide and per-range op lists | tool:python/mypy/mypy
+S| mypy configuration files | pack:python/mypy policy:python/config-files rule:python/config-ratchet
+S| names of a page-size parameter | rule:python/fastapi/bounded-pagination
+S| names of money amounts | rule:python/no-float-amount rule:python/no-float-money rule:typescript/money-no-float rule:typescript/prisma/no-float-money
+S| names of the destructive-migration mechanism | rule:typescript/prisma/destructive-migration
+S| names that denote a secret | pack:typescript/nextjs pack:typescript/vite pack:typescript/vue/nuxt rule:python/insecure-random rule:python/log-pii rule:python/pydantic/se
+S| native TypeScript language server | 
+S| new mapped class not imported with the other models | rule:python/sqlalchemy/alembic/model-registered
+S| new suppression comments | rule:python/no-new-suppressions
+S| no-increase TODO grep rule fixture | 
+S| no-increase grep rule fixture | 
+S| no-network guard template (.ts/.cjs) | setup:typescript/test-runner
+S| no-pass-with-no-tests scope | policy:typescript/no-pass-with-no-tests
+S| non-deterministic call inside a workflow | rule:python/temporal/workflow-determinism
+S| norm and capability text | pack:typescript/langchain
+S| norm restates rule | pack:docker/compose
+S| norm restates the rule's list | pack:docker pack:docker/compose pack:terraform pack:typescript/nextjs rule:docker/compose/datastore-loopback rule:docker/compose/no-inline-s
+S| npm install layout in engine | 
+S| npm lock file names | ecosystem:typescript/npm role:typescript/js-packaging-files role:typescript/js-type-environment setup:typescript/npm/environment tool:typesc
+S| number of alembic heads | rule:python/sqlalchemy/alembic/single-head
+S| one package exposing several binaries | tool:typescript/typeorm/typeorm
+S| operations lock-sync asks of a manager's tool | tool:python/uv/uv tool:typescript/bun/bun tool:typescript/npm/npm tool:typescript/pnpm/pnpm tool:typescript/yarn/yarn
+S| operations the lock-sync function asks | 
+S| operations the lock-sync function calls | tool:typescript/yarn/yarn
+S| option classes of a manager's add/install/run subcommands | command model:python/pdm/pdm
+S| overlapping service packs | pack:typescript/mariadb
+S| oxlint plugins a rule switches on | rule:typescript/react/oxlint
+S| pack.yaml field set | 
+S| package exec model | command model:typescript/npm/npx
+S| package manager exec and create option model | 
+S| package manager hard-coded in a capability | capability:python/pytest/coverage-gaps
+S| package manager install option model | command model:typescript/bun/bun
+S| package manager release-age cooldown | setup:typescript/bun/setup
+S| package-manager lock files of a manager | data:typescript/yarn/locks
+S| packages of tests that connect to this machine | setup:python/pytest/setup
+S| page-size parameter names | rule:python/fastapi/bounded-pagination rule:python/fastapi/pagination-default-bound
+S| parent-relative imports | rule:python/no-parent-relative-imports
+S| parse/schema reader lines | tool:json/check-jsonschema
+S| passive scroll listener | 
+S| permission fixture keeping secrets out | 
+S| permissive trust proxy | rule:typescript/express/no-permissive-trust-proxy rule:typescript/fastify/no-permissive-trust-proxy
+S| pinned validator tool rule (one whole run over the scope) | rule:json/valid rule:toml/valid rule:yaml/valid tool:sql/squawk tool:toml/taplo tool:yaml/yamllint
+S| pip and uv pip install option model | command model:python/uv/uv
+S| pip install and uv tool run option model | command model:python/pip/pip command model:python/uv/uv command model:python/uvx
+S| pnpm exec/dlx options | command model:typescript/pnpm/pnpx
+S| pnpm settings-location check script | rule:typescript/pnpm/settings-location
+S| poetry as a tool: its sync operation per release | tool:python/poetry/poetry
+S| positional bool parameter | rule:python/boolean-trap
+S| prefect 2 apis removed in prefect 3 | rule:python/prefect/no-removed-v2-api
+S| prettier config file names | pack:typescript/prettier role:typescript/js-formatter-configs
+S| procedure to diagnose a redis server | capability:python/redis/diagnose
+S| procedure to find uncovered lines with pytest-cov | capability:python/pytest/coverage-gaps
+S| procedure to read a spark plan and stages | capability:python/pyspark/spark-explain
+S| procedure to run and inspect prefect flow runs | capability:python/prefect/runs
+S| production code (not tests) | rule:typescript/stripe/no-created-ordering
+S| project items written into .forge/ | 
+S| project override path of pack data | data:python/comments
+S| project passes ty | rule:python/typecheck
+S| project type-checks | rule:typescript/typecheck rule:typescript/vue/typecheck
+S| project with pack t running gg lint | 
+S| prose files are not code | role:docs/prose rule:ai-models/deprecated-model-ids rule:ai-models/model-ids rule:supply-chain/no-tls-disable
+S| prose files are not code (role prose) | rule:ai-models/model-ids
+S| protective pytest plugins switched off in commands | rule:python/pytest/no-plugin-opt-out
+S| psql/mysql command value options | command model:sql/psql
+S| psycopg 3 usage norms | pack:python/psycopg
+S| psycopg pool opened in its constructor | rule:python/psycopg/pool-open-explicit
+S| public Server Actions and route handlers | role:typescript/nextjs/nextjs-public-endpoints
+S| public names missing from mirroring .pyi stubs | rule:python/stub-sync
+S| pydantic deprecation warnings as pytest errors | rule:python/pytest/pydantic-deprecations-error
+S| pydantic v1 configuration and Field arguments | rule:python/pydantic/v2-api
+S| pydantic v2 pack activation and norm | pack:python/pydantic
+S| pydantic-settings field missing from the .env template | rule:python/env-example
+S| pydantic-settings rules and the BaseSettings field chain | pack:python/pydantic/settings rule:python/env-example rule:python/pydantic/settings-no-secret-default rule:python/pydantic/settings-secret-s
+S| pyproject [project] table with requires-python | rule:python/project-table
+S| pytest as a tool: ops, config locations, failure lines | tool:python/pytest/pytest
+S| pytest configuration files | role:python/django/django-settings role:python/pytest/python-tests rule:python/config-ratchet tool:python/pytest/pytest
+S| pytest plugins, strictness and filterwarnings setup | setup:python/pytest/setup
+S| pytest run mode (testmon or files) | rule:python/pytest/run
+S| pytest settings setup action | pack:python/pytest
+S| pytest test files (test-files umbrella) | role:python/pytest/python-test-files
+S| pytest test files from pytest's config | role:python/pytest/python-tests
+S| python code using rabbitmq (service pack) | pack:python/rabbitmq
+S| python directories holding no project source | role:python/python-non-sources
+S| python environment and cache directories | role:python/python-non-sources
+S| python environments skipped by the dead-code scan | role:python/python-environments
+S| python files formatted with ruff | rule:python/format
+S| python files pass ruff check | rule:python/lint
+S| python formatter config files | role:python/python-formatter-configs
+S| python helper modules | role:python/python-helpers
+S| python manifests and locks | role:python/python-packaging-files
+S| python packaging files at the root | role:python/python-packaging-files
+S| python per-row polars calls | rule:python/polars/no-python-row-functions
+S| query in loop | rule:typescript/drizzle/no-query-in-loop
+S| quoted model-id match | rule:ai-models/model-ids
+S| raw SQL import check | rule:typescript/drizzle/no-sql-raw
+S| raw sql string passed to execute() | rule:python/sqlalchemy/no-raw-execute
+S| read and recursive-grep commands steered to Serena | command model:code/bat command model:code/cat command model:code/grep command model:code/rg command model:code/sed policy:code/use-serena
+S| reader fixture of path:line:message | 
+S| reader fixture of whole lines | 
+S| reader fixture with severity levels | 
+S| reason of the shipit guard | 
+S| redis KEYS call | rule:python/redis/no-keys
+S| redis client created in a request handler | rule:python/redis/client-per-request
+S| regexes of generated OpenAPI code | rule:typescript/openapi/no-generated-edits
+S| registry URL of the new-deps check | data:supply-chain/new-deps
+S| registry URL override for tests | data:supply-chain/new-deps
+S| relationship without explicit loading strategy | rule:python/sqlalchemy/asyncio/relationship-lazy
+S| relationship(backref=) | rule:python/sqlalchemy/no-backref
+S| release cooldown | 
+S| release cooldown duration | pack:python/uv policy:typescript/npm/release-age-command rule:python/uv/exclude-newer rule:supply-chain/new-npm-dep-exists rule:supply-chain
+S| release ecosystem facts/signals | ecosystem:release
+S| removed Kubernetes APIs | rule:kubernetes/removed-apis
+S| removed Kubernetes APIs table | rule:kubernetes/removed-apis
+S| repository committing its session | rule:python/sqlalchemy/no-commit-in-repository
+S| request input (what a handler reads from the caller) | rule:typescript/stripe/no-client-price
+S| request input of a Node handler | rule:typescript/node/path-traversal rule:typescript/node/ssrf-user-url
+S| request input of a Python web handler | rule:python/path-traversal rule:python/ssrf-user-url
+S| request input of a web handler | rule:python/path-traversal
+S| request-input util | rule:typescript/node/path-traversal
+S| requirements file globs | ecosystem:python/pip pack:python pack:python/pip rule:python/pip/pinned-requirements
+S| requirements*.txt written in a uv project | policy:python/uv/no-requirements-txt
+S| result-rewriting pytest hooks | rule:python/pytest/no-hook-tamper
+S| roles condor does not scan | data:python/condor
+S| route handler decorators | rule:python/path-traversal
+S| route handler decorators (Python web frameworks) | rule:python/boolean-trap rule:python/path-traversal rule:python/redis/client-per-request rule:python/ssrf-user-url
+S| ruff added as dev dependency | setup:python/install-ruff
+S| ruff and ty codes for silently wrong code | rule:python/silent-errors
+S| ruff banned-api rule shape | rule:python/attrs/banned-api
+S| ruff codes enforced in pytest code | rule:python/pytest/ruff
+S| ruff codes enforced in python code | rule:python/ruff
+S| ruff codes switched on by a framework pack | rule:python/airflow/ruff
+S| ruff config file names | policy:python/config-files role:python/python-formatter-configs rule:python/config-ratchet rule:python/ruff-config-current setup:python/ruff
+S| ruff json lint operation | tool:python/ruff
+S| ruff's default rule selection | rule:python/config-ratchet tool:python/ruff
+S| rules about pydantic-settings classes | rule:python/pydantic/settings-secret-str
+S| same pattern written twice in one rule | rule:typescript/bun/no-matcher-override rule:typescript/jest/no-matcher-override rule:typescript/nextjs/no-request-apis-in-use-cache rule:ty
+S| schema push/update without migration (guard) | policy:typescript/drizzle/no-push policy:typescript/drizzle/no-push-force policy:typescript/mikro-orm/schema-guard policy:typescript/mikro-o
+S| schema-parse heuristics | rule:typescript/nextjs/route-handler-validate
+S| script reporting a BROKEN text file first | 
+S| script written twice for whole and files mode | rule:typescript/angular/typecheck rule:typescript/astro/on-demand-prerender rule:typescript/aws-cdk/context-committed rule:typescript/better
+S| scripts directories | rule:python/no-localhost-in-src rule:python/pydantic/settings/no-scattered-getenv rule:python/ruff
+S| secret dotenv files | policy:safety/secret-files policy:safety/secret-read-bash role:code/env-files
+S| secret made with the random module | rule:python/insecure-random
+S| secret or personal value logged | rule:python/log-pii
+S| secret settings field typed str instead of SecretStr | rule:python/pydantic/settings-secret-str
+S| secret-looking names | rule:python/pydantic/settings-secret-str
+S| security name lists | rule:typescript/nextjs/no-public-secret-env
+S| sentry sdk 2 deprecated scope apis | rule:python/sentry/no-deprecated-scope-api
+S| sentry sdk 3 removed apis | rule:python/sentry/no-removed-v3-api
+S| serializer/schema Meta exposing every field | rule:python/django/drf/serializer-fields rule:python/django/ninja/schema-fields
+S| server-side request to a user-supplied url | rule:python/ssrf-user-url
+S| session not opened in a with block | rule:python/sqlalchemy/session-context
+S| session query per loop item (N+1) | rule:python/sqlalchemy/no-query-in-loop
+S| settings and script modules exempt from config rules | rule:python/no-localhost-in-src
+S| setups with the same title | setup:typescript/biome/biome-config setup:typescript/biome/install setup:typescript/bun/environment setup:typescript/bun/setup setup:typescr
+S| shared ast-grep utilities | 
+S| shell check passing without BROKEN lines | 
+S| skip/xfail/importorskip added | rule:python/pytest/no-new-skip
+S| sklearn placeholder package and the move to scikit-learn | pack:python/sklearn-package
+S| sourcing bin/activate | policy:python/uv/no-venv-activate
+S| spec reference of the hook-managers data | 
+S| spec references in pack comments | rule:python/archive-extract
+S| sql ecosystem facts/signals | ecosystem:sql
+S| sql placeholder style passed to execute | rule:python/sqlalchemy/no-raw-execute
+S| sql placeholder style passed to psycopg execute | rule:python/psycopg/placeholder-style
+S| sqlalchemy 2.0 api gate | rule:python/sqlalchemy/mapped-column
+S| sqlalchemy asyncio pack activation and norms | pack:python/sqlalchemy/asyncio
+S| sqlalchemy[asyncio] extra declared | rule:python/sqlalchemy/asyncio-extra
+S| squawk lint of rendered revision SQL | rule:python/sqlalchemy/alembic/migration-lint
+S| ssl verification turned off on an SSLContext | rule:python/no-ssl-verify-off
+S| stale engine function names in tool comments | tool:python/ty
+S| stale helper names in comments | data:typescript/npm/locks
+S| stale references in pack comments | data:docker/docker
+S| stale references in pack comments and descriptions | data:python/comments
+S| stale references in tool comments | tool:secrets/gitleaks
+S| state files never committed | rule:terraform/state-not-committed
+S| strawberry Schema without depth limiter | rule:python/strawberry/query-limits
+S| structlog event built by formatting | rule:python/structlog/constant-event
+S| stub function bodies left behind | rule:python/no-stub
+S| substitutes vs pick | tool:terraform/terraform
+S| t3-env env files | rule:typescript/t3-env/biome
+S| tag word `shell` of a hook block | 
+S| tailwind @reference check script | rule:typescript/tailwind/apply-reference
+S| tainted SQL argument | rule:typescript/drizzle/no-sql-raw
+S| tar extraction without filter= | rule:python/archive-extract
+S| task argument is an ORM instance (Celery) | rule:python/celery/no-model-args rule:python/celery/no-sqlalchemy-model-args
+S| task argument is an ORM instance (celery) | rule:python/celery/no-model-args
+S| task group error caught without except* | rule:python/taskgroup-except-star
+S| tautological assertion in a test | rule:typescript/bun/no-tautological-expect rule:typescript/jest/no-tautological-expect rule:typescript/node-test/no-tautological-assert rule
+S| tautological expect | rule:typescript/vitest/no-tautological-expect
+S| template of forge's starting ruff.toml | setup:python/ruff-config
+S| terraform/tofu reader | tool:terraform/tofu
+S| test dependency versions of a pack's rule tests | 
+S| test files excluded from a rule's scope | rule:python/library/deprecation-shim
+S| test files of a python project | role:python/pytest/python-test-files
+S| test files pytest runs for a changed file | data:python/pytest/pytest
+S| test fixture names | rule:supply-chain/audit-ignore-ratchet
+S| test fixtures | rule:typescript/knip/unused
+S| test runner ownership of a file | rule:typescript/jest/no-conditional-expect
+S| test runner ownership per rule | rule:typescript/jest/no-fewer-expects
+S| test support blocks of a language | 
+S| test-file scope | rule:typescript/node-test/no-conditional-assert
+S| test-framework packs | pack:code rule:code/no-test-edits rule:code/untested-change
+S| test-integrity rules for a JS test runner | rule:typescript/vitest/no-conditional-expect
+S| test-runner integrity rule set | rule:typescript/node-test/no-new-skip
+S| tests let back onto the network | rule:python/pytest/no-socket-opt-out
+S| tests pass (pytest run, testmon or file mapping) | rule:python/pytest/run
+S| text naming a remote launch spec | command model:python/uv/uv command model:python/uvx
+S| text parsing of tool output | rule:typescript/biome/no-unused-suppressions
+S| text() sql built by string formatting | rule:python/sqlalchemy/no-text-fstring
+S| tflint ruleset tools | data:terraform/tflint pack:terraform tool:terraform/tflint-ruleset-aws tool:terraform/tflint-ruleset-azurerm tool:terraform/tflint-ruleset-g
+S| the Better Auth config (the auth CLI's search paths) | role:typescript/better-auth/better-auth-config
+S| the `wrangler types` output | role:typescript/cloudflare-workers/wrangler-types
+S| the project's .venv (excluded from changes) | role:python/python-venv
+S| the project's python interpreter as a tool | tool:python/python
+S| the tsconfig each Angular application is built with | role:typescript/angular/angular-tsconfig
+S| timeout of the pytest run | rule:python/pytest/run
+S| timeout=None on anthropic/openai sdk | rule:python/llm-client-timeout
+S| tool: the project's lint-imports (import-linter) | tool:python/import-linter/lint-imports
+S| tools a rule is about | rule:python/no-new-suppressions
+S| tools overlapping ruff declared | rule:python/no-ruff-overlap
+S| torch weights_only protection | rule:python/torch/load-weights-only rule:python/torch/no-unsafe-load rule:python/torch/no-unsafe-load-env
+S| torch.load without weights_only before 2.6 | rule:python/torch/load-weights-only
+S| torch.save of a whole module | rule:python/torch/save-state-dict
+S| tortoise generate_schemas outside tests | rule:python/tortoise/no-generate-schemas
+S| tortoise pk=True keyword | rule:python/tortoise/primary-key-kw
+S| ty codes enforced | rule:python/ty
+S| ty proposed where no type checker is declared | setup:python/type-checker
+S| ty typecheck rule fixture | 
+S| type bindings of a library's receiver (ast-grep where) | 
+S| typer Option/Argument as default value | rule:python/typer/annotated-params
+S| unannotated structlog.get_logger() | rule:python/structlog/typed-logger
+S| unpinned container image reference | rule:docker/compose/pinned-images rule:gitlab-ci/pinned-images
+S| unpinned image reference | rule:docker/compose/pinned-images
+S| unused python code (condor extension) | rule:python/no-dead-code
+S| update hint for a PyPI install of forge | 
+S| upgrade-capability closing instruction | capability:typescript/react/react-19-upgrade
+S| url-params util | rule:typescript/nextjs/open-redirect
+S| use cache directive | rule:typescript/nextjs/no-request-apis-in-use-cache
+S| use client directive | rule:typescript/nextjs/react/client-hooks
+S| uv as a tool: ops, provision release and installer | tool:python/uv/uv
+S| uv cooldown settings and uv.lock creation | setup:python/uv/setup
+S| uv lock files, manifest and lock command (engine locks data) | data:python/uv/locks
+S| uv project fixture declaring six | 
+S| uv release cooldown and required-version | rule:python/uv/exclude-newer
+S| uv's project environment path | command model:python/uv/uv
+S| uv.lock matches pyproject.toml | rule:python/uv/lock-sync
+S| value read from the URL (Next.js) | rule:typescript/nextjs/no-search-params-authz rule:typescript/nextjs/open-redirect
+S| vitest config/setup files excluded from app code | rule:typescript/vitest/no-test-env-branch
+S| vitest test-files operation | tool:typescript/vitest/vitest
+S| vue-tsc version | tool:typescript/vue/vue-tsc
+S| weights_only=False | rule:python/torch/no-unsafe-load
+S| what a Python name refers to | rule:python/no-swallowed-cancel rule:python/pydantic/settings/no-scattered-getenv rule:python/pyjwt/jwt-verify rule:python/pytest/no-mock-in
+S| what a TS/JS name refers to (import alias resolution) | rule:typescript/aws-cdk/nag-suppressions rule:typescript/aws-lambda/no-callback-handler rule:typescript/aws-s3/no-public-acl rule:typescript
+S| what a python name refers to | rule:python/typer/annotated-params
+S| what a setup action does | setup:typescript/npm/setup
+S| what a test file is | role:code/test-files
+S| what migration-present does with prisma's exit codes | tool:typescript/prisma/prisma
+S| what pnpm's usage error covers | tool:typescript/pnpm/pnpm
+S| where a tool is configured (pack activation condition) | 
+S| where the Django project's manage.py is | ecosystem:python pack:python/django rule:python/django/makemigrations
+S| where the stale-lock path is tested | rule:typescript/pnpm/lock-sync
+S| whether a Python unit is a published library | ecosystem:python
+S| whether a Python unit publishes a library | ecosystem:python pack:python/library
+S| whether a YAML file is a Kubernetes manifest | pack:kubernetes
+S| whether pytest-testmon is used | rule:python/pytest/run tool:python/pytest/pytest
+S| whether the project declares a type checker | setup:python/django/type-checker
+S| whether the project declares sqlalchemy[asyncio] | pack:python/sqlalchemy/asyncio rule:python/sqlalchemy/asyncio-extra
+S| whether the project has its own python formatter | rule:python/format
+S| whether the project type-checks with ty | rule:python/ty
+S| whether the project uses ruff | rule:python/format rule:python/lint rule:python/no-ruff-overlap setup:python/ruff-config tool:python/ruff
+S| which JS files are production code (not tests) | rule:typescript/no-hardcoded-session-secret rule:typescript/no-localhost-in-src rule:typescript/stripe/api-idempotency-key rule:typescript/s
+S| which JS/TS files are tests | pack:typescript/node-test role:typescript/e2e-tests role:typescript/js-test-files role:typescript/ts-tests rule:typescript/bun/no-conditiona
+S| which Python files are tests | data:python/pytest/pytest role:python/pytest/python-test-files role:python/pytest/python-tests rule:python/django/drf/no-allowany-write rule
+S| which files are tests | role:typescript/js-test-files
+S| which files are tests (cross-language) | role:code/test-files rule:code/no-test-edits rule:code/untested-change rule:docs/changed-identifiers
+S| workflow and action files | rule:github-actions/node24-actions
+S| workflow sandbox switched off | rule:python/temporal/no-sandbox-escape
+S| workspace ecosystem pack fixture | 
+S| wrangler, the project's own | tool:typescript/cloudflare-workers/wrangler
+S| write without where | rule:typescript/drizzle/write-with-where rule:typescript/kysely/write-with-where
+S| yarn command-line grammar | command model:typescript/yarn/yarn

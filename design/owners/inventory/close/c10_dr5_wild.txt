@@ -1,0 +1,331 @@
+crates/forge-app/src/apply/ask.rs:106	match ctx.prompt.ask(&Question::Secret(&format!("The selector's key ({}):", config.key_var	Reply::Text(t) => SelectorKey::new(&t),	_ => None,
+crates/forge-app/src/apply/ask.rs:133	let by_pack = |says: &ProjectSays| match says {	ProjectSays::Project(forge_packs::ids::Decidable:: || ProjectSays::Personal(forge_packs::ids::Decidable: || ProjectSays::Off { by: forge_packs::ids::Decidable	_ => None,
+crates/forge-app/src/apply/round.rs:60	let reason = match ctx.prompt.ask(&Question::Line("Why decline it? (empty: declined at for	Reply::Text(t) if !t.trim().is_empty() => t.trim()	_ => DECLINED.to_owned(),
+crates/forge-app/src/apply/round.rs:98	match &c.consent {	Consent::Proposal(p @ (Proposal::GitHook | Proposa || Consent::Proposal(Proposal::Include(setup)) => {	_ => true,
+crates/forge-app/src/apply/round.rs:116	cs.clone().retain(|c| match &c.consent {	Consent::Proposal(p) => keep.get(p).copied().unwra	_ => true,
+crates/forge-app/src/apply/tour.rs:108	let own = match by(says) {	Some(Decidable::Rule(_)) => bind(says), || Some(Decidable::Pack(p)) => {	_ => None,
+crates/forge-app/src/apply/tour.rs:198	let title = match p {	Proposal::Include(s) => a.loaded.catalog.setup(s).	_ => None,
+crates/forge-app/src/environments.rs:156	match self.facts.repo_fact(fact, unit) {	FactValue::Known { value, .. } if Some(value.as_st	_ => None,
+crates/forge-app/src/environments.rs:210	match way {	Way::Var { name } => {	_ => read.paths.extend(self.up(unit)),
+crates/forge-app/src/environments.rs:238	match way {	Way::Dir { path, holds } if is_pattern(path) => {	_ => self.one(unit, way).into_iter().collect(),
+crates/forge-app/src/exit.rs:108	match self {	AppError::StdoutClosed => Exit::StdoutClosed,	_ => Exit::CouldNotRun,
+crates/forge-app/src/hook/decide/agents.rs:85	match review.map(|r| &r.state) {	Some(ReviewState::Closing { .. }) => return Some(d || if review.is_some_and(|r| r.over_budget(ctx.fixed.	_ => {}
+crates/forge-app/src/hook/decide/agents.rs:107	match &call.tool {	Tool::Agent { kind: AgentKind::Reviewer } => { || Tool::Message { to: Some(to) } if ctx.state.review	_ => None,
+crates/forge-app/src/hook/decide/events.rs:78	let told = match ctx.fixed.settings.env_file {		_ if exports.is_empty() => options,
+crates/forge-app/src/hook/decide/mod.rs:127	let exports = match (&self.each_command, given) {	(Some(line), true) => vec![line.clone()],	_ => self.active.iter().flat_map(crate::activate::Activated:
+crates/forge-app/src/hook/decide/mod.rs:411	match (&call.tool, ports.plan()) {	(Tool::Server { server, tool, .. }, Ok(plan)) => p	_ => ServerTool::Other,
+crates/forge-app/src/hook/decide/mod.rs:419	match (&call.tool, self.ports.plan()) {	(Tool::Server { server, fields, .. }, Ok(plan)) =>	_ => Vec::new(),
+crates/forge-app/src/hook/decide/post.rs:112	let caps = match &call.tool {	Tool::Shell { .. } => join([caps, formatted(&run.f	_ => caps,
+crates/forge-app/src/hook/decide/post.rs:292	match ctx.ports.collected(id) {	Ok(found) => files.extend(found.unwrap_or_default( || Err(e) => effects.push(failed(&e, "The files the c	_ => {}
+crates/forge-app/src/hook/decide/pre.rs:125	(Tool::Server { .. }, _) => match ctx.server_tool(call) {	ServerTool::Read => Act::Files(FileTool::Read, ctx || ServerTool::Edit => Act::Files(FileTool::Edit, ctx	_ => Act::Other(None),
+crates/forge-app/src/hook/decide/pre.rs:127	(Tool::Server { .. }, _) => match ctx.server_tool(call) {	ServerTool::Read => Act::Files(FileTool::Read, ctx || ServerTool::Edit => Act::Files(FileTool::Edit, ctx || _ => Act::Other(None),	_ => Act::Other(None),
+crates/forge-app/src/hook/response.rs:72	match text {	Some(t) if !t.trim().is_empty() => Response::Conte	_ => Response::NoOpinion,
+crates/forge-app/src/hook/runtime/mod.rs:64	match (path.parent(), path.file_name()) {	(Some(dir), Some(name)) => dir.canonicalize().map_	_ => path.to_path_buf(),
+crates/forge-app/src/hook/runtime/mod.rs:158	let selector = match (&config, state) {	(Some(c), Some(Ok(SelectorState::On(key)))) => { || (_, Some(Ok(SelectorState::Off(why)))) => Selector	_ => SelectorHere::Off(OffReason::NoConsent),
+crates/forge-app/src/hook/runtime/planning.rs:175	let inputs = match (self.scope.level, &self.scope.project) {	(Level::Project, Some(p)) => CacheInputs::Project 	_ => CacheInputs::User { record: &record },
+crates/forge-app/src/hook/scope.rs:126	let user = match world.env.claude_config_dir() {	Some(d) if d.join(USER_RECORD).is_file() => Applie	_ => Applied::No,
+crates/forge-app/src/hook/snapshot.rs:182	match (lines.next(), lines.next()) {	(Some(o), Some(i)) => Ok((o, i)),	_ => Err(HookError::state(self.git.root(), std::io::Error::o
+crates/forge-app/src/hook/snapshot.rs:243	.filter_map(|pair| match pair {	[status, path] if !path.is_empty() && (status == "	_ => None,
+crates/forge-app/src/host/hooks.rs:93	let tools: Vec<String> = match kind {	ToolKind::Read => s.read.clone(), || ToolKind::Edit => s.edit.clone(), || ToolKind::ServerOther => vec![".*".to_owned()],	_ => Vec::new(),
+crates/forge-app/src/host/hooks.rs:145	match hook {	"session-start" => Some("forge: preparing the sess || "pre-tool" => Some("forge: checking the call"), || "post-tool" => Some("forge: checking the change"),	_ => None,
+crates/forge-app/src/host/transcript.rs:29	let text = match message.get("content")? {	Value::String(s) => s.clone(), || Value::Array(blocks) => {	_ => return None,
+crates/forge-app/src/host/transcript.rs:69	match b.get("type").and_then(Value::as_str) {	Some("text") => text.extend(b.get("text").and_then || Some("tool_use") => self.tool_use(b),	_ => {}
+crates/forge-app/src/host/transcript.rs:96	match rec.get("type").and_then(Value::as_str) {	Some("user") if person_prompt(msg).is_some() => { || Some("assistant") => r.assistant(msg),	_ => {}
+crates/forge-app/src/host/wire.rs:177	EventName::SessionStart => HookEvent::SessionStart(match input.source.as_deref() {	Some("resume") => StartSource::Resume, || Some("clear") => StartSource::Clear, || Some("compact") => StartSource::Compact,	_ => StartSource::Startup,
+crates/forge-app/src/host/wire.rs:189	let ended = match (claude_event, input.is_interrupt) {	(_, Some(true)) => Ended::Interrupted, || ("PostToolUseFailure", _) => Ended::Failed,	_ => Ended::Ran,
+crates/forge-app/src/host/wire.rs:227	permission_mode: match input.permission_mode.as_deref() {	Some("dontAsk") => PermissionMode::DontAsk,	_ => PermissionMode::Other,
+crates/forge-app/src/pack/judge.rs:239	result.rule_runs.iter().find_map(|r| match &r.run {	RuleRun::Skipped(s) if &r.rule == rule => {	_ => None,
+crates/forge-app/src/pack/policy.rs:81	match t.split_once('(') {	Some((tool, rest)) if t.ends_with(')') && tool.cha	_ => shell(t),
+crates/forge-app/src/pack/policy.rs:150	let act = match (&line, &call.path, call.tool.parse::<FileTool>().ok()) {	(Some(l), _, _) => Act::Command(l), || (None, Some(p), Some(ft)) => Act::Files(ft, vec![p	_ => Act::Other(call.path.as_deref()),
+crates/forge-app/src/pack/project.rs:30	let named = conditions.flat_map(|w| w.affirmed_atoms()).filter_map(|a| match a {	Atom::Packs(named) => Some(named.iter().map(ToStri	_ => None,
+crates/forge-app/src/pipeline.rs:111	match Platform::current().map(|p| p.os) {	Some(PlatformOs::Darwin) => Os::Macos,	_ => Os::Linux,
+crates/forge-app/src/pipeline.rs:153	match tree.to_value().get("enabledPlugins") {	Some(Value::Object(m)) => m.iter().filter(|(_, v)|	_ => BTreeSet::new(),
+crates/forge-app/src/pipeline.rs:179	let changes = changes.retain(|c| match &c.consent {	forge_apply::Consent::Proposal(forge_apply::Propos	_ => true,
+crates/forge-app/src/report/mod.rs:406	let s = match self {	Section::Packs(v) => Section::Packs(keep(v, |p| is || Section::Rules(v) => Section::Rules(keep(v, |x| is || Section::Undecided(v) => Section::Undecided(keep(v	_ => return None,
+crates/forge-app/src/report/mod.rs:425	.find_map(|s| match s {	Section::Counts(c) => Some(c.not_enforced),	_ => None,
+crates/forge-app/src/report/sources/machine.rs:51	let (state, why) = match &c.binding.project {	ProjectSays::Off { reason, .. } => ("declined", So	_ if caps.get(&c.capability.id).is_some() => ("open", None),
+crates/forge-app/src/report/sources/machine.rs:52	let (state, why) = match &c.binding.project {	ProjectSays::Off { reason, .. } => ("declined", So || _ if caps.get(&c.capability.id).is_some() => ("ope	_ => return None,
+crates/forge-app/src/report/sources/machine.rs:200	let why = match &state {	| forge_services::lifecycle::State::GaveUp { why }	_ => None,
+crates/forge-app/src/report/sources/machine.rs:225	let installed = record.items.iter().find_map(|(_, r)| match r {	Recorded::Block { file, manager, .. } => Some(form || .any(|f| &f.path == path && f.mode == forge_apply:	_ => None,
+crates/forge-app/src/report/sources/mod.rs:53	.filter_map(|d| match &d.reason {	Reason::Atom { atom, seen, .. } => Some(format!("{	_ => None,
+crates/forge-app/src/report/sources/rules.rs:79	e.tools().into_iter().find_map(|t| match self.table.get(t, dir) {	Some(Err(u)) => Some(u.to_string()),	_ => None,
+crates/forge-app/src/report/sources/rules.rs:188	Some(match seen {	Some(s) => format!("{}: {s}", atom_text(atom)), || None => atom_text(atom),	_ => None,
+crates/forge-app/src/report/sources/tools.rs:54	let calls = r.rule.enforce.iter().flat_map(|e| e.actions()).filter_map(|a| match a {	Action::Tool { tool, op, args } => {	_ => None,
+crates/forge-app/src/report/sources/tools.rs:80	Ok(resolved) => match bind_resolved(self.specs, resolved.clone(), call) {	Err(Refusal::Unavailable(Unavailable::NotCovered { || Err(Refusal::Cannot { tool, version, op, need }) =	_ => None,
+crates/forge-app/src/servers.rs:319	let glob = match p.anchor {	forge_packs::model::support::RoleAnchor::Repositor	_ if unit.is_empty() => p.glob.clone(),
+crates/forge-app/src/servers.rs:320	let glob = match p.anchor {	forge_packs::model::support::RoleAnchor::Repositor || _ if unit.is_empty() => p.glob.clone(),	_ => format!("{unit}/{}", p.glob),
+crates/forge-app/src/servers.rs:432	.map(|line| match line.trim_end().strip_suffix("{languages}") {	Some(indent) if indent.trim().is_empty() => {	_ => line.to_owned(),
+crates/forge-app/src/wiring.rs:257	let conditions = facts.catalog().tools().flat_map(|t| &t.substitutes).filter_map(|s| match	SubstituteWhen::Holds(c) => Some(c),	_ => None,
+crates/forge-app/src/writing.rs:53	Terminal::Attended => match ctx.prompt.ask(&Question::YesNo(&question)) {	Reply::Yes => Ok(None),	_ => {
+crates/forge-apply/src/desired/meta.rs:33	.filter_map(|r| match &r.rule.scope.files {	ScopeFiles::Matching(patterns) => Some(patterns.ro	_ => None,
+crates/forge-apply/src/desired/tools.rs:115	Some(found) if found.file == file => match found.within {	Within::Table(t) => t, || Within::File | Within::Section(_) => Vec::new(),	_ => Vec::new(),
+crates/forge-apply/src/desired/tools.rs:311	dirs.retain(|dir| match config::location(spec, &root, dir) {	Some(found) if found.before => {	_ => true,
+crates/forge-apply/src/desired/tools.rs:327	match layering {		_ if u.project.is_empty() => {}
+crates/forge-apply/src/diff/blocks.rs:30	let rec = self.recorded().find_map(|(a, r)| match r {	Recorded::Block { file, hash, created, .. } if *fi	_ => None,
+crates/forge-apply/src/diff/files.rs:28	let rec = self.recorded().find_map(|(a, r)| match r {	Recorded::File { path, hash } if *path == f.path =	_ => None,
+crates/forge-apply/src/diff/files.rs:100	.filter_map(|(a, r)| match r {	Recorded::Runtime { path } => Some((path.clone(), 	_ => None,
+crates/forge-apply/src/diff/includes.rs:51	let after = match (c.deleted, c.working) {		_ if c.out.edits.is_empty() => return Ok(()),
+crates/forge-apply/src/diff/includes.rs:79	let recorded = c.recs.iter().find_map(|(_, r)| match r {	Recorded::Include { tool, key: k, value, .. } if *	_ => None,
+crates/forge-apply/src/diff/mod.rs:134	match (self.level, audience) {	(Level::Project, Audience::Machine) => Consent::No	_ => Consent::Confirm,
+crates/forge-apply/src/place.rs:98	match (s.strip_prefix(CLAUDE_PREFIX), level) {	(Some(rel), Level::Project) => {	_ => ArtifactPath::base(s),
+crates/forge-apply/src/record.rs:269	(None, Some(j)) => match serde_json::from_str::<Value>(&j) {	Ok(v) => Some(RecValue::of(&v)), || Err(e) => {	_ => {
+crates/forge-apply/src/setup/edit.rs:58	let edited = match step {	SetupStep::Toml(e) => { || SetupStep::Json(e) => JsonDoc::parse(before) || SetupStep::Yaml(e) => {	_ => return None,
+crates/forge-apply/src/setup/edit.rs:184	let lacks = match &e.list {	None => doc.get(key).is_none(), || Some(list) => doc	_ => Vec::new(),
+crates/forge-apply/src/write.rs:95	match removed {	Err(e) if e.kind() != io::ErrorKind::NotFound => E	_ => Ok(()),
+crates/forge-capabilities/src/log.rs:123	match fields.as_slice() {	[_, _, "decision", id, _, verdict] => { || [_, _, "load", id] => {	_ => {}
+crates/forge-capabilities/src/session.rs:131	let selector = match scope.selector {	SelectorHere::On(s) if !request.is_empty() && !can	_ => return remember(outcome, memory, next),
+crates/forge-capabilities/src/triggers.rs:66	match self.get(v)? {	Value::String(s) if !s.trim().is_empty() => Some(s || Value::Number(n) => Some(n.to_string()),	_ => None,
+crates/forge-check/src/change.rs:41	let mut out = match self.head.as_deref() {	Some(rev) if !committed.is_empty() => git.show_man	_ => BTreeMap::new(),
+crates/forge-check/src/change.rs:187	match self.change() {	Some(c) if c.is_changed(path) => c.base_copy(path)	_ => text(&root.join(path)),
+crates/forge-check/src/change.rs:195	match self.change() {	Some(c) if c.is_changed(path) => c.in_base.contain	_ => root.join(path).is_file(),
+crates/forge-check/src/change.rs:317	match rev {	Some(rev) if !paths.is_empty() => Ok(self.git.show	_ => Ok(BTreeMap::new()),
+crates/forge-check/src/change.rs:350	let base_copies = self.scratch.join(match base {	Base::BranchStart { .. } => "branch-base",	_ => "base",
+crates/forge-check/src/exec/action/check.rs:25	let action = match &job.shared {	Some(s) if !s.files.is_empty() => check.files_acti	_ => mode.action(check),
+crates/forge-check/src/exec/action/check.rs:45	let by = match action {	Action::Tool { tool, .. } => tool.to_string(),	_ => job.rule.id.to_string(),
+crates/forge-check/src/exec/action/once.rs:193	hit.fields.get(n).cloned().or_else(|| match n {	"path" | "file" => Some(hit.path.clone().unwrap_or || "code" => Some(hit.code.clone().unwrap_or_default( || "message" => Some(hit.message.clone()),	_ => Some(String::new()),
+crates/forge-check/src/exec/action/tool.rs:53	let report = match reader.map(|r| &r.report) {	Some(ReportFile::Named(name)) => work.join(name),	_ => report,
+crates/forge-check/src/exec/filter.rs:45	match exec.world.proc.run(&inv) {	Ok(out) if out.status == ExitStatus::Exited(0) => 	_ => return None,
+crates/forge-check/src/exec/keys.rs:174	match step {	SetupStep::Toml(e) => e.keys.iter().map(|(k, v)| ( || SetupStep::Ini(e) => e.keys.iter().map(|(k, v)| (k || SetupStep::Json(e) => BTreeMap::from([(e.key(), as	_ => BTreeMap::new(),
+crates/forge-check/src/exec/keys/doc.rs:33	match v {	Value::Number(n) => n.as_f64(), || Value::String(s) => s.trim().parse().ok(),	_ => None,
+crates/forge-check/src/exec/keys/doc.rs:42	match v {	Value::Bool(b) => *b, || Value::String(s) => matches!(s.trim().to_lowercase	_ => false,
+crates/forge-check/src/exec/keys/ops.rs:110	match (&a.e.object_key, v) {	(Some(k), Value::Object(o)) => o.get(k).unwrap_or(	_ => v,
+crates/forge-check/src/exec/keys/ops/requirements.rs:41	let unit = match c.get(2)?.as_str() {	"ms" => 0.001, || "s" => 1.0, || "m" => 60.0,	_ => 604_800.0,
+crates/forge-check/src/exec/keys/ops/requirements.rs:61	let unit = match c.get(2)?.as_str().chars().next() {	Some('w') => 604_800.0, || Some('d') => 86_400.0, || Some('h') => 3600.0,	_ => 1.0,
+crates/forge-check/src/exec/keys/ops/requirements.rs:86	Value::String(s) => match s.trim().parse::<f64>() {	Ok(n) => unit.map(|u| n * u), || Err(_) if p.durations => duration_seconds(s), || Err(_) => None,	_ => None,
+crates/forge-check/src/exec/keys/ops/values.rs:58	let h = match (&nm, &bm) {	(Some(m), _) => Hit::of(m, nl), || (None, Some(m)) => Hit::of(m, bl),	_ => continue,
+crates/forge-check/src/exec/keys/ops/values.rs:81	let h = match (&nm, &bm) {	(Some(m), _) => Hit::of(m, nl), || (None, Some(m)) => Hit::of(m, bl),	_ => continue,
+crates/forge-check/src/exec/keys/ops/values.rs:115	let vn = match (&nm, &bm) {	(Some(m), _) => Some(read(a, &m.value).clone()), || (None, Some(m)) if lo.inherit => inherited(n, &m.k	_ => None,
+crates/forge-check/src/exec/keys/ops/values.rs:142	let h = match (&bm, &nm) {	(Some(m), _) => Hit::of(m, bl), || (None, Some(m)) => Hit::of(m, nl),	_ => continue,
+crates/forge-check/src/exec/keys/ops/versions.rs:36	Some(re) => match re.captures(&t) {	Ok(Some(c)) => c.get(1).or_else(|| c.get(0)).map_o	_ => continue,
+crates/forge-check/src/exec/keys/require.rs:124	match &p.pattern {	Some(re) => re	_ => Some(value.to_owned()),
+crates/forge-check/src/exec/pattern.rs:29	match v {	Value::String(s) => Some(s.clone()), || Value::Number(n) => Some(n.to_string()), || Value::Bool(b) => Some(b.to_string()),	_ => None,
+crates/forge-check/src/exec/pattern.rs:147	Some(r) if r.installs.is_some() => match forge_guard::CommandModels::from_catalog(exec.cat	Ok(m) => m, || Err(e) => return Done::skipped(Skip::DoesNotCompil	_ => forge_guard::CommandModels::none(),
+crates/forge-check/src/exec/records.rs:179	match (i.which, inst.does) {	(InstallsWhich::Any, Does::Sync | Does::Add | Does || (InstallsWhich::Any, Does::Sync | Does::Add) => sa || (InstallsWhich::Unlocked, Does::Add) if !inst.pack	_ => None,
+crates/forge-check/src/run/finish.rs:137	let phase = match job.work {	Work::Run { check, .. } => Some(check.phase),	_ => None,
+crates/forge-check/src/run/jobs.rs:268	match &r.files {	Some(_) if configs.is_empty() || in_edit => {	_ => (ActionMode::Whole, voice, files.to_vec(), due),
+crates/forge-check/src/run/steps.rs:77	let judged = match branch {	Some(Ok(b)) => b,	_ => coverage,
+crates/forge-check/src/run/steps.rs:250	.filter_map(|i| match planned[*i].done.as_ref().map(|d| &d.run) {	Some(RuleRun::Ran(Ran::Found(cs))) => {	_ => None,
+crates/forge-check/src/run/steps.rs:275	match &check.whole {	Action::Tool { tool, op, args } => Some(format!("{ || Action::Extension { code, with } => {	_ => None,
+crates/forge-check/src/run/unit_data.rs:78	.filter_map(|(name, v)| match v {	FactValue::Known { value, .. } => Some((name.as_st	_ => None,
+crates/forge-cli/src/cli.rs:283	match self {	Command::Apply(a) => a.level.user, || Command::Diff(a) | Command::Status(a) => a.level.u || Command::Explain(a) => a.user,	_ => false,
+crates/forge-cli/src/main.rs:165	match e.kind() {	ErrorKind::DisplayHelp | ErrorKind::DisplayVersion	_ => {
+crates/forge-cli/src/terminal.rs:114	match Console::read_line().to_lowercase().as_str() {	"y" | "yes" => Reply::Yes,	_ => Reply::No,
+crates/forge-cli/src/tour.rs:171	match (self.stage, row) {	(Stage::Rules, Row::Pack(i) | Row::Rule(i, _)) =>  || (Stage::Files, Row::File(k)) => k >= self.files_fr	_ => false,
+crates/forge-cli/src/tour.rs:184	self.choice = match &self.files[k].1 {	Some(StepAnswer::No(_)) => 1,	_ => 0,
+crates/forge-cli/src/tour.rs:188	self.choice = match &self.files[k].1 {	Some(StepAnswer::No(_)) => 1, || _ => 0,	_ => None,
+crates/forge-cli/src/tour.rs:254	match self.focus {	Row::Pack(i) => { || Row::Rule(i, j) => { || Row::File(k) => {	_ => Step::Stay,
+crates/forge-cli/src/tour.rs:296	match k.code {	KeyCode::Enter => { || KeyCode::Backspace => { || KeyCode::Left | KeyCode::Right => {	_ => {}
+crates/forge-cli/src/tour.rs:310	let pack = match self.focus {	Row::Pack(i) => Some(i), || Row::Rule(i, _) => Some(i),	_ => None,
+crates/forge-cli/src/tour.rs:324	let asks_reason = match self.focus {	Row::Pack(_) | Row::Rule(..) => self.choice == 2, || Row::File(k) => self.choice == 1 && self.files[k].	_ => false,
+crates/forge-cli/src/tour.rs:332	let asks_reason = match self.focus {	Row::Pack(_) | Row::Rule(..) => self.choice == 2, || Row::File(k) => self.choice == 1 && self.files[k]. || _ => false,	_ => {}
+crates/forge-cli/src/tour.rs:597	let labels: [&str; 2] = match step.kind {	StepKind::Write => ["Write them", "Cancel"], || StepKind::Proposal | StepKind::Setup => ["Accept",	_ => {
+crates/forge-cli/src/tour.rs:739	match choice {	0 => Bind::Project, || 1 => Bind::Me,	_ => Bind::Off(reason.unwrap_or_else(|| OFF.to_owned())),
+crates/forge-core/src/archive.rs:60	let mut keep = |base: &str, r: &mut dyn Read| match names.iter().find(|n| **n == base) {	Some(name) if found.insert(*name) => write_member(	_ => Ok(()),
+crates/forge-core/src/glob.rs:300	let (negated, body) = match body.first() {	Some('!' | '^') => ("^", &body[1..]),	_ => ("", body),
+crates/forge-core/src/glob.rs:332	match c {	'{' => depth += 1, || '}' if depth > 0 => depth -= 1, || '}' => {	_ => {}
+crates/forge-core/src/ids.rs:341	match Version::parse(s) {	Ok(version) if version.to_string() == s => Ok(Rele	_ => Err(IdError { kind: IdKind::ReleaseVersion, value: s.to
+crates/forge-core/src/json_edit.rs:78	match parse(text)? {	Node::Object { .. } => Ok(JsonDoc { text: text.to_	_ => Err(JsonEditError::Shape("it is not a JSON object".to_o
+crates/forge-core/src/json_edit.rs:123	match (kids.first(), kids.last()) {	(Some(&(first, _)), Some(&(_, last_end))) => {	_ => {
+crates/forge-core/src/json_edit.rs:243	let empty = match node_at(&tree, &segs[..depth]) {	Some(Node::Object { members, .. }) => members.is_e || Some(Node::Array { items, .. }) => items.is_empty(	_ => false,
+crates/forge-core/src/json_edit.rs:251	let index = match node_at(&tree, parent) {	Some(Node::Object { members, .. }) => members.iter	_ => None,
+crates/forge-core/src/json_edit.rs:266	let index = match node_at(&tree, key) {	Some(Node::Array { items, .. }) => items.iter().po	_ => None,
+crates/forge-core/src/json_edit.rs:285	let index = match node_at(&tree, parent) {	Some(Node::Object { members, .. }) => {	_ => None,
+crates/forge-core/src/jsonc.rs:84	match self {	Node::Object { members, .. } => members.iter().rev	_ => None,
+crates/forge-core/src/jsonc.rs:224	match self.b.get(self.i) {	Some(b',') => self.i += 1, || Some(b'}') => {}	_ => return Err(self.err(JsoncProblem::ExpectedCommaOrBrace)
+crates/forge-core/src/jsonc.rs:227	match self.b.get(self.i) {	Some(b',') => self.i += 1, || Some(b'}') => {} || _ => return Err(self.err(JsoncProblem::ExpectedCom	_ => return Err(self.err(JsoncProblem::ExpectedKey)),
+crates/forge-core/src/jsonc.rs:247	match self.b.get(self.i) {	Some(b',') => self.i += 1, || Some(b']') => {}	_ => return Err(self.err(JsoncProblem::ExpectedCommaOrBracke
+crates/forge-core/src/jsonc.rs:281	match self.b[self.i] {	b'\\' => self.i += 2, || b'"' => { || b'\n' => break,	_ => self.i += 1,
+crates/forge-core/src/keypath.rs:17	Value::Number(n) => match n.as_f64() {	Some(f) if n.is_f64() && f.fract() == 0.0 && f.abs	_ => n.to_string(),
+crates/forge-core/src/keypath.rs:127	match c {	'"' if !slash => quote = !quote, || '/' if !quote && prev != '\\' && (slash || at_segm || '{' | '[' if !quote && !slash => depth += 1,	_ => {}
+crates/forge-core/src/keypath.rs:152	let (body, filter) = match part.strip_suffix(']').and_then(|p| p.rsplit_once('[')) {	Some((b, f)) if !b.ends_with('/') || b.len() == 1 	_ => (part, None),
+crates/forge-core/src/keypath.rs:212	match (&s.sel, &m.value) {	(Sel::Name(n), Value::Object(o)) => o.get(n).map(| || (Sel::Name(n), Value::Array(a)) => a.iter().filter || (Sel::Any, Value::Object(o)) => o.iter().map(|(k, 	_ => Vec::new(),
+crates/forge-core/src/keypath.rs:264	match v {	Value::Object(o) => v = o.get(k)?, || Value::String(_) => return Some(v.clone()),	_ => return None,
+crates/forge-core/src/relpath.rs:60	Component::ParentDir => match out.components().next_back() {	Some(Component::Normal(_)) => { || Some(Component::RootDir | Component::Prefix(_)) =>	_ => out.push(c),
+crates/forge-core/src/template.rs:35	match after.find(['}', '{', ' ', '\n', '\t']) {	Some(end) if after.as_bytes()[end] == b'}' && end 	_ => i = s + 1,
+crates/forge-core/src/world/home.rs:323	match (at.parent(), at.file_name()) {	(Some(parent), Some(name)) => {	_ => return path.to_path_buf(),
+crates/forge-core/src/world/http.rs:181	match (url.strip_prefix("https://"), self.mirror()?) {	(Some(rest), Some(mirror)) => Ok(format!("{mirror}	_ => Ok(url.to_owned()),
+crates/forge-core/src/world/proc.rs:639	match (sign, group.parse::<u32>()) {	("+", Ok(g)) => { || ("-", Ok(g)) => {	_ => {}
+crates/forge-core/src/yaml.rs:150	match &event {	Event::Scalar(v, ..) if at_key => {	_ => at_key = true,
+crates/forge-core/src/yaml.rs:299	match s {	"" | "~" | "null" | "Null" | "NULL" | ".nan" | ".N	_ if matches!(unsigned, ".inf" | ".Inf" | ".INF") => Value::
+crates/forge-core/src/yaml.rs:302	match s {	"" | "~" | "null" | "Null" | "NULL" | ".nan" | ".N || _ if matches!(unsigned, ".inf" | ".Inf" | ".INF")  || "true" | "True" | "TRUE" => Value::Bool(true),	_ => number(s, unsigned).unwrap_or_else(|| Value::String(s.t
+crates/forge-ecosystems/src/docker/mod.rs:113	match full.file_name().map(|n| n.to_string_lossy().into_owned()) {	Some(name) if name.contains('*') => {	_ => out.push((full, c.runtime.clone())),
+crates/forge-ecosystems/src/lsp.rs:249	|| match (std::fs::canonicalize(a), std::fs::canonicalize(b)) {	(Ok(x), Ok(y)) => x == y,	_ => false,
+crates/forge-ecosystems/src/lsp.rs:321	let severity = match d.get("severity").and_then(Value::as_u64) {	Some(2) => DiagSeverity::Warning, || Some(3 | 4) => DiagSeverity::Info,	_ => DiagSeverity::Error,
+crates/forge-ecosystems/src/lsp.rs:326	let code = match d.get("code") {	Some(Value::String(s)) => Some(s.clone()), || Some(Value::Number(n)) => Some(n.to_string()),	_ => None,
+crates/forge-ecosystems/src/python/imports.rs:27	match b[j] {	b'(' | b'[' | b'{' => depth += 1, || b')' | b']' | b'}' => depth -= 1, || b'#' => j += b[j..].iter().take_while(|&&c| c != b	_ => {}
+crates/forge-ecosystems/src/python/mod.rs:94	let lines: Vec<&str> = match input.value {	Value::Array(a) => a.iter().filter_map(Value::as_s || Value::String(s) => s.lines().collect(),	_ => Vec::new(),
+crates/forge-ecosystems/src/python/mod.rs:128	let below = match text.split('.').count() {	1 => format!("{}.0.0", high.major() + 1),	_ => format!("{}.{}.0", high.major(), high.minor() + 1),
+crates/forge-ecosystems/src/python/mod.rs:155	match spec {	Value::String(s) => Some(s), || Value::Object(o) => o.get("version").and_then(Valu || Value::Array(a) => a.first().and_then(table_constr	_ => None,
+crates/forge-ecosystems/src/python/mod.rs:166	match spec {	Value::String(s) => poetry_lowest(s), || Value::Object(o) => o.get("version").and_then(Valu || Value::Array(a) => a.first().map_or(DepVersion::Un	_ => DepVersion::Unknown,
+crates/forge-ecosystems/src/python/reach.rs:233	match words.as_slice() {	["import", rest @ ..] => { || ["from", base, "import", rest @ ..] => {	_ => {}
+crates/forge-ecosystems/src/python/requirements.rs:44	match op {	"~=" => {	_ => parts.push(format!("{op}{version}")),
+crates/forge-ecosystems/src/typescript/mod.rs:80	let spec = match v {	Value::String(s) => s.clone(), || Value::Object(_) => {	_ => return None,
+crates/forge-ecosystems/src/typescript/mod.rs:150	let ver = match d {	Value::String(s) => s.as_str(),	_ => d.get("version").and_then(Value::as_str).unwrap_or(""),
+crates/forge-ecosystems/src/typescript/tsscan/members.rs:78	match c {	b'?' => return Vec::new(),          // a condition || b'=' if arrow_at(text, i) => break, // a function  || b'(' if arrow_at(text, skip_trivia(text, skip_grou	_ => {
+crates/forge-ecosystems/src/typescript/tsscan/members.rs:167	match c {	b'=' if arrow_at(text, i) => code.i = i + 2, || b'{' | b';' | b'=' if depth == 0 => break, || b'<' | b'(' | b'[' | b'{' => depth += 1,	_ => {
+crates/forge-ecosystems/src/typescript/tsscan/mod.rs:109	match at(text, j) {	c if is_quote(c) => skip_string(text, j), || c if b"<([{".contains(&c) => skip_group(text, j, t	_ => j + 1,
+crates/forge-ecosystems/src/typescript/tsscan/names.rs:46	match c {	b'(' | b'[' | b'{' => depth += 1, || b')' | b']' | b'}' => depth -= 1, || b';' if depth == 0 => return true,	_ => {}
+crates/forge-ecosystems/src/typescript/tsscan/names.rs:144	match at(text, after) {	b':' => at(text, after + 1) != b':', || b',' | b'}' => true,	_ => false,
+crates/forge-ecosystems/src/typescript/tsserver.rs:162	let severity = match d["category"].as_str() {	Some("warning") => DiagSeverity::Warning, || Some("suggestion" | "message") => continue,	_ => DiagSeverity::Error,
+crates/forge-ecosystems/src/typescript/types.rs:135	let text = match c {	Value::String(s) => s.clone(), || Value::Array(a) => a	_ => c["value"].as_str().unwrap_or("").to_owned(),
+crates/forge-ecosystems/src/typescript/types.rs:303	let off = match segs {	["typescript", ..] => 1, || ["@typescript", _, ..] => 2,	_ => return None,
+crates/forge-ecosystems/src/typescript/types.rs:307	match segs.get(off..)? {	["lib", f] if f.starts_with("lib.") => f.strip_suf	_ => None,
+crates/forge-extensions/src/docker/compose/services.rs:126	self.declares.iter().any(|d| match d.strip_suffix('*') {	Some(prefix) if prefix.ends_with('/') => name.star	_ => d == name,
+crates/forge-extensions/src/docker/nonroot.rs:92	let name = match w.get(i + 1) {	Some(a) if a.eq_ignore_ascii_case("as") => {	_ => String::new(),
+crates/forge-extensions/src/docker/nonroot.rs:101	let name = match w.get(i + 1) {	Some(a) if a.eq_ignore_ascii_case("as") => { || _ => String::new(), || "USER" => {	_ => {}
+crates/forge-extensions/src/docker/nonroot.rs:116	match &cur {	None if regex!(r"^\s*(#|$)").is_match(line) => con || Some(_) if regex!(r"^\s*#").is_match(line) => cont	_ => {}
+crates/forge-extensions/src/docs/mentions.rs:54	match ext {	"py" | "pyi" => Some(Lang::Python), || "ts" | "tsx" | "mts" | "cts" | "js" | "jsx" | "mjs	_ => None,
+crates/forge-extensions/src/docs/mentions.rs:62	match self {		_ if t.is_empty() => {}
+crates/forge-extensions/src/kubernetes/helm/lint.rs:125	match d.field("result") {	"statusInvalid" => found.finding(call, format!("{c || "statusError" if msg.starts_with("could not find s || "statusError" if msg.starts_with("failed downloadi	_ => {}
+crates/forge-extensions/src/python/alembic/fk_index.rs:87	match name {	"Column" if regex!(r#"^[ \t\n]*["']"#).is_match(ar || "Column" => {} || "ForeignKeyConstraint" | "create_foreign_key" => s	_ => self.covered.extend(lower(strings(args, Strings::First)
+crates/forge-extensions/src/python/alembic/fk_index.rs:148	match c {	b'"' | b'\'' => quote = Some(c), || b'(' | b'[' => depth += 1, || b')' | b']' => {	_ => {}
+crates/forge-extensions/src/python/condor.rs:115	match self.kind.as_str() {	"import" | "unreachable_code" => true, || "function" => used == Use::Application || self.pri || "class" => (used == Use::Application && self.nesti	_ => false,
+crates/forge-extensions/src/python/condor.rs:159	let mut hits = match call.change() {	Some(change) if !now.iter().all(|h| call.is_change	_ => now,
+crates/forge-extensions/src/python/condor.rs:269	match tables.iter().find_map(|t| t.get(k)) {	Some(Value::Array(a)) => a.iter().filter_map(|x| x || Some(Value::String(s)) => vec![s.clone()],	_ => Vec::new(),
+crates/forge-extensions/src/python/import_linter.rs:251	match entry.rfind(" (") {	Some(i) if entry.ends_with(')') => entry[..i].trim	_ => entry.trim().to_owned(),
+crates/forge-extensions/src/python/public_api.rs:130	match f.field("attribute").map(|x| x.text().into_owned()).as_deref() {	Some("append") => string(&arg).into_iter().collect || Some("extend") => strings(&arg).unwrap_or_default(	_ => Vec::new(),
+crates/forge-extensions/src/python/pytest_settings/file.rs:148	let options = match opts.get(&layout.options) {	Some(J::Array(a)) => { || Some(J::String(s)) => s.split_whitespace().map(str	_ => Vec::new(),
+crates/forge-extensions/src/python/pytest_settings/file.rs:158	let text = match v {	J::String(s) => s.clone(), || J::Bool(b) => b.to_string(), || J::Number(n) => n.to_string(),	_ => return None,
+crates/forge-extensions/src/python/pytest_settings/file.rs:251	match options.map(|(_, first, last)| (first, last)) {		_ if want.options.is_empty() => {}
+crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:38	match (part, x) {	("*", Value::Object(o)) => o.values().collect(), || (k, Value::Object(o)) => o.get(k).into_iter().coll	_ => Vec::new(),
+crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:121	match v {	Value::String(s) => vec![s.as_str()], || Value::Array(a) => a.iter().filter_map(Value::as_s	_ => Vec::new(),
+crates/forge-extensions/src/support/pyast.rs:49	match &*n.kind() {	"decorated_definition" => n.field("definition").un || "expression_statement" => {	_ => n,
+crates/forge-extensions/src/support/pyast.rs:89	match n.parent() {	Some(p) if p.kind() == "decorated_definition" => p	_ => vec![],
+crates/forge-extensions/src/support/pyast.rs:120	match cur.field("right") {	Some(r) if r.kind() == "assignment" => cur = r, || r => { || "augmented_assignment" => {	_ => None,
+crates/forge-extensions/src/support/pyast.rs:137	match &*n.kind() {	"identifier" => Some(n.text().into_owned()), || "attribute" => {	_ => None,
+crates/forge-extensions/src/support/pyast.rs:148	match &*n.kind() {	"identifier" => n.text().into_owned(), || "attribute" => n.field("attribute").map(|a| a.text || "subscript" => n.field("value").map(|v| last_name(	_ => String::new(),
+crates/forge-extensions/src/support/pyast.rs:174	match &*c.kind() {	"keyword_argument" => { || "comment" | "dictionary_splat" => {}	_ => a.pos.push(c),
+crates/forge-extensions/src/support/pyast.rs:197	match &*n.kind() {	"string" => literal(n), || "concatenated_string" => n.children().filter(|c| c || "parenthesized_expression" => string(&only(n.child	_ => None,
+crates/forge-extensions/src/support/pyast.rs:213	.filter_map(|c| match &*c.kind() {	"string_content" | "escape_sequence" => Some(Some( || "interpolation" => Some(None),	_ => None,
+crates/forge-extensions/src/support/pyast.rs:259	match &*n.kind() {	"list" | "tuple" | "set" | "expression_list" => { || "parenthesized_expression" => elements(&only(n.chi	_ => None,
+crates/forge-extensions/src/typescript/prisma_drops.rs:230	match c {	'(' => depth += 1, || ')' if depth == 0 => break, || ')' => depth -= 1,	_ => {}
+crates/forge-extensions/src/typescript/public_api.rs:113	match v {	Value::String(s) => out.push(s.clone()), || Value::Object(m) => m.iter().filter(|(k, _)| *k != || Value::Array(a) => a.iter().for_each(|x| walk(x, o	_ => {}
+crates/forge-extensions/src/typescript/snapshot_stale.rs:131	let (a, b) = match kind.as_ref() {	"string" | "template_string" => { || "pair" | "shorthand_property_identifier" if n.pare	_ => return false,
+crates/forge-extensions/src/typescript/test_runners/edit.rs:172	match t.get_mut(list_key) {	Some(Value::Array(a)) => a.insert(0, json!(s)),	_ => {
+crates/forge-guard/src/decider/ephemeral.rs:134	match call.does() {	Some(Does::Exec) if !exec.fetches.is_empty() => l. || Some(Does::Exec) => l.launcher(call.rest, &call.la || Some(Does::Create) => l.initializer(call.rest, &ca	_ => {}
+crates/forge-guard/src/decider/package.rs:108	match v {	Some(v) if opts.is(OptionClass::Requirements, o) =	_ if opts.is(OptionClass::Editable, o) => local = true,
+crates/forge-guard/src/decider/package.rs:110	match v {	Some(v) if opts.is(OptionClass::Requirements, o) = || _ if opts.is(OptionClass::Editable, o) => local =  || Some(v) if opts.is(OptionClass::With, o) => packag	_ if opts.is(OptionClass::Elsewhere, o) => elsewhere = true,
+crates/forge-guard/src/decider/package.rs:114	match v {	Some(v) if opts.is(OptionClass::Requirements, o) = || _ if opts.is(OptionClass::Editable, o) => local =  || Some(v) if opts.is(OptionClass::With, o) => packag	_ => {}
+crates/forge-guard/src/decider/package.rs:234	detail(&|| match does {	Does::Sync => format!("`{sync}` installs the proje	_ => manager_detail(m, &i.requirements, &names),
+crates/forge-guard/src/decider/package.rs:248	detail(&|| match does {	Does::Sync => format!("`{sync}` installs the proje || _ => manager_detail(m, &i.requirements, &names), || Does::Venv => {	_ => None,
+crates/forge-guard/src/line/args.rs:105	let (name, value, takes_next) = match eq {	Some((n, v)) if text.starts_with("--") => (n, Some	_ if vocab.takes_value(text) => (text, next, true),
+crates/forge-guard/src/line/args.rs:106	let (name, value, takes_next) = match eq {	Some((n, v)) if text.starts_with("--") => (n, Some || _ if vocab.takes_value(text) => (text, next, true)	_ if short && vocab.takes_value(&text[..2]) => (&text[..2], 
+crates/forge-guard/src/line/call.rs:142	match call.does() {	Some(Does::Run) => command_after(words, call.rest, || Some(Does::Exec) if call.exec().is_none_or(|x| x.f || None if call.runs_binary(words) => Some(call.rest)	_ => None,
+crates/forge-guard/src/line/lex.rs:165	match c {	'\\' => { || '\'' | '"' => { || ' ' | '\t' => self.end_word(),	_ => {
+crates/forge-guard/src/line/lex.rs:192	match (c, nx, self.at(1)) {	('<', '(', _) => { || ('<', '<', '<') => { || ('<', '<', _) => self.heredoc(),	_ => {
+crates/forge-guard/src/line/walk.rs:115	match tree(text) {	Some(t) if !t.root_node().has_error() => self.stmt	_ => self.fallback(text),
+crates/forge-guard/src/line/walk.rs:167	match n.kind() {	"command" => self.command(n, src), || "redirected_statement" => self.redirected(n, src), || "pipeline" => self.pipeline(n, src),	_ => self.children(n, src),
+crates/forge-guard/src/line/walk.rs:230	match k.kind() {	"variable_assignment" => { || "comment" => {}	_ => {
+crates/forge-guard/src/line/walk.rs:267	match k.kind() {	"variable_assignment" => assigns.push(self.assignm || "command_name" => { || "file_redirect" => redirects.push(self.file_redire	_ if k.is_named() => {
+crates/forge-guard/src/line/walk.rs:273	match k.kind() {	"variable_assignment" => assigns.push(self.assignm || "command_name" => { || "file_redirect" => redirects.push(self.file_redire	_ => {}
+crates/forge-guard/src/line/walk/redirect.rs:32	match (n.field_name_for_child(i), k.kind()) {	(Some("body"), _) => body = Some(k), || (Some("redirect"), "heredoc_redirect") => self.her || (_, "herestring_redirect") => pending.input = Some	_ => {}
+crates/forge-guard/src/line/walk/redirect.rs:81	match body.kind() {	"command" => { || "pipeline" => { || "list" => {	_ => self.stmt(body, src),
+crates/forge-guard/src/line/walk/redirect.rs:108	match (n.field_name_for_child(i), k.kind()) {	(_, "<<-") => strip_tabs = true, || (_, "heredoc_body") => { || (Some("redirect"), _) => pending.redirects.push(se	_ => {}
+crates/forge-guard/src/line/walk/redirect.rs:132	match target.as_mut() {	None => target = Some(w), || Some(t) => t.text.push_str(&w.text),	_ if !k.is_named() => op.push_str(text(k, src)),
+crates/forge-guard/src/line/walk/redirect.rs:133	match target.as_mut() {	None => target = Some(w), || Some(t) => t.text.push_str(&w.text), || _ if !k.is_named() => op.push_str(text(k, src)),	_ => {}
+crates/forge-guard/src/line/walk/run.rs:37	let runs = match effective {	Some(e) if cd_to.is_none() => self.runs(&words, e,	_ => Vec::new(),
+crates/forge-guard/src/line/walk/run.rs:115	let from = match words.get(e + 1) {		_ if applets.is_empty() => e + 1,
+crates/forge-guard/src/line/walk/run.rs:117	let from = match words.get(e + 1) {	_ if applets.is_empty() => e + 1, || Some(w) if applets.contains(&w.text) => e + 2,	_ => return Vec::new(),
+crates/forge-guard/src/line/walk/word.rs:65	match n.kind() {	"command_substitution" | "process_substitution" =>	_ => {
+crates/forge-guard/src/line/walk/word.rs:112	match cs.peek().copied() {	Some(d @ ('$' | '`' | '"' | '\\')) => { || Some('\n') => {	_ => out.push('\\'),
+crates/forge-guard/src/permission.rs:147	&& match &self.spec {	Spec::Any => true, || Spec::Exact(s) => arg == Some(s.as_str()), || Spec::Path(..) => false,	_ => false,
+crates/forge-launcher/src/command.rs:45	match words.next().and_then(OsStr::to_str) {	Some("exec" | "internal" | "serve" | "types" | "se || Some("hook") if words.next() == Some(OsStr::new(SE || Some("apply") if args.iter().any(|a| a == "--upgra	_ => Command::Other,
+crates/forge-model/src/activation.rs:133	Some(parent) => match self.packs.get(parent) {	Some(PackState::Active { at, .. }) => at.clone(),	_ => return PackState::Inactive(Inactive::ParentInactive(par
+crates/forge-model/src/inputs.rs:40	match atom {	Atom::Files { globs, .. } | Atom::Sources(globs) | || Atom::Key(k) => {	_ => {}
+crates/forge-model/src/memory.rs:139	let seen = match self.kept.files.remove(path) {	Some(s) if s.hash == hash => Seen { id, ..s },	_ => Seen { id, hash, lines: BTreeMap::new() },
+crates/forge-model/src/plan.rs:94	match self {	Placement::Active { held: Held::Condition(per_unit	_ => None,
+crates/forge-model/src/plan.rs:717	let gate = match planned.placement.verdict(unit) {	Some(v) if v.truth == Truth::Unknown && !root_hold	_ => Gate::Holds,
+crates/forge-model/src/plan.rs:786	.filter_map(|a| match a {	forge_packs::model::condition::Atom::Configured(to	_ => None,
+crates/forge-model/src/roles.rs:157	let patterns = match config.roles.get(&role.name) {	Some(RoleChange::Set(globs)) => globs.patterns().m	_ => from_config(role, files, &mut notes)
+crates/forge-model/src/roles.rs:166	let anchor = match source {	PatternSource::Default => RoleAnchor::Unit,	_ => RoleAnchor::Repository,
+crates/forge-model/src/roles/source.rs:61	match v {	Value::Array(a) => a.iter().filter_map(Value::as_s || Value::String(s) if !s.is_empty() => vec![s.clone( || Value::Bool(_) | Value::Number(_) => vec![v.to_str	_ => Vec::new(),
+crates/forge-model/src/units.rs:275	let globs: Vec<String> = match doc::navigate(&value, &m.key) {	Some(serde_json::Value::Array(a)) => a.iter().filt	_ => m.default.clone().unwrap_or_default(),
+crates/forge-packs/src/load/checks.rs:75	let named = w.enforce.iter().filter_map(|e| match e {	wr::Enforcement::Tool(t) => Some(t.tool.as_str()),	_ => None,
+crates/forge-packs/src/load/checks.rs:90	.filter_map(|e| match e {	wr::Enforcement::Files(f) => Some(f),	_ => None,
+crates/forge-packs/src/load/checks.rs:201	match v {	Value::Object(inner) if !inner.is_empty() => leaf_	_ => out.push(at.clone()),
+crates/forge-packs/src/load/checks.rs:320	let reviews = |a: Option<&wr::Action>| match a {	Some(wr::Action::Function(f)) => {	_ => false,
+crates/forge-packs/src/load/code.rs:133	let message = match (k, v.as_object()) {	("items", _) => return check_shape(v, &p, file, is || ("properties", Some(props)) => { || ("properties", None) => "properties is a mapping".	_ if !KEYS.contains(&k) => format!("{k} is outside the Shape
+crates/forge-packs/src/load/code.rs:134	let message = match (k, v.as_object()) {	("items", _) => return check_shape(v, &p, file, is || ("properties", Some(props)) => { || ("properties", None) => "properties is a mapping".	_ => return true,
+crates/forge-packs/src/load/code.rs:145	let other = |(k, v): (&String, &Value)| match k.as_str() {	"properties" | "description" => false, || "type" => v.as_str() != Some("object"),	_ => true,
+crates/forge-packs/src/load/cond.rs:188	let what = match &atom {	Atom::Fact { fact, .. } => format!("the fact {fact	_ => format!("the {} atom reads the machine", kind.as_str())
+crates/forge-packs/src/load/cond.rs:279	let of = match (&d.ecosystem, &d.source) {	(Some(e), None) => names.resolve(e, at.file, ptr(& || (None, Some(s)) => names.resolve(s, at.file, ptr(&	_ => {
+crates/forge-packs/src/load/eco.rs:350	let value = match (&s.value, &s.source) {	(Some(v), None) => SignalValue::Value(v.clone()), || (None, Some(n)) => SignalValue::Source(ctx.resolve	_ => {
+crates/forge-packs/src/load/items/enforce.rs:167	let setup = k.setup.as_ref().and_then(|s| match (SetupId::parse(&s.setup), ActionId::parse	(Ok(setup), Ok(action)) => {	_ => {
+crates/forge-packs/src/load/items/policy.rs:32	let body = match (&w.behaviour, controls) {	(Some(b), false) => { || (None, true) => self::controls(&w, f, ctx),	_ => {
+crates/forge-packs/src/load/items/policy.rs:127	match (reads_fact, g.fact.is_some()) {	(true, false) => ctx.issues.error(file, p.to_owned || (false, true) => ctx.issues.error(file, ptr(p, "fa	_ => {}
+crates/forge-packs/src/load/items/rule.rs:182	match p.entries() {	[FilePattern::Glob { polarity: Polarity::Include, 	_ => None,
+crates/forge-packs/src/load/items/setup.rs:99	match ActionId::parse(x) {	Ok(x) if seen.contains(&x) => after.push(x),	_ => ctx.issues.error(file, format!("{p}/after/{j}"), format
+crates/forge-packs/src/load/items/setup.rs:127	return match (&add.tool, &add.package, &add.version) {	(Some(tool), None, None) => { || (None, Some(name), version) => {	_ => {
+crates/forge-packs/src/load/layout.rs:64	match kind {	ItemKind::Setup => setups.iter().map(|(name, s)| (	_ => items.get(&kind).into_iter().flatten().map(|(stem, f)| 
+crates/forge-packs/src/load/layout.rs:79	Some(match dir {	"rules" => ItemKind::Rule, || "policies" => ItemKind::Policy, || "capabilities" => ItemKind::Capability,	_ => return None,
+crates/forge-packs/src/load/layout/tree.rs:85	let message = match dir.split('/').find(|s| !segment_ok(s)) {		_ if dir.is_empty() => "a pack.yaml at the root of the packs
+crates/forge-packs/src/load/layout/tree.rs:137	let message = match dir {	"" => "a file outside any pack directory (02.34)".	_ if self.packs.graft_only(dir) => graft_message(dir),
+crates/forge-packs/src/load/layout/tree.rs:138	let message = match dir {	"" => "a file outside any pack directory (02.34)". || _ if self.packs.graft_only(dir) => graft_message(d	_ if ["pack.yaml", "ecosystem.yaml"].contains(&name) => retu
+crates/forge-packs/src/load/layout/tree.rs:139	let message = match dir {	"" => "a file outside any pack directory (02.34)". || _ if self.packs.graft_only(dir) => graft_message(d || _ if ["pack.yaml", "ecosystem.yaml"].contains(&nam	_ => "a pack directory holds only pack.yaml, ecosystem.yaml,
+crates/forge-packs/src/load/layout/tree.rs:177	([_], Some(stem)) => format!("the file stem {stem:?} must match [a-z][a-z0-9-]* (02.6)"),	([_], None) => format!("{reserved}/ holds only <na	_ => format!("{reserved}/ holds only <name>.yaml files, no d
+crates/forge-packs/src/load/mod.rs:359	match state.get(id).copied().unwrap_or(0) {	2 => return None, || 1 => {	_ => {}
+crates/forge-packs/src/load/support/tool.rs:128	let provision = match (&w.provision, origin) {	(Some(pv), Origin::Bundled) => compile_provision(p	_ => bundled_pin,
+crates/forge-packs/src/load/support/tool.rs:216	match &served.files {	Some(_) if !served.ask.per_file() => { || Some(list) if !operations.keys().any(|o| o.as_str(	_ => {}
+crates/forge-packs/src/load/support/tool.rs:254	let when = match (&s.when, s.when_unavailable) {	(Some(c), None) => SubstituteWhen::Holds(ctx.run(S || (None, Some(_)) => SubstituteWhen::Unavailable,	_ => {
+crates/forge-packs/src/load/support/versions.rs:95	match OpName::parse(name) {	Ok(n) if operations.contains_key(&n) => {	_ => ctx.issues.error(
+crates/forge-packs/src/load/support/versions.rs:138	match &s.to {	None if !last => ctx.issues.error( || Some(to) if *to <= s.from => ctx.issues.error(	_ => {}
+crates/forge-packs/src/model/condition.rs:307	match self {	Atom::Env { .. } | Atom::LocalFile { .. } | Atom:: || Atom::Fact { time, .. } => *time,	_ => EvalTime::Plan,
+crates/forge-packs/src/model/condition.rs:462	match kind {	AtomKind::Rules | AtomKind::Configured => matches! || AtomKind::Packs | AtomKind::Roles => !matches!(sel || AtomKind::Facts => self != Site::Library,	_ => true,
+crates/forge-packs/src/model/data.rs:222	match name {	$($name => <$ty>::deserialize(value).err().map(|e|	_ => None,
+crates/forge-packs/src/model/environment.rs:71	self.find.iter().find_map(|w| match w {	Way::Dir { path, .. } if !is_pattern(path) => Some	_ => None,
+crates/forge-packs/src/model/files.rs:79	let form = match (w.pair, w.immutable, w.forbidden, w.related) {	(Some(p), None, None, None) => FilesForm::Pair(Box || (None, Some(m), None, None) => FilesForm::Immutabl || (None, None, Some(f), None) => FilesForm::Forbidde	_ => return Err("a files enforcement gives exactly one of pa
+crates/forge-packs/src/model/files.rs:221	match (cs.next(), cs.next()) {	(Some(o), Some(c)) => BlockEnd::Balance(o, c),	_ => return Err(format!("the block from {:?} has no end", b.
+crates/forge-packs/src/model/guard.rs:277	let target = match (w.tool, w.command) {	(Some(t), None) => CallTarget::Tool(Wild::new(&t)) || (None, Some(c)) => CallTarget::Command(Box::new(c)	_ => return Err("a call matcher gives `tool` or `command`".i
+crates/forge-packs/src/model/items.rs:452	match self {	Enforcement::Tool(t) => Some(t),	_ => None,
+crates/forge-packs/src/model/items.rs:460	match self {	Enforcement::Run(r) => Some(r),	_ => None,
+crates/forge-packs/src/model/items.rs:468	match self {	Enforcement::Keys(k) => Some(k),	_ => None,
+crates/forge-packs/src/model/items.rs:493	let actions = self.actions().filter_map(move |a| match a {	Action::Tool { tool, op, .. } if served(tool, Some	_ => None,
+crates/forge-packs/src/model/items.rs:522	match self {	Enforcement::AstGrep(a) => &a.needs,	_ => &[],
+crates/forge-packs/src/model/items.rs:535	match self {	Enforcement::Files(f) => Some(f.base),	_ => None,
+crates/forge-packs/src/model/items.rs:1098	match self {	SetupStep::Toml(e) => Some(&e.file), || SetupStep::Json(e) => Some(&e.file), || SetupStep::Yaml(e) => Some(&e.file),	_ => None,
+crates/forge-packs/src/model/items.rs:1154	.filter_map(|a| match &a.step {	SetupStep::AddTool(t) | SetupStep::Operation { too	_ => None,
+crates/forge-packs/src/model/keys.rs:462	(Some(op), None) => match op {	KeyOp::NoNewEntries => ( || KeyOp::NoRemovedEntries => (KeyCheck::Compare(Comp || KeyOp::CoverageByPrefix => (KeyCheck::Compare(Comp	_ => return Err(fail("an assertion gives op or present, one 
+crates/forge-packs/src/model/keys.rs:470	let split = a.split.map(|s| match s.as_str() {	"words" => Split::Words, || "lines" => Split::Lines,	_ => Split::On(s),
+crates/forge-packs/src/model/project.rs:204	let (field, list, set) = match (change.add, change.set) {	(Some(a), None) => ("add", a, false), || (None, Some(s)) => ("set", s, true),	_ => return self.issues.error(self.file, pointer, "give add 
+crates/forge-packs/src/model/tool_config.rs:46	match ext {	"toml" => Some(DialectKind::Toml), || "json" | "jsonc" => Some(DialectKind::Json), || "yaml" | "yml" => Some(DialectKind::Yaml),	_ => None,
+crates/forge-packs/src/model/tool_provision.rs:200	match (&self.release, &self.package) {	(Some(r), None) => Some(PinSource::Release(Release || (None, Some(p)) => Some(PinSource::Package(Package	_ => None,
+crates/forge-packs/src/model/values.rs:190	match places {	Some(p) if !p.is_empty() => Places(p.clone()),	_ => Places::default(),
+crates/forge-packs/src/model/values.rs:250	match after.find(['}', '{', ' ', '\n', '\t']) {	Some(end) if after.as_bytes()[end] == b'}' && end 	_ => rest = after,
+crates/forge-packs/src/model/values.rs:323	Some(match ext {	"toml" => DataFormat::Toml, || "json" => DataFormat::Json, || "jsonc" => DataFormat::Jsonc,	_ => return None,
+crates/forge-sdk/src/action.rs:173	let rel = |p: &String| match p.strip_prefix(&format!("{dir}/")) {	Some(r) if !dir.is_empty() && !p.starts_with('/') 	_ => p.clone(),
+crates/forge-sdk/src/registry.rs:63	match code {	Code::$kind(c) => Some(*c),	_ => None,
+crates/forge-sdk/src/types.rs:490	match method {	"workspace/configuration" => Value::Array( || "workspace/workspaceFolders" => Value::Array(vec![	_ => Value::Null,
+crates/forge-services/src/mcp/proxy.rs:147	match msg.get("method").and_then(Value::as_str) {	Some("initialize") => self.handshake = Some(line.t || Some("notifications/initialized") => self.initiali	_ => {}
+crates/forge-services/src/mcp/proxy.rs:195	let event = match sup.state {	State::Starting => Life::StartFailed("it exited wh	_ => Life::Exited("it exited during the session".to_owned())
+crates/forge-services/src/serve.rs:47	match words {	[kind] if kind == "types" => Ok(ServeTarget::Types || [kind, language] if kind == "lsp" => Ok(ServeTarge || [kind, server] if kind == "mcp" => Ok(ServeTarget:	_ => Err(ServiceError::Name("usage: forge serve types | lsp 
+crates/forge-services/src/start.rs:141	Err(e) => match sup.state {	State::Ready { .. } => Event::Exited(e.to_string()	_ => Event::StartRequested,
+crates/forge-services/src/types/client.rs:242	let mut body: serde_json::Map<String, Value> = match fields {	Some(bytes) if !bytes.iter().all(u8::is_ascii_whit	_ => serde_json::Map::new(),
+crates/forge-services/src/types/config.rs:206	let text = forge_core::template::render(s, |name| match values.get(name) {	Some(items) if !items.is_empty() => Some(items.joi	_ => {
+crates/forge-services/src/types/diag.rs:36	.filter(|d| match left.get_mut(&key(d)) {	Some(n) if *n > 0 => {	_ => true,
+crates/forge-services/src/types/service/mod.rs:75	match (&self.server, &self.supervisor.state) {	(None, State::Failed { why, .. } | State::GaveUp {	_ => None,
+crates/forge-services/src/types/service/mod.rs:455	Some(match req {	Request::Types { lang, matches } => { || Request::Diagnostics { lang, files, .. } => format || Request::Served { slot, by, asked } => format!("{s	_ => return None,
+crates/forge-tools/src/config/dialect.rs:188	match v {	Some(Value::String(s)) => vec![s.clone()], || Some(Value::Array(a)) => a.iter().filter_map(|x| x	_ => Vec::new(),
+crates/forge-tools/src/config/dialect.rs:518	let exported = root.root().dfs().find_map(|n| match &*n.kind() {	"export_statement" => n.field("value"), || "assignment_expression" if n.field("left").is_some	_ => None,
+crates/forge-tools/src/config/dialect.rs:527	let span = match &*exported.kind() {	"array" => exported, || "call_expression" => {	_ => return None,
+crates/forge-tools/src/config/dialect.rs:543	.filter_map(|n| match &*n.kind() {	"import_statement" => n.field("source"), || "call_expression" if n.field("function").is_some_a	_ => None,
+crates/forge-tools/src/config/dialect.rs:661	let only = match arr.iter().collect::<Vec<_>>().as_slice() {	[one] => one.as_str()?.to_owned(),	_ => return None,
+crates/forge-tools/src/config/dialect.rs:685	match (item.as_array_mut(), value) {	(Some(arr), Value::String(path)) => {	_ => {
+crates/forge-tools/src/config/mod.rs:155	match &cfg.layering {	Some(Layering::Include(i)) => Some(i.file.as_str()	_ => cfg.create.as_deref().or_else(|| cfg.locations.first().
+crates/forge-tools/src/config/mod.rs:163	match &spec.config.as_ref()?.layering {	Some(Layering::Include(i)) => Some(format!("{FORGE	_ => None,
+crates/forge-tools/src/config/mod.rs:530	match &cfg.layering {	Some(Layering::OwnedKeys(owned)) => {	_ => {
+crates/forge-tools/src/config/mod.rs:534	let inc = match &cfg.layering {	Some(Layering::Include(i)) => i,	_ => return Ok((layer, body)),
+crates/forge-tools/src/ops.rs:89	match self {	Refusal::Unavailable(u) => u.note(),	_ => Note::new(self.note_kind(), self.to_string()),
+crates/forge-tools/src/ops.rs:296	match w.as_str() {	"{args}" => { || "{files}" => out.extend(inputs.files.iter().cloned	_ if self.value_words(w).is_some() => out.extend(self.value_
+crates/forge-tools/src/ops.rs:297	match w.as_str() {	"{args}" => { || "{files}" => out.extend(inputs.files.iter().cloned || _ if self.value_words(w).is_some() => out.extend(s	_ => {
+crates/forge-tools/src/ops.rs:341	n => match n.parse::<usize>() {	Ok(k) if k >= 1 => positional.get(k - 1).cloned(),	_ => inputs.reader.get(n).cloned(),
+crates/forge-tools/src/provision/path.rs:78	match keep.get(&*entry.file_name().to_string_lossy()) {	Some(names) if p.is_dir() && !p.is_symlink() => {	_ => {
+crates/forge-tools/src/read/json.rs:31	match v {	Value::String(s) => Some(s.clone()), || Value::Number(n) => Some(n.to_string()), || Value::Bool(b) => Some(b.to_string()),	_ => None,
+crates/forge-tools/src/read/lines.rs:73	match (r.format, &r.json) {	(Format::Json, None) => Ok(Vec::new()), || (Format::Json, Some(spec)) => read.json(spec, text	_ => Ok(read.lines(text)),
+crates/forge-tools/src/read/lines.rs:231	let message = match ctx.dir.filter(|d| !d.is_empty()) {	Some(d) if path.is_none() => format!("{d}: {messag	_ => message,
+crates/forge-tools/src/resolve.rs:170	match self {	Unavailable::NotInstalled { label, .. } => note.ne || Unavailable::PinMissing { .. } => note.next(NextBy	_ => note,
+crates/forge-tools/src/resolve.rs:431	.find_map(|s| match s {	SourceSpec::Path { names } => Some(names.clone()),	_ => None,
+crates/forge-tools/src/sdk.rs:127	let report = match placeholders.get("report") {	Some(p) if reader.report != ReportFile::Output => 	_ => None,
+crates/forge-tools/src/served.rs:65	let stdin = match (&inputs.stdin, files.as_slice()) {	(Some(bytes), [file]) if bound.decl().stdin => {	_ => None,
+crates/forge-tools/src/served.rs:192	let code = match &d["code"] {	Value::String(s) => s.clone(), || Value::Number(n) => n.to_string(),	_ => String::new(),
+crates/forge-tools/src/served.rs:240	Some(match name {	"path" => self.path.clone(), || "line" => self.line.to_string(), || "column" => self.column.to_string(),	_ => return None,
+crates/forge-tools/src/served.rs:261	.flat_map(|i| match i.as_str() {	Some("{diagnostics}") => diagnostics.to_vec(),	_ => vec![filled(i, value, diagnostics)],

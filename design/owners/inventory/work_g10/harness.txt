@@ -1,0 +1,224 @@
+src/bin/forge-t.rs:17|names_packs|test|whether nextest arguments select the packs test binary|||Only --test packs, --test=packs and binary(packs); `cargo t -E "binary_id(forge-tests::packs)"` gets --test forge prepended and selects noth
+src/bin/forge-t.rs:22|main|glue|test run of the workspace (build the binary, clear old runs, nextest)|forge-tests/src/paths.rs:59,forge-tests/src/paths.rs:77|LIT,DUP|profile name "forge-test" and bin "claude-forge" written here again; paths::BUILD_PROFILE owns the profile name
+src/files.rs:94|wait_until|delegate|bounded wait for a condition in seconds|forge-tests/src/process.rs:64||seconds wrapper over process::poll
+src/fixtures.rs:231|on_path|copy|PATH of the sandbox with an extra directory first|forge-tests/src/project.rs:171,forge-tests/src/pack_test.rs:164|DUP|sets PATH from scratch: a second on_path call (or an earlier p.env("PATH")) loses the first directory
+src/fixtures.rs:343|python_shop|copy|committed applied project (Python shop)|forge-tests/src/fixtures.rs:368,forge-tests/src/selector.rs:209|DUP|repeats ready()'s commit init / apply / commit apply sequence with a uv lock first
+src/fixtures.rs:368|ready|test|committed applied project|forge-tests/src/fixtures.rs:343,forge-tests/src/selector.rs:209||
+src/fixtures.rs:384|json_at|delegate|JSON of a file below the project root|forge-tests/src/fixtures.rs:390||
+src/fixtures.rs:390|read_json|test|JSON of a file|||panics on read or parse failure
+src/http.rs:25|None|test|request a loopback server got|||user_agent duplicates headers
+src/http.rs:40|Request::header|local|value of a request header|||
+src/http.rs:47|None|test|loopback server reply|||
+src/http.rs:58|Reply::ok|local|HTTP 200 reply|||
+src/http.rs:63|Reply::status|local|HTTP reply with a status and no body|||
+src/http.rs:69|None|test|loopback HTTP server|||
+src/http.rs:77|HttpServer::serve|test|loopback HTTP server recording requests|||thread per connection; write errors ignored
+src/http.rs:100|HttpServer::files|test|loopback server of the files below a directory|||no ".." check (upstream has one): GET /../x reads outside root
+src/http.rs:108|HttpServer::requests|test|requests a loopback server got|||
+src/http.rs:113|HttpServer::paths|delegate|paths requested of a loopback server|forge-tests/src/http.rs:108||
+src/http.rs:118|write_reply|local|HTTP/1.1 reply written to a stream|||
+src/http.rs:131|read_request|local|HTTP request read from a stream||DUP|user_agent field duplicates headers["user-agent"] (lowercased value)
+src/http.rs:165|mirror_url|test|release mirror URL of the test process|||
+src/http.rs:172|npm_mirror_url|test|npm registry face of the release mirror|||
+src/http.rs:179|package_mirrors|test|package manager variables sending downloads through the mirror|||UV_DEFAULT_INDEX value rebuilt by uv::pypi_mirror
+src/http.rs:207|upstream|test|upstream file fetched once into the shared cache|||every 4xx (403/429 rate limits included) is cached forever as `status`
+src/http.rs:248|mirrored|test|mirror reply to a request (index links rewritten)|||
+src/lsp.rs:25|Forge::lsp|test|LSP client of a Forge command|||
+src/npm.rs:56|run|local|command run that must succeed|forge-tests/src/uv.rs:122,forge-tests/src/run.rs:212|DUP|third run-and-assert helper beside Run::success and uv.rs inline asserts
+src/pack_test.rs:27|None|test|variable making the packs binary run the cases|||harness-only variable
+src/pack_test.rs:30|None|copy|test keys of an item holding cases|forge-tools/src/audit.rs:74,forge-packs/src/model/items.rs:1033||lacks `fails`; catalogue tests are a list, not keyed
+src/pack_test.rs:33|None|test|result file of a pack test run|||
+src/pack_test.rs:36|None|test|age after which old pack test results go|forge-tests/src/paths.rs:172||
+src/pack_test.rs:40|trial_name|test|trial name of a pack test case|forge-app/src/pack/test.rs:28||
+src/pack_test.rs:49|names|test|pack test cases as trials|forge-app/src/pack/rules.rs:55,forge-app/src/pack/catalogue.rs:36,forge-tools/src/audit.rs:74|DUP|counts only value.tests.match/no_match: rule `fails` cases and catalogue cases (tests is a list) never become trials
+src/pack_test.rs:71|entries|local|entries of a JSON object|||
+src/pack_test.rs:77|start|test|background pack test run started|||
+src/pack_test.rs:93|outcome|test|outcome of a pack test case||ERR|an unreadable run.json becomes Null ("exit null")
+src/pack_test.rs:118|ensure_run|delegate|pack test run ensured|forge-tests/src/pack_test.rs:151||
+src/pack_test.rs:125|line_name|test|trial name of a pack test line|||
+src/pack_test.rs:131|item_file|local|result file of an item|||
+src/pack_test.rs:136|lock_file|local|lock of the pack test results||ERR|failure to create gives None: ensure then runs without the lock
+src/pack_test.rs:143|lock_if_idle|test|pack test results lock when idle|||
+src/pack_test.rs:151|ensure|test|pack test results written once per build|forge-tests/src/paths.rs:177,forge-tests/src/uv.rs:107|ERR,SIZE,DUP|runs, parses, writes and prunes in one 46-line fn; tmp-dir creation failure returns silently; age pruning duplicates clear_old_runs
+src/pack_test.rs:207|result_dir|test|result directory key of this build|||
+src/paths.rs:20|workspace_root|test|workspace root|||
+src/paths.rs:25|non_empty|local|non-empty environment variable|||
+src/paths.rs:31|target_dir|test|target directory|||relative CARGO_TARGET_DIR joined to the workspace root; cargo resolves it from the working directory
+src/paths.rs:48|profile_dir_of_exe|local|profile directory of this test executable|||
+src/paths.rs:59|None|test|cargo profile of the binary under test|forge-tests/src/bin/forge-t.rs:42||pub but unused outside paths; forge-t writes the literal
+src/paths.rs:62|forge_bin_path|test|path of the binary under test||DOC|module table says default <target>/debug/claude-forge; code uses <target>/forge-test/claude-forge
+src/paths.rs:70|forge_bin|test|binary under test or why it cannot run|||message restates the build command and profile
+src/paths.rs:84|require_forge_bin|delegate|binary under test (panicking)|forge-tests/src/paths.rs:70||
+src/paths.rs:93|shared_cache|test|shared writable test cache|||
+src/paths.rs:112|readonly_tool_cache|test|read-only tool cache of the tests|||
+src/paths.rs:118|runs_dir|test|directory of test runs|||
+src/paths.rs:129|None|test|lock file of a run directory|forge-tests/src/pack_test.rs:139||
+src/paths.rs:134|run_root|test|this test run's directory (shared-locked)|||
+src/paths.rs:157|same_file|local|whether a file handle and a path are one file|||
+src/paths.rs:166|same_file|dead|whether a file handle and a path are one file (non-unix)||DEAD|crate is unix-only (std::os::unix used unconditionally elsewhere)
+src/paths.rs:172|None|test|age after which test projects go|forge-tests/src/pack_test.rs:36||
+src/paths.rs:196|base_path|test|PATH Forge and git run with|||
+src/paths.rs:215|machine_path|test|machine PATH|||
+src/paths.rs:221|machine_docker_config|test|machine docker configuration directory|||
+src/paths.rs:234|None|test|variables passed through to Forge|||pub, used only in paths
+src/paths.rs:251|passed_through|test|variables passed through to Forge|||
+src/process.rs:15|None|test|wait for a process to end|||pub, used only in harness
+src/process.rs:19|None|test|signal to send|||
+src/process.rs:32|Signal::name|local|signal name|||
+src/process.rs:43|send_signal|test|signal sent to a process|||
+src/process.rs:55|process_alive|test|whether a process exists|||
+src/process.rs:59|pid_of|local|process id as a rustix Pid|||
+src/process.rs:64|poll|test|bounded wait for a condition|||doc says "the one wait of the harness"; Lsp, ask_socket, Terminal::press and pack-test lock wait otherwise
+src/process.rs:78|None|test|buffer a reader thread fills|||
+src/process.rs:80|text_of|local|text of a captured buffer|||
+src/process.rs:85|pump|test|reader thread filling a buffer|||
+src/process.rs:99|drain|test|reader threads drained|||2 s literal
+src/process.rs:115|None|test|command running in the background|||
+src/process.rs:125|Running::start|test|background process started with captured output|||
+src/process.rs:148|Running::pid|test|process id of a running command||VIS|pub, used only by Running::signal
+src/process.rs:153|Running::stdout|test|stdout so far of a running command||VIS|pub, used only inside Running
+src/process.rs:158|Running::stderr|test|stderr so far of a running command||VIS|pub, used only inside Running
+src/process.rs:163|Running::is_running|test|whether a running command is still running|||
+src/process.rs:168|Running::exited_within|delegate|whether a running command ended within a wait|forge-tests/src/process.rs:64||
+src/process.rs:174|Running::wait_for|test|wait for a condition on a running command||VIS|pub, used only by wait_for_file
+src/process.rs:189|Running::wait_for_file|delegate|wait for a file to appear|forge-tests/src/process.rs:174||
+src/process.rs:195|Running::signal|test|signal sent to a running command|||
+src/process.rs:203|Running::interrupt|dead|SIGINT sent to a running command||DEAD|no caller
+src/process.rs:209|Running::terminate|delegate|SIGTERM sent to a running command|forge-tests/src/process.rs:195|VIS|used only by Served::stop
+src/process.rs:215|Running::finish|delegate|running command finished within the default wait|forge-tests/src/process.rs:221||
+src/process.rs:221|Running::finish_within|test|running command finished within a wait|||
+src/process.rs:241|Running::kill|test|running command killed||VIS|used only by Served::stop; code -1 when wait fails
+src/process.rs:257|Running::drop|local|running command killed on drop|||
+src/project.rs:17|None|test|fixed git identity and date|||
+src/project.rs:40|None|test|one test's repository and sandbox|||private_cache: Cell<bool>
+src/project.rs:50|Project::default|delegate|default project|forge-tests/src/project.rs:57||
+src/project.rs:57|Project::new|test|new git project in a sandbox|||
+src/project.rs:64|Project::without_git|test|sandbox without git|forge-tests/src/state.rs:77|DUP|writes the mirror config at config/forge, which state::config_root restates
+src/project.rs:99|Project::root|test|project root|||
+src/project.rs:104|Project::path|test|path below the project root|||
+src/project.rs:109|Project::home|test|sandbox HOME|||
+src/project.rs:129|Project::tmp|test|sandbox temp dir|||
+src/project.rs:134|Project::env_file|test|session environment file|||
+src/project.rs:139|Project::sandbox_bin|test|sandbox bin directory|||
+src/project.rs:144|Project::sandbox|test|sandbox root|||
+src/project.rs:149|Project::xdg_cache|local|XDG cache home of the sandbox|||
+src/project.rs:158|Project::private_cache|test|project with a private cache|||Cell<bool> meaning (DR4 shape)
+src/project.rs:164|Project::env|test|variable set for every later run|||
+src/project.rs:170|Project::base_env|test|environment every sandbox process starts from|forge-tests/src/fixtures.rs:236,forge-tests/src/pack_test.rs:164|DUP|PATH composition sandbox_bin:base_path also built in on_path and pack_test::ensure
+src/project.rs:202|Project::file|test|file written below the project root|||text as is; Pack::file dedents the same text
+src/project.rs:208|Project::yaml|delegate|YAML document written|forge-tests/src/project.rs:202||
+src/project.rs:213|Project::remove|test|file or directory removed|||
+src/project.rs:222|Project::read|test|content of a project file|||
+src/project.rs:227|Project::exists|test|whether a project file exists|||
+src/project.rs:298|Project::assert_file_has|test|assertion a file contains a text|||
+src/project.rs:306|Project::assert_file_lacks|test|assertion a file lacks a text|||
+src/project.rs:314|Project::assert_file_eq|test|assertion a file equals a text|||
+src/project.rs:322|Project::assert_exists|test|assertion a file exists|||
+src/project.rs:329|Project::assert_absent|test|assertion a file is absent|||
+src/project.rs:338|Project::git|test|git run in the project|||
+src/project.rs:349|Project::stage|test|paths staged|||
+src/project.rs:357|Project::stage_all|delegate|everything staged|forge-tests/src/project.rs:338||
+src/project.rs:363|Project::commit|test|commit of everything|forge-tests/src/project.rs:370|DUP|git commit args repeated in commit_staged
+src/project.rs:370|Project::commit_staged|copy|commit of what is staged|forge-tests/src/project.rs:363|DUP|same git commit argument list as commit
+src/project.rs:376|Project::branch|test|branch created and switched to|||
+src/project.rs:383|Project::with_broken_index|test|run with an unreadable git index|||
+src/project.rs:384|None|local|git index restored on drop|||
+src/project.rs:386|Restore::drop|local|index restored on drop||ERR|restore failure ignored
+src/project.rs:398|Project::head|test|HEAD hash|||
+src/project.rs:405|Project::forge|delegate|claude-forge run in the project|forge-tests/src/project.rs:414||
+src/project.rs:414|Project::forge_cmd|delegate|claude-forge command of the project|forge-tests/src/project.rs:420||
+src/project.rs:420|Project::program|delegate|any program command of the project|forge-tests/src/run.rs:34||
+src/project.rs:426|Project::apply|test|forge apply --yes (must succeed)|||
+src/project.rs:433|Project::apply_user|test|forge apply --user --yes (must succeed)|||
+src/project.rs:440|Project::check|test|forge check --json (must run)|||asserts exit 0|1; check_all/check_changed assert nothing
+src/project.rs:447|Project::check_all|test|forge check --all --json|||
+src/project.rs:452|Project::check_changed|test|forge check --changed --json|||
+src/project.rs:457|Project::pack_test|test|forge pack test --json of ids|||
+src/project.rs:463|Project::status_json|test|forge status --json (must succeed)|||
+src/project.rs:493|link|local|link to the binary under test|||
+src/project.rs:499|link|dead|copy of the binary under test (non-unix)||DEAD|crate is unix-only
+src/release.rs:28|running_version|test|version of the binary under test|||
+src/release.rs:36|release_dir|test|local release directory with SHA256SUMS|||good_sums: bool
+src/release.rs:71|write_launcher_stub|test|launcher stub written|||
+src/release.rs:81|launched|test|whether a run is a launcher stub's|||
+src/release.rs:87|run_program|delegate|program run with extra variables in a directory|forge-tests/src/run.rs:102||
+src/release.rs:92|make_executable|local|file made executable|||
+src/report.rs:21|assert_one_note|test|assertion one note about a rule|||
+src/report.rs:29|assert_note_starts|delegate|assertion a note starts with a prefix|forge-tests/src/report.rs:10||
+src/report.rs:50|section_has|test|assertion a section contains a text|||
+src/report.rs:57|section_lacks|test|assertion a section lacks a text|||
+src/run.rs:24|None|test|command of a project|||named Forge, used for any program
+src/run.rs:34|Forge::new|test|command of a project|||struct named Forge for any program (git, tar, uv, sh)
+src/run.rs:39|Forge::arg|test|command builder: argument appended|||
+src/run.rs:45|Forge::args|test|command builder: arguments appended|||
+src/run.rs:55|Forge::env|test|command builder: variable set for one run|||
+src/run.rs:61|Forge::env_remove|test|command builder: variable removed for one run|||
+src/run.rs:67|Forge::envs|test|command builder: variables set or removed in order|||
+src/run.rs:78|Forge::stdin|test|command builder: stdin bytes of a run|||
+src/run.rs:84|Forge::cwd|test|command builder: working directory below the root|||
+src/run.rs:90|Forge::in_dir|test|command builder: absolute working directory|||
+src/run.rs:96|Forge::as_forge|test|command builder: binary invoked as forge|||
+src/run.rs:102|Forge::run|delegate|command run and waited for|forge-tests/src/run.rs:150||
+src/run.rs:109|Forge::spawn|delegate|command started in the background|forge-tests/src/process.rs:125||
+src/run.rs:116|Forge::terminal|delegate|command started under a pseudo-terminal|forge-tests/src/terminal.rs:41||
+src/run.rs:120|Forge::shown|local|command line as shown|||
+src/run.rs:130|Forge::environment|test|environment of one command|||
+src/run.rs:142|Forge::into_command|test|process of a command|||
+src/run.rs:150|run_command|test|process run with captured output|||
+src/run.rs:173|exit_code|test|exit code of an ended process (128 + signal)|forge-tests/src/terminal.rs:215|DUP|terminal::finish reports a signal death differently (portable_pty code)
+src/run.rs:179|exit_code|dead|exit code of an ended process (non-unix)||DEAD|crate is unix-only
+src/run.rs:187|None|test|what one run did|||
+src/run.rs:199|Run::fmt|local|run shown in failures|||
+src/run.rs:206|Run::fail|local|run assertion failure|||
+src/run.rs:212|Run::success|delegate|assertion exit 0|forge-tests/src/run.rs:218||
+src/run.rs:218|Run::exit|test|assertion of the exit code|||
+src/run.rs:227|Run::stdout_has|test|assertion stdout contains a text|||
+src/run.rs:236|Run::stdout_lacks|test|assertion stdout lacks a text|||
+src/run.rs:245|Run::stderr_has|test|assertion stderr contains a text|||
+src/run.rs:254|Run::stderr_lacks|test|assertion stderr lacks a text|||
+src/run.rs:263|Run::stdout_empty|test|assertion stdout is empty||DOC|whitespace-only counts as empty
+src/run.rs:272|Run::stderr_empty|test|assertion stderr is empty|||whitespace-only counts as empty
+src/run.rs:290|Run::json|test|stdout as one JSON value|||
+src/run.rs:296|Run::json_lines|delegate|stdout as JSON lines|forge-tests/src/run.rs:419||
+src/run.rs:379|Run::output|test|stdout and stderr together|||
+src/run.rs:400|Run::assert_cases_pass|test|assertion every pack test case of an item passed|||
+src/run.rs:414|array_at|test|array at a key of a JSON value|||
+src/run.rs:419|parse_json_lines|test|JSON lines parsed||DOC|doc says "or one JSON array": a pretty-printed array fails, a one-line array gives one value, not its items
+src/selector.rs:109|Selector::fmt|local|selector shown|||
+src/selector.rs:133|Selector::script|local|selector script changed|||
+src/session.rs:58|Session::new|test|session with a fresh id|||
+src/session.rs:82|Session::id|test|session id|||
+src/session.rs:87|Session::with_id|test|session under another id|||
+src/session.rs:93|Session::user_level|test|session at the user level|||user_level: bool
+src/session.rs:110|Session::env|test|session variable set|||
+src/session.rs:116|Session::env_remove|test|session variable removed|||
+src/session.rs:162|Session::abs|local|absolute path of a project path|||
+src/session.rs:487|HookResponse::fmt|local|hook response shown|||
+src/session.rs:494|HookResponse::fail|local|hook response assertion failure|||
+src/terminal.rs:18|None|test|wait for a terminal text|||pub, used only in terminal
+src/terminal.rs:28|None|test|process under a pseudo-terminal|||
+src/terminal.rs:41|Terminal::start|test|process started under a pseudo-terminal||LIT|50x200 size literal, restated in screen()
+src/terminal.rs:74|Terminal::output|test|terminal transcript cleaned||VIS|pub, used only inside Terminal
+src/terminal.rs:78|Terminal::running|local|whether the terminal process runs|||
+src/terminal.rs:86|Terminal::consume|local|text consumed after the cursor|||
+src/terminal.rs:98|Terminal::expect|test|wait for a text in the transcript|forge-tests/src/terminal.rs:130|DUP|same poll/gone/panic loop as expect_screen
+src/terminal.rs:120|Terminal::screen|copy|terminal screen contents|forge-tests/src/terminal.rs:49|DUP,LIT|rows/cols restated as MIN+49 / MIN+199: must match start()'s 50x200 by hand
+src/terminal.rs:130|Terminal::expect_screen|copy|wait for a text on the screen|forge-tests/src/terminal.rs:98|DUP|
+src/terminal.rs:152|Terminal::press|test|keys pressed||LIT|40 ms sleep per key
+src/terminal.rs:163|Terminal::send|test|text typed into the terminal|||
+src/terminal.rs:174|Terminal::send_line|dead|line typed into the terminal||DEAD|only callers are answer/answer_each, themselves uncalled
+src/terminal.rs:180|Terminal::answer|dead|question answered||DEAD|no caller
+src/terminal.rs:187|Terminal::answer_each|dead|every question answered until the end||DEAD|no caller
+src/terminal.rs:200|Terminal::interrupt|dead|Ctrl-C typed||DEAD|no caller
+src/terminal.rs:207|Terminal::finish|test|terminal process finished|forge-tests/src/run.rs:173|DUP|exit code from portable_pty (signal death is not 128+signal)
+src/terminal.rs:221|Terminal::drop|local|terminal process killed on drop|||
+src/terminal.rs:231|None|test|key of the tour|||
+src/terminal.rs:243|Key::bytes|local|bytes of a key|||
+src/yaml.rs:7|None|test|content of a file a test writes|||named YAML but used for any pack file (templates too), dedented
+src/yaml.rs:11|Doc::text|test|text of a YAML document|||
+src/yaml.rs:17|Doc::from|delegate|YAML document from text (dedented)|forge-tests/src/yaml.rs:36||
+src/yaml.rs:23|Doc::from|delegate|YAML document from text (dedented)|forge-tests/src/yaml.rs:36||
+src/yaml.rs:29|Doc::from|delegate|YAML document from a JSON value|forge-tests/src/yaml.rs:51||
+src/yaml.rs:36|dedent|test|text with its common indentation removed|||also trims trailing whitespace and a leading newline; applied to every Pack::file, YAML or not
+src/yaml.rs:51|to_yaml|test|JSON value written as YAML|||
+tests/packs/main.rs:15|main|glue|pack test cases as libtest trials|forge-tests/src/pack_test.rs:49|DOC|doc says cases of "every loaded rule, policy and capability"; pack test runs rules, policies and catalogues

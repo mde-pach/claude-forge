@@ -1,0 +1,1488 @@
+#### packs/typescript/testing-library/rules/no-container-queries.yaml
+1 description: "A test queries what the user sees through screen (getByRole, getByLabelText, getByText), not render()'s 
+2 scope: {language: typescript, files: ["@ts-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         any:
+8         # render(…).container.querySelector(…)
+9           - kind: call_expression
+10             has:
+11               field: function
+12               kind: member_expression
+13               all:
+14                 - has: {field: property, regex: "^querySelector(All)?$"}
+15                 - has: {field: object, kind: member_expression, all: [has: {field: property, regex: "^container$"}, h
+16         # const { container } = render(…)
+17           - kind: variable_declarator
+18             all:
+19               - has: {field: name, kind: object_pattern, has: {kind: shorthand_property_identifier_pattern, regex: "^
+20               - has: {field: value, pattern: $R}
+21     # the object is @testing-library/react's RenderResult (§15.1: an alias of an intersection)
+22       where:
+23         R: {type: {package: "@testing-library/react", name: RenderResult}}
+35   deps:
+36     - {ecosystem: npm, name: "@testing-library/react", version: "16.3.0"}
+37     - {ecosystem: npm, name: "@testing-library/dom", version: "10.4.1"}
+38     - {ecosystem: npm, name: react, version: "19.2.0"}
+39     - {ecosystem: npm, name: react-dom, version: "19.2.0"}
+40     - {ecosystem: npm, name: "@types/react", version: "19.2.2"}
+41     - {ecosystem: npm, name: "@types/react-dom", version: "19.2.2"}
+#### packs/typescript/testing-library/rules/no-empty-wait-for.yaml
+1 description: "waitFor() is given an assertion to retry (await waitFor(() => expect(...).toBe(...))), not an empty call
+2 scope: {language: typescript, files: ["@ts-tests"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - has: {field: function, regex: "^(waitFor|waitForElementToBeRemoved)$"}
+9           - has:
+10               field: arguments
+11               has:
+12                 nthChild: 1
+13                 any: [kind: arrow_function, kind: function_expression]
+14                 has: {field: body, kind: statement_block, regex: "^\\{\\s*\\}$"}
+26   deps: [{ecosystem: npm, name: '@testing-library/react', version: 16.3.3}]
+#### packs/typescript/testing-library/rules/no-hooks-lib.yaml
+1 description: No imports from @testing-library/react-hooks (React 16 and 17 only); renderHook comes from @testing-libra
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any:
+7           - {kind: import_statement, has: {field: source, regex: "^[\"']@testing-library/react-hooks(/.*)?[\"']$"}}
+8           - kind: call_expression
+9             all:
+10               - has: {field: function, regex: "^(require|import)$"}
+11               - has: {field: arguments, has: {kind: string, regex: "^[\"']@testing-library/react-hooks(/.*)?[\"']$"}}
+21   deps: [{ecosystem: npm, name: '@testing-library/react', version: 16.3.3}]
+#### packs/typescript/testing-library/rules/no-manual-cleanup.yaml
+1 description: "Tests do not import or call Testing Library's cleanup(): it runs after each test on its own with Jest an
+2 scope: {language: typescript, files: ["@ts-tests", "**/setupTests.*", "**/vitest.setup.*", "**/jest.setup.*"]}
+3 enforce:
+4   - tool: {tool: eslint, codes: [testing-library/no-manual-cleanup]}
+5   - ast-grep:
+6       rule:
+7         kind: import_specifier
+8         has: {field: name, regex: "^cleanup$"}
+9         inside: {stopBy: end, kind: import_statement, has: {field: source, regex: "^[\"']@testing-library/[a-z-]+[\"']
+10       stand_in: true
+30   deps: [{ecosystem: npm, name: eslint-plugin-testing-library, version: 7.16.3}, {ecosystem: npm, name: '@testing-lib
+#### packs/typescript/tools/tsc.yaml
+1 # tsc, the TypeScript compiler of the project's `typescript` package (§16): the JavaScript
+2 # compiler up to 6.x, the native one (Go) from 7.0, the same command line. What changed
+3 # between its releases, for what Forge asks of it:
+4 #
+5 # - 4.0 is the oldest covered: it is the first release that takes `--incremental` with
+6 #   `--noEmit` (TypeScript 4.0 release notes, "`--incremental` with `--noEmit`",
+7 #   https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-0.html). 3.9 and
+8 #   earlier reject the pair (`error TS5053: Option 'noEmit' cannot be specified with option
+9 #   'incremental'.`, verified on 3.9.10), so typescript/typecheck cannot run there as Forge
+10 #   runs it; `--incremental` and `--tsBuildInfoFile` themselves date from 3.4. 4.0.2 is the
+11 #   first 4.0 release on npm.
+12 # - 5.x, 6.0 (deprecations of tsconfig options and targets, none of the flags Forge passes:
+13 #   https://devblogs.microsoft.com/typescript/announcing-typescript-6-0/) and 7.0 (the native
+14 #   compiler: https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/) take the
+15 #   same command line. 7.0 exits 1, not 2, when it finds type errors; Forge reads the
+16 #   diagnostics, not the status.
+17 # - Usage errors: exit 1 and a line `error TS<code>: ...` with no file in front (unknown
+18 #   option TS5023, "did you mean" TS5025, option without its argument TS6044, a value it does
+19 #   not take TS6046), on every covered release. Type errors and tsconfig errors always start
+20 #   with the file (`src/a.ts(1,14): error TS2322`, `tsconfig.json(1,22): error TS5023`).
+21 #   NOTE: tsc prints them on stdout, not stderr.
+22 # - served: 7.0's language server (`tsc --lsp`) answers typecheck-incremental file by file, for
+23 #   the files `--listFilesOnly` names; it has no `workspace/diagnostic` (`workspaceDiagnostics:
+24 #   false`, verified on 7.0.2). 6.x and earlier serve tsserver, not LSP: tsc runs.
+26 description: tsc, the TypeScript compiler of the project's `typescript` package
+27 source:
+28   - project
+29 packages: {npm: typescript}
+30 versions:
+31   verified: "7.0.2"
+32   ranges:
+33     - from: "4.0.2"
+34       to: "5.0.0"
+35       source: "TypeScript 4.0 release notes: `--incremental` with `--noEmit` (typescriptlang.org/docs/handbook/releas
+36       ops:
+37         "typecheck": [--noEmit, -p, '{args}', --pretty, 'false']
+38         "typecheck-incremental": [--noEmit, -p, tsconfig.json, --pretty, 'false', --incremental, --tsBuildInfoFile, '
+39         "list-files": [-p, tsconfig.json, --listFilesOnly]
+40       # one path in `extends`: Forge's layer goes in only where the project extends nothing
+41       config:
+42         locations:
+43           - {file: tsconfig.json}
+44         dialect: json
+45         layering:
+46           include: {file: tsconfig.json, key: extends, dot: true}
+47         create: tsconfig.json
+48     - from: "5.0.0"
+49       source: "TypeScript 5.0 release notes: `extends` takes several configuration files (typescriptlang.org/docs/han
+50       ops:
+51         "typecheck": [--noEmit, -p, '{args}', --pretty, 'false']
+52         "typecheck-incremental": [--noEmit, -p, tsconfig.json, --pretty, 'false', --incremental, --tsBuildInfoFile, '
+53         "list-files": [-p, tsconfig.json, --listFilesOnly]
+54 operations:
+55   "typecheck": {rest: true}
+56   # the native compiler's language server answers it file by file, the files those tsc checks (06.155): its
+57   # suggestions (severity 4) are not tsc's diagnostics
+58   "typecheck-incremental":
+59     served:
+60       by: tsc --lsp
+61       ask: textDocument/diagnostic
+62       files: list-files
+63       line: "{path}({line},{column}): {level} TS{code}: {message}"
+64       levels: {"1": error, "2": warning, "3": message}
+65       fails: [error]
+66   # the files a run checks, one absolute path per line
+67   "list-files": {}
+68 usage: {exit: [1], pattern: "^error TS(5023|5025|6044|6046): "}
+69 errors: {stream: stdout, lines: 'error TS[0-9]+'}
+70 config:
+71   locations:
+72     - {file: tsconfig.json}
+73   dialect: json
+74   layering:
+75     include: {file: tsconfig.json, key: extends, list: true, dot: true}
+76   create: tsconfig.json
+77 audit:
+78   op: typecheck
+79   example:
+80     config:
+81       file: "tsconfig.{stem}.json"
+82       text: '{"extends":"./tsconfig.json","compilerOptions":{"noEmit":true,"incremental":false,"composite":false},"in
+83   # `error TS<code>` in its output, each an error
+84   report:
+85     lines:
+86       - pattern: '\berror (?P<code>TS[0-9]+)\b'
+87   unsatisfied: "tsc options not set"
+88   applies:
+89     files: [tsconfig.json]
+90     deps: {npm: typescript}
+91 diagnostics:
+92   # lines about the whole run, not one finding: dropped from the findings
+93   summary:
+94     - '^Found [0-9]+ errors?( in [0-9]+ files)?\.$'
+95     - '^Found [0-9]+ errors? in \S+:[0-9]+$'
+96     - '^Errors +Files$'
+97   lines:
+98     - {pattern: '^(?P<path>[^\s:(]+)\((?P<line>[0-9]+),(?P<column>[0-9]+)\)'}
+99 serve:
+100   types:
+101     code: typescript
+102     language: typescript
+103     label: TypeScript
+104     preload: true
+105     package:
+106       ecosystem: npm
+107       name: typescript
+108       missing: "the TypeScript types engine needs the project's TypeScript installed (node_modules/typescript); the 
+109       absent: "the project has no typescript package (node_modules/typescript): install the project's dependencies"
+110     runtimes: [node, bun]
+111     servers:
+112       - name: tsc --lsp
+113         version: {min: 7}
+114         run:
+115           - native: "@typescript/typescript-{platform}-{arch}/lib/tsc"
+116             platforms: {macos: darwin, windows: win32}
+117             arches: {x86_64: x64, aarch64: arm64}
+118           - {script: bin/tsc}
+119         missing: "TypeScript {version}'s native compiler is not installed and no JavaScript runtime is configured"
+120         args: [--lsp, --stdio]
+121         languages: {ts: typescript, mts: typescript, cts: typescript, tsx: typescriptreact, jsx: javascriptreact, "*
+122         capabilities: {typeDefinition: {linkSupport: true}, definition: {linkSupport: true}, inlayHint: {}, diagnost
+123         configuration:
+124           js/ts: {inlayHints: {parameterTypes: {enabled: true}}}
+125           typescript: {inlayHints: {parameterTypes: {enabled: true}}}
+126       # its suggestion diagnostics for a deprecated use
+127         deprecated: [6385, 6387]
+128       - name: tsserver
+129         version: {max: 6}
+130         run:
+131           - {script: lib/tsserver.js}
+132         missing: "TypeScript {version} needs a JavaScript runtime for tsserver, and none is configured"
+133         args: [--disableAutomaticTypingAcquisition, --suppressDiagnosticEvents]
+134         protocol: tsserver
+135         languages: {ts: TS, mts: TS, cts: TS, tsx: TSX, jsx: JSX, "*": JS}
+136         configure: {preferences: {includeInlayFunctionParameterTypeHints: true, interactiveInlayHints: true}, hostIn
+137         deprecated: [6385, 6387]
+140         package.json: {json: {name: examples, private: true, devDependencies: "{dependencies}"}}
+141         tsconfig.json:
+142           json:
+143             compilerOptions: {strict: true, target: es2022, module: esnext, moduleResolution: bundler, jsx: preserve
+144       defaults: {typescript: "5.9.3"}
+145       types: "@types/"
+#### packs/typescript/tools/typescript-language-server.yaml
+1 # TypeScript's language server for Serena, through Forge's type service (§17.8): it drives tsserver, the
+2 # project's own (TypeScript 5 or 6) or Forge's pinned `typescript` when the project has none.
+3 # Only where Forge's pinned copy comes from.
+5 description: TypeScript's language server for Serena, through Forge's type service
+6 source:
+7   - project
+8 provision:
+9   version: "6.0.2"
+10   package:
+11     from: npm
+12     name: "typescript-language-server"
+14 # The root unit's type service runs it for Serena's `typescript` language, started when Serena
+15 # first asks (06.133), on Node, driving the project's own tsserver (TypeScript 6 or earlier, or a
+16 # version the project only declares), else Forge's pinned `typescript`'s. It serves Serena alone,
+17 # so its capabilities are an editor's: the symbols Serena reads come as a tree.
+18 serve:
+19   types:
+20     language: typescript
+21     label: TypeScript's language server
+22     watch: [ts, tsx, mts, cts, js, jsx, mjs, cjs]
+23     servers:
+24       - name: typescript-language-server
+25         run:
+26           - {tool: node}
+27         missing: "node is not installed (TypeScript's server runs on it)"
+28         args: ["{server}", --stdio]
+29         paths:
+30           server:
+31             candidates:
+32               - {tool: typescript-language-server, file: node_modules/typescript-language-server/lib/cli.mjs}
+33           tsserver:
+34             candidates:
+35               - project: node_modules/typescript/lib/tsserver.js
+36                 version: {ecosystem: npm, package: typescript, max: 6, absent: true}
+37               - {tool: typescript, file: node_modules/typescript/lib/tsserver.js}
+38         initialization: {tsserver: {path: "{tsserver}"}}
+39         languages: {ts: typescript, mts: typescript, cts: typescript, tsx: typescriptreact, jsx: javascriptreact, "*"
+40         capabilities:
+41           documentSymbol: {hierarchicalDocumentSymbolSupport: true}
+42           definition: {linkSupport: true}
+43           references: {}
+44           hover: {contentFormat: [markdown, plaintext]}
+45   lsp:
+46     languages: [typescript]
+47     server: typescript-language-server
+#### packs/typescript/tools/typescript-native.yaml
+1 # TypeScript 7, the native compiler, whose own language server (`tsc --lsp --stdio`) serves a
+2 # TypeScript 7 project that has not installed its own (§17.8). Only where Forge's pinned copy
+3 # comes from.
+5 description: TypeScript 7, the native compiler, and its language server
+6 source:
+7   - project
+8 provision:
+9   version: "7.0.2"
+10   package:
+11     from: npm
+12     name: "typescript"
+13     binary: "tsc"
+15 # The root unit's type service runs it for Serena's `typescript_tsgo` language, started when
+16 # Serena first asks (06.133): the project's own native compiler (its `@typescript/<platform>`
+17 # package), else Forge's pinned one. It serves Serena alone, so its capabilities are an
+18 # editor's: the symbols Serena reads come as a tree.
+19 serve:
+20   types:
+21     language: typescript
+22     label: TypeScript 7's language server
+23     watch: [ts, tsx, mts, cts, js, jsx, mjs, cjs]
+24     servers:
+25       - name: tsc --lsp
+26         run:
+27           - {project: "node_modules/@typescript/*/lib/tsc"}
+28           - {tool: typescript-native, file: "node_modules/typescript/node_modules/@typescript/*/lib/tsc"}
+29           - {tool: typescript-native, file: "node_modules/@typescript/*/lib/tsc"}
+30         missing: "TypeScript 7's native compiler was not found"
+31         args: [--lsp, --stdio]
+32         languages: {ts: typescript, mts: typescript, cts: typescript, tsx: typescriptreact, jsx: javascriptreact, "*"
+33         capabilities:
+34           documentSymbol: {hierarchicalDocumentSymbolSupport: true}
+35           definition: {linkSupport: true}
+36           references: {}
+37           hover: {contentFormat: [markdown, plaintext]}
+38   lsp:
+39     languages: [typescript_tsgo]
+40     server: tsc --lsp
+#### packs/typescript/tools/typescript.yaml
+1 # The last TypeScript with tsserver (TypeScript 7 has none), for Serena's TypeScript server in a
+2 # project without its own (§17.8). Only where Forge's pinned copy comes from.
+4 description: The last TypeScript with tsserver
+5 source:
+6   - project
+7 provision:
+8   version: "6.0.3"
+9   package:
+10     from: npm
+11     name: "typescript"
+12     binary: "tsserver"
+#### packs/typescript/trpc/pack.yaml
+1 description: tRPC procedures (input validation, authorization, errors).
+2 when:
+3   dep: {ecosystem: npm, name: '@trpc/server'}
+4 norms:
+5   - text: |
+6       tRPC: a procedure that takes input declares `.input(<schema>)` (Zod or another validator) and reads it from `inp
+7   - text: |
+8       Errors thrown in a procedure are `TRPCError` with a `code` (`NOT_FOUND`, `FORBIDDEN`, `BAD_REQUEST`, …); a plain
+9 migrations:
+10   - name: trpc-11
+11     from: tRPC 10
+12     to: tRPC 11
+13     when:
+14       dep: {ecosystem: npm, name: '@trpc/server', version: "<11.0.0"}
+15     guide: |
+16       Upgrade every `@trpc/*` package to `^11` together, with `@tanstack/react-query@^5` when `@trpc/react-query` is 
+17       tRPC 11 needs TypeScript 5.7.2+, Node 18+ and React 18.2+.
+18       - A data transformer moves from `createTRPCClient` to each HTTP link: `httpBatchLink({ url, transformer: superj
+19       - React Query 5: `isLoading` becomes `isPending` (TanStack's v5 migration guide).
+20       - `createTRPCProxyClient` is now `createTRPCClient`; `rawInput` in middleware is `getRawInput()`; interop mode
+21         (v9 routers) is removed.
+22       - On 11, the classic `@trpc/react-query` integration is deprecated: new code moves to `@trpc/tanstack-react-que
+23     sources:
+24       - "https://trpc.io/docs/migrate-from-v10-to-v11"
+25       - "https://tanstack.com/query/v5/docs/framework/react/guides/migrating-to-v5"
+26   - name: trpc-tanstack-react-query
+27     from: "@trpc/react-query (classic React client)"
+28     to: "@trpc/tanstack-react-query"
+29     when:
+30       dep: {ecosystem: npm, name: '@trpc/react-query', version: ">=11.0.0"}
+31     guide: |
+32       `@trpc/react-query` only gets bug fixes and will be removed in tRPC's next major.
+33       - `npx @trpc/upgrade --yes` (from the folder with tsconfig.json, clean git tree) rewrites the setup
+34         (`createTRPCReact` -> `createTRPCContext`, `trpc.Provider` -> `TRPCProvider`) and the hooks
+35         (`useQuery(trpc.a.queryOptions(input))`, `trpc.useUtils()` -> `useQueryClient()`). It then swaps the
+36         packages and leaves `TODO(@trpc/upgrade)` comments where it cannot move code safely. Run `npx tsc --noEmit`
+37         and resolve the TODOs.
+38       - Or migrate gradually: both clients can run side by side and share the cache (same query keys). Give
+39         `trpc.Provider` and `TRPCProvider` the same QueryClient and tRPC client.
+40     sources: ["https://trpc.io/docs/client/tanstack-react-query/migrating"]
+#### packs/typescript/trpc/rules/input-validate.yaml
+1 description: A procedure's .input() validates. No .input(z.any()), .input(z.unknown()), .input(z.custom<T>()) without 
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - has: {field: function, kind: member_expression, has: {field: property, regex: "^input$"}}
+9           - has:
+10               field: arguments
+11               has:
+12                 nthChild: 1
+13                 any:
+14                   - {pattern: "z.any()"}
+15                   - {pattern: "z.unknown()"}
+16                   - {pattern: "($V) => $V as $T"}
+17                   - {pattern: "($V: $A) => $V as $T"}
+18                   - {pattern: "($V: $T) => $V"}
+19                 # z.custom() without a check accepts anything; a record of any is a cast too
+20                   - {kind: call_expression, all: [has: {field: function, regex: "^z\\.custom$"}, has: {field: argumen
+21                   - {kind: call_expression, all: [has: {field: function, regex: "^z\\.record$"}, has: {field: argumen
+35   deps: [{ecosystem: npm, name: '@trpc/server', version: 11.36.5}]
+#### packs/typescript/trpc/rules/trpc-error.yaml
+1 description: "A procedure resolver (the function passed to .query(), .mutation() or .subscription(), in a file importi
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: throw_statement
+7         has:
+8           any:
+9             - {kind: new_expression, has: {field: constructor, regex: "^Error$"}}
+10             - {kind: call_expression, has: {field: function, regex: "^Error$"}}
+11         inside:
+12           stopBy: end
+13           all:
+14             - any: [kind: arrow_function, kind: function_expression]
+15             - any:
+16                 - inside: {kind: program, stopBy: end, has: {kind: import_statement, has: {field: source, regex: "^[\
+17                 - has: {field: parameters, has: {stopBy: end, kind: object_pattern, has: {regex: "^(ctx|input)\\b"}}}
+18           nthChild: 1
+19           inside:
+20             kind: arguments
+21             stopBy: neighbor
+22             inside:
+23               kind: call_expression
+24               stopBy: neighbor
+25               has: {field: function, kind: member_expression, has: {field: property, regex: "^(query|mutation|subscri
+26         not:
+27           inside:
+28             stopBy: end
+29             kind: statement_block
+30             inside: {kind: try_statement, stopBy: neighbor}
+51   deps: [{ecosystem: npm, name: '@trpc/server', version: 11.36.5}]
+#### packs/typescript/tslint/pack.yaml
+1 description: TSLint, deprecated in favor of ESLint with typescript-eslint (the move).
+2 when:
+3   dep: {ecosystem: npm, name: [tslint, tslint-react, typescript-tslint-plugin]}
+4 migrations:
+5   - name: eslint-from-tslint
+6     from: TSLint
+7     to: ESLint with typescript-eslint
+8     when:
+9       dep: {ecosystem: npm, name: [tslint, tslint-react, typescript-tslint-plugin]}
+10     guide: |
+11       TSLint is deprecated in favor of ESLint; tslint-react and typescript-tslint-plugin are deprecated with it.
+12       - `npx tslint-to-eslint-config` reads tslint.json, tsconfig and package.json and writes an `.eslintrc.js`.
+13         Rules with an ESLint equivalent are mapped; the rest are wrapped in eslint-plugin-tslint. Read its FAQ first.
+14       - `npx tslint-to-eslint-config --comments` turns `// tslint:disable` comments into `// eslint-disable` ones.
+15       - The output is a legacy `.eslintrc.js`: then move it to a flat `eslint.config.*` (the eslint pack's move to
+16         ESLint 9), and drop the eslint-plugin-tslint wrappers rule by rule.
+17       - Remove `tslint`, `tslint.json`, tslint-react and typescript-tslint-plugin once ESLint runs clean.
+18     sources:
+19       - "https://github.com/palantir/tslint/issues/4534"
+20       - "https://github.com/typescript-eslint/tslint-to-eslint-config#readme"
+#### packs/typescript/turbo/capabilities/bundled-docs.yaml
+1 # Adapted from turborepo, https://github.com/vercel/turborepo (skills/turborepo),
+2 # MIT License, Copyright (c) 2026 Vercel, Inc.
+3 description: Reading the Turborepo documentation shipped with the installed turbo, which matches its version.
+4 relevant:
+5   - The task changes Turborepo configuration, task pipelines, caching or filters.
+6   - The task changes how a Turborepo monorepo runs in CI.
+7 deliver: on-demand
+8 when:
+9   dep: {ecosystem: npm, name: turbo, version: '>=2.11.5'}
+10 text: |
+11   The installed `turbo` package holds its own documentation, for exactly that version.
+13   1. Find the package: `node -p "require('path').dirname(require.resolve('turbo/package.json'))"` (in a pnpm or Yarn 
+14   2. Read `<that directory>/docs/README.md`: an index of tasks to pages.
+15   3. Read the page for the task before editing `turbo.json`, package scripts or the CI workflow, and follow the form 
+#### packs/typescript/turbo/pack.yaml
+1 description: Turborepo (2 and later) runs the workspace's tasks.
+2 when:
+3   files: [turbo.json]
+4 norms:
+5   - text: |
+6       Turborepo 2: tasks are under `tasks` in `turbo.json` (not `pipeline`), and env mode stays strict.
+7     # Turborepo 2's: not where the project declares an older turbo (a turbo run from elsewhere counts as 2)
+8     when:
+9       not:
+10         dep: {ecosystem: npm, name: turbo, version: "<2.0.0"}
+11   - text: |
+12       Every environment variable the code reads is declared in `turbo.json` `env` (per task) or `globalEnv`, so it is
+13 migrations:
+14   - name: turbo-2
+15     from: Turborepo 1
+16     to: Turborepo 2
+17     when:
+18       dep: {ecosystem: npm, name: turbo, version: "<2.0.0"}
+19     guide: |
+20       `npx @turbo/codemod migrate` upgrades turbo and rewrites turbo.json; review its diff.
+21       - `pipeline` is `tasks`; `outputMode` is `outputLogs`.
+22       - Env mode is strict by default: declare every variable a task reads in `env` or `globalEnv`.
+23       - The root package.json needs `packageManager`, and every workspace package a `name`.
+24       - `dotEnv` and `globalDotEnv` are removed: list the .env files in `inputs`.
+25       - `--scope` and `--ignore` are removed: use `--filter`.
+26     sources: ["https://turborepo.dev/blog/turbo-2-0"]
+#### packs/typescript/turbo/policies/no-env-loose-flag.yaml
+1 description: Claude asks before running turbo with --env-mode=loose; it hides which variables a task needs (declare th
+2 review: "Does the user's request call for running turbo with loose environment mode (for example a one-off local debug
+3 guards:
+4   - decision: ask
+5     command: {name: turbo, flags_any: ['--env-mode=loose'], value_flags: [--env-mode]}
+7   match: ["turbo run build --env-mode=loose", "pnpm turbo build --env-mode loose"]
+8   no_match: ["turbo run build", "turbo run build --env-mode=strict"]
+#### packs/typescript/turbo/rules/biome.yaml
+1 description: "The Biome checks switched on in turbo code report as errors: fix what Biome says."
+2 scope: {"language": "typescript"}
+3 enforce:
+4   # Every environment variable read through process.env is declared in turbo.json (env or globalEnv); an undeclared on
+5   - tool: {tool: biome, codes: [lint/suspicious/noUndeclaredEnvVars]}
+#### packs/typescript/turbo/rules/no-env-loose.yaml
+1 description: "turbo.json keeps the strict env mode (no \"envMode\": \"loose\"): in loose mode tasks see every variable
+2 scope: {files: ["**/turbo.json"]}
+3 enforce:
+4   - grep:
+5       pattern: '"envMode"\s*:\s*"loose"'
+#### packs/typescript/turbo/rules/tasks-key.yaml
+1 description: turbo.json declares its tasks under tasks; Turborepo 2 rejects the old pipeline key.
+2 # Turborepo 2's: not where the project declares an older turbo (its migration turbo-2 is the move)
+3 when:
+4   not:
+5     dep: {ecosystem: npm, name: turbo, version: "<2.0.0"}
+6 scope: {files: ["**/turbo.json"]}
+7 enforce:
+8   - grep:
+9       pattern: '"pipeline"\s*:'
+#### packs/typescript/typeorm/commands/typeorm-ts-node-commonjs.yaml
+1 options:
+2   value: [-d, --dataSource, --config]
+#### packs/typescript/typeorm/commands/typeorm-ts-node-esm.yaml
+1 options:
+2   value: [-d, --dataSource, --config]
+#### packs/typescript/typeorm/commands/typeorm.yaml
+1 options:
+2   value: [-d, --dataSource, --config]
+#### packs/typescript/typeorm/pack.yaml
+1 description: TypeORM data sources, raw queries, query builders and schema commands.
+2 when:
+3   dep: {ecosystem: npm, name: typeorm}
+4 norms:
+5   - tools: [typeorm]
+6     text: |
+7       TypeORM: schema changes go through migrations (`migration:generate`, `migration:run`); `synchronize: true` and `
+8   - text: |
+9       Raw `.query()` takes its values as parameters (`query(sql, [values])`); query builder conditions and orderings u
+10 migrations:
+11   - name: typeorm-1
+12     from: TypeORM 0.3
+13     to: TypeORM 1
+14     when:
+15       dep: {ecosystem: npm, name: typeorm, version: "<1.0.0-0"}
+16     guide: |
+17       Run `npx @typeorm/codemod v1 src/` (`--dry` previews). It renames imports and methods, rewrites find options, b
+18       `@nestjs/typeorm` to 11.0.1+ and the drivers, and leaves TODO comments for the rest. TypeORM 1 needs Node 20 (E
+19       - `Connection` is `DataSource`. The global `getRepository`/`getManager`/`createConnection` are gone: use `dataS
+20         `@EntityRepository` is gone too.
+21       - `null`/`undefined` in a `find*` `where` now throws: use `IsNull()`. QueryBuilder `.where()` is unchanged.
+22       - Relations with `nullable: false` load with INNER JOIN: check for orphaned rows first, because they now drop o
+23       - The `mysql` and `sqlite3` drivers are removed (use `mysql2`, `better-sqlite3`). `TYPEORM_*` env vars and `orm
+24     sources: ["https://typeorm.io/docs/releases/1.0/upgrading-from-0.3/", "https://typeorm.io/blog/typeorm-1-0"]
+#### packs/typescript/typeorm/policies/migration-revert.yaml
+1 description: typeorm migration:revert runs the last migration's down() against the database; it needs confirmation.
+2 guards:
+3   - decision: ask
+4     command: {name: [typeorm, typeorm-ts-node-esm, typeorm-ts-node-commonjs], sub: ['migration:revert']}
+6   match: ["npx typeorm migration:revert -d src/data-source.ts", "npx typeorm-ts-node-commonjs migration:revert -d ./sr
+7   no_match: ["npx typeorm migration:run -d src/data-source.ts", "npx typeorm migration:show -d src/data-source.ts"]
+#### packs/typescript/typeorm/policies/schema-sync-guard.yaml
+1 description: Claude asks before typeorm schema:sync or schema:drop (any typeorm bin, typeorm-ts-node-esm / -commonjs i
+2 review: "Does this command reach a local, disposable development database (not a shared, staging or production one), a
+3 guards:
+4   - decision: ask
+5     command: {name: [typeorm, typeorm-ts-node-esm, typeorm-ts-node-commonjs], sub: ['schema:sync|schema:drop']}
+7   match: ["npx typeorm schema:sync -d src/data-source.ts", "npx typeorm-ts-node-esm schema:drop -d ./src/db.ts", "bunx
+8   no_match: ["npx typeorm migration:run -d src/data-source.ts", "npx typeorm schema:log -d src/data-source.ts", "npx t
+#### packs/typescript/typeorm/roles/typeorm-datasource.yaml
+1 description: "the TypeORM data source file"
+#### packs/typescript/typeorm/rules/migration-present.yaml
+1 description: "Entity changes come with a migration: once the migrations have run on the local database, TypeORM's migr
+2 scope: {language: typescript}
+3 when:
+4   facts: {db.host: local}
+5 unmet: no local database
+6 enforce:
+7   # the data source's CLI: typeorm for JavaScript; for TypeScript, ts-node's ESM or CommonJS one. The migrations run
+8   # first, so the check compares the entities with the schema they leave.
+9   - run:
+10       phase: migration
+11       whole:
+12         shell: |
+14           if [ -z "$ds" ]; then echo 'not checked until the TypeORM data source is set: in forge.yaml, roles: {typeor
+15           case $ds in
+16             *.ts|*.mts|*.cts)
+18                 migrate() { {op:typeorm-ts-node-esm/migrate} "$@"; }; generate() { {op:typeorm-ts-node-esm/migrations
+19               else
+20                 migrate() { {op:typeorm-ts-node-commonjs/migrate} "$@"; }; generate() { {op:typeorm-ts-node-commonjs/
+21               fi ;;
+22             *) migrate() { {op:typeorm/migrate} "$@"; }; generate() { {op:typeorm/migrations-check} "$@"; } ;;
+23           esac
+25           if ! out=$(migrate -d "$ds" 2>&1); then echo "not checked: migration:run -d $ds failed ($(last "$out"))"; e
+26           out=$(generate -d "$ds" {tmp}/typeorm-check --check 2>&1) && exit 0
+28             echo "The entities changed, but no migration has the change: generate one (migration:generate -d $ds <pat
+30             exit 1
+31           fi
+32           echo "not checked: migration:generate --check failed ($(last "$out"))"; exit 77
+33       timeout: 180
+34 tools: [typeorm]
+#### packs/typescript/typeorm/rules/no-qb-where-interpolation.yaml
+1 description: "No TypeORM query builder where / andWhere / orWhere / having / andHaving / orHaving / orderBy / addOrder
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $QB}, has: {field: pro
+9           - has:
+10               field: arguments
+11               has:
+12                 nthChild: 1
+13                 any:
+14                   - {kind: template_string, has: {kind: template_substitution}}
+15                   - {kind: binary_expression, regex: "\\+"}
+16                   - all:
+17                       - {kind: identifier, pattern: $Q}
+18                       - inside:
+19                           stopBy: end
+20                           any: [kind: statement_block, kind: program]
+21                           has:
+22                             stopBy: end
+23                             kind: variable_declarator
+24                             all:
+25                               - has: {field: name, pattern: $Q}
+26                               - has: {field: value, any: [{kind: template_string, has: {kind: template_substitution}}
+27       where:
+28         QB: {type: {package: typeorm, name: [SelectQueryBuilder, UpdateQueryBuilder, DeleteQueryBuilder, SoftDeleteQu
+40   deps: [{ecosystem: npm, name: typeorm, version: "1.1.2"}, {ecosystem: npm, name: reflect-metadata, version: "0.2.2"
+41 tools: [typeorm]
+#### packs/typescript/typeorm/rules/no-query-in-loop.yaml
+1 description: "A TypeORM Repository or EntityManager call (find, findOne, findOneBy, count, save, update, delete, query
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         pattern: "await $R.$M($$$)"
+8         any:
+9           - inside: {stopBy: end, field: body, any: [kind: for_statement, kind: for_in_statement, kind: while_statemen
+10           - inside:
+11               stopBy: end
+12               any: [kind: arrow_function, kind: function_expression]
+13               inside: {kind: arguments, inside: {kind: call_expression, has: {field: function, kind: member_expressio
+14     # the receiver is a TypeORM Repository or EntityManager, by its type (§15.1)
+15       where:
+16         R: {type: {package: typeorm, name: [Repository, EntityManager]}}
+28   deps: [{ecosystem: npm, name: typeorm, version: "1.1.2"}, {ecosystem: npm, name: reflect-metadata, version: "0.2.2"
+29 tools: [typeorm]
+#### packs/typescript/typeorm/rules/no-raw-query-interpolation.yaml
+1 description: "No TypeORM .query() (DataSource, EntityManager, QueryRunner, Repository) whose SQL is a template with ${
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $R}, has: {field: prop
+9           - has:
+10               field: arguments
+11               has:
+12                 nthChild: 1
+13                 any:
+14                   - {kind: template_string, has: {kind: template_substitution}}
+15                   - {kind: binary_expression, regex: "\\+"}
+16                   - all:
+17                       - {kind: identifier, pattern: $Q}
+18                       - inside:
+19                           stopBy: end
+20                           any: [kind: statement_block, kind: program]
+21                           has:
+22                             stopBy: end
+23                             kind: variable_declarator
+24                             all:
+25                               - has: {field: name, pattern: $Q}
+26                               - has: {field: value, any: [{kind: template_string, has: {kind: template_substitution}}
+27       where:
+28         R: {type: {package: typeorm, name: [DataSource, EntityManager, QueryRunner, Repository]}}
+40   deps: [{ecosystem: npm, name: typeorm, version: "1.1.2"}, {ecosystem: npm, name: reflect-metadata, version: "0.2.2"
+41 tools: [typeorm]
+#### packs/typescript/typeorm/rules/no-synchronize.yaml
+1 description: "No literal synchronize: true or dropSchema: true in new DataSource({...}), TypeOrmModule.forRoot({...}) 
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: pair
+7         all:
+8           - has: {field: key, regex: "^[\"']?(synchronize|dropSchema)[\"']?$"}
+9           - has: {field: value, kind: "true"}
+10           - any:
+11             # new DataSource({...})
+12               - inside:
+13                   kind: object
+14                   stopBy: neighbor
+15                   inside: {kind: arguments, stopBy: neighbor, inside: {kind: new_expression, stopBy: neighbor, patter
+16             # TypeOrmModule.forRoot({...}), and the object a forRootAsync useFactory returns
+17               - inside:
+18                   kind: object
+19                   stopBy: neighbor
+20                   all:
+21                     - any:
+22                         - inside: {kind: arguments, stopBy: neighbor, inside: {kind: call_expression, stopBy: neighbo
+23                         - inside:
+24                             stopBy: end
+25                             any: [kind: arrow_function, kind: function_expression, kind: method_definition]
+26                             all:
+27                               - any:
+28                                   - inside: {kind: pair, stopBy: neighbor, has: {field: key, regex: "^[\"']?useFactor
+29                                   - {kind: method_definition, has: {field: name, regex: "^useFactory$"}}
+30                               - inside:
+31                                   kind: call_expression
+32                                   stopBy: end
+33                                   has: {field: function, kind: member_expression, all: [has: {field: object, pattern:
+34                     - inside:
+35                         kind: program
+36                         stopBy: end
+37                         has:
+38                           kind: import_statement
+39                           all:
+40                             - has: {field: source, regex: "^[\"']@nestjs/typeorm[\"']$"}
+41                             - has:
+42                                 stopBy: end
+43                                 kind: import_specifier
+44                                 any:
+45                                   - all: [has: {field: name, regex: "^TypeOrmModule$"}, has: {field: alias, pattern: 
+46                                   - all: [has: {field: name, regex: "^TypeOrmModule$", pattern: $M}, not: {has: {fiel
+47     # a TypeORM DataSource however it is imported; TypeOrmModule is the binding imported from @nestjs/typeorm
+48       where:
+49         D: {type: {package: typeorm, name: DataSource}}
+69   deps: [{ecosystem: npm, name: typeorm, version: "1.1.2"}, {ecosystem: npm, name: reflect-metadata, version: "0.2.2"
+#### packs/typescript/typeorm/rules/synchronize-expression.yaml
+1 description: "synchronize or dropSchema set from an expression in new DataSource({...}), TypeOrmModule.forRoot({...}) 
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: pair
+8         all:
+9           - has: {field: key, regex: "^[\"']?(synchronize|dropSchema)[\"']?$"}
+10           - has: {field: value, regex: ".", not: {any: [kind: "true", kind: "false"]}}
+11           - any:
+12             # new DataSource({...})
+13               - inside:
+14                   kind: object
+15                   stopBy: neighbor
+16                   inside: {kind: arguments, stopBy: neighbor, inside: {kind: new_expression, stopBy: neighbor, patter
+17             # TypeOrmModule.forRoot({...}), and the object a forRootAsync useFactory returns
+18               - inside:
+19                   kind: object
+20                   stopBy: neighbor
+21                   all:
+22                     - any:
+23                         - inside: {kind: arguments, stopBy: neighbor, inside: {kind: call_expression, stopBy: neighbo
+24                         - inside:
+25                             stopBy: end
+26                             any: [kind: arrow_function, kind: function_expression, kind: method_definition]
+27                             all:
+28                               - any:
+29                                   - inside: {kind: pair, stopBy: neighbor, has: {field: key, regex: "^[\"']?useFactor
+30                                   - {kind: method_definition, has: {field: name, regex: "^useFactory$"}}
+31                               - inside:
+32                                   kind: call_expression
+33                                   stopBy: end
+34                                   has: {field: function, kind: member_expression, all: [has: {field: object, pattern:
+35                     - inside:
+36                         kind: program
+37                         stopBy: end
+38                         has:
+39                           kind: import_statement
+40                           all:
+41                             - has: {field: source, regex: "^[\"']@nestjs/typeorm[\"']$"}
+42                             - has:
+43                                 stopBy: end
+44                                 kind: import_specifier
+45                                 any:
+46                                   - all: [has: {field: name, regex: "^TypeOrmModule$"}, has: {field: alias, pattern: 
+47                                   - all: [has: {field: name, regex: "^TypeOrmModule$", pattern: $M}, not: {has: {fiel
+48       where:
+49         D: {type: {package: typeorm, name: DataSource}}
+61   deps: [{ecosystem: npm, name: typeorm, version: "1.1.2"}, {ecosystem: npm, name: reflect-metadata, version: "0.2.2"
+#### packs/typescript/typeorm/tools/typeorm-ts-node-commonjs.yaml
+1 # TypeORM's CLI, the project's own (§16). What Forge asks of it (typescript/typeorm/migration-present runs
+2 # `migrate` then `migrations-check`, appending `-d <data source>` and `-d <data source> <path> --check`):
+3 # `migration:run` then `migration:generate --check` on the local database,
+4 # through `typeorm` (a JavaScript data source), `typeorm-ts-node-esm` or
+5 # `typeorm-ts-node-commonjs` (a TypeScript one).
+6 #
+7 # - 0.3.0 reworked every command around a DataSource file (CHANGELOG.md, 0.3.0, Breaking
+8 #   changes: "all CLI commands do not support `ormconfig` anymore. You must specify a file with
+9 #   data source instance instead"; "all commands were re-worked"). 0.2.x has no `-d` (verified
+10 #   0.2.45: `Unknown argument: d`, `migration:generate` `Missing required argument: n`), so
+11 #   0.3.0 is the oldest covered release. `--check` itself is older (CHANGELOG.md 0.2.32: "add
+12 #   check and dry-run to migration generate", #7275).
+13 # - 0.3.2 added the `typeorm-ts-node-esm` / `typeorm-ts-node-commonjs` binaries (package.json
+14 #   `bin` of 0.3.1 vs 0.3.2 on npm; CHANGELOG.md 0.3.5 fixes their shebang, #8821): those two
+15 #   adapters start there.
+16 # - `--version` prints `unknown` from 1.0.0 (verified 1.0.0, 1.1.2; 0.3.0 and 0.3.28 print the
+17 #   version). `typeorm version` prints `Local installed version: <v>` on every covered
+18 #   release (verified 0.2.45-1.1.2): versionArgs `version`.
+19 # - `migration:generate --check`: exit 1 `Unexpected changes in database schema were found in
+20 #   check mode:` and the would-be migration, exit 0 `No changes in database schema were found`
+21 #   (0.3.0, 0.3.28, 1.0.0, 1.1.2); it writes no file. The caller's arguments are the data
+22 #   source and a path of Forge's: `-d <ds> <path> --check` parses on every covered release.
+23 # - Usage errors are yargs' (strict): exit 1 (as a schema change) and, after the help,
+24 #   `Unknown arguments: ...` (or `Unknown argument: d`, `Missing required argument: n` on 0.2).
+26 description: TypeORM's CLI, the project's own
+27 source:
+28   - project
+29 packages: {npm: typeorm}
+30 version: {args: [version]}
+31 versions:
+32   verified: "1.1.2"
+33   ranges:
+34     - from: "0.3.2"
+35       source: "npm typeorm@0.3.2 package.json bin (first with typeorm-ts-node-*); CHANGELOG.md 0.3.0 (-d)"
+36       ops:
+37         "migrate": [migration:run]
+38         "migrations-check": [migration:generate]
+39 operations:
+40   "migrate": {rest: true}
+41   "migrations-check": {rest: true}
+42 usage: {exit: [1], pattern: "^(Unknown arguments?|Missing required arguments?): "}
+43 errors: {stream: stderr}
+#### packs/typescript/typeorm/tools/typeorm-ts-node-esm.yaml
+1 # TypeORM's CLI, the project's own (§16). What Forge asks of it (typescript/typeorm/migration-present runs
+2 # `migrate` then `migrations-check`, appending `-d <data source>` and `-d <data source> <path> --check`):
+3 # `migration:run` then `migration:generate --check` on the local database,
+4 # through `typeorm` (a JavaScript data source), `typeorm-ts-node-esm` or
+5 # `typeorm-ts-node-commonjs` (a TypeScript one).
+6 #
+7 # - 0.3.0 reworked every command around a DataSource file (CHANGELOG.md, 0.3.0, Breaking
+8 #   changes: "all CLI commands do not support `ormconfig` anymore. You must specify a file with
+9 #   data source instance instead"; "all commands were re-worked"). 0.2.x has no `-d` (verified
+10 #   0.2.45: `Unknown argument: d`, `migration:generate` `Missing required argument: n`), so
+11 #   0.3.0 is the oldest covered release. `--check` itself is older (CHANGELOG.md 0.2.32: "add
+12 #   check and dry-run to migration generate", #7275).
+13 # - 0.3.2 added the `typeorm-ts-node-esm` / `typeorm-ts-node-commonjs` binaries (package.json
+14 #   `bin` of 0.3.1 vs 0.3.2 on npm; CHANGELOG.md 0.3.5 fixes their shebang, #8821): those two
+15 #   adapters start there.
+16 # - `--version` prints `unknown` from 1.0.0 (verified 1.0.0, 1.1.2; 0.3.0 and 0.3.28 print the
+17 #   version). `typeorm version` prints `Local installed version: <v>` on every covered
+18 #   release (verified 0.2.45-1.1.2): versionArgs `version`.
+19 # - `migration:generate --check`: exit 1 `Unexpected changes in database schema were found in
+20 #   check mode:` and the would-be migration, exit 0 `No changes in database schema were found`
+21 #   (0.3.0, 0.3.28, 1.0.0, 1.1.2); it writes no file. The caller's arguments are the data
+22 #   source and a path of Forge's: `-d <ds> <path> --check` parses on every covered release.
+23 # - Usage errors are yargs' (strict): exit 1 (as a schema change) and, after the help,
+24 #   `Unknown arguments: ...` (or `Unknown argument: d`, `Missing required argument: n` on 0.2).
+26 description: TypeORM's CLI, the project's own
+27 source:
+28   - project
+29 packages: {npm: typeorm}
+30 version: {args: [version]}
+31 versions:
+32   verified: "1.1.2"
+33   ranges:
+34     - from: "0.3.2"
+35       source: "npm typeorm@0.3.2 package.json bin (first with typeorm-ts-node-*); CHANGELOG.md 0.3.0 (-d)"
+36       ops:
+37         "migrate": [migration:run]
+38         "migrations-check": [migration:generate]
+39 operations:
+40   "migrate": {rest: true}
+41   "migrations-check": {rest: true}
+42 usage: {exit: [1], pattern: "^(Unknown arguments?|Missing required arguments?): "}
+43 errors: {stream: stderr}
+#### packs/typescript/typeorm/tools/typeorm.yaml
+1 # TypeORM's CLI, the project's own (§16). What Forge asks of it (typescript/typeorm/migration-present runs
+2 # `migrate` then `migrations-check`, appending `-d <data source>` and `-d <data source> <path> --check`):
+3 # `migration:run` then `migration:generate --check` on the local database,
+4 # through `typeorm` (a JavaScript data source), `typeorm-ts-node-esm` or
+5 # `typeorm-ts-node-commonjs` (a TypeScript one).
+6 #
+7 # - 0.3.0 reworked every command around a DataSource file (CHANGELOG.md, 0.3.0, Breaking
+8 #   changes: "all CLI commands do not support `ormconfig` anymore. You must specify a file with
+9 #   data source instance instead"; "all commands were re-worked"). 0.2.x has no `-d` (verified
+10 #   0.2.45: `Unknown argument: d`, `migration:generate` `Missing required argument: n`), so
+11 #   0.3.0 is the oldest covered release. `--check` itself is older (CHANGELOG.md 0.2.32: "add
+12 #   check and dry-run to migration generate", #7275).
+13 # - 0.3.2 added the `typeorm-ts-node-esm` / `typeorm-ts-node-commonjs` binaries (package.json
+14 #   `bin` of 0.3.1 vs 0.3.2 on npm; CHANGELOG.md 0.3.5 fixes their shebang, #8821): those two
+15 #   adapters start there.
+16 # - `--version` prints `unknown` from 1.0.0 (verified 1.0.0, 1.1.2; 0.3.0 and 0.3.28 print the
+17 #   version). `typeorm version` prints `Local installed version: <v>` on every covered
+18 #   release (verified 0.2.45-1.1.2): versionArgs `version`.
+19 # - `migration:generate --check`: exit 1 `Unexpected changes in database schema were found in
+20 #   check mode:` and the would-be migration, exit 0 `No changes in database schema were found`
+21 #   (0.3.0, 0.3.28, 1.0.0, 1.1.2); it writes no file. The caller's arguments are the data
+22 #   source and a path of Forge's: `-d <ds> <path> --check` parses on every covered release.
+23 # - Usage errors are yargs' (strict): exit 1 (as a schema change) and, after the help,
+24 #   `Unknown arguments: ...` (or `Unknown argument: d`, `Missing required argument: n` on 0.2).
+26 description: TypeORM's CLI, the project's own
+27 source:
+28   - project
+29 packages: {npm: typeorm}
+30 version: {args: [version]}
+31 versions:
+32   verified: "1.1.2"
+33   ranges:
+34     - from: "0.3.0"
+35       source: "CHANGELOG.md 0.3.0: CLI commands take a data source file (-d); 0.2.32 (#7275): migration:generate --ch
+36       ops:
+37         "migrate": [migration:run]
+38         "migrations-check": [migration:generate]
+39 operations:
+40   "migrate": {rest: true}
+41   "migrations-check": {rest: true}
+42 usage: {exit: [1], pattern: "^(Unknown arguments?|Missing required arguments?): "}
+43 errors: {stream: stderr}
+#### packs/typescript/upstash-ratelimit/pack.yaml
+1 description: Upstash rate limiting (@upstash/ratelimit).
+2 when:
+3   dep: {ecosystem: npm, name: '@upstash/ratelimit'}
+4 norms:
+5   - text: |
+6       Upstash Ratelimit: `limit()` never throws; its result is checked (`const { success } = await ratelimit.limit(id)
+#### packs/typescript/upstash-ratelimit/rules/check-limit.yaml
+1 description: "The result of ratelimit.limit(id) is used and its success checked, not discarded: limit() never throws, 
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: expression_statement
+7         has:
+8           any:
+9             - pattern: $RL.limit($$$)
+10             - {kind: await_expression, has: {pattern: $RL.limit($$$)}}
+11       where:
+12         RL: {type: {package: "@upstash/ratelimit", name: Ratelimit}}
+22   deps: [{ecosystem: npm, name: "@upstash/ratelimit", version: "2.2.0"}, {ecosystem: npm, name: "@upstash/redis", ver
+#### packs/typescript/vercel-storage/pack.yaml
+1 description: Vercel storage SDKs that were renamed or retired (@vercel/edge-config, @vercel/kv, @vercel/postgres).
+2 when:
+3   dep: {ecosystem: npm, name: ['@vercel/edge-config', '@vercel/kv', '@vercel/postgres']}
+4 migrations:
+5   - name: vercel-global-config
+6     from: "@vercel/edge-config"
+7     to: "@vercel/global-config"
+8     when:
+9       dep: {ecosystem: npm, name: '@vercel/edge-config'}
+10     guide: |
+11       Edge Config is now Global Config; the store is unchanged and `@vercel/global-config` is a drop-in replacement.
+12       - Install `@vercel/global-config` and change the imports (`import { get } from '@vercel/global-config'`).
+13       - The new SDK reads `GLOBAL_CONFIG` and falls back to `EDGE_CONFIG`. The old SDK reads only `EDGE_CONFIG`, so
+14         a project on `@vercel/edge-config` cannot read a newly connected store: upgrade before connecting one.
+15       - `createClient` with a custom variable keeps working in both packages.
+16     sources: ["https://vercel.com/docs/global-config/migration-guide"]
+17   - name: upstash-redis-from-vercel-kv
+18     from: "@vercel/kv"
+19     to: a Redis integration (existing KV stores were moved to Upstash Redis)
+20     when:
+21       dep: {ecosystem: npm, name: '@vercel/kv'}
+22     guide: |
+23       Vercel KV is no longer available; existing stores were moved to Upstash Redis in December 2024.
+24       - Replace `@vercel/kv` with the Upstash client (`import { Redis } from "@upstash/redis"`,
+25         `Redis.fromEnv()` or `new Redis({ url, token })`). Point it at the store's REST URL and token.
+26       - `@vercel/kv` deserialized values with `JSON.parse` by default; check each read after the switch.
+27     sources:
+28       - "https://vercel.com/docs/redis"
+29       - "https://upstash.com/docs/redis/sdks/ts/deployment"
+30   - name: neon-from-vercel-postgres
+31     from: "@vercel/postgres"
+32     to: Neon (existing Vercel Postgres databases were migrated to Neon)
+33     when:
+34       dep: {ecosystem: npm, name: '@vercel/postgres'}
+35     guide: |
+36       @vercel/postgres is deprecated; existing Vercel Postgres databases were migrated to Neon as a native Vercel
+37       integration, and Vercel points to Neon's SDKs. Move the `sql`/`createPool`/`createClient` calls to Neon's
+38       serverless driver (or another Postgres client), then remove `@vercel/postgres`.
+39     sources: ["https://registry.npmjs.org/@vercel/postgres"]
+#### packs/typescript/vite/pack.yaml
+1 description: Vite builds and serves the app.
+2 when:
+3   dep: {ecosystem: npm, name: vite}
+4 norms:
+5   - text: |
+6       `VITE_` variables are inlined into the client bundle: secrets never get the prefix (no name with SECRET, PRIVATE
+7   - text: |
+8       `define` in `vite.config.*` never inlines the whole `process.env`, and `server.allowedHosts` / `preview.allowedH
+9 migrations:
+10   - name: vite-7
+11     from: Vite 6 or older
+12     to: Vite 7
+13     when:
+14       dep: {ecosystem: npm, name: vite, version: "<7.0.0"}
+15     guide: |
+16       Vite 7 needs Node 20.19+ or 22.12+. From Vite 5 or older, apply the Vite 6 guide (v6.vite.dev/guide/migration) 
+17       - The default `build.target` is `'baseline-widely-available'` (Chrome 107, Firefox 104, Safari 16.0).
+18       - The Sass legacy API is removed: drop `css.preprocessorOptions.sass.api` / `.scss.api`.
+19       - `splitVendorChunkPlugin` is removed (use `build.rollupOptions.output.manualChunks`).
+20       - `transformIndexHtml` hooks use `order` and `handler`, not `enforce` and `transform`.
+21     sources:
+22       - "https://v7.vite.dev/guide/migration"
+23       - "https://v6.vite.dev/guide/migration"
+24   - name: vite-8
+25     from: Vite 7
+26     to: Vite 8
+27     when:
+28       dep: {ecosystem: npm, name: vite, version: ">=7.0.0 <8.0.0"}
+29     guide: |
+30       Vite 8 bundles with Rolldown and transforms with Oxc instead of Rollup and esbuild (same Node floor as 7).
+31       - `build.rollupOptions` / `worker.rollupOptions` are renamed `rolldownOptions`, `esbuild` is `oxc` and
+32         `optimizeDeps.esbuildOptions` is `optimizeDeps.rolldownOptions`; the old names still convert but are deprecat
+33       - The object form of `output.manualChunks` and `build.rollupOptions.watch.chokidar` are removed.
+34       - CommonJS default imports are handled one way in dev and build; code that breaks can set the deprecated
+35         `legacy.inconsistentCjsInterop: true` while the package is fixed.
+36       - Oxc does not lower native decorators (use `@rolldown/plugin-babel` or SWC); `esbuild` is optional, so a
+37         plugin calling `transformWithEsbuild` needs it as a dev dependency.
+38       - The default browser target rises to Chrome 111, Firefox 114, Safari 16.4.
+39     sources:
+40       - "https://vite.dev/guide/migration"
+41       - "https://vite.dev/blog/announcing-vite8"
+#### packs/typescript/vite/rules/no-define-process-env.yaml
+1 description: "define in vite.config.* does not inline the whole process.env (\"process.env\": process.env or JSON.stri
+2 scope: {language: typescript, files: ["**/vite.config.*"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: pair
+7         all:
+8           - has: {field: key, regex: "^[\"']?process\\.env[\"']?$"}
+9           - has: {field: value, any: [pattern: "process.env", pattern: "JSON.stringify(process.env)"]}
+10         inside: {kind: object, inside: {kind: pair, has: {field: key, regex: "^[\"']?define[\"']?$"}}}
+22   deps: [{ecosystem: npm, name: vite, version: 8.4.1}]
+#### packs/typescript/vite/rules/no-open-dev-host.yaml
+1 description: "No server.allowedHosts: true or preview.allowedHosts: true in vite.config.*; it lets any site reach the 
+2 scope: {language: typescript, files: ["**/vite.config.*"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: pair
+7         all:
+8           - has: {field: key, regex: "^[\"']?allowedHosts[\"']?$"}
+9           - has: {field: value, kind: "true"}
+10         inside: {kind: object, inside: {kind: pair, has: {field: key, regex: "^[\"']?(server|preview)[\"']?$"}}}
+20   deps: [{ecosystem: npm, name: vite, version: 8.4.1}]
+#### packs/typescript/vite/rules/no-public-secret-env-file.yaml
+1 description: No VITE_ variable named as a secret (SECRET, PRIVATE, PASSWORD, SERVICE_ROLE, DATABASE_URL) in .env files
+2 scope: {files: [".env", ".env.*", "**/.env", "**/.env.*"]}
+3 enforce:
+4   - grep:
+5       pattern: "^\\s*(export\\s+)?VITE_[A-Z0-9_]*(SECRET|PRIVATE|PASSWORD|SERVICE_ROLE|DATABASE_URL)"
+9   deps: [{ecosystem: npm, name: vite, version: 8.4.1}]
+#### packs/typescript/vite/rules/no-public-secret-env.yaml
+1 description: Secrets are never VITE_ variables, which Vite inlines into the client bundle (import.meta.env.VITE_… name
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: member_expression
+7         has: {field: object, pattern: "import.meta.env"}
+8         regex: "^import\\.meta\\.env\\.VITE_[A-Z0-9_]*(SECRET|PRIVATE|PASSWORD|SERVICE_ROLE|DATABASE_URL)"
+12   deps: [{ecosystem: npm, name: vite, version: 8.4.1}]
+#### packs/typescript/vitest/pack.yaml
+1 description: Vitest runs and test integrity.
+2 when:
+3   dep: {ecosystem: npm, name: vitest}
+4 norms:
+5   - tools: [vitest]
+6     text: |
+7       Vitest 4 and later. Several test setups are `test.projects` in `vitest.config.*`; a `vitest.workspace.*` file is
+8     when:
+9       dep: {ecosystem: npm, name: vitest, version: '>=4.0.0'}
+10 migrations:
+11   - name: vitest-4
+12     from: a Vitest older than 4
+13     to: Vitest 4
+14     when:
+15       dep: {ecosystem: npm, name: vitest, version: "<4.0.0"}
+16     guide: |
+17       Vitest 4 needs Vite 6 and Node 20 at least. There is no codemod.
+18       - `vitest.workspace.*` is ignored: declare the setups as `test.projects` in `vitest.config.*`.
+19       - `poolOptions` is removed: `maxThreads` and `maxForks` are `maxWorkers`.
+20       - `coverage.all` and `coverage.extensions` are removed: list the files in `coverage.include`.
+21       - Browser providers are separate packages (`@vitest/browser-playwright`, …).
+22     sources: ["https://v4.vitest.dev/guide/migration"]
+23   - name: vitest-5
+24     from: Vitest 4
+25     to: Vitest 5
+26     when:
+27       dep: {ecosystem: npm, name: vitest, version: ">=4.0.0 <5.0.0"}
+28     guide: |
+29       Vitest 5 needs Vite 6.4 and Node 22.12 at least; `vite` is a peer dependency. There is no codemod.
+30       - `clearMocks` is on by default.
+31       - `vi.mock` and `vi.hoisted` are at the top level of the file.
+32       - An async assertion that is not awaited fails the test.
+33       - `test.sequential` is removed (`concurrent: false`).
+34       - Config files are not searched in parent directories.
+35     sources: ["https://vitest.dev/guide/migration"]
+#### packs/typescript/vitest/policies/config-file.yaml
+1 description: "The Vitest config (test paths, coverage thresholds) decides which tests run and what passes: editing it 
+2 permissions:
+3   - {decision: ask, rule: "Edit(**/vitest.config.*)", via: hook}
+5   match: ["Edit(vitest.config.ts)", "Edit(vitest.config.mts)"]
+6   no_match: ["Edit(src/config.ts)"]
+#### packs/typescript/vitest/rules/no-conditional-expect.yaml
+1 description: "Assertions run on every path of a test: no expect() only in a catch block, a .catch() callback or one br
+2 scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         has: {field: function, kind: identifier, regex: "^expect$"}
+8         any:
+9         # in a catch block whose try neither fails the test (expect.fail, expect.unreachable) nor throws
+10           - inside:
+11               kind: catch_clause
+12               stopBy: {any: [kind: arrow_function, kind: function_expression, kind: function_declaration, kind: metho
+13               inside:
+14                 kind: try_statement
+15                 not:
+16                   has:
+17                     field: body
+18                     has:
+19                       stopBy: end
+20                       any: [pattern: "expect.fail($$$)", pattern: "expect.unreachable($$$)", kind: throw_statement]
+21         # in the callback of a .catch()
+22           - inside:
+23               any: [kind: arrow_function, kind: function_expression]
+24               stopBy: end
+25               inside:
+26                 kind: arguments
+27                 inside:
+28                   kind: call_expression
+29                   has: {field: function, kind: member_expression, has: {field: property, regex: "^catch$"}}
+30         # in one branch of an if: the other branch neither asserts nor fails, and no assertion
+31         # on the condition comes just before it
+32           - inside:
+33               kind: if_statement
+34               stopBy: {any: [kind: arrow_function, kind: function_expression, kind: function_declaration, kind: metho
+35               not:
+36                 any:
+37                   - all:
+38                       - has:
+39                           field: consequence
+40                           has: {stopBy: end, any: [pattern: "expect($$$)", pattern: "expect.fail($$$)", pattern: "exp
+41                       - has:
+42                           field: alternative
+43                           has: {stopBy: end, any: [pattern: "expect($$$)", pattern: "expect.fail($$$)", pattern: "exp
+44                   - follows:
+45                       kind: expression_statement
+46                       has: {stopBy: end, pattern: "expect($$$)"}
+47         not:
+48           any:
+49           # the test counts its assertions
+50             - inside:
+51                 stopBy: end
+52                 kind: statement_block
+53                 has: {kind: expression_statement, has: {any: [pattern: "expect.assertions($$$)", pattern: "expect.has
+54             - inside:
+55                 stopBy: end
+56                 kind: program
+57                 has: {stopBy: end, pattern: "expect.hasAssertions()"}
+81   deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]
+#### packs/typescript/vitest/rules/no-exit-zero.yaml
+1 description: "Test, setup and mock files never call process.exit(0): the run reports success whatever the tests did."
+2 scope: {language: typescript, files: ["**/*.test.*", "**/*.spec.*", "**/__tests__/**", "**/__mocks__/**", "**/test-uti
+3 enforce:
+4   - ast-grep:
+5       rule: {pattern: "process.exit(0)"}
+9   deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]
+#### packs/typescript/vitest/rules/no-fewer-expects.yaml
+1 description: Assertions are not removed from tests.
+2 scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       mode: no-decrease
+6       rule: {pattern: "expect($$$)"}
+8   match: [{head: {src/example.test.ts: "it(\"a\", () => { expect(f()).toBe(1); });"}, files: {src/example.test.ts: ''}
+9   no_match: [files: {example.test.ts: "it(\"a\", () => { f(); });"}]
+10   deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]
+#### packs/typescript/vitest/rules/no-jest-api.yaml
+1 description: "A Vitest test uses vi (vi.fn(), vi.mock(), vi.spyOn(), vi.useFakeTimers()), not the jest object, which V
+2 scope: {language: typescript, files: ["@ts-tests", "**/vitest.setup.*", "**/setupTests.*"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         has: {field: function, kind: member_expression, has: {field: object, regex: "^jest$"}}
+8         inside:
+9           stopBy: end
+10           kind: program
+11           has: {kind: import_statement, has: {field: source, regex: "^[\"']vitest[\"']$"}}
+23   deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]
+24 tools: [vitest]
+#### packs/typescript/vitest/rules/no-matcher-override.yaml
+1 description: "expect.extend does not redefine a built-in matcher (toBe, toEqual, toStrictEqual, toMatchObject, toThrow
+2 scope: {language: typescript, files: ["@ts-tests", "**/vitest.setup.*", "**/__mocks__/**"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - has: {field: function, kind: member_expression, all: [has: {field: property, regex: "^extend$"}, has: {fie
+9           - has:
+10               field: arguments
+11               has:
+12                 kind: object
+13                 has:
+14                   any:
+15                     - {kind: pair, has: {field: key, regex: "^[\"']?(toBe|toBeCalled|toBeCalledTimes|toBeCalledWith|t
+16                     - {kind: method_definition, has: {field: name, regex: "^[\"']?(toBe|toBeCalled|toBeCalledTimes|to
+17                     - {kind: shorthand_property_identifier, regex: "^(toBe|toBeCalled|toBeCalledTimes|toBeCalledWith|
+18     # Vitest 5 declares ExpectStatic in its own bundled types (vitest/dist/chunks), earlier
+19     # versions in @vitest/expect.
+20       where:
+21         E: {type: {package: [vitest, "@vitest/expect"], name: ExpectStatic}}
+33   deps: [{ecosystem: npm, name: vitest, version: "5.0.4"}]
+34 tools: [vitest]
+#### packs/typescript/vitest/rules/no-mock-increase.yaml
+1 description: "A test file may not gain mocks: vi.mock, vi.doMock, vi.spyOn, vi.fn, also through an import alias (impor
+2 scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       mode: no-increase
+6       rule:
+7         kind: call_expression
+8         any:
+9           - has: {field: function, regex: "^vi\\.(mock|doMock|spyOn|fn)$"}
+10           - all:
+11               - has:
+12                   field: function
+13                   kind: member_expression
+14                   all:
+15                     - has: {field: object, kind: identifier, pattern: $V}
+16                     - has: {field: property, regex: "^(mock|doMock|spyOn|fn)$"}
+17               - inside:
+18                   kind: program
+19                   stopBy: end
+20                   has:
+21                     kind: import_statement
+22                     all:
+23                       - has: {field: source, regex: "^[\"']vitest[\"']$"}
+24                       - has: {stopBy: end, kind: import_specifier, all: [has: {field: name, regex: "^vi$"}, has: {fie
+40   deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]
+#### packs/typescript/vitest/rules/no-new-skip.yaml
+1 description: Tests are not skipped, made conditional, left as todo or focused with .only.
+2 scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       mode: no-increase
+6       rule:
+7         any:
+8           - {pattern: "it.skip"}
+9           - {pattern: "test.skip"}
+10           - {pattern: "describe.skip"}
+11           - {pattern: "it.todo"}
+12           - {pattern: "test.todo"}
+13           - {pattern: "describe.todo"}
+14           - {pattern: "$X.skipIf"}
+15           - {pattern: "$X.runIf"}
+16           - {pattern: "$X.only"}
+18   match: [files: {example.test.ts: "it.skip(\"a\", () => {});"}, files: {example.test.ts: "test.todo(\"later\");"}, f
+19   no_match: [files: {example.test.ts: "it(\"a\", () => { expect(1).toBe(1); });"}]
+20   deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]
+#### packs/typescript/vitest/rules/no-shuffle-opt-out.yaml
+1 description: "Test suites do not opt out of the random test order ({ shuffle: false } on a describe or test): a test t
+2 scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       mode: no-increase
+6       rule:
+7         kind: pair
+8         all:
+9           - {has: {field: key, regex: "^shuffle$"}}
+10           - {has: {field: value, kind: "false"}}
+20   deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]
+#### packs/typescript/vitest/rules/no-tautological-expect.yaml
+1 description: Assertions test something. No expect() on a literal, such as expect(true).toBe(true).
+2 scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         has:
+8           field: function
+9           kind: member_expression
+10           has:
+11             field: object
+12             kind: call_expression
+13             all:
+14               - has: {field: function, regex: "^expect$"}
+15               - has:
+16                   field: arguments
+17                   has: {nthChild: 1, any: [kind: "true", kind: "false", kind: "null", kind: undefined, kind: number, 
+19   match: [files: {example.test.ts: "it(\"a\", () => { expect(true).toBe(true); });"}, files: {example.test.ts: "it(\"
+20   no_match: [files: {example.test.ts: "it(\"a\", () => { expect(sum(1, 1)).toBe(2); });"}, files: {example.test.ts: "
+21   deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]
+#### packs/typescript/vitest/rules/no-test-env-branch.yaml
+1 description: Application code does not branch on whether it runs under Vitest.
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests", "!vitest.config.*", "!vitest.setup.*"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any:
+7           - {pattern: "process.env.VITEST"}
+8           - {pattern: "process.env.NODE_ENV === \"test\""}
+9           - {pattern: "process.env.NODE_ENV === 'test'"}
+11   match: [files: {example.ts: "if (process.env.VITEST) { mock(); }"}, files: {example.ts: "const t = process.env.NODE
+12   no_match: [files: {example.ts: "if (process.env.DEBUG) { log(); }"}, files: {example.ts: "const p = process.env.NOD
+13   deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]
+14 tools: [vitest]
+#### packs/typescript/vitest/rules/no-workspace-file.yaml
+1 description: No vitest.workspace file. Vitest 4 ignores it silently; declare test.projects in vitest.config instead.
+2 # test.projects exists from Vitest 3.2 (which deprecated the workspace file); before, the file is the only way
+3 when:
+4   dep: {ecosystem: npm, name: vitest, version: ">=3.2.0"}
+5 enforce:
+6   - run:
+7       phase: lint
+8       whole:
+9         shell: "! git ls-files -co --exclude-standard 'vitest.workspace.*' | grep ."
+10       when_changed: ["vitest.*"]
+16   deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]
+17 tools: [vitest]
+#### packs/typescript/vitest/rules/run.yaml
+1 description: Tests pass.
+2 scope: {language: typescript}
+3 enforce:
+4   - run:
+5       phase: test
+6       whole: {tool: vitest, op: test}
+7       files: {tool: vitest, op: test-changed}
+8       timeout: 300
+9       files_via: tool
+14       says: "vitest.config.ts:2 ERROR: Expected identifier but found end of file"
+21   deps:
+22     - ecosystem: npm
+23       name: vitest
+24       version: 3.2.4
+#### packs/typescript/vitest/rules/setup-ratchet.yaml
+1 description: "Vitest's config keeps what makes hidden test problems fail: a changed config may not drop the no-network
+2 scope: {files: ["**/vitest.config.*", "**/vite.config.*"]}
+3 enforce:
+4   - grep:
+5       mode: no-decrease
+6       pattern: "no-network\\.[cm]?[jt]s|shuffle:\\s*true"
+13   deps: [{ecosystem: npm, name: vitest, version: 5.1.2}]
+14 tools: [vitest]
+#### packs/typescript/vitest/tools/vitest.yaml
+1 # Vitest, the project's own (§16). What changed between its releases, for what Forge asks of it
+2 # (typescript/vitest/run: `vitest run`, `vitest run --changed`, `vitest run <files>`):
+3 #
+4 # - 0.8.4 added `--changed` (GitHub release v0.8.4: "add commands to run tests depending on
+5 #   changed files (#1078)"; v0.8.5 "rerun tests on --changed, if test was changed (#1115)").
+6 #   Verified: 0.8.3 rejects it (`CACError: Unknown option \`--changed\``, exit 1), 0.8.4 runs
+7 #   the tests related to the uncommitted change. 0.8.4 is the oldest covered release: older
+8 #   ones cannot do one of Forge's three invocations, and they are early-2022 0.x releases, not
+9 #   worth a range of their own.
+10 # - Nothing Forge invokes changed since: `run`, `run --changed`, `run <files>` behave the same
+11 #   on 0.8.4, 1.6.1, 3.2.7, 4.1.12, 5.0.5 (later `--changed` entries are fixes: v4.0.0 #8270
+12 #   `--changed` for `vitest list`, v5.0.4 #11432 project files and mocks, v5.0.5 #11583 quoted
+13 #   file names).
+14 # - Exit statuses: 0 passed; 1 failed tests; 1 `No test files found, exiting with code 1` when
+15 #   `run` finds no test file (0.8.x: `exiting code with 1`); `run --changed` with nothing
+16 #   changed exits 0 (`No changed files found` on 5.x, `No test files found, exiting with code
+17 #   0` on 1.x-4.x, `exiting code with 0` on 0.8.x).
+18 # - Usage errors are cac's: exit 1 (as failed tests) and an uncaught
+19 #   `CACError: Unknown option \`--x\`` on stderr, every covered release.
+21 description: Vitest, the project's own
+22 source:
+23   - project
+24 packages: {npm: vitest}
+25 versions:
+26   verified: "5.0.5"
+27   ranges:
+28     - from: "0.8.4"
+29       source: "github.com/vitest-dev/vitest/releases/tag/v0.8.4: run tests depending on changed files (#1078)"
+30       ops:
+31         "test": [run]
+32         "test-changed": [run, --changed]
+33         "test-files": [run]
+34 operations:
+35   "test": {rest: true}
+36   "test-changed": {rest: true}
+37   "test-files": {rest: true}
+38 usage: {exit: [1], pattern: "^CACError: Unknown option "}
+39 errors: {stream: stderr}
+40 diagnostics:
+41   lines:
+42     - {pattern: '^\s*FAIL +(\|[^|]*\| )?(?P<path>[^\s]+\.[A-Za-z]+)( |::|$)'}
+#### packs/typescript/vue/nuxt/pack.yaml
+1 description: Nuxt server routes and runtime config.
+2 when:
+3   dep: {ecosystem: npm, name: nuxt, version: '>=3.0.0'}
+4 norms:
+5   - text: |
+6       Nuxt: server routes in `server/api/` and `server/routes/` read input with h3's validated helpers, `readValidated
+7   - text: |
+8       `runtimeConfig.public` is sent to the browser: no key there names a secret, private key, password, credential, t
+9   - text: |
+10       In `.vue` files, `import.meta.client` / `.server` / `.dev`, never `process.client` / `.server` / `.dev`.
+11   - text: |
+12       No module-level `ref()` / `reactive()` in `composables/` or `utils/` (shared by every SSR request): `useState("
+#### packs/typescript/vue/nuxt/rules/no-process-flags.yaml
+1 description: "In .vue files, use import.meta.client, .server, .browser and .dev, not process.client, process.server, p
+2 scope: {files: ["**/*.vue"]}
+3 enforce:
+4   - grep:
+5       pattern: "(^|[^.a-zA-Z0-9_$])process\\.(client|server|browser|dev)([^a-zA-Z0-9_$]|$)"
+9   deps: [{ecosystem: npm, name: nuxt, version: 3.0.0}, {ecosystem: npm, name: vue, version: 3.0.0}]
+10 tools: [tsc]
+#### packs/typescript/vue/nuxt/rules/no-public-secret.yaml
+1 description: "runtimeConfig.public is sent to the browser; no key there names a secret, private key, password, credent
+2 scope: {language: typescript, files: ["nuxt.config.*"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: pair
+7         all:
+8           - has: {field: key, regex: "(?i)(secret|private|passw(or)?d|credential|token|api_?key|access_?key|auth_?key|
+9           - not: {has: {field: key, regex: "(?i)(publishable|public|anon|site_?key)"}}
+10         inside:
+11           kind: object
+12           inside:
+13             kind: pair
+14             has: {field: key, regex: "^[\"']?public[\"']?$"}
+15             inside:
+16               kind: object
+17               inside: {kind: pair, has: {field: key, regex: "^[\"']?runtimeConfig[\"']?$"}}
+29   deps: [{ecosystem: npm, name: nuxt, version: 3.0.0}, {ecosystem: npm, name: vue, version: 3.0.0}]
+#### packs/typescript/vue/nuxt/rules/no-shared-module-state.yaml
+1 description: "No ref(), reactive(), shallowRef() or shallowReactive() at module level in composables/ or utils/: on th
+2 scope: {language: typescript, files: ["composables/**", "app/composables/**", "utils/**", "app/utils/**"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         has: {field: function, regex: "^(ref|reactive|shallowRef|shallowReactive)$"}
+8         inside:
+9           kind: variable_declarator
+10           inside: {kind: lexical_declaration, any: [inside: {kind: program}, inside: {kind: export_statement, inside:
+14   deps: [{ecosystem: npm, name: nuxt, version: 3.0.0}, {ecosystem: npm, name: vue, version: 3.0.0}]
+#### packs/typescript/vue/nuxt/rules/server-validate.yaml
+1 description: "Nuxt server handlers read input with readValidatedBody, getValidatedQuery or getValidatedRouterParams an
+2 scope: {language: typescript, files: ["server/**"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         has: {field: function, regex: "^(readBody|readFormData|readMultipartFormData|getQuery|getRouterParams|getRoute
+8         not:
+9           any:
+10             - inside: {kind: arguments, stopBy: neighbor, inside: {kind: call_expression, stopBy: neighbor, has: {fie
+11             - inside: {kind: await_expression, stopBy: neighbor, inside: {kind: arguments, stopBy: neighbor, inside: 
+29   deps: [{ecosystem: npm, name: nuxt, version: 3.0.0}, {ecosystem: npm, name: vue, version: 3.0.0}]
+#### packs/typescript/vue/pack.yaml
+1 description: Vue 3 single-file components (vue-tsc, v-for keys, v-html).
+2 when:
+3   dep: {ecosystem: npm, name: vue, version: '>=3.0.0'}
+4 norms:
+5   - tools: [tsc, vue-tsc]
+6     text: |
+7       Vue 3 with `<script setup lang="ts">` single-file components; `vue-tsc` type-checks `.vue` files (tsc does not).
+8   - text: |
+9       Templates: an element with `v-for` binds a `:key` that uses its item, no `v-if` with `v-for` on one element, dir
+10   - text: |
+11       Refs are read with `.value` in script code (never as a condition or operand), and `setup()` does not destructur
+12   - text: |
+13       `v-html` and `:innerHTML` are not used in `.vue` files: they render unescaped HTML. Render text with `{{ }}`, o
+14   - text: |
+15       Vue 2 template syntax is not used (Vue 3 ignores it): `v-model:prop` instead of `.sync`, `v-slot` / `#name` ins
+#### packs/typescript/vue/pinia/pack.yaml
+1 description: Pinia stores in Vue.
+2 when:
+3   dep: {ecosystem: npm, name: pinia}
+4 norms:
+5   - text: |
+6       Pinia: state and getters destructured from a store lose reactivity; destructure `storeToRefs(useStore())` (actio
+#### packs/typescript/vue/pinia/rules/store-to-refs.yaml
+1 description: "State and getters destructured from a Pinia store go through storeToRefs(); a plain destructure copies t
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: variable_declarator
+8         all:
+9           - has: {field: name, kind: object_pattern}
+10           - has: {field: value, kind: call_expression, has: {field: function, pattern: $F}}
+11     # The called function is a store (the useX that defineStore returns) by its type (§15.1).
+12       where:
+13         F: {type: {package: pinia, name: StoreDefinition}}
+23   deps: [{ecosystem: npm, name: pinia, version: "4.1.0"}, {ecosystem: npm, name: vue, version: "3.5.44"}]
+#### packs/typescript/vue/rules/biome.yaml
+1 description: "The Biome checks switched on in vue code report as errors: fix what Biome says."
+2 scope: {"files": ["**/*.vue", "**/*.ts", "**/*.mts", "**/*.cts"]}
+3 enforce:
+4   # setup() does not destructure its props parameter: the destructured values are read once and lose reactivity (use p
+5   - tool:
+6       tool: biome
+7       codes: [lint/correctness/noVueSetupPropsReactivityLoss, lint/correctness/noVueRefAsOperand, lint/correctness/use
+8       settings:
+9         html:
+10           experimentalFullSupportEnabled: true
+18   deps: [{ecosystem: npm, name: vue, version: 3.0.0}, {ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}]
+#### packs/typescript/vue/rules/no-v-html.yaml
+1 description: "No v-html or :innerHTML in .vue files; they render unescaped HTML (XSS). Render text with {{ }}, or sani
+2 scope: {files: ["**/*.vue"]}
+3 enforce:
+4   - grep:
+5       pattern: "(^|\\s)(v-html|:innerHTML|v-bind:innerHTML)\\s*="
+9   deps: [{ecosystem: npm, name: vue, version: 3.0.0}]

@@ -1,0 +1,1 @@
+{"DUP|crates/forge-check/src/exec/action.rs:215": "a unit at `my pkg` (a directory with a space holding a manifest) whose rule runs ruff: the note shows `(cd my pkg && ruff check ...)`, which the person cannot paste"}

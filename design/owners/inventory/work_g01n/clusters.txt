@@ -1,0 +1,374 @@
+repository path of an absolute path|the repository-relative form of an absolute (or tool-printed) path under the repository root|655 651 656 664 665 530 652 649
+repository path of a path relative to a directory|a directory-relative or unit-relative path joined to its directory and normalised into a repository path|654 650 653 648 398 516 402
+absolute path of a unit-relative path|the absolute path on disk of a path given relative to a unit or the repository|21
+unit-relative path of a repository path|a repository path as seen from inside a unit's directory (none outside the unit)|856 16
+absolute path of a path a call names|the absolute path of a path written in a call or shell word, from the call's cwd with ~ and $HOME expanded|19 20 510
+directory a cd moves to|the working directory after cd, pushd or popd (cd alone goes home)|119 189 191 192
+known directory of a command's place|the directory of a guard Dir value when it is statically known|195
+starting directory of a command|the directory a launched command starts from|746
+working directory of a hook call|the session's working directory taken from Claude Code's hook input|705
+lexical normal form of a path|a path with . and .. segments resolved lexically, symbolic links never followed|437 485 533 517
+relative path contained under a root|a relative path accepted only when it stays clean and under its root, refused when it escapes|139 522 970 529
+physical form of a path|a path with symbolic links resolved, also when the path or its parents do not exist yet|550 551 552
+directories at and above a directory|the walk from a directory up to the repository root (ancestors of a path)|38 39 182 183 185 186 188 509
+nearest directory at or above holding a file of a set|the closest ancestor directory that holds a marker or one of a set of files|475 476 477 478 479 449 781 926
+nearest project directory|the nearest directory holding forge.lock or forge.yaml up to the repository root|480 481 657 275
+repository root of a directory|the top of the git repository holding a directory, or none when not in one|659 658 676 647
+repository a command works in|which repository a command or hook process works on (CLAUDE_PROJECT_DIR, input cwd or process cwd)|663 692 660
+no cache or state root found|the failure when the home directory, cache root or state root cannot be found|366 367 482 483
+git port|Forge's one access to git: the port, its state and the environment it is built from|323 324 325
+git repository handle|a git repository opened at its root, the handle runs operate on|635 636 326
+git executable|the real git binary Forge runs, resolved once (behind the macOS shim)|314 589
+git invocation with Forge's flags|a git command line with the -c flags Forge always passes|317 318 319
+stdout of a git command|the output of a git command run in a repository, optionally fed input|756 757 758
+git commands outside the Git port|raw git argument vectors built outside forge-core's Git port|313
+git attribute values of paths|the values of git attributes for a set of paths (check-attr, in batches)|309 310 311
+git attribute test spec|the parsed form of a git attribute test (name, name=value, !name)|308
+whether git ignores a path|whether git's ignore rules exclude a path|981
+ignored files of the repository|the files git ignores in the working tree (ls-files --ignored)|380
+path inside the git directory|the location of a file under the repository's git directory (objects, index, patches)|515 322
+excluding paths from git's listing|paths added to git's info/exclude so git does not list them|221
+installed environments linked into a case repository|package environments of a pack test case linked into its case repository|394
+repository files listed by git|the files git ls-files lists for a repository|272 641 638
+changed paths of the working tree|the paths git status reports as changed in the working tree|133 134 538 755
+paths a diff changes|the paths a name-only diff between revisions or trees reports|536 891
+paths of NUL-separated git output|the list of paths parsed from git's -z output|540 541
+file content at a revision|the bytes of a file at a revision, none when absent there|232 233 165
+commit a revision names|the object id a revision (HEAD included) names|355 356 357 491
+case head committed|the commit made in a pack test case repository, with its change written|114 115
+merge base of two revisions|the common ancestor commit of two revisions|467
+default branch of a repository|the branch a repository treats as default (main, master or origin's)|176 177
+whether head is on a branch|whether HEAD points at a branch rather than a detached commit|983
+blob ids of working tree files|the git object ids of working-tree files|87
+working tree as a git tree|the git tree object of the current working tree, written through a private index|813 999 1000 80 922
+files changed between two trees|the paths added or modified between two git trees|264 269 270
+uncommitted state of the working tree|the uncommitted tracked and untracked paths now, with their blob ids|846 847 848 849
+paths that are Forge's, git's or Claude Code's own|paths under .forge, .git or .claude that are never sources, never part of a change and never collected|537 539 954 936 187 304 274 273 184
+unit's files outside skipped directories|a unit's listed files with skipped directories left out|852 854
+value without Forge's directories|a tool's printed value with Forge's own directories taken out|870
+path prefixes a tool prints|the prefixes a tool prints before paths, stripped when reading its output|528
+.forge directories that are Forge's outputs|which .forge subdirectories Forge writes (so are not plan inputs)|1 2
+Forge's directory layout in a repository|where .forge and its subdirectories (personal, tools) are in a repository|301 302 548
+compiled glob of a pattern|a pattern compiled into a matcher (literal or regex) as written|152 154 342 330
+process cache of compiled globs|the process-wide cache of compiled glob patterns|153 577
+regex of a glob|the regular expression source a glob compiles to, piece by piece|345 624 619 620 622 623 155
+hidden-segment guard of a wildcard|the regex guard that stops a wildcard from matching a hidden path segment|360 361 362 621
+glob dialect|the one glob syntax and which variant (repository files or names) a site uses|332 637 798 344
+whether wildcards reach hidden segments|whether a wildcard may match hidden or vendored path segments and literal hidden segments|993 998 445 94 949
+glob compile failure|the error of a glob that does not compile|331 333
+glob anchored under a directory|a glob made relative to a unit or repository directory|328 919
+whether a glob names one path|whether a pattern has no wildcard and so names exactly one path|942 968
+whether a glob matches a directory holding a path|whether a glob matches some ancestor directory of a path|940
+whether a path matches a glob|whether one compiled glob matches a path|961
+glob list with exclusions|a list of globs compiled with ! exclusion entries, in a dialect|335 339 340 336 212 382 495 546 939 563 334 349 350
+whether a path matches a glob list|whether a path matches an including entry and no excluding one|962 963 384 979
+file-pattern list with roles, anchors and exclusions|a file pattern list of globs, @role entries, /anchors and ! exclusions|258 337 338 341 494 329 343 211 245 671 934 346 347 348 938
+role's own globs never naming a role|the load check that a role's own globs do not name a role|670
+name glob list|a list of globs over file names (no exclusion)|150 151 156 472
+whether a path or its file name matches name globs|whether a path or its last component matches a name glob list|965 966
+globs the plan's conditions read|the globs and files the plan's conditions read, compiled, with the files they matched|149 159 160 276 351 277 535 912
+repository files a glob reaches|the repository files a role glob reaches|639
+whether a glob reaches a path|whether a glob matches and is allowed to reach a path (unit, vendored rule)|941 943
+entries of a directory matching a one-name glob|the sorted entries of a directory whose name matches a one-segment pattern|206 207 208 209
+path template filled from a path|a related-file template ({file},{dir},{name},{stem}) filled for a path|532 627 689
+path template as a glob|a related-file template turned into a glob|531
+file text, none when absent|a file's bytes or text, none when the file does not exist|10 98 231 250 791 173
+file text read lossily|a file's text read with invalid UTF-8 replaced|249 453 785
+port reading repository files|the port and its implementations that read bytes and identity of checkout files|96 97 99 100 135 136 566 247
+file I/O error at a path|an I/O failure carrying the path it happened at (cannot read / cannot write)|234 251 252 254 397 396
+atomic write of a file|a file written to a temporary sibling then renamed, with its directory made|51 52 53 255 257 1002 256
+directory and parents created|a directory created with its parents before a write|193 782
+private file and directory modes|the user-only 0700 directory and 0600 file modes of state files|547 569 570 572 573 575 719
+private directory created|a state directory created with user-only mode|571
+private file written|a state file written atomically with user-only mode|576
+JSON state file read and written|a state file kept as JSON, read with a default when absent and written privately|403 404 574
+errors of state reads turned into defaults|whether an unreadable or corrupt state file is an error or reads as empty|217
+lines appended to a log file|a line appended to a log file, its directory made|438 441 442 9
+debug log line appended|a line written to Forge's debug log|174
+copy of a file with texts replaced|a file's text with some texts replaced, written to a copy|169 95
+text of a file with neutralised texts|a file's text with given texts neutralised for a tool run|790
+recursive copy of a tree|a directory tree copied recursively|615
+symbolic link made at a path|a symbolic link created at a path, parents made|778 779
+every file below a directory|the recursive listing of files below a directory (skipping desktop litter)|218 265 266 267 268 399
+snapshot of a directory tree|a map from relative path to bytes of every file below a directory|616 742 743
+modification times of every file below a directory|the modification time of each file below a directory|469
+executable named X below a directory|the first executable of a name found below a directory|224
+whether some file below a directory contains a text|whether any file below a directory contains a text|984
+first executable on PATH|the first executable of a name on a search path|223 288 289 290
+PATH without Forge's launchers|the search path or executable lookup with Forge's own launcher directories left out|291 534
+whether a path is an executable file|whether a path is a regular file with an execute bit|951
+whether a file exists|whether a path exists as a file now (on disk or in a view)|932 976 971 947 948
+modification time of a path|a path's modification time since the epoch|11 468
+whether a path is older than an age|whether a path's modification time is older than a given age|958
+old test leftovers pruned by age|test runs and test projects removed when older than an age|492 493
+file modification time set to the past|a file's modification time set to a fixed past time (tests)|237
+SessionStart sweep|the removal of old snapshots and session stores at SessionStart, by last touch|723 777 915
+identity of a file|the stamp (size, mtime, ctime, inode) that tells a file changed without reading it|307 372 373 375 376 377 379 235 236
+racily-clean window|the modification-time window in which an identity cannot prove a file unchanged|581 582
+a file as observed|what Forge observed of one file (identity, hash, answers) and its state in this process|8 12 416
+whether a file's observation is valid now|whether a kept observation still matches the file|935
+sha256 hex of bytes or a file|the lowercase hex SHA-256 of bytes, a text or a file|725 726 727 728 729 730 731 359
+whether a text is a sha256|whether a text is a well-formed (lowercase) SHA-256 hex, and its refusal|973 974 617
+hash of a file's text|the content hash of a file's text (memory, identity of a synced text)|353 354 374
+short id of a physical path|the 16-hex repository id hashed from a physical root path|643 644 645 646 737 632 633 634
+socket of a server|the socket path of a server or the type service of a repository|35 444 744 844 845
+name used as a path component|an id, unit path or session id made safe to use as a file name|259 260 474 690 706 707
+file name of a path|the last component of a path or command name|238 430 431
+file name without its last extension|a file name with its last extension removed|239
+directory of a relative path|the directory part of a relative path|196 197
+segments of a directory|the segments of a relative directory path|694
+distance between a directory and a file|how many directories separate a file from a directory|203
+whether a path is at or under a directory|whether a path is a directory or lies below it|952 959 960 972 931
+whether a path is in a catalogue's reach|whether a file's directory is a catalogue's directory or one above it|930 955
+whether an absolute path is in the repository|whether an absolute path lies inside the repository root|967 977
+whether a path is inside Forge's roots|whether a path lies in Forge's cache or state roots (Forge's internals)|956 893
+where a file outside the repository is|the area (temp dir or elsewhere) of a file outside the repository|45 916
+whether two paths are the same file|whether two paths name the same file on disk|991 992
+include path of a file as a config names it|the path a config file names an included file by|383
+path of a file URL|the path a file:// URI names, percent-decoded|518 519 253
+display form of a path|a path shown root-relative or ~-relative|201 202
+whether bytes read as binary|whether a file's bytes are binary (and so skipped by grep)|980 86
+prose files skipped by grep|which prose files grep leaves out|579
+pack code's view of a directory's files|the read-only file view pack code gets, and pack code reading the file system directly|190 587 887 181
+directory entry|one entry of a directory and what it is|194 890
+entries of a directory, by name|the entries of a directory listed by name|210
+whether a path is a unix socket|whether a path is a unix socket|950
+whether a directory holds an entry|whether a directory holds an entry of a name|928
+whether a directory holds links|whether a directory tree contains symbolic links|929
+size of a tree|the total size of the files below a directory|740
+run files of a given name|the files of a given name in a run, installed-package directories aside|684 685
+unit's Python files|the Python files of a unit|855
+top-most directories of roles' files|the shallowest directories holding a role's files|807
+first existing config of a runner|the first config file of a test runner that exists|292
+module path below package markers|the dotted module path of a file under package marker files|471
+case files written|the files of a pack test case written under a directory|113
+policy case files written executable|the executable files of a policy test case|564
+previous case files pruned|files of an earlier test case removed|567
+case repository and run state cleared|a pack test case's repository and its run state removed|117
+case packages installed once per manifest set|the one install of a test case's packages per manifest set, its marker and lock|116 459 222
+directory of a test project|the cache directory of a pack test project, named by hash digits|198 352
+cache and state roots|Forge's per-user cache root and state root from the environment|101 102 103 753 105 296 294 295 297
+layout of the state and cache roots|where every state and cache file lives under the roots, owned by Home|542 681 303 754 747 752
+home directory|the person's home directory|364 799
+config root|Forge's per-user configuration directory|162 163
+xdg base directories of the environment|XDG_CACHE_HOME, XDG_CONFIG_HOME and XDG_STATE_HOME as read from the environment|1005 1006 1007
+path of a machine input|the path of a machine-level input with ~ and {config_dir} expanded|521 365
+tool cache layers|the tool cache layers (writable, read-only) in lookup order and their access|23 677 803 804 805 1001 586
+directory of a tool release|the cache directory a tool release is installed in|199 553
+path of a forge release binary|the cached path of a Forge release binary|520 106
+lock of a release|the lock path of a Forge or tool release install|450 451
+lock file opened for a lock|a lock file opened (directory made) for an exclusive cross-process lock|446 447 448
+server start lock|the lock taken while a server starts|13 780
+PATH directory of a tool|the PATH directory where a tool's pinned executables are linked|514 680 512 513 37
+launcher directory of a tool|the directory of Forge's launcher scripts for a tool|432 679
+shared directory of an installer tool|the shared cache directory of an installer tool|732
+place of a server on disk|the directory and files of a server (home, log, starting mark, supervision record)|555 920 368
+server log of a repository|the log file of a repository's server|702 703 452
+a server's supervision record|the record of a server's supervised lifecycle, read and written|18 612 1003
+fingerprint of a server configuration|the fingerprint that tells a server's configuration changed|286
+install-complete marker|the file whose presence means a package install completed|391 392 393
+install directory of a pin|the directory a pinned tool is installed in|387
+pinned release unpack and lock|a pinned release unpacked under its lock|554
+install lifecycle of a cache directory|the install state of a cache directory (absent, incomplete, installed, failed)|390
+remembered install failures|the failure memory of tool installs: path, key, read, remembered and forgotten|388 389 629 525 420 227
+facts directory|the directory of kept facts|225
+downloads configuration file|the person's downloads configuration file|204
+selector configuration file|the person's selector configuration file and its name|695 473
+selector directory|the directory of the selector's consent store|698 696
+selector store|the selector consent and key store and its file names|697 699 700 768
+selector store failure|the error of the selector consent store|769
+state directory of a level|the state directory of a repository or of the user level|748 749 750 868 661
+machine record path of a repository|where a repository's machine record is|454 455 456 457 458 523
+records of this machine|the machine records of every repository on this machine|614 801
+memory file of a repository|the file holding Forge's memory of a repository's files|461 462
+notes file of a level|the hooks notes file of a level|487 488 489 751
+plan cache file of a level|the session plan cache file of a level|561 562
+verdicts log of a level|the verdicts log of a level|872 874
+verdict recorded|a verdict written into the session store|873
+session store directory|where a session's store lives (repository or user level)|704 714 715 717 869
+layout of a session store|the subdirectories and item files of a session store (bases, bash, mirror)|435 818 82 505 241
+capability log of a repository|the capability log of a repository: path, text, appended lines|107 109 110 111 44 108
+rule state directory|the state directory kept for a rule across runs|682 683
+run scratch directory|the per-run scratch directory under the repository state|687 688 526
+directory removed when its holder ends|a scratch or copies directory removed when the value holding it is dropped|200 630 59 140
+scratch work directory of a call|the scratch directory an action or call works in|24 693
+unique scratch name in this process|a name unique within this process (pid and counter or time)|850 802
+kept launch and activation state|the launch and activation answers kept per session plan|415 25 40 434 524
+session store|everything one session's store holds and its loading|220 498 713 400 716 500
+store item read and written|one session store item read, written or updated|770 771 772
+session store lock|the lock held on a session store and its release|773 774 718
+concurrent update of a shared state file|whether read-modify-write of a shared state file is serialised across hooks|157 158
+turn held in the session store while a hook decides|whether the session lock is held while a hook decides|822
+behaviour counts per agent|the behaviour counts kept per agent in the session store|84 85
+capability memory replaced|the capability memory written into the session store|112
+findings held for a batch|findings held in the session store until released|282 358
+norm updates recorded|norm updates written into the session store as told|484
+not-enforced rules recorded|not-enforced rules written into the session store|486
+reviews recorded|reviewer and reviews written into the session store|667 668
+turn replaced|the turn written or updated in the session store|825 838
+a call's snapshot record|the record of a Bash call's snapshot: file, read, written, forgotten|3 4 76 77 78 79 75
+files a call changed recorded|the files a call changed written into the store|262
+Bash snapshots of a session|the Bash snapshot trees a session keeps|83 81
+Bash snapshot budget|the time budget of a Bash snapshot|74
+snapshot before a shell call|the snapshot taken before a shell call|741
+failed Bash call collected|a failed Bash call's files collected|226
+outside mirror of a file|the copy of a file outside the repository kept to compare with, and the mirror emptied|244 568 506 712
+files a call changed|the files an edit or Bash call changed|261
+files the turn created and changed|the files the turn created and changed, given to the reviewer|278
+turn snapshot|the snapshot of the uncommitted state taken when a turn opens, with base copies|829 815 817 834 833 832
+contents of the turn snapshot|what the turn snapshot holds and leaves out|168 831
+turn snapshot as a run reads it|the turn snapshot handed to a run as its base|830 816 66 900
+contents at the turn's start|a path's contents at the turn's start|167 166 511 248
+uncommitted paths at turn start|the paths uncommitted at turn start, with whether git tracked them|503 901 809 544 982
+turn lifecycle state|the turn's state and data|823 820 821 205
+turn transitions|how the turn changes between its states|810 835 800
+turn transition at a person's prompt|what a person's prompt does to the turn (open, continue, reset)|836 894 819 824 828
+turn transition at Stop|what Stop does to the turn|837
+turn request|the request of a turn and its size|826 827
+advice shown this turn|advice already shown in this turn|36 839
+test edits approved this turn|test edits approved in this turn|784 841
+catalogues given this turn|catalogues already given in this turn|118 840
+how a Stop run went|the outcome of a Stop run, including one that cannot run|370 764 765
+how the last stop went|the last Stop outcome kept for a tree, and Stop on an unchanged, passed or failed tree|371 428 429 763 761 762 766
+what Stop decided|what Stop decides, including keeping the turn after a block|909 89
+inputs of a Stop decision|what a Stop decision reads|386
+stop blocks budget|how many times Stop may block and when the count resets|759 88
+Stop judges only the repository|Stop judges files of the repository only|760
+Stop without snapshot|Stop when no turn snapshot was taken|767
+commit during the turn|a commit made during the turn|144
+what a run judges|the coverage of a run: its change against a base, or the whole project|896 897 898 171 122 990 995
+what a run is asked to judge|the request that starts a run and its trigger|895 814
+same findings across triggers|the same findings whatever trigger starts the run|691
+change since a revision|the change of the working tree against a revision (HEAD, a commit, a pull request base)|126 120 143 580
+change since the branch's start|the change since the branch left its base, judged by base: branch enforcements|127 129 90 91 92 93 944
+change since the turn snapshot|the turn-end change against the turn snapshot|128 842
+change of paths against base contents|a change built from paths and their base contents|123
+a path taken into the change|a file a tool rewrote taken into the run's change|15 17 669 230
+unstaged edits set aside|unstaged edits saved as a patch so a commit run judges staged content|861 6 745
+unstaged edits put back|the unstaged patch applied back, and the error for a left-behind patch|860 864 216
+unstaged patch file|the name and path of the unstaged patch file|862 863 527
+whether a change holds a path|whether a path is among a change's changed paths|925 927 953 989 543
+whether the change created a path|whether a path is new in the change|987 988
+whether the base had a path|whether a path existed at the base|985 986
+text of a file at the base|a file's text at the change's base|786 792 793
+text of a file now|a file's current text|787 795 794
+text of a file on a side of a change|a file's text on the base or the current side of a change|789 788 490 738 739
+base copy of a path in a change|the path of a changed file's base copy|61 62 63 60
+base copies of a type check|the base copies written for one type check and their directory name|58 64 843
+added lines of a text against its base|the lines of a text that a change added against its base text|33 31 32 29
+range of added lines|a range of added line numbers|27 583
+whether a line is one the change added|whether a given line of a file was added by the change|945 946 924
+intersection of line ranges|the overlap of two sets of line ranges|395
+lines changed between two texts|the changed line hunks between two texts (Myers diff)|131 439 443
+lines a change removed|the lines a change removed from a file|440 631
+added lines against formatted base copies|added lines judged against base copies as their formatters write them|28 30 34 797 305 407
+base tree copy|a copy of the tree at the base where an action reruns|69 71 72 170 7 811 812 271 556
+largest ignored copy|the size limit for ignored files copied into a base tree|70 427
+what building a base tree reads|the inputs of building a base tree|899 902 903
+where a run reads its files|where a run reads and keeps its files|917 918
+why a comparison could not be made|the reason a base comparison failed|997 504
+rerun of a job at the base|a job run again on the base (served overlay or base tree copy)|666
+comparison with a base rerun|findings compared with a base rerun one for one by key, to keep what the change caused|146 147 148 424 56 57 67 145 283 281 280 378 55
+whether a finding is in or about a changed file|whether a finding lies in or is attributed to a changed file|937 180
+attribution of files findings|attribution of a files enforcement's findings|54
+pattern match attribution|attribution of pattern-match findings|545
+self-attributed candidates|candidates that attribute themselves|701
+unlocated failure|a failure with no location|857
+unresolved imports as machine state|unresolved imports treated as machine state|859
+whole-project origin|the origin of a whole-project finding|996
+job's files in scope|the files of a job in its scope, and the files a rule may be given|401 933 263
+changed files there now|the changed paths in a unit that still exist|130 132
+files tree of a job|the change tree a files job reads|124 279
+unit's files with the change's files|a unit's files joined with the change's files|853
+unit directory in the tree|a unit's directory inside the run's tree|851
+what a change is compared with|the base a change is compared with|888
+deleted paths of a change|the paths a change deleted|178
+change of a call|the change an extension call sees|121
+change required by a change-only check|the change a change-only check requires|125
+base view of a call|the base side an extension call sees|73
+a change as a unit reads it|a change made unit-relative for a unit's code|5
+SessionStart repository summary|the repository facts and summary shown at SessionStart|721 722 662
+memory of observed files|what Forge observed of the repository's files, kept between commands|463 908 911 642
+what a command read of the files|what one command or computation read of the files|466 889 914
+memory kept in a state file|the port that recalls and keeps the memory in its state file|464 565 906 907 460
+writing the memory|the memory written back, including when the files are dropped|1004 410 411
+memory lock|the lock of the memory|465
+trace lock|the lock of a trace|808
+whether a trace still holds|whether what a computation read is unchanged|975
+kept answer of a pattern over a file|the kept answer of a pattern over a file|412 406
+kept answer of an ask way|the kept answer of an environment ask|413
+roles kept in memory|the file roles kept in memory and recalled|672 673 674 675 408 409 414
+key of the role index|the key of the kept role index|422
+debug text of the memory|the debug rendering of the memory|175
+module dependency direction in forge-model|the dependency direction among forge-model's root modules|470
+key of the session plan|the key of a cached session plan from the fingerprint of its inputs|423 708 776 287 640 385
+fingerprint line of a file|the fingerprint line of a file or of every file below a directory|284 285
+cache key header|the Forge-version header line of a cache key|104
+session plan from cache or planned|the session plan read from cache, or planned and kept, once per process|709 710
+whether a cached session plan is still valid|whether a cached session plan's key still matches|923
+session plan summary|what the hooks read of a session plan (norms, policies, tool table answers)|711 14 26 910 806
+fields of Forge's own stored files|serde defaults on fields of Forge's own stored files|228
+cross-run answer cache|the version cache that keeps answers of commands across runs, its file and entries|172 877 875 417 775 242 215
+answer kept under a key|an answer (version) kept and looked up under a key|41 42 43 881 882 884 885 883 418
+key of a kept answer of a command|the key a command's kept answer is stored under|419 421
+version cache size|how many entries the version cache keeps|214 878
+version cache read and written|the version cache loaded and written back|876 879 880 886
+record store read|a record store (forge.lock, machine record) read from TOML|594 501 499 496 588 600 606 607 609
+record store text written|the TOML text of a record store|502 796
+record store wire format|the TOML wire shape of a record store and its entries|593 592 601 602 605 608 599
+recorded value|a recorded JSON value and its value/json keys|610 603 405 611 871
+one recorded artifact|one artifact a record lists and the files its entry may be in|497 229 47 724
+records of a level|the record stores of a level that exist on disk|613 219 994
+record that cannot be used|a record refused as unparseable or unusable|595 618 858
+record version keys and tables|the version keys and tables of a record|596
+record's first line|the first line of a record file|598
+whether a record lists no artifact|whether a record lists no artifact|969
+record complete for remove|a record complete enough for remove|590
+record content|what a record contains|591
+record written after changes|the record written after apply changes|597
+shared record machine independent|the shared record holds no machine-specific value|735
+Forge version a record pins|the Forge version the lock or shared record pins|298 299 300
+shared record file name|the shared record's file name, path and what its presence means|733 734 736
+user record file name|the user record's file name and paths|866 867 433
+recorded form of an artifact path|an artifact path as a record writes and reads it|604 46
+artifact path shown|an artifact path shown to the person|48
+absolute path of an artifact path|the absolute path of an artifact path|22
+what an artifact path is relative to|the root an artifact path is under (base or Claude Code's directory)|892 678 49 50
+relative path of an artifact path|an artifact path's relative part|628
+places of a level|the places apply writes at one level, and the files it touches|436 558 559 560 65 243 557 138
+command with a cold cache|a harness command or session run with a private empty tool cache|141 142 720
+config ratchet|the ratchet of a config enforcement|161
+ratchet count over a change|the ratchet count over a change|584
+delivered prompt|the prompt delivered to the agent|179
+file set and compare|the files enforcement's set and compare forms|246
+forms of a files enforcement|the forms a files enforcement takes|306
+phase and base of a files enforcement|the phase and base of a files enforcement|549
+forbidden files|the forbidden files enforcement|293
+immutable files|the immutable files enforcement|381
+pair companion|the companion of a pair enforcement|507
+pair needs|what a pair enforcement needs|508
+related files naming|how related files are named|626
+keys comparison operations|the comparison operations of a keys enforcement|425
+keys requirement operations|the requirement operations of a keys enforcement|426
+git failure|a git command that failed, with status and stderr|312 315 316
+git not installed|the failure when git is not installed|320 321
+process failure|a process that could not run|578
+hierarchy declarations cached|type hierarchy declarations cached while they cannot change|363
+reach caches invalidated|reach caches dropped when their inputs change|585
+hook decisions performing state writes|hook decision code that writes state|369
+temporary files written into the working tree|temporary files Forge writes inside the working tree|783
+CI command lines|the CI command lines of a machine report|137
+run policy table|the run policy table|686
+what deleting a root loses|what deleting a cache or state root loses|904
+what the repository holds of Forge|what the repository holds of Forge|913
+what finding environments read|what finding environments reads|905
+where git runs hooks|the directory git runs hooks from|921
+entries of a record file|the entries of a harness record file|213
+file names never part of a pack|desktop litter file names never part of a pack|240
+text of a file at the base|x|68
+content hash of a pack file|the content hash of a pack file|164
+git port|x|327
+related file text without comment lines|a related file's text with its comment lines removed|625
+untracked files|the untracked files of the working tree|865
+whether a path is judged|whether a changed path is judged (not Forge's own, not excluded)|957 978
+whether a path matches a permission path pattern|whether a path matches a permission rule's path pattern|964

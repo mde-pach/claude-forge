@@ -1,0 +1,325 @@
+CI step forced to pass	multi-same	Shared data
+CORS allowing every origin	multi-differ	One rule
+Claude Code minimum version	multi-same	CLAUDE_CODE_MIN as a Version const (const fn or LazyLock with expect); the e2e harness reads it from `claude-forge --version`-style output or a generated file instead of a literal
+Express 5 route path syntax	multi-same	Shared utils
+JSON line exchange on a Unix socket	multi-differ	Name an ANSWER wait in the harness waits table
+JSON of a project file	multi-differ	Delete json_file; one read_json with an explicit Option form if absence is a case
+JWT verification and algorithm pinning	multi-same	where: declared
+MCP servers set up in a project	multi-differ	one ProjectServers::mcp_holding result carried in the session plan and the report
+ORM query inside a loop	multi-same	Shared utils
+PEP 508 requirement	multi-differ	Requirement::parse the only PEP 508 reader; new-deps receives names through the request's dependencies (pypi form)
+SQL built by interpolation	multi-differ	Shared utils
+TypeScript compiler tool per TypeScript generation	multi-same	None beyond the LSP map
+TypeScript source extensions	multi-differ	extension list read from the pack's languages files data
+`claude-forge use` as the agent runs it	multi-same	Harness helper
+a change as forge diff shows it	multi-differ	make report::unified pub(in crate::report) so apply's setup preview must call change_lines
+a package's deprecation warnings as pytest errors	multi-same	Table enforcement
+added context of a write cycle	multi-same	Add Cycle::contexts
+advice-only gg out project	multi-same	Harness helper
+agent name of an active item	multi-differ	one function names every active item (capability or catalogue) with a name unique across kinds; `use <name>` looks it up once; forge-app catalogue::active deleted
+allow entry for claude-forge use	multi-differ	Spec 10.24 widened to catalogues; desired adds the entry when either is active.
+an MCP server's .mcp.json entry	multi-differ	forge-services exposes mcp::args(); app uses it
+answer of a pack with inheritance	multi-same	forge-cli holds no decision code (ARCHITECTURE layer 6); tour gets each row's inherited answer from forge-app, which asks Decisions::binding
+apply --user consenting to the selector	multi-differ	Extend consent
+assertions that test nothing	multi-differ	Shared utils
+ast-grep rules compile	multi-same	One Inventory port in forge-packs; forge-sdk registry implements it instead of declaring a second trait method
+attribution key of a finding	multi-same	one struct for the keys of a run's candidates (Vec<Option<String>>), built only by attribution_key
+audit status text	multi-same	AuditLine carries the AuditStatus (not &'static str); report text calls AuditStatus::line; progress matches the enum
+base tree copy	multi-differ	An SDK port giving pack code the engine's base tree; extensions lose std::fs writes of trees
+body of a top-level Python function	multi-differ	fk_index reads the revision through pyast
+bundled packs active in a text project	multi-differ	Use bundled_off
+cap of a rule run's findings	multi-differ	extensions return every candidate (no MAX_SHOWN); the cap lives only in RunPolicy and settle
+capability items of the tests	multi-differ	One bread in harness
+capability log line	multi-same	DR9: one reader (LogEntry parse beside LogEntry::line); the harness reads the log through it or through `forge status`
+cargo install recipe	multi-differ	One recipe; docs include it from a shared snippet.
+cargo profile of the binary under test	multi-differ	forge-t imports paths::BUILD_PROFILE (same crate)
+catalogue reading place	multi-same	Here built by one function (active_in + read closure); the three hand assemblies call it
+changed files there now	multi-differ	Tree::existing delegates to the change
+choices of a tour step	multi-same	one const table (labels, writes, bind) read by key() and the painter
+closed stdout	multi-same	AppError::StdoutClosed(#[from] StdoutClosed)
+cold cache of a sandbox run	multi-same	Session::cold delegates to the project
+command class as the launcher sees it	multi-differ	forge-cli parses once and hands forge-launcher a Command value; the launcher has no word list
+command line of Forge	multi-differ	clap help derived from ServeTarget; ServerName gains the lsp relay so mcp::prepare and forge-app stop spelling words
+command position after a runner's options	multi-differ	command_after reads the module word from args::tokens (value position) instead of o.next-1
+command with a cold cache	multi-same	Session::cold calls Project::cold's environment builder
+committed project holding one pack, not applied	multi-same	Harness helper
+concurrent update of a shared state file	multi-differ	forge_core::fs::update_locked(path, f) (flock + re-read + atomic write); every shared state file goes through it.
+config places of a tool	multi-differ	ConfigPlace built only by forge-tools::config::places; keys reads them from there
+config root	multi-same	Home::config_root only; the harness asks the binary or keeps one oracle.
+cookie security flags	multi-same	Shared utils
+copy of a file with texts replaced	multi-differ	Copies::text over replace_bytes
+data entry <data>.<key>	multi-same	Reader.keep and WrittenFrom::Data hold DataEntry (made only by Ctx::data_entry); no split_once('.') on a data entry at run time
+database wipe command	multi-same	each guard names its own CLI (redis-cli/supabase/manage.py in safety, prisma, mikro-orm); the shared review question is copied 3 times: move it to one data text
+default reason of an off decision	multi-same	one const in forge-app; the tour receives the default reason with the row
+default severity of a rule	multi-same	`forge pack dump` emits each rule's resolved severity; the docs pages read it (no 'error' literal in docs/src/pages)
+delivered prompt	multi-differ	Move the list into forge-app host; forge-capabilities takes a classified prompt.
+dependencies directory of a language	multi-differ	the trait const is the only spelling; library_root reads it
+dependencies of a Poetry/Pipenv constraints table	multi-differ	new-deps reads dependencies now and at base from the request
+dependencies of an npm ranges form	multi-same	new-deps reads dependencies from the request (now and at base) instead of re-parsing package.json
+dependency names a pyproject declares	multi-differ	new-deps takes dependencies from the request
+destructive IaC commands ask	multi-same	Keep
+diagnostics of a file from its server	multi-same	forge-sdk exposes report(file) -> Pending; the wrapper delegates
+directories never scanned as project sources	multi-differ	pack code lists files only through the request; snapshot uses is_forges_own
+directory removed when its holder ends	multi-same	One forge_core::fs::OwnedDir guard (or tempfile::TempDir); the two Drop impls go.
+disclosure text of the selector	multi-differ	the disclosure lists the trigger moments from triggers.yaml; the consent hash changes with them
+display form of a path	multi-differ	Context::shown delegates to relpath
+double-quoted escapes removed	multi-differ	the fallback tokenizer calls unescape_dquoted; one escape table
+e2e Claude Code version and default scenarios	multi-same	run.sh takes the version and scenarios as required arguments; one default place.
+eagerly formatted logging message	multi-same	Shared utils
+edits to applied migrations	multi-same	every copy is the same `files: immutable` block over its tool's migrations role; keep one per role, the role (not a literal path) is the only door
+enclosing function of a source line	multi-differ	qlty_gate imports codemap's span finder; delete DEFINITION regex.
+entries of a record file	multi-differ	Parse with the toml crate in the harness
+exit code of a hook call	multi-differ	Emitted.code becomes an enum mapped to ExitCode in one place; no i32->u8 conversion with a default
+exit code of a run status	multi-same	delete RunStatus::exit_code; RunStatus -> Exit in one From impl; JSON 'exit' written from Exit::code
+exit code of an ended process	multi-differ	Terminal::finish converts through run::exit_code; delete the cfg(not(unix)) twin
+fact for the guard	multi-differ	the port is the door; each adapter answers from its source (session facts, case facts, nothing known)
+fact name of a command-model field	multi-same	managed_by uses the fact deserializer
+facts pack fixture	multi-same	Use facts_pack
+failure of a function or extension	multi-differ	functions::failed goes; all failures through ActionResponse::failure
+failure of a request for a slot no server serves	multi-differ	instance receives a resolved Slot (only Host makes it); its own missing-slot arms deleted
+file of a dotted Python module	multi-differ	one resolver behind the SDK; extensions call it
+file reads as its format	multi-same	None (per tool)
+file unreadable at a path	multi-differ	forge_core::fs::ReadError, wrapped by the four crates.
+files below a directory	multi-differ	A shared walker crate module (forge-core fs::walk) used by build.rs; one harness walker
+files formatted with the project's formatter	multi-same	python/format is gated `not packs: [python/black]`; isort formats imports only; the `when`/`replaces` links are the door
+files that restart a unit's servers	multi-differ	role pattern anchoring owned by forge-model (one `RolePattern::at(unit)`)
+first alternative of the first key path	multi-same	keys held as KeyPath in the model; no split('|') on a key text
+forge commands the agent may run	multi-differ	agent-may-run as an attribute of the clap Command enum; AGENT_COMMANDS goes
+forge failure in a rule run	multi-differ	one catch_unwind wrapper in exec that every job goes through; steps.rs and code.rs call it
+formatter scopes left out of unformatted rules	multi-differ	One predicate on EnforcementHere in forge-model; forge-apply calls it.
+gg lint template	multi-same	Export the template from gg.rs
+gg project with a tool and the t/no-todo rule	multi-same	gg_project takes tool and rule
+gg tool with version ranges	multi-same	Move to harness
+git invocation with Forge's flags	multi-same	Port method in forge-core for alternate object dirs and timeouts; BashTrees loses its exe field
+git not installed	multi-same	AppError wraps GitError (#[from], transparent); NoGit goes.
+git status lines of the working tree	multi-same	Move to Project
+grammars built into Forge	multi-same	Features declared once in [workspace.dependencies]; LINKED gated by cfg so it follows the features.
+grammars this Forge parses sources with	multi-same	One Inventory port (forge-packs) implemented by the registry; delete the forge-sdk trait method
+guard surroundings	multi-differ	the port has no default methods touching the file system (INV3); is_executable comes from forge-core fs
+helper modules	multi-same	no code-level base role exists yet; add packs/code/roles/helpers.yaml and part_of on both
+hook decisions performing state writes	multi-same	launch_dirs and snapshot become Effects returned by decide (DR12); Ports trait methods take &self and return values only.
+hook entries table	multi-differ	EventName's strum `claude` props deleted; the event of a hook word read from ROWS only
+hook permission policy of 04.96	multi-same	Delete guard.rs copy (INV8)
+how notes name a server	multi-differ	ServerName::label(catalog) the only door; delete Supervisor::label
+id a server line answers	multi-differ	the MCP proxy classifies lines with JsonRpc::incoming; answer_id removed
+id of a call a snapshot collects	multi-same	one method on Ctx; pre.rs calls it
+identifier at an offset	multi-differ	one identifier module parameterised by the language's rule; extensions call it
+include paths a config names	multi-differ	imports() removed; include/remove locate through import_paths; includes_of deleted (dead)
+index of the spec chapters	multi-differ	?
+installs bypassing the project's package manager	multi-same	the option models (pip/uvx) are the shared input; see "value options of Python manager subcommands"
+io failure at a path	multi-same	See "file I/O error at a path".
+item kinds listed	multi-differ	Catalog::items_by_kind() used by both; exhaustive match over the item kind enum
+items of a pack by kind	multi-differ	Catalog::items_of(pack) by kind, used by dump and status
+key path under the table a config is found in	multi-same	ConfigWrite carries its Within; forge-apply has no call to config::location
+keys and values a setup step writes	multi-differ	SetupStep::keys the only enumeration; exhaustive match, no catch-all (DR5)
+kind of a server's tool	multi-differ	one serialisable McpTools from forge-packs carried in both
+kind of a tool call	multi-differ	one enum of tool kinds (ToolKind) used by both host and hook::event; no catch-all arm in wire.rs tool_of (DR5)
+last name of an expression	multi-differ	one last-name helper with the identifier rule as a parameter
+limits of the digest	multi-same	DigestLimits::STANDARD deleted; the hook passes Budgets values (DR13)
+lint the newest migration	multi-differ	files mode over changed files
+linter codes switched on for a pack	multi-differ	Engine merges plugin lists; one layout
+local release served over loopback	multi-same	Harness helper
+location line of tool output	multi-differ	shell output read through forge-tools' reader; one location regex
+logical records of a Dockerfile	multi-differ	forge-sdk exposes records(file, RecordSyntax); docker-nonroot reads stages from the data syntax; no Dockerfile regex in forge-extensions
+lowest version of a Poetry/Pipenv constraint	multi-same	table_spec replaced by table_constraint(v).map_or(Unknown, poetry_lowest)
+machine docker configuration directory	multi-differ	Document as plumbing; no shared code possible
+manager command that installs the project	multi-same	one method on Manager; both sites call it
+marker field form	multi-same	one marker deserializer in forge-packs wire; model/command.rs:38 should call it (or the field move to wire)
+marker rule fixture	multi-differ	Rename the shadowing local; harness only
+migration of infrastructure code to Pulumi	multi-same	see "procedure capabilities written per source": the shared paragraphs are copied; one capability text with per-source data
+migration present after a schema change	multi-differ	Engine function migration-present with roles (say first)
+milliseconds of a duration	multi-same	one helper in forge-core
+module path without its extension	multi-differ	one resolver; extension list from pack data
+module state shared across SSR requests	multi-same	Same severity
+moments that call the selector (disclosure vs triggers)	multi-differ	the disclosure lists the trigger ids from Triggers::embedded; consent hash covers them
+nearest project directory	multi-differ	The launcher asks the same nearest(dir, {forge.lock}) in forge-core over Git::toplevel.
+no cache or state root found	multi-differ	AppError wraps HomeError (#[from]); the Claude dir failure gets its own variant naming CLAUDE_CONFIG_DIR/HOME.
+no part_of cycle among roles	multi-same	One generic helper.
+no-increase TODO rule	multi-same	Use the const
+no-increase grep rule fixture	multi-same	Use the fixture
+norms files a project holds	multi-differ	One harness fn
+norms that hold per pack	multi-differ	Plan::norms_by_pack() deduped once in forge-model, consumed by forge-apply and the hook
+note	multi-differ	forge_sdk `pub use forge_core::output::Note` (serde form shared); delete the sdk struct
+note of a config entry naming nothing loaded	multi-same	ConfigNote implements Display; forge-app has no format! of a note line
+note of an unavailable tool given to pack code	multi-differ	ToolSlot::Unavailable carries the Unavailable value (not its text); support turns it into the note forge-tools builds
+notes of a level shown to the person	multi-same	apply calls extra_notes with its HookNotes mode
+notes the person is told are waiting	multi-differ	both surfaces render one Waiting value computed in hook::notes
+npm registries	multi-same	the public registry URL read from data only
+numbers of the capability path (digest limits vs session budgets)	multi-same	DigestLimits has no constants of its own: the hook passes Budgets values; the disclosure text reads the same values
+old test runs removed by age	multi-differ	One prune fn
+one value or a list	multi-same	delete as_array; forge-ecosystems imports forge_sdk::lsp::list
+one-letter options a single-sign word is written as	multi-differ	one cluster reading (Opt::letters) called by tokens and has; the other two deleted
+operating system of a sandbox entry	multi-same	Deserialize forge_core::platform::Os directly in the model; exhaustive match in pipeline (no catch-all)
+pack declaring the machine fact acme.mode	multi-same	Use facts_pack
+pack item directory of a kind	multi-differ	ItemKind const ALL and fn dir(); RESERVED and PROJECT_DIRS derive from it; harness keeps one oracle table (pack.rs)
+pack of an item id	multi-same	Delete unit_data::pack_of and tour pack_of; call rule.provenance.owner.pack()
+pack settings handed to an extension	multi-differ	settings taken from the code entry's pack inside the one UnitRequest builder; unit_data stops reading settings
+pack test JSON output	multi-differ	One CaseLine constructor that measures.
+pack whose rules each run a missing tool	multi-same	Move to harness
+package manager variables sending downloads through the mirror	multi-same	pypi_mirror reads it from package_mirrors
+package-add detail text (it adds a, b and c)	multi-same	one detail function (package::list) used by the decider and the guard edit path
+packs a condition names outside a not	multi-same	Delete wire walk/packs_named after compiling pack whens; DR4: replace `positive: bool` by two methods
+packs do not load	multi-differ	one error variant carrying the issues; hook and CLI render it from the same variant
+packs each pack composes	multi-differ	Ctx::composes(owner, target) -> Result<(), Why> deciding the exemption once
+parent and children of a pack	multi-same	pack dump emits parent; data.ts reads it.
+path of a machine input	multi-differ	machine_path calls relpath::resolve and Home::config_root; per-OS config dir only in forge-core.
+per-hook-word behaviour	multi-same	DR3: one row per hook word holds these properties; no matches! on hook word strings
+permissive trust proxy	multi-same	where: declared
+place of an environment for notes	multi-differ	activate calls a `root_place()` on EnvironmentRecord.
+policy fixture denying rm	multi-differ	One builder with options in fixtures.rs
+program and subcommand of a command line	multi-differ	the digest asks Call::at for program and subcommand; the word-shape heuristic deleted
+program run with variables set and removed	multi-same	One builder
+pseudo-terminal size	multi-same	one const read by start() and screen()
+public api removal hint	multi-same	one const in support
+record	multi-differ	Harness parses the record with the toml crate
+recorded artifacts	multi-same	One table in forge-apply place used by both
+redirection operator and target	multi-same	one operator table and tab stripping shared by walk and lex
+refusal of an identifier	multi-differ	One IdError in forge-core; NameError deleted
+regex pattern compiled with its load issue	multi-same	One Ctx method.
+registry name and range of an npm spec	multi-same	extensions read specs through the SDK (registered names code) or the request
+relaying stdio to the type service	multi-differ	client::relay opens its connection through socket::opened (one connect/timeout/write/read)
+replaces targets exist and are composed	multi-differ	Ctx::composes(owner, target) deciding the exemption once
+repo id of a repository root	multi-differ	Harness hashes as_os_str bytes and panics on canonicalize failure
+repository files a glob reaches	multi-differ	RepoFiles::glob_files(glob, unit) as the only matcher
+repository root of the docs scripts	multi-differ	?
+repository the working directory is in	multi-differ	one forge-core workspace() all three call
+requirements of a requirements file	multi-differ	extensions read requirements through the request or a registered form
+response for a tool call the runner skipped	multi-differ	ToolAnswer::Skipped converts to ActionResponse only through one From impl in forge-sdk
+reviewer definition	multi-same	INV7: the agents path built in host from REVIEWER; forge-apply gets the path as a value
+roles condor does not scan	multi-same	delete excluded_roles from packs/python/data/condor.yaml; the extension reads the code entry's roles
+ruff S307 rule item of a test	multi-differ	Move to harness; one name
+rule case declared packages	multi-same	single function in pack::install
+rule fixture of the test suite	multi-same	message consts derived from the fixtures they describe
+rule fixture running a shell command	multi-differ	Harness builder with options
+rule id of the gg rules	multi-same	Build from RULE
+rule state directory	multi-differ	Home::rule_state_dir(repo, &RuleId) with the injective PathComponent encoding.
+rules and policies new since the last apply	multi-same	One fn new_rules(plan, recorded) in forge-app apply; ask.rs and tour.rs call it
+rules stage of apply's tour	multi-differ	forge-cli renders the tour only; every answer default decided in forge-app apply::tour (INV2)
+run policy table (budgets, advice, fixes, downloads per trigger)	multi-differ	Docs render the spec table (as the spec pages already do) instead of copies; or link.
+run status	multi-differ	the session keeps RunStatus (no RunVerdict); Stop matches RunStatus exhaustively
+running version of Forge in the launcher	multi-differ	FORGE_VERSION read once into Situation::read; decide paths take Situation
+scope as repository globs	multi-same	One Display on RolePattern in forge-model; delete the dead scope globs.
+scratch work directory of a call	multi-differ	Scratch::call_dir the only constructor; names through an injective PathComponent encoding
+script install of a release	multi-same	the curl line is one const in forge-core; the npm launcher text generated by stage.mjs from it
+seconds per day	multi-same	one forge-core DAY; the cooldown is one pack data value the rules and setups read
+section of status as text	multi-same	Delete setups_json
+selector configuration file	multi-same	Messages name Home::selector_configuration().file_name(); SHIPPED_NAME goes.
+serializer/schema Meta exposing every field	multi-differ	Shared utils
+server as the hooks see it	multi-differ	one projection of serve.mcp.tools (McpTools::kind_of) in forge-packs; apply and hooks consume it
+session id as a path component	multi-differ	SessionId::from_outside(raw) in forge-core that sanitises to a valid id; wire.rs calls only it.
+session line	multi-same	one function (session_line); spec 09.113 and 11.42 state it twice: keep 11.42 and make 09.113 a reference
+session plan cache	multi-same	PlanCache::read(level) the only reader; exec.rs asks it; capabilities read the cached session plan.
+settings file of an audience at a level	multi-same	One fn entry_file(level, audience, target) -> SettingsFile in place.rs used by builder, record reader and forge-app (Bases::settings)
+setup proposed again on current files	multi-same	one fn proposer(&self) in analysis
+setup statements	multi-same	SETUP built by concatenating the other builtin lists (const fn), never restated
+severity of a finding	multi-same	forge_sdk re-exports forge_core Severity; delete the mirror and the three hand conversions
+shell lines moving PATH and variables from before to now	multi-differ	Activated::exports calls the quoted line writer (lines); one shell quoting through forge-core shell words
+short id of a physical path	multi-differ	short_id in forge-core used by socket::address; the harness keeps its own oracle by design but must hash bytes
+single-quote removal	multi-same	the fallback tokenizer delegates quote removal to walk::word
+spread line the ESLint dialect adds	multi-same	one const used by include and remove_include
+start of a language's type server	multi-differ	pub fns in forge_sdk::lsp used by tsserver
+starting a supervised child	multi-differ	Spawn::of_argv(argv, cwd, env) the only builder
+static Linux binaries	multi-same	one reusable build step (composite action) for the musl build used by release.yml and e2e-claude.yml
+stopped write message	multi-same	forge-app renders the WriteError instead of re-spelling it
+strings at a JSON path	multi-same	Delete strings; strings_at panics on an absent path
+stuck change	multi-same	Differ sets Change.stuck = drift.is_stuck(), or is_stuck deleted
+supervision record update	multi-differ	every record write is Supervisor::step under one record lock (forge-core lock_file); save_ended steps Event::Exited instead of writing a fresh Supervisor
+t3-env env files	multi-same	rules name @t3-env-files
+temporary files written into the working tree	multi-same	The audit writes into a run Scratch; nothing writes forge_audit_* into the repository.
+terminal screen contents	multi-differ	one const SIZE (rows, cols) in terminal.rs used by start() and screen()
+terminal size of a pty run	multi-differ	One const (rows, cols) used by both
+test file text with common indentation removed	multi-differ	Name the dedenting form
+tests required of a rule	multi-differ	Docs cite 04.82 instead of restating; 02.60 drops the clause.
+text as the project's formatter leaves it	multi-differ	One free fn formatted(format, path, text) in diff/mod.rs used by both, the file filter passed explicitly
+text of a file on a side of a change	multi-same	One Side enum and reader on forge-sdk Change (before/now); engine and extensions use it.
+text of an open include setup	multi-same	the include setup carries its text; report and apply print it
+third-party services of a compose file	multi-differ	advice and setup both call services(call)
+this machine's record file	multi-same	Home::machine_records() iterator in forge-core; no "record.toml" literal outside it
+timeout of a hook entry	multi-same	Budgets derives review and post_tool_wait from the ROWS timeouts (one const per entry used by both)
+timeout of the test selector configuration	multi-differ	Named const
+tool and specifier of a Tool(specifier) text	multi-differ	pack cases parse Tool(specifier) with PermissionRule::parse
+tool by id	multi-same	ToolSpecs wraps &Catalog (or is deleted and installer() moves to Catalog); no clone of Tool
+tool call carried through the hooks	multi-differ	Add Session::writes_through(&[..])
+tool names of a hook matcher	multi-differ	One harness fn
+tool settings as the project has them	multi-differ	pack code gets settings from the SDK (ConfigPlace from forge-tools, format from the catalog); no toml_doc::parse on a config place in forge-extensions
+tool's pack is the item's pack or above it	multi-same	unnamed_tools asks PackId::is_within
+tools an action calls	multi-same	Enforcement::op_calls() -> impl Iterator<Item=(&ToolId,&OpName,&Args)>; delete the filter_maps
+top-level modules of installed distributions	multi-differ	reach calls modules::installed
+transcript record of the session	multi-same	Move record builders to session.rs
+trial name of a pack test case	multi-same	-
+trigger a check extension runs at	multi-same	One Trigger enum in forge-core re-exported by forge-sdk and forge-packs; the hand mapping deleted
+unescaped HTML sink	multi-same	Keep per framework
+units of a where	multi-differ	Delete Placed; cache stores Where (unit ids) and the hook resolves paths with Units::of_path.
+unpinned container image reference	multi-same	Shared data
+unquoted word escapes removed	multi-differ	the fallback tokenizer calls the walk unescaping
+user level settings.json	multi-differ	the harness derives the user settings path the product way (CLAUDE_CONFIG_DIR honoured)
+user record paths	multi-same	ArtifactPath::recorded is the only recorded form.
+value at a dot path of a hook's input	multi-same	DotPath removed; triggers hold forge_core KeyPath
+value of an environment variable	multi-same	Ports::var and environments call Env::get without re-filtering
+value put at a JSON pointer	multi-same	forge-tools uses JsonDoc/JsonPointer; no hand pointer walk
+variable naming the launched version	multi-same	one const in forge-core
+variables a declaration command sets	multi-same	matchers read the assignments the walk recorded; no re-split of words on "="; one NAME(+)=value reader
+venv with the project installed editable	multi-differ	Harness helper
+version a partial text names	multi-differ	Version::coerce(text, Fill) the only partial-version reader; 9999 literal removed
+version of a dependency	multi-differ	one DepVersion in forge-core
+version of a package the project runs	multi-differ	pack code receives installed versions through the request
+what a changed file does to the type service's servers	multi-differ	delete the branch and the instance's environment field
+what a command or subcommand does	multi-differ	Command::does_with deleted; Does read only through Call
+what a glob is anchored at	multi-same	Delete RoleAnchor.
+what a path is to Forge's internals	multi-differ	one physical classification in forge-core Home; Live::internal asks it once
+what a server message is	multi-differ	one classify(msg) -> Incoming in forge-sdk used by proxy and relay
+what one SQL statement does to tables	multi-same	one SQL reader in support
+where a finding is (location)	multi-same	Location built only by finding_at/Location::line|file; files.rs and keys.rs call finding_at
+whether a Python name is private	multi-differ	one helper in support
+whether a YAML file is a Kubernetes manifest	multi-differ	Role declared in the pack, extension reads request roles; is_manifest deleted.
+whether a changed file's change counts	multi-same	immutable calls Sel::differs.
+whether a command only reads	multi-differ	Live::only_reads asks Call::does
+whether a condition reads the machine	multi-differ	FactSeen asks Atom::time
+whether a diagnostic counts	multi-differ	ecosystems returns all diagnostics; only diag::counts filters
+whether a file exists	multi-same	Each view answers through its port; forge-guard's default method goes (INV3).
+whether a finding's path is in its rule's scope	multi-differ	settle and run plan call the plan's in_scope
+whether a hook woke the agent	multi-differ	wake delegates
+whether a job is due	multi-differ	A table cell per enforcement kind (DR3) read by one function.
+whether a line's text names a launcher	multi-differ	DR8: deciders read the parsed Line only; no split of the raw text
+whether a major version is in a range	multi-same	PackageVersion { majors: Majors, .. } (serde flatten)
+whether a pack file name is YAML	multi-differ	One fn yaml_stem(name) -> Option<&str> in source.rs; yaml_files filters with it; build.rs includes it via #[path]
+whether a path is strictly below a directory	multi-same	forge_core::relpath::within(dir, path) == Below; the seven copies call it.
+whether a path matches a glob list	multi-differ	FilePatterns::is_match in forge-packs over Globs::is_match; evaluators call it
+whether a path or its file name matches name globs	multi-same	comment globs held as Matching
+whether a person attends the session	multi-same	Attendance::of is the only reader of the entrypoint; PRINT_ENTRYPOINT deleted
+whether a probe pack is active	multi-differ	One helper
+whether a prompt is the person's	multi-differ	one host predicate; forge-capabilities gets the classified prompt
+whether a requirements entry pins an exact version	multi-same	pinned-requirements reads requirements_lines through a registered form
+whether a rule calls a served operation	multi-differ	Operation::is_served() in forge-packs used by all; judge asks the plan's in-effect enforcements
+whether a rule judges a path	multi-differ	One forge-model method; settle and files_in_scope call it.
+whether a run is a launcher stub's	multi-same	Use launched
+whether a run's candidates are only in unchanged files	multi-same	one method; both callers use it
+whether a run-time condition holds in a unit	multi-same	RuleInUnit gets one method returning the run-time verdict; FactsUnit holds a map keyed by a condition id (pointer/index from the catalog), not Debug text.
+whether a trigger reads a hook call	multi-same	listens_to public; forge-app calls it
+whether a unit publishes a library	multi-differ	Add `library` to UnitRequest facts; delete condor's library()/publishes().
+whether a value reads as on	multi-differ	one truthy fn in forge-core exposed through forge-sdk; key_true removed
+whether a version is in a range	multi-differ	one satisfies in forge-core with the prerelease policy as a parameter
+whether a word names a local path or package	multi-differ	ephemeral asks package::is_local
+whether a word reads as a subcommand	multi-differ	the digest asks Call::at
+whether an accept entry holds a finding	multi-differ	the suggestion is built by forge-model Accept::for_finding
+whether an id is within a pack	multi-differ	Parse CLI ids once (catalog.decidable) and ask PackId::is_within; delete the string helpers
+whether the person accepts at the terminal	multi-differ	One Consent asker enum (Confirm, Propose{yes_accepts}) with one match in writing.rs
+whether the project type-checks with ty	multi-differ	Harness helper
+whether the session store is used here	multi-differ	keeps_state and applied_project deleted; Scope::applied answers
+whether this level is applied	multi-differ	one Scope::applied; DR9: applied read from the record, not its existence
+who an answer binds	multi-same	Bind removed; the port carries forge-packs Decision
+whole days of a cooldown in a message	multi-differ	one days() fn used by both messages
+whole-project Python checks support	multi-differ	extensions receive the engine's base tree; no std::fs tree building in forge-extensions
+why a comparison could not be made	multi-differ	One BaseFailure enum (DR7) made by Ground::build/branch_change and rendered once.
+why a write stopped	multi-same	forge-app renders e.to_string() through Out
+why an enforcement is not in effect	multi-differ	report reads the reason from the plan; no text built from tool specs in report
+word text without its quotes	multi-differ	the fallback tokenizer produces raw words and calls the walk's unquoting; one escape table
+words of a simple command that may name a file	multi-differ	one SimpleCommand method; pre.rs touched and behaviour use it
+working directory of a hook call	multi-differ	The status line parses its input in host::wire (INV7).
+workspace ecosystem pack fixture	multi-same	Use the fixture
+workspace units pack	multi-differ	Extend units_pack
+write without where	multi-same	Shared utils
+{file} placeholder of files forms	multi-differ	one vars() in exec::files; forms do not insert 'file' themselves
+which item a rule run's note is about	multi-same	executors return note texts; finish alone sets the subject
+Claude Code systemMessage output	multi-same	the wrapper's not-installed JSON is rendered by wire::render
+reading of an on/off environment switch	multi-differ	one reader per switch grammar; spec 11's variable table states it once

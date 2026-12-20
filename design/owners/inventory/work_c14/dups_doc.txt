@@ -1,0 +1,817 @@
+## Accept
+  forge-packs/src/wire/project.rs:31 | pub(crate) struct Accept { | `file`, `text` or both: the loader says so when neither is given (07.29).
+  forge-packs/src/model/project.rs:33 | pub struct Accept { | One `accept` entry.
+## Action
+  forge-capabilities/src/digest.rs:33 | pub struct Action { | One tool call of the last turn.
+  forge-packs/src/wire/rule.rs:225 | pub(crate) enum Action { | What a run or a fix executes: exactly one of a tool operation, an engine function, a pack extension, a shell command.
+  forge-packs/src/wire/setup.rs:42 | pub(crate) struct Action { | 
+  forge-packs/src/model/items.rs:299 | pub enum Action { | What a run or a fix executes.
+## Anchor
+  forge-guard/src/permission.rs:29 | enum Anchor { | Where a path pattern is anchored.
+  forge-packs/src/model/values.rs:88 | pub enum Anchor { | Where a scope glob is anchored (spec 04.8).
+## Answer
+  forge-extensions/src/support/mod.rs:84 | pub(crate) type Answer = Result<ActionResponse, ExtError>; | What a check's own code returns: its response, or why it could not do its work.
+  forge-guard/src/answer.rs:68 | pub enum Answer { | The combined answer on a call.
+  forge-services/src/control.rs:36 | struct Answer { | 
+## Args
+  forge-extensions/src/support/pyast.rs:153 | pub(crate) struct Args<'r> { | A call's positional arguments and keyword arguments (name, value).
+  forge-guard/src/line/args.rs:122 | pub(crate) struct Args<'a> { | Options (each with its value) and positionals.
+## Asked
+  forge-app/src/hook/review.rs:23 | pub(crate) enum Asked<'a> { | What an ask is about.
+  forge-app/src/hook/runtime/checks.rs:19 | pub(crate) enum Asked<'a> { | What a run is asked.
+  forge-ecosystems/src/python/types.rs:254 | type Asked = (bool, HashSet<usize>, Vec<(usize, Vec<Loc>)>); | 
+  forge-sdk/src/types.rs:342 | pub struct Asked { | What a served operation asks of its server (06.155): how, of which files, and the files read as other texts.
+## AstGrep
+  forge-packs/src/wire/rule.rs:71 | pub(crate) struct AstGrep { | 
+  forge-packs/src/model/items.rs:229 | pub struct AstGrep { | An `ast-grep` enforcement: a structural pattern, compiled for the rule's language at load (04.22).
+## Audience
+  forge-apply/src/artifact.rs:14 | pub enum Audience { | Who an artifact is for (spec 10 "Audience").
+  forge-model/src/decisions.rs:53 | pub enum Audience { | Whom an item binds, once both files are read.
+## Base
+  forge-packs/src/model/environment.rs:163 | pub struct Base { | An environment's `base`.
+  forge-sdk/src/action.rs:89 | pub enum Base { | What a change is compared with (spec 08 Definitions).
+## BehaviourCounts
+  forge-app/src/hook/store.rs:67 | pub(crate) type BehaviourCounts = BTreeMap<String, BTreeMap<RuleId, Be | The behaviour counts: per agent (`main`, `agent-<id>`), per behaviour policy.
+  forge-guard/src/guard.rs:32 | pub trait BehaviourCounts { | The agent's behaviour states, read only for the policies a call touches (09.47). Implemented by the caller.
+## Binding
+  forge-model/src/decisions.rs:44 | pub struct Binding { | Who an item binds (07.14–07.19).
+  forge-sdk/src/types.rs:87 | pub struct Binding { | The code a metavariable is bound to: byte offsets in the file as it is on disk.
+## Block
+  forge-apply/src/artifact.rs:129 | pub struct Block { | The commit-time check's block in a hook manager's file.
+  forge-check/src/functions/tests.rs:67 | struct Block { | A block of a test file: its key and its text without formatting.
+  forge-packs/src/model/data.rs:109 | pub enum Block { | The block a hook manager's file gets.
+  forge-packs/src/model/files.rs:193 | pub struct Block { | A block of lines: from a line matching `from` to its end.
+## Builder
+  forge-apply/src/desired/mod.rs:124 | struct Builder<'a, 'p, 'f, 'c> { | 
+  forge-core/src/yaml.rs:80 | struct Builder { | 
+## Built
+  forge-apply/src/desired/mod.rs:134 | pub struct Built { | A desired state and what building it found to say.
+  forge-sdk/src/registry.rs:294 | pub struct Built<'a> { | The loader's [`Inventory`] of a registry and the binary's grammars.
+## Call
+  forge-app/src/hook/event.rs:192 | pub(crate) struct Call { | One tool call.
+  forge-extensions/src/support/mod.rs:100 | pub(crate) struct Call<'a> { | One call of a check: its request, its ports, and views of the unit and of the base copies.
+  forge-guard/src/line/call.rs:12 | pub struct Call<'m> { | The command at one position, read through its model.
+## Candidate
+  forge-check/src/outcome.rs:28 | pub struct Candidate { | A finding before the run decides what it means (08 Definitions): the finding as it would read, and why it is the change's. Its paths are repository-relative (ab
+  forge-ecosystems/src/docker/mod.rs:48 | pub struct Candidate { | A well-known socket: `path` below the directory the variable `under` names (absolute without it; its last part may hold a `*`), or the Docker CLI's current cont
+  forge-packs/src/model/tool_serve.rs:120 | pub enum Candidate { | One way to obtain a file or command a server needs (06.123).
+  forge-sdk/src/action.rs:461 | pub struct Candidate { | A finding before the run decides what it means.
+## Case
+  forge-packs/src/wire/catalogue.rs:49 | pub(crate) struct Case { | A test case: files written, a path, and the entry names in reach of it, in order (05.106).
+  forge-packs/src/wire/rule.rs:293 | pub(crate) enum Case { | A rule test case: a file's text, or a fixture (`head` committed first, `files` written over it).
+## Change
+  forge-apply/src/change.rs:116 | pub struct Change { | One difference between the desired and the actual state, for one file (spec 10 "Artifact change").
+  forge-sdk/src/action.rs:137 | pub struct Change { | The paths that differ from the base (spec 08 Definitions): the run's change, repository-relative, and as a request gives it to pack code, relative to the unit (
+## Check
+  forge-check/src/exec/files/related.rs:82 | struct Check<'r, 'a> { | One `related` check over a tree: the data, its globs, the project's files.
+  forge-check/src/exec/files/forbidden.rs:45 | struct Check<'r, 'a> { | One `forbidden` check over a tree: the data, its set, the project's files.
+  forge-check/src/run.rs:40 | pub struct Check<'a, 'f, 'c> { | Everything a run reads: the plan and decisions it judges with, and the ports it acts through.
+  forge-extensions/src/openapi/specs.rs:45 | enum Check { | What the action checks.
+## Code
+  forge-ecosystems/src/typescript/tsscan/mod.rs:59 | struct Code<'a> { | The code bytes of `text` from `i` to `to`, each with its offset: comments are skipped and a string literal is one byte, its quote. Setting `i` moves on.
+  forge-sdk/src/registry.rs:26 | type Code: Copy; | The function (or table of functions) of this kind.
+  forge-sdk/src/registry.rs:38 | pub enum Code { | One registered function, of its kind's signature.
+  forge-sdk/src/registry.rs:56 | type Code = $code; | 
+## CodeEntry
+  forge-packs/src/model/code.rs:180 | pub struct CodeEntry { | One element of a bundled pack's `code:` list: a pack extension bound to the pack, with what it reads.
+  forge-packs/src/wire/pack.rs:66 | pub(crate) struct CodeEntry { | A pack extension bound to the pack.
+## Codes
+  forge-check/src/exec/mod.rs:301 | pub(crate) enum Codes { | Which diagnostics of a `run` job's tool are candidates (08.26).
+  forge-packs/src/wire/tool.rs:174 | pub(crate) struct Codes { | `list`, `renames`, and one `{since}` per code.
+  forge-packs/src/model/support.rs:361 | pub struct Codes { | A tool's diagnostic codes.
+  forge-tools/src/ops.rs:230 | pub enum Codes { | The codes an operation call names, when its reader takes its arguments as codes (`read.<op>.args: codes`): those arguments are never the tool's words, and the r
+## Command
+  forge-apply/src/setup/mod.rs:48 | pub struct Command { | A command an accepted setup runs: a tool operation in a unit.
+  forge-cli/src/cli.rs:24 | pub(crate) enum Command { | One command (11 Formats, "Commands").
+  forge-launcher/src/command.rs:11 | pub enum Command { | One run of the binary, classified from its arguments.
+  forge-packs/src/model/command.rs:465 | pub struct Command { | What the guard knows about a command line beyond the shell. Its name is the file stem.
+## Comments
+  forge-check/src/exec/files/sets.rs:81 | pub(super) struct Comments<'a>(Option<&'a EngineData>); | The `comments` engine data (03.58), when a comparison reads it.
+  forge-packs/src/model/data.rs:44 | pub struct Comments { | `comments.<language>` (03.58): the files of a language and what starts a line that is only a comment.
+## Compiled
+  forge-check/src/exec/pattern.rs:15 | pub(crate) struct Compiled { | One pattern ready to match: rendered for its record, compiled.
+  forge-guard/src/guard.rs:91 | struct Compiled { | 
+## Condition
+  forge-packs/src/wire/condition.rs:16 | pub(crate) struct Condition { | A condition: a mapping of atoms and combinators, holding when each of its keys holds.
+  forge-packs/src/model/condition.rs:60 | pub struct Condition<T: Time> { | A compiled condition. An absent `when` is [`Condition::always`] (03.2).
+## Config
+  forge-apply/src/diff/includes.rs:12 | struct Config<'a> { | One config file: as it is, as recorded, and as the change leaves it.
+  forge-extensions/src/python/condor.rs:253 | struct Config { | The project's condor config that Forge must know: whether it names the paths to scan, and its excludes (which `--exclude` replaces).
+  forge-packs/src/model/tool_config.rs:175 | pub struct Config { | The `config` section.
+## Content
+  forge-packs/src/source.rs:26 | pub enum Content { | A file's bytes: borrowed from the binary for a bundled file, shared otherwise.
+  forge-packs/src/model/files.rs:138 | pub struct Content { | A content test: a pattern over the first `lines` lines (all without).
+## Context
+  forge-app/src/context.rs:14 | pub struct Context<'a> { | The World, the registries and the ports of one command.
+  forge-ecosystems/src/docker/socket.rs:21 | pub(super) struct Context { | The Docker CLI's current context, when it is not `default`.
+  forge-guard/src/context.rs:47 | pub struct Context<'a> { | Where a call is judged.
+## Copies
+  forge-app/src/hook/runtime/types.rs:142 | struct Copies { | Base copies written for one check, removed when it ends.
+  forge-packs/src/model/tool_reader.rs:190 | pub struct Copies { | Forge's copies of the files (`copies`): the operation runs from a directory holding only them, so the project's own files there (an ignore file, a config) are n
+  forge-tools/src/ops.rs:144 | pub struct Copies { | The files of a run read with some texts replaced (a reader's `copies.neutralise`): a server answering the operation is shown them so (06.155); its command line 
+## Counts
+  forge-app/src/report/mod.rs:30 | pub struct Counts { | `counts`.
+  forge-app/src/hook/decide/pre.rs:32 | struct Counts<'a>(Option<&'a BTreeMap<RuleId, BehaviourState>>); | The behaviour counts of the calling agent.
+  forge-capabilities/src/log.rs:60 | pub struct Counts { | What the log says of one capability (05.49).
+## Coverage
+  forge-check/src/change.rs:153 | pub enum Coverage { | What a run judges.
+  forge-sdk/src/action.rs:196 | pub enum Coverage { | What the run judges: the whole project (`null`) or a change.
+## Ctx
+  forge-app/src/hook/decide/mod.rs:389 | pub(crate) struct Ctx<'a> { | The inputs of one decision.
+  forge-packs/src/load/mod.rs:64 | pub(crate) struct Ctx<'a> { | What every compile step shares.
+## Data
+  forge-extensions/src/docker/compose/services.rs:22 | pub(crate) struct Data { | `data/compose-services.yaml`, merged from the `docker/compose` and `testcontainers` packs.
+  forge-extensions/src/docs/mentions.rs:34 | pub(crate) struct Data { | `data/docs-mentions.yaml`.
+  forge-extensions/src/supply_chain/new_deps/mod.rs:42 | pub(crate) struct Data { | `data/new-deps.yaml`.
+  forge-packs/src/model/support.rs:579 | pub struct Data { | One data name's merged value (02.37, 02.31): top-level keys from every pack, project keys overriding.
+## DataSet
+  forge-packs/src/load/data.rs:21 | pub(super) type DataSet = BTreeMap<DataName, BTreeMap<String, Value>>; | Each data name's entries, by key.
+  forge-sdk/src/data.rs:15 | pub struct DataSet(BTreeMap<String, Value>); | The data a call may read: data name → its merged entries.
+## Decision
+  forge-app/src/hook/decide/mod.rs:442 | pub(crate) struct Decision { | A response and its effects.
+  forge-capabilities/src/select.rs:45 | pub struct Decision { | The selector's decision on one capability.
+  forge-launcher/src/lib.rs:105 | pub enum Decision { | What the launcher does, decided before any side effect.
+  forge-tests/src/selector.rs:261 | pub struct Decision { | One decision line of the capability log.
+  forge-packs/src/model/project.rs:22 | pub enum Decision { | Who an item binds (spec 07): `project`, `personal`, or `{off: <reason>}`.
+  forge-packs/src/model/items.rs:688 | pub enum Decision { | What a permission, guard or behaviour decides.
+## Declared
+  forge-check/src/exec/action/code.rs:90 | struct Declared { | What an action's code entry declared.
+  forge-model/src/ports.rs:193 | pub enum Declared { | The version a declaration gives, as the ecosystem's code reads its specifier.
+  forge-model/src/units.rs:248 | struct Declared { | A project root's declared packages: globs relative to it, less its exclusions.
+  forge-packs/src/model/command.rs:406 | pub struct Declared { | Dependencies declared in files, for the values of a fact (spec 06, `declared`).
+  forge-packs/src/load/eco.rs:88 | struct Declared { | Declared names: ecosystems (03.53), facts with their values and time (03.8, 03.31, 03.32), source names, languages. The names `ecosystem.yaml`s declare, with th
+  forge-sdk/src/ecosystem.rs:26 | pub struct Declared { | A dependency a manifest declares.
+## DepRead
+  forge-packs/src/wire/ecosystem.rs:82 | pub(crate) struct DepRead { | 
+  forge-packs/src/model/ecosystem.rs:105 | pub struct DepRead { | One key of a dependency source and the form reading it.
+## DepSource
+  forge-packs/src/wire/ecosystem.rs:68 | pub(crate) struct DepSource { | 
+  forge-packs/src/model/ecosystem.rs:118 | pub struct DepSource { | A dependency source (spec 03).
+## DepVersion
+  forge-model/src/deps.rs:21 | pub enum DepVersion { | A dependency's version (03.25, 03.26).
+  forge-sdk/src/version.rs:12 | pub enum DepVersion { | A dependency's version: the one a lock resolves, else the lowest its declaration admits.
+## Dialect
+  forge-core/src/glob.rs:31 | pub struct Dialect { | How a glob is read.
+  forge-tools/src/config/dialect.rs:102 | pub trait Dialect: Sync { | One config format, read and edited structurally.
+## Doc
+  forge-model/src/roles/source.rs:12 | pub(super) struct Doc { | A source as read: the file it was read from and its value.
+  forge-services/src/types/service/docs.rs:8 | struct Doc { | 
+  forge-tests/src/yaml.rs:7 | pub struct Doc(String); | One YAML document. Build it from a `&str`/`String` (written as is) or from `json!({...})` (written as JSON).
+## Each
+  forge-packs/src/model/role_config.rs:42 | pub struct Each { | A part's `each`.
+  forge-packs/src/model/support.rs:129 | pub enum Each { | How a provider's output splits into items.
+  forge-packs/src/model/tool_reader.rs:77 | pub enum Each { | How often the operation runs (`each`).
+## Ecosystem
+  forge-extensions/src/supply_chain/new_deps/mod.rs:62 | enum Ecosystem { | The ecosystem whose registry this action asks.
+  forge-packs/src/wire/ecosystem.rs:33 | pub(crate) struct Ecosystem { | 
+  forge-packs/src/model/ecosystem.rs:16 | pub struct Ecosystem { | An ecosystem (spec 03).
+## Effect
+  forge-app/src/hook/decide/mod.rs:320 | pub(crate) enum Effect { | What the runtime performs after a decision.
+  forge-model/src/plan.rs:176 | pub enum Effect<'c> { | An enforcement's state in one unit.
+  forge-services/src/lifecycle.rs:71 | pub enum Effect { | What the runtime does after a step.
+## Ended
+  forge-app/src/hook/event.rs:205 | pub(crate) enum Ended { | How a tool call ended (PostToolUse or PostToolUseFailure).
+  forge-check/src/exec/action.rs:26 | pub(crate) enum Ended { | How an action ended, before the run decides what its output means.
+## Enforcement
+  forge-packs/src/wire/rule.rs:60 | pub(crate) enum Enforcement { | One enforcement: a map with exactly one kind key.
+  forge-packs/src/model/items.rs:390 | pub enum Enforcement { | One enforcement of a rule.
+## Entry
+  forge-app/src/forge_yaml.rs:17 | pub(crate) enum Entry { | One decision to record.
+  forge-apply/src/artifact.rs:97 | pub struct Entry { | One settings entry.
+  forge-check/src/catalogue.rs:14 | pub struct Entry { | One entry of a catalogue (05 Definitions).
+  forge-check/src/exec/files/sets.rs:23 | enum Entry { | One entry of a glob list.
+  forge-check/src/exec/keys/ops/entries.rs:15 | pub(super) struct Entry { | An entry: what it is compared as, what the agent reads, its value.
+  forge-packs/src/wire/catalogue.rs:38 | pub(crate) struct Entry { | What one entry is: an ast-grep rule object and the metavariable that names it.
+  forge-sdk/src/files.rs:21 | pub struct Entry { | One entry of a directory.
+  forge-tests/src/fixtures.rs:415 | pub struct Entry { | One hook command as Forge writes it: its event, matcher, hook event, user flag, timeout and options.
+  forge-tools/src/versions.rs:43 | struct Entry { | 
+## Env
+  forge-core/src/world/env.rs:68 | pub struct Env(Arc<Snapshot>); | The environment and working directory of this process, as they were at start. Cheap to clone.
+  forge-packs/src/load/items.rs:43 | struct Env<'a> { | What a rule's checks need from elsewhere.
+## EnvEntry
+  forge-packs/src/wire/ecosystem.rs:99 | pub(crate) struct EnvEntry { | 
+  forge-packs/src/model/ecosystem.rs:152 | pub struct EnvEntry { | How one package manager's environment is found and its tools run (spec 03 `environments`, 03.66).
+## Error
+  forge-capabilities/src/triggers.rs:45 | type Error = String; | 
+  forge-core/src/ids.rs:171 | type Error = IdError; | 
+  forge-core/src/ids.rs:363 | type Error = IdError; | 
+  forge-packs/src/model/keys.rs:364 | type Error = String; | 
+  forge-packs/src/model/tool_serve.rs:152 | type Error = forge_core::ids::IdError; | 
+  forge-packs/src/model/command.rs:620 | type Error = String; | 
+  forge-packs/src/model/guard.rs:164 | type Error = String; | 
+  forge-packs/src/model/guard.rs:225 | type Error = String; | 
+  forge-packs/src/model/guard.rs:271 | type Error = String; | 
+  forge-packs/src/model/files.rs:71 | type Error = &'static str; | 
+  forge-packs/src/model/files.rs:211 | type Error = String; | 
+## Errors
+  forge-packs/src/wire/tool.rs:159 | pub(crate) struct Errors { | How a failure reads: the pattern of the lines that say why.
+  forge-packs/src/model/support.rs:393 | pub struct Errors { | How a tool's failure reads (`errors`, 06.73): the stream its errors are on, and the lines that say why.
+## Event
+  forge-services/src/mcp/proxy.rs:37 | enum Event { | 
+  forge-services/src/lifecycle.rs:48 | pub enum Event { | What happened to a server.
+## Exec
+  forge-check/src/exec/mod.rs:43 | pub(crate) struct Exec<'a> { | What every job of a run shares: read-only, so jobs run concurrently.
+  forge-packs/src/model/command.rs:292 | pub struct Exec { | What a launcher runs and where it finds it (spec 06, `exec`).
+## Exit
+  forge-app/src/exit.rs:11 | pub enum Exit { | The status a command ends with (11.31). No command exits 3 or 4 (11.32).
+  forge-packs/src/model/tool_reader.rs:272 | pub struct Exit { | The exit statuses (`exit`).
+## Fact
+  forge-packs/src/wire/ecosystem.rs:49 | pub(crate) struct Fact { | 
+  forge-packs/src/model/ecosystem.rs:49 | pub struct Fact { | A fact (spec 03): a name with a value per unit, from ranked signals.
+## Files
+  forge-app/src/pack/judge.rs:33 | type Files = BTreeMap<String, String>; | 
+  forge-packs/src/model/guard.rs:217 | pub struct Files { | The files part of a call matcher: globs and roles (04.123).
+## FilesVia
+  forge-packs/src/wire/rule.rs:204 | pub(crate) enum FilesVia { | `{data: <key>}` or `tool` (the tool selects its own files).
+  forge-packs/src/model/items.rs:288 | pub enum FilesVia { | Which files a run's `files` action gets (04.129).
+## Fix
+  forge-packs/src/wire/rule.rs:264 | pub(crate) struct Fix { | 
+  forge-packs/src/model/items.rs:577 | pub struct Fix { | A rule's fix.
+## Fixes
+  forge-check/src/policy.rs:79 | pub enum Fixes { | What a run does with a rule's fix (08.39).
+  forge-packs/src/model/tool_diagnostics.rs:46 | pub struct Fixes { | A fix summary (06.81).
+## FormInput
+  forge-model/src/ports.rs:184 | pub enum FormInput<'a> { | What a `form` is given to read: the value at one key of a parsed manifest, or a text manifest whole.
+  forge-sdk/src/ecosystem.rs:19 | pub struct FormInput<'a> { | What a form reads.
+## Format
+  forge-packs/src/model/tool_reader.rs:91 | pub enum Format { | The output format (`format`).
+  forge-tools/src/format.rs:22 | pub trait Format { | Writing bytes as the project's formatter would leave them.
+## Found
+  forge-app/src/environments.rs:32 | pub(crate) type Found = BTreeMap<UnitId, Vec<EnvironmentRecord>>; | Each unit's environments.
+  forge-apply/src/edit/block.rs:15 | pub(crate) struct Found { | A block found by its markers.
+  forge-extensions/src/kubernetes/helm/lint.rs:22 | struct Found { | What a chart's checks gave.
+  forge-guard/src/decider/mod.rs:21 | pub(crate) struct Found { | What a decider found.
+  forge-packs/src/load/mod.rs:41 | pub(crate) struct Found { | An item file found in the layout, before it is read.
+  forge-sdk/src/types.rs:152 | pub enum Found { | What the server found for one metavariable.
+  forge-tools/src/resolve.rs:227 | struct Found { | An executable a source yielded, before its version is known.
+## Globs
+  forge-check/src/exec/files/sets.rs:34 | pub(super) struct Globs { | A list of globs, `@role`s and `!` exclusions, over the unit's paths.
+  forge-core/src/glob.rs:193 | pub struct Globs { | A list of globs where `!glob` entries exclude: a path matches when it matches an including entry and no excluding one. The patterns stay readable, for an evalua
+## Grep
+  forge-packs/src/wire/rule.rs:91 | pub(crate) struct Grep { | 
+  forge-packs/src/model/grep.rs:17 | pub struct Grep { | A `grep` enforcement.
+## Ground
+  forge-check/src/base_tree.rs:40 | pub(crate) struct Ground<'a> { | What building a copy reads.
+  forge-check/src/change.rs:206 | pub(crate) struct Ground<'a> { | Where a run reads and keeps its files: the repository, git, and the run's scratch directory.
+## Group
+  forge-check/src/exec/action/tool.rs:19 | type Group = (Vec<String>, Option<(&'static str, String)>); | The files of one run of an operation, and the placeholder naming its file or directory (`each`).
+  forge-core/src/world/proc.rs:206 | enum Group { | Which process group a child runs in.
+  forge-packs/src/model/files.rs:359 | pub struct Group { | A pair's groups.
+## Guard
+  forge-core/src/world/interrupt.rs:58 | pub struct Guard { | A commit run's guard: while it lives a signal interrupts the run instead of ending the process.
+  forge-guard/src/guard.rs:100 | pub struct Guard { | The guard: the command models and the active policies, compiled once.
+  forge-packs/src/wire/policy.rs:32 | pub(crate) struct Guard { | 
+  forge-packs/src/model/items.rs:775 | pub struct Guard { | A command guard.
+## Held
+  forge-app/src/hook/store.rs:26 | pub(crate) struct Held { | Findings held for a batch (09.61): each file judged and its finding lines.
+  forge-cli/src/terminal.rs:9 | enum Held { | A line held while the tour has the terminal (10.79): for stdout or for the person.
+  forge-model/src/plan.rs:30 | pub enum Held<'c> { | How an item's own condition placed it.
+  forge-services/src/types/client.rs:74 | pub struct Held( | A session's hold on a type service: the open connection that registered it.
+## Here
+  forge-app/src/catalogue.rs:33 | pub(crate) struct Here<'f, 'c> { | Where a catalogue is read: the project's facts and the units where the catalogue is active.
+  forge-packs/src/load/items.rs:250 | struct Here<'a> { | The item being compiled: its owner, its file, and what it may reference.
+## Hit
+  forge-check/src/exec/keys/ops.rs:56 | pub(crate) struct Hit { | One finding before it is written: what the message's placeholders hold, and the names to find its line by.
+  forge-check/src/functions/tests.rs:100 | struct Hit { | One match of a block rule.
+  forge-check/src/exec/astgrep.rs:61 | pub(crate) struct Hit { | One match: its 1-based first line, the text of that line within the match, and the code each of `vars` is bound to.
+  forge-extensions/src/python/condor.rs:91 | struct Hit { | One condor finding.
+  forge-tools/src/read/mod.rs:87 | pub struct Hit { | A finding read from a tool, before it is a rule's.
+## Identity
+  forge-model/src/memory.rs:20 | pub struct Identity { | What the file system says of a file without reading it. Equal identities are taken as equal bytes, except for a file modified within [`RACY_NS`] of when its ide
+  forge-tools/src/versions.rs:22 | pub struct Identity(String); | An executable's identity: its path, size and modification time, and those of the file it resolves to.
+## Include
+  forge-apply/src/artifact.rs:142 | pub struct Include { | A tool's include line (or its owned keys) in the project's config at one location.
+  forge-packs/src/model/tool_config.rs:125 | pub struct Include { | The project's config includes Forge's layer with the tool's own mechanism.
+## Input
+  forge-app/src/host/wire.rs:24 | struct Input { | The input as Claude Code writes it.
+  forge-services/src/child.rs:62 | pub struct Input { | A child's standard input, shared with its reader: messages written in its framing.
+## Inputs
+  forge-app/src/hook/cache.rs:325 | pub(crate) enum Inputs<'a> { | The inputs of a session plan, by level.
+  forge-apply/src/desired/mod.rs:78 | pub struct Inputs<'a> { | What a desired state is built from besides the plan.
+  forge-guard/src/decider/mod.rs:35 | pub(crate) struct Inputs<'a> { | What a decider reads besides the line.
+  forge-packs/src/source.rs:147 | pub struct Inputs { | What a load reads: the bundled packs and the project's tree.
+## Install
+  forge-guard/src/decider/package.rs:21 | pub struct Install<'a> { | One install a command line runs (spec 04.113).
+  forge-packs/src/model/environment.rs:84 | pub struct Install { | What installs a rule test project's packages (04.83).
+## Installed
+  forge-app/src/pack/mod.rs:148 | struct Installed { | An installed environment of a case's packages: its directory name in a project, and where it is.
+  forge-packs/src/model/command.rs:254 | pub struct Installed { | A place a launcher's binary is installed in, relative to a directory (`node_modules/.bin/{name}`).
+  forge-packs/src/model/data.rs:83 | pub enum Installed { | How a hook manager is seen to be installed.
+  forge-packs/src/model/environment.rs:12 | pub struct Installed { | How an installed package's manifest names it and gives its version (`installed`).
+## Installs
+  forge-packs/src/model/tool_provision.rs:94 | pub struct Installs { | What an installer pin installs and how (`provision.installs`, 06.89).
+  forge-packs/src/model/grep.rs:114 | pub struct Installs { | `installs: {which, says}` (04.40).
+## Internal
+  forge-app/src/hook/decide/mod.rs:219 | pub(crate) enum Internal { | What a path is to Forge's internals.
+  forge-cli/src/cli.rs:240 | pub(crate) enum Internal { | `forge internal …`.
+## Item
+  forge-app/src/hook/store.rs:97 | enum Item { | One item of the store and its file.
+  forge-ecosystems/src/type_server.rs:17 | pub(crate) type Item = (usize, String, usize, usize); | One question's metavariable: (match index, metavariable, start, end).
+  forge-ecosystems/src/typescript/tsscan/mod.rs:72 | type Item = (usize, u8); | 
+  forge-model/src/plan.rs:603 | struct Item<'c> { | One decidable item, as planning places it: its id, owner, condition and the items it replaces.
+  forge-packs/src/issues.rs:164 | type Item = &'a Issue; | 
+  forge-tools/src/read/json.rs:13 | pub struct Item { | One item's fields: each a text; a list field's values also kept apart.
+## Job
+  forge-check/src/exec/mod.rs:254 | pub(crate) struct Job<'c> { | One unit of work: an enforcement or the fix of one rule in one unit, with the files it judges.
+  forge-services/src/types/service/mod.rs:51 | enum Job { | What the host hands an instance.
+## Judge
+  forge-check/src/exec/action/check.rs:69 | struct Judge<'a> { | What a `run` enforcement's action gave, judged.
+  forge-model/src/eval.rs:253 | pub struct Judge<'a, 'c> { | Judges conditions: the project facts, the moment, and the plan state known so far. Build one with [`ProjectFacts::judge`] (facts and activation), or [`crate::Pl
+## Keep
+  forge-capabilities/src/triggers.rs:84 | struct Keep { | What a keeping trigger keeps: the text at `text` under the value at `key`.
+  forge-core/src/archive.rs:82 | type Keep<'a> = dyn FnMut(&str, &mut dyn Read) -> io::Result<()> + 'a; | Takes a regular file of an archive by its last path component.
+## Kept
+  forge-app/src/activate.rs:77 | struct Kept { | What was found, and what finding it read.
+  forge-model/src/memory.rs:79 | struct Kept { | What is kept.
+## KeyAtom
+  forge-packs/src/wire/condition.rs:115 | pub(crate) struct KeyAtom { | 
+  forge-packs/src/model/condition.rs:200 | pub struct KeyAtom { | A `key` atom (spec 03): a file parses and holds a key.
+## KeyPath
+  forge-apply/src/place.rs:112 | pub struct KeyPath(Vec<String>); | A key path into a structured file, as its segments (`[permissions, ask]`, `[enabledPlugins, <plugin id>]`, whose segments may hold dots). Shown joined with dots
+  forge-core/src/keypath.rs:56 | pub struct KeyPath { | A parsed key path: its alternatives, each a list of segments.
+  forge-packs/src/model/values.rs:259 | pub struct KeyPath(String); | A key path in a configuration file (spec 03 `key.at`, spec 04 Key path), kept as written; `""` is the file as a whole.
+## Keys
+  forge-packs/src/wire/rule.rs:116 | pub(crate) struct Keys { | 
+  forge-packs/src/model/keys.rs:15 | pub struct Keys { | A `keys` enforcement.
+## Kind
+  forge-packs/src/wire/mod.rs:116 | pub(crate) enum Kind { | The file kinds with a schema (spec 02 Layout, 07 Formats), by the schema's file name stem (`schemas/<name>.schema.json`).
+  forge-packs/src/model/code.rs:52 | pub trait Kind: sealed::Sealed + std::fmt::Debug + 'static { | A code kind as a type.
+  forge-packs/src/model/guard.rs:287 | pub struct Kind { | One counted kind.
+## Language
+  forge-ecosystems/src/type_server.rs:20 | pub(crate) trait Language: Send + Sized + 'static { | What a language adds to the skeleton.
+  forge-packs/src/wire/ecosystem.rs:139 | pub(crate) struct Language { | 
+  forge-packs/src/model/ecosystem.rs:195 | pub struct Language { | A language (spec 03).
+  forge-services/src/types/config.rs:40 | pub struct Language { | One language of a unit's type service.
+## Launch
+  forge-guard/src/decider/ephemeral.rs:138 | struct Launch<'a, 'o> { | 
+  forge-tools/src/launch.rs:19 | pub struct Launch { | A tool resolved for the agent's calls in one unit.
+## Layout
+  forge-extensions/src/python/pytest_settings/mod.rs:49 | struct Layout { | How a tool keeps its settings: `options`, the setting of command-line options; `list`, a setting that is a list of entries; in a TOML place's table, `legacy`, t
+  forge-packs/src/load/layout.rs:132 | pub(crate) struct Layout { | Every pack directory and the project layer.
+## Level
+  forge-app/src/check.rs:149 | pub(crate) struct Level<'a, 'f, 'c> { | What a level is read into before it is made ready: its plan and decisions (a command's, or the session's cached ones), its packs' settings, its repository id an
+  forge-cli/src/cli.rs:87 | pub(crate) struct Level { | The level of a setup command (`--user`, `--settings-local`; together they are a usage error, 11.37).
+  forge-packs/src/model/items.rs:28 | pub enum Level { | Which plan: a repository's, or the user level's, where no pack is active (02.17).
+## Library
+  forge-packs/src/wire/ecosystem.rs:122 | pub(crate) struct Library { | 
+  forge-packs/src/model/ecosystem.rs:171 | pub struct Library { | A library entry (spec 03.37).
+## Lines
+  forge-check/src/change.rs:105 | pub type Lines = LineRange; | A range of added lines, both ends included, from 1.
+  forge-check/src/exec/files/sets.rs:108 | pub(super) struct Lines<'a> { | What counts as a change of a file (`compare`), with the comment prefixes it reads.
+## Loaded
+  forge-app/src/project.rs:81 | pub(crate) struct Loaded<'r> { | What a command loaded before its plan: the packs, the decisions' files, the places of its level.
+  forge-check/src/exec/keys/ops.rs:42 | pub(crate) struct Loaded { | A file read on one side.
+## Location
+  forge-core/src/output.rs:36 | pub struct Location { | Where a finding is: a path (repository-relative, `/`-separated; absolute for a file outside the repository) and, when known, a position in it. A finding with no
+  forge-sdk/src/action.rs:429 | pub enum Location { | Where a candidate is.
+  forge-packs/src/model/tool_config.rs:100 | pub struct Location { | A place where the project configures the tool.
+## Lock
+  forge-packs/src/wire/ecosystem.rs:90 | pub(crate) struct Lock { | 
+  forge-packs/src/model/ecosystem.rs:139 | pub struct Lock { | A lock file (spec 03).
+  forge-packs/src/model/data.rs:22 | pub struct Lock { | `locks.<manager>` (03.57): what `lock-sync` and `lock-updated` read of a package manager.
+## Locked
+  forge-model/src/ports.rs:225 | pub struct Locked { | One package a lock resolves.
+  forge-sdk/src/ecosystem.rs:41 | pub struct Locked { | A package a lock resolves at top level.
+## Lookup
+  forge-extensions/src/supply_chain/new_deps/mod.rs:79 | enum Lookup { | What a lookup gave.
+  forge-packs/src/model/tool_reader.rs:302 | pub struct Lookup { | A field taken from another list of the document (`lookup`).
+## Lsp
+  forge-ecosystems/src/lsp.rs:60 | pub(crate) struct Lsp { | A language server a type service asks its code questions of: the SDK's [`forge_sdk::lsp::Lsp`] (the protocol), with what its language counts as a syntax error.
+  forge-sdk/src/lsp.rs:20 | pub struct Lsp { | A started language server, with the documents it was shown: their versions and the hashes of their texts.
+  forge-tests/src/lsp.rs:14 | pub struct Lsp { | A running LSP client's server side. Killed when dropped.
+## Match
+  forge-core/src/keypath.rs:62 | pub struct Match { | One value a path reaches: what its wildcards matched, the keys it went through, the value.
+  forge-sdk/src/types.rs:98 | pub struct Match { | One ast-grep match whose rule has a `where`.
+## Matcher
+  forge-app/src/host/hooks.rs:14 | enum Matcher { | 
+  forge-core/src/glob.rs:52 | enum Matcher { | 
+## Migration
+  forge-packs/src/wire/pack.rs:34 | pub(crate) struct Migration { | A move to what Forge prefers, where its `when` holds (05.107).
+  forge-packs/src/model/items.rs:104 | pub struct Migration { | A move to what Forge prefers (05.107): where `when` holds, the project is on `from`.
+## Moment
+  forge-guard/src/behaviour.rs:20 | pub struct Moment(pub u64); | A moment, in milliseconds since the Unix epoch (from the caller's clock).
+  forge-model/src/eval.rs:221 | pub enum Moment<'a> { | When a condition is judged, and what it may read then.
+## Names
+  forge-packs/src/model/tool_serve.rs:59 | pub struct Names(pub Vec<(String, String)>); | Platform or architecture names a native candidate supports, as Forge names them, each with the release's name.
+  forge-packs/src/load/cond.rs:26 | pub(crate) struct Names { | Every name an item may reference, once loaded.
+  forge-packs/src/model/files.rs:447 | pub struct Names { | How a file's names are read.
+## Need
+  forge-packs/src/wire/tool.rs:67 | pub(crate) struct Need { | 
+  forge-packs/src/wire/rule.rs:84 | pub(crate) struct Need { | 
+  forge-packs/src/model/support.rs:372 | pub struct Need { | A dependency a tool needs from a version (`needs`, 06.158): the project's language, as its ecosystem declares it.
+  forge-packs/src/model/items.rs:220 | pub struct Need { | A dependency an enforcement needs installed to judge (`needs`).
+## Needs
+  forge-packs/src/wire/setup.rs:29 | pub(crate) struct Needs { | 
+  forge-packs/src/model/items.rs:1163 | pub struct Needs { | The dependencies a setup needs (05.82): the project adds them its own way and installs them; the setup waits until it declares them.
+## Nested
+  forge-guard/src/line/walk/run.rs:150 | enum Nested { | A command line a command runs.
+  forge-packs/src/model/command.rs:613 | struct Nested { | Commands nested in the arguments: the words after `after` up to one of `until` run (`find -exec … ;`).
+## Node
+  forge-core/src/jsonc.rs:9 | pub enum Node { | A parsed node with its byte span in the source.
+  forge-packs/src/model/condition.rs:128 | pub enum Node { | A node of a condition tree.
+## Norm
+  forge-packs/src/wire/pack.rs:55 | pub(crate) struct Norm { | What is true in a project where the pack is active.
+  forge-packs/src/model/items.rs:37 | pub struct Norm { | Text the agent reads while the pack is active (spec 05).
+## Note
+  forge-core/src/output.rs:273 | pub struct Note { | A message for the person (spec 11): never reaches the agent, never fails a run, never denies a command.
+  forge-sdk/src/action.rs:517 | pub struct Note { | A note for the person.
+## NoteKind
+  forge-core/src/output.rs:191 | pub enum NoteKind { | 
+  forge-sdk/src/action.rs:487 | pub enum NoteKind { | A note kind (spec 11).
+## OneOrMany
+  forge-packs/src/wire/mod.rs:38 | pub(crate) enum OneOrMany<T> { | One value or a list of them.
+  forge-sdk/src/types.rs:20 | pub enum OneOrMany<T> { | A string or a list of strings, as the YAML gives it.
+## Operation
+  forge-packs/src/wire/setup.rs:84 | pub(crate) struct Operation { | 
+  forge-packs/src/model/support.rs:172 | pub struct Operation { | A declared operation (spec 06 `operations`).
+## Origin
+  forge-capabilities/src/error.rs:11 | pub enum Origin { | Where a configuration text comes from.
+  forge-check/src/outcome.rs:10 | pub enum Origin { | Why a candidate is the change's (08 Definitions, 08.41–08.49).
+  forge-guard/src/answer.rs:37 | pub enum Origin { | Who answered. The order of origins is the order 04.90 picks a reason in: policies (and rules) by id, then tools.
+  forge-packs/src/issues.rs:11 | pub enum Origin { | Where a file comes from (spec 02): Forge's own packs, or the repository's `.forge/` (or a directory given to `forge pack validate`, laid out like it).
+## Os
+  forge-core/src/platform.rs:7 | pub enum Os { | An operating system Forge publishes for.
+  forge-packs/src/model/items.rs:790 | pub enum Os { | The operating systems a sandbox entry or note applies to.
+## Out
+  forge-app/src/port.rs:18 | pub trait Out: Sync { | Where a use case's words go.
+  forge-check/src/exec/keys.rs:40 | struct Out { | What judging gave.
+  forge-services/src/types/service/relay.rs:26 | pub(super) type Out = Arc<Mutex<UnixStream>>; | Where a client's messages are written.
+## Outcome
+  forge-app/src/writing.rs:12 | pub(crate) enum Outcome { | How a write ended for the person.
+  forge-launcher/src/lib.rs:143 | pub enum Outcome { | What this process does after [`perform`]; a successful exec never returns.
+  forge-sdk/src/action.rs:419 | pub enum Outcome { | Whether the code ran.
+## Overlay
+  forge-apply/src/setup/propose.rs:20 | struct Overlay<'a> { | The files a proposal is computed on: the actual state with the earlier actions' edits.
+  forge-ecosystems/src/type_server.rs:235 | pub(crate) struct Overlay { | A text with some of its ranges each wrapped in code that binds it to a fresh name.
+## Pack
+  forge-packs/src/model/items.rs:74 | pub struct Pack { | A pack (spec 02).
+  forge-tests/src/pack.rs:22 | pub struct Pack { | A pack: its id, its `pack.yaml`, its item files and its child packs.  ```ignore let pack = Pack::new("acme") .when(json!({"files": "app/**"})) .norm("Every modu
+## Package
+  forge-extensions/src/typescript/test_runners/mod.rs:49 | struct Package { | A package: its name, and what the package manager is given (`nock@^14`).
+  forge-packs/src/model/tool_provision.rs:147 | pub struct Package { | A package pin, installed by its ecosystem's installer.
+  forge-services/src/launch.rs:32 | pub struct Package { | The package a server's candidates are relative to, when it has one.
+## Pair
+  forge-check/src/exec/keys/ops.rs:115 | type Pair = (Option<Match>, Option<Match>); | Matches of both sides paired by path and wildcards: (base, now).
+  forge-packs/src/model/files.rs:340 | pub struct Pair { | `pair` (04.58–04.60).
+## Part
+  forge-check/src/outcome.rs:136 | pub enum Part { | Which part of a rule a rule run is.
+  forge-capabilities/src/triggers.rs:74 | enum Part { | One part of a request alternative.
+  forge-core/src/template.rs:8 | pub enum Part<'a> { | A piece of a template.
+  forge-packs/src/model/role_config.rs:17 | pub struct Part { | One part of a role's `config`.
+## Pending
+  forge-apply/src/diff/mod.rs:55 | struct Pending { | The edits one change makes to a file and what they change in the record.
+  forge-guard/src/line/walk.rs:81 | struct Pending { | Redirections and input waiting for the command of a redirected statement.
+  forge-sdk/src/types.rs:414 | pub struct Pending(Box<dyn FnOnce() -> Result<Value, ServerError> + Se | An answer a language server owes: requests are sent at once and waited for later, so they can be pipelined.
+## Place
+  forge-check/src/exec/keys/tree.rs:18 | pub(super) struct Place { | A place of settings: a file (a glob or path relative to the unit), its format, the table holding the settings, and whether it holds for `pick: first` without it
+  forge-packs/src/model/values.rs:175 | pub enum Place { | Where an atom or a pin is looked for (spec 03: `in: [unit | project]`).
+  forge-services/src/server.rs:61 | pub struct Place { | Where a server lives on disk (spec 12's layout).
+## Placement
+  forge-model/src/plan.rs:61 | pub enum Placement<'c> { | Where an item applies.
+  forge-packs/src/model/files.rs:413 | pub enum Placement { | Where a `forbidden` finding is placed (04.62).
+## Places
+  forge-capabilities/src/digest.rs:79 | pub struct Places<'a> { | Where paths are shown from, and how Bash calls are read.
+  forge-packs/src/model/values.rs:184 | pub struct Places(Vec<Place>); | The places looked in, in order; never empty (default: the unit).
+## Plan
+  forge-model/src/plan.rs:353 | pub struct Plan<'f, 'c> { | The compiled plan of one level.
+  forge-packs/src/model/condition.rs:41 | pub enum Plan {} | Plan time: the condition reads only the repository and the plan.
+## Planned
+  forge-check/src/run.rs:145 | struct Planned<'c> { | A planned job and where it belongs.
+  forge-extensions/src/typescript/test_runners/mod.rs:145 | struct Planned<'v> { | A runner's config edit: the runner, its config, the config's text before (`None`: it is created), the edit.
+## Plugin
+  forge-extensions/src/python/pytest_settings/mod.rs:69 | struct Plugin { | A plugin, offered where the settings do not turn it off, the project has none of `unless_deps`; with its settings where the project has none of `unless_opts` / 
+  forge-extensions/src/terraform/tflint.rs:47 | struct Plugin { | Where tflint finds a ruleset's plugin, and its config block (`{name}`, `{provider}`, `{version}`).
+## Ports
+  forge-app/src/hook/decide/mod.rs:36 | pub(crate) trait Ports { | What decision code asks of the world: each a narrow question, answered by the runtime.
+  forge-sdk/src/ports.rs:15 | pub struct Ports<'a> { | The ports a pack code call may use, borrowed from the World for the call.
+## Preferred
+  forge-packs/src/wire/tool.rs:57 | pub(crate) struct Preferred { | The tool Forge prefers, and the move to it.
+  forge-packs/src/model/support.rs:289 | pub struct Preferred { | The tool Forge prefers to this one for the same job, and the move to it (05.107).
+## Prepared
+  forge-app/src/pipeline.rs:158 | pub(crate) struct Prepared { | A level's desired state, the record and the change set of one diff (10.45: the only source of drift).
+  forge-app/src/pack/mod.rs:155 | struct Prepared<'r> { | A rule case made ready to run: its committed head, its change, its installed environments, and the repository it shares with the cases of its language and decla
+  forge-services/src/types/service/host.rs:30 | pub type Prepared = BTreeMap<String, Result<TypesConfig, String>>; | The units the host asked for, prepared: each unit's configuration, or why it could not be.
+## Project
+  forge-app/src/hook/scope.rs:22 | pub(crate) struct Project { | The project a call is made in.
+  forge-tests/src/project.rs:40 | pub struct Project { | One test's world: a temporary root holding  | Path | What | Variable | |---|---|---| | `repo/` | the project (a git repository unless [`Project::without_git`]) 
+## Prompt
+  forge-app/src/port.rs:75 | pub trait Prompt: Sync { | The person at the terminal.
+  forge-app/src/hook/event.rs:249 | pub(crate) enum Prompt { | A UserPromptSubmit's text.
+## Protocol
+  forge-capabilities/src/config.rs:22 | pub enum Protocol { | The port implementations Forge has: how a selector call is framed and its answer read.
+  forge-ecosystems/src/lsp.rs:21 | pub(crate) trait Protocol: Send { | A type service's server, whatever its protocol: documents shown in memory, files changed on disk, and the questions both languages ask, in LSP's positions.
+## Provenance
+  forge-packs/src/model/mod.rs:83 | pub struct Provenance { | Where an item was read from.
+  forge-tools/src/resolve.rs:34 | pub enum Provenance { | Where a resolved executable came from; recorded with it, never worked out again from its path.
+## Publish
+  forge-packs/src/wire/ecosystem.rs:130 | pub(crate) struct Publish { | 
+  forge-packs/src/model/ecosystem.rs:182 | pub struct Publish { | Publishing evidence (spec 03.38).
+## Question
+  forge-app/src/port.rs:45 | pub enum Question<'a> { | One question to the person. Its text is the whole question, without `forge: `.
+  forge-sdk/src/types.rs:54 | pub enum Question { | The question a rule's `where` asks of one metavariable.
+## Raw
+  forge-check/src/exec/keys/ops/entries.rs:22 | type Raw = (String, Value); | A raw entry: its text and its value.
+  forge-core/src/ini.rs:106 | type Raw = Vec<(String, Vec<String>)>; | A section's keys with their values as lists of lines, joined at the end.
+  forge-guard/src/line/walk.rs:65 | pub(crate) struct Raw { | A command before its wrappers and runners are read.
+## Reach
+  forge-ecosystems/src/python/reach.rs:21 | pub(super) struct Reach { | What answering needs: where the project's modules and the installed distributions are, and what was read.
+  forge-packs/src/model/items.rs:988 | pub enum Reach { | Which entries a catalogue lists for one path (spec 05).
+## Read
+  forge-app/src/catalogue.rs:132 | pub(crate) type Read<'a> = &'a dyn Fn(&str) -> Option<String>; | How the files are read: their content now, `None` when one cannot be read.
+  forge-app/src/environments.rs:49 | pub(crate) struct Read { | What finding environments read (09.115): a change to one of these paths, or to one of these variables, can change what is found; nothing else can, but a manager
+  forge-guard/src/matcher.rs:127 | struct Read<'a> { | How a matcher reads a command's words: its model's vocabulary, and the options whose value it matches take one.
+  forge-model/src/roles/parts.rs:20 | type Read = BTreeMap<String, Vec<String>>; | The values read, by name.
+## Reader
+  forge-apply/src/record.rs:242 | struct Reader<'a> { | One store's parse, checked against what Forge writes at this level and audience.
+  forge-core/src/ini.rs:109 | struct Reader { | The sections read so far (DEFAULT first), the current section and key, and the indent of the last key line.
+  forge-extensions/src/typescript/prisma_drops.rs:50 | struct Reader { | The tables' columns so far, and the drops found.
+  forge-packs/src/wire/mod.rs:220 | pub(crate) struct Reader { | Reads files of every kind: strict YAML, then the kind's schema (every violation, with its pointer), then serde. Each kind's validator is compiled once per reade
+  forge-packs/src/model/tool_reader.rs:531 | pub struct Reader { | A reader (`read.<op>`).
+## Reading
+  forge-app/src/host/transcript.rs:39 | struct Reading { | The last turn, as far as the records are read.
+  forge-check/src/exec/action.rs:91 | pub(crate) enum Reading { | Who read an action's output.
+  forge-guard/src/line/mod.rs:171 | pub enum Reading { | How the line was read.
+  forge-tools/src/read/json.rs:112 | struct Reading<'a> { | What reading a field may consult beyond its item.
+## Reason
+  forge-guard/src/answer.rs:12 | pub struct Reason { | The reason the agent reads (04.91): the entry's reason (or its policy's description), followed by ` Here: <detail>.` when a decider found a detail. It never nam
+  forge-model/src/eval.rs:62 | pub enum Reason<'c> { | The reason tree (spec 03 "Reason tree"): every node with its children's verdicts, every atom with its unit and observation. Every child is kept, so `forge expla
+## Record
+  forge-check/src/exec/records.rs:47 | struct Record { | One logical record: its text and where each of its lines starts in it.
+  forge-apply/src/record.rs:128 | pub struct Record { | Everything recorded at one level, each artifact with its audience (which store holds it).
+## Recorded
+  forge-app/src/forge_yaml.rs:46 | pub(crate) enum Recorded { | What recording did.
+  forge-apply/src/record.rs:66 | pub enum Recorded { | One recorded artifact.
+## Refusal
+  forge-app/src/hook/cache.rs:66 | pub(crate) struct Refusal { | A refusal of a server's tools (09.49).
+  forge-launcher/src/lib.rs:128 | pub enum Refusal { | A command the launcher refuses.
+  forge-services/src/lifecycle.rs:84 | pub enum Refusal { | Why a start is refused.
+  forge-tools/src/ops.rs:41 | pub enum Refusal { | Why an operation call cannot run (spec 06 "Refusal").
+## Rename
+  forge-packs/src/wire/tool.rs:189 | pub(crate) struct Rename { | 
+  forge-packs/src/model/support.rs:350 | pub struct Rename { | A diagnostic renamed across versions.
+## Replacement
+  forge-app/src/hook/event.rs:172 | pub(crate) struct Replacement { | One replacement of an edit.
+  forge-model/src/plan.rs:39 | pub struct Replacement { | Another item that takes this one's place in some units (02.20).
+## Reply
+  forge-app/src/port.rs:63 | pub enum Reply { | The person's answer.
+  forge-app/src/hook/decide/agents.rs:25 | enum Reply { | How a reviewer's answer is sent back: a SubagentStop block, or a hand-back's deny.
+  forge-tests/src/http.rs:47 | pub struct Reply { | An answer: status, content type and body.
+## Report
+  forge-app/src/report/mod.rs:376 | pub struct Report(pub Vec<Section>); | The report of one level (11.17): its sections in order.
+  forge-packs/src/model/files.rs:329 | pub enum Report { | How a pair reports.
+## Request
+  forge-check/src/change.rs:65 | pub enum Request { | What a run is asked to judge: its trigger and the inputs that trigger needs.
+  forge-capabilities/src/triggers.rs:130 | pub struct Request { | A request a trigger made.
+  forge-services/src/types/mod.rs:42 | pub enum Request { | A request (06 Formats).
+  forge-tests/src/http.rs:25 | pub struct Request { | One request a [`HttpServer`] got.
+## Requirement
+  forge-ecosystems/src/python/requirements.rs:82 | pub(super) struct Requirement { | A PEP 508 requirement: its name as written and its version specifier.
+  forge-packs/src/model/keys.rs:312 | pub enum Requirement { | What a requirement asks of each file now and at its base (04.53, 04.128).
+## Resolution
+  forge-services/src/launch.rs:15 | pub struct Resolution<'a, 'w> { | How tools and the project's packages are found while a server's configuration is prepared.
+  forge-tools/src/resolve.rs:221 | pub type Resolution = Result<ResolvedTool, Unavailable>; | The answer for one (tool, unit).
+## Resolved
+  forge-extensions/src/python/drf_permissions.rs:224 | struct Resolved { | What a class resolves to: whether it is a DRF view (it inherits one, directly or through the project's classes), and whether it gets permissions (a non-empty `p
+  forge-model/src/deps.rs:133 | type Resolved = BTreeMap<EcosystemId, BTreeMap<String, (String, String | The versions a project root's locks resolve: by ecosystem, then normalised name, the lock's path and version.
+## ResolvedTool
+  forge-sdk/src/action.rs:233 | pub struct ResolvedTool { | A resolved tool: the command line that runs it, and its version.
+  forge-tools/src/resolve.rs:51 | pub struct ResolvedTool { | A tool that runs in a unit.
+## Response
+  forge-app/src/hook/response.rs:41 | pub(crate) enum Response { | The answer of one hook process (spec 09 Formats, "Responses").
+  forge-services/src/types/mod.rs:153 | pub struct Response { | An answer (06 Formats).
+## RoleChange
+  forge-packs/src/wire/project.rs:43 | pub(crate) struct RoleChange { | `{add: [glob]}` or `{set: [glob]}`.
+  forge-packs/src/model/project.rs:46 | pub enum RoleChange { | A change to a role's patterns (07.34).
+## Root
+  forge-apply/src/place.rs:15 | pub enum Root { | What a path is relative to.
+  forge-extensions/src/support/pyast.rs:12 | pub(crate) type Root = AstGrep<StrDoc<Python>>; | A parsed module.
+## Row
+  forge-app/src/host/hooks.rs:35 | struct Row { | 
+  forge-cli/src/tour.rs:44 | enum Row { | A row of the sidebar.
+## RuleTests
+  forge-packs/src/wire/rule.rs:271 | pub(crate) struct RuleTests { | 
+  forge-packs/src/model/items.rs:623 | pub struct RuleTests { | A rule's tests.
+## Run
+  forge-extensions/src/supply_chain/new_deps/mod.rs:87 | struct Run<'c> { | One lookup run: the registry's base URL, the time now, the cooldown, the first reason a registry did not answer, the candidates.
+  forge-packs/src/wire/rule.rs:187 | pub(crate) struct Run { | 
+  forge-packs/src/model/condition.rs:45 | pub enum Run {} | Run time: the condition may read the machine.
+  forge-tests/src/run.rs:187 | pub struct Run { | What one run did: its exit code (128 + the signal when killed), stdout and stderr.  Every assertion panics with the whole run shown, and returns `&Self` so asse
+## Running
+  forge-services/src/start.rs:42 | pub struct Running { | A server that answers.
+  forge-services/src/types/running.rs:18 | pub struct Running { | The running type service of one repository.
+  forge-tests/src/process.rs:115 | pub struct Running { | A process started in the background, stdout and stderr captured. See [`crate::Forge::spawn`].  ```ignore let running = p.forge_cmd().args(["check", "--changed"]
+## Runtime
+  forge-apply/src/artifact.rs:157 | pub struct Runtime { | A server's runtime directory.
+  forge-packs/src/model/tool_provision.rs:84 | pub struct Runtime { | The pinned runtime an installer installs on.
+  forge-services/src/lifecycle.rs:110 | pub trait Runtime { | What performs a supervisor's effects.
+## SandboxEntry
+  forge-packs/src/wire/policy.rs:44 | pub(crate) struct SandboxEntry { | 
+  forge-packs/src/model/items.rs:808 | pub struct SandboxEntry { | A sandbox setting.
+## SandboxValue
+  forge-packs/src/model/items.rs:799 | pub enum SandboxValue { | A sandbox value: literal, or found on the machine by a `sandbox-value` extension.
+  forge-sdk/src/sandbox.rs:19 | pub enum SandboxValue { | What a sandbox value found.
+## SandboxValues
+  forge-apply/src/desired/mod.rs:71 | pub trait SandboxValues { | A `sandbox-value` pack extension's answer, run by the caller through forge-sdk (04.117).
+  forge-ecosystems/src/docker/mod.rs:28 | pub struct SandboxValues { | `data/sandbox-values.yaml`: each sandbox value's entry, by name.
+## Scope
+  forge-app/src/check.rs:32 | pub enum Scope { | What `forge check` runs on (`--changed`, `--since`, `--all` exclude each other).
+  forge-app/src/hook/scope.rs:59 | pub(crate) struct Scope { | The scope of one hook process.
+  forge-guard/src/line/walk.rs:88 | enum Scope { | How a nested script runs relative to its parent's directory.
+  forge-packs/src/wire/catalogue.rs:30 | pub(crate) struct Scope { | The files a catalogue reads: one language, and optionally globs and `@role`s as a rule's scope (04.5–04.8).
+  forge-packs/src/wire/rule.rs:47 | pub(crate) struct Scope { | 
+  forge-packs/src/model/items.rs:156 | pub struct Scope { | A rule's scope.
+## Scratch
+  forge-check/src/scratch.rs:9 | pub(crate) struct Scratch { | A run's own directory: base copies, reports, tool launchers, the run's tool table.
+  forge-packs/src/model/items.rs:138 | pub enum Scratch { | Whether a rule also judges files in the run's scratch directory.
+## Script
+  forge-check/src/exec/shell.rs:20 | pub(crate) struct Script<'a> { | A shell action as written.
+  forge-tests/src/selector.rs:61 | struct Script { | What the selector answers.
+## Sealed
+  forge-packs/src/model/code.rs:48 | pub trait Sealed {} | 
+  forge-packs/src/model/condition.rs:30 | pub trait Sealed {} | 
+## Seen
+  forge-model/src/memory.rs:62 | struct Seen { | A file as it was observed.
+  forge-guard/src/decider/ephemeral.rs:20 | enum Seen { | 
+  forge-model/src/eval.rs:110 | pub enum Seen { | What an atom observed in its unit. Never the value of an environment variable, which may be a secret.
+## Sel
+  forge-check/src/exec/files/sets.rs:166 | pub(super) struct Sel<'a> { | A file set ready to judge: its globs (read for the unit), `matching`, its content test and `compare`.
+  forge-core/src/keypath.rs:25 | enum Sel { | What a segment selects.
+## Served
+  forge-packs/src/model/support.rs:195 | pub struct Served { | How a server of the tool answers an operation (06.155): what it is asked, and each diagnostic it gives as a line of the command line's output, which the operati
+  forge-tests/src/serve.rs:20 | pub struct Served<'p> { | `claude-forge serve <args>` started by [`Project::serve`], with `CLAUDE_PROJECT_DIR` set to the project.
+## Server
+  forge-app/src/hook/cache.rs:75 | pub(crate) struct Server { | A tool's server, as the hooks see it: its tools by kind and its refusals (`serve.mcp.tools`).
+  forge-apply/src/desired/mod.rs:55 | pub struct Server { | A server of an active tool, as forge-services renders its `serve.mcp` facet for this project (10.32–10.36).
+  forge-ecosystems/src/python/types.rs:55 | type Server = Lsp; | 
+  forge-ecosystems/src/typescript/types.rs:147 | type Server = dyn TsProtocol; | 
+  forge-ecosystems/src/type_server.rs:22 | type Server: Protocol + ?Sized; | Its server.
+## Service
+  forge-app/src/hook/runtime/types.rs:36 | struct Service { | The type service, for one unit: its place and the unit's client.
+  forge-services/src/types/service/mod.rs:81 | struct Service<'w> { | One instance: a server and the units' questions to it (06.124).
+## Session
+  forge-services/src/mcp/proxy.rs:132 | struct Session { | What the session keeps: the handshake to replay to a restarted server, and the calls not answered yet.
+  forge-tests/src/session.rs:25 | pub struct Session<'p> { | One Claude Code session in a project. Cheap to clone; clones share the session id and the tool-use counter.  ```ignore let s = p.session(); s.session_start("sta
+## Settings
+  forge-app/src/hook/decide/mod.rs:232 | pub struct Settings { | The settings a session reads from the environment, once (spec 11 "Environment", chapter 09's rows).
+  forge-apply/src/diff/entries.rs:12 | struct Settings<'a> { | The settings entries of one file, as they are and as recorded.
+  forge-extensions/src/docker/compose/services.rs:143 | pub(super) struct Settings { | The pack's section of `forge.yaml`'s `settings` (`docker/compose`).
+  forge-extensions/src/python/pytest_settings/file.rs:44 | pub(super) struct Settings { | The tool's settings as the project has them.
+  forge-extensions/src/support/env_template.rs:39 | pub(crate) struct Settings { | What a language's settings code is: whether a file holds it, and its fields.
+  forge-services/src/mcp/mod.rs:48 | pub struct Settings { | The settings file's section Forge owns: the key, the entry template, and the keys a new file needs.
+## SettingsFile
+  forge-apply/src/place.rs:141 | pub enum SettingsFile { | Which settings file of a level an entry goes to (10.20, 10.23, 10.32).
+  forge-extensions/src/python/pytest_settings/file.rs:14 | pub(super) enum SettingsFile { | The file the tool reads its settings from.
+## Setup
+  forge-extensions/src/support/mod.rs:251 | pub(crate) struct Setup<'a> { | One call of a setup action: its request and a view of the unit. Setup actions propose; they run nothing.
+  forge-packs/src/model/items.rs:1124 | pub struct Setup { | A setup (spec 05).
+## SetupFile
+  forge-extensions/src/typescript/test_runners/mod.rs:94 | struct SetupFile { | The setup file, named in the config as `as`.
+  forge-packs/src/wire/setup.rs:13 | pub(crate) struct SetupFile { | A change Forge proposes to the project's own files: actions run in order, under one question.
+## Severity
+  forge-core/src/output.rs:17 | pub enum Severity { | How much a finding weighs: an `error` blocks (subject to the run's disposition), `advice` never blocks alone.
+  forge-sdk/src/action.rs:27 | pub enum Severity { | How much a candidate weighs.
+  forge-packs/src/model/items.rs:126 | pub enum Severity { | How bad a rule's finding is (spec 04).
+## Shared
+  forge-app/src/pack/mod.rs:169 | struct Shared<'d> { | One case repository, as its cases share it: where it is, the files the last case left, the type services' units, whether the repository exists.
+  forge-services/src/types/service/connections.rs:67 | pub(super) struct Shared { | What the connections share with the host.
+## Shell
+  forge-packs/src/model/command.rs:583 | struct Shell { | 
+  forge-packs/src/model/data.rs:119 | pub enum Shell { | `shell`.
+## Side
+  forge-check/src/exec/keys/tree.rs:54 | pub(super) enum Side { | The side of the change a file is read on.
+  forge-extensions/src/docs/mentions.rs:71 | enum Side { | Which side of the change a line is on.
+## Signal
+  forge-packs/src/wire/ecosystem.rs:57 | pub(crate) struct Signal { | 
+  forge-packs/src/model/ecosystem.rs:90 | pub struct Signal { | A ranked signal of a fact.
+  forge-tests/src/process.rs:19 | pub enum Signal { | A signal to send to a running process.
+## Skip
+  forge-check/src/outcome.rs:37 | pub enum Skip { | Why a rule run did not judge (08.29).
+  forge-packs/src/model/tool_reader.rs:290 | pub struct Skip { | A skip (`skips[]`): output matching `pattern` on a status other than ok gives a `machine` note.
+## Slot
+  forge-services/src/types/service/mod.rs:65 | struct Slot { | One language's server and its lifecycle.
+  forge-sdk/src/error.rs:9 | pub enum Slot { | What an action request holds only when the action declared it (spec 08.57).
+## Source
+  forge-guard/src/decider/package.rs:40 | pub enum Source { | What an install takes besides named packages.
+  forge-packs/src/model/role_config.rs:77 | pub struct Source { | Where a part or a value reads: `{exists: path}`, or `{file}` read as its `format` (absent: text) at its `key`, then through its `steps`.
+  forge-packs/src/model/tool_reader.rs:343 | pub enum Source { | Where a field's value comes from.
+## Sources
+  forge-app/src/report/sources/mod.rs:29 | pub(crate) struct Sources<'a, 'f, 'c> { | What a report is read from.
+  forge-packs/src/model/tool_audit.rs:161 | pub struct Sources { | A plain-sources unit: it has one of `files` and none of `without` (06.105).
+## Spec
+  forge-guard/src/permission.rs:42 | enum Spec { | What a rule's specifier matches.
+  forge-sdk/src/types.rs:39 | pub struct Spec { | A type or declaration spec: `{package, module, name}`; an absent part matches any.
+## Stage
+  forge-cli/src/tour.rs:36 | enum Stage { | The stage in focus.
+  forge-extensions/src/docker/nonroot.rs:30 | struct Stage { | One build stage: its base image, its name (lower-cased, `""` without `AS`), its last `USER` (`""` without).
+  forge-guard/src/line/mod.rs:103 | pub struct Stage { | A command's place in a pipeline: the next stage reads its output.
+## Statement
+  forge-capabilities/src/selector.rs:47 | pub struct Statement { | One statement asked about.
+  forge-extensions/src/typescript/prisma_drops.rs:56 | struct Statement { | One statement: where it starts (line from 0), its first line as written, its whole text.
+## Status
+  forge-app/src/hook/snapshot.rs:25 | pub(crate) struct Status { | The uncommitted state: HEAD, the branch, and each uncommitted path's blob (`None`: deleted).
+  forge-services/src/types/mod.rs:126 | pub struct Status { | The service's status (`ping`, `register`, `unregister`).
+## Stdin
+  forge-core/src/world/proc.rs:45 | pub enum Stdin { | What the child reads on standard input.
+  forge-packs/src/model/command.rs:455 | pub struct Stdin { | How a command reads its program from stdin (spec 06, `stdin`; 04.107). Its options are in the model's vocabulary: `value`, `program`, `reads`.
+## Step
+  forge-cli/src/tour.rs:54 | enum Step { | What a key did.
+  forge-packs/src/model/role_config.rs:130 | pub enum Step { | One step an item goes through.
+  forge-packs/src/model/items.rs:552 | pub enum Step { | A step of a check run (08.19): ratchets, patterns, then each phase.
+## Subject
+  forge-app/src/audit.rs:76 | struct Subject<'a> { | One rule's tool enforcement under audit.
+  forge-packs/src/load/checks.rs:20 | pub(crate) struct Subject<'a> { | The rule being checked: its file, its tools and its compiled `when`.
+## Substitute
+  forge-packs/src/wire/tool.rs:123 | pub(crate) struct Substitute { | 
+  forge-packs/src/model/support.rs:147 | pub struct Substitute { | A tool that runs instead (spec 06.26).
+## Switch
+  forge-core/src/world/env.rs:41 | pub enum Switch { | A feature a variable can switch off (`FORGE_CAPABILITIES`, `FORGE_SERVERS` set to `off`; downloads, by `FORGE_NO_DOWNLOAD` set to a non-empty value).
+  forge-packs/src/model/keys.rs:238 | pub struct Switch { | A value read as on or off (`stays-on`, `stays-off`).
+## Tally
+  forge-app/src/check.rs:320 | struct Tally<'r> { | One rule's findings in the full report: its errors, advice and files.
+  forge-app/src/pack/test.rs:107 | struct Tally { | The cases reported so far: each printed as it ends (02.66, 02.67), and counted for the summary.
+## Target
+  forge-app/src/project.rs:28 | pub enum Target { | The level a setup command works on (`--user`, `--settings-local`; 11.37 makes them exclusive at parse time).
+  forge-extensions/src/typescript/prisma_drops.rs:22 | enum Target { | Whether a migration's drops are reported or only followed.
+  forge-sdk/src/action.rs:395 | type Target = UnitRequest; | 
+  forge-sdk/src/setup.rs:23 | type Target = UnitRequest; | 
+## Terminal
+  forge-app/src/port.rs:36 | pub enum Terminal { | Whether a person can be asked.
+  forge-app/src/hook/decide/mod.rs:251 | pub enum Terminal { | The terminal's notification sequence (09.101).
+  forge-tests/src/terminal.rs:28 | pub struct Terminal { | A process running under a pseudo-terminal of 50 rows and 200 columns, with `TERM=xterm-256color` (and the sandbox's `NO_COLOR=1`). Killed when dropped.  ```igno
+## TestDep
+  forge-packs/src/wire/rule.rs:308 | pub(crate) struct TestDep { | 
+  forge-packs/src/model/items.rs:612 | pub struct TestDep { | A dependency a rule's tests install.
+## TestEdits
+  forge-app/src/hook/decide/mod.rs:190 | pub(crate) struct TestEdits { | The test edits of one file, and the rule that judges them.
+  forge-check/src/policy.rs:32 | pub enum TestEdits { | Whether `test-edits` judges this run (04.72): runs of the agent's turn in the repository, whose base is the turn's start.
+## Tool
+  forge-app/src/hook/event.rs:85 | pub(crate) enum Tool { | The kind of a tool call (spec 09 "Tool kind"), given once at the edge from the tool name and input.
+  forge-packs/src/model/support.rs:414 | pub struct Tool { | A tool (spec 06).
+## ToolAnswer
+  forge-app/src/hook/cache.rs:114 | pub(crate) struct ToolAnswer { | The tool table's answer to whether a tool is configured for a unit, as the plan asked it.
+  forge-sdk/src/tools.rs:143 | pub enum ToolAnswer { | What a tool call gave.
+## ToolCall
+  forge-guard/src/behaviour.rs:64 | pub struct ToolCall<'a> { | A tool call, as the policies see it.
+  forge-sdk/src/tools.rs:27 | pub struct ToolCall { | One run of a declared tool's operation.
+  forge-tests/src/session.rs:37 | pub struct ToolCall { | One tool call: its tool, input, and `tool_use_id` (None for a call Claude Code gives no id).
+## ToolOff
+  forge-packs/src/wire/pack.rs:85 | pub(crate) struct ToolOff { | A tool diagnostic switched off where the pack is active.
+  forge-packs/src/model/items.rs:48 | pub struct ToolOff { | A tool diagnostic a pack switches off where it is active (spec 04).
+## Tools
+  forge-check/src/tools.rs:13 | pub trait Tools: Sync { | What a run asks of the tools.
+  forge-sdk/src/tools.rs:154 | pub trait Tools: fmt::Debug { | The port pack code runs declared tools through.
+## ToolsConfigured
+  forge-app/src/wiring.rs:364 | pub struct ToolsConfigured<'a> { | The tool table's answer to whether a tool is configured for a unit (06.20, 04.47), as the plan asks it: a tool forge-tools refuses or does not know counts as co
+  forge-app/src/hook/runtime/planning.rs:244 | struct ToolsConfigured<'s> { | The tool table's answer to whether a tool is configured for a unit (06.20, 04.47), as the plan asks it. A tool forge-tools does not accept counts as configured.
+## Tree
+  forge-check/src/exec/files.rs:25 | pub(super) struct Tree<'a> { | The change (or the project) as one `files` job reads it: paths relative to the rule's unit.
+  forge-check/src/exec/keys/tree.rs:60 | pub(super) struct Tree<'e> { | The files the assertions read: the tree now and at the change's base.
+## Trigger
+  forge-capabilities/src/triggers.rs:92 | pub struct Trigger { | One capability trigger: it requests (with the first alternative that gives text) or keeps, never both.
+  forge-sdk/src/action.rs:70 | pub enum Trigger { | What the run is started for (spec 08 Definitions).
+## UnitView
+  forge-tools/src/unit.rs:48 | pub trait UnitView { | One unit of the repository (the root or a workspace package), as resolution sees it (spec 06 "Unit").
+  forge-services/src/types/service/connections.rs:61 | pub(super) struct UnitView { | A unit as the host prepared it: its fingerprint and its instances.
+## Usage
+  forge-packs/src/wire/tool.rs:166 | pub(crate) struct Usage { | 
+  forge-packs/src/model/support.rs:334 | pub enum Usage { | A tool's usage error signature.
+## Use
+  forge-extensions/src/docker/compose/advice.rs:20 | enum Use { | Whether a language's tests use Testcontainers, and if not, why not.
+  forge-extensions/src/python/condor.rs:73 | enum Use { | Whether a finding's code is used from outside the project.
+## Verdict
+  forge-app/src/hook/response.rs:32 | pub(crate) struct Verdict { | A verdict with its reason.
+  forge-capabilities/src/select.rs:36 | pub enum Verdict { | Whether the selector selected a capability. Its word is as the capability log writes it.
+  forge-guard/src/answer.rs:55 | pub struct Verdict { | One answer that decides a call.
+  forge-model/src/eval.rs:51 | pub struct Verdict<'c> { | One evaluation: its truth and why.
+  forge-sdk/src/types.rs:115 | pub enum Verdict { | The answer for one match.
+## Versions
+  forge-packs/src/wire/tool.rs:131 | pub(crate) struct Versions { | 
+  forge-packs/src/model/support.rs:323 | pub struct Versions { | A tool's verified versions.
+## Way
+  forge-check/src/exec/keys/ops/values.rs:30 | pub(crate) enum Way { | Which way `stays-on` / `stays-off` watch a value.
+  forge-packs/src/model/environment.rs:95 | pub enum Way { | One way of finding an environment (spec 03.67).
+## When
+  forge-extensions/src/typescript/public_api.rs:63 | enum When { | Which version of a file is read.
+  forge-model/src/plan.rs:612 | enum When<'c> { | An item's condition: rules, policies and setups are judged at run time, capabilities at plan time.
+## Wire
+  forge-apply/src/record.rs:160 | struct Wire { | A store as TOML holds it, read and written through serde. Its field order is spec 10's layout; a key Forge never writes is refused (10.56).
+  forge-sdk/src/types.rs:449 | pub trait Wire: Send + Sync { | How a language server's messages are written and read (resolution 116). It is the server's code's: the engine knows no server's protocol. Messages from the serv
+## With
+  forge-extensions/src/python/alembic/squawk.rs:37 | struct With { | The action's `with`.
+  forge-extensions/src/supply_chain/new_deps/mod.rs:70 | struct With { | The action's `with`.
+  forge-extensions/src/kubernetes/manifests.rs:26 | struct With { | The action's `with`.
+  forge-extensions/src/openapi/specs.rs:37 | struct With { | The action's `with`.
+## Work
+  forge-app/src/pack/test.rs:182 | type Work<'w, T> = dyn Fn(T, &dyn Fn(CaseLine)) + Sync + 'w; | What a pool's worker does with one item: the lines it sends go to the pool's `emit`.
+  forge-check/src/exec/mod.rs:227 | pub(crate) enum Work<'c> { | What a job does.
+## WriteError
+  forge-apply/src/write.rs:34 | pub enum WriteError { | Why a write stopped.
+  forge-core/src/fs.rs:11 | pub struct WriteError { | A file could not be written.
+## Written
+  forge-app/src/audit.rs:267 | struct Written { | A test handed to the tool (06.109): the files written for it, removed when dropped.
+  forge-apply/src/desired/norms.rs:26 | pub struct Written(Vec<(String, String)>); | The norms files as written in a repository: what the session compares the norms that hold with (05.11–05.13).
+  forge-apply/src/write.rs:25 | pub struct Written { | What a write did.
+  forge-packs/src/model/tool_reader.rs:167 | pub struct Written { | A file Forge writes for the run, named by a placeholder (`writes.<name>`).
+## WrittenFile
+  forge-sdk/src/ecosystem.rs:189 | pub struct WrittenFile { | A file a `write-deps` code writes into the test project.
+  forge-packs/src/model/tool_reader.rs:156 | struct WrittenFile { | 

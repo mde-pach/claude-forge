@@ -1,0 +1,32 @@
+===== crates/forge-launcher/src/pin.rs [96]
+ 87 
+ 88 /// Reads the pin of the lock at `path`: blank and comment lines, then `forge = "<version>"`.
+ 89 fn read_pin(path: &Path) -> Result<ReleaseVersion, LockError> {
+ 90     let io_err = |source| LockError::Io { path: path.to_path_buf(), source };
+ 91     let reader = BufReader::new(File::open(path).map_err(io_err)?);
+ 92     let mut line_no = 0;
+ 93     for line in reader.lines() {
+ 94         let line = line.map_err(io_err)?;
+ 95         line_no += 1;
+>96         let text = line.strip_prefix('\u{feff}').unwrap_or(&line).trim();
+ 97         if text.is_empty() || text.starts_with('#') {
+ 98             continue;
+ 99         }
+ 100         let value = pin_value(text).ok_or_else(|| LockError::NoPin { path: path.to_path_buf(), line: line_no })?;
+  --
+===== crates/forge-launcher/src/download.rs [127]
+ 118     fs::rename(stage.path().join(forge_core::PROGRAM), &dest).map_err(|e| io_error(&dest, e))?;
+ 119     Ok(dest)
+ 120 }
+ 121 
+ 122 /// The checksum `SHA256SUMS` gives `asset` (`<hex>  <name>` or `<hex> *<name>`).
+ 123 fn sum_for(sums: &str, asset: &str) -> Option<Sha256Hex> {
+ 124     sums.lines().find_map(|line| {
+ 125         let mut it = line.split_whitespace();
+ 126         let (hex, name) = (it.next()?, it.next()?);
+>127         if name.trim_start_matches('*') == asset { Sha256Hex::parse(hex).ok() } else { None }
+ 128     })
+ 129 }
+ 130 
+ 131 fn io_error(path: &Path, source: io::Error) -> DownloadError {
+  --

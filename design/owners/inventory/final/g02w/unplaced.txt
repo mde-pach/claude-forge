@@ -1,0 +1,31 @@
+handoff:fam/g02:F2 -> g09 quoted strings of a text
+handoff:fam/g02:F6 -> g03 decisions of a level
+handoff:fam/g02:F7 -> g07 session plan cache freshness
+handoff:fam/g02:F15 -> g03 lowest version a range admits
+handoff:fam/g02:F32 -> g08 rules stage of apply's tour
+handoff:fam/g02:F46 -> g03 packs forge.yaml adds and removes
+handoff:fam/g02:F55 -> g08 key path as written
+handoff:fam/g02:F56 -> g08 keys enforcement
+handoff:fam/g02:F69 -> g12 schema fields used by bundled packs
+handoff:fam/g02:F70 -> g12 dependencies of a crate manifest
+handoff:fam/g02:F72 -> g08 file-editing setup step
+handoff:fam/g02:F73 -> g08 INI text with keys added
+handoff:fam/g02:F74 -> g08 file-editing setup step
+handoff:fam/g02:F75 -> g08 text with the block added
+handoff:fam/g02:F76 -> g01 record store wire format
+handoff:fam/g02:F80 -> g08 JSON(C) document edited in place
+handoff:fam/g02:F82 -> g08 keys enforcement
+handoff:fam/g02:F84 -> g04 settings a config place's text holds
+handoff:fam/g02:F85 -> g05 an MCP server's .mcp.json entry
+handoff:fam/g02:F86 -> g04 config place of a code
+handoff:fam/g02:F87 -> g04 resolved tool
+handoff:fam/g02:F89 -> g04 config file a tool run is given
+handoff:fam/g02:F92 -> g01 whether two paths are the same file
+handoff:fam/g02:F99 -> g08 INI text with keys added
+handoff:fam/g02:F103 -> g08 test runner config edit
+handoff:fam/g02:F104 -> g01 personal directory ignore file
+handoff:fam/g02:F110 -> g06 line of a key in a config text
+handoff:fam/g02:F111 -> g08 key path as written
+handoff:fam/g02:F123 -> g06 line of a key in a config text
+handoff:fam/g02:F125 -> g04 settings a config place's text holds
+handoff:fam/g02:F129 -> g08 key path as written

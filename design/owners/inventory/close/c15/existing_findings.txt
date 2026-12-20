@@ -1,0 +1,120 @@
+ERR defect crates/forge-packs/src/load/eco.rs:381 | A dependency source name that does not parse is dropped silently in both places that read it; no issue is ever raised, the source just loses its name 
+DUP defect crates/forge-packs/src/load/cond.rs:322 | Three deciders of a file's format: key atoms use the hard-coded DataFormat::from_extension table, keys enforcements (load check and forge-check) use t
+DUP drift crates/forge-packs/src/load/items/enforce.rs:207 | The default action timeout is decided twice: the loader bakes 300 s into every RunCheck, the run policy holds ACTION_TIMEOUT 300 s as default_timeout 
+DR13 smell crates/forge-packs/src/load/items/enforce.rs:249 | Bare duration in the loader instead of the run policy.
+DUP drift crates/forge-packs/src/ids.rs:55 | The segment rule [a-z][a-z0-9-]* is implemented twice (forge-core private, forge-packs copy) and aliased a third time by layout::segment_ok.
+DUP drift crates/forge-packs/src/ids.rs:62 | name_type! is a second id macro beside forge-core id_type! with its own error type (NameError/NameKind vs IdError/IdKind); FactName etc. could be id_t
+DUP drift crates/forge-packs/src/load/globs.rs:17 | globs_in re-implements forge_core::glob::Globs::new line for line (split '!', Glob::new, GlobEntry, Globs::from_entries).
+DUP drift crates/forge-packs/src/load/globs.rs:48 | The file-pattern syntax is parsed at load into FilePatterns and parsed again from strings at run time in forge-check files/sets.rs (DR1). The run-time
+DUP drift crates/forge-packs/src/load/globs.rs:10 | The '!' exclusion prefix is decided in seven places.
+DUP defect crates/forge-packs/src/load/items/policy.rs:78 | A permission rule 'Tool(spec)' is split three times; the Catalog keeps it as a String (DR1). The answers differ: the loader accepts an unclosed parent
+INV7 smell crates/forge-packs/src/load/items/policy.rs:79 | The loader checks permission tools against FileTool, an enum of Claude Code tool names (Read, Edit, Write, NotebookEdit...) living in forge-packs; Cla
+DUP drift crates/forge-packs/src/load/items/policy.rs:159 | Load and apply decide merging of sandbox values separately: load treats only two literal arrays as mergeable, apply merges every array value including
+DUP drift crates/forge-packs/src/load/migrations.rs:44 | The fallback 'a node that is not plan-time becomes always' is written twice; both swallow the error (ERR, DR5).
+ERR smell crates/forge-packs/src/load/migrations.rs:48 | A range that does not parse becomes None, which uses() reads as 'any version': the migration norm and capability would then apply to every release.
+DUP drift crates/forge-packs/src/load/eco.rs:59 | FactSeen::see decides machine-reading on the wire (env, local_file) while Atom::time decides Env, LocalFile and Environment are run-time. They agree t
+DUP drift crates/forge-packs/src/load/checks.rs:257 | 'Served' is decided inline three times as operations[op].served.is_some(), with no Operation::is_served owner.
+DUP smell crates/forge-packs/src/load/checks.rs:240 | The lookup 'tool id text → tool → operation' is written three times in the loader (two re-parse ToolId from wire text).
+DUP drift crates/forge-packs/src/load/support/versions.rs:214 | The vocabulary of operation placeholders (args, file, files, base, report, state_dir, scratch, cache, dir, environment.*, provided names) is decided b
+DUP drift crates/forge-packs/src/load/support/versions.rs:15 | Three 'version from text' readers with different answers: the loader parses then coerces only all-digit dotted text, DepVersion::coerce parses then co
+DUP drift crates/forge-packs/src/load/layout.rs:13 | Directory names of item kinds are listed three times (RESERVED, ItemKind::of_dir, PROJECT_DIRS) with different members; adding a kind needs three edit
+DUP smell crates/forge-packs/src/load/layout.rs:188 | source.rs and build.rs take .yml as YAML (parsed and embedded); the layout's stem_of takes only .yaml. A .yml file is parsed (and given JSON in the bi
+DUP drift crates/forge-packs/build.rs:71 | Two walkers of a pack tree; build.rs ignores a symlinked file (file_type().is_file() only) while source.rs read_dir follows one. A symlinked file unde
+ERR smell crates/forge-packs/src/load/data.rs:97 | A consumer schema that does not compile silently disables the check of that data; forge.yaml settings report the same failure as an issue. Three place
+ERR smell crates/forge-packs/src/load/items/enforce.rs:235 | Related-file rules that do not deserialize become an empty list here; only check_data reports them, and only for data that is consumed.
+ERR smell crates/forge-packs/src/source.rs:191 | FileRef::read re-reads a project file from disk (not the loaded bytes, DR9) and turns every failure into None; callers unwrap_or_default to an empty t
+ERR smell crates/forge-packs/src/load/support/tool.rs:81 | Parses the tool YAML a third time into a throwaway Issues (parse issues dropped).
+DR5 smell crates/forge-packs/src/load/items/setup.rs:110 | 'Exactly one step key' rests on the schema's oneOf; Trusted bundled files skip the schema and the first present key wins silently.
+DOC smell crates/forge-packs/src/load/items/setup.rs:125 | The message says a package comes with its version, but a package without version is accepted with version '' (Option meaning carried by an empty strin
+DOC smell crates/forge-packs/src/load/layout.rs:260 | Doc comment describes a different function.
+DEAD smell crates/forge-packs/src/source.rs:114 | Public product constructor whose only caller is a test in forge-model (KNOB: exists for tests); its doc claims a 'session's cached plan' caller that d
+DEAD smell crates/forge-packs/src/source.rs:126 | pub FileTree::origin, FileTree::is_empty, FileTree::get and Issues::len have no caller in the workspace.
+VIS smell crates/forge-packs/src/issues.rs:90 | Issues::has_errors, is_empty and warnings are pub but used only inside forge-packs; forge-app re-derives has_errors on the Vec.
+DUP smell crates/forge-packs/src/issues.rs:90 | forge-app re-derives 'has errors' after into_vec.
+DUP drift crates/forge-packs/src/issues.rs:172 | RFC 6901 escaping exists here and again in forge-tools; unescaping is written three times; no JSON-pointer owner in forge-core.
+DUP smell crates/forge-packs/src/load/checks.rs:364 | unnamed_tools re-implements PackId::is_within with string prefixes.
+DUP smell crates/forge-packs/src/load/packs.rs:53 | The root pack is derived from segments locally; PackId owns the tree (parent, ancestors) in forge-core.
+DUP smell crates/forge-packs/src/load/eco.rs:160 | The same edges+state+find_cycle+join(" → ") block is written three times.
+DR4 smell crates/forge-packs/src/load/mod.rs:351 | Visit state encoded as u8 0/1/2 instead of an enum.
+DUP smell crates/forge-packs/src/load/items/catalogue.rs:35 | Rule-object assembly ({rule, constraints}) and the grammar-or-error AstGrepCheck push are written twice.
+DUP smell crates/forge-packs/src/load/checks.rs:139 | A grep's shape (pattern/patterns/table/records) is checked in two functions.
+DUP smell crates/forge-packs/src/load/items.rs:205 | The composition test is written inline twice; only Ctx::code_ref exempts project packs.
+INV1 smell crates/forge-packs/src/load/support.rs:80 | Command models are deserialized into the model type itself (Deserialize via serde try_from CommandFile, JsonSchema with CommandFile): the conversion i
+INV1 smell crates/forge-packs/src/load/support/tool.rs:163 | Tool sections (serve, config, audit, diagnostics, operations, readers) are model types read by serde from the wire and passed through; model::tool_rea
+DEAD smell crates/forge-packs/src/load/support/tool.rs:324 | The reader's role is resolved only to raise an issue; Reader.role stays a raw String with an optional '@' and no consumer was found in forge-tools, fo
+LIT smell crates/forge-packs/src/load/migrations.rs:168 | The program name is a literal in the loader although forge_core::PROGRAM exists; the norm and capability prose is engine text.
+DR7 smell crates/forge-packs/src/catalog.rs:133 | The invalid-id failure is a String; callers .ok().flatten() it away.
+DR1 smell crates/forge-packs/src/catalog.rs:112 | Catalog::data takes text and re-parses a DataName the callers already hold.
+DR4 smell crates/forge-packs/src/load/mod.rs:148 | A bool chooses between two kinds of built-in.
+DR4 smell crates/forge-packs/src/load/layout.rs:234 | nested: bool picks the pack layout or the layer layout.
+DR4 smell crates/forge-packs/src/load/support/tool.rs:225 | Two bools in a positional tuple carry has_provision and provisioned.
+SIZE smell crates/forge-packs/src/load/mod.rs:205 | 108-line function; also hosts the norm tools check inline (lines 269-278).
+SIZE smell crates/forge-packs/src/load/support/tool.rs:92 | 83-line function.
+SIZE smell crates/forge-packs/src/load/migrations.rs:52 | of_tool (57 lines, nested while) and desugar (58 lines).
+NAME smell crates/forge-packs/src/load/layout.rs:183 | segment_ok is a bare alias of ids::is_segment.
+DR5 smell crates/forge-packs/src/load/eco.rs:375 | Catch-all default FormShape::List for a form entry, which always has a shape (02.42).
+DUP defect crates/forge-packs/src/model/command.rs:523 | Command::does_with re-decides what a command does: it matches subcommands at args[0] without skipping the options before the subcommand and ignores `a
+DEAD defect crates/forge-packs/src/model/items.rs:519 | Enforcement::needs has no caller and AstGrep.needs is never read after load; spec 04.86 says an enforcement is not in effect where the type service la
+DEAD defect crates/forge-packs/src/model/data.rs:69 | HookManager.installed (Installed/Hook/HooksPath), .install and .name are read from pack data and validated, but nothing reads them: apply's commit che
+DUP defect crates/forge-packs/src/model/values.rs:315 | Four answers to 'what format is this file': DataFormat::from_extension (hard-coded, used by key atoms at load and pair `key`), DialectKind::of_file (h
+DUP drift crates/forge-packs/src/model/values.rs:240 | values::placeholders copies forge-core's template scanner (the 'one reading of every {name}') but does not treat a `{{...}}` span as literal text, so 
+DUP drift crates/forge-packs/src/model/environment.rs:77 | is_pattern re-decides forge_core::glob::has_wildcard with a different character set: `{` alternation is a pattern for has_wildcard and the glob dialec
+DUP drift crates/forge-packs/src/model/tool_reader.rs:18 | Three deserializers answer 'a field that may only be true, read as bool': wire::marker, tool_reader::flag (identical body) and command::marker (Option
+DUP drift crates/forge-packs/src/model/role_config.rs:187 | role_config::one_or_many is wire::one_or_many specialised to String; data::one_or_many adds Option+default. Three copies of one serde helper.
+DUP drift crates/forge-packs/src/model/tool_reader.rs:23 | pattern/patterns/pattern_opt re-implement Pattern's own Deserialize (same body, same error); Vec<Pattern>/Option<Pattern> deserialise natively and Pat
+DUP drift crates/forge-packs/src/model/guard.rs:49 | Pack regexes compile in three dialects: Pattern (fancy_regex, lookaround), guard::regex (regex crate, implicit (?s)), command::pattern (regex crate). 
+DUP drift crates/forge-packs/src/model/files.rs:98 | Matching::deserialize and data::globs compile glob lists with the same body; load::globs::files (the owner) reads a leading `!` as exclude, these two 
+DUP drift crates/forge-packs/src/model/data.rs:260 | EngineData::comment_prefixes re-implements Matching::is_match (file name split + any glob on path or name).
+DUP drift crates/forge-packs/src/model/files.rs:260 | Block::ranges re-derives where Through/Until/Balance blocks end instead of using BlockEnd::opened/closes, which forge-check's Lines::read uses; the tw
+DUP drift crates/forge-packs/src/model/support.rs:544 | Three crates split and unescape JSON pointers by hand; JsonEdit::key converts a pointer to a dotted key without unescaping at all.
+DUP drift crates/forge-packs/src/model/setup.rs:24 | forge-core's KeyPath is 'the one key-path language' (quoted segments, wildcards); TomlEdit::table_path, tool_config::split and code_keys' dotted split
+DUP drift crates/forge-packs/src/model/tool_serve.rs:35 | PackageVersion::holds repeats Majors::holds (min..=max) with its own min/max fields instead of holding a Majors.
+DUP drift crates/forge-packs/src/model/ecosystem.rs:66 | The loader's FactSeen::see accumulates otherwise+distinct signal values from wire signals; Fact::values recomputes the same list from the model. Both 
+DUP drift crates/forge-packs/src/model/condition.rs:157 | Which atoms a condition affirms is decided on the compiled tree (Node::collect_affirmed, used by forge-app pack project) and again on the wire tree (C
+DUP drift crates/forge-packs/src/model/data.rs:174 | Three places assemble the ast-grep rule object; the catalogue one drops `utils`.
+DUP drift crates/forge-packs/src/model/keys.rs:143 | Seconds per day/minute are tabled in DurationUnit::seconds and again in three tables of duration_seconds (short, ISO, words).
+DUP smell crates/forge-packs/src/model/role_config.rs:196 | Two schema transforms remove `default` beside marker fields, one per field, one per struct.
+DUP drift crates/forge-packs/src/model/project.rs:311 | PersonalConfig::parse re-implements Parsing::decision's catalog.decidable match and builds ConfigNote itself instead of Parsing::note, with the same m
+DR1 smell crates/forge-packs/src/model/project.rs:289 | The personal file is validated by hand on raw JSON with the literals "decisions" and "personal" before the typed read, instead of a wire type that onl
+DR1 smell crates/forge-packs/src/model/project.rs:227 | A pack's settings Shape is kept as raw JSON and compiled into a validator on every forge.yaml read (hook runs included); a shape that does not compile
+DEAD smell crates/forge-packs/src/model/condition.rs:109 | Condition::into_run has no caller; the module doc presents it as the way plan conditions become run conditions.
+DR5 drift crates/forge-packs/src/model/condition.rs:307 | Atom::time ends in `_ => EvalTime::Plan` and Site::allows in `_ => true`: a new run-time atom kind compiles as plan-time (and is then allowed at plan 
+DR5 smell crates/forge-packs/src/model/items.rs:452 | Enforcement::tool_check/run/keys/needs/base, SetupStep::file and Setup::tools use `_ =>` catch-alls: a new variant silently answers None/empty.
+DOC smell crates/forge-packs/src/model/condition.rs:275 | Atom::Rules is documented '(setup sites only)' but Site::allows admits it at Norm sites too (Configured's doc correctly says 'setup and norm sites').
+DOC smell crates/forge-packs/src/model/data.rs:60 | HookManager cites 10.44 (the CLAUDECODE pass-through) for its definition, which is 03.60/10.40; its `name` is documented 'Its name, said to the user' 
+INV7 drift crates/forge-packs/src/model/items.rs:712 | FileTool enumerates Claude Code's tool names (Read, NotebookRead, Grep, Glob, Edit, Write, MultiEdit, NotebookEdit) with their strum spellings in forg
+INV4 drift crates/forge-packs/src/model/tool_config.rs:52 | The engine names a tool (ESLint) as a dialect and decides by a hard-coded JS/TS extension list that a config module is an ESLint flat config.
+DUP drift crates/forge-packs/src/model/code.rs:165 | RunsAt repeats forge-sdk's Trigger (minus the area) and forge-check maps one to the other by hand.
+DUP drift crates/forge-packs/src/model/data.rs:22 | Lock file names live in two models fed by two pack files: engine data `locks.<manager>.files/default` (lock-sync, lock-updated) and ecosystem `locks[]
+DR1 smell crates/forge-packs/src/model/values.rs:259 | values::KeyPath keeps the key text and every reader parses it again at run time, while forge-core has the parsed KeyPath; the two types share a name.
+SIZE smell crates/forge-packs/src/model/keys.rs:366 | KeyAssert::try_from is 123 lines; each operation's parameter names are written twice (the `take` list and the `takes` array), so adding a parameter to
+DR1 smell crates/forge-packs/src/model/keys.rs:467 | `split` is a free string matched against "words"/"lines" in the model instead of a typed field; a separator spelled `words` cannot be given.
+DR1 smell crates/forge-packs/src/model/tool_reader.rs:536 | The model Reader carries the wire condition (when_file) and a placeholder `when: Condition::always` that the loader overwrites later; a Reader can exi
+VIS smell crates/forge-packs/src/model/files.rs:260 | Block::ranges, Pattern::firsts, Tool::code_places, Tool::code_keys and NameSource::names are pub but used only inside forge-packs.
+ERR drift crates/forge-packs/src/model/environment.rs:26 | A manifest that does not parse reads as 'no version' with no note; its two callers then read the text differently (wiring: strict Version::parse, serv
+ERR smell crates/forge-packs/src/model/support.rs:528 | An include setup id that does not parse is turned into 'no include setup', which forge-apply reports as 'NoPack' (wrong reason).
+ERR smell crates/forge-packs/src/model/role_config.rs:158 | A Replace that errors (backtrack limit) keeps the unreplaced item and a Capture drops failing matches, both silently.
+ERR drift crates/forge-packs/src/model/tool_diagnostics.rs:113 | The unresolved pattern is compiled with fancy_regex at load, then recompiled by forge-ecosystems with the regex crate, where a compile failure silentl
+DUP smell crates/forge-packs/src/model/support.rs:474 | forge-services re-falls-back to types.language when server_slot is None, re-deciding part of the slot rule (unreachable there since types is Some).
+DUP smell crates/forge-packs/src/model/values.rs:162 | UnitIs Display hand-writes the same words serde rename_all=lowercase gives (strum would derive them).
+DUP smell crates/forge-packs/src/model/tool_version.rs:58 | VersionRead::default restates each serde field default (Output, --version, cached true, Note).
+DUP smell crates/forge-packs/src/model/tool_provision.rs:20 | sha256s re-implements sha256's parse+error mapping per entry.
+DUP smell crates/forge-packs/src/model/command.rs:664 | Command::try_from parses managed_by with FactName::parse inline while Manager/Declared use the `fact` deserializer.
+DUP drift crates/forge-packs/src/model/guard.rs:227 | Call-matcher files split `@role` entries from globs on their own; load::globs::patterns (FilePatterns) does the same and also checks the role is loade
+LIT smell crates/forge-packs/src/model/guard.rs:369 | A behaviour without `count` gets a synthesised kind named by the literal "decides".
+LIT smell crates/forge-packs/src/model/items.rs:1182 | User-facing English ('test dependencies') lives in the Layer-1 model; rendering belongs at the edge.
+NAME smell crates/forge-packs/src/model/environment.rs:12 | One crate's model defines Installed x3, Lock x2, Names x2, Each x3, Source x2, Need x2, Step x2, Decision x2 and a KeyPath shadowing forge-core's KeyP
+DR4 smell crates/forge-packs/src/model/command.rs:585 | Most markers are `True` (only true accepted) but Shell.files is Option<bool> (default true), Environment.holds_project, Members.exclude and Operation.
+DUP smell crates/forge-packs/src/model/command.rs:352 | A blank subcommand name splits into no words and then matches every word list with length 0 in Command::subcommand.
+DUP drift crates/forge-packs/src/wire/mod.rs:54 | The one-or-many deserializer exists three times. wire::one_or_many and role_config's refuse null; data.rs's reads null as []. The Option<OneOrMany> sc
+DUP drift crates/forge-packs/src/wire/mod.rs:60 | Two marker deserializers: wire::marker refuses null (True::deserialize wants a bool), command.rs's reads Option<True> so null is false; both fields de
+DUP defect crates/forge-packs/src/load/eco.rs:59 | Whether a fact's signal reads the machine is decided on the wire condition (env or local_file) instead of from Atom::time, which also counts `environm
+DUP drift crates/forge-packs/src/wire/condition.rs:78 | The packs a condition names positively are found on the wire tree (packs_named, for composition) and again on the compiled tree in forge-app (affirmed
+DR4 smell crates/forge-packs/src/wire/mod.rs:225 | Reader keeps `trust_bundled: bool` built from the BundledChecks enum and hands the bool back to load/mod.rs.
+ERR drift crates/forge-packs/src/wire/mod.rs:320 | A schema that does not compile silently disables validation in Reader::value and in data files; forge.yaml settings report the same failure as an issu
+NAME smell crates/forge-packs/src/wire/mod.rs:212 | schema_errors is also used for pack settings sections and data files, where 'not a field of this file kind' is wrong.
+INV1 drift crates/forge-packs/src/wire/mod.rs:85 | Wire types leak: True is `pub` and re-exported by the pub model::values though only used in-crate (VIS); the command file kind is read straight into t
+DUP smell crates/forge-packs/src/wire/mod.rs:116 | File kinds are named by three enums: wire::Kind (schema), layout::ItemKind (directory), items::ItemClass; callers pass pairs like (Kind::Rule, ItemCla
+LIT drift crates/forge-packs/src/wire/pack.rs:15 | The one-line pattern r"^[^\n\t]+$" is written 29 times (24 in wire/); the id-segment grammar is a schema regex literal in 4 places and code in two is_
+DR4 smell crates/forge-packs/src/wire/ecosystem.rs:74 | Markers are Option<True> elsewhere but DepSource.strict/replaces and Grep.ignore_case are Option<bool>; usage is Option<Option<Usage>> (absent/null/va
+DUP smell crates/forge-packs/src/wire/rule.rs:234 | Rules and setups spell the same calls differently: rule ToolAction {tool, op, args} vs setup Operation {tool, op, creates}; rule ExtensionAction {exte

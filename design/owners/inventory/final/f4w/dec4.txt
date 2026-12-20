@@ -1,0 +1,75 @@
+300|c{product}[crates/forge-packs/src/load/packs.rs]:composes\.get\(
+301|c[packs/python/fastapi/data/page-size.yaml]:limit\|page_size\|pagesize
+302|e:docs/lib/data.ts reads `parent` from `claude-forge pack dump --json` (emitted by crates/forge-packs/src/load/packs.rs); a scripts/ci check greps docs/**/*.ts for `lastIndexOf\("/"\)` on a pack id, target 0||c{docs}[]:lastIndexOf\("/"\)
+303|c{tests}[crates/forge-core/src/world/home]:fn cached_release\b
+304|c{product}[crates/forge-core/src]:xdg_config_home\(\)|\.join\("\.docker"\)
+305|c{product}[crates/forge-guard/src/context.rs,crates/forge-core/src/relpath.rs]:fn (absolute_path|absolute|raw_target)\(
+306|a:HookRow||c{product}[]:hook == "
+307|perpack
+308|c{docs}[spec/09]:(agent's session|SessionStart context) \(09\.27\)
+309|c{tests}[crates/forge-tests/src/state.rs]:fn pin_dir\(
+310|a:Place||c{product}[crates/forge-core/src/world/home.rs]:fn types_socket\(&self
+311|c{product}[crates/forge-tools/src/unit.rs]:env\.strip_prefix\(root\)
+312|a:Loaded||c{product}[crates/forge-app/src/project.rs]:fn plan\(&self\)
+313|A
+314|a:Loaded||c{product}[crates/forge-app/src/project.rs]:struct ToolsConfigured\b
+315|e:scripts/ci check: the release.yml matrix `target:` values, install.sh's `case $(uname -s)` triples and npm/claude-forge/bin/claude-forge.js PACKAGES keys are compared to the forge_triple table of crates/forge-core/src/platform.rs (parsed `=> "<triple>"` arms); any extra or missing triple fails||c{other,product}[crates/forge-core/src/platform.rs,.github/workflows/release.yml]:(x86_64|aarch64)-(unknown-linux-musl|apple-darwin)
+316|d:crates/forge-packs/src/load (items.rs) refuses a policy and a rule in one pack with equal `description` text (a twin must link `twin: <id>` and take its description from it); today huggingface no-huggingface-cli(-command) and supply-chain no-tls-disable(-command)||C{packs}[]:twin:
+317|c{tests}[crates/forge-tests/src/fixtures.rs]:fn (guard|deny_policy|no_rm_policy)\(|NO_RM_BUILD
+318|d:schemas/capability.schema.json gains text fragments (`include: <fragment>`) loaded from packs/code/capabilities/fragments/; a forge-tests bundled-pack test enumerates every bundled capability text and fails when two share a paragraph of 200+ characters (today the pulumi-import/migration and coverage-gaps capabilities of azure/bicep, cloudformation, terraform, aws-cdk, dart, go)
+319|e:a scripts/ci check extracts every string literal of 30+ characters in crates/forge-tests/tests/**/*.rs and fails when it also appears in crates/*/src (a product text restated) outside a forge_tests::fixtures const||C{tests}[crates/forge-tests/src/fixtures.rs]:Re-run with --(force|yes)
+320|a:Call||c{product}[crates/forge-guard/src/line/call.rs]:fn (subcommand|command_target)\(
+321|c{tests}[crates/forge-tests/src/release.rs]:fn apply_with\(|\.env_remove\(
+322|a:ConfigError||c{product}[crates/forge-app/src/exit.rs]:Config\((Vec<)?String
+323|d:crates/forge-packs/src/load refuses a setup whose only step is `{op: sync}` of the pack's manager tool; forge-app setups derive the environment setup from the ecosystem `locks` entry + the manager tool's `sync` op||c{packs}[]:made from its lock by \w+'s sync
+324|d:the `replaces:` field (schemas/rule.schema.json) is the one way a project tool takes over; crates/forge-packs/src/load/items.rs::check_replaces is the one check, and packs/python/data/condor.yaml drops `left_to` (the extension reads replaces through the catalog)||c{packs}[]:^\s*left_to:
+325|e:the trigger moment exists once as the `prompt` row of crates/forge-capabilities/data/triggers.yaml; scripts/ci/architecture.py counts `"prompt"` string literals in crates/forge-capabilities/src, target 0 (the triggers.rs code reads ids from the data)||c{product}[crates/forge-capabilities/data]:"prompt"
+326|c{tests}[]:rows: 50, cols: 200
+327|c{product}[crates/forge-extensions/src/support]:const MAJOR: &str
+328|e:#![deny(unreachable_pub)] in every crate root plus a scripts/ci criterion listing `pub` items of crates/*/src not named by any other crate (grep of `<crate>::<item>` uses), target 0; today forge-apply desired::commit::CHECK, GIT_HOOK, REVIEWER_FILE, norms::RULES_DIR are pub
+329|e:#![deny(unreachable_pub)] in crates/forge-apply/src/lib.rs and a scripts/ci criterion counting items reachable both through `pub mod` and `pub use` in forge-apply, target 0||C{product}[]:^pub mod block;
+330|d:the BaseSettings rules move into packs/python/pydantic/settings/rules/; crates/forge-packs/src/load warns on a rule whose `type: {package: X}` names a package another loaded pack's `when` is about (the child pack owns it)||c{packs}[packs/python/pydantic/settings]:package: pydantic_settings
+331|a:TypeTest||c{product}[crates/forge-packs/src/model/items.rs]:pub struct Spec \{
+332|c{product}[crates/forge-tools/src]:fn (data_entry|data_list|read)\(\s*$|fn data_(entry|list)\(exec
+333|c{tests}[crates/forge-apply/src/record]:RecordEntry\b|fn record_entries\(
+334|a:Recorded||c{product}[crates/forge-apply/src/place]:fn (entry_files|shared_target)\(&self
+335|c{product}[crates/forge-guard/src/line/walk/redirect.rs]:fn redirect\(&mut self
+336|a:Refused||c{product}[crates/forge-packs/src/model/tool_serve.rs]:struct Refusal \{
+337|a:IdError||c{product}[crates/forge-core/src/ids.rs]:struct NameError\b
+338|a:Refusal||c{product}[crates/forge-launcher/src]:fn upgrade_refusal\(
+339|a:NotAvailable||c{product}[crates/forge-capabilities/src/use_cmd]:No capability named
+340|c{product}[crates/forge-packs/src/load/cond.rs]:Pattern::new\(
+341|e:the World HTTP port mock (crates/forge-tests/src/http.rs) serves the registries; scripts/ci/architecture.py counts `FORGE_REGISTRY_` in crates/ and packs/, target 0 (no test knob in product, memory "no test hooks in product")||c{product,packs}[]:FORGE_REGISTRY_
+342|c{product}[crates/forge-ecosystems/src/typescript]:fn registry_spec\(
+343|c{tests}[crates/forge-cli/src/code.rs]:forge_extensions::register\(|Registry::default\(\)
+344|A
+345|a:RelatedRule||c{product}[crates/forge-packs/src/load/data.rs]:RELATED_KEY
+346|c{product}[crates/forge-sdk/src/types.rs]:"jsonrpc": "2\.0"
+347|A
+348|e:a forge-tests test runs install.sh's asset/sum lines (sourced with a stub download) against crates/forge-launcher/src/download.rs fill/sum_for on the same release fixture, so the two spellings (install.sh:43 `asset=claude-forge-$version-$target.tar.gz`, download.rs:103) cannot drift||C{other,product}[install.sh,crates/forge-launcher/src/download.rs]:claude-forge-\$version-\$target
+349|a:Refusal||c{product}[crates/forge-services/src/error.rs]:if let Some\(why\) = refused
+350|c{product}[crates/forge-packs/src/load/packs.rs]:composes\.get\(
+351|c{tests}[crates/forge-core/src/world/home.rs]:fn repo_id\(
+352|A
+353|a:RepoFiles||c{product}[crates/forge-model/src/files.rs]:fn glob_files\(
+354|c{docs}[docs/lib/data.ts]:join\(import\.meta\.dir
+355|a:Workspace||c{product}[crates/forge-core/src]:fn (repository|resolve_at)\(world
+356|c[packs/typescript/node/utils/request-input.yaml]:request\\\\\.\(args\|form\|values\|GET\|POST|^\s*request-input:
+357|c{packs}[packs/python/pip/roles/python-requirements.yaml]:requirements\*\.txt
+358|c{product}[crates/forge-ecosystems/src/python/requirements.rs]:fn requirements(_file)?\(
+359|a:ResolvedTool||c{product}[crates/forge-sdk/src/action.rs]:ToolSlot::Resolved\(ResolvedTool
+360|A
+361|e:#[must_use] on forge_tests::run::Run and on Project::forge (clippy `unused_must_use` = deny in the test crate) so a discarded run result fails the build; today s06_tools/config.rs:102 discards one
+362|A
+363|d:each extension's code entry declares its roles (`roles:` in pack.yaml code entries); crates/forge-packs/src/load/code.rs refuses an extension whose Call::role name is undeclared (the registry lists role names per extension)||c{product}[crates/forge-extensions/src/support]:const \w+: &str = "(compose|dockerfile|test-files|docs)"
+364|c{packs}[packs/python/pack.yaml]:excluded_roles
+365|c[packs/python/data/route-decorators.yaml]:get\|post\|put\|patch\|delete
+366|c{tests}[crates/forge-tests/tests/forge/s06_tools/support.rs]:fn ruff_rule\(
+367|c{packs}[packs/python/tools/ruff.yaml]:\.ruff\.toml
+368|c{packs}[packs/python/tools/ruff.yaml]:"E4", "E7", "E9", "F"|lint\.select\|select
+369|C{product}[crates/forge-app/src/pack/install.rs]:INSTALL_TIMEOUT
+370|c{tests}[crates/forge-tests/src/fixtures.rs]:No TODO left in code|Notes are better kept
+371|A
+372|c{tests}[crates/forge-tests/src/fixtures.rs]:"t/no-todo"
+373|c{tests}[crates/forge-tests/src/fixtures.rs]:fn (files_rule|rule_with|run_rule)\(
+374|a:PathComponent||c{product,tests}[crates/forge-core/src/world/home.rs]:fn (state_dir|rule_state)\(

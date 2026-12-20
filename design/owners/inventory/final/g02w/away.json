@@ -1,0 +1,398 @@
+[
+[
+"fam/g02:F2",
+[
+"quoted strings of a text",
+"g09"
+],
+"crates/forge-app/src/check.rs:427",
+"DUP",
+"serde_json quoting used for YAML/JSON strings three times with different error fallbacks.",
+[
+"confirmed"
+]
+],
+[
+"fam/g02:F6",
+[
+"decisions of a level",
+"g03"
+],
+"crates/forge-app/src/hook/runtime/planning.rs:108",
+"DUP",
+"Copy of Loaded::decisions.",
+[
+"confirmed"
+]
+],
+[
+"fam/g02:F7",
+[
+"session plan cache freshness",
+"g07"
+],
+"crates/forge-app/src/hook/runtime/planning.rs:201",
+"DUP",
+"Line format of 07.13 notes written twice.",
+[
+"confirmed"
+]
+],
+[
+"fam/g02:F15",
+[
+"lowest version a range admits",
+"g03"
+],
+"crates/forge-check/src/exec/keys/ops/versions.rs:16",
+"DUP",
+"Three wrappers over VersionRange::lowest; this one drops 0.0.0 by string compare, the SDK's npm_lowest keeps it.",
+[
+"confirmed"
+]
+],
+[
+"fam/g02:F32",
+[
+"rules stage of apply's tour",
+"g08"
+],
+"crates/forge-cli/src/tour.rs:658",
+"INV2",
+"Which packs count as answered and which pack opens first (10.80), default answers for the rest (10.79) and unanswered file steps as Yes are decided in",
+[
+"confirmed"
+]
+],
+[
+"fam/g02:F46",
+[
+"packs forge.yaml adds and removes",
+"g03"
+],
+"crates/forge-model/src/decisions.rs:155",
+"DEAD",
+"No caller in crates/.",
+[
+"confirmed"
+]
+],
+[
+"fam/g02:F55",
+[
+"key path as written",
+"g08"
+],
+"crates/forge-packs/src/model/values.rs:259",
+"DR1",
+"values::KeyPath keeps the key text and every reader parses it again at run time, while forge-core has the parsed KeyPath; the two types share a name.",
+[]
+],
+[
+"fam/g02:F56",
+[
+"keys enforcement",
+"g08"
+],
+"crates/forge-packs/src/model/keys.rs:467",
+"DR1",
+"`split` is a free string matched against \"words\"/\"lines\" in the model instead of a typed field; a separator spelled `words` cannot be given.",
+[]
+],
+[
+"fam/g02:F69",
+[
+"schema fields used by bundled packs",
+"g12"
+],
+"scripts/ci/schema_usage.py:123",
+"DUP",
+"yaml_loader re-implements the pack reader's YAML 1.2 booleans (only true/false) in PyYAML; the reader is forge-core/src/yaml.rs. Nothing keeps them in",
+[
+"confirmed"
+]
+],
+[
+"fam/g02:F70",
+[
+"dependencies of a crate manifest",
+"g12"
+],
+"crates/forge-apply/Cargo.toml:24",
+"DUP",
+"toml_edit used directly in forge-apply (setup/edit.rs), forge-tools (config/dialect.rs), forge-ecosystems (python/mod.rs:208), forge-extensions (pytes",
+[
+"confirmed"
+]
+],
+[
+"fam/g02:F72",
+[
+"file-editing setup step",
+"g08"
+],
+"crates/forge-apply/src/setup/edit.rs:153",
+"DUP",
+"lacking checks only whether a top-level key of a TOML step exists; toml_add merges nested tables deeply. write_action returns Ok(None) without writing",
+[
+"confirmed"
+]
+],
+[
+"fam/g02:F73",
+[
+"INI text with keys added",
+"g08"
+],
+"crates/forge-apply/src/setup/edit.rs:100",
+"ERR",
+"An INI file that does not parse gets every key appended; TOML and YAML steps refuse an unparsable file.",
+[
+"confirmed"
+]
+],
+[
+"fam/g02:F74",
+[
+"file-editing setup step",
+"g08"
+],
+"crates/forge-apply/src/setup/edit.rs:55",
+"NAME",
+"yaml_add returns None when the list is missing or not a list of mappings, and toml_edit_text when a table path crosses a non-table; both are reported ",
+[
+"confirmed"
+]
+],
+[
+"fam/g02:F75",
+[
+"text with the block added",
+"g08"
+],
+"crates/forge-apply/src/edit/block.rs:123",
+"LIT",
+"YAML child indentation 2 is a bare literal in three places.",
+[
+"confirmed"
+]
+],
+[
+"fam/g02:F76",
+[
+"record store wire format",
+"g01"
+],
+"crates/forge-apply/src/record.rs:160",
+"INV1",
+"A serde wire type outside forge-packs; INV1 says wire types live only there (the record is apply's own format, private here).",
+[]
+],
+[
+"fam/g02:F80",
+[
+"JSON(C) document edited in place",
+"g08"
+],
+"crates/forge-core/src/json_edit.rs:73",
+"DR4",
+"Option is used for meaning: None is an absent file (JsonDoc::parse), the user level (level_state_dir), or the working directory (claude_project_dir).",
+[]
+],
+[
+"fam/g02:F82",
+[
+"keys enforcement",
+"g08"
+],
+"crates/forge-packs/src/model/keys.rs:366",
+"SIZE",
+"KeyAssert::try_from is 123 lines; each operation's parameter names are written twice (the `take` list and the `takes` array), so adding a parameter to",
+[
+"confirmed"
+]
+],
+[
+"fam/g02:F84",
+[
+"settings a config place's text holds",
+"g04"
+],
+"crates/forge-sdk/src/action.rs:259",
+"DUP",
+"Whether/what a config location's table holds is decided twice. forge-tools reads the table in the file's dialect (TOML, JSON/JSONC, YAML via DialectKi",
+[
+"confirmed"
+]
+],
+[
+"fam/g02:F85",
+[
+"an MCP server's .mcp.json entry",
+"g05"
+],
+"crates/forge-app/src/servers.rs:388",
+"DUP",
+"mcp_entry recomputes package/version/runtime of a pin with its own replace-based fill.",
+[
+"confirmed"
+]
+],
+[
+"fam/g02:F86",
+[
+"config place of a code",
+"g04"
+],
+"crates/forge-tools/src/config/mod.rs:378",
+"DUP",
+"code_place inlines lines::fields_of's capture_names loop.",
+[]
+],
+[
+"fam/g02:F87",
+[
+"resolved tool",
+"g04"
+],
+"crates/forge-tools/src/resolve.rs:64",
+"NAME",
+"ResolvedTool.personal_layer also holds Forge's own layer (run_layer); words() appends it under the personal layer's arg.",
+[
+"confirmed"
+]
+],
+[
+"fam/g02:F89",
+[
+"config file a tool run is given",
+"g04"
+],
+"crates/forge-tools/src/config/mod.rs:141",
+"VIS",
+"`run_layer` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+[]
+],
+[
+"fam/g02:F92",
+[
+"whether two paths are the same file",
+"g01"
+],
+"crates/forge-tools/src/config/mod.rs:195",
+"VIS",
+"`same_path` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+[]
+],
+[
+"fam/g02:F97",
+[
+"file Forge writes for a run",
+"g04"
+],
+"crates/forge-check/src/exec/action/tool.rs:236",
+"ERR",
+"A reader's `writes: {from: data: <data>.<key>}` whose data or key is missing gets the text \"null\" written into the file the tool reads (Value::Null.to",
+[
+"refuted"
+]
+],
+[
+"fam/g02:F99",
+[
+"INI text with keys added",
+"g08"
+],
+"crates/forge-apply/src/setup/edit.rs:117",
+"DUP",
+"ini_add locates the section header by `l.trim() == \"[section]\"` while forge-core's Ini accepts a header followed by a comment; the edit then appends a",
+[
+"confirmed"
+]
+],
+[
+"fam/g02:F103",
+[
+"test runner config edit",
+"g08"
+],
+"crates/forge-extensions/src/typescript/test_runners/edit.rs:140",
+"DUP",
+"json_runner reads the runner config with strict serde_json and inserts keys by its own text editor (json_insert), beside forge-core's JSONC editor Jso",
+[
+"confirmed"
+]
+],
+[
+"fam/g02:F104",
+[
+"personal directory ignore file",
+"g01"
+],
+"crates/forge-apply/src/desired/tools.rs:347",
+"DUP",
+"The personal directory `.forge/personal` is spelled in three product constants and the harness.",
+[
+"confirmed"
+]
+],
+[
+"fam/g02:F110",
+[
+"line of a key in a config text",
+"g06"
+],
+"crates/forge-extensions/src/supply_chain/new_deps/mod.rs:176",
+"DUP",
+"new-deps locates a package's line by the first line containing `\"name\"`, a second key locator beside keys::doc::locate.",
+[
+"confirmed"
+]
+],
+[
+"fam/g02:F111",
+[
+"key path as written",
+"g08"
+],
+"crates/forge-apply/src/place.rs:112",
+"NAME",
+"Three types named KeyPath: forge-core's parsed query, forge-packs' unparsed text, forge-apply's literal segments.",
+[]
+],
+[
+"fam/g02:F123",
+[
+"line of a key in a config text",
+"g06"
+],
+"crates/forge-check/src/exec/keys/doc.rs:47",
+"ERR",
+"locate turns a regex build failure into no line.",
+[]
+],
+[
+"fam/g02:F125",
+[
+"settings a config place's text holds",
+"g04"
+],
+"crates/forge-extensions/src/python/pytest_settings/file.rs:111",
+"ERR",
+"A TOML config place that does not parse ends the settings search with nothing, silently.",
+[
+"confirmed"
+]
+],
+[
+"fam/g02:F129",
+[
+"key path as written",
+"g08"
+],
+"crates/forge-capabilities/src/triggers.rs:42",
+"VIS",
+"DotPath is pub with no use outside forge-capabilities.",
+[]
+]
+]

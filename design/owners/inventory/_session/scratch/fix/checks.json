@@ -1,0 +1,2203 @@
+{
+ "multi_own": {
+  "crates/forge-tests/src/session.rs:392": [
+   "Bash command carried through the hooks",
+   "command line as the agent's Bash runs it",
+   "command line run in the agent's shell"
+  ],
+  "crates/forge-app/src/host/hooks.rs:51": [
+   "Bash pre-tool fails closed",
+   "Claude Code event of a hook word",
+   "hook entries table",
+   "timeout of a hook entry"
+  ],
+  "crates/forge-app/src/hook/snapshot.rs:164": [
+   "Bash snapshots of a session",
+   "session snapshots and the outside mirror",
+   "snapshot before a shell call"
+  ],
+  "crates/forge-apply/src/place.rs:11": [
+   "Claude Code config dir prefix in records",
+   "places of a level"
+  ],
+  ".github/workflows/ci.yml:30": [
+   "Claude Code known only in host",
+   "DR10 (lifecycles are state enums with one transition function)",
+   "DR13 (numbers are policy)",
+   "DR16 (thiserror per library crate, anyhow only in binary)",
+   "DR3 / DR5 / DR7 (no inline if on a name, no catch-all arms, no matching message text)",
+   "schemas on macOS"
+  ],
+  "crates/forge-apply/src/desired/mod.rs:119": [
+   "Claude Code permission rules",
+   "permission for the use command"
+  ],
+  "crates/forge-services/src/rpc.rs:55": [
+   "Content-Length framed message",
+   "framed message written"
+  ],
+  "crates/forge-launcher/src/pin.rs:64": [
+   "Forge version a repository pins",
+   "launcher outside a project"
+  ],
+  "crates/forge-tools/src/config/mod.rs:135": [
+   "Forge's layer of a tool",
+   "path of Forge's layer of a tool"
+  ],
+  "crates/forge-core/src/json_edit.rs:170": [
+   "JSON array item added or removed",
+   "JSON text with keys inserted",
+   "settings entry array or scalar"
+  ],
+  "crates/forge-core/src/json_edit.rs:1": [
+   "JSON in-place edit, key paths, file URIs, relative paths",
+   "JSON(C) document edited in place"
+  ],
+  "crates/forge-packs/src/schemas.rs:1": [
+   "JSON schemas of the file kinds",
+   "where JSON schemas are generated"
+  ],
+  "crates/forge-core/src/output.rs:273": [
+   "JSON shape of a note",
+   "a note as the notes file holds it",
+   "note",
+   "notes kept from the agent"
+  ],
+  "crates/forge-app/src/hook/store.rs:139": [
+   "JSON state file read and written",
+   "session store permissions and atomic writes"
+  ],
+  "crates/forge-sdk/src/types.rs:501": [
+   "JSON-RPC error answer",
+   "relayed client hearing notifications"
+  ],
+  "crates/forge-ecosystems/src/lsp.rs:203": [
+   "LSP position",
+   "LSP position of a byte offset"
+  ],
+  "crates/forge-ecosystems/src/lsp.rs:232": [
+   "LSP position",
+   "LSP position of a byte offset"
+  ],
+  "crates/forge-app/src/servers.rs:258": [
+   "MCP server entries",
+   "MCP servers set up in a project"
+  ],
+  "crates/forge-app/src/servers.rs:288": [
+   "MCP servers set up in a project",
+   "server project files and runtime"
+  ],
+  "crates/forge-app/src/host/wire.rs:74": [
+   "MCP tool name of a server tool",
+   "server and tool of an MCP tool name"
+  ],
+  "crates/forge-tests/src/project.rs:170": [
+   "PATH of a sandbox process",
+   "environment every sandbox process starts from"
+  ],
+  "crates/forge-app/src/host/hooks.rs:122": [
+   "POSIX hook wrapper",
+   "hook wrapper command of a hook event",
+   "hook wrapper without Forge"
+  ],
+  "crates/forge-app/src/hook/decide/pre.rs:1": [
+   "PreToolUse decision",
+   "agent text names no Forge internals"
+  ],
+  "crates/forge-tests/src/http.rs:179": [
+   "PyPI index of the mirror",
+   "package manager variables sending downloads through the mirror"
+  ],
+  "crates/forge-extensions/src/support/pyast.rs:54": [
+   "Python source structure read by text",
+   "body of a top-level Python function",
+   "statement of a body"
+  ],
+  "crates/forge-core/src/output.rs:17": [
+   "SDK mirror of core output kinds",
+   "severity of a finding"
+  ],
+  "crates/forge-core/src/output.rs:191": [
+   "SDK mirror of core output kinds",
+   "note kinds"
+  ],
+  "crates/forge-app/src/hook/snapshot.rs:138": [
+   "SessionStart git context text",
+   "SessionStart repository summary"
+  ],
+  "crates/forge-app/src/hook/runtime/effects.rs:118": [
+   "SessionStart sweep",
+   "session store sweep",
+   "sweep of snapshots and stores"
+  ],
+  "crates/forge-check/src/change.rs:326": [
+   "Stop judges only the repository",
+   "change since the turn snapshot",
+   "commit during the turn",
+   "turn-end change"
+  ],
+  "crates/forge-app/src/hook/turn.rs:363": [
+   "Stop run outcome",
+   "Stop run that cannot run",
+   "Stop without snapshot",
+   "block count reset",
+   "blocked stop keeps the turn",
+   "stop on an already failed tree",
+   "stop on an already passed tree",
+   "stop with unchanged tree",
+   "turn transition at Stop"
+  ],
+  "crates/forge-tests/src/fixtures.rs:251": [
+   "TODO rule fixture",
+   "agent text of a TODO finding"
+  ],
+  "crates/forge-app/src/apply/tour.rs:221": [
+   "Your files stage",
+   "commit check proposal"
+  ],
+  "crates/forge-services/src/serve.rs:1": [
+   "`forge serve` entry",
+   "running a forge serve target"
+  ],
+  "crates/forge-app/src/report/sources/mod.rs:177": [
+   "a change as forge diff shows it",
+   "machine changes need no consent"
+  ],
+  "crates/forge-guard/src/line/args.rs:80": [
+   "a command's arguments read through its option vocabulary",
+   "command position after a runner's options"
+  ],
+  "crates/forge-app/src/project.rs:126": [
+   "a level's bases and repository id",
+   "level loaded before its plan"
+  ],
+  "crates/forge-app/src/environments.rs:279": [
+   "a manager's answer to where its environment is",
+   "kept answer of an ask way"
+  ],
+  "crates/forge-core/src/ids.rs:202": [
+   "a pack's own name (last id segment)",
+   "last segment of an id"
+  ],
+  "crates/forge-app/src/servers.rs:1": [
+   "a project's servers",
+   "servers of a project prepared from the plan"
+  ],
+  "crates/forge-model/src/plan/scope.rs:97": [
+   "a rule's scope in one unit",
+   "files a rule without scope judges"
+  ],
+  "crates/forge-apply/src/desired/mod.rs:325": [
+   "a server as apply writes it",
+   "no MCP entry with settings-local",
+   "plugin entry removed",
+   "pointer to MCP apply and hooks"
+  ],
+  "crates/forge-services/src/socket.rs:1": [
+   "a server's Unix socket",
+   "server host per repo / instance identity, sockets, lock"
+  ],
+  "crates/forge-services/src/types/client.rs:156": [
+   "a session's hold on the type service",
+   "type service stops with last session"
+  ],
+  "crates/forge-services/src/types/config.rs:122": [
+   "a tool's type-service language",
+   "launch candidates"
+  ],
+  "crates/forge-services/src/types/mod.rs:153": [
+   "a type-service answer",
+   "control answer envelope"
+  ],
+  "crates/forge-app/src/environments.rs:99": [
+   "a unit's own environment of an ecosystem",
+   "environment entry chosen for a unit"
+  ],
+  "crates/forge-model/src/decisions.rs:174": [
+   "accept of multi-file findings",
+   "file-only accept entry"
+  ],
+  "crates/forge-app/src/analysis.rs:55": [
+   "accepted setup runs actions in order",
+   "setup proposed again on current files"
+  ],
+  "crates/forge-apply/src/setup/mod.rs:94": [
+   "accepted setup that failed",
+   "setup proposal"
+  ],
+  "crates/forge-check/src/exec/action.rs:113": [
+   "action dispatched to its executor",
+   "run enforcement phase and actions"
+  ],
+  "crates/forge-check/src/exec/action/code.rs:186": [
+   "action response read as findings",
+   "candidate fields kept"
+  ],
+  "crates/forge-sdk/src/action.rs:554": [
+   "action that cannot work",
+   "failure of a function or extension"
+  ],
+  "crates/forge-model/src/activation.rs:120": [
+   "activation of a nested pack",
+   "state of a pack",
+   "user level apply"
+  ],
+  "crates/forge-model/src/plan.rs:632": [
+   "activation of a project rule",
+   "where an owner's items may be"
+  ],
+  "crates/forge-capabilities/src/gates.rs:40": [
+   "active gate of a catalogue or capability",
+   "agent name of an active item"
+  ],
+  "crates/forge-capabilities/src/deliver.rs:1": [
+   "additional context of selected capabilities",
+   "delivery of selected capabilities at a trigger"
+  ],
+  "crates/forge-check/src/exec/action/fix.rs:12": [
+   "advice after an applied fix",
+   "fix action order",
+   "fix result as lint result",
+   "rule's fix applied"
+  ],
+  "crates/forge-check/src/settle.rs:20": [
+   "advice ledger",
+   "advice shown this turn"
+  ],
+  "crates/forge-apply/src/setup/mod.rs:189": [
+   "advice of a written setup action",
+   "setup edit applied before keys assert"
+  ],
+  "crates/forge-check/src/settle.rs:171": [
+   "advice-in-turn severity per trigger",
+   "disposition of a candidate",
+   "finding outside rule scope"
+  ],
+  "crates/forge-core/src/output.rs:130": [
+   "agent form of a finding",
+   "agent text of a finding",
+   "note never reaches the agent"
+  ],
+  "crates/forge-app/src/hook/decide/pre.rs:86": [
+   "agent refused forge's cache and state roots",
+   "internals refusal"
+  ],
+  "crates/forge-packs/src/load/items.rs:178": [
+   "allowed replacement targets",
+   "replacement of unknown or other-kind item"
+  ],
+  "crates/forge-services/src/mcp/mod.rs:23": [
+   "an MCP server's .mcp.json entry",
+   "the {project} placeholder"
+  ],
+  "crates/forge-services/src/mcp/mod.rs:86": [
+   "an MCP server's .mcp.json entry",
+   "what an MCP server runs with"
+  ],
+  "crates/forge-model/src/decisions.rs:134": [
+   "answer of a pack with inheritance",
+   "binding of an item"
+  ],
+  "crates/forge-services/src/types/service/connections.rs:225": [
+   "answering a type-service request on its connection",
+   "waiting for code answers"
+  ],
+  "crates/forge-app/src/writing.rs:31": [
+   "answering no",
+   "confirmation of changes needing a yes",
+   "whether the person accepts at the terminal"
+  ],
+  "crates/forge-launcher/src/lib.rs:153": [
+   "apply --upgrade",
+   "launcher decision"
+  ],
+  "crates/forge-tests/src/project.rs:433": [
+   "apply --user consenting to the selector",
+   "apply --user with consent and key options",
+   "forge apply --user --yes (must succeed)"
+  ],
+  "crates/forge-app/src/apply/round.rs:236": [
+   "apply dry-run",
+   "apply rounds after a setup"
+  ],
+  "crates/forge-app/src/apply/mod.rs:133": [
+   "apply next line",
+   "closing summary of an apply"
+  ],
+  "crates/forge-app/src/apply/mod.rs:202": [
+   "apply note when downloads are off",
+   "pins installed by apply"
+  ],
+  "crates/forge-tools/src/config/dialect.rs:137": [
+   "apply then remove restores files",
+   "include taken out by the dialect"
+  ],
+  "crates/forge-tests/src/release.rs:87": [
+   "apply with variables set and removed",
+   "program run with extra variables in a directory",
+   "program run with variables set and removed"
+  ],
+  "crates/forge-tests/src/run.rs:67": [
+   "apply with variables set and removed",
+   "command builder: variables set or removed in order",
+   "program run with variables set and removed"
+  ],
+  "crates/forge-core/src/ids.rs:248": [
+   "apply's tour",
+   "pack and every pack enclosing it"
+  ],
+  "scripts/ci/architecture.py:1": [
+   "architecture criteria measured in CI",
+   "enforcement of design rules"
+  ],
+  "crates/forge-sdk/src/action.rs:58": [
+   "area of an after-edit run",
+   "name `Area` across crates"
+  ],
+  "crates/forge-apply/src/place.rs:84": [
+   "artifact path shown",
+   "recorded form of an artifact path",
+   "user record paths"
+  ],
+  "crates/forge-apply/src/artifact.rs:24": [
+   "artifacts Forge owns and remove takes out",
+   "ways Forge writes project files",
+   "what Forge may do to an artifact"
+  ],
+  "crates/forge-app/src/hook/review.rs:106": [
+   "ask route",
+   "where an ask goes"
+  ],
+  "crates/forge-app/src/hook/review.rs:145": [
+   "ask under review",
+   "review without verdict",
+   "settled ask",
+   "verdicts expire with the turn request"
+  ],
+  "crates/forge-tests/src/report.rs:50": [
+   "assertion a section contains a text",
+   "section of status as text"
+  ],
+  "crates/forge-tests/src/session.rs:661": [
+   "assertion a wake",
+   "whether a hook woke the agent"
+  ],
+  "crates/forge-tests/src/state.rs:154": [
+   "assertion of a load issue",
+   "assertion that the packs load"
+  ],
+  "crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:9": [
+   "ast-grep print rule with extra entry fields",
+   "refusal-test helper copied out of the suite"
+  ],
+  "crates/forge-check/src/exec/astgrep.rs:27": [
+   "ast-grep rule compiled for a grammar",
+   "structural matching of enforcements"
+  ],
+  "crates/forge-packs/src/model/data.rs:161": [
+   "ast-grep rule naming a test block",
+   "test-blocks engine data"
+  ],
+  "crates/forge-check/src/exec/astgrep.rs:68": [
+   "ast-grep-ignore suppression",
+   "matches of an ast-grep rule"
+  ],
+  "crates/forge-packs/src/model/condition.rs:455": [
+   "atom a site does not allow rejected",
+   "sites an atom is allowed at",
+   "whether an atom may be written at a site"
+  ],
+  "crates/forge-core/src/fs.rs:29": [
+   "atomic write of a file",
+   "rewrite of a file other processes read"
+  ],
+  "crates/forge-core/src/fs.rs:34": [
+   "atomic write of a file",
+   "replacing the installed forge binary"
+  ],
+  "crates/forge-check/src/exec/mod.rs:147": [
+   "attribution of files findings",
+   "origin of a candidate",
+   "self-attributed candidates"
+  ],
+  "crates/forge-model/src/decisions.rs:64": [
+   "audience of an item",
+   "personal entry takes an item",
+   "personal rule binding",
+   "project rule binding"
+  ],
+  "crates/forge-packs/src/model/tool_audit.rs:51": [
+   "audit examples",
+   "audit test files of a rule case"
+  ],
+  "crates/forge-app/src/audit.rs:28": [
+   "audit of a rule's tool",
+   "where audits run"
+  ],
+  "crates/forge-tools/src/audit.rs:50": [
+   "audit of an unavailable tool",
+   "audit status of an operation that did not run"
+  ],
+  "crates/forge-app/src/audit.rs:196": [
+   "audit output reading",
+   "audit test run read"
+  ],
+  "crates/forge-tools/src/audit.rs:55": [
+   "audit refused as code-too-new",
+   "audit status of an operation that did not run"
+  ],
+  "crates/forge-tools/src/audit.rs:113": [
+   "audit skipped without match test",
+   "audit status of a rule in a unit"
+  ],
+  "crates/forge-app/src/audit.rs:226": [
+   "audit's files in the working tree",
+   "effective reading of a code",
+   "whether expected codes are on in effective config"
+  ],
+  "crates/forge-sdk/src/action.rs:154": [
+   "base copy of a changed file",
+   "change as pack code reads it"
+  ],
+  "crates/forge-check/src/base_tree.rs:149": [
+   "base tree copy",
+   "whole-project Python checks support"
+  ],
+  "crates/forge-guard/src/behaviour.rs:128": [
+   "behaviour limit and total",
+   "behaviour reset and gap",
+   "behaviour without count",
+   "call matching no kind"
+  ],
+  "crates/forge-guard/src/behaviour.rs:140": [
+   "behaviour limit and total",
+   "behaviour reset and gap",
+   "behaviour without count",
+   "call matching no kind"
+  ],
+  "crates/forge-tests/tests/forge/s04_rules/policies.rs:44": [
+   "behaviour policy item of a test",
+   "guard policy item of a test"
+  ],
+  "crates/forge-check/src/exec/mod.rs:380": [
+   "binary file skipped by grep",
+   "whether bytes read as binary"
+  ],
+  "crates/forge-app/src/apply/mod.rs:195": [
+   "block drift",
+   "overridden entry left as set"
+  ],
+  "crates/forge-tests/src/process.rs:64": [
+   "bounded wait for a condition",
+   "wait for a text on the screen",
+   "waiting until a condition holds"
+  ],
+  "crates/forge-check/src/policy.rs:141": [
+   "branch base enforcement in turn-end and commit",
+   "whether an enforcement compares with its base"
+  ],
+  "crates/forge-check/src/change.rs:295": [
+   "branch base fallback",
+   "change since the branch's start"
+  ],
+  "crates/forge-check/src/run/base.rs:228": [
+   "branch base finding outside the run's change",
+   "branch-start findings kept for the run's own change"
+  ],
+  "crates/forge-packs/src/source.rs:159": [
+   "bundled packs load clean",
+   "whether bundled files skip the load-issue checks"
+  ],
+  "crates/forge-packs/src/load/code.rs:30": [
+   "bundled-only pack powers",
+   "declared inputs of an action"
+  ],
+  "crates/forge-core/src/world/home.rs:229": [
+   "cache and state roots",
+   "state directory of a level"
+  ],
+  "crates/forge-tools/src/provision.rs:76": [
+   "cache-only forbids downloads everywhere",
+   "network policy of an invocation",
+   "where downloads may happen",
+   "whether an invocation may download"
+  ],
+  "crates/forge-check/src/exec/action/tool.rs:95": [
+   "call directory of an operation",
+   "scratch work directory of a call"
+  ],
+  "crates/forge-check/src/outcome.rs:28": [
+   "candidate",
+   "unlocated failure"
+  ],
+  "crates/forge-check/src/exec/action/check.rs:21": [
+   "candidates from unread output",
+   "rule run of a run enforcement's action"
+  ],
+  "crates/forge-tools/src/ops.rs:41": [
+   "cannot refusal",
+   "refusal of an operation call"
+  ],
+  "crates/forge-check/src/settle.rs:210": [
+   "cap message",
+   "cap of a rule run's findings"
+  ],
+  "crates/forge-capabilities/src/session.rs:118": [
+   "capabilities never block a hook",
+   "capability never enforces",
+   "no selector call without candidates",
+   "other selector failure outcome",
+   "selector failure never reaches agent",
+   "selector failure outcome",
+   "selector timeout and unreachable outcome"
+  ],
+  "crates/forge-packs/src/wire/capability.rs:12": [
+   "capability file as written",
+   "capability has no test cases"
+  ],
+  "crates/forge-tests/src/fixtures.rs:102": [
+   "capability items of the tests",
+   "on-demand capability item"
+  ],
+  "crates/forge-app/src/hook/decide/post.rs:169": [
+   "capability load logged from a guarded command",
+   "findings without tool_use_id",
+   "order of catalogues in additional context"
+  ],
+  "crates/forge-capabilities/src/log.rs:82": [
+   "capability log",
+   "capability log text"
+  ],
+  "crates/forge-capabilities/src/log.rs:60": [
+   "capability log counts",
+   "status of capabilities"
+  ],
+  "crates/forge-capabilities/src/log.rs:97": [
+   "capability log counts",
+   "capability log line"
+  ],
+  "crates/forge-capabilities/src/use_cmd.rs:9": [
+   "capability not available here",
+   "refusal of use for an unavailable name",
+   "text of a capability for forge use"
+  ],
+  "crates/forge-apply/src/desired/meta.rs:18": [
+   "capability recorded with definition hash",
+   "shared record machine independent"
+  ],
+  "crates/forge-capabilities/src/deliver.rs:81": [
+   "capability text unchanged",
+   "on-demand line that does not fit"
+  ],
+  "crates/forge-packs/src/model/items.rs:1017": [
+   "catalogue",
+   "test keys of an item holding cases"
+  ],
+  "crates/forge-app/src/hook/turn.rs:235": [
+   "catalogue given once per turn",
+   "catalogues given this turn"
+  ],
+  "crates/forge-app/src/hook/runtime/catalogues.rs:16": [
+   "catalogues given after an edit",
+   "unreadable catalogue"
+  ],
+  "crates/forge-sdk/src/action.rs:159": [
+   "change as pack code reads it",
+   "whether a change holds a path"
+  ],
+  "crates/forge-apply/src/change.rs:242": [
+   "change set of a level",
+   "include setup the dialect cannot make"
+  ],
+  "crates/forge-check/src/change.rs:282": [
+   "change since a revision",
+   "pull-request change"
+  ],
+  "crates/forge-sdk/src/action.rs:164": [
+   "changed files there now",
+   "deleted paths of a change"
+  ],
+  "crates/forge-check/src/scratch.rs:28": [
+   "cleanup of run and rule state directories",
+   "directory removed when its holder ends"
+  ],
+  "crates/forge-packs/src/model/support.rs:29": [
+   "closed list of role markers",
+   "role of a reader's files"
+  ],
+  "crates/forge-packs/src/load/mod.rs:111": [
+   "code a pack item may reference",
+   "code reference resolved",
+   "no code binding through text",
+   "resolution of a code reference"
+  ],
+  "crates/forge-packs/src/load/code.rs:77": [
+   "code entry binding to compiled extension",
+   "declared code entries match the compiled inventory",
+   "every extension declared exactly once"
+  ],
+  "crates/forge-tools/src/ops.rs:480": [
+   "code newer than the installed release",
+   "code not listed in codes",
+   "name a release uses for a code"
+  ],
+  "crates/forge-core/src/output.rs:26": [
+   "column of a finding relayed by pack code",
+   "where a finding is (location)"
+  ],
+  "crates/forge-packs/src/model/items.rs:775": [
+   "command guard",
+   "compiled guard"
+  ],
+  "crates/forge-services/src/serve.rs:41": [
+   "command line of Forge",
+   "forge serve words of a server"
+  ],
+  "crates/forge-services/src/server.rs:43": [
+   "command line of Forge",
+   "forge serve words of a server"
+  ],
+  "crates/forge-check/src/exec/action.rs:215": [
+   "command line shown from a unit's directory",
+   "rewrites restored with a finding"
+  ],
+  "crates/forge-capabilities/src/deliver.rs:29": [
+   "command line that loads a capability or catalogue",
+   "on-demand line of a capability"
+  ],
+  "crates/forge-capabilities/src/session.rs:174": [
+   "command line that loads a capability or catalogue",
+   "whether a prompt runs Forge (load pre-check)"
+  ],
+  "crates/forge-guard/src/line/call.rs:87": [
+   "command positions",
+   "whether a command only reads"
+  ],
+  "crates/forge-guard/src/line/call.rs:35": [
+   "command read through its model",
+   "program and subcommand of a command line",
+   "run and exec subcommands",
+   "subcommand selection and versioned names",
+   "what the guard follows",
+   "whether a word reads as a subcommand"
+  ],
+  "crates/forge-packs/src/model/data.rs:44": [
+   "comment-line prefixes of a language's files",
+   "comments engine data"
+  ],
+  "crates/forge-check/src/change.rs:228": [
+   "commit change",
+   "what a run judges as the change"
+  ],
+  "crates/forge-packs/src/model/data.rs:63": [
+   "commit check bypass",
+   "hook manager Forge adds its commit check to"
+  ],
+  "crates/forge-tests/src/project.rs:363": [
+   "commit of everything",
+   "commit of what is staged",
+   "git commit argument list"
+  ],
+  "crates/forge-tests/src/fixtures.rs:368": [
+   "committed applied project",
+   "committed applied project holding packs"
+  ],
+  "crates/forge-check/src/exec/keys/compare.rs:14": [
+   "comparison of a changed file with its base copy",
+   "config ratchet",
+   "keys comparison operations"
+  ],
+  "crates/forge-core/src/glob.rs:76": [
+   "compiled glob of a pattern",
+   "glob rules at every site"
+  ],
+  "crates/forge-packs/src/load/items/policy.rs:16": [
+   "compiled policy",
+   "review question of a policy",
+   "tests required of a policy"
+  ],
+  "crates/forge-extensions/src/support/mod.rs:24": [
+   "compiled regular expression of pack data",
+   "regex compiled once"
+  ],
+  "crates/forge-packs/src/model/values.rs:18": [
+   "compiled regular expression of pack data",
+   "match of a pack regular expression"
+  ],
+  "crates/forge-cli/src/main.rs:1": [
+   "composition root",
+   "crate layering"
+  ],
+  "crates/forge-app/src/hook/store.rs:208": [
+   "concurrent hook updates",
+   "concurrent update of a shared state file"
+  ],
+  "crates/forge-packs/src/load/cond.rs:198": [
+   "condition tree from a wire condition",
+   "shape of a condition"
+  ],
+  "crates/forge-packs/src/model/support.rs:487": [
+   "config described per release",
+   "tool as a release sees it"
+  ],
+  "crates/forge-tools/src/config/mod.rs:66": [
+   "config location of a tool for a directory",
+   "one function for a tool's config location"
+  ],
+  "crates/forge-services/src/types/config.rs:286": [
+   "configuration of one instance",
+   "type service instances per folder"
+  ],
+  "crates/forge-app/src/writing.rs:1": [
+   "consent for remove",
+   "writing a change set"
+  ],
+  "crates/forge-apply/src/desired/norms.rs:83": [
+   "content of a norms file",
+   "defaults line placement",
+   "paths frontmatter of a norms file"
+  ],
+  "crates/forge-app/src/catalogue.rs:99": [
+   "count of a catalogue's entries",
+   "status of catalogues"
+  ],
+  "crates/forge-check/src/lib.rs:1": [
+   "crate root of forge-check",
+   "public surface of forge-check"
+  ],
+  "crates/forge-tools/src/versions.rs:61": [
+   "cross-run answer cache",
+   "kept version of an executable"
+  ],
+  "crates/forge-packs/src/load/mod.rs:345": [
+   "cycle in a named graph",
+   "cycle through a node of a graph"
+  ],
+  "crates/forge-sdk/src/registry.rs:195": [
+   "data name of an extension",
+   "schema of a data name"
+  ],
+  "crates/forge-sdk/src/registry.rs:1": [
+   "decider / code kind / engine function registries in docs",
+   "registry of pack code"
+  ],
+  "crates/forge-tests/tests/forge/s04_rules/policies.rs:35": [
+   "decider guard policy item of a test",
+   "guard policy item of a test"
+  ],
+  "crates/forge-model/src/decisions.rs:124": [
+   "deciding entries of an item",
+   "deciding entry of an item",
+   "pack entry decides nested items"
+  ],
+  "crates/forge-app/src/project.rs:186": [
+   "decision naming no known id",
+   "note of a config entry naming nothing loaded"
+  ],
+  "crates/forge-packs/src/model/project.rs:22": [
+   "decision of an item as forge.yaml writes it",
+   "who an answer binds"
+  ],
+  "crates/forge-guard/src/decider/mod.rs:47": [
+   "decision of each decider",
+   "table of engine deciders"
+  ],
+  "crates/forge-app/src/forge_yaml.rs:54": [
+   "decisions recorded into forge.yaml",
+   "tour answers recorded"
+  ],
+  "crates/forge-guard/src/line/mod.rs:38": [
+   "declaration builtins",
+   "setup statements"
+  ],
+  "crates/forge-model/src/deps.rs:297": [
+   "declarations of a manifest value",
+   "dependencies a manifest text declares"
+  ],
+  "crates/forge-tools/src/resolve.rs:536": [
+   "declared tool missing from environment note",
+   "note of an unavailable tool"
+  ],
+  "crates/forge-packs/src/model/support.rs:172": [
+   "declared tool operation",
+   "fixed output form of an operation"
+  ],
+  "crates/forge-tools/src/config/mod.rs:270": [
+   "deep merge of JSON values",
+   "merge of config values"
+  ],
+  "crates/forge-model/src/facts.rs:267": [
+   "dependencies of a unit under names",
+   "whether a unit depends on a package"
+  ],
+  "packs/python/ecosystem.yaml:71": [
+   "dependency a manifest declares",
+   "dependency names a pyproject declares"
+  ],
+  "crates/forge-model/src/deps.rs:219": [
+   "dependency versions of a unit",
+   "versions a project root's locks resolve"
+  ],
+  "crates/forge-packs/src/model/items.rs:636": [
+   "description of a rule",
+   "rule"
+  ],
+  "crates/forge-app/src/pipeline.rs:158": [
+   "desired state and change set",
+   "one drift computation"
+  ],
+  "crates/forge-packs/src/litter.rs:1": [
+   "desktop litter file names",
+   "desktop litter filter shared with build.rs"
+  ],
+  "crates/forge-packs/src/litter.rs:4": [
+   "desktop litter file names",
+   "file names never part of a pack"
+  ],
+  "crates/forge-check/src/exec/mod.rs:136": [
+   "diagnostic attribution by file",
+   "origin of a candidate",
+   "pattern match attribution",
+   "whole-project origin"
+  ],
+  "crates/forge-sdk/src/types.rs:342": [
+   "diagnostics a server gives for a served operation",
+   "what a served operation asks"
+  ],
+  "crates/forge-sdk/src/lsp.rs:204": [
+   "diagnostics of a file from its server",
+   "pulled diagnostics of every file"
+  ],
+  "crates/forge-tools/src/config/mod.rs:449": [
+   "dialect result per location",
+   "include line and created config"
+  ],
+  "crates/forge-app/src/status.rs:100": [
+   "diff exit code",
+   "forge diff command"
+  ],
+  "crates/forge-apply/src/diff/mod.rs:23": [
+   "diff that cannot be computed",
+   "settings edited in place"
+  ],
+  "crates/forge-apply/src/change.rs:147": [
+   "difference between actual state and record",
+   "drift lines",
+   "include drift"
+  ],
+  "crates/forge-guard/src/line/mod.rs:219": [
+   "directory a cd moves to",
+   "directory a command runs in"
+  ],
+  "crates/forge-guard/src/line/mod.rs:32": [
+   "directory-changing commands",
+   "setup statements"
+  ],
+  "crates/forge-guard/src/line/mod.rs:34": [
+   "directory-forgetting command",
+   "setup statements"
+  ],
+  "crates/forge-core/src/relpath.rs:7": [
+   "display form of a path",
+   "repository path of an absolute path"
+  ],
+  "crates/forge-check/src/settle.rs:144": [
+   "disposition order",
+   "settlement of a run"
+  ],
+  "crates/forge-services/src/types/service/docs.rs:1": [
+   "documents relayed clients have open",
+   "open document texts"
+  ],
+  "crates/forge-core/src/world/http.rs:125": [
+   "download mirror",
+   "release mirror configuration",
+   "release mirror configuration file (downloads.yaml)"
+  ],
+  "crates/forge-launcher/src/note.rs:57": [
+   "downloads turned off for releases",
+   "launcher note"
+  ],
+  "crates/forge-packs/src/load/support/tool.rs:30": [
+   "duplicate bundled tool or command id",
+   "tool file compiled",
+   "tools known regardless of activation"
+  ],
+  "crates/forge-apply/src/desired/norms.rs:111": [
+   "duplicate norm text left out",
+   "norms that hold per pack"
+  ],
+  "crates/forge-packs/src/load/items.rs:215": [
+   "duplicate relevant statement lint",
+   "warning never stops a command"
+  ],
+  "crates/forge-packs/src/model/role_config.rs:42": [
+   "each matching file as a source",
+   "role config part file templates"
+  ],
+  "crates/forge-model/src/ports.rs:235": [
+   "ecosystem code failed",
+   "pack code failure"
+  ],
+  "crates/forge-model/src/plan.rs:660": [
+   "effect of a replacement",
+   "placements with replacements applied"
+  ],
+  "crates/forge-model/src/roles.rs:1": [
+   "effective patterns of a role",
+   "file roles and their config parts",
+   "tool config read as data for a role"
+  ],
+  "crates/forge-model/src/roles.rs:150": [
+   "effective patterns of a role",
+   "role defined regardless of activation"
+  ],
+  "crates/forge-packs/build.rs:1": [
+   "embedding of bundled packs",
+   "one loader for bundled and project packs",
+   "packs loaded per command"
+  ],
+  "crates/forge-app/src/report/sources/rules.rs:86": [
+   "enforcement line",
+   "rule enforced by its tool"
+  ],
+  "crates/forge-check/src/functions/mod.rs:60": [
+   "engine built-ins registered",
+   "engine functions"
+  ],
+  "crates/forge-check/src/exec/action/code.rs:40": [
+   "engine function run as an action",
+   "engine functions and pack checks by name"
+  ],
+  "crates/forge-app/src/catalogue.rs:52": [
+   "entries of a catalogue",
+   "files of a catalogue's scope in a unit"
+  ],
+  "crates/forge-app/src/hook/review.rs:95": [
+   "entrypoints of an unattended session",
+   "whether a person attends the session"
+  ],
+  "crates/forge-app/src/host/wire.rs:208": [
+   "envelope of hook stdin",
+   "missing input fields",
+   "unknown hook event"
+  ],
+  "crates/forge-tools/src/resolve.rs:548": [
+   "environment and provided placeholders",
+   "placeholders an operation template may name"
+  ],
+  "crates/forge-tools/src/runner.rs:122": [
+   "environment of an invocation",
+   "invocation of a tool process"
+  ],
+  "crates/forge-app/src/exit.rs:42": [
+   "error of a use case",
+   "invalid tool file stops commands"
+  ],
+  "crates/forge-model/src/activation.rs:174": [
+   "evaluation order of packs",
+   "order and cycles of pack conditions naming packs"
+  ],
+  "crates/forge-model/src/facts.rs:319": [
+   "every fact of a unit at plan time",
+   "listing and known facts of a unit"
+  ],
+  "crates/forge-check/src/exec/files/related.rs:154": [
+   "every name in each related file",
+   "names a related file lacks"
+  ],
+  "packs/typescript/react/pack.yaml:1": [
+   "example activation of nested framework packs",
+   "pack typescript/react"
+  ],
+  "crates/forge-tools/src/resolve.rs:471": [
+   "executable a tool's sources yield",
+   "path source entry",
+   "project's own tool choices followed"
+  ],
+  "crates/forge-tools/src/resolve.rs:561": [
+   "executable of a pin",
+   "pinned source entry",
+   "pinned tool with a different copy on PATH"
+  ],
+  "crates/forge-core/src/archive.rs:55": [
+   "executables extracted from a release asset",
+   "pinned release unpacked into a directory once"
+  ],
+  "crates/forge-tests/src/run.rs:173": [
+   "exit code of an ended process",
+   "terminal process finished"
+  ],
+  "crates/forge-app/src/exit.rs:105": [
+   "exit codes",
+   "exit of a use case",
+   "exit of an error"
+  ],
+  "crates/forge-app/src/exit.rs:24": [
+   "exit of a use case",
+   "exit status of a command"
+  ],
+  "crates/forge-app/src/exit.rs:11": [
+   "exit status of a command",
+   "no exit 3 or 4"
+  ],
+  "crates/forge-app/src/report/mod.rs:385": [
+   "explain's reason tree",
+   "report entries about an item"
+  ],
+  "crates/forge-core/src/release.rs:51": [
+   "extraction and atomic install",
+   "pinned release installed into the tool cache",
+   "pinned release unpack and lock"
+  ],
+  "crates/forge-guard/src/context.rs:20": [
+   "fact for the guard",
+   "guard surroundings"
+  ],
+  "crates/forge-model/src/eval.rs:358": [
+   "fact value from a dependency source",
+   "fact value from its signals"
+  ],
+  "crates/forge-tests/src/fixtures.rs:30": [
+   "facts pack fixture",
+   "pack declaring the machine fact acme.mode"
+  ],
+  "crates/forge-app/src/hook/decide/post.rs:28": [
+   "failed Bash call collected",
+   "files a call changed"
+  ],
+  "crates/forge-app/src/hook/decide/mod.rs:465": [
+   "failure inside Forge in a hook",
+   "forge-failure note",
+   "hook that cannot do its work"
+  ],
+  "crates/forge-services/src/types/service/host.rs:208": [
+   "failure of a request for a slot no server serves",
+   "instance a request goes to"
+  ],
+  "crates/forge-check/src/exec/mod.rs:188": [
+   "fields made the repository's",
+   "repository path of a path relative to a directory"
+  ],
+  "crates/forge-core/src/fs.rs:11": [
+   "file I/O error at a path",
+   "file unwritable at a path"
+  ],
+  "crates/forge-apply/src/actual.rs:12": [
+   "file apply cannot read",
+   "file unreadable at a path"
+  ],
+  "crates/forge-tests/src/project.rs:202": [
+   "file written below the project root",
+   "test file text with common indentation removed"
+  ],
+  "crates/forge-packs/src/load/checks.rs:227": [
+   "files action must take files",
+   "whether a files action can receive files"
+  ],
+  "crates/forge-packs/src/model/files.rs:17": [
+   "files enforcement",
+   "forms of a files enforcement"
+  ],
+  "crates/forge-check/src/exec/files.rs:191": [
+   "files enforcement in the full report",
+   "files enforcement run"
+  ],
+  "crates/forge-check/src/run/jobs.rs:225": [
+   "files in scope minus prose",
+   "prose files skipped by grep"
+  ],
+  "crates/forge-app/src/hook/decide/post.rs:66": [
+   "files judged per call",
+   "files never collected"
+  ],
+  "crates/forge-check/src/exec/files/related.rs:178": [
+   "files mapping of a run",
+   "path template filled from a path"
+  ],
+  "crates/forge-check/src/run/jobs.rs:234": [
+   "files or whole action chosen",
+   "run enforcement due",
+   "whether a job is due"
+  ],
+  "crates/forge-core/src/relpath.rs:84": [
+   "files that restart a unit's servers",
+   "repository path of a path relative to a directory"
+  ],
+  "crates/forge-check/src/exec/files/immutable.rs:9": [
+   "files the base had that the change modified or deleted",
+   "immutable files of a change"
+  ],
+  "crates/forge-core/src/output.rs:1": [
+   "findings and notes of a piece of work",
+   "output kinds"
+  ],
+  "crates/forge-check/src/exec/pattern.rs:122": [
+   "findings in one text per line",
+   "grep enforcement line match"
+  ],
+  "crates/forge-check/src/run/jobs.rs:25": [
+   "findings of a tool enforcement in a run",
+   "job of an enforcement in a unit"
+  ],
+  "crates/forge-tools/src/read/diagnostics.rs:13": [
+   "findings of a tool's plain output",
+   "location line of tool output"
+  ],
+  "crates/forge-check/src/exec/pattern.rs:167": [
+   "forbid-mode findings",
+   "pattern driver",
+   "ratchet over a change"
+  ],
+  "crates/forge-check/src/exec/astgrep.rs:136": [
+   "forbid-with-where matches confirmed by the type service",
+   "where enforcement without type answers"
+  ],
+  "crates/forge-check/src/exec/files/forbidden.rs:12": [
+   "forbidden files of a change",
+   "forbidden files placed once (04.62, 04.66)"
+  ],
+  "crates/forge-app/src/apply/mod.rs:29": [
+   "force overwrite",
+   "forge apply"
+  ],
+  "crates/forge-app/src/apply/mod.rs:1": [
+   "forge apply",
+   "no asking without terminal"
+  ],
+  "crates/forge-apply/src/edit/block.rs:9": [
+   "forge block markers",
+   "text without forge block marker lines"
+  ],
+  "crates/forge-app/src/status.rs:130": [
+   "forge explain command",
+   "full reason tree of an item"
+  ],
+  "crates/forge-app/src/pack/mod.rs:46": [
+   "forge pack validate",
+   "load issues a pack validate run reports",
+   "pack validate exit and output",
+   "pack validate on a directory"
+  ],
+  "crates/forge-app/src/remove.rs:1": [
+   "forge remove",
+   "remove per level"
+  ],
+  "crates/forge-app/src/remove.rs:19": [
+   "forge remove",
+   "remove dry-run"
+  ],
+  "crates/forge-app/src/status.rs:90": [
+   "forge status command",
+   "status renders every section"
+  ],
+  "crates/forge-apply/src/diff/mod.rs:68": [
+   "formatter of files Forge writes",
+   "machine artifact never drift elsewhere"
+  ],
+  "crates/forge-services/src/rpc.rs:63": [
+   "framed message written",
+   "writing one JSON line"
+  ],
+  "crates/forge-tests/src/gg.rs:172": [
+   "gg out project with script and reader",
+   "gg project builder",
+   "gg project with a tool and the t/no-todo rule",
+   "gg project with unread out and diagnostics",
+   "project with gg tool and given rule"
+  ],
+  "crates/forge-core/src/world/git.rs:16": [
+   "git failure",
+   "git not installed"
+  ],
+  "crates/forge-app/src/project.rs:55": [
+   "git required",
+   "project command outside git"
+  ],
+  "crates/forge-core/src/glob.rs:44": [
+   "glob compile failure",
+   "unit files a glob matches"
+  ],
+  "crates/forge-core/src/glob.rs:31": [
+   "glob dialect",
+   "glob rules at every site"
+  ],
+  "crates/forge-core/src/glob.rs:199": [
+   "glob list of written patterns",
+   "glob list with exclusions"
+  ],
+  "crates/forge-packs/src/load/checks.rs:64": [
+   "granularity of a tool-config rule",
+   "one grep enforcement per rule and its pattern fields"
+  ],
+  "crates/forge-app/src/hook/runtime/planning.rs:237": [
+   "guard of an in-memory project pack over the bundled command models",
+   "in-memory catalog load of test packs"
+  ],
+  "crates/forge-core/src/fs.rs:58": [
+   "guard surroundings",
+   "whether a path is an executable file"
+  ],
+  "crates/forge-services/src/types/mod.rs:126": [
+   "health of a server on its socket",
+   "type service status"
+  ],
+  "crates/forge-app/src/host/hooks.rs:139": [
+   "hook command and status message",
+   "spinner text of a hook event"
+  ],
+  "crates/forge-app/src/hook/decide/mod.rs:484": [
+   "hook decision signature",
+   "session end",
+   "setups never in hooks"
+  ],
+  "crates/forge-app/src/host/hooks.rs:1": [
+   "hook entries table",
+   "matchers generated from tool kinds"
+  ],
+  "crates/forge-app/src/host/wire.rs:49": [
+   "hook exit status",
+   "hook process output"
+  ],
+  "crates/forge-app/src/hook/mod.rs:84": [
+   "hook input parsing",
+   "hook process entry",
+   "project hook outside a project"
+  ],
+  "crates/forge-app/src/pack/rules.rs:83": [
+   "how a rule or policy test case runs",
+   "shape and install of a rule test case"
+  ],
+  "crates/forge-sdk/src/types.rs:449": [
+   "how a server's messages are framed",
+   "wire message of a request or notification"
+  ],
+  "crates/forge-packs/src/model/environment.rs:25": [
+   "how an installed manifest names a package",
+   "installed version of a package",
+   "version of a package the project runs"
+  ],
+  "crates/forge-services/src/types/client.rs:252": [
+   "how notes name a server",
+   "how notes name the type service"
+  ],
+  "crates/forge-tools/src/serve.rs:38": [
+   "how tools and packages are found for a server",
+   "how tools resolve for a server"
+  ],
+  "crates/forge-sdk/src/types.rs:509": [
+   "id a server line answers",
+   "what a server message is"
+  ],
+  "crates/forge-tools/src/resolve.rs:51": [
+   "id carried after substitution",
+   "resolved tool",
+   "resolved tool command line"
+  ],
+  "crates/forge-core/src/world/git.rs:179": [
+   "ignored files of the repository",
+   "repository files listed by git",
+   "untracked files"
+  ],
+  "crates/forge-tests/src/pack.rs:130": [
+   "in-memory .forge/ of a load",
+   "pack tree written to disk"
+  ],
+  "crates/forge-packs/src/source.rs:114": [
+   "in-memory catalog load of test packs",
+   "project tree from in-memory files"
+  ],
+  "crates/forge-app/src/catalogue.rs:81": [
+   "inherited reach",
+   "order of entries in reach"
+  ],
+  "crates/forge-tools/src/provision.rs:459": [
+   "install lock",
+   "pinned release installed into the tool cache"
+  ],
+  "crates/forge-tools/src/provision.rs:116": [
+   "install that leaves no executable",
+   "tool install failure",
+   "upstream binary inside a repackaged package"
+  ],
+  "crates/forge-launcher/src/note.rs:18": [
+   "installed-instead note",
+   "why the installed version ran instead of the pin"
+  ],
+  "crates/forge-app/src/hook/scope.rs:52": [
+   "internals refusal duty with user level",
+   "internals refusal duty without user level",
+   "permission review duty"
+  ],
+  "crates/forge-core/src/world/proc.rs:261": [
+   "interrupt during a run",
+   "process group of a child"
+  ],
+  "crates/forge-app/src/project.rs:103": [
+   "invalid forge.yaml",
+   "refusal of forge.yaml or the personal file"
+  ],
+  "crates/forge-packs/src/load/found.rs:13": [
+   "item files found",
+   "project layer kinds following rule behaviour"
+  ],
+  "crates/forge-check/src/run/jobs.rs:166": [
+   "job of an enforcement in a unit",
+   "reader preconditions"
+  ],
+  "crates/forge-model/src/memory.rs:95": [
+   "kept observations of a repository file",
+   "what a command read of the files"
+  ],
+  "crates/forge-core/src/keypath.rs:56": [
+   "key path as written",
+   "value at a dot path of a hook's input"
+  ],
+  "crates/forge-core/src/keypath.rs:73": [
+   "key path as written",
+   "key path of a key atom",
+   "key path parsed from text"
+  ],
+  "crates/forge-check/src/exec/keys.rs:230": [
+   "keys finding",
+   "text of a keys finding"
+  ],
+  "crates/forge-tools/src/config/mod.rs:560": [
+   "keys of a project config that replace Forge's settings",
+   "project key replacing Forge's layer"
+  ],
+  "crates/forge-check/src/exec/keys/require.rs:14": [
+   "keys requirement operations",
+   "requirement of each side"
+  ],
+  "crates/forge-tools/src/runner.rs:80": [
+   "killed or timed-out tool",
+   "tool could not run",
+   "tool that cannot start"
+  ],
+  "crates/forge-services/src/types/mod.rs:111": [
+   "kind of a type-service failure",
+   "type service wire format"
+  ],
+  "crates/forge-packs/src/model/items.rs:299": [
+   "kinds of action",
+   "rule action"
+  ],
+  "crates/forge-packs/src/load/eco.rs:393": [
+   "kinds of form and reader references",
+   "lock files of a package manager"
+  ],
+  "crates/forge-packs/src/model/tool_serve.rs:1": [
+   "launch candidates of a tool's serve section",
+   "server kinds"
+  ],
+  "crates/forge-tools/src/resolve.rs:443": [
+   "launch words with a resolved program",
+   "project tool run by the environment's launch"
+  ],
+  "crates/forge-app/src/hook/decide/events.rs:60": [
+   "launcher PATH for exposed tools",
+   "variables without claude_env_file"
+  ],
+  "crates/forge-launcher/src/lib.rs:205": [
+   "launcher decision",
+   "launcher execs the pinned binary"
+  ],
+  "crates/forge-launcher/src/command.rs:50": [
+   "launcher's choice when the pin is not cached",
+   "pinned version not cached"
+  ],
+  "crates/forge-app/src/project.rs:28": [
+   "level a setup command works on",
+   "user and settings-local exclusive"
+  ],
+  "crates/forge-services/src/lifecycle.rs:131": [
+   "lifecycle transition of a server",
+   "supervision record update"
+  ],
+  "crates/forge-check/src/exec/keys/doc.rs:47": [
+   "line of a key in a config text",
+   "line of a key in a document"
+  ],
+  "crates/forge-tools/src/read/lines.rs:62": [
+   "line patterns of a reader",
+   "severity of a read finding"
+  ],
+  "crates/forge-core/src/glob.rs:22": [
+   "literal segment reaching hidden path",
+   "whether wildcards reach hidden segments",
+   "wildcard reach into hidden paths"
+  ],
+  "crates/forge-services/src/types/client.rs:48": [
+   "loading answer of a question",
+   "note a type-service failure gives"
+  ],
+  "crates/forge-core/src/release.rs:41": [
+   "lock file opened for a lock",
+   "pinned release unpack and lock"
+  ],
+  "crates/forge-check/src/exec/records.rs:17": [
+   "logical records of a Dockerfile",
+   "logical records of a file",
+   "record key and stage filters"
+  ],
+  "crates/forge-model/src/eval.rs:339": [
+   "machine fact at plan time",
+   "value of a fact in a unit"
+  ],
+  "crates/forge-packs/src/model/condition.rs:303": [
+   "machine fact marking",
+   "time a condition is judged at",
+   "whether a condition reads the machine"
+  ],
+  "crates/forge-apply/src/desired/mod.rs:142": [
+   "machine independence of committed artifacts",
+   "no norms file at user level",
+   "what the user level never writes"
+  ],
+  "crates/forge-core/src/world/home.rs:249": [
+   "machine record path of a repository",
+   "this machine's record file"
+  ],
+  "crates/forge-packs/src/model/tool_serve.rs:253": [
+   "major condition on an installed package",
+   "whether a major version is in a range"
+  ],
+  "crates/forge-packs/src/wire/mod.rs:60": [
+   "marker field form",
+   "only-true marker"
+  ],
+  "crates/forge-tests/tests/forge/s02_packs/items.rs:8": [
+   "marker rule replacing ids",
+   "refusal-test helper copied out of the suite"
+  ],
+  "crates/forge-packs/src/load/data.rs:24": [
+   "merging of data files",
+   "project data key override"
+  ],
+  "crates/forge-check/src/exec/pattern.rs:110": [
+   "message of a grep finding",
+   "message of a match"
+  ],
+  "crates/forge-extensions/src/python/alembic/squawk.rs:54": [
+   "message of a migration's squawk hits",
+   "squawk-Alembic check"
+  ],
+  "crates/forge-app/src/hook/decide/agents.rs:100": [
+   "messages to reviewers denied",
+   "reviewer Agent call of the main agent"
+  ],
+  "crates/forge-app/src/hook/decide/agents.rs:76": [
+   "messages to reviewers denied",
+   "reviewer edits denied",
+   "reviewer's own ask",
+   "what judges a reviewer call"
+  ],
+  "crates/forge-apply/src/diff/files.rs:24": [
+   "missing recorded artifacts rewritten",
+   "modified drift",
+   "not-Forge's drift",
+   "unrecorded reviewer file"
+  ],
+  "crates/forge-ecosystems/src/type_server.rs:24": [
+   "module path separator",
+   "type server skeleton",
+   "whether identifiers take a dollar"
+  ],
+  "crates/forge-packs/src/load/migrations.rs:52": [
+   "moves a tool file declares",
+   "preferred-tool migration norm and capability"
+  ],
+  "crates/forge-sdk/src/action.rs:280": [
+   "name `Downloads` across crates",
+   "whether a call may download"
+  ],
+  "crates/forge-model/src/lib.rs:48": [
+   "name `Effect` across crates",
+   "name `Held` across crates",
+   "name `Placement` across crates",
+   "name `Plan` across crates"
+  ],
+  "crates/forge-model/src/ports.rs:184": [
+   "name `FormInput` across crates",
+   "what a form reads"
+  ],
+  "crates/forge-packs/src/model/items.rs:552": [
+   "name `Step` across crates",
+   "step of a check run"
+  ],
+  "crates/forge-packs/src/load/found.rs:67": [
+   "name of a catalogue and use resolution",
+   "pack id colliding with an item id",
+   "shared namespace of rules and policies"
+  ],
+  "crates/forge-cli/src/main.rs:40": [
+   "name the program was invoked as",
+   "program name in help and version"
+  ],
+  "crates/forge-core/src/output.rs:255": [
+   "next step never sent to the agent",
+   "next step of a note"
+  ],
+  "crates/forge-model/src/activation.rs:68": [
+   "no pack active at user level",
+   "where a pack is active"
+  ],
+  "crates/forge-packs/src/load/support.rs:17": [
+   "no part_of cycle among roles",
+   "unknown part_of or cycle rejected"
+  ],
+  "crates/forge-app/src/hook/runtime/planning.rs:158": [
+   "no record means no active policy",
+   "package manager change in a session",
+   "session plan build failure",
+   "session plan cache",
+   "session plan follows the repository"
+  ],
+  "crates/forge-tests/src/fixtures.rs:289": [
+   "no-increase TODO project with staged change and accept list",
+   "no-increase TODO rule",
+   "no-increase grep rule fixture"
+  ],
+  "crates/forge-model/src/roles/source.rs:118": [
+   "non-repository config value of a role",
+   "repository path of a path relative to a directory"
+  ],
+  "crates/forge-app/src/hook/cache.rs:125": [
+   "norm update for a newly active pack",
+   "session plan summary"
+  ],
+  "crates/forge-apply/src/desired/norms.rs:1": [
+   "norms files",
+   "stale norms file deleted"
+  ],
+  "crates/forge-apply/src/desired/norms.rs:37": [
+   "norms files a project holds",
+   "owned norms file apply wrote",
+   "shape of a unit-set norms file name"
+  ],
+  "crates/forge-check/src/run/finish.rs:146": [
+   "not-applicable in the full report",
+   "note of a rule not applicable here"
+  ],
+  "crates/forge-app/src/hook/decide/post.rs:130": [
+   "not-enforced rules line",
+   "not-enforced rules told to the agent"
+  ],
+  "crates/forge-check/src/run/base.rs:260": [
+   "note of a run not compared with its base",
+   "why a comparison could not be made"
+  ],
+  "crates/forge-services/src/lifecycle.rs:110": [
+   "note of a supervisor's runtime",
+   "performing a supervisor's effects"
+  ],
+  "crates/forge-tools/src/resolve.rs:162": [
+   "note of an unavailable reason",
+   "note of an unavailable tool given to pack code",
+   "unavailable tool"
+  ],
+  "crates/forge-app/src/pipeline.rs:116": [
+   "notes of active policies for this OS",
+   "os notes of a policy"
+  ],
+  "crates/forge-core/src/world/clock.rs:18": [
+   "now since the epoch",
+   "wall clock"
+  ],
+  "crates/forge-model/src/decisions.rs:129": [
+   "off rule binding",
+   "personal file never weakens the project",
+   "policy decisions",
+   "undecided item",
+   "whether a setup is decided off"
+  ],
+  "crates/forge-tests/src/paths.rs:177": [
+   "old test leftovers pruned by age",
+   "old test runs removed by age"
+  ],
+  "crates/forge-services/src/socket.rs:140": [
+   "one JSON-line call keeping the connection",
+   "one JSON-line call on a socket",
+   "relaying stdio to the type service"
+  ],
+  "crates/forge-model/src/roles/index.rs:62": [
+   "one index of file roles per command",
+   "roles of every repository file"
+  ],
+  "crates/forge-tools/src/resolve.rs:655": [
+   "one resolution per tool and unit in a run",
+   "resolutions never stored across processes",
+   "table of resolutions"
+  ],
+  "crates/forge-capabilities/src/selector.rs:56": [
+   "one selector call per trigger",
+   "selector call"
+  ],
+  "crates/forge-core/src/platform.rs:7": [
+   "operating system of a sandbox entry",
+   "platform of this machine and its asset keys",
+   "this machine's operating system"
+  ],
+  "crates/forge-tools/src/ops.rs:419": [
+   "operation call",
+   "operation call naming an unknown operation",
+   "range of an operation call"
+  ],
+  "crates/forge-tools/src/ops.rs:447": [
+   "operation call",
+   "uncovered refusal"
+  ],
+  "crates/forge-packs/src/load/support/versions.rs:161": [
+   "operation parameters and placeholders",
+   "placeholders an operation template may name"
+  ],
+  "crates/forge-packs/src/load/items/enforce.rs:112": [
+   "options of codes",
+   "tool enforcement codes and settings"
+  ],
+  "crates/forge-cli/src/main.rs:93": [
+   "order of agent refusal, launcher and note routing",
+   "where a command prints its notes"
+  ],
+  "crates/forge-tools/src/config/mod.rs:479": [
+   "owned keys layering",
+   "owned-key level as written"
+  ],
+  "crates/forge-packs/src/load/found.rs:51": [
+   "owner and id of a project rule",
+   "project rule naming no pack"
+  ],
+  "crates/forge-packs/src/wire/pack.rs:1": [
+   "pack level",
+   "pack.yaml fields"
+  ],
+  "crates/forge-app/src/report/mod.rs:42": [
+   "pack line",
+   "report line fields"
+  ],
+  "crates/forge-app/src/pack/test.rs:107": [
+   "pack test report",
+   "pack test text output and exit"
+  ],
+  "crates/forge-tests/src/run.rs:379": [
+   "pack validation run and its output",
+   "stdout and stderr together"
+  ],
+  "crates/forge-ecosystems/src/type_server.rs:20": [
+   "package and module of a declaration file",
+   "ranges whose overlay breaks the syntax",
+   "type definitions of expressions",
+   "what a language adds to the type server skeleton"
+  ],
+  "crates/forge-ecosystems/src/python/probe.rs:31": [
+   "package directories of an environment",
+   "python-sysconfig probe"
+  ],
+  "crates/forge-guard/src/decider/package.rs:161": [
+   "package-add decider",
+   "package-add detail text (it adds a, b and c)"
+  ],
+  "crates/forge-apply/src/setup/mod.rs:37": [
+   "packages a setup action needs",
+   "requirement of an add action"
+  ],
+  "crates/forge-check/src/exec/files/pair.rs:15": [
+   "pair needs",
+   "pair report forms and placeholders",
+   "pair: changed files come with their needs"
+  ],
+  "crates/forge-guard/src/line/mod.rs:202": [
+   "parsed command line",
+   "syntax error fallback"
+  ],
+  "crates/forge-model/src/deps.rs:191": [
+   "parsed manifests of a source in a unit",
+   "whether a name is one of a source's manifests"
+  ],
+  "crates/forge-app/src/hook/runtime/mod.rs:463": [
+   "path directories readable",
+   "record files readable",
+   "what a path is to Forge's internals"
+  ],
+  "crates/forge-model/src/files.rs:19": [
+   "paths that are Forge's, git's or Claude Code's own",
+   "result of a ran rule run"
+  ],
+  "crates/forge-check/src/exec/pattern.rs:205": [
+   "pattern driver",
+   "ratchet finding message and location"
+  ],
+  "crates/forge-app/src/hook/decide/agents.rs:145": [
+   "permission request answer",
+   "permission request routing",
+   "permission request verdict"
+  ],
+  "crates/forge-guard/src/permission.rs:78": [
+   "permission rule read",
+   "permission rule syntax",
+   "tool and specifier of a Tool(specifier) text"
+  ],
+  "crates/forge-apply/src/desired/tools.rs:229": [
+   "personal directory git-ignored",
+   "tool config artifacts of a plan"
+  ],
+  "crates/forge-packs/src/load/support/tool.rs:59": [
+   "pinned entry of a project tool",
+   "tool file compiled"
+  ],
+  "crates/forge-tools/src/provision.rs:528": [
+   "pinned release installed into the tool cache",
+   "repackaged binary check"
+  ],
+  "crates/forge-tests/src/uv.rs:72": [
+   "pinned uv command in the project",
+   "uv environment of a harness uv run"
+  ],
+  "crates/forge-capabilities/src/selector.rs:72": [
+   "place a model takes part",
+   "selector port"
+  ],
+  "crates/forge-core/src/world/home.rs:212": [
+   "place of a server on disk",
+   "socket of a server"
+  ],
+  "crates/forge-check/src/run/jobs.rs:322": [
+   "planned job of a rule in a unit",
+   "rule run per unit"
+  ],
+  "crates/forge-model/src/plan.rs:296": [
+   "planned norm",
+   "whether a norm holds"
+  ],
+  "crates/forge-packs/src/model/tool_serve.rs:59": [
+   "platform names a native candidate supports",
+   "platform names with release names"
+  ],
+  "crates/forge-core/src/platform.rs:45": [
+   "platform of this machine and its asset keys",
+   "this machine's operating system"
+  ],
+  "crates/forge-core/src/platform.rs:65": [
+   "platform of this machine and its asset keys",
+   "platform triple of Forge's release archive",
+   "platform's release target triple"
+  ],
+  "crates/forge-app/src/hook/scope.rs:81": [
+   "policies judged per level",
+   "whether the session store is used here",
+   "whether this level is applied"
+  ],
+  "crates/forge-check/src/exec/keys/ops/requirements.rs:127": [
+   "presence check",
+   "presence requirement"
+  ],
+  "crates/forge-app/src/report/sources/mod.rs:266": [
+   "progress states",
+   "recommended setup states"
+  ],
+  "crates/forge-tools/src/resolve.rs:509": [
+   "project entry yields only the project's",
+   "project source entry and its provenance",
+   "runtime of a launched tool",
+   "tool in a unit's environment"
+  ],
+  "crates/forge-model/src/error.rs:7": [
+   "project facts not gathered",
+   "why project facts could not be read"
+  ],
+  "crates/forge-packs/src/load/found.rs:40": [
+   "project override of a pack item",
+   "project override of tools, roles and command models",
+   "uniqueness of role, tool and command model ids"
+  ],
+  "crates/forge-packs/src/model/items.rs:184": [
+   "question a where asks",
+   "type question of an ast-grep metavariable"
+  ],
+  "crates/forge-packs/src/model/items.rs:203": [
+   "question a where asks",
+   "type question of an ast-grep metavariable"
+  ],
+  "crates/forge-check/src/exec/shell.rs:164": [
+   "readers of pack settings",
+   "script of a shell action with placeholders filled",
+   "shell command action environment and placeholders"
+  ],
+  "crates/forge-tools/src/serve.rs:57": [
+   "reason no candidate is available",
+   "server executables resolution"
+  ],
+  "crates/forge-apply/src/record.rs:445": [
+   "record content",
+   "record store text written"
+  ],
+  "crates/forge-apply/src/record.rs:137": [
+   "record that cannot be used",
+   "unparseable record"
+  ],
+  "crates/forge-apply/src/desired/mod.rs:189": [
+   "recorded artifacts",
+   "settings file of an audience at a level",
+   "settings file of shared entries"
+  ],
+  "crates/forge-tests/tests/forge/s02_packs/items.rs:223": [
+   "refusal-test helper copied out of the suite",
+   "rule calling the bundled docker-nonroot check"
+  ],
+  "crates/forge-tests/tests/forge/s03_conditions/roles.rs:25": [
+   "refusal-test helper copied out of the suite",
+   "role document over a default description"
+  ],
+  "crates/forge-tests/tests/forge/s04_rules/rules/fix_tests.rs:20": [
+   "refusal-test helper copied out of the suite",
+   "shell fix replacing MARK by done"
+  ],
+  "crates/forge-cli/src/code.rs:7": [
+   "registry of pack code",
+   "registry of the code compiled into Forge"
+  ],
+  "crates/forge-services/src/types/service/relay.rs:1": [
+   "relayed client initialize",
+   "relaying an LSP client to a slot's server"
+  ],
+  "crates/forge-services/src/types/service/relay.rs:148": [
+   "relayed server restart",
+   "restarted server shown relayed documents"
+  ],
+  "crates/forge-launcher/src/download.rs:103": [
+   "release asset name and checksum line",
+   "release download and check"
+  ],
+  "crates/forge-app/src/remove.rs:75": [
+   "remove without machine record",
+   "remove without shared record",
+   "stuck changes stop remove"
+  ],
+  "crates/forge-tools/src/ops.rs:499": [
+   "renamed codes",
+   "whether a diagnostic counts"
+  ],
+  "crates/forge-services/src/error.rs:87": [
+   "rendering of a server start refusal",
+   "service error of a lifecycle refusal"
+  ],
+  "crates/forge-core/src/world/home.rs:33": [
+   "repo id",
+   "short id of a physical path"
+  ],
+  "crates/forge-model/src/files.rs:199": [
+   "repository files a glob reaches",
+   "whether a glob reaches a path"
+  ],
+  "crates/forge-tools/src/read/mod.rs:240": [
+   "repository path of a finding",
+   "repository path of an absolute path"
+  ],
+  "crates/forge-check/src/run/base.rs:153": [
+   "rerun of a job at the base",
+   "served operation at the base"
+  ],
+  "crates/forge-app/src/hook/decide/agents.rs:38": [
+   "reviewer answer validation",
+   "reviewer hand-back"
+  ],
+  "crates/forge-packs/src/load/globs.rs:39": [
+   "role's own globs never naming a role",
+   "roles compose only by part_of"
+  ],
+  "crates/forge-packs/src/model/grep.rs:69": [
+   "row selection of a data table",
+   "row tests of a data record"
+  ],
+  "crates/forge-tests/tests/forge/s06_tools/support.rs:17": [
+   "ruff S307 rule item of a test",
+   "rule switching on ruff codes in python files"
+  ],
+  "crates/forge-check/src/run/plan.rs:71": [
+   "rule selection of a check",
+   "whether --rules takes a rule"
+  ],
+  "crates/forge-check/src/run/plan.rs:151": [
+   "rule skipped by its run atoms",
+   "whether a run-time condition holds in a unit"
+  ],
+  "crates/forge-check/src/run.rs:40": [
+   "rules a run is limited to",
+   "run of a request"
+  ],
+  "crates/forge-check/src/outcome.rs:114": [
+   "rules counted as checked",
+   "whether a rule run counts as checked"
+  ],
+  "crates/forge-guard/src/line/call.rs:134": [
+   "run and exec subcommands",
+   "subcommand selection and versioned names",
+   "what the guard follows"
+  ],
+  "crates/forge-model/src/eval/atoms.rs:50": [
+   "run atom at plan time",
+   "truth and observation of an atom"
+  ],
+  "crates/forge-check/src/exec/mod.rs:116": [
+   "run budget shared by actions",
+   "timeout of one action cut to the run budget"
+  ],
+  "crates/forge-tools/src/sdk.rs:25": [
+   "run of a bound tool operation with its reader",
+   "tool run for pack code"
+  ],
+  "crates/forge-check/src/run.rs:165": [
+   "run of a request",
+   "same findings across triggers"
+  ],
+  "crates/forge-check/src/policy.rs:186": [
+   "run policy of a trigger",
+   "run policy table"
+  ],
+  "crates/forge-check/src/scratch.rs:15": [
+   "run scratch directory",
+   "temporary files written into the working tree"
+  ],
+  "crates/forge-capabilities/src/select.rs:11": [
+   "selection threshold of a capability",
+   "selector limits"
+  ],
+  "crates/forge-capabilities/src/store.rs:50": [
+   "selector asked only with consent and key",
+   "why the selector is off"
+  ],
+  "crates/forge-capabilities/src/config.rs:78": [
+   "selector configuration shape",
+   "shipped selector configuration"
+  ],
+  "crates/forge-capabilities/src/store.rs:86": [
+   "selector state of this machine",
+   "whether the selector is asked here"
+  ],
+  "crates/forge-capabilities/src/store.rs:75": [
+   "selector store",
+   "storage of consent and key"
+  ],
+  "crates/forge-app/src/self_update.rs:1": [
+   "self update",
+   "self update keeps pins"
+  ],
+  "crates/forge-app/src/self_update.rs:52": [
+   "self update",
+   "self update by install method",
+   "self update up to date"
+  ],
+  "crates/forge-services/src/server.rs:134": [
+   "server log of a repository",
+   "server logs"
+  ],
+  "crates/forge-services/src/start.rs:119": [
+   "server with another fingerprint",
+   "starting the type service under its lifecycle"
+  ],
+  "crates/forge-app/src/hook/store.rs:71": [
+   "session store items",
+   "session store location"
+  ],
+  "crates/forge-app/src/hook/store.rs:97": [
+   "session store items",
+   "session store location"
+  ],
+  "crates/forge-model/src/decisions.rs:78": [
+   "setup decisions",
+   "whether a setup is proposed"
+  ],
+  "crates/forge-app/src/report/sources/machine.rs:112": [
+   "setups section",
+   "status of open setups"
+  ],
+  "crates/forge-check/src/exec/mod.rs:77": [
+   "shared memo of a per-run result",
+   "shared reader"
+  ],
+  "crates/forge-packs/src/load/eco.rs:149": [
+   "signals of a fact",
+   "unknown reference rejected"
+  ],
+  "crates/forge-tests/src/run.rs:394": [
+   "sorted messages of a rule's findings",
+   "sorted paths of a rule's findings"
+  ],
+  "crates/forge-packs/src/model/support.rs:480": [
+   "span of a tool",
+   "version newer than verified",
+   "version span of a tool"
+  ],
+  "crates/forge-check/src/writes.rs:15": [
+   "staged content of a commit run",
+   "unstaged edits set aside"
+  ],
+  "crates/forge-check/src/writes.rs:34": [
+   "staged content of a commit run",
+   "unstaged edits set aside"
+  ],
+  "crates/forge-check/src/writes.rs:49": [
+   "staged content of a commit run",
+   "unstaged edits put back"
+  ],
+  "crates/forge-app/src/hook/statusline.rs:1": [
+   "status line segment",
+   "statusLine setting never written"
+  ],
+  "crates/forge-model/src/roles.rs:28": [
+   "status of roles",
+   "where a role pattern comes from"
+  ],
+  "crates/forge-tools/src/ops.rs:395": [
+   "stdin operation never a usage error",
+   "usage error an output shows"
+  ],
+  "crates/forge-services/src/control.rs:54": [
+   "stopping the server on a socket",
+   "whether the type service is stopping"
+  ],
+  "crates/forge-tests/src/fixtures.rs:402": [
+   "strings at a JSON path",
+   "strings of a JSON array"
+  ],
+  "crates/forge-tools/src/resolve.rs:332": [
+   "substitute selection",
+   "tool resolution"
+  ],
+  "crates/forge-packs/src/model/tool_diagnostics.rs:80": [
+   "summary lines",
+   "tool summary line"
+  ],
+  "crates/forge-core/src/failure.rs:11": [
+   "summary of what a process printed",
+   "why a tool or installer run failed"
+  ],
+  "crates/forge-core/src/template.rs:83": [
+   "template with named values filled",
+   "{name} template filling"
+  ],
+  "crates/forge-tests/src/terminal.rs:41": [
+   "terminal screen contents",
+   "terminal size of a pty run"
+  ],
+  "crates/forge-check/src/functions/tests.rs:89": [
+   "test support blocks of a source",
+   "text fingerprint ignoring formatting"
+  ],
+  "crates/forge-capabilities/src/use_cmd.rs:15": [
+   "text of a capability for forge use",
+   "use writes and downloads nothing"
+  ],
+  "crates/forge-app/src/catalogue.rs:165": [
+   "text of a catalogue listing",
+   "use prints a catalogue listing"
+  ],
+  "crates/forge-apply/src/write.rs:168": [
+   "the one writer",
+   "tool configs written in a case project"
+  ],
+  "crates/forge-model/src/plan.rs:201": [
+   "tool enforcement in effect",
+   "whether an enforcement is in effect in a unit"
+  ],
+  "crates/forge-guard/src/permission.rs:111": [
+   "tool server reads and edits as read and edit",
+   "whether a permission rule covers a call"
+  ],
+  "crates/forge-core/src/ids.rs:253": [
+   "tool's pack is the item's pack or above it",
+   "whether an id is within a pack",
+   "whether an id is within an item (subtree)"
+  ],
+  "crates/forge-packs/src/model/items.rs:499": [
+   "tools a rule's enforcements run",
+   "tools an action calls"
+  ],
+  "crates/forge-packs/src/model/items.rs:334": [
+   "tools a rule's enforcements run",
+   "tools an action calls"
+  ],
+  "crates/forge-check/src/policy.rs:368": [
+   "traits of a phase",
+   "which diagnostics of a phase are attributed by file"
+  ],
+  "crates/forge-check/src/change.rs:65": [
+   "trigger of a run",
+   "what a run is asked to judge"
+  ],
+  "crates/forge-app/src/hook/turn.rs:269": [
+   "turn continued by a prompt",
+   "turn opened by a person's prompt",
+   "turn request size",
+   "turn reset on open",
+   "turn snapshot failure",
+   "turn transitions"
+  ],
+  "crates/forge-core/src/lib.rs:41": [
+   "two program names",
+   "whether a command name runs forge"
+  ],
+  "crates/forge-ecosystems/src/type_server.rs:1": [
+   "type server skeleton",
+   "type-server skeleton for pack type-service code"
+  ],
+  "crates/forge-tools/src/resolve.rs:594": [
+   "uncached version query",
+   "version of a found executable"
+  ],
+  "crates/forge-model/src/units.rs:156": [
+   "undeclared directory under a workspace",
+   "units of a repository"
+  ],
+  "crates/forge-packs/src/model/tool_audit.rs:185": [
+   "units an audit runs in",
+   "whether a tool applies in a unit"
+  ],
+  "crates/forge-model/src/deps.rs:50": [
+   "unreadable version satisfies every range",
+   "whether a dependency is certainly in a range"
+  ],
+  "crates/forge-packs/src/model/tool_diagnostics.rs:111": [
+   "unresolved imports of declared dependencies",
+   "unresolved-import line"
+  ],
+  "crates/forge-check/src/policy.rs:79": [
+   "what a run does with a rule's fix",
+   "when fixes apply"
+  ],
+  "crates/forge-sdk/src/action.rs:196": [
+   "what a run judges as pack code receives it",
+   "what a run judges as the change"
+  ],
+  "crates/forge-core/src/glob.rs:168": [
+   "whether a glob names one path",
+   "whether a path is a glob pattern"
+  ],
+  "crates/forge-model/src/plan.rs:265": [
+   "whether a plan item is active",
+   "whether an item is active somewhere"
+  ],
+  "crates/forge-tests/src/fixtures.rs:143": [
+   "workspace ecosystem pack fixture",
+   "workspace units pack"
+  ]
+ },
+ "single_multifile": [],
+ "broad": [
+  "base tree copy",
+  "candidate built by pack code",
+  "capability log line",
+  "column of a finding relayed by pack code",
+  "compiled guard",
+  "concurrent update of a shared state file",
+  "exit code of a hook call",
+  "exit code of an ended process",
+  "files a reader writes for a run",
+  "guard surroundings",
+  "rule case declared packages",
+  "rules stage of apply's tour",
+  "use command output"
+ ],
+ "single_multi_owner": []
+}

@@ -1,0 +1,601 @@
+=== F13 DOC defect @ crates/forge-check/src/writes.rs:26 others=['crates/forge-check/src/writes.rs:20']
+  what: The recovery text names `.git/forge-unstaged.patch`, but the patch is written under `git rev-parse --git-dir`. In a linked worktree or a submodule that is not `.git/`, so the command the person is told to run fails.
+  ev: "unstaged edits are kept in .git/{PATCH}; put them back with `git apply .git/{PATCH}`, then delete it"
+  input: commit run in a linked worktree (.git is a file) whose patch fails to re-apply: message says `git apply .git/forge-unstaged.patch`; the patch is at <main>/.git/worktrees/<name>/forge-unstaged.patch
+
+=== F25 DR5 drift @ crates/forge-sdk/src/action.rs:160 others=['crates/forge-check/src/functions/mod.rs:124', 'crates/forge-check/src/functions/mod.rs:115']
+  what: is_changed binary-searches `changed`, a pub Vec documented as sorted that nothing enforces; engine functions re-decide membership with linear scans.
+  ev: `self.changed.binary_search_by(|p| p.as_str().cmp(path)).is_ok()` vs `c.changed.iter().any(|p| p == path)`
+  input: 
+
+=== F26 DR5 defect @ crates/forge-sdk/src/action.rs:170 others=['crates/forge-extensions/src/support/mod.rs:138', 'crates/forge-extensions/src/support/mod.rs:149']
+  what: A changed path outside the unit is kept repository-relative inside a unit-relative change, so it cannot be told from a unit path of the same text; base_copies is re-rooted at the unit, so its base copy is looked up under the unit.
+  ev: `Some(r) if ... => r.to_owned(), _ => p.clone()` and `base_copies: self.base_copies.join(dir)`
+  input: unit `app`, change holds root file `lib/a.py`, unit has unchanged `app/lib/a.py`: an extension's is_changed("lib/a.py") is true and before("lib/a.py") reads base_copies/app/lib/a.py (absent) -> None, so the unit file reads as newly created
+
+=== F28 DR7 drift @ crates/forge-apply/src/record.rs:380 others=[]
+  what: Refused vs Unreadable is decided by matching the TOML error message text.
+  ev: if message.starts_with("unknown field") {
+  input: a toml release rewording `unknown field` turns a refused record into `unreadable`
+
+=== F31 DR9 drift @ crates/forge-app/src/exec.rs:67 others=['crates/forge-app/src/hook/cache.rs:406', 'crates/forge-app/src/hook/cache.rs:413']
+  what: A second reader of the hook's plan cache file: re-derives 'project.json' and reads 'key' from untyped JSON.
+  ev: world.home.plan_cache_dir(Some(repo)).join("project.json") ... plan.get("key")
+  input: 
+
+=== F35 DR9 drift @ crates/forge-launcher/src/pin.rs:89 others=['crates/forge-apply/src/record.rs:406']
+  what: forge.lock gets a second hand-written reader in the launcher; its module doc justifies it as 'deliberately not forge-apply's record reader' (a different-contract excuse). Inputs the record reader accepts are refused here.
+  ev: let value = pin_value(text).ok_or_else(|| LockError::NoPin { path: path.to_path_buf(), line: line_no })?;
+  input: forge.lock whose first line is '"forge" = "1.2.3"' (quoted TOML key): valid TOML for the record reader, NoPin for the launcher
+
+=== F36 DR9 drift @ crates/forge-tests/src/record.rs:14 others=['crates/forge-apply/src/record.rs:406', 'crates/forge-launcher/src/pin.rs:64']
+  what: A second reader of the record format (line based); only \" is unescaped. pin_version_at replaces the first "forge = " line anywhere, the launcher requires it as the first key.
+  ev: out[i].1.insert(k.trim().to_string(), v.replace("\\\"", "\""));
+  input: a record value "a\\b" reads as a\\b (doubled), the product reads a\b
+
+=== F38 DUP defect @ crates/forge-app/src/activate.rs:51 others=['crates/forge-app/src/environments.rs:371']
+  what: activate checks holds with is_file; holds_entry also takes directories and patterns.
+  ev: if !env.join(&a.holds).is_file() {
+  input: activation holds a directory (bin)
+
+=== F39 DUP defect @ crates/forge-app/src/apply/ask.rs:40 others=['crates/forge-core/src/world/env.rs:128', 'crates/forge-app/src/exec.rs:112']
+  what: claude_code_refusal walks PATH itself with is_file instead of Env::find_executable (which requires an execute bit).
+  ev: world.env.path_dirs().into_iter().map(|d| d.join("claude")).find(|p| p.is_file())
+  input: a non-executable file named 'claude' earlier on PATH than the real one -> run fails -> 'Claude Code not found'
+
+=== F40 DUP drift @ crates/forge-app/src/capability.rs:15 others=['crates/forge-app/src/exec.rs:51', 'crates/forge-app/src/pipeline.rs:137', 'crates/forge-app/src/activate.rs:56', 'crates/forge-core/src/relpath.rs:7']
+  what: Four local strip_prefix conversions beside relpath::relative_to; reach_dir canonicalizes, the others compare lexically.
+  ev: let rel = cwd.strip_prefix(&root).map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+  input: cwd reached through a symlink (/tmp -> /private/tmp on macOS) while git's toplevel is the real path: exec's rel is '' (root unit), `forge use` finds the right dir
+
+=== F41 DUP drift @ crates/forge-app/src/environments.rs:300 others=['crates/forge-tools/src/launch.rs:126', 'crates/forge-tools/src/versions.rs:26', 'crates/forge-model/src/ports.rs:56', 'crates/forge-services/src/socket.rs:45']
+  what: Ask-input identity uses size and whole-second mtime; launch::identities adds nanoseconds; forge-model's Identity adds inode/ctime.
+  ev: format!("{}:{}", m.size(), m.mtime())  vs  format!("{}:{}:{}.{}", p.display(), m.size(), m.mtime(), m.mtime_nsec())
+  input: uv.lock rewritten twice within one second with the same size: the manager's earlier answer is kept
+
+=== F43 DUP drift @ crates/forge-app/src/exec.rs:123 others=['crates/forge-core/src/fs.rs:58']
+  what: Identical copy.
+  ev: std::fs::metadata(p).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+  input: 
+
+=== F44 DUP defect @ crates/forge-app/src/exec.rs:51 others=[]
+  what: forge exec takes the cwd relative to the git toplevel by strip_prefix with no physical form: a cwd reached through a symlink falls to "" (root unit).
+  ev: merge (code read): unit "" instead of "pkg"; capability reach_dir gives "pkg"
+  input: cwd /tmp/r/pkg on macOS, toplevel /private/tmp/r
+
+=== F45 DUP defect @ crates/forge-app/src/hook/decide/events.rs:169 others=['crates/forge-app/src/hook/decide/pre.rs:41', 'crates/forge-guard/src/context.rs:74']
+  what: Two answers in the same hook: pre::absolute expands ~ and $HOME (copy of forge-guard Context::absolute), events::absolute_path does not; keep_before/outside_edit/repo_path use the latter.
+  ev: normalize_lexically(&if p.is_absolute() { p } else { ctx.scope.cwd.join(p) })  vs  forge_core::relpath::resolve(written, Some(&ctx.scope.cwd), home)
+  input: an Edit/Write call with file_path '~/notes.md': the internals check sees $HOME/notes.md, while repo_path and the mirror use '<cwd>/~/notes.md' (judged as an outside file that does not exist)
+
+=== F47 DUP defect @ crates/forge-app/src/hook/runtime/effects.rs:25 others=['crates/forge-capabilities/src/log.rs:91', 'crates/forge-core/src/world/debug.rs:16', 'crates/forge-services/src/server.rs:129']
+  what: Append-lines written again; this one without a private mode (verdicts log holds tool inputs).
+  ev: std::fs::OpenOptions::new().create(true).append(true).open(path) | merge: created 0644 (umask) while the capability log is 0600; batch lines interleave across hooks
+  input: verdicts log on a fresh state root
+
+=== F49 DUP defect @ crates/forge-app/src/hook/scope.rs:107 others=['crates/forge-app/src/project.rs:55', 'crates/forge-launcher/src/lib.rs:72']
+  what: Three ways to find the working repository: hooks (input cwd > CLAUDE_PROJECT_DIR > cwd > '/', root = nearest forge.lock/forge.yaml under the git top), the CLI (CLAUDE_PROJECT_DIR > cwd, root = git top), the launcher (cwd.join(CLAUDE_PROJECT_DIR)).
+  ev: let root = nearest(&start, &top)?;  vs  world.git.toplevel(&cwd).map_err(|_| AppError::NotInRepository)
+  input: forge.yaml only in /r/sub of git repo /r, no forge.lock: hooks take /r/sub as root (RepoId of /r/sub) while forge apply/check use /r
+
+=== F50 DUP defect @ crates/forge-app/src/hook/snapshot.rs:19 others=['crates/forge-model/src/files.rs:19', 'crates/forge-app/src/hook/snapshot.rs:215']
+  what: The snapshot's own exclusion differs from is_forges_own (never part of a change): .forge/ and nested .claude/ are copied into the base; '.claude/worktrees' is repeated in tree().
+  ev: path.starts_with(".git/") || path.starts_with(".claude/worktrees/")  vs  NEVER_SOURCES = [".forge", ".git", ".claude"] | merge: copied into the turn base and the tree hash; never part of a change
+  input: uncommitted '.forge/rules/x.yaml' or 'pkg/.claude/settings.json': copied into the turn base and hashed into the tree hash, though no run judges them
+
+=== F51 DUP drift @ crates/forge-app/src/hook/snapshot.rs:48 others=['crates/forge-core/src/world/git.rs:210', 'crates/forge-check/src/change.rs:261']
+  what: Second git-status parser (porcelain v2, submodules ignored) beside GitRepo::status_paths (v1, submodules listed) that forge-check uses for the turn-end change without a base.
+  ev: "--porcelain=v2", ... "--ignore-submodules=all"  vs  self.run(&["status", "--porcelain", "-z", "--no-renames", "--untracked-files=all"])
+  input: a modified submodule 'vendor/lib': in the Stop change without a base, not in the turn base or tree hash
+
+=== F56 DUP defect @ crates/forge-app/src/project.rs:55 others=['crates/forge-app/src/hook/scope.rs:106', 'crates/forge-launcher/src/lib.rs:72']
+  what: Command root: CLAUDE_PROJECT_DIR before cwd, git toplevel; hook root: envelope cwd before CLAUDE_PROJECT_DIR, canonicalized, nearest project under the toplevel.
+  ev: world.env.claude_project_dir().or_else(|| world.env.cwd()...)  vs  cwd.or_else(|| world.env.claude_project_dir())
+  input: agent cds into a nested git repository: hooks scope it, `forge exec`/`forge activate` still resolve the outer CLAUDE_PROJECT_DIR repository
+
+=== F58 DUP defect @ crates/forge-apply/src/desired/norms.rs:21 others=['crates/forge-app/src/pack/policy.rs:180', 'crates/forge-app/src/pack/catalogue.rs:43', 'crates/forge-check/src/exec/shell.rs:233', 'crates/forge-check/src/exec/action/code.rs:142', 'crates/forge-check/src/exec/action/tool.rs:96']
+  what: Ids and unit dirs are flattened with replace('/', "-") in 8 places; the mapping is not injective, so distinct ids share a name (pinned in this batch by norms.rs is_unit_set_file / s05_3's 'a child's / becomes -').
+  ev: format!("forge-{}", pack.replace('/', "-"))
+  input: a project pack `github` with child `actions` beside the bundled `github-actions`, both with norms: both write .claude/rules/forge-github-actions.md (unless the loader refuses it; no such check found)
+
+=== F59 DUP drift @ crates/forge-apply/src/place.rs:200 others=['crates/forge-app/src/hook/scope.rs:117', 'crates/forge-app/src/hook/cache.rs:368', 'crates/forge-app/src/remove.rs:40']
+  what: forge-app joins SHARED_RECORD to the root itself, re-spells the machine record's `record.toml`, and decides 'applied' from the file's existence (DR9).
+  ev: let applied = if root.join(SHARED_RECORD).is_file() || world.home.machine_record(&repo).is_file() {
+  input: 
+
+=== F61 DUP drift @ crates/forge-apply/src/record.rs:237 others=['crates/forge-core/src/hash.rs:33']
+  what: Second sha256 check; Sha256Hex::parse accepts uppercase (normalising), is_hash refuses it. The record keeps hashes as String instead of Sha256Hex.
+  ev: s.len() == 64 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+  input: hash `ABC…` (64 uppercase hex): Sha256Hex::parse Ok, record refuses it
+
+=== F62 DUP drift @ crates/forge-apply/src/record.rs:289 others=['crates/forge-apply/src/desired/mod.rs:336', 'crates/forge-apply/src/desired/commit.rs:81', 'crates/forge-apply/src/desired/norms.rs:11']
+  what: The record refuses an owned file outside a dot directory, a commit hook or Claude's directory; the builder writes server files at any repository path the pack's serve.mcp `files` names. A pack server file not under a dot directory is written, recorded, then the record is refused.
+  ev: let in_dot_dir = rel.starts_with('.') && rel.contains('/');
+  input: a serve.mcp facet with files {serena.yml: …}: apply writes and records it; the next read fails `serena.yml: Forge writes no owned file there`
+
+=== F64 DUP drift @ crates/forge-apply/src/setup/mod.rs:103 others=['crates/forge-core/src/relpath.rs:84', 'crates/forge-model/src/files.rs:220', 'crates/forge-tools/src/config/mod.rs:37', 'crates/forge-app/src/pipeline.rs:291']
+  what: Five joins of a directory and a relative path; forge-core relpath::join drops empty and `.` segments, this one does not.
+  ev: if dir.is_empty() { rel.to_owned() } else { format!("{dir}/{rel}") }
+  input: join("pkg", "") → "pkg/" here, "pkg" in forge-core; join("", "./a") → "./a" vs "a"
+
+=== F65 DUP drift @ crates/forge-apply/src/write.rs:114 others=['crates/forge-model/src/files.rs:15', 'crates/forge-app/src/hook/cache.rs:372', 'crates/forge-app/src/pack/mod.rs:35', 'crates/forge-apply/src/desired/tools.rs:347', 'crates/forge-tools/src/config/mod.rs:19', 'crates/forge-tools/src/config/mod.rs:21', 'crates/forge-app/src/project.rs:24']
+  what: `.forge` and `.forge/personal` are spelled in at least four crates; no single owner of the layout.
+  ev: const FORGE_DIR: &str = ".forge";  /  const PERSONAL_IGNORE: &str = ".forge/personal/.gitignore";
+  input: 
+
+=== F67 DUP drift @ crates/forge-capabilities/src/store.rs:114 others=['crates/forge-app/src/hook/store.rs:133', 'crates/forge-capabilities/src/log.rs:17', 'crates/forge-capabilities/src/store.rs:20']
+  what: Private 0700/0600 modes are declared three times. The private directory is made two ways: forge-app creates every missing parent 0700, while SelectorStore::write creates parents with the umask and chmods only the leaf.
+  ev: std::fs::create_dir_all(&self.dir)...; std::fs::set_permissions(&self.dir, Permissions::from_mode(DIR_MODE))  vs  DirBuilder::new().recursive(true).mode(PRIVATE_DIR)
+  input: 
+
+=== F68 DUP defect @ crates/forge-capabilities/src/store.rs:117 others=[]
+  what: Private modes redeclared; parents of the selector directory made with the umask.
+  ev: merge (code read): <state>/user 0755, only the leaf 0700
+  input: fresh state root, consent stored first
+
+=== F69 DUP drift @ crates/forge-capabilities/src/store.rs:128 others=['crates/forge-app/src/project.rs:252', 'crates/forge-sdk/src/files.rs:56', 'crates/forge-apply/src/write.rs:71', 'crates/forge-capabilities/src/log.rs:98', 'crates/forge-capabilities/src/config.rs:71', 'crates/forge-app/src/hook/store.rs:145']
+  what: 'Read a file, NotFound means none' is re-written in each crate, and twice more inline in this crate. The copies differ on IsADirectory: forge-apply returns None, this one returns an error.
+  ev: Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+  input: 
+
+=== F73 DUP defect @ crates/forge-check/src/catalogue.rs:67 others=['crates/forge-core/src/relpath.rs:69', 'crates/forge-app/src/catalogue.rs:7', 'crates/forge-app/src/hook/runtime/catalogues.rs:6', 'crates/forge-app/src/pack/catalogue.rs:3']
+  what: forge-check's catalogue::dir_of copies forge-core relpath::dir_of without the trailing-slash trim. forge-app imports this copy while forge-check's own exec and functions use the core one, so they answer differently.
+  ev: path.rsplit_once('/').map_or("", |(d, _)| d)  vs core: path.trim_end_matches('/').rsplit_once('/')... | merge: relpath::dir_of -> "a"; the copies -> "a/b"
+  input: dir_of("src/lib/") = "src/lib" here, "src" in forge-core
+
+=== F75 DUP drift @ crates/forge-check/src/change.rs:109 others=['crates/forge-sdk/src/action.rs:154']
+  what: keep_base recomputes where a base copy lives instead of sharing that with Change::base_copy. The two must stay identical by hand.
+  ev: let copy = change.base_copies.join(path.trim_start_matches('/'));
+  input: 
+
+=== F77 DUP drift @ crates/forge-check/src/change.rs:147 others=['crates/forge-check/src/functions/mod.rs:129', 'crates/forge-ecosystems/src/lsp.rs:254', 'crates/forge-app/src/hook/runtime/mod.rs:343']
+  what: The same one-liner reads a file lossily in four places.
+  ev: std::fs::read(path).ok().map(|b| String::from_utf8_lossy(&b).into_owned())
+  input: 
+
+=== F78 DUP drift @ crates/forge-check/src/change.rs:184 others=['crates/forge-check/src/functions/mod.rs:109', 'crates/forge-check/src/functions/mod.rs:115', 'crates/forge-check/src/functions/mod.rs:124']
+  what: The engine functions re-implement Coverage::text_at_base, existed and is_changed over the sdk Coverage, with linear searches and their own base-copy path. base() gives a different answer for an unchanged file and skips the leading-'/' trim that Change::base_copy does.
+  ev: c.in_base.iter().any(|p| p == path).then(|| read(&c.base_copies.join(path))).flatten()
+  input: unchanged file f: Coverage::text_at_base(f) = current text; functions base(f) = None
+
+=== F80 DUP defect @ crates/forge-check/src/exec/action/tool.rs:95 others=['crates/forge-check/src/exec/action/code.rs:140', 'crates/forge-tools/src/sdk.rs:74']
+  what: Three name schemes for calls/ directories.
+  ev: let name = format!("{owner}-{}-{}-{}", job.unit.dir.replace('/', "-"), call.tool, call.op);
+  input: rule a/b in unit c vs rule a in unit b/c
+
+=== F81 DUP drift @ crates/forge-check/src/exec/files.rs:110 others=['crates/forge-check/src/change.rs:166', 'crates/forge-sdk/src/action.rs:164']
+  what: Recomputed from disk (is_file) instead of Change.existing, which the change records.
+  ev: self.changed.iter().filter(|p| self.exists(p)).cloned().collect()
+  input: 
+
+=== F84 DUP drift @ crates/forge-check/src/exec/files/related.rs:192 others=['crates/forge-check/src/exec/files/related.rs:34']
+  what: files_via fills {file},{dir},{name},{stem} itself instead of template(); {module} missing there.
+  ev: &[("file", rel.as_str()), ("dir", dir_of(&rel)), ("name", name_of(&rel)), ("stem", stem_of(&rel))]
+  input: 
+
+=== F87 DUP drift @ crates/forge-check/src/exec/mod.rs:180 others=['crates/forge-check/src/exec/files.rs:52', 'crates/forge-check/src/exec/action/once.rs:39', 'crates/forge-check/src/run/jobs.rs:275', 'crates/forge-sdk/src/action.rs:171', 'crates/forge-app/src/hook/runtime/mod.rs:307', 'crates/forge-model/src/units.rs:190']
+  what: Seven implementations; files::Tree::rel_of answers None for a path outside the unit or absolute, UnitData::relative and the SDK's in_unit keep the path.
+  ev: path.strip_prefix(&format!("{}/", self.dir)).map_or_else(|| path.to_owned(), str::to_owned)  vs  path.strip_prefix(&format!("{dir}/")).map(str::to_owned)
+  input: dir 'pkg', path 'other/a.py': 'other/a.py' from relative, None from rel_of
+
+=== F88 DUP defect @ crates/forge-check/src/exec/shell.rs:134 others=['crates/forge-check/src/exec/action.rs:179', 'crates/forge-tools/src/read/mod.rs:240']
+  what: Shell output paths go through UnitData::repo_path, which keeps absolute paths; function/extension responses and plain diagnostics go through action::repo_path, which strips the tree/repository root. An absolute path printed by a shell action stays absolute, so origin_by_file never sees it as changed.
+  ev: let location = Location { path: job.unit.repo_path(path.trim_start_matches("./")), position: None };
+  input: shell action printing "$PWD/src/a.py:3: bad" for a changed src/a.py: finding path is /abs/repo/src/a.py, origin InUnchangedFile instead of InChangedFile
+
+=== F89 DUP drift @ crates/forge-check/src/functions/locks.rs:109 others=['crates/forge-core/src/lines.rs:10', 'crates/forge-core/src/lines.rs:18']
+  what: Myers diff with line postprocessing re-implemented on imara_diff; forge-core's lines::hunks is 'the one diff' (its module doc).
+  ev: let mut diff = LineDiff::compute(Algorithm::Myers, &input); diff.postprocess_lines(&input);
+  input: 
+
+=== F90 DUP defect @ crates/forge-check/src/functions/mod.rs:109 others=[]
+  what: Moments::base answers None for an unchanged file and does not trim a leading "/" (base_copy does); Coverage::text_at_base and Call::before answer the current text.
+  ev: merge (code read): functions -> None (reads as created); Coverage/Call -> its text
+  input: engine function asks base("a.py") for an unchanged a.py
+
+=== F91 DUP drift @ crates/forge-check/src/functions/mod.rs:129 others=['crates/forge-check/src/change.rs:147']
+  what: Identical body to change::text.
+  ev: std::fs::read(path).ok().map(|b| String::from_utf8_lossy(&b).into_owned())
+  input: 
+
+=== F93 DUP drift @ crates/forge-check/src/run/base.rs:146 others=['crates/forge-check/src/run/base.rs:89']
+  what: compare_keyed always notes 'all of it counts'; compare_with_base says 'only those in the changed files count' for Diagnostics phases (08.44 typecheck wording).
+  ev: done.notes.push(not_compared(change, job, &why, "all of it counts"));
+  input: a typecheck run whose reader keys findings (attribute.rerun) in a turn-end run where the base tree cannot be built: note says 'all of it counts' instead of 08.44's typecheck text.
+
+=== F95 DUP drift @ crates/forge-check/src/run/steps.rs:153 others=['crates/forge-check/src/exec/mod.rs:293', 'crates/forge-tools/src/served.rs:153', 'crates/forge-tools/src/launch.rs:175', 'crates/forge-app/src/hook/cache.rs:50', 'crates/forge-apply/src/place.rs:74', 'crates/forge-apply/src/setup/propose.rs:324']
+  what: 'under' predicate re-written; no shared helper in forge-core relpath.
+  ev: let under = |top: &str, d: &str| d != top && (top.is_empty() || d.starts_with(&format!("{top}/")));
+  input: 
+
+=== F97 DUP drift @ crates/forge-check/src/scratch.rs:16 others=['crates/forge-core/src/world/home.rs:229', 'crates/forge-check/src/run.rs:205', 'crates/forge-check/src/change.rs:349', 'crates/forge-check/src/run/base.rs:127']
+  what: Home owns state paths, but `<repo_state>/runs/<id>`, `<repo_state>/rules` and the scratch subfolders ('base', 'branch-base', 'base-tree') are named ad hoc in four files. scratch.rs claims to own the run scratch directory.
+  ev: repo_state.join("runs").join(id)  /  rules_state: self.repo_state.join("rules")  /  Base::BranchStart { .. } => "branch-base", _ => "base"
+  input: 
+
+=== F98 DUP drift @ crates/forge-check/src/writes.rs:19 others=['crates/forge-app/src/hook/snapshot.rs:176', 'crates/forge-app/src/pipeline.rs:132']
+  what: Three places resolve a path in the git directory with raw rev-parse calls. GitRepo has no port method for it.
+  ev: git.run(&["rev-parse", "--git-dir"])  /  run(&["rev-parse", "--git-path", "objects", "--git-path", "index"])  /  run(&["rev-parse", "--git-path", "hooks"])
+  input: 
+
+=== F99 DUP drift @ crates/forge-core/src/file_uri.rs:19 others=['crates/forge-ecosystems/src/python/modules.rs:61']
+  what: modules.rs re-implements percent-decoding of a file:// URL (direct_url.json) into a lossy String, although forge-ecosystems may use forge-core.
+  ev: modules.rs: `strip_prefix("file://").map(unescape)` ... `String::from_utf8_lossy(&out).into_owned()`
+  input: "file:///x%FF": path_of gives byte 0xFF, unescape gives U+FFFD
+
+=== F100 DUP drift @ crates/forge-core/src/fs.rs:34 others=['crates/forge-model/src/ports.rs:107', 'crates/forge-app/src/self_update.rs:86', 'crates/forge-core/src/world/http.rs:282', 'crates/forge-services/src/socket.rs:32', 'crates/forge-tools/src/provision/path.rs:45']
+  what: Other sites write aside and rename by hand: MemoryFile::keep (which also swallows errors), the self-update binary replacement, download_verified (its own temp+persist), and two symbolic-link swaps.
+  ev: ports.rs: `let aside = dir.join(format!(".memory.{}", std::process::id())); ... if written.and_then(|()| std::fs::rename(&aside, &self.path)).is_err() { let _ = std::fs::remove_file(&aside); }`
+  input: 
+
+=== F101 DUP drift @ crates/forge-core/src/fs.rs:58 others=['crates/forge-app/src/exec.rs:123', 'crates/forge-guard/src/context.rs:30']
+  what: Two verbatim copies of is_executable.
+  ev: `std::fs::metadata(p).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)`
+  input: 
+
+=== F102 DUP defect @ crates/forge-core/src/glob.rs:168 others=['crates/forge-packs/src/model/environment.rs:77', 'crates/forge-tools/src/launch.rs:136']
+  what: Two copies decide "is this a glob" without `{`. A brace pattern counts as a literal name there, while Glob::new treats it as alternatives.
+  ev: glob.rs: `pattern.contains(['*', '?', '[', '{'])`; environment.rs: `path.contains(['*', '?', '['])`; launch.rs: `name.contains(['*', '?', '['])`
+  input: launch.rs identities(["cfg/*.{yml,yaml}"]) treats it as one literal path, so the identity never changes when matching files change; environment.rs default_dir takes "{.venv,venv}" as a literal directory
+
+=== F103 DUP drift @ crates/forge-core/src/hash.rs:33 others=['crates/forge-apply/src/record.rs:237']
+  what: The record reader checks a sha256 with its own is_hash and keeps it as a String instead of Sha256Hex.
+  ev: record.rs: `s.len() == 64 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))`; hash.rs: `s.bytes().all(|b| b.is_ascii_hexdigit())` then lowercased
+  input: uppercase hex: Sha256Hex::parse accepts, record.rs is_hash refuses
+
+=== F105 DUP drift @ crates/forge-core/src/release.rs:41 others=['crates/forge-services/src/lock.rs:23', 'crates/forge-app/src/hook/store.rs:184']
+  what: The lock file is opened (directory made, create, truncate(false), write) in three places.
+  ev: lock.rs: `File::options().create(true).truncate(false).write(true).open(path)`; store.rs: `OpenOptions::new().create(true).truncate(false).write(true).open(&path)`
+  input: 
+
+=== F106 DUP defect @ crates/forge-core/src/relpath.rs:50 others=['crates/forge-tools/src/served.rs:138']
+  what: served.rs normal() re-implements lexical normalisation and pops on `..` even when there is nothing to pop, so a leading `..` is dropped instead of kept.
+  ev: served.rs: `std::path::Component::ParentDir => { out.pop(); }`; relpath.rs: `_ => out.push(c)` when no Normal component precedes
+  input: "../a": served.rs normal gives "a", normalize_lexically gives "../a"
+
+=== F107 DUP drift @ crates/forge-core/src/relpath.rs:69 others=['crates/forge-check/src/catalogue.rs:67', 'crates/forge-model/src/files.rs:231', 'crates/forge-tools/src/config/mod.rs:45', 'crates/forge-apply/src/desired/tools.rs:109']
+  what: Four more functions or inline expressions decide the directory of a repository path. None of them trims a trailing `/`.
+  ev: relpath.rs: `path.trim_end_matches('/').rsplit_once('/').map_or("", |(d, _)| d)`; catalogue.rs: `path.rsplit_once('/').map_or("", |(d, _)| d)`; files.rs: `path.rfind('/').map_or("", |i| &path[..i])`
+  input: "a/b/": relpath "a", catalogue/files "a/b"
+
+=== F108 DUP drift @ crates/forge-core/src/relpath.rs:74 others=['crates/forge-model/src/units.rs:242', 'crates/forge-check/src/exec/files/forbidden.rs:161']
+  what: Two private ancestor walks beside relpath::ancestors, each with its own order and its own inclusion of self and the root.
+  ev: units.rs: `dir.match_indices('/').map(|(i, _)| &dir[..i]).rev().chain(std::iter::once(""))`; forbidden.rs: `(1..parts.len()).map(|n| parts[..n].join("/")).collect()`
+  input: 
+
+=== F110 DUP drift @ crates/forge-core/src/world/env.rs:128 others=['crates/forge-app/src/exec.rs:113']
+  what: exec.rs on_path repeats the PATH walk plus its own is_executable copy, only to skip launcher directories, instead of an Env::find_executable that takes an exclusion.
+  ev: exec.rs: `.path_dirs().into_iter().filter(|d| !d.starts_with(&launchers)).map(|d| d.join(name)).find(|p| is_executable(p))`
+  input: 
+
+=== F111 DUP drift @ crates/forge-core/src/world/git.rs:158 others=['crates/forge-app/src/hook/snapshot.rs:60', 'crates/forge-app/src/hook/snapshot.rs:238', 'crates/forge-check/src/base_tree.rs:195', 'crates/forge-check/src/exec/files.rs:169']
+  what: NUL-separated git output is split in four other places.
+  ev: snapshot.rs: `out.stdout.split(|b| *b == 0).map(|s| String::from_utf8_lossy(s).into_owned())`
+  input: 
+
+=== F112 DUP drift @ crates/forge-core/src/world/git.rs:210 others=['crates/forge-app/src/hook/snapshot.rs:49']
+  what: The snapshot runs its own `git status --porcelain=v2 -z` with --ignore-submodules=all. GitRepo::status_paths uses porcelain v1 without that flag.
+  ev: snapshot.rs: `"status", "--porcelain=v2", "-z", "--branch", "--no-renames", "--untracked-files=all", "--ignore-submodules=all"`
+  input: a modified submodule appears in status_paths but not in the snapshot status
+
+=== F114 DUP drift @ crates/forge-core/src/world/git.rs:97 others=['crates/forge-app/src/hook/snapshot.rs:186']
+  what: The snapshot builds its git invocations through Proc and repeats the Git port's fixed flags and variables.
+  ev: snapshot.rs: `.args(["-c", "core.quotePath=false", "-c", "maintenance.auto=false"]) ... .env("GIT_OPTIONAL_LOCKS", "0")`
+  input: 
+
+=== F115 DUP drift @ crates/forge-core/src/world/home.rs:157 others=['crates/forge-app/src/hook/runtime/mod.rs:404', 'crates/forge-app/src/hook/runtime/mod.rs:61']
+  what: outside_area decides lexical-or-physical containment again. Its canonical_parent resolves only the direct parent, whereas home.rs physically resolves the deepest existing ancestor.
+  ev: mod.rs: `(Some(dir), Some(name)) => dir.canonicalize().map_or_else(|_| path.to_path_buf(), |d| d.join(name))`
+  input: a not-yet-existing file two levels under a symlinked temp dir: canonical_parent fails and returns the path unresolved
+
+=== F118 DUP defect @ crates/forge-ecosystems/src/docker/socket.rs:44 others=['crates/forge-core/src/world/env.rs:164', 'crates/forge-tests/src/paths.rs:221']
+  what: ~/.docker is derived from ports.var("HOME") instead of Env::home_dir, which requires an absolute HOME
+  ev: .or_else(|| ports.var("HOME").map(|h| Path::new(h).join(".docker")))?; | merge: docker config under relative/dir/.docker; home_dir -> None
+  input: HOME=relative/dir: docker reads relative/dir/.docker, Env::home_dir is None
+
+=== F120 DUP defect @ crates/forge-ecosystems/src/python/modules.rs:61 others=['crates/forge-core/src/file_uri.rs:19']
+  what: holding decodes direct_url.json's file:// URL with its own percent decoder instead of forge_core::file_uri::path_of
+  ev: u.get("url")?.as_str()?.strip_prefix("file://").map(unescape)
+  input: a folder path with non-UTF-8 bytes (%FF) becomes U+FFFD (path_of keeps the byte); `%+1` is decoded to 0x01 because from_str_radix accepts '+'
+
+=== F121 DUP drift @ crates/forge-ecosystems/src/python/reach.rs:15 others=['crates/forge-model/src/ports.rs:55']
+  what: reach's (len, mtime) stamp beside forge-model's Identity (len, mtime, ctime, inode); the site-packages stamp is a directory's, which misses in-place METADATA edits
+  ev: std::fs::metadata(path).ok().map(|m| (m.len(), m.modified().ok()))
+  input: a dist reinstalled in place with the same dist-info directory name: dir mtime unchanged on some filesystems, reach keeps the old Requires-Dist
+
+=== F122 DUP drift @ crates/forge-ecosystems/src/python/types.rs:395 others=['crates/forge-ecosystems/src/typescript/types.rs:315', 'crates/forge-core/src/relpath.rs:7']
+  what: canonicalize + strip_prefix(root) written in both languages beside forge-core relative_to (lexical)
+  ev: let real = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf()); let r = real.strip_prefix(root).ok()?
+  input: 
+
+=== F124 DUP drift @ crates/forge-extensions/src/python/whole.rs:105 others=['crates/forge-check/src/base_tree.rs:149', 'crates/forge-extensions/src/openapi/specs.rs:142']
+  what: Two extension copies write a base tree (whole::base_tree for import-linter, inline in openapi breaking) while forge-check owns the base tree (08.44). They differ: the extension copies only the unit's listed files (+ deleted ones keep() takes), not untracked files nor the environments the engine links.
+  ev: if let Some(text) = call.before(f)? { let path = dest.join(f); ... std::fs::write(&path, text)
+  input: import-linter whose root package imports a module generated into an untracked, non-ignored file: the engine's base tree has it, the extension's does not, so the base run reports differently
+
+=== F126 DUP drift @ crates/forge-extensions/src/support/mod.rs:149 others=['crates/forge-check/src/functions/mod.rs:109']
+  what: Two base readers over the same request: Call::before returns the current text for an unchanged file, forge-check functions' Moments::base returns None for it (in_base holds only changed paths).
+  ev: (Some(_), false) => self.read(rel),  /  c.in_base.iter().any(|p| p == path).then(|| read(&c.base_copies.join(path))).flatten()
+  input: unchanged file a.py in a change run: extension before("a.py") = its text; engine function base("a.py") = None
+
+=== F128 DUP drift @ crates/forge-extensions/src/typescript/snapshot_stale.rs:109 others=['crates/forge-sdk/src/action.rs:188']
+  what: snapshot-stale re-implements Change::is_added over the LineRanges it fetched itself.
+  ev: added.iter().any(|r| r.0 <= l && l <= r.1)
+  input: 
+
+=== F129 DUP drift @ crates/forge-guard/src/context.rs:74 others=['crates/forge-app/src/hook/decide/pre.rs:41', 'crates/forge-app/src/hook/decide/events.rs:169', 'crates/forge-guard/src/permission.rs:158', 'crates/forge-guard/src/decider/package.rs:140']
+  what: Context::absolute and forge-app pre.rs absolute are the same function; events.rs absolute_path (used by repo_path for test edits and manifest adds) does not expand ~; package::inside resolves again; path_matches joins to the root. Unresolvable words silently fall back to cwd.join(word).
+  ev: forge_core::relpath::resolve(path, Some(self.cwd), self.home)
+            .unwrap_or_else(|| forge_core::relpath::normalize_lexically(&self.cwd.join(path)))
+  input: root /home/u/proj, Edit of ~/proj/pyproject.toml: behaviour matchers see pyproject.toml, forge-app manifest_adds/test-edit repo_path gives None
+
+=== F130 DUP drift @ crates/forge-guard/src/decider/discard.rs:56 others=['crates/forge-app/src/hook/cache.rs:47', 'crates/forge-model/src/units.rs:122', 'crates/forge-apply/src/place.rs:75']
+  what: Four inline copies of 'path is dir or below it'; forge-core relpath has no owner.
+  ev: spec.is_empty() || path == spec || path.strip_prefix(spec).is_some_and(|rest| rest.starts_with('/'))
+  input: 
+
+=== F132 DUP defect @ crates/forge-guard/src/line/mod.rs:224 others=['crates/forge-core/src/relpath.rs:33']
+  what: chdir lets any dynamic word starting with $HOME through, and relpath::resolve only checks for `$` when no home prefix matched, so `$HOME/$P` becomes the literal directory <home>/$P instead of Unknown. A Known directory outside the repository then switches off package-manager (outside_repo) for what follows.
+  ev: if target.dynamic && !(s.starts_with("$HOME") || s.starts_with("${HOME}")) {
+  input: root /home/u/proj, uv project: `cd "$HOME/$P" && pip install requests` (P=proj) is not denied; Dir is Known(/home/u/$P)
+
+=== F135 DUP drift @ crates/forge-launcher/src/lib.rs:72 others=['crates/forge-app/src/project.rs:57', 'crates/forge-app/src/hook/scope.rs:107']
+  what: CLAUDE_PROJECT_DIR-else-cwd is decided three times; the launcher joins a relative CLAUDE_PROJECT_DIR to cwd (and drops it when cwd is unknown), forge-app passes it raw.
+  ev: (Some(dir), Some(cwd)) => Some(cwd.join(dir)),
+  input: CLAUDE_PROJECT_DIR=sub with no known cwd: launcher start None (Unpinned), forge-app uses relative 'sub'
+
+=== F136 DUP drift @ crates/forge-launcher/src/pin.rs:74 others=['crates/forge-app/src/hook/scope.rs:95', 'crates/forge-app/src/project.rs:55']
+  what: The launcher finds the repository by walking up to a '.git' entry with std::fs, while forge-app asks the Git port's toplevel and applies its own nearest-project-file walk; two answers to the same question.
+  ev: if dir.join(".git").exists() {
+  input: 
+
+=== F137 DUP defect @ crates/forge-launcher/src/pin.rs:89 others=[]
+  what: read_pin requires forge as the first key; forge-apply reads any key order.
+  ev: merge (code read): launcher: NoPin; apply: pinned
+  input: forge.lock with claude_code_min before forge
+
+=== F138 DUP drift @ crates/forge-model/src/eval/atoms.rs:28 others=['crates/forge-core/src/glob.rs:224', 'crates/forge-model/src/plan/scope.rs:146', 'crates/forge-model/src/roles.rs:100']
+  what: Globs::is_match's 'an include and no exclude' rule is rewritten in first_file, UnitScope::contains and EffectiveRole::matches (and forgotten in published()).
+  ev: globs.entries().iter().any(|e| e.polarity == polarity && files.hits(&e.glob, u.dir(), rel))
+  input: 
+
+=== F140 DUP defect @ crates/forge-model/src/files.rs:220 others=['crates/forge-core/src/relpath.rs:84', 'crates/forge-tools/src/config/mod.rs:37', 'crates/forge-apply/src/setup/mod.rs:103']
+  what: Four joins of a directory and a relative path; forge-core's drops '.' and empty segments, this one keeps them.
+  ev: format!("{base}/{rel}") | merge: relpath -> "uv.lock", "pkg", "pkg/abs"; model join -> "./uv.lock", "pkg", "pkg//abs"; UnitData::repo_path -> "./uv.lock", "pkg/", "/abs"
+  input: join("", "./uv.lock"): files::join gives "./uv.lock" (not in RepoFiles), relpath::join gives "uv.lock"
+
+=== F141 DUP drift @ crates/forge-model/src/files.rs:231 others=['crates/forge-core/src/relpath.rs:69', 'crates/forge-check/src/catalogue.rs:67']
+  what: Three dirname functions; relpath::dir_of ignores a trailing '/', the other two do not.
+  ev: path.rfind('/').map_or("", |i| &path[..i])
+  input: "a/b/": dirname gives "a/b", relpath::dir_of gives "a"
+
+=== F142 DUP defect @ crates/forge-model/src/inputs.rs:23 others=['crates/forge-app/src/hook/cache.rs:424']
+  what: The session plan cache is reused while these globs match the same files, but ConditionInputs::of collects only packs', norms', rules', policies', capabilities' and setups' own when: catalogues' when, setup actions' when, fact signals' and libraries' when are missed, and a catch-all hides roles/dep/declares/published atoms.
+  ev: _ => {}
+  input: a catalogue (or a fact signal) with when: {files: '*.proto'}: creating the first .proto file mid-session keeps the cached session plan with the catalogue inactive / the fact unchanged
+
+=== F143 DUP drift @ crates/forge-model/src/ports.rs:108 others=['crates/forge-core/src/fs.rs:29']
+  what: MemoryFile::keep re-implements write-aside-then-rename instead of forge_core::fs::write_atomic, and drops every error.
+  ev: let aside = dir.join(format!(".memory.{}", std::process::id()));
+  input: 
+
+=== F145 DUP defect @ crates/forge-packs/build.rs:71 others=['crates/forge-packs/src/source.rs:203']
+  what: Two walkers of a pack tree; build.rs ignores a symlinked file (file_type().is_file() only) while source.rs read_dir follows one. A symlinked file under packs/ is silently not bundled though the same layout under .forge/ is read.
+  ev: } else if kind.is_file() {  /  } else if kind.is_file() || kind.is_symlink() && entry.path().is_file() { | merge: left out of the binary, read from .forge/
+  input: packs/python/rules/x.yaml as a symlink: missing from the binary, read when the same tree is .forge/packs/
+
+=== F146 DUP drift @ crates/forge-packs/src/load/globs.rs:10 others=['crates/forge-core/src/glob.rs:204', 'crates/forge-check/src/exec/files/sets.rs:43', 'crates/forge-model/src/units.rs:278', 'crates/forge-model/src/roles.rs:194', 'crates/forge-model/src/roles/parts.rs:152', 'crates/forge-check/src/exec/files/forbidden.rs:150']
+  what: The '!' exclusion prefix is decided in seven places.
+  ev: match p.strip_prefix('!') { Some(rest) => (Polarity::Exclude, rest), None => (Polarity::Include, p) }
+  input: 
+
+=== F147 DUP drift @ crates/forge-packs/src/load/globs.rs:17 others=['crates/forge-core/src/glob.rs:199']
+  what: globs_in re-implements forge_core::glob::Globs::new line for line (split '!', Glob::new, GlobEntry, Globs::from_entries).
+  ev: let (polarity, text) = split(p.as_ref()); let glob = Glob::new(text, dialect)...; Ok(Globs::from_entries(entries))
+  input: 
+
+=== F148 DUP drift @ crates/forge-packs/src/load/globs.rs:48 others=['crates/forge-check/src/exec/files/sets.rs:40']
+  what: The file-pattern syntax is parsed at load into FilePatterns and parsed again from strings at run time in forge-check files/sets.rs (DR1). The run-time parser does not check that a role exists.
+  ev: if let Some(name) = text.strip_prefix('@') { ... } let (anchor, text) = match text.strip_prefix('/')  /  let entry = if let Some(role) = p.strip_prefix('@') { Entry::Role(..) } else if let Some(anchored) = p.strip_prefix('/')
+  input: 
+
+=== F149 DUP drift @ crates/forge-packs/src/model/data.rs:260 others=['crates/forge-packs/src/model/files.rs:91', 'crates/forge-check/src/exec/files/sets.rs:17']
+  what: EngineData::comment_prefixes re-implements Matching::is_match (file name split + any glob on path or name).
+  ev: c.files.iter().any(|g| g.is_match(name) || g.is_match(path))  vs  self.0.iter().any(|g| g.is_match(path) || g.is_match(name))
+  input: 
+
+=== F150 DUP defect @ crates/forge-packs/src/model/files.rs:98 others=['crates/forge-packs/src/model/data.rs:53', 'crates/forge-packs/src/load/globs.rs:17']
+  what: Matching::deserialize and data::globs compile glob lists with the same body; load::globs::files (the owner) reads a leading `!` as exclude, these two compile it as a literal `!` glob.
+  ev: Vec::<String>::deserialize(d)?.iter().map(|g| Glob::new(g, Dialect::FILES)...)  (twice)
+  input: `matching: ["*.py", "!test_*.py"]` excludes nothing: `!test_*.py` matches no file name
+
+=== F151 DUP drift @ crates/forge-packs/src/model/guard.rs:227 others=['crates/forge-packs/src/load/globs.rs:48', 'crates/forge-packs/src/model/values.rs:120']
+  what: Call-matcher files split `@role` entries from globs on their own; load::globs::patterns (FilePatterns) does the same and also checks the role is loaded.
+  ev: match f.strip_prefix('@') { Some(r) => roles.push(RoleName::parse(r)...), None => globs.push(...) }
+  input: a behaviour call matcher `files: ["@no-such-role"]` loads without error and never matches
+
+=== F153 DUP drift @ crates/forge-sdk/src/action.rs:154 others=['crates/forge-check/src/functions/mod.rs:109', 'crates/forge-check/src/change.rs:109']
+  what: Engine functions re-decide the base copy path without trimming a leading '/', so an absolute (outside-repository) path joins to itself and the 'base' is the current file.
+  ev: sdk: `self.base_copies.join(path.trim_start_matches('/'))`; functions: `read(&c.base_copies.join(path))`
+  input: an engine function judging an outside-repository change with path /tmp/x.py: base() returns /tmp/x.py's current text
+
+=== F154 DUP drift @ crates/forge-sdk/src/action.rs:171 others=['crates/forge-check/src/exec/mod.rs:180']
+  what: Change::in_unit's rel closure and forge-check UnitData::relative decide the same mapping (empty unit or absolute path as is, else strip `<dir>/`, else as is).
+  ev: sdk: `Some(r) if !dir.is_empty() && !p.starts_with('/') => r.to_owned(), _ => p.clone()`; check: `if self.dir.is_empty() || Path::new(path).is_absolute() { return path.to_owned(); } path.strip_prefix(...)`
+  input: 
+
+=== F159 DUP drift @ crates/forge-services/Cargo.toml:22 others=['crates/forge-core/src/hash.rs']
+  what: forge-services depends on sha2 and hashes in server.rs:13 and socket.rs:14; forge-core owns hashing (hash.rs Sha256Hex, used elsewhere).
+  ev: 
+  input: 
+
+=== F160 DUP drift @ crates/forge-services/src/lock.rs:20 others=['crates/forge-core/src/release.rs:41']
+  what: The lock file's opening (dir made, create, no truncate, write) is release::lock_file verbatim.
+  ev: File::options().create(true).truncate(false).write(true).open(path)
+  input: 
+
+=== F163 DUP drift @ crates/forge-services/src/server.rs:90 others=['crates/forge-core/src/world/home.rs:274', 'crates/forge-core/src/world/home.rs:212']
+  what: Home owns the state layout (log, socket) but the .starting lock and .supervision.json record paths of spec 12 are decided here.
+  ev: lock: state.join(format!("{stem}.starting")), record: state.join(format!("{stem}.supervision.json")),
+  input: 
+
+=== F164 DUP drift @ crates/forge-services/src/socket.rs:26 others=['crates/forge-core/src/world/home.rs:34']
+  what: First 16 hex digits of sha256 of a path's bytes, computed exactly as RepoId::of_physical_path.
+  ev: let digest = Sha256::digest(path.as_os_str().as_encoded_bytes()); ... hex(&digest[..8])
+  input: 
+
+=== F166 DUP drift @ crates/forge-tests/src/files.rs:23 others=['crates/forge-tests/src/files.rs:51', 'crates/forge-tests/src/fixtures.rs:202']
+  what: Three recursive walks. files_below and find_named follow symlinked directories (Path::is_dir); walk() records a link as "-> target". A symlink loop recurses until the stack overflows in the first two.
+  ev: if path.is_dir() { out.extend(files_below(&path)); }  vs  let Ok(meta) = fs::symlink_metadata(&path)
+  input: dir with `loop -> .`: files_below(dir) never returns; tree(dir) records "loop" as "-> ."
+
+=== F167 DUP drift @ crates/forge-tests/src/gg.rs:17 others=['crates/forge-tests/src/paths.rs:227', 'crates/forge-tests/tests/forge/s10_apply/entries.rs:292', 'crates/forge-app/src/exec.rs:112', 'crates/forge-tools/src/resolve.rs:436']
+  what: Three harness lookups on a PATH (base_path, process PATH, machine_path) beside the product ones; the harness ones accept any regular file, the product requires the executable bit.
+  ev: .map(|dir| dir.join("git")).find(|p| p.is_file())  vs  std::fs::metadata(p).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+  input: a non-executable file `git` earlier on PATH: git_exe returns it, Forge skips it
+
+=== F169 DUP drift @ crates/forge-tests/src/state.rs:101 others=['crates/forge-tests/src/session.rs:76']
+  what: private_cache + env_remove("FORGE_TOOL_CACHE") written for commands and again for sessions.
+  ev: self.private_cache(); self.forge_cmd().args(args).env_remove("FORGE_TOOL_CACHE")
+  input: 
+
+=== F170 DUP drift @ crates/forge-tests/src/state.rs:16 others=['crates/forge-core/src/world/home.rs:28', 'crates/forge-core/src/world/home.rs:33', 'crates/forge-services/src/socket.rs:22']
+  what: The harness computes the repo id itself (by design, "never asked of Forge"); it hashes display() (lossy) and falls back to the unresolved path where the product errors.
+  ev: sha256_hex(physical.display().to_string())[..16]  vs  Sha256::digest(path.as_os_str().as_encoded_bytes()); hex(&digest[..8])
+  input: 
+
+=== F171 DUP drift @ crates/forge-tests/src/state.rs:30 others=['crates/forge-core/src/world/home.rs:229', 'crates/forge-core/src/world/home.rs:249', 'crates/forge-core/src/world/home.rs:264', 'crates/forge-core/src/world/home.rs:269', 'crates/forge-core/src/world/home.rs:279', 'crates/forge-core/src/world/home.rs:289', 'crates/forge-core/src/world/home.rs:88', 'crates/forge-core/src/world/home.rs:222', 'crates/forge-check/src/run.rs:205']
+  what: repo_state, machine_record, session_store, user_session_store, capability_log_path, facts_dir, selector_dir, release::cached_release, clear_old_runs (test-projects) restate Home's layout; rule_state restates forge-check's own path (a product-side second owner outside Home).
+  ev: self.repo_state().join("rules").join(rule)  vs  rules_state: self.repo_state.join("rules")
+  input: 
+
+=== F172 DUP drift @ crates/forge-tests/src/state.rs:77 others=['crates/forge-tests/src/project.rs:78', 'crates/forge-core/src/world/home.rs:116']
+  what: config/forge is written in Project::without_git (mirror config) and again in config_root.
+  ev: crate::http::write_mirror_config(&physical.join("config/forge"), ...)  vs  self.sandbox().join("config/forge")
+  input: 
+
+=== F173 DUP drift @ crates/forge-tests/src/state.rs:83 others=['crates/forge-core/src/world/home.rs:212', 'crates/forge-services/src/socket.rs:22']
+  what: The long-path fallback returns any forge-<16 hex>.sock in TMPDIR instead of the hash of this repository's socket path, which socket::address decides.
+  ev: find(|path| ... re.is_match(n))  vs  tmpdir.join(format!("forge-{}.sock", hex(&digest[..8])))
+  input: cache path long enough for the 103-byte fallback and a second server (LSP hub) also falling back in the same TMPDIR: types_socket may return the hub's socket
+
+=== F175 DUP drift @ crates/forge-tests/tests/forge/s06_tools/servers.rs:138 others=['crates/forge-tests/src/state.rs:83', 'crates/forge-core/src/world/home.rs:212', 'crates/forge-services/src/socket.rs:22']
+  what: type_sockets re-implements Project::types_socket as a list, with a looser TMPDIR filter: any forge-*.sock, against the harness regex ^forge-[0-9a-f]{16}\.sock$. s06_124_b re-types the regex a third time.
+  ev: chain(in_tmp.filter(|f| ... .is_some_and(|n| n.starts_with("forge-"))))  vs  Regex::new(r"^forge-[0-9a-f]{16}\.sock$")
+  input: a file forge-old.sock in the test's TMPDIR is counted by type_sockets and ignored by Project::types_socket
+
+=== F178 DUP drift @ crates/forge-tests/tests/forge/s12_distribution/roots.rs:22 others=['crates/forge-tests/src/state.rs:35']
+  what: record_under re-writes the <state>/<repo-id>/record.toml layout Project::machine_record owns; it should take the state root as a parameter of the harness.
+  ev: state.join(p.repo_id()).join("record.toml").is_file()
+  input: 
+
+=== F179 DUP drift @ crates/forge-tools/src/config/mod.rs:37 others=['crates/forge-core/src/relpath.rs:84', 'crates/forge-core/src/relpath.rs:69', 'crates/forge-core/src/relpath.rs:74', 'crates/forge-tools/src/config/mod.rs:45']
+  what: config::join/parent and location()'s upward loop re-implement relpath::join, dir_of and ancestors.
+  ev: (false, false) => format!("{dir}/{name}"),
+  input: a location file `./ruff.toml` under `pkg`: config::join gives `pkg/./ruff.toml`, relpath::join `pkg/ruff.toml`
+
+=== F180 DUP defect @ crates/forge-tools/src/launch.rs:126 others=['crates/forge-tools/src/versions.rs:26', 'crates/forge-app/src/environments.rs:299']
+  what: Three file identities: launch uses mtime with nanoseconds; Identity::of and the environment ask inputs use whole seconds.
+  ev: format!("{}:{}:{}.{}", p.display(), m.size(), m.mtime(), m.mtime_nsec())  vs  link.mtime() … real.mtime()
+  input: an executable replaced by one of the same size within the same second: the version cache keeps the old version; a launch sees the change
+
+=== F181 DUP defect @ crates/forge-tools/src/launch.rs:136 others=[]
+  what: identities matches a kept_by glob with Dialect::FILES (hidden names skipped) and has its own wildcard test without "{".
+  ev: merge (code read): no identity ever changes, the launch is kept stale; serve.rs/environments.rs match hidden names
+  input: kept_by "{environment.packages}/.*.pth" or "cfg/*.{yml,yaml}"
+
+=== F182 DUP defect @ crates/forge-tools/src/ops.rs:153 others=['crates/forge-core/src/fs.rs:64']
+  what: Copies::text replaces on the UTF-8 text (None otherwise); the command line's copies use copy_replacing on bytes.
+  ev: let text = std::fs::read_to_string(file).ok()?; | merge: not neutralised by Copies::text
+  input: a non-UTF-8 file among a run's files: copied with replacements for the command line, left out of the server's overlay
+
+=== F183 DUP drift @ crates/forge-tools/src/provision.rs:408 others=['crates/forge-app/src/exec.rs:44', 'crates/forge-app/src/activate.rs:109', 'crates/forge-core/src/world/home.rs:229']
+  what: ARCHITECTURE gives forge-core the cache and state paths (Home has memory_file, notes_dir, capability_log, server_log and others), yet failures.json, launch.json and activation.json are joined onto repo_state_dir in forge-tools and forge-app. Found while checking s06_94_a's oracle.
+  ev: self.home.repo_state_dir(self.repo).join("tools").join("failures.json")
+  input: 
+
+=== F184 DUP defect @ crates/forge-tools/src/read/mod.rs:240 others=['crates/forge-check/src/exec/action.rs:179', 'crates/forge-check/src/exec/mod.rs:188']
+  what: ReadContext strips the root, its canonical form, the copies and scratch, and every './'; forge-check action::repo_path strips only exec.root/exec.repo as given.
+  ev: let canonical = std::fs::canonicalize(p)…  vs  for root in [exec.root, exec.repo] { if let Ok(rel) = p.strip_prefix(root) …
+  input: repository at /tmp/r (macOS /private/tmp/r): a tool printing /private/tmp/r/a.py gives `a.py` through a reader, an absolute path through forge-check action::repo_path
+
+=== F185 DUP drift @ crates/forge-tools/src/serve.rs:74 others=['crates/forge-tools/src/launch.rs:142', 'crates/forge-app/src/environments.rs:221']
+  what: Sorted read_dir filtered by a one-name glob written three times, with different dialects (Hidden::Matched vs Dialect::FILES).
+  ev: names.sort(); next.extend(names.into_iter().map(|n| dir.join(n)));
+  input: a kept_by glob `{environment.packages}/.*.pth`: launch::identities (hidden skipped) matches nothing
+
+=== F186 DUP drift @ crates/forge-tools/src/served.rs:138 others=['crates/forge-core/src/relpath.rs:50', 'crates/forge-core/src/relpath.rs:7']
+  what: served::normal is a copy of relpath::normalize_lexically, and `in_repo` (normal + strip_prefix) of relpath::relative_to (which also normalises the root).
+  ev: std::path::Component::ParentDir => { out.pop(); }
+  input: relative `../x`: normal gives `x`, normalize_lexically keeps `../x`
+
+=== F187 DUP defect @ crates/forge-tools/src/served.rs:153 others=['crates/forge-check/src/run/steps.rs:153', 'crates/forge-app/src/hook/cache.rs:50', 'crates/forge-model/src/roles/parts.rs:109', 'crates/forge-apply/src/setup/propose.rs:324', 'crates/forge-tools/src/launch.rs:175']
+  what: The same `d.is_empty() || p.starts_with(d/)` predicate is written in six places with no owner in forge-core relpath.
+  ev: folders.iter().any(|d| d.is_empty() || file.starts_with(&format!("{d}/"))) | merge: place/cache/discard/launch/exec -> under; served/propose/steps/units/facts/parts/keys -> not under; Units::of_path("pkg") = root unit while Launches::unit_of("pkg") = "pkg"
+  input: dir "pkg", path "pkg"
+
+=== F190 ERR defect @ crates/forge-app/src/hook/runtime/mod.rs:124 others=['crates/forge-app/src/hook/runtime/edits.rs:76']
+  what: An unreadable base copy becomes None, which callers read as 'the base did not have the file'; setup_edits then treats an existing file as created and writes the setup action's edit.
+  ev: BaseState::Copied => { std::fs::read(b.copy_of(&self.planning.scope.store.bases_dir(), path)).ok() }
+  input: a file uncommitted at turn start whose copy under bases/<id>/files was removed (another process, disk full at copy time): after-edit runs it as created, write_action edits it
+
+=== F199 ERR defect @ crates/forge-check/src/run/base.rs:213 others=['crates/forge-check/src/change.rs:147']
+  what: A base copy that cannot be read or is not UTF-8 is silently left out of the overlay; the server then reads the current file as the base, so the change's own diagnostics look 'already there'. change::text reads lossily, so the two readers of a base copy disagree.
+  ev: let text = std::fs::read_to_string(change.base_copy(path)?).ok()?;
+  input: a .py file whose base copy holds a Latin-1 byte (non-UTF-8): it is not overlaid, the rerun 'at base' sees the edited text, the new diagnostic is dropped as caused at base.
+
+=== F210 INV2 drift @ crates/forge-extensions/src/python/whole.rs:40 others=['crates/forge-check/src/exec/action/check.rs:157', 'crates/forge-check/src/exec/mod.rs:413', 'crates/forge-extensions/src/python/condor.rs:150', 'crates/forge-extensions/src/python/import_linter.rs:185']
+  what: Pack code re-implements attribution against a base rerun by key (06.83, owned by forge-check's attribute_by_key/drop_seen) for condor and import-linter, plus a moved-code rule for deleted files the engine does not have. Two owners of 'what the change caused'.
+  ev: let elsewhere = beyond_base(others, &mut base_n); // moved code: what is left of the base in files the change deleted
+  input: 
+
+=== F212 INV3 drift @ crates/forge-guard/src/context.rs:25 others=['crates/forge-guard/src/context.rs:30', 'crates/forge-core/src/fs.rs:58', 'crates/forge-app/src/exec.rs:123', 'crates/forge-guard/src/lib.rs:11']
+  what: Surroundings' default methods read the file system from forge-guard, a crate ARCHITECTURE and lib.rs call pure ('no file system'); forge-app's Around and CaseSurroundings use the defaults. is_executable is the third copy of forge_core::fs::is_executable.
+  ev: std::fs::metadata(path).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+  input: 
+
+=== F213 INV3 drift @ crates/forge-model/src/ports.rs:51 others=['crates/forge-model/src/ports.rs:100', 'crates/forge-model/src/ports.rs:177']
+  what: Layer-2 forge-model ('Pure: facts in, plan out') implements real I/O: std::fs reads, metadata, writes, renames and std::process::id(). ARCHITECTURE puts the environment/process boundary in forge-core.
+  ev: std::fs::read(self.root.join(path)).ok()
+  input: 
+
+=== F216 INV7 drift @ crates/forge-extensions/src/python/condor.rs:282 others=['crates/forge-model/src/files.rs:15', 'crates/forge-app/src/hook/snapshot.rs:20']
+  what: Pack code hard-codes Claude Code's `.claude/worktrees` and Forge's `.forge`; the engine's never-sources are `.forge`, `.git`, `.claude` (whole). Host knowledge outside forge-app's host module, and a different set.
+  ev: .chain(anchored(".claude/worktrees")).chain(anchored(".forge"))
+  input: .claude/agents/hook.py calling a project function: engine never treats it as a source, condor scans it and the function's only caller hides its dead code
+
+=== F217 INV7 drift @ crates/forge-model/src/files.rs:15 others=['crates/forge-apply/src/write.rs:114', 'crates/forge-packs/src/source.rs:86', 'crates/forge-core/src/world/env.rs:170']
+  what: '.claude' is Claude Code's directory name, known outside forge-app's host module; '.forge' is a literal in forge-model, forge-apply (FORGE_DIR), forge-packs and forge-app.
+  ev: const NEVER_SOURCES: [&str; 3] = [".forge", ".git", ".claude"];
+  input: 
+
+=== F222 LIT drift @ crates/forge-app/src/remove.rs:40 others=['crates/forge-core/src/world/home.rs:250']
+  what: Machine record file name re-derived instead of Home::machine_record; a fake '/' root stands in for the project.
+  ev: let record = d.path().join("record.toml"); ... Bases::project(PathBuf::from("/"), ...)
+  input: 
+
+=== F225 LIT drift @ crates/forge-launcher/src/pin.rs:13 others=['crates/forge-apply/src/place.rs:225']
+  what: 'forge.lock' is a second literal beside forge-apply's SHARED_RECORD.
+  ev: const LOCK_FILE: &str = "forge.lock";
+  input: 
+
+=== F235 SPECCODE drift @ spec/12-distribution.md (Formats, State root) others=['crates/forge-check/src/run.rs:205', 'crates/forge-check/src/scratch.rs:16', 'crates/forge-app/src/activate.rs:109', 'crates/forge-services/src/server.rs:90', 'crates/forge-tools/src/provision.rs:408', "ARCHITECTURE.md (forge-core owns 'the cache and state paths')"]
+  what: The state-root layout of 12 Formats is owned by forge-core's Home per ARCHITECTURE, but `<repo-id>/rules/`, `<repo-id>/runs/`, `<repo-id>/activation.json`, `<server>.starting`, `<server>.supervision.json` and `tools/failures.json` are joined in forge-check, forge-app, forge-services and forge-tools.
+  ev: rules_state: self.repo_state.join("rules"); repo_state.join("runs").join(id); state.join(format!("{stem}.starting")); repo_state_dir(self.repo).join("tools").join("failures.json")
+  input: 
+
+=== F236 SPECCONFLICT defect @ spec/09-session.md (09.105) others=['spec/12-distribution.md (12.46)', 'crates/forge-app/src/host/wire.rs:59', 'crates/forge-app/src/host/wire.rs:222']
+  what: 09.105: `<session>` is the session_id with characters outside `[A-Za-z0-9_-]` replaced by `_` (`default` when absent), so every input gives a session. 12.46: a session id is used only when it starts with a letter or digit (1-128 bytes). Code sanitises (and cuts at 120 chars, unstated), then SessionId::parse fails for a leading `_` or `-`, and the `?` drops the whole hook event.
+  ev: fn safe(s) -> ... map(|c| if alnum || '-' || '_' { c } else { '_' }); session(id) => SessionId::parse(&id).ok(); Envelope { session: session(...)?, ... }
+  input: hook input with session_id "-1" or "(x)": 09.105 gives session `-1` / `_x_`; code returns no envelope, so the PreToolUse guard answers nothing for that call
+
+=== F237 SPECDUP drift @ spec/06-tools.md (06.12) others=['spec/03-conditions-and-facts.md (03.65)', 'spec/03-conditions-and-facts.md (03.68)', 'spec/06-tools.md (06.151)', 'spec/06-tools.md (06.102)', 'crates/forge-model/src/memory.rs:20', 'crates/forge-tools/src/versions.rs:22']
+  what: Two definitions of 'a file's identity' for answers kept across commands: 03.65 size, mtime, ctime, inode, mode, with a two-second racy window checked by bytes; 06.12 path, size and mtime of the link and of the resolved file, no racy window. 03.68, 06.151 and 06.102 keep answers 'with the identities' of files without saying which. Code has two Identity types matching the two texts (versions.rs uses whole-second mtime).
+  ev: memory.rs Identity { len, modified_ns, changed_ns, inode, mode } + RACY_NS; versions.rs format!("{}|{}|{}|{}|{}|{}", path, link.size(), link.mtime(), real_path, real.size(), real.mtime())
+  input: a tool binary replaced by one of equal size within the same second: 06.12's identity keeps the stale version, 03.65's would re-read it
+
+=== F238 SPECGAP drift @ spec/12-distribution.md (Formats: Cache root, State root) others=['crates/forge-core/src/world/home.rs:200', 'crates/forge-core/src/world/home.rs:235', 'crates/forge-app/src/activate.rs:109']
+  what: 12.44 says the layout is the Formats table; the table omits `launch/<tool>/` (launchers, 06 Definitions/06.101), `<repo-id>/memory` (the file memory of 03.64/03.65) and `<repo-id>/activation.json` (09.115). `facts/` is described as tool versions only, while 03.68 ask answers and 06.151 provided values are kept there too.
+  ev: home.rs: launch_root() -> cache/launch; memory_file() -> <repo-id>/memory; activate.rs: repo_state_dir(&repo).join("activation.json")
+  input: 
+

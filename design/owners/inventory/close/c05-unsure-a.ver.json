@@ -1,0 +1,155 @@
+{
+ "verdicts": [
+  {
+   "claim": "M53/INV2 defect forge-check test_edits re-matches the role's default globs",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/functions/tests.rs:240 `request.roles.get(..).is_some_and(..) || r.files.is_match(path)`; crates/forge-model/src/roles.rs:157 `Some(RoleChange::Set(globs)) => globs.patterns()...` and :179 `// set replaces them all`; crates/forge-app/src/hook/runtime/mod.rs:320 `if !facts.is_marked(RoleMarker::Tests, path) { return Ok(None) }`",
+   "why": "Model's effective role drops defaults under `set`; forge-check ORs the pack default `files` back in. With roles.test-files.set: [qa/**], tests/test_a.py is not judged at edit time (no approval asked/recorded) and at turn end r.files (tests/**) matches, engine.approved.holds is false, so it is reported. request.roles is unit-relative (code.rs:115 unit.relative) so the comparison itself is sound; the OR is the defect."
+  },
+  {
+   "claim": "F98/INV2 defect wire::safe vs SessionId check_component",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/host/wire.rs:59-71 safe keeps any first char of [A-Za-z0-9_-], then `SessionId::parse(&id).ok()`; crates/forge-core/src/ids.rs:126 `&& b[0].is_ascii_alphanumeric()`; wire.rs:222 `session: session(input.session_id.as_deref())?`",
+   "why": "session_id \"_abc\" or \"-1\" or \"\u00e91\" (->\"_1\"): safe yields it, parse refuses, parse() returns None, the event is dropped. Spec 09.105 rule matches safe, not SessionId."
+  },
+  {
+   "claim": "DUP drift test_edits repo_path closure vs UnitData::repo_path",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/functions/tests.rs:243 closure; crates/forge-check/src/exec/mod.rs:188-194 adds `|| Path::new(path).is_absolute()`",
+   "why": "Same question; differ only on absolute paths, which change.changed never holds."
+  },
+  {
+   "claim": "M55 DUP drift whether the plan has a type check",
+   "verdict": "confirmed",
+   "evidence": "post.rs:19 and :274 `ctx.ports.plan().is_ok_and(|p| !p.type_units.is_empty())`; runtime/types.rs:74,80 `live.planning.session().is_ok_and(|s| !s.type_units.is_empty())`; events.rs:85; report/sources/machine.rs:176 `!self.plan.type_units(|_| true).is_empty()`",
+   "why": "Six inline predicates, no owner method on SessionPlan/Plan; agree today."
+  },
+  {
+   "claim": "M56 DUP drift id of a call a snapshot collects",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/decide/pre.rs:240 `call.id.as_ref().filter(|_| ctx.snapshotted(call))`; post.rs:23-25 snapshot_id identical body",
+   "why": "Verbatim inline copy of snapshot_id."
+  },
+  {
+   "claim": "M60 DUP drift whether the agent woke (exit 2)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/session.rs:661 `if self.run.code != 2 ||`; crates/forge-tests/tests/forge/s09_session/post_tool.rs:270 `let woke = r.run.code == 2;`",
+   "why": "Harness has only the asserting wakes(); polling helper restates exit 2."
+  },
+  {
+   "claim": "M76 DUP drift catalogue reading place (Here assembly)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/capability.rs:61-63; report/sources/machine.rs:27,31-32; hook/runtime/catalogues.rs:25,28-29: each `let read = |p| std::fs::read_to_string(root.join(p)).ok(); Here::active_in(plan, cat); Here { facts, active }`",
+   "why": "Three hand assemblies, identical."
+  },
+  {
+   "claim": "F56 DUP drift PackId::last on a String",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/decide/norms.rs:10-11 `pack.rsplit('/').next().unwrap_or(pack)`; crates/forge-core/src/ids.rs:202-204; report/text.rs:176; apply/tour.rs:158",
+   "why": "Same body; ids kept as String in the hook cache and report."
+  },
+  {
+   "claim": "F59 DUP smell file mtime since epoch",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/runtime/effects.rs:100 modified via symlink_metadata; crates/forge-model/src/ports.rs:58-61 metadata, map_or(0); ports.rs:104-106 metadata, None",
+   "why": "Three conversions with differing link/pre-epoch handling; smell is the right severity (different consumers)."
+  },
+  {
+   "claim": "F197 DUP drift environment root shown from the repository",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/activate.rs:56 `env.strip_prefix(root).unwrap_or(env).display().to_string()`; crates/forge-tools/src/unit.rs:40 identical in EnvironmentRecord::place",
+   "why": "Same rendering; activate omits the launch suffix deliberately."
+  },
+  {
+   "claim": "F206 DUP drift s04_96 policy fixture in two binaries",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-guard/tests/guard.rs:586-599 and crates/forge-tests/tests/forge/s04_rules/policies/permissions.rs:79-91 same JSON (five permissions, description, tests)",
+   "why": "Verbatim copy under the same test name."
+  },
+  {
+   "claim": "F218 DUP drift committed applied project",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/selector.rs:209-220; crates/forge-tests/src/fixtures.rs:368-378 ready(); crates/forge-tests/src/project.rs:427 apply()",
+   "why": "Selector::project repeats ready() plus bundled_off and consent, inlines Project::apply."
+  },
+  {
+   "claim": "F284 LIT drift `claude-forge use` literal",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/load/migrations.rs:168; crates/forge-app/src/report/text.rs:178; crates/forge-app/src/catalogue.rs:158; crates/forge-apply/src/desired/mod.rs:119 `Bash(claude-forge use *)`; crates/forge-core/src/lib.rs:38 PROGRAM; forge-capabilities session.rs:178 uses is_forge+USE",
+   "why": "Literal in four crates while PROGRAM/USE exist. Nit: desugar spans 118-176 (59 lines), not 119-176."
+  },
+  {
+   "claim": "F0 DOC smell Cargo description",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-capabilities/Cargo.toml:3 `the three gates, ... capability tests`; src/lib.rs:3 `Two gates`; spec/05...md:257 `05.62 A capability has no test cases.`",
+   "why": "Contradiction holds."
+  },
+  {
+   "claim": "F6 NAME smell blocks() is has_context()",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/session.rs:635-637; crates/forge-app/src/host/wire.rs:276 `Response::Context(text) | Response::Block(text) => specific(json!({\"additionalContext\": text}))`",
+   "why": "Indistinguishable on the wire."
+  },
+  {
+   "claim": "F72 DR4 smell reviewer: bool",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/decide/mod.rs:401 `pub reviewer: bool`; hook/mod.rs:139-144 computed from Actor+state",
+   "why": "DR4: no booleans for meaning."
+  },
+  {
+   "claim": "F81 SIZE smell perform_one 62 lines",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/runtime/effects.rs:37-98",
+   "why": "Counted; Review arm applies ReviewChange inline."
+  },
+  {
+   "claim": "F84 VIS smell hook pub re-exports",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/mod.rs:32-39; outside forge-app only forge-cli main.rs:20,204,276 (Level, statusline, run); NoteStore used by apply/mod.rs:19, status.rs:13",
+   "why": "Rest only inside hook."
+  },
+  {
+   "claim": "F124 DOC smell first_prompt doc cites capability tests",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-capabilities/src/digest.rs:55; only call digest.rs:62",
+   "why": "05.62 says none exist."
+  },
+  {
+   "claim": "F183 ERR smell walk.rs",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-guard/src/line/walk.rs:28 `parser.set_language(..).ok()?;`; :294 `unwrap_or(\"\")`",
+   "why": "set_language failure silently means no tree."
+  },
+  {
+   "claim": "F266 DR5 smell behaviour step",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-guard/src/behaviour.rs:157 `let Some(kind) = b.kinds.get(i) else { return (false, st) }`; :189 `Counted(usize, bool)`; guard.rs:179-184 classify then step on the same behaviour",
+   "why": "Impossible branch; bool for meaning."
+  },
+  {
+   "claim": "F224 ERR smell ask.rs selector key",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/apply/ask.rs:101 `matches!(store.state(&disclosure), Ok(..On(_)))`; :104-105 `_ => None`",
+   "why": "Err of state treated as not-On."
+  },
+  {
+   "claim": "F227 ERR smell user_plugins",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/pipeline.rs:143-155: read/parse errors -> BTreeSet::new(), `settings.json`/`enabledPlugins` outside host",
+   "why": "As stated."
+  },
+  {
+   "claim": "F202 KNOB smell Guard::models",
+   "verdict": "confirmed",
+   "evidence": "grep `.models()`: only crates/forge-guard/tests/guard.rs:607 calls Guard::models; hook uses planning.models() (runtime/mod.rs:160,246,255)",
+   "why": "Only a test caller."
+  },
+  {
+   "claim": "M73 refuted (capability log line format)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-capabilities/src/log.rs:1-2 `The one reader and writer of that file`; product uses only via CapabilityLog (effects.rs:54, machine.rs:74)",
+   "why": "Refutation holds; forge-tests decisions() is a test oracle. The side note (machine.rs:74 unwrap_or_default) is already a finding in close/c07-err-1 and p1/p02, so it is not missed."
+  }
+ ],
+ "missed": []
+}

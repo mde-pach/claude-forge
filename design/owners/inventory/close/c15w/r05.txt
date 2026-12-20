@@ -1,0 +1,1286 @@
+#### packs/typescript/nextjs/pack.yaml
+1 description: Next.js App Router (13.4 and later; Next.js 16's items where it is 16, older releases pointed to the next major).
+2 when:
+3   # the App Router is stable from 13.4: the security and App Router items hold there, 15's and 16's are gated
+4   dep: {ecosystem: npm, name: next, version: '>=13.4.0'}
+5 norms:
+6   - text: |
+7       Next.js App Router: request APIs (`params`, `searchParams`, `cookies()`, `headers()`, `draftMode()`) are async: await them.
+8     # request APIs are async from Next.js 15 (sync access removed in 16)
+9     when:
+10       dep: {ecosystem: npm, name: next, version: ">=15.0.0"}
+11   - text: |
+12       Components are Server Components unless the file starts with `'use client'`.
+13   - text: |
+14       Request interception lives in `proxy.ts` (not `middleware.ts`).
+15     when:
+16       dep: {ecosystem: npm, name: next, version: ">=16.0.0"}
+17   - text: |
+18       `revalidateTag(tag, "max")` takes a cacheLife profile; `updateTag(tag)` in a Server Action gives read-your-writes.
+19     when:
+20       dep: {ecosystem: npm, name: next, version: ">=16.0.0"}
+21   - text: |
+22       Remote images are allowed with `images.remotePatterns` naming the hosts (no `*` / `**` hostname); `dangerouslyAllowSVG` needs a `contentSecurityPolicy`.
+23   - text: |
+24       `next lint` no longer exists and `next build` does not lint: run the project's own linter.
+25     when:
+26       dep: {ecosystem: npm, name: next, version: ">=16.0.0"}
+27   - text: |
+28       Server Actions and route handlers (`app/**/route.ts`) are public endpoints: validate their input with a schema and check who is calling.
+29   - text: |
+30       `NEXT_PUBLIC_` variables are inlined into the browser bundle; none is named like `*SECRET*`, `*PRIVATE*`, `*PASSWORD*`, `*SERVICE_ROLE*` or `*DATABASE_URL*`.
+31   - text: |
+32       `'use cache'` code never calls `cookies()`, `headers()` or `draftMode()`; `redirect()`, `notFound()` and friends are not called inside `try` unless the catch calls `unstable_rethrow(e)`.
+33     when:
+34       dep: {ecosystem: npm, name: next, version: ">=16.0.0"}
+35   - text: |
+36       `typescript.ignoreBuildErrors` is never set; every parallel route `@slot` has a `default.tsx`; metadata uses the Metadata API, not `next/head`.
+37 migrations:
+38   - name: next-14
+39     from: Next.js 13
+40     to: Next.js 14
+41     when:
+42       dep: {ecosystem: npm, name: next, version: "<14.0.0"}
+43     guide: |
+44       Next.js 14 needs Node 18.17.
+45       - `next export` is removed: set `output: "export"` in next.config.
+46       - `ImageResponse` is imported from `next/og` (codemod `npx @next/codemod@latest next-og-import .`).
+47       - `@next/font` is removed: `next/font` (codemod `built-in-next-font`).
+48     sources: ["https://nextjs.org/docs/app/guides/upgrading/version-14"]
+49   - name: next-15
+50     from: Next.js 14
+51     to: Next.js 15
+52     when:
+53       dep: {ecosystem: npm, name: next, version: ">=14.0.0 <15.0.0"}
+54     guide: |
+55       `npx @next/codemod@canary upgrade latest` upgrades and runs the codemods; review its diff. The App Router needs React 19.
+56       - `cookies()`, `headers()`, `draftMode()`, `params` and `searchParams` are async: await them (codemod
+57         `next-async-request-api`).
+58       - `fetch` requests and GET route handlers are no longer cached by default: opt in where a cache was relied on.
+59       - `serverComponentsExternalPackages` is `serverExternalPackages`; `NextRequest.geo` and `.ip` are removed.
+60     sources: ["https://nextjs.org/docs/app/guides/upgrading/version-15"]
+61   - name: next-16
+62     from: Next.js 15
+63     to: Next.js 16
+64     when:
+65       dep: {ecosystem: npm, name: next, version: ">=15.0.0 <16.0.0"}
+66     guide: |
+67       `npx @next/codemod@canary upgrade latest` upgrades and migrates the config; run `next-async-request-api` too where
+68       request APIs are still read synchronously. Next.js 16 needs Node 20.9 and TypeScript 5.1.
+69       - Turbopack is the default: a custom webpack config fails the build (migrate it, or build with `--webpack`).
+70       - `middleware.ts` is `proxy.ts` (Node.js runtime).
+71       - `revalidateTag(tag, profile)` takes a cacheLife profile; `updateTag(tag)` in Server Actions.
+72       - `next lint` is removed: run ESLint directly (codemod `next-lint-to-eslint-cli`).
+73       - Every parallel route slot needs a `default.js`.
+74       - Image defaults change: `minimumCacheTTL` is 4 hours, local IPs are blocked.
+75     sources: ["https://nextjs.org/docs/app/guides/upgrading/version-16"]
+#### packs/typescript/nextjs/react/pack.yaml
+1 description: React Server and Client Components in the App Router.
+2 when:
+3   dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
+4 norms:
+5   - text: |
+6       State, effects, context, refs and event handlers need a Client Component; keep `'use client'` at the leaves.
+7   - text: |
+8       Server Actions are async functions in a file or function marked `'use server'`.
+9   - text: |
+10       A `'use client'` file reads only `NEXT_PUBLIC_*` and `NODE_ENV` from `process.env` and exports no async component; a `'use server'` file exports only async functions.
+#### packs/typescript/nextjs/react/rules/biome.yaml
+1 description: "The Biome checks switched on in nextjs react code report as errors: fix what Biome says."
+2 scope: {"language": "tsx"}
+3 enforce:
+4   # No async component in a 'use client' file; Client Components cannot be async. Fetch in a Server Component, or use a hook.
+5   - tool: {tool: biome, codes: [lint/correctness/noNextAsyncClientComponent]}
+#### packs/typescript/nextjs/react/rules/client-env-public-only.yaml
+1 description: "A 'use client' file reads only NEXT_PUBLIC_ variables and NODE_ENV from process.env; any other variable is undefined in the browser. Read it in a Server Component and pass the value down."
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: member_expression
+7         has: {field: object, pattern: "process.env"}
+8         not: {regex: "^process\\.env\\.(NEXT_PUBLIC_[A-Za-z0-9_]*|NODE_ENV)$"}
+9         inside:
+10           kind: program
+11           stopBy: end
+12           has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use client[\"'];?$"}
+13 tests:
+14   match: [files: {example.ts: "'use client';\nexport const k = process.env.STRIPE_KEY;\n"}, files: {example.ts: "\"use client\";\nexport function Map() {\n  return <div data-key={process.env.MAPS_API_KEY} />;\n}\n"}]
+15   no_match: [files: {example.ts: "'use client';\nexport const k = process.env.NEXT_PUBLIC_STRIPE_KEY;\nexport const d = process.env.NODE_ENV === \"development\";\n"}, files: {example.ts: "export const k = process.env.STRIPE_KEY;\n"}]
+16   deps: [{ecosystem: npm, name: react, version: 19.0.0}, {ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/react/rules/client-hooks.yaml
+1 description: Client-only React hooks in app/ need a 'use client' file (custom hooks named use… are exempt).
+2 scope: {language: typescript, files: ["app/**", "src/app/**"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         has:
+8           field: function
+9           regex: "^(React\\.)?(useState|useReducer|useEffect|useLayoutEffect|useInsertionEffect|useRef|useContext|useTransition|useOptimistic|useActionState|useSyncExternalStore|useDeferredValue|useImperativeHandle)$"
+10         not:
+11           any:
+12           # a 'use client' file
+13             - inside:
+14                 kind: program
+15                 stopBy: end
+16                 has: {kind: expression_statement, regex: "^[\"']use client[\"']"}
+17           # a custom hook: hooks may call hooks; its callers decide where it runs
+18             - inside:
+19                 stopBy: end
+20                 any:
+21                   - {kind: function_declaration, has: {field: name, regex: "^use[A-Z0-9]"}}
+22                   - {kind: variable_declarator, has: {field: name, regex: "^use[A-Z0-9]"}}
+23 tests:
+24   match:
+25     - files:
+26         app/example.ts: "export default function Page() {\n  const [n, setN] = useState(0);\n  return n;\n}\n"
+27     - files:
+28         app/example.ts: "import { useEffect } from \"react\";\nexport function Clock() {\n  useEffect(() => {}, []);\n  return null;\n}\n"
+29     - files:
+30         app/example.ts: "export function Box() {\n  const r = React.useRef(null);\n  return r;\n}\n"
+31   no_match:
+32     - files:
+33         app/example.ts: "\"use client\";\nimport { useState } from \"react\";\nexport function Counter() {\n  const [n] = useState(0);\n  return n;\n}\n"
+34     - files:
+35         app/example.ts: "'use client';\nexport function Box() {\n  const r = React.useRef(null);\n  return r;\n}\n"
+36     - files:
+37         app/example.ts: "export default async function Page() {\n  const data = await fetch(\"/x\");\n  return data;\n}\n"
+38     - files:
+39         app/example.ts: "export function useCounterLabel(n: number) {\n  return `${n} items`;\n}\n"
+40     - files:
+41         app/example.ts: "import { useState } from \"react\";\nexport function useThing() {\n  const [v, setV] = useState(0);\n  return [v, setV] as const;\n}\n"
+42     - files:
+43         app/example.ts: "import { useState } from \"react\";\nexport const useToggle = () => {\n  const [on, setOn] = useState(false);\n  return { on, setOn };\n};\n"
+44   deps: [{ecosystem: npm, name: react, version: 19.0.0}, {ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/react/rules/no-server-in-client.yaml
+1 description: Client Components do not import server-only modules (server-only, node built-ins, next/headers, next/root-params, the Prisma client).
+2 scope: {language: tsx, files: ["app/**", "src/app/**", "components/**", "src/components/**"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: import_statement
+7         has: {field: source, regex: "^[\"'](server-only|node:[^\"']*|fs|fs/promises|child_process|next/headers|next/root-params|@prisma/client|@prisma/adapter-[^\"']*|[^\"']*/generated/prisma[^\"']*)[\"']$"}
+8         inside:
+9           kind: program
+10           has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use client[\"'];?$"}
+11 tests:
+12   match: [files: {app/example.tsx: "'use client';\nimport { cookies } from \"next/headers\";\n"}, files: {app/example.tsx: "'use client';\nimport fs from \"node:fs\";\n"}, files: {app/example.tsx: "\"use client\";\nimport { prisma } from \"
+13   no_match: [files: {app/example.tsx: "import \"server-only\";\nimport { prisma } from \"@/generated/prisma/client\";\n"}, files: {app/example.tsx: "'use client';\nimport { useState } from \"react\";\n"}]
+14   deps: [{ecosystem: npm, name: react, version: 19.0.0}, {ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/react/rules/no-ssr-false-in-server.yaml
+1 description: "dynamic(..., { ssr: false }) from next/dynamic is used only in a 'use client' file; in a Server Component it is a build error. Wrap it in a Client Component."
+2 scope: {language: typescript, files: ["app/**", "src/app/**"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: pair
+7         all:
+8           - has: {field: key, regex: "^[\"']?ssr[\"']?$"}
+9           - has: {field: value, kind: "false"}
+10           - inside: {kind: arguments, inside: {kind: call_expression, has: {field: function, regex: "^dynamic$"}}, stopBy: end}
+11           - inside:
+12               kind: program
+13               stopBy: end
+14               all:
+15                 - has: {kind: import_statement, has: {field: source, regex: "^[\"']next/dynamic[\"']$"}}
+16                 - not: {has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use client[\"'];?$"}}
+17 tests:
+18   match: [files: {app/example.ts: "import dynamic from \"next/dynamic\";\n\nconst Map = dynamic(() => import(\"./map\"), { ssr: false });\nexport default Map;\n"}]
+19   no_match: [files: {app/example.ts: "'use client';\nimport dynamic from \"next/dynamic\";\n\nconst Map = dynamic(() => import(\"./map\"), { ssr: false });\nexport default Map;\n"}, files: {app/example.ts: "import dynamic from \"next/dynami
+20   deps: [{ecosystem: npm, name: react, version: 19.0.0}, {ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/react/rules/oxlint.yaml
+1 description: "The oxlint checks switched on in nextjs react code report as errors: fix what oxlint says."
+2 scope: {"language": "tsx"}
+3 enforce:
+4   # No async component in a 'use client' file; Client Components cannot be async. Fetch in a Server Component, or use a hook.
+5   - tool:
+6       tool: oxlint
+7       codes: [next(no-async-client-component)]
+8       settings:
+9         plugins:
+10           - typescript
+11           - unicorn
+12           - oxc
+13           - nextjs
+14 tests:
+15   match:
+16     - files:
+17         app/page.tsx: "\"use client\";\n\nexport default async function Page() {\n  return <div />;\n}\n"
+18   no_match:
+19     - files:
+20         app/page.tsx: "\"use client\";\n\nexport default function Page() {\n  return <div />;\n}\n"
+21   deps: [{ecosystem: npm, name: react, version: 19.0.0}, {ecosystem: npm, name: next, version: 16.0.0}, {ecosystem: npm, name: oxlint, version: 1.90.0}, {ecosystem: npm, name: oxlint-tsgolint, version: 7.0.2009}]
+#### packs/typescript/nextjs/react/rules/server-functions-async.yaml
+1 description: "A 'use server' file exports only async functions (and types): no sync function, class, or literal value such as export const LIMIT = 10 (a build error). Move constants to another module."
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: export_statement
+7         inside:
+8           kind: program
+9           has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use server[\"'];?$"}
+10         any:
+11           - has: {field: declaration, kind: function_declaration, not: {regex: "^async"}}
+12           - has: {field: declaration, kind: class_declaration}
+13           - has: {field: declaration, kind: lexical_declaration, has: {kind: variable_declarator, has: {field: value, matches: not-a-server-function}}}
+14           - has: {field: value, matches: not-a-server-function}
+15       utils:
+16       # a value that is certainly not an async function; a call (withAuth(async …)) or a name may return one
+17         not-a-server-function:
+18           any:
+19             - {kind: arrow_function, not: {regex: "^async"}}
+20             - {kind: function_expression, not: {regex: "^async"}}
+21             - kind: number
+22             - kind: string
+23             - kind: template_string
+24             - kind: object
+25             - kind: array
+26             - kind: "true"
+27             - kind: "false"
+28             - kind: "null"
+29             - kind: regex
+30             - kind: new_expression
+31             - kind: class
+32 tests:
+33   match:
+34     - files:
+35         example.ts: "'use server';\n\nexport const LIMIT = 10;\nexport async function save() {}\n"
+36     - files:
+37         example.ts: "\"use server\";\n\nexport function remove(id: string) {\n  return id;\n}\nexport const rename = (id: string) => id;\n"
+38     - files:
+39         example.ts: "'use server';\n\nexport default { a: 1 };\n"
+40     - files:
+41         example.ts: "'use server';\n\nexport class Store {}\n"
+42   no_match:
+43     - files:
+44         example.ts: "'use server';\n\nexport async function save() {}\nexport const remove = async (id: string) => id;\nexport const archive = withAuth(async (id: string) => id);\nexport type Result = { ok: boolean };\nexport interface I { 
+45     - files:
+46         example.ts: "export const LIMIT = 10;\nexport function f() {}\n"
+47   deps: [{ecosystem: npm, name: react, version: 19.0.0}, {ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/roles/nextjs-public-endpoints.yaml
+1 description: "public Server Actions and route handlers"
+#### packs/typescript/nextjs/rules/biome.yaml
+1 description: "The Biome checks switched on in nextjs code report as errors: fix what Biome says."
+2 scope: {"language": "tsx"}
+3 enforce:
+4   # No <img> in a Next.js app: use next/image, which sizes, lazy-loads and optimises the image (LCP and layout shift).
+5   - tool: {tool: biome, codes: [lint/performance/noImgElement, lint/performance/noSyncScripts]}
+#### packs/typescript/nextjs/rules/cookie-flags.yaml
+1 description: "A session, auth or token cookie set with cookies().set() or a NextResponse's cookies.set() states httpOnly: true, secure and sameSite in its options (neither httpOnly nor secure a literal false): without them scripts can read 
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - has: {field: function, kind: member_expression, all: [has: {field: property, regex: "^set$"}, has: {field: object, matches: cookie-store}]}
+9           - has:
+10               field: arguments
+11               any:
+12               # set(name, value, options?)
+13                 - all:
+14                     - has: {nthChild: 1, kind: string, has: {kind: string_fragment, matches: session-name}}
+15                     - any:
+16                         - not: {has: {nthChild: 3}}
+17                         - has: {nthChild: 3, matches: weak-options}
+18               # set({ name, value, ...options })
+19                 - has:
+20                     nthChild: 1
+21                     matches: weak-options
+22                     has: {kind: pair, all: [has: {field: key, regex: "^[\"']?name[\"']?$"}, has: {field: value, kind: string, has: {kind: string_fragment, matches: session-name}}]}
+23       utils:
+24         session-name:
+25           all:
+26             - regex: "(?i)(session|auth|token|jwt|refresh|remember|^sid$|[-_.]sid$|^sid[-_.])"
+27             - not: {regex: "(?i)(csrf|xsrf)"}
+28         weak-options:
+29           kind: object
+30           not: {has: {kind: spread_element}}
+31           any:
+32             - not: {has: {any: [{kind: pair, has: {field: key, regex: "^[\"']?httpOnly[\"']?$"}}, {kind: shorthand_property_identifier, regex: "^httpOnly$"}]}}
+33             - not: {has: {any: [{kind: pair, has: {field: key, regex: "^[\"']?secure[\"']?$"}}, {kind: shorthand_property_identifier, regex: "^secure$"}]}}
+34             - not: {has: {any: [{kind: pair, has: {field: key, regex: "^[\"']?sameSite[\"']?$"}}, {kind: shorthand_property_identifier, regex: "^sameSite$"}]}}
+35             - has: {kind: pair, all: [has: {field: key, regex: "^[\"']?(httpOnly|secure)[\"']?$"}, has: {field: value, kind: "false"}]}
+36         cookie-store:
+37           any:
+38           # next/headers: (await cookies()), cookies(), const jar = await cookies()
+39             - all:
+40                 - any:
+41                     - pattern: "(await cookies())"
+42                     - pattern: "cookies()"
+43                     - all:
+44                         - {kind: identifier, pattern: $C}
+45                         - inside: {stopBy: end, kind: statement_block, has: {stopBy: end, kind: variable_declarator, all: [has: {field: name, pattern: $C}, has: {field: value, pattern: "await cookies()"}]}}
+46                 - inside: {kind: program, stopBy: end, has: {kind: import_statement, has: {field: source, regex: "^[\"']next/headers[\"']$"}}}
+47           # NextResponse.json(…).cookies, const res = NextResponse.next(); res.cookies
+48             - kind: member_expression
+49               all:
+50                 - has: {field: property, regex: "^cookies$"}
+51                 - has:
+52                     field: object
+53                     any:
+54                       - matches: next-response
+55                       - all:
+56                           - {kind: identifier, pattern: $R}
+57                           - inside: {stopBy: end, kind: statement_block, has: {stopBy: end, kind: variable_declarator, all: [has: {field: name, pattern: $R}, has: {field: value, matches: next-response}]}}
+58         next-response:
+59           any:
+60             - {kind: call_expression, has: {field: function, regex: "^NextResponse\\.[A-Za-z]+$"}}
+61             - {kind: new_expression, has: {field: constructor, regex: "^NextResponse$"}}
+62 tests:
+63   match:
+64     - files:
+65         example.ts: "'use server';\n\nimport { cookies } from \"next/headers\";\n\nexport async function login(token: string) {\n  (await cookies()).set(\"session\", token);\n}\n"
+66     - files:
+67         example.ts: "'use server';\n\nimport { cookies } from \"next/headers\";\n\nexport async function createSession(token: string, expiresAt: Date) {\n  const cookieStore = await cookies();\n  cookieStore.set(\"session\", token, { httpOn
+68     - files:
+69         example.ts: "import { NextResponse } from \"next/server\";\n\nexport async function POST() {\n  const res = NextResponse.json({ ok: true });\n  res.cookies.set({ name: \"auth-token\", value: \"t\", httpOnly: false, secure: true, sam
+70   no_match:
+71     - files:
+72         example.ts: "import { NextResponse } from \"next/server\";\n\nexport async function POST() {\n  const res = NextResponse.json({ ok: true });\n  res.cookies.set(\"session\", \"t\", { httpOnly: true, secure: true, sameSite: \"lax\", m
+73     - files:
+74         example.ts: "'use server';\n\nimport { cookies } from \"next/headers\";\n\nexport async function createSession(token: string, expiresAt: Date) {\n  const cookieStore = await cookies();\n  cookieStore.set(\"session\", token, { httpOn
+75     - files:
+76         example.ts: "'use server';\n\nimport { cookies } from \"next/headers\";\n\nexport async function setTheme(theme: string) {\n  (await cookies()).set(\"theme\", theme);\n  (await cookies()).set(\"sidebar_state\", \"open\");\n  (await 
+77     - files:
+78         example.ts: "'use server';\n\nimport { cookies } from \"next/headers\";\nimport { sessionCookie } from \"@/lib/session\";\n\nexport async function login(token: string) {\n  (await cookies()).set(\"session\", token, sessionCookie);\n
+79     - files:
+80         example.ts: "import type { NextRequest } from \"next/server\";\nimport { NextResponse } from \"next/server\";\n\nexport function proxy(request: NextRequest) {\n  request.cookies.set(\"session-seen\", \"1\");\n  const params = new Ma
+81   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/cookies-set-in-render.yaml
+1 description: "cookies().set() and .delete() are not called while rendering a page, layout, template or default (Next.js throws: cookies can only be modified in a Server Action or route handler); move them into a 'use server' function or a r
+2 scope: {language: typescript, files: ["app/**/page.*", "app/**/layout.*", "app/**/template.*", "app/**/default.*", "src/app/**/page.*", "src/app/**/layout.*", "src/app/**/template.*", "src/app/**/default.*"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         has:
+8           field: function
+9           kind: member_expression
+10           all:
+11             - has: {field: property, regex: "^(set|delete)$"}
+12             - has:
+13                 field: object
+14                 any:
+15                   - pattern: "(await cookies())"
+16                   - all:
+17                       - pattern: $C
+18                       - kind: identifier
+19                       - inside:
+20                           stopBy: end
+21                           kind: statement_block
+22                           has: {stopBy: end, kind: variable_declarator, all: [has: {field: name, pattern: $C}, has: {field: value, pattern: "await cookies()"}]}
+23         not:
+24           inside:
+25             stopBy: end
+26             kind: statement_block
+27             has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use server[\"'];?$"}
+28         inside:
+29           kind: program
+30           stopBy: end
+31           all:
+32             - has: {kind: import_statement, has: {field: source, regex: "^[\"']next/headers[\"']$"}}
+33             - not: {has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use server[\"'];?$"}}
+34 tests:
+35   match:
+36     - files:
+37         app/page.ts: "import { cookies } from \"next/headers\";\n\nexport default async function Page() {\n  (await cookies()).set(\"seen\", \"1\");\n  return <p>hi</p>;\n}\n"
+38     - files:
+39         app/page.ts: "import { cookies } from \"next/headers\";\n\nexport default async function Layout({ children }: { children: React.ReactNode }) {\n  const jar = await cookies();\n  jar.delete(\"old\");\n  return <>{children}</>;\n}\n"
+40   no_match:
+41     - files:
+42         app/page.ts: "import { cookies } from \"next/headers\";\n\nexport default async function Page() {\n  async function accept() {\n    \"use server\";\n    (await cookies()).set(\"ok\", \"1\");\n  }\n  const v = (await cookies()).get(\
+43     - files:
+44         app/page.ts: "import { cookies } from \"next/headers\";\n\nexport default async function Page() {\n  const m = new Map<string, string>();\n  m.set(\"a\", \"b\");\n  const jar = await cookies();\n  return <p>{jar.get(\"a\")?.value}</
+45   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/dal-server-only.yaml
+1 description: "A module that imports a database client (Prisma, a Drizzle driver, Kysely, pg, postgres, mysql2, Neon, libsql, better-sqlite3, mongodb, mongoose) starts with import \"server-only\", so a Client Component that imports it, direc
+2 scope:
+3   language: typescript
+4   files:
+5     - '**'
+6     - "!@ts-tests"
+7     - "!@e2e-tests"
+8     - "!@generated-clients"
+9     - "!@prisma-migrations"
+10     - "!@drizzle-migrations"
+11     - "!**/*.config.*"
+12     - "!**/*.d.ts"
+13     - "!scripts/**"
+14     - "!prisma/**"
+15     - "!drizzle/**"
+16     - "!**/seed.*"
+17     - "!**/seeds/**"
+18     - "!**/seed/**"
+19     # the App Router's own entry files: never imported by a Client Component
+20     - "!**/app/**/{page,layout,template,default,loading,not-found,forbidden,unauthorized,route,opengraph-image,twitter-image,icon,apple-icon,sitemap,robots,manifest}.*"
+21     - "!**/{proxy,middleware,instrumentation}.*"
+22 enforce:
+23   - ast-grep:
+24       rule:
+25         kind: import_statement
+26         all:
+27           - not: {regex: "^import\\s+type\\s"}
+28           - has:
+29               field: source
+30               regex: "^[\"'](@prisma/client|@prisma/adapter-[^\"']+|([^\"']*/)?generated/prisma(/client)?|drizzle-orm/(node-postgres|postgres-js|neon-http|neon-serverless|vercel-postgres|mysql2|planetscale-serverless|tidb-serverless|libsql|
+31           - inside:
+32               kind: program
+33               stopBy: end
+34               all:
+35                 - not: {has: {kind: import_statement, has: {field: source, regex: "^[\"']server-only[\"']$"}}}
+36                 - not: {has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use (server|client)[\"'];?$"}}
+37 tests:
+38   match:
+39     - files:
+40         example.ts: "import postgres from \"postgres\";\n\nexport const sql = postgres(process.env.DATABASE_URL!);\n"
+41     - files:
+42         example.ts: "import { PrismaClient } from \"@/generated/prisma/client\";\nimport { PrismaPg } from \"@prisma/adapter-pg\";\n\nconst adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });\nexport const prisma = new P
+43     - files:
+44         example.ts: "import { drizzle } from \"drizzle-orm/node-postgres\";\nimport * as schema from \"./schema\";\n\nexport const db = drizzle(process.env.DATABASE_URL!, { schema });\n"
+45     - files:
+46         example.ts: "import { Pool } from \"pg\";\n\nconst pool = new Pool({ connectionString: process.env.DATABASE_URL });\n\nexport async function getUser(id: string) {\n  const { rows } = await pool.query(\"select id, name from users whe
+47     - files:
+48         example.ts: "import { cache } from \"react\";\nimport { PrismaClient } from \"@prisma/client\";\n\nconst prisma = new PrismaClient();\nexport const getPost = cache((id: string) => prisma.post.findUnique({ where: { id } }));\n"
+49   no_match:
+50     - files:
+51         example.ts: "\"use client\";\n\nimport { Role } from \"@/generated/prisma/browser\";\n\nexport function RolePicker() {\n  return <select>{Object.values(Role).map((r) => <option key={r}>{r}</option>)}</select>;\n}\n"
+52     - files:
+53         example.ts: "import \"server-only\";\nimport { PrismaClient } from \"@/generated/prisma/client\";\n\nexport const prisma = new PrismaClient();\n"
+54     - files:
+55         example.ts: "import 'server-only';\n\nimport { drizzle } from \"drizzle-orm/node-postgres\";\n\nexport const db = drizzle(process.env.DATABASE_URL!);\n"
+56     - files:
+57         example.ts: "'use server';\n\nimport { prisma } from \"@/lib/prisma\";\nimport { Prisma } from \"@prisma/client\";\n\nexport async function remove(id: string) {\n  await prisma.post.delete({ where: { id } });\n}\n"
+58     - files:
+59         example.ts: "import type { PrismaClient } from \"@prisma/client\";\nimport { Role } from \"@/generated/prisma/enums\";\nimport { pgTable, text } from \"drizzle-orm/pg-core\";\nimport { eq } from \"drizzle-orm\";\n\nexport const user
+60   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/error-boundary-client.yaml
+1 description: "error.tsx and global-error.tsx are Client Components: the file starts with 'use client' (error boundaries need client state; without it the build fails). Add 'use client' as the first line."
+2 scope: {language: typescript, files: ["app/**/error.*", "src/app/**/error.*", "app/global-error.*", "src/app/global-error.*"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: export_statement
+7         regex: "^export\\s+default\\s"
+8         inside:
+9           kind: program
+10           stopBy: end
+11           not: {has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use client[\"'];?$"}}
+12 tests:
+13   match:
+14     - files:
+15         app/error.ts: "export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {\n  return (\n    <div>\n      <p>{error.message}</p>\n      <button onClick={() => reset()}>Try again</butto
+16   no_match:
+17     - files:
+18         app/error.ts: "'use client';\n\nexport default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {\n  return <button onClick={() => reset()}>{error.message}</button>;\n}\n"
+19     - files:
+20         app/error.ts: "\"use client\"\n\nexport default function GlobalError({ reset }: { reset: () => void }) {\n  return (\n    <html>\n      <body>\n        <button onClick={() => reset()}>Try again</button>\n      </body>\n    </html>\n
+21   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/eslint.yaml
+1 description: "The ESLint checks switched on in nextjs code report as errors: fix what ESLint says."
+2 scope: {"language": "tsx"}
+3 enforce:
+4   # No <img> in a Next.js app: use next/image, which sizes, lazy-loads and optimises the image (LCP and layout shift).
+5   - tool: {tool: eslint, codes: ['@next/next/no-img-element']}
+#### packs/typescript/nextjs/rules/global-error-html.yaml
+1 description: "global-error.tsx replaces the root layout when it renders, so it returns its own <html> and <body>. Wrap its content in <html><body>…</body></html>."
+2 scope: {language: tsx, files: ["app/global-error.*", "src/app/global-error.*"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: export_statement
+7         regex: "^export\\s+default\\s"
+8         inside:
+9           kind: program
+10           stopBy: end
+11           not:
+12             all:
+13               - has: {stopBy: end, kind: jsx_opening_element, has: {field: name, regex: "^html$"}}
+14               - has: {stopBy: end, kind: jsx_opening_element, has: {field: name, regex: "^body$"}}
+15 tests:
+16   match:
+17     - files:
+18         app/global-error.tsx: "'use client';\n\nexport default function GlobalError({ reset }: { reset: () => void }) {\n  return (\n    <div>\n      <h2>Something went wrong</h2>\n      <button onClick={() => reset()}>Try again</button>\n 
+19     - files:
+20         app/global-error.tsx: "'use client';\n\nexport default function GlobalError() {\n  return (\n    <html lang=\"en\">\n      <h2>Something went wrong</h2>\n    </html>\n  );\n}\n"
+21   no_match:
+22     - files:
+23         app/global-error.tsx: "'use client';\n\nexport default function GlobalError({ reset }: { reset: () => void }) {\n  return (\n    <html lang=\"en\">\n      <body>\n        <h2>Something went wrong</h2>\n        <button onClick={() =>
+24   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/image-remote-patterns-strict.yaml
+1 description: "images.remotePatterns has no hostname \"*\" or \"**\": the image optimizer would fetch from any host (an open proxy). Name the hosts."
+2 scope: {language: typescript, files: ["next.config.*"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: pair
+7         all:
+8           - has: {field: key, regex: "^[\"']?hostname[\"']?$"}
+9           - has: {field: value, regex: "^[\"'`](\\*\\*?)(\\.\\*\\*?)*[\"'`]$"}
+10           - inside: {kind: pair, stopBy: end, has: {field: key, regex: "^[\"']?remotePatterns[\"']?$"}}
+11 tests:
+12   match: [files: {next.config.ts: "export default { images: { remotePatterns: [{ protocol: \"https\", hostname: \"**\" }] } };\n"}, files: {next.config.ts: "export default { images: { remotePatterns: [{ hostname: '*' }] } };\n"}]
+13   no_match: [files: {next.config.ts: "export default { images: { remotePatterns: [{ protocol: \"https\", hostname: \"**.example.com\" }, new URL(\"https://cdn.example.com/**\")] } };\n"}]
+14   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/image-unsafe-options.yaml
+1 description: "images.dangerouslyAllowSVG: true only with a contentSecurityPolicy next to it (SVG can carry scripts), and no images.dangerouslyAllowLocalIP: true (the optimizer would fetch from the internal network)."
+2 scope: {language: typescript, files: ["next.config.*"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: pair
+7         inside: {kind: object, inside: {kind: pair, has: {field: key, regex: "^[\"']?images[\"']?$"}}}
+8         any:
+9           - all:
+10               - has: {field: key, regex: "^[\"']?dangerouslyAllowSVG[\"']?$"}
+11               - has: {field: value, kind: "true"}
+12               - not: {inside: {kind: object, has: {kind: pair, has: {field: key, regex: "^[\"']?contentSecurityPolicy[\"']?$"}}}}
+13           - all:
+14               - has: {field: key, regex: "^[\"']?dangerouslyAllowLocalIP[\"']?$"}
+15               - has: {field: value, kind: "true"}
+16 tests:
+17   match: [files: {next.config.ts: "export default { images: { dangerouslyAllowSVG: true } };\n"}, files: {next.config.ts: "export default { images: { dangerouslyAllowLocalIP: true } };\n"}]
+18   no_match: [files: {next.config.ts: "export default { images: { dangerouslyAllowSVG: true, contentDispositionType: \"attachment\", contentSecurityPolicy: \"default-src 'self'; script-src 'none'; sandbox;\" } };\n"}, files: {next.config.ts:
+19   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/internal-link.yaml
+1 description: "An <a href=\"/…\"> to a page of the app reloads the whole document. Use next/link's <Link href=\"/…\">, which navigates on the client and prefetches the route. API routes, files (/report.pdf) and download links stay <a>."
+2 scope: {language: tsx}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         any: [kind: jsx_self_closing_element, kind: jsx_opening_element]
+8         all:
+9           - has: {field: name, regex: "^a$"}
+10           - has: {kind: jsx_attribute, regex: "^href\\s*=\\s*[\"'{`]*/([^/\"'`.?#][^\"'`.]*)?[\"'`}]*$"}
+11           - not: {has: {kind: jsx_attribute, regex: "^href\\s*=\\s*[\"'{`]*/api(/|[\"'`])"}}
+12           - not: {has: {kind: jsx_attribute, regex: "^(download|target)\\b"}}
+13 tests:
+14   match:
+15     - files:
+16         example.tsx: "export function Nav() {\n  return (\n    <nav>\n      <a href=\"/\">Home</a>\n      <a href=\"/dashboard/settings\">Settings</a>\n    </nav>\n  );\n}\n"
+17   no_match:
+18     - files:
+19         example.tsx: "import Link from \"next/link\";\n\nexport function Nav() {\n  return (\n    <nav>\n      <Link href=\"/dashboard\">Dashboard</Link>\n      <a href=\"https://github.com/acme\">GitHub</a>\n      <a href=\"//cdn.example.c
+20   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/mutation-revalidates.yaml
+1 description: "A Server Action that writes through Prisma or Drizzle also refreshes what the user sees: without updateTag(), revalidateTag(), revalidatePath(), refresh() or a redirect(), cached pages keep showing the old data. Call updateTag
+2 scope: {language: typescript, files: ['**', "!@ts-tests", "!@e2e-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: call_expression
+8         all:
+9           - any:
+10             # the two shapes are disjoint (a type check does not backtrack to another branch):
+11             # a Prisma write takes one object argument, a Drizzle write a table
+12               - all:
+13                   - pattern: $CALL
+14                   - has: {field: function, kind: member_expression, has: {field: property, regex: "^(create|createMany|createManyAndReturn|update|updateMany|updateManyAndReturn|upsert|delete|deleteMany)$"}}
+15                   - has: {field: arguments, has: {kind: object, nthChild: 1}}
+16               - all:
+17                   - any: [pattern: "$DB.insert($$$)", pattern: "$DB.update($$$)", pattern: "$DB.delete($$$)"]
+18                   - not: {has: {field: arguments, has: {kind: object}}}
+19           - inside:
+20               stopBy: end
+21               matches: action
+22               not:
+23                 has:
+24                   stopBy: end
+25                   kind: call_expression
+26                   has: {field: function, regex: "^(updateTag|revalidateTag|revalidatePath|refresh|redirect|permanentRedirect)$"}
+27       utils:
+28         use-server-file:
+29           inside: {kind: program, stopBy: end, has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use server[\"'];?$"}}
+30         exported-async-function:
+31           any:
+32             - {kind: function_declaration, regex: "^async\\s", inside: {kind: export_statement, stopBy: neighbor}}
+33             - {kind: arrow_function, regex: "^async[\\s(]", inside: {kind: export_statement, stopBy: neighbor}}
+34             - any: [{kind: arrow_function, regex: "^async[\\s(]"}, {kind: function_expression, regex: "^async\\s"}]
+35               inside: {kind: variable_declarator, stopBy: neighbor, inside: {kind: lexical_declaration, stopBy: neighbor, inside: {kind: export_statement, stopBy: neighbor}}}
+36         action:
+37           any:
+38             - all: [matches: exported-async-function, matches: use-server-file]
+39             - any: [kind: function_declaration, kind: arrow_function, kind: function_expression]
+40               has: {field: body, kind: statement_block, has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use server[\"'];?$"}}
+41     # a Prisma delegate's write by what it returns (PrismaPromise); a Drizzle write by its database
+42       where:
+43         CALL: {type: {package: "@prisma/client", name: PrismaPromise}}
+44         DB: {type: {package: drizzle-orm, name: [PgDatabase, MySqlDatabase, BaseSQLiteDatabase, SingleStoreDatabase, GelDatabase]}}
+45 tests:
+46   match:
+47     - files:
+48         example.ts: "'use server';\n\nimport type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ninterface PostDelegate {\n  create(args: { data: { title: string } }): PrismaPromise<{ id: string }>;\n}\ndeclare const prisma: {
+49     - files:
+50         example.ts: "\"use server\";\n\nimport { eq } from \"drizzle-orm\";\nimport { drizzle } from \"drizzle-orm/node-postgres\";\nimport { pgTable, serial, boolean } from \"drizzle-orm/pg-core\";\n\nconst todos = pgTable(\"todos\", { id:
+51   no_match:
+52     - files:
+53         example.ts: "'use server';\n\nimport { updateTag } from \"next/cache\";\nimport type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ninterface PostDelegate {\n  create(args: { data: { title: string } }): PrismaPromise<{
+54     - files:
+55         example.ts: "\"use server\";\n\nimport { redirect } from \"next/navigation\";\nimport { drizzle } from \"drizzle-orm/node-postgres\";\nimport { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nconst posts = pgTable(\"posts\"
+56     - files:
+57         example.ts: "import type { PrismaPromise } from \"@prisma/client/runtime/client\";\n\ninterface PostDelegate {\n  create(args: { data: { title: string } }): PrismaPromise<{ id: string }>;\n}\ndeclare const prisma: { post: PostDelega
+58   deps: [{ecosystem: npm, name: "@prisma/client", version: "7.10.0"}, {ecosystem: npm, name: drizzle-orm, version: "0.45.4"}, {ecosystem: npm, name: pg, version: "8.23.1"}, {ecosystem: npm, name: "@types/pg", version: "8.23.1"}, {ecosystem:
+#### packs/typescript/nextjs/rules/next-font.yaml
+1 description: "Google Fonts are not loaded with a <link href=\"https://fonts.googleapis.com/css…\"> in JSX: it is a render-blocking request to a third party at every visit. Use next/font/google (const inter = Inter({ subsets: [\"latin\"] }) 
+2 scope: {language: tsx}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any: [kind: jsx_self_closing_element, kind: jsx_opening_element]
+7         all:
+8           - has: {field: name, regex: "^link$"}
+9           - has: {kind: jsx_attribute, regex: "^href\\s*=\\s*[\"'{`]*https?://fonts\\.googleapis\\.com/css"}
+10 tests:
+11   match:
+12     - files:
+13         example.tsx: "export default function RootLayout({ children }: { children: React.ReactNode }) {\n  return (\n    <html lang=\"en\">\n      <head>\n        <link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Inte
+14   no_match:
+15     - files:
+16         example.tsx: "import { Inter } from \"next/font/google\";\n\nconst inter = Inter({ subsets: [\"latin\"] });\n\nexport default function RootLayout({ children }: { children: React.ReactNode }) {\n  return (\n    <html lang=\"en\" clas
+17   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/no-dynamic-io.yaml
+1 description: "next.config does not set experimental.dynamicIO: Next.js 16 replaced it with the top-level cacheComponents: true, and next build stops on the old key."
+2 scope: {language: typescript, files: ["next.config.*"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: pair
+7         all:
+8           - has: {field: key, regex: "^[\"']?dynamicIO[\"']?$"}
+9           - inside: {kind: object, inside: {kind: pair, has: {field: key, regex: "^[\"']?experimental[\"']?$"}}}
+10 when:
+11   dep: {ecosystem: npm, name: next, version: '>=16.0.0'}
+12 tests:
+13   match: [files: {next.config.ts: "import type { NextConfig } from \"next\";\n\nconst nextConfig: NextConfig = {\n  experimental: { dynamicIO: true },\n};\nexport default nextConfig;\n"}, files: {next.config.ts: "module.exports = { experime
+14   no_match: [files: {next.config.ts: "import type { NextConfig } from \"next\";\n\nconst nextConfig: NextConfig = {\n  cacheComponents: true,\n  experimental: { typedEnv: true },\n};\nexport default nextConfig;\n"}, files: {next.config.ts: 
+15   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/no-ignore-build-errors.yaml
+1 description: "next.config does not set typescript.ignoreBuildErrors: true; next build would ship code that does not type-check. Fix the errors."
+2 scope: {language: typescript, files: ["next.config.*"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: pair
+7         all:
+8           - has: {field: key, regex: "^[\"']?ignoreBuildErrors[\"']?$"}
+9           - has: {field: value, kind: "true"}
+10           - inside: {kind: object, inside: {kind: pair, has: {field: key, regex: "^[\"']?typescript[\"']?$"}}}
+11 tests:
+12   match: [files: {next.config.ts: "import type { NextConfig } from \"next\";\n\nconst nextConfig: NextConfig = {\n  typescript: { ignoreBuildErrors: true },\n};\nexport default nextConfig;\n"}, files: {next.config.ts: "module.exports = { ty
+13   no_match: [files: {next.config.ts: "const nextConfig = { typescript: { ignoreBuildErrors: false, tsconfigPath: \"tsconfig.build.json\" } };\nexport default nextConfig;\n"}, files: {next.config.ts: "export default { images: { ignoreBuildEr
+14   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/no-inline-action-secret-closure.yaml
+1 description: "An inline 'use server' function does not use a token, secret, API key or password from the component around it: the values a Server Action closes over are sent to the browser (encrypted) and back with every call. Read the secr
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         any:
+8           - {kind: identifier, pattern: $V}
+9           - {kind: shorthand_property_identifier, pattern: $V}
+10         all:
+11           - regex: "(?i)(token|secret|api_?key|password|passwd|private_?key|credential)"
+12           - inside:
+13               stopBy: end
+14               matches: inline-action
+15             # not declared in the action itself
+16               not: {has: {stopBy: end, matches: declares-v}}
+17               inside:
+18                 stopBy: end
+19                 any: [kind: function_declaration, kind: arrow_function, kind: function_expression, kind: method_definition]
+20                 has: {field: body, has: {stopBy: end, matches: declares-v}}
+21       utils:
+22         inline-action:
+23           any: [kind: function_declaration, kind: arrow_function, kind: function_expression]
+24           has: {field: body, kind: statement_block, has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use server[\"'];?$"}}
+25         declares-v:
+26           any:
+27             - {kind: variable_declarator, has: {field: name, kind: identifier, pattern: $V}}
+28             - {kind: shorthand_property_identifier_pattern, pattern: $V}
+29             - {kind: pair_pattern, has: {field: value, kind: identifier, pattern: $V}}
+30             - {kind: required_parameter, has: {field: pattern, kind: identifier, pattern: $V}}
+31 tests:
+32   match:
+33     - files:
+34         example.ts: "export default async function Page() {\n  const apiKey = await getApiKey();\n  async function sync() {\n    \"use server\";\n    await fetch(\"https://api.example.com/sync\", { headers: { authorization: `Bearer ${apiKey
+35     - files:
+36         example.ts: "export default async function Page() {\n  const { token } = await getIntegration();\n  const save = async () => {\n    \"use server\";\n    await push({ token });\n  };\n  return <form action={save} />;\n}\n"
+37   no_match:
+38     - files:
+39         example.ts: "export default async function Page() {\n  async function sync() {\n    \"use server\";\n    const apiKey = process.env.SYNC_API_KEY;\n    await fetch(\"https://api.example.com/sync\", { headers: { authorization: `Bearer
+40     - files:
+41         example.ts: "const API_KEY = process.env.API_KEY;\n\nexport default async function Page() {\n  async function sync() {\n    \"use server\";\n    await fetch(\"https://api.example.com\", { headers: { key: API_KEY! } });\n  }\n  retur
+42     - files:
+43         example.ts: "export default async function Page() {\n  const token = await getToken();\n  return <Widget token={token} />;\n}\n"
+44   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/no-legacy-image-config.yaml
+1 description: No next/legacy/image and no images.domains. Use next/image and images.remotePatterns.
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any:
+7           - {kind: import_statement, has: {field: source, regex: "^[\"']next/legacy/image[\"']$"}}
+8           - kind: pair
+9             has: {field: key, regex: "^[\"']?domains[\"']?$"}
+10             inside: {kind: object, inside: {kind: pair, has: {field: key, regex: "^[\"']?images[\"']?$"}}}
+11 tests:
+12   match: [files: {example.ts: "import Image from \"next/legacy/image\";"}, files: {example.ts: "export default { images: { domains: [\"cdn.x.com\"] } };"}]
+13   no_match: [files: {example.ts: "import Image from \"next/image\";"}, files: {example.ts: "export default { images: { remotePatterns: [new URL(\"https://cdn.x.com/**\")] } };"}, files: {example.ts: "const cfg = { domains: [\"a.com\"] };"}]
+14   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/no-next-head-in-app.yaml
+1 description: No next/head or next/document under app/; they do nothing in the App Router. Export metadata or generateMetadata instead.
+2 scope: {language: typescript, files: ["app/**", "src/app/**"]}
+3 enforce:
+4   - ast-grep:
+5       rule: {kind: import_statement, has: {field: source, regex: "^[\"']next/(head|document)[\"']$"}}
+6 tests:
+7   match: [files: {app/example.ts: "import Head from \"next/head\";"}, files: {app/example.ts: "import { Html, Main } from 'next/document';"}]
+8   no_match: [files: {app/example.ts: "import type { Metadata } from \"next\";\n\nexport const metadata: Metadata = { title: \"x\" };\n"}, files: {app/example.ts: "import Script from \"next/script\";"}]
+9   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/no-next-router.yaml
+1 description: No next/router. Use next/navigation.
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule: {kind: import_statement, has: {field: source, regex: "^[\"']next/router[\"']$"}}
+6 tests:
+7   match: [files: {example.ts: "import { useRouter } from \"next/router\";"}, files: {example.ts: "import Router from 'next/router';"}]
+8   no_match: [files: {example.ts: "import { useRouter } from \"next/navigation\";"}]
+9   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/no-pages-data.yaml
+1 description: No getServerSideProps or getStaticProps in the App Router. Fetch in Server Components.
+2 scope: {language: typescript, files: ["app/**", "src/app/**"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: identifier
+7         regex: "^(getServerSideProps|getStaticProps)$"
+8         inside: {kind: export_statement, stopBy: end}
+9 tests:
+10   match: [files: {app/example.ts: "export async function getServerSideProps() {\n  return { props: {} };\n}\n"}, files: {app/example.ts: "export const getStaticProps = async () => ({ props: {} });\n"}]
+11   no_match: [files: {app/example.ts: "export default async function Page() {\n  return null;\n}\n"}]
+12   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/no-public-secret-env.yaml
+1 description: Secrets are never NEXT_PUBLIC_ variables, which are inlined into the browser bundle.
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: member_expression
+7         has: {field: object, pattern: "process.env"}
+8         regex: "^process\\.env\\.NEXT_PUBLIC_[A-Z0-9_]*(SECRET|PRIVATE|PASSWORD|SERVICE_ROLE|DATABASE_URL)"
+9 tests:
+10   match: [files: {example.ts: "const k = process.env.NEXT_PUBLIC_STRIPE_SECRET_KEY;"}, files: {example.ts: "const u = process.env.NEXT_PUBLIC_DATABASE_URL;"}]
+11   no_match: [files: {example.ts: "const k = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;"}, files: {example.ts: "const s = process.env.STRIPE_SECRET_KEY;"}]
+12   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/no-redirect-in-try.yaml
+1 description: "redirect(), permanentRedirect(), notFound(), forbidden() and unauthorized() from next/navigation are not called in a try block whose catch does not call unstable_rethrow(error): they throw, and the catch would swallow the navi
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         has: {field: function, regex: "^(redirect|permanentRedirect|notFound|forbidden|unauthorized)$"}
+8         all:
+9           - inside:
+10               kind: try_statement
+11               stopBy: {any: [kind: function_declaration, kind: arrow_function, kind: function_expression, kind: method_definition]}
+12               has: {field: handler, kind: catch_clause, not: {has: {stopBy: end, kind: call_expression, has: {field: function, regex: "^unstable_rethrow$"}}}}
+13           - not: {inside: {any: [kind: catch_clause, kind: finally_clause], stopBy: {kind: try_statement}}}
+14           - inside:
+15               kind: program
+16               stopBy: end
+17               has: {kind: import_statement, has: {field: source, regex: "^[\"']next/navigation[\"']$"}}
+18 tests:
+19   match:
+20     - files:
+21         example.ts: "import { redirect } from \"next/navigation\";\n\nexport async function save(f: FormData) {\n  try {\n    await fetch(\"/x\", { method: \"POST\", body: f });\n    redirect(\"/done\");\n  } catch (e) {\n    console.error(
+22     - files:
+23         example.ts: "import { notFound } from \"next/navigation\";\n\nexport async function load(id: string) {\n  try {\n    const r = await fetch(`/x/${id}`);\n    if (!r.ok) notFound();\n    return r.json();\n  } catch {\n    return null;
+24   no_match:
+25     - files:
+26         example.ts: "import { redirect } from \"next/navigation\";\n\nexport async function save(f: FormData) {\n  try {\n    await fetch(\"/x\", { method: \"POST\", body: f });\n  } catch (e) {\n    console.error(e);\n  }\n  redirect(\"/do
+27     - files:
+28         example.ts: "import { redirect, unstable_rethrow } from \"next/navigation\";\n\nexport async function save(f: FormData) {\n  try {\n    redirect(\"/done\");\n  } catch (e) {\n    unstable_rethrow(e);\n    console.error(e);\n  }\n}\n
+29     - files:
+30         example.ts: "import { redirect } from \"./nav\";\n\nexport async function save() {\n  try {\n    redirect(\"/done\");\n  } catch {}\n}\n"
+31     - files:
+32         example.ts: "import { redirect } from \"next/navigation\";\n\nexport async function save() {\n  try {\n    await fetch(\"/x\").then(() => { redirect(\"/a\"); });\n  } catch {}\n}\n"
+33     - files:
+34         example.ts: "import { redirect } from \"next/navigation\";\n\nexport async function save() {\n  try {\n    await fetch(\"/x\");\n  } finally {\n    redirect(\"/a\");\n  }\n}\n"
+35     - files:
+36         example.ts: "import { notFound } from \"next/navigation\";\n\nexport async function load() {\n  try {\n    await fetch(\"/x\");\n  } catch {\n    notFound();\n  }\n}\n"
+37   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/no-request-apis-in-use-cache.yaml
+1 description: "cookies(), headers() and draftMode() from next/headers are not called inside a 'use cache' function or file (an error at run time); read them outside and pass the values in."
+2 # Next.js 16's (the pack holds from 13.4, the App Router's first stable release)
+3 when:
+4   dep: {ecosystem: npm, name: next, version: ">=16.0.0"}
+5 scope: {language: typescript}
+6 enforce:
+7   - ast-grep:
+8       rule:
+9         kind: call_expression
+10         has: {field: function, regex: "^(cookies|headers|draftMode)$"}
+11         all:
+12           - inside:
+13               kind: program
+14               stopBy: end
+15               has: {kind: import_statement, has: {field: source, regex: "^[\"']next/headers[\"']$"}}
+16           - any:
+17               - inside:
+18                   stopBy: end
+19                   kind: statement_block
+20                   has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use cache(: [a-z-]+)?[\"'];?$"}
+21               - inside:
+22                   kind: program
+23                   stopBy: end
+24                   has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use cache(: [a-z-]+)?[\"'];?$"}
+25 tests:
+26   match:
+27     - files:
+28         example.ts: "import { cookies } from \"next/headers\";\n\nexport async function getCart() {\n  \"use cache\";\n  const c = await cookies();\n  return c.get(\"cart\")?.value;\n}\n"
+29     - files:
+30         example.ts: "\"use cache\";\nimport { headers } from \"next/headers\";\n\nexport default async function Page() {\n  const h = await headers();\n  return h.get(\"x\");\n}\n"
+31     - files:
+32         example.ts: "import { cookies } from \"next/headers\";\n\nexport async function getCart() {\n  'use cache: private';\n  return (await cookies()).get(\"cart\");\n}\n"
+33   no_match:
+34     - files:
+35         example.ts: "import { cookies } from \"next/headers\";\n\nasync function cached(id: string) {\n  \"use cache\";\n  return fetch(`/c/${id}`);\n}\nexport async function getCart() {\n  const id = (await cookies()).get(\"cart\")?.value 
+36     - files:
+37         example.ts: "import { cookies } from \"./session\";\n\nexport async function getCart() {\n  \"use cache\";\n  return cookies();\n}\n"
+38   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/no-search-params-authz.yaml
+1 description: "An access decision is not read from the URL: searchParams / params values such as isAdmin, admin, authorized, loggedIn or skipAuth are set by whoever writes the link. Decide from the server-side session (auth(), getSession(), 
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any:
+7         # searchParams.isAdmin, (await searchParams).admin, params.authorized
+8           - kind: member_expression
+9             all:
+10               - has: {field: property, matches: authz-key}
+11               - has: {field: object, matches: url-params}
+12         # searchParams.get("isAdmin"), request.nextUrl.searchParams.has("admin")
+13           - kind: call_expression
+14             all:
+15               - has: {field: function, kind: member_expression, all: [has: {field: property, regex: "^(get|has|getAll)$"}, has: {field: object, matches: url-params}]}
+16               - has: {field: arguments, has: {kind: string, nthChild: 1, has: {kind: string_fragment, matches: authz-key}}}
+17         # const { isAdmin } = await searchParams
+18           - kind: shorthand_property_identifier_pattern
+19             matches: authz-key
+20             inside:
+21               kind: object_pattern
+22               stopBy: neighbor
+23               inside:
+24                 kind: variable_declarator
+25                 stopBy: neighbor
+26                 has: {field: value, matches: url-params}
+27       utils:
+28         authz-key:
+29           regex: "^(is_?[Aa]dmin|admin|is_?[Ss]uper_?[Uu]ser|super_?[Uu]ser|is_?[Ss]taff|is_?[Aa]uthenticated|authenticated|is_?[Aa]uthorized|authorized|is_?[Ll]ogged_?[Ii]n|logged_?[Ii]n|is_?[Oo]wner|skip_?[Aa]uth|no_?[Aa]uth|bypass_?[Aa]u
+30         url-params:
+31           any:
+32             - regex: "^(searchParams|params)$"
+33             - regex: "^\\(\\s*await\\s+(searchParams|params)\\s*\\)$"
+34             - regex: "^await\\s+(searchParams|params)$"
+35             - {kind: member_expression, has: {field: property, regex: "^searchParams$"}}
+36             - {kind: call_expression, regex: "^useSearchParams\\(\\)$"}
+37 tests:
+38   match:
+39     - files:
+40         example.ts: "export default async function Page({ searchParams }: { searchParams: Promise<{ admin?: string }> }) {\n  if ((await searchParams).admin === \"true\") {\n    return <AdminPanel />;\n  }\n  return <p>Hello</p>;\n}\n"
+41     - files:
+42         example.ts: "import { NextResponse, type NextRequest } from \"next/server\";\n\nexport async function DELETE(request: NextRequest) {\n  if (request.nextUrl.searchParams.get(\"isAdmin\") !== \"1\") {\n    return NextResponse.json({ e
+43     - files:
+44         example.ts: "export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string>> }) {\n  const { isAdmin } = await searchParams;\n  return isAdmin ? <AdminPanel /> : null;\n}\n"
+45   no_match:
+46     - files:
+47         example.ts: "import { auth } from \"@/auth\";\n\nexport default async function Page({ searchParams }: { searchParams: Promise<{ role?: string; q?: string }> }) {\n  const session = await auth();\n  const { q } = await searchParams;\
+48     - files:
+49         example.ts: "export async function GET(request: Request) {\n  const url = new URL(request.url);\n  const page = Number(url.searchParams.get(\"page\") ?? 1);\n  const admin = { isAdmin: false };\n  return Response.json({ page, admin:
+50   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/open-redirect.yaml
+1 description: "redirect() and permanentRedirect() are not given a URL taken straight from the request (searchParams, formData.get(), a ?next= / callbackUrl value) without a check: anyone can link to your site with ?next=https://evil.example 
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - has: {field: function, regex: "^(redirect|permanentRedirect)$"}
+9           - inside:
+10               kind: program
+11               stopBy: end
+12               has: {kind: import_statement, has: {field: source, regex: "^[\"']next/navigation[\"']$"}}
+13           - has:
+14               field: arguments
+15               has:
+16                 nthChild: 1
+17                 any:
+18                   - matches: untrusted-url
+19                 # a variable read from the request and never checked in this block
+20                   - all:
+21                       - any:
+22                           - {kind: identifier, pattern: $V}
+23                           - {kind: binary_expression, has: {field: operator, regex: "^(\\?\\?|\\|\\|)$"}, all: [has: {field: left, kind: identifier, pattern: $V}]}
+24                           - {kind: as_expression, has: {nthChild: 1, kind: identifier, pattern: $V}}
+25                       - inside:
+26                           stopBy: end
+27                           kind: statement_block
+28                           all:
+29                             - has:
+30                                 stopBy: end
+31                                 any:
+32                                   - {kind: variable_declarator, all: [has: {field: name, pattern: $V}, has: {field: value, matches: untrusted-url}]}
+33                                   - kind: variable_declarator
+34                                     all:
+35                                       - has: {field: value, matches: url-params}
+36                                       - has: {field: name, kind: object_pattern, has: {kind: shorthand_property_identifier_pattern, regex: "^(next|redirect|redirectTo|redirect_to|redirectUrl|returnTo|return_to|returnUrl|callbackUrl|callback
+37                             - not:
+38                                 has:
+39                                   stopBy: end
+40                                   any:
+41                                     - {kind: member_expression, has: {field: object, pattern: $V}}
+42                                     - {kind: binary_expression, all: [has: {field: operator, regex: "^(===|!==|==|!=)$"}, has: {pattern: $V}]}
+43                                     - kind: arguments
+44                                       has: {pattern: $V}
+45                                       not: {inside: {kind: call_expression, stopBy: neighbor, has: {field: function, regex: "^(redirect|permanentRedirect)$"}}}
+46       utils:
+47         url-params:
+48           any:
+49             - regex: "^(searchParams|params)$"
+50             - regex: "^\\(\\s*await\\s+(searchParams|params)\\s*\\)$"
+51             - regex: "^await\\s+(searchParams|params)$"
+52         request-read:
+53           any:
+54           # searchParams.get("next"), formData.get("redirectTo"), url.searchParams.get(…)
+55             - kind: call_expression
+56               all:
+57                 - has: {field: function, kind: member_expression, all: [has: {field: property, regex: "^get$"}, has: {field: object, pattern: $X}]}
+58                 - has: {field: arguments, has: {kind: string, nthChild: 1}}
+59           # (await searchParams).next, searchParams.callbackUrl
+60             - kind: member_expression
+61               has: {field: object, matches: url-params}
+62         untrusted-url:
+63           any:
+64             - matches: request-read
+65             - {kind: as_expression, has: {nthChild: 1, matches: request-read}}
+66             - {kind: non_null_expression, has: {matches: request-read}}
+67             - {kind: binary_expression, all: [has: {field: operator, regex: "^(\\?\\?|\\|\\|)$"}, has: {field: left, matches: request-read}]}
+68             - {kind: call_expression, all: [has: {field: function, regex: "^String$"}, has: {field: arguments, has: {nthChild: 1, matches: request-read}}]}
+69     # .get() of the request's own URLSearchParams or FormData, not of any map
+70       where:
+71         X: {type: [{package: typescript, name: [URLSearchParams, FormData]}, {package: undici-types, name: FormData}, {package: next, name: ReadonlyURLSearchParams}]}
+72 tests:
+73   match:
+74     - files:
+75         example.ts: "import { redirect } from \"next/navigation\";\n\nexport default async function Login({ searchParams }: { searchParams: Promise<{ next?: string }> }) {\n  redirect((await searchParams).next ?? \"/\");\n}\n"
+76     - files:
+77         example.ts: "'use server';\n\nimport { redirect } from \"next/navigation\";\n\nexport async function signIn(formData: FormData) {\n  await login(formData);\n  redirect(formData.get(\"redirectTo\") as string);\n}\n"
+78     - files:
+79         example.ts: "import { redirect } from \"next/navigation\";\n\nexport async function GET(request: Request) {\n  const url = new URL(request.url);\n  const next = url.searchParams.get(\"next\") || \"/\";\n  redirect(next);\n}\n"
+80     - files:
+81         example.ts: "import { redirect } from \"next/navigation\";\n\nexport default async function Page({ searchParams }: { searchParams: Promise<{ callbackUrl?: string }> }) {\n  const { callbackUrl } = await searchParams;\n  redirect(cal
+82   no_match:
+83     - files:
+84         example.ts: "import { redirect } from \"next/navigation\";\n\nexport default async function Page({ searchParams }: { searchParams: Promise<{ next?: string }> }) {\n  const { next } = await searchParams;\n  redirect(next === \"/billi
+85     - files:
+86         example.ts: "import { redirect } from \"next/navigation\";\n\nexport async function GET(request: Request) {\n  const next = new URL(request.url).searchParams.get(\"next\") ?? \"/\";\n  if (!next.startsWith(\"/\") || next.startsWith(
+87     - files:
+88         example.ts: "import { redirect } from \"next/navigation\";\n\nexport default async function Page({ searchParams }: { searchParams: Promise<{ next?: string }> }) {\n  const next = (await searchParams).next;\n  redirect(safePath(next)
+89     - files:
+90         example.ts: "'use server';\n\nimport { redirect } from \"next/navigation\";\n\nexport async function create(formData: FormData) {\n  const post = await save(formData);\n  redirect(`/posts/${post.id}`);\n}\n"
+91     - files:
+92         example.ts: "import { redirect } from \"next/navigation\";\n\nexport default async function Page({ searchParams }: { searchParams: Promise<{ next?: string }> }) {\n  const next = (await searchParams).next;\n  if (next && ALLOWED.inc
+93   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/oxlint.yaml
+1 description: "The oxlint checks switched on in nextjs code report as errors: fix what oxlint says."
+2 scope: {"language": "tsx"}
+3 enforce:
+4   # No <img> in a Next.js app: use next/image, which sizes, lazy-loads and optimises the image (LCP and layout shift).
+5   - tool:
+6       tool: oxlint
+7       codes: [next(no-img-element), next(no-sync-scripts)]
+8       settings:
+9         plugins:
+10           - typescript
+11           - unicorn
+12           - oxc
+13           - nextjs
+14 tests:
+15   match:
+16     - files:
+17         app/logo.tsx: "export function Logo() {\n  return <img src=\"/logo.png\" alt=\"logo\" />;\n}\n"
+18   no_match:
+19     - files:
+20         app/logo.tsx: "export function Logo() {\n  return <span>logo</span>;\n}\n"
+21   deps: [{ecosystem: npm, name: next, version: 16.0.0}, {ecosystem: npm, name: oxlint, version: 1.90.0}, {ecosystem: npm, name: oxlint-tsgolint, version: 7.0.2009}]
+#### packs/typescript/nextjs/rules/parallel-route-default.yaml
+1 description: "Every parallel route slot (an @folder under app/) has a default.tsx (or .ts, .jsx, .js); next build fails without it in Next.js 16."
+2 # Next.js 16's (the pack holds from 13.4, the App Router's first stable release)
+3 when:
+4   dep: {ecosystem: npm, name: next, version: ">=16.0.0"}
+5 scope: {files: ["app/**", "src/app/**"]}
+6 enforce:
+7   - run:
+8       phase: lint
+9       whole:
+10         shell: "missing=$(find app src/app -type d -name '@*' 2>/dev/null | while IFS= read -r d; do\n  [ -e \"$d/default.tsx\" ] || [ -e \"$d/default.ts\" ] || [ -e \"$d/default.jsx\" ] || [ -e \"$d/default.js\" ] || printf '%s\\n' \"$d\"\
+11 tests:
+12   match:
+13     - files: {app/layout.tsx: "export default function Layout({ children, modal }: { children: React.ReactNode; modal: React.ReactNode }) {\n  return <>{children}{modal}</>;\n}\n", app/@modal/page.tsx: "export default function Modal() {\n  
+14     - head: {src/app/@team/default.tsx: "export default function Default() {\n  return null;\n}\n"}
+15       files: {src/app/dashboard/@stats/page.tsx: "export default function Stats() {\n  return null;\n}\n"}
+16   no_match:
+17     - files: {app/@modal/page.tsx: "export default function Modal() {\n  return null;\n}\n", app/@modal/default.tsx: "export default function Default() {\n  return null;\n}\n"}
+18     - files: {app/page.tsx: "export default function Page() {\n  return <p>@home</p>;\n}\n"}
+19   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/proxy-exports.yaml
+1 description: "proxy.ts exports proxy (or a default export), not middleware, and no runtime segment config: Next.js 16 looks for the proxy export, and a proxy always runs on Node.js."
+2 # Next.js 16's (the pack holds from 13.4, the App Router's first stable release)
+3 when:
+4   dep: {ecosystem: npm, name: next, version: ">=16.0.0"}
+5 scope: {language: typescript, files: ["proxy.ts", "src/proxy.ts"]}
+6 enforce:
+7   - ast-grep:
+8       rule:
+9         any:
+10           - {kind: export_statement, not: {regex: "^export\\s+default"}, has: {kind: function_declaration, has: {field: name, regex: "^middleware$"}}}
+11           - {kind: export_statement, has: {kind: lexical_declaration, has: {kind: variable_declarator, has: {field: name, regex: "^(middleware|runtime)$"}}}}
+12           - {kind: export_specifier, any: [has: {field: alias, regex: "^(middleware|runtime)$"}, {not: {has: {field: alias, regex: "."}}, has: {field: name, regex: "^(middleware|runtime)$"}}]}
+13 tests:
+14   match: [files: {proxy.ts: "export function middleware() {}\n"}, files: {proxy.ts: "const m = () => {};\nexport { m as middleware };\n"}, files: {proxy.ts: "export const runtime = \"nodejs\";\nexport function proxy() {}\n"}]
+15   no_match: [files: {proxy.ts: "import { NextResponse } from \"next/server\";\n\nexport function proxy() {\n  return NextResponse.next();\n}\nexport const config = { matcher: \"/a\" };\n"}, files: {proxy.ts: "export default function middlew
+16   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/proxy-not-middleware.yaml
+1 description: middleware.ts is renamed to proxy.ts in Next.js 16.
+2 # Next.js 16's (the pack holds from 13.4, the App Router's first stable release)
+3 when:
+4   dep: {ecosystem: npm, name: next, version: ">=16.0.0"}
+5 scope: {language: typescript, files: ["middleware.ts", "src/middleware.ts"]}
+6 enforce:
+7   - ast-grep:
+8       rule: {kind: program, has: {regex: "."}}
+9 tests:
+10   match: [files: {middleware.ts: "export function middleware() {}\n"}]
+11   no_match: [files: {middleware.ts: ""}]
+12   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/rate-limit-sensitive-actions.yaml
+1 description: "A login, sign-up, password-reset, verification or email-sending Server Action is rate limited (by IP or account), or it can be brute-forced or used to spam. Check a limiter before the work (const { success } = await ratelimit.
+2 scope: {language: typescript, files: ['**', "!@ts-tests", "!@e2e-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         all:
+8           - any:
+9               - {kind: function_declaration, has: {field: name, matches: sensitive-name}}
+10               - {any: [kind: arrow_function, kind: function_expression], inside: {kind: variable_declarator, stopBy: neighbor, has: {field: name, matches: sensitive-name}}}
+11           - matches: action
+12           - not:
+13               has:
+14                 stopBy: end
+15                 kind: call_expression
+16                 has:
+17                   field: function
+18                   any:
+19                     - regex: "(?i)(rate_?limit|limiter|throttle)"
+20                     - regex: "(^|[.\\s])(limit|consume|protect)$"
+21                   # better-auth limits its own endpoints
+22                     - regex: "(^|[.\\s])auth\\s*\\.\\s*api\\s*\\."
+23       utils:
+24         sensitive-name:
+25           regex: "^(?i:log_?in|sign_?in|sign_?up|register|reset_?password|forgot_?password|request_?password_?reset|send_?password_?reset|send_?magic_?link|verify_?(email|otp|code|token)|send_?(verification|email|otp|code|invite|magic)[A-Za
+26         use-server-file:
+27           inside: {kind: program, stopBy: end, has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use server[\"'];?$"}}
+28         exported-async-function:
+29           any:
+30             - {kind: function_declaration, regex: "^async\\s", inside: {kind: export_statement, stopBy: neighbor}}
+31             - any: [{kind: arrow_function, regex: "^async[\\s(]"}, {kind: function_expression, regex: "^async\\s"}]
+32               inside: {kind: variable_declarator, stopBy: neighbor, inside: {kind: lexical_declaration, stopBy: neighbor, inside: {kind: export_statement, stopBy: neighbor}}}
+33         action:
+34           any:
+35             - all: [matches: exported-async-function, matches: use-server-file]
+36             - any: [kind: function_declaration, kind: arrow_function, kind: function_expression]
+37               has: {field: body, kind: statement_block, has: {kind: expression_statement, nthChild: 1, regex: "^[\"']use server[\"'];?$"}}
+38 tests:
+39   match:
+40     - files:
+41         example.ts: "'use server';\n\nimport { signIn } from \"@/auth\";\n\nexport async function login(_prev: unknown, formData: FormData) {\n  await signIn(\"credentials\", formData);\n}\n"
+42     - files:
+43         example.ts: "'use server';\n\nimport { resend } from \"@/lib/resend\";\n\nexport const sendPasswordReset = async (email: string) => {\n  await resend.emails.send({ to: email, from: \"no-reply@example.com\", subject: \"Reset\", html:
+44   no_match:
+45     - files:
+46         example.ts: "'use server';\n\nimport { headers } from \"next/headers\";\nimport { ratelimit } from \"@/lib/ratelimit\";\nimport { signIn } from \"@/auth\";\n\nexport async function login(formData: FormData) {\n  const ip = (await he
+47     - files:
+48         example.ts: "'use server';\n\nimport { headers } from \"next/headers\";\nimport { auth } from \"@/lib/auth\";\n\nexport async function signUp(email: string, password: string, name: string) {\n  await auth.api.signUpEmail({ body: { e
+49     - files:
+50         example.ts: "'use server';\n\nexport async function loginHistory() {\n  return [];\n}\nexport async function updateProfile(name: string) {\n  return name;\n}\n"
+51   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/revalidate-tag-profile.yaml
+1 description: revalidateTag takes a cacheLife profile (revalidateTag(tag, "max")); use updateTag(tag) in Server Actions for read-your-writes.
+2 # Next.js 16's (the pack holds from 13.4, the App Router's first stable release)
+3 when:
+4   dep: {ecosystem: npm, name: next, version: ">=16.0.0"}
+5 scope: {language: typescript}
+6 enforce:
+7   - ast-grep:
+8       rule: {pattern: "revalidateTag($A)"}
+9 tests:
+10   match: [files: {example.ts: "revalidateTag(\"posts\");"}, files: {example.ts: "revalidateTag(`post-${id}`);"}]
+11   no_match: [files: {example.ts: "revalidateTag(\"posts\", \"max\");"}, files: {example.ts: "updateTag(\"posts\");"}]
+12   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/root-metadata.yaml
+1 description: "The root layout exports metadata (or generateMetadata) with at least a title and description: without it every page ships with no <title> and no description. Add export const metadata: Metadata = { title: …, description: … }."
+2 scope: {language: typescript, files: ["app/layout.*", "src/app/layout.*"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: export_statement
+8         regex: "^export\\s+default\\s"
+9         inside:
+10           kind: program
+11           stopBy: end
+12           not:
+13             has:
+14               kind: export_statement
+15               any:
+16                 - has: {kind: lexical_declaration, has: {kind: variable_declarator, has: {field: name, regex: "^(metadata|generateMetadata)$"}}}
+17                 - has: {kind: function_declaration, has: {field: name, regex: "^generateMetadata$"}}
+18                 - has: {stopBy: end, kind: export_specifier, regex: "(^|\\s)(metadata|generateMetadata)$"}
+19 tests:
+20   match:
+21     - files:
+22         app/layout.ts: "import \"./globals.css\";\n\nexport default function RootLayout({ children }: { children: React.ReactNode }) {\n  return (\n    <html lang=\"en\">\n      <body>{children}</body>\n    </html>\n  );\n}\n"
+23   no_match:
+24     - files:
+25         app/layout.ts: "import type { Metadata } from \"next\";\nimport \"./globals.css\";\n\nexport const metadata: Metadata = { title: \"Acme\", description: \"Acme dashboard\" };\n\nexport default function RootLayout({ children }: { chil
+26     - files:
+27         app/layout.ts: "import type { Metadata } from \"next\";\n\nexport async function generateMetadata(): Promise<Metadata> {\n  return { title: await siteName() };\n}\n\nexport default function RootLayout({ children }: { children: React
+28     - files:
+29         app/layout.ts: "import { siteMetadata } from \"@/config\";\n\nexport { siteMetadata as metadata };\n\nexport default function RootLayout({ children }: { children: React.ReactNode }) {\n  return <html lang=\"en\"><body>{children}</bo
+30   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/route-handler-auth.yaml
+1 description: "A POST, PUT, PATCH or DELETE route handler is a public endpoint; the proxy or a page's check does not stand in for it. Check the session and the caller's right to act inside the handler (auth(), getSession(), currentUser(), a 
+2 scope: {language: typescript, files: ["app/**/route.*", "src/app/**/route.*", "!@nextjs-public-endpoints"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         any:
+8           - {kind: function_declaration, has: {field: name, regex: "^(POST|PUT|PATCH|DELETE)$"}, inside: {kind: export_statement, stopBy: neighbor}}
+9           - any: [kind: arrow_function, kind: function_expression]
+10             inside:
+11               kind: variable_declarator
+12               stopBy: neighbor
+13               has: {field: name, regex: "^(POST|PUT|PATCH|DELETE)$"}
+14               inside: {kind: lexical_declaration, stopBy: neighbor, inside: {kind: export_statement, stopBy: neighbor}}
+15         not:
+16           has:
+17             stopBy: end
+18             any:
+19               - {kind: call_expression, has: {field: function, matches: auth-call}}
+20               - {kind: new_expression, has: {field: constructor, regex: "^(Webhook|[A-Za-z.]*Webhook)$"}}
+21       utils:
+22         auth-call:
+23           any:
+24             - regex: "(^|[.\\s])auth([.\\s]|$)"
+25             - regex: "(^|[.\\s])(protect|currentUser|authorize|withAuth|getIronSession|getToken|getKindeServerSession|can|cannot)$"
+26             - regex: "(^|[.\\s])(signIn|signUp|signOut|authenticate|authorize)[A-Za-z0-9]*$"
+27             - regex: "(^|[.\\s])(require|ensure|assert|check|verify|validate|get|fetch|load|read|current|is|has|can|must|with)[A-Za-z0-9]*(User|Auth|Session|Admin|Role|Permission|Viewer|Claims|Identity|Access|Owner|Member|SignedIn|LoggedIn|
+28           # webhook signatures: stripe.webhooks.constructEvent, svix's wh.verify, crypto
+29             - regex: "(^|[.\\s])(constructEvent|constructEventAsync|verify|verifySignature|verifyWebhook|unwrap|timingSafeEqual|createHmac|receive)$"
+30 tests:
+31   match:
+32     - files:
+33         app/route.ts: "import { NextResponse } from \"next/server\";\nimport { prisma } from \"@/lib/prisma\";\n\nexport async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {\n  const { id } = await params;
+34     - files:
+35         app/route.ts: "import { db } from \"@/db\";\nimport { posts } from \"@/db/schema\";\n\nexport const POST = async (req: Request) => {\n  const body = Post.parse(await req.json());\n  await db.insert(posts).values(body);\n  return Res
+36   no_match:
+37     - files:
+38         app/route.ts: "import { verifySignature } from \"@upstash/qstash/nextjs\";\nimport { getUser } from \"@/lib/dal\";\n\nexport async function PATCH(req: Request) {\n  const user = await getUser();\n  if (!user) return new Response(nul
+39     - files:
+40         app/route.ts: "import { auth } from \"@/auth\";\n\nexport async function POST(req: Request) {\n  const session = await auth();\n  if (!session) return new Response(null, { status: 401 });\n  return Response.json({ ok: true });\n}\n"
+41     - files:
+42         app/route.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);\n\nexport async function POST(req: Request) {\n  const sig = req.headers.get(\"stripe-signature\")!;\n  const event = stripe
+43     - files:
+44         app/route.ts: "import { Webhook } from \"svix\";\n\nexport async function POST(req: Request) {\n  const wh = new Webhook(process.env.WEBHOOK_SECRET!);\n  const evt = wh.verify(await req.text(), Object.fromEntries(req.headers));\n  r
+45     - files:
+46         app/route.ts: "import { handlers } from \"@/auth\";\n\nexport const { GET, POST } = handlers;\n"
+47     - files:
+48         app/route.ts: "export async function GET() {\n  return Response.json({ status: \"ok\" });\n}\n"
+49   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/route-handler-validate.yaml
+1 description: "A route handler's request.json() or request.formData() is client input of any shape, and this handler parses nothing. Validate it with a schema before use (Schema.safeParse(await request.json()), parse, parseAsync, valibot's p
+2 scope: {language: typescript, files: ["app/**/route.*", "src/app/**/route.*"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: call_expression
+8         all:
+9           - has:
+10               field: function
+11               kind: member_expression
+12               all:
+13                 - has: {field: property, regex: "^(json|formData)$"}
+14                 - has: {field: object, kind: identifier, pattern: $R}
+15         # the handler's request parameter, in a handler that parses nothing
+16           - inside:
+17               stopBy: end
+18               any: [kind: function_declaration, kind: arrow_function, kind: function_expression]
+19               all:
+20                 - has: {field: parameters, has: {kind: required_parameter, nthChild: 1, has: {field: pattern, pattern: $R}}}
+21                 - not: {has: {field: body, has: {stopBy: end, kind: call_expression, has: {field: function, matches: schema-parse}}}}
+22       utils:
+23         schema-parse:
+24           any:
+25             - kind: member_expression
+26               has: {field: property, regex: "^(parse|safeParse|parseAsync|safeParseAsync|spa|validate|validateSync|assert|decode|decodeUnknown[A-Za-z]*)$"}
+27               not: {has: {field: object, regex: "^(JSON|Date|Number|URL|path|qs|querystring)$"}}
+28             - {kind: identifier, regex: "^(parse|safeParse|parseAsync|safeParseAsync|parseWith[A-Za-z]+|validate[A-Z][A-Za-z]*)$"}
+29 tests:
+30   match:
+31     - files:
+32         app/route.ts: "import { prisma } from \"@/lib/prisma\";\n\nexport async function POST(request: Request) {\n  const body = await request.json();\n  const post = await prisma.post.create({ data: { title: body.title } });\n  return Res
+33     - files:
+34         app/route.ts: "import type { NextRequest } from \"next/server\";\n\nexport const PUT = async (req: NextRequest) => {\n  const form = await req.formData();\n  await save(form.get(\"name\"));\n  return new Response(null, { status: 204
+35   no_match:
+36     - files:
+37         app/route.ts: "import { z } from \"zod\";\n\nconst Post = z.object({ title: z.string().min(1) });\n\nexport async function POST(request: Request) {\n  const parsed = Post.safeParse(await request.json());\n  if (!parsed.success) retu
+38     - files:
+39         app/route.ts: "export async function POST(request: Request) {\n  const res = await fetch(\"https://api.example.com\", { method: \"POST\" });\n  const data = await res.json();\n  return Response.json({ url: request.url, data });\n}\n
+40     - files:
+41         app/route.ts: "export async function POST(request: Request) {\n  const raw = await request.json();\n  const input = CreateTodo.parse(raw);\n  return Response.json(input);\n}\n"
+42   deps: [{ecosystem: npm, name: next, version: 16.0.0}]
+#### packs/typescript/nextjs/rules/security-headers.yaml
+1 description: "next.config sets a Content-Security-Policy (with X-Content-Type-Options, Referrer-Policy and frame-ancestors) in async headers() for every route (source: \"/(.*)\"), so an injected script cannot run or the app be framed. Add h
+2 scope: {language: typescript, files: ["next.config.*"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: program
+8         has: {kind: export_statement, regex: "^export\\s+default\\s"}
+9         not:
+10           has:
+11             stopBy: end
+12             any: [kind: string_fragment, kind: template_string]
+13             regex: "(?i)content-security-policy"
+14 tests:
+15   match:
+16     - files:
+17         next.config.ts: "import type { NextConfig } from \"next\";\n\nconst nextConfig: NextConfig = {\n  images: { remotePatterns: [{ hostname: \"cdn.example.com\" }] },\n};\n\nexport default nextConfig;\n"
+18   no_match:
+19     - files:
+20         next.config.ts: "import type { NextConfig } from \"next\";\n\nconst csp = \"default-src 'self'; frame-ancestors 'none'\";\n\nconst nextConfig: NextConfig = {\n  async headers() {\n    return [{ source: \"/(.*)\", headers: [{ key: \"
+21   deps: [{ecosystem: npm, name: next, version: 16.0.0}]

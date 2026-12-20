@@ -1,0 +1,1388 @@
+#### packs/typescript/astro/rules/no-hybrid-output.yaml
+1 description: "No output: 'hybrid' in astro.config: Astro 5 removed it. The default static output already allows on-demand pages; mark them with export const prerender = false (with an adapter), or use output: 'server'."
+2 scope: {files: ["astro.config.*"]}
+3 enforce:
+4   - grep:
+5       pattern: "output\\s*:\\s*['\"]hybrid['\"]"
+6 when:
+7   dep: {ecosystem: npm, name: astro, version: '>=5.0.0'}
+8 tests:
+9   match:
+10     - files:
+11         astro.config.example: "import { defineConfig } from \"astro/config\";\nimport node from \"@astrojs/node\";\n\nexport default defineConfig({\n  output: \"hybrid\",\n  adapter: node({ mode: \"standalone\" }),\n});\n"
+12   no_match:
+13     - files:
+14         astro.config.example: "import { defineConfig } from \"astro/config\";\nimport node from \"@astrojs/node\";\n\nexport default defineConfig({\n  output: \"server\",\n  adapter: node({ mode: \"standalone\" }),\n});\n"
+15     - files:
+16         astro.config.example: "import { defineConfig } from \"astro/config\";\n\nexport default defineConfig({ site: \"https://example.com\" });\n"
+17   deps: [{ecosystem: npm, name: astro, version: 5.0.0}]
+18 tools: [astro]
+#### packs/typescript/astro/rules/no-secret-in-client-script.yaml
+1 description: "A non-PUBLIC_ variable from import.meta.env is never passed to a client island's props (client:*) or into define:vars: both are written into the page's HTML, so the secret ships to every visitor. Use the secret on the server a
+2 scope: {files: ["**/*.astro"]}
+3 enforce:
+4   - grep:
+5       pattern: '(client:[a-z]+|define:vars).*import\.meta\.env\.([CE-LNOQRT-Z_a-z][A-Za-z0-9_]*([^A-Za-z0-9_]|$)|A([0-9A-RT-Z_a-z][A-Za-z0-9_]*([^A-Za-z0-9_]|$)|([^A-Za-z0-9_]|$)|S([0-9A-RT-Z_a-z][A-Za-z0-9_]*([^A-Za-z0-9_]|$)|([^A-Za-z0-9_
+6 tests:
+7   match:
+8     - files:
+9         example.astro: "---\nimport Checkout from \"../components/Checkout.tsx\";\n---\n<Checkout client:load stripeKey={import.meta.env.STRIPE_SECRET_KEY} />\n"
+10     - files:
+11         example.astro: "---\nimport Map from \"../components/Map.tsx\";\n---\n<Map apiKey={import.meta.env.MAPS_KEY} client:visible />\n"
+12     - files:
+13         example.astro: "---\n---\n<script define:vars={{ token: import.meta.env.API_TOKEN }}>\n  fetch(\"/api\", { headers: { authorization: token } });\n</script>\n"
+14   no_match:
+15     - files:
+16         example.astro: "---\nimport Checkout from \"../components/Checkout.tsx\";\n---\n<Checkout client:load stripeKey={import.meta.env.PUBLIC_STRIPE_KEY} dev={import.meta.env.DEV} />\n"
+17     - files:
+18         example.astro: "---\nimport Checkout from \"../components/Checkout.tsx\";\nconst session = await createSession(import.meta.env.STRIPE_SECRET_KEY);\n---\n<Checkout client:load sessionId={session.id} />\n"
+19     - files:
+20         example.astro: "---\n---\n<script define:vars={{ base: import.meta.env.BASE_URL, site: import.meta.env.SITE }}>\n  console.log(base, site);\n</script>\n"
+21   deps: [{ecosystem: npm, name: astro, version: 7.4.14}]
+#### packs/typescript/astro/rules/no-set-html.yaml
+1 description: No set:html in .astro files; it injects unescaped HTML. Render the content as text or sanitise it in a component.
+2 scope: {files: ["**/*.astro"]}
+3 enforce:
+4   - grep:
+5       pattern: "set:html\\s*="
+6 tests:
+7   match: [files: {example.astro: "---\nconst { body } = Astro.props;\n---\n<article set:html={body} />\n"}]
+8   no_match: [files: {example.astro: "---\nconst { body } = Astro.props;\n---\n<article>{body}</article>\n"}, files: {example.astro: "<p>Use set:text for plain strings.</p>\n"}]
+9   deps: [{ecosystem: npm, name: astro, version: 7.4.14}]
+10 tools: [astro]
+#### packs/typescript/astro/rules/no-view-transitions.yaml
+1 description: "No <ViewTransitions />: Astro 5 renamed it <ClientRouter /> (import { ClientRouter } from \"astro:transitions\") and Astro 6 removed the old name."
+2 scope: {files: ["**/*.astro"]}
+3 enforce:
+4   - grep:
+5       pattern: "<ViewTransitions([\\s/>]|$)|[{,\\s]ViewTransitions\\s*[},].*astro:transitions"
+6 when:
+7   dep: {ecosystem: npm, name: astro, version: '>=5.0.0'}
+8 tests:
+9   match:
+10     - files:
+11         example.astro: "---\nimport { ViewTransitions } from \"astro:transitions\";\n---\n<head>\n  <ViewTransitions />\n</head>\n"
+12     - files:
+13         example.astro: "<head><ViewTransitions/></head>\n"
+14   no_match:
+15     - files:
+16         example.astro: "---\nimport { ClientRouter } from \"astro:transitions\";\n---\n<head>\n  <ClientRouter />\n</head>\n"
+17     - files:
+18         example.astro: "<main transition:name=\"hero\"><h1>View transitions</h1></main>\n"
+19   deps: [{ecosystem: npm, name: astro, version: 5.0.0}]
+20 tools: [astro]
+#### packs/typescript/astro/rules/on-demand-prerender.yaml
+1 description: "In a static Astro site, a page or endpoint that reads the request (Astro.cookies, Astro.request headers, method or body, a POST/PUT/PATCH/DELETE handler) exports const prerender = false: a prerendered page reads it once at bui
+2 scope: {files: ["src/pages/**"]}
+3 enforce:
+4   - run:
+5       phase: lint
+6       whole:
+7         shell: "if grep -qE \"output[[:space:]]*:[[:space:]]*['\\\"]server['\\\"]\" /dev/null $(git ls-files -co --exclude-standard 'astro.config.*'); then exit 0; fi\n_bad=0\nfor _f in $(git ls-files -co --exclude-standard 'src/pages/*.ast
+8       when_changed: ["src/pages/**", "astro.config.*"]
+9 tests:
+10   match:
+11     - files: {src/pages/account.astro: "---\nconst session = Astro.cookies.get(\"session\");\n---\n<p>{session?.value}</p>\n"}
+12     - files: {src/pages/api/subscribe.ts: "export const POST = async ({ request }: { request: Request }) => {\n  const body = await request.formData();\n  return new Response(String(body.get(\"email\")));\n};\n"}
+13   no_match:
+14     - files: {src/pages/account.astro: "---\nexport const prerender = false;\nconst session = Astro.cookies.get(\"session\");\n---\n<p>{session?.value}</p>\n"}
+15     - files: {src/pages/index.astro: "---\nconst title = \"Home\";\n---\n<h1>{title}</h1>\n"}
+16     - files: {astro.config.mjs: "import { defineConfig } from \"astro/config\";\nexport default defineConfig({ output: \"server\" });\n", src/pages/account.astro: "---\nconst session = Astro.cookies.get(\"session\");\n---\n<p>{session?.valu
+17   deps: [{ecosystem: npm, name: astro, version: 7.4.14}]
+18 tools: [astro]
+#### packs/typescript/astro/rules/server-island-fallback.yaml
+1 description: "A server island (server:defer) with no children renders nothing until it loads, so the page jumps. Give it placeholder content: <Component server:defer><div slot=\"fallback\">…</div></Component>."
+2 scope: {files: ["**/*.astro"]}
+3 severity: advice
+4 enforce:
+5   - grep:
+6       pattern: "server:defer([^>]*/>|[^>]*>\\s*</)"
+7 tests:
+8   match:
+9     - files:
+10         example.astro: "---\nimport Avatar from \"../components/Avatar.astro\";\n---\n<header><Avatar server:defer /></header>\n"
+11     - files:
+12         example.astro: "---\nimport Cart from \"../components/Cart.astro\";\n---\n<Cart server:defer count={3}></Cart>\n"
+13   no_match:
+14     - files:
+15         example.astro: "---\nimport Avatar from \"../components/Avatar.astro\";\nimport Generic from \"../components/GenericAvatar.astro\";\n---\n<Avatar server:defer>\n  <Generic slot=\"fallback\" />\n</Avatar>\n"
+16     - files:
+17         example.astro: "---\nimport Avatar from \"../components/Avatar.astro\";\n---\n<Avatar server:defer><span slot=\"fallback\">…</span></Avatar>\n"
+18   deps: [{ecosystem: npm, name: astro, version: 7.4.14}]
+#### packs/typescript/astro/rules/use-astro-env.yaml
+1 description: "Astro 5 reads environment variables through astro:env: declare each one in env.schema in astro.config with envField, then import it from astro:env/server (or astro:env/client), so it is typed and validated at startup, instead 
+2 scope: {language: typescript, files: ["src/**", "!@ts-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: member_expression
+8         has: {field: object, pattern: "import.meta.env"}
+9       # Astro's built-in values stay on import.meta.env
+10         not: {regex: "^import\\.meta\\.env\\.(MODE|DEV|PROD|SSR|SITE|BASE_URL|ASSETS_PREFIX)$"}
+11 when:
+12   dep: {ecosystem: npm, name: astro, version: '>=5.0.0'}
+13 tests:
+14   match:
+15     - files:
+16         src/example.ts: "import Stripe from \"stripe\";\n\nexport const stripe = new Stripe(import.meta.env.STRIPE_SECRET_KEY);\n"
+17     - files:
+18         src/example.ts: "import type { APIRoute } from \"astro\";\n\nexport const GET: APIRoute = () => new Response(import.meta.env.PUBLIC_API_URL);\n"
+19   no_match:
+20     - files:
+21         src/example.ts: "import Stripe from \"stripe\";\nimport { STRIPE_SECRET_KEY } from \"astro:env/server\";\n\nexport const stripe = new Stripe(STRIPE_SECRET_KEY);\n"
+22     - files:
+23         src/example.ts: "export const debug = import.meta.env.DEV && !import.meta.env.SSR;\nexport const base = import.meta.env.BASE_URL;\n"
+24   deps: [{ecosystem: npm, name: astro, version: 5.0.0}]
+25 tools: [astro]
+#### packs/typescript/astro/rules/use-astro-image.yaml
+1 description: "A local image in an .astro file (a relative src, or an imported image's .src) goes through <Image /> or <Picture /> from astro:assets, which sizes, optimises and lazy-loads it; a plain <img> ships the original file and shifts 
+2 scope: {files: ["**/*.astro"]}
+3 severity: advice
+4 enforce:
+5   - grep:
+6       pattern: "<img\\s[^>]*src=(\"\\.\\.?/|'\\.\\.?/|\"/src/|'/src/|\\{[A-Za-z_$][A-Za-z0-9_$]*\\.src\\})"
+7 tests:
+8   match:
+9     - files:
+10         example.astro: "---\n---\n<img src=\"../assets/hero.png\" alt=\"Hero\" />\n"
+11     - files:
+12         example.astro: "---\nimport hero from \"../assets/hero.png\";\n---\n<img src={hero.src} alt=\"Hero\" width={hero.width} height={hero.height} />\n"
+13   no_match:
+14     - files:
+15         example.astro: "---\nimport { Image } from \"astro:assets\";\nimport hero from \"../assets/hero.png\";\n---\n<Image src={hero} alt=\"Hero\" />\n"
+16     - files:
+17         example.astro: "---\nconst { avatar } = Astro.props;\n---\n<img src=\"/favicon.svg\" alt=\"\" width=\"32\" height=\"32\" />\n<img src={avatar} alt=\"\" />\n<img src=\"https://cdn.example.com/a.png\" alt=\"\" />\n"
+18   deps: [{ecosystem: npm, name: astro, version: 7.4.14}]
+19 tools: [astro]
+#### packs/typescript/astro/rules/zod-from-astro-zod.yaml
+1 description: "Astro 6 imports z from astro/zod, not from astro:content or astro:schema (both deprecated): import { z } from \"astro/zod\"."
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any:
+7           - kind: import_specifier
+8             has: {field: name, regex: "^z$"}
+9             inside: {stopBy: end, kind: import_statement, has: {field: source, regex: "^[\"']astro:content[\"']$"}}
+10           - {kind: import_statement, has: {field: source, regex: "^[\"']astro:schema[\"']$"}}
+11 when:
+12   dep: {ecosystem: npm, name: astro, version: '>=6.0.0'}
+13 tests:
+14   match:
+15     - files:
+16         example.ts: "import { defineCollection, z } from \"astro:content\";\n\nexport const collections = { blog: defineCollection({ schema: z.object({ title: z.string() }) }) };\n"
+17     - files:
+18         example.ts: "import { z } from \"astro:schema\";\n\nexport const Input = z.object({ email: z.email() });\n"
+19   no_match:
+20     - files:
+21         example.ts: "import { defineCollection } from \"astro:content\";\nimport { z } from \"astro/zod\";\n\nexport const collections = { blog: defineCollection({ schema: z.object({ title: z.string() }) }) };\n"
+22     - files:
+23         example.ts: "import { z } from \"zod\";\n\nexport const S = z.string();\n"
+24   deps: [{ecosystem: npm, name: astro, version: 6.0.0}]
+25 tools: [astro]
+#### packs/typescript/astro/tools/astro.yaml
+1 # astro, the project's own (§16): `astro check` (diagnostics of .astro files, through the
+2 # Astro language server). The command line is the same on every covered release:
+3 #
+4 # - 1.0.0 is the oldest covered: the first stable release (packages/astro/CHANGELOG-v1.md,
+5 #   1.0.0), with `astro check` built in (verified on 1.0.0).
+6 # - 3.0.0 moved the checker out of `astro` (packages/astro/CHANGELOG-v3.md, 3.0.0, #8188:
+7 #   "The `astro check` command now requires an external package `@astrojs/check` and an
+8 #   install of `typescript` in your project"). Same command; without the package, 5.0.0 and
+9 #   7.4.2 print `[ERROR] [check] The `@astrojs/check` and `typescript` packages are
+10 #   required` and EXIT 0 under CI (nothing checked; outside CI they offer to install it), 3.0.0
+11 #   exits 1 (`Cannot read properties of null (reading 'name')`).
+12 # - 7.3.4 refuses TypeScript 7 (CHANGELOG.md 7.3.4, #18053: "astro check does not currently
+13 #   support TypeScript 7.0"): exit 1 with that error (verified 7.4.2 + TypeScript 7.0.2).
+14 # - No usage-error signature: astro's argument parser ignores unknown options (`astro check
+15 #   --definitely-not-an-option` checks as usual, exit 0/1) and an unknown command prints the
+16 #   help with exit 0, on every release run. A wrong command line can never be told from a
+17 #   result, so `usage` is null.
+19 description: astro, the project's own
+20 source:
+21   - project
+22 packages: {npm: astro}
+23 versions:
+24   verified: "7.4.2"
+25   ranges:
+26     - from: "1.0.0"
+27       source: "withastro/astro packages/astro/CHANGELOG-v1.md 1.0.0; CHANGELOG-v3.md 3.0.0 (#8188: astro check needs @astrojs/check and typescript)"
+28       ops:
+29         "check": [check]
+30 operations:
+31   "check": {rest: true}
+32 usage:
+33 errors: {stream: stdout}
+#### packs/typescript/aws-cdk/capabilities/pulumi-migration.yaml
+1 # Adapted from pulumi-cdk-to-pulumi, https://github.com/pulumi/agent-skills
+2 # (migration/skills/pulumi-cdk-to-pulumi), Apache License 2.0.
+3 description: Moving an AWS CDK app to Pulumi from its synthesized templates, until the Pulumi preview shows no change.
+4 relevant:
+5   - The task is to migrate an AWS CDK app or stack to Pulumi.
+6 deliver: on-demand
+7 text: |
+8   1. Ask which AWS account and region the stacks are deployed to; a synth in the wrong region gives the wrong template.
+9   2. Synthesize: `npx cdk synth --quiet`. `cdk.out/manifest.json` lists the stacks; each `cdk.out/<stack>.template.json` lists its resources (logical id, type, properties). That is the inventory to rebuild.
+10   3. Write the Pulumi program resource by resource from the templates and the CDK code (keep the CDK code's conditions and per-environment values); bundled assets (`NodejsFunction`, `bundling`) need their build step in the new program.
+11   4. To keep the deployed resources, import them instead of creating them: `pulumi import <type> <name> <id>`, or the `import` resource option, with the ids from `aws cloudformation list-stack-resources --stack-name <stack>`.
+12   5. Run `pulumi preview` and read the plan; change the program until it shows no create, update, replace or delete for the imported resources.
+#### packs/typescript/aws-cdk/commands/cdk.yaml
+1 options:
+2   value: [--profile, -c, --context, -a, --app, -o, --output]
+#### packs/typescript/aws-cdk/pack.yaml
+1 description: AWS CDK apps in TypeScript.
+2 when:
+3   any:
+4     - files: [cdk.json]
+5     - dep: {ecosystem: npm, name: aws-cdk-lib}
+6 norms:
+7   - text: |
+8       AWS CDK: `RemovalPolicy.DESTROY` and `autoDeleteObjects: true` delete data with the stack: use them only where losing the data is intended; `cdk.context.json` is committed, never git-ignored.
+9   - text: |
+10       cdk-nag findings are fixed rather than suppressed: a changed file may not add `NagSuppressions.add…Suppressions` calls.
+#### packs/typescript/aws-cdk/rules/context-committed.yaml
+1 description: cdk.context.json is not git-ignored in a CDK app (cdk.json present); CDK caches context lookups there, and it is committed so synth stays deterministic.
+2 enforce:
+3   - run:
+4       phase: lint
+5       whole:
+6         shell: 'if [ -f cdk.json ] && git check-ignore -q cdk.context.json; then echo "cdk.context.json is git-ignored: commit it (CDK caches context lookups there for deterministic synth)"; false; fi'
+7       when_changed: [.gitignore, "**/.gitignore", cdk.json]
+8 tests:
+9   match:
+10     - files: {cdk.json: "{\"app\": \"npx tsx bin/app.ts\"}\n", .gitignore: "node_modules\ncdk.out\ncdk.context.json\n"}
+11   no_match:
+12     - files: {cdk.json: "{\"app\": \"npx tsx bin/app.ts\"}\n", .gitignore: "node_modules\ncdk.out\n"}
+13     - files: {.gitignore: "cdk.context.json\n"}
+#### packs/typescript/aws-cdk/rules/nag-suppressions.yaml
+1 description: A changed file does not add cdk-nag suppressions (NagSuppressions.add…Suppressions calls, also under an import alias); fix the finding instead.
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       mode: no-increase
+6       rule:
+7         kind: call_expression
+8         all:
+9           - has: {field: function, kind: member_expression, all: [has: {field: object, kind: identifier, pattern: $N}, has: {field: property, regex: "^add\\w*Suppressions\\w*$"}]}
+10           - inside:
+11               kind: program
+12               stopBy: end
+13               has:
+14                 kind: import_statement
+15                 all:
+16                   - has: {field: source, regex: "^[\"']cdk-nag[\"']$"}
+17                   - has:
+18                       stopBy: end
+19                       kind: import_specifier
+20                       any:
+21                         - all: [has: {field: name, regex: "^NagSuppressions$"}, has: {field: alias, pattern: $N}]
+22                         - all: [has: {field: name, regex: "^NagSuppressions$", pattern: $N}, not: {has: {field: alias, kind: identifier}}]
+23 tests:
+24   match:
+25     - files:
+26         example.ts: "import { NagSuppressions } from \"cdk-nag\";\n\nNagSuppressions.addStackSuppressions(stack, [{ id: \"AwsSolutions-IAM4\", reason: \"managed policy\" }]);\n"
+27     - files:
+28         example.ts: "import { NagSuppressions as Nag } from \"cdk-nag\";\n\nNag.addResourceSuppressionsByPath(stack, \"/App/Fn/Role\", [{ id: \"AwsSolutions-IAM5\", reason: \"wildcard\" }]);\n"
+29   no_match:
+30     - files:
+31         example.ts: "import { AwsSolutionsChecks } from \"cdk-nag\";\nimport { Aspects } from \"aws-cdk-lib\";\n\nAspects.of(app).add(new AwsSolutionsChecks());\n"
+32     - files:
+33         example.ts: "import { NagSuppressions } from \"./local\";\n\nNagSuppressions.addStackSuppressions(stack, []);\n"
+#### packs/typescript/aws-cdk/rules/removal-policy-destroy.yaml
+1 description: "RemovalPolicy.DESTROY and autoDeleteObjects: true in a Bucket's props: they let cdk destroy (or a replacement) delete the data; keep them to throwaway stacks."
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         any:
+8           - kind: member_expression
+9             all:
+10               - has: {field: object, pattern: $E}
+11               - has: {field: property, regex: "^DESTROY$"}
+12           - kind: new_expression
+13             all:
+14               - pattern: $B
+15               - has: {field: arguments, has: {kind: object, has: {kind: pair, all: [has: {field: key, regex: "^[\"']?autoDeleteObjects[\"']?$"}, has: {field: value, kind: "true"}]}}}
+16       where:
+17         E: {type: {package: aws-cdk-lib, name: RemovalPolicy}}
+18         B: {type: {package: aws-cdk-lib, name: Bucket}}
+19 tests:
+20   match:
+21     - files:
+22         example.ts: "import { RemovalPolicy, Stack } from \"aws-cdk-lib\";\nimport * as s3 from \"aws-cdk-lib/aws-s3\";\n\nexport class Storage extends Stack {\n  readonly bucket = new s3.Bucket(this, \"Uploads\", { removalPolicy: RemovalPo
+23     - files:
+24         example.ts: "import * as cdk from \"aws-cdk-lib\";\nimport { Bucket } from \"aws-cdk-lib/aws-s3\";\n\nexport class Storage extends cdk.Stack {\n  readonly bucket = new Bucket(this, \"Uploads\", { autoDeleteObjects: true });\n}\n"
+25   no_match:
+26     - files:
+27         example.ts: "import { RemovalPolicy, Stack } from \"aws-cdk-lib\";\nimport * as s3 from \"aws-cdk-lib/aws-s3\";\n\nexport class Storage extends Stack {\n  readonly bucket = new s3.Bucket(this, \"Uploads\", { removalPolicy: RemovalPo
+28     - files:
+29         example.ts: "enum Policy {\n  DESTROY,\n  KEEP,\n}\n\nexport const p = Policy.DESTROY;\nclass Bucket {\n  constructor(readonly o: object) {}\n}\nexport const b = new Bucket({ autoDeleteObjects: true });\n"
+30   deps: [{ecosystem: npm, name: aws-cdk-lib, version: "2.273.0"}, {ecosystem: npm, name: constructs, version: "10.8.1"}]
+#### packs/typescript/aws-lambda/pack.yaml
+1 description: AWS Lambda Node.js handlers.
+2 when:
+3   dep: {ecosystem: npm, name: ['@types/aws-lambda', aws-lambda]}
+4 norms:
+5   - text: |
+6       AWS Lambda: handlers are `async (event, context) => result` and return or throw; callback handlers (a `Callback` parameter, `context.callbackWaitsForEmptyEventLoop`) are not used: the Node.js 24 runtime does not run them.
+#### packs/typescript/aws-lambda/rules/no-callback-handler.yaml
+1 description: "No callback-style Lambda handler: no parameter annotated with aws-lambda's Callback and no context.callbackWaitsForEmptyEventLoop; the Node.js 24 runtime no longer runs callback handlers, async handlers work on every runtime."
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any:
+7         # a parameter annotated with aws-lambda's Callback (the imported type name, aliases included)
+8           - any: [kind: required_parameter, kind: optional_parameter]
+9             all:
+10               - has:
+11                   kind: type_annotation
+12                   has:
+13                     any:
+14                       - {kind: type_identifier, pattern: $T}
+15                       - {kind: generic_type, has: {field: name, pattern: $T}}
+16               - inside:
+17                   kind: program
+18                   stopBy: end
+19                   has:
+20                     kind: import_statement
+21                     all:
+22                       - has: {field: source, regex: "^[\"']aws-lambda[\"']$"}
+23                       - has:
+24                           stopBy: end
+25                           kind: import_specifier
+26                           any:
+27                             - all: [has: {field: name, regex: "^Callback$"}, has: {field: alias, pattern: $T}]
+28                             - all: [has: {field: name, regex: "^Callback$", pattern: $T}, not: {has: {field: alias, kind: identifier}}]
+29           - kind: member_expression
+30             all:
+31               - has: {field: object, pattern: $C}
+32               - has: {field: property, regex: "^callbackWaitsForEmptyEventLoop$"}
+33       where:
+34         C: {type: {package: aws-lambda, name: Context}}
+35 tests:
+36   match:
+37     - files:
+38         example.ts: "import type { Callback as Cb, SQSEvent } from \"aws-lambda\";\n\nexport const handler = (event: SQSEvent, context: unknown, cb: Cb<void>) => {\n  cb(null);\n};\n"
+39     - files:
+40         example.ts: "import type { APIGatewayProxyEvent, Callback, Context } from \"aws-lambda\";\n\nexport function handler(event: APIGatewayProxyEvent, context: Context, callback: Callback) {\n  callback(null, { statusCode: 200, body: eve
+41     - files:
+42         example.ts: "import type { Context } from \"aws-lambda\";\n\nexport async function handler(event: unknown, context: Context) {\n  context.callbackWaitsForEmptyEventLoop = false;\n  return { statusCode: 200 };\n}\n"
+43   no_match:
+44     - files:
+45         example.ts: "import type { APIGatewayProxyEvent, APIGatewayProxyResult, Context } from \"aws-lambda\";\n\nexport async function handler(event: APIGatewayProxyEvent, context: Context): Promise<APIGatewayProxyResult> {\n  return { sta
+46     - files:
+47         example.ts: "type Callback = (err: Error | null) => void;\n\nexport function done(cb: Callback) {\n  cb(null);\n}\n"
+48     - files:
+49         example.ts: "import type { Callback } from \"./types\";\n\nexport function done(cb: Callback<string>) {\n  cb(null);\n}\n"
+50   deps: [{ecosystem: npm, name: "@types/aws-lambda", version: "8.10.164"}]
+#### packs/typescript/aws-s3/pack.yaml
+1 description: AWS SDK v3 S3 client.
+2 when:
+3   dep: {ecosystem: npm, name: ['@aws-sdk/client-s3', '@aws-sdk/s3-presigned-post']}
+4 norms:
+5   - text: |
+6       AWS S3: uploads set no `public-read` / `public-read-write` ACL; objects are served through CloudFront or presigned GET URLs.
+#### packs/typescript/aws-s3/rules/no-public-acl.yaml
+1 description: "No public-read / public-read-write ACL on S3 uploads (PutObjectCommand, CreateMultipartUploadCommand, CopyObjectCommand inputs, createPresignedPost Fields / Conditions): new buckets enforce bucket-owner ownership, so the reque
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: string
+8         regex: "^[\"'`]public-read(-write)?[\"'`]$"
+9         any:
+10         # new PutObjectCommand({ ACL: "public-read" }) and the other upload commands
+11           - inside:
+12               kind: pair
+13               stopBy: neighbor
+14               has: {field: key, regex: "^[\"']?ACL[\"']?$"}
+15               inside: {kind: object, stopBy: neighbor, inside: {kind: arguments, stopBy: neighbor, inside: {kind: new_expression, stopBy: neighbor, pattern: $C}}}
+16         # createPresignedPost(client, { Fields: { acl: … }, Conditions: [{ acl: … }] })
+17           - inside:
+18               kind: arguments
+19               stopBy: end
+20               inside:
+21                 kind: call_expression
+22                 stopBy: neighbor
+23                 all:
+24                   - has: {field: function, kind: identifier, pattern: $P}
+25                   - inside:
+26                       kind: program
+27                       stopBy: end
+28                       has:
+29                         kind: import_statement
+30                         all:
+31                           - has: {field: source, regex: "^[\"']@aws-sdk/s3-presigned-post[\"']$"}
+32                           - has:
+33                               stopBy: end
+34                               kind: import_specifier
+35                               any:
+36                                 - all: [has: {field: name, regex: "^createPresignedPost$"}, has: {field: alias, pattern: $P}]
+37                                 - all: [has: {field: name, regex: "^createPresignedPost$", pattern: $P}, not: {has: {field: alias, kind: identifier}}]
+38       where:
+39         C: {type: {package: "@aws-sdk/client-s3", name: [PutObjectCommand, CreateMultipartUploadCommand, CopyObjectCommand]}}
+40 tests:
+41   match:
+42     - files:
+43         example.ts: "import { PutObjectCommand } from \"@aws-sdk/client-s3\";\n\nexport const put = (Key: string, Body: string) => new PutObjectCommand({ Bucket: \"assets\", Key, Body, ACL: \"public-read\" });\n"
+44     - files:
+45         example.ts: "import { createPresignedPost } from \"@aws-sdk/s3-presigned-post\";\nimport type { S3Client } from \"@aws-sdk/client-s3\";\n\nexport const post = (client: S3Client, Key: string) => createPresignedPost(client, { Bucket: 
+46   no_match:
+47     - files:
+48         example.ts: "import { PutObjectCommand } from \"@aws-sdk/client-s3\";\n\nexport const put = (Key: string, Body: string) => new PutObjectCommand({ Bucket: \"assets\", Key, Body, ACL: \"private\" });\n"
+49     - files:
+50         example.ts: "class Upload {\n  constructor(readonly o: object) {}\n}\n\nexport const u = new Upload({ ACL: \"public-read\" });\n"
+51   deps: [{ecosystem: npm, name: "@aws-sdk/client-s3", version: "3.1149.0"}]
+#### packs/typescript/azure-openai/pack.yaml
+1 description: "@azure/openai 1.x (OpenAIClient), superseded by AzureOpenAI from the openai package (the move)."
+2 when:
+3   dep: {ecosystem: npm, name: '@azure/openai', version: "<2.0.0"}
+4 migrations:
+5   - name: openai-azure-client
+6     from: "@azure/openai 1.x (OpenAIClient)"
+7     to: "openai's AzureOpenAI"
+8     when:
+9       dep: {ecosystem: npm, name: '@azure/openai', version: "<2.0.0"}
+10     guide: |
+11       `AzureOpenAI` from the `openai` package is now the preferred JavaScript client for Azure OpenAI.
+12       - Construct `new AzureOpenAI({ azureADTokenProvider, deployment, apiVersion })`. The API version is required.
+13         For Entra ID, build the token provider with `getBearerTokenProvider` from `@azure/identity`; an API key is
+14         highly discouraged.
+15       - Calls are grouped: `client.getChatCompletions(deployment, messages, { maxTokens })` becomes
+16         `client.chat.completions.create({ messages, model: "", max_tokens })`; `streamChatCompletions` becomes
+17         `chat.completions.create({ ..., stream: true })`.
+18       - Option and field names follow the service API (snake_case), not 1.x's camelCase.
+19     sources: ["https://github.com/Azure/azure-sdk-for-js/blob/main/sdk/openai/openai/MIGRATION.md"]
+#### packs/typescript/bcrypt/pack.yaml
+1 description: bcrypt / bcryptjs password hashing.
+2 when:
+3   dep: {ecosystem: npm, name: [bcrypt, bcryptjs]}
+4 norms:
+5   - text: |
+6       bcrypt / bcryptjs: async code awaits `hash()` / `compare()` / `genSalt()`; the `*Sync` variants block the event loop and are not used in async functions.
+#### packs/typescript/bcrypt/rules/no-sync-hash-in-async.yaml
+1 description: "No hashSync / compareSync / genSaltSync from bcrypt or bcryptjs (default, namespace or named import) in an async function: each call blocks the event loop for about 100 ms; await hash() / compare() / genSalt() instead."
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - any:
+9             # bcrypt.hashSync(…), bcrypt the default or namespace import
+10               - has:
+11                   field: function
+12                   kind: member_expression
+13                   all:
+14                     - has: {field: property, regex: "^(hashSync|compareSync|genSaltSync)$"}
+15                     - has: {field: object, kind: identifier, pattern: $B}
+16                     - inside:
+17                         kind: program
+18                         stopBy: end
+19                         has:
+20                           kind: import_statement
+21                           all:
+22                             - has: {field: source, regex: "^[\"']bcrypt(js)?[\"']$"}
+23                             - has: {stopBy: end, kind: identifier, pattern: $B, inside: {any: [kind: import_clause, kind: namespace_import], stopBy: neighbor}}
+24             # hashSync(…) imported by name (aliases included)
+25               - has:
+26                   field: function
+27                   kind: identifier
+28                   pattern: $B
+29                   inside:
+30                     kind: program
+31                     stopBy: end
+32                     has:
+33                       kind: import_statement
+34                       all:
+35                         - has: {field: source, regex: "^[\"']bcrypt(js)?[\"']$"}
+36                         - has:
+37                             stopBy: end
+38                             kind: import_specifier
+39                             any:
+40                               - all: [has: {field: name, regex: "^(hashSync|compareSync|genSaltSync)$"}, has: {field: alias, pattern: $B}]
+41                               - all: [has: {field: name, regex: "^(hashSync|compareSync|genSaltSync)$", pattern: $B}, not: {has: {field: alias, kind: identifier}}]
+42         # the nearest enclosing function is async
+43           - inside:
+44               any: [kind: arrow_function, kind: function_expression, kind: function_declaration, kind: method_definition]
+45               regex: "^((public|private|protected|static|override)\\s+)*async\\b"
+46               stopBy:
+47                 any: [kind: arrow_function, kind: function_expression, kind: function_declaration, kind: method_definition, kind: generator_function, kind: generator_function_declaration]
+48 tests:
+49   match:
+50     - files:
+51         example.ts: "import bcrypt from \"bcrypt\";\n\nexport async function register(password: string) {\n  const hash = bcrypt.hashSync(password, 12);\n  return hash;\n}\n"
+52     - files:
+53         example.ts: "import { compareSync as check } from \"bcryptjs\";\n\nexport class Auth {\n  static async login(password: string, hash: string) {\n    return check(password, hash);\n  }\n}\n"
+54   no_match:
+55     - files:
+56         example.ts: "import bcrypt from \"bcrypt\";\n\nexport async function register(password: string) {\n  return bcrypt.hash(password, 12);\n}\n"
+57     - files:
+58         example.ts: "import { hashSync } from \"bcryptjs\";\n\nexport function seedHash() {\n  return hashSync(\"seed\", 4);\n}\n"
+59     - files:
+60         example.ts: "import bcrypt from \"bcrypt\";\n\nexport async function later() {\n  return () => bcrypt.genSaltSync(10);\n}\n"
+61   deps: [{ecosystem: npm, name: bcrypt, version: 6.0.0}]
+#### packs/typescript/better-auth/pack.yaml
+1 description: Better Auth server configuration (CSRF, cookies, trusted origins).
+2 when:
+3   # the deprecated CLI package too: it gets the move to the auth CLI
+4   dep: {ecosystem: npm, name: [better-auth, '@better-auth/cli']}
+5 norms:
+6   - text: |
+7       Better Auth: CSRF / origin checks and Secure cookies stay on (no `disableCSRFCheck: true`, no `useSecureCookies: false`); `trustedOrigins` lists real origins, never `"*"` or the request's own `Origin` header.
+8     when:
+9       dep: {ecosystem: npm, name: better-auth}
+10 migrations:
+11   - name: better-auth-cli-auth
+12     from: "@better-auth/cli"
+13     to: the `auth` CLI
+14     when:
+15       dep: {ecosystem: npm, name: '@better-auth/cli'}
+16     guide: |
+17       `@better-auth/cli` is no longer supported on npm. Since Better Auth 1.5 its replacement is the standalone `auth` package.
+18       - Replace the `@better-auth/cli` dev dependency with `auth` at the same version as `better-auth`.
+19       - `npx auth generate`, `npx auth migrate` and `npx auth init` replace the old commands; `npx auth upgrade` updates Better Auth.
+20     sources: ["https://better-auth.com/blog/1-5", "https://better-auth.com/docs/concepts/cli", "https://registry.npmjs.org/@better-auth/cli"]
+21   - name: better-auth-1-4
+22     from: Better Auth 1.3 or older
+23     to: Better Auth 1.4
+24     when:
+25       dep: {ecosystem: npm, name: better-auth, version: "<1.4.0-0"}
+26     guide: |
+27       Better Auth 1.4 is ESM only and lists breaking changes:
+28       - `authClient.forgotPassword` is `requestPasswordReset`. `accountInfo` is `GET` (`auth.api.accountInfo({ query })`).
+29         `sendChangeEmailVerification` is removed from `changeEmail`.
+30       - Plugin callbacks that took `request` take `ctx` (`ctx.request`). The passkey plugin is `@better-auth/passkey`.
+31       - The OIDC plugin's `redirectURLs` field is `redirectUrls`, which needs a database migration.
+32       - `advanced.generateId` is removed (use `advanced.database.generateId`). `reactStartCookies` is `tanstackStartCookies`.
+33     sources: ["https://better-auth.com/blog/1-4"]
+34   - name: better-auth-1-5
+35     from: Better Auth 1.4
+36     to: Better Auth 1.5
+37     when:
+38       dep: {ecosystem: npm, name: better-auth, version: ">=1.4.0 <1.5.0-0"}
+39     guide: |
+40       `npx auth upgrade` updates the packages. The `auth` CLI replaces `@better-auth/cli`.
+41       - The API key plugin is `@better-auth/api-key`. Its table's `userId` is `referenceId` and gains `configId`: generate and run the migration.
+42       - All `@deprecated` APIs are removed (for example `onEmailVerification` is `afterEmailVerification`, and
+43         `advanced.database.useNumberId` is `generateId: "serial"`).
+44       - `/forget-password/email-otp` is removed, and `better-auth/adapters/test` is `@better-auth/test-utils/adapter`.
+45     sources: ["https://better-auth.com/blog/1-5"]
+46   - name: better-auth-1-6
+47     from: Better Auth 1.5
+48     to: Better Auth 1.6
+49     when:
+50       dep: {ecosystem: npm, name: better-auth, version: ">=1.5.0 <1.6.0-0"}
+51     guide: |
+52       `npx auth upgrade` updates the packages. 1.6 lists two breaking changes:
+53       - `freshAge` counts from the session's `createdAt`, not `updatedAt`: sensitive operations ask for a recent sign-in more often.
+54       - SAML `InResponseTo` validation is on by default for SP-initiated flows (`enableInResponseToValidation: false` opts out).
+55       - The in-core `oidcProvider` plugin is deprecated for `@better-auth/oauth-provider` and is removed in 1.7.
+56     sources: ["https://better-auth.com/blog/1-6"]
+57   - name: better-auth-1-7
+58     from: Better Auth 1.6
+59     to: Better Auth 1.7
+60     when:
+61       dep: {ecosystem: npm, name: better-auth, version: ">=1.6.0 <1.7.0-0"}
+62     guide: |
+63       `npx auth upgrade` (the `auth` CLI needs Node 22.12) upgrades `better-auth` and every `@better-auth/*` package together.
+64       Prepare data before applying the 1.7 schema, because the CLI does not copy it:
+65       - Microsoft accounts are keyed by `oid`, not `sub`: rewrite those `accountId` rows before taking production traffic.
+66       - `oidcProvider` is removed: copy each `oauthApplication` to an `oauthClient` for `@better-auth/oauth-provider`.
+67         MCP moves to `@better-auth/mcp`.
+68       - SCIM needs full reprovisioning. Device Authorization adds unique indexes (deduplicate first).
+69       - `getIp` is `getIP`. SSO `mapping.id` options are removed.
+70     sources: ["https://better-auth.com/docs/guides/1-7-upgrade-guide"]
+#### packs/typescript/better-auth/roles/better-auth-config.yaml
+1 description: "the Better Auth config (the auth CLI's search paths)"
+2 files: ["{,src/,app/}{,lib/server/,server/auth/,server/,auth/,lib/,utils/}{auth,auth/index}{.ts,.tsx,.js,.jsx,.server.js,.server.ts}"]
+#### packs/typescript/better-auth/rules/no-csrf-disable.yaml
+1 description: "No disableCSRFCheck: true and no useSecureCookies: false in betterAuth({...}) (also under an import alias): they turn off the CSRF / origin check and the Secure cookie flag."
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: pair
+7         all:
+8           - any:
+9               - all:
+10                   - has: {field: key, regex: "^[\"']?disableCSRFCheck[\"']?$"}
+11                   - has: {field: value, kind: "true"}
+12               - all:
+13                   - has: {field: key, regex: "^[\"']?useSecureCookies[\"']?$"}
+14                   - has: {field: value, kind: "false"}
+15           - inside:
+16               kind: arguments
+17               stopBy: end
+18               inside:
+19                 kind: call_expression
+20                 stopBy: neighbor
+21                 all:
+22                   - has: {field: function, kind: identifier, pattern: $B}
+23                   - inside:
+24                       kind: program
+25                       stopBy: end
+26                       has:
+27                         kind: import_statement
+28                         all:
+29                           - has: {field: source, regex: "^[\"']better-auth[\"']$"}
+30                           - has:
+31                               stopBy: end
+32                               kind: import_specifier
+33                               any:
+34                                 - all: [has: {field: name, regex: "^betterAuth$"}, has: {field: alias, pattern: $B}]
+35                                 - all: [has: {field: name, regex: "^betterAuth$", pattern: $B}, not: {has: {field: alias, kind: identifier}}]
+36 tests:
+37   match:
+38     - files:
+39         example.ts: "import { betterAuth } from \"better-auth\";\n\nexport const auth = betterAuth({ advanced: { disableCSRFCheck: true } });\n"
+40     - files:
+41         example.ts: "import { betterAuth as createAuth } from \"better-auth\";\n\nexport const auth = createAuth({ baseURL: \"https://app.example.com\", advanced: { useSecureCookies: false } });\n"
+42   no_match:
+43     - files:
+44         example.ts: "import { betterAuth } from \"better-auth\";\n\nexport const auth = betterAuth({ advanced: { useSecureCookies: true, disableCSRFCheck: false } });\n"
+45     - files:
+46         example.ts: "import { betterAuth } from \"./auth-factory\";\n\nexport const auth = betterAuth({ advanced: { disableCSRFCheck: true } });\n"
+47   deps: [{ecosystem: npm, name: better-auth, version: 1.7.29}]
+#### packs/typescript/better-auth/rules/schema-check.yaml
+1 description: "Better Auth's own schema check passes (better-auth check schema --config <the file of role @better-auth-config>: the CLI of the auth package; its adapter drives it from 1.7.6, the first release with the command, and reports an
+2 scope: {files: ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts", "**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs", "**/*.prisma"]}
+3 enforce:
+4   - run:
+5       phase: migration
+6       whole:
+7         shell: |
+8           cfg=$(printf '%s\n' {role:better-auth-config} | grep . | head -n 1)
+9           if [ -z "$cfg" ]; then echo 'no Better Auth config (file role better-auth-config names no file; set it in forge.yaml: roles: {better-auth-config: {set: [src/lib/auth.ts]}})'; exit 77; fi
+10           if ! grep -Eq 'better-auth/adapters/drizzle|better-auth/adapters/prisma|@better-auth/drizzle-adapter|@better-auth/prisma-adapter' "$cfg" && [ {fact:db.host} != local ]; then
+11             printf 'no local database (the Better Auth adapter of %s checks the live database)\n' "$cfg"; exit 77
+12           fi
+13           {op:better-auth/schema-check} "$cfg" > {tmp}/better-auth.out 2>&1
+14           case $? in
+15             0) ;;
+16             1) sed -n '/^[A-Za-z]* schema mismatch/,$p' {tmp}/better-auth.out | grep . || cat {tmp}/better-auth.out; printf 'Add the tables and fields above (generate them with the auth CLI or your ORM, then migrate).\n'; exit 1 ;;
+17             *) printf 'the schema check could not run: %s\n' "$(grep . {tmp}/better-auth.out | tail -n 1)"; exit 77 ;;
+18           esac
+19       timeout: 180
+20 tests:
+21   match:
+22     - files:
+23         src/lib/auth.ts: "import { betterAuth } from \"better-auth\";\nimport { drizzleAdapter } from \"better-auth/adapters/drizzle\";\nimport * as schema from \"../db/schema\";\n\nexport const auth = betterAuth({ database: drizzleAdapter(
+24         src/db/schema.ts: "import { integer, sqliteTable, text } from \"drizzle-orm/sqlite-core\";\n\nexport const user = sqliteTable(\"user\", { id: text(\"id\").primaryKey() });\n"
+25   no_match:
+26     - files:
+27         src/lib/auth.ts: "import { betterAuth } from \"better-auth\";\nimport { drizzleAdapter } from \"better-auth/adapters/drizzle\";\nimport * as schema from \"../db/schema\";\n\nexport const auth = betterAuth({ database: drizzleAdapter(
+28         src/db/schema.ts: "import { integer, sqliteTable, text } from \"drizzle-orm/sqlite-core\";\n\nconst ts = (n: string) => integer(n, { mode: \"timestamp_ms\" });\nexport const user = sqliteTable(\"user\", { id: text(\"id\").primaryKey
+29   deps:
+30     - {ecosystem: npm, name: better-auth, version: 1.7.14}
+31     - {ecosystem: npm, name: drizzle-orm, version: 0.45.4}
+32     - {ecosystem: npm, name: auth, version: 1.7.14}
+33 tools: [better-auth]
+#### packs/typescript/better-auth/rules/trusted-origins.yaml
+1 description: "trustedOrigins in betterAuth({...}) has no \"*\" entry and is not a function returning the request's own Origin header (alone, or with a ?? / || fallback): it is the CSRF and redirect allowlist."
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: pair
+7         all:
+8           - has: {field: key, regex: "^[\"']?trustedOrigins[\"']?$"}
+9           - has:
+10               field: value
+11               any:
+12                 - {kind: array, has: {kind: string, regex: "^[\"'`]\\*[\"'`]$"}}
+13               # a function returning [request.headers.get("origin")] (or with a fallback)
+14                 - all:
+15                     - any: [kind: arrow_function, kind: function_expression]
+16                     - any:
+17                         - has: {field: parameter, pattern: $O}
+18                         - has: {field: parameters, has: {nthChild: 1, has: {field: pattern, pattern: $O}}}
+19                     - any:
+20                         - has: {field: body, kind: array, has: {matches: reflected-origin}}
+21                         - has: {field: body, kind: statement_block, has: {stopBy: end, kind: return_statement, has: {kind: array, has: {matches: reflected-origin}}}}
+22           - inside:
+23               kind: object
+24               stopBy: neighbor
+25               inside:
+26                 kind: arguments
+27                 stopBy: neighbor
+28                 inside:
+29                   kind: call_expression
+30                   stopBy: neighbor
+31                   all:
+32                     - has: {field: function, kind: identifier, pattern: $B}
+33                     - inside:
+34                         kind: program
+35                         stopBy: end
+36                         has:
+37                           kind: import_statement
+38                           all:
+39                             - has: {field: source, regex: "^[\"']better-auth[\"']$"}
+40                             - has:
+41                                 stopBy: end
+42                                 kind: import_specifier
+43                                 any:
+44                                   - all: [has: {field: name, regex: "^betterAuth$"}, has: {field: alias, pattern: $B}]
+45                                   - all: [has: {field: name, regex: "^betterAuth$", pattern: $B}, not: {has: {field: alias, kind: identifier}}]
+46       utils:
+47       # <param>.headers.get("origin") (optional chaining included), alone or with a ?? / || fallback
+48         origin-header:
+49           kind: call_expression
+50           regex: "\\.headers\\.get\\(\\s*[\"'`][Oo]rigin[\"'`]\\s*\\)$"
+51           has: {field: function, has: {stopBy: end, kind: identifier, pattern: $O}}
+52         reflected-origin:
+53           any:
+54             - matches: origin-header
+55             - {kind: binary_expression, regex: "(\\?\\?|\\|\\|)", has: {nthChild: 1, matches: origin-header}}
+56 tests:
+57   match:
+58     - files:
+59         example.ts: "import { betterAuth } from \"better-auth\";\n\nexport const auth = betterAuth({ trustedOrigins: [\"https://app.example.com\", \"*\"] });\n"
+60     - files:
+61         example.ts: "import { betterAuth } from \"better-auth\";\n\nexport const auth = betterAuth({ trustedOrigins: (request) => [request?.headers.get(\"origin\") ?? \"\"] });\n"
+62     - files:
+63         example.ts: "import { betterAuth } from \"better-auth\";\n\nexport const auth = betterAuth({\n  trustedOrigins: async (req) => {\n    return [req!.headers.get(\"origin\")];\n  },\n});\n"
+64   no_match:
+65     - files:
+66         example.ts: "import { betterAuth } from \"better-auth\";\n\nexport const auth = betterAuth({ trustedOrigins: [\"https://app.example.com\", \"https://*.example.com\"] });\n"
+67     - files:
+68         example.ts: "import { betterAuth } from \"better-auth\";\n\nconst ALLOWED = [\"https://app.example.com\"];\nexport const auth = betterAuth({ trustedOrigins: (request) => ALLOWED.filter((o) => o === request?.headers.get(\"origin\")) 
+69     - files:
+70         example.ts: "import { cors } from \"./cors\";\n\nexport const c = cors({ trustedOrigins: [\"*\"] });\n"
+71   deps: [{ecosystem: npm, name: better-auth, version: 1.7.29}]
+#### packs/typescript/better-auth/tools/better-auth.yaml
+1 # better-auth, the CLI binary of the project's Better Auth install (§16). Which package
+2 # provides it: `@better-auth/cli` (bin `better-auth`, 1.0.0 to 1.4.22), then the npm package
+3 # `auth` from 1.5.0 (bins `better-auth`, and `auth` from 1.6.0). `auth` 1.0.0-1.2.0 is an
+4 # unrelated package with an `auth` bin only. `better-auth --version` prints the bare version
+5 # (commander `-V`). What changed, for what Forge asks of it:
+6 #
+7 # - 1.7.6 added the command (better-auth GitHub release v1.7.6, section `auth`, Features:
+8 #   "Added read-only `check` and `check schema` commands to validate your configured adapter
+9 #   schema on demand." #11314). Verified: `auth` 1.7.5 rejects it (`error: unknown option
+10 #   '--config'`, exit 1); @better-auth/cli 1.4.22 and auth 1.5.0 ship no `check` command
+11 #   (their dist registers generate, info, init, login, mcp, migrate, secret [, logout,
+12 #   upgrade]). The CLI's `check schema` code (checkSchemaAction: exit 0 passed, 1
+13 #   SCHEMA_MISMATCH, 2 could not run) is the same in 1.7.6 to 1.7.14; no release note from
+14 #   v1.7.7 to v1.7.14 mentions the schema check. So the first range is the releases the
+15 #   binary has and that cannot (before 1.7.6), the second from 1.7.6.
+16 # - Where it works, checked on the real CLI (2026-10-28, Node 24.3, each release of `auth` with the
+17 #   `better-auth` of the same release): on a SQLite database through Kysely (the live-database
+18 #   path) and on a Drizzle schema (the schema-file path), 1.7.6, 1.7.7, 1.7.8, 1.7.9, 1.7.10,
+19 #   1.7.11, 1.7.12, 1.7.13 and 1.7.14 all exit 1 on a fresh database (missing tables), 0 after
+20 #   `auth migrate` (or on the schema `auth generate` writes), 1 once a plugin adds fields the
+21 #   database or schema lacks (`username()`: drift), and reject an unknown option with
+22 #   commander's `error: unknown option`; 1.7.5 rejects `--config` (no `check` command). So the
+23 #   range starts at 1.7.6, the rule's only gate. The Prisma path was not run (it needs a
+24 #   generated client).
+25 # - Usage errors are commander's: exit 1 (as a schema mismatch) and a line starting with
+26 #   `error: ` (unknown option, unknown command, too many arguments, missing option argument).
+27 #   A mismatch prints `Database schema mismatch` and Better Auth's logger line (`ERROR`,
+28 #   upper case, after a timestamp), never a line starting with lower-case `error: `.
+30 description: better-auth, the CLI binary of the project's Better Auth install
+31 source:
+32   - project
+33 packages: {npm: auth}
+34 versions:
+35   verified: "1.7.14"
+36   ranges:
+37     - from: "1.0.0"
+38       to: "1.7.6"
+39       source: "@better-auth/cli 1.x and auth 1.5.0-1.7.5 have no `check` command; github.com/better-auth/better-auth/releases/tag/v1.7.6 (auth: Added read-only `check` and `check schema` commands, #11314)"
+40       ops:
+41         "schema-check":
+42     - from: "1.7.6"
+43       source: "github.com/better-auth/better-auth/releases/tag/v1.7.6, `auth` Features: `check` and `check schema` commands (#11314)"
+44       ops:
+45         "schema-check": [check, schema, --config, '{args}']
+46 operations:
+47   "schema-check": {rest: true}
+48 usage: {exit: [1], pattern: "^error: (unknown option|unknown command|too many arguments|option .* argument missing|missing required argument)"}
+49 errors: {stream: stderr}
+#### packs/typescript/biome/pack.yaml
+1 description: "Biome, the project's formatter and linter for TypeScript and JavaScript: its tool, the rules that run it and its setups."
+2 migrations:
+3   - name: biome-2
+4     from: Biome 1
+5     to: Biome 2
+6     when:
+7       dep: {ecosystem: npm, name: "@biomejs/biome", version: "<2.0.0"}
+8     guide: |
+9       Forge's Biome checks and their settings are Biome 2's; on Biome 1 only `biome ci` runs.
+10       - Install @biomejs/biome 2.0.x first and run `npx @biomejs/biome migrate --write`: it rewrites biome.json
+11         (`include`/`ignore` become `includes`, the style rules you had on stay errors, and so on). Only then move
+12         to the latest 2.x and run `biome migrate --write` again: a later migrate no longer carries Biome 1's
+13         defaults over.
+14       - Run `biome check --write .` and review what it changes; commit the config and the fixes together.
+15     sources:
+16       - "https://biomejs.dev/guides/upgrade-to-biome-v2"
+17       - "https://biomejs.dev/blog/biome-v2/"
+#### packs/typescript/biome/rules/format-lint.yaml
+1 description: TypeScript and JavaScript files, the Vue, Svelte, Astro and HTML templates and the JSON files Biome reads, are formatted and linted with Biome.
+2 # biome ci . covers every file Biome supports; the changed files too (templates fully with html.experimentalFullSupportEnabled)
+3 scope: {files: ["**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,vue,svelte,astro,html,json,jsonc}"]}
+4 enforce:
+5   - run:
+6       phase: lint
+7       whole: {tool: biome, op: ci, args: [.]}
+8       files: {tool: biome, op: fix}
+9       format_stdin: {tool: biome, op: format}
+10 tests:
+11   match: [files: {example.ts: "export const same = (a: number, b: number) => a == b;\n"}]
+12   no_match: [files: {example.ts: "export const same = (a: number, b: number) => a === b;\n"}]
+13   deps: [{ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}]
+#### packs/typescript/biome/rules/no-unused-suppressions.yaml
+1 description: No biome-ignore comment that suppresses nothing. Biome reports these as warnings only (no setting makes them errors), so this check fails on them.
+2 scope: {language: typescript}
+3 enforce:
+4   - run:
+5       phase: lint
+6       whole:
+7         shell: "! {op:biome/lint} . 2>&1 | grep -E '^[^[:space:]]+:[0-9]+:[0-9]+ suppressions/unused'"
+8       files:
+9         shell: "! {op:biome/lint} {files} 2>&1 | grep -E '^[^[:space:]]+:[0-9]+:[0-9]+ suppressions/unused'"
+10 tests:
+11   match:
+12     - files:
+13         example.ts: "// biome-ignore lint/suspicious/noDoubleEquals: legacy comparison\nexport const same = (a: number, b: number) => a === b;\n"
+14   no_match:
+15     - files:
+16         example.ts: "// biome-ignore lint/suspicious/noDoubleEquals: compares a number with its string form on purpose\nexport const same = (a: number, b: string) => a == b;\n"
+17     - files:
+18         example.ts: "export const same = (a: number, b: number) => a === b;\n"
+19   deps: [{ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}]
+20 tools: [biome]
+#### packs/typescript/biome/setups/biome-config/biome.json
+1 {
+2   "$schema": "https://biomejs.dev/schemas/2.6.4/schema.json",
+3   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+4   "formatter": { "enabled": true, "indentStyle": "space" },
+5   "linter": { "enabled": true, "rules": { "preset": "recommended" } },
+6   "assist": { "actions": { "source": { "organizeImports": "on" } } }
+7 }
+#### packs/typescript/biome/setups/biome-config/setup.yaml
+1 title: Biome
+2 order: 5
+3 when:
+4   all:
+5     - rules:
+6         - typescript/biome/format-lint
+7     - not:
+8         files:
+9           - biome.json
+10           - biome.jsonc
+11 actions:
+12   - template: {file: biome.json, template: biome.json}
+13     what: create biome.json with Forge's starting settings
+#### packs/typescript/biome/setups/install/setup.yaml
+1 # Biome as a development dependency of the project (§3.5), where a rule the project enforces runs
+2 # it (typescript/biome/format-lint) and the project does not declare it: everyone then formats and lints
+3 # with the same Biome, at a release its adapter drives.
+4 title: Biome
+5 order: 15
+6 when:
+7   rules: [typescript/biome/format-lint]
+8   not:
+9     dep: {ecosystem: npm, name: '@biomejs/biome'}
+10 needs: {ecosystem: npm, role: dev}
+11 actions:
+12   - add: {tool: biome}
+13     what: add biome as a development dependency
+14     why: everyone runs the Biome the project's rules are checked with
+#### packs/typescript/biome/tools/biome.yaml
+1 # Biome, the project's own (§16). What changed between its releases, for what Forge asks of it:
+2 #
+3 # - 1.1.0 is the oldest covered: it is the first release that reads `// biome-ignore`
+4 #   (CHANGELOG_v1.md, 1.1.0: "You can use `// biome-ignore` as suppression comment."). 1.0.0
+5 #   only knows `// rome-ignore`, so a `biome-ignore` comment is no suppression there and
+6 #   typescript/biome/no-unused-suppressions cannot be expressed (verified: 1.0.0 reports nothing on
+7 #   an unused `biome-ignore`, 1.1.0 reports `suppressions/unused`). `ci`, `check --apply`,
+8 #   `--no-errors-on-unmatched` (1.0.0: "Add the new option `--no-errors-on-unmatched`") and
+9 #   `format --stdin-file-path` all exist from 1.0.0.
+10 # - 1.7.0 added the JSON reporter (CHANGELOG_v1.md, 1.7.0: "Added two new options to customise
+11 #   the emitted output of the CLI: `--reporter=json` and `--reporter=json-pretty`"): before it
+12 #   the audit's `lint-json` cannot run.
+13 # - 1.8.0 added `--write` (CHANGELOG_v1.md, 1.8.0: "Add new options `--write`, `--fix` (alias
+14 #   of `--write`) and `--unsafe` to the command `biome lint` and `biome check`"), deprecating
+15 #   `--apply`, which 2.0.0 removed (packages/@biomejs/biome/CHANGELOG.md, 2.0.0: "Removed
+16 #   `--apply` and `--apply-unsafe`"). Before 1.8.0 `fix` is `check --apply`.
+17 # - 1.9.0 made `--max-diagnostics` accept `none` (CHANGELOG_v1.md, v1.9.0: "The option
+18 #   `--max-diagnostics` now accept a `none` value, which lifts the limit of diagnostics
+19 #   shown"). Before, `none` is a usage error and the largest value every older release
+20 #   accepts is 200 (1.0.x-1.1.x cap it at 200: "maximum accepted 200"; 1.7/1.8 at 65535), so
+21 #   `lint` and `ci` list at most 200 diagnostics there (by default Biome stops at 20, which
+22 #   would cut the whole project's check short).
+23 # - Usage errors exit 1, like findings; the line tells them apart: 1.1.x prints the
+24 #   `flags/invalid` diagnostic ("Failed to parse CLI arguments."), later releases bpaf's
+25 #   `Error: ...` (unknown flag, bad value) on stderr. Findings and configuration errors never
+26 #   start a line with either.
+28 description: Biome, the project's own
+29 source:
+30   - project
+31 packages: {npm: '@biomejs/biome'}
+32 # Not served: Biome's daemon (`biome start`, then `--use-server`) is slower than its command
+33 # line, which is native (verified 2.6.3, `ci` on 4,000 files: 0.87 s through the daemon,
+34 # 0.42 s cold; on 300: 0.10 s and 0.07 s), and its LSP server only pushes diagnostics.
+35 versions:
+36   verified: "2.6.3"
+37   ranges:
+38     - from: "1.1.0"
+39       to: "1.7.0"
+40       source: "CHANGELOG_v1.md 1.1.0 (`// biome-ignore`); 1.7.0 (`--reporter=json`)"
+41       ops:
+42         "ci": [ci, --colors=off, --max-diagnostics=200]
+43         "fix": [check, --colors=off, --apply, --no-errors-on-unmatched, '{files}']
+44         "format": [format, --stdin-file-path, '{file}']
+45         "lint": [lint, --colors=off, --max-diagnostics=200]
+46         "lint-json":
+47     - from: "1.7.0"
+48       to: "1.8.0"
+49       source: "CHANGELOG_v1.md 1.7.0: `--reporter=json` and `--reporter=json-pretty`"
+50       ops:
+51         "ci": [ci, --colors=off, --max-diagnostics=200]
+52         "fix": [check, --colors=off, --apply, --no-errors-on-unmatched, '{files}']
+53         "format": [format, --stdin-file-path, '{file}']
+54         "lint": [lint, --colors=off, --max-diagnostics=200]
+55         "lint-json": [lint, --reporter=json, --max-diagnostics=50]
+56     - from: "1.8.0"
+57       to: "1.9.0"
+58       source: "CHANGELOG_v1.md 1.8.0: new options `--write`, `--fix` and `--unsafe` (`--apply` deprecated, removed in 2.0.0)"
+59       ops:
+60         "ci": [ci, --colors=off, --max-diagnostics=200]
+61         "fix": [check, --colors=off, --write, --no-errors-on-unmatched, '{files}']
+62         "format": [format, --stdin-file-path, '{file}']
+63         "lint": [lint, --colors=off, --max-diagnostics=200]
+64         "lint-json": [lint, --reporter=json, --max-diagnostics=50]
+65     - from: "1.9.0"
+66       source: "CHANGELOG_v1.md v1.9.0: `--max-diagnostics` accepts `none`"
+67       ops:
+68         "ci": [ci, --colors=off, --max-diagnostics=none]
+69         "fix": [check, --colors=off, --write, --no-errors-on-unmatched, '{files}']
+70         "format": [format, --stdin-file-path, '{file}']
+71         "lint": [lint, --colors=off, --max-diagnostics=none]
+72         "lint-json": [lint, --reporter=json, --max-diagnostics=50]
+73 operations:
+74   "ci": {rest: true}
+75   "fix": {rest: true, files: many}
+76   "format": {files: one, stdin: true, formats: true}
+77   "lint": {rest: true}
+78   "lint-json": {rest: true}
+79 usage: {exit: [1], pattern: "^(flags/invalid|Error: )"}
+80 errors: {stream: stderr}
+81 codes:
+82   # From each release's configuration_schema.json (every release 1.1.0-2.6.11 read): `since` is the first release
+83   # with the rule in any group, a rename the release it reached its group (most start in nursery). A biome.json
+84   # naming a rule its release does not have is refused ("Found an unknown key").
+85   lint/correctness/noComponentHookFactories: {since: 2.4.12}
+86   lint/correctness/noNestedComponentDefinitions: {since: 2.0.0}
+87   lint/correctness/noNextAsyncClientComponent: {since: 2.2.0}
+88   lint/correctness/noReactPropAssignments: {since: 2.2.0}
+89   lint/correctness/noSolidDestructuredProps: {since: 2.2.0}
+90   lint/correctness/noUndeclaredDependencies: {since: 1.6.0}
+91   lint/correctness/noUnusedFunctionParameters: {since: 1.8.0}
+92   lint/correctness/noUnusedImports: {since: 1.3.0}
+93   lint/correctness/noVueRefAsOperand: {since: 2.4.5}
+94   lint/correctness/noVueSetupPropsReactivityLoss: {since: 2.3.9}
+95   lint/correctness/noVueVIfWithVFor: {since: 2.3.6}
+96   lint/correctness/useVueVForKey: {since: 2.3.11}
+97   lint/correctness/useVueValidTemplateRoot: {since: 2.3.11}
+98   lint/correctness/useVueValidVBind: {since: 2.3.6}
+99   lint/correctness/useVueValidVElse: {since: 2.3.6}
+100   lint/correctness/useVueValidVElseIf: {since: 2.3.6}
+101   lint/correctness/useVueValidVFor: {since: 2.4.15}
+102   lint/correctness/useVueValidVHtml: {since: 2.3.6}
+103   lint/correctness/useVueValidVIf: {since: 2.3.6}
+104   lint/correctness/useVueValidVOn: {since: 2.3.6}
+105   lint/correctness/useVueValidVText: {since: 2.3.7}
+106   lint/nursery/noFloatingPromises: {since: 2.0.0}
+107   lint/nursery/noMisusedPromises: {since: 2.1.0}
+108   lint/nursery/noReactObjectTypeAsDefaultProp: {since: 2.5.15}
+109   lint/nursery/noSvelteAtDebugTags: {since: 2.5.14}
+110   lint/nursery/noUnsafeIframeSandbox: {since: 2.5.13}
+111   lint/nursery/useAwaitThenable: {since: 2.3.9}
+112   lint/nursery/useExhaustiveSwitchCases: {since: 2.0.0}
+113   lint/nursery/useReactCompiler: {since: 2.5.8}
+114   lint/nursery/useSvelteRequireEachKey: {since: 2.5.0}
+115   lint/performance/noImgElement: {since: 1.9.4}
+116   lint/performance/noSyncScripts: {since: 2.3.6}
+117   lint/performance/useSolidForComponent: {since: 2.2.0}
+118   lint/security/noGlobalEval: {since: 1.5.0}
+119   lint/security/noSecrets: {since: 1.9.0}
+120   lint/style/noProcessEnv: {since: 1.9.1}
+121   lint/style/useErrorCause: {since: 2.3.12}
+122   lint/style/useExportType: {since: 1.5.0}
+123   lint/style/useImportType: {since: 1.5.0}
+124   lint/style/useThrowOnlyError: {since: 1.8.0}
+125   lint/suspicious/noConsole: {since: 1.6.0}
+126   lint/suspicious/noEmptyBlockStatements: {since: 1.3.0}
+127   lint/suspicious/noFocusedTests: {since: 1.6.0}
+128   lint/suspicious/noImportCycles: {since: 2.0.0}
+129   lint/suspicious/noProto: {since: 2.3.8}
+130   lint/suspicious/noReactForwardRef: {since: 2.2.5}
+131   lint/suspicious/noShadow: {since: 2.0.0}
+132   lint/suspicious/noTsIgnore: {since: 2.0.0}
+133   lint/suspicious/noUndeclaredEnvVars: {since: 2.3.10}
+134   lint/suspicious/useArraySortCompare: {since: 2.3.5}
+135   lint/suspicious/useErrorMessage: {since: 1.8.0}
+136   renames:
+137     - {code: lint/complexity/noBannedTypes, since: 1.2.0, earlier: [lint/nursery/noBannedTypes]}
+138     - {code: lint/correctness/noComponentHookFactories, since: 2.6.0, earlier: [lint/nursery/noComponentHookFactories]}
+139     - {code: lint/correctness/noNestedComponentDefinitions, since: 2.2.0, earlier: [lint/nursery/noNestedComponentDefinitions]}
+140     - {code: lint/correctness/noNextAsyncClientComponent, since: 2.4.0, earlier: [lint/nursery/noNextAsyncClientComponent]}
+141     - {code: lint/correctness/noUndeclaredDependencies, since: 1.9.0, earlier: [lint/nursery/noUndeclaredDependencies]}
+142     - {code: lint/correctness/noUnusedFunctionParameters, since: 1.9.0, earlier: [lint/nursery/noUnusedFunctionParameters]}
+143     - {code: lint/correctness/noUnusedImports, since: 1.6.0, earlier: [lint/nursery/noUnusedImports]}
+144     - {code: lint/correctness/noVueRefAsOperand, since: 2.6.0, earlier: [lint/nursery/noVueRefAsOperand]}
+145     - {code: lint/correctness/noVueSetupPropsReactivityLoss, since: 2.4.0, earlier: [lint/nursery/noVueSetupPropsReactivityLoss]}
+146     - {code: lint/correctness/noVueVIfWithVFor, since: 2.5.0, earlier: [lint/nursery/noVueVIfWithVFor]}
+147     - {code: lint/correctness/useExhaustiveDependencies, since: 1.3.0, earlier: [lint/nursery/useExhaustiveDependencies]}
+148     - {code: lint/correctness/useHookAtTopLevel, since: 1.3.0, earlier: [lint/nursery/useHookAtTopLevel]}
+149     - {code: lint/correctness/useVueVForKey, since: 2.5.0, earlier: [lint/nursery/useVueVForKey]}
+150     - {code: lint/correctness/useVueValidTemplateRoot, since: 2.5.0, earlier: [lint/nursery/useVueValidTemplateRoot]}
+151     - {code: lint/correctness/useVueValidVBind, since: 2.5.0, earlier: [lint/nursery/useVueValidVBind]}
+152     - {code: lint/correctness/useVueValidVElse, since: 2.5.0, earlier: [lint/nursery/useVueValidVElse]}
+153     - {code: lint/correctness/useVueValidVElseIf, since: 2.5.0, earlier: [lint/nursery/useVueValidVElseIf]}
+154     - {code: lint/correctness/useVueValidVFor, since: 2.6.0, earlier: [lint/nursery/useVueValidVFor]}
+155     - {code: lint/correctness/useVueValidVHtml, since: 2.5.0, earlier: [lint/nursery/useVueValidVHtml]}
+156     - {code: lint/correctness/useVueValidVIf, since: 2.5.0, earlier: [lint/nursery/useVueValidVIf]}
+157     - {code: lint/correctness/useVueValidVOn, since: 2.5.0, earlier: [lint/nursery/useVueValidVOn]}
+158     - {code: lint/correctness/useVueValidVText, since: 2.5.0, earlier: [lint/nursery/useVueValidVText]}
+159     - {code: lint/performance/noAccumulatingSpread, since: 1.3.0, earlier: [lint/nursery/noAccumulatingSpread]}
+160     - {code: lint/performance/noImgElement, since: 2.0.0, earlier: [lint/nursery/noImgElement]}
+161     - {code: lint/performance/noSyncScripts, since: 2.5.0, earlier: [lint/nursery/noSyncScripts]}
+162     - {code: lint/security/noGlobalEval, since: 1.6.0, earlier: [lint/nursery/noGlobalEval]}
+163     - {code: lint/security/noSecrets, since: 2.3.0, earlier: [lint/nursery/noSecrets]}
+164     - {code: lint/style/noProcessEnv, since: 2.0.0, earlier: [lint/nursery/noProcessEnv]}
+165     - {code: lint/style/useErrorCause, since: 2.5.0, earlier: [lint/nursery/useErrorCause]}
+166     - {code: lint/style/useExportType, since: 1.6.0, earlier: [lint/nursery/useExportType]}
+167     - {code: lint/style/useImportType, since: 1.6.0, earlier: [lint/nursery/useImportType]}
+168     - {code: lint/style/useThrowOnlyError, since: 1.9.0, earlier: [lint/nursery/useThrowOnlyError]}
+169     - {code: lint/suspicious/noConsole, since: 1.9.0, earlier: [lint/nursery/noConsole]}
+170     - {code: lint/suspicious/noEmptyBlockStatements, since: 1.6.0, earlier: [lint/nursery/noEmptyBlockStatements]}
+171     - {code: lint/suspicious/noFocusedTests, since: 1.7.0, earlier: [lint/nursery/noFocusedTests]}
+172     - {code: lint/suspicious/noImportCycles, since: 2.4.0, earlier: [lint/nursery/noImportCycles]}
+173     - {code: lint/suspicious/noProto, since: 2.5.0, earlier: [lint/nursery/noProto]}
+174     - {code: lint/suspicious/noReactForwardRef, since: 2.4.0, earlier: [lint/nursery/noReactForwardRef]}
+175     - {code: lint/suspicious/noShadow, since: 2.5.0, earlier: [lint/nursery/noShadow]}
+176     - {code: lint/suspicious/noTsIgnore, since: 2.2.0, earlier: [lint/nursery/noTsIgnore]}
+177     - {code: lint/suspicious/noUndeclaredEnvVars, since: 2.5.0, earlier: [lint/nursery/noUndeclaredEnvVars]}
+178     - {code: lint/suspicious/useArraySortCompare, since: 2.5.0, earlier: [lint/nursery/useArraySortCompare]}
+179     - {code: lint/suspicious/useErrorMessage, since: 1.9.0, earlier: [lint/nursery/useErrorMessage]}
+180 config:
+181   locations:
+182     - {file: biome.json}
+183     - {file: biome.jsonc}
+184   dialect: json
+185   layering:
+186     include: {file: biome.settings.json, key: extends, list: true, dot: true}
+187   create: biome.json
+188   personal: {arg: "--config-path", env: BIOME_CONFIG_PATH}
+189 audit:
+190   op: lint-json
+191   example: files
+192   report:
+193     format: json
+194     json: {items: "diagnostics.*", fields: {code: category, level: severity}}
+195     severity: {error: [error], advice: ["*"]}
+196   unsatisfied: "Biome rules not at error"
+197   effective:
+198     at:
+199       - {code: '^lint/(?P<group>[^/]+)/(?P<name>.+)$', pointers: ['/linter/rules/{group}/{name}/level', '/linter/rules/{group}/{name}', '/linter/rules/{group}'], options: '/linter/rules/{group}/{name}/options'}
+200     on: ["error"]
+201   applies:
+202     files: [biome.json, biome.jsonc]
+203     deps: {npm: "@biomejs/biome"}
+204 diagnostics:
+205   # lines about the whole run, not one finding: dropped from the findings
+206   summary:
+207     - '^(ci|check|lint|format)( ━+)?$'
+208     - '^(ci|check|lint|format) ━+'
+209     - '^Some errors were emitted while'
+210     - '^(ci|check|lint|format): Some errors were emitted'
+211     - '^Checked [0-9]+ files? in '
+212     - '^Found [0-9]+ (errors?|warnings?|infos?)\.$'
+213     - '^Skipped [0-9]+ suggested fixes'
+214     - '^The number of diagnostics exceeds'
+215   lines:
+216     - pattern: '^(?P<path>[^\s:(]+) format( |:|$)'
+217     # a diagnostic's first line: its location and its rule (`lint/<group>/<rule>`), the message on the next lines
+218     - pattern: '^(?P<path>[^\s:(]+):(?P<line>[0-9]+):(?P<column>[0-9]+) (?P<code>lint/[A-Za-z0-9]+/[A-Za-z0-9]+)'
+#### packs/typescript/bullmq/pack.yaml
+1 description: BullMQ queues and workers (and the legacy Bull, for its move to BullMQ).
+2 when:
+3   # bull (maintenance mode per its README) too: it gets the move to BullMQ
+4   dep: {ecosystem: npm, name: [bullmq, bull]}
+5 norms:
+6   - text: |
+7       BullMQ: the ioredis connection of a `Worker` is created with `maxRetriesPerRequest: null` (blocking commands must not fail after retries).
+8     when:
+9       dep: {ecosystem: npm, name: bullmq}
+10 migrations:
+11   - name: bullmq-from-bull
+12     from: Bull
+13     to: BullMQ
+14     when:
+15       dep: {ecosystem: npm, name: bull}
+16     guide: |
+17       Bull is in maintenance mode (bug fixes only), and BullMQ is its rewrite. They are not compatible, so do not point BullMQ at Bull's queues.
+18       - Create new queues for BullMQ (different queue names or a custom `prefix`). Run Bull and BullMQ workers side by side,
+19         with producers adding only to the BullMQ queues, until the Bull queues are drained. Then remove them.
+20       - `job.attemptsMade` counts every finished attempt in BullMQ (a first-try success is 1), only failures in Bull.
+21     sources: ["https://docs.bullmq.io/guide/migrations/bull-to-bullmq", "https://github.com/OptimalBits/bull#readme"]
+22   - name: bullmq-6
+23     from: BullMQ 5
+24     to: BullMQ 6
+25     when:
+26       dep: {ecosystem: npm, name: bullmq, version: "<6.0.0-0"}
+27     guide: |
+28       BullMQ 6 removes repeatable jobs and fails on their Redis data. Move to Job Schedulers while still on the latest 5.x:
+29       - Replace `add(…, { repeat })`, `addBulk` with `repeat`, `getRepeatableJobs`, `removeRepeatable(ByKey)` and `Repeat`
+30         with `upsertJobScheduler` / `getJobSchedulers` / `removeJobScheduler`. `repeat.utc: true` becomes `{ tz: 'UTC' }`.
+31       - On v5, recreate each repeatable job as a scheduler, check it with `getJobSchedulers()`, remove the old entry,
+32         and deploy v6 only when no legacy entries remain and every producer and worker uses schedulers.
+33       - `debounce` is removed (use `deduplication`). `await queue.resume()`. Flow jobs without `jobId` get UUIDs.
+34       - A custom telemetry implementation must provide `createGauge`. Job metrics say `state`, not `status`.
+35     sources: ["https://docs.bullmq.io/guide/migrations/migrate-from-v5-to-v6"]
+#### packs/typescript/bullmq/rules/worker-connection.yaml
+1 description: "A BullMQ Worker whose connection is an inline new IORedis(…) passes maxRetriesPerRequest: null in that client's options; otherwise blocking commands fail after the retries and the worker stops processing jobs."
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: pair
+7         all:
+8           - has: {field: key, regex: "^[\"']?connection[\"']?$"}
+9           - has:
+10               field: value
+11               kind: new_expression
+12               all:
+13                 - pattern: $R
+14                 - not:
+15                     has:
+16                       field: arguments
+17                       has: {kind: object, has: {kind: pair, all: [has: {field: key, regex: "^[\"']?maxRetriesPerRequest[\"']?$"}, has: {field: value, kind: "null"}]}}
+18           - inside:
+19               kind: object
+20               stopBy: neighbor
+21               inside: {kind: arguments, stopBy: neighbor, inside: {kind: new_expression, stopBy: neighbor, pattern: $W}}
+22       where:
+23         W: {type: {package: bullmq, name: Worker}}
+24         R: {type: {package: ioredis, name: Redis}}
+25 tests:
+26   match:
+27     - files:
+28         example.ts: "import { Worker } from \"bullmq\";\nimport IORedis from \"ioredis\";\n\nexport const worker = new Worker(\"emails\", async (job) => job.data, { connection: new IORedis({ host: \"localhost\" }) });\n"
+29     - files:
+30         example.ts: "import { Worker } from \"bullmq\";\nimport { Redis } from \"ioredis\";\n\nexport const worker = new Worker(\"emails\", async () => {}, { connection: new Redis(\"redis://localhost:6379\") });\n"
+31   no_match:
+32     - files:
+33         example.ts: "import { Worker } from \"bullmq\";\nimport IORedis from \"ioredis\";\n\nexport const worker = new Worker(\"emails\", async (job) => job.data, { connection: new IORedis({ host: \"localhost\", maxRetriesPerRequest: null }
+34     - files:
+35         example.ts: "import { Queue } from \"bullmq\";\nimport IORedis from \"ioredis\";\n\nexport const queue = new Queue(\"emails\", { connection: new IORedis() });\n"
+36   deps: [{ecosystem: npm, name: bullmq, version: "6.3.12"}, {ecosystem: npm, name: ioredis, version: "6.0.0"}]
+#### packs/typescript/bun/commands/bun.yaml
+1 local: ["file:", "link:"]
+2     # given no script (`bun`, `bun run -`), it runs its program from stdin, as Node does
+3 stdin: {value: [-r, --require, --import, --loader, --env-file, --cwd, --preload], program: [-e, -p, --eval, --print, --command], before: [run]}
+4 options:
+5   value: [-c, --config, --env-file, -r, --preload]
+6   dir: [--cwd]
+7 managed_by: js.pm
+8 manager:
+9   fact: js.pm
+10   reason: "This project's packages are managed with bun: `bun install` (`bun add <pkg>` to add one); installing with {other} would write another lock file."
+11   detail: "`{command}` installs with {other}"
+12 subcommands:
+13   - sub: [install, i, add, a]
+14     does: add
+15     options:
+16       value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts, --install-strategy]
+17       elsewhere: [-g, --global]
+18       locked: [--frozen-lockfile]
+19   - sub: [x]
+20     does: exec
+21     options:
+22       value: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
+23       package: [-p, --package, -c, --call]
+24     exec: {installed: [path: "node_modules/.bin/{name}", path: "node_modules/{name}/package.json"], scoped: true, paths: true, remote: "a version, URL or repository"}
+25   - sub: [create]
+26     does: create
+27     options:
+28       value: [-w, --workspace, --scope, --init-module]
+29     exec: {installed: [path: "node_modules/.bin/{name}", path: "node_modules/{name}/package.json"], scoped: true, paths: true, remote: "a version, URL or repository", templates: GitHub, initializer: {name: "create-{name}", scope: "@{scope}/
+30   - sub: [run, run-script]
+31     does: run
+#### packs/typescript/bun/commands/bunx.yaml
+1 does: exec
+2 options:
+3   value: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]
+4   package: [-p, --package, -c, --call]
+5 exec: {installed: [path: "node_modules/.bin/{name}", path: "node_modules/{name}/package.json"], scoped: true, paths: true, remote: "a version, URL or repository"}
+#### packs/typescript/bun/data/locks.yaml
+1 # What forge_lock <tool> (and forge_lock alone) read of this package manager (§6.4, §10.5): its lock files
+2 # (in the order it reads them), the one it creates, the manifest the lock derives from, and the
+3 # command that writes it, said to the agent; for forge_lock alone (typescript/lockfile-updated), the rank its lock is
+4 # looked for in, the install that updates it and the rule that keeps it in sync itself; how it
+5 # runs a package's command (`exec`, which texts name as `{locks[js.pm].exec}`). A
+6 # project's .forge/builtins/lock.yaml replaces a key.
+7 bun:
+8   files: [bun.lock, bun.lockb]
+9   default: bun.lock
+10   manifest: package.json
+11   command: bun install --lockfile-only
+12   rank: 4
+13   install: bun install
+14   exec: bunx
+15   kept_by: typescript/bun/lock-sync
+#### packs/typescript/bun/ecosystem.yaml
+1 signals:
+2   js.pm:
+3     - {rank: 20, value: bun, when: {any: [files: [bun.lock], files: [bun.lockb]]}}
+4     - {rank: 30, value: bun, when: {any: [files: {globs: [bun.lock], in: [project]}, files: {globs: [bun.lockb], in: [project]}]}}
+5 locks:
+6   - {rank: 10, ecosystem: npm, lock: bun.lock, reader: bun-lock}
+7 environments:
+8   # a Bun project that asks for Bun's runtime in place of Node (bunfig.toml `run.bun = true`,
+9   # bun.com/docs/runtime/bunfig): its tools run on Bun, except one whose source names Node
+10   # (Playwright, 06.21), which runs from node_modules/.bin
+11   - ecosystem: npm
+12     manager: bun
+13     when: {key: {file: bunfig.toml, at: run.bun, equals: true}}
+14     launch: [bun, run, --bun, "{tool}"]
+15     runtime: bun
+#### packs/typescript/bun/pack.yaml
+1 description: Bun is the package manager.
+2 when:
+3   facts: {js.pm: bun}
+4 norms:
+5   - text: |
+6       Bun is the package manager. Tests that import from `bun:test` run with `bun test`. A change to them adds no `.skip`, `.only`, `.todo`, `.failing`, `.if`/`.skipIf`/`.todoIf` and no mocks (`mock`, `mock.module`, `spyOn`), and does not r
+#### packs/typescript/bun/rules/lock-sync.yaml
+1 description: "bun.lock matches the package.json files; a stale lock is updated with bun install --lockfile-only --ignore-scripts (checked with bun install --frozen-lockfile --lockfile-only, which installs nothing; Bun 1.1.43 and later)."
+2 # a workspace member's lock is its project root's (03.23): judged there, with the members' manifests
+3 when:
+4   not: {unit: member}
+5 enforce:
+6   # Forge keeps the lock in sync (forge_lock relocks a stale one; §10.5), after the lint
+7   # stage's new-dependency checks
+8   - run:
+9       phase: codegen
+10       whole: {function: lock-sync, with: {tool: bun}}
+11       when_changed: ["**/package.json", "bun.lock", "bun.lockb", "bunfig.toml"]
+12 tests:
+13   no_match:
+14     # a lock the project never had is setup (forge apply), not the change's
+15     - head:
+16         package.json: "{\"name\": \"shop\", \"private\": true}\n"
+17       files:
+18         package.json: "{\"name\": \"shop\", \"private\": true, \"dependencies\": {\"zod\": \"4.1.12\"}}\n"
+19     - head:
+20         package.json: "{\"name\": \"shop\", \"private\": true}\n"
+21         bun.lock: "{\n  \"lockfileVersion\": 1,\n  \"workspaces\": {\n    \"\": {\n      \"name\": \"shop\",\n    },\n  },\n  \"packages\": {},\n}\n"
+22       files:
+23         src/index.ts: "export const x = 1;\n"
+24   match:
+25     - head:
+26         package.json: "{\"name\": \"shop\", \"private\": true}\n"
+27         bun.lock: "{\n  \"lockfileVersion\": 1,\n  \"workspaces\": {\n    \"\": {\n      \"name\": \"shop\",\n    },\n  },\n  \"packages\": {},\n}\n"
+28       files:
+29         package.json: "{\"name\": \"shop\", \"private\": true, \"dependencies\": {\"zod\": \"4.1.12\"}}\n"
+#### packs/typescript/bun/rules/no-conditional-expect.yaml
+1 description: "Assertions run on every path of a test that imports from bun:test: no expect() only in a catch block, a .catch() callback or one branch of an if, where the test passes without asserting anything. Assert the outcome directly (a
+2 scope: {language: typescript, files: ["**/*.test.*", "**/*_test.*", "**/*.spec.*", "**/*_spec.*", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         has: {field: function, kind: identifier, regex: "^expect$"}
+8         inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"']bun:test[\"']$"}}}
+9         any:
+10         # in a catch block whose try neither fails the test (expect.unreachable) nor throws
+11           - inside:
+12               kind: catch_clause
+13               stopBy: {any: [kind: arrow_function, kind: function_expression, kind: function_declaration, kind: method_definition]}
+14               inside:
+15                 kind: try_statement
+16                 not:
+17                   has:
+18                     field: body
+19                     has:
+20                       stopBy: end
+21                       any: [pattern: "expect.fail($$$)", pattern: "expect.unreachable($$$)", kind: throw_statement]
+22         # in the callback of a .catch()
+23           - inside:
+24               any: [kind: arrow_function, kind: function_expression]
+25               stopBy: end
+26               inside:
+27                 kind: arguments
+28                 inside:
+29                   kind: call_expression
+30                   has: {field: function, kind: member_expression, has: {field: property, regex: "^catch$"}}
+31         # in one branch of an if: the other branch neither asserts nor fails, and no assertion
+32         # on the condition comes just before it
+33           - inside:
+34               kind: if_statement
+35               stopBy: {any: [kind: arrow_function, kind: function_expression, kind: function_declaration, kind: method_definition]}
+36               not:
+37                 any:
+38                   - all:
+39                       - has:
+40                           field: consequence
+41                           has: {stopBy: end, any: [pattern: "expect($$$)", pattern: "expect.fail($$$)", pattern: "expect.unreachable($$$)", kind: throw_statement]}
+42                       - has:
+43                           field: alternative
+44                           has: {stopBy: end, any: [pattern: "expect($$$)", pattern: "expect.fail($$$)", pattern: "expect.unreachable($$$)", kind: throw_statement]}
+45                   - follows:
+46                       kind: expression_statement
+47                       has: {stopBy: end, pattern: "expect($$$)"}
+48         not:
+49           any:
+50           # the test counts its assertions
+51             - inside:
+52                 stopBy: end
+53                 kind: statement_block
+54                 has: {kind: expression_statement, has: {any: [pattern: "expect.assertions($$$)", pattern: "expect.hasAssertions()"]}}
+55             - inside:
+56                 stopBy: end
+57                 kind: program
+58                 has: {stopBy: end, pattern: "expect.hasAssertions()"}
+59 tests:
+60   match:
+61     - files:
+62         example.test.ts: "import { expect, it } from \"bun:test\";\n\nit(\"rejects\", async () => {\n  try {\n    await load(\"x\");\n  } catch (e) {\n    expect(e).toBeInstanceOf(NotFound);\n  }\n});\n"
+63     - files:
+64         example.test.ts: "import { expect, it } from \"bun:test\";\n\nit(\"rejects\", async () => {\n  await load(\"x\").catch((e) => {\n    expect(e.message).toMatch(/missing/);\n  });\n});\n"
+65     - files:
+66         example.test.ts: "import { expect, it } from \"bun:test\";\n\nit(\"parses\", () => {\n  const r = parse(\"1\");\n  if (r.success) {\n    expect(r.data).toBe(1);\n  }\n});\n"
+67   no_match:
+68     - files:
+69         example.test.ts: "import { expect, it } from \"bun:test\";\n\nit(\"rejects\", async () => {\n  await expect(load(\"x\")).rejects.toBeInstanceOf(NotFound);\n});\n"
+70     - files:
+71         example.test.ts: "import { expect, it } from \"bun:test\";\n\nit(\"rejects\", async () => {\n  expect.assertions(1);\n  try {\n    await load(\"x\");\n  } catch (e) {\n    expect(e).toBeInstanceOf(NotFound);\n  }\n});\n"
+72     - files:
+73         example.test.ts: "import { expect, it } from \"bun:test\";\n\nit(\"rejects\", async () => {\n  try {\n    await load(\"x\");\n    expect.unreachable(\"should throw\");\n  } catch (e) {\n    expect(e).toBeInstanceOf(NotFound);\n  }\n
+74     - files:
+75         example.test.ts: "import { expect, it } from \"bun:test\";\n\nit(\"parses\", () => {\n  const r = parse(\"1\");\n  expect(r.success).toBe(true);\n  if (r.success) {\n    expect(r.data).toBe(1);\n  }\n});\n"
+76     - files:
+77         example.test.ts: "import { expect, it } from \"bun:test\";\n\nit(\"paths\", () => {\n  if (process.platform === \"win32\") {\n    expect(sep).toBe(\"\\\\\");\n  } else {\n    expect(sep).toBe(\"/\");\n  }\n});\n"
+78     - files:
+79         example.test.ts: "import { expect, it } from \"bun:test\";\n\nit(\"loads\", async () => {\n  try {\n    expect(await load(\"x\")).toBe(1);\n  } finally {\n    await reset();\n  }\n});\n"
+80     - files:
+81         example.test.ts: "import { expect, it } from \"bun:test\";\n\nif (process.env.CI) {\n  it(\"slow\", () => {\n    expect(run()).toBe(0);\n  });\n}\n"
+82     - files:
+83         example.test.ts: "import { expect, it } from \"vitest\";\n\nit(\"rejects\", async () => {\n  try {\n    await load(\"x\");\n  } catch (e) {\n    expect(e).toBeInstanceOf(NotFound);\n  }\n});\n"
+#### packs/typescript/bun/rules/no-exit-zero.yaml
+1 description: "A file that imports from bun:test never calls process.exit(0): the run reports success whatever the tests did."
+2 scope: {language: typescript, files: ["**/*.test.*", "**/*_test.*", "**/*.spec.*", "**/*_spec.*", "**/__mocks__/**", "**/test-utils.*", "**/test-helpers.*", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         pattern: "process.exit(0)"
+7         inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"']bun:test[\"']$"}}}
+8 tests:
+9   match: [files: {example.test.ts: "import { afterAll } from \"bun:test\";\n\nafterAll(() => {\n  process.exit(0);\n});\n"}]
+10   no_match: [files: {example.test.ts: "import { afterAll } from \"bun:test\";\n\nafterAll(() => {\n  process.exitCode = process.exitCode ?? 0;\n});\n"}, files: {example.test.ts: "import { afterAll } from \"bun:test\";\n\nafterAll(() => {\n 

@@ -1,0 +1,1585 @@
+{
+ "Forge's layer written only by apply": {
+  "owner_now": "crates/forge-apply/src/desired/tools.rs:148",
+  "status": "single",
+  "owner_should": "forge_apply::desired::tools",
+  "add_impl": {
+   "crates/forge-apply/src/desired/tools.rs:148": "owner",
+   "crates/forge-tools/src/config/mod.rs:510": "delegate"
+  },
+  "note": "Forge's layer is a desired artifact built only in forge-apply desired::tools (render through forge-tools config); no run or hook path writes it (forge-apply is the only writer, INV6).",
+  "enforce": "forge-apply is the only crate that writes owned files (write.rs:168); a CI pattern refuses write_atomic outside forge-apply/forge-core"
+ },
+ "POSIX hook wrapper": {
+  "owner_now": "crates/forge-app/src/host/hooks.rs:122",
+  "status": "single",
+  "owner_should": "forge_app::host::hooks",
+  "add_impl": {
+   "crates/forge-app/src/host/hooks.rs:122": "owner"
+  }
+ },
+ "hook wrapper without Forge": {
+  "owner_now": "crates/forge-app/src/host/hooks.rs:122",
+  "status": "single",
+  "owner_should": "forge_app::host::hooks",
+  "add_impl": {
+   "crates/forge-app/src/host/hooks.rs:122": "owner"
+  }
+ },
+ "PyPI wheels": {
+  "owner_now": "python/pyproject.toml:1",
+  "status": "single",
+  "owner_should": "python/pyproject.toml (packaging, release.yml builds the wheels)",
+  "add_impl": {
+   "python/pyproject.toml:1": "owner",
+   ".github/workflows/release.yml:56": "delegate"
+  }
+ },
+ "SessionStart context holds repository facts only": {
+  "owner_now": "crates/forge-app/src/hook/decide/events.rs:37",
+  "status": "single",
+  "owner_should": "forge_app::hook::decide::events",
+  "add_impl": {
+   "crates/forge-app/src/hook/decide/events.rs:37": "owner",
+   "crates/forge-app/src/hook/snapshot.rs:138": "delegate"
+  }
+ },
+ "accepted include line recorded as included": {
+  "owner_now": "crates/forge-apply/src/diff/includes.rs:58",
+  "status": "single",
+  "owner_should": "forge_apply::diff::includes",
+  "add_impl": {
+   "crates/forge-apply/src/diff/includes.rs:58": "owner",
+   "crates/forge-apply/src/artifact.rs:24": "delegate"
+  }
+ },
+ "accepted setup proposed again": {
+  "owner_now": "crates/forge-apply/src/setup/propose.rs:292",
+  "status": "single",
+  "owner_should": "forge_apply::setup::propose",
+  "add_impl": {
+   "crates/forge-apply/src/setup/propose.rs:292": "owner",
+   "crates/forge-app/src/apply/round.rs:174": "delegate"
+  }
+ },
+ "advice-in-turn severity per trigger": {
+  "owner_now": "crates/forge-check/src/settle.rs:171",
+  "status": "single",
+  "owner_should": "forge_check::settle",
+  "add_impl": {
+   "crates/forge-check/src/settle.rs:171": "owner",
+   "crates/forge-check/src/policy.rs:207": "delegate",
+   "crates/forge-check/src/exec/mod.rs:373": "delegate"
+  }
+ },
+ "agent form of a finding": {
+  "owner_now": "crates/forge-core/src/output.rs:130",
+  "status": "single",
+  "owner_should": "forge_core::output",
+  "add_impl": {
+   "crates/forge-core/src/output.rs:130": "owner"
+  },
+  "note": "the Advice-prefix lint (items.rs:215) belongs to 'content lint of Advice-prefixed text'",
+  "drop_impl": [
+   "crates/forge-packs/src/load/items.rs:213",
+   "crates/forge-packs/src/load/items.rs:215"
+  ]
+ },
+ "apply summary line": {
+  "owner_now": "crates/forge-app/src/apply/mod.rs:139",
+  "status": "single",
+  "owner_should": "forge_app::apply",
+  "add_impl": {
+   "crates/forge-app/src/apply/mod.rs:139": "owner"
+  }
+ },
+ "artifacts Forge owns and remove takes out": {
+  "owner_now": "crates/forge-apply/src/artifact.rs:24",
+  "status": "single",
+  "owner_should": "forge_apply::artifact (Ownership)",
+  "add_impl": {
+   "crates/forge-apply/src/artifact.rs:24": "owner",
+   "crates/forge-app/src/remove.rs:75": "delegate",
+   "crates/forge-apply/src/record.rs:128": "delegate"
+  },
+  "note": "remove is apply of the empty desired state (INV6); what is Forge's is the Ownership of each recorded Change"
+ },
+ "binding of a metavariable for a type question": {
+  "owner_now": "crates/forge-ecosystems/src/python/types.rs:287",
+  "status": "single",
+  "owner_should": "forge_ecosystems::python::types (the per-language binding is pack code)",
+  "add_impl": {
+   "crates/forge-ecosystems/src/python/types.rs:287": "owner"
+  }
+ },
+ "capability reaches the agent as context": {
+  "owner_now": "crates/forge-capabilities/src/deliver.rs:94",
+  "status": "single",
+  "owner_should": "forge_capabilities::deliver",
+  "add_impl": {
+   "crates/forge-capabilities/src/deliver.rs:94": "owner"
+  },
+  "kinds": {
+   "crates/forge-capabilities/src/gates.rs:40": "delegate"
+  }
+ },
+ "capability recorded with definition hash": {
+  "owner_now": "crates/forge-apply/src/desired/meta.rs:18",
+  "status": "single",
+  "owner_should": "forge_apply::desired::meta",
+  "add_impl": {
+   "crates/forge-apply/src/desired/meta.rs:18": "owner"
+  }
+ },
+ "case with unavailable tool fails": {
+  "owner_now": "crates/forge-app/src/pack/judge.rs:175",
+  "status": "single",
+  "owner_should": "forge_app::pack::judge",
+  "add_impl": {
+   "crates/forge-app/src/pack/judge.rs:175": "owner"
+  }
+ },
+ "declared inputs of an action": {
+  "owner_now": "crates/forge-sdk/src/registry.rs:179",
+  "status": "single",
+  "owner_should": "forge_sdk::registry (request built only from the declared inputs) with forge_packs::load::code checking the declaration",
+  "note": "the fam ledger said 'none'; reading: forge-packs load/code.rs checks the declaration at load (02.45), forge-check exec/action/code.rs:96 builds the request from the declared roles/data/tools only, forge-sdk registry/data refuse the rest at run time (08.57): one chain, no copy"
+ },
+ "default severity of a rule": {
+  "owner_now": "crates/forge-packs/src/load/items/rule.rs:103",
+  "status": "multi-same",
+  "owner_should": "forge_packs::model::items (Severity #[default] Error); docs read the resolved severity from the dump",
+  "add_impl": {
+   "crates/forge-packs/src/load/items/rule.rs:103": "owner",
+   "crates/forge-packs/src/model/items.rs:128": "delegate",
+   "docs/src/pages/packs/rules/[...id].astro:31": "copy"
+  },
+  "enforce": "`forge pack dump` emits each rule's resolved severity; the docs pages read it (no 'error' literal in docs/src/pages)",
+  "patch_findings": {
+   "DUP docs/src/pages/packs/rules/[...id].astro:31": {
+    "others": [
+     "docs/src/pages/packs/rules.astro:18",
+     "crates/forge-packs/src/load/items/rule.rs:103"
+    ]
+   }
+  }
+ },
+ "defaults line placement": {
+  "owner_now": "crates/forge-apply/src/desired/norms.rs:83",
+  "status": "single",
+  "owner_should": "forge_apply::desired::norms",
+  "add_impl": {
+   "crates/forge-apply/src/desired/norms.rs:83": "owner",
+   "crates/forge-apply/src/desired/norms.rs:137": "delegate"
+  }
+ },
+ "drift lines": {
+  "owner_now": "crates/forge-apply/src/change.rs:147",
+  "status": "single",
+  "owner_should": "forge_apply::change (Drift Display)",
+  "add_impl": {
+   "crates/forge-apply/src/change.rs:147": "owner"
+  }
+ },
+ "duplicate norm text left out": {
+  "owner_now": "crates/forge-apply/src/desired/norms.rs:111",
+  "status": "single",
+  "owner_should": "forge_apply::desired::norms",
+  "add_impl": {
+   "crates/forge-apply/src/desired/norms.rs:111": "owner",
+   "crates/forge-app/src/hook/cache.rs:302": "delegate"
+  }
+ },
+ "enforcements match structure not prose": {
+  "owner_now": "crates/forge-guard/src/line/lex.rs:145",
+  "status": "single",
+  "owner_should": "forge_guard::line (command words) and forge_check::exec (code structure)",
+  "add_impl": {
+   "crates/forge-guard/src/line/lex.rs:145": "owner"
+  },
+  "note": "structural property: no single function decides it; the guard's lexer drops comments and quoted/heredoc text; grep enforcements are the exception and are bounded by comments engine data (03.58)"
+ },
+ "entry drift": {
+  "owner_now": "crates/forge-apply/src/diff/entries.rs:78",
+  "status": "single",
+  "owner_should": "forge_apply::diff::entries",
+  "add_impl": {
+   "crates/forge-apply/src/diff/entries.rs:78": "owner",
+   "crates/forge-apply/src/change.rs:147": "delegate"
+  }
+ },
+ "example activation of nested framework packs": {
+  "owner_now": "packs/typescript/react/pack.yaml:1",
+  "status": "single",
+  "owner_should": "pack data (packs/typescript/...), decided by forge_model::activation",
+  "add_impl": {
+   "crates/forge-model/src/activation.rs:156": "owner"
+  }
+ },
+ "exit codes": {
+  "owner_now": "crates/forge-app/src/exit.rs:103",
+  "status": "single",
+  "owner_should": "forge_app::exit"
+ },
+ "explain's reason tree": {
+  "owner_now": "crates/forge-app/src/report/mod.rs:454",
+  "status": "single",
+  "owner_should": "forge_app::report"
+ },
+ "file-only accept entry": {
+  "owner_now": "crates/forge-model/src/decisions.rs:174",
+  "status": "single",
+  "owner_should": "forge_model::decisions",
+  "add_impl": {
+   "crates/forge-model/src/decisions.rs:174": "owner"
+  }
+ },
+ "finding outside rule scope": {
+  "owner_now": "crates/forge-check/src/settle.rs:171",
+  "status": "single",
+  "owner_should": "forge_check::settle",
+  "add_impl": {
+   "crates/forge-check/src/settle.rs:171": "owner"
+  },
+  "kinds": {
+   "crates/forge-check/src/settle.rs:124": "delegate"
+  }
+ },
+ "forge.yaml written only for answers": {
+  "owner_now": "crates/forge-app/src/forge_yaml.rs:127",
+  "status": "single",
+  "owner_should": "forge_app::forge_yaml",
+  "add_impl": {
+   "crates/forge-app/src/forge_yaml.rs:127": "owner",
+   "crates/forge-app/src/forge_yaml.rs:54": "delegate"
+  }
+ },
+ "identity of a pack item by path": {
+  "owner_now": "crates/forge-packs/src/load/layout.rs:31",
+  "status": "single",
+  "owner_should": "forge_packs::load::layout"
+ },
+ "include taken out by the dialect": {
+  "owner_now": "crates/forge-tools/src/config/dialect.rs:137",
+  "status": "single",
+  "owner_should": "forge_tools::config::dialect (ConfigDialect::remove_include, one impl per dialect)",
+  "add_impl": {
+   "crates/forge-tools/src/config/dialect.rs:137": "owner",
+   "crates/forge-apply/src/diff/includes.rs:120": "delegate"
+  }
+ },
+ "install.sh PATH warning": {
+  "owner_now": "install.sh:1",
+  "status": "single",
+  "owner_should": "install.sh",
+  "add_impl": {
+   "install.sh:1": "owner"
+  }
+ },
+ "install.sh output prefix": {
+  "owner_now": "install.sh:24",
+  "status": "single",
+  "owner_should": "install.sh",
+  "add_impl": {
+   "install.sh:24": "owner",
+   "npm/claude-forge/bin/claude-forge.js:17": "delegate"
+  }
+ },
+ "install.sh placement and forge symlink": {
+  "owner_now": "install.sh:22",
+  "status": "single",
+  "owner_should": "install.sh",
+  "add_impl": {
+   "install.sh:22": "owner"
+  }
+ },
+ "invalid tool file stops commands": {
+  "owner_now": "crates/forge-app/src/exit.rs:42",
+  "status": "single",
+  "owner_should": "forge_app::exit"
+ },
+ "label of a missing tool": {
+  "owner_now": "crates/forge-tools/src/resolve.rs:88",
+  "status": "single",
+  "owner_should": "forge_tools::resolve (Unavailable::NotInstalled label)",
+  "add_impl": {
+   "crates/forge-tools/src/resolve.rs:88": "owner",
+   "crates/forge-tools/src/resolve.rs:165": "delegate"
+  }
+ },
+ "launcher outside a project": {
+  "owner_now": "crates/forge-launcher/src/lib.rs:70",
+  "status": "single",
+  "owner_should": "forge_launcher",
+  "add_impl": {
+   "crates/forge-launcher/src/lib.rs:70": "owner",
+   "crates/forge-launcher/src/lib.rs:153": "delegate"
+  }
+ },
+ "machine artifact never drift elsewhere": {
+  "owner_now": "crates/forge-apply/src/diff/mod.rs:68",
+  "status": "single",
+  "owner_should": "forge_apply::diff (machine records are per machine: Audience::Machine)",
+  "add_impl": {
+   "crates/forge-apply/src/diff/mod.rs:68": "owner",
+   "crates/forge-apply/src/record.rs:406": "delegate"
+  }
+ },
+ "machine independence of committed artifacts": {
+  "owner_now": "crates/forge-apply/src/desired/mod.rs:142",
+  "status": "single",
+  "owner_should": "forge_apply::desired (build from plan + decisions only)",
+  "add_impl": {
+   "crates/forge-apply/src/desired/mod.rs:142": "owner"
+  },
+  "note": "structural property: no single function decides it; the desired state is built from the plan; machine inputs (tools, sandbox values) only reach machine-audience artifacts"
+ },
+ "marker field form": {
+  "owner_now": "crates/forge-packs/src/wire/mod.rs:60",
+  "status": "multi-same",
+  "owner_should": "forge_packs::wire (marker deserializer)",
+  "add_impl": {
+   "crates/forge-packs/src/wire/mod.rs:60": "owner",
+   "crates/forge-packs/src/wire/mod.rs:65": "delegate",
+   "crates/forge-packs/src/model/command.rs:38": "copy"
+  },
+  "enforce": "one marker deserializer in forge-packs wire; model/command.rs:38 should call it (or the field move to wire)"
+ },
+ "minimum supported Rust version": {
+  "owner_now": "Cargo.toml:8",
+  "status": "single",
+  "owner_should": "Cargo.toml [workspace.package] rust-version",
+  "add_impl": {
+   "Cargo.toml:8": "owner"
+  }
+ },
+ "missing recorded artifacts rewritten": {
+  "owner_now": "crates/forge-apply/src/diff/files.rs:24",
+  "status": "single",
+  "owner_should": "forge_apply::diff::files",
+  "add_impl": {
+   "crates/forge-apply/src/diff/files.rs:24": "owner",
+   "crates/forge-apply/src/diff/entries.rs:78": "delegate"
+  }
+ },
+ "modified drift": {
+  "owner_now": "crates/forge-apply/src/diff/files.rs:24",
+  "status": "single",
+  "owner_should": "forge_apply::diff::files",
+  "add_impl": {
+   "crates/forge-apply/src/diff/files.rs:24": "owner",
+   "crates/forge-apply/src/diff/files.rs:71": "delegate"
+  }
+ },
+ "no MCP entry with settings-local": {
+  "owner_now": "crates/forge-apply/src/desired/mod.rs:325",
+  "status": "single",
+  "owner_should": "forge_apply::desired",
+  "add_impl": {
+   "crates/forge-apply/src/desired/mod.rs:325": "owner"
+  }
+ },
+ "no code binding through text": {
+  "owner_now": "crates/forge-packs/src/load/mod.rs:111",
+  "status": "single",
+  "owner_should": "forge_packs::load (code_ref: typed CodeRef only)",
+  "add_impl": {
+   "crates/forge-packs/src/load/mod.rs:111": "owner"
+  },
+  "note": "structural property: no single function decides it; code is reached only through typed code refs resolved at load"
+ },
+ "no domain names in engine code": {
+  "owner_now": "none",
+  "status": "no-owner",
+  "owner_should": "scripts/ci/architecture.py (a literal check over engine crates)",
+  "note": "principle (INV4/DR14) with no check: see the GAP findings",
+  "enforce": "a criterion in scripts/ci/architecture.py: engine crates hold no string literal naming a pack, tool, language or role from the bundled packs' ids (read from `forge pack dump`)"
+ },
+ "no inheritance from parent pack": {
+  "owner_now": "crates/forge-model/src/activation.rs:156",
+  "status": "single",
+  "owner_should": "forge_model::activation",
+  "add_impl": {
+   "crates/forge-model/src/activation.rs:156": "owner"
+  },
+  "note": "structural property: no single function decides it; items belong to their pack; a child's activation only narrows its own where"
+ },
+ "no norms file at user level": {
+  "owner_now": "crates/forge-apply/src/desired/mod.rs:142",
+  "status": "single",
+  "owner_should": "forge_apply::desired (build)",
+  "add_impl": {
+   "crates/forge-apply/src/desired/mod.rs:142": "owner"
+  }
+ },
+ "what the user level never writes": {
+  "owner_now": "crates/forge-apply/src/desired/mod.rs:142",
+  "status": "single",
+  "owner_should": "forge_apply::desired (build)",
+  "add_impl": {
+   "crates/forge-apply/src/desired/mod.rs:142": "owner"
+  }
+ },
+ "norm content limits": {
+  "owner_now": "none",
+  "status": "no-owner",
+  "owner_should": "pack data review (content lints in forge_packs::load::items)",
+  "note": "a writing rule for pack authors; no code checks a norm's claim",
+  "enforce": "a content lint in forge_packs::load::items for norm texts naming an enforcer ('Forge checks', 'enforced by') or machine state; until then pack review"
+ },
+ "norm update for norms no longer holding": {
+  "owner_now": "crates/forge-app/src/hook/decide/norms.rs:14",
+  "status": "single",
+  "owner_should": "forge_app::hook::decide::norms",
+  "add_impl": {
+   "crates/forge-app/src/hook/decide/norms.rs:14": "owner"
+  }
+ },
+ "not-Forge's drift": {
+  "owner_now": "crates/forge-apply/src/diff/files.rs:24",
+  "status": "single",
+  "owner_should": "forge_apply::diff::files",
+  "add_impl": {
+   "crates/forge-apply/src/diff/files.rs:24": "owner"
+  }
+ },
+ "note never reaches the agent": {
+  "owner_now": "crates/forge-core/src/output.rs:130",
+  "status": "single",
+  "owner_should": "forge_core::output (Note has no agent rendering)",
+  "add_impl": {
+   "crates/forge-core/src/output.rs:130": "owner"
+  },
+  "note": "structural property: no single function decides it; agent text is rendered from Finding/capability/catalogue only; Note has no agent form"
+ },
+ "npm dist tags": {
+  "owner_now": ".github/workflows/release.yml:233",
+  "status": "single",
+  "owner_should": ".github/workflows/release.yml",
+  "add_impl": {
+   ".github/workflows/release.yml:233": "owner"
+  }
+ },
+ "npm package": {
+  "owner_now": "npm/stage.mjs:1",
+  "status": "single",
+  "owner_should": "npm/stage.mjs + npm/claude-forge/bin/claude-forge.js",
+  "add_impl": {
+   "npm/stage.mjs:1": "owner",
+   "npm/claude-forge/bin/claude-forge.js:1": "delegate"
+  }
+ },
+ "npm without platform package": {
+  "owner_now": "npm/claude-forge/bin/claude-forge.js:17",
+  "status": "single",
+  "owner_should": "npm/claude-forge/bin/claude-forge.js",
+  "add_impl": {
+   "npm/claude-forge/bin/claude-forge.js:17": "owner"
+  }
+ },
+ "one function for a tool's config location": {
+  "owner_now": "crates/forge-tools/src/config/mod.rs:65",
+  "status": "single",
+  "owner_should": "forge_tools::config"
+ },
+ "operation action": {
+  "owner_now": "crates/forge-apply/src/setup/propose.rs:157",
+  "status": "single",
+  "owner_should": "forge_apply::setup::propose",
+  "add_impl": {
+   "crates/forge-apply/src/setup/propose.rs:157": "owner"
+  }
+ },
+ "template action": {
+  "owner_now": "crates/forge-apply/src/setup/propose.rs:152",
+  "status": "single",
+  "owner_should": "forge_apply::setup::propose",
+  "add_impl": {
+   "crates/forge-apply/src/setup/propose.rs:152": "owner"
+  }
+ },
+ "options of codes": {
+  "owner_now": "crates/forge-tools/src/config/mod.rs:216",
+  "status": "single",
+  "owner_should": "forge_tools::config"
+ },
+ "pack both added and removed": {
+  "owner_now": "crates/forge-packs/src/model/project.rs:138",
+  "status": "single",
+  "owner_should": "forge_packs::model::project",
+  "add_impl": {
+   "crates/forge-packs/src/model/project.rs:138": "owner"
+  }
+ },
+ "paths frontmatter of a norms file": {
+  "owner_now": "crates/forge-apply/src/desired/norms.rs:83",
+  "status": "single",
+  "owner_should": "forge_apply::desired::norms",
+  "add_impl": {
+   "crates/forge-apply/src/desired/norms.rs:83": "owner"
+  }
+ },
+ "permission entries in settings": {
+  "owner_now": "crates/forge-apply/src/desired/mod.rs:238",
+  "status": "single",
+  "owner_should": "forge_apply::desired"
+ },
+ "sandbox entries": {
+  "owner_now": "crates/forge-apply/src/desired/mod.rs:285",
+  "status": "single",
+  "owner_should": "forge_apply::desired",
+  "add_impl": {
+   "crates/forge-apply/src/desired/mod.rs:285": "owner"
+  },
+  "kinds": {
+   "crates/forge-apply/src/desired/mod.rs:238": "delegate"
+  }
+ },
+ "person form of a finding": {
+  "owner_now": "crates/forge-core/src/output.rs:130",
+  "status": "single",
+  "owner_should": "forge_core::output (Finding person text beside agent_text)",
+  "add_impl": {
+   "crates/forge-core/src/output.rs:130": "delegate"
+  }
+ },
+ "pointer to MCP apply and hooks": {
+  "owner_now": "crates/forge-apply/src/desired/mod.rs:325",
+  "status": "single",
+  "owner_should": "forge_apply::desired (servers)",
+  "add_impl": {
+   "crates/forge-apply/src/desired/mod.rs:325": "owner"
+  },
+  "note": "06.142 is a pointer: the behaviour is 10.32-10.36 and 09; owner of the writing is desired::servers"
+ },
+ "project layer kinds following rule behaviour": {
+  "owner_now": "crates/forge-packs/src/load/found.rs:13",
+  "status": "single",
+  "owner_should": "forge_packs::load::found (one gather for every item kind)",
+  "add_impl": {
+   "crates/forge-packs/src/load/found.rs:13": "owner",
+   "crates/forge-packs/src/load/found.rs:51": "delegate"
+  }
+ },
+ "project override of a pack item": {
+  "owner_now": "crates/forge-packs/src/load/found.rs:40",
+  "status": "single",
+  "owner_should": "forge_packs::load::found",
+  "add_impl": {
+   "crates/forge-packs/src/load/found.rs:40": "owner",
+   "crates/forge-app/src/report/text.rs:75": "delegate"
+  }
+ },
+ "status of replaced and replacing items": {
+  "owner_now": "crates/forge-app/src/report/text.rs:78",
+  "status": "single",
+  "owner_should": "forge_app::report",
+  "add_impl": {
+   "crates/forge-app/src/report/text.rs:78": "owner",
+   "crates/forge-app/src/report/sources/machine.rs:101": "delegate"
+  }
+ },
+ "project value never changed": {
+  "owner_now": "crates/forge-apply/src/setup/edit.rs:1",
+  "status": "single",
+  "owner_should": "forge_apply::setup::edit"
+ },
+ "regex dialect of pack data": {
+  "owner_now": "crates/forge-packs/src/model/values.rs:23",
+  "status": "multi-same",
+  "owner_should": "forge_packs::model::values (one compiled Pattern type)",
+  "add_impl": {
+   "crates/forge-packs/src/model/values.rs:23": "owner",
+   "crates/forge-packs/src/model/guard.rs:49": "copy",
+   "crates/forge-core/src/glob.rs:98": "delegate"
+  },
+  "enforce": "one Pattern type compiled at load (values.rs); guard.rs:49 builds its own Regex: route it through Pattern; clippy disallowed-methods on fancy_regex::Regex::new outside values.rs"
+ },
+ "release version from the workspace": {
+  "owner_now": ".github/workflows/release.yml:27",
+  "status": "single",
+  "owner_should": ".github/workflows/release.yml (tag check job)",
+  "add_impl": {
+   ".github/workflows/release.yml:27": "owner",
+   ".github/workflows/release.yml:171": "delegate"
+  }
+ },
+ "static Linux binaries": {
+  "owner_now": ".github/workflows/release.yml:56",
+  "status": "multi-same",
+  "owner_should": ".github/workflows/release.yml",
+  "add_impl": {
+   ".github/workflows/release.yml:56": "owner",
+   ".github/workflows/e2e-claude.yml:37": "copy"
+  },
+  "enforce": "one reusable build step (composite action) for the musl build used by release.yml and e2e-claude.yml",
+  "patch_findings": {
+   "DUP .github/workflows/e2e-claude.yml:37": {
+    "others": [
+     ".github/workflows/release.yml:56"
+    ],
+    "what": "Same apt musl-tools + cargo build --release --locked --target x86_64-unknown-linux-musl -p forge-cli steps in e2e-claude.yml and release.yml (the run.sh zigbuild note is for macOS hosts: verifier refuted it as a second recipe)."
+   }
+  }
+ },
+ "remove without machine record": {
+  "owner_now": "crates/forge-app/src/remove.rs:75",
+  "status": "single",
+  "owner_should": "forge_app::remove",
+  "add_impl": {
+   "crates/forge-app/src/remove.rs:75": "owner"
+  }
+ },
+ "reviewer definition released": {
+  "owner_now": "crates/forge-app/src/remove.rs:63",
+  "status": "single",
+  "owner_should": "forge_app::remove (keep_shared)",
+  "add_impl": {
+   "crates/forge-app/src/remove.rs:63": "owner",
+   "crates/forge-app/src/remove.rs:31": "delegate"
+  }
+ },
+ "unrecorded reviewer file": {
+  "owner_now": "crates/forge-apply/src/diff/files.rs:24",
+  "status": "single",
+  "owner_should": "forge_apply::diff::files (NotForges drift)",
+  "add_impl": {
+   "crates/forge-apply/src/diff/files.rs:24": "owner",
+   "crates/forge-apply/src/desired/mod.rs:232": "delegate"
+  }
+ },
+ "reviewer lifecycle duty": {
+  "owner_now": "crates/forge-app/src/hook/scope.rs:53",
+  "status": "single",
+  "owner_should": "forge_app::hook::scope (Duties)",
+  "add_impl": {
+   "crates/forge-app/src/hook/scope.rs:53": "owner",
+   "crates/forge-app/src/hook/scope.rs:84": "delegate"
+  }
+ },
+ "rule as one data file": {
+  "owner_now": "crates/forge-packs/src/load/layout.rs:31",
+  "status": "single",
+  "owner_should": "forge_packs::load::layout",
+  "add_impl": {
+   "crates/forge-packs/src/load/layout.rs:31": "owner"
+  },
+  "note": "structural property: no single function decides it; the layout maps one file to one item"
+ },
+ "rule without enforcement": {
+  "owner_now": "crates/forge-packs/src/model/items.rs:651",
+  "status": "single",
+  "owner_should": "forge_packs (wire refuses an empty enforce)",
+  "add_impl": {
+   "crates/forge-packs/src/model/items.rs:651": "owner"
+  }
+ },
+ "self commands never launched": {
+  "owner_now": "crates/forge-launcher/src/command.rs:38",
+  "status": "single",
+  "owner_should": "forge_launcher::command",
+  "add_impl": {
+   "crates/forge-launcher/src/command.rs:38": "owner"
+  }
+ },
+ "self update by install method": {
+  "owner_now": "crates/forge-app/src/self_update.rs:52",
+  "status": "single",
+  "owner_should": "forge_app::self_update",
+  "add_impl": {
+   "crates/forge-app/src/self_update.rs:52": "owner",
+   "crates/forge-app/src/self_update.rs:28": "delegate"
+  }
+ },
+ "settings of a pack without shape": {
+  "owner_now": "crates/forge-packs/src/model/project.rs:225",
+  "status": "single",
+  "owner_should": "forge_packs::model::project",
+  "add_impl": {
+   "crates/forge-packs/src/model/project.rs:225": "owner"
+  }
+ },
+ "slot of a unit's server": {
+  "owner_now": "crates/forge-app/src/servers.rs:156",
+  "status": "single",
+  "owner_should": "forge_app::servers (unit type service)",
+  "add_impl": {
+   "crates/forge-app/src/servers.rs:156": "owner"
+  }
+ },
+ "tool config read as data for a role": {
+  "owner_now": "crates/forge-model/src/roles.rs:1",
+  "status": "single",
+  "owner_should": "forge_model::roles (role config parts)",
+  "add_impl": {
+   "crates/forge-model/src/roles.rs:1": "owner"
+  }
+ },
+ "tool serving a language's types": {
+  "owner_now": "crates/forge-check/src/exec/mod.rs:231",
+  "status": "single",
+  "owner_should": "forge_packs (language declares serve.types tool, checked at load)",
+  "add_impl": {
+   "crates/forge-check/src/exec/mod.rs:231": "owner",
+   "crates/forge-packs/src/load/support/tool.rs:148": "delegate"
+  }
+ },
+ "tools known regardless of activation": {
+  "owner_now": "crates/forge-packs/src/load/support/tool.rs:30",
+  "status": "single",
+  "owner_should": "forge_packs::load::support::tool (catalog-wide tool table)",
+  "add_impl": {
+   "crates/forge-packs/src/load/support/tool.rs:30": "owner"
+  },
+  "note": "structural property: no single function decides it; tools are compiled into the Catalog for every pack; activation never filters them"
+ },
+ "trigger of a forge check": {
+  "owner_now": "crates/forge-app/src/check.rs:90",
+  "status": "single",
+  "owner_should": "forge_app::check (Scope -> Request)",
+  "add_impl": {
+   "crates/forge-app/src/check.rs:90": "owner",
+   "crates/forge-check/src/change.rs:83": "delegate"
+  }
+ },
+ "typed values in a config": {
+  "owner_now": "crates/forge-tools/src/config/dialect.rs:132",
+  "status": "single",
+  "owner_should": "forge_tools::config::dialect (ConfigDialect::set takes a typed Value)",
+  "add_impl": {
+   "crates/forge-tools/src/config/dialect.rs:132": "owner"
+  }
+ },
+ "unknown field refused": {
+  "owner_now": "crates/forge-packs/src/wire/mod.rs:212",
+  "status": "single",
+  "owner_should": "forge_packs::wire (deny_unknown_fields)"
+ },
+ "unrecorded entry never changed": {
+  "owner_now": "crates/forge-apply/src/diff/entries.rs:116",
+  "status": "single",
+  "owner_should": "forge_apply::diff::entries",
+  "add_impl": {
+   "crates/forge-apply/src/diff/entries.rs:116": "owner",
+   "crates/forge-apply/src/diff/entries.rs:78": "delegate"
+  }
+ },
+ "use writes and downloads nothing": {
+  "owner_now": "crates/forge-capabilities/src/use_cmd.rs:15",
+  "status": "single",
+  "owner_should": "forge_capabilities::use_cmd",
+  "add_impl": {
+   "crates/forge-capabilities/src/use_cmd.rs:15": "owner"
+  }
+ },
+ "user commands run the installed Forge": {
+  "owner_now": "crates/forge-launcher/src/lib.rs:153",
+  "status": "single",
+  "owner_should": "forge_launcher (decide)",
+  "add_impl": {
+   "crates/forge-launcher/src/lib.rs:153": "owner"
+  },
+  "kinds": {
+   "crates/forge-cli/src/main.rs:93": "delegate",
+   "crates/forge-launcher/src/lib.rs:66": "delegate"
+  }
+ },
+ "ways Forge writes project files": {
+  "owner_now": "crates/forge-apply/src/artifact.rs:24",
+  "status": "single",
+  "owner_should": "forge_apply::artifact (Ownership: Included / setup changes)",
+  "add_impl": {
+   "crates/forge-apply/src/artifact.rs:24": "owner"
+  },
+  "note": "structural property: no single function decides it; the one writer writes a project file only as Ownership::Included or a setup's change"
+ },
+ "JSON in-place edit, key paths, file URIs, relative paths": {
+  "owner_now": "crates/forge-core/src/json_edit.rs:1",
+  "status": "single",
+  "owner_should": "forge_core (json_edit, keypath, file_uri, relpath)",
+  "add_impl": {
+   "crates/forge-core/src/json_edit.rs:1": "owner",
+   "crates/forge-core/src/keypath.rs:1": "owner",
+   "crates/forge-core/src/file_uri.rs:1": "owner",
+   "crates/forge-core/src/relpath.rs:1": "owner"
+  },
+  "note": "four utilities of forge-core, one owner each; the finding is that ARCHITECTURE's Owns row does not name them"
+ },
+ "JSON shape of a note": {
+  "owner_now": "crates/forge-core/src/output.rs:273",
+  "status": "multi-differ",
+  "owner_should": "forge_core::output (Note's one serde shape)",
+  "add_impl": {
+   "crates/forge-core/src/output.rs:273": "owner",
+   "crates/forge-app/src/check.rs:444": "copy"
+  },
+  "enforce": "Note serialises only through its serde derive; check.rs uses serde_json::to_value(note) (the spec renames `rule` to `about`, no compat); CI pattern refuses json!({\"kind\": n.kind outside forge-core",
+  "differences": [
+   {
+    "input": "any note in `forge check --json` vs the same note in `forge status --json` or the notes file",
+    "answers": [
+     "crates/forge-core/src/output.rs:273 (serde): {kind, about, text, next?}",
+     "crates/forge-app/src/check.rs:444 (hand-built json!): {kind, rule, text, next?}"
+    ]
+   }
+  ],
+  "findings": [
+   {
+    "code": "DUP",
+    "family": "notes-text-output",
+    "at": "crates/forge-app/src/check.rs:444",
+    "others": [
+     "crates/forge-core/src/output.rs:273"
+    ],
+    "what": "forge check --json builds each note by hand as {kind, rule, text, next?} instead of Note's serde shape {kind, about, text, next?}: two JSON shapes for one type (spec 11.26 follows the hand-built one).",
+    "evidence": "let mut v = json!({\"kind\": n.kind, \"rule\": n.subject.as_ref().map(|s| s.as_str()), \"text\": n.text});",
+    "severity": "drift",
+    "input": "",
+    "verdict": "confirmed",
+    "gap": "G2"
+   }
+  ]
+ },
+ "`forge serve` entry": {
+  "owner_now": "crates/forge-services/src/serve.rs:1",
+  "status": "single",
+  "owner_should": "forge_services::serve",
+  "add_impl": {
+   "crates/forge-services/src/serve.rs:1": "owner",
+   "crates/forge-app/src/servers.rs:40": "delegate"
+  }
+ },
+ "apply tour cancellation": {
+  "owner_now": "crates/forge-app/src/apply/mod.rs:95",
+  "status": "single",
+  "owner_should": "forge_app::apply",
+  "add_impl": {
+   "crates/forge-app/src/apply/mod.rs:95": "owner",
+   "crates/forge-app/src/apply/round.rs:281": "delegate",
+   "crates/forge-cli/src/tour.rs:274": "delegate"
+  },
+  "note": "code prints `cancelled; nothing written` for every cancel (apply/mod.rs:96), while 10.79 keeps what earlier stages wrote: the spec finding stands"
+ },
+ "composition root": {
+  "owner_now": "crates/forge-cli/src/main.rs:1",
+  "status": "single",
+  "owner_should": "forge_cli (composition only; tour UI to forge-app or a forge-cli tour module named in ARCHITECTURE)",
+  "add_impl": {
+   "crates/forge-cli/src/main.rs:1": "owner",
+   "crates/forge-cli/src/tour.rs:1": "local",
+   "crates/forge-cli/src/terminal.rs:1": "local"
+  }
+ },
+ "decider / code kind / engine function registries in docs": {
+  "owner_now": "crates/forge-check/src/functions/mod.rs:1",
+  "status": "multi-same",
+  "owner_should": "the registries in code (forge-guard deciders, forge-check functions, forge-sdk code kinds); docs rendered from the dump",
+  "add_impl": {
+   "crates/forge-check/src/functions/mod.rs:1": "owner",
+   "crates/forge-sdk/src/registry.rs:1": "owner"
+  }
+ },
+ "dependencies of a crate manifest": {
+  "owner_now": "none",
+  "status": "multi-differ",
+  "owner_should": "scripts/codemap/cargo.py crate_dependencies (or `cargo metadata`), imported by scripts/ci/architecture.py",
+  "kinds": {
+   "scripts/ci/architecture.py:64": "copy",
+   "scripts/codemap/cargo.py:19": "copy",
+   "crates/forge-tests/tests/forge/main.rs:63": "copy",
+   "scripts/codemap/cargo.py:1": "glue"
+  },
+  "differences": [
+   {
+    "input": "crates/forge-cli/Cargo.toml [target.'cfg(unix)'.dependencies] rustix",
+    "answers": [
+     "scripts/codemap/cargo.py:19 crate_dependencies: listed",
+     "crates/forge-tests/tests/forge/main.rs:63 (cargo metadata): listed",
+     "scripts/ci/architecture.py:64 unused_dependencies: never read, so an unused target dependency is never reported"
+    ]
+   }
+  ],
+  "findings": [
+   {
+    "code": "DOC",
+    "family": "docs-ci",
+    "at": "ARCHITECTURE.md:48",
+    "others": [
+     "crates/forge-sdk/Cargo.toml:16",
+     "crates/forge-sdk/src/lib.rs:49",
+     "crates/forge-sdk/src/types.rs:9"
+    ],
+    "what": "forge-sdk depends on forge-model and forge-packs and re-exports forge-packs model types (CodeKind, code::kind, TypesServer, ServedAsk) to pack code; ARCHITECTURE's forge-sdk row and INV1/INV5 never say the pack-code contract exposes Catalog model types, so 'downstream works on the Catalog' and 'the only API pack code uses' leave this unstated.",
+    "evidence": "pub use forge_packs::CodeKind; pub use forge_packs::model::code::kind; (lib.rs:49-50); pub use forge_packs::model::tool_serve::TypesServer; (types.rs:9)",
+    "severity": "smell",
+    "input": "",
+    "verdict": "confirmed",
+    "gap": "G2",
+    "src": [
+     "ver/g12:missed3"
+    ]
+   }
+  ],
+  "patch_findings": {
+   "DUP scripts/ci/architecture.py:64": {
+    "input": "crates/forge-cli/Cargo.toml's [target.'cfg(unix)'.dependencies] rustix made unused: architecture.py's unused-dependency criterion never reads target tables and reports nothing; codemap/cargo.py lists it"
+   }
+  }
+ },
+ "dependency versions of a unit": {
+  "owner_now": "crates/forge-model/src/deps.rs:219",
+  "status": "single",
+  "owner_should": "forge_model::deps",
+  "add_impl": {
+   "crates/forge-model/src/deps.rs:219": "owner",
+   "crates/forge-model/src/deps.rs:146": "delegate"
+  }
+ },
+ "design rules list": {
+  "owner_now": "ARCHITECTURE.md:72",
+  "status": "single",
+  "owner_should": "ARCHITECTURE.md (one numbered list)",
+  "add_impl": {
+   "ARCHITECTURE.md:72": "owner"
+  }
+ },
+ "desktop litter filter shared with build.rs": {
+  "owner_now": "crates/forge-packs/src/litter.rs:1",
+  "status": "single",
+  "owner_should": "forge_packs::litter",
+  "add_impl": {
+   "crates/forge-packs/src/litter.rs:1": "owner",
+   "crates/forge-packs/build.rs:1": "delegate"
+  }
+ },
+ "e2e Claude Code version and default scenarios": {
+  "owner_now": "none",
+  "status": "multi-same",
+  "owner_should": "tests/e2e-cc/run.sh takes them as required arguments; the workflow inputs are the one default",
+  "kinds": {
+   ".github/workflows/e2e-claude.yml:1": "glue"
+  }
+ },
+ "embedding of bundled packs": {
+  "owner_now": "crates/forge-packs/build.rs:1",
+  "status": "single",
+  "owner_should": "forge_packs build.rs",
+  "add_impl": {
+   "crates/forge-packs/build.rs:1": "owner"
+  }
+ },
+ "enclosing function of a source line": {
+  "owner_now": "none",
+  "status": "multi-differ",
+  "owner_should": "scripts/codemap span finder (rust_items.py), imported by scripts/ci/qlty_gate.py",
+  "differences": [
+   {
+    "input": "a smell on an `impl` line after `fn a() {}` has ended",
+    "answers": [
+     "scripts/ci/qlty_gate.py:21 enclosing_function: `a` (nearest definition line above)",
+     "scripts/codemap/rust_items.py: no enclosing function"
+    ]
+   },
+   {
+    "input": "a line inside a closure in fn b written after `struct S` in the same file, when the closure sits above b's own fn line in a nested impl",
+    "answers": [
+     "qlty_gate.py:21: nearest fn/struct line above, which may be `S`",
+     "rust_items.py (brace matching): `b`"
+    ]
+   }
+  ]
+ },
+ "enforcement of design rules": {
+  "owner_now": "scripts/ci/architecture.py:1",
+  "status": "single",
+  "owner_should": "scripts/ci/architecture.py + clippy.toml",
+  "add_impl": {
+   "scripts/ci/architecture.py:1": "owner",
+   "clippy.toml:1": "owner"
+  }
+ },
+ "file roles and their config parts": {
+  "owner_now": "crates/forge-model/src/roles.rs:1",
+  "status": "single",
+  "owner_should": "forge_model::roles",
+  "add_impl": {
+   "crates/forge-model/src/roles.rs:1": "owner",
+   "crates/forge-model/src/roles/parts.rs:1": "delegate"
+  }
+ },
+ "hook decision signature": {
+  "owner_now": "crates/forge-app/src/hook/decide/mod.rs:484",
+  "status": "single",
+  "owner_should": "forge_app::hook::decide",
+  "add_impl": {
+   "crates/forge-app/src/hook/decide/mod.rs:484": "owner"
+  }
+ },
+ "in-place TOML edit": {
+  "owner_now": "crates/forge-core/src/toml_doc.rs:1",
+  "status": "multi-same",
+  "owner_should": "forge_core::toml_doc",
+  "note": "the five direct toml_edit users were not compared answer by answer (documents-config owns the reader); recorded as DUP drift",
+  "enforce": "clippy disallowed-types toml_edit::DocumentMut outside forge-core; drop toml_edit from the five non-core manifests",
+  "kinds": {
+   "crates/forge-core/src/toml_doc.rs:1": "owner"
+  }
+ },
+ "invariant 2 owners": {
+  "owner_now": "ARCHITECTURE.md:63",
+  "status": "single",
+  "owner_should": "ARCHITECTURE.md invariant 2",
+  "add_impl": {
+   "ARCHITECTURE.md:63": "owner"
+  }
+ },
+ "output kinds": {
+  "owner_now": "crates/forge-core/src/output.rs:1",
+  "status": "single",
+  "owner_should": "forge_core::output",
+  "add_impl": {
+   "crates/forge-core/src/output.rs:1": "owner"
+  },
+  "kinds": {
+   "ARCHITECTURE.md:24": "local"
+  }
+ },
+ "outside scratch search budget": {
+  "owner_now": "none",
+  "status": "no-owner",
+  "owner_should": "none: drop the Budgets row (no behaviour exists)",
+  "note": "no search exists; the two sites only classify a path's area",
+  "kinds": {
+   "crates/forge-app/src/hook/runtime/mod.rs:410": "local",
+   "crates/forge-core/src/world/env.rs:143": "local"
+  },
+  "enforce": "remove the Budgets row; Budgets::SPEC and the spec table are compared by a test that lists both"
+ },
+ "pack cache": {
+  "owner_now": "none",
+  "status": "no-owner",
+  "owner_should": "none: drop the definition, or a Home path in forge_core::world::home if a cache is wanted",
+  "enforce": "remove the definition from spec 12 and the glossary (no code); a spec term with no Home path is a doc check in docs/scripts/check-pages.ts"
+ },
+ "pack level": {
+  "owner_now": "crates/forge-packs/src/wire/pack.rs:1",
+  "status": "multi-differ",
+  "owner_should": "forge_packs::wire::pack (no `level`); docs types generated from schemas/pack.schema.json",
+  "add_impl": {
+   "crates/forge-packs/src/wire/pack.rs:1": "owner"
+  },
+  "differences": [
+   {
+    "input": "pack.yaml with `level: user` at a pack root",
+    "answers": [
+     "crates/forge-packs/src/wire/pack.rs (PackFile, deny_unknown_fields): load issue, unknown field",
+     "docs/src/content/docs/contributing/writing-packs.mdx:80: a valid field of root packs",
+     "docs/src/lib/data.ts:44: level derived from the root manifest; docs/src/pages/packs/[...id].astro:59 user branch never taken"
+    ]
+   }
+  ],
+  "patch_findings": {
+   "DOC docs/src/content/docs/contributing/writing-packs.mdx:80": {
+    "input": "a root pack.yaml with `level: user`, as writing-packs.mdx documents: the loader refuses it as an unknown field (02.49)"
+   }
+  }
+ },
+ "parent and children of a pack": {
+  "owner_now": "crates/forge-packs/src/load/packs.rs:1",
+  "status": "multi-same",
+  "owner_should": "forge_packs::load::packs (pack dump emits parent)",
+  "kinds": {
+   "crates/forge-packs/src/load/packs.rs:1": "owner"
+  }
+ },
+ "paths hidden from the codemap what-stays view": {
+  "owner_now": "scripts/codemap/transient.txt:1",
+  "status": "single",
+  "owner_should": "scripts/codemap/transient.txt",
+  "kinds": {
+   "scripts/codemap/transient.txt:1": "owner"
+  }
+ },
+ "platform of the machine as release assets name it": {
+  "owner_now": "crates/forge-core/src/platform.rs:1",
+  "status": "single",
+  "owner_should": "forge_core::platform",
+  "add_impl": {
+   "crates/forge-core/src/platform.rs:1": "owner"
+  }
+ },
+ "product vs test Rust file": {
+  "owner_now": "none",
+  "status": "multi-differ",
+  "owner_should": "one classifier in scripts/codemap imported by scripts/ci",
+  "differences": [
+   {
+    "input": "crates/forge-core/src/failure.rs's #[cfg(test)] module",
+    "answers": [
+     "scripts/ci/architecture.py:24 rust_files: product (criteria apply)",
+     "scripts/codemap/rust.py:41 role: test-support"
+    ]
+   }
+  ]
+ },
+ "run policy table (budgets, advice, fixes, downloads per trigger)": {
+  "owner_now": "crates/forge-check/src/policy.rs:1",
+  "status": "multi-differ",
+  "owner_should": "forge_check::policy (RunPolicy); docs render the spec table",
+  "add_impl": {
+   "crates/forge-check/src/policy.rs:1": "owner"
+  },
+  "differences": [
+   {
+    "input": "full-report run, ratchet row",
+    "answers": [
+     "spec 08.6 / RunPolicy: not applicable",
+     "docs/src/content/docs/lifecycle/commit-ci.mdx:50: matches listed as advice"
+    ]
+   }
+  ]
+ },
+ "server host per repo / instance identity, sockets, lock": {
+  "owner_now": "crates/forge-services/src/socket.rs:1",
+  "status": "single",
+  "owner_should": "forge_services (socket, lock, server)",
+  "add_impl": {
+   "crates/forge-services/src/socket.rs:1": "owner",
+   "crates/forge-services/src/lock.rs:1": "owner"
+  }
+ },
+ "server kinds": {
+  "owner_now": "crates/forge-packs/src/model/tool_serve.rs:1",
+  "status": "single",
+  "owner_should": "forge_packs::model::tool_serve (serve.types, serve.mcp facets)",
+  "add_impl": {
+   "crates/forge-packs/src/model/tool_serve.rs:1": "owner"
+  }
+ },
+ "servers of a project prepared from the plan": {
+  "owner_now": "crates/forge-app/src/servers.rs:1",
+  "status": "single",
+  "owner_should": "forge_app::servers",
+  "add_impl": {
+   "crates/forge-app/src/servers.rs:1": "owner"
+  }
+ },
+ "span of a tool": {
+  "owner_now": "crates/forge-packs/src/model/support.rs:480",
+  "status": "single",
+  "owner_should": "forge_packs::model::support (Tool::span)",
+  "add_impl": {
+   "crates/forge-packs/src/model/support.rs:480": "owner",
+   "crates/forge-model/src/plan.rs:398": "delegate"
+  }
+ },
+ "spec restatement groups": {
+  "owner_now": "spec/01-principles.md:56",
+  "status": "single",
+  "owner_should": "spec/ (one statement per behaviour; others cite it)",
+  "add_impl": {
+   "spec/01-principles.md:56": "owner"
+  }
+ },
+ "test binaries of the suite": {
+  "owner_now": "crates/forge-tests/Cargo.toml:1",
+  "status": "multi-differ",
+  "owner_should": "the Cargo manifests (test targets); docs and CI comments name no count",
+  "differences": [
+   {
+    "input": "how many test binaries `cargo nextest run --workspace` runs",
+    "answers": [
+     "CONTRIBUTING.md:83: two",
+     "crates/forge-tests/README.md:31: two",
+     "the manifests: seven (forge, packs, refusals, core, guard, conditions, schemas)"
+    ]
+   }
+  ]
+ },
+ "tool-config audit": {
+  "owner_now": "crates/forge-tools/src/audit.rs:1",
+  "status": "single",
+  "owner_should": "forge_tools::audit",
+  "add_impl": {
+   "crates/forge-tools/src/audit.rs:1": "owner",
+   "crates/forge-app/src/audit.rs:1": "delegate"
+  }
+ },
+ "toolchain pins for CI": {
+  "owner_now": "none",
+  "status": "multi-differ",
+  "owner_should": "one env: value per tool at the workflow top; qlty plugins read rust-toolchain.toml",
+  "differences": [
+   {
+    "input": "bun used by CI",
+    "answers": [
+     ".github/workflows/ci.yml:87 (test job): 1.4.4",
+     ".github/workflows/ci.yml:121 (docs job): 1.4.2"
+    ]
+   },
+   {
+    "input": "rust toolchain of clippy/rustfmt under qlty after a toolchain bump",
+    "answers": [
+     "rust-toolchain.toml:2: the new channel",
+     ".qlty/qlty.toml:76: stays 1.93.1"
+    ]
+   }
+  ],
+  "patch_findings": {
+   "DUP .github/workflows/ci.yml:72": {
+    "at": ".github/workflows/ci.yml:87",
+    "others": [
+     ".github/workflows/ci.yml:121"
+    ]
+   }
+  }
+ },
+ "type-server skeleton for pack type-service code": {
+  "owner_now": "crates/forge-ecosystems/src/type_server.rs:1",
+  "status": "single",
+  "owner_should": "forge_ecosystems::type_server (or forge_sdk if more than one ecosystem uses it)",
+  "add_impl": {
+   "crates/forge-ecosystems/src/type_server.rs:1": "owner"
+  }
+ },
+ "units an item applies in": {
+  "owner_now": "crates/forge-model/src/activation.rs:156",
+  "status": "single",
+  "owner_should": "forge_model::activation",
+  "add_impl": {
+   "crates/forge-model/src/activation.rs:156": "owner",
+   "crates/forge-model/src/eval.rs:289": "delegate"
+  }
+ },
+ "wildcard reach into hidden paths": {
+  "owner_now": "crates/forge-core/src/glob.rs:22",
+  "status": "single",
+  "owner_should": "forge_core::glob (Dialect.hidden)",
+  "add_impl": {
+   "crates/forge-core/src/glob.rs:22": "owner"
+  }
+ },
+ "writes during a run, restored files": {
+  "owner_now": "crates/forge-check/src/writes.rs:1",
+  "status": "single",
+  "owner_should": "forge_check::writes",
+  "add_impl": {
+   "crates/forge-check/src/writes.rs:1": "owner"
+  }
+ },
+ "agent text names no Forge internals": {
+  "owner_now": "crates/forge-app/src/hook/decide/pre.rs:1",
+  "status": "multi-differ",
+  "owner_should": "forge_app::hook (agent text rendering)",
+  "kinds": {
+   "crates/forge-check/src/exec/action/fix.rs:39": "delegate"
+  },
+  "differences": [
+   {
+    "input": "a fix applied in an after-edit run (04.80)",
+    "answers": [
+     "spec 09.54/04.91: agent text never names Forge",
+     "crates/forge-check/src/exec/action/fix.rs:39: 'Forge applied <codes> to <files>.'"
+    ]
+   }
+  ]
+ },
+ "cargo install recipe": {
+  "owner_now": "README.md:27",
+  "status": "multi-differ",
+  "owner_should": "README.md (getting-started links to it)",
+  "add_impl": {
+   "README.md:27": "owner",
+   "docs/src/content/docs/guide/getting-started.mdx:18": "copy"
+  },
+  "drop_impl": [
+   "crates/forge-launcher/src/download.rs:22"
+  ],
+  "differences": [
+   {
+    "input": "the cargo install command a reader copies",
+    "answers": [
+     "README.md:27: cargo install --locked --git \u2026 forge-cli",
+     "docs/src/content/docs/guide/getting-started.mdx:18: cargo install --git \u2026 forge-cli (no --locked); spec 12.4 likewise"
+    ]
+   }
+  ]
+ },
+ "catalogue lines budget": {
+  "owner_now": "crates/forge-app/src/hook/budgets.rs:106",
+  "status": "single",
+  "owner_should": "forge_app::hook::budgets (Budgets::SPEC)",
+  "differences": [],
+  "kinds": {
+   "crates/forge-app/src/hook/budgets.rs:106": "owner"
+  }
+ },
+ "code a pack item may reference": {
+  "owner_now": "crates/forge-packs/src/load/mod.rs:111",
+  "status": "single",
+  "owner_should": "forge_packs::load (code_ref)",
+  "differences": []
+ },
+ "granularity of a tool-config rule": {
+  "owner_now": "crates/forge-packs/src/load/checks.rs:64",
+  "status": "single",
+  "owner_should": "forge_packs::load::checks",
+  "differences": []
+ },
+ "hook exit status": {
+  "owner_now": "crates/forge-app/src/host/wire.rs:49",
+  "status": "single",
+  "owner_should": "forge_app::host::wire",
+  "differences": []
+ },
+ "include line and created config": {
+  "owner_now": "crates/forge-tools/src/config/mod.rs:113",
+  "status": "single",
+  "owner_should": "forge_tools::config",
+  "differences": []
+ },
+ "duplicate bundled tool or command id": {
+  "owner_now": "crates/forge-packs/src/load/support/tool.rs:30",
+  "status": "single",
+  "owner_should": "forge_packs::load::support::tool",
+  "note": "02.32 says rejected, 06.2 says the build fails: a spec conflict (see finding); the code rejects at load",
+  "differences": []
+ },
+ "project override of tools, roles and command models": {
+  "owner_now": "crates/forge-packs/src/load/found.rs:40",
+  "status": "single",
+  "owner_should": "forge_packs::load::found",
+  "note": "02.29 and 06.8 name two mechanisms (project layer, project pack); verifier unsure whether both are real",
+  "differences": []
+ },
+ "grammars built into Forge": {
+  "owner_now": "crates/forge-check/src/exec/astgrep.rs:19",
+  "status": "multi-same",
+  "owner_should": "one feature set on ast-grep-language in [workspace.dependencies]",
+  "differences": []
+ },
+ "where JSON schemas are generated": {
+  "owner_now": "crates/forge-packs/src/schemas.rs:1",
+  "status": "single",
+  "owner_should": "forge_packs::schemas, written by a product command (not a test, INV8)",
+  "differences": [],
+  "kinds": {
+   "crates/forge-packs/tests/schemas.rs:1": "delegate",
+   "docs/src/pages/reference/schemas.astro:1": "local",
+   "scripts/ci/architecture.py:6": "local"
+  }
+ },
+ "files a pack directory may hold": {
+  "owner_now": "crates/forge-packs/src/load/layout.rs:13",
+  "status": "multi-differ",
+  "owner_should": "forge_packs::load::layout; scripts and docs read the kinds from `forge pack dump`/the schemas directory",
+  "differences": [
+   {
+    "input": "packs/python/catalogues/<x>.yaml",
+    "answers": [
+     "crates/forge-packs/src/load/layout.rs:13: Catalogue",
+     "scripts/ci/schema_usage.py:13: 'catalogue'",
+     "scripts/codemap/areas.py:10: part 'other' (PACK_KINDS lacks catalogues)"
+    ]
+   },
+   {
+    "input": "schema name 'catalogue'",
+    "answers": [
+     "docs/src/pages/reference/schemas.astro:8 TITLE: no row, page shows bare 'catalogue'"
+    ]
+   },
+   {
+    "input": "packs/<p>/data/<x>.yaml",
+    "answers": [
+     "crates/forge-packs/src/load/layout.rs:14 RESERVED: data, a reserved directory",
+     "scripts/ci/schema_usage.py:13 KINDS: no `data`, so data files are skipped by the schema-usage criterion"
+    ]
+   }
+  ],
+  "findings": [
+   {
+    "code": "DUP",
+    "family": "docs-ci",
+    "at": "scripts/ci/schema_usage.py:13",
+    "others": [
+     "crates/forge-packs/src/load/layout.rs:14",
+     "scripts/codemap/areas.py:10",
+     "docs/src/pages/reference/schemas.astro:8"
+    ],
+    "what": "schema_usage.py KINDS is a fourth copy of the pack kind directories and lacks `data`, which layout.rs RESERVED has: data files are left out of the schema-usage criterion.",
+    "evidence": "KINDS = {\"rules\": \"rule\", \"policies\": \"policy\", \"capabilities\": \"capability\", \"catalogues\": \"catalogue\", \"setups\": \"setup\", \"tools\": \"tool\", \"roles\": \"role\", \"commands\": \"command\"}",
+    "severity": "defect",
+    "input": "a bundled pack's data/<x>.yaml using a schema field: schema_usage never reads it, so the field counts as unused",
+    "verdict": "confirmed",
+    "gap": "G2",
+    "src": [
+     "ver/g12:missed1"
+    ]
+   }
+  ],
+  "patch_findings": {
+   "DUP scripts/codemap/areas.py:10": {
+    "input": "packs/python/catalogues/helpers.yaml: scripts/codemap/areas.py gives part 'other' (PACK_KINDS lacks catalogues); layout.rs gives Catalogue"
+   }
+  }
+ },
+ "install.sh version": {
+  "owner_now": ".github/workflows/release.yml:156",
+  "status": "multi-same",
+  "owner_should": ".github/workflows/release.yml (the one substitution of @@FORGE_VERSION@@)",
+  "kinds": {
+   "install.sh:19": "delegate"
+  }
+ },
+ "no tests in library crates": {
+  "patch_findings": {
+   "DRIFT ARCHITECTURE.md:73": {
+    "input": "`cargo nextest run --workspace`: forge-core's [lib] test=false, so the #[cfg(test)] module at crates/forge-core/src/failure.rs:30 (declared_lines_win_wherever_they_are) is never compiled or run"
+   }
+  }
+ },
+ "schema fields used by bundled packs": {
+  "patch_findings": {
+   "DUP scripts/ci/schema_usage.py:161": {
+    "code": "ERR",
+    "what": "A YAML error is skipped (`continue`) and missing PyYAML returns None, so the criterion silently disappears.",
+    "input": "a bundled pack file PyYAML cannot parse: its fields are counted as unused, no error"
+   }
+  }
+ },
+ "workspace manifest dependencies": {
+  "patch_findings": {
+   "DUP crates/forge-tests/Cargo.toml:42": {
+    "at": "crates/forge-tests/Cargo.toml:44",
+    "others": [
+     "Cargo.toml:11"
+    ]
+   }
+  }
+ },
+ "allow entry for claude-forge use": {
+  "differences": [
+   {
+    "input": "a project whose only agent-facing item is a catalogue",
+    "answers": [
+     "the catalogue listing (05.99, 05.101): the agent is told '(3 more: claude-forge use helpers src/)'",
+     "crates/forge-apply/src/desired/mod.rs:309 capabilities(): writes the Bash(claude-forge use *) allow entry only from capabilities, so none is written and the call asks permission"
+    ]
+   }
+  ],
+  "status": "multi-differ"
+ },
+ "content lint of Advice-prefixed text": {
+  "differences": [
+   {
+    "input": "a grep enforcement with `says: \"Advice: x\"` in an advice rule",
+    "answers": [
+     "crates/forge-packs/src/load/items.rs:216 lint: reads descriptions only, no warning (04.17 asks for messages too)",
+     "crates/forge-core/src/output.rs:130 agent_text: the agent reads 'Advice: Advice: x'"
+    ]
+   }
+  ],
+  "status": "multi-differ"
+ },
+ "default order of a setup": {
+  "differences": [
+   {
+    "input": "a setup without `order` and packs/python's pytest setup (order 30), both open",
+    "answers": [
+     "spec 05 Formats (default 100): pytest proposed first",
+     "crates/forge-packs/src/load/items/setup.rs:64 `w.order.unwrap_or(0)`: the unordered setup proposed first"
+    ]
+   }
+  ],
+  "status": "multi-differ"
+ },
+ "pack test JSON output": {
+  "differences": [
+   {
+    "input": "forge pack test --json on a pack with a policy that has tests",
+    "answers": [
+     "crates/forge-app/src/pack/policy.rs:190: every policy case line has `ms: 0`",
+     "crates/forge-app/src/pack/test.rs:47: rule and catalogue case lines carry their measured time"
+    ]
+   }
+  ],
+  "status": "multi-differ"
+ },
+ "machine changes need no consent": {
+  "differences": [
+   {
+    "input": "forge apply --user without a terminal and without --yes",
+    "answers": [
+     "spec 10.9: writes the machine-audience user hook entries (machine changes need no consent)",
+     "crates/forge-apply/src/diff/mod.rs:131 consent_for and spec 10 Formats Ownership table: consent needed, so apply refuses"
+    ]
+   }
+  ],
+  "status": "multi-differ"
+ },
+ "tests required of a rule": {
+  "differences": [
+   {
+    "input": "a rule made only of `tool` enforcements without settings and with no tests",
+    "answers": [
+     "crates/forge-packs/src/load/checks.rs:337 tests() (04.82) and docs/src/content/docs/contributing/rules.mdx: accepted",
+     "spec 02.60 and docs/src/content/docs/contributing/writing-packs.mdx:142: a load issue"
+    ]
+   }
+  ],
+  "status": "multi-differ"
+ },
+ "index of the spec chapters": {
+  "owner_now": "none",
+  "status": "multi-differ",
+  "owner_should": "spec/README.md (the one index); SPECS.md and the docs page link to it or are generated from it",
+  "add_impl": {
+   "SPECS.md:7": "copy",
+   "spec/README.md:1": "copy",
+   "docs/src/pages/reference/spec/index.astro:1": "copy"
+  },
+  "differences": [
+   {
+    "input": "the title of chapter 05",
+    "answers": [
+     "SPECS.md:13: 'Norms, capabilities, catalogues, setups'",
+     "spec/README.md:16: 'Norms, capabilities, setups'"
+    ]
+   },
+   {
+    "input": "where a behaviour's test lives",
+    "answers": [
+     "SPECS.md: crates/forge-tests only",
+     "spec/README.md: also the owning crate's tests (02.50)"
+    ]
+   }
+  ]
+ },
+ "repository root of the docs scripts": {
+  "owner_now": "none",
+  "status": "multi-differ",
+  "owner_should": "one root finder in docs/src/lib/data.ts imported by docs/scripts/data.ts",
+  "add_impl": {
+   "docs/scripts/data.ts:11": "copy",
+   "docs/src/lib/data.ts:12": "copy"
+  },
+  "differences": [
+   {
+    "input": "`bun docs/scripts/data.ts` run with a working directory outside the repository",
+    "answers": [
+     "docs/scripts/data.ts:11: root from the script's own location, writes docs/.data",
+     "docs/src/lib/data.ts:12 findRoot (check-pages, the site): walks up from the working directory, throws 'run from inside the repository'"
+    ]
+   }
+  ]
+ },
+ "site base path": {
+  "owner_now": "docs/astro.config.ts:105",
+  "status": "multi-same",
+  "owner_should": "docs/astro.config.ts (check-pages reads it)",
+  "add_impl": {
+   "docs/astro.config.ts:105": "owner",
+   "docs/scripts/check-pages.ts:11": "copy"
+  }
+ }
+}

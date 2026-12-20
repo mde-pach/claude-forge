@@ -1,0 +1,465 @@
+`forge serve` entry
+accept entry suggestion
+accept of multi-file findings
+accepted include line recorded as included
+accepted setup files are the project's
+accepted setup proposed again
+accepted setup runs actions in order
+action request and response contract
+action that cannot work
+activatable environment
+advice-in-turn severity per trigger
+after-edit run of collected files
+agent form of a finding
+agent text names no Forge internals
+allow entry for claude-forge use
+allowed replacement targets
+always-written ask entries
+answering no
+apply --upgrade
+apply dry-run
+apply summary line
+apply then remove restores files
+apply tour cancellation
+apply with nothing changed
+architecture criteria measured in CI
+area/group/part/kind of a repository path
+artifacts Forge owns and remove takes out
+ask route
+ast-grep enforcement needs a grammar
+ast-grep rule objects compiled at load
+audit statuses
+binding of a metavariable for a type question
+block drift
+bundled packs load clean
+call matcher files
+call sites and their candidate callees
+candidate fields kept
+cap message
+capability given once per session
+capability load logged from a guarded command
+capability page
+capability reaches the agent as context
+capability recorded with definition hash
+cargo install recipe
+case with unavailable tool fails
+catalogue given once per turn
+catalogue lines budget
+catalogue page
+catalogue rule and name validated at load
+CI: fmt, clippy, architecture, qlty, tests, docs build/deploy
+Claude Code known only in host
+CLI reference page from --help
+code a pack item may reference
+code entry binding to compiled extension
+codemap command line
+codemap snapshot
+collect every load issue
+command model fact references
+comments engine data
+commit check bypass
+commit check not proposed
+commit check proposal
+composition root
+concept a commit fixes
+config described per release
+config-formats engine data
+conflicting plugins disabled
+consent at apply --user
+consent for remove
+content lint of Advice-prefixed text
+content of the personal file
+crate users named in READMEs
+created include config deleted
+data entry placeholder by fact
+dead code allowed in product
+decider / code kind / engine function registries in docs
+decision naming no known id
+decisions not editable in place
+declared inputs of an action
+default order of a setup
+default severity of a rule
+defaults line placement
+dependencies of a crate manifest
+dependency versions of a unit
+design rules list
+desired state determinism
+desktop litter filter shared with build.rs
+dev profile rationale
+dialect result per location
+diff exit code
+diff rendering
+digest of a trigger
+directory a command runs in
+disposition order
+docs content collection config
+docs mascot web component
+docs pages and links check
+docs reference data (pack dump, --help)
+DR10 (lifecycles are state enums with one transition function)
+DR13 (numbers are policy)
+DR16 (thiserror per library crate, anyhow only in binary)
+DR3 / DR5 / DR7 (no inline if on a name, no catch-all arms, no matching message text)
+drift lines
+duplicate bundled tool or command id
+duplicate norm text left out
+duplicate relevant statement lint
+e2e Claude Code version and default scenarios
+ecosystem id declared once
+ecosystem launchers rename
+ecosystems' type service inputs
+embedding of bundled packs
+emptied directories deleted
+empty forge.yaml and empty values
+enclosing function of a source line
+enforcement of design rules
+enforcements match structure not prose
+entries of a catalogue
+entry drift
+every extension declared exactly once
+example activation of nested framework packs
+exit codes
+explain's reason tree
+failed setup action rollback
+failed write recorded
+file roles and their config parts
+file-only accept entry
+files a pack directory may hold
+files judged per call
+files of a revision or working tree
+files of a setup directory
+finding outside rule scope
+fix shape and the needed finding
+force overwrite
+forge-check's API example
+forge-services' open needs
+forge-tests' description of the harness
+forge.yaml written only for answers
+Forge's layer written only by apply
+formatter of files Forge writes
+git required
+grammars built into Forge
+granularity of a tool-config rule
+grep patterns rendered from a data table
+guide: capabilities, triggers, selector, delivery, catalogues
+guide: concepts and principles
+guide: forge apply --user
+guide: forge.yaml and the personal file
+guide: install and first apply
+hook command and status message
+hook decision signature
+hook exit status
+hook input parsing
+hook wrapper without Forge
+how-to: ecosystem.yaml, facts, environments, languages, roles
+how-to: pack layout, identity, nesting, conditions, norms, validate/test
+how-to: policy files (permissions, guards, sandbox, behaviours)
+how-to: rule files and the six enforcement kinds
+how-to: setups, include setup, pack extensions, engine functions, data
+how-to: tool files (source, versions, ops, codes, config, audit, read, provision, serve, served ops)
+identity of a pack item by path
+ignore setup action
+in-place TOML edit
+include detection by the dialect
+include drift
+include line and created config
+include setup the dialect cannot make
+include taken out by the dialect
+index of all capabilities
+index of all catalogues
+index of all policies
+index of all rules
+index of the spec chapters
+inherited reach
+install.sh output prefix
+install.sh PATH warning
+install.sh placement and forge symlink
+install.sh version
+installed-instead note
+installs read from records
+internals path matching
+invalid forge.yaml
+invalid regex or version range rejected
+invalid tool file stops commands
+invariant 2 owners
+JSON in-place edit, key paths, file URIs, relative paths
+JSON reading of output
+JSON shape of a note
+keys enforcement formats
+kinds of form and reader references
+label of a missing tool
+launch candidates
+launched binary never relaunches
+launcher execs the pinned binary
+launcher outside a project
+launcher's install location
+lexical call graph
+lifecycle overview and run-policy summary table
+lifecycle: forge check at commit and CI
+lifecycle: hook events in a session
+lifecycle: status, explain, diff, remove
+lifecycle: the Stop check
+line counts by comment syntax
+loading answer of a question
+lock pins the running version
+machine artifact never drift elsewhere
+machine changes need no consent
+machine independence of committed artifacts
+marker field form
+mascot element registration on the site
+matchers generated from tool kinds
+MCP server entries
+merging of data files
+message of a grep finding
+minimum supported Rust version
+mirrored pack nesting rejected
+missing recorded artifacts rewritten
+modified drift
+module map of a crate
+name of a catalogue and use resolution
+nested command lines
+new disclosure asks consent again
+new rules listed not asked
+next step never sent to the agent
+no asking without terminal
+no code binding through text
+no domain names in engine code
+no exit 3 or 4
+no inheritance from parent pack
+no MCP entry with settings-local
+no norms file at user level
+no tests in library crates
+non-reserved subdirectory without pack.yaml
+norm content limits
+norm update for a newly active pack
+norm update for norms no longer holding
+not-applicable in the full report
+not-enforced rules told to the agent
+not-Forge's drift
+note never reaches the agent
+npm dist tags
+npm package
+npm without platform package
+one drift computation
+one function for a tool's config location
+one grep enforcement per rule and its pattern fields
+one loader for bundled and project packs
+one report model
+one selector call per trigger
+one test run on every system
+open document texts
+open setup in a unit
+operation action
+operation call naming an unknown operation
+operation call with too few arguments
+option word-taking
+options of codes
+order of entries in reach
+order of norm updates
+order of PreToolUse decisions
+os notes of a policy
+output kinds
+outside scratch search budget
+overridden entry left as set
+owned keys layering
+owner and id of a project rule
+pack both added and removed
+pack cache
+pack id colliding with an item id
+pack level
+pack page
+pack placement of a tool file
+pack test JSON output
+pack test text output and exit
+pack validate exit and output
+package name comparison
+packs loaded per command
+pair report forms and placeholders
+parent and children of a pack
+paths frontmatter of a norms file
+paths hidden from the codemap what-stays view
+permission entries in settings
+permission request answer
+person form of a finding
+personal directory git-ignored
+personal layer kept while needed
+personal rule entries
+pinned tool with a different copy on PATH
+pins recorded in the lock
+platform of the machine as release assets name it
+plugin entry removed
+pointer to MCP apply and hooks
+policy page
+policy test case forms
+POSIX hook wrapper
+precedence of policy decisions
+presence check
+probe of a found environment
+product vs test Rust file
+program name in help and version
+project children of a bundled pack
+project command outside git
+project data key override
+project key replacing Forge's layer
+project layer kinds following rule behaviour
+project override of a pack item
+project override of tools, roles and command models
+project overview, install, commands, concepts
+project pack colliding with a bundled pack id
+project rule naming no pack
+project value never changed
+PyPI wheels
+qlty smell gate against kept list
+ratchets in the full report
+regex dialect of pack data
+relayed client initialize
+relayed requests and notifications
+relayed server restart
+release build, GitHub release, PyPI and npm publish
+release version from the workspace
+remove dry-run
+remove per level
+remove without machine record
+remove without shared record
+rendering of an item's test cases on the site
+replacement of unknown or other-kind item
+repository found by the launcher
+repository root of the docs scripts
+requirement of an add action
+resolution of a code reference
+result of a ran rule run
+review question of a policy
+reviewer answer validation
+reviewer definition released
+reviewer hand-back
+reviewer lifecycle duty
+rewrites kept
+rewrites restored with a finding
+row selection of a data table
+rule as one data file
+rule enforced by its tool
+rule page
+rule without enforcement
+rules counted as checked
+rules listed under a pack in the tour
+run policy table (budgets, advice, fixes, downloads per trigger)
+Rust comment/string stripping
+Rust function measures and uncalled detection
+Rust item header parsing
+rust section aggregates
+Rust use-declaration imports
+sandbox entries
+sandbox value from extension
+schema fields used by bundled packs
+schema reference page
+schemas on macOS
+sections as text and JSON
+selector asked only with consent and key
+selector configuration override
+self commands never launched
+self update by install method
+self update keeps pins
+self update up to date
+served operation at the base
+server host per repo / instance identity, sockets, lock
+server kinds
+server notes
+server project files and runtime
+servers of a project prepared from the plan
+SessionStart context holds repository facts only
+SessionStart git context text
+settings edited in place
+settings entry array or scalar
+settings file of shared entries
+settings never switch codes on
+settings of a pack without shape
+setup decisions
+setup edit applied before keys assert
+setup files in to-commit line
+setup without terminal or --yes
+severity of a read finding
+severity of findings of advice and error rules
+shared namespace of rules and policies
+site base path
+site data model: packs, schemas, spec rendering
+site landing page
+site styles
+site types of pack dump
+size budget of capabilities at a trigger
+slot of a unit's server
+snapshot JSON and HTML page writer
+span of a tool
+spec chapter page
+spec restatement groups
+stale norms file deleted
+static Linux binaries
+status of capabilities
+status of catalogues
+status of open setups
+status of replaced and replacing items
+status of roles
+status of taken items
+status renders every section
+statusLine setting never written
+stderr line prefix
+strict YAML subset
+stuck changes stop apply
+stuck changes stop remove
+syntax error fallback
+table validation and content hash
+template action
+terminal mascot outputs
+test binaries of the suite
+tests required of a policy
+tests required of a rule
+tool config read as data for a role
+tool configured where it runs
+tool serving a language's types
+tool-config audit
+toolchain pins for CI
+tools known regardless of activation
+tour answers recorded
+transcript records left out of the digest
+trigger of a forge check
+two program names
+type check never starts the service
+type environment change restarts servers
+type question of a pattern match
+type service instances per folder
+type service registration at SessionStart
+type service stops with last session
+type service told of changes at turn open
+type service wire format
+type-server skeleton for pack type-service code
+typed values in a config
+unavailable tool never a finding
+uniqueness of code names
+uniqueness of role, tool and command model ids
+units an item applies in
+unknown field refused
+unknown reference rejected
+unrecorded entry never changed
+unrecorded reviewer file
+unused or ill-shaped data name
+unwanted recorded entry removed
+use prints a catalogue listing
+use writes and downloads nothing
+user and settings-local exclusive
+user commands run the installed Forge
+user level apply
+valid id segment
+verdict recorded and review closing
+waiting for code answers
+warning never stops a command
+ways an environment is found
+ways Forge writes project files
+what the user level never writes
+where a command prints its notes
+where enforcement without type answers
+where JSON schemas are generated
+who starts the type service
+wildcard reach into hidden paths
+workspace manifest dependencies
+world access through ports
+writes during a run, restored files
+YAML 1.2 scalar resolution

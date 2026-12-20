@@ -1,0 +1,14 @@
+[
+ [
+  "ver/g11:missed0",
+  "DUP/drift (third order of JS package managers): the js.pm fact ranks bun 20, pnpm 21, yarn 22, npm 23 (packs/typescript/{bun,pnpm,yarn,npm}/ecosystem.yaml:3), ecosystem `locks` rank bun 10, pnpm 20, yarn 30, npm 40, and data locks.yaml rank pnpm 1, npm 2, yarn 3, bun 4 (lock-updated). Finding 253 names only two orders. Input: a repository with both bun.lock and pnpm-lock.yaml: js.pm and the dependency reader say bun while lock-updated prefers pnpm's lock."
+ ],
+ [
+  "ver/g11:missed2",
+  "Placeholder drift: `{dir}` means the directory WITH a trailing '/' in setup ignore actions (crates/forge-apply/src/setup/propose.rs:117 format!(\"{d}/\")) and without it in rule companions (docker/rules/dockerignore.yaml:8 \"{dir}/.dockerignore\"): one placeholder name, two contracts."
+ ],
+ [
+  "ver/g11:missed4",
+  "Count drift: 16 python service packs (not 14) carry the 'through a client it declares' template (grep -l over packs/python/*/pack.yaml)."
+ ]
+]

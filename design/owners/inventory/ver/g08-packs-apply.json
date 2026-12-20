@@ -1,0 +1,989 @@
+{
+ "verdicts": [
+  {
+   "claim": "M0 identifier newtype: name_type! copies id_type!",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/ids.rs:62 `macro_rules! name_type` derives no Deserialize; crates/forge-core/src/ids.rs:131 id_type! `#[serde(try_from = \"String\")]`",
+   "why": "Same question (parse/display/borrow of a validated name); diff '' -> NameError 'it must match' vs IdError Empty confirmed from both error texts."
+  },
+  {
+   "claim": "M1 one id segment: is_segment twice + segment_ok + 4 schema regex",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/ids.rs:55 and crates/forge-core/src/ids.rs:93 byte-identical bodies; layout.rs:183 `fn segment_ok(s)->bool{crate::ids::is_segment(s)}`; regex literal in wire/pack.rs:68, wire/setup.rs:43, wire/policy.rs:35, model/guard.rs:290",
+   "why": "Copies confirmed; correction: one of the 4 schema literals is in model/guard.rs, not wire/."
+  },
+  {
+   "claim": "M2 pack ancestors: with_parents, TourPack.parent, root_of copies of PackId::parent/ancestors",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/apply/tour.rs:40 rsplit_once loop; :83 `id.rsplit_once('/')`; crates/forge-packs/src/load/packs.rs:53 `id.segments().next()...PackId::parse`",
+   "why": "Same question on String. with_parents(\"\") -> [\"\"] confirmed (pack_of returns unwrap_or_default ''). Refuted for crates/forge-cli/src/tour.rs:110 Screen::depth: it walks the tour's row indices (UI tree depth), a local helper, not a pack-id copy."
+  },
+  {
+   "claim": "M3 last segment of an id: shown, proposal_step rsplit, report text rsplit",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/decide/norms.rs:10 `pack.rsplit('/').next().unwrap_or(pack)`; tour.rs:158; report/text.rs:176",
+   "why": "Identical to PackId::last (ids.rs:202) on strings."
+  },
+  {
+   "claim": "M4 is_within copies: pack/test.rs named, Report::about, checks.rs unnamed_tools",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/pack/test.rs:41 `id == n || id.starts_with(&format!(\"{n}/\"))`; report/mod.rs:466; load/checks.rs:358 `pack.starts_with(&format!(\"{tp}/\"))`",
+   "why": "Same test; 'a/' names 'a//x' follows from the format! ; agreed on well-formed ids."
+  },
+  {
+   "claim": "M5 pack owning an item: unit_data.rs pack_of copy of Owner::pack",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/run/unit_data.rs:122 identical match to crates/forge-packs/src/model/mod.rs:47",
+   "why": "Identical body."
+  },
+  {
+   "claim": "M6 catalog of a level built four times",
+   "verdict": "confirmed",
+   "evidence": "project.rs:108 catalog (.trusting_bundled, AppError::Packs(into_vec)); hook/runtime/planning.rs:71 errors().take(3) join '; '; pack/mod.rs:30 NotInRepository|NoGit -> bundled, no trusting_bundled; forge-cli/src/internal.rs:46 `Err(_) => Inputs::bundled_only()`",
+   "why": "Same question. Diffs 1,2,4 confirmed. Diff 3 input refuted: repository() (project.rs:55-60) never returns an io error (git toplevel failure maps to NotInRepository); the real differing input is AppError::NoWorkingDirectory (no cwd): internal call -> bundled packs, every other command errors."
+  },
+  {
+   "claim": "M7 Loaded vs Planning re-load configs; config error renders differently",
+   "verdict": "confirmed",
+   "evidence": "project.rs:96 refused(): `issues.errors().map(ToString::to_string)`; planning.rs:96 `HookError::Config(i.to_string())`; issues.rs:149 Display writes every issue joined by '\\n'",
+   "why": "Copy confirmed. Stated diff ('one line per issue' vs to_string) refuted as worded: both give one line per issue. Real diff: CLI lists errors only, hook text lists errors AND warnings (Display iterates self.list). Same inversion for packs: CLI AppError::Packs(into_vec) prints warnings too, hook errors().take(3)."
+  },
+  {
+   "claim": "M8 item-kind directory names listed three times; .forge/tools branch unreachable",
+   "verdict": "confirmed",
+   "evidence": "layout.rs:13 RESERVED (9 incl. tools, setups); layout.rs:69 of_dir (no setups); source.rs:21 PROJECT_DIRS (no tools); layout.rs:217 `if kind == ItemKind::Tool { return Err(\"a tool is defined in a project pack's tools/...\") }`",
+   "why": "PROJECT_DIRS omits tools so FileTree::project never yields .forge/tools/* and layer_item's Tool branch is dead."
+  },
+  {
+   "claim": "M9 Kind / ItemKind / ItemClass three enums for one file kind",
+   "verdict": "confirmed",
+   "evidence": "wire/mod.rs:116 Kind; load/layout.rs:19 ItemKind; load/items.rs:170 ItemClass",
+   "why": "Three enums with overlapping members and no tie."
+  },
+  {
+   "claim": "M10 is a pack file YAML: .yaml|.yml vs .yaml only",
+   "verdict": "confirmed",
+   "evidence": "source.rs:61 yaml_files `.yaml || .yml`; build.rs:62 as_json same; layout.rs:187 stem_of `strip_suffix(\".yaml\")`",
+   "why": "Disagreement confirmed. Part refuted: '.forge/rules/x.yml can get two issues' is wrong: Reader::prepare (wire/mod.rs:264) only stores the parse; issues are reported in yaml_of (wire/mod.rs:275) which is never reached for a file the layout refused, so the file gets one issue; it is parsed (and, bundled, embedded as JSON) for nothing."
+  },
+  {
+   "claim": "M11 walk of a pack directory: read_dir vs build.rs walk (symlinks)",
+   "verdict": "confirmed",
+   "evidence": "source.rs:216 `kind.is_file() || kind.is_symlink() && entry.path().is_file()`; build.rs:84 `else if kind.is_file()` (file_type does not follow links)",
+   "why": "A symlinked YAML under packs/ is skipped by the bundled build, read in a project tree."
+  },
+  {
+   "claim": "M12 one-or-many: three helpers, null policy differs",
+   "verdict": "confirmed",
+   "evidence": "wire/mod.rs:54 `OneOrMany::deserialize(d)`; model/role_config.rs:187 same body String-only; model/data.rs:154 `Option::<OneOrMany<String>>::deserialize(d)...unwrap_or_default()`",
+   "why": "null -> [] in data.rs, serde error in the other two."
+  },
+  {
+   "claim": "M13 marker read as bool: wire::marker, tool_reader::flag, command::marker",
+   "verdict": "confirmed",
+   "evidence": "wire/mod.rs:60 and tool_reader.rs:18 `True::deserialize(d).map(|_| true)`; command.rs:38 `Option::<True>::deserialize(d).map(|t| t.is_some())`; True::deserialize = bool::deserialize (wire/mod.rs:88)",
+   "why": "Explicit null: error vs false."
+  },
+  {
+   "claim": "M14 schema of a marker without default: file_fields vs no_default",
+   "verdict": "confirmed",
+   "evidence": "command.rs:22 file_fields removes default from every property; role_config.rs:196 no_default removes it from one",
+   "why": "Two transforms for one schema decision."
+  },
+  {
+   "claim": "M15 Pattern deserialize copies in tool_reader",
+   "verdict": "confirmed",
+   "evidence": "tool_reader.rs:23 `Pattern::new(&String::deserialize(d)?).map_err(serde::de::Error::custom)` == values.rs:51",
+   "why": "Byte-identical."
+  },
+  {
+   "claim": "M16 three regex engines for pack fields",
+   "verdict": "confirmed",
+   "evidence": "values.rs:22 fancy_regex::Regex::new; command.rs:46 regex Regex::new; guard.rs:49 `Regex::new(&format!(\"(?s){pattern}\"))`",
+   "why": "Lookaround accepted only by fancy_regex; (?s) only in guard."
+  },
+  {
+   "claim": "M17 glob lists with '!' exclusion: Matching and data globs ignore '!'",
+   "verdict": "confirmed",
+   "evidence": "model/files.rs:98 and model/data.rs:53 `Glob::new(g, Dialect::FILES)` per entry, no strip_prefix('!'); forge-core glob.rs:199 Globs::new and load/globs.rs:17 globs_in split polarity",
+   "why": "'!x' is a literal-glob entry in file sets and comment globs, an exclusion in scopes; globs_in is a copy of Globs::new."
+  },
+  {
+   "claim": "M18 globs and @role entries: guard Files vs load::globs::patterns",
+   "verdict": "confirmed",
+   "evidence": "guard.rs:227 Files::try_from pushes RoleName without checking it is loaded; load/globs.rs:48 `return Err(format!(\"no role {role} is loaded\"))`",
+   "why": "Unknown role accepted in guards, refused in scopes."
+  },
+  {
+   "claim": "M19 ast-grep rule object built three times; catalogue lacks utils",
+   "verdict": "confirmed",
+   "evidence": "enforce.rs:24-29 rule+constraints+utils; catalogue.rs:35-38 rule+constraints; wire/catalogue.rs:38 Entry deny_unknown_fields without utils; data.rs:174 TestBlock::object",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "M20 grep shape and placeholders: enforce.rs skips compile on any {..}",
+   "verdict": "confirmed",
+   "evidence": "enforce.rs:91 `if table.is_some() && !placeholders(text).is_empty() { continue; }`; checks.rs:173 fields_named filters all-digit/comma names",
+   "why": "'^\\d{6}(' with table: placeholders -> ['6'] so never compiled at load."
+  },
+  {
+   "claim": "M21 composition decided twice with different exemption",
+   "verdict": "confirmed",
+   "evidence": "load/mod.rs:129 `let free = self.project_packs.contains(p); if !free && !self.composes...`; load/items.rs:228 `!ctx.composes.get(p).is_some_and(|s| s.contains(q))` no exemption",
+   "why": "Same question 'may pack p use pack q's item'."
+  },
+  {
+   "claim": "M22 cycle report loop three times",
+   "verdict": "confirmed",
+   "evidence": "load/packs.rs:141, load/eco.rs:164, load/support.rs:57 each call find_cycle and join ' → '",
+   "why": "Agree today."
+  },
+  {
+   "claim": "M23 packs a condition names outside a not: wire walk vs compiled walk",
+   "verdict": "confirmed",
+   "evidence": "wire/condition.rs:78 packs_named(positive: bool); forge-app pack/project.rs:27 affirmed_atoms + Atom::Packs",
+   "why": "Same question on two trees."
+  },
+  {
+   "claim": "M24 ToolSpecs second index of the catalog's tools",
+   "verdict": "confirmed",
+   "evidence": "forge-tools/src/spec.rs:19 from_catalog -> from_tools clones each Tool into Arc",
+   "why": "Copy confirmed. Note refuted: 'from_tools can hold a subset (tests)' -- no caller of from_tools exists outside spec.rs (workspace grep)."
+  },
+  {
+   "claim": "M25 tool operations an enforcement's actions call",
+   "verdict": "confirmed",
+   "evidence": "model/items.rs:333 Action::tools; desired/formatters.rs:30; report/sources/tools.rs:50",
+   "why": "Accepted from ledger reading; same (tool,op) extraction."
+  },
+  {
+   "claim": "M26 tools a rule's enforcements run: tools_run adds extension and {op:} tools",
+   "verdict": "confirmed",
+   "evidence": "forge-app/src/pack/project.rs:75-97 `script.split(\"{op:\")`; model/items.rs:499 Enforcement::tools = tool_check + Action::tools",
+   "why": "Diff confirmed; consequence refined: the run still binds {op:} through exec.tools.bind (forge-check exec/shell.rs:210), so the gap is in everything using Enforcement::tools (apply/mod.rs:210, pipeline.rs:222, hook/cache.rs:239, meta.rs:38), not in the run itself."
+  },
+  {
+   "claim": "M27 whether a rule calls a served operation; diff 'stand_in not in effect'",
+   "verdict": "unsure",
+   "evidence": "plan.rs:239 type_tools filters `e.in_effect()`; pack/judge.rs:227 served() over every enforcement; items.rs:484 served_tools",
+   "why": "A stand_in is an ast-grep enforcement and has no served tools (no actions, no tool_check), so the ledger's input cannot occur; a `tool` enforcement not in effect would differ, but judge.rs answers 'does the rule call one' while plan answers 'which servers here', so same-question is only partial."
+  },
+  {
+   "claim": "M28 RunsAt repeats Trigger, mapped by hand",
+   "verdict": "confirmed",
+   "evidence": "model/code.rs:165 RunsAt; forge-sdk/src/action.rs:70 Trigger; forge-check exec/action/code.rs:70 runs_at",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "M29 OS enum twice, catch-all mapping",
+   "verdict": "confirmed",
+   "evidence": "forge-core/src/platform.rs:7 Os{Linux,Darwin}; model/items.rs:790 Os{Macos,Linux}; pipeline.rs:110 `Some(PlatformOs::Darwin) => Os::Macos, _ => Os::Linux`",
+   "why": "The catch-all also maps Platform::current() == None (an unpublished platform, e.g. macOS on an unknown arch) to Linux."
+  },
+  {
+   "claim": "M30 lock files of a manager in two models",
+   "verdict": "confirmed",
+   "evidence": "model/data.rs:22 Lock{files,default,...}; model/ecosystem.rs:139 Lock{lock,...}; packs/python/uv/data/locks.yaml `files: [uv.lock]`; packs/python/uv/ecosystem.yaml:23 `lock: uv.lock`",
+   "why": "Also a third spelling in ecosystem.yaml:5 mark `globs: [uv.lock]`."
+  },
+  {
+   "claim": "M31 has_errors copy in pack validate",
+   "verdict": "confirmed",
+   "evidence": "pack/mod.rs:52 `issues.iter().any(|i| i.level == IssueLevel::Error)` vs issues.rs:90 has_errors",
+   "why": "Same."
+  },
+  {
+   "claim": "M32 schema compile failure silently skips validation",
+   "verdict": "confirmed",
+   "evidence": "wire/mod.rs:320 `jsonschema::validator_for(&kind.schema()).ok()`; load/data.rs:96 `.and_then(|s| jsonschema::validator_for(&s).ok()) else { return }`; model/project.rs:227 reports Err",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "M33 related-file rules: diff 'no issue and empty rules at run'",
+   "verdict": "refuted",
+   "evidence": "enforce.rs:216-236 files_via -> ctx.data_entry -> data_name inserts into data_consumed (load/mod.rs:164) and ctx.related_data; load/data.rs:77 check_data runs after items (load/mod.rs:296) and calls check_related for every related_data name",
+   "why": "A related list that does not deserialise is always reported, so the load fails and the run never sees FilesVia::Data(name, []). The double deserialisation (DUP) stands; the defect does not."
+  },
+  {
+   "claim": "M34 setup action by id inline 4 times",
+   "verdict": "confirmed",
+   "evidence": "setup/mod.rs:172, :205; forge-check exec/keys.rs:161; load/items.rs:157 all `a.id.as_ref() == Some(..)`",
+   "why": "Same."
+  },
+  {
+   "claim": "M35 keys a file-editing step adds: yaml missing in forge-check; toml nested",
+   "verdict": "confirmed",
+   "evidence": "forge-check exec/keys.rs:171 `_ => BTreeMap::new()` (Yaml); setup/edit.rs:153 lacking checks top-level `t.contains_key(k)`; edit.rs:12 toml_add recurses",
+   "why": "Both diffs confirmed; write_action (setup/mod.rs:214) returns Ok(None) when lacking is empty."
+  },
+  {
+   "claim": "M36 pointer to segments/dotted: JsonEdit::key not unescaped",
+   "verdict": "confirmed",
+   "evidence": "model/setup.rs:43 `self.pointer.trim_start_matches('/').replace('/', \".\")`; setup/edit.rs:37 pointer_path replaces ~1/~0",
+   "why": "Diff confirmed."
+  },
+  {
+   "claim": "M37 dotted key split: table_path keeps empties, tool_config split drops",
+   "verdict": "confirmed",
+   "evidence": "model/setup.rs:24 `self.table.split('.').collect()`; model/tool_config.rs:18 `.filter(|s| !s.is_empty())`",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "M38 TOML text with settings added: add-absent vs overwrite",
+   "verdict": "confirmed",
+   "evidence": "setup/edit.rs:15 `(Some(_), _) => {}`; pytest_settings/file.rs:290 `t.insert(k, item)`",
+   "why": "Two policies for one question."
+  },
+  {
+   "claim": "M39 INI text with settings added: two editors",
+   "verdict": "confirmed",
+   "evidence": "setup/edit.rs:97 ini_add lookup `i.get(section, &k.to_lowercase())`, insert at section end; pytest_settings/file.rs:240 ini_with inserts at head+1; key presence via Settings::has_key (file.rs:70, exact) on keys from regex ini_keys",
+   "why": "Diff confirmed, with a nuance: ini_with itself does no lookup; the case-sensitive check is Settings::has_key upstream (mod.rs:167)."
+  },
+  {
+   "claim": "M40 JSON key insertion: JsonDoc vs regex json_runner",
+   "verdict": "confirmed",
+   "evidence": "test_runners/edit.rs:140 `serde_json::from_str(text).ok()?` strict; edit.rs:208 single_end",
+   "why": "JSONC refused by the extension; JsonDoc reads it."
+  },
+  {
+   "claim": "M41 current text of a file apply touches: four readers",
+   "verdict": "confirmed",
+   "evidence": "actual.rs:39 from_utf8 -> error; write.rs:71 from_utf8_lossy; setup/mod.rs:138/143 read_to_string().ok()",
+   "why": "Diffs confirmed."
+  },
+  {
+   "claim": "M42 text as the project formatter leaves it",
+   "verdict": "confirmed",
+   "evidence": "diff/mod.rs:98 formatted; written() only for *.json|*.jsonc shared; setup/propose.rs:50 formats every file",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "M43 settings file and audience of entries; inverse in record reader",
+   "verdict": "confirmed",
+   "evidence": "record.rs:277 entry_files; desired/mod.rs:189/198/330",
+   "why": "Agree today (enabledPlugins -> Local, Machine, matched by entry_files)."
+  },
+  {
+   "claim": "M44 owned-file places: record reader re-derives",
+   "verdict": "confirmed",
+   "evidence": "record.rs:289 owned_place `in_dot_dir = rel.starts_with('.') && rel.contains('/')`; desired/mod.rs:336 owned(ArtifactPath::base(path)) for s.files; model/tool_serve.rs:386 `files: IndexMap<String,String>` unvalidated",
+   "why": "A pack serve.mcp file outside a dot dir is written then refused; latent (bundled serena uses a dot dir)."
+  },
+  {
+   "claim": "M45 check command / git hook name: CHECK_COMMAND substring",
+   "verdict": "confirmed",
+   "evidence": "diff/blocks.rs:10 `const CHECK_COMMAND: &str = \"claude-forge check\"`; :66 `t.contains(CHECK_COMMAND)`; forge-core lib.rs:41 is_forge accepts 'forge'",
+   "why": "Both diffs confirmed."
+  },
+  {
+   "claim": "M46 reviewer definition path",
+   "verdict": "confirmed",
+   "evidence": "desired/mod.rs:122 `REVIEWER_FILE = \"agents/quality-reviewer.md\"`; host/mod.rs:81 `REVIEWER = \"quality-reviewer\"`",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "M47 norms file name: '/'->'-' not injective",
+   "verdict": "confirmed",
+   "evidence": "desired/norms.rs:20 `format!(\"forge-{}\", pack.replace('/', \"-\"))`",
+   "why": "'a-b' and 'a/b' share forge-a-b.md. See missed: an 8-hex child segment also collides with the unit-set suffix."
+  },
+  {
+   "claim": "M48 norms that hold per pack: dedupe vs none; blank-line split",
+   "verdict": "confirmed",
+   "evidence": "desired/norms.rs:121 `!seen.insert(text.clone())`; hook/cache.rs:291 no dedupe; norms.rs:65 `body.split(\"\\n\\n\")`; render joins with \"\\n\\n\" (norms.rs:91)",
+   "why": "Both diffs confirmed via hook/decide/norms.rs:19-27 match arms."
+  },
+  {
+   "claim": "M49 Forge include layer path",
+   "verdict": "confirmed",
+   "evidence": "forge-tools config/mod.rs:135/160; desired/tools.rs:149",
+   "why": "Accepted; agree today."
+  },
+  {
+   "claim": "M50 project file names Forge protects",
+   "verdict": "confirmed",
+   "evidence": "desired/mod.rs:115 PROJECT_ASKS literals; place.rs:225 SHARED_RECORD; project.rs:24 PROJECT_FILE; write.rs:114 FORGE_DIR; forge-model files.rs:15 NEVER_SOURCES",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "M51 yes/no asking policy: confirm vs propose",
+   "verdict": "confirmed",
+   "evidence": "writing.rs:47 Absent -> tell(... Re-run with --yes), Exit::No; apply/round.rs:122 propose Absent -> None",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "M52 rules new since last apply",
+   "verdict": "confirmed",
+   "evidence": "apply/ask.rs:119 review_new_rules; apply/tour.rs:58 is_new",
+   "why": "Same test."
+  },
+  {
+   "claim": "M53 tool configs written in a case project outside the writer",
+   "verdict": "confirmed",
+   "evidence": "pack/judge.rs:62 tool_configs then write_files; desired includes filtered",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "M54 sha256 checksum text: is_hash copy",
+   "verdict": "confirmed",
+   "evidence": "record.rs:237 is_hash lowercase only; forge-core hash.rs:32 parse either case",
+   "why": "Copy and diff confirmed. Refuted for model/tool_provision.rs:20 sha256s: it calls Sha256Hex::parse (a delegate, not a copy)."
+  },
+  {
+   "claim": "M55 Forge version pin: record TOML vs launcher line reader",
+   "verdict": "confirmed",
+   "evidence": "forge-launcher/src/pin.rs:103 pin_value `line.strip_prefix(PIN_KEY)?`",
+   "why": "Quoted key `\"forge\" = ...` -> NoPin."
+  },
+  {
+   "claim": "M56 record entries: test line reader",
+   "verdict": "confirmed",
+   "evidence": "forge-tests/src/record.rs:27 `v.replace(\"\\\\\\\"\", \"\\\"\")` only",
+   "why": "Test copy confirmed."
+  },
+  {
+   "claim": "M57 unit-relative join copies",
+   "verdict": "confirmed",
+   "evidence": "forge-core relpath.rs:84 drops ''/'.'; setup/mod.rs:102 `format!(\"{dir}/{rel}\")`; pipeline.rs:289 same; forge-model files.rs:220 handles empty rel",
+   "why": "Diffs confirmed."
+  },
+  {
+   "claim": "M58 at or under a directory",
+   "verdict": "confirmed",
+   "evidence": "place.rs:74 is_under; setup/propose.rs:324",
+   "why": "Accepted; agree."
+  },
+  {
+   "claim": "M59 key path shown with dots twice",
+   "verdict": "confirmed",
+   "evidence": "place.rs:134; change.rs:92",
+   "why": "Accepted."
+  },
+  {
+   "claim": "M60 Drift::is_stuck dead, decided inline",
+   "verdict": "confirmed",
+   "evidence": "change.rs:198 only definition (grep is_stuck: no caller)",
+   "why": "Confirmed DEAD."
+  },
+  {
+   "claim": "M61 settings file of a level copy in pipeline",
+   "verdict": "confirmed",
+   "evidence": "pipeline.rs:145 `claude.join(\"settings.json\")`; place.rs:215",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "M62 machine record path copy in remove",
+   "verdict": "confirmed",
+   "evidence": "remove.rs:40 `d.path().join(\"record.toml\")`; home.rs:250",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "M63 dedupe push copies",
+   "verdict": "confirmed",
+   "evidence": "desired/tools.rs:101, desired/mod.rs:226, forge-ecosystems type_server.rs:212",
+   "why": "Accepted."
+  },
+  {
+   "claim": "M64 rule activity re-derived from placement",
+   "verdict": "confirmed",
+   "evidence": "desired/meta.rs:21/26/41 placement.at().is_some(); plan.rs:265 is_active",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "M65 binds everyone copies",
+   "verdict": "confirmed",
+   "evidence": "formatters.rs:43 `r.binding.audience() == Binds::Everyone`; decisions.rs:73 binds_project",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "M66 setup proposed again: propose_again copy of analyse",
+   "verdict": "confirmed",
+   "evidence": "forge-app analysis.rs:55 vs :99",
+   "why": "Accepted from ledger."
+  },
+  {
+   "claim": "M67 Claude Code minimum parsed at use",
+   "verdict": "confirmed",
+   "evidence": "apply/ask.rs:37 `let Ok(minimum) = Version::parse(CLAUDE_CODE_MIN) else { return Ok(()) }`",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "M68 why a write stopped: text re-spelled",
+   "verdict": "confirmed",
+   "evidence": "write.rs:36 #[error(\"forge: stopped. Re-run ...\")]; writing.rs:94 tell(\"stopped. Re-run ...\")",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "M69 item kinds listed for dump vs provenance",
+   "verdict": "confirmed",
+   "evidence": "pack/mod.rs:79; status.rs:116",
+   "why": "Accepted."
+  },
+  {
+   "claim": "F0 DEAD HookManager.installed/install/name never read",
+   "verdict": "confirmed",
+   "evidence": "model/data.rs:69-73 fields; only consumer desired/commit.rs:68-80 reads rank, detect, file, block; grep finds no reader of .installed/.install on HookManager",
+   "why": "DEAD confirmed. Severity 'defect' weakly supported: spec 03.60 only says the data holds these, no spec line found saying Forge tells the install command; the stated consequence is a design gap, not a spec violation."
+  },
+  {
+   "claim": "F1 DEAD Enforcement::needs never read; 04.86 not implemented",
+   "verdict": "confirmed",
+   "evidence": "model/items.rs:519 needs(); no caller of `.needs()`/AstGrep.needs in forge-check, forge-model, forge-services, forge-app; spec/04 :365 '04.86 ... the type service lacks its needs'",
+   "why": "Defect confirmed."
+  },
+  {
+   "claim": "F9 claude_code_refusal: missing claude accepted, failed --version 'not found', unparsable min accepts",
+   "verdict": "confirmed",
+   "evidence": "apply/ask.rs:37-56",
+   "why": "Behaviour confirmed; it is a spec deviation the comment admits, so DOC is the wrong code (comment matches code); the defect is 12.6 not enforced."
+  },
+  {
+   "claim": "F10 SetupFailure text is the first action's failed",
+   "verdict": "confirmed",
+   "evidence": "setup/propose.rs:349 `failed: setup.actions.iter().find_map(|a| a.failed.clone())`; setup/mod.rs:127 `p.failed.clone().unwrap_or_else(...)`",
+   "why": "Confirmed with the given input."
+  },
+  {
+   "claim": "F50 three answers to 'outside a repository'",
+   "verdict": "confirmed",
+   "evidence": "pack/mod.rs:34 NotInRepository|NoGit; capability.rs:31 NotInRepository; internal.rs:47 Err(_)",
+   "why": "Confirmed; also status.rs:132 explain NotInRepository only."
+  },
+  {
+   "claim": "F69 test record reader is a second reader",
+   "verdict": "confirmed",
+   "evidence": "forge-tests/src/record.rs:14-30",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F73 hook pack_norms lacks by_file's cross-pack dedupe",
+   "verdict": "confirmed",
+   "evidence": "hook/cache.rs:291-306; desired/norms.rs:121; hook/decide/norms.rs:25 `(true, true) if !p.holding.is_empty() => added.push(\"This project now uses ...\")`",
+   "why": "Pack B whose only norm is a duplicate has no file -> texts_of empty -> told every session."
+  },
+  {
+   "claim": "F74 same as F73 from the forge-apply side",
+   "verdict": "confirmed",
+   "evidence": "desired/norms.rs:124",
+   "why": "Duplicate of F73 (same defect, other anchor)."
+  },
+  {
+   "claim": "F75 '/'->'-' flattening not injective",
+   "verdict": "confirmed",
+   "evidence": "desired/norms.rs:21",
+   "why": "Confirmed; no loader check for stem collisions found."
+  },
+  {
+   "claim": "F76 norm with a blank line read back as two texts",
+   "verdict": "confirmed",
+   "evidence": "norms.rs:91 texts.join(\"\\n\\n\"); norms.rs:65 split(\"\\n\\n\"); decide/norms.rs:22 retracts written texts not in holding",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F77 CHECK_COMMAND substring and program literals",
+   "verdict": "confirmed",
+   "evidence": "diff/blocks.rs:10,66; desired/commit.rs:12,15",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F78 forge-check setup_values lacks yaml",
+   "verdict": "confirmed",
+   "evidence": "forge-check exec/keys.rs:168-172",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F79 lacking checks only top-level TOML keys",
+   "verdict": "confirmed",
+   "evidence": "setup/edit.rs:153; setup/mod.rs:214 `if added.is_empty() { return Ok(None); }`",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F80 forge-cli internal call re-implements catalog, Err(_) -> bundled",
+   "verdict": "confirmed",
+   "evidence": "forge-cli/src/internal.rs:46",
+   "why": "Re-implementation confirmed; stated input refuted: git toplevel failure maps to NotInRepository (project.rs:59), so the differing inputs are NoWorkingDirectory (internal: bundled; pack commands: error) and NoGit (internal and pack: bundled; use/check: error)."
+  },
+  {
+   "claim": "F81 table grep quantifier skips load compile",
+   "verdict": "confirmed",
+   "evidence": "enforce.rs:91; checks.rs:173",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F82 JsonEdit::key not unescaped",
+   "verdict": "confirmed",
+   "evidence": "model/setup.rs:43",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F83 'new since last apply' decided twice",
+   "verdict": "confirmed",
+   "evidence": "ask.rs:119; tour.rs:58",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F84 hook re-implements catalog; errors cut to 3",
+   "verdict": "confirmed",
+   "evidence": "planning.rs:71-82",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F85 Planning re-implements config loading",
+   "verdict": "confirmed",
+   "evidence": "planning.rs:85-106",
+   "why": "Copy confirmed; rendering diff as stated refuted (see M7): the real difference is warnings included in the hook's text."
+  },
+  {
+   "claim": "F86 pack inputs differ from project::catalog",
+   "verdict": "confirmed",
+   "evidence": "pack/mod.rs:30-38 (no .trusting_bundled); project.rs:108",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F87 tools_run adds {op:} and extension tools",
+   "verdict": "confirmed",
+   "evidence": "pack/project.rs:75-97",
+   "why": "Confirmed; consequence lies in Enforcement::tools consumers (see M26)."
+  },
+  {
+   "claim": "F88 is_within re-written in pack test and Report::about",
+   "verdict": "confirmed",
+   "evidence": "pack/test.rs:42; report/mod.rs:466",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F89 level pipeline twice",
+   "verdict": "confirmed",
+   "evidence": "project.rs:108 vs planning.rs:71",
+   "why": "Confirmed (5 vs 3 errors)."
+  },
+  {
+   "claim": "F90 git hook recognised by FileMode::Executable",
+   "verdict": "confirmed",
+   "evidence": "forge-app report/sources/machine.rs:221 `f.mode == FileMode::Executable`; :229 proposed same",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F91 'pre-commit' spelled twice",
+   "verdict": "confirmed",
+   "evidence": "desired/commit.rs:81; record.rs:235",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F92 PROJECT_ASKS re-spells file names",
+   "verdict": "confirmed",
+   "evidence": "desired/mod.rs:115-116",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F93 reviewer name twice",
+   "verdict": "confirmed",
+   "evidence": "desired/mod.rs:122; host/mod.rs:81",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F94 settings.json joined in forge-app",
+   "verdict": "confirmed",
+   "evidence": "pipeline.rs:145",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F95 second sha256 check",
+   "verdict": "confirmed",
+   "evidence": "record.rs:237",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F96 record reader re-states audience files",
+   "verdict": "confirmed",
+   "evidence": "record.rs:277",
+   "why": "Confirmed (agree today)."
+  },
+  {
+   "claim": "F97 record reader re-derives owned places",
+   "verdict": "confirmed",
+   "evidence": "record.rs:289",
+   "why": "Confirmed (latent; see M44)."
+  },
+  {
+   "claim": "F98 Overlay::changes repeats formatted",
+   "verdict": "confirmed",
+   "evidence": "setup/propose.rs:51-52",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F99 .forge spelled in several crates",
+   "verdict": "confirmed",
+   "evidence": "write.rs:114; forge-model files.rs:15; project.rs:26",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F100 Stopped text re-spelled",
+   "verdict": "confirmed",
+   "evidence": "writing.rs:94",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F101 several readers of a file as it is",
+   "verdict": "confirmed",
+   "evidence": "write.rs:71; actual.rs:39; setup/mod.rs:138",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F102 pack_of identical to Owner::pack",
+   "verdict": "confirmed",
+   "evidence": "unit_data.rs:122",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F103 second identifier machinery",
+   "verdict": "confirmed",
+   "evidence": "forge-packs ids.rs:55-100",
+   "why": "Confirmed (same as M0)."
+  },
+  {
+   "claim": "F104 TOML tables walked by hand elsewhere",
+   "verdict": "confirmed",
+   "evidence": "forge-ecosystems python/mod.rs:209 `.entry(\"project\").or_insert_with(|| Item::Table(Table::new()))`; forge-core toml_doc.rs:1 'the one walk'",
+   "why": "Confirmed for ecosystems; dialect.rs:690 not re-read."
+  },
+  {
+   "claim": "F105 extension -> language table in pack code",
+   "verdict": "confirmed",
+   "evidence": "forge-extensions docs/mentions.rs:49-53",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F106 two INI editors",
+   "verdict": "confirmed",
+   "evidence": "pytest_settings/file.rs:240; setup/edit.rs:97",
+   "why": "Confirmed (see M39 nuance)."
+  },
+  {
+   "claim": "F107 three TOML key-adding editors",
+   "verdict": "confirmed",
+   "evidence": "pytest_settings/file.rs:268; setup/edit.rs:12; test_runners/edit.rs:111",
+   "why": "Confirmed; test_runners toml_runner also overwrites via t.insert after its own contains_key checks."
+  },
+  {
+   "claim": "F108 test-runners regex JSON edit",
+   "verdict": "confirmed",
+   "evidence": "test_runners/edit.rs:140, :208 single_end",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F109 segment rule implemented twice",
+   "verdict": "confirmed",
+   "evidence": "see M1",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F110 name_type! second macro",
+   "verdict": "confirmed",
+   "evidence": "see M0",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F111 composition test inline twice",
+   "verdict": "confirmed",
+   "evidence": "see M21",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F112 item-kind dir names three times",
+   "verdict": "confirmed",
+   "evidence": "see M8",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F113 .yml / symlink differences",
+   "verdict": "confirmed",
+   "evidence": "see M10, M11",
+   "why": "Confirmed except the 'two issues' part (refuted, see M10)."
+  },
+  {
+   "claim": "F114 RunsAt repeats Trigger",
+   "verdict": "confirmed",
+   "evidence": "see M28",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F115 ast-grep rule object three times",
+   "verdict": "confirmed",
+   "evidence": "see M19",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F116 lock names in two models",
+   "verdict": "confirmed",
+   "evidence": "see M30",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F117 Matching/data globs ignore '!'",
+   "verdict": "confirmed",
+   "evidence": "see M17",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F118 guard files roles unchecked",
+   "verdict": "confirmed",
+   "evidence": "see M18",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F119 three regex compilers",
+   "verdict": "confirmed",
+   "evidence": "see M16",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F120 three one_or_many copies",
+   "verdict": "confirmed",
+   "evidence": "see M12",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F121 three marker deserializers",
+   "verdict": "confirmed",
+   "evidence": "see M13",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F122 pattern helpers redundant",
+   "verdict": "confirmed",
+   "evidence": "see M15",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F123 packs named on wire and compiled trees",
+   "verdict": "confirmed",
+   "evidence": "see M23",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F124 one_or_many null policy",
+   "verdict": "confirmed",
+   "evidence": "see M12",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F125 marker null policy",
+   "verdict": "confirmed",
+   "evidence": "see M13",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F126 test fixtures copy rule texts",
+   "verdict": "confirmed",
+   "evidence": "forge-tests/src/fixtures.rs:252/260 and :264/:272",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F154 unreadable/unparsable manager file -> no commit check, silent",
+   "verdict": "confirmed",
+   "evidence": "desired/commit.rs:76 `let text = actual.text(&path).ok()?;` :77 block_of(...)?; block_of :48 `parse_strict(text).ok()?`",
+   "why": "None from artifact(): no block and no git hook."
+  },
+  {
+   "claim": "F155 put_back error discarded; non-UTF-8 never restored",
+   "verdict": "confirmed",
+   "evidence": "setup/mod.rs:149 `let _ = perform_all(undo.iter(), bases);` :138/:143 read_to_string().ok()",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F156 includes_of returns without settling when text unchanged",
+   "verdict": "confirmed",
+   "evidence": "diff/includes.rs:55 `(false, Some(t)) if Some(&t) == c.text.as_ref() => return Ok(())` drops c.out.ops; entries.rs:53 settles",
+   "why": "Code path confirmed; reachability depends on a dialect returning identical text."
+  },
+  {
+   "claim": "F157 uncompilable schema disables validation",
+   "verdict": "confirmed",
+   "evidence": "see M32",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F195 INV1 wire types leak (True pub, Command model as wire)",
+   "verdict": "confirmed",
+   "evidence": "wire/mod.rs:85 `pub struct True`; model/values.rs:13 `pub use crate::wire::True`; wire/mod.rs:146 `Kind::Command => of::<crate::model::command::Command>()`",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F197 forge.yaml written with std::fs::write outside ChangeSet",
+   "verdict": "confirmed",
+   "evidence": "forge-app forge_yaml.rs:138",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F198 pack test writes tool configs itself",
+   "verdict": "confirmed",
+   "evidence": "pack/judge.rs:62-75",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F200 INV7 reviewer name in forge-apply",
+   "verdict": "confirmed",
+   "evidence": "desired/mod.rs:122",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F207 machine record name re-derived; fake '/' root",
+   "verdict": "confirmed",
+   "evidence": "remove.rs:40-41",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F208 one-line regex literal 29 times",
+   "verdict": "confirmed",
+   "evidence": "grep -F '^[^\\n\\t]+$' crates/forge-packs/src: 29 total, 23 in wire/",
+   "why": "Confirmed; count in wire/ is 23, not 24."
+  },
+  {
+   "claim": "F229 yaml_add None reported as 'it is not YAML'",
+   "verdict": "confirmed",
+   "evidence": "setup/edit.rs:55 `.ok_or_else(|| \"it is not YAML\")`; edit.rs:81 `doc.get(list).and_then(Value::as_array)?`; reached via setup/propose.rs:246",
+   "why": "Confirmed through the proposal path (write_action never reaches file_edit there because lacking() is empty)."
+  },
+  {
+   "claim": "F3 Drift::is_stuck dead",
+   "verdict": "confirmed",
+   "evidence": "change.rs:198 only occurrence",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F6 FileTree::project_from_files test-only",
+   "verdict": "confirmed",
+   "evidence": "source.rs:114; callers forge-model/tests/conditions.rs:70, forge-cli/tests/refusals.rs:60, forge-guard/tests/guard.rs:137 only",
+   "why": "Confirmed (three test callers, no product caller; doc's 'session's cached plan' caller absent)."
+  },
+  {
+   "claim": "F12 Component message names '.' though SessionId disallows it",
+   "verdict": "confirmed",
+   "evidence": "ids.rs:75; ids.rs:323 `check_component(IdKind::Session, s, false)`",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F18/F204 sandbox key split at use",
+   "verdict": "confirmed",
+   "evidence": "desired/mod.rs:287 `s.key.split('.')`; place.rs:107 'never parsed from that form'",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F42 Gathering two bools",
+   "verdict": "confirmed",
+   "evidence": "layout.rs:33-38",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F48 trusts_bundled bool from enum",
+   "verdict": "confirmed",
+   "evidence": "wire/mod.rs:241",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F60 stale_* return Ok for filtered kinds",
+   "verdict": "confirmed",
+   "evidence": "diff/files.rs:72",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F63 trusted bundled setup: first present step key wins",
+   "verdict": "confirmed",
+   "evidence": "load/items/setup.rs:110-115 or_else chain",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F66 DR5 catch-alls in Enforcement accessors",
+   "verdict": "refuted",
+   "evidence": "model/items.rs:452 `match self { Enforcement::Tool(t) => Some(t), _ => None }`",
+   "why": "These accessors answer 'is it this variant'; None is the right answer for every other variant, present or future. DR5 forbids catch-alls for kinds that cannot be there; here they can."
+  },
+  {
+   "claim": "F72 FileRef::read re-reads from disk, errors -> None",
+   "verdict": "confirmed",
+   "evidence": "source.rs:191-200",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F165 poisoned lock drops prepared cases",
+   "verdict": "confirmed",
+   "evidence": "pack/rules.rs:68 `if let Ok(mut v) = prepared.lock()`; :77 unwrap_or_default",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F174 unparsable INI gets every key appended",
+   "verdict": "confirmed",
+   "evidence": "setup/edit.rs:100 `Ini::parse(text).ok()`",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F186 as_json failures silent",
+   "verdict": "confirmed",
+   "evidence": "build.rs:61-68 .ok()?",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F189 related rules .ok().unwrap_or_default()",
+   "verdict": "refuted",
+   "evidence": "see M33",
+   "why": "The swallowed error is always reported by check_related (every files_via data is consumed and in related_data), so nothing is lost; at most a redundant second parse."
+  },
+  {
+   "claim": "F192 include setup parse failure -> NoPack",
+   "verdict": "unsure",
+   "evidence": "model/support.rs:528; desired/tools.rs:144",
+   "why": "Wrong-reason mapping is real, but `<pack>/tools/<tool id>` is built from two already-valid ids, so the parse failure looks unreachable unless ToolId admits characters SetupId refuses (not checked)."
+  },
+  {
+   "claim": "F213 bare chunk size 16",
+   "verdict": "confirmed",
+   "evidence": "pack/rules.rs:61 `all.chunks(16)`",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F222 0o755 bare literal",
+   "verdict": "confirmed",
+   "evidence": "write.rs:84; artifact.rs:67 doc",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F234 segment_ok alias",
+   "verdict": "confirmed",
+   "evidence": "layout.rs:183",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F249 Target::level pub, crate use only",
+   "verdict": "confirmed",
+   "evidence": "project.rs:38; no forge-cli use found",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F252 pub fns used only inside forge-packs",
+   "verdict": "confirmed",
+   "evidence": "grep outside crates/forge-packs: no use of code_keys/firsts/code_places/ranges",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "F255 ToolSpecs::from_tools pub without outside caller",
+   "verdict": "confirmed",
+   "evidence": "grep from_tools: only forge-tools/src/spec.rs",
+   "why": "Confirmed."
+  }
+ ],
+ "missed": [
+  "MISSED DUP/defect (guard files vs scope patterns): model/guard.rs:232 Files::try_from strips '@' only at the start, so `files: ['!@generated']` goes to Globs::new as an EXCLUDE glob of a file literally named '@generated'; in a rule scope (load/globs.rs:51) the same entry excludes the role. Input: guard call matcher files ['**/*.py', '!@generated'] still matches files of role generated.",
+  "MISSED defect (norms file name): desired/norms.rs:46 texts_of(pack) treats any `forge-<stem>-<8 hex>.md` as the pack's unit-set file; a child pack whose last segment is 8 hex letters/digits starting with a letter (e.g. `x/deadbeef`, valid per [a-z][a-z0-9-]*) writes forge-x-deadbeef.md, which texts_of(\"x\") reads as x's own: x's session is told `This no longer applies: <x/deadbeef's norm>`.",
+  "MISSED difference (M7/F85): CLI config refusal lists issues.errors() only (project.rs:97), the hook's HookError::Config(i.to_string()) prints every issue incl. warnings (issues.rs:149 Display iterates the whole list); for packs the inversion: CLI AppError::Packs(issues.into_vec()) prints warnings too (project.rs:115), the hook errors().take(3).",
+  "MISSED correction (M6/F80): repository() (project.rs:55-60) returns NoGit, NoWorkingDirectory or NotInRepository only; the input where `forge internal call` silently loads bundled packs while every other command errors is NoWorkingDirectory, not an I/O error.",
+  "MISSED refinement (M10/F113): a `.forge/rules/x.yml` gets ONE issue, not two: Reader::prepare (wire/mod.rs:264) only caches parses; issues are reported in yaml_of, which a layout-refused file never reaches. The parse (and, bundled, the embedded JSON) is wasted work.",
+  "MISSED ERR (setup proposal): setup/propose.rs:56 `self.actual.text(&path).ok().flatten()` reads a non-UTF-8 file as absent, so the proposal's diff shows the file as created and before=None, while the writer's check (write.rs:71 lossy) sees text: the accepted change then fails with Changed.",
+  "MISSED ERR (commit check unless): desired/commit.rs:51-53 block_of returns None when a manager's `unless` key is present (lefthook with `jobs:`), and artifact() returns None from the whole function: no block, no git hook proposal and no notice that the commit check is not set up.",
+  "MISSED ERR (user plugins): forge-app pipeline.rs:144-150 user_plugins turns an unreadable or non-JSON ~/.claude/settings.json into 'no plugins' silently, so a conflicting plugin is not switched off (10.35) and nothing says why.",
+  "MISSED (M24 note): ToolSpecs::from_tools has no caller besides from_catalog, so the ledger's 'can hold a subset (tests)' is unfounded; it is dead as a public entry (matches F255).",
+  "MISSED (M54): model/tool_provision.rs:20 sha256s delegates to Sha256Hex::parse; it is not a copy. The only copy is record.rs:237 is_hash.",
+  "MISSED (M30): uv.lock is spelled a third time in pack data, packs/python/uv/ecosystem.yaml:5 mark `globs: [uv.lock]`, beside data/locks.yaml and ecosystem.yaml:23 locks."
+ ]
+}

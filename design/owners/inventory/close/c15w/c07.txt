@@ -1,0 +1,1444 @@
+#### packs/typescript/react/pack.yaml
+1 description: React components, shared by every React setup (Next.js, Astro islands, SPAs); React 19's items where it is 19, older releases pointed to it.
+2 when:
+3   # any React: an older one gets the version-neutral items and the move to 19 (05.107)
+4   dep: {ecosystem: npm, name: react}
+5 norms:
+6   - text: |
+7       React 19: `ref` is a regular prop of function components; `forwardRef` is not needed.
+8     when:
+9       dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
+10   - text: |
+11       Form actions use `useActionState` from `react` (not `useFormState` from `react-dom`); `act` comes from `react`, not `react-dom/test-utils`.
+12     when:
+13       dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
+14   - text: |
+15       Function components have no `propTypes` or `defaultProps`: use TypeScript types and default parameter values; an object, array or function default is h
+16     when:
+17       dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
+18   - text: |
+19       `ReactDOM.render` is removed: use `createRoot` from `react-dom/client`.
+20     when:
+21       dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
+22   - text: |
+23       Components follow the React Compiler's rules: no `setState` called synchronously in an effect, no ref read or written while rendering, no `Date.now()` 
+24 migrations:
+25   - name: react-18
+26     from: React 17
+27     to: React 18
+28     when:
+29       dep: {ecosystem: npm, name: react, version: "<18.0.0"}
+30     guide: |
+31       - Upgrade `react` and `react-dom` (and `@types/react`, `@types/react-dom`) to 18 together.
+32       - Render with `createRoot` from `react-dom/client` (and `hydrateRoot` for server rendering): `ReactDOM.render`
+33         keeps React 17's behaviour and warns.
+34       - Updates are batched everywhere, also in promises, timeouts and native handlers: code that read the DOM right
+35         after a `setState` outside a React event may need `flushSync`.
+36       - In development, Strict Mode mounts, unmounts and remounts each component once: effects need a cleanup.
+37       - The TypeScript types require `children` to be declared in props.
+38     sources: ["https://react.dev/blog/2022/03/08/react-18-upgrade-guide"]
+39 # React 18 -> 19 is the capability react-19-upgrade (the codemods and their review), which other capabilities
+40 # yield to by name
+41   - name: enzyme-to-testing-library
+42     from: Enzyme
+43     to: React Testing Library
+44     when:
+45       dep: {ecosystem: npm, name: enzyme}
+46     guide: |
+47       Migrate incrementally: install `@testing-library/react` and `@testing-library/jest-dom` next to Enzyme and port
+48       the tests one by one; there is no one-to-one mapping of Enzyme's API.
+49       - `render` replaces `mount` (it renders sub-components; `shallow` has no equivalent); query through `screen`
+50         (`getByRole`, `getByLabelText`), not `wrapper.find(selector)`.
+51       - No `wrapper.update()`, and `act()` is rarely needed: Testing Library wraps its calls in `act()`.
+52       - Events: `@testing-library/user-event` (`userEvent.setup()`), else `fireEvent`.
+53       - Tests that use `instance()` or `state()` are rewritten to drive the component as a user would.
+54       - Remove `enzyme` and its adapter once no test imports them.
+55     sources: ["https://testing-library.com/docs/react-testing-library/migrate-from-enzyme"]
+56   - name: from-create-react-app
+57     from: Create React App (react-scripts)
+58     to: a React framework (Next.js, React Router, Expo) or a build tool (Vite, Parcel, Rsbuild)
+59     when:
+60       dep: {ecosystem: npm, name: react-scripts}
+61     guide: |
+62       Create React App is deprecated and has no active maintainers. React recommends a framework; a build tool is the
+63       choice when a framework does not fit. Every framework React recommends can still ship a client-only SPA.
+64       - Next.js keeps a static SPA with `output: 'export'` in next.config: `public/index.html` becomes the root layout
+65         (`<div id="root">{children}</div>`), and `REACT_APP_` variables become `NEXT_PUBLIC_`.
+66       - Rsbuild: `npm remove react-scripts`, add `rsbuild.config.ts` with `pluginReact()` from
+67         `@rsbuild/plugin-react`, and replace the `react-scripts start/build` scripts. `react-scripts test` has no
+68         replacement; run Jest or Vitest directly.
+69       - Remove `react-scripts` from package.json once the new build and tests pass.
+70     sources:
+71       - "https://react.dev/blog/2025/02/14/sunsetting-create-react-app"
+72       - "https://nextjs.org/docs/app/guides/migrating/from-create-react-app"
+73       - "https://rsbuild.dev/guide/migration/cra"
+74   - name: tanstack-react-query-4
+75     from: react-query 3
+76     to: "@tanstack/react-query 4 (then 5)"
+77     when:
+78       dep: {ecosystem: npm, name: react-query}
+79     guide: |
+80       react-query was renamed: v4 and later ship only as `@tanstack/react-query` (devtools: `@tanstack/react-query-devtools`).
+81       - Install `@tanstack/react-query`, then run the v4 import codemod:
+82         `npx jscodeshift ./src --extensions=ts,tsx --parser=tsx --transform=./node_modules/@tanstack/react-query/codemods/v4/replace-import-specifier.js`
+83         (TypeScript needs the tsx parser). It changes only imports; install the devtools package yourself and re-run
+84         the formatter.
+85       - Query and mutation keys must be arrays (the guide has a codemod for this too).
+86       - The `idle` status is gone: a disabled query is `status: 'loading'` with `fetchStatus: 'idle'`.
+87       - `undefined` is not a valid result for a successful query. By default queries and mutations need a network
+88         connection to run.
+89       - Remove `react-query` once nothing imports it; then follow TanStack's v5 guide.
+90     sources: ["https://tanstack.com/query/v4/docs/framework/react/guides/migrating-to-react-query-4"]
+91   - name: pragmatic-dnd-from-react-beautiful-dnd
+92     from: react-beautiful-dnd 12 or 13
+93     to: Pragmatic drag and drop (Atlassian)
+94     when:
+95       dep: {ecosystem: npm, name: react-beautiful-dnd}
+96     guide: |
+97       react-beautiful-dnd is deprecated on npm and its repository is archived. Atlassian moved to Pragmatic drag and
+98       drop and lists the options: a fork of react-beautiful-dnd, another library (dnd-kit), a manual move to
+99       Pragmatic drag and drop, or the automatic route below.
+100       - Install `@atlaskit/pragmatic-drag-and-drop-react-beautiful-dnd-migration` (the react-beautiful-dnd@13 API on
+101         top of Pragmatic drag and drop). The package does not support React 19 yet.
+102       - Run `npx @atlaskit/codemod-cli --parser tsx --extensions ts,tsx,js <path>` and pick `adoption-from-rbd-12` or
+103         `adoption-from-rbd-13`. Then resolve and remove the comments the codemod leaves.
+104       - New drag and drop features use `@atlaskit/pragmatic-drag-and-drop` directly. A manual move gives the best result.
+105     sources:
+106       - "https://github.com/atlassian/react-beautiful-dnd/issues/2672"
+107       - "https://atlassian.design/components/pragmatic-drag-and-drop/optional-packages/react-beautiful-dnd-migration/about"
+108   - name: testing-library-from-react-test-renderer
+109     from: react-test-renderer
+110     to: React Testing Library (or React Native Testing Library)
+111     when:
+112       all:
+113         - dep: {ecosystem: npm, name: react-test-renderer}
+114         - dep: {ecosystem: npm, name: react, version: ">=19.0.0"}
+115     guide: |
+116       react-test-renderer is deprecated from React 19: `ReactTestRenderer.create()` and `ReactShallowRender.render()`
+117       warn, and the package is no longer maintained and may break with new React features.
+118       - Port tests to `@testing-library/react` (React Native: `@testing-library/react-native`), one file at a time.
+119       - `react-test-renderer/shallow` is gone. Code that still needs the shallow renderer installs
+120         `react-shallow-renderer` directly.
+121     sources: ["https://react.dev/warnings/react-test-renderer"]
+#### packs/typescript/react/react-hook-form/pack.yaml
+1 description: React Hook Form.
+2 when:
+3   dep: {ecosystem: npm, name: react-hook-form, version: '>=7.0.0'}
+#### packs/typescript/react/react-hook-form/rules/watch-all.yaml
+1 description: "Watch named fields (useWatch({ control, name: \"email\" }) or watch(\"email\")), not watch() with no argument: it subscribes to the whole form, 
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule: {kind: call_expression, pattern: "$W()"}
+7     # the function is useForm()'s watch, by its type (§15.1): UseFormWatch, an alias of an
+8     # object type literal, however it is destructured or renamed
+9       where:
+10         W: {type: {package: react-hook-form, name: UseFormWatch}}
+11 tests:
+12   match:
+13     - files:
+15     - files:
+17   no_match:
+18     - files:
+20     - files:
+22   deps: [{ecosystem: npm, name: react-hook-form, version: "7.66.0"}, {ecosystem: npm, name: react, version: "19.2.0"}, {ecosystem: npm, name: "@types/react",
+#### packs/typescript/react/rules/act-from-react.yaml
+1 description: act comes from react, not react-dom/test-utils (deprecated in React 19).
+2 scope: {language: typescript}
+3 # React 19's (the pack holds for any React)
+4 when:
+5   dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
+6 enforce:
+7   - ast-grep:
+8       rule: {kind: import_statement, has: {field: source, regex: "^[\"']react-dom/test-utils[\"']$"}}
+9 tests:
+10   match: [files: {example.ts: "import { act } from \"react-dom/test-utils\";"}, files: {example.ts: "import * as TestUtils from 'react-dom/test-utils';"}]
+11   no_match: [files: {example.ts: "import { act } from \"react\";"}, files: {example.ts: "import { render } from \"@testing-library/react\";"}, files: {exampl
+12   deps: [{ecosystem: npm, name: react, version: 19.0.0}]
+#### packs/typescript/react/rules/biome.yaml
+1 description: "The Biome checks switched on in react code report as errors: fix what Biome says."
+2 scope: {"language": "tsx"}
+3 enforce:
+4   # Components and hooks pass React Compiler's checks: no setState called synchronously in an effect (derive the value while rendering), no ref read or writte
+5   - tool:
+6       tool: biome
+7       codes: [lint/nursery/useReactCompiler, lint/correctness/useHookAtTopLevel, lint/correctness/useExhaustiveDependencies, lint/correctness/noNestedComponen
+8       options:
+9         lint/nursery/useReactCompiler:
+10           compilationMode: infer
+11 tests:
+12   match:
+13     - files:
+15   no_match:
+16     - files:
+18   deps: [{ecosystem: npm, name: react, version: 19.0.0}, {ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}]
+#### packs/typescript/react/rules/image-size.yaml
+1 description: "An <img> without width and height attributes shifts the layout when it loads (CLS). Give it its intrinsic width and height; CSS can still scale 
+2 scope: {language: tsx}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         any: [kind: jsx_self_closing_element, kind: jsx_opening_element]
+8         all:
+9           - has: {field: name, regex: "^img$"}
+10           - any:
+11               - not: {has: {kind: jsx_attribute, has: {kind: property_identifier, regex: "^width$"}}}
+12               - not: {has: {kind: jsx_attribute, has: {kind: property_identifier, regex: "^height$"}}}
+13         # spread props may carry the size
+14           - not: {has: {kind: jsx_expression}}
+15 tests:
+16   match:
+17     - files:
+19     - files:
+21   no_match:
+22     - files:
+24     - files:
+26     - files:
+28   deps: [{ecosystem: npm, name: react, version: 19.0.0}]
+#### packs/typescript/react/rules/lazy-state-init.yaml
+1 description: "useState(compute()) runs compute() on every render and throws the result away after the first: pass the function, useState(() => compute()), whe
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: call_expression
+8         all:
+9           - has: {field: function, regex: "^(React\\.)?useState$"}
+10           - has:
+11               field: arguments
+12               has:
+13                 nthChild: 1
+14                 kind: call_expression
+15                 not: {has: {field: function, regex: "^(Boolean|Number|String|Symbol|use[A-Z][A-Za-z0-9]*)$"}}
+16 tests:
+17   match:
+18     - files:
+20     - files:
+22   no_match:
+23     - files:
+25   deps: [{ecosystem: npm, name: react, version: 19.0.0}]
+#### packs/typescript/react/rules/no-context-provider.yaml
+1 description: "In React 19 a context is rendered as its own provider, <ThemeContext value={theme}>, not <ThemeContext.Provider value={theme}> (to be deprecated
+2 scope: {language: tsx}
+3 # React 19's (the pack holds for any React)
+4 when:
+5   dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
+6 enforce:
+7   - ast-grep:
+8       rule:
+9         any: [kind: jsx_opening_element, kind: jsx_self_closing_element]
+10         has:
+11           field: name
+12           kind: member_expression
+13           all:
+14             - has: {field: property, regex: "^Provider$"}
+15             - has: {field: object, pattern: $X}
+16     # the object is a React context, not a library component with a Provider member
+17       where:
+18         X: {type: {package: react, name: Context}}
+19 tests:
+20   match:
+21     - files:
+23   no_match:
+24     - files:
+26     - files:
+28   deps: [{ecosystem: npm, name: react, version: "19.2.0"}, {ecosystem: npm, name: "@types/react", version: "19.2.2"}]
+#### packs/typescript/react/rules/no-create-react-app.yaml
+1 description: "No new react-scripts (Create React App) dependency: CRA is deprecated and unmaintained. Start a React app with a framework (Next.js, React Route
+2 scope: {files: ["**/package.json"]}
+3 enforce:
+4   - keys:
+5       files: [file: "**/package.json"]
+6       absent: empty
+7       assert:
+8         - key: '{dependencies,devDependencies,optionalDependencies,peerDependencies}."react-scripts"'
+9           op: no-new-entries
+10           says: "{1} adds react-scripts (Create React App)"
+11 tests:
+12   match:
+14   no_match:
+18   deps: [{ecosystem: npm, name: react, version: 19.0.0}]
+#### packs/typescript/react/rules/no-dangerous-html.yaml
+1 description: No dangerouslySetInnerHTML. Render text as children, or a sanitizing Markdown component.
+2 scope: {language: tsx}
+3 enforce:
+4   - tool: {tool: biome, codes: [lint/security/noDangerouslySetInnerHtml]}
+5   - tool:
+6       tool: oxlint
+7       codes: [react(no-danger)]
+8       settings:
+9         plugins:
+10           - typescript
+11           - unicorn
+12           - oxc
+13           - react
+14   - ast-grep:
+15       rule: {kind: jsx_attribute, has: {kind: property_identifier, regex: "^dangerouslySetInnerHTML$"}}
+16       stand_in: true
+17 tests:
+20   deps: [{ecosystem: npm, name: react, version: 19.0.0}, {ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}, {ecosystem: npm, name: oxlint, version: 1.
+#### packs/typescript/react/rules/no-effect-notify-parent.yaml
+1 description: "An effect whose only job is to call a parent's callback (onChange(value)) runs a render late and can loop. Call the callback in the event handle
+2 scope: {language: tsx}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: call_expression
+8         all:
+9           - has: {field: function, regex: "^(React\\.)?(useEffect|useLayoutEffect)$"}
+10           - has:
+11               field: arguments
+12               has:
+13                 nthChild: 1
+14                 any: [kind: arrow_function, kind: function_expression]
+15                 has:
+16                   field: body
+17                   any:
+18                     - matches: notify
+19                     - kind: statement_block
+20                       all:
+21                         - has: {nthChild: 1, kind: expression_statement, has: {matches: notify}}
+22                         - not: {has: {nthChild: 2}}
+23       utils:
+24         notify:
+25           kind: call_expression
+26           has: {field: function, regex: "^(props\\.)?on[A-Z][A-Za-z0-9]*$"}
+27 tests:
+28   match:
+29     - files:
+31     - files:
+33   no_match:
+34     - files:
+36     - files:
+38     - files:
+40   deps: [{ecosystem: npm, name: react, version: 19.0.0}]
+#### packs/typescript/react/rules/no-fetch-in-effect.yaml
+1 description: "An effect that fetches and then sets state needs a cleanup: without an AbortController or an ignore flag set in the returned cleanup, a slow ear
+2 scope: {language: tsx}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: call_expression
+8         all:
+9           - has: {field: function, regex: "^(React\\.)?(useEffect|useLayoutEffect)$"}
+10           - has:
+11               field: arguments
+12               has:
+13                 nthChild: 1
+14                 any: [kind: arrow_function, kind: function_expression]
+15                 all:
+16                   - has:
+17                       stopBy: end
+18                       kind: call_expression
+19                     # a generic call after await parses with the await in its callee
+20                       has: {field: function, regex: "^(await\\s+)?(fetch|axios|axios\\.(get|post|put|patch|delete|request))$"}
+21                   - has:
+22                       stopBy: end
+23                       kind: identifier
+24                       regex: "^set[A-Z][A-Za-z0-9]*$"
+25                       not: {regex: "^set(Timeout|Interval|Immediate)$"}
+26                   - not: {has: {stopBy: end, kind: identifier, regex: "^AbortController$"}}
+27                 # a returned cleanup (abort, ignore = true) handles the race
+28                   - not: {has: {field: body, kind: statement_block, has: {kind: return_statement}}}
+29 tests:
+30   match:
+31     - files:
+33     - files:
+35   no_match:
+36     - files:
+38     - files:
+40     - files:
+42   deps: [{ecosystem: npm, name: react, version: 19.0.0}]
+#### packs/typescript/react/rules/no-forward-ref.yaml
+1 description: No forwardRef. In React 19, ref is a regular prop.
+2 scope: {language: tsx}
+3 # React 19's (the pack holds for any React)
+4 when:
+5   dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
+6 enforce:
+7   - tool: {tool: biome, codes: [lint/suspicious/noReactForwardRef]}
+8   - ast-grep:
+9       rule: {kind: call_expression, has: {field: function, regex: "^(React\\.)?forwardRef$"}}
+10       stand_in: true
+11 tests:
+14   deps: [{ecosystem: npm, name: react, version: 19.0.0}, {ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}]
+#### packs/typescript/react/rules/no-leaked-render.yaml
+1 description: "No {items.length && <X />} in JSX: when the length is 0, React renders the 0 (and React Native crashes on it). Compare instead: {items.length > 
+2 scope: {language: tsx}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: jsx_expression
+7       # a prop value ({show={a.length && b}}) is not rendered
+8         not: {inside: {kind: jsx_attribute}}
+9         has:
+10           any:
+11             - matches: leaky-and
+12             - {kind: parenthesized_expression, has: {matches: leaky-and}}
+13       utils:
+14       # `.length` is a number: the leftmost operand of an && chain is what renders when falsy
+15         length-first:
+16           any:
+17             - {kind: member_expression, has: {field: property, regex: "^length$"}}
+18             - {kind: parenthesized_expression, has: {matches: length-first}}
+19             - {kind: binary_expression, pattern: "$A && $B", has: {field: left, matches: length-first}}
+20         leaky-and:
+21           kind: binary_expression
+22           pattern: "$L && $R"
+23           has: {field: left, matches: length-first}
+24 tests:
+25   match:
+26     - files:
+28     - files:
+30     - files:
+32   no_match:
+33     - files:
+35     - files:
+37     - files:
+39     - files:
+41   deps: [{ecosystem: npm, name: react, version: 19.0.0}]
+#### packs/typescript/react/rules/no-locale-dependent-render.yaml
+1 description: "toLocaleString(), toLocaleDateString() and toLocaleTimeString() without a locale, or a date without a timeZone option, format differently on the
+2 scope: {language: tsx}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: call_expression
+8         all:
+9           - has: {field: function, kind: member_expression, has: {field: property, regex: "^toLocale(Date|Time)?String$"}}
+10           - any:
+11               - has: {field: arguments, regex: "^\\(\\s*\\)$"}
+12               - all:
+13                   - has: {field: function, has: {field: property, regex: "^toLocale(Date|Time)String$"}}
+14                   - not: {has: {field: arguments, has: {stopBy: end, regex: "^timeZone$"}}}
+15         # effects and event handlers run only in the browser
+16           - not:
+17               inside:
+18                 stopBy: end
+19                 any:
+20                   - {kind: call_expression, has: {field: function, regex: "^(React\\.)?(useEffect|useLayoutEffect)$"}}
+21                   - {kind: jsx_attribute, has: {kind: property_identifier, regex: "^on[A-Z]"}}
+22 tests:
+23   match:
+24     - files:
+26     - files:
+28   no_match:
+29     - files:
+31     - files:
+33     - files:
+35   deps: [{ecosystem: npm, name: react, version: 19.0.0}]
+#### packs/typescript/react/rules/no-manual-memo-with-compiler.yaml
+1 description: "The project compiles components with React Compiler, which memoizes them itself: new useMemo, useCallback and memo() only add noise. Leave them 
+2 scope: {language: tsx}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: call_expression
+8         has: {field: function, pattern: $F, regex: "^(React\\.)?(useMemo|useCallback|memo)$"}
+9     # React's own hooks and memo, not a project helper of the same name
+10       where:
+11         F: {declared: {package: react, name: [useMemo, useCallback, memo]}}
+12 when:
+13   dep: {ecosystem: npm, name: babel-plugin-react-compiler, version: '>=1.0.0'}
+14 tests:
+15   match:
+16     - files:
+18     - files:
+20   no_match:
+21     - files:
+23     - files:
+25   deps:
+26     - {ecosystem: npm, name: typescript, version: "5.9.3"}
+27     - {ecosystem: npm, name: react, version: "19.2.0"}
+28     - {ecosystem: npm, name: "@types/react", version: "19.2.2"}
+29     - {ecosystem: npm, name: babel-plugin-react-compiler, version: 1.0.0}
+#### packs/typescript/react/rules/no-manual-start-view-transition.yaml
+1 description: "A file using React's <ViewTransition> does not call document.startViewTransition() itself: React starts the transition for updates in startTrans
+2 scope: {language: typescript}
+3 # React 19's (the pack holds for any React)
+4 when:
+5   dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
+6 enforce:
+7   - ast-grep:
+8       rule:
+9         kind: call_expression
+10         has: {field: function, regex: "^document\\.startViewTransition$"}
+11         inside:
+12           stopBy: end
+13           kind: program
+14           has:
+15             kind: import_statement
+16             all:
+17               - has: {field: source, regex: "^[\"']react[\"']$"}
+18               - has: {stopBy: end, kind: import_specifier, has: {field: name, regex: "^(unstable_)?ViewTransition$"}}
+19 tests:
+20   match:
+21     - files:
+23   no_match:
+24     - files:
+26     - files:
+28   deps: [{ecosystem: npm, name: react, version: 19.0.0}]
+#### packs/typescript/react/rules/no-prop-types.yaml
+1 description: No propTypes or defaultProps assignments. React 19 ignores them on function components; use types and default parameters.
+2 scope: {language: tsx}
+3 # React 19's (the pack holds for any React)
+4 when:
+5   dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
+6 enforce:
+7   - ast-grep:
+8       rule: {any: [pattern: "$C.propTypes = $V", pattern: "$C.defaultProps = $V"]}
+9 tests:
+10   match: [files: {example.tsx: "Button.propTypes = { label: PropTypes.string };"}, files: {example.tsx: "Button.defaultProps = { size: \"md\" };"}]
+11   no_match: [files: {example.tsx: "function Button({ size = \"md\" }: Props) { return <button data-size={size} />; }"}, files: {example.tsx: "type Props = { 
+12   deps: [{ecosystem: npm, name: react, version: 19.0.0}]
+#### packs/typescript/react/rules/oxlint.yaml
+1 description: "The oxlint checks switched on in react code report as errors: fix what oxlint says."
+2 scope: {"language": "tsx"}
+3 enforce:
+4   # Components and hooks pass React Compiler's checks: no setState called synchronously in an effect (derive the value while rendering), no ref read or writte
+5   - tool:
+6       tool: oxlint
+7       codes: [react(set-state-in-effect), react(refs), react(purity), react-hooks(rules-of-hooks), react-hooks(exhaustive-deps), react(no-unstable-nested-comp
+8       settings:
+9         plugins:
+10           - typescript
+11           - unicorn
+12           - oxc
+13           - react
+14 tests:
+15   match:
+16     - files:
+18   no_match:
+19     - files:
+21   deps: [{ecosystem: npm, name: react, version: 19.0.0}, {ecosystem: npm, name: oxlint, version: 1.90.0}, {ecosystem: npm, name: oxlint-tsgolint, version: 7.
+#### packs/typescript/react/rules/passive-listeners.yaml
+1 description: "A touchstart, touchmove or wheel listener that does not call preventDefault() is registered with { passive: true }, so the browser can scroll wi
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: call_expression
+8         all:
+9           - has: {field: function, kind: member_expression, has: {field: property, regex: "^addEventListener$"}}
+10           - has:
+11               field: arguments
+12               all:
+13                 - has: {nthChild: 1, kind: string, regex: "^[\"'](touchstart|touchmove|wheel|mousewheel)[\"']$"}
+14                 - not: {has: {nthChild: 3}}
+15 tests:
+16   match:
+17     - files:
+19     - files:
+21   no_match:
+22     - files:
+24     - files:
+26   deps: [{ecosystem: npm, name: react, version: 19.0.0}]
+#### packs/typescript/react/rules/use-action-state.yaml
+1 description: Form action state comes from useActionState in react, not useFormState from react-dom.
+2 scope: {language: tsx}
+3 # React 19's (the pack holds for any React)
+4 when:
+5   dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
+6 enforce:
+7   - ast-grep:
+8       rule:
+9         kind: import_statement
+10         all:
+11           - has: {field: source, regex: "^[\"']react-dom[\"']$"}
+12           - has: {stopBy: end, kind: import_specifier, has: {field: name, regex: "^useFormState$"}}
+13 tests:
+14   match: [files: {example.tsx: "import { useFormState } from \"react-dom\";"}, files: {example.tsx: "import { useFormState as ufs, flushSync } from 'react-do
+15   no_match: [files: {example.tsx: "import { useActionState } from \"react\";"}, files: {example.tsx: "import { useFormState } from \"react-hook-form\";"}]
+16   deps: [{ecosystem: npm, name: react, version: 19.0.0}]
+#### packs/typescript/react/rules/use-sync-external-store.yaml
+1 description: "An effect that subscribes to a browser value (window resize, online/offline, storage, visibilitychange, a matchMedia change) and copies it into 
+2 scope: {language: tsx}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: call_expression
+8         all:
+9           - has: {field: function, regex: "^(React\\.)?(useEffect|useLayoutEffect)$"}
+10           - has:
+11               field: arguments
+12               has:
+13                 nthChild: 1
+14                 any: [kind: arrow_function, kind: function_expression]
+15                 all:
+16                   - any:
+17                       - has: {stopBy: end, matches: global-listener}
+18                       - all:
+19                           - has: {stopBy: end, kind: call_expression, has: {field: function, regex: "^(window\\.)?matchMedia$"}}
+20                           - has: {stopBy: end, matches: change-listener}
+21                   - has:
+22                       stopBy: end
+23                       kind: identifier
+24                       regex: "^set[A-Z][A-Za-z0-9]*$"
+25                       not: {regex: "^set(Timeout|Interval|Immediate)$"}
+26       utils:
+27         global-listener:
+28           kind: call_expression
+29           all:
+30             - has: {field: function, kind: member_expression, all: [has: {field: property, regex: "^addEventListener$"}, has: {field: object, regex: "^(windo
+31             - has: {field: arguments, has: {nthChild: 1, regex: "^[\"'](resize|online|offline|storage|visibilitychange)[\"']$"}}
+32         change-listener:
+33           kind: call_expression
+34           all:
+35             - has: {field: function, kind: member_expression, has: {field: property, regex: "^(addEventListener|addListener)$"}}
+36             - has: {field: arguments, has: {nthChild: 1, regex: "^[\"']change[\"']$"}}
+37 tests:
+38   match:
+39     - files:
+41     - files:
+43   no_match:
+44     - files:
+46     - files:
+48     - files:
+50   deps: [{ecosystem: npm, name: react, version: 19.0.0}]
+#### packs/typescript/react/rules/view-transition-reduced-motion.yaml
+1 description: "A project animating with React's <ViewTransition> has a prefers-reduced-motion rule for its ::view-transition-* animations in its CSS (@media (p
+2 # React 19's (the pack holds for any React)
+3 when:
+4   dep: {ecosystem: npm, name: react, version: '>=19.0.0'}
+5 enforce:
+6   - run:
+7       phase: lint
+8       whole:
+10       when_changed: ["**/*.tsx", "**/*.jsx", "**/*.css", "**/*.scss"]
+11 tests:
+12   match:
+14   no_match:
+17   deps: [{ecosystem: npm, name: react, version: 19.0.0}]
+#### packs/typescript/react/zustand/pack.yaml
+1 description: zustand stores in React.
+2 when:
+3   # any zustand: 5's selector items are gated, 4 gets the move
+4   dep: {ecosystem: npm, name: zustand}
+5 norms:
+6   - text: |
+7       zustand 5: a store hook compares selector results with `Object.is`; a selector returning a new object or array (`useStore((s) => ({ a: s.a }))`) re-rend
+8     when:
+9       dep: {ecosystem: npm, name: zustand, version: ">=5.0.0"}
+10 migrations:
+11   - name: zustand-5
+12     from: zustand 4
+13     to: zustand 5
+14     when:
+15       dep: {ecosystem: npm, name: zustand, version: "<5.0.0"}
+16     guide: |
+17       zustand 5 needs React 18 and TypeScript 4.5, and drops default exports and the deprecated features.
+18       - `create` no longer takes an equality function: use `createWithEqualityFn` from `zustand/traditional` (with the
+19         `use-sync-external-store` peer dependency), or wrap the selector in `useShallow`.
+20       - A selector returning a new object or array on each call loops ("Maximum update depth exceeded"): select one
+21         value per call, or use `useShallow`.
+22     sources: ["https://zustand.docs.pmnd.rs/reference/migrations/migrating-to-v5"]
+#### packs/typescript/react/zustand/rules/stable-selector.yaml
+1 description: "A zustand store hook's selector does not return a new object or array literal (useStore((s) => ({ a: s.a })), (s) => [s.a, s.b]): zustand 5 comp
+2 # zustand 5 compares with Object.is (the pack holds for any zustand)
+3 when:
+4   dep: {ecosystem: npm, name: zustand, version: ">=5.0.0"}
+5 scope: {language: typescript}
+6 enforce:
+7   - ast-grep:
+8       rule:
+9         kind: call_expression
+10         all:
+11           - has: {field: function, pattern: $S}
+12           - has:
+13               field: arguments
+14               has:
+15                 nthChild: 1
+16                 kind: arrow_function
+17                 has:
+18                   field: body
+19                   any:
+20                     - {kind: array}
+21                     - {kind: parenthesized_expression, has: {kind: object}}
+22                     - {kind: statement_block, has: {kind: return_statement, has: {any: [kind: object, kind: array]}}}
+23     # the hook is a zustand store, by its type (§15.1): create()'s UseBoundStore (an alias of an
+24     # intersection); a selector wrapped in useShallow(…) is not an arrow argument
+25       where:
+26         S: {type: {package: zustand, name: UseBoundStore}}
+27 tests:
+28   match:
+29     - files:
+31     - files:
+33   no_match:
+34     - files:
+36     - files:
+38   deps: [{ecosystem: npm, name: zustand, version: "5.0.15"}, {ecosystem: npm, name: react, version: "19.2.0"}, {ecosystem: npm, name: "@types/react", version
+#### packs/typescript/redis/pack.yaml
+1 description: Redis clients (ioredis, node-redis).
+2 when:
+3   dep: {ecosystem: npm, name: [ioredis, redis, '@redis/client']}
+4 norms:
+5   - text: |
+6       Redis: no `KEYS` (`client.keys(pattern)`) in application code; iterate with `scanStream()` (ioredis), `scanIterator()` (node-redis) or `SCAN`.
+#### packs/typescript/redis/rules/no-keys.yaml
+1 description: "No KEYS command on a Redis client (client.keys(pattern) / client.KEYS(…)): it walks the whole keyspace in O(N) and blocks the server; iterate wi
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $C}, has: {field: property, regex: "^(keys|KEYS)$"}]}
+8     # node-redis's createClient() / createCluster() results are aliases of intersections
+9     # (RedisClientType = RedisClient & …): their members count (§15.1)
+10       where:
+11         C: {type: {package: [ioredis, "@redis/client"], name: [Redis, Cluster, RedisClient, RedisCluster]}}
+12 tests:
+13   match:
+14     - files:
+16     - files:
+18     - files:
+20   no_match:
+21     - files:
+23     - files:
+25   deps: [{ecosystem: npm, name: ioredis, version: "6.0.0"}, {ecosystem: npm, name: redis, version: "6.3.0"}]
+#### packs/typescript/remotion/capabilities/remotion-render-still.yaml
+1 # Procedure after remotion-render, https://github.com/remotion-dev/skills (skills/remotion-render),
+2 # whose repository states no license: written from scratch after it and Remotion's CLI
+3 # documentation (https://www.remotion.dev/docs/cli).
+4 description: Rendering stills or a few frames of a Remotion composition with the Remotion CLI and looking at them.
+5 relevant:
+6   - The task makes or changes a Remotion composition, a scene or its animation.
+7   - The task needs to see what a Remotion video shows at given frames.
+8 deliver: on-demand
+9 text: |
+10   Look at frames instead of guessing from the code. Each command takes the composition's id: without it the CLI asks interactively.
+12   1. List the compositions with their size, fps and duration: `npx remotion compositions`.
+13   2. One frame: `npx remotion still <composition id> out/frame.png --frame=<n>` (frame = seconds × fps), with `--props='{"title": "Hello"}'` or `--props=./pr
+14   3. Several frames in one call: `npx remotion render <composition id> out/frames --sequence --frames=0-90 --every-nth-frame=15 --image-format=png`, or a sho
+15   4. Check the moments the change is about (the start and end of an animation, each scene's middle), fix, and render the same frames again to compare.
+16   5. The full video when asked: `npx remotion render <composition id> out/video.mp4`.
+#### packs/typescript/remotion/pack.yaml
+1 description: Videos made with Remotion, React compositions rendered to video.
+2 when:
+3   dep: {ecosystem: npm, name: [remotion, '@remotion/cli']}
+#### packs/typescript/request/pack.yaml
+1 description: request and its promise wrappers, deprecated with an unfixed SSRF advisory (the move to fetch).
+2 when:
+3   dep: {ecosystem: npm, name: [request, request-promise, request-promise-native]}
+4 migrations:
+5   - name: fetch-from-request
+6     from: request (request-promise, request-promise-native)
+7     to: the global fetch (Node 18 or later)
+8     when:
+9       dep: {ecosystem: npm, name: [request, request-promise, request-promise-native]}
+10     guide: |
+11       request is deprecated and its last release, 2.88.2, has an SSRF advisory with no fixed version
+12       (GHSA-p8p7-x288-28g6: a redirect that switches between HTTP and HTTPS bypasses SSRF mitigations). The promise
+13       wrappers are deprecated with it.
+14       - Node has a global, browser-compatible `fetch()`: no flag from Node 18, stable from Node 21. Rewrite each call
+15         site to `await fetch(url, { method, headers, body })` and check `res.ok` and the status yourself.
+16       - Remove `request`, `request-promise` and `request-promise-native` once nothing imports them. Then run the
+17         tests that cover each converted call.
+18       - `npm ls request` (or `pnpm why request`) lists the dependencies that still pull request in. Update them;
+19         the advisory applies to them too.
+20     sources:
+21       - "https://github.com/request/request/issues/3142"
+22       - "https://osv.dev/vulnerability/GHSA-p8p7-x288-28g6"
+23       - "https://nodejs.org/api/globals.html#fetch"
+#### packs/typescript/request/rules/no-request-import.yaml
+1 description: "No new import of request, request-promise or request-promise-native: request is deprecated and 2.88.2 has an SSRF advisory with no fix (GHSA-p8p
+2 # osv.dev GHSA-p8p7-x288-28g6: request last_affected 2.88.2, no patched request release
+3 scope: {language: typescript}
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         any:
+8           - {kind: import_statement, has: {field: source, regex: "^[\"'](request|request-promise|request-promise-native)(/.*)?[\"']$"}}
+9           - kind: call_expression
+10             all:
+11               - has: {field: function, regex: "^(require|import)$"}
+12               - has: {field: arguments, has: {kind: string, regex: "^[\"'](request|request-promise|request-promise-native)(/.*)?[\"']$"}}
+13 tests:
+14   match:
+15     - files:
+17     - files:
+19   no_match:
+20     - files:
+22     - files:
+24   deps: [{ecosystem: npm, name: request, version: 2.88.2}]
+#### packs/typescript/resend/pack.yaml
+1 description: Resend email SDK.
+2 when:
+3   dep: {ecosystem: npm, name: resend}
+4 norms:
+5   - text: |
+6       Resend: `send()` returns `{ data, error }` instead of throwing; destructure it and handle `error` (the result is never discarded).
+#### packs/typescript/resend/rules/check-error.yaml
+1 description: "The result of resend.emails.send(…) / resend.batch.send(…) is used (const { data, error } = await …, then error handled), not discarded: Resend 
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: expression_statement
+7         has:
+8           any:
+9             - pattern: $R.emails.send($$$)
+10             - pattern: $R.batch.send($$$)
+11             - {kind: await_expression, has: {any: [pattern: $R.emails.send($$$), pattern: $R.batch.send($$$)]}}
+12       where:
+13         R: {type: {package: resend, name: Resend}}
+14 tests:
+15   match:
+16     - files:
+18     - files:
+20   no_match:
+21     - files:
+23     - files:
+25   deps: [{ecosystem: npm, name: resend, version: "6.32.1"}]
+#### packs/typescript/resend/rules/no-batch-attachments.yaml
+1 description: "resend.batch.send() takes no attachments and no scheduledAt: send those emails one by one with resend.emails.send()."
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: pair
+7         has: {field: key, regex: "^[\"']?(attachments|scheduledAt)[\"']?$"}
+8         inside:
+9           stopBy: end
+10           kind: arguments
+11           inside: {kind: call_expression, pattern: $R.batch.send($$$)}
+12       where:
+13         R: {type: {package: resend, name: Resend}}
+14 tests:
+15   match:
+16     - files:
+18     - files:
+20   no_match:
+21     - files:
+23   deps: [{ecosystem: npm, name: resend, version: "6.32.1"}]
+#### packs/typescript/resend/rules/server-only.yaml
+1 description: "A 'use client' module does not import resend: the Resend API refuses browser requests (no CORS) and the API key would ship in the bundle. Send f
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: import_statement
+7         has: {field: source, regex: "^[\"']resend[\"']$"}
+8         inside:
+9           kind: program
+10           has:
+11             nthChild: 1
+12             kind: expression_statement
+13             has: {kind: string, regex: "^[\"']use client[\"']$"}
+14 tests:
+15   match:
+16     - files:
+18   no_match:
+19     - files:
+21     - files:
+23   deps: [{ecosystem: npm, name: resend, version: 6.42.0}]
+#### packs/typescript/roles/e2e-tests.yaml
+1 description: "end-to-end tests"
+2 files: ["e2e/**", "tests/e2e/**"]
+#### packs/typescript/roles/esm-modules.yaml
+1 description: ES module files
+2 files: ["**/*.mts", "**/*.mjs"]
+3 config:
+4   # a package.json with "type": "module" makes its directory's scripts ES modules, down to the
+5   # next package.json
+6   - nearest: {file: package.json, skip: [node_modules], format: jsonc, key: type, equals: module}
+7     patterns: ["**/*.mts", "**/*.mjs", "{dir}/**/*.{ts,tsx,js,jsx}"]
+#### packs/typescript/roles/js-formatter-configs.yaml
+1 description: "JavaScript formatters' configs at the root"
+2 files: ["biome.json", "biome.jsonc", ".prettierrc", ".prettierrc.json", ".prettierrc.yaml", ".prettierrc.yml", ".prettierrc.toml", "prettier.config.js", "pret
+3 part_of: [formatter-configs]
+#### packs/typescript/roles/js-packaging-files.yaml
+1 description: "npm packaging files at the root: the manifest, lock files, workspace and package-manager configs"
+2 files: ["package.json", "bun.lock", "bun.lockb", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".yarnrc.yml", "yarn.lock", "package-lock.json", "npm-shrinkwrap.jso
+3 part_of: [packaging-files]
+#### packs/typescript/roles/js-test-files.yaml
+1 description: "JavaScript and TypeScript test files whose deletion fails the check"
+2 files: ['**/*.test.*', '**/*.spec.*', '**/__tests__/**', e2e/**]
+3 part_of: [test-files]
+#### packs/typescript/roles/js-test-setup.yaml
+1 description: "JS/TS test runners' setup files by their usual names (vitest setupFiles, jest setupFilesAfterEach, bun preload)"
+2 files:
+3   - "**/{vitest,jest}.setup.{ts,mts,cts,tsx,js,mjs,cjs}"
+4   - "**/{vitest,jest}.setup.*.{ts,mts,cts,tsx,js,mjs,cjs}"
+5   - "**/{vitest,jest}.*.setup.{ts,mts,cts,tsx,js,mjs,cjs}"
+6   - "**/{vitest,jest}.*.setup.*.{ts,mts,cts,tsx,js,mjs,cjs}"
+7   - "**/{setupTests,setup-tests,globalSetup,global-setup}.{ts,mts,cts,tsx,js,mjs,cjs}"
+8   - "**/{setupTests,setup-tests,globalSetup,global-setup}.*.{ts,mts,cts,tsx,js,mjs,cjs}"
+9   - "**/{test,tests,__tests__,spec}/**/setup.{ts,mts,cts,tsx,js,mjs,cjs}"
+10   - "**/{test,tests,__tests__,spec}/**/setup.*.{ts,mts,cts,tsx,js,mjs,cjs}"
+#### packs/typescript/roles/js-tool-caches.yaml
+1 description: "caches of JavaScript test and lint runs"
+2 files: ["**/.nyc_output", "**/.vite", "**/.vitest", "**/.turbo", "**/.eslintcache", "**/*.tsbuildinfo", "**/node_modules/.cache"]
+3 part_of: [tool-caches]
+#### packs/typescript/roles/js-type-environment.yaml
+1 description: "npm manifests, lock files and tsconfig files: what TypeScript resolves types from"
+2 files: ["**/package.json", "**/bun.lock", "**/bun.lockb", "**/package-lock.json", "**/pnpm-lock.yaml", "**/yarn.lock", "**/tsconfig*.json"]
+3 part_of: [type-environment]
+#### packs/typescript/roles/node-modules.yaml
+1 description: "installed npm packages"
+2 files: ["**/node_modules/**"]
+3 part_of: [installed-dependencies, vendored]
+#### packs/typescript/roles/ts-helpers.yaml
+1 description: "TypeScript and JavaScript helper modules: the helpers of the directory they sit in and of every directory below it"
+2 files: ["**/helpers.ts", "**/helpers/*.ts", "**/utils.ts", "**/utils/*.ts", "**/helpers.js", "**/helpers/*.js", "**/utils.js", "**/utils/*.js"]
+#### packs/typescript/roles/ts-tests.yaml
+1 description: "TypeScript and JavaScript test files"
+2 files: ["**/*.{test,spec}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}", "**/__tests__/**"]
+#### packs/typescript/rules/biome-a11y.yaml
+1 description: "Biome's accessibility checks hold in JSX and in Vue, Svelte, Astro and HTML templates: fix what Biome says."
+2 # html.experimentalFullSupportEnabled, which lints templates, is Biome 2.3.0's (its configuration schema); an older
+3 # Biome refuses the key (06.158): on Biome 2.0-2.2 these checks are not switched on
+4 when:
+5   dep: {ecosystem: npm, name: "@biomejs/biome", version: ">=2.3.0"}
+6 scope: {"files": ["**/*.ts", "**/*.tsx", "**/*.jsx", "**/*.vue", "**/*.svelte", "**/*.astro", "**/*.html"]}
+7 enforce:
+8   # images have alt text and buttons a type, in JSX as in templates (the European Accessibility Act applies to
+9   # e-commerce since June 2025)
+10   - tool:
+11       tool: biome
+12       codes: [lint/a11y/useAltText, lint/a11y/useButtonType]
+13       settings:
+14         html:
+15           experimentalFullSupportEnabled: true
+16 tests:
+17   match:
+18     - files:
+20     - files:
+22   no_match:
+23     - files:
+25     - files:
+27   deps: [{ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}]
+#### packs/typescript/rules/biome-checks.yaml
+1 description: "The Biome checks switched on report as errors: fix what Biome says."
+2 scope: {"language": "typescript"}
+3 # Biome 2's checks and options (the move to Biome 2 is typescript/biome's migration biome-2, 05.107)
+4 when:
+5   dep: {ecosystem: npm, name: "@biomejs/biome", version: ">=2.0.0"}
+6 enforce:
+7   # (accessibility: typescript/biome-a11y; secrets: typescript/biome-secrets)
+8   - tool:
+9       tool: biome
+10       codes: [lint/suspicious/useArraySortCompare, lint/nursery/useAwaitThenable, lint/style/useErrorCause, lint/suspicious/useErrorMessage, lint/nursery/use
+11       options:
+12         lint/suspicious/noConsole:
+13           allow:
+14             - warn
+15             - error
+16 tests:
+17   match:
+18     - files:
+20   no_match:
+21     - files:
+23   deps: [{ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}]
+#### packs/typescript/rules/biome-secrets.yaml
+1 description: "No secret (an API key, a token, a private key) written in source code: Biome's noSecrets reports it."
+2 # noSecrets is in the security group from Biome 2.3.0 (nursery before), and the override turning it off in tests
+3 # names it there: an older Biome refuses the key (06.158)
+4 when:
+5   dep: {ecosystem: npm, name: "@biomejs/biome", version: ">=2.3.0"}
+6 scope: {"language": "typescript"}
+7 enforce:
+8   # off in tests and generated code, where fixtures and hashes look like secrets
+9   - tool:
+10       tool: biome
+11       codes: [lint/security/noSecrets]
+12       settings:
+13         overrides:
+14           - includes:
+15               - '**/*.test.*'
+16               - '**/*.spec.*'
+17               - '**/generated/**'
+18             linter:
+19               rules:
+20                 security:
+21                   noSecrets: off
+22       options:
+23         lint/security/noSecrets:
+24           entropyThreshold: 50
+25 tests:
+26   match:
+27     - files:
+29   no_match:
+30     - files:
+32     - files:
+34   deps: [{ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}]
+#### packs/typescript/rules/bounded-retry.yaml
+1 description: "A retry loop (while (true) or for (;;) around a try that exits on success) gives up after a maximum number of attempts, so a permanently failing
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         any:
+8           - kind: while_statement
+9             has: {field: condition, regex: "^\\(\\s*true\\s*\\)$"}
+10           - kind: for_statement
+11             regex: "^for\\s*\\(\\s*;\\s*;\\s*\\)"
+12         all:
+13         # the try exits the loop on success, and its catch neither exits nor rethrows
+14           - has:
+15               field: body
+16               has:
+17                 kind: try_statement
+18                 all:
+19                   - has: {field: body, has: {stopBy: end, any: [kind: return_statement, kind: break_statement]}}
+20                   - has: {field: handler, not: {has: {stopBy: end, any: [kind: return_statement, kind: break_statement, kind: throw_statement]}}}
+21         # no attempt counter compared anywhere in the loop
+22           - not: {has: {stopBy: end, kind: binary_expression, has: {field: operator, regex: "^[<>]=?$"}}}
+23 tests:
+24   match:
+25     - files:
+26         example.ts: |
+27           export async function fetchWithRetry(url: string): Promise<Response> {
+28             while (true) {
+29               try {
+30                 return await fetch(url);
+31               } catch (error) {
+32                 console.warn("retrying", error);
+33                 await sleep(1000);
+34               }
+35             }
+36           }
+37     - files:
+38         example.ts: |
+39           export async function connect(): Promise<Client> {
+40             let client: Client;
+41             for (;;) {
+42               try {
+43                 client = await Client.connect(process.env.DATABASE_URL);
+44                 break;
+45               } catch {
+46                 await sleep(500);
+47               }
+48             }
+49             return client;
+50           }
+51   no_match:
+52     - files:
+53         example.ts: |
+54           export async function fetchWithRetry(url: string, maxAttempts = 5): Promise<Response> {
+55             let attempt = 0;
+56             while (true) {
+57               try {
+58                 return await fetch(url);
+59               } catch (error) {
+60                 attempt += 1;
+61                 if (attempt >= maxAttempts) throw error;
+62                 await sleep(2 ** attempt * 100);
+63               }
+64             }
+65           }
+66     - files:
+67         example.ts: |
+68           export async function worker(queue: Queue) {
+69             while (true) {
+70               const job = await queue.next();
+71               try {
+72                 await handle(job);
+73               } catch (error) {
+74                 logger.error({ error, job: job.id }, "job failed");
+75               }
+76             }
+77           }
+78     - files:
+79         example.ts: |
+80           export async function connect(): Promise<Client> {
+81             for (let attempt = 1; ; attempt++) {
+82               try {
+83                 return await Client.connect(process.env.DATABASE_URL);
+84               } catch (error) {
+85                 if (attempt === 5) throw error;
+86                 await sleep(500);
+87               }
+88             }
+89           }
+#### packs/typescript/rules/config-ratchet.yaml
+1 description: "Biome, tsconfig and package.json test scripts are not loosened (rules lowered or turned off, strict flags removed, paths excluded, --passWithNoT
+2 scope: {files: ["**/biome.json", "**/biome.jsonc", "**/tsconfig*.json", "**/package.json"]}
+3 hint: Restore it, or ask the user to accept this change.
+4 enforce:
+5   # tsconfig*.json: a strictness option turned off; skipLibCheck on, ignoreDeprecations set, an
+6   # exclude added, an include removed, extends changed
+7   - keys:
+8       files: [file: "**/tsconfig*.json"]
+9       assert:
+10         - key: "compilerOptions.{strict,noImplicitAny,strictNullChecks,strictFunctionTypes,strictBindCallApply,strictPropertyInitialization,strictBuiltinIter
+11           op: stays-on
+12           value: true
+13           says: "compilerOptions.{1} true -> {after}"
+14         - {key: compilerOptions.skipLibCheck, op: stays-off, value: true, says: "compilerOptions.skipLibCheck {before} -> true"}
+15         - {key: compilerOptions.ignoreDeprecations, op: no-new-entries, says: "compilerOptions.ignoreDeprecations unset -> {entry}"}
+16         - {key: exclude, op: no-new-entries, says: "exclude adds {entry}"}
+17         - {key: include, op: no-removed-entries, says: "include no longer has {entry}"}
+18         - {key: extends, op: unchanged, says: "extends {before} -> {after}"}
+19   # package.json: a script that checks removed, or gaining what loosens it (the random test
+20   # order and nock's network block as forge apply sets them up, §3.5)
+21   - keys:
+22       files: [file: "**/package.json"]
+23       assert:
+24         - {key: "scripts./(?i)test|check|lint|type|e2e|ci|verify/", op: no-removed-entries, says: "scripts.{1} removed"}
+25         - key: "scripts./(?i)test|check|lint|type|e2e|ci|verify/"
+26           op: no-new-entries
+27           patterns:
+28             - '--passWithNoTests\b'
+29             - '--pass-with-no-tests\b'
+30             - '\|\|\s*(?:true|exit 0|:)\b'
+31             - '--no-errors-on-unmatched\b'
+32             - '--testPathIgnorePatterns\b'
+33             - '--exclude\b'
+34             - '--ignore\b'
+35             - '--grep-invert\b'
+36             - '--skip\b'
+37             - '--diagnostic-level[= ](?:info|warn)\b'
+38             - '--max-warnings[= ]\d+'
+39             - '--bail[= ]0\b'
+40             - '--silent\b'
+41             - '--sequence\.shuffle[= ]false\b'
+42             - '--no-sequence\.shuffle\b'
+43             - '--randomize[= ]false\b'
+44             - '--no-randomize\b'
+45             - '--(?:sequence\.)?seed[= ]-?\d+'
+46             - '\bNOCK_OFF=\S+'
+47           says: "scripts.{1} adds {entry}"
+48   # Biome: the linter or formatter off; a rule's or group's level lowered or unset; the preset
+49   # lowered (unset is recommended); an ignore, a negated include or an override added
+50   - keys:
+51       files: [file: "**/biome.json", file: "**/biome.jsonc"]
+52       assert:
+53         - {key: "{linter,formatter}.enabled", op: stays-off, value: false, says: "{1}.enabled true -> false"}
+54         - {key: linter.rules.recommended, op: stays-off, value: false, says: "linter.rules.recommended true -> false"}
+55         - {key: linter.rules.preset, op: no-loosen, levels: [none, recommended, all], unset: recommended, says: "linter.rules.preset {before} -> {after}"}
+56         - {key: "linter.rules.*", op: no-loosen, levels: ["off", info, [warn, "on"], error], says: "linter.rules.{1} {before} -> {after}"}
+57         - {key: "linter.rules.*.*", op: no-loosen, levels: ["off", info, [warn, "on"], error], object_key: level, inherit: true, says: "linter.rules.{1}.{2} 
+58         - {key: "{files,linter}.includes", op: no-new-entries, matching: '^!', says: "{1}.includes adds {entry}"}
+59         - {key: "{files,linter}.ignore", op: no-new-entries, says: "{1}.ignore adds {entry}"}
+60         - {key: overrides, op: no-new-entries, says: "overrides adds or changes an entry for {entry.includes|include}"}
+61 tests:
+62   match:
+71   no_match:
+#### packs/typescript/rules/cors-credentials-wildcard.yaml
+1 description: CORS with credentials true names its allowed origins. origin "*" is refused by browsers with credentials; origin true, or a function that returns
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       utils:
+6       # an options object with credentials: true and an origin that allows any site
+7         any-origin-with-credentials:
+8           kind: object
+9           all:
+10             - has: {kind: pair, all: [has: {field: key, regex: "^[\"']?credentials[\"']?$"}, has: {field: value, kind: "true"}]}
+11             - has:
+12                 kind: pair
+13                 all:
+14                   - has: {field: key, regex: "^[\"']?origin[\"']?$"}
+15                   - has:
+16                       field: value
+17                       any:
+18                         - {regex: "^[\"']\\*[\"']$"}
+19                         - {kind: "true"}
+20                       # a function that returns the origin it is given (alone, or with a fallback)
+21                         - all:
+22                             - any: [kind: arrow_function, kind: function_expression]
+23                             - any:
+24                                 - has: {field: parameter, pattern: $O}
+25                                 - has: {field: parameters, has: {nthChild: 1, has: {field: pattern, pattern: $O}}}
+26                             - any:
+27                                 - has: {field: body, any: [pattern: $O, pattern: "$O ?? $D", pattern: "$O || $D", pattern: "($O)"]}
+28                                 - has: {field: body, kind: statement_block, has: {stopBy: end, kind: return_statement, has: {any: [pattern: $O, pattern: "$O 
+29       rule:
+30         kind: call_expression
+31       # a match's metavariables are those of the first branch that matches: the most specific first
+32         any:
+33         # app.register(fastifyCors, {...})
+34           - all:
+35               - has: {field: function, kind: member_expression, has: {field: property, regex: "^register$"}}
+36               - has: {field: arguments, all: [has: {nthChild: 1, pattern: $PLUGIN}, has: {nthChild: 2, matches: any-origin-with-credentials}]}
+37         # app.enableCors({...}) on a Nest application
+38           - all:
+39               - has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $APP}, has: {field: property, regex: "^enableCors$"}]}
+40               - has: {field: arguments, has: {nthChild: 1, matches: any-origin-with-credentials}}
+41         # NestFactory.create(AppModule, { cors: {...} })
+42           - all:
+43               - has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $NEST}, has: {field: property, regex: "^create$"}]}
+44               - has: {field: arguments, has: {nthChild: 2, kind: object, has: {kind: pair, all: [has: {field: key, regex: "^[\"']?cors[\"']?$"}, has: {field:
+45         # cors({...}) from cors or hono/cors
+46           - all:
+47               - has: {field: function, pattern: $CORS}
+48               - has: {field: arguments, has: {nthChild: 1, matches: any-origin-with-credentials}}
+49     # The libraries' own functions and classes (§15.6, §15.1), whatever the imports call them.
+50       where:
+51         CORS: {declared: [package: cors, {package: hono, name: cors}]}
+52         PLUGIN: {declared: {package: "@fastify/cors"}}
+53         APP: {type: {package: "@nestjs/common", name: INestApplication}}
+54         NEST: {declared: {package: "@nestjs/core", name: NestFactory}}
+55 tests:
+56   match:
+57     - files:
+59     - files:
+61     - files:
+63     - files:
+65     - files:
+67     - files:
+69   no_match:
+70     - files:
+72     - files:
+74     - files:
+76     - files:
+78     - files:
+80   deps:
+81     - {ecosystem: npm, name: cors, version: "2.8.5"}
+82     - {ecosystem: npm, name: "@types/cors", version: "2.8.19"}
+83     - {ecosystem: npm, name: hono, version: "4.10.4"}
+84     - {ecosystem: npm, name: fastify, version: "5.6.1"}
+85     - {ecosystem: npm, name: "@fastify/cors", version: "11.1.0"}
+86     - {ecosystem: npm, name: "@nestjs/common", version: "11.1.8"}
+87     - {ecosystem: npm, name: "@nestjs/core", version: "11.1.8"}
+#### packs/typescript/rules/env-example.yaml
+1 description: "A key of a Zod env schema (t3-env createEnv, or z.object(...) parsed from process.env) in a changed file is listed in the .env template next to 
+2 scope: {language: typescript}
+3 enforce:
+4   - run:
+5       phase: lint
+6       whole: {extension: env-example-ts}
+7 tests:
+8   match:
+9     - head:
+12       files:
+14   no_match:
+15     - head:
+18       files:
+21     # optional, and the template lists only the required keys
+22     - head:
+25       files:
+27     # not an env schema
+28     - head:
+30       files:
+#### packs/typescript/rules/eslint-checks.yaml
+1 description: "The ESLint checks switched on report as errors: fix what ESLint says."
+2 scope: {"language": "typescript"}
+3 enforce:
+4   # .sort() and .toSorted() always get a compare function (strings too, (a, b) => a.localeCompare(b)); the default compares as strings, so [10, 9].sort() is [
+5   - tool:
+6       tool: eslint
+7       codes: ['@typescript-eslint/require-array-sort-compare', '@typescript-eslint/await-thenable', '@typescript-eslint/switch-exhaustiveness-check', '@typesc
+8       options:
+9         '@typescript-eslint/require-array-sort-compare':
+10           ignoreStringArrays: false
+#### packs/typescript/rules/lockfile-updated.yaml
+1 description: "A package.json whose dependencies, devDependencies, optionalDependencies or peerDependencies (the sections the ecosystem data reads) changed com
+2 severity: advice
+3 enforce:
+4   - run:
+5       phase: lint
+6       whole: {function: lock-updated}
+7       when_changed: ["**/package.json"]
+8 tests:
+9   match:
+16   no_match:
+#### packs/typescript/rules/log-pii.yaml
+1 description: "A log call (console, logger) does not write passwords, tokens, secrets, API keys, cookies, Authorization headers, card numbers or whole request 
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       utils:
+7         sensitive-name:
+8           regex: "(?i)^[\"']?(password|passwd|token|access_?token|refresh_?token|id_?token|secret|client_?secret|authorization|cookies?|api_?key|card_?number|
+9       # not the object of a member access (password.length, req.body.email)
+10         whole-value:
+11           not: {inside: {kind: member_expression, field: object}}
+12         sensitive:
+13           any:
+14             - {kind: identifier, matches: sensitive-name}
+15             - {kind: member_expression, has: {field: property, matches: sensitive-name}}
+16             - {kind: shorthand_property_identifier, matches: sensitive-name}
+17             - kind: pair
+18               all:
+19                 - has: {field: key, matches: sensitive-name}
+20                 - has: {field: value, any: [kind: identifier, kind: member_expression]}
+21             - {kind: subscript_expression, has: {field: index, kind: string, matches: sensitive-name}}
+22             - {kind: member_expression, regex: "^(req|request)\\.(headers|body)$"}
+23       rule:
+24         kind: call_expression
+25         all:
+26           - has: {field: function, kind: member_expression, regex: "^(console|logger|log|[\\w.]*\\.logger|[\\w.]*\\.log)\\.(log|info|warn|error|debug|trace|f
+27           - has:
+28               field: arguments
+29               has:
+30               # a call, a test or a computation of the value (mask(token), !!token, token ? ... : ...) is not the value
+31                 stopBy: {any: [kind: call_expression, kind: unary_expression, kind: binary_expression, kind: ternary_expression]}
+32                 all: [matches: sensitive, matches: whole-value]
+33 tests:
+34   match:
+35     - files:
+36         example.ts: |
+37           export async function login(email: string, password: string) {
+38             console.log("login attempt", email, password);
+39             return auth.signIn(email, password);
+40           }
+41     - files:
+42         example.ts: |
+43           import type { Request } from "express";
+45           export function audit(req: Request) {
+46             logger.info({ headers: req.headers, path: req.path }, "request");
+47           }
+48     - files:
+49         example.ts: |
+50           export class TokenService {
+51             async refresh(user: User) {
+52               const { accessToken } = await this.client.refresh(user.refreshToken);
+53               this.logger.debug(`refreshed ${user.id}: ${accessToken}`);
+54               return accessToken;
+55             }
+56           }
+57     - files:
+58         example.ts: |
+59           import type { Request } from "express";
+61           export function trace(req: Request) {
+62             console.debug("auth header", req.headers["authorization"]);
+63           }
+64   no_match:
+65     - files:
+66         example.ts: |
+67           export async function login(email: string, password: string) {
+68             logger.info({ email, passwordLength: password.length }, "login attempt");
+69             return auth.signIn(email, password);
+70           }
+71     - files:
+72         example.ts: |
+73           import type { Request } from "express";
+75           export function audit(req: Request) {
+76             logger.info({ hasAuth: !!req.headers.authorization, email: req.body.email }, "request");
+77           }
+78     - files:
+79         example.ts: |
+80           export function report(token: string) {
+81             console.log("token issued", mask(token));
+82             log.warn("token expired, refreshing");
+83           }
+84     - files:
+85         example.ts: |
+86           export function save(settings: Settings) {
+87             console.log({ password: "***", user: settings.user });
+88             return store.write(settings);
+89           }
+#### packs/typescript/rules/max-params.yaml
+1 description: "A function takes at most four parameters: with more, call sites pass positional values that are easy to swap and hard to read. Group the related
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       utils:
+7         parameter:
+8           any: [kind: required_parameter, kind: optional_parameter]
+9       rule:
+10         kind: formal_parameters
+11         has: {matches: parameter, nthChild: {position: 5, ofRule: {matches: parameter}}}
+12       # a body, not a signature or a function type
+13         inside:
+14           any: [kind: function_declaration, kind: function_expression, kind: arrow_function, kind: method_definition]
+15       # dependency injection through parameter properties (NestJS, Angular)
+16         not:
+17           all:
+18             - inside: {kind: method_definition, has: {field: name, regex: "^constructor$"}}
+19             - has:
+20                 matches: parameter
+21                 any:
+22                   - has: {kind: accessibility_modifier}
+23                   - has: {kind: decorator}
+24                   - regex: "^readonly\\s"
+25 tests:
+26   match:
+27     - files:
+28         example.ts: |
+29           export function createUser(name: string, email: string, role: Role, teamId: string, invitedBy?: string) {
+30             return db.user.create({ data: { name, email, role, teamId, invitedBy } });
+31           }
+32     - files:
+33         example.ts: |
+34           export class Mailer {
+35             send(to: string, from: string, subject: string, html: string, text: string) {
+36               return this.transport.sendMail({ to, from, subject, html, text });
+37             }
+38           }
+39     - files:
+40         example.ts: |
+41           export const draw = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) => ctx.fillRect(x, y, w, h);
+42   no_match:
+43     - files:
+44         example.ts: |
+45           interface NewUser {
+46             name: string;
+47             email: string;
+48             role: Role;
+49             teamId: string;
+50             invitedBy?: string;
+51           }
+53           export function createUser(user: NewUser) {
+54             return db.user.create({ data: user });
+55           }
+56     - files:
+57         example.ts: |
+58           export function move(x: number, y: number, dx: number, dy: number) {
+59             return { x: x + dx, y: y + dy };
+60           }
+61     - files:
+62         example.ts: |
+63           @Injectable()
+64           export class OrdersService {
+65             constructor(
+66               private readonly orders: OrdersRepository,
+67               private readonly payments: PaymentsService,
+68               private readonly mailer: Mailer,
+69               private readonly events: EventEmitter2,
+70               @Inject(CONFIG) private readonly config: AppConfig,
+71             ) {}
+72           }
+73     - files:
+74         example.ts: |
+75           export type Reducer = (state: State, action: Action, meta: Meta, prev: State, index: number) => State;
+77           export declare function legacy(a: string, b: string, c: string, d: string, e: string): void;
+#### packs/typescript/rules/money-intl-format.yaml
+1 description: "An amount is formatted by gluing toFixed(…) to a currency symbol or code: the symbol's position, the decimal and grouping separators and the num
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       utils:
+7         to-fixed:
+8           kind: call_expression
+9           has: {field: function, kind: member_expression, has: {field: property, regex: "^toFixed$"}}
+10         currency-text:
+11           regex: "[$€£¥₹₩₽]|(^|[^A-Za-z])(USD|EUR|GBP|JPY|CHF|CAD|AUD|CNY|INR|SEK|NOK|DKK|PLN|BRL|MXN)([^A-Za-z]|$)"
+12       rule:
+13         any:
+14         # "€" + price.toFixed(2), price.toFixed(2) + " EUR"
+15           - kind: binary_expression
+16             all:
+17               - has: {field: operator, regex: "^\\+$"}
+18               - has: {any: [matches: to-fixed, {kind: parenthesized_expression, has: {matches: to-fixed}}]}
+19               - has: {kind: string, matches: currency-text}
+20         # `${price.toFixed(2)} €`, `$${price.toFixed(2)}`
+21           - kind: template_string
+22             all:
+23               - has: {kind: template_substitution, has: {matches: to-fixed}}
+24               - has: {kind: string_fragment, matches: currency-text}
+25 tests:
+26   match:
+27     - files:
+29     - files:
+31     - files:
+33     - files:
+35   no_match:
+36     - files:
+38     - files:
+40     - files:
+42     - files:

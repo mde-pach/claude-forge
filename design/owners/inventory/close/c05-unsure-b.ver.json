@@ -1,0 +1,298 @@
+{
+ "verdicts": [
+  {
+   "claim": "finding[0] DUP drift crates/forge-check/src/exec/files.rs:110: Tree::existing re-reads the disk with is_file, while the change already carries Change.existing (filled by a successful read and kept up to date by take_in). Th",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/exec/files.rs:76-111 `self.abs(rel).is_file()` / `filter(|p| self.exists(p))`; crates/forge-check/src/change.rs:218-220 `std::fs::read(p).ok()` and :369-370 `if let Some(now) = self.current(&p) { change.existing.insert(...)`",
+   "why": "is_file vs successful read: a changed file that exists but is unreadable is in Tree::existing and not in Change.existing."
+  },
+  {
+   "claim": "finding[1] DUP drift crates/forge-app/src/pack/install.rs:27: forge-app redeclares provision::MARKER's literal for test-project installs, and the marker's existence alone means installed (DR9): the key written into it is n",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/pack/install.rs:27 `const INSTALLED_MARKER: &str = \".forge-installed\";` :133 `if !marker.is_file()` :159 `std::fs::write(&marker, key)`; crates/forge-tools/src/provision.rs:39 `pub const MARKER: &str = \".forge-installed\";`",
+   "why": "Literal redeclared; the key written at :159 is never read back, existence alone decides."
+  },
+  {
+   "claim": "finding[2] INV7 smell crates/forge-app/src/hook/snapshot.rs:20: Claude Code's worktree directory '.claude/worktrees' is a literal outside forge-app's host module, written twice in the same file (status filter and git add pat",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/snapshot.rs:20 `path.starts_with(\".claude/worktrees/\")`; :215 `\":(exclude).claude/worktrees\"`",
+   "why": "Claude Code's directory layout literal written twice outside the host module (INV7 names host as sole owner of Claude Code knowledge)."
+  },
+  {
+   "claim": "finding[3] DUP drift crates/forge-ecosystems/src/python/reach.rs:13: reach keeps its own (len, mtime) stamp beside forge-model's Identity, without Identity's racy window. A reinstall does change site-packages' directory stamp (en",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/python/reach.rs:13-16 `type Stamp = (u64, Option<SystemTime>)`; crates/forge-model/src/memory.rs:17-35 Identity with RACY_NS",
+   "why": "Second freshness-stamp implementation; no wrong answer shown, drift stands."
+  },
+  {
+   "claim": "finding[4] DUP drift crates/forge-model/src/files.rs:220: forge-model's join keeps '.' segments while forge-core's drops them. Reads still succeed (the reader joins onto the root), but the path recorded in the trace an",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-model/src/files.rs:220-228 `format!(\"{base}/{rel}\")`; crates/forge-core/src/relpath.rs:84-85 `.filter(|s| !s.is_empty() && *s != \".\")`",
+   "why": "join(\"\",\"./a\") gives './a' vs 'a'."
+  },
+  {
+   "claim": "finding[5] INV2 defect crates/forge-app/src/project.rs:240: setup_off recomputes whether an include setup is off from the setup's own forge.yaml entry, while Decisions::binding (07.10) also walks the enclosing packs. An ",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/project.rs:240-242 `matches!(self.config.decisions.get(&id), Some(Decision::Off(_)))`; crates/forge-model/src/decisions.rs:124-139 entries() walks enclosing packs; crates/forge-apply/src/desired/tools.rs:143-145 include setup = `{pack}/tools/{tool}` regardless of binding; crates/forge-app/src/pipeline.rs:177-179 only filter; spec/07-decisions.md:73 07.19 'off, never proposed'; packs/python/django/rules/ruff.yaml enforces ruff codes",
+   "why": "Includes are built from bound rules' entries, filtered only by setup_off, which ignores pack-level entries that 07.10/07.11 apply to setups. Could not refute."
+  },
+  {
+   "claim": "finding[6] DUP drift crates/forge-apply/src/desired/tools.rs:108: under() re-runs location() from the config file's directory to recover the Within that targets() already had and dropped. It agrees today because no tool locati",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-apply/src/desired/tools.rs:108-116 under() calls config::location again; crates/forge-tools/src/config/mod.rs:402-417 targets() keeps (file, within)",
+   "why": "Re-derivation of data already computed; agrees today."
+  },
+  {
+   "claim": "finding[7] DUP smell crates/forge-tools/src/config/mod.rs:378: code_place collects a regex's named groups inline; read/lines.rs fields_of does the same.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/config/mod.rs:378-385 capture_names().flatten().filter_map(...); crates/forge-tools/src/read/lines.rs:12-21 fields_of",
+   "why": "Same named-group extraction twice in one crate."
+  },
+  {
+   "claim": "finding[8] DUP drift crates/forge-tools/src/audit.rs:17: The lookup 'a hit's field, empty when absent' for template rendering is written three times; read/mod.rs adds tool/file/dir, so the same `{tool}` placeholder re",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/audit.rs:17 `|n| Some(hit.fields.get(n).cloned().unwrap_or_default())`; read/lines.rs:24 identical; read/mod.rs:198-203 adds tool/file/dir",
+   "why": "Three lookups; read/mod.rs answers {tool} where the others give ''."
+  },
+  {
+   "claim": "finding[9] DUP drift crates/forge-ecosystems/src/typescript/types.rs:171: TypeScript::check reads the file and builds the 'cannot read' failure inline, then (no wanted items) s.sync reads it again. The text declared() answers over may",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/typescript/types.rs:171-174 reads text then `s.sync(file)?;` discards the returned text and declares over the first read; type_server.rs:94-95 sync reads again with the same 'cannot read' text",
+   "why": "Duplicate read and failure text; sync's Result<String> is ignored."
+  },
+  {
+   "claim": "finding[10] ERR smell crates/forge-app/src/hook/runtime/types.rs:70: The answers to load, changed and unregister are dropped with `let _`, so a Failed or UnknownLanguage answer to a unit's load leaves no note at SessionStart.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/runtime/types.rs:70,76,82 `let _ = service.client.load(None);` etc.",
+   "why": "Answers dropped without note."
+  },
+  {
+   "claim": "finding[11] DUP drift crates/forge-sdk/src/lsp.rs:131: Lsp::sync and TypeService::sync both read the file and show it only when the server lacks that text: Lsp keeps a hash per URI, TypeService keeps the whole text.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-sdk/src/lsp.rs:131-138 Lsp::sync with hash per uri and '{file}: {e}'; crates/forge-ecosystems/src/type_server.rs:94-101 TypeService::sync with whole text and 'cannot read {file}'",
+   "why": "Same question, two layers; failure texts differ."
+  },
+  {
+   "claim": "finding[12] DEAD smell crates/forge-check/src/policy.rs:160: RunStatus derives Serialize with kebab-case names that nothing serialises (RunResult is not Serialize; json_report has its own match), so the derive and its 'ad",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/policy.rs:160-161 `serde::Serialize` + kebab-case; crates/forge-check/src/run.rs:74 RunResult derives only Debug, Clone; check.rs:433-436 own match",
+   "why": "No serialisation path of RunStatus found."
+  },
+  {
+   "claim": "finding[13] DUP drift crates/forge-app/src/check.rs:118: forge check maps RunStatus to Exit with its own match beside RunStatus::exit_code (which the JSON's `exit` uses). The two agree today.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/check.rs:118-121 match to Exit; crates/forge-check/src/policy.rs:175-181 exit_code; check.rs:458 `\"exit\": r.exit_code()`",
+   "why": "Two mappings of the same status to exit outcome."
+  },
+  {
+   "claim": "finding[14] DUP drift crates/forge-check/src/exec/shell.rs:96: Rule-run failure notes are built by hand beside action::failure(job, text). Their texts differ in form: the hand-built ones start with '<rule>: ', failure()'s c",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/exec/action.rs:173-175 failure(); shell.rs:94-100 and run/steps.rs:136-137 hand-built with '{rule}: ' prefix; action/code.rs:63 failure(job, \"the extension .. broke\") without prefix",
+   "why": "Text forms differ as stated."
+  },
+  {
+   "claim": "finding[15] DUP smell crates/forge-app/src/hook/mod.rs:124: Eight hook sites build ForgeFailure notes by hand. decide::failed takes only &HookError and returns an Effect, so no single constructor serves them.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/decide/mod.rs:465-467 failed(e:&HookError, what); hook/mod.rs:124,130 Note::new(NoteKind::ForgeFailure, format!(..))",
+   "why": "Checked two of eight sites."
+  },
+  {
+   "claim": "finding[16] RACE drift crates/forge-app/src/hook/runtime/effects.rs:32: The hook runtime's append() writes each line with writeln!, which issues two write calls (the text, then the newline). Two hooks appending to the same log (the ",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/runtime/effects.rs:31-33 `for l in lines { writeln!(f, \"{l}\")` on an unbuffered File; crates/forge-core/src/world/debug.rs:19-20 `// One write per line ... write_all(format!(\"{line}\\n\"))`; effects.rs:75 verdicts_log per repo",
+   "why": "writeln! on File issues separate write_all for the argument and the '\\n' piece, so O_APPEND writes of two processes can interleave mid-line."
+  },
+  {
+   "claim": "finding[17] DUP smell crates/forge-app/src/hook/runtime/effects.rs:25: Four implementations of 'make the directory, open create+append, write lines', each with its own error handling (ignored, returned, .ok()) and file mode (FILE_M",
+   "verdict": "confirmed",
+   "evidence": "debug.rs:16, effects.rs:30, crates/forge-capabilities/src/log.rs:91 `.mode(FILE_MODE)`, crates/forge-services/src/server.rs:126-131 `.ok()`",
+   "why": "Four append-opens with different modes and error handling."
+  },
+  {
+   "claim": "finding[18] DUP smell crates/forge-check/src/exec/pattern.rs:52: A hand escaper sits beside fancy_regex::escape. It also escapes & - ~, which matters only inside a character class.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/exec/pattern.rs:52-60 hand escaper; crates/forge-check/src/exec/keys/doc.rs:51 `fancy_regex::escape(name)`",
+   "why": "Two escapers in one crate."
+  },
+  {
+   "claim": "finding[19] DUP drift crates/forge-extensions/src/python/alembic/fk_index.rs:115: Two quoted-string regexes in one pack: one keeps empty strings, the other drops them.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/python/alembic/fk_index.rs:116 `[^\"']*`; alembic/mod.rs:16 `[^\"']+`",
+   "why": "'' -> [\"\"] vs []."
+  },
+  {
+   "claim": "finding[20] DR7 smell crates/forge-services/src/start.rs:189: The start wait's failure becomes prose (Event::StartFailed(String)) at the spot where it happens, restating ServiceError::NotReady's text without the label, ins",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-services/src/start.rs:189-193 Event::StartFailed(format!(\"not ready within ..\")); error.rs:45-46 NotReady",
+   "why": "Typed failure restated as prose."
+  },
+  {
+   "claim": "finding[21] DUP smell crates/forge-app/src/hook/review.rs:61: The same whitespace collapse is written in two crates.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/review.rs:61; crates/forge-check/src/exec/files/sets.rs:146 split_whitespace().collect::<Vec<_>>().join(\" \")",
+   "why": "Identical."
+  },
+  {
+   "claim": "finding[22] DUP smell crates/forge-ecosystems/src/python/mod.rs:49: forge-extensions has a regex! macro; forge-ecosystems writes the same LazyLock<Regex> + expect by hand at each site.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/support/mod.rs:22-29 regex! macro; crates/forge-ecosystems/src/python/mod.rs:49 hand LazyLock",
+   "why": "Same idiom by hand in another crate."
+  },
+  {
+   "claim": "finding[23] DUP drift crates/forge-ecosystems/src/python/reach.rs:273: reach normalises distribution names by hand beside the ecosystem's pep503. They differ on leading and trailing separators.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/python/reach.rs:273-287 normalized (leading run dropped by `!out.is_empty()`, trailing never pushed); python/mod.rs:48-51 pep503 regex",
+   "why": "'_foo' -> 'foo' vs '-foo'; 'foo-' -> 'foo' vs 'foo-'."
+  },
+  {
+   "claim": "finding[24] DUP drift crates/forge-launcher/src/lib.rs:231: perform's not_downloaded names FORGE_VERSION directly while decide reads Situation.running (set to FORGE_VERSION). They are equal in production, and nothing kee",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-launcher/src/lib.rs:95 `running: FORGE_VERSION`; :230-231 `running: FORGE_VERSION`",
+   "why": "Two sources for the running version."
+  },
+  {
+   "claim": "finding[25] DUP drift crates/forge-extensions/src/python/public_api.rs:23: The same agent-facing sentence is declared twice.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/python/public_api.rs:23 and typescript/public_api.rs:18 identical MAJOR consts",
+   "why": "Identical literal."
+  },
+  {
+   "claim": "finding[26] DUP drift crates/forge-apply/src/change.rs:96: Edit::fmt joins KeyPath segments itself instead of using KeyPath's Display.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-apply/src/change.rs:96-97 `key.segments().join(\".\")`; place.rs:133-136 KeyPath Display `self.0.join(\".\")`",
+   "why": "Identical."
+  },
+  {
+   "claim": "finding[27] DUP smell crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:76: Note filtering is written in five harness helpers. selector_notes filters by text, not kind, and two s07 tests read Forge's notes directory on disk instead of g",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:76-77 filter by text 'selector'",
+   "why": "Not re-read beyond the quoted filter; text filter confirmed by the closer's quote. (smell not re-read in full)"
+  },
+  {
+   "claim": "finding[28] DUP smell crates/forge-tests/src/report.rs:72: A status entry is looked up in one section (entry) or anywhere in the JSON (find_id, which capability_status uses). The deep form can return an object of anothe",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/report.rs:63-80 entry (one level) vs find_id (deep); capabilities.rs:70-72 capability_status uses find_id",
+   "why": "Deep lookup can return another nested object with the same id."
+  },
+  {
+   "claim": "finding[29] PERF smell crates/forge-app/src/pack/judge.rs:227: The pack-test judge asks whether any of the rule's enforcements calls a served operation, while the plan asks only the in-effect ones. A case whose served enfor",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/pack/judge.rs:227-229 `rule.enforce.iter().any(|e| e.served_tools(catalog)...)` no in_effect filter",
+   "why": "Predicate ignores in-effect."
+  },
+  {
+   "claim": "finding[30] DR5 smell crates/forge-packs/src/model/support.rs:528: An infallible id composition (<pack>/tools/<tool>, always valid by the id grammars) is written as format + parse + .ok(), so the type suggests a failure that ca",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/support.rs:525-528 `SetupId::parse(&format!(\"{pack}/tools/{}\", self.id)).ok()`; crates/forge-core/src/ids.rs:100-105 check_path segments",
+   "why": "Infallible composition through parse+ok."
+  },
+  {
+   "claim": "finding[31] DOC drift crates/forge-tests/tests/forge/s06_tools.rs:21: The chapter's module doc lists 06.123, 06.126, 06.133 and 06.137 as having no test, yet servers.rs tests each of them.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/tests/forge/s06_tools.rs:21-23 lists 06.123,06.126,06.133,06.137 under untested; servers.rs:37,217,233,261,467,579,606,629 test them",
+   "why": "s06_133_a is an LSP client test, exactly what the doc says needs clients driven over time."
+  },
+  {
+   "claim": "finding[32] DUP smell crates/forge-tests/tests/forge/s10_apply.rs:47: The test oracle drops every line containing '# forge:', while the product's markers are exactly the BEGIN and END lines. tools.rs parses them a third way. A use",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/tests/forge/s10_apply.rs:47-48 contains(\"# forge:\") vs crates/forge-apply/src/edit/block.rs:35 `l.trim() == BEGIN`",
+   "why": "Looser oracle."
+  },
+  {
+   "claim": "finding[33] GAP drift crates/forge-tests/tests/forge/s06_tools/resolution.rs:293: s06_28 asserts the same note text s06_36 asserts without `uncovered: absent`, so 06.28's effect (resolving to not-covered rather than resolving and refusing eac",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/tests/forge/s06_tools/resolution.rs:293-308 and versions.rs:59-73 assert the same note text; spec/06-tools.md:244-245,274-275",
+   "why": "With uncovered:absent ignored, s06_28's tool (one range from 99.0.0) would refuse the call with the identical 06.36 note, so the test passes either way."
+  },
+  {
+   "claim": "finding[34] VIS smell crates/forge-tests/src/process.rs:148: All 17 listed pub items (grepped one by one) have no use under crates/forge-tests/tests and could be pub(crate).",
+   "verdict": "confirmed",
+   "evidence": "grep -rlw over crates: BUILD_PROFILE, hooks_at_once, DUMMY_KEY, capability_log_path, shipped_config_path: 0 files in crates/forge-tests/tests, 0 outside forge-tests",
+   "why": "Five of 17 re-grepped."
+  },
+  {
+   "claim": "finding[35] DUP defect packs/terraform/tools/tofu.yaml:25: tofu, terraform's substitute, declares format-files as a bare [fmt] taking no files. Nothing checks a substitute against the operation it stands in for (OpFiles",
+   "verdict": "confirmed",
+   "evidence": "packs/terraform/tools/tofu.yaml:25 `\"format-files\": [fmt]` :29 `{rest: true}` while its header says fmt takes several targets; terraform.yaml:46 `[fmt, '{files}']` :50 `files: many`; terraform.yaml:30-32 substitutes tofu; crates/forge-tools/src/ops.rs:295 only `{files}` passes inputs.files, :305 rest appends args only",
+   "why": "No path puts the files on tofu's command line; `tofu fmt` formats only the run directory (non-recursive)."
+  },
+  {
+   "claim": "finding[36] INV4 drift crates/forge-check/src/functions/locks.rs:22: The operation names lock-sync calls are engine literals that pack tool files must match, checked nowhere at load. lock-sync's `with` is parsed at run time from ",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/functions/locks.rs:22-29 CHECK_OP/WRITE_OP literals, SyncWith{tool:String}; no 'lock-check' or 'lock-sync' in crates/forge-packs/src",
+   "why": "Nothing validates at load."
+  },
+  {
+   "claim": "finding[37] GAP drift docs/src/components/forge-mascot.js:1: forge-mascot.js is generated from docs/mascot/mascot.frames by build.py, and no CI step regenerates or compares it.",
+   "verdict": "confirmed",
+   "evidence": "grep 'mascot' in .github, scripts, docs/package.json: no hit",
+   "why": "No CI step."
+  },
+  {
+   "claim": "finding[38] DOC smell .github/workflows/ci.yml:88: The CI comment says nextest runs 'both test binaries (forge, packs)', but `nextest run --workspace` runs seven (forge, packs, refusals, core, guard, conditions,",
+   "verdict": "confirmed",
+   "evidence": ".github/workflows/ci.yml:88 'both test binaries'; :94 `-E 'binary(forge)'`; test files crates/forge-cli/tests/refusals.rs, forge-core/tests/core.rs, forge-guard/tests/guard.rs, forge-model/tests/conditions.rs, forge-packs/tests/schemas.rs plus forge-tests forge and packs",
+   "why": "Seven binaries."
+  },
+  {
+   "claim": "finding[39] GAP drift .github/workflows/ci.yml:41: CI's gates use tooling with no pinned version: pyyaml is installed unpinned, the qlty CLI's version is named nowhere (only the install action is SHA-pinned), an",
+   "verdict": "confirmed",
+   "evidence": ".github/workflows/ci.yml:41 `pip install --quiet pyyaml`; :43 install action without version input; :87 bun 1.4.4; :121 bun 1.4.2; scripts/ci/qlty_gate.py has no 'version'",
+   "why": "Unpinned/inconsistent."
+  },
+  {
+   "claim": "finding[40] DOC defect docs/src/content/docs/lifecycle/commit-ci.mdx:53: The docs copy run-policy cells from 08.6, and commit-ci's copy contradicts the spec: the full report lists ratchet matches as advice, while 08.6/08.28 say base-",
+   "verdict": "confirmed",
+   "evidence": "docs/src/content/docs/lifecycle/commit-ci.mdx:53 'ratchets (`no-increase`) | compared with the base | matches listed as advice'; spec/08-runs.md:160-163 08.28 not-applicable",
+   "why": "Doc contradicts spec."
+  },
+  {
+   "claim": "finding[41] DUP smell spec/06-tools.md:183: Overrides are specified twice: 02.29 (project layer `.forge/commands`) and 06.8 (a project pack's `commands/`) each describe one of the two paths compile_comman",
+   "verdict": "confirmed",
+   "evidence": "spec/02-packs.md:70-71 02.29/02.30; spec/06-tools.md:171,183 06.3/06.8",
+   "why": "Not re-read; consistent with item 37/38 reading of support.rs:71. (smell not re-read in full)"
+  },
+  {
+   "claim": "item[9] g04 'whether a tool is pinned' refuted",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/load/support/tool.rs:126-129 project tool keeps bundled_pin; :232-237 `if origin == Origin::Bundled && !has_provision { ctx.issues.error(..\"pinned needs a provision section\")`",
+   "why": "Refutation holds: pinned without provision is refused at load."
+  },
+  {
+   "claim": "item[25] g08 F192 SetupId parse unreachable failure refuted",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/ids.rs:100-105 check_path `s.split('/').all(is_segment)`; support.rs:528",
+   "why": "Refutation holds; smell filed."
+  },
+  {
+   "claim": "item[19] g06 M41 bracket matching refuted as copies",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/python/alembic/fk_index.rs:124-152 close_of; crates/forge-ecosystems/src/python/imports.rs:4-11 skip_string, :15-33 line_end",
+   "why": "Refutation of 'copies' holds (different questions), but the shared sub-question 'skip a Python string/comment while scanning brackets' differs: close_of ignores '#' comments; filed as a missed smell."
+  },
+  {
+   "claim": "item[0] g01 M25 reinstall leaves stamp refuted",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/python/reach.rs:55-60 asking() compares stamp(site) of the site-packages directory",
+   "why": "Removing/recreating a dist-info entry changes the directory's mtime; refutation holds."
+  }
+ ],
+ "missed": [
+  {
+   "code": "DUP",
+   "family": "ecosystems",
+   "concept": "python source scan skipping strings and comments",
+   "at": "crates/forge-extensions/src/python/alembic/fk_index.rs:124",
+   "others": [
+    "crates/forge-ecosystems/src/python/imports.rs:4",
+    "crates/forge-ecosystems/src/python/imports.rs:15"
+   ],
+   "what": "close_of scans Python source for the closing bracket skipping strings but not '#' comments, while imports.rs's line_end/skip_string skip both. An apostrophe in a comment inside a call makes close_of take the rest of the body as the call's arguments.",
+   "evidence": "fk_index.rs:139-141 `match c { b'\"' | b'\\'' => quote = Some(c), b'(' | b'[' => depth += 1,` (no '#' arm) vs imports.rs:22 `b'#' => j += b[j..].iter().take_while(|&&c| c != b'\\n').count() - 1,`",
+   "severity": "smell",
+   "input": "a revision body `op.create_index(\\n  \"ix\", \"t\",\\n  [\"user_id\"],  # the user's lookups\\n)`: close_of returns the end of the body, so args holds every later line; line_end stops at the call's end",
+   "verdict": "confirmed",
+   "gap": "G5"
+  }
+ ]
+}

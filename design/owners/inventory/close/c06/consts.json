@@ -1,0 +1,4332 @@
+[
+{
+"at": "crates/forge-app/src/forge_yaml.rs:11",
+"name": "DECISIONS",
+"vis": "priv",
+"def_": "const DECISIONS: &str = \"decisions\"; ",
+"doc": "/// The decisions key.",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/forge_yaml.rs:13",
+"name": "DECLINED",
+"vis": "pub(crate)",
+"def_": "pub(crate) const DECLINED: &str = \"declined at forge apply\"; ",
+"doc": "/// A declined setup's reason when the person types none (05.77).",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-app/src/apply/round.rs:14",
+"crates/forge-app/src/apply/round.rs:60",
+"crates/forge-app/src/apply/round.rs:76",
+"crates/forge-app/src/apply/round.rs:273"
+],
+"n_other": 4
+},
+{
+"at": "crates/forge-app/src/check.rs:53",
+"name": "AGENT_COMMANDS",
+"vis": "priv",
+"def_": "const AGENT_COMMANDS: &[&str] = &[\"activate\", \"exec\", \"hook\", \"internal\", \"serve\", \"types\", \"use\", \"pack\"]; ",
+"doc": "/// The `forge` commands the agent may run (11.30), by their first words: every other is refused.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/status.rs:29",
+"name": "READ_ONLY",
+"vis": "pub(crate)",
+"def_": "pub(crate) const READ_ONLY: NetPolicy = NetPolicy::CacheOnly(Offline::HotPath); ",
+"doc": "/// The network policy of a command that only reads (06.96: every other command is cache-only on the hot path).",
+"uses_same": 3,
+"uses_other": [
+"crates/forge-app/src/activate.rs:133"
+],
+"n_other": 1
+},
+{
+"at": "crates/forge-app/src/self_update.rs:14",
+"name": "CARGO_INSTALL",
+"vis": "priv",
+"def_": "const CARGO_INSTALL: &str = \"cargo install --git https://github.com/mde-pach/claude-forge forge-cli\"; ",
+"doc": "/// The `cargo install` line of 12.4.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/self_update.rs:16",
+"name": "LATEST_LIMIT",
+"vis": "priv",
+"def_": "const LATEST_LIMIT: u64 = 1024; ",
+"doc": "/// The largest `latest` file read.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/environments.rs:29",
+"name": "ASK_LIMIT",
+"vis": "priv",
+"def_": "const ASK_LIMIT: Duration = Duration::from_secs(20); ",
+"doc": "/// How long a manager may take to say where its environment is.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-tools/src/served.rs:19",
+"crates/forge-tools/src/served.rs:77"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-app/src/project.rs:22",
+"name": "PROJECT_FILE",
+"vis": "pub",
+"def_": "pub const PROJECT_FILE: &str = \"forge.yaml\"; ",
+"doc": "/// `forge.yaml`, at the repository root.",
+"uses_same": 3,
+"uses_other": [
+"crates/forge-app/src/apply/mod.rs:21",
+"crates/forge-app/src/apply/mod.rs:180",
+"crates/forge-app/src/check.rs:25",
+"crates/forge-app/src/check.rs:413",
+"crates/forge-app/src/pack/rules.rs:14",
+"crates/forge-app/src/pack/rules.rs:94",
+"crates/forge-app/src/pack/project.rs:16",
+"crates/forge-app/src/pack/project.rs:23"
+],
+"n_other": 23
+},
+{
+"at": "crates/forge-app/src/project.rs:24",
+"name": "PERSONAL_FILE",
+"vis": "pub",
+"def_": "pub const PERSONAL_FILE: &str = \".forge/personal/forge.yaml\"; ",
+"doc": "/// The personal file (07.20).",
+"uses_same": 3,
+"uses_other": [
+"crates/forge-app/src/apply/mod.rs:21",
+"crates/forge-app/src/apply/mod.rs:180",
+"crates/forge-app/src/hook/cache.rs:23",
+"crates/forge-app/src/hook/cache.rs:371",
+"crates/forge-app/src/hook/runtime/planning.rs:22",
+"crates/forge-app/src/hook/runtime/planning.rs:97",
+"crates/forge-app/src/hook/runtime/planning.rs:99",
+"crates/forge-app/src/hook/runtime/planning.rs:208"
+],
+"n_other": 8
+},
+{
+"at": "crates/forge-app/src/host/transcript.rs:35",
+"name": "SKIPPED_RECORDS",
+"vis": "priv",
+"def_": "const SKIPPED_RECORDS: &[&str] = &[\"isSidechain\", \"isMeta\", \"isCompactSummary\"]; ",
+"doc": "/// Record flags whose records the digest never reads (05.32).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/host/hooks.rs:51",
+"name": "ROWS",
+"vis": "priv",
+"def_": "const ROWS: &[Row] = &[ row(\"SessionStart\", Matcher::Fixed(\"startup|resume|clear|compact\"), \"session-start\", Levels::Project, 10), row(\"UserPromptSubmit\", Matcher::None, \"prompt\", Levels::Project, 10), Row { extra: Extra::FailClosed, ..row(\"PreToolUse\", Matcher::Kinds(&[K::Shell]), \"pre-tool\", Levels::Both, 180) }, row( \"PreToolUse\", Matcher::Kinds(&[K::Read, K::Edit, K::ServerOther, K::Agent, K::Handback, K::Message]), \"pre-tool\", Levels::Both, 180, ), row( \"PostToolUse\", Matcher::Kinds(&[K::Edit, K::Shell, K::ServerOther, K::Agent]), \"post-tool\", Levels::Project, 60, ), row(\"PostToolUse\", Matcher::Kinds(&[K::Agent]), \"post-tool\", Levels::User, 30), row(\"PostToolUseFailure\", Matcher::Kinds(",
+"doc": "/// Spec 09's table, in its order.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/host/hooks.rs:82",
+"name": "TRIGGER_HOOK",
+"vis": "priv",
+"def_": "const TRIGGER_HOOK: &str = \"trigger\"; ",
+"doc": "/// The hook event of a trigger entry.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/host/hooks.rs:84",
+"name": "TRIGGER_TIMEOUT",
+"vis": "priv",
+"def_": "const TRIGGER_TIMEOUT: u32 = 10; ",
+"doc": "/// A trigger entry's timeout.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/host/hooks.rs:119",
+"name": "INSTALL",
+"vis": "priv",
+"def_": "const INSTALL: &str = \"curl -LsSf https://github.com/mde-pach/claude-forge/releases/latest/download/install.sh | sh\"; ",
+"doc": "/// The installer line the not-installed message gives.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/pack/rules.rs:18",
+"name": "CASES_PER_REPOSITORY",
+"vis": "priv",
+"def_": "const CASES_PER_REPOSITORY: usize = 32; ",
+"doc": "/// The most cases one case repository runs: a larger group is split over several repositories (each with its own /// type services) so that the workers share it.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/host/mod.rs:33",
+"name": "SHELL",
+"vis": "pub(crate)",
+"def_": "pub(crate) const SHELL: &str = \"Bash\"; ",
+"doc": "/// Claude Code's shell tool.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-app/src/host/transcript.rs:8",
+"crates/forge-app/src/pack/policy.rs:67",
+"crates/forge-app/src/pack/policy.rs:75",
+"crates/forge-tests/src/project.rs:180"
+],
+"n_other": 4
+},
+{
+"at": "crates/forge-app/src/host/mod.rs:36",
+"name": "OTHER_TOOLS",
+"vis": "priv",
+"def_": "const OTHER_TOOLS: &[(&str, ToolKind)] = &[ (SHELL, ToolKind::Shell), (\"Agent\", ToolKind::Agent), (\"Task\", ToolKind::Agent), (\"SubagentHandback\", ToolKind::Handback), (\"SendMessage\", ToolKind::Message), ]; ",
+"doc": "/// Claude Code's tools other than the file tools ([`FileTool`]), by kind.",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/host/mod.rs:65",
+"name": "COMMAND_KEY",
+"vis": "priv",
+"def_": "const COMMAND_KEY: &str = \"command\"; ",
+"doc": "/// The input key holding the shell tool's command line.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/host/mod.rs:68",
+"name": "PATH_KEYS",
+"vis": "priv",
+"def_": "const PATH_KEYS: [&str; 3] = [\"file_path\", \"notebook_path\", \"path\"]; ",
+"doc": "/// The input keys naming a file tool's file (`Read`, `Edit`, `Write`, the notebook tools), then the path a search /// tool searches (`Grep`, `Glob`): resolution 158.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/host/mod.rs:81",
+"name": "REVIEWER",
+"vis": "pub(crate)",
+"def_": "pub(crate) const REVIEWER: &str = \"quality-reviewer\"; ",
+"doc": "/// Forge's reviewer agent type (spec 09 \"Reviewer\").",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-app/src/host/hooks.rs:11",
+"crates/forge-app/src/host/hooks.rs:75",
+"crates/forge-app/src/host/hooks.rs:76",
+"crates/forge-app/src/host/wire.rs:19",
+"crates/forge-app/src/host/wire.rs:167",
+"crates/forge-app/src/hook/review.rs:182"
+],
+"n_other": 6
+},
+{
+"at": "crates/forge-app/src/pipeline.rs:49",
+"name": "REVIEW_MODEL",
+"vis": "priv",
+"def_": "const REVIEW_MODEL: &str = \"inherit\"; ",
+"doc": "/// The default reviewer model and effort (10.37).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/pipeline.rs:50",
+"name": "REVIEW_EFFORT",
+"vis": "priv",
+"def_": "const REVIEW_EFFORT: &str = \"medium\"; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/pack/install.rs:21",
+"name": "INSTALL_TIMEOUT",
+"vis": "priv",
+"def_": "const INSTALL_TIMEOUT: Duration = Duration::from_secs(600); ",
+"doc": "/// How long installing a case project's packages may take.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-tools/src/provision.rs:85",
+"crates/forge-tools/src/provision.rs:547"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-app/src/pack/install.rs:24",
+"name": "TEST_PROJECT_HASH_LEN",
+"vis": "priv",
+"def_": "const TEST_PROJECT_HASH_LEN: usize = 16; ",
+"doc": "/// The hex digits of a test project's hash in its directory name.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/pack/install.rs:27",
+"name": "INSTALLED_MARKER",
+"vis": "priv",
+"def_": "const INSTALLED_MARKER: &str = \".forge-installed\"; ",
+"doc": "/// Written last into a test project: it holds the install's key, and its presence means the install completed.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/pack/judge.rs:31",
+"name": "TYPES_LOADED_WAIT",
+"vis": "priv",
+"def_": "const TYPES_LOADED_WAIT: Duration = Duration::from_secs(180); ",
+"doc": "/// How long a case waits for its repository's type services to finish loading after they could not answer.",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/apply/mod.rs:24",
+"name": "ROUNDS",
+"vis": "priv",
+"def_": "const ROUNDS: usize = 3; ",
+"doc": "/// At most this many plan-write-setup rounds in one apply (05.80).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/host/wire.rs:45",
+"name": "WAKE_EXIT",
+"vis": "priv",
+"def_": "const WAKE_EXIT: i32 = 2; ",
+"doc": "/// The exit code that wakes the agent after an asynchronous check (09.8).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/host/wire.rs:65",
+"name": "DEFAULT_SESSION",
+"vis": "priv",
+"def_": "const DEFAULT_SESSION: &str = \"default\"; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/host/wire.rs:157",
+"name": "STREAMED_INPUT",
+"vis": "priv",
+"def_": "const STREAMED_INPUT: &[&str] = &[\" --input-format stream-json \", \" --input-format=stream-json \", \" --sdk-url\"]; ",
+"doc": "/// Claude Code's command-line words that stream its input (`claude -p --input-format stream-json`, the SDK's /// `--sdk-url`): then it runs an asynchronous hook in the background (09.68).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/hook/notes.rs:16",
+"name": "FILE",
+"vis": "priv",
+"def_": "const FILE: &str = \"hooks.json\"; ",
+"doc": "/// The notes file's name in its directory.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-tools/src/versions.rs:18",
+"crates/forge-tools/src/versions.rs:71",
+"crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:347",
+"crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:361"
+],
+"n_other": 4
+},
+{
+"at": "crates/forge-app/src/hook/cache.rs:26",
+"name": "OUTPUT_DIRS",
+"vis": "priv",
+"def_": "const OUTPUT_DIRS: &[&str] = &[\"tools\", \"personal\"]; ",
+"doc": "/// `.forge/` directories that are Forge's outputs, not inputs of the plan.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/hook/review.rs:95",
+"name": "UNATTENDED",
+"vis": "priv",
+"def_": "const UNATTENDED: &[&str] = &[\"sdk-cli\", \"sdk-ts\", \"sdk-py\", \"claude-code-github-action\"]; ",
+"doc": "/// The entrypoints of an unattended session (spec 09 \"Attended\").",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/hook/review.rs:186",
+"name": "NO_CHANGES",
+"vis": "pub(crate)",
+"def_": "pub(crate) const NO_CHANGES: &str = \"You never change the project's files.\"; ",
+"doc": "/// 09.90.",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-app/src/hook/decide/agents.rs:92",
+"crates/forge-app/src/hook/decide/agents.rs:94",
+"crates/forge-app/src/hook/decide/agents.rs:156"
+],
+"n_other": 3
+},
+{
+"at": "crates/forge-app/src/hook/review.rs:188",
+"name": "TIME_UP",
+"vis": "pub(crate)",
+"def_": "pub(crate) const TIME_UP: &str = \"Time is up: end now with your answer as it stands.\"; ",
+"doc": "/// 09.91.",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-app/src/hook/decide/agents.rs:83",
+"crates/forge-tests/tests/forge/s09_session/review.rs:196",
+"crates/forge-tests/tests/forge/s09_session/support.rs:28"
+],
+"n_other": 3
+},
+{
+"at": "crates/forge-app/src/hook/review.rs:190",
+"name": "RECORDED",
+"vis": "pub(crate)",
+"def_": "pub(crate) const RECORDED: &str = \"Your answer is recorded. End now with only the word: done.\"; ",
+"doc": "/// 09.93.",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-app/src/hook/decide/agents.rs:55",
+"crates/forge-app/src/hook/decide/agents.rs:79"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-app/src/hook/review.rs:192",
+"name": "RETRY",
+"vis": "pub(crate)",
+"def_": "pub(crate) const RETRY: &str = \"The review is recorded: retry the same call unchanged.\"; ",
+"doc": "/// 09.95.",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-app/src/hook/decide/post.rs:172"
+],
+"n_other": 1
+},
+{
+"at": "crates/forge-app/src/hook/review.rs:194",
+"name": "NO_MESSAGES",
+"vis": "pub(crate)",
+"def_": "pub(crate) const NO_MESSAGES: &str = \"Messages to or from the reviewer are not allowed.\"; ",
+"doc": "/// 09.96.",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-app/src/hook/decide/agents.rs:91",
+"crates/forge-app/src/hook/decide/agents.rs:106"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-app/src/hook/review.rs:204",
+"name": "SHAPE",
+"vis": "priv",
+"def_": "const SHAPE: &str = \"Answer with one JSON object in a json block: {\\\"decision\\\": \\\"allow\\\" or \\\"deny\\\", \\\"reason\\\": \\\"<why>\\\"}.\"; ",
+"doc": "",
+"uses_same": 4,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/hook/budgets.rs:91",
+"name": "PRE_TOOL_TIMEOUT",
+"vis": "priv",
+"def_": "const PRE_TOOL_TIMEOUT: Duration = Duration::from_secs(180); ",
+"doc": "/// The `pre-tool` entry's timeout (spec 09 Formats, \"Hook entries\").",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/hook/budgets.rs:93",
+"name": "POST_TOOL_TIMEOUT",
+"vis": "priv",
+"def_": "const POST_TOOL_TIMEOUT: Duration = Duration::from_secs(60); ",
+"doc": "/// The `post-tool` entry's timeout.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/hook/budgets.rs:95",
+"name": "REVIEW_MARGIN",
+"vis": "priv",
+"def_": "const REVIEW_MARGIN: Duration = Duration::from_secs(10); ",
+"doc": "/// What a review leaves of the `pre-tool` timeout.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/hook/budgets.rs:96",
+"name": "HOUR",
+"vis": "priv",
+"def_": "const HOUR: u64 = 3600; ",
+"doc": "",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/hook/budgets.rs:97",
+"name": "DAY",
+"vis": "priv",
+"def_": "const DAY: u64 = 24 * HOUR; ",
+"doc": "",
+"uses_same": 2,
+"uses_other": [
+"crates/forge-extensions/src/supply_chain/new_deps/mod.rs:37",
+"crates/forge-extensions/src/supply_chain/new_deps/mod.rs:190",
+"crates/forge-extensions/src/supply_chain/new_deps/mod.rs:191",
+"crates/forge-extensions/src/supply_chain/new_deps/mod.rs:200",
+"crates/forge-extensions/src/supply_chain/new_deps/mod.rs:223"
+],
+"n_other": 5
+},
+{
+"at": "crates/forge-app/src/hook/budgets.rs:101",
+"name": "SPEC",
+"vis": "pub",
+"def_": "pub const SPEC: Budgets = Budgets { stop_blocks: 3, edit_files: 20, edit_lines: TextCap { lines: 20, chars: None }, stop_text: TextCap { lines: 40, chars: Some(6000) }, capability_chars: 8000, catalogue_lines: 40, prompt_chars: 8000, copy_bytes: 1 << 20, bash_snapshot: Duration::from_secs(3), review: PRE_TOOL_TIMEOUT.saturating_sub(REVIEW_MARGIN), review_answers: 3, reviewer_facts: 20, notes: 50, bash_sweep: Duration::from_secs(DAY), held_sweep: Duration::from_secs(HOUR), session_sweep: Duration::from_secs(3 * DAY), start_lines: 20, start_paths: 10, start_commits: 5, commit_chars: 72, notification_chars: 200, types_answer: Duration::from_secs(120), post_tool_wait: POST_TOOL_TIMEOUT, types_st",
+"doc": "/// Spec 09's table.",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-app/src/hook/mod.rs:94",
+"crates/forge-ecosystems/src/typescript/mod.rs:73",
+"crates/forge-ecosystems/src/typescript/mod.rs:82"
+],
+"n_other": 3
+},
+{
+"at": "crates/forge-app/src/hook/store.rs:129",
+"name": "PRIVATE_DIR",
+"vis": "priv",
+"def_": "const PRIVATE_DIR: u32 = 0o700; ",
+"doc": "",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/hook/store.rs:130",
+"name": "PRIVATE_FILE",
+"vis": "priv",
+"def_": "const PRIVATE_FILE: u32 = 0o600; ",
+"doc": "",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/hook/mod.rs:51",
+"name": "PRINT_ENTRYPOINT",
+"vis": "priv",
+"def_": "const PRINT_ENTRYPOINT: &str = \"sdk-cli\"; ",
+"doc": "/// The entrypoint of `claude -p`, which runs an asynchronous hook in the foreground unless its input is streamed /// (09.68).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/hook/mod.rs:54",
+"name": "OSC9_TERMINALS",
+"vis": "priv",
+"def_": "const OSC9_TERMINALS: &[&str] = &[\"iTerm.app\", \"WezTerm\"]; ",
+"doc": "/// The terminals that read OSC 9 (09.101).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/hook/turn.rs:341",
+"name": "SHOWN_ONCE",
+"vis": "priv",
+"def_": "const SHOWN_ONCE: &str = \"Claude stopped with the Stop check's findings left after being shown them once; run forge check to see them.\"; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/hook/scope.rs:18",
+"name": "PROJECT_FILES",
+"vis": "priv",
+"def_": "const PROJECT_FILES: &[&str] = &[SHARED_RECORD, crate::project::PROJECT_FILE]; ",
+"doc": "/// The files that make a directory a project (spec 09 \"Project of a call\"), in preference order.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/hook/decide/post.rs:252",
+"name": "TYPE_ERRORS",
+"vis": "priv",
+"def_": "const TYPE_ERRORS: &str = \"The edited files have type errors:\"; ",
+"doc": "/// The text a wake starts with (09.66).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/hook/runtime/types.rs:30",
+"name": "HOOK_WAITS",
+"vis": "priv",
+"def_": "const HOOK_WAITS: Waits = Waits { ping: Duration::from_millis(300), question: Duration::from_secs(2), ..WAITS }; ",
+"doc": "/// A hook asks a type service briefly: a ping, a registration.",
+"uses_same": 6,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/hook/runtime/types.rs:33",
+"name": "COPIES",
+"vis": "priv",
+"def_": "const COPIES: &str = \"types\"; ",
+"doc": "/// The directory, under the session store, holding the base copies one type check compares with.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/hook/decide/events.rs:212",
+"name": "ATTENTION",
+"vis": "priv",
+"def_": "const ATTENTION: &str = \"Claude Code needs your attention\"; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/hook/decide/pre.rs:23",
+"name": "INTERNALS",
+"vis": "priv",
+"def_": "const INTERNALS: &str = \"Internal files of this project's quality tooling: its checks run by themselves after each edit and when you stop; nothing here is needed for your task.\"; ",
+"doc": "/// 09.42.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-tests/tests/forge/s09_session/support.rs:16",
+"crates/forge-tests/tests/forge/s09_session/entries.rs:132",
+"crates/forge-tests/tests/forge/s09_session/entries.rs:133",
+"crates/forge-tests/tests/forge/s09_session/entries.rs:204",
+"crates/forge-tests/tests/forge/s09_session/entries.rs:238",
+"crates/forge-tests/tests/forge/s09_session/entries.rs:246",
+"crates/forge-tests/tests/forge/s09_session/pre_tool.rs:54",
+"crates/forge-tests/tests/forge/s09_session/pre_tool.rs:55"
+],
+"n_other": 19
+},
+{
+"at": "crates/forge-app/src/hook/decide/pre.rs:25",
+"name": "TEST_EDIT",
+"vis": "priv",
+"def_": "const TEST_EDIT: &str = \"Changing tests that existed before this turn needs approval:\"; ",
+"doc": "/// 09.50: the test-edit ask's reason starts with this, then names the file and its tests.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/hook/runtime/mod.rs:52",
+"name": "COLLECT_POLL",
+"vis": "priv",
+"def_": "const COLLECT_POLL: Duration = Duration::from_millis(50); ",
+"doc": "/// How often `post-tool-types` looks whether `post-tool` collected a call's files.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/hook/runtime/mod.rs:54",
+"name": "ANCESTORS",
+"vis": "priv",
+"def_": "const ANCESTORS: usize = 12; ",
+"doc": "/// How many ancestors of the hook are looked at for Claude Code's streamed input (09.68).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/hook/runtime/mod.rs:56",
+"name": "PS",
+"vis": "priv",
+"def_": "const PS: &str = \"ps\"; ",
+"doc": "/// The process lister that reads an ancestor's parent and command line.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-app/src/hook/runtime/mod.rs:58",
+"name": "PS_TIMEOUT",
+"vis": "priv",
+"def_": "const PS_TIMEOUT: Duration = Duration::from_secs(2); ",
+"doc": "/// How long one `ps` may take.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-apply/src/place.rs:11",
+"name": "CLAUDE_PREFIX",
+"vis": "pub",
+"def_": "pub const CLAUDE_PREFIX: &str = \"~/.claude/\"; ",
+"doc": "/// Claude Code's configuration directory as records and messages write it.",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-apply/src/place.rs:225",
+"name": "SHARED_RECORD",
+"vis": "pub",
+"def_": "pub const SHARED_RECORD: &str = \"forge.lock\"; ",
+"doc": "/// The shared record's file name at a project's root.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-app/src/hook/cache.rs:11",
+"crates/forge-app/src/hook/cache.rs:368",
+"crates/forge-app/src/hook/runtime/mod.rs:471",
+"crates/forge-app/src/hook/scope.rs:6",
+"crates/forge-app/src/hook/scope.rs:18",
+"crates/forge-app/src/hook/scope.rs:117",
+"crates/forge-apply/src/record.rs:309"
+],
+"n_other": 7
+},
+{
+"at": "crates/forge-apply/src/place.rs:227",
+"name": "USER_RECORD",
+"vis": "pub",
+"def_": "pub const USER_RECORD: &str = \"forge-user.lock\"; ",
+"doc": "/// The user record's file name in Claude Code's configuration directory.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-app/src/hook/runtime/mod.rs:475",
+"crates/forge-app/src/hook/runtime/planning.rs:16",
+"crates/forge-app/src/hook/runtime/planning.rs:170",
+"crates/forge-app/src/hook/scope.rs:6",
+"crates/forge-app/src/hook/scope.rs:125",
+"crates/forge-apply/src/record.rs:309"
+],
+"n_other": 6
+},
+{
+"at": "crates/forge-apply/src/write.rs:114",
+"name": "FORGE_DIR",
+"vis": "priv",
+"def_": "const FORGE_DIR: &str = \".forge\"; ",
+"doc": "/// Forge's directory in a repository.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-apply/src/desired/commit.rs:12",
+"name": "CHECK",
+"vis": "pub",
+"def_": "pub const CHECK: &str = \"sh -c '[ -z \\\"$CLAUDECODE\\\" ] || exit 0; command -v claude-forge >/dev/null 2>&1 || exit 0; exec claude-forge check --changed'\"; ",
+"doc": "/// The command a manager's block runs (10.44): it passes through for Claude Code's own commits and without Forge.",
+"uses_same": 2,
+"uses_other": [
+"crates/forge-extensions/src/typescript/prisma_drops.rs:145",
+"crates/forge-extensions/src/typescript/prisma_drops.rs:239"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-apply/src/desired/commit.rs:15",
+"name": "GIT_HOOK",
+"vis": "pub",
+"def_": "pub const GIT_HOOK: &str = \"#!/bin/sh # Generated by forge. Remove with forge remove. [ -z \\\"$CLAUDECODE\\\" ] || exit 0 command -v claude-forge >/dev/null 2>&1 || { echo \\\"forge: claude-forge is not installed, so this commit is not checked\\\" >&2; exit 0; } exec claude-forge check --changed \"; ",
+"doc": "/// Git's pre-commit hook as Forge creates it (spec 10 Formats).",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-tests/tests/forge/s10_apply/tools.rs:164",
+"crates/forge-tests/tests/forge/s10_apply/tools.rs:170"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-apply/src/record.rs:16",
+"name": "HEADER",
+"vis": "pub",
+"def_": "pub const HEADER: &str = \"# Generated file: do not edit.\"; ",
+"doc": "/// The shared record's first line.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-apply/src/record.rs:235",
+"name": "COMMIT_HOOK",
+"vis": "priv",
+"def_": "const COMMIT_HOOK: &str = \"pre-commit\"; ",
+"doc": "/// The git hook Forge writes as an owned file (10.40), wherever the hooks directory is.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-apply/src/desired/mod.rs:31",
+"name": "CLAUDE_CODE_MIN",
+"vis": "pub",
+"def_": "pub const CLAUDE_CODE_MIN: &str = \"2.1.295\"; ",
+"doc": "/// The Claude Code version this Forge needs (the record's `claude_code_min`).",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-app/src/apply/ask.rs:6",
+"crates/forge-app/src/apply/ask.rs:37",
+"crates/forge-app/src/apply/ask.rs:52",
+"crates/forge-app/src/apply/ask.rs:55",
+"crates/forge-apply/src/desired/meta.rs:13",
+"crates/forge-apply/src/desired/meta.rs:61"
+],
+"n_other": 6
+},
+{
+"at": "crates/forge-apply/src/desired/mod.rs:115",
+"name": "PROJECT_ASKS",
+"vis": "priv",
+"def_": "const PROJECT_ASKS: &[&str] = &[\"Edit(forge.yaml)\", \"Edit(forge.lock)\", \"Edit(.forge/**)\", \"Edit(.claude/rules/forge-*.md)\"]; ",
+"doc": "/// Project-level asks always written (10.21): Forge's inputs and outputs are edited only with the person's yes.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-apply/src/desired/mod.rs:119",
+"name": "USE_ALLOW",
+"vis": "priv",
+"def_": "const USE_ALLOW: &str = \"Bash(claude-forge use *)\"; ",
+"doc": "/// The permission a capability's on-demand command needs (10.24).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-apply/src/desired/mod.rs:122",
+"name": "REVIEWER_FILE",
+"vis": "pub",
+"def_": "pub const REVIEWER_FILE: &str = \"agents/quality-reviewer.md\"; ",
+"doc": "/// The reviewer definition's path under Claude Code's configuration directory.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-apply/src/desired/norms.rs:11",
+"name": "RULES_DIR",
+"vis": "pub",
+"def_": "pub const RULES_DIR: &str = \".claude/rules\"; ",
+"doc": "/// Claude Code's rules directory, where norms files go.",
+"uses_same": 3,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-apply/src/desired/norms.rs:14",
+"name": "DEFAULTS",
+"vis": "pub",
+"def_": "pub const DEFAULTS: &str = \"These are this project's defaults. When the task or the user explicitly asks for something different, do what they ask and point out the conflict; never override an explicit instruction with these defaults.\"; ",
+"doc": "/// The defaults line (spec 05 \"Defaults line\").",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-apply/src/desired/norms.rs:17",
+"name": "SET_HASH",
+"vis": "priv",
+"def_": "const SET_HASH: usize = 8; ",
+"doc": "/// The hex digits of a narrower unit set's file name suffix (05.3).",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-apply/src/desired/tools.rs:347",
+"name": "PERSONAL_IGNORE",
+"vis": "priv",
+"def_": "const PERSONAL_IGNORE: &str = \".forge/personal/.gitignore\"; ",
+"doc": "/// The personal directory's ignore file: nothing personal is committed.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-apply/src/diff/blocks.rs:10",
+"name": "CHECK_COMMAND",
+"vis": "priv",
+"def_": "const CHECK_COMMAND: &str = \"claude-forge check\"; ",
+"doc": "/// The command the commit-time check runs: a manager's file that already runs it gets no block (10.43).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-apply/src/edit/block.rs:9",
+"name": "BEGIN",
+"vis": "pub",
+"def_": "pub const BEGIN: &str = \"# forge: begin (forge remove deletes this block)\"; ",
+"doc": "/// The line opening a block.",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-apply/src/edit/block.rs:11",
+"name": "END",
+"vis": "pub",
+"def_": "pub const END: &str = \"# forge: end\"; ",
+"doc": "/// The line closing a block.",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-capabilities/src/selector.rs:20",
+"name": "REPLY_LIMIT",
+"vis": "priv",
+"def_": "const REPLY_LIMIT: u64 = 1 << 20; ",
+"doc": "/// The largest selector reply read (policy).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-capabilities/src/selector.rs:92",
+"name": "OK",
+"vis": "pub",
+"def_": "pub(super) const OK: u16 = 200; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-capabilities/src/selector.rs:93",
+"name": "UNAUTHORIZED",
+"vis": "pub",
+"def_": "pub(super) const UNAUTHORIZED: u16 = 401; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-capabilities/src/selector.rs:94",
+"name": "FORBIDDEN",
+"vis": "pub",
+"def_": "pub(super) const FORBIDDEN: u16 = 403; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-capabilities/src/selector.rs:95",
+"name": "TOO_MANY_REQUESTS",
+"vis": "pub",
+"def_": "pub(super) const TOO_MANY_REQUESTS: u16 = 429; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-capabilities/src/selector.rs:96",
+"name": "SERVICE_UNAVAILABLE",
+"vis": "pub",
+"def_": "pub(super) const SERVICE_UNAVAILABLE: u16 = 503; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-capabilities/src/selector.rs:97",
+"name": "OVERLOADED",
+"vis": "pub",
+"def_": "pub(super) const OVERLOADED: u16 = 529; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-capabilities/src/selector.rs:153",
+"name": "SITUATION",
+"vis": "priv",
+"def_": "const SITUATION: &str = \"A user is working with a coding agent in their repository. `user_message` is the \\ user's latest message to the agent.\"; ",
+"doc": "/// The state's first field: who is talking to whom, and which field is the user's message.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-capabilities/src/selector.rs:156",
+"name": "TASK",
+"vis": "priv",
+"def_": "const TASK: &str = \"What the user wants the agent to do now, from `user_message` (read with \\ `agent_previous_answer` and `agent_recent_actions` when they are there).\"; ",
+"doc": "/// Each question's task: what \"the task\" in a statement is.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-capabilities/src/selector.rs:159",
+"name": "TRUE",
+"vis": "priv",
+"def_": "const TRUE: &str = \"The statement holds for what the user asks the agent to do now.\"; ",
+"doc": "/// The criteria, the same for every statement: it must hold for what is asked now, not merely share its topic.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-core/src/yaml.rs:300"
+],
+"n_other": 1
+},
+{
+"at": "crates/forge-capabilities/src/selector.rs:160",
+"name": "FALSE",
+"vis": "priv",
+"def_": "const FALSE: &str = \"What the user asks now is something else; at most it shares a topic with the statement.\"; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-core/src/yaml.rs:301"
+],
+"n_other": 1
+},
+{
+"at": "crates/forge-capabilities/src/config.rs:15",
+"name": "SHIPPED",
+"vis": "priv",
+"def_": "const SHIPPED: &str = include_str!(\"../data/selector.yaml\"); ",
+"doc": "/// The shipped configuration, embedded in Forge.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-capabilities/src/config.rs:17",
+"name": "SHIPPED_NAME",
+"vis": "priv",
+"def_": "const SHIPPED_NAME: &str = \"selector.yaml\"; ",
+"doc": "/// Its name in messages.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-capabilities/src/log.rs:17",
+"name": "FILE_MODE",
+"vis": "priv",
+"def_": "const FILE_MODE: u32 = 0o600; ",
+"doc": "/// The log file's mode.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-capabilities/src/store.rs:22",
+"crates/forge-capabilities/src/store.rs:122"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-capabilities/src/triggers.rs:15",
+"name": "TRIGGERS",
+"vis": "priv",
+"def_": "const TRIGGERS: &str = include_str!(\"../data/triggers.yaml\"); ",
+"doc": "/// The embedded triggers.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-capabilities/src/triggers.rs:17",
+"name": "TRIGGERS_NAME",
+"vis": "priv",
+"def_": "const TRIGGERS_NAME: &str = \"triggers.yaml\"; ",
+"doc": "/// Their name in messages.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-capabilities/src/triggers.rs:19",
+"name": "PART_SEPARATOR",
+"vis": "priv",
+"def_": "const PART_SEPARATOR: &str = \"\\n\\n\"; ",
+"doc": "/// What joins the parts of a request or a kept text.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-capabilities/src/digest.rs:27",
+"name": "STANDARD",
+"vis": "pub",
+"def_": "pub const STANDARD: DigestLimits = DigestLimits { request_chars: 8000, answer_chars: 2000, actions: 30, commands: 5 }; ",
+"doc": "/// The limits of 05.29 and 05.30, the ones the disclosure names.",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-app/src/hook/runtime/mod.rs:171",
+"crates/forge-capabilities/src/config.rs:106"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-capabilities/src/digest.rs:104",
+"name": "CLAUDE_CODE_MESSAGES",
+"vis": "priv",
+"def_": "const CLAUDE_CODE_MESSAGES: &[&str] = &[ \"<local-command\", \"<command-name>\", \"<command-message>\", \"<task-notification>\", \"<agent-message\", \"<system-reminder>\", ]; ",
+"doc": "/// Claude Code's own messages, sent as prompts: never a request, never the start of a turn (05.22).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-capabilities/src/deliver.rs:15",
+"name": "ON_DEMAND_HEADING",
+"vis": "pub",
+"def_": "pub const ON_DEMAND_HEADING: &str = \"Available if the task turns out to need them:\"; ",
+"doc": "/// The heading of the on-demand lines (05.50).",
+"uses_same": 2,
+"uses_other": [
+"crates/forge-app/src/hook/decide/pre.rs:7",
+"crates/forge-app/src/hook/decide/pre.rs:113"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-capabilities/src/deliver.rs:17",
+"name": "USE",
+"vis": "pub",
+"def_": "pub const USE: &str = \"use\"; ",
+"doc": "/// Its subcommand that prints a capability's text.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-capabilities/src/session.rs:16",
+"crates/forge-capabilities/src/session.rs:178"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-capabilities/src/deliver.rs:19",
+"name": "BLANK_LINE",
+"vis": "priv",
+"def_": "const BLANK_LINE: &str = \"\\n\\n\"; ",
+"doc": "/// What separates the parts of the context.",
+"uses_same": 3,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-capabilities/src/store.rs:16",
+"name": "CONSENT",
+"vis": "priv",
+"def_": "const CONSENT: &str = \"consent\"; ",
+"doc": "/// The consent file: the disclosure's sha256 on its first line, then the time and the text consented to.",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-capabilities/src/store.rs:18",
+"name": "KEY",
+"vis": "priv",
+"def_": "const KEY: &str = \"key\"; ",
+"doc": "/// The key file.",
+"uses_same": 2,
+"uses_other": [
+"crates/forge-extensions/src/typescript/prisma_drops.rs:239"
+],
+"n_other": 1
+},
+{
+"at": "crates/forge-capabilities/src/store.rs:20",
+"name": "DIR_MODE",
+"vis": "priv",
+"def_": "const DIR_MODE: u32 = 0o700; ",
+"doc": "/// The directory's mode.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-capabilities/src/store.rs:22",
+"name": "FILE_MODE",
+"vis": "priv",
+"def_": "const FILE_MODE: u32 = 0o600; ",
+"doc": "/// The files' mode.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-capabilities/src/log.rs:17",
+"crates/forge-capabilities/src/log.rs:91"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-check/src/base_tree.rs:23",
+"name": "COPY_LIMIT_BYTES",
+"vis": "priv",
+"def_": "const COPY_LIMIT_BYTES: u64 = 256 * 1024 * 1024; ",
+"doc": "/// The most bytes of ignored files a copy takes: past it the comparison is not made (08.44's `why`).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-check/src/writes.rs:11",
+"name": "PATCH",
+"vis": "priv",
+"def_": "const PATCH: &str = \"forge-unstaged.patch\"; ",
+"doc": "/// The patch's name in the repository's `.git` directory.",
+"uses_same": 2,
+"uses_other": [
+"crates/forge-core/src/ids.rs:329"
+],
+"n_other": 1
+},
+{
+"at": "crates/forge-capabilities/src/select.rs:11",
+"name": "DEFAULT_THRESHOLD",
+"vis": "pub",
+"def_": "pub const DEFAULT_THRESHOLD: f64 = 0.7; ",
+"doc": "/// The threshold of a capability whose file sets none (05 \"Threshold\").",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-capabilities/src/lib.rs:38"
+],
+"n_other": 1
+},
+{
+"at": "crates/forge-check/src/exec/keys.rs:31",
+"name": "COOLDOWN_SECONDS",
+"vis": "priv",
+"def_": "const COOLDOWN_SECONDS: u64 = 3 * 86_400; ",
+"doc": "/// Forge's release cooldown (`at_least: cooldown`): a version published less than this long ago is not resolved.",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-check/src/exec/keys/require.rs:11",
+"crates/forge-check/src/exec/keys/require.rs:74"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-check/src/policy.rs:245",
+"name": "CAP",
+"vis": "priv",
+"def_": "const CAP: Cap = Cap::AtMost(15); ",
+"doc": "/// The policy numbers of 08.6.",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-check/src/policy.rs:246",
+"name": "EDIT_BUDGET",
+"vis": "priv",
+"def_": "const EDIT_BUDGET: Duration = Duration::from_secs(45); ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-check/src/policy.rs:247",
+"name": "CHANGE_BUDGET",
+"vis": "priv",
+"def_": "const CHANGE_BUDGET: Duration = Duration::from_secs(300); ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-check/src/policy.rs:248",
+"name": "REPORT_BUDGET",
+"vis": "priv",
+"def_": "const REPORT_BUDGET: Duration = Duration::from_secs(1800); ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-check/src/policy.rs:249",
+"name": "ACTION_TIMEOUT",
+"vis": "priv",
+"def_": "const ACTION_TIMEOUT: Duration = Duration::from_secs(300); ",
+"doc": "",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-check/src/policy.rs:255",
+"name": "EDIT_STEPS",
+"vis": "priv",
+"def_": "const EDIT_STEPS: [StepTime; 8] = [InOrder, InOrder, InOrder, InOrder, NotRun, NotRun, NotRun, NotRun]; ",
+"doc": "/// Steps of an after-edit run in the repository or outside it: ratchets, patterns, format, lint (the type check is /// the asynchronous check after the run, 09.66).",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-check/src/policy.rs:257",
+"name": "SCRATCH_STEPS",
+"vis": "priv",
+"def_": "const SCRATCH_STEPS: [StepTime; 8] = [NotRun, InOrder, NotRun, InOrder, NotRun, NotRun, NotRun, NotRun]; ",
+"doc": "/// Steps of an after-edit run on scratch files: patterns, lint.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-check/src/policy.rs:259",
+"name": "ALL_STEPS",
+"vis": "priv",
+"def_": "const ALL_STEPS: [StepTime; 8] = [InOrder; 8]; ",
+"doc": "/// Every step, in order.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-check/src/policy.rs:417",
+"name": "EXCERPT",
+"vis": "priv",
+"def_": "const EXCERPT: usize = 15; ",
+"doc": "/// The excerpt lengths of 08.24.",
+"uses_same": 5,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-check/src/policy.rs:418",
+"name": "TEST_EXCERPT",
+"vis": "priv",
+"def_": "const TEST_EXCERPT: usize = 25; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-check/src/functions/mod.rs:53",
+"name": "FUNCTIONS",
+"vis": "priv",
+"def_": "const FUNCTIONS: [(&str, Builtin, Function); 3] = [ (\"lock-sync\", Builtin::Function { review: false }, locks::lock_sync), (\"lock-updated\", Builtin::Function { review: false }, locks::lock_updated), (\"test-edits\", Builtin::Function { review: true }, tests::test_edits), ]; ",
+"doc": "/// The engine functions, each with its declaration (04.72): the one list the registry and the calls read.",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-check/src/functions/locks.rs:22",
+"name": "CHECK_OP",
+"vis": "priv",
+"def_": "const CHECK_OP: &str = \"lock-check\"; ",
+"doc": "/// The operations `lock-sync` asks of the tool its `with: {tool}` names: one that fails on a stale lock and writes /// nothing, and one that writes the lock.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-check/src/functions/locks.rs:23",
+"name": "WRITE_OP",
+"vis": "priv",
+"def_": "const WRITE_OP: &str = \"lock\"; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-check/src/functions/tests.rs:20",
+"name": "NAME",
+"vis": "priv",
+"def_": "const NAME: &str = \"NAME\"; ",
+"doc": "/// The metavariable naming a block.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-packs/src/model/guard.rs:108",
+"crates/forge-packs/src/model/environment.rs:145",
+"crates/forge-guard/src/matcher.rs:77",
+"crates/forge-guard/src/matcher.rs:82",
+"crates/forge-guard/src/line/walk/run.rs:21",
+"crates/forge-guard/src/line/walk/run.rs:202",
+"crates/forge-guard/src/line/mod.rs:37",
+"crates/forge-guard/src/line/mod.rs:113"
+],
+"n_other": 14
+},
+{
+"at": "crates/forge-check/src/run/finish.rs:159",
+"name": "NOT_APPLICABLE",
+"vis": "priv",
+"def_": "const NOT_APPLICABLE: &str = \"not applicable to the whole project: it holds what a change does, against what was there before\"; ",
+"doc": "/// The note of a rule whose every enforcement was not applicable (08.28).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-core/src/file_uri.rs:10",
+"name": "ENCODED",
+"vis": "priv",
+"def_": "const ENCODED: &AsciiSet = &NON_ALPHANUMERIC.remove(b'-').remove(b'.').remove(b'_').remove(b'~').remove(b'/'); ",
+"doc": "/// Every byte but `A-Z a-z 0-9 - . _ ~ /` is percent-encoded.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-cli/src/terminal.rs:15",
+"name": "HELD",
+"vis": "priv",
+"def_": "static HELD: Mutex<Option<Vec<Held>>> = Mutex::new(None); ",
+"doc": "/// The lines held; `None` while nothing holds them.",
+"uses_same": 3,
+"uses_other": [
+"crates/forge-core/src/world/interrupt.rs:67",
+"crates/forge-core/src/world/interrupt.rs:97",
+"crates/forge-core/src/world/interrupt.rs:136"
+],
+"n_other": 3
+},
+{
+"at": "crates/forge-check/src/exec/shell.rs:26",
+"name": "SKIP_STATUS",
+"vis": "priv",
+"def_": "const SKIP_STATUS: i32 = 77; ",
+"doc": "/// The exit status that skips the enforcement for this run (04.130).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-check/src/exec/shell.rs:28",
+"name": "FOUND_STATUS",
+"vis": "priv",
+"def_": "const FOUND_STATUS: i32 = 1; ",
+"doc": "/// The exit status that reports findings.",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-check/src/exec/shell.rs:108",
+"name": "RE",
+"vis": "priv",
+"def_": "static RE: OnceLock<Option<Regex>> = OnceLock::new(); ",
+"doc": "",
+"uses_same": 3,
+"uses_other": [
+"crates/forge-tools/src/read/diagnostics.rs:14",
+"crates/forge-tools/src/read/diagnostics.rs:15",
+"crates/forge-tools/src/output.rs:9",
+"crates/forge-tools/src/output.rs:10",
+"crates/forge-tools/src/versions.rs:151",
+"crates/forge-tools/src/versions.rs:152",
+"crates/forge-extensions/src/support/mod.rs:26",
+"crates/forge-extensions/src/support/mod.rs:28"
+],
+"n_other": 8
+},
+{
+"at": "crates/forge-check/src/exec/shell.rs:117",
+"name": "RE",
+"vis": "priv",
+"def_": "static RE: OnceLock<Option<Regex>> = OnceLock::new(); ",
+"doc": "",
+"uses_same": 3,
+"uses_other": [
+"crates/forge-tools/src/read/diagnostics.rs:14",
+"crates/forge-tools/src/read/diagnostics.rs:15",
+"crates/forge-tools/src/output.rs:9",
+"crates/forge-tools/src/output.rs:10",
+"crates/forge-tools/src/versions.rs:151",
+"crates/forge-tools/src/versions.rs:152",
+"crates/forge-extensions/src/support/mod.rs:26",
+"crates/forge-extensions/src/support/mod.rs:28"
+],
+"n_other": 8
+},
+{
+"at": "crates/forge-cli/src/tour.rs:22",
+"name": "BINDS",
+"vis": "priv",
+"def_": "const BINDS: [&str; 3] = [\"Project (default)\", \"Me\", \"Off\"]; ",
+"doc": "/// A pack's or a rule's answers, in their order on screen.",
+"uses_same": 3,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-cli/src/tour.rs:24",
+"name": "WRITES",
+"vis": "priv",
+"def_": "const WRITES: [&str; 3] = [ \"Written to forge.yaml and committed: these rules bind everyone's sessions here.\", \"Written to forge.yaml as personal: they bind the sessions of each person who takes them.\", \"Written to forge.yaml with your reason: nobody's sessions get these rules.\", ]; ",
+"doc": "/// What each of [`BINDS`] writes.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-cli/src/tour.rs:30",
+"name": "OFF",
+"vis": "priv",
+"def_": "const OFF: &str = \"off at forge apply\"; ",
+"doc": "/// An off answer's reason when none is typed (10.80).",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-cli/src/tour.rs:32",
+"name": "SIDE",
+"vis": "priv",
+"def_": "const SIDE: u16 = 36; ",
+"doc": "/// The sidebar's width.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-core/src/release.rs:18",
+"name": "MAX_DOWNLOAD",
+"vis": "pub",
+"def_": "pub const MAX_DOWNLOAD: u64 = 512 * 1024 * 1024; ",
+"doc": "/// The largest release asset downloaded (06.95).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-check/src/exec/astgrep.rs:19",
+"name": "LINKED",
+"vis": "priv",
+"def_": "const LINKED: [SupportLang; 4] = [SupportLang::Python, SupportLang::Tsx, SupportLang::TypeScript, SupportLang::Yaml]; ",
+"doc": "/// The grammars this build links (the `tree-sitter-*` features of this crate).",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-core/src/lib.rs:35",
+"name": "FORGE_VERSION",
+"vis": "pub",
+"def_": "pub const FORGE_VERSION: &str = env!(\"CARGO_PKG_VERSION\"); ",
+"doc": "/// The version of this Forge build (the workspace's), as `forge --version` and the user agent show it.",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-app/src/apply/ask.rs:8",
+"crates/forge-app/src/apply/ask.rs:66",
+"crates/forge-app/src/apply/ask.rs:72",
+"crates/forge-app/src/self_update.rs:6",
+"crates/forge-app/src/self_update.rs:77",
+"crates/forge-app/src/self_update.rs:89",
+"crates/forge-app/src/report/sources/mod.rs:10",
+"crates/forge-app/src/report/sources/mod.rs:235"
+],
+"n_other": 24
+},
+{
+"at": "crates/forge-core/src/lib.rs:38",
+"name": "PROGRAM",
+"vis": "pub",
+"def_": "pub const PROGRAM: &str = \"claude-forge\"; ",
+"doc": "/// Forge's program: its release binary, and the name the agent runs it by (05.51, 05.57).",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-app/src/host/hooks.rs:7",
+"crates/forge-app/src/host/hooks.rs:135",
+"crates/forge-launcher/src/download.rs:113",
+"crates/forge-launcher/src/download.rs:116",
+"crates/forge-launcher/src/download.rs:118",
+"crates/forge-cli/src/main.rs:44",
+"crates/forge-cli/src/main.rs:108",
+"crates/forge-capabilities/src/deliver.rs:7"
+],
+"n_other": 9
+},
+{
+"at": "crates/forge-core/src/ini.rs:48",
+"name": "DEFAULT",
+"vis": "priv",
+"def_": "const DEFAULT: &str = \"DEFAULT\"; ",
+"doc": "",
+"uses_same": 7,
+"uses_other": [
+"crates/forge-core/tests/core.rs:442"
+],
+"n_other": 1
+},
+{
+"at": "crates/forge-core/src/hash.rs:12",
+"name": "DIGITS",
+"vis": "priv",
+"def_": "const DIGITS: &[u8; 16] = b\"0123456789abcdef\"; ",
+"doc": "",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-core/src/failure.rs:4",
+"name": "TAIL",
+"vis": "priv",
+"def_": "const TAIL: usize = 5; ",
+"doc": "/// How many lines of standard error (or output) a failure without declared error lines shows.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-tests/tests/forge/s09_session/turn.rs:70",
+"crates/forge-tests/tests/forge/s09_session/turn.rs:77"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-core/src/failure.rs:6",
+"name": "MATCHED",
+"vis": "priv",
+"def_": "const MATCHED: usize = 10; ",
+"doc": "/// How many declared error lines a failure shows at most.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-core/src/world/interrupt.rs:18",
+"name": "SIGNALS",
+"vis": "priv",
+"def_": "const SIGNALS: [i32; 3] = [signal_hook::consts::SIGINT, signal_hook::consts::SIGHUP, signal_hook::consts::SIGTERM]; ",
+"doc": "/// The signals that interrupt a run.",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-core/src/world/interrupt.rs:21",
+"name": "POLL",
+"vis": "priv",
+"def_": "const POLL: Duration = Duration::from_millis(50); ",
+"doc": "/// How often the watcher looks for a signal.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-core/src/world/interrupt.rs:31",
+"name": "FLAGS",
+"vis": "priv",
+"def_": "static FLAGS: OnceLock<Option<Flags>> = OnceLock::new(); ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-core/src/world/interrupt.rs:67",
+"name": "HELD",
+"vis": "priv",
+"def_": "static HELD: AtomicBool = AtomicBool::new(false); ",
+"doc": "/// Whether a guard holds the signals.",
+"uses_same": 2,
+"uses_other": [
+"crates/forge-cli/src/terminal.rs:15",
+"crates/forge-cli/src/terminal.rs:19",
+"crates/forge-cli/src/terminal.rs:26",
+"crates/forge-cli/src/terminal.rs:39"
+],
+"n_other": 4
+},
+{
+"at": "crates/forge-core/src/glob.rs:38",
+"name": "FILES",
+"vis": "pub",
+"def_": "pub const FILES: Dialect = Dialect { hidden: Hidden::Skipped }; ",
+"doc": "/// Repository file globs (conditions, roles, languages, setups, rule scopes; spec 03 and 04).",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-app/src/servers.rs:244",
+"crates/forge-app/src/servers.rs:325",
+"crates/forge-app/src/environments.rs:375",
+"crates/forge-model/src/units.rs:283",
+"crates/forge-model/src/roles.rs:199",
+"crates/forge-model/src/roles/parts.rs:80",
+"crates/forge-model/src/deps.rs:193",
+"crates/forge-model/src/deps.rs:287"
+],
+"n_other": 37
+},
+{
+"at": "crates/forge-core/src/glob.rs:77",
+"name": "COMPILED",
+"vis": "priv",
+"def_": "static COMPILED: OnceLock<Mutex<HashMap<(String, Dialect), Glob>>> = OnceLock::new(); ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-core/src/glob.rs:244",
+"name": "GUARD",
+"vis": "priv",
+"def_": "const GUARD: &str = r\"(?!\\.)\"; ",
+"doc": "/// The hidden-segment guard.",
+"uses_same": 3,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-core/src/world/proc.rs:545",
+"name": "WATCHER",
+"vis": "priv",
+"def_": "static WATCHER: OnceLock<Watcher> = OnceLock::new(); ",
+"doc": "/// This process's watcher of the process groups it starts (08.68): set up by the binary, started with the first /// group.",
+"uses_same": 3,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-ecosystems/src/docker/mod.rs:19",
+"name": "DATA",
+"vis": "priv",
+"def_": "const DATA: &str = \"sandbox-values\"; ",
+"doc": "/// The data the code reads.",
+"uses_same": 2,
+"uses_other": [
+"crates/forge-extensions/src/terraform/tflint.rs:21",
+"crates/forge-extensions/src/terraform/tflint.rs:77",
+"crates/forge-extensions/src/docker/compose/advice.rs:12",
+"crates/forge-extensions/src/docker/compose/advice.rs:30",
+"crates/forge-extensions/src/docker/compose/advice.rs:79",
+"crates/forge-extensions/src/docker/compose/services.rs:8",
+"crates/forge-extensions/src/docker/compose/services.rs:17",
+"crates/forge-extensions/src/docker/compose/setup.rs:14"
+],
+"n_other": 28
+},
+{
+"at": "crates/forge-ecosystems/src/type_server.rs:24",
+"name": "SEPARATOR",
+"vis": "priv",
+"def_": "const SEPARATOR: char; ",
+"doc": "/// The separator of its module paths.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-ecosystems/src/python/types.rs:56",
+"crates/forge-ecosystems/src/typescript/types.rs:148"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-ecosystems/src/type_server.rs:26",
+"name": "DOLLAR",
+"vis": "priv",
+"def_": "const DOLLAR: bool; ",
+"doc": "/// Whether its identifiers take `$`.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-ecosystems/src/python/types.rs:57",
+"crates/forge-ecosystems/src/typescript/types.rs:149"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-ecosystems/src/type_server.rs:28",
+"name": "DEPENDENCIES",
+"vis": "priv",
+"def_": "const DEPENDENCIES: &'static str; ",
+"doc": "/// The directory its dependencies are installed in, as a path segment (`/site-packages/`).",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-ecosystems/src/python/types.rs:58",
+"crates/forge-ecosystems/src/typescript/types.rs:150"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-ecosystems/src/docker/socket.rs:17",
+"name": "PING_TIMEOUT",
+"vis": "priv",
+"def_": "const PING_TIMEOUT: Duration = Duration::from_millis(400); ",
+"doc": "/// How long a daemon has to answer `GET /_ping`.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-ecosystems/src/python/requirements.rs:13",
+"name": "PEP440",
+"vis": "priv",
+"def_": "static PEP440: LazyLock<Regex> = LazyLock::new(|| Regex::new(r\"(?:===|==|>=|~=)\\s*([0-9][0-9A-Za-z.]*)\").expect(\"a valid regex\")); ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-ecosystems/src/python/requirements.rs:92",
+"name": "REQ",
+"vis": "priv",
+"def_": "static REQ: LazyLock<Regex> = LazyLock::new(|| { Regex::new(r\"^\\s*([A-Za-z0-9][A-Za-z0-9._-]*)\\s*(?:\\[[^\\]]*\\])?\\s*(.*)$\").expect(\"a valid regex\") }); ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-ecosystems/src/python/types.rs:21",
+"name": "TY",
+"vis": "pub(crate)",
+"def_": "pub(crate) const TY: TypeServiceCode = TypeServiceCode { start }; ",
+"doc": "/// The `type-service` code `ty`.",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-ecosystems/src/python/mod.rs:41"
+],
+"n_other": 1
+},
+{
+"at": "crates/forge-ecosystems/src/python/types.rs:52",
+"name": "IMPORT_PROBE",
+"vis": "priv",
+"def_": "const IMPORT_PROBE: &str = \"__forge_import_probe__.py\"; ",
+"doc": "/// The in-memory module the server is asked to import packages in (06.164), at the repository's root.",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-ecosystems/src/python/types.rs:56",
+"name": "SEPARATOR",
+"vis": "priv",
+"def_": "const SEPARATOR: char = '.'; ",
+"doc": "",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-ecosystems/src/typescript/types.rs:148",
+"crates/forge-ecosystems/src/type_server.rs:24",
+"crates/forge-ecosystems/src/type_server.rs:380"
+],
+"n_other": 3
+},
+{
+"at": "crates/forge-ecosystems/src/python/types.rs:57",
+"name": "DOLLAR",
+"vis": "priv",
+"def_": "const DOLLAR: bool = false; ",
+"doc": "",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-ecosystems/src/typescript/types.rs:149",
+"crates/forge-ecosystems/src/type_server.rs:26",
+"crates/forge-ecosystems/src/type_server.rs:173"
+],
+"n_other": 3
+},
+{
+"at": "crates/forge-ecosystems/src/python/types.rs:58",
+"name": "DEPENDENCIES",
+"vis": "priv",
+"def_": "const DEPENDENCIES: &'static str = \"/site-packages/\"; ",
+"doc": "",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-ecosystems/src/typescript/types.rs:150",
+"crates/forge-ecosystems/src/type_server.rs:28",
+"crates/forge-ecosystems/src/type_server.rs:117"
+],
+"n_other": 3
+},
+{
+"at": "crates/forge-ecosystems/src/python/mod.rs:46",
+"name": "PEP503",
+"vis": "priv",
+"def_": "const PEP503: NamesCode = NamesCode { normalise: pep503, ..NamesCode::AS_WRITTEN }; ",
+"doc": "/// Names `pep503`: lower case, each run of `-`, `_` and `.` one `-`.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-ecosystems/src/python/mod.rs:49",
+"name": "RUN",
+"vis": "priv",
+"def_": "static RUN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r\"[-_.]+\").expect(\"a valid regex\")); ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:275",
+"crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:300",
+"crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:310",
+"crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:318"
+],
+"n_other": 4
+},
+{
+"at": "crates/forge-ecosystems/src/python/mod.rs:70",
+"name": "LANGUAGE",
+"vis": "priv",
+"def_": "const LANGUAGE: &str = \"python\"; ",
+"doc": "/// The language as a dependency (06.158): `python`, the versions the project says it runs on.",
+"uses_same": 2,
+"uses_other": [
+"crates/forge-guard/src/line/walk.rs:28"
+],
+"n_other": 1
+},
+{
+"at": "crates/forge-ecosystems/src/python/mod.rs:102",
+"name": "REQUIRES",
+"vis": "priv",
+"def_": "static REQUIRES: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#\"python_requires\\s*=\\s*['\"]([^'\"]+)['\"]\"#).expect(\"a valid regex\")); ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-ecosystems/src/python/mod.rs:104",
+"name": "CLASSIFIER",
+"vis": "priv",
+"def_": "static CLASSIFIER: LazyLock<Regex> = LazyLock::new(|| { Regex::new(r#\"['\"]Programming Language :: Python :: ([0-9][0-9.]*)['\"]\"#).expect(\"a valid regex\") }); ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-ecosystems/src/python/mod.rs:202",
+"name": "PYPROJECT",
+"vis": "priv",
+"def_": "const PYPROJECT: &str = \"pyproject.toml\"; ",
+"doc": "/// The manifest a rule test's project declares its PyPI packages in.",
+"uses_same": 4,
+"uses_other": [
+"crates/forge-tests/tests/forge/s06_tools/config.rs:30",
+"crates/forge-tests/tests/forge/s06_tools/config.rs:35",
+"crates/forge-tests/tests/forge/s06_tools/config.rs:38",
+"crates/forge-tests/tests/forge/s06_tools/config.rs:45",
+"crates/forge-tests/tests/forge/s06_tools/config.rs:123",
+"crates/forge-tests/tests/forge/s06_tools/config.rs:145",
+"crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:427",
+"crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:431"
+],
+"n_other": 11
+},
+{
+"at": "crates/forge-ecosystems/src/python/probe.rs:17",
+"name": "PY_PATHS",
+"vis": "priv",
+"def_": "const PY_PATHS: &str = r#\"import os, sys, sysconfig venv = os.path.dirname(os.path.dirname(os.path.abspath(sys.executable))) prefix = venv if os.path.isfile(os.path.join(venv, \"pyvenv.cfg\")) else sys.prefix print(prefix) print(\"%d.%d\" % sys.version_info[:2]) paths = sysconfig.get_paths(vars={\"base\": prefix, \"platbase\": prefix}) for k in (\"purelib\", \"platlib\"): print(paths[k]) \"#; ",
+"doc": "/// Prints the prefix (a virtual environment's: the folder holding `pyvenv.cfg` above the interpreter's), the /// version and the package directories, one per line.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-ecosystems/src/python/probe.rs:28",
+"name": "LIMIT",
+"vis": "priv",
+"def_": "const LIMIT: Duration = Duration::from_secs(10); ",
+"doc": "/// An interpreter answers in well under this; one that does not is none.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-tools/src/provided.rs:17",
+"crates/forge-tools/src/provided.rs:54"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-ecosystems/src/python/environment.rs:16",
+"name": "PYTHONPATH",
+"vis": "priv",
+"def_": "const PYTHONPATH: &str = \"PYTHONPATH\"; ",
+"doc": "/// The variable the copy's paths go in.",
+"uses_same": 6,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-ecosystems/src/python/environment.rs:19",
+"name": "PY_LEAKS",
+"vis": "priv",
+"def_": "const PY_LEAKS: &str = r#\"import importlib.util, os, sys root, venv = os.path.realpath(sys.argv[1]), os.path.realpath(sys.argv[2]) def real(p): p = os.path.realpath(p) return (p == root or p.startswith(root + os.sep)) and not (p == venv or p.startswith(venv + os.sep)) names = set() for p in sys.path: if p and os.path.isdir(p) and real(p): for e in os.listdir(p): if e.endswith(\".py\") and e[:-3].isidentifier(): names.add(e[:-3]) elif e.isidentifier() and os.path.isfile(os.path.join(p, e, \"__init__.py\")): names.add(e) for m in list(sys.modules.values()): mapping = getattr(m, \"MAPPING\", None) if (getattr(m, \"__name__\", \"\") or \"\").startswith(\"__editable__\") and isinstance(mapping, dict): names.up",
+"doc": "/// The project modules a venv's python could import from the working tree (argv: root, venv).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-ecosystems/src/python/environment.rs:88",
+"name": "MAPPING",
+"vis": "priv",
+"def_": "static MAPPING: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#\"'(/[^']+)'|\"(/[^\"]+)\"\"#).expect(\"a valid regex\")); ",
+"doc": "",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-ecosystems/src/typescript/types.rs:24",
+"name": "TYPESCRIPT",
+"vis": "pub(crate)",
+"def_": "pub(crate) const TYPESCRIPT: TypeServiceCode = TypeServiceCode { start }; ",
+"doc": "/// The `type-service` code `typescript`.",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-ecosystems/src/typescript/mod.rs:29"
+],
+"n_other": 1
+},
+{
+"at": "crates/forge-ecosystems/src/typescript/types.rs:148",
+"name": "SEPARATOR",
+"vis": "priv",
+"def_": "const SEPARATOR: char = '/'; ",
+"doc": "",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-ecosystems/src/python/types.rs:56",
+"crates/forge-ecosystems/src/type_server.rs:24",
+"crates/forge-ecosystems/src/type_server.rs:380"
+],
+"n_other": 3
+},
+{
+"at": "crates/forge-ecosystems/src/typescript/types.rs:149",
+"name": "DOLLAR",
+"vis": "priv",
+"def_": "const DOLLAR: bool = true; ",
+"doc": "",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-ecosystems/src/python/types.rs:57",
+"crates/forge-ecosystems/src/type_server.rs:26",
+"crates/forge-ecosystems/src/type_server.rs:173"
+],
+"n_other": 3
+},
+{
+"at": "crates/forge-ecosystems/src/typescript/types.rs:150",
+"name": "DEPENDENCIES",
+"vis": "priv",
+"def_": "const DEPENDENCIES: &'static str = \"/node_modules/\"; ",
+"doc": "",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-ecosystems/src/python/types.rs:58",
+"crates/forge-ecosystems/src/type_server.rs:28",
+"crates/forge-ecosystems/src/type_server.rs:117"
+],
+"n_other": 3
+},
+{
+"at": "crates/forge-ecosystems/src/typescript/mod.rs:34",
+"name": "SCOPED",
+"vis": "priv",
+"def_": "const SCOPED: NamesCode = NamesCode { normalise: str::to_owned, wildcard: scope_prefix, layout: InstallLayout::Scoped }; ",
+"doc": "/// Names `scoped`: as written; `@scope/*` names any package of the scope, installed in the scope's directory.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-ecosystems/src/typescript/mod.rs:73",
+"name": "SPEC",
+"vis": "priv",
+"def_": "static SPEC: LazyLock<Regex> = LazyLock::new(|| Regex::new(r\"^(@?[^@\\s]+)@([^+\\s]*)\").expect(\"a valid regex\")); ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-app/src/hook/mod.rs:94",
+"crates/forge-app/src/hook/budgets.rs:101"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-ecosystems/src/typescript/mod.rs:191",
+"name": "PACKAGE_JSON",
+"vis": "priv",
+"def_": "const PACKAGE_JSON: &str = \"package.json\"; ",
+"doc": "/// The manifest a rule test's project declares its npm packages in.",
+"uses_same": 5,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/docker/nonroot.rs:13",
+"name": "DATA",
+"vis": "pub(crate)",
+"def_": "pub(crate) const DATA: &str = \"docker\"; ",
+"doc": "/// The data the code reads.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-extensions/src/terraform/tflint.rs:21",
+"crates/forge-extensions/src/terraform/tflint.rs:77",
+"crates/forge-extensions/src/docker/compose/advice.rs:12",
+"crates/forge-extensions/src/docker/compose/advice.rs:30",
+"crates/forge-extensions/src/docker/compose/advice.rs:79",
+"crates/forge-extensions/src/docker/compose/services.rs:8",
+"crates/forge-extensions/src/docker/compose/services.rs:17",
+"crates/forge-extensions/src/docker/compose/setup.rs:14"
+],
+"n_other": 29
+},
+{
+"at": "crates/forge-extensions/src/docker/nonroot.rs:16",
+"name": "DOCKERFILE",
+"vis": "priv",
+"def_": "const DOCKERFILE: &str = \"dockerfile\"; ",
+"doc": "/// The role of Dockerfiles.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/docker/nonroot.rs:19",
+"name": "MAX_HOPS",
+"vis": "priv",
+"def_": "const MAX_HOPS: usize = 50; ",
+"doc": "/// How many `FROM <stage>` links are followed before giving up (a cycle).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-ecosystems/src/typescript/tsscan/members.rs:9",
+"name": "TYPE_WORDS",
+"vis": "priv",
+"def_": "const TYPE_WORDS: &[&str] = &[ \"string\", \"number\", \"boolean\", \"bigint\", \"symbol\", \"object\", \"unknown\", \"any\", \"never\", \"void\", \"null\", \"undefined\", \"true\", \"false\", \"this\", \"readonly\", \"unique\", \"asserts\", \"is\", \"infer\", \"new\", \"abstract\", ]; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-ecosystems/src/typescript/tsscan/names.rs:6",
+"name": "KEYWORDS",
+"vis": "priv",
+"def_": "const KEYWORDS: &[&str] = &[ \"export\", \"declare\", \"default\", \"abstract\", \"async\", \"class\", \"interface\", \"type\", \"enum\", \"const\", \"let\", \"var\", \"function\", \"namespace\", \"module\", ]; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/python/condor.rs:37",
+"name": "DATA",
+"vis": "pub(crate)",
+"def_": "pub(crate) const DATA: &str = \"condor\"; ",
+"doc": "/// The data the code reads.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-extensions/src/terraform/tflint.rs:21",
+"crates/forge-extensions/src/terraform/tflint.rs:77",
+"crates/forge-extensions/src/docker/compose/advice.rs:12",
+"crates/forge-extensions/src/docker/compose/advice.rs:30",
+"crates/forge-extensions/src/docker/compose/advice.rs:79",
+"crates/forge-extensions/src/docker/compose/services.rs:8",
+"crates/forge-extensions/src/docker/compose/services.rs:17",
+"crates/forge-extensions/src/docker/compose/setup.rs:14"
+],
+"n_other": 29
+},
+{
+"at": "crates/forge-extensions/src/python/condor.rs:40",
+"name": "CONDOR",
+"vis": "priv",
+"def_": "const CONDOR: &str = \"condor\"; ",
+"doc": "/// The tool.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/python/condor.rs:43",
+"name": "UNUSED_HINT",
+"vis": "priv",
+"def_": "const UNUSED_HINT: &str = \"use it where the request needs it, otherwise remove it. If it is used dynamically (a framework hook, an entry point), ask the user.\"; ",
+"doc": "/// What the agent reads after a finding of code left unused.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/terraform/tflint.rs:21",
+"name": "DATA",
+"vis": "pub(crate)",
+"def_": "pub(crate) const DATA: &str = \"tflint\"; ",
+"doc": "/// The data the code reads.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-extensions/src/docker/compose/advice.rs:12",
+"crates/forge-extensions/src/docker/compose/advice.rs:30",
+"crates/forge-extensions/src/docker/compose/advice.rs:79",
+"crates/forge-extensions/src/docker/compose/services.rs:8",
+"crates/forge-extensions/src/docker/compose/services.rs:17",
+"crates/forge-extensions/src/docker/compose/setup.rs:14",
+"crates/forge-extensions/src/docker/compose/setup.rs:49",
+"crates/forge-extensions/src/docker/compose/setup.rs:54"
+],
+"n_other": 29
+},
+{
+"at": "crates/forge-extensions/src/terraform/tflint.rs:24",
+"name": "TFLINT",
+"vis": "priv",
+"def_": "const TFLINT: &str = \"tflint\"; ",
+"doc": "/// The tool.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/terraform/tflint.rs:27",
+"name": "LOCK",
+"vis": "priv",
+"def_": "const LOCK: &str = \".terraform.lock.hcl\"; ",
+"doc": "/// The lock file Terraform and OpenTofu write in a module's directory.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/docker/compose/services.rs:17",
+"name": "DATA",
+"vis": "pub(crate)",
+"def_": "pub(crate) const DATA: &str = \"compose-services\"; ",
+"doc": "/// The data this code reads.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-extensions/src/terraform/tflint.rs:21",
+"crates/forge-extensions/src/terraform/tflint.rs:77",
+"crates/forge-extensions/src/docker/compose/advice.rs:12",
+"crates/forge-extensions/src/docker/compose/advice.rs:30",
+"crates/forge-extensions/src/docker/compose/advice.rs:79",
+"crates/forge-extensions/src/docker/compose/setup.rs:14",
+"crates/forge-extensions/src/docker/compose/setup.rs:49",
+"crates/forge-extensions/src/docker/compose/setup.rs:54"
+],
+"n_other": 29
+},
+{
+"at": "crates/forge-extensions/src/docker/compose/advice.rs:16",
+"name": "COMPOSE",
+"vis": "priv",
+"def_": "const COMPOSE: &str = \"compose\"; ",
+"doc": "/// The role of compose files.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/python/public_api.rs:20",
+"name": "TEST_FILES",
+"vis": "priv",
+"def_": "const TEST_FILES: &str = \"test-files\"; ",
+"doc": "/// The role of test files: no module's API.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-extensions/src/python/drf_permissions.rs:23",
+"crates/forge-extensions/src/python/drf_permissions.rs:29",
+"crates/forge-extensions/src/typescript/public_api.rs:15",
+"crates/forge-extensions/src/typescript/public_api.rs:25"
+],
+"n_other": 4
+},
+{
+"at": "crates/forge-extensions/src/python/public_api.rs:23",
+"name": "MAJOR",
+"vis": "priv",
+"def_": "const MAJOR: &str = \"if the removal is intended for a major version, ask the user to accept this change\"; ",
+"doc": "/// What the person may do about a removal.",
+"uses_same": 2,
+"uses_other": [
+"crates/forge-core/src/ids.rs:329",
+"crates/forge-extensions/src/typescript/public_api.rs:18",
+"crates/forge-extensions/src/typescript/public_api.rs:42"
+],
+"n_other": 3
+},
+{
+"at": "crates/forge-extensions/src/python/public_api.rs:26",
+"name": "CATEGORIES",
+"vis": "priv",
+"def_": "const CATEGORIES: &[&str] = &[\"DeprecationWarning\", \"FutureWarning\", \"PendingDeprecationWarning\"]; ",
+"doc": "/// The standard deprecation warning classes.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/python/public_api.rs:220",
+"name": "HOOKS",
+"vis": "priv",
+"def_": "const HOOKS: &[&str] = &[\"__init__\", \"__new__\", \"__init_subclass__\", \"__post_init__\"]; ",
+"doc": "/// The hooks that run when a class is created or subclassed.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/python/env_example.rs:15",
+"name": "SETTINGS",
+"vis": "priv",
+"def_": "const SETTINGS: Settings = Settings { fits: |text| text.contains(\"BaseSettings\"), fields }; ",
+"doc": "/// pydantic-settings' `BaseSettings` classes.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-core/tests/core.rs:281",
+"crates/forge-core/tests/core.rs:285",
+"crates/forge-core/tests/core.rs:295",
+"crates/forge-core/tests/core.rs:304",
+"crates/forge-core/tests/core.rs:338",
+"crates/forge-core/tests/core.rs:349",
+"crates/forge-core/tests/core.rs:352",
+"crates/forge-extensions/src/typescript/env_example.rs:9"
+],
+"n_other": 9
+},
+{
+"at": "crates/forge-extensions/src/python/pytest_settings/mod.rs:24",
+"name": "ECOSYSTEM",
+"vis": "priv",
+"def_": "const ECOSYSTEM: &str = \"pypi\"; ",
+"doc": "/// The ecosystem pytest and its plugins are packages of.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/python/drf_permissions.rs:23",
+"name": "TEST_FILES",
+"vis": "priv",
+"def_": "const TEST_FILES: &str = \"test-files\"; ",
+"doc": "/// The role of test files: no views of the project's.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-extensions/src/python/public_api.rs:20",
+"crates/forge-extensions/src/python/public_api.rs:33",
+"crates/forge-extensions/src/typescript/public_api.rs:15",
+"crates/forge-extensions/src/typescript/public_api.rs:25"
+],
+"n_other": 4
+},
+{
+"at": "crates/forge-extensions/src/python/drf_permissions.rs:26",
+"name": "HINT",
+"vis": "priv",
+"def_": "const HINT: &str = \"Set permission_classes on the view (IsAuthenticated, or the project's permission), or a restrictive REST_FRAMEWORK DEFAULT_PERMISSION_CLASSES in settings; a public endpoint is the user's call\"; ",
+"doc": "/// What the agent reads after the views that let anyone call them.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-extensions/src/typescript/snapshot_stale.rs:16",
+"crates/forge-extensions/src/typescript/snapshot_stale.rs:64"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-extensions/src/python/drf_permissions.rs:60",
+"name": "OPEN",
+"vis": "priv",
+"def_": "const OPEN: &str = \"and the settings Django runs with set no DEFAULT_PERMISSION_CLASSES other than AllowAny, so DRF lets anyone call it\"; ",
+"doc": "",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/python/alembic/mod.rs:12",
+"name": "MIGRATIONS",
+"vis": "priv",
+"def_": "const MIGRATIONS: &str = \"alembic-migrations\"; ",
+"doc": "/// The role of Alembic's revision files.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-extensions/src/python/alembic/squawk.rs:12",
+"crates/forge-extensions/src/python/alembic/squawk.rs:56"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-extensions/src/python/alembic/squawk.rs:16",
+"name": "DATA",
+"vis": "pub(crate)",
+"def_": "pub(crate) const DATA: &str = \"squawk\"; ",
+"doc": "/// The data the code reads.",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-extensions/src/terraform/tflint.rs:21",
+"crates/forge-extensions/src/terraform/tflint.rs:77",
+"crates/forge-extensions/src/docker/compose/advice.rs:12",
+"crates/forge-extensions/src/docker/compose/advice.rs:30",
+"crates/forge-extensions/src/docker/compose/advice.rs:79",
+"crates/forge-extensions/src/docker/compose/services.rs:8",
+"crates/forge-extensions/src/docker/compose/services.rs:17",
+"crates/forge-extensions/src/docker/compose/setup.rs:14"
+],
+"n_other": 30
+},
+{
+"at": "crates/forge-extensions/src/python/alembic/squawk.rs:19",
+"name": "ALEMBIC",
+"vis": "priv",
+"def_": "const ALEMBIC: &str = \"alembic\"; ",
+"doc": "/// The tools.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/python/alembic/squawk.rs:20",
+"name": "SQUAWK",
+"vis": "priv",
+"def_": "const SQUAWK: &str = \"squawk\"; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/typescript/env_example.rs:13",
+"name": "SETTINGS",
+"vis": "priv",
+"def_": "const SETTINGS: Settings = Settings { fits: |text| (text.contains(\"createEnv(\") || text.contains(\"process.env\")) && text.contains(\"z.\"), fields, };  /// The keys of a Zod env schema: UPPER_CASE keys whose value is a `z.` chain on the same line; required without /// `.default()`, `.optional()` or `.catch()`. fn fields(text: &str) -> Vec<Field> { text.lines() .enumerate() .filter_map(|(i, l)| { let c = regex!(r#\"^[ \\t]*[\"']?([A-Z][A-Z0-9_]*)[\"']?[ \\t]*:[ \\t]*z\\.\"#).captures(l)?; let default = if regex!(r\"\\.(?:default|optional|catch)\\(\").is_match(l) { Default::Defaulted } else { Default::Required }; Some(Field { line: i, key: c[1].to_owned(), default, class: \"env\".to_owned() }) }) .collect() } ",
+"doc": "/// t3-env's `createEnv`, or a `z.object(...)` parsed from `process.env`.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-core/tests/core.rs:281",
+"crates/forge-core/tests/core.rs:285",
+"crates/forge-core/tests/core.rs:295",
+"crates/forge-core/tests/core.rs:304",
+"crates/forge-core/tests/core.rs:338",
+"crates/forge-core/tests/core.rs:349",
+"crates/forge-core/tests/core.rs:352",
+"crates/forge-extensions/src/python/env_example.rs:11"
+],
+"n_other": 9
+},
+{
+"at": "crates/forge-core/src/jsonc.rs:142",
+"name": "MAX_DEPTH",
+"vis": "priv",
+"def_": "const MAX_DEPTH: usize = 256; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-guard/src/line/mod.rs:8",
+"crates/forge-guard/src/line/mod.rs:27",
+"crates/forge-guard/src/line/walk.rs:12",
+"crates/forge-guard/src/line/walk.rs:110"
+],
+"n_other": 4
+},
+{
+"at": "crates/forge-extensions/src/typescript/prisma_drops.rs:15",
+"name": "MIGRATION_SQL",
+"vis": "priv",
+"def_": "const MIGRATION_SQL: &str = \"prisma-migration-sql\"; ",
+"doc": "/// The role of the migrations' SQL files.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/openapi/specs.rs:23",
+"name": "REDOCLY",
+"vis": "priv",
+"def_": "const REDOCLY: &str = \"redocly\"; ",
+"doc": "/// The tools.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/openapi/specs.rs:24",
+"name": "SPECTRAL",
+"vis": "priv",
+"def_": "const SPECTRAL: &str = \"spectral\"; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/openapi/specs.rs:25",
+"name": "OASDIFF",
+"vis": "priv",
+"def_": "const OASDIFF: &str = \"oasdiff\"; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/openapi/specs.rs:28",
+"name": "REDOCLY_CONFIG",
+"vis": "priv",
+"def_": "const REDOCLY_CONFIG: &str = \"redocly.yaml\"; ",
+"doc": "/// Redocly's config, and Spectral's rulesets, at the unit's top.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/openapi/specs.rs:29",
+"name": "SPECTRAL_RULESETS",
+"vis": "priv",
+"def_": "const SPECTRAL_RULESETS: [&str; 3] = [\".spectral.yaml\", \".spectral.yml\", \".spectral.json\"]; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/openapi/specs.rs:32",
+"name": "HEAD_BYTES",
+"vis": "priv",
+"def_": "const HEAD_BYTES: usize = 4096; ",
+"doc": "/// How far into a file its OpenAPI version is looked for.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/docs/mentions.rs:17",
+"name": "DATA",
+"vis": "pub(crate)",
+"def_": "pub(crate) const DATA: &str = \"docs-mentions\"; ",
+"doc": "/// The data the code reads.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-extensions/src/terraform/tflint.rs:21",
+"crates/forge-extensions/src/terraform/tflint.rs:77",
+"crates/forge-extensions/src/docker/compose/advice.rs:12",
+"crates/forge-extensions/src/docker/compose/advice.rs:30",
+"crates/forge-extensions/src/docker/compose/advice.rs:79",
+"crates/forge-extensions/src/docker/compose/services.rs:8",
+"crates/forge-extensions/src/docker/compose/services.rs:17",
+"crates/forge-extensions/src/docker/compose/setup.rs:14"
+],
+"n_other": 29
+},
+{
+"at": "crates/forge-extensions/src/docs/mentions.rs:20",
+"name": "TESTS",
+"vis": "priv",
+"def_": "const TESTS: &str = \"test-files\"; ",
+"doc": "/// The role of test files: their identifiers are not documented.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-extensions/src/typescript/snapshot_stale.rs:22",
+"crates/forge-extensions/src/typescript/snapshot_stale.rs:55"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-extensions/src/docs/mentions.rs:23",
+"name": "DOCS",
+"vis": "priv",
+"def_": "const DOCS: &str = \"docs\"; ",
+"doc": "/// The role of documentation files.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/docs/mentions.rs:26",
+"name": "SHOWN",
+"vis": "priv",
+"def_": "const SHOWN: usize = 5; ",
+"doc": "/// How many mentions the candidate lists.",
+"uses_same": 3,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/docs/mentions.rs:29",
+"name": "MIN_LEN",
+"vis": "priv",
+"def_": "const MIN_LEN: usize = 4; ",
+"doc": "/// The shortest identifier worth looking for.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/typescript/snapshot_stale.rs:16",
+"name": "HINT",
+"vis": "priv",
+"def_": "const HINT: &str = \"Output-producing code changed but its snapshots did not: run the snapshot tests with inputs that exercise the new output and update them.\"; ",
+"doc": "/// What the agent reads after the files whose snapshots are stale.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-extensions/src/python/drf_permissions.rs:26",
+"crates/forge-extensions/src/python/drf_permissions.rs:53"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-extensions/src/typescript/snapshot_stale.rs:19",
+"name": "MAX_SHOWN",
+"vis": "priv",
+"def_": "const MAX_SHOWN: usize = 10; ",
+"doc": "/// At most this many stale files are shown.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/typescript/snapshot_stale.rs:22",
+"name": "TESTS",
+"vis": "priv",
+"def_": "const TESTS: &str = \"js-test-files\"; ",
+"doc": "/// The role of the test files that may compare output with snapshots.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-extensions/src/docs/mentions.rs:20",
+"crates/forge-extensions/src/docs/mentions.rs:184"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-extensions/src/typescript/snapshot_stale.rs:25",
+"name": "TYPE_CONTEXT",
+"vis": "priv",
+"def_": "const TYPE_CONTEXT: &[&str] = &[ \"import_statement\", \"type_annotation\", \"literal_type\", \"interface_declaration\", \"type_alias_declaration\", \"type_arguments\", ]; ",
+"doc": "/// The syntax a string literal in it is no output value of.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/supply_chain/new_deps/mod.rs:31",
+"name": "DATA",
+"vis": "pub(crate)",
+"def_": "pub(crate) const DATA: &str = \"new-deps\"; ",
+"doc": "/// The data the code reads.",
+"uses_same": 2,
+"uses_other": [
+"crates/forge-extensions/src/terraform/tflint.rs:21",
+"crates/forge-extensions/src/terraform/tflint.rs:77",
+"crates/forge-extensions/src/docker/compose/advice.rs:12",
+"crates/forge-extensions/src/docker/compose/advice.rs:30",
+"crates/forge-extensions/src/docker/compose/advice.rs:79",
+"crates/forge-extensions/src/docker/compose/services.rs:8",
+"crates/forge-extensions/src/docker/compose/services.rs:17",
+"crates/forge-extensions/src/docker/compose/setup.rs:14"
+],
+"n_other": 28
+},
+{
+"at": "crates/forge-extensions/src/supply_chain/new_deps/mod.rs:34",
+"name": "BODY_LIMIT",
+"vis": "priv",
+"def_": "const BODY_LIMIT: u64 = 256 * 1024 * 1024; ",
+"doc": "/// The largest registry document read (a package with thousands of versions).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/supply_chain/new_deps/mod.rs:37",
+"name": "DAY",
+"vis": "priv",
+"def_": "const DAY: u64 = 86_400; ",
+"doc": "/// Seconds in a day, for the cooldown's message.",
+"uses_same": 4,
+"uses_other": [
+"crates/forge-app/src/hook/budgets.rs:97",
+"crates/forge-app/src/hook/budgets.rs:115",
+"crates/forge-app/src/hook/budgets.rs:117"
+],
+"n_other": 3
+},
+{
+"at": "crates/forge-extensions/src/supply_chain/new_deps/mod.rs:182",
+"name": "EMPTY",
+"vis": "priv",
+"def_": "static EMPTY: std::sync::LazyLock<Map<String, Value>> = std::sync::LazyLock::new(Map::new); ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/supply_chain/new_deps/npm.rs:12",
+"name": "NPM_SECTIONS",
+"vis": "priv",
+"def_": "const NPM_SECTIONS: &[&str] = &[\"dependencies\", \"devDependencies\", \"optionalDependencies\", \"peerDependencies\"]; ",
+"doc": "/// package.json's sections of dependencies, first one first.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/support/env_template.rs:14",
+"name": "TEMPLATES",
+"vis": "priv",
+"def_": "const TEMPLATES: &str = \"env-template\"; ",
+"doc": "/// The role of the `.env` templates.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-extensions/src/kubernetes/manifests.rs:21",
+"crates/forge-extensions/src/kubernetes/manifests.rs:87"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-extensions/src/kubernetes/manifests.rs:17",
+"name": "KUBE_LINTER",
+"vis": "priv",
+"def_": "const KUBE_LINTER: &str = \"kube-linter\"; ",
+"doc": "/// The tool.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/kubernetes/manifests.rs:20",
+"name": "CHARTS",
+"vis": "priv",
+"def_": "const CHARTS: &str = \"helm-charts\"; ",
+"doc": "/// The roles of Helm charts (`Chart.yaml`) and of their templates.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-extensions/src/kubernetes/helm/lint.rs:14",
+"crates/forge-extensions/src/kubernetes/helm/lint.rs:34"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-extensions/src/kubernetes/manifests.rs:21",
+"name": "TEMPLATES",
+"vis": "priv",
+"def_": "const TEMPLATES: &str = \"helm-templates\"; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-extensions/src/support/env_template.rs:14",
+"crates/forge-extensions/src/support/env_template.rs:49"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-extensions/src/support/mod.rs:26",
+"name": "RE",
+"vis": "priv",
+"def_": "static RE: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| regex::Regex::new($src).expect(\"a valid regex\")); ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-check/src/exec/shell.rs:108",
+"crates/forge-check/src/exec/shell.rs:109",
+"crates/forge-check/src/exec/shell.rs:117",
+"crates/forge-check/src/exec/shell.rs:118",
+"crates/forge-tools/src/read/diagnostics.rs:14",
+"crates/forge-tools/src/read/diagnostics.rs:15",
+"crates/forge-tools/src/output.rs:9",
+"crates/forge-tools/src/output.rs:10"
+],
+"n_other": 10
+},
+{
+"at": "crates/forge-extensions/src/kubernetes/helm/lint.rs:14",
+"name": "CHARTS",
+"vis": "priv",
+"def_": "const CHARTS: &str = \"helm-charts\"; ",
+"doc": "/// The role of chart manifests (`Chart.yaml`): a chart is the directory holding one.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-extensions/src/kubernetes/manifests.rs:20",
+"crates/forge-extensions/src/kubernetes/manifests.rs:44"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-extensions/src/kubernetes/helm/lint.rs:17",
+"name": "HELM",
+"vis": "priv",
+"def_": "const HELM: &str = \"helm\"; ",
+"doc": "/// The tools.",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/kubernetes/helm/lint.rs:18",
+"name": "KUBECONFORM",
+"vis": "priv",
+"def_": "const KUBECONFORM: &str = \"kubeconform\"; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-core/src/yaml.rs:361",
+"name": "SAFE",
+"vis": "priv",
+"def_": "const SAFE: f64 = 9_007_199_254_740_992.0; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-guard/src/permission.rs:25",
+"name": "PATHS",
+"vis": "priv",
+"def_": "const PATHS: Dialect = Dialect { hidden: Hidden::Matched }; ",
+"doc": "/// The glob dialect of permission paths: `*` within one segment, wildcards reach hidden segments.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-guard/src/line/walk.rs:16",
+"name": "PARSER",
+"vis": "priv",
+"def_": "static PARSER: RefCell<Option<Parser>> = const { RefCell::new(None) }; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-core/src/world/env.rs:15",
+"name": "DEFAULT_DOWNLOAD_URL",
+"vis": "pub",
+"def_": "pub const DEFAULT_DOWNLOAD_URL: &str = \"https://github.com/mde-pach/claude-forge/releases/download\"; ",
+"doc": "/// Where Forge's own releases are downloaded from when `FORGE_DOWNLOAD_URL` is not set (spec 12).",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-guard/src/decider/mod.rs:47",
+"name": "DECIDERS",
+"vis": "priv",
+"def_": "const DECIDERS: [(&str, Builtin, Decide); 4] = [ (\"ephemeral-exec\", Builtin::Decider { decision: Decision::Ask, reads_fact: false }, |i, _| { ephemeral::decide(i).map(Found::detail) }), (\"package-add\", Builtin::Decider { decision: Decision::Ask, reads_fact: false }, |i, _| { package::package_add(i).map(Found::detail) }), (\"package-manager\", Builtin::Decider { decision: Decision::Deny, reads_fact: true }, |i, fact| { package::package_manager(i, fact?).map(|(reason, detail)| Found { reason: Some(reason), detail: Some(detail) }) }), (\"pre-turn-changes\", Builtin::Decider { decision: Decision::Deny, reads_fact: false }, |i, _| { discard::decide(i).map(|detail| Found { reason: None, detail }) }), ",
+"doc": "/// The deciders, each with its declaration (04.111\u201304.115): the one list the registry and the guard read.",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-launcher/src/lib.rs:34",
+"name": "LAUNCHED_VERSION_VAR",
+"vis": "pub",
+"def_": "pub const LAUNCHED_VERSION_VAR: &str = \"FORGE_LAUNCHED_VERSION\"; ",
+"doc": "/// The variable the launcher sets on the binary it runs to the version it runs it as (spec 12.23).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-launcher/src/lib.rs:38",
+"name": "BACKGROUND_DOWNLOAD",
+"vis": "pub",
+"def_": "pub const BACKGROUND_DOWNLOAD: [&str; 2] = [\"internal\", \"download-forge\"]; ",
+"doc": "/// The hidden command the detached download runs: `claude-forge internal download-forge <version>` (spec 12.33). /// `forge-cli` answers it with [`background_download`]; `internal` is never launched (spec 11.35).",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-launcher/src/download.rs:83"
+],
+"n_other": 1
+},
+{
+"at": "crates/forge-launcher/src/command.rs:7",
+"name": "SESSION_START",
+"vis": "priv",
+"def_": "const SESSION_START: &str = \"session-start\"; ",
+"doc": "/// The hook event that downloads in the background.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-launcher/src/download.rs:18",
+"name": "SUMS_LIMIT",
+"vis": "priv",
+"def_": "const SUMS_LIMIT: u64 = 64 * 1024; ",
+"doc": "/// The largest `SHA256SUMS` accepted.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-launcher/src/pin.rs:13",
+"name": "LOCK_FILE",
+"vis": "priv",
+"def_": "const LOCK_FILE: &str = \"forge.lock\"; ",
+"doc": "/// The shared record's file name.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-launcher/src/pin.rs:16",
+"name": "PIN_KEY",
+"vis": "priv",
+"def_": "const PIN_KEY: &str = \"forge\"; ",
+"doc": "/// The pinned key.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-core/src/world/http.rs:70",
+"name": "CONNECT_TIMEOUT",
+"vis": "priv",
+"def_": "const CONNECT_TIMEOUT: Duration = Duration::from_secs(15); ",
+"doc": "/// How long a connection may take to open.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-core/src/world/http.rs:72",
+"name": "STALL_TIMEOUT",
+"vis": "priv",
+"def_": "const STALL_TIMEOUT: Duration = Duration::from_secs(60); ",
+"doc": "/// How long the body may stall between two reads.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-core/src/world/http.rs:74",
+"name": "DOWNLOAD_TIMEOUT",
+"vis": "priv",
+"def_": "const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(15 * 60); ",
+"doc": "/// How long one download may take in all.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-core/src/world/http.rs:76",
+"name": "MAX_REDIRECTS",
+"vis": "priv",
+"def_": "const MAX_REDIRECTS: u32 = 10; ",
+"doc": "/// Redirects followed over HTTPS (release hosts redirect to their storage).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-model/src/units.rs:21",
+"name": "ROOT",
+"vis": "pub",
+"def_": "pub const ROOT: UnitId = UnitId(0); ",
+"doc": "/// The root unit.",
+"uses_same": 6,
+"uses_other": [
+"crates/forge-app/src/servers.rs:216",
+"crates/forge-app/src/servers.rs:248",
+"crates/forge-app/src/hook/cache.rs:215",
+"crates/forge-app/src/hook/cache.rs:260",
+"crates/forge-model/tests/conditions.rs:80",
+"crates/forge-model/src/plan.rs:650",
+"crates/forge-model/src/plan.rs:712",
+"crates/forge-model/src/eval.rs:406"
+],
+"n_other": 20
+},
+{
+"at": "crates/forge-model/src/memory.rs:35",
+"name": "RACY_NS",
+"vis": "priv",
+"def_": "const RACY_NS: u64 = 2_000_000_000; ",
+"doc": "/// The clock resolution an identity is not trusted within: a file modified this close to the memory's writing may /// have been modified again without its modification time changing (git's \"racily clean\" entries).",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-model/src/files.rs:15",
+"name": "NEVER_SOURCES",
+"vis": "priv",
+"def_": "const NEVER_SOURCES: [&str; 3] = [\".forge\", \".git\", \".claude\"]; ",
+"doc": "/// The directories whose files are Forge's, git's or Claude Code's own, never the project's (03.52).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-model/src/files.rs:24",
+"name": "CONTENT_LIMIT",
+"vis": "pub(crate)",
+"def_": "pub(crate) const CONTENT_LIMIT: usize = 1 << 20; ",
+"doc": "/// The most bytes a `content` atom reads of a file (spec 03 Formats).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-model/src/eval.rs:249",
+"name": "NO_STATE",
+"vis": "priv",
+"def_": "static NO_STATE: PlanState = PlanState { packs: BTreeMap::new(), rules: BTreeMap::new(), configured: BTreeMap::new() }; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-ecosystems/src/python/modules.rs:11",
+"name": "PYTHON_MODULES",
+"vis": "pub",
+"def_": "pub(super) const PYTHON_MODULES: ModulesCode = ModulesCode { installed, guess, holding }; ",
+"doc": "/// The code.",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-ecosystems/src/python/mod.rs:38"
+],
+"n_other": 1
+},
+{
+"at": "crates/forge-model/src/eval/atoms.rs:227",
+"name": "DEFERRED",
+"vis": "priv",
+"def_": "const DEFERRED: (Truth, Seen) = (Truth::Unknown, Seen::Deferred); ",
+"doc": "/// An atom judged only when it runs.",
+"uses_same": 5,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-packs/src/litter.rs:4",
+"name": "DESKTOP_LITTER",
+"vis": "pub(crate)",
+"def_": "pub(crate) const DESKTOP_LITTER: &[&str] = &[\".DS_Store\"]; ",
+"doc": "/// Their names.",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-packs/build.rs:19",
+"crates/forge-packs/build.rs:77",
+"crates/forge-packs/src/source.rs:7",
+"crates/forge-packs/src/source.rs:208"
+],
+"n_other": 4
+},
+{
+"at": "crates/forge-packs/src/source.rs:21",
+"name": "PROJECT_DIRS",
+"vis": "priv",
+"def_": "const PROJECT_DIRS: &[&str] = &[\"packs\", \"rules\", \"policies\", \"capabilities\", \"catalogues\", \"setups\", \"roles\", \"commands\", \"data\"]; ",
+"doc": "/// The directories of `.forge/` the loader reads (spec 02, Layout); `.forge/tools/` and `.forge/personal/` are /// Forge's own outputs and are not read.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/python/import_linter.rs:20",
+"name": "TOOL",
+"vis": "priv",
+"def_": "const TOOL: &str = \"lint-imports\"; ",
+"doc": "/// The tool.",
+"uses_same": 5,
+"uses_other": [
+"crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:351",
+"crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:361"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-extensions/src/python/import_linter.rs:23",
+"name": "TOOL_CACHES",
+"vis": "priv",
+"def_": "const TOOL_CACHES: &str = \"tool-caches\"; ",
+"doc": "/// The role of the caches test and lint runs rewrite: left out of the base tree.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/python/import_linter.rs:26",
+"name": "EXIT_KEPT",
+"vis": "priv",
+"def_": "const EXIT_KEPT: i32 = 0; ",
+"doc": "/// lint-imports' exits: every contract kept, a contract broken.",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/python/import_linter.rs:27",
+"name": "EXIT_BROKEN",
+"vis": "priv",
+"def_": "const EXIT_BROKEN: i32 = 1; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/typescript/public_api.rs:15",
+"name": "TEST_FILES",
+"vis": "priv",
+"def_": "const TEST_FILES: &str = \"test-files\"; ",
+"doc": "/// The role of test files: no package's API.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-extensions/src/python/drf_permissions.rs:23",
+"crates/forge-extensions/src/python/drf_permissions.rs:29",
+"crates/forge-extensions/src/python/public_api.rs:20",
+"crates/forge-extensions/src/python/public_api.rs:33"
+],
+"n_other": 4
+},
+{
+"at": "crates/forge-extensions/src/typescript/public_api.rs:18",
+"name": "MAJOR",
+"vis": "priv",
+"def_": "const MAJOR: &str = \"if the removal is intended for a major version, ask the user to accept this change\"; ",
+"doc": "/// What the person may do about a removal.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-core/src/ids.rs:329",
+"crates/forge-extensions/src/python/public_api.rs:23",
+"crates/forge-extensions/src/python/public_api.rs:57",
+"crates/forge-extensions/src/python/public_api.rs:73"
+],
+"n_other": 4
+},
+{
+"at": "crates/forge-extensions/src/typescript/public_api.rs:21",
+"name": "SOURCE",
+"vis": "priv",
+"def_": "const SOURCE: &[&str] = &[\".ts\", \".tsx\", \".mts\", \".cts\", \".js\", \".mjs\", \".jsx\"]; ",
+"doc": "/// The source extensions an entry point's stem is completed with, in order.",
+"uses_same": 3,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:11",
+"name": "REQUIREMENT_KEYS",
+"vis": "priv",
+"def_": "const REQUIREMENT_KEYS: &[&str] = &[\"project.dependencies\", \"project.optional-dependencies.*\", \"dependency-groups.*\", \"tool.uv.dev-dependencies\"]; ",
+"doc": "/// pyproject.toml's keys holding lists of PEP 508 requirement strings (`*`: every entry of a table).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:15",
+"name": "CONSTRAINT_KEYS",
+"vis": "priv",
+"def_": "const CONSTRAINT_KEYS: &[&str] = &[\"tool.poetry.dependencies\", \"tool.poetry.dev-dependencies\", \"tool.poetry.group.*.dependencies\"]; ",
+"doc": "/// pyproject.toml's keys holding Poetry's name \u2192 constraint tables (`python` is no dependency).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:19",
+"name": "NOT_PACKAGES",
+"vis": "priv",
+"def_": "const NOT_PACKAGES: &[&str] = &[\"python\"]; ",
+"doc": "/// The names a constraint table holds that are no package.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-packs/src/load/layout.rs:13",
+"name": "RESERVED",
+"vis": "priv",
+"def_": "const RESERVED: &[&str] = &[\"rules\", \"policies\", \"capabilities\", \"catalogues\", \"roles\", \"tools\", \"commands\", \"setups\", \"data\"]; ",
+"doc": "/// The reserved directories of a pack (02.34).",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-packs/src/load/layout/tree.rs:6",
+"crates/forge-packs/src/load/layout/tree.rs:80",
+"crates/forge-packs/src/load/layout/tree.rs:116"
+],
+"n_other": 3
+},
+{
+"at": "crates/forge-packs/src/load/code.rs:122",
+"name": "KEYS",
+"vis": "priv",
+"def_": "const KEYS: &[&str] = &[\"type\", \"description\", \"enum\", \"properties\", \"items\", \"minLength\"]; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-packs/src/load/code.rs:123",
+"name": "TYPES",
+"vis": "priv",
+"def_": "const TYPES: &[&str] = &[\"object\", \"array\", \"string\", \"boolean\", \"integer\"]; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-packs/src/load/items.rs:257",
+"name": "RELATED_KEY",
+"vis": "pub(crate)",
+"def_": "pub(crate) const RELATED_KEY: &str = \"related\"; ",
+"doc": "/// The key of a data `files_via` names that holds its mapping rules (04.129).",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-packs/src/load/data.rs:8",
+"crates/forge-packs/src/load/data.rs:87",
+"crates/forge-packs/src/load/data.rs:89",
+"crates/forge-packs/src/load/items/enforce.rs:8",
+"crates/forge-packs/src/load/items/enforce.rs:226",
+"crates/forge-packs/src/load/items/enforce.rs:234"
+],
+"n_other": 6
+},
+{
+"at": "crates/forge-guard/src/line/mod.rs:27",
+"name": "MAX_DEPTH",
+"vis": "pub",
+"def_": "pub const MAX_DEPTH: u32 = 8; ",
+"doc": "/// Scripts inside scripts (`sh -c \"eval '\u2026'\"`) are followed this deep (spec 04.99).",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-core/src/jsonc.rs:142",
+"crates/forge-core/src/jsonc.rs:183",
+"crates/forge-guard/src/line/walk.rs:12",
+"crates/forge-guard/src/line/walk.rs:110"
+],
+"n_other": 4
+},
+{
+"at": "crates/forge-guard/src/line/mod.rs:32",
+"name": "CHDIR",
+"vis": "pub(crate)",
+"def_": "pub(crate) const CHDIR: &[&str] = &[\"cd\", \"pushd\"]; ",
+"doc": "/// Move the directory later commands run in (04.101).",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-guard/src/line/walk/run.rs:95"
+],
+"n_other": 1
+},
+{
+"at": "crates/forge-guard/src/line/mod.rs:34",
+"name": "POPD",
+"vis": "pub(crate)",
+"def_": "pub(crate) const POPD: &str = \"popd\"; ",
+"doc": "/// Leaves the directory unknown (04.101).",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-guard/src/line/walk/run.rs:92"
+],
+"n_other": 1
+},
+{
+"at": "crates/forge-guard/src/line/mod.rs:36",
+"name": "ECHO",
+"vis": "pub(crate)",
+"def_": "pub(crate) const ECHO: &str = \"echo\"; ",
+"doc": "/// Prints its arguments: piped into a shell, they are a script (04.99).",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-cli/src/terminal.rs:150",
+"crates/forge-guard/src/line/walk/run.rs:191"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-guard/src/line/mod.rs:38",
+"name": "DECLARE",
+"vis": "pub(crate)",
+"def_": "pub(crate) const DECLARE: &[&str] = &[\"export\", \"declare\", \"typeset\", \"readonly\", \"local\"]; ",
+"doc": "/// Set variables for later commands (`export NAME=value`).",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-guard/src/matcher.rs:87"
+],
+"n_other": 1
+},
+{
+"at": "crates/forge-guard/src/line/mod.rs:40",
+"name": "SETUP",
+"vis": "pub",
+"def_": "pub const SETUP: &[&str] = &[ \"cd\", \"pushd\", \"popd\", \"export\", \"declare\", \"typeset\", \"readonly\", \"local\", \"set\", \"unset\", \"source\", \".\", \"true\", \":\", ]; ",
+"doc": "/// Statements that only set up the commands after them (05.30): the words above, and the rest of the shell's.",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-capabilities/src/digest.rs:181"
+],
+"n_other": 1
+},
+{
+"at": "crates/forge-packs/src/load/cond.rs:43",
+"name": "NOUN",
+"vis": "priv",
+"def_": "const NOUN: &'static str; ",
+"doc": "/// What it names, in \"no <noun> X is loaded\".",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-packs/src/load/cond.rs:51",
+"name": "NOUN",
+"vis": "priv",
+"def_": "const NOUN: &'static str = $noun; ",
+"doc": "",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-model/src/decisions.rs:105",
+"name": "PROJECT",
+"vis": "priv",
+"def_": "static PROJECT: ProjectConfig = ProjectConfig { add: BTreeSet::new(), remove: BTreeSet::new(), decisions: BTreeMap::new(), accept: Vec::new(), roles: BTreeMap::new(), settings: BTreeMap::new(), notes: Vec::new(), }; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-services/src/mcp/mod.rs:23",
+"crates/forge-services/src/mcp/mod.rs:100"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-model/src/decisions.rs:114",
+"name": "PERSONAL",
+"vis": "priv",
+"def_": "static PERSONAL: PersonalConfig = PersonalConfig { takes: BTreeSet::new(), notes: Vec::new() }; ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-packs/src/load/support/versions.rs:114",
+"name": "READER_NAMES",
+"vis": "priv",
+"def_": "const READER_NAMES: &[&str] = &[\"scratch\", \"cache\", \"dir\"]; ",
+"doc": "/// The placeholder names a reader declares for its operation's template (06.38): its `writes`, `{report}` when it /// reads a report, and the run's `{scratch}`, `{cache}` and `{dir}`.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-packs/src/load/items/enforce.rs:249",
+"name": "DEFAULT_TIMEOUT_SECS",
+"vis": "priv",
+"def_": "const DEFAULT_TIMEOUT_SECS: u32 = 300; ",
+"doc": "/// A `run` enforcement's timeout when it gives none (04, 08.6).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-packs/src/model/items.rs:563",
+"name": "ORDER",
+"vis": "pub",
+"def_": "pub const ORDER: [Step; 8] = [ Step::Ratchets, Step::Patterns, Step::Phase(Phase::Format), Step::Phase(Phase::Lint), Step::Phase(Phase::Codegen), Step::Phase(Phase::Typecheck), Step::Phase(Phase::Migration), Step::Phase(Phase::Test), ]; ",
+"doc": "/// Every step, in run order (08.19).",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-check/src/policy.rs:193",
+"crates/forge-check/src/policy.rs:232",
+"crates/forge-check/src/run/steps.rs:37",
+"crates/forge-check/src/run/jobs.rs:96"
+],
+"n_other": 4
+},
+{
+"at": "crates/forge-packs/src/model/condition.rs:36",
+"name": "LATEST",
+"vis": "priv",
+"def_": "const LATEST: EvalTime; ",
+"doc": "/// The latest time an atom of such a condition may need.",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-packs/src/model/condition.rs:51",
+"name": "LATEST",
+"vis": "priv",
+"def_": "const LATEST: EvalTime = EvalTime::Plan; ",
+"doc": "",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-packs/src/model/condition.rs:55",
+"name": "LATEST",
+"vis": "priv",
+"def_": "const LATEST: EvalTime = EvalTime::Run; ",
+"doc": "",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-sdk/src/ecosystem.rs:78",
+"name": "AS_WRITTEN",
+"vis": "pub",
+"def_": "pub const AS_WRITTEN: NamesCode = NamesCode { normalise: str::to_owned, wildcard: |_| None, layout: InstallLayout::Flat }; ",
+"doc": "/// Names compare as written: an ecosystem without `names`.",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-ecosystems/src/python/mod.rs:46"
+],
+"n_other": 1
+},
+{
+"at": "crates/forge-packs/src/model/code.rs:54",
+"name": "KIND",
+"vis": "priv",
+"def_": "const KIND: CodeKind; ",
+"doc": "/// The kind.",
+"uses_same": 3,
+"uses_other": [
+"crates/forge-packs/src/load/mod.rs:125",
+"crates/forge-packs/src/load/mod.rs:126",
+"crates/forge-packs/src/load/mod.rs:137",
+"crates/forge-sdk/src/registry.rs:180",
+"crates/forge-sdk/src/registry.rs:181",
+"crates/forge-sdk/src/registry.rs:183",
+"crates/forge-sdk/src/registry.rs:226",
+"crates/forge-sdk/src/registry.rs:228"
+],
+"n_other": 8
+},
+{
+"at": "crates/forge-packs/src/model/code.rs:63",
+"name": "KIND",
+"vis": "priv",
+"def_": "const KIND: CodeKind = CodeKind::$name; ",
+"doc": "",
+"uses_same": 3,
+"uses_other": [
+"crates/forge-packs/src/load/mod.rs:125",
+"crates/forge-packs/src/load/mod.rs:126",
+"crates/forge-packs/src/load/mod.rs:137",
+"crates/forge-sdk/src/registry.rs:180",
+"crates/forge-sdk/src/registry.rs:181",
+"crates/forge-sdk/src/registry.rs:183",
+"crates/forge-sdk/src/registry.rs:226",
+"crates/forge-sdk/src/registry.rs:228"
+],
+"n_other": 8
+},
+{
+"at": "crates/forge-services/src/socket.rs:19",
+"name": "SUN_PATH_MAX",
+"vis": "priv",
+"def_": "const SUN_PATH_MAX: usize = 103; ",
+"doc": "/// The longest socket path `bind` takes everywhere (macOS's `sun_path` is 104 bytes, Linux's 108, with the NUL).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-services/src/server.rs:31",
+"name": "TYPES_STEM",
+"vis": "pub",
+"def_": "pub const TYPES_STEM: &str = \"types\"; ",
+"doc": "/// The type service's `<server>` in its state files (06.122).",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-app/src/pack/files.rs:70"
+],
+"n_other": 1
+},
+{
+"at": "crates/forge-services/src/types/service/connections.rs:191",
+"name": "NEXT",
+"vis": "priv",
+"def_": "static NEXT: AtomicU64 = AtomicU64::new(0); ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-tests/src/session.rs:59",
+"crates/forge-tests/src/session.rs:60"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-services/src/mcp/mod.rs:23",
+"name": "PROJECT",
+"vis": "priv",
+"def_": "const PROJECT: &str = \"{project}\"; ",
+"doc": "/// The placeholder of `start.args` that stands for `start.project`.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-model/src/decisions.rs:105",
+"crates/forge-model/src/decisions.rs:115"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-services/src/mcp/mod.rs:25",
+"name": "ROOT",
+"vis": "priv",
+"def_": "const ROOT: &str = \"root\"; ",
+"doc": "/// The placeholder of `start.project` and `index` for the repository.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-app/src/servers.rs:216",
+"crates/forge-app/src/servers.rs:248",
+"crates/forge-app/src/hook/cache.rs:215",
+"crates/forge-app/src/hook/cache.rs:260",
+"crates/forge-model/tests/conditions.rs:80",
+"crates/forge-model/src/units.rs:21",
+"crates/forge-model/src/units.rs:124",
+"crates/forge-model/src/units.rs:134"
+],
+"n_other": 25
+},
+{
+"at": "crates/forge-services/src/mcp/mod.rs:27",
+"name": "COMMAND",
+"vis": "priv",
+"def_": "const COMMAND: &str = \"{command}\"; ",
+"doc": "/// The placeholder of `home.settings.entry` for a language server's command.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-services/src/policy.rs:43",
+"name": "SUPERVISION",
+"vis": "pub",
+"def_": "pub const SUPERVISION: Supervision = Supervision { start_wait: Duration::from_secs(60), restart_limit: 5, restart_window: Duration::from_secs(5 * 60), retry_after_failed: Duration::from_secs(30), idle_stop: Duration::from_secs(30 * 60), orphan_check: Duration::from_secs(10), stop_grace: Duration::from_secs(3), notes_kept: 10, }; ",
+"doc": "/// The one supervision table (06.117).",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-services/src/serve.rs:16",
+"crates/forge-services/src/serve.rs:96",
+"crates/forge-services/src/serve.rs:113",
+"crates/forge-services/src/start.rs:113"
+],
+"n_other": 4
+},
+{
+"at": "crates/forge-services/src/policy.rs:55",
+"name": "WAITS",
+"vis": "pub",
+"def_": "pub const WAITS: Waits = Waits { ping: Duration::from_secs(2), question: Duration::from_secs(20), language_request: Duration::from_secs(60), socket_gone: Duration::from_secs(5), poll: Duration::from_millis(20), }; ",
+"doc": "/// The clients' waits.",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-app/src/types.rs:4",
+"crates/forge-app/src/types.rs:20",
+"crates/forge-app/src/pack/test.rs:9",
+"crates/forge-app/src/pack/test.rs:160",
+"crates/forge-app/src/pack/test.rs:170",
+"crates/forge-app/src/pack/judge.rs:14",
+"crates/forge-app/src/pack/judge.rs:98",
+"crates/forge-app/src/pack/judge.rs:140"
+],
+"n_other": 20
+},
+{
+"at": "crates/forge-tests/src/serve.rs:17",
+"name": "START_SECS",
+"vis": "pub",
+"def_": "pub const START_SECS: u64 = 60; ",
+"doc": "/// How long a server is given to answer on its socket: the start wait of 06.117.",
+"uses_same": 4,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-tests/src/session.rs:59",
+"name": "NEXT",
+"vis": "priv",
+"def_": "static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1); ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-services/src/types/service/connections.rs:191",
+"crates/forge-services/src/types/service/connections.rs:192"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-services/src/mcp/proxy.rs:20",
+"name": "REPLAY_ID",
+"vis": "priv",
+"def_": "const REPLAY_ID: &str = \"forge-replay\"; ",
+"doc": "/// The id of a replayed `initialize`, whose answer Claude Code must not see.",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-tests/src/npm.rs:87",
+"name": "BUN",
+"vis": "priv",
+"def_": "static BUN: OnceLock<PathBuf> = OnceLock::new(); ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-tests/src/gg.rs:37",
+"name": "V",
+"vis": "priv",
+"def_": "static V: OnceLock<String> = OnceLock::new(); ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-guard/src/line/args.rs:80",
+"crates/forge-guard/src/line/args.rs:131"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-tests/src/gg.rs:158",
+"name": "CLEAN_SHELL",
+"vis": "pub",
+"def_": "pub const CLEAN_SHELL: &str = \"! grep -rqs BROKEN --include='*.txt' .\"; ",
+"doc": "/// A shell check that passes on a project whose text files hold no `BROKEN` line, and reports one that does: a /// script that passes on the test projects and still has a true match case.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-tests/tests/forge/s08_runs/steps.rs:9",
+"crates/forge-tests/tests/forge/s08_runs/steps.rs:27",
+"crates/forge-tests/tests/forge/s08_runs/steps.rs:39",
+"crates/forge-tests/tests/forge/s08_runs/steps.rs:42",
+"crates/forge-tests/tests/forge/s08_runs/steps.rs:112",
+"crates/forge-tests/tests/forge/s08_runs/steps.rs:340",
+"crates/forge-tests/tests/forge/s08_runs/steps.rs:430",
+"crates/forge-tests/tests/forge/s08_runs.rs:62"
+],
+"n_other": 10
+},
+{
+"at": "crates/forge-tests/src/selector.rs:22",
+"name": "SHIPPED_CONFIG",
+"vis": "pub",
+"def_": "pub const SHIPPED_CONFIG: &str = \"crates/forge-capabilities/data/selector.yaml\"; ",
+"doc": "/// The selector configuration Forge ships, relative to the workspace root.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-tests/src/selector.rs:24",
+"name": "KEY_VARIABLE",
+"vis": "pub",
+"def_": "pub const KEY_VARIABLE: &str = \"FORGE_TEST_SELECTOR_KEY\"; ",
+"doc": "/// The variable the loopback configuration reads its key from.",
+"uses_same": 3,
+"uses_other": [
+"crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:13",
+"crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:48",
+"crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:50",
+"crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:61",
+"crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:247"
+],
+"n_other": 5
+},
+{
+"at": "crates/forge-tests/src/selector.rs:26",
+"name": "DUMMY_KEY",
+"vis": "pub",
+"def_": "pub const DUMMY_KEY: &str = \"sk-forge-test-loopback\"; ",
+"doc": "/// The dummy key a test's Forge is given.",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-tests/src/selector.rs:28",
+"name": "CALL_PATH",
+"vis": "priv",
+"def_": "const CALL_PATH: &str = \"/select\"; ",
+"doc": "/// The path selector calls are posted to.",
+"uses_same": 3,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-tests/src/selector.rs:30",
+"name": "PROTOCOL",
+"vis": "priv",
+"def_": "const PROTOCOL: &str = \"noul\"; ",
+"doc": "/// The protocol the harness speaks.",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-tests/src/paths.rs:32",
+"name": "DIR",
+"vis": "priv",
+"def_": "static DIR: OnceLock<PathBuf> = OnceLock::new(); ",
+"doc": "",
+"uses_same": 3,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-tests/src/paths.rs:59",
+"name": "BUILD_PROFILE",
+"vis": "pub",
+"def_": "pub const BUILD_PROFILE: &str = \"forge-test\"; ",
+"doc": "/// The Cargo profile `cargo t` builds the binary under test with (`Cargo.toml`): optimised, since the suite runs /// the binary thousands of times.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-tests/src/paths.rs:94",
+"name": "DIR",
+"vis": "priv",
+"def_": "static DIR: OnceLock<PathBuf> = OnceLock::new(); ",
+"doc": "",
+"uses_same": 3,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-tests/src/paths.rs:129",
+"name": "RUN_LOCK",
+"vis": "priv",
+"def_": "const RUN_LOCK: &str = \".lock\"; ",
+"doc": "/// The lock file of a run's directory: each test process holds it shared while it lives, so that `cargo t` clears /// only the runs no process uses ([`clear_old_runs`]).",
+"uses_same": 3,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-tests/src/paths.rs:135",
+"name": "ROOT",
+"vis": "priv",
+"def_": "static ROOT: OnceLock<(PathBuf, fs::File)> = OnceLock::new(); ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-app/src/servers.rs:216",
+"crates/forge-app/src/servers.rs:248",
+"crates/forge-app/src/hook/cache.rs:215",
+"crates/forge-app/src/hook/cache.rs:260",
+"crates/forge-model/tests/conditions.rs:80",
+"crates/forge-model/src/units.rs:21",
+"crates/forge-model/src/units.rs:124",
+"crates/forge-model/src/units.rs:134"
+],
+"n_other": 25
+},
+{
+"at": "crates/forge-tests/src/paths.rs:172",
+"name": "TEST_PROJECT_DAYS",
+"vis": "priv",
+"def_": "const TEST_PROJECT_DAYS: u64 = 2; ",
+"doc": "/// How long a project that `forge pack test` installed stays in the shared cache (`<cache root>/test-projects/`). /// Forge keys them by their manifests and never removes one, so each change of a case's manifests adds one.",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-tests/src/paths.rs:197",
+"name": "PATH",
+"vis": "priv",
+"def_": "static PATH: OnceLock<String> = OnceLock::new(); ",
+"doc": "",
+"uses_same": 7,
+"uses_other": [
+"crates/forge-app/src/exec.rs:1",
+"crates/forge-app/src/exec.rs:5",
+"crates/forge-app/src/exec.rs:111",
+"crates/forge-app/src/activate.rs:38",
+"crates/forge-app/src/activate.rs:150",
+"crates/forge-app/src/activate.rs:158",
+"crates/forge-app/src/activate.rs:160",
+"crates/forge-app/src/exit.rs:52"
+],
+"n_other": 92
+},
+{
+"at": "crates/forge-tests/src/paths.rs:234",
+"name": "PASSED_THROUGH",
+"vis": "pub",
+"def_": "pub const PASSED_THROUGH: &[&str] = &[ \"HTTPS_PROXY\", \"https_proxy\", \"HTTP_PROXY\", \"http_proxy\", \"ALL_PROXY\", \"all_proxy\", \"NO_PROXY\", \"no_proxy\", \"SSL_CERT_FILE\", \"SSL_CERT_DIR\", \"USER\", \"LOGNAME\", \"RUST_BACKTRACE\", ]; ",
+"doc": "/// Variables passed through from the test process to Forge: proxies and certificates (downloads must work behind /// them), the user name, and Rust's backtrace switch.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-tests/src/fixtures.rs:122",
+"name": "ANY_FILE",
+"vis": "pub",
+"def_": "pub const ANY_FILE: &str = \"any-file\"; ",
+"doc": "/// The role whose files an [`ignore_setup`] keeps one root `.gitignore` for: every file. A pack (or the project) /// using one defines it with [`any_file_role`].",
+"uses_same": 3,
+"uses_other": [
+"crates/forge-tests/tests/forge/s02_packs/items.rs:122",
+"crates/forge-tests/tests/forge/s02_packs/activation.rs:42",
+"crates/forge-tests/tests/forge/s10_apply/tour.rs:129",
+"crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:17",
+"crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:91",
+"crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:166",
+"crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:186",
+"crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:295"
+],
+"n_other": 10
+},
+{
+"at": "crates/forge-tests/src/fixtures.rs:173",
+"name": "RULE",
+"vis": "pub",
+"def_": "pub const RULE: &str = \"t/no-todo\"; ",
+"doc": "/// The rule id the `gg` rules ([`crate::gg`]) get in pack `t`.",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-tests/tests/forge/s06_tools/reading.rs:29",
+"crates/forge-tests/tests/forge/s06_tools/reading.rs:59",
+"crates/forge-tests/tests/forge/s06_tools/reading.rs:70",
+"crates/forge-tests/tests/forge/s06_tools/reading.rs:83",
+"crates/forge-tests/tests/forge/s06_tools/reading.rs:148",
+"crates/forge-tests/tests/forge/s06_tools/reading.rs:168",
+"crates/forge-tests/tests/forge/s06_tools/reading.rs:191",
+"crates/forge-tests/tests/forge/s06_tools/reading.rs:195"
+],
+"n_other": 159
+},
+{
+"at": "crates/forge-tests/src/fixtures.rs:178",
+"name": "DUMP",
+"vis": "priv",
+"def_": "static DUMP: OnceLock<Value> = OnceLock::new(); ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-tests/src/fixtures.rs:243",
+"name": "BY_HAND",
+"vis": "pub",
+"def_": "pub const BY_HAND: &str = \"This project's checks run by themselves after each edit and when you stop; they are not run by hand.\"; ",
+"doc": "/// 09.46, 11.30.",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-tests/tests/forge/s09_session/entries.rs:205",
+"crates/forge-tests/tests/forge/s09_session/pre_tool.rs:45",
+"crates/forge-tests/tests/forge/s09_session/pre_tool.rs:108",
+"crates/forge-tests/tests/forge/s11_outputs_cli.rs:555",
+"crates/forge-tests/tests/forge/s11_outputs_cli.rs:560",
+"crates/forge-tests/tests/forge/s11_outputs_cli.rs:561"
+],
+"n_other": 6
+},
+{
+"at": "crates/forge-tests/src/fixtures.rs:246",
+"name": "STOPPED",
+"vis": "pub",
+"def_": "pub const STOPPED: &str = \"forge: stopped. Re-run with --force to overwrite, or move the files away.\"; ",
+"doc": "/// 10.5.",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-tests/tests/forge/s10_apply/remove.rs:90",
+"crates/forge-tests/tests/forge/s10_apply/tools.rs:149",
+"crates/forge-tests/tests/forge/s10_apply/apply.rs:91"
+],
+"n_other": 3
+},
+{
+"at": "crates/forge-tests/src/fixtures.rs:248",
+"name": "RERUN_YES",
+"vis": "pub",
+"def_": "pub const RERUN_YES: &str = \"Re-run with --yes to confirm non-interactively.\"; ",
+"doc": "/// 10.7.",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-tests/tests/forge/s10_apply/remove.rs:110",
+"crates/forge-tests/tests/forge/s10_apply/apply.rs:122"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-tests/src/fixtures.rs:251",
+"name": "TODO_RULE",
+"vis": "pub",
+"def_": "pub const TODO_RULE: &str = r#\" description: No TODO left in code. enforce: - grep: {pattern: \"TODO\"} tests: match: [{files: {app.py: \"x = 1  # TODO\\n\"}}] no_match: [{files: {app.py: \"x = 1\\n\"}}] \"#; ",
+"doc": "/// A rule finding every line holding `TODO`: `<path>:<line> No TODO left in code.`",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-tests/tests/forge/s09_session/stop.rs:21",
+"crates/forge-tests/tests/forge/s09_session/support.rs:51",
+"crates/forge-tests/tests/forge/s09_session/post_tool.rs:150",
+"crates/forge-tests/tests/forge/s09_session/post_tool.rs:229",
+"crates/forge-tests/tests/forge/s10_apply/entries.rs:101",
+"crates/forge-tests/tests/forge/s10_apply.rs:25",
+"crates/forge-tests/tests/forge/s11_outputs_cli.rs:60",
+"crates/forge-tests/tests/forge/s11_outputs_cli.rs:73"
+],
+"n_other": 9
+},
+{
+"at": "crates/forge-tests/src/fixtures.rs:260",
+"name": "TODO_MSG",
+"vis": "pub",
+"def_": "pub const TODO_MSG: &str = \"No TODO left in code.\"; ",
+"doc": "/// The agent text of a `TODO` finding, after its location.",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-tests/tests/forge/s09_session/stop.rs:103",
+"crates/forge-tests/tests/forge/s09_session/stop.rs:162",
+"crates/forge-tests/tests/forge/s09_session/stop.rs:181",
+"crates/forge-tests/tests/forge/s09_session/post_tool.rs:48",
+"crates/forge-tests/tests/forge/s09_session/post_tool.rs:49",
+"crates/forge-tests/tests/forge/s09_session/post_tool.rs:53",
+"crates/forge-tests/tests/forge/s09_session/post_tool.rs:62",
+"crates/forge-tests/tests/forge/s09_session/post_tool.rs:68"
+],
+"n_other": 23
+},
+{
+"at": "crates/forge-tests/src/fixtures.rs:263",
+"name": "NOTE_RULE",
+"vis": "pub",
+"def_": "pub const NOTE_RULE: &str = r#\" description: Notes are better kept in the tracker. severity: advice enforce: - grep: {pattern: \"NOTE\"} tests: match: [{files: {app.py: \"x = 1  # NOTE\\n\"}}] \"#; ",
+"doc": "/// An advice rule finding every line holding `NOTE`.",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-tests/tests/forge/s09_session/stop.rs:21",
+"crates/forge-tests/tests/forge/s11_outputs_cli.rs:61"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-tests/src/fixtures.rs:272",
+"name": "NOTE_MSG",
+"vis": "pub",
+"def_": "pub const NOTE_MSG: &str = \"Notes are better kept in the tracker.\"; ",
+"doc": "/// The agent text of a `NOTE` finding.",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-tests/tests/forge/s09_session/stop.rs:104",
+"crates/forge-tests/tests/forge/s09_session/stop.rs:118",
+"crates/forge-tests/tests/forge/s11_outputs_cli.rs:102"
+],
+"n_other": 3
+},
+{
+"at": "crates/forge-tests/src/fixtures.rs:275",
+"name": "SHIPIT_DENY",
+"vis": "pub",
+"def_": "pub const SHIPIT_DENY: &str = r#\" description: Shipping is done by the release pipeline. guards: - decision: deny command: {name: [shipit]} reason: Shipping is done by the release pipeline, not by hand. tests: match: [\"shipit now\"] no_match: [\"ls\"] \"#; ",
+"doc": "/// A guard denying `shipit`.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-tests/tests/forge/s09_session/support.rs:51",
+"crates/forge-tests/tests/forge/s09_session/plan.rs:9",
+"crates/forge-tests/tests/forge/s09_session/pre_tool.rs:38",
+"crates/forge-tests/tests/forge/s11_outputs_cli.rs:63"
+],
+"n_other": 4
+},
+{
+"at": "crates/forge-tests/src/fixtures.rs:286",
+"name": "SHIPIT_REASON",
+"vis": "pub",
+"def_": "pub const SHIPIT_REASON: &str = \"Shipping is done by the release pipeline, not by hand.\"; ",
+"doc": "/// [`SHIPIT_DENY`]'s reason.",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-tests/tests/forge/s09_session/plan.rs:14",
+"crates/forge-tests/tests/forge/s09_session/plan.rs:43",
+"crates/forge-tests/tests/forge/s09_session/plan.rs:51",
+"crates/forge-tests/tests/forge/s09_session/plan.rs:66",
+"crates/forge-tests/tests/forge/s09_session/plan.rs:73",
+"crates/forge-tests/tests/forge/s09_session/plan.rs:96",
+"crates/forge-tests/tests/forge/s09_session/entries.rs:206",
+"crates/forge-tests/tests/forge/s09_session/entries.rs:221"
+],
+"n_other": 10
+},
+{
+"at": "crates/forge-tests/src/fixtures.rs:289",
+"name": "NO_MORE_HACKS",
+"vis": "pub",
+"def_": "pub const NO_MORE_HACKS: &str = r#\" description: No more HACK markers than before. enforce: - grep: {mode: no-increase, pattern: \"HACK\"} tests: match: - {head: {a.txt: \"HACK\\n\"}, files: {a.txt: \"HACK\\nHACK\\n\"}} \"#; ",
+"doc": "/// A grep rule in `no-increase` mode: no more `HACK` lines than the base had (04.38).",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-tests/tests/forge/s09_session/post_tool.rs:109",
+"crates/forge-tests/tests/forge/s11_outputs_cli.rs:76",
+"crates/forge-tests/tests/forge/s11_outputs_cli.rs:87",
+"crates/forge-tests/tests/forge/s11_outputs_cli.rs:460"
+],
+"n_other": 4
+},
+{
+"at": "crates/forge-tests/src/fixtures.rs:299",
+"name": "READ_SECRETS",
+"vis": "pub",
+"def_": "pub const READ_SECRETS: &str = r#\" description: Secrets stay out of the session. permissions: - {decision: deny, rule: \"Read(secrets/**)\", via: hook, reason: The secrets folder stays out of the session.} tests: match: [\"Read(secrets/key.txt)\"] no_match: [\"Read(src/app.txt)\"] \"#; ",
+"doc": "/// A permission keeping `secrets/` out of the session, through the hook.",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-tests/tests/forge/s09_session/pre_tool.rs:129",
+"crates/forge-tests/tests/forge/s09_session/pre_tool.rs:218",
+"crates/forge-tests/tests/forge/s10_apply/entries.rs:144"
+],
+"n_other": 3
+},
+{
+"at": "crates/forge-tests/src/fixtures.rs:309",
+"name": "WEB_CHECK",
+"vis": "pub",
+"def_": "pub const WEB_CHECK: &str = r#\" description: Checks a web page in a browser. relevant: [\"The task needs a page checked in a real browser.\"] deliver: on-demand text: | Open the page in the browser and check what it shows. Then close it. \"#; ",
+"doc": "/// An on-demand capability: checking a web page in a browser; its text is two lines.",
+"uses_same": 0,
+"uses_other": [
+"crates/forge-tests/tests/forge/s10_apply/entries.rs:167",
+"crates/forge-tests/tests/forge/s11_outputs_cli.rs:221",
+"crates/forge-tests/tests/forge/s11_outputs_cli.rs:245",
+"crates/forge-tests/tests/forge/s11_outputs_cli.rs:403"
+],
+"n_other": 4
+},
+{
+"at": "crates/forge-tests/src/pack_test.rs:27",
+"name": "RUNNER",
+"vis": "pub",
+"def_": "pub const RUNNER: &str = \"FORGE_TESTS_PACK_RUNNER\"; ",
+"doc": "/// The variable that makes the `packs` test binary run the cases and exit (the background run of [`start`]).",
+"uses_same": 2,
+"uses_other": [
+"crates/forge-tests/tests/packs/main.rs:16"
+],
+"n_other": 1
+},
+{
+"at": "crates/forge-tests/src/pack_test.rs:30",
+"name": "CASE_KEYS",
+"vis": "priv",
+"def_": "const CASE_KEYS: &[&str] = &[\"match\", \"no_match\"]; ",
+"doc": "/// The `expect` keys of an item's `tests` that hold cases (02.64); `deps` holds what the cases install.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-tests/src/pack_test.rs:33",
+"name": "RUN_FILE",
+"vis": "priv",
+"def_": "const RUN_FILE: &str = \"run.json\"; ",
+"doc": "/// The file of a result that holds the run's exit code and stderr; it is written last.",
+"uses_same": 5,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-tests/src/pack_test.rs:36",
+"name": "KEEP_OLD",
+"vis": "priv",
+"def_": "const KEEP_OLD: Duration = Duration::from_secs(3600); ",
+"doc": "/// How long an earlier build's result is kept: another checkout's trials may still be reading it.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-tests/src/http.rs:166",
+"name": "MIRROR",
+"vis": "priv",
+"def_": "static MIRROR: OnceLock<HttpServer> = OnceLock::new(); ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-tests/src/http.rs:173",
+"name": "NPM",
+"vis": "priv",
+"def_": "static NPM: OnceLock<HttpServer> = OnceLock::new(); ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-tests/src/http.rs:222",
+"name": "FETCHES",
+"vis": "priv",
+"def_": "static FETCHES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0); ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-tests/src/uv.rs:29",
+"name": "UV",
+"vis": "priv",
+"def_": "static UV: OnceLock<PathBuf> = OnceLock::new(); ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-tests/src/terminal.rs:18",
+"name": "EXPECT_SECS",
+"vis": "pub",
+"def_": "pub const EXPECT_SECS: u64 = 60; ",
+"doc": "/// How long [`Terminal::expect`] waits for a text.",
+"uses_same": 4,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-tests/src/terminal.rs:259",
+"name": "ESCAPES",
+"vis": "priv",
+"def_": "static ESCAPES: std::sync::OnceLock<Regex> = std::sync::OnceLock::new(); ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-tools/src/provided.rs:17",
+"name": "LIMIT",
+"vis": "priv",
+"def_": "const LIMIT: Duration = Duration::from_secs(60); ",
+"doc": "/// How long a provider may take: it may build what it answers from on its first run, and a hook waits for it.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-ecosystems/src/python/probe.rs:28",
+"crates/forge-ecosystems/src/python/probe.rs:33"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-tests/src/project.rs:17",
+"name": "GIT_IDENTITY",
+"vis": "priv",
+"def_": "const GIT_IDENTITY: &[(&str, &str)] = &[ (\"GIT_AUTHOR_NAME\", \"Forge Test\"), (\"GIT_AUTHOR_EMAIL\", \"test@forge.invalid\"), (\"GIT_COMMITTER_NAME\", \"Forge Test\"), (\"GIT_COMMITTER_EMAIL\", \"test@forge.invalid\"), (\"GIT_AUTHOR_DATE\", \"2026-01-01T00:00:00Z\"), (\"GIT_COMMITTER_DATE\", \"2026-01-01T00:00:00Z\"), ]; ",
+"doc": "/// The fixed identity and date of every commit a test makes, so hashes are the same on every run.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-tools/src/output.rs:9",
+"name": "RE",
+"vis": "priv",
+"def_": "static RE: OnceLock<Option<regex::Regex>> = OnceLock::new(); ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-check/src/exec/shell.rs:108",
+"crates/forge-check/src/exec/shell.rs:109",
+"crates/forge-check/src/exec/shell.rs:117",
+"crates/forge-check/src/exec/shell.rs:118",
+"crates/forge-tools/src/read/diagnostics.rs:14",
+"crates/forge-tools/src/read/diagnostics.rs:15",
+"crates/forge-tools/src/versions.rs:151",
+"crates/forge-tools/src/versions.rs:152"
+],
+"n_other": 10
+},
+{
+"at": "crates/forge-tests/src/process.rs:15",
+"name": "FINISH_SECS",
+"vis": "pub",
+"def_": "pub const FINISH_SECS: u64 = 120; ",
+"doc": "/// How long [`Running::finish`] waits for the process to end before killing it and failing.",
+"uses_same": 2,
+"uses_other": [
+"crates/forge-tests/src/terminal.rs:14",
+"crates/forge-tests/src/terminal.rs:188",
+"crates/forge-tests/src/terminal.rs:204",
+"crates/forge-tests/src/terminal.rs:208",
+"crates/forge-tests/src/terminal.rs:210"
+],
+"n_other": 5
+},
+{
+"at": "crates/forge-tools/src/resolve.rs:224",
+"name": "VERSION_TIMEOUT",
+"vis": "priv",
+"def_": "const VERSION_TIMEOUT: Duration = Duration::from_secs(30); ",
+"doc": "/// How long a version question may take.",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-tools/src/served.rs:19",
+"name": "ASK_LIMIT",
+"vis": "priv",
+"def_": "const ASK_LIMIT: Duration = Duration::from_secs(60); ",
+"doc": "/// How long a server may take when the run gives no timeout.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-app/src/environments.rs:29",
+"crates/forge-app/src/environments.rs:286"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-tools/src/versions.rs:18",
+"name": "FILE",
+"vis": "priv",
+"def_": "const FILE: &str = \"tool-versions.json\"; ",
+"doc": "/// The file under `<state>/facts/`.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-app/src/hook/notes.rs:16",
+"crates/forge-app/src/hook/notes.rs:46",
+"crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:347",
+"crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:361"
+],
+"n_other": 4
+},
+{
+"at": "crates/forge-tools/src/versions.rs:57",
+"name": "ENTRIES",
+"vis": "priv",
+"def_": "const ENTRIES: usize = 200; ",
+"doc": "/// The entries kept (06.12).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-tools/src/versions.rs:151",
+"name": "RE",
+"vis": "priv",
+"def_": "static RE: OnceLock<Option<regex::Regex>> = OnceLock::new(); ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-check/src/exec/shell.rs:108",
+"crates/forge-check/src/exec/shell.rs:109",
+"crates/forge-check/src/exec/shell.rs:117",
+"crates/forge-check/src/exec/shell.rs:118",
+"crates/forge-tools/src/read/diagnostics.rs:14",
+"crates/forge-tools/src/read/diagnostics.rs:15",
+"crates/forge-tools/src/output.rs:9",
+"crates/forge-tools/src/output.rs:10"
+],
+"n_other": 10
+},
+{
+"at": "crates/forge-tools/src/provision.rs:39",
+"name": "MARKER",
+"vis": "pub",
+"def_": "pub const MARKER: &str = \".forge-installed\"; ",
+"doc": "/// Written last into a package install: its presence means the install completed (06.91).",
+"uses_same": 2,
+"uses_other": [
+"crates/forge-tests/tests/forge/s09_session/stop.rs:10",
+"crates/forge-tests/tests/forge/s09_session/stop.rs:21"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-tools/src/provision.rs:85",
+"name": "INSTALL_TIMEOUT",
+"vis": "priv",
+"def_": "const INSTALL_TIMEOUT: Duration = Duration::from_secs(15 * 60); ",
+"doc": "/// How long an installer may run.",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-app/src/pack/install.rs:21",
+"crates/forge-app/src/pack/install.rs:150"
+],
+"n_other": 2
+},
+{
+"at": "crates/forge-tools/src/config/dialect.rs:741",
+"name": "SPREAD",
+"vis": "priv",
+"def_": "const SPREAD: &str = \"\\n  ...forge,\\n\"; ",
+"doc": "",
+"uses_same": 2,
+"uses_other": [],
+"n_other": 0
+},
+{
+"at": "crates/forge-tools/src/read/diagnostics.rs:14",
+"name": "RE",
+"vis": "priv",
+"def_": "static RE: OnceLock<Option<Regex>> = OnceLock::new(); ",
+"doc": "",
+"uses_same": 1,
+"uses_other": [
+"crates/forge-check/src/exec/shell.rs:108",
+"crates/forge-check/src/exec/shell.rs:109",
+"crates/forge-check/src/exec/shell.rs:117",
+"crates/forge-check/src/exec/shell.rs:118",
+"crates/forge-tools/src/output.rs:9",
+"crates/forge-tools/src/output.rs:10",
+"crates/forge-tools/src/versions.rs:151",
+"crates/forge-tools/src/versions.rs:152"
+],
+"n_other": 10
+},
+{
+"at": "crates/forge-tools/src/config/mod.rs:19",
+"name": "FORGE_LAYERS",
+"vis": "pub",
+"def_": "pub const FORGE_LAYERS: &str = \".forge/tools\"; ",
+"doc": "/// Forge's layers directory (06.59 \"Forge's layer\").",
+"uses_same": 3,
+"uses_other": [
+"crates/forge-apply/src/desired/tools.rs:157"
+],
+"n_other": 1
+},
+{
+"at": "crates/forge-tools/src/config/mod.rs:21",
+"name": "PERSONAL_LAYERS",
+"vis": "pub",
+"def_": "pub const PERSONAL_LAYERS: &str = \".forge/personal/tools\"; ",
+"doc": "/// The personal layers directory (06.66).",
+"uses_same": 1,
+"uses_other": [],
+"n_other": 0
+}
+]

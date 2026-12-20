@@ -1,0 +1,5702 @@
+{
+"pseudo-terminal size": [
+"h17.findings.jsonl"
+],
+"exit code of an ended process": [
+"h17.findings.jsonl"
+],
+"shell quoting of a word": [
+"fam:concepts",
+"fam:multi",
+"p00.findings.jsonl",
+"p00.jsonl"
+],
+"program name": [
+"p00.findings.jsonl"
+],
+"request to pack code about its unit": [
+"p00.findings.jsonl"
+],
+"request to a setup action's code": [
+"p00.findings.jsonl",
+"p00.jsonl"
+],
+"data a code entry declares": [
+"fam:concepts",
+"fam:multi",
+"p00.findings.jsonl",
+"p00.jsonl"
+],
+"this machine's OS as policies name it": [
+"p00.findings.jsonl",
+"p00.jsonl",
+"t19.findings.jsonl"
+],
+"a use case's output and ending": [
+"p00.findings.jsonl"
+],
+"no terminal": [
+"fam:concepts",
+"p00.findings.jsonl",
+"p00.jsonl"
+],
+"install method of this Forge": [
+"p00.findings.jsonl",
+"p00.jsonl"
+],
+"one read of a loaded level for setup commands": [
+"p00.jsonl"
+],
+"whether the installed Forge is older than the pinned one": [
+"p00.jsonl"
+],
+"a level made ready for runs": [
+"fam:concepts",
+"p00.jsonl"
+],
+"reading a loaded level and making it ready": [
+"fam:concepts",
+"p00.jsonl"
+],
+"loader inventory of a context": [
+"fam:concepts",
+"p00.jsonl"
+],
+"debug text of a context": [
+"fam:concepts",
+"p00.jsonl"
+],
+"no terminal: every question answered no": [
+"fam:concepts",
+"p00.jsonl"
+],
+"no terminal: tour": [
+"fam:concepts",
+"p00.jsonl"
+],
+"no tour: rules stage": [
+"fam:concepts",
+"p00.jsonl"
+],
+"no tour: files stage": [
+"fam:concepts",
+"p00.jsonl"
+],
+"no tour: tools stage": [
+"fam:concepts",
+"p00.jsonl"
+],
+"no tour: tool progress": [
+"fam:concepts",
+"p00.jsonl"
+],
+"latest release version": [
+"c06-files.findings.jsonl",
+"fam:concepts",
+"p00.jsonl"
+],
+"forge self update command": [
+"fam:concepts",
+"p00.jsonl"
+],
+"a level read once for setup commands": [
+"p00.jsonl"
+],
+"a level made ready": [
+"p00.jsonl"
+],
+"what a level is read into": [
+"fam:concepts",
+"p00.jsonl"
+],
+"the World, registries and ports of a command": [
+"p00.jsonl"
+],
+"stdout closed": [
+"c09-errtypes.findings.jsonl",
+"c09-errtypes.rows.jsonl",
+"fam:concepts",
+"p00.jsonl"
+],
+"where a use case's words go": [
+"fam:concepts",
+"p00.jsonl"
+],
+"whether a person can be asked": [
+"c06-items.rows.jsonl",
+"fam:concepts",
+"p00.jsonl"
+],
+"a question to the person": [
+"fam:concepts",
+"p00.jsonl"
+],
+"the person's answer": [
+"fam:concepts",
+"p00.jsonl"
+],
+"the person at the terminal": [
+"fam:concepts",
+"p00.jsonl"
+],
+"no terminal prompt": [
+"fam:concepts",
+"p00.jsonl"
+],
+"no terminal tour": [
+"fam:concepts",
+"p00.jsonl"
+],
+"cargo install line": [
+"p00.jsonl"
+],
+"largest latest file read": [
+"fam:concepts",
+"p00.jsonl"
+],
+"how Forge was installed": [
+"p00.jsonl"
+],
+"environment activation exports and context lines": [
+"fam:concepts",
+"p01.findings.jsonl",
+"p01.jsonl"
+],
+"agent shell activations": [
+"fam:concepts",
+"p01.jsonl"
+],
+"seconds in an hour": [
+"p01.jsonl"
+],
+"seconds in a day": [
+"p01.jsonl",
+"p09.findings.jsonl",
+"p09.jsonl"
+],
+"what the agent's shell activates": [
+"fam:concepts",
+"p01.jsonl"
+],
+"case manifests declaring the case packages": [
+"fam:concepts",
+"p02.jsonl"
+],
+"ecosystems a case's tools read": [
+"fam:concepts",
+"p02.jsonl"
+],
+"item added once": [
+"p03.jsonl"
+],
+"lines joined with a trailing newline": [
+"fam:concepts",
+"fam:multi",
+"p03.jsonl"
+],
+"text of a capability for forge use": [
+"p04.findings.jsonl",
+"p04.jsonl"
+],
+"name of the use subcommand": [
+"p04.findings.jsonl",
+"p04.jsonl"
+],
+"program name in messages": [
+"p04.findings.jsonl"
+],
+"ecosystems with an environment": [
+"fam:concepts",
+"p04.jsonl"
+],
+"environment rooted at a directory": [
+"fam:concepts",
+"p04.jsonl"
+],
+"environment rebuilt from links to its packages": [
+"fam:concepts",
+"p04.jsonl"
+],
+"debug view of manifests": [
+"fam:concepts",
+"p04.jsonl"
+],
+"capability not available error": [
+"p04.jsonl"
+],
+"ecosystem environment with prepare": [
+"fam:concepts",
+"p04.jsonl"
+],
+"the change as an action request reads it (now, base, existed, changed)": [
+"p05.findings.jsonl"
+],
+"forge-failure answer": [
+"p05.findings.jsonl",
+"p05.jsonl"
+],
+"candidate about a file as a whole": [
+"p05.findings.jsonl",
+"p05.jsonl"
+],
+"grep patterns": [
+"p05.findings.jsonl"
+],
+"action request scratch directory": [
+"p05.findings.jsonl"
+],
+"pattern driver file reading": [
+"p05.findings.jsonl"
+],
+"ratchet direction": [
+"p05.findings.jsonl"
+],
+"module root of an unresolved import": [
+"p05.findings.jsonl"
+],
+"block text without formatting": [
+"fam:concepts",
+"p05.findings.jsonl",
+"p05.jsonl"
+],
+"linked grammars": [
+"p05.findings.jsonl"
+],
+"lock-updated dependencies shown": [
+"p05.findings.jsonl"
+],
+"support block name length": [
+"p05.findings.jsonl"
+],
+"action request of a function or extension": [
+"p05.findings.jsonl",
+"p05.jsonl"
+],
+"four types named Hit, two named Tree, two Entry, two Check": [
+"p05.findings.jsonl"
+],
+"engine function run as an action": [
+"fam:concepts",
+"p05.jsonl"
+],
+"pack extension run as an action (panic caught)": [
+"fam:concepts",
+"p05.jsonl"
+],
+"trigger as a check entry's runs word": [
+"p05.jsonl"
+],
+"action response read as findings": [
+"fam:concepts",
+"p05.jsonl"
+],
+"unresolved imports of declared dependencies dropped (08.45)": [
+"fam:concepts",
+"p05.jsonl"
+],
+"linked grammar by name": [
+"fam:concepts",
+"p05.jsonl"
+],
+"ast-grep rule compiled for a grammar": [
+"fam:concepts",
+"p05.jsonl"
+],
+"names of the linked grammars": [
+"fam:concepts",
+"p05.jsonl"
+],
+"load-time check of an ast-grep rule": [
+"fam:concepts",
+"p05.jsonl"
+],
+"matches of an ast-grep rule in a source": [
+"fam:concepts",
+"p05.jsonl"
+],
+"rule compiled for the job's grammar": [
+"fam:concepts",
+"p05.jsonl"
+],
+"ast-grep enforcement run": [
+"fam:concepts",
+"p05.jsonl"
+],
+"pattern compiled with case option": [
+"fam:concepts",
+"p05.jsonl"
+],
+"patterns of a grep enforcement per record": [
+"fam:concepts",
+"p05.jsonl"
+],
+"whether a match is dropped by unless": [
+"fam:concepts",
+"p05.jsonl"
+],
+"findings in one text per line, distinct messages": [
+"fam:concepts",
+"p05.jsonl"
+],
+"grep enforcement run": [
+"fam:concepts",
+"p05.jsonl"
+],
+"pattern driver: forbid per match, ratchet by counts": [
+"fam:concepts",
+"p05.jsonl"
+],
+"ratchet over per-file counts": [
+"fam:concepts",
+"p05.jsonl"
+],
+"severity of the request's rule": [
+"p05.jsonl"
+],
+"what a failed tool answer says": [
+"fam:concepts",
+"p05.jsonl"
+],
+"whether a tool answer succeeded": [
+"fam:concepts",
+"p05.jsonl"
+],
+"lock-sync engine function": [
+"fam:concepts",
+"p05.jsonl"
+],
+"lock-updated engine function": [
+"fam:concepts",
+"p05.jsonl"
+],
+"lock of a manifest with its path": [
+"fam:concepts",
+"p05.jsonl"
+],
+"dependencies changed that no changed lock line names": [
+"fam:concepts",
+"p05.jsonl"
+],
+"debug form of the engine functions": [
+"fam:concepts",
+"p05.jsonl"
+],
+"engine functions constructed": [
+"fam:concepts",
+"p05.jsonl"
+],
+"manifests reader of the engine": [
+"fam:concepts",
+"p05.jsonl"
+],
+"engine functions registered with the pack code": [
+"fam:concepts",
+"p05.jsonl"
+],
+"function or extension called by name": [
+"fam:concepts",
+"p05.jsonl"
+],
+"moments of a request": [
+"fam:concepts",
+"p05.jsonl"
+],
+"change of a request": [
+"fam:concepts",
+"p05.jsonl"
+],
+"path in the unit now": [
+"p05.jsonl"
+],
+"text of a unit file now": [
+"p05.jsonl"
+],
+"whether a unit file exists now": [
+"p05.jsonl"
+],
+"text of a file at the base": [
+"p05.jsonl"
+],
+"whether the base had a file": [
+"p05.jsonl"
+],
+"whether the change changed a path": [
+"p05.jsonl"
+],
+"candidate about no file": [
+"p05.jsonl"
+],
+"debug form of test blocks": [
+"fam:concepts",
+"p05.jsonl"
+],
+"test blocks compiled from the catalog": [
+"fam:concepts",
+"p05.jsonl"
+],
+"whether a path's language has test blocks": [
+"fam:concepts",
+"p05.jsonl"
+],
+"test and support blocks of a source": [
+"fam:concepts",
+"p05.jsonl"
+],
+"blocks a change edited or removed": [
+"fam:concepts",
+"p05.jsonl"
+],
+"engine function call contract": [
+"fam:concepts",
+"p05.jsonl"
+],
+"what an action's code entry declared": [
+"fam:concepts",
+"p05.jsonl"
+],
+"grammars this build links": [
+"fam:concepts",
+"p05.jsonl"
+],
+"grammars port given to the loader": [
+"fam:concepts",
+"p05.jsonl"
+],
+"one ast-grep match": [
+"fam:concepts",
+"p05.jsonl"
+],
+"pattern ready to match": [
+"fam:concepts",
+"p05.jsonl"
+],
+"lock-sync with": [
+"fam:concepts",
+"p05.jsonl"
+],
+"engine functions and pack checks by name": [
+"fam:concepts",
+"p05.jsonl"
+],
+"engine function signature": [
+"fam:concepts",
+"p05.jsonl"
+],
+"engine function table": [
+"fam:concepts",
+"p05.jsonl"
+],
+"what a function reads of the change": [
+"p05.jsonl"
+],
+"metavariable naming a block": [
+"fam:concepts",
+"p05.jsonl"
+],
+"what became of a test block": [
+"fam:concepts",
+"p05.jsonl"
+],
+"one edited test block": [
+"fam:concepts",
+"p05.jsonl"
+],
+"block of a test file": [
+"fam:concepts",
+"p05.jsonl"
+],
+"language grammar and compiled test block rules": [
+"fam:concepts",
+"p05.jsonl"
+],
+"test blocks per language": [
+"fam:concepts",
+"p05.jsonl"
+],
+"one block rule match": [
+"fam:concepts",
+"p05.jsonl"
+],
+"line of a sidebar row": [
+"fam:concepts",
+"p06.findings.jsonl",
+"p06.jsonl"
+],
+"main panel of the tour": [
+"fam:concepts",
+"p06.findings.jsonl",
+"p06.jsonl"
+],
+"effect of a key": [
+"p06.findings.jsonl"
+],
+"command dispatch": [
+"p06.findings.jsonl"
+],
+"exit of an internal entry": [
+"p06.findings.jsonl"
+],
+"answer of an internal entry": [
+"p06.findings.jsonl"
+],
+"exit and text of a clap error": [
+"p06.findings.jsonl",
+"p06.jsonl"
+],
+"which command an argument list runs": [
+"fam:concepts",
+"fam:multi",
+"p06.findings.jsonl"
+],
+"reply to a question": [
+"fam:concepts",
+"p06.findings.jsonl",
+"p06.jsonl"
+],
+"JSON a hidden command got on stdin": [
+"p06.findings.jsonl",
+"p06.jsonl"
+],
+"decisions of the composition root": [
+"p06.findings.jsonl"
+],
+"tour rows": [
+"p06.findings.jsonl"
+],
+"tour accent colour": [
+"p06.findings.jsonl"
+],
+"number of choices of a tour step": [
+"p06.findings.jsonl"
+],
+"depth of a pack": [
+"fam:concepts",
+"fam:multi",
+"p06.findings.jsonl"
+],
+"what a key did": [
+"fam:concepts",
+"p06.findings.jsonl",
+"p06.jsonl"
+],
+"level of a setup command": [
+"p06.findings.jsonl"
+],
+"forge check --all flag": [
+"p06.findings.jsonl"
+],
+"exit of a use case's error": [
+"p06.findings.jsonl"
+],
+"whether a command renders a report": [
+"p06.jsonl"
+],
+"whether a command works at user level": [
+"p06.jsonl"
+],
+"registry of compiled pack code": [
+"p06.jsonl"
+],
+"run of an internal entry": [
+"p06.jsonl"
+],
+"process entry": [
+"fam:concepts",
+"p06.jsonl"
+],
+"name the program was invoked as": [
+"fam:concepts",
+"p06.jsonl"
+],
+"whether the arguments are a hook call": [
+"p06.jsonl"
+],
+"CPU time of this process": [
+"p06.jsonl"
+],
+"run of a command with debug log": [
+"fam:concepts",
+"p06.jsonl"
+],
+"order of agent refusal, launcher and note routing": [
+"fam:concepts",
+"p06.jsonl"
+],
+"exit code and text of a use case's end": [
+"p06.jsonl"
+],
+"settings target of a level": [
+"fam:concepts",
+"p06.jsonl"
+],
+"render form of --json": [
+"fam:concepts",
+"p06.jsonl"
+],
+"command dispatch to its use case": [
+"fam:concepts",
+"p06.jsonl"
+],
+"line the person typed": [
+"fam:concepts",
+"p06.jsonl"
+],
+"tour of apply": [
+"fam:concepts",
+"p06.jsonl"
+],
+"whether a person is at the terminal": [
+"fam:concepts",
+"p06.jsonl"
+],
+"read with echo off": [
+"fam:concepts",
+"p06.jsonl"
+],
+"tour screen opened on the terminal": [
+"fam:concepts",
+"p06.jsonl"
+],
+"depth of a tour pack": [
+"p06.jsonl"
+],
+"first unanswered pack": [
+"fam:concepts",
+"p06.jsonl"
+],
+"first unanswered file step": [
+"fam:concepts",
+"p06.jsonl"
+],
+"sidebar rows": [
+"fam:concepts",
+"p06.jsonl"
+],
+"whether arrows can stop on a row": [
+"fam:concepts",
+"p06.jsonl"
+],
+"focus and choice on a row": [
+"fam:concepts",
+"p06.jsonl"
+],
+"focus on the stage's next step": [
+"fam:concepts",
+"p06.jsonl"
+],
+"focus moved up or down": [
+"fam:concepts",
+"p06.jsonl"
+],
+"effect of a key in the tour": [
+"fam:concepts",
+"p06.jsonl"
+],
+"tour loop until a stage is answered": [
+"fam:concepts",
+"p06.jsonl"
+],
+"draw of the tour": [
+"fam:concepts",
+"p06.jsonl"
+],
+"frame of the tour": [
+"fam:concepts",
+"p06.jsonl"
+],
+"progress bar of the tour": [
+"fam:concepts",
+"p06.jsonl"
+],
+"sidebar of the tour": [
+"fam:concepts",
+"p06.jsonl"
+],
+"choice buttons of a step": [
+"p06.jsonl"
+],
+"key help line": [
+"fam:concepts",
+"p06.jsonl"
+],
+"file steps stage of the tour": [
+"fam:concepts",
+"p06.jsonl"
+],
+"tools stage of the tour": [
+"fam:concepts",
+"p06.jsonl"
+],
+"progress of one tool in the tour": [
+"fam:concepts",
+"p06.jsonl"
+],
+"terminal restored when the tour ends": [
+"fam:concepts",
+"p06.jsonl"
+],
+"look of a tool's progress": [
+"fam:concepts",
+"p06.jsonl"
+],
+"choice index of a bind": [
+"p06.jsonl"
+],
+"short word of a bind": [
+"fam:concepts",
+"p06.jsonl"
+],
+"colour of a bind": [
+"fam:concepts",
+"p06.jsonl"
+],
+"label of a yes answer": [
+"fam:concepts",
+"p06.jsonl"
+],
+"label of a no answer": [
+"fam:concepts",
+"p06.jsonl"
+],
+"whole command line": [
+"fam:concepts",
+"p06.jsonl"
+],
+"one command": [
+"p06.jsonl"
+],
+"forge exec arguments": [
+"fam:concepts",
+"p06.jsonl"
+],
+"level flags of a setup command": [
+"fam:concepts",
+"p06.jsonl"
+],
+"forge apply flags": [
+"fam:concepts",
+"p06.jsonl"
+],
+"forge diff/status flags": [
+"fam:concepts",
+"p06.jsonl"
+],
+"forge explain flags": [
+"fam:concepts",
+"p06.jsonl"
+],
+"forge remove flags": [
+"fam:concepts",
+"p06.jsonl"
+],
+"forge check flags": [
+"fam:concepts",
+"p06.jsonl"
+],
+"forge use arguments": [
+"fam:concepts",
+"p06.jsonl"
+],
+"forge pack subcommands": [
+"fam:concepts",
+"p06.jsonl"
+],
+"forge self subcommands": [
+"fam:concepts",
+"p06.jsonl"
+],
+"forge hook arguments": [
+"fam:concepts",
+"p06.jsonl"
+],
+"forge internal subcommands": [
+"p06.jsonl"
+],
+"forge serve words": [
+"fam:concepts",
+"p06.jsonl"
+],
+"forge types arguments": [
+"fam:concepts",
+"p06.jsonl"
+],
+"terminal Prompt port": [
+"p06.jsonl"
+],
+"labels of a pack's or rule's answers": [
+"p06.jsonl"
+],
+"what each answer writes": [
+"p06.jsonl"
+],
+"sidebar width": [
+"fam:concepts",
+"p06.jsonl"
+],
+"tour stage in focus": [
+"fam:concepts",
+"p06.jsonl"
+],
+"sidebar row": [
+"fam:concepts",
+"p06.jsonl"
+],
+"apply's tour state and terminal": [
+"fam:concepts",
+"p06.jsonl"
+],
+"program name of forge": [
+"p07.findings.jsonl",
+"p07.jsonl"
+],
+"environment snapshot of values": [
+"fam:concepts",
+"p07.findings.jsonl",
+"p07.jsonl"
+],
+"forced choice of a variable": [
+"fam:concepts",
+"p07.findings.jsonl",
+"p07.jsonl"
+],
+"pub items used only inside forge-core": [
+"p07.findings.jsonl"
+],
+"wall clock time now": [
+"fam:concepts",
+"p07.jsonl"
+],
+"wall clock time since epoch": [
+"fam:concepts",
+"p07.jsonl"
+],
+"environment snapshot of the process": [
+"fam:concepts",
+"p07.jsonl"
+],
+"executable of this process": [
+"fam:concepts",
+"p07.jsonl"
+],
+"raw value of a variable": [
+"fam:concepts",
+"p07.jsonl"
+],
+"value of a variable": [
+"p07.jsonl"
+],
+"variables of the environment": [
+"fam:concepts",
+"p07.jsonl"
+],
+"working directory at start": [
+"fam:concepts",
+"p07.jsonl"
+],
+"path held by a variable": [
+"fam:concepts",
+"p07.jsonl"
+],
+"absolute path held by a variable": [
+"fam:concepts",
+"p07.jsonl"
+],
+"switch of a variable": [
+"fam:concepts",
+"p07.jsonl"
+],
+"world of this process": [
+"fam:concepts",
+"p07.jsonl"
+],
+"world of an environment": [
+"fam:concepts",
+"p07.jsonl"
+],
+"version of this build": [
+"p07.jsonl"
+],
+"wall clock port": [
+"fam:concepts",
+"p07.jsonl"
+],
+"invalid variable value": [
+"fam:concepts",
+"p07.jsonl"
+],
+"feature switched off": [
+"fam:concepts",
+"p07.jsonl"
+],
+"environment snapshot": [
+"fam:concepts",
+"p07.jsonl"
+],
+"environment port": [
+"fam:concepts",
+"p07.jsonl"
+],
+"ports of the process": [
+"fam:concepts",
+"p07.jsonl"
+],
+"char boundary at or before an offset": [
+"fam:concepts",
+"fam:multi",
+"p08.findings.jsonl",
+"p08.jsonl"
+],
+"identifier character": [
+"p08.findings.jsonl",
+"p08.jsonl"
+],
+"PEP 503 normalised name": [
+"p08.findings.jsonl",
+"p08.jsonl"
+],
+"top-level modules of installed distributions": [
+"p08.findings.jsonl",
+"p08.jsonl"
+],
+"distribution name of a dist-info directory": [
+"p08.findings.jsonl"
+],
+"site-packages of an environment": [
+"p08.findings.jsonl",
+"p08.jsonl"
+],
+"interpreter of an environment path": [
+"p08.findings.jsonl",
+"p08.jsonl"
+],
+"PYTHONPATH of a base tree copy": [
+"p08.findings.jsonl",
+"p08.jsonl"
+],
+"lowest version of a Poetry/Pipenv value": [
+"p08.findings.jsonl",
+"p08.jsonl"
+],
+"name of a PEP 508 requirement": [
+"p08.findings.jsonl"
+],
+"package.json dependency sections": [
+"c06-consts.rows.jsonl",
+"p08.findings.jsonl",
+"p09.jsonl"
+],
+"project files of a Python module": [
+"fam:concepts",
+"fam:multi",
+"p08.findings.jsonl",
+"p08.jsonl"
+],
+"docker socket of this machine": [
+"fam:concepts",
+"p08.findings.jsonl",
+"p08.jsonl"
+],
+"docker socket candidate paths": [
+"fam:concepts",
+"p08.findings.jsonl",
+"p08.jsonl"
+],
+"whether a docker daemon answers ping": [
+"fam:concepts",
+"p08.findings.jsonl",
+"p08.jsonl"
+],
+"home directory": [
+"fam:concepts",
+"fam:multi",
+"p08.findings.jsonl"
+],
+"pack code registration and data types": [
+"p08.findings.jsonl"
+],
+"spans of Python import statements": [
+"p08.findings.jsonl",
+"p08.jsonl"
+],
+"locked versions of a bun.lock": [
+"fam:concepts",
+"p08.findings.jsonl",
+"p08.jsonl"
+],
+"append unless present": [
+"p08.findings.jsonl",
+"p08.jsonl"
+],
+"registration of the docker pack's code": [
+"fam:concepts",
+"p08.jsonl"
+],
+"docker socket sandbox value": [
+"fam:concepts",
+"p08.jsonl"
+],
+"sandbox paths of the docker socket": [
+"fam:concepts",
+"p08.jsonl"
+],
+"socket path of a docker endpoint": [
+"fam:concepts",
+"p08.jsonl"
+],
+"socket named by DOCKER_HOST": [
+"p08.jsonl"
+],
+"docker CLI current context": [
+"p08.jsonl"
+],
+"registration of all ecosystem code": [
+"fam:concepts",
+"p08.jsonl"
+],
+"identifier start character": [
+"p08.jsonl"
+],
+"identifier at an offset": [
+"p08.jsonl"
+],
+"first identifier at or after an offset": [
+"p08.jsonl"
+],
+"trailing identifier of an expression": [
+"p08.jsonl"
+],
+"site-packages files of a virtual environment": [
+"p08.jsonl"
+],
+"paths a site-packages file adds": [
+"fam:concepts",
+"p08.jsonl"
+],
+"paths a virtual environment adds": [
+"fam:concepts",
+"p08.jsonl"
+],
+"whether a venv's python imports project code from the working tree": [
+"fam:concepts",
+"p08.jsonl"
+],
+"end of a Python string literal on its line": [
+"p08.jsonl"
+],
+"end of a Python logical line": [
+"p08.jsonl"
+],
+"registration of the python pack's code": [
+"fam:concepts",
+"p08.jsonl"
+],
+"declared dependency of a PEP 508 requirement": [
+"p08.jsonl"
+],
+"dependencies of a requirements list form": [
+"fam:concepts",
+"p08.jsonl"
+],
+"dependencies of a requirements file form": [
+"fam:concepts",
+"p08.jsonl"
+],
+"python language dependency of requires-python": [
+"fam:concepts",
+"p08.jsonl"
+],
+"python language dependency of a PEP 440 specifier": [
+"p08.jsonl"
+],
+"python language dependency of trove classifiers": [
+"fam:concepts",
+"p08.jsonl"
+],
+"python language dependency of a setup.py": [
+"fam:concepts",
+"p08.jsonl"
+],
+"python language dependency of named versions": [
+"fam:concepts",
+"p08.jsonl"
+],
+"dependencies of a Poetry/Pipenv constraints table": [
+"p08.jsonl"
+],
+"constraint string of a Poetry/Pipenv value": [
+"p08.jsonl"
+],
+"locked versions of a [[package]] TOML lock": [
+"p08.jsonl"
+],
+"locked versions of a Pipfile.lock": [
+"p08.jsonl"
+],
+"pyproject.toml with test dependencies added": [
+"fam:concepts",
+"p08.jsonl"
+],
+"modules of a distribution by its name": [
+"fam:concepts",
+"p08.jsonl"
+],
+"distributions and local folders in package directories": [
+"fam:concepts",
+"p08.jsonl"
+],
+"top-level module of a RECORD line": [
+"p08.jsonl"
+],
+"environment probed from its interpreter": [
+"p08.jsonl"
+],
+"reach of a type service": [
+"fam:concepts",
+"p08.jsonl"
+],
+"whether the service's environment was found": [
+"fam:concepts",
+"p08.jsonl"
+],
+"whether a file can see a package's types": [
+"fam:concepts",
+"p08.jsonl"
+],
+"imports of a file cached by stamp": [
+"fam:concepts",
+"p08.jsonl"
+],
+"installed distributions of site-packages": [
+"p08.jsonl"
+],
+"whether a distribution requires one of wanted, transitively": [
+"fam:concepts",
+"p08.jsonl"
+],
+"modules a Python text imports": [
+"p08.jsonl"
+],
+"top-level modules of a dist-info": [
+"p08.jsonl"
+],
+"lowest version of a PEP 440 specifier": [
+"p08.jsonl"
+],
+"range of a PEP 440 specifier": [
+"p08.jsonl"
+],
+"range of a Poetry/Pipenv constraint": [
+"p08.jsonl"
+],
+"lowest version of a Poetry/Pipenv constraint": [
+"p08.jsonl"
+],
+"name and specifier of a PEP 508 requirement": [
+"p08.jsonl"
+],
+"lowest version of a PEP 508 requirement": [
+"p08.jsonl"
+],
+"requirements of a requirements file": [
+"p08.jsonl"
+],
+"registration of the typescript pack's code": [
+"fam:concepts",
+"p08.jsonl"
+],
+"prefix a scoped wildcard name stands for": [
+"p08.jsonl"
+],
+"dependencies of an npm ranges form": [
+"fam:concepts",
+"p08.jsonl"
+],
+"dependency of a pinned package manager": [
+"fam:concepts",
+"p08.jsonl"
+],
+"name and version of a package manager pin": [
+"fam:concepts",
+"p08.jsonl"
+],
+"locked entry of a name and version": [
+"fam:concepts",
+"p08.jsonl"
+],
+"locked versions of a package-lock.json": [
+"fam:concepts",
+"p08.jsonl"
+],
+"locked versions of a pnpm-lock.yaml": [
+"fam:concepts",
+"p08.jsonl"
+],
+"locked versions of a yarn.lock": [
+"fam:concepts",
+"p08.jsonl"
+],
+"package.json with test dependencies added": [
+"fam:concepts",
+"p08.jsonl"
+],
+"member name after a dot": [
+"fam:concepts",
+"p08.jsonl"
+],
+"type reference's last name and end": [
+"fam:concepts",
+"p08.jsonl"
+],
+"offset past type arguments": [
+"fam:concepts",
+"p08.jsonl"
+],
+"names a type expression is made of": [
+"fam:concepts",
+"p08.jsonl"
+],
+"names of type parameters": [
+"fam:concepts",
+"p08.jsonl"
+],
+"whether trivia ends a type alias body": [
+"fam:concepts",
+"p08.jsonl"
+],
+"end of a type alias body": [
+"fam:concepts",
+"p08.jsonl"
+],
+"names a type alias body is made of": [
+"fam:concepts",
+"p08.jsonl"
+],
+"names a class or interface header extends": [
+"fam:concepts",
+"p08.jsonl"
+],
+"byte at an offset": [
+"fam:concepts",
+"p08.jsonl"
+],
+"whether a byte is a JS quote": [
+"p08.jsonl"
+],
+"whether => is at an offset": [
+"fam:concepts",
+"p08.jsonl"
+],
+"next code offset past whitespace and comments": [
+"fam:concepts",
+"p08.jsonl"
+],
+"end of a JS string literal": [
+"p08.jsonl"
+],
+"code bytes iterator": [
+"fam:concepts",
+"p08.jsonl"
+],
+"next code byte": [
+"fam:concepts",
+"p08.jsonl"
+],
+"offset past a bracket group": [
+"fam:concepts",
+"p08.jsonl"
+],
+"offset past a group, string or byte": [
+"fam:concepts",
+"p08.jsonl"
+],
+"last occurrence of a needle before an offset": [
+"fam:concepts",
+"p08.jsonl"
+],
+"type alias heads before an offset": [
+"p08.jsonl"
+],
+"whether a statement ends before an offset": [
+"fam:concepts",
+"p08.jsonl"
+],
+"alias whose body holds an offset": [
+"fam:concepts",
+"p08.jsonl"
+],
+"whether a name is preceded by type": [
+"fam:concepts",
+"p08.jsonl"
+],
+"declared name at an offset (TypeScript)": [
+"p08.jsonl"
+],
+"whether an offset is in an import clause (TypeScript)": [
+"p08.jsonl"
+],
+"last code byte before an offset": [
+"fam:concepts",
+"p08.jsonl"
+],
+"whether a name is an object literal key": [
+"fam:concepts",
+"p08.jsonl"
+],
+"docker pack data name": [
+"fam:concepts",
+"p08.jsonl"
+],
+"docker sandbox-values data file": [
+"fam:concepts",
+"p08.jsonl"
+],
+"docker-socket data entry": [
+"fam:concepts",
+"p08.jsonl"
+],
+"well-known docker socket": [
+"fam:concepts",
+"p08.jsonl"
+],
+"how long a daemon has to answer ping": [
+"fam:concepts",
+"p08.jsonl"
+],
+"variable the copy's paths go in": [
+"fam:concepts",
+"p08.jsonl"
+],
+"snippet listing project modules a venv imports from the tree": [
+"fam:concepts",
+"p08.jsonl"
+],
+"pep503 names code": [
+"c06-consts.rows.jsonl",
+"fam:concepts",
+"p08.jsonl"
+],
+"the language as a dependency name": [
+"fam:concepts",
+"p08.jsonl"
+],
+"test project's PyPI manifest": [
+"p08.jsonl"
+],
+"python-modules code": [
+"fam:concepts",
+"p08.jsonl"
+],
+"snippet printing an environment's prefix, version and package dirs": [
+"fam:concepts",
+"p08.jsonl"
+],
+"timeout of an interpreter probe": [
+"fam:concepts",
+"p08.jsonl"
+],
+"what answering reach needs": [
+"fam:concepts",
+"p08.jsonl"
+],
+"installed distributions' requirements and module owners": [
+"p08.jsonl"
+],
+"PEP 508 requirement": [
+"p08.jsonl"
+],
+"scoped names code": [
+"c06-consts.rows.jsonl",
+"fam:concepts",
+"p08.jsonl"
+],
+"test project's npm manifest": [
+"fam:concepts",
+"p08.jsonl"
+],
+"TS code bytes iterator": [
+"p08.jsonl"
+],
+"TS type words naming no declaration": [
+"p08.jsonl"
+],
+"TS declaration keywords": [
+"p08.jsonl"
+],
+"declared name at an offset": [
+"fam:concepts",
+"p08.jsonl"
+],
+"PEP 503 normal form of a name": [
+"p09.findings.jsonl",
+"p09.jsonl"
+],
+"dependency names a pyproject.toml declares": [
+"p09.findings.jsonl"
+],
+"dependencies of a package.json": [
+"p09.findings.jsonl",
+"p09.jsonl"
+],
+"name a PEP 508 requirement names": [
+"p09.findings.jsonl",
+"p09.jsonl"
+],
+"how a requirements file's entries are read": [
+"p09.findings.jsonl"
+],
+"whether a name matches a scope wildcard (@scope/*)": [
+"p09.findings.jsonl"
+],
+"module path of a relative JS/TS specifier": [
+"p09.findings.jsonl"
+],
+"files of a dotted Python module": [
+"p09.findings.jsonl",
+"p09.jsonl"
+],
+"files a `from m import *` may read": [
+"p09.findings.jsonl",
+"p09.jsonl"
+],
+"whether settings restrict DEFAULT_PERMISSION_CLASSES": [
+"p09.findings.jsonl",
+"p09.jsonl"
+],
+"whether a Python name is private": [
+"fam:concepts",
+"fam:multi",
+"p09.findings.jsonl",
+"p09.jsonl"
+],
+"where pack code reads the repository": [
+"p09.findings.jsonl"
+],
+"registry base URL replaced by an env var": [
+"p09.findings.jsonl"
+],
+"what a kubeconform resource result becomes": [
+"fam:concepts",
+"p09.findings.jsonl",
+"p09.jsonl"
+],
+"broken contracts of lint-imports' report": [
+"p09.findings.jsonl"
+],
+"body of a top-level Python function": [
+"p09.findings.jsonl"
+],
+"revision range a revision's upgrade covers": [
+"fam:concepts",
+"p09.findings.jsonl",
+"p09.jsonl"
+],
+"newest version a range allows": [
+"fam:concepts",
+"p09.findings.jsonl",
+"p09.jsonl"
+],
+"candidates of public-api-ts": [
+"fam:concepts",
+"p09.findings.jsonl",
+"p09.jsonl"
+],
+"whether a test compares output with snapshots": [
+"p09.findings.jsonl"
+],
+"whether a settings field has a default": [
+"fam:concepts",
+"p09.findings.jsonl",
+"p09.jsonl"
+],
+"meaning carried by booleans and parallel Options": [
+"p09.findings.jsonl"
+],
+"kube-linter operation of kube-manifests": [
+"p09.findings.jsonl"
+],
+"ToolFinding to candidate at its line": [
+"p09.findings.jsonl"
+],
+"statement of a body as Python sees it": [
+"p09.findings.jsonl",
+"p09.jsonl"
+],
+"compose services gathered for a language": [
+"p09.findings.jsonl"
+],
+"what an ALTER TABLE does to columns": [
+"p09.findings.jsonl",
+"p09.jsonl"
+],
+"framework names in pack code": [
+"p09.findings.jsonl"
+],
+"candidates of testcontainers-advice": [
+"p09.jsonl"
+],
+"whether a language's test suite uses Testcontainers": [
+"p09.jsonl"
+],
+"name of a data image entry": [
+"fam:concepts",
+"p09.jsonl"
+],
+"contains-text of a data image entry": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether an image reference is a data image entry": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether a dependency name matches a declares entry (scope wildcard @scope/*)": [
+"p09.jsonl"
+],
+"third-party services of a compose file": [
+"p09.jsonl"
+],
+"compose services a language's code uses (service pack active)": [
+"fam:concepts",
+"p09.jsonl"
+],
+"testcontainers module of an image": [
+"fam:concepts",
+"p09.jsonl"
+],
+"repository of an image reference (no registry, tag, digest)": [
+"fam:concepts",
+"p09.jsonl"
+],
+"packages proposed for compose services' testcontainers modules": [
+"p09.jsonl"
+],
+"candidates of docker-nonroot": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether a Dockerfile's final stage runs as root": [
+"p09.jsonl"
+],
+"definitions on one changed line by language": [
+"fam:concepts",
+"p09.jsonl"
+],
+"candidate of docs-mentions": [
+"fam:concepts",
+"p09.jsonl"
+],
+"doc lines mentioning a changed identifier": [
+"fam:concepts",
+"p09.jsonl"
+],
+"lines of a doc mentioning changed ids (fence-aware)": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether a doc line mentions an id as code": [
+"fam:concepts",
+"p09.jsonl"
+],
+"record a definition by side": [
+"fam:concepts",
+"p09.jsonl"
+],
+"record a parameter by side": [
+"fam:concepts",
+"p09.jsonl"
+],
+"identifiers whose definitions the change removed or changed": [
+"fam:concepts",
+"p09.jsonl"
+],
+"definitions on a Python line (text)": [
+"p09.jsonl"
+],
+"name a non-def Python line defines": [
+"p09.jsonl"
+],
+"definitions on a JS/TS line (text)": [
+"p09.jsonl"
+],
+"whether id is dot-qualified in a text": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether a parameter is used as code in a line": [
+"fam:concepts",
+"p09.jsonl"
+],
+"chart-level candidate": [
+"fam:concepts",
+"p09.jsonl"
+],
+"candidates and notes of helm": [
+"fam:concepts",
+"p09.jsonl"
+],
+"helm lint, template and kubeconform on one chart": [
+"fam:concepts",
+"p09.jsonl"
+],
+"candidates of kube-manifests": [
+"fam:concepts",
+"p09.jsonl"
+],
+"registry table of the crate's extensions": [
+"fam:concepts",
+"p09.jsonl"
+],
+"candidates of openapi-specs": [
+"fam:concepts",
+"p09.jsonl"
+],
+"openapi lint candidates on added lines": [
+"fam:concepts",
+"p09.jsonl"
+],
+"candidates of a lint operation at their lines": [
+"p09.jsonl"
+],
+"oasdiff breaking candidates against the base": [
+"p09.jsonl"
+],
+"files a document $refs, now or at base": [
+"fam:concepts",
+"p09.jsonl"
+],
+"relative $ref targets of a document": [
+"fam:concepts",
+"p09.jsonl"
+],
+"candidates of alembic-fk-index": [
+"fam:concepts",
+"p09.jsonl"
+],
+"foreign key columns no index leads": [
+"fam:concepts",
+"p09.jsonl"
+],
+"record a foreign key column": [
+"fam:concepts",
+"p09.jsonl"
+],
+"what one SQLAlchemy/Alembic call says of columns": [
+"p09.jsonl"
+],
+"columns CREATE INDEX statements lead with": [
+"p09.jsonl"
+],
+"body of a top-level Python function (text)": [
+"p09.jsonl"
+],
+"revision id of an Alembic revision file": [
+"p09.jsonl"
+],
+"down_revision value of a revision file": [
+"fam:concepts",
+"p09.jsonl"
+],
+"revision files a run examines": [
+"fam:concepts",
+"p09.jsonl"
+],
+"head revision files": [
+"fam:concepts",
+"p09.jsonl"
+],
+"candidates of squawk-alembic": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether a condor finding blocks": [
+"fam:concepts",
+"p09.jsonl"
+],
+"file of a condor finding": [
+"fam:concepts",
+"p09.jsonl"
+],
+"identity of a condor finding across runs": [
+"fam:concepts",
+"p09.jsonl"
+],
+"line of a condor finding": [
+"fam:concepts",
+"p09.jsonl"
+],
+"candidates of condor": [
+"p09.jsonl"
+],
+"whether a condor finding's file is judged": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether a file is a Python source or pyproject": [
+"p09.jsonl"
+],
+"shadow-file arguments of the base tree": [
+"p09.jsonl"
+],
+"condor findings of one run": [
+"fam:concepts",
+"p09.jsonl"
+],
+"condor exclude arguments": [
+"p09.jsonl"
+],
+"whether a definition is in a class body (text indentation)": [
+"p09.jsonl"
+],
+"candidates of drf-permissions": [
+"fam:concepts",
+"p09.jsonl"
+],
+"what a DRF view lacks": [
+"p09.jsonl"
+],
+"parsed project Python files": [
+"p09.jsonl"
+],
+"parsed tree of a path": [
+"fam:concepts",
+"p09.jsonl"
+],
+"settings modules Django runs with": [
+"p09.jsonl"
+],
+"candidate settings files of an entry point": [
+"fam:concepts",
+"p09.jsonl"
+],
+"module DJANGO_SETTINGS_MODULE is set to": [
+"p09.jsonl"
+],
+"modules a settings module star-imports": [
+"fam:concepts",
+"p09.jsonl"
+],
+"DEFAULT_PERMISSION_CLASSES values a node sets": [
+"p09.jsonl"
+],
+"whether a permission value restricts": [
+"fam:concepts",
+"p09.jsonl"
+],
+"items of a list or tuple display": [
+"fam:concepts",
+"p09.jsonl"
+],
+"what a class says of its permissions": [
+"fam:concepts",
+"p09.jsonl"
+],
+"project classes by name": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether a class is a DRF view and gets permissions": [
+"p09.jsonl"
+],
+"candidates of env-example-py": [
+"fam:concepts",
+"p09.jsonl"
+],
+"fields of pydantic-settings classes (text)": [
+"p09.jsonl"
+],
+"body lines of settings classes": [
+"p09.jsonl"
+],
+"whether a pydantic field has a default": [
+"fam:concepts",
+"p09.jsonl"
+],
+"file a placed chain is reported in": [
+"fam:concepts",
+"p09.jsonl"
+],
+"files a placed chain is about": [
+"fam:concepts",
+"p09.jsonl"
+],
+"identity of a chain across runs": [
+"fam:concepts",
+"p09.jsonl"
+],
+"line of a placed chain": [
+"fam:concepts",
+"p09.jsonl"
+],
+"candidates of import-linter": [
+"p09.jsonl"
+],
+"lint-imports run on a tree": [
+"fam:concepts",
+"p09.jsonl"
+],
+"broken contracts of a report": [
+"fam:concepts",
+"p09.jsonl"
+],
+"no-import entries of the base tree's run": [
+"p09.jsonl"
+],
+"candidate of a placed chain": [
+"fam:concepts",
+"p09.jsonl"
+],
+"chain placed at its module files": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether the change edited the contracts": [
+"fam:concepts",
+"p09.jsonl"
+],
+"file of a dotted Python module": [
+"p09.jsonl"
+],
+"package dependency entry without import count": [
+"fam:concepts",
+"p09.jsonl"
+],
+"line numbers of a link": [
+"fam:concepts",
+"p09.jsonl"
+],
+"broken contracts read from lint-imports' report text": [
+"fam:concepts",
+"p09.jsonl"
+],
+"candidates of pinned-requirements": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether a requirements line is unpinned": [
+"p09.jsonl"
+],
+"how a requirements file pins its entries": [
+"p09.jsonl"
+],
+"candidates of public-api-py": [
+"fam:concepts",
+"p09.jsonl"
+],
+"candidate of a deleted module with public names": [
+"p09.jsonl"
+],
+"parsed trees of the unit's Python files": [
+"p09.jsonl"
+],
+"tree and __all__ of a module": [
+"fam:concepts",
+"p09.jsonl"
+],
+"literal names of __all__": [
+"fam:concepts",
+"p09.jsonl"
+],
+"names __all__.append/extend adds": [
+"fam:concepts",
+"p09.jsonl"
+],
+"last segment of a dotted name": [
+"fam:concepts",
+"p09.jsonl"
+],
+"deprecation categories and warners of the project": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether a node names a deprecation category": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether a decorator deprecates": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether a call warns or wraps with a deprecation": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether a warn call's category is a deprecation": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether a node warns with a deprecation": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether a def or class is decorated with a deprecation": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether a string constant below a node is a name": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether a module keeps a name importable with a warning": [
+"fam:concepts",
+"p09.jsonl"
+],
+"value of a plain assignment to a target": [
+"fam:concepts",
+"p09.jsonl"
+],
+"file of a settings place": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether options have a name": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether options turn a plugin off": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether a settings key is set": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether the project has a setting in one of its forms": [
+"fam:concepts",
+"p09.jsonl"
+],
+"setting value of a JSON value": [
+"p09.jsonl"
+],
+"text of a setting value": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether nothing is wanted": [
+"fam:concepts",
+"p09.jsonl"
+],
+"settings a plugin brings": [
+"fam:concepts",
+"p09.jsonl"
+],
+"names of the settings added": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether the project has a plugin's settings": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether a plugin brings settings": [
+"fam:concepts",
+"p09.jsonl"
+],
+"proposal of the pytest settings setup action": [
+"fam:concepts",
+"p09.jsonl"
+],
+"setup response of packages and an edit": [
+"fam:concepts",
+"p09.jsonl"
+],
+"other files a finding is about (default none)": [
+"fam:concepts",
+"p09.jsonl"
+],
+"registry JSON document of a URL": [
+"p09.jsonl"
+],
+"lookup of a dependency on its registry": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether a time is within the cooldown": [
+"fam:concepts",
+"p09.jsonl"
+],
+"candidates of new-deps": [
+"fam:concepts",
+"p09.jsonl"
+],
+"seconds since epoch of an ISO 8601 time": [
+"p09.jsonl"
+],
+"UTC date of epoch seconds": [
+"p09.jsonl"
+],
+"days since epoch of a civil date": [
+"p09.jsonl"
+],
+"civil date of days since epoch": [
+"p09.jsonl"
+],
+"registry name and range of an npm spec": [
+"fam:concepts",
+"p09.jsonl"
+],
+"registries .npmrc names (package dir, then repository)": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether a name is looked up at npm's public registry": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether a registry URL is npm's public one": [
+"c15-ext.findings.jsonl",
+"p09.jsonl"
+],
+"facts of an npm package document": [
+"fam:concepts",
+"p09.jsonl"
+],
+"npm lookups of a change": [
+"fam:concepts",
+"p09.jsonl"
+],
+"findings of npm facts": [
+"fam:concepts",
+"p09.jsonl"
+],
+"Poetry constraint tables of a pyproject": [
+"p09.jsonl"
+],
+"names a private index or non-index source serves": [
+"fam:concepts",
+"p09.jsonl"
+],
+"dependency names of a pyproject": [
+"p09.jsonl"
+],
+"facts of a PyPI project document": [
+"p09.jsonl"
+],
+"PyPI lookups of a change": [
+"p09.jsonl"
+],
+"findings of PyPI facts": [
+"p09.jsonl"
+],
+"candidates of env-example checks": [
+"fam:concepts",
+"p09.jsonl"
+],
+"fields a template leaves out": [
+"fam:concepts",
+"p09.jsonl"
+],
+"check response of a check's code": [
+"fam:concepts",
+"p09.jsonl"
+],
+"setup response of a setup action's code": [
+"fam:concepts",
+"p09.jsonl"
+],
+"call of a check with its views": [
+"fam:concepts",
+"p09.jsonl"
+],
+"unit view of a call": [
+"fam:concepts",
+"p09.jsonl"
+],
+"run files of a call": [
+"fam:concepts",
+"p09.jsonl"
+],
+"declared data read as a type": [
+"fam:concepts",
+"p09.jsonl",
+"p14.jsonl"
+],
+"action's with read as a type": [
+"fam:concepts",
+"p09.jsonl"
+],
+"rule severity of a call": [
+"fam:concepts",
+"p09.jsonl"
+],
+"call of a setup action": [
+"fam:concepts",
+"p09.jsonl"
+],
+"unit view of a setup": [
+"fam:concepts",
+"p09.jsonl"
+],
+"setup action value read as a type": [
+"fam:concepts",
+"p09.jsonl"
+],
+"declared data read as a type (setup)": [
+"fam:concepts",
+"p09.jsonl"
+],
+"unit's dependencies of an ecosystem": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether the unit declares a dependency": [
+"fam:concepts",
+"fam:multi",
+"p09.jsonl"
+],
+"syntax tree of a Python module": [
+"p09.jsonl"
+],
+"1-based line of a node": [
+"fam:concepts",
+"p09.jsonl"
+],
+"named nodes below a node breadth first": [
+"fam:concepts",
+"p09.jsonl"
+],
+"statements of a module or body": [
+"p09.jsonl"
+],
+"whether a node is a function definition": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether a node is a class definition": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether a definition is async": [
+"fam:concepts",
+"p09.jsonl"
+],
+"name of a definition": [
+"fam:concepts",
+"p09.jsonl"
+],
+"decorator expressions of a definition": [
+"fam:concepts",
+"p09.jsonl"
+],
+"node as an assignment": [
+"fam:concepts",
+"p09.jsonl"
+],
+"identifier's name": [
+"fam:concepts",
+"p09.jsonl"
+],
+"dotted name of a name chain": [
+"fam:concepts",
+"p09.jsonl"
+],
+"last name of an expression": [
+"fam:concepts",
+"p09.jsonl"
+],
+"positional and keyword arguments of a call": [
+"fam:concepts",
+"p09.jsonl"
+],
+"positional bases of a class": [
+"fam:concepts",
+"p09.jsonl"
+],
+"value of a string constant": [
+"fam:concepts",
+"p09.jsonl"
+],
+"value of one string literal": [
+"fam:concepts",
+"p09.jsonl"
+],
+"the one node of an iterator": [
+"fam:concepts",
+"p09.jsonl"
+],
+"Python escape sequences decoded": [
+"p09.jsonl"
+],
+"items of a list, tuple or set display": [
+"fam:concepts",
+"p09.jsonl"
+],
+"string items of a display": [
+"fam:concepts",
+"p09.jsonl"
+],
+"template filled with a ruleset's name, provider, version": [
+"fam:concepts",
+"p09.jsonl"
+],
+"candidates of tflint": [
+"fam:concepts",
+"p09.jsonl"
+],
+"rulesets a lock file lists": [
+"fam:concepts",
+"p09.jsonl"
+],
+"candidates of env-example-ts": [
+"fam:concepts",
+"p09.jsonl"
+],
+"keys of a Zod env schema (text)": [
+"p09.jsonl"
+],
+"candidates of prisma-drops": [
+"fam:concepts",
+"p09.jsonl"
+],
+"report a drop of a reported migration": [
+"fam:concepts",
+"p09.jsonl"
+],
+"statements of one migration read": [
+"fam:concepts",
+"p09.jsonl"
+],
+"what one SQL statement does to tables": [
+"p09.jsonl"
+],
+"SQL statements of a migration, comments out": [
+"p09.jsonl"
+],
+"part of a line outside SQL comments": [
+"p09.jsonl"
+],
+"identifier without quotes": [
+"fam:concepts",
+"p09.jsonl"
+],
+"name after a prefix": [
+"fam:concepts",
+"p09.jsonl"
+],
+"column names of a CREATE TABLE": [
+"p09.jsonl"
+],
+"whether an export aliases another": [
+"fam:concepts",
+"p09.jsonl"
+],
+"source files of a package's entry points": [
+"fam:concepts",
+"p09.jsonl"
+],
+"string targets of an exports value": [
+"fam:concepts",
+"p09.jsonl"
+],
+"module a relative specifier names": [
+"p09.jsonl"
+],
+"exports of a module": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether an export carries @deprecated": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether a JSDoc before an offset has @deprecated": [
+"p09.jsonl"
+],
+"export added once": [
+"p09.jsonl"
+],
+"source files a built entry point may come from": [
+"p09.jsonl"
+],
+"export at an offset": [
+"fam:concepts",
+"p09.jsonl"
+],
+"declared exports of a module": [
+"fam:concepts",
+"p09.jsonl"
+],
+"default exports of a module": [
+"fam:concepts",
+"p09.jsonl"
+],
+"listed exports of a module": [
+"fam:concepts",
+"p09.jsonl"
+],
+"namespace re-exports of a module": [
+"fam:concepts",
+"p09.jsonl"
+],
+"JS text with comments blanked": [
+"p09.jsonl"
+],
+"candidates of snapshot-stale": [
+"fam:concepts",
+"p09.jsonl"
+],
+"sources a snapshot test imports": [
+"fam:concepts",
+"p09.jsonl"
+],
+"module path without its extension": [
+"p09.jsonl"
+],
+"whether added lines hold an output value": [
+"fam:concepts",
+"p09.jsonl"
+],
+"load of an optional setup file": [
+"fam:concepts",
+"p09.jsonl"
+],
+"order kept where already set": [
+"fam:concepts",
+"p09.jsonl"
+],
+"proposal of the test-runners setup action": [
+"fam:concepts",
+"p09.jsonl"
+],
+"planned edit of a runner's config": [
+"fam:concepts",
+"p09.jsonl"
+],
+"version of a package the project runs": [
+"p09.jsonl"
+],
+"whether a version is in a range": [
+"fam:concepts",
+"p09.jsonl"
+],
+"check fn as the registry takes it": [
+"fam:concepts",
+"p09.jsonl"
+],
+"role of compose files": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether a language's tests use Testcontainers": [
+"p09.jsonl"
+],
+"data name compose-services": [
+"fam:concepts",
+"p09.jsonl"
+],
+"compose-services data schema": [
+"fam:concepts",
+"p09.jsonl"
+],
+"Compose default files": [
+"p09.jsonl"
+],
+"image of a testcontainers module": [
+"fam:concepts",
+"p09.jsonl"
+],
+"testcontainers modules and languages": [
+"fam:concepts",
+"p09.jsonl"
+],
+"language whose tests use Testcontainers": [
+"p09.jsonl"
+],
+"third-party compose service": [
+"fam:concepts",
+"p09.jsonl"
+],
+"docker/compose pack settings": [
+"fam:concepts",
+"p09.jsonl"
+],
+"compose-services action value": [
+"fam:concepts",
+"p09.jsonl"
+],
+"how modules become packages": [
+"fam:concepts",
+"p09.jsonl"
+],
+"data name docker": [
+"fam:concepts",
+"p09.jsonl"
+],
+"role of Dockerfiles": [
+"p09.jsonl"
+],
+"stage links followed": [
+"fam:concepts",
+"p09.jsonl"
+],
+"docker data schema": [
+"fam:concepts",
+"p09.jsonl"
+],
+"data name docs-mentions": [
+"fam:concepts",
+"p09.jsonl"
+],
+"role test-files": [
+"p09.jsonl"
+],
+"role docs": [
+"fam:concepts",
+"p09.jsonl"
+],
+"mentions listed": [
+"fam:concepts",
+"p09.jsonl"
+],
+"shortest identifier looked for": [
+"c06-consts.rows.jsonl",
+"fam:concepts",
+"p09.jsonl"
+],
+"docs-mentions data schema": [
+"fam:concepts",
+"p09.jsonl"
+],
+"language of a changed file": [
+"fam:concepts",
+"p09.jsonl"
+],
+"changed identifiers": [
+"fam:concepts",
+"p09.jsonl"
+],
+"definitions by side": [
+"fam:concepts",
+"p09.jsonl"
+],
+"role helm-charts": [
+"p09.jsonl"
+],
+"tool id helm": [
+"fam:concepts",
+"p09.jsonl"
+],
+"tool id kubeconform": [
+"fam:concepts",
+"p09.jsonl"
+],
+"candidates and notes of charts": [
+"fam:concepts",
+"p09.jsonl"
+],
+"tool id kube-linter": [
+"fam:concepts",
+"p09.jsonl"
+],
+"role helm-templates": [
+"fam:concepts",
+"p09.jsonl"
+],
+"kube-manifests with": [
+"fam:concepts",
+"p09.jsonl"
+],
+"kube-linter operation": [
+"fam:concepts",
+"p09.jsonl"
+],
+"tool id redocly": [
+"fam:concepts",
+"p09.jsonl"
+],
+"tool id spectral": [
+"fam:concepts",
+"p09.jsonl"
+],
+"tool id oasdiff": [
+"fam:concepts",
+"p09.jsonl"
+],
+"redocly config file": [
+"fam:concepts",
+"p09.jsonl"
+],
+"spectral ruleset files": [
+"fam:concepts",
+"p09.jsonl"
+],
+"bytes searched for the OpenAPI version": [
+"p09.jsonl"
+],
+"openapi-specs with": [
+"fam:concepts",
+"p09.jsonl"
+],
+"openapi check kind": [
+"fam:concepts",
+"p09.jsonl"
+],
+"foreign key and covered columns": [
+"fam:concepts",
+"p09.jsonl"
+],
+"which quoted strings": [
+"fam:concepts",
+"p09.jsonl"
+],
+"role alembic-migrations": [
+"fam:concepts",
+"p09.jsonl"
+],
+"data name squawk": [
+"fam:concepts",
+"p09.jsonl"
+],
+"tool id alembic": [
+"fam:concepts",
+"p09.jsonl"
+],
+"tool id squawk": [
+"fam:concepts",
+"p09.jsonl"
+],
+"squawk data schema": [
+"fam:concepts",
+"p09.jsonl"
+],
+"squawk-alembic with": [
+"fam:concepts",
+"p09.jsonl"
+],
+"which revisions are linted": [
+"fam:concepts",
+"p09.jsonl"
+],
+"data name condor": [
+"fam:concepts",
+"p09.jsonl"
+],
+"tool id condor": [
+"fam:concepts",
+"p09.jsonl"
+],
+"condor data schema": [
+"fam:concepts",
+"p09.jsonl"
+],
+"kinds another rule reports": [
+"c15-ext.findings.jsonl",
+"fam:concepts",
+"p09.jsonl"
+],
+"class nesting": [
+"fam:concepts",
+"p09.jsonl"
+],
+"condor finding": [
+"fam:concepts",
+"p09.jsonl"
+],
+"parsed project files": [
+"fam:concepts",
+"p09.jsonl"
+],
+"DRF view resolution": [
+"p09.jsonl"
+],
+"pydantic-settings reader": [
+"fam:concepts",
+"p09.jsonl"
+],
+"settings class body line": [
+"fam:concepts",
+"p09.jsonl"
+],
+"tool id lint-imports": [
+"fam:concepts",
+"p09.jsonl"
+],
+"role tool-caches": [
+"p09.jsonl"
+],
+"import of a chain": [
+"fam:concepts",
+"p09.jsonl"
+],
+"import chain breaking a contract": [
+"fam:concepts",
+"p09.jsonl"
+],
+"broken contracts": [
+"fam:concepts",
+"p09.jsonl"
+],
+"chain with its files": [
+"fam:concepts",
+"p09.jsonl"
+],
+"how a requirements file pins": [
+"fam:concepts",
+"p09.jsonl"
+],
+"deprecation warning classes": [
+"fam:concepts",
+"p09.jsonl"
+],
+"what warns in the project": [
+"c15-ext.findings.jsonl",
+"fam:concepts",
+"p09.jsonl"
+],
+"class creation hooks": [
+"fam:concepts",
+"p09.jsonl"
+],
+"ecosystem pypi": [
+"fam:concepts",
+"p09.jsonl"
+],
+"pytest settings action value": [
+"fam:concepts",
+"p09.jsonl"
+],
+"how a tool keeps settings": [
+"fam:concepts",
+"p09.jsonl"
+],
+"option switching a plugin off": [
+"fam:concepts",
+"p09.jsonl"
+],
+"plugin offered": [
+"fam:concepts",
+"p09.jsonl"
+],
+"setting in several forms": [
+"fam:concepts",
+"p09.jsonl"
+],
+"forms of a setting": [
+"fam:concepts",
+"p09.jsonl"
+],
+"setting value added": [
+"fam:concepts",
+"p09.jsonl"
+],
+"settings to add": [
+"fam:concepts",
+"p09.jsonl"
+],
+"data name new-deps": [
+"fam:concepts",
+"p09.jsonl"
+],
+"largest registry document": [
+"fam:concepts",
+"p09.jsonl"
+],
+"new-deps data schema": [
+"fam:concepts",
+"p09.jsonl"
+],
+"registry URL and replacing env var": [
+"p09.jsonl"
+],
+"ecosystem asked": [
+"fam:concepts",
+"p09.jsonl"
+],
+"new-deps with": [
+"fam:concepts",
+"p09.jsonl"
+],
+"registry lookup result": [
+"fam:concepts",
+"p09.jsonl"
+],
+"lookup run state": [
+"fam:concepts",
+"p09.jsonl"
+],
+"registries .npmrc names": [
+"fam:concepts",
+"p09.jsonl"
+],
+"npm package facts": [
+"fam:concepts",
+"p09.jsonl"
+],
+"pyproject requirement keys": [
+"p09.jsonl"
+],
+"pyproject Poetry constraint keys": [
+"p09.jsonl"
+],
+"constraint names that are no package": [
+"p09.jsonl"
+],
+"PyPI project facts": [
+"p09.jsonl"
+],
+"role env-template": [
+"fam:concepts",
+"p09.jsonl"
+],
+"settings field": [
+"fam:concepts",
+"p09.jsonl"
+],
+"language settings reader": [
+"fam:concepts",
+"p09.jsonl"
+],
+"extension failures": [
+"fam:concepts",
+"p09.jsonl"
+],
+"check code result": [
+"fam:concepts",
+"p09.jsonl"
+],
+"one check call": [
+"p09.jsonl"
+],
+"one setup action call": [
+"fam:concepts",
+"p09.jsonl"
+],
+"parsed Python module": [
+"p09.jsonl"
+],
+"Python node": [
+"p09.jsonl"
+],
+"assignment statement": [
+"fam:concepts",
+"p09.jsonl"
+],
+"call arguments": [
+"fam:concepts",
+"p09.jsonl"
+],
+"data name tflint": [
+"fam:concepts",
+"p09.jsonl"
+],
+"tool id tflint": [
+"fam:concepts",
+"p09.jsonl"
+],
+"Terraform lock file name": [
+"p09.jsonl"
+],
+"tflint data schema": [
+"fam:concepts",
+"p09.jsonl"
+],
+"tflint plugin layout": [
+"fam:concepts",
+"p09.jsonl"
+],
+"ruleset in use": [
+"fam:concepts",
+"p09.jsonl"
+],
+"Zod env reader": [
+"p09.jsonl"
+],
+"role prisma-migration-sql": [
+"fam:concepts",
+"p09.jsonl"
+],
+"table columns": [
+"fam:concepts",
+"p09.jsonl"
+],
+"reported or history migration": [
+"fam:concepts",
+"p09.jsonl"
+],
+"table dropped for redefinition": [
+"fam:concepts",
+"p09.jsonl"
+],
+"migration reader state": [
+"fam:concepts",
+"p09.jsonl"
+],
+"SQL statement": [
+"p09.jsonl"
+],
+"migration file being read": [
+"fam:concepts",
+"p09.jsonl"
+],
+"JS/TS source extensions": [
+"p09.jsonl"
+],
+"exported name": [
+"fam:concepts",
+"p09.jsonl"
+],
+"package modules reader": [
+"fam:concepts",
+"p09.jsonl"
+],
+"module text": [
+"fam:concepts",
+"p09.jsonl"
+],
+"stale files shown": [
+"fam:concepts",
+"p09.jsonl"
+],
+"role js-test-files": [
+"fam:concepts",
+"p09.jsonl"
+],
+"type-only syntax kinds": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether an edit loads the setup file": [
+"fam:concepts",
+"p09.jsonl"
+],
+"whether an edit shuffles": [
+"fam:concepts",
+"p09.jsonl"
+],
+"test-runners action value": [
+"fam:concepts",
+"p09.jsonl"
+],
+"setup file package": [
+"fam:concepts",
+"p09.jsonl"
+],
+"package and spec": [
+"fam:concepts",
+"p09.jsonl"
+],
+"test runner": [
+"fam:concepts",
+"p09.jsonl"
+],
+"where settings go per config kind": [
+"fam:concepts",
+"p09.jsonl"
+],
+"setup file and its name": [
+"fam:concepts",
+"p09.jsonl"
+],
+"runner versions": [
+"fam:concepts",
+"p09.jsonl"
+],
+"words of settings": [
+"fam:concepts",
+"p09.jsonl"
+],
+"planned runner edit": [
+"fam:concepts",
+"p09.jsonl"
+],
+"command class of an argument list": [
+"p11.findings.jsonl",
+"p11.jsonl"
+],
+"refusal of apply --upgrade with a newer pin": [
+"p11.findings.jsonl",
+"p11.jsonl"
+],
+"variable naming the launched version": [
+"fam:concepts",
+"fam:multi",
+"p11.findings.jsonl",
+"p11.jsonl"
+],
+"starting directory of a command": [
+"p11.findings.jsonl"
+],
+"checksum of an asset in SHA256SUMS": [
+"p11.findings.jsonl",
+"p11.jsonl"
+],
+"pinned release installed unless another download holds its lock": [
+"fam:concepts",
+"p11.findings.jsonl",
+"p11.jsonl"
+],
+"running Forge version": [
+"p11.findings.jsonl"
+],
+"launcher decision": [
+"fam:concepts",
+"p11.findings.jsonl",
+"p11.jsonl"
+],
+"hidden command words of the detached download": [
+"p11.findings.jsonl",
+"p11.jsonl"
+],
+"download policy of a command when the pin is not cached": [
+"fam:concepts",
+"p11.jsonl"
+],
+"whether an argument is a flag": [
+"fam:concepts",
+"p11.jsonl"
+],
+"pinned release installed into the cache, waiting for its lock": [
+"fam:concepts",
+"p11.jsonl"
+],
+"cache path and lock file of a pinned release": [
+"fam:concepts",
+"p11.jsonl"
+],
+"download, verification and placement of a release binary": [
+"p11.jsonl"
+],
+"io error of a cache file": [
+"fam:concepts",
+"p11.jsonl"
+],
+"what the launcher decision reads": [
+"fam:concepts",
+"p11.jsonl"
+],
+"launcher decision from the situation": [
+"fam:concepts",
+"p11.jsonl"
+],
+"launcher decision when the pinned release is not cached": [
+"fam:concepts",
+"p11.jsonl"
+],
+"launcher decision of this process": [
+"fam:concepts",
+"p11.jsonl"
+],
+"carrying out a launcher decision": [
+"fam:concepts",
+"p11.jsonl"
+],
+"launcher run before any command": [
+"fam:concepts",
+"p11.jsonl"
+],
+"replacing this process with the cached release": [
+"fam:concepts",
+"p11.jsonl"
+],
+"starting the detached download": [
+"fam:concepts",
+"p11.jsonl"
+],
+"hook event that downloads in the background": [
+"p11.jsonl"
+],
+"command class as the launcher sees it": [
+"p11.jsonl"
+],
+"what a command does when the pin is not cached": [
+"fam:concepts",
+"p11.jsonl"
+],
+"largest SHA256SUMS accepted": [
+"c06-consts.rows.jsonl",
+"p11.jsonl"
+],
+"why a pinned release could not be installed": [
+"fam:concepts",
+"p11.jsonl"
+],
+"outcome of a non-waiting download": [
+"fam:concepts",
+"p11.jsonl"
+],
+"whether the pinned release is cached": [
+"fam:concepts",
+"p11.jsonl"
+],
+"command the launcher refuses": [
+"p11.jsonl"
+],
+"what this process does after the launcher": [
+"fam:concepts",
+"p11.jsonl"
+],
+"what became of the pinned release's download": [
+"fam:concepts",
+"p11.jsonl"
+],
+"why no download happened": [
+"fam:concepts",
+"p11.jsonl"
+],
+"one dependency source": [
+"fam:concepts",
+"p12.findings.jsonl",
+"p12.jsonl"
+],
+"whether a condition reads the machine": [
+"p12.findings.jsonl"
+],
+"graph has no cycle, rendered a \u2192 b": [
+"p12.findings.jsonl"
+],
+"cycle through a node of a graph": [
+"p12.findings.jsonl",
+"p12.jsonl"
+],
+"declared code entries match the compiled inventory": [
+"fam:concepts",
+"p12.jsonl"
+],
+"ecosystem.yaml files read": [
+"fam:concepts",
+"p12.jsonl"
+],
+"what a signal says about its fact": [
+"p12.jsonl"
+],
+"entries of a map section whose names parse": [
+"fam:concepts",
+"p12.jsonl"
+],
+"names one ecosystem.yaml declares": [
+"fam:concepts",
+"p12.jsonl"
+],
+"names declared before": [
+"fam:concepts",
+"p12.jsonl"
+],
+"names ecosystem files declare": [
+"fam:concepts",
+"p12.jsonl"
+],
+"signals seen per fact": [
+"fam:concepts",
+"p12.jsonl"
+],
+"facts' signals form no cycle": [
+"p12.jsonl"
+],
+"machine facts to a fixed point": [
+"fam:concepts",
+"p12.jsonl"
+],
+"ranked entry with where it was declared": [
+"fam:concepts",
+"p12.jsonl"
+],
+"ranked entries ordered, project replacing bundled at a rank": [
+"fam:concepts",
+"p12.jsonl"
+],
+"ranked entries per ecosystem": [
+"fam:concepts",
+"p12.jsonl"
+],
+"ecosystem index compiled": [
+"fam:concepts",
+"p12.jsonl"
+],
+"entries of a map section whose names parse, quietly": [
+"fam:concepts",
+"p12.jsonl"
+],
+"entries of a list section compiled with pointers": [
+"fam:concepts",
+"p12.jsonl"
+],
+"one ecosystem compiled": [
+"fam:concepts",
+"p12.jsonl"
+],
+"one signal of a fact": [
+"fam:concepts",
+"p12.jsonl"
+],
+"one lock": [
+"fam:concepts",
+"p12.jsonl"
+],
+"one environment entry": [
+"fam:concepts",
+"p12.jsonl"
+],
+"environment entry manager is a value of its ecosystem's manager fact": [
+"fam:concepts",
+"p12.jsonl"
+],
+"one library": [
+"fam:concepts",
+"p12.jsonl"
+],
+"one publish entry": [
+"fam:concepts",
+"p12.jsonl"
+],
+"one language": [
+"fam:concepts",
+"p12.jsonl"
+],
+"code reference resolved and composed": [
+"fam:concepts",
+"p12.jsonl"
+],
+"one read ecosystem.yaml": [
+"fam:concepts",
+"p12.jsonl"
+],
+"what signals say about a fact": [
+"fam:concepts",
+"p12.jsonl"
+],
+"ranked entry with its declaration": [
+"fam:concepts",
+"p12.jsonl"
+],
+"whether a path is a glob pattern": [
+"p13.findings.jsonl",
+"ver:g09:missed"
+],
+"compiled regular expression of pack data": [
+"fam:concepts",
+"fam:multi",
+"p13.findings.jsonl"
+],
+"lock files of a package manager": [
+"fam:concepts",
+"fam:multi",
+"p13.findings.jsonl"
+],
+"version an installed package manifest gives": [
+"p13.findings.jsonl",
+"p13.jsonl"
+],
+"hoisting directory of an environment": [
+"fam:concepts",
+"p13.jsonl"
+],
+"whether an environment way path is a pattern": [
+"p13.jsonl"
+],
+"compiled regular expression": [
+"fam:concepts",
+"p13.jsonl"
+],
+"pattern as written": [
+"fam:concepts",
+"p13.jsonl"
+],
+"whether a pattern matches a text": [
+"fam:concepts",
+"p13.jsonl"
+],
+"first groups of a pattern's matches": [
+"fam:concepts",
+"p13.jsonl"
+],
+"compiled expression of a pattern": [
+"fam:concepts",
+"p13.jsonl"
+],
+"equality of patterns": [
+"fam:concepts",
+"p13.jsonl"
+],
+"display of a pattern": [
+"fam:concepts",
+"p13.jsonl"
+],
+"shape of what a dependency form reads": [
+"fam:concepts",
+"p13.jsonl"
+],
+"ecosystem declaration": [
+"fam:concepts",
+"p13.jsonl"
+],
+"key and form of a dependency source": [
+"fam:concepts",
+"p13.jsonl"
+],
+"dependency source": [
+"fam:concepts",
+"p13.jsonl"
+],
+"lock file read for an ecosystem": [
+"p13.jsonl"
+],
+"package manager environment entry": [
+"fam:concepts",
+"p13.jsonl"
+],
+"library entry": [
+"fam:concepts",
+"p13.jsonl"
+],
+"publishing evidence": [
+"fam:concepts",
+"p13.jsonl"
+],
+"language declaration": [
+"fam:concepts",
+"p13.jsonl"
+],
+"merged ecosystem declarations": [
+"fam:concepts",
+"p13.jsonl"
+],
+"how an installed manifest names a package": [
+"fam:concepts",
+"p13.jsonl"
+],
+"ecosystem environment lookup": [
+"fam:concepts",
+"p13.jsonl"
+],
+"environment activation": [
+"fam:concepts",
+"p13.jsonl"
+],
+"what installs a rule test project's packages": [
+"fam:concepts",
+"p13.jsonl"
+],
+"one way of finding an environment": [
+"fam:concepts",
+"p13.jsonl"
+],
+"what an environment entry does when none found": [
+"fam:concepts",
+"p13.jsonl"
+],
+"what an ask answer depends on": [
+"fam:concepts",
+"p13.jsonl"
+],
+"how a base copy takes an environment": [
+"fam:concepts",
+"p13.jsonl"
+],
+"environment base": [
+"fam:concepts",
+"p13.jsonl"
+],
+"a dependency's version": [
+"fam:concepts",
+"fam:multi",
+"p14.findings.jsonl",
+"p14.jsonl"
+],
+"registry problems against the catalog": [
+"fam:concepts",
+"p14.findings.jsonl",
+"p14.jsonl"
+],
+"JSON schemas of the action request and response": [
+"p14.findings.jsonl",
+"p14.jsonl"
+],
+"unit files a glob matches": [
+"fam:concepts",
+"p14.findings.jsonl",
+"p14.jsonl"
+],
+"modules installed distributions provide": [
+"fam:concepts",
+"p14.findings.jsonl",
+"p14.jsonl"
+],
+"core severity / note kind of an SDK one": [
+"p14.findings.jsonl"
+],
+"forge-failure response of a code": [
+"p14.findings.jsonl",
+"p14.jsonl"
+],
+"package name as an ecosystem compares it": [
+"fam:concepts",
+"p14.findings.jsonl",
+"p14.jsonl"
+],
+"environment variable, empty as unset": [
+"fam:concepts",
+"fam:multi",
+"p14.findings.jsonl",
+"p14.jsonl"
+],
+"question a where asks": [
+"p14.findings.jsonl",
+"p14.jsonl"
+],
+"what a request holds about its unit": [
+"fam:concepts",
+"p14.findings.jsonl",
+"p14.jsonl"
+],
+"verdict of each type-question match": [
+"fam:concepts",
+"p14.findings.jsonl",
+"p14.jsonl"
+],
+"request part read as a type": [
+"p14.findings.jsonl"
+],
+"core severity of an SDK severity": [
+"p14.jsonl"
+],
+"coverage of an optional change": [
+"fam:concepts",
+"p14.jsonl"
+],
+"files of a declared role": [
+"fam:concepts",
+"p14.jsonl"
+],
+"pack settings read as a type": [
+"fam:concepts",
+"p14.jsonl"
+],
+"value of a declared fact": [
+"fam:concepts",
+"p14.jsonl"
+],
+"config places of a declared tool": [
+"fam:concepts",
+"p14.jsonl"
+],
+"resolved declared tool": [
+"fam:concepts",
+"p14.jsonl"
+],
+"unit request of an action request": [
+"fam:concepts",
+"p14.jsonl"
+],
+"an action's with read as a type": [
+"fam:concepts",
+"p14.jsonl"
+],
+"core note kind of an SDK note kind": [
+"p14.jsonl"
+],
+"response of a code that ran": [
+"fam:concepts",
+"p14.jsonl"
+],
+"response of a code that could not work here": [
+"fam:concepts",
+"p14.jsonl"
+],
+"response with a note added": [
+"fam:concepts",
+"p14.jsonl"
+],
+"declared data of a call": [
+"fam:concepts",
+"p14.jsonl"
+],
+"prefix a wildcard package name stands for": [
+"p14.jsonl"
+],
+"ports of a pack code call": [
+"fam:concepts",
+"p14.jsonl"
+],
+"code kind of a registered function": [
+"fam:concepts",
+"p14.jsonl"
+],
+"registered code of a kind's function": [
+"fam:concepts",
+"p14.jsonl"
+],
+"kind's function of a registered code": [
+"fam:concepts",
+"p14.jsonl"
+],
+"debug text of a registered code": [
+"fam:concepts",
+"p14.jsonl"
+],
+"empty registry": [
+"fam:concepts",
+"p14.jsonl"
+],
+"registered function by kind and name": [
+"fam:concepts",
+"p14.jsonl"
+],
+"schema of a data name, and that the last function reads it": [
+"fam:concepts",
+"p14.jsonl"
+],
+"engine built-ins registered": [
+"fam:concepts",
+"p14.jsonl"
+],
+"function a resolved reference names": [
+"fam:concepts",
+"p14.jsonl"
+],
+"function of a kind by name": [
+"fam:concepts",
+"p14.jsonl"
+],
+"every registered function's kind and name": [
+"fam:concepts",
+"p14.jsonl"
+],
+"schema registered for a data name": [
+"fam:concepts",
+"p14.jsonl"
+],
+"problems of one code entry": [
+"fam:concepts",
+"p14.jsonl"
+],
+"loader inventory: registered code": [
+"fam:concepts",
+"p14.jsonl"
+],
+"loader inventory: built-ins": [
+"fam:concepts",
+"p14.jsonl"
+],
+"loader inventory: grammars": [
+"fam:concepts",
+"p14.jsonl"
+],
+"loader inventory: data schema": [
+"fam:concepts",
+"p14.jsonl"
+],
+"loader inventory: ast-grep rule check": [
+"fam:concepts",
+"p14.jsonl"
+],
+"unit request of a setup request": [
+"fam:concepts",
+"p14.jsonl"
+],
+"setup action's value read as a type": [
+"fam:concepts",
+"p14.jsonl"
+],
+"list of a one-or-many value": [
+"p14.jsonl"
+],
+"what a type question asks": [
+"fam:concepts",
+"p14.jsonl"
+],
+"whether a type spec holds of what a server found": [
+"fam:concepts",
+"p14.jsonl"
+],
+"whether a where question holds": [
+"fam:concepts",
+"p14.jsonl"
+],
+"dependency version of a text": [
+"p14.jsonl"
+],
+"lowest version an npm range admits": [
+"p14.jsonl"
+],
+"whether a dependency version is in a range": [
+"p14.jsonl"
+],
+"dependency version as text": [
+"p14.jsonl"
+],
+"dependency version as JSON": [
+"p14.jsonl"
+],
+"dependency version from JSON": [
+"p14.jsonl"
+],
+"check code signature": [
+"fam:concepts",
+"p14.jsonl"
+],
+"weight of a candidate": [
+"p14.jsonl"
+],
+"rule an action is for": [
+"fam:concepts",
+"p14.jsonl"
+],
+"area of an after-edit run": [
+"fam:concepts",
+"p14.jsonl"
+],
+"trigger of a run": [
+"p14.jsonl"
+],
+"declared tool as resolved": [
+"fam:concepts",
+"p14.jsonl"
+],
+"resolved tool command line": [
+"fam:concepts",
+"p14.jsonl"
+],
+"whether a call may download": [
+"fam:concepts",
+"p14.jsonl"
+],
+"action request": [
+"fam:concepts",
+"p14.jsonl"
+],
+"whether code ran": [
+"fam:concepts",
+"p14.jsonl"
+],
+"where a candidate is": [
+"fam:concepts",
+"p14.jsonl"
+],
+"the nowhere location word": [
+"fam:concepts",
+"p14.jsonl"
+],
+"finding before disposition": [
+"fam:concepts",
+"p14.jsonl"
+],
+"how candidates are attributed": [
+"fam:concepts",
+"p14.jsonl"
+],
+"note kind": [
+"p14.jsonl"
+],
+"note for the person": [
+"fam:concepts",
+"p14.jsonl"
+],
+"action response": [
+"fam:concepts",
+"p14.jsonl"
+],
+"what a form reads": [
+"c04-pairs.findings.jsonl",
+"fam:concepts",
+"p14.jsonl"
+],
+"dependency a manifest declares": [
+"fam:concepts",
+"p14.jsonl"
+],
+"form code signature": [
+"fam:concepts",
+"p14.jsonl"
+],
+"package a lock resolves": [
+"fam:concepts",
+"p14.jsonl"
+],
+"lock that does not parse": [
+"fam:concepts",
+"p14.jsonl"
+],
+"lock-reader code signature": [
+"fam:concepts",
+"p14.jsonl"
+],
+"how an ecosystem installs packages": [
+"fam:concepts",
+"p14.jsonl"
+],
+"names code": [
+"fam:concepts",
+"p14.jsonl"
+],
+"names compared as written": [
+"c06-consts.rows.jsonl",
+"fam:concepts",
+"p14.jsonl"
+],
+"distributions whose modules differ from their name": [
+"fam:concepts",
+"p14.jsonl"
+],
+"modules code": [
+"fam:concepts",
+"p14.jsonl"
+],
+"what package directories hold": [
+"fam:concepts",
+"p14.jsonl"
+],
+"what a prepare is called with": [
+"fam:concepts",
+"p14.jsonl"
+],
+"variable a copy's runs set": [
+"fam:concepts",
+"p14.jsonl"
+],
+"why a copy cannot be isolated": [
+"fam:concepts",
+"p14.jsonl"
+],
+"prepare code signature": [
+"fam:concepts",
+"p14.jsonl"
+],
+"what a probe is given": [
+"fam:concepts",
+"p14.jsonl"
+],
+"what a probe says of an environment": [
+"fam:concepts",
+"p14.jsonl"
+],
+"probe code signature": [
+"fam:concepts",
+"p14.jsonl"
+],
+"package a rule test declares": [
+"fam:concepts",
+"p14.jsonl"
+],
+"what write-deps is called with": [
+"fam:concepts",
+"p14.jsonl"
+],
+"file write-deps writes": [
+"fam:concepts",
+"p14.jsonl"
+],
+"manifest packages cannot be added to": [
+"fam:concepts",
+"p14.jsonl"
+],
+"write-deps code signature": [
+"fam:concepts",
+"p14.jsonl"
+],
+"what a request holds only when declared": [
+"fam:concepts",
+"p14.jsonl"
+],
+"failure met through the SDK": [
+"p14.jsonl"
+],
+"ports a pack code call may use": [
+"fam:concepts",
+"p14.jsonl"
+],
+"a code kind's function type": [
+"fam:concepts",
+"p14.jsonl"
+],
+"one registered function": [
+"fam:concepts",
+"p14.jsonl"
+],
+"problem of the registry": [
+"fam:concepts",
+"p14.jsonl"
+],
+"every function compiled into Forge": [
+"p14.jsonl"
+],
+"grammars and ast-grep check port": [
+"fam:concepts",
+"p14.jsonl"
+],
+"loader inventory of a registry": [
+"fam:concepts",
+"p14.jsonl"
+],
+"what a sandbox value is called with": [
+"fam:concepts",
+"p14.jsonl"
+],
+"what a sandbox value found": [
+"fam:concepts",
+"p14.jsonl"
+],
+"sandbox-value code signature": [
+"fam:concepts",
+"p14.jsonl"
+],
+"setup action request": [
+"fam:concepts",
+"p14.jsonl"
+],
+"package a setup action needs": [
+"fam:concepts",
+"p14.jsonl"
+],
+"what a setup action proposes": [
+"fam:concepts",
+"p14.jsonl"
+],
+"setup-action code signature": [
+"fam:concepts",
+"p14.jsonl"
+],
+"one value or a list": [
+"fam:concepts",
+"fam:multi",
+"p14.jsonl"
+],
+"type or declaration spec": [
+"p14.jsonl"
+],
+"what a question asks": [
+"fam:concepts",
+"p14.jsonl"
+],
+"code a metavariable is bound to": [
+"fam:concepts",
+"p14.jsonl"
+],
+"ast-grep match with a where": [
+"fam:concepts",
+"p14.jsonl"
+],
+"answer for one match": [
+"fam:concepts",
+"p14.jsonl"
+],
+"where a type is declared": [
+"fam:concepts",
+"p14.jsonl"
+],
+"whether a type is known": [
+"fam:concepts",
+"p14.jsonl"
+],
+"what a server found per metavariable": [
+"fam:concepts",
+"p14.jsonl"
+],
+"what a server found for one metavariable": [
+"fam:concepts",
+"p14.jsonl"
+],
+"milliseconds of a duration": [
+"fam:concepts",
+"fam:multi",
+"p15.jsonl"
+],
+"target of forge serve words": [
+"p15.jsonl"
+],
+"forge types request from op and fields": [
+"fam:concepts",
+"p15.jsonl"
+],
+"what forge serve runs": [
+"p15.jsonl"
+],
+"reading of an operation run for a reader": [
+"p16.findings.jsonl"
+],
+"files a reader writes for a run": [
+"p16.findings.jsonl",
+"p16.jsonl"
+],
+"data entry `<data>.<key>`": [
+"p16.findings.jsonl"
+],
+"SDK value of a core note or severity": [
+"p16.findings.jsonl"
+],
+"SDK tool port": [
+"p16.jsonl"
+],
+"answer of a pack code's tool call": [
+"fam:concepts",
+"p16.jsonl"
+],
+"answer of a skipped call": [
+"fam:concepts",
+"p16.jsonl"
+],
+"reading of a pack code's operation run": [
+"p16.jsonl"
+],
+"data entry of a request": [
+"p16.jsonl"
+],
+"codes a reader's keep names": [
+"p16.jsonl"
+],
+"directory made for a call": [
+"fam:concepts",
+"p16.jsonl"
+],
+"SDK note of a core note": [
+"p16.jsonl"
+],
+"Forge's repository URL": [
+"fam:concepts",
+"fam:multi",
+"t21.findings.jsonl"
+],
+"sdk note of a kind for pack code": [
+"c04-pairs.rows.jsonl"
+],
+"what a run judges as pack code receives it": [
+"c04-pairs.rows.jsonl"
+],
+"what a form reads as pack code receives it": [
+"c04-pairs.rows.jsonl"
+],
+"PEP 503 normalised name of a distribution": [
+"c05-unsure-b.findings.jsonl",
+"c05-unsure-b.rows.jsonl"
+],
+"which commands the version launcher launches": [
+"c06-adr.findings.jsonl",
+"c06-adr.rows.jsonl"
+],
+"forge commands the agent may run": [
+"c06-consts.rows.jsonl"
+],
+"cargo install line for self-update": [
+"c06-consts.rows.jsonl"
+],
+"largest latest-version file read": [
+"c06-consts.rows.jsonl"
+],
+"default reviewer model": [
+"c06-consts.rows.jsonl"
+],
+"default reviewer effort": [
+"c06-consts.rows.jsonl"
+],
+"terminal lines held during a run": [
+"c06-consts.rows.jsonl"
+],
+"Forge build version": [
+"c06-consts.rows.jsonl"
+],
+"Forge program name": [
+"c06-consts.rows.jsonl"
+],
+"interrupting signals": [
+"c06-consts.rows.jsonl"
+],
+"signal watcher poll interval": [
+"c06-consts.rows.jsonl"
+],
+"interrupt flags": [
+"c06-consts.rows.jsonl"
+],
+"signals held by a guard": [
+"c06-consts.rows.jsonl"
+],
+"process group watcher": [
+"c06-consts.rows.jsonl"
+],
+"docker sandbox-values data name": [
+"c06-consts.rows.jsonl"
+],
+"type server module path separator (trait)": [
+"c06-consts.rows.jsonl"
+],
+"type server dollar identifiers (trait)": [
+"c06-consts.rows.jsonl"
+],
+"type server dependencies directory (trait)": [
+"c06-consts.rows.jsonl"
+],
+"docker daemon ping timeout": [
+"c06-consts.rows.jsonl"
+],
+"PEP 440 pinned version regex": [
+"c06-consts.rows.jsonl"
+],
+"requirement line regex": [
+"c06-consts.rows.jsonl"
+],
+"ty type-service code": [
+"c06-consts.rows.jsonl"
+],
+"python import probe module": [
+"c06-consts.rows.jsonl"
+],
+"python module path separator": [
+"c06-consts.rows.jsonl"
+],
+"python identifiers take dollar": [
+"c06-consts.rows.jsonl"
+],
+"python dependencies directory": [
+"c06-consts.rows.jsonl"
+],
+"pep503 separator run regex": [
+"c06-consts.rows.jsonl"
+],
+"python language dependency name": [
+"c06-consts.rows.jsonl"
+],
+"python_requires regex": [
+"c06-consts.rows.jsonl"
+],
+"python classifier version regex": [
+"c06-consts.rows.jsonl"
+],
+"python rule-test manifest file name": [
+"c06-consts.rows.jsonl"
+],
+"python interpreter paths probe script": [
+"c06-consts.rows.jsonl"
+],
+"python interpreter probe timeout": [
+"c06-consts.rows.jsonl"
+],
+"PYTHONPATH variable name": [
+"c06-consts.rows.jsonl"
+],
+"python project-module leak script": [
+"c06-consts.rows.jsonl"
+],
+"editable finder mapping regex": [
+"c06-consts.rows.jsonl"
+],
+"typescript type-service code": [
+"c06-consts.rows.jsonl"
+],
+"typescript module path separator": [
+"c06-consts.rows.jsonl"
+],
+"typescript identifiers take dollar": [
+"c06-consts.rows.jsonl"
+],
+"typescript dependencies directory": [
+"c06-consts.rows.jsonl"
+],
+"npm package spec regex": [
+"c06-consts.rows.jsonl"
+],
+"npm rule-test manifest file name": [
+"c06-consts.rows.jsonl"
+],
+"docker extension data name": [
+"c06-consts.rows.jsonl"
+],
+"dockerfile role id": [
+"c06-consts.rows.jsonl"
+],
+"max FROM stage hops": [
+"c06-consts.rows.jsonl"
+],
+"typescript type words": [
+"c06-consts.rows.jsonl"
+],
+"typescript declaration keywords": [
+"c06-consts.rows.jsonl"
+],
+"condor extension data name": [
+"c06-consts.rows.jsonl"
+],
+"condor tool id": [
+"c06-consts.rows.jsonl"
+],
+"condor unused-code hint": [
+"c06-consts.rows.jsonl"
+],
+"tflint extension data name": [
+"c06-consts.rows.jsonl"
+],
+"tflint tool id": [
+"c06-consts.rows.jsonl"
+],
+"terraform lock file name": [
+"c06-consts.rows.jsonl",
+"fam:concepts"
+],
+"compose-services extension data name": [
+"c06-consts.rows.jsonl"
+],
+"compose role id": [
+"c06-consts.rows.jsonl"
+],
+"test files role id": [
+"c06-consts.findings.jsonl",
+"c06-consts.rows.jsonl"
+],
+"public API removal hint": [
+"c06-consts.findings.jsonl",
+"c06-consts.rows.jsonl"
+],
+"python deprecation warning classes": [
+"c06-consts.rows.jsonl"
+],
+"python class creation hooks": [
+"c06-consts.rows.jsonl"
+],
+"pydantic settings detector": [
+"c06-consts.rows.jsonl"
+],
+"pytest ecosystem id": [
+"c06-consts.rows.jsonl"
+],
+"DRF permissions hint": [
+"c06-consts.rows.jsonl"
+],
+"DRF open-settings explanation text": [
+"c06-consts.rows.jsonl"
+],
+"alembic migrations role id": [
+"c06-consts.rows.jsonl"
+],
+"squawk extension data name": [
+"c06-consts.rows.jsonl"
+],
+"alembic tool id": [
+"c06-consts.rows.jsonl"
+],
+"squawk tool id": [
+"c06-consts.rows.jsonl"
+],
+"t3-env settings detector": [
+"c06-consts.rows.jsonl"
+],
+"prisma migration SQL role id": [
+"c06-consts.rows.jsonl"
+],
+"redocly tool id": [
+"c06-consts.rows.jsonl"
+],
+"spectral tool id": [
+"c06-consts.rows.jsonl"
+],
+"oasdiff tool id": [
+"c06-consts.rows.jsonl"
+],
+"redocly config file name": [
+"c06-consts.rows.jsonl"
+],
+"spectral ruleset file names": [
+"c06-consts.rows.jsonl"
+],
+"OpenAPI version head bytes": [
+"c06-consts.rows.jsonl"
+],
+"docs-mentions extension data name": [
+"c06-consts.rows.jsonl"
+],
+"docs role id": [
+"c06-consts.rows.jsonl"
+],
+"mentions listed count": [
+"c06-consts.rows.jsonl"
+],
+"stale snapshot hint": [
+"c06-consts.rows.jsonl"
+],
+"stale snapshot files shown": [
+"c06-consts.rows.jsonl"
+],
+"js test files role id": [
+"c06-consts.rows.jsonl"
+],
+"typescript type-context syntax kinds": [
+"c06-consts.rows.jsonl"
+],
+"new-deps extension data name": [
+"c06-consts.rows.jsonl"
+],
+"largest registry document read": [
+"c06-consts.rows.jsonl"
+],
+"seconds per day": [
+"c06-consts.findings.jsonl",
+"c06-consts.rows.jsonl"
+],
+"empty JSON map": [
+"c06-consts.rows.jsonl"
+],
+"env template role id": [
+"c06-consts.rows.jsonl"
+],
+"kube-linter tool id": [
+"c06-consts.rows.jsonl"
+],
+"helm charts role id": [
+"c06-consts.findings.jsonl",
+"c06-consts.rows.jsonl"
+],
+"helm templates role id": [
+"c06-consts.rows.jsonl"
+],
+"regex compiled once (macro)": [
+"c06-consts.rows.jsonl"
+],
+"helm tool id": [
+"c06-consts.rows.jsonl"
+],
+"kubeconform tool id": [
+"c06-consts.rows.jsonl"
+],
+"default release download URL": [
+"c06-consts.rows.jsonl"
+],
+"launched version variable": [
+"c06-consts.findings.jsonl",
+"c06-consts.rows.jsonl"
+],
+"hidden background download command": [
+"c06-consts.rows.jsonl"
+],
+"hook event that downloads in background": [
+"c06-consts.rows.jsonl"
+],
+"shared record file name": [
+"c06-consts.rows.jsonl"
+],
+"forge pin key in the record": [
+"c06-consts.rows.jsonl"
+],
+"HTTP connect timeout": [
+"c06-consts.rows.jsonl"
+],
+"HTTP body stall timeout": [
+"c06-consts.rows.jsonl"
+],
+"HTTP download timeout": [
+"c06-consts.rows.jsonl"
+],
+"HTTP max redirects": [
+"c06-consts.rows.jsonl"
+],
+"python modules code": [
+"c06-consts.rows.jsonl"
+],
+"lint-imports tool id": [
+"c06-consts.rows.jsonl"
+],
+"tool caches role id": [
+"c06-consts.rows.jsonl"
+],
+"lint-imports kept exit": [
+"c06-consts.rows.jsonl"
+],
+"lint-imports broken exit": [
+"c06-consts.rows.jsonl"
+],
+"typescript entry point source extensions": [
+"c06-consts.rows.jsonl"
+],
+"pyproject requirement list keys": [
+"c06-consts.rows.jsonl"
+],
+"poetry constraint table keys": [
+"c06-consts.rows.jsonl"
+],
+"constraint table non-package names": [
+"c06-consts.rows.jsonl"
+],
+"script install of a release (download, verify, install, marker)": [
+"c06-files.rows.jsonl"
+],
+"npm packages of a release": [
+"c06-files.rows.jsonl"
+],
+"npm launcher of the platform binary": [
+"c06-files.rows.jsonl"
+],
+"npm main package": [
+"c06-files.rows.jsonl"
+],
+"PyPI wheel of the binary": [
+"c06-files.rows.jsonl"
+],
+"asking the person a question": [
+"c06-items.findings.jsonl",
+"c06-items.rows.jsonl"
+],
+"apply's tour on the whole terminal": [
+"c06-items.rows.jsonl"
+],
+"rules stage of apply's tour": [
+"c06-items.rows.jsonl"
+],
+"your-files stage of apply's tour": [
+"c06-items.rows.jsonl"
+],
+"tools stage of apply's tour": [
+"c06-items.rows.jsonl"
+],
+"progress of one tool in apply's tour": [
+"c06-items.rows.jsonl"
+],
+"environments activated in the agent's shell": [
+"c06-items.rows.jsonl"
+],
+"manifest entry read with a form": [
+"c06-items.rows.jsonl"
+],
+"lock read with a lock-reader": [
+"c06-items.rows.jsonl"
+],
+"package name normalised by an ecosystem": [
+"c06-items.rows.jsonl"
+],
+"an engine function or check extension called by name": [
+"c06-items.findings.jsonl",
+"c06-items.rows.jsonl"
+],
+"registered code of a kind, wrapped": [
+"c06-items.rows.jsonl"
+],
+"registered code of a kind, unwrapped": [
+"c06-items.rows.jsonl"
+],
+"a declared tool's operation run for pack code": [
+"c06-items.rows.jsonl"
+],
+"identity of a whole-project finding across runs": [
+"c06-items.rows.jsonl"
+],
+"line of a whole-project finding": [
+"c06-items.rows.jsonl",
+"c15-ext.rows.jsonl"
+],
+"how an installed package's manifest gives name and version": [
+"c06-items.rows.jsonl"
+],
+"a lock file versions are read from": [
+"c06-items.rows.jsonl"
+],
+"crate root of the use cases": [
+"c06-items.rows.jsonl"
+],
+"crate root of the pack-code contract": [
+"c06-items.rows.jsonl"
+],
+"public surface of forge-sdk": [
+"c08-api.findings.jsonl",
+"c08-api.rows.jsonl"
+],
+"repository the working directory is in": [
+"c09-errtypes.rows.jsonl"
+],
+"working directory unreadable": [
+"c09-errtypes.rows.jsonl"
+],
+"git not installed": [
+"c09-errtypes.rows.jsonl"
+],
+"packs do not load": [
+"c09-errtypes.rows.jsonl"
+],
+"project config refused": [
+"c09-errtypes.rows.jsonl"
+],
+"config ids that name nothing": [
+"c09-errtypes.rows.jsonl"
+],
+"command-line id that names nothing": [
+"c09-errtypes.rows.jsonl"
+],
+"record unreadable or refused": [
+"c09-errtypes.rows.jsonl"
+],
+"project facts not gathered": [
+"c09-errtypes.rows.jsonl"
+],
+"desired state not built": [
+"c09-errtypes.rows.jsonl"
+],
+"io failure at a path": [
+"c09-errtypes.rows.jsonl"
+],
+"home directory not found": [
+"c09-errtypes.rows.jsonl"
+],
+"checks run by hand refused": [
+"c09-errtypes.rows.jsonl"
+],
+"server failure": [
+"c09-errtypes.rows.jsonl"
+],
+"unclassified use-case failure": [
+"c09-errtypes.findings.jsonl",
+"c09-errtypes.rows.jsonl"
+],
+"environment variable invalid": [
+"c09-errtypes.rows.jsonl"
+],
+"sdk failure in pack code": [
+"c09-errtypes.rows.jsonl"
+],
+"check skipped with a note": [
+"c09-errtypes.rows.jsonl"
+],
+"tool file and code disagree": [
+"c09-errtypes.rows.jsonl"
+],
+"pack data unusable by its code": [
+"c09-errtypes.rows.jsonl"
+],
+"file unwritable at a path": [
+"c09-errtypes.rows.jsonl"
+],
+"ecosystem code failed": [
+"c09-errtypes.findings.jsonl",
+"c09-errtypes.rows.jsonl"
+],
+"lock file unreadable": [
+"c09-errtypes.findings.jsonl",
+"c09-errtypes.rows.jsonl"
+],
+"test environment not isolated": [
+"c09-errtypes.rows.jsonl"
+],
+"test packages not declared": [
+"c09-errtypes.rows.jsonl"
+],
+"undeclared slot asked": [
+"c09-errtypes.rows.jsonl"
+],
+"data shape mismatch": [
+"c09-errtypes.rows.jsonl"
+],
+"path escapes the read directory": [
+"c09-errtypes.rows.jsonl"
+],
+"file unreadable at a path": [
+"c09-errtypes.rows.jsonl"
+],
+"json value invalid": [
+"c09-errtypes.findings.jsonl",
+"c09-errtypes.rows.jsonl"
+],
+"glob invalid": [
+"c09-errtypes.rows.jsonl"
+],
+"tool unavailable to pack code": [
+"c09-errtypes.findings.jsonl",
+"c09-errtypes.rows.jsonl"
+],
+"code registry inconsistent": [
+"c09-errtypes.rows.jsonl"
+],
+"regex literal compiled once": [
+"c13-perf.findings.jsonl",
+"c13-perf.rows.jsonl"
+],
+"One pass over a loaded level: its facts and plan, the tools of the plan, this machine's side of the desired state, the c": [
+"c14-modules.rows.jsonl"
+],
+"What every use case is given: the World and the registries, built once by the composition root (forge-cli), and the port": [
+"c14-modules.rows.jsonl"
+],
+"How a use case ends: an Exit for what it did, or an AppError when it could not run": [
+"c14-modules.rows.jsonl"
+],
+"Layer 5 of Forge: the use cases": [
+"c14-modules.rows.jsonl"
+],
+"The steps apply, diff, status, explain and remove share after the plan: this machine's facts for the desired state, the": [
+"c14-modules.rows.jsonl"
+],
+"The ports a use case speaks and listens through": [
+"c14-modules.rows.jsonl"
+],
+"Finding the level a command works on and loading what every use case reads: the catalog, `forge.yaml`, the personal file": [
+"c14-modules.rows.jsonl"
+],
+"`forge self update [--version <v>]`: replaces the installed binary with a release, verified as the launcher verifies its": [
+"c14-modules.rows.jsonl"
+],
+"The adapters between the layers below, built once per command over the World and the registries: the units forge-tools r": [
+"c14-modules.rows.jsonl"
+],
+"The command line of spec 11 (\"Commands\", \"Flags of the setup commands\", \"Flags of `forge check`\"): every command, flag a": [
+"c14-modules.rows.jsonl"
+],
+"The code compiled into this Forge: the registry of pack code (forge-ecosystems and forge-extensions), which is also forg": [
+"c14-modules.rows.jsonl"
+],
+"`forge internal <function>`: an engine function or a pack extension for an enforcement, the action request's JSON on std": [
+"c14-modules.rows.jsonl"
+],
+"`claude-forge` (also installed as `forge`): layer 6 of Forge, the composition root": [
+"c14-modules.rows.jsonl"
+],
+"forge-app's `Out` and `Prompt` ports over this process's stdout, stderr and terminal": [
+"c14-modules.rows.jsonl"
+],
+"Apply's tour on the whole terminal: a progress bar, a sidebar of every step with its answer, the step in focus": [
+"c14-modules.rows.jsonl"
+],
+"Identifiers: validated once at the edge, then cheap to clone (`Arc<str>`) and impossible to get wrong": [
+"c14-modules.rows.jsonl"
+],
+"Layer 0 of Forge: what every other crate stands on": [
+"c14-modules.rows.jsonl"
+],
+"Time: the wall clock (for records, logs and freshness)": [
+"c14-modules.rows.jsonl"
+],
+"The debug log (`FORGE_DEBUG`, an absolute path): one JSON line per Forge command and per process it ran, appended to tha": [
+"c14-modules.rows.jsonl"
+],
+"The process environment, read once at start into an immutable snapshot": [
+"c14-modules.rows.jsonl"
+],
+"The World: the only place Forge touches its surroundings": [
+"c14-modules.rows.jsonl"
+],
+"The `docker` pack's code: the sandbox value `{docker-socket}`, this machine's Docker socket and every path a sandbox mus": [
+"c14-modules.rows.jsonl"
+],
+"Looking up Docker's socket on this machine: what Docker itself defines, shared by the pack code that needs a daemon": [
+"c14-modules.rows.jsonl"
+],
+"Layer 3 of Forge, pack code: the bundled packs' ecosystem code, written against forge-sdk only": [
+"c14-modules.rows.jsonl"
+],
+"What the `type-service` code of both packs shares: LSP positions (0-based lines, UTF-16 columns) against byte offsets of": [
+"c14-modules.rows.jsonl"
+],
+"Prepare `python-paths`: a copy of the project with its virtual environments linked (a base tree)": [
+"c14-modules.rows.jsonl"
+],
+"Python's import statements, read as text": [
+"c14-modules.rows.jsonl"
+],
+"The `python` pack's ecosystem code (`pypi`): PEP 508 requirements, pip's requirements files, Poetry's and Pipenv's const": [
+"c14-modules.rows.jsonl"
+],
+"Modules `python-modules`: what an installed distribution provides, from its metadata (`<dist>.dist-info`: `top_level.txt": [
+"c14-modules.rows.jsonl"
+],
+"Probe `python-sysconfig`: the environment at a path a way found (a virtual environment's directory, a prefix, or an inte": [
+"c14-modules.rows.jsonl"
+],
+"Whether a Python file can see a package's types: it imports the package, a project module that does (followed transitive": [
+"c14-modules.rows.jsonl"
+],
+"Python's version notations: PEP 440 specifiers, Poetry and Pipenv constraints, PEP 508 requirement strings and pip's req": [
+"c14-modules.rows.jsonl"
+],
+"The python pack's `type-service` code `ty`: what it asks `ty server`, started through the SDK's language clients as the": [
+"c14-modules.rows.jsonl"
+],
+"The one type-server skeleton both packs' `type-service` code runs on: a Protocol server, the files it was shown, questio": [
+"c14-modules.rows.jsonl"
+],
+"The `typescript` pack's ecosystem code (`npm`): package.json's ranges and pinned package manager, the locks of npm, pnpm": [
+"c14-modules.rows.jsonl"
+],
+"The names a type is made of at its top level, and the names a class or interface header extends": [
+"c14-modules.rows.jsonl"
+],
+"Reading TypeScript declarations as text (the port of `types_typescript.mjs`'s scanners): the name declared at a position": [
+"c14-modules.rows.jsonl"
+],
+"The name declared at an offset, and where a name is (an import clause, an object literal's key)": [
+"c14-modules.rows.jsonl"
+],
+"tsserver (TypeScript 5 and 6): its wire, its document sync and its answers, behind TsProtocol": [
+"c14-modules.rows.jsonl"
+],
+"The typescript pack's `type-service` code `typescript`: what it asks the project's own TypeScript, started through the S": [
+"c14-modules.rows.jsonl"
+],
+"`testcontainers-advice`: where a compose file runs a third-party service a language's code uses (its service pack active": [
+"c14-modules.rows.jsonl"
+],
+"Compose files' third-party services, and whether a project's tests use Testcontainers: what `testcontainers-advice` and": [
+"c14-modules.rows.jsonl"
+],
+"The setup action `compose-services`: the development packages that start, in a language's tests, the third-party service": [
+"c14-modules.rows.jsonl"
+],
+"`docker-nonroot`: the final stage of each Dockerfile runs as a non-root `USER`, set in that stage or inherited from the": [
+"c14-modules.rows.jsonl"
+],
+"`docs-mentions`: when no documentation file changed, the lines of the documentation (the role `docs`) that mention an id": [
+"c14-modules.rows.jsonl"
+],
+"`helm` (pack `kubernetes/helm`): for each Helm chart holding one of the run's files, `helm lint --strict`, then its `hel": [
+"c14-modules.rows.jsonl"
+],
+"`kube-manifests`: kube-linter's `lint`, with the checks `with` gives, on the Kubernetes manifests of the directories of": [
+"c14-modules.rows.jsonl"
+],
+"Layer 3 of Forge, pack code: the bundled packs' extensions, written against forge-sdk only": [
+"c14-modules.rows.jsonl"
+],
+"`openapi-specs`: the unit's OpenAPI documents, found by their content (an `openapi` / `swagger` version near the top), c": [
+"c14-modules.rows.jsonl"
+],
+"`alembic-fk-index`: in each revision's `upgrade()`, a column that gets a foreign key also leads an index (`op.create_ind": [
+"c14-modules.rows.jsonl"
+],
+"The `python/sqlalchemy/alembic` pack's extensions, and the revision files they share: which revisions a run examines, an": [
+"c14-modules.rows.jsonl"
+],
+"`squawk-alembic`: Squawk on the SQL each revision's upgrade renders (`alembic upgrade <down>:<rev> --sql`, offline: alem": [
+"c14-modules.rows.jsonl"
+],
+"`condor` (rule `python/no-dead-code`): the declared condor on the unit as it is, and every finding in a file the change": [
+"c14-modules.rows.jsonl"
+],
+"`drf-permissions` (pack `python/django/drf`): Django REST framework views declare who may call them": [
+"c14-modules.rows.jsonl"
+],
+"`env-example-py`: a pydantic-settings class's fields in a changed file are in the `.env` template next to it (the core:": [
+"c14-modules.rows.jsonl"
+],
+"`import-linter` (pack `python/import-linter`, rule `contracts`): the project's own `lint-imports`, with its contracts (`": [
+"c14-modules.rows.jsonl"
+],
+"`pinned-requirements` (pack `python/pip`): an entry a change adds to a requirements file pins an exact version where the": [
+"c14-modules.rows.jsonl"
+],
+"`public-api-py` (pack `python/library`): names that leave a module's `__all__` keep working with a deprecation": [
+"c14-modules.rows.jsonl"
+],
+"The tool's settings file: the settings read from the first config place that holds them, and its text with settings adde": [
+"c14-modules.rows.jsonl"
+],
+"The setup action `settings` (pack `python/pytest`): a tool's settings in the file it reads them from, as the action's `l": [
+"c14-modules.rows.jsonl"
+],
+"What the whole-project checks of the `python` packs share (`condor`, `import-linter`): the unit's files of a kind, a cop": [
+"c14-modules.rows.jsonl"
+],
+"`new-deps`: the dependencies a change adds exist on their registry (`with.ecosystem`: PyPI's or npm's)": [
+"c14-modules.rows.jsonl"
+],
+"npm: the names a changed `package.json` gains with a registry spec, looked up on the npm registry": [
+"c14-modules.rows.jsonl"
+],
+"PyPI: the names a changed `pyproject.toml` gains, looked up on PyPI": [
+"c14-modules.rows.jsonl"
+],
+"The core of `env-example-py` and `env-example-ts`: a settings field of a file the change touched appears in the `.env` t": [
+"c14-modules.rows.jsonl"
+],
+"What the extensions share: one call's view of its request (Call, Setup), the crate's failures (ExtError) and how they be": [
+"c14-modules.rows.jsonl"
+],
+"Python syntax trees (tree-sitter, through ast-grep), read the way Python's `ast` reads them: module and class bodies, de": [
+"c14-modules.rows.jsonl"
+],
+"Small text helpers: repository paths, whole-word matches": [
+"c14-modules.rows.jsonl"
+],
+"Running a declared tool: pack code names the operation and what it hands it; the tool's file says the command line and h": [
+"c14-modules.rows.jsonl"
+],
+"`tflint`: the pinned tflint in each directory of the run's `.tf` / `.tofu` files, with a config of Forge's own (the data": [
+"c14-modules.rows.jsonl"
+],
+"`env-example-ts`: a Zod env schema's keys in a changed file are in the `.env` template next to it (the core: crate::supp": [
+"c14-modules.rows.jsonl"
+],
+"`prisma-drops` (pack `typescript/prisma`): each `DROP COLUMN` or `DROP TABLE` of the run's Prisma migrations": [
+"c14-modules.rows.jsonl"
+],
+"`public-api-ts` (pack `typescript/library`): names exported by the package's entry points (`package.json` `exports`, `ma": [
+"c14-modules.rows.jsonl"
+],
+"`snapshot-stale`: at the turn's end only (its entry's `runs`)": [
+"c14-modules.rows.jsonl"
+],
+"A runner's config edited to load the setup file and turn the random order on, by the config's kind: JSON (in the text, i": [
+"c14-modules.rows.jsonl"
+],
+"The setup action `test-runners` (pack `typescript`): for each JavaScript test runner the project uses, a setup file load": [
+"c14-modules.rows.jsonl"
+],
+"The command line as far as the launcher cares: which command runs, and what it may do when the pinned release is not in": [
+"c14-modules.rows.jsonl"
+],
+"Getting a pinned Forge release into `<cache>/bin/forge-<version>`: `SHA256SUMS`, then this platform's archive, which mus": [
+"c14-modules.rows.jsonl"
+],
+"The version launcher: before any command, the binary runs the Forge release the repository's lock pins, rustup-style": [
+"c14-modules.rows.jsonl"
+],
+"What the launcher tells the person when the command runs in this process although the lock pins another version": [
+"c14-modules.rows.jsonl"
+],
+"The one field of the shared record the launcher reads: `forge = \"<version>\"`, the lock's first key": [
+"c14-modules.rows.jsonl"
+],
+"The contract of engine functions and pack extensions of kind `check`: one ActionRequest in, one ActionResponse out, both": [
+"c14-modules.rows.jsonl"
+],
+"Declared data: the merged entries of every loaded pack's file of a name, given to the code whose entry declares it, read": [
+"c14-modules.rows.jsonl"
+],
+"The contracts of an ecosystem's code: `form` (one manifest entry \u2192 dependencies), `lock-reader` (a lock \u2192 resolved versi": [
+"c14-modules.rows.jsonl"
+],
+"The failures pack code meets through the SDK": [
+"c14-modules.rows.jsonl"
+],
+"Reading the files of one directory (a unit, a copy of it, an environment's package directory) through a view that never": [
+"c14-modules.rows.jsonl"
+],
+"Layer 3 of Forge: the contract pack code is written against (ARCHITECTURE.md invariant 5)": [
+"c14-modules.rows.jsonl"
+],
+"The Language Server Protocol, for any server a tool file declares: started and initialized as its entry says, its `works": [
+"c14-modules.rows.jsonl"
+],
+"The World's ports pack code may use": [
+"c14-modules.rows.jsonl"
+],
+"The registry of pack code: every function compiled into this Forge, by kind and name, with the schema of each data name": [
+"c14-modules.rows.jsonl"
+],
+"The contract of a `sandbox-value`: a value of this machine a sandbox policy names as `\"{<name>}\"`, found when apply plan": [
+"c14-modules.rows.jsonl"
+],
+"The contract of a `setup-action`": [
+"c14-modules.rows.jsonl"
+],
+"Running a declared tool from pack code: pack code names an operation of the tool's file and what it hands it; the tool's": [
+"c14-modules.rows.jsonl"
+],
+"The contract of a `type-service`: how a language's server starts and is configured, and the questions the type service a": [
+"c14-modules.rows.jsonl"
+],
+"Dependency versions as pack code reads them from manifests and locks: a version, or the lowest a semver range admits": [
+"c14-modules.rows.jsonl"
+],
+"The SDK's tool port over this crate: a pack code's ToolCall bound to the tool it declared, as the run resolved it, run t": [
+"c14-modules.rows.jsonl"
+],
+"code byte with its offset": [
+"c14-modules.rows.jsonl"
+],
+"file a whole-project finding is reported in": [
+"c15-ext.rows.jsonl"
+],
+"quoted strings of a text": [
+"c05-unsure-b.findings.jsonl"
+],
+"regex compiled once": [
+"c05-unsure-b.findings.jsonl",
+"c06-consts.findings.jsonl"
+],
+"running version of Forge in the launcher": [
+"c05-unsure-b.findings.jsonl"
+],
+"agent hint text of a removed public API": [
+"c05-unsure-b.findings.jsonl"
+],
+"forms of forge serve": [
+"c06-adr.findings.jsonl"
+],
+"the word verdict": [
+"c06-adr.findings.jsonl"
+],
+"the word place": [
+"c06-adr.findings.jsonl"
+],
+"Forge's release repository": [
+"c06-consts.findings.jsonl"
+],
+"Forge's program name": [
+"c06-consts.findings.jsonl"
+],
+"dependency install directory of a path": [
+"c06-consts.findings.jsonl"
+],
+"site-packages directories of an environment": [
+"c06-consts.findings.jsonl"
+],
+"background download command": [
+"c06-consts.findings.jsonl"
+],
+"public surface of consts": [
+"c06-consts.findings.jsonl"
+],
+"forge subcommand names": [
+"c06-consts.findings.jsonl"
+],
+"manifest file names": [
+"c06-consts.findings.jsonl"
+],
+"install marker of an npm or PyPI install": [
+"c06-files.findings.jsonl",
+"c11-spec.findings.jsonl"
+],
+"state root": [
+"c06-files.findings.jsonl"
+],
+"platform's release target triple": [
+"c06-files.findings.jsonl"
+],
+"release archive name and checksum line": [
+"c06-files.findings.jsonl"
+],
+"install and source-build instructions": [
+"c06-files.findings.jsonl"
+],
+"commands the version launcher handles": [
+"c06-files.findings.jsonl"
+],
+"tour screen of an attended terminal": [
+"c07-err-2.findings.jsonl",
+"c07-err-2.ver.json:missed"
+],
+"setup file package of the test runners": [
+"c07-err-3.findings.jsonl"
+],
+"new dependencies of a change": [
+"c07-err-3.findings.jsonl"
+],
+"public surface of forge-core": [
+"c08-api.findings.jsonl"
+],
+"public surface of forge-ecosystems": [
+"c08-api.findings.jsonl"
+],
+"public surface of forge-launcher": [
+"c08-api.findings.jsonl"
+],
+"name `Dialect` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Guard` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Location` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Lsp` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Match` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Node` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Note` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `NoteKind` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Os` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Outcome` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Refusal` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `ResolvedTool` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Severity` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Stdin` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `Switch` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `holds` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `path_of` across crates": [
+"c08-api.findings.jsonl"
+],
+"name `text` across crates": [
+"c08-api.findings.jsonl"
+],
+"public path of an item of forge-sdk": [
+"c08-api.findings.jsonl"
+],
+"failure typed as String": [
+"c09-errtypes.findings.jsonl"
+],
+"Testcontainers import pattern of a language": [
+"c10-dr.findings.jsonl"
+],
+"images exempt from the non-root rule": [
+"c10-dr.findings.jsonl"
+],
+"lock entry naming a tflint ruleset's provider": [
+"c10-dr.findings.jsonl"
+],
+"place of a test runner's settings object": [
+"c10-dr.findings.jsonl"
+],
+"commands the agent may run": [
+"c10-dr.findings.jsonl"
+],
+"monotonic clock read": [
+"c10-dr.findings.jsonl"
+],
+"process identity": [
+"c10-dr.findings.jsonl"
+],
+"failure of a library function": [
+"c10-dr.findings.jsonl"
+],
+"environment a Python interpreter reports": [
+"c10-dr.findings.jsonl"
+],
+"retries of a busy executable": [
+"c10-dr.findings.jsonl"
+],
+"back-off of a process wait": [
+"c10-dr.findings.jsonl"
+],
+"classes walked for a hierarchy": [
+"c10-dr.findings.jsonl"
+],
+"hook-session/apply/pack limits": [
+"c10-dr.findings.jsonl"
+],
+"port limits": [
+"c10-dr.findings.jsonl"
+],
+"probe limits": [
+"c10-dr.findings.jsonl"
+],
+"extension limits": [
+"c10-dr.findings.jsonl"
+],
+"download limits": [
+"c10-dr.findings.jsonl"
+],
+"docker daemon ping": [
+"c10-inv.findings.jsonl"
+],
+"Forge's own install channel": [
+"c10-inv.findings.jsonl"
+],
+"SDK contract types": [
+"c10-inv.findings.jsonl"
+],
+"Claude Code user settings": [
+"c10-inv.findings.jsonl"
+],
+"Claude Code's executable": [
+"c10-inv.findings.jsonl"
+],
+"the registry of compiled code": [
+"c10-inv.findings.jsonl"
+],
+"contract of engine functions and extensions": [
+"c11-spec.findings.jsonl"
+],
+"declared slots of an action request": [
+"c11-spec.findings.jsonl"
+],
+"candidates of an action response": [
+"c11-spec.findings.jsonl"
+],
+"attribution of an action response": [
+"c11-spec.findings.jsonl"
+],
+"failure of a function or extension": [
+"c11-spec.findings.jsonl"
+],
+"tool run by a pack extension": [
+"c11-spec.findings.jsonl"
+],
+"file listing in an action request": [
+"c11-spec.findings.jsonl"
+],
+"detached forge download process": [
+"c11-spec.findings.jsonl"
+],
+"import a type server cannot resolve (unresolved-import line)": [
+"c13-perf.findings.jsonl"
+],
+"Claude Code minimum version": [
+"c13-perf.findings.jsonl"
+],
+"module dependency direction in forge-cli::(root)": [
+"c14-modules.findings.jsonl"
+],
+"module dependency direction in forge-ecosystems::typescript": [
+"c14-modules.findings.jsonl"
+],
+"module dependency direction in forge-sdk::(root)": [
+"c14-modules.findings.jsonl"
+],
+"one question's metavariable span": [
+"c14-modules.findings.jsonl"
+],
+"what the extensions share": [
+"c14-modules.findings.jsonl"
+],
+"shape of an extension action's value": [
+"c15-ext.findings.jsonl"
+],
+"directory of an installed package": [
+"c15-ext.findings.jsonl"
+],
+"exports of a JS/TS module": [
+"c15-ext.findings.jsonl"
+],
+"why a language's tests do not use Testcontainers": [
+"c15-ext.findings.jsonl"
+],
+"definitions a changed line holds": [
+"c15-ext.findings.jsonl"
+],
+"environment probe and prepare code": [
+"c15-packs.findings.jsonl"
+],
+"action request about a unit handed to pack code (UnitRequest)": [
+"fam:concepts",
+"fam:multi"
+],
+"the change as pack code reads it (text now, text at base, existed, changed)": [
+"fam:concepts",
+"fam:multi"
+],
+"candidate built by pack code (at a file, at a line, nowhere)": [
+"fam:concepts",
+"fam:multi"
+],
+"forge-failure response of pack code": [
+"fam:concepts",
+"fam:multi"
+],
+"SDK mirror of core output kinds (severity, note kind) and their conversions": [
+"fam:concepts",
+"fam:multi"
+],
+"reading of a tool operation run for a reader (placeholders, writes, report, keep)": [
+"fam:concepts",
+"fam:multi"
+],
+"program name of Forge in messages and generated files": [
+"fam:concepts",
+"fam:multi"
+],
+"starting directory of a command (CLAUDE_PROJECT_DIR else the working directory)": [
+"fam:concepts",
+"fam:multi"
+],
+"refusal of apply --upgrade when the pin is newer than the installed Forge": [
+"fam:concepts",
+"fam:multi"
+],
+"release asset name and SHA256SUMS line of a release": [
+"fam:concepts",
+"fam:multi"
+],
+"this machine's operating system": [
+"fam:concepts",
+"fam:multi"
+],
+"choices of a tour step and what each writes": [
+"fam:concepts",
+"fam:multi"
+],
+"identifier at an offset (identifier characters)": [
+"fam:concepts",
+"fam:multi"
+],
+"whether a name occurs as a whole word in a text": [
+"fam:concepts",
+"fam:multi"
+],
+"PEP 503 normalised package name": [
+"fam:concepts",
+"fam:multi"
+],
+"package directories (site-packages) of a Python environment": [
+"fam:concepts",
+"fam:multi"
+],
+"interpreter of a Python environment": [
+"fam:concepts",
+"fam:multi"
+],
+"installed distributions and their top-level modules": [
+"fam:concepts",
+"fam:multi"
+],
+"lowest version of a Poetry/Pipenv constraint value": [
+"fam:concepts",
+"fam:multi"
+],
+"name and entries of PEP 508 requirements / requirements files": [
+"fam:concepts",
+"fam:multi"
+],
+"dependency keys a manifest declares (package.json sections, pyproject keys)": [
+"fam:concepts",
+"fam:multi"
+],
+"whether a package name matches a scope wildcard (@scope/*)": [
+"fam:concepts",
+"fam:multi"
+],
+"module path of a JS/TS specifier without its extension, and the source extensions": [
+"fam:concepts",
+"fam:multi"
+],
+"Python source structure read by text where the syntax tree reader exists": [
+"fam:concepts",
+"fam:multi"
+],
+"candidate of a reader finding (file, line, code)": [
+"fam:concepts",
+"fam:multi"
+],
+"tree as it was at the base for a whole-tree run": [
+"fam:concepts",
+"fam:multi"
+],
+"attribution of a whole-tree run's findings against its base": [
+"fam:concepts",
+"fam:multi"
+],
+"directories never scanned as project sources": [
+"fam:concepts",
+"fam:multi"
+],
+"role and path names written in pack code": [
+"fam:concepts",
+"fam:multi"
+],
+"compose services of a unit": [
+"fam:concepts",
+"fam:multi"
+],
+"type question a where asks": [
+"fam:concepts",
+"fam:multi"
+],
+"logical records and stages of a Dockerfile": [
+"fam:concepts",
+"fam:multi"
+],
+"version of an installed package from its manifest": [
+"fam:concepts",
+"fam:multi"
+],
+"whether an environment way path is a glob pattern": [
+"fam:concepts",
+"fam:multi"
+],
+"graph has no cycle, rendered a -> b": [
+"fam:concepts",
+"fam:multi"
+],
+"whether a condition reads the machine (run time)": [
+"fam:concepts",
+"fam:multi"
+],
+"version of a Forge launcher-download caller (running version)": [
+"fam:concepts",
+"fam:multi"
+],
+"trigger kinds a check extension runs at": [
+"fam:concepts",
+"fam:multi"
+],
+"a level read and made ready for commands": [
+"fam:concepts",
+"fam:multi"
+],
+"registry of the code compiled into Forge": [
+"fam:concepts",
+"fam:multi"
+],
+"seconds in an hour and a day; calendar arithmetic": [
+"fam:concepts",
+"fam:multi"
+],
+"item appended once (append unless present)": [
+"fam:concepts",
+"fam:multi"
+],
+"file text read lossily": [
+"fam:concepts",
+"fam:multi"
+],
+"serve words of a server": [
+"fam:concepts",
+"fam:multi"
+],
+"exit code of a use case's end": [
+"fam:concepts",
+"fam:multi"
+],
+"text of an unavailable capability for forge use": [
+"fam:concepts",
+"fam:multi"
+],
+"install method of this forge": [
+"fam:concepts"
+],
+"the world, registries and ports of a command": [
+"fam:concepts"
+],
+"how forge was installed": [
+"fam:concepts"
+],
+"cpu time of this process": [
+"fam:concepts"
+],
+"json a hidden command got on stdin": [
+"fam:concepts"
+],
+"terminal prompt port": [
+"fam:concepts"
+],
+"socket named by docker_host": [
+"fam:concepts"
+],
+"docker cli current context": [
+"fam:concepts"
+],
+"pythonpath of a base tree copy": [
+"fam:concepts"
+],
+"end of a python string literal on its line": [
+"fam:concepts"
+],
+"spans of python import statements": [
+"fam:concepts"
+],
+"declared dependency of a pep 508 requirement": [
+"fam:concepts"
+],
+"python language dependency of a pep 440 specifier": [
+"fam:concepts"
+],
+"dependencies of a poetry/pipenv constraints table": [
+"fam:concepts"
+],
+"locked versions of a [[package]] toml lock": [
+"fam:concepts"
+],
+"locked versions of a pipfile.lock": [
+"fam:concepts"
+],
+"modules a python text imports": [
+"fam:concepts"
+],
+"lowest version of a pep 440 specifier": [
+"fam:concepts"
+],
+"range of a pep 440 specifier": [
+"fam:concepts"
+],
+"range of a poetry/pipenv constraint": [
+"fam:concepts"
+],
+"lowest version of a poetry/pipenv constraint": [
+"fam:concepts"
+],
+"lowest version of a pep 508 requirement": [
+"fam:concepts"
+],
+"whether a byte is a js quote": [
+"fam:concepts"
+],
+"end of a js string literal": [
+"fam:concepts"
+],
+"declared name at an offset (typescript)": [
+"fam:concepts"
+],
+"whether an offset is in an import clause (typescript)": [
+"fam:concepts"
+],
+"test project's pypi manifest": [
+"fam:concepts"
+],
+"pep 508 requirement": [
+"fam:concepts"
+],
+"ts code bytes iterator": [
+"fam:concepts"
+],
+"ts type words naming no declaration": [
+"fam:concepts"
+],
+"ts declaration keywords": [
+"fam:concepts"
+],
+"whether a dockerfile's final stage runs as root": [
+"fam:concepts"
+],
+"name a non-def python line defines": [
+"fam:concepts"
+],
+"definitions on a js/ts line (text)": [
+"fam:concepts"
+],
+"what one sqlalchemy/alembic call says of columns": [
+"fam:concepts"
+],
+"columns create index statements lead with": [
+"fam:concepts"
+],
+"revision id of an alembic revision file": [
+"fam:concepts"
+],
+"whether a file is a python source or pyproject": [
+"fam:concepts"
+],
+"what a drf view lacks": [
+"fam:concepts"
+],
+"parsed project python files": [
+"fam:concepts"
+],
+"settings modules django runs with": [
+"fam:concepts"
+],
+"module django_settings_module is set to": [
+"fam:concepts"
+],
+"whether settings restrict default_permission_classes": [
+"fam:concepts"
+],
+"default_permission_classes values a node sets": [
+"fam:concepts"
+],
+"whether a class is a drf view and gets permissions": [
+"fam:concepts"
+],
+"parsed trees of the unit's python files": [
+"fam:concepts"
+],
+"setting value of a json value": [
+"fam:concepts"
+],
+"registry json document of a url": [
+"fam:concepts"
+],
+"whether a registry url is npm's public one": [
+"fam:concepts"
+],
+"facts of a pypi project document": [
+"fam:concepts"
+],
+"pypi lookups of a change": [
+"fam:concepts"
+],
+"findings of pypi facts": [
+"fam:concepts"
+],
+"syntax tree of a python module": [
+"fam:concepts"
+],
+"statement of a body as python sees it": [
+"fam:concepts"
+],
+"python escape sequences decoded": [
+"fam:concepts"
+],
+"keys of a zod env schema (text)": [
+"fam:concepts"
+],
+"what one sql statement does to tables": [
+"fam:concepts"
+],
+"what an alter table does to columns": [
+"fam:concepts"
+],
+"sql statements of a migration, comments out": [
+"fam:concepts"
+],
+"part of a line outside sql comments": [
+"fam:concepts"
+],
+"column names of a create table": [
+"fam:concepts"
+],
+"whether a jsdoc before an offset has @deprecated": [
+"fam:concepts"
+],
+"js text with comments blanked": [
+"fam:concepts"
+],
+"whether a language's tests use testcontainers": [
+"fam:concepts"
+],
+"compose default files": [
+"fam:concepts"
+],
+"language whose tests use testcontainers": [
+"fam:concepts"
+],
+"role of dockerfiles": [
+"fam:concepts"
+],
+"bytes searched for the openapi version": [
+"fam:concepts"
+],
+"drf view resolution": [
+"fam:concepts"
+],
+"registry url and replacing env var": [
+"fam:concepts"
+],
+"pypi project facts": [
+"fam:concepts"
+],
+"parsed python module": [
+"fam:concepts"
+],
+"python node": [
+"fam:concepts"
+],
+"zod env reader": [
+"fam:concepts"
+],
+"sql statement": [
+"fam:concepts"
+],
+"largest sha256sums accepted": [
+"fam:concepts"
+],
+"json schemas of the action request and response": [
+"fam:concepts"
+],
+"dependency version as json": [
+"fam:concepts"
+],
+"dependency version from json": [
+"fam:concepts"
+],
+"failure met through the sdk": [
+"fam:concepts"
+],
+"every function compiled into forge": [
+"fam:concepts"
+],
+"sdk tool port": [
+"fam:concepts"
+],
+"spec: command-line refusal from an agent": [
+"fam:concepts"
+],
+"spec: code entry binding to compiled extension": [
+"fam:concepts"
+],
+"spec: uniqueness of code names": [
+"fam:concepts"
+],
+"spec: project pack code list rejected": [
+"fam:concepts"
+],
+"spec: resolution of a code reference": [
+"fam:concepts"
+],
+"spec: code a pack item may reference": [
+"fam:concepts"
+],
+"spec: declared inputs of a code entry": [
+"fam:concepts"
+],
+"spec: no code binding through text": [
+"fam:concepts"
+],
+"spec: every extension declared exactly once": [
+"fam:concepts"
+],
+"spec: command stopped by a load issue": [
+"fam:concepts"
+],
+"spec: pack validate exit and output": [
+"fam:concepts"
+],
+"spec: pack validate on a directory": [
+"fam:concepts"
+],
+"spec: which test cases pack test runs": [
+"fam:concepts"
+],
+"spec: pass of a test case": [
+"fam:concepts"
+],
+"spec: case with unavailable tool fails": [
+"fam:concepts"
+],
+"spec: package name comparison": [
+"fam:concepts"
+],
+"spec: environment entry chosen for a unit": [
+"fam:concepts"
+],
+"spec: ways an environment is found": [
+"fam:concepts"
+],
+"spec: probe of a found environment": [
+"fam:concepts"
+],
+"spec: one environment for every reader in a run": [
+"fam:concepts"
+],
+"spec: ecosystem id declared once": [
+"fam:concepts"
+],
+"spec: code an ecosystem may name": [
+"fam:concepts"
+],
+"spec: kinds of form and reader references": [
+"fam:concepts"
+],
+"spec: extension action binding": [
+"fam:concepts"
+],
+"spec: sandbox value from extension": [
+"fam:concepts"
+],
+"spec: use prints a capability text": [
+"fam:concepts"
+],
+"spec: use writes and downloads nothing": [
+"fam:concepts"
+],
+"spec: use with an unavailable name": [
+"fam:concepts"
+],
+"spec: use prints a catalogue listing": [
+"fam:concepts"
+],
+"spec: --yes accepts every setup": [
+"fam:concepts"
+],
+"spec: type-service code entry": [
+"fam:concepts"
+],
+"spec: trigger of a forge check": [
+"fam:concepts"
+],
+"spec: action request and response contract": [
+"fam:concepts"
+],
+"spec: declared inputs of an action request": [
+"fam:concepts"
+],
+"spec: candidate fields kept": [
+"fam:concepts"
+],
+"spec: attribution of an action response": [
+"fam:concepts"
+],
+"spec: action that cannot work": [
+"fam:concepts"
+],
+"spec: accept entries applied by the run": [
+"fam:concepts"
+],
+"spec: extension runs tools by operation": [
+"fam:concepts"
+],
+"spec: file listing and settings in a request": [
+"fam:concepts"
+],
+"spec: check extension runs at triggers": [
+"fam:concepts"
+],
+"spec: exit code of forge check": [
+"fam:concepts"
+],
+"spec: apply tour": [
+"fam:concepts"
+],
+"spec: rules stage": [
+"fam:concepts"
+],
+"spec: rules listed under a pack in the tour": [
+"fam:concepts"
+],
+"spec: your files stage": [
+"fam:concepts"
+],
+"spec: tools stage": [
+"fam:concepts"
+],
+"spec: apply dry-run": [
+"fam:concepts"
+],
+"spec: remove dry-run": [
+"fam:concepts"
+],
+"spec: error line and exit": [
+"fam:concepts"
+],
+"spec: program name in help and version": [
+"fam:concepts"
+],
+"spec: closed stdout": [
+"fam:concepts"
+],
+"spec: status exit code": [
+"fam:concepts"
+],
+"spec: explain of an unknown id": [
+"fam:concepts"
+],
+"spec: diff exit code": [
+"fam:concepts"
+],
+"spec: command-line refusal to the agent": [
+"fam:concepts"
+],
+"spec: exit codes": [
+"fam:concepts"
+],
+"spec: no exit 3 or 4": [
+"fam:concepts"
+],
+"spec: two program names": [
+"fam:concepts"
+],
+"spec: commands through the version launcher": [
+"fam:concepts"
+],
+"spec: project command outside git": [
+"fam:concepts"
+],
+"spec: user and settings-local exclusive": [
+"fam:concepts"
+],
+"spec: pack dump": [
+"fam:concepts"
+],
+"spec: debug log": [
+"fam:concepts"
+],
+"spec: claude code minimum version": [
+"fam:concepts"
+],
+"spec: git required": [
+"fam:concepts"
+],
+"spec: repository found by the launcher": [
+"fam:concepts"
+],
+"spec: launcher reads the lock's first key": [
+"fam:concepts"
+],
+"spec: lock pins the running version": [
+"fam:concepts"
+],
+"spec: launcher execs the pinned binary": [
+"fam:concepts"
+],
+"spec: launched binary never relaunches": [
+"fam:concepts"
+],
+"spec: pinned version not cached": [
+"fam:concepts"
+],
+"spec: user lock pins nothing": [
+"fam:concepts"
+],
+"spec: self commands never launched": [
+"fam:concepts"
+],
+"spec: user commands run the installed forge": [
+"fam:concepts"
+],
+"spec: launcher outside a project": [
+"fam:concepts"
+],
+"spec: self update": [
+"fam:concepts"
+],
+"spec: self update up to date": [
+"fam:concepts"
+],
+"spec: self update by install method": [
+"fam:concepts"
+],
+"spec: self update keeps pins": [
+"fam:concepts"
+],
+"spec: apply --upgrade": [
+"fam:concepts"
+],
+"python source scan skipping strings and comments": [
+"c05-unsure-b.ver.json:missed"
+],
+"process exit code": [
+"c06-adr.ver.json:missed"
+],
+"claude code configuration directory": [
+"c09-errtypes.ver.json:missed"
+],
+"project loaded for a command": [
+"c13-perf.ver.json:missed"
+],
+"provider rulesets tflint enables": [
+"c15-ext.ver.json:missed"
+],
+"finding before the run decides what it means (candidate)": [
+"conv:fresh"
+],
+"what a form code reads (form input)": [
+"conv:fresh"
+],
+"a sandbox value found on this machine": [
+"conv:fresh"
+],
+"stdout closed error": [
+"conv:fresh"
+],
+"TypeScript source extensions": [
+"conv:fresh"
+],
+"pack settings handed to an extension": [
+"conv:fresh"
+],
+"calling an engine function or pack check by name": [
+"conv:fresh"
+],
+"note of an unavailable tool given to pack code": [
+"conv:fresh"
+],
+"column of a finding relayed by pack code": [
+"conv:fresh"
+],
+"call of a declared tool's operation and its answer": [
+"conv:fresh"
+],
+"unreadable-request text": [
+"conv:fresh"
+],
+"length of the supply-chain release cooldown": [
+"ver:g09:missed"
+],
+"placeholder filling of a template": [
+"ver:g09:missed"
+],
+"unresolved-import pattern of a tool file": [
+"ver:g09:missed"
+],
+"keyword `type` read in TypeScript source": [
+"ver:g09:missed"
+],
+"text of a declined or off decision at forge apply": [
+"ver:g09:missed"
+],
+"spec references in pack data comments": [
+"ver:g09:missed"
+]
+}

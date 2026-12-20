@@ -1,0 +1,494 @@
+'use client' directive of a file | typescript/nextjs/react/rules/client-env-public-only.yaml typescript/nextjs/react/rules/client-hooks.yaml typescript/nextjs/react/rules/no-server-in-c
+.dockerignore companion and .env exclusion | docker/rules/dockerignore-ratchet.yaml docker/rules/dockerignore.yaml docker/setups/dockerignore/setup.yaml
+.env excluded from the Docker build context | docker/rules/dockerignore.yaml
+1 MiB limit and fixture | git/rules/large-files.yaml
+a package manager's lock files for lock-sync | crates/forge-src/model/data.rs
+a path a glob matches | crates/forge-tests/src/fixtures.rs
+acme pack of the session tests | crates/forge-tests/src/fixtures.rs crates/forge-tests/tests/forge/s09_session/support.rs crates/forge-tests/tests/forge/s10_apply.rs
+activation condition of a cross-language service pack | 
+advice NOTE rule fixture | crates/forge-tests/src/fixtures.rs
+agent text of a NOTE finding | crates/forge-tests/src/fixtures.rs
+agent text of a TODO finding | crates/forge-tests/src/fixtures.rs
+AI model ids and their capabilities | ai-models/data/models.yaml ai-models/rules/deprecated-model-ids.yaml ai-models/rules/model-ids.yaml python/anthropic/rules/no-budget-tokens.yaml types
+alembic migration files | python/sqlalchemy/rules/fk-index.yaml
+Alembic migrations and env.py location | python/sqlalchemy/alembic/ecosystem.yaml python/sqlalchemy/alembic/roles/alembic-migrations.yaml python/sqlalchemy/alembic/rules/fk-index.yaml python/
+alembic pack description | python/sqlalchemy/alembic/pack.yaml
+anthropic/openai sdk rule placement | python/rules/llm-client-timeout.yaml
+app router globs | typescript/nextjs/rules/no-pages-data.yaml
+application code (production files, not tests) | typescript/rules/no-hardcoded-session-secret.yaml
+auth-call heuristics | typescript/nextjs/rules/route-handler-auth.yaml
+banned python api through ruff TID251 | python/rules/banned-api.yaml
+banned Python API through ruff TID251 | python/airflow/rules/airflow3.yaml python/attrs/rules/banned-api.yaml python/langchain/rules/banned-api.yaml python/llamaindex/rules/banned-api.yaml p
+Biome and ESLint config files | typescript/biome/pack.yaml typescript/biome/tools/biome.yaml typescript/eslint/pack.yaml typescript/eslint/tools/eslint.yaml
+Biome starting config template | typescript/biome/setups/biome-config/setup.yaml
+block a hook manager's file gets | crates/forge-src/model/data.rs
+bun lock command | typescript/bun/data/locks.yaml
+call option set to a forbidden literal | typescript/apollo/rules/csrf-prevention.yaml
+call that checks authentication | typescript/nextjs/rules/route-handler-auth.yaml typescript/nextjs/rules/server-action-auth.yaml
+call that validates input against a schema | typescript/nextjs/rules/route-handler-validate.yaml typescript/nextjs/rules/server-action-validate-input.yaml
+capability id of a migration named by text | python/orjson/rules/no-orjson-import.yaml
+child pack added | crates/forge-tests/src/pack.rs
+CI step forced to pass | github-actions/rules/ci-ratchet.yaml gitlab-ci/rules/ci-ratchet.yaml
+client packages of tests that connect to this machine | python/postgres/pack.yaml python/pytest/setups/setup/setup.yaml python/rabbitmq/pack.yaml python/redis/pack.yaml
+cloud CLI value options | safety/commands/gcloud.yaml
+cloud CLI value options (gcloud/doctl/az) | azure/commands/az.yaml safety/commands/doctl.yaml safety/commands/gcloud.yaml
+codes condor leaves to the linter | python/data/condor.yaml
+command that adds or removes a dependency, in migration guides | python/adal/pack.yaml
+comment placement in tool files | python/tools/ruff.yaml
+compose config validity | docker/compose/rules/config-valid.yaml
+compose files | docker/compose/roles/compose.yaml
+conditions in migration and rule for a dead package | python/pypdf2/rules/no-pypdf2-import.yaml
+config file lists | typescript/biome/tools/biome.yaml
+config file must be git-ignored | code/rules/stryker-output-ignored.yaml
+config read by regex from source | typescript/drizzle/roles/drizzle-schema.yaml
+cookie store detection | typescript/express/rules/session-cookie-flags.yaml typescript/nextjs/rules/cookie-flags.yaml typescript/nextjs/rules/cookies-set-in-render.yaml
+CORS allowing every origin | python/fastapi/rules/cors-credentials-wildcard.yaml
+CORS allowing every origin (FastAPI/Starlette) | python/fastapi/rules/cors-credentials-wildcard.yaml python/fastapi/rules/cors-explicit-origins.yaml
+credential files | secrets/pack.yaml secrets/roles/credential-files.yaml secrets/rules/no-credential-files.yaml
+curl value options | supply-chain/policies/insecure-download.yaml
+data merged by key from two packs | docker/compose/data/compose-services.yaml git/data/hook-managers.yaml pre-commit/data/hook-managers.yaml testcontainers/data/compose-services.yaml
+database driver modules (Next.js DAL) | typescript/drizzle/ecosystem.yaml typescript/kysely/pack.yaml typescript/mongoose/pack.yaml typescript/nextjs/rules/dal-server-only.yaml
+DATABASE_URL in .env | sql/ecosystem.yaml
+DB driver knowledge in nextjs | typescript/nextjs/rules/dal-server-only.yaml
+dead package described as migration and TID251 rule | python/orjson/pack.yaml python/orjson/rules/no-orjson-import.yaml python/pycrypto/rules/no-pycrypto-import.yaml python/pypdf2/rules/no-pypdf2-import.y
+debug=True on an ASGI app | python/fastapi/rules/no-debug-true.yaml python/litestar/rules/no-debug-true.yaml
+debug=True on an ASGI app outside tests | python/fastapi/rules/no-debug-true.yaml
+declaration of related files | crates/forge-src/model/files.rs
+declaration of what counts as a change (compare) | crates/forge-src/model/files.rs
+dependency confusion policy vs rule | supply-chain/policies/no-dependency-confusion-command.yaml
+dependency ecosystem pack fixture (acmedeps) | crates/forge-tests/src/fixtures.rs
+dependency extras declared by the project | python/sqlalchemy/rules/asyncio-extra.yaml
+dependency sections of a manifest (package.json, pyproject) | crates/forge-extensions/src/supply_chain/new_deps/npm.rs crates/forge-extensions/src/supply_chain/new_deps/pypi.rs python/ecosystem.yaml python/poetry
+deprecated or renamed package and its replacement (migration-only pack) | python/adal/pack.yaml
+deprecated ruff settings in the project's config | python/rules/ruff-config-current.yaml
+destructive IaC commands ask | safety/policies/cdk-destructive.yaml safety/policies/pulumi-destructive.yaml safety/policies/terraform-destroy.yaml
+directory made a unit (unit.toml written) | crates/forge-tests/src/fixtures.rs
+Django settings files | python/django/drf/rules/permission-classes.yaml python/django/roles/django-settings.yaml python/django/rules/allowed-hosts-wildcard.yaml python/django
+Docker Compose files | docker/compose/data/compose-services.yaml docker/compose/pack.yaml docker/compose/roles/compose.yaml docker/compose/rules/config-valid.yaml docker/com
+docker-like CLI global/value options | docker/commands/docker.yaml docker/commands/podman.yaml docker/compose/commands/docker-compose.yaml
+docker-like CLI options | docker/commands/docker.yaml
+documentation files | docs/pack.yaml docs/roles/docs.yaml docs/roles/prose.yaml
+dotenv templates | code/roles/env-files.yaml code/roles/env-template.yaml docker/setups/dockerignore/setup.yaml neon/pack.yaml
+Drizzle config file names | typescript/drizzle/ecosystem.yaml typescript/drizzle/roles/drizzle-migrations.yaml typescript/drizzle/roles/drizzle-schema.yaml
+drizzle config names | typescript/drizzle/roles/drizzle-schema.yaml
+duplicated description text | typescript/node/policies/no-ts-node-command.yaml
+eagerly formatted log message | python/rules/lazy-log-args.yaml
+effect gen block | typescript/effect/rules/no-run-inside-gen.yaml
+Effect.gen body | typescript/effect/rules/no-run-inside-gen.yaml typescript/effect/rules/no-throw-in-gen.yaml
+environment made from the lock by the manager's sync | typescript/npm/setups/environment/setup.yaml
+environment setup comment | python/uv/setups/environment/setup.yaml
+environment setup of a package manager vs the manager fact | 
+exit 77 convention | typescript/angular/rules/typecheck.yaml
+Express 5 route path syntax | typescript/express/rules/path-syntax-v5.yaml typescript/nestjs/rules/express-path-syntax.yaml
+facts pack fixture (acme.mode) | crates/forge-tests/src/fixtures.rs crates/forge-tests/tests/forge/s04_rules/rules/file_scope.rs
+facts pack fixture (acme.mode, acme.kind) | crates/forge-tests/src/fixtures.rs
+files of a pack tree by path | crates/forge-tests/src/pack.rs
+files of the python language | python/data/comments.yaml
+files that must never be committed | code/rules/stryker-output-ignored.yaml git/rules/no-build-artifacts.yaml secrets/rules/env-not-committed.yaml secrets/rules/no-credential-files.yaml t
+filterwarnings entry turning a package's deprecations into errors | python/pytest/rules/django-deprecations-error.yaml python/pytest/rules/drf-deprecations-error.yaml python/pytest/rules/pydantic-deprecations-error.yam
+finding texts restating fixture descriptions | crates/forge-tests/src/fixtures.rs crates/forge-tests/tests/forge/s09_session/post_tool.rs crates/forge-tests/tests/forge/s09_session/pre_tool.rs code
+flake8 output line format | python/flake8/tools/flake8.yaml
+float-typed money field of a model | python/rules/no-float-money.yaml
+focused tests | typescript/vitest/rules/no-new-skip.yaml
+focused tests (.only) | typescript/rules/no-focused-tests.yaml typescript/vitest/rules/no-new-skip.yaml
+forbidden file present | typescript/bun/rules/text-lockfile.yaml
+Forge's own install methods named in an engine crate | crates/forge-app/src/self_update.rs
+Forge's own install methods named in the engine (self-update hint) | crates/forge-app/src/self_update.rs python/commands/pipx.yaml python/uv/tools/uv.yaml
+Forge's release cooldown | typescript/pnpm/setups/setup/setup.yaml
+format-files op of terraform vs tofu | terraform/tools/tofu.yaml
+generated OpenAPI client regexes | typescript/openapi/rules/no-generated-edits.yaml typescript/openapi/rules/regenerate.yaml typescript/tanstack-router/policies/no-generated-edits.yaml
+generated regex | typescript/astro/rules/no-secret-in-client-script.yaml
+gg project builder | crates/forge-tests/src/gg.rs crates/forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs crates/forge-tests/tests/forge/s06_tools/confi
+gg tool file fixture (git grep as linter) | crates/forge-tests/src/gg.rs
+gg tool fixture found nowhere | crates/forge-tests/src/gg.rs
+gg tool fixture with an out operation | crates/forge-tests/src/gg.rs
+git checkout and restore value options | git/commands/git.yaml
+git restore options | git/commands/git.yaml
+GitHub workflow and action files | github-actions/pack.yaml github-actions/rules/actionlint.yaml github-actions/rules/ai-action-dangerous-sandbox.yaml github-actions/rules/ai-action-wil
+GitLab CI files | gitlab-ci/rules/rules-not-only-except.yaml
+GitLab CI files and reserved top-level keys | gitlab-ci/rules/ci-ratchet.yaml gitlab-ci/rules/global-keywords-in-default.yaml gitlab-ci/rules/kubernetes-dashboard-keywords.yaml gitlab-ci/rules/no-
+grep rule fixture with a case path from its globs | crates/forge-tests/src/fixtures.rs
+grep rule fixture with match and no_match cases | crates/forge-tests/src/fixtures.rs crates/forge-tests/src/gg.rs crates/forge-tests/tests/forge/s03_conditions/roles.rs crates/forge-tests/tests/forge/
+grep-like and read commands | code/policies/use-serena.yaml
+guard blocks repeated | safety/policies/docker-privileged.yaml
+guard fixture denying shipit | crates/forge-tests/src/fixtures.rs
+guard matcher blocks repeated within a policy | safety/policies/docker-privileged.yaml safety/policies/git-discard.yaml safety/policies/git-no-verify.yaml
+guard scope vs pack activation | typescript/npm/policies/allow-scripts-command.yaml
+hadolint rule template | docker/rules/copy-not-add.yaml docker/rules/exec-form.yaml docker/rules/hadolint-correctness.yaml docker/rules/image-size.yaml docker/rules/pin-base-i
+Helm chart files | kubernetes/helm/pack.yaml kubernetes/helm/roles/helm-charts.yaml kubernetes/helm/rules/chart-api-v2.yaml kubernetes/helm/tools/helm.yaml kubernetes/pa
+Helm templates (not YAML) | kubernetes/helm/roles/helm-templates.yaml kubernetes/rules/no-plain-secret.yaml kubernetes/rules/removed-apis.yaml yaml/rules/valid.yaml
+Helm templates are not YAML | kubernetes/rules/no-plain-secret.yaml
+host mounts of containers | docker/compose/rules/no-host-root-mounts.yaml safety/policies/docker-privileged.yaml
+how a hook manager is seen to be installed | crates/forge-src/model/data.rs
+how a manager adds a dev dependency (norm vs guard reason) | python/pdm/pack.yaml
+how a provider's output splits into items | crates/forge-src/model/support.rs
+how a Python manager adds a dependency (norm, guard reason, migration guides) | python/adal/pack.yaml python/appdirs/pack.yaml python/cx-oracle/pack.yaml python/databricks-cli/pack.yaml python/django/pack.yaml python/duckduckgo-se
+HTML sink rule | typescript/react/rules/no-dangerous-html.yaml typescript/rules/no-html-sinks.yaml typescript/svelte/rules/no-at-html.yaml typescript/vue/rules/no-v-ht
+huggingface-cli replaced by hf | python/huggingface/rules/no-huggingface-cli.yaml
+id of a pack builder | crates/forge-tests/src/pack.rs
+ignore action fixture for .gitignore | crates/forge-tests/src/fixtures.rs
+import alias resolution | typescript/nestjs/rules/http-exception.yaml
+import of a banned module (TS) | typescript/apollo/rules/no-legacy-server-imports.yaml typescript/express/rules/no-async-errors.yaml typescript/express/rules/no-async-handler.yaml typ
+inline node script | typescript/library/rules/exports-map.yaml
+inplace=True on a pandas selection | python/pandas/rules/no-chained-assignment.yaml python/pandas/rules/no-chained-inplace.yaml python/pandas/rules/no-deprecated-inplace.yaml
+install/ci options | typescript/npm/commands/npm.yaml
+items gated on one dependency version range | python/sqlalchemy/rules/async-expire-on-commit.yaml python/sqlalchemy/rules/mapped-column.yaml python/sqlalchemy/rules/no-declarative-base.yaml python
+Jest 30 filters test files with --testPathPatterns; the old --testPathPattern flag is rejected by it, in package.json scripts and in commands. | typescript/jest/policies/no-test-path-pattern-command.yaml typescript/jest/rules/no-test-path-pattern.yaml
+JS package manager command grammar (npm/pnpm/yarn/npx/pnpx/bun/bunx) | typescript/bun/commands/bun.yaml typescript/bun/commands/bunx.yaml typescript/npm/commands/npm.yaml typescript/npm/commands/npx.yaml typescript/pnpm/c
+jscpd activation | code/jscpd/pack.yaml code/jscpd/tools/jscpd.yaml
+JWT algorithm pinning | typescript/hono/rules/jwt-alg.yaml typescript/jsonwebtoken/rules/verify-algorithms.yaml
+kubectl/kustomize build operation | kubernetes/kustomize/tools/kustomize.yaml kubernetes/tools/kubectl.yaml
+kustomize build op | kubernetes/kustomize/tools/kustomize.yaml
+language extension list | typescript/ecosystem.yaml
+language file globs | typescript/ecosystem.yaml
+language of a path by extension | crates/forge-extensions/src/docs/mentions.rs python/data/comments.yaml python/ecosystem.yaml typescript/better-auth/rules/schema-check.yaml typescript
+languages and files Serena serves | code/roles/serena-code.yaml code/tools/serena.yaml
+lint the newest migration | sql/rules/migration-lint.yaml typescript/drizzle/rules/migration-lint.yaml typescript/prisma/rules/migration-lint.yaml
+linter codes switched on for a pack (rule template) | python/airflow/rules/ruff.yaml python/django/rules/ruff.yaml python/fastapi/rules/ruff.yaml python/flask/rules/ruff.yaml python/numpy/rules/ruff.yaml 
+linter-codes rule template | typescript/nextjs/rules/biome.yaml
+local database gate (db.host) | typescript/better-auth/rules/schema-check.yaml
+location of alembic's env.py | python/sqlalchemy/alembic/ecosystem.yaml
+lock check operation name | crates/forge-check/src/functions/locks.rs
+lock file names of the JS package managers | typescript/eslint/rules/ts-version.yaml
+lock files | safety/policies/lockfile-hand-edit.yaml
+lock files (cross-ecosystem) | code/roles/lockfiles.yaml safety/policies/lockfile-bash-write.yaml safety/policies/lockfile-hand-edit.yaml supply-chain/pack.yaml supply-chain/rules/v
+lock files and lock command of a package manager | python/uv/data/locks.yaml python/uv/ecosystem.yaml python/uv/tools/uv.yaml typescript/bun/data/locks.yaml typescript/bun/ecosystem.yaml typescript/bun
+lock kept in sync rule per manager | python/uv/rules/lock-sync.yaml typescript/bun/rules/lock-sync.yaml typescript/npm/rules/lock-sync.yaml typescript/pnpm/rules/lock-sync.yaml typescript
+lock write operation name | crates/forge-check/src/functions/locks.rs
+lock-sync operations | crates/forge-check/src/functions/locks.rs
+lock-sync rule cases | typescript/pnpm/rules/lock-sync.yaml
+locks data documentation | typescript/pnpm/data/locks.yaml
+locks data header | typescript/npm/data/locks.yaml
+logging call and eagerly formatted message | python/rules/lazy-log-args.yaml python/rules/log-exception.yaml python/rules/log-pii.yaml python/structlog/rules/constant-event.yaml
+logic in shell | typescript/better-auth/rules/schema-check.yaml
+logic written as shell/Python in rule data | python/django/rules/makemigrations.yaml
+logical records of a Dockerfile | crates/forge-extensions/src/docker/nonroot.rs
+logical records of a Dockerfile (continuations joined, comments dropped, stages) | crates/forge-check/src/exec/records.rs crates/forge-extensions/src/docker/nonroot.rs docker/data/dockerfile.yaml
+LSP language ids of TS/JS files | typescript/tools/tsc.yaml typescript/tools/typescript-language-server.yaml typescript/tools/typescript-native.yaml
+manager identity stated twice in one command model | python/pdm/commands/pdm.yaml
+marker rule / marked pack fixture | crates/forge-tests/src/fixtures.rs crates/forge-tests/tests/forge/s03_conditions/fixtures.rs crates/forge-tests/tests/forge/s09_session/stop.rs
+marker rule fixture (MARK in .txt) | crates/forge-tests/src/fixtures.rs
+matcher name list | typescript/bun/rules/no-matcher-override.yaml
+merged rule comments | python/rules/ruff.yaml
+migration present after a schema change | typescript/drizzle/rules/migration-present.yaml typescript/mikro-orm/rules/migration-present.yaml typescript/prisma/rules/migration-present.yaml types
+migration-only pack activation | python/pycrypto/pack.yaml
+migration-only pack activation (pack when = migration when) | python/adal/pack.yaml python/appdirs/pack.yaml python/aws-xray-sdk/pack.yaml python/boto/pack.yaml python/cx-oracle/pack.yaml python/databricks-cli/pa
+mise config files | toolchain/pack.yaml toolchain/rules/pinned-versions.yaml
+mise files | toolchain/pack.yaml
+missing referenced doc | typescript/angular/tools/ngc.yaml
+model table in regex | typescript/anthropic/rules/no-budget-tokens.yaml
+models that reject thinking budget_tokens | python/anthropic/rules/no-budget-tokens.yaml
+module state shared across SSR requests | typescript/svelte/kit/rules/no-shared-module-state.yaml typescript/vue/nuxt/rules/no-shared-module-state.yaml
+modules exempt from configuration rules | python/pydantic/settings/rules/no-scattered-getenv.yaml python/rules/no-localhost-in-src.yaml
+money amounts as floats | typescript/prisma/rules/no-float-money.yaml
+mypy 2.0 migration guide and per-range op lists | python/mypy/tools/mypy.yaml
+mypy configuration files | python/mypy/pack.yaml python/policies/config-files.yaml python/rules/config-ratchet.yaml
+N+1 query in a loop | typescript/prisma/rules/no-query-in-loop.yaml
+names of a page-size parameter | python/fastapi/rules/bounded-pagination.yaml
+names of money amounts | python/rules/no-float-amount.yaml python/rules/no-float-money.yaml typescript/prisma/rules/no-float-money.yaml typescript/rules/money-no-float.yaml
+names of the destructive-migration mechanism | typescript/prisma/rules/destructive-migration.yaml
+names that denote a secret | python/pydantic/rules/settings-no-secret-default.yaml python/pydantic/rules/settings-secret-str.yaml python/rules/insecure-random.yaml python/rules/lo
+native TypeScript language server | 
+NestJS test deps | typescript/nestjs/rules/express-path-syntax.yaml
+Next.js 16 gate comment | typescript/nextjs/rules/no-request-apis-in-use-cache.yaml
+Next.js app router files | typescript/nextjs/cache-components/rules/no-segment-config.yaml typescript/nextjs/react/rules/client-hooks.yaml typescript/nextjs/rules/no-next-head-i
+Next.js version literal | typescript/nextjs/rules/update-tag-actions-only.yaml
+No ts-node, in package.json (scripts or dependencies) or run directly; it is unmaintained since 2023 and breaks on modern ESM. Run TypeScript with node file.ts (type stripping) or tsx. | typescript/node/policies/no-ts-node-command.yaml typescript/node/rules/no-ts-node.yaml
+no-increase grep rule fixture | crates/forge-tests/src/fixtures.rs
+no-increase TODO grep rule fixture | crates/forge-tests/src/fixtures.rs crates/forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs crates/forge-tests/tests/forge/s08_runs/ch
+no-network guard template (.ts/.cjs) | typescript/setups/test-runner/no-network.cjs typescript/setups/test-runner/no-network.ts
+no-pass-with-no-tests scope | typescript/policies/no-pass-with-no-tests.yaml
+norm and capability text | typescript/langchain/pack.yaml
+norm restates rule | docker/compose/pack.yaml
+norm restates the rule's list | docker/compose/pack.yaml docker/compose/rules/datastore-loopback.yaml docker/compose/rules/no-inline-secrets.yaml docker/pack.yaml terraform/pack.yaml
+npm command model | typescript/npm/commands/npm.yaml
+npm install layout in engine | crates/forge-extensions/src/supply_chain/new_deps/mod.rs
+npm is not allowed to install from any git or remote source (allow-git=all, allow-remote=all, in .npmrc or as a flag); such dependencies bypass the registry, its release-age checks and --ignore-script | typescript/npm/policies/no-exotic-sources-command.yaml typescript/npm/rules/no-exotic-sources.yaml
+npm lock file names | typescript/npm/ecosystem.yaml typescript/npm/setups/environment/setup.yaml typescript/npm/tools/lockfile-lint.yaml typescript/roles/js-packaging-files
+number of alembic heads | python/sqlalchemy/alembic/rules/single-head.yaml
+on-demand capability fixture | crates/forge-tests/src/fixtures.rs crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs
+one output format read by two readers (flake8, check-jsonschema) | json/tools/check-jsonschema.yaml python/flake8/tools/flake8.yaml
+one package exposing several binaries | typescript/typeorm/tools/typeorm.yaml
+OpenAPI linter config files | crates/forge-extensions/src/openapi/specs.rs openapi/pack.yaml openapi/rules/config-ratchet.yaml openapi/tools/redocly.yaml openapi/tools/spectral.yam
+OpenTelemetry old attribute keys | typescript/opentelemetry/rules/semconv-stable-keys.yaml
+operations lock-sync asks of a manager's tool | crates/forge-check/src/functions/locks.rs python/uv/tools/uv.yaml typescript/bun/tools/bun.yaml typescript/npm/tools/npm.yaml typescript/pnpm/tools/pn
+operations the lock-sync function asks | crates/forge-check/src/functions/locks.rs
+operations the lock-sync function calls | typescript/yarn/tools/yarn.yaml
+option classes of a manager's add/install/run subcommands | python/pdm/commands/pdm.yaml
+ORM query inside a loop | typescript/drizzle/rules/no-query-in-loop.yaml typescript/kysely/rules/no-query-in-loop.yaml typescript/mongoose/rules/no-query-in-loop.yaml typescrip
+overlapping service packs | typescript/mariadb/pack.yaml
+oxlint plugins a rule switches on | typescript/react/rules/oxlint.yaml
+pack builder with id and description | crates/forge-tests/src/pack.rs
+pack data 'locks' | typescript/bun/data/locks.yaml typescript/npm/data/locks.yaml
+pack ecosystem.yaml | crates/forge-tests/src/pack.rs
+pack file placed at a relative path | crates/forge-tests/src/pack.rs
+pack fixture active under a condition holding the marker rule | crates/forge-tests/src/fixtures.rs
+pack fixture holding the marker rule | crates/forge-tests/src/fixtures.rs
+pack item file path of a kind (capabilities/) | crates/forge-tests/src/pack.rs
+pack item file path of a kind (catalogues/) | crates/forge-tests/src/pack.rs
+pack item file path of a kind (commands/) | crates/forge-tests/src/pack.rs
+pack item file path of a kind (data/) | crates/forge-tests/src/pack.rs
+pack item file path of a kind (pack layout directories) | crates/forge-cli/tests/refusals.rs crates/forge-src/load/layout.rs crates/forge-tests/src/pack.rs crates/forge-tests/src/project.rs
+pack item file path of a kind (policies/) | crates/forge-tests/src/pack.rs
+pack item file path of a kind (roles/) | crates/forge-tests/src/pack.rs
+pack item file path of a kind (rules/) | crates/forge-tests/src/pack.rs
+pack item file path of a kind (setups/) | crates/forge-tests/src/pack.rs
+pack item file path of a kind (tools/) | crates/forge-tests/src/pack.rs
+pack item files written without pack.yaml | crates/forge-tests/src/pack.rs
+pack norm / when setters in the pack builder | crates/forge-tests/src/pack.rs crates/forge-tests/src/project.rs
+pack norm appended | crates/forge-tests/src/pack.rs
+pack norm appended whole | crates/forge-tests/src/pack.rs
+pack tree builder | crates/forge-tests/src/pack.rs
+pack tree written below a packs directory | crates/forge-tests/src/pack.rs
+pack when condition set | crates/forge-tests/src/pack.rs
+pack when equals migration when | typescript/next-auth/pack.yaml
+pack written below any directory | crates/forge-tests/src/project.rs
+pack.yaml field set | crates/forge-tests/src/pack.rs
+package exec model | typescript/npm/commands/npx.yaml
+package manager exec and create option model | 
+package manager hard-coded in a capability | python/pytest/capabilities/coverage-gaps.yaml
+package manager install option model | typescript/bun/commands/bun.yaml
+package manager release-age cooldown | typescript/bun/setups/setup/setup.yaml
+package-manager lock files of a manager | typescript/yarn/data/locks.yaml
+packages of tests that connect to this machine | python/pytest/setups/setup/setup.yaml
+page-size parameter names | python/fastapi/rules/bounded-pagination.yaml python/fastapi/rules/pagination-default-bound.yaml
+parse/schema reader lines | json/tools/check-jsonschema.yaml
+passive scroll listener | 
+permission fixture keeping secrets out | crates/forge-tests/src/fixtures.rs
+permissive trust proxy | typescript/express/rules/no-permissive-trust-proxy.yaml typescript/fastify/rules/no-permissive-trust-proxy.yaml
+pinned validator tool rule (one whole run over the scope) | json/rules/valid.yaml sql/tools/squawk.yaml toml/rules/valid.yaml toml/tools/taplo.yaml yaml/rules/valid.yaml yaml/tools/yamllint.yaml
+pip and uv pip install option model | python/uv/commands/uv.yaml
+pip install and uv tool run option model | python/commands/uvx.yaml python/pip/commands/pip.yaml python/uv/commands/uv.yaml
+pnpm exec/dlx options | typescript/pnpm/commands/pnpx.yaml
+pnpm settings-location check script | typescript/pnpm/rules/settings-location.yaml
+policy (command) and rule (files) twins | python/huggingface/policies/no-huggingface-cli-command.yaml python/huggingface/rules/no-huggingface-cli.yaml supply-chain/policies/no-dependency-confu
+policy and rule sharing one description | typescript/jest/policies/no-test-path-pattern-command.yaml
+policy fixture denying rm | crates/forge-tests/src/fixtures.rs crates/forge-tests/tests/forge/s04_rules/policies.rs crates/forge-tests/tests/forge/s10_apply/entries.rs
+policy fixture denying rm -r | crates/forge-tests/src/fixtures.rs
+prettier config file names | typescript/prettier/pack.yaml typescript/roles/js-formatter-configs.yaml
+Prisma migrations and schema location | typescript/prisma/rules/migration-lint.yaml
+Prisma migrations location | typescript/prisma/roles/prisma-migration-sql.yaml
+Prisma migrations roles config block | typescript/prisma/roles/prisma-migration-sql.yaml typescript/prisma/roles/prisma-migrations.yaml
+Prisma schema and migrations location | typescript/prisma/roles/prisma-migration-sql.yaml typescript/prisma/roles/prisma-migrations.yaml typescript/prisma/rules/migration-lint.yaml typescrip
+procedure capabilities written per source (pulumi import, coverage gaps, dev server, codemod) | azure/bicep/capabilities/pulumi-import.yaml cloudformation/capabilities/pulumi-import.yaml dart/capabilities/coverage-gaps.yaml go/capabilities/covera
+production code (not tests) | typescript/stripe/rules/no-created-ordering.yaml
+project capability file written | crates/forge-tests/src/project.rs
+project command model file written | crates/forge-tests/src/project.rs
+project data file written | crates/forge-tests/src/project.rs
+project environment made from the lock by the manager's sync (setup) | python/pdm/setups/environment/setup.yaml python/pipenv/setups/environment/setup.yaml python/poetry/setups/environment/setup.yaml python/uv/setups/envi
+project items written into .forge/ | crates/forge-tests/src/project.rs
+project override path of pack data | python/data/comments.yaml
+project pack written | crates/forge-tests/src/project.rs
+project policy file written | crates/forge-tests/src/project.rs
+project role file written | crates/forge-tests/src/project.rs
+project rule file written | crates/forge-tests/src/project.rs
+project setup file written | crates/forge-tests/src/project.rs
+project tool taking over from Forge's default Python tool (format, lint, typecheck) | python/black/rules/format.yaml python/data/condor.yaml python/flake8/rules/lint.yaml python/isort/pack.yaml python/mypy/rules/typecheck.yaml python/ru
+project type-checks | typescript/rules/typecheck.yaml typescript/vue/rules/typecheck.yaml
+project with pack t running gg lint | crates/forge-tests/src/gg.rs
+prose files are not code | ai-models/rules/deprecated-model-ids.yaml ai-models/rules/model-ids.yaml docs/roles/prose.yaml supply-chain/rules/no-tls-disable.yaml
+prose files are not code (role prose) | ai-models/rules/model-ids.yaml
+psql/mysql command value options | sql/commands/psql.yaml
+pydantic-settings rules and the BaseSettings field chain | python/pydantic/rules/settings-no-secret-default.yaml python/pydantic/rules/settings-secret-str.yaml python/pydantic/settings/pack.yaml python/rules/e
+pytest configuration files | python/django/roles/django-settings.yaml python/pytest/roles/python-tests.yaml python/pytest/tools/pytest.yaml python/rules/config-ratchet.yaml
+pytest options sources (pytest.ini, pyproject, tox.ini, setup.cfg) | python/django/roles/django-settings.yaml python/pytest/roles/python-tests.yaml
+pytest run mode (testmon or files) | python/pytest/rules/run.yaml
+pytest settings setup action | python/pytest/pack.yaml
+python environment and cache directories | python/roles/python-non-sources.yaml
+Python environment and cache directories | python/data/condor.yaml python/pack.yaml python/roles/python-environments.yaml python/roles/python-non-sources.yaml python/roles/python-tool-caches.ya
+Python manager tool asked only for sync (pdm, pipenv) | python/pdm/tools/pdm.yaml python/pipenv/tools/pipenv.yaml
+Python manifests and lock files | python/roles/python-packaging-files.yaml python/roles/python-type-environment.yaml
+python manifests and locks | python/roles/python-packaging-files.yaml
+Python project type-checked with ty (fixture) | crates/forge-tests/src/fixtures.rs crates/forge-tests/src/uv.rs crates/forge-tests/tests/forge/s06_tools/provisioning.rs crates/forge-tests/tests/forg
+Python tool definition boilerplate | python/black/tools/black.yaml
+Python tool pin and package stated twice | python/black/tools/black.yaml python/flake8/tools/flake8.yaml python/isort/tools/isort.yaml python/mypy/tools/mypy.yaml
+Python version of rule-test environments | python/ecosystem.yaml
+query in loop | typescript/drizzle/rules/no-query-in-loop.yaml
+quoted model-id match | ai-models/rules/model-ids.yaml
+raw SQL import check | typescript/drizzle/rules/no-sql-raw.yaml
+read and recursive-grep commands steered to Serena | code/commands/bat.yaml code/commands/cat.yaml code/commands/grep.yaml code/commands/rg.yaml code/commands/sed.yaml code/policies/use-serena.yaml
+reader fixture of path:line:message | crates/forge-tests/src/gg.rs
+reader fixture of whole lines | crates/forge-tests/src/gg.rs
+reader fixture with severity levels | crates/forge-tests/src/gg.rs
+reason of the shipit guard | crates/forge-tests/src/fixtures.rs
+regexes of generated OpenAPI code | typescript/openapi/rules/no-generated-edits.yaml
+registry URL of the new-deps check | crates/forge-extensions/src/supply_chain/new_deps/mod.rs supply-chain/data/new-deps.yaml
+registry URL override for tests | supply-chain/data/new-deps.yaml
+release cooldown | crates/forge-check/src/exec/keys.rs
+release cooldown duration | crates/forge-check/src/exec/keys.rs python/uv/pack.yaml python/uv/rules/exclude-newer.yaml python/uv/setups/setup/setup.yaml supply-chain/rules/new-np
+removed Kubernetes APIs | kubernetes/rules/removed-apis.yaml
+removed Kubernetes APIs table | kubernetes/rules/removed-apis.yaml
+request input (what a handler reads from the caller) | typescript/stripe/rules/no-client-price.yaml
+request input of a Node handler | typescript/node/rules/path-traversal.yaml typescript/node/rules/ssrf-user-url.yaml
+request input of a Python web handler | python/rules/path-traversal.yaml python/rules/ssrf-user-url.yaml
+request input of a web handler | python/rules/path-traversal.yaml
+request-input util | typescript/node/rules/path-traversal.yaml
+requirements file globs | python/pack.yaml python/pip/ecosystem.yaml python/pip/pack.yaml python/pip/rules/pinned-requirements.yaml
+role fixture of every file | crates/forge-tests/src/fixtures.rs
+role id of every file fixture | crates/forge-tests/src/fixtures.rs
+role names no file | typescript/angular/rules/typecheck.yaml
+roles condor does not scan | python/data/condor.yaml
+route handler decorators | python/rules/path-traversal.yaml
+route handler decorators (Python web frameworks) | python/redis/rules/client-per-request.yaml python/rules/boolean-trap.yaml python/rules/path-traversal.yaml python/rules/ssrf-user-url.yaml
+ruff banned-api rule shape | python/attrs/rules/banned-api.yaml
+ruff codes switched on by a framework pack | python/airflow/rules/ruff.yaml
+ruff config file names | python/policies/config-files.yaml python/roles/python-formatter-configs.yaml python/rules/config-ratchet.yaml python/rules/ruff-config-current.yaml py
+ruff json lint operation | python/tools/ruff.yaml
+ruff's default rule selection | python/rules/config-ratchet.yaml python/tools/ruff.yaml
+rule fixture running a shell action | crates/forge-tests/src/gg.rs
+rule fixture running a tool op | crates/forge-tests/src/gg.rs
+rule fixture running one shell command | crates/forge-tests/src/gg.rs crates/forge-tests/tests/forge/s04_rules/rules.rs crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs
+rule granularity for one intent across linters | typescript/rules/silent-errors.yaml
+rule id of the gg rules | crates/forge-tests/src/fixtures.rs crates/forge-tests/src/gg.rs crates/forge-tests/tests/forge/s03_conditions/environments.rs
+rule ids named in comments | python/rules/no-silent-fallback.yaml
+rule test case of one file | crates/forge-tests/src/gg.rs
+rule test cases for non-Python scopes | python/uvicorn/rules/forwarded-allow-all.yaml
+rule test cases that put other file kinds into one placeholder file | python/pytest/rules/no-plugin-opt-out.yaml python/rules/no-dev-server-in-image.yaml python/torch/rules/no-unsafe-load-env.yaml python/uvicorn/rules/fo
+rules about pydantic-settings classes | python/pydantic/rules/settings-secret-str.yaml
+same pattern written twice in one rule | typescript/bun/rules/no-matcher-override.yaml typescript/jest/rules/no-matcher-override.yaml typescript/nextjs/rules/no-request-apis-in-use-cache.yaml
+schema push/update without migration (guard) | typescript/drizzle/policies/no-push-force.yaml typescript/drizzle/policies/no-push.yaml typescript/mikro-orm/policies/schema-guard.yaml typescript/mik
+schema-parse heuristics | typescript/nextjs/rules/route-handler-validate.yaml
+script reporting a BROKEN text file first | crates/forge-tests/src/gg.rs
+script written twice for whole and files mode | typescript/angular/rules/typecheck.yaml typescript/astro/rules/on-demand-prerender.yaml typescript/aws-cdk/rules/context-committed.yaml typescript/bet
+scripts directories | python/pydantic/settings/rules/no-scattered-getenv.yaml python/rules/no-localhost-in-src.yaml python/rules/ruff.yaml
+secret dotenv files | code/roles/env-files.yaml safety/policies/secret-files.yaml safety/policies/secret-read-bash.yaml
+secret-looking names | python/pydantic/rules/settings-secret-str.yaml
+security name lists | typescript/nextjs/rules/no-public-secret-env.yaml
+Serena's languages | code/roles/serena-code.yaml
+serializer/schema Meta exposing every field | python/django/drf/rules/serializer-fields.yaml python/django/ninja/rules/schema-fields.yaml
+Server Action detection | typescript/nextjs/rules/mutation-revalidates.yaml typescript/nextjs/rules/rate-limit-sensitive-actions.yaml typescript/nextjs/rules/server-action-auth
+Server Action utils | typescript/nextjs/rules/server-action-auth.yaml
+service pack (code talks to a Compose service) | typescript/postgres/pack.yaml
+service pack (code talks to service X) | python/cassandra/pack.yaml python/clickhouse/pack.yaml python/elasticsearch/pack.yaml python/kafka/pack.yaml python/localstack/pack.yaml python/mariad
+service pack (Python code talks to service X) | python/cassandra/pack.yaml
+settings and script modules exempt from config rules | python/rules/no-localhost-in-src.yaml
+settings that moved out of .npmrc / package.json into pnpm-workspace.yaml | typescript/pnpm/rules/settings-location.yaml
+setup fixture adding one ignore line | crates/forge-tests/src/fixtures.rs
+setup template file setup.yaml | typescript/biome/setups/biome-config/setup.yaml typescript/biome/setups/install/setup.yaml typescript/bun/setups/environment/setup.yaml typescript/bun
+setup titles | typescript/setups/tsconfig/setup.yaml
+setup titles and conditions | typescript/bun/setups/setup/setup.yaml
+setups with the same title | typescript/biome/setups/biome-config/setup.yaml typescript/biome/setups/install/setup.yaml typescript/bun/setups/environment/setup.yaml typescript/bun
+shared ast-grep utilities | 
+shell check passing without BROKEN lines | crates/forge-tests/src/gg.rs
+Shopify theme / Azure ARM detection in parent and child pack | azure/bicep/pack.yaml azure/pack.yaml shopify/pack.yaml shopify/theme/pack.yaml supabase/pack.yaml
+Shopify theme detection | shopify/pack.yaml
+spec reference of the hook-managers data | crates/forge-src/model/data.rs
+spec references in pack comments | python/rules/archive-extract.yaml
+SQL built by interpolation | typescript/typeorm/rules/no-raw-query-interpolation.yaml
+SQL built by interpolation (tainted SQL argument) | typescript/drizzle/rules/no-sql-raw.yaml typescript/hono/rules/no-raw-interpolation.yaml typescript/kysely/rules/no-sql-raw.yaml typescript/prisma/rul
+sql placeholder style passed to execute | python/sqlalchemy/rules/no-raw-execute.yaml
+SQL text passed to execute() (raw SQL vs placeholder style) | python/psycopg/pack.yaml python/psycopg/rules/placeholder-style.yaml python/sqlalchemy/rules/no-raw-execute.yaml
+sqlalchemy 2.0 api gate | python/sqlalchemy/rules/mapped-column.yaml
+sqlalchemy[asyncio] extra declared | python/sqlalchemy/rules/asyncio-extra.yaml
+stale data override path | typescript/bun/data/locks.yaml
+stale engine function names in tool comments | python/tools/ty.yaml
+stale helper names in comments | typescript/npm/data/locks.yaml
+stale references in pack comments | docker/data/docker.yaml
+stale references in pack comments and descriptions | python/data/comments.yaml
+stale references in tool comments | secrets/tools/gitleaks.yaml
+state files never committed | terraform/rules/state-not-committed.yaml
+substitutes vs pick | terraform/tools/terraform.yaml
+Supabase project location | sql/ecosystem.yaml sql/pack.yaml sql/roles/sql-migrations.yaml supabase/pack.yaml
+t3-env env files | typescript/t3-env/rules/biome.yaml
+tag word `shell` of a hook block | crates/forge-src/model/data.rs
+tailwind @reference check script | typescript/tailwind/rules/apply-reference.yaml
+tainted SQL argument | typescript/drizzle/rules/no-sql-raw.yaml
+task argument is an ORM instance (celery) | python/celery/rules/no-model-args.yaml
+task argument is an ORM instance (Celery) | python/celery/rules/no-model-args.yaml python/celery/rules/no-sqlalchemy-model-args.yaml
+tautological assertion in a test | typescript/bun/rules/no-tautological-expect.yaml typescript/jest/rules/no-tautological-expect.yaml typescript/node-test/rules/no-tautological-assert.y
+tautological expect | typescript/vitest/rules/no-tautological-expect.yaml
+Terraform and OpenTofu tool contract | terraform/tools/terraform.yaml terraform/tools/tofu.yaml
+Terraform files | terraform/rules/ephemeral-secret.yaml terraform/rules/fmt.yaml terraform/rules/iam-no-wildcard-resource.yaml terraform/rules/misconfig.yaml terraform/
+terraform/tofu reader | terraform/tools/tofu.yaml
+test dependency versions of a pack's rule tests | 
+test files excluded from a rule's scope | python/library/rules/deprecation-shim.yaml
+test files of a python project | python/pytest/roles/python-test-files.yaml
+test fixture names | supply-chain/rules/audit-ignore-ratchet.yaml
+test fixtures | typescript/knip/rules/unused.yaml
+test runner ownership of a file | typescript/jest/rules/no-conditional-expect.yaml
+test runner ownership per rule | typescript/jest/rules/no-fewer-expects.yaml
+test support blocks of a language | 
+test-file scope | typescript/node-test/rules/no-conditional-assert.yaml
+test-files role literal | crates/forge-extensions/src/typescript/public_api.rs
+test-framework packs | code/pack.yaml code/rules/no-test-edits.yaml code/rules/untested-change.yaml
+test-integrity rule set per JS test runner | typescript/bun/rules/no-conditional-expect.yaml typescript/bun/rules/no-exit-zero.yaml typescript/bun/rules/no-fewer-expects.yaml typescript/bun/rules
+test-integrity rules for a JS test runner | typescript/vitest/rules/no-conditional-expect.yaml
+test-runner integrity rule set | typescript/node-test/rules/no-new-skip.yaml
+test-runner setup coupling | typescript/rules/no-network-setup.yaml
+test-runner setup template names | typescript/rules/no-network-setup.yaml typescript/setups/test-runner/no-network.cjs typescript/setups/test-runner/no-network.ts typescript/setups/test
+Testcontainers setup per language | docker/compose/setups/python-testcontainers/setup.yaml docker/compose/setups/typescript-testcontainers/setup.yaml
+text naming a remote launch spec | crates/forge-guard/src/decider/ephemeral.rs python/commands/uvx.yaml python/uv/commands/uv.yaml
+text parsing of tool output | typescript/biome/rules/no-unused-suppressions.yaml
+tflint ruleset tools | terraform/data/tflint.yaml terraform/pack.yaml terraform/tools/tflint-ruleset-aws.yaml terraform/tools/tflint-ruleset-azurerm.yaml terraform/tools/tfl
+the project tool taking over from Forge's default tool (format, lint, typecheck) | python/isort/pack.yaml
+the project's environment made from its lock by the manager's sync (setup) | python/pdm/setups/environment/setup.yaml
+timeout of the pytest run | python/pytest/rules/run.yaml
+TODO pack fixture | crates/forge-tests/src/fixtures.rs
+TODO rule fixture | crates/forge-tests/src/fixtures.rs
+tool output text pinned | typescript/npm/rules/lockfile-lint.yaml
+tool version ranges | typescript/biome/tools/biome.yaml
+tool version ranges restating the whole ops table | python/isort/tools/isort.yaml python/mypy/tools/mypy.yaml typescript/biome/tools/biome.yaml typescript/eslint/tools/eslint.yaml
+tools a rule is about | python/rules/no-new-suppressions.yaml
+torch weights_only protection | python/torch/rules/load-weights-only.yaml python/torch/rules/no-unsafe-load-env.yaml python/torch/rules/no-unsafe-load.yaml
+ty typecheck rule fixture | crates/forge-tests/src/fixtures.rs
+type bindings of a library's receiver (ast-grep where) | 
+TypeORM CLI tool | typescript/typeorm/tools/typeorm-ts-node-esm.yaml
+TypeORM CLI tool and command model per binary | typescript/typeorm/commands/typeorm-ts-node-commonjs.yaml typescript/typeorm/commands/typeorm-ts-node-esm.yaml typescript/typeorm/commands/typeorm.yam
+TypeORM DataSource / TypeOrmModule options matcher | typescript/typeorm/rules/no-synchronize.yaml
+TypeORM DataSource/TypeOrmModule options matcher | typescript/typeorm/rules/no-synchronize.yaml typescript/typeorm/rules/synchronize-expression.yaml
+TypeScript compiler tool per TypeScript generation (tsc, typescript, typescript-native) | typescript/tools/tsc.yaml typescript/tools/typescript-language-server.yaml typescript/tools/typescript-native.yaml typescript/tools/typescript.yaml
+typescript pack code entries | typescript/pack.yaml
+UI source files | code/rules/no-ease-in-ui.yaml code/rules/no-scale-zero-entrance.yaml code/rules/no-transition-all.yaml
+units pack fixture (unit.toml) | crates/forge-tests/src/fixtures.rs
+unpinned container image reference | docker/compose/rules/pinned-images.yaml gitlab-ci/rules/pinned-images.yaml
+unpinned image reference | docker/compose/rules/pinned-images.yaml
+untested tool options | typescript/eslint/rules/type-checked.yaml
+update hint for a PyPI install of forge | crates/forge-app/src/self_update.rs
+upgrade-capability closing instruction | typescript/react/capabilities/react-19-upgrade.yaml
+url-params util | typescript/nextjs/rules/open-redirect.yaml
+use cache directive | typescript/nextjs/rules/no-request-apis-in-use-cache.yaml
+use client directive | typescript/nextjs/react/rules/client-hooks.yaml
+uv project fixture declaring six | crates/forge-tests/src/uv.rs
+uv tool comment | python/uv/tools/uv.yaml
+uv's project environment path | python/uv/commands/uv.yaml
+ValidationPipe option rule | typescript/nestjs/rules/validation-pipe-forbid-non-whitelisted.yaml typescript/nestjs/rules/validation-pipe-whitelist.yaml
+ValidationPipe option rules | typescript/nestjs/rules/validation-pipe-whitelist.yaml
+value read from the URL (Next.js) | typescript/nextjs/rules/no-search-params-authz.yaml typescript/nextjs/rules/open-redirect.yaml
+value-taking options of a Python manager's add/install/run subcommands | python/commands/conda.yaml python/commands/hatch.yaml python/commands/pipx.yaml python/commands/pixi.yaml python/commands/rye.yaml python/pdm/commands
+vitest config/setup files excluded from app code | typescript/vitest/rules/no-test-env-branch.yaml
+vitest test-files operation | typescript/vitest/tools/vitest.yaml
+vue-tsc version | typescript/vue/tools/vue-tsc.yaml
+what a MySQL-family client stands for (python/mysql vs python/mariadb) | python/mariadb/pack.yaml
+what a python name refers to | python/typer/rules/annotated-params.yaml
+what a Python name refers to | python/pydantic/settings/rules/no-scattered-getenv.yaml python/pyjwt/rules/jwt-verify.yaml python/pytest/rules/no-mock-increase.yaml python/rules/no-s
+what a setup action does | typescript/npm/setups/setup/setup.yaml
+what a test file is | code/roles/test-files.yaml
+what a TS/JS name refers to (import alias resolution) | typescript/aws-cdk/rules/nag-suppressions.yaml typescript/aws-lambda/rules/no-callback-handler.yaml typescript/aws-s3/rules/no-public-acl.yaml typescr
+what migration-present does with prisma's exit codes | typescript/prisma/tools/prisma.yaml
+what pnpm's usage error covers | typescript/pnpm/tools/pnpm.yaml
+where a launched package's binary is installed (exec.installed layout) | crates/forge-extensions/src/supply_chain/new_deps/mod.rs crates/forge-extensions/src/typescript/test_runners/mod.rs python/commands/uvx.yaml python/uv
+where a tool is configured (pack activation condition) | 
+where the Django project's manage.py is | crates/forge-extensions/src/python/condor.rs python/django/pack.yaml python/django/rules/makemigrations.yaml python/ecosystem.yaml
+where the stale-lock path is tested | typescript/pnpm/rules/lock-sync.yaml
+whether a Python unit is a published library | python/ecosystem.yaml
+whether a Python unit publishes a library | crates/forge-extensions/src/python/condor.rs crates/forge-model/src/facts.rs python/ecosystem.yaml python/library/pack.yaml
+whether a YAML file is a Kubernetes manifest | crates/forge-extensions/src/kubernetes/manifests.rs kubernetes/pack.yaml
+whether pytest-testmon is used | python/pytest/rules/run.yaml python/pytest/tools/pytest.yaml
+whether the project declares a type checker | python/django/setups/type-checker/setup.yaml
+whether the project declares sqlalchemy[asyncio] | python/sqlalchemy/asyncio/pack.yaml python/sqlalchemy/rules/asyncio-extra.yaml
+whether the project has its own python formatter | python/rules/format.yaml
+whether the project type-checks with ty | python/rules/ty.yaml
+whether the project type-checks with ty / declares a type checker | python/django/setups/type-checker/setup.yaml python/rules/ty.yaml python/rules/typecheck.yaml python/setups/type-checker/setup.yaml python/tools/ty.ya
+whether the project uses ruff | python/rules/format.yaml python/rules/lint.yaml python/rules/no-ruff-overlap.yaml python/setups/ruff-config/setup.yaml python/tools/ruff.yaml
+which files are tests | typescript/roles/js-test-files.yaml
+which files are tests (cross-language) | crates/forge-extensions/src/docs/mentions.rs crates/forge-extensions/src/typescript/public_api.rs code/roles/test-files.yaml code/rules/no-test-edits.
+which JS files are production code (not tests) | typescript/rules/no-hardcoded-session-secret.yaml typescript/rules/no-localhost-in-src.yaml typescript/stripe/rules/api-idempotency-key.yaml typescrip
+which JS/TS files are tests | typescript/bun/rules/no-conditional-expect.yaml typescript/bun/rules/no-new-skip.yaml typescript/jest/rules/no-conditional-expect.yaml typescript/node
+which Python files are tests | python/django/drf/rules/no-allowany-write.yaml python/django/drf/rules/serializer-fields.yaml python/fastapi/rules/no-debug-true.yaml python/library/r
+workflow and action files | github-actions/rules/node24-actions.yaml
+workspace ecosystem pack fixture | crates/forge-tests/src/fixtures.rs crates/forge-tests/tests/forge/s03_conditions/conditions.rs crates/forge-tests/tests/forge/s03_conditions/files_uni
+write without where | typescript/drizzle/rules/write-with-where.yaml typescript/kysely/rules/write-with-where.yaml
+YAML ast-grep idioms | docker/compose/rules/no-links.yaml
+YAML ast-grep idioms (quoted key, scalar kinds, top-level chain) | docker/compose/rules/no-links.yaml gitlab-ci/rules/global-keywords-in-default.yaml kubernetes/kustomize/rules/no-deprecated-fields.yaml kubernetes/rul
+yarn command-line grammar | typescript/yarn/commands/yarn.yaml
+yarn tool absent-version wording | typescript/yarn/tools/yarn.yaml

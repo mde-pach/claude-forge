@@ -1,0 +1,1601 @@
+1-based line of a node	extensions
+`alembic-fk-index`: in each revision's `upgrade()`, a column that gets a foreign key also leads an index (`op.create_ind	extensions
+`claude-forge` (also installed as `forge`): layer 6 of Forge, the composition root	cli-composition
+`condor` (rule `python/no-dead-code`): the declared condor on the unit as it is, and every finding in a file the change	extensions
+`docker-nonroot`: the final stage of each Dockerfile runs as a non-root `USER`, set in that stage or inherited from the	extensions
+`docs-mentions`: when no documentation file changed, the lines of the documentation (the role `docs`) that mention an id	extensions
+`drf-permissions` (pack `python/django/drf`): Django REST framework views declare who may call them	extensions
+`env-example-py`: a pydantic-settings class's fields in a changed file are in the `.env` template next to it (the core:	extensions
+`env-example-ts`: a Zod env schema's keys in a changed file are in the `.env` template next to it (the core: crate::supp	extensions
+`forge internal <function>`: an engine function or a pack extension for an enforcement, the action request's JSON on std	cli-composition
+`forge self update [--version <v>]`: replaces the installed binary with a release, verified as the launcher verifies its	other
+`helm` (pack `kubernetes/helm`): for each Helm chart holding one of the run's files, `helm lint --strict`, then its `hel	extensions
+`import-linter` (pack `python/import-linter`, rule `contracts`): the project's own `lint-imports`, with its contracts (`	extensions
+`kube-manifests`: kube-linter's `lint`, with the checks `with` gives, on the Kubernetes manifests of the directories of	extensions
+`new-deps`: the dependencies a change adds exist on their registry (`with.ecosystem`: PyPI's or npm's)	extensions
+`openapi-specs`: the unit's OpenAPI documents, found by their content (an `openapi` / `swagger` version near the top), c	extensions
+`pinned-requirements` (pack `python/pip`): an entry a change adds to a requirements file pins an exact version where the	extensions
+`prisma-drops` (pack `typescript/prisma`): each `DROP COLUMN` or `DROP TABLE` of the run's Prisma migrations	extensions
+`public-api-py` (pack `python/library`): names that leave a module's `__all__` keep working with a deprecation	extensions
+`public-api-ts` (pack `typescript/library`): names exported by the package's entry points (`package.json` `exports`, `ma	extensions
+`snapshot-stale`: at the turn's end only (its entry's `runs`)	extensions
+`squawk-alembic`: Squawk on the SQL each revision's upgrade renders (`alembic upgrade <down>:<rev> --sql`, offline: alem	extensions
+`testcontainers-advice`: where a compose file runs a third-party service a language's code uses (its service pack active	extensions
+`tflint`: the pinned tflint in each directory of the run's `.tf` / `.tofu` files, with a config of Forge's own (the data	extensions
+a code kind's function type	cli-composition
+a declared tool's operation run for pack code	sdk
+a dependency's version	project-facts,ecosystems
+a level made ready	cli-composition
+a level made ready for runs	cli-composition
+a level read and made ready for commands	
+a level read once for setup commands	cli-composition
+a lock file versions are read from	ecosystems
+a question to the person	cli-composition
+A runner's config edited to load the setup file and turn the random order on, by the config's kind: JSON (in the text, i	extensions
+a sandbox value found on this machine	
+a use case's output and ending	cli-composition
+absolute path held by a variable	cli-composition
+action request	sdk
+action request about a unit handed to pack code (UnitRequest)	
+action request of a function or extension	sdk
+action request scratch directory	sdk
+action response	sdk
+action response read as findings	sdk
+action's with read as a type	extensions
+agent hint text of a removed public API	extensions
+agent shell activations	ecosystems
+alembic migrations role id	extensions
+alembic tool id	extensions
+alias whose body holds an offset	ecosystems
+an action's with read as a type	sdk
+an engine function or check extension called by name	sdk
+answer for one match	sdk
+answer of a pack code's tool call	sdk
+answer of a skipped call	sdk
+answer of an internal entry	cli-composition
+append unless present	other
+apply's tour on the whole terminal	cli-composition
+Apply's tour on the whole terminal: a progress bar, a sidebar of every step with its answer, the step in focus	cli-composition
+apply's tour state and terminal	cli-composition
+area of an after-edit run	sdk
+asking the person a question	cli-composition
+assignment statement	extensions
+ast-grep enforcement run	other
+ast-grep match with a where	sdk
+ast-grep rule compiled for a grammar	other
+attribution of a whole-tree run's findings against its base	
+attribution of an action response	spec,sdk
+back-off of a process wait	other
+background download command	cli-composition
+block of a test file	other
+block text without formatting	other
+blocks a change edited or removed	other
+body lines of settings classes	extensions
+body of a top-level Python function	extensions
+body of a top-level Python function (text)	extensions
+broken contracts	extensions
+broken contracts of a report	extensions
+broken contracts of lint-imports' report	extensions
+broken contracts read from lint-imports' report text	extensions
+byte at an offset	ecosystems
+bytes searched for the OpenAPI version	extensions
+bytes searched for the openapi version	
+cache path and lock file of a pinned release	other
+call arguments	extensions
+call of a check with its views	extensions
+call of a declared tool's operation and its answer	
+call of a setup action	extensions
+calling an engine function or pack check by name	
+candidate about a file as a whole	sdk
+candidate about no file	sdk
+candidate built by pack code (at a file, at a line, nowhere)	
+candidate of a deleted module with public names	extensions
+candidate of a placed chain	extensions
+candidate of a reader finding (file, line, code)	
+candidate of docs-mentions	extensions
+candidate settings files of an entry point	extensions
+candidates and notes of charts	extensions
+candidates and notes of helm	extensions
+candidates of a lint operation at their lines	extensions
+candidates of alembic-fk-index	extensions
+candidates of an action response	sdk
+candidates of condor	extensions
+candidates of docker-nonroot	extensions
+candidates of drf-permissions	extensions
+candidates of env-example checks	extensions
+candidates of env-example-py	extensions
+candidates of env-example-ts	extensions
+candidates of import-linter	extensions
+candidates of kube-manifests	extensions
+candidates of new-deps	extensions
+candidates of openapi-specs	extensions
+candidates of pinned-requirements	extensions
+candidates of prisma-drops	extensions
+candidates of public-api-py	extensions
+candidates of public-api-ts	extensions
+candidates of snapshot-stale	extensions
+candidates of squawk-alembic	extensions
+candidates of testcontainers-advice	extensions
+candidates of tflint	extensions
+capability not available error	cli-composition
+cargo install line	other
+cargo install line for self-update	other
+carrying out a launcher decision	other
+case manifests declaring the case packages	ecosystems
+chain placed at its module files	extensions
+chain with its files	extensions
+change of a request	sdk
+changed identifiers	extensions
+char boundary at or before an offset	other
+chart-level candidate	extensions
+check code result	extensions
+check code signature	sdk
+check fn as the registry takes it	extensions
+check response of a check's code	extensions
+check skipped with a note	extensions
+checks run by hand refused	cli-composition
+checksum of an asset in SHA256SUMS	other
+choice buttons of a step	cli-composition
+choice index of a bind	cli-composition
+choices of a tour step and what each writes	
+civil date of days since epoch	other
+class creation hooks	extensions
+class nesting	extensions
+classes walked for a hierarchy	ecosystems
+claude code configuration directory	
+Claude Code minimum version	apply-writing,spec,test-harness,other
+Claude Code user settings	cli-composition
+Claude Code's executable	cli-composition
+code a metavariable is bound to	sdk
+code byte with its offset	ecosystems
+code bytes iterator	ecosystems
+code kind of a registered function	sdk
+code reference resolved and composed	extensions
+code registry inconsistent	sdk
+codes a reader's keep names	sdk
+colour of a bind	cli-composition
+column names of a CREATE TABLE	extensions
+column names of a create table	
+column of a finding relayed by pack code	
+columns CREATE INDEX statements lead with	extensions
+columns create index statements lead with	
+command class as the launcher sees it	cli-composition
+command class of an argument list	cli-composition
+command dispatch	cli-composition
+command dispatch to its use case	cli-composition
+command the launcher refuses	other
+command-line id that names nothing	cli-composition
+commands the agent may run	cli-composition
+commands the version launcher handles	other
+compiled expression of a pattern	other
+compiled regular expression	other
+compiled regular expression of pack data	other
+Compose default files	extensions
+compose default files	
+Compose files' third-party services, and whether a project's tests use Testcontainers: what `testcontainers-advice` and	extensions
+compose role id	extensions
+compose services a language's code uses (service pack active)	extensions
+compose services gathered for a language	extensions
+compose services of a unit	
+compose-services action value	extensions
+compose-services data schema	extensions
+compose-services extension data name	extensions
+condor data schema	extensions
+condor exclude arguments	extensions
+condor extension data name	extensions
+condor finding	extensions
+condor findings of one run	extensions
+condor tool id	extensions
+condor unused-code hint	extensions
+config ids that name nothing	cli-composition
+config places of a declared tool	sdk
+constraint names that are no package	ecosystems
+constraint string of a Poetry/Pipenv value	ecosystems
+constraint table non-package names	extensions
+contains-text of a data image entry	extensions
+contract of engine functions and extensions	sdk
+core note kind of an SDK note kind	sdk
+core severity / note kind of an SDK one	sdk
+core severity of an SDK severity	sdk
+coverage of an optional change	sdk
+CPU time of this process	cli-composition
+cpu time of this process	
+crate root of the pack-code contract	sdk
+crate root of the use cases	cli-composition
+cycle through a node of a graph	other
+data a code entry declares	sdk
+data entry `<data>.<key>`	sdk
+data entry of a request	sdk
+data name compose-services	extensions
+data name condor	extensions
+data name docker	extensions
+data name docs-mentions	extensions
+data name new-deps	extensions
+data name squawk	extensions
+data name tflint	extensions
+data shape mismatch	sdk
+days since epoch of a civil date	other
+debug form of test blocks	other
+debug form of the engine functions	other
+debug text of a context	cli-composition
+debug text of a registered code	sdk
+debug view of manifests	ecosystems
+decisions of the composition root	cli-composition
+declared code entries match the compiled inventory	extensions
+declared data of a call	sdk
+declared data read as a type	extensions,sdk
+declared data read as a type (setup)	extensions
+Declared data: the merged entries of every loaded pack's file of a name, given to the code whose entry declares it, read	sdk
+declared dependency of a PEP 508 requirement	ecosystems
+declared dependency of a pep 508 requirement	
+declared exports of a module	extensions
+declared name at an offset	ecosystems
+declared name at an offset (TypeScript)	ecosystems
+declared name at an offset (typescript)	
+declared slots of an action request	sdk
+declared tool as resolved	sdk
+decorator expressions of a definition	extensions
+default exports of a module	extensions
+default release download URL	other
+default reviewer effort	hooks-session,cli-composition
+default reviewer model	hooks-session,cli-composition
+DEFAULT_PERMISSION_CLASSES values a node sets	extensions
+default_permission_classes values a node sets	
+definitions a changed line holds	extensions
+definitions by side	extensions
+definitions on a JS/TS line (text)	extensions
+definitions on a js/ts line (text)	
+definitions on a Python line (text)	extensions
+definitions on one changed line by language	extensions
+dependencies changed that no changed lock line names	ecosystems
+dependencies of a package.json	ecosystems
+dependencies of a Poetry/Pipenv constraints table	ecosystems
+dependencies of a poetry/pipenv constraints table	
+dependencies of a requirements file form	ecosystems
+dependencies of a requirements list form	ecosystems
+dependencies of an npm ranges form	ecosystems
+dependency a manifest declares	ecosystems
+dependency install directory of a path	ecosystems
+dependency keys a manifest declares (package.json sections, pyproject keys)	
+dependency names a pyproject.toml declares	ecosystems
+dependency names of a pyproject	ecosystems
+dependency of a pinned package manager	ecosystems
+dependency source	ecosystems
+dependency version as JSON	ecosystems
+dependency version as json	
+dependency version as text	ecosystems
+dependency version from JSON	ecosystems
+dependency version from json	
+dependency version of a text	project-facts,ecosystems
+Dependency versions as pack code reads them from manifests and locks: a version, or the lowest a semver range admits	sdk
+deprecation categories and warners of the project	extensions
+deprecation warning classes	extensions
+depth of a pack	cli-composition
+depth of a tour pack	cli-composition
+desired state not built	cli-composition,apply-writing
+detached forge download process	other
+directories never scanned as project sources	
+directory made for a call	sdk
+directory of an installed package	servers,ecosystems
+display of a pattern	other
+distribution name of a dist-info directory	ecosystems
+distributions and local folders in package directories	ecosystems
+distributions whose modules differ from their name	ecosystems
+doc lines mentioning a changed identifier	extensions
+docker CLI current context	other
+docker cli current context	
+docker daemon ping	ecosystems
+docker daemon ping timeout	ecosystems
+docker data schema	extensions
+docker extension data name	extensions
+docker pack data name	other
+docker sandbox-values data file	other
+docker sandbox-values data name	ecosystems
+docker socket candidate paths	other
+docker socket of this machine	other
+docker socket sandbox value	other
+docker-socket data entry	other
+docker/compose pack settings	extensions
+dockerfile role id	extensions
+docs role id	extensions
+docs-mentions data schema	extensions
+docs-mentions extension data name	extensions
+dotted name of a name chain	extensions
+down_revision value of a revision file	extensions
+download limits	other
+download policy of a command when the pin is not cached	other
+download, verification and placement of a release binary	other
+draw of the tour	cli-composition
+DRF open-settings explanation text	extensions
+DRF permissions hint	extensions
+DRF view resolution	extensions
+drf view resolution	
+ecosystem asked	extensions
+ecosystem code failed	ecosystems
+ecosystem declaration	ecosystems
+ecosystem environment lookup	ecosystems
+ecosystem environment with prepare	ecosystems
+ecosystem index compiled	ecosystems
+ecosystem pypi	extensions
+ecosystem.yaml files read	ecosystems
+ecosystems a case's tools read	ecosystems
+ecosystems with an environment	ecosystems
+editable finder mapping regex	ecosystems
+effect of a key	cli-composition
+effect of a key in the tour	cli-composition
+empty JSON map	extensions
+empty registry	cli-composition
+end of a JS string literal	ecosystems
+end of a js string literal	
+end of a Python logical line	ecosystems
+end of a Python string literal on its line	ecosystems
+end of a python string literal on its line	
+end of a type alias body	ecosystems
+engine built-ins registered	cli-composition
+engine function call contract	sdk
+engine function run as an action	sdk,tool-run
+engine function signature	sdk
+engine function table	sdk
+engine functions and pack checks by name	sdk
+engine functions constructed	cli-composition
+engine functions registered with the pack code	cli-composition
+entries of a list section compiled with pointers	ecosystems
+entries of a map section whose names parse	ecosystems
+entries of a map section whose names parse, quietly	ecosystems
+env template role id	extensions
+environment a Python interpreter reports	ecosystems
+environment activation	ecosystems
+environment activation exports and context lines	ecosystems
+environment base	ecosystems
+environment entry manager is a value of its ecosystem's manager fact	ecosystems
+environment port	cli-composition
+environment probe and prepare code	ecosystems
+environment probed from its interpreter	ecosystems
+environment rebuilt from links to its packages	ecosystems
+environment rooted at a directory	ecosystems
+environment snapshot	cli-composition
+environment snapshot of the process	cli-composition
+environment snapshot of values	cli-composition
+environment variable invalid	other
+environment variable, empty as unset	sdk
+environments activated in the agent's shell	ecosystems
+equality of patterns	other
+every function compiled into Forge	cli-composition
+every function compiled into forge	
+every registered function's kind and name	cli-composition
+executable of this process	cli-composition
+exit and text of a clap error	cli-composition
+exit code and text of a use case's end	cli-composition
+exit code of a use case's end	
+exit code of an ended process	other
+exit of a use case's error	cli-composition
+exit of an internal entry	cli-composition
+export added once	extensions
+export at an offset	extensions
+exported name	extensions
+exports of a JS/TS module	extensions
+exports of a module	extensions
+extension failures	extensions
+extension limits	extensions
+facts of a PyPI project document	extensions
+facts of a pypi project document	
+facts of an npm package document	extensions
+facts' signals form no cycle	ecosystems
+failure met through the SDK	sdk
+failure met through the sdk	
+failure of a function or extension	sdk
+failure of a library function	cli-composition,apply-writing,capabilities,tool-run,other,packs-loading-model,sdk,servers
+failure typed as String	other
+feature switched off	cli-composition
+fields a template leaves out	extensions
+fields of pydantic-settings classes (text)	extensions
+file a placed chain is reported in	extensions
+file a whole-project finding is reported in	extensions
+file listing in an action request	sdk
+file of a condor finding	extensions
+file of a dotted Python module	ecosystems
+file of a settings place	extensions
+file steps stage of the tour	cli-composition
+file text read lossily	paths-files
+file unreadable at a path	apply-writing,capabilities,tool-resolution-provision,sdk,paths-files
+file unwritable at a path	capabilities,paths-files,tool-resolution-provision,extensions
+file write-deps writes	ecosystems
+files a `from m import *` may read	ecosystems
+files a document $refs, now or at base	extensions
+files a placed chain is about	extensions
+files a reader writes for a run	sdk
+files of a declared role	units-placement,sdk
+files of a dotted Python module	ecosystems
+finding before disposition	sdk
+finding before the run decides what it means (candidate)	
+Finding the level a command works on and loading what every use case reads: the catalog, `forge.yaml`, the personal file	cli-composition
+findings in one text per line, distinct messages	other
+findings of npm facts	extensions
+findings of PyPI facts	extensions
+findings of pypi facts	
+first groups of a pattern's matches	other
+first identifier at or after an offset	other
+first unanswered file step	cli-composition
+first unanswered pack	cli-composition
+focus and choice on a row	cli-composition
+focus moved up or down	cli-composition
+focus on the stage's next step	cli-composition
+forced choice of a variable	cli-composition
+foreign key and covered columns	extensions
+foreign key columns no index leads	extensions
+forge apply flags	cli-composition
+Forge build version	other
+forge check --all flag	cli-composition
+forge check flags	cli-composition
+forge commands the agent may run	guard-commands,cli-composition
+forge diff/status flags	cli-composition
+forge exec arguments	cli-composition
+forge explain flags	cli-composition
+forge hook arguments	cli-composition
+forge internal subcommands	cli-composition
+forge pack subcommands	cli-composition
+forge pin key in the record	other
+Forge program name	other
+forge remove flags	cli-composition
+forge self subcommands	cli-composition
+forge self update command	other
+forge serve words	cli-composition
+forge subcommand names	cli-composition
+forge types arguments	cli-composition
+forge types request from op and fields	cli-composition
+forge use arguments	cli-composition
+Forge's own install channel	cli-composition
+Forge's program name	other
+Forge's release repository	other
+Forge's repository URL	cli-composition
+forge-app's `Out` and `Prompt` ports over this process's stdout, stderr and terminal	cli-composition
+forge-failure answer	sdk
+forge-failure response of a code	sdk
+forge-failure response of pack code	
+form code signature	ecosystems
+forms of a setting	extensions
+forms of forge serve	cli-composition
+four types named Hit, two named Tree, two Entry, two Check	other
+frame of the tour	cli-composition
+framework names in pack code	extensions
+function a resolved reference names	cli-composition
+function of a kind by name	cli-composition
+function or extension called by name	sdk
+Getting a pinned Forge release into `<cache>/bin/forge-<version>`: `SHA256SUMS`, then this platform's archive, which mus	other
+git not installed	cli-composition,git-change-turn
+glob invalid	paths-files,sdk
+grammars and ast-grep check port	cli-composition
+grammars port given to the loader	other
+grammars this build links	other
+graph has no cycle, rendered a -> b	
+graph has no cycle, rendered a → b	other
+grep enforcement run	other
+grep patterns	other
+head revision files	extensions
+helm charts role id	extensions
+helm lint, template and kubeconform on one chart	extensions
+helm templates role id	extensions
+helm tool id	extensions
+hidden background download command	other
+hidden command words of the detached download	cli-composition
+hoisting directory of an environment	ecosystems
+home directory	state-cache,other
+home directory not found	cli-composition,paths-files
+hook event that downloads in background	other
+hook event that downloads in the background	cli-composition
+hook-session/apply/pack limits	cli-composition
+how a base copy takes an environment	ecosystems
+how a requirements file pins	ecosystems
+how a requirements file pins its entries	ecosystems
+how a requirements file's entries are read	ecosystems
+how a tool keeps settings	extensions
+How a use case ends: an Exit for what it did, or an AppError when it could not run	cli-composition
+how an ecosystem installs packages	ecosystems
+how an installed manifest names a package	ecosystems
+how an installed package's manifest gives name and version	ecosystems
+how candidates are attributed	sdk
+how Forge was installed	other
+how forge was installed	
+how long a daemon has to answer ping	other
+how modules become packages	extensions
+HTTP body stall timeout	other
+HTTP connect timeout	other
+HTTP download timeout	other
+HTTP max redirects	other
+identifier at an offset	other
+identifier at an offset (identifier characters)	
+identifier character	other
+identifier start character	other
+identifier without quotes	extensions
+identifier's name	extensions
+identifiers whose definitions the change removed or changed	extensions
+Identifiers: validated once at the edge, then cheap to clone (`Arc<str>`) and impossible to get wrong	other
+identity of a chain across runs	extensions
+identity of a condor finding across runs	extensions
+identity of a whole-project finding across runs	extensions,git-change-turn
+image of a testcontainers module	extensions
+images exempt from the non-root rule	extensions
+import a type server cannot resolve (unresolved-import line)	ecosystems
+import chain breaking a contract	extensions
+import of a chain	extensions
+imports of a file cached by stamp	ecosystems
+install and source-build instructions	other
+install marker of an npm or PyPI install	other
+install method of this Forge	other
+install method of this forge	
+installed distributions and their top-level modules	
+installed distributions of site-packages	ecosystems
+installed distributions' requirements and module owners	ecosystems
+interpreter of a Python environment	
+interpreter of an environment path	ecosystems
+interrupt flags	other
+interrupting signals	tool-run,other
+invalid variable value	cli-composition
+io error of a cache file	other
+io failure at a path	cli-composition,apply-writing,conditions-plan,paths-files
+item added once	other
+item appended once (append unless present)	
+items of a list or tuple display	extensions
+items of a list, tuple or set display	extensions
+js test files role id	extensions
+JS text with comments blanked	extensions
+js text with comments blanked	
+JS/TS source extensions	ecosystems
+JSON a hidden command got on stdin	cli-composition
+json a hidden command got on stdin	
+JSON schemas of the action request and response	sdk
+json schemas of the action request and response	
+json value invalid	sdk
+key and form of a dependency source	ecosystems
+key help line	cli-composition
+keys of a Zod env schema (text)	extensions
+keys of a zod env schema (text)	
+keyword `type` read in TypeScript source	
+kind's function of a registered code	sdk
+kinds another rule reports	extensions
+kube-linter operation	extensions
+kube-linter operation of kube-manifests	extensions
+kube-linter tool id	extensions
+kube-manifests with	extensions
+kubeconform tool id	extensions
+label of a no answer	cli-composition
+label of a yes answer	cli-composition
+labels of a pack's or rule's answers	cli-composition
+language declaration	ecosystems
+language grammar and compiled test block rules	other
+language of a changed file	extensions
+language settings reader	extensions
+language whose tests use Testcontainers	extensions
+language whose tests use testcontainers	
+largest latest file read	other
+largest latest-version file read	other
+largest registry document	extensions
+largest registry document read	extensions
+largest SHA256SUMS accepted	other
+largest sha256sums accepted	
+last code byte before an offset	ecosystems
+last name of an expression	extensions
+last occurrence of a needle before an offset	ecosystems
+last segment of a dotted name	extensions
+latest release version	other
+launched version variable	other
+launcher decision	other
+launcher decision from the situation	other
+launcher decision of this process	other
+launcher decision when the pinned release is not cached	other
+launcher run before any command	other
+Layer 0 of Forge: what every other crate stands on	other
+Layer 3 of Forge, pack code: the bundled packs' ecosystem code, written against forge-sdk only	ecosystems
+Layer 3 of Forge, pack code: the bundled packs' extensions, written against forge-sdk only	extensions
+Layer 3 of Forge: the contract pack code is written against (ARCHITECTURE.md invariant 5)	sdk
+Layer 5 of Forge: the use cases	cli-composition
+length of the supply-chain release cooldown	
+level flags of a setup command	cli-composition
+level of a setup command	cli-composition
+library entry	ecosystems
+line numbers of a link	extensions
+line of a condor finding	extensions
+line of a placed chain	extensions
+line of a sidebar row	cli-composition
+line of a whole-project finding	extensions
+line the person typed	cli-composition
+lines joined with a trailing newline	other
+lines of a doc mentioning changed ids (fence-aware)	extensions
+linked grammar by name	other
+linked grammars	other
+lint-imports broken exit	extensions
+lint-imports kept exit	extensions
+lint-imports run on a tree	extensions
+lint-imports tool id	extensions
+list of a one-or-many value	packs-loading-model,sdk
+listed exports of a module	extensions
+literal names of __all__	extensions
+load of an optional setup file	extensions
+load-time check of an ast-grep rule	other
+loader inventory of a context	cli-composition
+loader inventory of a registry	cli-composition
+loader inventory: ast-grep rule check	cli-composition
+loader inventory: built-ins	cli-composition
+loader inventory: data schema	cli-composition
+loader inventory: grammars	cli-composition
+loader inventory: registered code	cli-composition
+lock entry naming a tflint ruleset's provider	extensions
+lock file read for an ecosystem	ecosystems
+lock file unreadable	sdk
+lock files of a package manager	ecosystems
+lock of a manifest with its path	ecosystems
+lock read with a lock-reader	ecosystems
+lock that does not parse	ecosystems
+lock-reader code signature	ecosystems
+lock-sync engine function	ecosystems
+lock-sync with	sdk
+lock-updated dependencies shown	ecosystems
+lock-updated engine function	ecosystems
+locked entry of a name and version	ecosystems
+locked versions of a [[package]] TOML lock	ecosystems
+locked versions of a [[package]] toml lock	
+locked versions of a bun.lock	ecosystems
+locked versions of a package-lock.json	ecosystems
+locked versions of a Pipfile.lock	ecosystems
+locked versions of a pipfile.lock	
+locked versions of a pnpm-lock.yaml	ecosystems
+locked versions of a yarn.lock	ecosystems
+logical records and stages of a Dockerfile	documents-config
+look of a tool's progress	cli-composition
+Looking up Docker's socket on this machine: what Docker itself defines, shared by the pack code that needs a daemon	ecosystems
+lookup of a dependency on its registry	extensions
+lookup run state	extensions
+lowest version an npm range admits	ecosystems
+lowest version of a PEP 440 specifier	ecosystems
+lowest version of a pep 440 specifier	
+lowest version of a PEP 508 requirement	ecosystems
+lowest version of a pep 508 requirement	
+lowest version of a Poetry/Pipenv constraint	ecosystems
+lowest version of a poetry/pipenv constraint	
+lowest version of a Poetry/Pipenv constraint value	
+lowest version of a Poetry/Pipenv value	ecosystems
+machine facts to a fixed point	ecosystems
+main panel of the tour	cli-composition
+manifest entry read with a form	ecosystems
+manifest file names	ecosystems
+manifest packages cannot be added to	ecosystems
+manifests reader of the engine	ecosystems
+matches of an ast-grep rule in a source	other
+max FROM stage hops	extensions
+meaning carried by booleans and parallel Options	extensions
+member name after a dot	ecosystems
+mentions listed	extensions
+mentions listed count	extensions
+merged ecosystem declarations	ecosystems
+metavariable naming a block	other
+migration file being read	extensions
+migration reader state	extensions
+milliseconds of a duration	other
+module a relative specifier names	ecosystems
+module dependency direction in forge-cli::(root)	cli-composition
+module dependency direction in forge-ecosystems::typescript	ecosystems
+module dependency direction in forge-sdk::(root)	sdk
+module DJANGO_SETTINGS_MODULE is set to	extensions
+module django_settings_module is set to	
+module path of a JS/TS specifier without its extension, and the source extensions	
+module path of a relative JS/TS specifier	ecosystems
+module path without its extension	ecosystems
+module root of an unresolved import	ecosystems
+module text	extensions
+Modules `python-modules`: what an installed distribution provides, from its metadata (`<dist>.dist-info`: `top_level.txt	ecosystems
+modules a Python text imports	ecosystems
+modules a python text imports	
+modules a settings module star-imports	extensions
+modules code	ecosystems
+modules installed distributions provide	ecosystems
+modules of a distribution by its name	ecosystems
+moments of a request	sdk
+monotonic clock read	other,hooks-session,tool-run,servers
+name `Dialect` across crates	other
+name `Guard` across crates	other
+name `holds` across crates	sdk
+name `Location` across crates	other
+name `Lsp` across crates	sdk
+name `Match` across crates	other
+name `Node` across crates	other
+name `Note` across crates	other
+name `NoteKind` across crates	other
+name `Os` across crates	other
+name `Outcome` across crates	other
+name `path_of` across crates	other
+name `Refusal` across crates	other
+name `ResolvedTool` across crates	sdk
+name `Severity` across crates	other
+name `Stdin` across crates	other
+name `Switch` across crates	other
+name `text` across crates	other
+name a non-def Python line defines	extensions
+name a non-def python line defines	
+name a PEP 508 requirement names	ecosystems
+name after a prefix	extensions
+name and entries of PEP 508 requirements / requirements files	
+name and specifier of a PEP 508 requirement	ecosystems
+name and version of a package manager pin	ecosystems
+name of a data image entry	extensions
+name of a definition	extensions
+name of a PEP 508 requirement	ecosystems
+name of the use subcommand	cli-composition
+name the program was invoked as	cli-composition
+named nodes below a node breadth first	extensions
+names __all__.append/extend adds	extensions
+names a class or interface header extends	ecosystems
+names a private index or non-index source serves	ecosystems
+names a type alias body is made of	ecosystems
+names a type expression is made of	ecosystems
+names code	ecosystems
+names compared as written	ecosystems,sdk
+names declared before	ecosystems
+names ecosystem files declare	ecosystems
+names of the linked grammars	other
+names of the settings added	extensions
+names of type parameters	ecosystems
+names one ecosystem.yaml declares	ecosystems
+namespace re-exports of a module	extensions
+new dependencies of a change	extensions
+new-deps data schema	extensions
+new-deps extension data name	extensions
+new-deps with	extensions
+newest version a range allows	ecosystems
+next code byte	ecosystems
+next code offset past whitespace and comments	ecosystems
+no terminal	cli-composition
+no terminal prompt	cli-composition
+no terminal tour	cli-composition
+no terminal: every question answered no	cli-composition
+no terminal: tour	cli-composition
+no tour: files stage	cli-composition
+no tour: rules stage	cli-composition
+no tour: tool progress	cli-composition
+no tour: tools stage	cli-composition
+no-import entries of the base tree's run	extensions
+node as an assignment	extensions
+note for the person	sdk
+note kind	sdk
+note of an unavailable tool given to pack code	
+npm launcher of the platform binary	other
+npm lookups of a change	extensions
+npm main package	other
+npm package facts	extensions
+npm package spec regex	ecosystems
+npm packages of a release	other
+npm rule-test manifest file name	ecosystems
+npm: the names a changed `package.json` gains with a registry spec, looked up on the npm registry	extensions
+number of choices of a tour step	cli-composition
+oasdiff breaking candidates against the base	extensions
+oasdiff tool id	extensions
+offset past a bracket group	ecosystems
+offset past a group, string or byte	ecosystems
+offset past type arguments	ecosystems
+one ast-grep match	other
+one block rule match	other
+one check call	extensions
+one command	cli-composition
+one dependency source	ecosystems
+one ecosystem compiled	ecosystems
+one edited test block	other
+one environment entry	ecosystems
+one language	ecosystems
+one library	ecosystems
+one lock	ecosystems
+One pass over a loaded level: its facts and plan, the tools of the plan, this machine's side of the desired state, the c	cli-composition
+one publish entry	ecosystems
+one question's metavariable span	ecosystems
+one read ecosystem.yaml	ecosystems
+one read of a loaded level for setup commands	cli-composition
+one registered function	cli-composition
+one setup action call	extensions
+one signal of a fact	ecosystems
+one value or a list	sdk
+one way of finding an environment	ecosystems
+openapi check kind	extensions
+openapi lint candidates on added lines	extensions
+OpenAPI version head bytes	extensions
+openapi-specs with	extensions
+option switching a plugin off	extensions
+order kept where already set	extensions
+order of agent refusal, launcher and note routing	cli-composition
+other files a finding is about (default none)	extensions
+outcome of a non-waiting download	other
+pack code registration and data types	sdk
+pack data unusable by its code	extensions
+pack extension run as an action (panic caught)	extensions
+pack settings handed to an extension	
+pack settings read as a type	sdk
+package a lock resolves	ecosystems
+package a rule test declares	ecosystems
+package a setup action needs	sdk
+package and spec	extensions
+package dependency entry without import count	extensions
+package directories (site-packages) of a Python environment	
+package manager environment entry	ecosystems
+package modules reader	extensions
+package name as an ecosystem compares it	ecosystems
+package name normalised by an ecosystem	ecosystems
+package.json dependency sections	ecosystems,extensions
+package.json with test dependencies added	ecosystems
+packages proposed for compose services' testcontainers modules	extensions
+packs do not load	cli-composition,hooks-session,packs-loading-model
+parsed project files	extensions
+parsed project Python files	extensions
+parsed project python files	
+parsed Python module	extensions
+parsed python module	
+parsed tree of a path	extensions
+parsed trees of the unit's Python files	extensions
+parsed trees of the unit's python files	
+part of a line outside SQL comments	extensions
+part of a line outside sql comments	
+path escapes the read directory	sdk
+path held by a variable	cli-composition
+path in the unit now	sdk
+paths a site-packages file adds	ecosystems
+paths a virtual environment adds	ecosystems
+pattern as written	other
+pattern compiled with case option	other
+pattern driver file reading	other
+pattern driver: forbid per match, ratchet by counts	other
+pattern ready to match	other
+patterns of a grep enforcement per record	other
+PEP 440 pinned version regex	ecosystems
+PEP 503 normal form of a name	ecosystems
+PEP 503 normalised name	ecosystems
+PEP 503 normalised name of a distribution	ecosystems
+PEP 503 normalised package name	
+PEP 508 requirement	ecosystems
+pep 508 requirement	
+pep503 names code	ecosystems
+pep503 separator run regex	ecosystems
+pinned release installed into the cache, waiting for its lock	other
+pinned release installed unless another download holds its lock	other
+place of a test runner's settings object	extensions
+placeholder filling of a template	
+planned edit of a runner's config	extensions
+planned runner edit	extensions
+platform's release target triple	other
+plugin offered	extensions
+poetry constraint table keys	extensions
+Poetry constraint tables of a pyproject	ecosystems
+port limits	other
+ports a pack code call may use	sdk
+ports of a pack code call	sdk
+ports of the process	cli-composition
+positional and keyword arguments of a call	extensions
+positional bases of a class	extensions
+prefix a scoped wildcard name stands for	ecosystems
+prefix a wildcard package name stands for	ecosystems
+Prepare `python-paths`: a copy of the project with its virtual environments linked (a base tree)	ecosystems
+prepare code signature	ecosystems
+prisma migration SQL role id	extensions
+Probe `python-sysconfig`: the environment at a path a way found (a virtual environment's directory, a prefix, or an inte	ecosystems
+probe code signature	ecosystems
+probe limits	ecosystems
+problem of the registry	cli-composition
+problems of one code entry	cli-composition
+process entry	cli-composition
+process exit code	
+process group watcher	tool-run,other
+process identity	other
+program name	cli-composition
+program name in messages	cli-composition
+program name of forge	cli-composition
+program name of Forge in messages and generated files	
+progress bar of the tour	cli-composition
+progress of one tool in apply's tour	cli-composition
+progress of one tool in the tour	cli-composition
+project classes by name	extensions
+project config refused	cli-composition,hooks-session,documents-config
+project facts not gathered	cli-composition,hooks-session,project-facts
+project files of a Python module	ecosystems
+project loaded for a command	
+proposal of the pytest settings setup action	extensions
+proposal of the test-runners setup action	extensions
+provider rulesets tflint enables	
+pseudo-terminal size	other
+pub items used only inside forge-core	other
+public API removal hint	extensions
+public path of an item of forge-sdk	sdk
+public surface of consts	other
+public surface of forge-core	other
+public surface of forge-ecosystems	ecosystems
+public surface of forge-launcher	other
+public surface of forge-sdk	sdk
+publishing evidence	ecosystems
+pydantic settings detector	extensions
+pydantic-settings reader	extensions
+PyPI lookups of a change	extensions
+pypi lookups of a change	
+PyPI project facts	extensions
+pypi project facts	
+PyPI wheel of the binary	other
+PyPI: the names a changed `pyproject.toml` gains, looked up on PyPI	extensions
+pyproject Poetry constraint keys	ecosystems
+pyproject requirement keys	ecosystems
+pyproject requirement list keys	extensions
+pyproject.toml with test dependencies added	ecosystems
+pytest ecosystem id	extensions
+pytest settings action value	extensions
+python class creation hooks	extensions
+python classifier version regex	ecosystems
+python dependencies directory	ecosystems
+python deprecation warning classes	extensions
+Python escape sequences decoded	extensions
+python escape sequences decoded	
+python identifiers take dollar	ecosystems
+python import probe module	ecosystems
+python interpreter paths probe script	ecosystems
+python interpreter probe timeout	ecosystems
+python language dependency name	ecosystems
+python language dependency of a PEP 440 specifier	ecosystems
+python language dependency of a pep 440 specifier	
+python language dependency of a setup.py	ecosystems
+python language dependency of named versions	ecosystems
+python language dependency of requires-python	ecosystems
+python language dependency of trove classifiers	ecosystems
+python module path separator	ecosystems
+python modules code	ecosystems
+Python node	extensions
+python node	
+python project-module leak script	ecosystems
+python rule-test manifest file name	ecosystems
+python source scan skipping strings and comments	
+Python source structure read by text where the syntax tree reader exists	
+Python syntax trees (tree-sitter, through ast-grep), read the way Python's `ast` reads them: module and class bodies, de	extensions
+Python's import statements, read as text	ecosystems
+Python's version notations: PEP 440 specifiers, Poetry and Pipenv constraints, PEP 508 requirement strings and pip's req	ecosystems
+python-modules code	ecosystems
+python_requires regex	ecosystems
+PYTHONPATH of a base tree copy	ecosystems
+pythonpath of a base tree copy	
+PYTHONPATH variable name	ecosystems
+question a where asks	sdk
+quoted strings of a text	notes-text-output,extensions
+range of a PEP 440 specifier	ecosystems
+range of a pep 440 specifier	
+range of a Poetry/Pipenv constraint	ecosystems
+range of a poetry/pipenv constraint	
+ranked entries ordered, project replacing bundled at a rank	ecosystems
+ranked entries per ecosystem	ecosystems
+ranked entry with its declaration	ecosystems
+ranked entry with where it was declared	ecosystems
+ratchet direction	other
+ratchet over per-file counts	other
+raw value of a variable	cli-composition
+reach of a type service	ecosystems
+read with echo off	cli-composition
+reading a loaded level and making it ready	cli-composition
+reading of a pack code's operation run	tool-run,sdk
+reading of a tool operation run for a reader (placeholders, writes, report, keep)	
+reading of an operation run for a reader	sdk
+Reading the files of one directory (a unit, a copy of it, an environment's package directory) through a view that never	sdk
+Reading TypeScript declarations as text (the port of `types_typescript.mjs`'s scanners): the name declared at a position	ecosystems
+record a definition by side	extensions
+record a foreign key column	extensions
+record a parameter by side	extensions
+record unreadable or refused	cli-composition
+redocly config file	extensions
+redocly config file name	extensions
+redocly tool id	extensions
+refusal of apply --upgrade when the pin is newer than the installed Forge	
+refusal of apply --upgrade with a newer pin	other
+regex compiled once	notes-text-output,ecosystems,other
+regex compiled once (macro)	extensions
+regex literal compiled once	other
+registered code of a kind's function	sdk
+registered code of a kind, unwrapped	sdk
+registered code of a kind, wrapped	sdk
+registered function by kind and name	cli-composition
+registration of all ecosystem code	sdk
+registration of the docker pack's code	sdk
+registration of the python pack's code	sdk
+registration of the typescript pack's code	sdk
+registries .npmrc names	extensions
+registries .npmrc names (package dir, then repository)	extensions
+registry base URL replaced by an env var	extensions
+registry JSON document of a URL	extensions
+registry json document of a url	
+registry lookup result	extensions
+registry name and range of an npm spec	ecosystems
+registry of compiled pack code	cli-composition
+registry of the code compiled into Forge	
+registry problems against the catalog	cli-composition
+registry table of the crate's extensions	extensions
+registry URL and replacing env var	extensions
+registry url and replacing env var	
+relative $ref targets of a document	extensions
+release archive name and checksum line	other
+release asset name and SHA256SUMS line of a release	
+render form of --json	cli-composition
+replacing this process with the cached release	other
+reply to a question	cli-composition
+report a drop of a reported migration	extensions
+reported or history migration	extensions
+repository of an image reference (no registry, tag, digest)	extensions
+repository the working directory is in	git-change-turn,cli-composition
+request part read as a type	sdk
+request to a setup action's code	sdk
+request to pack code about its unit	sdk
+requirement line regex	ecosystems
+requirements of a requirements file	ecosystems
+resolved declared tool	sdk
+resolved tool command line	sdk
+response of a code that could not work here	sdk
+response of a code that ran	sdk
+response with a note added	sdk
+retries of a busy executable	other
+revision files a run examines	extensions
+revision id of an Alembic revision file	extensions
+revision id of an alembic revision file	
+revision range a revision's upgrade covers	extensions
+role alembic-migrations	extensions
+role and path names written in pack code	
+role docs	extensions
+role env-template	extensions
+role helm-charts	extensions
+role helm-templates	extensions
+role js-test-files	extensions
+role of compose files	extensions
+role of Dockerfiles	extensions
+role of dockerfiles	
+role prisma-migration-sql	extensions
+role test-files	extensions
+role tool-caches	extensions
+rule an action is for	sdk
+rule compiled for the job's grammar	other
+rule severity of a call	extensions
+rules stage of apply's tour	cli-composition
+ruleset in use	extensions
+rulesets a lock file lists	extensions
+run files of a call	extensions
+run of a command with debug log	cli-composition
+run of an internal entry	cli-composition
+runner versions	extensions
+Running a declared tool from pack code: pack code names an operation of the tool's file and what it hands it; the tool's	sdk
+Running a declared tool: pack code names the operation and what it hands it; the tool's file says the command line and h	extensions
+running Forge version	other
+running version of Forge in the launcher	other
+sandbox paths of the docker socket	other
+sandbox-value code signature	sdk
+schema of a data name, and that the last function reads it	cli-composition
+schema registered for a data name	cli-composition
+scoped names code	ecosystems
+script install of a release (download, verify, install, marker)	other
+SDK contract types	sdk
+sdk failure in pack code	extensions
+SDK mirror of core output kinds (severity, note kind) and their conversions	
+SDK note of a core note	sdk
+sdk note of a kind for pack code	extensions
+SDK tool port	sdk
+sdk tool port	
+SDK value of a core note or severity	sdk
+seconds in a day	other
+seconds in an hour	other
+seconds in an hour and a day; calendar arithmetic	
+seconds per day	hooks-session,extensions,other
+seconds since epoch of an ISO 8601 time	other
+serve words of a server	
+server failure	servers,cli-composition
+setting in several forms	extensions
+setting value added	extensions
+setting value of a JSON value	extensions
+setting value of a json value	
+settings a plugin brings	extensions
+settings class body line	extensions
+settings field	extensions
+settings modules Django runs with	extensions
+settings modules django runs with	
+settings target of a level	cli-composition
+settings to add	extensions
+setup action request	sdk
+setup action value read as a type	extensions
+setup action's value read as a type	sdk
+setup file and its name	extensions
+setup file package	extensions
+setup file package of the test runners	extensions
+setup response of a setup action's code	extensions
+setup response of packages and an edit	extensions
+setup-action code signature	sdk
+severity of the request's rule	sdk
+shadow-file arguments of the base tree	extensions
+shape of an extension action's value	extensions
+shape of what a dependency form reads	ecosystems
+shared record file name	state-cache,paths-files,apply-writing,other
+shell quoting of a word	other,notes-text-output,tool-run
+short word of a bind	cli-composition
+shortest identifier looked for	extensions
+sidebar of the tour	cli-composition
+sidebar row	cli-composition
+sidebar rows	cli-composition
+sidebar width	cli-composition
+signal watcher poll interval	other
+signals held by a guard	other
+signals seen per fact	ecosystems
+site-packages directories of an environment	ecosystems
+site-packages files of a virtual environment	ecosystems
+site-packages of an environment	ecosystems
+Small text helpers: repository paths, whole-word matches	extensions
+snippet listing project modules a venv imports from the tree	ecosystems
+snippet printing an environment's prefix, version and package dirs	ecosystems
+socket named by DOCKER_HOST	other
+socket named by docker_host	
+socket path of a docker endpoint	other
+source files a built entry point may come from	ecosystems
+source files of a package's entry points	extensions
+sources a snapshot test imports	extensions
+spans of Python import statements	ecosystems
+spans of python import statements	
+spec references in pack data comments	
+spec: --yes accepts every setup	
+spec: accept entries applied by the run	
+spec: action request and response contract	
+spec: action that cannot work	
+spec: apply --upgrade	
+spec: apply dry-run	
+spec: apply tour	
+spec: attribution of an action response	
+spec: candidate fields kept	
+spec: case with unavailable tool fails	
+spec: check extension runs at triggers	
+spec: claude code minimum version	
+spec: closed stdout	
+spec: code a pack item may reference	
+spec: code an ecosystem may name	
+spec: code entry binding to compiled extension	
+spec: command stopped by a load issue	
+spec: command-line refusal from an agent	
+spec: command-line refusal to the agent	
+spec: commands through the version launcher	
+spec: debug log	
+spec: declared inputs of a code entry	
+spec: declared inputs of an action request	
+spec: diff exit code	
+spec: ecosystem id declared once	
+spec: environment entry chosen for a unit	
+spec: error line and exit	
+spec: every extension declared exactly once	
+spec: exit code of forge check	
+spec: exit codes	
+spec: explain of an unknown id	
+spec: extension action binding	
+spec: extension runs tools by operation	
+spec: file listing and settings in a request	
+spec: git required	
+spec: kinds of form and reader references	
+spec: launched binary never relaunches	
+spec: launcher execs the pinned binary	
+spec: launcher outside a project	
+spec: launcher reads the lock's first key	
+spec: lock pins the running version	
+spec: no code binding through text	
+spec: no exit 3 or 4	
+spec: one environment for every reader in a run	
+spec: pack dump	
+spec: pack validate exit and output	
+spec: pack validate on a directory	
+spec: package name comparison	
+spec: pass of a test case	
+spec: pinned version not cached	
+spec: probe of a found environment	
+spec: program name in help and version	
+spec: project command outside git	
+spec: project pack code list rejected	
+spec: remove dry-run	
+spec: repository found by the launcher	
+spec: resolution of a code reference	
+spec: rules listed under a pack in the tour	
+spec: rules stage	
+spec: sandbox value from extension	
+spec: self commands never launched	
+spec: self update	
+spec: self update by install method	
+spec: self update keeps pins	
+spec: self update up to date	
+spec: status exit code	
+spec: tools stage	
+spec: trigger of a forge check	
+spec: two program names	
+spec: type-service code entry	
+spec: uniqueness of code names	
+spec: use prints a capability text	
+spec: use prints a catalogue listing	
+spec: use with an unavailable name	
+spec: use writes and downloads nothing	
+spec: user and settings-local exclusive	
+spec: user commands run the installed forge	
+spec: user lock pins nothing	
+spec: ways an environment is found	
+spec: which test cases pack test runs	
+spec: your files stage	
+spectral ruleset file names	extensions
+spectral ruleset files	extensions
+spectral tool id	extensions
+SQL statement	extensions
+sql statement	
+SQL statements of a migration, comments out	extensions
+sql statements of a migration, comments out	
+squawk data schema	extensions
+squawk extension data name	extensions
+squawk tool id	extensions
+squawk-alembic with	extensions
+stage links followed	extensions
+stale files shown	extensions
+stale snapshot files shown	extensions
+stale snapshot hint	extensions
+starting directory of a command	other
+starting directory of a command (CLAUDE_PROJECT_DIR else the working directory)	
+starting the detached download	other
+state root	state-cache,spec,other
+statement of a body as Python sees it	extensions
+statement of a body as python sees it	
+statements of a module or body	extensions
+statements of one migration read	extensions
+stdout closed	cli-composition
+stdout closed error	
+string items of a display	extensions
+string targets of an exports value	extensions
+support block name length	other
+switch of a variable	cli-composition
+syntax tree of a Python module	extensions
+syntax tree of a python module	
+t3-env settings detector	extensions
+table columns	extensions
+table dropped for redefinition	extensions
+target of forge serve words	cli-composition
+template filled with a ruleset's name, provider, version	extensions
+terminal lines held during a run	cli-composition
+terminal Prompt port	cli-composition
+terminal prompt port	
+terminal restored when the tour ends	cli-composition
+Terraform lock file name	extensions
+terraform lock file name	extensions
+test and support blocks of a source	other
+test blocks compiled from the catalog	other,hooks-session
+test blocks per language	other
+test environment not isolated	sdk
+test files role id	extensions
+test packages not declared	sdk
+test project's npm manifest	ecosystems
+test project's PyPI manifest	ecosystems
+test project's pypi manifest	
+test runner	extensions
+test-runners action value	extensions
+Testcontainers import pattern of a language	extensions
+testcontainers module of an image	extensions
+testcontainers modules and languages	extensions
+text of a capability for forge use	cli-composition
+text of a declined or off decision at forge apply	
+text of a file at the base	git-change-turn,sdk
+text of a setting value	extensions
+text of a unit file now	sdk,paths-files
+text of an unavailable capability for forge use	
+tflint data schema	extensions
+tflint extension data name	extensions
+tflint plugin layout	extensions
+tflint tool id	extensions
+The `docker` pack's code: the sandbox value `{docker-socket}`, this machine's Docker socket and every path a sandbox mus	ecosystems
+The `python/sqlalchemy/alembic` pack's extensions, and the revision files they share: which revisions a run examines, an	extensions
+The `python` pack's ecosystem code (`pypi`): PEP 508 requirements, pip's requirements files, Poetry's and Pipenv's const	ecosystems
+The `typescript` pack's ecosystem code (`npm`): package.json's ranges and pinned package manager, the locks of npm, pnpm	ecosystems
+The adapters between the layers below, built once per command over the World and the registries: the units forge-tools r	cli-composition
+the change as an action request reads it (now, base, existed, changed)	sdk
+the change as pack code reads it (text now, text at base, existed, changed)	
+The code compiled into this Forge: the registry of pack code (forge-ecosystems and forge-extensions), which is also forg	cli-composition
+The command line as far as the launcher cares: which command runs, and what it may do when the pinned release is not in	other
+The command line of spec 11 ("Commands", "Flags of the setup commands", "Flags of `forge check`"): every command, flag a	cli-composition
+The contract of a `sandbox-value`: a value of this machine a sandbox policy names as `"{<name>}"`, found when apply plan	sdk
+The contract of a `setup-action`	sdk
+The contract of a `type-service`: how a language's server starts and is configured, and the questions the type service a	sdk
+The contract of engine functions and pack extensions of kind `check`: one ActionRequest in, one ActionResponse out, both	sdk
+The contracts of an ecosystem's code: `form` (one manifest entry → dependencies), `lock-reader` (a lock → resolved versi	sdk
+The core of `env-example-py` and `env-example-ts`: a settings field of a file the change touched appears in the `.env` t	extensions
+The debug log (`FORGE_DEBUG`, an absolute path): one JSON line per Forge command and per process it ran, appended to tha	other
+The failures pack code meets through the SDK	sdk
+the language as a dependency name	ecosystems
+The Language Server Protocol, for any server a tool file declares: started and initialized as its entry says, its `works	sdk
+The name declared at an offset, and where a name is (an import clause, an object literal's key)	ecosystems
+The names a type is made of at its top level, and the names a class or interface header extends	ecosystems
+the nowhere location word	sdk
+The one field of the shared record the launcher reads: `forge = "<version>"`, the lock's first key	other
+the one node of an iterator	extensions
+The one type-server skeleton both packs' `type-service` code runs on: a Protocol server, the files it was shown, questio	ecosystems
+the person at the terminal	cli-composition
+the person's answer	cli-composition
+The ports a use case speaks and listens through	cli-composition
+The process environment, read once at start into an immutable snapshot	other
+The python pack's `type-service` code `ty`: what it asks `ty server`, started through the SDK's language clients as the	ecosystems
+the registry of compiled code	cli-composition
+The registry of pack code: every function compiled into this Forge, by kind and name, with the schema of each data name	sdk
+The SDK's tool port over this crate: a pack code's ToolCall bound to the tool it declared, as the run resolved it, run t	sdk
+The setup action `compose-services`: the development packages that start, in a language's tests, the third-party service	extensions
+The setup action `settings` (pack `python/pytest`): a tool's settings in the file it reads them from, as the action's `l	extensions
+The setup action `test-runners` (pack `typescript`): for each JavaScript test runner the project uses, a setup file load	extensions
+The steps apply, diff, status, explain and remove share after the plan: this machine's facts for the desired state, the	cli-composition
+The tool's settings file: the settings read from the first config place that holds them, and its text with settings adde	extensions
+The typescript pack's `type-service` code `typescript`: what it asks the project's own TypeScript, started through the S	ecosystems
+The version launcher: before any command, the binary runs the Forge release the repository's lock pins, rustup-style	other
+the word place	other
+the word verdict	other
+The World's ports pack code may use	sdk
+the World, registries and ports of a command	cli-composition
+the world, registries and ports of a command	
+The World: the only place Forge touches its surroundings	other
+third-party compose service	extensions
+third-party services of a compose file	extensions
+this machine's operating system	
+this machine's OS as policies name it	other,test-harness
+Time: the wall clock (for records, logs and freshness)	other
+timeout of an interpreter probe	ecosystems
+tool caches role id	extensions
+tool file and code disagree	extensions
+tool id alembic	extensions
+tool id condor	extensions
+tool id helm	extensions
+tool id kube-linter	extensions
+tool id kubeconform	extensions
+tool id lint-imports	extensions
+tool id oasdiff	extensions
+tool id redocly	extensions
+tool id spectral	extensions
+tool id squawk	extensions
+tool id tflint	extensions
+tool run by a pack extension	sdk
+tool unavailable to pack code	sdk,extensions
+ToolFinding to candidate at its line	extensions
+tools stage of apply's tour	cli-composition
+tools stage of the tour	cli-composition
+top-level module of a RECORD line	ecosystems
+top-level modules of a dist-info	ecosystems
+top-level modules of installed distributions	ecosystems
+tour accent colour	cli-composition
+tour loop until a stage is answered	cli-composition
+tour of apply	cli-composition
+tour rows	cli-composition
+tour screen of an attended terminal	cli-composition
+tour screen opened on the terminal	cli-composition
+tour stage in focus	cli-composition
+trailing identifier of an expression	other
+tree and __all__ of a module	extensions
+tree as it was at the base for a whole-tree run	
+trigger as a check entry's runs word	sdk
+trigger kinds a check extension runs at	
+trigger of a run	sdk
+TS code bytes iterator	ecosystems
+ts code bytes iterator	
+TS declaration keywords	ecosystems
+ts declaration keywords	
+TS type words naming no declaration	ecosystems
+ts type words naming no declaration	
+tsserver (TypeScript 5 and 6): its wire, its document sync and its answers, behind TsProtocol	ecosystems
+ty type-service code	ecosystems
+type alias heads before an offset	ecosystems
+type or declaration spec	sdk
+type question a where asks	
+type reference's last name and end	ecosystems
+type server dependencies directory (trait)	ecosystems
+type server dollar identifiers (trait)	ecosystems
+type server module path separator (trait)	ecosystems
+type-only syntax kinds	extensions
+typescript declaration keywords	ecosystems
+typescript dependencies directory	ecosystems
+typescript entry point source extensions	extensions
+typescript identifiers take dollar	ecosystems
+typescript module path separator	ecosystems
+TypeScript source extensions	
+typescript type words	ecosystems
+typescript type-context syntax kinds	extensions
+typescript type-service code	ecosystems
+unclassified use-case failure	cli-composition
+undeclared slot asked	sdk
+unit files a glob matches	sdk
+unit request of a setup request	sdk
+unit request of an action request	sdk
+unit view of a call	extensions
+unit view of a setup	extensions
+unit's dependencies of an ecosystem	ecosystems
+unreadable-request text	
+unresolved imports of declared dependencies dropped (08.45)	ecosystems
+unresolved-import pattern of a tool file	
+UTC date of epoch seconds	other
+value of a declared fact	sdk
+value of a plain assignment to a target	extensions
+value of a string constant	extensions
+value of a variable	cli-composition
+value of one string literal	extensions
+variable a copy's runs set	ecosystems
+variable naming the launched version	other
+variable the copy's paths go in	ecosystems
+variables of the environment	cli-composition
+verdict of each type-question match	sdk
+version an installed package manifest gives	ecosystems
+version of a Forge launcher-download caller (running version)	
+version of a package the project runs	ecosystems
+version of an installed package from its manifest	tool-resolution-provision
+version of this build	cli-composition
+wall clock port	other
+wall clock time now	other
+wall clock time since epoch	other
+weight of a candidate	sdk
+well-known docker socket	other
+what a class says of its permissions	extensions
+what a command does when the pin is not cached	other
+what a DRF view lacks	extensions
+what a drf view lacks	
+what a failed tool answer says	sdk
+what a form code reads (form input)	
+what a form reads	project-facts,ecosystems
+what a form reads as pack code receives it	sdk
+what a function reads of the change	sdk
+what a key did	cli-composition
+what a kubeconform resource result becomes	extensions
+what a level is read into	cli-composition
+what a prepare is called with	ecosystems
+what a probe is given	ecosystems
+what a probe says of an environment	ecosystems
+what a question asks	sdk
+what a request holds about its unit	sdk
+what a request holds only when declared	sdk
+what a run judges as pack code receives it	sdk
+what a sandbox value found	sdk
+what a sandbox value is called with	sdk
+what a server found for one metavariable	sdk
+what a server found per metavariable	sdk
+what a setup action proposes	sdk
+what a signal says about its fact	ecosystems
+what a type question asks	sdk
+what an action's code entry declared	sdk
+what an ALTER TABLE does to columns	extensions
+what an alter table does to columns	
+what an ask answer depends on	ecosystems
+what an environment entry does when none found	ecosystems
+what answering reach needs	ecosystems
+what became of a test block	other
+what became of the pinned release's download	other
+what each answer writes	cli-composition
+What every use case is given: the World and the registries, built once by the composition root (forge-cli), and the port	cli-composition
+what forge serve runs	cli-composition
+what installs a rule test project's packages	ecosystems
+what one SQL statement does to tables	extensions
+what one sql statement does to tables	
+what one SQLAlchemy/Alembic call says of columns	extensions
+what one sqlalchemy/alembic call says of columns	
+what package directories hold	ecosystems
+what signals say about a fact	ecosystems
+What the `type-service` code of both packs shares: LSP positions (0-based lines, UTF-16 columns) against byte offsets of	ecosystems
+what the agent's shell activates	ecosystems
+what the extensions share	extensions
+What the extensions share: one call's view of its request (Call, Setup), the crate's failures (ExtError) and how they be	extensions
+what the launcher decision reads	other
+What the launcher tells the person when the command runs in this process although the lock pins another version	other
+What the whole-project checks of the `python` packs share (`condor`, `import-linter`): the unit's files of a kind, a cop	extensions
+what this process does after the launcher	other
+what warns in the project	extensions
+what write-deps is called with	ecosystems
+where a candidate is	sdk
+where a type is declared	sdk
+where a use case's words go	cli-composition
+where pack code reads the repository	extensions
+where settings go per config kind	extensions
+whether => is at an offset	ecosystems
+whether a byte is a JS quote	ecosystems
+whether a byte is a js quote	
+whether a call may download	sdk
+whether a call warns or wraps with a deprecation	extensions
+whether a class is a DRF view and gets permissions	extensions
+whether a class is a drf view and gets permissions	
+whether a command renders a report	cli-composition
+whether a command works at user level	cli-composition
+whether a condition reads the machine	ecosystems
+whether a condition reads the machine (run time)	
+whether a condor finding blocks	extensions
+whether a condor finding's file is judged	extensions
+whether a decorator deprecates	extensions
+whether a def or class is decorated with a deprecation	extensions
+whether a definition is async	extensions
+whether a definition is in a class body (text indentation)	extensions
+whether a dependency name matches a declares entry (scope wildcard @scope/*)	ecosystems
+whether a dependency version is in a range	ecosystems
+whether a distribution requires one of wanted, transitively	ecosystems
+whether a doc line mentions an id as code	extensions
+whether a docker daemon answers ping	other
+whether a Dockerfile's final stage runs as root	extensions
+whether a dockerfile's final stage runs as root	
+whether a file can see a package's types	ecosystems,servers
+whether a file is a Python source or pyproject	extensions
+whether a file is a python source or pyproject	
+whether a JSDoc before an offset has @deprecated	extensions
+whether a jsdoc before an offset has @deprecated	
+whether a language's test suite uses Testcontainers	extensions
+whether a language's tests use Testcontainers	extensions
+whether a language's tests use testcontainers	
+whether a match is dropped by unless	other
+whether a module keeps a name importable with a warning	extensions
+whether a name is an object literal key	ecosystems
+whether a name is looked up at npm's public registry	extensions
+whether a name is preceded by type	ecosystems
+whether a name matches a scope wildcard (@scope/*)	ecosystems
+whether a name occurs as a whole word in a text	
+whether a node is a class definition	extensions
+whether a node is a function definition	extensions
+whether a node names a deprecation category	extensions
+whether a node warns with a deprecation	extensions
+whether a package name matches a scope wildcard (@scope/*)	
+whether a parameter is used as code in a line	extensions
+whether a path is a glob pattern	ecosystems
+whether a path's language has test blocks	other
+whether a pattern matches a text	other,packs-loading-model
+whether a permission value restricts	extensions
+whether a person can be asked	cli-composition
+whether a person is at the terminal	cli-composition
+whether a plugin brings settings	extensions
+whether a pydantic field has a default	extensions
+Whether a Python file can see a package's types: it imports the package, a project module that does (followed transitive	ecosystems
+whether a Python name is private	extensions
+whether a registry URL is npm's public one	extensions
+whether a registry url is npm's public one	
+whether a requirements line is unpinned	ecosystems
+whether a settings field has a default	extensions
+whether a settings key is set	extensions
+whether a statement ends before an offset	ecosystems
+whether a string constant below a node is a name	extensions
+whether a test compares output with snapshots	extensions
+whether a time is within the cooldown	extensions
+whether a tool answer succeeded	sdk
+whether a type is known	sdk
+whether a type spec holds of what a server found	sdk
+whether a unit file exists now	sdk
+whether a venv's python imports project code from the working tree	ecosystems
+whether a version is in a range	project-facts,ecosystems
+whether a warn call's category is a deprecation	extensions
+whether a where question holds	sdk
+whether added lines hold an output value	extensions
+whether an argument is a flag	cli-composition
+whether an edit loads the setup file	extensions
+whether an edit shuffles	extensions
+whether an environment way path is a glob pattern	
+whether an environment way path is a pattern	ecosystems
+whether an export aliases another	extensions
+whether an export carries @deprecated	extensions
+whether an image reference is a data image entry	extensions
+whether an offset is in an import clause (TypeScript)	ecosystems,servers
+whether an offset is in an import clause (typescript)	
+whether arrows can stop on a row	cli-composition
+whether code ran	sdk
+whether id is dot-qualified in a text	extensions
+whether nothing is wanted	extensions
+whether options have a name	extensions
+whether options turn a plugin off	extensions
+whether settings restrict DEFAULT_PERMISSION_CLASSES	extensions
+whether settings restrict default_permission_classes	
+whether the arguments are a hook call	cli-composition
+whether the base had a file	git-change-turn,sdk
+whether the change changed a path	sdk
+whether the change edited the contracts	extensions
+whether the installed Forge is older than the pinned one	other
+whether the pinned release is cached	other
+whether the project has a plugin's settings	extensions
+whether the project has a setting in one of its forms	extensions
+whether the service's environment was found	ecosystems
+whether the unit declares a dependency	ecosystems
+whether trivia ends a type alias body	ecosystems
+which command an argument list runs	cli-composition
+which commands the version launcher launches	cli-composition
+which quoted strings	extensions
+which revisions are linted	extensions
+whole command line	cli-composition
+why a copy cannot be isolated	ecosystems
+why a language's tests do not use Testcontainers	extensions
+why a pinned release could not be installed	other
+why no download happened	other
+words of settings	extensions
+working directory at start	cli-composition
+working directory unreadable	cli-composition
+world of an environment	cli-composition
+world of this process	cli-composition
+write-deps code signature	ecosystems
+your-files stage of apply's tour	cli-composition
+Zod env reader	extensions
+zod env reader	

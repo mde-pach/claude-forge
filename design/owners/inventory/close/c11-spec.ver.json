@@ -1,0 +1,362 @@
+{
+ "verdicts": [
+  {
+   "claim": "completeness: 121 of 121 items of _spec_untested.txt have one verdict; every untested/code-missing item has a finding",
+   "verdict": "confirmed",
+   "evidence": "python check over close/c11-spec.items.jsonl vs _spec_untested.txt: missing [], extra [], no untested item without a finding",
+   "why": "checked by command"
+  },
+  {
+   "claim": "GAP defect 01.9: a run that uses a machine fact never says so in its notes",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/outcome.rs:64-65 `Skip::Unmet(None) => None, Skip::Unmet(Some(text)) => note(NoteKind::NotEnforced, ...)`; crates/forge-check/src/run/plan.rs:155 `Gate::Deferred(_) => Some(Skip::Unmet(rule.unmet.clone()))`",
+   "why": "the only machine-fact note is the unmet skip; a `when` on a machine fact that holds produces no note anywhere (grep machine fact in non-test src: only facts/eval/load). Spec 01.9 requires the note; 04.12 'else silently' contradicts it for unmet without text"
+  },
+  {
+   "claim": "GAP drift 01.14: nothing keeps engine code free of tool/language names",
+   "verdict": "confirmed",
+   "evidence": "scripts/ci/architecture.py:76-100 criteria(): from_value, *Wire, Enforcement::, Claude Code tool names, allow(dead_code), examples, unused deps",
+   "why": "no criterion or test scans engine crates for technology names; grep of 01.14 in crates/scripts finds nothing"
+  },
+  {
+   "claim": "GAP drift 06.10: hooks load every pack to read command models; no build-time index",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/runtime/planning.rs:222 `kept(&self.cells.models, || Ok(CommandModels::from_catalog(self.catalog()?)?))`; :78 `Catalog::load(&inputs, &self.ctx.inventory())`; crates/forge-packs/build.rs embeds files only",
+   "why": "no index exists; also recorded in design/owners/inventory/fam/g12-spec-docs.md:252"
+  },
+  {
+   "claim": "DRIFT drift 06.43: manager ask and package installer run through Proc outside the runner",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/environments.rs:286-287 `Invocation::new(program)...; self.world.proc.run(&inv)`; crates/forge-tools/src/provision.rs:560 `self.proc.run(&inv)`",
+   "why": "poetry/pipenv/pdm are declared tools (packs/python/poetry/tools/poetry.yaml) and the installer is installer.tool; neither call goes through forge-tools runner.rs:134"
+  },
+  {
+   "claim": "GAP defect 12.19: no code writes the npm/pypi install marker",
+   "verdict": "confirmed",
+   "evidence": "install.sh:110 writes only `method = \"script\"`; npm/claude-forge/bin/claude-forge.js spawns the binary and writes nothing; python/pyproject.toml is maturin bin only; crates/forge-app/src/self_update.rs:63 `Some(Method::Cargo) | None => Some(format!(\"built from source; ...\"))`",
+   "why": "grep install.toml/install_marker: only install.sh and the test harness (s12_distribution/update.rs:19) write it"
+  },
+  {
+   "claim": "DOC smell 05.88: setups.rs header says 05.88 not tested while s05_87_b pins it",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:9 `//! Not tested: 05.88`; :520-534 s05_87_b asserts `add ruff's include by hand` said once for an unparsable ruff.toml",
+   "why": "s05_87_b reports the include with the change to make, which is 05.88's behaviour"
+  },
+  {
+   "claim": "DOC smell 06.2: spec says duplicate bundled ids fail the build; build never fails on pack content",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/build.rs:4 `//! The build never fails on a pack's content.`; spec/06-tools.md:169",
+   "why": "spec text and build disagree"
+  },
+  {
+   "claim": "DOC smell s06_tools.rs header lists tested items as untestable",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/tests/forge/s06_tools.rs:21-23 lists 06.123, 06.126, 06.133, 06.137; servers.rs:37 s06_123_b, :217 s06_126_b, :579 s06_133_a, :606 s06_137_a",
+   "why": "true; the header is also wrong for 06.123 and 06.126 (s06_123_b, s06_126_b..e exist), which the finding does not name"
+  },
+  {
+   "claim": "DOC smell s08_runs.rs header defers 08.26 to chapter 09 where nothing pins it",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/tests/forge/s08_runs.rs:13; s09_session/post_tool.rs:149 s09_60 uses SCRATCH_FIXME grep rule; s08_6_f grep rule",
+   "why": "no scratch test uses tool codes"
+  },
+  {
+   "claim": "GAP 01.10 shell comment never triggers a guard",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-guard/src/line/lex.rs:145 `'#' if !self.in_word => self.i = self.line_end(),`; guard.rs s04_98 cases have no `#` comment (only a proptest alphabet at :624)",
+   "why": "no test pins it, confirmed by grep over crates/*/tests and crates/forge-tests"
+  },
+  {
+   "claim": "GAP 02.32 home pack of a bundled tool untested",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/load/layout.rs:161; s02_packs.rs:7 header 'Not observable: 02.32'",
+   "why": "no test pins it, confirmed by grep over crates/*/tests and crates/forge-tests"
+  },
+  {
+   "claim": "GAP 02.40 code entry naming no compiled extension untested",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/load/code.rs:81; no test text matches 'extension named'",
+   "why": "no test pins it, confirmed by grep over crates/*/tests and crates/forge-tests"
+  },
+  {
+   "claim": "GAP 02.41 code entry declared twice untested",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/load/code.rs:55; no test text matches 'already declared by'",
+   "why": "no test pins it, confirmed by grep over crates/*/tests and crates/forge-tests"
+  },
+  {
+   "claim": "GAP 02.47 compiled extension no bundled pack declares untested",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/load/code.rs:89; no test match",
+   "why": "no test pins it, confirmed by grep over crates/*/tests and crates/forge-tests"
+  },
+  {
+   "claim": "GAP 03.71 conda prefix without holds never activated untested",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/activate.rs:51; grep conda/CONDA_PREFIX in crates/forge-tests and crates/*/tests: none",
+   "why": "no test pins it, confirmed by grep over crates/*/tests and crates/forge-tests"
+  },
+  {
+   "claim": "GAP 06.14 launcher version asked once and not kept",
+   "verdict": "confirmed",
+   "evidence": "s06_tools/resolution.rs:394 s06_18_a asserts only the first log line",
+   "why": "no test pins it, confirmed by grep over crates/*/tests and crates/forge-tests"
+  },
+  {
+   "claim": "GAP 06.87 sha256 mismatch untested",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/provision.rs:150; s06_tools.rs:14 header lists it as not arrangeable",
+   "why": "no test pins it, confirmed by grep over crates/*/tests and crates/forge-tests"
+  },
+  {
+   "claim": "GAP 06.92 install without its executable untested",
+   "verdict": "confirmed",
+   "evidence": "provision.rs:199; no test matches 'NoExecutable' or 'has no .* executable'",
+   "why": "no test pins it, confirmed by grep over crates/*/tests and crates/forge-tests"
+  },
+  {
+   "claim": "GAP 06.95 https-only refusal and limits untested",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/world/http.rs:24; no test matches 'only https'",
+   "why": "no test pins it, confirmed by grep over crates/*/tests and crates/forge-tests"
+  },
+  {
+   "claim": "GAP 06.134 client lifecycle messages not passed on untested",
+   "verdict": "confirmed",
+   "evidence": "relay.rs:6; grep initialized/shutdown/cancelRequest in tests: none",
+   "why": "no test pins it, confirmed by grep over crates/*/tests and crates/forge-tests"
+  },
+  {
+   "claim": "GAP 06.160 project config switching presentation or fixes",
+   "verdict": "confirmed",
+   "evidence": "no test writes `fix = true` or `pretty = true`",
+   "why": "no test pins it, confirmed by grep over crates/*/tests and crates/forge-tests"
+  },
+  {
+   "claim": "GAP 08.26 scratch lint codes",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/exec/mod.rs:299; only grep scratch rules in s04_9, s08_6_f, s09_60",
+   "why": "no test pins it, confirmed by grep over crates/*/tests and crates/forge-tests"
+  },
+  {
+   "claim": "GAP 08.56 action schemas generated but never published",
+   "verdict": "confirmed",
+   "evidence": "forge-sdk/src/action.rs:567 schemas(); grep `schemas()` callers: only forge_packs::schemas; schemas/ holds no action-request",
+   "why": "no test pins it, confirmed by grep over crates/*/tests and crates/forge-tests"
+  },
+  {
+   "claim": "GAP 09.35 snapshot leaves out ignored/.git/worktrees and copy budget",
+   "verdict": "confirmed",
+   "evidence": "s09_57 covers collection after a call, not the snapshot; no copy-budget test",
+   "why": "no test pins it, confirmed by grep over crates/*/tests and crates/forge-tests"
+  },
+  {
+   "claim": "GAP 09.39 opening a turn tells the type service changed files",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/decide/mod.rs:293; no test match",
+   "why": "no test pins it, confirmed by grep over crates/*/tests and crates/forge-tests"
+  },
+  {
+   "claim": "GAP 10.73 `<path>: missing` line untested",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-apply/src/change.rs:218; grep ': missing' in tests: only unrelated messages; s10_10 checks rewrite, not the drift line; s10_46 uses contains(\"modified\")",
+   "why": "no test pins it, confirmed by grep over crates/*/tests and crates/forge-tests"
+  },
+  {
+   "claim": "GAP 12.53 no CI builds with Rust 1.89",
+   "verdict": "confirmed",
+   "evidence": "Cargo.toml rust-version 1.89; rust-toolchain.toml channel 1.93.1; .github/workflows has no 1.89 job",
+   "why": "no test pins it, confirmed by grep over crates/*/tests and crates/forge-tests"
+  },
+  {
+   "claim": "tested-elsewhere 01.3 / 01.25 (s11_3, s09_54)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/tests/forge/s11_outputs_cli.rs fn s11_3_agent_text_holds_no_rule_id_and_no_internals",
+   "why": "exists and asserts no `acme/`, `forge`"
+  },
+  {
+   "claim": "tested-elsewhere 01.5 (s09_8)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/tests/forge/s09_session/entries.rs fn s09_8_every_hook_exits_0",
+   "why": "exists"
+  },
+  {
+   "claim": "tested-elsewhere 01.6 (s09_63)",
+   "verdict": "confirmed",
+   "evidence": "s09_session/post_tool.rs:203 `c.post.no_opinion(); c.batch.no_opinion();`",
+   "why": "pins it"
+  },
+  {
+   "claim": "tested-elsewhere 01.8 (s03_6_a)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-cli/tests/refusals.rs fn s03_6_a_plan_time_site_refuses_run_atoms_and_machine_facts",
+   "why": "exists"
+  },
+  {
+   "claim": "tested-elsewhere 01.12 (s05_33, s05_35)",
+   "verdict": "refuted",
+   "evidence": "s05_norms_capabilities_setups/selection.rs:402-421: s05_35 asserts both candidates' statements are sent; no test asserts an inactive capability's statements are left out of the selector call; crates/forge-capabilities/src/gates.rs:76 candidates()",
+   "why": "only the 'not yet given' half of the candidate set is pinned (s05_33); 'only active' is not: wrong fine, see missed"
+  },
+  {
+   "claim": "tested-elsewhere 01.16 (s06_4, s02_42)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-cli/tests/refusals.rs fn s06_4_a_project_tool..., fn s02_42_a_project_pack...",
+   "why": "exist"
+  },
+  {
+   "claim": "tested-elsewhere 01.19 (s04_44)",
+   "verdict": "confirmed",
+   "evidence": "refusals.rs fn s04_44_a_rule_has_one_tool_enforcement_per_tool",
+   "why": "grouping clause is pack authoring, not engine-checkable"
+  },
+  {
+   "claim": "tested-elsewhere 01.26 (s09_42, s09_45)",
+   "verdict": "confirmed",
+   "evidence": "s09_session/pre_tool.rs fn s09_42_the_cache_state_and_records_are_internal",
+   "why": "exists"
+  },
+  {
+   "claim": "tested-elsewhere 02.17 / 04.89 (s09_10)",
+   "verdict": "confirmed",
+   "evidence": "s09_session/entries.rs:216 s09_10 `u.pre_tool(&u.bash(\"shipit now\")).no_opinion()`",
+   "why": "pins it"
+  },
+  {
+   "claim": "definitional 03.42",
+   "verdict": "confirmed",
+   "evidence": "forge-packs wire ecosystem `types: Option<Types>` with one tool",
+   "why": "made structural by the wire type"
+  },
+  {
+   "claim": "tested-elsewhere 03.69",
+   "verdict": "refuted",
+   "evidence": "crates/forge-app/src/environments.rs:348-351 `let Some(code) = eco.probe.as_ref() else { let root = if path.is_dir() { path.to_path_buf() } else { path.parent()?.to_path_buf() }; return Some(Probed{root, ...}) }`",
+   "why": "the closer itself notes 'a file found without a probe is no environment has no case'; worse, the code answers differently from the spec there (parent directory made the root): a defect, see missed"
+  },
+  {
+   "claim": "tested-elsewhere 06.120 (s06_123_b)",
+   "verdict": "confirmed",
+   "evidence": "s06_tools/servers.rs:37 s06_123_b `type service is not available` said once",
+   "why": "pins the failed-with-note clause"
+  },
+  {
+   "claim": "tested-elsewhere 06.136 (s06_137_a, s06_133_a)",
+   "verdict": "confirmed",
+   "evidence": "servers.rs:606 s06_137_a 'the open text, not the file on disk'",
+   "why": "pins it"
+  },
+  {
+   "claim": "tested-elsewhere 06.157 (s06_124_e)",
+   "verdict": "confirmed",
+   "evidence": "servers.rs:193 s06_124_e_projects_of_their_own_each_run_ty_and_the_repository_runs_one_ruff",
+   "why": "pins ty and ruff each running their server"
+  },
+  {
+   "claim": "tested-elsewhere 06.150 (s06_151_a, s03_67_b)",
+   "verdict": "confirmed",
+   "evidence": "s06_tools/resolution.rs:406 `{patterns:-e}`",
+   "why": "pins flag per item"
+  },
+  {
+   "claim": "tested-elsewhere 10.74",
+   "verdict": "refuted",
+   "evidence": "crates/forge-app/src/apply/mod.rs:133-143 sort, dedup, `applied {} change(s)`; tests: tour.rs:38 `stdout_has(\"forge: applied \")`, setups.rs:315 s05_76 only `contains(\".gitignore\")`",
+   "why": "the closer admits count, sort and dedup are unpinned: 'done in part' judged fine; see missed"
+  },
+  {
+   "claim": "tested-elsewhere 12.4 (s12_9)",
+   "verdict": "confirmed",
+   "evidence": "s12_distribution/install.rs:106-119 uname FreeBSD \u2192 `cargo install --git ... forge-cli`",
+   "why": "pins it"
+  },
+  {
+   "claim": "tested-elsewhere 12.44 (ci matrix)",
+   "verdict": "confirmed",
+   "evidence": ".github/workflows/ci.yml:53 `os: [ubuntu-latest, macos-latest]`; :94 binary(forge)",
+   "why": "s12_41/42 run on both"
+  },
+  {
+   "claim": "tested-elsewhere 08.61",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-sdk/src/action.rs:288 no accept field; s07_30_a exists",
+   "why": "structural plus behaviour test"
+  }
+ ],
+ "missed": [
+  {
+   "code": "DRIFT",
+   "family": "project-facts",
+   "concept": "environment root of a found path",
+   "at": "crates/forge-app/src/environments.rs:350",
+   "others": [
+    "crates/forge-app/src/environments.rs:131",
+    "spec/03-conditions-and-facts.md"
+   ],
+   "what": "03.69: without a probe a file found is no environment; the no-probe branch makes the file's parent directory the root, so the caller's 'a file is not an environment' check (line 132) never sees None",
+   "evidence": "environments.rs:349-351 `let Some(code) = eco.probe.as_ref() else { let root = if path.is_dir() { path.to_path_buf() } else { path.parent()?.to_path_buf() }; return Some(Probed { root, values: BTreeMap::new() }); };`",
+   "severity": "defect",
+   "input": "a project pack ecosystem `acmeeco` (project packs declare no code, so no probe) whose environment `find: [{file: {path: acme-env/marker}}]`, with acme-env/marker present: `forge status` shows `. (acmeeco): acme-env (found by ...)` and tools resolve from acme-env/<bin>; spec 03.69 says no environment",
+   "verdict": "confirmed",
+   "gap": "G11"
+  },
+  {
+   "code": "GAP",
+   "family": "project-facts",
+   "concept": "environment root of a found path",
+   "at": "crates/forge-app/src/environments.rs:131",
+   "others": [
+    "crates/forge-tests/tests/forge/s03_conditions/environments.rs:125"
+   ],
+   "what": "03.69: no test pins a file found without a probe (no environment) nor a directory whose probe answers nothing (root without values); the closer marked 03.69 tested-elsewhere while naming the missing case",
+   "evidence": "environments.rs:132 `// a directory the probe could not ask is still the root, without values; a file (an interpreter) is not`; s03_70 uses a `dir` way only",
+   "severity": "smell",
+   "verdict": "confirmed",
+   "gap": "G11"
+  },
+  {
+   "code": "GAP",
+   "family": "apply-writing",
+   "concept": "summary line of an apply",
+   "at": "crates/forge-app/src/apply/mod.rs:133",
+   "others": [
+    "crates/forge-tests/tests/forge/s10_apply/tour.rs:38",
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:315"
+   ],
+   "what": "10.74: no test pins the count `<n>` of changes written, the `to commit:` files sorted and each once, or the line's absence when nothing was written; tests match only the prefix `forge: applied ` and `contains(\".gitignore\")`",
+   "evidence": "apply/mod.rs:134-139 `self.to_commit.sort(); self.to_commit.dedup(); ... format!(\"applied {} change(s)\", self.written)`",
+   "severity": "smell",
+   "verdict": "confirmed",
+   "gap": "G11"
+  },
+  {
+   "code": "GAP",
+   "family": "capabilities",
+   "concept": "candidate capabilities sent to the selector",
+   "at": "crates/forge-capabilities/src/gates.rs:76",
+   "others": [
+    "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:402"
+   ],
+   "what": "01.12: no test pins that an inactive capability (pack inactive, `when` false, decision off) is left out of the selector call; s05_35 asserts only that both active candidates are sent, s05_33 only the already-given case",
+   "evidence": "gates.rs:76 `pub fn candidates(&self, given: &BTreeSet<CapabilityId>) -> Vec<&ActiveCapability<'c>> { self.active.iter().filter(|a| !given.contains(a.id())).collect() }`",
+   "severity": "smell",
+   "verdict": "confirmed",
+   "gap": "G11"
+  },
+  {
+   "code": "DOC",
+   "family": "tests",
+   "concept": "claimed-untested spec items",
+   "at": "crates/forge-tests/tests/forge/s06_tools.rs:22",
+   "others": [
+    "crates/forge-tests/tests/forge/s06_tools/servers.rs:37",
+    "crates/forge-tests/tests/forge/s06_tools/servers.rs:217"
+   ],
+   "what": "the chapter header also lists 06.123 and 06.126 as needing servers driven over time while s06_123_b and s06_126_b..e pin them (beyond the 06.133/06.137/06.120 the closer named)",
+   "evidence": "s06_tools.rs:22 `driven over time: 06.114, 06.115, 06.116, 06.118, 06.120, 06.121, 06.123, 06.125, 06.126, ...`",
+   "severity": "smell",
+   "verdict": "confirmed",
+   "gap": "G11"
+  }
+ ]
+}

@@ -1,0 +1,133 @@
+crates/forge-app/src/hook/snapshot.rs:49:    let out = git.run(&[
+crates/forge-app/src/hook/snapshot.rs:84:    let present: Vec<String> = st.dirty.keys().filter(|p| git.root().join(p).is_file()).cloned().collect();
+crates/forge-app/src/hook/snapshot.rs:85:    for (path, blob) in git.hash_objects(&present)? {
+crates/forge-app/src/hook/snapshot.rs:109:                if std::fs::metadata(&src).is_ok_and(|m| m.len() <= budgets.copy_bytes) {
+crates/forge-app/src/hook/snapshot.rs:150:            let log = git.run(&["log", &n, "--format=%h %s"])?;
+crates/forge-app/src/hook/snapshot.rs:177:        let out = self.git.run(&["rev-parse", "--git-path", "objects", "--git-path", "index"])?;
+crates/forge-app/src/hook/snapshot.rs:207:        if fresh || !mine.is_file() {
+crates/forge-app/src/hook/snapshot.rs:208:            if index.is_file() {
+crates/forge-app/src/hook/snapshot.rs:216:        let out = self.proc.run(&self.invocation(&add, Some(&mine), &objects, limit))?;
+crates/forge-app/src/hook/snapshot.rs:221:        let out = self.proc.run(&self.invocation(&["write-tree"], Some(&mine), &objects, left))?;
+crates/forge-app/src/hook/snapshot.rs:236:        let out = self.proc.run(&self.invocation(&args, None, &objects, Duration::from_secs(30)))?;
+crates/forge-app/src/hook/decide/pre.rs:136:    let plan = ctx.ports.plan()?;
+crates/forge-app/src/hook/decide/pre.rs:189:    if !ctx.ports.plan()?.test_edits.iter().any(|r| r.at.covers(&path)) {
+crates/forge-app/src/hook/decide/pre.rs:245:                effects.push(machine(format!(
+crates/forge-app/src/hook/scope.rs:97:        start.ancestors().take_while(|d| d.starts_with(top)).find(|d| d.join(f).is_file()).map(Path::to_path_buf)
+crates/forge-app/src/hook/scope.rs:112:    let project = world.git.toplevel(&cwd).ok().and_then(|top| {
+crates/forge-app/src/hook/scope.rs:117:        let applied = if root.join(SHARED_RECORD).is_file() || world.home.machine_record(&repo).is_file() {
+crates/forge-app/src/hook/scope.rs:125:        Some(d) if d.join(USER_RECORD).is_file() => Applied::Yes,
+crates/forge-app/src/hook/store.rs:145:pub(crate) fn read_json<T: DeserializeOwned + Default>(path: &Path) -> Result<T, HookError> {
+crates/forge-app/src/hook/store.rs:146:    match std::fs::read(path) {
+crates/forge-app/src/hook/store.rs:200:        read_json(&self.path(item))
+crates/forge-app/src/hook/store.rs:317:        read_json(&self.bash_meta(id))
+crates/forge-app/src/hook/store.rs:341:            let entry = match std::fs::metadata(path) {
+crates/forge-app/src/hook/store.rs:347:                        && std::fs::read(path)
+crates/forge-app/src/hook/decide/mod.rs:409:        match (&call.tool, ports.plan()) {
+crates/forge-app/src/hook/decide/mod.rs:417:        match (&call.tool, self.ports.plan()) {
+crates/forge-app/src/hook/decide/norms.rs:37:    let Ok(plan) = ctx.ports.plan() else {
+crates/forge-app/src/hook/decide/events.rs:128:    let path_lines = match ctx.ports.plan() {
+crates/forge-app/src/hook/decide/events.rs:226:pub(super) fn machine(text: impl Into<String>) -> Effect {
+crates/forge-app/src/hook/cache.rs:22:use crate::hook::store::{read_json, write_json};
+crates/forge-app/src/hook/cache.rs:342:        std::fs::read(path).map_or_else(|_| "absent".to_owned(), |b| Sha256Hex::of_bytes(&b).as_str().to_owned());
+crates/forge-app/src/hook/cache.rs:347:    let Ok(rd) = std::fs::read_dir(dir) else {
+crates/forge-app/src/hook/cache.rs:364:pub(crate) fn fingerprint(inputs: &Inputs<'_>, files: &BTreeSet<&String>) -> String {
+crates/forge-app/src/hook/cache.rs:373:            if let Ok(rd) = std::fs::read_dir(&forge) {
+crates/forge-app/src/hook/cache.rs:419:        let cached: SessionPlan = read_json(&self.file).ok().flatten()?;
+crates/forge-app/src/hook/cache.rs:420:        if cached.key != fingerprint(inputs, &cached.files()) {
+crates/forge-app/src/hook/cache.rs:433:        plan.key = fingerprint(inputs, &plan.files());
+crates/forge-app/src/hook/notes.rs:13:use crate::hook::store::{read_json, write_json};
+crates/forge-app/src/hook/notes.rs:50:        read_json(&self.file)
+crates/forge-app/src/hook/decide/post.rs:19:    ctx.fixed.settings.edit_typecheck != Forced::Never && ctx.ports.plan().is_ok_and(|p| !p.type_units.is_empty())
+crates/forge-app/src/hook/decide/post.rs:50:        Ok(files) => files.into_iter().filter(|f| root.join(f).is_file()).collect(),
+crates/forge-app/src/hook/decide/post.rs:81:    if !ctx.ports.plan().is_ok_and(|plan| plan.test_edits.iter().any(|r| r.at.covers(&path))) {
+crates/forge-app/src/hook/decide/post.rs:274:    let planned = ctx.ports.plan().is_ok_and(|p| !p.type_units.is_empty());
+crates/forge-app/src/hook/runtime/edits.rs:16:fn named_actions<'c>(
+crates/forge-app/src/hook/runtime/edits.rs:63:        let wanted = named_actions(self.planning.plan()?, self.planning.facts()?, self.planning.catalog()?);
+crates/forge-app/src/hook/runtime/edits.rs:75:                && project.root.join(&file).is_file()
+crates/forge-app/src/hook/runtime/edits.rs:76:                && self.base_text(&file, base)?.is_none();
+crates/forge-app/src/hook/runtime/effects.rs:101:    std::fs::symlink_metadata(path)
+crates/forge-app/src/hook/runtime/effects.rs:113:    let entries = std::fs::read_dir(store).into_iter().flatten().flatten().filter_map(|e| modified(&e.path()));
+crates/forge-app/src/hook/runtime/effects.rs:121:        && let Ok(rd) = std::fs::read_dir(parent)
+crates/forge-app/src/hook/runtime/effects.rs:133:    if let Ok(rd) = std::fs::read_dir(store.bash_dir()) {
+crates/forge-app/src/hook/runtime/effects.rs:136:            if p.is_file() && older_than(&p, live.budgets.bash_sweep, live.now) {
+crates/forge-app/src/hook/runtime/catalogues.rs:22:        let plan = self.planning.plan()?;
+crates/forge-app/src/hook/runtime/catalogues.rs:23:        let facts = self.planning.facts()?;
+crates/forge-app/src/hook/runtime/catalogues.rs:25:        let read = |p: &str| std::fs::read_to_string(root.join(p)).ok();
+crates/forge-app/src/hook/runtime/catalogues.rs:33:                    let before = self.base_text(file, base).map_err(|e| e.to_string())?;
+crates/forge-app/src/hook/runtime/planning.rs:53:fn read_optional(path: &Path) -> Result<Option<Vec<u8>>, HookError> {
+crates/forge-app/src/hook/runtime/planning.rs:54:    crate::project::read_optional(path).map_err(|e| HookError::state(path, e))
+crates/forge-app/src/hook/runtime/planning.rs:78:            Catalog::load(&inputs, &self.ctx.inventory()).map_err(|issues| {
+crates/forge-app/src/hook/runtime/planning.rs:87:            let catalog = self.catalog()?;
+crates/forge-app/src/hook/runtime/planning.rs:91:            let config = match read_optional(&root.join(PROJECT_FILE))? {
+crates/forge-app/src/hook/runtime/planning.rs:97:            let personal = match read_optional(&root.join(PERSONAL_FILE))? {
+crates/forge-app/src/hook/runtime/planning.rs:121:            let catalog = self.catalog()?;
+crates/forge-app/src/hook/runtime/planning.rs:133:            kept(&self.cells.listing, || Ok(self.world.git.repo(root).ls_files(Listed::TrackedAndUntracked, &[])?))?;
+crates/forge-app/src/hook/runtime/planning.rs:144:            let (facts, decisions, level) = (self.facts()?, self.decisions()?, self.scope.level);
+crates/forge-app/src/hook/runtime/planning.rs:148:                    let catalog = self.catalog()?;
+crates/forge-app/src/hook/runtime/planning.rs:149:                    let specs = ToolSpecs::from_catalog(catalog);
+crates/forge-app/src/hook/runtime/planning.rs:185:                Some(root) => self.catalog().is_ok_and(|catalog| {
+crates/forge-app/src/hook/runtime/planning.rs:186:                    let specs = ToolSpecs::from_catalog(catalog);
+crates/forge-app/src/hook/runtime/planning.rs:197:            let mut plan = SessionPlan::of(self.plan()?, self.catalog()?);
+crates/forge-app/src/hook/runtime/planning.rs:222:        kept(&self.cells.models, || Ok(CommandModels::from_catalog(self.catalog()?)?))
+crates/forge-app/src/hook/runtime/planning.rs:228:            let session = self.session()?;
+crates/forge-app/src/hook/runtime/planning.rs:229:            let catalog = self.catalog()?;
+crates/forge-app/src/hook/runtime/planning.rs:237:            Ok(Guard::new(self.models()?.clone(), policies, Permissions::Hooked)?)
+crates/forge-app/src/hook/runtime/types.rs:17:use forge_services::lock::StartLock;
+crates/forge-app/src/hook/runtime/types.rs:60:                let Some(service) = Service::of(live, project, unit, HOOK_WAITS) else {
+crates/forge-app/src/hook/runtime/types.rs:74:            let used = live.planning.session().is_ok_and(|s| !s.type_units.is_empty());
+crates/forge-app/src/hook/runtime/types.rs:75:            if let Some(service) = Service::of(live, project, "", HOOK_WAITS).filter(|_| used) {
+crates/forge-app/src/hook/runtime/types.rs:80:            let used = live.planning.session().is_ok_and(|s| !s.type_units.is_empty());
+crates/forge-app/src/hook/runtime/types.rs:81:            if let Some(service) = Service::of(live, project, "", HOOK_WAITS).filter(|_| used) {
+crates/forge-app/src/hook/runtime/types.rs:93:    if world.env.servers() == Switch::Off || service.client.register(session).is_ok() {
+crates/forge-app/src/hook/runtime/types.rs:97:    let lock = StartLock::take(&service.place.lock, until, &HOOK_WAITS).ok();
+crates/forge-app/src/hook/runtime/types.rs:98:    if lock.is_some() && service.client.ping().is_err() {
+crates/forge-app/src/hook/runtime/types.rs:100:        if let Err(e) = world.proc.spawn_detached(&inv) {
+crates/forge-app/src/hook/runtime/types.rs:105:        if service.client.register(session).is_ok() {
+crates/forge-app/src/hook/runtime/types.rs:111:    service.client.register(session).err().map(|_| {
+crates/forge-app/src/hook/runtime/types.rs:167:    let plan = live.planning.plan()?;
+crates/forge-app/src/hook/runtime/types.rs:168:    let facts = live.planning.facts()?;
+crates/forge-app/src/hook/runtime/types.rs:169:    let catalog = live.planning.catalog()?;
+crates/forge-app/src/hook/runtime/types.rs:208:        let Some(service) = Service::of(live, project, &unit, waits) else {
+crates/forge-app/src/hook/runtime/types.rs:211:        match service.client.ping() {
+crates/forge-app/src/hook/runtime/types.rs:217:            let base = match live.base_text(f, base)? {
+crates/forge-app/src/hook/runtime/checks.rs:45:        plan: planning.plan()?,
+crates/forge-app/src/hook/runtime/mod.rs:21:    SelectorConfig, SelectorHere, SelectorState, SelectorStore, TriggerOutcome, TriggerScope, Triggers, at_trigger,
+crates/forge-app/src/hook/runtime/mod.rs:23:use forge_check::TestBlocks;
+crates/forge-app/src/hook/runtime/mod.rs:107:            exe: world.git.executable()?.to_path_buf(),
+crates/forge-app/src/hook/runtime/mod.rs:113:        self.triggers.get_or_init(|| Triggers::embedded().ok()).as_ref()
+crates/forge-app/src/hook/runtime/mod.rs:117:    pub(super) fn base_text(&self, path: &str, base: Option<&TurnBase>) -> Result<Option<Vec<u8>>, HookError> {
+crates/forge-app/src/hook/runtime/mod.rs:124:                            std::fs::read(b.copy_of(&self.planning.scope.store.bases_dir(), path)).ok()
+crates/forge-app/src/hook/runtime/mod.rs:131:            None => git.head()?,
+crates/forge-app/src/hook/runtime/mod.rs:134:            Some(rev) => Ok(git.show(&rev, path)?),
+crates/forge-app/src/hook/runtime/mod.rs:147:        let plan = self.planning.plan()?;
+crates/forge-app/src/hook/runtime/mod.rs:149:        let config = SelectorConfig::load(world.home.selector_configuration().as_deref()).ok();
+crates/forge-app/src/hook/runtime/mod.rs:150:        let state = config.as_ref().map(|c| SelectorStore::new(&world.home).state(&c.disclosure()));
+crates/forge-app/src/hook/runtime/mod.rs:160:        let models = self.planning.models()?;
+crates/forge-app/src/hook/runtime/mod.rs:162:            let text = std::fs::read_to_string(self.env.transcript.as_ref()?).ok()?;
+crates/forge-app/src/hook/runtime/mod.rs:165:        let capabilities = Capabilities::gather(plan);
+crates/forge-app/src/hook/runtime/mod.rs:197:        self.planning.facts().is_ok_and(|f| f.has_role(path, role))
+crates/forge-app/src/hook/runtime/mod.rs:201:        self.planning.facts().ok().is_none_or(|f| f.role_is_empty(role))
+crates/forge-app/src/hook/runtime/mod.rs:207:        self.planning.session()
+crates/forge-app/src/hook/runtime/mod.rs:216:        let (Some(p), Ok(catalog)) = (&self.planning.scope.project, self.planning.catalog()) else {
+crates/forge-app/src/hook/runtime/mod.rs:226:                if !path.is_file() {
+crates/forge-app/src/hook/runtime/mod.rs:239:        self.planning.scope.project.as_ref().map(|p| Written::read(&p.root)).unwrap_or_default()
+crates/forge-app/src/hook/runtime/mod.rs:246:        let Ok(models) = self.planning.models() else {
+crates/forge-app/src/hook/runtime/mod.rs:255:        Ok(Line::parse(command, self.planning.models()?, &start))
+crates/forge-app/src/hook/runtime/mod.rs:259:        let guard = self.planning.guard()?;
+crates/forge-app/src/hook/runtime/mod.rs:260:        let around = Around { planning: self.planning, state: self.state, session: self.planning.session()? };
+crates/forge-app/src/hook/runtime/mod.rs:301:        let before = std::fs::read_to_string(self.planning.scope.root().join(path)).ok();
+crates/forge-app/src/hook/runtime/mod.rs:305:        let facts = self.planning.facts()?;
+crates/forge-app/src/hook/runtime/mod.rs:318:        let plan = self.planning.plan()?;
+crates/forge-app/src/hook/runtime/mod.rs:319:        let facts = self.planning.facts()?;
+crates/forge-app/src/hook/runtime/mod.rs:334:        let blocks = TestBlocks::of_catalog(self.planning.catalog()?).map_err(HookError::Packs)?;
+crates/forge-app/src/hook/runtime/mod.rs:338:        let Some(before) = self.base_text(path, base)? else {
+crates/forge-app/src/hook/runtime/mod.rs:343:        let now = std::fs::read(&file).ok().map(|b| String::from_utf8_lossy(&b).into_owned());
+crates/forge-app/src/hook/runtime/mod.rs:356:        self.planning.scope.store.bash(id)
+crates/forge-app/src/hook/runtime/mod.rs:363:            match store.bash(id)? {
+crates/forge-app/src/hook/runtime/mod.rs:390:            let Ok(out) = proc.run(&inv) else {
+crates/forge-app/src/hook/runtime/mod.rs:445:            .map(|plan| forge_capabilities::loads(line, &Capabilities::gather(plan), &self.env.session, self.now))
+crates/forge-app/src/hook/runtime/mod.rs:460:        self.planning.facts().is_ok_and(|f| f.is_marked(RoleMarker::Excluded, path))
+crates/forge-app/src/hook/runtime/mod.rs:491:        let (Some(project), Ok(plan)) = (self.planning.scope.project.as_ref(), self.planning.plan()) else {
+crates/forge-app/src/hook/runtime/mod.rs:497:        let tools = crate::wiring::ToolBase::new(world, catalog, (project.repo.clone(), root));
+crates/forge-app/src/hook/runtime/mod.rs:498:        let machine = crate::wiring::machine(world, root);
+crates/forge-app/src/hook/runtime/mod.rs:499:        let units = crate::wiring::FactsUnits::of(plan, root, &machine, &self.planning.ctx, tools.kept());

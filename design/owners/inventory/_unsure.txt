@@ -1,0 +1,65 @@
+g01 | M25 D3 dist reinstalled in place: reach's directory stamp may not change || Depends on how the installer rewrites the dist-info directory; not shown to happen.
+g01 | M28 D3 a/b/.forge/x.py scanned by condor || Whether condor's `*` crosses '/' decides it; condor's glob dialect was not checked.
+g01 | M47 D a changed file a fix deleted: Change.existing still lists it, Tree::existing not || A fix's deletion taken in through take_rewrites updates Change.existing; the stated gap needs a deletion that is not recorded in `rewrote`, not shown.
+g01 | M67 D install marker existence alone means installed || The literal copy is real; the stated failure needs a 64-bit prefix collision, not a realistic input.
+g01 | F50 DUP defect snapshot exclusion differs from is_forges_own || The difference holds. A wrong verdict was not shown: changes built from the snapshot are filtered by Ground::judged / post.rs is_forges_own afterwards, so the e
+g01 | F121 DUP drift reach (len, mtime) stamp of a directory || The copy is real; whether a reinstall leaves the directory mtime unchanged was not shown.
+g01 | F140 DUP defect files::join keeps './' || The difference holds. No product caller was found passing a './' path (unit files and dependency sources are clean), so the defect input is not shown.
+g02 | M18 DIFF: `decisions: {python: {off: legacy}}` -> include of setup python/tools/ruff still proposed and not listed as declined || setup_off is false for that input, but whether an off pack still produces an Include proposal for its setup depends on desired/includes built from the plan; not
+g02 | M49 DIFF: a file targets() chose that location() from its directory does not return first -> empty table || A location found from a subdirectory at dir X is the first holding one in X in the same order, so location(X) returns it too; no input found where they diverge 
+g04 | concept 'whether a tool is pinned' difference: a `pinned` source without provision is exposed by hook/cache but has no PATH dir || It may not be reachable after load. The four disagreeing tests are confirmed (provision.rs:630 pinned() also ignores the source).
+g04 | concept 'named groups of a regex match' as one concept || Two questions are merged: extracting named groups, and looking up a field with an empty default. The copies inside each are real.
+g05 | M50 server failure of an unreadable file: failed() vs TS check inline || Owner seen; typescript/types.rs:165-173 not re-read in detail (ledger F49 quotes the inline copy).
+g05 | F84 [defect/ERR] hook/runtime/types.rs:67 || Dropping load() errors silently is real (ERR). The early return is less clear as a defect: registration is unaddressed, so a failure for unit 'a' is the service
+g05 | F57 [smell/DUP] crates/forge-sdk/src/lsp.rs:288: lsp.rs hashes texts with std DefaultHasher; forge-core owns hashing utilities. || Different purpose from forge-core's stable hashing (see M39 refutation); whether it must live in forge-core is a judgement.
+g06 | M1/F3 json_report names AdviceOnly 'pass' while RunStatus serialises 'advice-only' || The duplicate naming is real, but the serde form is never emitted, so no output shows 'advice-only'; the observable issue is a dead Serialize derive, not a diff
+g06 | M8/F12 ForgeFailure notes built by hand beside failed() || Sites not opened in this pass; shell.rs:96 copy confirmed (`Note::new(NoteKind::ForgeFailure, format!("{}: the shell command exited {status} ({why})")).about(..
+g06 | M32/F68/F139 debug log line appended in four places || capability log is a usage store (mode, errors returned, many entries) — a different question from the debug log; effects.rs:30 and server.rs:129 not read.
+g06 | M34/F56 hand regex escaper || Not verified in this pass.
+g06 | M40/F73 quoted-string regexes keep vs drop empty || Not verified in this pass.
+g06 | M41/F78 bracket matching || Ledger itself did not verify.
+g06 | M47/F89 'not ready within N s' twice || Not verified.
+g06 | M57-M61, M65-M73 (whitespace collapse, unquote, ident, regex!, decision text, role words, launcher version, MAJOR, path display, key path, test helpers) || Not verified; M70-M73 are test support.
+g06 | F101 statements of what agent text may name conflict || 09.54/04.91 are about reasons; 09.63/04.80 are context/advice. They conflict only if 'reason' covers all agent text; scope wording should be made explicit, but 
+g06 | F12 ForgeFailure notes built by hand in hook || Not verified.
+g07 | M53 test file a test-edits rule judges || Ledger itself says unverified; not checked further.
+g07 | M55 whether the plan has a type check || Not read.
+g07 | M56 id of a call a snapshot collects || pre.rs side read; post.rs not read.
+g07 | M60 whether the agent woke (exit 2) (test harness) || Not read.
+g07 | M73 capability log line format || Not read.
+g07 | M76 catalogue reading place (Here assembly) || machine.rs confirmed; the other two not read.
+g07 | F0 DOC smell crates/forge-capabilities/Cargo.toml:3: Description says 'the three gates' and 'capability tests'; spec 02.63: a capability has no test cases; gates are two. || Spec 02.63 not checked.
+g07 | F6 NAME smell crates/forge-tests/src/session.rs:635: blocks() is has_context(): a Stop block and plain added context render identically, so the name promises a distinction the assertion cannot make. || Not read beyond evidence match.
+g07 | F56 DUP smell crates/forge-app/src/hook/decide/norms.rs:10: PackId::last on a String id. || Not read.
+g07 | F59 DUP smell crates/forge-app/src/hook/runtime/effects.rs:100: mtime as Duration since epoch written twice. || Not read.
+g07 | F72 DR4 smell crates/forge-app/src/hook/decide/mod.rs:401: reviewer: bool for the caller's role. || Not read.
+g07 | F81 SIZE smell crates/forge-app/src/hook/runtime/effects.rs:37: 62 lines. || Size not counted.
+g07 | F84 VIS smell crates/forge-app/src/hook/mod.rs:32: Budgets, TextCap, Settings, EnvFile, Rewake, Terminal, HookError, EventName, NoteStore, Attendance are pub; only run, statusline, Level, Emitted are used outsid || pub list not audited.
+g07 | F98 LIT smell crates/forge-app/src/host/wire.rs:61: Bare 120-char cap and character set decided in host while SessionId's component rules live in forge-core. || Not read.
+g07 | F124 DOC smell crates/forge-capabilities/src/digest.rs:55: The doc says capability tests (05.62) use this, but its only caller is Digest::of. || Not read.
+g07 | F183 ERR smell crates/forge-guard/src/line/walk.rs:294: Invalid UTF-8 slices become '' and a set_language failure becomes 'no tree' silently. || Not read.
+g07 | F190 INV1 smell crates/forge-packs/src/load/support.rs:80: Command models are deserialized into the model type itself (Deserialize via serde try_from CommandFile, JsonSchema with CommandFile): the conversion is hidden i || Not read.
+g07 | F197 DUP smell crates/forge-app/src/activate.rs:56: activate renders an environment's place as its root only; EnvironmentRecord::place adds 'run by <launch>' and found_by. || Other side not read.
+g07 | F202 KNOB smell crates/forge-guard/src/guard.rs:150: Guard::models is pub and its only caller is the guard test (bundled_models). || Callers not fully grepped (hook may use models via planning).
+g07 | F206 DUP smell crates/forge-guard/tests/guard.rs:586: The five-permission policy of s04_96 is written out verbatim in both test binaries. || Not read.
+g07 | F218 DUP smell crates/forge-tests/src/selector.rs:209: committed applied project with selector consent: ready() sequence plus bundled_off and consent || Not read.
+g07 | F224 ERR smell crates/forge-app/src/apply/ask.rs:80: consent to the capability selector and its key: `_ => None` over Reply; store.state error treated as not-on (asks again) || Partly read; Reply catch-all not seen.
+g07 | F227 ERR smell crates/forge-app/src/pipeline.rs:144: plugins the person's user settings enable: Claude Code settings.json/enabledPlugins read outside host module; parse errors -> empty || Not read.
+g07 | F260 INV2 smell crates/forge-check/src/functions/tests.rs:226: test-edits engine function: tests-role membership re-decided from role default globs (model's is_marked owns it); repo_path closure copy; advice texts literal || Not read.
+g07 | F266 DR5 smell crates/forge-guard/src/behaviour.rs:140: behaviour state after a call and whether it decides: b.kinds.get(i) else-branch is impossible (i comes from classify on the same b); returns (bool, state) || Not read.
+g07 | F284 LIT smell crates/forge-packs/src/load/migrations.rs:119: migrations desugared into norms and on-demand capabilities: 58 lines; engine writes prose and the literal 'claude-forge use {name}' though forge_core::PROGRAM e || Not read.
+g08 | M27 whether a rule calls a served operation; diff 'stand_in not in effect' || A stand_in is an ast-grep enforcement and has no served tools (no actions, no tool_check), so the ledger's input cannot occur; a `tool` enforcement not in effec
+g08 | F192 include setup parse failure -> NoPack || Wrong-reason mapping is real, but `<pack>/tools/<tool id>` is built from two already-valid ids, so the parse failure looks unreachable unless ToolId admits char
+g09 | M27 difference: a peer dependency locked in pnpm-lock.yaml keeps its declared lowest because pnpm_lock skips importers' peerDependencies || pnpm lockfile importers do not carry a peerDependencies section (peers resolved as dependencies of the importer), so this may be the format, not a gap; needs a 
+g10 | F134 DOC drift s06_tools.rs:21 lists 06.123/126/133/137 as untested || Not re-read line by line; servers.rs does define s06_126_c/d, s06_133_a, s06_137 (seen at servers.rs:233,262,579,606).
+g10 | M87 forge block markers: unmarked drops any '# forge:' line, product keeps it || Different questions: unmarked is an oracle that strips marker lines from a file for comparison; block::find locates the block. The stated difference is real for
+g10 | M117 s06_28 asserts the same uncovered note as s06_36 || Not re-read in full.
+g10 | S15 VIS pub items unused by test binaries (sample: BUILD_PROFILE) || Plausible; not every listed item grepped.
+g11 | finding[237] DUP/defect packs/terraform/tools/tofu.yaml:25: terraform's format-files is [fmt, '{files}'] with files: many. Its substitute tofu declares [fmt] with operations {rest: true} and no files. The substitute does not take  || Declarations differ (confirmed); what the runner does with a files-mode substitute lacking files (whole dir vs refusal) not traced.
+g11 | cluster 'operations lock-sync asks of a manager's tool': op names are an engine contract not checked at load || Constant confirmed; load-time check not searched exhaustively.
+g12 | finding[85] CIGAP drift @ .github/workflows/ci.yml:30: Nothing in CI checks: generated docs mascot. || Not checked whether any CI step regenerates it; plausible.
+g12 | finding[86] CIGAP drift @ .github/workflows/ci.yml:30: Nothing in CI checks: schemas on macOS. || Not verified.
+g12 | finding[87] CIGAP drift @ .github/workflows/ci.yml:30: Nothing in CI checks: pinned tooling for gates. || Two of three parts confirmed; the qlty part is doubtful because the install action is SHA-pinned.
+g12 | finding[98] DUP drift @ docs/src/content/docs/lifecycle/index.mdx:30: Abridged copy of spec 08.6 (budgets, advice, fixes, downloads) plus copies in commit-ci.mdx and stop.mdx. || Only the commit-ci ratchet row was checked (see multi[13]).
+g12 | finding[139] SPECDUP smell @ spec/06-tools.md (06.3, 06.8): Project overrides of tools and command models are specified in 02.29/02.30 and again in 06.3/06.8; 02.29 names `.forge/commands/<id>.yaml` (project layer) while || Two override paths may both exist (project layer and project pack); restatement but not necessarily a conflict.
+g12 | multi[57] project tool and command model override: differences 02.29 names `.forge/commands/<id>.yaml` (project layer); 06.8 names a project pack's `commands/<cmd>.yaml` || Two mechanisms (project layer .forge/commands and project pack commands/) may both be real; not a contradiction by itself.

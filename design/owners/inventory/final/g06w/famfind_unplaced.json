@@ -1,0 +1,512 @@
+[
+ [
+  107,
+  {
+   "code": "DUP",
+   "at": "crates/forge-app/src/check.rs:298",
+   "others": [
+    "crates/forge-app/src/report/text.rs:10"
+   ],
+   "what": "forge check's notes_text re-implements heading_list: no 'Notes: none' line when empty and no continuation indent for multi-line notes.",
+   "evidence": "out.push_str(\"Notes:\\n\"); for n in notes { writeln!(out, \"  {n}\") }  vs  heading_list: '{heading}: none' / indent '    ' for continuation lines",
+   "severity": "drift",
+   "input": "forge check (text) with no notes: no Notes line; forge status: 'Notes: none'"
+  }
+ ],
+ [
+  108,
+  {
+   "code": "DUP",
+   "at": "crates/forge-tools/src/audit.rs:63",
+   "others": [
+    "crates/forge-core/src/failure.rs:11",
+    "crates/forge-tools/src/provided.rs:70",
+    "crates/forge-tools/src/provision.rs:562"
+   ],
+   "what": "Process-output summaries beside failure::reason: unreadable takes the first 3 lines ' / '-joined ('no output'); provided and install_package take the last line by position, which failure.rs's own header forbids ('never one line picked by position').",
+   "evidence": "lines...take(3)... join(\" / \")  /  out.both().lines().rev().find(|l| !l.trim().is_empty())  /  stderr.lines().rev()...unwrap_or(\"no error message\")",
+   "severity": "drift",
+   "input": "install failing with stderr 'error: x\\nhint: y': install note says 'hint: y'; failure::reason would give 'error: x | hint: y'"
+  }
+ ],
+ [
+  109,
+  {
+   "code": "DR7",
+   "at": "crates/forge-app/src/report/sources/mod.rs:266",
+   "others": [
+    "crates/forge-app/src/report/mod.rs:201",
+    "crates/forge-app/src/report/mod.rs:287"
+   ],
+   "what": "Progress counts by the produced text of other lines ('open', 'unsatisfied').",
+   "evidence": "m.state == \"open\"; a.status == \"unsatisfied\"",
+   "severity": "drift",
+   "input": "strum word of AuditStatus::Unsatisfied renamed: Recommended setup counts 0 unsatisfied audits"
+  }
+ ],
+ [
+  110,
+  {
+   "code": "LIT",
+   "at": "crates/forge-app/src/apply/tour.rs:147",
+   "others": [
+    "crates/forge-core/src/ids.rs:202"
+   ],
+   "what": "tour step of a proposal: tool name via rsplit('/') of setup id (id.last()); 'claude-forge' literal twice",
+   "evidence": "(reader tag on proposal_step)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  111,
+  {
+   "code": "LIT",
+   "at": "crates/forge-app/src/catalogue.rs:136",
+   "others": [
+    "crates/forge-app/src/wiring.rs:193"
+   ],
+   "what": "text given after an edit adds a catalogue entry: 'claude-forge' literal (PROGRAM); '.' for the root dir shown as elsewhere",
+   "evidence": "(reader tag on given_text)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  112,
+  {
+   "code": "SIZE",
+   "at": "crates/forge-app/src/check.rs:72",
+   "others": [
+    "crates/forge-check/src/policy.rs:175"
+   ],
+   "what": "forge check command: RunStatus->Exit mapping re-decided (RunStatus::exit_code owns it); 50 lines",
+   "evidence": "(reader tag on check)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  113,
+  {
+   "code": "DR4",
+   "at": "crates/forge-app/src/check.rs:328",
+   "others": [],
+   "what": "counting a finding into a rule's tally: blocking: bool",
+   "evidence": "(reader tag on Tally::add)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  114,
+  {
+   "code": "DR7",
+   "at": "crates/forge-app/src/check.rs:374",
+   "others": [
+    "crates/forge-app/src/check.rs:291"
+   ],
+   "what": "full report text: partitions notes by a NoteKind list inline; next-step lines written again inline",
+   "evidence": "(reader tag on full_report)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  115,
+  {
+   "code": "DR5",
+   "at": "crates/forge-app/src/exit.rs:105",
+   "others": [],
+   "what": "exit of an error: `_ => CouldNotRun` catch-all",
+   "evidence": "(reader tag on AppError::exit)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  116,
+  {
+   "code": "ERR",
+   "at": "crates/forge-app/src/status.rs:84",
+   "others": [
+    "crates/forge-app/src/hook/review.rs:256"
+   ],
+   "what": "pretty JSON text: unwrap_or_default -> empty output",
+   "evidence": "(reader tag on pretty)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  117,
+  {
+   "code": "ERR",
+   "at": "crates/forge-app/src/hook/notes.rs:81",
+   "others": [],
+   "what": "note recorded once, newest kept: corrupt notes file silently replaced",
+   "evidence": "(reader tag on NoteStore::record)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  118,
+  {
+   "code": "DR2",
+   "at": "crates/forge-app/src/hook/runtime/checks.rs:84",
+   "others": [
+    "crates/forge-check/src/run/finish.rs:115"
+   ],
+   "what": "run result as the session reads it: re-derives where a rule's hint goes (after its last finding)",
+   "evidence": "(reader tag on summary)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  119,
+  {
+   "code": "DR2",
+   "at": "crates/forge-app/src/hook/runtime/checks.rs:118",
+   "others": [
+    "crates/forge-check/src/run/base.rs:69",
+    "crates/forge-check/src/run/finish.rs:42"
+   ],
+   "what": "rules not enforced and why: matches NoteKind::ForgeFailure; Skip variants re-sorted here",
+   "evidence": "(reader tag on enforced)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  120,
+  {
+   "code": "DR7",
+   "at": "crates/forge-app/src/hook/statusline.rs:16",
+   "others": [
+    "crates/forge-app/src/hook/decide/events.rs:93"
+   ],
+   "what": "status line segment: parses Claude Code status line JSON outside host; dedupes by Note.subject which NoteStore never sets",
+   "evidence": "(reader tag on statusline)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  121,
+  {
+   "code": "INV7",
+   "at": "crates/forge-app/src/hook/turn.rs:344",
+   "others": [],
+   "what": "Stop gave-up note text: 'Claude' named in decision text",
+   "evidence": "(reader tag on gave_up)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  122,
+  {
+   "code": "ERR",
+   "at": "crates/forge-app/src/report/mod.rs:385",
+   "others": [
+    "crates/forge-app/src/report/mod.rs:467"
+   ],
+   "what": "a section's entries about an item: emptiness decided by serialising itself; setup notes kept by bare starts_with(item), no / boundary",
+   "evidence": "(reader tag on Section::about)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  123,
+  {
+   "code": "DR8",
+   "at": "crates/forge-app/src/report/mod.rs:385",
+   "others": [
+    "crates/forge-app/src/report/mod.rs:467"
+   ],
+   "what": "a section's entries about an item: emptiness decided by serialising itself; setup notes kept by bare starts_with(item), no / boundary",
+   "evidence": "(reader tag on Section::about)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  124,
+  {
+   "code": "ERR",
+   "at": "crates/forge-app/src/report/mod.rs:438",
+   "others": [],
+   "what": "report as JSON: a section that fails to serialise vanishes",
+   "evidence": "(reader tag on Report::json)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  125,
+  {
+   "code": "DR4",
+   "at": "crates/forge-app/src/report/mod.rs:454",
+   "others": [],
+   "what": "report as forge status shows it: explain_only bool",
+   "evidence": "(reader tag on Report::for_status)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  126,
+  {
+   "code": "ERR",
+   "at": "crates/forge-app/src/report/sources/machine.rs:23",
+   "others": [],
+   "what": "active catalogues with reach and entry count: count error -> 0",
+   "evidence": "(reader tag on Sources::catalogues)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  127,
+  {
+   "code": "ERR",
+   "at": "crates/forge-app/src/report/sources/machine.rs:59",
+   "others": [
+    "crates/forge-app/src/hook/runtime/mod.rs:149",
+    "crates/forge-app/src/apply/ask.rs:82",
+    "crates/forge-app/src/pack/judge.rs:36"
+   ],
+   "what": "capabilities section: selector state re-derived: bad config shows its error here, NoConsent in the hook; capability log error -> zero counts",
+   "evidence": "(reader tag on Sources::capabilities)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  128,
+  {
+   "code": "DR2",
+   "at": "crates/forge-app/src/report/sources/rules.rs:86",
+   "others": [],
+   "what": "an enforcement's line: unsatisfied why read from the tool spec instead of AuditStatus::Unsatisfied's reason",
+   "evidence": "(reader tag on Sources::enforcement)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  129,
+  {
+   "code": "INV2",
+   "at": "crates/forge-app/src/report/sources/rules.rs:222",
+   "others": [
+    "crates/forge-check/src/run/plan.rs:151",
+    "crates/forge-app/src/pack/judge.rs:36",
+    "crates/forge-app/src/report/sources/machine.rs:94"
+   ],
+   "what": "items not applicable here and why: recomputes the check's deferred gate (Deferred && !holds)",
+   "evidence": "(reader tag on Sources::not_applicable)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  130,
+  {
+   "code": "LIT",
+   "at": "crates/forge-app/src/report/text.rs:155",
+   "others": [
+    "crates/forge-capabilities/src/gates.rs:51",
+    "crates/forge-app/src/catalogue.rs:26"
+   ],
+   "what": "a section as text: 76 lines; move's use name = last id segment always (gates.rs: full id when ambiguous); claude-forge literal",
+   "evidence": "(reader tag on Section::text)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  131,
+  {
+   "code": "LIT",
+   "at": "crates/forge-apply/src/setup/propose.rs:263",
+   "others": [],
+   "what": "note of a setup waiting for packages",
+   "evidence": "(reader tag on waiting)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  132,
+  {
+   "code": "DR7",
+   "at": "crates/forge-check/src/outcome.rs:59",
+   "others": [],
+   "what": "note of a skipped rule run: Skip variants carry prose Strings (CouldNotStart, DoesNotCompile, ByAction, Unserved)",
+   "evidence": "(reader tag on Skip::note)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  133,
+  {
+   "code": "LIT",
+   "at": "crates/forge-check/src/exec/action/check.rs:96",
+   "others": [],
+   "what": "candidate for an action past its own timeout: message text literal in engine",
+   "evidence": "(reader tag on Judge::timed_out)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  134,
+  {
+   "code": "LIT",
+   "at": "crates/forge-check/src/exec/files/sets.rs:230",
+   "others": [
+    "crates/forge-check/src/settle.rs:216",
+    "crates/forge-model/src/plan.rs:161",
+    "crates/forge-extensions/src/docs/mentions.rs:113",
+    "crates/forge-app/src/hook/decide/events.rs:104"
+   ],
+   "what": "list shortened for the agent (N then 'and M more'): bare 3; each copy words the tail differently",
+   "evidence": "(reader tag on few)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  135,
+  {
+   "code": "VIS",
+   "at": "crates/forge-check/src/exec/keys/doc.rs:19",
+   "others": [
+    "crates/forge-core/src/keypath.rs:11"
+   ],
+   "what": "value as the agent reads it",
+   "evidence": "(reader tag on show)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  136,
+  {
+   "code": "VIS",
+   "at": "crates/forge-check/src/exec/keys/ops.rs:150",
+   "others": [],
+   "what": "says with its placeholders filled",
+   "evidence": "(reader tag on render)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  137,
+  {
+   "code": "LIT",
+   "at": "crates/forge-check/src/exec/keys/ops/requirements.rs:16",
+   "others": [],
+   "what": "duration in words: 86_400/3600 inline",
+   "evidence": "(reader tag on duration_words)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  138,
+  {
+   "code": "DR7",
+   "at": "crates/forge-check/src/run/base.rs:288",
+   "others": [],
+   "what": "note of base: branch jobs compared with the run's base instead: 08.15-08.18; takes a prose text built by run.rs from a String why",
+   "evidence": "(reader tag on branch_stood_in)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  139,
+  {
+   "code": "ERR",
+   "at": "crates/forge-core/src/world/debug.rs:9",
+   "others": [
+    "crates/forge-app/src/hook/runtime/effects.rs:30",
+    "crates/forge-capabilities/src/log.rs:91",
+    "crates/forge-services/src/server.rs:129"
+   ],
+   "what": "debug log line appended: each log appends one line with its own OpenOptions create+append; write errors ignored here (documented)",
+   "evidence": "(reader tag on log)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  140,
+  {
+   "code": "LIT",
+   "at": "crates/forge-extensions/src/docs/mentions.rs:106",
+   "others": [],
+   "what": "docs-mentions message (first hits and count): SHOWN=5",
+   "evidence": "(reader tag on message)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  141,
+  {
+   "code": "VIS",
+   "at": "crates/forge-guard/src/line/call.rs:113",
+   "others": [],
+   "what": "launcher name as findings name it",
+   "evidence": "(reader tag on Call::launcher)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  142,
+  {
+   "code": "NAME",
+   "at": "crates/forge-services/src/types/client.rs:252",
+   "others": [
+    "crates/forge-app/src/hook/runtime/types.rs:124"
+   ],
+   "what": "how notes name the type service: a function returning a constant; app capitalises it itself",
+   "evidence": "(reader tag on label)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  143,
+  {
+   "code": "DR4",
+   "at": "crates/forge-services/src/types/service/host.rs:256",
+   "others": [],
+   "what": "how logs name a unit: empty unit = repository",
+   "evidence": "(reader tag on Host::label)",
+   "severity": "smell",
+   "input": ""
+  }
+ ],
+ [
+  145,
+  {
+   "code": "LIT",
+   "at": "crates/forge-tools/src/audit.rs:95",
+   "others": [],
+   "what": "display cut of an audit test text: 60/57 bare numbers; pub but only used in audit.rs",
+   "evidence": "(reader tag on cut)",
+   "severity": "smell",
+   "input": ""
+  }
+ ]
+]

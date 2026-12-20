@@ -1,0 +1,1237 @@
+--version names the program as invoked
+03 environment: a global python the project is installed in is no environment
+03 environment: a python on PATH without the project is no environment
+12 "Releases and platforms" and "`install.sh`"
+12 "The version launcher" and "Downloading Forge releases"
+`cargo t [nextest args…]`: the one way to run Forge's tests
+`claude-forge use <args>` from a directory as the agent runs it
+`claude-forge use <name>` as the agent runs it
+`claude-forge use` as the agent runs it
+`forge.yaml`, pack selection and the decisions on items
+`Forge`: one command in a project's sandbox (the binary under test, git, a shell, any program); `Run`: what it did, with
+`gg`, the test tool, and the rules that call it
+`Pack`: a pack tree in the v2 layout, written into a project's `.forge/packs/` or any packs directory
+`Project`: one test's repository and its sandbox (HOME, state root, temp dir), and everything a test does to it
+`Running`: a command started in the background, its output captured as it comes
+`Selector`: a loopback capability selector for one test
+`Served`: `claude-forge serve <…>` running in the background for one test (06 "Servers"), and talking to its socket
+`Session`: drives `claude-forge hook <event>` as Claude Code does: one process per call, the event's JSON on stdin, the
+`Terminal`: the binary under test run under a pseudo-terminal, so that it sees a terminal on stdin, stdout and stderr an
+a change to forge.lock is refused as internal
+a code switched off by config is an unsatisfied audit
+a command line in the agent's shell
+a command line run in the agent's shell
+a committed parent/child pack project, undecided
+a committed project holding one pack, not applied
+a committed project holding the TODO pack
+a committed Python project
+a committed Python project with or without a pyproject
+a condition is judged per unit
+a forge command with variables set and removed
+a fresh project with the bundled packs off
+a local release served over loopback
+a loopback selector holding the bread statement
+a machine fact is computed at run time
+a minimal Python project
+a pack whose n rules each run a missing tool
+a parent/child pack project
+a path a glob matches
+a pinned project whose cached release is gone, with a release server
+a pinned tool's launcher dir on the session PATH
+a project applied with acme decided, then a rule added
+a project of n files in realistic proportions
+a project with a pre-commit config applied with --pre-commit
+a pytest project with one test
+a Python app whose dependencies are not installed
+a release 9.9.9 whose binary is a script
+a reviewer's allow reason
+a reviewer's answer as a json block
+a selector value at or above the default threshold
+a served release and its install dir
+a test added
+a test per spec behaviour
+a venv with the project installed editable
+a wrapper script run under a shell with no claude-forge
+a write carried through pre/post/batch
+absolute path of a program from the machine's PATH
+absolute path of a project path
+acme pack with a norm and the TODO rule
+acme pack with a norm and the todo rule
+acme pack with TODO, NOTE, skip rules and shipit policy
+acme pack with todo, note, skip rules and shipit policy
+acmeeco project whose gg comes from its environment
+actionlint rule over workflows
+added context of a dispatched PostToolUse
+added context of a write cycle
+added context of a write's PostToolUse and PostToolBatch
+additionalcontext of a response
+advice gg out setup in advice tests
+advice note rule fixture
+advice-only gg out project
+age after which old pack test results go
+age after which test projects go
+agent texts of a check run
+an absent pin installed when downloads are allowed
+an audit listed per tool enforcement
+an empty repository holds no files atom
+an empty virtual environment
+an existing test changed
+an install of the binary under test with its marker
+an install script run with sh in the sandbox
+An LSP client of a Forge command (`forge serve lsp <language>`): framed requests and notifications on its stdin, answers
+an unattended permission request gets a verdict
+an unattended session with a running review
+an unreachable selector leaves the prompt hook silent
+an unreachable selector leaves the prompt hook without opinion
+any program command of the project
+applied project consenting to a recording loopback selector
+applied project consenting to an unreachable selector with a key
+applied project pinning a forge version with its launcher stub
+applied python project linting with ruff via its server
+applied session-ready project with the shared catalogue
+apply --user consenting to the selector
+apply --user with consent and key options
+apply with variables set and removed
+array at a key of a JSON value
+array at a key of a json value
+ask-on-ephemeral-exec pack
+assertion a deny
+assertion a file contains a text
+assertion a file equals a text
+assertion a file exists
+assertion a file is absent
+assertion a file lacks a text
+assertion a finding of a rule
+assertion a finding of a rule at a path
+assertion a hook has no opinion
+assertion a message for the person
+assertion a note starts with a prefix
+assertion a rule did not run
+assertion a rule ran
+assertion a section contains a text
+assertion a section lacks a text
+assertion a stop block
+assertion a subagent block
+assertion added context contains a text
+assertion an allow
+assertion an ask
+assertion context lacks a text
+assertion every pack test case of an item passed
+assertion every stderr line has the forge: prefix
+assertion exit 0
+assertion neither deny nor ask
+assertion no finding of a rule
+assertion of a load issue
+assertion of a load issue at a file and JSON pointer
+assertion of a load issue in a file saying a message
+assertion of a load issue whose message contains a text
+assertion of a permission decision
+assertion of a Stop block
+assertion of the exit code
+assertion one note about a rule
+assertion stderr contains a text
+assertion stderr is empty
+assertion stderr lacks a text
+assertion stdout contains a text
+assertion stdout is empty
+assertion stdout lacks a text
+assertion that a line has no opinion
+assertion that a line is denied, with its reason
+assertion that the packs load
+assertion the hook exited 0
+assertions accepting any reason
+asset key of this machine in a tool pin
+ast-grep print rule of a test
+ast-grep print rule with extra entry fields
+audit entry of a rule has status and why
+background action's process id
+background pack test run started
+background process started with captured output
+bare waits beside the harness's named waits
+bash tool call
+behaviour policy item of a test
+behaviour suite harness and test binaries
+behaviour tested through the binary
+binary under test (panicking)
+binary under test or why it cannot run
+booleans and null for meaning in builders
+booleans for meaning in the harness
+bounded wait for a condition
+bounded wait for a condition in seconds
+branch created and switched to
+branches no caller takes
+bread capability text
+buffer a reader thread fills
+bundled command models
+bundled command models read from the repository
+bundled command models, once
+bundled command models, read once
+bundled packs active in a text project
+bundled packs as pack dump shows them
+bundled tool without its bundled-only sections
+bundled-only sections of a tool file
+bytes of a key
+bytes of a repository file in memory
+capability items of the tests
+capability log text
+capability-log decisions of one session
+cargo profile of the binary under test
+case letters of a behaviour
+catalogue item of shared.py functions with a reach
+Chapter 06's own setup (actionlint, ruff), and the harness modules its tests use (`forge_tests::{fixtures, gg, report, f
+Chapter 09's own setup: the texts the spec fixes for the session, its test packs and the review steps; with the harness
+chapter 10 behaviours without a test of their own
+check outside git does not run
+checks of a real Claude Code session's transcript
+child pack added
+child rule id of the decisions pack
+claimed-untested spec items
+Claude Code minimum version
+claude-forge command of the project
+claude-forge run in the project
+cold cache of a sandbox run
+command builder: absolute working directory
+command builder: argument appended
+command builder: arguments appended
+command builder: binary invoked as forge
+command builder: stdin bytes of a run
+command builder: variable removed for one run
+command builder: variable set for one run
+command builder: variables set or removed in order
+command builder: working directory below the root
+Command guards and the command-model reading, through the hook: one line each
+command line as shown
+command line as the agent's Bash runs it
+command model files below a packs directory
+command model of the in-memory acme pack
+command of a project
+command run and waited for
+command run that must succeed
+command running in the background
+command started in the background
+command started under a pseudo-terminal
+command-model reading of the guard
+commit check caps a rule run at 15
+commit of everything
+commit of the base of a commit check
+commit of the project
+commit of what is staged
+committed applied project
+committed applied project (Python shop)
+committed applied project holding an ephemeral-exec ask policy
+committed applied project holding one behaviour policy
+committed applied project holding packs
+committed applied project holding the deploy guard
+committed files below a directory by relative path
+committed project holding normed, not applied
+committed project holding one pack, not applied
+committed project holding the ignore pack
+committed project with python and normed
+committed project with the normed pack
+committed Python project configuring and declaring ruff
+committed python project configuring and declaring ruff
+committed schema files
+committed uv-managed Python project with uv on PATH
+committed uv-managed python project with uv on path
+condition test repository
+content of a file a test writes
+content of a project file
+Content-Length framed message
+copy an executable into the repository
+copy of the binary under test (non-unix)
+copy replacing replaces on bytes
+counted call kind of `make` for a behaviour
+crate layer map
+crate layer map entry
+crates depend down the layers only
+crates restricted to named dependencies
+Ctrl-C typed
+ctrl-c typed
+dated codes of a bundled tool
+dated codes of a tool file
+decider guard policy item of a test
+decision lines of the capability log
+default project
+default selection threshold
+default severity error in the full report
+default state root
+deny deploy prod guard
+deny deploy reason
+dependencies-not-installed note text
+dependency ecosystem pack fixture (acmedeps)
+deploy ask guard with a review question
+deploy ask reason
+deploy-deny guard policy of the parsing tests
+deps.toml text declaring requirements
+description of a grep rule
+description of the ephemeral-exec policy
+description of the shared catalogue
+diff exits 1 on drift / no git exits 2
+directory made a unit (unit.toml written)
+directory of test runs
+dispatch of a tool call event
+dummy selector key
+e2e container setup and Claude Code minimum
+e2e session driver
+ecosystem of the in-memory acme pack
+edit tool call
+editable setuptools project mapping mylib to code/
+editable setuptools project served by an import hook
+end of a turn (Stop and the continuing Stop)
+end of a turn (stop and the continuing stop)
+enforcement entry appended to a rule
+entries of a JSON object
+entries of a json object
+entries of one record table
+entry lines a catalogue's use prints from a directory
+entry of a report section by id
+environment bin holding gg
+environment every sandbox process starts from
+environment of one command
+ephemeral-exec ask reason
+errors of the harness's own I/O
+escape sequences of terminal output
+every file below a directory
+every path a record names
+every question answered until the end
+everything staged
+exclusive lock on a test project install
+executable of a pinned tool
+executable of Forge's uv pin
+exit code of an ended process
+exit code of an ended process (128 + signal)
+exit code of an ended process (non-unix)
+expected hook entry row
+expected on-demand line of orbit
+expected product texts in tests
+expected reason of the deploy guard
+expected reason prefix of the builds behaviour
+explain of an unknown id exits 2
+fact value of the surroundings
+fields of a bundled tool file
+file made executable
+file modification time set to the past
+file or directory removed
+file written below the project root
+file written with its directories
+files below a directory
+files below a directory by relative path
+files below a directory by relative path (walk)
+files named reviews.json below a directory
+findings of a report
+findings of a rule
+finish the apply tour with defaults
+first file named X on a PATH
+fixable MARK rule with a given fix
+fixable mark rule with a given fix
+fixed git identity and date
+FIXME grep rule
+forbidden .orig rule
+forge apply --user --yes (must succeed)
+forge apply --yes (must succeed)
+forge apply at a terminal with its tour shown
+forge apply at a terminal, its Rules stage shown
+forge apply at a terminal, its rules stage shown
+forge block marker lines
+forge block markers in a text
+forge check --all --json
+forge check --changed --json
+forge check --json (must run)
+forge check --json run with one more variable
+forge check run with one more variable
+forge check with one more variable
+Forge command with stdout closed
+forge explain --json (must succeed)
+Forge hook entries of a settings file
+forge hook entry of a settings file
+forge internals named by the e2e check
+forge pack test --json of ids
+forge serve for one test
+forge serve started for one test
+Forge state and cache layout of a sandbox
+forge status --json (must succeed)
+forge status as text (must succeed)
+forge status run of a JavaScript project
+forge status run of a javascript project
+Forge version pinned in a lock
+Forge's behaviours, through the real binary and the hook protocol: one module per spec chapter, each test named `sNN_M_<
+Forge's own CPU time of one post-tool, from the debug log
+forge.yaml written
+FORGE_DEBUG log of a run
+form entries read by ecosystem code
+format-phase rule rewriting x=1
+frozen .acfg rule
+full report finds at app.txt without record
+gg configured with gg.toml layering and audit
+gg from the project only where declared, then rest
+gg lint template for FIXME
+gg lint template for TODO
+gg lint template grepping TODO
+gg lint templates
+gg out project with script and reader
+gg project with a tool and the t/no-todo rule
+gg project with unread out and diagnostics
+gg sourced from the project only
+gg tool file fixture (git grep as linter)
+gg tool fixture found nowhere
+gg tool fixture lint templates
+gg tool fixture with an out operation
+gg tool with a gg-config setup
+gg tool with an npm package
+gg tool with version ranges
+gg variant linting FIXME
+gg with given ranges
+gg with provided patterns from a lister tool
+gg-lint npm tool setup
+git commit argument list
+git hook recorded in the machine record
+git index restored on drop
+git pre-commit hook text
+git run in the project
+git status lines of the working tree
+git's own binary (exec path, links resolved)
+glob a plain path matches itself
+glob anchored and directory globs
+glob files dialect matches
+glob files dialect misses
+glob hidden matched reaches hidden segments
+glob star stays in its segment
+glob that does not compile is refused
+globs exclusions apply after inclusions
+grep rule fixture with match and no_match cases
+grep rule item over txt files with a given grep entry
+grep rule over .txt files with a grep entry
+grep rule over a data table of words
+grep rule over the files of a language
+grep rule over the files of a role
+grep rule with a severity
+guard answer on a tool call judged from the root
+guard fixture denying shipit
+guard of an in-memory project pack over the bundled command models
+guard policy item of a test
+guard policy item of a test (one guard entry, description, tests)
+harness API the README documents
+harness helpers with no caller
+harness items used only inside the harness
+harness timeouts
+HEAD hash
+head hash
+head of files that cannot see forgelib_a
+head of files that see forgelib_a
+helpers of one name for two concepts
+home of the guard tests
+hook commands and git hook run claude-forge
+hook entry rows of one settings level
+hook event of a Forge hook wrapper command
+hook events
+hook input json of an event
+hook of a claude code event
+hook process of the session
+hook response assertion failure
+hook response shown
+hook run with exact stdin
+hook stdout as json
+hook wrapper command of a hook event
+hooks run at the same moment
+hookspecificoutput field
+hookspecificoutput text field
+host tool name of a file tool
+how long to wait for the type service
+how many runs the marker rule saw
+HTTP 200 reply
+http 200 reply
+HTTP reply with a status and no body
+http reply with a status and no body
+HTTP request read from a stream
+http request read from a stream
+HTTP/1.1 reply written to a stream
+http/1.1 reply written to a stream
+id of a pack builder
+id of ruff's include setup
+id of the bundled actionlint tool
+id of the bundled ruff tool
+ignore action fixture for .gitignore
+imports of the refusal modules
+in-memory .forge/ of a load
+in-memory catalog load of test packs
+in-memory project files of a load
+in-memory surroundings holding files below the root
+in-memory surroundings of a guard decision
+in-memory test pack of policies and command models
+index restored on drop
+ini reads as configparser
+INI test document
+ini test document
+inject capability bread of the selection tests
+injected capability text
+install.sh as the repository holds it
+install.sh with its version filled in
+installed actionlint pin executable
+installed node_modules package
+installer variables of a release
+inventory and ecosystem code with no compiled pack code
+inventory of compiled pack code for an in-memory load (builtins)
+inventory of compiled pack code for an in-memory load (check_ast_grep)
+inventory of compiled pack code for an in-memory load (code)
+inventory of compiled pack code for an in-memory load (data_schema)
+inventory of compiled pack code for an in-memory load (grammars)
+inventory with no compiled pack code
+json doc absent or blank is an empty object
+json doc append then remove is the same text
+json doc collapse makes a one string list that string
+json doc refuses what is not an object
+json doc set then get
+JSON line exchange on a Unix socket
+JSON lines parsed
+json lines parsed
+JSON of a file
+JSON of a file below the project root
+JSON of a project file
+JSON value written as YAML
+json value written as yaml
+JSONC settings test document
+jsonc settings test document
+kept observations store
+key of the tour
+key segments of a dotted key path
+key-path test document
+keypath inherited takes a text met on the way
+keypath matches carry captures and keys
+keypath text
+keypath value
+keypath wildness
+keys pressed
+keys rule item of a test
+last decision of a capability
+launcher note under FORGE_NO_DOWNLOAD
+launcher stub written
+library crate tests
+library crates without tests
+line diff through the binary
+line typed into the terminal
+link to the binary under test
+listing of a tool's cache directory without its lock
+load errors of a refused load
+load issues as forge pack validate reports them
+load issues of a pack validate run
+load issues of the packs as forge pack validate --json prints them
+load refusals as forge pack validate reports them
+Load refusals, each a set of pack files loaded in memory beside the bundled packs, with the code this Forge is built wit
+local release directory with SHA256SUMS
+local release directory with sha256sums
+local release served over loopback
+Local releases of Forge: a release directory of archives of the binary under test with its `SHA256SUMS`, served over loo
+local token wrapper of run.sh
+lock file of a run directory
+lock of the pack test results
+lock text of [[package]] tables
+locked packages read by a lock reader
+log file of a repository's server
+loopback capability selector
+Loopback HTTP for the tests: one server, HttpServer::serve, whose handler answers each request, and the release mirror e
+loopback HTTP server
+loopback http server
+loopback HTTP server recording requests
+loopback http server recording requests
+loopback selector reply to a call
+loopback selector scripted for bread and Jupiter
+loopback selector scripted for bread and jupiter
+loopback selector started
+loopback server of the files below a directory
+loopback server reply
+LSP client of a Forge command
+lsp client of a forge command
+lsp client process killed on drop
+LSP client with an open document asked diagnostics
+lsp initialize handshake
+lsp notification sent
+machine docker configuration directory
+machine PATH
+machine path
+machine record path under a state root
+marker finding is an error in the full report
+marker pack active on an acmedeps dependency range
+marker rule fixture (mark in .txt)
+marker rule replacing ids
+marker rule with a rule-level when
+match/no_match cases of eval
+message of the gg grep rules
+messages of t/no-todo findings
+minimal pyproject of a python unit
+minimal pyproject of the add-ruff tests
+minimal python project
+mirror reply to a request (index links rewritten)
+module dependency direction in forge-tests::(root)
+name `merge` across crates
+new git project in a sandbox
+no-increase TODO project with staged change and accept list
+no-increase TODO rule
+non-empty environment variable
+non-unix fallbacks
+normalised package name
+norms defaults line
+norms file of pack t
+norms files a project holds
+notes a hook recorded
+notes of a kind (test support)
+notes of a kind in a report
+notes of a report
+notification hook
+npm project with a tool's dated codes applied
+npm registry face of the release mirror
+object with fields set over it (shallow merge)
+old test runs removed by age
+on-demand capability item
+on-demand capability orbit of the selection tests
+on-demand heading
+one behaviour pinned by several tests
+one claude -p session
+one claude code session
+one hook process answer
+one review carried through
+one scripted selector value
+one test's repository and sandbox
+one tool call
+One trial per test case of every loaded rule, policy and capability: each case of `claude-forge pack test --json` is a t
+only the Bash pre-tool entry fails closed
+opening of the selector disclosure
+out reader with extra fields
+outcome of a pack test case
+owned files a record lists
+owned norms file apply wrote
+pack acme with bread and orbit
+pack acme with the ignore-build setup
+pack acme with the on-demand capability alpha
+pack builder with id and description
+pack declaring the machine fact acme.mode
+pack declaring the machine fact acme.mode with a rule needing it
+pack ecosystem.yaml
+pack fixture active under a condition holding the marker rule
+pack fixture holding the marker rule
+pack id of the ty rule
+pack item directory of a kind
+pack norm appended
+pack norm appended whole
+pack of rules running unavailable tools
+pack t with a child pack
+pack test cases as libtest trials
+pack test cases as trials
+pack test results lock when idle
+pack test results written once per build
+pack test run ensured
+pack tree builder
+pack tree written below a packs directory
+pack validate exits 1 on a load issue
+pack validation run and its output
+pack when condition set
+pack whose rules each run a missing tool
+pack with a packaging role over root manifests
+pack with a record syntax and a script grep rule
+pack with a setup creating NOTES.md from a template
+pack with a setup creating notes.md from a template
+pack with setting word and rule passing on hello
+pack written below any directory
+pack.yaml field set
+package manager variables sending downloads through the mirror
+package.json text with devDependencies
+package.json text with devdependencies
+package.json with one dev dependency
+pair rule: code change needs a test change
+parsed JSON file of the project
+path below the project root
+PATH Forge and git run with
+path forge and git run with
+PATH of a sandbox process
+PATH of a test process
+path of the binary under test
+PATH of the sandbox
+PATH of the sandbox with an extra directory first
+path of the shipped selector configuration
+path selector calls are posted to
+PATH with a manager bin first
+paths requested of a loopback server
+paths staged
+permission fixture keeping secrets out
+permission request verdict of a response
+permissiondecision of a response
+permissiondecisionreason of a response
+permissionrequest hook
+Permissions
+personal layers given to the session
+pin directory of a tool release
+pin directory of a tool version in the cache
+pinned release unpacked into a directory once
+pinned tool launchers on session PATH
+pinned version of a bundled tool
+platform triple of Forge's release archive
+policy item of a test
+policy of the in-memory acme pack
+policy with one command guard
+policy with one decider guard
+policy with one decider guard (no tests)
+post-tool-types hook
+posttoolbatch hook
+posttooluse hook
+posttooluse hooks run at the same moment
+posttoolusefailure hook
+pre-commit configuration text
+pre-commit configured project applied with --pre-commit
+pre-turn-changes deny names the discarded file
+preferred-tool project of the move tests
+pretooluse hook
+probe files of a directory
+probe pack active where unit.flag is
+process id as a rustix Pid
+process id as a rustix pid
+process id of a running command
+process id of a started background action
+process of a command
+process of a served command
+process run that must succeed
+process run with captured output
+process started under a pseudo-terminal
+process under a pseudo-terminal
+processes a command ran, from the debug log
+profile directory of this test executable
+program run with extra variables in a directory
+program run with variables set and removed
+project capability file written
+project command model file written
+project data file written
+project declaring six with the ty rule
+project holding the alpha pack
+project item files of a pack layout below .forge
+project linting Dockerfiles with hadolint
+project linting dockerfiles with hadolint
+project linting its bad workflow with actionlint
+project npm tools installed with the pinned bun
+project pack files below .forge/packs
+project pack files written below .forge
+project policy file written
+project role file written
+project root
+project rule file .forge/rules/<rel>.yaml
+project running ty typecheck (served) over files
+project setup file written
+project shared settings JSON
+project whose ecosystem manager launches the project's gg
+project with a curl-denying settings policy
+project with a gg tool and t/no-todo lint rule
+project with a gg tool and t/no-todo rule
+project with a private cache
+project with gg tool and given rule
+project with helper files at several depths
+project with one rule t/no-todo
+project with pack t and a TODO/FIXME file
+project with pack t and a todo/fixme file
+project with role drafts scoping t/no-todo
+project with says-TODO rule over two files and accept list
+project with says-todo rule over two files and accept list
+project with t/no-todo and extra rules
+project with ty unresolved-reference rule
+project with units svc and web holding a pack
+Project-sourced npm tools in a fixture: the project's `package.json` dependencies installed into its `node_modules` with
+prompt selecting bread
+prompt selecting nothing
+prompt selecting orbit
+proptest strategy of JSON values
+proptest strategy of json values
+pub harness items used only inside the harness
+public path of an item of forge-tests
+public surface of forge-tests
+public surface of harness consts
+PyPI index of the release mirror
+pyproject configuring ruff
+pyproject configuring ruff / requirements with ruff
+pyproject declaring gg
+python form test helper
+python language forms unit test
+python project asking the type service (no-str-upper)
+python project audited by a ruff rule
+python project replacing ruff in pack u with codes on
+Python project text of the setup tests
+python project type-checked with ty
+Python project whose setup adds ruff then sets a key
+python project whose setup adds ruff then sets a key
+python project with a pack
+python project with t/eval decided personal and taken
+Python projects installed by a real uv: the one Forge pins (`packs/python/uv/tools/uv.yaml`'s `provision`), Forge's cach
+python source defining functions returning 1
+question answered
+read tool call
+read-only tool cache of the tests
+reader fixture of path:line:message
+reader fixture of whole lines
+reader fixture with severity levels
+reader of command model files
+reader thread filling a buffer
+reader threads drained
+Reading `--json` reports: notes, findings and sections, with assertions that show the whole run when they fail
+reading a stream-json transcript
+Reading Forge's records (`forge.lock`, the user lock, the machine record, chapter 10) as a person would: their `[[table]
+Reading what Forge leaves on disk: hashes, tree snapshots, modification times, and waiting for a condition
+reason of the guard answer on a Bash line
+reason of the guard answer on a bash line
+record entries of a record file
+record key path joined by dots
+recorded notes mentioning the selector
+recorded notes of a kind
+refusal tests numbered under another spec item
+refusal-test helper copied out of the suite
+refused rule with an undefined name field
+registry of the code compiled into this Forge
+release mirror configuration file (downloads.yaml)
+release mirror refusing every connection
+release mirror URL of the test process
+release mirror url of the test process
+release pin of a bundled tool
+release version 9.9.9
+relevant statement of bread
+relevant statement of orbit
+remove deletes the machine record
+repo id of a repository root
+report has a note of kind with text
+report section keys
+report section keys in order
+repository held in memory
+repository on a default branch then on feature
+repository root of the guard tests
+repository's type service sockets
+repository-relative dirs of logged runs
+request a loopback server got
+request header
+requests a loopback server got
+requests the selector got
+responses of a tool call carried through
+result directory key of this build
+result file of a pack test run
+result file of an item
+result of a run the test relies on
+review start times moved into the past
+review timestamps of a reviews.json shifted
+reviewer definition path
+reviewer judged by internals refusal
+role document over a default description
+role fixture of every file
+role id of every file fixture
+role reading its patterns from acme.toml
+ruff replacement whose S307 is too new
+ruff replacement whose s307 is too new
+ruff rule builders
+ruff rule switching codes on python files
+ruff S307 rule item of a test
+ruff S307 rule with a tool entry
+ruff S307 rule with given tests
+rule calling the bundled docker-nonroot check
+rule document edits in refusal tests
+rule document without a field
+rule failing while a file exists
+rule id of the gg rules
+rule id of the ty rule
+rule item of a test with one enforcement and a match case
+rule item of a test with one files enforcement and a fixture case
+rule item with one enforcement and a match case
+rule pairing src changes with a CHANGELOG change since branch start
+rule pairing src changes with a changelog change since branch start
+rule recording each run in its state dir
+rule running one shell command as its whole action
+rule running ruff lint whole and files
+rule skipping itself with exit 77
+rule switching on ruff codes in python files
+rule with a files action and a clean whole action
+rule with one enforcement and a src/a.txt match case
+rule with one files enforcement and a head/files match case
+run as from an agent (claudecode=1)
+run assertion failure
+run enforcement of phase lint whose whole action is a shell command
+run rule off where release.cfg is absent
+run shown in failures
+run with an unreadable git index
+running a process and its exit code (test harness)
+running command finished within a wait
+running command finished within the default wait
+running command killed
+running command killed on drop
+s04_96 hook permission policy fixture
+sample projects
+sandbox bin directory
+Sandbox entries, behaviours and policy tests
+sandbox HOME
+sandbox home
+sandbox policy item of a test
+sandbox policy text
+sandbox root
+sandbox temp dir
+sandbox without git
+scope-less rule run when legacy.cfg changes
+scratch-scoped FIXME rule with a fix
+scratch-scoped fixme rule with a fix
+script reporting a broken text file first
+scripted value of a statement
+second statement of bread in s05_20
+section of status as text
+selector answering a body
+selector answering a status
+selector call bodies
+selector configuration file written
+selector configuration pointing at an endpoint
+selector endpoint nothing listens on
+selector protocol the harness speaks
+selector script changed
+selector shown
+self update run of an installed copy
+server stopped (term then kill)
+servers the type service runs (ping)
+session as a subagent
+session at the user level
+session directory name sanitised
+session environment file
+session id
+session of the project
+session permission mode
+session under another id
+session variable removed
+session variable set
+session with a fresh id
+session with its turn opened after apply
+session-start not-installed message
+sessionend hook
+sessionstart hook
+settings deny permission for rm -rf build
+settings key the sandbox policy sets
+setup extension reads which packs are active together (docker/compose testcontainers)
+setup fixture adding one ignore line
+setups section of status as text
+sha256 hex of bytes
+shape of a unit-set norms file name
+shared record identical across clones
+shared writable test cache
+shell check passing without broken lines
+shell command reporting each line holding a word as located lines
+shell fix replacing MARK by done
+shell formatter rewriting files
+shell rule flagging MARK lines
+shell rule flagging mark lines
+shipit ask guard
+shipped selector configuration read
+SIGINT sent to a running command
+sigint sent to a running command
+signal name
+signal sent to a process
+signal sent to a running command
+signal to send
+SIGTERM sent to a running command
+sigterm sent to a running command
+Small packs chapter 03's tests share: facts, an ecosystem with dependencies and locks, a language
+smoke version
+snapshot of a directory tree
+socket path limit
+sorted messages of a rule's findings
+sorted paths of a rule's findings
+Spec chapter 02: packs
+Spec chapter 03: conditions and project facts
+Spec chapter 04, policies: the policy file, permissions, command guards, sandbox, behaviours, policy tests
+Spec chapter 04, rules, one sub-module per part of the chapter
+Spec chapter 04: rules and policies
+Spec chapter 05, capabilities
+Spec chapter 05, capabilities: what the selector is asked and what its answers deliver
+Spec chapter 05, catalogues
+Spec chapter 05, norms
+Spec chapter 05, setups
+Spec chapter 05: norms, capabilities and setups
+Spec chapter 06: tools
+Spec chapter 07: decisions
+Spec chapter 08: runs
+Spec chapter 09: session (hooks)
+Spec chapter 10: apply
+Spec chapter 11: outputs, reports and the command line
+Spec chapter 12: distribution
+spec item a test pins
+spec items left untested
+spec items left untested in chapter 06
+start directory and home of a parse
+start wait of a server
+started session
+started session (SessionStart startup)
+statement answered for every call
+statement answered for matching requests
+statement left out of every answer
+status entry by id (test support)
+status entry of a capability
+status entry of an item
+status json after apply
+status line of a session
+stderr so far of a running command
+stdout and stderr together
+stdout as JSON lines
+stdout as json lines
+stdout as one JSON value
+stdout as one json value
+stdout so far of a running command
+Steps and phases, rule runs, writes and fixes, attribution, disposition, exit code
+stop hook
+stop hook continuing a block
+Stop without a turn judges every uncommitted change
+strings at a JSON path
+strings of a JSON array
+subagent block reason of a response
+subagentstart hook
+subagentstop hook
+systemmessage of a response
+target directory
+template fill
+template per value repeats the lines holding the name
+template placeholders
+template try render stops at the first error
+template unknown names render as written
+template without braces is text
+terminal escape sequences removed
+terminal process finished
+terminal process killed on drop
+terminal screen contents
+terminal size of a pty run
+terminal transcript cleaned
+terminalsequence of a response
+test any-file role
+test build profile
+test bun path
+test by-hand refusal text
+test case keys
+test clean shell check
+test dir cache
+test dummy selector key
+test fetch counter
+test fixtures several chapters share
+test gg rule id
+test gg value
+test git identity
+test groups and timeouts
+test harness failure
+test helpers visibility
+test keys of an item holding cases
+test mirror server
+test no-more-hacks rule
+test NOTE message
+test NOTE rule
+test npm server
+test old result retention
+test pack dump cache
+test pack runner variable
+test passed-through variables
+test PATH cache
+test process finish wait
+test project retention days
+test read-secrets permission
+test rerun-yes text
+test root lock
+test run lock file
+test run of the workspace (build the binary, clear old runs, nextest)
+test run result file
+test selector call path
+test selector key variable
+test selector protocol
+test server start wait
+test session counter
+test shipit guard
+test shipit reason
+test shipped selector config path
+test stopped text
+test terminal escape regex
+test terminal expect wait
+test TODO message
+test TODO rule
+test uv path
+test web-check capability
+test: condition truth at plan time
+test: declared error lines win
+test: INI refusals
+test: strict YAML reads plain data
+test: tail of the errors stream
+tests in a library crate
+tests of a library crate
+tests outside the behaviour suite
+tests sharing the launch directory
+text consumed after the cursor
+text of a captured buffer
+text of a file, empty when absent
+text of a project file, empty when absent
+text of a YAML document
+text of a yaml document
+text of capability acme/alpha
+text of capability any-bread
+text of capability bread
+text of capability rye
+text typed into the terminal
+text with its common indentation removed
+text without forge block marker lines
+text written for a test file
+texts of a run report's notes
+texts of every note recorded so far
+the acme pack
+the acme pack with a run-marker rule
+the Bash pre-tool entry fails closed
+the bread capability and its text
+the bread capability pack
+The cases of `claude-forge pack test --json`, run once per build of the binary
+The condition evaluator, case by case: a project pack whose `when` is the condition, loaded from memory, judged at plan
+The content of a YAML file a test writes: raw text, or a `serde_json::Value` written as JSON (YAML 1.2 reads it)
+the drift section of a command's JSON
+the drift section of a command's json
+The fixture layer of Forge's behaviour tests
+the Forge debug log's lines
+the git hook is in the machine record
+The guard's decisions on command lines and file calls, through `Guard::decide` on the bundled command models and a proje
+the main agent's Agent call for the reviewer
+the main agent's agent call for the reviewer
+the one selector call
+the one way to run tests (cargo t)
+The personal file, `accept`, roles and pack settings
+The policy file
+The pure cores of forge-core, case by case: `{name}` templates, key paths, globs, versions, the format readers and edito
+the reviewer definition's path
+the session tests' acme pack (TODO rule, deploy ask, shipit deny)
+the session tests' acme pack (todo rule, deploy ask, shipit deny)
+the shared record is identical across clones
+the stop-blocks budget
+The test items and projects several spec chapters share: small packs (a marker rule, a capability, a deny policy, a setu
+the user lock pins nothing for the launcher
+the user-lock ask entry
+the working tree's status lines
+this machine's OS as policies name it
+this test run's directory (shared-locked)
+three python units with gg out logging run dirs
+time passing for a running review
+timed type question
+timeout of the test selector configuration
+timing thresholds
+todo pack fixture
+todo rule fixture
+TODO rule with a fix
+todo rule with a fix
+toml parse reads as json
+toml parse refusal carries a span
+toml table mut creates implicit tables and keeps the rest
+toml value of
+tool cache listing without its lock
+tool call carried through the hooks
+tool call fields of a hook input
+tool call with a fresh tool_use_id
+tool call without id
+tool launchers on the session PATH
+tool names of a hook matcher
+tool packaged on npm as gg-lint
+transcript path of the session
+transcript record of a tool result
+transcript record of a tool use
+transcript record of a user text
+transcript record of an assistant text
+transcript record of the session
+trial name of a pack test case
+trial name of a pack test line
+trigger hook
+Triggers, the run policy, the change and its base
+truth of a pack condition at plan time in the root unit
+turn changes of the surroundings
+two-reads behaviour
+ty owned key line Forge writes
+ty owned key line forge writes
+ty project declaring ty as dev dependency
+ty unresolved-reference rule
+type service LSP client setup
+type service socket of a repository
+type service sockets of a repository
+type socket with XDG cache at a given dir
+type socket with xdg cache at a given dir
+type-checker setup recommendation
+type-checker setup recommended from the most specific pack; declaring one closes them
+unattended session (claude_code_entrypoint=sdk-cli)
+uncovered version note
+unit tests that never run
+updatedinput of a response
+upstream file fetched once into the shared cache
+user level settings of the sandbox
+userpromptsubmit hook
+uv environment of a harness uv run
+uv exclude-newer held at the root
+uv workspace of root and two members asking type service
+value of a decision's statement
+value of a request header
+variable holding the dummy selector key
+variable making the packs binary run the cases
+variable set for every later run
+variables passed through to Forge
+variables passed through to forge
+venv holding a copy of git as gg
+venv with the project installed editable
+version coerce
+version coerce without a number
+version compare dotted
+version of a tool from its --version text
+version of the binary under test
+version order is numeric
+version range contains
+version range excludes
+virtual environment with the project installed
+wait for a condition on a running command
+wait for a file to appear
+wait for a process to end
+wait for a terminal text
+wait for a text in the terminal
+wait for a text in the transcript
+wait for a text on the screen
+waiting until a condition holds
+what a command line prints in the agent's shell
+what Forge leaves on disk
+what one run did
+what the loopback selector answers
+Where Forge keeps a project's state and cache, and the JSON a person reads from it: `forge status --json` sections and n
+where the test harness's things are
+Where things are: the binary under test, the target directory, the shared tool cache, the temp roots
+whether a file handle and a path are one file
+whether a file handle and a path are one file (non-unix)
+whether a hook woke the agent
+whether a path exists in the surroundings
+whether a path has a role
+whether a path is executable in the surroundings
+whether a probe pack is active
+whether a probe pack is active at the root
+whether a process exists
+whether a project file exists
+whether a role matches no file
+whether a rule calls a served operation
+whether a rule's first enforcement is in effect
+whether a run has the dependencies-not-installed note
+whether a run is a launcher stub's
+whether a running command ended within a wait
+whether a running command is still running
+whether a version range holds a version (prerelease excluded)
+whether env file puts a tool's launchers on PATH
+whether nextest arguments select the packs binary
+whether nextest arguments select the packs test binary
+whether some file below a directory contains a text
+whether the agent woke (exit 2)
+whether the asynchronous type check woke the agent
+whether the machine record lies under a state root
+whether the selector was asked
+whether the server ended within a wait
+whether the terminal process runs
+which marker rules are in effect
+which marker rules are in effect, as a text
+which tests download or share state
+whole run rule failing on a broken file
+workflow actionlint reports
+workspace ecosystem pack with members and skip
+workspace root
+workspace units pack
+write tool call
+XDG cache home of the sandbox
+xdg cache home of the sandbox
+YAML document from a JSON value
+yaml document from a json value
+YAML document from text (dedented)
+yaml document from text (dedented)
+YAML document written
+yaml document written
+yaml lenient reads what people write
+yaml reads json text
+yaml strict refusals

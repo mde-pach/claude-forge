@@ -1,0 +1,246 @@
+id	file	line	end	label	role	vis	code_lines	in_callers	uncalled
+0	crates/forge-app/src/activate.rs	37	39	Activated::exports	product	pub(crate)	3	0	false
+1	crates/forge-app/src/activate.rs	44	68	of	product	pub(crate)	25	3	false
+2	crates/forge-app/src/activate.rs	71	73	each_command	product	pub(crate)	3	1	false
+3	crates/forge-app/src/activate.rs	93	101	Kept::now	product		9	0	false
+4	crates/forge-app/src/activate.rs	105	127	activate	product	pub	23	2	false
+5	crates/forge-app/src/activate.rs	130	148	look	product		19	1	false
+6	crates/forge-app/src/activate.rs	152	168	lines	product		17	1	false
+7	crates/forge-app/src/activate.rs	171	173	quoted	product		3	3	false
+8	crates/forge-app/src/analysis.rs	55	59	Analysis::propose_again	product	pub(crate)	5	1	false
+9	crates/forge-app/src/analysis.rs	64	118	analyse	product	pub(crate)	54	4	false
+10	crates/forge-app/src/apply/ask.rs	23	32	first_version	product		10	1	false
+11	crates/forge-app/src/apply/ask.rs	35	57	claude_code_refusal	product	pub(super)	22	1	false
+12	crates/forge-app/src/apply/ask.rs	60	77	upgrade_refusal	product	pub(super)	18	1	false
+13	crates/forge-app/src/apply/ask.rs	80	115	selector_consent	product	pub(super)	35	1	false
+14	crates/forge-app/src/apply/ask.rs	119	155	review_new_rules	product	pub(super)	37	1	false
+15	crates/forge-app/src/apply/mod.rs	47	49	ApplyFlags::asks	product		3	0	false
+16	crates/forge-app/src/apply/mod.rs	54	117	apply	product	pub	62	1	false
+17	crates/forge-app/src/apply/mod.rs	133	152	Totals::say	product		19	0	false
+18	crates/forge-app/src/apply/mod.rs	176	191	record_decisions	product		16	1	false
+19	crates/forge-app/src/apply/mod.rs	195	199	say_drift	product		5	1	false
+20	crates/forge-app/src/apply/mod.rs	202	230	provision	product		28	1	false
+21	crates/forge-app/src/apply/mod.rs	233	243	print_notes	product		11	1	false
+22	crates/forge-app/src/apply/round.rs	41	43	Answers::ended	product		3	1	false
+23	crates/forge-app/src/apply/round.rs	47	67	Answers::setup	product		21	5	false
+24	crates/forge-app/src/apply/round.rs	70	100	Answers::proposal	product		29	1	false
+25	crates/forge-app/src/apply/round.rs	103	118	Answers::consented	product		16	1	false
+26	crates/forge-app/src/apply/round.rs	122	133	propose	product		12	2	false
+27	crates/forge-app/src/apply/round.rs	140	147	shown	product	pub(super)	8	2	false
+28	crates/forge-app/src/apply/round.rs	151	171	write	product		21	2	false
+29	crates/forge-app/src/apply/round.rs	174	228	setups	product		53	1	false
+30	crates/forge-app/src/apply/round.rs	231	233	is_stale	product		3	2	false
+31	crates/forge-app/src/apply/round.rs	236	326	round	product	pub(super)	85	1	false
+32	crates/forge-app/src/apply/tour.rs	17	24	bind	product		8	1	false
+33	crates/forge-app/src/apply/tour.rs	27	32	by	product		6	1	false
+34	crates/forge-app/src/apply/tour.rs	35	37	pack_of	product		3	1	false
+35	crates/forge-app/src/apply/tour.rs	40	48	with_parents	product		9	1	false
+36	crates/forge-app/src/apply/tour.rs	52	118	rules_stage	product	pub(super)	65	1	false
+37	crates/forge-app/src/apply/tour.rs	121	144	entries	product	pub(super)	24	1	false
+38	crates/forge-app/src/apply/tour.rs	147	166	proposal_step	product		20	1	false
+39	crates/forge-app/src/apply/tour.rs	170	207	file_steps	product	pub(super)	38	1	false
+40	crates/forge-app/src/apply/tour.rs	210	217	setup_step	product		8	1	false
+41	crates/forge-app/src/audit.rs	28	63	run	product	pub(crate)	35	3	false
+42	crates/forge-app/src/audit.rs	84	92	Auditor::rule	product		9	0	false
+43	crates/forge-app/src/audit.rs	96	98	Auditor::applies	product		3	0	false
+44	crates/forge-app/src/audit.rs	100	102	Auditor::bind	product		3	0	false
+45	crates/forge-app/src/audit.rs	104	114	Auditor::bind_with	product		11	2	false
+46	crates/forge-app/src/audit.rs	116	132	Auditor::unit	product		17	0	false
+47	crates/forge-app/src/audit.rs	136	192	Auditor::runs	product		52	0	false
+48	crates/forge-app/src/audit.rs	196	222	Auditor::hits	product		27	0	false
+49	crates/forge-app/src/audit.rs	226	255	Auditor::effective	product		30	0	false
+50	crates/forge-app/src/audit.rs	259	264	case_text	product		6	2	false
+51	crates/forge-app/src/audit.rs	276	314	Written::of	product		38	1	false
+52	crates/forge-app/src/audit.rs	316	323	Written::write	product		8	0	false
+53	crates/forge-app/src/audit.rs	327	335	Written::drop	product		9	0	false
+54	crates/forge-app/src/capability.rs	15	23	reach_dir	product		9	1	false
+55	crates/forge-app/src/capability.rs	27	43	use_named	product	pub	17	1	false
+56	crates/forge-app/src/capability.rs	47	66	named_text	product		20	1	false
+57	crates/forge-app/src/catalogue.rs	18	30	active	product	pub(crate)	13	3	false
+58	crates/forge-app/src/catalogue.rs	40	43	Here::active_in	product	pub(crate)	4	3	false
+59	crates/forge-app/src/catalogue.rs	46	48	Here::unit_of_dir	product		3	1	false
+60	crates/forge-app/src/catalogue.rs	52	64	Here::scope_files	product		13	3	false
+61	crates/forge-app/src/catalogue.rs	67	77	Here::reader	product		11	0	false
+62	crates/forge-app/src/catalogue.rs	81	96	Here::listing	product	pub(crate)	16	3	false
+63	crates/forge-app/src/catalogue.rs	99	109	Here::count	product	pub(crate)	11	0	false
+64	crates/forge-app/src/catalogue.rs	112	114	Here::holds	product	pub(crate)	3	0	false
+65	crates/forge-app/src/catalogue.rs	118	128	Here::added	product	pub(crate)	11	0	false
+66	crates/forge-app/src/catalogue.rs	136	161	given_text	product	pub(crate)	26	1	false
+67	crates/forge-app/src/catalogue.rs	165	176	use_text	product	pub(crate)	12	1	false
+68	crates/forge-app/src/check.rs	56	58	agent_may_run	product	pub	3	2	false
+69	crates/forge-app/src/check.rs	63	69	refuse_agent	product	pub	7	1	false
+70	crates/forge-app/src/check.rs	72	123	check	product	pub	50	1	false
+71	crates/forge-app/src/check.rs	158	185	ready	product	pub(crate)	27	2	false
+72	crates/forge-app/src/check.rs	188	200	checking	product	pub(crate)	13	6	false
+73	crates/forge-app/src/check.rs	204	214	Checker::servers	product	pub(crate)	11	0	false
+74	crates/forge-app/src/check.rs	217	219	Checker::start_types	product	pub(crate)	3	1	false
+75	crates/forge-app/src/check.rs	222	224	Checker::run	product	pub(crate)	3	0	false
+76	crates/forge-app/src/check.rs	228	234	Checker::run_unserved	product	pub(crate)	7	1	false
+77	crates/forge-app/src/check.rs	237	245	Checker::run_in	product	pub(crate)	9	2	false
+78	crates/forge-app/src/check.rs	247	274	Checker::running	product		28	0	false
+79	crates/forge-app/src/check.rs	277	279	blocking	product		3	4	false
+80	crates/forge-app/src/check.rs	281	283	advice	product		3	3	false
+81	crates/forge-app/src/check.rs	286	288	ran	product		3	2	false
+82	crates/forge-app/src/check.rs	291	296	with_step	product		6	1	false
+83	crates/forge-app/src/check.rs	298	306	notes_text	product		9	2	false
+84	crates/forge-app/src/check.rs	309	316	person_report	product		8	1	false
+85	crates/forge-app/src/check.rs	328	332	Tally::add	product		5	0	false
+86	crates/forge-app/src/check.rs	335	350	Tally::text	product		16	0	false
+87	crates/forge-app/src/check.rs	354	371	by_rule	product		18	1	false
+88	crates/forge-app/src/check.rs	374	409	full_report	product		36	1	false
+89	crates/forge-app/src/check.rs	412	425	accept_suggestion	product		14	1	false
+90	crates/forge-app/src/check.rs	427	429	quoted	product		3	1	false
+91	crates/forge-app/src/check.rs	432	464	json_report	product		33	1	false
+92	crates/forge-app/src/context.rs	34	36	Context::inventory	product	pub	3	6	false
+93	crates/forge-app/src/context.rs	40	42	Context::fmt	product		3	0	false
+94	crates/forge-app/src/environments.rs	59	91	Finder::all	product	pub(crate)	32	0	false
+95	crates/forge-app/src/environments.rs	93	95	Finder::ecosystems	product		3	0	false
+96	crates/forge-app/src/environments.rs	99	106	Finder::find	product		8	0	false
+97	crates/forge-app/src/environments.rs	108	148	Finder::found	product		38	0	false
+98	crates/forge-app/src/environments.rs	151	158	Finder::manager	product		8	1	false
+99	crates/forge-app/src/environments.rs	161	169	Finder::entry	product		9	0	false
+100	crates/forge-app/src/environments.rs	172	177	Finder::first	product		6	0	false
+101	crates/forge-app/src/environments.rs	182	200	Finder::holds_project	product		19	1	false
+102	crates/forge-app/src/environments.rs	203	214	Finder::way	product		12	1	false
+103	crates/forge-app/src/environments.rs	216	240	Finder::way_read	product		24	1	false
+104	crates/forge-app/src/environments.rs	242	269	Finder::one	product		28	0	false
+105	crates/forge-app/src/environments.rs	272	275	Finder::up	product		4	4	false
+106	crates/forge-app/src/environments.rs	279	295	Finder::ask	product		17	0	false
+107	crates/forge-app/src/environments.rs	298	329	Finder::inputs	product		32	0	false
+108	crates/forge-app/src/environments.rs	332	345	Finder::machine_path	product		14	1	false
+109	crates/forge-app/src/environments.rs	348	366	Finder::probe	product		19	2	false
+110	crates/forge-app/src/environments.rs	371	381	holds_entry	product		11	2	false
+111	crates/forge-app/src/exec.rs	25	37	exec	product	pub	12	1	false
+112	crates/forge-app/src/exec.rs	40	64	launched	product		25	1	false
+113	crates/forge-app/src/exec.rs	67	71	plan_key	product	pub(crate)	5	2	false
+114	crates/forge-app/src/exec.rs	75	89	make	product		15	2	false
+115	crates/forge-app/src/exec.rs	92	109	write_launchers	product	pub(crate)	18	1	false
+116	crates/forge-app/src/exec.rs	112	121	on_path	product		10	1	false
+117	crates/forge-app/src/exec.rs	123	126	is_executable	product		4	1	false
+118	crates/forge-app/src/exec.rs	128	131	with	product		4	1	false
+119	crates/forge-app/src/exit.rs	24	31	Exit::code	product	pub	8	0	false
+120	crates/forge-app/src/exit.rs	34	36	Exit::no_when	product	pub	3	5	false
+121	crates/forge-app/src/exit.rs	99	101	lines	product		3	0	false
+122	crates/forge-app/src/exit.rs	105	110	AppError::exit	product	pub	6	1	false
+123	crates/forge-app/src/exit.rs	112	114	AppError::io	product	pub(crate)	3	8	false
+124	crates/forge-app/src/exit.rs	118	120	AppError::from	product		3	0	false
+125	crates/forge-app/src/forge_yaml.rs	28	32	Entry::id	product		5	0	false
+126	crates/forge-app/src/forge_yaml.rs	35	41	Entry::line	product	pub(crate)	7	0	false
+127	crates/forge-app/src/forge_yaml.rs	54	124	edit	product		69	1	false
+128	crates/forge-app/src/forge_yaml.rs	127	143	record	product	pub(crate)	17	1	false
+491	crates/forge-app/src/pipeline.rs	54	81	MachineSide::read	product	pub(crate)	28	1	false
+492	crates/forge-app/src/pipeline.rs	84	104	MachineSide::inputs	product	pub(crate)	21	0	false
+493	crates/forge-app/src/pipeline.rs	108	113	this_os	product		6	2	false
+494	crates/forge-app/src/pipeline.rs	116	128	os_notes	product	pub(crate)	13	2	false
+495	crates/forge-app/src/pipeline.rs	131	141	hooks_dir	product		11	1	false
+496	crates/forge-app/src/pipeline.rs	144	155	user_plugins	product		12	1	false
+497	crates/forge-app/src/pipeline.rs	166	182	prepare	product	pub(crate)	16	1	false
+498	crates/forge-app/src/pipeline.rs	188	211	coverings	product	pub(crate)	24	1	false
+499	crates/forge-app/src/pipeline.rs	215	229	tool_table	product	pub(crate)	15	1	false
+500	crates/forge-app/src/pipeline.rs	246	248	AppSetupRunner::unit	product		3	0	false
+501	crates/forge-app/src/pipeline.rs	250	264	AppSetupRunner::run_op	product		15	1	false
+502	crates/forge-app/src/pipeline.rs	268	276	AppSetupRunner::missing_packages	product		9	0	false
+503	crates/forge-app/src/pipeline.rs	278	283	AppSetupRunner::tool_package	product		6	0	false
+504	crates/forge-app/src/pipeline.rs	285	287	AppSetupRunner::operation	product		3	0	false
+505	crates/forge-app/src/pipeline.rs	289	297	AppSetupRunner::touches	product		9	0	false
+506	crates/forge-app/src/pipeline.rs	299	367	AppSetupRunner::extension	product		69	0	false
+507	crates/forge-app/src/port.rs	26	31	Out::note	product		6	0	false
+508	crates/forge-app/src/port.rs	190	192	NoTerminal::terminal	product		3	4	false
+509	crates/forge-app/src/port.rs	194	196	NoTerminal::ask	product		3	0	false
+510	crates/forge-app/src/port.rs	198	200	NoTerminal::tour	product		3	1	false
+511	crates/forge-app/src/port.rs	207	209	NoTour::rules	product		3	0	false
+512	crates/forge-app/src/port.rs	211	213	NoTour::files	product		3	0	false
+513	crates/forge-app/src/port.rs	215	215	NoTour::tools	product		1	0	false
+514	crates/forge-app/src/port.rs	217	217	NoTour::tool	product		1	0	false
+515	crates/forge-app/src/project.rs	38	43	Target::level	product	pub	6	0	false
+516	crates/forge-app/src/project.rs	46	51	Target::settings	product	pub	6	0	false
+517	crates/forge-app/src/project.rs	55	60	repository	product	pub	6	9	false
+518	crates/forge-app/src/project.rs	63	65	claude_dir	product	pub	3	5	false
+519	crates/forge-app/src/project.rs	68	78	places	product	pub(crate)	11	1	false
+520	crates/forge-app/src/project.rs	103	105	refused	product		3	1	false
+521	crates/forge-app/src/project.rs	108	115	catalog	product	pub(crate)	8	2	false
+522	crates/forge-app/src/project.rs	118	122	inputs_with_dir	product	pub(crate)	5	1	false
+523	crates/forge-app/src/project.rs	126	151	Loaded::load	product	pub(crate)	26	9	false
+524	crates/forge-app/src/project.rs	154	183	Loaded::project	product	pub(crate)	30	2	false
+525	crates/forge-app/src/project.rs	186	190	Loaded::unknown_ids	product	pub(crate)	5	2	false
+526	crates/forge-app/src/project.rs	193	196	Loaded::refuse_unknown_ids	product	pub(crate)	4	3	false
+527	crates/forge-app/src/project.rs	199	206	Loaded::decisions	product	pub(crate)	8	0	false
+528	crates/forge-app/src/project.rs	209	224	Loaded::facts	product	pub(crate)	16	0	false
+529	crates/forge-app/src/project.rs	227	237	Loaded::plan	product	pub(crate)	11	0	false
+530	crates/forge-app/src/project.rs	240	243	Loaded::setup_off	product	pub(crate)	4	2	false
+531	crates/forge-app/src/project.rs	246	248	Loaded::base	product	pub(crate)	3	0	false
+532	crates/forge-app/src/project.rs	252	258	read_optional	product	pub(crate)	7	2	false
+533	crates/forge-app/src/remove.rs	31	59	other_records	product		29	1	false
+534	crates/forge-app/src/remove.rs	63	71	keep_shared	product		9	1	false
+535	crates/forge-app/src/remove.rs	75	112	remove	product	pub	38	1	false
+600	crates/forge-app/src/self_update.rs	28	32	method	product		5	1	false
+601	crates/forge-app/src/self_update.rs	35	48	latest	product		14	1	false
+602	crates/forge-app/src/self_update.rs	52	91	self_update	product	pub	40	1	false
+603	crates/forge-app/src/servers.rs	42	49	serve	product	pub	8	1	false
+604	crates/forge-app/src/servers.rs	59	67	FromProject::with	product		9	0	false
+605	crates/forge-app/src/servers.rs	71	84	FromProject::types	product		14	0	false
+606	crates/forge-app/src/servers.rs	86	88	FromProject::mcp	product		3	0	false
+607	crates/forge-app/src/servers.rs	103	105	ProjectServers::facts	product		3	0	false
+608	crates/forge-app/src/servers.rs	110	132	ProjectServers::ensure_types	product	pub(crate)	23	2	false
+609	crates/forge-app/src/servers.rs	136	154	ProjectServers::resolving	product		19	2	false
+610	crates/forge-app/src/servers.rs	158	191	ProjectServers::types	product	pub(crate)	33	0	false
+611	crates/forge-app/src/servers.rs	195	209	ProjectServers::relayed	product		15	0	false
+612	crates/forge-app/src/servers.rs	212	226	ProjectServers::mcp	product		15	0	false
+613	crates/forge-app/src/servers.rs	230	254	ProjectServers::holding	product		25	0	false
+614	crates/forge-app/src/servers.rs	258	270	ProjectServers::mcp_holding	product		13	2	false
+615	crates/forge-app/src/servers.rs	274	284	ProjectServers::mcp_pins	product	pub(crate)	11	1	false
+616	crates/forge-app/src/servers.rs	288	309	ProjectServers::mcp_servers	product	pub(crate)	21	1	false
+617	crates/forge-app/src/servers.rs	313	326	ProjectServers::environment_files	product		14	1	false
+618	crates/forge-app/src/servers.rs	329	332	ProjectServers::ecosystem	product		4	2	false
+619	crates/forge-app/src/servers.rs	335	342	ProjectServers::up	product		8	1	false
+620	crates/forge-app/src/servers.rs	347	362	ProjectServers::package_dir	product		16	2	false
+621	crates/forge-app/src/servers.rs	365	382	ProjectServers::installed	product		18	0	false
+622	crates/forge-app/src/servers.rs	388	417	mcp_entry	product		30	1	false
+623	crates/forge-app/src/servers.rs	421	438	project_files	product		18	1	false
+624	crates/forge-app/src/servers.rs	441	446	shell_word	product		6	1	false
+625	crates/forge-app/src/status.rs	44	57	extra_notes	product		14	1	false
+626	crates/forge-app/src/status.rs	60	74	report_of	product	pub(crate)	15	4	false
+627	crates/forge-app/src/status.rs	76	82	print_report	product		7	2	false
+628	crates/forge-app/src/status.rs	84	86	pretty	product	pub(crate)	3	5	false
+629	crates/forge-app/src/status.rs	90	96	status	product	pub	7	1	false
+630	crates/forge-app/src/status.rs	100	113	diff	product	pub	14	1	false
+631	crates/forge-app/src/status.rs	116	126	provenance	product		11	1	false
+632	crates/forge-app/src/status.rs	130	147	explain	product	pub	18	1	false
+633	crates/forge-app/src/status.rs	149	176	print_file	product		28	1	false
+634	crates/forge-app/src/types.rs	14	24	types	product	pub	11	1	false
+635	crates/forge-app/src/wiring.rs	36	50	declared_data	product	pub(crate)	15	2	false
+636	crates/forge-app/src/wiring.rs	60	68	RegistrySandbox::find	product		9	0	false
+637	crates/forge-app/src/wiring.rs	91	93	FactsUnit::root	product		3	0	false
+638	crates/forge-app/src/wiring.rs	95	97	FactsUnit::dir	product		3	0	false
+639	crates/forge-app/src/wiring.rs	99	101	FactsUnit::environments	product		3	0	false
+640	crates/forge-app/src/wiring.rs	103	105	FactsUnit::declares	product		3	0	false
+641	crates/forge-app/src/wiring.rs	107	109	FactsUnit::holds	product		3	0	false
+642	crates/forge-app/src/wiring.rs	113	127	FactsUnit::manifest_version	product		15	0	false
+643	crates/forge-app/src/wiring.rs	144	162	FactsUnits::of	product	pub(crate)	19	2	false
+644	crates/forge-app/src/wiring.rs	164	188	FactsUnits::build	product		25	1	false
+645	crates/forge-app/src/wiring.rs	192	213	FactsUnits::environment_lines	product	pub(crate)	22	1	false
+646	crates/forge-app/src/wiring.rs	216	219	FactsUnits::at_root	product	pub(crate)	4	1	false
+647	crates/forge-app/src/wiring.rs	222	224	FactsUnits::read	product	pub(crate)	3	0	false
+648	crates/forge-app/src/wiring.rs	227	229	FactsUnits::environments	product	pub(crate)	3	0	false
+649	crates/forge-app/src/wiring.rs	232	234	FactsUnits::at	product	pub	3	0	false
+650	crates/forge-app/src/wiring.rs	238	240	FactsUnits::unit	product		3	0	false
+651	crates/forge-app/src/wiring.rs	242	250	FactsUnits::environments	product		9	0	false
+652	crates/forge-app/src/wiring.rs	254	260	substitutes_hold	product		7	1	false
+653	crates/forge-app/src/wiring.rs	263	273	declared	product		10	2	false
+654	crates/forge-app/src/wiring.rs	291	293	ToolBase::new	product	pub(crate)	3	2	false
+655	crates/forge-app/src/wiring.rs	296	304	ToolBase::of_specs	product	pub(crate)	8	2	false
+656	crates/forge-app/src/wiring.rs	307	309	ToolBase::kept	product	pub(crate)	3	0	false
+657	crates/forge-app/src/wiring.rs	312	321	ToolBase::resolver	product	pub(crate)	10	2	false
+658	crates/forge-app/src/wiring.rs	325	335	provisioner	product		11	2	false
+659	crates/forge-app/src/wiring.rs	338	340	machine	product	pub(crate)	3	1	false
+660	crates/forge-app/src/wiring.rs	349	351	WithEnvironments::env	product		3	0	false
+661	crates/forge-app/src/wiring.rs	353	355	WithEnvironments::read_local	product		3	0	false
+662	crates/forge-app/src/wiring.rs	357	359	WithEnvironments::environment	product		3	0	false
+663	crates/forge-app/src/wiring.rs	371	373	ToolsConfigured::new	product	pub	3	1	false
+664	crates/forge-app/src/wiring.rs	377	379	ToolsConfigured::configured	product		3	0	false
+665	crates/forge-app/src/wiring.rs	381	383	ToolsConfigured::project_configures	product		3	0	false
+666	crates/forge-app/src/writing.rs	20	22	diffs	product	pub(crate)	3	1	false
+667	crates/forge-app/src/writing.rs	25	27	diff_text	product	pub(crate)	3	0	false
+668	crates/forge-app/src/writing.rs	31	59	confirm	product	pub(crate)	28	2	false
+669	crates/forge-app/src/writing.rs	62	73	notice_lines	product	pub(crate)	12	2	false
+670	crates/forge-app/src/writing.rs	76	103	write_changes	product	pub(crate)	28	2	false

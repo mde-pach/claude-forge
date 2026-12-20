@@ -1,0 +1,2983 @@
+{
+ "--yes accepts every setup": {
+  "st": "single",
+  "on": "crates/forge-app/src/apply/mod.rs:35",
+  "os": "forge_app::apply",
+  "add": {
+   "crates/forge-app/src/apply/mod.rs:35": "owner",
+   "crates/forge-app/src/apply/mod.rs:48": "local",
+   "crates/forge-app/src/apply/ask.rs:90": "local",
+   "crates/forge-app/src/apply/round.rs:64": "local",
+   "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:207": "test"
+  },
+  "enf": "ApplyFlags.yes is read only inside forge-app apply (pub(crate)); the asking decision stays in ApplyFlags::asks (mod.rs:48)"
+ },
+ "accept entries applied by a run": {
+  "st": "single",
+  "on": "crates/forge-check/src/run/steps.rs:237",
+  "os": "forge_check::run",
+  "add": {
+   "crates/forge-check/src/run/steps.rs:237": "owner",
+   "crates/forge-check/src/exec/action/code.rs:97": "local",
+   "crates/forge-sdk/src/action.rs:288": "local"
+  },
+  "enf": "Dispositions is the only reader of the accepts; ActionRequest has no accept field (a type pack code cannot receive)"
+ },
+ "dry run of a setup command": {
+  "st": "single",
+  "on": "crates/forge-app/src/apply/round.rs:244",
+  "os": "forge_app (apply round and remove, each its own command)",
+  "add": {
+   "crates/forge-app/src/apply/mod.rs:33": "local",
+   "crates/forge-app/src/apply/round.rs:123": "local",
+   "crates/forge-app/src/apply/round.rs:244": "owner",
+   "crates/forge-app/src/remove.rs:23": "local",
+   "crates/forge-app/src/remove.rs:96": "owner",
+   "crates/forge-tests/tests/forge/s10_apply/record.rs:91": "test",
+   "crates/forge-tests/tests/forge/s10_apply/record.rs:102": "test"
+  },
+  "enf": "each command keeps its own flag; both print through the change-set renderer (report::diff) so the dry-run text has one owner"
+ },
+ "pack validate on a directory": {
+  "st": "single",
+  "on": "crates/forge-app/src/pack/mod.rs:46",
+  "os": "forge_app::pack",
+  "add": {
+   "crates/forge-app/src/pack/mod.rs:46": "owner",
+   "crates/forge-app/src/project.rs:117": "delegate",
+   "crates/forge-packs/src/source.rs:100": "delegate",
+   "crates/forge-tests/tests/forge/s02_packs/validation.rs:105": "test"
+  },
+  "enf": "Source::Directory is built only by forge-app project.rs; validate is its only caller"
+ },
+ "spec references in pack data comments": {
+  "st": "no-owner",
+  "on": "none",
+  "os": "spec (ids NN.NN) - recorded under g11 \"stale references in pack comments\"",
+  "definition": "spec section references written in pack data comments; the same question as g11's \"stale references in pack comments\" (p1/k25 finding 40), whose ledger carries the implementations and the DOC finding",
+  "enf": "CI pattern: a `\u00a7N.N` or spec id in packs/** must name an existing NN.NN item (one script over spec/*.md)"
+ },
+ "pack settings handed to an extension": {
+  "st": "multi-differ",
+  "on": "none",
+  "os": "forge_check::exec::action::code (one UnitRequest builder taking the code entry's pack)",
+  "add": {
+   "crates/forge-app/src/pipeline.rs:328": "copy",
+   "crates/forge-check/src/run/unit_data.rs:33": "copy",
+   "crates/forge-sdk/src/action.rs:317": "local"
+  },
+  "diffs": [
+   {
+    "input": "a project rule in .forge/ (Owner::Project) whose action is python/condor, with python's section in forge.yaml settings",
+    "answers": [
+     "crates/forge-check/src/run/unit_data.rs:33: null (pack_of(rule) is None for a project rule)",
+     "crates/forge-app/src/pipeline.rs:328: the python section (code.pack())"
+    ]
+   },
+   {
+    "input": "a rule of pack A calling pack B's extension",
+    "answers": [
+     "unit_data.rs:33: A's section",
+     "pipeline.rs:328 and the UnitRequest doc (action.rs:317): B's section"
+    ]
+   }
+  ],
+  "findings": [
+   {
+    "code": "DUP",
+    "family": "sdk",
+    "at": "crates/forge-check/src/run/unit_data.rs:33",
+    "others": [
+     "crates/forge-app/src/pipeline.rs:328",
+     "crates/forge-sdk/src/action.rs:317"
+    ],
+    "what": "Check extensions get the settings of the rule's owner pack; setup extensions (and the UnitRequest doc) get the code entry's pack's section.",
+    "evidence": "unit_data.rs:33 `pack_of(rule).and_then(|p| self.settings.get(p))`; pipeline.rs:328 `config.settings.get(code.pack())`",
+    "severity": "defect",
+    "input": "a project rule in .forge/ whose action is python/condor, with python's section in forge.yaml settings: the extension reads null",
+    "gap": "G1",
+    "src": [
+     "conv/fresh-r0:23"
+    ]
+   }
+  ],
+  "enf": "settings taken from the code entry's pack inside the one UnitRequest builder; unit_data stops reading settings"
+ },
+ "Alembic revision files": {
+  "st": "single",
+  "on": "crates/forge-extensions/src/python/alembic/mod.rs:33",
+  "os": "forge_extensions::python::alembic",
+  "enf": "targets()/heads() private to the alembic module; squawk and fk-index call them (prisma-drops reads its own Prisma migrations)"
+ },
+ "Claude Code minimum version": {
+  "st": "multi-same",
+  "on": "crates/forge-apply/src/desired/mod.rs:31",
+  "os": "forge_apply::desired (a Version const parsed once)",
+  "add": {
+   "crates/forge-apply/src/desired/mod.rs:31": "owner",
+   "crates/forge-app/src/apply/ask.rs:35": "delegate",
+   "tests/e2e-cc/in-container/setup.sh:7": "copy"
+  },
+  "diffs": [],
+  "enf": "CLAUDE_CODE_MIN as a Version const (const fn or LazyLock with expect); the e2e harness reads it from `claude-forge --version`-style output or a generated file instead of a literal"
+ },
+ "Forge's release repository": {
+  "st": "multi-same",
+  "on": "none",
+  "os": "forge_core (one REPOSITORY const; download base, cargo line and install line built from it)",
+  "kinds": {
+   "crates/forge-core/src/world/env.rs:15": "copy",
+   "crates/forge-app/src/self_update.rs:14": "copy",
+   "crates/forge-app/src/host/hooks.rs:119": "copy"
+  },
+  "drop_impl": [
+   "install.sh:43"
+  ],
+  "add": {
+   "install.sh:2": "copy",
+   "install.sh:21": "copy",
+   "install.sh:35": "copy"
+  },
+  "diffs": [],
+  "enf": "One const in forge-core; CI pattern check for `github.com/mde-pach/claude-forge` outside it (install.sh checked by a test)"
+ },
+ "OpenAPI lint candidates on added lines": {
+  "st": "single",
+  "on": "crates/forge-extensions/src/openapi/specs.rs:75",
+  "os": "forge_extensions::openapi::specs",
+  "kinds": {
+   "crates/forge-extensions/src/typescript/snapshot_stale.rs:108": "local"
+  },
+  "enf": "private to the openapi module; snapshot-stale's added-line test answers its own question (output values on added lines)"
+ },
+ "PEP 503 normalised name": {
+  "st": "multi-differ",
+  "on": "crates/forge-ecosystems/src/python/mod.rs:48",
+  "os": "forge_ecosystems::python (pep503 names code, reached through the Registry port)",
+  "kinds": {
+   "crates/forge-ecosystems/src/python/mod.rs:48": "owner",
+   "crates/forge-ecosystems/src/python/mod.rs:49": "local",
+   "crates/forge-ecosystems/src/python/reach.rs:273": "copy",
+   "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:22": "copy",
+   "crates/forge-check/src/manifest.rs:30": "delegate",
+   "crates/forge-model/src/deps.rs:258": "delegate",
+   "crates/forge-model/src/ports.rs:250": "delegate",
+   "crates/forge-sdk/src/ecosystem.rs:78": "delegate",
+   "crates/forge-sdk/src/ecosystem.rs:82": "delegate",
+   "crates/forge-sdk/src/ecosystem.rs:256": "delegate"
+  },
+  "diffs": [
+   {
+    "input": "'_foo'",
+    "answers": [
+     "crates/forge-ecosystems/src/python/reach.rs:273: foo",
+     "crates/forge-ecosystems/src/python/mod.rs:48 and new_deps/pypi.rs:22: -foo"
+    ]
+   }
+  ],
+  "enf": "pep503 private behind the names code; reach and new-deps call Registry::normalise(\"pep503\", name); clippy disallowed-methods on a local `[-_.]+` regex outside forge-ecosystems python"
+ },
+ "PEP 508 requirement": {
+  "st": "multi-differ",
+  "on": "crates/forge-ecosystems/src/python/requirements.rs:82",
+  "os": "forge_ecosystems::python::requirements",
+  "kinds": {
+   "crates/forge-ecosystems/src/python/requirements.rs:91": "local",
+   "crates/forge-ecosystems/src/python/requirements.rs:92": "local",
+   "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:126": "copy",
+   "crates/forge-ecosystems/src/python/mod.rs:53": "delegate"
+  },
+  "diffs": [
+   {
+    "input": "`pkg @ https://x/pkg.whl`",
+    "answers": [
+     "crates/forge-ecosystems/src/python/requirements.rs:82 Requirement::parse: pkg",
+     "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:126 requirement_name: None (not looked up on PyPI)"
+    ]
+   }
+  ],
+  "enf": "Requirement::parse the only PEP 508 reader; new-deps receives names through the request's dependencies (pypi form)"
+ },
+ "Python language dependency": {
+  "st": "single",
+  "on": "crates/forge-ecosystems/src/python/mod.rs:70",
+  "os": "forge_ecosystems::python",
+  "kinds": {
+   "crates/forge-ecosystems/src/python/mod.rs:102": "local",
+   "crates/forge-ecosystems/src/python/mod.rs:104": "local"
+  },
+  "enf": "form functions private to forge-ecosystems python, registered by name"
+ },
+ "Python source structure read by text": {
+  "st": "multi-differ",
+  "on": "crates/forge-extensions/src/support/pyast.rs:54",
+  "os": "forge_extensions::support::pyast",
+  "kinds": {
+   "crates/forge-extensions/src/support/pyast.rs:54": "owner",
+   "crates/forge-extensions/src/python/alembic/fk_index.rs:124": "copy",
+   "crates/forge-extensions/src/python/alembic/fk_index.rs:165": "copy",
+   "crates/forge-extensions/src/python/condor.rs:302": "copy",
+   "crates/forge-extensions/src/python/env_example.rs:27": "copy",
+   "crates/forge-extensions/src/python/env_example.rs:63": "copy",
+   "crates/forge-extensions/src/docs/mentions.rs:205": "copy",
+   "crates/forge-ecosystems/src/python/imports.rs:4": "copy",
+   "crates/forge-ecosystems/src/python/imports.rs:15": "copy"
+  },
+  "enf": "fk_index, condor, env_example and docs-mentions read Python through pyast; forge-ecosystems imports moves onto the same tree reader (or the type server); CI check forbidding `^[^ \\t#]` body regexes in forge-extensions"
+ },
+ "SDK mirror of core output kinds": {
+  "st": "multi-same",
+  "on": "crates/forge-core/src/output.rs:17",
+  "os": "forge_core::output (the SDK re-exports Severity/NoteKind; add Deserialize/JsonSchema)",
+  "kinds": {
+   "crates/forge-core/src/output.rs:17": "owner",
+   "crates/forge-core/src/output.rs:191": "owner",
+   "crates/forge-sdk/src/action.rs:27": "copy",
+   "crates/forge-sdk/src/action.rs:35": "copy",
+   "crates/forge-sdk/src/action.rs:487": "glue",
+   "crates/forge-sdk/src/action.rs:503": "glue",
+   "crates/forge-tools/src/sdk.rs:156": "glue",
+   "crates/forge-tools/src/sdk.rs:219": "glue",
+   "crates/forge-check/src/exec/mod.rs:370": "glue",
+   "crates/forge-check/src/functions/locks.rs:31": "glue",
+   "crates/forge-check/src/exec/action/code.rs:170": "glue",
+   "crates/forge-packs/src/model/items.rs:126": "copy"
+  },
+  "diffs": [],
+  "enf": "Delete forge-sdk Severity/NoteKind and re-export forge-core's; one From<packs Severity> in forge-check"
+ },
+ "TypeScript declarations read as text": {
+  "st": "single",
+  "on": "crates/forge-ecosystems/src/typescript/tsscan/mod.rs:1",
+  "os": "forge_ecosystems::typescript::tsscan",
+  "kinds": {
+   "crates/forge-ecosystems/src/typescript/tsscan/names.rs:1": "local",
+   "crates/forge-ecosystems/src/typescript/tsscan/names.rs:69": "local",
+   "crates/forge-sdk/src/types.rs:129": "delegate"
+  },
+  "findings": [
+   {
+    "code": "NAME",
+    "family": "ecosystems",
+    "at": "crates/forge-ecosystems/src/typescript/tsscan/names.rs:29",
+    "others": [
+     "crates/forge-ecosystems/src/typescript/tsscan/names.rs:82"
+    ],
+    "what": "The byte before `type` is tested with is_word(.., false), so in `$type Foo` the `type` is read as a keyword although TypeScript identifiers include `$`.",
+    "evidence": "names.rs:29 and :82 `is_word(.., false)` on the byte before `type`",
+    "severity": "smell",
+    "input": "",
+    "gap": "G2",
+    "src": [
+     "ver/g09:missed4"
+    ]
+   }
+  ],
+  "enf": "tsscan stays pub(crate) in forge-ecosystems; the SDK Decl is only its answer type"
+ },
+ "a level made ready": {
+  "st": "single",
+  "on": "crates/forge-app/src/check.rs:188",
+  "os": "forge_app::check",
+  "kinds": {
+   "crates/forge-app/src/analysis.rs:1": "delegate",
+   "crates/forge-app/src/analysis.rs:24": "delegate",
+   "crates/forge-app/src/analysis.rs:64": "delegate",
+   "crates/forge-app/src/check.rs:128": "owner",
+   "crates/forge-app/src/check.rs:158": "owner",
+   "crates/forge-app/src/check.rs:188": "owner",
+   "crates/forge-app/src/pipeline.rs:1": "local",
+   "crates/forge-app/src/exit.rs:75": "local"
+  },
+  "diffs": [],
+  "enf": "analysis builds its pass from checking() (it already does, ver M54); Checker fields pub(crate) only"
+ },
+ "action request scratch directory": {
+  "st": "single",
+  "on": "crates/forge-check/src/exec/action/code.rs:146",
+  "os": "forge_check::exec::action::code",
+  "kinds": {
+   "crates/forge-check/src/exec/action/code.rs:146": "owner",
+   "crates/forge-tools/src/sdk.rs:214": "local",
+   "crates/forge-extensions/src/support/mod.rs:125": "local"
+  },
+  "enf": "the request builder is the only place making the call's scratch directory; its create_dir_all error returned (ERR)"
+ },
+ "append unless present": {
+  "st": "multi-same",
+  "on": "none",
+  "os": "forge_core (one push_unique helper, or IndexSet)",
+  "kinds": {
+   "crates/forge-apply/src/desired/mod.rs:226": "copy",
+   "crates/forge-apply/src/desired/tools.rs:101": "copy",
+   "crates/forge-ecosystems/src/python/environment.rs:56": "copy",
+   "crates/forge-ecosystems/src/python/probe.rs:40": "copy",
+   "crates/forge-ecosystems/src/type_server.rs:212": "copy",
+   "crates/forge-ecosystems/src/typescript/types.rs:57": "copy",
+   "crates/forge-extensions/src/typescript/public_api.rs:199": "copy"
+  },
+  "diffs": [],
+  "enf": "one forge-core helper; CI pattern for `if !x.contains(&y) { x.push(y) }`"
+ },
+ "apply's tour": {
+  "st": "multi-same",
+  "on": "crates/forge-cli/src/tour.rs:44",
+  "os": "forge_cli::tour (screen); forge_app::apply::tour (stages built from the plan)",
+  "kinds": {
+   "crates/forge-cli/src/tour.rs:110": "copy",
+   "crates/forge-core/src/ids.rs:248": "owner"
+  },
+  "diffs": [],
+  "enf": "The tour receives PackId (typed) and calls PackId::depth/last; CI check for rsplit('/') on ids in forge-cli",
+  "findings": [
+   {
+    "code": "DOC",
+    "family": "cli-composition",
+    "at": "crates/forge-app/src/apply/round.rs:58",
+    "others": [
+     "crates/forge-app/src/forge_yaml.rs:13",
+     "crates/forge-cli/src/tour.rs:30"
+    ],
+    "what": "round.rs repeats forge_yaml's DECLINED text (\"declined at forge apply\") as a literal inside the prompt instead of using the constant (tour.rs OFF \"off at forge apply\" is a distinct word for rules).",
+    "evidence": "forge_yaml.rs:13 DECLINED; round.rs:58 literal in the prompt",
+    "severity": "smell",
+    "input": "",
+    "gap": "G2",
+    "src": [
+     "ver/g09:missed5"
+    ]
+   }
+  ]
+ },
+ "body of a top-level Python function": {
+  "st": "multi-differ",
+  "on": "none",
+  "os": "forge_extensions::support::pyast (body of a definition)",
+  "kinds": {
+   "crates/forge-extensions/src/python/alembic/fk_index.rs:165": "copy"
+  },
+  "add": {
+   "crates/forge-extensions/src/support/pyast.rs:54": "owner"
+  },
+  "diffs": [
+   {
+    "input": "upgrade() with op.execute(\"\"\"\\nCREATE INDEX ix_t_user ON t (user_id)\\n\"\"\")",
+    "answers": [
+     "crates/forge-extensions/src/python/alembic/fk_index.rs:165 function_body: ends at the column-0 CREATE INDEX line (user_id reported unindexed)",
+     "crates/forge-extensions/src/support/pyast.rs:54 body: includes it"
+    ]
+   }
+  ],
+  "enf": "fk_index reads the revision through pyast"
+ },
+ "calendar arithmetic": {
+  "st": "no-owner",
+  "on": "none",
+  "os": "forge_core (a time module: civil dates, ISO 8601, DAY)",
+  "diffs": [],
+  "enf": "one forge-core time module; CI pattern for 86_400 / 86400 outside it"
+ },
+ "candidate built by pack code": {
+  "st": "multi-same",
+  "on": "crates/forge-sdk/src/action.rs:429",
+  "os": "forge_sdk::action (Candidate::at_file, at_line, nowhere)",
+  "kinds": {
+   "crates/forge-check/src/functions/mod.rs:134": "copy",
+   "crates/forge-check/src/functions/mod.rs:139": "copy",
+   "crates/forge-extensions/src/support/mod.rs:226": "copy",
+   "crates/forge-extensions/src/support/mod.rs:235": "copy",
+   "crates/forge-extensions/src/support/mod.rs:241": "copy"
+  },
+  "diffs": [],
+  "findings": [
+   {
+    "code": "DUP",
+    "family": "sdk",
+    "at": "crates/forge-sdk/src/action.rs:461",
+    "others": [
+     "crates/forge-check/src/outcome.rs:28",
+     "crates/forge-sdk/src/tools.rs:91",
+     "crates/forge-tools/src/read/mod.rs:87",
+     "crates/forge-tools/src/sdk.rs:151"
+    ],
+    "what": "Hit, ToolFinding, sdk Candidate and core Finding hold the same fields with field-by-field conversions; two pub types named Candidate mean different things (check: finding+origin, sdk: raw finding).",
+    "evidence": "outcome.rs:28 Candidate{finding,origin}; action.rs:461 Candidate{location,message,code,severity}; tools.rs:91 ToolFinding{...}; read/mod.rs:87 Hit{...}; sdk.rs:151 Hit->ToolFinding field by field",
+    "severity": "drift",
+    "input": "",
+    "gap": "G1",
+    "src": [
+     "conv/fresh-r0:0"
+    ]
+   }
+  ],
+  "enf": "Candidate constructors on the SDK type; extensions' Call::at_line and engine at_file delegate; one finding type below the process boundary (forge-core Finding) that Hit and ToolFinding reuse"
+ },
+ "candidate of a tool finding": {
+  "st": "multi-differ",
+  "on": "none",
+  "os": "forge_extensions::support (Call::candidate_of(&ToolFinding))",
+  "kinds": {
+   "crates/forge-extensions/src/kubernetes/manifests.rs:69": "copy",
+   "crates/forge-extensions/src/openapi/specs.rs:98": "copy",
+   "crates/forge-extensions/src/terraform/tflint.rs:104": "copy",
+   "crates/forge-extensions/src/support/mod.rs:226": "delegate"
+  },
+  "enf": "one Call::candidate_of in support; the three checks call it"
+ },
+ "change as pack code reads it": {
+  "st": "multi-differ",
+  "on": "none",
+  "os": "forge_sdk (Change/FileView: text_now, text_at_base, existed), used by engine functions and extensions",
+  "kinds": {
+   "crates/forge-check/src/functions/mod.rs:77": "copy",
+   "crates/forge-check/src/functions/mod.rs:82": "copy",
+   "crates/forge-check/src/functions/mod.rs:86": "copy",
+   "crates/forge-check/src/functions/mod.rs:94": "copy",
+   "crates/forge-check/src/functions/mod.rs:99": "copy",
+   "crates/forge-check/src/functions/mod.rs:104": "copy",
+   "crates/forge-check/src/functions/mod.rs:109": "copy",
+   "crates/forge-check/src/functions/mod.rs:115": "copy",
+   "crates/forge-check/src/functions/mod.rs:124": "copy",
+   "crates/forge-extensions/src/support/mod.rs:134": "copy",
+   "crates/forge-extensions/src/support/mod.rs:143": "copy",
+   "crates/forge-extensions/src/support/mod.rs:149": "copy",
+   "crates/forge-sdk/src/action.rs:154": "owner",
+   "crates/forge-sdk/src/action.rs:159": "owner",
+   "crates/forge-sdk/src/files.rs:55": "owner",
+   "crates/forge-sdk/src/files.rs:65": "owner"
+  },
+  "enf": "Change.changed private (sorted on construction); Moments and Call::before go; one FileView-based reader in forge-sdk"
+ },
+ "char boundary at or before an offset": {
+  "st": "multi-same",
+  "on": "crates/forge-ecosystems/src/lsp.rs:237",
+  "os": "std str::floor_char_boundary (or one forge-core text helper)",
+  "kinds": {
+   "crates/forge-ecosystems/src/lsp.rs:237": "owner"
+  },
+  "diffs": [],
+  "enf": "clippy disallowed-methods is not applicable; CI pattern `!.*is_char_boundary` loops outside the helper"
+ },
+ "choices of a tour step": {
+  "st": "multi-same",
+  "on": "crates/forge-cli/src/tour.rs:22",
+  "os": "forge_cli::tour (one table per row kind)",
+  "diffs": [],
+  "enf": "one const table (labels, writes, bind) read by key() and the painter",
+  "kinds": {
+   "crates/forge-cli/src/tour.rs:300": "copy"
+  }
+ },
+ "closed stdout": {
+  "st": "multi-same",
+  "on": "crates/forge-app/src/port.rs:15",
+  "os": "forge_app::port (StdoutClosed, wrapped by AppError via #[from])",
+  "kinds": {
+   "crates/forge-app/src/port.rs:15": "owner",
+   "crates/forge-app/src/exit.rs:45": "copy",
+   "crates/forge-app/src/exit.rs:118": "glue"
+  },
+  "diffs": [],
+  "findings": [
+   {
+    "code": "DUP",
+    "family": "cli-composition",
+    "at": "crates/forge-app/src/exit.rs:44",
+    "others": [
+     "crates/forge-app/src/port.rs:13",
+     "crates/forge-app/src/exit.rs:117"
+    ],
+    "what": "Two error types carry the same 'stdout is closed' meaning and text; AppError does not wrap port::StdoutClosed (From drops the value).",
+    "evidence": "port.rs:13 #[error(\"stdout is closed\")] struct StdoutClosed; exit.rs:44 AppError::StdoutClosed; exit.rs:117 From<StdoutClosed>",
+    "severity": "smell",
+    "input": "",
+    "gap": "G1",
+    "src": [
+     "conv/fresh-r0:11"
+    ]
+   }
+  ],
+  "enf": "AppError::StdoutClosed(#[from] StdoutClosed)"
+ },
+ "code bytes of TypeScript source": {
+  "st": "single",
+  "on": "crates/forge-ecosystems/src/typescript/tsscan/mod.rs:11",
+  "os": "forge_ecosystems::typescript::tsscan",
+  "enf": "tsscan walker pub(crate); names.rs and members.rs use it"
+ },
+ "context of a command": {
+  "st": "single",
+  "on": "crates/forge-app/src/context.rs:14",
+  "os": "forge_app::context",
+  "kinds": {
+   "crates/forge-app/src/context.rs:1": "owner",
+   "crates/forge-app/src/context.rs:40": "local",
+   "crates/forge-app/src/wiring.rs:1": "delegate"
+  },
+  "enf": "Context is built only by forge-cli main (the composition root)"
+ },
+ "crate layering": {
+  "st": "multi-differ",
+  "on": "ARCHITECTURE.md:56",
+  "os": "one machine-readable map (workspace.metadata.layers in Cargo.toml) read by the suite test and rendered into ARCHITECTURE.md",
+  "kinds": {
+   "ARCHITECTURE.md:56": "owner",
+   "crates/forge-tests/tests/forge/main.rs:34": "copy",
+   "crates/forge-tests/tests/forge/main.rs:53": "copy",
+   "docs/src/content/docs/contributing/internals.mdx:29": "copy",
+   "scripts/codemap/cargo.py:30": "copy"
+  },
+  "enf": "the layer table lives once in Cargo metadata; the suite test and codemap read it; internals.mdx links instead of copying"
+ },
+ "cycle through a node of a graph": {
+  "st": "single",
+  "on": "crates/forge-packs/src/load/mod.rs:345",
+  "os": "forge_packs::load",
+  "kinds": {
+   "crates/forge-packs/src/load/eco.rs:160": "delegate",
+   "crates/forge-packs/src/load/packs.rs:124": "delegate",
+   "crates/forge-packs/src/load/support.rs:55": "delegate",
+   "crates/forge-packs/src/load/mod.rs:345": "owner"
+  },
+  "diffs": [],
+  "drop_dup_at": [
+   "crates/forge-packs/src/load/eco.rs:160"
+  ],
+  "enf": "find_cycle pub(crate) in load; callers pass edges"
+ },
+ "data name of an extension": {
+  "st": "single",
+  "on": "crates/forge-sdk/src/registry.rs:195",
+  "os": "forge_sdk::registry (data::<T>(name) registers name and schema)",
+  "add": {
+   "crates/forge-sdk/src/registry.rs:195": "owner"
+  },
+  "enf": "each extension declares its data name once at registration; the loader checks the pack's `data:` names against the registry inventory (load/code.rs:77)"
+ },
+ "debug text of code": {
+  "st": "single",
+  "on": "crates/forge-sdk/src/registry.rs:86",
+  "os": "forge_sdk::registry",
+  "kinds": {
+   "crates/forge-check/src/functions/mod.rs:33": "local"
+  },
+  "enf": "each type keeps its own Debug impl (two types, no shared text)"
+ },
+ "declared data": {
+  "st": "multi-same",
+  "on": "crates/forge-sdk/src/data.rs:15",
+  "os": "forge_sdk::data (DataSet, with one `<data>.<key>` entry lookup)",
+  "kinds": {
+   "crates/forge-sdk/src/data.rs:1": "owner",
+   "crates/forge-sdk/src/data.rs:15": "owner",
+   "crates/forge-sdk/src/data.rs:19": "glue",
+   "crates/forge-tools/src/sdk.rs:199": "copy"
+  },
+  "add": {
+   "crates/forge-check/src/exec/action.rs:204": "copy",
+   "crates/forge-check/src/exec/action.rs:210": "copy"
+  },
+  "diffs": [],
+  "patch": {
+   "DUP crates/forge-tools/src/sdk.rs:199": {
+    "severity": "drift",
+    "input": "",
+    "others": [
+     "crates/forge-check/src/exec/action.rs:204",
+     "crates/forge-check/src/exec/action.rs:210"
+    ]
+   }
+  },
+  "enf": "DataSet::entry(\"<data>.<key>\") in forge-sdk used by forge-check and forge-tools"
+ },
+ "declared inputs of a request": {
+  "st": "multi-same",
+  "on": "none",
+  "os": "forge_sdk (DataSet::declared(catalog, kind, name))",
+  "kinds": {
+   "crates/forge-app/src/wiring.rs:36": "copy",
+   "crates/forge-check/src/exec/action/code.rs:90": "copy",
+   "crates/forge-check/src/exec/action/code.rs:106": "copy",
+   "crates/forge-sdk/src/error.rs:9": "owner",
+   "crates/forge-sdk/src/error.rs:25": "owner"
+  },
+  "diffs": [],
+  "enf": "one builder of the declared data map in forge-sdk; forge-app and forge-check call it"
+ },
+ "definitions on a changed line": {
+  "st": "single",
+  "on": "crates/forge-extensions/src/docs/mentions.rs:42",
+  "os": "forge_extensions::docs::mentions (definition syntax from pack data per language)",
+  "kinds": {
+   "crates/forge-extensions/src/support/pyast.rs:77": "delegate"
+  },
+  "enf": "private to docs-mentions; language syntax moved to the pack's data (INV4)"
+ },
+ "dependencies directory of a language": {
+  "st": "multi-differ",
+  "on": "none",
+  "os": "forge_ecosystems::type_server (one DEPENDENCIES per language, used by declared_in and library_root)",
+  "kinds": {
+   "crates/forge-ecosystems/src/python/types.rs:58": "copy",
+   "crates/forge-ecosystems/src/typescript/types.rs:150": "copy"
+  },
+  "enf": "the trait const is the only spelling; library_root reads it",
+  "add": {
+   "crates/forge-ecosystems/src/python/types.rs:372": "copy",
+   "crates/forge-ecosystems/src/type_server.rs:117": "owner",
+   "crates/forge-ecosystems/src/typescript/types.rs:314": "copy"
+  },
+  "diffs": [
+   {
+    "input": "a declaration at `<repo>/.venv/lib/python3.12/dist-packages/pkg/m.py`",
+    "answers": [
+     "crates/forge-ecosystems/src/python/types.rs:372 library_rel: a library file",
+     "crates/forge-ecosystems/src/type_server.rs:117 (DEPENDENCIES = /site-packages/): project code, its hierarchy not cached"
+    ]
+   }
+  ]
+ },
+ "dependencies of a Poetry/Pipenv constraints table": {
+  "st": "multi-differ",
+  "on": "crates/forge-ecosystems/src/python/mod.rs:135",
+  "os": "forge_ecosystems::python (constraints form; extensions read the request's dependencies)",
+  "kinds": {
+   "crates/forge-ecosystems/src/python/mod.rs:135": "owner",
+   "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:15": "copy",
+   "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:19": "copy",
+   "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:56": "copy"
+  },
+  "diffs": [
+   {
+    "input": "`python` under tool.poetry.dependencies",
+    "answers": [
+     "crates/forge-ecosystems/src/python/mod.rs:135 (pack data form): read as a dependency",
+     "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:19 NOT_PACKAGES: skipped"
+    ]
+   }
+  ],
+  "enf": "new-deps reads dependencies now and at base from the request"
+ },
+ "dependencies of an npm ranges form": {
+  "st": "multi-same",
+  "on": "crates/forge-ecosystems/src/typescript/mod.rs:41",
+  "os": "forge_ecosystems::typescript (ranges form)",
+  "kinds": {
+   "crates/forge-ecosystems/src/typescript/mod.rs:41": "owner",
+   "crates/forge-extensions/src/supply_chain/new_deps/npm.rs:12": "copy",
+   "crates/forge-extensions/src/supply_chain/new_deps/npm.rs:15": "copy"
+  },
+  "diffs": [],
+  "enf": "new-deps reads dependencies from the request (now and at base) instead of re-parsing package.json"
+ },
+ "dependency a manifest declares": {
+  "st": "multi-differ",
+  "on": "packs/typescript/ecosystem.yaml:40",
+  "os": "pack data ecosystem.yaml dependencies (read by forge-packs/forge-model); extensions receive the result through the request",
+  "kinds": {
+   "crates/forge-ecosystems/src/typescript/mod.rs:146": "copy",
+   "crates/forge-ecosystems/src/typescript/mod.rs:202": "copy",
+   "crates/forge-extensions/src/supply_chain/new_deps/npm.rs:12": "copy",
+   "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:11": "copy",
+   "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:15": "copy",
+   "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:19": "copy",
+   "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:106": "copy",
+   "crates/forge-extensions/src/docker/compose/advice.rs:71": "copy",
+   "crates/forge-extensions/src/support/mod.rs:288": "delegate",
+   "crates/forge-model/src/facts.rs:267": "delegate"
+  },
+  "drop_impl": [
+   "crates/forge-model/src/deps.rs:16"
+  ],
+  "enf": "extensions read req.dependencies through Setup/Call::depends_on only; the section lists exist only in ecosystem.yaml (CI pattern for \"devDependencies\" in crates/)",
+  "diffs": [
+   {
+    "input": "`python` under tool.poetry.dependencies",
+    "answers": [
+     "packs/python/poetry/ecosystem.yaml:13 (engine): a dependency",
+     "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:19 NOT_PACKAGES: skipped"
+    ]
+   },
+   {
+    "input": "a peer dependency locked in pnpm-lock.yaml",
+    "answers": [
+     "crates/forge-ecosystems/src/typescript/mod.rs:146 pnpm_lock (dependencies/devDependencies/optionalDependencies only): keeps its declared lowest",
+     "packs/typescript/ecosystem.yaml:40 (peerDependencies read): declared"
+    ]
+   },
+   {
+    "input": "a manager added to the packs (pdm's tool.pdm.dev-dependencies)",
+    "answers": [
+     "pack data (engine): read",
+     "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:11 REQUIREMENT_KEYS: not read"
+    ]
+   }
+  ]
+ },
+ "dependency names a pyproject declares": {
+  "st": "multi-differ",
+  "on": "packs/python/ecosystem.yaml:71",
+  "os": "pack data ecosystem.yaml (pyproject keys), read by the engine",
+  "kinds": {
+   "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:106": "copy",
+   "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:11": "copy"
+  },
+  "add": {
+   "packs/python/ecosystem.yaml:71": "owner"
+  },
+  "diffs": [
+   {
+    "input": "a manager added to the packs (pdm's tool.pdm.dev-dependencies)",
+    "answers": [
+     "packs/python ecosystem.yaml (engine): read",
+     "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:11 REQUIREMENT_KEYS: not read"
+    ]
+   }
+  ],
+  "enf": "new-deps takes dependencies from the request"
+ },
+ "detached download": {
+  "st": "multi-same",
+  "on": "crates/forge-launcher/src/lib.rs:246",
+  "os": "forge_launcher (spawn) with the words taken from forge-cli's clap Internal::DownloadForge",
+  "kinds": {
+   "crates/forge-launcher/src/lib.rs:246": "owner",
+   "crates/forge-launcher/src/lib.rs:38": "copy"
+  },
+  "add": {
+   "crates/forge-cli/src/cli.rs:240": "copy"
+  },
+  "diffs": [],
+  "enf": "a test asserts BACKGROUND_DOWNLOAD parses with clap into Internal::DownloadForge"
+ },
+ "directories never scanned as project sources": {
+  "st": "multi-differ",
+  "on": "crates/forge-model/src/files.rs:15",
+  "os": "forge_model::files (is_forges_own), handed to pack code through the request listing",
+  "kinds": {
+   "crates/forge-model/src/files.rs:15": "owner",
+   "crates/forge-extensions/src/python/condor.rs:278": "copy",
+   "crates/forge-app/src/hook/snapshot.rs:20": "copy"
+  },
+  "enf": "pack code lists files only through the request; snapshot uses is_forges_own"
+ },
+ "docker socket of this machine": {
+  "st": "single",
+  "on": "crates/forge-ecosystems/src/docker/socket.rs:21",
+  "os": "forge_ecosystems::docker",
+  "kinds": {
+   "crates/forge-ecosystems/src/docker/mod.rs:1": "owner",
+   "crates/forge-ecosystems/src/docker/mod.rs:28": "local",
+   "crates/forge-ecosystems/src/docker/mod.rs:37": "local",
+   "crates/forge-ecosystems/src/docker/mod.rs:48": "local",
+   "crates/forge-ecosystems/src/docker/socket.rs:1": "owner",
+   "crates/forge-ecosystems/src/docker/socket.rs:21": "owner"
+  },
+  "enf": "socket lookup private to the docker module; home directory from Env::home_dir only"
+ },
+ "ecosystem code contracts": {
+  "st": "single",
+  "on": "crates/forge-sdk/src/ecosystem.rs:1",
+  "os": "forge_sdk::ecosystem",
+  "kinds": {
+   "crates/forge-ecosystems/src/python/mod.rs:46": "delegate",
+   "crates/forge-ecosystems/src/python/modules.rs:11": "delegate",
+   "crates/forge-ecosystems/src/typescript/mod.rs:34": "delegate"
+  },
+  "enf": "contracts are fn types in forge-sdk; implementations registered through Registry only"
+ },
+ "ecosystem declaration": {
+  "st": "single",
+  "on": "crates/forge-packs/src/model/ecosystem.rs:16",
+  "os": "forge_packs::model::ecosystem (wire in load/eco.rs)",
+  "kinds": {
+   "crates/forge-packs/src/load/eco.rs:306": "delegate",
+   "crates/forge-packs/src/model/ecosystem.rs:218": "owner"
+  },
+  "enf": "wire types pub(crate); only load/eco.rs builds the model"
+ },
+ "engine built-ins registered": {
+  "st": "single",
+  "on": "crates/forge-check/src/functions/mod.rs:60",
+  "os": "forge_check::functions",
+  "kinds": {
+   "crates/forge-check/src/functions/mod.rs:60": "owner",
+   "crates/forge-sdk/src/registry.rs:212": "delegate"
+  },
+  "enf": "FUNCTIONS table private; registry.add_builtin called only from it"
+ },
+ "engine function call": {
+  "st": "single",
+  "on": "crates/forge-sdk/src/action.rs:22",
+  "os": "forge_sdk::action (CheckFn: request in, response out)",
+  "kinds": {
+   "crates/forge-check/src/exec/mod.rs:36": "delegate",
+   "crates/forge-extensions/src/support/mod.rs:100": "delegate",
+   "crates/forge-packs/src/wire/rule.rs:242": "local",
+   "crates/forge-sdk/src/action.rs:1": "owner"
+  },
+  "enf": "every function and extension has the CheckFn signature (type only the SDK defines)"
+ },
+ "engine functions and pack checks by name": {
+  "st": "multi-differ",
+  "on": "crates/forge-check/src/functions/mod.rs:53",
+  "os": "forge_check::exec::action::code (the one call path; forge internal goes through it)",
+  "kinds": {
+   "crates/forge-check/src/exec/mod.rs:38": "delegate",
+   "crates/forge-check/src/functions/mod.rs:26": "owner"
+  },
+  "add": {
+   "crates/forge-cli/src/internal.rs:44": "copy",
+   "crates/forge-check/src/exec/action/code.rs:22": "owner",
+   "crates/forge-check/src/exec/action/code.rs:40": "owner"
+  },
+  "diffs": [
+   {
+    "input": "an extension whose check entry `runs` excludes the trigger, called through `forge internal <function>`",
+    "answers": [
+     "crates/forge-check/src/exec/action/code.rs:48: not run (08.66 gate)",
+     "crates/forge-cli/src/internal.rs:44: run (no gate)"
+    ]
+   },
+   {
+    "input": "an extension that panics",
+    "answers": [
+     "code.rs (catch_unwind): 'the extension broke' forge-failure",
+     "internal.rs:44: the process aborts"
+    ]
+   },
+   {
+    "input": "test-edits through forge internal",
+    "answers": [
+     "code.rs: the session's ApprovedTests",
+     "internal.rs:44: empty ApprovedTests (approvals ignored)"
+    ]
+   }
+  ],
+  "findings": [
+   {
+    "code": "DUP",
+    "family": "sdk",
+    "at": "crates/forge-cli/src/internal.rs:44",
+    "others": [
+     "crates/forge-check/src/exec/action/code.rs:22",
+     "crates/forge-check/src/exec/action/code.rs:40",
+     "crates/forge-sdk/src/registry.rs:222"
+    ],
+    "what": "`forge internal <function>` re-decides the call: no runs-trigger gate, no catch_unwind, empty ApprovedTests, NoTools; registry.rs:222 claims the name was checked against the Catalog but internal.rs never checks it. No product code spawns it and no test calls it.",
+    "evidence": "internal.rs:44 Engine::call by a raw command-line name; code.rs:48 has the gate; ApprovedTests::new() empty; Ports::of(world,&NoTools)",
+    "severity": "drift",
+    "input": "an extension that panics called through forge internal: the process aborts instead of a forge-failure",
+    "gap": "G1",
+    "src": [
+     "conv/fresh-r0:25"
+    ]
+   }
+  ],
+  "enf": "forge internal calls forge-check's code.rs entry (one call path); Engine::call pub(crate)"
+ },
+ "env-example check": {
+  "st": "single",
+  "on": "crates/forge-extensions/src/support/env_template.rs:1",
+  "os": "forge_extensions::support::env_template",
+  "kinds": {
+   "crates/forge-extensions/src/python/env_example.rs:1": "delegate",
+   "crates/forge-extensions/src/typescript/env_example.rs:1": "delegate"
+  },
+  "enf": "the two language extensions only read their settings fields and hand them to env_template"
+ },
+ "environment activation": {
+  "st": "single",
+  "on": "crates/forge-packs/src/model/environment.rs:58",
+  "os": "forge_packs::model::environment (data) and forge_app::activate (the act)",
+  "kinds": {
+   "crates/forge-app/src/hook/decide/mod.rs:112": "local"
+  },
+  "enf": "activation exports built only by forge-app activate"
+ },
+ "environment entry as written": {
+  "st": "single",
+  "on": "crates/forge-packs/src/wire/ecosystem.rs:99",
+  "os": "forge_packs::wire::ecosystem (wire) -> model::environment",
+  "kinds": {
+   "crates/forge-packs/src/model/ecosystem.rs:152": "delegate",
+   "crates/forge-packs/src/model/environment.rs:35": "delegate"
+  },
+  "enf": "wire types pub(crate)"
+ },
+ "extensions shared support": {
+  "st": "single",
+  "on": "crates/forge-extensions/src/support/mod.rs:1",
+  "os": "forge_extensions::support",
+  "kinds": {
+   "crates/forge-extensions/src/lib.rs:1": "glue"
+  },
+  "enf": "support stays pub(crate)"
+ },
+ "failure met through the SDK": {
+  "st": "single",
+  "on": "crates/forge-sdk/src/error.rs:22",
+  "os": "forge_sdk::error (SdkError)",
+  "kinds": {
+   "crates/forge-extensions/src/support/mod.rs:39": "delegate"
+  },
+  "enf": "ExtError wraps SdkError (#[from]); no stringified failures"
+ },
+ "file of a dotted Python module": {
+  "st": "multi-differ",
+  "on": "none",
+  "os": "forge_ecosystems::python (module resolution exposed through the SDK)",
+  "kinds": {
+   "crates/forge-ecosystems/src/python/reach.rs:131": "copy",
+   "crates/forge-ecosystems/src/python/reach.rs:148": "copy",
+   "crates/forge-extensions/src/python/drf_permissions.rs:137": "copy",
+   "crates/forge-extensions/src/python/drf_permissions.rs:155": "copy",
+   "crates/forge-extensions/src/python/import_linter.rs:236": "copy"
+  },
+  "enf": "one resolver behind the SDK; extensions call it",
+  "diffs": [
+   {
+    "input": "`from config.base import *` with files config/base.py and appconfig/base.py",
+    "answers": [
+     "crates/forge-extensions/src/python/drf_permissions.rs:155 imported(): follows both (ends_with without a path boundary)",
+     "crates/forge-extensions/src/python/import_linter.rs:236: requires `/config/base.py` or exact",
+     "crates/forge-ecosystems/src/python/reach.rs:131: resolves from the roots only"
+    ]
+   },
+   {
+    "input": "several matching files",
+    "answers": [
+     "import_linter.rs:236: the shortest path",
+     "drf_permissions.rs:155: all of them"
+    ]
+   }
+  ]
+ },
+ "file unwritable at a path": {
+  "st": "multi-same",
+  "on": "crates/forge-core/src/fs.rs:11",
+  "os": "forge_core::fs (WriteError, wrapped with #[from])",
+  "kinds": {
+   "crates/forge-capabilities/src/error.rs:86": "copy",
+   "crates/forge-core/src/world/http.rs:51": "copy",
+   "crates/forge-extensions/src/support/mod.rs:62": "copy",
+   "crates/forge-launcher/src/download.rs:57": "copy",
+   "crates/forge-launcher/src/download.rs:131": "local"
+  },
+  "diffs": [],
+  "enf": "variants wrap forge_core::fs::WriteError (#[from]); CI pattern for \"cannot write {\" outside forge-core"
+ },
+ "files a reader writes for a run": {
+  "st": "multi-differ",
+  "on": "crates/forge-check/src/exec/action/tool.rs:223",
+  "os": "forge_tools (one reader-run builder both call)",
+  "kinds": {
+   "crates/forge-tools/src/sdk.rs:169": "copy"
+  },
+  "add": {
+   "crates/forge-check/src/exec/action/tool.rs:223": "owner"
+  },
+  "diffs": [
+   {
+    "input": "a reader whose `writes.from: blocks`",
+    "answers": [
+     "crates/forge-check/src/exec/action/tool.rs:223 (rule run): written",
+     "crates/forge-tools/src/sdk.rs:169 (pack code): refused with a forge-failure note"
+    ]
+   }
+  ],
+  "patch": {
+   "DUP crates/forge-tools/src/sdk.rs:169": {
+    "input": "pack code calling a tool operation whose reader writes `from: blocks`: refused with a forge-failure note; the same reader in a rule run writes the blocks",
+    "others": [
+     "crates/forge-check/src/exec/action/tool.rs:223"
+    ]
+   }
+  },
+  "enf": "write_files lives once in forge-tools; forge-check calls it"
+ },
+ "forge commands the agent may run": {
+  "st": "multi-differ",
+  "on": "none",
+  "os": "forge_cli::cli (one command table carrying 'agent may run'); forge-capabilities reads USE from it",
+  "kinds": {
+   "crates/forge-app/src/check.rs:53": "copy",
+   "crates/forge-app/src/check.rs:56": "copy",
+   "crates/forge-capabilities/src/deliver.rs:17": "copy",
+   "crates/forge-app/src/exit.rs:90": "local",
+   "crates/forge-capabilities/src/session.rs:174": "local"
+  },
+  "enf": "agent-may-run as an attribute of the clap Command enum; AGENT_COMMANDS goes"
+ },
+ "forge internal entry": {
+  "st": "single",
+  "on": "crates/forge-cli/src/internal.rs:18",
+  "os": "forge_cli::internal",
+  "kinds": {
+   "crates/forge-cli/src/cli.rs:240": "delegate",
+   "crates/forge-cli/src/internal.rs:1": "owner",
+   "crates/forge-cli/src/internal.rs:18": "owner"
+  },
+  "enf": "exits through Exit (no literal codes)"
+ },
+ "framework names in pack code": {
+  "st": "no-owner",
+  "on": "none",
+  "os": "pack data of each pack (python/django, typescript ...), read by the extensions",
+  "enf": "CI pattern for framework literals in forge-extensions; names come from the code entry's data"
+ },
+ "how an ecosystem installs packages": {
+  "st": "single"
+ },
+ "identifier at an offset": {
+  "st": "multi-differ",
+  "on": "crates/forge-ecosystems/src/lsp.rs:264",
+  "os": "forge_sdk text helpers taking the language's identifier rule (Unicode XID for Python, `$` for JS/TS) as data",
+  "kinds": {
+   "crates/forge-ecosystems/src/python/types.rs:436": "copy",
+   "crates/forge-extensions/src/support/text.rs:6": "copy",
+   "crates/forge-extensions/src/docs/mentions.rs:259": "copy",
+   "crates/forge-ecosystems/src/typescript/tsscan/names.rs:25": "delegate",
+   "crates/forge-ecosystems/src/python/types.rs:459": "delegate"
+  },
+  "enf": "one identifier module parameterised by the language's rule; extensions call it",
+  "diffs": [
+   {
+    "input": "Python `class Caf\u00e9` named by a definition location",
+    "answers": [
+     "crates/forge-ecosystems/src/python/types.rs:459 word_at (ASCII): `Caf`",
+     "crates/forge-ecosystems/src/python/types.rs:436 last_name (Unicode): `Caf\u00e9`"
+    ]
+   },
+   {
+    "input": "Python text `$x`",
+    "answers": [
+     "crates/forge-extensions/src/support/text.rs:6 is_word: one word `$x`",
+     "crates/forge-ecosystems/src/lsp.rs:264 is_word with DOLLAR=false (Python): `x`"
+    ]
+   }
+  ]
+ },
+ "install method of this Forge": {
+  "st": "single",
+  "on": "crates/forge-app/src/self_update.rs:21",
+  "os": "forge_app::self_update",
+  "diffs": [],
+  "kinds": {
+   "crates/forge-app/src/self_update.rs:14": "local",
+   "packs/python/commands/pipx.yaml:1": "local",
+   "packs/python/uv/tools/uv.yaml:39": "local"
+  },
+  "enf": "Method enum private to self_update"
+ },
+ "interpreter of an environment": {
+  "st": "multi-differ",
+  "on": "crates/forge-ecosystems/src/python/probe.rs:53",
+  "os": "forge_ecosystems::python::probe (the probed `interpreter` value)",
+  "kinds": {
+   "crates/forge-ecosystems/src/python/probe.rs:53": "owner",
+   "crates/forge-ecosystems/src/python/environment.rs:118": "copy",
+   "crates/forge-ecosystems/src/python/reach.rs:266": "local"
+  },
+  "enf": "check_isolated reads the probed interpreter"
+ },
+ "items of a display": {
+  "st": "single",
+  "on": "crates/forge-extensions/src/support/pyast.rs:253",
+  "os": "forge_extensions::support::pyast",
+  "kinds": {
+   "crates/forge-extensions/src/python/drf_permissions.rs:216": "delegate"
+  },
+  "enf": "pyast helpers pub(crate); drf reads displays through them"
+ },
+ "last name of an expression": {
+  "st": "multi-differ",
+  "on": "crates/forge-ecosystems/src/lsp.rs:294",
+  "os": "forge_sdk text helpers (identifier rule as data)",
+  "kinds": {
+   "crates/forge-ecosystems/src/lsp.rs:294": "owner",
+   "crates/forge-ecosystems/src/python/types.rs:436": "copy",
+   "crates/forge-ecosystems/src/typescript/tsscan/members.rs:35": "delegate",
+   "crates/forge-extensions/src/python/public_api.rs:135": "local",
+   "crates/forge-extensions/src/support/pyast.rs:130": "local",
+   "crates/forge-extensions/src/support/pyast.rs:142": "local"
+  },
+  "diffs": [
+   {
+    "input": "Python `caf\u00e9.x` (non-ASCII name)",
+    "answers": [
+     "crates/forge-ecosystems/src/lsp.rs:294 last_word (ASCII): `x` only after an ASCII run, `caf` truncation on the left part",
+     "crates/forge-ecosystems/src/python/types.rs:436 last_name (Unicode): accepts `caf\u00e9.x`"
+    ]
+   }
+  ],
+  "enf": "one last-name helper with the identifier rule as a parameter"
+ },
+ "launcher's choice when the pin is not cached": {
+  "st": "single",
+  "on": "crates/forge-launcher/src/command.rs:27",
+  "os": "forge_launcher::command",
+  "kinds": {
+   "crates/forge-launcher/src/command.rs:7": "local",
+   "crates/forge-launcher/src/lib.rs:186": "delegate"
+  },
+  "enf": "OnMissing built only by Command::on_missing"
+ },
+ "level a command works on": {
+  "st": "single",
+  "on": "crates/forge-app/src/project.rs:1",
+  "os": "forge_app::project",
+  "kinds": {
+   "crates/forge-cli/src/cli.rs:276": "delegate",
+   "crates/forge-app/src/check.rs:149": "delegate"
+  },
+  "enf": "Loaded::load the only loader; forge-cli only maps flags to a Target"
+ },
+ "limits of a part of Forge": {
+  "st": "no-owner",
+  "on": "none",
+  "os": "policy types of DR13 (RunPolicy, PhaseTraits, Budgets) in the crate that owns each behaviour",
+  "enf": "CI pattern: behaviour numbers (Duration, sizes, counts) only inside policy types; module consts flagged"
+ },
+ "lines joined with a trailing newline": {
+  "st": "multi-same",
+  "on": "none",
+  "os": "forge_core text helper",
+  "diffs": [],
+  "kinds": {
+   "crates/forge-apply/src/edit/block.rs:61": "copy",
+   "crates/forge-apply/src/setup/edit.rs:80": "copy",
+   "crates/forge-apply/src/setup/edit.rs:130": "copy"
+  },
+  "enf": "one helper; CI pattern for `.join(\"\\n\") + \"\\n\"`"
+ },
+ "linked grammars": {
+  "st": "single",
+  "on": "crates/forge-sdk/src/registry.rs:285",
+  "os": "forge_sdk::registry (grammar names from the registered languages)",
+  "kinds": {
+   "crates/forge-check/src/exec/astgrep.rs:43": "delegate"
+  },
+  "enf": "language names only in registrations (INV4)"
+ },
+ "lock files of a package manager": {
+  "st": "multi-differ",
+  "on": "none",
+  "os": "forge_packs::model::ecosystem (each manager's ecosystem.yaml `locks` entry: files, rank, lock op; data locks, the lockfiles role and the policies derived from it)",
+  "enf": "one locks declaration per manager in pack data; a load-time check that data locks, role lockfiles and policy lists agree with it",
+  "diffs": [
+   {
+    "input": "stale bun.lock",
+    "answers": [
+     "packs/typescript/bun/data/locks.yaml:11 (told to the agent): `bun install --lockfile-only` (scripts run)",
+     "packs/typescript/bun/tools/bun.yaml:74 lock op (lock-sync): `--ignore-scripts`"
+    ]
+   },
+   {
+    "input": "a repository holding both bun.lock and package-lock.json",
+    "answers": [
+     "data locks rank (lock-updated): npm 2 before bun 4",
+     "ecosystem.yaml locks rank (dependency readers): bun 10 before npm 40"
+    ]
+   },
+   {
+    "input": "a project locked with npm-shrinkwrap.json",
+    "answers": [
+     "js-packaging-files role and npm environment setup: a lock",
+     "js-type-environment role, data locks.npm and lockfile-lint read.names: not a lock"
+    ]
+   },
+   {
+    "input": "a rule using @lockfiles on Pipfile.lock",
+    "answers": [
+     "packs/code/roles/lockfiles.yaml (6 names): not a lock (source)",
+     "packs/safety/policies/lockfile-hand-edit.yaml (19 names): a lock"
+    ]
+   }
+  ],
+  "patch": {
+   "DOC packs/python/uv/data/locks.yaml:1": {
+    "severity": "smell",
+    "others": [
+     "packs/supply-chain/data/new-deps.yaml:1"
+    ]
+   }
+  }
+ },
+ "locked versions of a lock": {
+  "st": "single",
+  "on": "crates/forge-sdk/src/ecosystem.rs:41",
+  "os": "forge_sdk::ecosystem (LockReader contract); forge-ecosystems implements",
+  "kinds": {
+   "crates/forge-model/src/ports.rs:247": "delegate",
+   "crates/forge-ecosystems/src/python/mod.rs:171": "delegate",
+   "crates/forge-ecosystems/src/python/mod.rs:188": "delegate",
+   "crates/forge-ecosystems/src/typescript/mod.rs:86": "delegate",
+   "crates/forge-ecosystems/src/typescript/mod.rs:91": "delegate",
+   "crates/forge-ecosystems/src/typescript/mod.rs:107": "delegate",
+   "crates/forge-ecosystems/src/typescript/mod.rs:134": "delegate",
+   "crates/forge-ecosystems/src/typescript/mod.rs:163": "delegate"
+  },
+  "enf": "lock readers registered by name; forge-model asks through the port only"
+ },
+ "lookup of a dependency on its registry": {
+  "st": "single",
+  "on": "crates/forge-extensions/src/supply_chain/new_deps/mod.rs:62",
+  "os": "forge_extensions::supply_chain::new_deps",
+  "kinds": {
+   "crates/forge-extensions/src/supply_chain/new_deps/npm.rs:1": "local",
+   "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:1": "local"
+  },
+  "enf": "private to new-deps"
+ },
+ "lowest version of a Poetry/Pipenv constraint": {
+  "st": "multi-same",
+  "on": "crates/forge-ecosystems/src/python/mod.rs:150",
+  "os": "forge_ecosystems::python (table_constraint + poetry_lowest)",
+  "kinds": {
+   "crates/forge-ecosystems/src/python/mod.rs:150": "owner",
+   "crates/forge-ecosystems/src/python/mod.rs:161": "copy",
+   "crates/forge-ecosystems/src/python/requirements.rs:67": "delegate"
+  },
+  "diffs": [],
+  "enf": "table_spec replaced by table_constraint(v).map_or(Unknown, poetry_lowest)"
+ },
+ "manifests reader of the engine": {
+  "st": "single",
+  "on": "crates/forge-check/src/manifest.rs:23",
+  "os": "forge_check::manifest",
+  "kinds": {
+   "crates/forge-check/src/functions/mod.rs:44": "delegate"
+  },
+  "enf": "Manifests pub(crate)"
+ },
+ "meaning carried by booleans and parallel options": {
+  "st": "no-owner",
+  "on": "none",
+  "os": "each owning type (enums in place of bools, DR4)",
+  "enf": "clippy fn_params_excessive_bools / struct_excessive_bools at deny"
+ },
+ "milliseconds of a duration": {
+  "st": "multi-same",
+  "on": "crates/forge-services/src/lifecycle.rs:119",
+  "os": "forge_core (one saturating conversion)",
+  "kinds": {
+   "crates/forge-services/src/lifecycle.rs:119": "owner",
+   "crates/forge-app/src/pack/rules.rs:123": "copy"
+  },
+  "diffs": [],
+  "enf": "one helper in forge-core"
+ },
+ "module dependency direction": {
+  "st": "no-owner",
+  "on": "none",
+  "os": "each crate's module tree (DR2: siblings in one direction)",
+  "enf": "a CI script over `use super::`/`crate::` edges that fails on sibling cycles"
+ },
+ "module path separator": {
+  "st": "single",
+  "on": "crates/forge-ecosystems/src/type_server.rs:24",
+  "os": "forge_ecosystems::type_server (per-language trait const)",
+  "add": {
+   "crates/forge-ecosystems/src/type_server.rs:24": "owner"
+  },
+  "kinds": {
+   "crates/forge-ecosystems/src/python/types.rs:56": "delegate",
+   "crates/forge-ecosystems/src/typescript/types.rs:148": "delegate"
+  },
+  "enf": "the trait const is the only place; each language sets it"
+ },
+ "module path without its extension": {
+  "st": "multi-differ",
+  "on": "none",
+  "os": "forge_ecosystems::typescript (module resolution, extension list from the pack's languages.files data)",
+  "kinds": {
+   "crates/forge-ecosystems/src/typescript/types.rs:292": "copy",
+   "crates/forge-extensions/src/docs/mentions.rs:49": "copy",
+   "crates/forge-extensions/src/typescript/public_api.rs:131": "copy",
+   "crates/forge-extensions/src/typescript/public_api.rs:207": "copy",
+   "crates/forge-extensions/src/typescript/public_api.rs:21": "copy",
+   "crates/forge-extensions/src/typescript/snapshot_stale.rs:102": "copy"
+  },
+  "enf": "one resolver; extension list from pack data"
+ },
+ "note for the person": {
+  "st": "multi-same",
+  "on": "crates/forge-sdk/src/action.rs:517",
+  "os": "forge_sdk::action (Note::new with its kind)",
+  "kinds": {
+   "crates/forge-sdk/src/action.rs:487": "local",
+   "crates/forge-extensions/src/support/mod.rs:246": "delegate"
+  },
+  "diffs": [],
+  "enf": "Note fields private; one constructor"
+ },
+ "npm packages of a release": {
+  "st": "multi-same",
+  "on": "npm/stage.mjs:0",
+  "os": "npm/stage.mjs (writes package.json and launcher per platform from one table)",
+  "kinds": {
+   "npm/claude-forge/bin/claude-forge.js:0": "copy",
+   "npm/claude-forge/package.json:0": "copy",
+   "npm/stage.mjs:0": "owner",
+   "python/pyproject.toml:0": "copy"
+  },
+  "diffs": [],
+  "enf": "release.yml checks staged package names and versions against one platform table"
+ },
+ "npm registries": {
+  "st": "multi-same",
+  "on": "crates/forge-extensions/src/supply_chain/new_deps/npm.rs:53",
+  "os": "forge_extensions::supply_chain::new_deps::npm (public URL from data registries.npm.url)",
+  "kinds": {
+   "crates/forge-extensions/src/supply_chain/new_deps/npm.rs:92": "copy"
+  },
+  "enf": "the public registry URL read from data only",
+  "add": {
+   "packs/supply-chain/data/new-deps.yaml:5": "owner"
+  }
+ },
+ "one word per concept": {
+  "st": "no-owner",
+  "on": "none",
+  "os": "glossary (ADR 0026) checked by a CI name scan",
+  "enf": "CI script: pub items with the same name in two crates must be listed as intended"
+ },
+ "package added as a test dependency": {
+  "st": "single",
+  "on": "crates/forge-sdk/src/ecosystem.rs:200",
+  "os": "forge_sdk::ecosystem (WriteDeps contract); forge-ecosystems implements",
+  "kinds": {
+   "crates/forge-sdk/src/setup.rs:58": "local",
+   "crates/forge-ecosystems/src/python/mod.rs:206": "delegate",
+   "crates/forge-ecosystems/src/typescript/mod.rs:195": "delegate"
+  },
+  "enf": "write-deps code registered by name; extensions return packages, never edit manifests"
+ },
+ "package directories of an environment": {
+  "st": "multi-differ",
+  "on": "crates/forge-ecosystems/src/python/probe.rs:31",
+  "os": "forge_ecosystems::python::probe (the environment's `packages` value)",
+  "kinds": {
+   "crates/forge-ecosystems/src/python/probe.rs:31": "owner",
+   "crates/forge-ecosystems/src/python/environment.rs:72": "copy",
+   "crates/forge-ecosystems/src/python/reach.rs:265": "copy"
+  },
+  "enf": "reach and site_files read the probed `packages` value; probe value keys typed (not a string map)"
+ },
+ "parsed project Python files": {
+  "st": "single",
+  "on": "crates/forge-extensions/src/python/drf_permissions.rs:72",
+  "os": "forge_extensions::support::pyast (one parse of the unit's files per call)",
+  "kinds": {
+   "crates/forge-extensions/src/python/drf_permissions.rs:78": "local",
+   "crates/forge-extensions/src/python/public_api.rs:81": "local"
+  },
+  "enf": "a parse helper in support used by drf-permissions and public-api-py"
+ },
+ "platform's release target triple": {
+  "st": "multi-same",
+  "on": "crates/forge-core/src/platform.rs:65",
+  "os": "forge_core::platform (forge_triple); release.yml, install.sh, npm read one platform table",
+  "kinds": {
+   "crates/forge-core/src/platform.rs:65": "owner",
+   ".github/workflows/release.yml:57": "copy",
+   "install.sh:32": "copy",
+   "npm/claude-forge/bin/claude-forge.js:8": "copy",
+   "npm/stage.mjs:13": "copy"
+  },
+  "diffs": [],
+  "enf": "one platform table (release matrix) the scripts read; a test pins install.sh against forge_triple"
+ },
+ "plugin settings": {
+  "st": "single",
+  "on": "crates/forge-extensions/src/python/pytest_settings/mod.rs:60",
+  "os": "forge_extensions::python::pytest_settings",
+  "enf": "private to pytest_settings"
+ },
+ "ports of a use case": {
+  "st": "single",
+  "on": "crates/forge-app/src/port.rs:18",
+  "os": "forge_app::port",
+  "kinds": {
+   "crates/forge-app/src/port.rs:1": "owner",
+   "crates/forge-cli/src/terminal.rs:1": "delegate",
+   "crates/forge-cli/src/terminal.rs:15": "delegate",
+   "crates/forge-core/src/world/mod.rs:23": "local"
+  },
+  "enf": "forge-cli implements the port traits; use cases see only the traits"
+ },
+ "process identity": {
+  "st": "no-owner",
+  "on": "none",
+  "os": "forge_core::world (a Proc/Env port answering this process's id)",
+  "enf": "clippy disallowed-methods std::process::id outside forge-core world"
+ },
+ "program name": {
+  "st": "multi-differ",
+  "on": "crates/forge-core/src/lib.rs:38",
+  "os": "forge_core (PROGRAM, every text formats it)",
+  "kinds": {
+   "crates/forge-core/src/lib.rs:38": "owner",
+   "crates/forge-core/src/lib.rs:35": "local",
+   "crates/forge-app/src/servers.rs:413": "copy",
+   "crates/forge-apply/src/desired/commit.rs:12": "copy",
+   "crates/forge-apply/src/desired/commit.rs:15": "copy",
+   "crates/forge-apply/src/desired/mod.rs:119": "copy",
+   "crates/forge-apply/src/diff/blocks.rs:10": "copy",
+   "crates/forge-capabilities/src/error.rs:111": "copy",
+   "crates/forge-capabilities/src/store.rs:52": "copy",
+   "crates/forge-core/src/world/http.rs:215": "copy"
+  },
+  "enf": "CI pattern for \"claude-forge\" and \"`forge \" literals outside forge-core lib.rs; texts format PROGRAM",
+  "diffs": [
+   {
+    "input": "advice text naming a command, with only the claude-forge binary on PATH (cargo install)",
+    "answers": [
+     "crates/forge-capabilities/src/store.rs:52 OffReason/KeyRefused, apply/ask.rs, apply/mod.rs: `forge \u2026` (no such command on PATH)",
+     "texts formatting PROGRAM (crates/forge-core/src/lib.rs:38): `claude-forge \u2026`"
+    ]
+   }
+  ]
+ },
+ "public api removal hint": {
+  "st": "multi-same",
+  "on": "none",
+  "os": "forge_extensions::support (one removal hint shared by public-api-py and -ts)",
+  "kinds": {
+   "crates/forge-extensions/src/python/public_api.rs:23": "copy",
+   "crates/forge-extensions/src/typescript/public_api.rs:18": "copy"
+  },
+  "diffs": [],
+  "enf": "one const in support"
+ },
+ "public surface of a crate": {
+  "st": "no-owner",
+  "on": "none",
+  "os": "each crate's lib.rs (narrowest visibility, DR16)",
+  "enf": "unreachable_pub at deny plus a CI scan of pub items named by no other crate"
+ },
+ "python-modules code": {
+  "st": "single"
+ },
+ "python-paths prepare": {
+  "st": "single",
+  "on": "crates/forge-ecosystems/src/python/environment.rs:1",
+  "os": "forge_ecosystems::python::environment",
+  "kinds": {
+   "crates/forge-sdk/src/ecosystem.rs:134": "delegate"
+  },
+  "enf": "prepare code registered by name; contract in forge-sdk"
+ },
+ "quoted strings of a text": {
+  "st": "multi-differ",
+  "on": "none",
+  "os": "forge_core (one `quoted(&str)` for JSON/YAML scalars); forge_extensions::python::alembic (one quoted-string regex)",
+  "kinds": {
+   "crates/forge-app/src/check.rs:427": "copy",
+   "crates/forge-app/src/forge_yaml.rs:39": "copy",
+   "crates/forge-app/src/servers.rs:422": "copy",
+   "crates/forge-extensions/src/python/alembic/fk_index.rs:107": "copy",
+   "crates/forge-extensions/src/python/alembic/fk_index.rs:115": "copy",
+   "crates/forge-extensions/src/python/alembic/mod.rs:15": "copy",
+   "crates/forge-extensions/src/typescript/prisma_drops.rs:199": "copy",
+   "crates/forge-extensions/src/typescript/test_runners/edit.rs:220": "copy"
+  },
+  "enf": "one helper per form; CI pattern for serde_json::to_string(&str) quoting outside it"
+ },
+ "reading of a tool operation run": {
+  "st": "multi-differ",
+  "on": "none",
+  "os": "forge_tools (one reader-run builder: placeholders, writes, copies, report, ReadContext, keep)",
+  "kinds": {
+   "crates/forge-check/src/exec/action.rs:204": "copy",
+   "crates/forge-check/src/exec/action.rs:210": "copy",
+   "crates/forge-check/src/exec/action/once.rs:36": "copy",
+   "crates/forge-check/src/exec/action/once.rs:92": "copy",
+   "crates/forge-check/src/exec/action/tool.rs:21": "copy",
+   "crates/forge-check/src/exec/action/tool.rs:223": "copy",
+   "crates/forge-tools/src/sdk.rs:73": "copy",
+   "crates/forge-tools/src/sdk.rs:169": "copy",
+   "crates/forge-tools/src/sdk.rs:199": "copy",
+   "crates/forge-tools/src/sdk.rs:206": "copy"
+  },
+  "enf": "one builder in forge-tools; forge-check and the SDK port call it"
+ },
+ "refusal of apply --upgrade with a newer pin": {
+  "st": "multi-differ",
+  "on": "crates/forge-launcher/src/lib.rs:175",
+  "os": "forge_launcher (it runs first for every non-user command)",
+  "kinds": {
+   "crates/forge-launcher/src/lib.rs:175": "owner",
+   "crates/forge-launcher/src/lib.rs:128": "owner",
+   "crates/forge-app/src/apply/ask.rs:60": "copy"
+  },
+  "enf": "forge-app's upgrade_refusal goes; Refusal built only by the launcher"
+ },
+ "registration of ecosystem code": {
+  "st": "single",
+  "on": "crates/forge-ecosystems/src/lib.rs:27",
+  "os": "forge_ecosystems (lib.rs register)",
+  "kinds": {
+   "crates/forge-ecosystems/src/docker/mod.rs:22": "delegate",
+   "crates/forge-ecosystems/src/python/mod.rs:28": "delegate",
+   "crates/forge-ecosystems/src/typescript/mod.rs:21": "delegate"
+  },
+  "enf": "per-pack register fns pub(crate); lib.rs register the only entry"
+ },
+ "registry name and range of an npm spec": {
+  "st": "multi-same",
+  "on": "crates/forge-ecosystems/src/typescript/mod.rs:73",
+  "os": "forge_ecosystems::typescript (npm spec reader)",
+  "kinds": {
+   "crates/forge-ecosystems/src/typescript/mod.rs:73": "owner",
+   "crates/forge-extensions/src/supply_chain/new_deps/npm.rs:33": "copy",
+   "crates/forge-extensions/src/typescript/test_runners/mod.rs:49": "copy"
+  },
+  "diffs": [],
+  "enf": "extensions read specs through the SDK (registered names code) or the request"
+ },
+ "registry of pack code": {
+  "st": "multi-same",
+  "on": "crates/forge-cli/src/code.rs:7",
+  "os": "forge_cli::code (registry(), called by the test)",
+  "kinds": {
+   "crates/forge-cli/src/code.rs:1": "owner",
+   "crates/forge-cli/src/code.rs:7": "owner",
+   "crates/forge-cli/tests/refusals.rs:17": "copy",
+   "crates/forge-sdk/src/registry.rs:1": "owner",
+   "crates/forge-sdk/src/registry.rs:38": "owner",
+   "crates/forge-sdk/src/registry.rs:160": "owner"
+  },
+  "diffs": [],
+  "enf": "expose code::registry() to the test (lib target or #[path]); no copy"
+ },
+ "release asset name and checksum line": {
+  "st": "multi-same",
+  "on": "crates/forge-launcher/src/download.rs:123",
+  "os": "forge_launcher::download; install.sh checked against it by a test",
+  "kinds": {
+   "crates/forge-launcher/src/download.rs:123": "owner",
+   "crates/forge-launcher/src/download.rs:103": "owner",
+   "install.sh:43": "copy",
+   "install.sh:74": "copy"
+  },
+  "diffs": [],
+  "enf": "a test runs install.sh's name/sum logic against download.rs fixtures"
+ },
+ "repository the working directory is in": {
+  "st": "multi-differ",
+  "on": "none",
+  "os": "forge_core (one workspace(env, git): start directory, toplevel, project root) used by the launcher, the CLI and the hooks",
+  "kinds": {
+   "crates/forge-app/src/project.rs:55": "copy",
+   "crates/forge-app/src/hook/scope.rs:89": "copy",
+   "crates/forge-app/src/hook/scope.rs:107": "copy",
+   "crates/forge-launcher/src/lib.rs:72": "copy",
+   "crates/forge-launcher/src/pin.rs:74": "copy",
+   "crates/forge-core/src/world/git.rs:22": "owner",
+   "crates/forge-app/src/exit.rs:48": "local"
+  },
+  "enf": "one forge-core workspace() all three call"
+ },
+ "request about a unit": {
+  "st": "multi-differ",
+  "on": "none",
+  "os": "forge_check (one builder of UnitRequest from the plan, a unit and a code entry, called by check actions and setup actions)",
+  "kinds": {
+   "crates/forge-app/src/pipeline.rs:299": "copy",
+   "crates/forge-app/src/pipeline.rs:324": "copy",
+   "crates/forge-check/src/exec/action/code.rs:98": "copy",
+   "crates/forge-check/src/run/unit_data.rs:16": "copy",
+   "crates/forge-check/src/run/unit_data.rs:49": "copy",
+   "crates/forge-check/src/run/unit_data.rs:68": "copy",
+   "crates/forge-sdk/src/action.rs:290": "owner",
+   "crates/forge-sdk/src/setup.rs:25": "local"
+  },
+  "enf": "UnitRequest fields private with one constructor in forge-check"
+ },
+ "request part read as a type": {
+  "st": "single",
+  "on": "crates/forge-sdk/src/action.rs:336",
+  "os": "forge_sdk::action (typed read of settings/with/value/data, one error per part)",
+  "kinds": {
+   "crates/forge-extensions/src/support/mod.rs:54": "delegate",
+   "crates/forge-extensions/src/support/mod.rs:211": "delegate",
+   "crates/forge-extensions/src/support/mod.rs:278": "delegate",
+   "crates/forge-sdk/src/data.rs:24": "owner",
+   "crates/forge-sdk/src/error.rs:33": "owner"
+  },
+  "enf": "SdkError::DataShape renamed per part (Shape{part}); extensions read only through it"
+ },
+ "requirements of a requirements file": {
+  "st": "multi-differ",
+  "on": "crates/forge-ecosystems/src/python/requirements.rs:107",
+  "os": "forge_ecosystems::python::requirements (reachable from extensions through a registered form)",
+  "kinds": {
+   "crates/forge-ecosystems/src/python/requirements.rs:107": "owner",
+   "crates/forge-ecosystems/src/python/requirements.rs:91": "owner",
+   "crates/forge-ecosystems/src/python/mod.rs:59": "delegate",
+   "crates/forge-ecosystems/src/python/mod.rs:65": "delegate",
+   "crates/forge-extensions/src/python/pinned_requirements.rs:38": "copy",
+   "crates/forge-extensions/src/python/pinned_requirements.rs:54": "copy",
+   "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:126": "copy"
+  },
+  "enf": "extensions read requirements through the request or a registered form"
+ },
+ "role id an extension reads": {
+  "st": "no-owner",
+  "on": "none",
+  "os": "the code entry's declared roles (pack data); one const per name in forge_extensions::support",
+  "enf": "role names come from the code entry's declaration (load-time check that every Call::role name is declared)",
+  "diffs": [
+   {
+    "input": "a Django project whose migrations live outside migrations/",
+    "answers": [
+     "path literal `migrations/` in the extension: judged as source",
+     "a declared role would name them: judged as migrations"
+    ]
+   }
+  ]
+ },
+ "rule-test manifest": {
+  "st": "single",
+  "on": "crates/forge-sdk/src/ecosystem.rs:170",
+  "os": "forge_sdk::ecosystem (contract); forge-ecosystems implements",
+  "kinds": {
+   "crates/forge-ecosystems/src/python/mod.rs:202": "delegate",
+   "crates/forge-ecosystems/src/typescript/mod.rs:191": "delegate",
+   "crates/forge-app/src/pack/install.rs:55": "delegate"
+  },
+  "enf": "manifest code registered per ecosystem; forge-app asks the Registry"
+ },
+ "running version of Forge in the launcher": {
+  "st": "multi-differ",
+  "on": "crates/forge-launcher/src/lib.rs:95",
+  "os": "forge_launcher (Situation.running)",
+  "kinds": {
+   "crates/forge-launcher/src/lib.rs:95": "owner",
+   "crates/forge-launcher/src/lib.rs:230": "local",
+   "crates/forge-launcher/src/lib.rs:231": "copy"
+  },
+  "diffs": [
+   {
+    "input": "a Situation built with another running version (the decide input, as tests do)",
+    "answers": [
+     "crates/forge-launcher/src/lib.rs:186 missing/decide: Situation.running",
+     "crates/forge-launcher/src/lib.rs:231 not_downloaded: FORGE_VERSION"
+    ]
+   }
+  ],
+  "enf": "FORGE_VERSION read once into Situation::read; decide paths take Situation"
+ },
+ "script install of a release": {
+  "st": "multi-same",
+  "on": "install.sh:0",
+  "os": "install.sh (one installer); the curl line built from forge_core REPOSITORY",
+  "kinds": {
+   "install.sh:0": "owner"
+  },
+  "add": {
+   "npm/claude-forge/bin/claude-forge.js:14": "copy",
+   "crates/forge-app/src/host/hooks.rs:119": "copy"
+  },
+  "diffs": [],
+  "enf": "the curl line is one const in forge-core; the npm launcher text generated by stage.mjs from it"
+ },
+ "seconds per day": {
+  "st": "multi-same",
+  "on": "none",
+  "os": "forge_core (time::DAY)",
+  "kinds": {
+   "crates/forge-app/src/hook/budgets.rs:97": "copy",
+   "crates/forge-extensions/src/supply_chain/new_deps/mod.rs:37": "copy"
+  },
+  "add": {
+   "crates/forge-check/src/exec/keys.rs:31": "copy",
+   "crates/forge-check/src/exec/keys/ops/requirements.rs:18": "copy",
+   "crates/forge-packs/src/model/keys.rs:145": "copy",
+   "packs/supply-chain/rules/new-npm-dep-exists.yaml:6": "copy",
+   "packs/supply-chain/rules/new-pypi-dep-exists.yaml:6": "copy"
+  },
+  "diffs": [],
+  "findings": [
+   {
+    "code": "DUP",
+    "family": "other",
+    "at": "crates/forge-check/src/exec/keys.rs:31",
+    "others": [
+     "packs/supply-chain/rules/new-npm-dep-exists.yaml:6",
+     "packs/supply-chain/rules/new-pypi-dep-exists.yaml:6",
+     "packs/python/uv/setups/setup/setup.yaml:18",
+     "packs/typescript/pnpm/setups/setup/setup.yaml:9",
+     "crates/forge-check/src/exec/keys/ops/requirements.rs:18",
+     "crates/forge-packs/src/model/keys.rs:145"
+    ],
+    "what": "The supply-chain release cooldown and the day in seconds: the engine literal COOLDOWN_SECONDS = 3 * 86_400 is what `at_least: cooldown` means; the rules write cooldown_seconds: 259200 again; the setups fixing those rules propose 7 days (uv exclude-newer) and 10080 minutes (pnpm minimumReleaseAge); seconds per day written again in keys/ops/requirements.rs and forge-packs model/keys.rs.",
+    "evidence": "keys.rs:31 `const COOLDOWN_SECONDS: u64 = 3 * 86_400;`; new-npm-dep-exists.yaml:6 `cooldown_seconds: 259200`; uv setup.yaml:18 `exclude-newer: '7 days'`; pnpm setup.yaml:9 `minimumReleaseAge: 10080`",
+    "severity": "drift",
+    "input": "",
+    "gap": "G2",
+    "src": [
+     "ver/g09:missed0"
+    ]
+   }
+  ],
+  "enf": "one forge-core DAY; the cooldown is one pack data value the rules and setups read"
+ },
+ "setting in several forms": {
+  "st": "no-owner",
+  "on": "none",
+  "os": "forge_extensions::support (one setting-forms reader shared by pytest-settings and test-runners)",
+  "enf": "one helper in support"
+ },
+ "settings modules Django runs with": {
+  "st": "single",
+  "on": "crates/forge-extensions/src/python/drf_permissions.rs:94",
+  "os": "forge_extensions::python::drf_permissions (module resolution delegated to forge-ecosystems)",
+  "kinds": {
+   "crates/forge-extensions/src/python/drf_permissions.rs:155": "local"
+  },
+  "enf": "module files through the shared resolver (see \"file of a dotted Python module\")"
+ },
+ "setup action request": {
+  "st": "multi-differ",
+  "on": "crates/forge-sdk/src/setup.rs:14",
+  "os": "forge_check (one UnitRequest builder; SetupRequest adds its fields)",
+  "kinds": {
+   "crates/forge-app/src/pipeline.rs:299": "copy",
+   "crates/forge-check/src/exec/action/code.rs:98": "copy",
+   "crates/forge-extensions/src/support/mod.rs:251": "delegate",
+   "crates/forge-sdk/src/action.rs:372": "owner"
+  },
+  "diffs": [
+   {
+    "input": "setup action code declaring role settings in unit pkg/a",
+    "answers": [
+     "crates/forge-app/src/pipeline.rs:313: pkg/a/app/settings.py (repository-relative)",
+     "crates/forge-check/src/exec/action/code.rs:98 and the UnitRequest contract: app/settings.py (unit-relative)"
+    ]
+   },
+   {
+    "input": "a rule placed in the unit behind a run-time gate that does not hold",
+    "answers": [
+     "pipeline.rs:299 (setup): listed in active_rules",
+     "code.rs:98 (check): not listed"
+    ]
+   }
+  ],
+  "enf": "one builder in forge-check used by forge-app pipeline"
+ },
+ "setup response of a setup action's code": {
+  "st": "single",
+  "on": "crates/forge-extensions/src/support/mod.rs:92",
+  "os": "forge_sdk::setup (SetupResponse constructors)",
+  "kinds": {
+   "crates/forge-extensions/src/python/pytest_settings/mod.rs:226": "delegate"
+  },
+  "enf": "SetupResponse built through its constructors"
+ },
+ "signals of a fact": {
+  "st": "multi-differ",
+  "on": "crates/forge-packs/src/model/ecosystem.rs:81",
+  "os": "forge_packs::model (Atom::time on the compiled condition)",
+  "kinds": {
+   "crates/forge-packs/src/load/eco.rs:54": "copy",
+   "crates/forge-packs/src/load/eco.rs:160": "local",
+   "crates/forge-packs/src/model/ecosystem.rs:90": "owner"
+  },
+  "diffs": [
+   {
+    "input": "a signal condition reading `environment`",
+    "answers": [
+     "crates/forge-packs/src/load/eco.rs:54 FactSeen::see (wire): not machine-reading (env, local_file only)",
+     "crates/forge-packs/src/model/condition.rs:303 Atom::time: machine-reading (Env, LocalFile, Environment); agree only because Site::allows refuses environment at a signal"
+    ]
+   }
+  ],
+  "enf": "FactSeen asks Atom::time of the compiled condition"
+ },
+ "source files of a package's entry points": {
+  "st": "single",
+  "on": "crates/forge-extensions/src/typescript/public_api.rs:107",
+  "os": "forge_extensions::typescript::public_api (build dirs from pack data)",
+  "kinds": {
+   "crates/forge-extensions/src/typescript/public_api.rs:207": "local"
+  },
+  "enf": "private to public-api-ts; build dir names from the pack's data"
+ },
+ "starting directory of a command": {
+  "st": "multi-differ",
+  "on": "none",
+  "os": "forge_core (Env::start_dir())",
+  "kinds": {
+   "crates/forge-app/src/hook/scope.rs:107": "copy",
+   "crates/forge-app/src/project.rs:57": "copy",
+   "crates/forge-launcher/src/lib.rs:72": "copy"
+  },
+  "enf": "one Env::start_dir; clippy disallowed-methods on reading CLAUDE_PROJECT_DIR elsewhere"
+ },
+ "testcontainers-advice check": {
+  "st": "single",
+  "on": "crates/forge-extensions/src/docker/compose/advice.rs:29",
+  "os": "forge_extensions::docker::compose::advice",
+  "kinds": {
+   "crates/forge-extensions/src/docker/compose/advice.rs:1": "owner",
+   "crates/forge-extensions/src/docker/compose/services.rs:1": "delegate"
+  },
+  "enf": "private to docker/compose; service gathering in services.rs (see \"third-party services of a compose file\")"
+ },
+ "text of a capability for forge use": {
+  "st": "multi-same",
+  "on": "crates/forge-capabilities/src/use_cmd.rs:15",
+  "os": "forge_capabilities (NotAvailable rendered at the edge)",
+  "kinds": {
+   "crates/forge-capabilities/src/use_cmd.rs:9": "owner",
+   "crates/forge-capabilities/src/use_cmd.rs:15": "owner",
+   "crates/forge-app/src/capability.rs:39": "copy"
+  },
+  "diffs": [],
+  "enf": "forge-app renders the typed error (no `if let Ok`)"
+ },
+ "tflint rulesets": {
+  "st": "multi-differ",
+  "on": "packs/terraform/data/tflint.yaml:12",
+  "os": "pack data rulesets; the tools generated per entry",
+  "enf": "a load-time check that every data ruleset has a tool in code.tools"
+ },
+ "third-party services of a compose file": {
+  "st": "multi-differ",
+  "on": "none",
+  "os": "forge_extensions::docker::compose::services (Data::services(call))",
+  "kinds": {
+   "crates/forge-extensions/src/docker/compose/advice.rs:29": "copy",
+   "crates/forge-extensions/src/docker/compose/setup.rs:47": "copy",
+   "crates/forge-extensions/src/docker/compose/services.rs:133": "owner"
+  },
+  "enf": "advice and setup both call services(call)"
+ },
+ "this machine's OS as policies name it": {
+  "st": "multi-differ",
+  "on": "crates/forge-app/src/pipeline.rs:108",
+  "os": "forge_core::platform (one Os enum policies name)",
+  "enf": "test oracle reads Platform::current through the product's mapping (no std::env::consts::OS)"
+ },
+ "this machine's operating system": {
+  "st": "multi-differ",
+  "on": "crates/forge-core/src/platform.rs:45",
+  "os": "forge_core::platform (one Os enum, policies name it)",
+  "kinds": {
+   "crates/forge-core/src/platform.rs:45": "owner",
+   "crates/forge-core/src/platform.rs:7": "owner",
+   "crates/forge-app/src/pipeline.rs:108": "copy",
+   "crates/forge-app/src/environments.rs:335": "copy",
+   "crates/forge-core/src/world/git.rs:70": "copy",
+   "crates/forge-packs/src/model/items.rs:790": "copy"
+  },
+  "enf": "clippy disallowed-macros cfg!(target_os) outside forge-core platform; forge-packs Os replaced by forge-core's"
+ },
+ "tool id an extension runs": {
+  "st": "no-owner",
+  "on": "none",
+  "os": "the code entry's declared tools (pack data); one const per name in forge_extensions::support",
+  "enf": "load-time check that every Call::tool name is declared by the code entry"
+ },
+ "tool run for pack code": {
+  "st": "single",
+  "on": "crates/forge-tools/src/sdk.rs:25",
+  "os": "forge_tools::sdk (PackTools) behind forge_sdk::tools contract",
+  "kinds": {
+   "crates/forge-sdk/src/tools.rs:1": "owner",
+   "crates/forge-sdk/src/tools.rs:156": "owner",
+   "crates/forge-extensions/src/support/tools.rs:1": "delegate"
+  },
+  "enf": "extensions call tools only through Ports::tools"
+ },
+ "top-level modules of installed distributions": {
+  "st": "multi-differ",
+  "on": "crates/forge-ecosystems/src/python/modules.rs:22",
+  "os": "forge_ecosystems::python::modules (ModulesCode.installed over FileView), used by reach",
+  "kinds": {
+   "crates/forge-ecosystems/src/python/modules.rs:22": "owner",
+   "crates/forge-ecosystems/src/python/reach.rs:170": "copy",
+   "crates/forge-ecosystems/src/python/reach.rs:177": "copy",
+   "crates/forge-ecosystems/src/python/reach.rs:240": "copy",
+   "crates/forge-ecosystems/src/python/reach.rs:35": "copy"
+  },
+  "enf": "reach calls modules::installed",
+  "diffs": [
+   {
+    "input": "RECORD listing `_cffi_backend.cpython-311-darwin.so` and no top_level.txt",
+    "answers": [
+     "crates/forge-ecosystems/src/python/modules.rs:22 record_module: `_cffi_backend`",
+     "crates/forge-ecosystems/src/python/reach.rs:240 tops_of: dropped (contains '.')"
+    ]
+   },
+   {
+    "input": "an empty top_level.txt",
+    "answers": [
+     "modules.rs:22 installed: no module",
+     "reach.rs:240 tops_of: falls back to RECORD"
+    ]
+   },
+   {
+    "input": "a dist-info named `Foo_Bar-1.0.dist-info`",
+    "answers": [
+     "modules.rs installed: normalised with the names code",
+     "reach.rs:177: its own normalized()"
+    ]
+   }
+  ]
+ },
+ "trigger of a run": {
+  "st": "multi-same",
+  "on": "crates/forge-packs/src/model/code.rs:165",
+  "os": "forge_packs::model::code (RunsAt as the one trigger-kind enum; Trigger carries its area beside it)",
+  "kinds": {
+   "crates/forge-packs/src/model/code.rs:165": "owner",
+   "crates/forge-sdk/src/action.rs:70": "copy",
+   "crates/forge-check/src/exec/action/code.rs:68": "glue",
+   "crates/forge-app/src/hook/decide/mod.rs:172": "copy"
+  },
+  "add": {
+   "crates/forge-check/src/change.rs:65": "owner",
+   "crates/forge-app/src/hook/runtime/checks.rs:19": "copy",
+   "crates/forge-app/src/check.rs:32": "copy"
+  },
+  "diffs": [],
+  "findings": [
+   {
+    "code": "DUP",
+    "family": "session",
+    "at": "crates/forge-app/src/hook/runtime/checks.rs:19",
+    "others": [
+     "crates/forge-check/src/change.rs:65",
+     "crates/forge-app/src/hook/decide/mod.rs:172",
+     "crates/forge-app/src/check.rs:32"
+    ],
+    "what": "The hook models the request again (Asked, with Outside as a second form of AfterEdit) and the area again (OutsideArea, two of sdk Area's three variants); forge check keys its report shape and accept suggestion on its CLI Scope instead of the run's trigger. Nothing keeps the variant lists in step.",
+    "evidence": "checks.rs:59-77 `Asked::Outside(file) => Request::AfterEdit { area: match file.area { OutsideArea::Scratch => Area::Scratch, OutsideArea::Elsewhere => Area::Outside }`; check.rs:89-91 `Scope::Changed => Request::Commit ...`",
+    "severity": "drift",
+    "input": "",
+    "gap": "G1",
+    "src": [
+     "conv/fresh-r2:0"
+    ]
+   }
+  ],
+  "enf": "Request (forge-check change.rs) the one request model; SDK Trigger projected from it"
+ },
+ "type alias body end": {
+  "st": "single",
+  "on": "crates/forge-ecosystems/src/typescript/tsscan/members.rs:113",
+  "os": "forge_ecosystems::typescript::tsscan",
+  "kinds": {
+   "crates/forge-ecosystems/src/typescript/tsscan/names.rs:39": "delegate"
+  },
+  "enf": "tsscan pub(crate)"
+ },
+ "type server skeleton": {
+  "st": "single",
+  "on": "crates/forge-ecosystems/src/type_server.rs:1",
+  "os": "forge_ecosystems::type_server",
+  "kinds": {
+   "crates/forge-ecosystems/src/lsp.rs:1": "delegate"
+  },
+  "enf": "both languages implement the type_server trait"
+ },
+ "type-service contract": {
+  "st": "single",
+  "on": "crates/forge-sdk/src/types.rs:1",
+  "os": "forge_sdk::types",
+  "kinds": {
+   "crates/forge-ecosystems/src/python/types.rs:1": "delegate",
+   "crates/forge-ecosystems/src/python/types.rs:21": "delegate",
+   "crates/forge-ecosystems/src/typescript/types.rs:1": "delegate",
+   "crates/forge-ecosystems/src/typescript/types.rs:24": "delegate"
+  },
+  "enf": "type-service code registered through the Registry",
+  "findings": [
+   {
+    "code": "ERR",
+    "family": "ecosystems",
+    "at": "crates/forge-ecosystems/src/python/types.rs:38",
+    "others": [],
+    "what": "The tool file's `unresolved` pattern (a fancy_regex Pattern at load) is compiled again with the regex crate and dropped silently when it uses lookaround: unresolved imports are then not recognised, no note.",
+    "evidence": "python/types.rs:38 `regex::Regex::new(p).ok()`",
+    "severity": "smell",
+    "input": "an `unresolved` pattern with a lookahead `(?=...)`: no unresolved import is ever recognised",
+    "gap": "G2",
+    "src": [
+     "ver/g09:missed3"
+    ]
+   }
+  ]
+ },
+ "unit files a glob matches": {
+  "st": "single",
+  "on": "crates/forge-core/src/glob.rs:44",
+  "os": "forge_core::glob",
+  "kinds": {
+   "crates/forge-sdk/src/error.rs:60": "local",
+   "crates/forge-sdk/src/action.rs:404": "dead"
+  },
+  "enf": "forge_core::glob the only matcher"
+ },
+ "value of a plain assignment": {
+  "st": "single",
+  "on": "crates/forge-extensions/src/support/pyast.rs:95",
+  "os": "forge_extensions::support::pyast",
+  "kinds": {
+   "crates/forge-extensions/src/python/public_api.rs:264": "delegate"
+  },
+  "enf": "pyast pub(crate)"
+ },
+ "value of a setup action": {
+  "st": "single",
+  "on": "crates/forge-sdk/src/setup.rs:32",
+  "os": "forge_sdk::setup (typed read, schema registered per setup kind)",
+  "kinds": {
+   "crates/forge-extensions/src/support/mod.rs:273": "delegate",
+   "crates/forge-extensions/src/docker/compose/setup.rs:20": "local",
+   "crates/forge-extensions/src/python/pytest_settings/mod.rs:28": "local",
+   "crates/forge-extensions/src/typescript/test_runners/mod.rs:28": "local"
+  },
+  "enf": "register value schemas like data schemas so the loader checks them (DR1)"
+ },
+ "value of an environment variable": {
+  "st": "multi-same",
+  "on": "crates/forge-core/src/world/env.rs:92",
+  "os": "forge_core::world::env (Env::get)",
+  "kinds": {
+   "crates/forge-core/src/world/env.rs:20": "owner",
+   "crates/forge-app/src/environments.rs:246": "copy",
+   "crates/forge-sdk/src/ports.rs:35": "copy"
+  },
+  "diffs": [],
+  "enf": "Ports::var and environments call Env::get without re-filtering"
+ },
+ "variable naming the launched version": {
+  "st": "multi-same",
+  "on": "none",
+  "os": "forge_core (one const used by the writer (launcher) and the reader (Env))",
+  "kinds": {
+   "crates/forge-core/src/world/env.rs:214": "copy",
+   "crates/forge-launcher/src/lib.rs:34": "copy"
+  },
+  "diffs": [],
+  "enf": "one const in forge-core"
+ },
+ "version of a dependency": {
+  "st": "multi-differ",
+  "on": "none",
+  "os": "forge_core::version (one DepVersion), re-exported by forge-model and forge-sdk",
+  "kinds": {
+   "crates/forge-sdk/src/version.rs:1": "copy",
+   "crates/forge-model/src/deps.rs:21": "copy",
+   "crates/forge-check/src/exec/keys/ops/versions.rs:16": "copy",
+   "crates/forge-check/src/exec/keys/ops/versions.rs:65": "copy",
+   "crates/forge-packs/src/load/support/versions.rs:15": "copy"
+  },
+  "enf": "one DepVersion in forge-core",
+  "diffs": [
+   {
+    "input": "lock version '1.2.3-rc.1'",
+    "answers": [
+     "crates/forge-sdk/src/version.rs:12 DepVersion::coerce: keeps the pre-release",
+     "crates/forge-model/src/deps.rs:21 (Version::coerce): drops it"
+    ]
+   },
+   {
+    "input": "unreadable version text",
+    "answers": [
+     "forge-sdk: 'unknown'",
+     "forge-model: 'an unreadable version' (the text UnitRequest.dependencies carries to pack code)"
+    ]
+   },
+   {
+    "input": "range '*' or '<5'",
+    "answers": [
+     "crates/forge-check/src/exec/keys/ops/versions.rs:16 lowest: None (0.0.0 filtered)",
+     "DepVersion::npm_lowest: Known(0.0.0)"
+    ]
+   },
+   {
+    "input": "'v2.16'",
+    "answers": [
+     "crates/forge-packs/src/load/support/versions.rs:15 version(): refused",
+     "DepVersion::coerce: 2.16.0",
+     "versions.rs:65 full_version: missing parts filled with 9999"
+    ]
+   }
+  ],
+  "patch": {
+   " crates/forge-sdk/src/version.rs:23": {
+    "code": "ERR",
+    "severity": "smell",
+    "input": "lock text 'github:org/foo#v2': Known(2.0.0) instead of Unknown (03.26 unreadable satisfies every range)",
+    "others": [
+     "crates/forge-ecosystems/src/typescript/mod.rs:63"
+    ]
+   }
+  }
+ },
+ "version the launcher ran": {
+  "st": "single",
+  "on": "crates/forge-launcher/src/lib.rs:226",
+  "os": "forge_launcher (writes) with the variable from forge_core",
+  "kinds": {
+   "crates/forge-core/src/world/env.rs:214": "delegate",
+   "crates/forge-launcher/src/lib.rs:1": "local"
+  },
+  "enf": "see \"variable naming the launched version\""
+ },
+ "what a DRF view lacks": {
+  "st": "single",
+  "on": "crates/forge-extensions/src/python/drf_permissions.rs:26",
+  "os": "forge_extensions::python::drf_permissions",
+  "kinds": {
+   "crates/forge-extensions/src/python/condor.rs:82": "local"
+  },
+  "enf": "private to drf-permissions; DRF names from pack data"
+ },
+ "what a form reads": {
+  "st": "multi-differ",
+  "on": "crates/forge-model/src/ports.rs:184",
+  "os": "forge_sdk::ecosystem (one FormInput with Value | Text, re-used by forge-model)",
+  "kinds": {
+   "crates/forge-model/src/ports.rs:184": "owner",
+   "crates/forge-sdk/src/ecosystem.rs:19": "copy",
+   "crates/forge-model/src/deps.rs:329": "delegate",
+   "crates/forge-model/src/ports.rs:214": "local",
+   "crates/forge-model/src/ports.rs:244": "local",
+   "crates/forge-packs/src/model/code.rs:148": "local"
+  },
+  "add": {
+   "crates/forge-sdk/src/ecosystem.rs:218": "glue"
+  },
+  "diffs": [
+   {
+    "input": "a read entry handing text (Read::Text)",
+    "answers": [
+     "crates/forge-model/src/ports.rs:184 FormInput::Text(&str)",
+     "crates/forge-sdk/src/ecosystem.rs:226 adapter: Value::String(text) (form code must re-decide by inspecting the value type)"
+    ]
+   }
+  ],
+  "findings": [
+   {
+    "code": "DUP",
+    "family": "sdk",
+    "at": "crates/forge-sdk/src/ecosystem.rs:19",
+    "others": [
+     "crates/forge-model/src/ports.rs:184",
+     "crates/forge-sdk/src/ecosystem.rs:226"
+    ],
+    "what": "Two input types for the same call; the model distinguishes text from value and the adapter erases it by wrapping text in a JSON string.",
+    "evidence": "ports.rs:184 enum FormInput{Value(&Value),Text(&str)}; ecosystem.rs:19 struct FormInput{value:&Value}; ecosystem.rs:226 `Read::Text(t) => { text = Value::String(t.to_owned()); &text }`",
+    "severity": "smell",
+    "input": "",
+    "gap": "G1",
+    "src": [
+     "conv/fresh-r0:1"
+    ]
+   }
+  ],
+  "enf": "one FormInput type in forge-sdk"
+ },
+ "what an Alembic call says of columns": {
+  "st": "single",
+  "on": "crates/forge-extensions/src/python/alembic/fk_index.rs:70",
+  "os": "forge_extensions::python::alembic::fk_index",
+  "kinds": {
+   "crates/forge-extensions/src/support/pyast.rs:153": "delegate",
+   "crates/forge-extensions/src/support/pyast.rs:159": "delegate"
+  },
+  "enf": "private to fk_index"
+ },
+ "what one SQL statement does to tables": {
+  "st": "multi-same",
+  "on": "crates/forge-extensions/src/typescript/prisma_drops.rs:111",
+  "os": "forge_extensions::support (one SQL statement reader for Alembic and Prisma migrations)",
+  "kinds": {
+   "crates/forge-extensions/src/python/alembic/fk_index.rs:93": "copy"
+  },
+  "diffs": [],
+  "enf": "one SQL reader in support"
+ },
+ "where pack code reads the repository": {
+  "st": "single",
+  "on": "crates/forge-sdk/src/files.rs:1",
+  "os": "forge_sdk::files (FileView)",
+  "kinds": {
+   "crates/forge-sdk/src/error.rs:41": "local"
+  },
+  "enf": "pack code reads only through FileView (clippy disallowed-methods std::fs in forge-extensions)"
+ },
+ "whether a Python name is private": {
+  "st": "multi-differ",
+  "on": "none",
+  "os": "forge_extensions::support (one fn) or the python pack data",
+  "kinds": {
+   "crates/forge-extensions/src/docs/mentions.rs:183": "copy",
+   "crates/forge-extensions/src/python/condor.rs:102": "copy",
+   "crates/forge-extensions/src/python/public_api.rs:67": "copy"
+  },
+  "enf": "one helper in support",
+  "diffs": [
+   {
+    "input": "`__version__` in a deleted module's base __all__",
+    "answers": [
+     "crates/forge-extensions/src/python/public_api.rs:67 and docs/mentions.rs:183: private (no finding)",
+     "crates/forge-extensions/src/python/condor.rs:102: public"
+    ]
+   }
+  ]
+ },
+ "whether a condition reads the machine": {
+  "st": "multi-differ",
+  "on": "crates/forge-packs/src/model/condition.rs:303",
+  "os": "forge_packs::model::condition (Atom::time on the compiled condition)",
+  "kinds": {
+   "crates/forge-packs/src/model/condition.rs:303": "owner",
+   "crates/forge-packs/src/load/eco.rs:54": "copy",
+   "crates/forge-packs/src/model/ecosystem.rs:66": "local"
+  },
+  "diffs": [
+   {
+    "input": "a signal condition reading `environment`",
+    "answers": [
+     "crates/forge-packs/src/load/eco.rs:54 FactSeen::see: not machine-reading",
+     "crates/forge-packs/src/model/condition.rs:303 Atom::time: machine-reading (agree today only because Site::allows refuses environment at a signal)"
+    ]
+   }
+  ],
+  "enf": "FactSeen asks Atom::time"
+ },
+ "whether a name matches a scope wildcard": {
+  "st": "multi-same",
+  "on": "crates/forge-ecosystems/src/typescript/mod.rs:36",
+  "os": "forge_sdk::ecosystem (NamesCode::wildcard via the Registry)",
+  "kinds": {
+   "crates/forge-ecosystems/src/typescript/mod.rs:36": "owner",
+   "crates/forge-extensions/src/docker/compose/services.rs:123": "copy",
+   "crates/forge-sdk/src/ecosystem.rs:87": "dead"
+  },
+  "diffs": [],
+  "enf": "is_testcontainers calls NamesCode::wildcard"
+ },
+ "whether a path is a glob pattern": {
+  "st": "multi-differ",
+  "on": "crates/forge-core/src/glob.rs:168",
+  "os": "forge_core::glob (has_wildcard)",
+  "kinds": {
+   "crates/forge-core/src/glob.rs:168": "owner",
+   "crates/forge-packs/src/model/environment.rs:77": "copy",
+   "crates/forge-tools/src/launch.rs:136": "copy"
+  },
+  "diffs": [
+   {
+    "input": "`{venv,.venv}`",
+    "answers": [
+     "crates/forge-core/src/glob.rs:168 has_wildcard: a pattern",
+     "crates/forge-packs/src/model/environment.rs:77 is_pattern and crates/forge-tools/src/launch.rs:136: a literal name (never globbed)"
+    ]
+   }
+  ],
+  "findings": [
+   {
+    "code": "DUP",
+    "family": "tool-resolution-provision",
+    "at": "crates/forge-tools/src/launch.rs:136",
+    "others": [
+     "crates/forge-core/src/glob.rs:168",
+     "crates/forge-packs/src/model/environment.rs:77"
+    ],
+    "what": "A third copy of whether a path is a glob pattern, without `{` (has_wildcard counts brace alternation).",
+    "evidence": "launch.rs:136 `name.contains(['*', '?', '['])`; glob.rs:168 `pattern.contains(['*', '?', '[', '{'])`",
+    "severity": "defect",
+    "input": "a launcher path whose file name is `{a,b}`: launch.rs treats it as a literal name, has_wildcard as a pattern",
+    "gap": "G2",
+    "src": [
+     "ver/g09:missed2"
+    ]
+   }
+  ],
+  "enf": "clippy disallowed-methods is not expressive enough: CI pattern for contains(['*' outside forge-core glob"
+ },
+ "whether a requirements entry pins an exact version": {
+  "st": "multi-same",
+  "on": "crates/forge-ecosystems/src/python/requirements.rs:13",
+  "os": "forge_ecosystems::python::requirements",
+  "kinds": {
+   "crates/forge-ecosystems/src/python/requirements.rs:13": "owner",
+   "crates/forge-extensions/src/python/pinned_requirements.rs:38": "copy",
+   "crates/forge-extensions/src/python/pinned_requirements.rs:54": "copy",
+   "crates/forge-extensions/src/python/pinned_requirements.rs:44": "local"
+  },
+  "diffs": [],
+  "enf": "pinned-requirements reads requirements_lines through a registered form"
+ },
+ "whether a version is in a range": {
+  "st": "multi-differ",
+  "on": "crates/forge-core/src/version.rs:109",
+  "os": "forge_core::version (DepVersion::satisfies defined once next to VersionRange)",
+  "kinds": {
+   "crates/forge-core/src/version.rs:109": "owner",
+   "crates/forge-model/src/deps.rs:30": "copy",
+   "crates/forge-sdk/src/version.rs:35": "copy",
+   "crates/forge-extensions/src/typescript/test_runners/mod.rs:220": "delegate"
+  },
+  "add": {
+   "crates/forge-check/src/exec/keys/ops/versions.rs:73": "copy"
+  },
+  "diffs": [
+   {
+    "input": "value `1.0.0-rc.1` at the key and range `>=0.9`",
+    "answers": [
+     "crates/forge-check/src/exec/keys/ops/versions.rs:73 keys satisfies (Prerelease::Excluded, full_version digits only): outside the range",
+     "crates/forge-model/src/deps.rs:30 and crates/forge-sdk/src/version.rs:35 DepVersion::satisfies (Prerelease::Included): in range"
+    ]
+   }
+  ],
+  "findings": [
+   {
+    "code": "DUP",
+    "family": "conditions-plan",
+    "at": "crates/forge-check/src/exec/keys/ops/versions.rs:73",
+    "others": [
+     "crates/forge-core/src/version.rs:109",
+     "crates/forge-model/src/deps.rs:30",
+     "crates/forge-sdk/src/version.rs:35"
+    ],
+    "what": "The keys `satisfies` assertion decides its own prerelease policy (Excluded where the two DepVersion copies use Included), and its value reader full_version accepts only digits, so a pre-release value never satisfies.",
+    "evidence": "versions.rs:65-70 regex `^v?(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?$`; versions.rs:87-89 `rg.contains(v, Prerelease::Excluded)`; deps.rs/sdk version.rs `range.contains(v, Prerelease::Included)`",
+    "severity": "drift",
+    "input": "value `1.0.0-rc.1` at the key and range `>=0.9`: keys reports outside the range, DepVersion::satisfies says in range",
+    "gap": "G1",
+    "src": [
+     "conv/fresh-r1:2"
+    ]
+   }
+  ],
+  "enf": "one satisfies in forge-core with the prerelease policy as a parameter"
+ },
+ "whether identifiers take a dollar": {
+  "st": "single",
+  "on": "crates/forge-ecosystems/src/type_server.rs:24",
+  "os": "forge_ecosystems::type_server (per-language trait const)",
+  "add": {
+   "crates/forge-ecosystems/src/type_server.rs:24": "owner"
+  },
+  "kinds": {
+   "crates/forge-ecosystems/src/python/types.rs:57": "delegate",
+   "crates/forge-ecosystems/src/typescript/types.rs:149": "delegate"
+  },
+  "enf": "the trait const is the only place; extensions' is_word reads the language rule (see \"identifier at an offset\")"
+ },
+ "whole-project Python checks support": {
+  "st": "multi-differ",
+  "on": "crates/forge-check/src/base_tree.rs:149",
+  "os": "forge_check (the base tree offered to extensions, request field or ToolCall base)",
+  "kinds": {
+   "crates/forge-check/src/base_tree.rs:149": "owner",
+   "crates/forge-check/src/exec/action/check.rs:157": "owner",
+   "crates/forge-extensions/src/python/whole.rs:1": "copy",
+   "crates/forge-extensions/src/python/whole.rs:22": "copy",
+   "crates/forge-extensions/src/python/whole.rs:30": "copy",
+   "crates/forge-extensions/src/python/whole.rs:105": "copy",
+   "crates/forge-extensions/src/python/condor.rs:144": "copy",
+   "crates/forge-extensions/src/python/condor.rs:210": "copy",
+   "crates/forge-extensions/src/python/import_linter.rs:121": "copy",
+   "crates/forge-extensions/src/python/import_linter.rs:185": "copy",
+   "crates/forge-extensions/src/openapi/specs.rs:121": "copy",
+   "crates/forge-extensions/src/support/mod.rs:191": "delegate"
+  },
+  "enf": "extensions receive the engine's base tree; no std::fs tree building in forge-extensions",
+  "diffs": [
+   {
+    "input": "a project whose venv adds repository paths through .pth",
+    "answers": [
+     "crates/forge-check/src/base_tree.rs:149 (engine tree): the prepared PYTHONPATH (python_paths)",
+     "crates/forge-extensions/src/python/whole.rs:105 base_tree: none, so lint-imports at base imports from the working tree"
+    ]
+   },
+   {
+    "input": "ignored directories (node_modules, .venv)",
+    "answers": [
+     "engine tree: linked",
+     "extension trees: absent"
+    ]
+   },
+   {
+    "input": "a stale file left in openapi-base by an earlier run",
+    "answers": [
+     "engine tree: dest removed first",
+     "crates/forge-extensions/src/openapi/specs.rs:121: kept and read"
+    ]
+   }
+  ]
+ },
+ "with of an extension": {
+  "st": "single",
+  "on": "crates/forge-sdk/src/action.rs:410",
+  "os": "forge_sdk::action (typed read of `with`)",
+  "kinds": {
+   "crates/forge-extensions/src/support/mod.rs:216": "delegate",
+   "crates/forge-check/src/functions/locks.rs:27": "local",
+   "crates/forge-extensions/src/kubernetes/manifests.rs:26": "local",
+   "crates/forge-extensions/src/openapi/specs.rs:37": "local",
+   "crates/forge-extensions/src/python/alembic/squawk.rs:37": "local",
+   "crates/forge-extensions/src/supply_chain/new_deps/mod.rs:70": "local"
+  },
+  "enf": "register `with` schemas per code entry so the loader checks them (DR1)"
+ },
+ "working directory at start": {
+  "st": "single",
+  "on": "crates/forge-core/src/world/env.rs:107",
+  "os": "forge_core::world::env",
+  "kinds": {
+   "crates/forge-app/src/exit.rs:51": "local"
+  },
+  "enf": "Env::cwd the only reader"
+ },
+ "asking the person a question": {
+  "st": "single",
+  "on": "crates/forge-app/src/port.rs:45",
+  "os": "forge_app::port (Question/Reply); forge_cli::terminal answers it",
+  "kinds": {
+   "crates/forge-app/src/port.rs:63": "owner",
+   "crates/forge-app/src/port.rs:80": "owner",
+   "crates/forge-cli/src/terminal.rs:108": "delegate",
+   "crates/forge-cli/src/terminal.rs:143": "local",
+   "crates/forge-cli/src/terminal.rs:158": "local"
+  },
+  "enf": "use cases ask only through the Prompt port"
+ },
+ "command class as the launcher sees it": {
+  "st": "multi-differ",
+  "on": "crates/forge-cli/src/cli.rs:24",
+  "os": "forge_cli::cli (clap parse once; forge-launcher takes the parsed classification as a typed value)",
+  "kinds": {
+   "crates/forge-cli/src/cli.rs:24": "owner",
+   "crates/forge-cli/src/main.rs:48": "copy",
+   "crates/forge-launcher/src/command.rs:1": "copy",
+   "crates/forge-launcher/src/command.rs:11": "copy",
+   "crates/forge-launcher/src/command.rs:38": "copy",
+   "crates/forge-launcher/src/command.rs:7": "copy",
+   "crates/forge-launcher/src/lib.rs:38": "copy",
+   "crates/forge-app/src/check.rs:53": "copy",
+   "crates/forge-capabilities/src/deliver.rs:17": "copy",
+   "crates/forge-launcher/src/command.rs:59": "local"
+  },
+  "enf": "forge-cli parses once and hands forge-launcher a Command value; the launcher has no word list",
+  "patch": {
+   "DUP crates/forge-cli/src/main.rs:48": {
+    "severity": "drift",
+    "input": "",
+    "what": "The command is classified by clap, by is_hook (first non-flag word), by the launcher's Command::classify and by agent_may_run (first word, flags included), each from its own literal list; they agree on every current command word, nothing ties them (ver/g09 missed7: the serve input belongs to the DOC defect at command.rs:41)"
+   },
+   "DUP crates/forge-launcher/src/command.rs:38": {
+    "severity": "drift",
+    "input": "",
+    "others": [
+     "crates/forge-cli/src/cli.rs:24",
+     "crates/forge-cli/src/cli.rs:240"
+    ]
+   }
+  },
+  "diffs": [
+   {
+    "input": "`forge serve types` in a project pinning another cached release",
+    "answers": [
+     "crates/forge-launcher/src/command.rs:41 classify: Exempt, the installed binary runs",
+     "spec 11.35: every command is launched, serve included"
+    ]
+   },
+   {
+    "input": "a forge line in the agent's Bash with a flag before the subcommand (`forge --json hook stop`)",
+    "answers": [
+     "crates/forge-cli/src/main.rs:48 is_hook and crates/forge-launcher/src/command.rs:38 classify: skip flags, read `hook`",
+     "crates/forge-app/src/check.rs:56 agent_may_run: reads `--json` as the command and refuses it"
+    ]
+   }
+  ]
+ },
+ "command line of Forge": {
+  "st": "multi-differ",
+  "on": "crates/forge-cli/src/cli.rs:100",
+  "os": "forge_cli::cli (with forge_services ServeTarget the one serve-word parser, lsp relay included)",
+  "kinds": {
+   "crates/forge-capabilities/src/deliver.rs:17": "copy",
+   "crates/forge-services/src/serve.rs:24": "owner",
+   "crates/forge-services/src/serve.rs:41": "owner",
+   "crates/forge-services/src/mcp/mod.rs:122": "copy",
+   "crates/forge-app/src/servers.rs:413": "copy"
+  },
+  "diffs": [
+   {
+    "input": "`forge serve types app` or `forge serve lsp python --hub` (the forms the help text gives)",
+    "answers": [
+     "crates/forge-cli/src/cli.rs:254 help: accepted",
+     "crates/forge-services/src/serve.rs:24 ServeTarget::parse: refused as a usage error"
+    ]
+   }
+  ],
+  "enf": "clap help derived from ServeTarget; ServerName gains the lsp relay so mcp::prepare and forge-app stop spelling words"
+ },
+ "exit code of an ended process": {
+  "st": "multi-differ"
+ },
+ "exit of a use case": {
+  "st": "multi-differ",
+  "on": "crates/forge-app/src/exit.rs:96",
+  "os": "forge_app::exit (Exit and AppError::exit)",
+  "kinds": {
+   "crates/forge-cli/src/internal.rs:18": "copy",
+   "crates/forge-cli/src/main.rs:158": "copy",
+   "crates/forge-cli/src/main.rs:175": "copy"
+  },
+  "diffs": [
+   {
+    "input": "`forge internal download-forge` failing",
+    "answers": [
+     "crates/forge-cli/src/internal.rs:18: exits 1",
+     "its doc and Exit::CouldNotRun (crates/forge-app/src/exit.rs:24): 2 when it could not answer"
+    ]
+   }
+  ],
+  "enf": "forge-cli returns Exit values only (CI pattern for ExitCode::from(<literal>) in forge-cli)"
+ },
+ "failure of a function or extension": {
+  "st": "multi-differ",
+  "on": "crates/forge-sdk/src/action.rs:554",
+  "os": "forge_sdk::action (ActionResponse::failure)",
+  "kinds": {
+   "crates/forge-sdk/src/action.rs:554": "owner",
+   "crates/forge-check/src/functions/mod.rs:144": "copy",
+   "crates/forge-extensions/src/support/mod.rs:72": "copy"
+  },
+  "diffs": [
+   {
+    "input": "a tool a declared call skips (ToolAnswer::Skipped)",
+    "answers": [
+     "crates/forge-extensions/src/support/mod.rs:72 ExtError::into_response: ran with a note",
+     "crates/forge-check/src/functions/locks.rs:88 engine functions: ActionResponse::skipped"
+    ]
+   }
+  ],
+  "enf": "functions::failed goes; all failures through ActionResponse::failure"
+ },
+ "Testcontainers module of an image": {
+  "st": "single",
+  "on": "crates/forge-extensions/src/docker/compose/services.rs:192",
+  "os": "forge_extensions::docker::compose::services",
+  "kinds": {
+   "crates/forge-extensions/src/docker/compose/setup.rs:47": "delegate"
+  },
+  "enf": "module_of pub(super) in docker/compose; setup asks it",
+  "drop_dup_at": [
+   "crates/forge-extensions/src/docker/compose/setup.rs:57"
+  ]
+ },
+ "note of an unavailable tool given to pack code": {
+  "st": "multi-differ",
+  "on": "crates/forge-tools/src/resolve.rs:162",
+  "os": "forge_tools::resolve (Unavailable::note, carried whole into the tool slot)",
+  "add": {
+   "crates/forge-tools/src/resolve.rs:162": "owner",
+   "crates/forge-check/src/exec/action/code.rs:131": "copy",
+   "crates/forge-extensions/src/support/mod.rs:74": "copy",
+   "crates/forge-tools/src/sdk.rs:219": "glue"
+  },
+  "diffs": [
+   {
+    "input": "a rule whose extension declares a pinned tool whose pin is missing",
+    "answers": [
+     "crates/forge-extensions/src/support/mod.rs:74 via code.rs:131 slot: `skipped: <tool> is unavailable: ...` (NotEnforced, no next)",
+     "crates/forge-tools/src/resolve.rs:162 (rule's own tool or shell action): MissingTool note with `next: forge apply`"
+    ]
+   }
+  ],
+  "findings": [
+   {
+    "code": "DUP",
+    "family": "sdk",
+    "at": "crates/forge-check/src/exec/action/code.rs:131",
+    "others": [
+     "crates/forge-tools/src/resolve.rs:162",
+     "crates/forge-extensions/src/support/mod.rs:74",
+     "crates/forge-tools/src/sdk.rs:219"
+    ],
+    "what": "An unavailable tool is turned into its note in forge-tools (kind + next step), but the tool slot handed to pack code keeps only the Display text and the extension turns it into a skip of its own wording.",
+    "evidence": "code.rs:131 `ToolSlot::Unavailable { why: u.to_string() }`; support/mod.rs:74 `ActionResponse::skipped(format!(\"{tool} is unavailable: {why}\"))`; resolve.rs:166-170 Unavailable::note",
+    "severity": "defect",
+    "input": "a rule whose extension declares a pinned tool whose pin is missing: `skipped: <tool> is unavailable` with no `next: forge apply`",
+    "gap": "G1",
+    "src": [
+     "conv/fresh-r2:2"
+    ]
+   }
+  ],
+  "enf": "ToolSlot::Unavailable carries the Unavailable value (not its text); support turns it into the note forge-tools builds"
+ },
+ "forge types request": {
+  "st": "multi-same",
+  "findings": [
+   {
+    "code": "DUP",
+    "family": "servers",
+    "at": "crates/forge-services/src/types/client.rs:240",
+    "others": [
+     "crates/forge-cli/src/internal.rs:45",
+     "crates/forge-services/src/types/client.rs:246",
+     "crates/forge-services/src/types/service/connections.rs:174"
+    ],
+    "what": "The `unreadable request:` wording is formatted into strings at four sites while typed Unreadable variants exist; the same variant also carries `no status` and an answer serialisation error without the prefix, so its text depends on the site.",
+    "evidence": "client.rs:42-43 `#[error(\"{0}\")] Unreadable(String)`; client.rs:248 `.map_err(|e| TypesError::Unreadable(e.to_string()))`",
+    "severity": "smell",
+    "input": "",
+    "gap": "G1",
+    "src": [
+     "conv/fresh-r2:11"
+    ]
+   }
+  ],
+  "add": {
+   "crates/forge-cli/src/internal.rs:45": "copy",
+   "crates/forge-services/src/types/service/connections.rs:174": "copy"
+  },
+  "enf": "TypesError::Unreadable carries its prefix in its #[error]; sites pass the source error"
+ },
+ "resolved tool command line": {
+  "st": "multi-same",
+  "on": "crates/forge-tools/src/resolve.rs:51",
+  "os": "forge_tools::resolve (ResolvedTool; the SDK type built from it by one conversion)",
+  "add": {
+   "crates/forge-tools/src/resolve.rs:51": "owner",
+   "crates/forge-check/src/exec/action/code.rs:120": "glue"
+  },
+  "kinds": {
+   "crates/forge-sdk/src/action.rs:221": "copy"
+  },
+  "diffs": [],
+  "findings": [
+   {
+    "code": "DUP",
+    "family": "sdk",
+    "at": "crates/forge-sdk/src/action.rs:233",
+    "others": [
+     "crates/forge-tools/src/resolve.rs:51",
+     "crates/forge-check/src/exec/action/code.rs:124"
+    ],
+    "what": "Two pub types named ResolvedTool for one resolution; the conversion maps an empty argv to an empty program path instead of making it unrepresentable; version goes from Version to String.",
+    "evidence": "code.rs:124 `r.argv.split_first().map_or((String::new(), Vec::new()), ...)`",
+    "severity": "smell",
+    "input": "",
+    "gap": "G1",
+    "src": [
+     "conv/fresh-r0:2"
+    ]
+   }
+  ],
+  "enf": "one From<&ResolvedTool> for the SDK type, argv non-empty by construction"
+ },
+ "sandbox value contract": {
+  "st": "multi-same",
+  "on": "crates/forge-sdk/src/sandbox.rs:12",
+  "add": {
+   "crates/forge-apply/src/desired/mod.rs:71": "copy",
+   "crates/forge-app/src/wiring.rs:59": "glue"
+  },
+  "diffs": [],
+  "os": "forge_sdk::sandbox (one Result<Vec<PathBuf>, Missing> type through to forge-apply)",
+  "findings": [
+   {
+    "code": "DR7",
+    "family": "sdk",
+    "at": "crates/forge-app/src/wiring.rs:63",
+    "others": [
+     "crates/forge-sdk/src/sandbox.rs:19",
+     "crates/forge-apply/src/desired/mod.rs:74",
+     "crates/forge-packs/src/model/items.rs:799"
+    ],
+    "what": "The SDK SandboxValue re-invents Result inside a Result, folded into a third Result<Vec<String>, String> (paths to lossy strings): a broken extension and 'this machine has none' become indistinguishable; two pub enums named SandboxValue mean different things.",
+    "evidence": "sandbox.rs:19 SandboxValue{Found(Vec<PathBuf>),Missing(String)} in Result<_,SdkError>; wiring.rs:63-67 folds Missing and Err into Err(String)",
+    "severity": "smell",
+    "input": "",
+    "gap": "G1",
+    "src": [
+     "conv/fresh-r0:8"
+    ]
+   }
+  ],
+  "enf": "forge-apply SandboxValues::find returns the SDK result type"
+ },
+ "TypeScript source extensions": {
+  "st": "multi-differ",
+  "on": "packs/typescript/ecosystem.yaml:97",
+  "os": "pack data (typescript ecosystem.yaml files), read by forge-ecosystems and the extensions",
+  "add": {
+   "packs/typescript/ecosystem.yaml:97": "owner",
+   "crates/forge-ecosystems/src/typescript/types.rs:48": "copy",
+   "crates/forge-ecosystems/src/typescript/types.rs:293": "copy"
+  },
+  "kinds": {
+   "crates/forge-extensions/src/typescript/public_api.rs:21": "copy"
+  },
+  "diffs": [
+   {
+    "input": "package.json main `dist/index` whose source is index.cjs",
+    "answers": [
+     "crates/forge-extensions/src/typescript/public_api.rs:21 SOURCE (no .cjs): entry file not found",
+     "crates/forge-ecosystems/src/typescript/types.rs:293 without_ext: strips .cjs"
+    ]
+   }
+  ],
+  "findings": [
+   {
+    "code": "DUP",
+    "family": "extensions",
+    "at": "crates/forge-extensions/src/typescript/public_api.rs:21",
+    "others": [
+     "packs/typescript/ecosystem.yaml:97",
+     "crates/forge-ecosystems/src/typescript/types.rs:48",
+     "crates/forge-ecosystems/src/typescript/types.rs:293"
+    ],
+    "what": "Three Rust lists of TS/JS extensions next to pack data, and they differ: public_api's SOURCE lacks .cjs.",
+    "evidence": "public_api.rs:21 SOURCE = [.ts,.tsx,.mts,.cts,.js,.mjs,.jsx]; types.rs:293 without_ext includes .cjs; ecosystem.yaml:97 lists *.cjs",
+    "severity": "defect",
+    "input": "package.json main `dist/index` whose source is index.cjs: public_api does not find the entry file",
+    "gap": "G1",
+    "src": [
+     "conv/fresh-r0:15"
+    ]
+   }
+  ],
+  "enf": "extension list read from the pack's languages files data"
+ },
+ "test support blocks of a source": {
+  "st": "single",
+  "findings": [
+   {
+    "code": "DOC",
+    "family": "pack-data",
+    "at": "packs/typescript/data/test-blocks.yaml:1",
+    "others": [
+     "packs/python/pytest/data/test-blocks.yaml:1",
+     "packs/typescript/data/test-blocks.yaml:16"
+    ],
+    "what": "Both test-blocks files carry their header comment twice; the TypeScript mock util matches only vi.mock/jest.mock, so bun's and node:test's mock.module calls are not test support blocks though the runner packs own those APIs.",
+    "evidence": "test-blocks.yaml lines 1-4 == 6-9; pytest test-blocks.yaml 1-3 == 5-7; :16 `regex: '^(vi|jest)[.](do)?[mM]ock[(]'`",
+    "severity": "drift",
+    "input": "a bun test file calling mock.module(...): not a test support block",
+    "gap": "G1",
+    "src": [
+     "conv/fresh-r1:9"
+    ]
+   }
+  ],
+  "on": "crates/forge-check/src/functions/tests.rs:20",
+  "os": "forge_check::functions::tests",
+  "enf": "language punctuation moved to the test-blocks data (INV4)"
+ },
+ "library entry": {
+  "st": "single",
+  "on": "crates/forge-packs/src/model/ecosystem.rs:171",
+  "os": "forge_packs::model::ecosystem",
+  "kinds": {
+   "crates/forge-packs/src/load/eco.rs:431": "delegate"
+  },
+  "enf": "Library built only by load/eco.rs"
+ },
+ "matches of an ast-grep rule": {
+  "st": "single",
+  "on": "crates/forge-check/src/exec/astgrep.rs:68",
+  "os": "forge_check::exec::astgrep (forge_sdk::types::Match the answer type)",
+  "kinds": {
+   "crates/forge-sdk/src/types.rs:98": "local"
+  },
+  "enf": "hits() pub(crate); the SDK Match is only its wire answer"
+ },
+ "modules a Python text imports": {
+  "st": "single",
+  "on": "crates/forge-ecosystems/src/python/imports.rs:36",
+  "os": "forge_ecosystems::python::imports",
+  "kinds": {
+   "crates/forge-ecosystems/src/python/reach.rs:214": "delegate",
+   "crates/forge-ecosystems/src/python/reach.rs:117": "delegate"
+  },
+  "enf": "import_spans pub(crate); reach reads statements through it"
+ },
+ "pattern ready to match": {
+  "st": "single",
+  "on": "crates/forge-packs/src/model/values.rs:29",
+  "os": "forge_packs::model::values (Pattern); forge-check Compiled wraps it with its render",
+  "kinds": {
+   "crates/forge-check/src/exec/pattern.rs:15": "delegate",
+   "crates/forge-packs/src/model/values.rs:34": "owner",
+   "crates/forge-packs/src/model/values.rs:39": "owner"
+  },
+  "enf": "Pattern compiled only at load (DR1)"
+ },
+ "planned edit of a runner's config": {
+  "st": "single",
+  "on": "crates/forge-extensions/src/typescript/test_runners/edit.rs:1",
+  "os": "forge_extensions::typescript::test_runners::edit",
+  "kinds": {
+   "crates/forge-extensions/src/typescript/test_runners/mod.rs:168": "local"
+  },
+  "enf": "edit module pub(super)"
+ },
+ "question a where asks": {
+  "st": "multi-same",
+  "on": "crates/forge-packs/src/model/items.rs:184",
+  "os": "forge_packs::model (TypeTest/TypeSpec), the SDK serialising it (no mirror)",
+  "kinds": {
+   "crates/forge-packs/src/model/items.rs:203": "owner",
+   "crates/forge-sdk/src/types.rs:65": "copy",
+   "crates/forge-sdk/src/types.rs:76": "copy",
+   "crates/forge-check/src/exec/astgrep.rs:99": "glue"
+  },
+  "diffs": [],
+  "enf": "SDK re-exports the model types (Serialize/JsonSchema on them)"
+ },
+ "settings fields of a source": {
+  "st": "single",
+  "on": "crates/forge-extensions/src/support/env_template.rs:18",
+  "os": "forge_extensions::support::env_template (fields per language read by each extension)",
+  "kinds": {
+   "crates/forge-extensions/src/python/env_example.rs:27": "local",
+   "crates/forge-extensions/src/typescript/env_example.rs:20": "local"
+  },
+  "enf": "each language reads its own fields; env_template owns the field model"
+ },
+ "tool's settings file": {
+  "st": "single",
+  "on": "crates/forge-extensions/src/python/pytest_settings/file.rs:1",
+  "os": "forge_extensions::python::pytest_settings::file",
+  "kinds": {
+   "crates/forge-cli/src/main.rs:186": "local",
+   "crates/forge-extensions/src/python/drf_permissions.rs:116": "local"
+  },
+  "enf": "file module pub(super)"
+ },
+ "whether a person can be asked": {
+  "st": "single",
+  "on": "crates/forge-app/src/port.rs:36",
+  "os": "forge_app::port (Terminal); forge_cli::terminal answers it",
+  "kinds": {
+   "crates/forge-cli/src/terminal.rs:100": "delegate",
+   "crates/forge-app/src/port.rs:75": "owner",
+   "crates/forge-app/src/port.rs:77": "owner"
+  },
+  "enf": "NoTerminal/NoTour removed (DEAD); Console the only answer"
+ },
+ "whether a venv imports project code from the working tree": {
+  "st": "single",
+  "on": "crates/forge-ecosystems/src/python/environment.rs:112",
+  "os": "forge_ecosystems::python::environment",
+  "kinds": {
+   "crates/forge-sdk/src/ecosystem.rs:144": "local"
+  },
+  "enf": "check_isolated private; the probed interpreter used (see \"interpreter of an environment\")",
+  "drop_dup_at": [
+   "crates/forge-ecosystems/src/python/environment.rs:118"
+  ]
+ },
+ "your-files stage of apply's tour": {
+  "st": "single",
+  "on": "crates/forge-app/src/port.rs:176",
+  "os": "forge_app::port (stage); forge_cli::tour draws it",
+  "kinds": {
+   "crates/forge-cli/src/tour.rs:680": "delegate"
+  },
+  "enf": "tour reaches it through the port"
+ },
+ "pseudo-terminal size": {
+  "st": "multi-same",
+  "on": "crates/forge-tests/src/terminal.rs:49",
+  "os": "forge_tests::terminal (one SIZE const)",
+  "kinds": {
+   "crates/forge-tests/src/terminal.rs:49": "owner",
+   "crates/forge-tests/src/terminal.rs:121": "copy"
+  },
+  "enf": "one const read by start() and screen()"
+ },
+ "version of a package the project runs": {
+  "st": "multi-differ",
+  "on": "none",
+  "os": "forge_packs::model::environment (Installed::version over the ecosystem's installed data), handed to pack code",
+  "add": {
+   "crates/forge-packs/src/model/environment.rs:25": "owner",
+   "crates/forge-app/src/wiring.rs:121": "delegate"
+  },
+  "kinds": {
+   "crates/forge-extensions/src/typescript/test_runners/mod.rs:205": "copy"
+  },
+  "diffs": [
+   {
+    "input": "a project whose packages are installed outside node_modules/<name> (pnpm virtual store, hoisted workspace root)",
+    "answers": [
+     "crates/forge-packs/src/model/environment.rs:25 package_dir (engine): found",
+     "crates/forge-extensions/src/typescript/test_runners/mod.rs:205: not found (path literal node_modules/<name>/package.json)"
+    ]
+   }
+  ],
+  "enf": "pack code receives installed versions through the request"
+ },
+ "helm check": {
+  "patch": {
+   "DUP crates/forge-extensions/src/kubernetes/helm/lint.rs:79": {
+    "severity": "drift",
+    "family": "extensions",
+    "others": [
+     "crates/forge-tests/src/pack_test.rs:132"
+    ],
+    "evidence": "lint.rs:79 `chart.replace('/', \"_\")`"
+   }
+  }
+ },
+ "unresolved imports of declared dependencies": {
+  "patch": {
+   " crates/forge-check/src/exec/action/tool.rs:125": {
+    "code": "DUP",
+    "severity": "defect",
+    "family": "tool-run",
+    "others": [
+     "crates/forge-ecosystems/src/python/types.rs:97",
+     "crates/forge-packs/src/model/tool_diagnostics.rs:111"
+    ],
+    "evidence": "tool.rs:125 `diagnostics.unresolved(&format!(\"[{c}] {}\", f.message))`; python/types.rs:97 `format!(\"[{}] {}\", d.code.as_deref().unwrap_or(\"\"), d.message)`",
+    "input": "a diagnostic with no code: tool.rs:125 matches the bare message, python/types.rs:97 matches `[] <message>`, so an anchored `unresolved` pattern holds in one and not the other; types.rs also ignores the pattern's `relative` exclusion"
+   }
+  },
+  "st": "multi-differ",
+  "add": {
+   "crates/forge-ecosystems/src/python/types.rs:97": "copy",
+   "crates/forge-packs/src/model/tool_diagnostics.rs:111": "owner"
+  },
+  "os": "forge_packs::model::tool_diagnostics (Diagnostics::unresolved over one rendered line)",
+  "diffs": [
+   {
+    "input": "a diagnostic with no code checked against an anchored `unresolved` pattern",
+    "answers": [
+     "crates/forge-check/src/exec/action/tool.rs:125: the bare message",
+     "crates/forge-ecosystems/src/python/types.rs:97: `[] <message>` (and the pattern's `relative` exclusion ignored)"
+    ]
+   }
+  ],
+  "enf": "one renderer of the diagnostic line next to Diagnostics::unresolved; python types ask it",
+  "on": "crates/forge-packs/src/model/tool_diagnostics.rs:111"
+ },
+ "SDK contract types": {
+  "drop_findings": [
+   "close/c08-api.f:49"
+  ]
+ },
+ "what a server found for a metavariable": {
+  "drop_findings": [
+   "close/c14-modules.f:27"
+  ]
+ }
+}

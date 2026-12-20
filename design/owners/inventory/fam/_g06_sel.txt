@@ -1,0 +1,440 @@
+crates/forge-app/src/apply/mod.rs:133 [local|notes-] Totals::say :: closing summary of an apply :: same=[] rules=[] :: 
+crates/forge-app/src/apply/mod.rs:195 [local|notes-] say_drift :: drift lines told to the person :: same=[] rules=[] :: 
+crates/forge-app/src/apply/mod.rs:233 [copy|notes-] print_notes :: notes of a level shown to the person :: same=['crates/forge-app/src/status.rs:44'] rules=['DUP'] :: apply: hook notes, desired warnings, setup notes, OS notes; status: launcher, hook notes, unknown ids, setup notes, OS notes
+crates/forge-app/src/apply/round.rs:135 [local|notes-] fn command_line (not in tsv) :: command line text of a setup command :: same=[] rules=None :: function missing from the static call graph list
+crates/forge-app/src/apply/round.rs:140 [owner|notes-] shown :: setup proposal shown as diffs and commands :: same=[] rules=[] :: 
+crates/forge-app/src/apply/tour.rs:147 [owner|notes-] proposal_step :: tour step of a proposal :: same=['crates/forge-core/src/ids.rs:202'] rules=['LIT'] :: tool name via rsplit('/') of setup id (id.last()); 'claude-forge' literal twice
+crates/forge-app/src/apply/tour.rs:210 [local|notes-] setup_step :: tour step of a setup :: same=[] rules=[] :: 
+crates/forge-app/src/catalogue.rs:136 [owner|notes-] given_text :: text given after an edit adds a catalogue entry :: same=['crates/forge-app/src/wiring.rs:193'] rules=['LIT'] :: 'claude-forge' literal (PROGRAM); '.' for the root dir shown as elsewhere
+crates/forge-app/src/catalogue.rs:165 [owner|notes-] use_text :: text of a catalogue listing :: same=[] rules=[] :: 
+crates/forge-app/src/check.rs:32 [owner|report] Scope :: what forge check runs on :: same=[] rules=None :: 
+crates/forge-app/src/check.rs:43 [owner|report] CheckFlags :: what forge check was asked :: same=[] rules=None :: 
+crates/forge-app/src/check.rs:72 [owner|report] check :: forge check command :: same=['crates/forge-check/src/policy.rs:175'] rules=['DUP', 'SIZE'] :: RunStatus->Exit mapping re-decided (RunStatus::exit_code owns it); 50 lines
+crates/forge-app/src/check.rs:222 [delegate|report] Checker::run :: one run outside a session :: same=[] rules=[] :: 
+crates/forge-app/src/check.rs:228 [delegate|report] Checker::run_unserved :: one run with every operation unserved :: same=[] rules=[] :: 
+crates/forge-app/src/check.rs:237 [delegate|report] Checker::run_in :: one run with a turn's approvals and advice :: same=[] rules=[] :: 
+crates/forge-app/src/check.rs:247 [glue|report] Checker::running :: building and running a check :: same=[] rules=[] :: 
+crates/forge-app/src/check.rs:277 [local|report] blocking :: blocking findings of a run :: same=[] rules=[] :: 
+crates/forge-app/src/check.rs:281 [local|report] advice :: advice findings of a run :: same=[] rules=[] :: 
+crates/forge-app/src/check.rs:286 [local|report] ran :: rules whose enforcements ran :: same=[] rules=[] :: 
+crates/forge-app/src/check.rs:291 [copy|notes-] with_step :: note line with its next step :: same=['crates/forge-app/src/check.rs:397', 'crates/forge-app/src/port.rs:26', 'crates/forge-app/src/report/text.rs:224', 'crates/forge-app/src/hook/decide/events.rs:99'] rules=['DUP'] :: '\n    {step}'; port: '  {step}' on own line; report/text: '\n{step}'
+crates/forge-app/src/check.rs:298 [copy|notes-] notes_text :: Notes section text :: same=['crates/forge-app/src/report/text.rs:221'] rules=['DUP'] :: own 'Notes:' heading list beside report's heading_list
+crates/forge-app/src/check.rs:309 [owner|report] person_report :: person's report of a run :: same=[] rules=[] :: 
+crates/forge-app/src/check.rs:320 [local|report] Tally :: a rule's findings in the full report :: same=[] rules=None :: 
+crates/forge-app/src/check.rs:328 [local|report] Tally::add :: counting a finding into a rule's tally :: same=[] rules=['DR4'] :: blocking: bool
+crates/forge-app/src/check.rs:335 [local|report] Tally::text :: a rule's findings grouped by message :: same=[] rules=[] :: 
+crates/forge-app/src/check.rs:354 [local|report] by_rule :: findings by rule section :: same=[] rules=[] :: 
+crates/forge-app/src/check.rs:374 [owner|report] full_report :: full report text :: same=['crates/forge-app/src/check.rs:291'] rules=['DR7', 'DUP'] :: partitions notes by a NoteKind list inline; next-step lines written again inline
+crates/forge-app/src/check.rs:412 [owner|report] accept_suggestion :: accept entries for blocking findings :: same=[] rules=[] :: 
+crates/forge-app/src/check.rs:432 [owner|report] json_report :: run report as JSON :: same=['crates/forge-check/src/policy.rs:160'] rules=['DUP'] :: status names re-decided: AdviceOnly -> 'pass' while RunStatus serializes 'advice-only'
+crates/forge-app/src/exit.rs:11 [owner|report] Exit :: status a command ends with :: same=['crates/forge-check/src/policy.rs:162'] rules=None :: exec/activate return raw u8 beside it
+crates/forge-app/src/exit.rs:24 [owner|report] Exit::code :: process exit code of an outcome :: same=['crates/forge-check/src/policy.rs:175'] rules=[] :: 
+crates/forge-app/src/exit.rs:34 [owner|report] Exit::no_when :: exit No when a condition holds :: same=[] rules=[] :: 
+crates/forge-app/src/exit.rs:42 [owner|report] AppError :: a use case that could not run :: same=[] rules=None :: 
+crates/forge-app/src/exit.rs:99 [local|report] lines :: error items one per line :: same=[] rules=[] :: 
+crates/forge-app/src/exit.rs:105 [owner|report] AppError::exit :: exit of an error :: same=[] rules=['DR5'] :: `_ => CouldNotRun` catch-all
+crates/forge-app/src/exit.rs:112 [local|report] AppError::io :: io error at a path :: same=[] rules=[] :: 
+crates/forge-app/src/exit.rs:118 [glue|report] AppError::from :: closed stdout as an error :: same=[] rules=[] :: 
+crates/forge-app/src/hook/budgets.rs:8 [owner|notes-] TextCap :: cap on text the agent reads :: same=[] rules=None :: chars measured in bytes by apply
+crates/forge-app/src/hook/budgets.rs:17 [owner|notes-] TextCap::apply :: text cut to a line and character cap :: same=['crates/forge-app/src/hook/turn.rs:264', 'crates/forge-app/src/hook/decide/events.rs:216'] rules=['NAME'] :: the 'chars' cap counts bytes (l.len()+1); keep_prompt and notification cut by chars: same cap kind, two units
+crates/forge-app/src/hook/decide/ask.rs:47 [local|notes-] person_reason :: ask reason shown to a person :: same=[] rules=[] :: 
+crates/forge-app/src/hook/decide/events.rs:32 [owner|notes-] join :: texts joined by blank lines :: same=['crates/forge-app/src/hook/decide/events.rs:231', 'crates/forge-capabilities/src/triggers.rs:273'] rules=['DUP'] :: drops blank parts; join_lines does not
+crates/forge-app/src/hook/decide/events.rs:38 [owner|notes-] git_facts :: SessionStart repository facts text :: same=['crates/forge-app/src/hook/review.rs:243', 'crates/forge-app/src/catalogue.rs:158'] rules=['DUP'] :: '(n more)' overflow listing re-done here
+crates/forge-app/src/hook/decide/events.rs:93 [owner|report] session_line :: session line of waiting notes :: same=['crates/forge-app/src/hook/statusline.rs:16'] rules=['DR7', 'LIT'] :: filters NoteKind::NotApplicable; take(2) not in Budgets
+crates/forge-app/src/hook/decide/events.rs:212 [owner|notes-] ATTENTION :: default notification text :: same=[] rules=None :: names Claude Code in decision code
+crates/forge-app/src/hook/decide/events.rs:226 [local|notes-] machine :: machine note effect :: same=[] rules=[] :: 
+crates/forge-app/src/hook/decide/events.rs:231 [copy|notes-] join_lines :: texts joined by newline :: same=['crates/forge-app/src/hook/decide/events.rs:32'] rules=['DUP'] :: keeps whitespace-only parts, join drops them
+crates/forge-app/src/hook/decide/mod.rs:465 [owner|notes-] failed :: forge-failure note of a failure :: same=['crates/forge-app/src/hook/mod.rs:102', 'crates/forge-app/src/hook/mod.rs:124', 'crates/forge-app/src/hook/runtime/effects.rs:19', 'crates/forge-app/src/hook/runtime/mod.rs:376', 'crates/forge-app/src/hook/turn.rs:294'] rules=['DUP'] :: many sites build ForgeFailure notes by hand instead
+crates/forge-app/src/hook/decide/post.rs:130 [owner|notes-] not_enforced :: not-enforced rules line :: same=[] rules=[] :: 
+crates/forge-app/src/hook/decide/post.rs:233 [owner|notes-] formatted :: formatter rewrite sentence :: same=[] rules=[] :: 
+crates/forge-app/src/hook/decide/post.rs:252 [owner|notes-] TYPE_ERRORS :: type errors wake heading :: same=[] rules=None :: 
+crates/forge-app/src/hook/decide/pre.rs:23 [owner|notes-] INTERNALS :: internals refusal text :: same=[] rules=None :: 
+crates/forge-app/src/hook/decide/pre.rs:25 [owner|notes-] TEST_EDIT :: test-edit ask text :: same=[] rules=None :: 
+crates/forge-app/src/hook/notes.rs:20 [copy|report] StoredNote :: note as the notes file holds it :: same=['crates/forge-core/src/output.rs:273'] rules=None :: Note already serializes with about; this second format loses the subject kind
+crates/forge-app/src/hook/notes.rs:32 [owner|report] StoredNote::same_note :: same note identity :: same=[] rules=[] :: 
+crates/forge-app/src/hook/notes.rs:39 [owner|report] NoteStore :: notes file of a level :: same=[] rules=None :: 
+crates/forge-app/src/hook/notes.rs:49 [local|report] NoteStore::stored :: stored notes :: same=[] rules=[] :: 
+crates/forge-app/src/hook/notes.rs:56 [owner|report] NoteStore::take :: notes taken and file emptied :: same=[] rules=['ERR'] :: remove_file error ignored: notes shown again
+crates/forge-app/src/hook/notes.rs:63 [owner|report] NoteStore::read :: notes read from the notes file :: same=[] rules=['ERR', 'COMPAT'] :: unreadable file -> no notes; unknown kinds dropped; about folded into text so Note.subject is always None
+crates/forge-app/src/hook/notes.rs:81 [owner|report] NoteStore::record :: note recorded once, newest kept :: same=[] rules=['ERR'] :: corrupt notes file silently replaced
+crates/forge-app/src/hook/review.rs:60 [local|notes-] squeeze :: input with whitespace collapsed :: same=['crates/forge-check/src/exec/files/sets.rs:146'] rules=[] :: 
+crates/forge-app/src/hook/review.rs:177 [owner|notes-] texts :: routing and review texts :: same=[] rules=None :: 
+crates/forge-app/src/hook/review.rs:179 [owner|notes-] review_needed :: review-needed text :: same=[] rules=[] :: 
+crates/forge-app/src/hook/review.rs:197 [owner|notes-] settled :: settled verdict text :: same=[] rules=[] :: 
+crates/forge-app/src/hook/review.rs:204 [owner|notes-] SHAPE :: reviewer answer shape text :: same=[] rules=None :: 
+crates/forge-app/src/hook/review.rs:243 [copy|notes-] listed :: list with overflow count :: same=['crates/forge-app/src/hook/decide/events.rs:46', 'crates/forge-app/src/catalogue.rs:158', 'crates/forge-model/src/plan.rs:161', 'crates/forge-extensions/src/docs/mentions.rs:113'] rules=['DUP'] :: same take(max)+'(n more)' pattern
+crates/forge-app/src/hook/review.rs:255 [owner|notes-] prompt :: review prompt :: same=[] rules=[] :: 
+crates/forge-app/src/hook/runtime/checks.rs:84 [owner|report] summary :: run result as the session reads it :: same=['crates/forge-check/src/run/finish.rs:115'] rules=['DR2'] :: re-derives where a rule's hint goes (after its last finding)
+crates/forge-app/src/hook/runtime/checks.rs:118 [owner|report] enforced :: rules not enforced and why :: same=['crates/forge-check/src/run/base.rs:69', 'crates/forge-check/src/run/finish.rs:42'] rules=['DR7', 'DR2'] :: matches NoteKind::ForgeFailure; Skip variants re-sorted here
+crates/forge-app/src/hook/runtime/mod.rs:210 [delegate|report] Live::waiting_notes :: waiting notes port :: same=[] rules=[] :: 
+crates/forge-app/src/hook/runtime/types.rs:124 [local|notes-] label_of :: type service label capitalised :: same=[] rules=[] :: 
+crates/forge-app/src/hook/runtime/types.rs:136 [owner|notes-] line :: diagnostic line for the agent :: same=[] rules=[] :: 
+crates/forge-app/src/hook/statusline.rs:16 [owner|report] statusline :: status line segment :: same=['crates/forge-app/src/hook/decide/events.rs:93'] rules=['INV7', 'DR7'] :: parses Claude Code status line JSON outside host; dedupes by Note.subject which NoteStore never sets
+crates/forge-app/src/hook/turn.rs:264 [copy|notes-] keep_prompt :: prompt cut to its cap :: same=['crates/forge-app/src/hook/budgets.rs:17'] rules=['DUP'] :: cuts by chars; TextCap cuts by bytes
+crates/forge-app/src/hook/turn.rs:313 [owner|report] RunSummary :: finished run as the session reads it :: same=[] rules=None :: 
+crates/forge-app/src/hook/turn.rs:341 [owner|notes-] SHOWN_ONCE :: findings-left note text :: same=[] rules=None :: names Claude
+crates/forge-app/src/hook/turn.rs:344 [owner|notes-] gave_up :: Stop gave-up note text :: same=[] rules=['INV7'] :: 'Claude' named in decision text
+crates/forge-app/src/pack/judge.rs:36 [copy|report] inactive :: why an item is inactive (text) :: same=['crates/forge-app/src/report/sources/rules.rs:239', 'crates/forge-app/src/report/sources/machine.rs:94'] rules=['DUP', 'DOC'] :: Condition says 'its pack's condition holds in no unit' (it is the item's own when); PackInactive worded differently from rules.rs:240
+crates/forge-app/src/pack/judge.rs:234 [copy|report] skipped :: text of a skipped rule run :: same=['crates/forge-check/src/outcome.rs:59'] rules=['DUP'] :: invents Unmet(None)'s text outside Skip::note
+crates/forge-app/src/pipeline.rs:116 [owner|notes-] os_notes :: notes of active policies for this OS :: same=[] rules=[] :: 
+crates/forge-app/src/port.rs:26 [copy|notes-] Out::note :: note line with its next step :: same=['crates/forge-app/src/check.rs:291', 'crates/forge-app/src/report/text.rs:224', 'crates/forge-app/src/hook/decide/events.rs:99'] rules=['DUP'] :: 'note: ' + '  {step}' line
+crates/forge-app/src/report/mod.rs:17 [owner|report] ForgeLine :: forge section :: same=[] rules=None :: level: &'static str instead of Level
+crates/forge-app/src/report/mod.rs:30 [owner|report] Counts :: counts section :: same=[] rules=None :: 
+crates/forge-app/src/report/mod.rs:42 [owner|report] PackLine :: one pack of packs :: same=[] rules=None :: explain_only bool
+crates/forge-app/src/report/mod.rs:63 [local|report] PackLine::id :: id of a pack line :: same=[] rules=[] :: 
+crates/forge-app/src/report/mod.rs:72 [owner|report] EnforcementLine :: one enforcement line :: same=[] rules=None :: enforced bool beside why Option
+crates/forge-app/src/report/mod.rs:87 [owner|report] RuleLine :: one rule or policy line :: same=[] rules=None :: kind/origin as &'static str
+crates/forge-app/src/report/mod.rs:114 [owner|report] PersonalLine :: one personal item :: same=[] rules=None :: 
+crates/forge-app/src/report/mod.rs:123 [owner|report] WhyLine :: item and reason :: same=[] rules=None :: 
+crates/forge-app/src/report/mod.rs:132 [owner|report] CapabilityLine :: one active capability line :: same=[] rules=None :: 
+crates/forge-app/src/report/mod.rs:147 [owner|report] CapabilitiesSection :: capabilities section :: same=[] rules=None :: 
+crates/forge-app/src/report/mod.rs:158 [owner|report] CatalogueLine :: one catalogue line :: same=[] rules=None :: 
+crates/forge-app/src/report/mod.rs:169 [owner|report] SetupsSection :: setups section :: same=[] rules=None :: 
+crates/forge-app/src/report/mod.rs:178 [owner|report] RolePatternLine :: role pattern line :: same=[] rules=None :: 
+crates/forge-app/src/report/mod.rs:187 [owner|report] RoleLine :: role line :: same=[] rules=None :: 
+crates/forge-app/src/report/mod.rs:201 [owner|report] AuditLine :: audit line :: same=[] rules=None :: status as &'static str, matched by text in progress()
+crates/forge-app/src/report/mod.rs:215 [owner|report] MissingTool :: missing tool line :: same=[] rules=None :: 
+crates/forge-app/src/report/mod.rs:226 [owner|report] PinLine :: pin line :: same=[] rules=None :: 
+crates/forge-app/src/report/mod.rs:237 [owner|report] ToolsSection :: tools section :: same=[] rules=None :: 
+crates/forge-app/src/report/mod.rs:252 [owner|report] ReplacedTool :: replaced bundled tool :: same=[] rules=None :: 
+crates/forge-app/src/report/mod.rs:261 [owner|report] ServerLine :: server line :: same=[] rules=None :: 
+crates/forge-app/src/report/mod.rs:275 [owner|report] ProgressLine :: progress state line :: same=[] rules=None :: 
+crates/forge-app/src/report/mod.rs:287 [owner|report] MoveLine :: move line :: same=[] rules=None :: state as &'static str matched by text
+crates/forge-app/src/report/mod.rs:303 [owner|report] CommitCheck :: commit check section :: same=[] rules=None :: 
+crates/forge-app/src/report/mod.rs:312 [owner|report] ChangeLine :: change line :: same=[] rules=None :: 
+crates/forge-app/src/report/mod.rs:327 [owner|report] Section :: report section :: same=[] rules=None :: 
+crates/forge-app/src/report/mod.rs:376 [owner|report] Report :: report of one level :: same=[] rules=None :: pub tuple field; module pub but used only in crate
+crates/forge-app/src/report/mod.rs:378 [local|report] keep :: cloned entries matching a predicate :: same=[] rules=[] :: 
+crates/forge-app/src/report/mod.rs:385 [owner|report] Section::about :: a section's entries about an item :: same=['crates/forge-app/src/report/mod.rs:467'] rules=['ERR', 'DR8'] :: emptiness decided by serialising itself; setup notes kept by bare starts_with(item), no / boundary
+crates/forge-app/src/report/mod.rs:420 [local|report] Report::not_enforced :: count of active rules not enforced :: same=[] rules=[] :: 
+crates/forge-app/src/report/mod.rs:431 [glue|report] Report::text :: report as text :: same=[] rules=[] :: 
+crates/forge-app/src/report/mod.rs:438 [local|report] Report::json :: report as JSON :: same=[] rules=['ERR'] :: a section that fails to serialise vanishes
+crates/forge-app/src/report/mod.rs:449 [local|report] Report::diff :: forge diff's sections :: same=[] rules=[] :: 
+crates/forge-app/src/report/mod.rs:454 [local|report] Report::for_status :: report as forge status shows it :: same=[] rules=['DR4'] :: explain_only bool
+crates/forge-app/src/report/mod.rs:465 [owner|report] Report::about :: report entries about an item :: same=['crates/forge-app/src/pack/test.rs:41'] rules=['DUP'] :: 
+crates/forge-app/src/report/sources/machine.rs:23 [delegate|report] Sources::catalogues :: active catalogues with reach and entry count :: same=[] rules=['ERR'] :: count error -> 0
+crates/forge-app/src/report/sources/machine.rs:43 [owner|report] Sources::moves :: open and declined moves :: same=[] rules=[] :: 
+crates/forge-app/src/report/sources/machine.rs:59 [copy|report] Sources::capabilities :: capabilities section :: same=['crates/forge-app/src/hook/runtime/mod.rs:149', 'crates/forge-app/src/apply/ask.rs:82', 'crates/forge-app/src/pack/judge.rs:36'] rules=['DUP', 'SIZE', 'ERR'] :: selector state re-derived: bad config shows its error here, NoConsent in the hook; capability log error -> zero counts
+crates/forge-app/src/report/sources/machine.rs:112 [owner|report] Sources::setups :: open setups and declined include notes :: same=['crates/forge-app/src/apply/round.rs:91'] rules=['DUP'] :: "add forge's include to {path}" written in both
+crates/forge-app/src/report/sources/machine.rs:140 [owner|report] Sources::roles :: roles section :: same=[] rules=[] :: 
+crates/forge-app/src/report/sources/machine.rs:212 [owner|report] Sources::commit_check :: whether the commit check is installed :: same=[] rules=['DR9'] :: any recorded executable file desired as executable counts as the commit check
+crates/forge-app/src/report/sources/machine.rs:242 [owner|report] Sources::ci :: CI command lines :: same=['crates/forge-check/src/change.rs:296', 'crates/forge-core/src/world/git.rs:298'] rules=['ERR', 'LIT'] :: default_branch error and none -> "main"; claude-forge literal instead of PROGRAM
+crates/forge-app/src/report/sources/mod.rs:29 [owner|report] Sources :: what a report is read from :: same=[] rules=None :: 
+crates/forge-app/src/report/sources/mod.rs:103 [delegate|report] Sources::level :: report's level :: same=[] rules=[] :: 
+crates/forge-app/src/report/sources/mod.rs:107 [owner|report] Sources::packs :: packs section :: same=[] rules=[] :: 
+crates/forge-app/src/report/sources/mod.rs:146 [owner|report] Sources::decided :: active decidable items with their bindings :: same=[] rules=[] :: rules use is_active, others placement.at().is_some()
+crates/forge-app/src/report/sources/mod.rs:177 [owner|report] change_lines :: a change as forge diff shows it :: same=['crates/forge-app/src/apply/round.rs:140'] rules=['DUP'] :: round.rs shown() diffs setup changes without the machine marker
+crates/forge-app/src/report/sources/mod.rs:198 [owner|report] build :: report of one level :: same=[] rules=['SIZE'] :: 64 lines
+crates/forge-app/src/report/sources/mod.rs:266 [owner|report] progress :: named progress states :: same=[] rules=['DR2', 'DR7'] :: counts by matching state text "open" and status text "unsatisfied"
+crates/forge-app/src/report/sources/mod.rs:287 [owner|report] active_reasons :: why an active pack is active :: same=[] rules=[] :: also apply tour's
+crates/forge-app/src/report/sources/rules.rs:18 [local|report] Counts::add :: active rule counted :: same=[] rules=[] :: 
+crates/forge-app/src/report/sources/rules.rs:24 [owner|report] decision :: decision text of a binding :: same=['crates/forge-app/src/apply/tour.rs:17'] rules=[] :: tour maps the same ProjectSays to Bind
+crates/forge-app/src/report/sources/rules.rs:34 [local|report] kind_of :: kind text of an enforcement :: same=[] rules=['NAME'] :: same name as host::kind_of (tool kind)
+crates/forge-app/src/report/sources/rules.rs:41 [owner|report] not_in_effect :: why an enforcement is not in effect (text) :: same=[] rules=[] :: 
+crates/forge-app/src/report/sources/rules.rs:57 [local|report] replaced_by :: items replacing an item :: same=[] rules=[] :: 
+crates/forge-app/src/report/sources/rules.rs:66 [local|report] overridden :: project file overriding a bundled item :: same=[] rules=[] :: 
+crates/forge-app/src/report/sources/rules.rs:73 [owner|report] Sources::why_not_in :: why an enforcement is not enforced in a unit :: same=['crates/forge-app/src/pack/project.rs:75'] rules=[] :: uses Enforcement::tools, which omits extension and {op:} tools
+crates/forge-app/src/report/sources/rules.rs:86 [owner|report] Sources::enforcement :: an enforcement's line :: same=[] rules=['DR2'] :: unsatisfied why read from the tool spec instead of AuditStatus::Unsatisfied's reason
+crates/forge-app/src/report/sources/rules.rs:113 [owner|report] Sources::rules :: rules section and counts :: same=[] rules=[] :: 
+crates/forge-app/src/report/sources/rules.rs:146 [local|report] Sources::policy_line :: an active or replaced policy's line :: same=[] rules=[] :: 
+crates/forge-app/src/report/sources/rules.rs:195 [local|report] Sources::audit :: audit status text of a rule's tool :: same=[] rules=['LIT'] :: Satisfied text written by hand, the others via Into<&str>
+crates/forge-app/src/report/sources/rules.rs:205 [owner|report] Sources::audits :: audited enforcements :: same=[] rules=[] :: 
+crates/forge-app/src/report/sources/rules.rs:222 [copy|report] Sources::not_applicable :: items not applicable here and why :: same=['crates/forge-check/src/run/plan.rs:151', 'crates/forge-app/src/pack/judge.rs:36', 'crates/forge-app/src/report/sources/machine.rs:94'] rules=['DUP', 'INV2'] :: recomputes the check's deferred gate (Deferred && !holds)
+crates/forge-app/src/report/sources/tools.rs:15 [owner|report] Sources::tools :: tools section :: same=[] rules=[] :: 
+crates/forge-app/src/report/sources/tools.rs:46 [owner|report] Sources::unenforced_by_version :: releases leaving rules not enforced :: same=[] rules=[] :: 
+crates/forge-app/src/report/sources/tools.rs:70 [copy|report] Sources::cannot :: what keeps a release from an operation (text) :: same=['crates/forge-tools/src/ops.rs:98', 'crates/forge-tools/src/resolve.rs:207'] rules=['DUP'] :: Refusal/Unavailable Display minus the 'not enforced:' prefix
+crates/forge-app/src/report/sources/tools.rs:90 [copy|report] covered_line :: no tool file covers a release (text) :: same=['crates/forge-tools/src/resolve.rs:207'] rules=['DUP'] :: 
+crates/forge-app/src/report/text.rs:10 [owner|report] heading_list :: heading and list as text :: same=[] rules=[] :: 
+crates/forge-app/src/report/text.rs:27 [owner|report] diff_text :: forge diff's text :: same=[] rules=[] :: 
+crates/forge-app/src/report/text.rs:33 [local|report] why_lines :: item-and-reason lines :: same=[] rules=[] :: 
+crates/forge-app/src/report/text.rs:38 [local|report] with_notes :: line with notes :: same=[] rules=[] :: 
+crates/forge-app/src/report/text.rs:43 [local|report] ForgeLine::text :: forge line as text :: same=[] rules=[] :: 
+crates/forge-app/src/report/text.rs:55 [local|report] PackLine::text :: pack line as text :: same=[] rules=[] :: 
+crates/forge-app/src/report/text.rs:64 [local|report] EnforcementLine::text :: enforcement line as text :: same=[] rules=[] :: 
+crates/forge-app/src/report/text.rs:72 [local|report] RuleLine::text :: rule line as text :: same=[] rules=[] :: 
+crates/forge-app/src/report/text.rs:92 [local|report] CapabilityLine::text :: capability line as text :: same=[] rules=[] :: 
+crates/forge-app/src/report/text.rs:101 [local|report] RoleLine::text :: role line as text :: same=[] rules=[] :: 
+crates/forge-app/src/report/text.rs:109 [local|report] AuditLine::text :: audit line as text :: same=[] rules=[] :: 
+crates/forge-app/src/report/text.rs:116 [local|report] MissingTool::text :: missing tool as text :: same=[] rules=[] :: 
+crates/forge-app/src/report/text.rs:123 [local|report] PinLine::text :: pin line as text :: same=[] rules=[] :: 
+crates/forge-app/src/report/text.rs:130 [local|report] ServerLine::text :: server line as text :: same=[] rules=[] :: 
+crates/forge-app/src/report/text.rs:137 [local|report] ToolsSection::text :: tools section as text :: same=[] rules=[] :: 
+crates/forge-app/src/report/text.rs:155 [owner|report] Section::text :: a section as text :: same=['crates/forge-capabilities/src/gates.rs:51', 'crates/forge-app/src/catalogue.rs:26'] rules=['SIZE', 'DUP', 'LIT'] :: 76 lines; move's use name = last id segment always (gates.rs: full id when ambiguous); claude-forge literal
+crates/forge-app/src/report/unified.rs:6 [owner|report] unified :: unified diff of two texts :: same=[] rules=[] :: 
+crates/forge-app/src/status.rs:21 [owner|report] Render :: how a report is printed :: same=[] rules=None :: 
+crates/forge-app/src/status.rs:33 [owner|report] HookNotes :: what a report does with hook notes :: same=[] rules=None :: 
+crates/forge-app/src/status.rs:44 [owner|notes-] extra_notes :: notes a report shows beyond the plan's :: same=['crates/forge-app/src/apply/mod.rs:233'] rules=['DUP'] :: 
+crates/forge-app/src/status.rs:60 [glue|report] report_of :: report of an analysed level :: same=[] rules=[] :: 
+crates/forge-app/src/status.rs:76 [local|report] print_report :: printing a report :: same=[] rules=[] :: 
+crates/forge-app/src/status.rs:84 [local|notes-] pretty :: pretty JSON text :: same=['crates/forge-app/src/hook/review.rs:256'] rules=['ERR'] :: unwrap_or_default -> empty output
+crates/forge-app/src/status.rs:90 [owner|report] status :: forge status command :: same=[] rules=[] :: 
+crates/forge-app/src/status.rs:100 [owner|report] diff :: forge diff command :: same=[] rules=[] :: 
+crates/forge-app/src/status.rs:130 [owner|report] explain :: forge explain command :: same=[] rules=[] :: 
+crates/forge-app/src/status.rs:149 [local|report] print_file :: printing an item's file and report :: same=[] rules=[] :: 
+crates/forge-app/src/wiring.rs:192 [owner|notes-] FactsUnits::environment_lines :: status lines of units' environments :: same=[] rules=[] :: '.' for the root
+crates/forge-app/src/writing.rs:62 [owner|notes-] notice_lines :: notice lines of a change set :: same=[] rules=[] :: 
+crates/forge-apply/src/change.rs:92 [owner|report] Edit::fmt :: report wording of a change's edit :: same=['crates/forge-apply/src/place.rs:134'] rules=['DUP'] :: Joins key.segments() with '.' itself instead of KeyPath's Display (place.rs:134); same output today.
+crates/forge-apply/src/change.rs:203 [local|report] Drift::file :: file a drift is in :: same=[] rules=[] :: Used by forge-app writing.rs:87 to pick stuck drift.
+crates/forge-apply/src/change.rs:215 [owner|report] Drift::fmt :: report wording of a drift :: same=[] rules=[] :: Display; IncludeMissing and EntryOverridden share one wording.
+crates/forge-apply/src/desired/norms.rs:14 [owner|notes-] DEFAULTS :: defaults line of norms files :: same=[] rules=None :: pub, crate-only use.
+crates/forge-apply/src/setup/edit.rs:135 [copy|notes-] shown :: value as text :: same=['crates/forge-core/src/keypath.rs:11', 'crates/forge-check/src/exec/keys.rs:166'] rules=['DUP'] :: forge-core keypath::text gives "" for null and "1" for 1.0; this gives "null" and "1.0".
+crates/forge-apply/src/setup/mod.rs:78 [owner|notes-] SetupProposal::question :: question text of a setup proposal :: same=[] rules=[] :: 
+crates/forge-apply/src/setup/mod.rs:189 [owner|notes-] ActionWritten::advice :: advice of a written setup action :: same=[] rules=[] :: 
+crates/forge-apply/src/setup/propose.rs:183 [owner|notes-] rendered_why :: why of a setup question :: same=[] rules=[] :: 
+crates/forge-apply/src/setup/propose.rs:263 [owner|notes-] waiting :: note of a setup waiting for packages :: same=[] rules=['LIT'] :: 
+crates/forge-capabilities/src/config.rs:124 [local|notes-] thousands :: thousands grouping of a number :: same=[] rules=[] :: only use: disclosure; no other grouping formatter in crates/
+crates/forge-capabilities/src/deliver.rs:19 [copy|notes-] BLANK_LINE :: separator of context parts :: same=['crates/forge-capabilities/src/triggers.rs:19', 'crates/forge-capabilities/src/session.rs:54', 'crates/forge-capabilities/src/session.rs:127'] rules=None :: 
+crates/forge-capabilities/src/digest.rs:156 [copy|notes-] first :: first n characters of a text :: same=['crates/forge-app/src/hook/turn.rs:264', 'crates/forge-app/src/hook/snapshot.rs:154'] rules=['DUP'] :: chars().take(n) truncation re-written inline in several crates; no shared owner
+crates/forge-capabilities/src/triggers.rs:19 [copy|notes-] PART_SEPARATOR :: separator of request parts :: same=['crates/forge-capabilities/src/deliver.rs:19'] rules=None :: 
+crates/forge-capabilities/src/triggers.rs:273 [owner|notes-] join :: parts joined by a blank line :: same=['crates/forge-capabilities/src/session.rs:127', 'crates/forge-capabilities/src/session.rs:54', 'crates/forge-capabilities/src/deliver.rs:135'] rules=['DUP'] :: blank-line join decided here, in deliver (BLANK_LINE) and twice in session.rs
+crates/forge-check/src/catalogue.rs:27 [owner|notes-] Entry::line_text :: entry line of a catalogue entry :: same=[] rules=[] :: 
+crates/forge-check/src/exec/action.rs:84 [copy|report] Keyed :: attribution keys of a reader's findings :: same=['crates/forge-check/src/exec/mod.rs:336'] rules=None :: same fields as Rerun
+crates/forge-check/src/exec/action.rs:173 [owner|notes-] failure :: forge-failure note about a rule :: same=['crates/forge-check/src/exec/shell.rs:96'] rules=['DUP'] :: shell.rs builds the same Note(ForgeFailure).about(Rule) inline instead of calling it
+crates/forge-check/src/exec/action.rs:215 [owner|notes-] command_line :: command line as the person runs it from the unit :: same=[] rules=[] :: 
+crates/forge-check/src/exec/action/check.rs:15 [owner|notes-] excerpt :: excerpt of a process output :: same=['crates/forge-core/src/failure.rs:11'] rules=['DUP'] :: first N non-empty lines, '(it printed nothing)'; failure::reason takes the last 5 and says 'it printed nothing' without parentheses
+crates/forge-check/src/exec/action/check.rs:69 [local|report] Judge :: judging of a run enforcement's output :: same=[] rules=None :: 
+crates/forge-check/src/exec/action/check.rs:79 [local|report] Judge::about_run :: candidate about a run as a whole :: same=['crates/forge-check/src/exec/mod.rs:147'] rules=[] :: WholeProject/Unlocated choice parallels Exec::self_origin (WholeProject/SelfAttributed)
+crates/forge-check/src/exec/action/check.rs:85 [local|report] Judge::rewritten :: candidate for a file a formatter rewrote and the run restored :: same=[] rules=[] :: text literal message
+crates/forge-check/src/exec/action/check.rs:96 [local|report] Judge::timed_out :: candidate for an action past its own timeout :: same=[] rules=['LIT'] :: message text literal in engine
+crates/forge-check/src/exec/action/check.rs:105 [owner|report] Judge::origin :: origin of a run finding by attribution and phase traits :: same=[] rules=[] :: 
+crates/forge-check/src/exec/action/check.rs:121 [owner|report] Judge::read :: rule run of an action that read its output (unread failure, only warnings, Forge files) :: same=[] rules=[] :: 'ok: only warnings' note text literal
+crates/forge-check/src/exec/action/once.rs:187 [owner|report] attribution_key :: attribution key of a finding (06.83) :: same=[] rules=[] :: 
+crates/forge-check/src/exec/files.rs:184 [local|report] Said :: finding of a files form :: same=[] rules=None :: 
+crates/forge-check/src/exec/files.rs:219 [copy|report] located :: finding of a files form placed at its path :: same=['crates/forge-check/src/exec/mod.rs:361'] rules=['DUP'] :: same Location::line/file choice as finding_at
+crates/forge-check/src/exec/files.rs:229 [local|report] self_attributed :: self-attributed candidates of a form :: same=[] rules=[] :: 
+crates/forge-check/src/exec/files/forbidden.rs:110 [local|notes-] Check::vars :: message values of a forbidden file ({file}, {original}) :: same=['crates/forge-check/src/exec/files/immutable.rs:26', 'crates/forge-check/src/exec/files/pair.rs:154'] rules=['DUP'] :: {file} is the repository path here; immutable and pair Each fill {file} with the unit-relative path
+crates/forge-check/src/exec/files/pair.rs:148 [local|notes-] report :: findings of groups missing a need (report) :: same=[] rules=[] :: 'unset' literal; {file} unit-relative in Each but repository paths in Once
+crates/forge-check/src/exec/files/related.rs:44 [copy|notes-] has_word :: whether a name is a whole word of a text :: same=['crates/forge-extensions/src/support/text.rs:20'] rules=['DUP'] :: '$' is a word char there, not here: text '$foo' name 'foo' -> true here, false there
+crates/forge-check/src/exec/files/related.rs:167 [local|notes-] Check::say :: message of a related finding :: same=[] rules=[] :: 
+crates/forge-check/src/exec/files/sets.rs:230 [copy|notes-] few :: list shortened for the agent (N then 'and M more') :: same=['crates/forge-check/src/settle.rs:216', 'crates/forge-model/src/plan.rs:161', 'crates/forge-extensions/src/docs/mentions.rs:113', 'crates/forge-app/src/hook/decide/events.rs:104'] rules=['DUP', 'LIT'] :: bare 3; each copy words the tail differently
+crates/forge-check/src/exec/files/sets.rs:240 [owner|notes-] fact_data :: {data[fact].key} placeholders filled :: same=[] rules=[] :: 
+crates/forge-check/src/exec/keys/doc.rs:19 [owner|notes-] show :: value as the agent reads it :: same=['crates/forge-core/src/keypath.rs:11'] rules=['VIS'] :: 
+crates/forge-check/src/exec/keys/ops.rs:150 [owner|notes-] render :: says with its placeholders filled :: same=[] rules=['VIS'] :: 
+crates/forge-check/src/exec/keys/ops.rs:154 [local|notes-] fill :: value of one placeholder of says :: same=[] rules=[] :: 
+crates/forge-check/src/exec/keys/ops/requirements.rs:16 [owner|notes-] duration_words :: duration in words :: same=[] rules=['LIT'] :: 86_400/3600 inline
+crates/forge-check/src/exec/keys/tree.rs:43 [local|notes-] Place::shown :: what {table} says for a place :: same=[] rules=[] :: 
+crates/forge-check/src/exec/mod.rs:136 [owner|report] Exec::origin_by_file :: origin of a candidate by its file :: same=[] rules=[] :: 
+crates/forge-check/src/exec/mod.rs:147 [owner|report] Exec::self_origin :: origin of a self-attributed candidate :: same=[] rules=[] :: 
+crates/forge-check/src/exec/mod.rs:321 [owner|report] Done :: what a job gave :: same=[] rules=None :: 
+crates/forge-check/src/exec/mod.rs:336 [owner|report] Rerun :: attribution keys of a run's candidates :: same=['crates/forge-check/src/exec/action.rs:84'] rules=None :: near-twin of Keyed (Vec<Option<String>> vs Vec<String>)
+crates/forge-check/src/exec/mod.rs:351 [local|report] Done::of :: done of a rule run :: same=[] rules=[] :: 
+crates/forge-check/src/exec/mod.rs:355 [local|report] Done::skipped :: done of a skip :: same=[] rules=[] :: 
+crates/forge-check/src/exec/mod.rs:361 [owner|report] finding_at :: finding at a path and line :: same=['crates/forge-check/src/exec/files.rs:219', 'crates/forge-check/src/exec/keys.rs:239', 'crates/forge-check/src/exec/keys.rs:225'] rules=[] :: 
+crates/forge-check/src/exec/mod.rs:370 [owner|report] rule_severity :: severity of a rule's match before the run policy :: same=['crates/forge-check/src/settle.rs:189', 'crates/forge-check/src/exec/action/code.rs:170'] rules=[] :: AdviceInTurn read as Error here, weighed again in settle
+crates/forge-check/src/exec/mod.rs:401 [glue|report] candidates :: candidates of findings with an origin :: same=[] rules=[] :: 
+crates/forge-check/src/exec/pattern.rs:24 [copy|notes-] scalar :: scalar of a record field as text :: same=['crates/forge-tools/src/read/json.rs:28'] rules=['DUP'] :: identical match
+crates/forge-check/src/exec/pattern.rs:34 [local|notes-] render :: record placeholders rendered in a pattern or message :: same=[] rules=[] :: 
+crates/forge-check/src/exec/pattern.rs:52 [copy|notes-] regex_escape :: regex escaping of a text :: same=['crates/forge-check/src/exec/keys/doc.rs:51', 'crates/forge-core/src/glob.rs:346'] rules=['DUP'] :: fancy_regex::escape used elsewhere; this also escapes #&-~
+crates/forge-check/src/exec/pattern.rs:110 [owner|notes-] message :: message of a match :: same=[] rules=[] :: 
+crates/forge-check/src/exec/records.rs:202 [local|notes-] says :: data's says of a kind for an install :: same=[] rules=[] :: 
+crates/forge-check/src/exec/shell.rs:168 [copy|notes-] quoted_list :: shell quoting of a list of words :: same=['crates/forge-core/src/shell.rs:14'] rules=['DUP'] :: identical to shell::join
+crates/forge-check/src/functions/tests.rs:94 [local|notes-] unquote :: text without surrounding quotes :: same=['crates/forge-extensions/src/typescript/prisma_drops.rs:199'] rules=[] :: 
+crates/forge-check/src/functions/tests.rs:284 [local|notes-] advised :: candidates followed by advice :: same=[] rules=[] :: 
+crates/forge-check/src/outcome.rs:10 [owner|report] Origin(check) :: why a candidate is the change's :: same=[] rules=None :: 
+crates/forge-check/src/outcome.rs:28 [owner|report] Candidate :: candidate finding :: same=[] rules=None :: 
+crates/forge-check/src/outcome.rs:37 [owner|report] Skip :: why a rule run did not judge :: same=[] rules=None :: 
+crates/forge-check/src/outcome.rs:59 [owner|notes-] Skip::note :: note of a skipped rule run :: same=[] rules=['DR7'] :: Skip variants carry prose Strings (CouldNotStart, DoesNotCompile, ByAction, Unserved)
+crates/forge-check/src/outcome.rs:88 [owner|report] Ran :: what a rule run gave :: same=[] rules=None :: 
+crates/forge-check/src/outcome.rs:101 [owner|report] RuleRun :: rule run outcome :: same=[] rules=None :: 
+crates/forge-check/src/outcome.rs:114 [owner|report] RuleRun::counts_as_checked :: whether a rule run counts as checked :: same=['crates/forge-app/src/check.rs:286'] rules=['DUP'] :: forge-app ran() re-tests matches!(RuleRun::Ran(_)) instead of RunResult.checked
+crates/forge-check/src/outcome.rs:121 [owner|report] RuleRunRecord :: rule run record :: same=[] rules=None :: 
+crates/forge-check/src/outcome.rs:136 [owner|report] Part(check) :: part of a rule :: same=[] rules=None :: 
+crates/forge-check/src/policy.rs:162 [owner|report] RunStatus :: run status :: same=[] rules=None :: derive(Serialize) kebab-case gives advice-only; forge-app json writes 'pass' for it
+crates/forge-check/src/policy.rs:175 [owner|report] RunStatus::exit_code :: exit code of a run status :: same=['crates/forge-app/src/check.rs:118', 'crates/forge-app/src/exit.rs:24'] rules=['DUP'] :: forge-app maps RunStatus to Exit separately; this i32 only reaches the JSON 'exit' field
+crates/forge-check/src/policy.rs:236 [owner|report] RunPolicy::ends :: status a run ends with :: same=[] rules=[] :: 
+crates/forge-check/src/run.rs:75 [owner|report] RunResult :: run result :: same=[] rules=None :: 
+crates/forge-check/src/run.rs:103 [delegate|report] RunResult::exit_code :: exit code of a run result :: same=[] rules=[] :: RunStatus::exit_code
+crates/forge-check/src/run.rs:108 [owner|report] RunResult::not_run :: result of a run that could not run :: same=[] rules=[] :: 
+crates/forge-check/src/run/base.rs:228 [owner|report] only_the_runs :: branch-start findings kept for the run's own change :: same=['crates/forge-sdk/src/action.rs:159'] rules=['DUP'] :: 08.17; inline run.changed.iter().any(|x| x==p) instead of Change::is_changed
+crates/forge-check/src/run/base.rs:242 [owner|report] mapped_are_the_changes :: origin of findings naming files mapped via data :: same=['crates/forge-check/src/exec/mod.rs:136'] rules=[] :: 04.129; re-attributes InUnchangedFile to InChangedFile by any path among job.files
+crates/forge-check/src/run/base.rs:260 [local|notes-] not_compared :: note of a run not compared with its base :: same=[] rules=[] :: ForgeFailure note text 08.44
+crates/forge-check/src/run/base.rs:288 [owner|notes-] branch_stood_in :: note of base: branch jobs compared with the run's base instead :: same=[] rules=['DR7'] :: 08.15-08.18; takes a prose text built by run.rs from a String why
+crates/forge-check/src/run/finish.rs:19 [owner|report] Check::finish :: result of a run: attribution, disposition, notes :: same=['crates/forge-check/src/outcome.rs:77'] rules=['SIZE', 'DUP'] :: 84 lines; groups NeedsTypeService notes with its own text, duplicating Skip::note's text for that skip
+crates/forge-check/src/run/finish.rs:109 [owner|report] Check::hints :: hints of the rules with shown findings :: same=['crates/forge-app/src/hook/runtime/checks.rs:99'] rules=[] :: 04.18; app reads result.hints (delegate)
+crates/forge-check/src/run/finish.rs:125 [copy|report] attribute :: origin of a job's candidates after the steps :: same=['crates/forge-check/src/exec/mod.rs:136'] rules=['DUP', 'DOC'] :: re-attributes any candidate naming any changed path (location+related) to InChangedFile; origin_by_file uses location only; doc says 'a file a fix rewrote'
+crates/forge-check/src/run/finish.rs:146 [owner|report] not_applicable :: rules whose every enforcement was not applicable :: same=[] rules=[] :: 08.28; Fix part excluded
+crates/forge-check/src/run/finish.rs:159 [owner|notes-] NOT_APPLICABLE :: note of a rule not applicable to the whole project :: same=[] rules=None :: 08.28 text
+crates/forge-check/src/run/finish.rs:164 [owner|report] elsewhere :: fate of candidates only in unchanged files under the policy :: same=['crates/forge-check/src/run/base.rs:54'] rules=['DUP'] :: 08.43/44 table; only_elsewhere predicate also in compare_with_base
+crates/forge-check/src/run/steps.rs:224 [owner|report] Check::settle :: settlement of candidates :: same=['crates/forge-check/src/run/plan.rs:93', 'crates/forge-model/src/plan.rs:270'] rules=['DUP'] :: in_scope: path in no active unit of the rule -> in scope; absolute -> any unit (files_in_scope: ROOT only)
+crates/forge-check/src/run/steps.rs:243 [delegate|report] Check::step_blocks :: whether a step holds a blocking finding :: same=[] rules=[] :: 08.20 via settle (one disposition owner)
+crates/forge-check/src/settle.rs:20 [owner|report] AdviceLedger :: advice shown this turn :: same=[] rules=None :: 
+crates/forge-check/src/settle.rs:24 [local|report] AdviceLedger::new :: empty advice ledger :: same=[] rules=[] :: 
+crates/forge-check/src/settle.rs:29 [owner|report] AdviceLedger::holds :: whether advice was shown this turn :: same=[] rules=[] :: keyed by rule and message
+crates/forge-check/src/settle.rs:34 [owner|report] AdviceLedger::add :: record of shown advice :: same=[] rules=[] :: 
+crates/forge-check/src/settle.rs:39 [local|report] AdviceLedger::extend :: union of advice ledgers :: same=[] rules=[] :: 
+crates/forge-check/src/settle.rs:44 [local|report] AdviceLedger::is_empty :: whether the ledger is empty :: same=[] rules=[] :: 
+crates/forge-check/src/settle.rs:51 [owner|report] Disposition :: what a candidate becomes :: same=[] rules=None :: 
+crates/forge-check/src/settle.rs:72 [owner|report] Disposition::shown :: whether a disposition is shown :: same=['crates/forge-app/src/check.rs:281'] rules=[] :: forge-app filters Disposition::Advice itself for its advice list
+crates/forge-check/src/settle.rs:79 [owner|report] RunCandidates :: candidates of a rule run :: same=[] rules=None :: 
+crates/forge-check/src/settle.rs:89 [owner|report] Settled :: settled candidate :: same=[] rules=None :: 
+crates/forge-check/src/settle.rs:98 [owner|report] Settlement :: settlement :: same=[] rules=None :: 
+crates/forge-check/src/settle.rs:107 [owner|report] Settlement::shown :: findings the agent reads :: same=[] rules=[] :: 
+crates/forge-check/src/settle.rs:112 [owner|report] Settlement::status :: run status of a settlement :: same=['crates/forge-app/src/check.rs:432', 'crates/forge-app/src/hook/runtime/checks.rs:84'] rules=[] :: status itself owned here; downstream mappings of the status are separate copies (see exit_code)
+crates/forge-check/src/settle.rs:124 [owner|report] Dispositions :: disposition inputs :: same=[] rules=None :: 
+crates/forge-check/src/settle.rs:136 [local|report] Dispositions::fmt :: debug view of dispositions :: same=[] rules=[] :: 
+crates/forge-check/src/settle.rs:144 [owner|report] Dispositions::settle :: settlement of rule runs :: same=[] rules=[] :: cap per rule run, ledger additions
+crates/forge-check/src/settle.rs:171 [owner|report] Dispositions::one :: disposition of one candidate :: same=[] rules=[] :: fixed order scope, attribution, accept, severity, once
+crates/forge-check/src/settle.rs:210 [owner|report] Dispositions::count_beyond :: count beyond the cap :: same=[] rules=['DR8'] :: appends '... and <n> more' prose to the finding message instead of a typed field
+crates/forge-cli/src/main.rs:52 [copy|notes-] say :: a line told to the person before the ports exist :: same=['crates/forge-cli/src/terminal.rs:69'] rules=['DUP'] :: same as Std::tell without holding; error ignored
+crates/forge-cli/src/terminal.rs:9 [owner|notes-] Held :: a line held while the tour has the terminal :: same=[] rules=None :: 
+crates/forge-cli/src/terminal.rs:15 [owner|notes-] HELD :: held lines (process global) :: same=[] rules=None :: static Mutex<Option<Vec>>: None means not holding (DR4)
+crates/forge-cli/src/terminal.rs:18 [owner|notes-] hold :: start holding printed and told lines :: same=[] rules=[] :: 10.79
+crates/forge-cli/src/terminal.rs:25 [owner|notes-] release :: print held lines and stop holding :: same=[] rules=['ERR'] :: Std.print StdoutClosed dropped: held stdout failure never reaches exit 141
+crates/forge-cli/src/terminal.rs:38 [owner|notes-] held :: whether a line is held :: same=[] rules=[] :: poisoned mutex -> not held
+crates/forge-cli/src/terminal.rs:52 [owner|notes-] person_lines :: person line prefix forge: :: same=['crates/forge-cli/src/terminal.rs:88', 'crates/forge-app/src/hook/decide/ask.rs:53'] rules=[] :: 11.13 owner; Console::show writes the prefix itself
+crates/forge-cli/src/terminal.rs:58 [owner|notes-] Std :: stdout/stderr Out port :: same=[] rules=None :: 
+crates/forge-cli/src/terminal.rs:61 [owner|notes-] Std::print :: print of a report to stdout :: same=[] rules=[] :: Out port impl
+crates/forge-cli/src/terminal.rs:69 [owner|notes-] Std::tell :: tell of a line to the person :: same=['crates/forge-cli/src/main.rs:52'] rules=[] :: Out port impl; main::say is a copy
+crates/forge-cli/src/terminal.rs:88 [copy|notes-] Console::show :: question shown to the person :: same=['crates/forge-cli/src/terminal.rs:52'] rules=['DUP'] :: writes 'forge: {text} ' itself instead of person_lines
+crates/forge-cli/src/tour.rs:774 [owner|notes-] fit :: text cut to a width with ellipsis :: same=['crates/forge-tools/src/audit.rs:95'] rules=[] :: audit::cut cuts to 60 with '...'; different width and marker
+crates/forge-core/src/failure.rs:4 [owner|notes-] TAIL :: lines a failure shows :: same=['crates/forge-check/src/policy.rs:413'] rules=None :: excerpt_lines of PhaseTraits is the other count for run output
+crates/forge-core/src/failure.rs:6 [owner|notes-] MATCHED :: declared error lines a failure shows :: same=[] rules=None :: 
+crates/forge-core/src/failure.rs:11 [owner|notes-] reason :: reason a failed process gives :: same=['crates/forge-check/src/exec/action/check.rs:15'] rules=['DUP'] :: check.rs excerpt renders a run output as its FIRST N lines and "(it printed nothing)"; reason keeps the LAST 5 and "it printed nothing"
+crates/forge-core/src/output.rs:17 [owner|notes-] Severity :: weight of a finding :: same=[] rules=None :: 
+crates/forge-core/src/output.rs:26 [owner|notes-] Position :: line and column :: same=[] rules=None :: 
+crates/forge-core/src/output.rs:36 [owner|notes-] Location :: location of a finding :: same=[] rules=None :: 
+crates/forge-core/src/output.rs:45 [owner|notes-] Location::file :: location of a whole file :: same=[] rules=[] :: 
+crates/forge-core/src/output.rs:50 [owner|notes-] Location::line :: location at a line :: same=[] rules=[] :: 
+crates/forge-core/src/output.rs:57 [owner|notes-] Location::fmt :: text of a location :: same=[] rules=[] :: 
+crates/forge-core/src/output.rs:68 [owner|notes-] Location::serialize :: json of a location :: same=[] rules=[] :: 
+crates/forge-core/src/output.rs:82 [owner|notes-] Finding :: finding :: same=[] rules=None :: 
+crates/forge-core/src/output.rs:100 [owner|notes-] Finding::new :: finding of a rule :: same=[] rules=[] :: 
+crates/forge-core/src/output.rs:105 [owner|notes-] Finding::at :: finding at a location :: same=[] rules=[] :: 
+crates/forge-core/src/output.rs:111 [owner|notes-] Finding::also :: finding with a related location :: same=[] rules=[] :: 
+crates/forge-core/src/output.rs:117 [owner|notes-] Finding::paths :: paths a finding is about :: same=[] rules=[] :: 
+crates/forge-core/src/output.rs:122 [owner|notes-] Finding::with_code :: finding with a tool code :: same=[] rules=[] :: 
+crates/forge-core/src/output.rs:130 [owner|notes-] Finding::agent_text :: agent text of a finding :: same=[] rules=['DOC'] :: rendering in layer 0 while ARCHITECTURE says Output is rendered at the edge (forge-app, forge-cli)
+crates/forge-core/src/output.rs:150 [owner|notes-] Finding::person_text :: person text of a finding :: same=[] rules=[] :: 
+crates/forge-core/src/output.rs:158 [owner|notes-] Finding::serialize :: json of a finding :: same=[] rules=[] :: 
+crates/forge-core/src/output.rs:191 [owner|notes-] NoteKind :: kind of note :: same=[] rules=None :: 
+crates/forge-core/src/output.rs:208 [owner|notes-] NoteSubject :: subject of a note :: same=[] rules=None :: 
+crates/forge-core/src/output.rs:221 [owner|notes-] NoteSubject::as_str :: id of a note subject :: same=[] rules=[] :: 
+crates/forge-core/src/output.rs:232 [glue|notes-] NoteSubject::fmt :: id of a note subject :: same=[] rules=[] :: 
+crates/forge-core/src/output.rs:238 [glue|notes-] NoteSubject::serialize :: id of a note subject :: same=[] rules=[] :: 
+crates/forge-core/src/output.rs:246 [owner|notes-] NextBy :: who takes a next step :: same=[] rules=None :: 
+crates/forge-core/src/output.rs:255 [owner|notes-] NextStep :: next step of a note :: same=[] rules=None :: 
+crates/forge-core/src/output.rs:263 [owner|notes-] NextStep::fmt :: text of a next step :: same=[] rules=[] :: 
+crates/forge-core/src/output.rs:273 [owner|notes-] Note :: note :: same=[] rules=None :: 
+crates/forge-core/src/output.rs:288 [owner|notes-] Note::new :: note of a kind :: same=[] rules=[] :: 
+crates/forge-core/src/output.rs:293 [owner|notes-] Note::next :: note with a next step :: same=[] rules=[] :: 
+crates/forge-core/src/output.rs:299 [owner|notes-] Note::about :: note about a subject :: same=[] rules=[] :: 
+crates/forge-core/src/output.rs:306 [owner|notes-] Note::identity :: identity of a note :: same=[] rules=[] :: 
+crates/forge-core/src/output.rs:313 [owner|notes-] Note::fmt :: person line of a note :: same=[] rules=[] :: 
+crates/forge-core/src/output.rs:323 [owner|notes-] Output :: findings and notes of a piece of work :: same=[] rules=None :: 
+crates/forge-core/src/output.rs:332 [owner|notes-] Output::finding :: finding added to an output :: same=[] rules=[] :: 
+crates/forge-core/src/output.rs:337 [owner|notes-] Output::note :: note added to an output :: same=[] rules=[] :: 
+crates/forge-core/src/output.rs:345 [owner|notes-] Output::extend :: outputs merged :: same=[] rules=[] :: 
+crates/forge-core/src/output.rs:353 [owner|notes-] Output::has_errors :: whether an output has an error finding :: same=[] rules=[] :: disposition owns blocking; this only counts severity
+crates/forge-core/src/output.rs:358 [owner|notes-] Output::is_empty :: whether an output is empty :: same=[] rules=[] :: 
+crates/forge-core/src/world/debug.rs:9 [owner|report] log :: debug log line appended :: same=['crates/forge-app/src/hook/runtime/effects.rs:30', 'crates/forge-capabilities/src/log.rs:91', 'crates/forge-services/src/server.rs:129'] rules=['DUP', 'ERR'] :: each log appends one line with its own OpenOptions create+append; write errors ignored here (documented)
+crates/forge-extensions/src/docker/compose/advice.rs:63 [local|notes-] at_first :: candidate at the first run file else nowhere :: same=[] rules=[] :: 
+crates/forge-extensions/src/docs/mentions.rs:106 [local|notes-] message :: docs-mentions message (first hits and count) :: same=[] rules=['LIT'] :: SHOWN=5
+crates/forge-extensions/src/docs/mentions.rs:259 [local|notes-] ident :: identifier at the start of a text :: same=['crates/forge-ecosystems/src/lsp.rs:264'] rules=[] :: 
+crates/forge-extensions/src/docs/mentions.rs:281 [local|notes-] split_ticks :: parts of a line inside or outside backticks :: same=[] rules=[] :: 
+crates/forge-extensions/src/python/alembic/fk_index.rs:115 [copy|notes-] strings :: quoted strings of a text :: same=['crates/forge-extensions/src/python/alembic/mod.rs:15'] rules=['DUP'] :: keeps empty strings; quoted_ids drops them
+crates/forge-extensions/src/python/alembic/fk_index.rs:124 [copy|notes-] close_of :: position of the closing bracket (strings skipped) :: same=['crates/forge-ecosystems/src/python/imports.rs:15', 'crates/forge-ecosystems/src/typescript/tsscan/mod.rs:86'] rules=['DUP'] :: 
+crates/forge-extensions/src/python/alembic/fk_index.rs:156 [local|notes-] first_list :: first bracketed list of a text :: same=[] rules=[] :: 
+crates/forge-extensions/src/python/alembic/mod.rs:15 [copy|notes-] quoted_ids :: quoted ids of a value :: same=['crates/forge-extensions/src/python/alembic/fk_index.rs:115'] rules=['DUP'] :: drops empty strings
+crates/forge-extensions/src/python/condor.rs:43 [local|notes-] UNUSED_HINT :: agent hint for unused code :: same=[] rules=None :: 
+crates/forge-extensions/src/python/condor.rs:120 [local|notes-] Hit::text :: agent text of a condor finding :: same=[] rules=[] :: 
+crates/forge-extensions/src/python/drf_permissions.rs:26 [local|notes-] HINT :: drf hint text :: same=[] rules=None :: 
+crates/forge-extensions/src/python/drf_permissions.rs:60 [local|notes-] OPEN :: drf open-view text :: same=[] rules=None :: 
+crates/forge-extensions/src/python/import_linter.rs:65 [local|notes-] Chain::text :: text of an import chain :: same=[] rules=[] :: 
+crates/forge-extensions/src/python/import_linter.rs:75 [local|notes-] Chain::message :: agent message of a broken chain :: same=[] rules=[] :: 
+crates/forge-extensions/src/python/public_api.rs:23 [copy|notes-] MAJOR :: major-version hint text :: same=['crates/forge-extensions/src/typescript/public_api.rs:18'] rules=None :: 
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:176 [copy|notes-] line_of :: line of the first matching line :: same=['crates/forge-check/src/exec/keys/doc.rs:47'] rules=['DUP'] :: npm caller locates a JSON key by any line containing "name"; locate requires `"name"\s*:`
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:189 [copy|notes-] days_half_even :: whole days of seconds, half to even :: same=['crates/forge-extensions/src/supply_chain/new_deps/mod.rs:199'] rules=['DUP'] :: PyPI rounds half to even, npm half up: same cooldown, different day counts
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:199 [copy|notes-] days_half_up :: whole days of seconds, half up :: same=['crates/forge-extensions/src/supply_chain/new_deps/mod.rs:189'] rules=['DUP'] :: 
+crates/forge-extensions/src/support/mod.rs:24 [owner|notes-] regex! :: regex compiled once :: same=['crates/forge-ecosystems/src/python/mod.rs:49'] rules=None :: other crates write LazyLock<Regex> by hand
+crates/forge-extensions/src/support/mod.rs:72 [owner|report] ExtError::into_response :: response of an extension's failure :: same=['crates/forge-check/src/functions/locks.rs:88'] rules=['DUP'] :: tool Skipped -> ran+note; engine function maps ToolAnswer::Skipped to ActionResponse::skipped
+crates/forge-extensions/src/support/mod.rs:226 [owner|notes-] Call::at_line :: candidate at a line of a file :: same=[] rules=[] :: 
+crates/forge-extensions/src/support/mod.rs:235 [owner|notes-] Call::at_file :: candidate about a file :: same=[] rules=[] :: 
+crates/forge-extensions/src/support/mod.rs:241 [owner|notes-] candidate :: candidate at a location :: same=[] rules=[] :: 
+crates/forge-extensions/src/support/mod.rs:246 [owner|notes-] note :: note of a kind :: same=[] rules=[] :: 
+crates/forge-extensions/src/support/text.rs:6 [copy|notes-] is_word :: whether a char is part of an identifier :: same=['crates/forge-ecosystems/src/lsp.rs:264', 'crates/forge-check/src/exec/files/related.rs:44'] rules=['DUP'] :: includes '$'; forge-check related::has_word does not
+crates/forge-extensions/src/support/text.rs:11 [copy|notes-] occurrences :: offsets of a whole word in a text :: same=['crates/forge-check/src/exec/files/related.rs:44'] rules=['DUP'] :: 
+crates/forge-extensions/src/support/text.rs:20 [copy|notes-] has_word :: whether a whole word occurs in a text :: same=['crates/forge-check/src/exec/files/related.rs:44'] rules=['DUP'] :: '$foo' holds 'foo' for forge-check, not here
+crates/forge-extensions/src/support/text.rs:25 [copy|notes-] line_no :: 1-based line number of an index :: same=['crates/forge-packs/src/model/files.rs:492', 'crates/forge-check/src/exec/records.rs:21', 'crates/forge-check/src/exec/pattern.rs:130', 'crates/forge-tools/src/read/lines.rs:57', 'crates/forge-extensions/src/supply_chain/new_deps/mod.rs:176'] rules=['DUP'] :: 
+crates/forge-extensions/src/support/text.rs:30 [owner|notes-] and_list :: list joined for a person (a, b and c) :: same=[] rules=[] :: 
+crates/forge-extensions/src/typescript/public_api.rs:18 [copy|notes-] MAJOR :: major-version hint text :: same=['crates/forge-extensions/src/python/public_api.rs:23'] rules=None :: 
+crates/forge-extensions/src/typescript/public_api.rs:292 [copy|notes-] line_at :: 0-based line of a byte offset :: same=['crates/forge-extensions/src/python/alembic/fk_index.rs:37', 'crates/forge-check/src/exec/keys/doc.rs:47'] rules=['DUP'] :: 
+crates/forge-extensions/src/typescript/snapshot_stale.rs:16 [local|notes-] HINT :: snapshot hint text :: same=[] rules=None :: 
+crates/forge-extensions/src/typescript/test_runners/mod.rs:154 [local|notes-] Planned::what :: words of a planned runner edit :: same=[] rules=[] :: 
+crates/forge-guard/src/answer.rs:27 [owner|notes-] Reason::fmt :: agent text of a verdict reason (text, then ' Here: <detail>.') :: same=[] rules=[] :: only place the ' Here:' suffix is written
+crates/forge-guard/src/answer.rs:45 [owner|notes-] Origin::fmt :: display of a verdict origin :: same=[] rules=[] :: 'tool <id>' for a tool server facet
+crates/forge-guard/src/context.rs:65 [local|notes-] Context::shown :: path shown relative to the repository root, for messages :: same=['crates/forge-core/src/relpath.rs:7'] rules=[] :: strip_prefix without normalisation; 'the repository root' for the root itself
+crates/forge-guard/src/decider/package.rs:152 [copy|notes-] list :: list of names for a person (a, b and c) :: same=['crates/forge-extensions/src/support/text.rs:30'] rules=['DUP'] :: identical to forge-extensions and_list
+crates/forge-guard/src/line/call.rs:113 [owner|notes-] Call::launcher :: launcher name as findings name it :: same=[] rules=['VIS'] :: 
+crates/forge-guard/src/line/mod.rs:151 [copy|notes-] SimpleCommand::text_from :: command text from a word on, words with whitespace single-quoted :: same=['crates/forge-core/src/shell.rs:14'] rules=['DUP'] :: forge_core::shell::join quotes correctly; this one does not escape ' and leaves ; $ * bare
+crates/forge-guard/src/line/walk/run.rs:227 [local|notes-] join_texts :: words joined by spaces :: same=['crates/forge-guard/src/line/mod.rs:151', 'crates/forge-core/src/shell.rs:14'] rules=[] :: unquoted join for nested text (eval arguments); differs from text_from by design
+crates/forge-launcher/src/lib.rs:230 [local|notes-] not_downloaded :: note that the pinned release was not downloaded :: same=['crates/forge-launcher/src/lib.rs:95'] rules=[] :: uses FORGE_VERSION while decide() uses Situation.running: two sources of the running version
+crates/forge-launcher/src/note.rs:18 [owner|notes-] LauncherNote :: why the installed version ran instead of the pin :: same=[] rules=None :: 
+crates/forge-launcher/src/note.rs:77 [owner|report] LauncherNote::kind :: note kind of a launcher note :: same=[] rules=[] :: 
+crates/forge-launcher/src/note.rs:85 [delegate|report] LauncherNote::to_note :: launcher note as a recorded note :: same=[] rules=[] :: 
+crates/forge-launcher/src/note.rs:91 [owner|notes-] LauncherNote::fmt :: text of a launcher note :: same=[] rules=[] :: 
+crates/forge-model/src/decisions.rs:150 [glue|report] Decisions::accepts :: accept entries of forge.yaml :: same=[] rules=[] :: 
+crates/forge-model/src/decisions.rs:162 [owner|report] Accepts :: accept entries :: same=[] rules=None :: 
+crates/forge-model/src/decisions.rs:168 [dead|report] Accepts::entries :: every accept entry :: same=[] rules=['DEAD'] :: no caller in crates/
+crates/forge-model/src/decisions.rs:174 [owner|report] Accepts::holding :: accept entry holding a finding :: same=[] rules=[] :: 
+crates/forge-model/src/decisions.rs:181 [owner|report] holds :: whether an accept entry holds a finding :: same=['crates/forge-app/src/check.rs:412'] rules=[] :: accept_suggestion writes file: <path> as an unescaped glob and names only the location's path, while holds needs every related path
+crates/forge-model/src/deps.rs:39 [copy|notes-] DepVersion::fmt :: text of a dependency version :: same=['crates/forge-model/src/ports.rs:203'] rules=['DUP'] :: 'an unreadable version' also written by Declared::fmt
+crates/forge-model/src/deps.rs:58 [owner|notes-] Dependency::shown :: dependency version as a reason shows it :: same=[] rules=[] :: 
+crates/forge-model/src/eval.rs:192 [owner|notes-] Seen::fmt :: text of what an atom saw :: same=[] rules=[] :: 
+crates/forge-model/src/plan.rs:158 [owner|notes-] SpanMiss::fmt :: text of a span miss :: same=[] rules=[] :: wording drift: '{by} needs {from} and later' vs '{tool} {from} or later'
+crates/forge-model/src/ports.rs:203 [copy|notes-] Declared::fmt :: text of a declared version :: same=['crates/forge-model/src/deps.rs:39'] rules=['DUP'] :: 'an unreadable version' also in DepVersion::fmt
+crates/forge-model/src/roles.rs:40 [owner|notes-] PatternSource::fmt :: text of a role pattern's source :: same=[] rules=[] :: 
+crates/forge-model/src/units.rs:90 [owner|notes-] Unit::fmt :: text of a unit :: same=[] rules=[] :: 
+crates/forge-packs/src/issues.rs:73 [owner|report] Issue::fmt :: load issue line <file>: <pointer>: <message> :: same=[] rules=[] :: 02.52 rendering
+crates/forge-packs/src/issues.rs:150 [delegate|report] Issues::fmt :: load issues as lines :: same=[] rules=[] :: 
+crates/forge-packs/src/model/items.rs:880 [owner|notes-] PolicyCase::fmt :: display text of a policy test case :: same=[] rules=[] :: 
+crates/forge-packs/src/model/items.rs:1182 [owner|notes-] NeedRole::words :: words naming a setup's dependency role :: same=['crates/forge-apply/src/setup/propose.rs:264'] rules=['LIT'] :: user-facing English in forge-packs
+crates/forge-packs/src/model/mod.rs:73 [owner|notes-] Owner::fmt :: display of an item's owner :: same=[] rules=[] :: 
+crates/forge-packs/src/model/values.rs:210 [owner|notes-] Template :: one-line text with placeholders :: same=[] rules=None :: 
+crates/forge-packs/src/model/values.rs:228 [local|notes-] Template::as_str :: template as written :: same=[] rules=[] :: 
+crates/forge-packs/src/model/values.rs:234 [glue|notes-] Template::fmt :: display of a template :: same=[] rules=[] :: 
+crates/forge-packs/src/model/values.rs:240 [copy|notes-] placeholders :: placeholders of a template :: same=['crates/forge-core/src/template.rs:45'] rules=['DUP'] :: does not skip `{{...}}`: `{{.Id}}` -> [".Id"] here, [] in forge-core
+crates/forge-sdk/src/action.rs:117 [owner|report] Base::label :: label of a run's base in notes :: same=['crates/forge-app/src/hook/snapshot.rs:144'] rules=['LIT', 'DUP'] :: short commit = 12 chars here, 7 chars in snapshot.rs
+crates/forge-services/src/launch.rs:102 [copy|notes-] fill :: template with named values filled :: same=['crates/forge-core/src/template.rs:83', 'crates/forge-app/src/servers.rs:405'] rules=['DUP'] :: same as template::fill but with owned (String,String) pairs; app's mcp_entry fills by str::replace
+crates/forge-services/src/start.rs:51 [owner|report] ServerStatus :: a server as forge status shows it :: same=[] rules=None :: 
+crates/forge-services/src/start.rs:197 [owner|report] Starter::status :: state forge status reports for a server :: same=[] rules=[] :: MCP servers never have a record, so always absent
+crates/forge-services/src/types/client.rs:48 [owner|notes-] TypesError::note :: note a type-service failure gives :: same=[] rules=[] :: 
+crates/forge-services/src/types/client.rs:252 [owner|notes-] label :: how notes name the type service :: same=['crates/forge-app/src/hook/runtime/types.rs:124'] rules=['NAME', 'LIT'] :: a function returning a constant; app capitalises it itself
+crates/forge-services/src/types/service/host.rs:256 [local|notes-] Host::label :: how logs name a unit :: same=[] rules=['DR4'] :: empty unit = repository
+crates/forge-services/src/types/service/mod.rs:444 [local|notes-] asked :: log text of a question :: same=[] rules=[] :: 
+crates/forge-tests/src/fixtures.rs:156 [delegate|report] status_entry :: entry of a status section by id (asserted) :: same=['crates/forge-tests/src/report.rs:63'] rules=[] :: 
+crates/forge-tests/src/fixtures.rs:165 [test|report] pack_active :: whether status lists a pack as active :: same=[] rules=[] :: derives activeness from `active` and `why` fields of the JSON
+crates/forge-tests/src/fixtures.rs:243 [copy|notes-] BY_HAND :: spec text: checks are not run by hand :: same=[] rules=None :: product text restated for assertions
+crates/forge-tests/src/fixtures.rs:246 [copy|notes-] STOPPED :: spec text: apply stopped :: same=[] rules=None :: product text restated
+crates/forge-tests/src/fixtures.rs:248 [copy|notes-] RERUN_YES :: spec text: re-run with --yes :: same=[] rules=None :: product text restated
+crates/forge-tests/src/project.rs:472 [test|notes-] Project::take_notes :: notes recorded so far, then cleared :: same=[] rules=[] :: 
+crates/forge-tests/src/project.rs:480 [test|notes-] Project::assert_note :: assertion a note of a kind was recorded :: same=['crates/forge-tests/src/report.rs:10', 'crates/forge-tests/src/state.rs:190'] rules=['DUP'] :: 
+crates/forge-tests/src/report.rs:10 [test|notes-] note_texts :: texts of a report's notes of a kind :: same=['crates/forge-tests/src/state.rs:190', 'crates/forge-tests/src/run.rs:353'] rules=['DUP'] :: notes filtered by kind in three helpers
+crates/forge-tests/src/report.rs:35 [test|report] finding_tuples :: findings of a rule as tuples :: same=['crates/forge-tests/src/run.rs:385', 'crates/forge-tests/src/run.rs:394'] rules=[] :: 
+crates/forge-tests/src/report.rs:63 [test|report] entry :: entry of a report section by id :: same=[] rules=[] :: 
+crates/forge-tests/src/report.rs:72 [test|report] find_id :: first object with an id anywhere below a value :: same=[] rules=[] :: deep variant of entry()
+crates/forge-tests/src/run.rs:281 [test|notes-] Run::stderr_lines_prefixed :: assertion every stderr line has the forge: prefix :: same=[] rules=[] :: 
+crates/forge-tests/src/run.rs:308 [delegate|report] Run::findings :: findings of a report :: same=['crates/forge-tests/src/run.rs:414'] rules=[] :: 
+crates/forge-tests/src/run.rs:314 [delegate|notes-] Run::notes :: notes of a report :: same=['crates/forge-tests/src/run.rs:414'] rules=[] :: 
+crates/forge-tests/src/run.rs:320 [test|report] Run::findings_of :: findings of a rule :: same=[] rules=[] :: 
+crates/forge-tests/src/run.rs:326 [test|report] Run::has_finding :: assertion a finding of a rule :: same=[] rules=[] :: 
+crates/forge-tests/src/run.rs:335 [test|report] Run::has_finding_at :: assertion a finding of a rule at a path :: same=[] rules=[] :: 
+crates/forge-tests/src/run.rs:344 [test|report] Run::no_finding :: assertion no finding of a rule :: same=[] rules=[] :: 
+crates/forge-tests/src/run.rs:353 [test|notes-] Run::has_note_with :: assertion a note of a kind containing a text :: same=['crates/forge-tests/src/report.rs:10'] rules=['DUP'] :: 
+crates/forge-tests/src/run.rs:362 [test|report] Run::ran :: assertion a rule ran :: same=[] rules=[] :: 
+crates/forge-tests/src/run.rs:371 [test|report] Run::not_ran :: assertion a rule did not run :: same=[] rules=[] :: 
+crates/forge-tests/src/run.rs:385 [test|report] Run::finding_paths :: sorted finding paths of a rule :: same=['crates/forge-tests/src/report.rs:35'] rules=[] :: 
+crates/forge-tests/src/run.rs:394 [test|report] Run::finding_messages :: finding messages of a rule :: same=['crates/forge-tests/src/report.rs:35'] rules=[] :: 
+crates/forge-tests/src/state.rs:174 [test|report] Project::status_text :: forge status as text (must succeed) :: same=[] rules=[] :: 
+crates/forge-tests/src/state.rs:182 [test|report] Project::explain :: forge explain --json (must succeed) :: same=[] rules=[] :: 
+crates/forge-tests/src/state.rs:190 [test|notes-] Project::take_notes_of :: notes of a kind recorded so far :: same=['crates/forge-tests/src/report.rs:10'] rules=['DUP'] :: 
+crates/forge-tests/src/state.rs:196 [test|notes-] Project::take_note_texts :: texts of every note recorded so far :: same=[] rules=[] :: 
+crates/forge-tests/src/terminal.rs:258 [copy|notes-] clean :: terminal escape sequences removed :: same=['crates/forge-tools/src/output.rs:8'] rules=['DUP'] :: CSI parameter class [0-9;?<=>] lacks ":" (product [0-?]); also normalises CR
+crates/forge-tools/src/audit.rs:40 [dead|report] AuditStatus::line :: status line of an audit status :: same=['crates/forge-app/src/report/sources/rules.rs:195'] rules=['DEAD', 'DUP'] :: no caller; report/sources/rules.rs re-renders word + text itself
+crates/forge-tools/src/audit.rs:95 [local|notes-] cut :: display cut of an audit test text :: same=[] rules=['VIS', 'LIT'] :: 60/57 bare numbers; pub but only used in audit.rs
+crates/forge-tools/src/output.rs:8 [owner|notes-] strip_ansi :: text without terminal escapes :: same=[] rules=['VIS'] :: no caller outside forge-tools
+crates/forge-tools/src/provision.rs:286 [owner|notes-] ProvisionReport::installed_line :: line of the pins installed :: same=[] rules=[] :: 
+crates/forge-tools/src/provision.rs:690 [owner|notes-] no_platform :: text of a pin without a platform asset :: same=[] rules=[] :: 
+crates/forge-tools/src/provision.rs:695 [owner|notes-] platform_name :: name of the machine in notes :: same=[] rules=[] :: 
+crates/forge-tools/src/provision.rs:723 [dead|notes-] NetPolicy::fmt :: words of a network policy :: same=[] rules=['DEAD'] :: no formatting of a NetPolicy found; hand-written copy of serde words
+crates/forge-tools/src/resolve.rs:536 [owner|notes-] ToolResolver::declared_missing :: note of a declared tool not installed :: same=[] rules=[] :: 
+crates/forge-tools/src/resolve.rs:682 [owner|report] ToolTable::version_lines :: version problem lines of a table :: same=['crates/forge-tools/src/resolve.rs:204'] rules=['DUP'] :: re-words VersionUnreadable ('its version could not be read' vs Display 'the version of T could not be read')

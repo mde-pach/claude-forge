@@ -1,0 +1,1294 @@
+=== packs/typescript/storybook/rules/consolidated-deps.yaml
+1|description: "package.json does not depend on the packages Storybook 9 folded into storybook (@storybook/test, addon-actions, addon-viewport, addon-essentials, addon-interactions, manager-api, preview-api, theming, blocks): remove them; storybook provides those APIs."
+2|# Storybook 9 folded these packages into storybook (the pack holds from 7)
+3|when:
+4|  dep: {ecosystem: npm, name: storybook, version: ">=9.0.0"}
+5|scope: {files: ["**/package.json"]}
+6|enforce:
+7|  - grep:
+8|      pattern: '"@storybook/(test|addon-actions|addon-viewport|addon-essentials|addon-interactions|manager-api|preview-api|theming|blocks)"\s*:'
+9|tests:
+10|  match: [files: {package.json: "{\n  \"devDependencies\": {\n    \"@storybook/addon-essentials\": \"9.0.8\",\n    \"storybook\": \"9.1.0\"\n  }\n}\n"}]
+11|  no_match: [files: {package.json: "{\n  \"devDependencies\": {\n    \"@storybook/addon-docs\": \"9.1.0\",\n    \"@storybook/react-vite\": \"9.1.0\",\n    \"storybook\": \"9.1.0\"\n  }\n}\n"}]
+12|  deps: [{ecosystem: npm, name: storybook, version: 9.0.0}]
+=== packs/typescript/storybook/rules/consolidated-imports.yaml
+1|description: "No imports from the packages Storybook 9 folded into storybook (@storybook/test, addon-actions, addon-viewport, addon-essentials, addon-interactions, manager-api, preview-api, theming, blocks): import storybook/test, storybook/actions, storybook/viewport, storybook/manager-api, storybook/preview-api, storybook/theming, @storybook/addon-docs/blocks."
+2|# Storybook 9 folded these packages into storybook (the pack holds from 7)
+3|when:
+4|  dep: {ecosystem: npm, name: storybook, version: ">=9.0.0"}
+5|scope: {language: typescript}
+6|enforce:
+7|  - ast-grep:
+8|      rule:
+9|        any:
+10|          - kind: import_statement
+11|            has: {field: source, regex: "^[\"']@storybook/(test|addon-actions|addon-viewport|addon-essentials|addon-interactions|manager-api|preview-api|theming|blocks)(/.*)?[\"']$"}
+12|          - kind: export_statement
+13|            has: {field: source, regex: "^[\"']@storybook/(test|addon-actions|addon-viewport|addon-essentials|addon-interactions|manager-api|preview-api|theming|blocks)(/.*)?[\"']$"}
+14|tests:
+15|  match:
+16|    - files:
+17|        example.ts: "import { expect, fn } from \"@storybook/test\";\n\nexport const onClick = fn();\nexport { expect };\n"
+18|    - files:
+19|        example.ts: "import { action } from \"@storybook/addon-actions\";\n\nexport const onSave = action(\"save\");\n"
+20|    - files:
+21|        example.ts: "import { Meta } from \"@storybook/blocks\";\n\nexport { Meta };\n"
+22|  no_match:
+23|    - files:
+24|        example.ts: "import { expect, fn } from \"storybook/test\";\n\nexport const onClick = fn();\nexport { expect };\n"
+25|    - files:
+26|        example.ts: "import { Meta } from \"@storybook/addon-docs/blocks\";\n\nexport { Meta };\n"
+27|    - files:
+28|        example.ts: "import type { Meta } from \"@storybook/react-vite\";\n\nexport type M = Meta;\n"
+29|  deps: [{ecosystem: npm, name: storybook, version: 9.0.0}]
+=== packs/typescript/stripe/capabilities/webhooks-local.yaml
+1|# Adapted from stripe-integration, https://github.com/finsilabs/awesome-ecommerce-skills
+2|# (skills/payments-checkout/stripe-integration), MIT License, Copyright (c) 2026 awesome-ecommerce-skills contributors.
+3|description: Sending real Stripe test events to a local webhook handler with the Stripe CLI.
+4|relevant:
+5|  - The task builds, changes or debugs a Stripe webhook handler.
+6|deliver: on-demand
+7|text: |
+8|  1. Start the app in the background and wait until it answers.
+9|  2. Forward test-mode events to the handler: `stripe listen --forward-to localhost:<port>/<webhook path>` in the background (`--events checkout.session.completed,invoice.paid` to limit them). It prints a signing secret `whsec_…`: run the app with it as the webhook secret it reads (for example `STRIPE_WEBHOOK_SECRET`), or the signature check fails.
+10|  3. Send an event: `stripe trigger <event>` (`stripe trigger --help` lists them). The listen output shows each delivery and the handler's status code.
+11|  4. Check what the handler did (its log, the database), and send the same event again with `stripe events resend <evt_id>`, to see how the handler takes a repeat.
+12|  5. Stop `stripe listen` and the app.
+13|
+14|  It needs a logged-in CLI (`stripe login`) on a test-mode account.
+=== packs/typescript/stripe/pack.yaml
+1|description: Stripe Node SDK (webhook verification and idempotency, payment amounts).
+2|when:
+3|  dep: {ecosystem: npm, name: stripe}
+4|norms:
+5|  - text: |
+6|      Stripe webhooks: `stripe.webhooks.constructEvent` / `constructEventAsync` get the raw body (`await req.text()`, `express.raw()`'s Buffer), never `JSON.stringify(…)` or a parsed body; the signature covers the exact bytes.
+=== packs/typescript/stripe/rules/api-idempotency-key.yaml
+1|description: "A Stripe call that moves money (paymentIntents, charges, refunds, transfers, payouts or subscriptions .create) passes request options with an idempotencyKey: a retried request (a job retry, a timeout, a double submit) otherwise charges, refunds or pays out twice. Pass { idempotencyKey } as the second argument, derived from the operation it performs (the order or refund id), never a fresh random value."
+2|scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3|enforce:
+4|  - ast-grep:
+5|      rule:
+6|        kind: call_expression
+7|        all:
+8|          - has:
+9|              field: function
+10|              kind: member_expression
+11|              all:
+12|                - has: {field: property, regex: "^create$"}
+13|                - has: {field: object, kind: member_expression, all: [has: {field: object, pattern: $S}, has: {field: property, regex: "^(paymentIntents|charges|refunds|transfers|payouts|subscriptions)$"}]}
+14|          - has:
+15|              field: arguments
+16|              any:
+17|              # only the params: no request options
+18|                - not: {has: {nthChild: 2}}
+19|              # request options written inline, without idempotencyKey
+20|                - has:
+21|                    nthChild: 2
+22|                    kind: object
+23|                    not: {has: {any: [{kind: pair, has: {field: key, regex: "^[\"']?idempotencyKey[\"']?$"}}, {kind: shorthand_property_identifier, regex: "^idempotencyKey$"}, kind: spread_element]}}
+24|      where:
+25|        S: {type: {package: stripe, name: Stripe}}
+26|tests:
+27|  match:
+28|    - files:
+29|        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function refund(paymentIntent: string) {\n  return stripe.refunds.create({ payment_intent: paymentIntent });\n}\n"
+30|    - files:
+31|        example.ts: "import Stripe from \"stripe\";\n\nexport async function charge(stripe: Stripe, orderId: string, amount: number) {\n  return stripe.paymentIntents.create({ amount, currency: \"eur\", metadata: { orderId } }, { stripeAccount: \"acct_1\" });\n}\n"
+32|  no_match:
+33|    - files:
+34|        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function refund(paymentIntent: string, refundId: string) {\n  return stripe.refunds.create({ payment_intent: paymentIntent }, { idempotencyKey: `refund-${refundId}` });\n}\n"
+35|    - files:
+36|        example.ts: "import Stripe from \"stripe\";\n\nexport async function charge(stripe: Stripe, orderId: string, amount: number) {\n  const idempotencyKey = `order-${orderId}`;\n  return stripe.paymentIntents.create({ amount, currency: \"eur\" }, { idempotencyKey });\n}\n"
+37|    - files:
+38|        example.ts: "import Stripe from \"stripe\";\n\nexport async function charge(stripe: Stripe, amount: number, options: Stripe.RequestOptions) {\n  return stripe.paymentIntents.create({ amount, currency: \"eur\" }, options);\n}\n"
+39|    - files:
+40|        example.ts: "import Stripe from \"stripe\";\n\nexport async function customer(stripe: Stripe, email: string) {\n  return stripe.customers.create({ email });\n}\n"
+41|    - files:
+42|        example.ts: "const api = { refunds: { create: (p: { id: string }) => p.id } };\n\nexport const r = api.refunds.create({ id: \"x\" });\n"
+43|  deps: [{ecosystem: npm, name: stripe, version: "23.0.0"}]
+=== packs/typescript/stripe/rules/no-charges-api.yaml
+1|description: "New payments go through PaymentIntents (stripe.paymentIntents.create) or Checkout Sessions, not the legacy Charges API (stripe.charges.create), which cannot handle 3D Secure / SCA authentication."
+2|scope: {language: typescript}
+3|enforce:
+4|  - ast-grep:
+5|      rule:
+6|        kind: call_expression
+7|        has:
+8|          field: function
+9|          kind: member_expression
+10|          all:
+11|            - has: {field: property, regex: "^create$"}
+12|            - has: {field: object, kind: member_expression, all: [has: {field: object, pattern: $S}, has: {field: property, regex: "^charges$"}]}
+13|      where:
+14|        S: {type: {package: stripe, name: Stripe}}
+15|tests:
+16|  match:
+17|    - files:
+18|        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function pay(source: string) {\n  return stripe.charges.create({ amount: 1000, currency: \"eur\", source }, { idempotencyKey: \"order-1\" });\n}\n"
+19|  no_match:
+20|    - files:
+21|        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function pay(orderId: string) {\n  const intent = await stripe.paymentIntents.create({ amount: 1000, currency: \"eur\" }, { idempotencyKey: orderId });\n  const charges = await stripe.charges.list({ payment_intent: intent.id });\n  return charges.data;\n}\n"
+22|    - files:
+23|        example.ts: "const ledger = { charges: { create: (n: number) => n } };\n\nexport const c = ledger.charges.create(1);\n"
+24|  deps: [{ecosystem: npm, name: stripe, version: "23.0.0"}]
+=== packs/typescript/stripe/rules/no-client-price.yaml
+1|description: "The amount or unit_amount given to a Stripe create or update call comes from the request (its JSON or form body, its query): a client can then pay what it chooses. Look the price up on the server (the product in the database, or a Stripe Price id) and send only the item and quantity from the client."
+2|scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3|severity: advice
+4|enforce:
+5|  - ast-grep:
+6|      utils:
+7|      # a read of the request: await req.json() / req.formData(), req.body, req.query, url.searchParams
+8|        request-read:
+9|          any:
+10|            - kind: await_expression
+11|              has: {kind: call_expression, has: {field: function, kind: member_expression, has: {field: property, regex: "^(json|formData)$"}}}
+12|            - kind: member_expression
+13|              has: {field: property, regex: "^(body|query|searchParams)$"}
+14|      # an expression that reads the request, or uses a variable declared from a read of it
+15|        from-request:
+16|          any:
+17|            - matches: request-read
+18|            - kind: identifier
+19|              pattern: $I
+20|              inside:
+21|                stopBy: end
+22|                kind: program
+23|                has:
+24|                  stopBy: end
+25|                  kind: variable_declarator
+26|                  all:
+27|                    - has: {field: name, any: [pattern: $I, has: {stopBy: end, kind: shorthand_property_identifier_pattern, pattern: $I}]}
+28|                    - has: {field: value, any: [matches: request-read, has: {stopBy: end, matches: request-read}]}
+29|      rule:
+30|        kind: pair
+31|        all:
+32|          - has: {field: key, regex: "^[\"']?(amount|unit_amount|unit_amount_decimal)[\"']?$"}
+33|          - has: {field: value, any: [matches: from-request, has: {stopBy: end, matches: from-request}]}
+34|          - inside:
+35|              stopBy: end
+36|              kind: call_expression
+37|              has:
+38|                field: function
+39|                kind: member_expression
+40|                all:
+41|                  - has: {field: property, regex: "^(create|update)$"}
+42|                  - has:
+43|                      field: object
+44|                      kind: member_expression
+45|                      any:
+46|                        - has: {field: object, kind: identifier, pattern: $S}
+47|                        - has: {field: object, kind: member_expression, has: {field: object, kind: identifier, pattern: $S}}
+48|      where:
+49|        S: {type: {package: stripe, name: Stripe}}
+50|tests:
+51|  match:
+52|    - files:
+53|        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function POST(req: Request) {\n  const body = await req.json();\n  const intent = await stripe.paymentIntents.create({ amount: body.amount, currency: \"eur\" });\n  return Response.json({ secret: intent.client_secret });\n}\n"
+54|    - files:
+55|        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function checkout(form: FormData) {\n  const data = await new Response(form).formData();\n  return stripe.checkout.sessions.create({\n    mode: \"payment\",\n    line_items: [{ quantity: 1, price_data: { currency: \"eur\", unit_amount: Number(data.get(\"price\")), product_data: { name: \"Plan\" } } }],\n  });\n}\n"
+56|    - files:
+57|        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function GET(req: Request) {\n  const url = new URL(req.url);\n  return stripe.paymentIntents.create({ amount: Number(url.searchParams.get(\"amount\")), currency: \"usd\" });\n}\n"
+58|  no_match:
+59|    - files:
+60|        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\nconst prices: Record<string, number> = { basic: 900, pro: 2900 };\n\nexport async function POST(req: Request) {\n  const body = await req.json();\n  const amount = prices[String(body.plan)] ?? 0;\n  const intent = await stripe.paymentIntents.create({ amount, currency: \"eur\" });\n  return Response.json({ secret: intent.client_secret });\n}\n"
+61|    - files:
+62|        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function POST(req: Request) {\n  const body = await req.json();\n  return stripe.checkout.sessions.create({ mode: \"payment\", line_items: [{ price: \"price_123\", quantity: Number(body.quantity) }] });\n}\n"
+63|    - files:
+64|        example.ts: "export async function POST(req: Request) {\n  const body = await req.json();\n  const orders = { create: (o: { amount: number }) => o.amount };\n  return Response.json({ total: orders.create({ amount: body.amount }) });\n}\n"
+65|  deps: [{ecosystem: npm, name: stripe, version: "23.0.0"}]
+=== packs/typescript/stripe/rules/no-created-ordering.yaml
+1|description: "A Stripe event's created timestamp is not compared to order or deduplicate events: Stripe does not deliver events in order, and created has a one-second resolution, so several events share it. Deduplicate on event.id, and for the current state of an object read it back from the API (or compare the object's own fields) instead of trusting event order."
+2|scope: {language: typescript, files: ["**/*", "!@ts-tests"]}
+3|enforce:
+4|  - ast-grep:
+5|      rule:
+6|        kind: binary_expression
+7|        has:
+8|          field: operator
+9|          regex: "^(<|<=|>|>=|-)$"
+10|        any:
+11|          - has: {field: left, pattern: $E.created}
+12|          - has: {field: right, pattern: $E.created}
+13|    # every Stripe event interface extends EventBase; Stripe.Event is their union
+14|      where:
+15|        E: {type: {package: stripe, name: EventBase}}
+16|tests:
+17|  match:
+18|    - files:
+19|        example.ts: "import type Stripe from \"stripe\";\n\nconst lastSeen = new Map<string, number>();\n\nexport function isStale(event: Stripe.Event, subscriptionId: string): boolean {\n  const last = lastSeen.get(subscriptionId) ?? 0;\n  if (event.created < last) return true;\n  lastSeen.set(subscriptionId, event.created);\n  return false;\n}\n"
+20|    - files:
+21|        example.ts: "import type Stripe from \"stripe\";\n\nexport function inOrder(events: Stripe.Event[]): Stripe.Event[] {\n  return [...events].sort((a, b) => a.created - b.created);\n}\n"
+22|  no_match:
+23|    - files:
+24|        example.ts: "import type Stripe from \"stripe\";\n\nexport function record(event: Stripe.Event): { id: string; at: Date } {\n  return { id: event.id, at: new Date(event.created * 1000) };\n}\n"
+25|    - files:
+26|        example.ts: "type Row = { created: number };\n\nexport function newer(a: Row, b: Row): boolean {\n  return a.created > b.created;\n}\n"
+27|  deps: [{ecosystem: npm, name: stripe, version: "23.0.0"}]
+=== packs/typescript/stripe/rules/no-payment-method-types.yaml
+1|description: "Stripe calls do not pass payment_method_types (except card_present / interac_present for Terminal): leave it out so the payment methods enabled in the Dashboard apply (dynamic payment methods), or use automatic_payment_methods."
+2|scope: {language: typescript}
+3|enforce:
+4|  - ast-grep:
+5|      rule:
+6|        kind: pair
+7|        all:
+8|          - has: {field: key, regex: "^[\"']?payment_method_types[\"']?$"}
+9|          - not: {has: {field: value, has: {stopBy: end, kind: string, regex: "^[\"'](card_present|interac_present)[\"']$"}}}
+10|          - inside:
+11|              stopBy: end
+12|              kind: arguments
+13|              inside:
+14|                kind: call_expression
+15|                has:
+16|                  field: function
+17|                  kind: member_expression
+18|                  has:
+19|                    field: object
+20|                    kind: member_expression
+21|                    any:
+22|                    # stripe.checkout.sessions.create first: the shorter form would bind stripe.checkout
+23|                      - has: {field: object, kind: member_expression, has: {field: object, pattern: $S}}
+24|                      - has: {field: object, pattern: $S}
+25|      where:
+26|        S: {type: {package: stripe, name: Stripe}}
+27|tests:
+28|  match:
+29|    - files:
+30|        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function pay(orderId: string) {\n  return stripe.paymentIntents.create({ amount: 1000, currency: \"eur\", payment_method_types: [\"card\"] }, { idempotencyKey: orderId });\n}\n"
+31|    - files:
+32|        example.ts: "import Stripe from \"stripe\";\n\nexport async function checkout(stripe: Stripe) {\n  return stripe.checkout.sessions.create({ mode: \"payment\", payment_method_types: [\"card\", \"ideal\"], success_url: \"https://example.com/ok\" });\n}\n"
+33|  no_match:
+34|    - files:
+35|        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function pay(orderId: string) {\n  return stripe.paymentIntents.create({ amount: 1000, currency: \"eur\", automatic_payment_methods: { enabled: true } }, { idempotencyKey: orderId });\n}\n"
+36|    - files:
+37|        example.ts: "import Stripe from \"stripe\";\n\nexport async function terminal(stripe: Stripe, orderId: string) {\n  return stripe.paymentIntents.create({ amount: 1000, currency: \"eur\", payment_method_types: [\"card_present\"], capture_method: \"manual\" }, { idempotencyKey: orderId });\n}\n"
+38|  deps: [{ecosystem: npm, name: stripe, version: "23.0.0"}]
+=== packs/typescript/stripe/rules/webhook-idempotent.yaml
+1|description: "A Stripe webhook handler that verifies the event with webhooks.constructEvent / constructEventAsync never reads the event's id: Stripe delivers an event more than once, so a handler that is not idempotent fulfils an order or credits an account twice. Record event.id as processed (a unique row written in the same transaction as the effect) and skip an id already seen."
+2|scope: {language: typescript, files: ["**/*", "!@ts-tests"]}
+3|severity: advice
+4|enforce:
+5|  - ast-grep:
+6|      rule:
+7|        all:
+8|          - any:
+9|              - kind: variable_declarator
+10|                all:
+11|                  - has: {field: name, kind: identifier, pattern: $E}
+12|                  - has: {field: value, any: [pattern: "$S.webhooks.constructEvent($$$)", pattern: "$S.webhooks.constructEventAsync($$$)", pattern: "await $S.webhooks.constructEventAsync($$$)"]}
+13|              - kind: assignment_expression
+14|                all:
+15|                  - has: {field: left, kind: identifier, pattern: $E}
+16|                  - has: {field: right, any: [pattern: "$S.webhooks.constructEvent($$$)", pattern: "$S.webhooks.constructEventAsync($$$)", pattern: "await $S.webhooks.constructEventAsync($$$)"]}
+17|        # the file reads the event's id somewhere: event.id, or const { id } = event
+18|          - not:
+19|              inside:
+20|                stopBy: end
+21|                kind: program
+22|                has:
+23|                  stopBy: end
+24|                  any:
+25|                    - pattern: $E.id
+26|                    - kind: variable_declarator
+27|                      all:
+28|                        - has: {field: name, kind: object_pattern, has: {kind: shorthand_property_identifier_pattern, regex: "^id$"}}
+29|                        - has: {field: value, pattern: $E}
+30|      where:
+31|        S: {type: {package: stripe, name: Stripe}}
+32|tests:
+33|  match:
+34|    - files:
+35|        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function POST(req: Request) {\n  const body = await req.text();\n  const event = await stripe.webhooks.constructEventAsync(body, req.headers.get(\"stripe-signature\") ?? \"\", \"whsec\");\n  if (event.type === \"checkout.session.completed\") {\n    await fulfil(event.data.object.id);\n  }\n  return new Response(null, { status: 200 });\n}\n\nasync function fulfil(sessionId: string) {\n  console.log(sessionId);\n}\n"
+36|    - files:
+37|        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport function handle(body: string, sig: string): string {\n  let event: Stripe.Event;\n  try {\n    event = stripe.webhooks.constructEvent(body, sig, \"whsec\");\n  } catch {\n    return \"bad signature\";\n  }\n  return event.type;\n}\n"
+38|  no_match:
+39|    - files:
+40|        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\nconst seen = new Set<string>();\n\nexport async function POST(req: Request) {\n  const body = await req.text();\n  const event = await stripe.webhooks.constructEventAsync(body, req.headers.get(\"stripe-signature\") ?? \"\", \"whsec\");\n  if (seen.has(event.id)) return new Response(null, { status: 200 });\n  seen.add(event.id);\n  return new Response(null, { status: 200 });\n}\n"
+41|    - files:
+42|        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport function handle(body: string, sig: string): string {\n  const event = stripe.webhooks.constructEvent(body, sig, \"whsec\");\n  const { id, type } = event;\n  return `${id}:${type}`;\n}\n"
+43|    - files:
+44|        example.ts: "const hooks = { webhooks: { constructEvent: (p: string) => ({ type: p }) } };\n\nexport const event = hooks.webhooks.constructEvent(\"x\");\n"
+45|  deps: [{ecosystem: npm, name: stripe, version: "23.0.0"}]
+=== packs/typescript/stripe/rules/webhook-raw-body.yaml
+1|description: "The payload given to stripe.webhooks.constructEvent / constructEventAsync is the raw request body (text or Buffer), not JSON.stringify(…), await req.json() or a variable declared from one in the same function: the signature is computed over the exact bytes Stripe sent, so a re-serialised body never verifies."
+2|scope: {language: typescript}
+3|enforce:
+4|  - ast-grep:
+5|      rule:
+6|        kind: call_expression
+7|        all:
+8|          - has:
+9|              field: function
+10|              kind: member_expression
+11|              all:
+12|                - has: {field: property, regex: "^(constructEvent|constructEventAsync)$"}
+13|                - has: {field: object, kind: member_expression, all: [has: {field: object, pattern: $S}, has: {field: property, regex: "^webhooks$"}]}
+14|          - has:
+15|              field: arguments
+16|              has:
+17|                nthChild: 1
+18|                any:
+19|                  - {kind: call_expression, has: {field: function, regex: "^JSON\\.stringify$"}}
+20|                  - {kind: await_expression, has: {kind: call_expression, all: [has: {field: function, kind: member_expression, has: {field: property, regex: "^json$"}}, has: {field: arguments, regex: "^\\(\\s*\\)$"}]}}
+21|                  - all:
+22|                      - {kind: identifier, pattern: $B}
+23|                      - inside:
+24|                          stopBy: end
+25|                          any: [kind: statement_block, kind: program]
+26|                          has:
+27|                            stopBy: end
+28|                            kind: variable_declarator
+29|                            all:
+30|                              - has: {field: name, pattern: $B}
+31|                              - has:
+32|                                  field: value
+33|                                  any:
+34|                                    - {kind: call_expression, has: {field: function, regex: "^JSON\\.stringify$"}}
+35|                                    - {kind: await_expression, has: {kind: call_expression, all: [has: {field: function, kind: member_expression, has: {field: property, regex: "^json$"}}, has: {field: arguments, regex: "^\\(\\s*\\)$"}]}}
+36|      where:
+37|        S: {type: {package: stripe, name: Stripe}}
+38|tests:
+39|  match:
+40|    - files:
+41|        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function POST(req: Request) {\n  const sig = req.headers.get(\"stripe-signature\") ?? \"\";\n  const body = await req.json();\n  const event = stripe.webhooks.constructEvent(JSON.stringify(body), sig, \"whsec\");\n  return Response.json({ type: event.type });\n}\n"
+42|    - files:
+43|        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function POST(req: Request) {\n  const payload = JSON.stringify(await req.json());\n  const event = await stripe.webhooks.constructEventAsync(payload, req.headers.get(\"stripe-signature\") ?? \"\", \"whsec\");\n  return Response.json({ type: event.type });\n}\n"
+44|  no_match:
+45|    - files:
+46|        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function POST(req: Request) {\n  const body = await req.text();\n  const event = await stripe.webhooks.constructEventAsync(body, req.headers.get(\"stripe-signature\") ?? \"\", \"whsec\");\n  return Response.json({ type: event.type });\n}\n"
+47|    - files:
+48|        example.ts: "const hooks = { webhooks: { constructEvent: (p: string) => p } };\n\nexport const e = hooks.webhooks.constructEvent(JSON.stringify({ a: 1 }));\n"
+49|  deps: [{ecosystem: npm, name: stripe, version: "23.0.0"}]
+=== packs/typescript/stripe/rules/webhook-verify-signature.yaml
+1|description: "A Stripe event is not taken from the parsed request body (await req.json(), req.body or JSON.parse(…) typed as Stripe.Event): anyone can post a forged event to the endpoint. Read the raw body and verify it with stripe.webhooks.constructEvent / constructEventAsync and the endpoint's signing secret."
+2|scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3|enforce:
+4|  - ast-grep:
+5|      utils:
+6|      # what a request handler gets unverified: the parsed body
+7|        parsed-body:
+8|          any:
+9|            - kind: await_expression
+10|              has: {kind: call_expression, all: [has: {field: function, kind: member_expression, has: {field: property, regex: "^json$"}}, has: {field: arguments, regex: "^\\(\\s*\\)$"}]}
+11|            - kind: member_expression
+12|              has: {field: property, regex: "^body$"}
+13|            - kind: call_expression
+14|              has: {field: function, regex: "^JSON\\.parse$"}
+15|        unwrapped-body:
+16|          any:
+17|            - matches: parsed-body
+18|            - {kind: parenthesized_expression, has: {matches: parsed-body}}
+19|      # Stripe.Event, or one of its event interfaces (Stripe.CheckoutSessionCompletedEvent)
+20|        stripe-event-type:
+21|          regex: "^Stripe\\.([A-Za-z]+)?Event$"
+22|      rule:
+23|        any:
+24|          - kind: as_expression
+25|            all:
+26|              - has: {nthChild: 1, matches: unwrapped-body}
+27|              - has: {nthChild: 2, matches: stripe-event-type}
+28|          - kind: variable_declarator
+29|            all:
+30|              - has: {field: type, kind: type_annotation, has: {matches: stripe-event-type}}
+31|              - has: {field: value, matches: unwrapped-body}
+32|tests:
+33|  match:
+34|    - files:
+35|        example.ts: "import type Stripe from \"stripe\";\n\nexport async function POST(req: Request) {\n  const event = (await req.json()) as Stripe.Event;\n  if (event.type === \"checkout.session.completed\") {\n    console.log(event.data.object.id);\n  }\n  return new Response(null, { status: 200 });\n}\n"
+36|    - files:
+37|        example.ts: "import type Stripe from \"stripe\";\nimport type { Request, Response } from \"express\";\n\nexport function webhook(req: Request, res: Response) {\n  const event: Stripe.Event = req.body;\n  res.json({ received: event.type });\n}\n"
+38|    - files:
+39|        example.ts: "import type Stripe from \"stripe\";\n\nexport async function POST(req: Request) {\n  const event = JSON.parse(await req.text()) as Stripe.CheckoutSessionCompletedEvent;\n  return Response.json({ id: event.data.object.id });\n}\n"
+40|  no_match:
+41|    - files:
+42|        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function POST(req: Request) {\n  const body = await req.text();\n  const event: Stripe.Event = await stripe.webhooks.constructEventAsync(body, req.headers.get(\"stripe-signature\") ?? \"\", \"whsec\");\n  return Response.json({ type: event.type });\n}\n"
+43|    - files:
+44|        example.ts: "import Stripe from \"stripe\";\n\nconst stripe = new Stripe(\"sk_test\");\n\nexport async function POST(req: Request) {\n  const { id } = (await req.json()) as { id: string };\n  const event = await stripe.events.retrieve(id);\n  return Response.json({ type: event.type });\n}\n"
+45|    - files:
+46|        example.ts: "type AppEvent = { type: string };\n\nexport async function POST(req: Request) {\n  const event = (await req.json()) as AppEvent;\n  return Response.json({ type: event.type });\n}\n"
+47|  deps: [{ecosystem: npm, name: stripe, version: 23.2.0}]
+=== packs/typescript/svelte/capabilities/docs.yaml
+1|# Procedure after the Svelte team's agent tools, @sveltejs/mcp (https://github.com/sveltejs/ai-tools),
+2|# written here from scratch.
+3|description: Reading the current Svelte and SvelteKit documentation and checking a component with the Svelte team's CLI.
+4|relevant:
+5|  - The task writes or changes Svelte components or SvelteKit code using APIs whose current form needs checking.
+6|deliver: on-demand
+7|text: |
+8|  1. List the documentation sections: `npx @sveltejs/mcp list-sections` (Svelte and SvelteKit, each with a title and the cases it covers).
+9|  2. Read the ones the task needs: `npx @sveltejs/mcp get-documentation "<section>,<section>"` (for example `"$state,$derived"`).
+10|  3. Check a component you wrote: `npx @sveltejs/mcp svelte-autofixer <path.svelte> --svelte-version <version from package.json>`. It reports compiler errors and suggestions; fix them and run it again until it reports none.
+=== packs/typescript/svelte/kit/pack.yaml
+1|description: SvelteKit configuration.
+2|when:
+3|  dep: {ecosystem: npm, name: '@sveltejs/kit'}
+4|norms:
+5|  # SvelteKit 3's renames (migrating-to-sveltekit-3): code written from 2.x memory imports what 3 removed
+6|  - text: |
+7|      SvelteKit 3: the configuration is passed to the `sveltekit()` Vite plugin in `vite.config` (no `svelte.config.js`); `src/lib` is imported as `#lib` (package.json `imports`), not `$lib`; `$app/environment` is `$app/env`, `$app/stores` is `$app/state`, and environment variables come from `$app/env/private` / `$app/env/public`.
+8|    when:
+9|      dep: {ecosystem: npm, name: '@sveltejs/kit', version: ">=3.0.0"}
+10|migrations:
+11|  - name: sveltekit-2
+12|    from: SvelteKit 1
+13|    to: SvelteKit 2
+14|    when:
+15|      dep: {ecosystem: npm, name: '@sveltejs/kit', version: "<2.0.0"}
+16|    guide: |
+17|      Update to the latest 1.x first, then `npx sv migrate sveltekit-2` (Node 18.13, Svelte 4, Vite 5, TypeScript 5):
+18|      - `error()` and `redirect()` are no longer thrown by you: call them.
+19|      - `cookies.set()` and `cookies.delete()` need a `path`.
+20|      - Top-level promises returned from `load` are no longer awaited: `await` them (with `Promise.all`).
+21|      - `goto()` refuses external URLs; `resolvePath` is removed (`resolveRoute`).
+22|    sources: ["https://svelte.dev/docs/kit/migrating-to-sveltekit-2"]
+23|  - name: sveltekit-3
+24|    from: SvelteKit 2
+25|    to: SvelteKit 3
+26|    when:
+27|      dep: {ecosystem: npm, name: '@sveltejs/kit', version: ">=2.0.0 <3.0.0"}
+28|    guide: |
+29|      Update to the latest 2.x and fix its deprecation warnings, then `npx sv migrate sveltekit-3`. SvelteKit 3 needs
+30|      Node 22.17, TypeScript 6, Svelte 5.57.1, Vite 8.0.12 and vite-plugin-svelte 7.
+31|      - `svelte.config.js` is gone: its `kit` options are the `sveltekit()` Vite plugin's options in `vite.config`.
+32|      - `$lib` is `#lib`, declared in package.json `imports` (`"#lib/*": "./src/lib/*"`).
+33|      - `$app/environment` is `$app/env`; `$app/stores` is removed (`$app/state`); `$env/*` modules are deprecated for
+34|        `$app/env/private` and `$app/env/public`.
+35|      - `csrf.checkOrigin` is replaced by `csrf.trustedOrigins`; `redirect()` to another origin needs `{ external: true }`.
+36|      - `$app/paths` drops `base`, `assets` and `resolveRoute`; param matchers move to one `src/params.ts`.
+37|    sources: ["https://svelte.dev/docs/kit/migrating-to-sveltekit-3"]
+=== packs/typescript/svelte/kit/rules/external-redirect.yaml
+1|description: "SvelteKit 3: redirect() to a literal http(s):// URL passes a third argument ({ external: true } or an allowlist of origins); without it SvelteKit 3 throws on an external location."
+2|scope: {language: typescript}
+3|enforce:
+4|  - ast-grep:
+5|      rule:
+6|        kind: call_expression
+7|        all:
+8|          - has: {field: function, pattern: $F}
+9|          - has:
+10|              field: arguments
+11|              all:
+12|                - has: {nthChild: 2, any: [kind: string, kind: template_string], regex: "^[\"'`]https?://"}
+13|                - not: {has: {nthChild: 3}}
+14|      where:
+15|        F: {declared: {package: "@sveltejs/kit", name: redirect}}
+16|when:
+17|  dep: {ecosystem: npm, name: '@sveltejs/kit', version: '>=3.0.0'}
+18|tests:
+19|  match:
+20|    - files:
+21|        example.ts: "import { redirect } from \"@sveltejs/kit\";\n\nexport function load() {\n  redirect(303, \"https://accounts.example.com/login\");\n}\n"
+22|  no_match:
+23|    - files:
+24|        example.ts: "import { redirect } from \"@sveltejs/kit\";\n\nexport function load() {\n  redirect(303, \"/login\");\n}\n\nexport function sso() {\n  redirect(303, \"https://accounts.example.com/login\", { external: true });\n}\n"
+25|    - files:
+26|        example.ts: "function redirect(status: number, to: string) {\n  return { status, to };\n}\n\nexport const r = redirect(302, \"https://example.com\");\n"
+27|  deps: [{ecosystem: npm, name: "@sveltejs/kit", version: "3.1.0"}, {ecosystem: npm, name: svelte, version: 5.0.0}]
+=== packs/typescript/svelte/kit/rules/load-returns-serializable.yaml
+1|description: "A server load (+page.server.ts, +layout.server.ts) returns data devalue can serialize: no functions and no class instances (Date, Map, Set, URL, RegExp and BigInt are fine). Return plain data, and keep behaviour in the component or a universal load."
+2|scope: {language: typescript, files: ["**/+page.server.ts", "**/+layout.server.ts", "**/+page.server.js", "**/+layout.server.js"]}
+3|enforce:
+4|  - ast-grep:
+5|      utils:
+6|      # the object a load returns: `return {…}` in it, or an arrow body `=> ({…})`
+7|        load-fn:
+8|          any:
+9|            - {kind: function_declaration, has: {field: name, regex: "^load$"}}
+10|            - kind: variable_declarator
+11|              has: {field: name, regex: "^load$"}
+12|      rule:
+13|        kind: pair
+14|        all:
+15|          - has:
+16|              field: value
+17|              any:
+18|                - {kind: arrow_function}
+19|                - {kind: function_expression}
+20|                - {kind: new_expression, not: {has: {field: constructor, regex: "^(Date|Map|Set|URL|URLSearchParams|RegExp)$"}}}
+21|          - inside:
+22|              kind: object
+23|              any:
+24|                - inside: {kind: return_statement, inside: {stopBy: end, matches: load-fn}}
+25|                - inside: {kind: parenthesized_expression, inside: {kind: arrow_function, inside: {matches: load-fn}}}
+26|tests:
+27|  match:
+28|    - files:
+29|        +page.server.ts: "export const load = async () => {\n  return { user: { name: \"ada\" }, greet: () => \"hi\" };\n};\n"
+30|    - files:
+31|        +page.server.ts: "class Cart {\n  items: string[] = [];\n}\n\nexport async function load() {\n  return { cart: new Cart() };\n}\n"
+32|  no_match:
+33|    - files:
+34|        +page.server.ts: "export const load = async () => {\n  return { user: { name: \"ada\" }, at: new Date(), tags: new Set([\"a\"]) };\n};\n"
+35|    - files:
+36|        +page.server.ts: "export async function load() {\n  const items = [1, 2].map((n) => n * 2);\n  return { items };\n}\n"
+37|    - files:
+38|        +page.server.ts: "export const actions = {\n  default: async () => ({ ok: true, run: () => 1 }),\n};\n"
+39|  deps: [{ecosystem: npm, name: '@sveltejs/kit', version: 3.5.0}, {ecosystem: npm, name: svelte, version: 5.0.0}]
+=== packs/typescript/svelte/kit/rules/no-app-stores.yaml
+1|description: "No imports of $app/stores (deprecated since SvelteKit 2.12, removed in 3): use page, navigating and updated from $app/state."
+2|scope: {files: ["**/*.svelte", "**/*.ts", "**/*.js", "**/*.mts", "**/*.mjs"]}
+3|enforce:
+4|  - grep:
+5|      pattern: '(from|import)\s*\(?\s*["'']\$app/stores["'']'
+6|when:
+7|  dep: {ecosystem: npm, name: '@sveltejs/kit', version: '>=2.12.0'}
+8|tests:
+9|  match: [files: {example.svelte: "<script>\n  import { page } from '$app/stores';\n</script>\n\n<h1>{$page.url.pathname}</h1>\n"}, files: {example.svelte: "const { navigating } = await import(\"$app/stores\");\n"}]
+10|  no_match: [files: {example.svelte: "<script>\n  import { page } from '$app/state';\n</script>\n\n<h1>{page.url.pathname}</h1>\n"}, files: {example.svelte: "// was: import { page } from $app/stores\nexport const x = 1;\n"}]
+11|  deps: [{ecosystem: npm, name: '@sveltejs/kit', version: 2.12.0}, {ecosystem: npm, name: svelte, version: 5.0.0}]
+=== packs/typescript/svelte/kit/rules/no-csrf-off.yaml
+1|description: "The SvelteKit config (svelte.config, or the sveltekit() Vite plugin options in vite.config from SvelteKit 3) does not turn off SvelteKit's CSRF protection: no csrf.checkOrigin: false, no \"*\" in csrf.trustedOrigins. Name the trusted origins."
+2|# SvelteKit 3 reads its options from the sveltekit() plugin in vite.config, not svelte.config
+3|# (svelte.dev/docs/kit/migrating-to-sveltekit-3); Vite itself has no csrf option
+4|scope: {language: typescript, files: ["svelte.config.*", "vite.config.*"]}
+5|enforce:
+6|  - ast-grep:
+7|      rule:
+8|        kind: pair
+9|        inside: {kind: pair, stopBy: end, has: {field: key, regex: "^[\"']?csrf[\"']?$"}}
+10|        any:
+11|          - all: [has: {field: key, regex: "^[\"']?checkOrigin[\"']?$"}, has: {field: value, kind: "false"}]
+12|          - all: [has: {field: key, regex: "^[\"']?trustedOrigins[\"']?$"}, has: {field: value, kind: array, has: {kind: string, regex: "^[\"']\\*[\"']$"}}]
+13|tests:
+14|  match: [files: {svelte.config.ts: "export default { kit: { csrf: { checkOrigin: false } } };\n"}, files: {svelte.config.ts: "const config = { kit: { csrf: { trustedOrigins: ['*'] } } };\nexport default config;\n"}, files: {vite.config.ts: "import { sveltekit } from '@sveltejs/kit/vite';\nimport { defineConfig } from 'vite';\n\nexport default defineConfig({ plugins: [sveltekit({ csrf: { trustedOrigins: ['*'] } })] });\n"}]
+15|  no_match: [files: {svelte.config.ts: "export default { kit: { csrf: { trustedOrigins: ['https://pay.example.com'] } } };\n"}, files: {svelte.config.ts: "export default { kit: { csrf: { checkOrigin: true } } };\n"}, files: {vite.config.ts: "import { sveltekit } from '@sveltejs/kit/vite';\nimport { defineConfig } from 'vite';\n\nexport default defineConfig({ plugins: [sveltekit({ csrf: { trustedOrigins: ['https://pay.example.com'] } })] });\n"}]
+16|  deps: [{ecosystem: npm, name: '@sveltejs/kit', version: 3.5.0}, {ecosystem: npm, name: svelte, version: 5.0.0}]
+=== packs/typescript/svelte/kit/rules/no-env-modules.yaml
+1|description: "No imports of $env/static/private, $env/static/public, $env/dynamic/private or $env/dynamic/public on SvelteKit 3 (deprecated): import from $app/env/private or $app/env/public."
+2|scope: {files: ["**/*.svelte", "**/*.ts", "**/*.js", "**/*.mts", "**/*.mjs"]}
+3|enforce:
+4|  - grep:
+5|      pattern: '(from|import)\s*\(?\s*["'']\$env/(static|dynamic)/(private|public)["'']'
+6|when:
+7|  dep: {ecosystem: npm, name: '@sveltejs/kit', version: '>=3.0.0'}
+8|tests:
+9|  match: [files: {example.svelte: "import { DATABASE_URL } from '$env/static/private';\n"}, files: {example.svelte: "<script>\n  import { env } from \"$env/dynamic/public\";\n</script>\n"}]
+10|  no_match: [files: {example.svelte: "import { DATABASE_URL } from '$app/env/private';\n"}, files: {example.svelte: "import { env } from '$lib/env/static/private';\n"}]
+11|  deps: [{ecosystem: npm, name: '@sveltejs/kit', version: 3.0.0}, {ecosystem: npm, name: svelte, version: 5.0.0}]
+=== packs/typescript/svelte/kit/rules/no-module-state-from-request.yaml
+1|description: "Server code does not keep per-request data (cookies, locals, the user, the session) in a module-level variable: a server module is shared by every request, so the next request reads another user's data. Keep it in event.locals or return it from load."
+2|scope: {language: typescript, files: ["**/hooks.server.ts", "**/hooks.server.js", "**/+*.server.ts", "**/+*.server.js", "**/lib/server/**"]}
+3|enforce:
+4|  - ast-grep:
+5|      rule:
+6|        kind: assignment_expression
+7|        all:
+8|          - has: {field: left, kind: identifier, pattern: $X}
+9|          - has: {field: right, has: {stopBy: end, kind: member_expression, has: {field: property, regex: "^(cookies|locals|request|getClientAddress)$"}}}
+10|          - inside: {stopBy: end, any: [kind: arrow_function, kind: function_declaration, kind: function_expression, kind: method_definition]}
+11|          - inside:
+12|              stopBy: end
+13|              kind: program
+14|              has:
+15|                kind: lexical_declaration
+16|                regex: "^let\\s"
+17|                has: {kind: variable_declarator, has: {field: name, pattern: $X}}
+18|tests:
+19|  match:
+20|    - files:
+21|        hooks.server.ts: "import type { Handle } from \"@sveltejs/kit\";\n\nlet currentUser: string | undefined;\n\nexport const handle: Handle = async ({ event, resolve }) => {\n  currentUser = event.cookies.get(\"user\");\n  return resolve(event);\n};\n"
+22|  no_match:
+23|    - files:
+24|        hooks.server.ts: "import type { Handle } from \"@sveltejs/kit\";\n\nexport const handle: Handle = async ({ event, resolve }) => {\n  event.locals.user = event.cookies.get(\"user\");\n  return resolve(event);\n};\n"
+25|    - files:
+26|        hooks.server.ts: "let hits = 0;\n\nexport async function load() {\n  hits = hits + 1;\n  return { hits };\n}\n"
+27|  deps: [{ecosystem: npm, name: '@sveltejs/kit', version: 3.5.0}, {ecosystem: npm, name: svelte, version: 5.0.0}]
+=== packs/typescript/svelte/kit/rules/no-shared-module-state.yaml
+1|description: "A shared module (src/lib) does not export mutable module-level state (export let, or a $state object) that components write per user: on the server one module instance serves every request, so one user's data leaks into another's page. Put such state in a context (setContext) or pass it from load."
+2|scope: {language: typescript, files: ["src/lib/**", "!src/lib/server/**", "!@ts-tests"]}
+3|severity: advice
+4|enforce:
+5|  - ast-grep:
+6|      rule:
+7|        kind: export_statement
+8|        inside: {kind: program}
+9|        has:
+10|          kind: lexical_declaration
+11|          any:
+12|            - regex: "^let\\s"
+13|            - has: {kind: variable_declarator, has: {field: value, kind: call_expression, has: {field: function, regex: "^\\$state$"}}}
+14|tests:
+15|  match:
+16|    - files:
+17|        src/lib/example.ts: "export let cart: string[] = [];\n"
+18|    - files:
+19|        src/lib/example.ts: "export const session = $state({ user: null as string | null });\n"
+20|  no_match:
+21|    - files:
+22|        src/lib/example.ts: "export const TAX_RATE = 0.2;\nexport function total(items: number[]) {\n  return items.reduce((a, b) => a + b, 0) * (1 + TAX_RATE);\n}\n"
+23|    - files:
+24|        src/lib/example.ts: "import { getContext, setContext } from \"svelte\";\n\nexport function setCart() {\n  const cart = $state({ items: [] as string[] });\n  setContext(\"cart\", cart);\n  return cart;\n}\nexport const getCart = () => getContext(\"cart\");\n"
+25|  deps: [{ecosystem: npm, name: '@sveltejs/kit', version: 3.5.0}, {ecosystem: npm, name: svelte, version: 5.0.0}]
+=== packs/typescript/svelte/pack.yaml
+1|description: Svelte components (runes where it is Svelte 5; Svelte 4 is pointed to 5).
+2|when:
+3|  # any Svelte (SvelteKit under it included): runes are gated, {@html} and keyed each hold everywhere
+4|  dep: {ecosystem: npm, name: svelte}
+5|norms:
+6|  - text: |
+7|      Svelte 5 components use runes: `$props()`, `$state()`, `$derived()`, `$effect()`, event attributes (`onclick`), snippets and `{@render}`.
+8|    when:
+9|      dep: {ecosystem: npm, name: svelte, version: ">=5.0.0"}
+10|  - text: |
+11|      Legacy syntax (`export let`, `$:`, `on:click`, `<slot>`, `$$props`, `createEventDispatcher`, `beforeUpdate` / `afterUpdate`, `svelte/legacy`) is not used: it compiles silently in legacy mode.
+12|    when:
+13|      dep: {ecosystem: npm, name: svelte, version: ">=5.0.0"}
+14|  - text: |
+15|      `{@html}` renders unescaped HTML and is not used; render text, or sanitise in one component.
+16|  - text: |
+17|      `{#each}` blocks have a key (`{#each items as item (item.id)}`); no `{@debug}` tag is left in.
+18|migrations:
+19|  - name: svelte-5
+20|    from: Svelte 4
+21|    to: Svelte 5
+22|    when:
+23|      dep: {ecosystem: npm, name: svelte, version: "<5.0.0"}
+24|    guide: |
+25|      `npx sv migrate svelte-5` bumps the dependencies and moves components to runes; review its diff. Legacy syntax
+26|      still compiles and old and new components mix, so the rest can go component by component:
+27|      - `export let` is `$props()`; `$:` is `$derived()` or `$effect()`; `on:click` is `onclick`.
+28|      - `createEventDispatcher` is deprecated: callback props; slots are snippets rendered with `{@render}`.
+29|      - Components are functions: `mount()` / `hydrate()`, not `new Component()`; `beforeUpdate` / `afterUpdate` are
+30|        not allowed in runes mode.
+31|    sources: ["https://svelte.dev/docs/svelte/v5-migration-guide"]
+=== packs/typescript/svelte/rules/biome.yaml
+1|description: "The Biome checks switched on in svelte code report as errors: fix what Biome says."
+2|scope: {"files": ["**/*.svelte"]}
+3|enforce:
+4|  # An {#each} block has a key ({#each items as item (item.id)}), so Svelte can track each item instead of patching in place.
+5|  - tool:
+6|      tool: biome
+7|      codes: [lint/nursery/useSvelteRequireEachKey, lint/nursery/noSvelteAtDebugTags]
+8|      settings:
+9|        html:
+10|          experimentalFullSupportEnabled: true
+11|tests:
+12|  match:
+13|    - files:
+14|        src/App.svelte: "<script lang=\"ts\">\n  let n = 1;\n</script>\n\n{@debug n}\n<p>{n}</p>\n"
+15|  no_match:
+16|    - files:
+17|        src/App.svelte: "<script lang=\"ts\">\n  let n = 1;\n</script>\n\n<p>{n}</p>\n"
+18|  deps: [{ecosystem: npm, name: svelte, version: 5.0.0}, {ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}]
+=== packs/typescript/svelte/rules/no-at-html.yaml
+1|description: No {@html ...} in .svelte files; it renders unescaped HTML (XSS). Render the content as text, or sanitise it in one component.
+2|scope: {files: ["**/*.svelte"]}
+3|enforce:
+4|  - grep:
+5|      pattern: "\\{@html\\s"
+6|tests:
+7|  match: [files: {example.svelte: "<script>\n  let { body } = $props();\n</script>\n<article>{@html body}</article>\n"}]
+8|  no_match: [files: {example.svelte: "<script>\n  let { body } = $props();\n</script>\n<article>{body}</article>\n"}, files: {example.svelte: "<p>Never use @html for user content.</p>\n"}]
+9|  deps: [{ecosystem: npm, name: svelte, version: 5.0.0}]
+=== packs/typescript/svelte/rules/runes-only.yaml
+1|description: "Svelte components use runes, not legacy syntax that silently switches the component to legacy mode: no export let ($props()), $: ($derived / $effect), on:event (onevent), <slot> or $$slots ({@render}), $$props / $$restProps, createEventDispatcher (callback props), beforeUpdate / afterUpdate ($effect.pre / $effect), svelte/legacy."
+2|# Svelte 5's runes (the pack holds for any Svelte)
+3|when:
+4|  dep: {ecosystem: npm, name: svelte, version: ">=5.0.0"}
+5|scope: {files: ["**/*.svelte"]}
+6|enforce:
+7|  - grep:
+8|      pattern: "^\\s*\\$:\\s|^\\s*export\\s+let\\s|\\son:[a-zA-Z]+[|=>\\s]|<slot([\\s/>]|$)|\\$\\$(slots|props|restProps)|createEventDispatcher|(beforeUpdate|afterUpdate)\\s*[,}(]|['\"]svelte/legacy['\"]"
+9|tests:
+10|  match: [files: {example.svelte: "<script>\n  export let name;\n</script>\n"}, files: {example.svelte: "<script>\n  let n = 0;\n  $: double = n * 2;\n</script>\n"}, files: {example.svelte: "<button on:click={go}>x</button>\n"}, files: {example.svelte: "<div><slot /></div>\n"}, files: {example.svelte: "<p>{$$props.a}</p>\n"}, files: {example.svelte: "<script>\n  import { createEventDispatcher } from 'svelte';\n</script>\n"}, files: {example.svelte: "<script>\n  import { afterUpdate } from 'svelte';\n</script>\n"}, files: {example.svelte: "<script>\n  import { run } from 'svelte/legacy';\n</script>\n"}, files: {example.svelte: "<input on:input|preventDefault={f} />\n"}]
+11|  no_match: [files: {example.svelte: "<script>\n  let { name, children } = $props();\n  let double = $derived(name.length * 2);\n</script>\n<button onclick={go}>{@render children?.()}</button>\n"}, files: {example.svelte: "<p>a: b</p>\n<p>Turn on:off</p>\n"}]
+12|  deps: [{ecosystem: npm, name: svelte, version: 5.0.0}]
+=== packs/typescript/t3-env/pack.yaml
+1|description: Environment variables validated with t3-env (createEnv).
+2|when:
+3|  dep: {ecosystem: npm, name: ['@t3-oss/env-core', '@t3-oss/env-nextjs', '@t3-oss/env-nuxt']}
+4|norms:
+5|  - text: |
+6|      Environment variables are read through the validated `env` object of the env module (`createEnv`), never `process.env` elsewhere; tool config files (`*.config.*`) are exempt.
+=== packs/typescript/t3-env/rules/biome.yaml
+1|description: "The Biome checks switched on in t3-env code report as errors: fix what Biome says."
+2|scope: {"language": "typescript"}
+3|# its settings are Biome 2's (`html`, `overrides[].includes`): a Biome 1 config refuses them (06.158; the move to
+4|# Biome 2 is typescript/biome's migration biome-2, 05.107)
+5|when:
+6|  dep: {ecosystem: npm, name: "@biomejs/biome", version: ">=2.0.0"}
+7|enforce:
+8|  # No process.env outside the env module (env.ts, env.mjs) and tool config files; import the validated env instead.
+9|  - tool:
+10|      tool: biome
+11|      codes: [lint/style/noProcessEnv]
+12|      settings:
+13|        overrides:
+14|          - includes:
+15|              - '**/env.ts'
+16|              - '**/env.mjs'
+17|              - '**/env.js'
+18|              - '**/*.config.*'
+19|            linter:
+20|              rules:
+21|                style:
+22|                  noProcessEnv: off
+23|tests:
+24|  match:
+25|    - files:
+26|        src/db.ts: "export const url = process.env.DATABASE_URL;\n"
+27|  no_match:
+28|    - files:
+29|        src/env.ts: "export const url = process.env.DATABASE_URL;\n"
+30|  deps: [{ecosystem: npm, name: '@t3-oss/env-core', version: 0.13.11}, {ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}]
+=== packs/typescript/t3-env/rules/oxlint.yaml
+1|description: "The oxlint checks switched on in t3-env code report as errors: fix what oxlint says."
+2|scope: {"language": "typescript"}
+3|enforce:
+4|  # No process.env outside the env module (env.ts, env.mjs) and tool config files; import the validated env instead.
+5|  - tool:
+6|      tool: oxlint
+7|      codes: [node(no-process-env)]
+8|      settings:
+9|        plugins:
+10|          - typescript
+11|          - unicorn
+12|          - oxc
+13|          - node
+14|        overrides:
+15|          - files:
+16|              - '**/env.ts'
+17|              - '**/env.mjs'
+18|              - '**/env.js'
+19|              - '**/*.config.*'
+20|            rules:
+21|              node/no-process-env: off
+22|tests:
+23|  match:
+24|    - files:
+25|        src/db.ts: "export const url = process.env.DATABASE_URL;\n"
+26|  no_match:
+27|    - files:
+28|        src/env.ts: "export const url = process.env.DATABASE_URL;\n"
+29|  deps: [{ecosystem: npm, name: '@t3-oss/env-core', version: 0.13.11}, {ecosystem: npm, name: oxlint, version: 1.90.0}, {ecosystem: npm, name: oxlint-tsgolint, version: 7.0.2009}]
+=== packs/typescript/tailwind/pack.yaml
+1|description: Tailwind CSS utilities and configuration (Tailwind CSS 4's where it is 4; Tailwind 3 is pointed to 4).
+2|when:
+3|  # any Tailwind: 4's items are gated, 3 gets the move
+4|  dep: {ecosystem: npm, name: tailwindcss}
+5|norms:
+6|  - text: |
+7|      Tailwind CSS 4: configuration lives in CSS (`@import "tailwindcss"`, `@theme`); a `tailwind.config.*` is read only when a CSS file loads it with `@config`.
+8|    when:
+9|      dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
+10|  - text: |
+11|      Utilities removed in v4 generate nothing and are not used: `bg-opacity-*` and the other `*-opacity-*` (use `bg-black/50`), `flex-shrink-*` / `flex-grow-*` (`shrink-*` / `grow-*`), `overflow-ellipsis` (`text-ellipsis`), `decoration-slice` / `decoration-clone` (`box-decoration-*`).
+12|    when:
+13|      dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
+14|  - text: |
+15|      A `<style>` block in a `.vue`, `.svelte` or `.astro` file, or a CSS module, that uses `@apply` starts with `@reference "<path to the main CSS>"`.
+16|    when:
+17|      dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
+18|migrations:
+19|  - name: tailwind-4
+20|    from: Tailwind CSS 3
+21|    to: Tailwind CSS 4
+22|    when:
+23|      dep: {ecosystem: npm, name: tailwindcss, version: "<4.0.0"}
+24|    guide: |
+25|      Tailwind CSS 4 targets Safari 16.4, Chrome 111 and Firefox 128: a project that supports older browsers stays on 3.4.
+26|      `npx @tailwindcss/upgrade` (Node 20) does most of the move on a clean branch; review its diff, then:
+27|      - The build plugin is `@tailwindcss/postcss`, `@tailwindcss/vite` or `@tailwindcss/cli`; the CSS starts with
+28|        `@import "tailwindcss"` (not the `@tailwind` directives).
+29|      - A `tailwind.config.js` is read only when a CSS file loads it with `@config`.
+30|      - Scales are renamed and still compile, so check the rendering: `shadow-sm` is `shadow-xs` and `shadow`
+31|        `shadow-sm` (the same for `rounded`, `blur` and `drop-shadow`), `outline-none` is `outline-hidden`, `ring` is
+32|        1px (`ring-3` for the old width); borders and rings default to `currentColor`.
+33|      - `*-opacity-*` and `flex-shrink-*`/`flex-grow-*` are removed; the `!` important modifier goes at the end.
+34|      - Sass, Less and Stylus are not supported alongside it.
+35|    sources: ["https://tailwindcss.com/docs/upgrade-guide"]
+=== packs/typescript/tailwind/rules/apply-reference.yaml
+1|description: "A .vue, .svelte or .astro file, or a CSS module, that uses @apply also has @reference (or @import \"tailwindcss\"): Tailwind 4 builds these stylesheets on their own, and @apply fails with 'Cannot apply unknown utility class'."
+2|# Tailwind CSS 4's (the pack holds for any Tailwind)
+3|when:
+4|  dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
+5|scope: {files: ["**/*.vue", "**/*.svelte", "**/*.astro", "**/*.module.css"]}
+6|enforce:
+7|  - run:
+8|      phase: lint
+9|      whole:
+10|        shell: "found=0\nfor f in $(git ls-files -co --exclude-standard '*.vue' '*.svelte' '*.astro' '*.module.css'); do\n  grep -q '@apply' \"$f\" || continue\n  grep -qE '@reference[[:space:]]|@import[[:space:]]+[\"'\"'\"']tailwindcss' \"$f\" && continue\n  awk '/@apply/ { print FILENAME \":\" FNR \": @apply without @reference \\\"<main CSS>\\\" in this file\" }' \"$f\"\n  found=1\ndone\n[ \"$found\" = 0 ]"
+11|      files:
+12|        shell: "found=0\nfor f in {files}; do\n  grep -q '@apply' \"$f\" || continue\n  grep -qE '@reference[[:space:]]|@import[[:space:]]+[\"'\"'\"']tailwindcss' \"$f\" && continue\n  awk '/@apply/ { print FILENAME \":\" FNR \": @apply without @reference \\\"<main CSS>\\\" in this file\" }' \"$f\"\n  found=1\ndone\n[ \"$found\" = 0 ]"
+13|tests:
+14|  match:
+15|    - files: {src/components/Card.vue: "<template>\n  <div class=\"card\"><slot /></div>\n</template>\n\n<style scoped>\n.card {\n  @apply rounded-lg p-4;\n}\n</style>\n"}
+16|    - files: {src/Button.module.css: ".button {\n  @apply px-3 py-1;\n}\n"}
+17|  no_match:
+18|    - files: {src/components/Card.svelte: "<div class=\"card\"></div>\n\n<style>\n  @reference \"../app.css\";\n  .card {\n    @apply rounded-lg p-4;\n  }\n</style>\n"}
+19|    - files: {src/components/Plain.vue: "<template>\n  <div class=\"rounded-lg p-4\" />\n</template>\n"}
+20|  deps: [{ecosystem: npm, name: tailwindcss, version: 4.0.0}]
+=== packs/typescript/tailwind/rules/config-referenced.yaml
+1|description: "A tailwind.config.js, .ts, .mjs or .cjs at the root is loaded by a CSS file with @config: Tailwind 4 ignores it otherwise, without a word. Add @config, or move the theme to @theme and delete the file."
+2|# Tailwind CSS 4's (the pack holds for any Tailwind)
+3|when:
+4|  dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
+5|scope: {files: ["tailwind.config.*", "**/*.css"]}
+6|enforce:
+7|  - run:
+8|      phase: lint
+9|      whole:
+10|        shell: "if ! git grep -q --untracked -E '^[[:space:]]*@config[[:space:]]' -- '*.css'; then\n  unloaded=0\n  for f in tailwind.config.js tailwind.config.ts tailwind.config.mjs tailwind.config.cjs; do\n    [ -f \"$f\" ] && { printf '%s: no CSS file loads it with @config, so Tailwind 4 ignores it\\n' \"$f\"; unloaded=1; }\n  done\n  [ \"$unloaded\" = 0 ]\nfi"
+11|      when_changed: ["tailwind.config.*", "**/*.css"]
+12|tests:
+13|  match:
+14|    - files: {tailwind.config.ts: "export default { theme: { extend: { colors: { brand: \"#0af\" } } } };\n", src/app.css: "@import \"tailwindcss\";\n"}
+15|    - head: {src/app.css: "@import \"tailwindcss\";\n@config \"../tailwind.config.js\";\n"}
+16|      files: {tailwind.config.js: "module.exports = { theme: {} };\n", src/app.css: "@import \"tailwindcss\";\n"}
+17|  no_match:
+18|    - files: {tailwind.config.ts: "export default { theme: { extend: { colors: { brand: \"#0af\" } } } };\n", src/app.css: "@import \"tailwindcss\";\n@config \"../tailwind.config.ts\";\n"}
+19|    - files: {src/app.css: "@import \"tailwindcss\";\n@theme {\n  --color-brand: #0af;\n}\n"}
+20|  deps: [{ecosystem: npm, name: tailwindcss, version: 4.0.0}]
+=== packs/typescript/tailwind/rules/no-double-wrapped-color.yaml
+1|description: "A CSS variable that already holds a full color (--primary: hsl(220 90% 56%) or oklch(...)) is used as var(--primary), not wrapped again in hsl(var(--primary)), which makes an invalid color."
+2|scope: {files: ["**/*.css", "**/*.pcss", "**/*.scss"]}
+3|enforce:
+4|  - run:
+5|      phase: lint
+6|      whole:
+7|        shell: "awk '\n  { line[FILENAME, FNR] = $0; n[FILENAME] = FNR }\n  END {\n    for (f in n) {\n      split(\"\", defs)\n      for (i = 1; i <= n[f]; i++)\n        if (match(line[f, i], /--[A-Za-z0-9_-]+[[:space:]]*:[[:space:]]*(hsla?|rgba?|oklch|oklab|lab|lch|hwb|color)\\(/)) {\n          d = substr(line[f, i], RSTART, RLENGTH); sub(/[[:space:]]*:.*/, \"\", d); defs[d] = 1\n        }\n      for (i = 1; i <= n[f]; i++) {\n        l = line[f, i]\n        while (match(l, /(hsla?|rgba?|oklch)\\([[:space:]]*var\\([[:space:]]*--[A-Za-z0-9_-]+/)) {\n          v = substr(l, RSTART, RLENGTH); sub(/.*var\\([[:space:]]*/, \"\", v)\n          if (v in defs) { printf \"%s:%d %s holds a full color: use var(%s)\\n\", f, i, v, v; bad = 1 }\n          l = substr(l, RSTART + RLENGTH)\n        }\n      }\n    }\n    exit bad\n  }' /dev/null $(git ls-files -co --exclude-standard '*.css' '*.pcss' '*.scss')"
+8|      when_changed: ["**/*.css", "**/*.pcss", "**/*.scss"]
+9|tests:
+10|  match:
+11|    - files: {src/app.css: "@import \"tailwindcss\";\n\n:root {\n  --primary: hsl(220 90% 56%);\n}\n\n@theme inline {\n  --color-primary: hsl(var(--primary));\n}\n"}
+12|  no_match:
+13|    - files: {src/app.css: "@import \"tailwindcss\";\n\n:root {\n  --primary: hsl(220 90% 56%);\n  --ring: 220 90% 56%;\n}\n\n@theme inline {\n  --color-primary: var(--primary);\n  --color-ring: hsl(var(--ring));\n}\n"}
+14|  deps: [{ecosystem: npm, name: tailwindcss, version: 4.0.0}]
+=== packs/typescript/tailwind/rules/no-removed-utilities.yaml
+1|description: "No Tailwind 3 utilities removed in v4, which generate nothing: *-opacity-N (bg-black/50), flex-shrink-* and flex-grow-* (shrink-*, grow-*), overflow-ellipsis (text-ellipsis), decoration-slice and decoration-clone (box-decoration-*)."
+2|# Tailwind CSS 4's (the pack holds for any Tailwind)
+3|when:
+4|  dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
+5|scope: {files: ["**/*.tsx", "**/*.jsx", "**/*.vue", "**/*.svelte", "**/*.astro", "**/*.html", "**/*.css"]}
+6|enforce:
+7|  - grep:
+8|      pattern: "(^|[^a-zA-Z0-9-])((bg|text|border|divide|ring|placeholder)-opacity-[0-9]+|flex-(shrink|grow)(-[0-9]+)?|overflow-ellipsis|decoration-(slice|clone))([^a-zA-Z0-9:-]|$)"
+9|tests:
+10|  match: [files: {example.tsx: "export const C = () => <div className=\"bg-black bg-opacity-50\" />;\n"}, files: {example.tsx: "<p class=\"overflow-ellipsis\">x</p>\n"}, files: {example.tsx: "<div class=\"flex-shrink-0\"></div>\n"}, files: {example.tsx: "<div class=\"md:flex-grow\"></div>\n"}, files: {example.tsx: ".card {\n  @apply flex-grow;\n}\n"}]
+11|  no_match: [files: {example.tsx: "export const C = () => <div className=\"bg-black/50 shrink-0 grow text-ellipsis box-decoration-slice\" />;\n"}, files: {example.tsx: "const s = { flexShrink: 0 };\n"}, files: {example.tsx: ".card {\n  flex-grow: 1;\n  flex-shrink: 0;\n}\n"}]
+12|  deps: [{ecosystem: npm, name: tailwindcss, version: 4.0.0}]
+=== packs/typescript/tailwind/rules/no-tailwind-directives.yaml
+1|description: "Tailwind CSS 4 is loaded with @import \"tailwindcss\", not the v3 directives @tailwind base, @tailwind components and @tailwind utilities."
+2|# Tailwind CSS 4's (the pack holds for any Tailwind)
+3|when:
+4|  dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
+5|scope: {files: ["**/*.css", "**/*.pcss", "**/*.scss", "**/*.vue", "**/*.svelte", "**/*.astro"]}
+6|enforce:
+7|  - grep:
+8|      pattern: "^\\s*@tailwind\\s+(base|components|utilities|variants|screens)"
+9|tests:
+10|  match: [files: {example.css: "@tailwind base;\n@tailwind components;\n@tailwind utilities;\n"}]
+11|  no_match: [files: {example.css: "@import \"tailwindcss\";\n\n@theme {\n  --color-brand: oklch(0.6 0.2 250);\n}\n"}]
+12|  deps: [{ecosystem: npm, name: tailwindcss, version: 4.0.0}]
+=== packs/typescript/tailwind/rules/plugin-directive.yaml
+1|description: "A Tailwind CSS 4 plugin (@tailwindcss/typography, @tailwindcss/forms, daisyui, ...) is loaded in the CSS with @plugin \"<name>\", not with @import (which imports nothing usable) or a plugins entry in a tailwind.config no CSS loads."
+2|# Tailwind CSS 4's (the pack holds for any Tailwind)
+3|when:
+4|  dep: {ecosystem: npm, name: tailwindcss, version: ">=4.0.0"}
+5|scope: {files: ["**/*.css", "**/*.pcss", "**/*.scss"]}
+6|enforce:
+7|  - grep:
+8|      pattern: "^\\s*@import\\s+(url\\()?['\"](@tailwindcss/(typography|forms|aspect-ratio|container-queries|line-clamp)|daisyui|tailwindcss-animate|tailwind-scrollbar|flowbite/plugin)['\"]"
+9|tests:
+10|  match: [files: {example.css: "@import \"tailwindcss\";\n@import \"@tailwindcss/typography\";\n"}, files: {example.css: "@import 'daisyui';\n"}]
+11|  no_match: [files: {example.css: "@import \"tailwindcss\";\n@plugin \"@tailwindcss/typography\";\n@plugin \"daisyui\";\n"}, files: {example.css: "@import \"tw-animate-css\";\n"}]
+12|  deps: [{ecosystem: npm, name: tailwindcss, version: 4.0.0}]
+=== packs/typescript/tanstack-router/pack.yaml
+1|description: TanStack Router's generated route tree.
+2|when:
+3|  dep: {ecosystem: npm, name: ['@tanstack/react-router', '@tanstack/solid-router']}
+4|norms:
+5|  - text: |
+6|      TanStack Router: `routeTree.gen.ts` is generated from the routes directory (by the bundler plugin or `tsr generate`) and is never edited by hand; change the route files instead.
+=== packs/typescript/tanstack-router/policies/no-generated-edits.yaml
+1|description: routeTree.gen.ts is generated from the route files and never edited by hand (TanStack Router's default generatedRouteTree name); edit the routes and regenerate.
+2|permissions:
+3|  - {decision: deny, rule: "Edit(**/routeTree.gen.ts)", via: hook}
+4|tests:
+5|  match: ["Edit(src/routeTree.gen.ts)", "Edit(apps/web/src/routeTree.gen.ts)"]
+6|  no_match: ["Edit(src/routes/__root.tsx)", "Edit(src/routes/posts.$id.tsx)"]
+=== packs/typescript/temporal/pack.yaml
+1|description: Temporal TypeScript SDK workflows (deterministic sandbox).
+2|when:
+3|  dep: {ecosystem: npm, name: '@temporalio/workflow'}
+4|norms:
+5|  - text: |
+6|      Temporal: workflow code runs in a deterministic sandbox. A file importing `@temporalio/workflow` imports no Node built-ins and no `@temporalio/activity` / `client` / `worker`; activities are reached through `proxyActivities<typeof activities>()` with `import type * as activities`.
+7|  - text: |
+8|      In workflows, `uuid4()` from `@temporalio/workflow` replaces `crypto.randomUUID()`.
+=== packs/typescript/temporal/rules/workflow-determinism.yaml
+1|description: "A workflow file (one with a value import of @temporalio/workflow) imports no Node built-in (fs, path, os, crypto, http, https, net, tls, dns, child_process, worker_threads, cluster, node:*) nor @temporalio/activity, client or worker, by import or require(), and calls no crypto.randomUUID() / getRandomValues(): workflow code runs in a deterministic sandbox bundle, where they fail to bundle or break replay. Activities are called through proxyActivities<typeof activities>() with an import type; uuid4() comes from @temporalio/workflow."
+2|scope: {language: typescript}
+3|enforce:
+4|  - ast-grep:
+5|      rule:
+6|        any:
+7|          - kind: import_statement
+8|            all:
+9|              - not: {regex: "^import\\s+type\\b"}
+10|              - has: {field: source, regex: "^[\"'](node:[^\"']+|fs|fs/promises|path|os|crypto|http|https|net|tls|dns|child_process|worker_threads|cluster|@temporalio/(activity|client|worker))[\"']$"}
+11|          - kind: call_expression
+12|            all:
+13|              - has: {field: function, regex: "^require$"}
+14|              - has: {field: arguments, has: {nthChild: 1, kind: string, regex: "^[\"'](node:[^\"']+|fs|fs/promises|path|os|crypto|http|https|net|tls|dns|child_process|worker_threads|cluster|@temporalio/(activity|client|worker))[\"']$"}}
+15|          - kind: call_expression
+16|            has: {field: function, regex: "^(globalThis\\.)?crypto\\.(randomUUID|getRandomValues)$"}
+17|        inside:
+18|          kind: program
+19|          stopBy: end
+20|          has:
+21|            kind: import_statement
+22|            all:
+23|              - not: {regex: "^import\\s+type\\b"}
+24|              - has: {field: source, regex: "^[\"']@temporalio/workflow[\"']$"}
+25|tests:
+26|  match:
+27|    - files:
+28|        example.ts: "import { proxyActivities } from \"@temporalio/workflow\";\nimport { readFileSync } from \"node:fs\";\n\nexport async function report(): Promise<string> {\n  return readFileSync(\"/tmp/x\", \"utf8\");\n}\n"
+29|    - files:
+30|        example.ts: "import { proxyActivities } from \"@temporalio/workflow\";\nimport * as activities from \"@temporalio/activity\";\n\nexport async function wf(): Promise<void> {}\n"
+31|    - files:
+32|        example.ts: "import { sleep } from \"@temporalio/workflow\";\n\nexport async function order(): Promise<string> {\n  await sleep(\"1s\");\n  return crypto.randomUUID();\n}\n"
+33|    - files:
+34|        example.ts: "import { sleep } from \"@temporalio/workflow\";\n\nconst os = require(\"os\");\n\nexport async function host(): Promise<string> {\n  await sleep(1);\n  return os.hostname();\n}\n"
+35|  no_match:
+36|    - files:
+37|        example.ts: "import { proxyActivities, uuid4 } from \"@temporalio/workflow\";\nimport type * as activities from \"./activities\";\n\nconst { charge } = proxyActivities<typeof activities>({ startToCloseTimeout: \"1 minute\" });\n\nexport async function order(): Promise<string> {\n  await charge();\n  return uuid4();\n}\n"
+38|    - files:
+39|        example.ts: "import { readFile } from \"node:fs/promises\";\nimport { Context } from \"@temporalio/activity\";\n\nexport async function load(path: string): Promise<string> {\n  Context.current().heartbeat();\n  return readFile(path, \"utf8\");\n}\n"
+40|    - files:
+41|        example.ts: "import type { WorkflowInfo } from \"@temporalio/workflow\";\nimport { createHash } from \"node:crypto\";\n\nexport const id = (info: WorkflowInfo) => createHash(\"sha256\").update(info.workflowId).digest(\"hex\");\n"
+42|  deps: [{ecosystem: npm, name: '@temporalio/workflow', version: 1.27.0}]
+=== packs/typescript/testing-library/pack.yaml
+1|description: React Testing Library.
+2|when:
+3|  dep: {ecosystem: npm, name: '@testing-library/react'}
+4|norms:
+5|  - text: |
+6|      Hooks are tested with `renderHook` from `@testing-library/react` (`@testing-library/react-hooks` is for React 16 and 17, and is not used).
+7|  - text: |
+8|      Async queries are awaited, `findBy*` replaces `waitFor` + `getBy*`, queries go through `screen`, `waitFor` callbacks have no side effects, no needless `act()` and no DOM node access.
+=== packs/typescript/testing-library/rules/eslint.yaml
+1|description: "The ESLint checks switched on in testing-library code report as errors: fix what ESLint says."
+2|scope: {"files": ["@ts-tests"], "language": "typescript"}
+3|enforce:
+4|  # In ESLint projects, eslint-plugin-testing-library's rules are errors: async queries are awaited, waitFor callbacks have no side effects, findBy instead of waitFor + getBy, queries through screen, no unnecessary act(), no DOM node access.
+5|  - tool: {tool: eslint, codes: [testing-library/await-async-queries, testing-library/no-wait-for-side-effects, testing-library/prefer-find-by, testing-library/prefer-screen-queries, testing-library/no-unnecessary-act, testing-library/no-node-access]}
+=== packs/typescript/testing-library/rules/no-container-queries.yaml
+1|description: "A test queries what the user sees through screen (getByRole, getByLabelText, getByText), not render()'s container with querySelector / querySelectorAll: a CSS selector ties the test to the markup and passes for elements no user can reach."
+2|scope: {language: typescript, files: ["@ts-tests"]}
+3|severity: advice
+4|enforce:
+5|  - ast-grep:
+6|      rule:
+7|        any:
+8|        # render(…).container.querySelector(…)
+9|          - kind: call_expression
+10|            has:
+11|              field: function
+12|              kind: member_expression
+13|              all:
+14|                - has: {field: property, regex: "^querySelector(All)?$"}
+15|                - has: {field: object, kind: member_expression, all: [has: {field: property, regex: "^container$"}, has: {field: object, pattern: $R}]}
+16|        # const { container } = render(…)
+17|          - kind: variable_declarator
+18|            all:
+19|              - has: {field: name, kind: object_pattern, has: {kind: shorthand_property_identifier_pattern, regex: "^container$"}}
+20|              - has: {field: value, pattern: $R}
+21|    # the object is @testing-library/react's RenderResult (§15.1: an alias of an intersection)
+22|      where:
+23|        R: {type: {package: "@testing-library/react", name: RenderResult}}
+24|tests:
+25|  match:
+26|    - files:
+27|        example.test.ts: "import { render } from \"@testing-library/react\";\nimport { createElement } from \"react\";\n\nexport function title() {\n  const view = render(createElement(\"h1\", null, \"Hi\"));\n  return view.container.querySelector(\"h1\");\n}\n"
+28|    - files:
+29|        example.test.ts: "import { render } from \"@testing-library/react\";\nimport { createElement } from \"react\";\n\nexport function items() {\n  const { container } = render(createElement(\"ul\"));\n  return container.childElementCount;\n}\n"
+30|  no_match:
+31|    - files:
+32|        example.test.ts: "import { render, screen } from \"@testing-library/react\";\nimport { createElement } from \"react\";\n\nexport function title() {\n  render(createElement(\"h1\", null, \"Hi\"));\n  return screen.getByRole(\"heading\", { name: \"Hi\" });\n}\n"
+33|    - files:
+34|        example.test.ts: "const page = { container: document.body };\n\nexport const first = page.container.querySelector(\"h1\");\nexport const { container } = page;\n"
+35|  deps:
+36|    - {ecosystem: npm, name: "@testing-library/react", version: "16.3.0"}
+37|    - {ecosystem: npm, name: "@testing-library/dom", version: "10.4.1"}
+38|    - {ecosystem: npm, name: react, version: "19.2.0"}
+39|    - {ecosystem: npm, name: react-dom, version: "19.2.0"}
+40|    - {ecosystem: npm, name: "@types/react", version: "19.2.2"}
+41|    - {ecosystem: npm, name: "@types/react-dom", version: "19.2.2"}
+=== packs/typescript/testing-library/rules/no-empty-wait-for.yaml
+1|description: "waitFor() is given an assertion to retry (await waitFor(() => expect(...).toBe(...))), not an empty callback, which passes at once and only waits a tick. Wait for what the test expects, or use a findBy query."
+2|scope: {language: typescript, files: ["@ts-tests"]}
+3|enforce:
+4|  - ast-grep:
+5|      rule:
+6|        kind: call_expression
+7|        all:
+8|          - has: {field: function, regex: "^(waitFor|waitForElementToBeRemoved)$"}
+9|          - has:
+10|              field: arguments
+11|              has:
+12|                nthChild: 1
+13|                any: [kind: arrow_function, kind: function_expression]
+14|                has: {field: body, kind: statement_block, regex: "^\\{\\s*\\}$"}
+15|tests:
+16|  match:
+17|    - files:
+18|        example.test.ts: "import { render, waitFor } from \"@testing-library/react\";\n\ntest(\"loads\", async () => {\n  render(<Cart />);\n  await waitFor(() => {});\n});\n"
+19|    - files:
+20|        example.test.ts: "await waitFor(function () {});\n"
+21|  no_match:
+22|    - files:
+23|        example.test.ts: "import { render, screen, waitFor } from \"@testing-library/react\";\n\ntest(\"loads\", async () => {\n  render(<Cart />);\n  await waitFor(() => {\n    expect(screen.getByText(\"Total\")).toBeInTheDocument();\n  });\n});\n"
+24|    - files:
+25|        example.test.ts: "await waitFor(() => expect(spy).toHaveBeenCalled());\n"
+26|  deps: [{ecosystem: npm, name: '@testing-library/react', version: 16.3.3}]
+=== packs/typescript/testing-library/rules/no-hooks-lib.yaml
+1|description: No imports from @testing-library/react-hooks (React 16 and 17 only); renderHook comes from @testing-library/react.
+2|scope: {language: typescript}
+3|enforce:
+4|  - ast-grep:
+5|      rule:
+6|        any:
+7|          - {kind: import_statement, has: {field: source, regex: "^[\"']@testing-library/react-hooks(/.*)?[\"']$"}}
+8|          - kind: call_expression
+9|            all:
+10|              - has: {field: function, regex: "^(require|import)$"}
+11|              - has: {field: arguments, has: {kind: string, regex: "^[\"']@testing-library/react-hooks(/.*)?[\"']$"}}
+12|tests:
+13|  match:
+14|    - files:
+15|        example.ts: "import { renderHook } from \"@testing-library/react-hooks\";\n\nrenderHook(() => useCart());\n"
+16|    - files:
+17|        example.ts: "const { renderHook } = require(\"@testing-library/react-hooks/dom\");\n"
+18|  no_match:
+19|    - files:
+20|        example.ts: "import { renderHook } from \"@testing-library/react\";\n\nrenderHook(() => useCart());\n"
+21|  deps: [{ecosystem: npm, name: '@testing-library/react', version: 16.3.3}]
+=== packs/typescript/testing-library/rules/no-manual-cleanup.yaml
+1|description: "Tests do not import or call Testing Library's cleanup(): it runs after each test on its own with Jest and Vitest globals (Vitest without globals: import @testing-library/react/vitest or set globals: true)."
+2|scope: {language: typescript, files: ["@ts-tests", "**/setupTests.*", "**/vitest.setup.*", "**/jest.setup.*"]}
+3|enforce:
+4|  - tool: {tool: eslint, codes: [testing-library/no-manual-cleanup]}
+5|  - ast-grep:
+6|      rule:
+7|        kind: import_specifier
+8|        has: {field: name, regex: "^cleanup$"}
+9|        inside: {stopBy: end, kind: import_statement, has: {field: source, regex: "^[\"']@testing-library/[a-z-]+[\"']$"}}
+10|      stand_in: true
+11|tests:
+12|  match:
+13|    - head:
+14|        eslint.config.mjs: "import testingLibrary from \"eslint-plugin-testing-library\";\n\nexport default [\n  { plugins: { \"testing-library\": testingLibrary } },\n  { files: [\"**/*.ts\"], languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } } },\n];\n"
+15|      files:
+16|        example.test.ts: "import { cleanup, render } from \"@testing-library/react\";\n\nafterEach(() => {\n  cleanup();\n});\n"
+17|    - head:
+18|        eslint.config.mjs: "import testingLibrary from \"eslint-plugin-testing-library\";\n\nexport default [\n  { plugins: { \"testing-library\": testingLibrary } },\n  { files: [\"**/*.ts\"], languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } } },\n];\n"
+19|      files:
+20|        example.test.ts: "import { cleanup } from '@testing-library/vue';\n\nafterEach(cleanup);\n"
+21|  no_match:
+22|    - head:
+23|        eslint.config.mjs: "import testingLibrary from \"eslint-plugin-testing-library\";\n\nexport default [\n  { plugins: { \"testing-library\": testingLibrary } },\n  { files: [\"**/*.ts\"], languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } } },\n];\n"
+24|      files:
+25|        example.test.ts: "import { render, screen } from \"@testing-library/react\";\n\ntest(\"renders\", () => {\n  render(<Cart />);\n  expect(screen.getByText(\"Total\")).toBeTruthy();\n});\n"
+26|    - head:
+27|        eslint.config.mjs: "import testingLibrary from \"eslint-plugin-testing-library\";\n\nexport default [\n  { plugins: { \"testing-library\": testingLibrary } },\n  { files: [\"**/*.ts\"], languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } } },\n];\n"
+28|      files:
+29|        example.test.ts: "import { cleanup } from \"./db\";\n\nafterEach(cleanup);\n"
+30|  deps: [{ecosystem: npm, name: eslint-plugin-testing-library, version: 7.16.3}, {ecosystem: npm, name: '@testing-library/react', version: 16.3.3}, {ecosystem: npm, name: eslint, version: 10.13.0}]
+=== packs/typescript/tools/tsc.yaml
+1|# tsc, the TypeScript compiler of the project's `typescript` package (§16): the JavaScript
+2|# compiler up to 6.x, the native one (Go) from 7.0, the same command line. What changed
+3|# between its releases, for what Forge asks of it:
+4|#
+5|# - 4.0 is the oldest covered: it is the first release that takes `--incremental` with
+6|#   `--noEmit` (TypeScript 4.0 release notes, "`--incremental` with `--noEmit`",
+7|#   https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-0.html). 3.9 and
+8|#   earlier reject the pair (`error TS5053: Option 'noEmit' cannot be specified with option
+9|#   'incremental'.`, verified on 3.9.10), so typescript/typecheck cannot run there as Forge
+10|#   runs it; `--incremental` and `--tsBuildInfoFile` themselves date from 3.4. 4.0.2 is the
+11|#   first 4.0 release on npm.
+12|# - 5.x, 6.0 (deprecations of tsconfig options and targets, none of the flags Forge passes:
+13|#   https://devblogs.microsoft.com/typescript/announcing-typescript-6-0/) and 7.0 (the native
+14|#   compiler: https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/) take the
+15|#   same command line. 7.0 exits 1, not 2, when it finds type errors; Forge reads the
+16|#   diagnostics, not the status.
+17|# - Usage errors: exit 1 and a line `error TS<code>: ...` with no file in front (unknown
+18|#   option TS5023, "did you mean" TS5025, option without its argument TS6044, a value it does
+19|#   not take TS6046), on every covered release. Type errors and tsconfig errors always start
+20|#   with the file (`src/a.ts(1,14): error TS2322`, `tsconfig.json(1,22): error TS5023`).
+21|#   NOTE: tsc prints them on stdout, not stderr.
+22|# - served: 7.0's language server (`tsc --lsp`) answers typecheck-incremental file by file, for
+23|#   the files `--listFilesOnly` names; it has no `workspace/diagnostic` (`workspaceDiagnostics:
+24|#   false`, verified on 7.0.2). 6.x and earlier serve tsserver, not LSP: tsc runs.
+25|
+26|description: tsc, the TypeScript compiler of the project's `typescript` package
+27|source:
+28|  - project
+29|packages: {npm: typescript}
+30|versions:
+31|  verified: "7.0.2"
+32|  ranges:
+33|    - from: "4.0.2"
+34|      to: "5.0.0"
+35|      source: "TypeScript 4.0 release notes: `--incremental` with `--noEmit` (typescriptlang.org/docs/handbook/release-notes/typescript-4-0.html)"
+36|      ops:
+37|        "typecheck": [--noEmit, -p, '{args}', --pretty, 'false']
+38|        "typecheck-incremental": [--noEmit, -p, tsconfig.json, --pretty, 'false', --incremental, --tsBuildInfoFile, '{state_dir}/tsc.tsbuildinfo']
+39|        "list-files": [-p, tsconfig.json, --listFilesOnly]
+40|      # one path in `extends`: Forge's layer goes in only where the project extends nothing
+41|      config:
+42|        locations:
+43|          - {file: tsconfig.json}
+44|        dialect: json
+45|        layering:
+46|          include: {file: tsconfig.json, key: extends, dot: true}
+47|        create: tsconfig.json
+48|    - from: "5.0.0"
+49|      source: "TypeScript 5.0 release notes: `extends` takes several configuration files (typescriptlang.org/docs/handbook/release-notes/typescript-5-0.html)"
+50|      ops:
+51|        "typecheck": [--noEmit, -p, '{args}', --pretty, 'false']
+52|        "typecheck-incremental": [--noEmit, -p, tsconfig.json, --pretty, 'false', --incremental, --tsBuildInfoFile, '{state_dir}/tsc.tsbuildinfo']
+53|        "list-files": [-p, tsconfig.json, --listFilesOnly]
+54|operations:
+55|  "typecheck": {rest: true}
+56|  # the native compiler's language server answers it file by file, the files those tsc checks (06.155): its
+57|  # suggestions (severity 4) are not tsc's diagnostics
+58|  "typecheck-incremental":
+59|    served:
+60|      by: tsc --lsp
+61|      ask: textDocument/diagnostic
+62|      files: list-files
+63|      line: "{path}({line},{column}): {level} TS{code}: {message}"
+64|      levels: {"1": error, "2": warning, "3": message}
+65|      fails: [error]
+66|  # the files a run checks, one absolute path per line
+67|  "list-files": {}
+68|usage: {exit: [1], pattern: "^error TS(5023|5025|6044|6046): "}
+69|errors: {stream: stdout, lines: 'error TS[0-9]+'}
+70|config:
+71|  locations:
+72|    - {file: tsconfig.json}
+73|  dialect: json
+74|  layering:
+75|    include: {file: tsconfig.json, key: extends, list: true, dot: true}
+76|  create: tsconfig.json
+77|audit:
+78|  op: typecheck
+79|  example:
+80|    config:
+81|      file: "tsconfig.{stem}.json"
+82|      text: '{"extends":"./tsconfig.json","compilerOptions":{"noEmit":true,"incremental":false,"composite":false},"include":[],"files":["{file}"]}'
+83|  # `error TS<code>` in its output, each an error
+84|  report:
+85|    lines:
+86|      - pattern: '\berror (?P<code>TS[0-9]+)\b'
+87|  unsatisfied: "tsc options not set"
+88|  applies:
+89|    files: [tsconfig.json]
+90|    deps: {npm: typescript}
+91|diagnostics:
+92|  # lines about the whole run, not one finding: dropped from the findings
+93|  summary:
+94|    - '^Found [0-9]+ errors?( in [0-9]+ files)?\.$'
+95|    - '^Found [0-9]+ errors? in \S+:[0-9]+$'
+96|    - '^Errors +Files$'
+97|  lines:
+98|    - {pattern: '^(?P<path>[^\s:(]+)\((?P<line>[0-9]+),(?P<column>[0-9]+)\)'}
+99|serve:
+100|  types:
+101|    code: typescript
+102|    language: typescript
+103|    label: TypeScript
+104|    preload: true
+105|    package:
+106|      ecosystem: npm
+107|      name: typescript
+108|      missing: "the TypeScript types engine needs the project's TypeScript installed (node_modules/typescript); the rules that ask for types are not checked"
+109|      absent: "the project has no typescript package (node_modules/typescript): install the project's dependencies"
+110|    runtimes: [node, bun]
+111|    servers:
+112|      - name: tsc --lsp
+113|        version: {min: 7}
+114|        run:
+115|          - native: "@typescript/typescript-{platform}-{arch}/lib/tsc"
+116|            platforms: {macos: darwin, windows: win32}
+117|            arches: {x86_64: x64, aarch64: arm64}
+118|          - {script: bin/tsc}
+119|        missing: "TypeScript {version}'s native compiler is not installed and no JavaScript runtime is configured"
+120|        args: [--lsp, --stdio]
+121|        languages: {ts: typescript, mts: typescript, cts: typescript, tsx: typescriptreact, jsx: javascriptreact, "*": javascript}
+122|        capabilities: {typeDefinition: {linkSupport: true}, definition: {linkSupport: true}, inlayHint: {}, diagnostic: {}, hover: {contentFormat: [markdown]}}
+123|        configuration:
+124|          js/ts: {inlayHints: {parameterTypes: {enabled: true}}}
+125|          typescript: {inlayHints: {parameterTypes: {enabled: true}}}
+126|      # its suggestion diagnostics for a deprecated use
+127|        deprecated: [6385, 6387]
+128|      - name: tsserver
+129|        version: {max: 6}
+130|        run:
+131|          - {script: lib/tsserver.js}
+132|        missing: "TypeScript {version} needs a JavaScript runtime for tsserver, and none is configured"
+133|        args: [--disableAutomaticTypingAcquisition, --suppressDiagnosticEvents]
+134|        protocol: tsserver
+135|        languages: {ts: TS, mts: TS, cts: TS, tsx: TSX, jsx: JSX, "*": JS}
+136|        configure: {preferences: {includeInlayFunctionParameterTypeHints: true, interactiveInlayHints: true}, hostInfo: forge}
+137|        deprecated: [6385, 6387]
+138|    tests:
+139|      files:
+140|        package.json: {json: {name: examples, private: true, devDependencies: "{dependencies}"}}
+141|        tsconfig.json:
+142|          json:
+143|            compilerOptions: {strict: true, target: es2022, module: esnext, moduleResolution: bundler, jsx: preserve, lib: [es2022, dom], skipLibCheck: true, noEmit: true, types: "{types}"}
+144|      defaults: {typescript: "5.9.3"}
+145|      types: "@types/"
+=== packs/typescript/tools/typescript-language-server.yaml
+1|# TypeScript's language server for Serena, through Forge's type service (§17.8): it drives tsserver, the
+2|# project's own (TypeScript 5 or 6) or Forge's pinned `typescript` when the project has none.
+3|# Only where Forge's pinned copy comes from.
+4|
+5|description: TypeScript's language server for Serena, through Forge's type service
+6|source:
+7|  - project
+8|provision:
+9|  version: "6.0.2"
+10|  package:
+11|    from: npm
+12|    name: "typescript-language-server"
+13|
+14|# The root unit's type service runs it for Serena's `typescript` language, started when Serena
+15|# first asks (06.133), on Node, driving the project's own tsserver (TypeScript 6 or earlier, or a
+16|# version the project only declares), else Forge's pinned `typescript`'s. It serves Serena alone,
+17|# so its capabilities are an editor's: the symbols Serena reads come as a tree.
+18|serve:
+19|  types:
+20|    language: typescript
+21|    label: TypeScript's language server
+22|    watch: [ts, tsx, mts, cts, js, jsx, mjs, cjs]
+23|    servers:
+24|      - name: typescript-language-server
+25|        run:
+26|          - {tool: node}
+27|        missing: "node is not installed (TypeScript's server runs on it)"
+28|        args: ["{server}", --stdio]
+29|        paths:
+30|          server:
+31|            candidates:
+32|              - {tool: typescript-language-server, file: node_modules/typescript-language-server/lib/cli.mjs}
+33|          tsserver:
+34|            candidates:
+35|              - project: node_modules/typescript/lib/tsserver.js
+36|                version: {ecosystem: npm, package: typescript, max: 6, absent: true}
+37|              - {tool: typescript, file: node_modules/typescript/lib/tsserver.js}
+38|        initialization: {tsserver: {path: "{tsserver}"}}
+39|        languages: {ts: typescript, mts: typescript, cts: typescript, tsx: typescriptreact, jsx: javascriptreact, "*": javascript}
+40|        capabilities:
+41|          documentSymbol: {hierarchicalDocumentSymbolSupport: true}
+42|          definition: {linkSupport: true}
+43|          references: {}
+44|          hover: {contentFormat: [markdown, plaintext]}
+45|  lsp:
+46|    languages: [typescript]
+47|    server: typescript-language-server

@@ -1,0 +1,1186 @@
+## .forge directories the loader reads | no-owner | on= none | os= ?
+  def: which directories of a repository's .forge/ the loader reads as pack layer
+  impl: forge-app/src/project.rs:118[loc] forge-packs/src/source.rs:102[loc] forge-packs/src/source.rs:21[cop]
+## Claude Code permission rules | ? | on= crates/forge-apply/src/desired/mod.rs:119 | os= forge_apply::desired
+  def: Claude Code's tool names and permission-rule syntax as Forge writes them, including the on-demand capability command
+  impl: forge-apply/src/desired/mod.rs:119[cop]
+  F INV7 drift forge-apply/src/desired/mod.rs:119 | Claude Code's tool names (`Bash`, `Edit`) and permission-rule syntax are written in forge-apply, outside forge-app's host module.
+  F LIT smell forge-apply/src/desired/mod.rs:119 | The program name and Claude Code's Bash tool name are hard-coded in the permission rule.
+## Forge's own file names | no-owner | on= none | os= ?
+  def: the names of Forge's own files in a project (forge.yaml, forge.lock, .forge, the norms glob)
+  impl: forge-app/src/project.rs:24[loc] forge-apply/src/desired/mod.rs:115[loc] forge-apply/src/place.rs:225[loc] forge-apply/src/write.rs:114[loc] forge-launcher/src/pin.rs:13[loc] forge-model/src/files.rs:15[loc]
+  M fam/g08:M50  on: none || os: forge-core (layout consts) / forge-apply place
+    diff: agree today; renaming the lock in one place leaves the permission ask protecting the old name
+    enf: Consts in forge-core layout module; PROJECT_ASKS built with format! from them
+  F DUP drift forge-apply/src/desired/mod.rs:116 | PROJECT_ASKS re-spells forge.yaml, forge.lock (SHARED_RECORD), .forge (FORGE_DIR) and the norms glob (RULES_DIR + stem) as literals.
+  F DUP drift forge-apply/src/write.rs:114 | `.forge` and `.forge/personal` are spelled in at least four crates; no single owner of the layout.
+## INI text with keys added | no-owner | on= none | os= ?
+  def: an INI text with the keys a section lacks added
+  impl: forge-apply/src/setup/edit.rs:97[loc] forge-extensions/src/python/pytest_settings/file.rs:240[loc]
+  M fam/g08:M39  on: none || os: forge-core ini (one editor)
+    diff: [pytest] with `Timeout = 5`, adding timeout: ini_add sees it (lowercased), ini_with does not (exact `timeout` regex) and adds a second key
+    diff: position: ini_add appends at the section end, ini_with inserts after the header
+    enf: forge-core Ini gets set_absent(section, key, value); both call it
+  F ERR smell forge-apply/src/setup/edit.rs:100 | An INI file that does not parse gets every key appended; TOML and YAML steps refuse an unparsable file.
+  F DUP defect forge-apply/src/setup/edit.rs:117 | ini_add locates the section header by `l.trim() == "[section]"` while forge-core's Ini accepts a header followed by a comment; the edit then appends a duplicate
+  F DUP drift forge-extensions/src/python/pytest_settings/file.rs:240 | Two INI editors: ini_add looks keys up through forge_core::ini (lowercased) and appends at the section end; ini_with looks them up with its own case-sensitive r
+## JSON pointer of a wire field | no-owner | on= none | os= ?
+  def: the JSON pointer into a pack file a load issue is placed at
+  impl: forge-apply/src/setup/edit.rs:37[loc] forge-packs/src/model/setup.rs:43[loc] forge-packs/src/model/support.rs:544[loc] forge-tools/src/config/mod.rs:306[loc] forge-tools/src/config/mod.rs:352[loc]
+  M fam/g08:M36  on: none || os: forge-core keypath (KeyPath::from_pointer, to_dotted)
+    diff: json step pointer `/paths/@app~1*`: the edit writes key `@app/*` under paths, the advice and forge-check say `paths.@app~1*`
+    enf: forge-core KeyPath::from_pointer / pointer(); JsonEdit holds a KeyPath parsed at load
+## JSON schemas of the file kinds | single | on= crates/forge-packs/src/schemas.rs:1 | os= forge_packs::schemas
+  def: the JSON schemas of every file kind and engine data, generated from the wire types and published
+  impl: forge-app/src/pack/mod.rs:67[loc] forge-packs/src/schemas.rs:1[own] forge-packs/src/schemas.rs:12[loc] forge-packs/src/wire/mod.rs:133[loc] forge-packs/src/wire/mod.rs:134[loc]
+  F DEAD smell forge-app/src/pack/mod.rs:67 | No caller anywhere (forge-cli has no schemas command); the doc names a `forge pack schemas` command that does not exist.
+  F   forge-app/src/pack/mod.rs:67 | crates/forge-app/src/pack/mod.rs:67 pack::schemas() has no caller (forge-cli has no `pack schemas` command) yet crates/forge-app/src/lib.rs:15 lists it; the onl
+  F DOC smell forge-app/src/pack/mod.rs:67 | published pack JSON schemas: no caller; doc names a `forge pack schemas` command that forge-cli does not have
+  F INV1 smell forge-packs/src/wire/mod.rs:133 | JSON schema of a file kind: schemas.rs delegates; Command kind's schema is the model type crate::model::command::Command (model doubles as wire)
+## JSON text with keys inserted | no-owner | on= none | os= ?
+  def: JSON text with keys (and a first array item) inserted after an opening bracket
+  impl: forge-core/src/json_edit.rs:170[loc] forge-extensions/src/typescript/test_runners/edit.rs:140[loc] forge-extensions/src/typescript/test_runners/edit.rs:193[loc] forge-extensions/src/typescript/test_runners/edit.rs:235[loc]
+  M fam/g08:M40  on: forge-core JsonDoc || os: forge-core JsonDoc
+    diff: a vitest.config.json / package.json with comments (JSONC): JsonDoc reads it, json_runner's strict parse refuses
+    enf: Expose JsonDoc through forge-sdk for pack code; delete the text editors
+## JSON(C) document edited in place | ? | on= ? | os= ?
+  def: a JSON(C) object document edited span by span so comments and order are kept, and its error
+  impl: forge-apply/src/diff/mod.rs:29[own] forge-core/src/json_edit.rs:1[own] forge-core/src/json_edit.rs:108[loc] forge-core/src/json_edit.rs:13[own] forge-core/src/json_edit.rs:133[loc] forge-core/src/json_edit.rs:150[loc] forge-core/src/json_edit.rs:16[own] forge-core/src/json_edit.rs:207[loc] forge-core/src/json_edit.rs:21[own] forge-core/src/json_edit.rs:237[loc] forge-core/src/json_edit.rs:25[loc] forge-core/src/json_edit.rs:29[loc] forge-core/src/json_edit.rs:52[loc] forge-core/src/json_edit.rs:63[loc] forge-core/src/json_edit.rs:73[loc] forge-core/src/json_edit.rs:83[loc] forge-core/src/json_edit.rs:87[loc]
+  F DR4 smell forge-core/src/json_edit.rs:73 | Option is used for meaning: None is an absent file (JsonDoc::parse), the user level (level_state_dir), or the working directory (claude_project_dir).
+  F DUP drift forge-extensions/src/typescript/test_runners/edit.rs:140 | test-runners edits JSON text by regex (single_end) and bracket insertion, then verifies by reparse, while forge-core's JsonDoc edits spans of the JSONC parse tr
+  F ERR smell forge-core/src/json_edit.rs:52 | json text of a value: serialize error falls back to compact to_string
+## TOML text with keys added | no-owner | on= none | os= ?
+  def: a TOML text with the keys it lacks added (setup steps, pytest settings, runner configs)
+  impl: forge-apply/src/setup/edit.rs:12[loc] forge-apply/src/setup/edit.rs:31[loc] forge-extensions/src/python/pytest_settings/file.rs:168[loc] forge-extensions/src/python/pytest_settings/file.rs:268[loc] forge-extensions/src/typescript/test_runners/edit.rs:111[loc] forge-tools/src/config/dialect.rs:299[loc]
+  M fam/g08:M38  on: none || os: forge-core toml_doc (one add_absent/merge helper) used by forge-apply and pack code through forge-sdk
+    diff: existing `timeout = 5`, setting timeout=10: a setup step keeps 5, the pytest extension writes 10
+    enf: Pack code gets the edit through forge-sdk (one TOML editor in forge-core); CI grep `DocumentMut` outside forge-core/forge-tools dialect
+  F DUP drift forge-extensions/src/python/pytest_settings/file.rs:268 | Three TOML key-adding editors (pytest settings, test runners, forge-apply's setup step, plus the TOML dialect's set).
+  F ERR smell forge-apply/src/setup/edit.rs:12 | TOML table with the keys it lacks added: A value toml_doc::value_of cannot express (null) is skipped silently; nested tables merged deeply.
+  F ERR smell forge-apply/src/setup/edit.rs:31 | TOML text with a step's keys added: None both for unparsable TOML and for a table path through a non-table; caller says "it is not TOML" for both.
+  F NAME smell forge-apply/src/setup/edit.rs:31 | TOML text with a step's keys added: None both for unparsable TOML and for a table path through a non-table; caller says "it is not TOML" for both.
+## Your files stage | ? | on= ? | os= ?
+  def: the tour's Your files stage: its steps and how each is answered
+  impl: forge-app/src/apply/tour.rs:170[own] forge-app/src/apply/tour.rs:221[own] forge-app/src/port.rs:139[own] forge-app/src/port.rs:152[own] forge-app/src/port.rs:163[own]
+## absent or null field | no-owner | on= none | os= ?
+  def: how a wire field absent, null or given is told apart and defaulted
+  impl: forge-packs/src/model/command.rs:33[loc] forge-packs/src/wire/tool.rs:74[loc]
+  F DR4 smell forge-packs/src/wire/tool.rs:74 | field given even as null: Option<Option<Usage>>: absent/null/value by nesting Options
+## artifact path invalid | ? | on= ? | os= ?
+  def: the refusal of an artifact path that is not a clean relative path
+  impl: forge-apply/src/desired/mod.rs:111[own] forge-apply/src/desired/tools.rs:26[own] forge-apply/src/place.rs:27[own] forge-apply/src/place.rs:30[own] forge-apply/src/place.rs:33[own]
+## ast-grep enforcement | multi-differ | on= none | os= ?
+  def: an ast-grep enforcement and its rule object (rule, constraints, utils)
+  impl: forge-packs/src/load/items/catalogue.rs:35[loc] forge-packs/src/load/items/enforce.rs:22[loc] forge-packs/src/model/data.rs:174[loc] forge-packs/src/model/items.rs:229[own] forge-packs/src/wire/rule.rs:71[own]
+  M fam/g08:M19  on: none || os: forge-packs model (fn rule_object(rule, constraints, utils))
+    diff: a catalogue entry with `utils:` is refused by deny_unknown_fields, while the same rule object works in an ast-grep enforcement and in test-blocks
+    enf: One wire type AstGrepRule {rule, constraints, utils} flattened into the three wire structs, with one into_object(); the grammar-or-error push in one Ctx method
+  F DUP smell forge-packs/src/load/items/catalogue.rs:35 | Rule-object assembly ({rule, constraints}) and the grammar-or-error AstGrepCheck push are written twice.
+  F DUP drift forge-packs/src/model/data.rs:174 | Three places assemble the ast-grep rule object; the catalogue one drops `utils`.
+## ast-grep rules compile | ? | on= ? | os= ?
+  def: the load check that every ast-grep rule compiles for its grammar
+  impl: forge-packs/src/load/mod.rs:87[own] forge-packs/src/load/mod.rs:95[loc] forge-packs/src/model/code.rs:261[own] forge-sdk/src/registry.rs:289[cop]
+## blocks diffed | single | on= crates/forge-apply/src/diff/blocks.rs:1 | os= forge_apply::diff::blocks
+  def: the diff of hook manager blocks: change and drift of a wanted block, removal of a stale one, whether remove leaves one in place
+  impl: forge-apply/src/change.rs:360[loc] forge-apply/src/diff/blocks.rs:1[own] forge-apply/src/diff/blocks.rs:13[loc] forge-apply/src/diff/blocks.rs:25[loc] forge-apply/src/diff/blocks.rs:77[loc]
+  F LIT smell forge-apply/src/diff/blocks.rs:25 | change and drift of a wanted block: 49 lines; CHECK_COMMAND "claude-forge check" re-states the command CHECK/GIT_HOOK run.
+## bundled pack files | ? | on= ? | os= ?
+  def: the repository's packs/ directory embedded into the binary as a table of files with their JSON
+  impl: forge-packs/build.rs:1[own] forge-packs/build.rs:21[loc] forge-packs/build.rs:61[own] forge-packs/src/source.rs:44[own] forge-packs/src/source.rs:67[loc]
+  F ERR smell forge-packs/build.rs:61 | JSON of a bundled YAML file the loader's reader accepts: every read/parse failure becomes None silently (embedded without JSON; the load reports it later, by de
+  F SIZE smell forge-packs/build.rs:21 | bundled pack files embedded into the binary with their JSON: build script; 33 lines; reads Cargo env via expect (allowed); bundled table + per-file JSON
+## case line | single | on= crates/forge-app/src/pack/mod.rs:113 | os= forge_app::pack
+  def: one line of pack test output for a case, as text or JSON, counted, including a case that did not run
+  impl: forge-app/src/pack/mod.rs:113[own] forge-app/src/pack/test.rs:107[loc] forge-app/src/pack/test.rs:115[loc] forge-app/src/pack/test.rs:24[loc] forge-app/src/pack/test.rs:28[loc]
+## case repository | single | on= crates/forge-app/src/pack/files.rs:1 | os= forge_app::pack::files
+  def: a case repository several rule cases share: its files written, what the previous case left removed, how many cases it runs
+  impl: forge-app/src/pack/files.rs:1[own] forge-app/src/pack/mod.rs:169[loc] forge-app/src/pack/rules.rs:115[loc] forge-app/src/pack/rules.rs:18[loc] forge-app/src/pack/rules.rs:22[loc] forge-app/src/pack/rules.rs:83[loc]
+  F DR9 smell forge-app/src/pack/rules.rs:115 | cases of one repository run: removes repo state dir and repository, errors ignored
+  F ERR smell forge-app/src/pack/rules.rs:115 | cases of one repository run: removes repo state dir and repository, errors ignored
+  F LIT smell forge-app/src/pack/rules.rs:22 | case repositories of prepared cases: CASES_PER_REPOSITORY
+## catalog | single | on= crates/forge-packs/src/catalog.rs:18 | os= forge_packs::catalog
+  def: every loaded pack and item, validated and resolved, by id (the Catalog)
+  impl: forge-packs/src/catalog.rs:1[own] forge-packs/src/catalog.rs:18[own] forge-packs/src/lib.rs:1[glu]
+## catalog loaded from pack inputs | single | on= crates/forge-packs/src/load/mod.rs:1 | os= forge_packs::load
+  def: the loader: inputs to Catalog in one pass that collects every issue
+  impl: forge-packs/src/catalog.rs:97[loc] forge-packs/src/load/mod.rs:1[own] forge-packs/src/load/mod.rs:205[loc]
+  F SIZE smell forge-packs/src/load/mod.rs:205 | 108-line function; also hosts the norm tools check inline (lines 269-278).
+## catalog of a level | no-owner | on= none | os= ?
+  def: the Catalog a command or hook loads for a level: bundled packs plus the repository's .forge/, and what happens to its issues
+  impl: forge-app/src/capability.rs:30[loc] forge-app/src/hook/runtime/planning.rs:71[loc] forge-app/src/pack/mod.rs:30[loc] forge-app/src/project.rs:108[loc] forge-cli/src/internal.rs:44[loc]
+  M fam/g08:M6  on: forge-app project::catalog (but four builders) || os: forge-app project (one fn inputs(world, Where) -> Inputs + one load returning AppError::Packs)
+    diff: a project whose packs have 5 load errors: forge check prints 5, a hook prints the first 3
+    diff: git missing (AppError::NoGit): pack validate/test/dump fall back to the bundled packs; check/apply/use fail with NoGit; forge internal call silently uses bundled packs
+    diff: repository() fails with an io error (unreadable cwd): forge-cli internal call silently loads bundled packs only, every other command errors
+    diff: pack commands load bundled files without trusting_bundled (full checks), the other paths trust them: a bundled-pack issue fails pack validate and never a check (intended per 02.58? undocumented)
+    enf: One pub(crate) fn in forge-app project (`Inputs::for_level(world, Where)` + `load_catalog`) used by Loaded, Planning and pack commands; forge-cli calls a forge-app use case instead of Catalog::load; C
+  F DUP drift forge-app/src/hook/runtime/planning.rs:71 | The hook re-implements project::catalog; it also cuts load errors to 3 while the CLI reports all.
+  F DUP drift forge-app/src/pack/mod.rs:30 | Building Inputs (with_project / bundled_only, io error at .forge) and Catalog::load is done here and in project::catalog; they differ: catalog() adds .trusting_
+  F DUP defect forge-cli/src/internal.rs:46 | forge-cli re-implements forge_app::project::catalog (layer 6 'no logic of its own') and turns every repository() error into 'bundled packs only'; pack/mod.rs fa
+  F DR5 drift forge-app/src/pack/mod.rs:34 | Three different answers to 'which repository errors mean outside a repository': pack commands NotInRepository|NoGit, use only NotInRepository, forge-cli interna
+  F DUP drift forge-app/src/project.rs:108 | The level pipeline exists twice (Loaded for commands, Planning for hooks) plus catalog loading in pack and in forge-cli; wiring::ToolsConfigured and hook's Tool
+  F ERR smell forge-cli/src/internal.rs:44 | call of an engine function over the repository's packs: copies project::catalog in forge-cli; Err(_) from repository() of any kind -> bundled only (pack/mod.rs 
+  F LIT smell forge-app/src/hook/runtime/planning.rs:71 | catalog of a level: errors truncated to 3 here (take(3)); project::catalog keeps all
+## catalogue | ? | on= ? | os= ?
+  def: A catalogue (spec 05).
+  impl: forge-packs/src/load/items/catalogue.rs:1[own] forge-packs/src/load/items/catalogue.rs:21[loc] forge-packs/src/model/items.rs:1017[own]
+  F DR4 smell forge-packs/src/load/items/catalogue.rs:21 | catalogue compiled: builds the ast-grep rule object {rule,constraints} and the grammar-or-error push like enforce.rs ast_grep; Scope{unformatted:false} bool
+  F DUP smell forge-packs/src/load/items/catalogue.rs:35 | Rule-object assembly ({rule, constraints}) and the grammar-or-error AstGrepCheck push are written twice.
+## catalogue entry reader | single | on= crates/forge-check/src/catalogue.rs:33 | os= forge_check::catalogue
+  def: how a catalogue reads its entries out of a project file
+  impl: forge-app/src/catalogue.rs:67[loc] forge-check/src/catalogue.rs:33[own] forge-check/src/catalogue.rs:41[loc] forge-check/src/catalogue.rs:49[loc]
+  F DR7 smell forge-check/src/catalogue.rs:41 | entry reader of a catalogue: Result<_, String>
+## catch-all arms | no-owner | on= none | os= ?
+  def: match arms `_ =>` over enums the code should match exhaustively
+  impl: forge-app/src/apply/ask.rs:133[loc] forge-app/src/apply/round.rs:60[loc] forge-app/src/apply/round.rs:98[loc] forge-app/src/apply/tour.rs:108[loc] forge-app/src/apply/tour.rs:198[loc] forge-app/src/environments.rs:156[loc] forge-app/src/exit.rs:108[loc] forge-app/src/servers.rs:319[loc] forge-app/src/wiring.rs:257[loc] forge-app/src/writing.rs:53[loc]
+  F DR5 smell forge-app/src/apply/round.rs:98 | Catch-all arms over Consent, ProjectSays, Reply, FactValue, SubstituteWhen, AppError, Decidable, Proposal, RoleAnchor.
+## change set of a level | single | on= crates/forge-apply/src/change.rs:242 | os= forge_apply::change
+  def: the change set a command computes for a level
+  impl: forge-app/src/pipeline.rs:166[loc] forge-apply/src/change.rs:1[own] forge-apply/src/change.rs:242[own] forge-apply/src/change.rs:265[own] forge-apply/src/change.rs:291[loc] forge-apply/src/change.rs:296[loc] forge-apply/src/change.rs:301[loc] forge-apply/src/change.rs:306[loc]
+## change set without unaccepted proposals | no-owner | on= none | os= ?
+  def: the change set kept after the person's answers
+  impl: forge-app/src/apply/round.rs:103[loc] forge-apply/src/change.rs:345[loc]
+## code entry | ? | on= ? | os= ?
+  def: a pack.yaml `code:` entry binding a compiled extension to the pack, declared once, with its data, roles and tools
+  impl: forge-packs/src/load/code.rs:15[loc] forge-packs/src/load/code.rs:30[loc] forge-packs/src/load/code.rs:48[loc] forge-packs/src/model/code.rs:180[own] forge-packs/src/wire/pack.rs:66[own]
+  F GAP smell forge-packs/src/load/code.rs:47 | 02.41: no test declares one code kind and name twice
+  F DR4 smell forge-packs/src/load/code.rs:48 | one code entry declared once: stores raw data/roles/tools in a 5-tuple PendingCode; entry built with empty vectors to be filled later (two-phase mutable entry)
+## command guard | ? | on= ? | os= ?
+  def: a policy's command guard: command, decider or fact, as written and compiled
+  impl: forge-packs/src/model/items.rs:775[own] forge-packs/src/wire/policy.rs:32[own]
+## commit-time check block | ? | on= ? | os= ?
+  def: the commit-time check's marked block in a hook manager's file, added between Forge's markers and recorded with its hash
+  impl: forge-apply/src/artifact.rs:129[own] forge-apply/src/desired/commit.rs:39[loc] forge-apply/src/edit/block.rs:1[own]
+  F ERR smell forge-apply/src/desired/commit.rs:39 | hook manager block lines of the commit-time check: An unparsable manager YAML returns None, which makes artifact() return no commit check at all (no block, no g
+## commit-time check command | no-owner | on= none | os= ?
+  def: the command the commit-time check runs, in a manager block or git's hook, and the marker that a file already checks commits
+  impl: forge-app/src/host/hooks.rs:122[loc] forge-apply/src/desired/commit.rs:12[loc] forge-apply/src/diff/blocks.rs:10[loc] forge-apply/src/record.rs:235[loc] forge-core/src/lib.rs:38[loc]
+  M fam/g08:M45  on: forge-apply commit.rs CHECK/GIT_HOOK || os: forge-apply commit.rs (derived from forge_core::PROGRAM)
+    diff: a .pre-commit-config.yaml whose hook runs `forge check --changed` (the alias is_forge accepts): CHECK_COMMAND 'claude-forge check' is not found -> a second block is proposed
+    diff: a manager file mentioning `claude-forge check --all` anywhere: no block proposed (substring)
+    enf: Build CHECK/GIT_HOOK with format!(PROGRAM); one const COMMIT_HOOK; blocks.rs asks block::find or a typed 'runs forge check' test using is_forge
+  F DUP defect forge-apply/src/diff/blocks.rs:10 | The check command and the program name are literals in four forge-apply places and two forge-app messages; forge-core PROGRAM is unused for them. CHECK_COMMAND 
+  F DUP drift forge-apply/src/desired/commit.rs:12 | The commit-time check is written three times: as the manager block's sh -c line, as the git hook script (same three steps, different not-installed behaviour) an
+## committed applied project | multi-differ | on= crates/forge-tests/src/fixtures.rs:368 | os= forge_tests::fixtures
+  def: a test fixture: a project committed, applied and committed again
+  impl: forge-tests/src/fixtures.rs:343[cop] forge-tests/src/fixtures.rs:368[own] forge-tests/src/selector.rs:209[cop] forge-tests/tests/forge/s04_rules/policies/behaviours.rs:10[cop] forge-tests/tests/forge/s04_rules/policies/guards.rs:13[cop] forge-tests/tests/forge/s04_rules/policies/guards.rs:22[cop] forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:81[cop] forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:185[del]
+  M fam/g10:M60  on: crates/forge-tests/src/fixtures.rs:368 ready || os: forge-tests harness (crates/forge-tests/src): fixtures::ready(packs) (python_shop and Selector::project built on it)
+    diff: python_shop runs uv lock first; Selector::project adds bundled_off and consent; otherwise the same init/apply/commit
+    enf: ready takes options; CI pattern check in scripts/ci/architecture.py over crates/*/tests and crates/forge-tests/tests: count of `commit("init")` followed by apply outside fixtures.rs
+  F DUP smell forge-tests/src/fixtures.rs:343 | The commit init / apply / commit apply sequence written three times.
+  F DUP drift forge-tests/src/selector.rs:209 | Selector::project repeats ready()'s sequence (and inlines Project::apply) to insert bundled_off and consent.
+## compiled regular expression of pack data | multi-differ | on= none | os= ?
+  def: a regular expression from pack data compiled (command-model fields, guard patterns, dotall)
+  impl: forge-ecosystems/src/python/environment.rs:88[cop] forge-ecosystems/src/python/types.rs:38[loc] forge-extensions/src/support/mod.rs:24[own] forge-extensions/src/support/mod.rs:26[own] forge-packs/src/model/command.rs:46[loc] forge-packs/src/model/guard.rs:49[loc] forge-packs/src/model/tool_reader.rs:23[loc] forge-packs/src/model/tool_reader.rs:28[loc] forge-packs/src/model/tool_reader.rs:33[loc] forge-packs/src/model/values.rs:18[own] forge-packs/src/model/values.rs:22[loc] forge-packs/src/model/values.rs:44[loc] forge-packs/src/model/values.rs:51[loc]
+  M fam/g07:M29  on: forge-packs model::values::Pattern (fancy_regex) and two regex-crate copies || os: forge-packs Pattern
+    diff: `(?=x)` in a command model's declared.spec is refused, accepted in a Pattern field; `.` crosses newlines only in guard regexes
+    enf: One compile fn with a flags parameter; clippy disallowed regex::Regex::new in forge-packs model.
+  M fam/g08:M15  on: forge-packs Pattern::deserialize || os: forge-packs Pattern (its Deserialize)
+    diff: agree today (same Pattern::new, same message)
+    enf: Delete the three helpers; fields typed Pattern / Vec<Pattern> / Option<Pattern>
+  M fam/g08:M16  on: none (three engines/flags) || os: forge-packs Pattern (one regex type; a flag set for guard)
+    diff: `(?=x)y` in a rule's grep: accepted; in a command model's declared.spec or a guard pattern: refused at load
+    diff: `a.b` against "a\nb": guard matches, a rule's Pattern does not
+    diff: catastrophic pattern: Pattern counts backtrack-limit as no match, regex crate has no backtracking
+    enf: One Pattern type with an explicit dialect enum (Search, Guard{dotall}); clippy disallowed_methods for regex::Regex::new and fancy_regex::Regex::new outside values.rs
+  M fam/g09:M48  on: forge-packs values::Pattern (fancy_regex) || os: forge-packs Pattern (one dialect for every pack regex, 02.55)
+    diff: guard `arg_regex: '^(?!--)'`: refused at load (no lookaround) while a valid Pattern in a rule
+    diff: `.` crosses a newline in a guard regex, not in a rule pattern
+    enf: Every pack regex field typed Pattern; clippy disallowed regex::Regex::new in forge-packs outside values.rs.
+  F DUP drift forge-packs/src/model/tool_reader.rs:23 | pattern/patterns/pattern_opt re-implement Pattern's own Deserialize (same body, same error); Vec<Pattern>/Option<Pattern> deserialise natively and Pattern's Jso
+  F DUP defect forge-packs/src/model/guard.rs:49 | Pack regexes compile in three dialects: Pattern (fancy_regex, lookaround), guard::regex (regex crate, implicit (?s)), command::pattern (regex crate). The same p
+  F DUP drift forge-extensions/src/support/mod.rs:24 | Three idioms answer 'a literal regex compiled once': the extensions' regex! macro (LazyLock, expect), ecosystems' inline LazyLock+expect, and forge-tools/forge-
+## consent a change needs | ? | on= ? | os= ?
+  def: the consent an artifact change needs before it is written
+  impl: forge-apply/src/artifact.rs:42[own] forge-apply/src/artifact.rs:53[own] forge-apply/src/diff/mod.rs:131[own]
+## content lints of items | single | on= crates/forge-packs/src/load/checks.rs:357 | os= forge_packs::load::checks
+  def: advice-level lints over an item's texts, such as naming tools it does not list
+  impl: forge-packs/src/load/checks.rs:357[own] forge-packs/src/load/checks.rs:381[loc] forge-packs/src/load/items.rs:215[loc]
+  F DR4 smell forge-packs/src/load/checks.rs:357 | tools an item's text talks about without naming: re-implements PackId::is_within as string prefix (pack/ starts_with tp/); pack: Option returns empty on None th
+  F DUP smell forge-packs/src/load/checks.rs:364 | unnamed_tools re-implements PackId::is_within with string prefixes.
+  F LIT smell forge-packs/src/load/items.rs:215 | content lints of items: 'Advice' prefix literal (spec 04.17)
+  F DOC smell forge-packs/src/load/items.rs:213 | lint's doc says 'A rule without tests is a load issue (04.82)' but lint checks only Advice descriptions and duplicate relevant statements; 04.82 is checked by c
+## current text of a file | no-owner | on= none | os= ?
+  def: the text of a file apply touches as it is now, before a write
+  impl: forge-apply/src/actual.rs:39[loc] forge-apply/src/write.rs:71[loc]
+  M fam/g08:M41  on: forge-apply Actual::text || os: forge-apply Actual (one reader; writer compares bytes)
+    diff: a Latin-1 file a setup command rewrites before failing: snapshot None, now None -> never put back
+    diff: a non-UTF-8 owned file: the diff errors (Actual), the writer's own check compares lossy text
+    enf: Actual::bytes/text the only reader (pub(crate) fs read in forge-apply via one module); clippy disallowed_methods std::fs::read_to_string in forge-apply except actual.rs
+  F DUP drift forge-apply/src/write.rs:71 | Several readers of 'the file as it is': Actual::text errors on non-UTF-8, write::current reads lossy, setup accept and forge-app is_stale read non-UTF-8 as abse
+## cycle in a named graph | no-owner | on= none | os= ?
+  def: a cycle among named nodes (packs' whens, item references) and its rendering
+  impl: forge-packs/src/load/eco.rs:160[loc] forge-packs/src/load/packs.rs:124[loc] forge-packs/src/load/support.rs:55[loc]
+  M fam/g08:M22  on: forge-packs find_cycle (shared), loop+render three times || os: forge-packs load (fn report_cycles(edges, file_of, message))
+    diff: agree: same find_cycle and ' → ' join
+    enf: One generic helper; the three callers pass edges and a message
+  F ERR defect forge-packs/src/load/mod.rs:345 | find_cycle returns Some(cycle) without popping the stack or setting the node state to 2; callers keep `state` across start nodes with a fresh stack, so a later 
+## data files checked against their consumer's schema | no-owner | on= none | os= ?
+  def: every data entry checked against the schema of the code or engine that reads it, and every data name has a consumer
+  impl: forge-packs/src/load/data.rs:65[loc] forge-packs/src/load/data.rs:96[loc] forge-packs/src/model/project.rs:227[loc] forge-packs/src/wire/mod.rs:161[loc] forge-packs/src/wire/mod.rs:309[loc]
+  M fam/g08:M32  on: forge-packs wire::schema_errors (errors), validator compile in three places || os: forge-packs wire (one fn validate(schema, value) -> Result<(), Issues> that reports an uncompilable schema)
+    diff: an extension inventory schema that does not compile: data file validation silently skipped; the same schema for a forge.yaml settings section reports an issue
+    enf: One validator constructor returning a typed error; callers cannot get a validator otherwise
+## decision entries from the tour's answers | no-owner | on= none | os= ?
+  def: the forge.yaml decision entries the tour's answers give, the entry deciding each decision and the files it goes to
+  impl: forge-app/src/apply/mod.rs:169[loc] forge-app/src/apply/tour.rs:121[loc] forge-app/src/apply/tour.rs:17[loc] forge-app/src/apply/tour.rs:27[loc]
+  F DR4 smell forge-app/src/apply/mod.rs:171 | personal_too, unanswered, yes_accepts and Tally::add(blocking) carry meaning as bools.
+## dependency a rule's tests install | ? | on= ? | os= ?
+  def: a package a rule's test cases install (tests.deps)
+  impl: forge-packs/src/model/items.rs:612[own] forge-packs/src/wire/rule.rs:308[own]
+## desired state of a level | ? | on= ? | os= ?
+  def: every artifact a level wants, each with its ownership and audience, built from its plan, decisions and this machine's facts
+  impl: forge-apply/src/artifact.rs:1[own] forge-apply/src/artifact.rs:164[own] forge-apply/src/desired/mod.rs:1[own] forge-apply/src/desired/mod.rs:124[loc] forge-apply/src/desired/mod.rs:134[own] forge-apply/src/desired/mod.rs:142[loc] forge-apply/src/desired/mod.rs:78[own]
+  F DR3 smell forge-apply/src/desired/mod.rs:142 | desired state of a level: Inline `if plan.level() == Level::Project` decides which artifact kinds a level has.
+## desktop litter file names | single | on= crates/forge-packs/src/litter.rs:4 | os= forge_packs::litter
+  def: files a desktop leaves in directories that are never part of a pack, shared by the build walk and the loader
+  impl: forge-guard/tests/guard.rs:150[loc] forge-packs/build.rs:71[loc] forge-packs/src/litter.rs:1[own] forge-packs/src/litter.rs:4[own] forge-packs/src/source.rs:203[loc] forge-packs/tests/schemas.rs:8[loc]
+  M fam/g08:M11  on: forge-packs source read_dir || os: forge-packs source (build.rs includes the same walker via #[path])
+    diff: a symlinked YAML file under packs/: the project tree (read_dir) reads it, the bundled build (walk) skips it -> a pack behaves differently bundled and as a project pack
+    enf: Share one walker module between build.rs and source.rs (#[path = "src/walk.rs"]); tests read through FileTree
+## domain names in engine crates | no-owner | on= none | os= ?
+  def: tool, operation and language names written as literals in engine crates
+  impl: forge-app/src/self_update.rs:60[loc] forge-check/src/exec/astgrep.rs:19[loc] forge-check/src/functions/locks.rs:22[loc]
+  F DRIFT drift forge-app/src/self_update.rs:60 | ADR 0002 (and INV4/DR14): engine crates still name tools (uv, pipx), tool operations (lock-check, lock) and languages (Python, Tsx, TypeScript, Yaml) as literal
+## enforcement | ? | on= ? | os= ?
+  def: one enforcement of a rule by kind: ast-grep, grep, tool, keys, run, files; as written and compiled
+  impl: forge-packs/src/load/items/enforce.rs:1[own] forge-packs/src/load/items/rule.rs:134[loc] forge-packs/src/model/items.rs:390[own] forge-packs/src/model/items.rs:420[loc] forge-packs/src/wire/rule.rs:60[own]
+  F DR5 smell forge-packs/src/model/items.rs:452 | Enforcement::tool_check/run/keys/needs/base, SetupStep::file and Setup::tools use `_ =>` catch-alls: a new variant silently answers None/empty.
+  F LIT smell forge-packs/src/model/items.rs:420 | written name of an enforcement kind: strings duplicate the wire tags; used only for display (forge-app report)
+## engine built-in | single | on= crates/forge-packs/src/model/code.rs:205 | os= forge_packs::model::code
+  def: an engine function or decider compiled into Forge: its declaration and a reference to it
+  impl: forge-packs/src/load/mod.rs:148[loc] forge-packs/src/model/code.rs:205[own] forge-packs/src/model/code.rs:222[own] forge-packs/src/model/code.rs:228[loc] forge-packs/src/model/code.rs:233[loc] forge-packs/src/model/code.rs:238[loc]
+  F DR4 smell forge-packs/src/load/mod.rs:148 | A bool chooses between two kinds of built-in.
+  F NAME smell forge-packs/src/model/code.rs:205 | ADR 0026 retires 'builtin' for engine function / pack extension; the declaration type is still Builtin.
+## engine data | single | on= crates/forge-packs/src/model/data.rs:207 | os= forge_packs::model::data
+  def: the data names the engine itself reads, each read once at load into its type, with their schemas
+  impl: forge-packs/src/catalog.rs:117[loc] forge-packs/src/model/data.rs:1[own] forge-packs/src/model/data.rs:207[own] forge-packs/src/model/data.rs:213[loc] forge-packs/src/model/data.rs:227[loc] forge-packs/src/model/data.rs:247[loc] forge-packs/src/schemas.rs:12[loc]
+  M fam/g12:M16  on: crates/forge-packs EngineData (schemas.rs:12): 5 names || os: forge-packs EngineData; spec 03.56 cites it; glossary links
+    diff: test-blocks: code and 03.56 list it; glossary lists four (no test-blocks)
+    enf: Glossary defers to 03.56; docs page renders the list from schemas/data/.
+  F DUP drift spec/03-conditions-and-facts.md (03.56) | 03.56 and 03 Definitions: five engine data names incl. `test-blocks`; the glossary (the 'one place each term is defined') lists four: `locks`, `comments`, `conf
+  F ERR smell forge-packs/src/model/data.rs:247 | typed entries of one engine data name: DataName::parse error and entry deserialize errors dropped (said to be reported at load)
+## entry added once | no-owner | on= none | os= ?
+  def: a list item pushed only when not already present
+  impl: forge-apply/src/desired/mod.rs:226[loc] forge-apply/src/desired/tools.rs:101[loc] forge-ecosystems/src/type_server.rs:212[loc]
+  M fam/g08:M63  on: none || os: local helper (one generic in forge-core or a BTreeSet)
+    diff: agree
+    enf: IndexSet or one helper
+## exactly-one-of file forms | no-owner | on= none | os= ?
+  def: a wire value written in exactly one of several forms, and the refusal of two
+  impl: forge-packs/src/model/command.rs:620[glu] forge-packs/src/model/files.rs:211[glu] forge-packs/src/model/files.rs:71[glu] forge-packs/src/model/guard.rs:164[glu] forge-packs/src/model/guard.rs:225[glu] forge-packs/src/model/guard.rs:271[glu] forge-packs/src/model/keys.rs:364[glu] forge-packs/src/model/tool_serve.rs:152[glu]
+  F DR5 smell forge-packs/src/model/tool_reader.rs:174 | Written::from, JsonRead::from, BaseCopy::from and Block::try_from take the first present field and ignore the others with no issue and no schema oneOf; FilesChe
+## file kind of a pack file | no-owner | on= none | os= ?
+  def: which kind of file a pack file is (pack, rule, policy, tool, role, capability, catalogue, setup, ecosystem, forge.yaml), named by schema, directory and replaces class
+  impl: forge-packs/src/load/items.rs:170[loc] forge-packs/src/load/layout.rs:19[loc] forge-packs/src/wire/mod.rs:116[loc]
+  M fam/g08:M9  on: none (three enums) || os: forge-packs (one Kind enum with its schema, dir and class)
+    diff: callers pass pairs (Kind::Rule, ItemClass::Rule); Kind has pack/ecosystem/forge/personal, ItemKind has data, ItemClass has neither roles nor tools: nothing checks the pairs agree
+    enf: One enum with methods schema()/dir()/gathering(); the others become methods or are deleted
+  F DUP smell forge-packs/src/wire/mod.rs:116 | File kinds are named by three enums: wire::Kind (schema), layout::ItemKind (directory), items::ItemClass; callers pass pairs like (Kind::Rule, ItemClass::Rule).
+## file-editing setup step | multi-differ | on= none | os= ?
+  def: a setup step editing one file format (toml, json, yaml, ini) or an ignore file, as compiled
+  impl: forge-apply/src/setup/edit.rs:1[own] forge-apply/src/setup/edit.rs:12[loc] forge-apply/src/setup/edit.rs:143[loc] forge-apply/src/setup/edit.rs:43[loc] forge-apply/src/setup/mod.rs:171[own] forge-check/src/exec/keys.rs:153[loc] forge-packs/src/model/items.rs:1092[loc] forge-packs/src/model/setup.rs:13[own] forge-packs/src/model/setup.rs:32[own] forge-packs/src/model/setup.rs:51[own] forge-packs/src/model/setup.rs:65[own] forge-packs/src/model/setup.rs:77[own]
+  M fam/g08:M35  on: none || os: forge-packs SetupStep::keys() (model) and forge-apply lacking (what is missing)
+    diff: a keys enforcement naming a yaml action: forge-check lists no values to assert, forge-apply writes the key
+    diff: toml step keys {tool: {x: 1}} on a file with [tool] lacking x: lacking() says nothing is missing (top-level `tool` exists) so write_action returns Ok(None) and the nested key is never written
+    enf: SetupStep::added_keys() in forge-packs (deep, every step kind) used by both; lacking computed from it
+  F DUP defect forge-apply/src/setup/edit.rs:153 | lacking checks only whether a top-level key of a TOML step exists; toml_add merges nested tables deeply. write_action returns Ok(None) without writing when lack
+  F DUP defect forge-apply/src/setup/edit.rs:143 | Two listings of a file-editing step's keys and values: forge-apply lacking covers toml, ini, json and yaml; forge-check setup_values covers toml, ini, json and 
+  F NAME defect forge-apply/src/setup/edit.rs:55 | yaml_add returns None when the list is missing or not a list of mappings, and toml_edit_text when a table path crosses a non-table; both are reported as the fil
+  F DR5 smell forge-check/src/exec/keys.rs:174 | Catch-all arm over SetupStep kinds.
+  F DR5 smell forge-apply/src/setup/edit.rs:43 | edit of a file-editing setup step: `_ => return None` over SetupStep; yaml_add's None for a missing list is reported as "it is not YAML".
+  F DR5 smell forge-packs/src/model/items.rs:1092 | file a setup step edits: `_ => None` catch-all; Ignore edits files too but is excluded by design
+  F DUP smell forge-apply/src/setup/mod.rs:172 | The lookup of a setup's action by id is written inline four times (twice in the same module); no Setup::action(id).
+  F SIZE smell forge-apply/src/setup/edit.rs:143 | keys a setup step's file lacks: Checks only top-level key presence while toml_add adds nested keys; forge-check setup_values lists the same key/values but drops
+  F ERR defect forge-apply/src/setup/edit.rs:100 | An INI file that Ini::parse rejects is treated as having no keys: lacking reports every key and ini_add appends them all again, and file_edit never refuses an I
+## files atom as written | ? | on= ? | os= ?
+  def: the wire form of a files condition atom, with or without places
+  impl: forge-packs/src/load/cond.rs:261[own] forge-packs/src/wire/condition.rs:90[own] forge-packs/src/wire/condition.rs:97[own]
+## files enforcement | ? | on= ? | os= ?
+  def: A `files` enforcement: pairs, immutable files, forbidden files, related names.
+  impl: forge-check/src/exec/files.rs:1[own] forge-packs/src/model/files.rs:1[own] forge-packs/src/model/files.rs:17[own] forge-packs/src/model/files.rs:30[own] forge-packs/src/model/files.rs:73[loc]
+## forge apply | single | on= crates/forge-app/src/apply/mod.rs:29 | os= forge_app::apply
+  def: `forge apply`: decisions asked, the change set written with consent, setups proposed in rounds, the plan's tools provisioned
+  impl: forge-app/src/apply/mod.rs:1[own] forge-app/src/apply/mod.rs:29[own] forge-app/src/apply/mod.rs:54[loc] docs/src/content/docs/lifecycle/apply.mdx:0[loc]
+## forge block markers | multi-differ | on= crates/forge-apply/src/edit/block.rs:9 | os= forge_apply::edit::block
+  def: the begin and end marker lines of a Forge-managed block
+  impl: forge-apply/src/edit/block.rs:11[own] forge-apply/src/edit/block.rs:15[own] forge-apply/src/edit/block.rs:33[loc] forge-apply/src/edit/block.rs:42[loc] forge-apply/src/edit/block.rs:9[own] forge-tests/tests/forge/s10_apply.rs:47[cop] forge-tests/tests/forge/s10_apply/tools.rs:191[cop]
+  M fam/g10:M87  on: crates/forge-apply/src/edit/block.rs:9 || os: product; one harness oracle
+    diff: a user line '# forge: keep' outside the block: unmarked drops it, the product keeps it
+    enf: Match BEGIN/END lines only
+  F DUP smell forge-tests/tests/forge/s10_apply.rs:47 | unmarked drops any line containing "# forge:", not the BEGIN/END markers the product writes; tools.rs re-finds the markers by their full text.
+## forge pack validate | no-owner | on= none | os= ?
+  def: `forge pack validate`: load the packs and report every issue, as text or JSON
+  impl: forge-app/src/pack/mod.rs:46[loc] forge-tests/src/state.rs:113[loc]
+## git pre-commit hook | no-owner | on= none | os= ?
+  def: the git pre-commit hook file: its name, its script, and where git runs hooks
+  impl: forge-apply/src/desired/commit.rs:15[cop] forge-apply/src/record.rs:235[loc] forge-tests/tests/forge/s10_apply/tools.rs:164[tes]
+  F DUP drift forge-apply/src/desired/commit.rs:81 | "pre-commit" is spelled in the builder and again as record.rs COMMIT_HOOK.
+## glob list of written patterns | single | on= crates/forge-packs/src/load/globs.rs:1 | os= forge_packs::load::globs
+  def: a list of glob patterns as written, `!` entries excluding
+  impl: forge-core/src/glob.rs:199[loc] forge-packs/src/load/globs.rs:1[own] forge-packs/src/load/globs.rs:17[loc] forge-packs/src/model/data.rs:53[loc] forge-packs/src/model/files.rs:98[loc] forge-packs/src/model/guard.rs:227[loc]
+  M fam/g08:M17  on: forge-core Globs::new || os: forge-core Globs::new
+    diff: `matching: ['!*.lock']` in a file set or `comments.<lang>.files: ['!x']`: compiled as a literal glob starting with '!' (matches a file named '!x'), while the same entry in a scope or role excludes
+    enf: Matching and data globs hold Globs built by Globs::new; delete globs_in (call Globs::new); CI grep `Glob::new(` in forge-packs outside load/globs.rs
+## grammars this Forge parses sources with | ? | on= crates/forge-packs/src/model/code.rs:253 | os= forge_packs::model::code
+  def: the ast-grep grammars compiled into the binary
+  impl: forge-packs/src/model/code.rs:253[own] forge-sdk/src/registry.rs:287[cop]
+  F DUP smell forge-sdk/src/registry.rs:285 | Two ports declare the same two questions: the grammars and whether an ast-grep rule compiles for one. They are Inventory::grammars/check_ast_grep (forge-packs) 
+## grep enforcement | multi-differ | on= none | os= ?
+  def: A `grep` enforcement: its pattern matched per line, `unless` groups dropping matches, and the ratchet of either pattern kind.
+  impl: forge-check/src/exec/pattern.rs:1[own] forge-packs/src/load/checks.rs:139[loc] forge-packs/src/load/checks.rs:173[loc] forge-packs/src/load/items/enforce.rs:61[loc] forge-packs/src/model/grep.rs:1[own] forge-packs/src/model/grep.rs:17[own] forge-packs/src/model/grep.rs:37[own] forge-packs/src/model/grep.rs:83[own] forge-packs/src/wire/rule.rs:91[own]
+  M fam/g08:M20  on: none (two checkers) || os: forge-packs load/items/enforce.rs grep (one function)
+    diff: a table grep pattern `^\d{6}(` : enforce.rs sees placeholder '6' and skips compiling; checks.rs says it has no placeholder -> the broken regex passes the load and fails at run time
+    enf: Merge both into enforce.rs grep; one `table_fields(pattern)` (fields_named) used for both the skip and the check
+  F DUP smell forge-packs/src/load/checks.rs:139 | A grep's shape (pattern/patterns/table/records) is checked in two functions.
+  F DR1 drift forge-check/src/exec/pattern.rs:63 | A grep pattern is compiled at load only to validate it (the Pattern is dropped), kept as String in the model, and compiled again on every rule run with RegexBui
+  F DUP defect forge-packs/src/load/items/enforce.rs:91 | A table grep pattern skips its load-time compile when placeholders() finds any {..}, but a regex quantifier {6} counts as a placeholder there while checks.rs fi
+## grep rule fixture with match and no_match cases | multi-differ | on= crates/forge-tests/src/fixtures.rs:87 | os= forge_tests::fixtures
+  def: grep rule fixture with match and no_match cases — at ft/src/fixtures.rs:76 delegate grep_rule_in; ft/src/fixtures.rs:87 owner grep_rule_at
+  impl: forge-cli/tests/refusals.rs:975[cop] forge-tests/src/fixtures.rs:19[loc] forge-tests/src/fixtures.rs:76[del] forge-tests/src/fixtures.rs:87[own] forge-tests/src/gg.rs:133[cop] forge-tests/src/gg.rs:167[cop] forge-tests/tests/forge/s03_conditions/roles.rs:10[loc] forge-tests/tests/forge/s04_rules/rules.rs:18[loc] forge-tests/tests/forge/s04_rules/rules/patterns.rs:20[cop] forge-tests/tests/forge/s09_session/post_tool.rs:30[cop] forge-tests/tests/forge/s10_apply/apply.rs:309[loc]
+  M fam/g10:M67  on: crates/forge-tests/src/fixtures.rs:87 grep_rule_at || os: forge-tests harness (crates/forge-tests/src): fixtures::grep_rule_at (gg::grep_rule delegates)
+    diff: no_match text: grep_rule 'nothing to see\n', grep_rule_at 'fine\n'
+    diff: grep_rule(pattern) always describes itself as 'No TODO is left in the text files.' whatever the pattern (s10_77 pins that for a FIXME rule)
+    enf: grep_rule delegates; description from the pattern
+  M fam/g11:M152  on: crates/forge-tests/src/fixtures.rs:87 grep_rule_at || os: crates/forge-tests/src/fixtures.rs grep_rule_at (one builder)
+    diff: gg::grep_rule("FIXME") builds description 'No TODO is left in the text files.' whatever the pattern (s10 apply.rs:309 pins that wrong text); no_match text 'fine\n' vs grep_rule_at's 'nothing to see\n'
+    diff: grep_rule_in fills globs naively: '{a,b}' or '[ab]' globs give paths no glob matches (fixtures.rs:97)
+    diff: post_tool.rs:30 = gg::grep_rule("FIXME") but over all files
+    enf: Harness: grep_rule delegates to grep_rule_at with a description built from the pattern; test copies call the harness
+  F DUP smell forge-tests/src/gg.rs:133 | gg::grep_rule builds the same item as fixtures::grep_rule_at with fixed arguments (description, **/*.txt, a.txt), differing only in the no_match text; file_case
+  F NAME smell forge-tests/src/gg.rs:133 | grep_rule(pattern) always describes itself as 'No TODO is left in the text files.'; s10_77 then pins that text for a FIXME rule.
+## homonym type names inside forge-packs | no-owner | on= none | os= ?
+  def: types of one crate sharing a name with different meanings (Installed, Lock, Reader, Written...)
+  impl: forge-apply/src/artifact.rs:14[loc] forge-apply/src/desired/norms.rs:26[loc] forge-apply/src/place.rs:112[loc] forge-apply/src/write.rs:25[loc] forge-core/src/keypath.rs:56[loc] forge-packs/src/model/code.rs:52[loc] forge-packs/src/model/command.rs:254[loc] forge-packs/src/model/command.rs:583[loc] forge-packs/src/model/data.rs:119[loc] forge-packs/src/model/data.rs:22[loc] forge-packs/src/model/data.rs:83[loc] forge-packs/src/model/ecosystem.rs:139[loc] forge-packs/src/model/environment.rs:12[loc] forge-packs/src/model/files.rs:138[loc] forge-packs/src/model/files.rs:447[loc] forge-packs/src/model/grep.rs:114[loc] forge-packs/src/model/guard.rs:287[loc] forge-packs/src/model/items.rs:220[loc] forge-packs/src/model/items.rs:552[loc] forge-packs/src/model/items.rs:688[loc] forge-packs/src/model/project.rs:22[loc] forge-packs/src/model/role_config.rs:130[loc] forge-packs/src/model/role_con
+  F NAME smell forge-apply/src/desired/norms.rs:26 | Two pub types named Written in one crate (norms files vs a write's result), three crates each with a KeyPath meaning different things, and forge-apply's Audienc
+  F NAME smell forge-packs/src/model/environment.rs:12 | One crate's model defines Installed x3, Lock x2, Names x2, Each x3, Source x2, Need x2, Step x2, Decision x2 and a KeyPath shadowing forge-core's KeyPath; reade
+  F NAME smell forge-packs/src/wire/mod.rs:220 | Homonyms inside forge-packs not covered by the earlier model-type-names finding (environment.rs:12): Reader (wire file reader vs a tool's read.<op>, both used i
+## hook manager block form | ? | on= ? | os= ?
+  def: the block a hook manager's file gets: shell word, YAML wrapper and where it goes
+  impl: forge-apply/src/artifact.rs:112[own] forge-packs/src/model/data.rs:119[own] forge-packs/src/model/data.rs:127[own] forge-packs/src/model/data.rs:135[own]
+  F DOC smell ARCHITECTURE.md:42 | forge-apply: concept with no row in the Owns table nor in invariant 2: commit check entry and hook-manager block (desired/commit.rs, edit/block.rs).
+## hook managers engine data | no-owner | on= none | os= ?
+  def: the git hook managers: their files, the block each gets, how each is seen installed
+  impl: forge-packs/src/model/data.rs:119[loc] forge-packs/src/model/data.rs:83[dea] packs/git/data/hook-managers.yaml:0[loc] packs/pre-commit/data/hook-managers.yaml:0[loc] packs/typescript/data/hook-managers.yaml:0[loc]
+  F DOC smell forge-packs/src/model/data.rs:60 | HookManager cites 10.44 (the CLAUDECODE pass-through) for its definition, which is 03.60/10.40; its `name` is documented 'Its name, said to the user' while spec
+## how a tool's failure reads | ? | on= ? | os= ?
+  def: the error lines of a tool's output, as written and compiled
+  impl: forge-packs/src/model/support.rs:393[own] forge-packs/src/wire/tool.rs:159[own]
+  F DUP smell forge-packs/src/wire/tool.rs:159 | wire::tool::Errors and model::support::Errors are the same struct field for field (stream: Stream, lines: Option<Pattern>); the wire one already uses the model'
+## item files found | ? | on= ? | os= ?
+  def: item files found in the layout before they are read: their ids, owners and which of two files with one id stands
+  impl: forge-packs/src/load/found.rs:1[own] forge-packs/src/load/found.rs:13[loc] forge-packs/src/load/found.rs:40[loc] forge-packs/src/load/items.rs:24[loc] forge-packs/src/load/layout.rs:33[own] forge-packs/src/load/layout.rs:41[loc] forge-packs/src/load/layout/tree.rs:162[loc] forge-packs/src/load/mod.rs:41[own]
+  F DR4 smell forge-packs/src/load/layout.rs:41 | how two files of one id of a kind are gathered: Gathering is two bools
+## item kinds listed | no-owner | on= none | os= ?
+  def: the item kinds a dump or provenance listing goes through
+  impl: forge-app/src/pack/mod.rs:79[loc] forge-app/src/status.rs:116[loc]
+  M fam/g08:M69  on: none || os: forge-packs Catalog (an items() iterator by kind)
+    diff: dump lists tools/roles/commands, status provenance does not
+    enf: Catalog::items_by_kind() used by both
+## items of a pack by kind | no-owner | on= none | os= ?
+  def: the items one pack holds, grouped by kind
+  impl: forge-app/src/pack/mod.rs:95[loc] forge-app/src/status.rs:116[loc]
+  F DR3 smell forge-app/src/pack/mod.rs:95 | Item kinds are listed by hand in dump, and again (a different subset: no tools/roles/commands) in status provenance(); a new kind needs both edits.
+## key path as written | multi-differ | on= none | os= ?
+  def: a key path kept as its unparsed text in the catalog, and its display
+  impl: forge-apply/src/change.rs:92[loc] forge-apply/src/desired/mod.rs:287[loc] forge-apply/src/place.rs:112[own] forge-apply/src/place.rs:116[loc] forge-apply/src/place.rs:121[loc] forge-apply/src/place.rs:126[loc] forge-apply/src/place.rs:134[loc] forge-capabilities/src/triggers.rs:42[own] forge-core/src/keypath.rs:1[own] forge-core/src/keypath.rs:56[own] forge-core/src/keypath.rs:73[own] forge-extensions/src/typescript/test_runners/edit.rs:68[loc] forge-packs/src/model/setup.rs:24[loc] forge-packs/src/model/tool_config.rs:18[loc] forge-packs/src/model/values.rs:259[own] forge-packs/src/model/values.rs:262[loc] forge-packs/src/model/values.rs:267[loc] forge-packs/src/model/values.rs:273[glu]
+  M fam/g08:M37  on: none || os: forge-core keypath
+    diff: table 'tool..x': table_path -> [tool, '', x] (table '' created), tool_config split -> [tool, x]
+    enf: Parse dotted keys once at load into forge-core KeyPath
+  M fam/g08:M59  on: forge-apply KeyPath Display || os: forge-apply KeyPath Display
+    diff: agree today
+    enf: Edit::fmt writes `{key}`
+  F DR1 defect forge-packs/src/model/values.rs:259 | values::KeyPath keeps the key text and every reader parses it again at run time, while forge-core has the parsed KeyPath; the two types share a name.
+  F NAME smell forge-apply/src/place.rs:112 | Three types named KeyPath: forge-core's parsed query, forge-packs' unparsed text, forge-apply's literal segments.
+  F VIS smell forge-capabilities/src/triggers.rs:42 | DotPath is pub with no use outside forge-capabilities.
+  F DR1 smell forge-check/src/exec/keys/ops.rs:159 | A message placeholder {entry.<path>} holds a key path written in a pack. It is parsed on every fill, and a parse failure renders as empty text. This is the same
+## keys enforcement | ? | on= ? | os= ?
+  def: a keys enforcement and its operation as the catalog holds them
+  impl: forge-check/src/exec/keys.rs:1[own] forge-check/src/exec/keys/ops.rs:1[own] forge-packs/src/load/items/enforce.rs:155[loc] forge-packs/src/model/items.rs:465[loc] forge-packs/src/model/keys.rs:1[own] forge-packs/src/model/keys.rs:15[own] forge-packs/src/model/keys.rs:366[loc] forge-packs/src/model/keys.rs:77[own] forge-packs/src/wire/rule.rs:116[own] forge-packs/src/wire/rule.rs:137[own]
+  F SIZE smell forge-packs/src/model/keys.rs:366 | KeyAssert::try_from is 123 lines; each operation's parameter names are written twice (the `take` list and the `takes` array), so adding a parameter to one and n
+  F ERR defect forge-packs/src/model/keys.rs:447 | contains_any without its values parameter is defaulted to an empty list instead of refused at load like satisfies (needs of) and in_set (needs set); ContainsAny
+  F DR1 smell forge-packs/src/model/keys.rs:467 | `split` is a free string matched against "words"/"lines" in the model instead of a typed field; a separator spelled `words` cannot be given.
+  F DR1 smell forge-packs/src/model/keys.rs:366 | keys assertion of its file form: 123 lines; parameter names listed twice (take list, takes arrays); split words matched as strings
+## keys setup reference | single | on= crates/forge-packs/src/wire/rule.rs:128 | os= forge_packs::wire::rule
+  def: a keys enforcement's reference to a setup action's keys, as written, and the check that it exists
+  impl: forge-app/src/hook/runtime/edits.rs:16[loc] forge-packs/src/load/items.rs:151[loc] forge-packs/src/load/items.rs:49[loc] forge-packs/src/wire/rule.rs:128[own] forge-packs/src/wire/rule.rs:180[own]
+## kind of identifier | ? | on= crates/forge-core/src/ids.rs:18 | os= forge_core::ids
+  def: which kind of name an identifier is (pack, rule, tool...), used in its messages and schema
+  impl: forge-core/src/ids.rs:18[own] forge-packs/src/ids.rs:15[cop]
+## language declaration as written | ? | on= ? | os= ?
+  def: a language declaration and its type-tool binding as written
+  impl: forge-packs/src/load/eco.rs:448[loc] forge-packs/src/model/ecosystem.rs:195[own] forge-packs/src/wire/ecosystem.rs:139[own] forge-packs/src/wire/ecosystem.rs:153[own]
+## language of a path by its extension | no-owner | on= none | os= ?
+  def: a source file's language decided by its extension
+  impl: forge-extensions/src/docs/mentions.rs:49[loc] packs/python/data/comments.yaml:5[loc] packs/python/ecosystem.yaml:121[loc] packs/typescript/data/comments.yaml:6[loc] packs/typescript/ecosystem.yaml:86[loc]
+  M fam/g11:M19  on: pack data `languages.<lang>.files` (packs/python/ecosystem.yaml:121-124, packs/typescript/ecosystem.yaml:86-97) || os: Catalog languages (forge-packs), exposed through forge-sdk
+    diff: identical extension sets today; languages tsx (*.tsx,*.jsx) and typescript (also *.tsx,*.jsx) overlap, so a .tsx file is in both scopes
+    diff: comments data repeats languages.python.files instead of hanging on the language entry
+    enf: forge-sdk `language_of(path)`; comment syntax as a field of the language entry; CI grep for '"tsx" | "jsx"' match arms in crates/forge-extensions
+  F DUP smell packs/typescript/ecosystem.yaml:89 | Languages tsx and typescript both claim *.tsx and *.jsx; a rule scoped to typescript and one scoped to tsx both see a .tsx file, and the scope language says not
+  F DUP smell packs/typescript/ecosystem.yaml:97 | The ts/tsx/mts/cts/js/jsx/mjs/cjs list is retyped instead of referencing the language.
+  F DUP drift packs/python/data/comments.yaml:5 | comments data repeats languages.python.files (["*.py", "*.pyi"]). Comment syntax is a property of the language and belongs on the language entry
+  F DUP drift forge-extensions/src/docs/mentions.rs:49 | Extension → language tables duplicated in pack code while the packs declare languages' files.
+  F LIT smell forge-extensions/src/docs/mentions.rs:49 | language of a path by extension: extension lists duplicate the packs' languages.files
+## last segment of an id | no-owner | on= none | os= ?
+  def: the last segment of an id path (a pack's short name, the tool of a setup id)
+  impl: forge-app/src/apply/tour.rs:158[loc] forge-app/src/hook/decide/norms.rs:10[loc] forge-app/src/report/text.rs:176[loc] forge-core/src/ids.rs:202[loc]
+  M fam/g08:M3  on: forge-core path_methods last() || os: forge-core ids last()
+    diff: agree today on every input
+    enf: Keep typed ids (PackId, SetupId) in PackNorms and TourPack; CI grep for `.rsplit('/').next()` on ids
+  F DUP smell forge-app/src/apply/tour.rs:158 | Setup id's last segment computed by rsplit('/') instead of the id's last().
+  F DUP smell forge-app/src/hook/decide/norms.rs:10 | PackId::last on a String id.
+## level loaded before its plan | single | on= crates/forge-packs/src/model/project.rs:1 | os= forge_packs::model::project
+  def: what a command loads for a level before planning: catalog, forge.yaml, personal file, decisions, facts, places
+  impl: forge-app/src/hook/runtime/planning.rs:42[loc] forge-app/src/project.rs:126[loc] forge-app/src/project.rs:68[loc] forge-app/src/project.rs:81[loc] forge-packs/src/model/project.rs:1[own]
+  M fam/g08:M7  on: forge-app Loaded::load/project || os: forge-app Loaded (Planning holds a Loaded in a OnceCell)
+    diff: config parse error: CLI -> AppError::Config with one line per issue (`refused`), hook -> HookError::Config(issues.to_string())
+    diff: places() and Loaded::project build Bases::project/RepoId identically today
+    enf: Planning keeps `OnceCell<Loaded>` built by Loaded::load; places() returns Loaded's fields; make Bases::project callable only from project.rs (pub(crate) constructor in forge-app wrapper)
+## load issues a pack validate run reports | multi-differ | on= crates/forge-app/src/pack/mod.rs:46 | os= forge_app::pack
+  def: the load issues (refusals) of the packs as forge pack validate --json prints them
+  impl: forge-app/src/pack/mod.rs:46[own] forge-cli/tests/refusals.rs:57[cop] forge-cli/tests/refusals.rs:78[cop] forge-tests/src/run.rs:302[loc]
+  M fam/g10:M50  on: crates/forge-app/src/pack/mod.rs:46 (product validate) || os: product forge pack validate (tests call the binary)
+    diff: a refusal only BundledChecks::Full raises: validate reports it, Load::issues (Trusted) does not
+    diff: Load::issues drops severity; failed = Err, validate = any Error
+    enf: Delete Load::issues; tests run the binary
+  F DUP drift forge-cli/tests/refusals.rs:78 | Load::load_errors/assert_loads re-decide "the load failed" in memory (Err from Catalog::load) while the harness decides it by `pack validate` exit 1; the two Pr
+  F DUP drift forge-cli/tests/refusals.rs:57 | Load::issues re-implements `forge pack validate`: Catalog::load, keep Error-level issues, render {file,pointer,message}. It differs from validate: bundled_check
+  F DOC smell forge-cli/tests/refusals.rs:1 | The header says the cases see "what `forge pack validate` reports"; the loader runs with BundledChecks::Trusted, which validate never uses, so a refusal raised 
+  F DOC smell forge-cli/tests/refusals.rs:57 | load issues of the packs as forge pack validate --json prints them: re-does validate: Catalog::load + Error filter + issue json; differs: BundledChecks::Trusted
+## meaning carried by booleans and options in wire types | no-owner | on= none | os= ?
+  def: wire and apply types where bools or nested options carry meaning an enum should name
+  impl: forge-app/src/apply/mod.rs:171[loc] forge-app/src/apply/round.rs:122[loc] forge-app/src/apply/round.rs:25[loc] forge-app/src/check.rs:328[loc] forge-packs/src/wire/ecosystem.rs:74[loc] forge-packs/src/wire/ecosystem.rs:75[loc] forge-packs/src/wire/rule.rs:95[loc] forge-packs/src/wire/tool.rs:149[loc] forge-packs/src/wire/tool.rs:174[loc] forge-packs/src/wire/tool.rs:36[loc]
+  F DR4 smell forge-app/src/apply/mod.rs:171 | personal_too, unanswered, yes_accepts and Tally::add(blocking) carry meaning as bools.
+  F DR4 smell forge-packs/src/wire/ecosystem.rs:74 | Markers are Option<True> elsewhere but DepSource.strict/replaces and Grep.ignore_case are Option<bool>; usage is Option<Option<Usage>> (absent/null/value); Rang
+## merged ecosystem declarations | ? | on= ? | os= ?
+  def: the merged ecosystem.yaml files of every loaded pack: ecosystems, facts and ranked signals, dependency sources, locks, languages
+  impl: forge-packs/src/catalog.rs:107[loc] forge-packs/src/load/eco.rs:1[own] forge-packs/src/model/ecosystem.rs:1[own]
+## merged pack data | multi-differ | on= ? | os= ?
+  def: data files read and merged by top-level key into entries by data name
+  impl: forge-packs/src/catalog.rs:112[loc] forge-packs/src/load/data.rs:1[own] forge-packs/src/load/data.rs:18[loc] forge-packs/src/load/data.rs:21[loc] forge-packs/src/load/data.rs:24[loc] forge-packs/src/load/data.rs:49[loc] forge-packs/src/model/support.rs:579[own]
+  M fam/g11:M142  on: by design (data layering) || os: keep
+    diff: by design; comments stale (§6.4, §10.3, .forge/builtins)
+    enf: None
+  F DR1 smell forge-packs/src/catalog.rs:112 | Catalog::data takes text and re-parses a DataName the callers already hold.
+## model types that are their wire format | ? | on= ? | os= ?
+  def: model types that are the file shape itself, deserialised directly instead of built by the loader
+  impl: forge-packs/src/model/environment.rs:1[own] forge-packs/src/model/role_config.rs:1[own] forge-packs/src/model/setup.rs:1[own] forge-packs/src/model/workspace.rs:1[own]
+  F INV1 drift forge-packs/src/wire/mod.rs:85 | Wire types leak: True is `pub` and re-exported by the pub model::values though only used in-crate (VIS); the command file kind is read straight into the pub mod
+  F INV1 drift forge-packs/src/wire/tool.rs:10 | Two wire->model patterns coexist in forge-packs. 47 type names are declared in wire/ and converted to a model type of the same name, but 233 derive lines in 23 
+## module dependency direction in forge-app::apply | no-owner | on= none | os= ?
+  def: which modules of forge-app::apply depend on which
+  impl: forge-app/src/apply/round.rs:9[loc] forge-app/src/apply/tour.rs:214[loc]
+  F DR2 smell forge-app/src/apply/round.rs:9 | Sibling modules of forge-app::apply depend on each other in a cycle: {round, tour}; two-way pairs: round<->tour. Neither module owns the shared concept alone, s
+## module dependency direction in forge-apply::(root) | no-owner | on= none | os= ?
+  def: which modules of forge-apply::(root) depend on which
+  impl: forge-apply/src/artifact.rs:10[loc] forge-apply/src/record.rs:12[loc]
+  F DR2 smell forge-apply/src/artifact.rs:10 | Sibling modules of forge-apply::(root) depend on each other in a cycle: {artifact, record}; two-way pairs: artifact<->record. Neither module owns the shared con
+## module dependency direction in forge-packs::(root) | no-owner | on= none | os= ?
+  def: which modules of forge-packs::(root) depend on which
+  impl: forge-packs/src/catalog.rs:10[loc] forge-packs/src/catalog.rs:98[loc] forge-packs/src/load/mod.rs:24[loc] forge-packs/src/load/mod.rs:31[loc] forge-packs/src/model/items.rs:484[loc] forge-packs/src/model/project.rs:168[loc]
+  F DR2 drift forge-packs/src/catalog.rs:98 | Sibling modules of forge-packs::(root) depend on each other in a cycle: {catalog, load, model, wire}; two-way pairs: catalog<->load, catalog<->model, load<->mod
+## module dependency direction in forge-packs::load::items | no-owner | on= none | os= ?
+  def: which modules of forge-packs::load::items depend on which
+  impl: forge-packs/src/load/items/enforce.rs:7[loc] forge-packs/src/load/items/rule.rs:3[loc]
+  F DR2 smell forge-packs/src/load/items/enforce.rs:7 | Sibling modules of forge-packs::load::items depend on each other in a cycle: {enforce, rule}; two-way pairs: enforce<->rule. Neither module owns the shared conc
+## module dependency direction in forge-packs::model | no-owner | on= none | os= ?
+  def: which modules of forge-packs::model depend on which
+  impl: forge-packs/src/model/code.rs:214[loc] forge-packs/src/model/files.rs:10[loc] forge-packs/src/model/grep.rs:12[loc] forge-packs/src/model/items.rs:14[loc] forge-packs/src/model/items.rs:16[loc] forge-packs/src/model/items.rs:17[loc]
+  F DR2 smell forge-packs/src/model/code.rs:214 | Sibling modules of forge-packs::model depend on each other in a cycle: {code, files, grep, guard, items, support}; two-way pairs: code<->items, files<->items, g
+## norm of a pack | ? | on= ? | os= ?
+  def: a norm text a pack declares, as written and compiled
+  impl: forge-packs/src/model/items.rs:37[own] forge-packs/src/wire/pack.rs:55[own]
+## norms file name and placement | single | on= crates/forge-apply/src/desired/norms.rs:21 | os= forge_apply::desired::norms
+  def: the norms file a pack gets per unit set: its name and placement
+  impl: forge-apply/src/desired/mod.rs:116[loc] forge-apply/src/desired/norms.rs:101[loc] forge-apply/src/desired/norms.rs:17[loc] forge-apply/src/desired/norms.rs:20[loc] forge-apply/src/desired/norms.rs:21[loc] forge-apply/src/desired/norms.rs:30[loc] forge-apply/src/desired/norms.rs:46[loc] forge-apply/src/desired/norms.rs:93[loc] forge-tests/tests/forge/s05_norms_capabilities_setups/norms.rs:11[tes] docs/src/pages/packs/[...id].astro:46[loc]
+  M fam/g08:M47  on: forge-apply norms::stem/file_name || os: forge-apply norms (one NormsName type with parse and render)
+    diff: root pack `a-b` and child pack `a/b` both map to forge-a-b.md: their norms overwrite each other, and texts_of("a-b") reads the other pack's file
+    enf: An injective file naming (escape '-' or use the id path as directories); one type owns render and parse
+  M fam/g12:M6  on: crates/forge-apply/src/desired/norms.rs:21 (stem) + SET_HASH suffix || os: forge-apply; `pack dump` (or the docs data step) carries each pack's norms file stem
+    diff: pack active only in a narrower unit set: forge-apply writes `forge-<id>-<8 hex>.md` (05.3); docs page always shows `.claude/rules/forge-<id>.md`; a norms file in a unit's own directory is not shown at all
+    enf: Docs read the name from dump data; no format string for it outside forge-apply.
+  F DOC smell ARCHITECTURE.md:42 | forge-apply: concept with no row in the Owns table nor in invariant 2: norms file naming and placement per unit (desired/norms.rs, place.rs).
+  F DUP drift docs/src/pages/packs/[...id].astro:46 | Docs compute `.claude/rules/forge-${id with / as -}.md`; the owner is forge-apply/src/desired/norms.rs:21 format!("forge-{}", pack.replace('/', "-")).
+  F DUP defect forge-apply/src/desired/norms.rs:21 | The `forge-` prefix and `.md` suffix of norms files are spelled in the name builder, the reader filter and the project ask (which also repeats RULES_DIR).
+## norms files as written in a repository | single | on= crates/forge-apply/src/desired/norms.rs:26 | os= forge_apply::desired::norms
+  def: the norms files found in the repository and the norm texts a pack's files hold
+  impl: forge-app/src/hook/decide/mod.rs:92[del] forge-app/src/hook/runtime/mod.rs:238[loc] forge-apply/src/desired/norms.rs:26[own] forge-apply/src/desired/norms.rs:30[own] forge-apply/src/desired/norms.rs:46[own]
+  F DUP defect forge-apply/src/desired/norms.rs:65 | render joins a pack's norm texts with blank lines; texts_of reads them back by splitting on blank lines. A norm whose text holds a blank line comes back as two 
+  F ERR smell forge-apply/src/desired/norms.rs:31 | read_dir and read errors drop files silently; an unreadable norms file looks like no norms (the session then tells the norms as new).
+  F NAME smell forge-apply/src/desired/norms.rs:26 | Two pub types named Written in one crate (norms files vs a write's result), three crates each with a KeyPath meaning different things, and forge-apply's Audienc
+## norms that hold per pack | no-owner | on= none | os= ?
+  def: the norms of a plan that hold for each pack, by norms file
+  impl: forge-app/src/hook/cache.rs:291[loc] forge-apply/src/desired/norms.rs:111[loc] forge-apply/src/desired/norms.rs:46[loc]
+  M fam/g08:M48  on: forge-apply norms::by_file || os: forge-model Plan (norms per pack, deduped once) consumed by forge-apply and the hook
+    diff: packs A and B both hold 'Use X.': the file holds it under A only; the hook's pack B lists it as holding and the session tells B's norm as new each session
+    diff: a norm whose text holds a blank line is written as one paragraph pair and read back as two texts: never equal to the holding text, so it is re-told every session
+    enf: Plan::norms_by_pack() deduped in forge-model; Written stores texts with a separator that cannot occur in a norm (or a hash per text)
+  F DUP defect forge-app/src/hook/cache.rs:291 | The session plan recomputes each pack's holding norms without the cross-pack dedupe forge-apply's by_file applies when it writes the norms files; the norm updat
+  F DUP defect forge-apply/src/desired/norms.rs:124 | Two selections of a pack's holding norms. by_file drops a text already written for an earlier pack (`seen`); forge-app pack_norms keeps it in every pack. The se
+## one apply round | ? | on= ? | os= ?
+  def: one round of apply: proposals, consent, the write, the setups, provisioning, the notes; how it ended and how many rounds
+  impl: forge-app/src/apply/mod.rs:156[own] forge-app/src/apply/mod.rs:24[loc] forge-app/src/apply/round.rs:1[own] forge-app/src/apply/round.rs:236[loc]
+  F SIZE smell forge-app/src/apply/round.rs:236 | round 85 lines, apply 62, setups 53, rules_stage 65, Auditor::runs 52, check 50, analyse 54.
+## one-or-many field | no-owner | on= none | os= ?
+  def: a wire field written as one value or a list of them, read as a list
+  impl: forge-apply/src/desired/mod.rs:352[loc] forge-core/src/json_edit.rs:294[loc] forge-packs/src/model/data.rs:154[loc] forge-packs/src/model/role_config.rs:187[loc] forge-packs/src/model/role_config.rs:191[loc] forge-packs/src/wire/mod.rs:38[loc] forge-packs/src/wire/mod.rs:44[loc] forge-packs/src/wire/mod.rs:54[loc] forge-sdk/src/types.rs:29[cop]
+  M fam/g08:M12  on: forge-packs wire::one_or_many || os: forge-packs wire::one_or_many (one null policy)
+    diff: `unless: null` in hook-managers data -> []; `files: null` in a role config field -> serde error 'data did not match any variant', though the declared schema Option<OneOrMany> admits null
+    enf: Keep wire::one_or_many only, decide null once (schema without null, or null -> []); delete the two model copies; CI grep `fn one_or_many` outside wire/mod.rs
+  F DUP drift forge-packs/src/model/role_config.rs:187 | role_config::one_or_many is wire::one_or_many specialised to String; data::one_or_many adds Option+default. Three copies of one serde helper.
+  F DUP drift forge-packs/src/wire/mod.rs:54 | The one-or-many deserializer exists three times. wire::one_or_many and role_config's refuse null; data.rs's reads null as []. The Option<OneOrMany> schema these
+  F DUP drift forge-sdk/src/types.rs:20 | forge-sdk types::OneOrMany<T> and forge-packs wire::OneOrMany<T> are the same untagged enum (One(T) | Many(Vec<T>)); forge-sdk depends on forge-packs but cannot
+  F DUP drift forge-packs/src/wire/mod.rs:38 | one value or a list: decided in 4 places; owner should be forge-core (or forge-sdk re-exporting one type).
+## only-true marker | single | on= none | os= ?
+  def: a wire field that may only be written `true`, read as a bool, and its schema
+  impl: forge-packs/src/model/command.rs:22[loc] forge-packs/src/model/command.rs:38[loc] forge-packs/src/model/command.rs:583[loc] forge-packs/src/model/role_config.rs:196[loc] forge-packs/src/model/tool_reader.rs:18[loc] forge-packs/src/wire/mod.rs:101[loc] forge-packs/src/wire/mod.rs:105[loc] forge-packs/src/wire/mod.rs:60[loc] forge-packs/src/wire/mod.rs:65[loc] forge-packs/src/wire/mod.rs:85[own] forge-packs/src/wire/mod.rs:88[loc] forge-packs/src/wire/mod.rs:97[loc]
+  M fam/g08:M13  on: forge-packs wire::marker || os: forge-packs wire::marker
+    diff: `formats: null` in a tool operation -> serde error; `executable: null` in a command model -> false; both schemas say Option<True> (null allowed)
+    enf: One marker fn in wire; delete flag and command::marker; CI grep for `Option::<True>::deserialize` and `fn flag`
+  M fam/g08:M14  on: none || os: forge-packs wire (one schemars transform)
+    diff: a marker in a command model struct loses `default` by struct transform; elsewhere only fields carrying #[schemars(transform = no_default)]: a marker field added without it shows default: false in the schema
+    enf: One transform in wire/mod.rs applied by the marker helper's schemars(with) type
+  F DUP drift forge-packs/src/model/tool_reader.rs:18 | Three deserializers answer 'a field that may only be true, read as bool': wire::marker, tool_reader::flag (identical body) and command::marker (Option<True>).
+  F DUP smell forge-packs/src/model/role_config.rs:196 | Two schema transforms remove `default` beside marker fields, one per field, one per struct.
+  F DR4 smell forge-packs/src/model/command.rs:585 | Most markers are `True` (only true accepted) but Shell.files is Option<bool> (default true), Environment.holds_project, Members.exclude and Operation.rest/stdin
+  F DUP drift forge-packs/src/wire/mod.rs:60 | Two marker deserializers: wire::marker refuses null (True::deserialize wants a bool), command.rs's reads Option<True> so null is false; both fields declare an O
+  F INV1 smell forge-packs/src/model/values.rs:13 | The private wire module's `True` type is re-exported publicly through model::values, so a wire type leaves forge-packs (no downstream crate uses it: VIS too).
+  F INV1 drift forge-packs/src/wire/mod.rs:85 | Wire types leak: True is `pub` and re-exported by the pub model::values though only used in-crate (VIS); the command file kind is read straight into the pub mod
+## operating system of a sandbox entry | single | on= crates/forge-packs/src/model/items.rs:820 | os= forge_packs::model::items
+  def: the OS a sandbox entry applies to (none: every OS), and a policy's OS note
+  impl: forge-app/src/pipeline.rs:110[loc] forge-core/src/platform.rs:7[loc] forge-packs/src/model/items.rs:790[loc] forge-packs/src/model/items.rs:820[own]
+  M fam/g08:M29  on: forge-core Os || os: forge-core platform Os
+    diff: agree on Linux/Darwin; the catch-all in pipeline maps any future os to one arm
+    enf: Deserialize forge_core::platform::Os directly in the model
+  F DR4 smell forge-packs/src/model/items.rs:813 | Option<Os> where None means every OS: the 'everywhere' meaning carried by an Option.
+## operations of a tool | ? | on= ? | os= ?
+  def: a tool's operations and version ranges, and the templates the ranges give, and references to them
+  impl: forge-packs/src/load/support/versions.rs:1[own] forge-packs/src/wire/tool.rs:131[own] forge-packs/src/wire/tool.rs:142[own]
+## origin of a pack file | ? | on= ? | os= ?
+  def: where a pack file comes from: the bundled packs in the binary or the repository's .forge/ layer
+  impl: forge-app/src/status.rs:116[own] forge-packs/src/issues.rs:11[own] forge-packs/src/issues.rs:32[loc] forge-packs/src/load/mod.rs:53[loc] forge-packs/src/model/mod.rs:83[own] forge-packs/src/source.rs:1[own] forge-packs/src/source.rs:126[loc]
+  F DEAD smell forge-packs/src/source.rs:126 | pub FileTree::origin, FileTree::is_empty, FileTree::get and Issues::len have no caller in the workspace.
+  F VIS smell forge-packs/src/source.rs:126 | origin of a file tree: pub; no caller of FileTree::origin found
+## pack | ? | on= ? | os= ?
+  def: a compiled pack: composition, condition, norms, settings shape, tool_off
+  impl: forge-packs/src/load/packs.rs:1[own] forge-packs/src/load/packs.rs:27[loc] forge-packs/src/load/packs.rs:71[loc] forge-packs/src/model/items.rs:74[own]
+## pack and every pack enclosing it | no-owner | on= none | os= ?
+  def: a pack's parent, ancestors and root pack
+  impl: forge-app/src/apply/tour.rs:40[loc] forge-app/src/apply/tour.rs:83[loc] forge-app/src/servers.rs:335[loc] forge-cli/src/tour.rs:110[loc] forge-core/src/ids.rs:242[loc] forge-core/src/ids.rs:248[loc] forge-packs/src/load/packs.rs:53[loc]
+  M fam/g08:M2  on: forge-core PackId::parent/ancestors || os: forge-core PackId (add PackId::root)
+    diff: with_parents("") (project-layer item, pack_of returns "") gives [""]: an empty 'pack' joins the Rules stage; PackId cannot represent it
+    diff: otherwise agree: with_parents("a/b")=[a/b, a] = once(self)+ancestors()
+    enf: Tour keeps PackId (not String) and calls ancestors(); add PackId::root(); clippy disallowed-methods is not expressive enough, so CI grep for `rsplit_once('/')` / `rsplit('/')` on id text in forge-app/
+  F DUP smell forge-app/src/apply/tour.rs:40 | Pack ancestry and parent re-derived by rsplit_once('/') on strings instead of PackId::ancestors/parent.
+  F DUP smell forge-packs/src/load/packs.rs:53 | The root pack is derived from segments locally; PackId owns the tree (parent, ancestors) in forge-core.
+## pack dump | single | on= crates/forge-app/src/pack/mod.rs:79 | os= forge_app::pack
+  def: forge pack dump
+  impl: forge-app/src/pack/mod.rs:71[loc] forge-app/src/pack/mod.rs:79[own] forge-tests/src/fixtures.rs:177[loc] forge-tests/src/fixtures.rs:178[tes]
+  F ERR smell forge-app/src/pack/mod.rs:72 | An unreadable or unparsable item file is dumped as null with no note.
+  F DR3 smell forge-app/src/pack/mod.rs:79 | forge pack dump: item kinds listed by hand; status provenance() lists a different subset
+  F DR3 smell forge-app/src/pack/mod.rs:95 | Item kinds are listed by hand in dump, and again (a different subset: no tools/roles/commands) in status provenance(); a new kind needs both edits.
+## pack item directory of a kind | multi-differ | on= crates/forge-packs/src/load/layout.rs:14 | os= forge_packs::load::layout
+  def: pack item directory of a kind — at crates/forge-packs/src/load/layout.rs:14 owner; ft/src/pack.rs:74 delegate Pack::rule
+  impl: forge-cli/tests/refusals.rs:38[loc] forge-cli/tests/refusals.rs:45[loc] forge-cli/tests/refusals.rs:52[loc] forge-packs/src/load/layout.rs:13[loc] forge-packs/src/load/layout.rs:14[own] forge-packs/src/load/layout.rs:69[loc] forge-packs/src/source.rs:21[loc] forge-tests/src/pack.rs:104[loc] forge-tests/src/pack.rs:109[loc] forge-tests/src/pack.rs:114[loc] forge-tests/src/pack.rs:119[loc] forge-tests/src/pack.rs:74[loc] forge-tests/src/pack.rs:79[del] forge-tests/src/pack.rs:84[loc] forge-tests/src/pack.rs:89[loc] forge-tests/src/pack.rs:94[loc] forge-tests/src/pack.rs:99[own] forge-tests/src/project.rs:237[cop] forge-tests/src/project.rs:254[loc] forge-tests/src/project.rs:260[del]
+  M fam/g08:M8  on: none (three lists) || os: forge-packs layout ItemKind (one table: kind -> dir, read in packs / in layer)
+    diff: "tools" is RESERVED and an ItemKind dir but not in PROJECT_DIRS: .forge/tools/x.yaml is never read, so layer_item's explicit 'a tool is defined in a project pack's tools/' error is unreachable (dead branch)
+    diff: "setups" in RESERVED and PROJECT_DIRS but not of_dir (handled before it)
+    enf: ItemKind gets `const ALL` and `fn dir(self)`; RESERVED and PROJECT_DIRS derive from it (plus `packs`); delete the literal lists
+  M fam/g10:M56  on: crates/forge-packs/src/load/layout.rs:14 || os: forge-packs layout (harness restates it as the spec-02 layout oracle, once)
+    diff: agree today; a renamed kind directory in the loader breaks every test at once (wanted)
+    enf: Keep pack.rs as the one oracle table
+  M fam/g11:M151  on: crates/forge-packs/src/load/layout.rs:13-69 (RESERVED, ItemKind::of_dir) || os: forge-packs layout; the harness restates it as the spec-level contract (INV8 forbids reaching into the crate)
+    diff: refusals.rs:45 re-derives Pack::write_items by skip(1)/path[1..] and includes child packs' files; Pack::write_items writes only self.files
+    diff: refusals.rs:28 is a second Project-like type with the same refusal assertion API, in memory
+    enf: Harness: one place (pack.rs) for the layout; refusals.rs uses Pack::files/write_items; test copy allowed (spec contract)
+  F DUP drift forge-packs/src/load/layout.rs:13 | Directory names of item kinds are listed three times (RESERVED, ItemKind::of_dir, PROJECT_DIRS) with different members; adding a kind needs three edits.
+## pack layout | single | on= crates/forge-packs/src/load/layout.rs:116 | os= forge_packs::load::layout
+  def: which file of a pack tree is which (pack directory, item file, layer file) before any is read
+  impl: forge-packs/src/load/layout.rs:1[own] forge-packs/src/load/layout.rs:109[loc] forge-packs/src/load/layout.rs:116[own] forge-packs/src/load/layout.rs:125[loc] forge-packs/src/load/layout.rs:132[own] forge-packs/src/load/layout.rs:138[loc] forge-packs/src/load/layout.rs:169[loc] forge-packs/src/load/layout.rs:192[loc] forge-packs/src/load/layout.rs:210[loc] forge-packs/src/load/layout.rs:54[loc] forge-packs/src/load/layout.rs:57[loc] forge-packs/src/load/layout/tree.rs:105[loc] forge-packs/src/load/layout/tree.rs:134[loc] forge-packs/src/load/layout/tree.rs:147[loc] forge-packs/src/load/layout/tree.rs:36[loc]
+  F DEAD smell forge-packs/src/load/layout.rs:219 | layer_item's ItemKind::Tool branch ('a tool is defined in a project pack's tools/') is unreachable: PROJECT_DIRS has no 'tools', so FileTree::project never read
+## pack norm and when setters of the pack builder | single | on= crates/forge-tests/src/pack.rs:43 | os= forge_tests::pack
+  def: the test pack builder's norm and when setters
+  impl: forge-tests/src/pack.rs:130[loc] forge-tests/src/pack.rs:138[loc] forge-tests/src/pack.rs:43[loc] forge-tests/src/pack.rs:49[loc] forge-tests/src/pack.rs:54[loc] forge-tests/src/pack.rs:59[loc] forge-tests/src/pack.rs:68[loc] forge-tests/src/project.rs:242[loc] forge-tests/src/project.rs:248[loc]
+  M fam/g11:M166  on: crates/forge-tests/src/pack.rs:43,59 || os: crates/forge-tests/src/pack.rs field/norm_with
+    diff: norm_with silently leaves a non-array norms field as is; Pack::file dedents (Doc::from) while Project::file writes as is
+    enf: None (delegates)
+  F ERR smell forge-tests/src/pack.rs:61 | A norm is silently not added when `norms` was set to a non-array with field().
+## pack of an item id | single | on= crates/forge-packs/src/model/mod.rs:38 | os= forge_packs::model
+  def: the pack that owns an item, read from the item's id
+  impl: forge-app/src/apply/tour.rs:35[loc] forge-check/src/run/unit_data.rs:122[loc] forge-core/src/ids.rs:214[loc] forge-packs/src/model/mod.rs:38[own] forge-packs/src/model/mod.rs:47[loc]
+  M fam/g08:M5  on: forge-packs Owner::pack || os: forge-packs Owner::pack
+    diff: agree today
+    enf: Delete unit_data::pack_of; call rule.provenance.owner.pack()
+  F DUP drift forge-check/src/run/unit_data.rs:122 | Identical re-implementation of Owner::pack().
+## pack settings shape | single | on= none | os= ?
+  def: the settings shape a pack declares, as JSON schema, and the settings handed to its extensions
+  impl: forge-packs/src/model/items.rs:59[own] forge-packs/src/model/items.rs:62[loc] forge-packs/src/model/items.rs:67[loc] spec/02-packs.md:111[loc] spec/07-decisions.md:117[loc]
+  M fam/g12:M84  on: none (stated in 02.56, 07.35) || os: spec item 07.35
+    diff: none found: same behaviour restated (text-compared)
+    enf: Keep the behaviour in the chapter that owns the topic; other chapters cite the item number only (no restated rule text). CI: a spec lint (scripts/ci) that flags an item whose text restates a cited ite
+## pack-code boundary | ? | on= ? | os= ?
+  def: code entries binding pack extensions compiled into Forge to packs, and items referencing them through typed references
+  impl: forge-packs/src/load/code.rs:1[own] forge-packs/src/model/code.rs:1[own]
+## pack-declared identifier | multi-differ | on= none | os= ?
+  def: a validated name of one kind that packs declare (pack, rule, policy, tool, setup, capability, catalogue, role, command model...): its parse, display and borrow
+  impl: forge-core/src/ids.rs:131[loc] forge-core/src/ids.rs:140[loc] forge-core/src/ids.rs:147[loc] forge-core/src/ids.rs:153[loc] forge-core/src/ids.rs:159[loc] forge-core/src/ids.rs:165[loc] forge-core/src/ids.rs:172[loc] forge-core/src/ids.rs:179[loc] forge-core/src/ids.rs:18[loc] forge-core/src/ids.rs:185[loc] forge-core/src/ids.rs:229[own] forge-core/src/ids.rs:260[loc] forge-core/src/ids.rs:267[own] forge-core/src/ids.rs:276[own] forge-core/src/ids.rs:285[own] forge-core/src/ids.rs:294[own] forge-core/src/ids.rs:303[own] forge-core/src/ids.rs:317[own] forge-packs/src/ids.rs:1[own] forge-packs/src/ids.rs:107[loc] forge-packs/src/ids.rs:113[cop] forge-packs/src/ids.rs:119[cop] forge-packs/src/ids.rs:125[cop] forge-packs/src/ids.rs:131[cop] forge-packs/src/ids.rs:137[cop] forge-packs/src/ids.rs:143[cop] forge-packs/src/ids.rs:149[cop] forge-packs/src/ids.rs:15[loc] forge-packs/src/ids.rs:62[
+  M fam/g08:M0  on: none (two macros: forge-core id_type!, forge-packs name_type!) || os: forge-core ids (one id_type! macro with a check fn; FactName etc. become instances with a dotted check)
+    diff: "" as a FactName: NameError 'it must match [a-z][a-z0-9-]*'; as a PackId: IdError 'it is empty or has an empty segment' (two wordings of one problem)
+    diff: a name type cannot be deserialised directly (no Deserialize): every wire field holding one is a String re-parsed in the loader (ctx.resolve), while forge-core ids deserialise with try_from
+    diff: agree today on accepted inputs: both use the same segment test
+    enf: Make id_type! (and is_segment, check_*) pub(crate)-exported from forge-core as one macro taking (kind, check); delete name_type!, NameKind, NameError; CI pattern check: `macro_rules! name_type` and a 
+  F DUP drift forge-core/src/ids.rs:131 | forge-packs keeps a second identifier machinery: a verbatim is_segment and a name_type! macro (Arc<str>, parse, Display, AsRef, Borrow) with NameKind/NameError 
+  F DUP drift forge-packs/src/ids.rs:62 | name_type! is a second id macro beside forge-core id_type! with its own error type (NameError/NameKind vs IdError/IdKind); FactName etc. could be id_type! insta
+  F DUP smell forge-packs/src/ids.rs:80 | name as written: macro copy of forge-core id_type! as_str
+  F DUP smell forge-packs/src/ids.rs:98 | pack name borrowed as str: macro copy
+## pack.yaml fields | ? | on= ? | os= ?
+  def: pack.yaml fields, as held in docs/src/content/docs/contributing/writing-packs.mdx
+  impl: forge-packs/src/wire/pack.rs:1[own] forge-packs/src/wire/pack.rs:13[own] forge-tests/src/pack.rs:43[loc] packs/yaml/pack.yaml:0[own]
+  F DOC drift docs/src/content/docs/contributing/writing-packs.mdx:14 | Field table and layout omit `migrations` (schema property, spec 05.107, tools.mdx mentions it).
+  F LIT drift forge-packs/src/wire/pack.rs:15 | The one-line pattern r"^[^\n\t]+$" is written 29 times (24 in wire/); the id-segment grammar is a schema regex literal in 4 places and code in two is_segment fu
+## packages a setup action needs | single | on= crates/forge-apply/src/setup/mod.rs:34 | os= forge_apply::setup
+  def: the packages a setup action waits for and a unit does not declare yet, and the add command they need
+  impl: forge-apply/src/setup/mod.rs:34[own] forge-apply/src/setup/mod.rs:37[own] forge-apply/src/setup/propose.rs:105[loc]
+## packs each pack composes | no-owner | on= none | os= ?
+  def: the packs one pack composes (code and replaces), and whether it composes another
+  impl: forge-packs/src/load/items.rs:205[loc] forge-packs/src/load/mod.rs:131[loc] forge-packs/src/load/packs.rs:17[loc]
+  M fam/g08:M21  on: none (inline twice) || os: forge-packs load Ctx::composes(p, q)
+    diff: a project pack replacing a bundled item of a pack it does not compose: refused (02.21); the same project pack naming that pack's code entry: accepted (free)
+    enf: Ctx::composes(owner, target) -> Result<(), Why> deciding the exemption once
+  F DUP smell forge-packs/src/load/items.rs:205 | The composition test is written inline twice; only Ctx::code_ref exempts project packs.
+## permission asks protecting Forge's files | ? | on= crates/forge-apply/src/desired/mod.rs:238 | os= forge_apply::desired
+  def: the permission asks Forge writes so Claude Code asks before touching Forge's files
+  impl: forge-apply/src/desired/mod.rs:115[cop] forge-apply/src/desired/mod.rs:238[own]
+  F DUP drift forge-apply/src/desired/mod.rs:116 | PROJECT_ASKS re-spells forge.yaml, forge.lock (SHARED_RECORD), .forge (FORGE_DIR) and the norms glob (RULES_DIR + stem) as literals.
+  F LIT smell forge-apply/src/desired/mod.rs:238 | permission asks protecting Forge's files: PROJECT_ASKS re-states forge.lock, forge.yaml, .forge and the norms file glob as literals; `~/` home display copies di
+## places Forge writes owned files | single | on= none | os= ?
+  def: where artifacts live: a level's base, Claude Code's configuration directory, and the places Forge writes owned files
+  impl: forge-apply/src/actual.rs:34[loc] forge-apply/src/desired/commit.rs:81[loc] forge-apply/src/desired/tools.rs:347[loc] forge-apply/src/place.rs:1[own] forge-apply/src/record.rs:289[loc]
+  M fam/g01:M70  on: forge-apply desired builders || os: forge-apply place: one OwnedPlace type the builder produces and the reader parses
+    diff: a serve.mcp facet with files {serena.yml: …}: apply writes and records it at the root; the next record read refuses `serena.yml: Forge writes no owned file there`
+    enf: OwnedPlace with a private constructor used by the builder and the reader
+  M fam/g08:M44  on: none (builder decides; record reader re-states) || os: forge-apply place (ArtifactPath kinds typed by origin)
+    diff: a server whose serve facet writes `pyrightconfig.json` at the base: apply writes and records it, the next read of the record refuses it ('Forge writes no owned file there')
+    enf: Record owned files with their origin kind; the reader checks the kind instead of re-deriving the place
+  F DUP drift forge-apply/src/record.rs:289 | The record refuses an owned file outside a dot directory, a commit hook or Claude's directory; the builder writes server files at any repository path the pack's
+## plan of a level | ? | on= crates/forge-packs/src/model/items.rs:28 | os= forge_packs::model::items
+  def: Plan of a level, as Forge decides it (Loaded::plan crates/forge-app/src/project.rs:227)
+  impl: forge-app/src/hook/runtime/planning.rs:142[cop] forge-app/src/project.rs:227[cop] forge-app/src/project.rs:38[loc] forge-app/src/project.rs:46[loc] forge-packs/src/model/items.rs:28[own]
+  F DUP drift forge-app/src/hook/runtime/planning.rs:142 | Copy of Loaded::plan (adds the recording of tool answers).
+  F VIS smell forge-app/src/project.rs:38 | plan level of a target: pub, used only in crate
+## policy | ? | on= ? | os= ?
+  def: a compiled policy: a behaviour, or permissions, guards and sandbox entries
+  impl: forge-packs/src/load/items/policy.rs:1[own] forge-packs/src/model/items.rs:901[own] forge-packs/src/model/items.rs:917[own]
+## policy cases | ? | on= ? | os= ?
+  def: a policy's cases: its decider alone, run from a directory holding the case's files, and call-list cases
+  impl: forge-app/src/pack/policy.rs:1[own] forge-packs/src/model/items.rs:855[own]
+## policy fixture denying rm | no-owner | on= none | os= ?
+  def: a fixture policy denying rm
+  impl: forge-tests/src/fixtures.rs:112[loc] forge-tests/src/fixtures.rs:319[loc] forge-tests/tests/forge/s04_rules/policies.rs:17[loc] forge-tests/tests/forge/s10_apply/entries.rs:9[loc]
+  M fam/g11:M156  on: two harness fixtures || os: one builder with options
+    diff: deny_policy: rm with -r/-rf/--recursive, no reason; no_rm_policy: any rm, reason 'rm is not used here'; s04 policies.rs generalises it but its tests always match 'deploy prod' whatever command is
+    enf: One builder
+  F DUP smell forge-tests/src/fixtures.rs:319 | Two rm-deny policy fixtures (deny_policy: -r flags; no_rm_policy: any rm).
+## project tree from in-memory files | no-owner | on= none | os= ?
+  def: a project pack tree built from files held in memory
+  impl: forge-cli/tests/refusals.rs:33[loc] forge-packs/src/source.rs:114[loc]
+  F DEAD smell forge-packs/src/source.rs:114 | Public product constructor whose only caller is a test in forge-model (KNOB: exists for tests); its doc claims a 'session's cached plan' caller that does not ex
+  F KNOB smell forge-packs/src/source.rs:114 | FileTree::project_from_files is pub and only the three test files call it; its doc names "a session's cached plan" as a caller, and none exists.
+  F DOC smell forge-packs/src/source.rs:114 | project tree from in-memory files: pub; only caller is forge-model/tests/conditions.rs; doc claims 'a session's cached plan' but no product caller
+## public surface of forge-apply | no-owner | on= none | os= ?
+  def: what forge-apply exports, the paths its items are reachable at, and pub items used only inside it
+  impl: forge-apply/src/edit/mod.rs:5[glu] forge-apply/src/lib.rs:1[glu]
+  F VIS smell forge-apply/src/actual.rs:69 | pub API with no caller outside the crate; pub(crate) suffices (unreachable_pub).
+  F VIS smell forge-apply/src/desired/commit.rs:12 | 2 pub item(s) of forge_apply named by no other crate: desired::commit::CHECK, desired::commit::GIT_HOOK. They should be pub(crate) or private (or removed if the
+  F VIS smell forge-apply/src/desired/mod.rs:28 | 2 pub item(s) of forge_apply named by no other crate: desired::ToolConfigError (re-export), desired::REVIEWER_FILE. They should be pub(crate) or private (or rem
+  F VIS smell forge-apply/src/desired/norms.rs:11 | 2 pub item(s) of forge_apply named by no other crate: desired::norms::RULES_DIR, desired::norms::DEFAULTS. They should be pub(crate) or private (or removed if t
+  F VIS smell forge-apply/src/edit/block.rs:9 | 2 pub item(s) of forge_apply named by no other crate: edit::block::BEGIN, edit::block::END. They should be pub(crate) or private (or removed if the crate does n
+  F VIS smell forge-apply/src/edit/mod.rs:5 | 1 pub item(s) of forge_apply named by no other crate: edit::block. They should be pub(crate) or private (or removed if the crate does not use them either).
+  F VIS smell forge-apply/src/lib.rs:27 | 10 pub item(s) of forge_apply named by no other crate: edit, Ownership (re-export), After (re-export), Drift (re-export), Edit (re-export), Inputs (re-export), 
+  F VIS smell forge-apply/src/place.rs:11 | 1 pub item(s) of forge_apply named by no other crate: place::CLAUDE_PREFIX. They should be pub(crate) or private (or removed if the crate does not use them eith
+  F VIS smell forge-apply/src/record.rs:16 | 1 pub item(s) of forge_apply named by no other crate: record::HEADER. They should be pub(crate) or private (or removed if the crate does not use them either).
+  F VIS smell forge-apply/src/desired/mod.rs:26 | 31 item(s) of forge_apply are public at two paths, the crate-root `pub use` and their `pub mod`: forge_apply::HooksDir = forge_apply::desired::commit::HooksDir,
+## record | multi-differ | on= ? | os= ?
+  def: what the last apply put in place, in one format and two stores (the shared forge.lock, this machine's record.toml): its tables and entries
+  impl: forge-apply/src/desired/meta.rs:1[own] forge-apply/src/record.rs:1[own] forge-apply/src/record.rs:406[own] forge-tests/src/record.rs:11[cop] forge-tests/src/record.rs:14[loc] forge-tests/src/record.rs:34[loc] forge-tests/tests/forge/s10_apply.rs:63[loc]
+  M fam/g08:M56  on: forge-apply record Reader || os: forge-apply record
+    diff: a value "a\\b": product reads a\b, harness keeps doubled
+    enf: Harness parses with toml crate
+## record ops of a change | single | on= crates/forge-apply/src/change.rs:109 | os= forge_apply::change
+  def: the record additions and removals a change carries, and the record items they give
+  impl: forge-apply/src/change.rs:109[own] forge-apply/src/change.rs:276[loc] forge-apply/src/diff/mod.rs:55[loc] forge-apply/src/diff/mod.rs:61[loc]
+## refusal of an identifier | ? | on= crates/forge-core/src/ids.rs:56 | os= forge_core::ids
+  def: why a text is refused as an identifier of a kind, and its message
+  impl: forge-core/src/ids.rs:56[own] forge-core/src/ids.rs:70[loc] forge-core/src/ids.rs:84[own] forge-packs/src/ids.rs:45[cop]
+  F DOC smell forge-core/src/ids.rs:75 | The Component message names `.` as allowed, but SessionId is checked with allow_dot = false.
+  F DUP drift forge-packs/src/ids.rs:45 | NameError and IdError answer the same question ('this string is not a valid <kind> name/id') with two types, two kind enums and two message builders. NameError 
+  F DR4 smell forge-packs/src/ids.rs:51 | NameError.dotted: bool chooses the message text instead of an enum of the name shape
+## refused record | ? | on= ? | os= ?
+  def: A record with an unknown key, a path outside the base, a path with ., .., an empty segment or a
+  impl: forge-app/src/exit.rs:69[own] forge-apply/src/record.rs:140[own] forge-apply/src/record.rs:148[own]
+  F DR7 smell forge-apply/src/record.rs:375 | RecordError holds message: String and problems: Vec<String>, and SetupFailure is all strings.
+  F DR7 smell forge-apply/src/record.rs:380 | Whether a record is refused or unreadable is decided by the toml library's error message text.
+## registry of the code compiled into Forge | multi-differ | on= crates/forge-cli/src/code.rs:7 | os= forge_cli::code
+  def: the check that a code entry names an extension compiled in, and that every compiled extension is declared by a bundled entry
+  impl: forge-cli/src/code.rs:7[own] forge-cli/tests/refusals.rs:17[cop]
+  M fam/g10:M51  on: crates/forge-cli/src/code.rs:7 registry || os: forge-cli code::registry (the composition root)
+    diff: a new code kind registered in code.rs: the binary accepts a pack referencing it, refusals.rs refuses it (missing registration)
+    enf: Tests go through the binary; else forge-cli exports registry() to its own test target only
+  F DUP drift forge-cli/tests/refusals.rs:17 | REGISTRY re-composes the binary's registry() line for line (ecosystems, extensions, check, guard builtins). A registration added to code.rs is not added here, s
+  F GAP smell forge-packs/src/load/code.rs:76 | 02.40: no test makes a code entry name an extension not compiled in; the refusal message is unexercised
+## related-file rules of files_via data | multi-differ | on= none | os= ?
+  def: the related-file rules a files_via data names, keyed in data, and the files related to a file
+  impl: forge-packs/src/load/data.rs:86[loc] forge-packs/src/load/items.rs:257[own] forge-packs/src/load/items/enforce.rs:216[loc] forge-packs/src/model/files.rs:125[own]
+  M fam/g08:M33 ref on: none (deserialised twice) || os: forge-packs load data.rs (deserialise once into Data, enforce reads the typed value)
+    diff: related rules that do not deserialise in a data file nothing else consumes: no issue, and the run gets FilesVia::Data(name, []) (maps no change)
+    enf: Type the related entries at data load; files_via takes the typed list
+  F DUP smell forge-packs/src/load/items/enforce.rs:235 | The related rules of a files_via data are parsed from JSON twice, at the same load. check_related reports the parse error. files_via throws the same error away 
+## removal of an unwanted recorded artifact | no-owner | on= none | os= ?
+  def: the removal of a recorded artifact the desired state no longer wants
+  impl: forge-apply/src/diff/blocks.rs:78[loc] forge-apply/src/diff/entries.rs:123[loc] forge-apply/src/diff/files.rs:72[loc] forge-apply/src/diff/includes.rs:121[loc]
+  F DR5 smell forge-apply/src/diff/files.rs:72 | Each stale_* takes a Recorded and returns Ok for kinds its caller already filtered out: the impossible case is representable.
+## replacing the installed forge binary | no-owner | on= none | os= ?
+  def: the self-update that replaces the installed binary while other processes run it
+  impl: forge-app/src/self_update.rs:85[loc] forge-core/src/fs.rs:34[loc] forge-launcher/src/download.rs:87[loc]
+  F RACE smell forge-app/src/self_update.rs:85 | forge self update copies the release to a fixed temp name <exe>.update with a truncating fs::copy and renames it, outside the release lock (released when backgr
+## rewrite of a file other processes read | no-owner | on= none | os= ?
+  def: a project file rewritten non-atomically while other processes read it
+  impl: forge-app/src/forge_yaml.rs:138[loc] forge-check/src/exec/action.rs:238[loc] forge-core/src/fs.rs:29[loc] forge-tools/src/served.rs:130[loc]
+  F RACE defect forge-app/src/forge_yaml.rs:138 | forge.yaml (read by every hook's planning) is rewritten with a truncating fs::write, not write_atomic; served format results and an action's put-back also rewri
+## rule | ? | on= ? | os= ?
+  def: a compiled rule: scope, actions, enforcements, fix and tests
+  impl: forge-packs/src/load/items/rule.rs:1[own] forge-packs/src/load/items/rule.rs:71[own] forge-packs/src/model/items.rs:636[own]
+## rule action | ? | on= ? | os= ?
+  def: an action a rule, enforcement or fix runs: a tool operation, an extension or an engine function
+  impl: forge-check/src/exec/shell.rs:20[loc] forge-packs/src/load/items/rule.rs:14[loc] forge-packs/src/model/items.rs:299[own] forge-packs/src/model/items.rs:383[loc] forge-packs/src/model/items.rs:478[loc] forge-packs/src/model/items.rs:586[loc] forge-packs/src/model/items.rs:675[loc] forge-packs/src/wire/rule.rs:225[own] forge-packs/src/wire/rule.rs:234[own] forge-packs/src/wire/rule.rs:249[own] forge-packs/src/wire/rule.rs:256[own]
+  F DUP smell forge-packs/src/wire/rule.rs:234 | Rules and setups spell the same calls differently: rule ToolAction {tool, op, args} vs setup Operation {tool, op, creates}; rule ExtensionAction {extension, wit
+## rule case declared packages | ? | on= crates/forge-app/src/pack/install.rs:1 | os= forge_app::pack::install
+  def: a rule case's tests.deps declared in its manifests, installed once per set of manifests
+  impl: forge-app/src/pack/install.rs:1[own] forge-app/src/pack/install.rs:21[cop] forge-app/src/pack/mod.rs:148[loc]
+## rule case project | ? | on= crates/forge-app/src/pack/project.rs:1 | os= forge_app::pack::project
+  def: what a rule case's project holds besides the case: its forge.yaml, the type service's test project, the ecosystems and tools it names
+  impl: forge-app/src/pack/install.rs:24[loc] forge-app/src/pack/install.rs:27[cop] forge-app/src/pack/judge.rs:31[loc] forge-app/src/pack/project.rs:1[own]
+  F DR1 smell forge-app/src/pack/project.rs:91 | Tool ids and ecosystem ids in pack data are parsed when a pack test builds its project; failures are dropped (filter_map) or turned into strings.
+  F DR13 smell forge-app/src/pack/judge.rs:100 | A behaviour number is a bare literal in logic, not a cell of RunPolicy, PhaseTraits or Budgets.
+## rule cases of pack test | single | on= crates/forge-app/src/pack/rules.rs:1 | os= forge_app::pack::rules
+  def: the rule cases of `forge pack test`: each prepared, grouped into the repositories they share, run on a pool of workers
+  impl: forge-app/src/pack/mod.rs:155[loc] forge-app/src/pack/rules.rs:1[own] forge-app/src/pack/rules.rs:49[loc] forge-app/src/pack/test.rs:182[loc] forge-app/src/pack/test.rs:186[loc]
+  F ERR smell forge-app/src/pack/rules.rs:68 | A poisoned lock drops prepared cases silently: they are neither run nor counted as failed.
+  F LIT smell forge-app/src/pack/rules.rs:61 | Chunk size 16 bare (CASES_PER_REPOSITORY is named, this is not).
+  F NAME smell forge-app/src/pack/mod.rs:155 | pack::Prepared (a rule case) and pipeline::Prepared (a level's prepared changes) share a name in one crate; pack::Shared collides with Audience::Shared/Settings
+  F ERR smell forge-app/src/pack/rules.rs:49 | rule cases run on a pool: poisoned lock silently drops prepared cases (into_inner().unwrap_or_default()); chunks(16) bare
+## rule fix | ? | on= ? | os= ?
+  def: a rule's fix: its actions, as written and compiled
+  impl: forge-packs/src/load/items/rule.rs:166[loc] forge-packs/src/model/items.rs:577[own] forge-packs/src/wire/rule.rs:264[own]
+## rule fixture of the test suite | no-owner | on= none | os= ?
+  def: test-suite fixtures building a rule or policy item
+  impl: forge-tests/src/fixtures.rs:173[loc] forge-tests/src/fixtures.rs:251[loc] forge-tests/src/fixtures.rs:260[loc] forge-tests/src/fixtures.rs:272[loc] forge-tests/src/fixtures.rs:286[loc] forge-tests/src/gg.rs:174[loc]
+  F DUP drift forge-tests/src/fixtures.rs:260 | TODO_MSG, NOTE_MSG and SHIPIT_REASON copy text out of TODO_RULE, NOTE_RULE and SHIPIT_DENY; RULE ("t/no-todo") restates gg_project's separate "t" and "no-todo".
+## rule scope | ? | on= ? | os= ?
+  def: which files a rule judges, as written and compiled
+  impl: forge-packs/src/load/items/rule.rs:122[loc] forge-packs/src/model/items.rs:147[own] forge-packs/src/model/items.rs:156[own] forge-packs/src/wire/rule.rs:47[own]
+  F DR4 smell forge-packs/src/load/items/rule.rs:122 | rule scope: unformatted kept as bool
+## rule tests | ? | on= ? | os= ?
+  def: a rule's test cases (match, no_match, failing), their fixtures and dependencies, as written and compiled
+  impl: forge-packs/src/load/items/rule.rs:186[loc] forge-packs/src/model/items.rs:593[own] forge-packs/src/model/items.rs:623[own] forge-packs/src/wire/rule.rs:271[own] forge-packs/src/wire/rule.rs:282[own] forge-packs/src/wire/rule.rs:293[own] forge-packs/src/wire/rule.rs:300[own]
+## rules and policies new since the last apply | no-owner | on= none | os= ?
+  def: the active rules and policies the record does not yet hold
+  impl: forge-app/src/apply/ask.rs:119[loc] forge-app/src/apply/tour.rs:52[loc]
+  M fam/g08:M52  on: none || os: forge-app apply (one fn new_rules(plan, recorded))
+    diff: agree: recorded non-empty, id absent, decided by a pack entry
+    enf: One fn returning the ids; both call it
+  F DUP drift forge-app/src/apply/ask.rs:119 | review_new_rules and rules_stage each decide 'new since the last apply' (recorded non-empty, id absent, decided by its pack).
+  F DR5 smell forge-app/src/apply/ask.rs:119 | active rules and policies new since the last apply: same 'new' test as rules_stage is_new; `_ => None` over ProjectSays; 'project'/'personal' words copy Entry::
+## rules stage of apply's tour | multi-differ | on= none | os= ?
+  def: the tour stage where rules are answered under their packs
+  impl: forge-app/src/apply/tour.rs:52[own] forge-app/src/port.rs:100[own] forge-app/src/port.rs:117[own] forge-app/src/port.rs:130[own] forge-app/src/port.rs:173[own] forge-cli/src/tour.rs:22[loc] forge-cli/src/tour.rs:24[loc] forge-cli/src/tour.rs:30[loc] forge-cli/src/tour.rs:658[own] spec/07-decisions.md:90[loc] spec/10-apply.md:233[loc]
+  M fam/g12:M105  on: none (stated in 07.25, 10.80) || os: spec item 10.80
+    diff: none found: same behaviour restated (text-compared)
+    enf: Keep the behaviour in the chapter that owns the topic; other chapters cite the item number only (no restated rule text). CI: a spec lint (scripts/ci) that flags an item whose text restates a cited ite
+  F INV2 drift forge-cli/src/tour.rs:658 | Which packs count as answered and which pack opens first (10.80), default answers for the rest (10.79) and unanswered file steps as Yes are decided in forge-cli
+## run enforcement | ? | on= ? | os= ?
+  def: a run enforcement: its actions, phase and the files action it uses
+  impl: forge-packs/src/model/items.rs:353[own] forge-packs/src/model/items.rs:378[loc] forge-packs/src/model/items.rs:457[loc] forge-packs/src/wire/rule.rs:187[own]
+## sandbox setting | ? | on= ? | os= ?
+  def: a policy's sandbox setting: key, value, and the sandbox keys policies set together
+  impl: forge-packs/src/model/items.rs:799[own] forge-packs/src/model/items.rs:808[own] forge-packs/src/wire/policy.rs:44[own]
+## schema pattern of one-line text and of an id segment | no-owner | on= none | os= ?
+  def: the regular expressions the published schemas give one-line text and an id segment
+  impl: forge-core/src/ids.rs:93[loc] forge-packs/src/ids.rs:55[loc] forge-packs/src/model/guard.rs:290[loc] forge-packs/src/wire/pack.rs:15[loc] forge-packs/src/wire/policy.rs:35[loc] forge-packs/src/wire/setup.rs:43[loc]
+  F LIT drift forge-packs/src/wire/pack.rs:15 | The one-line pattern r"^[^\n\t]+$" is written 29 times (24 in wire/); the id-segment grammar is a schema regex literal in 4 places and code in two is_segment fu
+## settings entry | single | on= crates/forge-apply/src/artifact.rs:88 | os= forge_apply::artifact
+  def: one entry Forge puts into a Claude Code settings file, and how it is put there (set if absent, append item)
+  impl: forge-apply/src/artifact.rs:88[own] forge-apply/src/artifact.rs:97[own] forge-apply/src/desired/mod.rs:206[loc] forge-apply/src/desired/mod.rs:214[loc]
+  F DR3 smell forge-apply/src/desired/mod.rs:215 | The entry form is chosen by an inline `if` on the value's JSON shape: arrays are always appended item by item, so a whole array cannot be set if absent.
+## settings file of an audience at a level | multi-same | on= ? | os= ?
+  def: which Claude Code settings file holds an item's entries for an audience at a level, and its inverse in the record
+  impl: forge-app/src/pipeline.rs:144[loc] forge-apply/src/desired/mod.rs:189[loc] forge-apply/src/desired/mod.rs:198[loc] forge-apply/src/desired/mod.rs:330[loc] forge-apply/src/desired/mod.rs:35[own] forge-apply/src/place.rs:141[own] forge-apply/src/place.rs:213[loc] forge-apply/src/record.rs:277[loc]
+  M fam/g08:M43  on: forge-apply Builder::shared_target/machine_target || os: forge-apply place (one table Level x Audience x SettingsTarget -> SettingsFile)
+    diff: agree today; a new entry kind written to another file (e.g. enabledPlugins in Local with Audience::Machine) is checked only if entry_files lists it
+    enf: One fn `entry_file(level, audience, target) -> SettingsFile` used by builder and reader
+  M fam/g08:M61  on: forge-apply Bases::settings || os: forge-apply Bases::settings
+    diff: agree today
+    enf: user_plugins takes Bases::user(claude).settings(Settings)
+  F DUP drift forge-apply/src/record.rs:277 | The record reader re-states which settings files hold which audience; the builder decides it in shared_target/machine_target/servers. Nothing keeps them in step
+  F DUP smell forge-apply/src/desired/mod.rs:198 | machine_target repeats shared_target's user arm and differs only by Local at project level.
+  F DUP drift forge-apply/src/place.rs:215 | forge-app joins `settings.json` to Claude's directory to read user plugins instead of asking Bases::settings.
+## setup | single | on= crates/forge-packs/src/model/items.rs:1124 | os= forge_packs::model::items
+  def: a compiled setup: its needs and actions
+  impl: forge-packs/src/load/items/setup.rs:37[loc] forge-packs/src/model/items.rs:1124[own]
+## setup action | ? | on= ? | os= ?
+  def: one setup action: its step kind, unique id and ordering after earlier actions; as written and compiled
+  impl: forge-packs/src/load/items/setup.rs:108[loc] forge-packs/src/load/items/setup.rs:75[loc] forge-packs/src/model/items.rs:1043[own] forge-packs/src/model/items.rs:1105[own] forge-packs/src/wire/setup.rs:42[own] forge-packs/src/wire/setup.rs:68[own] forge-packs/src/wire/setup.rs:77[own] forge-packs/src/wire/setup.rs:84[own] forge-packs/src/wire/setup.rs:92[own]
+  F DR5 smell forge-packs/src/load/items/setup.rs:110 | 'Exactly one step key' rests on the schema's oneOf; Trusted bundled files skip the schema and the first present key wins silently.
+  F DOC smell forge-packs/src/load/items/setup.rs:125 | The message says a package comes with its version, but a package without version is accepted with version '' (Option meaning carried by an empty string, DR4).
+  F ERR defect forge-packs/src/load/items/setup.rs:85 | the action id is inserted into `seen` before its `after` list is checked, so an action whose after names itself passes load; at run time after.all(|a| made.cont
+  F DOC smell forge-packs/src/load/items/setup.rs:108 | step kind of a setup action: first present edit key wins; 'exactly one' rests on the schema oneOf, which Trusted bundled files skip; add.package without version
+  F DR4 smell forge-packs/src/load/items/setup.rs:108 | step kind of a setup action: first present edit key wins; 'exactly one' rests on the schema oneOf, which Trusted bundled files skip; add.package without version
+## setup action by id | no-owner | on= none | os= ?
+  def: a setup's action looked up by its id
+  impl: forge-apply/src/setup/mod.rs:171[loc] forge-apply/src/setup/mod.rs:205[loc] forge-check/src/exec/keys.rs:161[loc] forge-packs/src/load/items.rs:157[loc]
+  M fam/g08:M34  on: none (inline 4 times) || os: forge-packs Setup::action(id)
+    diff: agree
+    enf: Setup::action(&ActionId) -> Option<&SetupAction>
+  F DUP smell forge-apply/src/setup/mod.rs:172 | The lookup of a setup's action by id is written inline four times (twice in the same module); no Setup::action(id).
+## setup needs | ? | on= ? | os= ?
+  def: the dependencies and packages a setup needs, as written and compiled
+  impl: forge-packs/src/model/items.rs:1163[own] forge-packs/src/model/items.rs:1173[own] forge-packs/src/wire/setup.rs:29[own]
+## setup proposal | single | on= crates/forge-apply/src/setup/mod.rs:94 | os= forge_apply::setup
+  def: one setup's proposal: its file changes, question and failure
+  impl: forge-apply/src/setup/mod.rs:86[loc] forge-apply/src/setup/mod.rs:94[own] forge-apply/src/setup/propose.rs:211[loc]
+  F DEAD smell forge-apply/src/setup/mod.rs:86 | SetupProposal::files has no caller; forge-app collects accept()'s returned paths.
+  F GAP smell forge-apply/src/setup/propose.rs:183 | 05.70: no test pins the proposal's diff, the `forge: <what>… (<why>)? [y/N]` question, the `{why}` join with '; ', or the dropped why when no action fills `{why
+## setup proposed again on current files | no-owner | on= none | os= ?
+  def: a setup proposed again on the files as they are now, before it is accepted
+  impl: forge-app/src/analysis.rs:55[loc] forge-app/src/analysis.rs:99[loc] forge-apply/src/setup/propose.rs:294[loc]
+  M fam/g08:M66  on: forge-app analysis::analyse || os: forge-app analysis
+    diff: agree today
+    enf: extract one fn proposer(&self)
+## setup runner port | ? | on= ? | os= ?
+  def: what runs setups: the port running a setup's tool operations and setup-action extensions
+  impl: forge-app/src/pipeline.rs:235[own] forge-apply/src/setup/mod.rs:32[own] forge-apply/src/setup/mod.rs:39[own] forge-apply/src/setup/mod.rs:43[own]
+## stand-in enforcement | no-owner | on= none | os= ?
+  def: Stand-in enforcement, as Forge decides it (spec item 04.42)
+  impl: forge-packs/src/load/items/rule.rs:152[loc] forge-packs/src/model/items.rs:514[loc]
+## stuck change | single | on= none | os= ?
+  def: a change that drift stops from being written, how a drift makes it stuck, and whether stuck changes are written
+  impl: forge-apply/src/change.rs:198[loc] forge-apply/src/change.rs:340[loc] forge-apply/src/write.rs:16[own]
+  M fam/g08:M60  on: none (inline in diff; Drift::is_stuck dead) || os: forge-apply change (Drift::is_stuck used by the differ)
+    diff: is_stuck's answer is never consulted; any disagreement is invisible
+    enf: Differ sets Change.stuck = drift.is_stuck(); or delete is_stuck
+  F DEAD smell forge-apply/src/change.rs:198 | Drift::is_stuck has no caller; the diff decides stuck inline.
+  F DR4 smell forge-apply/src/change.rs:132 | Meaning carried by bools and Options: Change.stuck, Recorded file_created/created, Desired.meta None for the empty state.
+## test runner config edit | no-owner | on= none | os= ?
+  def: a test runner's config file edited by kind: JSON, TOML or JS code
+  impl: forge-extensions/src/typescript/test_runners/edit.rs:111[cop] forge-extensions/src/typescript/test_runners/edit.rs:140[cop] forge-extensions/src/typescript/test_runners/edit.rs:29[loc] forge-extensions/src/typescript/test_runners/edit.rs:50[loc] forge-extensions/src/typescript/test_runners/edit.rs:78[loc] forge-extensions/src/typescript/test_runners/edit.rs:89[loc]
+  F DR9 smell forge-extensions/src/typescript/test_runners/edit.rs:89 | Config dialects say one implementation per format, by its syntax tree, never by searching the text; code_runner edits JS/TS configs by word regexes and the sing
+  F DUP drift forge-extensions/src/typescript/test_runners/edit.rs:140 | json_runner reads the runner config with strict serde_json and inserts keys by its own text editor (json_insert), beside forge-core's JSONC editor JsonDoc.
+  F DUP smell forge-extensions/src/typescript/test_runners/edit.rs:89 | JS config code edit (text): edits code by regex on text; dialects say syntax tree, never text search
+  F SIZE smell forge-extensions/src/typescript/test_runners/edit.rs:140 | JSON runner config edit: strict JSON; JsonDoc reads JSONC; 49 lines
+## text as the project's formatter leaves it | no-owner | on= none | os= ?
+  def: a written text run through the project's formatter, and whether it gets formatted
+  impl: forge-apply/src/diff/mod.rs:106[loc] forge-apply/src/diff/mod.rs:98[loc] forge-apply/src/setup/propose.rs:50[loc]
+  M fam/g08:M42  on: forge-apply Differ::formatted || os: forge-apply (one fn formatted(format, path, text))
+    diff: non-UTF-8 formatter output -> input kept in both (agree); scope differs: a setup's pyproject.toml edit is formatted, an owned TOML file is not (written() restricts to *.json|*.jsonc)
+    enf: One free fn in diff/mod.rs used by both, the file filter passed explicitly
+  F DUP drift forge-apply/src/setup/propose.rs:52 | Overlay::changes repeats Differ::formatted (format bytes, fall back to the input on non-UTF-8 output).
+  F LIT smell forge-apply/src/diff/mod.rs:107 | Shared JSON is recognised by extension literals in engine code.
+  F ERR smell forge-apply/src/diff/mod.rs:98 | text as the project's formatter leaves it: Non-UTF-8 formatter output silently means unformatted; Overlay::changes repeats it.
+## the one writer | single | on= crates/forge-apply/src/write.rs:168 | os= forge_apply::write
+  def: it performs a change set's changes, each atomically and in order, then writes the record
+  impl: forge-apply/src/lib.rs:1[glu] forge-apply/src/write.rs:1[own] forge-apply/src/write.rs:136[loc] forge-apply/src/write.rs:168[own] forge-apply/src/write.rs:79[loc] forge-apply/src/write.rs:92[loc]
+  F LIT smell forge-apply/src/write.rs:84 | The executable mode is a bare literal in the writer; FileMode documents it separately.
+## this machine's other records | single | on= crates/forge-app/src/remove.rs:31 | os= forge_app::remove
+  def: the records of this machine's other repositories, and the files they keep that remove must leave
+  impl: forge-app/src/remove.rs:31[own] forge-app/src/remove.rs:63[loc] forge-apply/src/change.rs:352[loc]
+  F LIT drift forge-app/src/remove.rs:40 | Machine record file name re-derived instead of Home::machine_record; a fake '/' root stands in for the project.
+  F DR11 drift forge-app/src/remove.rs:63 | remove has code of its own: after diff(Desired::empty) it releases changes for files another record lists (keep_shared/other_records). Apply has no such step, s
+  F ERR  forge-app/src/remove.rs:42 | ERR smell (M32): crates/forge-app/src/remove.rs:42 builds `Bases::project(PathBuf::from("/"), ..)` for every other machine record. Record::read(&b) (remove.rs:5
+  F ERR smell forge-app/src/remove.rs:31 | this machine's other records: 'record.toml' re-derived; Bases::project('/') stand-in root; unreadable records dropped
+## this machine's record file | no-owner | on= none | os= ?
+  def: the user record file name and this machine's record file of a repository
+  impl: forge-app/src/remove.rs:31[loc] forge-core/src/world/home.rs:249[loc]
+  M fam/g08:M62  on: forge-core Home::machine_record || os: forge-core Home
+    diff: agree today; Bases::project('/') stands in for the root
+    enf: Home::machine_records() iterator in forge-core
+## this machine's sandbox values | ? | on= ? | os= ?
+  def: the sandbox values pack code finds on this machine, through the sandbox value port
+  impl: forge-app/src/wiring.rs:53[own] forge-app/src/wiring.rs:60[loc] forge-apply/src/desired/mod.rs:71[own] forge-apply/src/desired/mod.rs:74[own]
+## tool Forge prefers | ? | on= ? | os= ?
+  def: the tool Forge prefers over one the project uses, and the move to it with its migration guide and condition
+  impl: forge-packs/src/load/migrations.rs:1[own] forge-packs/src/model/items.rs:104[own] forge-packs/src/model/support.rs:278[own] forge-packs/src/model/support.rs:289[own] forge-packs/src/wire/pack.rs:34[own] forge-packs/src/wire/tool.rs:57[own]
+  F ERR smell forge-packs/src/load/migrations.rs:42 | A migration's condition that fails to convert becomes Condition::always() and a range that fails to parse becomes 'any release' (uses(tool, None)): both failure
+## tool by id | no-owner | on= none | os= ?
+  def: a loaded tool looked up by id, and every tool (Catalog and the tool specs index)
+  impl: forge-packs/src/catalog.rs:84[loc] forge-tools/src/spec.rs:13[loc] forge-tools/src/spec.rs:24[loc] forge-tools/src/spec.rs:29[loc]
+  M fam/g08:M24  on: forge-packs Catalog::tool/tools || os: forge-packs Catalog
+    diff: agree; ToolSpecs::from_tools can hold a subset (tests) while the Catalog cannot
+    enf: ToolSpecs wraps &Catalog (or is deleted and installer() moves to Catalog); no clone of Tool
+  F DUP smell forge-tools/src/spec.rs:19 | ToolSpecs is a second by-id index of the Catalog's tools, each Tool cloned into an Arc; Catalog::tool/tools answer the same.
+  F VIS smell forge-tools/src/spec.rs:24 | `ToolSpecs::from_tools` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+## tool config apply cannot plan | ? | on= ? | os= ?
+  def: the failure of planning a tool config: not rendered, or a project tool include without a pack
+  impl: forge-apply/src/desired/mod.rs:108[own] forge-apply/src/desired/tools.rs:20[own] forge-apply/src/desired/tools.rs:23[own] forge-apply/src/desired/tools.rs:29[own]
+## tool configs apply writes | ? | on= ? | os= ?
+  def: Forge's layer .forge/tools/<file> and, at each location, the include line or owned keys in the project's tool config
+  impl: forge-apply/src/artifact.rs:142[own] forge-apply/src/desired/mod.rs:173[loc] forge-apply/src/desired/tools.rs:1[own] forge-apply/src/diff/includes.rs:1[own]
+  F DUP smell forge-apply/src/desired/mod.rs:173 | forge-app pack judge turns tool_configs' includes into texts itself (Edited/Created only, no formatter) and writes them with its own write_files, beside the one
+## tool configs written in a case project | no-owner | on= none | os= ?
+  def: the tool configs and include edits apply would write, written into a case project
+  impl: forge-app/src/pack/judge.rs:62[loc] forge-apply/src/write.rs:168[loc]
+  M fam/g08:M53  on: forge-apply write (the one writer) || os: forge-apply write
+    diff: an include whose edit needs consent or is manual (Notice) is skipped in pack test but written by apply; no formatter pass in pack test
+    enf: pack test builds a ChangeSet via forge_apply::diff and calls write
+  F INV6 drift forge-app/src/pack/judge.rs:62 | pack test writes the desired tool configs and include edits itself with write_files, not through apply's one writer; whatever the writer adds (modes, record) is
+  F DR11 smell forge-app/src/pack/judge.rs:62 | tool configs apply writes, written in a case project: picks Shared files and include edits of the desired state and writes them with write_files, bypassing appl
+## tool enforcement | ? | on= ? | os= ?
+  def: a tool enforcement of a rule
+  impl: forge-packs/src/load/items/enforce.rs:112[loc] forge-packs/src/model/items.rs:244[own] forge-packs/src/model/items.rs:449[loc] forge-packs/src/wire/rule.rs:106[own]
+## tool's pack is the item's pack or above it | no-owner | on= none | os= ?
+  def: the check that an item's tools belong to its pack or an enclosing one
+  impl: forge-core/src/ids.rs:253[loc] forge-packs/src/load/checks.rs:364[loc]
+  F DUP smell forge-packs/src/load/checks.rs:364 | unnamed_tools re-implements PackId::is_within with string prefixes.
+## tool_off entry | ? | on= ? | os= ?
+  def: a pack's tool diagnostic switched off, as written and compiled
+  impl: forge-packs/src/model/items.rs:48[own] forge-packs/src/wire/pack.rs:85[own]
+## tools an action calls | single | on= none | os= ?
+  def: the tools a rule's actions and enforcements call or are about
+  impl: forge-app/src/report/sources/tools.rs:50[loc] forge-apply/src/desired/formatters.rs:30[loc] forge-packs/src/model/items.rs:333[loc] forge-packs/src/model/items.rs:334[own] forge-packs/src/model/items.rs:499[own] forge-packs/src/model/items.rs:669[loc]
+  M fam/g08:M25  on: none || os: forge-packs Enforcement::op_calls()
+    diff: agree on (tool, op); report also clones args
+    enf: Enforcement::op_calls() -> impl Iterator<Item=(&ToolId,&OpName,&Args)>; delete the filter_maps
+  F DUP smell forge-apply/src/desired/formatters.rs:30 | The (tool, op) calls of an enforcement are re-extracted with the same filter_map in forge-apply and forge-app; forge-packs offers tools() only.
+## tree of pack directories | ? | on= ? | os= ?
+  def: one tree of pack directories (packs/ or .forge/packs/): its packs and where each of its files goes
+  impl: forge-app/src/pack/judge.rs:33[loc] forge-packs/src/load/layout.rs:104[loc] forge-packs/src/load/layout.rs:93[own] forge-packs/src/load/layout/tree.rs:1[own] forge-packs/src/load/layout/tree.rs:12[loc] forge-packs/src/load/layout/tree.rs:46[loc] forge-packs/src/load/layout/tree.rs:77[loc] forge-packs/src/source.rs:131[loc] forge-packs/src/source.rs:136[loc] forge-packs/src/source.rs:140[loc] forge-packs/src/source.rs:54[own] forge-packs/src/source.rs:61[cop] forge-packs/src/source.rs:79[loc]
+  F DEAD smell forge-packs/src/source.rs:126 | pub FileTree::origin, FileTree::is_empty, FileTree::get and Issues::len have no caller in the workspace.
+## trigger a check extension runs at | no-owner | on= none | os= ?
+  def: the triggers a code check runs at
+  impl: forge-check/src/exec/action/code.rs:70[loc] forge-packs/src/model/code.rs:165[loc] forge-sdk/src/action.rs:70[loc]
+  M fam/g08:M28  on: none (two enums mapped by hand) || os: forge-sdk Trigger (forge-packs uses it)
+    diff: agree on 5 triggers; Trigger has `area` RunsAt lacks: a new trigger needs three edits
+    enf: forge-packs depends on forge-sdk? (layering forbids: sdk is layer 3) -> move the enum to forge-core and re-export in both
+  F DUP drift forge-packs/src/model/code.rs:165 | RunsAt repeats forge-sdk's Trigger (minus the area) and forge-check maps one to the other by hand.
+  F DR4 smell forge-packs/src/model/code.rs:190 | Option<Vec<RunsAt>> where None means every trigger.
+## type name `Audience` across crates | no-owner | on= none | os= ?
+  def: what the type name Audience means in each crate that declares it
+  impl: forge-apply/src/artifact.rs:14[loc] forge-model/src/lib.rs:38[loc]
+  F NAME smell forge-apply/src/artifact.rs:14 | 2 crates export different items named `Audience`: forge_apply::Audience/forge_apply::artifact::Audience (enum, crates/forge-apply/src/artifact.rs:14: Who an art
+## type name `Block` across crates | no-owner | on= none | os= ?
+  def: what the type name Block means in each crate that declares it
+  impl: forge-apply/src/artifact.rs:129[loc] forge-packs/src/model/data.rs:109[loc] forge-packs/src/model/files.rs:193[loc]
+  F NAME smell forge-apply/src/artifact.rs:129 | 2 crates export different items named `Block`: forge_apply::artifact::Block (struct, crates/forge-apply/src/artifact.rs:129: The commit-time check's block in a 
+## type name `Built` across crates | no-owner | on= none | os= ?
+  def: what the type name Built means in each crate that declares it
+  impl: forge-apply/src/desired/mod.rs:134[loc] forge-sdk/src/registry.rs:294[loc]
+  F NAME smell forge-apply/src/desired/mod.rs:134 | 2 crates export different items named `Built`: forge_apply::Built/forge_apply::desired::Built (struct, crates/forge-apply/src/desired/mod.rs:134: A desired stat
+## type name `Change` across crates | no-owner | on= none | os= ?
+  def: what the type name Change means in each crate that declares it
+  impl: forge-apply/src/change.rs:116[loc] forge-check/src/lib.rs:26[loc] forge-sdk/src/action.rs:137[loc]
+  F NAME smell forge-apply/src/change.rs:116 | 3 crates export different items named `Change`: forge_apply::Change/forge_apply::change::Change (struct, crates/forge-apply/src/change.rs:116: One difference be
+## type name `Codes` across crates | no-owner | on= none | os= ?
+  def: what the type name Codes means in each crate that declares it
+  impl: forge-packs/src/model/support.rs:361[loc] forge-tools/src/ops.rs:230[loc]
+  F NAME smell forge-packs/src/model/support.rs:361 | 2 crates export different items named `Codes`: forge_packs::model::support::Codes (struct, crates/forge-packs/src/model/support.rs:361: A tool's diagnostic code
+## type name `Command` across crates | no-owner | on= none | os= ?
+  def: what the type name Command means in each crate that declares it
+  impl: forge-apply/src/setup/mod.rs:48[loc] forge-launcher/src/lib.rs:28[loc] forge-packs/src/model/command.rs:465[loc]
+  F NAME smell forge-apply/src/setup/mod.rs:48 | 3 crates export different items named `Command`: forge_apply::setup::Command (struct, crates/forge-apply/src/setup/mod.rs:48: A command an accepted setup runs: 
+## type name `Copies` across crates | no-owner | on= none | os= ?
+  def: what the type name Copies means in each crate that declares it
+  impl: forge-packs/src/model/tool_reader.rs:190[loc] forge-tools/src/ops.rs:144[loc]
+  F NAME smell forge-packs/src/model/tool_reader.rs:190 | 2 crates export different items named `Copies`: forge_packs::model::tool_reader::Copies (struct, crates/forge-packs/src/model/tool_reader.rs:190: Forge's copies
+## type name `Entry` across crates | no-owner | on= none | os= ?
+  def: what the type name Entry means in each crate that declares it
+  impl: forge-apply/src/artifact.rs:97[loc] forge-check/src/catalogue.rs:14[loc] forge-sdk/src/files.rs:21[loc] forge-tests/src/fixtures.rs:415[loc]
+  F NAME smell forge-apply/src/artifact.rs:97 | 4 crates export different items named `Entry`: forge_apply::artifact::Entry (struct, crates/forge-apply/src/artifact.rs:97: One settings entry.); forge_check::c
+## type name `Format` across crates | no-owner | on= none | os= ?
+  def: what the type name Format means in each crate that declares it
+  impl: forge-packs/src/model/tool_reader.rs:91[loc] forge-tools/src/format.rs:22[loc]
+  F NAME smell forge-packs/src/model/tool_reader.rs:91 | 2 crates export different items named `Format`: forge_packs::model::tool_reader::Format/forge_tools::read::Format (enum, crates/forge-packs/src/model/tool_reade
+## type name `Include` across crates | no-owner | on= none | os= ?
+  def: what the type name Include means in each crate that declares it
+  impl: forge-apply/src/artifact.rs:142[loc] forge-packs/src/model/tool_config.rs:125[loc]
+  F NAME smell forge-apply/src/artifact.rs:142 | 2 crates export different items named `Include`: forge_apply::artifact::Include (struct, crates/forge-apply/src/artifact.rs:142: A tool's include line (or its o
+## type name `Inputs` across crates | no-owner | on= none | os= ?
+  def: what the type name Inputs means in each crate that declares it
+  impl: forge-apply/src/desired/mod.rs:78[loc] forge-packs/src/source.rs:147[loc]
+  F NAME smell forge-apply/src/desired/mod.rs:78 | 2 crates export different items named `Inputs`: forge_apply::Inputs/forge_apply::desired::Inputs (struct, crates/forge-apply/src/desired/mod.rs:78: What a desir
+## type name `KeyPath` across crates | no-owner | on= none | os= ?
+  def: what the type name KeyPath means in each crate that declares it
+  impl: forge-apply/src/place.rs:112[loc] forge-core/src/keypath.rs:56[loc] forge-packs/src/model/values.rs:259[loc]
+  F NAME smell forge-apply/src/place.rs:112 | 3 crates export different items named `KeyPath`: forge_apply::KeyPath/forge_apply::place::KeyPath (struct, crates/forge-apply/src/place.rs:112: A key path into 
+## type name `Language` across crates | no-owner | on= none | os= ?
+  def: what the type name Language means in each crate that declares it
+  impl: forge-packs/src/model/ecosystem.rs:195[loc] forge-services/src/types/config.rs:40[loc]
+  F NAME smell forge-packs/src/model/ecosystem.rs:195 | 2 crates export different items named `Language`: forge_packs::model::ecosystem::Language (struct, crates/forge-packs/src/model/ecosystem.rs:195: A language (sp
+## type name `Pack` across crates | no-owner | on= none | os= ?
+  def: what the type name Pack means in each crate that declares it
+  impl: forge-packs/src/model/items.rs:74[loc] forge-tests/src/pack.rs:22[loc]
+  F NAME smell forge-packs/src/model/items.rs:74 | 2 crates export different items named `Pack`: forge_packs::model::items::Pack (struct, crates/forge-packs/src/model/items.rs:74: A pack (spec 02).); forge_tests
+## type name `Package` across crates | no-owner | on= none | os= ?
+  def: what the type name Package means in each crate that declares it
+  impl: forge-packs/src/model/tool_provision.rs:147[loc] forge-services/src/launch.rs:32[loc]
+  F NAME smell forge-packs/src/model/tool_provision.rs:147 | 2 crates export different items named `Package`: forge_packs::model::tool_provision::Package/forge_tools::provision::Package (struct, crates/forge-packs/src/mod
+## type name `Place` across crates | no-owner | on= none | os= ?
+  def: what the type name Place means in each crate that declares it
+  impl: forge-packs/src/model/values.rs:175[loc] forge-services/src/server.rs:61[loc]
+  F NAME smell forge-packs/src/model/values.rs:175 | 2 crates export different items named `Place`: forge_packs::model::values::Place (enum, crates/forge-packs/src/model/values.rs:175: Where an atom or a pin is lo
+## type name `Provenance` across crates | no-owner | on= none | os= ?
+  def: what the type name Provenance means in each crate that declares it
+  impl: forge-packs/src/model/mod.rs:83[loc] forge-tools/src/resolve.rs:34[loc]
+  F NAME smell forge-packs/src/model/mod.rs:83 | 2 crates export different items named `Provenance`: forge_packs::model::Provenance (struct, crates/forge-packs/src/model/mod.rs:83: Where an item was read from.
+## type name `Run` across crates | no-owner | on= none | os= ?
+  def: what the type name Run means in each crate that declares it
+  impl: forge-packs/src/model/condition.rs:45[loc] forge-tests/src/run.rs:187[loc]
+  F NAME smell forge-packs/src/model/condition.rs:45 | 2 crates export different items named `Run`: forge_packs::Run/forge_packs::model::condition::Run (enum, crates/forge-packs/src/model/condition.rs:45: Run time: 
+## type name `Runtime` across crates | no-owner | on= none | os= ?
+  def: what the type name Runtime means in each crate that declares it
+  impl: forge-apply/src/artifact.rs:157[loc] forge-packs/src/model/tool_provision.rs:84[loc] forge-services/src/lifecycle.rs:110[loc]
+  F NAME smell forge-apply/src/artifact.rs:157 | 3 crates export different items named `Runtime`: forge_apply::artifact::Runtime (struct, crates/forge-apply/src/artifact.rs:157: A server's runtime directory.);
+## type name `SandboxValue` across crates | no-owner | on= none | os= ?
+  def: what the type name SandboxValue means in each crate that declares it
+  impl: forge-packs/src/model/items.rs:799[loc] forge-sdk/src/sandbox.rs:19[loc]
+  F NAME smell forge-packs/src/model/items.rs:799 | 2 crates export different items named `SandboxValue`: forge_packs::model::items::SandboxValue (enum, crates/forge-packs/src/model/items.rs:799: A sandbox value:
+## type name `SandboxValues` across crates | no-owner | on= none | os= ?
+  def: what the type name SandboxValues means in each crate that declares it
+  impl: forge-apply/src/desired/mod.rs:71[loc] forge-ecosystems/src/docker/mod.rs:28[loc]
+  F NAME smell forge-apply/src/desired/mod.rs:71 | 2 crates export different items named `SandboxValues`: forge_apply::desired::SandboxValues (trait, crates/forge-apply/src/desired/mod.rs:71: A `sandbox-value` p
+## type name `Served` across crates | no-owner | on= none | os= ?
+  def: what the type name Served means in each crate that declares it
+  impl: forge-packs/src/model/support.rs:195[loc] forge-tests/src/serve.rs:20[loc]
+  F NAME smell forge-packs/src/model/support.rs:195 | 2 crates export different items named `Served`: forge_packs::model::support::Served (struct, crates/forge-packs/src/model/support.rs:195: How a server of the to
+## type name `Signal` across crates | no-owner | on= none | os= ?
+  def: what the type name Signal means in each crate that declares it
+  impl: forge-packs/src/model/ecosystem.rs:90[loc] forge-tests/src/process.rs:19[loc]
+  F NAME smell forge-packs/src/model/ecosystem.rs:90 | 2 crates export different items named `Signal`: forge_packs::model::ecosystem::Signal (struct, crates/forge-packs/src/model/ecosystem.rs:90: A ranked signal of 
+## type name `WriteError` across crates | no-owner | on= none | os= ?
+  def: what the type name WriteError means in each crate that declares it
+  impl: forge-apply/src/write.rs:34[loc] forge-core/src/fs.rs:11[loc]
+  F NAME smell forge-apply/src/write.rs:34 | 2 crates export different items named `WriteError`: forge_apply::WriteError/forge_apply::write::WriteError (enum, crates/forge-apply/src/write.rs:34: Why a writ
+## type name `Written` across crates | no-owner | on= none | os= ?
+  def: what the type name Written means in each crate that declares it
+  impl: forge-apply/src/desired/norms.rs:26[loc] forge-apply/src/write.rs:25[loc] forge-packs/src/model/tool_reader.rs:167[loc]
+  F NAME smell forge-apply/src/desired/norms.rs:26 | 2 crates export different items named `Written`: forge_apply::desired::norms::Written (struct, crates/forge-apply/src/desired/norms.rs:26: The norms files as wr
+## what an item file replaces | no-owner | on= none | os= ?
+  def: the ids an item file replaces, read with the file
+  impl: forge-app/src/report/sources/rules.rs:57[loc] forge-app/src/report/sources/rules.rs:66[loc] forge-packs/src/load/items.rs:100[loc] forge-packs/src/load/items.rs:106[loc] forge-packs/src/load/items.rs:112[loc] forge-packs/src/load/items.rs:118[loc] forge-packs/src/load/items.rs:124[loc] forge-packs/src/load/items.rs:133[loc] forge-packs/src/load/items.rs:95[glu] forge-packs/src/load/items.rs:96[loc]
+  F ERR smell forge-packs/src/load/items.rs:133 | item files read with their replaces noted: an id that does not parse is skipped silently (layout guarantees segments today)
+## what apply refuses or asks before it plans | ? | on= ? | os= ?
+  def: the gates before apply plans: Claude Code's and Forge's versions, the selector's consent, undecided rules
+  impl: forge-app/src/apply/ask.rs:1[own] forge-apply/src/write.rs:37[own]
+  F DUP drift forge-apply/src/write.rs:36 | WriteError::Stopped's #[error] text is never displayed. Its only consumer matches the variant and prints a hand-written copy of the text, which already differs 
+## what items stand on | ? | on= ? | os= ?
+  def: the support items rules and setups use: file roles, tools, command models and pack data, loaded and resolved
+  impl: forge-packs/src/load/items.rs:43[loc] forge-packs/src/load/support.rs:1[own] forge-packs/src/model/support.rs:1[own]
+  F NAME smell forge-packs/src/model/support.rs:1 | model/support.rs (585 lines) mixes four concepts under `support`: file roles, tools (Tool and its parts Codes, Versions, Errors, Usage, Served, Substitute, Need
+## when condition | ? | on= ? | os= ?
+  def: the one Condition: a tree of all/any/not over atoms, one wire type for every site, compiled once at load and typed by when it may be judged
+  impl: forge-packs/src/load/cond.rs:1[own] forge-packs/src/model/condition.rs:1[own] forge-packs/src/wire/condition.rs:1[own] forge-packs/src/wire/condition.rs:16[own]
+## whether a binding binds everyone | single | on= crates/forge-model/src/decisions.rs:73 | os= forge_model::decisions
+  def: whether an item's binding binds the whole project
+  impl: forge-model/src/decisions.rs:73[loc]
+  M fam/g08:M65  on: forge-model Binding::binds_project || os: forge-model Binding
+    diff: agree today
+    enf: call binds_project
+## whether a files action can receive files | ? | on= ? | os= ?
+  def: whether a run's files action can be handed the changed files
+  impl: forge-packs/src/load/checks.rs:227[loc] forge-packs/src/load/items/enforce.rs:216[own] forge-packs/src/model/items.rs:288[own]
+  F ERR smell forge-packs/src/load/items/enforce.rs:235 | Related-file rules that do not deserialize become an empty list here; only check_data reports them, and only for data that is consumed.
+## whether a pack file name is YAML | no-owner | on= none | os= ?
+  def: whether a pack file name ends in .yaml, and its stem
+  impl: forge-packs/build.rs:62[loc] forge-packs/src/load/layout.rs:187[loc] forge-packs/src/source.rs:61[loc]
+  M fam/g08:M10  on: none || os: forge-packs source (one fn yaml_stem used by build.rs via include!)
+    diff: `.forge/rules/x.yml`: parsed by Reader::prepare (a YAML error in it is reported) and, bundled, embedded with JSON; then refused by the layout '.forge/rules/ holds only .yaml files' -> one file can get two issues; a bundled packs/x/rules/y.yml is embedded and parsed for nothing
+    enf: One `fn yaml_stem(name) -> Option<&str>` deciding the extension set; yaml_files filters with it; build.rs includes it (`#[path]`)
+  F DUP drift forge-packs/src/load/layout.rs:188 | source.rs and build.rs take .yml as YAML (parsed and embedded); the layout's stem_of takes only .yaml. A .yml file is parsed (and given JSON in the binary) and 
+## whether a plan item is active | single | on= crates/forge-model/src/plan.rs:265 | os= forge_model::plan
+  def: whether a rule or policy is active in the plan (placement), re-derived in apply
+  impl: forge-model/src/plan.rs:265[loc]
+  M fam/g08:M64  on: forge-model PlannedRule/PlannedPolicy::is_active || os: forge-model
+    diff: agree today
+    enf: make Placement::at pub(crate) where possible; call is_active
+  F DR2 smell forge-apply/src/desired/meta.rs:21 | forge-apply re-derives activity as `placement.at().is_some()` while RulePlan/PolicyPlan::is_active() exist (and meta.rs uses is_active() for policies two lines 
+## whether a rule calls a served operation | no-owner | on= none | os= ?
+  def: whether a rule's enforcements call an operation a server answers
+  impl: forge-app/src/pack/judge.rs:227[loc] forge-model/src/plan.rs:242[loc] forge-packs/src/load/checks.rs:256[loc] forge-packs/src/model/items.rs:484[loc]
+  M fam/g08:M27  on: forge-packs Enforcement::served_tools || os: forge-model PlannedRule (in effect) / forge-packs served_tools
+    diff: a rule whose served enforcement is a stand_in not in effect: pack test waits for the server, the plan asks none
+    enf: Operation::is_served() in forge-packs used by all; judge asks the plan's in-effect enforcements
+  F PERF smell forge-app/src/pack/judge.rs:227 | The pack-test judge asks whether any of the rule's enforcements calls a served operation, while the plan asks only the in-effect ones. A case whose served enfor
+## whether a setup is proposed | multi-differ | on= none | os= ?
+  def: Whether a setup is proposed, as Forge decides it (Binding::proposes crates/forge-model/src/decisions.rs:78)
+  impl: forge-apply/src/setup/mod.rs:1[own] forge-apply/src/setup/mod.rs:59[own] forge-apply/src/setup/propose.rs:1[own] forge-apply/src/setup/propose.rs:202[loc] forge-apply/src/setup/propose.rs:224[loc] forge-apply/src/setup/propose.rs:275[own] forge-apply/src/setup/propose.rs:288[loc] forge-apply/src/setup/propose.rs:298[loc] forge-model/src/decisions.rs:78[own] spec/05-norms-capabilities-setups.md:153[loc] spec/05-norms-capabilities-setups.md:319[loc] spec/05-norms-capabilities-setups.md:385[loc]
+  M fam/g12:M95  on: none (stated in 05.14, 05.66, 05.91) || os: spec item 05.91
+    diff: none found: same behaviour restated (text-compared)
+    enf: Keep the behaviour in the chapter that owns the topic; other chapters cite the item number only (no restated rule text). CI: a spec lint (scripts/ci) that flags an item whose text restates a cited ite
+  F SIZE smell forge-apply/src/setup/propose.rs:298 | proposals (54), render_store (52) and meta (51) exceed ~50 lines.
+## whether a text is one id segment | no-owner | on= none | os= ?
+  def: whether a text is one id segment [a-z][a-z0-9-]*
+  impl: forge-core/src/ids.rs:108[loc] forge-core/src/ids.rs:93[loc] forge-packs/src/ids.rs:55[loc] forge-packs/src/load/layout.rs:183[loc]
+  M fam/g08:M1  on: forge-core ids.rs is_segment (private) || os: forge-core ids (pub fn is_segment, or a Segment type)
+    diff: agree today on every input; nothing ties the two function bodies or the schema regex literals
+    enf: Export forge_core::ids::is_segment (or a SEGMENT_PATTERN const used by both the fn and schemars); delete the forge-packs copy and segment_ok; CI grep for `fn is_segment` outside forge-core
+  F DUP drift forge-packs/src/ids.rs:55 | The segment rule [a-z][a-z0-9-]* is implemented twice (forge-core private, forge-packs copy) and aliased a third time by layout::segment_ok.
+  F NAME smell forge-packs/src/load/layout.rs:183 | segment_ok is a bare alias of ids::is_segment.
+  F DUP drift forge-packs/src/ids.rs:62 | name_type! is a second id macro beside forge-core id_type! with its own error type (NameError/NameKind vs IdError/IdKind); FactName etc. could be id_type! insta
+## whether an enforcement compares with its base | single | on= crates/forge-check/src/policy.rs:141 | os= forge_check::policy
+  def: whether an enforcement or files form compares with its base
+  impl: forge-check/src/policy.rs:141[own] forge-packs/src/model/files.rs:44[loc] forge-packs/src/model/items.rs:409[loc] forge-packs/src/model/keys.rs:32[loc]
+## whether an id is within a pack | no-owner | on= none | os= ?
+  def: whether an id is a pack or names something inside it
+  impl: forge-app/src/pack/test.rs:41[loc] forge-app/src/report/mod.rs:465[loc] forge-core/src/ids.rs:253[loc] forge-packs/src/load/checks.rs:357[loc]
+  M fam/g08:M4  on: forge-core PackId::is_within || os: forge-core PackId::is_within (plus an ItemId::is_in(PackId))
+    diff: agree on well-formed ids; named(ids, id) also accepts n with a trailing '/' ("a/" names "a//x" only), is_within cannot be asked with an unparsed text
+    enf: Parse the CLI ids to Decidable once (catalog.decidable) and ask is_within on PackId; delete the string helpers
+  F DUP drift forge-app/src/pack/test.rs:42 | Same 'id equals or is under pack n/' test written in pack test and Report::about; no id method owns it.
+## whether an issue stops a command | single | on= crates/forge-packs/src/issues.rs:51 | os= forge_packs::issues
+  def: whether a load issue is an error that stops the command or a warning
+  impl: forge-app/src/pack/mod.rs:52[loc] forge-packs/src/catalog.rs:102[loc] forge-packs/src/issues.rs:110[loc] forge-packs/src/issues.rs:115[loc] forge-packs/src/issues.rs:51[own] forge-packs/src/issues.rs:90[loc]
+  M fam/g08:M31  on: forge-packs Issues::has_errors || os: forge-packs Issues
+    diff: agree
+    enf: validate keeps Issues and calls has_errors; make into_vec pub(crate)
+  F DUP smell forge-packs/src/issues.rs:90 | forge-app re-derives 'has errors' after into_vec.
+  F VIS smell forge-packs/src/issues.rs:90 | Issues::has_errors, is_empty and warnings are pub but used only inside forge-packs; forge-app re-derives has_errors on the Vec.
+## whether bundled files skip the load-issue checks | single | on= crates/forge-packs/src/source.rs:159 | os= forge_packs::source
+  def: whether the bundled files are trusted and get only load-only checks
+  impl: forge-packs/src/source.rs:159[own] forge-packs/src/wire/mod.rs:241[loc]
+  F DR4 smell forge-packs/src/wire/mod.rs:225 | Reader keeps `trust_bundled: bool` built from the BundledChecks enum and hands the bool back to load/mod.rs.
+  F DR4 smell forge-packs/src/wire/mod.rs:241 | whether bundled files skip the load-issue checks: bool re-derived from the BundledChecks enum
+## whether the commit check is git's hook | no-owner | on= none | os= ?
+  def: whether a commit-time check artifact is git's hook rather than a manager block
+  impl: forge-app/src/report/sources/machine.rs:221[loc] forge-apply/src/artifact.rs:67[loc]
+  F DUP drift forge-apply/src/artifact.rs:67 | forge-app recognises git's hook by FileMode::Executable instead of Consent::Proposal(GitHook) or a typed field: any future executable owned file would read as t
+## whether the person accepts at the terminal | no-owner | on= none | os= ?
+  def: the yes/no asking policy at a terminal, attended or not, and the decline reason of a setup
+  impl: forge-app/src/apply/round.rs:122[loc] forge-app/src/apply/round.rs:47[loc] forge-app/src/apply/round.rs:70[loc] forge-app/src/apply/tour.rs:170[loc] forge-app/src/writing.rs:31[loc]
+  M fam/g08:M51  on: none || os: forge-app writing (one ask(policy) with Absent behaviour as a variant)
+    diff: without a terminal: confirm stops apply with 'Re-run with --yes'; propose returns None and apply goes on with 'incomplete' message
+    enf: One Consent asker enum (Confirm, Propose{yes_accepts}) with one match
+  F DUP smell forge-app/src/writing.rs:31 | confirm and propose each split Attended/Absent and yes; 'cancelled; nothing written' literal twice.
+  F DR5 smell forge-app/src/apply/round.rs:47 | asking to accept a setup with a decline reason: `_ => DECLINED` over Reply
+  F DR5 smell forge-app/src/apply/round.rs:70 | whether the person accepts a change's proposal: `_ => true` over Consent; pre_commit+GitHook/Block test duplicated in file_steps; 'claude-forge' literal
+  F DR5 smell forge-app/src/apply/round.rs:98 | Catch-all arms over Consent, ProjectSays, Reply, FactValue, SubstituteWhen, AppError, Decidable, Proposal, RoleAnchor.
+  F LIT smell forge-app/src/apply/round.rs:70 | whether the person accepts a change's proposal: `_ => true` over Consent; pre_commit+GitHook/Block test duplicated in file_steps; 'claude-forge' literal
+## whether this Claude Code is new enough | ? | on= ? | os= ?
+  def: Whether the installed Claude Code is at least the version Forge needs.
+  impl: forge-app/src/apply/ask.rs:35[own] forge-apply/src/desired/mod.rs:31[own]
+  F DOC defect forge-app/src/apply/ask.rs:41 | Comment says 12.6 refuses a missing claude, code accepts it; a claude present with unreadable version is refused as 'not found'; an unparsable CLAUDE_CODE_MIN a
+  F INV7 smell forge-app/src/apply/ask.rs:40 | Claude Code's executable name and version output are known outside the host module.
+  F DR1 smell forge-apply/src/desired/mod.rs:31 | A version constant kept as text and parsed at use with an error branch.
+  F ERR smell forge-app/src/apply/ask.rs:35 | whether this Claude Code is new enough: own PATH lookup with is_file (find_executable needs exec bit); unparsable CLAUDE_CODE_MIN -> Ok; no claude -> Ok though 
+  F INV7 smell forge-app/src/apply/ask.rs:35 | whether this Claude Code is new enough: own PATH lookup with is_file (find_executable needs exec bit); unparsable CLAUDE_CODE_MIN -> Ok; no claude -> Ok though 
+## whole file Forge owns | single | on= crates/forge-apply/src/artifact.rs:73 | os= forge_apply::artifact
+  def: an owned file artifact Forge writes whole
+  impl: forge-apply/src/artifact.rs:73[own] forge-apply/src/desired/mod.rs:184[loc] forge-apply/src/desired/tools.rs:130[loc]
+## why a write stopped | single | on= crates/forge-apply/src/write.rs:43 | os= forge_apply::write
+  def: why the writer stopped (a file changed while writing) and its text
+  impl: forge-app/src/writing.rs:93[loc] forge-apply/src/write.rs:34[loc] forge-apply/src/write.rs:43[own]
+  M fam/g08:M68  on: forge-apply WriteError::Stopped Display || os: forge-apply WriteError
+    diff: forge-app prints without the 'forge: ' prefix the Display has; agree otherwise
+    enf: render e.to_string() through Out
+  F DUP drift forge-apply/src/write.rs:36 | WriteError::Stopped's text is re-spelled by forge-app instead of rendering the error.
+## writing a change set | single | on= crates/forge-app/src/writing.rs:12 | os= forge_app::writing
+  def: a change set written as apply and remove both do: consent for shared changes, stuck changes, the write and how it ended
+  impl: forge-app/src/apply/round.rs:151[loc] forge-app/src/writing.rs:1[own] forge-app/src/writing.rs:12[own] forge-app/src/writing.rs:76[loc]

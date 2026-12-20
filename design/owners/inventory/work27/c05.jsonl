@@ -1,0 +1,103 @@
+{"item": "05.1", "concept": "norm holds without when", "family": "spec", "topic": "notes-text-output", "same_as": ["05.2"], "note": "Definitions 'Norm holds' adds the tools-span condition (06.158) that 05.1/05.2 omit"}
+{"item": "05.2", "concept": "norm holds with when", "family": "spec", "topic": "notes-text-output", "same_as": ["05.1"], "note": ""}
+{"item": "05.3", "concept": "norms file per pack and unit set", "family": "spec", "topic": "apply-writing", "same_as": ["01.21"], "note": "unit set = first 8 hex of sha256 of unit dirs"}
+{"item": "05.4", "concept": "content of a norms file", "family": "spec", "topic": "notes-text-output", "same_as": [], "note": ""}
+{"item": "05.5", "concept": "duplicate norm text left out", "family": "spec", "topic": "notes-text-output", "same_as": [], "note": ""}
+{"item": "05.6", "concept": "paths frontmatter of a norms file", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "05.7", "concept": "defaults line placement", "family": "spec", "topic": "notes-text-output", "same_as": [], "note": ""}
+{"item": "05.8", "concept": "machine independence of norms files", "family": "spec", "topic": "apply-writing", "same_as": ["01.28"], "note": "restates 01.28 for norms"}
+{"item": "05.9", "concept": "stale norms file deleted", "family": "spec", "topic": "apply-writing", "same_as": ["10.19"], "note": ""}
+{"item": "05.10", "concept": "no norms file at user level", "family": "spec", "topic": "apply-writing", "same_as": ["02.17"], "note": ""}
+{"item": "05.11", "concept": "norm update for a newly active pack", "family": "spec", "topic": "hooks-session", "same_as": ["05.12", "05.13"], "note": "code hook/decide/norms.rs"}
+{"item": "05.12", "concept": "norm update for norms no longer holding", "family": "spec", "topic": "hooks-session", "same_as": ["05.11"], "note": ""}
+{"item": "05.13", "concept": "order of norm updates", "family": "spec", "topic": "hooks-session", "same_as": ["05.11"], "note": ""}
+{"item": "05.14", "concept": "hooks never write norms files", "family": "spec", "topic": "hooks-session", "same_as": ["05.91"], "note": ""}
+{"item": "05.15", "concept": "active gate of a capability", "family": "spec", "topic": "capabilities", "same_as": ["05.94", "07.18"], "note": "Definitions say two gates (active, relevant); glossary says three (active, available, relevant)"}
+{"item": "05.16", "concept": "capability recorded with definition hash", "family": "spec", "topic": "apply-writing", "same_as": ["10.52"], "note": ""}
+{"item": "05.19", "concept": "selection by threshold", "family": "spec", "topic": "capabilities", "same_as": ["05.20"], "note": "threshold default 0.7"}
+{"item": "05.20", "concept": "statement omitted or out of range", "family": "spec", "topic": "capabilities", "same_as": ["05.19"], "note": ""}
+{"item": "05.21", "concept": "prompt trigger", "family": "spec", "topic": "capabilities", "same_as": ["05.22"], "note": "data in forge-capabilities/data/triggers.yaml"}
+{"item": "05.22", "concept": "Claude Code's own messages not a prompt trigger", "family": "spec", "topic": "capabilities", "same_as": ["09.70"], "note": "host message prefixes listed"}
+{"item": "05.23", "concept": "task-created keep trigger", "family": "spec", "topic": "capabilities", "same_as": ["05.24"], "note": ""}
+{"item": "05.24", "concept": "task-started trigger", "family": "spec", "topic": "capabilities", "same_as": ["05.23"], "note": ""}
+{"item": "05.25", "concept": "todo-started trigger", "family": "spec", "topic": "capabilities", "same_as": [], "note": ""}
+{"item": "05.26", "concept": "plan-approved trigger", "family": "spec", "topic": "capabilities", "same_as": [], "note": ""}
+{"item": "05.27", "concept": "subagent-started trigger", "family": "spec", "topic": "capabilities", "same_as": [], "note": "reviewer excluded"}
+{"item": "05.28", "concept": "command-failed trigger", "family": "spec", "topic": "capabilities", "same_as": [], "note": ""}
+{"item": "05.29", "concept": "digest of a trigger", "family": "spec", "topic": "capabilities", "same_as": ["05.30", "05.31", "05.32"], "note": "8000/2000/30; code digest.rs DigestLimits and hook/budgets.rs prompt_chars 8000 both hold the request limit"}
+{"item": "05.30", "concept": "target of a call in the digest", "family": "spec", "topic": "capabilities", "same_as": ["05.29"], "note": "at most 5 commands"}
+{"item": "05.31", "concept": "digest on first prompt", "family": "spec", "topic": "capabilities", "same_as": ["05.29"], "note": ""}
+{"item": "05.32", "concept": "transcript records left out of the digest", "family": "spec", "topic": "capabilities", "same_as": ["05.29"], "note": ""}
+{"item": "05.33", "concept": "no selector call without candidates", "family": "spec", "topic": "capabilities", "same_as": [], "note": ""}
+{"item": "05.34", "concept": "capabilities switched off by variable", "family": "spec", "topic": "capabilities", "same_as": [], "note": "FORGE_CAPABILITIES=off"}
+{"item": "05.35", "concept": "one selector call per trigger", "family": "spec", "topic": "capabilities", "same_as": [], "note": ""}
+{"item": "05.36", "concept": "selector asked only with consent and key", "family": "spec", "topic": "capabilities", "same_as": ["05.37"], "note": ""}
+{"item": "05.37", "concept": "consent at apply --user", "family": "spec", "topic": "capabilities", "same_as": ["05.36", "05.38"], "note": ""}
+{"item": "05.38", "concept": "new disclosure asks consent again", "family": "spec", "topic": "capabilities", "same_as": ["05.37"], "note": ""}
+{"item": "05.39", "concept": "selector key read and replaced", "family": "spec", "topic": "capabilities", "same_as": [], "note": ""}
+{"item": "05.40", "concept": "storage of consent and key", "family": "spec", "topic": "state-cache", "same_as": ["12.48"], "note": "`<state>/user/selector/` 0700/0600"}
+{"item": "05.41", "concept": "key confined to authorization", "family": "spec", "topic": "capabilities", "same_as": ["05.42"], "note": ""}
+{"item": "05.42", "concept": "hooks never read key from environment", "family": "spec", "topic": "capabilities", "same_as": ["05.41"], "note": ""}
+{"item": "05.43", "concept": "selector timeout and unreachable outcome", "family": "spec", "topic": "capabilities", "same_as": ["01.13", "05.44", "05.45", "05.46"], "note": "machine note"}
+{"item": "05.44", "concept": "refused selector key outcome", "family": "spec", "topic": "capabilities", "same_as": ["05.43"], "note": "config note"}
+{"item": "05.45", "concept": "other selector failure outcome", "family": "spec", "topic": "capabilities", "same_as": ["05.43"], "note": "forge-failure note"}
+{"item": "05.46", "concept": "selector failure never reaches agent", "family": "spec", "topic": "capabilities", "same_as": ["01.13"], "note": "not retried"}
+{"item": "05.47", "concept": "selector configuration override", "family": "spec", "topic": "documents-config", "same_as": ["12.49"], "note": "whole replace"}
+{"item": "05.48", "concept": "capability log decision line", "family": "spec", "topic": "state-cache", "same_as": ["05.60"], "note": ""}
+{"item": "05.49", "concept": "status of capabilities", "family": "spec", "topic": "report-status", "same_as": [], "note": ""}
+{"item": "05.50", "concept": "additional context of selected capabilities", "family": "spec", "topic": "notes-text-output", "same_as": ["05.51"], "note": "code forge-capabilities deliver.rs ON_DEMAND_HEADING"}
+{"item": "05.51", "concept": "on-demand line", "family": "spec", "topic": "notes-text-output", "same_as": ["05.50"], "note": ""}
+{"item": "05.52", "concept": "yields_to suppression", "family": "spec", "topic": "capabilities", "same_as": [], "note": ""}
+{"item": "05.53", "concept": "capability given once per session", "family": "spec", "topic": "capabilities", "same_as": ["05.102"], "note": ""}
+{"item": "05.54", "concept": "capabilities given again after compaction", "family": "spec", "topic": "hooks-session", "same_as": [], "note": ""}
+{"item": "05.55", "concept": "size budget of capabilities at a trigger", "family": "spec", "topic": "capabilities", "same_as": ["05.56"], "note": "8000 chars; code hook/budgets.rs capability_chars"}
+{"item": "05.56", "concept": "on-demand line that does not fit", "family": "spec", "topic": "capabilities", "same_as": ["05.55"], "note": ""}
+{"item": "05.57", "concept": "use prints a capability text", "family": "spec", "topic": "cli-composition", "same_as": ["05.99", "05.100"], "note": ""}
+{"item": "05.58", "concept": "use writes and downloads nothing", "family": "spec", "topic": "cli-composition", "same_as": [], "note": ""}
+{"item": "05.59", "concept": "use with an unavailable name", "family": "spec", "topic": "cli-composition", "same_as": ["11.14"], "note": "text defined twice in code: forge-capabilities use_cmd.rs:8 and forge-app capability.rs:39"}
+{"item": "05.60", "concept": "capability load logged from a guarded command", "family": "spec", "topic": "capabilities", "same_as": ["05.48"], "note": ""}
+{"item": "05.61", "concept": "capabilities never block a hook", "family": "spec", "topic": "capabilities", "same_as": ["01.11"], "note": "restates 01.11"}
+{"item": "05.62", "concept": "capability has no test cases", "family": "spec", "topic": "test-harness", "same_as": ["02.63"], "note": "Formats table still lists `tests.selected` and `tests.not_selected`"}
+{"item": "05.65", "concept": "duplicate relevant statement lint", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.60"], "note": "named `duplicate-relevant`; code load/items.rs warns without a lint name"}
+{"item": "05.94", "concept": "active gate of a catalogue", "family": "spec", "topic": "capabilities", "same_as": ["05.15"], "note": ""}
+{"item": "05.95", "concept": "entries of a catalogue", "family": "spec", "topic": "capabilities", "same_as": [], "note": ""}
+{"item": "05.96", "concept": "catalogue rule and name validated at load", "family": "spec", "topic": "packs-loading-model", "same_as": ["04.21", "04.22"], "note": ""}
+{"item": "05.97", "concept": "order of entries in reach", "family": "spec", "topic": "capabilities", "same_as": ["05.98"], "note": "distance, path, line"}
+{"item": "05.98", "concept": "inherited reach", "family": "spec", "topic": "capabilities", "same_as": ["05.97"], "note": ""}
+{"item": "05.99", "concept": "use prints a catalogue listing", "family": "spec", "topic": "cli-composition", "same_as": ["05.57"], "note": "`(none yet)`"}
+{"item": "05.100", "concept": "name of a catalogue and use resolution", "family": "spec", "topic": "capabilities", "same_as": ["05.57"], "note": "capability name defined the same way (Definitions)"}
+{"item": "05.101", "concept": "catalogue given after an edit", "family": "spec", "topic": "hooks-session", "same_as": ["05.102", "05.103"], "note": "at most 40 lines"}
+{"item": "05.102", "concept": "catalogue given once per turn", "family": "spec", "topic": "hooks-session", "same_as": ["05.53"], "note": ""}
+{"item": "05.103", "concept": "order of catalogues in additional context", "family": "spec", "topic": "notes-text-output", "same_as": ["05.50"], "note": ""}
+{"item": "05.104", "concept": "unreadable catalogue", "family": "spec", "topic": "capabilities", "same_as": ["01.4"], "note": "machine note"}
+{"item": "05.105", "concept": "status of catalogues", "family": "spec", "topic": "report-status", "same_as": [], "note": ""}
+{"item": "05.106", "concept": "catalogue test cases", "family": "spec", "topic": "test-harness", "same_as": ["02.62"], "note": "02.62 names only rules and policies"}
+{"item": "05.107", "concept": "preferred-tool migration norm and capability", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.158"], "note": "SIZE: one item defines four declaration sites, naming, norm text and capability"}
+{"item": "05.66", "concept": "where setups are proposed", "family": "spec", "topic": "apply-writing", "same_as": ["05.91"], "note": ""}
+{"item": "05.67", "concept": "open setup in a unit", "family": "spec", "topic": "apply-writing", "same_as": ["05.79"], "note": "run atoms answered at apply; top unit proposed"}
+{"item": "05.68", "concept": "personal rule in a setup when", "family": "spec", "topic": "conditions-plan", "same_as": ["07.18"], "note": ""}
+{"item": "05.69", "concept": "order of setup proposals", "family": "spec", "topic": "apply-writing", "same_as": [], "note": "Formats: order default 100; code load/items/setup.rs:64 defaults to 0"}
+{"item": "05.70", "concept": "setup proposal question", "family": "spec", "topic": "notes-text-output", "same_as": [], "note": ""}
+{"item": "05.71", "concept": "--yes accepts every setup", "family": "spec", "topic": "cli-composition", "same_as": ["07.28"], "note": ""}
+{"item": "05.72", "concept": "setup without terminal or --yes", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "05.73", "concept": "status of open setups", "family": "spec", "topic": "report-status", "same_as": [], "note": ""}
+{"item": "05.74", "concept": "accepted setup runs actions in order", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "05.75", "concept": "failed setup action rollback", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "05.76", "concept": "setup files in to-commit line", "family": "spec", "topic": "apply-writing", "same_as": ["10.74"], "note": ""}
+{"item": "05.77", "concept": "declined setup decided off", "family": "spec", "topic": "documents-config", "same_as": ["07.20"], "note": "literal 'declined at forge apply' in forge_yaml.rs DECLINED and again in apply/round.rs:58"}
+{"item": "05.78", "concept": "accepted setup files are the project's", "family": "spec", "topic": "apply-writing", "same_as": ["01.20", "05.89"], "note": ""}
+{"item": "05.79", "concept": "accepted setup proposed again", "family": "spec", "topic": "apply-writing", "same_as": ["05.67"], "note": ""}
+{"item": "05.80", "concept": "apply rounds after a setup", "family": "spec", "topic": "apply-writing", "same_as": ["06.99"], "note": "at most three rounds"}
+{"item": "05.81", "concept": "edit action adds only what is lacking", "family": "spec", "topic": "apply-writing", "same_as": ["01.22"], "note": ""}
+{"item": "05.82", "concept": "setup waiting for packages", "family": "spec", "topic": "apply-writing", "same_as": ["05.83", "05.84"], "note": "Forge never installs a package"}
+{"item": "05.83", "concept": "requirement of an add action", "family": "spec", "topic": "apply-writing", "same_as": ["05.82"], "note": ""}
+{"item": "05.84", "concept": "needs of a setup with add", "family": "spec", "topic": "packs-loading-model", "same_as": ["05.82"], "note": ""}
+{"item": "05.85", "concept": "template action", "family": "spec", "topic": "apply-writing", "same_as": ["02.36"], "note": ""}
+{"item": "05.86", "concept": "operation action", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "05.87", "concept": "open include setup", "family": "spec", "topic": "apply-writing", "same_as": ["06.60", "06.61"], "note": ""}
+{"item": "05.88", "concept": "include setup the dialect cannot make", "family": "spec", "topic": "apply-writing", "same_as": ["06.62"], "note": ""}
+{"item": "05.89", "concept": "accepted include line recorded as included", "family": "spec", "topic": "apply-writing", "same_as": ["01.21", "10.31"], "note": ""}
+{"item": "05.90", "concept": "declined include and the audit", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.66"], "note": ""}
+{"item": "05.91", "concept": "setups never in hooks", "family": "spec", "topic": "hooks-session", "same_as": ["05.66", "05.14"], "note": ""}
+{"item": "05.92", "concept": "yaml setup action", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "05.93", "concept": "ignore setup action", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}

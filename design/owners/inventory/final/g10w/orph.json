@@ -1,0 +1,10 @@
+[
+ [
+  "ver/g10:missed3",
+  "crates/forge-app/src/pack/mod.rs:67 pack::schemas() has no caller (forge-cli has no `pack schemas` command) yet crates/forge-app/src/lib.rs:15 lists it; the only consumer of forge_packs::schemas() writing files is the library test above (dead, outside these families, noted while checking)."
+ ],
+ [
+  "ver/g10:missed5",
+  "crates/forge-tests/src/uv.rs:129 python312(): unlike tool_bin it does not set UV_PYTHON_PREFERENCE=only-managed for the find, and runs a raw Command with the developer's environment, so a developer's UV_PYTHON_PREFERENCE/UV_PYTHON changes which interpreter the test gets (drift, test-harness)."
+ ]
+]

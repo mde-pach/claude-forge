@@ -1,0 +1,284 @@
+crates/forge-app/src/self_update.rs:87:    std::fs::copy(&binary, &temp).map_err(|e| AppError::io(&temp, e))?;
+crates/forge-app/src/self_update.rs:88:    std::fs::rename(&temp, &installed).map_err(|e| AppError::io(&installed, e))?;
+crates/forge-app/src/exec.rs:105:        forge_core::fs::write_atomic_mode(&path, script.as_bytes(), forge_core::fs::Mode::Set(0o755))
+crates/forge-app/src/forge_yaml.rs:136:                std::fs::create_dir_all(dir).map_err(|e| AppError::io(dir, e))?;
+crates/forge-app/src/forge_yaml.rs:138:            std::fs::write(path, text).map_err(|e| AppError::io(path, e))?;
+crates/forge-app/src/audit.rs:111:        let mut table = self.table.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+crates/forge-app/src/audit.rs:241:        std::fs::write(&empty, "").ok()?;
+crates/forge-app/src/audit.rs:249:        let _ = std::fs::remove_file(&empty);
+crates/forge-app/src/audit.rs:318:            let _ = std::fs::create_dir_all(dir);
+crates/forge-app/src/audit.rs:320:        if std::fs::write(at, content).is_ok() {
+crates/forge-app/src/audit.rs:330:                let _ = std::fs::remove_dir_all(p);
+crates/forge-app/src/audit.rs:332:                let _ = std::fs::remove_file(p);
+crates/forge-app/src/activate.rs:124:        let _ = writeln!(std::io::stdout().lock(), "{}", lines.join("\n"));
+crates/forge-app/src/pipeline.rs:252:        let mut table = self.table.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+crates/forge-app/src/pack/policy.rs:113:    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+crates/forge-app/src/pack/policy.rs:116:        std::fs::set_permissions(dir.join(rel), std::fs::Permissions::from_mode(0o755)).map_err(|e| e.to_string())?;
+crates/forge-app/src/pack/policy.rs:182:            let _ = std::fs::remove_dir_all(&dir);
+crates/forge-app/src/pack/test.rs:57:    std::fs::create_dir_all(&scratch).map_err(|e| AppError::io(scratch.clone(), e))?;
+crates/forge-app/src/pack/test.rs:68:            let _ = std::fs::remove_dir_all(&scratch);
+crates/forge-app/src/pack/test.rs:93:    let _ = std::fs::remove_dir_all(&scratch);
+crates/forge-app/src/pack/test.rs:145:        if let Ok(mut s) = self.sockets.lock() {
+crates/forge-app/src/pack/test.rs:157:        if let Ok(mut s) = self.sockets.lock() {
+crates/forge-app/src/pack/test.rs:168:        let all = self.sockets.lock().map(|mut s| std::mem::take(&mut *s)).unwrap_or_default();
+crates/forge-app/src/pack/rules.rs:68:                            if let Ok(mut v) = prepared.lock() {
+crates/forge-app/src/pack/rules.rs:132:            let _ = std::fs::remove_dir_all(self.ctx.world.home.repo_state_dir(&repo));
+crates/forge-app/src/pack/rules.rs:134:        let _ = std::fs::remove_dir_all(dir);
+crates/forge-app/src/pack/catalogue.rs:23:    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+crates/forge-app/src/pack/catalogue.rs:45:            let _ = std::fs::remove_dir_all(&dir);
+crates/forge-app/src/pack/judge.rs:149:        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+crates/forge-app/src/pack/files.rs:13:            std::fs::create_dir_all(parent)?;
+crates/forge-app/src/pack/files.rs:19:        std::fs::write(&p, text)?;
+crates/forge-app/src/pack/files.rs:37:        let meta = p.symlink_metadata()?;
+crates/forge-app/src/pack/files.rs:40:                std::fs::remove_dir(&p)?;
+crates/forge-app/src/pack/files.rs:48:            std::fs::remove_file(&p)?;
+crates/forge-app/src/pack/files.rs:73:            let _ = if p.is_dir() { std::fs::remove_dir_all(&p) } else { std::fs::remove_file(&p) };
+crates/forge-app/src/pack/install.rs:35:        if link.symlink_metadata().is_err() {
+crates/forge-app/src/pack/install.rs:36:            std::os::unix::fs::symlink(&i.at, &link)?;
+crates/forge-app/src/pack/install.rs:42:        std::fs::create_dir_all(&info)?;
+crates/forge-app/src/pack/install.rs:46:        std::fs::write(file, text)?;
+crates/forge-app/src/pack/install.rs:131:        let lock = self.installs.lock().map(|mut m| m.entry(name.to_string()).or_default().clone()).ok();
+crates/forge-app/src/pack/install.rs:132:        let _held = lock.as_ref().map(|l| l.lock());
+crates/forge-app/src/pack/install.rs:135:            let _ = std::fs::remove_dir_all(&project);
+crates/forge-app/src/pack/install.rs:136:            std::fs::create_dir_all(&project).map_err(io)?;
+crates/forge-app/src/pack/install.rs:159:            std::fs::write(&marker, key).map_err(io)?;
+crates/forge-app/src/hook/snapshot.rs:114:                    std::fs::copy(&src, &dst).map_err(|e| HookError::state(&dst, e))?;
+crates/forge-app/src/hook/snapshot.rs:209:                std::fs::copy(&index, &mine).map_err(|e| HookError::state(&mine, e))?;
+crates/forge-app/src/hook/snapshot.rs:211:                let _ = std::fs::remove_file(&mine);
+crates/forge-app/src/hook/notes.rs:58:        let _ = std::fs::remove_file(&self.file);
+crates/forge-app/src/hook/runtime/effects.rs:27:        std::fs::create_dir_all(dir).map_err(|e| HookError::state(dir, e))?;
+crates/forge-app/src/hook/runtime/effects.rs:30:        std::fs::OpenOptions::new().create(true).append(true).open(path).map_err(|e| HookError::state(path, e))?;
+crates/forge-app/src/hook/runtime/effects.rs:47:            let _ = std::fs::remove_dir_all(store.bases_dir().join(id));
+crates/forge-app/src/hook/runtime/effects.rs:94:            let _ = std::fs::remove_dir_all(store.bash_dir());
+crates/forge-app/src/hook/runtime/effects.rs:101:    std::fs::symlink_metadata(path)
+crates/forge-app/src/hook/runtime/effects.rs:129:                let _ = std::fs::remove_dir_all(&p);
+crates/forge-app/src/hook/runtime/effects.rs:137:                let _ = std::fs::remove_file(&p);
+crates/forge-app/src/hook/runtime/planning.rs:198:            plan.tool_configs = self.cells.asked.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone();
+crates/forge-app/src/hook/runtime/planning.rs:256:            let mut asked = asked.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+crates/forge-apply/src/write.rs:7:use forge_core::fs::{Mode, write_atomic, write_atomic_mode};
+crates/forge-apply/src/write.rs:82:        After::Text { text, mode: FileMode::Plain } => write_atomic(abs, text.as_bytes()).map_err(into),
+crates/forge-apply/src/write.rs:84:            write_atomic_mode(abs, text.as_bytes(), Mode::Set(0o755)).map_err(into)
+crates/forge-apply/src/write.rs:86:        After::Deleted => gone(std::fs::remove_file(abs)),
+crates/forge-apply/src/write.rs:87:        After::DirDeleted => gone(std::fs::remove_dir_all(abs)),
+crates/forge-apply/src/write.rs:107:        if std::fs::remove_dir(&dir).is_err() {
+crates/forge-apply/src/write.rs:127:            Some(t) => write_atomic(&path, t.as_bytes()).map_err(|e| e.source),
+crates/forge-apply/src/write.rs:128:            None => gone(std::fs::remove_file(&path)),
+crates/forge-app/src/hook/store.rs:7:use std::fs::{File, OpenOptions};
+crates/forge-app/src/hook/store.rs:12:use forge_core::fs::{Mode, write_atomic_mode};
+crates/forge-app/src/hook/store.rs:135:    std::fs::set_permissions(dir, std::fs::Permissions::from_mode(PRIVATE_DIR)).map_err(|e| HookError::state(dir, e))
+crates/forge-app/src/hook/store.rs:141:    write_atomic_mode(path, &bytes, Mode::Set(PRIVATE_FILE)).map_err(|e| HookError::state(path, e.source))
+crates/forge-app/src/hook/store.rs:185:        let file = OpenOptions::new()
+crates/forge-app/src/hook/store.rs:191:        file.lock().map_err(|e| HookError::state(&path, e))?;
+crates/forge-app/src/hook/store.rs:328:        let _ = std::fs::remove_file(self.bash_dir().join(format!("{}.index", id.as_str())));
+crates/forge-app/src/hook/store.rs:348:                            .is_ok_and(|b| write_atomic_mode(&dir.join(&copy), &b, Mode::Set(PRIVATE_FILE)).is_ok());
+crates/forge-app/src/hook/store.rs:358:        let _ = std::fs::remove_dir_all(self.mirror_dir());
+crates/forge-app/src/hook/store.rs:364:        let _ = std::fs::remove_file(self.bash_meta(id));
+crates/forge-app/src/hook/store.rs:365:        let _ = std::fs::remove_file(self.bash_dir().join(format!("{}.index", id.as_str())));
+crates/forge-app/src/hook/mod.rs:121:        match scope.store.lock() {
+crates/forge-app/src/hook/mod.rs:148:        lock = scope.store.lock().ok();
+crates/forge-capabilities/src/log.rs:6:use std::os::unix::fs::OpenOptionsExt;
+crates/forge-capabilities/src/log.rs:88:            std::fs::create_dir_all(dir).map_err(err)?;
+crates/forge-capabilities/src/log.rs:91:            std::fs::OpenOptions::new().create(true).append(true).mode(FILE_MODE).open(&self.path).map_err(err)?;
+crates/forge-app/src/hook/runtime/types.rs:148:        let _ = std::fs::remove_dir_all(&self.dir);
+crates/forge-app/src/hook/runtime/types.rs:151:            let _ = std::fs::remove_dir(parent);
+crates/forge-app/src/hook/runtime/types.rs:160:        std::fs::write(&at, bytes).ok().map(|()| at)
+crates/forge-capabilities/src/store.rs:9:use forge_core::fs::{Mode, write_atomic_mode};
+crates/forge-capabilities/src/store.rs:119:        std::fs::create_dir_all(&self.dir).map_err(err(&self.dir))?;
+crates/forge-capabilities/src/store.rs:120:        std::fs::set_permissions(&self.dir, std::fs::Permissions::from_mode(DIR_MODE)).map_err(err(&self.dir))?;
+crates/forge-capabilities/src/store.rs:122:        write_atomic_mode(&path, text.as_bytes(), Mode::Set(FILE_MODE))
+crates/forge-check/src/scratch.rs:17:        std::fs::create_dir_all(&dir).map_err(|e| CheckError::io("the run's scratch directory", e))?;
+crates/forge-check/src/scratch.rs:30:        let _ = std::fs::remove_dir_all(&self.dir);
+crates/forge-check/src/tools.rs:75:        self.table.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+crates/forge-check/src/change.rs:111:        std::fs::create_dir_all(dir).map_err(|e| CheckError::io("creating the base copies", e))?;
+crates/forge-check/src/change.rs:113:    std::fs::write(&copy, bytes).map_err(|e| CheckError::io(format!("writing {}", copy.display()), e))?;
+crates/forge-check/src/change.rs:352:        std::fs::create_dir_all(&base_copies).map_err(|e| CheckError::io("creating the base copies", e))?;
+crates/forge-check/src/writes.rs:43:        std::fs::write(&path, &patch).map_err(|e| CheckError::io("the unstaged edits' patch", e))?;
+crates/forge-check/src/writes.rs:55:            Ok(_) => std::fs::remove_file(&path).map_err(|e| CheckError::io("the unstaged edits' patch", e)),
+crates/forge-check/src/exec/shell.rs:205:    std::fs::create_dir_all(&dir).map_err(|e| Skip::CouldNotStart(format!("{}: {e}", dir.display())))?;
+crates/forge-check/src/exec/shell.rs:234:    std::fs::create_dir_all(&bin).map_err(|e| Skip::CouldNotStart(format!("{}: {e}", bin.display())))?;
+crates/forge-check/src/exec/shell.rs:245:    std::fs::write(path, text)?;
+crates/forge-check/src/exec/shell.rs:249:        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755))?;
+crates/forge-check/src/exec/action/tool.rs:99:    std::fs::create_dir_all(&work).map_err(|e| Skip::CouldNotStart(format!("{}: {e}", work.display())))?;
+crates/forge-check/src/exec/action/tool.rs:245:        std::fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))?;
+crates/forge-check/src/exec/action/code.rs:146:    let _ = std::fs::create_dir_all(&tmp);
+crates/forge-cli/src/internal.rs:31:            let mut out = std::io::stdout().lock();
+crates/forge-cli/src/terminal.rs:19:    if let Ok(mut held) = HELD.lock() {
+crates/forge-cli/src/terminal.rs:26:    let lines = HELD.lock().ok().and_then(|mut h| h.take()).unwrap_or_default();
+crates/forge-cli/src/terminal.rs:39:    match HELD.lock() {
+crates/forge-cli/src/terminal.rs:65:        let mut out = std::io::stdout().lock();
+crates/forge-cli/src/terminal.rs:73:        let _ = std::io::stderr().lock().write_all(person_lines(&line).as_bytes());
+crates/forge-cli/src/terminal.rs:84:        let _ = std::io::stdin().lock().read_line(&mut line);
+crates/forge-cli/src/terminal.rs:89:        let mut err = std::io::stderr().lock();
+crates/forge-check/src/base_tree.rs:75:    let m = std::fs::symlink_metadata(src)?;
+crates/forge-check/src/base_tree.rs:77:        std::fs::create_dir_all(d)?;
+crates/forge-check/src/base_tree.rs:79:    if m.file_type().is_symlink() {
+crates/forge-check/src/base_tree.rs:80:        std::os::unix::fs::symlink(std::fs::read_link(src)?, dst)
+crates/forge-check/src/base_tree.rs:82:        std::fs::create_dir_all(dst)?;
+crates/forge-check/src/base_tree.rs:88:        std::fs::copy(src, dst).map(|_| ())
+crates/forge-check/src/base_tree.rs:94:        std::fs::create_dir_all(d)?;
+crates/forge-check/src/base_tree.rs:96:    std::os::unix::fs::symlink(to, at)
+crates/forge-check/src/base_tree.rs:100:    let Ok(m) = std::fs::symlink_metadata(p) else {
+crates/forge-check/src/base_tree.rs:116:    std::fs::create_dir_all(dest.join(rel))?;
+crates/forge-check/src/base_tree.rs:125:        if ft.is_symlink() {
+crates/forge-check/src/base_tree.rs:144:    std::fs::read_dir(dir).map(|rd| rd.flatten().any(|e| e.file_type().is_ok_and(|t| t.is_symlink()))).unwrap_or(false)
+crates/forge-check/src/base_tree.rs:150:        let _ = std::fs::remove_dir_all(dest);
+crates/forge-check/src/base_tree.rs:151:        std::fs::create_dir_all(dest).map_err(|e| format!("the copy could not be made ({e})"))?;
+crates/forge-check/src/base_tree.rs:179:        for (src, f) in unchanged.filter(|(src, _)| src.symlink_metadata().is_ok()).chain(base) {
+crates/forge-check/src/base_tree.rs:196:        for f in paths.filter(|f| !f.is_empty() && !(self.tool_cache)(f) && dest.join(f).symlink_metadata().is_err()) {
+crates/forge-cli/src/main.rs:53:    let _ = std::io::stderr().lock().write_all(person_lines(text).as_bytes());
+crates/forge-cli/src/main.rs:103:        forge_core::world::proc::reap(std::io::stdin().lock());
+crates/forge-cli/src/main.rs:205:            let _ = std::io::stdout().lock().write_all(line.as_bytes());
+crates/forge-cli/src/main.rs:269:    stdin.lock().read_to_end(&mut bytes).ok().map(|_| bytes)
+crates/forge-cli/src/main.rs:277:    let _ = std::io::stdout().lock().write_all(&emitted.stdout);
+crates/forge-cli/src/main.rs:278:    let _ = std::io::stderr().lock().write_all(&emitted.stderr);
+crates/forge-core/src/release.rs:6:use std::fs::{self, File, OpenOptions};
+crates/forge-core/src/release.rs:43:        fs::create_dir_all(dir)?;
+crates/forge-core/src/release.rs:45:    OpenOptions::new().create(true).truncate(false).write(true).open(path)
+crates/forge-core/src/release.rs:49:/// it into a new stage directory beside `place` (mode `0777` less the umask, as `create_dir` gives). The caller holds
+crates/forge-core/src/release.rs:54:    fs::create_dir_all(dir).map_err(cache("cannot create its directory"))?;
+crates/forge-core/src/fs.rs:29:pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), WriteError> {
+crates/forge-core/src/fs.rs:30:    write_atomic_mode(path, bytes, Mode::Keep)
+crates/forge-core/src/fs.rs:34:pub fn write_atomic_mode(path: &Path, bytes: &[u8], mode: Mode) -> Result<(), WriteError> {
+crates/forge-core/src/fs.rs:37:    fs::create_dir_all(dir).map_err(err)?;
+crates/forge-core/src/fs.rs:42:    // A new file under `Keep` gets `0666` less the umask, as `File::create` gives.
+crates/forge-core/src/fs.rs:50:        tmp.as_file().set_permissions(fs::Permissions::from_mode(bits)).map_err(err)?;
+crates/forge-core/src/fs.rs:74:        fs::create_dir_all(d).map_err(|e| (d.to_path_buf(), e))?;
+crates/forge-core/src/fs.rs:76:    fs::write(dst, bytes).map_err(|e| (dst.to_path_buf(), e))
+crates/forge-core/src/world/git.rs:9:use crate::fs::{is_executable, write_atomic};
+crates/forge-core/src/world/git.rs:90:                let _ = write_atomic(&self.0.fact, r.as_os_str().as_encoded_bytes());
+crates/forge-check/src/exec/action.rs:238:            let _ = std::fs::write(root.join(path), b);
+crates/forge-core/src/world/proc.rs:236:                        if let Ok(mut b) = sink.lock() {
+crates/forge-core/src/world/proc.rs:250:        self.bytes.lock().map(|mut b| std::mem::take(&mut *b)).unwrap_or_default()
+crates/forge-core/src/world/proc.rs:262:        if let Ok(groups) = self.running.lock() {
+crates/forge-core/src/world/proc.rs:340:        if let Ok(mut groups) = self.running.lock() {
+crates/forge-core/src/world/proc.rs:344:        if let Ok(mut groups) = self.running.lock() {
+crates/forge-core/src/world/proc.rs:570:        let Ok(mut pipe) = self.pipe.lock() else { return };
+crates/forge-core/src/world/debug.rs:16:    let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(path) else {
+crates/forge-check/src/exec/mod.rs:87:            let mut map = self.outcomes.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+crates/forge-check/src/exec/mod.rs:96:            let mut map = self.performed.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+crates/forge-extensions/src/terraform/tflint.rs:81:    create_dir(&plugins)?;
+crates/forge-extensions/src/terraform/tflint.rs:86:        create_dir(&dir)?;
+crates/forge-extensions/src/terraform/tflint.rs:90:        let linked = std::os::unix::fs::symlink(program, &link);
+crates/forge-extensions/src/terraform/tflint.rs:92:        let linked = std::fs::copy(program, &link).map(drop);
+crates/forge-extensions/src/terraform/tflint.rs:97:    std::fs::write(&config, hcl).map_err(|source| ExtError::Write { path: config.clone(), source })?;
+crates/forge-extensions/src/terraform/tflint.rs:155:fn create_dir(dir: &Path) -> Result<(), ExtError> {
+crates/forge-extensions/src/terraform/tflint.rs:156:    std::fs::create_dir_all(dir).map_err(|source| ExtError::Write { path: PathBuf::from(dir), source })
+crates/forge-extensions/src/python/whole.rs:116:                std::fs::create_dir_all(parent)
+crates/forge-extensions/src/python/whole.rs:119:            std::fs::write(&path, text).map_err(|source| ExtError::Write { path: path.clone(), source })?;
+crates/forge-extensions/src/openapi/specs.rs:148:                std::fs::create_dir_all(dir).map_err(|source| ExtError::Write { path: dir.to_path_buf(), source })?;
+crates/forge-extensions/src/openapi/specs.rs:150:            std::fs::write(&path, text).map_err(|source| ExtError::Write { path: path.clone(), source })?;
+crates/forge-core/src/archive.rs:76:        fs::set_permissions(dest.join(n), fs::Permissions::from_mode(0o755))?;
+crates/forge-core/src/archive.rs:112:    let mut out = File::create(to)?;
+crates/forge-core/src/glob.rs:80:        if let Some(glob) = compiled.lock().ok().and_then(|map| map.get(&key).cloned()) {
+crates/forge-core/src/glob.rs:84:        if let Ok(mut map) = compiled.lock() {
+crates/forge-launcher/src/download.rs:78:    lock.lock().map_err(|e| io_error(&dest, e))?;
+crates/forge-launcher/src/download.rs:87:    match lock.try_lock() {
+crates/forge-launcher/src/download.rs:118:    fs::rename(stage.path().join(forge_core::PROGRAM), &dest).map_err(|e| io_error(&dest, e))?;
+crates/forge-core/src/world/http.rs:281:        std::fs::create_dir_all(dir).map_err(write_err(dir))?;
+crates/forge-model/src/ports.rs:112:        let written = std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&aside, bytes));
+crates/forge-model/src/ports.rs:113:        if written.and_then(|()| std::fs::rename(&aside, &self.path)).is_err() {
+crates/forge-model/src/ports.rs:114:            let _ = std::fs::remove_file(&aside);
+crates/forge-model/src/facts.rs:280:        if let Some(set) = self.libraries.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(&unit) {
+crates/forge-model/src/facts.rs:283:        if !self.judging_libraries.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(unit) {
+crates/forge-model/src/facts.rs:296:        self.libraries.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(unit, set);
+crates/forge-model/src/facts.rs:304:        if let Some(v) = self.facts.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(&key) {
+crates/forge-model/src/facts.rs:314:        self.facts.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(key, value.clone());
+crates/forge-extensions/src/python/condor.rs:221:                    std::fs::write(&empty, "").map_err(|source| ExtError::Write { path: empty.clone(), source })?;
+crates/forge-packs/src/source.rs:215:        } else if kind.is_file() || kind.is_symlink() && entry.path().is_file() {
+crates/forge-extensions/src/python/alembic/squawk.rs:60:    std::fs::create_dir_all(&dir).map_err(|source| ExtError::Write { path: dir.clone(), source })?;
+crates/forge-extensions/src/python/alembic/squawk.rs:75:        std::fs::write(&file, &sql.stdout).map_err(|source| ExtError::Write { path: file.clone(), source })?;
+crates/forge-extensions/src/kubernetes/helm/lint.rs:78:    std::fs::create_dir_all(&cache).map_err(|source| ExtError::Write { path: cache.clone(), source })?;
+crates/forge-extensions/src/kubernetes/helm/lint.rs:80:    std::fs::write(&file, &rendered.stdout).map_err(|source| ExtError::Write { path: file.clone(), source })?;
+crates/forge-model/src/files.rs:42:            memory.lock().unwrap_or_else(std::sync::PoisonError::into_inner).write(&|p| set.contains(p));
+crates/forge-model/src/files.rs:178:        self.memory.as_ref().map(|m| m.lock().unwrap_or_else(std::sync::PoisonError::into_inner))
+crates/forge-model/src/files.rs:182:        self.trace.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+crates/forge-model/src/files.rs:187:        let mut texts = self.texts.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+crates/forge-services/src/start.rs:70:        std::fs::create_dir_all(dir).map_err(|e| ServiceError::state(dir, e))?;
+crates/forge-services/src/start.rs:72:    forge_core::fs::write_atomic(&place.record, &bytes).map_err(|e| ServiceError::state(&place.record, e.source))
+crates/forge-services/src/server.rs:127:        let _ = std::fs::create_dir_all(dir);
+crates/forge-services/src/server.rs:129:    std::fs::OpenOptions::new().create(true).append(true).open(path).ok()
+crates/forge-services/src/child.rs:70:        let Ok(mut guard) = self.stdin.lock() else {
+crates/forge-services/src/child.rs:84:        if let Ok(mut guard) = self.stdin.lock() {
+crates/forge-services/src/child.rs:147:        self.process.lock().map_or(true, |mut p| !matches!(p.try_wait(), Ok(None)))
+crates/forge-services/src/child.rs:160:        if let Ok(mut p) = self.process.lock() {
+crates/forge-services/src/types/client.rs:293:        pump(std::io::stdin().lock(), &to_service);
+crates/forge-services/src/types/client.rs:296:    pump(from_service, std::io::stdout().lock());
+crates/forge-services/src/socket.rs:36:        std::fs::create_dir_all(dir)?;
+crates/forge-services/src/socket.rs:39:    let _ = std::fs::remove_file(&tmp);
+crates/forge-services/src/socket.rs:40:    std::os::unix::fs::symlink(to, &tmp)?;
+crates/forge-services/src/socket.rs:41:    std::fs::rename(&tmp, at)
+crates/forge-services/src/socket.rs:46:    std::fs::symlink_metadata(path).ok().map(|m| (m.dev(), m.ino()))
+crates/forge-services/src/socket.rs:64:            std::fs::create_dir_all(dir).map_err(|e| bind_error(e.to_string()))?;
+crates/forge-services/src/socket.rs:66:        match std::fs::remove_file(path) {
+crates/forge-services/src/socket.rs:94:            let _ = std::fs::remove_file(&self.path);
+crates/forge-services/src/types/running.rs:37:        let mut units = self.units.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+crates/forge-services/src/types/service/connections.rs:84:        if let Ok(mut l) = self.last.lock() {
+crates/forge-services/src/types/service/connections.rs:92:            None => (self.fingerprint.clone(), self.instances.lock().ok()?.clone(), true),
+crates/forge-services/src/types/service/connections.rs:94:                let view = self.units.lock().ok()?.get(u).cloned().unwrap_or_default();
+crates/forge-services/src/types/service/connections.rs:106:            sessions: self.sessions.lock().map(|s| s.len()).unwrap_or(0),
+crates/forge-services/src/types/service/connections.rs:117:            let Ok(view) = instance.view.lock() else { continue };
+crates/forge-services/src/types/service/connections.rs:202:    let written = out.lock().is_ok_and(|mut o| write_line(&mut *o, &json!(response)).is_ok());
+crates/forge-services/src/types/service/connections.rs:237:            if let Ok(mut s) = shared.sessions.lock() {
+crates/forge-services/src/types/service/connections.rs:243:            let last = shared.sessions.lock().is_ok_and(|mut s| s.remove(&session) && s.is_empty());
+crates/forge-services/src/mcp/proxy.rs:61:            let _ = std::fs::create_dir_all(dir);
+crates/forge-services/src/mcp/proxy.rs:114:        for line in std::io::stdin().lock().lines() {
+crates/forge-services/src/types/service/mod.rs:173:        let Ok(mut s) = self.state.view.lock() else {
+crates/forge-services/src/types/service/mod.rs:186:        if let Ok(mut s) = self.state.view.lock() {
+crates/forge-services/src/types/service/relay.rs:42:    out.lock().is_ok_and(|mut o| write_frame(&mut *o, msg).is_ok())
+crates/forge-services/src/types/service/relay.rs:63:        if let Ok(out) = gone.out.lock() {
+crates/forge-services/src/lock.rs:21:            std::fs::create_dir_all(parent).map_err(|e| ServiceError::state(parent, e))?;
+crates/forge-services/src/lock.rs:30:            match file.try_lock() {
+crates/forge-services/src/rpc.rs:127:                        if let Some(tx) = waiting.lock().ok().and_then(|mut w| w.remove(&id)) {
+crates/forge-services/src/rpc.rs:132:                        if let Ok(mut l) = listeners.lock() {
+crates/forge-services/src/rpc.rs:145:                if let Ok(mut w) = waiting.lock() {
+crates/forge-services/src/rpc.rs:167:        if awaited && let Ok(mut w) = self.waiting.lock() {
+crates/forge-services/src/rpc.rs:171:        if !sent && let Ok(mut w) = self.waiting.lock() {
+crates/forge-services/src/rpc.rs:203:        if let Ok(mut l) = self.listeners.lock() {
+crates/forge-services/src/mcp/mod.rs:187:        std::fs::create_dir_all(dir).map_err(|e| ServiceError::state(dir, e))?;
+crates/forge-services/src/mcp/mod.rs:189:    forge_core::fs::write_atomic(path, text.as_bytes()).map_err(|e| ServiceError::state(path, e.source))
+crates/forge-services/src/types/service/host.rs:141:            && self.shared.last.lock().is_ok_and(|l| l.elapsed() >= supervision.idle_stop);
+crates/forge-services/src/types/service/host.rs:352:        if let Ok(mut u) = self.shared.units.lock() {
+crates/forge-services/src/types/service/host.rs:355:        if let Ok(mut i) = self.shared.instances.lock() {
+crates/forge-services/src/types/service/host.rs:422:        if let Ok(mut i) = self.shared.instances.lock() {
+crates/forge-tools/src/resolve.rs:603:            if let Ok(mut m) = self.per_run.lock() {
+crates/forge-tools/src/ops.rs:162:        let _ = std::fs::remove_dir_all(&self.dir);
+crates/forge-tools/src/ops.rs:163:        std::fs::create_dir_all(&self.dir).map_err(|e| format!("{}: {e}", self.dir.display()))?;
+crates/forge-tools/src/ops.rs:170:            forge_core::fs::copy_replacing(&from.join(p), &self.dir.join(&at), texts)
+crates/forge-tools/src/sdk.rs:192:        std::fs::write(&path, text).map_err(|source| SdkError::Io { path: path.clone(), source })?;
+crates/forge-tools/src/sdk.rs:215:    std::fs::create_dir_all(dir).map_err(|source| SdkError::Io { path: PathBuf::from(dir), source })
+crates/forge-tools/src/versions.rs:12:use forge_core::fs::write_atomic;
+crates/forge-tools/src/versions.rs:27:        let link = fs::symlink_metadata(path).ok()?;
+crates/forge-tools/src/versions.rs:80:            if let (Some(s), Ok(mut st)) = (read, self.stored.lock()) {
+crates/forge-tools/src/versions.rs:93:        let mut st = self.stored.lock().ok()?;
+crates/forge-tools/src/versions.rs:109:        let mut st = self.stored.lock().ok()?;
+crates/forge-tools/src/versions.rs:120:        let Ok(mut st) = self.stored.lock() else {
+crates/forge-tools/src/versions.rs:141:        let Ok(st) = self.stored.lock() else { return };
+crates/forge-tools/src/versions.rs:143:            let _ = fs::create_dir_all(dir);
+crates/forge-tools/src/versions.rs:144:            let _ = write_atomic(&self.file, &bytes);
+crates/forge-tools/src/provision/path.rs:35:        if fs::symlink_metadata(&dir).is_ok_and(|m| !m.is_dir()) {
+crates/forge-tools/src/provision/path.rs:36:            fs::remove_file(&dir).map_err(fail)?;
+crates/forge-tools/src/provision/path.rs:38:        fs::create_dir_all(&dir).map_err(fail)?;
+crates/forge-tools/src/provision/path.rs:45:                tempfile::Builder::new().make_in(&dir, |p| std::os::unix::fs::symlink(&target, p)).map_err(fail)?;
+crates/forge-tools/src/provision/path.rs:72:            Some(names) if p.is_dir() && !p.is_symlink() => {
+crates/forge-tools/src/provision/path.rs:75:                    let _ = fs::remove_file(e.path());
+crates/forge-tools/src/provision/path.rs:79:                let _ = fs::remove_dir_all(&p).or_else(|_| fs::remove_file(&p));
+crates/forge-tools/src/served.rs:130:                std::fs::write(path, text).ok()?;
+crates/forge-tools/src/provision.rs:23:use forge_core::fs::{is_executable, write_atomic};
+crates/forge-tools/src/provision.rs:345:        self.installed.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+crates/forge-tools/src/provision.rs:420:        if fs::create_dir_all(dir).is_err() {
+crates/forge-tools/src/provision.rs:423:        let Ok(lock) = File::create(dir.join(".failures.lock")) else {
+crates/forge-tools/src/provision.rs:426:        if lock.lock().is_err() {
+crates/forge-tools/src/provision.rs:436:            let _ = write_atomic(&path, &bytes);
+crates/forge-tools/src/provision.rs:474:        lock.lock().map_err(Self::cache_err(pin, "cannot lock its directory"))?;
+crates/forge-tools/src/provision.rs:520:            fs::remove_dir_all(dir).map_err(Self::cache_err(pin, "cannot remove an incomplete install"))?;
+crates/forge-tools/src/provision.rs:522:        fs::rename(stage.keep(), dir).map_err(Self::cache_err(pin, "cannot move it into place"))?;
+crates/forge-tools/src/provision.rs:532:            fs::remove_dir_all(dir).map_err(Self::cache_err(pin, "cannot remove an incomplete install"))?;
+crates/forge-tools/src/provision.rs:534:        fs::create_dir_all(dir).map_err(Self::cache_err(pin, "cannot create its directory"))?;
+crates/forge-tools/src/provision.rs:540:            fs::write(dir.join(&m.file), forge_core::template::fill(&m.text, &vars))
+crates/forge-tools/src/provision.rs:568:            let _ = fs::remove_dir_all(dir);
+crates/forge-tools/src/provision.rs:592:                fs::create_dir_all(dir.join("bin"))
+crates/forge-tools/src/provision.rs:593:                    .and_then(|()| fs::write(&exe, script))
+crates/forge-tools/src/provision.rs:594:                    .and_then(|()| fs::set_permissions(&exe, fs::Permissions::from_mode(0o755)))
+crates/forge-tools/src/provision.rs:601:                let _ = fs::remove_dir_all(dir);
+crates/forge-tools/src/provision.rs:612:                let _ = fs::remove_dir_all(dir);
+crates/forge-tools/src/provision.rs:622:        fs::write(dir.join(MARKER), format!("{} {}\n", pin.tool, pin.version))

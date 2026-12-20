@@ -1,0 +1,2488 @@
+[
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "asset key of this machine in a tool pin",
+"at": "crates/forge-tests/src/npm.rs:29",
+"others": [
+"crates/forge-tests/src/uv.rs:17",
+"crates/forge-tools/src/provision.rs:45"
+],
+"what": "The harness asset key has no libc: product platform_keys tries `<os>-<arch>-musl` first on musl Linux. pinned_bun then downloads the glibc Bun on a musl machine while Forge would use the musl one.",
+"evidence": "format!(\"{os}-{arch}\")  vs  Libc::Musl => vec![format!(\"{base}-musl\"), base]",
+"severity": "defect",
+"input": "cargo t on Alpine x86_64 with no Forge-cached Bun: harness unpacks bun-linux-x64-baseline.zip (glibc), which does not run; install_npm_tools fails; Forge picks Linux-x86_64-musl",
+"_src": "h17.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "asset key of this machine in a tool pin",
+"at": "crates/forge-tests/src/uv.rs:17",
+"others": [
+"crates/forge-tests/src/npm.rs:29"
+],
+"what": "Two identical copies of the asset key (one with match, one with if).",
+"evidence": "let os = if std::env::consts::OS == \"macos\" { \"Darwin\" } else { \"Linux\" };",
+"severity": "drift",
+"input": "",
+"_src": "h17.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "executable of a pinned bundled tool",
+"at": "crates/forge-tests/src/npm.rs:86",
+"others": [
+"crates/forge-tests/src/uv.rs:28",
+"crates/forge-tests/src/fixtures.rs:220",
+"crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:49"
+],
+"what": "Four ways to get a pinned tool's executable: pinned_bun and pinned_uv (Forge's shared copy, else a harness download), installed_pin (read-only cache, then shared, else install through forge check), and setups.rs uv_exe (installed_pin for uv, a second path to the same uv as pinned_uv). pinned_bun/pinned_uv never look in FORGE_TEST_TOOL_CACHE.",
+"evidence": "let forge_copy = paths::shared_cache_root().join(\"tools/bun\")...  vs  paths::readonly_tool_cache().into_iter().chain([paths::shared_cache_root()])",
+"severity": "drift",
+"input": "CI with FORGE_TEST_TOOL_CACHE holding uv and bun and an empty shared cache: pinned_uv/pinned_bun download again although installed_pin would find them",
+"_src": "h17.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "pinned release unpacked into a directory once",
+"at": "crates/forge-tests/src/npm.rs:67",
+"others": [
+"crates/forge-tests/src/uv.rs:54",
+"crates/forge-tests/src/http.rs:224",
+"crates/forge-tests/src/pack_test.rs:183",
+"crates/forge-core/src/archive.rs:55"
+],
+"what": "Download, sha check, unpack and rename-into-place written twice (npm, uv); the tmp-then-rename pattern appears again in upstream and pack_test::ensure.",
+"evidence": "let tmp = dir.with_extension(format!(\"tmp-{}\", std::process::id())); ... if fs::rename(&tmp, dir).is_err()",
+"severity": "smell",
+"input": "",
+"_src": "h17.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "release pin of a bundled tool",
+"at": "crates/forge-tests/src/npm.rs:42",
+"others": [
+"crates/forge-tests/src/uv.rs:31"
+],
+"what": "npm reads the pin into a Pin struct; pinned_uv reads the same provision fields inline with its own `text` closure.",
+"evidence": "let text = |v: &serde_json::Value| v.as_str().expect(\"uv's provision field is a string\").to_owned();",
+"severity": "smell",
+"input": "",
+"_src": "h17.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "uv settings of the shared cache",
+"at": "crates/forge-tests/src/uv.rs:72",
+"others": [
+"crates/forge-tests/src/uv.rs:115",
+"crates/forge-tests/src/uv.rs:132",
+"crates/forge-tests/src/uv.rs:139",
+"crates/forge-tests/src/pack_test.rs:167"
+],
+"what": "UV_PYTHON_INSTALL_DIR / UV_CACHE_DIR / UV_PYTHON_PREFERENCE built five times. tool_bin and python312 use a raw Command (developer's full environment inherited) while Project::uv runs in the sandbox env.",
+"evidence": ".env(\"UV_PYTHON_INSTALL_DIR\", shared.join(\"uv-python\")).env(\"UV_CACHE_DIR\", shared.join(\"harness/uv-cache\"))",
+"severity": "drift",
+"input": "a developer with UV_NO_CACHE=1 or UV_OFFLINE=1 exported: tool_bin/python312 obey it, Project::uv does not",
+"_src": "h17.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "first executable named X on a PATH",
+"at": "crates/forge-tests/src/gg.rs:17",
+"others": [
+"crates/forge-tests/src/paths.rs:227",
+"crates/forge-tests/tests/forge/s10_apply/entries.rs:292",
+"crates/forge-app/src/exec.rs:112",
+"crates/forge-tools/src/resolve.rs:436"
+],
+"what": "Three harness lookups on a PATH (base_path, process PATH, machine_path) beside the product ones; the harness ones accept any regular file, the product requires the executable bit.",
+"evidence": ".map(|dir| dir.join(\"git\")).find(|p| p.is_file())  vs  std::fs::metadata(p).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)",
+"severity": "drift",
+"input": "a non-executable file `git` earlier on PATH: git_exe returns it, Forge skips it",
+"_src": "h17.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "version of a tool from its --version text",
+"at": "crates/forge-tests/src/gg.rs:36",
+"others": [
+"crates/forge-tools/src/versions.rs:150",
+"crates/forge-app/src/apply/ask.rs:23"
+],
+"what": "git_version re-implements versions::version_in with the same regex to predict what Forge reads; product itself has a second variant (first_version needs x.y.z).",
+"evidence": "regex::Regex::new(r\"(\\d+)\\.(\\d+)(?:\\.(\\d+))?\")",
+"severity": "drift",
+"input": "",
+"_src": "h17.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "PyPI index of the mirror",
+"at": "crates/forge-tests/src/uv.rs:153",
+"others": [
+"crates/forge-tests/src/http.rs:183"
+],
+"what": "pypi_mirror rebuilds the UV_DEFAULT_INDEX value of package_mirrors.",
+"evidence": "format!(\"{}/pypi.org/simple\", crate::http::mirror_url())",
+"severity": "smell",
+"input": "",
+"_src": "h17.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "first version number in a text",
+"at": "crates/forge-app/src/apply/ask.rs:23",
+"others": [
+"crates/forge-tools/src/versions.rs:150",
+"crates/forge-core/src/version.rs:33"
+],
+"what": "first_version re-decides 'version in a tool's output' and needs three parts, while version_in/Version::coerce accept x.y.",
+"evidence": "(parts.len() >= 3 && parts[..3].iter().all(|p| !p.is_empty()))",
+"severity": "defect",
+"input": "`claude --version` printing '2.1 (Claude Code)' -> None -> apply fails with 'Claude Code not found' though it is installed",
+"_src": "p00.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "version of an installed package from its manifest",
+"at": "crates/forge-app/src/wiring.rs:122",
+"others": [
+"crates/forge-app/src/servers.rs:372"
+],
+"what": "Two readers of the installed manifest's version: wiring parses strictly, servers coerces.",
+"evidence": "return Version::parse(&v).ok();  vs  .and_then(|v| Version::coerce(&v))",
+"severity": "defect",
+"input": "tool installed as a Python dist with 'Version: 0.6.0.post1' (or npm '2.0'): manifest_version -> None (06.15 version unknown), servers::installed -> 0.6.0",
+"_src": "p00.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "launcher script",
+"at": "crates/forge-app/src/exec.rs:92",
+"others": [
+"crates/forge-check/src/exec/shell.rs:243"
+],
+"what": "Two writers of 'sh script that execs a command' with different quoting and write paths.",
+"evidence": "\"#!/bin/sh\\n# Forge's launcher ... exec {} exec {} {} \\\"$@\\\"\\n\"",
+"severity": "smell",
+"input": "",
+"_src": "p00.findings.jsonl"
+},
+{
+"code": "DOC",
+"family": "tool-resolution-provision",
+"concept": "tool table of active enforcements",
+"at": "crates/forge-app/src/pipeline.rs:213",
+"others": [],
+"what": "Doc says capability tools are resolved at the root; the body resolves rules' enforcement tools only.",
+"evidence": "/// ... and of every tool an active capability needs, at the root.",
+"severity": "smell",
+"input": "",
+"_src": "p00.findings.jsonl"
+},
+{
+"code": "LIT",
+"family": "tool-resolution-provision",
+"concept": "package directories of an environment",
+"at": "crates/forge-app/src/environments.rs:189",
+"others": [
+"crates/forge-app/src/servers.rs:352",
+"crates/forge-ecosystems/src/python/probe.rs:46"
+],
+"what": "Probe values are a string map; 'packages' is a literal key shared by producer and two consumers.",
+"evidence": "probed.values.get(\"packages\")",
+"severity": "smell",
+"input": "",
+"_src": "p00.findings.jsonl"
+},
+{
+"code": "ERR",
+"family": "tool-run",
+"concept": "whether expected codes are on in effective config",
+"at": "crates/forge-app/src/audit.rs:241",
+"others": [
+"crates/forge-app/src/audit.rs:250"
+],
+"what": "A failed write or a run that did not run returns None, which judge reads as 'no effective check' (doc: only when the tool file gives none).",
+"evidence": "std::fs::write(&empty, \"\").ok()?; ... let OpOutcome::Ran(out) = outcome else { return None; };",
+"severity": "smell",
+"input": "",
+"_src": "p00.findings.jsonl"
+},
+{
+"code": "ERR",
+"family": "tool-run",
+"concept": "writing one audit file",
+"at": "crates/forge-app/src/audit.rs:318",
+"others": [],
+"what": "Audit case files that cannot be written are skipped silently; the tool then runs on a missing file.",
+"evidence": "let _ = std::fs::create_dir_all(dir); if std::fs::write(at, content).is_ok() {",
+"severity": "smell",
+"input": "",
+"_src": "p00.findings.jsonl"
+},
+{
+"code": "INV2",
+"family": "tool-resolution-provision",
+"concept": "network policy of a command",
+"at": "crates/forge-app/src/exec.rs:78",
+"others": [
+"crates/forge-app/src/status.rs:29",
+"crates/forge-app/src/hook/runtime/checks.rs:53",
+"crates/forge-app/src/activate.rs:133"
+],
+"what": "Each command picks its NetPolicy inline; forge exec (run on the agent's every call) uses Allowed while other hot-path commands are cache-only; hook repeats the READ_ONLY value as a literal.",
+"evidence": "crate::check::checking(ctx, &loaded, NetPolicy::Allowed, |c| {",
+"severity": "drift",
+"input": "agent calls a launched tool whose pin is missing: `forge exec` may download inside the agent's command",
+"_src": "p00.findings.jsonl"
+},
+{
+"code": "LIT",
+"family": "tool-resolution-provision",
+"concept": "bare numbers and durations",
+"at": "crates/forge-app/src/environments.rs:29",
+"others": [
+"crates/forge-app/src/audit.rs:215",
+"crates/forge-app/src/exec.rs:30",
+"crates/forge-app/src/exec.rs:36",
+"crates/forge-app/src/exec.rs:105",
+"crates/forge-app/src/self_update.rs:16"
+],
+"what": "ASK_LIMIT 20s outside the policy tables; exit -1, 127, 126, mode 0o755, LATEST_LIMIT inline.",
+"evidence": "const ASK_LIMIT: Duration = Duration::from_secs(20);",
+"severity": "smell",
+"input": "",
+"_src": "p00.findings.jsonl"
+},
+{
+"code": "INV4",
+"family": "tool-resolution-provision",
+"concept": "dev package of a tool",
+"at": "crates/forge-app/src/pipeline.rs:281",
+"others": [],
+"what": "An ecosystem's version-constraint syntax ('>=') is written in engine code.",
+"evidence": "spec.oldest().map(|v| format!(\">={v}\"))",
+"severity": "smell",
+"input": "",
+"_src": "p00.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "audit test file names and places",
+"at": "crates/forge-app/src/audit.rs:148",
+"others": [
+"crates/forge-app/src/audit.rs:231",
+"crates/forge-app/src/audit.rs:151",
+"crates/forge-app/src/audit.rs:233",
+"crates/forge-app/src/audit.rs:160",
+"crates/forge-app/src/audit.rs:234"
+],
+"what": "runs and effective compute cwd, the language example extension and the forge_audit_{pid}_{n} name twice.",
+"evidence": "let name = format!(\"forge_audit_{}_{}{ext}\", std::process::id(), ...)",
+"severity": "smell",
+"input": "",
+"_src": "p00.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "tool operation outcome as a result",
+"at": "crates/forge-app/src/pipeline.rs:257",
+"others": [
+"crates/forge-app/src/audit.rs:198",
+"crates/forge-check/src/exec/action/once.rs:86",
+"crates/forge-tools/src/sdk.rs:119"
+],
+"what": "OpOutcome mapped to a status/error in four places.",
+"evidence": "OpOutcome::Usage(u) => Err(u.to_string()), OpOutcome::Failed(f) => Err(f.to_string()), OpOutcome::Unserved(why) => Err(why),",
+"severity": "smell",
+"input": "",
+"_src": "p00.findings.jsonl"
+},
+{
+"code": "INV3",
+"family": "tool-run",
+"concept": "process id",
+"at": "crates/forge-app/src/audit.rs:160",
+"others": [
+"crates/forge-app/src/check.rs:97"
+],
+"what": "std::process::id read in use-case code for file and holder names, outside the World.",
+"evidence": "format!(\"check-{}\", std::process::id())",
+"severity": "smell",
+"input": "",
+"_src": "p00.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "whether a tool is configured for a unit",
+"at": "crates/forge-app/src/hook/runtime/planning.rs:252",
+"others": [
+"crates/forge-app/src/wiring.rs:377",
+"crates/forge-app/src/wiring.rs:381"
+],
+"what": "A second ToolsConfigured with the same answers; project_configures is identical.",
+"evidence": "self.specs.get(tool).is_none_or(|s| forge_tools::config::configured(s, self.root, unit_dir))",
+"severity": "drift",
+"input": "",
+"_src": "p01.findings.jsonl"
+},
+{
+"code": "ERR",
+"family": "tool-resolution-provision",
+"concept": "launcher directories of exposed tools",
+"at": "crates/forge-app/src/hook/runtime/mod.rs:512",
+"others": [],
+"what": "A launcher write failure drops the tool from PATH with no note.",
+"evidence": ".filter_map(|(id, t)| crate::exec::write_launchers(&home.launch_dir(&id), forge, &t.tool, &t.names).ok())",
+"severity": "smell",
+"input": "",
+"_src": "p01.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "tools a rule's enforcements run",
+"at": "crates/forge-app/src/pack/project.rs:75",
+"others": [
+"crates/forge-packs/src/model/items.rs:499",
+"crates/forge-app/src/report/sources/rules.rs:77",
+"crates/forge-check/src/exec/shell.rs:210",
+"crates/forge-packs/src/load/checks.rs:275"
+],
+"what": "pack test counts extension code tools and {op:tool/op} tools; Enforcement::tools (used by the report's why_not_in) counts neither. {op:} is re-parsed from script text in three crates instead of once at load (DR1).",
+"evidence": "script.split(\"{op:\").skip(1).filter_map(|s| s.split_once('/').and_then(|(t, _)| ToolId::parse(t).ok()))",
+"severity": "drift",
+"_src": "p02.findings.jsonl"
+},
+{
+"code": "ERR",
+"family": "tool-resolution-provision",
+"concept": "case packages installed once per manifest set",
+"at": "crates/forge-app/src/pack/install.rs:131",
+"others": [],
+"what": "A poisoned install-lock map turns into no lock at all (two cases may install the same project at once); remove_dir_all error ignored.",
+"evidence": "let lock = self.installs.lock().map(|mut m| m.entry(name.to_string()).or_default().clone()).ok();",
+"severity": "smell",
+"_src": "p02.findings.jsonl"
+},
+{
+"code": "SIZE",
+"family": "tool-resolution-provision",
+"concept": "case packages installed once per manifest set",
+"at": "crates/forge-app/src/pack/install.rs:106",
+"others": [],
+"what": "57 lines; the same error text written twice for two let-else arms.",
+"evidence": "\"the ecosystem {id} gives no install and environment: the case's tests.deps cannot be installed\"  (x2)",
+"severity": "smell",
+"_src": "p02.findings.jsonl"
+},
+{
+"code": "LIT",
+"family": "tool-run",
+"concept": "timeout of a case package install",
+"at": "crates/forge-app/src/pack/install.rs:21",
+"others": [],
+"what": "Bare 600 s policy number in forge-app.",
+"evidence": "const INSTALL_TIMEOUT: Duration = Duration::from_secs(600);",
+"severity": "smell",
+"_src": "p02.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "Forge's layer path of an include tool",
+"at": "crates/forge-apply/src/desired/tools.rs:157",
+"others": [
+"crates/forge-tools/src/config/mod.rs:160",
+"crates/forge-tools/src/config/mod.rs:459"
+],
+"what": "forge-apply rebuilds `{FORGE_LAYERS}/{file}` and the include value from it instead of forge-tools' forge_layer; forge-tools itself rebuilds it in include_edits.",
+"evidence": "let layer = format!(\"{}/{}\", config::FORGE_LAYERS, inc.file);",
+"severity": "drift",
+"_src": "p03.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "key path under the table a config is found in",
+"at": "crates/forge-apply/src/desired/tools.rs:108",
+"others": [
+"crates/forge-packs/src/model/tool_config.rs:73",
+"crates/forge-tools/src/config/mod.rs:402"
+],
+"what": "under() looks the location up again from the written file's directory and re-matches Within's variants, though Within::table() exists and forge-tools' targets() had the within of each ConfigWrite.",
+"evidence": "Within::Table(t) => t,\n            Within::File | Within::Section(_) => Vec::new(),",
+"severity": "drift",
+"_src": "p03.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "codes of an enforcement in effect",
+"at": "crates/forge-apply/src/desired/tools.rs:50",
+"others": [
+"crates/forge-model/src/plan.rs:206"
+],
+"what": "layer_entry re-decides EnforcementHere::codes_on (all codes when in effect, `on` for some codes) with an extra not-configured arm.",
+"evidence": "Effect::InEffect => t.codes.iter().map(String::as_str).collect(),\n        Effect::SomeCodes { on, .. } => on.clone(),",
+"severity": "drift",
+"_src": "p03.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "owned-key level as written",
+"at": "crates/forge-apply/src/desired/tools.rs:351",
+"others": [
+"crates/forge-tools/src/config/mod.rs:490"
+],
+"what": "forge-apply re-decides how forge-tools' dialect writes a string level (as a TOML value) to record and compare it; a TOML parse failure falls back to the raw string.",
+"evidence": "Value::String(s) => forge_core::toml_doc::parse(&format!(\"v = {s}\"))",
+"severity": "drift",
+"_src": "p03.findings.jsonl"
+},
+{
+"code": "DR6",
+"family": "tool-run",
+"concept": "a run of a request",
+"at": "crates/forge-check/src/run.rs:169",
+"others": [
+"crates/forge-check/src/run.rs:226",
+"crates/forge-app/src/check.rs:97"
+],
+"what": "The run reads process identity and monotonic time outside the World ports: std::process::id() for the run id and std::time::Instant::now() for the deadline. The Clock port has no instant, so every crate does the same.",
+"evidence": "let run_id = format!(\"{}-{}\", std::process::id(), ...);  /  let deadline = std::time::Instant::now() + policy.budget;",
+"severity": "smell",
+"input": "",
+"_src": "p04.findings.jsonl"
+},
+{
+"code": "SIZE",
+"family": "tool-run",
+"concept": "run policy of a trigger",
+"at": "crates/forge-check/src/policy.rs:268",
+"others": [],
+"what": "96 lines of nested closures and struct-update chains. FullReport sets `advice` both as a field and as change()'s argument, and test_edits is an inline `if` on the area (DR3).",
+"evidence": "test_edits: if area == Area::Repo { TestEdits::Judged } else { TestEdits::NotJudged }, ... advice: AdviceShown::Listed, ... ..change(AdviceShown::Listed, BranchBase::NoBase)",
+"severity": "smell",
+"input": "",
+"_src": "p04.findings.jsonl"
+},
+{
+"code": "DR5",
+"family": "tool-run",
+"concept": "when a step runs",
+"at": "crates/forge-check/src/policy.rs:232",
+"others": [
+"crates/forge-check/src/policy.rs:194",
+"crates/forge-packs/src/model/items.rs:563"
+],
+"what": "RunPolicy.steps is a [StepTime; 8] array tied to Step::ORDER's position. The lookup falls back to NotRun for a step that cannot be missing, so changing ORDER's length or order silently shifts every cell.",
+"evidence": "Step::ORDER.iter().position(|s| *s == step).map_or(StepTime::NotRun, |i| self.steps[i])",
+"severity": "smell",
+"input": "",
+"_src": "p04.findings.jsonl"
+},
+{
+"code": "DR4",
+"family": "tool-run",
+"concept": "traits of a phase",
+"at": "crates/forge-check/src/policy.rs:411",
+"others": [
+"crates/forge-check/src/policy.rs:427"
+],
+"what": "PhaseTraits.alone is a bool derived from in_edit and stored beside it.",
+"evidence": "alone: in_edit == InEdit::Silently,",
+"severity": "smell",
+"input": "",
+"_src": "p04.findings.jsonl"
+},
+{
+"code": "DOC",
+"family": "tool-run",
+"concept": "run that could not run",
+"at": "crates/forge-check/src/run.rs:180",
+"others": [
+"crates/forge-check/src/error.rs:30"
+],
+"what": "Interrupted{put_back: staged} says 'and the unstaged edits put back' for every interrupted commit run, including one with no unstaged edits to put back (patch: None).",
+"evidence": "return Err(CheckError::Interrupted { put_back: staged });",
+"severity": "smell",
+"input": "commit run with a clean working tree interrupted by SIGINT: message claims unstaged edits were put back",
+"_src": "p04.findings.jsonl"
+},
+{
+"code": "DOC",
+"family": "tool-run",
+"concept": "a run of a request",
+"at": "crates/forge-check/src/run.rs:2",
+"others": [],
+"what": "The module doc names 'forge-hooks' as an entry point, but there is no such crate (hooks live in forge-app).",
+"evidence": "//! every candidate, and the run result. The one entry point for forge-hooks (after edit, turn end) and forge-app /",
+"severity": "smell",
+"input": "",
+"_src": "p04.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "shell invocation of an action",
+"at": "crates/forge-check/src/exec/filter.rs:36",
+"others": [
+"crates/forge-check/src/exec/shell.rs:46"
+],
+"what": "format_copy builds its own `sh -c` invocation and leaves out exec.env (the base tree copy's environments) that shell::run folds in; format_copy runs on base copies (08.13).",
+"evidence": "let inv = Invocation::new(\"sh\").arg(\"-c\").arg(&line).cwd(...).env(\"PATH\", path_var).stdin(text.to_vec()).timeout(timeout);",
+"severity": "drift",
+"input": "format_stdin shell filter that needs the copy's VIRTUAL_ENV: the shell action sees it, the filter does not, so the added-lines comparison falls back to plain",
+"_src": "p05.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "location form path:line[:column] message",
+"at": "crates/forge-check/src/exec/shell.rs:107",
+"others": [
+"crates/forge-tools/src/read/diagnostics.rs:13"
+],
+"what": "Two regexes for the same location form: shell's allows any path without dot or with spaces; diagnostics' requires `name.ext` and no spaces.",
+"evidence": "(?P<path>[^:\\s][^:]*?):(?P<line>[0-9]+)  vs  (?P<path>[^\\s:]+\\.[^\\s:]+):(?P<line>[0-9]+)",
+"severity": "drift",
+"input": "'Makefile:12: missing separator' is a finding at Makefile:12 from a shell action, an unread line from a tool without a reader",
+"_src": "p05.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "run of a bound tool operation with its reader (writes, copies, report, keep)",
+"at": "crates/forge-check/src/exec/action/tool.rs:21",
+"others": [
+"crates/forge-check/src/exec/action/once.rs:36",
+"crates/forge-check/src/exec/action/once.rs:92",
+"crates/forge-tools/src/sdk.rs:71",
+"crates/forge-tools/src/sdk.rs:168",
+"crates/forge-tools/src/sdk.rs:199",
+"crates/forge-tools/src/sdk.rs:206"
+],
+"what": "The operation pipeline (work dir, placeholders, reader writes, copies, report file, read, keep codes, bound.keeps) is implemented twice: in forge-check for actions and in forge-tools' PackTools for pack code. They already differ: report placeholder always set here vs only when the reader has one; copies whenever declared here vs only with neutralise there; timeout cut to budget here vs none there; Blocks written here vs refused there.",
+"evidence": "WrittenFrom::Data(entry) => match data_entry(exec, entry) { serde_json::Value::String(s) => s, other => other.to_string() }  (same arm in forge-tools/src/sdk.rs:181)",
+"severity": "drift",
+"input": "",
+"_src": "p05.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "launcher script running a tool's argv",
+"at": "crates/forge-check/src/exec/shell.rs:243",
+"others": [
+"crates/forge-tools/src/provision.rs:591",
+"crates/forge-app/src/exec.rs:92"
+],
+"what": "Three writers of the same '#!/bin/sh exec ... \"$@\"' launcher; forge-app writes atomically via forge_core::fs and re-implements quoting, this one writes non-atomically.",
+"evidence": "let text = format!(\"#!/bin/sh\\nexec {} \\\"$@\\\"\\n\", forge_core::shell::join(argv));",
+"severity": "drift",
+"input": "",
+"_src": "p05.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "an operation's resolved command line",
+"at": "crates/forge-check/src/exec/shell.rs:223",
+"others": [
+"crates/forge-check/src/exec/action/once.rs:69"
+],
+"what": "{op:} builds the command line from argv+words; the run's message uses bound.invocation().display(): two renderings of one invocation.",
+"evidence": "let words: Vec<String> = bound.resolved().argv.iter().cloned().chain(bound.words(&inputs)).collect();",
+"severity": "drift",
+"input": "",
+"_src": "p05.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "run failure as an ending (budget spent vs own timeout)",
+"at": "crates/forge-check/src/exec/shell.rs:59",
+"others": [
+"crates/forge-check/src/exec/action/once.rs:153"
+],
+"what": "Same TimedOut-before-own-timeout => BudgetSpent rule in two executors.",
+"evidence": "ExitStatus::TimedOut if timeout < own => Ended::Skipped(Skip::BudgetSpent(exec.policy.budget)),",
+"severity": "smell",
+"input": "",
+"_src": "p05.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "timeout of one action cut to the budget",
+"at": "crates/forge-check/src/exec/action/once.rs:63",
+"others": [
+"crates/forge-check/src/exec/mod.rs:121"
+],
+"what": "The timeout was already cut by Exec::timeout in perform; once.rs cuts it again with a second clock read, giving a zero timeout instead of Skip::BudgetSpent.",
+"evidence": "timeout: Some(self.timeout.min(exec.deadline.saturating_duration_since(std::time::Instant::now()))),",
+"severity": "drift",
+"input": "",
+"_src": "p05.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "files an action changed",
+"at": "crates/forge-check/src/exec/action/fix.rs:19",
+"others": [
+"crates/forge-check/src/exec/action.rs:225"
+],
+"what": "fix re-implements action::changed inline.",
+"evidence": ".filter(|(path, bytes)| std::fs::read(exec.root.join(path)).ok() != *bytes)",
+"severity": "smell",
+"input": "",
+"_src": "p05.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "findings and keys filtered by a keep mask; exit cleared when all dropped",
+"at": "crates/forge-check/src/exec/action.rs:158",
+"others": [
+"crates/forge-check/src/exec/action/tool.rs:152",
+"crates/forge-check/src/exec/action/tool.rs:84",
+"crates/forge-check/src/exec/action.rs:166"
+],
+"what": "Parallel retain over findings and keyed keys, and 'status = 0 when every finding was dropped', written twice.",
+"evidence": "let mut it = keep.iter(); r.findings.retain(|_| *it.next().unwrap_or(&false));",
+"severity": "smell",
+"input": "",
+"_src": "p05.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "resolution of an action's declared tools",
+"at": "crates/forge-check/src/exec/action/code.rs:79",
+"others": [
+"crates/forge-check/src/exec/action/code.rs:121"
+],
+"what": "Each declared tool is resolved twice per call (request slots, then the SDK port), ToolId re-parsed from strings.",
+"evidence": ".filter_map(|t| ToolId::parse(t).ok()).filter_map(|t| exec.tools.resolve(&job.unit.dir, &t).ok())",
+"severity": "smell",
+"input": "",
+"_src": "p05.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "shared memo of a per-run result",
+"at": "crates/forge-check/src/exec/mod.rs:94",
+"others": [
+"crates/forge-check/src/exec/mod.rs:85"
+],
+"what": "outcome() and performed() are the same lock+OnceLock body over two maps.",
+"evidence": "let mut map = self.performed.lock().unwrap_or_else(std::sync::PoisonError::into_inner);",
+"severity": "smell",
+"input": "",
+"_src": "p05.findings.jsonl"
+},
+{
+"code": "ERR",
+"family": "tool-run",
+"concept": "files an action rewrote put back",
+"at": "crates/forge-check/src/exec/action.rs:238",
+"others": [],
+"what": "A failed restore is swallowed; and a file the action created (before None) is listed as restored but left in place.",
+"evidence": "let _ = std::fs::write(root.join(path), b);",
+"severity": "smell",
+"input": "",
+"_src": "p05.findings.jsonl"
+},
+{
+"code": "ERR",
+"family": "tool-run",
+"concept": "files a reader's operation gets",
+"at": "crates/forge-check/src/exec/action/tool.rs:190",
+"others": [],
+"what": "An invalid `names`/`cannot` glob becomes an empty Globs: with names set, every file is dropped and the run reads nothing.",
+"evidence": "let globs = |pats: &[String]| Globs::new(pats, Dialect::FILES).unwrap_or_default();",
+"severity": "smell",
+"input": "",
+"_src": "p05.findings.jsonl"
+},
+{
+"code": "DR6",
+"family": "tool-run",
+"concept": "clock reads in the executors",
+"at": "crates/forge-check/src/exec/mod.rs:117",
+"others": [
+"crates/forge-check/src/exec/action/once.rs:63"
+],
+"what": "Instant::now read in a library crate (DR6 names the clock); not listed in clippy.toml so the lint does not catch it.",
+"evidence": "self.deadline.checked_duration_since(std::time::Instant::now())",
+"severity": "smell",
+"input": "",
+"_src": "p05.findings.jsonl"
+},
+{
+"code": "SIZE",
+"family": "tool-run",
+"concept": "shell action run",
+"at": "crates/forge-check/src/exec/shell.rs:31",
+"others": [],
+"what": "73 code lines.",
+"evidence": "pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, script: Script<'_>, budget: Budget<'_>) -> Performed {",
+"severity": "smell",
+"input": "",
+"_src": "p05.findings.jsonl"
+},
+{
+"code": "SIZE",
+"family": "tool-run",
+"concept": "tool operation run for an action",
+"at": "crates/forge-check/src/exec/action/tool.rs:21",
+"others": [],
+"what": "64 code lines.",
+"evidence": "pub(super) fn tool_op(",
+"severity": "smell",
+"input": "",
+"_src": "p05.findings.jsonl"
+},
+{
+"code": "NAME",
+"family": "tool-run",
+"concept": "shell exit by signal",
+"at": "crates/forge-check/src/exec/shell.rs:92",
+"others": [],
+"what": "A signalled process is reported as 'exited {status}'.",
+"evidence": "ExitStatus::Exited(status) | ExitStatus::Signalled(status) => ... \"the shell command exited {status}\"",
+"severity": "smell",
+"input": "",
+"_src": "p05.findings.jsonl"
+},
+{
+"code": "DOC",
+"family": "tool-run",
+"concept": "files an action rewrote put back",
+"at": "crates/forge-check/src/exec/action.rs:232",
+"others": [],
+"what": "Doc says every changed file is put back; a file that did not exist before is left in place.",
+"evidence": "/// Puts back every file an action changed; the paths it put back (08.35).",
+"severity": "smell",
+"input": "",
+"_src": "p05.findings.jsonl"
+},
+{
+"code": "ERR",
+"family": "tool-run",
+"concept": "outcome of a check that panicked",
+"at": "crates/forge-check/src/run/steps.rs:133",
+"others": [
+"crates/forge-check/src/exec/action/code.rs:61"
+],
+"what": "A panicking concurrent job becomes Ran::Clean (counts as checked, 08.32) with a note; an extension panic in code.rs becomes Ended::Failed. Jobs run alone (fixes, formatters) are not wrapped at all, so their panic aborts the whole run.",
+"evidence": "let mut d = Done::of(RuleRun::Ran(Ran::Clean)); d.notes.push(Note::new(NoteKind::ForgeFailure, format!(\"{}: the check broke\", job.rule.id))",
+"severity": "drift",
+"input": "a function check that panics: its rule is listed in `checked` and the run passes; the same panic in a fix job takes the forge process down.",
+"_src": "p06.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "whether a job rewrites files and runs alone",
+"at": "crates/forge-check/src/run/steps.rs:105",
+"others": [
+"crates/forge-check/src/exec/action/check.rs:33",
+"crates/forge-check/src/run/steps.rs:184"
+],
+"what": "'restores rewrites' (Rewrites::Restored && Files mode) is decided in run_step and again in the check action; traits.alone read in two places of steps.rs.",
+"evidence": "(exec.policy.rewrites == crate::policy::Rewrites::Restored && matches!(j.work, Work::Run { mode: ActionMode::Files, .. }))",
+"severity": "drift",
+"input": "",
+"_src": "p06.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "format_stdin filters whose scope holds a path",
+"at": "crates/forge-check/src/run/added.rs:42",
+"others": [
+"crates/forge-check/src/run/jobs.rs:117",
+"crates/forge-check/src/run/plan.rs:151"
+],
+"what": "format_filters walks pr.rule.enforce, not ru.enforcements: an enforcement NotInEffect in the unit, a unit whose gate does not hold, or a rule --rules leaves out still formats the base copy.",
+"evidence": "let runs = pr.rule.enforce.iter().filter_map(Enforcement::run);",
+"severity": "drift",
+"input": "a format rule whose run is NotInEffect (tool not configured) in unit pkg: its format_stdin still reshapes pkg files' base copies, narrowing their added lines.",
+"_src": "p06.findings.jsonl"
+},
+{
+"code": "DR8",
+"family": "tool-run",
+"concept": "identity of a whole tool run in a unit",
+"at": "crates/forge-check/src/run/steps.rs:263",
+"others": [],
+"what": "Run identity is a string of serde_json(ResolvedTool) + Debug of the config location; ResolvedTool derives PartialEq. A serialisation error silently disables sharing.",
+"evidence": "Some(format!(\"{}\\0{config:?}\", serde_json::to_string(&resolved).ok()?))",
+"severity": "smell",
+"input": "",
+"_src": "p06.findings.jsonl"
+},
+{
+"code": "SIZE",
+"family": "tool-run",
+"concept": "units sharing one run",
+"at": "crates/forge-check/src/run/steps.rs:151",
+"others": [],
+"what": "70 code lines, five levels of nesting, index juggling over planned[jobs[b]].",
+"evidence": "for &b in &group[1..] { ... for (n, v) in deps {",
+"severity": "smell",
+"input": "",
+"_src": "p06.findings.jsonl"
+},
+{
+"code": "DR6",
+"family": "tool-run",
+"concept": "time each step spent",
+"at": "crates/forge-check/src/run/steps.rs:49",
+"others": [],
+"what": "The clock is read directly in a library crate (Instant::now), not through forge-core's Clock port.",
+"evidence": "let started = Instant::now();",
+"severity": "smell",
+"input": "",
+"_src": "p06.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "which files an action kind is given",
+"at": "crates/forge-check/src/run/base.rs:279",
+"others": [
+"crates/forge-check/src/exec/action/check.rs:29"
+],
+"what": "Function/Extension vs Tool/Shell split decided in base.rs and in the check action.",
+"evidence": "matches!(mode.action(check), Action::Function { .. } | Action::Extension { .. })",
+"severity": "smell",
+"input": "",
+"_src": "p06.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "shell quoting of a word",
+"at": "crates/forge-core/src/shell.rs:4",
+"others": [
+"crates/forge-app/src/servers.rs:441",
+"crates/forge-app/src/exec.rs:93",
+"crates/forge-app/src/activate.rs:171"
+],
+"what": "Three shell quoting copies in forge-app. servers.rs shell_word has a different safe set; exec.rs and activate.rs always quote.",
+"evidence": "shell.rs: `\"@%+=:,./_-\".contains(c)`; servers.rs: `matches!(c, '-' | '_' | '.' | '/' | '=' | ':' | ',' | '+' | '@')` (no %)",
+"severity": "drift",
+"input": "\"50%\": shell::quote leaves it bare, servers.rs quotes it",
+"_src": "p07.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "executable named on PATH",
+"at": "crates/forge-core/src/world/env.rs:128",
+"others": [
+"crates/forge-app/src/exec.rs:113"
+],
+"what": "exec.rs on_path repeats the PATH walk plus its own is_executable copy, only to skip launcher directories, instead of an Env::find_executable that takes an exclusion.",
+"evidence": "exec.rs: `.path_dirs().into_iter().filter(|d| !d.starts_with(&launchers)).map(|d| d.join(name)).find(|p| is_executable(p))`",
+"severity": "drift",
+"input": "",
+"_src": "p07.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "lock file of a release",
+"at": "crates/forge-core/src/release.rs:41",
+"others": [
+"crates/forge-services/src/lock.rs:23",
+"crates/forge-app/src/hook/store.rs:184"
+],
+"what": "The lock file is opened (directory made, create, truncate(false), write) in three places.",
+"evidence": "lock.rs: `File::options().create(true).truncate(false).write(true).open(path)`; store.rs: `OpenOptions::new().create(true).truncate(false).write(true).open(&path)`",
+"severity": "drift",
+"input": "",
+"_src": "p07.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "sha256 checksum of a text",
+"at": "crates/forge-core/src/hash.rs:33",
+"others": [
+"crates/forge-apply/src/record.rs:237"
+],
+"what": "The record reader checks a sha256 with its own is_hash and keeps it as a String instead of Sha256Hex.",
+"evidence": "record.rs: `s.len() == 64 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))`; hash.rs: `s.bytes().all(|b| b.is_ascii_hexdigit())` then lowercased",
+"severity": "drift",
+"input": "uppercase hex: Sha256Hex::parse accepts, record.rs is_hash refuses",
+"_src": "p07.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "platform of this machine",
+"at": "crates/forge-core/src/platform.rs:45",
+"others": [
+"crates/forge-app/src/environments.rs:335",
+"crates/forge-core/src/world/git.rs:70",
+"crates/forge-app/src/pipeline.rs:108"
+],
+"what": "The OS is decided by cfg!(target_os) in two other places. pipeline.rs maps an unsupported platform to Linux by a catch-all (DR5).",
+"evidence": "environments.rs: `let config = if cfg!(target_os = \"macos\") {`; pipeline.rs: `Some(PlatformOs::Darwin) => Os::Macos, _ => Os::Linux,`",
+"severity": "drift",
+"input": "",
+"_src": "p07.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "text of a platform",
+"at": "crates/forge-core/src/platform.rs:93",
+"others": [
+"crates/forge-tools/src/provision.rs:45"
+],
+"what": "The \"<os>-<arch>\" join is spelled in Display and again in platform_keys, each with its own musl suffix.",
+"evidence": "provision.rs: `let base = format!(\"{}-{}\", platform.os_name(), platform.arch_name());`",
+"severity": "smell",
+"input": "",
+"_src": "p07.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "start of the group watcher",
+"at": "crates/forge-core/src/world/proc.rs:588",
+"others": [
+"crates/forge-cli/src/cli.rs:70"
+],
+"what": "forge-core hard-codes the hidden subcommand name that forge-cli declares as clap Command::Reap. Nothing ties the two together.",
+"evidence": "`cmd.arg(\"reap\")`",
+"severity": "drift",
+"input": "",
+"_src": "p07.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "command of an invocation",
+"at": "crates/forge-core/src/world/proc.rs:267",
+"others": [
+"crates/forge-core/src/world/proc.rs:583"
+],
+"what": "Watcher::start builds a second Command by hand (env_clear, envs, process_group) bypassing Proc::command.",
+"evidence": "`let mut cmd = Command::new(&self.program); cmd.arg(\"reap\").env_clear().envs(self.env.vars())`",
+"severity": "smell",
+"input": "",
+"_src": "p07.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "sha256 checksum of a file",
+"at": "crates/forge-core/src/hash.rs:51",
+"others": [
+"crates/forge-core/src/world/http.rs:283",
+"crates/forge-core/src/world/http.rs:299"
+],
+"what": "Streamed sha256 with a 64 KiB buffer and an Interrupted retry is written twice: Sha256Hex::of_file, and download_verified with copy_limited.",
+"evidence": "hash.rs: `let mut buf = vec![0u8; 64 * 1024];`; http.rs: `let mut buf = vec![0u8; 64 * 1024];`",
+"severity": "smell",
+"input": "",
+"_src": "p07.findings.jsonl"
+},
+{
+"code": "ERR",
+"family": "tool-resolution-provision",
+"concept": "proxy of the http client",
+"at": "crates/forge-core/src/world/http.rs:186",
+"others": [],
+"what": "An HTTPS_PROXY/ALL_PROXY that ureq cannot parse is dropped silently. Downloads then go direct, with no note.",
+"evidence": "`let p = ureq::Proxy::new(self.proxy.as_deref()?).ok()?; ... b.build().ok()`",
+"severity": "defect",
+"input": "HTTPS_PROXY=\"proxy.corp:3128 \" (unparsable): downloads bypass the proxy without a note",
+"_src": "p07.findings.jsonl"
+},
+{
+"code": "ERR",
+"family": "tool-resolution-provision",
+"concept": "body reader of a download",
+"at": "crates/forge-core/src/world/http.rs:228",
+"others": [
+"crates/forge-core/src/world/http.rs:248"
+],
+"what": "Timeouts are mapped to HttpError::TimedOut only in post_json. A GET or download timeout goes through From<ureq::Error> and becomes Network(\"...\"), so TimedOut is never produced for downloads.",
+"evidence": "post_json: `ureq::Error::Timeout(_) => HttpError::TimedOut,`; From: `other => HttpError::Network(other.to_string())`",
+"severity": "defect",
+"input": "a release download past DOWNLOAD_TIMEOUT reports \"network error: ...\" instead of \"timed out\"",
+"_src": "p07.findings.jsonl"
+},
+{
+"code": "NAME",
+"family": "tool-resolution-provision",
+"concept": "exact release version of a text",
+"at": "crates/forge-core/src/ids.rs:331",
+"others": [],
+"what": "ReleaseVersion derives PartialOrd/Ord over Arc<(Box<str>, Version)>, so it orders by text before version, although the doc says it is \"compared as a version\". No caller sorts it today, which is why this is drift.",
+"evidence": "`#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize)] ... pub struct ReleaseVersion(Arc<(Box<str>, Version)>);`",
+"severity": "drift",
+"input": "ReleaseVersion(\"1.10.0\") < ReleaseVersion(\"1.9.0\") is true",
+"_src": "p07.findings.jsonl"
+},
+{
+"code": "SIZE",
+"family": "tool-run",
+"concept": "output of a finished run",
+"at": "crates/forge-core/src/world/proc.rs:317",
+"others": [],
+"what": "Proc::run is 76 code lines: spawn, stdin feeder thread, two captures, deadline wait, stream drain and debug log in one function.",
+"evidence": "`pub fn run(&self, inv: &Invocation) -> Result<ProcOutput, ProcError> {`",
+"severity": "smell",
+"input": "",
+"_src": "p07.findings.jsonl"
+},
+{
+"code": "LIT",
+"family": "tool-run",
+"concept": "start of a child",
+"at": "crates/forge-core/src/world/proc.rs:307",
+"others": [
+"crates/forge-core/src/world/proc.rs:520",
+"crates/forge-core/src/world/proc.rs:530",
+"crates/forge-core/src/world/git.rs:305",
+"crates/forge-core/src/world/git.rs:70",
+"crates/forge-core/src/ids.rs:125",
+"crates/forge-core/src/hash.rs:54"
+],
+"what": "Bare numbers and texts in logic: the ETXTBSY retry count and backoff, the wait backoff, the default-branch names, the macOS git shim path, the 128-byte component limit and buffer sizes.",
+"evidence": "`Err(e) if e.kind() == std::io::ErrorKind::ExecutableFileBusy && tries < 20 => { tries += 1; thread::sleep(Duration::from_millis(10 * tries)); }`",
+"severity": "smell",
+"input": "",
+"_src": "p07.findings.jsonl"
+},
+{
+"code": "NAME",
+"family": "tool-run",
+"concept": "guard of the signals for a run",
+"at": "crates/forge-core/src/world/interrupt.rs:57",
+"others": [
+"crates/forge-core/src/world/interrupt.rs:1",
+"crates/forge-core/src/world/interrupt.rs:23"
+],
+"what": "The module doc says a check run holds a Guard, but the type doc and Flags call it a commit run.",
+"evidence": "`/// A commit run's guard: while it lives a signal interrupts the run instead of ending the process.`",
+"severity": "smell",
+"input": "",
+"_src": "p07.findings.jsonl"
+},
+{
+"code": "DR1",
+"family": "tool-resolution-provision",
+"concept": "release mirror base url",
+"at": "crates/forge-core/src/world/http.rs:125",
+"others": [],
+"what": "A serde wire type for <config>/downloads.yaml lives in forge-core and is read there. Other configuration files are parsed at the forge-packs edge.",
+"evidence": "`#[derive(Deserialize)] #[serde(deny_unknown_fields)] struct DownloadsFile { mirror: String }`",
+"severity": "smell",
+"input": "",
+"_src": "p07.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "version range from bounds",
+"at": "crates/forge-model/src/plan.rs:933",
+"others": [
+"crates/forge-packs/src/load/migrations.rs:106",
+"crates/forge-ecosystems/src/python/mod.rs:130"
+],
+"what": "Ranges built as text and parsed back at three sites; a parse failure here silently means 'no span miss'.",
+"evidence": "Some(to) => format!(\">={from} <{to}\"),",
+"severity": "smell",
+"input": "",
+"_src": "p11.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "timeout of a tool run",
+"at": "crates/forge-packs/src/load/items/enforce.rs:207",
+"others": [
+"crates/forge-check/src/policy.rs:249",
+"crates/forge-packs/src/load/items/enforce.rs:249"
+],
+"what": "The default action timeout is decided twice: the loader bakes 300 s into every RunCheck, the run policy holds ACTION_TIMEOUT 300 s as default_timeout (used by fixes and filters). Changing the policy changes fixes but not run enforcements. Numbers are policy (DR13).",
+"evidence": "timeout: Duration::from_secs(u64::from(r.timeout.unwrap_or(DEFAULT_TIMEOUT_SECS))),  /  const ACTION_TIMEOUT: Duration = Duration::from_secs(300);",
+"severity": "drift",
+"input": "",
+"_src": "p12.findings.jsonl"
+},
+{
+"code": "DR13",
+"family": "tool-run",
+"concept": "timeout of a tool run",
+"at": "crates/forge-packs/src/load/items/enforce.rs:249",
+"others": [
+"crates/forge-check/src/policy.rs:249"
+],
+"what": "Bare duration in the loader instead of the run policy.",
+"evidence": "const DEFAULT_TIMEOUT_SECS: u32 = 300;",
+"severity": "smell",
+"input": "",
+"_src": "p12.findings.jsonl"
+},
+{
+"code": "ERR",
+"family": "tool-resolution-provision",
+"concept": "version range of a migration bound",
+"at": "crates/forge-packs/src/load/migrations.rs:48",
+"others": [],
+"what": "A range that does not parse becomes None, which uses() reads as 'any version': the migration norm and capability would then apply to every release.",
+"evidence": "VersionRange::parse(text).ok()",
+"severity": "smell",
+"input": "",
+"_src": "p12.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "declared operation of a tool",
+"at": "crates/forge-packs/src/load/checks.rs:240",
+"others": [
+"crates/forge-packs/src/load/checks.rs:261",
+"crates/forge-packs/src/load/items/rule.rs:57"
+],
+"what": "The lookup 'tool id text \u2192 tool \u2192 operation' is written three times in the loader (two re-parse ToolId from wire text).",
+"evidence": "ToolId::parse(&t.tool).ok().and_then(|id| s.tools.get(&id)).and_then(|tool| tool.operations.iter().find(|(n, _)| n.as_str() == t.op))",
+"severity": "smell",
+"input": "",
+"_src": "p12.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "placeholders an operation template may name",
+"at": "crates/forge-packs/src/load/support/versions.rs:214",
+"others": [
+"crates/forge-tools/src/ops.rs:322",
+"crates/forge-tools/src/launch.rs:117",
+"crates/forge-check/src/exec/action/tool.rs:36",
+"crates/forge-check/src/exec/shell.rs:179"
+],
+"what": "The vocabulary of operation placeholders (args, file, files, base, report, state_dir, scratch, cache, dir, environment.*, provided names) is decided by the loader's check and again by each filler; adding one to a filler without the loader (or the reverse) passes until a run.",
+"evidence": "\"state_dir\" => true, ... READER_NAMES.contains(&n)  /  .filter(|n| !n.starts_with(\"environment.\") && !provided.contains(n))",
+"severity": "drift",
+"input": "",
+"_src": "p12.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "tool version from text",
+"at": "crates/forge-packs/src/load/support/versions.rs:15",
+"others": [
+"crates/forge-sdk/src/version.rs:22",
+"crates/forge-model/src/deps.rs:251"
+],
+"what": "Three 'version from text' readers with different answers: the loader parses then coerces only all-digit dotted text, DepVersion::coerce parses then coerces anything, forge-model deps coerces without parsing first (drops a pre-release).",
+"evidence": "Err(_) if dotted && Version::coerce(s).is_some() => Version::coerce(s),",
+"severity": "drift",
+"input": "'v2.16' is refused by the loader and read as 2.16.0 by DepVersion::coerce; '1.2.3-rc.1' is 1.2.3-rc.1 for DepVersion::coerce and 1.2.3 for forge-model deps.rs",
+"_src": "p12.findings.jsonl"
+},
+{
+"code": "ERR",
+"family": "tool-resolution-provision",
+"concept": "project tool file holds no provision or serve",
+"at": "crates/forge-packs/src/load/support/tool.rs:81",
+"others": [],
+"what": "Parses the tool YAML a third time into a throwaway Issues (parse issues dropped).",
+"evidence": "crate::wire::Reader::yaml(&f.file.file, f.file.content.as_bytes(), &mut crate::issues::Issues::default());",
+"severity": "smell",
+"input": "",
+"_src": "p12.findings.jsonl"
+},
+{
+"code": "INV1",
+"family": "tool-resolution-provision",
+"concept": "one tool's sections compiled",
+"at": "crates/forge-packs/src/load/support/tool.rs:163",
+"others": [
+"crates/forge-packs/src/model/tool_reader.rs:536"
+],
+"what": "Tool sections (serve, config, audit, diagnostics, operations, readers) are model types read by serde from the wire and passed through; model::tool_reader::Reader even carries a wire::condition::Condition field (when_file).",
+"evidence": "config: w.config.take(), audit: w.audit.take(), ... serve: w.serve.take(),",
+"severity": "smell",
+"input": "",
+"_src": "p12.findings.jsonl"
+},
+{
+"code": "DEAD",
+"family": "tool-run",
+"concept": "role of a reader's files",
+"at": "crates/forge-packs/src/load/support/tool.rs:324",
+"others": [
+"crates/forge-packs/src/model/tool_reader.rs:547"
+],
+"what": "The reader's role is resolved only to raise an issue; Reader.role stays a raw String with an optional '@' and no consumer was found in forge-tools, forge-check or forge-app.",
+"evidence": "ctx.resolve::<RoleName>(role.strip_prefix('@').unwrap_or(role), file, ptr(&p, \"role\"));",
+"severity": "smell",
+"input": "",
+"_src": "p12.findings.jsonl"
+},
+{
+"code": "DR4",
+"family": "tool-resolution-provision",
+"concept": "one tool source entry",
+"at": "crates/forge-packs/src/load/support/tool.rs:225",
+"others": [],
+"what": "Two bools in a positional tuple carry has_provision and provisioned.",
+"evidence": "(id, origin, has_provision, provisioned): (&ToolId, Origin, bool, bool),",
+"severity": "smell",
+"input": "",
+"_src": "p12.findings.jsonl"
+},
+{
+"code": "SIZE",
+"family": "tool-resolution-provision",
+"concept": "one tool's sections compiled",
+"at": "crates/forge-packs/src/load/support/tool.rs:92",
+"others": [],
+"what": "83-line function.",
+"evidence": "fn tool(t: ReadTool, provisioned: &BTreeSet<ToolId>, ctx: &mut Ctx<'_>) -> Tool {",
+"severity": "smell",
+"input": "",
+"_src": "p12.findings.jsonl"
+},
+{
+"code": "DR1",
+"family": "tool-run",
+"concept": "tool reader",
+"at": "crates/forge-packs/src/model/tool_reader.rs:536",
+"others": [
+"crates/forge-packs/src/model/tool_provision.rs:65"
+],
+"what": "The model Reader carries the wire condition (when_file) and a placeholder `when: Condition::always` that the loader overwrites later; a Reader can exist with its real condition uncompiled.",
+"evidence": "#[serde(skip, default = \"Condition::always\")] pub when: Condition<Run>, #[serde(rename = \"when\")] pub(crate) when_file: Option<crate::wire::condition::Condition>",
+"severity": "smell",
+"input": "",
+"_src": "p13.findings.jsonl"
+},
+{
+"code": "ERR",
+"family": "tool-run",
+"concept": "module an unresolved-import line names",
+"at": "crates/forge-packs/src/model/tool_diagnostics.rs:113",
+"others": [
+"crates/forge-ecosystems/src/python/types.rs:38"
+],
+"what": "The unresolved pattern is compiled with fancy_regex at load, then recompiled by forge-ecosystems with the regex crate, where a compile failure silently disables unresolved-import detection.",
+"evidence": "launch.unresolved.as_deref().and_then(|p| regex::Regex::new(p).ok())",
+"severity": "drift",
+"input": "a tool file `unresolved: {pattern: '(?<!x)...(?P<module>...)'}`: loads fine, the type service never recognises the line",
+"_src": "p13.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "default version reading",
+"at": "crates/forge-packs/src/model/tool_version.rs:58",
+"others": [
+"crates/forge-packs/src/model/tool_version.rs:44"
+],
+"what": "VersionRead::default restates each serde field default (Output, --version, cached true, Note).",
+"evidence": "VersionRead { from: VersionFrom::Output, args: version_args(), cached: true, uncovered: Uncovered::Note }",
+"severity": "smell",
+"input": "",
+"_src": "p13.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "sha256 map of a pin field",
+"at": "crates/forge-packs/src/model/tool_provision.rs:20",
+"others": [
+"crates/forge-packs/src/model/tool_provision.rs:16"
+],
+"what": "sha256s re-implements sha256's parse+error mapping per entry.",
+"evidence": "Sha256Hex::parse(&s).map(|h| (k, h)).map_err(|e| serde::de::Error::custom(e.0))",
+"severity": "smell",
+"input": "",
+"_src": "p13.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "settings a config place's text holds",
+"at": "crates/forge-sdk/src/action.rs:259",
+"others": [
+"crates/forge-tools/src/config/mod.rs:54",
+"crates/forge-tools/src/config/dialect.rs:432",
+"crates/forge-packs/src/model/tool_config.rs:40"
+],
+"what": "Whether/what a config location's table holds is decided twice. forge-tools reads the table in the file's dialect (TOML, JSON/JSONC, YAML via DialectKind::of_file); ConfigPlace::read reads `.toml` as TOML and every other file as strict JSON. Pack code is given None where the engine sees the tool configured.",
+"evidence": "action.rs:265 `let doc = if self.file.ends_with(\".toml\") { forge_core::toml_doc::parse(text).ok()? } else { serde_json::from_str(text).ok()? };` vs config/mod.rs:57 `DialectKind::of_file(file).and_then(|k| k.dialect().read(text).ok())`",
+"severity": "defect",
+"input": "a tool location {file: tsconfig.json, table: compilerOptions} where tsconfig.json has a // comment, or any table location in a .yaml file: forge-tools says configured, ConfigPlace::read returns None",
+"_src": "p14.findings.jsonl"
+},
+{
+"code": "DR4",
+"family": "tool-resolution-provision",
+"concept": "place a tool reads settings from",
+"at": "crates/forge-sdk/src/action.rs:244",
+"others": [
+"crates/forge-packs/src/model/tool_config.rs:62",
+"crates/forge-tools/src/config/mod.rs:95"
+],
+"what": "ConfigPlace re-flattens the model's Within enum (File | Table | Section) into two Options plus a bool; table and section both Some is representable (DR5). places() also leaves out the pre-range (06.159) locations location() considers.",
+"evidence": "`pub table: Option<String>, pub section: Option<String>, pub always: bool` ; places(): `section: match &l.within { Within::Section(s) => Some(s.clone()), ... }`",
+"severity": "smell",
+"input": "",
+"_src": "p14.findings.jsonl"
+},
+{
+"code": "NAME",
+"family": "tool-run",
+"concept": "why a passed-through tool run failed",
+"at": "crates/forge-sdk/src/tools.rs:136",
+"others": [],
+"what": "Passed::failure() returns the pub field `reason` under another name.",
+"evidence": "`pub fn failure(&self) -> &str { &self.reason }`",
+"severity": "smell",
+"input": "",
+"_src": "p14.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "how tools and packages are found for a server",
+"at": "crates/forge-services/src/launch.rs:15",
+"others": [
+"crates/forge-tools/src/serve.rs:38"
+],
+"what": "Resolution mirrors LaunchContext field for field and is rebuilt into it on every choose.",
+"evidence": "let mut cx = LaunchContext { table: &mut *self.table, resolver: self.resolver, ...",
+"severity": "smell",
+"input": "",
+"_src": "p15.findings.jsonl"
+},
+{
+"code": "DOC",
+"family": "tool-run",
+"concept": "reader placeholders of an operation run",
+"at": "crates/forge-tools/src/ops.rs:341",
+"others": [
+"crates/forge-packs/src/load/support/versions.rs:114",
+"crates/forge-check/src/exec/action/tool.rs:34",
+"crates/forge-tools/src/sdk.rs:83",
+"packs/terraform/tools/trivy.yaml:19"
+],
+"what": "`{cache}` is a reader placeholder the loader accepts (READER_NAMES) and OpInputs documents, but no run fills it (forge-check sets scratch/dir/report/state_dir, the SDK port scratch/report); fill() leaves an unknown placeholder as written, so the tool gets the literal word.",
+"evidence": "_ => inputs.reader.get(n).cloned(),   // READER_NAMES: &[\"scratch\", \"cache\", \"dir\"]   // trivy: --cache-dir, '{cache}'",
+"severity": "defect",
+"input": "terraform/misconfig on a changed .tf: trivy runs `--cache-dir {cache}` from the unit's directory and makes a directory literally named `{cache}` there",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "note kind of a provision error",
+"at": "crates/forge-app/src/apply/mod.rs:228",
+"others": [
+"crates/forge-tools/src/provision.rs:247",
+"crates/forge-tools/src/provision.rs:261"
+],
+"what": "forge apply prints every ensure_all failure as a `machine` note; the kind 06.93 assigns (ProvisionError::note_kind) is decided in forge-tools and ignored; ProvisionError::note, which uses it, has no caller.",
+"evidence": "ctx.out.note(&Note::new(NoteKind::Machine, format!(\"{tool}: {e}\")));  vs  ProvisionError::Checksum { .. } ... => NoteKind::Config",
+"severity": "defect",
+"input": "a pinned release whose download does not match its sha256 during `forge apply`: note kind `machine` instead of `config`; NoInstaller/Cache: `machine` instead of `forge-failure`",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "why a process failed",
+"at": "crates/forge-tools/src/provision.rs:563",
+"others": [
+"crates/forge-core/src/failure.rs:11",
+"crates/forge-tools/src/provided.rs:70",
+"crates/forge-tools/src/audit.rs:65"
+],
+"what": "Three places pick a failure line by position (installer: last stderr line; provider: last line of both; audit: first 3 lines) while forge_core::failure::reason owns the reason (declared error lines, else the last 5 lines) and says 'never one line picked by position'.",
+"evidence": "let why = stderr.lines().rev().map(str::trim).find(|l| !l.is_empty()).unwrap_or(\"no error message\");",
+"severity": "defect",
+"input": "an installer that prints `error: no matching distribution` then `hint: use --pre` gives `uv could not install \u2026 (hint: use --pre)`, the error line lost",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "location form of a diagnostic line",
+"at": "crates/forge-tools/src/read/diagnostics.rs:16",
+"others": [
+"crates/forge-check/src/exec/shell.rs:110"
+],
+"what": "Two regexes for `path:line[:column] message`. diagnostics requires a dotted path without spaces; shell.rs accepts any path without ':'.",
+"evidence": "(?P<path>[^\\s:]+\\.[^\\s:]+):(?P<line>[0-9]+)\u2026  vs  (?P<path>[^:\\s][^:]*?):(?P<line>[0-9]+)\u2026",
+"severity": "defect",
+"input": "a tool printing `Makefile:12: missing separator` or `my file.py:3: E1`: a shell rule finds it, a plain-diagnostics read of the same output does not",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "codes a run keeps",
+"at": "crates/forge-tools/src/ops.rs:230",
+"others": [
+"crates/forge-check/src/exec/mod.rs:301",
+"crates/forge-tools/src/sdk.rs:148"
+],
+"what": "ops::Codes {Every, Only} with keeps() is the same type as forge-check exec::Codes; the `keep` data filter is a third inline copy.",
+"evidence": "Codes::Only(codes) => code.is_some_and(|c| codes.iter().any(|k| k == c)),  vs  Codes::Only(codes) => code.is_some_and(|c| codes.contains(c)),",
+"severity": "drift",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "words of a template value word",
+"at": "crates/forge-tools/src/launch.rs:114",
+"others": [
+"crates/forge-tools/src/ops.rs:319",
+"crates/forge-packs/src/load/support/versions.rs:190",
+"crates/forge-tools/src/resolve.rs:551"
+],
+"what": "launch::flagged copies ops::value_words (only the `{name:flag}` form); the 'environment.' namespace is built in resolve and tested in three places.",
+"evidence": "if !name.starts_with(\"environment.\") && !spec.provided.contains_key(name) { return None; }",
+"severity": "drift",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "launcher script running an argv",
+"at": "crates/forge-tools/src/provision.rs:591",
+"others": [
+"crates/forge-check/src/exec/shell.rs:243",
+"crates/forge-app/src/exec.rs:92"
+],
+"what": "Three writers of a `#!/bin/sh exec \u2026 \"$@\"` launcher (quoting via shell::quote, shell::join, a local quoted()), with 0o755 set three ways.",
+"evidence": "let script = format!(\"#!/bin/sh\\nexec {} \\\"$@\\\"\\n\", line.join(\" \"));",
+"severity": "drift",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "first executable named on the search path",
+"at": "crates/forge-tools/src/runner.rs:36",
+"others": [
+"crates/forge-core/src/world/env.rs:128",
+"crates/forge-app/src/exec.rs:112"
+],
+"what": "SearchPath::find, Env::find_executable and forge-app on_path (with its own is_executable copy) answer the same question.",
+"evidence": "if name.contains('/') { return None; }  vs  self.path_dirs().into_iter().map(|d| d.join(name)).find(|p| is_executable(p))",
+"severity": "drift",
+"input": "name `bin/tool`: SearchPath gives None, Env::find_executable joins it under each PATH dir",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "text of a file with neutralised texts",
+"at": "crates/forge-tools/src/ops.rs:153",
+"others": [
+"crates/forge-core/src/fs.rs:64"
+],
+"what": "Copies::text replaces on the UTF-8 text (None otherwise); the command line's copies use copy_replacing on bytes.",
+"evidence": "let text = std::fs::read_to_string(file).ok()?;",
+"severity": "drift",
+"input": "a non-UTF-8 file among a run's files: copied with replacements for the command line, left out of the server's overlay",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "text of a refusal",
+"at": "crates/forge-app/src/report/sources/tools.rs:74",
+"others": [
+"crates/forge-tools/src/ops.rs:98",
+"crates/forge-tools/src/resolve.rs:207",
+"crates/forge-app/src/report/sources/tools.rs:90",
+"crates/forge-tools/src/resolve.rs:686"
+],
+"what": "forge-app re-renders Refusal::Cannot and Unavailable::NotCovered texts itself, and version_lines re-words VersionUnreadable, instead of the one Display.",
+"evidence": "let need = need.map(|n| format!(\" (it needs {tool} {n} or later)\")).unwrap_or_default();",
+"severity": "drift",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "audit status of an operation that did not run",
+"at": "crates/forge-app/src/audit.rs:200",
+"others": [
+"crates/forge-tools/src/audit.rs:55"
+],
+"what": "forge-app maps OpOutcome::Usage/Failed/Unserved and missing operations to AuditStatus itself while forge-tools owns of_refusal/of_unavailable.",
+"evidence": "OpOutcome::Usage(u) => return Err(AuditStatus::Unavailable(u.to_string())),",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "remembered failure of a provision error",
+"at": "crates/forge-tools/src/resolve.rs:181",
+"others": [
+"crates/forge-tools/src/provision.rs:267"
+],
+"what": "Unavailable::from_provision builds InstallFailure{kind,text} by hand, as ProvisionError::remembered does.",
+"evidence": "failure: InstallFailure { kind: other.note_kind(), text: other.to_string() },",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "whether a tool has a pinned source",
+"at": "crates/forge-tools/src/provision/path.rs:58",
+"others": [
+"crates/forge-tools/src/resolve.rs:395",
+"crates/forge-app/src/hook/cache.rs:253"
+],
+"what": "The same matches!(SourceSpec::Pinned) test in three places; path_dirs also re-decides exposure that hook/cache.rs decides.",
+"evidence": "s.provision.is_some() && s.sources.iter().any(|src| matches!(src, SourceSpec::Pinned))",
+"severity": "drift",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "pinned tools among tools",
+"at": "crates/forge-tools/src/provision.rs:643",
+"others": [
+"crates/forge-tools/src/provision.rs:628"
+],
+"what": "ensure_all re-filters the pinned tools with its own filter_map instead of pinned().",
+"evidence": "for pin in wanted.into_iter().filter_map(|id| self.specs.get(id)?.provision.as_ref()) {",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "placeholder values of a pinned package",
+"at": "crates/forge-app/src/servers.rs:388",
+"others": [
+"crates/forge-tools/src/provision.rs:704"
+],
+"what": "mcp_entry recomputes package/version/runtime of a pin with its own replace-based fill.",
+"evidence": "let fill = |w: &str| vars.iter().fold(w.to_owned(), |t, (k, v)| t.replace(&format!(\"{{{k}}}\"), v));",
+"severity": "drift",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "whether an invocation may download",
+"at": "crates/forge-app/src/apply/mod.rs:203",
+"others": [
+"crates/forge-tools/src/provision.rs:76"
+],
+"what": "forge apply branches on env.downloads()==Off again instead of the NetPolicy fixed once (06.96).",
+"evidence": "if ctx.world.env.downloads() == Switch::Off {",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "executable of a launched package pin",
+"at": "crates/forge-tools/src/provision.rs:387",
+"others": [
+"crates/forge-tools/src/provision.rs:590"
+],
+"what": "`dir/bin/<binary>` spelled twice.",
+"evidence": "return Ok(dir.join(\"bin\").join(&p.binary));",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "named groups of a regex match",
+"at": "crates/forge-tools/src/config/mod.rs:378",
+"others": [
+"crates/forge-tools/src/read/lines.rs:12"
+],
+"what": "code_place inlines lines::fields_of's capture_names loop.",
+"evidence": ".capture_names().flatten().filter_map(|n| c.name(n).map(|m| (n.to_owned(), m.as_str().to_owned())))",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-run",
+"concept": "field lookup defaulting to empty",
+"at": "crates/forge-tools/src/read/lines.rs:23",
+"others": [
+"crates/forge-tools/src/audit.rs:17",
+"crates/forge-tools/src/read/mod.rs:202"
+],
+"what": "Same placeholder closure in three places.",
+"evidence": "move |n| Some(fields.get(n).cloned().unwrap_or_default())",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DUP",
+"family": "tool-resolution-provision",
+"concept": "marker of a completed install",
+"at": "crates/forge-tools/src/provision.rs:39",
+"others": [
+"crates/forge-app/src/pack/install.rs:27"
+],
+"what": "Same `.forge-installed` literal defined twice.",
+"evidence": "pub const MARKER: &str = \".forge-installed\";  vs  const INSTALLED_MARKER: &str = \".forge-installed\";",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DEAD",
+"family": "tool-resolution-provision",
+"concept": "note of a provision error",
+"at": "crates/forge-tools/src/provision.rs:261",
+"others": [
+"crates/forge-app/src/apply/mod.rs:228"
+],
+"what": "ProvisionError::note has no caller (apply builds its own note).",
+"evidence": "pub fn note(&self, tool: &ToolId) -> Note {",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DEAD",
+"family": "tool-resolution-provision",
+"concept": "tool a resolution note is about",
+"at": "crates/forge-tools/src/resolve.rs:136",
+"others": [],
+"what": "Unavailable::tool has no caller in any crate.",
+"evidence": "pub fn tool(&self) -> Option<&ToolId> {",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DEAD",
+"family": "tool-resolution-provision",
+"concept": "note subject of a resolved tool",
+"at": "crates/forge-tools/src/resolve.rs:713",
+"others": [],
+"what": "ResolvedTool::subject has no caller in any crate.",
+"evidence": "pub fn subject(&self) -> NoteSubject {",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "COMPAT",
+"family": "tool-resolution-provision",
+"concept": "PATH directory of a pin linked",
+"at": "crates/forge-tools/src/provision/path.rs:34",
+"others": [],
+"what": "Code removes what 'an earlier layout left' at the PATH directory path: compatibility with a previous on-disk layout.",
+"evidence": "// Anything else at the directory's path (a link or a file an earlier layout left) gives way to it.\nif fs::symlink_metadata(&dir).is_ok_and(|m| !m.is_dir()) { fs::remove_file(&dir)\u2026",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DOC",
+"family": "tool-resolution-provision",
+"concept": "provenance of a resolved executable",
+"at": "crates/forge-tools/src/resolve.rs:491",
+"others": [
+"crates/forge-tools/src/resolve.rs:30"
+],
+"what": "Provenance is documented as never worked out from a path, but a `path` source sets Pin from the path prefix (and its version is then asked, not the pin's).",
+"evidence": "let from_forge = exe.starts_with(self.home().path_root());",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DOC",
+"family": "tool-run",
+"concept": "timeout of an operation run",
+"at": "crates/forge-tools/src/ops.rs:129",
+"others": [
+"crates/forge-tools/src/provided.rs:54",
+"crates/forge-tools/src/served.rs:77"
+],
+"what": "OpInputs.timeout is documented as 'from the run's policy'; providers pass a module const and the served ask falls back to another const.",
+"evidence": "/// The timeout, from the run's policy.   timeout: Some(LIMIT),",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DR5",
+"family": "tool-run",
+"concept": "operation call bound to a spec",
+"at": "crates/forge-tools/src/ops.rs:453",
+"others": [
+"crates/forge-tools/src/ops.rs:218"
+],
+"what": "A resolved tool without a version, said impossible ('every tool with operations is driven'), is mapped to NoOperation, whose text claims an invalid rule.",
+"evidence": ".ok_or_else(|| Refusal::NoOperation { tool: resolved.tool.clone(), op: call.op.clone() })?;  // version",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DR5",
+"family": "tool-run",
+"concept": "usage error an output shows",
+"at": "crates/forge-tools/src/ops.rs:399",
+"others": [
+"crates/forge-packs/src/load/support/tool.rs:265"
+],
+"what": "Usage::Default ('Forge's default reading applies') and Usage::None behave the same: only Signature is read; no default reading exists.",
+"evidence": "let Usage::Signature { exit, pattern } = &self.spec.usage else { return None; };",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "NAME",
+"family": "tool-resolution-provision",
+"concept": "config file a tool run is given",
+"at": "crates/forge-tools/src/resolve.rs:64",
+"others": [
+"crates/forge-tools/src/ops.rs:308",
+"crates/forge-tools/src/config/mod.rs:141"
+],
+"what": "ResolvedTool.personal_layer also holds Forge's own layer (run_layer); words() appends it under the personal layer's arg.",
+"evidence": "personal_layer: crate::config::run_layer(spec, unit.root(), unit.dir()),",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DR1",
+"family": "tool-resolution-provision",
+"concept": "items of a provided value",
+"at": "crates/forge-tools/src/provided.rs:34",
+"others": [
+"crates/forge-tools/src/served.rs:160",
+"crates/forge-tools/src/resolve.rs:450"
+],
+"what": "Ids in tool data (provided.from.tool/op, served.files, a launch's program word) are parsed at run time; a bad id silently gives nothing instead of a load error.",
+"evidence": "let (Ok(tool), Ok(op)) = (ToolId::parse(&provided.from.tool), OpName::parse(&provided.from.op)) else { return Vec::new(); };",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "DR1",
+"family": "tool-run",
+"concept": "words of an operation call",
+"at": "crates/forge-tools/src/ops.rs:289",
+"others": [
+"crates/forge-tools/src/launch.rs:50",
+"crates/forge-packs/src/load/support/versions.rs:185"
+],
+"what": "Template words stay strings: `{args}`, `{files}`, value words and mixed words are told apart by string matching at every call (and again in launch and load).",
+"evidence": "\"{args}\" => \u2026  \"{files}\" => \u2026  _ if self.value_words(w).is_some() => out.extend(self.value_words(w).unwrap_or_default()),",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "ERR",
+"family": "tool-run",
+"concept": "report of a reader run",
+"at": "crates/forge-tools/src/sdk.rs:126",
+"others": [
+"crates/forge-check/src/exec/action/once.rs:102"
+],
+"what": "A report file that cannot be read becomes no report: the reader reads an empty text, so a tool that exits ok without writing it gives no findings and no note.",
+"evidence": "Some(p) if reader.report != ReportFile::Output => std::fs::read_to_string(p).ok(),",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "ERR",
+"family": "tool-run",
+"concept": "bytes as the covering formatter leaves them",
+"at": "crates/forge-tools/src/format.rs:90",
+"others": [],
+"what": "A formatter that fails, is refused or unserved leaves the bytes unchanged with no note.",
+"evidence": "OpOutcome::Ran(_) | OpOutcome::Usage(_) | OpOutcome::Failed(_) | OpOutcome::Unserved(_) => unchanged(),",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "LIT",
+"family": "tool-run",
+"concept": "provider time limit",
+"at": "crates/forge-tools/src/provided.rs:17",
+"others": [
+"crates/forge-check/src/policy.rs:246",
+"crates/forge-services/src/policy.rs:44"
+],
+"what": "A number set as a module const in forge-tools, not in a policy value (DR13: numbers are policy).",
+"evidence": "const LIMIT: Duration = Duration::from_secs(60);",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "LIT",
+"family": "tool-run",
+"concept": "served ask time limit",
+"at": "crates/forge-tools/src/served.rs:19",
+"others": [
+"crates/forge-check/src/policy.rs:246",
+"crates/forge-services/src/policy.rs:44"
+],
+"what": "A number set as a module const in forge-tools, not in a policy value (DR13: numbers are policy).",
+"evidence": "const ASK_LIMIT: Duration = Duration::from_secs(60);",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "LIT",
+"family": "tool-run",
+"concept": "version question time limit",
+"at": "crates/forge-tools/src/resolve.rs:224",
+"others": [
+"crates/forge-check/src/policy.rs:246",
+"crates/forge-services/src/policy.rs:44"
+],
+"what": "A number set as a module const in forge-tools, not in a policy value (DR13: numbers are policy).",
+"evidence": "const VERSION_TIMEOUT: Duration = Duration::from_secs(30);",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "LIT",
+"family": "tool-run",
+"concept": "installer time limit (forge-app pack install uses 600 s for the same kind of run)",
+"at": "crates/forge-tools/src/provision.rs:85",
+"others": [
+"crates/forge-check/src/policy.rs:246",
+"crates/forge-services/src/policy.rs:44"
+],
+"what": "A number set as a module const in forge-tools, not in a policy value (DR13: numbers are policy).",
+"evidence": "const INSTALL_TIMEOUT: Duration = Duration::from_secs(15 * 60);",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "LIT",
+"family": "tool-run",
+"concept": "version cache size",
+"at": "crates/forge-tools/src/versions.rs:57",
+"others": [
+"crates/forge-check/src/policy.rs:246",
+"crates/forge-services/src/policy.rs:44"
+],
+"what": "A number set as a module const in forge-tools, not in a policy value (DR13: numbers are policy).",
+"evidence": "const ENTRIES: usize = 200;",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "LIT",
+"family": "tool-run",
+"concept": "exit code of a tool run",
+"at": "crates/forge-tools/src/read/mod.rs:40",
+"others": [
+"crates/forge-tools/src/provided.rs:71",
+"crates/forge-check/src/exec/action/once.rs:136",
+"crates/forge-app/src/audit.rs:215"
+],
+"what": "Each caller turns 'no exit code' into the sentinel -1.",
+"evidence": "let status = out.code().unwrap_or(-1);",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "SIZE",
+"family": "tool-run",
+"concept": "items of a provided value",
+"at": "crates/forge-tools/src/provided.rs:22",
+"others": [],
+"what": "70 code lines in one function.",
+"evidence": "",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "SIZE",
+"family": "tool-run",
+"concept": "install of a package pin",
+"at": "crates/forge-tools/src/provision.rs:528",
+"others": [],
+"what": "96 code lines in one function.",
+"evidence": "",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "SIZE",
+"family": "tool-run",
+"concept": "reading of a pack code's operation run",
+"at": "crates/forge-tools/src/sdk.rs:73",
+"others": [],
+"what": "91 code lines in one function.",
+"evidence": "",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "SIZE",
+"family": "tool-run",
+"concept": "output a server gives for an operation",
+"at": "crates/forge-tools/src/served.rs:26",
+"others": [],
+"what": "64 code lines in one function.",
+"evidence": "",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "AuditStatus::of_unavailable",
+"at": "crates/forge-tools/src/audit.rs:50",
+"others": [],
+"what": "`AuditStatus::of_unavailable` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "cut",
+"at": "crates/forge-tools/src/audit.rs:95",
+"others": [],
+"what": "`cut` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "ListForm::of",
+"at": "crates/forge-tools/src/config/dialect.rs:43",
+"others": [],
+"what": "`ListForm::of` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "run_layer",
+"at": "crates/forge-tools/src/config/mod.rs:141",
+"others": [],
+"what": "`run_layer` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "forge_layer",
+"at": "crates/forge-tools/src/config/mod.rs:160",
+"others": [],
+"what": "`forge_layer` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "personal_layer",
+"at": "crates/forge-tools/src/config/mod.rs:177",
+"others": [],
+"what": "`personal_layer` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "same_path",
+"at": "crates/forge-tools/src/config/mod.rs:195",
+"others": [],
+"what": "`same_path` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "holds",
+"at": "crates/forge-tools/src/config/mod.rs:200",
+"others": [],
+"what": "`holds` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "merge",
+"at": "crates/forge-tools/src/config/mod.rs:270",
+"others": [],
+"what": "`merge` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "Refusal::note_kind",
+"at": "crates/forge-tools/src/ops.rs:77",
+"others": [],
+"what": "`Refusal::note_kind` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "BoundOp::args",
+"at": "crates/forge-tools/src/ops.rs:267",
+"others": [],
+"what": "`BoundOp::args` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "BoundOp::decl",
+"at": "crates/forge-tools/src/ops.rs:272",
+"others": [],
+"what": "`BoundOp::decl` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "BoundOp::usage_error",
+"at": "crates/forge-tools/src/ops.rs:395",
+"others": [],
+"what": "`BoundOp::usage_error` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "strip_ansi",
+"at": "crates/forge-tools/src/output.rs:8",
+"others": [],
+"what": "`strip_ansi` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "ToolOutput::of",
+"at": "crates/forge-tools/src/output.rs:34",
+"others": [],
+"what": "`ToolOutput::of` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "platform_keys",
+"at": "crates/forge-tools/src/provision.rs:45",
+"others": [],
+"what": "`platform_keys` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "ProvisionError::note_kind",
+"at": "crates/forge-tools/src/provision.rs:247",
+"others": [],
+"what": "`ProvisionError::note_kind` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "Provisioner::net",
+"at": "crates/forge-tools/src/provision.rs:349",
+"others": [],
+"what": "`Provisioner::net` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "Provisioner::home",
+"at": "crates/forge-tools/src/provision.rs:354",
+"others": [],
+"what": "`Provisioner::home` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "Provisioner::state",
+"at": "crates/forge-tools/src/provision.rs:442",
+"others": [],
+"what": "`Provisioner::state` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "Provisioner::link_path_dirs",
+"at": "crates/forge-tools/src/provision/path.rs:17",
+"others": [],
+"what": "`Provisioner::link_path_dirs` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "values",
+"at": "crates/forge-tools/src/read/json.rs:21",
+"others": [],
+"what": "`values` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "text",
+"at": "crates/forge-tools/src/read/json.rs:26",
+"others": [],
+"what": "`text` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "document",
+"at": "crates/forge-tools/src/read/json.rs:60",
+"others": [],
+"what": "`document` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "items",
+"at": "crates/forge-tools/src/read/json.rs:89",
+"others": [],
+"what": "`items` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "Hit::located",
+"at": "crates/forge-tools/src/read/mod.rs:110",
+"others": [],
+"what": "`Hit::located` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "Hit::whole",
+"at": "crates/forge-tools/src/read/mod.rs:125",
+"others": [],
+"what": "`Hit::whole` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "Unavailable::note_kind",
+"at": "crates/forge-tools/src/resolve.rs:149",
+"others": [],
+"what": "`Unavailable::note_kind` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "ToolResolver::versions",
+"at": "crates/forge-tools/src/resolve.rs:312",
+"others": [],
+"what": "`ToolResolver::versions` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "ToolResolver::net",
+"at": "crates/forge-tools/src/resolve.rs:322",
+"others": [],
+"what": "`ToolResolver::net` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "SearchPath::dirs",
+"at": "crates/forge-tools/src/runner.rs:31",
+"others": [],
+"what": "`SearchPath::dirs` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "SearchPath::find",
+"at": "crates/forge-tools/src/runner.rs:36",
+"others": [],
+"what": "`SearchPath::find` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "output",
+"at": "crates/forge-tools/src/served.rs:172",
+"others": [],
+"what": "`output` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "ToolSpecs::from_tools",
+"at": "crates/forge-tools/src/spec.rs:24",
+"others": [],
+"what": "`ToolSpecs::from_tools` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "environments_of",
+"at": "crates/forge-tools/src/unit.rs:70",
+"others": [],
+"what": "`environments_of` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "VersionCache::get",
+"at": "crates/forge-tools/src/versions.rs:91",
+"others": [],
+"what": "`VersionCache::get` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "VersionCache::put",
+"at": "crates/forge-tools/src/versions.rs:102",
+"others": [],
+"what": "`VersionCache::put` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "VersionCache::save",
+"at": "crates/forge-tools/src/versions.rs:137",
+"others": [],
+"what": "`VersionCache::save` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "VIS",
+"family": "tool-run",
+"concept": "version_in",
+"at": "crates/forge-tools/src/versions.rs:150",
+"others": [],
+"what": "`version_in` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+"evidence": "pub fn",
+"severity": "smell",
+"input": "",
+"_src": "p16.findings.jsonl"
+},
+{
+"code": "COMPAT",
+"family": "provisioning",
+"concept": "an earlier layout's entry at a PATH directory",
+"at": "crates/forge-tests/tests/forge/s06_tools/provisioning.rs:336",
+"others": [
+"crates/forge-tools/src/provision/path.rs:34"
+],
+"what": "06.100 and its test pin replacing 'an earlier layout's link' where a tool's PATH directory goes. This is stale-state handling, and the code comment calls it compatibility with an earlier layout. The rule 'a directory Forge owns holds only what it puts there' covers it without layout history.",
+"evidence": "// an earlier layout's link where ty's directory goes\nstd::os::unix::fs::symlink(\"/bin/sh\", p.cache_root().join(\"path/ty\"))",
+"severity": "smell",
+"input": "",
+"_src": "t20.findings.jsonl"
+}
+]

@@ -1,0 +1,34 @@
+crates/forge-model/src/inputs.rs:68:            globs: globs.into_iter().filter_map(|g| Glob::new(&g, Dialect::FILES).ok()).collect(),
+crates/forge-tools/src/launch.rs:141:        let Ok(glob) = Glob::new(name, Dialect::FILES) else { continue };
+crates/forge-model/src/deps.rs:193:            let glob = forge_core::glob::Glob::new(f, forge_core::glob::Dialect::FILES);
+crates/forge-model/src/deps.rs:287:            forge_core::glob::Glob::new(f, forge_core::glob::Dialect::FILES).is_ok_and(|g| g.is_match(name))
+crates/forge-sdk/src/action.rs:405:        let g = Glob::new(glob, Dialect::FILES).map_err(SdkError::Glob)?;
+crates/forge-model/src/roles/parts.rs:80:    match Glob::new(entry, Dialect::FILES) {
+crates/forge-guard/src/permission.rs:101:                    let glob = Glob::new(glob, PATHS).map_err(|source| Problem::Glob { at: at.to_owned(), source })?;
+crates/forge-model/src/roles.rs:199:                    let compiled = Glob::new(&glob, Dialect::FILES).map_err(|e| notes.push(e.to_string())).ok()?;
+crates/forge-model/src/units.rs:283:            let glob = Glob::new(&text, Dialect::FILES)
+crates/forge-tools/src/serve.rs:71:        let glob = Glob::new(seg, dialect).ok()?;
+crates/forge-packs/src/model/guard.rs:236:        let globs = Globs::new(&globs, Dialect::FILES).map_err(|e| format!("files: {e}"))?;
+crates/forge-packs/src/model/data.rs:56:        .map(|g| Glob::new(g, Dialect::FILES).map_err(serde::de::Error::custom))
+crates/forge-app/src/environments.rs:221:                let Ok(glob) = Glob::new(path, Dialect { hidden: Hidden::Matched }) else { return Vec::new() };
+crates/forge-app/src/environments.rs:375:    let Ok(glob) = Glob::new(holds, Dialect::FILES) else { return false };
+crates/forge-packs/src/model/files.rs:101:            .map(|g| Glob::new(g, Dialect::FILES).map_err(serde::de::Error::custom))
+crates/forge-core/src/glob.rs:83:        let glob = Glob::compile(pattern, dialect)?;
+crates/forge-core/src/glob.rs:205:                    Some(x) => GlobEntry { polarity: Polarity::Exclude, glob: Glob::new(x, dialect)? },
+crates/forge-core/src/glob.rs:206:                    None => GlobEntry { polarity: Polarity::Include, glob: Glob::new(p, dialect)? },
+crates/forge-packs/src/model/tool_audit.rs:187:        let globbed = |g: &str| Glob::new(g, Dialect::FILES).is_ok_and(|g| files.iter().any(|f| g.is_match(f)));
+crates/forge-app/src/servers.rs:244:                .any(|g| Glob::new(g, Dialect::FILES).is_ok_and(|g| root_files.iter().any(|f| g.is_match(f))));
+crates/forge-app/src/servers.rs:325:        Globs::new(&patterns, Dialect::FILES).unwrap_or_default()
+crates/forge-packs/src/load/globs.rs:21:        let glob = Glob::new(text, dialect).map_err(|e| e.to_string())?;
+crates/forge-packs/src/load/globs.rs:64:        let glob = Glob::new(text, Dialect::FILES).map_err(|e| e.to_string())?;
+crates/forge-check/src/exec/keys/tree.rs:39:        Glob::new(&self.file, Dialect::FILES).is_ok_and(|g| g.is_match(unit_relative))
+crates/forge-check/src/exec/action/tool.rs:190:    let globs = |pats: &[String]| Globs::new(pats, Dialect::FILES).unwrap_or_default();
+crates/forge-check/src/exec/files/pair.rs:179:    let globs = Globs::new(tree, &c.first.iter().map(|t| template_glob(t)).collect::<Vec<_>>())?;
+crates/forge-check/src/exec/files/related.rs:58:        files: Globs::new(tree, t.files.as_deref().unwrap_or_default())?,
+crates/forge-check/src/exec/files/related.rs:59:        named: Globs::new(tree, t.named.as_deref().unwrap_or_default())?,
+crates/forge-check/src/exec/files/related.rs:60:        same: Globs::new(tree, t.related.files.as_deref().unwrap_or_default())?,
+crates/forge-check/src/exec/files/related.rs:200:                if let Ok(g) = Glob::new(&filled, Dialect::FILES) {
+crates/forge-check/src/exec/files/sets.rs:50:                Entry::Anchored(Glob::new(anchored, Dialect::FILES).map_err(|e| e.to_string())?)
+crates/forge-check/src/exec/files/sets.rs:52:                Entry::Glob(Glob::new(p, Dialect::FILES).map_err(|e| e.to_string())?)
+crates/forge-check/src/exec/files/sets.rs:195:        Ok(Sel { globs: files.map(|f| Globs::new(tree, &f)).transpose()?, matching: None, content, compare: None })
+crates/forge-check/src/exec/files/forbidden.rs:71:        let deps = Globs::new(tree, depends_on)?;

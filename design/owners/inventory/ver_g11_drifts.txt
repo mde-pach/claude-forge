@@ -1,0 +1,332 @@
+0 DUP packs/typescript/bun/setups/setup/setup.yaml:12 | ['packs/typescript/bun/rules/release-age.yaml:1', 'packs/typescript/npm/rules/release-age.yaml:1', 'crates/forge-check/src/exec/keys.rs:31', 'packs/supply-chain/rules/new-npm-dep-exists.yaml']
+  W: The cooldown has two values. The bun setup writes 7 days (604800) while the bun and npm release-age rules and the engine constant say 3 days; the npm setup comment (outside this batch) says the npm rule is 7 days. The rules use at_least: cooldown (engine constant) yet their descriptions repeat the literal 3 days / 259200.
+  E: setup.yaml:12 minimumReleaseAge: 604800 / :14 'at least 7 days'; release-age.yaml:1 '3 days (... >= 259200)'; keys.rs:31 COOLDOWN_SECONDS = 3 * 86_400; npm/setups/setup/setup.yaml:1 '(typescript/npm/release-age, 7 days)'
+
+1 DOC packs/typescript/bun/data/locks.yaml:11 | ['packs/typescript/bun/tools/bun.yaml:74', 'packs/typescript/bun/rules/lock-sync.yaml:1']
+  W: The lock command told to the agent lacks --ignore-scripts, while the tool's lock op and the lock-sync description both use it.
+  E: locks.yaml:11 command: bun install --lockfile-only  vs  bun.yaml:74 "lock": [install, --lockfile-only, --ignore-scripts]
+
+2 DUP packs/typescript/node-test/rules/no-conditional-assert.yaml:2 | ['packs/typescript/bun/rules/no-conditional-expect.yaml:2', 'packs/typescript/jest/rules/no-conditional-expect.yaml:2', 'packs/typescript/node-test/pack.yaml:4', 'packs/typescript/roles/ts-tests.yaml:2']
+  W: Five different definitions of 'a test file': bun rules list *.test/_test/.spec/_spec globs, node-test rules add *-test, test-*, test/**, __tests__ and drop _spec, node-test/pack.yaml uses test/**/*.* not test/**, jest uses the @ts-tests role (.test/.spec + __tests__), js-test-files adds e2e/**. The same test file is in scope for one runner's integrity rules and out of scope for another.
+  E: bun: ["**/*.test.*","**/*_test.*","**/*.spec.*","**/*_spec.*"]; node-test: ["**/*.test.*","**/*.spec.*","**/*-test.*","**/*_test.*","**/test-*.*","**/test/**","**/__tests__/**"]; ts-tests: ["**/*.{test,spec}.{ts,...}","**/__tests__/**"]
+
+3 DUP packs/typescript/jest/rules/no-conditional-expect.yaml:50 | ['packs/typescript/jest/rules/no-fewer-expects.yaml:8', 'packs/typescript/jest/rules/no-matcher-override.yaml:7', 'packs/typescript/bun/rules/no-conditional-expect.yaml', 'packs/typescript/node-test/rules/no-conditional-assert.yaml:8']
+  W: Each rule decides which runner owns a file: jest rules by a negative import list (not vitest|bun:test|node:test), bun and node-test rules by a positive import. A file importing another runner (e.g. @playwright/test, mocha via globals, or 'bun:test' through require) falls to jest by default.
+  E: jest: not: {inside: {... regex: "^[\"'](vitest|bun:test|node:test)[\"']$"}}  vs  node-test: has import_statement source node:test OR require('node:test')
+
+5 DUP packs/typescript/nextjs/rules/route-handler-auth.yaml:22 | ['packs/typescript/nextjs/rules/server-action-auth.yaml:29']
+  W: The auth-call util is copied with different names: server-action-auth accepts login/logout, route-handler-auth accepts Signature|Webhook|Hmac|Secret|ApiKey|Key suffixes and webhook verbs. A helper accepted as an auth check in one is a missing check in the other.
+  E: route-handler-auth:25 (protect|currentUser|...|can|cannot)$ vs server-action-auth:32 (...|login|logout|can|cannot)$; :27 suffix list differs
+
+6 DUP packs/typescript/nextjs/rules/route-handler-validate.yaml:23 | ['packs/typescript/nextjs/rules/server-action-validate-input.yaml:36']
+  W: schema-parse util copied; server-action-validate-input accepts .isValid(), route-handler-validate does not.
+  E: server-action-validate-input:39 (...|validateSync|isValid|assert|...) vs route-handler-validate:26 (...|validateSync|assert|...)
+
+7 DUP packs/typescript/nextjs/rules/open-redirect.yaml:47 | ['packs/typescript/nextjs/rules/no-search-params-authz.yaml:30']
+  W: url-params copied with 3 branches in open-redirect and 5 in no-search-params-authz (member .searchParams and useSearchParams() missing).
+  E: open-redirect:47-51 vs no-search-params-authz:30-36
+
+8 DUP packs/typescript/node/rules/path-traversal.yaml:7 | ['packs/typescript/node/rules/ssrf-user-url.yaml:7']
+  W: request-input copied; ssrf adds `await req.json()/formData()`, path-traversal does not.
+  E: ssrf-user-url:12 {kind: await_expression, regex: ^await\s+(req|request)\.(json|formData)...} absent in path-traversal:7-11
+
+10 DUP packs/typescript/nestjs/rules/express-path-syntax.yaml:35 | ['packs/typescript/nestjs/rules/validation-pipe-whitelist.yaml:26', 'packs/typescript/nestjs/rules/validation-pipe-forbid-non-whitelisted.yaml:25', 'packs/typescript/nestjs/rules/same-major.yaml:17', 'packs/typescript/nestjs/rules/dto-not-type-import.yaml:71']
+  W: Rule test deps pin @nestjs/common 11.x next to @nestjs/core 12.6.3 (appended to every nestjs rule), the mixed-major install that same-major.yaml calls a runtime failure; same-major itself pins core 11.1.6.
+  E: express-path-syntax:35 deps @nestjs/common 11.2.8, @nestjs/platform-express 11.0.0, @nestjs/core 12.6.3
+
+12 DUP packs/typescript/mariadb/pack.yaml:5 | ['packs/typescript/mysql/pack.yaml:5']
+  W: mariadb activates on mysql and mysql2 too, so a mysql2 project gets both service packs (and both services).
+  E: mariadb:5 name: [mariadb, mysql, mysql2]; mysql:5 name: [mysql, mysql2]
+
+14 DUP packs/typescript/drizzle/rules/no-sql-raw.yaml:19 | ['packs/typescript/kysely/rules/no-sql-raw.yaml']
+  W: drizzle's sql.raw rule has a match case with no drizzle import (flags any sql.raw), while kysely's checks the declared type.
+  E: drizzle/no-sql-raw match case 1 has no import of drizzle-orm
+
+15 DOC packs/typescript/bun/data/locks.yaml:6 | ['packs/typescript/npm/data/locks.yaml:6', 'packs/typescript/data/comments.yaml:4', 'spec/02-packs.md']
+  W: Data headers say `.forge/builtins/<name>.yaml` replaces a key; spec 02 says overrides come from `.forge/data/<name>.yaml`.
+  E: locks.yaml:6 'A project's .forge/builtins/lock.yaml replaces a key.' (also wrong name lock vs locks)
+
+19 DUP packs/typescript/npm/policies/allow-scripts-command.yaml:9 | ['packs/typescript/npm/pack.yaml:3']
+  W: Guards name pnpm, yarn, bun and npx, but the npm pack is active only when js.pm is npm, so those guards never apply to a pnpm/yarn/bun project.
+  E: allow-scripts-command:9 {name: [npm, pnpm, yarn, bun, npx], flags_any: [--dangerously-allow-all-scripts]}; pack.yaml:3 facts: {js.pm: npm}
+
+20 DUP packs/typescript/npm/rules/lockfile-lint.yaml:11 | []
+  W: The fails case pins the exact parse-error text, which is the JS engine's message (JSC wording 'JSON Parse error: Unexpected EOF'); under Node it reads 'Unexpected end of JSON input'.
+  E: lockfile-lint.yaml:11 says: "Unable to parse npm lockfile ... | SyntaxError: JSON Parse error: Unexpected EOF"
+
+50 DR8 packs/typescript/biome/rules/no-unused-suppressions.yaml:7 | ['packs/typescript/biome/tools/biome.yaml']
+  W: The rule greps biome's human output for 'suppressions/unused' (DR8: parse only through the tool model); the tool's diagnostics pattern captures only lint/ codes, so the code is invisible to the normal path.
+  E: no-unused-suppressions.yaml:7,9 grep suppressions/unused
+
+52 DR3 packs/typescript/anthropic/rules/no-budget-tokens.yaml:19 | ['packs/typescript/anthropic/rules/no-forced-tool-choice.yaml:19']
+  W: Model names are hand-copied into regexes (comments cite models.tsv); data that belongs in a table/catalogue lives in rule patterns.
+  E: regex alternation of model ids; comment 'models.tsv'
+
+54 DR8 packs/typescript/drizzle/roles/drizzle-schema.yaml:17 | ['packs/typescript/drizzle/roles/drizzle-migrations.yaml']
+  W: The schema role captures drizzle.config.ts's schema: by regex over the TS text (two capture steps) instead of evaluating or reading a declared value.
+  E: capture: '(?m)^[ \t]*["']?schema["']?[ \t]*:[ \t]*(\[[^\]]*\]|"[^"]*"|...)'
+
+55 DR3 packs/typescript/nextjs/rules/dal-server-only.yaml:30 | ['packs/typescript/drizzle/ecosystem.yaml', 'packs/typescript/kysely/pack.yaml', 'packs/typescript/mongoose/pack.yaml']
+  W: One regex lists Prisma, 20 drizzle-orm drivers, kysely, pg, postgres, mysql2, neon, vercel-postgres, planetscale, libsql, better-sqlite3, mongodb, mongoose: other packs' knowledge copied into nextjs; a new driver pack does not extend it.
+  E: regex ^["'](@prisma/client|...|drizzle-orm/(node-postgres|...)|kysely|pg|postgres|mysql2|...)["']$
+
+60 DUP packs/typescript/yarn/data/locks.yaml:8 | ['packs/typescript/yarn/ecosystem.yaml:17', 'packs/typescript/yarn/setups/environment/setup.yaml:10', 'packs/typescript/yarn/tools/yarn.yaml:70', 'packs/typescript/yarn/setups/setup/setup.yaml:19']
+  W: One manager's lock file is declared in four places: data locks.<manager> (files, default, command, rank), ecosystem.yaml locks (lock, rank, reader), the environment setup's files glob, and the tool's lock op, whose argv the data's `command` text restates. The two rank orders are separate: locks.yaml ranks pnpm 1 and yarn 3 for lock-updated, while ecosystem.yaml ranks them 20 and 30 for the readers.
+  E: yarn/data/locks.yaml: files: [yarn.lock] … command: yarn install --mode=update-lockfile … rank: 3 | yarn/ecosystem.yaml: {rank: 30, ecosystem: npm, lock: yarn.lock, reader: yarn-lock} | yarn/tools/yarn.yaml: "lock": [install, --mode=update-lockfile]
+
+61 DUP packs/typescript/npm/setups/environment/setup.yaml:1 | ['packs/typescript/pnpm/setups/environment/setup.yaml:1', 'packs/typescript/yarn/setups/environment/setup.yaml:1', 'packs/typescript/bun/setups/environment/setup.yaml:1']
+  W: The same setup (4 comment lines, order 5, `not: {environment: npm}`, operation {tool: <pm>, op: sync}, the same what/why/failed) is copied per package manager, with only the manager and its lock globs changed. The lock globs restate data locks.<pm>.files. Nothing generic derives 'sync the env from the lock' from the locks data and the tool's sync op.
+  E: title: npm environment / pnpm environment / yarn environment; actions: - operation: {tool: <pm>, op: sync} what: create the project's environment from its lock
+
+62 DUP packs/typescript/pnpm/setups/setup/setup.yaml:9 | ['packs/typescript/yarn/setups/setup/setup.yaml:10', 'packs/typescript/npm/setups/setup/setup.yaml:11', 'packs/typescript/pnpm/rules/release-age.yaml:1', 'packs/typescript/yarn/rules/release-age.yaml:1']
+  W: The cooldown has one owner for the check: the engine constant COOLDOWN_SECONDS = 3 days, read by `at_least: cooldown`. Every setup still writes its own 7-day literal in its own unit (npm '7' days, pnpm/yarn 10080 minutes, bun 604800 s, uv '7 days'). Every rule description hard-codes '3 days … 4320', and supply-chain passes cooldown_seconds: 259200 again. The value the setups write is not the policy the rules check, and neither is data.
+  E: pnpm setup: value: 10080 (why: '…at least 7 days ago') | pnpm release-age: 'at least 3 days … 4320 or more' with at_least: cooldown | keys.rs: const COOLDOWN_SECONDS: u64 = 3 * 86_400
+
+63 DOC packs/typescript/npm/setups/setup/setup.yaml:28 | ['packs/typescript/npm/setups/setup/setup.yaml:12']
+  W: The `engine` action writes package.json devEngines.packageManager npm >=11.10.0, but its what/why are copied word for word from the cooldown action above it.
+  E: what: add npm's cooldown to {files} / why: npm then installs only versions published at least 7 days ago (both actions)
+
+68 DOC packs/typescript/pnpm/rules/lock-sync.yaml:13 | ['packs/typescript/yarn/rules/lock-sync.yaml:14', 'packs/typescript/npm/rules/lock-sync.yaml:13']
+  W: The comment points to crates/forge-cli/tests/check.rs::the_js_lock_is_kept_in_sync. That file does not exist, and no test of that name is in crates/. Of the stale-lock case, the rule's own cases cover only 'no lock' and 'unchanged'.
+  E: # a stale lock needs the package manager: crates/forge-cli/tests/check.rs::the_js_lock_is_kept_in_sync
+
+70 DOC packs/typescript/pnpm/data/locks.yaml:1 | ['packs/typescript/pnpm/data/locks.yaml:6', 'packs/typescript/yarn/data/locks.yaml:1', 'packs/typescript/yarn/data/locks.yaml:6', 'crates/forge-packs/src/model/data.rs:19']
+  W: The header names readers that are gone ('forge_lock <tool>', 'forge_lock alone', §6.4/§10.5) and an override file '.forge/builtins/lock.yaml'. The engine reads this data through the functions lock-sync and lock-updated (03.57), with project data in .forge/data/<name>.yaml.
+  E: # What forge_lock <tool> (and forge_lock alone) read … A project's .forge/builtins/lock.yaml replaces a key.
+
+71 DUP packs/typescript/yarn/commands/yarn.yaml:52 | ['packs/typescript/yarn/commands/yarn.yaml:15', 'packs/typescript/pnpm/commands/pnpm.yaml:51', 'packs/typescript/pnpm/commands/pnpm.yaml:14']
+  W: yarn.yaml is a copy of pnpm.yaml. Its value-taking options list pnpm/npm flags (-F, --filter, -C, --dir, --prefix, --omit, --min-release-age, --install-strategy, --allow-scripts), and its 'other' subcommands list pnpm-only ones (store, deploy, patch-commit, approve-builds, self-update, server, fetch, import, env, setup, recursive). pnpm.yaml in turn lists yarn-only ones (constraints, plugin, explain, search, stage, unplug). Each file repeats the same value list 4 times.
+  E: - sub: [rm, uninstall, …, store, …, deploy, …, approve-builds, self-update, …, constraints, plugin, explain, search, stage, unplug, recursive]
+
+73 DUP packs/typescript/typeorm/tools/typeorm-ts-node-esm.yaml:1 | ['packs/typescript/typeorm/tools/typeorm-ts-node-commonjs.yaml:1', 'packs/typescript/typeorm/tools/typeorm.yaml:1']
+  W: typeorm-ts-node-esm.yaml and typeorm-ts-node-commonjs.yaml are byte for byte the same. typeorm.yaml differs only in its range's `from` (0.3.0 vs 0.3.2) and `source`. All three are packages {npm: typeorm} with the same 25-line comment, ops, usage and errors: one package with three binaries is written as three tools.
+  E: diff typeorm-ts-node-commonjs.yaml typeorm-ts-node-esm.yaml: no output
+
+80 DR3 packs/typescript/prisma/pack.yaml:13 | ['packs/typescript/prisma/pack.yaml:18', 'packs/typescript/prisma/pack.yaml:23', 'packs/typescript/prisma/pack.yaml:28', 'packs/typescript/prisma/rules/client-generator.yaml:9']
+  W: The same `when: dep <pkg> <range>` is written on every norm and rule of a version family: prisma >=7 <8 ×7, react >=19 ×11 (7 rules carry the same comment '# React 19's (the pack holds for any React)'), tailwind >=4 ×7, zod >=4 ×7. Packs have no way to state a version range once, as a version child pack or a group `when`.
+  E: dep: {ecosystem: npm, name: prisma, version: '>=7.0.0 <8.0.0-0'} (×7)
+
+81 DUP packs/typescript/stripe/rules/no-created-ordering.yaml:2 | ['packs/typescript/stripe/rules/webhook-idempotent.yaml:2', 'packs/typescript/stripe/rules/webhook-verify-signature.yaml:2', 'packs/typescript/stripe/rules/api-idempotency-key.yaml:2', 'packs/typescript/stripe/rules/no-client-price.yaml:2']
+  W: 'Application code' is spelled per rule as ["**/*", "!@ts-tests", "!@e2e-tests"] (10+ rules). Some drop !@e2e-tests (stripe no-created-ordering, webhook-idempotent), some add their own exclusions (no-localhost-in-src: 15 globs; no-hardcoded-session-secret: literal globs). No role names production code.
+  E: stripe/no-created-ordering: files: ["**/*", "!@ts-tests"] vs stripe/webhook-verify-signature: files: ["**/*", "!@ts-tests", "!@e2e-tests"]
+
+83 DUP packs/typescript/roles/js-formatter-configs.yaml:2 | ['packs/typescript/prettier/pack.yaml:4']
+  W: prettier/pack.yaml activates on 18 config names. The formatter-configs role lists 9 of them, without .prettierrc.json5, .prettierrc.js/.mjs/.cjs/.ts/.mts/.cts or prettier.config.cjs/.ts/.mts/.cts.
+  E: role files: [… ".prettierrc.toml", "prettier.config.js", "prettier.config.mjs", …] vs pack when files: [… .prettierrc.cjs, … prettier.config.cjs, prettier.config.ts …]
+
+84 DUP packs/typescript/roles/js-type-environment.yaml:2 | ['packs/typescript/roles/js-packaging-files.yaml:2', 'packs/typescript/npm/tools/lockfile-lint.yaml:26', 'packs/typescript/npm/setups/environment/setup.yaml:8']
+  W: npm-shrinkwrap.json is a lock in js-packaging-files and in npm's environment setup, but not in js-type-environment or in lockfile-lint's read.names.
+  E: js-type-environment files: ["**/package.json", …, "**/package-lock.json", "**/pnpm-lock.yaml", "**/yarn.lock", …] (no npm-shrinkwrap.json); lockfile-lint read names: [package-lock.json]
+
+85 DUP packs/typescript/vitest/rules/no-conditional-expect.yaml:1 | ['packs/typescript/playwright/rules/no-conditional-expect.yaml:1', 'packs/typescript/vitest/rules/no-fewer-expects.yaml:1', 'packs/typescript/playwright/rules/no-fewer-expects.yaml:1', 'packs/typescript/vitest/rules/no-new-skip.yaml:1']
+  W: Four rules and a policy are copied between vitest and playwright: the same ast-grep, with scope swapped between @ts-tests and @e2e-tests. no-test-env-branch is copied across vitest, jest and node-test.
+  E: diff playwright/rules/no-fewer-expects.yaml vitest/rules/no-fewer-expects.yaml: only description, scope and test fixtures differ
+
+90 DUP packs/typescript/prisma/rules/no-float-money.yaml:1 | ['packs/typescript/rules/money-no-float.yaml:1']
+  W: The money-name list is kept twice, over two file types (schema.prisma vs TS), and the copies already differ: prisma's includes balance, the TS rule's does not.
+  E: prisma: (price|amount|subtotal|total|tax|fee|balance|cost) | money-no-float: (price|amount|subtotal|total|tax|fee|cost)
+
+93 DUP packs/typescript/react/rules/oxlint.yaml:9 | ['packs/typescript/react/rules/no-dangerous-html.yaml:9', 'packs/typescript/rules/oxlint-checks.yaml:9', 'packs/typescript/t3-env/rules/oxlint.yaml:9']
+  W: The settings.plugins list [typescript, unicorn, oxc, react…] is repeated in every oxlint tool enforcement, because a rule that sets plugins must restate the whole list.
+  E: settings: plugins: [typescript, unicorn, oxc, …]
+
+104 DOC packs/typescript/vue/tools/vue-tsc.yaml:18 | ['packs/typescript/vue/tools/vue-tsc.yaml:20']
+  W: The comment says `vue-tsc --version` prints TypeScript's version and 'the engine has to read it from the package: see vue-tsc.md'. No vue-tsc.md exists, and the file declares no `version` key, so how the version is read is left unsaid.
+  E: # … see vue-tsc.md.
+
+108 DUP packs/typescript/vitest/rules/no-test-env-branch.yaml:2 | ['packs/typescript/vitest/rules/no-exit-zero.yaml:2', 'packs/typescript/vitest/rules/no-jest-api.yaml:2']
+  W: no-test-env-branch excludes 'vitest.config.*' and 'vitest.setup.*' at the unit root only, while its siblings use '**/vitest.setup.*'.
+  E: "!vitest.config.*", "!vitest.setup.*" vs "**/vitest.setup.*"
+
+109 DUP packs/python/mariadb/pack.yaml:5 | ['packs/python/mysql/pack.yaml:5', 'packs/testcontainers/data/compose-services.yaml:26']
+  W: mariadb and mysql service packs share pymysql, mysqlclient, mysql-connector-python, aiomysql, asyncmy, so any MySQL client activates both; three service-pack descriptions repeat a template badly ("through a MariaDB or MySQL client, through a client it declares", same in minio:3 and mongodb:3)
+  E: mariadb when: [mariadb, pymysql, mysqlclient, mysql-connector-python, aiomysql, asyncmy]; mysql when: [pymysql, mysqlclient, mysql-connector-python, aiomysql, asyncmy]
+
+110 DUP packs/python/cassandra/pack.yaml:1 | ['packs/python/clickhouse/pack.yaml:1', 'packs/python/elasticsearch/pack.yaml:1', 'packs/python/kafka/pack.yaml:1', 'packs/python/localstack/pack.yaml:1']
+  W: 14 packs share one template (comment, "The Python code uses X, through a client it declares.", a dep list). Each exists only so that compose-services.yaml can name it through the text template service_pack: "python/{module}". A pack id built from a string binds data by name (02.46 spirit). One table (module -> client packages per ecosystem) would hold this
+  E: identical 2-line comment and description template in 14 files; compose-services.yaml languages[].service_pack: "python/{module}"
+
+116 DUP packs/python/pdm/setups/environment/setup.yaml:1 | ['packs/python/pipenv/setups/environment/setup.yaml:1', 'packs/python/poetry/setups/environment/setup.yaml:1', 'packs/python/uv/setups/environment/setup.yaml:1', 'packs/typescript/npm/setups/environment/setup.yaml:1']
+  W: 8 setups (4 Python, 4 TypeScript) are the same file except the manager and lock names. The lock file repeats the manager's ecosystem.yaml `locks` entry, and the op is always {tool: <manager>, op: sync}. The Python copies' comment cites typescript/typecheck (copy-paste). This could be derived once from ecosystem locks plus the manager tool's sync
+  E: diff of the three setup.yaml in the batch: only title, globs and tool differ; comment line 2 "(python/typecheck, typescript/typecheck)" in every Python copy
+
+118 DUP packs/python/django/setups/type-checker/setup.yaml:6 | ['packs/python/setups/type-checker/setup.yaml:7', 'packs/python/rules/typecheck.yaml:8', 'packs/python/rules/ty.yaml:4']
+  W: the 5-branch "any type checker declared" condition is written verbatim in the django and python type-checker setups, and the "ty declared" branch again in python/typecheck and python/ty. A fact (python.type-checker) would own it
+  E: django setup.yaml:7-13 == python setups/type-checker/setup.yaml:8-14
+
+120 DUP packs/python/django/roles/django-settings.yaml:5 | ['packs/python/pytest/roles/python-tests.yaml:5']
+  W: the list of 4 config sources for pytest's options, with the same keys and the same even_empty flag, is written in two roles
+  E: django-settings.yaml:5-9 == python-tests.yaml:5-9
+
+121 DUP packs/python/library/rules/deprecation-shim.yaml:2 | ['packs/python/library/rules/all-exports.yaml:2', 'packs/python/library/rules/no-logging-config.yaml:2', 'packs/python/django/drf/rules/no-allowany-write.yaml:2', 'packs/python/django/drf/rules/serializer-fields.yaml:2']
+  W: Eight rules write their own test exclusion, in 6 variants: tests/** + test_*.py; + *_test.py + conftest.py; + __main__.py; "!@python-tests". Meanwhile the @python-tests role (which follows pytest's python_files/testpaths) and the @test-files role exist, and the code entries of the same packs declare roles: [test-files]. The same file is a test for one rule and not for another in the same pack
+  E: all-exports uses "!@python-tests"; deprecation-shim lists tests/**, test_*.py, conftest.py; no-logging-config adds *_test.py
+
+122 DUP packs/python/django/pack.yaml:4 | ['packs/python/django/rules/makemigrations.yaml:9', 'packs/python/ecosystem.yaml:115', 'crates/forge-extensions/src/python/condor.rs:336']
+  W: Four definitions of "a Django manage.py". The django pack: [manage.py, "*/manage.py"]. makemigrations: `git ls-files manage.py '*/manage.py'`, shallowest, where the pathspec * crosses /. ecosystem libraries: **/manage.py. condor.rs: manage.py at the unit top
+  E: pack.yaml:4 files: [manage.py, "*/manage.py"]; ecosystem.yaml:115 files: ["**/manage.py"]; condor.rs:336 unit.is_file("manage.py")
+
+125 DUP packs/python/data/comments.yaml:5 | ['packs/python/ecosystem.yaml:124']
+  W: comments data repeats languages.python.files (["*.py", "*.pyi"]). Comment syntax is a property of the language and belongs on the language entry
+  E: comments.yaml:5 files: ["*.py", "*.pyi"]; ecosystem.yaml:124 files: ["*.py", "*.pyi"]
+
+128 DUP packs/python/anthropic/rules/no-budget-tokens.yaml:14 | ['packs/ai-models/data/models.yaml:13', 'packs/typescript/anthropic/rules/no-budget-tokens.yaml:19']
+  W: the regex of models rejecting budget_tokens is a hand copy of models.yaml `rejects: [budget_tokens]`, written again in the TypeScript rule. A table enforcement (04.33) over models.yaml would own it
+  E: no-budget-tokens.yaml:14 lists 11 ids; models.yaml marks the same 11 with rejects budget_tokens
+
+129 DUP packs/python/black/tools/black.yaml:16 | ['packs/python/flake8/tools/flake8.yaml:10', 'packs/python/isort/tools/isort.yaml:16', 'packs/python/mypy/tools/mypy.yaml:20']
+  W: Each project tool says its pin twice (provision.version == versions.verified), its package twice (packages.pypi == provision.package.name), and repeats source [{project: {declared: true}}, pinned], needs python>=3.0.0 and provision.path [<name>]
+  E: black 26.12.0 at :36 and :62; flake8 7.5.0 at :31 and :54; isort 9.0.2 at :31 and :65; mypy 2.4.1 at :39 and :92
+
+130 DUP packs/python/mypy/tools/mypy.yaml:46 | ['packs/python/mypy/tools/mypy.yaml:62', 'packs/python/isort/tools/isort.yaml:36']
+  W: The mypy 2 migration guide is written twice verbatim, once on each range before 2.0. Each version range restates every op in full even when only one flag changes (mypy 3x, isort 3x). The move belongs to the boundary (to 2.0.0), once, and an op delta per range would do
+  E: mypy.yaml:46-56 == :62-72
+
+131 DUP packs/python/flake8/tools/flake8.yaml:44 | ['packs/python/flake8/tools/flake8.yaml:52']
+  W: diagnostics.lines and read.lint.lines hold the same regex for one output format: two readers of one format (DR9 spirit)
+  E: flake8.yaml:44 == :52 pattern
+
+134 DUP packs/python/celery/rules/no-model-args.yaml:4 | ['packs/python/celery/rules/no-sqlalchemy-model-args.yaml:4']
+  W: The 30-line ast-grep rule (lines 4-35) is identical in both files; only where.A's type and the when differ. A fix to the argument matcher reaches one rule only
+  E: diff: lines 5-38 equal except A: {type: {package: django, name: Model}} vs {package: sqlalchemy, name: DeclarativeBase}
+
+136 DUP packs/python/fastapi/rules/bounded-pagination.yaml:14 | ['packs/python/fastapi/rules/pagination-default-bound.yaml:8']
+  W: The parameter-name regex (limit|page_size|pagesize|per_page|perpage|size|max_results) is written in both rules. bounded-pagination's description lists only limit, page_size, per_page, size, max_results
+  E: bounded-pagination.yaml:14 and pagination-default-bound.yaml:8
+
+150 DUP packs/python/pytest/rules/django-deprecations-error.yaml:3 | ['packs/python/pytest/rules/drf-deprecations-error.yaml:3', 'packs/python/pytest/rules/pydantic-deprecations-error.yaml:3', 'packs/python/pytest/setups/setup/setup.yaml:61']
+  W: Three rules are the same keys/contains-any template differing only in package and warning class, and the setup repeats each warning string keyed by rule id: a table (package -> warning class) read by one rule (table/records enforcement) and by the setup is missing.
+  E: identical enforce blocks (config pytest, pick first, key ini_options.filterwarnings|filterwarnings, op contains-any, split lines, values [<entry>, error]); setup entries: python/pytest/django-deprecations-error: "error::django.utils.deprecation.RemovedInNextVersionWarning" etc.
+
+153 DUP packs/python/rules/config-ratchet.yaml:13 | ['packs/python/tools/ruff.yaml:261']
+  W: ruff's classic default selection E4,E7,E9,F is written 4 times in config-ratchet (by_default) and again as ruff's config.base; the ratchet should read it from the tool file.
+  E: config-ratchet lines 13-16 by_default: [E4, E7, E9, F]; ruff.yaml base: "[lint]\nselect = [\"E4\", \"E7\", \"E9\", \"F\"]\n".
+
+154 DUP packs/python/rules/lint.yaml:6 | ['packs/python/rules/no-ruff-overlap.yaml:9', 'packs/python/tools/ruff.yaml:303', 'packs/python/setups/ruff-config/setup.yaml:9']
+  W: The 'project uses ruff' condition (ruff.toml/.ruff.toml, [tool.ruff], dep ruff, ruff-pre-commit hook) is copied verbatim into two rules and in a shorter form into ruff's provision.expose; no fact or pack owns it.
+  E: lint.yaml 8-11 and no-ruff-overlap.yaml 11-14 identical any-blocks; ruff.yaml expose.when {any: [{files: [ruff.toml, .ruff.toml]}, {key: tool.ruff}]} lacks the dep and pre-commit branches.
+
+155 DUP packs/python/rules/format.yaml:3 | ['packs/python/rules/lint.yaml:12']
+  W: lint.yaml stays off where the project has its own linter/formatter (black, isort, pylint) and explains ruff is never run over the project's tools; format.yaml only steps aside for black, so ruff format is enforced over projects formatting with anything else.
+  E: format.yaml when: not packs [python/black]; lint.yaml when: ... not any [packs python/black, tool.isort, tool.pylint, .isort.cfg/.pylintrc, dep isort/pylint].
+
+156 DUP packs/python/rules/ty.yaml:4 | ['packs/python/rules/typecheck.yaml:6', 'packs/python/setups/type-checker/setup.yaml:7', 'packs/python/tools/ty.yaml:90']
+  W: The ty-usage condition (dep ty, ty.toml, [tool.ty]) is repeated in two rules, negated within the type-checker setup, and shortened in ty's provision.expose.
+  E: ty.yaml/typecheck.yaml identical any-blocks; type-checker setup repeats dep ty/ty.toml/tool.ty with others; ty.yaml expose.when lacks the dep branch.
+
+159 DUP packs/python/pydantic/rules/settings-secret-str.yaml:9 | ['packs/python/pydantic/rules/settings-no-secret-default.yaml:18', 'packs/python/rules/insecure-random.yaml:18', 'packs/python/rules/log-pii.yaml:18']
+  W: Four rules carry their own list of names that denote a secret (pwd in one, passphrase/cvv/ssn in another, otp/nonce/salt in a third).
+  E: settings-secret-str lacks pwd that settings-no-secret-default has; log-pii and insecure-random each have different members.
+
+160 DUP packs/python/rules/no-float-money.yaml:10 | ['packs/python/rules/no-float-amount.yaml:13']
+  W: The type regex, the Column/mapped_column/FloatField regexes and the class-field `inside` chain are copied between the two rules; only the name regex differs.
+  E: lines 10-17 of no-float-money equal lines 13-19 of no-float-amount.
+
+167 DUP packs/python/rules/no-localhost-in-src.yaml:2 | ['packs/python/pydantic/settings/rules/no-scattered-getenv.yaml:2']
+  W: Two rules about where configuration may be read keep different exemption lists (docs/examples/test/ vs conf.py/manage/migrations/alembic/noxfile/setup.py).
+  E: no-localhost-in-src excludes docs/**, examples/**, **/test/**, @django-settings; no-scattered-getenv excludes **/conf.py, **/migrations/**, **/alembic/**, **/noxfile.py, **/setup.py.
+
+168 DUP packs/python/roles/python-non-sources.yaml:2 | ['packs/python/roles/python-environments.yaml:2', 'packs/python/roles/python-vendored.yaml:2', 'packs/python/roles/python-venv.yaml:2', 'packs/python/roles/python-tool-caches.yaml:2']
+  W: Five roles list Python environment/cache directories with different members: only .venv is `excluded` (python-venv), venv/ and virtualenv/ are only vendored, env/ and .eggs only non-source, .mypy_cache in two, __pycache__ in two.
+  E: python-venv ['**/.venv/**']; python-vendored ['**/venv/**','**/virtualenv/**',...]; python-environments ['**/.venv/**','**/venv/**','**/.tox/**','**/.nox/**','**/site-packages/**'].
+
+169 DUP packs/python/roles/python-packaging-files.yaml:2 | ['packs/python/roles/python-type-environment.yaml:2']
+  W: packaging-files lists root-only names (and requirements*, setup.py, setup.cfg, Pipfile, uv.toml) while type-environment lists **/ locks and pyproject only.
+  E: python-packaging-files ['uv.lock',...,'pyproject.toml','setup.py','setup.cfg','requirements*']; python-type-environment ['**/uv.lock',...,'**/pyproject.toml','**/ty.toml'].
+
+170 DUP packs/python/uv/rules/exclude-newer.yaml:1 | ['packs/python/uv/setups/setup/setup.yaml:18', 'packs/python/uv/pack.yaml:8', 'crates/forge-check/src/exec/keys.rs:31']
+  W: The cooldown is 3 days in the engine constant and the rule description, 7 days in the setup value, the norm and the setup's why; the description copies the engine number by hand.
+  E: keys.rs COOLDOWN_SECONDS = 3 * 86_400; exclude-newer description 'at least 3 days ago'; setup keys exclude-newer: '7 days'; norm 'exclude-newer = "7 days"'.
+
+193 DUP packs/python/uv/commands/uv.yaml:50 | ['packs/python/uv/ecosystem.yaml:31', 'packs/python/commands/uvx.yaml:5']
+  W: The command model hard-codes .venv/bin/{name} as where an installed tool lives, while the ecosystem finds uv's environment from UV_PROJECT_ENVIRONMENT first.
+  E: exec: {installed: [{path: ".venv/bin/{name}", executable: true}]}; environments find: [var UV_PROJECT_ENVIRONMENT, dir .venv].
+
+198 DUP packs/ai-models/rules/model-ids.yaml:2 | ['packs/ai-models/rules/deprecated-model-ids.yaml:2', 'packs/supply-chain/rules/no-tls-disable.yaml:2', 'packs/docs/roles/prose.yaml:1']
+  W: Three grep rules spell out the prose exclusion list (md/mdx/rst/adoc, README*, CHANGELOG*, docs/**, doc/**) by hand. The docs pack's role prose has the mark prose, which already keeps grep targets off those files.
+  E: scope: {files: ["**", "!**/*.{md,mdx,rst,adoc}", "!**/README*", "!**/CHANGELOG*", "!**/docs/**", "!**/doc/**"]}
+
+199 DUP packs/code/pack.yaml:10 | ['packs/code/pack.yaml:14', 'packs/code/rules/no-test-edits.yaml:4', 'packs/code/rules/untested-change.yaml:3']
+  W: 'The test-framework packs' is listed 3 ways. code/pack.yaml norms list pytest, vitest, playwright, bun, jest, twice. no-test-edits adds typescript/node-test. untested-change names pytest, jest, node-test, vitest and leaves out bun and playwright.
+  E: norms: [python/pytest, typescript/vitest, typescript/playwright, typescript/bun, typescript/jest] vs untested-change: [python/pytest, typescript/jest, typescript/node-test, typescript/vitest]
+
+200 DUP packs/code/roles/test-files.yaml:1 | ['packs/code/rules/no-test-edits.yaml:5', 'packs/code/rules/untested-change.yaml:4', 'packs/docs/rules/changed-identifiers.yaml:2']
+  W: Test files are defined 4 times with different globs: role test-files (tests/**), the no-test-edits scope, the untested-change needs/exclusions and the changed-identifiers exclusions. Also untested-change leaves out migrations, *.d.ts and *.config.*, while changed-identifiers keeps them and adds .pyi.
+  E: code/roles/test-files.yaml files vs per-rule literal lists
+
+202 DUP packs/code/roles/env-files.yaml:2 | ['packs/code/roles/env-template.yaml:1', 'packs/docker/setups/dockerignore/setup.yaml:4', 'packs/neon/pack.yaml:5']
+  W: env-files negates each template name by hand instead of !@env-template. The dockerignore setup keeps 4 template negations against the role's 8, and neon uses [.env.example, .env.sample, .env.template].
+  E: env-files: "!**/.env.example", "!**/.env.sample", … (same names as env-template)
+
+203 DUP packs/code/roles/serena-code.yaml:1 | ['packs/code/tools/serena.yaml:4']
+  W: serena-code holds 11 entries that repeat the same capture regex and differ only by language. Its extension list restates serena's mcp.languages, as the tool file's comment admits. It also depends on a template header string ('# Written by the project's tooling').
+  E: serena.yaml comment: 'the role serena-code lists the same files'
+
+204 DUP packs/code/policies/use-serena.yaml:13 | ['packs/code/commands/grep.yaml:1', 'packs/code/commands/rg.yaml:1', 'packs/code/commands/cat.yaml:1']
+  W: use-serena lists [grep, egrep, fgrep, ugrep] twice and the read commands (cat, head, tail, sed, less, more, nl, bat) by hand. The command models already declare these (grep aliases egrep/fgrep, cat/sed/bat do: read). ugrep and ag have no model, and rg has a model but is not in the policy's grep list.
+  E: command: {name: [grep, egrep, fgrep, ugrep], flags_any: [-r, -R, --recursive, --dereference-recursive]}
+
+208 DUP packs/docker/compose/roles/compose.yaml:1 | ['packs/docker/compose/pack.yaml:6', 'packs/docker/pack.yaml:5', 'packs/docker/compose/rules/no-links.yaml:2', 'packs/docker/compose/rules/config-valid.yaml:7']
+  W: The compose file names (compose.yaml/yml, docker-compose.yaml/yml) are listed 9+ times: pack when and migration when, role compose, no-links scope (literal, not @compose), config-valid's shell `ls …`, the compose-services data and other packs' when.
+  E: no-links scope literal list; config-valid shell: ls compose.yaml compose.yml docker-compose.yaml docker-compose.yml
+
+215 DOC packs/docker/data/docker.yaml:1 | ['packs/docs/data/docs-mentions.yaml:2', 'packs/git/data/hook-managers.yaml:1', 'packs/secrets/data/gitleaks.yaml:1', 'packs/sql/data/squawk.yaml:1']
+  W: Data-file comments name gone things: .forge/builtins/<x>.yaml (the spec says .forge/data/), packs/*/adapters/*.yaml (now tools/), forge_<name> shell helpers (now extensions docker-nonroot, docs-mentions, tflint, new-deps) and old § section numbers.
+  E: 'A project's .forge/builtins/tflint.yaml replaces a key' / 'packs/secrets/adapters/gitleaks.yaml'
+
+216 DOC packs/secrets/tools/gitleaks.yaml:2 | ['packs/supply-chain/tools/osv-scanner.yaml:2', 'packs/terraform/tools/tflint.yaml:3', 'packs/terraform/tools/trivy.yaml:2', 'packs/git/tools/editorconfig-checker.yaml:2']
+  W: Tool-file headers describe the shell-era runner (RELEASE_BINARIES, forge_do, forge_helm, check.sh, post-edit.sh) and § numbers. Today every run goes through the one runner and provision lives in the tool file.
+  E: 'the pin (RELEASE_BINARIES.gitleaks)… The secrets/gitleaks rule calls `forge_do gitleaks scan`'
+
+217 DOC packs/terraform/tools/terraform.yaml:1 | ['packs/terraform/tools/tofu.yaml:1', 'packs/kubernetes/kustomize/tools/kustomize.yaml:2', 'packs/kubernetes/tools/kubectl.yaml:1']
+  W: Comments describe a `pick` selector and adapters, but the files use `substitutes` (when / when_unavailable).
+  E: '`pick` picks `tofu`…' vs substitutes: - {tool: tofu, when: …}
+
+218 DOC packs/docs/pack.yaml:3 | ['packs/docs/roles/docs.yaml:2', 'packs/docs/roles/prose.yaml:2']
+  W: The docs pack's when, role docs and role prose each name READMEs differently ('README*' at the root, '**/README*', packages/*/README*).
+  E: when: README* vs docs: **/README* …
+
+219 DUP packs/git/commands/git.yaml:12 | ['packs/git/commands/git.yaml:7']
+  W: checkout and restore copy one value-option list, which gives restore checkout's -b/-B/--orphan. Only restore declares files_from: [--pathspec-from-file], though checkout takes it too.
+  E: git.yaml lines 10 and 14 identical; files_from only under restore
+
+221 DUP packs/github-actions/rules/node24-actions.yaml:2 | ['packs/github-actions/rules/zizmor.yaml:2', 'packs/github-actions/rules/actionlint.yaml:2', 'packs/github-actions/rules/ci-ratchet.yaml:2', 'packs/github-actions/rules/no-removed-jobs.yaml:2']
+  W: No role names the workflow and action files. Each rule lists its own set: zizmor adds root action.yml, ai-action/node24/no-retired add .github/actions/**, and ci-ratchet/actionlint/no-removed-jobs keep workflows only. Some use .github/workflows/** and some *.yml/*.yaml.
+  E: different scope lists per rule
+
+222 DUP packs/gitlab-ci/rules/rules-not-only-except.yaml:2 | ['packs/gitlab-ci/rules/global-keywords-in-default.yaml:2', 'packs/gitlab-ci/rules/pages-publish-keyword.yaml:2', 'packs/gitlab-ci/rules/no-debug-trace.yaml:2', 'packs/gitlab-ci/rules/pinned-includes.yaml:2']
+  W: 8 rules repeat the GitLab CI scope with no role. The reserved top-level keys that tell a job from a keyword differ: pages-publish-keyword includes `spec`, rules-not-only-except does not.
+  E: pages-publish-keyword reserved list has spec; rules-not-only-except's has not
+
+225 DUP packs/kubernetes/helm/roles/helm-charts.yaml:2 | ['packs/kubernetes/helm/pack.yaml:3', 'packs/kubernetes/helm/tools/helm.yaml:27', 'packs/kubernetes/helm/rules/chart-api-v2.yaml:1', 'packs/kubernetes/pack.yaml:8']
+  W: **/Chart.yaml is repeated in the pack when, role helm-charts, provision expose, the chart-api-v2 scope and the kubernetes pack when, instead of @helm-charts. The helm migration's CI/script file lists repeat compose-plugin-command's scope, and the second list lacks **/*.mk.
+  E: literal **/Chart.yaml in 5 files
+
+230 DUP packs/safety/commands/gcloud.yaml:1 | ['packs/safety/commands/doctl.yaml:1', 'packs/azure/commands/az.yaml:1']
+  W: gcloud, doctl and az command models share one 14-item value-option list that mixes flags of all three CLIs (--subscription/-g/--resource-group are az's, --context/-t/--access-token doctl's, --project/--zone/--configuration gcloud's).
+  E: value: [--project, --zone, --region, --account, --configuration, -o, --output, --subscription, -g, --resource-group, --context, -t, --access-token, --format] in all three
+
+231 DUP packs/safety/policies/lockfile-hand-edit.yaml:4 | ['packs/safety/policies/lockfile-bash-write.yaml:1', 'packs/code/roles/lockfiles.yaml:1', 'packs/supply-chain/rules/vuln-audit.yaml:2', 'packs/supply-chain/pack.yaml:3']
+  W: Lock file names are listed 4 ways. lockfile-bash-write repeats a regex 7 times. lockfile-hand-edit lists 19 names. Role lockfiles has 6. vuln-audit's scope has its own 11. There is no single lockfiles role carrying them all.
+  E: lockfiles role: 6 entries vs lockfile-hand-edit 19
+
+239 DUP packs/terraform/data/tflint.yaml:12 | ['packs/terraform/pack.yaml:55', 'packs/terraform/tools/tflint-ruleset-aws.yaml:1', 'packs/terraform/tools/tflint-ruleset-google.yaml:1', 'packs/terraform/tools/tflint-ruleset-azurerm.yaml:1']
+  W: The ruleset names appear in data rulesets, in pack code.tools and in 3 tool files that differ only by provider. The release URL template (github.com/terraform-linters/{name}) is in data plugin.dir/block and in each tool file.
+  E: rulesets: {aws: tflint-ruleset-aws, …} and code.tools: [tflint, tflint-ruleset-aws, …]
+
+242 DUP packs/sql/pack.yaml:4 | ['packs/supabase/pack.yaml:4', 'packs/sql/roles/sql-migrations.yaml:2', 'packs/sql/ecosystem.yaml:59']
+  W: supabase/pack.yaml accepts */supabase/config.toml, but sql's when, sql.dialect and role sql-migrations only know a root supabase/.
+  E: root-only globs in sql
+
+248 DUP packs/toolchain/pack.yaml:1 | ['packs/toolchain/rules/pinned-versions.yaml:1']
+  W: pinned-versions scopes mise.*.toml, but the pack's when lacks it.
+  E: when: [mise.toml, .mise.toml, .tool-versions, …]
+
+250 DUP crates/forge-check/src/exec/keys.rs:31 | ['packs/supply-chain/rules/new-npm-dep-exists.yaml:6', 'packs/supply-chain/rules/new-pypi-dep-exists.yaml:6', 'packs/python/uv/rules/exclude-newer.yaml:16']
+  W: The cooldown is an engine constant for `at_least: cooldown` and pack data (cooldown_seconds: 259200) for new-deps; nothing keeps them equal.
+  E: const COOLDOWN_SECONDS: u64 = 3 * 86_400;
+
+253 DUP packs/typescript/bun/data/locks.yaml:12 | ['packs/typescript/npm/data/locks.yaml:13', 'packs/typescript/pnpm/data/locks.yaml:12', 'packs/typescript/yarn/data/locks.yaml:12', 'packs/typescript/bun/ecosystem.yaml:6']
+  W: Two rank orders of the same JS locks: data locks ranks pnpm 1, npm 2, yarn 3, bun 4 (lock-updated); ecosystem locks rank bun 10, pnpm 20, yarn 30, npm 40 (dependency readers).
+  E: grep rank in data/locks.yaml and ecosystem.yaml
+

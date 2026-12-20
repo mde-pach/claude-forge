@@ -1,0 +1,1282 @@
+--yes accepts every setup || 05.71 || spec/05-norms-capabilities-setups.md:335 (05.71) || 
+`forge serve` entry ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-services: concept with no row in the Owns table nor in invariant 2: `forge serve` entry (serve.rs) - in Cargo description only.
+`{name}` template filling ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-core: concept with no row in the Owns table nor in invariant 2: `{name}` template filling (forge-core/src/template.rs: 'the one readin
+absent condition holds || 03.2 || spec/03-conditions-and-facts.md:41 (03.2) || 
+absent forge.yaml || 07.1 || spec/07-decisions.md:24 (07.1) || 
+accept entries applied by the run || 08.61 || spec/08-runs.md:278 (08.61) || 
+accept entry fields || 07.29 || spec/07-decisions.md:101 (07.29) || code model/project.rs:164
+accept entry holds for a finding || 07.30 || spec/07-decisions.md:103 (07.30) || 
+accept entry suggestion || 11.29 || spec/11-outputs-and-cli.md:129 (11.29) || 
+accept of multi-file findings || 07.31 || spec/07-decisions.md:106 (07.31) || 
+accepted include line recorded as included || 05.89 || spec/05-norms-capabilities-setups.md:381 (05.89) || 
+accepted setup files are the project's || 05.78 || spec/05-norms-capabilities-setups.md:350 (05.78) || 
+accepted setup proposed again || 05.79 || spec/05-norms-capabilities-setups.md:352 (05.79) || 
+accepted setup runs actions in order || 05.74 || spec/05-norms-capabilities-setups.md:340 (05.74) || 
+action request and response contract || 08.56 || spec/08-runs.md:267 (08.56) || INV5
+action that cannot work || 08.60 || spec/08-runs.md:276 (08.60) || 
+activatable environment || 03.71 || spec/03-conditions-and-facts.md:150 (03.71) || `activate: {var, holds}`
+activation before each command || 09.115 || spec/09-session.md:168 (09.115) || identities (size, mtime) here: a third file-identity definition
+activation of a child pack || 02.10 || spec/02-packs.md:47 (02.10) || parent active and own when; root unit counts for every unit (restated from 02.9)
+activation of a pack without when || 02.11 || spec/02-packs.md:48 (02.11) || 
+activation of a project rule || 02.27 || spec/02-packs.md:68 (02.27) || 
+activation of a root pack || 02.9 || spec/02-packs.md:46 (02.9) || holding in root unit makes it active everywhere
+active gate of a capability || 05.15 || none (stated in 05.15, 05.94, 07.18);spec/05-norms-capabilities-setups.md:157 (05.15) || Definitions say two gates (active, relevant); glossary says three (active, available, relevant)
+active gate of a catalogue || 05.94 || spec/05-norms-capabilities-setups.md:265 (05.94) || 
+added lines against a formatted base copy || 08.13 || spec/08-runs.md:101 (08.13) || 
+added lines of a changed file || 08.12 || spec/08-runs.md:99 (08.12) || 
+added/removed lines of a change ||  || crates/forge-check/Cargo.toml;crates/forge-check/Cargo.toml:35 || forge-check depends on imara-diff directly: functions/locks.rs:109 changed_lines recomputes Myers + postprocess_lines instead of calling for
+additional context of selected capabilities || 05.50 || spec/05-norms-capabilities-setups.md:233 (05.50) || code forge-capabilities deliver.rs ON_DEMAND_HEADING
+advice after an applied fix || 04.80 || spec/04-rules-and-policies.md:328 (04.80) || `Forge applied <codes> to <files>.`; code exec/action/fix.rs:39
+advice ledger || 08.52 || spec/08-runs.md:250 (08.52) || 
+Advice prefix content lint ||  || crates/forge-packs/src/load/items.rs:216 (descriptions only) || 
+advice-in-turn severity per trigger || 04.16 || spec/04-rules-and-policies.md:96 (04.16) || 
+after-edit run of collected files || 09.59 || spec/09-session.md:251 (09.59) || pair/related left to Stop is not in 08.6's table
+agent form of a finding || 01.3,11.1 || spec/01-principles.md:35 (01.3);spec/11-outputs-and-cli.md:24 (11.1) || finding never carries rule id; `path:line message`
+agent form of a finding (no rule id) ||  || none (stated in 01.3, 11.1, 11.3) || 
+agent form of an advice finding || 04.17,11.2 || none (stated in 04.17, 11.2);spec/04-rules-and-policies.md:98 (04.17) || content lint for text starting with Advice
+agent reasons name no internals || 09.54 || spec/09-session.md:240 (09.54) || third statement of 01.25
+agent refusal exceptions ||  || docs/src/pages/reference/cli.astro;docs/src/pages/reference/cli.astro:16 || Lists use, pack validate, pack test and hidden ones as not refused; spec 11.30 also exempts `pack dump` (not hidden) and activate/exec/hook/
+agent refusal exceptions (commands an agent may run) ||  || crates/forge-app/src/check.rs (refusal) per spec 11.30 || 
+agent refused Forge's cache and state roots || 01.26 || none (stated in 01.26, 09.42, 09.12, 09.13);spec/01-principles.md:97 (01.26) || 
+agent text names no Forge internals ||  || forge-app host rendering || 
+agent text names no internals ||  || spec/09-session.md (09.54) || Three statements of what agent text may name differ: 01.25 forbids naming Forge's internals (files, commands, variables, paths); 04.91 and 0
+agent text without rule id or internals || 11.3 || spec/11-outputs-and-cli.md:29 (11.3) || fourth statement
+agent's tool launcher calls ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-app: concept with no row in the Owns table nor in invariant 2: agent's tool launcher calls (exec.rs, 06.102) and forge-tools/src/launc
+allow entry for `claude-forge use` ||  || crates/forge-apply/src/desired/mod.rs:309 (capabilities only) || 
+allow entry for claude-forge use || 10.24 || spec/10-apply.md (10.24);spec/10-apply.md:105 (10.24) || capabilities only; catalogues also tell the agent to run `claude-forge use` (05.101)
+allowed replacement targets || 02.21 || spec/02-packs.md:62 (02.21) || composition required; project-owned item may replace any
+always-written ask entries || 10.21 || spec/10-apply.md:98 (10.21) || code forge-apply desired/mod.rs PROJECT_ASKS
+anchored scope glob and outside files || 04.8 || spec/04-rules-and-policies.md:75 (04.8) || unanchored glob matches outside files by absolute path
+animated mascot web component ||  || docs/src/components/forge-mascot.js || Generated by docs/mascot/build.py from mascot.frames (header says so); nothing in CI checks it is regenerated. Bare timings 6000/120/150/150
+answering no || 10.8 || spec/10-apply.md:72 (10.8) || `forge: cancelled; nothing written`
+apply --upgrade || 12.40 || spec/12-distribution.md:146 (12.40) || code forge-launcher Refusal::PinNewerThanInstalled
+apply dry-run || 10.58 || spec/10-apply.md:255 (10.58) || 
+apply next line || 10.76 || spec/10-apply.md:53 (10.76) || 
+apply note when downloads are off || 06.98 || spec/06-tools.md:576 (06.98) || 
+apply rounds after a setup || 05.80 || spec/05-norms-capabilities-setups.md:354 (05.80) || at most three rounds
+apply summary line || 10.74 || spec/10-apply.md:50 (10.74) || to commit list
+apply then remove restores files || 10.61 || spec/10-apply.md:262 (10.61) || 
+apply tour || 10.79 || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-app: concept with no row in the Owns table nor in invariant 2: apply tour (apply/tour.rs) and forge-cli/src/tour.rs.
+apply tour cancellation ||  || spec/10-apply.md (10.79) || 10.79: on Esc/Ctrl-C 'what the earlier stages recorded or wrote stays, nothing more is, apply prints `forge: cancelled; nothing written`'. T
+apply tour cancellation text ||  || forge-app apply tour || 
+apply with nothing changed || 10.2 || spec/10-apply.md:49 (10.2) || `forge: up to date`
+apply writes the change set || 10.1 || spec/10-apply.md:47 (10.1) || INV6
+approved test edits || 09.51 || spec/09-session.md:231 (09.51) || 
+architecture criteria measured in CI ||  || scripts/ci/architecture.py || Checks 7 criteria only; reads crate manifests' dependency tables but not [target.*] tables; no layer check; docstring says schemas come from
+area/group/part/kind of a repository path ||  || scripts/codemap/areas.py || PACK_KINDS lacks `catalogues`: catalogue files classified part 'other'.
+artifacts Forge owns and remove takes out || 01.21 || spec/01-principles.md:80 (01.21) || lock, norms files, tool config files, settings entries, marked block, include lines
+ask route || 09.80 || spec/09-session.md:323 (09.80) || FORGE_ASK_REVIEW
+ask routed to the person || 09.81 || spec/09-session.md:325 (09.81) || `forge: <rule id>` line
+ask routed to the reviewer || 09.83 || spec/09-session.md:330 (09.83) || 
+asking who undecided rules bind || 07.25 || spec/07-decisions.md:90 (07.25) || 
+ast-grep enforcement needs a grammar || 04.21 || spec/04-rules-and-policies.md:107 (04.21) || 
+ast-grep rule objects compiled at load || 04.22 || spec/04-rules-and-policies.md:109 (04.22) || 
+ast-grep-ignore suppression || 04.26 || spec/04-rules-and-policies.md:118 (04.26) || 
+asynchronous type check || 09.66 || spec/09-session.md:281 (09.66) || SIZE
+atom a site does not allow rejected || 03.7 || spec/03-conditions-and-facts.md:46 (03.7) || code forge-packs model/condition.rs Site::allows
+attribution of an action response || 08.59 || spec/08-runs.md:274 (08.59) || 
+attribution of files findings || 04.66 || spec/04-rules-and-policies.md:271 (04.66) || self-attributed; forbidden attributed by file
+attribution of whole-project findings || 06.83 || spec/06-tools.md:521 (06.83) || 
+audit examples || 06.109 || spec/06-tools.md:626 (06.109) || 
+audit of an unavailable tool || 06.106 || spec/06-tools.md:616 (06.106) || 
+audit output reading || 06.110 || spec/06-tools.md:630 (06.110) || 
+audit refused as code-too-new || 06.53 || spec/06-tools.md:399 (06.53) || 
+audit refused code-too-new is unavailable ||  || none (stated in 06.53, 06.107) || 
+audit skipped without match test || 06.112 || spec/06-tools.md:642 (06.112) || 
+audit statuses || 06.111 || spec/06-tools.md:633 (06.111) || 60/57 char cut
+audit with a refused operation || 06.107 || spec/06-tools.md:618 (06.107) || restates 06.53
+base a role glob is matched against || 03.62 || spec/03-conditions-and-facts.md:104 (03.62) || unit-relative vs repository paths; numbered out of order
+base copy of a changed file || 08.11 || spec/08-runs.md:97 (08.11) || 
+base run attribution || 08.43 || spec/08-runs.md:217 (08.43) || caused-elsewhere
+base tree copy || 08.44 || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-check: concept with no row in the Owns table nor in invariant 2: base tree copy (base_tree.rs, 08.44).
+Bash pre-tool fails closed || 09.111 || spec/09-session.md:403 (09.111) || 
+Bash snapshot budget || 09.53 || spec/09-session.md:236 (09.53) || FORGE_SNAPSHOT_TIMEOUT override; '0' disables snapshots (KNOB candidate)
+behaviour counting per agent || 04.118 || spec/04-rules-and-policies.md:483 (04.118) || 
+behaviour counts per agent || 09.47 || none (stated in 04.118, 09.47);spec/09-session.md:217 (09.47) || restates 04.118
+behaviour limit and total || 04.119 || spec/04-rules-and-policies.md:485 (04.119) || 
+behaviour quiet period || 04.122 || spec/04-rules-and-policies.md:493 (04.122) || 
+behaviour reset and gap || 04.120 || spec/04-rules-and-policies.md:489 (04.120) || 
+behaviour suite harness and test binaries ||  || crates/forge-tests/Cargo.toml || libtest-mimic pinned inline, not in workspace deps; packs test described as rule/policy/capability (spec 11: catalogue).
+behaviour without count || 04.121 || spec/04-rules-and-policies.md:491 (04.121) || 
+binary file skipped by grep || 04.31 || spec/04-rules-and-policies.md:130 (04.31) || NUL byte
+binding of a metavariable for a type question || 06.163 || spec/06-tools.md:736 (06.163) || 
+block count reset || 09.69 || spec/09-session.md:300 (09.69) || 
+block drift || 10.49 || spec/10-apply.md:188 (10.49) || 
+blocked stop keeps the turn || 09.76 || spec/09-session.md:316 (09.76) || 
+branch base enforcement in turn-end and commit || 08.15 || spec/08-runs.md:106 (08.15) || 
+branch base fallback || 08.18 || spec/08-runs.md:113 (08.18) || 
+branch base finding outside the run's change || 08.17 || spec/08-runs.md:111 (08.17) || 
+branch base forbids fix || 04.77 || spec/04-rules-and-policies.md:308 (04.77) || 
+build dist env reachable by wildcards || 03.17 || spec/03-conditions-and-facts.md:59 (03.17) || names build/dist/env in the spec, not in code (pack data)
+bun version for CI ||  || .github/workflows/ci.yml;.github/workflows/ci.yml:72 || bun-version 1.4.4 in the test job and 1.4.2 in the docs job.
+bundled packs load clean || 02.57 || spec/02-packs.md:112 (02.57) || 
+bundled-only pack powers || 01.16 || spec/01-principles.md:69 (01.16) || pack extensions and tool provisioning are bundled-only
+cache root || 12.41 || spec/12-distribution.md:152 (12.41) || code forge-core world/home.rs
+cache-only forbids downloads everywhere || 06.97 || spec/06-tools.md:574 (06.97) || 
+cached binary that cannot start || 12.28 || spec/12-distribution.md:102 (12.28) || 
+cached binary with wrong version || 12.27 || spec/12-distribution.md:100 (12.27) || 
+call matcher files || 04.123 || spec/04-rules-and-policies.md:495 (04.123) || 
+call matching no kind || 04.124 || spec/04-rules-and-policies.md:498 (04.124) || 
+call sites and their candidate callees ||  || scripts/codemap/calls.py || Measuring aid.
+candidate fields kept || 08.58 || spec/08-runs.md:272 (08.58) || 
+candidates from unread output || 08.47 || spec/08-runs.md:234 (08.47) || 
+cannot refusal || 06.35 || spec/06-tools.md:272 (06.35) || 
+cap message || 08.51 || spec/08-runs.md:248 (08.51) || 
+capabilities given again after compaction || 05.54 || spec/05-norms-capabilities-setups.md:240 (05.54) || 
+capabilities never block a hook || 05.61 || spec/05-norms-capabilities-setups.md:253 (05.61) || restates 01.11
+capabilities switched off by variable || 05.34 || spec/05-norms-capabilities-setups.md:195 (05.34) || FORGE_CAPABILITIES=off
+capability decisions || 07.18 || spec/07-decisions.md:71 (07.18) || restates 05.15
+capability gates ||  || crates/forge-capabilities/Cargo.toml;crates/forge-capabilities/Cargo.toml:3 || Heading 'The three gates' over 'passes two tests' and a two-row table; spec 05 has the active gate (05.15) and the selector's relevant gate;
+capability given once per session || 05.53 || spec/05-norms-capabilities-setups.md:239 (05.53) || 
+capability has no test cases || 05.62 || spec/05-norms-capabilities-setups.md (05.62);spec/05-norms-capabilities-setups.md:257 (05. || Formats table still lists `tests.selected` and `tests.not_selected`
+capability load logged from a guarded command || 05.60 || spec/05-norms-capabilities-setups.md:251 (05.60) || 
+capability log decision line || 05.48 || spec/05-norms-capabilities-setups.md:226 (05.48) || 
+capability never enforces || 01.11 || spec/01-principles.md:56 (01.11) || no finding/deny/ask/Stop block/permission from capability or catalogue
+capability never enforces or blocks ||  || none (stated in 01.11, 05.61) || 
+capability page ||  || docs/src/pages/packs/capabilities/[...id].astro || Restates on-demand delivery and use-name rule (05.57).
+capability reaches agent as context || 11.11 || spec/11-outputs-and-cli.md:75 (11.11) || restates chapter 05
+capability reaches the agent as context ||  || none (stated in 05.50, 05.51, 11.11) || 
+capability recorded with definition hash || 05.16 || spec/05-norms-capabilities-setups.md:160 (05.16) || 
+capability test cases ||  || crates/forge-packs/src/wire/capability.rs:12 (no tests field) || 
+capability test cases and selector answers cache ||  || design/adr/0015-capability-selector-is-a-port.md:13 || ADR 0014 (capabilities have selected/not_selected cases) and ADR 0015 (capability tests call the selector for real; answers kept in <cache>/
+capability text unchanged || 11.12 || spec/11-outputs-and-cli.md:77 (11.12) || 
+cargo install recipe ||  || README.md;docs/src/content/docs/guide/getting-started.mdx || `cargo install --git ... forge-cli` without --locked; README.md uses --locked.
+case with unavailable tool fails || 02.65 || spec/02-packs.md:126 (02.65) || no case skipped
+catalogue given after an edit || 05.101 || spec/05-norms-capabilities-setups.md:284 (05.101) || at most 40 lines
+catalogue given once per turn || 05.102 || spec/05-norms-capabilities-setups.md:290 (05.102) || 
+catalogue lines budget ||  || crates/forge-app/src/hook/budgets.rs:106 (catalogue_lines: 40);spec/09-session.md (Budgets || Budgets::SPEC carries `catalogue_lines: 40`; the spec's Budgets table ('every budget is in the Budgets table', Definitions) has no catalogue
+catalogue page ||  || docs/src/pages/packs/catalogues/[...id].astro || Restates reach semantics.
+catalogue rule and name validated at load || 05.96 || spec/05-norms-capabilities-setups.md:270 (05.96) || 
+catalogue test cases || 05.106 || spec/05-norms-capabilities-setups.md:297 (05.106) || 02.62 names only rules and policies
+channels findings reach the agent || 11.4 || spec/11-outputs-and-cli.md:30 (11.4) || 
+check extension runs at triggers || 08.66 || spec/08-runs.md:289 (08.66) || code entry `runs`
+check JSON report || 11.26 || spec/11-outputs-and-cli.md:118 (11.26) || notes as {kind, rule, text} vs report <note> {kind, about, text}: two shapes of one note
+check text report || 11.25 || spec/11-outputs-and-cli.md:115 (11.25) || 
+check that does not run || 08.3 || spec/08-runs.md:52 (08.3) || not-run
+checked download || 06.87 || spec/06-tools.md:537 (06.87) || 
+CI toolchain pins (bun, PyYAML, qlty) ||  || none || 
+CI: fmt, clippy, architecture, qlty, tests, docs build/deploy ||  || .github/workflows/ci.yml || bun 1.4.4 in test vs 1.4.2 in docs; pyyaml unpinned; macOS runs only behaviours; no MSRV (rust-version 1.89) job; no layer/INV4/INV8 check.
+Claude Code knowledge confined to host ||  || ARCHITECTURE.md;ARCHITECTURE.md:55 || 'Claude Code is known only in its host module' (and INV7): Claude Code settings files and keys are named in forge-apply (place.rs:217 '.clau
+Claude Code message prefixes (delivered prompt) ||  || crates/forge-capabilities/src/digest.rs:104 (CLAUDE_CODE_MESSAGES) || 
+Claude Code minimum version || 12.6 || spec/12-distribution.md:39 (12.6) || 
+Claude Code's own messages not a prompt trigger || 05.22 || spec/05-norms-capabilities-setups.md:170 (05.22) || host message prefixes listed
+CLI reference page from --help ||  || docs/src/pages/reference/cli.astro || Agent-refusal exception list omits `pack dump` (spec 11.30 includes it).
+closed list of role markers || 03.51 || spec/03-conditions-and-facts.md:114 (03.51) || code forge-packs model/support.rs matches the 9 marks
+closed stdout || 11.16 || spec/11-outputs-and-cli.md:86 (11.16) || exit 141; code forge-app port.rs
+code a pack item may reference || 02.44 || forge-packs code reference resolution;spec/02-packs.md:94 (02.44) || bundled: own or composed; project: any bundled
+code an ecosystem may name || 03.54 || spec/03-conditions-and-facts.md:158 (03.54) || restates 02.44
+code entry binding to compiled extension || 02.40 || spec/02-packs.md:90 (02.40) || 
+code newer than the installed release || 06.52 || spec/06-tools.md:390 (06.52) || 
+code not listed in codes || 06.55 || spec/06-tools.md:405 (06.55) || 
+codemap command line ||  || scripts/codemap/codemap.py || Measuring aid; entry point.
+codemap snapshot ||  || scripts/codemap/snapshot.py || Measuring aid.
+collect every load issue || 02.51 || spec/02-packs.md:104 (02.51) || 
+command matcher || 04.110 || spec/04-rules-and-policies.md:446 (04.110) || 
+command model fact references || 06.9 || spec/06-tools.md:185 (06.9) || 
+command models read by a hook || 06.10 || crates/forge-app/src/hook/runtime/planning.rs:222 (Catalog::load);spec/06-tools.md (06.10) || code hook/runtime/planning.rs:222 builds them from a full Catalog::load
+command positions || 04.100 || spec/04-rules-and-policies.md:417 (04.100) || 
+command read through its model || 04.102 || spec/04-rules-and-policies.md:422 (04.102) || 
+command stopped by a load issue || 02.53 || spec/02-packs.md:106 (02.53) || exit 2 except pack validate
+command-failed trigger || 05.28 || spec/05-norms-capabilities-setups.md:183 (05.28) || 
+command-line refusal || 09.46 || spec/09-session.md:214 (09.46) || text in forge-app exit.rs:89
+command-line refusal from an agent || 01.27 || none (stated in 01.27, 11.30, 09.46);spec/01-principles.md:99 (01.27) || 
+command-line refusal to the agent || 11.30 || spec/11-outputs-and-cli.md:136 (11.30) || statusline allowed here, denied by the guard (09.46)
+commands through the version launcher || 11.35 || spec/11-outputs-and-cli.md:159 (11.35) || 
+comments engine data || 03.58 || spec/03-conditions-and-facts.md:171 (03.58) || first entry by key whose globs match
+commit change || 08.8 || spec/08-runs.md:91 (08.8) || 
+commit check bypass || 10.44 || spec/10-apply.md:177 (10.44) || CLAUDECODE
+commit check entry and hook-manager block ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-apply: concept with no row in the Owns table nor in invariant 2: commit check entry and hook-manager block (desired/commit.rs, edit/bl
+commit check not proposed || 10.43 || spec/10-apply.md:175 (10.43) || 
+commit check proposal || 10.40 || spec/10-apply.md:168 (10.40) || 
+commit during the turn || 09.79 || none (stated in 08.7, 09.79);spec/09-session.md:319 (09.79) || restates 08.7
+composition root ||  || ARCHITECTURE.md;ARCHITECTURE.md:57 || forge-cli 'No logic of its own' while forge-cli/src/tour.rs is 781 lines of ratatui UI (apply's tour, 10.79-10.84) and terminal.rs implement
+concept a commit fixes ||  || CONTRIBUTING.md:1 || DR15 asks commit messages to name the concept; nothing checks it, and the history has subjects naming no concept: 'R222', 'R223-R224', 'Q.4:
+concurrency within a phase || 08.21 || spec/08-runs.md:122 (08.21) || one per core, rule-id order
+concurrent hook updates || 09.107 || spec/09-session.md:393 (09.107) || 
+condition sites ||  || spec/03-conditions-and-facts.md (Formats, Sites: 'No other condition site exists || Code has a `catalogue when` site (plan time); the Sites table omits it and states no other site exists.
+condition sites and the atoms each allows ||  || crates/forge-packs/src/model/condition.rs:396,458 || 
+config described per release || 06.159 || spec/06-tools.md:341 (06.159) || 
+config location of a tool for a directory || 06.56 || spec/06-tools.md:410 (06.56) || 
+config ratchet || 04.52 || spec/04-rules-and-policies.md:206 (04.52) || 
+config root || 12.49 || spec/12-distribution.md:168 (12.49) || 
+config-formats engine data || 03.59 || spec/03-conditions-and-facts.md:174 (03.59) || 
+conflicting plugins disabled || 10.35 || spec/10-apply.md:147 (10.35) || 
+consent at apply --user || 05.37 || spec/05-norms-capabilities-setups.md:205 (05.37) || 
+consent for a change || 10.7 || spec/10-apply.md:70 (10.7) || 
+consent for machine-audience changes ||  || crates/forge-apply/src/diff/mod.rs:131 (only Project+Machine needs none) || 
+consent for remove || 10.65 || spec/10-apply.md:269 (10.65) || 
+content lint of Advice-prefixed text ||  || spec/04-rules-and-policies.md (04.17) || 04.17: 'a `description` or message that starts with `Advice` is reported by the content lints'; the lint checks only rule descriptions, neve
+content of a norms file || 05.4 || spec/05-norms-capabilities-setups.md:131 (05.4) || 
+content of a personal layer || 06.67 || spec/06-tools.md:465 (06.67) || 
+content of Forge's layer || 06.59 || spec/06-tools.md:420 (06.59);spec/10-apply.md (10.30) || merge rule restated from 04.45
+content of Forge's tool layer ||  || forge-tools config layers / forge-apply || 
+content of the personal file || 07.20 || spec/07-decisions.md:79 (07.20) || code forge-packs model/project.rs:292
+crate layer map ||  || crates/forge-tests/tests/forge/main.rs:34;crates/forge-tests/tests/forge/main.rs:47 || Crate layer map held three times: ARCHITECTURE table, the suite's MAP const, codemap's computed layers; MAP lists a non-existent forge-hooks
+crate layer map (which crate sits in which layer, and which edges are allowed) ||  || ARCHITECTURE.md:36-58 (prose table), enforced by crates/forge-tests/tests/forge/ || 
+crate layering ||  || ARCHITECTURE.md;ARCHITECTURE.md:40 || 'a crate depends only on crates of lower layers' is broken by the manifests: same-layer (4) dependencies forge-check -> forge-tools, forge-c
+crate map ||  || docs/src/content/docs/contributing/internals.mdx;docs/src/content/docs/contributing/intern || Copy of ARCHITECTURE's crate table that differs: forge-core ports include 'files' (no Files port in ARCHITECTURE's World line), forge-servic
+crate map and pipeline for contributors ||  || docs/src/content/docs/contributing/internals.mdx || Second copy of ARCHITECTURE.md's crate table and pipeline, already drifted (ports list adds 'files', forge-services row differs, forge-app r
+crate map, pipeline, invariants and design rules ||  || ARCHITECTURE.md || Layer rule broken by manifests (same-layer deps), forge-launcher described as a separate binary (it is a library), 'only forge-core touches 
+crate scope descriptions (Cargo description vs ARCHITECTURE Owns) ||  || ARCHITECTURE.md Owns table || 
+crate users named in READMEs ||  || crates/forge-capabilities/README.md:28 || forge-capabilities and forge-services READMEs name a crate 'forge-hooks' as caller (the session is forge-app's hook module). forge-capabilit
+created include config deleted || 10.62 || spec/10-apply.md:264 (10.62) || 
+cycle between facts || 03.31 || spec/03-conditions-and-facts.md:81 (03.31) || 
+data entry placeholder by fact || 04.64 || spec/04-rules-and-policies.md:266 (04.64) || 
+dead code allowed in product ||  || crates/forge-services/src/types/client.rs:75 || A field kept only to hold a socket open is #[allow(dead_code)]; scripts/ci/architecture.py counts it (its exception covers only forge-packs/
+debug log || 11.39 || spec/11-outputs-and-cli.md:167 (11.39) || FORGE_DEBUG
+debug log FORGE_DEBUG ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-core: concept with no row in the Owns table nor in invariant 2: debug log FORGE_DEBUG (world/debug.rs).
+decider / code kind / engine function registries in docs ||  || forge-guard deciders, forge-check functions, forge-sdk code kinds (registries) || 
+deciding entry of an item || 07.10 || spec/07-decisions.md:47 (07.10) || INV2-type decision; nearest enclosing pack
+decision naming no known id || 07.13 || spec/07-decisions.md:53 (07.13) || config note but commands exit 2
+decision of each decider || 04.111 || spec/04-rules-and-policies.md:449 (04.111) || 
+decision values || 07.9 || spec/07-decisions.md:45 (07.9) || 
+decisions not editable in place || 07.27 || spec/07-decisions.md:95 (07.27) || 
+declared inputs of a code entry || 02.45 || spec/02-packs.md:95 (02.45) || at run time reads only what it declares
+declared inputs of an action ||  || none (stated in 02.45, 08.57) || 
+declared inputs of an action request || 08.57 || spec/08-runs.md:270 (08.57) || restates 02.45 at run time
+declared tool missing from environment note || 06.20 || spec/06-tools.md:220 (06.20) || machine note text
+declined include and the audit || 05.90 || spec/05-norms-capabilities-setups.md:383 (05.90) || 
+declined setup decided off || 05.77 || spec/05-norms-capabilities-setups.md:348 (05.77) || literal 'declined at forge apply' in forge_yaml.rs DECLINED and again in apply/round.rs:58
+default branch || 08.16 || spec/08-runs.md:109 (08.16) || 
+default order of a setup ||  || crates/forge-packs/src/load/items/setup.rs:64 (unwrap_or(0)) || 
+default rule severity || 04.14 || docs/src/pages/packs/rules/[...id].astro;docs/src/pages/packs/rules/[...id].astro:31 || 'error' default restated in rules.astro, [...id].astro (pack page and rule page) instead of the dump carrying the resolved severity.
+default severity of a rule ||  || forge-packs rule loader (04.14: absent severity = error) || 
+defaults line placement || 05.7 || spec/05-norms-capabilities-setups.md:137 (05.7) || 
+delivered prompt || 09.32 || spec/09-session.md (Definitions: Prompt; 09.32);spec/09-session.md:183 (09.32) || 05.22 lists more message prefixes than the Prompt definition
+dependencies of a crate manifest ||  || none (two readers);scripts/ci/architecture.py || Two readers of crates/*/Cargo.toml dependency tables: architecture.py unused_dependencies reads only top-level tables; codemap/cargo.py crat
+dependencies of a unit || 03.24 || spec/03-conditions-and-facts.md:72 (03.24) || rank order; last in file wins; first across sources unless replaces
+dependency versions resolved from the root's locks ||  || none (stated in 03.23, 03.25) || 
+description of a rule || 04.2 || spec/04-rules-and-policies.md:61 (04.2) || one line; text of a finding without message
+design rules list ||  || ARCHITECTURE.md;ARCHITECTURE.md:74 || Design rules restate invariants (DR2=INV2, DR6=INV3, DR11=INV6, DR12=INV7 first half, DR14=INV4, DR16 compat part=INV8): two numbered lists 
+desired state determinism || 10.3 || spec/10-apply.md:62 (10.3) || 
+desktop litter filter shared with build.rs ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-packs: concept with no row in the Owns table nor in invariant 2: desktop litter filter shared with build.rs (litter.rs).
+detached download process || 12.33 || spec/12-distribution.md:120 (12.33) || 
+dev dependency ||  || crates/forge-extensions/Cargo.toml;crates/forge-extensions/Cargo.toml:28 || serde_json in [dev-dependencies] duplicates the normal dependency; the crate has no tests (lib test=false, no tests/).
+dev profile rationale ||  || Cargo.toml;Cargo.toml:76 || Comment says the build directory is shared by parallel agents; working rule is one CARGO_TARGET_DIR per worktree.
+diagnostic attribution by file || 08.42 || spec/08-runs.md:216 (08.42) || 
+dialect result per location || 06.62 || spec/06-tools.md:433 (06.62) || 
+diff exit code || 11.24 || spec/11-outputs-and-cli.md:111 (11.24) || 
+diff rendering || 11.23 || spec/11-outputs-and-cli.md:108 (11.23) || 
+digest of a trigger || 05.29 || spec/05-norms-capabilities-setups.md:185 (05.29) || 8000/2000/30; code digest.rs DigestLimits and hook/budgets.rs prompt_chars 8000 both hold the request limit
+digest on first prompt || 05.31 || spec/05-norms-capabilities-setups.md:191 (05.31) || 
+directories that are never units || 03.21 || spec/03-conditions-and-facts.md:66 (03.21) || char class `[A-Za-z0-9._@+/-]`
+directory a command runs in || 04.101 || spec/04-rules-and-policies.md:420 (04.101) || 
+disallowed types lint ||  || Cargo.toml:75 || The workspace denies clippy::disallowed_types but clippy.toml lists no disallowed-types, so the lint checks nothing (an HTTP client or socke
+disallowed world methods and lint thresholds ||  || clippy.toml || Disallows env/Command/SystemTime but not Instant::now, UnixStream/UnixListener, HTTP clients; `disallowed_types` is denied in Cargo.toml wit
+display of a deferred condition || 03.13 || spec/03-conditions-and-facts.md:52 (03.13) || `judged when it runs: <atoms>`
+disposition order || 08.50 || spec/08-runs.md:243 (08.50) || INV2 disposition
+docs citations checked ||  || docs/scripts/check-pages.ts:1 || ADR 0008 consequence: a docs test fails on any cited pack path, rule id or CLI flag that does not exist. check-pages.ts checks only that ite
+docs content collection config ||  || docs/src/content.config.ts || Starlight docs loader; glue.
+docs pages and links check ||  || docs/scripts/check-pages.ts || base default copies astro.config.ts:105
+docs reference data (pack dump, --help) ||  || docs/scripts/data.ts || 
+domain literal check in CI ||  || scripts/ci/architecture.py:87 || ADR 0002 and 0004 consequences promise a CI grep of engine crates for pack/tool/language/role literals; architecture.py only counts Claude C
+domain names in engine code ||  || scripts/ci/architecture.py:76 || 01.14: nothing keeps the engine free of tool/language/framework/command names (INV/design test 'next tool = tool file + tests, zero Rust'); 
+download mirror || 12.54 || spec/12-distribution.md:125 (12.54) || 
+download mirror config downloads.yaml ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-core: concept with no row in the Owns table nor in invariant 2: download mirror config downloads.yaml (world/home.rs:298).
+download transport || 12.35 || forge-core Http port (one for tools and releases);spec/12-distribution.md (12.35) || restates 06.95 (HTTPS, proxies); adds the user agent
+download transport limits || 06.95 || spec/06-tools.md:559 (06.95) || 15 s / 60 s / 15 min / 512 MiB; code forge-core world/http.rs, release.rs MAX_DOWNLOAD
+downloads turned off for releases || 12.34 || spec/12-distribution.md:121 (12.34) || 
+DR10 (lifecycles are state enums with one transition function) ||  || .github/workflows/ci.yml;.github/workflows/ci.yml:30 || Nothing in CI checks: DR10 (lifecycles are state enums with one transition function).
+DR13 (numbers are policy) ||  || .github/workflows/ci.yml;.github/workflows/ci.yml:30 || Nothing in CI checks: DR13 (numbers are policy).
+DR16 (thiserror per library crate, anyhow only in binary) ||  || .github/workflows/ci.yml;.github/workflows/ci.yml:30 || Nothing in CI checks: DR16 (thiserror per library crate, anyhow only in binary).
+DR3 / DR5 / DR7 (no inline if on a name, no catch-all arms, no matching message text) ||  || .github/workflows/ci.yml;.github/workflows/ci.yml:30 || Nothing in CI checks: DR3 / DR5 / DR7 (no inline if on a name, no catch-all arms, no matching message text).
+DR6 / INV3 (world through ports) ||  || .github/workflows/ci.yml;.github/workflows/ci.yml:30 || Nothing in CI checks: DR6 / INV3 (world through ports).
+drift lines || 10.73 || spec/10-apply.md:196 (10.73) || 
+duplicate bundled tool id ||  || crates/forge-packs/build.rs:4 || 06.2: spec 06.2 says two bundled packs defining one tool id or command name 'fail the build'; the build never fails on pack content and the 
+duplicate bundled tool or command id || 06.2 || forge-packs load (rejected);spec/06-tools.md (06.2) || 'fail the build' vs 02.4 'rejected' at load
+duplicate norm text left out || 05.5 || spec/05-norms-capabilities-setups.md:133 (05.5) || 
+duplicate relevant statement lint || 05.65 || spec/05-norms-capabilities-setups.md (05.65);spec/05-norms-capabilities-setups.md:260 (05. || named `duplicate-relevant`; code load/items.rs warns without a lint name
+e2e Claude Code version and default scenarios ||  || none || 
+e2e defaults ||  || .github/workflows/e2e-claude.yml;.github/workflows/e2e-claude.yml:12 || Default Claude version 2.1.312 and scenario list 'hooks pip internals stopgate' are written in the workflow inputs and in tests/e2e-cc/run.s
+ecosystem files read regardless of activation || 02.39 || spec/02-packs.md:86 (02.39) || 
+ecosystem id declared once || 03.53 || spec/03-conditions-and-facts.md:157 (03.53) || 
+ecosystem launchers rename ||  || design/adr/0026-vocabulary-renames.md:17 || ADR 0026's row maps ecosystem `launchers` to `tool_runs`; no `tool_runs` exists in spec or code, the concept is an environment's `launch` (0
+ecosystems' type service inputs ||  || crates/forge-ecosystems/README.md:23 || The README names `ConfigureInput` as where the project's settings must go for a ported ty probe; no such type exists. The paragraph is about
+edit action adds only what is lacking || 05.81 || spec/05-norms-capabilities-setups.md:359 (05.81) || 
+effect of a replacement || 02.20 || spec/02-packs.md:61 (02.20) || 
+effective patterns of a role || 03.43 || spec/03-conditions-and-facts.md:103 (03.43) || 
+effective reading of a code || 06.108 || spec/06-tools.md:620 (06.108) || 
+embedding of bundled packs into the binary ||  || crates/forge-packs/build.rs || Includes forge-core/src/yaml.rs and src/litter.rs by #[path] (one reader shared, coupling invisible to the layer map); panics via expect on 
+embedding the bundled packs at build time ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-packs: concept with no row in the Owns table nor in invariant 2: embedding the bundled packs at build time (build.rs).
+emptied directories deleted || 10.14 || spec/10-apply.md:84 (10.14) || 
+empty batch and held sweep || 09.65 || spec/09-session.md:276 (09.65) || 
+empty forge.yaml and empty values || 07.2 || spec/07-decisions.md:26 (07.2) || 
+enclosing function of a source line ||  || none;scripts/ci/qlty_gate.py || qlty_gate's DEFINITION regex finds the function above a line; codemap's rust_syntax/rust_items find function spans by brace matching. Differ
+enforcement entry kind key || 04.4 || spec/04-rules-and-policies.md:64 (04.4) || unknown field refused restates 02.49
+enforcement not in effect and its reason || 04.86 || spec/04-rules-and-policies.md:365 (04.86) || 
+enforcement of design rules ||  || ARCHITECTURE.md;ARCHITECTURE.md:77 || 'The ones a lint or a script can check are enforced: clippy ... and scripts/ci/architecture.py': the script checks 7 criteria; checkable rul
+enforcements match structure not prose ||  || none (stated in 01.10, 04.98) || 
+engine data names || 03.56 || crates/forge-packs EngineData (schemas.rs:12): 5 names;spec/03-conditions-and-facts.md (03 || five names incl. test-blocks; glossary lists four
+engine functions || 04.72 || spec/04-rules-and-policies.md:288 (04.72) || lock-sync, lock-updated, test-edits
+engine functions lock-sync/lock-updated/test-edits ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-check: concept with no row in the Owns table nor in invariant 2: engine functions lock-sync/lock-updated/test-edits (functions/).
+engine names kinds not things || 01.14 || spec/01-principles.md:65 (01.14) || INV4/DR14 restated
+entries of a catalogue || 05.95 || spec/05-norms-capabilities-setups.md:267 (05.95) || 
+entry drift || 10.48 || spec/10-apply.md:186 (10.48) || 
+environment activated at SessionStart || 09.114 || spec/09-session.md:158 (09.114) || 
+environment activation lines ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-app: concept with no row in the Owns table nor in invariant 2: environment activation lines (activate.rs, 09.114-09.115).
+environment and provided placeholders || 06.150 || spec/06-tools.md:306 (06.150) || flag expansion `{name:flag}`
+environment entry chosen for a unit || 03.66 || spec/03-conditions-and-facts.md:120 (03.66) || 
+environment of a unit per ecosystem ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-app: concept with no row in the Owns table nor in invariant 2: environment of a unit per ecosystem (environments.rs, 03.66-03.70) - a 
+environment of an invocation || 06.44 || spec/06-tools.md:365 (06.44) || NO_COLOR=1
+ephemeral-exec decider || 04.112 || spec/04-rules-and-policies.md:451 (04.112) || 
+error line and exit || 11.14 || spec/11-outputs-and-cli.md:83 (11.14) || 
+escape sequences stripped from output || 06.46 || spec/06-tools.md:370 (06.46) || 
+every extension declared exactly once || 02.47 || spec/02-packs.md:97 (02.47) || 
+every tool process through one runner ||  || none (stated in 04.70, 06.43) || 
+example activation of nested framework packs || 02.13 || spec/02-packs.md:50 (02.13) || example of 02.10 on bundled packs (react/astro); pack data, not engine
+executables of the PyPI install ||  || python/pyproject.toml:25 || Spec 12.18: the PyPI wheels hold both executables (`claude-forge` and `forge`, as npm's package.json provides). maturin `bindings = "bin"` o
+exit code of forge check || 08.62 || none (stated in 08.62, 11.31);spec/08-runs.md:294 (08.62) || 
+exit codes || 11.31 || spec/11-outputs-and-cli.md:143 (11.31) || 
+exit statuses of a reader and failure reason || 06.73 || spec/06-tools.md:485 (06.73) || at most 10 lines, last 5
+explain of an item || 11.21 || spec/11-outputs-and-cli.md:101 (11.21) || capability 'availability' named, a gate chapter 05 does not define
+explain of an unknown id || 11.22 || spec/11-outputs-and-cli.md:106 (11.22) || 
+explain prints the reason tree ||  || none (stated in 03.12, 11.21) || 
+explain's full reason tree || 03.12 || spec/03-conditions-and-facts.md:51 (03.12) || 
+extension action binding || 04.71 || spec/04-rules-and-policies.md:285 (04.71) || restates 02.44 for check kind
+extension runs tools by operation || 08.64 || spec/08-runs.md:280 (08.64) || 
+extraction and atomic install || 06.88 || spec/06-tools.md:541 (06.88) || 
+fact atom value outside the fact's values || 03.8 || spec/03-conditions-and-facts.md:47 (03.8) || 
+fact value from a dependency source || 03.36 || spec/03-conditions-and-facts.md:86 (03.36) || 
+failed Bash call collected || 09.56 || spec/09-session.md:247 (09.56) || 
+failed setup action rollback || 05.75 || spec/05-norms-capabilities-setups.md:343 (05.75) || 
+failed write recorded || 10.12 || spec/10-apply.md:77 (10.12) || 
+failing branch line of an inactive item || 03.11 || spec/03-conditions-and-facts.md:50 (03.11) || 
+failing branch shown by status ||  || none (stated in 02.16, 03.11) || 
+failure inside Forge in a hook || 09.108 || spec/09-session.md:397 (09.108) || 
+failure memory of installs || 06.94 || spec/06-tools.md:555 (06.94) || `<state>/<repo-id>/tools/failures.json`
+file can see a package || 06.164 || spec/06-tools.md:741 (06.164) || 
+file listing and settings in a request || 08.65 || spec/08-runs.md:285 (08.65) || 
+file observation memory between commands ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-model: concept with no row in the Owns table nor in invariant 2: file observation memory between commands (memory.rs, 03.64-03.65).
+file roles and their config parts ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-model: concept with no row in the Owns table nor in invariant 2: file roles and their config parts (roles/*.rs).
+file set and compare || 04.57 || spec/04-rules-and-policies.md:230 (04.57) || 
+file-only accept entry || 07.33 || spec/07-decisions.md:110 (07.33) || 
+files a call changed || 09.55 || spec/09-session.md:245 (09.55) || 
+files a pack directory may hold || 02.34 || spec/02-packs.md:81 (02.34) || mentions `<name>.answers.json` (05.64): 05.64 does not exist and nothing reads or writes answers files
+files a rule without scope judges || 04.5 || spec/04-rules-and-policies.md:69 (04.5) || 
+files action must take files || 04.69 || spec/04-rules-and-policies.md:281 (04.69) || 
+files judged per call || 09.58 || spec/09-session.md:250 (09.58) || edit-files budget 20
+files mapping of a run || 04.129 || spec/04-rules-and-policies.md:310 (04.129) || 
+files never collected || 09.57 || spec/09-session.md:248 (09.57) || third statement of the same exclusion
+files never part of a change || 08.5 || forge-model sources / forge-check change;spec/08-runs.md:55 (08.5) || NUL-separated
+files of a revision or working tree ||  || scripts/codemap/sources.py || Measuring aid.
+files of a setup directory || 02.36 || spec/02-packs.md:83 (02.36) || templates read only by their setup
+files or whole action chosen || 08.23 || spec/08-runs.md:128 (08.23) || 
+filling of template arguments || 06.39 || spec/06-tools.md:304 (06.39) || 
+finding outside rule scope || 04.10 || spec/04-rules-and-policies.md:80 (04.10) || disposition out-of-scope
+findings held for the batch || 09.61 || spec/09-session.md:263 (09.61) || 
+findings of a tool enforcement in a run || 04.48 || spec/04-rules-and-policies.md:180 (04.48) || SIZE: three cases in one item; catalog-first rule fallback when no active run
+findings without tool_use_id || 09.62 || spec/09-session.md:264 (09.62) || 
+fix action order || 04.78 || spec/04-rules-and-policies.md:326 (04.78) || 
+fix result as lint result || 04.81 || spec/04-rules-and-policies.md:330 (04.81) || 
+fix shape and the needed finding ||  || design/adr/0012-severity-and-fix-on-the-rule.md:11 || ADR 0012 says a fix is (apply, optional check) and a run that cannot apply it reports its `needed` finding. The code (and spec 04.78-04.81) 
+fix summary || 06.81 || spec/06-tools.md:517 (06.81) || 
+fixed output form of an operation || 06.160 || spec/06-tools.md:289 (06.160) || names mypy/ruff flags in the spec
+forbid-mode findings || 04.23 || spec/04-rules-and-policies.md:111 (04.23) || at first line of match
+forbidden files || 04.62 || spec/04-rules-and-policies.md:251 (04.62) || SIZE: many sub-mechanisms in one item
+force overwrite || 10.6 || spec/10-apply.md:68 (10.6) || 
+forge check use case and agent refusal ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-app: concept with no row in the Owns table nor in invariant 2: forge check use case and agent refusal (check.rs, 11.30).
+forge failure as a note || 01.4 || spec/01-principles.md:36 (01.4) || exception: unanswered Bash guard hook blocks (09.111)
+Forge failure in a rule run || 08.33 || spec/08-runs.md:188 (08.33) || shell note with `(<why>)`; 04.130 states it without
+Forge failure never blocks (a note) ||  || none (stated in 01.4, 08.60, 05.104, 11.7) || 
+forge types requests ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-app: concept with no row in the Owns table nor in invariant 2: forge types requests (types.rs).
+forge use ||  || README.md;README.md:56 || 'Prints a capability's text' - `use <name> [<path>]` also lists a catalogue's entries (forge-app/src/capability.rs, spec 05.99).
+forge version pinned by forge.lock ||  || crates/forge-launcher/Cargo.toml;crates/forge-launcher/Cargo.toml:1 || forge.lock is read by forge-apply/src/record.rs (toml) and by forge-launcher/src/pin.rs (own line parser: the first non-comment line must be
+Forge version pinned by forge.lock ||  || crates/forge-apply/src/record.rs (Record wire, toml) || 
+Forge's layer written only by apply || 06.60 || spec/06-tools.md:423 (06.60) || 
+Forge's tool config file || 10.30 || spec/10-apply.md:124 (10.30) || third statement of the layer's content
+Forge's writes formatted as the project's formatter || 10.13 || spec/10-apply.md:79 (10.13) || 
+Forge, git and Claude directories never sources || 03.52 || spec/03-conditions-and-facts.md:115 (03.52) || code forge-model files.rs NEVER_SOURCES
+forge-app dependencies ||  || crates/forge-app/Cargo.toml || Depends on forge-launcher (layer '—' in ARCHITECTURE); description lists check/types/self update which the Owns row lacks; imara-diff, toml 
+forge-app scope ||  || crates/forge-app/Cargo.toml;crates/forge-app/Cargo.toml:3 || Description lists check, types and self update; ARCHITECTURE's Owns row lists neither; the two descriptions of one crate disagree.
+forge-app's crate map ||  || crates/forge-app/README.md:135 || forge-app README is stale in several places: Gaps says forge-check 'asks no service yet' for `where` rules while forge-check types.rs asks T
+forge-apply dependencies ||  || crates/forge-apply/Cargo.toml || Depends on forge-tools (same layer 4); toml_edit directly (TOML editing outside forge-core's toml_doc).
+forge-capabilities dependencies ||  || crates/forge-capabilities/Cargo.toml || Description says 'the three gates' and 'capability tests' (spec: one active gate + relevant; capabilities have no tests).
+forge-check dependencies ||  || crates/forge-check/Cargo.toml || Depends on forge-tools and forge-services (same layer 4); names grammars python/typescript/yaml (INV4 in a manifest); imara-diff directly.
+forge-check's API example ||  || crates/forge-check/README.md:11 || The example builds Check with a `code: &code` field; Check has no such field (plan, decisions, settings, tools, registry, functions, world, 
+forge-cli binary and dependencies ||  || crates/forge-cli/Cargo.toml || rustix under target.cfg(unix) for termios/CPU time (world access outside forge-core); dev-dep forge-tests by path not workspace.
+forge-core dependencies ||  || crates/forge-core/Cargo.toml || lib test=false while src/failure.rs holds #[cfg(test)] tests that never run; dev-deps proptest/rstest for tests/core.rs.
+forge-ecosystems dependencies ||  || crates/forge-ecosystems/Cargo.toml || No thiserror (DR16); toml_edit directly; lib test=false while src/python/mod.rs has #[cfg(test)] tests that never run.
+forge-extensions dependencies ||  || crates/forge-extensions/Cargo.toml || serde_json both dependency and dev-dependency with no tests directory; grammars python/typescript named.
+forge-guard dependencies ||  || crates/forge-guard/Cargo.toml || lib tests enabled (only crate with doctest=false but test default), tests/guard.rs integration test in a library crate (INV8).
+forge-launcher dependencies ||  || crates/forge-launcher/Cargo.toml || Library only (no [[bin]]), linked by forge-app and forge-cli; ARCHITECTURE calls it 'a small separate binary'.
+forge-model dependencies ||  || crates/forge-model/Cargo.toml || rstest dev-dep for tests/conditions.rs: library-crate tests (INV8).
+forge-model's purity ||  || crates/forge-model/README.md:17 || The README says the crate does no I/O of its own; WorkTree and MemoryFile in ports.rs call std::fs (read, metadata, create_dir_all, write). 
+forge-packs dependencies and build script ||  || crates/forge-packs/Cargo.toml || lib tests enabled for tests/schemas.rs (s02_50 writes schemas/); build-deps saphyr/serde_json/thiserror for build.rs's #[path] YAML reader.
+forge-sdk dependencies ||  || crates/forge-sdk/Cargo.toml || Depends on forge-model and forge-packs (layer 3 over 2 and 1): consistent.
+forge-services dependencies ||  || crates/forge-services/Cargo.toml || Depends on forge-tools (same layer 4); sha2 and rustix directly (hashing and sockets outside forge-core).
+forge-services' open needs ||  || crates/forge-services/README.md:36 || 'Needs from other crates' says serve::choose checks candidate files literally so typescript-native's `*` candidates fail; in_install now res
+forge-tests' description of the harness ||  || crates/forge-tests/README.md:60 || Spec references are off by renumbering: the cache root is 12.41 (README: 12.42); the per-release lock is cited as 12.48 (12.48 is 'deleting 
+forge-tools dependencies ||  || crates/forge-tools/Cargo.toml || Names the typescript grammar (eslint-flat dialect parses JS with TypeScript): INV4 in a manifest; toml_edit directly.
+forge.yaml written only for answers || 07.4 || spec/07-decisions.md:31 (07.4) || format-preserving edit
+formatted base copies kept with the snapshot || 08.14 || spec/08-runs.md:104 (08.14) || 
+formatter of files Forge writes ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-tools: concept with no row in the Owns table nor in invariant 2: formatter of files Forge writes (format.rs).
+formatter operation || 06.148 || spec/06-tools.md:300 (06.148) || 
+forms of a files enforcement || 04.56 || spec/04-rules-and-policies.md:227 (04.56) || 
+full report text || 11.28 || spec/11-outputs-and-cli.md:123 (11.28) || 
+gates of a capability ||  || spec/05-norms-capabilities-setups.md (Definitions: Gates 'The two tests ... acti || Chapter 05 defines two gates and candidates without availability; the glossary defines three gates with `available` (needed tools resolve wi
+generated docs mascot ||  || .github/workflows/ci.yml;.github/workflows/ci.yml:30 || Nothing in CI checks: generated docs mascot.
+git pre-commit hook created || 10.41 || spec/10-apply.md:171 (10.41) || 
+git required || 12.7 || spec/12-distribution.md:45 (12.7) || 
+glob rules at every site || 03.18 || spec/03-conditions-and-facts.md:60 (03.18) || 
+grammar a file parses with || 03.40 || spec/03-conditions-and-facts.md:97 (03.40) || 
+grammar built into Forge || 03.41 || spec/03-conditions-and-facts.md:98 (03.41) || 
+grammars linked into Forge ||  || crates/forge-check/Cargo.toml;crates/forge-check/Cargo.toml:28 || The set of linked tree-sitter grammars is decided in three manifests (forge-check python/typescript/yaml, forge-extensions python/typescript
+granularity of a tool-config rule || 01.19,04.44 || pack data convention;spec/01-principles.md:74 (01.19) || one tool configuration per rule `<lang>/<package>/<tool>`
+grep enforcement line match || 04.30 || spec/04-rules-and-policies.md:127 (04.30) || 
+grep patterns rendered from a data table || 04.33 || spec/04-rules-and-policies.md:133 (04.33) || 
+guard entry command and decider || 04.109 || spec/04-rules-and-policies.md:444 (04.109) || 
+guard matches parsed simple commands || 04.98 || spec/04-rules-and-policies.md:409 (04.98) || 
+guide: capabilities, triggers, selector, delivery, catalogues ||  || docs/src/content/docs/guide/capabilities.mdx || Heading 'The three gates' over a two-row table ('passes two tests'); numbers 8,000/2,000/30/0.7/40 copied from spec 05.
+guide: concepts and principles ||  || docs/src/content/docs/guide/introduction.mdx || Claims no language is written into Forge's code; Cargo manifests and forge-check LINKED grammars name python/typescript/yaml.
+guide: forge apply --user ||  || docs/src/content/docs/guide/user-level.mdx || States every pack is a project's (spec 02.17), contradicting writing-packs.mdx and the pack page's `level` handling.
+guide: forge.yaml and the personal file ||  || docs/src/content/docs/guide/configuration.mdx || Consistent at spot checks with spec 07.
+guide: install and first apply ||  || docs/src/content/docs/guide/getting-started.mdx || cargo install line lacks --locked (README has it): two install recipes.
+held finding dropped || 07.32 || spec/07-decisions.md:108 (07.32) || disposition accepted
+held findings given at batch end || 09.64 || spec/09-session.md:274 (09.64) || 
+hint of a rule || 04.18 || spec/04-rules-and-policies.md:100 (04.18) || once after findings
+hook command and status message || 10.27 || spec/10-apply.md:112 (10.27) || code host/hooks.rs:141
+hook cost independent of repository size || 09.112 || spec/09-session.md:114 (09.112) || 'about as much': not a deterministic observable
+hook decision signature ||  || ARCHITECTURE.md;ARCHITECTURE.md:33 || The Session line shows decide(event, scope, state, plan); the function is decide(ctx: &Ctx) (forge-app/src/hook/decide/mod.rs:484).
+hook entries registered per level || 09.1 || spec/09-session.md:75 (09.1) || code forge-app host/hooks.rs table
+hook entry as matcher group || 10.26 || spec/10-apply.md:110 (10.26) || 
+hook exit codes || 11.33 || spec/11-outputs-and-cli.md (11.33);spec/11-outputs-and-cli.md:153 (11.33) || restates 09.8
+hook exit status || 09.8 || forge-app hook entry;spec/09-session.md:86 (09.8) || exit 2 only for waking type check
+hook input parsing || 09.4 || spec/09-session.md:81 (09.4) || non-JSON = empty
+hook manager block || 10.42 || spec/10-apply.md:173 (10.42) || 
+hook notes printed and cleared || 11.9 || spec/11-outputs-and-cli.md:57 (11.9) || 
+hook notes recorded not printed || 09.110 || spec/09-session.md:401 (09.110) || 
+hook notes recorded, printed by status ||  || none (stated in 09.110, 11.9) || 
+hook permission allowed tools || 04.95 || spec/04-rules-and-policies.md:397 (04.95) || names Claude Code tool names
+hook permission path matching || 04.96 || spec/04-rules-and-policies.md:401 (04.96) || 
+hook permission reason || 09.48 || spec/09-session.md:219 (09.48) || 
+hook scope resolved once || 09.17 || spec/09-session.md:100 (09.17) || 
+hook that cannot do its work || 01.5 || spec/01-principles.md:39 (01.5) || exit 0, print nothing
+hook timeouts and the budgets derived from them ||  || crates/forge-app/src/host/hooks.rs:54 (entry timeouts 180/60) || 
+hook wrapper without Forge || 10.28 || spec/10-apply.md:116 (10.28) || 
+hook-managers engine data || 03.60 || spec/03-conditions-and-facts.md:176 (03.60) || 
+hooks never read key from environment || 05.42 || spec/05-norms-capabilities-setups.md:215 (05.42) || 
+hooks never set up or write norms ||  || none (stated in 05.14, 05.66, 05.91) || 
+hooks never write norms files || 05.14 || spec/05-norms-capabilities-setups.md:153 (05.14) || 
+host message prefixes known outside host ||  || spec/05-norms-capabilities-setups.md (05.22) || The Claude Code message prefixes 05.22 names are hard-coded in forge-capabilities and called from forge-app host/wire.rs; INV7 puts Claude C
+how a rule or policy case runs || 02.63 || spec/02-packs.md:124 (02.63) || real tools; capabilities have no cases; catalogue cases not stated
+how a rule test case is judged || 04.84 || spec/04-rules-and-policies.md:350 (04.84) || 02.64 says no_match passes with no finding; 04.84 says no error (advice allowed); 32-case split, worker pool
+how-to: ecosystem.yaml, facts, environments, languages, roles ||  || docs/src/content/docs/contributing/ecosystems-and-languages.mdx || Consistent with spec 03 at spot checks; lists engine data names (locks, comments, config-formats, hook-managers, test-blocks) by hand: a cop
+how-to: pack layout, identity, nesting, conditions, norms, validate/test ||  || docs/src/content/docs/contributing/writing-packs.mdx || Documents a pack `level` field that does not exist (spec 02.17, pack schema) and omits `migrations`; says pack test covers capabilities (spe
+how-to: policy files (permissions, guards, sandbox, behaviours) ||  || docs/src/content/docs/contributing/policies.mdx || Field table matches policy schema; decider table hand-written (copy of the decider registry).
+how-to: rule files and the six enforcement kinds ||  || docs/src/content/docs/contributing/rules.mdx || Field table omits `review` and `unmet` (schema has both); test requirement stated with exceptions (matches 04.82) but contradicts writing-pa
+how-to: setups, include setup, pack extensions, engine functions, data ||  || docs/src/content/docs/contributing/setups-and-extensions.mdx || Hand list of code kinds and engine functions (copy of registries).
+how-to: tool files (source, versions, ops, codes, config, audit, read, provision, serve, served ops) ||  || docs/src/content/docs/contributing/tools.mdx || Long reference page; mirrors spec 06; mirror via ~/.config/forge/downloads.yaml matches forge-core Home::downloads.
+id carried after substitution || 06.27 || spec/06-tools.md:242 (06.27) || 
+id of a rule || 04.1 || spec/04-rules-and-policies.md:59 (04.1) || restates 02.3 and 02.49 (id/name fields refused)
+id of a tool || 06.1 || spec/06-tools.md:168 (06.1) || restates 02.49 for tools
+identity of a file whose answer is kept ||  || crates/forge-model/src/memory.rs:20 and crates/forge-tools/src/versions.rs:22 (t || 
+identity of a kept file answer ||  || spec/06-tools.md (06.12) || Two definitions of 'a file's identity' for answers kept across commands: 03.65 size, mtime, ctime, inode, mode, with a two-second racy windo
+identity of a pack and item by path ||  || none (stated in 01.17, 02.2, 02.3, 04.1, 06.1) || 
+identity of a pack item by path || 01.17 || spec/01-principles.md:71 (01.17) || 
+ignore setup action || 05.93 || spec/05-norms-capabilities-setups.md:390 (05.93) || 
+immutable files || 04.61 || spec/04-rules-and-policies.md:249 (04.61) || 
+in-place TOML edit ||  || crates/forge-apply/Cargo.toml;crates/forge-apply/Cargo.toml:24 || toml_edit used directly in forge-apply (setup/edit.rs), forge-tools (config/dialect.rs), forge-ecosystems (python/mod.rs:208), forge-extensi
+include detection by the dialect || 06.63 || spec/06-tools.md:436 (06.63) || 
+include drift || 10.50 || spec/10-apply.md:190 (10.50) || 
+include line / include setup ||  || forge-apply setup + forge-tools dialect || 
+include line and created config || 06.61 || spec/06-tools.md:424 (06.61) || SIZE
+include line proposed || 10.31 || spec/10-apply.md (10.31);spec/10-apply.md:127 (10.31) || restates 05.87/06.61
+include setup the dialect cannot make || 05.88 || spec/05-norms-capabilities-setups.md:379 (05.88) || 
+include taken out by the dialect || 06.149 || spec/06-tools.md:438 (06.149) || 
+index of all capabilities ||  || docs/src/pages/packs/capabilities.astro || Same table as the pack page's capability table.
+index of all catalogues ||  || docs/src/pages/packs/catalogues.astro || Same table as pack page's.
+index of all policies ||  || docs/src/pages/packs/policies.astro || Same table as pack page's.
+index of all rules ||  || docs/src/pages/packs/rules.astro || Same table as pack page's; default severity 'error' restated.
+index of the spec chapters ||  || SPECS.md:7 || Two hand-kept indexes of the 12 spec chapters, and they already differ: SPECS.md titles chapter 05 'Norms, capabilities, catalogues, setups'
+inherited reach || 05.98 || spec/05-norms-capabilities-setups.md:274 (05.98) || 
+inputs that decide a rule || 01.7 || spec/01-principles.md:44 (01.7) || repository content, change, decisions, tool releases only
+inputs that may not decide a rule || 01.8 || spec/01-principles.md:47 (01.8) || no model/network/session history; behaviour counts are session facts
+install directory of a pin || 06.85 || spec/06-tools.md:533 (06.85) || 
+install lock || 06.86 || spec/06-tools.md:535 (06.86) || 
+install marker || 06.91 || spec/06-tools.md:548 (06.91) || 
+install marker written by packages || 12.19 || spec/12-distribution.md:76 (12.19) || 
+install without executable || 06.92 || spec/06-tools.md:550 (06.92) || 
+install.sh checksum || 12.11 || spec/12-distribution.md:58 (12.11) || 
+install.sh download source || 12.10 || spec/12-distribution.md:55 (12.10) || 
+install.sh output prefix || 12.14 || spec/12-distribution.md:63 (12.14) || `claude-forge: ` vs Forge's `forge: `
+install.sh PATH warning || 12.13 || spec/12-distribution.md:62 (12.13) || 
+install.sh placement and forge symlink || 12.12 || spec/12-distribution.md:59 (12.12) || 
+install.sh platform || 12.9 || spec/12-distribution.md:53 (12.9) || 
+install.sh version || 12.8 || spec/12-distribution.md:50 (12.8) || 
+install.sh with its version filled in ||  || release.yml:156 (sed) || 
+installed-instead note || 12.26 || spec/12-distribution.md:96 (12.26) || 
+installs read from records || 04.40 || spec/04-rules-and-policies.md:154 (04.40) || uses the guard's command parsing
+internals kept out of agent text || 01.25 || spec/01-principles.md:94 (01.25) || exceptions: `claude-forge use <name>` and the personal layer (09.27)
+internals path matching || 09.45 || spec/09-session.md:212 (09.45) || lexical and physical
+internals refusal || 09.42 || spec/09-session.md:205 (09.42) || text in code hook/decide/pre.rs:23
+internals refusal duty with user level || 09.12 || spec/09-session.md:94 (09.12) || deferral rule
+internals refusal duty without user level || 09.13 || spec/09-session.md:96 (09.13) || 
+interrupt during a run || 08.38 || spec/08-runs.md:208 (08.38) || 
+INV4 / DR14 (no pack, tool, language or role literal in engine crates) ||  || .github/workflows/ci.yml;.github/workflows/ci.yml:30 || Nothing in CI checks: INV4 / DR14 (no pack, tool, language or role literal in engine crates).
+INV7 (Claude Code known only in host) ||  || .github/workflows/ci.yml;.github/workflows/ci.yml:30 || Nothing in CI checks: INV7 (Claude Code known only in host).
+INV8 (no unit tests or doctests in library crates) ||  || .github/workflows/ci.yml;.github/workflows/ci.yml:30 || Nothing in CI checks: INV8 (no unit tests or doctests in library crates).
+invalid forge.yaml || 07.3 || spec/07-decisions.md:28 (07.3) || exit 2; hook silent with config note
+invalid regex or version range rejected || 02.55 || spec/02-packs.md:108 (02.55) || 
+invalid tool file stops commands || 06.7 || none (stated in 02.53, 06.7);spec/06-tools.md:181 (06.7) || restates 02.53
+invariant 2 owners ||  || ARCHITECTURE.md;ARCHITECTURE.md:63 || Invariant 2 names 7 decision owners; decisions with no named owner include: a unit's environment, which files are part of a change (08.5), s
+item id of a pack file || 02.3 || spec/02-packs.md:35 (02.3) || rules, policies, capabilities, catalogues, setups/<stem>/setup.yaml
+JSON form of a load issue || 02.61 || spec/02-packs.md:119 (02.61) || code forge-app pack/mod.rs:42
+JSON in-place edit, key paths, file URIs, relative paths ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-core: concept with no row in the Owns table nor in invariant 2: JSON in-place edit, key paths, file URIs, relative paths (json_edit.rs
+JSON reading of output || 06.76 || spec/06-tools.md:497 (06.76) || SIZE
+JSON schema of each data name ||  || crates/forge-packs/src/schemas.rs:12 (engine data only);spec/02-packs.md (Formats, data/<n || Formats says each data name's schema is published as schemas/data/<name>.schema.json; code publishes only engine data names (EngineData::sch
+JSON schema of each file kind || 02.50 || spec/02-packs.md:103 (02.50) || README says 02.50 is a fact of the repository tested in the owning crate; INV8 forbids unit tests in library crates
+JSON shape of a note ||  || forge-core output Note serialisation || 
+kept answer of an ask way || 03.68 || spec/03-conditions-and-facts.md:137 (03.68) || `<state>/facts/`; never runs install/sync/lock
+kept index of file roles || 03.64 || spec/03-conditions-and-facts.md:110 (03.64) || incremental, same answers
+kept observations of a repository file || 03.65 || spec/03-conditions-and-facts.md:111 (03.65) || identity: size, mtime, ctime, inode, mode; two-second racy window
+kept version of an executable || 06.12 || spec/06-tools.md:194 (06.12) || identity path/size/mtime + resolved file; 200 entries (forge-tools versions.rs ENTRIES); a second file identity beside 03.65's
+key confined to authorization || 05.41 || spec/05-norms-capabilities-setups.md:213 (05.41) || 
+keys comparison operations || 04.51 || spec/04-rules-and-policies.md:202 (04.51) || 
+keys enforcement formats || 04.49 || spec/04-rules-and-policies.md:197 (04.49) || 
+keys finding text || 04.55 || spec/04-rules-and-policies.md:218 (04.55) || `<file> cannot be parsed (<why>)`; code exec/keys.rs:224 message `cannot be parsed (...)`
+keys requirement operations || 04.53 || spec/04-rules-and-policies.md:208 (04.53) || 
+killed or timed-out tool || 06.50 || spec/06-tools.md:377 (06.50) || 
+kinds of action || 04.68 || spec/04-rules-and-policies.md:279 (04.68) || 
+kinds of form and reader references || 03.55 || spec/03-conditions-and-facts.md:159 (03.55) || 
+label of a missing tool || 06.31 || spec/06-tools.md:260 (06.31) || 
+languages of a file || 03.39 || spec/03-conditions-and-facts.md:95 (03.39) || wildcard matches hidden name here, contrary to 03.15's general rule
+languages of an MCP server || 06.141 || spec/06-tools.md:822 (06.141) || 
+launch candidates || 06.123 || spec/06-tools.md:693 (06.123) || 
+launched binary never relaunches || 12.24 || spec/12-distribution.md:89 (12.24) || 
+launcher call of a tool || 06.102 || spec/06-tools.md:594 (06.102) || exit 127 when none
+launcher execs the pinned binary || 12.23 || spec/12-distribution.md:87 (12.23) || 
+launcher never reads the user record || 10.72 || spec/10-apply.md:281 (10.72) || 
+launcher note at SessionStart || 09.30 || spec/09-session.md:151 (09.30) || 
+launcher outside a project || 12.52 || spec/12-distribution.md:111 (12.52) || 
+launcher PATH for exposed tools || 09.26 || spec/09-session.md:135 (09.26) || 
+launcher reads the lock's first key || 12.21 || spec/12-distribution.md:84 (12.21) || 
+launcher's install location ||  || crates/forge-launcher/README.md:15 || The README says downloads 'are installed under bin/.forge-<version>.lock'; that path is the lock file; the binary is bin/forge-<version>.
+layer of the launcher ||  || crates/forge-launcher/Cargo.toml;crates/forge-launcher/Cargo.toml:1 || forge-launcher has no layer while forge-app (5) depends on it; the layer table cannot say whether that edge points down.
+layer rule (crate depends only on lower layers) ||  || .github/workflows/ci.yml;.github/workflows/ci.yml:30 || Nothing in CI checks: layer rule (crate depends only on lower layers).
+layout of version ranges || 06.33 || spec/06-tools.md:268 (06.33) || 
+lexical call graph ||  || scripts/codemap/call_graph.py || Measuring aid; transient per transient.txt.
+lifecycle overview and run-policy summary table ||  || docs/src/content/docs/lifecycle/index.mdx || Abridged copy of spec 08.6 (budgets 45/300/1800 s); agrees today, nothing keeps it so.
+lifecycle: forge apply ||  || docs/src/content/docs/lifecycle/apply.mdx || Consistent with spec 10 at spot checks (reviewer file both levels).
+lifecycle: forge check at commit and CI ||  || docs/src/content/docs/lifecycle/commit-ci.mdx || Budgets and advice rows copied from spec 08.6; full-report ratchet row says 'matches listed as advice' while 08.6 says base-relative enforce
+lifecycle: hook events in a session ||  || docs/src/content/docs/lifecycle/session.mdx || Consistent at spot checks with spec 09.
+lifecycle: status, explain, diff, remove ||  || docs/src/content/docs/lifecycle/maintenance.mdx || Section list of the report is a hand copy of the report model.
+lifecycle: the Stop check ||  || docs/src/content/docs/lifecycle/stop.mdx || Consistent with 08.7 and 08.6.
+line counts by comment syntax ||  || scripts/codemap/lines.py || Measuring aid.
+line diff / added lines ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-core: concept with no row in the Owns table nor in invariant 2: line diff / added lines (lines.rs, 08.12).
+line patterns of a reader || 06.75 || spec/06-tools.md:495 (06.75) || 
+lines a change added or removed (line diff) ||  || crates/forge-core/src/lines.rs:10 (hunks) || 
+lint in a scratch run || 08.26 || spec/08-runs.md:154 (08.26) || 
+literal segment reaching hidden path || 03.16 || spec/03-conditions-and-facts.md:58 (03.16) || 
+loading answer of a question || 06.132 || spec/06-tools.md:730 (06.132) || 
+lock pins the running version || 12.22 || spec/12-distribution.md:86 (12.22) || 
+locks a unit's versions come from || 03.23 || spec/03-conditions-and-facts.md:68 (03.23) || project root's locks
+locks engine data || 03.57 || spec/03-conditions-and-facts.md:167 (03.57) || 
+logical records of a grep || 04.38 || spec/04-rules-and-policies.md:147 (04.38) || 
+LSP client relay || 06.133 || spec/06-tools.md:792 (06.133) || 
+LSP relay for external clients ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-services: concept with no row in the Owns table nor in invariant 2: LSP relay for external clients (types/service/relay.rs) - Owns say
+machine artifact never drift elsewhere || 10.51 || spec/10-apply.md:195 (10.51) || 
+machine changes need no consent || 10.9 || spec/10-apply.md (10.9: 'Machine-audience changes need no consent');spec/10-apply.md:73 (1 || Ownership table says user-level machine entries need consent; code diff/mod.rs consent_for follows the table
+machine fact at plan time || 03.32 || spec/03-conditions-and-facts.md:82 (03.32) || 
+machine fact marking || 01.9 || none (stated in 01.9, 03.32, 03.34, 03.5);spec/01-principles.md:49 (01.9) || activation never depends on a machine fact; run that uses one says so
+machine independence of committed artifacts || 01.28 || forge-apply desired;spec/01-principles.md:104 (01.28) || two machines write the same bytes
+machine independence of norms files || 05.8 || spec/05-norms-capabilities-setups.md:140 (05.8) || restates 01.28 for norms
+manual Claude Code e2e sessions ||  || .github/workflows/e2e-claude.yml || Default Claude version 2.1.312 and scenario list duplicated in tests/e2e-cc/run.sh; musl build steps duplicated from release.yml.
+marker field form || 02.68 || spec/02-packs.md:109 (02.68) || `true` or absent; false rejected; numbered out of order
+marking of a machine fact value || 03.34 || spec/03-conditions-and-facts.md:84 (03.34) || `(this machine)`
+mascot element registration on the site ||  || docs/src/components/MascotScript.astro || 7 lines: imports forge-mascot.js. Glue.
+mascot outputs from frames ||  || docs/mascot/build.py || forge-intro.sh and forge-logo.txt outputs unused
+matchers generated from tool kinds || 09.2 || spec/09-session.md:77 (09.2) || 
+MCP pass-through proxy ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-services: concept with no row in the Owns table nor in invariant 2: MCP pass-through proxy (mcp/proxy.rs, 06.140).
+MCP passthrough and restart || 06.140 || spec/06-tools.md:819 (06.140) || 
+MCP server entries || 10.32 || spec/10-apply.md:134 (10.32) || SIZE
+MCP server settings file || 06.139 || spec/06-tools.md:816 (06.139) || 
+MCP server start || 06.138 || spec/06-tools.md:813 (06.138) || 
+merging of data files || 02.37 || spec/02-packs.md:84 (02.37) || map by top-level key; collision rejected
+message of a grep finding || 04.35 || spec/04-rules-and-policies.md:140 (04.35) || one finding per distinct message per line
+messages to reviewers denied || 09.96 || spec/09-session.md:363 (09.96) || 
+minimum supported Rust version || 12.53 || Cargo.toml:8;spec/12-distribution.md:46 (12.53) || Cargo.toml rust-version 1.89; README says it is tested in the crate that owns it, against INV8
+mirrored pack nesting rejected || 02.15 || spec/02-packs.md:52 (02.15) || a/../b vs b/../a
+missing input fields || 09.5 || spec/09-session.md:82 (09.5) || 
+missing recorded artifacts rewritten || 10.10 || spec/10-apply.md:75 (10.10) || 
+modified drift || 10.46 || spec/10-apply.md:184 (10.46) || 
+module map of a crate ||  || crates/forge-apply/src/lib.rs:9;crates/forge-core/README.md:10 || Module tables are incomplete: forge-core omits failure, lines and template (and CatalogueId among the ids) and says no crate outside it carr
+name of a catalogue and use resolution || 05.100 || spec/05-norms-capabilities-setups.md:280 (05.100) || capability name defined the same way (Definitions)
+needs of a setup with add || 05.84 || spec/05-norms-capabilities-setups.md:369 (05.84) || 
+nested command lines || 04.106 || spec/04-rules-and-policies.md:436 (04.106) || 
+network policy of an invocation || 06.96 || spec/06-tools.md:563 (06.96) || 
+new disclosure asks consent again || 05.38 || spec/05-norms-capabilities-setups.md:207 (05.38) || 
+new rules listed not asked || 10.78 || spec/10-apply.md:60 (10.78) || 
+next step never sent to the agent || 11.41 || spec/11-outputs-and-cli.md:69 (11.41) || 
+next step of a note || 11.40 || spec/11-outputs-and-cli.md:63 (11.40) || code forge-tools resolve.rs Unavailable::note
+no asking without terminal || 07.28 || spec/07-decisions.md:97 (07.28) || 
+no code binding through text || 02.46 || spec/02-packs.md:96 (02.46) || 
+no decisions at user level || 07.5 || spec/07-decisions.md:33 (07.5) || fourth statement of 'nothing is active at user level'
+no exit 3 or 4 || 11.32 || spec/11-outputs-and-cli.md:152 (11.32) || 
+no inheritance from parent pack || 02.12 || spec/02-packs.md:49 (02.12) || 
+no MCP entry with settings-local || 10.34 || spec/10-apply.md:146 (10.34) || 
+no names in the engine ||  || docs/src/content/docs/guide/introduction.mdx;docs/src/content/docs/guide/introduction.mdx: || 'no tool, language or framework is written into Forge's code' - forge-check/src/exec/astgrep.rs:19 LINKED [Python, Tsx, TypeScript, Yaml]; f
+no norms file at user level || 05.10 || spec/05-norms-capabilities-setups.md:144 (05.10) || 
+no pack active at user level || 02.17 || spec/02-packs.md:57 (02.17) || 
+no policy at user level || 04.89 || spec/04-rules-and-policies.md:377 (04.89) || consequence of 02.17
+no record means no active policy || 09.21 || spec/09-session.md:116 (09.21) || 
+no root found || 12.43 || spec/12-distribution.md:154 (12.43) || 
+no selector call without candidates || 05.33 || spec/05-norms-capabilities-setups.md:194 (05.33) || 
+no tests in library crates (INV8) ||  || ARCHITECTURE.md;ARCHITECTURE.md:73 || INV8 says no unit tests in library crates and behaviour tested through the binary, but forge-core/src/failure.rs:30 and forge-ecosystems/src
+non-repository config value of a role || 03.47 || spec/03-conditions-and-facts.md:108 (03.47) || dropped or part fails per `invalid`
+non-reserved subdirectory without pack.yaml || 02.35 || spec/02-packs.md:82 (02.35) || 
+norm content limits || 01.29 || spec/01-principles.md:107 (01.29) || never claims enforcement; machine state to status
+norm holds ||  || spec/05-norms-capabilities-setups.md (05.1, 05.2) || The Definition of 'Norm holds' adds 'no tool it names in `tools` is outside its tool file's span there (06.158)'; behaviours 05.1/05.2, whic
+norm holds (span condition) ||  || forge-model norms / forge-tools span || 
+norm holds with when || 05.2 || spec/05-norms-capabilities-setups.md:123 (05.2) || 
+norm holds without when || 05.1 || spec/05-norms-capabilities-setups.md:122 (05.1) || Definitions 'Norm holds' adds the tools-span condition (06.158) that 05.1/05.2 omit
+norm update for a newly active pack || 05.11 || spec/05-norms-capabilities-setups.md:145 (05.11) || code hook/decide/norms.rs
+norm update for norms no longer holding || 05.12 || spec/05-norms-capabilities-setups.md:148 (05.12) || 
+norms file name of a pack ||  || crates/forge-apply/src/desired/norms.rs:21 (stem) + SET_HASH suffix;docs/src/pages/packs/[ || Docs compute `.claude/rules/forge-${id with / as -}.md`; the owner is forge-apply/src/desired/norms.rs:21 format!("forge-{}", pack.replace('
+norms file naming and placement per unit ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-apply: concept with no row in the Owns table nor in invariant 2: norms file naming and placement per unit (desired/norms.rs, place.rs)
+norms file per pack and unit set || 05.3 || spec/05-norms-capabilities-setups.md:124 (05.3) || unit set = first 8 hex of sha256 of unit dirs
+not-applicable in the full report || 08.28 || spec/08-runs.md:161 (08.28) || 
+not-due rule run || 08.27 || spec/08-runs.md:160 (08.27) || 
+not-enforced rules told to the agent || 09.63 || spec/09-session.md:265 (09.63) || text names Forge, against 09.54 'does not name Forge'
+not-Forge's drift || 10.47 || spec/10-apply.md:185 (10.47) || 
+note identity || 11.10 || spec/11-outputs-and-cli.md:60 (11.10) || kind, about, text; code forge-core output.rs Note::identity
+note kinds || 11.6 || crates/forge-core/src/output.rs:191;spec/11-outputs-and-cli.md (11.6) || code forge-core output.rs NoteKind and a second NoteKind in forge-sdk action.rs:487
+note kinds of download errors || 06.93 || spec/06-tools.md:552 (06.93) || 
+note never reaches agent or fails || 11.7 || spec/11-outputs-and-cli.md:49 (11.7) || restates 01.2/01.4
+note never reaches the agent ||  || none (stated in 01.2, 11.7) || 
+note of an unavailable reason || 06.29 || spec/06-tools.md:246 (06.29) || code forge-tools resolve.rs Unavailable matches the 7 reasons; not-covered text identical to 06.36's refusal text
+note text kept from agent text || 01.2 || spec/01-principles.md:33 (01.2) || no hook response/deny/ask/Stop reason/capability/catalogue holds note text
+nothing active at user level ||  || forge-model/apply (user level);spec/07-decisions.md (07.5) || 'No pack/policy/item is active at user level' is stated five times in four chapters.
+notification terminal sequence || 09.101 || spec/09-session.md:378 (09.101) || 
+npm dist tags || 12.17 || spec/12-distribution.md:73 (12.17) || 
+npm dist-tag of a release ||  || .github/workflows/release.yml:228 || 12.17: only the release workflow chooses `next`/`latest`; no test
+npm failure lines ||  || npm/claude-forge/bin/claude-forge.js:22 || 12.16: no test pins the one-line failures for an unknown platform or omitted optional dependencies
+npm launcher script ||  || npm/claude-forge/bin/claude-forge.js:21 || 12.15: no test runs the npm package's Node script (arguments, stdio, exit status passed on, platform packages' os/cpu)
+npm package || 12.15 || spec/12-distribution.md:67 (12.15) || 
+npm without platform package || 12.16 || spec/12-distribution.md:71 (12.16) || 
+off rule binding || 07.16 || spec/07-decisions.md:66 (07.16) || 
+on-demand line || 05.51 || spec/05-norms-capabilities-setups.md:236 (05.51) || 
+on-demand line that does not fit || 05.56 || spec/05-norms-capabilities-setups.md:244 (05.56) || 
+one ast-grep enforcement per rule || 04.29 || spec/04-rules-and-policies.md:123 (04.29) || 
+one drift computation || 10.45 || spec/10-apply.md:182 (10.45) || 
+one environment for every reader in a run || 03.70 || spec/03-conditions-and-facts.md:146 (03.70) || status names where and which way
+one function for a tool's config location ||  || none (stated in 06.56, 06.57) || 
+one function for config location || 06.57 || spec/06-tools.md:416 (06.57) || 
+one grep enforcement per rule and its pattern fields || 04.41 || spec/04-rules-and-policies.md:159 (04.41) || 
+one index of file roles per command || 03.48 || spec/03-conditions-and-facts.md:109 (03.48) || 
+one loader for bundled and project packs || 01.15 || spec/01-principles.md:67 (01.15) || 
+one report model || 11.17 || spec/11-outputs-and-cli.md:90 (11.17) || 
+one resolution per tool and unit in a run || 06.11 || spec/06-tools.md:192 (06.11) || INV2 ToolResolver
+one runner for every tool process || 06.43 || spec/06-tools.md:362 (06.43) || 
+one selector call per trigger || 05.35 || spec/05-norms-capabilities-setups.md:200 (05.35) || 
+one test run on every system ||  || .github/workflows/ci.yml:94 || ADR 0007: one command runs everything, no tiers. macOS CI runs only the behaviour binary; the pack cases run on Linux only.
+one whole run shared by nested units || 08.67 || spec/08-runs.md:143 (08.67) || SIZE; numbered out of order
+open document texts || 06.136 || spec/06-tools.md:805 (06.136) || 
+open include setup || 05.87 || spec/05-norms-capabilities-setups.md:375 (05.87) || 
+open setup in a unit || 05.67 || spec/05-norms-capabilities-setups.md:320 (05.67) || run atoms answered at apply; top unit proposed
+operation action || 05.86 || spec/05-norms-capabilities-setups.md:373 (05.86) || 
+operation call naming an unknown operation || 06.41 || spec/06-tools.md:323 (06.41) || 
+operation call with too few arguments || 06.40 || spec/06-tools.md:322 (06.40) || 
+operation named in a shell command || 06.51 || spec/06-tools.md:382 (06.51) || 
+operation parameters and placeholders || 06.38 || spec/06-tools.md:278 (06.38) || 
+option word-taking || 04.104 || spec/04-rules-and-policies.md:426 (04.104) || SIZE
+options of codes || 04.127 || spec/04-rules-and-policies.md:188 (04.127) || ESLint/oxlint/Biome named in spec
+order and cycles of pack conditions naming packs || 02.14 || spec/02-packs.md:51 (02.14) || 
+order of catalogues in additional context || 05.103 || spec/05-norms-capabilities-setups.md:291 (05.103) || 
+order of enforcement places || 01.30 || spec/01-principles.md:112 (01.30) || project tools, patterns, permissions/sandbox, hooks
+order of entries in reach || 05.97 || spec/05-norms-capabilities-setups.md:273 (05.97) || distance, path, line
+order of norm updates || 05.13 || spec/05-norms-capabilities-setups.md:151 (05.13) || 
+order of PreToolUse decisions || 09.41 || spec/09-session.md:201 (09.41) || 
+order of setup proposals || 05.69 || spec/05-norms-capabilities-setups.md (Formats setup.yaml `order`: 'Proposal orde;spec/05-n || Formats: order default 100; code load/items/setup.rs:64 defaults to 0
+order of steps || 08.19 || spec/08-runs.md:118 (08.19) || 
+os notes of a policy || 04.93 || spec/04-rules-and-policies.md:386 (04.93) || machine note kind
+other selector failure outcome || 05.45 || spec/05-norms-capabilities-setups.md:220 (05.45) || forge-failure note
+out-of-scope finding dropped ||  || none (stated in 04.10, 08.50) || 
+output kinds ||  || spec/01-principles.md (01.1, glossary) and spec 11 Definitions;spec/11-outputs-and-cli.md  || Chapter 11, which owns outputs, lists three output kinds; the glossary and 01.1 list four (catalogue included); ARCHITECTURE's Output stage 
+output without a reader || 06.80 || spec/06-tools.md:515 (06.80) || 
+outside and scratch files judged || 09.60 || spec/09-session.md:257 (09.60) || 
+outside scratch search budget ||  || none (no search exists);spec/09-session.md:504 (Budgets: 'outside scratch search | 6 level || The Budgets table holds a budget for an 'outside scratch search' that no item specifies and no code performs: scratch directories are only u
+overridden entry left as set || 10.11 || spec/10-apply.md:76 (10.11) || 
+owned keys layering || 06.64 || spec/06-tools.md:444 (06.64) || 
+owner and id of a project rule || 02.24 || spec/02-packs.md:65 (02.24) || 
+owner of the condition evaluator and of turn snapshots ||  || ARCHITECTURE.md:64 || Invariant 2 names `Condition::eval` as the one condition owner, but the evaluator is `Judge::eval` in forge-model (Condition has no eval). T
+pack both added and removed || 07.8 || spec/07-decisions.md:41 (07.8) || 
+pack cache ||  || spec/12-distribution.md (Definitions: 'Pack cache: the part of the cache root ho || Chapter 12 and the glossary define a pack cache of parsed packs in the cache root; no Formats row, no Home path and no code caches parsed pa
+pack code crates' scope ||  || ARCHITECTURE.md;ARCHITECTURE.md:49 || forge-ecosystems is listed as 'ecosystem readers (locks, manifests)', but it holds the type-server skeleton (type_server.rs, lsp.rs, python/
+pack dump || 11.38 || spec/11-outputs-and-cli.md:165 (11.38) || 
+pack entry decides nested items || 07.11 || spec/07-decisions.md:49 (07.11) || never deactivates the pack
+pack file kind of a pack path (reserved kind directories) ||  || crates/forge-packs/src/load/layout.rs:13 (RESERVED, ItemKind) || 
+pack file kinds by directory ||  || scripts/codemap/areas.py;scripts/codemap/areas.py:10 || Pack kind directories are listed in forge-packs (load/layout), scripts/ci/schema_usage.py KINDS, scripts/codemap/areas.py PACK_KINDS, docs s
+pack id colliding with an item id || 02.69 || spec/02-packs.md:40 (02.69) || so forge.yaml decision keys name one thing; numbered out of order after 02.7
+pack id of a pack directory || 02.2 || spec/02-packs.md:34 (02.2) || no `id` field in pack.yaml
+pack level ||  || docs/src/content/docs/contributing/writing-packs.mdx;docs/src/content/docs/contributing/wr || Documents pack.yaml field `level: project|user; root packs only` and lists it in the layout; the pack schema has no `level` (properties: des
+pack page ||  || docs/src/pages/packs/[...id].astro || Re-derives the norms file name `.claude/rules/forge-<id with / as ->.md` (copy of forge-apply desired/norms.rs); dead `level === 'user'` bra
+pack parent and children ||  || docs/src/lib/data.ts;docs/src/lib/data.ts:37 || Site derives parent/children from '/' in ids instead of reading them from the dump (nesting owned by forge-packs).
+pack placement of a tool file || 02.32 || spec/02-packs.md:76 (02.32) || pack final segment == tool id
+pack settings shape || 02.56 || spec/02-packs.md:111 (02.56) || 
+pack settings validated by its shape ||  || none (stated in 02.56, 07.35) || 
+pack settings validation || 07.35 || spec/07-decisions.md:117 (07.35) || 
+pack test case duration (ms) ||  || crates/forge-app/src/pack/test.rs (rule/catalogue cases timed) || 
+pack test JSON output || 02.67 || spec/02-packs.md (02.67);spec/02-packs.md:128 (02.67) || `ms` how long the case ran; policy cases always write ms 0
+pack test text output and exit || 02.66 || spec/02-packs.md:127 (02.66) || summary `<n> passed, <m> failed in <s> s`
+pack validate exit and output || 02.58 || spec/02-packs.md:116 (02.58) || exit 1 iff load issue
+pack validate on a directory || 02.59 || spec/02-packs.md:117 (02.59) || 
+pack.yaml fields ||  || docs/src/content/docs/contributing/writing-packs.mdx;docs/src/content/docs/contributing/wr || Field table and layout omit `migrations` (schema property, spec 05.107, tools.mdx mentions it).
+package manager change in a session || 09.19 || spec/09-session.md:106 (09.19) || example of 09.18
+package name comparison || 03.27 || spec/03-conditions-and-facts.md:75 (03.27) || `names` code
+package pin installed by installer || 06.89 || spec/06-tools.md:543 (06.89) || 
+package-add decider || 04.113 || spec/04-rules-and-policies.md:455 (04.113) || edit of manifest diffs declared packages
+package-manager decider || 04.114 || spec/04-rules-and-policies.md:461 (04.114) || 
+packs added in forge.yaml || 07.6 || spec/07-decisions.md:37 (07.6) || code report/sources/mod.rs:289 cause text
+packs loaded per command || 02.1 || spec/02-packs.md:33 (02.1) || bundled set is the one built into the running binary
+packs removed in forge.yaml || 07.7 || spec/07-decisions.md:39 (07.7) || 
+pair companion || 04.59 || spec/04-rules-and-policies.md:239 (04.59) || 
+pair needs || 04.58 || spec/04-rules-and-policies.md:234 (04.58) || 
+pair report forms and placeholders || 04.60 || spec/04-rules-and-policies.md:243 (04.60) || 
+panic in a hook || 09.109 || spec/09-session.md:400 (09.109) || 
+parent and children of a pack ||  || crates/forge-packs/src/load/packs.rs (nesting) || 
+pass of a test case || 02.64 || crates/forge-app/src/pack/judge.rs:287 (no_match: errors == 0);spec/02-packs.md (02.64) || 02.64: 'A case passes when a `match` case gives a finding and a `no_match` case none.' 04.84: 'a `no_match` case when it reports no error'. 
+PATH directories readable || 09.44 || spec/09-session.md:210 (09.44) || 
+path directory of a pin || 06.100 || spec/06-tools.md:582 (06.100) || 
+path source entry || 06.22 || spec/06-tools.md:229 (06.22) || 
+paths frontmatter of a norms file || 05.6 || spec/05-norms-capabilities-setups.md:135 (05.6) || 
+paths hidden from the codemap what-stays view ||  || scripts/codemap/transient.txt || 4 of 5 prefixes match nothing
+paths hidden from the codemap's what-stays view ||  || scripts/codemap/transient.txt:5 || Four of the five prefixes (design/rework/, design/audit/, design/notes/, --help/) match no tracked file: the rework they describe is over.
+pattern match attribution || 08.41 || spec/08-runs.md:215 (08.41) || in-changed-file
+per-unit judgement of facts and versions || 03.22 || spec/03-conditions-and-facts.md:67 (03.22) || 
+permission entries written to settings ||  || none (stated in 04.94, 10.22) || 
+permission policy entries || 10.22 || spec/10-apply.md:101 (10.22) || 
+permission request answer || 09.100 || spec/09-session.md:376 (09.100) || 
+permission request routing || 09.86 || spec/09-session.md:336 (09.86) || 
+permission review duty || 09.14 || spec/09-session.md:97 (09.14) || 
+person form of a finding || 11.5 || spec/11-outputs-and-cli.md:33 (11.5) || 
+personal directory git-ignored || 07.23 || spec/07-decisions.md:85 (07.23) || code forge-apply desired/tools.rs:342
+personal entry takes an item || 07.21 || spec/07-decisions.md:81 (07.21) || 
+personal file never weakens the project || 07.22 || spec/07-decisions.md:83 (07.22) || 
+personal layer argument || 06.45 || spec/06-tools.md:368 (06.45) || 
+personal layer given to the agent || 06.69 || spec/06-tools.md:471 (06.69) || 
+personal layer given to the session || 09.27 || spec/09-session.md:137 (09.27) || agent text names .forge/personal path: the 01.25 exception
+personal layer kept while needed || 06.68 || spec/06-tools.md:469 (06.68) || 
+personal layer of a directory || 06.66 || spec/06-tools.md:462 (06.66) || 
+personal layer variable exported to the session ||  || none (stated in 06.69, 09.27) || 
+personal rule binding || 07.15 || spec/07-decisions.md:62 (07.15) || settings.local.json, personal tools, machine record
+personal rule entries || 10.25 || spec/10-apply.md:106 (10.25) || 
+personal rule in a setup when || 05.68 || spec/05-norms-capabilities-setups.md:328 (05.68) || 
+phase and base of a files enforcement || 04.65 || spec/04-rules-and-policies.md:268 (04.65) || 
+phase traits || 08.24 || spec/08-runs.md:130 (08.24) || headers and excerpt sizes; code forge-check policy.rs EXCERPT 15 / TEST_EXCERPT 25
+pinned entry of a project tool || 06.5 || spec/06-tools.md:175 (06.5) || keeps the bundled pin
+pinned release unpack and lock || 12.32 || spec/12-distribution.md:118 (12.32) || same lock pattern as tool installs
+pinned source entry || 06.24 || spec/06-tools.md:233 (06.24) || pin-on-path under cache-only
+pinned tool with a different copy on PATH || 06.25 || spec/06-tools.md:237 (06.25) || 
+pinned tooling for gates ||  || .github/workflows/ci.yml;.github/workflows/ci.yml:30 || Nothing in CI checks: pinned tooling for gates.
+pinned version not cached || 12.25 || spec/12-distribution.md:92 (12.25) || 
+pins fixed at build || 06.84 || spec/06-tools.md:531 (06.84) || 
+pins installed by apply || 06.99 || spec/06-tools.md:578 (06.99);spec/10-apply.md (10.84 'the tools of 06.98') || 10.84 and 05.80 cite 06.98 for the tools apply installs; 06.98 is the note when downloads are off, 06.99 is the item listing what apply inst
+pins installed by apply (cited item) ||  || spec 06.99 || 
+pins recorded in the lock || 06.103 || spec/06-tools.md:603 (06.103) || 
+place a model takes part || 01.12 || spec/01-principles.md:58 (01.12) || selector decides only which capabilities reach the agent
+places a keys enforcement reads || 04.50 || spec/04-rules-and-policies.md:199 (04.50) || pick each/first
+plan-approved trigger || 05.26 || spec/05-norms-capabilities-setups.md:179 (05.26) || 
+platform of the machine as release assets name it ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-core: concept with no row in the Owns table nor in invariant 2: platform of the machine as release assets name it (platform.rs).
+platforms built from source || 12.4 || spec/12-distribution.md:35 (12.4) || 
+plugin entry removed || 10.36 || spec/10-apply.md:153 (10.36) || 
+pointer to MCP apply and hooks || 06.142 || spec/06-tools.md (06.142);spec/06-tools.md:824 (06.142) || states nothing itself
+policies judged per level || 09.10 || spec/09-session.md:93 (09.10) || 
+policy activation and decision || 04.88 || spec/04-rules-and-policies.md:376 (04.88) || 
+policy decisions || 07.17 || spec/07-decisions.md:68 (07.17) || 
+policy file fields || 04.87 || spec/04-rules-and-policies.md:374 (04.87) || 
+policy page ||  || docs/src/pages/packs/policies/[...id].astro || Default `via` 'settings' restated in the page.
+policy test case forms || 04.126 || spec/04-rules-and-policies.md:503 (04.126) || 
+POSIX hook wrapper || 10.29 || spec/10-apply.md:119 (10.29) || 
+pre-existing entry not recorded || 10.17 || spec/10-apply.md:92 (10.17) || 
+pre-turn-changes decider || 04.115 || spec/04-rules-and-policies.md:466 (04.115) || turn snapshot
+precedence of policy decisions || 04.90 || spec/04-rules-and-policies.md:378 (04.90) || one function everywhere
+preferred-tool migration norm and capability || 05.107 || spec/05-norms-capabilities-setups.md:304 (05.107) || SIZE: one item defines four declaration sites, naming, norm text and capability
+preferred-tool migrations turned into norms and capabilities ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-packs: concept with no row in the Owns table nor in invariant 2: preferred-tool migrations turned into norms and capabilities (load/mi
+presence check || 04.128 || spec/04-rules-and-policies.md:220 (04.128) || 
+printed form of a load issue || 02.52 || spec/02-packs.md:105 (02.52) || `<file>: <JSON pointer>: <message>`
+probe of a found environment || 03.69 || spec/03-conditions-and-facts.md:140 (03.69) || names the python pack's values in the spec
+process group of an action || 08.55 || spec/08-runs.md:259 (08.55) || 
+product Rust files ||  || scripts/ci/architecture.py;scripts/ci/architecture.py:26 || architecture.py rust_files (excludes forge-tests and any '/tests/' path) vs codemap rust.py role() (test attr, cfg(test) module, part tests,
+product vs test Rust file ||  || none || 
+program name in help and version || 11.15 || spec/11-outputs-and-cli.md:84 (11.15) || 
+program read from stdin || 04.107 || spec/04-rules-and-policies.md:440 (04.107) || 
+project children of a bundled pack || 02.8 || spec/02-packs.md:42 (02.8) || directory without pack.yaml holds only child packs
+project command model override || 06.8 || spec/06-tools.md:183 (06.8) || 06.8 speaks of a project pack's commands/, 02.29 of .forge/commands/
+project command outside git || 11.36 || spec/11-outputs-and-cli.md:162 (11.36) || code forge-app exit.rs:47
+project data key override || 02.31 || spec/02-packs.md:72 (02.31) || whole key
+project entry yields only the project's || 06.19 || spec/06-tools.md:218 (06.19) || 
+project hook outside a project || 09.7 || spec/09-session.md:85 (09.7) || 
+project key replacing Forge's layer || 06.65 || spec/06-tools.md:447 (06.65) || 
+project layer kinds following rule behaviour || 02.28 || spec/02-packs.md:69 (02.28) || 
+project override of a pack item || 02.26 || spec/02-packs.md:67 (02.26) || whole override; status `overridden by`
+project overview, install, commands, concepts ||  || README.md || Consistent at spot checks; `forge use` described as capability text only (also lists catalogue entries).
+project pack code list rejected || 02.42 || spec/02-packs.md:92 (02.42) || 
+project pack colliding with a bundled pack id || 02.7 || spec/02-packs.md:39 (02.7) || 
+project role and command model override || 02.29 || spec/02-packs.md:70 (02.29) || 
+project rule binding || 07.14 || spec/07-decisions.md:60 (07.14) || 
+project rule naming no pack || 02.25 || spec/02-packs.md:66 (02.25) || project-owned rule named like a pack id overlaps 02.69
+project source entry and its provenance || 06.17 || spec/06-tools.md:209 (06.17) || nearest unit above when none
+project tool and command model override ||  || forge-packs load (project layer);spec/06-tools.md:183 || Overrides are specified twice: 02.29 (project layer `.forge/commands`) and 06.8 (a project pack's `commands/`) each describe one of the two 
+project tool and command override ||  || spec/06-tools.md (06.3, 06.8) || Project overrides of tools and command models are specified in 02.29/02.30 and again in 06.3/06.8; 02.29 names `.forge/commands/<id>.yaml` (
+project tool override || 02.30,06.3 || spec/02-packs.md:71 (02.30);spec/06-tools.md:171 (06.3) || adds status listing
+project tool run by the environment's launch || 06.18 || spec/06-tools.md:212 (06.18) || 
+project tool without provision or serve || 06.4 || spec/06-tools.md:173 (06.4) || message text given
+project value never changed || 01.22 || none (stated in 01.22, 05.81);spec/01-principles.md:84 (01.22) || 
+project's own tool choices followed || 01.23 || spec/01-principles.md:85 (01.23) || package manager, tool configs, tool releases are facts, never replaced
+prompt as capability trigger || 09.40 || none (stated in 05.21, 09.40);spec/09-session.md:197 (09.40) || restates 05.21
+prompt trigger || 05.21 || spec/05-norms-capabilities-setups.md:169 (05.21) || data in forge-capabilities/data/triggers.yaml
+prose files skipped by grep || 04.32 || spec/04-rules-and-policies.md:131 (04.32) || 
+provided values || 06.151 || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-tools: concept with no row in the Owns table nor in invariant 2: provided values (provided.rs, 06.151).
+published atom || 03.38 || spec/03-conditions-and-facts.md:91 (03.38) || 
+pull-request change || 08.9 || spec/08-runs.md:93 (08.9) || no merge base message
+purity of the guard crate ||  || crates/forge-guard/README.md:8 || The README says forge-guard is pure (no file system); the Surroundings trait's default methods read the file system (path.exists, std::fs::m
+PyPI wheels || 12.18 || python/pyproject.toml:25;spec/12-distribution.md:74 (12.18) || 12.18: no test builds or installs the wheels (`uv tool install`, `pipx install`)
+qlty smell gate against kept list ||  || scripts/ci/qlty_gate.py || Own regex for the enclosing function of a line (copy of codemap's function finding).
+range of an operation call || 06.34 || spec/06-tools.md:271 (06.34) || 
+rank ordering and uniqueness of ecosystem entries || 03.35 || spec/03-conditions-and-facts.md:85 (03.35) || project pack entry replaces bundled entry of its rank: a second override mechanism beside 02.26
+ratchet count over a change || 04.24 || spec/04-rules-and-policies.md:113 (04.24) || deleted files at base copy
+ratchet finding message and location || 04.25 || spec/04-rules-and-policies.md:116 (04.25) || `<description> (<before> -> <after>)`
+ratchets in the full report ||  || docs/src/content/docs/lifecycle/commit-ci.mdx;docs/src/content/docs/lifecycle/commit-ci.md || Full report column says ratchets 'matches listed as advice'; spec 08.6 says base-relative enforcements are 'not applicable' in full-report.
+read-only tool cache || 12.47 || spec/12-distribution.md:163 (12.47) || 
+reader of an output || 01.1 || spec/01-principles.md:31 (01.1) || principle; each output kind has one reader; restated by chapter 11
+reader preconditions || 06.71 || spec/06-tools.md:480 (06.71) || 
+reader turns output into findings || 06.70 || spec/06-tools.md:478 (06.70) || 
+readers of pack settings || 07.37 || spec/07-decisions.md:121 (07.37) || 
+reading the pin of forge.lock ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-launcher: concept with no row in the Owns table nor in invariant 2: reading the pin of forge.lock (pin.rs) - a second forge.lock reade
+reason the agent reads from a policy || 04.91 || spec/04-rules-and-policies.md:382 (04.91) || ` Here: <detail>.`
+recommended setup states || 11.45 || spec/11-outputs-and-cli.md:96 (11.45) || numbered out of order
+record complete for remove || 10.57 || spec/10-apply.md:221 (10.57) || 
+record content || 10.52 || spec/10-apply.md:211 (10.52) || 
+record files readable || 09.43 || spec/09-session.md:208 (09.43) || 
+record key and stage filters || 04.39 || spec/04-rules-and-policies.md:151 (04.39) || 
+record written after changes || 10.54 || spec/10-apply.md:214 (10.54) || 
+recorded selector answers file ||  || none (nothing reads it) || 
+recording answers || 07.26 || spec/07-decisions.md:93 (07.26) || 
+refused record || 10.56 || spec/10-apply.md:218 (10.56) || 
+refused selector key outcome || 05.44 || spec/05-norms-capabilities-setups.md:218 (05.44) || config note
+regex dialect of pack data || 03.61 || spec/03-conditions-and-facts.md:186 (03.61) || fancy-regex; backtrack limit = no match
+related files naming || 04.63 || spec/04-rules-and-policies.md:257 (04.63) || SIZE
+relayed client initialize || 06.134 || spec/06-tools.md:798 (06.134) || 
+relayed requests and notifications || 06.135 || spec/06-tools.md:801 (06.135) || 
+relayed server restart || 06.137 || spec/06-tools.md:807 (06.137) || 
+release assets || 12.1 || .github/workflows/release.yml:6;spec/12-distribution.md:29 (12.1) || 12.1: no test checks the release's archive layout `claude-forge-<version>-<triple>/claude-forge`, the filled install.sh or SHA256SUMS coveri
+release build, GitHub release, PyPI and npm publish ||  || .github/workflows/release.yml || musl build/apt steps duplicated with e2e-claude.yml; tag check reads forge-cli version.
+release download and check || 12.31 || spec/12-distribution.md:116 (12.31) || 
+release install into the tool cache ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-core: concept with no row in the Owns table nor in invariant 2: release install into the tool cache (forge-core/src/release.rs) and re
+release version from the workspace || 12.2 || .github/workflows/release.yml:43;spec/12-distribution.md:32 (12.2) || 12.2: the tag check and pre-release marking run only inside the release workflow; no test pins them
+remove dry-run || 10.59 || spec/10-apply.md:256 (10.59) || 
+remove never removes unrecorded || 10.63 || spec/10-apply.md:266 (10.63) || 
+remove per level || 10.68 || spec/10-apply.md:273 (10.68) || 
+remove without machine record || 10.67 || spec/10-apply.md:271 (10.67) || 
+remove without shared record || 10.66 || spec/10-apply.md:270 (10.66) || 
+remove writes the empty desired state || 10.60 || spec/10-apply.md:260 (10.60) || INV6 remove = apply(empty)
+renamed codes || 06.54 || spec/06-tools.md:402 (06.54) || 
+rendering of an item's test cases on the site ||  || docs/src/components/Cases.astro || Renders match/no_match cases; own extension->language table (LANG) for code blocks; treats a fixture with head/files/code. Local to docs.
+repackaged binary check || 06.90 || spec/06-tools.md:546 (06.90) || 
+replacement of unknown or other-kind item || 02.22 || spec/02-packs.md:63 (02.22) || rules and policies one kind
+repo fact stable across times || 03.33 || spec/03-conditions-and-facts.md:83 (03.33) || 
+repo id || 12.45 || spec/12-distribution.md:158 (12.45) || 
+repository file listing || 03.14 || spec/03-conditions-and-facts.md:56 (03.14) || once per command from git
+repository files of the whole project ||  || none (stated in 03.14, 08.10) || 
+repository found by the launcher || 12.20 || spec/12-distribution.md:81 (12.20) || same rule as 09 'Project of a call' (lock else yaml up to git root)
+repository path of a finding || 06.77 || spec/06-tools.md:507 (06.77) || 
+repository root of the docs scripts ||  || docs/scripts/data.ts:11 || data.ts finds the repository root from its own file location and writes docs/.data; lib/data.ts (used by check-pages.ts) finds it by walking
+requirement of an add action || 05.83 || spec/05-norms-capabilities-setups.md:366 (05.83) || 
+resolution of a code reference || 02.43 || spec/02-packs.md:93 (02.43) || code forge-packs model/code.rs CodeRef
+resolutions never stored across processes || 06.32 || spec/06-tools.md:262 (06.32) || 
+resolved version of a dependency || 03.25 || spec/03-conditions-and-facts.md:73 (03.25) || declared range must be wholly in a dep range
+result of a ran rule run || 08.30 || spec/08-runs.md:174 (08.30) || 
+review budget derived from the pre-tool timeout ||  || spec/09-session.md (Budgets: 'review | the pre-tool timeout less 10 s (170 s)';  || The spec derives the review and post-tool-wait budgets from the hook entries' timeouts; code writes 180 and 60 in the host hook table and ag
+review prompt || 09.88 || spec/09-session.md:343 (09.88) || 
+review question of a policy || 04.92 || spec/04-rules-and-policies.md:384 (04.92) || 
+review question of a rule || 04.20 || spec/04-rules-and-policies.md:102 (04.20) || only with test-edits
+review recorded context || 09.95 || spec/09-session.md:361 (09.95) || 
+review time budget || 09.91 || spec/09-session.md:349 (09.91) || 
+review without verdict || 09.98 || spec/09-session.md:368 (09.98) || 
+reviewer Agent call rewritten || 09.87 || spec/09-session.md:341 (09.87) || 
+reviewer answer validation || 09.92 || spec/09-session.md:351 (09.92) || 
+reviewer definition || 10.37 || spec/10-apply.md:158 (10.37) || FORGE_REVIEW_MODEL/EFFORT
+reviewer definition released || 10.39 || spec/10-apply.md:162 (10.39) || 
+reviewer edits denied || 09.90 || spec/09-session.md:347 (09.90) || 
+reviewer hand-back || 09.94 || spec/09-session.md:360 (09.94) || 
+reviewer lifecycle duty || 09.15 || spec/09-session.md:98 (09.15) || 
+reviewer linked to review || 09.89 || spec/09-session.md:346 (09.89) || DR10 Review lifecycle
+reviewer's own ask || 09.84 || spec/09-session.md:333 (09.84) || 
+rewrites kept || 08.34 || spec/08-runs.md:196 (08.34) || 
+rewrites restored with a finding || 08.35 || spec/08-runs.md:198 (08.35) || 
+role change || 07.34 || spec/07-decisions.md:115 (07.34) || 
+role defined regardless of activation || 03.49 || spec/03-conditions-and-facts.md:112 (03.49) || 
+roles compose only by part_of || 03.44 || spec/03-conditions-and-facts.md:105 (03.44) || `@` pattern rejected
+roots layout || 12.44 || spec/12-distribution.md (Formats: Cache root, State root);spec/12-distribution.md:157 (12. || Formats tables omit launch/, <repo-id>/memory, <repo-id>/activation.json
+row selection of a data table || 04.34 || spec/04-rules-and-policies.md:138 (04.34) || 
+rule activation by pack and when || 04.11 || spec/04-rules-and-policies.md:84 (04.11) || 
+rule activation from a plan-time judgement || 03.9 || spec/03-conditions-and-facts.md:48 (03.9) || 
+rule as one data file || 01.18 || spec/01-principles.md:73 (01.18) || 
+rule enforced by its tool || 06.113 || spec/06-tools.md:643 (06.113) || 
+rule page ||  || docs/src/pages/packs/rules/[...id].astro || Default severity 'error' restated.
+rule run per unit || 08.25 || spec/08-runs.md:141 (08.25) || 
+rule selection of a check || 08.4 || spec/08-runs.md:54 (08.4) || needs no record
+rule skipped at run time and its skip note ||  || crates/forge-check/src/outcome.rs:64 || 
+rule skipped by its run atoms || 03.10 || spec/03-conditions-and-facts.md:49 (03.10) || skip note with the reason tree
+rule state directory || 04.131 || spec/04-rules-and-policies.md:320 (04.131) || 
+rule test requirement ||  || docs/src/content/docs/contributing/writing-packs.mdx;docs/src/content/docs/contributing/wr || 'A rule without tests is an issue' unconditional; rules.mdx and spec 04.82 exempt rules made only of tool enforcements without settings and 
+rule when read at run time and its skip note || 04.12 || spec/04-rules-and-policies.md (04.12);spec/04-rules-and-policies.md:86 (04.12) || `skipped: <unmet>` else silent; 03.10 says the skip note carries the reason tree; code checks EvalTime::Run, not 'reads a machine fact'
+rule without enforcement || 04.3 || spec/04-rules-and-policies.md:63 (04.3) || 
+rules counted as checked || 08.32 || spec/08-runs.md:186 (08.32) || 
+rules listed under a pack in the tour || 10.81 || spec/10-apply.md:239 (10.81) || 
+rules new since the last apply || 10.77 || spec/10-apply.md:56 (10.77) || 
+Rules stage || 10.80 || spec/10-apply.md:233 (10.80) || `off at forge apply` (forge-cli tour.rs:30)
+Rules stage asks undecided rules ||  || none (stated in 07.25, 10.80) || 
+rules that did not run || 11.27 || spec/11-outputs-and-cli.md:122 (11.27) || 
+run and exec subcommands || 04.105 || spec/04-rules-and-policies.md:434 (04.105) || 
+run atom at a plan-time site rejected || 03.6 || spec/03-conditions-and-facts.md:45 (03.6) || load check
+run atom at plan time || 03.5 || spec/03-conditions-and-facts.md:44 (03.5) || unknown, reads nothing
+run budget shared by actions || 08.54 || spec/08-runs.md:257 (08.54) || 
+run enforcement due || 08.22 || spec/08-runs.md:124 (08.22) || 
+run enforcement options || 04.76 || spec/04-rules-and-policies.md:303 (04.76) || timeout 1-600 default 300; code forge-check policy.rs:249 ACTION_TIMEOUT
+run enforcement phase and actions || 04.67 || spec/04-rules-and-policies.md:277 (04.67) || 
+run policy table || 08.6 || docs/src/content/docs/lifecycle/commit-ci.mdx:53;docs/src/content/docs/lifecycle/index.mdx || Abridged copy of spec 08.6 (budgets, advice, fixes, downloads) plus copies in commit-ci.mdx and stop.mdx.
+run policy table (budgets, advice, fixes, downloads per trigger) ||  || spec/08-runs.md (08.6), forge-check RunPolicy || 
+run scratch directory || 08.63 || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-check: concept with no row in the Owns table nor in invariant 2: run scratch directory (scratch.rs, 08.63).
+run status || 08.53 || spec/08-runs.md:252 (08.53) || 
+runtime of a launched tool || 06.21 || spec/06-tools.md:226 (06.21) || names Bun/Playwright in spec
+Rust comment/string stripping ||  || scripts/codemap/rust_lexer.py || Measuring aid.
+Rust function measures and uncalled detection ||  || scripts/codemap/rust.py || Measuring aid.
+Rust functions and impl blocks by brace matching ||  || scripts/codemap/rust_items.py || Measuring aid.
+Rust item header parsing ||  || scripts/codemap/rust_syntax.py || Measuring aid.
+rust section aggregates ||  || scripts/codemap/rust_measures.py || Measuring aid.
+Rust toolchain version ||  || .qlty/qlty.toml:76 || qlty.toml pins clippy, rustfmt and the rust runtime to 1.93.1 as literals beside rust-toolchain.toml's channel; a toolchain bump leaves qlty
+Rust use-declaration imports ||  || scripts/codemap/rust_uses.py || Measuring aid.
+rust-version 1.89 (MSRV) ||  || .github/workflows/ci.yml;.github/workflows/ci.yml:30 || Nothing in CI checks: rust-version 1.89 (MSRV).
+safe path component || 12.46 || spec/12-distribution.md:160 (12.46) || 09.105 sanitises session ids by replacement, 12.46 accepts only valid ones
+same findings across triggers || 01.31 || spec/01-principles.md:115 (01.31) || only run policy differs
+sandbox entries as machine entries || 10.23 || spec/10-apply.md:103 (10.23) || 
+sandbox entries go to settings.local.json ||  || none (stated in 04.116, 10.23) || 
+sandbox entry writing and merging || 04.116 || spec/04-rules-and-policies.md:472 (04.116) || 
+sandbox value from extension || 04.117 || spec/04-rules-and-policies.md:478 (04.117) || 
+schema fields used by bundled packs ||  || scripts/ci/schema_usage.py || Docstring names simplicity.py (gone); copies the pack-file-kind table and YAML 1.2 boolean rule; YAML errors skipped silently; returns None 
+schema generation ||  || scripts/ci/architecture.py;scripts/ci/architecture.py:6 || '--schemas names the directory the `schemas` example wrote' while there are no examples (and the script's own criterion demands 0 example li
+schema reference page ||  || docs/src/pages/reference/schemas.astro || TITLE map of file kind -> path lacks `catalogue` (falls back to bare name); another copy of the pack-file-kind table.
+schema titles ||  || docs/src/pages/reference/schemas.astro;docs/src/pages/reference/schemas.astro:8 || TITLE map lacks `catalogue` (shows 'catalogue' instead of 'catalogues/<name>.yaml'); page says regenerate schemas with forge-packs' test s02
+schema usage criterion ||  || scripts/ci/schema_usage.py;scripts/ci/schema_usage.py:1 || Docstring names 'simplicity.py' (no such script; it is architecture.py).
+schema usage error handling ||  || scripts/ci/schema_usage.py;scripts/ci/schema_usage.py:161 || A YAML error is skipped (`continue`) and missing PyYAML returns None, so the criterion silently disappears (ERR).
+schemas on macOS ||  || .github/workflows/ci.yml;.github/workflows/ci.yml:30 || Nothing in CI checks: schemas on macOS.
+scope by file globs and roles || 04.7 || spec/04-rules-and-policies.md:72 (04.7) || unit-relative globs; `@role`
+scope by language || 04.6 || spec/04-rules-and-policies.md:70 (04.6) || 
+scope of scratch files || 04.9 || spec/04-rules-and-policies.md:77 (04.9) || 
+scope of unformatted files || 04.132 || spec/04-rules-and-policies.md (Formats, rules/<name>.yaml scope row);spec/04-rules-and-pol || Formats `scope` row `{language?, files?, scratch?}` omits `unformatted`
+sdk dependencies ||  || crates/forge-sdk/README.md:4 || The README says forge-sdk depends on forge-packs only for code kinds, CodeRef and Inventory; Cargo.toml also depends on forge-model (Ecosyst
+search path || 06.23 || spec/06-tools.md:231 (06.23) || PATH read once; Forge never changes its own environment
+sections as text and JSON || 11.18 || spec/11-outputs-and-cli.md:92 (11.18) || 
+selection by threshold || 05.19 || spec/05-norms-capabilities-setups.md:162 (05.19) || threshold default 0.7
+selector asked only with consent and key || 05.36 || spec/05-norms-capabilities-setups.md:202 (05.36) || 
+selector configuration override || 05.47 || spec/05-norms-capabilities-setups.md:224 (05.47) || whole replace
+selector digest ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-capabilities: concept with no row in the Owns table nor in invariant 2: selector digest (digest.rs, 05.29) and capability log/store (l
+selector failure never reaches agent || 05.46 || spec/05-norms-capabilities-setups.md:222 (05.46) || not retried
+selector failure outcome || 01.13 || spec/01-principles.md:60 (01.13) || selects nothing, bounded by selection budget
+selector failure selects nothing and never delays ||  || none (stated in 01.13, 05.46) || 
+selector key read and replaced || 05.39 || spec/05-norms-capabilities-setups.md:208 (05.39) || 
+selector timeout and unreachable outcome || 05.43 || spec/05-norms-capabilities-setups.md:216 (05.43) || machine note
+self commands never launched || 12.50 || spec/12-distribution.md:107 (12.50) || 
+self update || 12.36 || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-app: concept with no row in the Owns table nor in invariant 2: self update (self_update.rs, 12.36).
+self update by install method || 12.38 || spec/12-distribution.md:141 (12.38) || 
+self update keeps pins || 12.39 || spec/12-distribution.md:145 (12.39) || 
+self update up to date || 12.37 || spec/12-distribution.md:140 (12.37) || code forge-app self_update.rs:78
+self-attributed candidates || 08.48 || spec/08-runs.md:237 (08.48) || 
+self-attributed candidates taken as they are ||  || none (stated in 08.48, 08.59) || 
+served operation || 06.155 || spec/06-tools.md:750 (06.155) || SIZE: the longest item; diagnostics, formatting, json and line output
+served operation at the base || 06.156 || spec/06-tools.md:781 (06.156) || 
+served operations ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-tools: concept with no row in the Owns table nor in invariant 2: served operations (served.rs, 06.155).
+server configuration templates || 06.152 || spec/06-tools.md:316 (06.152) || 
+server executables resolution || 06.120 || spec/06-tools.md:686 (06.120) || 
+server fingerprint || 06.121 || spec/06-tools.md:688 (06.121) || 
+server host per repo / instance identity, sockets, lock ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-services: concept with no row in the Owns table nor in invariant 2: server host per repo / instance identity, sockets, lock (socket.rs
+server kinds ||  || spec 06 Definitions;spec/06-tools.md (Definitions: 'There are two server kinds: types ...  || Chapter 06 defines two server kinds (types, mcp; LSP clients are relayed through the type service); the glossary defines three, including `l
+server logs || 06.122 || spec/06-tools.md:692 (06.122) || 
+server notes || 06.118 || spec/06-tools.md:676 (06.118) || newest ten
+server of a language || 06.125 || spec/06-tools.md:714 (06.125) || 
+server project files and runtime || 10.33 || spec/10-apply.md:144 (10.33) || 
+server tool calls reach kind entries || 09.3 || spec/09-session.md:79 (09.3) || 
+server tool refused by its facet || 09.49 || spec/09-session.md:221 (09.49) || 
+server with another fingerprint || 06.116 || spec/06-tools.md:665 (06.116) || 
+servers of a project prepared from the plan ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-app: concept with no row in the Owns table nor in invariant 2: servers of a project prepared from the plan (servers.rs).
+servers switched off || 06.119 || spec/06-tools.md:680 (06.119) || FORGE_SERVERS=off
+session end || 09.102 || spec/09-session.md:381 (09.102) || 
+session id as a path component ||  || crates/forge-app/src/host/wire.rs:59 (safe) + forge-core ids SessionId::parse;spec/09-sess || 09.105: `<session>` is the session_id with characters outside `[A-Za-z0-9_-]` replaced by `_` (`default` when absent), so every input gives 
+session id sanitising || 09.105 || spec/09-session.md:390 (09.105) || 
+session line || 11.42 || spec/11-outputs-and-cli.md:70 (11.42) || code hook/decide/events.rs:104
+session line at SessionStart || 09.113 || spec/09-session.md:155 (09.113) || 
+session plan build failure || 09.22 || spec/09-session.md:118 (09.22) || 
+session plan cache key || 09.20 || spec/09-session.md:108 (09.20) || 
+session plan follows the repository || 09.18 || spec/09-session.md:104 (09.18) || 
+session snapshots and the outside mirror ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-app: concept with no row in the Owns table nor in invariant 2: session snapshots and the outside mirror (hook/snapshot.rs, hook/store.
+session store items || 09.106 || spec/09-session.md:392 (09.106) || DR9
+session store location || 09.103 || spec/09-session.md:386 (09.103) || 
+session store permissions and atomic writes || 09.104 || spec/09-session.md:388 (09.104) || 
+SessionStart context holds repository facts only || 09.25 || spec/09-session.md:133 (09.25) || 
+SessionStart git context limits || 09.23 || spec/09-session.md:125 (09.23) || 20 lines, 10 paths, 5 commits, 72 chars; code hook/budgets.rs
+SessionStart git context text || 09.24 || spec/09-session.md:127 (09.24) || 
+settings edited in place || 10.16 || spec/10-apply.md:90 (10.16) || 
+settings entry array or scalar || 10.15 || spec/10-apply.md:88 (10.15) || 
+settings file of shared entries || 10.20 || spec/10-apply.md:96 (10.20) || --settings-local
+settings never switch codes on || 04.46 || spec/04-rules-and-policies.md:175 (04.46) || 
+settings of a pack without shape || 07.36 || spec/07-decisions.md:119 (07.36) || 
+settings permission and Bash prefix matching || 04.94 || spec/04-rules-and-policies.md:391 (04.94) || 
+settled ask || 09.82 || spec/09-session.md:327 (09.82) || 
+setup decisions || 07.19 || spec/07-decisions.md:73 (07.19) || 
+setup edit applied before keys assert || 04.54 || spec/04-rules-and-policies.md:211 (04.54) || advice `<file>: added <key> = <value>.`
+setup files in to-commit line || 05.76 || spec/05-norms-capabilities-setups.md:346 (05.76) || 
+setup proposal question || 05.70 || spec/05-norms-capabilities-setups.md:331 (05.70) || 
+setup waiting for packages || 05.82 || spec/05-norms-capabilities-setups.md:361 (05.82) || Forge never installs a package
+setup without terminal or --yes || 05.72 || spec/05-norms-capabilities-setups.md:336 (05.72) || 
+setups never in hooks || 05.91 || spec/05-norms-capabilities-setups.md:385 (05.91) || 
+severity of a read finding || 06.79 || spec/06-tools.md:513 (06.79) || 
+severity of findings of advice and error rules || 04.15 || spec/04-rules-and-policies.md:94 (04.15) || 
+sha256 hashing ||  || crates/forge-services/Cargo.toml;crates/forge-services/Cargo.toml:22 || forge-services depends on sha2 and hashes in server.rs:13 and socket.rs:14; forge-core owns hashing (hash.rs Sha256Hex, used elsewhere).
+sha256 hex of bytes ||  || crates/forge-core/src/hash.rs:46 (Sha256Hex::of_bytes) || 
+shape and install of a rule test case || 04.83 || spec/04-rules-and-policies.md:338 (04.83) || SIZE: fixture, text case, deps, install, fails
+shape of a condition || 03.1 || spec/03-conditions-and-facts.md:40 (03.1) || multi-key mapping = all
+shape of a note in JSON ||  || spec/11-outputs-and-cli.md (11.26) || One note has three JSON shapes: the report's `{kind, about, text, next?}`, `forge check --json`'s `{kind, rule, text, next?}` ('rule being t
+shared artifacts machine independent || 10.4 || spec/10-apply.md:64 (10.4) || third statement of 01.28
+shared namespace of rules and policies || 02.5 || spec/02-packs.md:37 (02.5) || 
+shared reader || 06.72 || spec/06-tools.md:483 (06.72) || 
+shared record machine independent || 10.53 || spec/10-apply.md:213 (10.53) || 
+shell command action environment and placeholders || 04.73 || spec/04-rules-and-policies.md:292 (04.73) || 
+shell command exit status note ||  || crates/forge-check/src/exec/shell.rs:98 || 
+shell command exit statuses || 04.130 || spec/04-rules-and-policies.md (04.130);spec/04-rules-and-policies.md:316 (04.130) || code appends ` (<why>)` to the failure note
+shell command output lines || 04.74 || spec/04-rules-and-policies.md:300 (04.74) || 
+signal handling / interrupt guard ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-core: concept with no row in the Owns table nor in invariant 2: signal handling / interrupt guard (world/interrupt.rs).
+silent success of a hook || 01.6 || spec/01-principles.md:40 (01.6) || nothing reported when nothing to report
+site base path ||  || docs/scripts/check-pages.ts:11 || check-pages.ts re-derives the site base (DOCS_BASE else /claude-forge) instead of reading astro's config; same default today.
+site data model: packs, schemas, spec rendering ||  || docs/src/lib/data.ts || Re-derives pack parent/children from id slashes and a pack 'level' from the root pack's manifest (field that does not exist); default severi
+site landing page ||  || docs/src/content/docs/index.mdx || Glue/marketing; consistent.
+site styles ||  || docs/src/styles/custom.css;docs/src/styles/custom.css:33 || About 80 classes (forge-status, forge-chip*, forge-effect, forge-events, forge-rule*, forge-ex*, forge-test, forge-strip*, forge-cond, forge
+site types of pack dump ||  || docs/src/lib/types.ts || Manifest.level and Pack.level for a field the loader does not have; CapabilityFile lacks yields_to/replaces (fine: only read fields).
+sites the rules atom is allowed at ||  || spec/03-conditions-and-facts.md (Formats, Sites: '`rules` is allowed only at the || The Sites table says `rules` is allowed only at two setup sites; the atom table and code allow three (norm, setup, setup action), and also `
+sites where the rules atom is allowed ||  || spec/03-conditions-and-facts.md:239 || Spec 03 contradicts itself on where `rules` (and `configured`) may be written: the atom table allows a norm's, a setup's and a setup action'
+size budget of capabilities at a trigger || 05.55 || spec/05-norms-capabilities-setups.md:242 (05.55) || 8000 chars; code hook/budgets.rs capability_chars
+skipped rule run and its notes || 08.29 || spec/08-runs.md:165 (08.29) || code forge-check outcome.rs Skip::note, run/finish.rs:67
+skips of a reader || 06.74 || spec/06-tools.md:494 (06.74) || 
+slot of a unit's server || 06.157 || spec/06-tools.md:778 (06.157) || 
+snapshot before a shell call || 09.52 || spec/09-session.md:234 (09.52) || 
+snapshot JSON and HTML page writer ||  || scripts/codemap/page.py || Measuring aid.
+span of a tool and items outside it || 06.158 || spec/06-tools.md:325 (06.158) || SIZE: span, unit version, needs floor, loader rule for naming tools, reasons
+spec chapter page ||  || docs/src/pages/reference/spec/[chapter].astro || Glue.
+spec index page ||  || docs/src/pages/reference/spec/index.astro || Glue.
+spec restatement groups ||  || spec/01-principles.md (01.11) || Spec restatements verified at merge (text-compared): 44 groups of items stating one behaviour more than once (see multi family=spec, owner_n
+staged content of a commit run || 08.36 || spec/08-runs.md:202 (08.36) || `.git/forge-unstaged.patch`
+stale norms file deleted || 05.9 || spec/05-norms-capabilities-setups.md:142 (05.9) || 
+stand-in enforcement || 04.42 || spec/04-rules-and-policies.md:161 (04.42) || 
+start lock of a server || 06.115 || spec/06-tools.md:661 (06.115) || 
+state root || 12.42 || spec/12-distribution.md:153 (12.42) || 
+state root paths ||  || crates/forge-core/src/world/home.rs (Home) || 
+state root paths owned by one place ||  || spec/12-distribution.md (Formats, State root) || The state-root layout of 12 Formats is owned by forge-core's Home per ARCHITECTURE, but `<repo-id>/rules/`, `<repo-id>/runs/`, `<repo-id>/ac
+statement omitted or out of range || 05.20 || spec/05-norms-capabilities-setups.md:164 (05.20) || 
+static Linux binaries || 12.3 || spec/12-distribution.md:34 (12.3) || 
+static linux binary ||  || .github/workflows/release.yml:110 || 12.3: only the release run's own `file | grep static` check pins it
+static musl build of claude-forge ||  || .github/workflows/e2e-claude.yml;.github/workflows/e2e-claude.yml:37 || Same apt musl-tools + cargo build --release --locked --target x86_64-unknown-linux-musl -p forge-cli steps in e2e-claude.yml and release.yml
+status exit code || 11.20 || spec/11-outputs-and-cli.md:100 (11.20) || 
+status line ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-app: concept with no row in the Owns table nor in invariant 2: status line (hook/statusline.rs, 11.43).
+status line segment || 11.43 || spec/11-outputs-and-cli.md:173 (11.43) || code hook/statusline.rs
+status of active and inactive packs || 02.16 || spec/02-packs.md:53 (02.16) || reason tree failing branch
+status of capabilities || 05.49 || spec/05-norms-capabilities-setups.md:229 (05.49) || 
+status of catalogues || 05.105 || spec/05-norms-capabilities-setups.md:295 (05.105) || 
+status of open setups || 05.73 || spec/05-norms-capabilities-setups.md:338 (05.73) || 
+status of replaced and replacing items || 02.23 || spec/02-packs.md:64 (02.23) || 
+status of roles || 03.50 || spec/03-conditions-and-facts.md:113 (03.50) || pattern sources; `matches no file here`
+status of taken items || 07.24 || spec/07-decisions.md:86 (07.24) || 
+status renders every section || 11.19 || spec/11-outputs-and-cli.md:94 (11.19) || 
+statusLine setting never written || 11.44 || spec/11-outputs-and-cli.md:180 (11.44) || 
+stderr line prefix || 11.13 || spec/11-outputs-and-cli.md:82 (11.13) || 
+stdin operation never a usage error || 06.48 || spec/06-tools.md:375 (06.48) || 
+stop after a blocking step || 08.20 || spec/08-runs.md:120 (08.20) || 
+stop blocks budget || 09.73 || spec/09-session.md:305 (09.73) || 
+Stop judges only the repository || 09.78 || spec/09-session.md:318 (09.78) || 
+stop on an already failed tree || 09.72 || spec/09-session.md:303 (09.72) || 
+stop on an already passed tree || 09.71 || spec/09-session.md:302 (09.71) || 
+Stop run outcome || 09.74 || spec/09-session.md:307 (09.74) || 
+Stop run that cannot run || 09.75 || spec/09-session.md:311 (09.75) || 
+stop with unchanged tree || 09.70 || spec/09-session.md:301 (09.70) || 
+Stop without snapshot || 09.77 || spec/09-session.md:317 (09.77) || 
+storage of consent and key || 05.40 || spec/05-norms-capabilities-setups.md:211 (05.40) || `<state>/user/selector/` 0700/0600
+strict manifest parse failure || 03.28 || spec/03-conditions-and-facts.md:76 (03.28) || 
+strict YAML subset || 02.48 || spec/02-packs.md:101 (02.48) || anchors, aliases, tags, duplicate keys rejected
+structural matching of enforcements || 01.10 || spec/01-principles.md:51 (01.10) || never prose: comments, commit messages, heredoc bodies, quoted args
+stuck changes stop apply || 10.5 || spec/10-apply.md:66 (10.5) || 
+stuck changes stop remove || 10.64 || spec/10-apply.md:267 (10.64) || 
+subagent-started trigger || 05.27 || spec/05-norms-capabilities-setups.md:180 (05.27) || reviewer excluded
+subcommand selection and versioned names || 04.103 || spec/04-rules-and-policies.md:424 (04.103) || 
+substitute selection || 06.26 || spec/06-tools.md:239 (06.26) || 
+summary lines || 06.78 || spec/06-tools.md:511 (06.78) || 
+supervision lifecycle || 06.114 || spec/06-tools.md:648 (06.114) || DR10
+supervision numbers || 06.117 || spec/06-tools.md:667 (06.117) || code forge-services policy.rs
+sweep of snapshots and stores || 09.31 || spec/09-session.md:178 (09.31) || 
+syntax error fallback || 04.108 || spec/04-rules-and-policies.md:442 (04.108) || 
+table validation and content hash || 04.37 || spec/04-rules-and-policies.md:145 (04.37) || also: data file part of rule content hash (chapter 10)
+target of a call in the digest || 05.30 || spec/05-norms-capabilities-setups.md:188 (05.30) || at most 5 commands
+task-created keep trigger || 05.23 || spec/05-norms-capabilities-setups.md:172 (05.23) || 
+task-started trigger || 05.24 || spec/05-norms-capabilities-setups.md:174 (05.24) || 
+template action || 05.85 || spec/05-norms-capabilities-setups.md:371 (05.85) || 
+terminal mascot outputs ||  || docs/mascot/forge-logo.txt:1 || forge-logo.txt and forge-intro.sh are generated by build.py but referenced by nothing outside docs/mascot (git grep of their names and of th
+test binaries CI runs ||  || .github/workflows/ci.yml:88 || The CI comment says nextest runs 'both test binaries (forge, packs)', but `nextest run --workspace` runs seven (forge, packs, refusals, core
+test binaries of the suite ||  || CONTRIBUTING.md:83;none || CONTRIBUTING and the forge-tests README say there are two test binaries; there are seven test targets (forge, packs, refusals, core, guard, 
+test cases of a capability ||  || CONTRIBUTING.md:107 || CONTRIBUTING says every capability carries tests (selected/not_selected) and recorded answers (capabilities/<name>.answers.json) that `forge
+test layout of the workspace ||  || CONTRIBUTING.md:66 || CONTRIBUTING says 'Forge has behaviour tests only' and lists two test binaries; the repository has integration tests in forge-core, forge-mo
+test-blocks engine data || 03.63 || spec/03-conditions-and-facts.md:179 (03.63) || 
+test-edit ask || 09.50 || spec/09-session.md:222 (09.50) || 
+tests required of a policy || 04.125 || spec/04-rules-and-policies.md:502 (04.125) || 
+tests required of a rule || 04.82 || spec/04-rules-and-policies.md:335 (04.82) || 
+the agent's commands ||  || crates/forge-cli/README.md:16 || The README gives the one list of the agent's commands as hook, internal, serve, types, use, pack; the list (AGENT_COMMANDS) also has activat
+three-valued truth of a condition || 03.4 || spec/03-conditions-and-facts.md:43 (03.4) || Kleene
+timeout of a run action || 08.31 || spec/08-runs.md:180 (08.31) || one model of a timeout in a run
+todo-started trigger || 05.25 || spec/05-norms-capabilities-setups.md:177 (05.25) || 
+tool and command model sharing an id || 02.33 || spec/02-packs.md:77 (02.33) || restates 02.4's per-kind uniqueness
+tool config read as data for a role || 03.46 || spec/03-conditions-and-facts.md:107 (03.46) || INI, TOML, JSON, YAML, text; steps
+tool configured where it runs || 06.58 || spec/06-tools.md:418 (06.58) || 
+tool enforcement codes and settings || 04.43 || spec/04-rules-and-policies.md:166 (04.43) || 
+tool enforcement in effect || 04.47 || spec/04-rules-and-policies.md:177 (04.47) || 
+tool enforcement in effect / not in effect ||  || none (stated in 04.47, 04.86) || 
+tool enforcement written into Forge's layer || 04.45 || spec/04-rules-and-policies.md:172 (04.45) || settings merged: maps deeply, lists joined, each item once
+tool operation run through the tool table || 04.70 || spec/04-rules-and-policies.md:283 (04.70) || 
+tool provisioning and serving are bundled-only ||  || none (stated in 01.16, 06.4, 06.84, 02.42) || 
+tool server reads and edits as Read and Edit || 04.97 || spec/04-rules-and-policies.md:404 (04.97) || 
+tool serving a language's types || 03.42 || spec/03-conditions-and-facts.md:99 (03.42) || at most one
+tool span ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-tools: concept with no row in the Owns table nor in invariant 2: tool span (version ranges as span making rules inactive).
+tool that cannot start || 06.49 || spec/06-tools.md:376 (06.49) || 
+tool-config audit ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-tools: concept with no row in the Owns table nor in invariant 2: tool-config audit (audit.rs) - in Cargo description, absent from Owns
+tools exposed to a session || 06.101 || spec/06-tools.md:585 (06.101) || 
+tools known regardless of activation || 06.6 || spec/06-tools.md:179 (06.6) || 
+Tools stage || 10.84 || spec/10-apply.md:249 (10.84) || refers to 06.98 for the tools installed; the item that says which tools apply installs is 06.99
+tour answers recorded || 10.82 || spec/10-apply.md:242 (10.82) || 
+transcript records left out of the digest || 05.32 || spec/05-norms-capabilities-setups.md:192 (05.32) || 
+tree-sitter grammars linked into Forge ||  || crates/forge-check/src/exec/astgrep.rs:19 (LINKED) + forge-check/Cargo.toml feat || 
+trigger answered by the existing entry || 09.99 || spec/09-session.md:372 (09.99) || 
+trigger of a forge check || 08.1 || spec/08-runs.md:48 (08.1) || options exclusive
+triggers started by hooks || 08.2 || spec/08-runs.md:50 (08.2) || before first prompt against HEAD
+turn continued by a prompt || 09.34 || spec/09-session.md:187 (09.34) || 
+turn opened by a person's prompt || 09.33 || spec/09-session.md:185 (09.33) || INV2 Turn
+turn request size || 09.38 || spec/09-session.md:195 (09.38) || prompt budget 8000; same number as 05.29 digest
+turn reset on open || 09.37 || spec/09-session.md:193 (09.37) || 
+turn snapshot content || 09.35 || spec/09-session.md:189 (09.35) || 
+turn snapshot failure || 09.36 || spec/09-session.md:191 (09.36) || 
+turn-end change || 08.7 || spec/08-runs.md:89 (08.7) || 
+two program names || 11.34 || spec/11-outputs-and-cli.md:158 (11.34) || 
+two program names in an install || 12.5 || spec/12-distribution.md:37 (12.5) || 
+two-part tool version || 06.144 || spec/06-tools.md:826 (06.144) || 
+type check in unattended sessions || 09.68 || spec/09-session.md:295 (09.68) || FORGE_EDIT_TYPECHECK always/never (KNOB candidate)
+type check never starts the service || 09.67 || spec/09-session.md:292 (09.67) || 
+type environment change restarts servers || 06.128 || spec/06-tools.md:727 (06.128) || 
+type question of a pattern match || 04.27 || spec/04-rules-and-policies.md:119 (04.27) || where/needs
+type service instances per folder || 06.124 || spec/06-tools.md:703 (06.124) || SIZE; socket 103-byte fallback
+type service registration at SessionStart || 09.29 || spec/09-session.md:141 (09.29) || 
+type service scope ||  || design/adr/0020-one-server-lifecycle.md:12 || ADR 0020: the type service is per unit at <cache>/types/<repo-id>-<unit>.sock. Code and 06.124 run one per repository at <cache>/types/<repo
+type service stops with last session || 06.129 || spec/06-tools.md:729 (06.129) || 
+type service told of changes at turn open || 09.39 || spec/09-session.md:196 (09.39) || 
+type service wire format || 06.127 || spec/06-tools.md:724 (06.127) || 
+type-server skeleton for pack type-service code ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-ecosystems: concept with no row in the Owns table nor in invariant 2: type-server skeleton for pack type-service code (type_server.rs)
+type-service code entry || 06.143 || spec/06-tools.md:785 (06.143) || 
+typed values in a config || 06.147 || spec/06-tools.md:460 (06.147) || 
+unavailable tool never a finding || 06.30 || spec/06-tools.md:258 (06.30) || in a run the enforcement passes; pack test fails the case (02.65)
+uncached version query || 06.13 || spec/06-tools.md:198 (06.13) || 
+uncovered refusal || 06.36 || spec/06-tools.md:274 (06.36) || 
+uncovered version || 06.28 || spec/06-tools.md:244 (06.28) || 
+uncovered version note ||  || spec/06-tools.md (06.36) || The text `not enforced: no Forge tool file covers <tool> <version> (Forge drives <tool> <oldest> and later)` is specified twice (06.29 for r
+uncovered version note text ||  || crates/forge-tools/src/resolve.rs:208 || 
+undecided item || 07.12 || spec/07-decisions.md:51 (07.12) || 
+undecided item binds as project ||  || none (stated in 07.1, 07.12) || 
+undeclared directory under a workspace || 03.20 || spec/03-conditions-and-facts.md:65 (03.20) || 
+uniqueness of code names || 02.41 || spec/02-packs.md:91 (02.41) || 
+uniqueness of role, tool and command model ids || 02.4 || spec/02-packs.md:36 (02.4) || ids per kind; one pack only
+unit publishes a library || 03.37 || spec/03-conditions-and-facts.md:90 (03.37) || 
+units an audit runs in || 06.105 || spec/06-tools.md:612 (06.105) || 
+units an item applies in from its condition || 03.3 || spec/03-conditions-and-facts.md (03.3);spec/03-conditions-and-facts.md:42 (03.3) || root-unit-means-every-unit, except `unit` and `facts` atoms; same rule restated in 02.9/02.10 without the exceptions
+units an item applies in from its condition (root unit means every unit) ||  || forge-model Activation || 
+units of a repository || 03.19 || spec/03-conditions-and-facts.md:64 (03.19) || 
+unknown field refused ||  || none (stated in 02.49, 04.4) || 
+unknown field rejected || 02.49 || spec/02-packs.md:102 (02.49) || pointer at the field
+unknown hook event || 09.6 || spec/09-session.md:84 (09.6) || 
+unknown part_of or cycle rejected || 03.45 || spec/03-conditions-and-facts.md:106 (03.45) || 
+unknown reference rejected || 02.54 || spec/02-packs.md:107 (02.54) || 
+unless group drop of a grep match || 04.36 || spec/04-rules-and-policies.md:142 (04.36) || 
+unlocated failure || 08.46 || spec/08-runs.md:232 (08.46) || 
+unmet without run-time when || 04.13 || spec/04-rules-and-policies.md (04.12, 04.13);spec/04-rules-and-policies.md:89 (04.13) || code load/checks.rs:57 accepts any run-time when (env, local_file, environment atoms), spec says machine fact
+unparseable record || 10.55 || spec/10-apply.md:216 (10.55) || 
+unreadable catalogue || 05.104 || spec/05-norms-capabilities-setups.md:293 (05.104) || machine note
+unreadable lock in the launcher || 12.29 || spec/12-distribution.md:104 (12.29) || 
+unreadable version satisfies every range || 03.26 || spec/03-conditions-and-facts.md:74 (03.26) || workspace:*, URL
+unrecorded entry never changed || 10.18 || spec/10-apply.md:93 (10.18) || 
+unrecorded entry never changed or removed ||  || none (stated in 10.17, 10.18, 10.63) || 
+unrecorded reviewer file || 10.38 || spec/10-apply.md:161 (10.38) || 
+unresolved import line || 06.82 || spec/06-tools.md:519 (06.82) || 
+unresolved imports as machine state || 08.45 || spec/08-runs.md:227 (08.45) || 
+unstaged patch put back || 08.37 || spec/08-runs.md:205 (08.37) || 
+unused or ill-shaped data name || 02.38 || spec/02-packs.md:85 (02.38) || consumers: code entry, `table`/`records`/`files_via`, reader `keep`/`writes.*.data`, engine
+unwanted recorded entry removed || 10.19 || spec/10-apply.md:94 (10.19) || 
+usage error || 06.47 || spec/06-tools.md:372 (06.47) || 
+use prints a capability text || 05.57 || spec/05-norms-capabilities-setups.md:245 (05.57) || 
+use prints a catalogue listing || 05.99 || spec/05-norms-capabilities-setups.md:276 (05.99) || `(none yet)`
+use with an unavailable name || 05.59 || spec/05-norms-capabilities-setups.md:249 (05.59) || text defined twice in code: forge-capabilities use_cmd.rs:8 and forge-app capability.rs:39
+use writes and downloads nothing || 05.58 || spec/05-norms-capabilities-setups.md:247 (05.58) || 
+user and settings-local exclusive || 11.37 || spec/11-outputs-and-cli.md:164 (11.37) || 
+user commands run the installed Forge || 12.51 || spec/12-distribution.md:109 (12.51) || 
+user level apply || 10.69 || spec/10-apply.md:277 (10.69) || 
+user lock pins nothing || 12.30 || none (stated in 10.72, 12.30, 12.51);spec/12-distribution.md:106 (12.30) || restates 10.72
+user record paths || 10.71 || spec/10-apply.md:280 (10.71) || 
+valid id segment || 02.6 || spec/02-packs.md:38 (02.6) || `^[a-z][a-z0-9-]*$`; code forge-packs/src/ids.rs:is_segment
+value of a fact in a unit || 03.30 || spec/03-conditions-and-facts.md:80 (03.30) || first holding signal by rank else otherwise
+variables without CLAUDE_ENV_FILE || 09.28 || spec/09-session.md:140 (09.28) || 
+verdict log || 09.97 || spec/09-session.md:367 (09.97) || 
+verdict recorded and review closing || 09.93 || spec/09-session.md:357 (09.93) || 
+verdicts expire with the turn request || 09.85 || spec/09-session.md:334 (09.85) || 
+version cache by executable identity ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-tools: concept with no row in the Owns table nor in invariant 2: version cache by executable identity (versions.rs, 06.12).
+version launcher ||  || ARCHITECTURE.md;ARCHITECTURE.md:56 || forge-launcher is described as 'A small separate binary' with layer '—'; it is a library (no [[bin]], no main) linked into claude-forge by f
+version newer than verified || 06.37 || spec/06-tools.md:276 (06.37) || 
+version of a launcher resolution || 06.14 || spec/06-tools.md:200 (06.14) || 
+version of a pin || 06.16 || spec/06-tools.md:208 (06.16) || 
+version problem lines || 06.42 || spec/06-tools.md:352 (06.42) || 
+version read from installed manifest || 06.15 || spec/06-tools.md:202 (06.15) || 
+waiting for code answers || 06.162 || spec/06-tools.md:732 (06.162) || 
+warning never stops a command || 02.60 || spec/02-packs.md:118 (02.60) || rule without tests is a load issue
+watcher of process groups || 08.68 || spec/08-runs.md:260 (08.68) || 
+ways an environment is found || 03.67 || spec/03-conditions-and-facts.md:125 (03.67) || var/dir/file/ask; holds_project check; SIZE: one item specifies four mechanisms
+ways Forge writes project files || 01.20 || spec/01-principles.md:79 (01.20) || include line or accepted setup only
+what `forge pack test` runs ||  || crates/forge-app/src/pack/test.rs:87 (rules, policies, catalogues) || 
+what deleting a root loses || 12.48 || spec/12-distribution.md:165 (12.48) || 
+what judges a reviewer call || 09.9 || spec/09-session.md:87 (09.9) || 
+what pack test runs ||  || crates/forge-tests/Cargo.toml;crates/forge-tests/Cargo.toml:29 || 'run every test case of every rule, policy and capability' while the same page says capabilities have no cases; spec 11 table: rule, policy 
+what the guard follows || 04.99 || spec/04-rules-and-policies.md:411 (04.99) || 8 levels; code forge-guard line/mod.rs MAX_DEPTH=8
+what the repository holds of Forge || 01.24 || spec/01-principles.md:90 (01.24) || 
+what the user level never writes || 10.70 || spec/10-apply.md:279 (10.70) || 
+when fixes apply || 08.39 || spec/08-runs.md:210 (08.39) || 
+when_changed makes a run due ||  || none (stated in 04.76, 08.22) || 
+where a command prints its notes || 11.8 || spec/11-outputs-and-cli.md:50 (11.8) || 
+where a project source may yield ||  || design/adr/0017-tool-source-is-an-ordered-list.md:11 || ADR 0017: a project entry never yields an executable outside the repository. 06.17 and Provenance::Environment now yield the unit's environm
+where audits run || 06.104 || spec/06-tools.md:609 (06.104) || 
+where code options go || 06.146 || none (stated in 04.127, 06.146);spec/06-tools.md:455 (06.146) || restates 04.127
+where codes go in a config || 06.145 || spec/06-tools.md:450 (06.145) || 
+where downloads may happen || 01.32 || spec/01-principles.md:117 (01.32) || hooks have budgets; per-edit/per-command path never downloads
+where enforcement without type answers || 04.28 || spec/04-rules-and-policies.md:122 (04.28) || 
+where JSON schemas are generated ||  || crates/forge-packs/tests/schemas.rs (s02_50) || 
+where resolutions live ||  || crates/forge-tools/README.md:9;design/adr/0018-tool-table-and-network-policy-once.md:10 || ADR 0018: resolutions are written to the run scratch directory and child Forge processes read them. 06.32 and ToolTable now make them per pr
+where setups are proposed || 05.66 || spec/05-norms-capabilities-setups.md:319 (05.66) || 
+where the world enters ||  || crates/forge-core/README.md:14 || forge-core's README states that only `world` opens connections and that no crate outside forge-core carries #[expect(clippy::disallowed_meth
+which test cases pack test runs || 02.62 || spec/02-packs.md (02.62, 02.63);spec/02-packs.md:123 (02.62) || names rules and policies only; code also runs catalogue cases (pack/test.rs catalogue_cases)
+who starts the type service || 06.126 || spec/06-tools.md:717 (06.126) || 
+whole project files || 08.10 || spec/08-runs.md:96 (08.10) || restates 03.14's repository files
+whole-project origin || 08.49 || spec/08-runs.md:239 (08.49) || 
+whole-unit operation leaves ignored files || 06.161 || spec/06-tools.md:295 (06.161) || 
+wildcard reach into hidden and vendored paths || 03.15 || spec/03-conditions-and-facts.md (03.15, 03.18);spec/03-conditions-and-facts.md:57 (03.15) || 03.39 says a wildcard matches a hidden NAME for language files; 03.15 says never matches a hidden file name
+wildcard reach into hidden names ||  || forge-core globs (one matcher) + language files exception || 
+workspace crate dependencies and layers ||  || scripts/codemap/cargo.py || Second reader of crate manifests (architecture.py the first); reads [target.*] tables, architecture.py does not.
+workspace dependencies unused ||  || .github/workflows/ci.yml;.github/workflows/ci.yml:30 || Nothing in CI checks: workspace dependencies unused.
+workspace dependency anyhow ||  || Cargo.toml;Cargo.toml:67 || `anyhow = "1"` in [workspace.dependencies] used by no crate (DR16 says anyhow only in the binary; the binary does not use it). `forge-cli` l
+workspace dependency policy ||  || crates/forge-tests/Cargo.toml;crates/forge-tests/Cargo.toml:42 || libtest-mimic pinned inline ('0.8') instead of in [workspace.dependencies] like every other dependency.
+workspace members, shared dependencies, lints and profiles ||  || Cargo.toml || Workspace deps include `anyhow` (used by no crate) and `forge-cli` (depended on by none); profile comment speaks of a shared build directory
+world access (clock, sockets, processes) ||  || ARCHITECTURE.md;ARCHITECTURE.md:44 || forge-core is said to be 'the only crate that touches the environment, processes, HTTP or the clock'. std::time::Instant::now is read in for
+writer of the committed schemas directory ||  || scripts/ci/architecture.py:6 || architecture.py's docstring says `--schemas` names 'the directory the `schemas` example wrote'; no crate has an examples/ directory (git ls-
+writes during a run, restored files ||  || ARCHITECTURE.md;ARCHITECTURE.md:42 || forge-check: concept with no row in the Owns table nor in invariant 2: writes during a run, restored files (writes.rs).
+YAML 1.2 boolean reading ||  || scripts/ci/schema_usage.py;scripts/ci/schema_usage.py:123 || yaml_loader re-implements the pack reader's YAML 1.2 booleans (only true/false) in PyYAML; the reader is forge-core/src/yaml.rs. Nothing kee
+YAML 1.2 scalar resolution of pack files ||  || crates/forge-core/src/yaml.rs:295 (resolve_plain) || 
+yaml setup action || 05.92 || spec/05-norms-capabilities-setups.md:386 (05.92) || 
+yields_to suppression || 05.52 || spec/05-norms-capabilities-setups.md:237 (05.52) || 
+Your files stage || 10.83 || spec/10-apply.md:245 (10.83) || 

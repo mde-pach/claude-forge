@@ -1,0 +1,264 @@
+run of a bound tool operation with its reader | One run of a bound operation for a unit or an `each` group: work directory, placeholders, files written, copies, report, then its reader's reading and the codes kept.
+  One run of a bound tool operation (06 Formats, "Runs"): from the unit's directory, its `each: dir` directory or a direct
+  A tool operation run for an action: bound for the unit, run once per group of the files its reader asks for, the runs' r
+an operation's resolved command line | The command line an operation call resolves to, shown as shell words (for a shell action's `{op:}` or a person).
+  06.51 operation named in a shell command
+refusal of an operation call | Why Forge refuses to run an operation (cannot, uncovered version, code too new), its note kind and note.
+  06.52 code newer than the installed release
+audit status of an operation that did not run | The audit status of a rule's tool check whose tool is unavailable or whose operation was refused or missing.
+  06.53 audit refused as code-too-new
+executable of a pin | The executable of a tool's pin in the cache, or why it is missing.
+  executable of a pinned bundled tool
+  executable of the pinned Bun
+  executable of the pinned bun
+  executable of the pinned uv
+  executable of forge's uv pin
+why a tool or installer run failed | The failure reason of a process, read from its own output (the tool's declared failure forms), never one line picked by position.
+  Why a process failed, as its own output says: never one line picked by position
+platform of this machine and its asset keys | The OS, architecture and C library Forge runs on, and the release asset keys (`<os>-<arch>[-musl]`, target triple) naming it.
+  The machine Forge runs on, as release assets name it
+PATH directory linking a pin's executables | The `<cache>/path/<tool>/` directory holding links to the executables a pin provides, linked and pruned to the pinned tools.
+  The PATH directories that expose pins to a session: `<cache>/path/<tool>/` holds links to the executables a pin's `provi
+whether an invocation may download | The network policy of a command or run: whether it may download, only from the cache, or not at all, and why not.
+  12.34 downloads turned off for releases
+  06.98 apply note when downloads are off
+bundled-only pack powers | Spec 01.16: powers only bundled packs have.
+  01.16 bundled-only pack powers
+project's own tool choices followed | Spec 01.23: Forge runs the project's own tools as it configures them, never replaces them.
+  01.23 project's own tool choices followed
+which test cases pack test runs | Spec 02.62: the test cases `forge pack test` runs.
+  02.62 which test cases pack test runs
+how a rule or policy test case runs | Spec 02.63/04.83: the shape of a rule or policy test case, its packages installed, and how it runs.
+  02.63 how a rule or policy case runs
+  04.83 shape and install of a rule test case
+pass of a test case | Spec 02.64/04.84: when a rule test case passes, and how it is judged.
+  02.64 pass of a test case
+  04.84 how a rule test case is judged
+one environment for every reader in a run | Spec 03.70: every reader in a run sees the same environment of a unit.
+  03.70 one environment for every reader in a run
+files mapping of a run | Spec 04.129: the mapping of the files a run is given to the paths a tool sees.
+  04.129 files mapping of a run
+forbid-mode findings | Spec 04.23: findings of a pattern in forbid mode.
+  04.23 forbid-mode findings
+ratchet over a change | Spec 04.24: the count of a pattern's matches may not grow over a change.
+  04.24 ratchet count over a change
+ast-grep-ignore suppression | Spec 04.26: `ast-grep-ignore` comments suppress a match.
+  04.26 ast-grep-ignore suppression
+tool enforcement codes and settings | Spec 04.43: a tool enforcement's codes and their settings.
+  04.43 tool enforcement codes and settings
+findings of a tool enforcement in a run | Spec 04.48: what a tool enforcement's findings are in a run.
+  04.48 findings of a tool enforcement in a run
+files action must take files | Spec 04.69: a `files` action must take files.
+  04.69 files action must take files
+preferred-tool migration norm and capability | Spec 05.107: the norm and capability migrating to a preferred tool.
+  05.107 preferred-tool migration norm and capability
+capability has no test cases | Spec 05.62: a capability holds no test cases.
+  05.62 capability has no test cases
+apply rounds after a setup | Spec 05.80: apply runs again after a setup changes the project.
+  05.80 apply rounds after a setup
+declined include and the audit | Spec 05.90: a declined include and what the audit then says.
+  05.90 declined include and the audit
+server configuration templates | Spec 06.152: the configuration templates of a tool's server.
+  06.152 server configuration templates
+fixed output form of an operation | Spec 06.160: an operation's output in a fixed form.
+  06.160 fixed output form of an operation
+whole-unit operation leaves ignored files | Spec 06.161: a whole-unit operation does not report ignored files.
+  06.161 whole-unit operation leaves ignored files
+version problem lines | Spec 06.42: the lines a tool version problem is shown as.
+  06.42 version problem lines
+reader preconditions | Spec 06.71: what a reader requires before it reads.
+  06.71 reader preconditions
+shared reader | Spec 06.72: a reader shared by several operations.
+  06.72 shared reader
+readers of pack settings | Spec 07.37: who reads a pack's settings.
+  07.37 readers of pack settings
+skipped rule run and its notes | Spec 08.29: a rule run skipped and the notes saying why.
+  08.29 skipped rule run and its notes
+unresolved imports as machine state | Spec 08.45: unresolved imports reported as machine state, not findings.
+  08.45 unresolved imports as machine state
+candidates from unread output | Spec 08.47: what output no reader read gives.
+  08.47 candidates from unread output
+hook cost independent of repository size | Spec 09.112: a hook's cost does not grow with the repository.
+  09.112 hook cost independent of repository size
+tools stage of apply | Spec 10.84: apply's tools stage.
+  10.84 tools stage
+install.sh checksum | Spec 12.11: install.sh checks the checksum of what it downloads.
+  12.11 install.sh checksum
+self update | Spec 12.36: `forge self update` replaces the installed Forge.
+  12.36 self update
+config root | Spec 12.49: the root of Forge's per-user configuration.
+  12.49 config root
+forge activate command | `forge activate`: the root unit's environments activated in the agent's shell.
+  forge activate command
+environment root shown from the repository | An environment's root shown relative to the repository.
+  environment root shown from the repository
+whether this Claude Code is new enough | Whether the installed Claude Code is at least the version Forge needs.
+  whether this claude code is new enough
+process id | The id of Forge's own process.
+  process id
+manager of a unit's ecosystem | The package manager of a unit's ecosystem and its entry that holds for the unit.
+  manager of a unit's ecosystem
+  manager entry that holds for a unit
+a manager's answer to where its environment is | The environment directory a package manager names when asked.
+  a manager's answer to where its environment is
+whether an environment holds the unit's project | Whether an environment has the unit's own project installed in it.
+  whether an environment holds the unit's project
+package directories of an environment | The directories an environment holds installed packages in.
+  package directories of an environment
+ecosystem probe of a path, kept by identity | An ecosystem's probe of an interpreter path, its answer kept by the path's identity.
+  ecosystem probe of a path, kept by identity
+ecosystems with an environment description | The ecosystems whose packs describe how to find an environment.
+  ecosystems with an environment description
+argv of an executable and arguments | An argv made of an executable path and its arguments.
+  argv of an executable and arguments
+how the session's commands reach exposed tools and personal layers | How commands the agent runs reach the exposed tools' launchers and the root personal layers.
+  how the session's commands reach exposed tools and personal layers
+hook decisions performing state writes | Hook decision code that writes state while it decides.
+  hook decisions performing state writes
+base copy written for a check | The base copy of a file written for a type check.
+  base copy written for a check
+new type errors after an edit | The type errors an edit adds, compared with the base copy.
+  new type errors after an edit
+concurrent update of a shared state file | A state file several processes read and write at once.
+  concurrent update of a shared state file
+case packages installed once per manifest set | The packages a rule test case needs, installed once per set of manifests.
+  case packages installed once per manifest set
+dev package of a tool | The development package a tool is installed as, and its version constraint.
+  dev package of a tool
+  version constraint of a dev package
+why an enforcement is not enforced in a unit | Why an enforcement is not enforced in a unit, as the report says.
+  why an enforcement is not enforced in a unit
+root unit's environments and missing ecosystems | The root unit's environments and the ecosystems it uses without one found.
+  root unit's environments and missing ecosystems
+environments of the unit at a directory | The environments of the unit holding a directory.
+  environments of the unit at a directory
+key path under the table a config is found in | The key path of a tool's settings under the table its config is found in.
+  key path under the table a config is found in
+a tool's enforcements in effect by binding | A tool's enforcements in effect, by binding, with each one's layer entry and codes.
+  a tool's enforcements in effect by binding
+  layer entry of an enforcement in effect
+  codes of an enforcement in effect
+owned-key level as written | The level of a key Forge owns in a tool's config, as written.
+  owned-key level as written
+failure of a library function | A library function's failure inside a run.
+  failure of a library function
+name `dir_of` across crates | The name `dir_of` used for different things across crates.
+  name `dir_of` across crates
+public surface of forge-check | What forge-check makes `pub`, and which of it other crates use.
+  public surface of forge-check
+files an action rewrote put back | The files an action rewrote restored to their bytes before it.
+  files an action rewrote put back
+root package of an unresolved module | The top-level package of a module an unresolved-import line names.
+  root package of an unresolved module
+call directory of an operation | The directory an operation is called from (the unit's, or the `each` directory).
+  call directory of an operation
+key a file set compares | The key a files enforcement compares a file set's members by.
+  key a file set compares
+whether a job reports its reader's once findings | Whether a job reports the findings its reader marks `once`.
+  whether a job reports its reader's once findings
+self-attributed candidates | Candidates a job attributes to itself.
+  self-attributed candidates
+command models of a catalog | The command models a catalog's packs declare.
+  command models of a catalog
+test file a test-edits rule judges | Whether a path is a test file the test-edits rule judges.
+  test file a test-edits rule judges
+text fingerprint ignoring formatting | A fingerprint of a text that ignores its formatting.
+  text fingerprint ignoring formatting
+name `Base` across crates | The name `Base` used for different things across crates.
+  name `Base` across crates
+name `Coverage` across crates | The name `Coverage` used for different things across crates.
+  name `Coverage` across crates
+name `register` across crates | The name `register` used for different things across crates.
+  name `register` across crates
+name `Candidate` across crates | The name `Candidate` used for different things across crates.
+  name `Candidate` across crates
+name `Part` across crates | The name `Part` used for different things across crates.
+  name `Part` across crates
+name `Skip` across crates | The name `Skip` used for different things across crates.
+  name `Skip` across crates
+name `Area` across crates | The name `Area` used for different things across crates.
+  name `Area` across crates
+name `Downloads` across crates | The name `Downloads` used for different things across crates.
+  name `Downloads` across crates
+name `Fixes` across crates | The name `Fixes` used for different things across crates.
+  name `Fixes` across crates
+name `Step` across crates | The name `Step` used for different things across crates.
+  name `Step` across crates
+name `Tools` across crates | The name `Tools` used for different things across crates.
+  name `Tools` across crates
+unique scratch name in this process | A name unique within this process for a scratch file or directory.
+  unique scratch name in this process
+rules a run is limited to | The rules a run is limited to, when it is asked for some only.
+  rules a run is limited to
+cleanup of run and rule state directories | Removal of a run's scratch and rule state directories when it ends.
+  cleanup of run and rule state directories
+column of a finding relayed by pack code | The column of a finding pack code relays.
+  column of a finding relayed by pack code
+process replaced by a program | Forge's process replaced by another program (exec).
+  process replaced by a program
+config files of a tool | The config files a tool reads.
+  config files of a tool
+pack data regex of an extension | A regex a pack extension takes from its pack data.
+  pack data regex of an extension
+pin newer than installed | A project's Forge pin newer than the installed Forge.
+  pin newer than installed
+version as a name segment | A version written as a segment of a file or directory name.
+  version as a name segment
+moves a tool file declares | The config moves (migrations) a tool file declares between versions.
+  moves a tool file declares
+operation reference in a tool file | A reference to another tool's operation in a tool file (`{tool, op}`).
+  operation reference in a tool file
+role of a reader's files | The role a reader's files belong to.
+  role of a reader's files
+package an enforcement needs installed | The package an enforcement needs installed to run.
+  package an enforcement needs installed
+each matching file as a source | A role part reading each matching file as a source.
+  each matching file as a source
+where a role part reads | Where a role part reads its values from.
+  where a role part reads
+files an operation takes | What files an operation declares it takes.
+  files an operation takes
+whether a tool declares code places | Whether a tool's config declares where codes go.
+  whether a tool declares code places
+dependency a tool needs from a version | A dependency a tool needs from one of its versions on.
+  dependency a tool needs from a version
+process output stream | Which output stream (stdout, stderr) of a process something is read from.
+  process output stream
+config dialect of a named tool | The config dialect a tool's config file is written in.
+  config dialect of a named tool
+note kind of a run that could not run | The note kind a reader's run that could not run is reported as.
+  note kind of a run that could not run
+what a finding without base becomes | What a finding becomes when its file has no base copy.
+  what a finding without base becomes
+what a reader appends to arguments | The arguments a reader appends to its operation's command line.
+  what a reader appends to arguments
+how reader findings are located | How a reader's findings are located (path, line, column fields).
+  how reader findings are located
+attribution of whole-project findings | How findings a whole-project run reports are attributed to files.
+  attribution of whole-project findings
+reader output format | The format of the output a reader reads (plain, json, annotations).
+  reader output format
+code entry a type service asks | The code entry (extension function) a type service asks.
+  code entry a type service asks
+platform names a native candidate supports | The platforms a native launch candidate of a server supports.
+  platform names a native candidate supports
+identity hash of a text | A hash identifying a text's contents.
+  identity hash of a text
+a sandbox value found on this machine | A value found on this machine that a sandbox replaces.
+  a sandbox value found on this machine
+whether a tool run exited with one of codes | Whether a tool run's exit code is one of the given codes.
+  whether a tool run exited with one of codes
+note of no available launch candidate | The note when no launch candidate of a server is available here.
+  note of no available launch candidate
+pack test results written once per build | Test harness: pack test results written once per build.
+  pack test results written once per build
+test keys of an item holding cases | Test harness: the keys of the test cases an item holds.
+  test keys of an item holding cases
+pack test cases as trials | Test harness: pack test cases run as test trials.
+  pack test cases as trials
+environment bin holding gg | Test: the environment's bin directory holding the gg tool.
+  environment bin holding gg
+pin directory of a tool version in the cache | Test: the directory of a tool version's pin in the tool cache.
+  pin directory of a tool version in the cache
+errors of state reads turned into defaults | State read errors turned into default values instead of being reported.
+  errors of state reads turned into defaults

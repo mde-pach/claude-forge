@@ -1,0 +1,490 @@
+forge-app/src/check.rs:427 |copy| quoted || double-quoted string of a text for YAML || forge-app/src/forge_yaml.rs:39,forge-app/src/servers.rs:422 || ['DUP', 'ERR'] || unwrap_or_default -> '' (servers uses '""')
+forge-app/src/forge_yaml.rs:11 |owner|  || decisions key || forge-app/src/pack/project.rs:42 || None || 'decisions' literal again in pack/project.rs
+forge-app/src/forge_yaml.rs:13 |owner|  || a declined setup's default reason ||  || None || 
+forge-app/src/forge_yaml.rs:17 |owner|  || one decision to record || forge-app/src/port.rs:89 || None || mirrors Bind (Project/Me/Off)
+forge-app/src/forge_yaml.rs:28 |local| Entry::id || id a decision entry decides ||  || [] || 
+forge-app/src/forge_yaml.rs:35 |owner| Entry::line || decision entry as a YAML line || forge-app/src/check.rs:427 || ['ERR', 'DUP'] || serde_json quoting with unwrap_or_default
+forge-app/src/forge_yaml.rs:46 |owner|  || what recording decisions did ||  || None || 
+forge-app/src/forge_yaml.rs:54 |owner| edit || decisions added to forge.yaml text || forge-app/src/pack/project.rs:21 || ['SIZE', 'DUP'] || 69 lines, deep nesting, hand line editor; pack case_config adds decisions as a value
+forge-app/src/forge_yaml.rs:127 |owner| record || decisions recorded into a file ||  || ['INV6', 'DR11'] || std::fs::write outside the apply writer, not atomic
+forge-app/src/hook/runtime/planning.rs:85 |copy| Planning::configs || forge.yaml and personal file of a level || forge-app/src/project.rs:154 || ['DUP'] || error text: issues.to_string() vs refused() lines
+forge-app/src/hook/runtime/planning.rs:108 |copy| Planning::decisions || decisions of a level || forge-app/src/project.rs:199 || ['DUP'] || 
+forge-app/src/pack/project.rs:21 |copy| case_config || a case project's forge.yaml || forge-app/src/forge_yaml.rs:35,forge-app/src/forge_yaml.rs:54 || ['INV1', 'DUP'] || writes forge.yaml's wire keys packs.add/decisions by literal outside forge-packs
+forge-app/src/pack/project.rs:49 |local|  || values a test project is filled with ||  || None || 
+forge-app/src/pack/project.rs:56 |copy| Fill::text || placeholder filled in a test file text || forge-core/src/template.rs:83 || ['DUP'] || str::replace instead of forge_core::template
+forge-app/src/pack/project.rs:60 |local| Fill::json || placeholders filled in a JSON test file ||  || [] || 
+forge-app/src/project.rs:22 |owner|  || forge.yaml path ||  || None || pub; also in crate only
+forge-app/src/project.rs:24 |owner|  || personal file path ||  || None || 
+forge-app/src/project.rs:103 |local| refused || refused input file as an error ||  || [] || 
+forge-app/src/project.rs:154 |copy| Loaded::project || forge.yaml and personal file of a project || forge-app/src/hook/runtime/planning.rs:85 || ['DUP'] || hook planning parses both files again with HookError
+forge-app/src/project.rs:186 |owner| Loaded::unknown_ids || unknown ids of forge.yaml and personal file ||  || [] || 
+forge-app/src/project.rs:193 |owner| Loaded::refuse_unknown_ids || refusing unknown ids ||  || [] || 
+forge-app/src/project.rs:199 |copy| Loaded::decisions || decisions of a level || forge-app/src/hook/runtime/planning.rs:108 || ['DUP'] || 
+forge-app/src/project.rs:240 |owner| Loaded::setup_off || whether forge.yaml decides a setup off || forge-model/src/plan.rs:464 || ['INV2'] || reads raw config decisions, not the plan's binding of the setup
+forge-apply/src/edit/block.rs:69 |local| indent_of || indentation width of a line || forge-app/src/forge_yaml.rs:85,forge-extensions/src/python/condor.rs:310 || ['DUP'] || 
+forge-apply/src/edit/block.rs:75 |copy| block_end || end of a YAML key's block || forge-app/src/forge_yaml.rs:77 || ['DUP'] || forge-app forge_yaml walks the same block (blank/comment/indented lines, trailing blanks dropped) with its own loop.
+forge-apply/src/edit/block.rs:95 |copy| key_line || line of a YAML key at an indentation || forge-app/src/forge_yaml.rs:101 || ['DUP'] || 
+forge-apply/src/edit/block.rs:103 |copy| child_indent || indentation of a YAML key's children || forge-app/src/forge_yaml.rs:85 || ['DUP'] || 
+forge-apply/src/setup/edit.rs:37 |copy| pointer_path || segments of a JSON pointer || forge-packs/src/model/support.rs:544,forge-tools/src/config/mod.rs:306,forge-packs/src/model/setup.rs:43 || ['DUP'] || Same ~1/~0 decoding as forge-packs and forge-tools; JsonEdit::key shows the pointer without decoding.
+forge-apply/src/setup/edit.rs:64 |local| yaml_doc || YAML value of a text, blank as null ||  || [] || 
+forge-capabilities/src/config.rs:15 |owner|  || shipped selector configuration text ||  || None || 
+forge-capabilities/src/config.rs:17 |local|  || name of the shipped configuration ||  || None || 
+forge-capabilities/src/config.rs:31 |owner|  || selector configuration file shape ||  || None || 
+forge-capabilities/src/config.rs:41 |owner|  || selector configuration ||  || None || derive(Serialize) unused
+forge-capabilities/src/config.rs:61 |owner| SelectorConfig::shipped || shipped selector configuration ||  || [] || parses the embedded data/selector.yaml
+forge-capabilities/src/config.rs:67 |owner| SelectorConfig::load || selector configuration in effect || forge-core/src/world/http.rs:154 || ['DUP'] || absent file -> shipped; same 'optional user YAML file, NotFound means default' shape as Http::mirror and every read_optional
+forge-capabilities/src/config.rs:78 |owner| SelectorConfig::parse || parse of the selector configuration || forge-capabilities/src/triggers.rs:170,forge-core/src/world/http.rs:154 || ['DR1'] || strict YAML->ConfigFile->checks; endpoint scheme (https) not validated at load: http:// endpoint surfaces later as Unreachable at each call
+forge-capabilities/src/error.rs:11 |owner|  || origin of a configuration text ||  || None || name collides with forge-check outcome::Origin
+forge-capabilities/src/error.rs:19 |owner| Origin::fmt || display of a configuration origin ||  || [] || 
+forge-capabilities/src/triggers.rs:42 |owner|  || dot path into hook input ||  || None || pub, no external use
+forge-capabilities/src/triggers.rs:47 |owner| DotPath::try_from || parse of a dot path ||  || [] || parse at load (DR1 ok)
+forge-capabilities/src/triggers.rs:57 |owner| DotPath::get || value at a dot path ||  || [] || only JSON dot-path walker found in crates/
+forge-capabilities/src/triggers.rs:62 |owner| DotPath::text || text at a dot path ||  || [] || non-blank string or number
+forge-check/src/exec/action.rs:204 |copy| data_entry || value of a data entry <data>.<key> || forge-tools/src/sdk.rs:199,forge-packs/src/load/mod.rs:169 || ['DUP', 'DR1', 'ERR'] || loader validated the entry yet the Catalog keeps a String re-split here; missing data becomes Null silently; forge-tools sdk has the same function ove
+forge-check/src/exec/action.rs:210 |copy| data_list || codes a reader's keep entry names || forge-tools/src/sdk.rs:206 || ['DUP'] || identical array-of-strings extraction in kept_codes
+forge-check/src/exec/action/tool.rs:253 |owner| kept_blocks || top-level YAML blocks kept by key ||  || ['DR8'] || hand line-scan of YAML instead of forge-core yaml; quoted/flow keys approximated
+forge-check/src/exec/files.rs:141 |delegate| Tree::data || entries of a data name ||  || [] || 
+forge-check/src/exec/files/sets.rs:81 |local|  || comments engine data when read ||  || None || Option for 'not read'
+forge-check/src/exec/files/sets.rs:84 |glue| Comments::of || comments engine data for a comparison ||  || [] || 
+forge-check/src/exec/files/sets.rs:89 |delegate| Comments::prefixes || comment prefixes of a path || forge-packs/src/model/data.rs:260 || [] || 
+forge-check/src/exec/files/sets.rs:94 |owner| Comments::strip || text without its comment-only lines || forge-check/src/exec/files/sets.rs:122 || ['DUP'] || Lines::read re-implements the same comment-line test
+forge-check/src/exec/files/sets.rs:108 |owner|  || what counts as a change of a file ||  || None || 
+forge-check/src/exec/files/sets.rs:114 |glue| Lines::new || compare reading of a file ||  || [] || 
+forge-check/src/exec/files/sets.rs:120 |owner| Lines::read || lines of a file that count for compare ||  || [] || 
+forge-check/src/exec/files/sets.rs:152 |local| in_block || whether a line is inside an open block ||  || [] || 
+forge-check/src/exec/files/sets.rs:254 |copy| key_value || value at a key path of a file, format by its extension || forge-check/src/exec/keys/tree.rs:102,forge-packs/src/model/values.rs:315 || ['DUP'] || uses DataFormat::from_extension; keys use config-formats data: '.npmrc' (kv-lines) and '*.json5' unknown here
+forge-check/src/exec/files/sets.rs:267 |local|  || data entries by key ||  || None || 
+forge-check/src/exec/keys.rs:34 |delegate| precondition || whether an assertion's if holds on a document ||  || [] || 
+forge-check/src/exec/keys.rs:40 |local|  || what judging keys gave ||  || None || 
+forge-check/src/exec/keys.rs:50 |local|  || one keys enforcement run ||  || None || 
+forge-check/src/exec/keys.rs:60 |owner| run || keys enforcement run ||  || [] || parses key paths at run time (DR1) and refuses bad ones; ops::paths drops them instead
+forge-check/src/exec/keys.rs:108 |local| places_of || places of a keys enforcement ||  || [] || 
+forge-check/src/exec/keys.rs:117 |local| earlier_places || places of the rule's earlier keys enforcements ||  || [] || 
+forge-check/src/exec/keys.rs:130 |copy| config_places || a tool's config places || forge-tools/src/config/mod.rs:95,forge-tools/src/config/mod.rs:66 || ['DUP'] || folds ends_search into always and a Section into table; config::places keeps always=l.always and section apart
+forge-check/src/exec/keys.rs:154 |owner| setup_values || setup action's value of each key it writes || forge-check/src/exec/action/tool.rs:234,forge-tools/src/sdk.rs:181,forge-apply/src/setup/edit.rs:135,forge-core/src/keypath.rs:11 || ['DR5', 'DUP'] || '_ =>' catch-all over SetupStep; as_text closure is a copy of the value-as-text helpers
+forge-check/src/exec/keys.rs:181 |owner| Eval::files || files a keys enforcement reads ||  || [] || 
+forge-check/src/exec/keys.rs:206 |copy| Eval::picked || file pick: first reads on a side || forge-tools/src/config/mod.rs:66 || ['DUP'] || the tool's config search re-done over places (no ends_search stop, unit dir only)
+forge-check/src/exec/keys.rs:214 |local| Eval::unparsed || changed file that no longer parses, said once || forge-check/src/exec/mod.rs:361 || [] || Location built inline
+forge-check/src/exec/keys.rs:230 |owner| Eval::finding || finding of a keys hit || forge-check/src/exec/keys/ops.rs:35,forge-check/src/exec/keys/require.rs:114,forge-check/src/exec/mod.rs:361 || ['DUP'] || first alternative of the first key computed inline (copy of Assertion::first_key); Location built inline
+forge-check/src/exec/keys/compare.rs:11 |local|  || changed file compared with both settings ||  || None || 
+forge-check/src/exec/keys/compare.rs:14 |owner| Eval::compare || comparison of changed files with their base copy ||  || [] || 
+forge-check/src/exec/keys/compare.rs:28 |local| Eval::sides || changed files a comparison reads ||  || [] || 
+forge-check/src/exec/keys/compare.rs:48 |local| Eval::docs || both sides' settings of a compared file ||  || [] || 
+forge-check/src/exec/keys/compare.rs:67 |owner| Eval::no_removed_entries || no-removed-entries comparison ||  || [] || 
+forge-check/src/exec/keys/compare.rs:100 |owner| compared || comparison dispatch with preconditions ||  || [] || 
+forge-check/src/exec/keys/doc.rs:10 |owner| table || table holding the settings at a dotted path || forge-check/src/exec/shell.rs:187 || ['DUP', 'VIS'] || shell setting.<key> walks dots the same way; pub(crate) used only in keys
+forge-check/src/exec/keys/doc.rs:29 |local| number || number from a value or a text ||  || ['VIS'] || 
+forge-check/src/exec/keys/doc.rs:38 |copy| truthy || whether a value reads as on || forge-extensions/src/python/pytest_settings/file.rs:75 || ['DUP', 'VIS'] || same true/1/yes/on list
+forge-check/src/exec/keys/doc.rs:47 |owner| locate || line of a key in a config text ||  || ['ERR', 'VIS'] || regex build failure -> None
+forge-check/src/exec/keys/ops.rs:24 |owner|  || assertion ready to judge ||  || None || keys as strings and parsed paths both kept
+forge-check/src/exec/keys/ops.rs:35 |owner| Assertion::first_key || first alternative of the first key path || forge-check/src/exec/keys.rs:234,forge-check/src/exec/keys/require.rs:114 || ['DUP'] || 
+forge-check/src/exec/keys/ops.rs:42 |owner|  || file read on one side ||  || None || doc/error/text Options encode states (DR4)
+forge-check/src/exec/keys/ops.rs:56 |local|  || keys finding before it is written || forge-check/src/exec/astgrep.rs:61 || None || NAME collision
+forge-check/src/exec/keys/ops.rs:65 |local| Hit::of || hit of a key match ||  || ['VIS'] || 
+forge-check/src/exec/keys/ops.rs:72 |local| Hit::named || hit of a named unset key ||  || [] || 
+forge-check/src/exec/keys/ops.rs:79 |local| Hit::var || hit with one more variable ||  || [] || 
+forge-check/src/exec/keys/ops.rs:84 |local| Hit::entry || hit of an entry ||  || [] || 
+forge-check/src/exec/keys/ops.rs:95 |local|  || what a requirement found failing ||  || None || tuple type
+forge-check/src/exec/keys/ops.rs:97 |copy| paths || key paths parsed from pack data || forge-check/src/exec/keys.rs:64 || ['DR1', 'ERR', 'DUP'] || drops unparsable paths silently; keys::run refuses them (DoesNotCompile)
+forge-check/src/exec/keys/ops.rs:102 |local| all_matches || every match of key paths in a document ||  || [] || 
+forge-check/src/exec/keys/ops.rs:107 |local| read || value read at the assertion's object_key ||  || [] || 
+forge-check/src/exec/keys/ops.rs:115 |local|  || matches of both sides paired ||  || None || 
+forge-check/src/exec/keys/ops.rs:117 |local| pairs || matches of both sides paired by path and wildcards ||  || [] || 
+forge-check/src/exec/keys/ops.rs:132 |owner| has_any || whether a key holds one of the if values || forge-check/src/exec/keys/ops.rs:162,forge-check/src/exec/keys/ops/requirements.rs:161 || ['ERR', 'DR1', 'DUP'] || bad key -> false; texts of a value: Object->keys here, Object->none in names_of, Object->JSON in fill
+forge-check/src/exec/keys/ops/entries.rs:15 |local|  || entry of a value || forge-check/src/exec/files/sets.rs:23 || None || NAME collision with sets::Entry
+forge-check/src/exec/keys/ops/entries.rs:22 |local|  || raw entry text and value ||  || None || 
+forge-check/src/exec/keys/ops/entries.rs:25 |local| string || text as an entry ||  || [] || 
+forge-check/src/exec/keys/ops/entries.rs:29 |local| words || words of a text with value flags kept with their value ||  || [] || 
+forge-check/src/exec/keys/ops/entries.rs:45 |local| split_text || text split as the assertion splits ||  || [] || 
+forge-check/src/exec/keys/ops/entries.rs:57 |local| written || entries a value holds as written ||  || [] || 
+forge-check/src/exec/keys/ops/entries.rs:73 |owner| captured || entries patterns capture (first group else match) || forge-check/src/exec/keys/ops/versions.rs:35,forge-check/src/exec/keys/require.rs:122,forge-packs/src/model/role_config.rs:155 || ['DUP'] || 
+forge-check/src/exec/keys/ops/entries.rs:83 |local| matching || entry as matching keeps it ||  || [] || 
+forge-check/src/exec/keys/ops/entries.rs:92 |local| each || text entry split on each ||  || [] || 
+forge-check/src/exec/keys/ops/entries.rs:100 |owner| entries || entries of a value as the assertion reads them ||  || [] || 
+forge-check/src/exec/keys/ops/entries.rs:126 |local| by_match || whether an assertion compares matches ||  || [] || 
+forge-check/src/exec/keys/ops/entries.rs:131 |local| counted || whether an entry counts (by) ||  || [] || 
+forge-check/src/exec/keys/ops/entries.rs:144 |local| match_hit || hit of a new or removed match ||  || [] || 'unset' literal
+forge-check/src/exec/keys/ops/entries.rs:153 |owner| entries_hits || entries one side has and the other has not ||  || [] || 
+forge-check/src/exec/keys/ops/entries.rs:183 |owner| coverage || coverage-by-prefix comparison ||  || [] || 
+forge-check/src/exec/keys/ops/requirements.rs:29 |owner| duration_seconds || duration text in seconds || forge-packs/src/model/keys.rs:143 || ['LIT'] || unit seconds repeated inline (also in DurationUnit::seconds); three regexes compiled on every call
+forge-check/src/exec/keys/ops/requirements.rs:69 |owner| at_least || at-least requirement on a duration ||  || [] || 'cooldown' literal word; cooldown passed from COOLDOWN_SECONDS
+forge-check/src/exec/keys/ops/requirements.rs:109 |owner| contains_any || contains-any requirement ||  || [] || 
+forge-check/src/exec/keys/ops/requirements.rs:127 |owner| presence || present requirement (required/forbidden) ||  || ['DR4'] || required: bool for Presence
+forge-check/src/exec/keys/ops/requirements.rs:142 |owner| set_names || names of an in-set set ||  || ['ERR', 'DR1'] || bad set key paths dropped
+forge-check/src/exec/keys/ops/requirements.rs:161 |local| names_of || names a match of a set key gives || forge-check/src/exec/keys/ops.rs:136 || [] || 
+forge-check/src/exec/keys/ops/requirements.rs:174 |owner| in_set || in-set requirement ||  || [] || 
+forge-check/src/exec/keys/ops/values.rs:12 |local| on || whether a value is on (switch) ||  || [] || 
+forge-check/src/exec/keys/ops/values.rs:30 |owner|  || direction of stays-on/stays-off ||  || None || 
+forge-check/src/exec/keys/ops/values.rs:38 |owner| switched || stays-on / stays-off comparison ||  || [] || 
+forge-check/src/exec/keys/ops/values.rs:66 |owner| unchanged || unchanged comparison ||  || [] || 
+forge-check/src/exec/keys/ops/values.rs:89 |local| rank || rank of a value on loosen levels ||  || [] || 
+forge-check/src/exec/keys/ops/values.rs:98 |owner| loosened || no-loosen comparison ||  || ['LIT'] || 'ignore' word compared as a string literal (DR3: a variant)
+forge-check/src/exec/keys/ops/versions.rs:16 |copy| lowest || lowest version a range names || forge-core/src/version.rs:117,forge-sdk/src/version.rs:30,forge-model/src/deps.rs:340 || ['DUP'] || filters 0.0.0 by string compare: '*' or '<5' -> None here, Known(0.0.0) in DepVersion::npm_lowest
+forge-check/src/exec/keys/ops/versions.rs:21 |owner| version_at_least || version-at-least requirement || forge-check/src/exec/keys/ops/entries.rs:77 || ['DUP'] || compares via compare_dotted on to_string() (prerelease lost); capture idiom copy
+forge-check/src/exec/keys/ops/versions.rs:65 |local| full_version || version from a partial text (newest of its line) || forge-sdk/src/version.rs:22 || ['LIT'] || fills missing parts with 9999; DepVersion::coerce fills 0
+forge-check/src/exec/keys/ops/versions.rs:73 |owner| satisfies || satisfies requirement ||  || [] || 
+forge-check/src/exec/keys/ops/versions.rs:104 |owner| same_major || same-major requirement with with || forge-check/src/exec/keys/ops/versions.rs:152 || ['DUP'] || same six-variable Hit built in among()
+forge-check/src/exec/keys/ops/versions.rs:152 |owner| among || same-major among the key's matches || forge-check/src/exec/keys/ops/versions.rs:104 || ['DUP'] || 
+forge-check/src/exec/keys/require.rs:14 |owner| Eval::require || requirement asked now and at base ||  || [] || 
+forge-check/src/exec/keys/require.rs:30 |owner| Eval::fails || what fails on a side ||  || [] || 
+forge-check/src/exec/keys/require.rs:64 |owner| Eval::required || requirement dispatch ||  || [] || 
+forge-check/src/exec/keys/require.rs:96 |local| Eval::placed || finding about two files placed where the change touched ||  || [] || 
+forge-check/src/exec/keys/require.rs:110 |owner| Eval::wanted_version || version a version-at-least holds values to || forge-check/src/exec/keys/ops.rs:35,forge-check/src/exec/keys/ops/entries.rs:77 || ['DUP'] || first-key alternative and first-group capture re-done inline
+forge-check/src/exec/keys/tree.rs:18 |owner|  || place of settings || forge-sdk/src/action.rs || None || ConfigPlace is the SDK twin
+forge-check/src/exec/keys/tree.rs:26 |local| Place::of || place of a keys files entry ||  || [] || 
+forge-check/src/exec/keys/tree.rs:31 |delegate| Place::literal || whether a place is a literal path ||  || [] || 
+forge-check/src/exec/keys/tree.rs:35 |local| Place::matches || whether a place matches a unit-relative path ||  || ['ERR', 'DR1'] || glob compiled per call, error -> false
+forge-check/src/exec/keys/tree.rs:60 |owner|  || files keys assertions read || forge-check/src/exec/files.rs:25 || None || NAME collision
+forge-check/src/exec/keys/tree.rs:86 |local| Tree::candidates || files a glob place may match ||  || [] || 
+forge-check/src/exec/keys/tree.rs:102 |owner| Tree::format_of || format of a file by the config-formats data || forge-packs/src/load/checks.rs:211,forge-check/src/exec/files/sets.rs:254 || ['DUP'] || loader re-implements the same name/ext lookup; key_value uses DataFormat::from_extension instead
+forge-check/src/exec/keys/tree.rs:109 |owner| Tree::load || file of a place read on a side ||  || [] || 
+forge-check/src/exec/keys/tree.rs:121 |delegate| Tree::document || whole unit-relative file parsed on a side ||  || [] || 
+forge-check/src/exec/keys/tree.rs:126 |local| Tree::document_at || whole repository file parsed on a side ||  || ['ERR'] || parse error -> None
+forge-check/src/exec/keys/tree.rs:132 |owner| Tree::set_documents || documents an in-set set reads || forge-core/src/relpath.rs:84 || [] || join by hand
+forge-check/src/exec/keys/tree.rs:158 |copy| holds || whether a file holds a place for pick: first || forge-tools/src/config/mod.rs:79 || ['DUP'] || config::location decides holds via holds_part on the text; here via the parsed table
+forge-check/src/run/unit_data.rs:130 |copy| shell_roles || role placeholders of a shell script || forge-core/src/template.rs:45,forge-packs/src/model/values.rs:240,forge-check/src/exec/shell.rs:181 || ['DUP'] || split('{role:') : finds roles inside {{...}} literal spans and names with spaces, which template::parts rejects
+forge-cli/src/tour.rs:30 |owner|  || default reason of an off answer || forge-app/src/forge_yaml.rs:13 || None || spec 10.80 text in forge-cli; DECLINED (setup skip default) lives in forge-app
+forge-cli/src/tour.rs:121 |copy| Screen::pack_bind || answer of a tour pack with inheritance || forge-model/src/decisions.rs:134 || ['DUP'] || own else parent's else Project: re-decides 07.10 nearest-entry inheritance in forge-cli
+forge-cli/src/tour.rs:129 |copy| Screen::rule_bind || answer of a tour rule || forge-model/src/decisions.rs:134 || ['DUP'] || rule own else pack's
+forge-cli/src/tour.rs:230 |owner| Screen::confirm || answer confirmed in focus ||  || ['DR5'] || decides own=None when equal to parent's and Cancel ends apply (10.8) in forge-cli; '_ => Stay'
+forge-cli/src/tour.rs:259 |owner| Screen::rest || default answers of the rest of a stage ||  || [] || 10.79 defaults decided in forge-cli
+forge-cli/src/tour.rs:658 |owner| Screen::rules || rules stage of the tour ||  || [] || 10.80 answered + first focus (unanswered, else new, else first) decided in forge-cli
+forge-cli/src/tour.rs:735 |local| bind_of || bind of a choice || forge-cli/src/tour.rs:272 || ['DUP'] || defaults Off reason to OFF, as key() also does
+forge-core/src/ini.rs:8 |owner|  || not ini ||  || None || 
+forge-core/src/ini.rs:43 |owner|  || ini document ||  || None || 
+forge-core/src/ini.rs:48 |local|  || ini default section name ||  || None || 
+forge-core/src/ini.rs:51 |owner| Ini::parse || ini document of a text ||  || [] || 
+forge-core/src/ini.rs:65 |owner| Ini::sections || section names of an ini document ||  || [] || 
+forge-core/src/ini.rs:70 |owner| Ini::has_section || whether an ini section exists ||  || [] || 
+forge-core/src/ini.rs:76 |owner| Ini::items || items of an ini section ||  || [] || 
+forge-core/src/ini.rs:91 |dead| Ini::get || value of an ini key ||  || ['DEAD'] || only forge-core/tests/core.rs calls it; no product caller
+forge-core/src/ini.rs:96 |owner| Ini::to_json || ini document as json ||  || [] || 
+forge-core/src/ini.rs:106 |local|  || ini section being read ||  || None || 
+forge-core/src/ini.rs:109 |local|  || ini reader state ||  || None || 
+forge-core/src/ini.rs:117 |local| Reader::line || reading of one ini line ||  || [] || 
+forge-core/src/ini.rs:141 |local| Reader::value || ini value being read ||  || [] || 
+forge-core/src/ini.rs:145 |local| Reader::section || ini section header read ||  || [] || 
+forge-core/src/ini.rs:159 |local| Reader::entry || ini key line read ||  || [] || 
+forge-core/src/jsonc.rs:9 |owner|  || jsonc node with span ||  || None || 
+forge-core/src/jsonc.rs:41 |owner|  || jsonc object member ||  || None || 
+forge-core/src/jsonc.rs:52 |owner| Node::start || start offset of a jsonc node ||  || [] || 
+forge-core/src/jsonc.rs:59 |owner| Node::end || end offset of a jsonc node ||  || [] || 
+forge-core/src/jsonc.rs:66 |owner| Node::to_value || json value of a jsonc node ||  || [] || 
+forge-core/src/jsonc.rs:81 |owner| Node::get || member of a jsonc object ||  || [] || 
+forge-core/src/jsonc.rs:92 |owner|  || jsonc parse problem ||  || None || 
+forge-core/src/jsonc.rs:118 |owner|  || not jsonc ||  || None || 
+forge-core/src/jsonc.rs:126 |owner| parse_tree || jsonc tree of a text ||  || [] || 
+forge-core/src/jsonc.rs:138 |delegate| parse || json value of a jsonc text ||  || [] || 
+forge-core/src/jsonc.rs:142 |local|  || jsonc nesting limit ||  || None || 
+forge-core/src/jsonc.rs:144 |local|  || jsonc parser state ||  || None || 
+forge-core/src/jsonc.rs:151 |local| Parser::err || error at the parser position ||  || [] || 
+forge-core/src/jsonc.rs:155 |local| Parser::rest || rest of the jsonc input ||  || [] || 
+forge-core/src/jsonc.rs:160 |local| Parser::skip || blanks and comments skipped ||  || [] || unterminated /* at end accepted; BOM skipped between any tokens
+forge-core/src/jsonc.rs:182 |local| Parser::value || jsonc value parsed ||  || [] || 
+forge-core/src/jsonc.rs:199 |local| Parser::object || jsonc object parsed ||  || [] || 
+forge-core/src/jsonc.rs:233 |local| Parser::array || jsonc array parsed ||  || [] || 
+forge-core/src/jsonc.rs:254 |local| Parser::scalar || jsonc scalar parsed ||  || [] || 
+forge-core/src/jsonc.rs:269 |local| Parser::string || jsonc string parsed ||  || [] || 
+forge-core/src/keypath.rs:11 |owner| text || text of a json value || forge-tools/src/read/json.rs:26,forge-check/src/exec/pattern.rs:24,forge-check/src/exec/keys.rs:166,forge-apply/src/setup/edit.rs:135,forge-tools/src/served.rs:189,forge-core/src/yaml.rs:276 || ['DUP'] || copies differ: 1.0 is "1" here, "1.0" in keys.rs/edit.rs/read json; null is "" here, "null" in keys.rs, None in read json/pattern
+forge-core/src/keypath.rs:25 |local|  || key path selector ||  || None || 
+forge-core/src/keypath.rs:34 |local|  || key path filter ||  || None || 
+forge-core/src/keypath.rs:42 |local|  || key path segment ||  || None || 
+forge-core/src/keypath.rs:49 |local| Seg::wild || whether a key path segment is a wildcard ||  || [] || 
+forge-core/src/keypath.rs:56 |owner|  || key path || forge-packs/src/model/values.rs:259 || None || forge-packs has its own KeyPath(String) of the same name, unparsed
+forge-core/src/keypath.rs:62 |owner|  || value a key path reaches ||  || None || 
+forge-core/src/keypath.rs:73 |owner| KeyPath::parse || key path of a text || forge-packs/src/model/values.rs:259 || [] || forge-packs KeyPath keeps the text only (validated here at use)
+forge-core/src/keypath.rs:83 |owner| KeyPath::ends_wild || whether a key path ends in a wildcard ||  || [] || 
+forge-core/src/keypath.rs:88 |owner| KeyPath::is_wild || whether a key path has a wildcard ||  || [] || 
+forge-core/src/keypath.rs:94 |owner| KeyPath::value || value a key path reaches ||  || [] || 
+forge-core/src/keypath.rs:100 |owner| KeyPath::matches || matches a key path reaches ||  || [] || 
+forge-core/src/keypath.rs:112 |local| split_top || split of a key path at top level ||  || [] || 
+forge-core/src/keypath.rs:136 |local| at_segment_start || whether a slash opens a regex segment ||  || [] || 
+forge-core/src/keypath.rs:140 |local| seg || key path segment of a text ||  || [] || "/re/[k=v]" becomes the literal name "/re/[k=v]": a regex segment cannot carry the filter the module doc allows
+forge-core/src/keypath.rs:171 |local| walk || matches of key path segments ||  || [] || 
+forge-core/src/keypath.rs:179 |local| with || match extended by one key ||  || [] || 
+forge-core/src/keypath.rs:189 |local| step || matches of one key path step ||  || ['ERR'] || regex error (backtrack limit) counted as no match
+forge-core/src/keypath.rs:218 |local| filter || matches through a segment filter ||  || [] || 
+forge-core/src/keypath.rs:231 |local| Filter::keep || matches a filter keeps ||  || [] || 
+forge-core/src/keypath.rs:258 |owner| inherited || inherited value at keys ||  || [] || 
+forge-core/src/template.rs:8 |owner|  || template piece ||  || None || 
+forge-core/src/template.rs:16 |owner| parts || pieces of a template ||  || [] || 
+forge-core/src/template.rs:45 |owner| placeholders || placeholder names of a template || forge-packs/src/model/values.rs:240 || ['DUP'] || values.rs copy does not skip {{...}}: "{{name}}" gives ["name"] there, [] here
+forge-core/src/template.rs:56 |owner| try_render || template filled by a fallible lookup ||  || [] || 
+forge-core/src/template.rs:75 |delegate| render || template filled by a lookup ||  || [] || 
+forge-core/src/template.rs:83 |owner| fill || template filled by pairs || forge-app/src/servers.rs:435,forge-app/src/audit.rs:299,forge-app/src/environments.rs:340,forge-app/src/pack/project.rs:57,forge-app/src/pack/project.rs:165,forge-check/src/exec/files/pair.rs:173,forge-tools/src/config/mod.rs:354,forge-apply/src/desired/commit.rs:45,forge-apply/src/setup/propose.rs:118,forge-apply/src/setup/propose.rs:186,forge-apply/src/setup/propose.rs:212 || ['DUP'] || copies chain str::replace: a value is re-read for later placeholders and {{...}} is not literal
+forge-core/src/template.rs:89 |owner| per_value || template lines repeated per value ||  || [] || 
+forge-core/src/toml_doc.rs:31 |owner|  || not toml ||  || None || 
+forge-core/src/toml_doc.rs:39 |owner| parse || json value of a toml text || forge-app/src/self_update.rs:30 || ['DUP'] || self_update parses install.toml with toml::from_str and .ok() (error swallowed)
+forge-core/src/toml_doc.rs:46 |owner| to_json || json value of a toml value || forge-core/src/yaml.rs:360 || [] || keeps 1.0 as float 1.0; yaml float() turns 1.0 into integer 1
+forge-core/src/yaml.rs:14 |owner|  || yaml problem ||  || None || 
+forge-core/src/yaml.rs:70 |owner|  || yaml refused ||  || None || 
+forge-core/src/yaml.rs:75 |local|  || yaml collection being built ||  || None || 
+forge-core/src/yaml.rs:80 |local|  || yaml value builder ||  || None || 
+forge-core/src/yaml.rs:94 |owner| parse_strict || json value of a strict yaml text ||  || [] || 
+forge-core/src/yaml.rs:100 |owner| parse_lenient || json values of a lenient yaml text ||  || [] || 
+forge-core/src/yaml.rs:162 |local| parse || yaml documents of a text ||  || [] || 
+forge-core/src/yaml.rs:186 |local| tag_name || name of a yaml tag ||  || [] || 
+forge-core/src/yaml.rs:194 |local| Builder::event || yaml event built into values ||  || [] || 
+forge-core/src/yaml.rs:234 |local| Builder::refuse || yaml problem in strict mode ||  || [] || 
+forge-core/src/yaml.rs:241 |local| Builder::anchor || yaml anchor remembered ||  || [] || 
+forge-core/src/yaml.rs:248 |local| Builder::open || yaml collection opened ||  || [] || 
+forge-core/src/yaml.rs:257 |local| Builder::check_anchor_and_tag || yaml anchor and tag check ||  || [] || 
+forge-core/src/yaml.rs:267 |local| Builder::attach || yaml node attached || forge-core/src/keypath.rs:11 || [] || key naming re-decides value text (null "", others to_string); collection keys all named "?" in lenient
+forge-core/src/yaml.rs:295 |owner| resolve_plain || json value of a plain yaml scalar ||  || ['VIS'] || pub; only Builder::event calls it
+forge-core/src/yaml.rs:307 |local| number || number of a plain yaml scalar ||  || [] || 
+forge-core/src/yaml.rs:333 |local| is_core_float || whether text is a core-schema float ||  || [] || 
+forge-core/src/yaml.rs:350 |local| radix || number of radix digits ||  || [] || 
+forge-core/src/yaml.rs:360 |copy| float || json number of a whole float || forge-core/src/keypath.rs:16,forge-core/src/toml_doc.rs:50 || ['DUP'] || whole float -> integer up to 2^53 here; keypath::text up to 1e15; toml_doc keeps it a float
+forge-core/src/yaml.rs:361 |local|  || largest exact integer float || forge-core/src/keypath.rs:16 || None || keypath uses 1e15 for the same question
+forge-extensions/src/docker/compose/services.rs:218 |local| merged || compose service mapping with YAML merge keys applied || forge-core/src/yaml.rs:100 || ['DR9'] || YAML `<<` merge semantics live here, not in forge-core's lenient YAML reader
+forge-extensions/src/docker/nonroot.rs:30 |copy|  || Dockerfile build stage || forge-check/src/exec/records.rs:17 || None || 
+forge-extensions/src/docker/nonroot.rs:78 |copy| stages || stages of a Dockerfile (image, name, user) || forge-check/src/exec/records.rs:17,packs/docker/data/dockerfile.yaml:1 || ['DUP'] || the engine's records grep reads the same stages from data dockerfile.yaml (stage: FROM, head regex)
+forge-extensions/src/docker/nonroot.rs:108 |copy| records || logical records of a Dockerfile (continuations joined, comments dropped) || forge-check/src/exec/records.rs:17,packs/docker/data/dockerfile.yaml:1 || ['DUP'] || strips \r before testing continuation; engine's records() with continued '\\[ \t]*$' does not, so CRLF continuations differ
+forge-extensions/src/python/condor.rs:253 |local|  || project condor config ||  || None || 
+forge-extensions/src/python/condor.rs:260 |owner| Config::read || project's condor config (paths, exclude) || forge-core/src/keypath.rs:100 || ['ERR', 'DUP'] || dotted table walk by try_fold, not keypath; a pyproject that does not parse reads as no config
+forge-extensions/src/python/import_linter.rs:31 |local| contracts || contracts of a config place as compared text || forge-core/src/ini.rs:51 || [] || 
+forge-extensions/src/python/pytest_settings/file.rs:14 |local|  || file holding tool settings ||  || None || 
+forge-extensions/src/python/pytest_settings/file.rs:25 |local|  || how a TOML table holds settings ||  || None || 
+forge-extensions/src/python/pytest_settings/file.rs:44 |local|  || tool settings as the project has them ||  || None || 
+forge-extensions/src/python/pytest_settings/file.rs:74 |copy| Settings::key_true || whether a setting reads as on || forge-check/src/exec/keys/doc.rs:38 || ['DUP'] || same word set; truthy trims and accepts a bool, key_true does not trim
+forge-extensions/src/python/pytest_settings/file.rs:88 |owner| read_settings || tool settings from the first config place holding them ||  || [] || 
+forge-extensions/src/python/pytest_settings/file.rs:111 |local| place_settings || settings a config place's text holds ||  || ['ERR'] || TOML that does not parse ends the search with None (nothing done) silently
+forge-extensions/src/python/pytest_settings/file.rs:140 |local| settings || settings of a table or section as read ||  || [] || 
+forge-extensions/src/python/pytest_settings/file.rs:203 |copy| ini_section || line span of an INI section || forge-apply/src/setup/edit.rs:97,forge-core/src/ini.rs:51 || ['DUP', 'DR9'] || same `l.trim()==[section]` / starts_with('[') as forge-apply ini_add; second INI reader
+forge-extensions/src/python/pytest_settings/file.rs:213 |copy| ini_keys || keys of an INI section with their line spans || forge-core/src/ini.rs:51 || ['DUP', 'DR9'] || keys case-sensitive and col-0 only; forge-core Ini lowercases keys
+forge-extensions/src/supply_chain/new_deps/mod.rs:181 |local| table || object at a key or empty ||  || [] || 
+forge-extensions/src/supply_chain/new_deps/pypi.rs:27 |copy| at_key || values at a dotted key with * wildcards || forge-core/src/keypath.rs:100 || ['DUP'] || keypath reads a name on a list per item; at_key does not
+forge-extensions/src/supply_chain/new_deps/pypi.rs:47 |local| items || value as a list ||  || [] || 
+forge-extensions/src/supply_chain/new_deps/pypi.rs:117 |local| strings || a string or an array's strings ||  || [] || 
+forge-launcher/src/pin.rs:16 |copy|  || pinned key of the shared record || forge-apply/src/record.rs:22 || None || field 'forge' of forge-apply's record wire
+forge-launcher/src/pin.rs:20 |owner|  || why the lock's pin cannot be read ||  || None || 
+forge-launcher/src/pin.rs:51 |owner|  || what the lock pins ||  || None || 
+forge-launcher/src/pin.rs:64 |owner| read_lock_state || Forge version a repository pins || forge-apply/src/record.rs:406 || ['DR9', 'DUP'] || forge.lock's first key read beside forge-apply's record reader (one reader per on-disk format); also used by forge-app apply/ask.rs:66
+forge-launcher/src/pin.rs:89 |copy| read_pin || pin line of the shared record || forge-apply/src/record.rs:339 || ['DR9', 'DUP'] || hand-parsed TOML subset: a quoted key '"forge" = "1.0.0"' valid for the record reader is NoPin here
+forge-launcher/src/pin.rs:107 |local| pin_value || value of a forge = "<v>" line ||  || [] || 
+forge-model/src/decisions.rs:94 |owner| Decisions::new || decisions checked against setups ||  || ['DR1'] || personal-setup refusal made here, not at load where forge.yaml is parsed
+forge-model/src/decisions.rs:119 |glue| Decisions::project || forge.yaml as read ||  || [] || 
+forge-model/src/decisions.rs:155 |dead| Decisions::added || packs forge.yaml adds ||  || ['DEAD'] || no caller in crates/
+forge-model/src/doc.rs:10 |delegate| navigate || value at a key path || forge-core/src/keypath.rs:94 || ['ERR', 'DR1'] || key parsed at each use; one that does not parse reaches nothing
+forge-model/src/doc.rs:15 |owner| is_kind || whether a value is of a kind ||  || [] || 
+forge-model/src/doc.rs:27 |owner| is_nonempty || whether a value is not empty ||  || [] || 
+forge-model/src/error.rs:21 |owner|  || why decisions cannot apply ||  || None || 
+forge-model/src/roles/parts.rs:127 |delegate| vars_of || placeholders of a template || forge-core/src/template.rs || [] || 
+forge-model/src/roles/parts.rs:139 |owner| fill || template filled with every value combination ||  || [] || 
+forge-model/src/roles/source.rs:43 |owner| at_keys || value at a source's keys ||  || [] || 
+forge-model/src/roles/source.rs:56 |local| items || items of a value ||  || [] || 
+forge-packs/src/catalog.rs:133 |owner| Catalog::decidable || decidable item a forge.yaml id names || forge-app/src/status.rs:117,forge-app/src/pack/test.rs:51 || ['DR7'] || Err is a String (failure not typed); callers do .ok().flatten() and lose the invalid-id case; a setup also decidable when a tool's include_setup names
+forge-packs/src/ids.rs:157 |owner|  || item a forge.yaml decision applies to ||  || None || 
+forge-packs/src/ids.rs:172 |owner| Decidable::as_str || id of a decidable as written in forge.yaml ||  || [] || 
+forge-packs/src/ids.rs:184 |delegate| Decidable::fmt || display of a decidable ||  || [] || delegates to as_str
+forge-packs/src/issues.rs:172 |owner| ptr || JSON pointer with one escaped segment || forge-tools/src/config/mod.rs:353,forge-tools/src/config/mod.rs:306,forge-apply/src/setup/edit.rs:38,forge-packs/src/model/support.rs:544 || ['DUP'] || RFC 6901 escape; forge-tools config/mod.rs:353 re-implements the escape, three places re-implement the unescape; no shared JSON-pointer owner in forge
+forge-packs/src/load/checks.rs:196 |local| leaf_paths || leaf key paths of a JSON object || forge-core/src/keypath.rs:171 || [] || an empty object counts as a leaf
+forge-packs/src/load/checks.rs:209 |copy| keys_formats || format of a config file by its name || forge-check/src/exec/keys/tree.rs:102,forge-packs/src/model/values.rs:315,forge-packs/src/load/cond.rs:322 || ['DUP'] || config-formats by name else *.<ext>; same rule as forge-check keys/tree.rs format_of (re-implemented); key atoms decide format by DataFormat::from_ext
+forge-packs/src/load/code.rs:111 |owner| check_shape || whether a settings Shape uses the allowed subset ||  || ['DR4'] || returns bool plus issues; consumer uses bool to drop settings
+forge-packs/src/load/code.rs:121 |owner| check_key || one key of a settings Shape ||  || ['LIT'] || KEYS/TYPES tables inline consts
+forge-packs/src/load/code.rs:122 |owner|  || settings Shape subset ||  || None || fn-local const tables
+forge-packs/src/load/code.rs:141 |owner| properties_alone || object with properties takes only type: object and description ||  || [] || resolution 189
+forge-packs/src/load/data.rs:96 |copy| check_schema || data file values checked against their schema || forge-packs/src/wire/mod.rs:320,forge-packs/src/model/project.rs:227 || ['DUP', 'ERR'] || validator_for(&s).ok(): a consumer schema that does not compile silently skips the check; project.rs reports the same failure as an issue
+forge-packs/src/model/data.rs:260 |owner| EngineData::comment_prefixes || comment line prefixes of a path || forge-check/src/exec/files/sets.rs:89 || [] || matches globs on name or path (copy of Matching::is_match logic)
+forge-packs/src/model/files.rs:138 |owner|  || content test of a file set ||  || None || 
+forge-packs/src/model/files.rs:147 |owner| Content::test || content test result on a text || forge-check/src/exec/files/sets.rs:213 || ['ERR'] || regex runtime error (backtrack limit) -> None (`.ok()??`) silently: test fails
+forge-packs/src/model/files.rs:165 |owner|  || what counts as a change of a file ||  || None || 
+forge-packs/src/model/files.rs:180 |owner|  || how a block of lines ends ||  || None || 
+forge-packs/src/model/files.rs:193 |owner|  || block of lines ||  || None || 
+forge-packs/src/model/files.rs:213 |glue| Block::try_from || block of its text form ||  || [] || through > until > balance precedence
+forge-packs/src/model/files.rs:230 |local| count || occurrences of a character in a line ||  || [] || 
+forge-packs/src/model/files.rs:236 |owner| BlockEnd::opened || depth of a block opened at a line || forge-check/src/exec/files/sets.rs:136,forge-packs/src/model/files.rs:260 || ['DUP'] || Block::ranges re-implements the same end rules instead of using opened/closes
+forge-packs/src/model/files.rs:247 |owner| BlockEnd::closes || whether a line closes an open block || forge-check/src/exec/files/sets.rs:152,forge-packs/src/model/files.rs:260 || ['DUP'] || 
+forge-packs/src/model/files.rs:260 |copy| Block::ranges || line ranges of a block's occurrences || forge-packs/src/model/files.rs:236,forge-packs/src/model/files.rs:247,forge-check/src/exec/files/sets.rs:120 || ['DUP', 'VIS'] || re-derives Through/Until/Balance ends; agrees today; pub but used only in crate
+forge-packs/src/model/files.rs:447 |owner|  || how a file's names are read || forge-packs/src/model/tool_serve.rs:59 || None || NAME clash with tool_serve::Names
+forge-packs/src/model/files.rs:460 |owner|  || a source of names ||  || None || 
+forge-packs/src/model/files.rs:483 |owner| NameSource::names || names a name source captures in lines ||  || ['VIS'] || pub, used only by Names in crate
+forge-packs/src/model/files.rs:506 |local| NameSource::block_name || name a within block declares ||  || ['ERR'] || captures error -> None
+forge-packs/src/model/files.rs:516 |owner| Names::names || names a file declares, new ones only || forge-check/src/exec/files/related.rs:68 || [] || 
+forge-packs/src/model/files.rs:529 |local| Names::had || names a base copy had ||  || [] || 
+forge-packs/src/model/grep.rs:51 |owner|  || record selector test ||  || None || 
+forge-packs/src/model/grep.rs:63 |owner|  || presence row test ||  || None || 
+forge-packs/src/model/grep.rs:69 |owner| selects || whether a data record passes row tests || forge-check/src/exec/pattern.rs:81 || [] || 
+forge-packs/src/model/grep.rs:138 |owner|  || record syntax a data gives ||  || None || 
+forge-packs/src/model/grep.rs:151 |owner| RecordSyntax::of || record syntax of a data's entries ||  || [] || 
+forge-packs/src/model/keys.rs:15 |owner|  || keys enforcement ||  || None || 
+forge-packs/src/model/keys.rs:41 |owner|  || file a keys enforcement reads ||  || None || 
+forge-packs/src/model/keys.rs:56 |owner|  || which places a keys enforcement reads ||  || None || 
+forge-packs/src/model/keys.rs:68 |owner|  || how a missing file is read ||  || None || one variant; Option<Absent> meaning (DR4)
+forge-packs/src/model/keys.rs:77 |owner|  || keys operation ||  || None || 
+forge-packs/src/model/keys.rs:110 |owner|  || key presence requirement ||  || None || 
+forge-packs/src/model/keys.rs:121 |owner|  || which numbers are stricter ||  || None || 
+forge-packs/src/model/keys.rs:132 |owner|  || unit of a bare duration number ||  || None || 
+forge-packs/src/model/keys.rs:143 |copy| DurationUnit::seconds || seconds of a duration unit || forge-check/src/exec/keys/ops/requirements.rs:29 || ['DUP'] || requirements.rs has its own unit tables (s/m/h/d/w) for duration texts
+forge-packs/src/model/keys.rs:155 |owner|  || precondition on a document ||  || None || 
+forge-packs/src/model/keys.rs:165 |owner|  || names an in-set holds entries to ||  || None || 
+forge-packs/src/model/keys.rs:180 |owner|  || names of a set and their label ||  || None || 
+forge-packs/src/model/keys.rs:190 |owner|  || how a text value splits ||  || None || built from string match in KeyAssert::try_from
+forge-packs/src/model/keys.rs:201 |owner|  || how entries of a value are read ||  || None || 
+forge-packs/src/model/keys.rs:222 |owner| EntryRead::whole || whether entries are a value's wildcard matches ||  || [] || 
+forge-packs/src/model/keys.rs:229 |owner|  || by selection ||  || None || 
+forge-packs/src/model/keys.rs:238 |owner|  || on/off reading of a value ||  || None || 
+forge-packs/src/model/keys.rs:247 |owner|  || no-new-entries parameters ||  || None || 
+forge-packs/src/model/keys.rs:258 |owner|  || no-loosen parameters ||  || None || 
+forge-packs/src/model/keys.rs:271 |owner|  || at-least parameters ||  || None || at_least kept as text, parsed at run time (DR1)
+forge-packs/src/model/keys.rs:282 |owner|  || version-at-least parameters ||  || None || version validated then kept as String (DR1)
+forge-packs/src/model/keys.rs:293 |owner|  || comparison with base ||  || None || 
+forge-packs/src/model/keys.rs:312 |owner|  || requirement of each side ||  || None || 
+forge-packs/src/model/keys.rs:339 |owner|  || what a keys assertion checks ||  || None || 
+forge-packs/src/model/keys.rs:348 |owner|  || keys assertion ||  || None || 
+forge-packs/src/model/project.rs:22 |owner|  || who an item binds || forge-packs/src/model/items.rs:688 || None || NAME clash with items::Decision
+forge-packs/src/model/project.rs:33 |owner|  || accept entry ||  || None || 
+forge-packs/src/model/project.rs:46 |owner|  || change to a role's patterns ||  || None || 
+forge-packs/src/model/project.rs:55 |owner|  || config entry naming nothing loaded ||  || None || 
+forge-packs/src/model/project.rs:64 |owner|  || forge.yaml read ||  || None || 
+forge-packs/src/model/project.rs:83 |owner|  || personal file read ||  || None || 
+forge-packs/src/model/project.rs:91 |owner| read_value || project YAML read with empty as absent ||  || [] || 
+forge-packs/src/model/project.rs:97 |local| strip_nulls || top-level null keys read as absent ||  || [] || top level only
+forge-packs/src/model/project.rs:106 |local|  || project file being parsed ||  || None || loader code inside model/
+forge-packs/src/model/project.rs:115 |owner| Parsing::note || note of a config entry naming nothing loaded || forge-packs/src/model/project.rs:315 || ['DUP'] || PersonalConfig::parse pushes ConfigNote itself
+forge-packs/src/model/project.rs:120 |owner| Parsing::packs || packs added and removed by forge.yaml ||  || [] || 
+forge-packs/src/model/project.rs:143 |owner| Parsing::decision || one forge.yaml decision || forge-packs/src/model/project.rs:311 || ['DUP'] || same decidable lookup + note text as PersonalConfig::parse
+forge-packs/src/model/project.rs:158 |owner| Parsing::accept || one accept entry ||  || [] || 
+forge-packs/src/model/project.rs:175 |owner| Parsing::accepted_rule || loaded rule an accept entry names ||  || [] || 
+forge-packs/src/model/project.rs:192 |owner| Parsing::role || one role change ||  || [] || 
+forge-packs/src/model/project.rs:215 |owner| Parsing::settings || one pack's settings section ||  || ['DR1'] || compiles the pack's settings schema on every forge.yaml read, not at load
+forge-packs/src/model/project.rs:249 |owner| ProjectConfig::parse || forge.yaml read against the catalog || forge-app/src/project.rs:165,forge-app/src/hook/runtime/planning.rs:93 || [] || two callers each re-implement read-optional+parse
+forge-packs/src/model/project.rs:282 |owner| PersonalConfig::parse || personal file read against the catalog || forge-packs/src/model/project.rs:143 || ['DUP', 'DR1'] || hand-checks raw JSON for "decisions"/"personal" before the typed read; re-decides decidable lookup
+forge-packs/src/model/setup.rs:24 |copy| TomlEdit::table_path || segments of a TOML table path || forge-packs/src/model/tool_config.rs:18,forge-core/src/keypath.rs:73 || ['DUP'] || split('.') keeps empty segments and quotes; tool_config::split drops empties; forge-core KeyPath is the one key-path language
+forge-packs/src/model/setup.rs:43 |copy| JsonEdit::key || dotted key of a JSON pointer || forge-apply/src/setup/edit.rs:37,forge-packs/src/model/support.rs:544 || ['DUP'] || no ~1/~0 unescape: `/paths/@app~1*` -> `paths.@app~1*` while the edit writes key `@app/*`
+forge-packs/src/model/tool_config.rs:14 |local| key_path || segments of a tool file key path || forge-packs/src/model/tool_config.rs:18 || [] || 
+forge-packs/src/model/tool_config.rs:18 |copy| split || segments of a dotted key || forge-packs/src/model/setup.rs:24,forge-packs/src/model/support.rs:545,forge-core/src/keypath.rs:73 || ['DUP'] || drops empty segments; ignores quoted segments
+forge-packs/src/model/tool_config.rs:27 |owner|  || config dialect || forge-packs/src/model/values.rs:282 || None || overlaps DataFormat (Toml/Json/Yaml); EslintFlat names a tool (INV4)
+forge-packs/src/model/tool_config.rs:40 |copy| DialectKind::of_file || config dialect a file name implies || forge-packs/src/model/values.rs:315,forge-check/src/exec/keys/tree.rs:102 || ['DUP'] || json->Json(with comments) here, Json(strict) in DataFormat::from_extension; ini/cfg none here
+forge-packs/src/model/tool_config.rs:52 |owner| DialectKind::of_config || dialect of a config file || forge-apply/src/diff/includes.rs:74 || ['INV4'] || js/mjs/cjs/ts/mts/cts -> EslintFlat: a tool name and its extensions in engine code
+forge-packs/src/model/tool_config.rs:62 |owner|  || part of a file a location is ||  || None || 
+forge-packs/src/model/tool_config.rs:73 |local| Within::table || key path of a table location ||  || [] || 
+forge-packs/src/model/tool_config.rs:100 |owner|  || config location ||  || None || 
+forge-packs/src/model/tool_config.rs:112 |glue| Location::from || config location of its file form ||  || [] || 
+forge-packs/src/model/tool_config.rs:125 |owner|  || include layering ||  || None || 
+forge-packs/src/model/tool_config.rs:143 |owner|  || owned-keys layering ||  || None || 
+forge-packs/src/model/tool_config.rs:155 |owner|  || how Forge settings reach a tool ||  || None || 
+forge-packs/src/model/tool_config.rs:165 |owner|  || personal layer reach ||  || None || 
+forge-packs/src/model/tool_config.rs:175 |owner|  || tool config section ||  || None || 
+forge-packs/src/model/tool_config.rs:197 |delegate| Config::dialect_kind || dialect of a tool's config files || forge-packs/src/model/tool_config.rs:40 || [] || 
+forge-packs/src/model/values.rs:259 |copy|  || key path as written || forge-core/src/keypath.rs:55 || None || string wrapper; forge-core KeyPath is the parsed one (NAME clash, DR1)
+forge-packs/src/model/values.rs:262 |local| KeyPath::new || key path as written ||  || ['DR1'] || kept as a string; parsed again downstream (forge-model doc::navigate) instead of forge_core::keypath::KeyPath
+forge-packs/src/model/values.rs:267 |local| KeyPath::as_str || key path text ||  || [] || 
+forge-packs/src/model/values.rs:273 |glue| KeyPath::fmt || display of a key path ||  || [] || 
+forge-packs/src/model/values.rs:282 |owner|  || data format Forge reads || forge-packs/src/model/tool_config.rs:27 || None || 
+forge-packs/src/model/values.rs:301 |owner| DataFormat::parse || JSON value of a text in a data format ||  || [] || delegates each format to forge-core readers
+forge-packs/src/model/values.rs:315 |copy| DataFormat::from_extension || data format a file name implies || forge-packs/src/model/tool_config.rs:40,forge-check/src/exec/keys/tree.rs:102,forge-packs/src/load/checks.rs:210 || ['DUP'] || hard-coded table; config-formats data says *.json->jsonc, *.json5->jsonc, .npmrc->kv-lines; here .json is strict, json5/npmrc None
+forge-packs/src/model/values.rs:330 |local| kv_line || one key=value line ||  || [] || 
+forge-packs/src/model/values.rs:343 |owner| kv_lines || JSON of key=value lines ||  || [] || 
+forge-packs/src/wire/project.rs:11 |owner|  || forge.yaml as written ||  || None || 
+forge-packs/src/wire/project.rs:23 |owner|  || forge.yaml packs section as written ||  || None || 
+forge-packs/src/wire/project.rs:31 |owner|  || accept entry as written ||  || None || 
+forge-packs/src/wire/project.rs:43 |owner|  || role change as written ||  || None || 
+forge-packs/src/wire/project.rs:53 |owner|  || personal forge.yaml as written ||  || None || 
+forge-packs/src/wire/project.rs:59 |owner|  || personal decision word ||  || None || 
+forge-services/src/mcp/mod.rs:48 |owner|  || the settings section Forge owns ||  || None || 
+forge-services/src/mcp/mod.rs:142 |owner| settings_text || text of an MCP server's settings file || forge-core/src/yaml.rs:118 || ['VIS', 'ERR'] || YAML edited as text lines; to_string error -> 'null'; pub but crate-only
+forge-services/src/mcp/mod.rs:166 |local| without_section || text without a top-level YAML section || forge-core/src/yaml.rs:118 || [] || line-based; a column-0 comment inside the section ends it
+forge-services/src/mcp/mod.rs:180 |owner| write_settings || writing an MCP server's settings file || forge-core/src/fs.rs:34 || ['ERR'] || unreadable file read as empty; create_dir_all redundant with write_atomic
+forge-services/src/types/config.rs:200 |owner| render || a configuration value rendered with values || forge-core/src/template.rs:75 || [] || missing-placeholder detection via Cell side channel
+forge-services/src/types/config.rs:230 |copy| lone_placeholder || name of a lone placeholder || forge-core/src/template.rs:45 || ['DUP'] || re-parses `{name}` instead of template's Part parser
+forge-tests/src/fixtures.rs:196 |test| bundled_off || forge.yaml removing every bundled pack ||  || [] || top-level pack = id without "/": restates the nested-pack id convention
+forge-tests/src/fixtures.rs:402 |local| strings_at || strings at a dotted JSON path || forge-core/src/keypath.rs:171 || [] || absent or non-array gives empty, hiding a typo in the path
+forge-tests/src/http.rs:194 |copy| write_mirror_config || release mirror configuration file (downloads.yaml) || forge-core/src/world/http.rs:125,forge-core/src/world/home.rs:299 || [] || writes the format product reads; mirror value unquoted
+forge-tests/src/lib.rs:65 |local| merge || object with fields set over it (shallow merge) ||  || [] || shallow; product config merge (forge-tools config/mod.rs:270) is deep: a different concept
+forge-tests/src/project.rs:232 |delegate| Project::forge_yaml || forge.yaml written || forge-tests/src/project.rs:208 || [] || 
+forge-tests/src/project.rs:237 |delegate| Project::personal_yaml || personal file written || forge-tests/src/project.rs:208 || [] || .forge/personal/forge.yaml path restated
+forge-tools/src/config/dialect.rs:16 |owner|  || implementation of a dialect kind ||  || None || 
+forge-tools/src/config/dialect.rs:22 |owner| DialectKind::dialect || implementation of a config dialect kind ||  || [] || 
+forge-tools/src/config/dialect.rs:34 |owner|  || include list form ||  || None || model keeps a bool
+forge-tools/src/config/dialect.rs:43 |local| ListForm::of || include list form of a list flag ||  || ['DR4', 'VIS'] || bool from model turned into enum at each use (3 call sites); model should hold ListForm
+forge-tools/src/config/dialect.rs:50 |owner|  || dialect error ||  || None || 
+forge-tools/src/config/dialect.rs:64 |owner|  || where an include goes ||  || None || key Option for meaning (None = module import), DR4
+forge-tools/src/config/dialect.rs:77 |owner|  || edit of a config for an include ||  || None || 
+forge-tools/src/config/dialect.rs:90 |owner|  || removal of an include ||  || None || 
+forge-tools/src/config/dialect.rs:102 |owner|  || config format read and edited ||  || None || 
+forge-tools/src/config/dialect.rs:106 |owner| Dialect::get || value at a key path of a config text ||  || ['ERR'] || parse error -> None (absent)
+forge-tools/src/config/dialect.rs:113 |owner| Dialect::included || include paths a config text names ||  || [] || 
+forge-tools/src/config/dialect.rs:123 |owner| Dialect::create || new config document holding only an include ||  || ['ERR'] || write error -> empty text via unwrap_or_default: an empty file would be created
+forge-tools/src/config/dialect.rs:140 |local| manual_removal || manual removal text of a key ||  || [] || 
+forge-tools/src/config/dialect.rs:145 |local|  || include removal input ||  || None || 
+forge-tools/src/config/dialect.rs:154 |owner| finish || text before an include was added ||  || [] || 
+forge-tools/src/config/dialect.rs:177 |local| include_value || include value of a path in a list form ||  || [] || 
+forge-tools/src/config/dialect.rs:184 |local| paths_of || include paths of a value ||  || [] || 
+forge-tools/src/config/dialect.rs:192 |copy| at_table || value at a table path of a document || forge-tools/src/config/dialect.rs:106,forge-tools/src/config/mod.rs:59,forge-tools/src/config/mod.rs:568 || ['DUP'] || same try_fold key-path walk inlined in Dialect::get, holds_part, replaced_keys
+forge-tools/src/config/dialect.rs:201 |owner|  || TOML dialect ||  || None || 
+forge-tools/src/config/dialect.rs:204 |delegate| to_toml || TOML value of a JSON value || forge-core/src/toml_doc.rs:24 || [] || 
+forge-tools/src/config/dialect.rs:208 |local| fill_table || TOML table filled from a JSON map ||  || [] || 
+forge-tools/src/config/dialect.rs:224 |delegate| table_mut || TOML table at a key path || forge-core/src/toml_doc.rs:8 || [] || 
+forge-tools/src/config/dialect.rs:230 |delegate| TomlDialect::read || TOML document as JSON || forge-core/src/toml_doc.rs:39 || [] || 
+forge-tools/src/config/dialect.rs:234 |owner| TomlDialect::write || TOML text of a value ||  || [] || 
+forge-tools/src/config/dialect.rs:242 |owner| TomlDialect::include || TOML config made to include a path ||  || ['SIZE'] || 56 lines, 4 levels of match nesting
+forge-tools/src/config/dialect.rs:299 |owner| TomlDialect::set || TOML config with owned keys set ||  || [] || 
+forge-tools/src/config/dialect.rs:313 |owner| TomlDialect::remove_include || TOML config with an include taken out ||  || [] || 
+forge-tools/src/config/dialect.rs:331 |owner|  || JSON dialect ||  || None || 
+forge-tools/src/config/dialect.rs:333 |local| json_text || JSON text of a value ||  || ['ERR'] || serialize error -> empty string
+forge-tools/src/config/dialect.rs:338 |delegate| JsonDialect::read || JSONC document as JSON || forge-core/src/jsonc.rs:138 || [] || 
+forge-tools/src/config/dialect.rs:342 |owner| JsonDialect::write || JSON text of a value (pretty) || forge-tools/src/config/dialect.rs:554 || [] || EslintFlat write repeats to_string_pretty
+forge-tools/src/config/dialect.rs:346 |owner| JsonDialect::include || JSON config made to include a path ||  || [] || 
+forge-tools/src/config/dialect.rs:380 |owner| JsonDialect::set || JSON config with owned keys set ||  || [] || 
+forge-tools/src/config/dialect.rs:389 |owner| JsonDialect::remove_include || JSON config with an include taken out ||  || [] || 
+forge-tools/src/config/dialect.rs:428 |owner|  || YAML dialect ||  || None || 
+forge-tools/src/config/dialect.rs:431 |delegate| YamlDialect::read || YAML document as JSON || forge-core/src/yaml.rs:94 || [] || 
+forge-tools/src/config/dialect.rs:435 |delegate| YamlDialect::write || YAML text of a value || forge-tools/src/config/dialect.rs:342 || [] || 
+forge-tools/src/config/dialect.rs:439 |owner| YamlDialect::include || YAML config made to include a path ||  || ['DOC'] || block-root found by text prefix '{' and appends a line: module doc says never by searching the text
+forge-tools/src/config/dialect.rs:459 |owner| YamlDialect::create || new YAML document holding only an include ||  || [] || 
+forge-tools/src/config/dialect.rs:463 |owner| YamlDialect::set || YAML config with owned keys set ||  || [] || always Manual
+forge-tools/src/config/dialect.rs:468 |owner| YamlDialect::remove_include || YAML config with an include taken out ||  || ['DOC'] || finds the line by exact text equality; contradicts module doc 'never by searching the text'
+forge-tools/src/config/dialect.rs:504 |owner|  || ESLint flat config dialect ||  || None || tool-named Rust code (INV4)
+forge-tools/src/config/dialect.rs:507 |local| module || syntax tree of a JS module ||  || [] || 
+forge-tools/src/config/dialect.rs:513 |owner| export_span || exported config array span of a module ||  || [] || 
+forge-tools/src/config/dialect.rs:534 |owner| import_paths || import paths of a module || forge-tools/src/config/dialect.rs:711 || ['DUP'] || imports() decides 'line imports path' by text contains, import_paths by syntax tree; they disagree on e.g. a comment line naming the path
+forge-tools/src/config/dialect.rs:550 |owner| EslintFlatDialect::read || ESLint flat config as JSON ||  || ['INV4'] || a tool-specific dialect in Rust (eslint): engine names a tool
+forge-tools/src/config/dialect.rs:554 |owner| EslintFlatDialect::write || ESLint flat config text of a value || forge-tools/src/config/dialect.rs:342 || ['INV4'] || 
+forge-tools/src/config/dialect.rs:559 |delegate| EslintFlatDialect::included || include paths of an ESLint flat config || forge-tools/src/config/dialect.rs:534 || [] || 
+forge-tools/src/config/dialect.rs:563 |owner| EslintFlatDialect::include || ESLint flat config made to include a path ||  || ['INV4', 'DOC'] || checks `module.exports`/`import ` by text contains/starts_with; module doc says never searching text
+forge-tools/src/config/dialect.rs:610 |owner| EslintFlatDialect::create || new ESLint flat config holding only an include ||  || ['INV4'] || 
+forge-tools/src/config/dialect.rs:614 |owner| EslintFlatDialect::set || ESLint flat config with owned keys set ||  || [] || always Manual
+forge-tools/src/config/dialect.rs:618 |owner| EslintFlatDialect::get || value at a key of an ESLint flat config ||  || [] || returns imports list regardless of key
+forge-tools/src/config/dialect.rs:625 |owner| EslintFlatDialect::remove_include || ESLint flat config with an include taken out ||  || ['DOC'] || removes every line whose trimmed text is '...forge,' and every import line containing the path: text search
+forge-tools/src/config/dialect.rs:650 |owner| toml_collapse || TOML one-string list collapsed to the string || forge-core/src/json_edit.rs:294 || [] || JSON counterpart is JsonDoc::collapse
+forge-tools/src/config/dialect.rs:671 |owner| toml_remove || TOML key or include path removed ||  || [] || 
+forge-tools/src/config/dialect.rs:711 |copy| imports || whether a module line imports a path || forge-tools/src/config/dialect.rs:534 || ['DUP', 'DOC'] || text heuristic (starts_with import / contains require( and path substring) vs syntax-tree import_paths
+forge-tools/src/config/dialect.rs:718 |owner| module_candidates || texts a module had before its include ||  || ['LIT'] || whitespace candidates table inline
+forge-tools/src/config/dialect.rs:741 |copy|  || spread line the ESLint dialect adds || forge-tools/src/config/dialect.rs:578,forge-tools/src/config/dialect.rs:637 || None || literal also inlined in include and remove_include
+forge-tools/src/config/mod.rs:19 |owner|  || Forge's layers directory ||  || None || 
+forge-tools/src/config/mod.rs:21 |owner|  || personal layers directory ||  || None || 
+forge-tools/src/config/mod.rs:25 |owner|  || config location found ||  || None || before: bool for meaning (DR4)
+forge-tools/src/config/mod.rs:54 |owner| holds_part || whether a config text holds a location's part ||  || ['ERR'] || parse failure -> false (location skipped silently)
+forge-tools/src/config/mod.rs:66 |owner| location || config location of a tool for a directory ||  || [] || reads the disk directly while include_edits/owned_key_edits read through the caller's `read` view
+forge-tools/src/config/mod.rs:95 |owner| places || config places of a tool for pack code ||  || [] || 
+forge-tools/src/config/mod.rs:113 |owner| configured || whether a tool counts as configured for a directory ||  || [] || 
+forge-tools/src/config/mod.rs:124 |owner| project_configures || whether the project configures a tool for a directory ||  || [] || 
+forge-tools/src/config/mod.rs:130 |owner| forge_runs_layer || whether Forge gives its runs its own layer ||  || [] || 
+forge-tools/src/config/mod.rs:135 |owner| own_layer || path of Forge's own layer of a tool || forge-tools/src/config/mod.rs:160,forge-tools/src/config/mod.rs:459,forge-apply/src/desired/tools.rs:157 || ['DUP'] || four spellings of `.forge/tools/<file>`: own_layer(join), forge_layer(format), include_edits(format), forge-apply tools.rs:157(format)
+forge-tools/src/config/mod.rs:141 |owner| run_layer || config file a tool run is given ||  || ['VIS'] || only called by resolve.rs
+forge-tools/src/config/mod.rs:152 |local| layer_file || file name of a tool's layers ||  || [] || 
+forge-tools/src/config/mod.rs:160 |copy| forge_layer || path of Forge's include layer of a tool || forge-tools/src/config/mod.rs:135,forge-apply/src/desired/tools.rs:157 || ['DUP', 'VIS'] || format! copy of own_layer restricted to include layering; only replaced_keys calls it
+forge-tools/src/config/mod.rs:169 |owner| personal_layer_path || path of the personal layer for a directory ||  || [] || 
+forge-tools/src/config/mod.rs:177 |delegate| personal_layer || personal layer applying to a run || forge-tools/src/config/mod.rs:169 || ['VIS'] || only run_layer calls it
+forge-tools/src/config/mod.rs:200 |owner| holds || whether a config value holds a recorded value ||  || ['VIS'] || only dialect.rs uses it
+forge-tools/src/config/mod.rs:216 |owner|  || enforcement as Forge's layer receives it ||  || None || 
+forge-tools/src/config/mod.rs:227 |owner|  || config write apply should make ||  || None || 
+forge-tools/src/config/mod.rs:236 |owner|  || config render error ||  || None || 
+forge-tools/src/config/mod.rs:270 |owner| merge || deep merge of JSON values ||  || ['VIS'] || only render_forge_layer uses it
+forge-tools/src/config/mod.rs:295 |local|  || what a pointer does at its end ||  || None || 
+forge-tools/src/config/mod.rs:305 |owner| put || value put at a JSON pointer || forge-core/src/json_edit.rs:193 || ['SIZE'] || 45 lines; pointer segment unescape duplicated (see fill_pointer)
+forge-tools/src/config/mod.rs:352 |copy| fill_pointer || pointer template filled with a code || forge-packs/src/issues.rs:173 || ['DUP'] || escapes ~ and / by hand like forge-packs issues.rs; unescape copies at config/mod.rs:306, support.rs:544, setup/edit.rs:37
+forge-tools/src/config/mod.rs:362 |local|  || config place of a code ||  || None || 
+forge-tools/src/config/mod.rs:372 |owner| code_place || config place of a code || forge-tools/src/read/lines.rs:12 || ['DUP'] || named-groups-of-a-match extraction inlined (same as lines::fields_of)
+forge-tools/src/config/mod.rs:394 |local| dialect_of || config and dialect of a tool ||  || [] || 
+forge-tools/src/config/mod.rs:402 |owner| targets || config files each directory edits ||  || [] || 
+forge-tools/src/config/mod.rs:422 |owner| render_forge_layer || content of Forge's layer ||  || [] || 
+forge-tools/src/config/mod.rs:449 |owner| include_edits || include edits of each config location || forge-apply/src/desired/tools.rs:157 || ['DUP'] || recomputes layer path with format! (copy of forge_layer); forge-apply recomputes relative() of the same path again
+forge-tools/src/config/mod.rs:473 |owner| render_owned || file of owned keys alone ||  || [] || 
+forge-tools/src/config/mod.rs:479 |owner| owned_key_edits || owned key edits of each config location ||  || [] || 
+forge-tools/src/config/mod.rs:510 |owner| render_personal_layer || content of the personal layer ||  || ['NAME'] || missing layer file name reported as RenderError::NoDialect though the tool has a dialect
+forge-tools/src/config/mod.rs:560 |owner| replaced_keys || keys of a project config that replace Forge's settings ||  || ['ERR'] || parse failure -> no warning lines, silently
+forge-tools/src/config/mod.rs:588 |delegate| includes_of || include paths a project config names || forge-tools/src/config/dialect.rs:113 || ['ERR'] || dialect error -> empty list (unwrap_or_default)
+forge-tools/src/read/json.rs:21 |delegate| values || values a key path gives || forge-core/src/keypath.rs:73 || ['VIS', 'ERR', 'DR1'] || parses the key path at every call; a bad path gives [] silently
+forge-tools/src/read/json.rs:26 |copy| text || text of a JSON scalar || forge-core/src/keypath.rs:11 || ['DUP', 'VIS'] || 1.0 -> '1.0' here, '1' in keypath::text; null -> None here, '' there

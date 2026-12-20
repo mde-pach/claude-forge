@@ -1,0 +1,32 @@
+{"item": "01.1", "concept": "reader of an output", "family": "spec", "topic": "notes-text-output", "same_as": [], "note": "principle; each output kind has one reader; restated by chapter 11"}
+{"item": "01.2", "concept": "note text kept from agent text", "family": "spec", "topic": "notes-text-output", "same_as": ["11.7", "05.46"], "note": "no hook response/deny/ask/Stop reason/capability/catalogue holds note text"}
+{"item": "01.3", "concept": "agent form of a finding", "family": "spec", "topic": "notes-text-output", "same_as": ["11.3", "11.1"], "note": "finding never carries rule id; `path:line message`"}
+{"item": "01.4", "concept": "forge failure as a note", "family": "spec", "topic": "report-status", "same_as": ["08.60", "05.61", "05.104"], "note": "exception: unanswered Bash guard hook blocks (09.111)"}
+{"item": "01.5", "concept": "hook that cannot do its work", "family": "spec", "topic": "hooks-session", "same_as": ["09.8", "11.33"], "note": "exit 0, print nothing"}
+{"item": "01.6", "concept": "silent success of a hook", "family": "spec", "topic": "hooks-session", "same_as": [], "note": "nothing reported when nothing to report"}
+{"item": "01.7", "concept": "inputs that decide a rule", "family": "spec", "topic": "conditions-plan", "same_as": ["10.3"], "note": "repository content, change, decisions, tool releases only"}
+{"item": "01.8", "concept": "inputs that may not decide a rule", "family": "spec", "topic": "conditions-plan", "same_as": [], "note": "no model/network/session history; behaviour counts are session facts"}
+{"item": "01.9", "concept": "machine fact marking", "family": "spec", "topic": "project-facts", "same_as": ["03.32", "03.34"], "note": "activation never depends on a machine fact; run that uses one says so"}
+{"item": "01.10", "concept": "structural matching of enforcements", "family": "spec", "topic": "guard-commands", "same_as": ["04.98", "04.32"], "note": "never prose: comments, commit messages, heredoc bodies, quoted args"}
+{"item": "01.11", "concept": "capability never enforces", "family": "spec", "topic": "capabilities", "same_as": ["05.61"], "note": "no finding/deny/ask/Stop block/permission from capability or catalogue"}
+{"item": "01.12", "concept": "place a model takes part", "family": "spec", "topic": "capabilities", "same_as": ["05.19", "05.35"], "note": "selector decides only which capabilities reach the agent"}
+{"item": "01.13", "concept": "selector failure outcome", "family": "spec", "topic": "capabilities", "same_as": ["05.43", "05.46"], "note": "selects nothing, bounded by selection budget"}
+{"item": "01.14", "concept": "engine names kinds not things", "family": "spec", "topic": "packs-loading-model", "same_as": [], "note": "INV4/DR14 restated"}
+{"item": "01.15", "concept": "one loader for bundled and project packs", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.1"], "note": ""}
+{"item": "01.16", "concept": "bundled-only pack powers", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.42", "06.84"], "note": "pack extensions and tool provisioning are bundled-only"}
+{"item": "01.17", "concept": "identity of a pack item by path", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.2", "02.3"], "note": ""}
+{"item": "01.18", "concept": "rule as one data file", "family": "spec", "topic": "packs-loading-model", "same_as": [], "note": ""}
+{"item": "01.19", "concept": "granularity of a tool-config rule", "family": "spec", "topic": "packs-loading-model", "same_as": ["04.44"], "note": "one tool configuration per rule `<lang>/<package>/<tool>`"}
+{"item": "01.20", "concept": "ways Forge writes project files", "family": "spec", "topic": "apply-writing", "same_as": ["05.78", "06.61", "10.31"], "note": "include line or accepted setup only"}
+{"item": "01.21", "concept": "artifacts Forge owns and remove takes out", "family": "spec", "topic": "apply-writing", "same_as": [], "note": "lock, norms files, tool config files, settings entries, marked block, include lines"}
+{"item": "01.22", "concept": "project value never changed", "family": "spec", "topic": "apply-writing", "same_as": ["05.81"], "note": ""}
+{"item": "01.23", "concept": "project's own tool choices followed", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.32"], "note": "package manager, tool configs, tool releases are facts, never replaced"}
+{"item": "01.24", "concept": "what the repository holds of Forge", "family": "spec", "topic": "state-cache", "same_as": [], "note": ""}
+{"item": "01.25", "concept": "internals kept out of agent text", "family": "spec", "topic": "notes-text-output", "same_as": ["11.3", "09.54"], "note": "exceptions: `claude-forge use <name>` and the personal layer (09.27)"}
+{"item": "01.26", "concept": "agent refused Forge's cache and state roots", "family": "spec", "topic": "guard-commands", "same_as": ["09.42"], "note": ""}
+{"item": "01.27", "concept": "command-line refusal from an agent", "family": "spec", "topic": "cli-composition", "same_as": ["11.30"], "note": ""}
+{"item": "01.28", "concept": "machine independence of committed artifacts", "family": "spec", "topic": "apply-writing", "same_as": ["05.8", "10.4", "10.53"], "note": "two machines write the same bytes"}
+{"item": "01.29", "concept": "norm content limits", "family": "spec", "topic": "notes-text-output", "same_as": [], "note": "never claims enforcement; machine state to status"}
+{"item": "01.30", "concept": "order of enforcement places", "family": "spec", "topic": "conditions-plan", "same_as": [], "note": "project tools, patterns, permissions/sandbox, hooks"}
+{"item": "01.31", "concept": "same findings across triggers", "family": "spec", "topic": "git-change-turn", "same_as": ["08.6"], "note": "only run policy differs"}
+{"item": "01.32", "concept": "where downloads may happen", "family": "spec", "topic": "tool-resolution-provision", "same_as": [], "note": "hooks have budgets; per-edit/per-command path never downloads"}

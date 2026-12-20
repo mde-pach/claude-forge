@@ -1,0 +1,93 @@
+import json,sys
+sys.path.insert(0,'/private/tmp/claude-503/s/086674814698/scratchpad/inv/gen')
+from p00_fns import F,A
+PL="crates/forge-app/src/hook/runtime/planning.rs"
+T=[
+("Activated","activate.rs",22,"an activated environment","hooks-session","owner",[],""),
+("Kept","activate.rs",77,"activation kept with what finding read","state-cache","owner",["crates/forge-tools/src/launch.rs"],"activation.json; same kept-per-plan shape as Launches (launch.json)"),
+("Analysis","analysis.rs",24,"a level read once for setup commands","cli-composition","owner",[A+"check.rs:128"],"holds most of Checker's fields again"),
+("ROUNDS","apply/mod.rs",24,"most apply rounds","apply-writing","owner",[],"named constant (05.80)"),
+("ApplyFlags","apply/mod.rs",29,"what forge apply was asked","apply-writing","owner",[],"five bools (allowed by reason)"),
+("Totals","apply/mod.rs",121,"what an apply wrote and was told","apply-writing","local",[],""),
+("Round","apply/mod.rs",156,"how an apply round ended","apply-writing","owner",[],""),
+("DecidedEntry","apply/mod.rs",169,"decision entry and the files it goes to","apply-writing","local",[],"personal_too: bool for which files (DR4)"),
+("Answers","apply/round.rs",21,"what the person answered in a round","apply-writing","local",[],"unanswered: bool"),
+("Toured","apply/round.rs",32,"tour answers of a round","apply-writing","local",[],""),
+("Stands","apply/tour.rs",221,"what a tour step stands for","apply-writing","owner",[],""),
+("Audits","audit.rs",25,"audit status per rule and tool","tool-run","owner",[],""),
+("Auditor","audit.rs",65,"what audits run with","tool-run","local",[],""),
+("Subject","audit.rs",76,"a rule's tool check under audit","tool-run","local",[],""),
+("Written","audit.rs",267,"files written for an audit test","tool-run","owner",[],"removed on drop"),
+("ActiveCatalogue","catalogue.rs",12,"an active catalogue and its agent name","capabilities","copy",["crates/forge-capabilities/src/gates.rs"],"mirrors ActiveCapability"),
+("Here","catalogue.rs",33,"where a catalogue is read","capabilities","owner",[],""),
+("Read","catalogue.rs",132,"how catalogue files are read","capabilities","local",[],""),
+("Scope","check.rs",32,"what forge check runs on","report-status","owner",[],""),
+("CheckFlags","check.rs",43,"what forge check was asked","report-status","owner",[],""),
+("AGENT_COMMANDS","check.rs",53,"forge commands the agent may run","guard-commands","owner",[],"table; 'statusline' handled inline beside it"),
+("Checker","check.rs",128,"a level made ready","cli-composition","owner",[],""),
+("Level","check.rs",149,"what a level is read into","cli-composition","local",[],""),
+("Tally","check.rs",320,"a rule's findings in the full report","report-status","local",[],""),
+("Context","context.rs",14,"the World, registries and ports of a command","cli-composition","owner",[],""),
+("ASK_LIMIT","environments.rs",29,"how long a manager may take","tool-resolution-provision","owner",["crates/forge-services/src/policy.rs"],"duration outside the policy tables (DR13)"),
+("Found","environments.rs",32,"each unit's environments","tool-resolution-provision","local",[],""),
+("Finder","environments.rs",35,"what finding environments reads","tool-resolution-provision","owner",[],""),
+("Read","environments.rs",49,"what finding environments read","state-cache","owner",[],""),
+("Exit","exit.rs",11,"status a command ends with","report-status","owner",["crates/forge-check/src/policy.rs:162"],"exec/activate return raw u8 beside it"),
+("AppError","exit.rs",42,"a use case that could not run","report-status","owner",[],""),
+("DECISIONS","forge_yaml.rs",11,"decisions key","documents-config","owner",["crates/forge-app/src/pack/project.rs:42"],"'decisions' literal again in pack/project.rs"),
+("DECLINED","forge_yaml.rs",13,"a declined setup's default reason","documents-config","owner",[],""),
+("Entry","forge_yaml.rs",17,"one decision to record","documents-config","owner",["crates/forge-app/src/port.rs:89"],"mirrors Bind (Project/Me/Off)"),
+("Recorded","forge_yaml.rs",46,"what recording decisions did","documents-config","owner",[],""),
+("MachineSide","pipeline.rs",38,"this machine's side of the desired state","apply-writing","owner",[],""),
+("REVIEW_MODEL","pipeline.rs",49,"default reviewer model","hooks-session","owner",[],"Claude Code value outside host (INV7)"),
+("REVIEW_EFFORT","pipeline.rs",50,"default reviewer effort","hooks-session","owner",[],""),
+("Prepared","pipeline.rs",158,"desired state and change set","apply-writing","owner",[],""),
+("AppSetupRunner","pipeline.rs",235,"what runs setups","apply-writing","owner",[],""),
+("StdoutClosed","port.rs",15,"stdout closed","cli-composition","owner",[],""),
+("Out","port.rs",18,"where a use case's words go","cli-composition","owner",[],""),
+("Terminal","port.rs",36,"whether a person can be asked","cli-composition","owner",[],""),
+("Question","port.rs",45,"a question to the person","cli-composition","owner",[],""),
+("Reply","port.rs",63,"the person's answer","cli-composition","owner",[],""),
+("Prompt","port.rs",75,"the person at the terminal","cli-composition","owner",[],""),
+("Bind","port.rs",89,"who an answer binds","apply-writing","owner",[A+"forge_yaml.rs:17"],""),
+("TourPack","port.rs",100,"pack of the Rules stage","apply-writing","owner",[],""),
+("TourRule","port.rs",117,"rule of a tour pack","apply-writing","owner",[],""),
+("RulesAnswers","port.rs",130,"Rules stage answers","apply-writing","owner",[],""),
+("FileStep","port.rs",139,"a Your files step","apply-writing","owner",[],""),
+("StepKind","port.rs",152,"how a step is answered","apply-writing","owner",[],""),
+("StepAnswer","port.rs",163,"a step's answer","apply-writing","owner",[],""),
+("Tour","port.rs",171,"apply's tour","apply-writing","owner",[],""),
+("NoTerminal","port.rs",187,"no terminal prompt","cli-composition","dead",[],"never constructed"),
+("NoTour","port.rs",204,"no terminal tour","cli-composition","dead",[],"only built by NoTerminal"),
+("PROJECT_FILE","project.rs",22,"forge.yaml path","documents-config","owner",[],"pub; also in crate only"),
+("PERSONAL_FILE","project.rs",24,"personal file path","documents-config","owner",[],""),
+("Target","project.rs",28,"level a setup command works on","apply-writing","owner",[],""),
+("Loaded","project.rs",81,"what a command loaded before its plan","packs-loading-model","owner",[PL],"hook Planning re-loads the same values in cells"),
+("RemoveFlags","remove.rs",19,"what forge remove was asked","apply-writing","owner",[],""),
+("CARGO_INSTALL","self_update.rs",14,"cargo install line","other","owner",[],"repository URL literal"),
+("LATEST_LIMIT","self_update.rs",16,"largest latest file read","other","owner",[],""),
+("Method","self_update.rs",21,"how Forge was installed","other","owner",[],""),
+("FromProject","servers.rs",52,"servers read from the project when asked","servers","owner",[],""),
+("ProjectServers","servers.rs",92,"what a project's servers are prepared from","servers","owner",[],""),
+("Render","status.rs",21,"how a report is printed","report-status","owner",[],""),
+("READ_ONLY","status.rs",29,"network policy of a read-only command","tool-resolution-provision","owner",["crates/forge-app/src/hook/runtime/checks.rs:53"],"hook repeats NetPolicy::CacheOnly(HotPath) literally"),
+("HookNotes","status.rs",33,"what a report does with hook notes","report-status","owner",[],""),
+("RegistrySandbox","wiring.rs",53,"sandbox values found by pack code","apply-writing","owner",[],""),
+("FactsUnit","wiring.rs",77,"a unit as forge-tools resolves in it","units-placement","owner",[],"pub though crate-only"),
+("FactsUnits","wiring.rs",132,"every unit as forge-tools sees them","units-placement","owner",[],"pub though crate-only; doc says forge-cli hands it the session (it does not)"),
+("ToolBase","wiring.rs",279,"what a tool resolver is built from","tool-resolution-provision","owner",[],""),
+("WithEnvironments","wiring.rs",343,"this machine with units' environments","conditions-plan","owner",[],""),
+("ToolsConfigured","wiring.rs",364,"tool table's answer to configured","conditions-plan","copy",[PL+":244"],"hook planning defines its own struct of the same name"),
+("Outcome","writing.rs",12,"how a write ended","apply-writing","owner",[],""),
+]
+rows=[l.rstrip('\n').split('\t') for l in open('/private/tmp/claude-503/s/086674814698/scratchpad/inv/lists/p00.tsv')][1:]
+out=open('/private/tmp/claude-503/s/086674814698/scratchpad/inv/p1/p00.jsonl','w')
+for r in rows:
+    i=int(r[0]); c,fam,k,same,rules,note=F[i]
+    out.write(json.dumps({"id":i,"label":r[4],"file":r[1],"line":int(r[2]),"concept":c,"family":fam,"kind":k,"same_as":same,"rules":rules,"note":note[:200]})+"\n")
+for (n,f,l,c,fam,k,same,note) in T:
+    out.write(json.dumps({"type":n,"file":A+f,"line":l,"concept":c,"family":fam,"kind":k,"same_as":same,"note":note[:200]})+"\n")
+# a function the tsv does not list
+out.write(json.dumps({"type":"fn command_line (not in tsv)","file":A+"apply/round.rs","line":135,"concept":"command line text of a setup command","family":"notes-text-output","kind":"local","same_as":[],"note":"function missing from the static call graph list"})+"\n")
+out.close()
+print(len(rows),len(T))

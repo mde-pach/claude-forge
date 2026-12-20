@@ -1,0 +1,294 @@
+d28|docs-ci|Cargo.toml:None|None|manifest|behaviour suite harness and test binaries|||libtest-mimic pinned inline, not in workspace deps; packs test described as rule/policy/capability (spec 11: catalogue).
+h17|paths-file|src/files.rs:12|sha256_hex|copy|sha256 hex of bytes|forge-core/src/hash.rs:11,forge-core/src/hash.rs:46|DUP|harness may not import forge_*; per-byte format! hex; agrees with hash::hex
+h17|paths-file|src/files.rs:18|file_sha256|delegate|sha256 hex of a file|forge-core/src/hash.rs:51||reads whole file then sha256_hex; product streams
+h17|paths-file|src/files.rs:23|files_below|copy|every file below a directory|forge-tests/src/files.rs:51,forge-tests/src/fixtures.rs:202|DUP|follows symlinked directories (Path::is_dir); walk() records a link as "-> target" instead; a link loop recurses forever
+h17|paths-file|src/files.rs:39|some_file_has|local|whether some file below a directory contains a text|||read errors count as not containing
+h17|paths-file|src/files.rs:45|tree|test|snapshot of a directory tree (relative path to bytes)|forge-tests/src/files.rs:23||
+h17|paths-file|src/files.rs:51|walk|local|recursive walk filling a tree snapshot|forge-tests/src/files.rs:23|ERR|an unreadable file or link becomes empty bytes / "-> " (unwrap_or_default), so two snapshots may compare equal while reads failed
+h17|paths-file|src/files.rs:76|mtimes|delegate|modification times of every file below a directory|forge-tests/src/files.rs:45||calls tree(), reading every file's bytes, only to list the keys
+h17|paths-file|src/files.rs:88|age|test|file modification time set to the past||LIT|spawns `touch -t 202001010000`; std File::set_modified does it without a process
+h17|pack-data|src/fixtures.rs:19|marker_rule|delegate|marker rule fixture (MARK in .txt)|forge-tests/src/fixtures.rs:76||
+h17|pack-data|src/fixtures.rs:24|marked_when|test|pack fixture active under a condition holding the marker rule|||
+h17|pack-data|src/fixtures.rs:30|facts_pack|test|facts pack fixture (acme.mode, acme.kind)|||
+h17|pack-data|src/fixtures.rs:51|deps_ecosystem|test|dependency ecosystem pack fixture (acmedeps)|||merge() is shallow: an extra key replaces a whole top-level section
+h17|pack-data|src/fixtures.rs:70|marked|delegate|pack fixture holding the marker rule|forge-tests/src/fixtures.rs:24||
+h17|pack-data|src/fixtures.rs:76|grep_rule_in|test|grep rule fixture with a case path from its globs|forge-tests/src/gg.rs:133,forge-tests/src/fixtures.rs:87||picks the shortest filled glob
+h17|pack-data|src/fixtures.rs:87|grep_rule_at|test|grep rule fixture with match and no_match cases|forge-tests/src/gg.rs:133,forge-tests/src/gg.rs:167|DUP|gg::grep_rule builds the same item (fixed description, **/*.txt, a.txt, no_match "fine\n" instead of "nothing to see\n"); file_case shape inlined
+h17|pack-data|src/fixtures.rs:97|filled|local|a path a glob matches|||naive fill: "{a,b}" or "[ab]" globs give paths no glob matches
+h17|pack-data|src/fixtures.rs:102|capability|test|on-demand capability fixture|forge-tests/src/fixtures.rs:309||
+h17|pack-data|src/fixtures.rs:112|deny_policy|test|policy fixture denying rm -r|forge-tests/src/fixtures.rs:319|DUP|second rm-deny policy fixture beside no_rm_policy
+h17|pack-data|src/fixtures.rs:122|None|test|role id of every file fixture|||
+h17|pack-data|src/fixtures.rs:125|any_file_role|test|role fixture of every file|||
+h17|pack-data|src/fixtures.rs:130|gitignore|test|ignore action fixture for .gitignore|||
+h17|pack-data|src/fixtures.rs:138|ignore_setup|delegate|setup fixture adding one ignore line|forge-tests/src/fixtures.rs:130||
+h17|pack-data|src/fixtures.rs:143|units_pack|test|units pack fixture (unit.toml)|||
+h17|pack-data|src/fixtures.rs:148|unit|test|directory made a unit (unit.toml written)|||
+h17|report-sta|src/fixtures.rs:156|status_entry|delegate|entry of a status section by id (asserted)|forge-tests/src/report.rs:63||
+h17|report-sta|src/fixtures.rs:165|pack_active|test|whether status lists a pack as active|||derives activeness from `active` and `why` fields of the JSON
+h17|pack-data|src/fixtures.rs:173|None|test|rule id of the gg rules|forge-tests/src/gg.rs:174||gg_project writes "t" and "no-todo" separately
+h17|packs-load|src/fixtures.rs:177|bundled_packs|test|bundled packs as pack dump shows them|||forge pack dump result not checked for success; json() panics instead
+h17|packs-load|src/fixtures.rs:184|bundled_tool|test|fields of a bundled tool file|||
+h17|tool-resol|src/fixtures.rs:190|bundled_pin|test|pinned version of a bundled tool|||
+h17|documents-|src/fixtures.rs:196|bundled_off|test|forge.yaml removing every bundled pack|||top-level pack = id without "/": restates the nested-pack id convention
+h17|paths-file|src/fixtures.rs:202|find_named|copy|executable named X below a directory|forge-tests/src/files.rs:23|DUP|another recursive walk; follows symlinked directories like files_below
+h17|tool-resol|src/fixtures.rs:220|installed_pin|copy|executable of an installed bundled tool pin|forge-tests/src/npm.rs:86,forge-tests/src/uv.rs:28,forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:49,forge-core/src/world/home.rs:78|DUP|looks in read-only cache then shared; pinned_bun/pinned_uv look only in shared then download themselves
+h17|notes-text|src/fixtures.rs:243|None|copy|spec text: checks are not run by hand|||product text restated for assertions
+h17|notes-text|src/fixtures.rs:246|None|copy|spec text: apply stopped|||product text restated
+h17|notes-text|src/fixtures.rs:248|None|copy|spec text: re-run with --yes|||product text restated
+h17|pack-data|src/fixtures.rs:251|None|test|TODO rule fixture|||
+h17|pack-data|src/fixtures.rs:260|None|copy|agent text of a TODO finding|forge-tests/src/fixtures.rs:251||repeats TODO_RULE's description by hand
+h17|pack-data|src/fixtures.rs:263|None|test|advice NOTE rule fixture|||
+h17|pack-data|src/fixtures.rs:272|None|copy|agent text of a NOTE finding|forge-tests/src/fixtures.rs:263||repeats NOTE_RULE's description
+h17|pack-data|src/fixtures.rs:275|None|test|guard fixture denying shipit|||
+h17|pack-data|src/fixtures.rs:286|None|copy|reason of the shipit guard|forge-tests/src/fixtures.rs:275||repeats SHIPIT_DENY's reason
+h17|pack-data|src/fixtures.rs:289|None|test|no-increase grep rule fixture|||
+h17|pack-data|src/fixtures.rs:299|None|test|permission fixture keeping secrets out|||
+h17|pack-data|src/fixtures.rs:309|None|test|on-demand capability fixture|forge-tests/src/fixtures.rs:102||
+h17|pack-data|src/fixtures.rs:319|no_rm_policy|test|policy fixture denying rm|forge-tests/src/fixtures.rs:112|DUP|
+h17|pack-data|src/fixtures.rs:328|ty_rule|test|ty typecheck rule fixture|||
+h17|pack-data|src/fixtures.rs:362|todo_pack|test|TODO pack fixture|||
+h17|hooks-sess|src/fixtures.rs:397|user_settings|copy|user level settings.json|forge-core/src/world/env.rs:170||home/.claude only; product honours CLAUDE_CONFIG_DIR (not set by the sandbox)
+h17|documents-|src/fixtures.rs:402|strings_at|local|strings at a dotted JSON path|forge-core/src/keypath.rs:171||absent or non-array gives empty, hiding a typo in the path
+h17|hooks-sess|src/fixtures.rs:415|None|test|Forge hook entry of a settings file|||user: bool, async_rewake: bool
+h17|hooks-sess|src/fixtures.rs:437|forge_entries|test|Forge hook entries of a settings file|forge-tests/src/session.rs:339,forge-app/src/host/hooks.rs:149||walks the same settings shape as Session::dispatch
+h17|hooks-sess|src/fixtures.rs:467|hook_event_of|copy|hook event of a Forge hook wrapper command|forge-tests/src/session.rs:455,forge-app/src/host/hooks.rs:122|DUP|needs "exec claude-forge hook " and keeps the whole rest; forge_hook_of needs no exec and keeps the first word
+h17|hooks-sess|src/fixtures.rs:478|wrapper_script|test|script of a sh -c wrapper command|forge-app/src/host/hooks.rs:135||inverse of the product wrapper format
+h17|tool-resol|src/gg.rs:17|git_exe|copy|first file named X on a PATH|forge-tests/src/paths.rs:227,forge-tests/tests/forge/s10_apply/entries.rs:292,forge-app/src/exec.rs:112,forge-tools/src/resolve.rs:436|DUP|is_file only (product checks the executable bit); searches base_path where find_on_path searches the process PATH
+h17|tool-resol|src/gg.rs:26|real_git|test|git's own binary (exec path, links resolved)|||an unreadable --exec-path silently falls back to git_exe
+h17|tool-resol|src/gg.rs:36|git_version|copy|version of a tool from its --version text|forge-tools/src/versions.rs:150,forge-app/src/apply/ask.rs:23|DUP|same regex and padding as versions::version_in; agrees today
+h17|pack-data|src/gg.rs:53|gg|test|gg tool file fixture (git grep as linter)|||verified 99.0.0 literal
+h17|pack-data|src/gg.rs:81|gg_out|test|gg tool fixture with an out operation|||
+h17|pack-data|src/gg.rs:92|severity_reader|test|reader fixture with severity levels|||
+h17|pack-data|src/gg.rs:101|unavailable|test|gg tool fixture found nowhere|||
+h17|pack-data|src/gg.rs:108|out_reader|test|reader fixture of path:line:message|||
+h17|pack-data|src/gg.rs:116|message_reader|test|reader fixture of whole lines|||
+h17|pack-data|src/gg.rs:123|run_rule|test|rule fixture running a tool op|||
+h17|pack-data|src/gg.rs:133|grep_rule|copy|grep rule fixture with match and no_match cases|forge-tests/src/fixtures.rs:87|DUP|same item as grep_rule_at(..., ["**/*.txt"], "a.txt", ...) except the no_match text
+h17|pack-data|src/gg.rs:147|shell_rule|test|rule fixture running a shell action|||
+h17|pack-data|src/gg.rs:158|None|test|shell check passing without BROKEN lines|forge-tests/src/gg.rs:162||
+h17|pack-data|src/gg.rs:162|or_broken|test|script reporting a BROKEN text file first|forge-tests/src/gg.rs:158||BROKEN grep written again beside CLEAN_SHELL
+h17|pack-data|src/gg.rs:167|file_case|test|rule test case of one file|forge-tests/src/fixtures.rs:92||
+h17|pack-data|src/gg.rs:172|gg_project|test|project with pack t running gg lint|||"t" and "no-todo" literals restate fixtures::RULE ("t/no-todo")
+h17|documents-|src/http.rs:194|write_mirror_config|copy|release mirror configuration file (downloads.yaml)|forge-core/src/world/http.rs:125,forge-core/src/world/home.rs:299||writes the format product reads; mirror value unquoted
+h17|documents-|src/lib.rs:65|merge|local|object with fields set over it (shallow merge)|||shallow; product config merge (forge-tools config/mod.rs:270) is deep: a different concept
+h17|servers|src/lsp.rs:14|None|test|LSP client of a Forge command|||pub notices is written, never read by any test
+h17|servers|src/lsp.rs:44|read|copy|one Content-Length framed message read|forge-services/src/rpc.rs:23,forge-services/src/rpc.rs:50|DUP|case-sensitive "Content-Length:", stops at a blank line before any header, a non-JSON body ends the stream (product: null)
+h17|servers|src/lsp.rs:65|Lsp::send|copy|one Content-Length framed message written|forge-services/src/rpc.rs:55|DUP|agrees
+h17|servers|src/lsp.rs:72|Lsp::notify|test|LSP notification sent|||
+h17|servers|src/lsp.rs:79|Lsp::request|test|LSP request answered within a wait|||a server-to-client request (id and method) is dropped: neither returned nor kept nor answered
+h17|servers|src/lsp.rs:99|Lsp::initialize|test|LSP initialize handshake||LIT|120 s literal
+h17|servers|src/lsp.rs:110|Lsp::drop|test|LSP client process killed on drop|||
+h17|tool-resol|src/npm.rs:21|None|copy|release pin of a bundled tool|forge-tests/src/uv.rs:31||uv reads the same fields inline
+h17|tool-resol|src/npm.rs:29|asset_key|copy|asset key of this machine in a tool pin|forge-tests/src/uv.rs:17,forge-tools/src/provision.rs:45,forge-core/src/platform.rs:75|DUP|no musl key: on musl Linux product picks Linux-x86_64-musl, the harness Linux-x86_64 (glibc bun)
+h17|tool-resol|src/npm.rs:42|pin|copy|release pin of a bundled tool (version, url, file, sha256)|forge-tests/src/uv.rs:31,forge-tools/src/provision.rs:507|DUP|{version} template filled by hand; pinned_uv repeats it inline
+h17|tool-resol|src/npm.rs:67|download|copy|pinned release unpacked into a directory once|forge-tests/src/uv.rs:54,forge-core/src/archive.rs:55|DUP|unzip, rename-into-place; uv::download same pattern with tar
+h17|tool-resol|src/npm.rs:86|pinned_bun|copy|executable of the pinned Bun|forge-tests/src/uv.rs:28,forge-tests/src/fixtures.rs:220|DUP|ignores FORGE_TEST_TOOL_CACHE (read-only cache): downloads again on CI where installed_pin finds it
+h17|tool-resol|src/npm.rs:109|Project::install_npm_tools|test|project npm tools installed with the pinned Bun|||
+h17|pack-data|src/pack.rs:22|None|test|pack tree builder|||
+h17|pack-data|src/pack.rs:31|Pack::new|test|pack builder with id and description|||
+h17|pack-data|src/pack.rs:38|Pack::id|dead|id of a pack builder||DEAD|no caller in src or tests
+h17|pack-data|src/pack.rs:43|Pack::field|test|pack.yaml field set|||
+h17|pack-data|src/pack.rs:49|Pack::when|delegate|pack when condition set|forge-tests/src/pack.rs:43||
+h17|pack-data|src/pack.rs:54|Pack::norm|delegate|pack norm appended|forge-tests/src/pack.rs:59||
+h17|pack-data|src/pack.rs:59|Pack::norm_with|test|pack norm appended whole||ERR|a norms field set to a non-array by field() is silently left as is
+h17|pack-data|src/pack.rs:68|Pack::file|test|pack file placed at a relative path|||Doc::from dedents and trims the text (Project::file writes it as is)
+h17|pack-data|src/pack.rs:74|Pack::rule|delegate|pack item file path of a kind (rules/)|forge-packs/src/load/layout.rs:14||restates the pack layout directories the loader owns
+h17|pack-data|src/pack.rs:79|Pack::policy|delegate|pack item file path of a kind (policies/)|forge-packs/src/load/layout.rs:14||restates the pack layout directories the loader owns
+h17|pack-data|src/pack.rs:84|Pack::capability|delegate|pack item file path of a kind (capabilities/)|forge-packs/src/load/layout.rs:14||restates the pack layout directories the loader owns
+h17|pack-data|src/pack.rs:89|Pack::catalogue|delegate|pack item file path of a kind (catalogues/)|forge-packs/src/load/layout.rs:14||restates the pack layout directories the loader owns
+h17|pack-data|src/pack.rs:94|Pack::role|delegate|pack item file path of a kind (roles/)|forge-packs/src/load/layout.rs:14||restates the pack layout directories the loader owns
+h17|pack-data|src/pack.rs:99|Pack::tool|delegate|pack item file path of a kind (tools/)|forge-packs/src/load/layout.rs:14||restates the pack layout directories the loader owns
+h17|pack-data|src/pack.rs:104|Pack::command|delegate|pack item file path of a kind (commands/)|forge-packs/src/load/layout.rs:14||restates the pack layout directories the loader owns
+h17|pack-data|src/pack.rs:109|Pack::setup|delegate|pack item file path of a kind (setups/)|forge-packs/src/load/layout.rs:14||restates the pack layout directories the loader owns
+h17|pack-data|src/pack.rs:114|Pack::data|delegate|pack item file path of a kind (data/)|forge-packs/src/load/layout.rs:14||restates the pack layout directories the loader owns
+h17|pack-data|src/pack.rs:119|Pack::ecosystem|delegate|pack ecosystem.yaml|forge-tests/src/pack.rs:68||
+h17|pack-data|src/pack.rs:124|Pack::child|test|child pack added|||
+h17|pack-data|src/pack.rs:130|Pack::write_into|delegate|pack tree written below a packs directory|forge-tests/src/pack.rs:138||
+h17|pack-data|src/pack.rs:138|Pack::files|test|files of a pack tree by path|||
+h17|pack-data|src/pack.rs:148|Pack::write_items|test|pack item files written without pack.yaml|||
+h17|paths-file|src/pack.rs:156|write|local|file written with its directories|||
+h17|state-cach|src/paths.rs:107|shared_cache_root|copy|Forge cache root inside the shared cache|forge-core/src/world/home.rs:122||$XDG_CACHE_HOME/forge restated
+h17|state-cach|src/paths.rs:177|clear_old_runs|test|old test runs and test projects removed|forge-tests/src/pack_test.rs:199,forge-core/src/world/home.rs:222|DUP|second age-based pruning loop; test-projects path restated
+h17|tool-resol|src/paths.rs:227|find_on_path|copy|first file named X on a PATH|forge-tests/src/gg.rs:17,forge-app/src/exec.rs:112|DUP|process PATH; is_file only
+h17|hooks-sess|src/project.rs:114|Project::user_claude_dir|copy|user level directory (~/.claude)|forge-core/src/world/env.rs:170||ignores CLAUDE_CONFIG_DIR
+h17|state-cach|src/project.rs:119|Project::state_root|copy|Forge state root of the sandbox|forge-core/src/world/home.rs:127||$XDG_STATE_HOME/forge restated
+h17|state-cach|src/project.rs:124|Project::cache_root|copy|Forge cache root of the sandbox|forge-core/src/world/home.rs:122,forge-tests/src/paths.rs:107||
+h17|documents-|src/project.rs:232|Project::forge_yaml|delegate|forge.yaml written|forge-tests/src/project.rs:208||
+h17|documents-|src/project.rs:237|Project::personal_yaml|delegate|personal file written|forge-tests/src/project.rs:208||.forge/personal/forge.yaml path restated
+h17|pack-data|src/project.rs:242|Project::pack|delegate|project pack written|forge-tests/src/pack.rs:130||
+h17|pack-data|src/project.rs:248|Project::pack_in|delegate|pack written below any directory|forge-tests/src/pack.rs:130||
+h17|pack-data|src/project.rs:254|Project::items|local|project items written into .forge/||NAME|a Pack::new("") used as a bag of items
+h17|pack-data|src/project.rs:260|Project::rule|delegate|project rule file written|forge-tests/src/project.rs:254||
+h17|pack-data|src/project.rs:265|Project::policy|delegate|project policy file written|forge-tests/src/project.rs:254||
+h17|pack-data|src/project.rs:270|Project::capability|delegate|project capability file written|forge-tests/src/project.rs:254||
+h17|pack-data|src/project.rs:275|Project::setup|delegate|project setup file written|forge-tests/src/project.rs:254||
+h17|pack-data|src/project.rs:280|Project::role|delegate|project role file written|forge-tests/src/project.rs:254||
+h17|pack-data|src/project.rs:285|Project::command|delegate|project command model file written|forge-tests/src/project.rs:254||
+h17|pack-data|src/project.rs:290|Project::data|delegate|project data file written|forge-tests/src/project.rs:254||
+h17|notes-text|src/project.rs:472|Project::take_notes|test|notes recorded so far, then cleared|||
+h17|notes-text|src/project.rs:480|Project::assert_note|test|assertion a note of a kind was recorded|forge-tests/src/report.rs:10,forge-tests/src/state.rs:190|DUP|
+h17|hooks-sess|src/project.rs:487|Project::session|delegate|session of the project|forge-tests/src/session.rs:58||
+h17|apply-writ|src/record.rs:11|None|copy|one [[table]] entry of a record|forge-apply/src/record.rs:406||string map instead of the typed record
+h17|apply-writ|src/record.rs:14|record_entries|copy|entries of a record file|forge-apply/src/record.rs:406|DUP,DR9|line reader: only \" unescaped (\\ stays doubled), arrays/inline tables kept as raw text
+h17|apply-writ|src/record.rs:34|record_table|delegate|entries of one record table|forge-tests/src/record.rs:14||
+h17|apply-writ|src/record.rs:40|recorded_files|delegate|owned files a record lists|forge-tests/src/record.rs:34||
+h17|apply-writ|src/record.rs:47|pin_version|delegate|Forge version pinned in the project lock|forge-tests/src/record.rs:54||
+h17|apply-writ|src/record.rs:54|pin_version_at|copy|Forge version pinned in a lock|forge-launcher/src/pin.rs:64||replaces the first "forge = " line anywhere (product requires the first key); inserts at top when absent
+h17|tool-resol|src/release.rs:14|triple|copy|platform triple of Forge's release archive|forge-core/src/platform.rs:65|DUP|agrees (Linux always musl)
+h17|state-cach|src/release.rs:64|cached_release|copy|cached Forge release path|forge-core/src/world/home.rs:88||<cache>/bin/forge-<version> restated
+h17|notes-text|src/report.rs:10|note_texts|test|texts of a report's notes of a kind|forge-tests/src/state.rs:190,forge-tests/src/run.rs:353|DUP|notes filtered by kind in three helpers
+h17|report-sta|src/report.rs:35|finding_tuples|test|findings of a rule as tuples|forge-tests/src/run.rs:385,forge-tests/src/run.rs:394||
+h17|report-sta|src/report.rs:63|entry|test|entry of a report section by id|||
+h17|report-sta|src/report.rs:72|find_id|test|first object with an id anywhere below a value|||deep variant of entry()
+h17|hooks-sess|src/run.rs:73|Forge::from_agent|test|run as from an agent (CLAUDECODE=1)|forge-core/src/world/env.rs:134||
+h17|notes-text|src/run.rs:281|Run::stderr_lines_prefixed|test|assertion every stderr line has the forge: prefix|||
+h17|packs-load|src/run.rs:302|Run::load_issues|test|load issues of a pack validate run|||
+h17|report-sta|src/run.rs:308|Run::findings|delegate|findings of a report|forge-tests/src/run.rs:414||
+h17|notes-text|src/run.rs:314|Run::notes|delegate|notes of a report|forge-tests/src/run.rs:414||
+h17|report-sta|src/run.rs:320|Run::findings_of|test|findings of a rule|||
+h17|report-sta|src/run.rs:326|Run::has_finding|test|assertion a finding of a rule|||
+h17|report-sta|src/run.rs:335|Run::has_finding_at|test|assertion a finding of a rule at a path|||
+h17|report-sta|src/run.rs:344|Run::no_finding|test|assertion no finding of a rule|||
+h17|notes-text|src/run.rs:353|Run::has_note_with|test|assertion a note of a kind containing a text|forge-tests/src/report.rs:10|DUP|
+h17|report-sta|src/run.rs:362|Run::ran|test|assertion a rule ran|||
+h17|report-sta|src/run.rs:371|Run::not_ran|test|assertion a rule did not run|||
+h17|report-sta|src/run.rs:385|Run::finding_paths|test|sorted finding paths of a rule|forge-tests/src/report.rs:35||
+h17|report-sta|src/run.rs:394|Run::finding_messages|test|finding messages of a rule|forge-tests/src/report.rs:35||
+h17|capabiliti|src/selector.rs:22|None|test|path of the shipped selector configuration|||reads a product crate file directly
+h17|capabiliti|src/selector.rs:24|None|test|variable holding the dummy selector key|||
+h17|capabiliti|src/selector.rs:26|None|test|dummy selector key|||pub, used only in selector
+h17|capabiliti|src/selector.rs:28|None|test|path selector calls are posted to|||
+h17|capabiliti|src/selector.rs:30|None|test|selector protocol the harness speaks|||
+h17|capabiliti|src/selector.rs:34|shipped|copy|field of the shipped selector configuration|forge-capabilities/src/config.rs:78|DUP,DR9|second reader of selector.yaml: top-level line match, a trailing "# comment" stays in the value
+h17|capabiliti|src/selector.rs:46|shipped_config_path|test|path of the shipped selector configuration||VIS|pub, used only by shipped(); reads a product crate's source file, not the binary
+h17|capabiliti|src/selector.rs:53|None|test|one scripted selector value|||
+h17|capabiliti|src/selector.rs:61|None|test|what the loopback selector answers|||
+h17|capabiliti|src/selector.rs:69|Script::value|test|scripted value of a statement|||
+h17|capabiliti|src/selector.rs:78|Script::reply|test|loopback selector reply to a call|||
+h17|capabiliti|src/selector.rs:101|None|test|loopback capability selector|||
+h17|capabiliti|src/selector.rs:118|Selector::start|test|loopback selector started|||
+h17|capabiliti|src/selector.rs:139|Selector::answers|test|statement answered for matching requests|||
+h17|capabiliti|src/selector.rs:146|Selector::always|test|statement answered for every call|||
+h17|capabiliti|src/selector.rs:151|Selector::omits|test|statement left out of every answer|||
+h17|capabiliti|src/selector.rs:156|Selector::status|test|selector answering a status|||
+h17|capabiliti|src/selector.rs:161|Selector::body|test|selector answering a body|||
+h17|capabiliti|src/selector.rs:166|Selector::requests|delegate|requests the selector got|forge-tests/src/http.rs:108|VIS|pub, used only by calls()
+h17|capabiliti|src/selector.rs:171|Selector::calls|test|selector call bodies|||
+h17|capabiliti|src/selector.rs:177|Selector::one_call|test|the one selector call|||
+h17|capabiliti|src/selector.rs:185|Selector::configure|test|project pointed at the loopback selector||LIT|timeout 3000 ms literal
+h17|capabiliti|src/selector.rs:194|Selector::consent|test|consent to the loopback selector|||
+h17|capabiliti|src/selector.rs:209|Selector::project|copy|committed applied project with selector consent|forge-tests/src/fixtures.rs:368|DUP|ready() sequence plus bundled_off and consent
+h17|capabiliti|src/selector.rs:226|write_selector_config|test|selector configuration file written|forge-capabilities/src/config.rs:78||
+h17|capabiliti|src/selector.rs:242|decisions|copy|decision lines of the capability log|forge-capabilities/src/log.rs:97,forge-capabilities/src/log.rs:44|DUP,DR9|second reader of the log format; agrees
+h17|capabiliti|src/selector.rs:261|None|copy|decision line of the capability log|forge-capabilities/src/log.rs:44||selected: bool
+h17|servers|src/serve.rs:17|None|test|start wait of a server|||also used as per-answer read timeout
+h17|servers|src/serve.rs:20|None|test|forge serve for one test|||
+h17|servers|src/serve.rs:27|Project::serve|test|forge serve started for one test|||
+h17|servers|src/serve.rs:44|Served::running|delegate|process of a served command|forge-tests/src/process.rs:115||
+h17|servers|src/serve.rs:49|Served::exited_within|delegate|whether the server ended within a wait|forge-tests/src/process.rs:168||
+h17|servers|src/serve.rs:55|Served::types_socket|test|type service socket answering|forge-tests/src/state.rs:83||
+h17|servers|src/serve.rs:66|Served::stop|test|server stopped (TERM then KILL)||LIT|10 s literal
+h17|servers|src/serve.rs:75|ask_socket|copy|JSON line exchange on a Unix socket|forge-services/src/socket.rs:105||START_SECS (a start wait) reused as the per-answer read timeout
+h17|hooks-sess|src/session.rs:25|None|test|one Claude Code session|||user_level: bool
+h17|hooks-sess|src/session.rs:37|None|test|one tool call|||
+h17|hooks-sess|src/session.rs:48|None|test|responses of a tool call carried through|||
+h17|state-cach|src/session.rs:76|Session::cold|copy|session with a cold cache|forge-tests/src/state.rs:101|DUP|private_cache + remove FORGE_TOOL_CACHE, as Project::cold
+h17|hooks-sess|src/session.rs:99|Session::unattended|test|unattended session (CLAUDE_CODE_ENTRYPOINT=sdk-cli)|||
+h17|hooks-sess|src/session.rs:104|Session::permission_mode|test|session permission mode|||
+h17|hooks-sess|src/session.rs:122|Session::as_subagent|test|session as a subagent|||
+h17|hooks-sess|src/session.rs:131|Session::call|test|tool call with a fresh tool_use_id|||
+h17|hooks-sess|src/session.rs:138|Session::call_without_id|test|tool call without id|||
+h17|hooks-sess|src/session.rs:143|Session::bash|delegate|Bash tool call|forge-tests/src/session.rs:131||
+h17|hooks-sess|src/session.rs:148|Session::write|delegate|Write tool call|forge-tests/src/session.rs:131||
+h17|hooks-sess|src/session.rs:153|Session::edit|delegate|Edit tool call|forge-tests/src/session.rs:131||
+h17|hooks-sess|src/session.rs:158|Session::read|delegate|Read tool call|forge-tests/src/session.rs:131||
+h17|hooks-sess|src/session.rs:169|Session::session_start|test|SessionStart hook||ERR|env file write error ignored (let _)
+h17|hooks-sess|src/session.rs:175|Session::prompt|delegate|UserPromptSubmit hook|forge-tests/src/session.rs:255||
+h17|hooks-sess|src/session.rs:180|Session::pre_tool|delegate|PreToolUse hook|forge-tests/src/session.rs:255||
+h17|hooks-sess|src/session.rs:185|Session::post_tool|delegate|PostToolUse hook|forge-tests/src/session.rs:255||
+h17|hooks-sess|src/session.rs:190|Session::post_tool_failure|test|PostToolUseFailure hook|forge-tests/src/session.rs:466||
+h17|hooks-sess|src/session.rs:198|Session::post_tool_types|delegate|post-tool-types hook|forge-tests/src/session.rs:255||
+h17|hooks-sess|src/session.rs:204|Session::batch_end|delegate|PostToolBatch hook|forge-tests/src/session.rs:255||
+h17|hooks-sess|src/session.rs:210|Session::stop|delegate|Stop hook|forge-tests/src/session.rs:255||
+h17|hooks-sess|src/session.rs:215|Session::stop_again|delegate|Stop hook continuing a block|forge-tests/src/session.rs:255||
+h17|hooks-sess|src/session.rs:220|Session::permission|delegate|PermissionRequest hook|forge-tests/src/session.rs:255||
+h17|hooks-sess|src/session.rs:225|Session::subagent_start|delegate|SubagentStart hook|forge-tests/src/session.rs:255||
+h17|hooks-sess|src/session.rs:230|Session::subagent_stop|delegate|SubagentStop hook|forge-tests/src/session.rs:255||
+h17|hooks-sess|src/session.rs:239|Session::notification|delegate|Notification hook|forge-tests/src/session.rs:255||
+h17|hooks-sess|src/session.rs:244|Session::session_end|delegate|SessionEnd hook|forge-tests/src/session.rs:255||
+h17|hooks-sess|src/session.rs:249|Session::trigger|delegate|trigger hook|forge-tests/src/session.rs:255||
+h17|hooks-sess|src/session.rs:255|Session::hook|delegate|hook of a Claude Code event|forge-tests/src/session.rs:290||
+h17|hooks-sess|src/session.rs:260|Session::input|test|hook input JSON of an event|forge-app/src/host/wire.rs:208||writer of what wire::parse reads
+h17|hooks-sess|src/session.rs:278|Session::transcript_path|test|transcript path of the session|||
+h17|hooks-sess|src/session.rs:283|Session::write_transcript|test|transcript written|||
+h17|hooks-sess|src/session.rs:290|Session::hook_raw|test|hook run with exact stdin|||
+h17|hooks-sess|src/session.rs:297|Session::hooks_at_once|test|hooks run at the same moment||VIS|pub, used only by post_tools_at_once
+h17|hooks-sess|src/session.rs:327|Session::post_tools_at_once|delegate|PostToolUse hooks run at the same moment|forge-tests/src/session.rs:297||
+h17|hooks-sess|src/session.rs:339|Session::dispatch|test|Claude Code dispatch of an event to Forge hook entries|forge-tests/src/fixtures.rs:437||walks settings like forge_entries; panics on non-JSON settings
+h17|hooks-sess|src/session.rs:372|Session::dispatch_call|delegate|dispatch of a tool call event|forge-tests/src/session.rs:339||
+h17|hooks-sess|src/session.rs:377|Session::hook_command|test|hook process of the session|||
+h17|hooks-sess|src/session.rs:392|Session::agent_bash|test|command line as the agent's Bash runs it|forge-tests/src/session.rs:421|DUP|sources CLAUDE_ENV_FILE, sets CLAUDE_PROJECT_DIR/CLAUDE_ENV_FILE
+h17|hooks-sess|src/session.rs:408|Session::write_through|test|Write carried through the hooks|||
+h17|hooks-sess|src/session.rs:421|Session::bash_through|copy|Bash command carried through the hooks|forge-tests/src/session.rs:392|DUP|runs /bin/sh -c without sourcing the env file SessionStart exported; agent_bash sources it
+h17|hooks-sess|src/session.rs:437|contexts|test|added context of responses joined|forge-tests/tests/forge/s05_norms_capabilities_setups/norms.rs:36||
+h17|hooks-sess|src/session.rs:445|matcher_matches|test|whether a settings matcher matches a tool|forge-app/src/host/hooks.rs:100||Claude Code matcher semantics (absent, "", * match all; else anchored regex)
+h17|hooks-sess|src/session.rs:455|forge_hook_of|copy|hook event of a Forge hook wrapper command|forge-tests/src/fixtures.rs:467,forge-app/src/host/hooks.rs:122|DUP|matches "claude-forge hook " without exec and keeps the first word; hook_event_of keeps the whole rest
+h17|hooks-sess|src/session.rs:466|call_fields|local|tool call fields of a hook input|||
+h17|hooks-sess|src/session.rs:479|None|test|one hook process answer|||
+h17|hooks-sess|src/session.rs:500|HookResponse::json|test|hook stdout as JSON|||
+h17|hooks-sess|src/session.rs:507|HookResponse::specific|local|hookSpecificOutput field|forge-app/src/host/wire.rs:253||
+h17|hooks-sess|src/session.rs:511|HookResponse::specific_str|local|hookSpecificOutput text field|forge-app/src/host/wire.rs:253||
+h17|hooks-sess|src/session.rs:516|HookResponse::decision|test|permissionDecision of a response|forge-app/src/host/wire.rs:253||
+h17|hooks-sess|src/session.rs:521|HookResponse::reason|test|permissionDecisionReason of a response|forge-app/src/host/wire.rs:253||
+h17|hooks-sess|src/session.rs:526|HookResponse::updated_input|test|updatedInput of a response|forge-app/src/host/wire.rs:253||
+h17|hooks-sess|src/session.rs:531|HookResponse::context|test|additionalContext of a response|forge-app/src/host/wire.rs:253||
+h17|hooks-sess|src/session.rs:536|HookResponse::system_message|test|systemMessage of a response|forge-app/src/host/wire.rs:253||
+h17|hooks-sess|src/session.rs:541|HookResponse::block_reason|test|subagent block reason of a response|forge-app/src/host/wire.rs:253||
+h17|hooks-sess|src/session.rs:550|HookResponse::verdict|test|permission request verdict of a response|forge-app/src/host/wire.rs:253||
+h17|hooks-sess|src/session.rs:555|HookResponse::terminal_sequence|test|terminalSequence of a response|forge-app/src/host/wire.rs:253||
+h17|hooks-sess|src/session.rs:563|HookResponse::no_opinion|test|assertion a hook has no opinion|||
+h17|hooks-sess|src/session.rs:571|HookResponse::permission_is|local|assertion of a permission decision|||
+h17|hooks-sess|src/session.rs:584|HookResponse::denies|delegate|assertion a deny|forge-tests/src/session.rs:571||
+h17|hooks-sess|src/session.rs:590|HookResponse::asks|delegate|assertion an ask|forge-tests/src/session.rs:571||
+h17|hooks-sess|src/session.rs:596|HookResponse::allows|test|assertion an allow|||
+h17|hooks-sess|src/session.rs:606|HookResponse::not_refused|test|assertion neither deny nor ask|||
+h17|hooks-sess|src/session.rs:616|HookResponse::has_context|test|assertion added context contains a text|||
+h17|hooks-sess|src/session.rs:626|HookResponse::context_lacks|test|assertion context lacks a text|||
+h17|hooks-sess|src/session.rs:635|HookResponse::blocks|delegate|assertion a Stop block|forge-tests/src/session.rs:616|NAME|is has_context: a Stop block and plain context render the same, so it cannot tell them apart
+h17|hooks-sess|src/session.rs:641|HookResponse::blocks_subagent|test|assertion a subagent block|||
+h17|hooks-sess|src/session.rs:651|HookResponse::has_message|test|assertion a message for the person|||
+h17|hooks-sess|src/session.rs:661|HookResponse::wakes|test|assertion a wake|forge-app/src/host/wire.rs:45|LIT|exit 2 restates WAKE_EXIT
+h17|hooks-sess|src/session.rs:669|HookResponse::exit0|local|assertion the hook exited 0|||
+h17|state-cach|src/state.rs:16|repo_id|copy|repo id of a repository root|forge-core/src/world/home.rs:28,forge-core/src/world/home.rs:33,forge-services/src/socket.rs:22|DUP|hashes display() string (product: encoded bytes) and falls back to the unresolved path when canonicalize fails (product errors)
+h17|state-cach|src/state.rs:25|Project::repo_id|delegate|repo id of the project|forge-tests/src/state.rs:16||
+h17|state-cach|src/state.rs:30|Project::repo_state|copy|repository state directory|forge-core/src/world/home.rs:229||
+h17|state-cach|src/state.rs:35|Project::machine_record|copy|machine record path|forge-core/src/world/home.rs:249||
+h17|state-cach|src/state.rs:40|Project::session_store|copy|session store directory|forge-core/src/world/home.rs:264||
+h17|state-cach|src/state.rs:45|Project::user_session_store|copy|user-level session store directory|forge-core/src/world/home.rs:264||
+h17|state-cach|src/state.rs:50|Project::rule_state|copy|rule state directory|forge-check/src/run.rs:205||product decides it in forge-check, not Home
+h17|state-cach|src/state.rs:55|Project::capability_log_path|copy|capability log path|forge-core/src/world/home.rs:269|VIS|pub, used only by capability_log
+h17|state-cach|src/state.rs:60|Project::capability_log|test|capability log text|||absent or unreadable gives empty
+h17|state-cach|src/state.rs:65|Project::facts_dir|copy|facts directory|forge-core/src/world/home.rs:279||
+h17|state-cach|src/state.rs:70|Project::selector_dir|copy|selector consent directory|forge-core/src/world/home.rs:289||
+h17|state-cach|src/state.rs:77|Project::config_root|copy|config root of the sandbox|forge-core/src/world/home.rs:116,forge-tests/src/project.rs:78|DUP|config/forge also hard-coded in Project::without_git
+h17|servers|src/state.rs:83|Project::types_socket|copy|type service socket of the repository|forge-core/src/world/home.rs:212,forge-services/src/socket.rs:22||long-path fallback takes ANY forge-<16hex>.sock in TMPDIR, not the hash of this repo's socket path
+h17|state-cach|src/state.rs:101|Project::cold|test|command with a cold cache|forge-tests/src/session.rs:76|DUP|
+h17|packs-load|src/state.rs:113|Project::pack_validate|test|forge pack validate --json run|||
+h17|packs-load|src/state.rs:119|Project::load_errors|test|load issues that make validate exit 1||VIS|pub, no test calls it directly
+h17|packs-load|src/state.rs:127|Project::assert_refused|dead|assertion a load issue in a file saying a text||DEAD|no caller in src or tests
+h17|packs-load|src/state.rs:140|Project::assert_refused_at|test|assertion a load issue at a pointer|||
+h17|packs-load|src/state.rs:154|Project::assert_refused_saying|test|assertion a load issue saying a text|||
+h17|packs-load|src/state.rs:165|Project::assert_loads|test|assertion the packs load|||
+h17|report-sta|src/state.rs:174|Project::status_text|test|forge status as text (must succeed)|||
+h17|report-sta|src/state.rs:182|Project::explain|test|forge explain --json (must succeed)|||
+h17|notes-text|src/state.rs:190|Project::take_notes_of|test|notes of a kind recorded so far|forge-tests/src/report.rs:10|DUP|
+h17|notes-text|src/state.rs:196|Project::take_note_texts|test|texts of every note recorded so far|||
+h17|notes-text|src/terminal.rs:258|clean|copy|terminal escape sequences removed|forge-tools/src/output.rs:8|DUP|CSI parameter class [0-9;?<=>] lacks ":" (product [0-?]); also normalises CR
+h17|tool-resol|src/uv.rs:17|asset_key|copy|asset key of this machine in a tool pin|forge-tests/src/npm.rs:29,forge-tools/src/provision.rs:45|DUP|identical to npm::asset_key; no musl key
+h17|tool-resol|src/uv.rs:28|pinned_uv|copy|executable of the pinned uv|forge-tests/src/npm.rs:86,forge-tests/src/npm.rs:42,forge-tests/src/fixtures.rs:220,forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:49|DUP|pin read inline (npm has pin()); ignores FORGE_TEST_TOOL_CACHE
+h17|tool-resol|src/uv.rs:54|download|copy|pinned release unpacked into a directory once|forge-tests/src/npm.rs:67,forge-core/src/archive.rs:55|DUP|tar --strip-components=1 vs npm unzip+move
+h17|tool-resol|src/uv.rs:72|Project::uv|test|pinned uv command in the project|forge-tests/src/uv.rs:107,forge-tests/src/uv.rs:129,forge-tests/src/pack_test.rs:167|DUP|UV_PYTHON_INSTALL_DIR/UV_CACHE_DIR/UV_PYTHON_PREFERENCE set again in tool_bin, python312 (twice) and pack_test::ensure
+h17|pack-data|src/uv.rs:88|six_project|test|uv project fixture declaring six|||
+h17|tool-resol|src/uv.rs:107|tool_bin|test|executables of a PyPI tool installed by uv|forge-tests/src/uv.rs:72|DUP|raw Command: inherits the developer's whole environment, unlike the sandbox env of Project::uv
+h17|tool-resol|src/uv.rs:129|python312|test|interpreter of the managed Python 3.12|forge-tests/src/uv.rs:72|DUP|raw Command with the uv env built twice (find and install); inherits the developer's environment
+h17|tool-resol|src/uv.rs:153|pypi_mirror|copy|PyPI index of the mirror|forge-tests/src/http.rs:183|DUP|same value as package_mirrors' UV_DEFAULT_INDEX

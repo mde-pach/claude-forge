@@ -1,0 +1,1489 @@
+{
+ "interrupt during a run": {
+  "items": [
+   "08.38"
+  ],
+  "cites": {
+   "crates/forge-core/src/world/interrupt.rs:1": "module",
+   "crates/forge-core/src/world/proc.rs:261": "fn kill_running",
+   "crates/forge-check/src/policy.rs:22": "enum Judged",
+   "crates/forge-check/src/error.rs:8": "enum CheckError"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s08_runs/steps.rs:527",
+   "crates/forge-tests/tests/forge/s08_runs/steps.rs:572"
+  ]
+ },
+ "download mirror": {
+  "items": [
+   "12.54"
+  ],
+  "cites": {
+   "crates/forge-core/src/world/http.rs:1": "module",
+   "crates/forge-core/src/world/http.rs:22": "enum HttpError",
+   "crates/forge-core/src/world/http.rs:125": "struct DownloadsFile"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s12_distribution/launcher.rs:245"
+  ]
+ },
+ "preferred-tool migration norm and capability": {
+  "items": [
+   "05.107"
+  ],
+  "cites": {
+   "crates/forge-app/src/report/mod.rs:287": "struct MoveLine",
+   "crates/forge-app/src/report/sources/machine.rs:43": "fn moves",
+   "crates/forge-packs/src/wire/pack.rs:13": "struct PackFile",
+   "crates/forge-packs/src/wire/pack.rs:34": "struct Migration",
+   "crates/forge-packs/src/wire/tool.rs:21": "struct ToolFile",
+   "crates/forge-packs/src/wire/tool.rs:142": "struct Range",
+   "crates/forge-packs/src/load/migrations.rs:1": "module",
+   "crates/forge-packs/src/load/migrations.rs:52": "fn of_tool",
+   "crates/forge-packs/src/model/support.rs:259": "struct VersionSpan",
+   "crates/forge-packs/src/model/support.rs:278": "struct Guide",
+   "crates/forge-packs/src/model/support.rs:289": "struct Preferred",
+   "crates/forge-packs/src/model/support.rs:300": "struct Before",
+   "crates/forge-packs/src/model/support.rs:414": "struct Tool",
+   "crates/forge-packs/src/model/items.rs:74": "struct Pack",
+   "crates/forge-packs/src/model/items.rs:104": "struct Migration",
+   "crates/forge-packs/src/model/items.rs:955": "struct Capability"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs:25",
+   "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs:55",
+   "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs:84",
+   "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs:107",
+   "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs:132",
+   "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs:151",
+   "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs:178",
+   "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs:195",
+   "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs:222",
+   "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs:235",
+   "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs:249",
+   "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs:419",
+   "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs:466"
+  ]
+ },
+ "environment entry chosen for a unit": {
+  "items": [
+   "03.66"
+  ],
+  "cites": {
+   "crates/forge-app/src/wiring.rs:77": "struct FactsUnit",
+   "crates/forge-app/src/wiring.rs:144": "fn of",
+   "crates/forge-app/src/wiring.rs:343": "struct WithEnvironments",
+   "crates/forge-app/src/environments.rs:1": "module",
+   "crates/forge-app/src/environments.rs:99": "fn find",
+   "crates/forge-model/src/ports.rs:153": "fn environment",
+   "crates/forge-packs/src/model/ecosystem.rs:152": "struct EnvEntry",
+   "crates/forge-packs/src/model/environment.rs:35": "struct Environment",
+   "crates/forge-packs/src/model/environment.rs:127": "enum Otherwise",
+   "crates/forge-packs/src/model/condition.rs:224": "enum Atom",
+   "crates/forge-check/src/base_tree.rs:1": "module",
+   "crates/forge-check/src/base_tree.rs:40": "struct Ground",
+   "crates/forge-check/src/tools.rs:34": "fn environments",
+   "crates/forge-check/src/tools.rs:44": "fn environments",
+   "crates/forge-tools/src/resolve.rs:34": "enum Provenance",
+   "crates/forge-tools/src/unit.rs:16": "struct EnvironmentRecord",
+   "crates/forge-tools/src/unit.rs:56": "fn environments"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s03_conditions/managers.rs:20",
+   "crates/forge-tests/tests/forge/s03_conditions/managers.rs:169",
+   "crates/forge-tests/tests/forge/s03_conditions/managers.rs:184",
+   "crates/forge-tests/tests/forge/s03_conditions/managers.rs:195",
+   "crates/forge-tests/tests/forge/s03_conditions/managers.rs:204",
+   "crates/forge-tests/tests/forge/s03_conditions/environments.rs:50",
+   "crates/forge-tests/tests/forge/s03_conditions/environments.rs:67"
+  ]
+ },
+ "launcher call of a tool": {
+  "items": [
+   "06.102"
+  ],
+  "cites": {
+   "crates/forge-app/src/exec.rs:1": "module",
+   "crates/forge-app/src/exec.rs:92": "fn write_launchers",
+   "crates/forge-app/src/wiring.rs:296": "fn of_specs",
+   "crates/forge-app/src/hook/cache.rs:92": "struct Exposed",
+   "crates/forge-core/src/world/home.rs:200": "fn launch_root",
+   "crates/forge-cli/src/cli.rs:24": "enum Command",
+   "crates/forge-tools/src/provision/path.rs:1": "module",
+   "crates/forge-tools/src/provision/path.rs:53": "fn path_dirs",
+   "crates/forge-tools/src/resolve.rs:443": "fn launch_words",
+   "crates/forge-tools/src/launch.rs:1": "module"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/provisioning.rs:407",
+   "crates/forge-tests/tests/forge/s06_tools/provisioning.rs:433",
+   "crates/forge-tests/tests/forge/s06_tools/provisioning.rs:447",
+   "crates/forge-tests/tests/forge/s06_tools/provisioning.rs:459"
+  ]
+ },
+ "engine functions": {
+  "items": [
+   "04.72"
+  ],
+  "cites": {
+   "crates/forge-packs/src/model/code.rs:205": "enum Builtin",
+   "crates/forge-packs/src/model/items.rs:299": "enum Action",
+   "crates/forge-cli/src/internal.rs:44": "fn call",
+   "crates/forge-check/src/policy.rs:32": "enum TestEdits",
+   "crates/forge-check/src/manifest.rs:1": "module",
+   "crates/forge-check/src/exec/mod.rs:36": "trait EngineFunctions",
+   "crates/forge-check/src/exec/mod.rs:43": "struct Exec",
+   "crates/forge-check/src/functions/locks.rs:1": "module",
+   "crates/forge-check/src/functions/locks.rs:55": "fn lock_sync",
+   "crates/forge-check/src/functions/locks.rs:131": "fn lock_updated",
+   "crates/forge-check/src/functions/mod.rs:1": "module",
+   "crates/forge-check/src/functions/mod.rs:53": "const FUNCTIONS",
+   "crates/forge-check/src/functions/mod.rs:60": "fn register",
+   "crates/forge-check/src/functions/tests.rs:1": "module",
+   "crates/forge-check/src/functions/tests.rs:226": "fn test_edits",
+   "crates/forge-sdk/src/registry.rs:212": "fn builtins"
+  },
+  "tests": [
+   "crates/forge-cli/tests/refusals.rs:886"
+  ]
+ },
+ "pass of a test case": {
+  "items": [
+   "02.64",
+   "04.84"
+  ],
+  "cites": {
+   "crates/forge-app/src/check.rs:128": "struct Checker",
+   "crates/forge-app/src/check.rs:228": "fn run_unserved",
+   "crates/forge-app/src/pack/files.rs:59": "fn clear",
+   "crates/forge-app/src/pack/mod.rs:124": "struct RuleCases",
+   "crates/forge-app/src/pack/project.rs:21": "fn case_config",
+   "crates/forge-app/src/pack/judge.rs:1": "module",
+   "crates/forge-app/src/pack/judge.rs:146": "fn judge",
+   "crates/forge-app/src/pack/judge.rs:266": "fn verdict",
+   "crates/forge-check/src/run/jobs.rs:25": "fn tool_job",
+   "crates/forge-apply/src/desired/mod.rs:173": "fn tool_configs"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s02_packs/validation.rs:199",
+   "crates/forge-tests/tests/forge/s04_rules/rules/fix_tests.rs:89",
+   "crates/forge-tests/tests/forge/s04_rules/rules/fix_tests.rs:109"
+  ]
+ },
+ "capability has no test cases": {
+  "items": [
+   "05.62"
+  ],
+  "cites": {
+   "crates/forge-capabilities/src/digest.rs:56": "fn first_prompt"
+  },
+  "tests": []
+ },
+ "uncovered version note": {
+  "items": [
+   "06.28"
+  ],
+  "cites": {
+   "crates/forge-packs/src/model/tool_version.rs:1": "module",
+   "crates/forge-packs/src/model/tool_version.rs:23": "enum Uncovered",
+   "crates/forge-tools/src/resolve.rs:80": "enum Unavailable"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/resolution.rs:293"
+  ]
+ },
+ "pins installed by apply": {
+  "items": [
+   "06.99"
+  ],
+  "cites": {
+   "crates/forge-app/src/apply/mod.rs:202": "fn provision",
+   "crates/forge-app/src/servers.rs:274": "fn mcp_pins",
+   "crates/forge-app/src/analysis.rs:24": "struct Analysis",
+   "crates/forge-tools/src/provision.rs:277": "struct ProvisionReport",
+   "crates/forge-tools/src/provision.rs:299": "struct Provisioner",
+   "crates/forge-tools/src/provision.rs:635": "fn ensure_all"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/provisioning.rs:318"
+  ]
+ },
+ "bundled-only pack powers": {
+  "items": [
+   "01.16",
+   "02.42"
+  ],
+  "cites": {
+   "crates/forge-packs/src/load/code.rs:18": "fn shape_error",
+   "crates/forge-packs/src/load/code.rs:30": "fn code_entries",
+   "crates/forge-packs/src/load/code.rs:48": "fn declare"
+  },
+  "tests": [
+   "crates/forge-cli/tests/refusals.rs:331"
+  ]
+ },
+ "project's own tool choices followed": {
+  "items": [
+   "01.23"
+  ],
+  "cites": {},
+  "tests": []
+ },
+ "where downloads may happen": {
+  "items": [
+   "01.32"
+  ],
+  "cites": {},
+  "tests": []
+ },
+ "how a rule or policy test case runs": {
+  "items": [
+   "02.63"
+  ],
+  "cites": {},
+  "tests": [
+   "crates/forge-tests/tests/forge/s02_packs/validation.rs:177"
+  ]
+ },
+ "one environment for every reader in a run": {
+  "items": [
+   "03.70"
+  ],
+  "cites": {
+   "crates/forge-app/src/servers.rs:347": "fn package_dir",
+   "crates/forge-app/src/wiring.rs:132": "struct FactsUnits",
+   "crates/forge-app/src/wiring.rs:192": "fn environment_lines",
+   "crates/forge-app/src/wiring.rs:216": "fn at_root",
+   "crates/forge-app/src/wiring.rs:227": "fn environments",
+   "crates/forge-app/src/report/mod.rs:237": "struct ToolsSection",
+   "crates/forge-app/src/report/sources/mod.rs:29": "struct Sources",
+   "crates/forge-app/src/environments.rs:1": "module",
+   "crates/forge-app/src/environments.rs:59": "fn all",
+   "crates/forge-tools/src/unit.rs:16": "struct EnvironmentRecord"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s03_conditions/environments.rs:125"
+  ]
+ },
+ "locks engine data": {
+  "items": [
+   "03.57"
+  ],
+  "cites": {
+   "crates/forge-packs/src/model/data.rs:22": "struct Lock",
+   "crates/forge-packs/src/model/data.rs:211": "impl EngineData",
+   "crates/forge-check/src/functions/locks.rs:1": "module"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s03_conditions/ecosystem_data.rs:37"
+  ]
+ },
+ "test-blocks engine data": {
+  "items": [
+   "03.63"
+  ],
+  "cites": {
+   "crates/forge-packs/src/model/data.rs:161": "struct TestBlock",
+   "crates/forge-packs/src/model/data.rs:211": "impl EngineData",
+   "crates/forge-check/src/functions/tests.rs:1": "module"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s03_conditions/ecosystem_data.rs:130"
+  ]
+ },
+ "forbid-mode findings": {
+  "items": [
+   "04.23"
+  ],
+  "cites": {},
+  "tests": [
+   "crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:39"
+  ]
+ },
+ "ast-grep-ignore suppression": {
+  "items": [
+   "04.26"
+  ],
+  "cites": {},
+  "tests": [
+   "crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:99"
+  ]
+ },
+ "grep enforcement line match": {
+  "items": [
+   "04.30"
+  ],
+  "cites": {
+   "crates/forge-packs/src/model/grep.rs:1": "module",
+   "crates/forge-check/src/exec/pattern.rs:1": "module",
+   "crates/forge-check/src/exec/pattern.rs:122": "fn scan",
+   "crates/forge-check/src/exec/pattern.rs:167": "fn run"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:125"
+  ]
+ },
+ "unless group drop of a grep match": {
+  "items": [
+   "04.36"
+  ],
+  "cites": {
+   "crates/forge-packs/src/model/grep.rs:37": "struct GrepPattern",
+   "crates/forge-packs/src/model/grep.rs:83": "struct GrepUnless"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:246"
+  ]
+ },
+ "record key and stage filters": {
+  "items": [
+   "04.39"
+  ],
+  "cites": {
+   "crates/forge-packs/src/model/grep.rs:93": "struct RecordAfter"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:296"
+  ]
+ },
+ "tool enforcement codes and settings": {
+  "items": [
+   "04.43"
+  ],
+  "cites": {
+   "crates/forge-packs/src/load/items/enforce.rs:112": "fn tool_check",
+   "crates/forge-packs/src/model/support.rs:313": "struct CodePlaces",
+   "crates/forge-packs/src/model/items.rs:484": "fn served_tools"
+  },
+  "tests": [
+   "crates/forge-cli/tests/refusals.rs:1121"
+  ]
+ },
+ "findings of a tool enforcement in a run": {
+  "items": [
+   "04.48"
+  ],
+  "cites": {
+   "crates/forge-check/src/run/jobs.rs:25": "fn tool_job"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s04_rules/rules/tool_keys.rs:66",
+   "crates/forge-tests/tests/forge/s04_rules/rules/tool_keys.rs:78"
+  ]
+ },
+ "run enforcement phase and actions": {
+  "items": [
+   "04.67"
+  ],
+  "cites": {
+   "crates/forge-check/src/exec/action.rs:1": "module",
+   "crates/forge-check/src/exec/action/tool.rs:1": "module"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:236"
+  ]
+ },
+ "kinds of action": {
+  "items": [
+   "04.68"
+  ],
+  "cites": {},
+  "tests": [
+   "crates/forge-cli/tests/refusals.rs:847"
+  ]
+ },
+ "files action must take files": {
+  "items": [
+   "04.69"
+  ],
+  "cites": {
+   "crates/forge-packs/src/load/checks.rs:227": "fn files_action"
+  },
+  "tests": [
+   "crates/forge-cli/tests/refusals.rs:860"
+  ]
+ },
+ "shell command action environment and placeholders": {
+  "items": [
+   "04.73"
+  ],
+  "cites": {
+   "crates/forge-check/src/exec/shell.rs:1": "module",
+   "crates/forge-check/src/exec/shell.rs:164": "fn expand"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:277"
+  ]
+ },
+ "shell command output lines": {
+  "items": [
+   "04.74"
+  ],
+  "cites": {
+   "crates/forge-check/src/exec/shell.rs:1": "module",
+   "crates/forge-check/src/exec/shell.rs:116": "fn file_line",
+   "crates/forge-check/src/exec/shell.rs:123": "fn lines"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:311"
+  ]
+ },
+ "files mapping of a run": {
+  "items": [
+   "04.129"
+  ],
+  "cites": {
+   "crates/forge-packs/src/load/items.rs:257": "const RELATED_KEY",
+   "crates/forge-packs/src/load/mod.rs:64": "struct Ctx",
+   "crates/forge-packs/src/load/data.rs:86": "fn check_related",
+   "crates/forge-packs/src/load/items/enforce.rs:191": "fn run_check",
+   "crates/forge-packs/src/load/items/enforce.rs:216": "fn files_via",
+   "crates/forge-packs/src/model/files.rs:125": "struct RelatedRule",
+   "crates/forge-packs/src/model/items.rs:288": "enum FilesVia",
+   "crates/forge-check/src/exec/files/related.rs:178": "fn files_via",
+   "crates/forge-check/src/run/base.rs:242": "fn mapped_are_the_changes",
+   "crates/forge-check/src/run/jobs.rs:166": "fn run_job"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:410"
+  ]
+ },
+ "fix action order": {
+  "items": [
+   "04.78"
+  ],
+  "cites": {
+   "crates/forge-packs/src/load/items/rule.rs:166": "fn fix",
+   "crates/forge-check/src/exec/action/fix.rs:1": "module",
+   "crates/forge-check/src/exec/action/fix.rs:12": "fn fix",
+   "crates/forge-check/src/run/jobs.rs:81": "fn fix_job"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s04_rules/rules/fix_tests.rs:23"
+  ]
+ },
+ "fix result as lint result": {
+  "items": [
+   "04.81"
+  ],
+  "cites": {
+   "crates/forge-packs/src/load/checks.rs:298": "fn reports",
+   "crates/forge-packs/src/model/items.rs:577": "struct Fix",
+   "crates/forge-check/src/exec/action.rs:1": "module",
+   "crates/forge-check/src/exec/action/fix.rs:1": "module",
+   "crates/forge-check/src/exec/action/fix.rs:12": "fn fix"
+  },
+  "tests": [
+   "crates/forge-cli/tests/refusals.rs:921"
+  ]
+ },
+ "shape and install of a rule test case": {
+  "items": [
+   "04.83"
+  ],
+  "cites": {
+   "crates/forge-app/src/pack/rules.rs:83": "fn prepare",
+   "crates/forge-app/src/pack/mod.rs:124": "struct RuleCases",
+   "crates/forge-app/src/pack/install.rs:1": "module",
+   "crates/forge-app/src/pack/install.rs:55": "fn declare_deps",
+   "crates/forge-packs/src/load/items/rule.rs:173": "fn literal_path",
+   "crates/forge-packs/src/load/items/rule.rs:186": "fn rule_tests",
+   "crates/forge-packs/src/model/items.rs:593": "enum RuleCase",
+   "crates/forge-packs/src/model/ecosystem.rs:16": "struct Ecosystem",
+   "crates/forge-packs/src/model/environment.rs:84": "struct Install",
+   "crates/forge-sdk/src/ecosystem.rs:170": "struct TestPackage"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s04_rules/rules/fix_tests.rs:45",
+   "crates/forge-tests/tests/forge/s04_rules/rules/fix_tests.rs:68"
+  ]
+ },
+ "apply rounds after a setup": {
+  "items": [
+   "05.80"
+  ],
+  "cites": {
+   "crates/forge-app/src/apply/mod.rs:24": "const ROUNDS",
+   "crates/forge-app/src/apply/mod.rs:121": "struct Totals",
+   "crates/forge-app/src/apply/mod.rs:156": "enum Round",
+   "crates/forge-app/src/apply/round.rs:174": "fn setups",
+   "crates/forge-app/src/apply/round.rs:236": "fn round"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:366"
+  ]
+ },
+ "declined include and the audit": {
+  "items": [
+   "05.90"
+  ],
+  "cites": {
+   "crates/forge-app/src/apply/mod.rs:1": "module",
+   "crates/forge-app/src/project.rs:240": "fn setup_off",
+   "crates/forge-app/src/report/mod.rs:169": "struct SetupsSection",
+   "crates/forge-app/src/report/sources/mod.rs:198": "fn build",
+   "crates/forge-app/src/pipeline.rs:166": "fn prepare"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:549"
+  ]
+ },
+ "pinned entry of a project tool": {
+  "items": [
+   "06.5"
+  ],
+  "cites": {
+   "crates/forge-packs/src/load/support/tool.rs:20": "struct ReadTool",
+   "crates/forge-packs/src/load/support/tool.rs:59": "fn read_tool"
+  },
+  "tests": [
+   "crates/forge-cli/tests/refusals.rs:1258",
+   "crates/forge-tests/tests/forge/s06_tools/files.rs:18"
+  ]
+ },
+ "one resolution per tool and unit in a run": {
+  "items": [
+   "06.11"
+  ],
+  "cites": {
+   "crates/forge-check/src/tools.rs:1": "module",
+   "crates/forge-tools/src/resolve.rs:1": "module",
+   "crates/forge-tools/src/resolve.rs:655": "struct ToolTable"
+  },
+  "tests": []
+ },
+ "uncached version query": {
+  "items": [
+   "06.13"
+  ],
+  "cites": {
+   "crates/forge-packs/src/model/tool_version.rs:42": "struct VersionRead",
+   "crates/forge-tools/src/resolve.rs:594": "fn version_of"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/resolution.rs:45"
+  ]
+ },
+ "version of a pin": {
+  "items": [
+   "06.16"
+  ],
+  "cites": {},
+  "tests": []
+ },
+ "project source entry and its provenance": {
+  "items": [
+   "06.17"
+  ],
+  "cites": {
+   "crates/forge-app/src/environments.rs:59": "fn all",
+   "crates/forge-tools/src/resolve.rs:509": "fn in_environment"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/resolution.rs:56",
+   "crates/forge-tests/tests/forge/s06_tools/resolution.rs:66",
+   "crates/forge-tests/tests/forge/s06_tools/resolution.rs:502"
+  ]
+ },
+ "project tool run by the environment's launch": {
+  "items": [
+   "06.18"
+  ],
+  "cites": {
+   "crates/forge-app/src/servers.rs:136": "fn resolving",
+   "crates/forge-app/src/wiring.rs:77": "struct FactsUnit",
+   "crates/forge-app/src/wiring.rs:263": "fn declared",
+   "crates/forge-packs/src/model/ecosystem.rs:152": "struct EnvEntry",
+   "crates/forge-tools/src/resolve.rs:34": "enum Provenance",
+   "crates/forge-tools/src/resolve.rs:355": "fn resolve_one",
+   "crates/forge-tools/src/resolve.rs:443": "fn launch_words",
+   "crates/forge-tools/src/resolve.rs:509": "fn in_environment",
+   "crates/forge-tools/src/unit.rs:16": "struct EnvironmentRecord",
+   "crates/forge-tools/src/unit.rs:59": "fn declares"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/resolution.rs:387"
+  ]
+ },
+ "project entry yields only the project's": {
+  "items": [
+   "06.19"
+  ],
+  "cites": {},
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/resolution.rs:77"
+  ]
+ },
+ "declared tool missing from environment note": {
+  "items": [
+   "06.20"
+  ],
+  "cites": {
+   "crates/forge-app/src/wiring.rs:77": "struct FactsUnit",
+   "crates/forge-app/src/wiring.rs:263": "fn declared",
+   "crates/forge-app/src/wiring.rs:364": "struct ToolsConfigured",
+   "crates/forge-app/src/hook/runtime/planning.rs:244": "struct ToolsConfigured",
+   "crates/forge-model/src/ports.rs:120": "trait ToolConfigs",
+   "crates/forge-model/src/plan.rs:125": "enum NotInEffect",
+   "crates/forge-packs/src/model/support.rs:83": "enum SourceSpec",
+   "crates/forge-check/src/exec/action/tool.rs:21": "fn tool_op",
+   "crates/forge-check/src/run/steps.rs:259": "fn runs_as",
+   "crates/forge-tools/src/resolve.rs:51": "struct ResolvedTool",
+   "crates/forge-tools/src/resolve.rs:471": "fn search",
+   "crates/forge-tools/src/resolve.rs:536": "fn declared_missing",
+   "crates/forge-tools/src/unit.rs:59": "fn declares"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/resolution.rs:102",
+   "crates/forge-tests/tests/forge/s06_tools/resolution.rs:116",
+   "crates/forge-tests/tests/forge/s06_tools/resolution.rs:136"
+  ]
+ },
+ "runtime of a launched tool": {
+  "items": [
+   "06.21"
+  ],
+  "cites": {
+   "crates/forge-packs/src/model/ecosystem.rs:152": "struct EnvEntry",
+   "crates/forge-tools/src/unit.rs:16": "struct EnvironmentRecord"
+  },
+  "tests": []
+ },
+ "path source entry": {
+  "items": [
+   "06.22"
+  ],
+  "cites": {},
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/resolution.rs:163"
+  ]
+ },
+ "pinned source entry": {
+  "items": [
+   "06.24"
+  ],
+  "cites": {
+   "crates/forge-app/src/servers.rs:136": "fn resolving",
+   "crates/forge-tools/src/resolve.rs:409": "fn pin_exe",
+   "crates/forge-tools/src/resolve.rs:561": "fn pin_search",
+   "crates/forge-tools/src/provision.rs:299": "struct Provisioner",
+   "crates/forge-tools/src/provision.rs:459": "fn ensure"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/resolution.rs:186",
+   "crates/forge-tests/tests/forge/s06_tools/resolution.rs:195",
+   "crates/forge-tests/tests/forge/s06_tools/resolution.rs:205"
+  ]
+ },
+ "substitute selection": {
+  "items": [
+   "06.26"
+  ],
+  "cites": {
+   "crates/forge-packs/src/model/support.rs:147": "struct Substitute",
+   "crates/forge-tools/src/resolve.rs:332": "fn resolve"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/resolution.rs:249",
+   "crates/forge-tests/tests/forge/s06_tools/resolution.rs:263"
+  ]
+ },
+ "id carried after substitution": {
+  "items": [
+   "06.27"
+  ],
+  "cites": {
+   "crates/forge-tools/src/resolve.rs:51": "struct ResolvedTool"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/resolution.rs:276"
+  ]
+ },
+ "note of an unavailable reason": {
+  "items": [
+   "06.29"
+  ],
+  "cites": {
+   "crates/forge-check/src/outcome.rs:37": "enum Skip",
+   "crates/forge-tools/src/resolve.rs:1": "module",
+   "crates/forge-tools/src/resolve.rs:80": "enum Unavailable",
+   "crates/forge-tools/src/resolve.rs:149": "fn note_kind",
+   "crates/forge-tools/src/resolve.rs:162": "fn note",
+   "crates/forge-tools/src/provision.rs:690": "fn no_platform"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/resolution.rs:312",
+   "crates/forge-tests/tests/forge/s06_tools/resolution.rs:326"
+  ]
+ },
+ "resolutions never stored across processes": {
+  "items": [
+   "06.32"
+  ],
+  "cites": {
+   "crates/forge-tools/src/resolve.rs:1": "module"
+  },
+  "tests": []
+ },
+ "layout of version ranges": {
+  "items": [
+   "06.33"
+  ],
+  "cites": {
+   "crates/forge-packs/src/load/support/versions.rs:118": "fn check_ranges",
+   "crates/forge-sdk/src/tools.rs:1": "module",
+   "crates/forge-tools/src/ops.rs:1": "module"
+  },
+  "tests": [
+   "crates/forge-cli/tests/refusals.rs:1311"
+  ]
+ },
+ "range of an operation call": {
+  "items": [
+   "06.34"
+  ],
+  "cites": {
+   "crates/forge-tools/src/ops.rs:419": "fn bind",
+   "crates/forge-tools/src/ops.rs:431": "fn bind_resolved"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/versions.rs:26"
+  ]
+ },
+ "cannot refusal": {
+  "items": [
+   "06.35"
+  ],
+  "cites": {
+   "crates/forge-tools/src/ops.rs:41": "enum Refusal"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/versions.rs:39"
+  ]
+ },
+ "uncovered refusal": {
+  "items": [
+   "06.36"
+  ],
+  "cites": {
+   "crates/forge-tools/src/ops.rs:419": "fn bind",
+   "crates/forge-tools/src/ops.rs:431": "fn bind_resolved",
+   "crates/forge-tools/src/ops.rs:447": "fn bind_spec"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/versions.rs:59"
+  ]
+ },
+ "version newer than verified": {
+  "items": [
+   "06.37"
+  ],
+  "cites": {},
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/versions.rs:76"
+  ]
+ },
+ "operation parameters and placeholders": {
+  "items": [
+   "06.38"
+  ],
+  "cites": {
+   "crates/forge-packs/src/load/support/versions.rs:114": "const READER_NAMES",
+   "crates/forge-packs/src/load/support/versions.rs:161": "fn check_templates"
+  },
+  "tests": [
+   "crates/forge-cli/tests/refusals.rs:1329",
+   "crates/forge-tests/tests/forge/s06_tools/versions.rs:92"
+  ]
+ },
+ "fixed output form of an operation": {
+  "items": [
+   "06.160"
+  ],
+  "cites": {},
+  "tests": []
+ },
+ "whole-unit operation leaves ignored files": {
+  "items": [
+   "06.161"
+  ],
+  "cites": {
+   "crates/forge-check/src/exec/action/tool.rs:21": "fn tool_op"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/files.rs:92"
+  ]
+ },
+ "formatter operation": {
+  "items": [
+   "06.148"
+  ],
+  "cites": {
+   "crates/forge-packs/src/load/support/versions.rs:29": "fn operations",
+   "crates/forge-packs/src/model/support.rs:172": "struct Operation",
+   "crates/forge-tools/src/format.rs:17": "fn format_op",
+   "crates/forge-apply/src/desired/formatters.rs:1": "module"
+  },
+  "tests": [
+   "crates/forge-cli/tests/refusals.rs:1274"
+  ]
+ },
+ "environment and provided placeholders": {
+  "items": [
+   "06.150"
+  ],
+  "cites": {
+   "crates/forge-app/src/exec.rs:1": "module",
+   "crates/forge-tools/src/resolve.rs:51": "struct ResolvedTool",
+   "crates/forge-tools/src/resolve.rs:548": "fn values",
+   "crates/forge-tools/src/ops.rs:319": "fn value_words",
+   "crates/forge-tools/src/launch.rs:1": "module",
+   "crates/forge-services/src/types/config.rs:122": "fn language"
+  },
+  "tests": []
+ },
+ "server configuration templates": {
+  "items": [
+   "06.152"
+  ],
+  "cites": {
+   "crates/forge-packs/src/model/tool_serve.rs:277": "struct TypesServer",
+   "crates/forge-sdk/src/types.rs:389": "struct ServerLaunch",
+   "crates/forge-services/src/types/config.rs:1": "module",
+   "crates/forge-services/src/types/config.rs:25": "struct Launched",
+   "crates/forge-services/src/types/config.rs:122": "fn language",
+   "crates/forge-services/src/types/config.rs:200": "fn render"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/servers.rs:535"
+  ]
+ },
+ "one runner for every tool process": {
+  "items": [
+   "06.43"
+  ],
+  "cites": {
+   "crates/forge-tools/src/resolve.rs:627": "fn ask",
+   "crates/forge-tools/src/runner.rs:1": "module",
+   "crates/forge-tools/src/ops.rs:347": "fn invocation",
+   "crates/forge-tools/src/ops.rs:365": "fn run"
+  },
+  "tests": []
+ },
+ "environment of an invocation": {
+  "items": [
+   "06.44"
+  ],
+  "cites": {
+   "crates/forge-packs/src/model/support.rs:414": "struct Tool",
+   "crates/forge-tools/src/runner.rs:1": "module",
+   "crates/forge-tools/src/runner.rs:122": "fn invocation",
+   "crates/forge-tools/src/ops.rs:347": "fn invocation"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/invocation.rs:8"
+  ]
+ },
+ "personal layer argument": {
+  "items": [
+   "06.45"
+  ],
+  "cites": {
+   "crates/forge-packs/src/model/tool_config.rs:165": "struct Personal",
+   "crates/forge-tools/src/config/mod.rs:141": "fn run_layer",
+   "crates/forge-tools/src/config/mod.rs:177": "fn personal_layer",
+   "crates/forge-tools/src/resolve.rs:51": "struct ResolvedTool",
+   "crates/forge-tools/src/ops.rs:284": "fn words",
+   "crates/forge-services/src/types/config.rs:122": "fn language"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/invocation.rs:20"
+  ]
+ },
+ "stdin operation never a usage error": {
+  "items": [
+   "06.48"
+  ],
+  "cites": {
+   "crates/forge-packs/src/model/support.rs:172": "struct Operation",
+   "crates/forge-tools/src/ops.rs:365": "fn run",
+   "crates/forge-tools/src/ops.rs:395": "fn usage_error"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/invocation.rs:79"
+  ]
+ },
+ "tool that cannot start": {
+  "items": [
+   "06.49"
+  ],
+  "cites": {
+   "crates/forge-tools/src/runner.rs:1": "module",
+   "crates/forge-tools/src/runner.rs:51": "enum RunFailure",
+   "crates/forge-tools/src/runner.rs:80": "fn note"
+  },
+  "tests": []
+ },
+ "killed or timed-out tool": {
+  "items": [
+   "06.50"
+  ],
+  "cites": {
+   "crates/forge-tools/src/runner.rs:1": "module",
+   "crates/forge-tools/src/runner.rs:51": "enum RunFailure",
+   "crates/forge-tools/src/runner.rs:80": "fn note"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/invocation.rs:99"
+  ]
+ },
+ "operation named in a shell command": {
+  "items": [
+   "06.51"
+  ],
+  "cites": {
+   "crates/forge-packs/src/load/checks.rs:256": "fn served_ops",
+   "crates/forge-sdk/src/tools.rs:118": "struct Passed",
+   "crates/forge-tools/src/ops.rs:202": "enum OpOutcome",
+   "crates/forge-extensions/src/support/tools.rs:21": "fn pass_tool"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/servers.rs:451",
+   "crates/forge-tests/tests/forge/s06_tools/invocation.rs:110"
+  ]
+ },
+ "code newer than the installed release": {
+  "items": [
+   "06.52"
+  ],
+  "cites": {
+   "crates/forge-app/src/audit.rs:136": "fn runs",
+   "crates/forge-model/src/plan.rs:141": "struct SpanMiss",
+   "crates/forge-model/src/plan.rs:868": "fn within_codes",
+   "crates/forge-tools/src/ops.rs:41": "enum Refusal",
+   "crates/forge-tools/src/ops.rs:480": "fn code_on_release",
+   "crates/forge-apply/src/desired/tools.rs:43": "fn layer_entry",
+   "crates/forge-apply/src/desired/tools.rs:229": "fn artifacts"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/invocation.rs:135",
+   "crates/forge-tests/tests/forge/s06_tools/invocation.rs:178",
+   "crates/forge-tests/tests/forge/s06_tools/invocation.rs:190",
+   "crates/forge-tests/tests/forge/s06_tools/invocation.rs:208",
+   "crates/forge-tests/tests/forge/s06_tools/invocation.rs:242",
+   "crates/forge-tests/tests/forge/s06_tools/invocation.rs:323",
+   "crates/forge-tests/tests/forge/s06_tools/invocation.rs:340"
+  ]
+ },
+ "audit refused as code-too-new": {
+  "items": [
+   "06.53"
+  ],
+  "cites": {},
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/invocation.rs:146"
+  ]
+ },
+ "renamed codes": {
+  "items": [
+   "06.54"
+  ],
+  "cites": {
+   "crates/forge-app/src/analysis.rs:64": "fn analyse",
+   "crates/forge-tools/src/config/mod.rs:216": "struct LayerEntry",
+   "crates/forge-tools/src/ops.rs:480": "fn code_on_release",
+   "crates/forge-tools/src/ops.rs:499": "fn canonical_code",
+   "crates/forge-apply/src/desired/tools.rs:229": "fn artifacts",
+   "crates/forge-apply/src/desired/mod.rs:78": "struct Inputs"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/invocation.rs:156"
+  ]
+ },
+ "code not listed in codes": {
+  "items": [
+   "06.55"
+  ],
+  "cites": {
+   "crates/forge-tools/src/ops.rs:1": "module",
+   "crates/forge-tools/src/ops.rs:480": "fn code_on_release"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/invocation.rs:168"
+  ]
+ },
+ "where codes go in a config": {
+  "items": [
+   "06.145"
+  ],
+  "cites": {
+   "crates/forge-packs/src/load/items/enforce.rs:112": "fn tool_check",
+   "crates/forge-packs/src/model/support.rs:313": "struct CodePlaces",
+   "crates/forge-tools/src/config/mod.rs:236": "enum RenderError",
+   "crates/forge-tools/src/config/mod.rs:295": "enum Put",
+   "crates/forge-tools/src/config/mod.rs:362": "struct CodePlace",
+   "crates/forge-tools/src/config/mod.rs:372": "fn code_place"
+  },
+  "tests": [
+   "crates/forge-cli/tests/refusals.rs:1193",
+   "crates/forge-tests/tests/forge/s06_tools/config.rs:213"
+  ]
+ },
+ "reader turns output into findings": {
+  "items": [
+   "06.70"
+  ],
+  "cites": {
+   "crates/forge-packs/src/model/tool_reader.rs:1": "module",
+   "crates/forge-sdk/src/tools.rs:1": "module",
+   "crates/forge-tools/src/read/mod.rs:1": "module"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/reading.rs:13"
+  ]
+ },
+ "reader preconditions": {
+  "items": [
+   "06.71"
+  ],
+  "cites": {
+   "crates/forge-check/src/exec/action.rs:26": "enum Ended",
+   "crates/forge-check/src/run/jobs.rs:166": "fn run_job"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/reading.rs:24"
+  ]
+ },
+ "shared reader": {
+  "items": [
+   "06.72"
+  ],
+  "cites": {
+   "crates/forge-packs/src/model/tool_reader.rs:421": "struct LinePattern",
+   "crates/forge-packs/src/model/tool_reader.rs:531": "struct Reader",
+   "crates/forge-check/src/exec/mod.rs:43": "struct Exec",
+   "crates/forge-check/src/exec/mod.rs:77": "struct SharedRuns",
+   "crates/forge-check/src/exec/mod.rs:106": "enum Reads",
+   "crates/forge-check/src/exec/action/tool.rs:95": "fn call_dir",
+   "crates/forge-check/src/run/steps.rs:104": "fn run_step",
+   "crates/forge-tools/src/read/mod.rs:30": "enum Once"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/reading.rs:33"
+  ]
+ },
+ "line patterns of a reader": {
+  "items": [
+   "06.75"
+  ],
+  "cites": {
+   "crates/forge-packs/src/model/tool_reader.rs:482": "struct LineRead",
+   "crates/forge-tools/src/read/lines.rs:1": "module",
+   "crates/forge-tools/src/read/lines.rs:62": "fn read_items",
+   "crates/forge-tools/src/output.rs:43": "fn both"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/reading.rs:153"
+  ]
+ },
+ "summary lines": {
+  "items": [
+   "06.78"
+  ],
+  "cites": {
+   "crates/forge-packs/src/model/tool_diagnostics.rs:1": "module",
+   "crates/forge-packs/src/model/tool_diagnostics.rs:64": "struct Diagnostics",
+   "crates/forge-packs/src/model/tool_diagnostics.rs:80": "fn is_summary",
+   "crates/forge-tools/src/read/diagnostics.rs:1": "module",
+   "crates/forge-tools/src/read/diagnostics.rs:38": "fn read_plain",
+   "crates/forge-tools/src/read/mod.rs:168": "struct ReadContext"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/reading.rs:256",
+   "crates/forge-tests/tests/forge/s06_tools/reading.rs:271"
+  ]
+ },
+ "install lock": {
+  "items": [
+   "06.86"
+  ],
+  "cites": {
+   "crates/forge-core/src/release.rs:1": "module",
+   "crates/forge-tools/src/provision.rs:1": "module",
+   "crates/forge-tools/src/provision.rs:459": "fn ensure"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/provisioning.rs:91"
+  ]
+ },
+ "extraction and atomic install": {
+  "items": [
+   "06.88"
+  ],
+  "cites": {
+   "crates/forge-core/src/release.rs:1": "module",
+   "crates/forge-tools/src/provision.rs:1": "module"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/provisioning.rs:125"
+  ]
+ },
+ "repackaged binary check": {
+  "items": [
+   "06.90"
+  ],
+  "cites": {
+   "crates/forge-packs/src/model/tool_provision.rs:147": "struct Package",
+   "crates/forge-tools/src/provision.rs:116": "enum ProvisionError"
+  },
+  "tests": []
+ },
+ "install without executable": {
+  "items": [
+   "06.92"
+  ],
+  "cites": {
+   "crates/forge-tools/src/provision.rs:116": "enum ProvisionError"
+  },
+  "tests": []
+ },
+ "cache-only forbids downloads everywhere": {
+  "items": [
+   "06.97"
+  ],
+  "cites": {},
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/provisioning.rs:293"
+  ]
+ },
+ "apply note when downloads are off": {
+  "items": [
+   "06.98"
+  ],
+  "cites": {
+   "crates/forge-app/src/apply/mod.rs:202": "fn provision"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/provisioning.rs:305"
+  ]
+ },
+ "where audits run": {
+  "items": [
+   "06.104"
+  ],
+  "cites": {
+   "crates/forge-app/src/audit.rs:1": "module",
+   "crates/forge-app/src/audit.rs:28": "fn run",
+   "crates/forge-app/src/report/sources/mod.rs:29": "struct Sources",
+   "crates/forge-packs/src/model/tool_audit.rs:1": "module",
+   "crates/forge-tools/src/audit.rs:1": "module"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/audit.rs:45"
+  ]
+ },
+ "units an audit runs in": {
+  "items": [
+   "06.105"
+  ],
+  "cites": {
+   "crates/forge-app/src/audit.rs:25": "type Audits",
+   "crates/forge-app/src/audit.rs:84": "fn rule",
+   "crates/forge-app/src/audit.rs:96": "fn applies",
+   "crates/forge-packs/src/model/tool_audit.rs:161": "struct Sources",
+   "crates/forge-packs/src/model/tool_audit.rs:171": "struct Applies",
+   "crates/forge-packs/src/model/tool_audit.rs:185": "fn applies",
+   "crates/forge-apply/src/desired/tools.rs:229": "fn artifacts"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/audit.rs:55"
+  ]
+ },
+ "audit of an unavailable tool": {
+  "items": [
+   "06.106"
+  ],
+  "cites": {
+   "crates/forge-tools/src/audit.rs:50": "fn of_unavailable",
+   "crates/forge-tools/src/audit.rs:55": "fn of_refusal"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/audit.rs:66"
+  ]
+ },
+ "effective reading of a code": {
+  "items": [
+   "06.108"
+  ],
+  "cites": {
+   "crates/forge-app/src/audit.rs:226": "fn effective",
+   "crates/forge-packs/src/model/tool_audit.rs:144": "struct Effective",
+   "crates/forge-tools/src/audit.rs:113": "fn judge",
+   "crates/forge-tools/src/audit.rs:172": "fn not_on"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/audit.rs:88"
+  ]
+ },
+ "audit examples": {
+  "items": [
+   "06.109"
+  ],
+  "cites": {
+   "crates/forge-app/src/audit.rs:136": "fn runs",
+   "crates/forge-app/src/audit.rs:267": "struct Written",
+   "crates/forge-packs/src/model/tool_audit.rs:51": "enum Example"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/audit.rs:101"
+  ]
+ },
+ "audit output reading": {
+  "items": [
+   "06.110"
+  ],
+  "cites": {
+   "crates/forge-app/src/audit.rs:136": "fn runs",
+   "crates/forge-app/src/audit.rs:196": "fn hits",
+   "crates/forge-packs/src/model/tool_audit.rs:95": "struct AuditReport",
+   "crates/forge-packs/src/model/tool_reader.rs:1": "module",
+   "crates/forge-packs/src/model/tool_reader.rs:482": "struct LineRead",
+   "crates/forge-tools/src/audit.rs:63": "fn unreadable"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/audit.rs:171"
+  ]
+ },
+ "audit skipped without match test": {
+  "items": [
+   "06.112"
+  ],
+  "cites": {
+   "crates/forge-tools/src/audit.rs:113": "fn judge"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/audit.rs:146"
+  ]
+ },
+ "server executables resolution": {
+  "items": [
+   "06.120"
+  ],
+  "cites": {
+   "crates/forge-packs/src/model/tool_serve.rs:1": "module",
+   "crates/forge-tools/src/serve.rs:1": "module",
+   "crates/forge-tools/src/serve.rs:57": "enum NoLaunch",
+   "crates/forge-services/src/types/config.rs:1": "module",
+   "crates/forge-services/src/types/config.rs:40": "struct Language",
+   "crates/forge-services/src/error.rs:11": "enum ServiceError",
+   "crates/forge-services/src/launch.rs:1": "module"
+  },
+  "tests": []
+ },
+ "two-part tool version": {
+  "items": [
+   "06.144"
+  ],
+  "cites": {},
+  "tests": [
+   "crates/forge-tests/tests/forge/s06_tools/versions.rs:197"
+  ]
+ },
+ "readers of pack settings": {
+  "items": [
+   "07.37"
+  ],
+  "cites": {},
+  "tests": [
+   "crates/forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:401"
+  ]
+ },
+ "stop after a blocking step": {
+  "items": [
+   "08.20"
+  ],
+  "cites": {
+   "crates/forge-check/src/policy.rs:59": "enum AfterFailure",
+   "crates/forge-check/src/run/steps.rs:224": "fn settle",
+   "crates/forge-check/src/run/steps.rs:243": "fn step_blocks"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s08_runs/steps.rs:20"
+  ]
+ },
+ "concurrency within a phase": {
+  "items": [
+   "08.21"
+  ],
+  "cites": {
+   "crates/forge-check/src/run/steps.rs:1": "module",
+   "crates/forge-check/src/run/steps.rs:104": "fn run_step"
+  },
+  "tests": []
+ },
+ "run enforcement due": {
+  "items": [
+   "08.22"
+  ],
+  "cites": {
+   "crates/forge-check/src/run/plan.rs:1": "module",
+   "crates/forge-check/src/run/plan.rs:22": "fn prepare",
+   "crates/forge-check/src/run/jobs.rs:166": "fn run_job",
+   "crates/forge-check/src/run/jobs.rs:234": "fn run_mode"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s08_runs/steps.rs:38",
+   "crates/forge-tests/tests/forge/s08_runs/steps.rs:70",
+   "crates/forge-tests/tests/forge/s08_runs/steps.rs:81",
+   "crates/forge-tests/tests/forge/s08_runs/steps.rs:95",
+   "crates/forge-tests/tests/forge/s08_runs/steps.rs:111",
+   "crates/forge-tests/tests/forge/s08_runs/steps.rs:122"
+  ]
+ },
+ "files or whole action chosen": {
+  "items": [
+   "08.23"
+  ],
+  "cites": {
+   "crates/forge-check/src/run/jobs.rs:234": "fn run_mode"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s08_runs/steps.rs:133"
+  ]
+ },
+ "lint codes of a scratch run": {
+  "items": [
+   "08.26"
+  ],
+  "cites": {
+   "crates/forge-check/src/exec/mod.rs:301": "enum Codes",
+   "crates/forge-check/src/exec/action/tool.rs:210": "fn rule_codes",
+   "crates/forge-check/src/run/plan.rs:76": "fn scratch_codes",
+   "crates/forge-check/src/run/plan.rs:127": "fn scratch_run_codes",
+   "crates/forge-check/src/run/plan.rs:141": "fn scratch_lint_tool",
+   "crates/forge-check/src/run/jobs.rs:317": "fn lint_only"
+  },
+  "tests": []
+ },
+ "when fixes apply": {
+  "items": [
+   "08.39"
+  ],
+  "cites": {
+   "crates/forge-check/src/policy.rs:79": "enum Fixes",
+   "crates/forge-check/src/policy.rs:390": "enum InEdit",
+   "crates/forge-check/src/exec/action/fix.rs:1": "module",
+   "crates/forge-check/src/exec/action/fix.rs:12": "fn fix",
+   "crates/forge-check/src/run/steps.rs:104": "fn run_step",
+   "crates/forge-check/src/run/jobs.rs:81": "fn fix_job"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s08_runs/steps.rs:615"
+  ]
+ },
+ "candidates from unread output": {
+  "items": [
+   "08.47"
+  ],
+  "cites": {
+   "crates/forge-app/src/pack/judge.rs:266": "fn verdict",
+   "crates/forge-check/src/exec/shell.rs:31": "fn run",
+   "crates/forge-check/src/exec/action/check.rs:1": "module",
+   "crates/forge-check/src/exec/action/check.rs:15": "fn excerpt",
+   "crates/forge-check/src/exec/action/check.rs:21": "fn run_check",
+   "crates/forge-check/src/exec/action/check.rs:121": "fn read",
+   "crates/forge-check/src/exec/action/once.rs:142": "fn plain",
+   "crates/forge-sdk/src/action.rs:476": "enum Attribution"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s08_runs/steps.rs:709"
+  ]
+ },
+ "run budget shared by actions": {
+  "items": [
+   "08.54"
+  ],
+  "cites": {
+   "crates/forge-check/src/exec/action.rs:1": "module",
+   "crates/forge-check/src/exec/mod.rs:116": "fn remaining"
+  },
+  "tests": []
+ },
+ "process group of an action": {
+  "items": [
+   "08.55"
+  ],
+  "cites": {
+   "crates/forge-core/src/world/interrupt.rs:1": "module"
+  },
+  "tests": []
+ },
+ "extension runs tools by operation": {
+  "items": [
+   "08.64"
+  ],
+  "cites": {},
+  "tests": []
+ },
+ "hook cost independent of repository size": {
+  "items": [
+   "09.112"
+  ],
+  "cites": {},
+  "tests": [
+   "crates/forge-tests/tests/forge/s09_session/post_tool.rs:439"
+  ]
+ },
+ "release assets": {
+  "items": [
+   "12.1"
+  ],
+  "cites": {},
+  "tests": []
+ },
+ "install.sh download source": {
+  "items": [
+   "12.10"
+  ],
+  "cites": {},
+  "tests": [
+   "crates/forge-tests/tests/forge/s12_distribution/install.rs:123"
+  ]
+ },
+ "install.sh checksum": {
+  "items": [
+   "12.11"
+  ],
+  "cites": {},
+  "tests": [
+   "crates/forge-tests/tests/forge/s12_distribution/install.rs:134"
+  ]
+ },
+ "pinned version not cached": {
+  "items": [
+   "12.25"
+  ],
+  "cites": {
+   "crates/forge-launcher/src/command.rs:1": "module",
+   "crates/forge-launcher/src/command.rs:27": "enum OnMissing",
+   "crates/forge-launcher/src/command.rs:50": "fn on_missing",
+   "crates/forge-launcher/src/lib.rs:105": "enum Decision",
+   "crates/forge-launcher/src/note.rs:57": "enum NoDownload"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s12_distribution/launcher.rs:79"
+  ]
+ },
+ "downloads turned off for releases": {
+  "items": [
+   "12.34"
+  ],
+  "cites": {
+   "crates/forge-launcher/src/lib.rs:42": "struct Situation",
+   "crates/forge-launcher/src/note.rs:57": "enum NoDownload"
+  },
+  "tests": [
+   "crates/forge-tests/tests/forge/s12_distribution/launcher.rs:183"
+  ]
+ }
+}

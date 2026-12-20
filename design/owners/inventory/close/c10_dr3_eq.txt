@@ -1,0 +1,33 @@
+crates/forge-app/src/check.rs:64:    let statusline = words.first().is_some_and(|w| w.as_ref() == "statusline");
+crates/forge-app/src/host/hooks.rs:127:    let missing = if hook == "session-start" {
+crates/forge-app/src/report/sources/mod.rs:274:    let open_moves = moves.iter().filter(|m| m.state == "open").count();
+crates/forge-app/src/report/sources/mod.rs:275:    let unsatisfied = audits.iter().filter(|a| a.status == "unsatisfied").count();
+crates/forge-check/src/exec/action/tool.rs:71:            let sub = extra.as_ref().filter(|(k, d)| *k == "dir" && !d.is_empty()).map(|(_, d)| d.clone());
+crates/forge-check/src/exec/files/forbidden.rs:156:        (None, Some(v)) => v != "false",
+crates/forge-check/src/exec/pattern.rs:45:        if n == "key" {
+crates/forge-cli/src/main.rs:49:    args.iter().skip(1).find(|a| !a.as_encoded_bytes().starts_with(b"-")).is_some_and(|a| a == "hook")
+crates/forge-core/src/world/git.rs:266:                if kind == "blob" {
+crates/forge-guard/src/guard.rs:220:                    g.commands.is_none() && g.decider.as_ref().is_some_and(|d| d.decider.as_str() == "package-add")
+crates/forge-guard/src/line/walk.rs:199:        let stages: Vec<Node> = n.named_children(&mut c).filter(|k| k.kind() != "comment").collect();
+crates/forge-guard/src/line/walk/redirect.rs:67:                    if i == last && k.kind() == "command" {
+crates/forge-guard/src/line/walk/redirect.rs:114:        let kids = named(n).into_iter().filter(|k| k.kind() != "file_descriptor");
+crates/forge-guard/src/line/walk/word.rs:36:            for k in named(n).into_iter().filter(|k| k.kind() != "string_content") {
+crates/forge-model/src/roles/parts.rs:114:        templates.iter().partition(|t| !vars_of(t, &|v| v == "dir").is_empty());
+crates/forge-packs/src/load/checks.rs:160:    let unknown = |name: &str| name != "key" && fields.as_ref().is_some_and(|f| !f.contains(name));
+crates/forge-packs/src/load/layout.rs:197:        if dir == "setups" {
+crates/forge-packs/src/load/layout.rs:238:        2 => segs[1] == "setup.yaml",
+crates/forge-packs/src/load/layout.rs:239:        n => nested && n > 2 && segs[n - 1] == "setup.yaml",
+crates/forge-packs/src/load/layout/tree.rs:79:        let dir = path.strip_suffix("/pack.yaml").or_else(|| (path == "pack.yaml").then_some(""))?;
+crates/forge-packs/src/model/project.rs:129:                Ok(id) if field == "add" => {
+crates/forge-packs/src/model/project.rs:297:            for key in map.keys().filter(|k| *k != "decisions") {
+crates/forge-services/src/serve.rs:44:            [kind] if kind == "types" => Ok(ServeTarget::Types),
+crates/forge-services/src/serve.rs:45:            [kind, language] if kind == "lsp" => Ok(ServeTarget::LspProxy { language: name(language)? }),
+crates/forge-services/src/serve.rs:46:            [kind, server] if kind == "mcp" => Ok(ServeTarget::Mcp { server: name(server)? }),
+crates/forge-services/src/types/service/relay.rs:93:                let utf8 = self.running(&slot).is_some_and(|l| l.info()["capabilities"]["positionEncoding"] == "utf-8");
+crates/forge-tools/src/config/dialect.rs:517:        "assignment_expression" if n.field("left").is_some_and(|l| l.text() == "module.exports") => n.field("right"),
+crates/forge-tools/src/config/dialect.rs:524:            let array = args.children().find(|c| c.kind() == "array");
+crates/forge-tools/src/config/dialect.rs:540:            "call_expression" if n.field("function").is_some_and(|f| f.text() == "require") => {
+crates/forge-tools/src/config/dialect.rs:541:                n.field("arguments")?.children().find(|c| c.kind() == "string")
+crates/forge-tools/src/read/lines.rs:169:        for (_, v) in fields.iter_mut().filter(|(k, _)| *k != "path") {
+crates/forge-tools/src/served.rs:119:                    template::render(template, |n| (n == "path").then(|| path.clone())) + "\n"
+crates/forge-tools/src/served.rs:210:                    Some(file) => vec![filled(file, &|n| (n == "path").then(|| path.clone()), &diagnostics)],

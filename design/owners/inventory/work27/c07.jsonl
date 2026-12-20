@@ -1,0 +1,37 @@
+{"item": "07.1", "concept": "absent forge.yaml", "family": "spec", "topic": "documents-config", "same_as": ["07.12"], "note": ""}
+{"item": "07.2", "concept": "empty forge.yaml and empty values", "family": "spec", "topic": "documents-config", "same_as": [], "note": ""}
+{"item": "07.3", "concept": "invalid forge.yaml", "family": "spec", "topic": "documents-config", "same_as": ["02.53", "07.13"], "note": "exit 2; hook silent with config note"}
+{"item": "07.4", "concept": "forge.yaml written only for answers", "family": "spec", "topic": "documents-config", "same_as": ["07.26", "05.77"], "note": "format-preserving edit"}
+{"item": "07.5", "concept": "no decisions at user level", "family": "spec", "topic": "conditions-plan", "same_as": ["02.17", "04.89", "10.69"], "note": "fourth statement of 'nothing is active at user level'"}
+{"item": "07.6", "concept": "packs added in forge.yaml", "family": "spec", "topic": "conditions-plan", "same_as": ["07.7"], "note": "code report/sources/mod.rs:289 cause text"}
+{"item": "07.7", "concept": "packs removed in forge.yaml", "family": "spec", "topic": "conditions-plan", "same_as": ["07.6"], "note": ""}
+{"item": "07.8", "concept": "pack both added and removed", "family": "spec", "topic": "documents-config", "same_as": ["07.3"], "note": ""}
+{"item": "07.9", "concept": "decision values", "family": "spec", "topic": "documents-config", "same_as": [], "note": ""}
+{"item": "07.10", "concept": "deciding entry of an item", "family": "spec", "topic": "conditions-plan", "same_as": ["07.11"], "note": "INV2-type decision; nearest enclosing pack"}
+{"item": "07.11", "concept": "pack entry decides nested items", "family": "spec", "topic": "conditions-plan", "same_as": ["07.10"], "note": "never deactivates the pack"}
+{"item": "07.12", "concept": "undecided item", "family": "spec", "topic": "conditions-plan", "same_as": ["07.1"], "note": ""}
+{"item": "07.13", "concept": "decision naming no known id", "family": "spec", "topic": "documents-config", "same_as": ["07.3"], "note": "config note but commands exit 2"}
+{"item": "07.14", "concept": "project rule binding", "family": "spec", "topic": "conditions-plan", "same_as": ["07.15", "07.16"], "note": ""}
+{"item": "07.15", "concept": "personal rule binding", "family": "spec", "topic": "conditions-plan", "same_as": ["10.25"], "note": "settings.local.json, personal tools, machine record"}
+{"item": "07.16", "concept": "off rule binding", "family": "spec", "topic": "conditions-plan", "same_as": [], "note": ""}
+{"item": "07.17", "concept": "policy decisions", "family": "spec", "topic": "conditions-plan", "same_as": ["10.23"], "note": ""}
+{"item": "07.18", "concept": "capability decisions", "family": "spec", "topic": "capabilities", "same_as": ["05.15"], "note": "restates 05.15"}
+{"item": "07.19", "concept": "setup decisions", "family": "spec", "topic": "apply-writing", "same_as": ["05.67"], "note": ""}
+{"item": "07.20", "concept": "content of the personal file", "family": "spec", "topic": "documents-config", "same_as": [], "note": "code forge-packs model/project.rs:292"}
+{"item": "07.21", "concept": "personal entry takes an item", "family": "spec", "topic": "conditions-plan", "same_as": ["07.22"], "note": ""}
+{"item": "07.22", "concept": "personal file never weakens the project", "family": "spec", "topic": "conditions-plan", "same_as": ["07.21"], "note": ""}
+{"item": "07.23", "concept": "personal directory git-ignored", "family": "spec", "topic": "apply-writing", "same_as": ["01.24"], "note": "code forge-apply desired/tools.rs:342"}
+{"item": "07.24", "concept": "status of taken items", "family": "spec", "topic": "report-status", "same_as": [], "note": ""}
+{"item": "07.25", "concept": "asking who undecided rules bind", "family": "spec", "topic": "apply-writing", "same_as": ["10.80"], "note": ""}
+{"item": "07.26", "concept": "recording answers", "family": "spec", "topic": "documents-config", "same_as": ["07.4"], "note": ""}
+{"item": "07.27", "concept": "decisions not editable in place", "family": "spec", "topic": "documents-config", "same_as": [], "note": ""}
+{"item": "07.28", "concept": "no asking without terminal", "family": "spec", "topic": "apply-writing", "same_as": ["05.71"], "note": ""}
+{"item": "07.29", "concept": "accept entry fields", "family": "spec", "topic": "documents-config", "same_as": [], "note": "code model/project.rs:164"}
+{"item": "07.30", "concept": "accept entry holds for a finding", "family": "spec", "topic": "report-status", "same_as": ["07.31"], "note": ""}
+{"item": "07.31", "concept": "accept of multi-file findings", "family": "spec", "topic": "report-status", "same_as": ["07.30"], "note": ""}
+{"item": "07.32", "concept": "held finding dropped", "family": "spec", "topic": "report-status", "same_as": ["08.50"], "note": "disposition accepted"}
+{"item": "07.33", "concept": "file-only accept entry", "family": "spec", "topic": "report-status", "same_as": [], "note": ""}
+{"item": "07.34", "concept": "role change", "family": "spec", "topic": "project-facts", "same_as": ["03.43"], "note": ""}
+{"item": "07.35", "concept": "pack settings validation", "family": "spec", "topic": "documents-config", "same_as": ["02.56"], "note": ""}
+{"item": "07.36", "concept": "settings of a pack without shape", "family": "spec", "topic": "documents-config", "same_as": ["07.35"], "note": ""}
+{"item": "07.37", "concept": "readers of pack settings", "family": "spec", "topic": "documents-config", "same_as": ["04.73"], "note": ""}

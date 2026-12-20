@@ -1,0 +1,594 @@
+{
+ "verdicts": [
+  {
+   "claim": "completeness: every error type variant has an item",
+   "verdict": "confirmed",
+   "evidence": "v09/enum.py over crates/*/src (types named *Error, derive Error, impl Error) gives 210 type/variant keys; all are present among the 233 items (217 + 16 crate rows); closer also lists 7 JsoncProblem variants my parser missed",
+   "why": "none missing"
+  },
+  {
+   "claim": "finding 0: ERR defect crates/forge-core/src/world/git.rs:119: Git::toplevel turns every failed `git rev-parse --show-toplevel` into NotARepository, and repository() then maps any GitError (spawn failure",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/world/git.rs:119 `Err(GitError::Failed { .. }) => Err(GitError::NotARepository(dir.to_path_buf()))`; crates/forge-app/src/project.rs:59 `world.git.toplevel(&cwd).map_err(|_| AppError::NotInRepository)`",
+   "why": "Any non-zero rev-parse (dubious ownership, corrupt .git) becomes 'not inside a git repository'; pack/mod.rs:36 then silently falls back to bundled packs."
+  },
+  {
+   "claim": "finding 1: DEAD smell crates/forge-app/src/hook/error.rs:48: HookError::Repository is never constructed (no `HookError::Repository`, no `Repository {` outside its definition).",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/error.rs:48 `Repository {`; grep -rnw Repository crates/forge-app/src/hook finds only ScopePath::Repository",
+   "why": "Never constructed."
+  },
+  {
+   "claim": "finding 2: DEAD smell crates/forge-sdk/src/error.rs:52: SdkError::Json is never constructed anywhere in crates/.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-sdk/src/error.rs:52 `Json {`; grep -rnw Json crates/forge-sdk/src finds only the definition",
+   "why": "Never constructed."
+  },
+  {
+   "claim": "finding 3: DUP smell crates/forge-app/src/exit.rs:45: Two error types for one failure with the same message, bridged by a From impl.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/exit.rs:44 `#[error(\"stdout is closed\")] StdoutClosed` and port.rs:14 `#[error(\"stdout is closed\")] pub struct StdoutClosed;` bridged by exit.rs:115 From impl",
+   "why": "Two types, one failure, same text."
+  },
+  {
+   "claim": "finding 4: DUP drift crates/forge-app/src/exit.rs:87: AppError::NoHome repeats HomeError's message word for word; main.rs prints AppError::NoHome for the HomeError it has instead of rendering th",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/world/home.rs:19 and crates/forge-app/src/exit.rs:86 same text; crates/forge-cli/src/main.rs:77 `say(&AppError::NoHome.to_string())` in the `let Ok(world) = World::from_process() else` branch",
+   "why": "Typed HomeError is dropped and re-said through a copy. Also see missed finding: project.rs:64 reuses NoHome for a different failure."
+  },
+  {
+   "claim": "finding 5: DUP drift crates/forge-app/src/exit.rs:54: AppError::NoGit has the same message as GitError::NotInstalled and is made by dropping that typed error with `|_|`.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/project.rs:56 `world.git.executable().map_err(|_| AppError::NoGit)?`; git.rs:65 executable only ever returns NotInstalled",
+   "why": "Drift, not defect: today the only error is NotInstalled."
+  },
+  {
+   "claim": "finding 6: DUP drift crates/forge-app/src/hook/runtime/planning.rs:79: The CLI and the hook give the same failure differently: AppError::Packs keeps every issue (warnings included, since load::load returns all i",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/project.rs:114 `AppError::Packs(issues.into_vec())`; planning.rs:59 `issues.errors().take(3)...join(\"; \")`; load/mod.rs:301 returns all settled issues incl. warnings from items.rs:218 lint",
+   "why": "CLI prints warnings among error lines, hook keeps first 3 errors; difference real."
+  },
+  {
+   "claim": "finding 7: DUP drift crates/forge-app/src/hook/runtime/planning.rs:93: Both AppError::Config and HookError::Config answer 'forge.yaml or the personal file is refused', and both store the forge_packs Issues and D",
+   "verdict": "confirmed",
+   "evidence": "planning.rs:79 `HookError::Config(i.to_string())` (Issues Display = all issues) vs project.rs:104 `issues.errors()`; model/project.rs has no warn() calls",
+   "why": "Same today, nothing keeps it so."
+  },
+  {
+   "claim": "finding 8: DR7 drift crates/forge-app/src/project.rs:221: AppError::Facts stores FactsError as a String in a library crate, while HookError::Facts keeps it typed with #[from]. The same failure has t",
+   "verdict": "confirmed",
+   "evidence": "project.rs:221 `.map_err(|e| AppError::Facts(e.to_string()))`; hook/error.rs:39 `Facts(#[from] forge_model::FactsError)`",
+   "why": "Read the code; the claim holds as stated."
+  },
+  {
+   "claim": "finding 9: DR7 drift crates/forge-app/src/pipeline.rs:173: DesiredError and DiffError are thiserror types, but AppError::Desired turns them into a String before the edge.",
+   "verdict": "confirmed",
+   "evidence": "pipeline.rs:173,175 and remove.rs:86 `.map_err(|e| AppError::Desired(e.to_string()))`",
+   "why": "Read the code; the claim holds as stated."
+  },
+  {
+   "claim": "finding 10: DR7 drift crates/forge-app/src/exit.rs:96: AppError::Other(String) is a catch-all, the anyhow pattern inside a library crate. It has 16 constructions that stringify typed HttpError, D",
+   "verdict": "confirmed",
+   "evidence": "grep -rn AppError::Other crates/*/src = 16 sites, e.g. self_update.rs:81 `background_download(world, &version).map_err(|e| AppError::Other(e.to_string()))`",
+   "why": "Read the code; the claim holds as stated."
+  },
+  {
+   "claim": "finding 11: DR7 drift crates/forge-app/src/hook/runtime/planning.rs:49: kept() caches each lazily planned value as Result<T, String>, so every HookError from catalog, configs, facts, decisions, plan, session, gua",
+   "verdict": "confirmed",
+   "evidence": "planning.rs:49-50 `fn kept<T>(cell: &OnceCell<Result<T, String>> ...) ... map_err(|e| HookError::Plan(e.clone()))`; planning.rs:165 NoPlan inside kept(session)",
+   "why": "No caller matches NoPlan today (grep), so drift as rated."
+  },
+  {
+   "claim": "finding 12: DR7 drift crates/forge-app/src/servers.rs:63: ServiceError::Unavailable(String) carries stringified AppError, PrepareError and TypesError, so a typed failure crosses two crates as text.",
+   "verdict": "confirmed",
+   "evidence": "servers.rs:63 `let unavailable = |e: AppError| ServiceError::Unavailable(e.to_string());`; servers.rs:189 PrepareError stringified",
+   "why": "Unavailable's doc says 'A server's executable is not available' but carries any AppError (packs not loading)."
+  },
+  {
+   "claim": "finding 13: DR7 smell crates/forge-services/src/error.rs:95: ServiceError::State, Repository and Name hold `why: String` made from io::Error, serde_json::Error and IdError with to_string().",
+   "verdict": "confirmed",
+   "evidence": "forge-services/src/error.rs:95-97 `pub(crate) fn state(path, why: impl ToString)`",
+   "why": "Also ServiceError::Bind (socket.rs:62) has the same pattern and was judged fine; see missed."
+  },
+  {
+   "claim": "finding 14: DUP smell crates/forge-services/src/types/client.rs:64: TypesError restates CallError's NotRunning, Timeout and Unreadable variants one for one instead of wrapping CallError, turns CallError::Clos",
+   "verdict": "confirmed",
+   "evidence": "types/client.rs:64-71 From<CallError> restates NotRunning/Timeout/Unreadable and turns Closed into Failed(String)",
+   "why": "Read the code; the claim holds as stated."
+  },
+  {
+   "claim": "finding 15: DUP drift crates/forge-sdk/src/lsp.rs:52: The same closure, which wraps a typed ServerError into ServerError::Failed(String) (DR7), is written twice. ServiceError::Failed carries the",
+   "verdict": "confirmed",
+   "evidence": "forge-sdk/src/lsp.rs:52 and forge-ecosystems/src/typescript/tsserver.rs:70 identical closure",
+   "why": "Also hand-rendered at forge-services/src/types/service/mod.rs:199,205 (missed others; see missed finding on Refusal rendering)."
+  },
+  {
+   "claim": "finding 16: DUP drift crates/forge-sdk/src/types.rs:315: Two trait default `served` methods each build their own 'answers no served operation' failure.",
+   "verdict": "confirmed",
+   "evidence": "forge-sdk/src/types.rs:315 vs forge-ecosystems/src/lsp.rs:50",
+   "why": "Two defaults, two texts."
+  },
+  {
+   "claim": "finding 17: DR7 smell crates/forge-sdk/src/types.rs:292: ServerError::Failed(String) is the catch-all failure of every language and type server (16 constructions), including `failed(e: impl Display",
+   "verdict": "confirmed",
+   "evidence": "forge-ecosystems/src/type_server.rs:206-208 `pub(crate) fn failed(e: impl std::fmt::Display) -> ServerError`; 16 ServerError::Failed( sites",
+   "why": "rpc.rs:193 even reports a timeout as Failed(\"... got no answer in time\")."
+  },
+  {
+   "claim": "finding 18: DUP drift crates/forge-packs/src/ids.rs:45: NameError and IdError answer the same question ('this string is not a valid <kind> name/id') with two types, two kind enums and two message ",
+   "verdict": "confirmed",
+   "evidence": "forge-packs/src/ids.rs:43-52 NameError{dotted: bool}; forge-core/src/ids.rs:84-92 IdError{problem: IdProblem}; both define is_segment",
+   "why": "Empty string: IdError Empty vs NameError 'it must match [a-z][a-z0-9-]*'."
+  },
+  {
+   "claim": "finding 19: DUP drift crates/forge-core/src/fs.rs:11: forge-core owns WriteError 'cannot write {path}: {source}', but StoreError::Write, HttpError::Write and DownloadError::Io redeclare it word ",
+   "verdict": "confirmed",
+   "evidence": "#[error(\"cannot write {}: {source}\")] at core/fs.rs:10, capabilities/error.rs:85, core/world/http.rs:50, launcher/download.rs:56; capabilities/store.rs:123 `.map_err(|e| StoreError::Write { path: e.path, source: e.source })`",
+   "why": "Read the code; the claim holds as stated."
+  },
+  {
+   "claim": "finding 20: DUP drift crates/forge-apply/src/actual.rs:12: Four crates each declare 'cannot read {path}: {source}' (forge-sdk: 'could not read'), with no core owner, unlike the write side.",
+   "verdict": "confirmed",
+   "evidence": "#[error(\"cannot read {}: {source}\")] at apply/actual.rs:11, capabilities/error.rs:31,76, launcher/pin.rs:22; sdk/error.rs:43 'could not read'",
+   "why": "Read the code; the claim holds as stated."
+  },
+  {
+   "claim": "finding 21: DUP smell crates/forge-app/src/exit.rs:78: The bare '{path}: {source}' io failure is declared three times.",
+   "verdict": "confirmed",
+   "evidence": "exit.rs:78, hook/error.rs:11, apply/write.rs:51 `#[error(\"{}: {source}\", path.display())]`",
+   "why": "5 occurrences of that format in total (also HookError::Stored, Repository)."
+  },
+  {
+   "claim": "finding 22: ERR defect crates/forge-launcher/src/download.rs:78: A failure to lock the release's lock file is reported as 'cannot write <binary path>'. The lock is on lock_path (download.rs:98), but the er",
+   "verdict": "confirmed",
+   "evidence": "launcher/download.rs:78 `lock.lock().map_err(|e| io_error(&dest, e))?`; :90 same; lock is at lock_path (download.rs:96)",
+   "why": "Path named is the binary, not the lock."
+  },
+  {
+   "claim": "finding 23: DUP smell crates/forge-launcher/src/note.rs:60: 'Downloads are off' is said three ways: as a NoDownload variant, as a literal in self_update, and as ProvisionError::Offline with its own te",
+   "verdict": "confirmed",
+   "evidence": "launcher/note.rs:59, app/self_update.rs:70, tools/provision.rs:127",
+   "why": "A fourth wording exists: crates/forge-app/src/apply/mod.rs:206 'Forge's tools were not installed: downloads are turned off (FORGE_NO_DOWNLOAD)'."
+  },
+  {
+   "claim": "finding 24: DUP smell crates/forge-launcher/src/download.rs:28: Two variants in two crates mean 'the pinned release has no asset for this platform' (for Forge itself and for a tool). Both crates fetch thr",
+   "verdict": "confirmed",
+   "evidence": "launcher/download.rs:27 NoPlatform; tools/provision.rs:117 NoPlatform{tool,version,platform}",
+   "why": "Read the code; the claim holds as stated."
+  },
+  {
+   "claim": "finding 25: DUP drift crates/forge-apply/src/write.rs:36: WriteError::Stopped's #[error] text is never displayed. Its only consumer matches the variant and prints a hand-written copy of the text, wh",
+   "verdict": "confirmed",
+   "evidence": "apply/write.rs:36 `#[error(\"forge: stopped. Re-run ...\")]`; app/writing.rs:93 `ctx.out.tell(\"stopped. Re-run ...\")`",
+   "why": "Correction: the printed lines agree because cli terminal.rs:53 person_lines adds 'forge: '; the #[error] text carries the edge's prefix and would print 'forge: forge: stopped' if ever displayed. Drift stands."
+  },
+  {
+   "claim": "finding 26: DUP smell crates/forge-extensions/src/support/mod.rs:75: into_response re-writes SdkError::ToolUnavailable's message by hand instead of using its Display.",
+   "verdict": "confirmed",
+   "evidence": "extensions/support/mod.rs:75 `format!(\"{tool} is unavailable: {why}\")` vs sdk/error.rs:62 `\"the tool {tool} is unavailable: {why}\"`",
+   "why": "Texts already differ ('the tool' prefix)."
+  },
+  {
+   "claim": "finding 27: ERR defect crates/forge-tools/src/config/dialect.rs:381: DialectError::Parse(String) stringifies JsoncError, TomlError, YamlError and every JsonEditError (DR7), so a shape error is reported as a pa",
+   "verdict": "confirmed",
+   "evidence": "tools/config/dialect.rs:381 `JsonDoc::parse(Some(text)).map_err(|e| DialectError::Parse(e.to_string()))`; core/json_edit.rs:78 `_ => Err(JsonEditError::Shape(\"it is not a JSON object\"...))`; dialect.rs:52 `#[error(\"it does not parse: {0}\")]`",
+   "why": "Top-level array gives 'it does not parse: it is not a JSON object'."
+  },
+  {
+   "claim": "finding 28: DR7 smell crates/forge-sdk/src/ecosystem.rs:51: The sdk failure types Unreadable(String) and Unwritable(String) receive stringified typed parser errors (JsoncError, YamlError, TomlError, s",
+   "verdict": "confirmed",
+   "evidence": "forge-ecosystems/src/typescript/mod.rs:92 `forge_core::jsonc::parse(text).map_err(|e| Unreadable(e.to_string()))?`",
+   "why": "Read the code; the claim holds as stated."
+  },
+  {
+   "claim": "finding 29: DR7 smell crates/forge-sdk/src/ecosystem.rs:224: CodeFailure { message: String } is built from a typed SdkError with to_string().",
+   "verdict": "confirmed",
+   "evidence": "forge-sdk/src/ecosystem.rs:224 `.map_err(|e| forge_model::ports::CodeFailure { message: e.to_string() })`",
+   "why": "Read the code; the claim holds as stated."
+  },
+  {
+   "claim": "finding 30: DR7 smell crates/forge-model/src/units.rs:284: FactsError::Manifest stores its cause as a String.",
+   "verdict": "confirmed",
+   "evidence": "forge-model/src/units.rs:284 `FactsError::Manifest { file: ..., message: e.to_string() }`",
+   "why": "Read the code; the claim holds as stated."
+  },
+  {
+   "claim": "finding 31: DR7 smell crates/forge-services/src/types/config.rs:256: PrepareError::Code stores the code failure as a String.",
+   "verdict": "confirmed",
+   "evidence": "forge-services/src/types/config.rs:256 `PrepareError::Code { tool: ..., why: e.to_string() }`",
+   "why": "Read the code; the claim holds as stated."
+  },
+  {
+   "claim": "finding 32: DR7 smell crates/forge-tools/src/runner.rs:134: RunFailure::CouldNotStart turns the typed ProcError into a String. Its message also carries the rendering word 'skipped:', as UsageError's d",
+   "verdict": "confirmed",
+   "evidence": "forge-tools/src/runner.rs:134 `RunFailure::CouldNotStart { tool: tool.clone(), error: e.to_string() }`; runner.rs:53 `#[error(\"skipped: {tool} could not run: {error}\")]`",
+   "why": "Same pattern at provision.rs:560 (missed)."
+  },
+  {
+   "claim": "finding 33: DR7 smell crates/forge-apply/src/record.rs:375: RecordError holds message: String and problems: Vec<String>, and SetupFailure is all strings.",
+   "verdict": "confirmed",
+   "evidence": "forge-apply/src/record.rs:375 `RecordError::Unreadable { path: ..., message: e.to_string() }`",
+   "why": "Read the code; the claim holds as stated."
+  },
+  {
+   "claim": "finding 34: DR16 smell crates/forge-packs/src/issues.rs:161: Issues implements Display and std::error::Error by hand. DR16 asks for thiserror, and YamlError already shows the thiserror form for a list ",
+   "verdict": "confirmed",
+   "evidence": "forge-packs/src/issues.rs:149-161 hand Display + `impl std::error::Error for Issues {}`",
+   "why": "Read the code; the claim holds as stated."
+  },
+  {
+   "claim": "finding 35: DR16 smell crates/forge-tests/src/paths.rs:70: forge-tests has a [lib] target with no thiserror dependency, and its pub functions fail with String.",
+   "verdict": "confirmed",
+   "evidence": "grep Result<_, String> crates/forge-tests/src = 4; forge-tests Cargo.toml has [lib] and no thiserror",
+   "why": "Smell only: forge-tests is test harness; DR16 applies to its lib target literally."
+  },
+  {
+   "claim": "finding 36: DR16 smell crates/forge-app/src/wiring.rs:60: forge-app has 34 signatures `Result<_, String>` (grep 'Result<[^;{]*, String>' crates/forge-app/src): failures with no thiserror type, which",
+   "verdict": "confirmed",
+   "evidence": "count rerun: `grep -rnE 'Result<[^;{]*, String>' crates/<crate>/src | wc -l` gives forge-app 34, forge-check 34, forge-packs 21, forge-services 8, forge-apply 6, forge-tools 4, forge-core 3, forge-sdk 3, forge-extensions 2, forge-capabilities 1",
+   "why": "Counts match. These are coded DR16 while the closer's crate items say DR7; both rules are broken by String failures in a library crate."
+  },
+  {
+   "claim": "finding 37: DR16 smell crates/forge-check/src/base_tree.rs:149: forge-check has 34 signatures `Result<_, String>` (grep 'Result<[^;{]*, String>' crates/forge-check/src): failures with no thiserror type, w",
+   "verdict": "confirmed",
+   "evidence": "count rerun: `grep -rnE 'Result<[^;{]*, String>' crates/<crate>/src | wc -l` gives forge-app 34, forge-check 34, forge-packs 21, forge-services 8, forge-apply 6, forge-tools 4, forge-core 3, forge-sdk 3, forge-extensions 2, forge-capabilities 1",
+   "why": "Counts match. These are coded DR16 while the closer's crate items say DR7; both rules are broken by String failures in a library crate."
+  },
+  {
+   "claim": "finding 38: DR16 smell crates/forge-packs/src/catalog.rs:133: forge-packs has 21 signatures `Result<_, String>` (grep 'Result<[^;{]*, String>' crates/forge-packs/src): failures with no thiserror type, w",
+   "verdict": "confirmed",
+   "evidence": "count rerun: `grep -rnE 'Result<[^;{]*, String>' crates/<crate>/src | wc -l` gives forge-app 34, forge-check 34, forge-packs 21, forge-services 8, forge-apply 6, forge-tools 4, forge-core 3, forge-sdk 3, forge-extensions 2, forge-capabilities 1",
+   "why": "Counts match. These are coded DR16 while the closer's crate items say DR7; both rules are broken by String failures in a library crate."
+  },
+  {
+   "claim": "finding 39: DR16 smell crates/forge-services/src/types/config.rs:48: forge-services has 8 signatures `Result<_, String>` (grep 'Result<[^;{]*, String>' crates/forge-services/src): failures with no thiserror ty",
+   "verdict": "confirmed",
+   "evidence": "count rerun: `grep -rnE 'Result<[^;{]*, String>' crates/<crate>/src | wc -l` gives forge-app 34, forge-check 34, forge-packs 21, forge-services 8, forge-apply 6, forge-tools 4, forge-core 3, forge-sdk 3, forge-extensions 2, forge-capabilities 1",
+   "why": "Counts match. These are coded DR16 while the closer's crate items say DR7; both rules are broken by String failures in a library crate."
+  },
+  {
+   "claim": "finding 40: DR16 smell crates/forge-apply/src/desired/mod.rs:74: forge-apply has 6 signatures `Result<_, String>` (grep 'Result<[^;{]*, String>' crates/forge-apply/src): failures with no thiserror type, wh",
+   "verdict": "confirmed",
+   "evidence": "count rerun: `grep -rnE 'Result<[^;{]*, String>' crates/<crate>/src | wc -l` gives forge-app 34, forge-check 34, forge-packs 21, forge-services 8, forge-apply 6, forge-tools 4, forge-core 3, forge-sdk 3, forge-extensions 2, forge-capabilities 1",
+   "why": "Counts match. These are coded DR16 while the closer's crate items say DR7; both rules are broken by String failures in a library crate."
+  },
+  {
+   "claim": "finding 41: DR16 smell crates/forge-tools/src/ops.rs:160: forge-tools has 4 signatures `Result<_, String>` (grep 'Result<[^;{]*, String>' crates/forge-tools/src): failures with no thiserror type, wh",
+   "verdict": "confirmed",
+   "evidence": "count rerun: `grep -rnE 'Result<[^;{]*, String>' crates/<crate>/src | wc -l` gives forge-app 34, forge-check 34, forge-packs 21, forge-services 8, forge-apply 6, forge-tools 4, forge-core 3, forge-sdk 3, forge-extensions 2, forge-capabilities 1",
+   "why": "Counts match. These are coded DR16 while the closer's crate items say DR7; both rules are broken by String failures in a library crate."
+  },
+  {
+   "claim": "finding 42: DR16 smell crates/forge-core/src/keypath.rs:73: forge-core has 3 signatures `Result<_, String>` (grep 'Result<[^;{]*, String>' crates/forge-core/src): failures with no thiserror type, whic",
+   "verdict": "confirmed",
+   "evidence": "count rerun: `grep -rnE 'Result<[^;{]*, String>' crates/<crate>/src | wc -l` gives forge-app 34, forge-check 34, forge-packs 21, forge-services 8, forge-apply 6, forge-tools 4, forge-core 3, forge-sdk 3, forge-extensions 2, forge-capabilities 1",
+   "why": "Counts match. These are coded DR16 while the closer's crate items say DR7; both rules are broken by String failures in a library crate."
+  },
+  {
+   "claim": "finding 43: DR16 smell crates/forge-sdk/src/types.rs:438: forge-sdk has 3 signatures `Result<_, String>` (grep 'Result<[^;{]*, String>' crates/forge-sdk/src): failures with no thiserror type, which ",
+   "verdict": "confirmed",
+   "evidence": "count rerun: `grep -rnE 'Result<[^;{]*, String>' crates/<crate>/src | wc -l` gives forge-app 34, forge-check 34, forge-packs 21, forge-services 8, forge-apply 6, forge-tools 4, forge-core 3, forge-sdk 3, forge-extensions 2, forge-capabilities 1",
+   "why": "Counts match. These are coded DR16 while the closer's crate items say DR7; both rules are broken by String failures in a library crate."
+  },
+  {
+   "claim": "finding 44: DR16 smell crates/forge-extensions/src/python/import_linter.rs:145: forge-extensions has 2 signatures `Result<_, String>` (grep 'Result<[^;{]*, String>' crates/forge-extensions/src): failures with no thiserro",
+   "verdict": "confirmed",
+   "evidence": "count rerun: `grep -rnE 'Result<[^;{]*, String>' crates/<crate>/src | wc -l` gives forge-app 34, forge-check 34, forge-packs 21, forge-services 8, forge-apply 6, forge-tools 4, forge-core 3, forge-sdk 3, forge-extensions 2, forge-capabilities 1",
+   "why": "Counts match. These are coded DR16 while the closer's crate items say DR7; both rules are broken by String failures in a library crate."
+  },
+  {
+   "claim": "finding 45: DR16 smell crates/forge-capabilities/src/triggers.rs:47: forge-capabilities has 1 signatures `Result<_, String>` (grep 'Result<[^;{]*, String>' crates/forge-capabilities/src): failures with no this",
+   "verdict": "confirmed",
+   "evidence": "count rerun: `grep -rnE 'Result<[^;{]*, String>' crates/<crate>/src | wc -l` gives forge-app 34, forge-check 34, forge-packs 21, forge-services 8, forge-apply 6, forge-tools 4, forge-core 3, forge-sdk 3, forge-extensions 2, forge-capabilities 1",
+   "why": "Counts match. These are coded DR16 while the closer's crate items say DR7; both rules are broken by String failures in a library crate."
+  },
+  {
+   "claim": "item 2 AppError.NoWorkingDirectory fine",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/project.rs:58 `cwd.ok_or(AppError::NoWorkingDirectory)?`",
+   "why": "one site"
+  },
+  {
+   "claim": "item 6/7 AppError.UnknownIds/UnknownId fine",
+   "verdict": "confirmed",
+   "evidence": "check.rs:83, status.rs:134/141, pack/test.rs:52 `AppError::UnknownId(id...)`",
+   "why": "distinct meanings"
+  },
+  {
+   "claim": "item 13 AppError.RunByAgent fine",
+   "verdict": "confirmed",
+   "evidence": "check.rs:66 and hook/decide/pre.rs:111 `crate::AppError::RunByAgent.to_string()`",
+   "why": "one text source reused"
+  },
+  {
+   "claim": "items 31-40 DesiredError/ToolConfigError/DiffError/PathError fine",
+   "verdict": "confirmed",
+   "evidence": "apply/desired/mod.rs:105-112 #[from]; place.rs:24-34; no other 'not a relative path' text in crates",
+   "why": "typed and owned"
+  },
+  {
+   "claim": "items 49-50 ConfigError.Yaml/Shape fine",
+   "verdict": "confirmed",
+   "evidence": "capabilities/config.rs:81, triggers.rs:172 shape closures",
+   "why": "validation messages, origin typed"
+  },
+  {
+   "claim": "items 53-59 SelectorError fine",
+   "verdict": "refuted",
+   "evidence": "crates/forge-capabilities/src/selector.rs:125-128 `HttpError::TimedOut => SelectorError::TimedOut(..), other => SelectorError::Unreachable(other.to_string())`; selector.rs:115 `serde_json::to_vec(&body).map_err(|e| SelectorError::Unparsable(e.to_string()))`",
+   "why": "Unreachable flattens Insecure/TooLarge/Mirror/Write into 'could not be reached' with note kind Machine; Unparsable is used for a request-serialisation failure. See missed findings."
+  },
+  {
+   "claim": "item 60 NotAvailable fine",
+   "verdict": "confirmed",
+   "evidence": "capabilities/use_cmd.rs:9-16",
+   "why": "one site"
+  },
+  {
+   "claim": "item 61 CheckError.Git fine (cosmetic)",
+   "verdict": "refuted",
+   "evidence": "crates/forge-check/src/error.rs:10 `#[error(\"git: {0}\")] Git(#[from] GitError)` over git.rs:18 'git is not installed' and :24 'git {args} failed'",
+   "why": "Renders 'git: git is not installed'; a smell the closer saw and did not record. See missed."
+  },
+  {
+   "claim": "items 91-93/204-206 FetchError and ProvisionError.Download/Checksum/Extract fine",
+   "verdict": "refuted",
+   "evidence": "crates/forge-tools/src/provision.rs:511-517 destructures FetchError into four ProvisionError variants; crates/forge-launcher/src/download.rs:48 `Archive { asset, source: FetchError }` wraps it",
+   "why": "Two consumers word one failure differently; see missed DUP smell."
+  },
+  {
+   "claim": "item 97 EnvError fine",
+   "verdict": "confirmed",
+   "evidence": "core/world/env.rs:18-28, 247",
+   "why": "one owner"
+  },
+  {
+   "claim": "item 104 HttpError.Mirror fine",
+   "verdict": "refuted",
+   "evidence": "crates/forge-core/src/world/http.rs:161-167 `why(format!(\"cannot be read: {e}\"))`, `is not valid YAML: {e}`, `only https:// URLs are allowed`; :173 `Err(HttpError::Mirror(why.clone()))`",
+   "why": "Stringifies io/YamlError/serde errors (DR7, like finding 13) and repeats Insecure's text; see missed."
+  },
+  {
+   "claim": "item 105 HttpError.Network fine",
+   "verdict": "confirmed",
+   "evidence": "http.rs:64 `other => HttpError::Network(other.to_string())`",
+   "why": "third-party ureq error at the port"
+  },
+  {
+   "claim": "items 126-129 GuardError/Problem fine; crate forge-guard fine",
+   "verdict": "confirmed",
+   "evidence": "grep of Result<_, String>/to_string map_err in crates/forge-guard/src: none",
+   "why": "typed"
+  },
+  {
+   "claim": "item 136 Refusal.PinNewerThanInstalled; items 143-144 LockError fine; crate forge-launcher fine",
+   "verdict": "confirmed",
+   "evidence": "launcher/lib.rs:128-139, pin.rs:20-46; only note.rs:86 to_string at the note edge",
+   "why": "typed"
+  },
+  {
+   "claim": "item 146 DecisionError.PersonalSetup fine",
+   "verdict": "refuted",
+   "evidence": "crates/forge-model/src/error.rs:23 `#[error(\"forge.yaml: /decisions/{0}: a setup is decided project or off, never personal\")]`",
+   "why": "Hand-renders an Issue line (file: pointer: message) that forge-packs issues.rs:72-78 owns, with the file name as a literal; see missed."
+  },
+  {
+   "claim": "item 150 NotIsolated fine",
+   "verdict": "confirmed",
+   "evidence": "sdk/ecosystem.rs:141-143",
+   "why": "fixed sentences"
+  },
+  {
+   "claim": "items 168-175 ServiceError fine",
+   "verdict": "refuted",
+   "evidence": "crates/forge-services/src/socket.rs:62-63 `let bind_error = |why: String| ServiceError::Bind {...}; ... map_err(|e| bind_error(e.to_string()))`",
+   "why": "Bind stores a stringified io::Error, the same DR7 pattern finding 13 records for State/Repository/Name; see missed. Disabled, AlreadyServing, Locked, NotReady, Proc confirmed fine."
+  },
+  {
+   "claim": "item 189 TypesError.UnknownLanguage fine",
+   "verdict": "confirmed",
+   "evidence": "services/types/client.rs:131",
+   "why": "wire failure mapped"
+  },
+  {
+   "claim": "item 201 UsageError fine",
+   "verdict": "confirmed",
+   "evidence": "tools/ops.rs:179-182",
+   "why": "one owner; 'skipped:' wording noted in finding 32"
+  },
+  {
+   "claim": "items 208, 211 ProvisionError.Installer/Cache fine",
+   "verdict": "refuted",
+   "evidence": "crates/forge-tools/src/provision.rs:560 `self.proc.run(&inv).map_err(|e| failed(e.to_string()))?`; :524 `Self::cache_err(pin, \"it is incomplete after its install\")(io::Error::other(\"missing executable\"))`",
+   "why": "Installer stringifies a typed ProcError (same as finding 32); Cache fabricates an io::Error for a non-io failure; see missed."
+  },
+  {
+   "claim": "crate forge-cli DR16/DR7 fine",
+   "verdict": "confirmed",
+   "evidence": "no anyhow in any crates/*/Cargo.toml; forge-cli/src/internal.rs:44 String at the edge",
+   "why": "binary"
+  }
+ ],
+ "missed": [
+  {
+   "code": "ERR",
+   "family": "cli-composition",
+   "concept": "claude code configuration directory",
+   "at": "crates/forge-app/src/project.rs:64",
+   "others": [
+    "crates/forge-app/src/exit.rs:86",
+    "crates/forge-core/src/world/env.rs:170",
+    "crates/forge-core/src/world/home.rs:117"
+   ],
+   "what": "claude_dir reuses AppError::NoHome for a missing Claude config directory. Its text tells the person to set HOME or FORGE_HOME, but FORGE_HOME does not give a Claude config directory: only HOME or CLAUDE_CONFIG_DIR do.",
+   "evidence": "world.env.claude_config_dir().ok_or(AppError::NoHome) / #[error(\"cannot find a home directory: set HOME or FORGE_HOME to an absolute path\")]",
+   "severity": "defect",
+   "input": "FORGE_HOME=/abs/forge, HOME and CLAUDE_CONFIG_DIR unset: World::from_process succeeds (home.rs:117), then forge apply --user says 'set HOME or FORGE_HOME', and setting FORGE_HOME is already done",
+   "verdict": "confirmed",
+   "gap": "G9"
+  },
+  {
+   "code": "DUP",
+   "family": "servers",
+   "concept": "rendering of a server start refusal",
+   "at": "crates/forge-services/src/types/service/mod.rs:234",
+   "others": [
+    "crates/forge-services/src/error.rs:87",
+    "crates/forge-services/src/types/service/mod.rs:199",
+    "crates/forge-services/src/types/service/mod.rs:205"
+   ],
+   "what": "The type service renders a lifecycle Refusal into a String by hand, while ServiceError::refused owns that rendering. DIFFERENCE: for GaveUp and Disabled the texts disagree.",
+   "evidence": "Refusal::Disabled => \"servers are switched off\".to_owned(), Refusal::GaveUp(why) | Refusal::Failed(why) => why ... format!(\"{label} did not start: {why}\") / Refusal::GaveUp(why) => ServiceError::GaveUp { .. } #[error(\"{label} stopped too often and is not started again: {why}\")]",
+   "severity": "defect",
+   "input": "a type server that exited too often (Refusal::GaveUp): the type service says '<label> did not start: <why>', forge serve says '<label> stopped too often and is not started again: <why>'; FORGE_SERVERS=off: '<label> did not start: servers are switched off' vs 'servers are switched off (FORGE_SERVERS=off)'",
+   "verdict": "confirmed",
+   "gap": "G9"
+  },
+  {
+   "code": "ERR",
+   "family": "capabilities",
+   "concept": "selector call failure",
+   "at": "crates/forge-capabilities/src/selector.rs:127",
+   "others": [
+    "crates/forge-capabilities/src/error.rs:103",
+    "crates/forge-capabilities/src/error.rs:126",
+    "crates/forge-core/src/world/http.rs:236",
+    "crates/forge-capabilities/src/config.rs:84"
+   ],
+   "what": "Every HttpError other than TimedOut becomes SelectorError::Unreachable(String), so a refused insecure endpoint, a too-large reply or a bad mirror config reads as 'could not be reached' with note kind Machine. The endpoint is not checked for https at config load. It is also DR7, because a typed HttpError is stringified.",
+   "evidence": "other => SelectorError::Unreachable(other.to_string()) / let t = transport(url).ok_or_else(|| HttpError::Insecure(url.to_owned()))?",
+   "severity": "defect",
+   "input": "selector config endpoint 'http://selector.example.com': every call leaves a Machine note 'the capability selector could not be reached (refused to download http://selector.example.com: only https:// URLs are allowed)' instead of a config note",
+   "verdict": "confirmed",
+   "gap": "G9"
+  },
+  {
+   "code": "ERR",
+   "family": "capabilities",
+   "concept": "selector call failure",
+   "at": "crates/forge-capabilities/src/selector.rs:115",
+   "others": [
+    "crates/forge-capabilities/src/error.rs:117"
+   ],
+   "what": "A failure to serialise Forge's own request body is reported as SelectorError::Unparsable, 'the capability selector's answer does not parse'.",
+   "evidence": "let body = serde_json::to_vec(&body).map_err(|e| SelectorError::Unparsable(e.to_string()))?;",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G9"
+  },
+  {
+   "code": "DR7",
+   "family": "tool-resolution-provision",
+   "concept": "tool install failure",
+   "at": "crates/forge-tools/src/provision.rs:560",
+   "others": [
+    "crates/forge-tools/src/provision.rs:190",
+    "crates/forge-tools/src/runner.rs:134"
+   ],
+   "what": "ProvisionError::Installer.why receives a typed ProcError as a String (the same pattern as RunFailure::CouldNotStart).",
+   "evidence": "let out = self.proc.run(&inv).map_err(|e| failed(e.to_string()))?;",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G9"
+  },
+  {
+   "code": "ERR",
+   "family": "tool-resolution-provision",
+   "concept": "tool install failure",
+   "at": "crates/forge-tools/src/provision.rs:524",
+   "others": [
+    "crates/forge-tools/src/provision.rs:229"
+   ],
+   "what": "An install left incomplete is forced into the Cache variant (cache not writable) by making up an io::Error.",
+   "evidence": "Self::cache_err(pin, \"it is incomplete after its install\")(io::Error::other(\"missing executable\"))",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G9"
+  },
+  {
+   "code": "DR7",
+   "family": "tool-resolution-provision",
+   "concept": "release mirror configuration",
+   "at": "crates/forge-core/src/world/http.rs:173",
+   "others": [
+    "crates/forge-core/src/world/http.rs:161",
+    "crates/forge-core/src/world/http.rs:163",
+    "crates/forge-core/src/world/http.rs:167",
+    "crates/forge-core/src/world/http.rs:24"
+   ],
+   "what": "HttpError::Mirror(String) holds stringified io::Error, YamlError and serde errors, cached as text. It also repeats Insecure's text 'only https:// URLs are allowed'.",
+   "evidence": "Err(e) => return Err(why(format!(\"cannot be read: {e}\"))) / Err(why) => Err(HttpError::Mirror(why.clone()))",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G9"
+  },
+  {
+   "code": "DR7",
+   "family": "servers",
+   "concept": "socket bind failure",
+   "at": "crates/forge-services/src/socket.rs:63",
+   "others": [
+    "crates/forge-services/src/error.rs:38"
+   ],
+   "what": "ServiceError::Bind.why is a stringified io::Error, the same pattern finding 13 records for State, Repository and Name.",
+   "evidence": "let bind_error = |why: String| ServiceError::Bind { path: path.to_path_buf(), why }; std::fs::create_dir_all(dir).map_err(|e| bind_error(e.to_string()))?;",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G9"
+  },
+  {
+   "code": "DUP",
+   "family": "documents-config",
+   "concept": "rendering of a load issue line",
+   "at": "crates/forge-model/src/error.rs:23",
+   "others": [
+    "crates/forge-packs/src/issues.rs:72",
+    "crates/forge-app/src/project.rs:203",
+    "crates/forge-app/src/hook/runtime/planning.rs:93"
+   ],
+   "what": "DecisionError::PersonalSetup builds a '<file>: <pointer>: <message>' line by hand, with forge.yaml as a literal. Issue's Display owns that format.",
+   "evidence": "#[error(\"forge.yaml: /decisions/{0}: a setup is decided project or off, never personal\")]",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G9"
+  },
+  {
+   "code": "ERR",
+   "family": "git-change-turn",
+   "concept": "git failure in a run",
+   "at": "crates/forge-check/src/error.rs:10",
+   "others": [
+    "crates/forge-core/src/world/git.rs:18",
+    "crates/forge-core/src/world/git.rs:24"
+   ],
+   "what": "CheckError::Git prefixes 'git: ' to GitError texts that already name git, so the message stutters.",
+   "evidence": "#[error(\"git: {0}\")] Git(#[from] GitError) / #[error(\"git is not installed\")] / #[error(\"git {args} failed ({status:?}): {stderr}\")]",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G9"
+  },
+  {
+   "code": "DUP",
+   "family": "tool-resolution-provision",
+   "concept": "release fetch failure",
+   "at": "crates/forge-tools/src/provision.rs:511",
+   "others": [
+    "crates/forge-launcher/src/download.rs:48",
+    "crates/forge-core/src/release.rs:22"
+   ],
+   "what": "forge-tools takes FetchError apart into four ProvisionError variants that restate it, while forge-launcher wraps it as is. DIFFERENCE: the two say a checksum mismatch in different sentences.",
+   "evidence": "FetchError::Download(HttpError::Checksum { expected, actual }) => ProvisionError::Checksum { .. } / Archive { asset: String, source: FetchError } #[error(\"cannot install {asset}: {source}\")]",
+   "severity": "smell",
+   "input": "a checksum mismatch: launcher 'cannot install <asset>: checksum mismatch: expected X, got Y'; tools 'The downloaded <tool> <v> (<url>) does not match its pinned sha256 X (got Y), so it was not installed'",
+   "verdict": "confirmed",
+   "gap": "G9"
+  }
+ ]
+}

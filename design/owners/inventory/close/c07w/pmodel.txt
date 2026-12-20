@@ -1,0 +1,372 @@
+===== crates/forge-packs/src/model/keys.rs [368, 405, 417, 447, 480, 483]
+ 359     /// How the entries of a value are read.
+ 360     pub entries: EntryRead,
+ 361 }
+ 362 
+ 363 impl TryFrom<Assert> for KeyAssert {
+ 364     type Error = String;
+ 365 
+ 366     fn try_from(a: Assert) -> Result<KeyAssert, String> {
+ 367         let keys = a.key.into_vec();
+>368         let at = keys.first().cloned().unwrap_or_default();
+ 369         let fail = |why: String| format!("the assertion of {at}: {why}");
+ 370         // Each parameter an operation takes, by name; a parameter given to another operation is refused.
+ 371         let mut given: Vec<&'static str> = Vec::new();
+ 372         let mut take = |name: &'static str, set: bool| {
+  --
+ 396         take("set", a.set.is_some());
+ 397         let by = || By { by: a.by.clone().map(|b| b.into_vec()), all: a.all.clone() };
+ 398         let switch = || Switch { value: a.value.clone(), unless: a.unless.clone() };
+ 399         let (check, takes): (KeyCheck, &[&str]) = match (a.op, a.present) {
+ 400             (None, Some(p)) => (KeyCheck::Require(Requirement::Present(p)), &[]),
+ 401             (Some(op), None) => match op {
+ 402                 KeyOp::NoNewEntries => (
+ 403                     KeyCheck::Compare(Comparison::NoNewEntries(NewEntries {
+ 404                         by: by(),
+>405                         by_default: a.by_default.clone().unwrap_or_default(),
+ 406                         values_matching: a.values_matching.clone(),
+ 407                     })),
+ 408                     &["by", "all", "by_default", "values_matching"],
+ 409                 ),
+ 410                 KeyOp::NoRemovedEntries => (KeyCheck::Compare(Comparison::NoRemovedEntries), &[]),
+ 411                 KeyOp::CoverageByPrefix => (KeyCheck::Compare(Comparison::CoverageByPrefix(by())), &["by", "all"]),
+ 412                 KeyOp::StaysOn => (KeyCheck::Compare(Comparison::StaysOn(switch())), &["value", "unless"]),
+ 413                 KeyOp::StaysOff => (KeyCheck::Compare(Comparison::StaysOff(switch())), &["value", "unless"]),
+ 414                 KeyOp::Unchanged => (KeyCheck::Compare(Comparison::Unchanged), &[]),
+ 415                 KeyOp::NoLoosen => (
+ 416                     KeyCheck::Compare(Comparison::NoLoosen(Loosen {
+>417                         levels: a.levels.clone().unwrap_or_default().into_iter().map(|l| l.into_vec()).collect(),
+ 418                         stricter: a.stricter,
+ 419                         unset: a.unset.clone(),
+ 420                         inherit: a.inherit.is_some(),
+ 421                     })),
+  --
+ 438                         KeyCheck::Require(Requirement::VersionAtLeast(VersionAtLeast {
+ 439                             version: a.version.clone(),
+ 440                             pattern: a.pattern.clone(),
+ 441                             required: a.required.is_some(),
+ 442                         })),
+ 443                         &["version", "pattern", "required"],
+ 444                     )
+ 445                 }
+ 446                 KeyOp::ContainsAny => {
+>447                     (KeyCheck::Require(Requirement::ContainsAny(a.values.clone().unwrap_or_default())), &["values"])
+ 448                 }
+ 449                 KeyOp::Satisfies => {
+ 450                     let of = a.of.clone().ok_or_else(|| fail("satisfies needs of".to_owned()))?;
+ 451                     (KeyCheck::Require(Requirement::Satisfies { file: of.file, key: of.key.into_vec() }), &["of"])
+  --
+ 471         });
+ 472         Ok(KeyAssert {
+ 473             keys,
+ 474             check,
+ 475             says: a.says,
+ 476             file: a.file,
+ 477             if_: a.if_,
+ 478             entries: EntryRead {
+ 479                 split,
+>480                 value_flags: a.value_flags.unwrap_or_default(),
+ 481                 each: a.each,
+ 482                 allowed: a.allowed,
+>483                 patterns: a.patterns.unwrap_or_default(),
+ 484                 matching: a.matching,
+ 485                 ignore_space: a.ignore_space.is_some(),
+ 486                 object_key: a.object_key,
+ 487             },
+  --
+===== crates/forge-packs/src/model/command.rs [197, 360, 624, 638, 650, 653, 660, 666, 667]
+ 188         self.clusters
+ 189     }
+ 190 
+ 191     /// Whether options may start with `+`.
+ 192     pub fn plus(&self) -> bool {
+ 193         self.plus
+ 194     }
+ 195 
+ 196     fn add(&mut self, class: OptionClass, list: Option<Vec<String>>) {
+>197         let list = list.unwrap_or_default();
+ 198         if !list.is_empty() {
+ 199             self.plus |= list.iter().any(|o| o.starts_with('+'));
+ 200             self.classes.entry(class).or_default().extend(list);
+ 201         }
+  --
+ 351 
+ 352 fn names<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Vec<String>>, D::Error> {
+ 353     let names = Vec::<String>::deserialize(d)?;
+ 354     Ok(names.iter().map(|n| n.split_whitespace().map(str::to_owned).collect()).collect())
+ 355 }
+ 356 
+ 357 impl Subcommand {
+ 358     /// Its first name, as written.
+ 359     pub fn first_name(&self) -> String {
+>360         self.names.first().map(|n| n.join(" ")).unwrap_or_default()
+ 361     }
+ 362 }
+ 363 
+ 364 /// The command with no subcommand and only these options (spec 06, `alone`).
+  --
+ 615     #[schemars(length(min = 1))]
+ 616     until: Vec<String>,
+ 617 }
+ 618 
+ 619 impl TryFrom<CommandFile> for Command {
+ 620     type Error = String;
+ 621 
+ 622     fn try_from(w: CommandFile) -> Result<Command, String> {
+ 623         // One vocabulary: the options the wrapper, the shell and stdin name are classes of the command's own.
+>624         let mut options = w.options.unwrap_or_default();
+ 625         let mut runs = Vec::new();
+ 626         let wrapper = w.wrapper.map(|x| {
+ 627             options.add(OptionClass::Value, x.value);
+ 628             options.add(OptionClass::Dir, x.chdir);
+ 629             options.add(OptionClass::Lookup, x.lookup);
+ 630             if x.split.as_ref().is_some_and(|s| !s.is_empty()) {
+ 631                 options.add(OptionClass::Split, x.split);
+ 632                 runs.push(Runs::Script { files: false, applets: Vec::new() });
+ 633             }
+ 634             Wrapper { operand: x.operand.is_some() }
+ 635         });
+ 636         if let Some(s) = w.shell {
+ 637             options.add(OptionClass::Script, Some(s.script.into_vec()));
+>638             runs.push(Runs::Script { files: s.files.unwrap_or(true), applets: s.applets.unwrap_or_default() });
+ 639         }
+ 640         runs.extend(w.interprets.map(|i| match i {
+ 641             Interprets::Stdin => Runs::Input,
+ 642             Interprets::Argument => Runs::Arguments,
+ 643         }));
+ 644         runs.extend(w.nested.map(|n| Runs::Between { after: n.after.into_vec(), until: n.until }));
+ 645         let stdin = w.stdin.map(|s| {
+ 646             options.add(OptionClass::Value, s.value);
+ 647             options.add(OptionClass::Program, s.program);
+ 648             options.add(OptionClass::Reads, s.reads);
+ 649             options.clusters = s.clusters.is_some();
+>650             Stdin { before: s.before.unwrap_or_default() }
+ 651         });
+ 652         Ok(Command {
+>653             aliases: w.aliases.unwrap_or_default(),
+ 654             versioned: w.versioned.is_some(),
+ 655             bins: w.bins.is_some(),
+ 656             environment: w.environment.is_some(),
+ 657             options,
+ 658             does: w.does,
+ 659             exec: w.exec,
+>660             subcommands: w.subcommands.unwrap_or_default(),
+ 661             alone: w.alone,
+ 662             wrapper,
+ 663             environment_var: w.environment_var,
+ 664             managed_by: w.managed_by.as_deref().map(FactName::parse).transpose().map_err(|e| e.to_string())?,
+ 665             manager: w.manager,
+>666             declared: w.declared.unwrap_or_default(),
+>667             local: w.local.unwrap_or_default(),
+ 668             runs,
+ 669             stdin,
+ 670         })
+ 671     }
+  --
+===== crates/forge-packs/src/model/role_config.rs [159]
+ 150         match self {
+ 151             Step::Capture(re) => re
+ 152                 .regex()
+ 153                 .captures_iter(&item)
+ 154                 .filter_map(Result::ok)
+ 155                 .filter_map(|c| c.get(1).or_else(|| c.get(0)).map(|m| Some(m.as_str().to_owned())))
+ 156                 .collect(),
+ 157             Step::Replace(re, with) => {
+ 158                 let replaced = re.regex().try_replacen(&item, 0, with.as_str()).map(|r| r.into_owned());
+>159                 vec![Some(replaced.unwrap_or(item))]
+ 160             }
+ 161             Step::Keep(re) => vec![re.is_match(&item).then_some(item)],
+ 162         }
+ 163     }
+  --
+===== crates/forge-packs/src/model/data.rs [155, 251, 254]
+ 146     /// A list item.
+ 147     pub item: Option<String>,
+ 148     /// Keys whose presence leaves the file alone.
+ 149     #[serde(default, deserialize_with = "one_or_many")]
+ 150     #[schemars(with = "Option<OneOrMany<String>>")]
+ 151     pub unless: Vec<String>,
+ 152 }
+ 153 
+ 154 fn one_or_many<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
+>155     Option::<OneOrMany<String>>::deserialize(d).map(|o| o.map(OneOrMany::into_vec).unwrap_or_default())
+ 156 }
+ 157 
+ 158 /// One rule of `test-blocks.<language>` (03.63): an ast-grep rule object naming a block.
+ 159 #[derive(Debug, Clone, Deserialize, JsonSchema)]
+  --
+ 242     hook_managers: "hook-managers" => HookManager,
+ 243     /// `test-blocks` (03.63), by language.
+ 244     test_blocks: "test-blocks" => Vec<TestBlock>,
+ 245 }
+ 246 
+ 247 fn entries<T: for<'de> Deserialize<'de>>(
+ 248     data: &BTreeMap<DataName, BTreeMap<String, Value>>,
+ 249     name: &str,
+ 250 ) -> BTreeMap<String, T> {
+>251     let Some(entries) = DataName::parse(name).ok().and_then(|n| data.get(&n)) else {
+ 252         return BTreeMap::new();
+ 253     };
+>254     entries.iter().filter_map(|(k, v)| Some((k.clone(), T::deserialize(v).ok()?))).collect()
+ 255 }
+ 256 
+ 257 impl EngineData {
+ 258     /// The prefixes of a comment line in `path` (unit-relative): its first language's whose globs match its name
+  --
+===== crates/forge-packs/src/model/support.rs [559]
+ 550         }
+ 551         out.retain(|k| !k.is_empty());
+ 552         out.sort();
+ 553         out.dedup();
+ 554         out
+ 555     }
+ 556 
+ 557     /// `audit.effective.at`: where its codes sit in its config.
+ 558     fn code_at(&self) -> &[crate::model::tool_audit::CodeAt] {
+>559         self.audit.as_ref().and_then(|a| a.effective.as_ref()).map(|e| e.at.as_slice()).unwrap_or_default()
+ 560     }
+ 561 }
+ 562 
+ 563 // ---------------------------------------------------------------------------------------------------------------
+  --
+===== crates/forge-packs/src/model/guard.rs [169, 175, 177, 181, 185, 186, 187, 191, 200, 375]
+ 160     redirect_to: Option<String>,
+ 161 }
+ 162 
+ 163 impl TryFrom<MatcherFile> for CommandMatcher {
+ 164     type Error = String;
+ 165 
+ 166     fn try_from(w: MatcherFile) -> Result<CommandMatcher, String> {
+ 167         let opt = |field: &str, s: Option<String>| s.map(|p| regex(field, &p)).transpose();
+ 168         let patterns = |field: &str, list: Option<Vec<String>>, alternatives: bool| {
+>169             list.unwrap_or_default()
+ 170                 .iter()
+ 171                 .enumerate()
+ 172                 .map(|(i, s)| ArgPattern::new(format!("{field}/{i}"), s, alternatives))
+ 173                 .collect::<Result<Vec<_>, _>>()
+ 174         };
+>175         let wild = |list: Option<Vec<String>>| list.unwrap_or_default().iter().map(|s| Wild::new(s)).collect();
+ 176         let mut option_values: Vec<(Vec<String>, Regex)> = Vec::new();
+>177         for (k, v) in w.option_values.unwrap_or_default() {
+ 178             option_values.push((k.split('|').map(str::to_owned).collect(), regex(&format!("option_values/{k}"), &v)?));
+ 179         }
+ 180         Ok(CommandMatcher {
+>181             names: w.name.map(OneOrMany::into_vec).unwrap_or_default().iter().map(|n| Wild::new(n)).collect(),
+ 182             sub: patterns("sub", w.sub, true)?,
+ 183             args_any: patterns("args_any", w.args_any, false)?,
+ 184             last_arg: opt("last_arg", w.last_arg)?,
+>185             flags_any: w.flags_any.unwrap_or_default(),
+>186             flags_all: w.flags_all.unwrap_or_default(),
+>187             flags_none: w.flags_none.unwrap_or_default(),
+ 188             // an option whose value is matched takes one
+ 189             value_flags: w
+ 190                 .value_flags
+>191                 .unwrap_or_default()
+ 192                 .into_iter()
+ 193                 .chain(option_values.iter().flat_map(|(names, _)| names.iter().cloned()))
+ 194                 .collect(),
+ 195             arg_regex: opt("arg_regex", w.arg_regex)?,
+ 196             stdin: w.stdin.is_some(),
+ 197             option_values,
+ 198             env_any: w
+ 199                 .env_any
+>200                 .unwrap_or_default()
+ 201                 .into_iter()
+ 202                 .map(|e| match e.split_once('=') {
+ 203                     Some((n, v)) => (n.to_owned(), Some(Wild::new(v))),
+ 204                     None => (e, None),
+  --
+ 366     fn from(w: BehaviourFile) -> Behaviour {
+ 367         let (kinds, decides) = match (w.count.filter(|k| !k.is_empty()), w.decides) {
+ 368             (Some(kinds), decides) => (kinds, decides),
+ 369             (None, Some(calls)) => (vec![Kind { name: "decides".into(), limit: Some(1), calls }], None),
+ 370             (None, None) => (Vec::new(), None),
+ 371         };
+ 372         Behaviour {
+ 373             kinds,
+ 374             total: w.total,
+>375             reset: w.reset.unwrap_or_default(),
+ 376             gap: w.gap,
+ 377             decision: w.decision,
+ 378             decides,
+ 379             reason: w.reason,
+  --
+===== crates/forge-packs/src/model/condition.rs [143]
+ 134     Not(Box<Node>),
+ 135     /// One test.
+ 136     Atom(Atom),
+ 137 }
+ 138 
+ 139 impl Node {
+ 140     /// The latest time one of its atoms is judged at.
+ 141     pub fn time(&self) -> EvalTime {
+ 142         match self {
+>143             Node::All(c) | Node::Any(c) => c.iter().map(Node::time).max().unwrap_or(EvalTime::Plan),
+ 144             Node::Not(c) => c.time(),
+ 145             Node::Atom(a) => a.time(),
+ 146         }
+ 147     }
+  --
+===== crates/forge-packs/src/model/grep.rs [71]
+ 62 #[serde(deny_unknown_fields)]
+ 63 pub struct RowPresent {
+ 64     /// Whether the field is present.
+ 65     pub present: bool,
+ 66 }
+ 67 
+ 68 /// Whether a record's fields pass every test of `rows` (04.34).
+ 69 pub fn selects(rows: &IndexMap<String, RowTest>, fields: &Value) -> bool {
+ 70     rows.iter().all(|(field, test)| {
+>71         let v = fields.get(field).unwrap_or(&Value::Null);
+ 72         match test {
+ 73             RowTest::Present(p) => p.present != v.is_null(),
+ 74             RowTest::OneOf(items) => items.contains(v),
+ 75             RowTest::Equals(other) => other == v,
+  --
+===== crates/forge-packs/src/model/values.rs [35, 338]
+ 26     }
+ 27 
+ 28     /// The expression as written.
+ 29     pub fn as_str(&self) -> &str {
+ 30         self.0.as_str()
+ 31     }
+ 32 
+ 33     /// Whether the expression matches somewhere in `text`.
+ 34     pub fn is_match(&self, text: &str) -> bool {
+>35         self.0.is_match(text).unwrap_or(false)
+ 36     }
+ 37 
+ 38     /// The first group of each match in `text` that has one.
+ 39     pub fn firsts<'t>(&'t self, text: &'t str) -> impl Iterator<Item = &'t str> {
+  --
+ 329 /// `None` for a blank line, a comment or a line without `=`.
+ 330 fn kv_line(raw: &str) -> Option<(&str, bool, &str)> {
+ 331     let l = raw.trim();
+ 332     if l.starts_with(['#', ';']) {
+ 333         return None;
+ 334     }
+ 335     let (k, v) = l.split_once('=')?;
+ 336     let (k, v) = (k.trim(), v.trim());
+ 337     let unquoted = ['"', '\''].iter().find_map(|q| v.strip_prefix(*q)?.strip_suffix(*q)).filter(|_| v.len() >= 2);
+>338     Some((k.strip_suffix("[]").unwrap_or(k), k.ends_with("[]"), unquoted.unwrap_or(v)))
+ 339 }
+ 340 
+ 341 /// `key=value` lines: key → text, quotes around a value dropped; a key set more than once (or as `key[]`) → its
+ 342 /// texts. Blank lines and `#` or `;` comments are skipped.
+  --
+===== crates/forge-packs/src/model/tool_reader.rs [219]
+ 210 pub enum BaseCopy {
+ 211     /// These files of the base.
+ 212     Files(Vec<String>),
+ 213     /// The whole base tree.
+ 214     Tree,
+ 215 }
+ 216 
+ 217 impl From<BaseFile> for BaseCopy {
+ 218     fn from(b: BaseFile) -> BaseCopy {
+>219         if b.tree { BaseCopy::Tree } else { BaseCopy::Files(b.files.unwrap_or_default()) }
+ 220     }
+ 221 }
+ 222 
+ 223 /// `true` (a report file Forge names) or the report file's name.
+  --

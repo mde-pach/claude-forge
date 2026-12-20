@@ -1,0 +1,460 @@
+key path as written :: key path || key path as written || key path written in a pack || key path of pack data
+segments of a key path :: key path segment || key segments of a dotted key path
+key atom as written :: key atom || key atom as written || atom key as written
+matches of a key path in a document :: match of a key path || matches of a key path in a document
+text of a JSON value :: JSON text of a value || text of a JSON value || texts of a value || value as text
+TOML value of a JSON value :: TOML value of a JSON value || toml value of
+enforcements of one kind per rule :: one ast-grep enforcement per rule || at most one ast-grep, grep and tool enforcement per tool in a rule
+test edits approved this turn :: approved test edits || test edits approved this turn || test edit approved || whether a test edit was approved || test edits approved by a call that ran || test-edit gate of an edit call
+capability log counts :: capability log counts || capability counts from the log
+capability log line :: capability log line || capability line || capability log decision line
+capability log decisions :: capability decisions || decisions of the capability log
+capability log :: capability log || capability log of a repository
+on-demand line of a capability :: on-demand line || on-demand line of a capability || heading of on-demand lines || on-demand heading
+shipped selector configuration :: shipped selector configuration || shipped selector configuration read
+selector configuration file :: selector configuration file || name of the selector configuration file
+selector configuration shape :: selector configuration shape || field of the shipped selector configuration
+selector configuration in effect :: selector configuration || selector configuration in effect
+lowest version a range admits :: lowest version a range admits || lowest version a range names || lowest version of a range
+whether a version is in a range :: whether a version is in a range || version range contains || whether a version range holds a version (prerelease excluded) || version range excludes
+whether a major version is in a range :: range of major versions || whether a major version is in a range
+{name} template filling :: `{name}` template filling || template fill || template filled || placeholder filling of a template || filling of template arguments
+placeholders of a template :: placeholder names of a template || placeholders of a template || template placeholders || {name} placeholders of a template
+policy file as written :: policy file as written || The policy file || policy file fields
+version of a dependency :: dependency version || version of a dependency
+text of a version :: text of a dependency version || version as text
+version in a tool's --version text :: version in a tool's output text || version of a tool from its --version text
+environments of a unit :: each unit's environments || environments of a unit || environments of the unit at a directory
+unit directory :: unit directory || unit directory in the tree || absolute directory of a unit
+apply's tour :: apply tour || apply's tour
+rules stage of apply's tour :: Rules stage || rules stage of apply's tour || rules stage of the tour
+tools stage of apply's tour :: Tools stage || tools stage of apply || tools stage of apply's tour
+setup action :: setup action || what one setup action does || yaml setup action
+setup action request :: setup action request || action request
+records grep :: grep over logical records || records grep || logical records of a grep || what a records grep asks
+logical records of a file :: logical records of a file || logical record
+logical records of a Dockerfile :: logical records of a Dockerfile || logical records and stages of a Dockerfile
+served operation :: served operation || served operations || whether a tool operation is served
+session store location :: session store || session store directory || session store location || layout of a session store
+cache and state roots :: cache and state roots || layout of the state and cache roots || state root paths || cache root || state root || default state root
+no cache or state root found :: no cache or state root found || no root found
+server of a language :: server of a language || server chosen for a language
+Forge's layer of a tool :: Forge's layer of a tool || content of Forge's layer of a tool || content of Forge's tool layer
+path of Forge's layer of a tool :: path of Forge's layer of a tool || Forge's layer path of an include tool
+Forge's pin of a tool :: Forge's pin of a tool || Forge's own pin of a tool
+whether a path matches a glob :: a path a glob matches || whether a path matches a glob
+project facts of a level :: project facts || project facts of a level || project facts of a repository
+whether the project configures a tool :: units the project configures each named tool for || where a tool is configured || where the project configures a tool || whether a tool is configured for a unit || whether the project configures a tool || whether the project configures a tool for a directory
+load issue as JSON :: load issue as JSON || JSON form of a load issue
+load issue as text :: load issue as text || printed form of a load issue || line of a load issue
+operation call :: operation call || bound operation call
+selector call :: selector call || the one selector call
+reader of an operation's output :: reader of an operation's output || reader of an output
+output without a reader :: output of an operation without a reader || output without a reader
+catalogue entry line :: catalogue line || entry line of a catalogue entry
+catalogue entry reader :: catalogue entry reader || entry reader of a catalogue's language
+command read through its model :: command at a position read through its model || command read through its model || command-model reading of the guard
+command models a hook reads :: command models a hook reads || command models read by a hook || the guard's command models
+pack item directory of a kind :: item kind directory names || pack item directory of a kind || pack item file path of a kind
+server log of a repository :: a server's log || log file of a repository's server || server log of a repository
+session plan cache key :: key of the session plan || key of the session plan cache || session plan cache key || inputs of the plan cache
+session plan cache freshness :: session plan cache freshness || whether a cached session plan is still valid
+session plan cache :: hook plan cache || plan cache file of a level || session plan from cache or planned
+project root of a unit :: project root || project root of a unit
+Forge version a repository pins :: Forge version a record pins || Forge version a repository pins || Forge version pinned by forge.lock || Forge version pinned in a lock || Forge version pinned in the record
+verdict of a condition in a unit :: a condition is judged per unit || verdict in one unit || verdict of a condition in a unit || verdict of an item's condition in a unit || verdicts of a condition per unit
+report as JSON :: check JSON report || report as JSON || run report as JSON
+where a report is read from :: JSON report reading || what a report is read from
+config dialect of a tool :: config dialect of a named tool || config dialect of a tool
+signals of a fact :: ranked signal of a fact || signals of a fact || what a fact signal gives
+type-service code entry :: code entry a type service asks || type service port of pack code || type-service code || type-service code entry || type-service code entry of a types section
+reviewer definition :: reviewer definition || reviewer definition file || reviewer definition path || reviewer agent name and definition path
+launcher note :: launcher note || launcher note as a note || note of the Forge launcher || launcher note at SessionStart
+repository path of a path relative to a directory :: repository path of a path relative to a directory || repository path of a unit-relative path
+internals refusal :: internals refusal || internals refusal text || internals refusal duty
+text of a file a server is shown :: file shown to a server as on disk || text of a file a server is shown || text shown to a server in memory
+pack.yaml fields :: pack.yaml as written || pack.yaml field set || pack.yaml fields || pack yaml
+release download and check :: checked download || release download || release download and check
+pack dump :: bundled packs as dumped || bundled packs as pack dump shows them || forge pack dump || pack dump
+crate layering :: crate layer map || crate layering || crate map
+test cases pack test runs :: pack test cases as trials || test cases pack test runs || what pack test runs || which test cases pack test runs
+timeout of a run action :: default run enforcement timeout || default timeout of a run action || timeout of a run action
+socket of a server :: socket address of a server || socket of a server
+forge.yaml and the personal file :: forge.yaml and personal file of a level || forge.yaml and the personal file
+environment activated at SessionStart :: an activated environment || environment activated at SessionStart
+forge block markers :: block lines as written with markers || forge block marker lines || forge block markers in a text || block markers || block found by its markers
+unit holding a path :: unit holding a path || whether a path is in the unit
+command positions :: command positions || what a command at a position does
+plan of a level :: plan level || plan of a level
+whether the project type-checks with ty :: project type-checks || whether the project type-checks with ty || python project type-checked with ty || Python project type-checked with ty (fixture)
+selector store :: selector store || selector store of this machine || store of the selector key
+packs forge.yaml adds and removes :: packs added in forge.yaml || packs forge.yaml adds || packs forge.yaml adds and removes || packs removed in forge.yaml
+forge.yaml written :: forge.yaml written || forge.yaml written by a test
+engine data :: engine data || engine data names
+change set of a level :: change set || change set of a level
+writing a change set :: writing a change set || apply writes the change set
+whether a path matches a permission path pattern :: hook permission path matching || whether a path matches a permission path pattern || anchor of a permission path pattern
+what the type service is told :: files told to the type service at a turn || type service told of a session || what the type service is told || type service as the session uses it
+exit code of a run status :: exit code of a run status || status exit code
+launch candidate of a server :: launch candidate || launch candidate of a server
+launcher PATH for exposed tools :: launcher PATH for exposed tools || launcher path for exposed tools
+launcher directory of a tool :: launcher directory of a tool || launcher directory of an exposed tool
+turn snapshot :: contents of the turn snapshot || turn snapshot || turn snapshot content
+run that could not run :: result of a run that could not run || run that could not run
+working tree read through git :: working tree as a git tree || working tree read through git
+fingerprint of a server configuration :: fingerprint of a server configuration || server fingerprint
+machine fact marking :: machine fact marking || marking of a machine fact value || whether a fact is a machine fact
+sha256 checksum :: sha256 checksum || sha256 checksum text || whether a text is a sha256 || sha256 hex of bytes || sha256 hex of bytes or a file || hash of bytes as hex
+base copy of a changed file :: base copy of a changed file || base copy of a path in a change
+test cases of a capability :: capability test cases || test cases of a capability
+how a tool's version is read :: how a tool version is read || how a tool's version is read
+whether a unit publishes a library :: unit publishes a library || whether a Python unit publishes a library || whether a unit publishes a library
+what the data says of an install :: data's says of a kind for an install || what the data says of an install || what the data says of an install it reports
+notes of a kind in a report :: notes of a kind || notes of a kind in a report
+where a file outside the repository is :: area of a file outside the repository || where a file outside the repository is
+what finding environments read :: identities of what environment finding read || what finding environments read || what finding environments reads
+whether a setup is proposed :: setups proposed || whether a setup is proposed || where setups are proposed
+whether an accept entry holds a finding :: accept entry holds for a finding || whether an accept entry holds a finding
+skipped rule run :: not-due rule run || skipped rule run and its notes
+compiled regular expression of pack data :: compiled regular expression || compiled regular expression of pack data || pack regular expression compiled at load
+units of a where :: unit directories of a where || units of a where || whether a unit is in a where
+whether scratch files are judged :: outside and scratch files judged || whether a rule judges scratch files || whether scratch files are judged
+findings held for a batch :: findings held for a batch || findings held for the batch || held findings given at batch end
+lock file opened for a lock :: lock file opened for a lock || lock file opened with its directory
+dep atom as written :: dep atom || dep atom as written
+what an item file replaces :: items replacing an item || what an item file replaces
+units of a repository :: unit views of a repository || units of a repository
+terminal notification sequence :: notification terminal sequence || terminal notification sequence
+permission request verdict :: permission request verdict || permission request verdict of a response
+command line that loads a capability or catalogue :: capability loads of a command line || command line that loads a capability || command line that loads a capability or catalogue
+closed stdout :: closed stdout || closed stdout as an error || stdout closed
+setup proposal question :: question text of a setup proposal || setup proposal question
+session line :: session line || session line at sessionstart
+kind of a server's tool :: a server's tools by kind || kind of a server's tool
+text of a keys finding :: keys finding text || text of a keys finding
+effective patterns of a role :: an effective role pattern || effective patterns of a role
+turn opened by a person's prompt :: turn opened by a person's prompt || turn transition at a person's prompt
+line appended to a log file :: line appended to a log file || lines appended to a log file || debug log line appended
+SessionStart git context limits :: SessionStart git context limits || sessionstart git context limits
+server start lock :: server start lock || start lock of a server
+pipeline walked :: pipeline stage walked || pipeline walked
+config places of a tool :: config places of a declared tool || config places of a tool
+what a glob is anchored at :: glob anchored and directory globs || glob anchored under a directory || what a glob is anchored at
+binding of an item :: binding of an item || whether an item binds the project || undecided item binds as project
+git pre-commit hook :: git pre-commit hook || git pre-commit hook created || git pre-commit hook text
+default branch of a repository :: default branch || default branch of a repository
+hook managers engine data :: hook manager engine data || hook managers data || hook-managers engine data
+hook wrapper command of a hook event :: hook event of a Forge hook wrapper command || hook wrapper command || hook wrapper command of a hook event
+what a run judges as the change :: what a run judges || what a run judges as the change
+package pin installed by installer :: installer of a package pin || package pin installed by installer
+hookSpecificOutput field :: hookSpecificOutput field || hookSpecificOutput text field || hookspecificoutput field
+text of a repository file :: text of a repository file || text of a repository file by repository path
+why an enforcement is not in effect :: why an enforcement is not enforced || why an enforcement is not enforced in a unit || why an enforcement is not in effect
+pack tree builder :: pack builder || pack tree builder
+file-editing setup step :: edit of a file-editing setup step || file a setup step edits || file-editing setup step
+report as text :: check text report || full report text || report as text
+version the launcher ran :: version launcher || version of a launcher resolution || version the launcher ran
+terminal escape sequences removed :: escape sequences of terminal output || escape sequences stripped from output || terminal escape sequences removed
+install-complete marker :: install marker || install-complete marker || marker of a completed install
+whether a role holds no file :: whether a role holds no file || whether a role holds no file for the guard || whether a role matches no file
+capability trigger :: capability trigger || capability triggers
+unresolved-import line :: unresolved import line || unresolved-import line of a type checker || unresolved-import line of a type server
+Stop hook continuing a block :: Stop hook continuing a block || stop hook continuing a block || whether a stop continues a blocked one
+report section :: report section || machine sections of the report
+installed version of a package :: installed version of a package || installed version of a package from its manifest || version read from installed manifest
+paths a tool call names :: paths a tool call names || absolute path of a path a call names
+hook entries registered for a level :: hook entries registered for a level || hook entries registered per level || levels a hook row registers at
+accept entry :: accept entry || accept entry fields
+format of a file by its name :: format of a config file by its name || format of a file by its name
+order of the steps of a run :: order of steps || order of the steps of a run || steps of a run in order
+uncovered version note :: uncovered version || uncovered version note
+files a call changed :: files a call changed || files a call changed once collected || files a call changed recorded
+note of a provision error :: note kind of a provision error || note of a provision error || note kinds of download errors
+quiet period of a behaviour :: behaviour quiet period || quiet period of a behaviour || whether a behaviour is in its quiet period
+Forge hook entries of a settings file :: Forge hook entries of a settings file || Forge hook entry of a settings file || hook entries in settings
+Bash pre-tool fails closed :: Bash pre-tool fails closed || bash pre-tool fails closed || the Bash pre-tool entry fails closed
+performing effects :: effects the runtime performs || performing effects || performing one effect
+read-only tool cache :: read-only tool cache || read-only tool cache of the tests
+merged pack data :: data merged by key from two packs || merged pack data
+whether the type service is stopping :: stopping the type service || whether the type service is stopping
+last name of an expression :: last name of an expression || start of the last name of a name expression
+environment entry as written :: environment entry || environment entry as written
+absent condition :: absent condition || absent condition holds
+reason the agent reads :: reason the agent reads || reason the agent reads from a policy
+planned norm :: every planned norm || planned norm
+planned catalogue :: every planned catalogue || planned catalogue
+planned capability :: every planned capability || planned capability
+planned rule :: every planned rule || planned rule
+planned setup :: every planned setup || planned setup
+planned policy :: every planned policy || planned policy
+whether a file can see a package's types :: file can see a package || whether a file can see a package's types
+project tree from in-memory files :: in-memory project files of a load || project tree from in-memory files
+id of an active capability :: active capability by id || id of an active capability
+home directory :: home directory || home directory port
+tour answers recorded :: recording answers || tour answers recorded
+first bracketed list of a text :: bracketed list text || first bracketed list of a text
+content of a norms file :: content of a norms file || norms file content
+hook manager block form :: hook manager block || hook manager block form
+reviewer Agent call of the main agent :: main agent call to the reviewer lifecycle || the main agent's Agent call for the reviewer
+whether the machine record lies under a state root :: machine record path under a state root || whether the machine record lies under a state root
+lint codes of a scratch run :: lint codes of a scratch run || lint in a scratch run
+unstaged edits put back :: unstaged edits put back || unstaged patch put back
+packages an enforcement needs installed :: package an enforcement needs installed || packages an enforcement needs installed
+phase and base of a files enforcement :: files enforcements of a rule share phase and base || phase and base of a files enforcement
+stdout as one JSON value :: emitted stdout of a JSON value || stdout as one JSON value
+trigger answered by an existing entry :: trigger answered by the existing entry || whether a trigger entry is answered by a row
+dummy selector key :: dummy selector key || variable holding the dummy selector key
+norms file name and placement :: norms file name || norms file name and placement
+language of a path by its extension :: language of a path by extension || language of a path by its extension
+seconds per day :: seconds in a day || seconds per day
+seconds per hour :: seconds in an hour || seconds per hour
+hooks run at the same moment :: PostToolUse hooks run at the same moment || hooks run at the same moment
+project items written into .forge/ :: project item file written into .forge/ || project items written into .forge/
+exit statuses of a reader :: exit statuses of a reader || exit statuses of a reader and failure reason
+session of a project :: session of a project || session of the project
+text of a capability for forge use :: text of a capability for forge use || use prints a capability text
+added lines against a formatted base copy :: added lines against a formatted base copy || added lines against formatted base copies
+registry of the code compiled into Forge :: code entry compiled into Forge || registry of the code compiled into this Forge
+no tests in library crates :: library crates without tests || no tests in library crates
+accept entries applied by a run :: accept entries applied by a run || accept entries applied by the run
+whether capabilities are switched off :: capabilities switched off by variable || whether capabilities are switched off
+whether wildcards reach hidden segments :: hidden-segment guard of a wildcard || whether wildcards reach hidden segments
+how a rule or policy test case runs :: how a rule or policy case runs || how a rule or policy test case runs
+step of a check run :: a step of a check run || check-run step of an enforcement
+package directories of an environment :: package directories of a Python environment || package directories of an environment
+engine function call :: engine function call as written || engine function call contract
+text typed into the terminal :: line typed into the terminal || text typed into the terminal
+name glob list :: name glob list || schema of a name glob list
+whether servers are switched off :: servers switched off || whether servers are switched off
+reading a command's wrappers and runners :: command before wrappers and runners are read || reading a command's wrappers and runners
+how catalogue files are read :: files a catalogue reads, as written || how catalogue files are read
+role of every file fixture :: role fixture of every file || role id of every file fixture
+pin directory of a tool release :: directory of a tool release || pin directory of a tool release || install directory of a pin || pin directory of a tool version in the cache || path directory of a pin
+setup needs :: needs of a setup with add || setup needs
+file-pattern list with roles :: file pattern list with roles || file-pattern list with roles, anchors and exclusions
+whether a name occurs as a whole word :: whether a name is a whole word of a text || whether a name occurs as a whole word
+files of a role in a unit :: files of a role || files of a role in a unit
+the repository's running type service :: serving the repository's type service || the repository's running type service
+scope by language :: language a scope judges || scope by language
+version cache :: version cache || version cache size || version cache read and written
+personal layer of a tool :: personal layer of a tool || personal layers of a tool
+entrypoints of an unattended session :: entrypoints of an unattended session || unattended session
+group missing a need :: findings of groups missing a need || group missing a need
+release cooldown :: release cooldown || release cooldown duration
+whether status lists a pack as active :: status of active and inactive packs || whether status lists a pack as active
+packages an edit adds to a manifest :: packages an edit adds to a dependency manifest || packages an edit adds to a manifest
+catalogues given after an edit :: catalogue given after an edit || catalogues given after an edit
+whether a path is in a catalogue's reach :: catalogue entries in reach of a path || whether a path is in a catalogue's reach
+acme pack of the session tests :: acme pack of the session tests || the session tests' acme pack
+whether an argument matches a positional pattern :: positional argument pattern || whether an argument matches a positional pattern
+value of an environment variable :: value of a variable || value of an environment variable
+text of a file at the base :: file text at the turn's base || text of a file at the base
+whether an offset is in an import clause :: whether an offset is in an import || whether an offset is in an import clause
+fix summary of a tool :: fix summary || fix summary of a tool
+notes a hook recorded :: hook notes || notes a hook recorded
+setup waiting for packages :: note of a setup waiting for packages || setup waiting for packages
+trigger a check extension runs at :: check extension runs at triggers || trigger a check extension runs at
+panic inside a hook :: panic in a hook || panic inside a hook
+forge commands the agent may run :: commands the agent may run || forge commands the agent may run
+operations lock-sync asks of a tool :: operations lock-sync asks of a manager's tool || operations lock-sync asks of a tool
+kept answer of a pattern over a file :: a pattern's answer over a file || kept answer of a pattern over a file
+whether expected codes are on in effective config :: codes on in an effective-config text || whether expected codes are on in effective config
+install.sh platform :: 12 "Releases and platforms" and "`install.sh`" || install.sh platform
+which permissions the guard decides :: what a permission, guard or behaviour decides || which permissions the guard decides
+places a keys enforcement reads :: files a keys enforcement reads || places a keys enforcement reads
+state-file error of a path :: state file error || state-file error of a path
+JSON(C) document edited in place :: JSON document edited in place || JSON(C) document edited in place
+explain of an unknown id :: explain of an unknown id || explain of an unknown id exits 2
+test binaries of the suite :: behaviour suite harness and test binaries || test binaries of the suite
+description of a rule :: description of a grep rule || description of a rule
+whether two paths are the same file :: whether two include paths name the same file || whether two paths are the same file || identity of a file
+advice NOTE rule fixture :: advice NOTE rule fixture || advice note rule fixture
+selector key refused :: refused selector key outcome || selector key refused
+what every job of a run shares :: every job of a run || what every job of a run shares
+atoms that decided a verdict :: atoms that decided a verdict || deciding atoms of a verdict in one line
+LSP position :: LSP JSON of a position || LSP position
+run atom at plan time :: run atom at a plan-time site rejected || run atom at plan time
+verdicts log of a level :: verdict log || verdicts log of a level
+language declaration as written :: language declaration || language declaration as written
+not-enforced rules line :: not-enforced rules line || not-enforced rules recorded
+user level settings.json :: user level settings of the sandbox || user level settings.json
+remove writes the empty desired state :: empty desired state || remove writes the empty desired state
+dependencies a manifest text declares :: dependencies a manifest text declares || dependencies a manifest's text declares
+exit code of an ended process :: exit code of an ended process || process exit code
+whether a pattern enforcement counts deleted files :: what a pattern enforcement counts || whether a pattern enforcement counts deleted files
+audit of a rule's tool :: audit of a rule's tool || audit of a rule's tool check
+selection threshold of a capability :: default selection threshold || selection by threshold || default capability threshold || threshold of a capability
+agent form of a finding :: agent form of a finding || agent form of an advice finding
+sites an atom is allowed at :: condition sites and the atoms each allows || sites the rules atom is allowed at
+quoted strings of a text :: double-quoted string of a text || quoted strings of a text
+turn held in the session store while a hook decides :: store held while a hook decides || turn held in the session store while a hook decides
+whether a running command ended within a wait :: running command finished within a wait || whether a running command ended within a wait
+three-valued truth of a condition :: three-valued truth || three-valued truth of a condition
+process run failure :: process failure || process run failure
+stand-in enforcement :: stand-in enforcement || whether an enforcement is a stand-in
+whether a permission rule covers a call :: call as a permission rule sees it || whether a permission rule covers a call
+immutable files of a change :: immutable files || immutable files of a change
+a manager's answer to where its environment is :: a manager's answer to where its environment is || wait for a manager's environment answer
+names a type is made of :: names a declaration's type is made of || names a type is made of
+stop blocks budget :: stop blocks budget || the stop-blocks budget
+key of a kept answer of a command :: answer kept under a key || key of a kept answer of a command
+detached download :: detached download || detached download process
+hook process entry :: hook process entry || process entry
+values text of a decision :: decision values || values text of a decision
+languages of an MCP server :: languages of an MCP server || languages of an MCP server that hold here
+what a form reads :: a dependency a form read || what a form reads
+forge apply :: forge apply || lifecycle: forge apply
+record written after changes :: record after the changes done || record written after changes
+items a role step gives :: items a value gives through role steps || items one role step gives
+trigger id :: text of a trigger id || trigger id
+review margin under the pre-tool timeout :: review margin under pre-tool timeout || review margin under the pre-tool timeout
+failure inside Forge in a hook :: failure inside Forge in a hook || failure inside forge in a hook
+shell check passing without BROKEN lines :: shell check passing without BROKEN lines || shell check passing without broken lines
+MCP pass-through of a session :: MCP pass-through of a session || MCP pass-through proxy
+status entry by id :: status entry by id || status entry by id (test support)
+deprecated ruff settings :: deprecated ruff setting names || deprecated ruff settings
+product texts restated in tests :: expected product texts in tests || product texts restated in tests
+forge types request :: forge types request || forge types requests
+LSP relay :: LSP relay || LSP relay languages
+initializer package of a create :: initializer package a create runs || initializer package templates of a create
+what an artifact path is relative to :: relative path of an artifact path || what an artifact path is relative to
+capability effects :: capability effect || capability effects as session effects
+note of a selector failure :: note for a selector failure || note kind of a selector failure
+related files of a file :: mention of a file in its related files || related files of a file
+hook matcher group JSON :: hook entry as matcher group || hook matcher group JSON
+template lines repeated per value :: template lines repeated per value || template per value repeats the lines holding the name
+content of the personal layer :: content of a personal layer || content of the personal layer
+reviewer linked to its review :: review linked to the calling reviewer || reviewer linked to review
+area of an after-edit run :: area of an after-edit run || whether phases run as after an edit
+items a role value reads :: how a role value is read || items a role value reads
+whether a path has a role :: whether a path has a role || whether a path has a role for the guard
+check that does not run :: check outside git does not run || check that does not run
+forge diff's text :: forge diff's sections || forge diff's text
+exit of an error :: error line and exit || exit of an error
+two sandbox entries at one depth conflict :: two sandbox entries at one depth conflict || two sandbox entries at one depth conflict (merge of sandbox values)
+how a command matcher holds :: command positions a command matcher holds at || how a command matcher holds
+no policy at the user level :: no decisions at the user level || no policy at user level
+consent a change needs :: consent a change needs || consent for a change
+whether a setup is decided off :: declined setup decided off || whether a setup is decided off
+reviewer Agent call rewritten :: agent input rewritten for the reviewer || reviewer Agent call rewritten
+whether a directory holds an entry :: directory entry || whether a directory holds an entry
+norms defaults line :: defaults line of norms files || norms defaults line
+patterns one config part gives :: patterns an each part gives || patterns one config part gives
+asynchronous type check :: asynchronous type check || whether the asynchronous type check runs
+digest of a first prompt :: digest of a first prompt || digest on first prompt
+target of a tool call in the digest :: target of a call in the digest || target of a tool call in the digest
+whether a rule judges a path :: whether a path is judged || whether a rule judges a path
+how an MCP server starts :: MCP server start || how an MCP server starts
+note kinds :: kinds of note || note kinds
+how the last stop went :: how a Stop run went || how the last stop went
+rules and policies new since the last apply :: rules and policies new since the last apply || rules new since the last apply
+recorded artifacts :: one recorded artifact || recorded artifacts
+command-line refusal :: command-line refusal || command-line refusal to the agent
+command builder: arguments appended :: command builder: argument appended || command builder: arguments appended
+forbidden files of a change :: forbidden files || forbidden files of a change
+exit status of a command :: exit status of a command || shell command exit status note
+file listing in a request :: file listing and settings in a request || file listing in a request
+display form of a path :: display form of a path || display form of a path for the selector || display of a path for messages
+TODO pack fixture :: TODO pack fixture || todo pack fixture
+whether an enforcement reads unit data :: whether a rule reads unit data || whether an enforcement reads unit data
+lock files of a package manager :: lock files and lock command of a package manager || lock files of a package manager || lock files
+unit view for tool resolution :: unit as tool resolution sees it || unit view for tool resolution
+compiled guard :: compiled guard entry || the compiled guard
+memory file of a repository :: bytes of a repository file in memory || memory file of a repository
+why a pack is active :: why a pack is active || why an active pack is active
+unit kind :: unit kind || whether a unit is of a kind
+line of a key in a config text :: line of a key in a JSON text || line of a key in a config text
+whether a rule needs the type service :: tools whose type service a rule needs || whether a rule needs the type service
+runtime of a launched tool :: runtime a tool is launched on || runtime of a launched tool
+first executable on PATH :: first executable named on a search path || first executable on PATH || first file named X on a PATH
+agent name of an active item :: active item named by the agent || agent name of an active item
+ratchet over a change :: ratchet count over a change || ratchet over a change
+test support blocks of a source :: test and support blocks of a source || test support blocks of a language
+selector port :: selector port || selector port implementations
+root pack :: activation of a root pack || whether a pack is a root pack
+schema of a data name :: JSON schema of each data name || schema of a data name
+forge-failure note :: forge failure as a note || forge-failure note of a failure
+content atom as written :: content atom || content atom as written
+traits of a phase :: phase traits || traits of a phase
+loopback capability selector :: `Selector`: a loopback capability selector for one test || loopback capability selector
+refusal of use for an unavailable name :: refusal text of use for an unavailable name || use with an unavailable name
+sandbox value of this machine :: a sandbox value found on this machine || sandbox value of this machine
+permission asks protecting Forge's files :: asks protecting Forge's files || permission asks protecting Forge's files
+catalogue test case :: catalogue test case || catalogue test case, as written
+hook entry row :: expected hook entry row || hook entry row
+counted call kind of a behaviour :: counted call kind of `make` for a behaviour || counted call kind of a behaviour
+TODO rule fixture :: TODO rule fixture || todo rule fixture
+catalogue reading place :: catalogue reading place || catalogue reading place (Here assembly)
+personal layers given to the session :: personal layer given to the session || personal layers given to the session
+how a session started :: how a session started || started session
+what a job of a unit is handed :: data a unit's job is handed || what a job of a unit is handed
+files atom as written :: files atom || files atom as written
+active gate of a catalogue or capability :: active gate of a capability or catalogue || active gate of a catalogue
+entries of a record file :: entries of a record file || record entries of a record file
+reviewer model and effort :: default reviewer model and effort || reviewer model and effort
+install.sh version :: install.sh version || install.sh with its version filled in
+reviews recorded :: review recorded context || reviews recorded
+server supervision lifecycle :: server supervision lifecycle || supervision lifecycle
+next step of a note :: next step of a note || note line with its next step
+one value or a list :: JSON value as a list || one value or a list
+pinned release installed into the tool cache :: pinned release installed into the tool cache || release install into the tool cache || install of a pin into the cache
+refused record :: record unreadable or refused || refused record
+linked grammars :: grammars this build links || linked grammars
+role of a reader's files :: role of a reader's files || what a role's files are for the engine
+process group watcher :: process group watcher || watcher of process groups
+gates of a capability :: capability gates || gates of a capability
+pre-commit project applied with --pre-commit :: a project with a pre-commit config applied with --pre-commit || pre-commit configured project applied with --pre-commit
+values a fact can take :: facts atom with values the fact can take || values a fact can take
+script reporting a BROKEN text file first :: script reporting a BROKEN text file first || script reporting a broken text file first
+pair of a file and its companion :: pair companion || pair of a file and its companion
+wait for a text in the terminal :: wait for a terminal text || wait for a text in the terminal transcript
+commands through the version launcher :: commands the version launcher launches || commands through the version launcher
+personal layers directory :: personal layer of a directory || personal layers directory
+commands a guard entry judges :: commands a guard entry judges || guard entry command and decider
+shell invocation of an action :: shell action || shell invocation of an action
+Content-Length framed message :: Content-Length framed message || Content-Length framed message read
+cached binary that cannot start :: cached binary that cannot start || note of a cached binary that cannot start
+cached binary with a wrong version :: cached binary with wrong version || note of a cached binary with a wrong version
+tflint rulesets :: tflint ruleset tools || tflint rulesets
+identity of a note :: identity of a note || note identity
+capabilities given again after compaction :: capabilities given again after a compaction || capabilities given again after compaction
+whether an enforcement compares with its base :: what a base: branch enforcement compares with || whether an enforcement compares with its base
+wildcard name pattern :: whether a name matches a wildcard pattern whole || wildcard name pattern
+whether a diagnostic counts :: code a diagnostic counts as || whether a diagnostic counts
+compiled policy :: compiled policy || compiled policy body
+include paths a config names :: include path of a file as a config names it || include paths a config names
+a role's config patterns :: a role's patterns from its config parts || part of a role's config patterns
+eagerly formatted logging message :: eagerly formatted logging message || logging call and eagerly formatted message
+whether a config value holds what Forge recorded :: whether a config value holds a recorded value || whether a config value holds what Forge recorded
+--yes accepts every setup :: --yes accepts every setup || spec: --yes accepts every setup
+MCP server settings file :: MCP server settings file || MCP server's settings file
+time a condition is judged at :: latest time a condition is judged at || time a condition is judged at || time of a condition site || time an atom is judged at
+repository facts SessionStart gives :: SessionStart repository facts text || repository facts SessionStart gives
+answer of one hook process :: answer of one hook process || one hook process answer
+shell quoting of a word :: shell quoting of a word || shell quoting of words || command text shown in a finding (shell quoting of command words) || export lines of the agent's shell (shell quoting of a word)
+type errors wake text :: type errors wake heading || type errors wake text
+type service test project :: file of a type test project || type service test project
+globs the conditions read :: globs the conditions read || globs the plan's conditions read
+ephemeral-exec policy :: description of the ephemeral-exec policy || policy safety/ephemeral-exec
+where a role config part reads :: where a role config part reads || where a role part reads
+role pattern line :: role line || role pattern line
+whether a norm holds :: norm holds || whether a norm holds
+whether a step holds a blocking finding :: what follows a step holding a blocking finding || whether a step holds a blocking finding
+repository path of an absolute path :: repository path of an absolute path || whether an absolute path is in the repository
+path of a file URI :: path of a file URL || path of a file uri
+whether a path is at or under a directory :: whether a path is at or under a directory || whether a repository path is at or under another
+search path of tool processes :: search path of tool processes || search path
+remembered install failures :: remembered install failures || failure memory of installs || install failure remembered of a provision error
+lifecycle of an install :: install lifecycle of a cache directory || lifecycle of an install
+install method of this Forge :: install method of this Forge || Forge's own install channel || Forge's own install methods named in the engine
+monotonic clock read :: monotonic clock read || clock read of a run
+waiting until a deadline :: waiting by polling until a deadline || waits capped by a deadline
+timeout of a hook entry :: timeout of a hook entry || hook timeouts and derived budgets
+review time budget :: review time budget || whether a reviewer is past the review budget
+Bash snapshot budget :: Bash snapshot budget || snapshot over its time budget
+forge status as text (must succeed) :: forge status as text (must succeed) || forge status as text (test support)
+forge explain --json (must succeed) :: forge explain --json (must succeed) || forge explain JSON (test support)
+whether a rule ran (assertion) :: assertion whether a rule ran || assertion a rule ran || assertion a rule did not run
+working directory of a hook call :: working directory of a hook call || session directory from Claude Code's input
+module dependency direction in forge-model :: module dependency direction in forge-model || module dependency direction in forge-model::(root)
+calls the selector got :: calls the selector got || requests the selector got || selector call bodies

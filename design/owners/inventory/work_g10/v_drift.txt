@@ -1,0 +1,274 @@
+10 LIT crates/forge-tests/src/bin/forge-t.rs:42 | ['crates/forge-tests/src/paths.rs:59', 'crates/forge-tests/src/paths.rs:77'] 
+  W: The profile name is written in forge-t and in forge_bin's message although paths::BUILD_PROFILE owns it. 
+  E: step(&["build", "--profile", "forge-test", "-p", "forge-cli", "--bin", "claude-forge"])
+
+13 NAME crates/forge-tests/src/yaml.rs:7 | ['crates/forge-tests/src/pack.rs:68', 'crates/forge-tests/src/project.rs:202'] 
+  W: Doc ("one YAML document") is the content type of every pack file, templates included, and dedents/trims it; Project::file writes the same text as is. Two answers to how a test file's text is written. 
+  E: pub fn file(mut self, rel: &str, doc: impl Into<Doc>)  vs  pub fn file(&self, rel: &str, content: &str)
+
+26 INV8 crates/forge-ecosystems/src/python/mod.rs:228 | ['crates/forge-ecosystems/Cargo.toml:11'] 
+  W: A #[cfg(test)] unit test in a library crate (INV8) whose [lib] test = false: it never runs, so its coverage is imaginary 
+  E: #[cfg(test)] mod tests { ... fn the_language_is_read_from_requires_python_classifiers_and_setup_py()
+
+28 INV8 crates/forge-model/tests/conditions.rs:1 | ['crates/forge-model/Cargo.toml'] 
+  W: forge-model has an integration test file and an rstest dev-dependency; INV8 says no tests in library crates. 
+  E: [dev-dependencies]
+rstest.workspace = true
+
+31 DUP crates/forge-cli/tests/refusals.rs:107 | ['crates/forge-tests/src/state.rs:140'] 
+  W: Load::assert_refused_at is a verbatim copy of the harness Project::assert_refused_at (same find, same panic text); only the source of the issues differs. 
+  E: i["file"].as_str().is_some_and(|f| f.contains(file)) && i["pointer"].as_str().is_some_and(|ptr| ptr.starts_with(pointer))
+
+32 DUP crates/forge-cli/tests/refusals.rs:94 | ['crates/forge-tests/src/state.rs:127'] 
+  W: Load::assert_refused is a verbatim copy of Project::assert_refused. 
+  E: issues.iter().any(|i| i["file"].as_str().is_some_and(|f| f.ends_with(file)) && i["message"]...contains(message))
+
+33 DUP crates/forge-cli/tests/refusals.rs:121 | ['crates/forge-tests/src/state.rs:154'] 
+  W: Load::assert_refused_saying is a verbatim copy of Project::assert_refused_saying. 
+  E: .find(|i| i["message"].as_str().is_some_and(|m| m.contains(text)))
+
+34 DUP crates/forge-cli/tests/refusals.rs:78 | ['crates/forge-tests/src/state.rs:119', 'crates/forge-tests/src/state.rs:165', 'crates/forge-cli/tests/refusals.rs:86'] 
+  W: Load::load_errors/assert_loads re-decide "the load failed" in memory (Err from Catalog::load) while the harness decides it by `pack validate` exit 1; the two Project-like types share an API but not an implementation (no shared trait or issues source). 
+  E: assert!(failed && !issues.is_empty(), "the packs load")  vs  run.exit(1); run.load_issues()
+
+35 DUP crates/forge-cli/tests/refusals.rs:17 | ['crates/forge-cli/src/code.rs:7'] 
+  W: REGISTRY re-composes the binary's registry() line for line (ecosystems, extensions, check, guard builtins). A registration added to code.rs is not added here, so the refusal tests would load with less code than the binary and refuse references the binary accepts. 
+  E: forge_ecosystems::register(&mut registry); forge_extensions::register(&mut registry); forge_check::register(&mut registry); registry.builtins(forge_guard::builtins());
+
+36 DUP crates/forge-cli/tests/refusals.rs:57 | ['crates/forge-app/src/pack/mod.rs:46', 'crates/forge-app/src/pack/mod.rs:41', 'crates/forge-packs/src/source.rs:174'] 
+  W: Load::issues re-implements `forge pack validate`: Catalog::load, keep Error-level issues, render {file,pointer,message}. It differs from validate: bundled_checks Trusted (validate: Inputs::with_project -> Full), no severity key, failed = Err rather than any Error issue. 
+  E: bundled_checks: BundledChecks::Trusted,  /  json!({"file": i.file, "pointer": i.pointer, "message": i.message})  vs  json!({"file": i.file, "pointer": i.pointer, "severity": ..., "message": i.message})
+
+38 DUP crates/forge-cli/tests/refusals.rs:45 | ['crates/forge-tests/src/pack.rs:148', 'crates/forge-tests/src/project.rs:254'] 
+  W: Load::items re-derives Pack::write_items by position (skip the first file, strip the leading "/" of an empty id). It differs: Pack::files() includes child packs' files, write_items does not. 
+  E: items.files().into_iter().skip(1).map(|(path, text)| (path[1..].to_owned(), text.into_bytes()))
+
+39 DUP crates/forge-cli/tests/refusals.rs:234 | ['crates/forge-tests/tests/forge/s02_packs/items.rs:8'] 
+  W: Verbatim copy of a behaviour-suite helper: the refusal tests moved out of the suite and took their helpers with them instead of the helper moving to forge_tests::fixtures, where both could use it. 
+  E: fn replacing(ids: &[&str]) -> Value { let mut rule = grep_rule_in("No STRICT-MARK in text files." ...
+
+40 DUP crates/forge-cli/tests/refusals.rs:224 | ['crates/forge-tests/tests/forge/s02_packs/items.rs:223'] 
+  W: Verbatim copy of a behaviour-suite helper: the refusal tests moved out of the suite and took their helpers with them instead of the helper moving to forge_tests::fixtures, where both could use it. 
+  E: fn nonroot_rule() -> Value { json!({"description": "Images run as a non-root user." ...
+
+41 DUP crates/forge-cli/tests/refusals.rs:599 | ['crates/forge-tests/tests/forge/s03_conditions/roles.rs:25'] 
+  W: Verbatim copy of a behaviour-suite helper: the refusal tests moved out of the suite and took their helpers with them instead of the helper moving to forge_tests::fixtures, where both could use it. 
+  E: forge_tests::merge(json!({"description": "Some files."}), fields)
+
+42 DUP crates/forge-cli/tests/refusals.rs:673 | ['crates/forge-tests/tests/forge/s04_rules/policies.rs:35'] 
+  W: Verbatim copy of a behaviour-suite helper: the refusal tests moved out of the suite and took their helpers with them instead of the helper moving to forge_tests::fixtures, where both could use it. 
+  E: "tests": {"match": ["npx cowsay"], "no_match": ["true"]}
+
+43 DUP crates/forge-cli/tests/refusals.rs:795 | ['crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:9'] 
+  W: Verbatim copy of a behaviour-suite helper: the refusal tests moved out of the suite and took their helpers with them instead of the helper moving to forge_tests::fixtures, where both could use it. 
+  E: "tests": {"match": [{"head": {"a.txt": "one\n"}, "files": {"a.txt": "two\n"}}]}
+
+44 DUP crates/forge-cli/tests/refusals.rs:812 | ['crates/forge-tests/tests/forge/s04_rules/rules.rs:18'] 
+  W: Verbatim copy of a behaviour-suite helper: the refusal tests moved out of the suite and took their helpers with them instead of the helper moving to forge_tests::fixtures, where both could use it. 
+  E: "tests": {"match": [{"files": {"src/a.txt": sample}}]}
+
+45 DUP crates/forge-cli/tests/refusals.rs:975 | ['crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:20'] 
+  W: Verbatim copy of a behaviour-suite helper: the refusal tests moved out of the suite and took their helpers with them instead of the helper moving to forge_tests::fixtures, where both could use it. 
+  E: "scope": {"files": ["**/*.txt"]}, "enforce": [{"grep": grep}]
+
+46 DUP crates/forge-cli/tests/refusals.rs:985 | ['crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:9'] 
+  W: Verbatim copy of a behaviour-suite helper: the refusal tests moved out of the suite and took their helpers with them instead of the helper moving to forge_tests::fixtures, where both could use it. 
+  E: json!({"rule": {"pattern": "print($$$A)"}})
+
+47 DUP crates/forge-cli/tests/refusals.rs:1112 | ['crates/forge-tests/tests/forge/s04_rules/rules/tool_keys.rs:9'] 
+  W: Verbatim copy of a behaviour-suite helper: the refusal tests moved out of the suite and took their helpers with them instead of the helper moving to forge_tests::fixtures, where both could use it. 
+  E: "enforce": [{"tool": tool}], "tests": {"match": [{"files": {"app.py": "eval('1')\n"}}]}
+
+48 DUP crates/forge-cli/tests/refusals.rs:1183 | ['crates/forge-tests/tests/forge/s06_tools/support.rs:17'] 
+  W: Verbatim copy of a behaviour-suite helper: the refusal tests moved out of the suite and took their helpers with them instead of the helper moving to forge_tests::fixtures, where both could use it. 
+  E: "enforce": [{"tool": forge_tests::merge(json!({"tool": "ruff", "codes": codes}), fields)}]
+
+49 DUP crates/forge-cli/tests/refusals.rs:1304 | ['crates/forge-tests/tests/forge/s06_tools/versions.rs:16', 'crates/forge-tests/tests/forge/s06_tools/versions.rs:22'] 
+  W: Verbatim copy of a behaviour-suite helper: the refusal tests moved out of the suite and took their helpers with them instead of the helper moving to forge_tests::fixtures, where both could use it. 
+  E: let mut tool = gg(); tool["versions"]["ranges"] = ranges;
+
+50 DUP crates/forge-cli/tests/refusals.rs:911 | ['crates/forge-tests/tests/forge/s04_rules/rules/fix_tests.rs:20'] 
+  W: Verbatim copy of a behaviour-suite helper: the refusal tests moved out of the suite and took their helpers with them instead of the helper moving to forge_tests::fixtures, where both could use it. 
+  E: const SED_FIX: &str = "for f in {files}; do sed 's/MARK/done/' ...
+
+55 INV8 crates/forge-cli/tests/refusals.rs:1 | ['crates/forge-core/tests/core.rs:1', 'crates/forge-guard/tests/guard.rs:1', 'crates/forge-model/tests/conditions.rs:1'] 
+  W: INV8 says no unit tests in library crates and behaviour is tested through the binary; forge-core, forge-guard, forge-model and forge-packs carry tests/ targets that call library APIs, and refusals.rs pins spec behaviours 02-06 through Catalog::load, not the binary. The forge-tests README calls them "unit tests". Either the invariant or the layout is wrong. 
+  E: 8. No compatibility code. No unit tests or doctests in library crates: behaviour is tested through the binary.  /  | unit tests | The pure cores, in the crate that owns them: `forge-core/tests/core.rs` ...
+
+57 DUP crates/forge-guard/tests/guard.rs:149 | ['crates/forge-packs/src/source.rs:67', 'crates/forge-packs/build.rs:71', 'crates/forge-app/src/hook/runtime/planning.rs:237'] 
+  W: bundled_commands is a second reader of packs/**/commands/*.yaml: its own directory walk, yaml::parse_strict and serde into Command, bypassing Catalog::load (id rules, fact references, the bundled tree the binary embeds). The test guard is then built from these, not from FileTree::bundled() as the product is. 
+  E: let json = forge_core::yaml::parse_strict(&text)...; let model = serde_json::from_value(json)...; out.push((CommandId::parse(stem)..., model));
+
+59 DUP crates/forge-guard/tests/guard.rs:120 | ['crates/forge-cli/tests/refusals.rs:57', 'crates/forge-model/tests/conditions.rs:66'] 
+  W: Three test files each build Inputs{FileTree::empty|bundled, FileTree::project_from_files(..), BundledChecks::..} and a hand-written Inventory to load packs from memory; the harness has no helper for it, and the three disagree on bundled tree (bundled vs empty) and checks (Trusted vs Full). 
+  E: let inputs = Inputs { bundled: FileTree::empty(), project: FileTree::project_from_files(files), bundled_checks: BundledChecks::Full };
+
+67 DOC crates/forge-tests/tests/forge/main.rs:34 | ['ARCHITECTURE.md:56', 'ARCHITECTURE.md:58'] 
+  W: The test says its MAP is the crate map of ARCHITECTURE.md; it lists forge-hooks (no such crate exists) at layer 5, forge-launcher at layer 1 and forge-tests at layer 7, where ARCHITECTURE gives both "—". 
+  E: ("forge-launcher", 1), ... ("forge-hooks", 5), ... ("forge-tests", 7),
+
+70 DUP crates/forge-tests/tests/forge/s03_conditions/managers.rs:47 | ['crates/forge-tests/src/project.rs:171', 'crates/forge-tests/tests/forge/s03_conditions/managers.rs:79', 'crates/forge-tests/tests/forge/s03_conditions/managers.rs:143'] 
+  W: path_with re-derives base_env's PATH (bin first, then paths::base_path()) but leaves out the sandbox bin that base_env puts first; p.env("PATH", path_with(..)) then removes claude-forge and forge from PATH for every later run. 
+  E: format!("{}:{}", bin.display(), forge_tests::paths::base_path())  vs  format!("{}:{}", self.sandbox_bin().display(), paths::base_path())
+
+73 DUP crates/forge-tests/tests/forge/s10_apply.rs:63 | ['crates/forge-apply/src/record.rs:318', 'crates/forge-apply/src/place.rs:135', 'crates/forge-tests/src/record.rs:14'] 
+  W: key_path re-parses the record's TOML array text by splitting on "," and trimming quotes, where the product joins the segments it holds. 
+  E: inner.split(',').map(|s| s.trim().trim_matches('"'))
+
+109 DUP crates/forge-tests/tests/forge/s04_rules/rules/tool_keys.rs:9 | ['crates/forge-tests/tests/forge/s06_tools/support.rs:17', 'crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:336'] 
+  W: Three ruff S307 rules: tool_keys::ruff_rule (unscoped), s06 support::ruff_rule (scoped to **/*.py, whose comment says an unscoped one counts as the formatter of every file apply writes, 10.13), and an inline one in s04_42. 
+  E: fn ruff_rule(tool: Value) -> Value { json!({"description": "No eval.", "enforce": [{"tool": tool}], ...
+
+129 DUP crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:49 | ['crates/forge-tests/src/uv.rs:28', 'crates/forge-tests/src/fixtures.rs:220'] 
+  W: Two ways to obtain the uv pin: uv_exe installs it via a throwaway `forge check` and searches the read-only tool cache; uv::pinned_uv reads Forge's copy else downloads its own, ignoring the read-only cache. 
+  E: installed_pin("uv", &bundled_pin("uv"), "uv", || { ... })  vs  let forge_copy = paths::shared_cache_root().join("tools/uv").join(&version).join("uv");
+
+133 INV8 crates/forge-tests/tests/forge/s04_rules/policies/guards.rs:1 | ['crates/forge-guard/tests/guard.rs:1', 'crates/forge-tests/tests/forge/s04_rules/policies/permissions.rs:95', 'crates/forge-core/tests/core.rs'] 
+  W: The behaviour suite tests one line per guard behaviour and defers every form to forge-guard's own test crate, which tests 04.96/04.98-04.115 on Guard::decide rather than through the binary (INV8: behaviour is tested through the binary). 
+  E: //! (every form of each behaviour) is tested in forge-guard's own tests (`crates/forge-guard/tests/guard.rs`), on
+//! `Guard::decide`.
+
+134 DOC crates/forge-tests/tests/forge/s06_tools.rs:21 | ['crates/forge-tests/tests/forge/s06_tools/servers.rs:37', 'crates/forge-tests/tests/forge/s06_tools/servers.rs:217', 'crates/forge-tests/tests/forge/s06_tools/servers.rs:233'] 
+  W: Chapter 06's module doc lists 06.123, 06.126, 06.133 and 06.137 as needing LSP/MCP clients and untested, yet servers.rs tests each of them. 
+  E: //   driven over time: 06.114, 06.115, 06.116, 06.118, 06.120, 06.121, 06.123, 06.125, 06.126, ... 06.133, ... 06.137
+
+138 DUP crates/forge-tests/tests/forge/s06_tools/servers.rs:138 | ['crates/forge-tests/src/state.rs:83', 'crates/forge-core/src/world/home.rs:212', 'crates/forge-services/src/socket.rs:22'] 
+  W: type_sockets re-implements Project::types_socket as a list, with a looser TMPDIR filter: any forge-*.sock, against the harness regex ^forge-[0-9a-f]{16}\.sock$. s06_124_b re-types the regex a third time. 
+  E: chain(in_tmp.filter(|f| ... .is_some_and(|n| n.starts_with("forge-"))))  vs  Regex::new(r"^forge-[0-9a-f]{16}\.sock$")
+
+148 DUP crates/forge-tests/tests/forge/s06_tools/provisioning.rs:472 | ['crates/forge-tests/src/session.rs:392', 'crates/forge-tests/tests/forge/s09_session/start.rs:211'] 
+  W: s06_102_d re-types Session::agent_bash, and s09 in_shell is another copy. The inline copy leaves out CLAUDE_PROJECT_DIR, which agent_bash sets. 
+  E: .arg(format!(". \"$CLAUDE_ENV_FILE\"; {line}")).from_agent().env("CLAUDE_ENV_FILE", ...)
+
+158 DUP crates/forge-tests/tests/forge/s06_tools/versions.rs:22 | ['crates/forge-tests/src/gg.rs:62', 'crates/forge-tests/tests/forge/s06_tools/resolution.rs:244'] 
+  W: The TODO const copies gg()'s lint template, and the FIXME const copies gg2()'s. If gg() changes, TODO stops matching the tool it stands for. 
+  E: const TODO: &[&str] = &["grep", "--no-index", "-n", "-e", "TODO", "--", "{files}"];
+
+159 DUP crates/forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:138 | ['crates/forge-tests/src/fixtures.rs:196'] 
+  W: s07_27 hard-codes the bundled packs active in its project (code, git, secrets, safety, yaml), while 14 other tests derive bundled packs from the dump through bundled_off(). Adding a bundled pack that activates there changes the tour this test drives. 
+  E: let file = "decisions: {t/child: project, code: project, git: project, secrets: project, safety: project, yaml: project}\n";
+
+160 DUP crates/forge-tests/tests/forge/s06_tools/invocation.rs:279 | ['crates/forge-packs/src/load/support/tool.rs:277'] 
+  W: bundled_dated_codes re-reads the tool file's codes shape and treats every key except list and renames as a code. The loader (load/support/tool.rs) is the owner of that shape, and a new key there would be read as a code. 
+  E: .filter(|k| !matches!(k.as_str(), "list" | "renames"))
+
+161 DUP crates/forge-tests/tests/forge/s06_tools/support.rs:28 | ['crates/forge-packs/src/load/support/tool.rs:277'] 
+  W: bundled_without_provision hard-codes which tool sections only bundled packs may hold (provision, serve, operations.*.served). If the loader refuses another key in project packs, every test that uses it fails at load. 
+  E: fields.remove("provision"); fields.remove("serve"); ... op.remove("served");
+
+182 DUP crates/forge-tests/tests/forge/s10_apply/entries.rs:236 | ['crates/forge-app/src/host/hooks.rs:122', 'crates/forge-tests/tests/forge/s10_apply/entries.rs:221'] 
+  W: s10_27 computes the expected session-start wrapper with the product's own escaping chain, so an escaping defect in the product is reproduced in the expectation instead of caught; the expected text should be literal. 
+  E: .to_string().replace('"', "\\\"").replace('\'', "\\047")
+
+183 DUP crates/forge-tests/tests/forge/s09_session/start.rs:211 | ['crates/forge-tests/src/session.rs:392'] 
+  W: in_shell re-builds Session::agent_bash (sh -c '. $CLAUDE_ENV_FILE; line', from_agent, CLAUDE_ENV_FILE); differs by not setting CLAUDE_PROJECT_DIR. 
+  E: .arg(format!(". \"$CLAUDE_ENV_FILE\"; {line}")).from_agent().env("CLAUDE_ENV_FILE", ...)
+
+184 DUP crates/forge-tests/tests/forge/s09_session/post_tool.rs:270 | ['crates/forge-tests/src/session.rs:661'] 
+  W: wake() decides a wake as exit code 2 by hand; HookResponse::wakes owns that condition. 
+  E: let woke = r.run.code == 2;
+
+185 DUP crates/forge-tests/tests/forge/s09_session/start.rs:165 | ['crates/forge-tests/tests/forge/s11_outputs_cli.rs:701'] 
+  W: Byte-identical copy of s11's unchecked(); belongs in the harness (fixtures or gg). 
+  E: pub(crate) fn unchecked(n: usize) -> forge_tests::Pack {
+
+186 DUP crates/forge-tests/tests/forge/s09_session/triggers.rs:19 | ['crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:24', 'crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:11', 'crates/forge-tests/tests/forge/s09_session/triggers.rs:9'] 
+  W: Same capability built in two chapters with different texts. 
+  E: "Knead the dough for ten minutes, then bake it at 230 C." vs "... at 230 C for forty minutes."
+
+188 DUP crates/forge-tests/tests/forge/s12_distribution/roots.rs:22 | ['crates/forge-tests/src/state.rs:35'] 
+  W: record_under re-writes the <state>/<repo-id>/record.toml layout Project::machine_record owns; it should take the state root as a parameter of the harness. 
+  E: state.join(p.repo_id()).join("record.toml").is_file()
+
+205 DOC crates/forge-tests/tests/forge/s09_session/review.rs:221 | ['spec/09-session.md:351'] 
+  W: Spec fixes exactly 2 answers sent back, the 3rd ending with no opinion, and four 'what is wrong' texts; the test accepts 1, 2 or 3 sent back and checks no text. 
+  E: assert!((1..=3).contains(&blocked), "{blocked} answers sent back");
+
+206 DOC crates/forge-tests/tests/forge/s09_session/pre_tool.rs:81 | ['crates/forge-app/src/hook/runtime/mod.rs:466', 'crates/forge-core/src/world/home.rs:200', 'crates/forge-tests/tests/forge/s09_session/start.rs:69'] 
+  W: The test probes only <cache>/path/<tool>; the directory the agent actually gets on PATH (s09_26) is <cache>/launch/<tool>, whose read exemption no test pins. 
+  E: let dir = p.cache_root().join("path/ruff");
+
+211 DOC crates/forge-tests/tests/forge/s10_apply.rs:6 | ['crates/forge-tests/tests/forge/s10_apply/drift.rs:60', 'crates/forge-tests/tests/forge/s10_apply/tour.rs:38'] 
+  W: The chapter module says nothing is unobservable, yet 10.73 and 10.74 have no s10_73/s10_74 test (10.73's texts sit in s10_48, 10.74 only as a prefix in s10_79_a). 
+  E: // Not observable: none; every behaviour of the chapter shows on disk ...
+
+231 DUP crates/forge-tests/src/uv.rs:17 | ['crates/forge-tests/src/npm.rs:29'] 
+  W: Two identical copies of the asset key (one with match, one with if). 
+  E: let os = if std::env::consts::OS == "macos" { "Darwin" } else { "Linux" };
+
+232 DUP crates/forge-tests/src/npm.rs:86 | ['crates/forge-tests/src/uv.rs:28', 'crates/forge-tests/src/fixtures.rs:220', 'crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:49'] 
+  W: Four ways to get a pinned tool's executable: pinned_bun and pinned_uv (Forge's shared copy, else a harness download), installed_pin (read-only cache, then shared, else install through forge check), and setups.rs uv_exe (installed_pin for uv, a second path to the same uv as pinned_uv). pinned_bun/pinned_uv never look in FORGE_TEST_TOOL_CACHE. 
+  E: let forge_copy = paths::shared_cache_root().join("tools/bun")...  vs  paths::readonly_tool_cache().into_iter().chain([paths::shared_cache_root()])
+
+235 DUP crates/forge-tests/src/uv.rs:72 | ['crates/forge-tests/src/uv.rs:115', 'crates/forge-tests/src/uv.rs:132', 'crates/forge-tests/src/uv.rs:139'] 
+  W: UV_PYTHON_INSTALL_DIR / UV_CACHE_DIR / UV_PYTHON_PREFERENCE built five times. tool_bin and python312 use a raw Command (developer's full environment inherited) while Project::uv runs in the sandbox env. 
+  E: .env("UV_PYTHON_INSTALL_DIR", shared.join("uv-python")).env("UV_CACHE_DIR", shared.join("harness/uv-cache"))
+
+237 DUP crates/forge-tests/src/session.rs:421 | ['crates/forge-tests/src/session.rs:392', 'crates/forge-tests/tests/forge/s06_tools/provisioning.rs:459', 'crates/forge-tests/tests/forge/s09_session/start.rs:211'] 
+  W: bash_through ("carried through as Claude Code would") runs `/bin/sh -c <cmd>` without sourcing CLAUDE_ENV_FILE and without CLAUDE_PROJECT_DIR/CLAUDE_ENV_FILE; agent_bash sources the env file SessionStart wrote. Two answers to how the agent's Bash runs a command. | Four ways to run a command 'as the agent's Bash': only agent_bash sources CLAUDE_ENV_FILE and sets CLAUDE_PROJECT_DIR; bash_through, in 
+  E: self.project.program("/bin/sh").args(["-c", command]).from_agent().run()  vs  .arg(format!(". \"$CLAUDE_ENV_FILE\"; {line}"))
+
+238 DUP crates/forge-tests/src/terminal.rs:49 | ['crates/forge-tests/src/terminal.rs:121'] 
+  W: The 50 x 200 terminal is written in start() and restated in screen() as NonZeroU16::MIN + 49 / + 199; nothing ties them. 
+  E: PtySize { rows: 50, cols: 200, ... }  vs  (std::num::NonZeroU16::MIN.saturating_add(49), std::num::NonZeroU16::MIN.saturating_add(199))
+
+239 DUP crates/forge-tests/src/terminal.rs:215 | ['crates/forge-tests/src/run.rs:173'] 
+  W: Run.code is 128 + signal for a signal death (run_command, Running); Terminal::finish takes portable_pty's exit_code, which reports a signal death differently, so `Run::exit(130)` means different things by how the run was started. 
+  E: i32::try_from(status.exit_code()).unwrap_or(i32::MAX)  vs  status.code().unwrap_or_else(|| 128 + status.signal().unwrap_or(0))
+
+240 DUP crates/forge-tests/src/files.rs:23 | ['crates/forge-tests/src/files.rs:51', 'crates/forge-tests/src/fixtures.rs:202'] 
+  W: Three recursive walks. files_below and find_named follow symlinked directories (Path::is_dir); walk() records a link as "-> target". A symlink loop recurses until the stack overflows in the first two. 
+  E: if path.is_dir() { out.extend(files_below(&path)); }  vs  let Ok(meta) = fs::symlink_metadata(&path)
+
+241 DUP crates/forge-tests/src/gg.rs:17 | ['crates/forge-tests/src/paths.rs:227', 'crates/forge-tests/tests/forge/s10_apply/entries.rs:292', 'crates/forge-app/src/exec.rs:112'] 
+  W: Three harness lookups on a PATH (base_path, process PATH, machine_path) beside the product ones; the harness ones accept any regular file, the product requires the executable bit. 
+  E: .map(|dir| dir.join("git")).find(|p| p.is_file())  vs  std::fs::metadata(p).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+
+242 DUP crates/forge-tests/src/gg.rs:36 | ['crates/forge-tools/src/versions.rs:150', 'crates/forge-app/src/apply/ask.rs:23'] 
+  W: git_version re-implements versions::version_in with the same regex to predict what Forge reads; product itself has a second variant (first_version needs x.y.z). 
+  E: regex::Regex::new(r"(\d+)\.(\d+)(?:\.(\d+))?")
+
+243 DUP crates/forge-tests/src/terminal.rs:258 | ['crates/forge-tools/src/output.rs:8'] 
+  W: The harness' ANSI stripper differs from Forge's in the CSI parameter class: it lacks ":" (0x3A), so colon-separated SGR sequences stay in the transcript. 
+  E: \x1b\[[0-9;?<=>]*[ -/]*[@-~]  vs  \x1b\[[0-?]*[ -/]*[@-~]
+
+244 DUP crates/forge-tests/src/lsp.rs:44 | ['crates/forge-services/src/rpc.rs:23', 'crates/forge-services/src/rpc.rs:50'] 
+  W: The test LSP client reads frames differently from Forge: header name is case-sensitive, a blank line before any header ends the headers, and a non-JSON body ends the whole stream (product reads it as null). 
+  E: line.strip_prefix("Content-Length:")  vs  k.eq_ignore_ascii_case("content-length")
+
+247 DUP crates/forge-tests/src/state.rs:77 | ['crates/forge-tests/src/project.rs:78', 'crates/forge-core/src/world/home.rs:116'] 
+  W: config/forge is written in Project::without_git (mirror config) and again in config_root. 
+  E: crate::http::write_mirror_config(&physical.join("config/forge"), ...)  vs  self.sandbox().join("config/forge")
+
+248 DUP crates/forge-tests/src/state.rs:101 | ['crates/forge-tests/src/session.rs:76'] 
+  W: private_cache + env_remove("FORGE_TOOL_CACHE") written for commands and again for sessions. 
+  E: self.private_cache(); self.forge_cmd().args(args).env_remove("FORGE_TOOL_CACHE")
+
+251 DUP crates/forge-tests/src/state.rs:83 | ['crates/forge-core/src/world/home.rs:212', 'crates/forge-services/src/socket.rs:22'] 
+  W: The long-path fallback returns any forge-<16 hex>.sock in TMPDIR instead of the hash of this repository's socket path, which socket::address decides. 
+  E: find(|path| ... re.is_match(n))  vs  tmpdir.join(format!("forge-{}.sock", hex(&digest[..8])))
+
+252 DUP crates/forge-tests/src/state.rs:30 | ['crates/forge-core/src/world/home.rs:229', 'crates/forge-core/src/world/home.rs:249', 'crates/forge-core/src/world/home.rs:264'] 
+  W: repo_state, machine_record, session_store, user_session_store, capability_log_path, facts_dir, selector_dir, release::cached_release, clear_old_runs (test-projects) restate Home's layout; rule_state restates forge-check's own path (a product-side second owner outside Home). 
+  E: self.repo_state().join("rules").join(rule)  vs  rules_state: self.repo_state.join("rules")
+
+253 DR9 crates/forge-tests/src/record.rs:14 | ['crates/forge-apply/src/record.rs:406', 'crates/forge-launcher/src/pin.rs:64'] 
+  W: A second reader of the record format (line based); only \" is unescaped. pin_version_at replaces the first "forge = " line anywhere, the launcher requires it as the first key. 
+  E: out[i].1.insert(k.trim().to_string(), v.replace("\\\"", "\""));
+
+254 DR9 crates/forge-tests/src/selector.rs:34 | ['crates/forge-capabilities/src/config.rs:78'] 
+  W: A second reader of selector.yaml (top-level line match) that reads a product crate's source file directly instead of going through the binary (forge-tests: only the binary and the hook protocol). 
+  E: line.strip_prefix(&format!("{field}:")).map(|v| v.trim().trim_matches('"')...)
+
+258 DUP crates/forge-tests/src/fixtures.rs:260 | ['crates/forge-tests/src/fixtures.rs:251', 'crates/forge-tests/src/fixtures.rs:272', 'crates/forge-tests/src/fixtures.rs:286'] 
+  W: TODO_MSG, NOTE_MSG and SHIPIT_REASON copy text out of TODO_RULE, NOTE_RULE and SHIPIT_DENY; RULE ("t/no-todo") restates gg_project's separate "t" and "no-todo". 
+  E: pub const TODO_MSG: &str = "No TODO left in code.";  vs  description: No TODO left in code.
+
+268 DUP crates/forge-tests/tests/forge/s04_rules/policies.rs:62 | ['crates/forge-app/src/pipeline.rs:108'] 
+  W: The test oracle re-derives the OS name from std::env::consts::OS while the product maps Platform::current(); they disagree on any OS other than linux/macos. 
+  E: let here = std::env::consts::OS; (here, if here == "linux" { "macos" } else { "linux" })  vs  Some(PlatformOs::Darwin) => Os::Macos, _ => Os::Linux,
+
+271 DUP crates/forge-guard/tests/guard.rs:251 | ['crates/forge-tests/tests/forge/s04_rules/policies/guards.rs:42', 'crates/forge-tests/tests/forge/s04_rules/policies/permissions.rs:77'] 
+  W: Tests s04_96..s04_115 exist under the same function names in two test binaries (forge-guard's library tests and the behaviour suite): a nextest name filter runs both, and the library copies judge Guard::decide instead of the binary. 
+  E: fn s04_99_the_guard_follows_what_runs in guard.rs:251 and guards.rs:42 (same for 04.100-04.115, 04.96)
+

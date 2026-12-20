@@ -1,0 +1,218 @@
+### F0 DUP drift crates/forge-app/src/forge_yaml.rs:54 ['crates/forge-app/src/pack/project.rs:21']
+  what: Two editors of forge.yaml's decisions: a text line editor here and a JSON-value editor for pack test case projects; both carry the 'decisions' key and 'project' value literals.
+  ev: const DECISIONS: &str = "decisions"; ... decisions.entry(rule.id.to_string()).or_insert_with(|| json!("project"));
+  input: case forge.yaml already holding `decisions: {<rule>: {off: x}}`: case_config keeps off (or_insert), forge_yaml::edit replaces the held entry (10.82)
+### F3 DUP drift crates/forge-app/src/audit.rs:299 ['crates/forge-app/src/servers.rs:405', 'crates/forge-app/src/servers.rs:435', 'crates/forge-app/src/environments.rs:340', 'crates/forge-core/src/template.rs:83', 'crates/forge-app/src/pack/project.rs:57', 'crates/forge-app/src/pack/project.rs:165', 'crates/forge-check/src/exec/files/pair.rs:173', 'crates/forge-tools/src/config/mod.rs:354', 'crates/forge-apply/src/desired/commit.rs:45', 'crates/forge-apply/src/setup/propose.rs:118', 'crates/forge-apply/src/setup/propose.rs:186', 'crates/forge-apply/src/setup/propose.rs:212', 'crates/forge-services/src/launch.rs:102']
+  what: Placeholders filled by chained str::replace, which re-reads filled values; forge_core::template::fill fills once. | Placeholders {requirements}, {name}, {version} filled with str::replace instead of forge_core::template. | template.rs says it is "the one reading and filling of every {name} a pack writes", filled in one pass. Eleven sites fill {name} with chained str::replace instead. A value gets read again for later placeholders, and {{...}} is not kept literal. | launch::fill is template::fill over owned pairs; the app's mcp_entry fills the same kind of start words with str::replace (no template parsing).
+  ev: let fill = |s: &str| s.replace("{stem}", &stem).replace("{file}", &shown); | t.replace("{requirements}", &self.requirements)
+requirement.replace("{name}", &p.name).replace("{version}", &p.version) | audit.rs: `s.replace("{stem}", &stem).replace("{file}", &shown)`; pack/project.rs: `requirement.repla
+  input: audit config example file '{file}.cfg' with stem holding '{file}' (or an MCP {package} value containing '{version}'): the value is filled again | stem "a{file}" in audit.rs becomes "a<shown>"; template::fill would keep the value as written | template "{{check}}" (Go action): commit.rs replace fills it, template::fill keeps it literal | mcp_entry package "pkg{version}" -> "pkg1.2.3" (fold re-reads)
+### F4 INV2 drift crates/forge-app/src/project.rs:242 ['crates/forge-model/src/plan.rs:464']
+  what: Reads raw forge.yaml decisions for a setup instead of the plan's binding of it.
+  ev: matches!(self.config.decisions.get(&id), Some(forge_packs::model::project::Decision::Off(_)))
+  input: forge.yaml `decisions: {python: {off: legacy}}`: Decisions::binding of setup python/tools/ruff is Off (by its pack); setup_off is false, so its include is still proposed (pipeline.rs:178) and not listed as declined (report/sources/machine.rs:129)
+### F5 DUP drift crates/forge-app/src/hook/runtime/planning.rs:85 ['crates/forge-app/src/project.rs:154']
+  what: Config read and parse copied from Loaded::project; refusal rendered differently (Issues::to_string vs refused() lines).
+  ev: ProjectConfig::parse(catalog, PROJECT_FILE, &b).map_err(|i| HookError::Config(i.to_string()))?
+  input: 
+### F6 DUP drift crates/forge-app/src/hook/runtime/planning.rs:108 ['crates/forge-app/src/project.rs:199']
+  what: Copy of Loaded::decisions.
+  ev: Decisions::new(config, personal).map_err(|e| HookError::Config(e.to_string()))
+  input: 
+### F7 DUP drift crates/forge-app/src/hook/runtime/planning.rs:201 ['crates/forge-app/src/project.rs:186']
+  what: Line format of 07.13 notes written twice.
+  ev: format!("{file}: {}: {}", n.pointer, n.message)
+  input: 
+### F8 INV1 drift crates/forge-app/src/pack/project.rs:33 ['crates/forge-app/src/forge_yaml.rs:35', 'crates/forge-app/src/forge_yaml.rs:54']
+  what: forge.yaml's wire shape (packs.add, decisions, the word project) is written by literal keys in forge-app, beside forge_yaml.rs's own editor of the same file.
+  ev: let section = obj.entry("packs")...; let add = section.entry("add")...; decisions.entry(rule.id.to_string()).or_insert_with(|| json!("project"));
+  input: 
+### F9 DUP drift crates/forge-apply/src/setup/edit.rs:38 ['crates/forge-packs/src/model/support.rs:544', 'crates/forge-tools/src/config/mod.rs:306', 'crates/forge-packs/src/model/setup.rs:43', 'crates/forge-packs/src/issues.rs:172', 'crates/forge-tools/src/config/mod.rs:353', 'crates/forge-apply/src/setup/edit.rs:37', 'crates/forge-packs/src/issues.rs:173']
+  what: Three copies of RFC 6901 decoding; JsonEdit::key shows the same pointer without decoding. | RFC 6901 escaping exists here and again in forge-tools; unescaping is written three times; no JSON-pointer owner in forge-core. | Three crates split and unescape JSON pointers by hand; JsonEdit::key converts a pointer to a dotted key without unescaping at all. | JSON pointer unescape is written three times and escape twice, with no owner in forge-core.
+  ev: KeyPath::new(pointer.split('/').skip(1).map(|p| p.replace("~1", "/").replace("~0", "~"))) | let s = segment.to_string().replace('~', "~0").replace('/', "~1");  /  let esc = |v: &str| v.replace('~', "~0").replace('/', "~1"); | p.split('/').skip(1).map(|s| s.replace("~1", "/").replace("~0", "~"))  (su
+  input: pointer `/a~1b`: pointer_path → ["a/b"], JsonEdit::key → "a~1b" in the advice | JsonEdit pointer `/compilerOptions/paths/@app~1*`: the edit writes key `@app/*`, JsonEdit::key reports `compilerOptions.paths.@app~1*` (forge-check keys.rs:173 setup values, forge-apply lacking list)
+### F10 DUP drift crates/forge-apply/src/edit/block.rs:75 ['crates/forge-app/src/forge_yaml.rs:77', 'crates/forge-app/src/forge_yaml.rs:101']
+  what: Two hand-written YAML line editors: block.rs (block_end/key_line/child_indent/indent_of) and forge-app forge_yaml.rs walk a key's block, its children's indentation and trailing blanks with their own loops.
+  ev: let inside = t.is_empty() || t.starts_with('#') || indent_of(l) > own || (own == 0 && t.starts_with("- "));
+  input: forge.yaml `decisions :\n  a: project` (space before the colon): forge_yaml's starts_with("decisions:") misses it and appends a second `decisions:` key, which strict YAML refuses; block.rs key_line matches it | `include:\n- a.yml` (unindented list): block_end includes the items, kept_blocks drops them
+### F13 DUP defect crates/forge-check/src/exec/files/sets.rs:254 ['crates/forge-check/src/exec/keys/tree.rs:102', 'crates/forge-packs/src/model/values.rs:315', 'crates/forge-packs/src/load/checks.rs:211', 'crates/forge-packs/src/load/cond.rs:322', 'crates/forge-packs/src/load/checks.rs:209', 'crates/forge-packs/src/model/tool_config.rs:40', 'crates/forge-packs/src/load/checks.rs:210', 'packs/code/data/config-formats.yaml']
+  what: pair `key` needs read files with DataFormat::from_extension (a hard-coded table); keys enforcements read the config-formats data. Files the data names (.npmrc kv-lines, *.json5) have no format here, so the need always holds. | Three deciders of a file's format: key atoms use the hard-coded DataFormat::from_extension table, keys enforcements (load check and forge-check) use the config-formats data by name then *.<ext>. They answer differently for any name the data maps but the table does not. | Four answers to 'what format is this file': DataFormat::from_extension (hard-coded, used by key atoms at load and pair `key`), DialectKind::of_file (hard-coded), the config-formats engine data (keys enforcements) and sets.rs::key_value which overrides json->jsonc locally. They differ: .json strict vs jsonc, .json5 and .npmrc unknown to the hard-coded tables.
+  ev: let format = match DataFormat::from_extension(name_of(path))? { | let Some(format) = k.format.or_else(|| DataFormat::from_extension(&file)) else {  vs  formats.contains_key(name) || ...formats.contains_key(&format!("*.{ext}")) | "json" => DataFormat::Json  vs  config-formats.yaml: "*.json": jsonc, "
+  input: pair need {files: [.npmrc], key: registry}: key_value gives None on both sides, need() returns (true, None), the pair never reports | a condition `key: {file: .flake8, at: flake8.max-line-length}` without format is refused ('format ... is not implied by its extension') while a keys enforcement on .flake8 is accepted when config-formats maps .flake8 | condition `key: {file: tsconfig.json, at: compilerOptions.strict}` on a tsconfig.json holding a `//` comment: parsed as strict JSON, the atom never holds, while a keys enforcement reads the same file as jsonc; `key: {file: .npmrc, ...}` is refused at load (no format implied)
+### F14 DUP drift crates/forge-check/src/exec/keys/../keys.rs:130 ['crates/forge-tools/src/config/mod.rs:95', 'crates/forge-tools/src/config/mod.rs:66', 'crates/forge-check/src/exec/keys/tree.rs:158', 'crates/forge-tools/src/config/mod.rs:79']
+  what: keys::config_places folds ends_search into `always` and Section into `table`; forge-tools' places keeps always=l.always and section apart, and location() treats ends_search as 'stop, no config'. pick: first then reads a file the tool says is no config. | keys `pick: first` re-implements the tool's config search (holds a table or always) over parsed docs.
+  ev: always: l.always || l.ends_search, | l.text.is_some() && (place.always || place.table.is_none() || l.doc.as_ref().is_some_and(|d| !d.is_null()))
+  input: tool location with ends_search: true and a table, file present without the table: keys pick:first holds() it (always), config::location returns None | table holding a scalar (`[tool]\nruff = "x"`): holds -> true (non-null); config::holds_part -> false (needs an object)
+### F15 DUP drift crates/forge-check/src/exec/keys/ops/versions.rs:16 ['crates/forge-sdk/src/version.rs:30', 'crates/forge-core/src/version.rs:117', 'crates/forge-model/src/deps.rs:340']
+  what: Three wrappers over VersionRange::lowest; this one drops 0.0.0 by string compare, the SDK's npm_lowest keeps it.
+  ev: VersionRange::parse(range.trim()).ok()?.lowest().filter(|v| v.to_string() != "0.0.0")
+  input: range '*' or '<5': None here, DepVersion::Known(0.0.0) from npm_lowest
+### F18 DUP drift crates/forge-check/src/exec/keys/ops.rs:137 ['crates/forge-check/src/exec/keys/ops.rs:165', 'crates/forge-check/src/exec/keys/ops/requirements.rs:165']
+  what: A value's texts are taken three ways: Object -> its keys (has_any), -> nothing (names_of), -> its JSON (fill).
+  ev: Value::Object(o) => o.keys().cloned().collect(),  vs  Value::Null | Value::Object(_) => Vec::new(),
+  input: value {"a":1}: has_any texts ["a"], names_of [], {entry.x} fill ["{\"a\":1}"]
+### F21 DUP drift crates/forge-check/src/exec/keys/doc.rs:38 ['crates/forge-extensions/src/python/pytest_settings/file.rs:75', 'crates/forge-extensions/src/python/pytest_settings/file.rs:74']
+  what: Same truthy word list in an extension. | Two truthy readers with the same word set; the engine's trims and accepts JSON booleans, key_true does neither (its keys are stringified first).
+  ev: matches!(s.trim().to_lowercase().as_str(), "true" | "1" | "yes" | "on") | matches!(v.to_lowercase().as_str(), "true" | "1" | "yes" | "on")
+  input: setup.cfg `[tool:pytest]\nxfail_strict = yes ` read through a value with a trailing space: truthy on, key_true off
+### F22 DUP drift crates/forge-check/src/exec/keys/ops/requirements.rs:29 ['crates/forge-packs/src/model/keys.rs:143', 'crates/forge-check/src/exec/keys/ops/requirements.rs:16', 'crates/forge-extensions/src/supply_chain/new_deps/mod.rs:37']
+  what: Seconds per unit written three times in one file and again in DurationUnit::seconds. | Seconds per day/minute are tabled in DurationUnit::seconds and again in three tables of duration_seconds (short, ISO, words).
+  ev: "d" => 86_400.0, _ => 604_800.0, | DurationUnit::Days => 86_400  vs  "d" => 86_400.0 / Some('d') => 86_400.0 / part(2, 86_400.0)
+  input: 
+### F23 DR1 drift crates/forge-check/src/exec/keys/ops.rs:97 ['crates/forge-check/src/exec/keys.rs:64', 'crates/forge-check/src/exec/keys/ops/requirements.rs:144', 'crates/forge-check/src/exec/keys/ops.rs:133']
+  what: Key paths stay strings in the Catalog and are parsed per run; keys::run refuses a bad one (DoesNotCompile) while ops::paths, has_any and set_names drop it silently.
+  ev: keys.iter().filter_map(|k| KeyPath::parse(k).ok()).collect()
+  input: coverage-by-prefix with by: ['a..b'] (unparsable): no entries covered, every base entry reported
+### F30 DUP defect crates/forge-check/src/run/unit_data.rs:130 ['crates/forge-core/src/template.rs:45', 'crates/forge-packs/src/model/values.rs:240', 'crates/forge-check/src/exec/shell.rs:181', 'crates/forge-packs/src/load/checks.rs:117', 'crates/forge-packs/src/load/items/enforce.rs:92']
+  what: Re-parses {role:x} placeholders with split instead of forge_core::template::placeholders, the one reader of {name}; answers differ on literal {{...}} spans and names with whitespace. | forge-packs keeps its own placeholder scanner and uses it to validate templates at load. Unlike template::parts, it does not skip {{...}} Go-template spans, so load validation and rendering disagree. | values::placeholders copies forge-core's template scanner (the 'one reading of every {name}') but does not treat a `{{...}}` span as literal text, so the loader and the runtime disagree on which placeholders a text holds.
+  ev: script.split("{role:").skip(1).filter_map(|s| s.split_once('}').map(|(r, _)| r)) | values.rs: `while let Some(start) = rest.find('{') { let after = &rest[start + 1..]; match after.find(['}', '{', ' ', '\n', '\t']) {` (no `{{` case); template.rs: `if template[s..].starts_with("{{") { i = ...find("}}"
+  input: shell "echo '{{role:docs}}'" (a Go-template literal): shell_roles -> ["docs"], template::placeholders -> []; docs's files are handed and, if its patterns are empty, it lands in `unnamed`. | "{{name}}": values.rs placeholders gives ["name"]; template::placeholders gives [] | companion template `{{dir}}/x` or shell `docker inspect -f '{{.Id}}'`: values::placeholders gives ["dir"]/[".Id"], forge-core gives [] (rendered literally) | lone_placeholder("{a b}") -> Some("a b"); template: not a placeholder
+### F31 DUP drift crates/forge-cli/src/tour.rs:121 ['crates/forge-model/src/decisions.rs:134', 'crates/forge-app/src/apply/tour.rs:17']
+  what: forge-cli re-decides 07.10's nearest-entry inheritance (own, else enclosing pack's, else Project) and, in confirm(), that an answer equal to the parent's is not recorded; tour decisions live in the edge crate.
+  ev: (None, Some(p)) => self.pack_bind(p), (None, None) => Bind::Project,
+  input: 
+### F32 INV2 drift crates/forge-cli/src/tour.rs:658 ['crates/forge-app/src/apply/tour.rs:51']
+  what: Which packs count as answered and which pack opens first (10.80), default answers for the rest (10.79) and unanswered file steps as Yes are decided in forge-cli, whose layer owns no logic.
+  ev: .find(|i| !self.answered[*i]).or_else(|| (0..packs.len()).find(|i| packs[*i].rules.iter().any(|r| r.new)))
+  input: 
+### F33 DUP drift crates/forge-cli/src/tour.rs:285 ['crates/forge-cli/src/tour.rs:739', 'crates/forge-app/src/forge_yaml.rs:13']
+  what: The OFF default reason is applied twice in tour.rs (key and bind_of); the sibling default for a skipped setup (DECLINED) lives in forge-app.
+  ev: r.or_else(|| matches!(self.focus, Row::Pack(_) | Row::Rule(..)).then(|| OFF.to_owned()))  /  _ => Bind::Off(reason.unwrap_or_else(|| OFF.to_owned()))
+  input: 
+### F34 DUP defect crates/forge-core/src/keypath.rs:11 ['crates/forge-check/src/exec/keys.rs:166', 'crates/forge-apply/src/setup/edit.rs:135', 'crates/forge-tools/src/read/json.rs:26', 'crates/forge-check/src/exec/pattern.rs:24', 'crates/forge-tools/src/served.rs:189', 'crates/forge-check/src/exec/action/tool.rs:234', 'crates/forge-tools/src/sdk.rs:181', 'crates/forge-check/src/exec/shell.rs:188', 'crates/forge-tools/src/read/json.rs:28']
+  what: Five other functions decide the text of a JSON value and give different answers. keys.rs setup_values turns the setup value into text with as_text, while the document value it is compared with (versions.rs version_at_least `want` against text(&m.value)) goes through keypath::text. | read::json::text and keypath::text answer the same question differently. | Copies of 'a JSON value as text'. forge-core keypath::text renders null as "" and whole floats without fraction; setup/edit.rs shown and forge-check as_text render null as "null" and 1.0 as "1.0". | keypath::text is the owner; local closures and scalar() re-do it with different number and null handling. | Identical function in forge-tools.
+  ev: keypath.rs: `Some(f) if n.is_f64() && f.fract() == 0.0 && f.abs() < 1e15 => format!("{f:.0}")`; keys.rs: `let as_text = |v: &Value| match v { Value::String(s) => s.clone(), other => other.to_string() };`; read/json.rs: `Value::Number(n) => Some(n.to_string()), ... _ => None` | Value::Number(n) => So
+  input: value 1.0: keypath "1", keys.rs/edit.rs/read json "1.0"; null: keypath "", keys.rs "null", read json/pattern None | a JSON report field `1.0`: reader field `1.0`, keypath text `1`; null: None vs empty | value null: shown → "null", keypath::text → ""; value 1.0: "1.0" vs "1" | Value 3.0: keypath::text '3', as_text '3.0' | shell {setting.timeout} of settings {timeout: 30.0}: "30.0"; keypath::text "30"
+### F35 DUP drift crates/forge-core/src/yaml.rs:360 ['crates/forge-core/src/keypath.rs:16', 'crates/forge-core/src/toml_doc.rs:50']
+  what: How a whole float becomes JSON is decided three ways. YAML turns 1.0 into the integer 1 (up to 2^53); TOML and JSONC keep the float 1.0; keypath::text prints whole floats bare only below 1e15. Values compared with Value equality differ by source format.
+  ev: yaml.rs: `if f.fract() == 0.0 && f.abs() <= SAFE { return Value::Number((f as i64).into()); }`; toml_doc.rs: `toml::Value::Float(f) => serde_json::Number::from_f64(f)...`
+  input: YAML `x: 1.0` gives 1, TOML `x = 1.0` gives 1.0; 1e15 prints "1000000000000000" from YAML but "1000000000000000.0" from keypath::text
+### F38 DR3 defect crates/forge-core/src/keypath.rs:143 []
+  what: A regex segment cannot carry a filter: the guard rejects the `[k=v]` split when the body ends with `/`, so `/re/[k=v]` becomes a literal name. The module doc allows an optional filter on every segment kind.
+  ev: `Some((b, f)) if !b.ends_with('/') || b.len() == 1 => {`
+  input: key path "/^tool\./[name=x]" matches only a key literally named "/^tool\./[name=x]"
+### F39 DOC defect crates/forge-core/src/jsonc.rs:172 []
+  what: An unterminated block comment at the end is accepted, and a byte-order mark is skipped between any two tokens, not only at the start.
+  ev: `None => self.i = self.b.len(),`; `} else if self.rest().starts_with(b"\xEF\xBB\xBF") {` inside the skip loop
+  input: "{} /* x" parses as {} instead of an error
+### F40 DUP drift crates/forge-extensions/src/docker/nonroot.rs:108 ['crates/forge-check/src/exec/records.rs:17', 'packs/docker/data/dockerfile.yaml:1', 'crates/forge-extensions/src/docker/nonroot.rs:78']
+  what: docker-nonroot re-reads Dockerfile records (continuations, comments, FROM stages) with its own regexes while the engine's records grep reads the same syntax from the data dockerfile.yaml. They differ on CRLF: nonroot strips \r before testing the continuation, the engine's `continued: '\\[ \t]*$'` does not match `\\\r`.
+  ev: let line = raw.strip_suffix('\r').unwrap_or(raw); ... regex!(r"\\\s*$").find(line)
+  input: Dockerfile with CRLF line endings `RUN apt-get update \\\r\n && apt-get install -y x\r\n`: one record for nonroot, two for the engine's records rules
+### F41 DR9 drift crates/forge-extensions/src/python/pytest_settings/file.rs:203 ['crates/forge-apply/src/setup/edit.rs:97', 'crates/forge-core/src/ini.rs:51', 'crates/forge-extensions/src/python/pytest_settings/file.rs:213']
+  what: A second INI reader: section span by `l.trim() == [section]` (copied from forge-apply's ini_add) and keys by a column-0 regex, case-sensitive, where forge-core's Ini lowercases keys. The settings read through ConfigPlace (forge-core) and the edit's key search can disagree on the same file.
+  ev: let head = lines.iter().position(|l| l.trim() == header)?;  /  regex!(r"^([A-Za-z0-9_.-]+)\s*[=:]")
+  input: setup.cfg `[tool:pytest]\nAddopts = -ra` : read as options [-ra] (lowercased), but ini_keys finds no `addopts` and a second `addopts = …` line is inserted
+### F43 DUP drift crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:27 ['crates/forge-core/src/keypath.rs:100', 'crates/forge-extensions/src/python/condor.rs:264']
+  what: forge-core's keypath is 'the one key-path language'; new-deps writes its own dotted walk with `*`, condor a third by try_fold. keypath reads a name on a list per item; at_key does not.
+  ev: ("*", Value::Object(o)) => o.values().collect(), (k, Value::Object(o)) => o.get(k).into_iter().collect(),
+  input: 
+### F45 DR9 drift crates/forge-launcher/src/pin.rs:89 ['crates/forge-apply/src/record.rs:406']
+  what: forge.lock gets a second hand-written reader in the launcher; its module doc justifies it as 'deliberately not forge-apply's record reader' (a different-contract excuse). Inputs the record reader accepts are refused here.
+  ev: let value = pin_value(text).ok_or_else(|| LockError::NoPin { path: path.to_path_buf(), line: line_no })?;
+  input: forge.lock whose first line is '"forge" = "1.2.3"' (quoted TOML key): valid TOML for the record reader, NoPin for the launcher
+### F49 DUP drift crates/forge-packs/src/model/files.rs:260 ['crates/forge-packs/src/model/files.rs:236', 'crates/forge-packs/src/model/files.rs:247', 'crates/forge-check/src/exec/files/sets.rs:120']
+  what: Block::ranges re-derives where Through/Until/Balance blocks end instead of using BlockEnd::opened/closes, which forge-check's Lines::read uses; the two agree today only by care.
+  ev: BlockEnd::Balance(o, c) => { let mut depth = 0; ... depth += count(lines[j], *o) - count(lines[j], *c); ... }  vs  closes(): *depth += count(line, *o) - count(line, *c)
+  input: 
+### F50 DUP drift crates/forge-packs/src/model/setup.rs:24 ['crates/forge-packs/src/model/tool_config.rs:18', 'crates/forge-packs/src/model/support.rs:545', 'crates/forge-core/src/keypath.rs:73']
+  what: forge-core's KeyPath is 'the one key-path language' (quoted segments, wildcards); TomlEdit::table_path, tool_config::split and code_keys' dotted split re-split on '.' with different empty-segment rules and no quoting.
+  ev: self.table.split('.').collect()  vs  dotted.split('.').filter(|s| !s.is_empty())
+  input: TomlEdit table `tool."ruff.lint"` splits into [tool, "ruff, lint"]; `a..b` keeps an empty segment in table_path and drops it in split
+### F51 DUP drift crates/forge-packs/src/model/project.rs:311 ['crates/forge-packs/src/model/project.rs:148', 'crates/forge-packs/src/model/project.rs:115']
+  what: PersonalConfig::parse re-implements Parsing::decision's catalog.decidable match and builds ConfigNote itself instead of Parsing::note, with the same message text.
+  ev: Ok(None) => out.notes.push(ConfigNote { pointer, message: format!("no pack or item {key} is loaded") })
+  input: 
+### F54 INV4 drift crates/forge-packs/src/model/tool_config.rs:52 ['crates/forge-packs/src/model/tool_config.rs:35', 'crates/forge-apply/src/diff/includes.rs:74']
+  what: The engine names a tool (ESLint) as a dialect and decides by a hard-coded JS/TS extension list that a config module is an ESLint flat config.
+  ev: matches!(ext, "js" | "mjs" | "cjs" | "ts" | "mts" | "cts").then_some(DialectKind::EslintFlat)
+  input: a tool whose config is `foo.config.mjs` but not ESLint-shaped is edited as an ESLint flat config
+### F57 DUP drift crates/forge-tools/src/config/mod.rs:160 ['crates/forge-tools/src/config/mod.rs:136', 'crates/forge-tools/src/config/mod.rs:459', 'crates/forge-apply/src/desired/tools.rs:157']
+  what: `.forge/tools/<file>` is spelled four times (own_layer via join, forge_layer, include_edits and forge-apply via format!).
+  ev: let layer = format!("{FORGE_LAYERS}/{}", inc.file);
+  input: 
+### F58 DUP drift crates/forge-tools/src/config/dialect.rs:711 ['crates/forge-tools/src/config/dialect.rs:534']
+  what: imports() decides by text (starts_with import / contains require( and the path) while import_paths uses the syntax tree.
+  ev: (t.starts_with("import ") || t.contains("require(")) && t.contains(path.trim_start_matches("./"))
+  input: a comment line `// import from ./.forge/tools/eslint.config.mjs`: removal drops it | `import other from "./.forge/tools/eslint.config.mjs.orig";`: imports() true (substring) so remove_include drops that line; import_paths + same_path say it is not the include
+### F69 DUP drift scripts/ci/schema_usage.py:123 ['crates/forge-core/src/yaml.rs']
+  what: yaml_loader re-implements the pack reader's YAML 1.2 booleans (only true/false) in PyYAML; the reader is forge-core/src/yaml.rs. Nothing keeps them in step (e.g. YAML 1.2 rules for null, octal, ~).
+  ev: 
+  input: 
+### F70 DUP drift crates/forge-apply/Cargo.toml:24 ['crates/forge-core/src/toml_doc.rs', 'crates/forge-extensions/src/python/pytest_settings/file.rs:268', 'crates/forge-apply/src/setup/edit.rs:31', 'crates/forge-tools/src/config/dialect.rs:299', 'crates/forge-extensions/src/typescript/test_runners/edit.rs:111', 'crates/forge-extensions/src/python/pytest_settings/file.rs:168']
+  what: toml_edit used directly in forge-apply (setup/edit.rs), forge-tools (config/dialect.rs), forge-ecosystems (python/mod.rs:208), forge-extensions (pytest_settings/file.rs, test_runners/edit.rs) besides forge-core/src/toml_doc.rs ('the one walk of a TOML document being edited'); DR9 one reader per format. | Three TOML key-adding editors (pytest settings, test runners, forge-apply's setup step, plus the TOML dialect's set).
+  ev: let mut t: &mut Table = forge_core::toml_doc::table_mut(doc.as_table_mut(), table.split('.'))?;
+  input: existing key set to another value: toml_add keeps it, TomlDialect::set and toml_with overwrite it, toml_runner skips the whole edit
+### F71 INV6 drift crates/forge-app/src/forge_yaml.rs:138 ['crates/forge-app/src/apply/mod.rs:176', 'crates/forge-apply/src/write.rs', 'crates/forge-core/src/fs.rs:29']
+  what: Apply writes forge.yaml and the personal file with std::fs::write, outside the ChangeSet, without Ownership or atomic write.
+  ev: std::fs::write(path, text).map_err(|e| AppError::io(path, e))?;
+  input: 
+### F72 DUP defect crates/forge-apply/src/setup/edit.rs:153 ['crates/forge-apply/src/setup/edit.rs:15', 'crates/forge-apply/src/setup/mod.rs:214', 'crates/forge-apply/src/setup/edit.rs:143', 'crates/forge-check/src/exec/keys.rs:153']
+  what: lacking checks only whether a top-level key of a TOML step exists; toml_add merges nested tables deeply. write_action returns Ok(None) without writing when lacking() is empty, so a nested key the step would add is never written (05.81 says deeply). | Two listings of a file-editing step's keys and values: forge-apply lacking covers toml, ini, json and yaml; forge-check setup_values covers toml, ini, json and returns nothing for yaml. A `keys` enforcement naming a yaml action gets no values from forge-check.
+  ev: .filter(|(k, _)| !table.is_some_and(|t| t.contains_key(k))) | SetupStep::Json(e) => BTreeMap::from([(e.key(), as_text(&e.value))]),
+        _ => BTreeMap::new(),
+  input: toml step keys {tool: {a: 1}} on a file `[tool]\nb = 2`: lacking → [] so write_action writes nothing; the overlay proposal (file_edit) adds `a = 1` | a keys enforcement whose setup action is `yaml: {key: x, value: 1}`: forge-check's expected values are empty while write_action reports `x = 1`
+### F74 NAME defect crates/forge-apply/src/setup/edit.rs:55 ['crates/forge-apply/src/setup/edit.rs:46']
+  what: yaml_add returns None when the list is missing or not a list of mappings, and toml_edit_text when a table path crosses a non-table; both are reported as the file not being YAML/TOML.
+  ev: .ok_or_else(|| "it is not YAML".to_owned())
+  input: yaml step with list `repos` on a valid YAML file without `repos`: the setup fails with `<file>: it is not YAML`
+### F77 DUP drift crates/forge-core/src/toml_doc.rs:8 ['crates/forge-ecosystems/src/python/mod.rs:209', 'crates/forge-tools/src/config/dialect.rs:690']
+  what: TOML tables are walked or created by hand elsewhere. The comment in toml_doc says it is "the one walk".
+  ev: ecosystems: `.entry("project").or_insert_with(|| toml_edit::Item::Table(toml_edit::Table::new()))` (not implicit)
+  input: 
+### F81 DUP drift crates/forge-packs/src/model/data.rs:260 ['crates/forge-packs/src/model/files.rs:91', 'crates/forge-check/src/exec/files/sets.rs:17']
+  what: EngineData::comment_prefixes re-implements Matching::is_match (file name split + any glob on path or name).
+  ev: c.files.iter().any(|g| g.is_match(name) || g.is_match(path))  vs  self.0.iter().any(|g| g.is_match(path) || g.is_match(name))
+  input: 
+### F84 DUP defect crates/forge-sdk/src/action.rs:259 ['crates/forge-tools/src/config/mod.rs:54', 'crates/forge-tools/src/config/dialect.rs:432', 'crates/forge-packs/src/model/tool_config.rs:40']
+  what: Whether/what a config location's table holds is decided twice. forge-tools reads the table in the file's dialect (TOML, JSON/JSONC, YAML via DialectKind::of_file); ConfigPlace::read reads `.toml` as TOML and every other file as strict JSON. Pack code is given None where the engine sees the tool configured.
+  ev: action.rs:265 `let doc = if self.file.ends_with(".toml") { forge_core::toml_doc::parse(text).ok()? } else { serde_json::from_str(text).ok()? };` vs config/mod.rs:57 `DialectKind::of_file(file).and_then(|k| k.dialect().read(text).ok())`
+  input: a tool location {file: tsconfig.json, table: compilerOptions} where tsconfig.json has a // comment, or any table location in a .yaml file: forge-tools says configured, ConfigPlace::read returns None
+### F85 DUP drift crates/forge-app/src/servers.rs:388 ['crates/forge-tools/src/provision.rs:704']
+  what: mcp_entry recomputes package/version/runtime of a pin with its own replace-based fill.
+  ev: let fill = |w: &str| vars.iter().fold(w.to_owned(), |t, (k, v)| t.replace(&format!("{{{k}}}"), v));
+  input: 
+### F97 ERR defect crates/forge-check/src/exec/action/tool.rs:236 ['crates/forge-check/src/exec/action.rs:204', 'crates/forge-tools/src/sdk.rs:184']
+  what: A reader's `writes: {from: data: <data>.<key>}` whose data or key is missing gets the text "null" written into the file the tool reads (Value::Null.to_string()); forge-check's data_entry turns a missing data into Null silently.
+  ev: 
+  input: reader writes {file: cfg.json, from: {data: tools.missing}}: the tool is run with a cfg.json holding `null`
+### F98 DUP drift crates/forge-check/src/exec/action.rs:204 ['crates/forge-tools/src/sdk.rs:199', 'crates/forge-check/src/exec/action.rs:210', 'crates/forge-tools/src/sdk.rs:206']
+  what: `<data>.<key>` is split and resolved in forge-check and again in forge-tools' SDK port, with different answers for an undeclared data.
+  ev: 
+  input: data name not declared: forge-check -> Null (file gets "null", keep keeps nothing); SDK port -> SdkError
+### F99 DUP defect crates/forge-apply/src/setup/edit.rs:117 ['crates/forge-core/src/ini.rs:51', 'crates/forge-extensions/src/python/pytest_settings/file.rs:203']
+  what: ini_add locates the section header by `l.trim() == "[section]"` while forge-core's Ini accepts a header followed by a comment; the edit then appends a duplicate header.
+  ev: 
+  input: setup.cfg `[flake8]  # lint\nmax-line-length = 100`, ini step section flake8 keys {select: E}: Ini sees [flake8] without `select`, ini_add finds no header line and appends `[flake8]\nselect = E`; the next read refuses DuplicateSection
+### F100 DUP defect crates/forge-services/src/mcp/mod.rs:166 ['crates/forge-apply/src/edit/block.rs:75', 'crates/forge-app/src/forge_yaml.rs:77', 'crates/forge-check/src/exec/action/tool.rs:253', 'crates/forge-core/src/yaml.rs:118']
+  what: without_section ends the owned section at the first column-0 line, a comment included, so the section's later lines stay in the file after the new section is appended.
+  ev: 
+  input: settings file `languages:\n# keep\n  python: {x: 1}\n`: settings_text keeps `# keep\n  python: {x: 1}` under the previous key and appends a second `languages:` (duplicate key)
+### F101 DUP drift crates/forge-tests/src/record.rs:54 ['crates/forge-launcher/src/pin.rs:107', 'crates/forge-apply/src/record.rs:406']
+  what: The harness rewrites forge.lock's pin with its own line match (`starts_with("forge = ")`), a third reader of the key.
+  ev: 
+  input: lock first line `forge="1.2.3"`: launcher reads it; pin_version_at inserts a second `forge = ` line at the top (invalid TOML)
+### F103 DUP drift crates/forge-extensions/src/typescript/test_runners/edit.rs:140 ['crates/forge-core/src/json_edit.rs:188', 'crates/forge-tools/src/config/dialect.rs:380']
+  what: json_runner reads the runner config with strict serde_json and inserts keys by its own text editor (json_insert), beside forge-core's JSONC editor JsonDoc.
+  ev: 
+  input: a runner config JSON holding a // comment: json_runner gives no edit; JsonDoc would edit it
+### F104 DUP drift crates/forge-apply/src/desired/tools.rs:347 ['crates/forge-tools/src/config/mod.rs:21', 'crates/forge-app/src/project.rs:24', 'crates/forge-tests/src/project.rs:237']
+  what: The personal directory `.forge/personal` is spelled in three product constants and the harness.
+  ev: 
+  input: 
+### F108 DUP drift crates/forge-check/src/exec/keys/ops/versions.rs:65 ['crates/forge-core/src/version.rs:33', 'crates/forge-sdk/src/version.rs:22', 'crates/forge-packs/src/load/support/versions.rs:15']
+  what: A partial version is read by a fourth reader (full_version) beside Version::coerce, DepVersion::coerce and the loader's version.
+  ev: 
+  input: "22": full_version 22.9999.9999, Version::coerce 22.0.0; "ruff 0.4": coerce 0.4.0, full_version None
+### F110 DUP drift crates/forge-extensions/src/supply_chain/new_deps/mod.rs:176 ['crates/forge-check/src/exec/keys/doc.rs:47', 'crates/forge-extensions/src/supply_chain/new_deps/npm.rs:144']
+  what: new-deps locates a package's line by the first line containing `"name"`, a second key locator beside keys::doc::locate.
+  ev: 
+  input: package.json with `"bundleDependencies": ["lodash"]` before `"dependencies": {"lodash": ...}`: the finding points at the bundle line
+### F118 ERR defect crates/forge-services/src/mcp/mod.rs:182 ['crates/forge-core/src/fs.rs:34']
+  what: write_settings reads an unreadable settings file as empty, then rewrites it with only Forge's section.
+  ev: 
+  input: an MCP server settings file that exists but cannot be read (permissions, invalid UTF-8): its content is replaced by Forge's section alone
+### F134 LIT drift crates/forge-check/src/exec/keys/ops/requirements.rs:69 []
+  what: at_least matches the word "cooldown" as a literal; the cooldown value comes from an engine constant while new-deps has it in pack data.
+  ev: 
+  input: 

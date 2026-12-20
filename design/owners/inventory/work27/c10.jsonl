@@ -1,0 +1,83 @@
+{"item": "10.1", "concept": "apply writes the change set", "family": "spec", "topic": "apply-writing", "same_as": ["01.20", "10.45"], "note": "INV6"}
+{"item": "10.2", "concept": "apply with nothing changed", "family": "spec", "topic": "apply-writing", "same_as": [], "note": "`forge: up to date`"}
+{"item": "10.74", "concept": "apply summary line", "family": "spec", "topic": "notes-text-output", "same_as": ["05.76"], "note": "to commit list"}
+{"item": "10.76", "concept": "apply next line", "family": "spec", "topic": "notes-text-output", "same_as": [], "note": ""}
+{"item": "10.77", "concept": "rules new since the last apply", "family": "spec", "topic": "apply-writing", "same_as": ["10.78", "10.81"], "note": ""}
+{"item": "10.78", "concept": "new rules listed not asked", "family": "spec", "topic": "apply-writing", "same_as": ["10.77"], "note": ""}
+{"item": "10.3", "concept": "desired state determinism", "family": "spec", "topic": "apply-writing", "same_as": ["10.4", "01.28"], "note": ""}
+{"item": "10.4", "concept": "shared artifacts machine independent", "family": "spec", "topic": "apply-writing", "same_as": ["01.28", "05.8", "10.53"], "note": "third statement of 01.28"}
+{"item": "10.5", "concept": "stuck changes stop apply", "family": "spec", "topic": "apply-writing", "same_as": ["10.64"], "note": ""}
+{"item": "10.6", "concept": "force overwrite", "family": "spec", "topic": "apply-writing", "same_as": ["10.64"], "note": ""}
+{"item": "10.7", "concept": "consent for a change", "family": "spec", "topic": "apply-writing", "same_as": ["10.9", "10.65"], "note": ""}
+{"item": "10.8", "concept": "answering no", "family": "spec", "topic": "apply-writing", "same_as": ["10.79"], "note": "`forge: cancelled; nothing written`"}
+{"item": "10.9", "concept": "machine changes need no consent", "family": "spec", "topic": "apply-writing", "same_as": ["10.7"], "note": "Ownership table says user-level machine entries need consent; code diff/mod.rs consent_for follows the table"}
+{"item": "10.10", "concept": "missing recorded artifacts rewritten", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "10.11", "concept": "overridden entry left as set", "family": "spec", "topic": "apply-writing", "same_as": ["10.48"], "note": ""}
+{"item": "10.12", "concept": "failed write recorded", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "10.13", "concept": "Forge's writes formatted as the project's formatter", "family": "spec", "topic": "apply-writing", "same_as": ["06.148"], "note": ""}
+{"item": "10.14", "concept": "emptied directories deleted", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "10.15", "concept": "settings entry array or scalar", "family": "spec", "topic": "documents-config", "same_as": [], "note": ""}
+{"item": "10.16", "concept": "settings edited in place", "family": "spec", "topic": "documents-config", "same_as": [], "note": ""}
+{"item": "10.17", "concept": "pre-existing entry not recorded", "family": "spec", "topic": "apply-writing", "same_as": ["10.18", "10.63"], "note": ""}
+{"item": "10.18", "concept": "unrecorded entry never changed", "family": "spec", "topic": "apply-writing", "same_as": ["10.17", "10.63"], "note": ""}
+{"item": "10.19", "concept": "unwanted recorded entry removed", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "10.20", "concept": "settings file of shared entries", "family": "spec", "topic": "apply-writing", "same_as": ["10.34"], "note": "--settings-local"}
+{"item": "10.21", "concept": "always-written ask entries", "family": "spec", "topic": "apply-writing", "same_as": ["10.69"], "note": "code forge-apply desired/mod.rs PROJECT_ASKS"}
+{"item": "10.22", "concept": "permission policy entries", "family": "spec", "topic": "apply-writing", "same_as": ["04.94"], "note": ""}
+{"item": "10.23", "concept": "sandbox entries as machine entries", "family": "spec", "topic": "apply-writing", "same_as": ["04.116", "07.17"], "note": ""}
+{"item": "10.24", "concept": "allow entry for claude-forge use", "family": "spec", "topic": "apply-writing", "same_as": ["05.57"], "note": "capabilities only; catalogues also tell the agent to run `claude-forge use` (05.101)"}
+{"item": "10.25", "concept": "personal rule entries", "family": "spec", "topic": "apply-writing", "same_as": ["07.15"], "note": ""}
+{"item": "10.26", "concept": "hook entry as matcher group", "family": "spec", "topic": "apply-writing", "same_as": ["09.1"], "note": ""}
+{"item": "10.27", "concept": "hook command and status message", "family": "spec", "topic": "apply-writing", "same_as": [], "note": "code host/hooks.rs:141"}
+{"item": "10.28", "concept": "hook wrapper without Forge", "family": "spec", "topic": "apply-writing", "same_as": ["10.29"], "note": ""}
+{"item": "10.29", "concept": "POSIX hook wrapper", "family": "spec", "topic": "apply-writing", "same_as": ["10.28"], "note": ""}
+{"item": "10.30", "concept": "Forge's tool config file", "family": "spec", "topic": "apply-writing", "same_as": ["06.59", "04.45"], "note": "third statement of the layer's content"}
+{"item": "10.31", "concept": "include line proposed", "family": "spec", "topic": "apply-writing", "same_as": ["05.87", "06.61", "06.64"], "note": "restates 05.87/06.61"}
+{"item": "10.32", "concept": "MCP server entries", "family": "spec", "topic": "apply-writing", "same_as": ["06.141", "06.142"], "note": "SIZE"}
+{"item": "10.33", "concept": "server project files and runtime", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "10.34", "concept": "no MCP entry with settings-local", "family": "spec", "topic": "apply-writing", "same_as": ["10.20"], "note": ""}
+{"item": "10.35", "concept": "conflicting plugins disabled", "family": "spec", "topic": "apply-writing", "same_as": ["10.36"], "note": ""}
+{"item": "10.36", "concept": "plugin entry removed", "family": "spec", "topic": "apply-writing", "same_as": ["10.35"], "note": ""}
+{"item": "10.37", "concept": "reviewer definition", "family": "spec", "topic": "apply-writing", "same_as": [], "note": "FORGE_REVIEW_MODEL/EFFORT"}
+{"item": "10.38", "concept": "unrecorded reviewer file", "family": "spec", "topic": "apply-writing", "same_as": ["10.47"], "note": ""}
+{"item": "10.39", "concept": "reviewer definition released", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "10.40", "concept": "commit check proposal", "family": "spec", "topic": "apply-writing", "same_as": ["03.60"], "note": ""}
+{"item": "10.41", "concept": "git pre-commit hook created", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "10.42", "concept": "hook manager block", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "10.43", "concept": "commit check not proposed", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "10.44", "concept": "commit check bypass", "family": "spec", "topic": "apply-writing", "same_as": [], "note": "CLAUDECODE"}
+{"item": "10.45", "concept": "one drift computation", "family": "spec", "topic": "apply-writing", "same_as": ["10.1"], "note": ""}
+{"item": "10.46", "concept": "modified drift", "family": "spec", "topic": "apply-writing", "same_as": ["10.73"], "note": ""}
+{"item": "10.47", "concept": "not-Forge's drift", "family": "spec", "topic": "apply-writing", "same_as": ["10.73"], "note": ""}
+{"item": "10.48", "concept": "entry drift", "family": "spec", "topic": "apply-writing", "same_as": ["10.73"], "note": ""}
+{"item": "10.49", "concept": "block drift", "family": "spec", "topic": "apply-writing", "same_as": ["10.73"], "note": ""}
+{"item": "10.50", "concept": "include drift", "family": "spec", "topic": "apply-writing", "same_as": ["10.73", "06.64"], "note": ""}
+{"item": "10.51", "concept": "machine artifact never drift elsewhere", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "10.73", "concept": "drift lines", "family": "spec", "topic": "notes-text-output", "same_as": ["10.46", "10.47", "10.48", "10.49", "10.50"], "note": ""}
+{"item": "10.52", "concept": "record content", "family": "spec", "topic": "state-cache", "same_as": ["05.76"], "note": ""}
+{"item": "10.53", "concept": "shared record machine independent", "family": "spec", "topic": "state-cache", "same_as": ["10.4"], "note": ""}
+{"item": "10.54", "concept": "record written after changes", "family": "spec", "topic": "state-cache", "same_as": [], "note": ""}
+{"item": "10.55", "concept": "unparseable record", "family": "spec", "topic": "state-cache", "same_as": [], "note": ""}
+{"item": "10.56", "concept": "refused record", "family": "spec", "topic": "state-cache", "same_as": [], "note": ""}
+{"item": "10.57", "concept": "record complete for remove", "family": "spec", "topic": "state-cache", "same_as": ["10.60"], "note": ""}
+{"item": "10.79", "concept": "apply tour", "family": "spec", "topic": "cli-composition", "same_as": ["10.8"], "note": "Esc keeps earlier stages' writes yet prints 'nothing written'"}
+{"item": "10.80", "concept": "Rules stage", "family": "spec", "topic": "cli-composition", "same_as": ["07.25"], "note": "`off at forge apply` (forge-cli tour.rs:30)"}
+{"item": "10.81", "concept": "rules listed under a pack in the tour", "family": "spec", "topic": "cli-composition", "same_as": ["10.77"], "note": ""}
+{"item": "10.82", "concept": "tour answers recorded", "family": "spec", "topic": "documents-config", "same_as": ["07.26"], "note": ""}
+{"item": "10.83", "concept": "Your files stage", "family": "spec", "topic": "cli-composition", "same_as": ["10.7", "05.70"], "note": ""}
+{"item": "10.84", "concept": "Tools stage", "family": "spec", "topic": "cli-composition", "same_as": ["06.99"], "note": "refers to 06.98 for the tools installed; the item that says which tools apply installs is 06.99"}
+{"item": "10.58", "concept": "apply dry-run", "family": "spec", "topic": "cli-composition", "same_as": ["11.23"], "note": ""}
+{"item": "10.59", "concept": "remove dry-run", "family": "spec", "topic": "cli-composition", "same_as": ["10.60"], "note": ""}
+{"item": "10.60", "concept": "remove writes the empty desired state", "family": "spec", "topic": "apply-writing", "same_as": ["10.1"], "note": "INV6 remove = apply(empty)"}
+{"item": "10.61", "concept": "apply then remove restores files", "family": "spec", "topic": "apply-writing", "same_as": ["06.149"], "note": ""}
+{"item": "10.62", "concept": "created include config deleted", "family": "spec", "topic": "apply-writing", "same_as": ["06.149"], "note": ""}
+{"item": "10.63", "concept": "remove never removes unrecorded", "family": "spec", "topic": "apply-writing", "same_as": ["10.18"], "note": ""}
+{"item": "10.64", "concept": "stuck changes stop remove", "family": "spec", "topic": "apply-writing", "same_as": ["10.5", "10.6"], "note": ""}
+{"item": "10.65", "concept": "consent for remove", "family": "spec", "topic": "apply-writing", "same_as": ["10.7"], "note": ""}
+{"item": "10.66", "concept": "remove without shared record", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "10.67", "concept": "remove without machine record", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "10.68", "concept": "remove per level", "family": "spec", "topic": "apply-writing", "same_as": [], "note": ""}
+{"item": "10.69", "concept": "user level apply", "family": "spec", "topic": "apply-writing", "same_as": ["02.17", "10.70"], "note": ""}
+{"item": "10.70", "concept": "what the user level never writes", "family": "spec", "topic": "apply-writing", "same_as": ["05.10"], "note": ""}
+{"item": "10.71", "concept": "user record paths", "family": "spec", "topic": "state-cache", "same_as": [], "note": ""}
+{"item": "10.72", "concept": "launcher never reads the user record", "family": "spec", "topic": "state-cache", "same_as": ["12.20"], "note": ""}

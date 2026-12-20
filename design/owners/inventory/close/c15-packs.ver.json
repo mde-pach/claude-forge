@@ -1,0 +1,110 @@
+{
+ "verdicts": [
+  {
+   "claim": "ERR defect find_cycle leaves state 1 / stack behind, later start nodes get bogus cycles (load/mod.rs:345)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/load/mod.rs:352 `1 => { let start = stack.iter().position(|x| x == id).unwrap_or(0); let mut cycle = stack[start..].to_vec(); ... return Some(cycle); }` and :364 `if let Some(c) = find_cycle(next, ...) { return Some(c); }` (no pop, no state 2); callers load/packs.rs:139, load/eco.rs:163, load/support.rs:57 share `state` with `&mut Vec::new()` per start",
+   "why": "Traced a->b, b->a, c->a: start a reports 'a → b → a' and leaves a,b at state 1; start b with empty stack: position None -> 0 -> cycle [b] reported 'b'; start c: stack [c], a at state 1 not in stack -> 'c → a'. c is in no cycle. Input in the finding holds."
+  },
+  {
+   "claim": "ERR defect setup action whose after names itself loads and never runs (load/items/setup.rs:85)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/load/items/setup.rs:84 `if !seen.insert(x.clone())` precedes :96 `Ok(x) if seen.contains(&x) => after.push(x)`; crates/forge-apply/src/setup/propose.rs:232 `if !when || !action.after.iter().all(|a| made.contains(a)) { continue; }`",
+   "why": "The own id is in `seen` when `after` is checked, so after: [a] on action a passes; at run `made` cannot hold a before a runs, so it is skipped with no note."
+  },
+  {
+   "claim": "ERR defect tools_in_their_packs keys homes by leaf, one pack per leaf (load/layout.rs:153)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/load/layout.rs:154 `let homes: BTreeMap<String, PackId> = layout.packs.keys().map(|id| (id.last().to_owned(), id.clone())).collect();`",
+   "why": "27 bundled leaves are shared by two or more packs (mysql, react, mcp, redis, postgres...; counted from packs/**/pack.yaml). collect keeps the last key in order (typescript/mysql over python/mysql), so a tool mysql in python/mysql/tools is refused. Latent: no bundled tool is named after a shared leaf today; spec 02.32 does not say which pack wins when two share a leaf."
+  },
+  {
+   "claim": "DR1 defect Audit.op is a String never checked at load; run time reports the audit unavailable (model/tool_audit.rs:201)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/tool_audit.rs:201 `pub op: String`; load/support/tool.rs:164 `audit: w.audit.take()` (no check); crates/forge-app/src/audit.rs:140 `let Ok(op) = OpName::parse(&audit.op) else { return Err(AuditStatus::Unavailable(..)) }`",
+   "why": "grep of load/ shows no check of audit.op against operations (load/checks.rs:240 and support/tool.rs:47 check other op references). A misspelt op loads cleanly and every audit of that tool is unavailable."
+  },
+  {
+   "claim": "DEAD smell read_raw: both callers discard the JSON (wire/mod.rs:296)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/wire/mod.rs:304 `let t = self.value(kind, file, value.clone(), issues)?; Some((t, value))`; load/support/tool.rs:65 and :72 `let (wire, _) = ctx.reader.read_raw::<wt::ToolFile>(...)`",
+   "why": "Only two callers, both bind `_`; read would do and saves a clone. project_sections (tool.rs:80) parses the same bytes again with Reader::yaml."
+  },
+  {
+   "claim": "DR5 smell first present file form wins silently (tool_reader.rs:174, :375, :218, files.rs:213)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/tool_reader.rs:176 `(Some(t), _, _) => WrittenFrom::Text(t), (None, Some(d), _) => WrittenFrom::Data(d), ...`; files.rs:213 `(Some(t), _) => BlockEnd::Through(t)`; tool_reader.rs:220 `if b.tree { BaseCopy::Tree } else ...`",
+   "why": "Correction of detail: Written's order is text > data > blocks (not 'file > text > data'); the finding stands."
+  },
+  {
+   "claim": "DR1 smell Environment.probe / Base.prepare raw strings beside resolved CodeRefs (model/environment.rs:46, :168)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/environment.rs:46 `pub probe: Option<String>`, :168 `pub prepare: Option<String>`; load/eco.rs:313-318 resolve them into Ecosystem.prepare/probe; forge-app/src/environments.rs:349 `eco.probe.as_ref()` and forge-check/src/base_tree.rs:58 `prepare: e.prepare.as_ref()` read the resolved refs",
+   "why": "Types are Option<String>, not String as the evidence says; the second unparsed copy is real. Same pattern missed for serve.types.code (see missed)."
+  },
+  {
+   "claim": "DR4 smell NameError.dotted: bool picks the message (ids.rs:51)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/ids.rs:44 `#[error(\"invalid {kind} {value:?}: {}\", if *.dotted {...} else {...})]`, :51 `pub dotted: bool`",
+   "why": "dotted is a function of kind (only FactName is dotted = true); a bool carried beside the kind."
+  },
+  {
+   "claim": "DUP smell check_lineage reports root and parent missing separately (load/packs.rs:58)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/load/packs.rs:62 `issues.error(file, \"\", \"a child pack's root pack is not loaded\")` and :65 `format!(\"the parent pack {parent} is not loaded (02.35)\")`",
+   "why": "For a/b with a missing, root_of(a/b) == parent(a/b) == a: two issues for one fact, the first with no spec number. Not refutable."
+  },
+  {
+   "claim": "ERR smell read_dir skips symlinked directories silently (source.rs:213)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/source.rs:212 `let kind = entry.file_type()?; if kind.is_dir() { ... } else if kind.is_file() || kind.is_symlink() && entry.path().is_file() { ... }`",
+   "why": "DirEntry::file_type does not follow links: a symlink to a directory is neither is_dir nor (followed) is_file, so it falls through with no issue."
+  },
+  {
+   "claim": "Completeness: every p12-p14 row of crates/forge-packs/src has a verdict",
+   "verdict": "refuted",
+   "evidence": "command: join of p1/p12-p14 rows on (file,line) against c15-packs.items.jsonl item keys -> 16 rows without an item (rows that carry `type` and no `label`)",
+   "why": "Missed rows: ids.rs:107,113,119,125,131,137,143,149 (name_type! instances), litter.rs:4 DESKTOP_LITTER, source.rs:21 PROJECT_DIRS, load/code.rs:122 KEYS/TYPES, load/layout.rs:13 RESERVED, load/items.rs:257 RELATED_KEY, load/items/enforce.rs:249 DEFAULT_TIMEOUT_SECS, load/support/versions.rs:114 READER_NAMES, model/items.rs:563 Step::ORDER. The closer's join (c15/emit.py) keyed rows on `label` and dropped them. Judged myself: all 16 rows agree (copies already carry DUP findings: ids.rs:62 name_type!, layout.rs:13 three directory lists, enforce.rs:207/249 timeout; READER_NAMES {cache} accepted and never filled is recorded in fam g04-tools row 14). build.rs rows (3) are out of src scope."
+  },
+  {
+   "claim": "Item verdicts 'agree' are machine-written",
+   "verdict": "confirmed",
+   "evidence": "close/c15/emit.py: `else: v,why='agree',f\"concept '{r.get('concept')}', kind {r.get('kind')}\" ... + '; confirmed by full read'`",
+   "why": "1023 of 1053 verdicts are one template; only the 12 OV overrides carry a reasoned why. Read-checked ~265 of them (issues.rs, source.rs, wire/mod.rs, load/cond.rs, load/layout.rs + tree.rs, load/checks.rs part, model/tool_serve.rs, ids.rs, load/items.rs, load/packs.rs, catalog.rs rows, model/condition.rs part): rows correct except the two misses below; evidence quotes match the source line for all 1053 items (checked by command)."
+  }
+ ],
+ "missed": [
+  {
+   "code": "DR1",
+   "family": "tool-resolution-provision",
+   "concept": "code entry a type service asks",
+   "at": "crates/forge-packs/src/model/tool_serve.rs:186",
+   "others": [
+    "crates/forge-packs/src/model/support.rs:463",
+    "crates/forge-packs/src/load/support/tool.rs:143",
+    "crates/forge-services/src/types/config.rs:251"
+   ],
+   "what": "TypesServe.code stays a raw Option<String> inside Tool.serve beside the resolved Tool.type_service CodeRef; consumers read only the CodeRef, so the string is a second unparsed copy (same shape as the environment probe/prepare finding)",
+   "evidence": "pub code: Option<String>  /  let type_service = w.serve.as_ref().and_then(|s| s.types.as_ref()).and_then(|t| t.code.as_ref()).and_then(|code| ctx.code_ref::<kind::TypeService>(..))  /  serve: w.serve.take(), type_service,",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G15"
+  },
+  {
+   "code": "DOC",
+   "family": "packs-loading-model",
+   "concept": "content lints of items",
+   "at": "crates/forge-packs/src/load/items.rs:213",
+   "others": [
+    "crates/forge-packs/src/load/checks.rs:337"
+   ],
+   "what": "lint's doc says 'A rule without tests is a load issue (04.82)' but lint checks only Advice descriptions and duplicate relevant statements; 04.82 is checked by checks::tests",
+   "evidence": "/// Warnings (02.60): `Advice`-prefixed descriptions (04.17), duplicate `relevant` statements (05.65). A rule without tests is a load issue (04.82).",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G15"
+  }
+ ]
+}

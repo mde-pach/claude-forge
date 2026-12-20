@@ -1,0 +1,872 @@
+== 3 files 3 occ, 3096 chars: {"has": {"field": "arguments", "has": {"has": {"any": [{"has": {"field": "key", "regex": "^[\"']?(toBe|toBeCalled|toBeCalledTimes|toBeCalledWith|toBeCloseTo|toBeDefined|toBeFalsy|toBeGreaterThan|toBeGreaterThanOrEqual|toBeInstanceOf|toBeLessThan|toBeLessThanOr
+    packs/typescript/bun/rules/no-matcher-override.yaml /enforce/0/ast-grep/rule/all/1
+    packs/typescript/jest/rules/no-matcher-override.yaml /enforce/0/ast-grep/rule/all/1
+    packs/typescript/vitest/rules/no-matcher-override.yaml /enforce/0/ast-grep/rule/all/1
+== 2 files 2 occ, 3189 chars: [{"has": {"field": "function", "kind": "member_expression", "regex": "^expect\\.extend$"}}, {"has": {"field": "arguments", "has": {"has": {"any": [{"has": {"field": "key", "regex": "^[\"']?(toBe|toBeCalled|toBeCalledTimes|toBeCalledWith|toBeCloseTo|toBeDefined
+    packs/typescript/bun/rules/no-matcher-override.yaml /enforce/0/ast-grep/rule/all
+    packs/typescript/jest/rules/no-matcher-override.yaml /enforce/0/ast-grep/rule/all
+== 3 files 3 occ, 1389 chars: [{"inside": {"inside": {"kind": "try_statement", "not": {"has": {"field": "body", "has": {"any": [{"pattern": "expect.fail($$$)"}, {"pattern": "expect.unreachable($$$)"}, {"kind": "throw_statement"}], "stopBy": "end"}}}}, "kind": "catch_clause", "stopBy": {"an
+    packs/typescript/bun/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any
+    packs/typescript/playwright/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any
+    packs/typescript/vitest/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any
+== 2 files 2 occ, 1850 chars: [{"ast-grep": {"rule": {"any": [{"inside": {"inside": {"kind": "try_statement", "not": {"has": {"field": "body", "has": {"any": [{"pattern": "expect.fail($$$)"}, {"pattern": "expect.unreachable($$$)"}, {"kind": "throw_statement"}], "stopBy": "end"}}}}, "kind":
+    packs/typescript/playwright/rules/no-conditional-expect.yaml /enforce
+    packs/typescript/vitest/rules/no-conditional-expect.yaml /enforce
+== 6 files 6 occ, 591 chars: {"has": {"field": "arguments", "has": {"any": [{"has": {"kind": "template_substitution"}, "kind": "template_string"}, {"kind": "binary_expression", "regex": "\\+"}, {"all": [{"kind": "identifier", "pattern": "$Q"}, {"inside": {"any": [{"kind": "statement_block
+    packs/typescript/drizzle/rules/no-sql-raw.yaml /enforce/0/ast-grep/rule/all/1
+    packs/typescript/hono/rules/no-raw-interpolation.yaml /enforce/0/ast-grep/rule/all/2
+    packs/typescript/kysely/rules/no-sql-raw.yaml /enforce/0/ast-grep/rule/all/2
+    packs/typescript/prisma/rules/no-raw-interpolation.yaml /enforce/0/ast-grep/rule/all/2
+    packs/typescript/typeorm/rules/no-qb-where-interpolation.yaml /enforce/0/ast-grep/rule/all/1
+    packs/typescript/typeorm/rules/no-raw-query-interpolation.yaml /enforce/0/ast-grep/rule/all/1
+== 2 files 2 occ, 1624 chars: {"any": [{"inside": {"inside": {"inside": {"kind": "new_expression", "pattern": "$D", "stopBy": "neighbor"}, "kind": "arguments", "stopBy": "neighbor"}, "kind": "object", "stopBy": "neighbor"}}, {"inside": {"all": [{"any": [{"inside": {"inside": {"has": {"all"
+    packs/typescript/typeorm/rules/no-synchronize.yaml /enforce/0/ast-grep/rule/all/2
+    packs/typescript/typeorm/rules/synchronize-expression.yaml /enforce/0/ast-grep/rule/all/2
+== 4 files 4 occ, 711 chars: {"inside": {"kind": "if_statement", "not": {"any": [{"all": [{"has": {"field": "consequence", "has": {"any": [{"pattern": "expect($$$)"}, {"pattern": "expect.fail($$$)"}, {"pattern": "expect.unreachable($$$)"}, {"kind": "throw_statement"}], "stopBy": "end"}}},
+    packs/typescript/bun/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/2
+    packs/typescript/jest/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/2
+    packs/typescript/playwright/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/2
+    packs/typescript/vitest/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/2
+== 2 files 2 occ, 1315 chars: {"files": {"drizzle/0001_phone.sql": "ALTER TABLE \"users\" ADD COLUMN \"phone\" text;\n", "drizzle/meta/0001_snapshot.json": "{\"id\": \"b\", \"prevId\": \"a\"}\n", "drizzle/meta/_journal.json": "{\"version\": \"7\", \"dialect\": \"postgresql\", \"entries\": 
+    packs/typescript/drizzle/rules/applied-migrations.yaml /tests/no_match/0
+    packs/typescript/drizzle/rules/migration-present.yaml /tests/no_match/0
+== 2 files 2 occ, 1308 chars: {"all": [{"any": [{"kind": "identifier"}, {"kind": "attribute"}, {"kind": "call"}, {"kind": "subscript"}]}, {"pattern": "$A"}, {"not": {"inside": {"field": "name", "kind": "keyword_argument", "stopBy": "neighbor"}}}], "any": [{"inside": {"inside": {"has": {"al
+    packs/python/celery/rules/no-model-args.yaml /enforce/0/ast-grep/rule
+    packs/python/celery/rules/no-sqlalchemy-model-args.yaml /enforce/0/ast-grep/rule
+== 2 files 2 occ, 1204 chars: {"inside": {"inside": {"all": [{"has": {"all": [{"has": {"field": "object", "pattern": "$E"}}, {"has": {"field": "property", "regex": "^gen$"}}], "field": "function", "kind": "member_expression"}}, {"inside": {"has": {"any": [{"all": [{"has": {"field": "source
+    packs/typescript/effect/rules/no-run-inside-gen.yaml /enforce/0/ast-grep/rule/inside
+    packs/typescript/effect/rules/no-throw-in-gen.yaml /enforce/0/ast-grep/rule/inside
+== 5 files 5 occ, 467 chars: [{"inside": {"any": [{"kind": "for_statement"}, {"kind": "for_in_statement"}, {"kind": "while_statement"}, {"kind": "do_statement"}], "field": "body", "stopBy": "end"}}, {"inside": {"any": [{"kind": "arrow_function"}, {"kind": "function_expression"}], "inside"
+    packs/typescript/drizzle/rules/no-query-in-loop.yaml /enforce/0/ast-grep/rule/any
+    packs/typescript/kysely/rules/no-query-in-loop.yaml /enforce/0/ast-grep/rule/any
+    packs/typescript/mongoose/rules/no-query-in-loop.yaml /enforce/0/ast-grep/rule/any
+    packs/typescript/prisma/rules/no-query-in-loop.yaml /enforce/0/ast-grep/rule/any
+    packs/typescript/typeorm/rules/no-query-in-loop.yaml /enforce/0/ast-grep/rule/any
+== 2 files 2 occ, 1167 chars: {"owner-word": {"regex": "(?i)(user|owner|author|org|tenant|account|team|workspace|creat|member|customer)"}, "route-input": {"any": [{"matches": "route-input-expr"}, {"matches": "route-input-var"}, {"has": {"matches": "route-input-var", "stopBy": "end"}}]}, "r
+    packs/typescript/drizzle/rules/ownership-scope.yaml /enforce/0/ast-grep/utils
+    packs/typescript/prisma/rules/ownership-scope.yaml /enforce/0/ast-grep/utils
+== 2 files 2 occ, 1109 chars: {"files": {"openapi.yaml": "openapi: 3.1.0\ninfo: {title: Shop, version: 1.0.0}\npaths:\n  /orders:\n    get:\n      responses:\n        \"200\": {description: OK}\n  /refunds:\n    post:\n      responses:\n        \"201\": {description: Created}\n", "src/api/
+    packs/typescript/openapi/rules/no-generated-edits.yaml /tests/no_match/0
+    packs/typescript/openapi/rules/regenerate.yaml /tests/no_match/0
+== 4 files 4 occ, 553 chars: {"any": [{"inside": {"kind": "export_statement", "stopBy": "neighbor"}, "kind": "function_declaration", "regex": "^async\\s"}, {"inside": {"kind": "export_statement", "stopBy": "neighbor"}, "kind": "arrow_function", "regex": "^async[\\s(]"}, {"any": [{"kind": 
+    packs/typescript/nextjs/rules/mutation-revalidates.yaml /enforce/0/ast-grep/utils/exported-async-function
+    packs/typescript/nextjs/rules/server-action-auth.yaml /enforce/0/ast-grep/utils/exported-async-function
+    packs/typescript/nextjs/rules/server-action-return-dto.yaml /enforce/0/ast-grep/utils/exported-async-function
+    packs/typescript/nextjs/rules/server-action-validate-input.yaml /enforce/0/ast-grep/utils/exported-async-function
+== 5 files 5 occ, 436 chars: {"dry_run": ["--dry-run"], "editable": ["-e", "--editable"], "interpreter": ["--python", "-p"], "requirements": ["-r", "--requirements"], "value": ["--group", "-G", "--optional", "--extra", "--package", "--index", "--rev", "--tag", "--branch", "--source", "--p
+    packs/python/commands/pipx.yaml /subcommands/0/options
+    packs/python/pdm/commands/pdm.yaml /subcommands/0/options
+    packs/python/pipenv/commands/pipenv.yaml /subcommands/0/options
+    packs/python/poetry/commands/poetry.yaml /subcommands/0/options
+    packs/python/uv/commands/uv.yaml /subcommands/1/options
+== 2 files 2 occ, 1025 chars: {"dry_run": ["--dry-run"], "editable": ["-e", "--editable"], "elsewhere": ["--target", "-t", "--prefix", "--root", "--system"], "interpreter": ["--python", "-p"], "requirements": ["-r", "--requirement"], "value": ["-r", "--requirement", "-c", "--constraint", "
+    packs/python/pip/commands/pip.yaml /subcommands/0/options
+    packs/python/uv/commands/uv.yaml /subcommands/0/options
+== 6 files 6 occ, 336 chars: {"has": {"any": [{"has": {"field": "source", "regex": "^[\"']node:test[\"']$"}, "kind": "import_statement"}, {"all": [{"has": {"field": "function", "regex": "^require$"}}, {"has": {"field": "arguments", "regex": "^\\(\\s*[\"']node:test[\"']\\s*\\)$"}}], "kind"
+    packs/typescript/node-test/rules/no-conditional-assert.yaml /enforce/0/ast-grep/rule/inside
+    packs/typescript/node-test/rules/no-exit-zero.yaml /enforce/0/ast-grep/rule/inside
+    packs/typescript/node-test/rules/no-fewer-asserts.yaml /enforce/0/ast-grep/rule/inside
+    packs/typescript/node-test/rules/no-mock-increase.yaml /enforce/0/ast-grep/rule/inside
+    packs/typescript/node-test/rules/no-new-skip.yaml /enforce/0/ast-grep/rule/inside
+    packs/typescript/node-test/rules/no-tautological-assert.yaml /enforce/0/ast-grep/rule/inside
+== 2 files 2 occ, 884 chars: [{"files": {"example.py": "from decimal import Decimal\n\nfrom pydantic import BaseModel\n\n\nclass LineItem(BaseModel):\n    sku: str\n    quantity: int\n    unit_price: Decimal\n    total: Decimal\n"}}, {"files": {"example.py": "from decimal import Decimal\n
+    packs/python/rules/no-float-amount.yaml /tests/no_match
+    packs/python/rules/no-float-money.yaml /tests/no_match
+== 5 files 5 occ, 309 chars: {"any": [{"kind": "arrow_function", "regex": "^async[\\s(]"}, {"kind": "function_expression", "regex": "^async\\s"}], "inside": {"inside": {"inside": {"kind": "export_statement", "stopBy": "neighbor"}, "kind": "lexical_declaration", "stopBy": "neighbor"}, "kin
+    packs/typescript/nextjs/rules/mutation-revalidates.yaml /enforce/0/ast-grep/utils/exported-async-function/any/2
+    packs/typescript/nextjs/rules/rate-limit-sensitive-actions.yaml /enforce/0/ast-grep/utils/exported-async-function/any/1
+    packs/typescript/nextjs/rules/server-action-auth.yaml /enforce/0/ast-grep/utils/exported-async-function/any/2
+    packs/typescript/nextjs/rules/server-action-return-dto.yaml /enforce/0/ast-grep/utils/exported-async-function/any/2
+    packs/typescript/nextjs/rules/server-action-validate-input.yaml /enforce/0/ast-grep/utils/exported-async-function/any/2
+== 3 files 3 occ, 499 chars: {"any": [{"inside": {"any": [{"kind": "for_statement"}, {"kind": "for_in_statement"}, {"kind": "while_statement"}, {"kind": "do_statement"}], "field": "body", "stopBy": "end"}}, {"inside": {"any": [{"kind": "arrow_function"}, {"kind": "function_expression"}], 
+    packs/typescript/drizzle/rules/no-query-in-loop.yaml /enforce/0/ast-grep/rule
+    packs/typescript/mongoose/rules/no-query-in-loop.yaml /enforce/0/ast-grep/rule
+    packs/typescript/prisma/rules/no-query-in-loop.yaml /enforce/0/ast-grep/rule
+== 3 files 3 occ, 480 chars: {"does": "add", "options": {"dry_run": ["--dry-run"], "editable": ["-e", "--editable"], "interpreter": ["--python", "-p"], "requirements": ["-r", "--requirements"], "value": ["--group", "-G", "--optional", "--extra", "--package", "--index", "--rev", "--tag", "
+    packs/python/pdm/commands/pdm.yaml /subcommands/0
+    packs/python/poetry/commands/poetry.yaml /subcommands/0
+    packs/python/uv/commands/uv.yaml /subcommands/1
+== 5 files 5 occ, 280 chars: {"inside": {"any": [{"kind": "arrow_function"}, {"kind": "function_expression"}], "inside": {"inside": {"has": {"field": "function", "has": {"field": "property", "regex": "^catch$"}, "kind": "member_expression"}, "kind": "call_expression"}, "kind": "arguments"
+    packs/typescript/bun/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/1
+    packs/typescript/jest/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/1
+    packs/typescript/node-test/rules/no-conditional-assert.yaml /enforce/0/ast-grep/rule/any/1
+    packs/typescript/playwright/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/1
+    packs/typescript/vitest/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/1
+== 4 files 4 occ, 344 chars: {"any": [{"all": [{"matches": "exported-async-function"}, {"matches": "use-server-file"}]}, {"any": [{"kind": "function_declaration"}, {"kind": "arrow_function"}, {"kind": "function_expression"}], "has": {"field": "body", "has": {"kind": "expression_statement"
+    packs/typescript/nextjs/rules/mutation-revalidates.yaml /enforce/0/ast-grep/utils/action
+    packs/typescript/nextjs/rules/rate-limit-sensitive-actions.yaml /enforce/0/ast-grep/utils/action
+    packs/typescript/nextjs/rules/server-action-auth.yaml /enforce/0/ast-grep/utils/action
+    packs/typescript/nextjs/rules/server-action-validate-input.yaml /enforce/0/ast-grep/utils/action
+== 2 files 2 occ, 634 chars: [{"does": "add", "options": {"dry_run": ["--dry-run"], "editable": ["-e", "--editable"], "interpreter": ["--python", "-p"], "requirements": ["-r", "--requirements"], "value": ["--group", "-G", "--optional", "--extra", "--package", "--index", "--rev", "--tag", 
+    packs/python/pdm/commands/pdm.yaml /subcommands
+    packs/python/poetry/commands/poetry.yaml /subcommands
+== 5 files 5 occ, 250 chars: {"any": [{"kind": "function_declaration"}, {"kind": "arrow_function"}, {"kind": "function_expression"}], "has": {"field": "body", "has": {"kind": "expression_statement", "nthChild": 1, "regex": "^[\"']use server[\"'];?$"}, "kind": "statement_block"}}
+    packs/typescript/nextjs/rules/mutation-revalidates.yaml /enforce/0/ast-grep/utils/action/any/1
+    packs/typescript/nextjs/rules/no-inline-action-secret-closure.yaml /enforce/0/ast-grep/utils/inline-action
+    packs/typescript/nextjs/rules/rate-limit-sensitive-actions.yaml /enforce/0/ast-grep/utils/action/any/1
+    packs/typescript/nextjs/rules/server-action-auth.yaml /enforce/0/ast-grep/utils/action/any/1
+    packs/typescript/nextjs/rules/server-action-validate-input.yaml /enforce/0/ast-grep/utils/action/any/1
+== 2 files 2 occ, 607 chars: {"all": [{"has": {"field": "function", "kind": "identifier", "pattern": "$B"}}, {"inside": {"has": {"all": [{"has": {"field": "source", "regex": "^[\"']better-auth[\"']$"}}, {"has": {"any": [{"all": [{"has": {"field": "name", "regex": "^betterAuth$"}}, {"has":
+    packs/typescript/better-auth/rules/no-csrf-disable.yaml /enforce/0/ast-grep/rule/all/1/inside/inside
+    packs/typescript/better-auth/rules/trusted-origins.yaml /enforce/0/ast-grep/rule/all/2/inside/inside/inside
+== 2 files 2 occ, 594 chars: {"description": "TypeORM's CLI, the project's own", "errors": {"stream": "stderr"}, "operations": {"migrate": {"rest": true}, "migrations-check": {"rest": true}}, "packages": {"npm": "typeorm"}, "source": ["project"], "usage": {"exit": [1], "pattern": "^(Unkno
+    packs/typescript/typeorm/tools/typeorm-ts-node-commonjs.yaml 
+    packs/typescript/typeorm/tools/typeorm-ts-node-esm.yaml 
+== 2 files 2 occ, 584 chars: {"package": ["--from", "--with", "--with-editable", "--with-requirements", "-w", "--index", "--index-url", "--default-index", "--extra-index-url", "-i", "-f", "--find-links"], "value": ["-p", "--python", "-C", "--config-setting", "--directory", "--project", "-
+    packs/python/commands/uvx.yaml /options
+    packs/python/uv/commands/uv.yaml /subcommands/5/options
+== 7 files 9 occ, 166 chars: {"package": ["-p", "--package", "-c", "--call"], "value": ["-w", "--workspace", "--prefix", "--registry", "--cache", "--userconfig", "--allow-scripts", "--loglevel"]}
+    packs/typescript/bun/commands/bun.yaml /subcommands/1/options
+    packs/typescript/bun/commands/bunx.yaml /options
+    packs/typescript/npm/commands/npm.yaml /subcommands/2/options
+    packs/typescript/npm/commands/npx.yaml /options
+    packs/typescript/pnpm/commands/pnpm.yaml /subcommands/4/options
+    packs/typescript/pnpm/commands/pnpm.yaml /subcommands/5/options
+    packs/typescript/pnpm/commands/pnpx.yaml /options
+    packs/typescript/yarn/commands/yarn.yaml /subcommands/4/options
+    packs/typescript/yarn/commands/yarn.yaml /subcommands/5/options
+== 9 files 9 occ, 125 chars: [{"ecosystem": "pypi", "name": "fastapi", "version": "0.162.0"}, {"ecosystem": "pypi", "name": "httpx", "version": "0.28.1"}]
+    packs/python/fastapi/rules/bounded-pagination.yaml /tests/deps
+    packs/python/fastapi/rules/no-debug-true.yaml /tests/deps
+    packs/python/fastapi/rules/no-httpexception-in-services.yaml /tests/deps
+    packs/python/fastapi/rules/no-on-event.yaml /tests/deps
+    packs/python/fastapi/rules/no-raw-request-body.yaml /tests/deps
+    packs/python/fastapi/rules/no-testclient-in-async-test.yaml /tests/deps
+    packs/python/fastapi/rules/set-cookie-flags.yaml /tests/deps
+    packs/python/fastapi/rules/shared-http-client.yaml /tests/deps
+    packs/python/fastapi/rules/testclient-lifespan.yaml /tests/deps
+== 3 files 3 occ, 351 chars: {"field": "function", "has": {"all": [{"has": {"field": "function", "regex": "^expect$"}}, {"has": {"field": "arguments", "has": {"any": [{"kind": "true"}, {"kind": "false"}, {"kind": "null"}, {"kind": "undefined"}, {"kind": "number"}, {"kind": "string"}], "nt
+    packs/typescript/bun/rules/no-tautological-expect.yaml /enforce/0/ast-grep/rule/has
+    packs/typescript/jest/rules/no-tautological-expect.yaml /enforce/0/ast-grep/rule/has
+    packs/typescript/vitest/rules/no-tautological-expect.yaml /enforce/0/ast-grep/rule/has
+== 14 files 14 occ, 74 chars: {"files": ["**/*", "!@ts-tests", "!@e2e-tests"], "language": "typescript"}
+    packs/typescript/drizzle/rules/ownership-scope.yaml /scope
+    packs/typescript/node/rules/path-traversal.yaml /scope
+    packs/typescript/node/rules/ssrf-user-url.yaml /scope
+    packs/typescript/prisma/rules/no-raw-input-data.yaml /scope
+    packs/typescript/prisma/rules/ownership-scope.yaml /scope
+    packs/typescript/rules/log-pii.yaml /scope
+    packs/typescript/rules/money-intl-format.yaml /scope
+    packs/typescript/rules/money-no-float.yaml /scope
+    packs/typescript/rules/no-insecure-random.yaml /scope
+    packs/typescript/rules/timing-safe-compare.yaml /scope
+    packs/typescript/stripe/rules/api-idempotency-key.yaml /scope
+    packs/typescript/stripe/rules/no-client-price.yaml /scope
+    packs/typescript/stripe/rules/webhook-verify-signature.yaml /scope
+    packs/typescript/zod/rules/no-loose-request-schema.yaml /scope
+== 4 files 11 occ, 250 chars: ["-w", "--workspace", "--prefix", "--registry", "--save-prefix", "--tag", "--omit", "--include", "--min-release-age", "--cache", "-F", "--filter", "-C", "--dir", "--cwd", "--reporter", "--network-concurrency", "--allow-scripts", "--install-strategy"]
+    packs/typescript/bun/commands/bun.yaml /subcommands/0/options/value
+    packs/typescript/npm/commands/npm.yaml /subcommands/0/options/value
+    packs/typescript/npm/commands/npm.yaml /subcommands/1/options/value
+    packs/typescript/pnpm/commands/pnpm.yaml /subcommands/0/options/value
+    packs/typescript/pnpm/commands/pnpm.yaml /subcommands/1/options/value
+    packs/typescript/pnpm/commands/pnpm.yaml /subcommands/2/options/value
+    packs/typescript/pnpm/commands/pnpm.yaml /subcommands/3/options/value
+    packs/typescript/yarn/commands/yarn.yaml /subcommands/0/options/value
+    packs/typescript/yarn/commands/yarn.yaml /subcommands/1/options/value
+    packs/typescript/yarn/commands/yarn.yaml /subcommands/2/options/value
+    packs/typescript/yarn/commands/yarn.yaml /subcommands/3/options/value
+== 6 files 6 occ, 165 chars: {"inside": {"has": {"has": {"field": "source", "regex": "^[\"'](vitest|bun:test|node:test)[\"']$"}, "kind": "import_statement"}, "kind": "program", "stopBy": "end"}}
+    packs/typescript/jest/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/not/any/0
+    packs/typescript/jest/rules/no-fewer-expects.yaml /enforce/0/ast-grep/rule/not
+    packs/typescript/jest/rules/no-matcher-override.yaml /enforce/0/ast-grep/rule/not
+    packs/typescript/jest/rules/no-mock-increase.yaml /enforce/0/ast-grep/rule/not
+    packs/typescript/jest/rules/no-new-skip.yaml /enforce/0/ast-grep/rule/not
+    packs/typescript/jest/rules/no-tautological-expect.yaml /enforce/0/ast-grep/rule/not
+== 2 files 2 occ, 495 chars: {"inside": {"has": {"all": [{"has": {"field": "source", "regex": "^[\"']@nestjs/common[\"']$"}}, {"has": {"any": [{"all": [{"has": {"field": "name", "regex": "^(Body|Query|Param)$"}}, {"has": {"field": "alias", "pattern": "$D"}}]}, {"all": [{"has": {"field": "
+    packs/typescript/nestjs/rules/dto-is-class.yaml /enforce/0/ast-grep/rule/all/1
+    packs/typescript/nestjs/rules/dto-not-type-import.yaml /enforce/0/ast-grep/rule/all/2
+== 6 files 6 occ, 160 chars: {"files": ["**/*.test.*", "**/*.spec.*", "**/*-test.*", "**/*_test.*", "**/test-*.*", "**/test/**", "**/__tests__/**", "!@e2e-tests"], "language": "typescript"}
+    packs/typescript/node-test/rules/no-conditional-assert.yaml /scope
+    packs/typescript/node-test/rules/no-exit-zero.yaml /scope
+    packs/typescript/node-test/rules/no-fewer-asserts.yaml /scope
+    packs/typescript/node-test/rules/no-mock-increase.yaml /scope
+    packs/typescript/node-test/rules/no-new-skip.yaml /scope
+    packs/typescript/node-test/rules/no-tautological-assert.yaml /scope
+== 7 files 7 occ, 137 chars: {"field": "body", "has": {"kind": "expression_statement", "nthChild": 1, "regex": "^[\"']use server[\"'];?$"}, "kind": "statement_block"}
+    packs/typescript/nextjs/rules/mutation-revalidates.yaml /enforce/0/ast-grep/utils/action/any/1/has
+    packs/typescript/nextjs/rules/no-inline-action-secret-closure.yaml /enforce/0/ast-grep/utils/inline-action/has
+    packs/typescript/nextjs/rules/rate-limit-sensitive-actions.yaml /enforce/0/ast-grep/utils/action/any/1/has
+    packs/typescript/nextjs/rules/server-action-auth.yaml /enforce/0/ast-grep/utils/action/any/1/has
+    packs/typescript/nextjs/rules/server-action-return-dto.yaml /enforce/0/ast-grep/utils/action/any/1/has
+    packs/typescript/nextjs/rules/server-action-validate-input.yaml /enforce/0/ast-grep/utils/action/any/1/has
+    packs/typescript/nextjs/rules/update-tag-actions-only.yaml /enforce/0/ast-grep/rule/all/2/not/inside/has
+== 3 files 3 occ, 317 chars: {"any": [{"inside": {"has": {"has": {"any": [{"pattern": "expect.assertions($$$)"}, {"pattern": "expect.hasAssertions()"}]}, "kind": "expression_statement"}, "kind": "statement_block", "stopBy": "end"}}, {"inside": {"has": {"pattern": "expect.hasAssertions()",
+    packs/typescript/bun/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/not
+    packs/typescript/playwright/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/not
+    packs/typescript/vitest/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/not
+== 8 files 8 occ, 118 chars: [{"has": {"kind": "template_substitution"}, "kind": "template_string"}, {"kind": "binary_expression", "regex": "\\+"}]
+    packs/typescript/bun/rules/no-shell-raw.yaml /enforce/0/ast-grep/rule/any/1/all/1/has/has/all/2/has/any
+    packs/typescript/drizzle/rules/no-sql-raw.yaml /enforce/0/ast-grep/rule/all/1/has/has/any/2/all/1/inside/has/all/1/has/any
+    packs/typescript/hono/rules/no-raw-interpolation.yaml /enforce/0/ast-grep/rule/all/2/has/has/any/2/all/1/inside/has/all/1/has/any
+    packs/typescript/kysely/rules/no-sql-raw.yaml /enforce/0/ast-grep/rule/all/2/has/has/any/2/all/1/inside/has/all/1/has/any
+    packs/typescript/node/rules/no-shell-interpolation.yaml /enforce/0/ast-grep/rule/any/0/all/0/has/has/any
+    packs/typescript/prisma/rules/no-raw-interpolation.yaml /enforce/0/ast-grep/rule/all/2/has/has/any/2/all/1/inside/has/all/1/has/any
+    packs/typescript/typeorm/rules/no-qb-where-interpolation.yaml /enforce/0/ast-grep/rule/all/1/has/has/any/2/all/1/inside/has/all/1/has/any
+    packs/typescript/typeorm/rules/no-raw-query-interpolation.yaml /enforce/0/ast-grep/rule/all/1/has/has/any/2/all/1/inside/has/all/1/has/any
+== 2 files 2 occ, 472 chars: [{"files": {"example.test.ts": "it(\"rejects\", async () => {\n  try {\n    await load(\"x\");\n  } catch (e) {\n    expect(e).toBeInstanceOf(NotFound);\n  }\n});\n"}}, {"files": {"example.test.ts": "it(\"rejects\", async () => {\n  await load(\"x\").catch((e)
+    packs/typescript/jest/rules/no-conditional-expect.yaml /tests/match
+    packs/typescript/vitest/rules/no-conditional-expect.yaml /tests/match
+== 5 files 5 occ, 182 chars: {"has": {"field": "arguments", "has": {"any": [{"kind": "true"}, {"kind": "false"}, {"kind": "null"}, {"kind": "undefined"}, {"kind": "number"}, {"kind": "string"}], "nthChild": 1}}}
+    packs/typescript/bun/rules/no-tautological-expect.yaml /enforce/0/ast-grep/rule/has/has/all/1
+    packs/typescript/jest/rules/no-tautological-expect.yaml /enforce/0/ast-grep/rule/has/has/all/1
+    packs/typescript/node-test/rules/no-tautological-assert.yaml /enforce/0/ast-grep/rule/any/1/all/1
+    packs/typescript/playwright/rules/no-tautological-expect.yaml /enforce/0/ast-grep/rule/has/has/all/1
+    packs/typescript/vitest/rules/no-tautological-expect.yaml /enforce/0/ast-grep/rule/has/has/all/1
+== 2 files 2 occ, 453 chars: [{"has": {"field": "type", "regex": "^(float|float\\s*\\|\\s*None|None\\s*\\|\\s*float|Optional\\[float\\]|Annotated\\[float,.*|Mapped\\[(float|Optional\\[float\\]|float\\s*\\|\\s*None)\\])$"}}, {"has": {"field": "right", "kind": "call", "regex": "^([A-Za-z0-9
+    packs/python/rules/no-float-amount.yaml /enforce/0/ast-grep/rule/any
+    packs/python/rules/no-float-money.yaml /enforce/0/ast-grep/rule/any
+== 2 files 2 occ, 448 chars: {"validate": {"each": "dir", "exit": {"found": [1], "ok": [0]}, "files": "scope", "lines": [{"pattern": "^Error: (?P<message>.*)$", "role": "start", "says": "Error: {message}"}, {"pattern": "^  on (?P<path>\\S+) line (?P<line>[0-9]+)", "role": "adds"}, {"patte
+    packs/terraform/tools/terraform.yaml /read
+    packs/terraform/tools/tofu.yaml /read
+== 7 files 12 occ, 126 chars: [{"kind": "arrow_function"}, {"kind": "function_expression"}, {"kind": "function_declaration"}, {"kind": "method_definition"}]
+    packs/typescript/bcrypt/rules/no-sync-hash-in-async.yaml /enforce/0/ast-grep/rule/all/1/inside/any
+    packs/typescript/bun/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/0/inside/stopBy/any
+    packs/typescript/bun/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/2/inside/stopBy/any
+    packs/typescript/jest/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/0/inside/stopBy/any
+    packs/typescript/jest/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/2/inside/stopBy/any
+    packs/typescript/node-test/rules/no-conditional-assert.yaml /enforce/0/ast-grep/rule/any/0/inside/stopBy/any
+    packs/typescript/node-test/rules/no-conditional-assert.yaml /enforce/0/ast-grep/rule/any/2/inside/stopBy/any
+    packs/typescript/playwright/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/0/inside/stopBy/any
+    packs/typescript/playwright/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/2/inside/stopBy/any
+    packs/typescript/rules/no-test-sleep.yaml /enforce/0/ast-grep/rule/not/inside/stopBy/any
+    packs/typescript/vitest/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/0/inside/stopBy/any
+    packs/typescript/vitest/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/2/inside/stopBy/any
+== 3 files 8 occ, 294 chars: {"elsewhere": ["-g", "--global"], "value": ["-w", "--workspace", "--prefix", "--registry", "--save-prefix", "--tag", "--omit", "--include", "--min-release-age", "--cache", "-F", "--filter", "-C", "--dir", "--cwd", "--reporter", "--network-concurrency", "--allo
+    packs/typescript/npm/commands/npm.yaml /subcommands/0/options
+    packs/typescript/npm/commands/npm.yaml /subcommands/1/options
+    packs/typescript/pnpm/commands/pnpm.yaml /subcommands/0/options
+    packs/typescript/pnpm/commands/pnpm.yaml /subcommands/2/options
+    packs/typescript/pnpm/commands/pnpm.yaml /subcommands/3/options
+    packs/typescript/yarn/commands/yarn.yaml /subcommands/0/options
+    packs/typescript/yarn/commands/yarn.yaml /subcommands/2/options
+    packs/typescript/yarn/commands/yarn.yaml /subcommands/3/options
+== 6 files 11 occ, 135 chars: {"any": [{"kind": "arrow_function"}, {"kind": "function_expression"}, {"kind": "function_declaration"}, {"kind": "method_definition"}]}
+    packs/typescript/bun/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/0/inside/stopBy
+    packs/typescript/bun/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/2/inside/stopBy
+    packs/typescript/jest/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/0/inside/stopBy
+    packs/typescript/jest/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/2/inside/stopBy
+    packs/typescript/node-test/rules/no-conditional-assert.yaml /enforce/0/ast-grep/rule/any/0/inside/stopBy
+    packs/typescript/node-test/rules/no-conditional-assert.yaml /enforce/0/ast-grep/rule/any/2/inside/stopBy
+    packs/typescript/playwright/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/0/inside/stopBy
+    packs/typescript/playwright/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/2/inside/stopBy
+    packs/typescript/rules/no-test-sleep.yaml /enforce/0/ast-grep/rule/not/inside/stopBy
+    packs/typescript/vitest/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/0/inside/stopBy
+    packs/typescript/vitest/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/2/inside/stopBy
+== 6 files 6 occ, 134 chars: {"has": {"has": {"field": "source", "regex": "^[\"']bun:test[\"']$"}, "kind": "import_statement"}, "kind": "program", "stopBy": "end"}
+    packs/typescript/bun/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/inside
+    packs/typescript/bun/rules/no-exit-zero.yaml /enforce/0/ast-grep/rule/inside
+    packs/typescript/bun/rules/no-fewer-expects.yaml /enforce/0/ast-grep/rule/inside
+    packs/typescript/bun/rules/no-mock-increase.yaml /enforce/0/ast-grep/rule/inside
+    packs/typescript/bun/rules/no-new-skip.yaml /enforce/0/ast-grep/rule/inside
+    packs/typescript/bun/rules/no-tautological-expect.yaml /enforce/0/ast-grep/rule/inside
+== 4 files 4 occ, 201 chars: [{"ecosystem": "npm", "name": "@biomejs/biome", "version": "2.6.3"}, {"ecosystem": "npm", "name": "oxlint", "version": "1.90.0"}, {"ecosystem": "npm", "name": "oxlint-tsgolint", "version": "7.0.2009"}]
+    packs/typescript/rules/no-eval.yaml /tests/deps
+    packs/typescript/rules/no-explicit-any.yaml /tests/deps
+    packs/typescript/rules/no-non-null-assertion.yaml /tests/deps
+    packs/typescript/rules/no-ts-ignore.yaml /tests/deps
+== 7 files 7 occ, 112 chars: {"does": "run", "options": {"value": ["-n", "--name", "-p", "--prefix", "-e", "--environment"]}, "sub": ["run"]}
+    packs/python/commands/conda.yaml /subcommands/1
+    packs/python/commands/hatch.yaml /subcommands/0
+    packs/python/commands/pixi.yaml /subcommands/0
+    packs/python/commands/rye.yaml /subcommands/0
+    packs/python/pdm/commands/pdm.yaml /subcommands/2
+    packs/python/pipenv/commands/pipenv.yaml /subcommands/1
+    packs/python/poetry/commands/poetry.yaml /subcommands/2
+== 4 files 4 occ, 193 chars: {"inside": {"has": {"has": {"any": [{"pattern": "expect.assertions($$$)"}, {"pattern": "expect.hasAssertions()"}]}, "kind": "expression_statement"}, "kind": "statement_block", "stopBy": "end"}}
+    packs/typescript/bun/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/not/any/0
+    packs/typescript/jest/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/not/any/1
+    packs/typescript/playwright/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/not/any/0
+    packs/typescript/vitest/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/not/any/0
+== 8 files 8 occ, 95 chars: [{"kind": "function_declaration"}, {"kind": "arrow_function"}, {"kind": "function_expression"}]
+    packs/typescript/nextjs/rules/mutation-revalidates.yaml /enforce/0/ast-grep/utils/action/any/1/any
+    packs/typescript/nextjs/rules/no-inline-action-secret-closure.yaml /enforce/0/ast-grep/utils/inline-action/any
+    packs/typescript/nextjs/rules/rate-limit-sensitive-actions.yaml /enforce/0/ast-grep/utils/action/any/1/any
+    packs/typescript/nextjs/rules/route-handler-validate.yaml /enforce/0/ast-grep/rule/all/1/inside/any
+    packs/typescript/nextjs/rules/server-action-auth.yaml /enforce/0/ast-grep/utils/action/any/1/any
+    packs/typescript/nextjs/rules/server-action-return-dto.yaml /enforce/0/ast-grep/rule/all/2/inside/any
+    packs/typescript/nextjs/rules/server-action-validate-input.yaml /enforce/0/ast-grep/utils/action/any/1/any
+    packs/typescript/nextjs/rules/update-tag-actions-only.yaml /enforce/0/ast-grep/rule/all/2/not/inside/any
+== 2 files 2 occ, 377 chars: {"not": {"any": [{"dep": {"ecosystem": "pypi", "in": ["unit", "project"], "name": ["ty", "mypy", "pyright", "basedpyright", "pyre-check", "pytype"]}}, {"packs": ["python/mypy"]}, {"files": {"globs": ["ty.toml", "pyrightconfig.json"], "in": ["unit", "project"]}
+    packs/python/django/setups/type-checker/setup.yaml /when
+    packs/python/setups/type-checker/setup.yaml /when
+== 2 files 2 occ, 377 chars: {"does": "exec", "exec": {"installed": [{"path": "node_modules/.bin/{name}"}, {"path": "node_modules/{name}/package.json"}], "paths": true, "remote": "a version, URL or repository", "scoped": true}, "options": {"package": ["-p", "--package", "-c", "--call"], "
+    packs/typescript/bun/commands/bunx.yaml 
+    packs/typescript/npm/commands/npx.yaml 
+== 2 files 2 occ, 364 chars: {"does": "add", "elsewhere": true, "options": {"elsewhere": ["-g", "--global"], "value": ["-w", "--workspace", "--prefix", "--registry", "--save-prefix", "--tag", "--omit", "--include", "--min-release-age", "--cache", "-F", "--filter", "-C", "--dir", "--cwd", 
+    packs/typescript/pnpm/commands/pnpm.yaml /subcommands/3
+    packs/typescript/yarn/commands/yarn.yaml /subcommands/3
+== 3 files 4 occ, 241 chars: {"has": {"all": [{"has": {"field": "function", "has": {"field": "property", "regex": "^json$"}, "kind": "member_expression"}}, {"has": {"field": "arguments", "regex": "^\\(\\s*\\)$"}}], "kind": "call_expression"}, "kind": "await_expression"}
+    packs/typescript/prisma/rules/no-raw-input-data.yaml /enforce/0/ast-grep/utils/raw-input/any/0
+    packs/typescript/stripe/rules/webhook-raw-body.yaml /enforce/0/ast-grep/rule/all/1/has/has/any/1
+    packs/typescript/stripe/rules/webhook-raw-body.yaml /enforce/0/ast-grep/rule/all/1/has/has/any/2/all/1/inside/has/all/1/has/any/1
+    packs/typescript/stripe/rules/webhook-verify-signature.yaml /enforce/0/ast-grep/utils/parsed-body/any/0
+== 5 files 5 occ, 141 chars: {"inside": {"has": {"kind": "expression_statement", "nthChild": 1, "regex": "^[\"']use server[\"'];?$"}, "kind": "program", "stopBy": "end"}}
+    packs/typescript/nextjs/rules/mutation-revalidates.yaml /enforce/0/ast-grep/utils/use-server-file
+    packs/typescript/nextjs/rules/rate-limit-sensitive-actions.yaml /enforce/0/ast-grep/utils/use-server-file
+    packs/typescript/nextjs/rules/server-action-auth.yaml /enforce/0/ast-grep/utils/use-server-file
+    packs/typescript/nextjs/rules/server-action-return-dto.yaml /enforce/0/ast-grep/utils/use-server-file
+    packs/typescript/nextjs/rules/server-action-validate-input.yaml /enforce/0/ast-grep/utils/use-server-file
+== 2 files 2 occ, 349 chars: [{"file": "drizzle.config.ts", "format": "text"}, {"file": "drizzle.config.mts", "format": "text"}, {"file": "drizzle.config.cts", "format": "text"}, {"file": "drizzle.config.js", "format": "text"}, {"file": "drizzle.config.mjs", "format": "text"}, {"file": "d
+    packs/typescript/drizzle/roles/drizzle-migrations.yaml /config/0/from
+    packs/typescript/drizzle/roles/drizzle-schema.yaml /config/0/from
+== 6 files 6 occ, 115 chars: {"inside": {"kind": "export_statement", "stopBy": "neighbor"}, "kind": "lexical_declaration", "stopBy": "neighbor"}
+    packs/typescript/nextjs/rules/mutation-revalidates.yaml /enforce/0/ast-grep/utils/exported-async-function/any/2/inside/inside
+    packs/typescript/nextjs/rules/rate-limit-sensitive-actions.yaml /enforce/0/ast-grep/utils/exported-async-function/any/1/inside/inside
+    packs/typescript/nextjs/rules/route-handler-auth.yaml /enforce/0/ast-grep/rule/any/1/inside/inside
+    packs/typescript/nextjs/rules/server-action-auth.yaml /enforce/0/ast-grep/utils/exported-async-function/any/2/inside/inside
+    packs/typescript/nextjs/rules/server-action-return-dto.yaml /enforce/0/ast-grep/utils/exported-async-function/any/2/inside/inside
+    packs/typescript/nextjs/rules/server-action-validate-input.yaml /enforce/0/ast-grep/utils/exported-async-function/any/2/inside/inside
+== 2 files 2 occ, 344 chars: {"not": {"inside": {"has": {"any": [{"all": [{"has": {"field": "operator", "regex": "^[!=]==?$"}}, {"matches": "owner-word"}], "kind": "binary_expression"}, {"has": {"field": "function", "regex": "(?i)(owner|owns|authoriz|permission|policy|ability)"}, "kind": 
+    packs/typescript/drizzle/rules/ownership-scope.yaml /enforce/0/ast-grep/rule/all/3
+    packs/typescript/prisma/rules/ownership-scope.yaml /enforce/0/ast-grep/rule/all/3
+== 2 files 2 occ, 338 chars: {"does": "add", "options": {"elsewhere": ["-g", "--global"], "value": ["-w", "--workspace", "--prefix", "--registry", "--save-prefix", "--tag", "--omit", "--include", "--min-release-age", "--cache", "-F", "--filter", "-C", "--dir", "--cwd", "--reporter", "--ne
+    packs/typescript/pnpm/commands/pnpm.yaml /subcommands/0
+    packs/typescript/yarn/commands/yarn.yaml /subcommands/0
+== 6 files 6 occ, 112 chars: {"files": ["**/*.test.*", "**/*_test.*", "**/*.spec.*", "**/*_spec.*", "!@e2e-tests"], "language": "typescript"}
+    packs/typescript/bun/rules/no-conditional-expect.yaml /scope
+    packs/typescript/bun/rules/no-fewer-expects.yaml /scope
+    packs/typescript/bun/rules/no-matcher-override.yaml /scope
+    packs/typescript/bun/rules/no-mock-increase.yaml /scope
+    packs/typescript/bun/rules/no-new-skip.yaml /scope
+    packs/typescript/bun/rules/no-tautological-expect.yaml /scope
+== 2 files 2 occ, 335 chars: {"any": [{"has": {"field": "name", "pattern": "$NAME"}, "kind": "function_declaration"}, {"all": [{"has": {"field": "name", "pattern": "$NAME"}}, {"has": {"any": [{"kind": "arrow_function"}, {"kind": "function_expression"}], "field": "value"}}], "kind": "varia
+    packs/typescript/catalogues/helpers.yaml /entry/rule
+    packs/typescript/react/catalogues/hooks.yaml /entry/rule
+== 2 files 3 occ, 328 chars: {"inside": {"has": {"all": [{"has": {"field": "source", "regex": "^[\"']jsonwebtoken[\"']$"}}, {"has": {"inside": {"any": [{"kind": "import_clause"}, {"kind": "namespace_import"}], "stopBy": "neighbor"}, "kind": "identifier", "pattern": "$J", "stopBy": "end"}}
+    packs/typescript/jsonwebtoken/rules/no-decode-trust.yaml /enforce/0/ast-grep/utils/jwt-decode/any/0/all/2
+    packs/typescript/jsonwebtoken/rules/verify-algorithms.yaml /enforce/0/ast-grep/utils/jwt-verify/any/0/all/2
+    packs/typescript/jsonwebtoken/rules/verify-algorithms.yaml /enforce/0/ast-grep/utils/jwt-sign/any/0/all/2
+== 5 files 5 occ, 131 chars: [{"ecosystem": "npm", "name": "typeorm", "version": "1.1.2"}, {"ecosystem": "npm", "name": "reflect-metadata", "version": "0.2.2"}]
+    packs/typescript/typeorm/rules/no-qb-where-interpolation.yaml /tests/deps
+    packs/typescript/typeorm/rules/no-query-in-loop.yaml /tests/deps
+    packs/typescript/typeorm/rules/no-raw-query-interpolation.yaml /tests/deps
+    packs/typescript/typeorm/rules/no-synchronize.yaml /tests/deps
+    packs/typescript/typeorm/rules/synchronize-expression.yaml /tests/deps
+== 2 files 2 occ, 327 chars: {"elsewhere": ["-g", "--global"], "locked": ["--frozen-lockfile"], "value": ["-w", "--workspace", "--prefix", "--registry", "--save-prefix", "--tag", "--omit", "--include", "--min-release-age", "--cache", "-F", "--filter", "-C", "--dir", "--cwd", "--reporter",
+    packs/typescript/bun/commands/bun.yaml /subcommands/0/options
+    packs/typescript/pnpm/commands/pnpm.yaml /subcommands/1/options
+== 5 files 5 occ, 128 chars: [{"ecosystem": "pypi", "name": "django", "version": "6.1.2"}, {"ecosystem": "pypi", "name": "django-stubs", "version": "6.1.2"}]
+    packs/python/django/rules/async-orm.yaml /tests/deps
+    packs/python/django/rules/no-atomic-in-async.yaml /tests/deps
+    packs/python/django/rules/no-deprecated-api.yaml /tests/deps
+    packs/python/django/rules/no-index-together.yaml /tests/deps
+    packs/python/django/rules/queryset-len.yaml /tests/deps
+== 2 files 2 occ, 315 chars: [{"ecosystem": "npm", "name": "@prisma/client", "version": "7.10.0"}, {"ecosystem": "npm", "name": "drizzle-orm", "version": "0.45.4"}, {"ecosystem": "npm", "name": "pg", "version": "8.23.1"}, {"ecosystem": "npm", "name": "@types/pg", "version": "8.23.1"}, {"e
+    packs/typescript/nextjs/rules/mutation-revalidates.yaml /tests/deps
+    packs/typescript/nextjs/rules/server-action-return-dto.yaml /tests/deps
+== 4 files 8 occ, 156 chars: {"any": [{"pattern": "expect($$$)"}, {"pattern": "expect.fail($$$)"}, {"pattern": "expect.unreachable($$$)"}, {"kind": "throw_statement"}], "stopBy": "end"}
+    packs/typescript/bun/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/2/inside/not/any/0/all/0/has/has
+    packs/typescript/bun/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/2/inside/not/any/0/all/1/has/has
+    packs/typescript/jest/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/2/inside/not/any/0/all/0/has/has
+    packs/typescript/jest/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/2/inside/not/any/0/all/1/has/has
+    packs/typescript/playwright/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/2/inside/not/any/0/all/0/has/has
+    packs/typescript/playwright/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/2/inside/not/any/0/all/1/has/has
+    packs/typescript/vitest/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/2/inside/not/any/0/all/0/has/has
+    packs/typescript/vitest/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/any/2/inside/not/any/0/all/1/has/has
+== 2 files 3 occ, 312 chars: {"has": {"all": [{"has": {"any": [{"pattern": "$I"}, {"has": {"kind": "shorthand_property_identifier_pattern", "pattern": "$I", "stopBy": "end"}}], "field": "name"}}, {"has": {"field": "value", "matches": "route-input-expr"}}], "kind": "variable_declarator", "
+    packs/typescript/drizzle/rules/ownership-scope.yaml /enforce/0/ast-grep/utils/route-input-var/all/2/inside
+    packs/typescript/prisma/rules/ownership-scope.yaml /enforce/0/ast-grep/utils/route-input-var/all/2/inside
+    packs/typescript/prisma/rules/ownership-scope.yaml /enforce/0/ast-grep/rule/all/2/has/has/has/all/1/has/all/0/has/any/1/inside
+== 3 files 3 occ, 202 chars: {"options": {"value": ["--project", "--zone", "--region", "--account", "--configuration", "-o", "--output", "--subscription", "-g", "--resource-group", "--context", "-t", "--access-token", "--format"]}}
+    packs/azure/commands/az.yaml 
+    packs/safety/commands/doctl.yaml 
+    packs/safety/commands/gcloud.yaml 
+== 5 files 5 occ, 119 chars: [{"ecosystem": "npm", "name": "react", "version": "19.0.0"}, {"ecosystem": "npm", "name": "next", "version": "16.0.0"}]
+    packs/typescript/nextjs/react/rules/client-env-public-only.yaml /tests/deps
+    packs/typescript/nextjs/react/rules/client-hooks.yaml /tests/deps
+    packs/typescript/nextjs/react/rules/no-server-in-client.yaml /tests/deps
+    packs/typescript/nextjs/react/rules/no-ssr-false-in-server.yaml /tests/deps
+    packs/typescript/nextjs/react/rules/server-functions-async.yaml /tests/deps
+== 5 files 6 occ, 118 chars: [{"kind": "true"}, {"kind": "false"}, {"kind": "null"}, {"kind": "undefined"}, {"kind": "number"}, {"kind": "string"}]
+    packs/typescript/bun/rules/no-tautological-expect.yaml /enforce/0/ast-grep/rule/has/has/all/1/has/has/any
+    packs/typescript/jest/rules/no-tautological-expect.yaml /enforce/0/ast-grep/rule/has/has/all/1/has/has/any
+    packs/typescript/node-test/rules/no-tautological-assert.yaml /enforce/0/ast-grep/rule/any/1/all/1/has/has/any
+    packs/typescript/node-test/rules/no-tautological-assert.yaml /enforce/0/ast-grep/rule/any/1/all/2/has/has/any
+    packs/typescript/playwright/rules/no-tautological-expect.yaml /enforce/0/ast-grep/rule/has/has/all/1/has/has/any
+    packs/typescript/vitest/rules/no-tautological-expect.yaml /enforce/0/ast-grep/rule/has/has/all/1/has/has/any
+== 2 files 2 occ, 292 chars: [{"even_empty": true, "file": "pytest.ini", "format": "ini", "key": "pytest"}, {"file": "pyproject.toml", "format": "toml", "key": ["tool.pytest.ini_options", "tool.pytest"]}, {"file": "tox.ini", "format": "ini", "key": "pytest"}, {"file": "setup.cfg", "format
+    packs/python/django/roles/django-settings.yaml /config/0/from
+    packs/python/pytest/roles/python-tests.yaml /config/0/from
+== 5 files 5 occ, 116 chars: {"inside": {"kind": "export_statement", "stopBy": "neighbor"}, "kind": "function_declaration", "regex": "^async\\s"}
+    packs/typescript/nextjs/rules/mutation-revalidates.yaml /enforce/0/ast-grep/utils/exported-async-function/any/0
+    packs/typescript/nextjs/rules/rate-limit-sensitive-actions.yaml /enforce/0/ast-grep/utils/exported-async-function/any/0
+    packs/typescript/nextjs/rules/server-action-auth.yaml /enforce/0/ast-grep/utils/exported-async-function/any/0
+    packs/typescript/nextjs/rules/server-action-return-dto.yaml /enforce/0/ast-grep/utils/exported-async-function/any/0
+    packs/typescript/nextjs/rules/server-action-validate-input.yaml /enforce/0/ast-grep/utils/exported-async-function/any/0
+== 6 files 6 occ, 96 chars: {"files": [".gitlab-ci.yml", ".gitlab/ci/**/*.yml", ".gitlab/ci/**/*.yaml"], "language": "yaml"}
+    packs/gitlab-ci/rules/global-keywords-in-default.yaml /scope
+    packs/gitlab-ci/rules/kubernetes-dashboard-keywords.yaml /scope
+    packs/gitlab-ci/rules/pages-publish-keyword.yaml /scope
+    packs/gitlab-ci/rules/pinned-images.yaml /scope
+    packs/gitlab-ci/rules/pinned-includes.yaml /scope
+    packs/gitlab-ci/rules/rules-not-only-except.yaml /scope
+== 6 files 6 occ, 91 chars: {"inside": {"inside": {"kind": "document"}, "kind": "block_node"}, "kind": "block_mapping"}
+    packs/docker/compose/rules/no-version-key.yaml /enforce/0/ast-grep/rule/inside
+    packs/gitlab-ci/rules/global-keywords-in-default.yaml /enforce/0/ast-grep/rule/inside
+    packs/gitlab-ci/rules/pages-publish-keyword.yaml /enforce/0/ast-grep/rule/inside/inside/inside/inside
+    packs/gitlab-ci/rules/rules-not-only-except.yaml /enforce/0/ast-grep/rule/inside/inside/inside/inside
+    packs/kubernetes/kustomize/rules/no-deprecated-fields.yaml /enforce/0/ast-grep/rule/inside
+    packs/kubernetes/rules/removed-apis.yaml /enforce/0/ast-grep/rule/inside
+== 4 files 4 occ, 133 chars: {"files": [".github/workflows/*.yml", ".github/workflows/*.yaml", ".github/actions/**/action.yml", ".github/actions/**/action.yaml"]}
+    packs/github-actions/rules/ai-action-dangerous-sandbox.yaml /scope
+    packs/github-actions/rules/ai-action-wildcard-users.yaml /scope
+    packs/github-actions/rules/no-retired-artifact-actions.yaml /scope
+    packs/github-actions/rules/node24-actions.yaml /scope
+== 2 files 2 occ, 266 chars: {"eager": {"any": [{"kind": "string", "regex": "^[rRbBuU]?[fF]"}, {"has": {"field": "function", "kind": "attribute", "regex": "\\.format$"}, "kind": "call"}, {"has": {"field": "left", "kind": "string"}, "kind": "binary_operator", "regex": "^[\\s\\S]*%[\\s\\S]*
+    packs/python/rules/lazy-log-args.yaml /enforce/0/ast-grep/utils
+    packs/python/structlog/rules/constant-event.yaml /enforce/0/ast-grep/utils
+== 4 files 4 occ, 133 chars: {"*": "javascript", "cts": "typescript", "jsx": "javascriptreact", "mts": "typescript", "ts": "typescript", "tsx": "typescriptreact"}
+    packs/typescript/eslint/tools/eslint.yaml /serve/types/servers/0/languages
+    packs/typescript/tools/tsc.yaml /serve/types/servers/0/languages
+    packs/typescript/tools/typescript-language-server.yaml /serve/types/servers/0/languages
+    packs/typescript/tools/typescript-native.yaml /serve/types/servers/0/languages
+== 3 files 3 occ, 176 chars: {"options": {"value": ["-H", "--host", "--context", "--config", "-l", "--log-level", "-f", "--file", "-p", "--project-name", "--profile", "--env-file", "--project-directory"]}}
+    packs/docker/commands/docker.yaml 
+    packs/docker/commands/podman.yaml 
+    packs/docker/compose/commands/docker-compose.yaml 
+== 2 files 4 occ, 264 chars: {"inside": {"has": {"all": [{"has": {"field": "object", "pattern": "$T"}}, {"has": {"field": "attribute", "regex": "^(delay|s|si)$"}}], "field": "function", "kind": "attribute"}, "kind": "call", "stopBy": "neighbor"}, "kind": "argument_list", "stopBy": "neighb
+    packs/python/celery/rules/no-model-args.yaml /enforce/0/ast-grep/rule/any/0/inside
+    packs/python/celery/rules/no-model-args.yaml /enforce/0/ast-grep/rule/any/1/inside/inside
+    packs/python/celery/rules/no-sqlalchemy-model-args.yaml /enforce/0/ast-grep/rule/any/0/inside
+    packs/python/celery/rules/no-sqlalchemy-model-args.yaml /enforce/0/ast-grep/rule/any/1/inside/inside
+== 2 files 2 occ, 264 chars: [{"ecosystem": "npm", "name": "@nestjs/common", "version": "11.2.7"}, {"ecosystem": "npm", "name": "reflect-metadata", "version": "0.2.2"}, {"ecosystem": "npm", "name": "rxjs", "version": "7.8.2"}, {"ecosystem": "npm", "name": "@nestjs/core", "version": "12.6.
+    packs/typescript/nestjs/rules/validation-pipe-forbid-non-whitelisted.yaml /tests/deps
+    packs/typescript/nestjs/rules/validation-pipe-whitelist.yaml /tests/deps
+== 3 files 3 occ, 172 chars: {"installed": [{"path": "node_modules/.bin/{name}"}, {"path": "node_modules/{name}/package.json"}], "paths": true, "remote": "a version, URL or repository", "scoped": true}
+    packs/typescript/bun/commands/bun.yaml /subcommands/1/exec
+    packs/typescript/bun/commands/bunx.yaml /exec
+    packs/typescript/npm/commands/npx.yaml /exec
+== 2 files 2 occ, 257 chars: [{"ecosystem": "pypi", "name": "celery", "version": "5.6.3"}, {"ecosystem": "pypi", "name": "celery-types", "version": "0.26.0"}, {"ecosystem": "pypi", "name": "django", "version": "6.1.2"}, {"ecosystem": "pypi", "name": "django-stubs", "version": "6.1.2"}]
+    packs/python/celery/rules/enqueue-on-commit.yaml /tests/deps
+    packs/python/celery/rules/no-model-args.yaml /tests/deps
+== 4 files 4 occ, 127 chars: [{"ecosystem": "npm", "name": "@sveltejs/kit", "version": "3.5.0"}, {"ecosystem": "npm", "name": "svelte", "version": "5.0.0"}]
+    packs/typescript/svelte/kit/rules/load-returns-serializable.yaml /tests/deps
+    packs/typescript/svelte/kit/rules/no-csrf-off.yaml /tests/deps
+    packs/typescript/svelte/kit/rules/no-module-state-from-request.yaml /tests/deps
+    packs/typescript/svelte/kit/rules/no-shared-module-state.yaml /tests/deps
+== 4 files 4 occ, 126 chars: [{"kind": "function_declaration"}, {"kind": "function_expression"}, {"kind": "arrow_function"}, {"kind": "method_definition"}]
+    packs/typescript/node/rules/no-sync-fs-in-async.yaml /enforce/0/ast-grep/rule/inside/any
+    packs/typescript/node/rules/path-traversal.yaml /enforce/0/ast-grep/utils/function/any
+    packs/typescript/node/rules/ssrf-user-url.yaml /enforce/0/ast-grep/utils/function/any
+    packs/typescript/rules/max-params.yaml /enforce/0/ast-grep/rule/inside/any
+== 2 files 2 occ, 242 chars: {"does": "create", "exec": {"always": true, "initializer": {"name": "create-{name}", "scope": "@{scope}/create", "scoped": "@{scope}/create-{name}"}}, "options": {"value": ["-w", "--workspace", "--scope", "--init-module"]}, "sub": ["create"]}
+    packs/typescript/pnpm/commands/pnpm.yaml /subcommands/6
+    packs/typescript/yarn/commands/yarn.yaml /subcommands/6
+== 2 files 2 occ, 237 chars: {"does": "exec", "exec": {"always": true}, "options": {"package": ["-p", "--package", "-c", "--call"], "value": ["-w", "--workspace", "--prefix", "--registry", "--cache", "--userconfig", "--allow-scripts", "--loglevel"]}, "sub": ["dlx"]}
+    packs/typescript/pnpm/commands/pnpm.yaml /subcommands/5
+    packs/typescript/yarn/commands/yarn.yaml /subcommands/5
+== 4 files 4 occ, 115 chars: [{"ecosystem": "npm", "name": "nuxt", "version": "3.0.0"}, {"ecosystem": "npm", "name": "vue", "version": "3.0.0"}]
+    packs/typescript/vue/nuxt/rules/no-process-flags.yaml /tests/deps
+    packs/typescript/vue/nuxt/rules/no-public-secret.yaml /tests/deps
+    packs/typescript/vue/nuxt/rules/no-shared-module-state.yaml /tests/deps
+    packs/typescript/vue/nuxt/rules/server-validate.yaml /tests/deps
+== 2 files 2 occ, 226 chars: {"inside": {"has": {"all": [{"has": {"field": "name", "pattern": "$C"}}, {"has": {"field": "value", "pattern": "await cookies()"}}], "kind": "variable_declarator", "stopBy": "end"}, "kind": "statement_block", "stopBy": "end"}}
+    packs/typescript/nextjs/rules/cookie-flags.yaml /enforce/0/ast-grep/utils/cookie-store/any/0/all/0/any/2/all/1
+    packs/typescript/nextjs/rules/cookies-set-in-render.yaml /enforce/0/ast-grep/rule/has/all/1/has/any/1/all/2
+== 4 files 4 occ, 111 chars: {"inside": {"has": {"pattern": "expect.hasAssertions()", "stopBy": "end"}, "kind": "program", "stopBy": "end"}}
+    packs/typescript/bun/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/not/any/1
+    packs/typescript/jest/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/not/any/2
+    packs/typescript/playwright/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/not/any/1
+    packs/typescript/vitest/rules/no-conditional-expect.yaml /enforce/0/ast-grep/rule/not/any/1
+== 3 files 4 occ, 148 chars: {"has": {"any": [{"pattern": "$I"}, {"has": {"kind": "shorthand_property_identifier_pattern", "pattern": "$I", "stopBy": "end"}}], "field": "name"}}
+    packs/typescript/drizzle/rules/ownership-scope.yaml /enforce/0/ast-grep/utils/route-input-var/all/2/inside/has/all/0
+    packs/typescript/prisma/rules/ownership-scope.yaml /enforce/0/ast-grep/utils/route-input-var/all/2/inside/has/all/0
+    packs/typescript/prisma/rules/ownership-scope.yaml /enforce/0/ast-grep/rule/all/2/has/has/has/all/1/has/all/0/has/any/1/inside/has/all/0
+    packs/typescript/stripe/rules/no-client-price.yaml /enforce/0/ast-grep/utils/from-request/any/1/inside/has/all/0
+== 2 files 2 occ, 219 chars: {"CALL": {"type": {"name": "PrismaPromise", "package": "@prisma/client"}}, "DB": {"type": {"name": ["PgDatabase", "MySqlDatabase", "BaseSQLiteDatabase", "SingleStoreDatabase", "GelDatabase"], "package": "drizzle-orm"}}}
+    packs/typescript/nextjs/rules/mutation-revalidates.yaml /enforce/0/ast-grep/where
+    packs/typescript/nextjs/rules/server-action-return-dto.yaml /enforce/0/ast-grep/where
+== 4 files 4 occ, 108 chars: {"files": ["**", "!**/tests/**", "!**/test_*.py", "!**/*_test.py", "!**/conftest.py"], "language": "python"}
+    packs/python/fastapi/rules/no-debug-true.yaml /scope
+    packs/python/litestar/rules/no-debug-true.yaml /scope
+    packs/python/sqlalchemy/alembic/rules/no-create-all.yaml /scope
+    packs/python/tortoise/rules/no-generate-schemas.yaml /scope
+== 3 files 3 occ, 141 chars: {"format": {"files": "one", "formats": true, "stdin": true}, "format-check": {"rest": true}, "format-files": {"files": "many", "rest": true}}
+    packs/python/black/tools/black.yaml /operations
+    packs/python/isort/tools/isort.yaml /operations
+    packs/typescript/prettier/tools/prettier.yaml /operations
+== 2 files 2 occ, 211 chars: {"does": "run", "options": {"package": ["-p", "--package", "-c", "--call"], "value": ["-w", "--workspace", "--prefix", "--registry", "--cache", "--userconfig", "--allow-scripts", "--loglevel"]}, "sub": ["exec"]}
+    packs/typescript/pnpm/commands/pnpm.yaml /subcommands/4
+    packs/typescript/yarn/commands/yarn.yaml /subcommands/4
+== 5 files 5 occ, 83 chars: {"files": ["**/test_*.py", "**/*_test.py", "**/conftest.py"], "language": "python"}
+    packs/python/pytest/asyncio/rules/async-fixture-decorator.yaml /scope
+    packs/python/pytest/asyncio/rules/no-event-loop-fixture.yaml /scope
+    packs/python/pytest/asyncio/rules/no-loop-policy-fixture.yaml /scope
+    packs/python/pytest/rules/no-exit-zero.yaml /scope
+    packs/python/pytest/rules/no-hook-tamper.yaml /scope
+== 3 files 3 occ, 137 chars: [{"ecosystem": "pypi", "name": "pydantic", "version": "2.14.1"}, {"ecosystem": "pypi", "name": "pydantic-settings", "version": "2.16.1"}]
+    packs/python/pydantic/rules/settings-no-secret-default.yaml /tests/deps
+    packs/python/pydantic/rules/settings-secret-str.yaml /tests/deps
+    packs/python/pydantic/rules/v2-api.yaml /tests/deps
+== 3 files 3 occ, 137 chars: {"type": {"name": ["PgDatabase", "MySqlDatabase", "BaseSQLiteDatabase", "SingleStoreDatabase", "GelDatabase"], "package": "drizzle-orm"}}
+    packs/typescript/drizzle/rules/write-with-where.yaml /enforce/0/ast-grep/where/DB
+    packs/typescript/nextjs/rules/mutation-revalidates.yaml /enforce/0/ast-grep/where/DB
+    packs/typescript/nextjs/rules/server-action-return-dto.yaml /enforce/0/ast-grep/where/DB
+== 2 files 2 occ, 203 chars: {"files": ["@django-settings", "!**/settings/dev*.py", "!**/settings/local*.py", "!**/settings/test*.py", "!**/settings_dev*.py", "!**/settings_local*.py", "!**/settings_test*.py"], "language": "python"}
+    packs/python/django/rules/allowed-hosts-wildcard.yaml /scope
+    packs/python/django/rules/cors-allow-all.yaml /scope
+== 5 files 5 occ, 81 chars: {"all": [{"matches": "exported-async-function"}, {"matches": "use-server-file"}]}
+    packs/typescript/nextjs/rules/mutation-revalidates.yaml /enforce/0/ast-grep/utils/action/any/0
+    packs/typescript/nextjs/rules/rate-limit-sensitive-actions.yaml /enforce/0/ast-grep/utils/action/any/0
+    packs/typescript/nextjs/rules/server-action-auth.yaml /enforce/0/ast-grep/utils/action/any/0
+    packs/typescript/nextjs/rules/server-action-return-dto.yaml /enforce/0/ast-grep/utils/action/any/0
+    packs/typescript/nextjs/rules/server-action-validate-input.yaml /enforce/0/ast-grep/utils/action/any/0
+== 3 files 3 occ, 135 chars: {"any": [{"kind": "function_declaration"}, {"kind": "function_expression"}, {"kind": "arrow_function"}, {"kind": "method_definition"}]}
+    packs/typescript/node/rules/path-traversal.yaml /enforce/0/ast-grep/utils/function
+    packs/typescript/node/rules/ssrf-user-url.yaml /enforce/0/ast-grep/utils/function
+    packs/typescript/rules/max-params.yaml /enforce/0/ast-grep/rule/inside
+== 2 files 2 occ, 202 chars: {"any": [{"all": [{"has": {"field": "left", "regex": "^fields$"}}, {"has": {"field": "right", "regex": "^[\"']__all__[\"']$"}}]}, {"has": {"field": "left", "regex": "^exclude$"}}], "kind": "assignment"}
+    packs/python/django/drf/rules/serializer-fields.yaml /enforce/0/ast-grep/rule/has
+    packs/python/django/ninja/rules/schema-fields.yaml /enforce/0/ast-grep/rule/all/0/has/has/all/1/has/has/has
+== 3 files 3 occ, 131 chars: {"subcommands": [{"does": "run", "options": {"value": ["-n", "--name", "-p", "--prefix", "-e", "--environment"]}, "sub": ["run"]}]}
+    packs/python/commands/hatch.yaml 
+    packs/python/commands/pixi.yaml 
+    packs/python/commands/rye.yaml 
+== 3 files 3 occ, 130 chars: [{"ecosystem": "pypi", "name": "pytest-asyncio", "version": "1.5.0"}, {"ecosystem": "pypi", "name": "pytest", "version": "9.2.0"}]
+    packs/python/pytest/asyncio/rules/async-fixture-decorator.yaml /tests/deps
+    packs/python/pytest/asyncio/rules/no-event-loop-fixture.yaml /tests/deps
+    packs/python/pytest/asyncio/rules/no-loop-policy-fixture.yaml /tests/deps
+== 3 files 3 occ, 129 chars: [{"ecosystem": "npm", "name": "@types/express", "version": "5.0.6"}, {"ecosystem": "npm", "name": "express", "version": "5.0.0"}]
+    packs/typescript/express/rules/no-req-query-assign.yaml /tests/deps
+    packs/typescript/express/rules/no-v4-response-signatures.yaml /tests/deps
+    packs/typescript/express/rules/path-syntax-v5.yaml /tests/deps
+== 3 files 3 occ, 126 chars: [{"ecosystem": "pypi", "name": "anthropic", "version": "2.3.0"}, {"ecosystem": "pypi", "name": "openai", "version": "3.37.0"}]
+    packs/python/anthropic/rules/no-version-header.yaml /tests/deps
+    packs/python/anthropic/rules/stream-long-requests.yaml /tests/deps
+    packs/python/rules/llm-client-timeout.yaml /tests/deps
+== 2 files 2 occ, 189 chars: [{"dep": {"ecosystem": "pypi", "in": ["unit", "project"], "name": "ty"}}, {"files": {"globs": ["ty.toml"], "in": ["unit", "project"]}}, {"key": {"at": "tool.ty", "file": "pyproject.toml"}}]
+    packs/python/rules/ty.yaml /when/any
+    packs/python/rules/typecheck.yaml /when/any
+== 3 files 3 occ, 126 chars: [{"kind": "function_declaration"}, {"kind": "arrow_function"}, {"kind": "function_expression"}, {"kind": "method_definition"}]
+    packs/typescript/nextjs/rules/no-inline-action-secret-closure.yaml /enforce/0/ast-grep/rule/all/1/inside/inside/any
+    packs/typescript/nextjs/rules/no-redirect-in-try.yaml /enforce/0/ast-grep/rule/all/0/inside/stopBy/any
+    packs/typescript/nextjs/rules/server-action-return-dto.yaml /enforce/0/ast-grep/rule/all/2/inside/stopBy/any
+== 2 files 2 occ, 187 chars: [{"ecosystem": "npm", "name": "drizzle-orm", "version": "0.45.4"}, {"ecosystem": "npm", "name": "pg", "version": "8.23.1"}, {"ecosystem": "npm", "name": "@types/pg", "version": "8.23.1"}]
+    packs/typescript/drizzle/rules/no-query-in-loop.yaml /tests/deps
+    packs/typescript/drizzle/rules/write-with-where.yaml /tests/deps
+== 4 files 5 occ, 93 chars: [{"kind": "string_scalar"}, {"kind": "double_quote_scalar"}, {"kind": "single_quote_scalar"}]
+    packs/docker/compose/rules/no-docker-sock.yaml /enforce/0/ast-grep/rule/any
+    packs/docker/compose/rules/no-host-root-mounts.yaml /enforce/0/ast-grep/rule/all/1/any/0/all/0/any
+    packs/docker/compose/rules/no-inline-secrets.yaml /enforce/0/ast-grep/rule/all/1/any/1/all/0/any
+    packs/docker/compose/rules/no-privileged.yaml /enforce/0/ast-grep/rule/any/2/all/0/any
+    packs/docker/compose/rules/no-privileged.yaml /enforce/0/ast-grep/rule/any/3/all/0/any
+== 5 files 5 occ, 72 chars: {"files": ["**", "!@ts-tests", "!@e2e-tests"], "language": "typescript"}
+    packs/typescript/library/rules/deprecation-shim.yaml /scope
+    packs/typescript/nextjs/rules/mutation-revalidates.yaml /scope
+    packs/typescript/nextjs/rules/rate-limit-sensitive-actions.yaml /scope
+    packs/typescript/nextjs/rules/server-action-return-dto.yaml /scope
+    packs/typescript/nextjs/rules/server-action-validate-input.yaml /scope
+== 2 files 2 occ, 173 chars: {"inside": {"inside": {"inside": {"has": {"field": "superclasses", "has": {"pattern": "$B"}}, "kind": "class_definition"}, "kind": "block"}, "kind": "expression_statement"}}
+    packs/python/pydantic/rules/settings-no-secret-default.yaml /enforce/0/ast-grep/rule/all/0
+    packs/python/pydantic/rules/settings-secret-str.yaml /enforce/0/ast-grep/rule/all/2
+== 2 files 2 occ, 173 chars: {"definition": {"linkSupport": true}, "documentSymbol": {"hierarchicalDocumentSymbolSupport": true}, "hover": {"contentFormat": ["markdown", "plaintext"]}, "references": {}}
+    packs/typescript/tools/typescript-language-server.yaml /serve/types/servers/0/capabilities
+    packs/typescript/tools/typescript-native.yaml /serve/types/servers/0/capabilities
+== 3 files 3 occ, 114 chars: {"type": {"name": ["Session", "AsyncSession", "scoped_session", "async_scoped_session"], "package": "sqlalchemy"}}
+    packs/python/fastapi/rules/no-session-in-background-task.yaml /enforce/0/ast-grep/where/S
+    packs/python/sqlalchemy/rules/no-commit-in-repository.yaml /enforce/0/ast-grep/where/S
+    packs/python/sqlalchemy/rules/no-query-in-loop.yaml /enforce/0/ast-grep/where/S
+== 2 files 2 occ, 168 chars: {"before": ["run"], "program": ["-e", "-p", "--eval", "--print", "--command"], "value": ["-r", "--require", "--import", "--loader", "--env-file", "--cwd", "--preload"]}
+    packs/typescript/bun/commands/bun.yaml /stdin
+    packs/typescript/commands/deno.yaml /stdin
+== 2 files 2 occ, 168 chars: {"has": {"all": [{"has": {"field": "object", "pattern": "$S"}}, {"has": {"field": "property", "regex": "^webhooks$"}}], "field": "object", "kind": "member_expression"}}
+    packs/typescript/cloudflare-workers/stripe/rules/constructevent-async.yaml /enforce/0/ast-grep/rule/has/all/1
+    packs/typescript/stripe/rules/webhook-raw-body.yaml /enforce/0/ast-grep/rule/all/0/has/all/1
+== 2 files 2 occ, 167 chars: {"inside": {"inside": {"kind": "class_definition", "stopBy": "neighbor"}, "kind": "block", "stopBy": "neighbor"}, "kind": "expression_statement", "stopBy": "neighbor"}
+    packs/python/rules/no-float-amount.yaml /enforce/0/ast-grep/rule/inside
+    packs/python/rules/no-float-money.yaml /enforce/0/ast-grep/rule/inside
+== 2 files 2 occ, 163 chars: {"any": [{"has": {"field": "parameter", "pattern": "$O"}}, {"has": {"field": "parameters", "has": {"has": {"field": "pattern", "pattern": "$O"}, "nthChild": 1}}}]}
+    packs/typescript/better-auth/rules/trusted-origins.yaml /enforce/0/ast-grep/rule/all/1/has/any/1/all/1
+    packs/typescript/rules/cors-credentials-wildcard.yaml /enforce/0/ast-grep/utils/any-origin-with-credentials/all/1/has/all/1/has/any/2/all/1
+== 2 files 2 occ, 161 chars: {"has": {"all": [{"has": {"field": "key", "regex": "^[\"']?model[\"']?$"}}, {"has": {"field": "value", "kind": "string", "pattern": "$MODEL"}}], "kind": "pair"}}
+    packs/typescript/anthropic/rules/no-budget-tokens.yaml /enforce/0/ast-grep/rule/has/has/all/0
+    packs/typescript/anthropic/rules/no-forced-tool-choice.yaml /enforce/0/ast-grep/rule/has/has/all/0
+== 2 files 2 occ, 160 chars: ["**/*.p12", "**/*.pfx", "**/*.jks", "**/*.keystore", "**/*.key", "**/id_rsa", "**/id_ecdsa", "**/id_ed25519", "**/.pypirc", "**/.netrc", "**/.git-credentials"]
+    packs/docker/setups/dockerignore/setup.yaml /actions/1/ignore/patterns
+    packs/secrets/roles/credential-files.yaml /files
+== 3 files 3 occ, 106 chars: {"files": ["**", "!**/*.{md,mdx,rst,adoc}", "!**/README*", "!**/CHANGELOG*", "!**/docs/**", "!**/doc/**"]}
+    packs/ai-models/rules/deprecated-model-ids.yaml /scope
+    packs/ai-models/rules/model-ids.yaml /scope
+    packs/supply-chain/rules/no-tls-disable.yaml /scope
+== 3 files 3 occ, 106 chars: {"inside": {"kind": "module", "stopBy": "neighbor"}, "kind": "expression_statement", "stopBy": "neighbor"}
+    packs/python/django/rules/mailers-setting.yaml /enforce/0/ast-grep/rule/inside
+    packs/python/django/rules/production-settings.yaml /enforce/0/ast-grep/rule/inside
+    packs/python/django/rules/storages-setting.yaml /enforce/0/ast-grep/rule/inside
+== 2 files 2 occ, 156 chars: [{"kind": "string", "regex": "[()\\[\\]?+!]|\\*([^A-Za-z_$]|$)"}, {"has": {"kind": "string", "regex": "[()\\[\\]?+!]|\\*([^A-Za-z_$]|$)"}, "kind": "array"}]
+    packs/typescript/express/rules/path-syntax-v5.yaml /enforce/0/ast-grep/rule/all/1/has/has/any
+    packs/typescript/nestjs/rules/express-path-syntax.yaml /enforce/0/ast-grep/rule/has/has/any
+== 3 files 4 occ, 102 chars: {"any": [{"kind": "string_scalar"}, {"kind": "double_quote_scalar"}, {"kind": "single_quote_scalar"}]}
+    packs/docker/compose/rules/no-host-root-mounts.yaml /enforce/0/ast-grep/rule/all/1/any/0/all/0
+    packs/docker/compose/rules/no-inline-secrets.yaml /enforce/0/ast-grep/rule/all/1/any/1/all/0
+    packs/docker/compose/rules/no-privileged.yaml /enforce/0/ast-grep/rule/any/2/all/0
+    packs/docker/compose/rules/no-privileged.yaml /enforce/0/ast-grep/rule/any/3/all/0
+== 2 files 2 occ, 153 chars: {"inside": {"has": {"has": {"field": "source", "regex": "^[\"']next/navigation[\"']$"}, "kind": "import_statement"}, "kind": "program", "stopBy": "end"}}
+    packs/typescript/nextjs/rules/no-redirect-in-try.yaml /enforce/0/ast-grep/rule/all/2
+    packs/typescript/nextjs/rules/open-redirect.yaml /enforce/0/ast-grep/rule/all/1
+== 2 files 2 occ, 150 chars: {"inside": {"has": {"has": {"field": "source", "regex": "^[\"']next/headers[\"']$"}, "kind": "import_statement"}, "kind": "program", "stopBy": "end"}}
+    packs/typescript/nextjs/rules/cookie-flags.yaml /enforce/0/ast-grep/utils/cookie-store/any/0/all/1
+    packs/typescript/nextjs/rules/no-request-apis-in-use-cache.yaml /enforce/0/ast-grep/rule/all/0
+== 3 files 3 occ, 97 chars: {"has": {"any": [{"kind": "arrow_function"}, {"kind": "function_expression"}], "field": "value"}}
+    packs/typescript/apollo/rules/client-not-in-render.yaml /enforce/0/ast-grep/rule/any/1/inside/any/1/all/1
+    packs/typescript/catalogues/helpers.yaml /entry/rule/any/1/all/1
+    packs/typescript/react/catalogues/hooks.yaml /entry/rule/any/1/all/1
+== 2 files 2 occ, 145 chars: {"has": {"kind": "decorator", "regex": "^@(pytest\\.fixture|pytest_asyncio\\.fixture)\\b"}, "kind": "decorated_definition", "stopBy": "neighbor"}
+    packs/python/pytest/asyncio/rules/no-event-loop-fixture.yaml /enforce/0/ast-grep/rule/any/0/inside
+    packs/python/pytest/asyncio/rules/no-loop-policy-fixture.yaml /enforce/0/ast-grep/rule/inside
+== 2 files 2 occ, 145 chars: [{"files": {"example.ts": "if (process.env.DEBUG) { log(); }"}}, {"files": {"example.ts": "const p = process.env.NODE_ENV === \"production\";"}}]
+    packs/typescript/jest/rules/no-test-env-branch.yaml /tests/no_match
+    packs/typescript/vitest/rules/no-test-env-branch.yaml /tests/no_match
+== 2 files 2 occ, 145 chars: {"not": {"has": {"field": "body", "has": {"has": {"field": "function", "matches": "schema-parse"}, "kind": "call_expression", "stopBy": "end"}}}}
+    packs/typescript/nextjs/rules/route-handler-validate.yaml /enforce/0/ast-grep/rule/all/1/inside/all/1
+    packs/typescript/nextjs/rules/server-action-validate-input.yaml /enforce/0/ast-grep/rule/all/2/inside/inside/all/1
+== 4 files 4 occ, 70 chars: {"any": [{"kind": "arrow_function"}, {"kind": "function_expression"}]}
+    packs/typescript/astro/rules/action-input-schema.yaml /enforce/0/ast-grep/utils/reads-input/all/0
+    packs/typescript/better-auth/rules/trusted-origins.yaml /enforce/0/ast-grep/rule/all/1/has/any/1/all/0
+    packs/typescript/rules/cors-credentials-wildcard.yaml /enforce/0/ast-grep/utils/any-origin-with-credentials/all/1/has/all/1/has/any/2/all/0
+    packs/typescript/trpc/rules/trpc-error.yaml /enforce/0/ast-grep/rule/inside/all/0
+== 2 files 2 occ, 139 chars: {"has": {"has": {"field": "source", "regex": "^[\"']astro:actions[\"']$"}, "kind": "import_statement"}, "kind": "program", "stopBy": "end"}
+    packs/typescript/astro/rules/action-auth.yaml /enforce/0/ast-grep/rule/inside
+    packs/typescript/astro/rules/action-input-schema.yaml /enforce/0/ast-grep/rule/inside
+== 2 files 2 occ, 139 chars: {"content": {"lines": 15, "pattern": "(?i)auto-generated by (openapi-typescript|@hey-api/openapi-ts)|generated by orval"}, "files": ["**"]}
+    packs/typescript/openapi/rules/no-generated-edits.yaml /enforce/0/files/pair/changed
+    packs/typescript/openapi/rules/regenerate.yaml /enforce/0/files/pair/needs/0
+== 2 files 3 occ, 139 chars: {"content": {"lines": 50, "pattern": "[\"']?(openapi|swagger)[\"']?\\s*:\\s*[\"']?[0-9]"}, "files": ["**/*.json", "**/*.yaml", "**/*.yml"]}
+    packs/typescript/openapi/rules/no-generated-edits.yaml /enforce/0/files/pair/needs/0/any/0
+    packs/typescript/openapi/rules/no-generated-edits.yaml /enforce/0/files/pair/if/1
+    packs/typescript/openapi/rules/regenerate.yaml /enforce/0/files/pair/changed
+== 3 files 3 occ, 92 chars: {"any": [{"kind": "function_definition"}, {"kind": "lambda"}, {"kind": "class_definition"}]}
+    packs/python/pytest/rules/no-conditional-assert.yaml /enforce/0/ast-grep/rule/inside/stopBy
+    packs/python/rules/log-exception.yaml /enforce/0/ast-grep/rule/inside/stopBy
+    packs/python/rules/no-swallowed-cancel.yaml /enforce/0/ast-grep/rule/not/has/stopBy
+== 2 files 2 occ, 138 chars: {"has": {"kind": "identifier", "not": {"regex": "^set(Timeout|Interval|Immediate)$"}, "regex": "^set[A-Z][A-Za-z0-9]*$", "stopBy": "end"}}
+    packs/typescript/react/rules/no-fetch-in-effect.yaml /enforce/0/ast-grep/rule/all/1/has/has/all/1
+    packs/typescript/react/rules/use-sync-external-store.yaml /enforce/0/ast-grep/rule/all/1/has/has/all/1
+== 2 files 2 occ, 136 chars: [{"ecosystem": "npm", "name": "@prisma/client", "version": "7.10.0"}, {"ecosystem": "npm", "name": "@types/node", "version": "24.10.1"}]
+    packs/typescript/prisma/rules/no-raw-input-data.yaml /tests/deps
+    packs/typescript/prisma/rules/ownership-scope.yaml /tests/deps
+== 2 files 2 occ, 135 chars: {"any": [{"kind": "function_declaration"}, {"kind": "arrow_function"}, {"kind": "function_expression"}, {"kind": "method_definition"}]}
+    packs/typescript/nextjs/rules/no-redirect-in-try.yaml /enforce/0/ast-grep/rule/all/0/inside/stopBy
+    packs/typescript/nextjs/rules/server-action-return-dto.yaml /enforce/0/ast-grep/rule/all/2/inside/stopBy
+== 2 files 2 occ, 134 chars: {"has": {"field": "arguments", "has": {"kind": "keyword_argument", "regex": "^debug\\s*=\\s*True$"}}, "kind": "call", "pattern": "$C"}
+    packs/python/fastapi/rules/no-debug-true.yaml /enforce/0/ast-grep/rule
+    packs/python/litestar/rules/no-debug-true.yaml /enforce/0/ast-grep/rule
+== 2 files 2 occ, 133 chars: [{"ecosystem": "npm", "name": "oxlint", "version": "1.90.0"}, {"ecosystem": "npm", "name": "oxlint-tsgolint", "version": "7.0.2009"}]
+    packs/typescript/oxlint/rules/lint.yaml /tests/deps
+    packs/typescript/rules/oxlint-checks.yaml /tests/deps
+== 3 files 4 occ, 88 chars: {"any": [{"kind": "import_clause"}, {"kind": "namespace_import"}], "stopBy": "neighbor"}
+    packs/typescript/bcrypt/rules/no-sync-hash-in-async.yaml /enforce/0/ast-grep/rule/all/0/any/0/has/all/2/inside/has/all/1/has/inside
+    packs/typescript/jsonwebtoken/rules/no-decode-trust.yaml /enforce/0/ast-grep/utils/jwt-decode/any/0/all/2/inside/has/all/1/has/inside
+    packs/typescript/jsonwebtoken/rules/verify-algorithms.yaml /enforce/0/ast-grep/utils/jwt-verify/any/0/all/2/inside/has/all/1/has/inside
+    packs/typescript/jsonwebtoken/rules/verify-algorithms.yaml /enforce/0/ast-grep/utils/jwt-sign/any/0/all/2/inside/has/all/1/has/inside
+== 2 files 2 occ, 131 chars: [{"ecosystem": "npm", "name": "@apollo/server", "version": "5.5.1"}, {"ecosystem": "npm", "name": "graphql", "version": "16.14.2"}]
+    packs/typescript/apollo/rules/csrf-prevention.yaml /tests/deps
+    packs/typescript/apollo/rules/no-stacktrace.yaml /tests/deps
+== 2 files 2 occ, 129 chars: [{"ecosystem": "pypi", "name": "psycopg", "version": "3.3.6"}, {"ecosystem": "pypi", "name": "psycopg-pool", "version": "3.3.3"}]
+    packs/python/psycopg/rules/placeholder-style.yaml /tests/deps
+    packs/python/psycopg/rules/pool-open-explicit.yaml /tests/deps
+== 2 files 2 occ, 129 chars: [{"ecosystem": "pypi", "name": "alembic", "version": "1.16.0"}, {"ecosystem": "pypi", "name": "sqlalchemy", "version": "2.0.59"}]
+    packs/python/sqlalchemy/alembic/rules/migration-lint.yaml /tests/deps
+    packs/python/sqlalchemy/alembic/rules/single-head.yaml /tests/deps
+== 2 files 2 occ, 128 chars: [{"ecosystem": "pypi", "name": "pydantic", "version": "2.14.1"}, {"ecosystem": "pypi", "name": "fastapi", "version": "0.165.2"}]
+    packs/python/fastapi/rules/input-extra-forbid.yaml /tests/deps
+    packs/python/fastapi/rules/no-secret-fields-in-response.yaml /tests/deps
+== 2 files 2 occ, 128 chars: [{"ecosystem": "npm", "name": "react", "version": "19.0.0"}, {"ecosystem": "npm", "name": "@biomejs/biome", "version": "2.6.3"}]
+    packs/typescript/react/rules/biome.yaml /tests/deps
+    packs/typescript/react/rules/no-forward-ref.yaml /tests/deps
+== 2 files 2 occ, 127 chars: {"kind": "function_definition", "regex": "^async\\s", "stopBy": {"any": [{"kind": "function_definition"}, {"kind": "lambda"}]}}
+    packs/python/django/rules/async-orm.yaml /enforce/0/ast-grep/rule/all/0/inside
+    packs/python/django/rules/no-atomic-in-async.yaml /enforce/0/ast-grep/rule/any/0/inside/inside
+== 2 files 3 occ, 124 chars: {"inside": {"has": {"field": "key", "regex": "^[\"']?services[\"']?$"}, "kind": "block_mapping_pair"}, "kind": "block_node"}
+    packs/docker/compose/rules/no-links.yaml /enforce/0/ast-grep/rule/inside/inside/inside/inside/inside
+    packs/gitlab-ci/rules/pinned-images.yaml /enforce/0/ast-grep/rule/all/1/any/1/inside/inside/inside
+    packs/gitlab-ci/rules/pinned-images.yaml /enforce/0/ast-grep/rule/all/1/any/2/inside/inside/inside/any/1/inside/inside/inside
+== 2 files 2 occ, 124 chars: ["eslint.config.js", "eslint.config.mjs", "eslint.config.cjs", "eslint.config.ts", "eslint.config.mts", "eslint.config.cts"]
+    packs/typescript/eslint/pack.yaml /when/any/0/files
+    packs/typescript/eslint/tools/eslint.yaml /audit/applies/files
+== 2 files 2 occ, 121 chars: {"S": {"type": {"name": ["Session", "AsyncSession", "scoped_session", "async_scoped_session"], "package": "sqlalchemy"}}}
+    packs/python/sqlalchemy/rules/no-commit-in-repository.yaml /enforce/0/ast-grep/where
+    packs/python/sqlalchemy/rules/no-query-in-loop.yaml /enforce/0/ast-grep/where
+== 2 files 2 occ, 120 chars: {"any": [{"files": [".jscpd.json"]}, {"content": {"files": ["package.json"], "pattern": "^\\s*\"jscpd\"\\s*:\\s*\\{"}}]}
+    packs/code/jscpd/pack.yaml /when
+    packs/code/jscpd/tools/jscpd.yaml /read/duplicates-json/when
+== 4 files 4 occ, 60 chars: {"value": ["-w", "--workspace", "--scope", "--init-module"]}
+    packs/typescript/bun/commands/bun.yaml /subcommands/2/options
+    packs/typescript/npm/commands/npm.yaml /subcommands/3/options
+    packs/typescript/pnpm/commands/pnpm.yaml /subcommands/6/options
+    packs/typescript/yarn/commands/yarn.yaml /subcommands/6/options
+== 2 files 2 occ, 120 chars: {"has": {"any": [{"matches": "request-read"}, {"has": {"matches": "request-read", "stopBy": "end"}}], "field": "value"}}
+    packs/typescript/stripe/rules/no-client-price.yaml /enforce/0/ast-grep/utils/from-request/any/1/inside/has/all/1
+    packs/typescript/zod/rules/no-loose-request-schema.yaml /enforce/0/ast-grep/utils/from-request/any/2/inside/has/all/1
+== 3 files 3 occ, 79 chars: ["-r", "--require", "--import", "--loader", "--env-file", "--cwd", "--preload"]
+    packs/typescript/bun/commands/bun.yaml /stdin/value
+    packs/typescript/commands/deno.yaml /stdin/value
+    packs/typescript/node/commands/node.yaml /stdin/value
+== 3 files 3 occ, 78 chars: {"lock": {"rest": true}, "lock-check": {"rest": true}, "sync": {"rest": true}}
+    packs/typescript/npm/tools/npm.yaml /operations
+    packs/typescript/pnpm/tools/pnpm.yaml /operations
+    packs/typescript/yarn/tools/yarn.yaml /operations
+== 2 files 2 occ, 115 chars: {"inside": {"inside": {"kind": "try_statement", "stopBy": "neighbor"}, "kind": "statement_block", "stopBy": "end"}}
+    packs/typescript/nestjs/rules/http-exception.yaml /enforce/0/ast-grep/rule/not
+    packs/typescript/trpc/rules/trpc-error.yaml /enforce/0/ast-grep/rule/not
+== 3 files 3 occ, 75 chars: {"L": {"type": {"module": "logging", "name": ["Logger", "LoggerAdapter"]}}}
+    packs/python/rules/lazy-log-args.yaml /enforce/0/ast-grep/where
+    packs/python/rules/log-exception.yaml /enforce/0/ast-grep/where
+    packs/python/rules/log-pii.yaml /enforce/0/ast-grep/where
+== 2 files 2 occ, 112 chars: {"has": {"field": "function", "has": {"field": "property", "regex": "^register$"}, "kind": "member_expression"}}
+    packs/typescript/rules/cors-credentials-wildcard.yaml /enforce/0/ast-grep/rule/any/0/all/0
+    packs/typescript/rules/no-hardcoded-session-secret.yaml /enforce/0/ast-grep/rule/any/1/all/0
+== 2 files 2 occ, 109 chars: {"any": [{"kind": "string"}, {"kind": "template_string", "not": {"has": {"kind": "template_substitution"}}}]}
+    packs/typescript/rules/no-hardcoded-session-secret.yaml /enforce/0/ast-grep/utils/literal/any/2/has
+    packs/typescript/rules/no-html-sinks.yaml /enforce/0/ast-grep/rule/any/1/all/1/has/has/not
+== 2 files 2 occ, 108 chars: {"has": {"field": "source", "regex": "^[\"']next/cache[\"']$"}, "kind": "import_statement", "stopBy": "end"}
+    packs/typescript/nextjs/cache-components/rules/no-unstable-cache.yaml /enforce/0/ast-grep/rule/inside
+    packs/typescript/nextjs/rules/stable-cache-imports.yaml /enforce/0/ast-grep/rule/inside
+== 2 files 2 occ, 106 chars: {"files": ["**", "!**/*.test.*", "!**/*.spec.*", "!**/__tests__/**", "!e2e/**"], "language": "typescript"}
+    packs/typescript/mikro-orm/rules/no-global-context.yaml /scope
+    packs/typescript/rules/no-hardcoded-session-secret.yaml /scope
+== 2 files 2 occ, 105 chars: {"C": {"type": {"module": ["@cloudflare/workers-types", "@wrangler-types"], "name": "ExecutionContext"}}}
+    packs/typescript/cloudflare-workers/rules/no-ctx-destructure.yaml /enforce/0/ast-grep/where
+    packs/typescript/cloudflare-workers/rules/no-pass-through-on-exception.yaml /enforce/0/ast-grep/where
+== 2 files 2 occ, 104 chars: {"inside": {"has": {"field": "key", "regex": "^[\"']?images[\"']?$"}, "kind": "pair"}, "kind": "object"}
+    packs/typescript/nextjs/rules/image-unsafe-options.yaml /enforce/0/ast-grep/rule/inside
+    packs/typescript/nextjs/rules/no-legacy-image-config.yaml /enforce/0/ast-grep/rule/any/1/inside
+== 2 files 2 occ, 103 chars: {"files": ["**/compose*.yml", "**/compose*.yaml", "**/docker-compose*.yml", "**/docker-compose*.yaml"]}
+    packs/docker/compose/pack.yaml /when
+    packs/docker/pack.yaml /when/any/1
+== 2 files 2 occ, 102 chars: {"not": {"has": {"kind": "expression_statement", "nthChild": 1, "regex": "^[\"']use server[\"'];?$"}}}
+    packs/typescript/nextjs/rules/cookies-set-in-render.yaml /enforce/0/ast-grep/rule/inside/all/1
+    packs/typescript/nextjs/rules/update-tag-actions-only.yaml /enforce/0/ast-grep/rule/all/1/inside/all/0
+== 2 files 2 occ, 102 chars: {"dir": {"invalid": "fail", "path": "repo", "steps": [{"replace": ["[^/\\\\]*\\.prisma\\s*$", "."]}]}}
+    packs/typescript/prisma/roles/prisma-migration-sql.yaml /config/0/values
+    packs/typescript/prisma/roles/prisma-migrations.yaml /config/0/values
+== 2 files 2 occ, 100 chars: {"dep": {"ecosystem": "npm", "name": ["@modelcontextprotocol/sdk", "@modelcontextprotocol/server"]}}
+    packs/mcp/pack.yaml /when/any/0
+    packs/typescript/mcp/pack.yaml /when
+== 2 files 3 occ, 100 chars: [{"kind": "string"}, {"kind": "template_string", "not": {"has": {"kind": "template_substitution"}}}]
+    packs/typescript/rules/no-hardcoded-session-secret.yaml /enforce/0/ast-grep/utils/literal/any/2/has/any
+    packs/typescript/rules/no-html-sinks.yaml /enforce/0/ast-grep/rule/any/0/all/1/not/has/any
+    packs/typescript/rules/no-html-sinks.yaml /enforce/0/ast-grep/rule/any/1/all/1/has/has/not/any
+== 2 files 3 occ, 99 chars: [{"has": {"field": "object", "pattern": "$R"}}, {"has": {"field": "property", "regex": "^query$"}}]
+    packs/typescript/express/rules/no-req-query-assign.yaml /enforce/0/ast-grep/rule/has/any/0/all
+    packs/typescript/express/rules/no-req-query-assign.yaml /enforce/0/ast-grep/rule/has/any/1/has/all
+    packs/typescript/typeorm/rules/no-raw-query-interpolation.yaml /enforce/0/ast-grep/rule/all/0/has/all
+== 2 files 2 occ, 98 chars: {"installed": [{"executable": true, "path": ".venv/bin/{name}"}], "remote": "a version or source"}
+    packs/python/commands/uvx.yaml /exec
+    packs/python/uv/commands/uv.yaml /subcommands/5/exec
+== 2 files 2 occ, 97 chars: {"dep": {"ecosystem": "pypi", "name": ["pymongo", "motor", "mongoengine", "beanie", "odmantic"]}}
+    packs/mongodb/pack.yaml /when/any/1
+    packs/python/mongodb/pack.yaml /when
+== 3 files 3 occ, 64 chars: {"type": {"name": ["DataFrame", "Series"], "package": "pandas"}}
+    packs/python/pandas/rules/no-chained-assignment.yaml /enforce/0/ast-grep/where/D
+    packs/python/pandas/rules/no-chained-inplace.yaml /enforce/0/ast-grep/where/D
+    packs/python/pandas/rules/no-deprecated-inplace.yaml /enforce/0/ast-grep/where/R
+== 2 files 2 occ, 96 chars: [{"pattern": "$DB.insert($$$)"}, {"pattern": "$DB.update($$$)"}, {"pattern": "$DB.delete($$$)"}]
+    packs/typescript/nextjs/rules/mutation-revalidates.yaml /enforce/0/ast-grep/rule/all/0/any/1/all/0/any
+    packs/typescript/nextjs/rules/server-action-return-dto.yaml /enforce/0/ast-grep/rule/all/0/any/1/all/2/has/any
+== 2 files 2 occ, 94 chars: [{"ecosystem": "pypi", "name": "celery-types"}, {"ecosystem": "pypi", "name": "django-stubs"}]
+    packs/python/celery/rules/enqueue-on-commit.yaml /enforce/0/ast-grep/needs
+    packs/python/celery/rules/no-model-args.yaml /enforce/0/ast-grep/needs
+== 2 files 2 occ, 94 chars: {"type": {"name": ["FormData", "URLSearchParams"], "package": ["typescript", "undici-types"]}}
+    packs/typescript/drizzle/rules/ownership-scope.yaml /enforce/0/ast-grep/where/G
+    packs/typescript/prisma/rules/ownership-scope.yaml /enforce/0/ast-grep/where/G
+== 2 files 2 occ, 93 chars: {"any": [{"has": {"field": "function", "pattern": "$F"}, "kind": "call"}, {"pattern": "$F"}]}
+    packs/python/celery/rules/enqueue-on-commit.yaml /enforce/0/ast-grep/rule/inside/any/1/has/has
+    packs/python/django/rules/no-atomic-in-async.yaml /enforce/0/ast-grep/rule/any/1/has
+== 3 files 3 occ, 62 chars: {"any": [{"kind": "function_definition"}, {"kind": "lambda"}]}
+    packs/python/django/rules/async-orm.yaml /enforce/0/ast-grep/rule/all/0/inside/stopBy
+    packs/python/django/rules/no-atomic-in-async.yaml /enforce/0/ast-grep/rule/any/0/inside/inside/stopBy
+    packs/python/pytest/rules/no-sleep.yaml /enforce/0/ast-grep/rule/not/any/1/inside/stopBy
+== 3 files 3 occ, 61 chars: {"type": {"name": ["Model", "Query"], "package": "mongoose"}}
+    packs/typescript/mongoose/rules/no-request-filter.yaml /enforce/0/ast-grep/where/M
+    packs/typescript/mongoose/rules/no-where-operator.yaml /enforce/0/ast-grep/where/M
+    packs/typescript/mongoose/rules/update-pipeline.yaml /enforce/0/ast-grep/where/M
+== 2 files 2 occ, 89 chars: {"files": ["**/*.py"], "without": ["pyproject.toml", "setup.py", "setup.cfg", "Pipfile"]}
+    packs/python/tools/ruff.yaml /audit/applies/sources
+    packs/python/tools/ty.yaml /audit/applies/sources
+== 2 files 2 occ, 89 chars: {"C": {"type": {"name": ["Anthropic", "BaseAnthropic"], "package": "@anthropic-ai/sdk"}}}
+    packs/typescript/anthropic/rules/no-budget-tokens.yaml /enforce/0/ast-grep/where
+    packs/typescript/anthropic/rules/no-forced-tool-choice.yaml /enforce/0/ast-grep/where
+== 3 files 3 occ, 58 chars: {"options": {"value": ["-d", "--dataSource", "--config"]}}
+    packs/typescript/typeorm/commands/typeorm-ts-node-commonjs.yaml 
+    packs/typescript/typeorm/commands/typeorm-ts-node-esm.yaml 
+    packs/typescript/typeorm/commands/typeorm.yaml 
+== 2 files 2 occ, 86 chars: {"dep": {"ecosystem": "npm", "name": ["mongodb", "mongoose", "@typegoose/typegoose"]}}
+    packs/mongodb/pack.yaml /when/any/0
+    packs/typescript/mongodb/pack.yaml /when
+== 2 files 2 occ, 86 chars: {"test": {"rest": true}, "test-changed": {"rest": true}, "test-files": {"rest": true}}
+    packs/python/pytest/tools/pytest.yaml /operations
+    packs/typescript/vitest/tools/vitest.yaml /operations
+== 2 files 2 occ, 82 chars: {"content": {"files": ["setup.cfg", "tox.ini"], "pattern": "^\\[sqlfluff(\\]|:)"}}
+    packs/sql/pack.yaml /when/any/2
+    packs/sql/tools/sqlfluff.yaml /read/lint/when/any/2
+== 3 files 3 occ, 54 chars: ["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs"]
+    packs/typescript/eslint/tools/eslint.yaml /serve/types/watch
+    packs/typescript/tools/typescript-language-server.yaml /serve/types/watch
+    packs/typescript/tools/typescript-native.yaml /serve/types/watch
+== 2 files 2 occ, 80 chars: {"C": {"type": {"name": ["Messages", "AsyncMessages"], "package": "anthropic"}}}
+    packs/python/anthropic/rules/no-budget-tokens.yaml /enforce/0/ast-grep/where
+    packs/python/anthropic/rules/stream-long-requests.yaml /enforce/0/ast-grep/where
+== 2 files 3 occ, 78 chars: {"not": {"any": [{"kind": "member_expression"}, {"kind": "call_expression"}]}}
+    packs/typescript/drizzle/rules/write-with-where.yaml /enforce/0/ast-grep/rule/not/inside/stopBy
+    packs/typescript/kysely/rules/write-with-where.yaml /enforce/0/ast-grep/rule/all/0/inside/stopBy
+    packs/typescript/kysely/rules/write-with-where.yaml /enforce/0/ast-grep/rule/all/1/not/inside/stopBy
+== 2 files 2 occ, 76 chars: {"files": ["**/*.yaml", "**/*.yml", "!**/templates/**"], "language": "yaml"}
+    packs/kubernetes/rules/no-plain-secret.yaml /scope
+    packs/kubernetes/rules/removed-apis.yaml /scope
+== 2 files 2 occ, 76 chars: {"not": {"dep": {"ecosystem": "npm", "name": "pnpm", "version": "<10.6.0"}}}
+    packs/typescript/pnpm/pack.yaml /norms/1/when
+    packs/typescript/pnpm/rules/settings-location.yaml /when
+== 2 files 2 occ, 76 chars: {"not": {"dep": {"ecosystem": "npm", "name": "turbo", "version": "<2.0.0"}}}
+    packs/typescript/turbo/pack.yaml /norms/0/when
+    packs/typescript/turbo/rules/tasks-key.yaml /when
+== 2 files 2 occ, 75 chars: [{"ast-grep": {"mode": "no-decrease", "rule": {"pattern": "expect($$$)"}}}]
+    packs/typescript/playwright/rules/no-fewer-expects.yaml /enforce
+    packs/typescript/vitest/rules/no-fewer-expects.yaml /enforce
+== 2 files 2 occ, 73 chars: {"type": {"name": "FormData", "package": ["typescript", "undici-types"]}}
+    packs/typescript/prisma/rules/no-raw-input-data.yaml /enforce/0/ast-grep/where/FD
+    packs/typescript/zod/rules/no-loose-request-schema.yaml /enforce/0/ast-grep/where/FD
+== 2 files 2 occ, 72 chars: {"files": ["**", "!**/tests/**", "!**/test_*.py"], "language": "python"}
+    packs/python/django/drf/rules/no-allowany-write.yaml /scope
+    packs/python/django/drf/rules/serializer-fields.yaml /scope
+== 2 files 2 occ, 72 chars: {"files": ["**/*.svelte", "**/*.ts", "**/*.js", "**/*.mts", "**/*.mjs"]}
+    packs/typescript/svelte/kit/rules/no-app-stores.yaml /scope
+    packs/typescript/svelte/kit/rules/no-env-modules.yaml /scope
+== 2 files 2 occ, 71 chars: {"D": {"type": {"name": ["DataFrame", "Series"], "package": "pandas"}}}
+    packs/python/pandas/rules/no-chained-assignment.yaml /enforce/0/ast-grep/where
+    packs/python/pandas/rules/no-chained-inplace.yaml /enforce/0/ast-grep/where
+== 2 files 2 occ, 70 chars: ["*.ts", "*.tsx", "*.mts", "*.cts", "*.js", "*.jsx", "*.mjs", "*.cjs"]
+    packs/typescript/data/comments.yaml /typescript/files
+    packs/typescript/ecosystem.yaml /languages/typescript/files
+== 3 files 3 occ, 46 chars: ["-e", "-p", "--eval", "--print", "--command"]
+    packs/typescript/bun/commands/bun.yaml /stdin/program
+    packs/typescript/commands/deno.yaml /stdin/program
+    packs/typescript/node/commands/node.yaml /stdin/program
+== 2 files 2 occ, 68 chars: {"M": {"type": {"name": ["Model", "Query"], "package": "mongoose"}}}
+    packs/typescript/mongoose/rules/no-where-operator.yaml /enforce/0/ast-grep/where
+    packs/typescript/mongoose/rules/update-pipeline.yaml /enforce/0/ast-grep/where
+== 2 files 2 occ, 66 chars: {"type": {"name": ["FastAPI", "APIRouter"], "package": "fastapi"}}
+    packs/python/fastapi/rules/no-on-event.yaml /enforce/0/ast-grep/where/C
+    packs/python/fastapi/rules/shared-http-client.yaml /enforce/0/ast-grep/where/R
+== 2 files 2 occ, 64 chars: {"facts": {"db.url": ["none", "postgresql", "sqlite", "other"]}}
+    packs/python/sqlalchemy/alembic/rules/fk-index.yaml /when
+    packs/python/sqlalchemy/rules/fk-index.yaml /when
+== 2 files 3 occ, 58 chars: {"any": [{"kind": "string"}, {"kind": "template_string"}]}
+    packs/typescript/data/test-blocks.yaml /typescript/1/constraints/NAME
+    packs/typescript/data/test-blocks.yaml /typescript/2/constraints/NAME
+    packs/typescript/pulumi/rules/no-output-in-string.yaml /enforce/0/ast-grep/rule/all/2/any/1/inside/all/1/has
+== 2 files 2 occ, 55 chars: {"plugins": ["typescript", "unicorn", "oxc", "nextjs"]}
+    packs/typescript/nextjs/react/rules/oxlint.yaml /enforce/0/tool/settings
+    packs/typescript/nextjs/rules/oxlint.yaml /enforce/0/tool/settings
+== 2 files 2 occ, 54 chars: {"plugins": ["typescript", "unicorn", "oxc", "react"]}
+    packs/typescript/react/rules/no-dangerous-html.yaml /enforce/1/tool/settings
+    packs/typescript/react/rules/oxlint.yaml /enforce/0/tool/settings
+== 2 files 2 occ, 53 chars: {"globs": ["poetry.lock"], "in": ["unit", "project"]}
+    packs/python/poetry/ecosystem.yaml /signals/python.pm/0/when/files
+    packs/python/poetry/setups/environment/setup.yaml /when/files
+== 2 files 2 occ, 50 chars: {"globs": ["pdm.lock"], "in": ["unit", "project"]}
+    packs/python/pdm/ecosystem.yaml /signals/python.pm/0/when/files
+    packs/python/pdm/setups/environment/setup.yaml /when/files
+== 2 files 2 occ, 49 chars: {"globs": ["uv.lock"], "in": ["unit", "project"]}
+    packs/python/uv/ecosystem.yaml /signals/python.pm/0/when/files
+    packs/python/uv/setups/environment/setup.yaml /when/files

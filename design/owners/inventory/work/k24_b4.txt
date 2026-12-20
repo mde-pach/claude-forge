@@ -1,0 +1,1135 @@
+=== packs/python/flask/pack.yaml
+     1	description: Flask applications.
+     2	when:
+     3	  dep: {ecosystem: pypi, name: flask}
+     4	migrations:
+     5	  - name: flask-3
+     6	    from: Flask 2
+     7	    to: Flask 3
+     8	    when:
+     9	      dep: {ecosystem: pypi, name: flask, version: "<3.0.0"}
+    10	    guide: |
+    11	      Flask 2.3 removed what 2.2 deprecated, and 3.0 removes what 2.3 deprecated. Go to the latest 2.3, fix every
+    12	      DeprecationWarning there, then move to 3.0 (it needs Werkzeug 3.0 or later).
+    13	      - Removed in 2.3: `app.before_first_request` and `bp.before_app_first_request`; `FLASK_ENV`, the `ENV` config
+    14	        key and `app.env`; the `JSON_AS_ASCII`, `JSON_SORT_KEYS`, `JSONIFY_MIMETYPE` and `JSONIFY_PRETTYPRINT_REGULAR`
+    15	        keys; `app.json_encoder`/`json_decoder` with `json.JSONEncoder`/`JSONDecoder`; `json.htmlsafe_dumps`; the
+    16	        `push`/`pop` of `_app_ctx_stack` and `_request_ctx_stack`.
+    17	      - Also removed in 2.3: the app properties `session_cookie_name`, `send_file_max_age_default`, `use_x_sendfile`,
+    18	        `propagate_exceptions` and `templates_auto_reload`. Calling a blueprint's setup methods after registration
+    19	        is an error.
+    20	      - Deprecated in 2.3: importing `escape` and `Markup` from `flask` (import them from `markupsafe`),
+    21	        `app.got_first_request`, `locked_cached_property` and `signals_available`.
+    22	      - 3.0 deprecates `flask.__version__`: use `importlib.metadata.version("flask")`.
+    23	    sources: ["https://flask.palletsprojects.com/en/stable/changes/"]
+    24	  - name: flask-cli-from-flask-script
+    25	    from: Flask-Script
+    26	    to: Flask's built-in `flask` CLI (Click)
+    27	    when:
+    28	      dep: {ecosystem: pypi, name: flask-script}
+    29	    guide: |
+    30	      Flask-Script is deprecated and archived; Flask ships a built-in CLI. Replace `Manager` commands with Click commands on
+    31	      the app: `@app.cli.command("create-user")` plus `@click.argument("name")`, or groups added with `app.cli.add_command(...)`.
+    32	      Run them as `flask --app <module> <command>`, and `flask --app <module> run --debug` for the server. Remove flask-script.
+    33	    sources:
+    34	      - "https://github.com/smurfix/flask-script#readme"
+    35	      - "https://flask.palletsprojects.com/en/stable/cli/"
+    36	  - name: authlib-from-flask-oauthlib
+    37	    from: Flask-OAuthlib
+    38	    to: Authlib (its Flask integration)
+    39	    when:
+    40	      dep: {ecosystem: pypi, name: flask-oauthlib}
+    41	    guide: |
+    42	      Flask-OAuthlib's author says to use Authlib instead. For clients: `from authlib.integrations.flask_client import OAuth`,
+    43	      `oauth = OAuth(app)`, `oauth.register(...)` per provider, then `authorize_redirect(redirect_uri)` and the token call in
+    44	      the callback. Providers move to Authlib's Flask authorization-server and resource-server modules. Remove flask-oauthlib.
+    45	    sources:
+    46	      - "https://github.com/lepture/flask-oauthlib#readme"
+    47	      - "https://docs.authlib.org/en/latest/oauth2/client/web/flask.html"
+    48	  - name: flask-restx
+    49	    from: Flask-RESTPlus
+    50	    to: Flask-RESTX (the community fork)
+    51	    when:
+    52	      dep: {ecosystem: pypi, name: flask-restplus}
+    53	    guide: |
+    54	      Flask-RESTPlus is unmaintained and was forked to Flask-RESTX by the community. `uv add flask-restx`,
+    55	      `uv remove flask-restplus`; `from flask_restplus import Api, Resource, fields` becomes
+    56	      `from flask_restx import Api, Resource, fields`. Run the tests and check the generated Swagger.
+    57	    sources:
+    58	      - "https://github.com/noirbizarre/flask-restplus#readme"
+    59	      - "https://github.com/python-restx/flask-restx#readme"
+    60	  - name: flask-security-5
+    61	    from: Flask-Security 3.x (the archived original) or the Flask-Security-Too name
+    62	    to: Flask-Security 5 (the continued project, published as Flask-Security)
+    63	    when:
+    64	      any:
+    65	        - dep: {ecosystem: pypi, name: flask-security, version: "<4.0.0"}
+    66	        - dep: {ecosystem: pypi, name: flask-security-too}
+    67	    guide: |
+    68	      The original Flask-Security (3.0) is archived; Flask-Security-Too replaced it and is published as both names; point the
+    69	      requirements to `flask-security`. Flask-Security 3.0.0 has an open-redirect advisory (CVE-2021-23385) fixed only in
+    70	      the continued releases (5.5.1+). Upgrade one major at a time following the changelog's backwards-compatibility notes.
+    71	    sources:
+    72	      - "https://pypi.org/project/Flask-Security/"
+    73	      - "https://osv.dev/vulnerability/GHSA-cg8c-gc2j-2wf7"
+=== packs/python/flask/rules/no-template-string-injection.yaml
+     1	description: render_template_string() gets a constant template; values go in as context keyword arguments, never into the template through an f-string, +, % or .format() (server-side template injection runs code through Jinja).
+     2	scope: {language: python}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        kind: call
+     7	        pattern: "$F($$$)"
+     8	        has:
+     9	          field: arguments
+    10	          has:
+    11	            nthChild: 1
+    12	            any:
+    13	              - {kind: string, has: {kind: interpolation}}
+    14	              - {kind: binary_operator}
+    15	              - {kind: call, has: {field: function, regex: "\\.format$"}}
+    16	    # The function called is Flask's (§15.6), whatever the import calls it.
+    17	      where:
+    18	        F: {declared: {package: flask, name: render_template_string}}
+    19	tests:
+    20	  match:
+    21	    - files:
+    22	        example.py: "from flask import render_template_string, request\n\n\ndef hello() -> str:\n    return render_template_string(f\"<p>Hello {request.args['name']}</p>\")\n"
+    23	    - files:
+    24	        example.py: "import flask\n\n\ndef page(title: str) -> str:\n    return flask.render_template_string(\"<h1>\" + title + \"</h1>\")\n"
+    25	    - files:
+    26	        example.py: "from flask import render_template_string as render\n\n\ndef page(title: str) -> str:\n    return render(\"<h1>%s</h1>\" % title)\n"
+    27	    - files:
+    28	        example.py: "from flask import render_template_string\n\n\ndef page(title: str) -> str:\n    return render_template_string(\"<h1>{}</h1>\".format(title))\n"
+    29	  no_match:
+    30	    - files:
+    31	        example.py: "from flask import render_template_string\n\n\ndef page(title: str) -> str:\n    return render_template_string(\"<h1>{{ title }}</h1>\", title=title)\n"
+    32	    - files:
+    33	        example.py: "from flask import render_template\n\n\ndef page(title: str) -> str:\n    return render_template(\"page.html\", title=title)\n"
+    34	    - files:
+    35	        example.py: "def render_template_string(source: str) -> str:\n    return source\n\n\ndef page(title: str) -> str:\n    return render_template_string(f\"<h1>{title}</h1>\")\n"
+    36	  deps: [{ecosystem: pypi, name: flask, version: "3.1.3"}]
+=== packs/python/flask/rules/ruff.yaml
+     1	description: "The ruff checks switched on in flask code report as errors: fix what ruff says."
+     2	scope: {"language": "python"}
+     3	enforce:
+     4	  # No app.run(debug=True) on a Flask app (ruff S201): the Werkzeug debugger lets anyone who reaches the server run code. Use flask run --debug in development.
+     5	  - tool: {tool: ruff, codes: [S201]}
+=== packs/python/flask/sqlalchemy/pack.yaml
+     1	description: Flask-SQLAlchemy 3 with SQLAlchemy 2.0 queries.
+     2	when:
+     3	  dep: {ecosystem: pypi, name: flask-sqlalchemy}
+     4	norms:
+     5	  - text: |
+     6	      Flask-SQLAlchemy 3 with SQLAlchemy 2.0 queries: `db.session.execute(db.select(User).filter_by(...))`, `db.session.scalars(...)`, `db.session.get(User, id)`, `db.get_or_404(User, id)`, `db.paginate(db.select(User))`. The legacy `User.query` is not used.
+     7	    when:
+     8	      dep: {ecosystem: pypi, name: flask-sqlalchemy, version: ">=3.1.0"}
+     9	migrations:
+    10	  - name: flask-sqlalchemy-3
+    11	    from: Flask-SQLAlchemy 2
+    12	    to: Flask-SQLAlchemy 3.0
+    13	    when:
+    14	      dep: {ecosystem: pypi, name: flask-sqlalchemy, version: "<3.0.0"}
+    15	    guide: |
+    16	      Flask-SQLAlchemy 3.0 needs Flask 2.2 and SQLAlchemy 1.4.18 or later.
+    17	      - `db.session` and `db.engine` need an active app context, even when the app was passed to `SQLAlchemy()`.
+    18	      - Renames: the `bind` parameter is `bind_key`, `BaseQuery` is `Query`, `SignallingSession` is `Session`,
+    19	        `get_debug_queries` is `get_recorded_queries`. All parameters to `SQLAlchemy` except `app` are keyword-only.
+    20	      - `SQLALCHEMY_DATABASE_URI` has no default (an error if it and `SQLALCHEMY_BINDS` are unset); a relative SQLite
+    21	        path is relative to `app.instance_path`.
+    22	      - `SQLALCHEMY_TRACK_MODIFICATIONS` and `SQLALCHEMY_RECORD_QUERIES` are off by default;
+    23	        `SQLALCHEMY_COMMIT_ON_TEARDOWN` is deprecated: call `db.session.commit()`.
+    24	      - The table-name converter handles more patterns: keep an existing table's name with `__tablename__`.
+    25	      - New `db.get_or_404`, `db.first_or_404`, `db.one_or_404` and `db.paginate` use `session.execute(select())`.
+    26	    sources: ["https://flask-sqlalchemy.readthedocs.io/en/stable/changes/"]
+    27	  - name: flask-sqlalchemy-3-1
+    28	    from: Flask-SQLAlchemy 3.0
+    29	    to: Flask-SQLAlchemy 3.1
+    30	    when:
+    31	      dep: {ecosystem: pypi, name: flask-sqlalchemy, version: ">=3.0.0 <3.1.0"}
+    32	    guide: |
+    33	      Flask-SQLAlchemy 3.1 needs SQLAlchemy 2.0.16 or later and drops Python 3.7: move SQLAlchemy to 2.0 first
+    34	      (the sqlalchemy pack's `sqlalchemy-2` move), then bump Flask-SQLAlchemy.
+    35	      - 3.1 removes the code 3.0 deprecated (`get_engine`, `get_tables_for_bind`, `get_binds` were deprecated in
+    36	        3.0: use `db.engines`).
+    37	      - The SQLAlchemy 2.x declarative API is available through the `model_class` parameter.
+    38	    sources: ["https://flask-sqlalchemy.readthedocs.io/en/stable/changes/"]
+=== packs/python/flask/sqlalchemy/rules/no-model-query.yaml
+     1	description: "No legacy Model.query on Flask-SQLAlchemy models: use db.session.execute(db.select(User)...), db.session.scalars(...), db.session.get(User, id), db.get_or_404(User, id) or db.paginate(db.select(User))."
+     2	scope: {language: python}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule: {kind: attribute, pattern: $M.query}
+     6	    # a model class of Flask-SQLAlchemy (db.Model), whatever it is called
+     7	      where:
+     8	        M: {type: {package: flask_sqlalchemy}}
+     9	# 3.1.0 requires SQLAlchemy 2.0
+    10	when:
+    11	  dep: {ecosystem: pypi, name: flask-sqlalchemy, version: ">=3.1.0"}
+    12	tests:
+    13	  match:
+    14	    - files:
+    15	        example.py: "from flask_sqlalchemy import SQLAlchemy\n\ndb = SQLAlchemy()\n\n\nclass User(db.Model):\n    pass\n\n\ndef everyone():\n    return User.query.all()\n"
+    16	    - files:
+    17	        example.py: "from flask_sqlalchemy import SQLAlchemy\n\ndb = SQLAlchemy()\n\n\nclass User(db.Model):\n    pass\n\n\ndef one(user_id: int):\n    return User.query.filter_by(id=user_id).first_or_404()\n"
+    18	  no_match:
+    19	    - files:
+    20	        example.py: "from flask_sqlalchemy import SQLAlchemy\n\ndb = SQLAlchemy()\n\n\nclass User(db.Model):\n    pass\n\n\ndef one(user_id: int):\n    return db.session.get(User, user_id)\n"
+    21	    - files:
+    22	        example.py: "class Search:\n    query = \"\"\n\n\nterm = Search.query\n"
+    23	  deps: [{ecosystem: pypi, name: flask, version: "3.1.3"}, {ecosystem: pypi, name: flask-sqlalchemy, version: "3.1.1"}]
+=== packs/python/fuzzywuzzy/pack.yaml
+     1	description: fuzzywuzzy, renamed to thefuzz.
+     2	when:
+     3	  dep: {ecosystem: pypi, name: fuzzywuzzy}
+     4	migrations:
+     5	  - name: thefuzz
+     6	    from: fuzzywuzzy
+     7	    to: thefuzz
+     8	    when:
+     9	      dep: {ecosystem: pypi, name: fuzzywuzzy}
+    10	    guide: |
+    11	      fuzzywuzzy has been renamed and moved to thefuzz (the old repository is archived).
+    12	      - `uv add thefuzz`, `uv remove fuzzywuzzy` (and `python-Levenshtein` if only fuzzywuzzy needed it: thefuzz uses
+    13	        rapidfuzz); `from fuzzywuzzy import fuzz, process` becomes `from thefuzz import fuzz, process`.
+    14	    sources:
+    15	      - "https://github.com/seatgeek/fuzzywuzzy#readme"
+    16	      - "https://github.com/seatgeek/thefuzz#readme"
+=== packs/python/google-adk/capabilities/adk-eval.yaml
+     1	# Procedure after the ADK documentation's evaluation guide, https://google.github.io/adk-docs/evaluate/
+     2	# (https://github.com/google/adk-docs, Apache License 2.0): running the agent's eval sets.
+     3	description: Running the ADK agent's evaluation sets and reading their scores before and after changing it.
+     4	relevant:
+     5	  - The task changes an ADK agent's behaviour, such as its instructions, tools, sub-agents or model.
+     6	  - The task adds or changes an ADK evaluation set.
+     7	deliver: on-demand
+     8	text: |
+     9	  An ADK agent's eval sets measure its behaviour: run them before the change, to know the baseline, and after.
+    10	
+    11	  1. Find them: `*.evalset.json` or `*.test.json` files, usually next to the agent or under `tests/`, with an optional `test_config.json` beside them holding the criteria (`tool_trajectory_avg_score`, `response_match_score` and their thresholds).
+    12	  2. Run one: `adk eval <agent package dir> <path>.evalset.json --config_file_path <test_config.json> --print_detailed_results` (through the project's environment, `uv run adk eval ...`). A set takes `:<case id>,<case id>` after its path to run only some cases.
+    13	  3. Read the result per case: each metric's score against its threshold, and for a failure the expected and actual tool calls and final response.
+    14	  4. Where the project runs them under pytest (`AgentEvaluator.evaluate(...)` in a test), run that test instead.
+    15	  5. Compare with the baseline: a fixed case passing and no other case dropping.
+    16	
+    17	  Evals call the agent's model: they need its credentials (`GOOGLE_API_KEY` or Vertex AI settings in the agent's `.env`).
+=== packs/python/google-adk/pack.yaml
+     1	description: Agents built with Google's Agent Development Kit (ADK).
+     2	when:
+     3	  dep: {ecosystem: pypi, name: google-adk}
+     4	migrations:
+     5	  - name: google-adk-2
+     6	    from: ADK Python 1.x
+     7	    to: ADK Python 2
+     8	    when:
+     9	      dep: {ecosystem: pypi, name: google-adk, version: "<2.0.0"}
+    10	    guide: |
+    11	      ADK 2.0 runs agents, tools and functions as nodes of a workflow graph; read the "ADK Python 1.x compatibility
+    12	      with 2.x" section first.
+    13	      - Events gain `node_info` and `output`: a custom `BaseSessionService` that maps events to fixed columns, and
+    14	        strict JSON validators downstream, must accept them before any 2.0 session is written.
+    15	      - `BaseAgent` subclasses `BaseNode`: overrides of `_run_async_impl()` or `generate_content()` are bypassed;
+    16	        move that logic to `BeforeAgentCallback`/`AfterAgentCallback`.
+    17	      - Do not append to `context.session.events` or call `enqueue_event`: yield the event from the node or agent.
+    18	      - Let exceptions leave tools so `RetryConfig` retries them; never catch `BaseException` without re-raising
+    19	        (it traps `NodeInterruptedError` and breaks human-in-the-loop pauses).
+    20	    sources: ["https://adk.dev/2.0/adk-python/"]
+=== packs/python/google-generativeai/pack.yaml
+     1	description: The legacy Google AI SDK for the Gemini API (google-generativeai), end of life since 2025-11-30.
+     2	when:
+     3	  dep: {ecosystem: pypi, name: google-generativeai}
+     4	migrations:
+     5	  - name: google-genai
+     6	    from: google-generativeai
+     7	    to: the Google Gen AI SDK (google-genai)
+     8	    when:
+     9	      dep: {ecosystem: pypi, name: google-generativeai}
+    10	    guide: |
+    11	      google-generativeai is deprecated; all support ended on November 30, 2025. Google's migration guide covers the move.
+    12	      - `uv add google-genai`, `uv remove google-generativeai`.
+    13	      - `import google.generativeai as genai; genai.configure(api_key=...)` becomes
+    14	        `from google import genai; client = genai.Client()` (reads `GEMINI_API_KEY`, or pass `api_key=`).
+    15	      - Model objects are gone: `genai.GenerativeModel(m).generate_content(...)` becomes
+    16	        `client.models.generate_content(model=m, contents=...)`; chats, files, caches and tunings are
+    17	        `client.chats.create`, `client.files.upload`, `client.caches`, `client.tunings.tune`.
+    18	    sources:
+    19	      - "https://ai.google.dev/gemini-api/docs/migrate"
+    20	      - "https://github.com/google-gemini/deprecated-generative-ai-python#readme"
+=== packs/python/httpx/pack.yaml
+     1	description: httpx, continued by Pydantic as httpx2 (the move to it).
+     2	when:
+     3	  dep: {ecosystem: pypi, name: [httpx, httpx-sse, httpx-ws]}
+     4	migrations:
+     5	  - name: httpx2
+     6	    from: httpx
+     7	    to: httpx2
+     8	    when:
+     9	      dep: {ecosystem: pypi, name: [httpx, httpx-sse, httpx-ws]}
+    10	    guide: |
+    11	      httpx sees limited activity; Pydantic maintains it as httpx2, a fork of httpx 0.28.1 with the same API (Python
+    12	      3.11 or later). The two install side by side, so the move can go module by module.
+    13	      - Replace `httpx` with `httpx2` in the dependencies and `import httpx` with `import httpx2` (or
+    14	        `import httpx2 as httpx` for a smaller diff); `httpcore` is `httpcore2`.
+    15	      - Objects do not cross: an `httpx2.Client` is not an `httpx.Client`, and `except httpx2.HTTPError` does not catch
+    16	        httpx's errors. Give a dependency still on httpx the httpx objects it expects; an application (never a library)
+    17	        may call `httpx2.alias_httpx()` first thing in its entry point to make `import httpx` resolve to httpx2.
+    18	      - Differences: TLS verification uses the OS trust store (truststore), not certifi (`SSL_CERT_FILE`/`SSL_CERT_DIR`
+    19	        still apply); the User-Agent is `python-httpx2/<version>`; loggers are `httpx2` and `httpcore2.*`;
+    20	        deprecation warnings show by default.
+    21	      - `httpx-sse` and `httpx-ws` are built in (`client.sse()`, the `httpx2[ws]` extra): drop them.
+    22	      - A library that cannot release a major version imports `httpx2` first and falls back to `httpx` with a
+    23	        deprecation warning (the guide's Starlette pattern).
+    24	    sources:
+    25	      - "https://pydantic.dev/docs/httpx2/get-started/migration/"
+    26	      - "https://github.com/pydantic/httpx2#readme"
+=== packs/python/huggingface/capabilities/hub-inspect.yaml
+     1	# Adapted from hf-cli and huggingface-datasets, https://github.com/huggingface/skills,
+     2	# Apache License 2.0.
+     3	description: Looking at a Hugging Face Hub model or dataset (its files, config, splits and real rows) before writing code for it.
+     4	relevant:
+     5	  - The task writes or changes code for a named public dataset or pretrained model, such as one on the Hugging Face Hub.
+     6	  - The task needs to know what a Hub repository, model or dataset contains.
+     7	deliver: on-demand
+     8	text: |
+     9	  Read the repository instead of guessing its layout:
+    10	
+    11	  1. A model: `hf models info <repo_id>` (files, tags, pipeline), and its config without the weights: `hf download <repo_id> config.json --local-dir /tmp/<name>`.
+    12	  2. A dataset's subsets and splits: `curl -s 'https://datasets-server.huggingface.co/splits?dataset=<repo_id>'`.
+    13	  3. Its real rows and column types: `curl -s 'https://datasets-server.huggingface.co/rows?dataset=<repo_id>&config=<config>&split=<split>&offset=0&length=5'`; `/info?dataset=<repo_id>` gives the features, `/size` the row counts.
+    14	  4. A private or gated repository needs a token: `hf auth whoami` says whether one is set; pass it as `-H "Authorization: Bearer $HF_TOKEN"` to curl.
+    15	
+    16	  Write the code against the columns, splits and files you saw.
+=== packs/python/huggingface/pack.yaml
+     1	description: Hugging Face model and dataset loading.
+     2	when:
+     3	  dep: {ecosystem: pypi, name: [transformers, datasets, huggingface-hub, sentence-transformers, diffusers, peft, vllm]}
+     4	migrations:
+     5	  - name: huggingface-hub-1
+     6	    from: huggingface_hub 0.x
+     7	    to: huggingface_hub 1
+     8	    when:
+     9	      dep: {ecosystem: pypi, name: huggingface-hub, version: "<1.0.0"}
+    10	    guide: |
+    11	      - HTTP goes through `httpx`, not `requests`: catch `HfHubHTTPError` (not `requests` exceptions).
+    12	      - `huggingface-cli` is removed: the `hf` command.
+    13	      - `use_auth_token` is `token`; `resume_download`, `force_filename` and `local_dir_use_symlinks` are removed.
+    14	      - `Repository` (use the HTTP API: `upload_folder`, `create_commit`), `HfFolder` (`login`/`get_token`) and
+    15	        `InferenceApi` (`InferenceClient`) are removed; TensorFlow support is removed.
+    16	    sources: ["https://huggingface.co/docs/huggingface_hub/concepts/migration"]
+    17	  - name: huggingface-hub-2
+    18	    from: huggingface_hub 1
+    19	    to: huggingface_hub 2
+    20	    when:
+    21	      dep: {ecosystem: pypi, name: huggingface-hub, version: ">=1.0.0 <2.0.0"}
+    22	    guide: |
+    23	      huggingface_hub 2 uses `httpx2` and removes the APIs 1.x deprecated: fix 1.x's deprecation warnings first. Code that
+    24	      handles HTTP errors imports them from `huggingface_hub.utils` (`get_session`, `httpx`), which works on 1.30 and 2.
+    25	    sources: ["https://github.com/huggingface/huggingface_hub/blob/v2.0.0/docs/source/en/concepts/migration_v2.md"]
+    26	  - name: transformers-5
+    27	    from: transformers 4
+    28	    to: transformers 5
+    29	    when:
+    30	      dep: {ecosystem: pypi, name: transformers, version: "<5.0.0"}
+    31	    guide: |
+    32	      - TensorFlow and Jax are removed: PyTorch only.
+    33	      - Slow and fast tokenizers are one backend; `decode` decodes batches too (`batch_decode` merged into it);
+    34	        `encode_plus` is deprecated for calling the tokenizer; `apply_chat_template` returns a `BatchEncoding`.
+    35	    sources: ["https://github.com/huggingface/transformers/blob/main/MIGRATION_GUIDE_V5.md"]
+=== packs/python/huggingface/policies/no-huggingface-cli-command.yaml
+     1	description: "Scripts, Dockerfiles, CI and commands use the hf CLI (hf auth login, hf download, hf upload), not huggingface-cli: huggingface_hub 0.34 replaced it and 1.0 removed it."
+     2	when:
+     3	  dep: {ecosystem: pypi, name: huggingface-hub, version: '>=0.34.0'}
+     4	guards:
+     5	  - decision: deny
+     6	    command: {name: huggingface-cli}
+     7	tests:
+     8	  match:
+     9	    - "huggingface-cli login --token \"$HF_TOKEN\""
+    10	  no_match:
+    11	    - "hf auth whoami"
+=== packs/python/huggingface/policies/no-literal-hf-token.yaml
+     1	description: "A Hugging Face token is never written on the command line (--token hf_…): it lands in the shell history and the session transcript. Leave it in the HF_TOKEN environment variable, or ask the user to run hf auth login."
+     2	guards:
+     3	  - decision: deny
+     4	    command:
+     5	      - {name: [hf, huggingface-cli], option_values: {--token: '^hf_[A-Za-z0-9]'}}
+     6	      - {name: [hf, huggingface-cli], arg_regex: '^--token=hf_[A-Za-z0-9]'}
+     7	tests:
+     8	  match:
+     9	    - "hf auth login --token hf_AbCdEf123456"
+    10	    - "hf upload acme/model ./out --token=hf_AbCdEf123456"
+    11	    - "huggingface-cli login --token hf_AbCdEf123456"
+    12	  no_match:
+    13	    - "hf auth login --token \"$HF_TOKEN\""
+    14	    - "hf download acme/model"
+    15	    - "hf auth whoami"
+=== packs/python/huggingface/rules/no-huggingface-cli.yaml
+     1	description: "Scripts, Dockerfiles, CI and commands use the hf CLI (hf auth login, hf download, hf upload), not huggingface-cli: huggingface_hub 0.34 replaced it and 1.0 removed it."
+     2	scope: {files: ["**/*.sh", "**/*.bash", "**/Dockerfile", "**/Dockerfile.*", "**/*.Dockerfile", "**/Containerfile", "**/Makefile", "**/*.mk", "**/justfile", "**/Justfile", ".github/workflows/*.yml", ".github/workflows/*.yaml", ".gitlab-ci.yml", "**/*.py", "**/*.ipynb"]}
+     3	enforce:
+     4	  - grep:
+     5	      pattern: "(^|[^A-Za-z0-9_.-])huggingface-cli([^A-Za-z0-9_-]|$)"
+     6	when:
+     7	  dep: {ecosystem: pypi, name: huggingface-hub, version: '>=0.34.0'}
+     8	tests:
+     9	  match:
+    10	    - files: {scripts/fetch.sh: "#!/bin/sh\nhuggingface-cli download acme/model --local-dir models/\n"}
+    11	    - files: {Dockerfile: "FROM python:3.13-slim\nRUN huggingface-cli download acme/model\n"}
+    12	  no_match:
+    13	    - files: {scripts/fetch.sh: "#!/bin/sh\nhf download acme/model --local-dir models/\n"}
+    14	    - files: {scripts/fetch.sh: "#!/bin/sh\nexport HUGGINGFACE_HUB_CACHE=/cache\n"}
+    15	  deps: [{ecosystem: pypi, name: huggingface-hub, version: 0.34.0}, {ecosystem: pypi, name: transformers, version: 5.26.0}]
+=== packs/python/huggingface/rules/no-pickle-weights.yaml
+     1	description: "No use_safetensors=False: it loads the pickled .bin weights even when safetensors exist, and unpickling runs any code the file holds. Leave the default, which prefers safetensors."
+     2	scope: {language: python}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule: {kind: keyword_argument, regex: "^use_safetensors\\s*=\\s*False$"}
+     6	tests:
+     7	  match: [files: {example.py: "from transformers import AutoModel\n\nmodel = AutoModel.from_pretrained(\"org/model\", use_safetensors=False)\n"}]
+     8	  no_match: [files: {example.py: "from transformers import AutoModel\n\nmodel = AutoModel.from_pretrained(\"org/model\", use_safetensors=True)\n"}, files: {example.py: "from transformers import AutoModel\n\nmodel = AutoModel.from_pretrained(\"org/model\")\n"}]
+     9	  deps: [{ecosystem: pypi, name: transformers, version: 5.26.0}]
+=== packs/python/huggingface/rules/no-trust-remote-code.yaml
+     1	description: "trust_remote_code=True (from_pretrained, pipeline, load_dataset, SentenceTransformer, vLLM) runs Python from the model or dataset repository. Prefer a model that does not need it; otherwise pin the revision= that was reviewed."
+     2	scope: {language: python}
+     3	severity: advice
+     4	enforce:
+     5	  - ast-grep:
+     6	      rule: {kind: keyword_argument, regex: "^trust_remote_code\\s*=\\s*True$"}
+     7	tests:
+     8	  match: [files: {example.py: "from transformers import AutoModel\n\nmodel = AutoModel.from_pretrained(\"org/model\", trust_remote_code=True)\n"}]
+     9	  no_match: [files: {example.py: "from transformers import AutoModel\n\nmodel = AutoModel.from_pretrained(\"org/model\")\n"}, files: {example.py: "from datasets import load_dataset\n\nds = load_dataset(\"org/data\", trust_remote_code=False)\n"}]
+    10	  deps: [{ecosystem: pypi, name: transformers, version: 5.26.0}]
+=== packs/python/import-linter/pack.yaml
+     1	description: The project's own import-linter contracts (layers, forbidden and independent packages).
+     2	when:
+     3	  any:
+     4	    - files: [.importlinter]
+     5	    - content: {files: [setup.cfg], pattern: '^\[importlinter[]:]'}
+     6	    - content: {files: [pyproject.toml], pattern: '^\[\[?tool\.importlinter[].]'}
+     7	norms:
+     8	  - text: |
+     9	      The project's import-linter contracts (`[importlinter]` / `[tool.importlinter]`) declare which packages may import which: read them before adding an import across packages.
+    10	code:
+    11	  - kind: check
+    12	    name: import-linter
+    13	    description: "The project's lint-imports: its broken contracts, each chain placed on the files it goes through."
+    14	    roles: [tool-caches]
+    15	    tools: [lint-imports]
+=== packs/python/import-linter/rules/contracts.yaml
+     1	description: "The change keeps the import-linter contracts the project declares (layers, forbidden and independent packages): an import chain that breaks one through a module the change touched fails, and every broken chain does when the change edits the contracts. Remove the import or move the code where the contract allows it; the contracts are the project's, so change them only if the user asks."
+     2	scope: {files: ["**/*.py", ".importlinter", "setup.cfg", "pyproject.toml"]}
+     3	enforce:
+     4	  - run:
+     5	      phase: lint
+     6	      whole: {extension: import-linter}
+     7	tests:
+     8	  match:
+     9	    # the lowest layer now imports the highest
+    10	    - head:
+    11	        pyproject.toml: "[project]\nname = \"shop\"\nversion = \"0.1.0\"\nrequires-python = \">=3.11\"\n\n[dependency-groups]\ndev = [\"import-linter==2.16\"]\n\n[tool.importlinter]\nroot_package = \"shop\"\n\n[[tool.importlinter.contracts]]\nname = \"Layers\"\ntype = \"layers\"\nlayers = [\"shop.web\", \"shop.domain\", \"shop.db\"]\n"
+    12	        shop/__init__.py: ""
+    13	        shop/web/__init__.py: ""
+    14	        shop/domain/__init__.py: ""
+    15	        shop/db/__init__.py: ""
+    16	        shop/db/models.py: "class User:\n    name = \"\"\n"
+    17	        shop/domain/accounts.py: "from shop.db.models import User\n\n\ndef rename(user: User, name: str) -> User:\n    user.name = name\n    return user\n"
+    18	        shop/web/views.py: "from shop.domain.accounts import rename\n\n\ndef update(user, name):\n    return rename(user, name)\n"
+    19	      files:
+    20	        shop/db/models.py: "from shop.web.views import update\n\n\nclass User:\n    name = \"\"\n\n    def save(self):\n        return update(self, self.name)\n"
+    21	    # a new module of the lowest layer imports a higher one
+    22	    - head:
+    23	        pyproject.toml: "[project]\nname = \"shop\"\nversion = \"0.1.0\"\nrequires-python = \">=3.11\"\n\n[dependency-groups]\ndev = [\"import-linter==2.16\"]\n\n[tool.importlinter]\nroot_package = \"shop\"\n\n[[tool.importlinter.contracts]]\nname = \"Layers\"\ntype = \"layers\"\nlayers = [\"shop.web\", \"shop.domain\", \"shop.db\"]\n"
+    24	        shop/__init__.py: ""
+    25	        shop/web/__init__.py: ""
+    26	        shop/domain/__init__.py: ""
+    27	        shop/db/__init__.py: ""
+    28	        shop/db/models.py: "class User:\n    name = \"\"\n"
+    29	        shop/domain/accounts.py: "from shop.db.models import User\n\n\ndef rename(user: User, name: str) -> User:\n    user.name = name\n    return user\n"
+    30	        shop/web/views.py: "from shop.domain.accounts import rename\n\n\ndef update(user, name):\n    return rename(user, name)\n"
+    31	      files:
+    32	        shop/db/cache.py: "from shop.domain.accounts import rename\n\nCACHE = {\"rename\": rename}\n"
+    33	    # the change adds a contract the code breaks: every chain breaking it counts
+    34	    - head:
+    35	        pyproject.toml: "[project]\nname = \"shop\"\nversion = \"0.1.0\"\nrequires-python = \">=3.11\"\n\n[dependency-groups]\ndev = [\"import-linter==2.16\"]\n\n[tool.importlinter]\nroot_package = \"shop\"\n\n[[tool.importlinter.contracts]]\nname = \"Layers\"\ntype = \"layers\"\nlayers = [\"shop.web\", \"shop.domain\", \"shop.db\"]\n"
+    36	        shop/__init__.py: ""
+    37	        shop/web/__init__.py: ""
+    38	        shop/domain/__init__.py: ""
+    39	        shop/db/__init__.py: ""
+    40	        shop/db/models.py: "class User:\n    name = \"\"\n"
+    41	        shop/domain/accounts.py: "from shop.db.models import User\n\n\ndef rename(user: User, name: str) -> User:\n    user.name = name\n    return user\n"
+    42	        shop/web/views.py: "from shop.domain.accounts import rename\n\n\ndef update(user, name):\n    return rename(user, name)\n"
+    43	      files:
+    44	        pyproject.toml: "[project]\nname = \"shop\"\nversion = \"0.1.0\"\nrequires-python = \">=3.11\"\n\n[dependency-groups]\ndev = [\"import-linter==2.16\"]\n\n[tool.importlinter]\nroot_package = \"shop\"\n\n[[tool.importlinter.contracts]]\nname = \"Layers\"\ntype = \"layers\"\nlayers = [\"shop.web\", \"shop.domain\", \"shop.db\"]\n\n[[tool.importlinter.contracts]]\nname = \"Web never touches the database\"\ntype = \"forbidden\"\nsource_modules = [\"shop.web\"]\nforbidden_modules = [\"shop.db\"]\n"
+    45	    # a new module makes the sibling packages import each other: a cycle the base did not have
+    46	    - head:
+    47	        pyproject.toml: "[project]\nname = \"shop\"\nversion = \"0.1.0\"\nrequires-python = \">=3.11\"\n\n[dependency-groups]\ndev = [\"import-linter==2.16\"]\n\n[tool.importlinter]\nroot_package = \"shop\"\n\n[[tool.importlinter.contracts]]\nname = \"Siblings\"\ntype = \"acyclic_siblings\"\nancestors = [\"shop\"]\n"
+    48	        shop/__init__.py: ""
+    49	        shop/orders/__init__.py: ""
+    50	        shop/billing/__init__.py: ""
+    51	        shop/billing/invoice.py: "def total() -> int:\n    return 1\n"
+    52	        shop/orders/cart.py: "from shop.billing.invoice import total\n\n\ndef checkout() -> int:\n    return total()\n"
+    53	      files:
+    54	        shop/billing/refund.py: "from shop.orders.cart import checkout\n\n\ndef refund() -> int:\n    return -checkout()\n"
+    55	  no_match:
+    56	    # an import the layers allow
+    57	    - head:
+    58	        pyproject.toml: "[project]\nname = \"shop\"\nversion = \"0.1.0\"\nrequires-python = \">=3.11\"\n\n[dependency-groups]\ndev = [\"import-linter==2.16\"]\n\n[tool.importlinter]\nroot_package = \"shop\"\n\n[[tool.importlinter.contracts]]\nname = \"Layers\"\ntype = \"layers\"\nlayers = [\"shop.web\", \"shop.domain\", \"shop.db\"]\n"
+    59	        shop/__init__.py: ""
+    60	        shop/web/__init__.py: ""
+    61	        shop/domain/__init__.py: ""
+    62	        shop/db/__init__.py: ""
+    63	        shop/db/models.py: "class User:\n    name = \"\"\n"
+    64	        shop/domain/accounts.py: "from shop.db.models import User\n\n\ndef rename(user: User, name: str) -> User:\n    user.name = name\n    return user\n"
+    65	        shop/web/views.py: "from shop.domain.accounts import rename\n\n\ndef update(user, name):\n    return rename(user, name)\n"
+    66	      files:
+    67	        shop/web/views.py: "from shop.domain.accounts import rename\n\n\ndef update(user, name):\n    return rename(user, name.strip())\n"
+    68	    # a chain the base already broke, through no module the change touched
+    69	    - head:
+    70	        pyproject.toml: "[project]\nname = \"shop\"\nversion = \"0.1.0\"\nrequires-python = \">=3.11\"\n\n[dependency-groups]\ndev = [\"import-linter==2.16\"]\n\n[tool.importlinter]\nroot_package = \"shop\"\n\n[[tool.importlinter.contracts]]\nname = \"Layers\"\ntype = \"layers\"\nlayers = [\"shop.web\", \"shop.domain\", \"shop.db\"]\n"
+    71	        shop/__init__.py: ""
+    72	        shop/web/__init__.py: ""
+    73	        shop/domain/__init__.py: ""
+    74	        shop/db/__init__.py: ""
+    75	        shop/db/models.py: "class User:\n    name = \"\"\n"
+    76	        shop/domain/accounts.py: "from shop.db.models import User\n\n\ndef rename(user: User, name: str) -> User:\n    user.name = name\n    return user\n"
+    77	        shop/web/views.py: "from shop.domain.accounts import rename\n\n\ndef update(user, name):\n    return rename(user, name)\n"
+    78	        shop/db/legacy.py: "from shop.web import views\n\nLEGACY = views\n"
+    79	      files:
+    80	        shop/domain/accounts.py: "from shop.db.models import User\n\n\ndef rename(user: User, name: str) -> User:\n    user.name = name.title()\n    return user\n"
+    81	    # the cycle was already there; the change only edits a module of it
+    82	    - head:
+    83	        pyproject.toml: "[project]\nname = \"shop\"\nversion = \"0.1.0\"\nrequires-python = \">=3.11\"\n\n[dependency-groups]\ndev = [\"import-linter==2.16\"]\n\n[tool.importlinter]\nroot_package = \"shop\"\n\n[[tool.importlinter.contracts]]\nname = \"Siblings\"\ntype = \"acyclic_siblings\"\nancestors = [\"shop\"]\n"
+    84	        shop/__init__.py: ""
+    85	        shop/orders/__init__.py: ""
+    86	        shop/billing/__init__.py: ""
+    87	        shop/billing/invoice.py: "def total() -> int:\n    return 1\n"
+    88	        shop/orders/cart.py: "from shop.billing.invoice import total\n\n\ndef checkout() -> int:\n    return total()\n"
+    89	        shop/billing/refund.py: "from shop.orders.cart import checkout\n\n\ndef refund() -> int:\n    return -checkout()\n"
+    90	      files:
+    91	        shop/orders/cart.py: "from shop.billing.invoice import total\n\n\ndef checkout() -> int:\n    return total() + 0\n"
+    92	  deps: [{ecosystem: pypi, name: import-linter, version: '2.16'}]
+=== packs/python/import-linter/tools/lint-imports.yaml
+     1	# import-linter (`lint-imports`), the project's own (§16). What changed between its releases,
+     2	# for what Forge asks of it (forge_import_linter, python/import-linter/contracts: `lint-imports
+     3	# --no-cache`, read as its report: under `Broken contracts`, each contract's name over a line of
+     4	# dashes, then `<a> is not allowed to import <b>:` and the import chains, one `- <importer> ->
+     5	# <imported> (l.<line>[, l.<line>])` per link):
+     6	#
+     7	# - `--version` is new in 2.11 (docs/release_notes.md 2.11: "Add `--version` flag"); before,
+     8	#   the release cannot be told, so 2.11 is the oldest covered. `--no-cache` exists since caching
+     9	#   (1.8.0): without it a run writes `.import_linter_cache` into the project.
+    10	# - 2.7 prints through rich (release notes 2.7), which wraps lines at the terminal's width, 80
+    11	#   columns when the output is not a terminal: Forge sets `COLUMNS` so a chain stays on its
+    12	#   line. 2.7 also prints a logo (`--no-logo`, 2.14, hides it; Forge reads from `Broken
+    13	#   contracts` on, so it does not pass it).
+    14	# - 2.5 adds `protected` contracts and 2.6 `acyclic_siblings` (release notes): protected ones
+    15	#   print chains like the others; acyclic_siblings ones print package dependencies (`- .a -> .b
+    16	#   (1 import)`), not chains (verified 2.11, 2.16).
+    17	# - Exit 0 when every contract is kept, 1 when one is broken or the run fails (no package, no
+    18	#   configuration: no `Broken contracts`); a usage error is click's: exit 2, `Error: No such
+    19	#   option` after `Try 'lint-imports --help' for help.`
+    20	
+    21	description: import-linter, the project's own
+    22	source:
+    23	  - project
+    24	packages: {pypi: "import-linter"}
+    25	versions:
+    26	  verified: "2.16"
+    27	  ranges:
+    28	    - from: "2.11"
+    29	      source: "import-linter docs/release_notes.md 2.11 (--version); verified 2.11 and 2.16"
+    30	      ops:
+    31	        "lint": [--no-cache]
+    32	operations:
+    33	  "lint": {rest: true}
+    34	usage: {exit: [2], pattern: "^Try .[^ ]+ (-h|--help). for help"}
+    35	errors: {stream: stderr}
+    36	config:
+    37	  locations:
+    38	    - {file: .importlinter, always: true}
+    39	    - {file: setup.cfg, section: importlinter}
+    40	    - {file: pyproject.toml, table: tool.importlinter}
+    41	env:
+    42	  COLUMNS: '10000'
+=== packs/python/influxdb/pack.yaml
+     1	description: influxdb-python (the InfluxDB 1.x client), no longer in development.
+     2	when:
+     3	  dep: {ecosystem: pypi, name: influxdb}
+     4	migrations:
+     5	  - name: influxdb-client-from-influxdb
+     6	    from: influxdb (v1 client)
+     7	    to: influxdb3-python for InfluxDB 3, influxdb-client for InfluxDB 2.x with Flux
+     8	    when:
+     9	      dep: {ecosystem: pypi, name: influxdb}
+    10	    guide: |
+    11	      The v1 Python client is no longer in development. Choose by server: InfluxDB 3 uses the v3 client library
+    12	      (`influxdb3-python`), InfluxDB 2.x with Flux uses `influxdb-client`. InfluxData advises InfluxDB 3 and the v3 client for
+    13	      new projects.
+    14	    sources:
+    15	      - "https://github.com/influxdata/influxdb-python#readme"
+=== packs/python/isort/pack.yaml
+     1	description: isort sorts the project's Python imports (isort --check-only).
+     2	# Where the project sorts imports with isort: its settings ([tool.isort] in pyproject.toml, .isort.cfg, an [isort]
+     3	# or [tool:isort] section of setup.cfg or tox.ini), its pre-commit hook, or a declared isort. Ruff's import sorting
+     4	# stays Forge's recommendation (the tool's `preferred` move), never run over the project's isort.
+     5	when:
+     6	  any:
+     7	    - key: {file: pyproject.toml, at: tool.isort}
+     8	    - files: [.isort.cfg]
+     9	    - content: {files: [setup.cfg, tox.ini], pattern: '^\[(tool:)?isort\]\s*$'}
+    10	    - content: {files: [.pre-commit-config.yaml], pattern: 'repo:\s*https://github\.com/(pycqa|PyCQA)/isort(\.git)?\s*$'}
+    11	    - dep: {ecosystem: pypi, name: isort}
+    12	norms:
+    13	  - tools: [isort]
+    14	    text: |
+    15	      Python imports are sorted with isort, with the project's isort settings, each time a file is edited.
+    16	    when:
+    17	      rules: [python/isort/format]
+=== packs/python/isort/rules/format.yaml
+     1	description: Python imports are sorted with the project's isort (isort --check-only; a changed file is written with isort).
+     2	scope: {language: python}
+     3	enforce:
+     4	  - run:
+     5	      phase: format
+     6	      whole: {tool: isort, op: format-check, args: [.]}
+     7	      files: {tool: isort, op: format-files}
+     8	      format_stdin: {tool: isort, op: format}
+     9	tests:
+    10	  match:
+    11	    - files:
+    12	        pyproject.toml: "[tool.isort]\nprofile = \"black\"\n"
+    13	        app.py: "import sys\nimport os\n\nprint(os, sys)\n"
+    14	    # the project's settings are the ones applied: with force_single_line, a combined import is out of order
+    15	    - files:
+    16	        pyproject.toml: "[tool.isort]\nforce_single_line = true\n"
+    17	        app.py: "from os import path, sep\n\nprint(path, sep)\n"
+    18	  no_match:
+    19	    - files:
+    20	        pyproject.toml: "[tool.isort]\nprofile = \"black\"\n"
+    21	        app.py: "import os\nimport sys\n\nprint(os, sys)\n"
+    22	    - files:
+    23	        pyproject.toml: "[tool.isort]\nforce_single_line = true\n"
+    24	        app.py: "from os import path\nfrom os import sep\n\nprint(path, sep)\n"
+=== packs/python/isort/tools/isort.yaml
+     1	# isort, the project's own (§16), else Forge's pin. What changed between its releases, for what Forge asks of it
+     2	# (`--check-only`, `--quiet`, `--filename` with `-`):
+     3	#
+     4	# - 5.7.0 is the oldest covered: `--filename <path> -` (stdin's code sorted on stdout, the settings and sections
+     5	#   found for that path) is 5.7.0 and later, before it a usage error; 5.0.x does not start at all (it imports
+     6	#   distutils, and its vendored toml needs a toml package it does not declare). From 5.1.0 to 9.0.2 (verified 5.1.0, 5.5.0, 5.10.1, 5.13.2, 6.0.1, 7.0.0, 9.0.2
+     7	#   on Python 3.11 and 3.12) an unsorted file is `ERROR: <absolute path> Imports are incorrectly sorted and/or
+     8	#   formatted.` on stderr (exit 1), a file it cannot parse `ERROR: isort was told to sort imports within code that
+     9	#   contains syntax errors: <why>` (exit 1), and `isort <files>` rewrites them in place.
+    10	# - `format-check` walks `.` with `--skip-gitignore`, so what .gitignore ignores (a venv, build output) is not
+    11	#   read; 5.9.0 passes every walked path to one `git check-ignore` command line, which overflows on a large tree
+    12	#   (fixed in 5.9.1), so it walks without the flag.
+    13	# - An unknown option is argparse's usage error: `isort: error: unrecognized arguments: ...` on stderr, exit 2.
+    14	
+    15	description: isort, the project's own
+    16	source:
+    17	  - {project: {declared: true}}
+    18	  - pinned
+    19	packages: {pypi: isort}
+    20	preferred:
+    21	  tool: ruff
+    22	  guide: |
+    23	    ruff's I rules sort imports near-equivalently to isort with `profile = "black"`; the official FAQ lists the few
+    24	    differences (aliased imports, inline comments).
+    25	    - Settings: `[tool.isort] known_first_party` becomes `[tool.ruff.lint.isort] known-first-party`, and so on for
+    26	      the keys ruff supports; select I under `[tool.ruff.lint] extend-select`.
+    27	    - Swap isort for ruff in the dev dependencies, pre-commit and CI together, then remove [tool.isort].
+    28	  sources:
+    29	    - "https://docs.astral.sh/ruff/faq/"
+    30	versions:
+    31	  verified: "9.0.2"
+    32	  ranges:
+    33	    - from: "5.7.0"
+    34	      to: "5.9.0"
+    35	      source: "isort 5.7.0 (`--filename` for stdin); CHANGELOG.md 5.2.0: `--skip-gitignore` (#960)"
+    36	      ops:
+    37	        "format-files": [--quiet, '{files}']
+    38	        "format-check": [--check-only, --quiet, --skip-gitignore]
+    39	        "format": [--quiet, --filename, '{file}', '-']
+    40	    - from: "5.9.0"
+    41	      to: "5.9.1"
+    42	      source: "isort CHANGELOG.md 5.9.1: Fixed #1758, projects with many files and skip_gitignore set can lead to a command-line overload"
+    43	      ops:
+    44	        "format-files": [--quiet, '{files}']
+    45	        "format-check": [--check-only, --quiet]
+    46	        "format": [--quiet, --filename, '{file}', '-']
+    47	    - from: "5.9.1"
+    48	      source: "isort CHANGELOG.md 5.9.1 (#1758, `git check-ignore --stdin`); 5.11.0 (#1895, skip-gitignore keeps what `git ls-files` and `git ls-files --others --exclude-standard` list); verified 5.10.1, 5.13.2, 6.0.1, 7.0.0, 9.0.2"
+    49	      ops:
+    50	        "format-files": [--quiet, '{files}']
+    51	        "format-check": [--check-only, --quiet, --skip-gitignore]
+    52	        "format": [--quiet, --filename, '{file}', '-']
+    53	operations:
+    54	  "format-files": {rest: true, files: many}
+    55	  "format-check": {rest: true}
+    56	  "format": {files: one, stdin: true, formats: true}
+    57	usage: {exit: [2], pattern: "^isort: error: "}
+    58	errors: {stream: stderr, lines: '^ERROR: isort was told'}
+    59	needs: [{ecosystem: pypi, name: python, from: "3.0.0"}]
+    60	diagnostics:
+    61	  lines:
+    62	    - {pattern: '^ERROR: (?P<path>.+?) Imports are incorrectly sorted and/or formatted\.$', message: "This file's imports are not sorted as isort sorts them."}
+    63	    - {pattern: '^ERROR: isort was told to sort imports within code that contains syntax errors: (?P<message>.*)$'}
+    64	provision:
+    65	  version: "9.0.2"
+    66	  package:
+    67	    from: pypi
+    68	    name: "isort"
+    69	  # on the agent's PATH where the project declares isort (06.101); Forge's pin stands in when its environment has none
+    70	  path: [isort]
+=== packs/python/jupyter/capabilities/run-notebook.yaml
+     1	# Procedure after jupyter-notebook, https://github.com/openai/skills (skills/.curated/jupyter-notebook),
+     2	# written here from scratch (the repository states no license).
+     3	description: Running a notebook top to bottom headless and reading its cell outputs and errors.
+     4	relevant:
+     5	  - The task creates or edits a Jupyter notebook.
+     6	  - The task is to find why a notebook fails or gives wrong output.
+     7	deliver: on-demand
+     8	text: |
+     9	  Run the notebook from a clean kernel, in order:
+    10	
+    11	  1. `jupyter nbconvert --to notebook --execute <nb>.ipynb --output /tmp/<nb>.executed.ipynb` (add `--ExecutePreprocessor.timeout=600` for long cells). It stops at the first cell that raises and prints the traceback with the cell's source.
+    12	  2. Read the outputs of the executed copy: `jupyter nbconvert --to markdown /tmp/<nb>.executed.ipynb --stdout`, or with Python: `nbformat.read(path, as_version=4)` and each cell's `outputs`.
+    13	  3. Fix the cell, rerun from the top: a notebook that only works when cells run out of order is not fixed.
+    14	
+    15	  Write the executed copy outside the repository unless the task asks for the outputs to be saved in the notebook.
+=== packs/python/jupyter/pack.yaml
+     1	description: Jupyter notebooks in the repository.
+     2	when:
+     3	  files: ["**/*.ipynb"]
+     4	norms:
+     5	  - text: |
+     6	      Notebooks are committed with their outputs cleared and execution counts null.
+=== packs/python/jupyter/rules/no-outputs.yaml
+     1	description: "Notebooks are committed without outputs or execution counts (nbformat's output_type and a non-null execution_count): outputs carry data, credentials and large blobs into the history. Clear them (jupyter nbconvert --clear-output --inplace, or nbstripout)."
+     2	scope: {files: ["**/*.ipynb"]}
+     3	enforce:
+     4	  - grep:
+     5	      pattern: "\"(output_type|execution_count)\"\\s*:\\s*(\"|[0-9])"
+     6	tests:
+     7	  match:
+     8	    - files:
+     9	        example.ipynb: "{\n \"cells\": [\n  {\n   \"cell_type\": \"code\",\n   \"execution_count\": 3,\n   \"metadata\": {},\n   \"outputs\": [\n    {\n     \"name\": \"stdout\",\n     \"output_type\": \"stream\",\n     \"text\": [\"42\\n\"]\n    }\n   ],\n   \"source\": [\"print(42)\"]\n  }\n ]\n}\n"
+    10	  no_match:
+    11	    - files:
+    12	        example.ipynb: "{\n \"cells\": [\n  {\n   \"cell_type\": \"code\",\n   \"execution_count\": null,\n   \"metadata\": {},\n   \"outputs\": [],\n   \"source\": [\"print(\\\"output_type\\\")\"]\n  }\n ]\n}\n"
+=== packs/python/kafka/pack.yaml
+     1	# A service pack: the Python code talks to Kafka (Testcontainers' kafka module,
+     2	# packs/testcontainers/data/compose-services.yaml).
+     3	description: The Python code uses Kafka, through a client it declares.
+     4	when:
+     5	  dep: {ecosystem: pypi, name: [kafka-python, confluent-kafka, aiokafka]}
+=== packs/python/langchain/pack.yaml
+     1	description: LangChain loaders, tools and serialization.
+     2	when:
+     3	  # a project that declares only langchain (its langchain-core is transitive) is seen too
+     4	  dep: {ecosystem: pypi, name: [langchain-core, langchain]}
+     5	migrations:
+     6	  - name: langchain-python-1
+     7	    from: LangChain 0.x
+     8	    to: LangChain 1
+     9	    when:
+    10	      any:
+    11	        - dep: {ecosystem: pypi, name: langchain, version: "<1.0.0"}
+    12	        - dep: {ecosystem: pypi, name: langchain-core, version: "<1.0.0"}
+    13	    guide: |
+    14	      langchain 1.0 and langchain-core 1.0 need Python 3.10 (3.11 from langchain 1.5 / langchain-core 1.8).
+    15	      - The `langchain` namespace keeps only agents, messages, tools, chat models and embeddings. Legacy chains
+    16	        (`LLMChain`, `ConversationChain`), retrievers, the indexing API, `hub` and the community re-exports move to
+    17	        the `langchain-classic` package: install it and import from `langchain_classic` (e.g.
+    18	        `from langchain_classic.chains import LLMChain`).
+    19	      - Agents: `langgraph.prebuilt.create_react_agent` is replaced by `langchain.agents.create_agent`.
+    20	      - APIs already deprecated for 1.0 are deleted. `message.text()` is a property (`message.text`).
+    21	      - Custom chat models' `bind_tools` returns `Runnable[LanguageModelInput, AIMessage]`.
+    22	    sources: ["https://docs.langchain.com/oss/python/migrate/langchain-v1"]
+=== packs/python/langchain/rules/banned-api.yaml
+     1	description: "No import or call of the APIs banned here in langchain code: use the replacement ruff's message names."
+     2	scope: {"language": "python"}
+     3	enforce:
+     4	  # No langchain_classic imports (LLMChain, ConversationChain, RetrievalQA, initialize_agent, AgentExecutor, ...): the legacy chains and agents left langchain 1.0. Compose LCEL runnables, or use langchain.agents.create_agent or LangGraph.
+     5	  # No PythonREPLTool, PythonAstREPLTool or PythonREPL (langchain_experimental): they run model-written code in the app's process, with its permissions and secrets.
+     6	  # No langchain_community class that LangChain deprecated in favour of a partner package (ChatOpenAI, OpenAIEmbeddings, HuggingFaceEmbeddings, Chroma, Ollama, ...): import it from that package (langchain_openai, langchain_huggingface, langchain_chroma, langchain_ollama, ...). The list is langchain-community 0.4.2's @deprecated(alternative_import=...) classes, at their defining module and their package re-export.
+     7	  - tool:
+     8	      tool: ruff
+     9	      codes: [TID251]
+    10	      settings:
+    11	        lint:
+    12	          flake8-tidy-imports:
+    13	            banned-api:
+    14	              langchain_classic:
+    15	                msg: legacy chains and agents; use LCEL runnables, langchain.agents.create_agent or LangGraph
+    16	              langchain_experimental.tools.PythonREPLTool:
+    17	                msg: runs model-written code in-process; run it in a sandbox
+    18	              langchain_experimental.tools.PythonAstREPLTool:
+    19	                msg: runs model-written code in-process; run it in a sandbox
+    20	              langchain_experimental.tools.python.tool.PythonREPLTool:
+    21	                msg: runs model-written code in-process; run it in a sandbox
+    22	              langchain_experimental.tools.python.tool.PythonAstREPLTool:
+    23	                msg: runs model-written code in-process; run it in a sandbox
+    24	              langchain_experimental.utilities.PythonREPL:
+    25	                msg: runs model-written code in-process; run it in a sandbox
+    26	              langchain_experimental.utilities.python.PythonREPL:
+    27	                msg: runs model-written code in-process; run it in a sandbox
+    28	              langchain_community.chains.graph_qa.cypher.GraphCypherQAChain:
+    29	                msg: use langchain_neo4j.GraphCypherQAChain
+    30	              langchain_community.chains.graph_qa.cypher_utils.CypherQueryCorrector:
+    31	                msg: use langchain_neo4j.chains.graph_qa.cypher_utils.CypherQueryCorrector
+    32	              langchain_community.chat_models.openai.ChatOpenAI:
+    33	                msg: use langchain_openai.ChatOpenAI
+    34	              langchain_community.document_loaders.ApifyDatasetLoader:
+    35	                msg: use langchain_apify.ApifyDatasetLoader
+    36	              langchain_community.document_loaders.AstraDBLoader:
+    37	                msg: use langchain_astradb.AstraDBLoader
+    38	              langchain_community.document_loaders.AzureBlobStorageContainerLoader:
+    39	                msg: use langchain_azure_storage.document_loaders.AzureBlobStorageLoader
+    40	              langchain_community.document_loaders.AzureBlobStorageFileLoader:
+    41	                msg: use langchain_azure_storage.document_loaders.AzureBlobStorageLoader
+    42	              langchain_community.document_loaders.BigQueryLoader:
+    43	                msg: use langchain_google_community.BigQueryLoader
+    44	              langchain_community.document_loaders.DocugamiLoader:
+    45	                msg: use docugami_langchain.DocugamiLoader
+    46	              langchain_community.document_loaders.GCSDirectoryLoader:
+    47	                msg: use langchain_google_community.GCSDirectoryLoader
+    48	              langchain_community.document_loaders.GCSFileLoader:
+    49	                msg: use langchain_google_community.GCSFileLoader
+    50	              langchain_community.document_loaders.GoogleDriveLoader:
+    51	                msg: use langchain_google_community.GoogleDriveLoader
+    52	              langchain_community.document_loaders.GoogleSpeechToTextLoader:
+    53	                msg: use langchain_google_community.SpeechToTextLoader
+    54	              langchain_community.document_loaders.UnstructuredAPIFileIOLoader:
+    55	                msg: use langchain_unstructured.UnstructuredLoader
+    56	              langchain_community.document_loaders.UnstructuredAPIFileLoader:
+    57	                msg: use langchain_unstructured.UnstructuredLoader
+    58	              langchain_community.document_loaders.UnstructuredFileIOLoader:
+    59	                msg: use langchain_unstructured.UnstructuredLoader
+    60	              langchain_community.document_loaders.UnstructuredFileLoader:
+    61	                msg: use langchain_unstructured.UnstructuredLoader
+    62	              langchain_community.document_loaders.apify_dataset.ApifyDatasetLoader:
+    63	                msg: use langchain_apify.ApifyDatasetLoader
+    64	              langchain_community.document_loaders.astradb.AstraDBLoader:
+    65	                msg: use langchain_astradb.AstraDBLoader
+    66	              langchain_community.document_loaders.azure_blob_storage_container.AzureBlobStorageContainerLoader:
+    67	                msg: use langchain_azure_storage.document_loaders.AzureBlobStorageLoader
+    68	              langchain_community.document_loaders.azure_blob_storage_file.AzureBlobStorageFileLoader:
+    69	                msg: use langchain_azure_storage.document_loaders.AzureBlobStorageLoader
+    70	              langchain_community.document_loaders.bigquery.BigQueryLoader:
+    71	                msg: use langchain_google_community.BigQueryLoader
+    72	              langchain_community.document_loaders.docugami.DocugamiLoader:
+    73	                msg: use docugami_langchain.DocugamiLoader
+    74	              langchain_community.document_loaders.gcs_directory.GCSDirectoryLoader:
+    75	                msg: use langchain_google_community.GCSDirectoryLoader
+    76	              langchain_community.document_loaders.gcs_file.GCSFileLoader:
+    77	                msg: use langchain_google_community.GCSFileLoader
+    78	              langchain_community.document_loaders.google_speech_to_text.GoogleSpeechToTextLoader:
+    79	                msg: use langchain_google_community.SpeechToTextLoader
+    80	              langchain_community.document_loaders.googledrive.GoogleDriveLoader:
+    81	                msg: use langchain_google_community.GoogleDriveLoader
+    82	              langchain_community.document_loaders.parsers.DocAIParser:
+    83	                msg: use langchain_google_community.DocAIParser
+    84	              langchain_community.document_loaders.parsers.docai.DocAIParser:
+    85	                msg: use langchain_google_community.DocAIParser
+    86	              langchain_community.document_loaders.unstructured.UnstructuredAPIFileIOLoader:
+    87	                msg: use langchain_unstructured.UnstructuredLoader
+    88	              langchain_community.document_loaders.unstructured.UnstructuredAPIFileLoader:
+    89	                msg: use langchain_unstructured.UnstructuredLoader
+    90	              langchain_community.document_loaders.unstructured.UnstructuredFileIOLoader:
+    91	                msg: use langchain_unstructured.UnstructuredLoader
+    92	              langchain_community.document_loaders.unstructured.UnstructuredFileLoader:
+    93	                msg: use langchain_unstructured.UnstructuredLoader
+    94	              langchain_community.document_transformers.GoogleTranslateTransformer:
+    95	                msg: use langchain_google_community.DocAIParser
+    96	              langchain_community.document_transformers.google_translate.GoogleTranslateTransformer:
+    97	                msg: use langchain_google_community.DocAIParser
+    98	              langchain_community.embeddings.AzureOpenAIEmbeddings:
+    99	                msg: use langchain_openai.AzureOpenAIEmbeddings
+   100	              langchain_community.embeddings.BedrockEmbeddings:
+   101	                msg: use langchain_aws.BedrockEmbeddings
+   102	              langchain_community.embeddings.CohereEmbeddings:
+   103	                msg: use langchain_cohere.CohereEmbeddings
+   104	              langchain_community.embeddings.DatabricksEmbeddings:
+   105	                msg: use databricks_langchain.DatabricksEmbeddings
+   106	              langchain_community.embeddings.GigaChatEmbeddings:
+   107	                msg: use langchain_gigachat.GigaChatEmbeddings
+   108	              langchain_community.embeddings.HuggingFaceBgeEmbeddings:
+   109	                msg: use langchain_huggingface.HuggingFaceEmbeddings
+   110	              langchain_community.embeddings.HuggingFaceEmbeddings:
+   111	                msg: use langchain_huggingface.HuggingFaceEmbeddings
+   112	              langchain_community.embeddings.HuggingFaceHubEmbeddings:
+   113	                msg: use langchain_huggingface.HuggingFaceEndpointEmbeddings
+   114	              langchain_community.embeddings.HuggingFaceInferenceAPIEmbeddings:
+   115	                msg: use langchain_huggingface.HuggingFaceEndpointEmbeddings
+   116	              langchain_community.embeddings.HuggingFaceInstructEmbeddings:
+   117	                msg: use langchain_huggingface.HuggingFaceEmbeddings
+   118	              langchain_community.embeddings.OllamaEmbeddings:
+   119	                msg: use langchain_ollama.OllamaEmbeddings
+   120	              langchain_community.embeddings.OpenAIEmbeddings:
+   121	                msg: use langchain_openai.OpenAIEmbeddings
+   122	              langchain_community.embeddings.SambaStudioEmbeddings:
+   123	                msg: use langchain_sambanova.SambaStudioEmbeddings
+   124	              langchain_community.embeddings.SolarEmbeddings:
+   125	                msg: use langchain_upstage.ChatUpstage
+   126	              langchain_community.embeddings.VertexAIEmbeddings:
+   127	                msg: use langchain_google_vertexai.VertexAIEmbeddings
+   128	              langchain_community.embeddings.VoyageEmbeddings:
+   129	                msg: use langchain_voyageai.VoyageAIEmbeddings
+   130	              langchain_community.embeddings.azure_openai.AzureOpenAIEmbeddings:
+   131	                msg: use langchain_openai.AzureOpenAIEmbeddings
+   132	              langchain_community.embeddings.bedrock.BedrockEmbeddings:
+   133	                msg: use langchain_aws.BedrockEmbeddings
+   134	              langchain_community.embeddings.cloudflare_workersai.CloudflareWorkersAIEmbeddings:
+   135	                msg: use langchain_cloudflare.CloudflareWorkersAIEmbeddings
+   136	              langchain_community.embeddings.cohere.CohereEmbeddings:
+   137	                msg: use langchain_cohere.CohereEmbeddings
+   138	              langchain_community.embeddings.databricks.DatabricksEmbeddings:
+   139	                msg: use databricks_langchain.DatabricksEmbeddings
+   140	              langchain_community.embeddings.gigachat.GigaChatEmbeddings:
+   141	                msg: use langchain_gigachat.GigaChatEmbeddings
+   142	              langchain_community.embeddings.huggingface.HuggingFaceBgeEmbeddings:
+   143	                msg: use langchain_huggingface.HuggingFaceEmbeddings
+   144	              langchain_community.embeddings.huggingface.HuggingFaceEmbeddings:
+   145	                msg: use langchain_huggingface.HuggingFaceEmbeddings
+   146	              langchain_community.embeddings.huggingface.HuggingFaceInferenceAPIEmbeddings:
+   147	                msg: use langchain_huggingface.HuggingFaceEndpointEmbeddings
+   148	              langchain_community.embeddings.huggingface.HuggingFaceInstructEmbeddings:
+   149	                msg: use langchain_huggingface.HuggingFaceEmbeddings
+   150	              langchain_community.embeddings.huggingface_hub.HuggingFaceHubEmbeddings:
+   151	                msg: use langchain_huggingface.HuggingFaceEndpointEmbeddings
+   152	              langchain_community.embeddings.ollama.OllamaEmbeddings:
+   153	                msg: use langchain_ollama.OllamaEmbeddings
+   154	              langchain_community.embeddings.openai.OpenAIEmbeddings:
+   155	                msg: use langchain_openai.OpenAIEmbeddings
+   156	              langchain_community.embeddings.sambanova.SambaStudioEmbeddings:
+   157	                msg: use langchain_sambanova.SambaStudioEmbeddings
+   158	              langchain_community.embeddings.solar.SolarEmbeddings:
+   159	                msg: use langchain_upstage.ChatUpstage
+   160	              langchain_community.embeddings.vertexai.VertexAIEmbeddings:
+   161	                msg: use langchain_google_vertexai.VertexAIEmbeddings
+   162	              langchain_community.embeddings.voyageai.VoyageEmbeddings:
+   163	                msg: use langchain_voyageai.VoyageAIEmbeddings
+   164	              langchain_community.graphs.Neo4jGraph:
+   165	                msg: use langchain_neo4j.Neo4jGraph
+   166	              langchain_community.graphs.NeptuneAnalyticsGraph:
+   167	                msg: use langchain_aws.NeptuneAnalyticsGraph
+   168	              langchain_community.graphs.NeptuneGraph:
+   169	                msg: use langchain_aws.NeptuneGraph
+   170	              langchain_community.graphs.NeptuneRdfGraph:
+   171	                msg: use langchain_aws.NeptuneRdfGraph
+   172	              langchain_community.graphs.neo4j_graph.Neo4jGraph:
+   173	                msg: use langchain_neo4j.Neo4jGraph
+   174	              langchain_community.graphs.neptune_graph.NeptuneAnalyticsGraph:
+   175	                msg: use langchain_aws.NeptuneAnalyticsGraph
+   176	              langchain_community.graphs.neptune_graph.NeptuneGraph:
+   177	                msg: use langchain_aws.NeptuneGraph
+   178	              langchain_community.graphs.neptune_rdf_graph.NeptuneRdfGraph:
+   179	                msg: use langchain_aws.NeptuneRdfGraph
+   180	              langchain_community.llms.Anthropic:
+   181	                msg: use langchain_anthropic.AnthropicLLM
+   182	              langchain_community.llms.AzureOpenAI:
+   183	                msg: use langchain_openai.AzureOpenAI
+   184	              langchain_community.llms.Bedrock:
+   185	                msg: use langchain_aws.BedrockLLM
+   186	              langchain_community.llms.Cohere:
+   187	                msg: use langchain_cohere.Cohere
+   188	              langchain_community.llms.Databricks:
+   189	                msg: use databricks_langchain.ChatDatabricks
+   190	              langchain_community.llms.Fireworks:
+   191	                msg: use langchain_fireworks.Fireworks
+   192	              langchain_community.llms.GooglePalm:
+   193	                msg: use langchain_google_genai.GoogleGenerativeAI
+   194	              langchain_community.llms.HuggingFaceEndpoint:
+   195	                msg: use langchain_huggingface.HuggingFaceEndpoint
+   196	              langchain_community.llms.HuggingFaceHub:
+   197	                msg: use langchain_huggingface.HuggingFaceEndpoint
+   198	              langchain_community.llms.HuggingFacePipeline:
+   199	                msg: use langchain_huggingface.HuggingFacePipeline
+   200	              langchain_community.llms.HuggingFaceTextGenInference:
+   201	                msg: use langchain_huggingface.HuggingFaceEndpoint
+   202	              langchain_community.llms.Ollama:
+   203	                msg: use langchain_ollama.OllamaLLM
+   204	              langchain_community.llms.OpenAI:
+   205	                msg: use langchain_openai.OpenAI
+   206	              langchain_community.llms.OpenAIChat:
+   207	                msg: use langchain_openai.ChatOpenAI
+   208	              langchain_community.llms.PredictionGuard:
+   209	                msg: use langchain_predictionguard.PredictionGuard
+   210	              langchain_community.llms.SagemakerEndpoint:
+   211	                msg: use langchain_aws.llms.SagemakerEndpoint
+   212	              langchain_community.llms.Together:
+   213	                msg: use langchain_together.Together
+   214	              langchain_community.llms.VertexAI:
+   215	                msg: use langchain_google_vertexai.VertexAI
+   216	              langchain_community.llms.VertexAIModelGarden:
+   217	                msg: use langchain_google_vertexai.VertexAIModelGarden
+   218	              langchain_community.llms.WatsonxLLM:
+   219	                msg: use langchain_ibm.WatsonxLLM
+   220	              langchain_community.llms.anthropic.Anthropic:
+   221	                msg: use langchain_anthropic.AnthropicLLM
+   222	              langchain_community.llms.bedrock.Bedrock:
+   223	                msg: use langchain_aws.BedrockLLM
+   224	              langchain_community.llms.cohere.BaseCohere:
+   225	                msg: use langchain_cohere.BaseCohere
+   226	              langchain_community.llms.cohere.Cohere:
+   227	                msg: use langchain_cohere.Cohere
+   228	              langchain_community.llms.databricks.Databricks:
+   229	                msg: use databricks_langchain.ChatDatabricks
+   230	              langchain_community.llms.fireworks.Fireworks:
+   231	                msg: use langchain_fireworks.Fireworks
+   232	              langchain_community.llms.google_palm.GooglePalm:
+   233	                msg: use langchain_google_genai.GoogleGenerativeAI
+   234	              langchain_community.llms.huggingface_endpoint.HuggingFaceEndpoint:
+   235	                msg: use langchain_huggingface.HuggingFaceEndpoint
+   236	              langchain_community.llms.huggingface_hub.HuggingFaceHub:
+   237	                msg: use langchain_huggingface.HuggingFaceEndpoint
+   238	              langchain_community.llms.huggingface_pipeline.HuggingFacePipeline:
+   239	                msg: use langchain_huggingface.HuggingFacePipeline
+   240	              langchain_community.llms.huggingface_text_gen_inference.HuggingFaceTextGenInference:
+   241	                msg: use langchain_huggingface.HuggingFaceEndpoint
+   242	              langchain_community.llms.ollama.Ollama:
+   243	                msg: use langchain_ollama.OllamaLLM
+   244	              langchain_community.llms.openai.AzureOpenAI:
+   245	                msg: use langchain_openai.AzureOpenAI
+   246	              langchain_community.llms.openai.OpenAI:
+   247	                msg: use langchain_openai.OpenAI
+   248	              langchain_community.llms.openai.OpenAIChat:
+   249	                msg: use langchain_openai.ChatOpenAI
+   250	              langchain_community.llms.predictionguard.PredictionGuard:
+   251	                msg: use langchain_predictionguard.PredictionGuard
+   252	              langchain_community.llms.sagemaker_endpoint.SagemakerEndpoint:
+   253	                msg: use langchain_aws.llms.SagemakerEndpoint
+   254	              langchain_community.llms.together.Together:
+   255	                msg: use langchain_together.Together
+   256	              langchain_community.llms.vertexai.VertexAI:
+   257	                msg: use langchain_google_vertexai.VertexAI
+   258	              langchain_community.llms.vertexai.VertexAIModelGarden:
+   259	                msg: use langchain_google_vertexai.VertexAIModelGarden
+   260	              langchain_community.llms.watsonxllm.WatsonxLLM:
+   261	                msg: use langchain_ibm.WatsonxLLM
+   262	              langchain_community.query_constructors.neo4j.Neo4jTranslator:
+   263	                msg: use langchain_neo4j.query_constructors.neo4j.Neo4jTranslator
+   264	              langchain_community.retrievers.AmazonKendraRetriever:
+   265	                msg: use langchain_aws.AmazonKendraRetriever
+   266	              langchain_community.retrievers.AmazonKnowledgeBasesRetriever:
+   267	                msg: use langchain_aws.AmazonKnowledgeBasesRetriever
+   268	              langchain_community.retrievers.CohereRagRetriever:
+   269	                msg: use langchain_cohere.CohereRagRetriever
+   270	              langchain_community.retrievers.GoogleDocumentAIWarehouseRetriever:
+   271	                msg: use langchain_google_community.DocumentAIWarehouseRetriever
+   272	              langchain_community.retrievers.GoogleVertexAIMultiTurnSearchRetriever:
+   273	                msg: use langchain_google_community.VertexAIMultiTurnSearchRetriever
+   274	              langchain_community.retrievers.GoogleVertexAISearchRetriever:
+   275	                msg: use langchain_google_community.VertexAISearchRetriever
+   276	              langchain_community.retrievers.WeaviateHybridSearchRetriever:
+   277	                msg: use langchain_weaviate.WeaviateVectorStore
+   278	              langchain_community.retrievers.bedrock.AmazonKnowledgeBasesRetriever:
+   279	                msg: use langchain_aws.AmazonKnowledgeBasesRetriever
+   280	              langchain_community.retrievers.cohere_rag_retriever.CohereRagRetriever:
+   281	                msg: use langchain_cohere.CohereRagRetriever
+   282	              langchain_community.retrievers.google_cloud_documentai_warehouse.GoogleDocumentAIWarehouseRetriever:
+   283	                msg: use langchain_google_community.DocumentAIWarehouseRetriever
+   284	              langchain_community.retrievers.google_vertex_ai_search.GoogleVertexAIMultiTurnSearchRetriever:
+   285	                msg: use langchain_google_community.VertexAIMultiTurnSearchRetriever
+   286	              langchain_community.retrievers.google_vertex_ai_search.GoogleVertexAISearchRetriever:
+   287	                msg: use langchain_google_community.VertexAISearchRetriever
+   288	              langchain_community.retrievers.kendra.AmazonKendraRetriever:
+   289	                msg: use langchain_aws.AmazonKendraRetriever
+   290	              langchain_community.retrievers.weaviate_hybrid_search.WeaviateHybridSearchRetriever:
+   291	                msg: use langchain_weaviate.WeaviateVectorStore
+   292	              langchain_community.storage.AstraDBByteStore:
+   293	                msg: use langchain_astradb.AstraDBByteStore
+   294	              langchain_community.storage.AstraDBStore:
+   295	                msg: use langchain_astradb.AstraDBStore
+   296	              langchain_community.storage.astradb.AstraDBByteStore:
+   297	                msg: use langchain_astradb.AstraDBByteStore
+   298	              langchain_community.storage.astradb.AstraDBStore:
+   299	                msg: use langchain_astradb.AstraDBStore
+   300	              langchain_community.tools.GoogleCloudTextToSpeechTool:
+   301	                msg: use langchain_google_community.TextToSpeechTool
+   302	              langchain_community.tools.TavilyAnswer:
+   303	                msg: use langchain_tavily.TavilySearch
+   304	              langchain_community.tools.TavilySearchResults:
+   305	                msg: use langchain_tavily.TavilySearch
+   306	              langchain_community.tools.databricks.UCFunctionToolkit:
+   307	                msg: use databricks_langchain.uc_ai.UCFunctionToolkit
+   308	              langchain_community.tools.databricks.tool.UCFunctionToolkit:
+   309	                msg: use databricks_langchain.uc_ai.UCFunctionToolkit
+   310	              langchain_community.tools.google_cloud.GoogleCloudTextToSpeechTool:
+   311	                msg: use langchain_google_community.TextToSpeechTool
+   312	              langchain_community.tools.google_cloud.texttospeech.GoogleCloudTextToSpeechTool:
+   313	                msg: use langchain_google_community.TextToSpeechTool
+   314	              langchain_community.tools.tavily_search.TavilyAnswer:
+   315	                msg: use langchain_tavily.TavilySearch
+   316	              langchain_community.tools.tavily_search.TavilySearchResults:
+   317	                msg: use langchain_tavily.TavilySearch
+   318	              langchain_community.tools.tavily_search.tool.TavilyAnswer:
+   319	                msg: use langchain_tavily.TavilySearch
+   320	              langchain_community.tools.tavily_search.tool.TavilySearchResults:
+   321	                msg: use langchain_tavily.TavilySearch
+   322	              langchain_community.utilities.ApifyWrapper:
+   323	                msg: use langchain_apify.ApifyWrapper
+   324	              langchain_community.utilities.apify.ApifyWrapper:
+   325	                msg: use langchain_apify.ApifyWrapper
+   326	              langchain_community.utilities.google_search.GoogleSearchAPIWrapper:
+   327	                msg: use langchain_google_community.GoogleSearchAPIWrapper
+   328	              langchain_community.vectorstores.AstraDB:
+   329	                msg: use langchain_astradb.AstraDBVectorStore
+   330	              langchain_community.vectorstores.AzureCosmosDBNoSqlVectorSearch:
+   331	                msg: use langchain_azure_ai.vectorstores.AzureCosmosDBNoSqlVectorSearch
+   332	              langchain_community.vectorstores.BigQueryVectorSearch:
+   333	                msg: use langchain_google_community.BigQueryVectorSearch
+   334	              langchain_community.vectorstores.Chroma:
+   335	                msg: use langchain_chroma.Chroma
+   336	              langchain_community.vectorstores.CouchbaseVectorStore:
+   337	                msg: use langchain_couchbase.CouchbaseSearchVectorStore
+   338	              langchain_community.vectorstores.Redis:
+   339	                msg: use langchain_redis.RedisVectorStore
+   340	              langchain_community.vectorstores.astradb.AstraDB:
+   341	                msg: use langchain_astradb.AstraDBVectorStore
+   342	              langchain_community.vectorstores.azure_cosmos_db_no_sql.AzureCosmosDBNoSqlVectorSearch:
+   343	                msg: use langchain_azure_ai.vectorstores.AzureCosmosDBNoSqlVectorSearch
+   344	              langchain_community.vectorstores.bigquery_vector_search.BigQueryVectorSearch:
+   345	                msg: use langchain_google_community.BigQueryVectorSearch
+   346	              langchain_community.vectorstores.chroma.Chroma:
+   347	                msg: use langchain_chroma.Chroma
+   348	              langchain_community.vectorstores.couchbase.CouchbaseVectorStore:
+   349	                msg: use langchain_couchbase.CouchbaseSearchVectorStore
+   350	              langchain_community.vectorstores.milvus.Milvus:
+   351	                msg: use langchain_milvus.MilvusVectorStore
+   352	              langchain_community.vectorstores.redis.Redis:
+   353	                msg: use langchain_redis.RedisVectorStore
+   354	              langchain_community.vectorstores.redis.base.Redis:
+   355	                msg: use langchain_redis.RedisVectorStore
+   356	tests:
+   357	  match:
+   358	    - files:
+   359	        example.py: "from langchain_classic.chains import LLMChain\n\nchain = LLMChain(llm=llm, prompt=prompt)\n"
+   360	    - files:
+   361	        example.py: "import langchain_classic.agents\n\nagent = langchain_classic.agents.initialize_agent(tools, llm)\n"
+   362	    - files:
+   363	        example.py: "from langchain_experimental.tools import PythonREPLTool\n\ntools = [PythonREPLTool()]\n"
+   364	    - files:
+   365	        example.py: "from langchain_experimental.tools.python.tool import PythonAstREPLTool\n\ntool = PythonAstREPLTool(locals={\"df\": df})\n"
+   366	    - files:
+   367	        example.py: "from langchain_experimental.utilities import PythonREPL\n\nrepl = PythonREPL()\n"
+   368	    - files:
+   369	        example.py: "from langchain_community.chat_models.openai import ChatOpenAI\n\nllm = ChatOpenAI(model=\"gpt-5\")\n"
+   370	    - files:
+   371	        example.py: "from langchain_community.embeddings import HuggingFaceEmbeddings\n\nembeddings = HuggingFaceEmbeddings()\n"
+   372	    - files:
+   373	        example.py: "import langchain_community.vectorstores as vs\n\nstore = vs.Chroma(collection_name=\"docs\")\n"
+   374	  no_match:
+   375	    - files:
+   376	        example.py: "from langchain.agents import create_agent\n\nagent = create_agent(model=\"claude-opus-5-5\", tools=tools)\n"
+   377	    - files:
+   378	        example.py: "from langchain_core.output_parsers import StrOutputParser\n\nchain = prompt | llm | StrOutputParser()\n"
+   379	    - files:
+   380	        example.py: "from langchain_experimental.text_splitter import SemanticChunker\n\nsplitter = SemanticChunker(embeddings)\n"
+   381	    - files:
+   382	        example.py: "from langchain_openai import ChatOpenAI\n\nllm = ChatOpenAI(model=\"gpt-5\")\n"
+   383	    - files:
+   384	        example.py: "from langchain_community.document_loaders import PyPDFLoader\n\nloader = PyPDFLoader(\"report.pdf\")\n"
+   385	  deps: [{ecosystem: pypi, name: langchain-core, version: 1.9.1}]

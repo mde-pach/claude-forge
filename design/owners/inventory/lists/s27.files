@@ -1,0 +1,13 @@
+spec/01-principles.md	548
+spec/02-packs.md	239
+spec/03-conditions-and-facts.md	388
+spec/04-rules-and-policies.md	742
+spec/05-norms-capabilities-setups.md	547
+spec/06-tools.md	1065
+spec/07-decisions.md	174
+spec/08-runs.md	339
+spec/09-session.md	513
+spec/10-apply.md	396
+spec/11-outputs-and-cli.md	338
+spec/12-distribution.md	227
+spec/README.md	23

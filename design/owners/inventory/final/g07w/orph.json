@@ -1,0 +1,22 @@
+[
+ [
+  "ver/g07:missed0",
+  "forge-guard line/walk.rs ~214-226 Walker::declaration: `export PATH+=:/x` is recorded as assigns (\"PATH\", \":/x\") and word \"PATH=:/x\": an append (+=) is read as a plain set; is_assignment (line/mod.rs:239) knows NAME+=, so the walk and is_assignment disagree on what the statement does."
+ ],
+ [
+  "ver/g07:missed1",
+  "forge-app pack/policy.rs:170 builds the case guard with Permissions::All, so `forge pack test` judges via: settings permission rules with forge-guard's own matcher (Spec::Exact string equality for named tools, permission.rs:139-143), while in a session Claude Code matches them with its own grammar (e.g. WebFetch(domain:x) matches by URL domain): a settings rule's case can pass or fail differently from Claude Code (unsure: no Claude Code grammar in repo to compare)."
+ ],
+ [
+  "ver/g07:missed2",
+  "forge-app hook/decide/events.rs:175 repo_path: a relative or `~/` path with the session cwd inside the root yields a repository path starting with `~/` (normalize_lexically keeps `~` as a normal component), so manifest_adds, test_edit_ask and keep_before treat `~/proj/pyproject.toml` as an in-repo file named `~/proj/pyproject.toml` (not as outside, as the ledger says)."
+ ],
+ [
+  "ver/g07:missed3",
+  "forge-capabilities deliver.rs:144-152 section_len/body_len count characters for texts but bytes for BLANK_LINE (BLANK_LINE.len()); harmless for ASCII but a third counting rule beside TextCap (bytes) and notification (chars)."
+ ],
+ [
+  "ver/g07:missed4",
+  "Correction to the ledger's M0/F138 python case: forge-packs command.rs:649 turns clusters off for every model with a `stdin` block that does not opt in (python.yaml has none), so `python3 -Im pip install x` is read as option `-Im` (no value) then positional `pip`, which is a command position: the stated miss does not occur."
+ ]
+]

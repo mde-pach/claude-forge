@@ -1,0 +1,292 @@
+id	file	line	end	label	role	vis	code_lines	in_callers	uncalled
+5623	crates/forge-tools/src/audit.rs	16	18	skip_for	product	pub	3	1	false
+5624	crates/forge-tools/src/audit.rs	40	47	AuditStatus::line	product	pub	8	0	false
+5625	crates/forge-tools/src/audit.rs	50	52	AuditStatus::of_unavailable	product	pub	3	1	false
+5626	crates/forge-tools/src/audit.rs	55	60	AuditStatus::of_refusal	product	pub	6	2	false
+5627	crates/forge-tools/src/audit.rs	63	68	AuditStatus::unreadable	product	pub	5	1	false
+5628	crates/forge-tools/src/audit.rs	95	98	cut	product	pub	4	1	false
+5629	crates/forge-tools/src/audit.rs	113	144	judge	product	pub	32	1	false
+5630	crates/forge-tools/src/audit.rs	147	169	codes_in_text	product	pub	23	1	false
+5631	crates/forge-tools/src/audit.rs	172	176	not_on	product	pub	5	1	false
+5632	crates/forge-tools/src/config/dialect.rs	22	29	DialectKind::dialect	product		8	4	false
+5633	crates/forge-tools/src/config/dialect.rs	43	45	ListForm::of	product	pub	3	3	false
+5634	crates/forge-tools/src/config/dialect.rs	106	109	Dialect::get	product		4	0	false
+5635	crates/forge-tools/src/config/dialect.rs	113	119	Dialect::included	product		7	0	false
+5636	crates/forge-tools/src/config/dialect.rs	123	130	Dialect::create	product		8	0	false
+5637	crates/forge-tools/src/config/dialect.rs	140	142	manual_removal	product		3	3	false
+5638	crates/forge-tools/src/config/dialect.rs	154	175	finish	product		22	3	false
+5639	crates/forge-tools/src/config/dialect.rs	177	182	include_value	product		6	4	false
+5640	crates/forge-tools/src/config/dialect.rs	184	190	paths_of	product		7	2	false
+5641	crates/forge-tools/src/config/dialect.rs	192	194	at_table	product		3	2	false
+5642	crates/forge-tools/src/config/dialect.rs	204	206	to_toml	product		3	2	false
+5643	crates/forge-tools/src/config/dialect.rs	208	222	fill_table	product		15	2	false
+5644	crates/forge-tools/src/config/dialect.rs	224	227	table_mut	product		4	2	false
+5645	crates/forge-tools/src/config/dialect.rs	230	232	TomlDialect::read	product		3	0	false
+5646	crates/forge-tools/src/config/dialect.rs	234	240	TomlDialect::write	product		7	0	false
+5647	crates/forge-tools/src/config/dialect.rs	242	297	TomlDialect::include	product		56	0	false
+5648	crates/forge-tools/src/config/dialect.rs	299	311	TomlDialect::set	product		13	0	false
+5649	crates/forge-tools/src/config/dialect.rs	313	323	TomlDialect::remove_include	product		11	0	false
+5650	crates/forge-tools/src/config/dialect.rs	333	335	json_text	product		3	4	false
+5651	crates/forge-tools/src/config/dialect.rs	338	340	JsonDialect::read	product		3	0	false
+5652	crates/forge-tools/src/config/dialect.rs	342	344	JsonDialect::write	product		3	0	false
+5653	crates/forge-tools/src/config/dialect.rs	346	378	JsonDialect::include	product		33	0	false
+5654	crates/forge-tools/src/config/dialect.rs	380	387	JsonDialect::set	product		8	0	false
+5655	crates/forge-tools/src/config/dialect.rs	389	420	JsonDialect::remove_include	product		32	0	false
+5656	crates/forge-tools/src/config/dialect.rs	431	433	YamlDialect::read	product		3	0	false
+5657	crates/forge-tools/src/config/dialect.rs	435	437	YamlDialect::write	product		3	0	false
+5658	crates/forge-tools/src/config/dialect.rs	439	457	YamlDialect::include	product		18	0	false
+5659	crates/forge-tools/src/config/dialect.rs	459	461	YamlDialect::create	product		3	0	false
+5660	crates/forge-tools/src/config/dialect.rs	463	465	YamlDialect::set	product		3	0	false
+5661	crates/forge-tools/src/config/dialect.rs	468	495	YamlDialect::remove_include	product		27	0	false
+5662	crates/forge-tools/src/config/dialect.rs	507	509	module	product		3	2	false
+5663	crates/forge-tools/src/config/dialect.rs	513	531	export_span	product		19	1	false
+5664	crates/forge-tools/src/config/dialect.rs	534	547	import_paths	product		14	3	false
+5665	crates/forge-tools/src/config/dialect.rs	550	552	EslintFlatDialect::read	product		3	0	false
+5666	crates/forge-tools/src/config/dialect.rs	554	557	EslintFlatDialect::write	product		4	0	false
+5667	crates/forge-tools/src/config/dialect.rs	559	561	EslintFlatDialect::included	product		3	0	false
+5668	crates/forge-tools/src/config/dialect.rs	563	608	EslintFlatDialect::include	product		46	0	false
+5669	crates/forge-tools/src/config/dialect.rs	610	612	EslintFlatDialect::create	product		3	0	false
+5670	crates/forge-tools/src/config/dialect.rs	614	616	EslintFlatDialect::set	product		3	0	false
+5671	crates/forge-tools/src/config/dialect.rs	618	621	EslintFlatDialect::get	product		4	0	false
+5672	crates/forge-tools/src/config/dialect.rs	625	643	EslintFlatDialect::remove_include	product		19	0	false
+5673	crates/forge-tools/src/config/dialect.rs	650	668	toml_collapse	product		19	1	false
+5674	crates/forge-tools/src/config/dialect.rs	671	708	toml_remove	product		37	2	false
+5675	crates/forge-tools/src/config/dialect.rs	711	714	imports	product		4	2	false
+5676	crates/forge-tools/src/config/dialect.rs	718	757	module_candidates	product		40	1	false
+5677	crates/forge-tools/src/config/mod.rs	37	43	join	product		7	4	false
+5678	crates/forge-tools/src/config/mod.rs	45	50	parent	product		6	1	false
+5679	crates/forge-tools/src/config/mod.rs	54	62	holds_part	product		9	1	false
+5680	crates/forge-tools/src/config/mod.rs	66	92	location	product	pub	26	10	false
+5681	crates/forge-tools/src/config/mod.rs	95	109	places	product	pub	15	1	false
+5682	crates/forge-tools/src/config/mod.rs	113	120	configured	product	pub	7	3	false
+5683	crates/forge-tools/src/config/mod.rs	124	126	project_configures	product	pub	3	2	false
+5684	crates/forge-tools/src/config/mod.rs	130	132	forge_runs_layer	product	pub	3	3	false
+5685	crates/forge-tools/src/config/mod.rs	135	137	own_layer	product	pub	3	4	false
+5686	crates/forge-tools/src/config/mod.rs	141	149	run_layer	product	pub	9	1	false
+5687	crates/forge-tools/src/config/mod.rs	152	157	layer_file	product		6	3	false
+5688	crates/forge-tools/src/config/mod.rs	160	165	forge_layer	product	pub	6	1	false
+5689	crates/forge-tools/src/config/mod.rs	169	174	personal_layer_path	product	pub	6	3	false
+5690	crates/forge-tools/src/config/mod.rs	177	181	personal_layer	product	pub	5	1	false
+5691	crates/forge-tools/src/config/mod.rs	185	192	relative	product	pub	8	3	false
+5692	crates/forge-tools/src/config/mod.rs	195	197	same_path	product	pub	3	7	false
+5693	crates/forge-tools/src/config/mod.rs	200	209	holds	product	pub	10	1	false
+5694	crates/forge-tools/src/config/mod.rs	270	291	merge	product	pub	22	2	false
+5695	crates/forge-tools/src/config/mod.rs	305	349	put	product		45	1	false
+5696	crates/forge-tools/src/config/mod.rs	352	359	fill_pointer	product		8	1	false
+5697	crates/forge-tools/src/config/mod.rs	372	391	code_place	product		20	1	false
+5698	crates/forge-tools/src/config/mod.rs	394	398	dialect_of	product		5	7	false
+5699	crates/forge-tools/src/config/mod.rs	402	417	targets	product		16	2	false
+5700	crates/forge-tools/src/config/mod.rs	422	444	render_forge_layer	product	pub	23	2	false
+5701	crates/forge-tools/src/config/mod.rs	449	470	include_edits	product	pub	22	1	false
+5702	crates/forge-tools/src/config/mod.rs	473	476	render_owned	product	pub	4	1	false
+5703	crates/forge-tools/src/config/mod.rs	479	505	owned_key_edits	product	pub	27	1	false
+5704	crates/forge-tools/src/config/mod.rs	510	556	render_personal_layer	product	pub	45	1	false
+5705	crates/forge-tools/src/config/mod.rs	560	584	replaced_keys	product	pub	25	1	false
+5706	crates/forge-tools/src/config/mod.rs	588	597	includes_of	product	pub	10	0	false
+5707	crates/forge-tools/src/format.rs	17	19	format_op	product	pub	3	2	false
+5708	crates/forge-tools/src/format.rs	33	35	Unformatted::format	product		3	0	false
+5709	crates/forge-tools/src/format.rs	59	61	Formatters::new	product	pub	3	2	false
+5710	crates/forge-tools/src/format.rs	65	92	Formatters::format	product		28	0	false
+5711	crates/forge-tools/src/launch.rs	44	69	Launch::of	product	pub	26	1	false
+5712	crates/forge-tools/src/launch.rs	72	74	Launch::still	product	pub	3	0	false
+5713	crates/forge-tools/src/launch.rs	79	110	Launch::call	product	pub	32	0	false
+5714	crates/forge-tools/src/launch.rs	114	122	flagged	product		9	1	false
+5715	crates/forge-tools/src/launch.rs	126	152	identities	product	pub	27	4	false
+5716	crates/forge-tools/src/launch.rs	167	169	Launches::key	product	pub	3	1	false
+5717	crates/forge-tools/src/launch.rs	172	178	Launches::unit_of	product	pub	7	1	false
+5718	crates/forge-tools/src/ops.rs	77	83	Refusal::note_kind	product	pub	7	0	false
+5719	crates/forge-tools/src/ops.rs	86	91	Refusal::note	product	pub	6	0	false
+5720	crates/forge-tools/src/ops.rs	95	112	Refusal::fmt	product		18	0	false
+5721	crates/forge-tools/src/ops.rs	153	156	Copies::text	product	pub(crate)	4	0	false
+5722	crates/forge-tools/src/ops.rs	160	175	Copies::made	product		15	1	false
+5723	crates/forge-tools/src/ops.rs	195	197	UsageError::note	product	pub	3	0	false
+5724	crates/forge-tools/src/ops.rs	239	244	BoundOp::keeps	product	pub	6	1	false
+5725	crates/forge-tools/src/ops.rs	247	249	BoundOp::spec	product	pub	3	2	false
+5726	crates/forge-tools/src/ops.rs	252	254	BoundOp::resolved	product	pub	3	6	false
+5727	crates/forge-tools/src/ops.rs	257	259	BoundOp::version	product	pub	3	0	false
+5728	crates/forge-tools/src/ops.rs	262	264	BoundOp::op	product	pub	3	1	false
+5729	crates/forge-tools/src/ops.rs	267	269	BoundOp::args	product	pub	3	0	false
+5730	crates/forge-tools/src/ops.rs	272	274	BoundOp::decl	product	pub	3	1	false
+5731	crates/forge-tools/src/ops.rs	277	280	BoundOp::names	product	pub	4	0	false
+5732	crates/forge-tools/src/ops.rs	284	315	BoundOp::words	product	pub	32	0	false
+5733	crates/forge-tools/src/ops.rs	319	330	BoundOp::value_words	product		12	1	false
+5734	crates/forge-tools/src/ops.rs	332	344	BoundOp::fill	product		13	1	false
+5735	crates/forge-tools/src/ops.rs	347	360	BoundOp::invocation	product	pub	14	0	false
+5736	crates/forge-tools/src/ops.rs	365	379	BoundOp::run	product	pub	15	0	false
+5737	crates/forge-tools/src/ops.rs	382	391	BoundOp::command	product	pub(crate)	10	0	false
+5738	crates/forge-tools/src/ops.rs	395	414	BoundOp::usage_error	product	pub	20	1	false
+5739	crates/forge-tools/src/ops.rs	419	427	bind	product	pub	9	3	false
+5740	crates/forge-tools/src/ops.rs	431	437	bind_resolved	product	pub	7	5	false
+5741	crates/forge-tools/src/ops.rs	441	444	BoundOp::sibling	product	pub(crate)	4	1	false
+5742	crates/forge-tools/src/ops.rs	447	476	bind_spec	product		29	2	false
+5743	crates/forge-tools/src/ops.rs	480	496	code_on_release	product	pub	17	2	false
+5744	crates/forge-tools/src/ops.rs	499	505	canonical_code	product	pub	7	1	false
+5745	crates/forge-tools/src/output.rs	8	19	strip_ansi	product	pub	12	2	false
+5746	crates/forge-tools/src/output.rs	34	40	ToolOutput::of	product	pub	7	1	false
+5747	crates/forge-tools/src/output.rs	43	52	ToolOutput::both	product	pub	10	8	false
+5748	crates/forge-tools/src/output.rs	55	60	ToolOutput::code	product	pub	6	0	false
+5749	crates/forge-tools/src/provided.rs	22	92	items	product	pub(crate)	70	1	false
+5750	crates/forge-tools/src/provided.rs	95	100	fill	product		6	2	false
+5751	crates/forge-tools/src/provided.rs	103	116	expand	product		14	1	false
+5752	crates/forge-tools/src/provided.rs	119	121	kept	product		3	5	false
+5753	crates/forge-tools/src/provided.rs	124	129	kept_globs	product	pub(crate)	6	1	false
+5754	crates/forge-tools/src/provision.rs	45	51	platform_keys	product	pub	7	2	false
+5755	crates/forge-tools/src/provision.rs	76	81	NetPolicy::decide	product	pub	6	1	false
+5756	crates/forge-tools/src/provision.rs	247	258	ProvisionError::note_kind	product	pub	12	0	false
+5757	crates/forge-tools/src/provision.rs	261	263	ProvisionError::note	product	pub	3	0	false
+5758	crates/forge-tools/src/provision.rs	267	272	ProvisionError::remembered	product		6	0	false
+5759	crates/forge-tools/src/provision.rs	286	291	ProvisionReport::installed_line	product	pub	6	1	false
+5760	crates/forge-tools/src/provision.rs	331	342	Provisioner::new	product	pub	12	1	false
+5761	crates/forge-tools/src/provision.rs	344	346	Provisioner::installed	product		3	2	false
+5762	crates/forge-tools/src/provision.rs	349	351	Provisioner::net	product	pub	3	0	false
+5763	crates/forge-tools/src/provision.rs	354	356	Provisioner::home	product	pub	3	0	false
+5764	crates/forge-tools/src/provision.rs	358	361	Provisioner::cache_err	product		4	4	false
+5765	crates/forge-tools/src/provision.rs	363	373	Provisioner::installer_of	product		11	2	false
+5766	crates/forge-tools/src/provision.rs	376	378	Provisioner::shared	product		3	2	false
+5767	crates/forge-tools/src/provision.rs	381	395	Provisioner::exe_in	product		15	1	false
+5768	crates/forge-tools/src/provision.rs	397	404	Provisioner::complete	product		8	3	false
+5769	crates/forge-tools/src/provision.rs	407	409	Provisioner::failures_path	product		3	2	false
+5770	crates/forge-tools/src/provision.rs	412	414	Provisioner::failures	product		3	2	false
+5771	crates/forge-tools/src/provision.rs	417	439	Provisioner::remember	product		23	1	false
+5772	crates/forge-tools/src/provision.rs	442	456	Provisioner::state	product	pub	15	0	false
+5773	crates/forge-tools/src/provision.rs	459	490	Provisioner::ensure	product	pub	31	4	false
+5774	crates/forge-tools/src/provision.rs	492	497	Provisioner::install	product		6	1	false
+5775	crates/forge-tools/src/provision.rs	499	526	Provisioner::install_release	product		28	1	false
+5776	crates/forge-tools/src/provision.rs	528	625	Provisioner::install_package	product		96	1	false
+5777	crates/forge-tools/src/provision.rs	628	631	Provisioner::pinned	product	pub	4	1	false
+5778	crates/forge-tools/src/provision.rs	635	673	Provisioner::ensure_all	product	pub	39	1	false
+5779	crates/forge-tools/src/provision.rs	690	692	no_platform	product	pub(crate)	3	1	false
+5780	crates/forge-tools/src/provision.rs	695	697	platform_name	product	pub(crate)	3	1	false
+5781	crates/forge-tools/src/provision.rs	700	702	failure_key	product		3	2	false
+5782	crates/forge-tools/src/provision.rs	704	720	package_vars	product		17	2	false
+5783	crates/forge-tools/src/provision.rs	723	729	NetPolicy::fmt	product		7	0	false
+5784	crates/forge-tools/src/provision/path.rs	17	27	Provisioner::link_path_dirs	product	pub	11	1	false
+5785	crates/forge-tools/src/provision/path.rs	30	49	Provisioner::link_path_dir	product		19	1	false
+5786	crates/forge-tools/src/provision/path.rs	53	64	Provisioner::path_dirs	product	pub	12	0	false
+5787	crates/forge-tools/src/provision/path.rs	68	83	prune_path_root	product		16	1	false
+5788	crates/forge-tools/src/read/diagnostics.rs	13	19	location_form	product		7	1	false
+5789	crates/forge-tools/src/read/diagnostics.rs	22	32	hit_of	product		11	2	false
+5790	crates/forge-tools/src/read/diagnostics.rs	38	60	read_plain	product	pub	22	1	false
+5791	crates/forge-tools/src/read/diagnostics.rs	70	81	grouped	product		12	1	false
+5792	crates/forge-tools/src/read/diagnostics.rs	84	88	ungrouped	product		5	1	false
+5793	crates/forge-tools/src/read/diagnostics.rs	90	92	captures	product		3	2	false
+5794	crates/forge-tools/src/read/json.rs	21	23	values	product	pub	3	4	false
+5795	crates/forge-tools/src/read/json.rs	26	33	text	product	pub	8	0	false
+5796	crates/forge-tools/src/read/json.rs	36	42	holds	product		7	1	false
+5797	crates/forge-tools/src/read/json.rs	46	56	split_holder	product		11	1	false
+5798	crates/forge-tools/src/read/json.rs	60	85	document	product	pub	25	1	false
+5799	crates/forge-tools/src/read/json.rs	89	109	items	product	pub	20	1	false
+5800	crates/forge-tools/src/read/json.rs	119	133	Reading::field	product		14	0	false
+5801	crates/forge-tools/src/read/json.rs	136	157	Reading::source	product		22	0	false
+5802	crates/forge-tools/src/read/lines.rs	12	21	fields_of	product		10	2	false
+5803	crates/forge-tools/src/read/lines.rs	23	25	plain	product		3	2	false
+5804	crates/forge-tools/src/read/lines.rs	29	50	annotation	product		22	1	false
+5805	crates/forge-tools/src/read/lines.rs	53	58	line_quoting	product		6	1	false
+5806	crates/forge-tools/src/read/lines.rs	62	75	read_items	product	pub	14	1	false
+5807	crates/forge-tools/src/read/lines.rs	89	91	ItemRead::hit	product		3	2	false
+5808	crates/forge-tools/src/read/lines.rs	94	99	ItemRead::finish	product		6	0	false
+5809	crates/forge-tools/src/read/lines.rs	102	116	ItemRead::json	product		15	1	false
+5810	crates/forge-tools/src/read/lines.rs	120	151	ItemRead::lines	product		32	0	false
+5811	crates/forge-tools/src/read/lines.rs	155	162	ItemRead::subject	product		8	0	false
+5812	crates/forge-tools/src/read/lines.rs	165	173	ItemRead::line_fields	product		9	1	false
+5813	crates/forge-tools/src/read/lines.rs	177	181	add_missing	product		5	2	false
+5814	crates/forge-tools/src/read/lines.rs	185	204	matched	product		20	1	false
+5815	crates/forge-tools/src/read/lines.rs	207	244	make_hit	product		38	1	false
+5816	crates/forge-tools/src/read/mod.rs	38	80	read	product	pub	43	5	false
+5817	crates/forge-tools/src/read/mod.rs	110	122	Hit::located	product	pub	13	1	false
+5818	crates/forge-tools/src/read/mod.rs	125	137	Hit::whole	product	pub	13	2	false
+5819	crates/forge-tools/src/read/mod.rs	140	154	Hit::finding	product	pub	15	0	false
+5820	crates/forge-tools/src/read/mod.rs	190	192	ReadContext::note	product		3	0	false
+5821	crates/forge-tools/src/read/mod.rs	194	204	ReadContext::render	product		11	2	false
+5822	crates/forge-tools/src/read/mod.rs	207	227	ReadContext::prefixes	product		21	1	false
+5823	crates/forge-tools/src/read/mod.rs	230	236	ReadContext::clean	product		7	4	false
+5824	crates/forge-tools/src/read/mod.rs	240	250	ReadContext::repo_path	product		11	1	false
+5825	crates/forge-tools/src/resolve.rs	136	146	Unavailable::tool	product	pub	11	0	false
+5826	crates/forge-tools/src/resolve.rs	149	159	Unavailable::note_kind	product	pub	11	0	false
+5827	crates/forge-tools/src/resolve.rs	162	172	Unavailable::note	product	pub	11	0	false
+5828	crates/forge-tools/src/resolve.rs	174	186	Unavailable::from_provision	product		13	1	false
+5829	crates/forge-tools/src/resolve.rs	190	217	Unavailable::fmt	product		28	0	false
+5830	crates/forge-tools/src/resolve.rs	237	239	Found::at	product		3	4	false
+5831	crates/forge-tools/src/resolve.rs	251	259	Search::found	product		9	1	false
+5832	crates/forge-tools/src/resolve.rs	290	299	ToolResolver::new	product	pub	10	1	false
+5833	crates/forge-tools/src/resolve.rs	302	304	ToolResolver::specs	product	pub	3	2	false
+5834	crates/forge-tools/src/resolve.rs	307	309	ToolResolver::runner	product	pub	3	1	false
+5835	crates/forge-tools/src/resolve.rs	312	314	ToolResolver::versions	product	pub	3	1	false
+5836	crates/forge-tools/src/resolve.rs	317	319	ToolResolver::provisioner	product	pub	3	2	false
+5837	crates/forge-tools/src/resolve.rs	322	324	ToolResolver::net	product	pub	3	0	false
+5838	crates/forge-tools/src/resolve.rs	326	328	ToolResolver::home	product		3	0	false
+5839	crates/forge-tools/src/resolve.rs	332	352	ToolResolver::resolve	product	pub	21	0	false
+5840	crates/forge-tools/src/resolve.rs	355	406	ToolResolver::resolve_one	product		49	2	false
+5841	crates/forge-tools/src/resolve.rs	409	411	ToolResolver::pin_exe	product		3	2	false
+5842	crates/forge-tools/src/resolve.rs	414	423	ToolResolver::install_of	product		10	1	false
+5843	crates/forge-tools/src/resolve.rs	426	434	ToolResolver::names	product	pub(crate)	9	3	false
+5844	crates/forge-tools/src/resolve.rs	436	438	ToolResolver::on_path	product		3	1	false
+5845	crates/forge-tools/src/resolve.rs	443	468	ToolResolver::launch_words	product		26	1	false
+5846	crates/forge-tools/src/resolve.rs	471	506	ToolResolver::search	product		36	0	false
+5847	crates/forge-tools/src/resolve.rs	509	533	ToolResolver::in_environment	product		25	1	false
+5848	crates/forge-tools/src/resolve.rs	536	545	ToolResolver::declared_missing	product		10	1	false
+5849	crates/forge-tools/src/resolve.rs	548	557	ToolResolver::values	product		10	0	false
+5850	crates/forge-tools/src/resolve.rs	561	588	ToolResolver::pin_search	product		28	1	false
+5851	crates/forge-tools/src/resolve.rs	590	592	ToolResolver::pinned	product		3	2	false
+5852	crates/forge-tools/src/resolve.rs	594	609	ToolResolver::version_of	product		15	1	false
+5853	crates/forge-tools/src/resolve.rs	611	624	ToolResolver::ask_cached	product		14	2	false
+5854	crates/forge-tools/src/resolve.rs	627	632	ToolResolver::ask	product		6	2	false
+5855	crates/forge-tools/src/resolve.rs	635	637	ToolResolver::finish	product	pub	3	0	false
+5856	crates/forge-tools/src/resolve.rs	642	647	executables	product	pub	6	1	false
+5857	crates/forge-tools/src/resolve.rs	661	663	ToolTable::new	product	pub	3	8	false
+5858	crates/forge-tools/src/resolve.rs	666	668	ToolTable::resolve	product	pub	3	0	false
+5859	crates/forge-tools/src/resolve.rs	671	673	ToolTable::get	product	pub	3	0	false
+5860	crates/forge-tools/src/resolve.rs	676	678	ToolTable::iter	product	pub	3	0	false
+5861	crates/forge-tools/src/resolve.rs	682	708	ToolTable::version_lines	product	pub	27	1	false
+5862	crates/forge-tools/src/resolve.rs	713	715	ResolvedTool::subject	product	pub	3	0	false
+5863	crates/forge-tools/src/runner.rs	25	28	SearchPath::new	product	pub	4	1	false
+5864	crates/forge-tools/src/runner.rs	31	33	SearchPath::dirs	product	pub	3	0	false
+5865	crates/forge-tools/src/runner.rs	36	41	SearchPath::find	product	pub	6	0	false
+5866	crates/forge-tools/src/runner.rs	44	46	SearchPath::value	product	pub	3	0	false
+5867	crates/forge-tools/src/runner.rs	80	86	RunFailure::note	product	pub	7	0	false
+5868	crates/forge-tools/src/runner.rs	100	102	ToolRunner::new	product	pub	3	1	false
+5869	crates/forge-tools/src/runner.rs	105	107	ToolRunner::servers	product	pub	3	0	false
+5870	crates/forge-tools/src/runner.rs	111	113	ToolRunner::unserved	product	pub	3	1	false
+5871	crates/forge-tools/src/runner.rs	116	118	ToolRunner::search	product	pub	3	0	false
+5872	crates/forge-tools/src/runner.rs	122	129	ToolRunner::invocation	product	pub	8	0	false
+5873	crates/forge-tools/src/runner.rs	132	140	ToolRunner::run	product	pub	9	0	false
+5874	crates/forge-tools/src/sdk.rs	33	39	PackTools::new	product	pub	7	2	false
+5875	crates/forge-tools/src/sdk.rs	43	63	PackTools::call	product		19	0	false
+5876	crates/forge-tools/src/sdk.rs	67	69	skipped	product		3	3	false
+5877	crates/forge-tools/src/sdk.rs	73	164	PackTools::run	product		91	0	false
+5878	crates/forge-tools/src/sdk.rs	169	196	write_files	product		28	1	false
+5879	crates/forge-tools/src/sdk.rs	199	203	data_entry	product		5	2	false
+5880	crates/forge-tools/src/sdk.rs	206	212	kept_codes	product		7	1	false
+5881	crates/forge-tools/src/sdk.rs	214	216	make_dir	product		3	1	false
+5882	crates/forge-tools/src/sdk.rs	219	229	sdk_note	product		11	1	false
+5883	crates/forge-tools/src/serve.rs	67	85	first_match	product		19	4	false
+5884	crates/forge-tools/src/serve.rs	90	115	choose	product	pub	26	1	false
+5885	crates/forge-tools/src/serve.rs	119	125	in_install	product		7	1	false
+5886	crates/forge-tools/src/serve.rs	128	138	native_file	product		11	1	false
+5887	crates/forge-tools/src/serve.rs	141	145	script_run	product		5	1	false
+5888	crates/forge-tools/src/served.rs	26	92	ask	product	pub(crate)	64	1	false
+5889	crates/forge-tools/src/served.rs	97	135	formatting	product		38	1	false
+5890	crates/forge-tools/src/served.rs	138	150	normal	product		13	1	false
+5891	crates/forge-tools/src/served.rs	153	155	under	product		3	2	false
+5892	crates/forge-tools/src/served.rs	159	167	listed	product		9	1	false
+5893	crates/forge-tools/src/served.rs	172	219	output	product	pub	48	1	false
+5894	crates/forge-tools/src/served.rs	232	242	Values::get	product		11	0	false
+5895	crates/forge-tools/src/served.rs	247	268	filled	product		22	2	false
+5896	crates/forge-tools/src/served.rs	272	275	level	product		4	1	false
+5897	crates/forge-tools/src/spec.rs	19	21	ToolSpecs::from_catalog	product	pub	3	6	false
+5898	crates/forge-tools/src/spec.rs	24	26	ToolSpecs::from_tools	product	pub	3	1	false
+5899	crates/forge-tools/src/spec.rs	29	31	ToolSpecs::get	product	pub	3	0	false
+5900	crates/forge-tools/src/spec.rs	34	36	ToolSpecs::iter	product	pub	3	0	false
+5901	crates/forge-tools/src/spec.rs	39	43	ToolSpecs::installer	product	pub	5	2	false
+5902	crates/forge-tools/src/unit.rs	37	44	EnvironmentRecord::place	product	pub	8	0	false
+5903	crates/forge-tools/src/unit.rs	70	75	environments_of	product	pub	6	4	false
+5904	crates/forge-tools/src/versions.rs	26	39	Identity::of	product	pub	14	2	false
+5905	crates/forge-tools/src/versions.rs	69	75	VersionCache::new	product	pub	7	1	false
+5906	crates/forge-tools/src/versions.rs	77	84	VersionCache::load	product		8	3	false
+5907	crates/forge-tools/src/versions.rs	86	88	VersionCache::key	product		3	2	false
+5908	crates/forge-tools/src/versions.rs	91	99	VersionCache::get	product	pub	9	0	false
+5909	crates/forge-tools/src/versions.rs	102	104	VersionCache::put	product	pub	3	0	false
+5910	crates/forge-tools/src/versions.rs	107	115	VersionCache::answer	product	pub	9	0	false
+5911	crates/forge-tools/src/versions.rs	118	134	VersionCache::keep	product	pub	17	0	false
+5912	crates/forge-tools/src/versions.rs	137	146	VersionCache::save	product	pub	10	1	false
+5913	crates/forge-tools/src/versions.rs	150	156	version_in	product	pub	7	1	false

@@ -1,0 +1,8302 @@
+[
+{
+"id": 1040,
+"label": "question",
+"file": "crates/forge-check/src/exec/astgrep.rs",
+"line": 98,
+"concept": "where test as the type service's question",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p05.jsonl"
+},
+{
+"id": 1043,
+"label": "typed",
+"file": "crates/forge-check/src/exec/astgrep.rs",
+"line": 136,
+"concept": "forbid-with-where matches confirmed by the type service",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-check/src/exec/pattern.rs:173"
+],
+"rules": [
+"SIZE",
+"DUP",
+"ERR"
+],
+"note": "66 lines; reads files with its own read+is_binary closure (copy of pattern::run read); unreadable file skipped silently",
+"_src": "p05.jsonl"
+},
+{
+"id": 1586,
+"label": "uri",
+"file": "crates/forge-core/src/file_uri.rs",
+"line": 13,
+"concept": "file uri of a path",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"ERR"
+],
+"note": "canonicalize failure silently falls back to the path as given (documented)",
+"_src": "p07.jsonl"
+},
+{
+"id": 1587,
+"label": "path_of",
+"file": "crates/forge-core/src/file_uri.rs",
+"line": 19,
+"concept": "path of a file uri",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-ecosystems/src/python/modules.rs:61"
+],
+"rules": [
+"DUP"
+],
+"note": "modules.rs unescape re-decodes %XX of a file:// URL into a lossy String; %FF gives U+FFFD there, byte 0xFF here",
+"_src": "p07.jsonl"
+},
+{
+"id": 1803,
+"label": "Env::tmpdir",
+"file": "crates/forge-core/src/world/env.rs",
+"line": 149,
+"concept": "temporary directory",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"DOC"
+],
+"note": "doc says only for sockets; pack/test.rs:56 uses it as scratch root",
+"_src": "p07.jsonl"
+},
+{
+"id": 1819,
+"label": "Env::servers",
+"file": "crates/forge-core/src/world/env.rs",
+"line": 228,
+"concept": "whether servers are switched off",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p07.jsonl"
+},
+{
+"type": "ENCODED",
+"file": "crates/forge-core/src/file_uri.rs",
+"line": 10,
+"concept": "bytes percent-encoded in a file uri",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p07.jsonl"
+},
+{
+"id": 718,
+"label": "Builder::servers",
+"file": "crates/forge-apply/src/desired/mod.rs",
+"line": 325,
+"concept": "settings entries and files of active servers",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-app/src/host/hooks.rs:95",
+"crates/forge-app/src/host/wire.rs:75",
+"crates/forge-app/src/pipeline.rs:144"
+],
+"rules": [
+"INV7",
+"DUP",
+"DR3"
+],
+"note": "Builds `mcp__{name}` (host owns MCP tool names); parses plugin ids `split('@')`; inline if on SettingsTarget::Shared.",
+"_src": "p03.jsonl"
+},
+{
+"type": "ServerTools",
+"file": "crates/forge-apply/src/desired/mod.rs",
+"line": 44,
+"concept": "a server's tools by kind",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p03.jsonl"
+},
+{
+"type": "Server",
+"file": "crates/forge-apply/src/desired/mod.rs",
+"line": 55,
+"concept": "a server as apply writes it",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p03.jsonl"
+},
+{
+"id": 133,
+"label": "SessionPlan::server_paths",
+"file": "crates/forge-app/src/hook/cache.rs",
+"line": 178,
+"concept": "paths a server tool call names",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "keys from serve.mcp.paths",
+"_src": "p01.jsonl"
+},
+{
+"id": 134,
+"label": "SessionPlan::server_tool",
+"file": "crates/forge-app/src/hook/cache.rs",
+"line": 188,
+"concept": "kind of a server's tool",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-apply/src/desired/mod.rs:44",
+"crates/forge-app/src/host/mod.rs:50"
+],
+"rules": [
+"DUP"
+],
+"note": "read/edit/refused lists kept a second time beside forge-apply's ServerTools",
+"_src": "p01.jsonl"
+},
+{
+"id": 138,
+"label": "server_of",
+"file": "crates/forge-app/src/hook/cache.rs",
+"line": 317,
+"concept": "hooks' view of a tool's serve.mcp",
+"family": "servers",
+"kind": "local",
+"same_as": [
+"crates/forge-services/src/mcp/mod.rs:65",
+"crates/forge-app/src/servers.rs:388"
+],
+"rules": [],
+"note": "serializable projection of McpServe",
+"_src": "p01.jsonl"
+},
+{
+"id": 174,
+"label": "Ctx::server_tool",
+"file": "crates/forge-app/src/hook/decide/mod.rs",
+"line": 407,
+"concept": "kind of a server tool call",
+"family": "servers",
+"kind": "delegate",
+"same_as": [
+"crates/forge-app/src/hook/cache.rs:188"
+],
+"rules": [
+"ERR"
+],
+"note": "plan failure becomes Other",
+"_src": "p01.jsonl"
+},
+{
+"id": 175,
+"label": "Ctx::server_paths",
+"file": "crates/forge-app/src/hook/decide/mod.rs",
+"line": 416,
+"concept": "paths a server tool call names",
+"family": "servers",
+"kind": "delegate",
+"same_as": [
+"crates/forge-app/src/hook/cache.rs:178"
+],
+"rules": [
+"ERR"
+],
+"note": "plan failure becomes no paths: internals refusal then misses them",
+"_src": "p01.jsonl"
+},
+{
+"id": 287,
+"label": "Live::type_errors",
+"file": "crates/forge-app/src/hook/runtime/mod.rs",
+"line": 372,
+"concept": "type errors port",
+"family": "servers",
+"kind": "delegate",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p01.jsonl"
+},
+{
+"id": 314,
+"label": "Service::of",
+"file": "crates/forge-app/src/hook/runtime/types.rs",
+"line": 42,
+"concept": "type service of a unit",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-services/src/types/running.rs:29",
+"crates/forge-app/src/types.rs:17",
+"crates/forge-app/src/pack/judge.rs:90"
+],
+"rules": [
+"DUP"
+],
+"note": "Place::of + TypesClient::new repeated",
+"_src": "p01.jsonl"
+},
+{
+"id": 315,
+"label": "tell",
+"file": "crates/forge-app/src/hook/runtime/types.rs",
+"line": 52,
+"concept": "type service told of the session",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"ERR"
+],
+"note": "load/changed/unregister results ignored; first unit that fails to start stops the rest (return)",
+"_src": "p01.jsonl"
+},
+{
+"id": 316,
+"label": "start",
+"file": "crates/forge-app/src/hook/runtime/types.rs",
+"line": 91,
+"concept": "type service started and registered",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-services/src/start.rs:163"
+],
+"rules": [
+"DUP",
+"DR10"
+],
+"note": "own start lifecycle: no fingerprint check, no supervision record",
+"_src": "p01.jsonl"
+},
+{
+"id": 318,
+"label": "service_language",
+"file": "crates/forge-app/src/hook/runtime/types.rs",
+"line": 131,
+"concept": "language a type-service tool serves",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-check/src/run/jobs.rs:160",
+"crates/forge-packs/src/model/support.rs:475"
+],
+"rules": [
+"DUP"
+],
+"note": "",
+"_src": "p01.jsonl"
+},
+{
+"id": 322,
+"label": "asked",
+"file": "crates/forge-app/src/hook/runtime/types.rs",
+"line": 166,
+"concept": "units and languages whose type service judges files",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-model/src/plan.rs:239",
+"crates/forge-model/src/plan.rs:521"
+],
+"rules": [
+"DUP",
+"DR2"
+],
+"note": "own typecheck-phase test; ignores served_tools and ast-grep type asks",
+"_src": "p01.jsonl"
+},
+{
+"id": 323,
+"label": "errors",
+"file": "crates/forge-app/src/hook/runtime/types.rs",
+"line": 198,
+"concept": "new type errors after an edit",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p01.jsonl"
+},
+{
+"type": "Refusal",
+"file": "crates/forge-app/src/hook/cache.rs",
+"line": 66,
+"concept": "refusal of a server's tools",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-packs/src/model/tool_serve.rs:376"
+],
+"note": "",
+"_src": "p01.jsonl"
+},
+{
+"type": "Server",
+"file": "crates/forge-app/src/hook/cache.rs",
+"line": 75,
+"concept": "server as the hooks see it",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-apply/src/desired/mod.rs:44"
+],
+"note": "read/edit lists duplicate forge-apply ServerTools",
+"_src": "p01.jsonl"
+},
+{
+"type": "ServerTool",
+"file": "crates/forge-app/src/hook/cache.rs",
+"line": 101,
+"concept": "how a server's tool counts",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p01.jsonl"
+},
+{
+"type": "TypeAnswer",
+"file": "crates/forge-app/src/hook/decide/mod.rs",
+"line": 201,
+"concept": "type service answer after an edit",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p01.jsonl"
+},
+{
+"type": "TypesEffect",
+"file": "crates/forge-app/src/hook/decide/mod.rs",
+"line": 289,
+"concept": "what the type service is told",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p01.jsonl"
+},
+{
+"type": "HOOK_WAITS",
+"file": "crates/forge-app/src/hook/runtime/types.rs",
+"line": 30,
+"concept": "hook waits on the type service",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/policy.rs:55"
+],
+"note": "numbers outside the waits/budgets tables",
+"_src": "p01.jsonl"
+},
+{
+"type": "Service",
+"file": "crates/forge-app/src/hook/runtime/types.rs",
+"line": 36,
+"concept": "type service of a unit",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"note": "",
+"_src": "p01.jsonl"
+},
+{
+"id": 1331,
+"label": "shown",
+"file": "crates/forge-check/src/run/base.rs",
+"line": 190,
+"concept": "whether the base can be shown to a served operation",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-tools/src/served.rs:51",
+"crates/forge-services/src/types/service/mod.rs:410",
+"crates/forge-packs/src/model/items.rs:487",
+"crates/forge-sdk/src/action.rs:159"
+],
+"rules": [
+"DUP"
+],
+"note": "copies watched-extension and served-op predicates; empty watch = none here, = all in services; inline changed.iter().any vs Change::is_changed",
+"_src": "p06.jsonl"
+},
+{
+"id": 1332,
+"label": "overlay",
+"file": "crates/forge-check/src/run/base.rs",
+"line": 208,
+"concept": "base texts of a change's files",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-check/src/change.rs:184",
+"crates/forge-check/src/change.rs:147"
+],
+"rules": [
+"ERR",
+"DUP"
+],
+"note": "read_to_string(..).ok()? drops unreadable / non-UTF-8 base copies silently; change::text reads lossily",
+"_src": "p06.jsonl"
+},
+{
+"id": 4058,
+"label": "read",
+"file": "crates/forge-tests/src/lsp.rs",
+"line": 44,
+"concept": "one Content-Length framed message read",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-services/src/rpc.rs:23",
+"crates/forge-services/src/rpc.rs:50"
+],
+"rules": [
+"DUP"
+],
+"note": "case-sensitive \"Content-Length:\", stops at a blank line before any header, a non-JSON body ends the stream (product: null)",
+"_src": "h17.jsonl"
+},
+{
+"id": 4059,
+"label": "Lsp::send",
+"file": "crates/forge-tests/src/lsp.rs",
+"line": 65,
+"concept": "one Content-Length framed message written",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-services/src/rpc.rs:55"
+],
+"rules": [
+"DUP"
+],
+"note": "agrees",
+"_src": "h17.jsonl"
+},
+{
+"id": 4060,
+"label": "Lsp::notify",
+"file": "crates/forge-tests/src/lsp.rs",
+"line": 72,
+"concept": "LSP notification sent",
+"family": "servers",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "h17.jsonl"
+},
+{
+"id": 4061,
+"label": "Lsp::request",
+"file": "crates/forge-tests/src/lsp.rs",
+"line": 79,
+"concept": "LSP request answered within a wait",
+"family": "servers",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "a server-to-client request (id and method) is dropped: neither returned nor kept nor answered",
+"_src": "h17.jsonl"
+},
+{
+"id": 4062,
+"label": "Lsp::initialize",
+"file": "crates/forge-tests/src/lsp.rs",
+"line": 99,
+"concept": "LSP initialize handshake",
+"family": "servers",
+"kind": "test",
+"same_as": [],
+"rules": [
+"LIT"
+],
+"note": "120 s literal",
+"_src": "h17.jsonl"
+},
+{
+"id": 4063,
+"label": "Lsp::drop",
+"file": "crates/forge-tests/src/lsp.rs",
+"line": 110,
+"concept": "LSP client process killed on drop",
+"family": "servers",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "h17.jsonl"
+},
+{
+"id": 4300,
+"label": "Project::serve",
+"file": "crates/forge-tests/src/serve.rs",
+"line": 27,
+"concept": "forge serve started for one test",
+"family": "servers",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "h17.jsonl"
+},
+{
+"id": 4301,
+"label": "Served::running",
+"file": "crates/forge-tests/src/serve.rs",
+"line": 44,
+"concept": "process of a served command",
+"family": "servers",
+"kind": "delegate",
+"same_as": [
+"crates/forge-tests/src/process.rs:115"
+],
+"rules": [],
+"note": "",
+"_src": "h17.jsonl"
+},
+{
+"id": 4302,
+"label": "Served::exited_within",
+"file": "crates/forge-tests/src/serve.rs",
+"line": 49,
+"concept": "whether the server ended within a wait",
+"family": "servers",
+"kind": "delegate",
+"same_as": [
+"crates/forge-tests/src/process.rs:168"
+],
+"rules": [],
+"note": "",
+"_src": "h17.jsonl"
+},
+{
+"id": 4303,
+"label": "Served::types_socket",
+"file": "crates/forge-tests/src/serve.rs",
+"line": 55,
+"concept": "type service socket answering",
+"family": "servers",
+"kind": "test",
+"same_as": [
+"crates/forge-tests/src/state.rs:83"
+],
+"rules": [],
+"note": "",
+"_src": "h17.jsonl"
+},
+{
+"id": 4304,
+"label": "Served::stop",
+"file": "crates/forge-tests/src/serve.rs",
+"line": 66,
+"concept": "server stopped (TERM then KILL)",
+"family": "servers",
+"kind": "test",
+"same_as": [],
+"rules": [
+"LIT"
+],
+"note": "10 s literal",
+"_src": "h17.jsonl"
+},
+{
+"id": 4305,
+"label": "ask_socket",
+"file": "crates/forge-tests/src/serve.rs",
+"line": 75,
+"concept": "JSON line exchange on a Unix socket",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-services/src/socket.rs:105"
+],
+"rules": [],
+"note": "START_SECS (a start wait) reused as the per-answer read timeout",
+"_src": "h17.jsonl"
+},
+{
+"id": 4393,
+"label": "Project::types_socket",
+"file": "crates/forge-tests/src/state.rs",
+"line": 83,
+"concept": "type service socket of the repository",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-core/src/world/home.rs:212",
+"crates/forge-services/src/socket.rs:22"
+],
+"rules": [],
+"note": "long-path fallback takes ANY forge-<16hex>.sock in TMPDIR, not the hash of this repo's socket path",
+"_src": "h17.jsonl"
+},
+{
+"type": "Lsp",
+"file": "crates/forge-tests/src/lsp.rs",
+"line": 14,
+"concept": "LSP client of a Forge command",
+"family": "servers",
+"kind": "test",
+"same_as": [],
+"note": "pub notices is written, never read by any test",
+"_src": "h17.jsonl"
+},
+{
+"type": "START_SECS",
+"file": "crates/forge-tests/src/serve.rs",
+"line": 17,
+"concept": "start wait of a server",
+"family": "servers",
+"kind": "test",
+"same_as": [],
+"note": "also used as per-answer read timeout",
+"_src": "h17.jsonl"
+},
+{
+"type": "Served",
+"file": "crates/forge-tests/src/serve.rs",
+"line": 20,
+"concept": "forge serve for one test",
+"family": "servers",
+"kind": "test",
+"same_as": [],
+"note": "",
+"_src": "h17.jsonl"
+},
+{
+"id": 1411,
+"label": "RunTypes::new",
+"file": "crates/forge-check/src/types.rs",
+"line": 22,
+"concept": "type services of a run",
+"family": "servers",
+"kind": "delegate",
+"same_as": [],
+"rules": [],
+"note": "Running::new",
+"_src": "p04.jsonl"
+},
+{
+"id": 1412,
+"label": "RunTypes::verdicts",
+"file": "crates/forge-check/src/types.rs",
+"line": 28,
+"concept": "verdicts of matches from the type service",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "waits capped by budget left",
+"_src": "p04.jsonl"
+},
+{
+"type": "RunTypes",
+"file": "crates/forge-check/src/types.rs",
+"line": 16,
+"concept": "type services of a run",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p04.jsonl"
+},
+{
+"id": 73,
+"label": "Checker::servers",
+"file": "crates/forge-app/src/check.rs",
+"line": 204,
+"concept": "project's servers from a checker",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p00.jsonl"
+},
+{
+"id": 74,
+"label": "Checker::start_types",
+"file": "crates/forge-app/src/check.rs",
+"line": 217,
+"concept": "starting type services",
+"family": "servers",
+"kind": "delegate",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p00.jsonl"
+},
+{
+"id": 603,
+"label": "serve",
+"file": "crates/forge-app/src/servers.rs",
+"line": 42,
+"concept": "forge serve command",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p00.jsonl"
+},
+{
+"id": 604,
+"label": "FromProject::with",
+"file": "crates/forge-app/src/servers.rs",
+"line": 59,
+"concept": "project's servers prepared when asked",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p00.jsonl"
+},
+{
+"id": 605,
+"label": "FromProject::types",
+"file": "crates/forge-app/src/servers.rs",
+"line": 71,
+"concept": "type service configs of units",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p00.jsonl"
+},
+{
+"id": 606,
+"label": "FromProject::mcp",
+"file": "crates/forge-app/src/servers.rs",
+"line": 86,
+"concept": "MCP server config",
+"family": "servers",
+"kind": "delegate",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p00.jsonl"
+},
+{
+"id": 607,
+"label": "ProjectServers::facts",
+"file": "crates/forge-app/src/servers.rs",
+"line": 103,
+"concept": "project facts of the servers",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p00.jsonl"
+},
+{
+"id": 608,
+"label": "ProjectServers::ensure_types",
+"file": "crates/forge-app/src/servers.rs",
+"line": 110,
+"concept": "starting type services that none answers",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p00.jsonl"
+},
+{
+"id": 609,
+"label": "ProjectServers::resolving",
+"file": "crates/forge-app/src/servers.rs",
+"line": 136,
+"concept": "how tools resolve in a unit for a server",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p00.jsonl"
+},
+{
+"id": 610,
+"label": "ProjectServers::types",
+"file": "crates/forge-app/src/servers.rs",
+"line": 158,
+"concept": "a unit's type service config",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p00.jsonl"
+},
+{
+"id": 611,
+"label": "ProjectServers::relayed",
+"file": "crates/forge-app/src/servers.rs",
+"line": 195,
+"concept": "LSP tools a type service relays",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p00.jsonl"
+},
+{
+"id": 612,
+"label": "ProjectServers::mcp",
+"file": "crates/forge-app/src/servers.rs",
+"line": 212,
+"concept": "an MCP server's config",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p00.jsonl"
+},
+{
+"id": 613,
+"label": "ProjectServers::holding",
+"file": "crates/forge-app/src/servers.rs",
+"line": 230,
+"concept": "languages of an MCP server that hold here",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"DR1"
+],
+"note": "PackId::parse and Glob::new at use, errors dropped",
+"_src": "p00.jsonl"
+},
+{
+"id": 614,
+"label": "ProjectServers::mcp_holding",
+"file": "crates/forge-app/src/servers.rs",
+"line": 258,
+"concept": "active tools with an MCP server set up",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p00.jsonl"
+},
+{
+"id": 615,
+"label": "ProjectServers::mcp_pins",
+"file": "crates/forge-app/src/servers.rs",
+"line": 274,
+"concept": "tools MCP servers run on",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"DR1"
+],
+"note": "ToolId::parse(...).ok() drops bad ids",
+"_src": "p00.jsonl"
+},
+{
+"id": 616,
+"label": "ProjectServers::mcp_servers",
+"file": "crates/forge-app/src/servers.rs",
+"line": 288,
+"concept": "MCP servers apply writes",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"LIT"
+],
+"note": "'project' fallback name",
+"_src": "p00.jsonl"
+},
+{
+"id": 617,
+"label": "ProjectServers::environment_files",
+"file": "crates/forge-app/src/servers.rs",
+"line": 313,
+"concept": "environment files of a unit as globs",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-core/src/relpath.rs:84"
+],
+"rules": [
+"DR5",
+"DUP"
+],
+"note": "`_ if unit.is_empty()` arm; unit prefix by format",
+"_src": "p00.jsonl"
+},
+{
+"id": 620,
+"label": "ProjectServers::package_dir",
+"file": "crates/forge-app/src/servers.rs",
+"line": 347,
+"concept": "directory of an installed package",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-app/src/environments.rs:189"
+],
+"rules": [
+"LIT"
+],
+"note": "'packages' probe key literal",
+"_src": "p00.jsonl"
+},
+{
+"id": 621,
+"label": "ProjectServers::installed",
+"file": "crates/forge-app/src/servers.rs",
+"line": 365,
+"concept": "installed version of a package",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-app/src/wiring.rs:113",
+"crates/forge-model/src/plan.rs:922"
+],
+"rules": [
+"DUP"
+],
+"note": "Version::coerce of manifest; wiring parses strictly; dep lookup copies plan.rs dep_of",
+"_src": "p00.jsonl"
+},
+{
+"id": 622,
+"label": "mcp_entry",
+"file": "crates/forge-app/src/servers.rs",
+"line": 388,
+"concept": "an MCP server's .mcp.json entry",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-core/src/template.rs:83",
+"crates/forge-core/src/lib.rs:38"
+],
+"rules": [
+"INV7",
+"LIT",
+"DUP"
+],
+"note": "Claude Code entry shape (alwaysLoad) outside host; 'claude-forge' literal; {k} by fold replace",
+"_src": "p00.jsonl"
+},
+{
+"id": 623,
+"label": "project_files",
+"file": "crates/forge-app/src/servers.rs",
+"line": 421,
+"concept": "an MCP server's project files",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-core/src/template.rs:83",
+"crates/forge-app/src/check.rs:427"
+],
+"rules": [
+"DUP"
+],
+"note": "{name} by replace; JSON quoting again",
+"_src": "p00.jsonl"
+},
+{
+"id": 634,
+"label": "types",
+"file": "crates/forge-app/src/types.rs",
+"line": 14,
+"concept": "forge types command",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-app/src/servers.rs:117"
+],
+"rules": [],
+"note": "Place::of as in ensure_types",
+"_src": "p00.jsonl"
+},
+{
+"type": "FromProject",
+"file": "crates/forge-app/src/servers.rs",
+"line": 52,
+"concept": "servers read from the project when asked",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p00.jsonl"
+},
+{
+"type": "ProjectServers",
+"file": "crates/forge-app/src/servers.rs",
+"line": 92,
+"concept": "what a project's servers are prepared from",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p00.jsonl"
+},
+{
+"id": 443,
+"label": "RuleCases::types_socket",
+"file": "crates/forge-app/src/pack/judge.rs",
+"line": 86,
+"concept": "type service socket of a case repository",
+"family": "servers",
+"kind": "delegate",
+"same_as": [
+"crates/forge-services/src/server.rs:83"
+],
+"rules": [],
+"note": "",
+"_src": "p02.jsonl"
+},
+{
+"id": 444,
+"label": "RuleCases::wait_loaded",
+"file": "crates/forge-app/src/pack/judge.rs",
+"line": 94,
+"concept": "wait while a case's type service loads",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [
+"LIT"
+],
+"note": "500 ms poll and TYPES_LOADED_WAIT bare, not in forge_services::policy::WAITS",
+"_src": "p02.jsonl"
+},
+{
+"id": 446,
+"label": "RuleCases::tell_changed",
+"file": "crates/forge-app/src/pack/judge.rs",
+"line": 134,
+"concept": "changed case files told to the type service",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [
+"ERR"
+],
+"note": "changed() error ignored",
+"_src": "p02.jsonl"
+},
+{
+"id": 475,
+"label": "RuleCases::type_project",
+"file": "crates/forge-app/src/pack/project.rs",
+"line": 123,
+"concept": "type service test project of a case",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-model/src/plan.rs:239"
+],
+"rules": [
+"SIZE",
+"DUP"
+],
+"note": "58 lines; plan.type_tools also counts served tools, this only the language's types tool",
+"_src": "p02.jsonl"
+},
+{
+"id": 485,
+"label": "Started::starting",
+"file": "crates/forge-app/src/pack/test.rs",
+"line": 136,
+"concept": "type services start unless closing",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [
+"ERR"
+],
+"note": "poisoned gate -> None",
+"_src": "p02.jsonl"
+},
+{
+"id": 486,
+"label": "Started::closed",
+"file": "crates/forge-app/src/pack/test.rs",
+"line": 152,
+"concept": "whether the pack test is closing",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p02.jsonl"
+},
+{
+"id": 487,
+"label": "Started::stop",
+"file": "crates/forge-app/src/pack/test.rs",
+"line": 156,
+"concept": "one case repository's type service stopped",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [
+"ERR"
+],
+"note": "stop error ignored",
+"_src": "p02.jsonl"
+},
+{
+"id": 488,
+"label": "Started::close",
+"file": "crates/forge-app/src/pack/test.rs",
+"line": 164,
+"concept": "every started type service stopped",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [
+"ERR"
+],
+"note": "",
+"_src": "p02.jsonl"
+},
+{
+"id": 489,
+"label": "Started::drop",
+"file": "crates/forge-app/src/pack/test.rs",
+"line": 176,
+"concept": "started services closed on drop",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p02.jsonl"
+},
+{
+"id": 550,
+"label": "Sources::servers",
+"file": "crates/forge-app/src/report/sources/machine.rs",
+"line": 167,
+"concept": "servers a project uses and their state",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/mcp/mod.rs:35"
+],
+"rules": [
+"DUP",
+"ERR"
+],
+"note": "invents 'the {m} MCP server' label instead of serve.mcp.label; unparseable name or Place error skips the server",
+"_src": "p02.jsonl"
+},
+{
+"type": "Started",
+"file": "crates/forge-app/src/pack/mod.rs",
+"line": 140,
+"concept": "type services a pack test started",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "gate RwLock<bool>: true = closed",
+"_src": "p02.jsonl"
+},
+{
+"type": "TYPES_LOADED_WAIT",
+"file": "crates/forge-app/src/pack/judge.rs",
+"line": 31,
+"concept": "wait for a case type service to load",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "bare policy number outside forge_services::policy",
+"_src": "p02.jsonl"
+},
+{
+"id": 3786,
+"label": "Stderr::writer",
+"file": "crates/forge-services/src/child.rs",
+"line": 35,
+"concept": "sink of a supervised child's stderr",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [
+"ERR"
+],
+"note": "log that cannot be opened silently becomes io::sink; append() hides why",
+"_src": "p15.jsonl"
+},
+{
+"id": 3787,
+"label": "Framing::read",
+"file": "crates/forge-services/src/child.rs",
+"line": 48,
+"concept": "next message of a framed stream",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/rpc.rs:23"
+],
+"rules": [],
+"note": "Frame arm delegates to rpc::read_body; read errors and non-UTF8 become end/lossy text",
+"_src": "p15.jsonl"
+},
+{
+"id": 3788,
+"label": "Input::send",
+"file": "crates/forge-services/src/child.rs",
+"line": 69,
+"concept": "writing one message in a stream's framing",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-services/src/rpc.rs:55",
+"crates/forge-services/src/rpc.rs:63",
+"crates/forge-services/src/mcp/proxy.rs:98"
+],
+"rules": [
+"DUP"
+],
+"note": "Frame arm re-writes the Content-Length header rpc::write_frame writes; Line arm = write_line on text",
+"_src": "p15.jsonl"
+},
+{
+"id": 3789,
+"label": "Input::close",
+"file": "crates/forge-services/src/child.rs",
+"line": 83,
+"concept": "closing a child's input",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3790,
+"label": "Child::start",
+"file": "crates/forge-services/src/child.rs",
+"line": 115,
+"concept": "starting a supervised piped child",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/rpc.rs:100",
+"crates/forge-services/src/mcp/proxy.rs:55"
+],
+"rules": [],
+"note": "the one relay both language servers and MCP servers use; stderr copy errors ignored",
+"_src": "p15.jsonl"
+},
+{
+"id": 3791,
+"label": "Child::exited",
+"file": "crates/forge-services/src/child.rs",
+"line": 146,
+"concept": "whether a child has exited",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "a poisoned lock counts as exited",
+"_src": "p15.jsonl"
+},
+{
+"id": 3792,
+"label": "Child::end",
+"file": "crates/forge-services/src/child.rs",
+"line": 151,
+"concept": "ending a child gracefully",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/control.rs:61",
+"crates/forge-services/src/lock.rs:19",
+"crates/forge-services/src/start.rs:163",
+"crates/forge-app/src/hook/runtime/types.rs:104"
+],
+"rules": [
+"DUP"
+],
+"note": "its grace loop is one more hand-written poll-until-deadline loop",
+"_src": "p15.jsonl"
+},
+{
+"id": 3793,
+"label": "ping",
+"file": "crates/forge-services/src/control.rs",
+"line": 44,
+"concept": "health of the server on a socket",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/types/client.rs:144"
+],
+"rules": [
+"DUP"
+],
+"note": "answers with Health; TypesClient::ping asks the same socket the same op and reads Status (a superset)",
+"_src": "p15.jsonl"
+},
+{
+"id": 3794,
+"label": "stop",
+"file": "crates/forge-services/src/control.rs",
+"line": 54,
+"concept": "stopping the server on a socket",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/types/client.rs:218"
+],
+"rules": [
+"DUP"
+],
+"note": "TypesClient::stop sends the same stop (addressed to a unit) and waits the same way",
+"_src": "p15.jsonl"
+},
+{
+"id": 3795,
+"label": "wait_gone",
+"file": "crates/forge-services/src/control.rs",
+"line": 61,
+"concept": "waiting for a socket to go away",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/child.rs:151",
+"crates/forge-services/src/lock.rs:19",
+"crates/forge-services/src/start.rs:179"
+],
+"rules": [],
+"note": "poll-until-deadline loop, one of several",
+"_src": "p15.jsonl"
+},
+{
+"id": 3796,
+"label": "ServiceError::refused",
+"file": "crates/forge-services/src/error.rs",
+"line": 87,
+"concept": "service error a lifecycle refusal is",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/start.rs:149",
+"crates/forge-services/src/mcp/proxy.rs:103",
+"crates/forge-services/src/types/service/mod.rs:234"
+],
+"rules": [
+"DUP"
+],
+"note": "proxy::ended and Starter::ensure map State the same way; Service::supervise renders Refusal with its own text",
+"_src": "p15.jsonl"
+},
+{
+"id": 3797,
+"label": "ServiceError::state",
+"file": "crates/forge-services/src/error.rs",
+"line": 95,
+"concept": "state-file error of a path",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3804,
+"label": "Supervisor::new",
+"file": "crates/forge-services/src/lifecycle.rs",
+"line": 125,
+"concept": "a new absent supervisor",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3805,
+"label": "Supervisor::step",
+"file": "crates/forge-services/src/lifecycle.rs",
+"line": 131,
+"concept": "lifecycle transition of a server",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"DR10"
+],
+"note": "Disabled and GaveUp have no way out; persisted in the record they outlive FORGE_SERVERS and the session (see findings)",
+"_src": "p15.jsonl"
+},
+{
+"id": 3806,
+"label": "Supervisor::drive",
+"file": "crates/forge-services/src/lifecycle.rs",
+"line": 183,
+"concept": "performing a supervisor's effects",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "one effect loop for starter, slots and MCP proxy",
+"_src": "p15.jsonl"
+},
+{
+"id": 3807,
+"label": "Supervisor::notes",
+"file": "crates/forge-services/src/lifecycle.rs",
+"line": 208,
+"concept": "notes a supervisor kept",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3808,
+"label": "Supervisor::restart",
+"file": "crates/forge-services/src/lifecycle.rs",
+"line": 213,
+"concept": "restart or give-up of an exited ready server",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "note text built here; minutes as secs/60",
+"_src": "p15.jsonl"
+},
+{
+"id": 3809,
+"label": "Supervisor::label",
+"file": "crates/forge-services/src/lifecycle.rs",
+"line": 234,
+"concept": "how notes name a server",
+"family": "servers",
+"kind": "dead",
+"same_as": [],
+"rules": [
+"DEAD"
+],
+"note": "no caller in product",
+"_src": "p15.jsonl"
+},
+{
+"id": 3811,
+"label": "tool_for",
+"file": "crates/forge-services/src/mcp/mod.rs",
+"line": 60,
+"concept": "tool serving an MCP server",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3812,
+"label": "mcp_of",
+"file": "crates/forge-services/src/mcp/mod.rs",
+"line": 65,
+"concept": "a tool's MCP server section",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-app/src/servers.rs:265",
+"crates/forge-app/src/hook/cache.rs:267",
+"crates/forge-app/src/report/sources/machine.rs:183"
+],
+"rules": [
+"DUP"
+],
+"note": "three forge-app sites spell serve.as_ref()?.mcp.as_ref() inline",
+"_src": "p15.jsonl"
+},
+{
+"id": 3813,
+"label": "prepare",
+"file": "crates/forge-services/src/mcp/mod.rs",
+"line": 86,
+"concept": "MCP server configuration",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-app/src/servers.rs:388",
+"crates/forge-services/src/server.rs:43",
+"crates/forge-services/src/serve.rs:41"
+],
+"rules": [
+"DUP",
+"SIZE"
+],
+"note": "start.args/{project} expansion also in app mcp_entry; builds 'serve lsp <id>' words by hand; nested closures",
+"_src": "p15.jsonl"
+},
+{
+"id": 3817,
+"label": "Proxy::spawn",
+"file": "crates/forge-services/src/mcp/proxy.rs",
+"line": 55,
+"concept": "starting an MCP server child",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/rpc.rs:100"
+],
+"rules": [
+"ERR"
+],
+"note": "same split_first/Invocation/cwd as Connection::start; home create_dir_all error ignored",
+"_src": "p15.jsonl"
+},
+{
+"id": 3818,
+"label": "Proxy::stop",
+"file": "crates/forge-services/src/mcp/proxy.rs",
+"line": 87,
+"concept": "stopping an MCP server child",
+"family": "servers",
+"kind": "delegate",
+"same_as": [
+"crates/forge-services/src/child.rs:151"
+],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3819,
+"label": "Proxy::note",
+"file": "crates/forge-services/src/mcp/proxy.rs",
+"line": 93,
+"concept": "where an MCP proxy's notes go",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3820,
+"label": "send",
+"file": "crates/forge-services/src/mcp/proxy.rs",
+"line": 98,
+"concept": "writing one line to Claude Code",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-services/src/rpc.rs:63",
+"crates/forge-services/src/child.rs:69"
+],
+"rules": [
+"DUP",
+"ERR"
+],
+"note": "write errors ignored: a gone stdout keeps the proxy running",
+"_src": "p15.jsonl"
+},
+{
+"id": 3821,
+"label": "ended",
+"file": "crates/forge-services/src/mcp/proxy.rs",
+"line": 103,
+"concept": "error of a server that is not running",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-services/src/start.rs:149",
+"crates/forge-services/src/error.rs:87"
+],
+"rules": [
+"DUP"
+],
+"note": "State->ServiceError mapping also in Starter::ensure",
+"_src": "p15.jsonl"
+},
+{
+"id": 3822,
+"label": "read_stdin",
+"file": "crates/forge-services/src/mcp/proxy.rs",
+"line": 112,
+"concept": "Claude Code's stdin lines as events",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [
+"DR6"
+],
+"note": "reads process stdin directly in a library crate",
+"_src": "p15.jsonl"
+},
+{
+"id": 3823,
+"label": "answer_id",
+"file": "crates/forge-services/src/mcp/proxy.rs",
+"line": 125,
+"concept": "id a server line answers",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-sdk/src/types.rs:509"
+],
+"rules": [
+"DUP"
+],
+"note": "JsonRpc::incoming filters id null; this returns Some(Null) for an error answer with id null",
+"_src": "p15.jsonl"
+},
+{
+"id": 3824,
+"label": "Session::client_line",
+"file": "crates/forge-services/src/mcp/proxy.rs",
+"line": 140,
+"concept": "handshake and in-flight calls of an MCP session",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "classifies request vs notification itself",
+"_src": "p15.jsonl"
+},
+{
+"id": 3825,
+"label": "Session::passes",
+"file": "crates/forge-services/src/mcp/proxy.rs",
+"line": 155,
+"concept": "whether a server line reaches Claude Code",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3826,
+"label": "Session::replay",
+"file": "crates/forge-services/src/mcp/proxy.rs",
+"line": 167,
+"concept": "replaying the MCP handshake",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [
+"ERR"
+],
+"note": "send results ignored",
+"_src": "p15.jsonl"
+},
+{
+"id": 3827,
+"label": "restart",
+"file": "crates/forge-services/src/mcp/proxy.rs",
+"line": 180,
+"concept": "MCP server restart within a session",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "result of drive ignored; refusal read back from state",
+"_src": "p15.jsonl"
+},
+{
+"id": 3828,
+"label": "run",
+"file": "crates/forge-services/src/mcp/proxy.rs",
+"line": 207,
+"concept": "MCP pass-through of a session",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"DEAD",
+"DR9"
+],
+"note": "never saves a supervision record (forge status reads one); ends with step(Stopped) twice on a dropped supervisor",
+"_src": "p15.jsonl"
+},
+{
+"id": 3829,
+"label": "read_body",
+"file": "crates/forge-services/src/rpc.rs",
+"line": 23,
+"concept": "one Content-Length framed body",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-tests/src/lsp.rs:55"
+],
+"rules": [
+"ERR"
+],
+"note": "unparsable Content-Length silently skips to the next header; unwrap_or(0) unreachable",
+"_src": "p15.jsonl"
+},
+{
+"id": 3830,
+"label": "read_frame",
+"file": "crates/forge-services/src/rpc.rs",
+"line": 50,
+"concept": "one Content-Length framed JSON message",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"ERR",
+"VIS"
+],
+"note": "a non-JSON body reads as null",
+"_src": "p15.jsonl"
+},
+{
+"id": 3831,
+"label": "write_frame",
+"file": "crates/forge-services/src/rpc.rs",
+"line": 55,
+"concept": "writing one Content-Length framed message",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/child.rs:69"
+],
+"rules": [
+"VIS"
+],
+"note": "child::Input::send writes the same header itself",
+"_src": "p15.jsonl"
+},
+{
+"id": 3832,
+"label": "write_line",
+"file": "crates/forge-services/src/rpc.rs",
+"line": 63,
+"concept": "writing one JSON line",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/mcp/proxy.rs:98",
+"crates/forge-services/src/socket.rs:111",
+"crates/forge-services/src/socket.rs:140",
+"crates/forge-services/src/socket.rs:168"
+],
+"rules": [
+"VIS"
+],
+"note": "socket.rs serialises and pushes '\\n' itself three times",
+"_src": "p15.jsonl"
+},
+{
+"id": 3833,
+"label": "Connection::start",
+"file": "crates/forge-services/src/rpc.rs",
+"line": 100,
+"concept": "starting a language-server connection",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/mcp/proxy.rs:55"
+],
+"rules": [
+"SIZE"
+],
+"note": "62 lines; non-JSON message becomes Null silently",
+"_src": "p15.jsonl"
+},
+{
+"id": 3834,
+"label": "Connection::send",
+"file": "crates/forge-services/src/rpc.rs",
+"line": 164,
+"concept": "sending a numbered language-server message",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [
+"DR4"
+],
+"note": "awaited: bool",
+"_src": "p15.jsonl"
+},
+{
+"id": 3835,
+"label": "Connection::alive",
+"file": "crates/forge-services/src/rpc.rs",
+"line": 179,
+"concept": "whether a language server still runs",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3836,
+"label": "Connection::stop",
+"file": "crates/forge-services/src/rpc.rs",
+"line": 183,
+"concept": "stopping a language server",
+"family": "servers",
+"kind": "delegate",
+"same_as": [
+"crates/forge-services/src/child.rs:151"
+],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3837,
+"label": "Connection::request",
+"file": "crates/forge-services/src/rpc.rs",
+"line": 187,
+"concept": "a language-server request's pending answer",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3838,
+"label": "Connection::notify",
+"file": "crates/forge-services/src/rpc.rs",
+"line": 198,
+"concept": "sending a language-server notification",
+"family": "servers",
+"kind": "delegate",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3839,
+"label": "Connection::listen",
+"file": "crates/forge-services/src/rpc.rs",
+"line": 202,
+"concept": "hearing a language server's notifications",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3840,
+"label": "Clients::start",
+"file": "crates/forge-services/src/rpc.rs",
+"line": 214,
+"concept": "starting a language client for pack code",
+"family": "servers",
+"kind": "delegate",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3842,
+"label": "ServeWorld::starter",
+"file": "crates/forge-services/src/serve.rs",
+"line": 78,
+"concept": "starter of a serve world",
+"family": "servers",
+"kind": "delegate",
+"same_as": [
+"crates/forge-services/src/start.rs:107"
+],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3843,
+"label": "ServeWorld::place",
+"file": "crates/forge-services/src/serve.rs",
+"line": 83,
+"concept": "place of a server in a serve world",
+"family": "servers",
+"kind": "delegate",
+"same_as": [
+"crates/forge-services/src/server.rs:77"
+],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3844,
+"label": "serve",
+"file": "crates/forge-services/src/serve.rs",
+"line": 89,
+"concept": "running a forge serve target",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/start.rs:129",
+"crates/forge-services/src/start.rs:198",
+"crates/forge-app/src/hook/runtime/types.rs:93"
+],
+"rules": [
+"DR7",
+"DR6"
+],
+"note": "servers-off check repeated; TypesError stringified to Unavailable; types errors to String",
+"_src": "p15.jsonl"
+},
+{
+"id": 3845,
+"label": "ServerName::stem",
+"file": "crates/forge-services/src/server.rs",
+"line": 35,
+"concept": "state-file stem of a server",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3846,
+"label": "ServerName::serve_args",
+"file": "crates/forge-services/src/server.rs",
+"line": 43,
+"concept": "forge serve words of a server",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/serve.rs:41",
+"crates/forge-services/src/mcp/mod.rs:122",
+"crates/forge-app/src/servers.rs:413"
+],
+"rules": [
+"DUP"
+],
+"note": "no variant for the lsp relay; mcp::prepare and app spell 'serve lsp/mcp' themselves",
+"_src": "p15.jsonl"
+},
+{
+"id": 3847,
+"label": "ServerName::fmt",
+"file": "crates/forge-services/src/server.rs",
+"line": 54,
+"concept": "display name of a server",
+"family": "servers",
+"kind": "delegate",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3849,
+"label": "Fingerprint::of",
+"file": "crates/forge-services/src/server.rs",
+"line": 104,
+"concept": "fingerprint of a server configuration",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-core/src/hash.rs:47"
+],
+"rules": [],
+"note": "hand-rolled sha256 hex; Sha256Hex::of_bytes gives the same",
+"_src": "p15.jsonl"
+},
+{
+"id": 3850,
+"label": "Fingerprint::as_str",
+"file": "crates/forge-services/src/server.rs",
+"line": 113,
+"concept": "hex text of a fingerprint",
+"family": "servers",
+"kind": "dead",
+"same_as": [],
+"rules": [
+"DEAD"
+],
+"note": "no caller",
+"_src": "p15.jsonl"
+},
+{
+"id": 3851,
+"label": "Fingerprint::fmt",
+"file": "crates/forge-services/src/server.rs",
+"line": 119,
+"concept": "display of a fingerprint",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3853,
+"label": "Log::open",
+"file": "crates/forge-services/src/server.rs",
+"line": 138,
+"concept": "opening a server log",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3854,
+"label": "Log::line",
+"file": "crates/forge-services/src/server.rs",
+"line": 143,
+"concept": "writing a server log line",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"ERR"
+],
+"note": "write errors ignored",
+"_src": "p15.jsonl"
+},
+{
+"id": 3857,
+"label": "identity",
+"file": "crates/forge-services/src/socket.rs",
+"line": 45,
+"concept": "identity of a socket file",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3858,
+"label": "Bound::bind",
+"file": "crates/forge-services/src/socket.rs",
+"line": 58,
+"concept": "binding a server socket once",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3859,
+"label": "Bound::still_ours",
+"file": "crates/forge-services/src/socket.rs",
+"line": 76,
+"concept": "whether a bound socket is still ours",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3860,
+"label": "Bound::kept",
+"file": "crates/forge-services/src/socket.rs",
+"line": 82,
+"concept": "whether a server's repository and socket remain",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3861,
+"label": "Bound::release",
+"file": "crates/forge-services/src/socket.rs",
+"line": 91,
+"concept": "releasing a bound socket",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3862,
+"label": "Bound::path",
+"file": "crates/forge-services/src/socket.rs",
+"line": 99,
+"concept": "address of a bound socket",
+"family": "servers",
+"kind": "dead",
+"same_as": [],
+"rules": [
+"DEAD"
+],
+"note": "no caller",
+"_src": "p15.jsonl"
+},
+{
+"id": 3863,
+"label": "call",
+"file": "crates/forge-services/src/socket.rs",
+"line": 105,
+"concept": "one JSON-line call on a socket",
+"family": "servers",
+"kind": "delegate",
+"same_as": [
+"crates/forge-services/src/socket.rs:140"
+],
+"rules": [
+"VIS"
+],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3864,
+"label": "call_while",
+"file": "crates/forge-services/src/socket.rs",
+"line": 111,
+"concept": "one JSON-line call waited in slices",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-services/src/socket.rs:140",
+"crates/forge-services/src/types/client.rs:278"
+],
+"rules": [
+"DUP",
+"ERR"
+],
+"note": "connect/timeouts/write/read duplicated from opened; set_*_timeout failures ignored",
+"_src": "p15.jsonl"
+},
+{
+"id": 3865,
+"label": "opened",
+"file": "crates/forge-services/src/socket.rs",
+"line": 140,
+"concept": "one JSON-line call keeping the connection",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/socket.rs:111",
+"crates/forge-services/src/types/client.rs:278"
+],
+"rules": [
+"ERR"
+],
+"note": "drops its BufReader: bytes read past the answer are lost; timeout set errors ignored",
+"_src": "p15.jsonl"
+},
+{
+"id": 3866,
+"label": "serve_lines",
+"file": "crates/forge-services/src/socket.rs",
+"line": 168,
+"concept": "serving JSON-line requests on a connection",
+"family": "servers",
+"kind": "dead",
+"same_as": [
+"crates/forge-services/src/types/service/connections.rs:145"
+],
+"rules": [
+"DEAD",
+"DUP"
+],
+"note": "no caller; connections::serve is the live copy",
+"_src": "p15.jsonl"
+},
+{
+"id": 3870,
+"label": "Starting::spawn",
+"file": "crates/forge-services/src/start.rs",
+"line": 91,
+"concept": "starter spawning a server",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3871,
+"label": "Starting::stop",
+"file": "crates/forge-services/src/start.rs",
+"line": 95,
+"concept": "starter stopping a stale server",
+"family": "servers",
+"kind": "delegate",
+"same_as": [
+"crates/forge-services/src/control.rs:54"
+],
+"rules": [
+"ERR"
+],
+"note": "stop error dropped",
+"_src": "p15.jsonl"
+},
+{
+"id": 3872,
+"label": "Starting::note",
+"file": "crates/forge-services/src/start.rs",
+"line": 100,
+"concept": "starter's notes",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3873,
+"label": "Starter::of",
+"file": "crates/forge-services/src/start.rs",
+"line": 107,
+"concept": "the World's starter",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "reads FORGE_SERVERS once",
+"_src": "p15.jsonl"
+},
+{
+"id": 3874,
+"label": "Starter::ensure",
+"file": "crates/forge-services/src/start.rs",
+"line": 119,
+"concept": "ensuring the server with a fingerprint answers",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-app/src/hook/runtime/types.rs:91"
+],
+"rules": [
+"DUP",
+"DR10"
+],
+"note": "SessionStart hook starts the service without this (no record, no fingerprint); a Disabled/GaveUp record is sticky here",
+"_src": "p15.jsonl"
+},
+{
+"id": 3875,
+"label": "Starter::spawn",
+"file": "crates/forge-services/src/start.rs",
+"line": 163,
+"concept": "starting a server detached under its lock",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-app/src/hook/runtime/types.rs:91",
+"crates/forge-services/src/error.rs:46"
+],
+"rules": [
+"DUP",
+"LIT"
+],
+"note": "hook re-does lock+spawn+poll; 'not ready within .. s; see ..' text also in ServiceError::NotReady",
+"_src": "p15.jsonl"
+},
+{
+"id": 3878,
+"label": "TypesError::from",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 62,
+"concept": "type-service error of a call error",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3879,
+"label": "TypesClient::new",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 98,
+"concept": "a type-service client for a unit",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3880,
+"label": "TypesClient::addressed",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 102,
+"concept": "a request addressed to the client's unit",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3881,
+"label": "TypesClient::ask",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 107,
+"concept": "raw answer to a type-service request",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "Load/Restart/Stop and questions in two arms with the same wait",
+"_src": "p15.jsonl"
+},
+{
+"id": 3882,
+"label": "TypesClient::checked",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 120,
+"concept": "a type-service answer with its failure typed",
+"family": "servers",
+"kind": "delegate",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3883,
+"label": "TypesClient::failure",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 124,
+"concept": "type-service error of an answer's failure",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"NAME"
+],
+"note": "named failure but returns the Ok response too",
+"_src": "p15.jsonl"
+},
+{
+"id": 3884,
+"label": "TypesClient::load",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 138,
+"concept": "loading a unit into the type service",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3885,
+"label": "TypesClient::ping",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 144,
+"concept": "status of a unit in the type service",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-services/src/control.rs:44"
+],
+"rules": [
+"DUP"
+],
+"note": "same ping on the same socket as control::ping, answer typed as Status",
+"_src": "p15.jsonl"
+},
+{
+"id": 3886,
+"label": "TypesClient::register",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 149,
+"concept": "registering a session with the type service",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3887,
+"label": "TypesClient::hold",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 156,
+"concept": "holding the type service for a session",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3888,
+"label": "TypesClient::unregister",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 163,
+"concept": "unregistering a session",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"DEAD"
+],
+"note": "Leaving result is discarded by its only caller",
+"_src": "p15.jsonl"
+},
+{
+"id": 3889,
+"label": "TypesClient::changed",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 169,
+"concept": "telling the type service files changed",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3890,
+"label": "TypesClient::types",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 175,
+"concept": "type verdicts of matches",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/types/client.rs:224"
+],
+"rules": [
+"DUP"
+],
+"note": "timeout-while-loading -> Loading re-decided inline instead of loading_aware",
+"_src": "p15.jsonl"
+},
+{
+"id": 3891,
+"label": "TypesClient::diagnostics",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 201,
+"concept": "diagnostics a change added, asked",
+"family": "servers",
+"kind": "delegate",
+"same_as": [],
+"rules": [
+"DR4"
+],
+"note": "warnings: bool",
+"_src": "p15.jsonl"
+},
+{
+"id": 3892,
+"label": "TypesClient::served",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 207,
+"concept": "served-operation diagnostics, asked",
+"family": "servers",
+"kind": "delegate",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3893,
+"label": "TypesClient::restart",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 213,
+"concept": "restarting the type service's servers",
+"family": "servers",
+"kind": "dead",
+"same_as": [],
+"rules": [
+"DEAD"
+],
+"note": "no caller; forge types restart goes through question()",
+"_src": "p15.jsonl"
+},
+{
+"id": 3894,
+"label": "TypesClient::stop",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 218,
+"concept": "stopping the type service",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-services/src/control.rs:54"
+],
+"rules": [
+"DUP"
+],
+"note": "same Stop + wait_gone as control::stop",
+"_src": "p15.jsonl"
+},
+{
+"id": 3895,
+"label": "TypesClient::loading_aware",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 224,
+"concept": "timeout while a language loads",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/types/client.rs:175"
+],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3898,
+"label": "ensure",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 260,
+"concept": "ensuring a unit's type service",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [
+"DR7"
+],
+"note": "TypesError stringified into ServiceError::Unavailable",
+"_src": "p15.jsonl"
+},
+{
+"id": 3899,
+"label": "relay",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 278,
+"concept": "relaying stdio to the type service",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-services/src/socket.rs:140"
+],
+"rules": [
+"DUP",
+"DR6"
+],
+"note": "connect/write line/read line exchange re-done by hand; process stdio in a library crate",
+"_src": "p15.jsonl"
+},
+{
+"id": 3900,
+"label": "pump",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 301,
+"concept": "copying bytes between streams",
+"family": "servers",
+"kind": "local",
+"same_as": [
+"crates/forge-services/src/child.rs:127"
+],
+"rules": [
+"LIT"
+],
+"note": "std::io::copy plus flush; 8192 buffer literal",
+"_src": "p15.jsonl"
+},
+{
+"id": 3901,
+"label": "language",
+"file": "crates/forge-services/src/types/config.rs",
+"line": 122,
+"concept": "a tool's type-service language",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"SIZE",
+"DR5"
+],
+"note": "70 lines; lazy/folder/key placeholder values overwritten by prepare",
+"_src": "p15.jsonl"
+},
+{
+"id": 3904,
+"label": "prepare",
+"file": "crates/forge-services/src/types/config.rs",
+"line": 235,
+"concept": "a unit's type service configuration",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "slot fallback to types.language unreachable (server_slot is Some whenever types is)",
+"_src": "p15.jsonl"
+},
+{
+"id": 3905,
+"label": "TypesConfig::instance",
+"file": "crates/forge-services/src/types/config.rs",
+"line": 286,
+"concept": "configuration of one instance",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "environment emptied: makes Service::changed's env branch dead",
+"_src": "p15.jsonl"
+},
+{
+"id": 3906,
+"label": "counts",
+"file": "crates/forge-services/src/types/diag.rs",
+"line": 8,
+"concept": "whether a diagnostic counts",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [
+"DR4"
+],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3907,
+"label": "key",
+"file": "crates/forge-services/src/types/diag.rs",
+"line": 17,
+"concept": "identity of a diagnostic without location",
+"family": "servers",
+"kind": "local",
+"same_as": [
+"crates/forge-extensions/src/python/whole.rs:49"
+],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3908,
+"label": "added",
+"file": "crates/forge-services/src/types/diag.rs",
+"line": 23,
+"concept": "diagnostics beyond the base, one for one",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-check/src/exec/mod.rs:413",
+"crates/forge-extensions/src/python/whole.rs:40"
+],
+"rules": [
+"DUP",
+"VIS"
+],
+"note": "same count-then-consume multiset diff as drop_seen",
+"_src": "p15.jsonl"
+},
+{
+"id": 3909,
+"label": "Response::failed",
+"file": "crates/forge-services/src/types/mod.rs",
+"line": 178,
+"concept": "a failed type-service answer",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3910,
+"label": "Running::new",
+"file": "crates/forge-services/src/types/running.rs",
+"line": 28,
+"concept": "the repository's running type service",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3911,
+"label": "Running::socket",
+"file": "crates/forge-services/src/types/running.rs",
+"line": 36,
+"concept": "socket serving a unit, looked up once",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3912,
+"label": "Running::look_up",
+"file": "crates/forge-services/src/types/running.rs",
+"line": 41,
+"concept": "whether the type service has a unit prepared",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"DR4"
+],
+"note": "Fingerprint::default carries 'not prepared'",
+"_src": "p15.jsonl"
+},
+{
+"id": 3913,
+"label": "Running::root",
+"file": "crates/forge-services/src/types/running.rs",
+"line": 52,
+"concept": "repository of the running servers",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3914,
+"label": "Running::serving",
+"file": "crates/forge-services/src/types/running.rs",
+"line": 56,
+"concept": "whether a unit is served",
+"family": "servers",
+"kind": "delegate",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3915,
+"label": "Running::served",
+"file": "crates/forge-services/src/types/running.rs",
+"line": 60,
+"concept": "served answer within a deadline",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-check/src/types.rs:28"
+],
+"rules": [
+"DUP",
+"ERR"
+],
+"note": "waits capped by `within` copied from RunTypes::verdicts; errors become None",
+"_src": "p15.jsonl"
+},
+{
+"id": 3916,
+"label": "Shared::touch",
+"file": "crates/forge-services/src/types/service/connections.rs",
+"line": 83,
+"concept": "marking service activity",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3917,
+"label": "Shared::status",
+"file": "crates/forge-services/src/types/service/connections.rs",
+"line": 90,
+"concept": "status of a unit's or the service's servers",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"ERR"
+],
+"note": "poisoned lock -> None status / 0 sessions",
+"_src": "p15.jsonl"
+},
+{
+"id": 3918,
+"label": "accept",
+"file": "crates/forge-services/src/types/service/connections.rs",
+"line": 128,
+"concept": "accepting type-service connections",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3919,
+"label": "serve",
+"file": "crates/forge-services/src/types/service/connections.rs",
+"line": 145,
+"concept": "answering a connection's JSON lines",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/socket.rs:168"
+],
+"rules": [
+"DUP"
+],
+"note": "the dead socket::serve_lines is the generic copy",
+"_src": "p15.jsonl"
+},
+{
+"id": 3920,
+"label": "relay",
+"file": "crates/forge-services/src/types/service/connections.rs",
+"line": 184,
+"concept": "relaying an LSP client connection",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3921,
+"label": "closed",
+"file": "crates/forge-services/src/types/service/connections.rs",
+"line": 217,
+"concept": "whether the asker closed its connection",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3922,
+"label": "answer",
+"file": "crates/forge-services/src/types/service/connections.rs",
+"line": 225,
+"concept": "answer of a type-service request on its connection",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"LIT",
+"DR10"
+],
+"note": "200 ms poll literal; stopping flag set here too",
+"_src": "p15.jsonl"
+},
+{
+"id": 3923,
+"label": "Docs::open",
+"file": "crates/forge-services/src/types/service/docs.rs",
+"line": 19,
+"concept": "opening a relayed document",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3924,
+"label": "Docs::change",
+"file": "crates/forge-services/src/types/service/docs.rs",
+"line": 30,
+"concept": "applying a relayed document change",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"DR4"
+],
+"note": "utf8: bool",
+"_src": "p15.jsonl"
+},
+{
+"id": 3925,
+"label": "Docs::release",
+"file": "crates/forge-services/src/types/service/docs.rs",
+"line": 40,
+"concept": "releasing a client's document",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3926,
+"label": "Docs::of",
+"file": "crates/forge-services/src/types/service/docs.rs",
+"line": 53,
+"concept": "documents a client has open",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3927,
+"label": "Docs::all",
+"file": "crates/forge-services/src/types/service/docs.rs",
+"line": 58,
+"concept": "every open document's text",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3928,
+"label": "Doc::apply",
+"file": "crates/forge-services/src/types/service/docs.rs",
+"line": 65,
+"concept": "one LSP content change applied",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-sdk/src/lsp.rs:250"
+],
+"rules": [
+"ERR"
+],
+"note": "inverted range silently ignored",
+"_src": "p15.jsonl"
+},
+{
+"id": 3929,
+"label": "offset",
+"file": "crates/forge-services/src/types/service/docs.rs",
+"line": 83,
+"concept": "byte offset of an LSP position",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-sdk/src/lsp.rs:253",
+"crates/forge-ecosystems/src/lsp.rs:213",
+"crates/forge-ecosystems/src/lsp.rs:237"
+],
+"rules": [
+"DUP"
+],
+"note": "missing line/character -> 0 here, None in sdk edited; utf8 floor loop = floor_char",
+"_src": "p15.jsonl"
+},
+{
+"id": 3930,
+"label": "fingerprint",
+"file": "crates/forge-services/src/types/service/host.rs",
+"line": 46,
+"concept": "fingerprint of the type service",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3931,
+"label": "serve",
+"file": "crates/forge-services/src/types/service/host.rs",
+"line": 53,
+"concept": "serving the repository's type service",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3932,
+"label": "Host::run",
+"file": "crates/forge-services/src/types/service/host.rs",
+"line": 122,
+"concept": "host loop of the type service",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3933,
+"label": "Host::check",
+"file": "crates/forge-services/src/types/service/host.rs",
+"line": 138,
+"concept": "whether the type service ends (idle, orphan)",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3934,
+"label": "Host::on_job",
+"file": "crates/forge-services/src/types/service/host.rs",
+"line": 154,
+"concept": "handling one host job",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/types/service/mod.rs:129"
+],
+"rules": [
+"DUP"
+],
+"note": "'no server serves X here' decided also in Service::on_job",
+"_src": "p15.jsonl"
+},
+{
+"id": 3935,
+"label": "Host::route",
+"file": "crates/forge-services/src/types/service/host.rs",
+"line": 208,
+"concept": "instance a request goes to",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/types/service/mod.rs:379",
+"crates/forge-services/src/types/service/mod.rs:388",
+"crates/forge-services/src/types/service/mod.rs:192"
+],
+"rules": [
+"DUP",
+"DR3"
+],
+"note": "Failed vs UnknownLanguage for a missing slot re-decided by Service::unavailable/not_by",
+"_src": "p15.jsonl"
+},
+{
+"id": 3937,
+"label": "Host::config",
+"file": "crates/forge-services/src/types/service/host.rs",
+"line": 261,
+"concept": "configuration of a prepared unit",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3938,
+"label": "Host::keys",
+"file": "crates/forge-services/src/types/service/host.rs",
+"line": 270,
+"concept": "instances a unit uses",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3939,
+"label": "Host::send",
+"file": "crates/forge-services/src/types/service/host.rs",
+"line": 275,
+"concept": "handing a job to an instance",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3940,
+"label": "Host::load",
+"file": "crates/forge-services/src/types/service/host.rs",
+"line": 281,
+"concept": "preparing units again when stale",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3941,
+"label": "Host::sync",
+"file": "crates/forge-services/src/types/service/host.rs",
+"line": 312,
+"concept": "instances started and stopped to match units",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3942,
+"label": "Host::spawn",
+"file": "crates/forge-services/src/types/service/host.rs",
+"line": 361,
+"concept": "starting an instance thread",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3943,
+"label": "Host::changed",
+"file": "crates/forge-services/src/types/service/host.rs",
+"line": 390,
+"concept": "what a changed file does to instances",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/types/service/mod.rs:398"
+],
+"rules": [
+"DUP"
+],
+"note": "decides env reset; Service::changed re-checks environment on an always-empty glob set",
+"_src": "p15.jsonl"
+},
+{
+"id": 3944,
+"label": "Host::stop_all",
+"file": "crates/forge-services/src/types/service/host.rs",
+"line": 408,
+"concept": "stopping every instance",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3945,
+"label": "Slot::failure",
+"file": "crates/forge-services/src/types/service/mod.rs",
+"line": 72,
+"concept": "why a slot's server is not running",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/mcp/proxy.rs:103",
+"crates/forge-services/src/start.rs:149"
+],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3946,
+"label": "Service::now",
+"file": "crates/forge-services/src/types/service/mod.rs",
+"line": 94,
+"concept": "now since the epoch",
+"family": "servers",
+"kind": "delegate",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3947,
+"label": "Service::run",
+"file": "crates/forge-services/src/types/service/mod.rs",
+"line": 99,
+"concept": "instance loop",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3948,
+"label": "Service::on_job",
+"file": "crates/forge-services/src/types/service/mod.rs",
+"line": 117,
+"concept": "handling one instance job",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/types/service/host.rs:174"
+],
+"rules": [
+"DUP"
+],
+"note": "unknown relay language text duplicated with host",
+"_src": "p15.jsonl"
+},
+{
+"id": 3949,
+"label": "Service::start_all",
+"file": "crates/forge-services/src/types/service/mod.rs",
+"line": 159,
+"concept": "starting a slot's configured servers",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3950,
+"label": "Service::publish",
+"file": "crates/forge-services/src/types/service/mod.rs",
+"line": 172,
+"concept": "publishing an instance's view",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3951,
+"label": "Service::note",
+"file": "crates/forge-services/src/types/service/mod.rs",
+"line": 184,
+"concept": "an instance's note",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3952,
+"label": "Service::server",
+"file": "crates/forge-services/src/types/service/mod.rs",
+"line": 192,
+"concept": "running server of a slot",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/types/service/host.rs:243"
+],
+"rules": [
+"DUP"
+],
+"note": "'has no X language' text also in Host::route",
+"_src": "p15.jsonl"
+},
+{
+"id": 3953,
+"label": "Service::supervise",
+"file": "crates/forge-services/src/types/service/mod.rs",
+"line": 214,
+"concept": "stepping a slot's supervisor",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/error.rs:87"
+],
+"rules": [
+"DUP"
+],
+"note": "renders Refusal::Disabled as its own text, not ServiceError's",
+"_src": "p15.jsonl"
+},
+{
+"id": 3954,
+"label": "Service::start",
+"file": "crates/forge-services/src/types/service/mod.rs",
+"line": 241,
+"concept": "starting a slot's server through its code",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3955,
+"label": "Service::stop",
+"file": "crates/forge-services/src/types/service/mod.rs",
+"line": 291,
+"concept": "stopping a slot's server",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3956,
+"label": "Service::stop_all",
+"file": "crates/forge-services/src/types/service/mod.rs",
+"line": 300,
+"concept": "stopping all slots",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3957,
+"label": "Service::preload_one",
+"file": "crates/forge-services/src/types/service/mod.rs",
+"line": 312,
+"concept": "preloading one file",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3958,
+"label": "Service::handle",
+"file": "crates/forge-services/src/types/service/mod.rs",
+"line": 326,
+"concept": "answer of an instance request",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "not_by computed twice (guard and body)",
+"_src": "p15.jsonl"
+},
+{
+"id": 3959,
+"label": "Service::not_by",
+"file": "crates/forge-services/src/types/service/mod.rs",
+"line": 379,
+"concept": "why a slot's server is not the one named",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/types/service/host.rs:240"
+],
+"rules": [
+"DUP"
+],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3960,
+"label": "Service::unavailable",
+"file": "crates/forge-services/src/types/service/mod.rs",
+"line": 388,
+"concept": "failure kind of an unavailable slot",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-services/src/types/service/host.rs:236"
+],
+"rules": [
+"DUP"
+],
+"note": "host decides the same kinds by request type",
+"_src": "p15.jsonl"
+},
+{
+"id": 3961,
+"label": "Service::changed",
+"file": "crates/forge-services/src/types/service/mod.rs",
+"line": 398,
+"concept": "what a changed file does to a slot",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-services/src/types/service/host.rs:390"
+],
+"rules": [
+"DEAD",
+"DUP"
+],
+"note": "environment branch can never match: instance() sets environment to Globs::default()",
+"_src": "p15.jsonl"
+},
+{
+"id": 3962,
+"label": "SlotRun::spawn",
+"file": "crates/forge-services/src/types/service/mod.rs",
+"line": 429,
+"concept": "slot runtime spawn",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3963,
+"label": "SlotRun::stop",
+"file": "crates/forge-services/src/types/service/mod.rs",
+"line": 433,
+"concept": "slot runtime stop",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3964,
+"label": "SlotRun::note",
+"file": "crates/forge-services/src/types/service/mod.rs",
+"line": 437,
+"concept": "slot runtime note",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3966,
+"label": "types_by_file",
+"file": "crates/forge-services/src/types/service/mod.rs",
+"line": 461,
+"concept": "type verdicts answered file by file",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "delegates verdicts to forge_sdk::types::verdicts",
+"_src": "p15.jsonl"
+},
+{
+"id": 3967,
+"label": "server_failure",
+"file": "crates/forge-services/src/types/service/mod.rs",
+"line": 495,
+"concept": "failure answer of a server error",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3968,
+"label": "send",
+"file": "crates/forge-services/src/types/service/relay.rs",
+"line": 41,
+"concept": "writing a frame to a relayed client",
+"family": "servers",
+"kind": "delegate",
+"same_as": [
+"crates/forge-services/src/rpc.rs:55"
+],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3969,
+"label": "listen",
+"file": "crates/forge-services/src/types/service/relay.rs",
+"line": 46,
+"concept": "relayed client hearing notifications",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-sdk/src/types.rs:501"
+],
+"rules": [
+"DUP"
+],
+"note": "builds the JSON-RPC notification Wire::message builds",
+"_src": "p15.jsonl"
+},
+{
+"id": 3970,
+"label": "Service::relay_open",
+"file": "crates/forge-services/src/types/service/relay.rs",
+"line": 54,
+"concept": "a relayed client connecting",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3971,
+"label": "Service::relay_gone",
+"file": "crates/forge-services/src/types/service/relay.rs",
+"line": 59,
+"concept": "a relayed client leaving",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3972,
+"label": "Service::relay",
+"file": "crates/forge-services/src/types/service/relay.rs",
+"line": 74,
+"concept": "one relayed client message",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-sdk/src/types.rs:513"
+],
+"rules": [
+"DUP"
+],
+"note": "JSON-RPC result envelopes built inline; utf8 branch reachable only if a server picks utf-8, which sdk never offers",
+"_src": "p15.jsonl"
+},
+{
+"id": 3973,
+"label": "Service::initialize",
+"file": "crates/forge-services/src/types/service/relay.rs",
+"line": 128,
+"concept": "a relayed client's initialize",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "result envelope built inline",
+"_src": "p15.jsonl"
+},
+{
+"id": 3974,
+"label": "Service::relay_restarted",
+"file": "crates/forge-services/src/types/service/relay.rs",
+"line": 148,
+"concept": "restarted server shown relayed documents",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3975,
+"label": "Service::relayed",
+"file": "crates/forge-services/src/types/service/relay.rs",
+"line": 169,
+"concept": "whether a client is relayed to a slot",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3976,
+"label": "Service::show",
+"file": "crates/forge-services/src/types/service/relay.rs",
+"line": 174,
+"concept": "showing a document to a slot's server",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3977,
+"label": "Service::running",
+"file": "crates/forge-services/src/types/service/relay.rs",
+"line": 181,
+"concept": "a slot's LSP connection, started",
+"family": "servers",
+"kind": "delegate",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 3978,
+"label": "Service::lsp_of",
+"file": "crates/forge-services/src/types/service/relay.rs",
+"line": 186,
+"concept": "a slot's running LSP connection",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Stderr",
+"file": "crates/forge-services/src/child.rs",
+"line": 17,
+"concept": "where a child's stderr goes",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Framing",
+"file": "crates/forge-services/src/child.rs",
+"line": 26,
+"concept": "how messages are delimited on a stream",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Input",
+"file": "crates/forge-services/src/child.rs",
+"line": 62,
+"concept": "a child's shared input",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "pub but crate-only (VIS)",
+"_src": "p15.jsonl"
+},
+{
+"type": "Spawn",
+"file": "crates/forge-services/src/child.rs",
+"line": 91,
+"concept": "how a child is started",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "pub but crate-only (VIS)",
+"_src": "p15.jsonl"
+},
+{
+"type": "Child",
+"file": "crates/forge-services/src/child.rs",
+"line": 106,
+"concept": "a started supervised child",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "pub but crate-only (VIS)",
+"_src": "p15.jsonl"
+},
+{
+"type": "Control",
+"file": "crates/forge-services/src/control.rs",
+"line": 16,
+"concept": "a control request",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/types/mod.rs:42"
+],
+"note": "Ping/Stop are also Request::Ping/Stop of the type-service wire",
+"_src": "p15.jsonl"
+},
+{
+"type": "Health",
+"file": "crates/forge-services/src/control.rs",
+"line": 25,
+"concept": "a server's ping answer",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-services/src/types/mod.rs:126"
+],
+"note": "subset of types::Status read from the same answer; serde(default) notes is COMPAT",
+"_src": "p15.jsonl"
+},
+{
+"type": "Answer",
+"file": "crates/forge-services/src/control.rs",
+"line": 36,
+"concept": "a ping answer envelope",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-services/src/types/mod.rs:153"
+],
+"note": "subset of types::Response",
+"_src": "p15.jsonl"
+},
+{
+"type": "ServiceError",
+"file": "crates/forge-services/src/error.rs",
+"line": 11,
+"concept": "why a server could not start or be reached",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "Unknown reused for 'no socket' (misleading text)",
+"_src": "p15.jsonl"
+},
+{
+"type": "CallError",
+"file": "crates/forge-services/src/error.rs",
+"line": 102,
+"concept": "why a socket call gave no answer",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "re-exported pub at crate root, only used inside",
+"_src": "p15.jsonl"
+},
+{
+"type": "State",
+"file": "crates/forge-services/src/lifecycle.rs",
+"line": 20,
+"concept": "lifecycle state of a server",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Event",
+"file": "crates/forge-services/src/lifecycle.rs",
+"line": 48,
+"concept": "what happened to a server",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Effect",
+"file": "crates/forge-services/src/lifecycle.rs",
+"line": 71,
+"concept": "what the runtime does after a step",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Refusal",
+"file": "crates/forge-services/src/lifecycle.rs",
+"line": 84,
+"concept": "why a start is refused",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Supervisor",
+"file": "crates/forge-services/src/lifecycle.rs",
+"line": 96,
+"concept": "one server's lifecycle and restarts",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "serde(default) on restarts/notes only serves old records (COMPAT)",
+"_src": "p15.jsonl"
+},
+{
+"type": "Runtime",
+"file": "crates/forge-services/src/lifecycle.rs",
+"line": 110,
+"concept": "what performs a supervisor's effects",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Supervision",
+"file": "crates/forge-services/src/policy.rs",
+"line": 8,
+"concept": "supervision numbers",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "doc mentions an LSP hub that no longer exists",
+"_src": "p15.jsonl"
+},
+{
+"type": "Waits",
+"file": "crates/forge-services/src/policy.rs",
+"line": 29,
+"concept": "client wait numbers",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-app/src/hook/runtime/types.rs:30"
+],
+"note": "doc mentions the hub's shim",
+"_src": "p15.jsonl"
+},
+{
+"type": "SUPERVISION",
+"file": "crates/forge-services/src/policy.rs",
+"line": 43,
+"concept": "the supervision table",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "WAITS",
+"file": "crates/forge-services/src/policy.rs",
+"line": 55,
+"concept": "the clients' waits table",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Waiting",
+"file": "crates/forge-services/src/rpc.rs",
+"line": 70,
+"concept": "pending answers by request id",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Listeners",
+"file": "crates/forge-services/src/rpc.rs",
+"line": 73,
+"concept": "notification listeners",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "ClientWorld",
+"file": "crates/forge-services/src/rpc.rs",
+"line": 77,
+"concept": "what a language connection needs",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Connection",
+"file": "crates/forge-services/src/rpc.rs",
+"line": 87,
+"concept": "a language server process and its messages",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Clients",
+"file": "crates/forge-services/src/rpc.rs",
+"line": 211,
+"concept": "the LanguageClients port",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Prepare",
+"file": "crates/forge-services/src/serve.rs",
+"line": 54,
+"concept": "what each server runs with, from the root",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "ServeWorld",
+"file": "crates/forge-services/src/serve.rs",
+"line": 63,
+"concept": "what forge serve needs from the root",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "ServerName",
+"file": "crates/forge-services/src/server.rs",
+"line": 20,
+"concept": "which server of a repository",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/serve.rs:24"
+],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "TYPES_STEM",
+"file": "crates/forge-services/src/server.rs",
+"line": 31,
+"concept": "the type service's state-file stem",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Fingerprint",
+"file": "crates/forge-services/src/server.rs",
+"line": 100,
+"concept": "what a server runs with, hashed",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "Default means 'not prepared' (DR4)",
+"_src": "p15.jsonl"
+},
+{
+"type": "Log",
+"file": "crates/forge-services/src/server.rs",
+"line": 134,
+"concept": "a server's log",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "SUN_PATH_MAX",
+"file": "crates/forge-services/src/socket.rs",
+"line": 19,
+"concept": "longest socket path",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Bound",
+"file": "crates/forge-services/src/socket.rs",
+"line": 51,
+"concept": "a socket this server bound",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Starter",
+"file": "crates/forge-services/src/start.rs",
+"line": 25,
+"concept": "what starting a server needs",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Running",
+"file": "crates/forge-services/src/start.rs",
+"line": 42,
+"concept": "a server that answers",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/types/running.rs:18"
+],
+"note": "same name as types::running::Running (NAME)",
+"_src": "p15.jsonl"
+},
+{
+"type": "Starting",
+"file": "crates/forge-services/src/start.rs",
+"line": 81,
+"concept": "a starter performing effects",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "PROJECT",
+"file": "crates/forge-services/src/mcp/mod.rs",
+"line": 23,
+"concept": "the {project} placeholder",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-app/src/servers.rs:408"
+],
+"note": "app spells \"{project}\" itself (LIT)",
+"_src": "p15.jsonl"
+},
+{
+"type": "ROOT",
+"file": "crates/forge-services/src/mcp/mod.rs",
+"line": 25,
+"concept": "the root placeholder",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "COMMAND",
+"file": "crates/forge-services/src/mcp/mod.rs",
+"line": 27,
+"concept": "the {command} placeholder",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "McpConfig",
+"file": "crates/forge-services/src/mcp/mod.rs",
+"line": 31,
+"concept": "what an MCP server runs with",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "McpInput",
+"file": "crates/forge-services/src/mcp/mod.rs",
+"line": 70,
+"concept": "what preparing an MCP server needs",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "REPLAY_ID",
+"file": "crates/forge-services/src/mcp/proxy.rs",
+"line": 20,
+"concept": "id of a replayed initialize",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "McpWorld",
+"file": "crates/forge-services/src/mcp/proxy.rs",
+"line": 24,
+"concept": "what the MCP proxy needs",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Event",
+"file": "crates/forge-services/src/mcp/proxy.rs",
+"line": 37,
+"concept": "an MCP proxy event",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"note": "shadows lifecycle::Event (imported as Life)",
+"_src": "p15.jsonl"
+},
+{
+"type": "Proxy",
+"file": "crates/forge-services/src/mcp/proxy.rs",
+"line": 45,
+"concept": "proxy performing its server's effects",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Session",
+"file": "crates/forge-services/src/mcp/proxy.rs",
+"line": 132,
+"concept": "handshake and in-flight calls of a session",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "TypesError",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 22,
+"concept": "why the type service gave no answer",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Held",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 74,
+"concept": "a session's hold on the type service",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Leaving",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 80,
+"concept": "whether the service stays after a session left",
+"family": "servers",
+"kind": "dead",
+"same_as": [],
+"note": "its only caller discards it",
+"_src": "p15.jsonl"
+},
+{
+"type": "TypesClient",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 89,
+"concept": "a type-service client for one unit",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Launched",
+"file": "crates/forge-services/src/types/config.rs",
+"line": 25,
+"concept": "a language server as resolved",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Language",
+"file": "crates/forge-services/src/types/config.rs",
+"line": 40,
+"concept": "one language of a unit's type service",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "lazy/preload bools (DR4); launch Result<_, String> (DR7)",
+"_src": "p15.jsonl"
+},
+{
+"type": "TypesConfig",
+"file": "crates/forge-services/src/types/config.rs",
+"line": 65,
+"concept": "a unit's type service configuration",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "folder '' means repository (DR4)",
+"_src": "p15.jsonl"
+},
+{
+"type": "TypesInput",
+"file": "crates/forge-services/src/types/config.rs",
+"line": 86,
+"concept": "what preparing a unit's service needs",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "PrepareError",
+"file": "crates/forge-services/src/types/config.rs",
+"line": 110,
+"concept": "why preparing failed outright",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "stringified by the caller (servers.rs:190)",
+"_src": "p15.jsonl"
+},
+{
+"type": "Addressed",
+"file": "crates/forge-services/src/types/mod.rs",
+"line": 30,
+"concept": "a type-service request for a unit",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "unit None = root, '' also root downstream",
+"_src": "p15.jsonl"
+},
+{
+"type": "Request",
+"file": "crates/forge-services/src/types/mod.rs",
+"line": 42,
+"concept": "a type-service request",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/control.rs:16"
+],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Failure",
+"file": "crates/forge-services/src/types/mod.rs",
+"line": 111,
+"concept": "kind of a type-service failure",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Status",
+"file": "crates/forge-services/src/types/mod.rs",
+"line": 126,
+"concept": "the type service's status",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/control.rs:25"
+],
+"note": "serde(default) answered/notes (COMPAT)",
+"_src": "p15.jsonl"
+},
+{
+"type": "Response",
+"file": "crates/forge-services/src/types/mod.rs",
+"line": 153,
+"concept": "a type-service answer",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Running",
+"file": "crates/forge-services/src/types/running.rs",
+"line": 18,
+"concept": "the repository's running type service",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/start.rs:42"
+],
+"note": "name clash with start::Running",
+"_src": "p15.jsonl"
+},
+{
+"type": "HostJob",
+"file": "crates/forge-services/src/types/service/connections.rs",
+"line": 22,
+"concept": "what the connections hand the host",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "View",
+"file": "crates/forge-services/src/types/service/connections.rs",
+"line": 37,
+"concept": "what an instance says of its server",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "InstanceState",
+"file": "crates/forge-services/src/types/service/connections.rs",
+"line": 50,
+"concept": "an instance's state as connections read it",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "UnitView",
+"file": "crates/forge-services/src/types/service/connections.rs",
+"line": 61,
+"concept": "a unit as the host prepared it",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "same name as forge_tools::UnitView (NAME)",
+"_src": "p15.jsonl"
+},
+{
+"type": "Shared",
+"file": "crates/forge-services/src/types/service/connections.rs",
+"line": 67,
+"concept": "what connections share with the host",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "stopping flag set from three places (DR10)",
+"_src": "p15.jsonl"
+},
+{
+"type": "Doc",
+"file": "crates/forge-services/src/types/service/docs.rs",
+"line": 8,
+"concept": "one relayed document",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Docs",
+"file": "crates/forge-services/src/types/service/docs.rs",
+"line": 15,
+"concept": "a slot's open documents",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Prepared",
+"file": "crates/forge-services/src/types/service/host.rs",
+"line": 30,
+"concept": "prepared units or why not",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "errors as String (DR7)",
+"_src": "p15.jsonl"
+},
+{
+"type": "HostWorld",
+"file": "crates/forge-services/src/types/service/host.rs",
+"line": 34,
+"concept": "what the host needs from the World",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "pub but crate-only (VIS)",
+"_src": "p15.jsonl"
+},
+{
+"type": "Instance",
+"file": "crates/forge-services/src/types/service/host.rs",
+"line": 102,
+"concept": "a running instance's handle",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Host",
+"file": "crates/forge-services/src/types/service/host.rs",
+"line": 107,
+"concept": "the repository's type service host",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "ServiceWorld",
+"file": "crates/forge-services/src/types/service/mod.rs",
+"line": 39,
+"concept": "what an instance needs",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "pub but unreachable outside (VIS)",
+"_src": "p15.jsonl"
+},
+{
+"type": "Job",
+"file": "crates/forge-services/src/types/service/mod.rs",
+"line": 51,
+"concept": "what the host hands an instance",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Slot",
+"file": "crates/forge-services/src/types/service/mod.rs",
+"line": 65,
+"concept": "one language's server and lifecycle",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Service",
+"file": "crates/forge-services/src/types/service/mod.rs",
+"line": 81,
+"concept": "one instance of a server",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "named Service but is one instance (NAME)",
+"_src": "p15.jsonl"
+},
+{
+"type": "SlotRun",
+"file": "crates/forge-services/src/types/service/mod.rs",
+"line": 423,
+"concept": "an instance performing a slot's effects",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Out",
+"file": "crates/forge-services/src/types/service/relay.rs",
+"line": 26,
+"concept": "where a relayed client's messages go",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "Client",
+"file": "crates/forge-services/src/types/service/relay.rs",
+"line": 28,
+"concept": "one relayed client",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"note": "ready: bool lifecycle (DR4/DR10)",
+"_src": "p15.jsonl"
+},
+{
+"type": "Relays",
+"file": "crates/forge-services/src/types/service/relay.rs",
+"line": 36,
+"concept": "relayed clients and their documents",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 2033,
+"label": "Protocol::served",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 43,
+"concept": "served diagnostics of a type service's server",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "default: refuses every served operation",
+"_src": "p08.jsonl"
+},
+{
+"id": 2034,
+"label": "Protocol::relay",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 53,
+"concept": "LSP connection of a type service's server",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "default None",
+"_src": "p08.jsonl"
+},
+{
+"id": 2035,
+"label": "Lsp::start",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 68,
+"concept": "start of a language server with its syntax-error test",
+"family": "servers",
+"kind": "delegate",
+"same_as": [
+"crates/forge-sdk/src/lsp.rs:33"
+],
+"rules": [
+"NAME"
+],
+"note": "wraps forge_sdk::lsp::Lsp; crate type also named Lsp shadows the SDK's",
+"_src": "p08.jsonl"
+},
+{
+"id": 2036,
+"label": "Lsp::request",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 77,
+"concept": "request to a language server",
+"family": "servers",
+"kind": "delegate",
+"same_as": [
+"crates/forge-sdk/src/lsp.rs:61"
+],
+"rules": [],
+"note": "called by report, at, python hierarchy, inlay_hints (static graph misses)",
+"_src": "p08.jsonl"
+},
+{
+"id": 2037,
+"label": "Lsp::report",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 82,
+"concept": "pull diagnostics request of a file",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-sdk/src/lsp.rs:207"
+],
+"rules": [
+"DUP"
+],
+"note": "same textDocument/diagnostic request built inline in forge-sdk Lsp::asked",
+"_src": "p08.jsonl"
+},
+{
+"id": 2038,
+"label": "Lsp::at",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 87,
+"concept": "LSP request at a position of a file",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "textDocument+position params",
+"_src": "p08.jsonl"
+},
+{
+"id": 2039,
+"label": "Lsp::describe",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 93,
+"concept": "name and version of a type service's server",
+"family": "servers",
+"kind": "delegate",
+"same_as": [
+"crates/forge-sdk/src/lsp.rs:81"
+],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2040,
+"label": "Lsp::alive",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 97,
+"concept": "whether a server still runs",
+"family": "servers",
+"kind": "delegate",
+"same_as": [
+"crates/forge-sdk/src/lsp.rs:89"
+],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2041,
+"label": "Lsp::stop",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 101,
+"concept": "stop of a server",
+"family": "servers",
+"kind": "delegate",
+"same_as": [
+"crates/forge-sdk/src/lsp.rs:94"
+],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2042,
+"label": "Lsp::show",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 105,
+"concept": "file shown to a server in memory",
+"family": "servers",
+"kind": "delegate",
+"same_as": [
+"crates/forge-sdk/src/lsp.rs:103"
+],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2043,
+"label": "Lsp::is_open",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 109,
+"concept": "whether a file was shown to a server",
+"family": "servers",
+"kind": "delegate",
+"same_as": [
+"crates/forge-sdk/src/lsp.rs:141"
+],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2044,
+"label": "Lsp::served",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 113,
+"concept": "served diagnostics of a type service's server",
+"family": "servers",
+"kind": "delegate",
+"same_as": [
+"crates/forge-sdk/src/lsp.rs:155"
+],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2045,
+"label": "Lsp::relay",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 122,
+"concept": "LSP connection of a type service's server",
+"family": "servers",
+"kind": "delegate",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2046,
+"label": "Lsp::changed_on_disk",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 126,
+"concept": "server told a file changed on disk",
+"family": "servers",
+"kind": "delegate",
+"same_as": [
+"crates/forge-sdk/src/lsp.rs:146"
+],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2047,
+"label": "Lsp::diagnostics",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 130,
+"concept": "SDK diagnostics of a file from a language server",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/types/diag.rs:8",
+"crates/forge-ecosystems/src/typescript/tsserver.rs:153",
+"crates/forge-tools/src/served.rs:172"
+],
+"rules": [
+"DUP"
+],
+"note": "filters severity<=2 here although forge-services diag::counts already drops Info: two places decide which severities count",
+"_src": "p08.jsonl"
+},
+{
+"id": 2048,
+"label": "Lsp::syntax_errors",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 139,
+"concept": "syntax error positions of a file",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-ecosystems/src/typescript/tsserver.rs:176"
+],
+"rules": [],
+"note": "LSP side; tsserver has its own per protocol",
+"_src": "p08.jsonl"
+},
+{
+"id": 2049,
+"label": "Lsp::locations",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 150,
+"concept": "declaration locations a server gives at a position",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-ecosystems/src/typescript/tsserver.rs:181"
+],
+"rules": [],
+"note": "module = zero target range: a heuristic",
+"_src": "p08.jsonl"
+},
+{
+"id": 2050,
+"label": "Pos::json",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 180,
+"concept": "LSP JSON of a position",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2051,
+"label": "Pos::from_json",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 185,
+"concept": "position from LSP JSON",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-sdk/src/lsp.rs:253",
+"crates/forge-services/src/types/service/docs.rs:83"
+],
+"rules": [
+"DUP"
+],
+"note": "sdk edited() and services docs offset() read line/character themselves",
+"_src": "p08.jsonl"
+},
+{
+"id": 2052,
+"label": "position",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 203,
+"concept": "LSP position of a byte offset",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "only implementation",
+"_src": "p08.jsonl"
+},
+{
+"id": 2053,
+"label": "index_of",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 213,
+"concept": "byte offset of an LSP position",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-sdk/src/lsp.rs:253",
+"crates/forge-services/src/types/service/docs.rs:83"
+],
+"rules": [
+"DUP"
+],
+"note": "three implementations; agree today (clamp to line end, past last line = len) but nothing ties them",
+"_src": "p08.jsonl"
+},
+{
+"id": 2054,
+"label": "utf16_index",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 232,
+"concept": "UTF-16 offset of a byte offset",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2063,
+"label": "as_array",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 307,
+"concept": "value as a list",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-sdk/src/lsp.rs:356"
+],
+"rules": [
+"DUP"
+],
+"note": "byte-for-byte copy of forge_sdk::lsp::list, doc comment included",
+"_src": "p08.jsonl"
+},
+{
+"id": 2064,
+"label": "diagnostic",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 316,
+"concept": "SDK diagnostic of an LSP diagnostic",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-tools/src/served.rs:184",
+"crates/forge-ecosystems/src/typescript/tsserver.rs:164"
+],
+"rules": [
+"DUP",
+"DR5"
+],
+"note": "message lines joined by ' ' here, first line only in forge-tools served; Some(3|4)=>Info arm unreachable from its only caller (filtered <=2)",
+"_src": "p08.jsonl"
+},
+{
+"id": 2120,
+"label": "start",
+"file": "crates/forge-ecosystems/src/python/types.rs",
+"line": 23,
+"concept": "start of the ty type service",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"LIT"
+],
+"note": "reads ty's own settings path settings[ty][configuration][environment]; recompiles the unresolved pattern with regex",
+"_src": "p08.jsonl"
+},
+{
+"id": 2121,
+"label": "Python::decl",
+"file": "crates/forge-ecosystems/src/python/types.rs",
+"line": 60,
+"concept": "declaration a definition names (Python)",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-ecosystems/src/typescript/types.rs:152"
+],
+"rules": [],
+"note": "per-language implementation of Language::decl",
+"_src": "p08.jsonl"
+},
+{
+"id": 2122,
+"label": "Python::in_import",
+"file": "crates/forge-ecosystems/src/python/types.rs",
+"line": 71,
+"concept": "whether an offset is inside a Python import",
+"family": "servers",
+"kind": "delegate",
+"same_as": [
+"crates/forge-ecosystems/src/python/imports.rs:36"
+],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2123,
+"label": "Python::asking",
+"file": "crates/forge-ecosystems/src/python/types.rs",
+"line": 75,
+"concept": "a type question begins (Python)",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2124,
+"label": "Python::reaches",
+"file": "crates/forge-ecosystems/src/python/types.rs",
+"line": 80,
+"concept": "whether a file can see a package's types",
+"family": "servers",
+"kind": "delegate",
+"same_as": [
+"crates/forge-ecosystems/src/python/reach.rs:65"
+],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2125,
+"label": "Python::unimportable",
+"file": "crates/forge-ecosystems/src/python/types.rs",
+"line": 86,
+"concept": "why packages cannot be imported where the server checks",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-packs/src/model/tool_diagnostics.rs:111"
+],
+"rules": [
+"DUP",
+"DR1",
+"ERR"
+],
+"note": "re-matches the tool's unresolved line itself: rebuilds `[code] message`, ignores `relative`, recompiled with regex (invalid -> None silently)",
+"_src": "p08.jsonl"
+},
+{
+"id": 2126,
+"label": "Python::check",
+"file": "crates/forge-ecosystems/src/python/types.rs",
+"line": 118,
+"concept": "type definitions of expressions (Python)",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-ecosystems/src/typescript/types.rs:165"
+],
+"rules": [
+"SIZE"
+],
+"note": "78 lines, nested loop; shows overlays via server.show bypassing TypeService.texts",
+"_src": "p08.jsonl"
+},
+{
+"id": 2127,
+"label": "Python::hierarchy",
+"file": "crates/forge-ecosystems/src/python/types.rs",
+"line": 202,
+"concept": "declarations of a type and its supertypes (Python)",
+"family": "servers",
+"kind": "delegate",
+"same_as": [
+"crates/forge-ecosystems/src/python/types.rs:402"
+],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2128,
+"label": "Python::says_nothing",
+"file": "crates/forge-ecosystems/src/python/types.rs",
+"line": 207,
+"concept": "whether a declaration says nothing of a type",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"LIT"
+],
+"note": "typing.Any and ty_extensions literals in Rust",
+"_src": "p08.jsonl"
+},
+{
+"id": 2129,
+"label": "ask_types",
+"file": "crates/forge-ecosystems/src/python/types.rs",
+"line": 219,
+"concept": "type definitions of bound ranges",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [
+"LIT"
+],
+"note": "open+3 couples to bind's opening text",
+"_src": "p08.jsonl"
+},
+{
+"id": 2130,
+"label": "probed",
+"file": "crates/forge-ecosystems/src/python/types.rs",
+"line": 244,
+"concept": "type definitions of ranges bound to probe names",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [
+"SIZE"
+],
+"note": "41 lines with a closure and nested loops",
+"_src": "p08.jsonl"
+},
+{
+"id": 2131,
+"label": "probe",
+"file": "crates/forge-ecosystems/src/python/types.rs",
+"line": 289,
+"concept": "text with probe bindings",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2132,
+"label": "errors_of",
+"file": "crates/forge-ecosystems/src/python/types.rs",
+"line": 324,
+"concept": "byte offsets of the syntax errors of a shown text",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-ecosystems/src/python/types.rs:232",
+"crates/forge-ecosystems/src/python/types.rs:261",
+"crates/forge-ecosystems/src/typescript/types.rs:280"
+],
+"rules": [
+"DUP"
+],
+"note": "same syntax_errors()->index_of map written 4 times",
+"_src": "p08.jsonl"
+},
+{
+"id": 2133,
+"label": "unparsable",
+"file": "crates/forge-ecosystems/src/python/types.rs",
+"line": 330,
+"concept": "ranges whose binding alone adds syntax errors",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2134,
+"label": "declared_in",
+"file": "crates/forge-ecosystems/src/python/types.rs",
+"line": 347,
+"concept": "package and module of a declaration file (Python)",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-ecosystems/src/typescript/types.rs:312"
+],
+"rules": [],
+"note": "per language",
+"_src": "p08.jsonl"
+},
+{
+"id": 2135,
+"label": "module_of",
+"file": "crates/forge-ecosystems/src/python/types.rs",
+"line": 352,
+"concept": "package and module of a declaration file (Python)",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2136,
+"label": "library_rel",
+"file": "crates/forge-ecosystems/src/python/types.rs",
+"line": 370,
+"concept": "library file's path under its import root",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2137,
+"label": "typeshed_rel",
+"file": "crates/forge-ecosystems/src/python/types.rs",
+"line": 384,
+"concept": "typeshed file's path under its import root",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2139,
+"label": "hierarchy",
+"file": "crates/forge-ecosystems/src/python/types.rs",
+"line": 402,
+"concept": "declarations of a type and its supertypes (Python)",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-ecosystems/src/typescript/types.rs:343"
+],
+"rules": [
+"LIT",
+"ERR"
+],
+"note": "64 cap literal also in TS; missing uri read as empty path",
+"_src": "p08.jsonl"
+},
+{
+"id": 2140,
+"label": "bind",
+"file": "crates/forge-ecosystems/src/python/types.rs",
+"line": 428,
+"concept": "overlay binding each range to a fresh name (Python)",
+"family": "servers",
+"kind": "local",
+"same_as": [
+"crates/forge-ecosystems/src/typescript/types.rs:232"
+],
+"rules": [
+"LIT"
+],
+"note": "__forge_t{n} name format also in TS wrapping and anchor",
+"_src": "p08.jsonl"
+},
+{
+"id": 2141,
+"label": "last_name",
+"file": "crates/forge-ecosystems/src/python/types.rs",
+"line": 436,
+"concept": "start of the last name of a name expression",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-ecosystems/src/lsp.rs:294"
+],
+"rules": [
+"DUP"
+],
+"note": "Unicode identifiers here, ASCII in lsp last_word",
+"_src": "p08.jsonl"
+},
+{
+"id": 2142,
+"label": "word_at",
+"file": "crates/forge-ecosystems/src/python/types.rs",
+"line": 459,
+"concept": "declared name at a position (Python)",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-ecosystems/src/typescript/tsscan/names.rs:86"
+],
+"rules": [],
+"note": "ASCII next_word: `class Caf\u00e9` gives `Caf`",
+"_src": "p08.jsonl"
+},
+{
+"id": 2143,
+"label": "Language::asking",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 35,
+"concept": "a type question begins",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "Language default",
+"_src": "p08.jsonl"
+},
+{
+"id": 2144,
+"label": "Language::reaches",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 37,
+"concept": "whether a file can see a package's types",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "default yes",
+"_src": "p08.jsonl"
+},
+{
+"id": 2145,
+"label": "Language::unimportable",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 42,
+"concept": "why packages cannot be imported where the server checks",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "default None",
+"_src": "p08.jsonl"
+},
+{
+"id": 2146,
+"label": "Language::called",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 47,
+"concept": "whether a name is called",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "default false",
+"_src": "p08.jsonl"
+},
+{
+"id": 2147,
+"label": "Language::says_nothing",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 60,
+"concept": "whether a declaration says nothing of a type",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "default false",
+"_src": "p08.jsonl"
+},
+{
+"id": 2148,
+"label": "Language::deprecated",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 64,
+"concept": "deprecated questions of a file",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [
+"DR5"
+],
+"note": "answers Found::Decls{[],Unknown} to a deprecated question, not Found::Deprecated; holds() then fails it by variant mismatch",
+"_src": "p08.jsonl"
+},
+{
+"id": 2149,
+"label": "Language::warm",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 68,
+"concept": "project of a file loaded",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [
+"ERR"
+],
+"note": "let _ = s.sync",
+"_src": "p08.jsonl"
+},
+{
+"id": 2150,
+"label": "TypeService::new",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 88,
+"concept": "type service of a server",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "canonical root",
+"_src": "p08.jsonl"
+},
+{
+"id": 2151,
+"label": "TypeService::sync",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 94,
+"concept": "file shown to a server as on disk",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-sdk/src/lsp.rs:131"
+],
+"rules": [
+"DUP",
+"DR9"
+],
+"note": "TypeService.texts duplicates sdk Lsp.versions (and TsServer.shown): three records of what the server has",
+"_src": "p08.jsonl"
+},
+{
+"id": 2152,
+"label": "TypeService::show",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 104,
+"concept": "file shown to a server in memory",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-sdk/src/lsp.rs:103"
+],
+"rules": [
+"DR9"
+],
+"note": "records text in texts; callers also call server.show directly",
+"_src": "p08.jsonl"
+},
+{
+"id": 2154,
+"label": "TypeService::types_found",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 125,
+"concept": "what type questions find of ranges",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2155,
+"label": "TypeService::named_by",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 147,
+"concept": "declarations locations name",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2156,
+"label": "TypeService::declared",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 161,
+"concept": "declarations each expression's last name refers to",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2157,
+"label": "decls_found",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 201,
+"concept": "known-ness of found declarations",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2158,
+"label": "failed",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 207,
+"concept": "server failure of a message",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-ecosystems/src/typescript/types.rs:171"
+],
+"rules": [],
+"note": "TS check builds the same 'cannot read' failure inline",
+"_src": "p08.jsonl"
+},
+{
+"id": 2160,
+"label": "slots",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 219,
+"concept": "distinct ranges of items",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2161,
+"label": "overlay",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 248,
+"concept": "text with ranges wrapped",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2162,
+"label": "TypeService::describe",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 280,
+"concept": "name and version of a type service's server",
+"family": "servers",
+"kind": "delegate",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2163,
+"label": "TypeService::alive",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 284,
+"concept": "whether a server still runs",
+"family": "servers",
+"kind": "delegate",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2164,
+"label": "TypeService::stop",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 288,
+"concept": "stop of a server",
+"family": "servers",
+"kind": "delegate",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2165,
+"label": "TypeService::asking",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 292,
+"concept": "a type question begins",
+"family": "servers",
+"kind": "delegate",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2166,
+"label": "TypeService::changed",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 296,
+"concept": "server told of a changed file",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-sdk/src/lsp.rs:309"
+],
+"rules": [
+"DUP"
+],
+"note": "open file deleted: nothing sent here; sdk Lsp closes it",
+"_src": "p08.jsonl"
+},
+{
+"id": 2167,
+"label": "TypeService::find",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 306,
+"concept": "answers of code questions grouped by file",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"SIZE"
+],
+"note": "41 lines; [Vec;3] indexed by Ask",
+"_src": "p08.jsonl"
+},
+{
+"id": 2168,
+"label": "TypeService::diagnose",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 349,
+"concept": "diagnostics of files with and without the change",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "base shown via server.show bypassing texts",
+"_src": "p08.jsonl"
+},
+{
+"id": 2169,
+"label": "TypeService::served",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 370,
+"concept": "served diagnostics of a type service's server",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-sdk/src/lsp.rs:327"
+],
+"rules": [
+"DUP"
+],
+"note": "identical body: absolute(root) then ask.unwrap_or(WorkspaceDiagnostic)",
+"_src": "p08.jsonl"
+},
+{
+"id": 2170,
+"label": "TypeService::relay",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 375,
+"concept": "LSP connection of a type service's server",
+"family": "servers",
+"kind": "delegate",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2171,
+"label": "TypeService::module_separator",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 379,
+"concept": "module separator of a language",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2172,
+"label": "TypeService::preload",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 383,
+"concept": "files to load once started",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2173,
+"label": "TypeService::warm",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 387,
+"concept": "project of a file loaded",
+"family": "servers",
+"kind": "delegate",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2174,
+"label": "packages_of",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 393,
+"concept": "packages a question is only about",
+"family": "servers",
+"kind": "local",
+"same_as": [
+"crates/forge-sdk/src/types.rs:74"
+],
+"rules": [],
+"note": "belongs with Question in forge-sdk",
+"_src": "p08.jsonl"
+},
+{
+"id": 2213,
+"label": "TsserverFraming::lines",
+"file": "crates/forge-ecosystems/src/typescript/tsserver.rs",
+"line": 21,
+"concept": "tsserver wire: line framing",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2214,
+"label": "TsserverFraming::message",
+"file": "crates/forge-ecosystems/src/typescript/tsserver.rs",
+"line": 25,
+"concept": "tsserver wire: request message",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2215,
+"label": "TsserverFraming::incoming",
+"file": "crates/forge-ecosystems/src/typescript/tsserver.rs",
+"line": 29,
+"concept": "tsserver wire: incoming answer",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2216,
+"label": "ts_pos",
+"file": "crates/forge-ecosystems/src/typescript/tsserver.rs",
+"line": 52,
+"concept": "LSP position of a tsserver location",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2217,
+"label": "ts_at",
+"file": "crates/forge-ecosystems/src/typescript/tsserver.rs",
+"line": 57,
+"concept": "tsserver location of an LSP position",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2218,
+"label": "ts_loc",
+"file": "crates/forge-ecosystems/src/typescript/tsserver.rs",
+"line": 61,
+"concept": "declaration location of a tsserver span",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2219,
+"label": "TsServer::start",
+"file": "crates/forge-ecosystems/src/typescript/tsserver.rs",
+"line": 67,
+"concept": "start of tsserver",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-sdk/src/lsp.rs:33",
+"crates/forge-sdk/src/lsp.rs:81"
+],
+"rules": [
+"DUP"
+],
+"note": "did_not_start message and first-word name copied from sdk Lsp::start/describe",
+"_src": "p08.jsonl"
+},
+{
+"id": 2220,
+"label": "TsServer::ask",
+"file": "crates/forge-ecosystems/src/typescript/tsserver.rs",
+"line": 82,
+"concept": "request to tsserver",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2221,
+"label": "line_offset",
+"file": "crates/forge-ecosystems/src/typescript/tsserver.rs",
+"line": 88,
+"concept": "tsserver line/offset of a byte offset",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "delegates to position",
+"_src": "p08.jsonl"
+},
+{
+"id": 2222,
+"label": "TsServer::describe",
+"file": "crates/forge-ecosystems/src/typescript/tsserver.rs",
+"line": 94,
+"concept": "name and version of a type service's server",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2223,
+"label": "TsServer::alive",
+"file": "crates/forge-ecosystems/src/typescript/tsserver.rs",
+"line": 98,
+"concept": "whether a server still runs",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2224,
+"label": "TsServer::stop",
+"file": "crates/forge-ecosystems/src/typescript/tsserver.rs",
+"line": 102,
+"concept": "stop of a server",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2225,
+"label": "TsServer::show",
+"file": "crates/forge-ecosystems/src/typescript/tsserver.rs",
+"line": 107,
+"concept": "document sync to tsserver by changed span",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "32 lines",
+"_src": "p08.jsonl"
+},
+{
+"id": 2226,
+"label": "TsServer::is_open",
+"file": "crates/forge-ecosystems/src/typescript/tsserver.rs",
+"line": 140,
+"concept": "whether a file was shown to a server",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [
+"DR9"
+],
+"note": "own shown map beside TypeService.texts",
+"_src": "p08.jsonl"
+},
+{
+"id": 2227,
+"label": "TsServer::changed_on_disk",
+"file": "crates/forge-ecosystems/src/typescript/tsserver.rs",
+"line": 145,
+"concept": "server told a file changed on disk",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-sdk/src/lsp.rs:146"
+],
+"rules": [],
+"note": "deleted file: nothing sent",
+"_src": "p08.jsonl"
+},
+{
+"id": 2228,
+"label": "TsServer::diagnostics",
+"file": "crates/forge-ecosystems/src/typescript/tsserver.rs",
+"line": 153,
+"concept": "SDK diagnostics of a file from tsserver",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-ecosystems/src/lsp.rs:316"
+],
+"rules": [
+"DUP"
+],
+"note": "message newline join and 1-based conversion repeated from lsp::diagnostic",
+"_src": "p08.jsonl"
+},
+{
+"id": 2229,
+"label": "TsServer::syntax_errors",
+"file": "crates/forge-ecosystems/src/typescript/tsserver.rs",
+"line": 176,
+"concept": "syntax error positions of a file",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "tsserver side",
+"_src": "p08.jsonl"
+},
+{
+"id": 2230,
+"label": "TsServer::locations",
+"file": "crates/forge-ecosystems/src/typescript/tsserver.rs",
+"line": 181,
+"concept": "declaration locations a server gives at a position",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "tsserver side",
+"_src": "p08.jsonl"
+},
+{
+"id": 2231,
+"label": "TsServer::inlay_hints",
+"file": "crates/forge-ecosystems/src/typescript/tsserver.rs",
+"line": 188,
+"concept": "inlay hints of a range",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "tsserver side",
+"_src": "p08.jsonl"
+},
+{
+"id": 2232,
+"label": "TsServer::deprecated_ranges",
+"file": "crates/forge-ecosystems/src/typescript/tsserver.rs",
+"line": 208,
+"concept": "ranges of deprecated diagnostics",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "tsserver side",
+"_src": "p08.jsonl"
+},
+{
+"id": 2233,
+"label": "TsServer::deprecated_at",
+"file": "crates/forge-ecosystems/src/typescript/tsserver.rs",
+"line": 217,
+"concept": "whether a position is deprecated",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "tsserver side",
+"_src": "p08.jsonl"
+},
+{
+"id": 2234,
+"label": "TsServer::adopt",
+"file": "crates/forge-ecosystems/src/typescript/tsserver.rs",
+"line": 224,
+"concept": "file adopted into a tsserver project",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2235,
+"label": "start",
+"file": "crates/forge-ecosystems/src/typescript/types.rs",
+"line": 27,
+"concept": "start of the typescript type service",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"DR3",
+"DR4",
+"ERR"
+],
+"note": "branches on protocol Option<String> == \"tsserver\"; any other or misspelt value silently starts LSP",
+"_src": "p08.jsonl"
+},
+{
+"id": 2236,
+"label": "preload",
+"file": "crates/forge-ecosystems/src/typescript/types.rs",
+"line": 46,
+"concept": "one source file per tsconfig project",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-ecosystems/src/typescript/types.rs:292"
+],
+"rules": [
+"LIT"
+],
+"note": "extension lists repeated in without_ext",
+"_src": "p08.jsonl"
+},
+{
+"id": 2237,
+"label": "TsProtocol::adopt",
+"file": "crates/forge-ecosystems/src/typescript/types.rs",
+"line": 80,
+"concept": "file adopted into a project",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "default no-op",
+"_src": "p08.jsonl"
+},
+{
+"id": 2238,
+"label": "Lsp::inlay_hints",
+"file": "crates/forge-ecosystems/src/typescript/types.rs",
+"line": 84,
+"concept": "inlay hints of a range",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "LSP side",
+"_src": "p08.jsonl"
+},
+{
+"id": 2239,
+"label": "Lsp::deprecated_ranges",
+"file": "crates/forge-ecosystems/src/typescript/types.rs",
+"line": 113,
+"concept": "ranges of deprecated diagnostics",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "LSP side",
+"_src": "p08.jsonl"
+},
+{
+"id": 2240,
+"label": "Lsp::deprecated_at",
+"file": "crates/forge-ecosystems/src/typescript/types.rs",
+"line": 125,
+"concept": "whether a position is deprecated",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "hover text *@deprecated* markdown match",
+"_src": "p08.jsonl"
+},
+{
+"id": 2241,
+"label": "TypeScript::decl",
+"file": "crates/forge-ecosystems/src/typescript/types.rs",
+"line": 152,
+"concept": "declaration a definition names (TypeScript)",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2242,
+"label": "TypeScript::in_import",
+"file": "crates/forge-ecosystems/src/typescript/types.rs",
+"line": 157,
+"concept": "whether an offset is in an import clause (TypeScript)",
+"family": "servers",
+"kind": "delegate",
+"same_as": [
+"crates/forge-ecosystems/src/typescript/tsscan/names.rs:107"
+],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2243,
+"label": "TypeScript::called",
+"file": "crates/forge-ecosystems/src/typescript/types.rs",
+"line": 161,
+"concept": "whether a name is called",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2244,
+"label": "TypeScript::check",
+"file": "crates/forge-ecosystems/src/typescript/types.rs",
+"line": 165,
+"concept": "type definitions of expressions (TypeScript)",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-ecosystems/src/python/types.rs:118"
+],
+"rules": [
+"DUP"
+],
+"note": "reads text via read_text then sync reads again; builds failure inline instead of failed()",
+"_src": "p08.jsonl"
+},
+{
+"id": 2245,
+"label": "TypeScript::hierarchy",
+"file": "crates/forge-ecosystems/src/typescript/types.rs",
+"line": 196,
+"concept": "declarations of a type and its supertypes (TypeScript)",
+"family": "servers",
+"kind": "delegate",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2246,
+"label": "TypeScript::deprecated",
+"file": "crates/forge-ecosystems/src/typescript/types.rs",
+"line": 201,
+"concept": "deprecated questions of a file",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2247,
+"label": "TypeScript::warm",
+"file": "crates/forge-ecosystems/src/typescript/types.rs",
+"line": 224,
+"concept": "project of a file loaded",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"ERR"
+],
+"note": "result discarded",
+"_src": "p08.jsonl"
+},
+{
+"id": 2248,
+"label": "wrapping",
+"file": "crates/forge-ecosystems/src/typescript/types.rs",
+"line": 232,
+"concept": "overlay wrapping of a range (TypeScript)",
+"family": "servers",
+"kind": "local",
+"same_as": [
+"crates/forge-ecosystems/src/python/types.rs:428"
+],
+"rules": [
+"LIT"
+],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2249,
+"label": "anchor",
+"file": "crates/forge-ecosystems/src/typescript/types.rs",
+"line": 237,
+"concept": "where a wrapped range's name is",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [
+"LIT"
+],
+"note": "re-formats __forge_t{n} and assumes +2 offset of wrapping",
+"_src": "p08.jsonl"
+},
+{
+"id": 2250,
+"label": "type_definitions",
+"file": "crates/forge-ecosystems/src/typescript/types.rs",
+"line": 243,
+"concept": "type definitions of wrapped ranges",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2251,
+"label": "first_unbound",
+"file": "crates/forge-ecosystems/src/typescript/types.rs",
+"line": 270,
+"concept": "first range whose wrapping the parser rejects",
+"family": "servers",
+"kind": "local",
+"same_as": [
+"crates/forge-ecosystems/src/python/types.rs:330"
+],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2252,
+"label": "without_ext",
+"file": "crates/forge-ecosystems/src/typescript/types.rs",
+"line": 292,
+"concept": "declaration file path without extension",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [
+"LIT"
+],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2253,
+"label": "lib_file",
+"file": "crates/forge-ecosystems/src/typescript/types.rs",
+"line": 299,
+"concept": "TypeScript lib file name",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2254,
+"label": "declared_in",
+"file": "crates/forge-ecosystems/src/typescript/types.rs",
+"line": 312,
+"concept": "package and module of a declaration file (TypeScript)",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-ecosystems/src/python/types.rs:347"
+],
+"rules": [
+"DUP"
+],
+"note": "non node_modules branch: canonicalize+strip_prefix repo path, copy of python project_rel",
+"_src": "p08.jsonl"
+},
+{
+"id": 2255,
+"label": "bases",
+"file": "crates/forge-ecosystems/src/typescript/types.rs",
+"line": 334,
+"concept": "names a declaration's type is made of",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2256,
+"label": "hierarchy",
+"file": "crates/forge-ecosystems/src/typescript/types.rs",
+"line": 343,
+"concept": "declarations of a type and its supertypes (TypeScript)",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-ecosystems/src/python/types.rs:402"
+],
+"rules": [
+"LIT"
+],
+"note": "64 cap literal",
+"_src": "p08.jsonl"
+},
+{
+"id": 2257,
+"label": "type_of_intersection",
+"file": "crates/forge-ecosystems/src/typescript/types.rs",
+"line": 372,
+"concept": "declarations of an intersection's members from its inlay hint",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"type": "Later",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 14,
+"concept": "an answer to come from a server",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "type alias Box<dyn FnOnce>",
+"_src": "p08.jsonl"
+},
+{
+"type": "Locations",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 17,
+"concept": "locations a request gives",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "alias of Later<Vec<(Loc,bool)>>; bool = module (DR4 smell)",
+"_src": "p08.jsonl"
+},
+{
+"type": "Protocol",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 21,
+"concept": "a type service's server whatever its protocol",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-sdk/src/types.rs:296"
+],
+"note": "second trait layer under sdk TypeServer: describe/alive/stop/served/relay repeated in both",
+"_src": "p08.jsonl"
+},
+{
+"type": "Lsp",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 60,
+"concept": "language server with its syntax-error test",
+"family": "servers",
+"kind": "delegate",
+"same_as": [
+"crates/forge-sdk/src/lsp.rs:20"
+],
+"note": "same type name as forge_sdk::lsp::Lsp it wraps (NAME)",
+"_src": "p08.jsonl"
+},
+{
+"type": "Pos",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 171,
+"concept": "LSP position",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-core/src/output.rs:26"
+],
+"note": "0-based UTF-16; forge-core Position is the 1-based output position",
+"_src": "p08.jsonl"
+},
+{
+"type": "Loc",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 195,
+"concept": "declaration location as a server answers it",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"type": "Item",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 17,
+"concept": "one question's metavariable range",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "tuple alias (match, var, start, end)",
+"_src": "p08.jsonl"
+},
+{
+"type": "Language",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 20,
+"concept": "what a language adds to the type server skeleton",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "consts SEPARATOR, DOLLAR, DEPENDENCIES",
+"_src": "p08.jsonl"
+},
+{
+"type": "TypeService",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 74,
+"concept": "a language's server and what it was shown",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-sdk/src/lsp.rs:20"
+],
+"note": "texts map duplicates sdk Lsp.versions / TsServer.shown (DR9)",
+"_src": "p08.jsonl"
+},
+{
+"type": "Overlay",
+"file": "crates/forge-ecosystems/src/type_server.rs",
+"line": 235,
+"concept": "text with ranges wrapped",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"type": "TY",
+"file": "crates/forge-ecosystems/src/python/types.rs",
+"line": 21,
+"concept": "type-service code ty",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"type": "Python",
+"file": "crates/forge-ecosystems/src/python/types.rs",
+"line": 45,
+"concept": "ty server's language state",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"type": "IMPORT_PROBE",
+"file": "crates/forge-ecosystems/src/python/types.rs",
+"line": 52,
+"concept": "in-memory module packages are imported in",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"type": "Answered",
+"file": "crates/forge-ecosystems/src/python/types.rs",
+"line": 214,
+"concept": "syntax errors and type definitions of a shown text",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"type": "Asked",
+"file": "crates/forge-ecosystems/src/python/types.rs",
+"line": 254,
+"concept": "probe ask result",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"note": "fn-local alias shadows forge_sdk::types::Asked name (NAME)",
+"_src": "p08.jsonl"
+},
+{
+"type": "TsserverFraming",
+"file": "crates/forge-ecosystems/src/typescript/tsserver.rs",
+"line": 18,
+"concept": "tsserver wire",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"type": "TsServer",
+"file": "crates/forge-ecosystems/src/typescript/tsserver.rs",
+"line": 43,
+"concept": "tsserver connection and shown texts",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "shown map: third record of what a server has (DR9)",
+"_src": "p08.jsonl"
+},
+{
+"type": "TYPESCRIPT",
+"file": "crates/forge-ecosystems/src/typescript/types.rs",
+"line": 24,
+"concept": "type-service code typescript",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"type": "Hint",
+"file": "crates/forge-ecosystems/src/typescript/types.rs",
+"line": 66,
+"concept": "inlay hint",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"type": "TsProtocol",
+"file": "crates/forge-ecosystems/src/typescript/types.rs",
+"line": 72,
+"concept": "what the TS service asks beyond both languages",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"type": "TypeScript",
+"file": "crates/forge-ecosystems/src/typescript/types.rs",
+"line": 142,
+"concept": "TypeScript language state (deprecated codes)",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2986,
+"label": "RuleInUnit::asks_types",
+"file": "crates/forge-model/src/plan.rs",
+"line": 232,
+"concept": "whether a rule in a unit needs the type service",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p11.jsonl"
+},
+{
+"id": 2987,
+"label": "RuleInUnit::type_tools",
+"file": "crates/forge-model/src/plan.rs",
+"line": 239,
+"concept": "tools whose type service a rule in a unit needs",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "dedup() drops only adjacent repeats: [T(language), U, T] keeps T twice",
+"_src": "p11.jsonl"
+},
+{
+"id": 2997,
+"label": "Plan::type_units",
+"file": "crates/forge-model/src/plan.rs",
+"line": 521,
+"concept": "unit directories whose type service a run loads",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p11.jsonl"
+},
+{
+"id": 3477,
+"label": "Enforcement::served_tools",
+"file": "crates/forge-packs/src/model/items.rs",
+"line": 484,
+"concept": "tools whose server answers an enforcement's operations",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"id": 3479,
+"label": "Enforcement::asks_types",
+"file": "crates/forge-packs/src/model/items.rs",
+"line": 505,
+"concept": "whether an enforcement asks the type service",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "bool parameter `served` (DR4 smell)",
+"_src": "p13.jsonl"
+},
+{
+"id": 3520,
+"label": "ServedAsk::per_file",
+"file": "crates/forge-packs/src/model/support.rs",
+"line": 252,
+"concept": "whether a served ask goes file by file",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"id": 3523,
+"label": "Tool::server_slot",
+"file": "crates/forge-packs/src/model/support.rs",
+"line": 474,
+"concept": "type service slot of a tool's server",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/types/config.rs:262"
+],
+"rules": [],
+"note": "config.rs re-falls-back to types.language when None (unreachable copy)",
+"_src": "p13.jsonl"
+},
+{
+"id": 3565,
+"label": "PackageVersion::holds",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 35,
+"concept": "whether an installed package version satisfies a major range",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-packs/src/model/tool_serve.rs:253"
+],
+"rules": [
+"DUP"
+],
+"note": "same min..=max major test as Majors::holds",
+"_src": "p13.jsonl"
+},
+{
+"id": 3566,
+"label": "Names::from",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 62,
+"concept": "platform names of their file form",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"id": 3567,
+"label": "Names::release_name",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 72,
+"concept": "release name of a Forge platform name",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"id": 3568,
+"label": "Candidate::try_from",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 154,
+"concept": "launch candidate of its file form",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"id": 3569,
+"label": "TypesServe::server_for",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 214,
+"concept": "type server for a package major",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"id": 3570,
+"label": "TypesServe::server",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 222,
+"concept": "type server by name",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"id": 3571,
+"label": "Majors::holds",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 253,
+"concept": "whether a major is in a range",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-packs/src/model/tool_serve.rs:35"
+],
+"rules": [
+"DUP"
+],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"id": 3572,
+"label": "Majors::is_any",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 258,
+"concept": "whether a major range is unbounded",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"id": 3573,
+"label": "Provider::forge",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 442,
+"concept": "tools Forge provides an MCP language through",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"type": "Served",
+"file": "crates/forge-packs/src/model/support.rs",
+"line": 195,
+"concept": "how a server answers an operation",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"type": "ServedJson",
+"file": "crates/forge-packs/src/model/support.rs",
+"line": 227,
+"concept": "JSON a served operation writes",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"type": "ServedAsk",
+"file": "crates/forge-packs/src/model/support.rs",
+"line": 238,
+"concept": "LSP method a server is asked",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "LSP method names as serde renames in forge-packs",
+"_src": "p13.jsonl"
+},
+{
+"type": "PackageVersion",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 18,
+"concept": "major condition on an installed package",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-packs/src/model/tool_serve.rs:244"
+],
+"note": "min/max duplicate Majors",
+"_src": "p13.jsonl"
+},
+{
+"type": "Names (platforms)",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 59,
+"concept": "platform names with release names",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-packs/src/model/files.rs:447"
+],
+"note": "NAME clash; pub tuple field",
+"_src": "p13.jsonl"
+},
+{
+"type": "Candidate",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 120,
+"concept": "launch candidate",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"type": "Serve",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 171,
+"concept": "what Forge serves from a tool",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"type": "TypesServe",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 183,
+"concept": "type service language",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"type": "TypesPackage",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 230,
+"concept": "package type servers come from",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"type": "Majors",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 244,
+"concept": "range of major versions",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-packs/src/model/tool_serve.rs:18"
+],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"type": "ServerRoot",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 266,
+"concept": "folder a type server opens",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"type": "TypesServer",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 277,
+"concept": "type server",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"type": "TypesTests",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 322,
+"concept": "type service test project",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"type": "TestFile",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 337,
+"concept": "file of a type test project",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"type": "LspServe",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 353,
+"concept": "LSP relay languages",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"type": "ServerPath",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 364,
+"concept": "file a server's templates name",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"type": "McpServe",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 376,
+"concept": "MCP server",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"type": "McpLanguage",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 414,
+"concept": "MCP server language",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"type": "Provider",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 433,
+"concept": "who provides an MCP language server",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"type": "ForgeProvider",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 453,
+"concept": "Forge-provided language server tools",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"type": "ServerProvider",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 461,
+"concept": "server-provided word",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"type": "McpStart",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 469,
+"concept": "how an MCP server starts",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"type": "McpHome",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 486,
+"concept": "MCP server home",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"type": "McpSettings",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 496,
+"concept": "MCP settings section",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"type": "OtherTools",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 511,
+"concept": "how other agent tools are treated",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "variants name Claude Code tool kinds (MultiEdit/Read)",
+"_src": "p13.jsonl"
+},
+{
+"type": "McpTools",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 523,
+"concept": "MCP server tools as the agent sees them",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"type": "Refused",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 543,
+"concept": "MCP tools refused",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"type": "McpConflicts",
+"file": "crates/forge-packs/src/model/tool_serve.rs",
+"line": 553,
+"concept": "what an MCP server conflicts with",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p13.jsonl"
+},
+{
+"id": 3696,
+"label": "Lsp::start",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 33,
+"concept": "started, initialized language server",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-ecosystems/src/typescript/tsserver.rs:66"
+],
+"rules": [
+"INV3",
+"DUP"
+],
+"note": "std::process::id() read outside forge-core ports; `did_not_start` message closure copied in tsserver",
+"_src": "p14.jsonl"
+},
+{
+"id": 3697,
+"label": "Lsp::request",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 61,
+"concept": "request sent to a language server",
+"family": "servers",
+"kind": "delegate",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"id": 3698,
+"label": "Lsp::notify",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 66,
+"concept": "notification sent to a language server",
+"family": "servers",
+"kind": "delegate",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"id": 3699,
+"label": "Lsp::listen",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 71,
+"concept": "listener of a server's notifications",
+"family": "servers",
+"kind": "delegate",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"id": 3700,
+"label": "Lsp::info",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 76,
+"concept": "initialize answer of a server",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "getter",
+"_src": "p14.jsonl"
+},
+{
+"id": 3701,
+"label": "Lsp::describe",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 81,
+"concept": "name and version of a server",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-ecosystems/src/typescript/tsserver.rs:68"
+],
+"rules": [
+"DUP"
+],
+"note": "both take the entry name's first word",
+"_src": "p14.jsonl"
+},
+{
+"id": 3702,
+"label": "Lsp::alive",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 89,
+"concept": "whether a server still runs",
+"family": "servers",
+"kind": "delegate",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"id": 3703,
+"label": "Lsp::stop",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 94,
+"concept": "stopped language server",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"ERR"
+],
+"note": "shutdown Pending dropped unawaited (`let _ =`), exit sent at once",
+"_src": "p14.jsonl"
+},
+{
+"id": 3704,
+"label": "Lsp::show",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 103,
+"concept": "document shown to a server in memory",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/types/service/relay.rs:88"
+],
+"rules": [],
+"note": "versions + text hash bookkeeping",
+"_src": "p14.jsonl"
+},
+{
+"id": 3705,
+"label": "Lsp::close",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 122,
+"concept": "document closed for a server",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"id": 3706,
+"label": "Lsp::sync",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 131,
+"concept": "document shown as it is on disk",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-ecosystems/src/lsp.rs:254"
+],
+"rules": [],
+"note": "reads lossily; formatted() reads the same file strictly",
+"_src": "p14.jsonl"
+},
+{
+"id": 3707,
+"label": "Lsp::is_open",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 141,
+"concept": "whether a document was shown",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"id": 3708,
+"label": "Lsp::changed_on_disk",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 146,
+"concept": "server told a file changed on disk",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"LIT"
+],
+"note": "FileChangeType 2/3 as bare numbers",
+"_src": "p14.jsonl"
+},
+{
+"id": 3709,
+"label": "Lsp::diagnostics",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 155,
+"concept": "diagnostics a served ask gives",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-ecosystems/src/lsp.rs:113"
+],
+"rules": [],
+"note": "31 lines; overlay show/restore + dispatch",
+"_src": "p14.jsonl"
+},
+{
+"id": 3710,
+"label": "Lsp::workspace",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 189,
+"concept": "every file's diagnostics (workspace/diagnostic)",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"DOC",
+"LIT"
+],
+"note": "previousResultIds uses the repository URI though comment says the workspace folder; value \"forge\" literal",
+"_src": "p14.jsonl"
+},
+{
+"id": 3711,
+"label": "Lsp::asked",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 204,
+"concept": "each file's pulled diagnostics",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-ecosystems/src/lsp.rs:82"
+],
+"rules": [
+"DUP"
+],
+"note": "forge-ecosystems Lsp::report builds the same textDocument/diagnostic request",
+"_src": "p14.jsonl"
+},
+{
+"id": 3712,
+"label": "Lsp::formatted",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 217,
+"concept": "text a server formats a file to",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"LIT"
+],
+"note": "tabSize 4 / insertSpaces true hard-coded; disk read strict UTF-8",
+"_src": "p14.jsonl"
+},
+{
+"id": 3713,
+"label": "edited",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 250,
+"concept": "text with LSP edits applied",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/types/service/docs.rs:83",
+"crates/forge-ecosystems/src/lsp.rs:213"
+],
+"rules": [
+"DUP"
+],
+"note": "position->offset decided 3 times; reverse stable sort reverses same-position insertions",
+"_src": "p14.jsonl"
+},
+{
+"id": 3714,
+"label": "hash",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 288,
+"concept": "identity hash of a text",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-core/src/hash.rs:51"
+],
+"rules": [
+"DUP"
+],
+"note": "std DefaultHasher; forge-core owns hashing (Sha256Hex)",
+"_src": "p14.jsonl"
+},
+{
+"id": 3715,
+"label": "Lsp::describe",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 297,
+"concept": "name and version of a server",
+"family": "servers",
+"kind": "delegate",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"id": 3716,
+"label": "Lsp::alive",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 301,
+"concept": "whether a server still runs",
+"family": "servers",
+"kind": "delegate",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"id": 3717,
+"label": "Lsp::stop",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 305,
+"concept": "stopped language server",
+"family": "servers",
+"kind": "delegate",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"id": 3718,
+"label": "Lsp::changed",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 309,
+"concept": "what a server is told when a file changed on disk",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-ecosystems/src/type_server.rs:296"
+],
+"rules": [
+"DUP"
+],
+"note": "for a shown file now gone this closes it; type_server.rs keeps it open",
+"_src": "p14.jsonl"
+},
+{
+"id": 3719,
+"label": "Lsp::find",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 319,
+"concept": "refusal of a code question by a protocol-only server",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "message duplicated in diagnose",
+"_src": "p14.jsonl"
+},
+{
+"id": 3720,
+"label": "Lsp::diagnose",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 323,
+"concept": "refusal of a code question by a protocol-only server",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"id": 3721,
+"label": "Lsp::served",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 327,
+"concept": "diagnostics a served operation asks",
+"family": "servers",
+"kind": "delegate",
+"same_as": [
+"crates/forge-ecosystems/src/type_server.rs:372"
+],
+"rules": [
+"DR4"
+],
+"note": "Asked.ask None defaulted to WorkspaceDiagnostic here and in type_server.rs",
+"_src": "p14.jsonl"
+},
+{
+"id": 3722,
+"label": "Lsp::module_separator",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 332,
+"concept": "module path separator of a server's language",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [
+"LIT"
+],
+"note": "'.' for a protocol-only server",
+"_src": "p14.jsonl"
+},
+{
+"id": 3723,
+"label": "Lsp::warm",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 336,
+"concept": "project loaded for a file",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "no-op",
+"_src": "p14.jsonl"
+},
+{
+"id": 3724,
+"label": "Lsp::relay",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 338,
+"concept": "LSP connection a client is relayed to",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"id": 3725,
+"label": "absolute",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 344,
+"concept": "served operation's files made absolute",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "used by forge-ecosystems type_server.rs:371",
+"_src": "p14.jsonl"
+},
+{
+"id": 3726,
+"label": "language_id",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 350,
+"concept": "LSP language id of a path",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"ERR"
+],
+"note": "empty id when no extension entry and no '*'",
+"_src": "p14.jsonl"
+},
+{
+"id": 3727,
+"label": "list",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 356,
+"concept": "JSON value as a list",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-ecosystems/src/lsp.rs:307"
+],
+"rules": [
+"DUP",
+"VIS"
+],
+"note": "as_array identical; pub though used only inside forge-sdk",
+"_src": "p14.jsonl"
+},
+{
+"id": 3766,
+"label": "TypeServer::asking",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 306,
+"concept": "start of a types request",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "default no-op",
+"_src": "p14.jsonl"
+},
+{
+"id": 3767,
+"label": "TypeServer::served",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 313,
+"concept": "served diagnostics of a server without serving",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "default refusal",
+"_src": "p14.jsonl"
+},
+{
+"id": 3768,
+"label": "TypeServer::preload",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 320,
+"concept": "files to preload",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "default",
+"_src": "p14.jsonl"
+},
+{
+"id": 3769,
+"label": "TypeServer::relay",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 326,
+"concept": "LSP connection a client is relayed to",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "default None",
+"_src": "p14.jsonl"
+},
+{
+"id": 3770,
+"label": "Pending::fmt",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 417,
+"concept": "debug text of a pending answer",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"id": 3771,
+"label": "Pending::new",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 424,
+"concept": "pending answer of a request",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"id": 3772,
+"label": "Pending::wait",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 429,
+"concept": "answer of a pending request",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"id": 3773,
+"label": "Wire::lines",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 451,
+"concept": "framing of messages to a server",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/rpc.rs:116"
+],
+"rules": [
+"DR4"
+],
+"note": "bool turned into forge-services' Framing enum",
+"_src": "p14.jsonl"
+},
+{
+"id": 3774,
+"label": "JsonRpc::folder",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 473,
+"concept": "workspace folder object of a server",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"id": 3775,
+"label": "JsonRpc::answer",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 479,
+"concept": "answer to a server's own request",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"id": 3776,
+"label": "JsonRpc::error",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 495,
+"concept": "JSON-RPC error answer",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"LIT"
+],
+"note": "-32603 bare",
+"_src": "p14.jsonl"
+},
+{
+"id": 3777,
+"label": "JsonRpc::message",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 501,
+"concept": "JSON-RPC message of a request or notification",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/types/service/relay.rs:48"
+],
+"rules": [
+"DUP"
+],
+"note": "relay.rs builds notifications inline",
+"_src": "p14.jsonl"
+},
+{
+"id": 3778,
+"label": "JsonRpc::incoming",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 509,
+"concept": "what a JSON-RPC message from a server is",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/types/service/relay.rs:84",
+"crates/forge-services/src/types/service/relay.rs:112",
+"crates/forge-services/src/types/service/relay.rs:140"
+],
+"rules": [
+"DUP"
+],
+"note": "result messages built inline in relay.rs 3 times",
+"_src": "p14.jsonl"
+},
+{
+"id": 3779,
+"label": "LanguageConnection::listen",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 542,
+"concept": "listener of a server's notifications",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "default drop",
+"_src": "p14.jsonl"
+},
+{
+"type": "Lsp",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 20,
+"concept": "started language server with shown documents",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-ecosystems/src/lsp.rs:60"
+],
+"note": "wrapped by forge-ecosystems Lsp",
+"_src": "p14.jsonl"
+},
+{
+"type": "DiagFile",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 235,
+"concept": "changed file a diagnostics question names",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"type": "DiagSeverity",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 246,
+"concept": "weight of a server diagnostic",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"type": "Diagnostic",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 257,
+"concept": "one server diagnostic",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"type": "FileDiagnostics",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 275,
+"concept": "a file's diagnostics now and at base",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"type": "ServerError",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 286,
+"concept": "server failure",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"type": "TypeServer",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 296,
+"concept": "a language's server as the type service asks it",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"type": "Overlaid",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 333,
+"concept": "file read as another text",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"type": "Asked",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 342,
+"concept": "what a served operation asks",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "ask: Option<ServedAsk> though always built Some; None defaulted twice",
+"_src": "p14.jsonl"
+},
+{
+"type": "ServedFile",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 356,
+"concept": "one file's served diagnostics",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"type": "Servers",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 369,
+"concept": "the repository's running servers port",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "doc names params by/slot that do not exist",
+"_src": "p14.jsonl"
+},
+{
+"type": "ServerLaunch",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 389,
+"concept": "how a server is started",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"type": "Pending",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 414,
+"concept": "answer a server owes",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"type": "Incoming",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 436,
+"concept": "what a server message is",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"type": "Wire",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 449,
+"concept": "how a server's messages are written and read",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "lines() bool",
+"_src": "p14.jsonl"
+},
+{
+"type": "JsonRpc",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 464,
+"concept": "LSP JSON-RPC wire",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"type": "LanguageConnection",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 532,
+"concept": "started language server connection",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"type": "Listener",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 548,
+"concept": "hearer of a server's notifications",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"type": "LanguageClients",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 552,
+"concept": "port opening language clients",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"type": "StartFn",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 558,
+"concept": "type-service start signature",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"type": "TypeServiceCode",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 562,
+"concept": "type-service code",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"id": 5883,
+"label": "first_match",
+"file": "crates/forge-tools/src/serve.rs",
+"line": 67,
+"concept": "first file matching a segment-glob path",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-app/src/environments.rs:221",
+"crates/forge-tools/src/launch.rs:141"
+],
+"rules": [
+"DUP"
+],
+"note": "sorted read_dir+one-segment glob also in environments.rs way_read and launch::identities (Dialect::FILES there, Hidden::Matched here)",
+"_src": "p16.jsonl"
+},
+{
+"id": 5884,
+"label": "choose",
+"file": "crates/forge-tools/src/serve.rs",
+"line": 90,
+"concept": "first available launch candidate",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p16.jsonl"
+},
+{
+"id": 5885,
+"label": "in_install",
+"file": "crates/forge-tools/src/serve.rs",
+"line": 119,
+"concept": "launch of a tool candidate",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p16.jsonl"
+},
+{
+"id": 5886,
+"label": "native_file",
+"file": "crates/forge-tools/src/serve.rs",
+"line": 128,
+"concept": "native candidate file for this machine",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p16.jsonl"
+},
+{
+"id": 5887,
+"label": "script_run",
+"file": "crates/forge-tools/src/serve.rs",
+"line": 141,
+"concept": "script candidate launch",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p16.jsonl"
+},
+{
+"id": 5888,
+"label": "ask",
+"file": "crates/forge-tools/src/served.rs",
+"line": 26,
+"concept": "output a server gives for an operation",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-core/src/relpath.rs:7"
+],
+"rules": [
+"SIZE",
+"DUP",
+"LIT"
+],
+"note": "64 lines; repo path by normal()+strip_prefix = copy of relpath::relative_to (root not normalised here); ASK_LIMIT 60 s const",
+"_src": "p16.jsonl"
+},
+{
+"id": 5889,
+"label": "formatting",
+"file": "crates/forge-tools/src/served.rs",
+"line": 97,
+"concept": "command-line output of a formatting answer",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "writes project files directly (format-files emulation)",
+"_src": "p16.jsonl"
+},
+{
+"id": 5892,
+"label": "listed",
+"file": "crates/forge-tools/src/served.rs",
+"line": 159,
+"concept": "files an operation lists",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"DR1",
+"ERR"
+],
+"note": "`served.files` op name parsed at each ask; parse/run failure -> None silently",
+"_src": "p16.jsonl"
+},
+{
+"id": 5893,
+"label": "output",
+"file": "crates/forge-tools/src/served.rs",
+"line": 172,
+"concept": "command-line output of served diagnostics",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-ecosystems/src/lsp.rs:316"
+],
+"rules": [
+"DUP",
+"VIS"
+],
+"note": "LSP diagnostic read inline: message first line only; ecosystems lsp::diagnostic joins lines with ' '",
+"_src": "p16.jsonl"
+},
+{
+"id": 5894,
+"label": "Values::get",
+"file": "crates/forge-tools/src/served.rs",
+"line": 232,
+"concept": "placeholder of a served diagnostic",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p16.jsonl"
+},
+{
+"id": 5895,
+"label": "filled",
+"file": "crates/forge-tools/src/served.rs",
+"line": 247,
+"concept": "JSON template filled",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p16.jsonl"
+},
+{
+"id": 5896,
+"label": "level",
+"file": "crates/forge-tools/src/served.rs",
+"line": 272,
+"concept": "level word of an LSP diagnostic",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-ecosystems/src/lsp.rs:316"
+],
+"rules": [
+"DUP",
+"LIT"
+],
+"note": "missing severity = 1 literal; ecosystems maps 2->Warning,3/4->Info itself",
+"_src": "p16.jsonl"
+},
+{
+"type": "Launchable",
+"file": "crates/forge-tools/src/serve.rs",
+"line": 18,
+"concept": "available launch candidate",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p16.jsonl"
+},
+{
+"type": "LaunchContext",
+"file": "crates/forge-tools/src/serve.rs",
+"line": 38,
+"concept": "context of choosing a candidate",
+"family": "servers",
+"kind": "glue",
+"same_as": [],
+"note": "",
+"_src": "p16.jsonl"
+},
+{
+"type": "NoLaunch",
+"file": "crates/forge-tools/src/serve.rs",
+"line": 57,
+"concept": "reason no candidate is available",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p16.jsonl"
+},
+{
+"type": "ASK_LIMIT",
+"file": "crates/forge-tools/src/served.rs",
+"line": 19,
+"concept": "time limit of a served ask",
+"family": "servers",
+"kind": "local",
+"same_as": [
+"crates/forge-app/src/environments.rs:29"
+],
+"note": "bare 60 s, not policy",
+"_src": "p16.jsonl"
+},
+{
+"type": "Values",
+"file": "crates/forge-tools/src/served.rs",
+"line": 222,
+"concept": "placeholders of a served diagnostic",
+"family": "servers",
+"kind": "local",
+"same_as": [],
+"note": "",
+"_src": "p16.jsonl"
+},
+{
+"id": 3180,
+"label": "served_ops",
+"file": "crates/forge-packs/src/load/checks.rs",
+"line": 256,
+"concept": "whether an operation is answered by its server",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-packs/src/model/items.rs:487",
+"crates/forge-check/src/run/base.rs:197"
+],
+"rules": [
+"DUP"
+],
+"note": "served = operations[op].served.is_some() decided inline here, in model/items.rs served_tools and in forge-check run/base.rs; parses {op:tool/op} placeholder by hand",
+"_src": "p12.jsonl"
+},
+{
+"id": 3353,
+"label": "check_served",
+"file": "crates/forge-packs/src/load/support/tool.rs",
+"line": 179,
+"concept": "served operations name a server of serve.types",
+"family": "servers",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "types looked up twice (types var unused in loop)",
+"_src": "p12.jsonl"
+}
+]

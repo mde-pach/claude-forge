@@ -1,0 +1,922 @@
+0	spec		01.16		bundled-only pack powers	02.42;06.84		pack extensions and tool provisioning are bundled-only
+1	spec		01.23		project's own tool choices followed	06.32		package manager, tool configs, tool releases are facts, never replaced
+2	spec		01.32		where downloads may happen			hooks have budgets; per-edit/per-command path never downloads
+3	spec		02.62		which test cases pack test runs	04.81		names rules and policies only; code also runs catalogue cases (pack/test.rs catalogue_cases)
+4	spec		02.63		how a rule or policy case runs	04.81;05.30		real tools; capabilities have no cases; catalogue cases not stated
+5	spec		02.64		pass of a test case	04.81		
+6	spec		03.57		locks engine data	04.72;04.64		
+7	spec		03.63		test-blocks engine data	04.72		
+8	spec		03.66		environment entry chosen for a unit	03.70;06.17		
+9	spec		03.70		one environment for every reader in a run	06.17;06.121;08.45;08.44;06.39;06.150		status names where and which way
+10	spec		04.129		files mapping of a run	04.63		
+11	spec		04.130		shell command exit statuses	04.74		code appends ` (<why>)` to the failure note
+12	spec		04.23		forbid-mode findings	04.30		at first line of match
+13	spec		04.24		ratchet count over a change	04.30		deleted files at base copy
+14	spec		04.26		ast-grep-ignore suppression			
+15	spec		04.30		grep enforcement line match	04.23;04.24		
+16	spec		04.36		unless group drop of a grep match			
+17	spec		04.38		logical records of a grep	04.39		
+18	spec		04.39		record key and stage filters	04.38		
+19	spec		04.43		tool enforcement codes and settings	06.145		
+20	spec		04.48		findings of a tool enforcement in a run	08.26;08.67		SIZE: three cases in one item; catalog-first rule fallback when no active run
+21	spec		04.63		related files naming	04.129		SIZE
+22	spec		04.67		run enforcement phase and actions	08.17		
+23	spec		04.68		kinds of action			
+24	spec		04.69		files action must take files			
+25	spec		04.70		tool operation run through the tool table	06.43		
+26	spec		04.72		engine functions	03.57;03.63;09.50		lock-sync, lock-updated, test-edits
+27	spec		04.73		shell command action environment and placeholders	04.131		
+28	spec		04.74		shell command output lines	04.130;06.70		
+29	spec		04.76		run enforcement options	08.22;04.129		timeout 1-600 default 300; code forge-check policy.rs:249 ACTION_TIMEOUT
+30	spec		04.78		fix action order	08.31		
+31	spec		04.81		fix result as lint result			
+32	spec		04.83		shape and install of a rule test case	02.63		SIZE: fixture, text case, deps, install, fails
+33	spec		04.84		how a rule test case is judged	02.63;02.64		02.64 says no_match passes with no finding; 04.84 says no error (advice allowed); 32-case split, worker pool
+34	spec		05.107		preferred-tool migration norm and capability	06.158		SIZE: one item defines four declaration sites, naming, norm text and capability
+35	spec		05.62		capability has no test cases	02.63		Formats table still lists `tests.selected` and `tests.not_selected`
+36	spec		05.80		apply rounds after a setup	06.99		at most three rounds
+37	spec		05.90		declined include and the audit	06.66		
+38	spec		06.100		path directory of a pin	06.23		
+39	spec		06.102		launcher call of a tool	06.150;09.18		exit 127 when none
+40	spec		06.104		where audits run			
+41	spec		06.105		units an audit runs in	06.61		
+42	spec		06.106		audit of an unavailable tool			
+43	spec		06.107		audit with a refused operation	06.53		restates 06.53
+44	spec		06.108		effective reading of a code			
+45	spec		06.109		audit examples			
+46	spec		06.11		one resolution per tool and unit in a run	06.32		INV2 ToolResolver
+47	spec		06.110		audit output reading	06.76		
+48	spec		06.112		audit skipped without match test			
+49	spec		06.115		start lock of a server	06.86		
+50	spec		06.12		kept version of an executable	03.65;03.68;06.151		identity path/size/mtime + resolved file; 200 entries (forge-tools versions.rs ENTRIES); a second file identity beside 03.65's
+51	spec		06.120		server executables resolution	06.11;06.123		
+52	spec		06.13		uncached version query	06.12		
+53	spec		06.14		version of a launcher resolution	06.13		
+54	spec		06.144		two-part tool version			
+55	spec		06.145		where codes go in a config	04.43;06.146		
+56	spec		06.148		formatter operation	10.13		
+57	spec		06.15		version read from installed manifest			
+58	spec		06.150		environment and provided placeholders	06.151;06.152		flag expansion `{name:flag}`
+59	spec		06.151		provided values	06.12;03.68		60 s; kept in <state>/facts/ by identities
+60	spec		06.152		server configuration templates	06.150;06.121		
+61	spec		06.155		served operation	06.43;06.160;06.156		SIZE: the longest item; diagnostics, formatting, json and line output
+62	spec		06.158		span of a tool and items outside it	06.52;05.107		SIZE: span, unit version, needs floor, loader rule for naming tools, reasons
+63	spec		06.16		version of a pin			
+64	spec		06.160		fixed output form of an operation	06.155		names mypy/ruff flags in the spec
+65	spec		06.161		whole-unit operation leaves ignored files	03.14		
+66	spec		06.17		project source entry and its provenance	03.66;03.70		nearest unit above when none
+67	spec		06.18		project tool run by the environment's launch	03.69;06.21		
+68	spec		06.19		project entry yields only the project's	06.17		
+69	spec		06.20		declared tool missing from environment note			machine note text
+70	spec		06.21		runtime of a launched tool	06.18		names Bun/Playwright in spec
+71	spec		06.22		path source entry	06.23		
+72	spec		06.23		search path	06.100;06.102		PATH read once; Forge never changes its own environment
+73	spec		06.24		pinned source entry	06.86;06.96		pin-on-path under cache-only
+74	spec		06.25		pinned tool with a different copy on PATH	06.29		
+75	spec		06.26		substitute selection	06.27		
+76	spec		06.27		id carried after substitution	06.26		
+77	spec		06.28		uncovered version	06.36		
+78	spec		06.29		note of an unavailable reason	06.36;06.25		code forge-tools resolve.rs Unavailable matches the 7 reasons; not-covered text identical to 06.36's refusal text
+79	spec		06.32		resolutions never stored across processes	06.11		
+80	spec		06.33		layout of version ranges			
+81	spec		06.34		range of an operation call			
+82	spec		06.35		cannot refusal	06.107		
+83	spec		06.36		uncovered refusal	06.28;06.29		
+84	spec		06.37		version newer than verified	06.42		
+85	spec		06.38		operation parameters and placeholders	06.39		
+86	spec		06.39		filling of template arguments	06.38		
+87	spec		06.4		project tool without provision or serve	01.16;06.84		message text given
+88	spec		06.42		version problem lines	06.37;06.35;06.36		
+89	spec		06.43		one runner for every tool process	06.155;04.70		
+90	spec		06.44		environment of an invocation	06.23		NO_COLOR=1
+91	spec		06.45		personal layer argument	06.66;06.69		
+92	spec		06.46		escape sequences stripped from output			
+93	spec		06.47		usage error	06.48		
+94	spec		06.48		stdin operation never a usage error	06.47		
+95	spec		06.49		tool that cannot start			
+96	spec		06.5		pinned entry of a project tool	06.4		keeps the bundled pin
+97	spec		06.50		killed or timed-out tool	08.29;08.31		
+98	spec		06.51		operation named in a shell command	04.73		
+99	spec		06.52		code newer than the installed release	06.53;06.158		
+100	spec		06.53		audit refused as code-too-new	06.107		
+101	spec		06.54		renamed codes			
+102	spec		06.55		code not listed in codes			
+103	spec		06.66		personal layer of a directory	06.56;06.45		
+104	spec		06.70		reader turns output into findings			
+105	spec		06.71		reader preconditions			
+106	spec		06.72		shared reader			
+107	spec		06.73		exit statuses of a reader and failure reason	04.130;04.83		at most 10 lines, last 5
+108	spec		06.74		skips of a reader	06.110		
+109	spec		06.75		line patterns of a reader			
+110	spec		06.76		JSON reading of output	06.110		SIZE
+111	spec		06.78		summary lines			
+112	spec		06.80		output without a reader	08.47		
+113	spec		06.81		fix summary	04.80		
+114	spec		06.82		unresolved import line			
+115	spec		06.84		pins fixed at build	01.16;06.4		
+116	spec		06.86		install lock	06.115		
+117	spec		06.87		checked download	06.93		
+118	spec		06.88		extraction and atomic install			
+119	spec		06.89		package pin installed by installer			
+120	spec		06.90		repackaged binary check			
+121	spec		06.91		install marker			
+122	spec		06.92		install without executable			
+123	spec		06.95		download transport limits	12.35		15 s / 60 s / 15 min / 512 MiB; code forge-core world/http.rs, release.rs MAX_DOWNLOAD
+124	spec		06.96		network policy of an invocation	01.32;12.34		
+125	spec		06.97		cache-only forbids downloads everywhere	06.96		
+126	spec		06.98		apply note when downloads are off	06.96		
+127	spec		06.99		pins installed by apply	05.80		
+128	spec		07.37		readers of pack settings	04.73		
+129	spec		08.19		order of steps	08.6		
+130	spec		08.20		stop after a blocking step	08.6		
+131	spec		08.21		concurrency within a phase			one per core, rule-id order
+132	spec		08.22		run enforcement due	04.76;08.27		
+133	spec		08.23		files or whole action chosen	04.67;04.129		
+134	spec		08.24		phase traits	08.47		headers and excerpt sizes; code forge-check policy.rs EXCERPT 15 / TEST_EXCERPT 25
+135	spec		08.26		lint in a scratch run	04.9		
+136	spec		08.27		not-due rule run	08.22		
+137	spec		08.29		skipped rule run and its notes	04.12;04.28;06.29;08.31		code forge-check outcome.rs Skip::note, run/finish.rs:67
+138	spec		08.31		timeout of a run action	06.50;08.29		one model of a timeout in a run
+139	spec		08.33		Forge failure in a rule run	04.130;01.4		shell note with `(<why>)`; 04.130 states it without
+140	spec		08.38		interrupt during a run	08.55		
+141	spec		08.39		when fixes apply	04.78		
+142	spec		08.45		unresolved imports as machine state	06.82		
+143	spec		08.47		candidates from unread output	06.80;08.24		
+144	spec		08.54		run budget shared by actions	08.31		
+145	spec		08.55		process group of an action	08.68;08.38		
+146	spec		08.6		run policy table	01.31;04.16;04.76		one cell per behaviour; code forge-check policy.rs (CAP 15, budgets 45/300/1800, ACTION_TIMEOUT 300)
+147	spec		08.63		run scratch directory	04.73;12.44		
+148	spec		08.64		extension runs tools by operation	06.43		
+149	spec		08.68		watcher of process groups	08.55		
+150	spec		09.112		hook cost independent of repository size	01.32		'about as much': not a deterministic observable
+151	spec		09.50		test-edit ask	04.72;03.63		
+152	spec		10.13		Forge's writes formatted as the project's formatter	06.148		
+153	spec		10.84		Tools stage	06.99		refers to 06.98 for the tools installed; the item that says which tools apply installs is 06.99
+154	spec		12.1		release assets	12.31		
+155	spec		12.10		install.sh download source	12.31;12.35		
+156	spec		12.11		install.sh checksum	12.31		
+157	spec		12.25		pinned version not cached	12.26;06.96		
+158	spec		12.31		release download and check	12.11;06.87		
+159	spec		12.32		pinned release unpack and lock	06.86		same lock pattern as tool installs
+160	spec		12.33		detached download process	08.68		
+161	spec		12.34		downloads turned off for releases	06.96;06.98		
+162	spec		12.35		download transport	06.95		restates 06.95 (HTTPS, proxies); adds the user agent
+163	spec		12.36		self update	12.31		
+164	spec		12.49		config root	05.47;12.54		
+165	spec		12.54		download mirror	06.95		
+166	hooks-session	owner	crates/forge-app/src/activate.rs:105	activate	forge activate command	crates/forge-app/src/exec.rs:40	['DOC', 'ERR', 'DUP']	writes std::io::stdout directly (not Out) and returns u8 (not Exit); write_json error dropped; kept-per-session-plan mechanism same as exec launch.json
+167	other	copy	crates/forge-app/src/activate.rs:171	quoted	shell quoting of a word	crates/forge-core/src/shell.rs:4;crates/forge-app/src/servers.rs:441;crates/forge-app/src/exec.rs:93	['DUP']	always single-quotes; forge_core::shell::quote leaves safe words bare. Same quoting of ' as core
+168	tool-resolution-provision	copy	crates/forge-app/src/apply/ask.rs:23	first_version	first version number in a text	crates/forge-tools/src/versions.rs:150;crates/forge-core/src/version.rs:33	['DUP']	needs three parts: '2.1 (Claude Code)' -> None, version_in/coerce -> 2.1.0; '1.2.3.4' accepted as 1.2.3 like coerce
+169	apply-writing	owner	crates/forge-app/src/apply/ask.rs:35	claude_code_refusal	whether this Claude Code is new enough	crates/forge-core/src/world/env.rs:128	['INV7', 'ERR', 'DOC', 'DUP']	own PATH lookup with is_file (find_executable needs exec bit); unparsable CLAUDE_CODE_MIN -> Ok; no claude -> Ok though comment says 12.6 refuses; unreadable ve
+170	tool-resolution-provision	owner	crates/forge-app/src/apply/mod.rs:202	provision	installing pins of tools active rules and MCP servers need	crates/forge-app/src/self_update.rs:69	['LIT']	downloads-off told as a Note naming FORGE_NO_DOWNLOAD; self_update says it differently
+171	tool-run	owner	crates/forge-app/src/audit.rs:25		audit status per rule and tool			
+172	tool-run	owner	crates/forge-app/src/audit.rs:28	run	audits of active rules' tool enforcements		[]	
+173	tool-run	local	crates/forge-app/src/audit.rs:65		what audits run with			
+174	tool-run	local	crates/forge-app/src/audit.rs:76		a rule's tool check under audit			
+175	tool-run	owner	crates/forge-app/src/audit.rs:84	Auditor::rule	audit of one rule's tool check		['LIT']	same 'cannot be audited' text built twice
+176	tool-run	delegate	crates/forge-app/src/audit.rs:96	Auditor::applies	whether an audited tool applies in a unit	crates/forge-model/src/facts.rs:267	[]	delegates to Audit::applies and ProjectFacts::depends_on
+177	tool-run	glue	crates/forge-app/src/audit.rs:100	Auditor::bind	binding an audit operation		[]	
+178	tool-run	delegate	crates/forge-app/src/audit.rs:104	Auditor::bind_with	binding an operation with arguments	crates/forge-app/src/pipeline.rs:250	[]	same table lock + forge_tools::ops::bind pattern as AppSetupRunner::run_op
+179	tool-run	owner	crates/forge-app/src/audit.rs:116	Auditor::unit	audit status of one unit		[]	
+180	tool-run	owner	crates/forge-app/src/audit.rs:136	Auditor::runs	audit cases handed to the tool and run	crates/forge-app/src/audit.rs:226;crates/forge-core/src/relpath.rs:84	['SIZE', 'DUP']	52 lines; cwd/ext/forge_audit_{pid} name computed again in effective
+181	tool-run	owner	crates/forge-app/src/audit.rs:196	Auditor::hits	hits of one audit run	crates/forge-app/src/pipeline.rs:257;crates/forge-check/src/exec/action/once.rs:86	['LIT', 'DUP']	exit code -1 for a signal; OpOutcome->status mapping one of several
+182	tool-run	owner	crates/forge-app/src/audit.rs:226	Auditor::effective	whether expected codes are on in effective config	crates/forge-app/src/audit.rs:136	['ERR', 'DOC', 'DUP']	write failure / non-Ran outcome -> None, documented only as 'no such operation'
+183	tool-run	local	crates/forge-app/src/audit.rs:259	case_text	text of a rule case		[]	fixture: first file's text
+184	tool-run	owner	crates/forge-app/src/audit.rs:267		files written for an audit test			removed on drop
+185	tool-run	owner	crates/forge-app/src/audit.rs:276	Written::of	files written for an audit test	crates/forge-core/src/template.rs:83	['DUP']	{stem}/{file} filled by chained replace: a stem holding '{file}' is filled again; core fills once
+186	tool-run	local	crates/forge-app/src/audit.rs:316	Written::write	writing one audit file		['ERR']	create_dir_all/write errors dropped
+187	tool-run	local	crates/forge-app/src/audit.rs:327	Written::drop	removing audit files		[]	errors ignored on cleanup
+188	tool-resolution-provision	owner	crates/forge-app/src/environments.rs:29		how long a manager may take	crates/forge-services/src/policy.rs		duration outside the policy tables (DR13)
+189	tool-resolution-provision	local	crates/forge-app/src/environments.rs:32		each unit's environments			
+190	tool-resolution-provision	owner	crates/forge-app/src/environments.rs:35		what finding environments reads			
+191	tool-resolution-provision	owner	crates/forge-app/src/environments.rs:59	Finder::all	each unit's environments with those above	crates/forge-app/src/environments.rs:166	['DUP']	unit ancestor walk via successors(parent) written twice in file
+192	tool-resolution-provision	local	crates/forge-app/src/environments.rs:93	Finder::ecosystems	ecosystems with an environment description		[]	
+193	tool-resolution-provision	owner	crates/forge-app/src/environments.rs:99	Finder::find	a unit's own environment of an ecosystem		[]	Option<Option<_>> for meaning
+194	tool-resolution-provision	owner	crates/forge-app/src/environments.rs:108	Finder::found	environment found by a manager or the ecosystem lookup		['LIT']	'its manager's launch' literal; 38 lines
+195	tool-resolution-provision	delegate	crates/forge-app/src/environments.rs:151	Finder::manager	manager of a unit's ecosystem		['DR5']	`_ => None` over FactValue
+196	tool-resolution-provision	owner	crates/forge-app/src/environments.rs:161	Finder::entry	manager entry that holds for a unit	crates/forge-app/src/environments.rs:79	['DUP']	ancestor walk again
+197	tool-resolution-provision	local	crates/forge-app/src/environments.rs:172	Finder::first	first path the ways find		[]	
+198	tool-resolution-provision	owner	crates/forge-app/src/environments.rs:182	Finder::holds_project	whether an environment holds the unit's project	crates/forge-model/src/facts.rs:267;crates/forge-app/src/servers.rs:352	['DUP', 'LIT', 'ERR']	declared check copies depends_on; 'packages' probe key literal; registry.get error -> false
+199	tool-resolution-provision	local	crates/forge-app/src/environments.rs:203	Finder::way	paths a way finds, recording what was read		[]	
+200	tool-resolution-provision	owner	crates/forge-app/src/environments.rs:216	Finder::way_read	paths a way finds	crates/forge-app/src/environments.rs:255;crates/forge-app/src/environments.rs:371	['ERR']	bad glob -> empty; holding closure duplicates Way::Dir arm in one()
+201	tool-resolution-provision	owner	crates/forge-app/src/environments.rs:242	Finder::one	path one way finds		[]	
+202	tool-resolution-provision	owner	crates/forge-app/src/environments.rs:279	Finder::ask	a manager's answer to where its environment is		['LIT']	ASK_LIMIT 20s local constant
+203	tool-resolution-provision	owner	crates/forge-app/src/environments.rs:348	Finder::probe	ecosystem probe of a path, kept by identity		['ERR']	serde/registry errors -> None
+204	tool-run	owner	crates/forge-app/src/exec.rs:25	exec	forge exec command		['LIT', 'DOC']	exit 127/126 literals, returns u8 not Exit
+205	tool-run	owner	crates/forge-app/src/exec.rs:40	launched	argv a launched call runs with	crates/forge-app/src/activate.rs:105;crates/forge-core/src/relpath.rs:7	['DUP', 'ERR']	rel via strip_prefix (not relative_to); write_json error dropped
+206	tool-run	owner	crates/forge-app/src/exec.rs:75	make	launch of a tool in the unit holding a path	crates/forge-tools/src/launch.rs:172;crates/forge-model/src/units.rs:119;crates/forge-model/src/units.rs:133	['DUP']	units.owning(rel) is exact-dir-else-root: a cwd below a unit resolves at the root
+207	tool-run	copy	crates/forge-app/src/exec.rs:92	write_launchers	launcher script of a tool's executable	crates/forge-check/src/exec/shell.rs:243;crates/forge-core/src/shell.rs:4	['DUP']	own quoting closure; forge-check writes a sibling launcher with shell::join
+208	paths-files	copy	crates/forge-app/src/exec.rs:112	on_path	first executable on PATH outside Forge's launchers	crates/forge-core/src/world/env.rs:128;crates/forge-app/src/wiring.rs:300	['DUP']	find_executable plus the launcher filter ToolBase also applies
+209	tool-run	local	crates/forge-app/src/exec.rs:128	with	argv of an executable and arguments		[]	
+210	tool-resolution-provision	owner	crates/forge-app/src/hook/cache.rs:92		tool exposed on the agent's PATH			
+211	hooks-session	owner	crates/forge-app/src/hook/decide/events.rs:60	session_env	how the session's commands reach exposed tools and personal layers	crates/forge-app/src/activate.rs:37;crates/forge-core/src/shell.rs:4	['DUP']	export lines quote by hand: PATH dir unquoted, var as '{}' without escaping; forge_core::shell::quote exists
+212	tool-resolution-provision	owner	crates/forge-app/src/hook/decide/mod.rs:300		root personal layer as the session is told			
+213	tool-run	owner	crates/forge-app/src/hook/runtime/checks.rs:19		what a session run is asked			same name as review::Asked
+214	tool-run	owner	crates/forge-app/src/hook/runtime/checks.rs:29		run request and turn view			
+215	tool-run	owner	crates/forge-app/src/hook/runtime/checks.rs:39	run	session run (after-edit, turn-end)		[]	net policy chosen by asked kind inline; composes forge-check ready()
+216	tool-run	owner	crates/forge-app/src/hook/runtime/edits.rs:39	Live::run	session run with setup edits		[]	
+217	tool-resolution-provision	owner	crates/forge-app/src/hook/runtime/mod.rs:214	Live::personal_layers	root personal layers that exist	crates/forge-tools/src/config/mod.rs:169	[]	
+218	tool-run	delegate	crates/forge-app/src/hook/runtime/mod.rs:288	Live::after_edit	after-edit run port		[]	
+219	tool-run	delegate	crates/forge-app/src/hook/runtime/mod.rs:292	Live::outside_edit	outside-edit run port		[]	
+220	tool-run	delegate	crates/forge-app/src/hook/runtime/mod.rs:296	Live::turn_end	turn-end run port		[]	
+221	tool-resolution-provision	delegate	crates/forge-app/src/hook/runtime/mod.rs:506	Live::launch_dirs	launcher directories of exposed tools	crates/forge-app/src/exec.rs:92	['ERR']	write_launchers failure and bad tool ids dropped silently
+222	tool-resolution-provision	copy	crates/forge-app/src/hook/runtime/planning.rs:244		tool table answers to the plan	crates/forge-app/src/wiring.rs:364		same type name and answers as wiring::ToolsConfigured
+223	tool-resolution-provision	copy	crates/forge-app/src/hook/runtime/planning.rs:252	ToolsConfigured::configured	whether a tool is configured for a unit	crates/forge-app/src/wiring.rs:377	['DUP']	same answer, plus records it
+224	tool-resolution-provision	copy	crates/forge-app/src/hook/runtime/planning.rs:264	ToolsConfigured::project_configures	whether the project configures a tool	crates/forge-app/src/wiring.rs:381	['DUP']	identical
+225	tool-run	owner	crates/forge-app/src/pack/install.rs:21		timeout of a case package install			bare policy number in forge-app
+226	tool-resolution-provision	owner	crates/forge-app/src/pack/install.rs:106	RuleCases::install	case packages installed once per manifest set		['SIZE', 'DR9', 'ERR', 'LIT']	57 lines; marker existence = installed, its key never compared; poisoned lock -> no lock; same error text twice; INSTALL_TIMEOUT bare
+227	tool-run	copy	crates/forge-app/src/pack/project.rs:75	RuleCases::tools_run	tools a rule's enforcements run	crates/forge-packs/src/model/items.rs:499;crates/forge-check/src/exec/shell.rs:210;crates/forge-packs/src/load/checks.rs:275	['DUP', 'DR1']	adds extension code tools and {op:} tools that Enforcement::tools omits; re-parses {op:} from script text at run instead of load
+228	tool-resolution-provision	owner	crates/forge-app/src/pipeline.rs:188	coverings	active formatters resolved in their units	crates/forge-core/src/relpath.rs:84	['DUP']	unit dir join by if/else
+229	tool-resolution-provision	owner	crates/forge-app/src/pipeline.rs:215	tool_table	tool table of active enforcements		['DOC']	doc claims capability tools at the root; code resolves rules' tools only
+230	tool-run	owner	crates/forge-app/src/pipeline.rs:250	AppSetupRunner::run_op	running a tool operation for a setup	crates/forge-app/src/audit.rs:196;crates/forge-app/src/audit.rs:104	['DUP']	OpOutcome -> Result mapping again
+231	tool-resolution-provision	owner	crates/forge-app/src/pipeline.rs:278	AppSetupRunner::tool_package	dev package of a tool		['LIT', 'INV4']	'>=' constraint syntax in engine code
+232	tool-run	delegate	crates/forge-app/src/pipeline.rs:285	AppSetupRunner::operation	running a setup's tool operation		[]	
+233	report-status	owner	crates/forge-app/src/report/sources/rules.rs:73	Sources::why_not_in	why an enforcement is not enforced in a unit	crates/forge-app/src/pack/project.rs:75	[]	uses Enforcement::tools, which omits extension and {op:} tools
+234	servers	owner	crates/forge-app/src/servers.rs:365	ProjectServers::installed	installed version of a package	crates/forge-app/src/wiring.rs:113;crates/forge-model/src/plan.rs:922	['DUP']	Version::coerce of manifest; wiring parses strictly; dep lookup copies plan.rs dep_of
+235	other	copy	crates/forge-app/src/servers.rs:441	shell_word	shell quoting of a word	crates/forge-core/src/shell.rs:4;crates/forge-app/src/activate.rs:171;crates/forge-app/src/exec.rs:93	['DUP']	safe set lacks '%' (core has it)
+236	tool-resolution-provision	owner	crates/forge-app/src/status.rs:29		network policy of a read-only command	crates/forge-app/src/hook/runtime/checks.rs:53		hook repeats NetPolicy::CacheOnly(HotPath) literally
+237	tool-resolution-provision	copy	crates/forge-app/src/wiring.rs:113	FactsUnit::manifest_version	version of the installed package holding an executable	crates/forge-app/src/servers.rs:365	['DUP']	Version::parse: '1.2.3.post1' or '2.0' -> None; servers coerces
+238	tool-resolution-provision	owner	crates/forge-app/src/wiring.rs:144	FactsUnits::of	units of a plan with their environments		[]	
+239	tool-resolution-provision	owner	crates/forge-app/src/wiring.rs:164	FactsUnits::build	unit views from facts		[]	
+240	tool-resolution-provision	owner	crates/forge-app/src/wiring.rs:216	FactsUnits::at_root	root unit's environments and missing ecosystems		[]	
+241	tool-resolution-provision	local	crates/forge-app/src/wiring.rs:222	FactsUnits::read	what finding environments read		[]	
+242	tool-resolution-provision	delegate	crates/forge-app/src/wiring.rs:227	FactsUnits::environments	environments of the unit at a directory		[]	
+243	tool-resolution-provision	owner	crates/forge-app/src/wiring.rs:242	FactsUnits::environments	every unit's environment once		[]	
+244	tool-resolution-provision	owner	crates/forge-app/src/wiring.rs:279		what a tool resolver is built from			
+245	tool-resolution-provision	glue	crates/forge-app/src/wiring.rs:291	ToolBase::new	tool base of a catalog		[]	
+246	tool-resolution-provision	owner	crates/forge-app/src/wiring.rs:296	ToolBase::of_specs	tool base of specs	crates/forge-app/src/exec.rs:112	['DUP']	launcher dirs filtered from PATH as in exec::on_path
+247	tool-resolution-provision	owner	crates/forge-app/src/wiring.rs:312	ToolBase::resolver	tool resolver of an invocation		[]	
+248	tool-resolution-provision	glue	crates/forge-app/src/wiring.rs:325	provisioner	provisioner of specs		[]	
+249	conditions-plan	copy	crates/forge-app/src/wiring.rs:364		tool table's answer to configured	crates/forge-app/src/hook/runtime/planning.rs:244		hook planning defines its own struct of the same name
+250	conditions-plan	copy	crates/forge-app/src/wiring.rs:371	ToolsConfigured::new	tools-configured answer	crates/forge-app/src/hook/runtime/planning.rs:244	['DUP', 'VIS']	hook has its own ToolsConfigured with 'asked'
+251	conditions-plan	copy	crates/forge-app/src/wiring.rs:381	ToolsConfigured::project_configures	whether the project configures a tool	crates/forge-app/src/hook/runtime/planning.rs:264	['DUP']	identical body
+252	tool-run	owner	crates/forge-apply/src/desired/formatters.rs:13		active formatter in a unit			
+253	tool-run	delegate	crates/forge-apply/src/desired/formatters.rs:24	ActiveFormatter::covers	whether an active formatter covers a path		[]	UnitScope::contains.
+254	tool-run	owner	crates/forge-apply/src/desired/formatters.rs:40	formatters	active formatters of a plan	crates/forge-model/src/decisions.rs:73	['DR2']	Filters `binding.audience() == Binds::Everyone` instead of Binding::binds_project().
+255	tool-resolution-provision	local	crates/forge-apply/src/desired/tools.rs:34		a tool's enforcements in effect by binding			
+256	tool-resolution-provision	copy	crates/forge-apply/src/desired/tools.rs:43	layer_entry	layer entry of an enforcement in effect	crates/forge-model/src/plan.rs:206	['DUP']	Re-decides EnforcementHere::codes_on (InEffect→all, SomeCodes→on) plus a NotConfigured arm; renames codes per release.
+257	tool-resolution-provision	owner	crates/forge-apply/src/desired/tools.rs:74	uses	a tool's enforcements in effect by binding		[]	
+258	tool-resolution-provision	copy	crates/forge-apply/src/desired/tools.rs:108	under	key path under the table a config is found in	crates/forge-packs/src/model/tool_config.rs:73;crates/forge-tools/src/config/mod.rs:402;crates/forge-core/src/relpath.rs:69	['DUP']	Re-matches Within variants (Within::table exists) and re-finds the location forge-tools targets() already had; dir_of copied inline.
+259	tool-resolution-provision	copy	crates/forge-apply/src/desired/tools.rs:351	owned_level	owned-key level as written	crates/forge-tools/src/config/mod.rs:490	['DUP', 'ERR']	Re-decides how forge-tools' dialect writes a string level (as a TOML value); a parse failure falls back to the raw string.
+260	state-cache	copy	crates/forge-apply/src/record.rs:237	is_hash	whether a text is a lowercase sha256	crates/forge-core/src/hash.rs:33	['DUP', 'LIT']	Sha256Hex::parse accepts uppercase and normalises; this refuses uppercase. Record hashes stay String.
+261	documents-config	owner	crates/forge-capabilities/src/config.rs:67	SelectorConfig::load	selector configuration in effect	crates/forge-core/src/world/http.rs:154	['DUP']	absent file -> shipped; same 'optional user YAML file, NotFound means default' shape as Http::mirror and every read_optional
+262	documents-config	owner	crates/forge-capabilities/src/config.rs:78	SelectorConfig::parse	parse of the selector configuration	crates/forge-capabilities/src/triggers.rs:170;crates/forge-core/src/world/http.rs:154	['DR1']	strict YAML->ConfigFile->checks; endpoint scheme (https) not validated at load: http:// endpoint surfaces later as Unreachable at each call
+263	tool-run	owner	crates/forge-check/src/error.rs:8		run that could not run			Unstaged(String), Interrupted{put_back: bool}
+264	tool-run	owner	crates/forge-check/src/exec/action.rs:26		how an action ended			
+265	tool-run	local	crates/forge-check/src/exec/action.rs:46	Ended::then	readings of the groups of one operation added up		[]	first non-Read ending wins; exit status of first failing group kept
+266	tool-run	owner	crates/forge-check/src/exec/action.rs:67		what an action that ran gave			
+267	tool-run	owner	crates/forge-check/src/exec/action.rs:91		who read an action's output			
+268	tool-run	owner	crates/forge-check/src/exec/action.rs:100		one performed action			
+269	tool-run	local	crates/forge-check/src/exec/action.rs:107	Performed::ended	performed action that ended before running		[]	
+270	tool-run	owner	crates/forge-check/src/exec/action.rs:113	perform	action dispatched to its executor (tool, shell, function, extension)		[]	budget timeout computed before the shared-run branch; the shared branch recomputes it in the leader's perform
+271	tool-run	owner	crates/forge-check/src/exec/action.rs:136	shared_run	findings of a shared tool run kept per unit	crates/forge-check/src/exec/action/tool.rs:152;crates/forge-check/src/exec/action/tool.rs:84	['DUP']	keep-mask retain over findings and keyed keys, and 'status=0 when all findings dropped', both repeated in drop_uninstalled/tool_op
+272	tool-run	owner	crates/forge-check/src/exec/action.rs:194		what an action is given and how long it may take			
+273	tool-run	local	crates/forge-check/src/exec/action.rs:220	snapshot	bytes of files before an action	crates/forge-check/src/exec/action/fix.rs:16	[]	fix.rs calls it
+274	tool-run	owner	crates/forge-check/src/exec/action.rs:225	changed	files an action changed (bytes differ from the snapshot)	crates/forge-check/src/exec/action/fix.rs:19	['DUP']	fix.rs re-implements the same filter inline instead of calling changed()
+275	tool-run	owner	crates/forge-check/src/exec/action.rs:233	restore	files an action rewrote put back		['ERR', 'DOC']	write error swallowed (let _); a file the action created (before None) is reported but never removed though doc says 'puts back every file'
+276	tool-run	delegate	crates/forge-check/src/exec/action.rs:246	rewritten	paths of files an action changed		[]	delegates to changed()
+277	tool-run	owner	crates/forge-check/src/exec/action/check.rs:21	run_check	rule run of a run enforcement's action (restores, formatted, endings)		[]	decides restore/keep from policy.rewrites and voice; 42 lines
+278	tool-resolution-provision	glue	crates/forge-check/src/exec/action/code.rs:79	pack_tools	SDK tool port for one action call	crates/forge-check/src/exec/action/code.rs:121	['DUP']	resolves every declared tool a second time (request() already resolved them); ToolId parsed back from the request's strings
+279	tool-run	owner	crates/forge-check/src/exec/action/fix.rs:12	fix	rule's fix applied and its rewrites said as advice	crates/forge-check/src/exec/action.rs:225	['DUP']	re-implements changed() inline (lines 19-23)
+280	tool-run	delegate	crates/forge-check/src/exec/action/fix.rs:47	fixed_codes	codes a fix run fixed, from the tool's fix summary		['LIT']	'safe fixes' literal twice; delegates to diagnostics.fixed
+281	tool-run	copy	crates/forge-check/src/exec/action/once.rs:22		one run of a bound operation	crates/forge-tools/src/sdk.rs:24		PackTools is the SDK-side twin
+282	tool-run	copy	crates/forge-check/src/exec/action/once.rs:36	One::run	one run of a bound operation (unit or each-dir, copies, shared outcome)	crates/forge-tools/src/sdk.rs:71	['DUP', 'DR6']	PackTools::run is the same pipeline: copies only when neutralise non-empty there, no timeout there; Instant::now read again here to cut the timeout
+283	tool-run	copy	crates/forge-check/src/exec/action/once.rs:92	One::read	reader's reading of an output, hits kept by keep, codes and once	crates/forge-tools/src/sdk.rs:141	['DUP', 'ERR']	sdk.rs filters by kept codes and bound.keeps the same way; report read error -> None silently; status -1 when no code
+284	tool-run	delegate	crates/forge-check/src/exec/action/once.rs:142	One::plain	output read as plain diagnostics	crates/forge-tools/src/read/diagnostics.rs:38	[]	
+285	tool-run	owner	crates/forge-check/src/exec/action/once.rs:153	One::failed	run failure as an ending (budget spent vs own timeout)	crates/forge-check/src/exec/shell.rs:58	['DUP']	shell.rs repeats TimedOut&&timeout<own -> BudgetSpent else TimedOut
+286	tool-run	delegate	crates/forge-check/src/exec/action/once.rs:165	One::keeps	whether the rule and the operation keep a code	crates/forge-tools/src/sdk.rs:148;crates/forge-check/src/exec/mod.rs:311	[]	
+287	tool-run	owner	crates/forge-check/src/exec/action/once.rs:171	One::finding	hit as the rule's finding, code spelled for the tool's version		[]	resolves the tool again for every finding
+288	tool-run	local	crates/forge-check/src/exec/action/tool.rs:19		files of one run and its each placeholder			'file'/'dir' as &'static str literals instead of an enum
+289	tool-run	copy	crates/forge-check/src/exec/action/tool.rs:21	tool_op	tool operation run for an action (bind, placeholders, writes, groups, readings)	crates/forge-tools/src/sdk.rs:71	['DUP', 'SIZE', 'INV4']	64 lines; placeholder names 'scratch','dir','report','state_dir' as literals; sdk sets 'report' only when the reader has a report file, here always
+290	tool-run	owner	crates/forge-check/src/exec/action/tool.rs:104	groups	groups an operation runs on (each)	crates/forge-core/src/relpath.rs:69	[]	dir computed with rsplit_once instead of relpath::dir_of
+291	tool-run	owner	crates/forge-check/src/exec/action/tool.rs:174	reader_files	files a reader's operation gets (names, cannot)	crates/forge-check/src/exec/files/sets.rs:17	['ERR', 'DUP']	invalid globs -> empty Globs silently (drops every file); file name closure re-implements name_of
+292	tool-run	copy	crates/forge-check/src/exec/action/tool.rs:223	write_files	files a reader writes for its run	crates/forge-tools/src/sdk.rs:168	['DUP', 'ERR']	sdk.rs write_files is the same match on WrittenFrom (Blocks refused there); unreadable Blocks files -> empty text
+293	tool-run	owner	crates/forge-check/src/exec/filter.rs:12	format_copy	text formatted by a format_stdin filter	crates/forge-check/src/exec/shell.rs:46	['DUP']	builds its own sh -c Invocation without exec.env (base tree copy environments) that shell::run folds in
+294	tool-run	owner	crates/forge-check/src/exec/mod.rs:43		what every job of a run shares			overlay Option carries meaning (DR4)
+295	tool-run	owner	crates/forge-check/src/exec/mod.rs:77		shared operation outcomes memoised per run			
+296	tool-run	owner	crates/forge-check/src/exec/mod.rs:85	SharedRuns::outcome	shared operation outcome memoised per run	crates/forge-check/src/exec/mod.rs:94	['DUP']	twin of performed()
+297	tool-run	copy	crates/forge-check/src/exec/mod.rs:94	SharedRuns::performed	shared tool run memoised per run	crates/forge-check/src/exec/mod.rs:85	['DUP']	same lock+OnceLock body; one generic memo would do
+298	tool-run	owner	crates/forge-check/src/exec/mod.rs:106		whether a job reports its reader's once findings			
+299	tool-run	owner	crates/forge-check/src/exec/mod.rs:116	Exec::remaining	time left in the run's budget	crates/forge-check/src/exec/action/once.rs:63	['DR6']	Instant::now read in a library crate
+300	tool-run	owner	crates/forge-check/src/exec/mod.rs:121	Exec::timeout	timeout of one action cut to the budget	crates/forge-check/src/exec/action/once.rs:63	['DUP']	once.rs cuts the timeout again with its own Instant::now (zero instead of BudgetSpent)
+301	tool-run	owner	crates/forge-check/src/exec/mod.rs:199		which action a run job runs			
+302	tool-run	local	crates/forge-check/src/exec/mod.rs:208	ActionMode::action	action a run job of a mode runs		[]	
+303	tool-run	owner	crates/forge-check/src/exec/mod.rs:218		how a run job's output is taken			
+304	tool-run	owner	crates/forge-check/src/exec/mod.rs:227		what a job does			AstGrep tuple with Option for 'no type service'
+305	tool-run	owner	crates/forge-check/src/exec/mod.rs:254		one unit of work			
+306	tool-run	owner	crates/forge-check/src/exec/mod.rs:274		tool run shared by several units			
+307	tool-run	owner	crates/forge-check/src/exec/mod.rs:301		which diagnostics of a run are candidates			
+308	tool-run	owner	crates/forge-check/src/exec/mod.rs:311	Codes::keeps	whether a diagnostic code is a candidate		[]	
+309	tool-run	glue	crates/forge-check/src/exec/mod.rs:385	run	job dispatched to its executor		[]	
+310	tool-run	local	crates/forge-check/src/exec/shell.rs:20		shell action as written			
+311	tool-run	owner	crates/forge-check/src/exec/shell.rs:26		exit status that skips			
+312	tool-run	owner	crates/forge-check/src/exec/shell.rs:28		exit status that reports			
+313	tool-run	owner	crates/forge-check/src/exec/shell.rs:31	run	shell action run	crates/forge-check/src/exec/action/once.rs:153;crates/forge-check/src/exec/filter.rs:36	['SIZE', 'DUP', 'NAME']	73 lines; Signalled(status) reported as 'exited'; ForgeFailure note built inline (copy of action::failure)
+314	tool-run	copy	crates/forge-check/src/exec/shell.rs:107	location_line	location form path:line[:column] message	crates/forge-tools/src/read/diagnostics.rs:13	['DUP']	diagnostics requires a dot and no space in path: 'Makefile:12: x' is a location here, not there
+315	tool-run	local	crates/forge-check/src/exec/shell.rs:116	file_line	path: message line form		[]	
+316	tool-run	copy	crates/forge-check/src/exec/shell.rs:123	lines	findings of a shell command's output	crates/forge-tools/src/read/diagnostics.rs:38;crates/forge-check/src/exec/action.rs:179	['DUP']	absolute paths kept absolute (unit.repo_path), not made repository-relative like action::repo_path
+317	tool-run	owner	crates/forge-check/src/exec/shell.rs:164	expand	script with placeholders expanded and quoted		[]	
+318	notes-text-output	copy	crates/forge-check/src/exec/shell.rs:168	quoted_list	shell quoting of a list of words	crates/forge-core/src/shell.rs:14	['DUP']	identical to shell::join
+319	tool-run	owner	crates/forge-check/src/exec/shell.rs:172	value	value of a shell placeholder	crates/forge-check/src/exec/keys/doc.rs:10;crates/forge-check/src/exec/keys.rs:166	['DUP', 'INV4']	placeholder names as literals; setting key walk and value-as-text re-done
+320	tool-run	copy	crates/forge-check/src/exec/shell.rs:210	op_line	an operation's resolved command line	crates/forge-check/src/exec/action/once.rs:69	['DUP']	argv+words joined here; once.rs uses bound.invocation().display()
+321	tool-resolution-provision	owner	crates/forge-check/src/exec/shell.rs:228	tool_path	PATH of a shell action with tool launchers		[]	
+322	tool-resolution-provision	copy	crates/forge-check/src/exec/shell.rs:243	launcher	launcher script running a tool's argv	crates/forge-tools/src/provision.rs:591;crates/forge-app/src/exec.rs:92	['DUP']	three writers of '#!/bin/sh exec … "$@"'; app writes atomically via forge_core::fs, here plain write+chmod
+323	tool-run	owner	crates/forge-check/src/policy.rs:13		run policy cells			Judged/TestEdits pub in private module and not re-exported
+324	tool-run	owner	crates/forge-check/src/policy.rs:186		run policy			steps: [StepTime; 8] parallel to Step::ORDER
+325	tool-run	owner	crates/forge-check/src/policy.rs:231	RunPolicy::step	when a step runs		['DR5']	position in Step::ORDER with map_or(NotRun) catch-all for a step that cannot be absent; [StepTime;8] couples to ORDER's length
+326	tool-run	owner	crates/forge-check/src/policy.rs:245		policy numbers of 08.6			
+327	tool-run	owner	crates/forge-check/src/policy.rs:255		steps per trigger			
+328	tool-run	owner	crates/forge-check/src/policy.rs:262		trigger to policy lookup			
+329	tool-run	owner	crates/forge-check/src/policy.rs:268	Trigger::policy	run policy of a trigger		['SIZE', 'DR3']	96 lines; inline `if area == Area::Repo` for test_edits; FullReport sets advice twice (field and change() argument)
+330	tool-run	owner	crates/forge-check/src/policy.rs:368		phase trait cells			
+331	tool-run	owner	crates/forge-check/src/policy.rs:401		phase traits			alone: bool derived
+332	tool-run	owner	crates/forge-check/src/policy.rs:417		excerpt lengths			
+333	tool-run	owner	crates/forge-check/src/policy.rs:421	traits	traits of a phase		['DR4']	alone: bool derived from in_edit == Silently stored beside it
+334	tool-run	owner	crates/forge-check/src/run.rs:40		what a run reads			
+335	tool-run	local	crates/forge-check/src/run.rs:68	Check::fmt	debug view of a check		[]	
+336	tool-run	local	crates/forge-check/src/run.rs:128		where jobs execute			
+337	tool-run	local	crates/forge-check/src/run.rs:139		what the steps gave			
+338	tool-run	local	crates/forge-check/src/run.rs:145		planned job			on_branch: bool (DR4)
+339	tool-run	local	crates/forge-check/src/run.rs:156	Check::facts	project facts of a check		[]	
+340	tool-run	local	crates/forge-check/src/run.rs:160	Check::catalog	catalog of a check		[]	
+341	tool-run	owner	crates/forge-check/src/run.rs:165	Check::run	a run of a request	crates/forge-app/src/check.rs:97	['DR6']	run id from std::process::id() + clock: process identity read outside the ports
+342	tool-run	glue	crates/forge-check/src/run.rs:191	Check::exec	execution view of a step		[]	rules_state = repo_state.join("rules") path decided here, not in Home
+343	tool-run	owner	crates/forge-check/src/run.rs:213	Check::judge	judgement of a request		['DR6']	deadline from std::time::Instant::now(), not the Clock port
+344	tool-run	owner	crates/forge-check/src/run/added.rs:39	Check::format_filters	format_stdin filters whose scope holds a path	crates/forge-check/src/run/jobs.rs:106	['DUP']	reads pr.rule.enforce, not ru.enforcements: ignores NotInEffect, the unit gate and --rules selection that jobs apply
+345	tool-run	owner	crates/forge-check/src/run/base.rs:279	keeps_absent	whether the base run is given files the base lacks	crates/forge-check/src/exec/action/check.rs:29	['DUP']	classifies actions Function/Extension vs Tool/Shell, the same split check.rs uses for which files an action is given
+346	tool-run	owner	crates/forge-check/src/run/steps.rs:27	Check::steps	steps of a run in order		['DR6']	Instant::now for step timings in a library crate; StepTime/after_failure from policy
+347	tool-run	owner	crates/forge-check/src/run/steps.rs:63	Check::run_step_groups	run of a step's job groups on run and branch changes		[]	08.15 grouping; calls mapped_are_the_changes, compare_with_base, only_the_runs
+348	tool-run	owner	crates/forge-check/src/run/steps.rs:104	Check::run_step	run of one step's jobs	crates/forge-check/src/exec/action/code.rs:61;crates/forge-check/src/exec/action/check.rs:33	['ERR', 'DUP']	panic -> Ran::Clean + note (counts as checked); code.rs panic -> Failed; alone jobs not caught; 'alone' partly re-decides check.rs restores
+349	tool-run	owner	crates/forge-check/src/run/steps.rs:151	Check::share_runs	units sharing one whole tool or extension run	crates/forge-check/src/exec/mod.rs:293;crates/forge-check/src/exec/mod.rs:180	['SIZE', 'DUP']	70 lines, nesting 5; own 'under' dir predicate and unit-relative path building
+350	tool-run	owner	crates/forge-check/src/run/steps.rs:259	runs_as	identity of a whole tool run in a unit		['DR8', 'ERR']	key is serde_json string of ResolvedTool (derives PartialEq) + Debug of config; to_string error -> not shared
+351	tool-resolution-provision	owner	crates/forge-check/src/tools.rs:13		tools port of a run			
+352	tool-resolution-provision	owner	crates/forge-check/src/tools.rs:39		units as tool resolution sees them			
+353	tool-resolution-provision	owner	crates/forge-check/src/tools.rs:48		tools port implementation			
+354	tool-resolution-provision	local	crates/forge-check/src/tools.rs:57	ToolBench::fmt	debug view of a tool bench		[]	
+355	tool-resolution-provision	local	crates/forge-check/src/tools.rs:65	ToolBench::new	tool bench construction		[]	
+356	tool-resolution-provision	local	crates/forge-check/src/tools.rs:74	ToolBench::table	lock of the run's tool table		[]	poison recovered
+357	tool-resolution-provision	delegate	crates/forge-check/src/tools.rs:80	ToolBench::bind	binding of an operation call		[]	forge_tools::bind
+358	tool-resolution-provision	delegate	crates/forge-check/src/tools.rs:84	ToolBench::resolve	resolution of a tool in a unit		[]	ToolTable::resolve
+359	tool-resolution-provision	delegate	crates/forge-check/src/tools.rs:88	ToolBench::environments	environments of the units		[]	UnitViews::environments
+360	tool-run	local	crates/forge-check/src/tools.rs:92	ToolBench::runner	runner of a run's tools		[]	
+361	tool-resolution-provision	delegate	crates/forge-check/src/tools.rs:96	ToolBench::spec	spec of a tool		[]	
+362	tool-resolution-provision	delegate	crates/forge-check/src/tools.rs:100	ToolBench::specs	every tool spec		[]	
+363	tool-resolution-provision	delegate	crates/forge-check/src/tools.rs:104	ToolBench::configured	whether a tool is configured in a unit		[]	forge_tools::config::configured
+364	tool-resolution-provision	owner	crates/forge-core/src/archive.rs:15		archive kind of a release asset			
+365	tool-resolution-provision	owner	crates/forge-core/src/archive.rs:26	ArchiveKind::of	archive kind of a release asset name		[]	only caller release::fetch; tests elsewhere re-check .tar.gz/.zip suffixes in forge-tests only
+366	tool-resolution-provision	owner	crates/forge-core/src/archive.rs:39		extraction failure			
+367	tool-resolution-provision	owner	crates/forge-core/src/archive.rs:55	extract	executables extracted from a release asset		['VIS']	pub but only release::fetch calls it; names fixed so archive paths never decide placement
+368	tool-resolution-provision	local	crates/forge-core/src/archive.rs:82		archive member taker			
+369	tool-resolution-provision	local	crates/forge-core/src/archive.rs:84	tar_files	regular files of a tar.gz asset		[]	
+370	tool-resolution-provision	local	crates/forge-core/src/archive.rs:99	zip_files	regular files of a zip asset		[]	last component split on / or \
+371	tool-resolution-provision	local	crates/forge-core/src/archive.rs:111	write_member	write of one archive member		[]	plain File::create into the stage dir; atomicity comes from the stage rename
+372	tool-resolution-provision	owner	crates/forge-core/src/hash.rs:11	hex	lowercase hex of bytes		[]	also used by forge-services socket.rs/server.rs
+373	tool-resolution-provision	local	crates/forge-core/src/hash.rs:12		hex digits			
+374	tool-resolution-provision	owner	crates/forge-core/src/hash.rs:24		not a sha256 text			
+375	tool-resolution-provision	owner	crates/forge-core/src/hash.rs:29		sha256 checksum	crates/forge-apply/src/record.rs:237		record.rs keeps hashes as String with its own is_hash
+376	tool-resolution-provision	owner	crates/forge-core/src/hash.rs:33	Sha256Hex::parse	sha256 checksum of a text	crates/forge-apply/src/record.rs:237	['DUP']	record.rs is_hash accepts only lowercase hex; parse accepts either case
+377	tool-resolution-provision	local	crates/forge-core/src/hash.rs:41	Sha256Hex::from_digest	sha256 checksum of a digest		[]	
+378	tool-resolution-provision	owner	crates/forge-core/src/hash.rs:46	Sha256Hex::of_bytes	sha256 checksum of bytes		[]	
+379	tool-resolution-provision	owner	crates/forge-core/src/hash.rs:51	Sha256Hex::of_file	sha256 checksum of a file	crates/forge-core/src/world/http.rs:283	['DUP', 'LIT']	same streamed 64 KiB hashing loop as download_verified/copy_limited; 64*1024 bare
+380	tool-resolution-provision	owner	crates/forge-core/src/hash.rs:67	Sha256Hex::as_str	sha256 checksum as text		[]	
+381	tool-resolution-provision	glue	crates/forge-core/src/hash.rs:73	Sha256Hex::fmt	sha256 checksum as text		[]	
+382	tool-resolution-provision	owner	crates/forge-core/src/ids.rs:333		exact release version			derived Ord orders by text first
+383	tool-resolution-provision	owner	crates/forge-core/src/ids.rs:337	ReleaseVersion::parse	exact release version of a text	crates/forge-packs/src/model/tool_provision.rs:130	['NAME']	derived Ord compares (text, Version): text first, so 1.10.0 < 1.9.0 although doc says compared as a version
+384	tool-resolution-provision	owner	crates/forge-core/src/ids.rs:346	ReleaseVersion::as_str	release version as written		[]	
+385	tool-resolution-provision	owner	crates/forge-core/src/ids.rs:351	ReleaseVersion::version	version of a release version		[]	
+386	tool-resolution-provision	glue	crates/forge-core/src/ids.rs:357	ReleaseVersion::fmt	release version as written		[]	
+387	tool-resolution-provision	delegate	crates/forge-core/src/ids.rs:364	ReleaseVersion::try_from	exact release version of a text		[]	
+388	tool-resolution-provision	glue	crates/forge-core/src/ids.rs:370	ReleaseVersion::serialize	release version as written		[]	
+389	tool-resolution-provision	owner	crates/forge-core/src/platform.rs:7		operating system	crates/forge-app/src/pipeline.rs:108		policies have their own Os enum (Macos/Linux) mapped by a catch-all
+390	tool-resolution-provision	owner	crates/forge-core/src/platform.rs:16		processor architecture			
+391	tool-resolution-provision	owner	crates/forge-core/src/platform.rs:25		c library			
+392	tool-resolution-provision	owner	crates/forge-core/src/platform.rs:34		platform			
+393	tool-resolution-provision	owner	crates/forge-core/src/platform.rs:45	Platform::current	platform of this machine	crates/forge-app/src/environments.rs:335;crates/forge-core/src/world/git.rs:70;crates/forge-app/src/pipeline.rs:108	['DUP']	environments.rs and git.rs test cfg!(target_os) themselves; pipeline.rs maps an unknown platform to Linux by a catch-all
+394	tool-resolution-provision	owner	crates/forge-core/src/platform.rs:65	Platform::forge_triple	target triple of forge release		[]	
+395	tool-resolution-provision	owner	crates/forge-core/src/platform.rs:75	Platform::os_name	os name of a platform		[]	
+396	tool-resolution-provision	owner	crates/forge-core/src/platform.rs:83	Platform::arch_name	arch name of a platform		[]	
+397	tool-resolution-provision	owner	crates/forge-core/src/platform.rs:93	Platform::fmt	text of a platform	crates/forge-tools/src/provision.rs:45	[]	provision platform_keys formats "<os>-<arch>[-musl]" itself; Display "<os>-<arch> (musl)"
+398	tool-resolution-provision	local	crates/forge-core/src/platform.rs:103	linux_is_musl	whether linux uses musl		['LIT']	/lib and ld-musl- literal probe
+399	tool-resolution-provision	owner	crates/forge-core/src/release.rs:18		largest release download			
+400	tool-resolution-provision	owner	crates/forge-core/src/release.rs:22		release fetch failure			
+401	tool-resolution-provision	owner	crates/forge-core/src/release.rs:41	lock_file	lock file of a release	crates/forge-services/src/lock.rs:23;crates/forge-app/src/hook/store.rs:184	['DUP']	services StartLock and hook StoreLock open create/truncate(false)/write lock files themselves, dir creation too
+402	tool-resolution-provision	owner	crates/forge-core/src/release.rs:51	fetch	pinned release fetched into a stage		[]	
+403	tool-run	owner	crates/forge-core/src/shell.rs:4	quote	shell quoting of a word	crates/forge-app/src/servers.rs:441;crates/forge-app/src/exec.rs:93;crates/forge-app/src/activate.rs:171	['DUP']	servers.rs safe set lacks %: "50%" quoted there, bare here; exec.rs/activate.rs always quote
+404	tool-run	owner	crates/forge-core/src/shell.rs:14	join	shell command line of words		[]	
+405	project-facts	owner	crates/forge-core/src/version.rs:33	Version::coerce	version coerced from a text	crates/forge-sdk/src/version.rs:22;crates/forge-packs/src/load/support/versions.rs:15;crates/forge-check/src/exec/keys/ops/versions.rs:65	['DUP']	versions.rs full_version reads v?N[.N[.N]] with 9999 for missing parts; packs versions accepts dotted then coerces
+406	tool-resolution-provision	owner	crates/forge-core/src/world/env.rs:15		default release download url			
+407	tool-resolution-provision	owner	crates/forge-core/src/world/env.rs:121	Env::path_dirs	directories of PATH		[]	
+408	tool-resolution-provision	owner	crates/forge-core/src/world/env.rs:128	Env::find_executable	executable named on PATH	crates/forge-app/src/exec.rs:113	['DUP', 'VIS']	exec.rs on_path repeats the PATH walk + is_executable copy, skipping launcher dirs
+409	tool-resolution-provision	owner	crates/forge-core/src/world/env.rs:204	Env::downloads	whether downloads are allowed		[]	
+410	tool-resolution-provision	owner	crates/forge-core/src/world/env.rs:209	Env::download_url	download url of forge releases		[]	
+411	tool-resolution-provision	owner	crates/forge-core/src/world/env.rs:214	Env::launched_version	version the launcher ran		[]	
+412	tool-resolution-provision	owner	crates/forge-core/src/world/env.rs:274	Env::https_proxy	proxy of downloads		['VIS']	
+413	tool-resolution-provision	owner	crates/forge-core/src/world/env.rs:279	Env::no_proxy	hosts reached without proxy		['VIS']	
+414	git-change-turn	local	crates/forge-core/src/world/git.rs:68	Git::resolve	real git behind the macos shim	crates/forge-core/src/platform.rs:45	['LIT', 'ERR']	cfg!(target_os) and /usr/bin/git literals; fact write error ignored (documented)
+415	tool-resolution-provision	owner	crates/forge-core/src/world/http.rs:22		download failure			TimedOut only produced by post_json
+416	tool-resolution-provision	local	crates/forge-core/src/world/http.rs:61	HttpError::from	http error of a ureq error		[]	Timeout not mapped here; post_json maps it, reader does not
+417	tool-resolution-provision	owner	crates/forge-core/src/world/http.rs:70		connect timeout			
+418	tool-resolution-provision	owner	crates/forge-core/src/world/http.rs:72		body stall timeout			
+419	tool-resolution-provision	owner	crates/forge-core/src/world/http.rs:74		download timeout			
+420	tool-resolution-provision	owner	crates/forge-core/src/world/http.rs:76		redirects followed			
+421	tool-resolution-provision	local	crates/forge-core/src/world/http.rs:80		transport of a url			
+422	tool-resolution-provision	local	crates/forge-core/src/world/http.rs:85	transport	transport of a url		[]	
+423	tool-resolution-provision	local	crates/forge-core/src/world/http.rs:125		release mirror configuration			a wire type read in forge-core, outside forge-packs
+424	tool-resolution-provision	owner	crates/forge-core/src/world/http.rs:131		http port			
+425	tool-resolution-provision	owner	crates/forge-core/src/world/http.rs:142	Http::new	http client of the environment		[]	
+426	tool-resolution-provision	local	crates/forge-core/src/world/http.rs:154	Http::mirror	release mirror base url		[]	
+427	tool-resolution-provision	local	crates/forge-core/src/world/http.rs:178	Http::release_url	url a download goes to		[]	
+428	tool-resolution-provision	local	crates/forge-core/src/world/http.rs:185	Http::proxy	proxy of the http client		['ERR']	an unparsable HTTPS_PROXY is silently dropped: downloads go direct
+429	tool-resolution-provision	copy	crates/forge-core/src/world/http.rs:200	Http::agent	http agent of a transport	crates/forge-core/src/lib.rs:35;crates/forge-core/src/lib.rs:38	['DUP']	user agent concat!("claude-forge/", CARGO_PKG_VERSION) re-spells PROGRAM and FORGE_VERSION
+430	tool-resolution-provision	local	crates/forge-core/src/world/http.rs:225	Http::reader	body reader of a download		['ERR']	timeout surfaces as Network, never TimedOut
+431	tool-resolution-provision	owner	crates/forge-core/src/world/http.rs:263	Http::get_bytes	bytes at a url		[]	
+432	tool-resolution-provision	copy	crates/forge-core/src/world/http.rs:275	Http::download_verified	verified download into a file	crates/forge-core/src/fs.rs:34;crates/forge-core/src/hash.rs:51	['DUP', 'VIS']	own temp+persist and own streamed sha256 beside fs::write_atomic and Sha256Hex::of_file; only release::fetch calls it
+433	tool-resolution-provision	local	crates/forge-core/src/world/http.rs:299	copy_limited	body copied within a limit		['LIT']	64*1024 bare
+434	tool-run	local	crates/forge-core/src/world/interrupt.rs:18		interrupting signals			
+435	tool-run	local	crates/forge-core/src/world/interrupt.rs:21		signal poll interval			
+436	tool-run	local	crates/forge-core/src/world/interrupt.rs:25		signal state			
+437	tool-run	local	crates/forge-core/src/world/interrupt.rs:31		signal state of the process			
+438	tool-run	local	crates/forge-core/src/world/interrupt.rs:34	flags	signal flags of the process		[]	
+439	tool-run	owner	crates/forge-core/src/world/interrupt.rs:53	requested	whether a run was interrupted		[]	
+440	tool-run	owner	crates/forge-core/src/world/interrupt.rs:58		run signal guard			
+441	tool-run	local	crates/forge-core/src/world/interrupt.rs:67		whether a guard holds the signals			
+442	tool-run	owner	crates/forge-core/src/world/interrupt.rs:70		cleanup on signal			
+443	tool-run	owner	crates/forge-core/src/world/interrupt.rs:75		long command signal hold			
+444	tool-run	owner	crates/forge-core/src/world/interrupt.rs:81	Hold::start	hold of the signals with cleanup		[]	
+445	tool-run	owner	crates/forge-core/src/world/interrupt.rs:88	Guard::start	guard of the signals for a run		['NAME']	doc calls it a commit run, module doc a check run
+446	tool-run	local	crates/forge-core/src/world/interrupt.rs:92	Guard::watch	watcher of the signals		[]	
+447	tool-run	local	crates/forge-core/src/world/interrupt.rs:127	Guard::drop	signals given back		[]	
+448	tool-run	owner	crates/forge-core/src/world/proc.rs:22		process run failure			
+449	tool-run	owner	crates/forge-core/src/world/proc.rs:45		child stdin			
+450	tool-run	owner	crates/forge-core/src/world/proc.rs:54		colour policy			
+451	tool-run	owner	crates/forge-core/src/world/proc.rs:63		program run description			
+452	tool-run	owner	crates/forge-core/src/world/proc.rs:77	Invocation::new	invocation of a program		[]	
+453	tool-run	owner	crates/forge-core/src/world/proc.rs:91	Invocation::arg	invocation with an argument		[]	
+454	tool-run	owner	crates/forge-core/src/world/proc.rs:97	Invocation::args	invocation with arguments		[]	
+455	tool-run	owner	crates/forge-core/src/world/proc.rs:107	Invocation::cwd	invocation in a directory		[]	
+456	tool-run	owner	crates/forge-core/src/world/proc.rs:113	Invocation::env	invocation with a variable set		[]	
+457	tool-run	owner	crates/forge-core/src/world/proc.rs:121	Invocation::env_remove	invocation with a variable removed		[]	
+458	tool-run	owner	crates/forge-core/src/world/proc.rs:129	Invocation::stdin	invocation with stdin bytes		[]	
+459	tool-run	owner	crates/forge-core/src/world/proc.rs:135	Invocation::timeout	timeout of a tool run		[]	
+460	tool-run	owner	crates/forge-core/src/world/proc.rs:141	Invocation::colour	colour policy of a run		[]	
+461	tool-run	owner	crates/forge-core/src/world/proc.rs:147	Invocation::program	program of an invocation		[]	
+462	tool-run	delegate	crates/forge-core/src/world/proc.rs:152	Invocation::display	command line of an invocation for a person		[]	
+463	tool-run	owner	crates/forge-core/src/world/proc.rs:163		how a process ended			
+464	tool-run	owner	crates/forge-core/src/world/proc.rs:174	ExitStatus::success	whether a process succeeded		[]	Proc::run line 377 re-tests != Exited(0) inline
+465	tool-run	owner	crates/forge-core/src/world/proc.rs:181		finished run output			
+466	tool-run	owner	crates/forge-core/src/world/proc.rs:194	ProcOutput::stdout_text	stdout text of a run		[]	
+467	tool-run	owner	crates/forge-core/src/world/proc.rs:199	ProcOutput::stderr_text	stderr text of a run		[]	
+468	tool-run	local	crates/forge-core/src/world/proc.rs:206		process group of a child			
+469	tool-run	owner	crates/forge-core/src/world/proc.rs:215		process port			
+470	tool-run	local	crates/forge-core/src/world/proc.rs:222		captured stream			
+471	tool-run	local	crates/forge-core/src/world/proc.rs:227	Capture::start	captured stream of a child		[]	
+472	tool-run	local	crates/forge-core/src/world/proc.rs:249	Capture::take	bytes captured so far		[]	
+473	tool-run	owner	crates/forge-core/src/world/proc.rs:256	Proc::new	process runner of an environment		[]	
+474	tool-run	owner	crates/forge-core/src/world/proc.rs:261	Proc::kill_running	running process groups killed		['VIS']	
+475	tool-run	local	crates/forge-core/src/world/proc.rs:267	Proc::command	command of an invocation	crates/forge-core/src/world/proc.rs:583	[]	Watcher::start builds a second Command with env_clear/envs/process_group itself
+476	tool-run	local	crates/forge-core/src/world/proc.rs:297	Proc::spawn_error	spawn error of an invocation		[]	
+477	tool-run	local	crates/forge-core/src/world/proc.rs:303	Proc::spawn	start of a child		['LIT']	ETXTBSY retry 20 times, 10 ms * tries: bare numbers
+478	tool-run	owner	crates/forge-core/src/world/proc.rs:317	Proc::run	output of a finished run		['SIZE']	76 code lines: spawn, stdin thread, capture, deadline, stream wait and debug log in one function
+479	tool-run	owner	crates/forge-core/src/world/proc.rs:399	Proc::spawn_detached	detached child start		[]	
+480	tool-run	owner	crates/forge-core/src/world/proc.rs:414	Proc::spawn_piped	long-lived child start		[]	
+481	tool-run	owner	crates/forge-core/src/world/proc.rs:431	Proc::exec	process replaced by a program		[]	
+482	tool-run	owner	crates/forge-core/src/world/proc.rs:442		long-lived child			
+483	tool-run	owner	crates/forge-core/src/world/proc.rs:455	PipedChild::id	id of a long-lived child		[]	
+484	tool-run	owner	crates/forge-core/src/world/proc.rs:460	PipedChild::take_stdin	stdin of a long-lived child		[]	
+485	tool-run	owner	crates/forge-core/src/world/proc.rs:465	PipedChild::take_stdout	stdout of a long-lived child		[]	
+486	tool-run	owner	crates/forge-core/src/world/proc.rs:470	PipedChild::take_stderr	stderr of a long-lived child		[]	
+487	tool-run	owner	crates/forge-core/src/world/proc.rs:475	PipedChild::try_wait	end of a long-lived child		[]	
+488	tool-run	owner	crates/forge-core/src/world/proc.rs:487	PipedChild::kill	kill of a long-lived child		[]	
+489	tool-run	glue	crates/forge-core/src/world/proc.rs:496	PipedChild::drop	kill of a long-lived child		[]	
+490	tool-run	owner	crates/forge-core/src/world/proc.rs:502	kill_group	kill of a process group		['VIS']	pub; no caller outside forge-core
+491	tool-run	local	crates/forge-core/src/world/proc.rs:509	end	kill and reap of a child		[]	
+492	tool-run	local	crates/forge-core/src/world/proc.rs:516	wait	wait for a child until a deadline		['LIT']	200 us backoff up to 10 ms bare
+493	tool-run	local	crates/forge-core/src/world/proc.rs:534	status_of	exit status of a process status		[]	
+494	tool-run	local	crates/forge-core/src/world/proc.rs:545		process group watcher			
+495	tool-run	local	crates/forge-core/src/world/proc.rs:548		process group watcher			
+496	tool-run	local	crates/forge-core/src/world/proc.rs:555		watcher pipe state			
+497	tool-run	owner	crates/forge-core/src/world/proc.rs:563	watch_groups	process group watcher set up		[]	
+498	tool-run	local	crates/forge-core/src/world/proc.rs:569	Watcher::tell	line told to the group watcher		[]	
+499	tool-run	copy	crates/forge-core/src/world/proc.rs:583	Watcher::start	start of the group watcher	crates/forge-cli/src/cli.rs:70	['DUP']	"reap" subcommand literal here must match clap Command::Reap in forge-cli
+500	tool-run	local	crates/forge-core/src/world/proc.rs:606		watched process group			
+501	tool-run	local	crates/forge-core/src/world/proc.rs:609	Watched::new	process group watched		[]	
+502	tool-run	local	crates/forge-core/src/world/proc.rs:618	Watched::drop	process group unwatched		[]	
+503	tool-run	owner	crates/forge-core/src/world/proc.rs:627	reap	process groups reaped at exit		[]	
+504	servers	owner	crates/forge-ecosystems/src/python/types.rs:86	Python::unimportable	why packages cannot be imported where the server checks	crates/forge-packs/src/model/tool_diagnostics.rs:111	['DUP', 'DR1', 'ERR']	re-matches the tool's unresolved line itself: rebuilds `[code] message`, ignores `relative`, recompiled with regex (invalid -> None silently)
+505	tool-run	local	crates/forge-extensions/src/python/import_linter.rs:26		lint-imports exit kept			exit codes belong in the tool file
+506	tool-run	local	crates/forge-extensions/src/python/import_linter.rs:27		lint-imports exit broken			exit codes belong in the tool file
+507	tool-run	delegate	crates/forge-extensions/src/support/tools.rs:11	Call::read_tool	findings of a declared tool operation with a reader	crates/forge-tools/src/sdk.rs:68	[]	
+508	tool-run	delegate	crates/forge-extensions/src/support/tools.rs:21	Call::pass_tool	output of a declared tool operation without a reader	crates/forge-tools/src/sdk.rs:68	[]	
+509	notes-text-output	copy	crates/forge-guard/src/line/mod.rs:151	SimpleCommand::text_from	command text from a word on, words with whitespace single-quoted	crates/forge-core/src/shell.rs:14	['DUP']	forge_core::shell::join quotes correctly; this one does not escape ' and leaves ; $ * bare
+510	notes-text-output	local	crates/forge-guard/src/line/walk/run.rs:227	join_texts	words joined by spaces	crates/forge-guard/src/line/mod.rs:151;crates/forge-core/src/shell.rs:14	[]	unquoted join for nested text (eval arguments); differs from text_from by design
+511	other	copy	crates/forge-launcher/src/lib.rs:34		variable naming the launched version	crates/forge-core/src/world/env.rs:214		'FORGE_LAUNCHED_VERSION' also literal in forge-core Env::launched_version
+512	conditions-plan	copy	crates/forge-model/src/plan.rs:802	leave_formatted	formatter scopes left out of unformatted rules	crates/forge-apply/src/desired/formatters.rs:40	['DUP']	formatter = Run enforcement of phase Format in effect; forge-apply's formatter = a called tool op with formats:true
+513	tool-resolution-provision	owner	crates/forge-model/src/plan.rs:834	outside_span	unit's version of a tool outside its span	crates/forge-packs/src/model/support.rs:480	[]	span as first.from..last.to (contiguous by 06.33)
+514	tool-resolution-provision	copy	crates/forge-model/src/plan.rs:933	from_on	version range from bounds	crates/forge-packs/src/load/migrations.rs:106;crates/forge-ecosystems/src/python/mod.rs:130	['DUP', 'ERR']	built as text and re-parsed; a parse failure gives no miss, silently
+515	tool-run	owner	crates/forge-packs/src/load/items/enforce.rs:191	run_check	run enforcement with its default timeout	crates/forge-check/src/policy.rs:249	['DUP', 'DR13', 'LIT']	timeout default 300 s baked at load (DEFAULT_TIMEOUT_SECS) while the run policy has default_timeout=ACTION_TIMEOUT 300 s used for fixes/filters; policy's value 
+516	tool-run	copy	crates/forge-packs/src/load/items/enforce.rs:249		timeout of a run enforcement given none	crates/forge-check/src/policy.rs:249		300 s, same as RunPolicy ACTION_TIMEOUT
+517	tool-run	owner	crates/forge-packs/src/load/items/rule.rs:44	op	declared operation of a tool with its argument count	crates/forge-packs/src/load/checks.rs:237	[]	a missing tool returns the op unchecked (reported at the tool)
+518	tool-resolution-provision	local	crates/forge-packs/src/load/migrations.rs:47	range	version range of a migration bound		['ERR']	parse failure becomes None = any version, widening the migration's when to every version
+519	tool-resolution-provision	owner	crates/forge-packs/src/load/migrations.rs:52	of_tool	moves a tool file declares		['SIZE']	57 lines; nested while loop merging consecutive ranges; 'before' move named by major, others by label
+520	tool-resolution-provision	local	crates/forge-packs/src/load/migrations.rs:114	label	version as a name segment		[]	
+521	tool-resolution-provision	local	crates/forge-packs/src/load/support/tool.rs:20		tool file read			
+522	tool-resolution-provision	owner	crates/forge-packs/src/load/support/tool.rs:30	compile_tools	tools compiled		[]	
+523	tool-resolution-provision	owner	crates/forge-packs/src/load/support/tool.rs:43	check_providers	provided values name a loaded tool's operation		[]	06.151; looks up on the raw wire (string compare)
+524	tool-resolution-provision	owner	crates/forge-packs/src/load/support/tool.rs:59	read_tool	tool file read with the pin it replaced		[]	reads the tool YAML twice (read_raw) plus project_sections
+525	tool-resolution-provision	owner	crates/forge-packs/src/load/support/tool.rs:79	project_sections	project tool file holds no provision or serve		['ERR']	parses the YAML a third time into a throwaway Issues::default(): parse issues dropped here (reported by read_raw)
+526	tool-resolution-provision	owner	crates/forge-packs/src/load/support/tool.rs:92	tool	one tool's sections compiled		['SIZE', 'INV1', 'DR1']	83 lines; serve, config, audit, diagnostics, env, provided passed through as the wire's own (model-typed) values; operations cloned from the wire
+527	tool-resolution-provision	owner	crates/forge-packs/src/load/support/tool.rs:222	source	one tool source entry		['DR4']	tuple of (id, origin, bool, bool)
+528	tool-resolution-provision	owner	crates/forge-packs/src/load/support/tool.rs:249	substitute	one substitute		[]	
+529	tool-run	owner	crates/forge-packs/src/load/support/tool.rs:263	usage	usage signature of a tool		[]	
+530	tool-run	owner	crates/forge-packs/src/load/support/tool.rs:278	codes	codes, first versions and renames of a tool		[]	
+531	tool-run	owner	crates/forge-packs/src/load/support/tool.rs:298	reader	one reader of an operation		['DR1', 'DEAD']	role resolved only to report; Reader.role kept as raw String with '@' and no consumer found by grep in forge-tools/check/app
+532	tool-resolution-provision	owner	crates/forge-packs/src/load/support/tool.rs:330	compile_provision	provision of a bundled tool		[]	
+533	tool-resolution-provision	copy	crates/forge-packs/src/load/support/versions.rs:15	version	tool version from text (semver or dotted)	crates/forge-sdk/src/version.rs:22;crates/forge-core/src/version.rs:33	['DUP']	parse else coerce only when all-digit dotted; DepVersion::coerce parses then coerces any text: 'v2.16' refused here, 2.16.0 there
+534	tool-run	owner	crates/forge-packs/src/load/support/versions.rs:29	operations	tool operations with the one formatting operation		['DR1']	model Operation cloned straight from the wire
+535	tool-resolution-provision	owner	crates/forge-packs/src/load/support/versions.rs:57	versions	version ranges of a tool		[]	
+536	tool-resolution-provision	owner	crates/forge-packs/src/load/support/versions.rs:77	version_span	one version range		[]	
+537	tool-run	copy	crates/forge-packs/src/load/support/versions.rs:114		placeholders a reader declares	crates/forge-check/src/exec/action/tool.rs:36		scratch/cache/dir also inserted by forge-check
+538	tool-resolution-provision	owner	crates/forge-packs/src/load/support/versions.rs:118	check_ranges	ranges consecutive with templates for every operation		[]	06.33
+539	tool-run	owner	crates/forge-packs/src/load/support/versions.rs:161	check_templates	every template placeholder declared and used		[]	06.38
+540	tool-run	copy	crates/forge-packs/src/load/support/versions.rs:178	template_problems	placeholder problems of one template	crates/forge-tools/src/ops.rs:322;crates/forge-tools/src/launch.rs:117;crates/forge-check/src/exec/action/tool.rs:36	['DUP']	environment./provided exemption also decided in forge-tools ops.rs and launch.rs; which placeholders exist is decided here and by the fillers separately
+541	tool-run	copy	crates/forge-packs/src/load/support/versions.rs:214	declares	whether an operation or its reader declares a placeholder	crates/forge-check/src/exec/action/tool.rs:36;crates/forge-check/src/exec/shell.rs:179;crates/forge-tools/src/ops.rs:284	['DUP', 'LIT']	vocabulary args/file/files/base/report/state_dir/scratch/cache/dir hard-coded here; forge-check and forge-tools fill them by their own literals
+542	packs-loading-model	owner	crates/forge-packs/src/model/grep.rs:114		installs reporting of a records grep	crates/forge-packs/src/model/tool_provision.rs:94		NAME clash with tool_provision::Installs
+543	packs-loading-model	dead	crates/forge-packs/src/model/items.rs:220		package an enforcement needs installed	crates/forge-packs/src/model/support.rs:372		never read after load; NAME clash with support::Need
+544	packs-loading-model	copy	crates/forge-packs/src/model/items.rs:790		operating system of a sandbox entry	crates/forge-core/src/platform.rs:7		forge-core Os (Linux/Darwin) mapped with catch-all in forge-app pipeline.rs:110
+545	project-facts	owner	crates/forge-packs/src/model/role_config.rs:42		each matching file as a source	crates/forge-packs/src/model/support.rs:129;crates/forge-packs/src/model/tool_reader.rs:77		NAME clash x3
+546	project-facts	owner	crates/forge-packs/src/model/role_config.rs:77		where a role part reads	crates/forge-packs/src/model/tool_reader.rs:343		NAME clash with tool_reader::Source; key split by forge-model
+547	tool-resolution-provision	owner	crates/forge-packs/src/model/support.rs:83		where a tool executable comes from			
+548	tool-run	owner	crates/forge-packs/src/model/support.rs:103		values a tool takes from another's operation			
+549	tool-run	owner	crates/forge-packs/src/model/support.rs:116		operation a provided value comes from			tool/op kept as strings (DR1)
+550	tool-run	owner	crates/forge-packs/src/model/support.rs:129		how provider output splits			NAME clash
+551	tool-resolution-provision	owner	crates/forge-packs/src/model/support.rs:138		when a substitute replaces a tool			
+552	tool-resolution-provision	owner	crates/forge-packs/src/model/support.rs:147		tool substitute			
+553	tool-run	owner	crates/forge-packs/src/model/support.rs:158		files an operation takes			
+554	tool-run	owner	crates/forge-packs/src/model/support.rs:172		declared tool operation			rest/stdin/base bools as plain bool (false accepted) while formats is a True marker
+555	tool-resolution-provision	owner	crates/forge-packs/src/model/support.rs:259		version range of a tool			
+556	tool-resolution-provision	owner	crates/forge-packs/src/model/support.rs:300		config files of releases before the first range			
+557	tool-run	owner	crates/forge-packs/src/model/support.rs:313		whether a tool declares code places			two bools (DR4)
+558	tool-resolution-provision	owner	crates/forge-packs/src/model/support.rs:323		tool verified versions			
+559	tool-run	owner	crates/forge-packs/src/model/support.rs:334		tool usage error signature			
+560	tool-run	owner	crates/forge-packs/src/model/support.rs:350		diagnostic renamed across versions			
+561	tool-run	owner	crates/forge-packs/src/model/support.rs:361		tool diagnostic codes			
+562	tool-resolution-provision	owner	crates/forge-packs/src/model/support.rs:372		dependency a tool needs from a version	crates/forge-packs/src/model/items.rs:220		NAME clash
+563	tool-run	owner	crates/forge-packs/src/model/support.rs:384		process output stream			
+564	tool-run	owner	crates/forge-packs/src/model/support.rs:393		how a tool's failure reads			
+565	tool-run	owner	crates/forge-packs/src/model/support.rs:402	Errors::failure	why a tool run failed	crates/forge-core/src/failure.rs:11	[]	delegates to forge-core reason with the declared stream/lines
+566	tool-resolution-provision	owner	crates/forge-packs/src/model/support.rs:414		tool			
+567	tool-run	delegate	crates/forge-packs/src/model/support.rs:468	Tool::failure	why a run of a tool failed	crates/forge-packs/src/model/support.rs:402	[]	
+568	tool-resolution-provision	owner	crates/forge-packs/src/model/support.rs:480	Tool::span	version span covering a version		[]	
+569	tool-resolution-provision	owner	crates/forge-packs/src/model/support.rs:487	Tool::at_release	tool as a release sees it		[]	clones the whole Tool per span config
+570	tool-resolution-provision	owner	crates/forge-packs/src/model/support.rs:495	Tool::at_each_release	tool as each described release sees it		[]	
+571	tool-resolution-provision	owner	crates/forge-packs/src/model/support.rs:504	Tool::before	config files of releases before the first span		[]	
+572	tool-resolution-provision	owner	crates/forge-packs/src/model/support.rs:509	Tool::oldest	oldest release a span covers		[]	
+573	tool-resolution-provision	owner	crates/forge-packs/src/model/support.rs:514	Tool::verified	newest verified release of a tool		[]	
+574	tool-resolution-provision	owner	crates/forge-packs/src/model/support.rs:519	Tool::is_driven	whether Forge drives a tool		[]	
+575	tool-run	owner	crates/forge-packs/src/model/support.rs:532	Tool::code_places	where a rule's codes and options go in a config		['VIS']	used only by the loader
+576	tool-run	owner	crates/forge-packs/src/model/support.rs:540	Tool::code_keys	key paths where codes are switched on		['VIS']	used only by the loader; pointer/dotted splitting copies
+577	tool-run	local	crates/forge-packs/src/model/support.rs:541	cut	key path cut before its first placeholder		[]	
+578	tool-run	local	crates/forge-packs/src/model/support.rs:558	Tool::code_at	code placements of a tool's audit		[]	
+579	tool-run	owner	crates/forge-packs/src/model/tool_audit.rs:51		how an audit test is handed to the tool			
+580	tool-run	glue	crates/forge-packs/src/model/tool_audit.rs:68	Example::from	audit example of its file form		[]	
+581	tool-run	owner	crates/forge-packs/src/model/tool_audit.rs:81		audit skip			
+582	tool-run	owner	crates/forge-packs/src/model/tool_audit.rs:95		audit reader			
+583	tool-run	owner	crates/forge-packs/src/model/tool_audit.rs:106	AuditReport::skip_for	audit skip a diagnostic matches		[]	
+584	tool-run	owner	crates/forge-packs/src/model/tool_audit.rs:115		where a code sits in config			
+585	tool-run	owner	crates/forge-packs/src/model/tool_audit.rs:130		codes on in an operation's text			
+586	tool-run	owner	crates/forge-packs/src/model/tool_audit.rs:144		how an audit reads codes on			
+587	tool-run	owner	crates/forge-packs/src/model/tool_audit.rs:161		plain-sources unit			globs kept as strings, compiled per call (DR1)
+588	tool-run	owner	crates/forge-packs/src/model/tool_audit.rs:171		where a tool applies			
+589	tool-run	owner	crates/forge-packs/src/model/tool_audit.rs:185	Applies::applies	whether a tool applies in a unit		['ERR']	a glob that fails to compile silently never matches (validated at load?)
+590	tool-run	owner	crates/forge-packs/src/model/tool_audit.rs:199		tool audit			
+591	tool-run	owner	crates/forge-packs/src/model/tool_diagnostics.rs:14		line naming a file			
+592	tool-run	owner	crates/forge-packs/src/model/tool_diagnostics.rs:30		unresolved-import line			
+593	tool-run	owner	crates/forge-packs/src/model/tool_diagnostics.rs:46		fix summary			
+594	tool-run	owner	crates/forge-packs/src/model/tool_diagnostics.rs:64		tool diagnostics forms			
+595	tool-run	owner	crates/forge-packs/src/model/tool_diagnostics.rs:80	Diagnostics::is_summary	whether a line is a tool summary line		[]	
+596	tool-run	owner	crates/forge-packs/src/model/tool_diagnostics.rs:85	Diagnostics::fixed	files and codes a fix run changed		['ERR']	captures error silently skipped
+597	tool-run	owner	crates/forge-packs/src/model/tool_diagnostics.rs:111	Diagnostics::unresolved	module an unresolved-import line names	crates/forge-ecosystems/src/python/types.rs:38	['DUP', 'ERR']	forge-ecosystems recompiles the same pattern with the regex crate and drops a compile failure
+598	tool-resolution-provision	owner	crates/forge-packs/src/model/tool_provision.rs:16	sha256	sha256 of a pin field		[]	
+599	tool-resolution-provision	copy	crates/forge-packs/src/model/tool_provision.rs:20	sha256s	sha256 map of a pin field	crates/forge-packs/src/model/tool_provision.rs:16	['DUP']	re-implements sha256 per entry
+600	tool-resolution-provision	owner	crates/forge-packs/src/model/tool_provision.rs:30		platform release asset			
+601	tool-resolution-provision	owner	crates/forge-packs/src/model/tool_provision.rs:73		manifest written before an installer			
+602	tool-resolution-provision	owner	crates/forge-packs/src/model/tool_provision.rs:84		pinned runtime of an installer			
+603	tool-resolution-provision	owner	crates/forge-packs/src/model/tool_provision.rs:94		what an installer pin installs	crates/forge-packs/src/model/grep.rs:114		NAME clash
+604	tool-resolution-provision	local	crates/forge-packs/src/model/tool_provision.rs:130	release_version	release version of a pin field		[]	
+605	tool-resolution-provision	owner	crates/forge-packs/src/model/tool_provision.rs:136		release pin			
+606	tool-resolution-provision	owner	crates/forge-packs/src/model/tool_provision.rs:147		package pin			
+607	tool-resolution-provision	owner	crates/forge-packs/src/model/tool_provision.rs:160		where a pin comes from			
+608	tool-resolution-provision	owner	crates/forge-packs/src/model/tool_provision.rs:169		Forge's pin of a tool			
+609	tool-resolution-provision	owner	crates/forge-packs/src/model/tool_provision.rs:187	ProvisionFile::source	pin source of a provision file		[]	None unless exactly one source
+610	tool-run	owner	crates/forge-packs/src/model/tool_reader.rs:42		what a reader appends to arguments			
+611	tool-run	owner	crates/forge-packs/src/model/tool_reader.rs:58		which files a reader gets			
+612	tool-run	owner	crates/forge-packs/src/model/tool_reader.rs:77		how often an operation runs			NAME clash
+613	tool-run	owner	crates/forge-packs/src/model/tool_reader.rs:91		reader output format			
+614	tool-run	owner	crates/forge-packs/src/model/tool_reader.rs:105		note kind of a run that could not run			
+615	tool-run	owner	crates/forge-packs/src/model/tool_reader.rs:118		what a finding without base becomes			
+616	tool-run	owner	crates/forge-packs/src/model/tool_reader.rs:129		what a written file holds			
+617	tool-run	owner	crates/forge-packs/src/model/tool_reader.rs:167		file Forge writes for a run			
+618	tool-run	glue	crates/forge-packs/src/model/tool_reader.rs:175	Written::from	written file of its file form		[]	
+619	tool-run	owner	crates/forge-packs/src/model/tool_reader.rs:190		Forge's copies of files			
+620	tool-run	owner	crates/forge-packs/src/model/tool_reader.rs:210		base copy a reader needs			
+621	tool-run	glue	crates/forge-packs/src/model/tool_reader.rs:218	BaseCopy::from	base copy of its file form		[]	tree wins over files
+622	tool-run	owner	crates/forge-packs/src/model/tool_reader.rs:236		where a report is read from			
+623	tool-run	glue	crates/forge-packs/src/model/tool_reader.rs:247	ReportFile::from	report file of its file form		[]	
+624	tool-run	owner	crates/forge-packs/src/model/tool_reader.rs:258		names a reader cannot check			
+625	tool-run	local	crates/forge-packs/src/model/tool_reader.rs:265	zero	default ok exit statuses	crates/forge-packs/src/model/tool_reader.rs:282	[]	
+626	tool-run	owner	crates/forge-packs/src/model/tool_reader.rs:272		exit statuses			
+627	tool-run	local	crates/forge-packs/src/model/tool_reader.rs:282	Exit::default	default exit statuses		[]	uses zero(); consistent
+628	tool-run	owner	crates/forge-packs/src/model/tool_reader.rs:290		reader skip	crates/forge-packs/src/model/tool_audit.rs:81		AuditSkip is the same pattern+says shape plus `on`
+629	tool-run	owner	crates/forge-packs/src/model/tool_reader.rs:302		field from another list			
+630	tool-run	owner	crates/forge-packs/src/model/tool_reader.rs:343		where a field value comes from			NAME clash
+631	tool-run	owner	crates/forge-packs/src/model/tool_reader.rs:354		how one field is read			
+632	tool-run	owner	crates/forge-packs/src/model/tool_reader.rs:367		json report reading			
+633	tool-run	glue	crates/forge-packs/src/model/tool_reader.rs:375	JsonRead::from	JSON read of its file form		[]	
+634	tool-run	owner	crates/forge-packs/src/model/tool_reader.rs:406		what a line pattern does			
+635	tool-run	owner	crates/forge-packs/src/model/tool_reader.rs:421		line pattern			
+636	tool-run	local	crates/forge-packs/src/model/tool_reader.rs:442	level	default severity field name		[]	
+637	tool-run	owner	crates/forge-packs/src/model/tool_reader.rs:449		levels to severities			
+638	tool-run	owner	crates/forge-packs/src/model/tool_reader.rs:463	SeverityMap::of	severity of a diagnostic level	crates/forge-tools/src/read/lines.rs:214	[]	
+639	tool-run	owner	crates/forge-packs/src/model/tool_reader.rs:482		how output lines are read			
+640	tool-run	owner	crates/forge-packs/src/model/tool_reader.rs:498		how reader findings are located			
+641	tool-run	owner	crates/forge-packs/src/model/tool_reader.rs:516		attribution of whole-project findings			
+642	tool-run	owner	crates/forge-packs/src/model/tool_reader.rs:531		tool reader			holds wire when_file; `when` is Condition::always until the loader fills it (two-phase, DR5)
+643	tool-resolution-provision	owner	crates/forge-packs/src/model/tool_version.rs:11		where a tool version is read			
+644	tool-resolution-provision	owner	crates/forge-packs/src/model/tool_version.rs:23		what an uncovered version resolves to			
+645	tool-resolution-provision	local	crates/forge-packs/src/model/tool_version.rs:31	version_args	default version words	crates/forge-packs/src/model/tool_version.rs:58	['LIT']	"--version" also in Default impl
+646	tool-resolution-provision	local	crates/forge-packs/src/model/tool_version.rs:35	yes	default true		[]	
+647	tool-resolution-provision	owner	crates/forge-packs/src/model/tool_version.rs:42		how a tool version is read			cached: bool default true via fn yes
+648	tool-resolution-provision	copy	crates/forge-packs/src/model/tool_version.rs:59	VersionRead::default	default version reading	crates/forge-packs/src/model/tool_version.rs:45	['DUP']	restates the serde field defaults; agrees today
+649	tool-resolution-provision	copy	crates/forge-sdk/src/action.rs:244		place a tool reads settings from	crates/forge-packs/src/model/tool_config.rs:62;crates/forge-tools/src/config/mod.rs:95		re-flattens Within into table+section Options and always: bool
+650	tool-resolution-provision	copy	crates/forge-sdk/src/action.rs:259	ConfigPlace::read	settings a config place's text holds	crates/forge-tools/src/config/mod.rs:54;crates/forge-tools/src/config/dialect.rs:432	['DUP']	forge-tools holds_part reads a table in the file's dialect (TOML/JSON(C)/YAML); this reads .toml as TOML, anything else as strict JSON
+651	servers	copy	crates/forge-sdk/src/lsp.rs:288	hash	identity hash of a text	crates/forge-core/src/hash.rs:51	['DUP']	std DefaultHasher; forge-core owns hashing (Sha256Hex)
+652	tool-run	owner	crates/forge-sdk/src/tools.rs:17		where a tool operation runs			
+653	tool-run	owner	crates/forge-sdk/src/tools.rs:27		a call of a declared tool's operation			
+654	tool-run	owner	crates/forge-sdk/src/tools.rs:46	ToolCall::new	a call of a declared tool's operation		[]	builder
+655	tool-run	local	crates/forge-sdk/src/tools.rs:59	ToolCall::args	a call of a declared tool's operation		[]	builder
+656	tool-run	local	crates/forge-sdk/src/tools.rs:65	ToolCall::codes	a call of a declared tool's operation		[]	builder
+657	tool-run	local	crates/forge-sdk/src/tools.rs:71	ToolCall::files	a call of a declared tool's operation		[]	builder
+658	tool-run	local	crates/forge-sdk/src/tools.rs:77	ToolCall::base	a call of a declared tool's operation		[]	builder
+659	tool-run	local	crates/forge-sdk/src/tools.rs:83	ToolCall::dir	a call of a declared tool's operation		[]	builder
+660	tool-run	owner	crates/forge-sdk/src/tools.rs:91		finding a reader read			
+661	tool-run	owner	crates/forge-sdk/src/tools.rs:110	ToolFinding::field	a reader field of a tool finding		[]	
+662	tool-run	owner	crates/forge-sdk/src/tools.rs:118		output of an operation without a reader			
+663	tool-run	owner	crates/forge-sdk/src/tools.rs:131	Passed::exited_with	whether a tool run exited with one of codes		[]	
+664	tool-run	local	crates/forge-sdk/src/tools.rs:136	Passed::failure	why a passed-through tool run failed		['NAME']	getter of the pub field `reason` under another name
+665	tool-run	owner	crates/forge-sdk/src/tools.rs:143		what a tool call gave			
+666	tool-run	owner	crates/forge-sdk/src/tools.rs:154		port pack code runs tools through			
+667	tool-run	owner	crates/forge-sdk/src/tools.rs:161		port refusing every tool call			
+668	tool-run	owner	crates/forge-sdk/src/tools.rs:164	NoTools::call	refusal of a tool call where no tool runs		[]	
+669	tool-resolution-provision	copy	crates/forge-services/src/launch.rs:15		how tools and packages are found for a server	crates/forge-tools/src/serve.rs:38		same fields as LaunchContext except package_dir as a function
+670	tool-resolution-provision	owner	crates/forge-services/src/launch.rs:32		package a server's candidates are relative to			
+671	tool-resolution-provision	delegate	crates/forge-services/src/launch.rs:41	Resolution::choose	first available launch candidate of a server	crates/forge-tools/src/serve.rs:90	[]	rebuilds LaunchContext from Resolution, a near-identical struct
+672	tool-resolution-provision	owner	crates/forge-services/src/launch.rs:61	command_of	command line of an available launch candidate	crates/forge-services/src/mcp/mod.rs:86;crates/forge-app/src/servers.rs:388	['VIS']	mcp::prepare builds an MCP server's command from resolved.argv itself; pub but crate-only
+673	tool-resolution-provision	owner	crates/forge-services/src/launch.rs:81	path_of	path an available launch candidate names		['VIS']	Tool without file: argv[0] or empty string; pub but crate-only
+674	tool-resolution-provision	owner	crates/forge-services/src/launch.rs:91	unavailable	note of no available launch candidate	crates/forge-services/src/types/config.rs:141	['VIS', 'LIT']	config's not_here closure re-decides the package-missing case before calling it
+675	state-cache	owner	crates/forge-services/src/lock.rs:13		a held start lock	crates/forge-core/src/release.rs:41		
+676	state-cache	copy	crates/forge-services/src/lock.rs:19	StartLock::take	taking a server's start lock	crates/forge-core/src/release.rs:41;crates/forge-launcher/src/download.rs:87	['DUP']	open-with-dir part is release::lock_file verbatim; wait loop is its own poll loop
+677	paths-files	copy	crates/forge-tests/src/files.rs:12	sha256_hex	sha256 hex of bytes	crates/forge-core/src/hash.rs:11;crates/forge-core/src/hash.rs:46	['DUP']	harness may not import forge_*; per-byte format! hex; agrees with hash::hex
+678	paths-files	delegate	crates/forge-tests/src/files.rs:18	file_sha256	sha256 hex of a file	crates/forge-core/src/hash.rs:51	[]	reads whole file then sha256_hex; product streams
+679	tool-resolution-provision	test	crates/forge-tests/src/fixtures.rs:190	bundled_pin	pinned version of a bundled tool		[]	
+680	tool-resolution-provision	copy	crates/forge-tests/src/fixtures.rs:220	installed_pin	executable of an installed bundled tool pin	crates/forge-tests/src/npm.rs:86;crates/forge-tests/src/uv.rs:28;crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:49;crates/forge-core/src/world/home.rs:78	['DUP']	looks in read-only cache then shared; pinned_bun/pinned_uv look only in shared then download themselves
+681	tool-resolution-provision	copy	crates/forge-tests/src/gg.rs:17	git_exe	first file named X on a PATH	crates/forge-tests/src/paths.rs:227;crates/forge-tests/tests/forge/s10_apply/entries.rs:292;crates/forge-app/src/exec.rs:112;crates/forge-tools/src/resolve.rs:436	['DUP']	is_file only (product checks the executable bit); searches base_path where find_on_path searches the process PATH
+682	tool-resolution-provision	test	crates/forge-tests/src/gg.rs:26	real_git	git's own binary (exec path, links resolved)		[]	an unreadable --exec-path silently falls back to git_exe
+683	tool-resolution-provision	copy	crates/forge-tests/src/gg.rs:36	git_version	version of a tool from its --version text	crates/forge-tools/src/versions.rs:150;crates/forge-app/src/apply/ask.rs:23	['DUP']	same regex and padding as versions::version_in; agrees today
+684	documents-config	copy	crates/forge-tests/src/http.rs:194	write_mirror_config	release mirror configuration file (downloads.yaml)	crates/forge-core/src/world/http.rs:125;crates/forge-core/src/world/home.rs:299	[]	writes the format product reads; mirror value unquoted
+685	tool-resolution-provision	copy	crates/forge-tests/src/npm.rs:21		release pin of a bundled tool	crates/forge-tests/src/uv.rs:31		uv reads the same fields inline
+686	tool-resolution-provision	copy	crates/forge-tests/src/npm.rs:29	asset_key	asset key of this machine in a tool pin	crates/forge-tests/src/uv.rs:17;crates/forge-tools/src/provision.rs:45;crates/forge-core/src/platform.rs:75	['DUP']	no musl key: on musl Linux product picks Linux-x86_64-musl, the harness Linux-x86_64 (glibc bun)
+687	tool-resolution-provision	copy	crates/forge-tests/src/npm.rs:42	pin	release pin of a bundled tool (version, url, file, sha256)	crates/forge-tests/src/uv.rs:31;crates/forge-tools/src/provision.rs:507	['DUP']	{version} template filled by hand; pinned_uv repeats it inline
+688	tool-resolution-provision	copy	crates/forge-tests/src/npm.rs:67	download	pinned release unpacked into a directory once	crates/forge-tests/src/uv.rs:54;crates/forge-core/src/archive.rs:55	['DUP']	unzip, rename-into-place; uv::download same pattern with tar
+689	tool-resolution-provision	copy	crates/forge-tests/src/npm.rs:86	pinned_bun	executable of the pinned Bun	crates/forge-tests/src/uv.rs:28;crates/forge-tests/src/fixtures.rs:220	['DUP']	ignores FORGE_TEST_TOOL_CACHE (read-only cache): downloads again on CI where installed_pin finds it
+690	tool-resolution-provision	test	crates/forge-tests/src/npm.rs:109	Project::install_npm_tools	project npm tools installed with the pinned Bun		[]	
+691	tests	copy	crates/forge-tests/src/pack_test.rs:30		test keys of an item holding cases	crates/forge-tools/src/audit.rs:74;crates/forge-packs/src/model/items.rs:1033		lacks `fails`; catalogue tests are a list, not keyed
+692	tests	test	crates/forge-tests/src/pack_test.rs:49	names	pack test cases as trials	crates/forge-app/src/pack/rules.rs:55;crates/forge-app/src/pack/catalogue.rs:36;crates/forge-tools/src/audit.rs:74	['DUP']	counts only value.tests.match/no_match: rule `fails` cases and catalogue cases (tests is a list) never become trials
+693	tests	test	crates/forge-tests/src/pack_test.rs:151	ensure	pack test results written once per build	crates/forge-tests/src/paths.rs:177;crates/forge-tests/src/uv.rs:107	['ERR', 'SIZE', 'DUP']	runs, parses, writes and prunes in one 46-line fn; tmp-dir creation failure returns silently; age pruning duplicates clear_old_runs
+694	tool-resolution-provision	copy	crates/forge-tests/src/paths.rs:227	find_on_path	first file named X on a PATH	crates/forge-tests/src/gg.rs:17;crates/forge-app/src/exec.rs:112	['DUP']	process PATH; is_file only
+695	tool-resolution-provision	copy	crates/forge-tests/src/release.rs:14	triple	platform triple of Forge's release archive	crates/forge-core/src/platform.rs:65	['DUP']	agrees (Linux always musl)
+696	tool-resolution-provision	copy	crates/forge-tests/src/uv.rs:17	asset_key	asset key of this machine in a tool pin	crates/forge-tests/src/npm.rs:29;crates/forge-tools/src/provision.rs:45	['DUP']	identical to npm::asset_key; no musl key
+697	tool-resolution-provision	copy	crates/forge-tests/src/uv.rs:28	pinned_uv	executable of the pinned uv	crates/forge-tests/src/npm.rs:86;crates/forge-tests/src/npm.rs:42;crates/forge-tests/src/fixtures.rs:220;crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:49	['DUP']	pin read inline (npm has pin()); ignores FORGE_TEST_TOOL_CACHE
+698	tool-resolution-provision	copy	crates/forge-tests/src/uv.rs:54	download	pinned release unpacked into a directory once	crates/forge-tests/src/npm.rs:67;crates/forge-core/src/archive.rs:55	['DUP']	tar --strip-components=1 vs npm unzip+move
+699	tool-resolution-provision	test	crates/forge-tests/src/uv.rs:72	Project::uv	pinned uv command in the project	crates/forge-tests/src/uv.rs:107;crates/forge-tests/src/uv.rs:129;crates/forge-tests/src/pack_test.rs:167	['DUP']	UV_PYTHON_INSTALL_DIR/UV_CACHE_DIR/UV_PYTHON_PREFERENCE set again in tool_bin, python312 (twice) and pack_test::ensure
+700	tool-resolution-provision	test	crates/forge-tests/src/uv.rs:107	tool_bin	executables of a PyPI tool installed by uv	crates/forge-tests/src/uv.rs:72	['DUP']	raw Command: inherits the developer's whole environment, unlike the sandbox env of Project::uv
+701	tool-resolution-provision	test	crates/forge-tests/src/uv.rs:129	python312	interpreter of the managed Python 3.12	crates/forge-tests/src/uv.rs:72	['DUP']	raw Command with the uv env built twice (find and install); inherits the developer's environment
+702	tool-resolution-provision	copy	crates/forge-tests/src/uv.rs:153	pypi_mirror	PyPI index of the mirror	crates/forge-tests/src/http.rs:183	['DUP']	same value as package_mirrors' UV_DEFAULT_INDEX
+703	test-harness	local	crates/forge-tests/tests/forge/s03_conditions/environments.rs:42	env_with_gg	environment bin holding gg	crates/forge-tests/src/gg.rs:26	[]	
+704	test-harness	copy	crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:49	uv_exe	executable of Forge's uv pin	crates/forge-tests/src/uv.rs:28	[]	second way to get the uv pin: installs it through a throwaway forge check; uv::pinned_uv reads Forge's copy else downloads, and ignores the read-only tool cache
+705	test-harness	copy	crates/forge-tests/tests/forge/s06_tools/provisioning.rs:12	pin_dir	pin directory of a tool version in the cache	crates/forge-core/src/world/home.rs:78;crates/forge-tests/src/fixtures.rs:220	['DUP']	re-derives <cache>/tools/<tool>/<version>; also inline in s06_84/88/96/97 and fixtures installed_pin
+706	test-harness	delegate	crates/forge-tests/tests/forge/s06_tools/support.rs:79	actionlint_exe	installed actionlint pin executable	crates/forge-tests/src/fixtures.rs:220	['LIT']	passes literal "actionlint" twice beside ACTIONLINT const
+707	tests	test	crates/forge-tests/tests/forge/s12_distribution/launcher.rs:245	s12_54_release_downloads_go_through_the_mirror	12.54 release downloads go through the mirror	crates/forge-core/src/world/env.rs:15	[]	repository URL literal; remove_file(cached_release)+release_server setup repeated in s12_25/26/31/32/34/35/54 and s12_47
+708	tool-run	delegate	crates/forge-tools/src/audit.rs:16	skip_for	skip of an audit report a hit matches	crates/forge-packs/src/model/tool_audit.rs:106	[]	renders `on` with hit fields (absent -> empty) then asks AuditReport::skip_for
+709	tool-run	owner	crates/forge-tools/src/audit.rs:27		audit status of a rule in a unit			forge-app builds variants itself (audit.rs:86,89,141,200)
+710	tool-run	local	crates/forge-tools/src/audit.rs:50	AuditStatus::of_unavailable	audit status of an unavailable tool		['VIS']	only called by of_refusal in this file; pub not needed
+711	tool-run	owner	crates/forge-tools/src/audit.rs:55	AuditStatus::of_refusal	audit status of a refused operation	crates/forge-app/src/audit.rs:196;crates/forge-app/src/audit.rs:84	['DUP']	forge-app audit.rs builds AuditStatus::Unavailable/Skipped for usage errors/failures itself (Usage->Unavailable, Failed->Skipped)
+712	tool-run	copy	crates/forge-tools/src/audit.rs:63	AuditStatus::unreadable	audit status of unreadable output	crates/forge-core/src/failure.rs:11	['DUP']	picks first 3 non-empty lines by position; forge_core::failure::reason owns 'why a process failed' (declared lines, else last 5)
+713	tool-run	owner	crates/forge-tools/src/audit.rs:74		expectation of an audit test			
+714	tool-run	owner	crates/forge-tools/src/audit.rs:85		audit test run read			
+715	tool-run	owner	crates/forge-tools/src/audit.rs:102		what a rule expects of a tool			
+716	tool-run	owner	crates/forge-tools/src/audit.rs:113	judge	audit status of a rule's test runs		[]	
+717	tool-run	owner	crates/forge-tools/src/audit.rs:147	codes_in_text	codes on in an effective-config text		[]	
+718	tool-run	owner	crates/forge-tools/src/audit.rs:172	not_on	unsatisfied text for a code not on		[]	
+719	documents-config	owner	crates/forge-tools/src/config/mod.rs:372	code_place	config place of a code	crates/forge-tools/src/read/lines.rs:12	['DUP']	named-groups-of-a-match extraction inlined (same as lines::fields_of)
+720	tool-run	owner	crates/forge-tools/src/format.rs:17	format_op	formatting operation of a tool		[]	
+721	tool-run	owner	crates/forge-tools/src/format.rs:22		bytes formatted as the project's formatter			
+722	tool-run	owner	crates/forge-tools/src/format.rs:30		no formatter			
+723	tool-run	owner	crates/forge-tools/src/format.rs:33	Unformatted::format	bytes unformatted		[]	
+724	tool-run	owner	crates/forge-tools/src/format.rs:39		active formatter covering paths			
+725	tool-run	owner	crates/forge-tools/src/format.rs:51		active formatters			
+726	tool-run	glue	crates/forge-tools/src/format.rs:59	Formatters::new	active formatters		[]	
+727	tool-run	owner	crates/forge-tools/src/format.rs:65	Formatters::format	bytes as the covering formatter leaves them	crates/forge-check/src/exec/mod.rs:180	['ERR', 'DUP']	unit-relative path by strip_prefix inline (copy of Unit::relative); any failure -> unchanged with no note
+728	tool-resolution-provision	owner	crates/forge-tools/src/launch.rs:19		launch of a tool for the agent's calls			identities: String flattened
+729	tool-resolution-provision	owner	crates/forge-tools/src/launch.rs:34		operation of a launch			
+730	tool-resolution-provision	owner	crates/forge-tools/src/launch.rs:44	Launch::of	launch of a tool for the agent's calls		[]	
+731	tool-resolution-provision	owner	crates/forge-tools/src/launch.rs:72	Launch::still	whether a launch is still current		[]	
+732	tool-resolution-provision	owner	crates/forge-tools/src/launch.rs:79	Launch::call	argv of the agent's call of a tool		[]	
+733	tool-run	copy	crates/forge-tools/src/launch.rs:114	flagged	words of a template value word	crates/forge-tools/src/ops.rs:319;crates/forge-packs/src/load/support/versions.rs:190	['DUP', 'DR1']	only `{name:flag}` form, None for empty items; ops::value_words also takes `{name}` and gives Some([]); 'environment.' prefix test repeated in 3 places
+734	tool-resolution-provision	owner	crates/forge-tools/src/launch.rs:167	Launches::key	key of a launch by tool and unit		[]	
+735	tool-run	owner	crates/forge-tools/src/ops.rs:30		operation call			
+736	tool-run	owner	crates/forge-tools/src/ops.rs:41		refusal of an operation call			
+737	tool-run	owner	crates/forge-tools/src/ops.rs:77	Refusal::note_kind	note kind of a refusal		['VIS']	no caller outside forge-tools
+738	tool-run	owner	crates/forge-tools/src/ops.rs:86	Refusal::note	note of a refusal		[]	
+739	tool-run	owner	crates/forge-tools/src/ops.rs:95	Refusal::fmt	text of a refusal	crates/forge-app/src/report/sources/tools.rs:70	['DUP']	forge-app report/sources/tools.rs re-renders Cannot's '(it needs T N or later)' text itself
+740	tool-run	owner	crates/forge-tools/src/ops.rs:117		inputs of an operation run			timeout doc says 'from the run's policy' but provided.rs passes a const
+741	tool-run	owner	crates/forge-tools/src/ops.rs:144		neutralised copies of a run			
+742	tool-run	copy	crates/forge-tools/src/ops.rs:153	Copies::text	text of a file with neutralised texts	crates/forge-core/src/fs.rs:64	['DUP']	string replace (None for non-UTF-8 file) vs copy_replacing on bytes: a non-UTF-8 file is copied for the command line but left out of the server's overlay
+743	tool-run	owner	crates/forge-tools/src/ops.rs:160	Copies::made	inputs of a run on neutralised copies		['ERR']	remove_dir_all error ignored
+744	tool-run	owner	crates/forge-tools/src/ops.rs:182		usage error			
+745	tool-run	owner	crates/forge-tools/src/ops.rs:195	UsageError::note	note of a usage error		[]	
+746	tool-run	owner	crates/forge-tools/src/ops.rs:202		outcome of an operation run			
+747	tool-run	owner	crates/forge-tools/src/ops.rs:215		bound operation call			
+748	tool-run	copy	crates/forge-tools/src/ops.rs:230		codes a reader keeps	crates/forge-check/src/exec/mod.rs:301		identical enum in forge-check exec
+749	tool-run	copy	crates/forge-tools/src/ops.rs:239	BoundOp::keeps	whether a bound call keeps a finding's code	crates/forge-check/src/exec/mod.rs:311	['DUP']	same enum+keeps as forge-check exec::Codes (Vec vs BTreeSet)
+750	tool-run	glue	crates/forge-tools/src/ops.rs:247	BoundOp::spec	spec of a bound operation		[]	
+751	tool-run	glue	crates/forge-tools/src/ops.rs:252	BoundOp::resolved	resolved tool of a bound operation		[]	
+752	tool-run	glue	crates/forge-tools/src/ops.rs:257	BoundOp::version	version of a bound operation		[]	
+753	tool-run	glue	crates/forge-tools/src/ops.rs:262	BoundOp::op	name of a bound operation		[]	
+754	tool-run	glue	crates/forge-tools/src/ops.rs:267	BoundOp::args	arguments of a bound operation		['VIS']	only served.rs uses it
+755	tool-run	glue	crates/forge-tools/src/ops.rs:272	BoundOp::decl	declaration of a bound operation		['VIS']	only served.rs uses it
+756	tool-run	owner	crates/forge-tools/src/ops.rs:277	BoundOp::names	whether a template names a placeholder		[]	
+757	tool-run	owner	crates/forge-tools/src/ops.rs:284	BoundOp::words	words of an operation call		['DR1']	template word kinds decided by string match each call; value_words computed twice per word
+758	tool-run	owner	crates/forge-tools/src/ops.rs:319	BoundOp::value_words	words of a template value word	crates/forge-tools/src/launch.rs:114;crates/forge-packs/src/load/support/versions.rs:190	['DUP', 'DR1']	see launch::flagged; 'environment.'/provided check repeated
+759	tool-run	owner	crates/forge-tools/src/ops.rs:332	BoundOp::fill	template word filled with call inputs	crates/forge-packs/src/load/support/versions.rs:114	['DOC']	`{cache}` accepted at load and documented on OpInputs but filled by no run: kept literally (trivy --cache-dir {cache})
+760	tool-run	owner	crates/forge-tools/src/ops.rs:347	BoundOp::invocation	invocation of an operation call		[]	
+761	tool-run	owner	crates/forge-tools/src/ops.rs:365	BoundOp::run	outcome of running an operation call		[]	
+762	tool-run	owner	crates/forge-tools/src/ops.rs:382	BoundOp::command	outcome of an operation's command line		[]	
+763	tool-run	owner	crates/forge-tools/src/ops.rs:395	BoundOp::usage_error	usage error an output shows		['VIS', 'DR5']	Usage::Default and Usage::None behave the same (no default reading exists though the model says one applies)
+764	tool-run	owner	crates/forge-tools/src/ops.rs:419	bind	operation call bound in a unit		[]	
+765	tool-run	owner	crates/forge-tools/src/ops.rs:431	bind_resolved	operation call bound to a resolved tool		[]	
+766	tool-run	delegate	crates/forge-tools/src/ops.rs:441	BoundOp::sibling	sibling operation bound	crates/forge-tools/src/ops.rs:447	[]	
+767	tool-run	owner	crates/forge-tools/src/ops.rs:447	bind_spec	operation call bound to a spec		['DR5', 'NAME']	a resolved tool without a version is refused as NoOperation ('invalid rule: T has no operation op'), a case said impossible
+768	tool-run	owner	crates/forge-tools/src/ops.rs:480	code_on_release	name a release uses for a code	crates/forge-model/src/plan.rs:868	[]	plan decides codes too new against dependency ranges
+769	tool-run	owner	crates/forge-tools/src/ops.rs:499	canonical_code	code a diagnostic counts as		[]	
+770	tool-run	owner	crates/forge-tools/src/output.rs:23		cleaned output of a tool run			
+771	tool-run	owner	crates/forge-tools/src/output.rs:34	ToolOutput::of	cleaned output of a process		['VIS']	only runner.rs builds it
+772	tool-run	owner	crates/forge-tools/src/output.rs:43	ToolOutput::both	stdout then stderr of a tool run		[]	
+773	tool-run	owner	crates/forge-tools/src/output.rs:55	ToolOutput::code	exit code of a tool run		['LIT']	callers each default None to -1 (read/mod.rs:40, provided.rs:71, once.rs, forge-app audit.rs:215)
+774	tool-resolution-provision	local	crates/forge-tools/src/provided.rs:17		time limit of a provider			bare 60 s, not policy (DR13)
+775	tool-resolution-provision	owner	crates/forge-tools/src/provided.rs:22	items	items of a provided value	crates/forge-core/src/failure.rs:11	['SIZE', 'ERR', 'DR1', 'LIT']	70 lines; tool/op ids parsed at run time, parse failure -> none silently; failure line picked by position (last line) instead of failure::reason
+776	tool-run	owner	crates/forge-tools/src/provided.rs:95	fill	word filled with first value items		[]	
+777	tool-run	owner	crates/forge-tools/src/provided.rs:103	expand	glob expanded per value item		[]	
+778	tool-resolution-provision	owner	crates/forge-tools/src/provided.rs:119	kept	globs keeping a provided value		[]	
+779	tool-resolution-provision	delegate	crates/forge-tools/src/provided.rs:124	kept_globs	globs keeping every provided value of a tool	crates/forge-tools/src/provided.rs:119	[]	
+780	tool-resolution-provision	owner	crates/forge-tools/src/provision.rs:39		marker of a complete package install	crates/forge-app/src/pack/install.rs:27		same literal as forge-app INSTALLED_MARKER
+781	tool-resolution-provision	owner	crates/forge-tools/src/provision.rs:45	platform_keys	asset keys of a platform		['VIS']	no caller outside forge-tools
+782	tool-resolution-provision	owner	crates/forge-tools/src/provision.rs:56		reason an invocation may not download			
+783	tool-resolution-provision	owner	crates/forge-tools/src/provision.rs:66		network policy			
+784	tool-resolution-provision	owner	crates/forge-tools/src/provision.rs:76	NetPolicy::decide	network policy of an invocation	crates/forge-app/src/apply/mod.rs:203	['DUP']	forge-app apply/mod.rs:203 branches on env.downloads()==Off again instead of the policy
+785	tool-resolution-provision	local	crates/forge-tools/src/provision.rs:85		time limit of an installer	crates/forge-app/src/pack/install.rs:21		15 min here, 600 s in forge-app pack install; not policy
+786	tool-resolution-provision	owner	crates/forge-tools/src/provision.rs:89		remembered install failure			
+787	tool-resolution-provision	owner	crates/forge-tools/src/provision.rs:98		install state of a pin			
+788	tool-resolution-provision	owner	crates/forge-tools/src/provision.rs:116		provision error			
+789	tool-resolution-provision	owner	crates/forge-tools/src/provision.rs:247	ProvisionError::note_kind	note kind of a provision error	crates/forge-app/src/apply/mod.rs:228	['VIS', 'DUP']	forge-app apply prints every ensure_all failure as NoteKind::Machine, ignoring this kind
+790	tool-resolution-provision	dead	crates/forge-tools/src/provision.rs:261	ProvisionError::note	note of a provision error	crates/forge-app/src/apply/mod.rs:228	['DEAD']	no caller; forge-app apply/mod.rs:228 builds Note::new(Machine, '{tool}: {e}') instead
+791	tool-resolution-provision	owner	crates/forge-tools/src/provision.rs:267	ProvisionError::remembered	remembered failure of a provision error	crates/forge-tools/src/resolve.rs:174	['DUP']	Unavailable::from_provision builds the same InstallFailure{kind,text} by hand
+792	tool-resolution-provision	owner	crates/forge-tools/src/provision.rs:277		report of ensure_all			
+793	tool-resolution-provision	owner	crates/forge-tools/src/provision.rs:299		provisioner			
+794	tool-resolution-provision	glue	crates/forge-tools/src/provision.rs:314		world parts of a provisioner			
+795	tool-resolution-provision	glue	crates/forge-tools/src/provision.rs:331	Provisioner::new	provisioner under a network policy		[]	
+796	tool-resolution-provision	local	crates/forge-tools/src/provision.rs:344	Provisioner::installed	lock on the pins installed		[]	
+797	tool-resolution-provision	glue	crates/forge-tools/src/provision.rs:349	Provisioner::net	network policy of a provisioner		['VIS']	only resolve.rs calls it
+798	tool-resolution-provision	glue	crates/forge-tools/src/provision.rs:354	Provisioner::home	home of a provisioner		['VIS']	only resolve.rs calls it
+799	tool-resolution-provision	local	crates/forge-tools/src/provision.rs:358	Provisioner::cache_err	cache error of a pin		[]	
+800	tool-resolution-provision	owner	crates/forge-tools/src/provision.rs:363	Provisioner::installer_of	installer of a package pin		[]	
+801	tool-resolution-provision	delegate	crates/forge-tools/src/provision.rs:376	Provisioner::shared	shared directory of an installer		[]	
+802	tool-resolution-provision	owner	crates/forge-tools/src/provision.rs:381	Provisioner::exe_in	executable of a pin in its directory	crates/forge-tools/src/provision.rs:590	['DUP']	`dir/bin/<binary>` for a launched package spelled here and again in install_package
+803	tool-resolution-provision	owner	crates/forge-tools/src/provision.rs:397	Provisioner::complete	executable of a complete install		[]	
+804	tool-resolution-provision	owner	crates/forge-tools/src/provision.rs:442	Provisioner::state	install state of a pin		['VIS']	no caller outside forge-tools
+805	tool-resolution-provision	owner	crates/forge-tools/src/provision.rs:459	Provisioner::ensure	executable of a pin, installed first		[]	
+806	tool-resolution-provision	local	crates/forge-tools/src/provision.rs:492	Provisioner::install	install of a pin by its source		[]	
+807	tool-resolution-provision	owner	crates/forge-tools/src/provision.rs:499	Provisioner::install_release	install of a release pin		[]	
+808	tool-resolution-provision	owner	crates/forge-tools/src/provision.rs:528	Provisioner::install_package	install of a package pin	crates/forge-core/src/failure.rs:11;crates/forge-check/src/exec/shell.rs:243;crates/forge-app/src/exec.rs:92;crates/forge-app/src/servers.rs:388	['SIZE', 'DUP', 'LIT']	96 lines; last stderr line by position (failure::reason owns it); writes its own sh launcher script (3 copies); 0o755 literal
+809	tool-resolution-provision	owner	crates/forge-tools/src/provision.rs:628	Provisioner::pinned	pinned tools among tools	crates/forge-tools/src/provision.rs:643	['DUP']	ensure_all re-filters the pinned tools with its own filter_map
+810	tool-resolution-provision	owner	crates/forge-tools/src/provision.rs:635	Provisioner::ensure_all	pins installed for tools		[]	
+811	tool-resolution-provision	owner	crates/forge-tools/src/provision.rs:678		progress of ensure_all			
+812	tool-resolution-provision	owner	crates/forge-tools/src/provision.rs:704	package_vars	placeholder values of a package install	crates/forge-app/src/servers.rs:388	['DUP']	forge-app servers.rs mcp_entry recomputes package/version/runtime vars with its own replace-based fill
+813	tool-resolution-provision	owner	crates/forge-tools/src/provision/path.rs:17	Provisioner::link_path_dirs	PATH directories linked and pruned		['VIS']	only ensure_all calls it
+814	tool-resolution-provision	owner	crates/forge-tools/src/provision/path.rs:30	Provisioner::link_path_dir	PATH directory of a pin linked		['COMPAT']	removes 'a link or a file an earlier layout left' at the directory path
+815	tool-resolution-provision	owner	crates/forge-tools/src/provision/path.rs:53	Provisioner::path_dirs	PATH directories of exposed tools	crates/forge-app/src/hook/cache.rs:253;crates/forge-tools/src/resolve.rs:395	['DUP']	re-decides 'tool has a pinned source' (matches!(SourceSpec::Pinned)) like hook/cache.rs:253 and resolve.rs:395
+816	tool-resolution-provision	owner	crates/forge-tools/src/provision/path.rs:68	prune_path_root	PATH root pruned to kept links		['ERR']	remove errors ignored
+817	tool-run	copy	crates/forge-tools/src/read/diagnostics.rs:13	location_form	location form of plain diagnostics	crates/forge-check/src/exec/shell.rs:107	['DUP']	requires a dotted path without spaces; shell.rs location_line accepts 'Makefile:12: x' and 'my file.py:3: x', this does not
+818	tool-run	owner	crates/forge-tools/src/read/diagnostics.rs:22	hit_of	hit of a matched diagnostics line		[]	
+819	tool-run	owner	crates/forge-tools/src/read/diagnostics.rs:38	read_plain	hits of plain diagnostics output		[]	
+820	tool-run	local	crates/forge-tools/src/read/diagnostics.rs:63		line to the grouped forms			
+821	tool-run	owner	crates/forge-tools/src/read/diagnostics.rs:70	grouped	grouped diagnostics line read		[]	
+822	tool-run	owner	crates/forge-tools/src/read/diagnostics.rs:84	ungrouped	ungrouped diagnostics line read		[]	
+823	tool-run	local	crates/forge-tools/src/read/diagnostics.rs:90	captures	captures of a regex on a text	crates/forge-tools/src/read/lines.rs:12	[]	
+824	tool-run	owner	crates/forge-tools/src/read/json.rs:13		JSON report item			
+825	tool-run	owner	crates/forge-tools/src/read/json.rs:36	holds	whether a document has the items shape		[]	
+826	tool-run	owner	crates/forge-tools/src/read/json.rs:46	split_holder	holder part of an items path		[]	
+827	tool-run	owner	crates/forge-tools/src/read/json.rs:60	document	first JSON document of an output		['VIS']	no caller outside forge-tools
+828	tool-run	owner	crates/forge-tools/src/read/json.rs:89	items	items of a JSON report		['VIS']	no caller outside forge-tools
+829	tool-run	local	crates/forge-tools/src/read/json.rs:112		JSON field reading context			
+830	tool-run	owner	crates/forge-tools/src/read/json.rs:119	Reading::field	field of a JSON item		[]	
+831	tool-run	owner	crates/forge-tools/src/read/json.rs:136	Reading::source	values of a field source		[]	
+832	tool-run	owner	crates/forge-tools/src/read/lines.rs:12	fields_of	named groups of a regex match	crates/forge-tools/src/config/mod.rs:378	['DUP']	code_place inlines the same capture_names loop
+833	tool-run	local	crates/forge-tools/src/read/lines.rs:23	plain	field lookup defaulting to empty	crates/forge-tools/src/audit.rs:17;crates/forge-tools/src/read/mod.rs:202	['DUP']	same closure inlined in audit::skip_for and ReadContext::render
+834	tool-run	owner	crates/forge-tools/src/read/lines.rs:29	annotation	fields of a GitHub annotation line		[]	
+835	tool-run	owner	crates/forge-tools/src/read/lines.rs:53	line_quoting	line of a file that quotes a text		[]	
+836	tool-run	owner	crates/forge-tools/src/read/lines.rs:62	read_items	hits of a reader's line part		[]	
+837	tool-run	local	crates/forge-tools/src/read/lines.rs:77		fields of a hit			
+838	tool-run	local	crates/forge-tools/src/read/lines.rs:80		one read of a text			
+839	tool-run	delegate	crates/forge-tools/src/read/lines.rs:89	ItemRead::hit	hit of fields read	crates/forge-tools/src/read/lines.rs:207	[]	
+840	tool-run	owner	crates/forge-tools/src/read/lines.rs:94	ItemRead::finish	fields made the repository's		[]	
+841	tool-run	owner	crates/forge-tools/src/read/lines.rs:102	ItemRead::json	hits of a JSON report's items		[]	
+842	tool-run	owner	crates/forge-tools/src/read/lines.rs:120	ItemRead::lines	hits of an output's lines		[]	
+843	tool-run	owner	crates/forge-tools/src/read/lines.rs:155	ItemRead::subject	fields and text a line starts with		[]	
+844	tool-run	owner	crates/forge-tools/src/read/lines.rs:165	ItemRead::line_fields	fields of a matched line		[]	
+845	tool-run	local	crates/forge-tools/src/read/lines.rs:177	add_missing	fields added where missing		[]	
+846	tool-run	owner	crates/forge-tools/src/read/lines.rs:185	matched	pattern matching a JSON item		[]	
+847	tool-run	owner	crates/forge-tools/src/read/lines.rs:207	make_hit	hit of a finding's fields		[]	
+848	tool-run	owner	crates/forge-tools/src/read/mod.rs:30		who reports a finding			
+849	tool-run	owner	crates/forge-tools/src/read/mod.rs:38	read	reading of a run's output		[]	
+850	tool-run	owner	crates/forge-tools/src/read/mod.rs:87		finding read from a tool			
+851	tool-run	owner	crates/forge-tools/src/read/mod.rs:110	Hit::located	located error hit		['VIS']	no caller outside forge-tools
+852	tool-run	owner	crates/forge-tools/src/read/mod.rs:125	Hit::whole	whole-file error hit		['VIS']	no caller outside forge-tools
+853	tool-run	owner	crates/forge-tools/src/read/mod.rs:140	Hit::finding	finding of a hit		[]	
+854	tool-run	owner	crates/forge-tools/src/read/mod.rs:159		what a reader gave			
+855	tool-run	owner	crates/forge-tools/src/read/mod.rs:168		what reading a run needs			
+856	tool-run	local	crates/forge-tools/src/read/mod.rs:190	ReadContext::note	note about a reader's tool		[]	
+857	tool-run	owner	crates/forge-tools/src/read/mod.rs:194	ReadContext::render	reader text rendered		[]	
+858	tool-resolution-provision	owner	crates/forge-tools/src/resolve.rs:34		provenance of a resolved executable			
+859	tool-resolution-provision	owner	crates/forge-tools/src/resolve.rs:51		resolved tool			field personal_layer also holds Forge's own layer (NAME)
+860	tool-resolution-provision	owner	crates/forge-tools/src/resolve.rs:80		reason a tool is unavailable			
+861	tool-resolution-provision	dead	crates/forge-tools/src/resolve.rs:136	Unavailable::tool	tool a resolution note is about		['DEAD']	no caller anywhere
+862	tool-resolution-provision	owner	crates/forge-tools/src/resolve.rs:149	Unavailable::note_kind	note kind of an unavailable tool		['VIS']	no caller outside forge-tools
+863	tool-resolution-provision	owner	crates/forge-tools/src/resolve.rs:162	Unavailable::note	note of an unavailable tool		[]	
+864	tool-resolution-provision	copy	crates/forge-tools/src/resolve.rs:174	Unavailable::from_provision	unavailability of a provision error	crates/forge-tools/src/provision.rs:267	['DUP']	builds InstallFailure{kind,text} by hand like ProvisionError::remembered
+865	tool-resolution-provision	owner	crates/forge-tools/src/resolve.rs:190	Unavailable::fmt	text of an unavailable tool	crates/forge-app/src/report/sources/tools.rs:90;crates/forge-tools/src/resolve.rs:682	['DUP']	NotCovered and VersionUnreadable texts re-worded in report covered_line and version_lines
+866	tool-resolution-provision	owner	crates/forge-tools/src/resolve.rs:221		resolution of a tool			
+867	tool-resolution-provision	local	crates/forge-tools/src/resolve.rs:224		time limit of a version question			bare 30 s, not policy
+868	tool-resolution-provision	local	crates/forge-tools/src/resolve.rs:227		executable a source yielded			
+869	tool-resolution-provision	local	crates/forge-tools/src/resolve.rs:237	Found::at	found executable run as itself		[]	
+870	tool-resolution-provision	local	crates/forge-tools/src/resolve.rs:243		what the sources gave			
+871	tool-resolution-provision	owner	crates/forge-tools/src/resolve.rs:251	Search::found	what a search found or why not		[]	
+872	tool-resolution-provision	owner	crates/forge-tools/src/resolve.rs:264		tool resolver			
+873	tool-resolution-provision	glue	crates/forge-tools/src/resolve.rs:275		parts of a resolver			
+874	tool-resolution-provision	glue	crates/forge-tools/src/resolve.rs:290	ToolResolver::new	tool resolver		[]	
+875	tool-resolution-provision	glue	crates/forge-tools/src/resolve.rs:302	ToolResolver::specs	tools a resolver knows		[]	
+876	tool-resolution-provision	glue	crates/forge-tools/src/resolve.rs:307	ToolResolver::runner	runner of a resolver		[]	
+877	tool-resolution-provision	glue	crates/forge-tools/src/resolve.rs:312	ToolResolver::versions	version cache of a resolver		['VIS']	only provided.rs calls it
+878	tool-resolution-provision	glue	crates/forge-tools/src/resolve.rs:317	ToolResolver::provisioner	provisioner of a resolver		[]	
+879	tool-resolution-provision	glue	crates/forge-tools/src/resolve.rs:322	ToolResolver::net	network policy of a resolver		['VIS']	only pin_search calls it
+880	tool-resolution-provision	glue	crates/forge-tools/src/resolve.rs:326	ToolResolver::home	home of a resolver		[]	
+881	tool-resolution-provision	owner	crates/forge-tools/src/resolve.rs:332	ToolResolver::resolve	resolution of a tool in a unit		[]	INV2 owner
+882	tool-resolution-provision	owner	crates/forge-tools/src/resolve.rs:355	ToolResolver::resolve_one	resolution of one tool id	crates/forge-tools/src/resolve.rs:395	[]	
+883	tool-resolution-provision	delegate	crates/forge-tools/src/resolve.rs:409	ToolResolver::pin_exe	executable of a pin	crates/forge-tools/src/provision.rs:459	['ERR']	provision error dropped (ok())
+884	tool-resolution-provision	owner	crates/forge-tools/src/resolve.rs:414	ToolResolver::install_of	pin install holding an executable		[]	
+885	tool-resolution-provision	owner	crates/forge-tools/src/resolve.rs:426	ToolResolver::names	executable names a source looks for		[]	
+886	tool-resolution-provision	delegate	crates/forge-tools/src/resolve.rs:436	ToolResolver::on_path	tool on the search path	crates/forge-tools/src/runner.rs:36	[]	
+887	tool-resolution-provision	owner	crates/forge-tools/src/resolve.rs:443	ToolResolver::launch_words	launch words with a resolved program		['DR1']	decides 'is a Forge tool' by parsing argv[0] as a ToolId at run time
+888	tool-resolution-provision	owner	crates/forge-tools/src/resolve.rs:471	ToolResolver::search	executable a tool's sources yield		['DOC']	Path source sets Provenance::Pin from the path prefix; Provenance doc says never worked out from its path
+889	tool-resolution-provision	owner	crates/forge-tools/src/resolve.rs:509	ToolResolver::in_environment	tool in a unit's environment		[]	
+890	tool-resolution-provision	owner	crates/forge-tools/src/resolve.rs:548	ToolResolver::values	values a tool's templates may name	crates/forge-packs/src/load/support/versions.rs:190	['DUP']	builds 'environment.<k>' names; the prefix is tested again in ops, launch and forge-packs load
+891	tool-resolution-provision	owner	crates/forge-tools/src/resolve.rs:561	ToolResolver::pin_search	pin found or why missing		[]	
+892	tool-resolution-provision	local	crates/forge-tools/src/resolve.rs:590	ToolResolver::pinned	found pin executable		[]	
+893	tool-resolution-provision	owner	crates/forge-tools/src/resolve.rs:594	ToolResolver::version_of	version of a found executable		[]	holds the per-run Mutex while running the version process
+894	tool-resolution-provision	owner	crates/forge-tools/src/resolve.rs:611	ToolResolver::ask_cached	version asked through the cache		[]	
+895	tool-resolution-provision	owner	crates/forge-tools/src/resolve.rs:627	ToolResolver::ask	version asked of an executable		['LIT']	VERSION_TIMEOUT 30 s const, not policy
+896	tool-resolution-provision	owner	crates/forge-tools/src/resolve.rs:642	executables	names the agent calls a tool by		[]	
+897	tool-resolution-provision	owner	crates/forge-tools/src/resolve.rs:655		table of resolutions			
+898	tool-resolution-provision	glue	crates/forge-tools/src/resolve.rs:661	ToolTable::new	empty tool table		[]	
+899	tool-resolution-provision	owner	crates/forge-tools/src/resolve.rs:666	ToolTable::resolve	resolution kept in the table		[]	
+900	tool-resolution-provision	glue	crates/forge-tools/src/resolve.rs:671	ToolTable::get	resolution already made		[]	
+901	tool-resolution-provision	glue	crates/forge-tools/src/resolve.rs:676	ToolTable::iter	every resolution of a table		[]	
+902	tool-resolution-provision	dead	crates/forge-tools/src/resolve.rs:713	ResolvedTool::subject	note subject of a resolved tool		['DEAD']	no caller anywhere
+903	tool-run	owner	crates/forge-tools/src/runner.rs:19		search path of executables	crates/forge-core/src/world/env.rs:128		Env::path_dirs is the inherited half
+904	tool-run	owner	crates/forge-tools/src/runner.rs:25	SearchPath::new	search path of exposed and inherited dirs		[]	
+905	tool-run	glue	crates/forge-tools/src/runner.rs:31	SearchPath::dirs	directories of a search path		['VIS']	no caller outside forge-tools
+906	tool-run	copy	crates/forge-tools/src/runner.rs:36	SearchPath::find	first executable named on the search path	crates/forge-core/src/world/env.rs:128;crates/forge-app/src/exec.rs:112	['DUP', 'VIS']	None for a name with '/'; Env::find_executable joins it; forge-app exec.rs on_path is a third copy with its own is_executable
+907	tool-run	owner	crates/forge-tools/src/runner.rs:44	SearchPath::value	PATH value of a search path		[]	
+908	tool-run	owner	crates/forge-tools/src/runner.rs:51		run that gave no output			
+909	tool-run	owner	crates/forge-tools/src/runner.rs:80	RunFailure::note	note of a run failure		[]	
+910	tool-run	owner	crates/forge-tools/src/runner.rs:92		tool runner			
+911	tool-run	glue	crates/forge-tools/src/runner.rs:100	ToolRunner::new	tool runner		[]	
+912	tool-run	glue	crates/forge-tools/src/runner.rs:105	ToolRunner::servers	servers a runner asks		[]	
+913	tool-run	owner	crates/forge-tools/src/runner.rs:111	ToolRunner::unserved	runner asking no server		[]	
+914	tool-run	glue	crates/forge-tools/src/runner.rs:116	ToolRunner::search	search path of a runner		[]	
+915	tool-run	owner	crates/forge-tools/src/runner.rs:122	ToolRunner::invocation	invocation of a tool argv		[]	
+916	tool-run	owner	crates/forge-tools/src/runner.rs:132	ToolRunner::run	output of a tool run		[]	
+917	sdk	copy	crates/forge-tools/src/sdk.rs:73	PackTools::run	reading of a pack code's operation run	crates/forge-check/src/exec/action/tool.rs:21;crates/forge-check/src/exec/action/once.rs:36;crates/forge-check/src/exec/action/once.rs:92	['SIZE', 'DUP', 'ERR']	91 lines; re-does forge-check reader setup: no 'dir' placeholder, report only when not Output, file None, no `each` groups; missing report -> read as empty
+918	sdk	copy	crates/forge-tools/src/sdk.rs:169	write_files	files a reader writes for a run	crates/forge-check/src/exec/action/tool.rs:223	['DUP']	Blocks refused here, written in forge-check; Data read from request vs catalog
+919	servers	local	crates/forge-tools/src/served.rs:19		time limit of a served ask	crates/forge-app/src/environments.rs:29		bare 60 s, not policy
+920	tool-resolution-provision	owner	crates/forge-tools/src/spec.rs:39	ToolSpecs::installer	installer of an ecosystem's packages		[]	
+921	tool-resolution-provision	owner	crates/forge-tools/src/versions.rs:150	version_in	version in a text		['VIS']	no caller outside forge-tools

@@ -1,0 +1,1276 @@
+[
+{
+"id": 3981,
+"label": "sha256_hex",
+"file": "crates/forge-tests/src/files.rs",
+"line": 12,
+"concept": "sha256 hex of bytes",
+"family": "paths-files",
+"kind": "copy",
+"same_as": [
+"crates/forge-core/src/hash.rs:11",
+"crates/forge-core/src/hash.rs:46"
+],
+"rules": [
+"DUP"
+],
+"note": "harness may not import forge_*; per-byte format! hex; agrees with hash::hex",
+"_src": "h17.jsonl"
+},
+{
+"id": 3982,
+"label": "file_sha256",
+"file": "crates/forge-tests/src/files.rs",
+"line": 18,
+"concept": "sha256 hex of a file",
+"family": "paths-files",
+"kind": "delegate",
+"same_as": [
+"crates/forge-core/src/hash.rs:51"
+],
+"rules": [],
+"note": "reads whole file then sha256_hex; product streams",
+"_src": "h17.jsonl"
+},
+{
+"id": 4053,
+"label": "write_mirror_config",
+"file": "crates/forge-tests/src/http.rs",
+"line": 194,
+"concept": "release mirror configuration file (downloads.yaml)",
+"family": "documents-config",
+"kind": "copy",
+"same_as": [
+"crates/forge-core/src/world/http.rs:125",
+"crates/forge-core/src/world/home.rs:299"
+],
+"rules": [],
+"note": "writes the format product reads; mirror value unquoted",
+"_src": "h17.jsonl"
+},
+{
+"id": 4093,
+"label": "names",
+"file": "crates/forge-tests/src/pack_test.rs",
+"line": 49,
+"concept": "pack test cases as trials",
+"family": "tests",
+"kind": "test",
+"same_as": [
+"crates/forge-app/src/pack/rules.rs:55",
+"crates/forge-app/src/pack/catalogue.rs:36",
+"crates/forge-tools/src/audit.rs:74"
+],
+"rules": [
+"DUP"
+],
+"note": "counts only value.tests.match/no_match: rule `fails` cases and catalogue cases (tests is a list) never become trials",
+"_src": "h17.jsonl"
+},
+{
+"id": 4102,
+"label": "ensure",
+"file": "crates/forge-tests/src/pack_test.rs",
+"line": 151,
+"concept": "pack test results written once per build",
+"family": "tests",
+"kind": "test",
+"same_as": [
+"crates/forge-tests/src/paths.rs:177",
+"crates/forge-tests/src/uv.rs:107"
+],
+"rules": [
+"ERR",
+"SIZE",
+"DUP"
+],
+"note": "runs, parses, writes and prunes in one 46-line fn; tmp-dir creation failure returns silently; age pruning duplicates clear_old_runs",
+"_src": "h17.jsonl"
+},
+{
+"type": "CASE_KEYS",
+"file": "crates/forge-tests/src/pack_test.rs",
+"line": 30,
+"concept": "test keys of an item holding cases",
+"family": "tests",
+"kind": "copy",
+"same_as": [
+"crates/forge-tools/src/audit.rs:74",
+"crates/forge-packs/src/model/items.rs:1033"
+],
+"note": "lacks `fails`; catalogue tests are a list, not keyed",
+"_src": "h17.jsonl"
+},
+{
+"id": 4,
+"label": "activate",
+"file": "crates/forge-app/src/activate.rs",
+"line": 105,
+"concept": "forge activate command",
+"family": "hooks-session",
+"kind": "owner",
+"same_as": [
+"crates/forge-app/src/exec.rs:40"
+],
+"rules": [
+"DOC",
+"ERR",
+"DUP"
+],
+"note": "writes std::io::stdout directly (not Out) and returns u8 (not Exit); write_json error dropped; kept-per-session-plan mechanism same as exec launch.json",
+"_src": "p00.jsonl"
+},
+{
+"id": 7,
+"label": "quoted",
+"file": "crates/forge-app/src/activate.rs",
+"line": 171,
+"concept": "shell quoting of a word",
+"family": "other",
+"kind": "copy",
+"same_as": [
+"crates/forge-core/src/shell.rs:4",
+"crates/forge-app/src/servers.rs:441",
+"crates/forge-app/src/exec.rs:93"
+],
+"rules": [
+"DUP"
+],
+"note": "always single-quotes; forge_core::shell::quote leaves safe words bare. Same quoting of ' as core",
+"_src": "p00.jsonl"
+},
+{
+"id": 11,
+"label": "claude_code_refusal",
+"file": "crates/forge-app/src/apply/ask.rs",
+"line": 35,
+"concept": "whether this Claude Code is new enough",
+"family": "apply-writing",
+"kind": "owner",
+"same_as": [
+"crates/forge-core/src/world/env.rs:128"
+],
+"rules": [
+"INV7",
+"ERR",
+"DOC",
+"DUP"
+],
+"note": "own PATH lookup with is_file (find_executable needs exec bit); unparsable CLAUDE_CODE_MIN -> Ok; no claude -> Ok though comment says 12.6 refuses; unreadable version -> 'not found'",
+"_src": "p00.jsonl"
+},
+{
+"id": 116,
+"label": "on_path",
+"file": "crates/forge-app/src/exec.rs",
+"line": 112,
+"concept": "first executable on PATH outside Forge's launchers",
+"family": "paths-files",
+"kind": "copy",
+"same_as": [
+"crates/forge-core/src/world/env.rs:128",
+"crates/forge-app/src/wiring.rs:300"
+],
+"rules": [
+"DUP"
+],
+"note": "find_executable plus the launcher filter ToolBase also applies",
+"_src": "p00.jsonl"
+},
+{
+"id": 621,
+"label": "ProjectServers::installed",
+"file": "crates/forge-app/src/servers.rs",
+"line": 365,
+"concept": "installed version of a package",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-app/src/wiring.rs:113",
+"crates/forge-model/src/plan.rs:922"
+],
+"rules": [
+"DUP"
+],
+"note": "Version::coerce of manifest; wiring parses strictly; dep lookup copies plan.rs dep_of",
+"_src": "p00.jsonl"
+},
+{
+"id": 624,
+"label": "shell_word",
+"file": "crates/forge-app/src/servers.rs",
+"line": 441,
+"concept": "shell quoting of a word",
+"family": "other",
+"kind": "copy",
+"same_as": [
+"crates/forge-core/src/shell.rs:4",
+"crates/forge-app/src/activate.rs:171",
+"crates/forge-app/src/exec.rs:93"
+],
+"rules": [
+"DUP"
+],
+"note": "safe set lacks '%' (core has it)",
+"_src": "p00.jsonl"
+},
+{
+"id": 663,
+"label": "ToolsConfigured::new",
+"file": "crates/forge-app/src/wiring.rs",
+"line": 371,
+"concept": "tools-configured answer",
+"family": "conditions-plan",
+"kind": "copy",
+"same_as": [
+"crates/forge-app/src/hook/runtime/planning.rs:244"
+],
+"rules": [
+"DUP",
+"VIS"
+],
+"note": "hook has its own ToolsConfigured with 'asked'",
+"_src": "p00.jsonl"
+},
+{
+"id": 665,
+"label": "ToolsConfigured::project_configures",
+"file": "crates/forge-app/src/wiring.rs",
+"line": 381,
+"concept": "whether the project configures a tool",
+"family": "conditions-plan",
+"kind": "copy",
+"same_as": [
+"crates/forge-app/src/hook/runtime/planning.rs:264"
+],
+"rules": [
+"DUP"
+],
+"note": "identical body",
+"_src": "p00.jsonl"
+},
+{
+"type": "ToolsConfigured",
+"file": "crates/forge-app/src/wiring.rs",
+"line": 364,
+"concept": "tool table's answer to configured",
+"family": "conditions-plan",
+"kind": "copy",
+"same_as": [
+"crates/forge-app/src/hook/runtime/planning.rs:244"
+],
+"note": "hook planning defines its own struct of the same name",
+"_src": "p00.jsonl"
+},
+{
+"id": 162,
+"label": "session_env",
+"file": "crates/forge-app/src/hook/decide/events.rs",
+"line": 60,
+"concept": "how the session's commands reach exposed tools and personal layers",
+"family": "hooks-session",
+"kind": "owner",
+"same_as": [
+"crates/forge-app/src/activate.rs:37",
+"crates/forge-core/src/shell.rs:4"
+],
+"rules": [
+"DUP"
+],
+"note": "export lines quote by hand: PATH dir unquoted, var as '{}' without escaping; forge_core::shell::quote exists",
+"_src": "p01.jsonl"
+},
+{
+"id": 571,
+"label": "Sources::why_not_in",
+"file": "crates/forge-app/src/report/sources/rules.rs",
+"line": 73,
+"concept": "why an enforcement is not enforced in a unit",
+"family": "report-status",
+"kind": "owner",
+"same_as": [
+"crates/forge-app/src/pack/project.rs:75"
+],
+"rules": [],
+"note": "uses Enforcement::tools, which omits extension and {op:} tools",
+"_src": "p02.jsonl"
+},
+{
+"id": 803,
+"label": "is_hash",
+"file": "crates/forge-apply/src/record.rs",
+"line": 237,
+"concept": "whether a text is a lowercase sha256",
+"family": "state-cache",
+"kind": "copy",
+"same_as": [
+"crates/forge-core/src/hash.rs:33"
+],
+"rules": [
+"DUP",
+"LIT"
+],
+"note": "Sha256Hex::parse accepts uppercase and normalises; this refuses uppercase. Record hashes stay String.",
+"_src": "p03.jsonl"
+},
+{
+"id": 865,
+"label": "SelectorConfig::load",
+"file": "crates/forge-capabilities/src/config.rs",
+"line": 67,
+"concept": "selector configuration in effect",
+"family": "documents-config",
+"kind": "owner",
+"same_as": [
+"crates/forge-core/src/world/http.rs:154"
+],
+"rules": [
+"DUP"
+],
+"note": "absent file -> shipped; same 'optional user YAML file, NotFound means default' shape as Http::mirror and every read_optional",
+"_src": "p04.jsonl"
+},
+{
+"id": 866,
+"label": "SelectorConfig::parse",
+"file": "crates/forge-capabilities/src/config.rs",
+"line": 78,
+"concept": "parse of the selector configuration",
+"family": "documents-config",
+"kind": "owner",
+"same_as": [
+"crates/forge-capabilities/src/triggers.rs:170",
+"crates/forge-core/src/world/http.rs:154"
+],
+"rules": [
+"DR1"
+],
+"note": "strict YAML->ConfigFile->checks; endpoint scheme (https) not validated at load: http:// endpoint surfaces later as Unreachable at each call",
+"_src": "p04.jsonl"
+},
+{
+"id": 1261,
+"label": "quoted_list",
+"file": "crates/forge-check/src/exec/shell.rs",
+"line": 168,
+"concept": "shell quoting of a list of words",
+"family": "notes-text-output",
+"kind": "copy",
+"same_as": [
+"crates/forge-core/src/shell.rs:14"
+],
+"rules": [
+"DUP"
+],
+"note": "identical to shell::join",
+"_src": "p05.jsonl"
+},
+{
+"id": 1770,
+"label": "Version::coerce",
+"file": "crates/forge-core/src/version.rs",
+"line": 33,
+"concept": "version coerced from a text",
+"family": "project-facts",
+"kind": "owner",
+"same_as": [
+"crates/forge-sdk/src/version.rs:22",
+"crates/forge-packs/src/load/support/versions.rs:15",
+"crates/forge-check/src/exec/keys/ops/versions.rs:65"
+],
+"rules": [
+"DUP"
+],
+"note": "versions.rs full_version reads v?N[.N[.N]] with 9999 for missing parts; packs versions accepts dotted then coerces",
+"_src": "p07.jsonl"
+},
+{
+"id": 1830,
+"label": "Git::resolve",
+"file": "crates/forge-core/src/world/git.rs",
+"line": 68,
+"concept": "real git behind the macos shim",
+"family": "git-change-turn",
+"kind": "local",
+"same_as": [
+"crates/forge-core/src/platform.rs:45"
+],
+"rules": [
+"LIT",
+"ERR"
+],
+"note": "cfg!(target_os) and /usr/bin/git literals; fact write error ignored (documented)",
+"_src": "p07.jsonl"
+},
+{
+"id": 2125,
+"label": "Python::unimportable",
+"file": "crates/forge-ecosystems/src/python/types.rs",
+"line": 86,
+"concept": "why packages cannot be imported where the server checks",
+"family": "servers",
+"kind": "owner",
+"same_as": [
+"crates/forge-packs/src/model/tool_diagnostics.rs:111"
+],
+"rules": [
+"DUP",
+"DR1",
+"ERR"
+],
+"note": "re-matches the tool's unresolved line itself: rebuilds `[code] message`, ignores `relative`, recompiled with regex (invalid -> None silently)",
+"_src": "p08.jsonl"
+},
+{
+"id": 2682,
+"label": "SimpleCommand::text_from",
+"file": "crates/forge-guard/src/line/mod.rs",
+"line": 151,
+"concept": "command text from a word on, words with whitespace single-quoted",
+"family": "notes-text-output",
+"kind": "copy",
+"same_as": [
+"crates/forge-core/src/shell.rs:14"
+],
+"rules": [
+"DUP"
+],
+"note": "forge_core::shell::join quotes correctly; this one does not escape ' and leaves ; $ * bare",
+"_src": "p10.jsonl"
+},
+{
+"id": 2723,
+"label": "join_texts",
+"file": "crates/forge-guard/src/line/walk/run.rs",
+"line": 227,
+"concept": "words joined by spaces",
+"family": "notes-text-output",
+"kind": "local",
+"same_as": [
+"crates/forge-guard/src/line/mod.rs:151",
+"crates/forge-core/src/shell.rs:14"
+],
+"rules": [],
+"note": "unquoted join for nested text (eval arguments); differs from text_from by design",
+"_src": "p10.jsonl"
+},
+{
+"id": 3018,
+"label": "leave_formatted",
+"file": "crates/forge-model/src/plan.rs",
+"line": 802,
+"concept": "formatter scopes left out of unformatted rules",
+"family": "conditions-plan",
+"kind": "copy",
+"same_as": [
+"crates/forge-apply/src/desired/formatters.rs:40"
+],
+"rules": [
+"DUP"
+],
+"note": "formatter = Run enforcement of phase Format in effect; forge-apply's formatter = a called tool op with formats:true",
+"_src": "p11.jsonl"
+},
+{
+"type": "LAUNCHED_VERSION_VAR",
+"file": "crates/forge-launcher/src/lib.rs",
+"line": 34,
+"concept": "variable naming the launched version",
+"family": "other",
+"kind": "copy",
+"same_as": [
+"crates/forge-core/src/world/env.rs:214"
+],
+"note": "'FORGE_LAUNCHED_VERSION' also literal in forge-core Env::launched_version",
+"_src": "p11.jsonl"
+},
+{
+"type": "Installs",
+"file": "crates/forge-packs/src/model/grep.rs",
+"line": 114,
+"concept": "installs reporting of a records grep",
+"family": "packs-loading-model",
+"kind": "owner",
+"same_as": [
+"crates/forge-packs/src/model/tool_provision.rs:94"
+],
+"note": "NAME clash with tool_provision::Installs",
+"_src": "p13.jsonl"
+},
+{
+"type": "Need (enforcement)",
+"file": "crates/forge-packs/src/model/items.rs",
+"line": 220,
+"concept": "package an enforcement needs installed",
+"family": "packs-loading-model",
+"kind": "dead",
+"same_as": [
+"crates/forge-packs/src/model/support.rs:372"
+],
+"note": "never read after load; NAME clash with support::Need",
+"_src": "p13.jsonl"
+},
+{
+"type": "Os",
+"file": "crates/forge-packs/src/model/items.rs",
+"line": 790,
+"concept": "operating system of a sandbox entry",
+"family": "packs-loading-model",
+"kind": "copy",
+"same_as": [
+"crates/forge-core/src/platform.rs:7"
+],
+"note": "forge-core Os (Linux/Darwin) mapped with catch-all in forge-app pipeline.rs:110",
+"_src": "p13.jsonl"
+},
+{
+"type": "Each (role)",
+"file": "crates/forge-packs/src/model/role_config.rs",
+"line": 42,
+"concept": "each matching file as a source",
+"family": "project-facts",
+"kind": "owner",
+"same_as": [
+"crates/forge-packs/src/model/support.rs:129",
+"crates/forge-packs/src/model/tool_reader.rs:77"
+],
+"note": "NAME clash x3",
+"_src": "p13.jsonl"
+},
+{
+"type": "Source (role)",
+"file": "crates/forge-packs/src/model/role_config.rs",
+"line": 77,
+"concept": "where a role part reads",
+"family": "project-facts",
+"kind": "owner",
+"same_as": [
+"crates/forge-packs/src/model/tool_reader.rs:343"
+],
+"note": "NAME clash with tool_reader::Source; key split by forge-model",
+"_src": "p13.jsonl"
+},
+{
+"id": 3714,
+"label": "hash",
+"file": "crates/forge-sdk/src/lsp.rs",
+"line": 288,
+"concept": "identity hash of a text",
+"family": "servers",
+"kind": "copy",
+"same_as": [
+"crates/forge-core/src/hash.rs:51"
+],
+"rules": [
+"DUP"
+],
+"note": "std DefaultHasher; forge-core owns hashing (Sha256Hex)",
+"_src": "p14.jsonl"
+},
+{
+"id": 3810,
+"label": "StartLock::take",
+"file": "crates/forge-services/src/lock.rs",
+"line": 19,
+"concept": "taking a server's start lock",
+"family": "state-cache",
+"kind": "copy",
+"same_as": [
+"crates/forge-core/src/release.rs:41",
+"crates/forge-launcher/src/download.rs:87"
+],
+"rules": [
+"DUP"
+],
+"note": "open-with-dir part is release::lock_file verbatim; wait loop is its own poll loop",
+"_src": "p15.jsonl"
+},
+{
+"type": "StartLock",
+"file": "crates/forge-services/src/lock.rs",
+"line": 13,
+"concept": "a held start lock",
+"family": "state-cache",
+"kind": "owner",
+"same_as": [
+"crates/forge-core/src/release.rs:41"
+],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"id": 5697,
+"label": "code_place",
+"file": "crates/forge-tools/src/config/mod.rs",
+"line": 372,
+"concept": "config place of a code",
+"family": "documents-config",
+"kind": "owner",
+"same_as": [
+"crates/forge-tools/src/read/lines.rs:12"
+],
+"rules": [
+"DUP"
+],
+"note": "named-groups-of-a-match extraction inlined (same as lines::fields_of)",
+"_src": "p16.jsonl"
+},
+{
+"id": 5877,
+"label": "PackTools::run",
+"file": "crates/forge-tools/src/sdk.rs",
+"line": 73,
+"concept": "reading of a pack code's operation run",
+"family": "sdk",
+"kind": "copy",
+"same_as": [
+"crates/forge-check/src/exec/action/tool.rs:21",
+"crates/forge-check/src/exec/action/once.rs:36",
+"crates/forge-check/src/exec/action/once.rs:92"
+],
+"rules": [
+"SIZE",
+"DUP",
+"ERR"
+],
+"note": "91 lines; re-does forge-check reader setup: no 'dir' placeholder, report only when not Output, file None, no `each` groups; missing report -> read as empty",
+"_src": "p16.jsonl"
+},
+{
+"id": 5878,
+"label": "write_files",
+"file": "crates/forge-tools/src/sdk.rs",
+"line": 169,
+"concept": "files a reader writes for a run",
+"family": "sdk",
+"kind": "copy",
+"same_as": [
+"crates/forge-check/src/exec/action/tool.rs:223"
+],
+"rules": [
+"DUP"
+],
+"note": "Blocks refused here, written in forge-check; Data read from request vs catalog",
+"_src": "p16.jsonl"
+},
+{
+"type": "ASK_LIMIT",
+"file": "crates/forge-tools/src/served.rs",
+"line": 19,
+"concept": "time limit of a served ask",
+"family": "servers",
+"kind": "local",
+"same_as": [
+"crates/forge-app/src/environments.rs:29"
+],
+"note": "bare 60 s, not policy",
+"_src": "p16.jsonl"
+},
+{
+"item": "01.16",
+"concept": "bundled-only pack powers",
+"family": "spec",
+"topic": "packs-loading-model",
+"same_as": [
+"02.42",
+"06.84"
+],
+"note": "pack extensions and tool provisioning are bundled-only",
+"_src": "s27.jsonl"
+},
+{
+"item": "02.62",
+"concept": "which test cases pack test runs",
+"family": "spec",
+"topic": "cli-composition",
+"same_as": [
+"04.81"
+],
+"note": "names rules and policies only; code also runs catalogue cases (pack/test.rs catalogue_cases)",
+"_src": "s27.jsonl"
+},
+{
+"item": "02.64",
+"concept": "pass of a test case",
+"family": "spec",
+"topic": "cli-composition",
+"same_as": [
+"04.81"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "03.66",
+"concept": "environment entry chosen for a unit",
+"family": "spec",
+"topic": "ecosystems",
+"same_as": [
+"03.70",
+"06.17"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "03.70",
+"concept": "one environment for every reader in a run",
+"family": "spec",
+"topic": "ecosystems",
+"same_as": [
+"06.17",
+"06.121",
+"08.45",
+"08.44",
+"06.39",
+"06.150"
+],
+"note": "status names where and which way",
+"_src": "s27.jsonl"
+},
+{
+"item": "03.57",
+"concept": "locks engine data",
+"family": "spec",
+"topic": "pack-data",
+"same_as": [
+"04.72",
+"04.64"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "03.63",
+"concept": "test-blocks engine data",
+"family": "spec",
+"topic": "pack-data",
+"same_as": [
+"04.72"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "04.24",
+"concept": "ratchet count over a change",
+"family": "spec",
+"topic": "git-change-turn",
+"same_as": [
+"04.30"
+],
+"note": "deleted files at base copy",
+"_src": "s27.jsonl"
+},
+{
+"item": "04.63",
+"concept": "related files naming",
+"family": "spec",
+"topic": "paths-files",
+"same_as": [
+"04.129"
+],
+"note": "SIZE",
+"_src": "s27.jsonl"
+},
+{
+"item": "04.78",
+"concept": "fix action order",
+"family": "spec",
+"topic": "apply-writing",
+"same_as": [
+"08.31"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "04.83",
+"concept": "shape and install of a rule test case",
+"family": "spec",
+"topic": "test-harness",
+"same_as": [
+"02.63"
+],
+"note": "SIZE: fixture, text case, deps, install, fails",
+"_src": "s27.jsonl"
+},
+{
+"item": "04.84",
+"concept": "how a rule test case is judged",
+"family": "spec",
+"topic": "test-harness",
+"same_as": [
+"02.63",
+"02.64"
+],
+"note": "02.64 says no_match passes with no finding; 04.84 says no error (advice allowed); 32-case split, worker pool",
+"_src": "s27.jsonl"
+},
+{
+"item": "05.62",
+"concept": "capability has no test cases",
+"family": "spec",
+"topic": "test-harness",
+"same_as": [
+"02.63"
+],
+"note": "Formats table still lists `tests.selected` and `tests.not_selected`",
+"_src": "s27.jsonl"
+},
+{
+"item": "05.80",
+"concept": "apply rounds after a setup",
+"family": "spec",
+"topic": "apply-writing",
+"same_as": [
+"06.99"
+],
+"note": "at most three rounds",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.4",
+"concept": "project tool without provision or serve",
+"family": "spec",
+"topic": "packs-loading-model",
+"same_as": [
+"01.16",
+"06.84"
+],
+"note": "message text given",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.12",
+"concept": "kept version of an executable",
+"family": "spec",
+"topic": "state-cache",
+"same_as": [
+"03.65",
+"03.68",
+"06.151"
+],
+"note": "identity path/size/mtime + resolved file; 200 entries (forge-tools versions.rs ENTRIES); a second file identity beside 03.65's",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.29",
+"concept": "note of an unavailable reason",
+"family": "spec",
+"topic": "notes-text-output",
+"same_as": [
+"06.36",
+"06.25"
+],
+"note": "code forge-tools resolve.rs Unavailable matches the 7 reasons; not-covered text identical to 06.36's refusal text",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.152",
+"concept": "server configuration templates",
+"family": "spec",
+"topic": "servers",
+"same_as": [
+"06.150",
+"06.121"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.42",
+"concept": "version problem lines",
+"family": "spec",
+"topic": "report-status",
+"same_as": [
+"06.37",
+"06.35",
+"06.36"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.145",
+"concept": "where codes go in a config",
+"family": "spec",
+"topic": "documents-config",
+"same_as": [
+"04.43",
+"06.146"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.66",
+"concept": "personal layer of a directory",
+"family": "spec",
+"topic": "documents-config",
+"same_as": [
+"06.56",
+"06.45"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.98",
+"concept": "apply note when downloads are off",
+"family": "spec",
+"topic": "notes-text-output",
+"same_as": [
+"06.96"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.100",
+"concept": "path directory of a pin",
+"family": "spec",
+"topic": "state-cache",
+"same_as": [
+"06.23"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.115",
+"concept": "start lock of a server",
+"family": "spec",
+"topic": "servers",
+"same_as": [
+"06.86"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.120",
+"concept": "server executables resolution",
+"family": "spec",
+"topic": "servers",
+"same_as": [
+"06.11",
+"06.123"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.155",
+"concept": "served operation",
+"family": "spec",
+"topic": "servers",
+"same_as": [
+"06.43",
+"06.160",
+"06.156"
+],
+"note": "SIZE: the longest item; diagnostics, formatting, json and line output",
+"_src": "s27.jsonl"
+},
+{
+"item": "07.37",
+"concept": "readers of pack settings",
+"family": "spec",
+"topic": "documents-config",
+"same_as": [
+"04.73"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "08.6",
+"concept": "run policy table",
+"family": "spec",
+"topic": "git-change-turn",
+"same_as": [
+"01.31",
+"04.16",
+"04.76"
+],
+"note": "one cell per behaviour; code forge-check policy.rs (CAP 15, budgets 45/300/1800, ACTION_TIMEOUT 300)",
+"_src": "s27.jsonl"
+},
+{
+"item": "08.27",
+"concept": "not-due rule run",
+"family": "spec",
+"topic": "report-status",
+"same_as": [
+"08.22"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "08.29",
+"concept": "skipped rule run and its notes",
+"family": "spec",
+"topic": "report-status",
+"same_as": [
+"04.12",
+"04.28",
+"06.29",
+"08.31"
+],
+"note": "code forge-check outcome.rs Skip::note, run/finish.rs:67",
+"_src": "s27.jsonl"
+},
+{
+"item": "08.33",
+"concept": "Forge failure in a rule run",
+"family": "spec",
+"topic": "report-status",
+"same_as": [
+"04.130",
+"01.4"
+],
+"note": "shell note with `(<why>)`; 04.130 states it without",
+"_src": "s27.jsonl"
+},
+{
+"item": "08.45",
+"concept": "unresolved imports as machine state",
+"family": "spec",
+"topic": "git-change-turn",
+"same_as": [
+"06.82"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "08.64",
+"concept": "extension runs tools by operation",
+"family": "spec",
+"topic": "sdk",
+"same_as": [
+"06.43"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "08.63",
+"concept": "run scratch directory",
+"family": "spec",
+"topic": "state-cache",
+"same_as": [
+"04.73",
+"12.44"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "09.112",
+"concept": "hook cost independent of repository size",
+"family": "spec",
+"topic": "hooks-session",
+"same_as": [
+"01.32"
+],
+"note": "'about as much': not a deterministic observable",
+"_src": "s27.jsonl"
+},
+{
+"item": "09.50",
+"concept": "test-edit ask",
+"family": "spec",
+"topic": "guard-commands",
+"same_as": [
+"04.72",
+"03.63"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "10.13",
+"concept": "Forge's writes formatted as the project's formatter",
+"family": "spec",
+"topic": "apply-writing",
+"same_as": [
+"06.148"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "10.84",
+"concept": "Tools stage",
+"family": "spec",
+"topic": "cli-composition",
+"same_as": [
+"06.99"
+],
+"note": "refers to 06.98 for the tools installed; the item that says which tools apply installs is 06.99",
+"_src": "s27.jsonl"
+},
+{
+"item": "12.1",
+"concept": "release assets",
+"family": "spec",
+"topic": "docs-ci",
+"same_as": [
+"12.31"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "12.10",
+"concept": "install.sh download source",
+"family": "spec",
+"topic": "docs-ci",
+"same_as": [
+"12.31",
+"12.35"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "12.11",
+"concept": "install.sh checksum",
+"family": "spec",
+"topic": "docs-ci",
+"same_as": [
+"12.31"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "12.25",
+"concept": "pinned version not cached",
+"family": "spec",
+"topic": "cli-composition",
+"same_as": [
+"12.26",
+"06.96"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "12.32",
+"concept": "pinned release unpack and lock",
+"family": "spec",
+"topic": "state-cache",
+"same_as": [
+"06.86"
+],
+"note": "same lock pattern as tool installs",
+"_src": "s27.jsonl"
+},
+{
+"item": "12.36",
+"concept": "self update",
+"family": "spec",
+"topic": "cli-composition",
+"same_as": [
+"12.31"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "12.49",
+"concept": "config root",
+"family": "spec",
+"topic": "state-cache",
+"same_as": [
+"05.47",
+"12.54"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"id": 4502,
+"label": "env_with_gg",
+"file": "crates/forge-tests/tests/forge/s03_conditions/environments.rs",
+"line": 42,
+"concept": "environment bin holding gg",
+"family": "test-harness",
+"kind": "local",
+"same_as": [
+"crates/forge-tests/src/gg.rs:26"
+],
+"rules": [],
+"note": "",
+"_src": "t18.jsonl"
+},
+{
+"id": 4837,
+"label": "uv_exe",
+"file": "crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs",
+"line": 49,
+"concept": "executable of Forge's uv pin",
+"family": "test-harness",
+"kind": "copy",
+"same_as": [
+"crates/forge-tests/src/uv.rs:28"
+],
+"rules": [],
+"note": "second way to get the uv pin: installs it through a throwaway forge check; uv::pinned_uv reads Forge's copy else downloads, and ignores the read-only tool cache installed_pin reads",
+"_src": "t19.jsonl"
+},
+{
+"id": 4945,
+"label": "pin_dir",
+"file": "crates/forge-tests/tests/forge/s06_tools/provisioning.rs",
+"line": 12,
+"concept": "pin directory of a tool version in the cache",
+"family": "test-harness",
+"kind": "copy",
+"same_as": [
+"crates/forge-core/src/world/home.rs:78",
+"crates/forge-tests/src/fixtures.rs:220"
+],
+"rules": [
+"DUP"
+],
+"note": "re-derives <cache>/tools/<tool>/<version>; also inline in s06_84/88/96/97 and fixtures installed_pin",
+"_src": "t20.jsonl"
+},
+{
+"id": 5090,
+"label": "actionlint_exe",
+"file": "crates/forge-tests/tests/forge/s06_tools/support.rs",
+"line": 79,
+"concept": "installed actionlint pin executable",
+"family": "test-harness",
+"kind": "delegate",
+"same_as": [
+"crates/forge-tests/src/fixtures.rs:220"
+],
+"rules": [
+"LIT"
+],
+"note": "passes literal \"actionlint\" twice beside ACTIONLINT const",
+"_src": "t20.jsonl"
+},
+{
+"id": 5603,
+"label": "s12_54_release_downloads_go_through_the_mirror",
+"file": "crates/forge-tests/tests/forge/s12_distribution/launcher.rs",
+"line": 245,
+"concept": "12.54 release downloads go through the mirror",
+"family": "tests",
+"kind": "test",
+"same_as": [
+"crates/forge-core/src/world/env.rs:15"
+],
+"rules": [],
+"note": "repository URL literal; remove_file(cached_release)+release_server setup repeated in s12_25/26/31/32/34/35/54 and s12_47",
+"_src": "t21.jsonl"
+}
+]

@@ -1,0 +1,51 @@
+- repo path of abs path: relpath::relative_to owner; copies app exec.rs:51 capability.rs:20 pipeline.rs:137 hook/cache.rs:353,384; capabilities digest.rs:92; check base_tree.rs:128 exec/action.rs:183; eco python/types.rs:397 ts/types.rs:316 python/environment.rs:54; guard discard.rs:49 permission.rs:161 context.rs:66; tools served.rs:35,84,129 unit.rs:39
+- unit-relative path: no owner; units.rs:171,190 check exec/files.rs:59 once.rs:39 exec/mod.rs:184 steps.rs:203 jobs.rs:275 sdk action.rs:171 app runtime/mod.rs:307
+- path at/below dir: place.rs:74 cache.rs:50 propose.rs:324 exec/mod.rs:293 keys/tree.rs:98 steps.rs:153 condor.rs:212 whole.rs:99 ext support/mod.rs:191 units.rs:122,192 parts.rs:109 served.rs:153 launch.rs:175 discard.rs:57 package.rs:135
+- pack within pack (string): checks.rs:364 test.rs:42 report/mod.rs:387 vs PackId::is_within
+- id last/parent: app apply/tour.rs:43,85,158 report/text.rs:176 decide/norms.rs:11 cli tour.rs:473,494 vs ids.rs last/parent/ancestors
+- dir_of: catalogue.rs:68 (pub, diff on trailing /) model files.rs:232 apply tools.rs:109 propose.rs:117 check action/tool.rs:111 keys/tree.rs:152 tools config/mod.rs:49 app servers.rs:336 discard.rs:45
+- join: model files.rs:220 tools config/mod.rs:37 apply setup/mod.rs:103 check exec/mod.rs:188 vs relpath::join
+- basename no owner: place.rs:80 action/tool.rs:189 keys/tree.rs:103 files/sets.rs:18 functions/tests.rs:137 locks.rs:183 supply_chain mod.rs:172 scope.rs:140 checks.rs:212 data.rs:261 packs files.rs:92
+- tool-printed path -> repo path: check exec/action.rs:179 vs tools read/mod.rs:240
+- durations: install timeout app pack/install.rs:21 600s vs tools provision.rs:85 900s; default action timeout packs enforce.rs:249 vs check policy.rs:249; ASK_LIMIT env 20s vs served 60 vs WAITS.question 20; HOOK_WAITS bare; snapshot.rs:236 30s bare; judge.rs:31,100; runtime/mod.rs:52,58; connections.rs:259; eco socket.rs:17 probe.rs:28; tools provided.rs:17 resolve.rs:224; polls 50/20/50
+- pid unique names: check.rs:97 audit.rs:160,234 pack/test.rs:56 runtime/types.rs:205 run.rs:169 ports.rs:111 socket.rs:38
+- state paths outside Home: exec.rs:44,68 activate.rs:109 provision.rs:408 remove.rs:40 (copy of machine_record)
+- JSON state read/write: app hook/store.rs:139/145 owner (used by exec.rs, activate.rs outside hook); tools versions.rs:77/137 (redundant create_dir_all; corrupt->default), provision.rs:413/435; services start.rs:60-72; capabilities store.rs; app exec.rs:68 plan_key reads plan cache JSON Value "key" (DR9 second reader of PlanCache format hook/cache.rs:419)
+- private dir 0700: app hook/store.rs:133 vs capabilities store.rs:119-120
+- append log open: app runtime/effects.rs:30, capabilities log.rs:91, services server.rs:125, core debug.rs:16
+- lock file: core release::lock_file owner; copies services lock.rs:21-28, tools provision.rs:420-423 (File::create truncates)
+- exec script write 0755: core write_atomic_mode(Set) owner; copies app pack/policy.rs:116, check exec/shell.rs:244-250, tools provision.rs:590-594 (non-atomic); app exec.rs uses owner
+- launcher script "#!/bin/sh exec ... $@": app exec.rs:93, check shell.rs:242, tools provision.rs:590
+- shell quote: core shell::quote; copies app exec.rs:93 (always quotes), servers.rs:441 shell_word (safe set lacks %), activate.rs:171
+- is_executable: core fs.rs:58; copies app exec.rs:123, guard context.rs:30 (pure crate fs)
+- find executable on PATH: Env::find_executable; copies tools runner.rs:40, app exec.rs:110
+- normalize lexical: relpath::normalize_lexically; copy tools served.rs:137 normal (diff ../x -> x)
+- replaced-text copy: core fs::copy_replacing bytes vs tools ops.rs:153 Copies::text str (non-UTF8 -> None)
+- reader writes files: check exec/action/tool.rs:222 vs tools sdk.rs:168; data_entry check action.rs:204 vs tools sdk.rs:198 (parse "<data>.<key>" at use, DR1); data_list vs kept_codes
+- files an action changed: check exec/action.rs:228 changed vs fix.rs:21
+- command_line (cd {unit} && ...) unit unquoted: check exec/action.rs:216 defect
+- file identity: model ports.rs:55 (ns), tools launch.rs:126 (ns), tools versions.rs:26 (s), app environments.rs:299 (s), eco reach.rs:15, ports.rs:103 ns closure dup
+- model ports.rs: std::fs in Pure crate (WorkTree, MemoryFile); MemoryFile::keep copy of write_atomic (pid aside name)
+- RecValue::value parse error -> Null (apply record.rs:58) ERR
+- remove.rs:40 record.toml literal copy of Home::machine_record; is_file meaning; PathBuf::from("/") root
+- atomic symlink replace: tools provision/path.rs:40-46 (tempfile) vs services socket.rs:30-41 (pid tmp name)
+- COMPAT: tools provision/path.rs:34 "an earlier layout left" gives way
+- extensions write scratch files directly (INV5, no sdk owner): tflint.rs:90-97,156; condor.rs:220; whole.rs:116; squawk.rs:60,75; specs.rs:148; helm/lint.rs:78
+- package.json dependency sections list: ext npm.rs:13 NPM_SECTIONS vs eco typescript/mod.rs:202
+- 16-hex digest of path: core RepoId::of_physical_path home.rs:33 vs services socket.rs:26; Fingerprint::of server.rs:104 not Sha256Hex; tests state.rs:16 repo_id (display lossy) test copy
+- lone placeholder: services types/config.rs:230, tools served.rs:250, packs policy.rs:135 (no brace filter); flagged {name:flag}: tools ops.rs:319 value_words vs launch.rs:114 flagged
+- tests find_on_path paths.rs:227 (is_file not executable) test copy
+- config table read by dialect: tools config DialectKind::of_file owner; copies sdk action.rs:259-270 (ends_with .toml else strict JSON, '.'-split), ext test_runners/edit.rs:57-61, ext kubernetes manifests.rs:49,84, openapi specs.rs:63
+- toml table walk: core toml_doc::table_mut owner; copy eco python/mod.rs:208-216 (non-implicit)
+- JSON pointer segments: apply setup/edit.rs:38, packs model/support.rs:544, tools config/mod.rs:306; encode packs issues.rs:173, tools config/mod.rs:353
+- backslash->slash on unix paths: app capability.rs:22 pipeline.rs:138 eco python/types.rs:353 ts/types.rs:313 guard permission.rs:160 model roles/source.rs:119
+- path shown to person: guard context.rs:64, capabilities digest.rs:89, tools unit.rs:37, app hook/cache.rs:353, apply desired/mod.rs:244
+- launcher pin.rs: second reader of forge.lock (documented) DR9
+- self_update.rs:30 toml::from_str outside toml_doc; :85-88 copy+rename fixed name ".update" vs write_atomic
+- statusline.rs:17 parses Claude Code statusline JSON outside host (INV7), unwrap_or_default ERR; host/wire.rs:209 stdin unparsable -> {} ERR; rpc.rs:51,122 non-JSON -> Null ERR
+- venv site-packages: eco environment.rs:71 (lib,lib64) vs reach.rs:265 (lib, Lib) DIFF; venv interpreter: probe.rs:57 (python3, python, Scripts) vs environment.rs:118 (bin/python only) DIFF
+- docker socket.rs:43 HOME via ports.var vs Home
+- recursive dir walk: packs source.rs:203, app pack/files.rs:26, app hook/cache.rs:345 add_tree, check base_tree.rs:74/99, (tests files.rs:51)
+- lossy text of file: check change.rs:147, functions/mod.rs:129, eco lsp.rs:254, app runtime/mod.rs:343 vs read_to_string strict elsewhere (runtime/mod.rs:301)
+- slash->dash file name of ids: app pack/policy.rs:180 catalogue.rs:43 apply norms.rs:21 check shell.rs:233 tool.rs:96-97 code.rs:142 ext helm lint.rs:79 ; collision a/b-c vs a-b/c
+- state paths outside Home: check scratch.rs:16 runs/, run.rs:205 rules/; app pack/files.rs:67 knows services TYPES_STEM

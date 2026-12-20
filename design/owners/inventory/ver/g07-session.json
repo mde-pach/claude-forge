@@ -1,0 +1,1409 @@
+{
+ "verdicts": [
+  {
+   "claim": "F1 DUP drift crates/forge-tests/src/fixtures.rs:467: Two parsers of the product wrapper (hooks.rs wrapper) give different answers: hook_event_of needs \"exec claude-forge hook \" and keeps the whole rest; forge_hook",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/fixtures.rs:467 `command.rfind(\"exec claude-forge hook \")` keeps whole rest; crates/forge-tests/src/session.rs:455 `command.rfind(\"claude-forge hook \")` ... `rest.split_whitespace().next()`",
+   "why": "Two parsers of the same wrapper; both stated inputs follow from the code."
+  },
+  {
+   "claim": "F2 DUP drift crates/forge-tests/src/session.rs:421: bash_through (\"carried through as Claude Code would\") runs `/bin/sh -c <cmd>` without sourcing CLAUDE_ENV_FILE and without CLAUDE_PROJECT_DIR/CLAUDE_ENV_FILE; a",
+   "verdict": "confirmed",
+   "evidence": "session.rs:421 bash_through `program(\"/bin/sh\").args([\"-c\", command])` vs session.rs:392 agent_bash `. \\\"$CLAUDE_ENV_FILE\\\"; {line}`",
+   "why": "Same question (how the agent Bash runs a line), different answers; bash_through never sources the env file."
+  },
+  {
+   "claim": "F3 DR9 drift crates/forge-tests/src/selector.rs:34: A second reader of selector.yaml (top-level line match) that reads a product crate's source file directly instead of going through the binary (forge-tests: only",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/selector.rs:34 `line.strip_prefix(&format!(\"{field}:\")).map(|v| v.trim().trim_matches('\"')...)`",
+   "why": "Line matcher keeps trailing YAML comments; SelectorConfig::parse uses parse_strict."
+  },
+  {
+   "claim": "F9 DUP defect crates/forge-app/src/activate.rs:38: Activated::exports writes the environment's bin dir unquoted into PATH; activate::lines quotes the same value. Used by SessionStart when no CLAUDE_ENV_FILE is g",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/activate.rs:38 `format!(\"export PATH={}:$PATH\", self.bin.display())`; used by hook/decide/mod.rs Activations::lines when no env file; vs activate.rs:160 quoted()",
+   "why": "Unquoted PATH line with a space in the repo path is broken shell when the agent runs it."
+  },
+  {
+   "claim": "F10 DUP drift crates/forge-app/src/activate.rs:171: Three local shell quoters beside forge_core::shell::quote. activate/exec always single-quote; servers::shell_word's safe set lacks '%'.",
+   "verdict": "confirmed",
+   "evidence": "activate.rs:171 quoted, exec.rs:93 closure quoted, servers.rs:441 shell_word (safe set lacks %), forge-core shell.rs:5 safe set \"@%+=:,./_-\"",
+   "why": "Four quoters; 50% differs between core quote and shell_word."
+  },
+  {
+   "claim": "F12 DUP drift crates/forge-app/src/catalogue.rs:18: catalogue::active copies Capabilities::gather's filter and unique-last-segment naming; gather sorts by pack id, active keeps plan order though its doc says 'by ",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/catalogue.rs:18 active (no sort) vs crates/forge-capabilities/src/gates.rs:40 gather (caps.sort_by((pack,id)))",
+   "why": "Copy of filter and unique-last-segment rule confirmed. Correction: plan.catalogues is a BTreeMap by id (forge-model plan.rs:362), so catalogues ARE in id order as the doc says; the difference is id order vs pack-id order."
+  },
+  {
+   "claim": "F14 DR9 drift crates/forge-app/src/exec.rs:67: A second reader of the hook's plan cache file: re-derives 'project.json' and reads 'key' from untyped JSON.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/exec.rs:67 plan_key: `plan_cache_dir(Some(repo)).join(\"project.json\")` ... `plan.get(\"key\")` vs hook/cache.rs:406 PlanCache::in_dir(dir, level) -> `{level}.json`",
+   "why": "Second untyped reader of the plan cache format (DR9)."
+  },
+  {
+   "claim": "F19 DUP drift crates/forge-app/src/capability.rs:15: Four local strip_prefix conversions beside relpath::relative_to; reach_dir canonicalizes, the others compare lexically.",
+   "verdict": "confirmed",
+   "evidence": "exec.rs:51 `cwd.strip_prefix(&root)...unwrap_or_default()` vs capability.rs:15 reach_dir canonicalizes",
+   "why": "Lexical vs physical; symlinked cwd gives rel \"\" in exec. Note Env::cwd is std::env::current_dir (env.rs:75), physical on macOS, so the stated input needs CLAUDE_PROJECT_DIR/root given through a symlink."
+  },
+  {
+   "claim": "F20 ERR drift crates/forge-app/src/activate.rs:132: A load or plan error becomes an empty activation that is cached under the plan key, so later calls give nothing until the plan key changes.",
+   "verdict": "confirmed",
+   "evidence": "activate.rs:132 `Loaded::load(...).ok().and_then(...)`; activate.rs:116-118 `let found = look(ctx, &root, plan); let _ = write_json(&file, &found);`",
+   "why": "Load error becomes an empty Kept cached under the plan key; identities of empty paths stay equal, so empty is served until the plan key changes."
+  },
+  {
+   "claim": "F22 DUP drift crates/forge-app/src/activate.rs:51: activate checks holds with is_file; holds_entry also takes directories and patterns.",
+   "verdict": "confirmed",
+   "evidence": "activate.rs:51 `env.join(&a.holds).is_file()` vs environments.rs:371 holds_entry (exists, patterns)",
+   "why": "Two answers to 03.67 holds; agree for pyvenv.cfg today."
+  },
+  {
+   "claim": "F23 DUP defect crates/forge-app/src/hook/decide/events.rs:62: SessionStart writes export lines with hand quoting: the launcher dir unquoted, a personal layer path in bare single quotes without escaping; forge_core::shell::",
+   "verdict": "confirmed",
+   "evidence": "hook/decide/events.rs:62 `format!(\"export PATH={}:$PATH\", d.display())`; :72 `format!(\"export {var}='{}'\", path.display())`",
+   "why": "Unquoted launcher dir and unescaped single-quoted path in env-file lines."
+  },
+  {
+   "claim": "F24 NAME defect crates/forge-app/src/hook/budgets.rs:22: TextCap.chars is documented as characters but apply counts bytes (l.len()); keep_prompt and notification cap by chars. A single line longer than the cap empties",
+   "verdict": "confirmed",
+   "evidence": "hook/budgets.rs:22 `used + l.len() + 1 > c` (bytes) with TextCap.chars doc \"Characters\"; first line over cap -> out empty -> \"\\n(1 more lines)\"",
+   "why": "Bytes counted as characters; a single over-long line empties the text."
+  },
+  {
+   "claim": "F25 DUP defect crates/forge-app/src/hook/decide/events.rs:169: Two answers in the same hook: pre::absolute expands ~ and $HOME (copy of forge-guard Context::absolute), events::absolute_path does not; keep_before/outside_edi",
+   "verdict": "confirmed",
+   "evidence": "hook/decide/pre.rs:41 absolute uses relpath::resolve (expands ~); events.rs:169 absolute_path `normalize_lexically(&if p.is_absolute() { p } else { ctx.scope.cwd.join(p) })`",
+   "why": "Copies differ on ~. Correction to the stated answer: with cwd inside the root, repo_path(\"~/notes.md\") is Some(\"~/notes.md\") (a bogus in-repo path), not None/outside; for ~/proj/pyproject.toml manifest_adds/test-edit get \"~/proj/pyproject.toml\" instead of \"pyproject.toml\"."
+  },
+  {
+   "claim": "F26 ERR defect crates/forge-app/src/hook/runtime/mod.rs:124: An unreadable base copy becomes None, which callers read as 'the base did not have the file'; setup_edits then treats an existing file as created and writes the",
+   "verdict": "confirmed",
+   "evidence": "hook/runtime/mod.rs:124 `std::fs::read(b.copy_of(...)).ok()`; runtime/edits.rs:76 `self.base_text(&file, base)?.is_none()` => created",
+   "why": "Read error becomes \"base had no file\"; setup_edits then writes the action edit."
+  },
+  {
+   "claim": "F27 DUP drift crates/forge-app/src/hook/event.rs:30: EventName carries a second event table beside the hook entries table, and they disagree for post-tool-types.",
+   "verdict": "confirmed",
+   "evidence": "hook/event.rs:30 `#[strum(props(claude = \"PostToolUse\"))] PostToolTypes` vs host/hooks.rs:72 row(\"PostToolBatch\", ..., \"post-tool-types\", ...)",
+   "why": "Two tables disagree; wire::parse falls back to the prop when hook_event_name absent."
+  },
+  {
+   "claim": "F29 DUP drift crates/forge-app/src/hook/budgets.rs:91: The pre-tool and post-tool timeouts are repeated as literals; the module doc says coupled numbers are derived, but nothing ties them to the entries table.",
+   "verdict": "confirmed",
+   "evidence": "hook/budgets.rs:91 `const PRE_TOOL_TIMEOUT: Duration = Duration::from_secs(180)` vs host/hooks.rs:54,60 literal 180; budgets.rs:93 60 vs hooks.rs:67 60",
+   "why": "Coupled numbers restated; module doc claims derivation."
+  },
+  {
+   "claim": "F31 DUP drift crates/forge-app/src/hook/runtime/planning.rs:71: The hook re-implements project::catalog; it also cuts load errors to 3 while the CLI reports all.",
+   "verdict": "confirmed",
+   "evidence": "hook/runtime/planning.rs:71-80 catalog with `issues.errors().take(3)` vs project.rs:108 catalog `AppError::Packs(issues.into_vec())`",
+   "why": "Copy; hook truncates to 3."
+  },
+  {
+   "claim": "F32 DUP drift crates/forge-app/src/hook/runtime/planning.rs:85: Config read and parse copied from Loaded::project; refusal rendered differently (Issues::to_string vs refused() lines).",
+   "verdict": "confirmed",
+   "evidence": "planning.rs:85-104 ProjectConfig::parse -> HookError::Config(i.to_string()) vs project.rs:154 refused(&i)",
+   "why": "Copy with different rendering."
+  },
+  {
+   "claim": "F33 DUP drift crates/forge-app/src/hook/runtime/planning.rs:108: Copy of Loaded::decisions.",
+   "verdict": "confirmed",
+   "evidence": "planning.rs:108 `Decisions::new(config, personal).map_err(|e| HookError::Config(e.to_string()))` vs project.rs:199",
+   "why": "Copy."
+  },
+  {
+   "claim": "F34 DUP drift crates/forge-app/src/hook/runtime/planning.rs:119: Copy of Loaded::facts including the RepoFiles+MemoryFile assembly (repo_files).",
+   "verdict": "confirmed",
+   "evidence": "planning.rs:119-138 facts + repo_files (RepoFiles + MemoryFile) vs project.rs:209-224",
+   "why": "Copy."
+  },
+  {
+   "claim": "F35 DUP drift crates/forge-app/src/hook/runtime/planning.rs:142: Copy of Loaded::plan (adds the recording of tool answers).",
+   "verdict": "confirmed",
+   "evidence": "planning.rs:142 plan vs project.rs:227 plan",
+   "why": "Copy; hook adds answer recording."
+  },
+  {
+   "claim": "F36 DUP drift crates/forge-app/src/hook/runtime/planning.rs:252: A second ToolsConfigured with the same answers; project_configures is identical.",
+   "verdict": "confirmed",
+   "evidence": "planning.rs:252 ToolsConfigured::configured `self.specs.get(tool).is_none_or(|s| forge_tools::config::configured(s, self.root, unit_dir))` vs wiring.rs:377 identical",
+   "why": "Same answer, two types."
+  },
+  {
+   "claim": "F37 DUP drift crates/forge-app/src/hook/runtime/planning.rs:201: Line format of 07.13 notes written twice.",
+   "verdict": "confirmed",
+   "evidence": "planning.rs:201 `format!(\"{file}: {}: {}\", n.pointer, n.message)` vs project.rs:186 unknown_ids same format",
+   "why": "07.13 line written twice."
+  },
+  {
+   "claim": "F38 DUP drift crates/forge-app/src/hook/mod.rs:111: Three answers: Scope::applied (user level needs the user record), applied_project (project level only), keeps_state (user level always).",
+   "verdict": "confirmed",
+   "evidence": "hook/mod.rs:111 keeps_state `|| scope.level == Level::User`; scope.rs:81 applied User => duties.holder == User; events.rs:20 applied_project",
+   "why": "User level with no user record: store locked/loaded although applied() is false."
+  },
+  {
+   "claim": "F40 DUP drift crates/forge-app/src/hook/scope.rs:107: Three ways to find the working repository: hooks (input cwd > CLAUDE_PROJECT_DIR > cwd > '/', root = nearest forge.lock/forge.yaml under the git top), the CLI (",
+   "verdict": "confirmed",
+   "evidence": "hook/scope.rs:107-121 nearest(start, top) from forge.lock/forge.yaml; project.rs:55 git toplevel; forge-launcher lib.rs:72 `cwd.join(dir)`",
+   "why": "Three answers. Condition: the hook root is /r/sub only when the session cwd is at or below /r/sub (nearest walks up from cwd)."
+  },
+  {
+   "claim": "F41 DUP drift crates/forge-app/src/hook/runtime/mod.rs:420: Trigger::listens_to re-written as a closure in forge-app. | forge-app copies Trigger::listens_to verbatim, because the method is private, to pre-filter calls be",
+   "verdict": "confirmed",
+   "evidence": "hook/runtime/mod.rs:420-422 closure vs forge-capabilities triggers.rs:221 listens_to",
+   "why": "Verbatim copy of a private method."
+  },
+  {
+   "claim": "F42 DUP drift crates/forge-app/src/hook/runtime/mod.rs:149: Selector config+consent state derived again; a config load error is silently treated as no consent.",
+   "verdict": "confirmed",
+   "evidence": "runtime/mod.rs:149 `SelectorConfig::load(...).ok()` ... `_ => SelectorHere::Off(OffReason::NoConsent)`",
+   "why": "Config and store errors become NoConsent silently."
+  },
+  {
+   "claim": "F43 DUP drift crates/forge-app/src/hook/runtime/mod.rs:320: The hook decides 'is a test file' by RoleMarker::Tests on the facts; forge-check's test-edits decides by the request's roles or the role's files glob.",
+   "verdict": "confirmed",
+   "evidence": "runtime/mod.rs:320 `facts.is_marked(RoleMarker::Tests, path)` vs forge-check functions/tests.rs role/files match",
+   "why": "Two deciders of the test file; whether they differ for a nested unit not verified."
+  },
+  {
+   "claim": "F45 DUP drift crates/forge-app/src/hook/mod.rs:51: 'sdk-cli' written twice.",
+   "verdict": "confirmed",
+   "evidence": "hook/mod.rs:51 `const PRINT_ENTRYPOINT: &str = \"sdk-cli\"` and review.rs:95 UNATTENDED includes \"sdk-cli\"",
+   "why": "Literal written twice."
+  },
+  {
+   "claim": "F62 ERR defect crates/forge-app/src/hook/mod.rs:61: Invalid FORGE_ASK_REVIEW / FORGE_EDIT_TYPECHECK silently become auto.",
+   "verdict": "confirmed",
+   "evidence": "hook/mod.rs:61 `ask_review: env.ask_review().unwrap_or(Forced::Auto)`; env.rs:247 returns EnvError for other values",
+   "why": "Typed error discarded, no note; spec 11 lists only always/never."
+  },
+  {
+   "claim": "F85 DUP defect crates/forge-app/src/pack/policy.rs:147: forge pack test builds the guard's Act itself and answers differently from the hook: a non-file tool gets its specifier as Act::Other(Some(arg)) where the hook ",
+   "verdict": "confirmed",
+   "evidence": "pack/policy.rs:147-151 `(None, Some(p), Some(ft)) => Act::Files(ft, vec![p])`, `_ => Act::Other(call.path.as_deref())`; pre.rs:117-128 Files for every file tool, Other(None) else; guard.rs:258 permission_holds Files arm iterates paths",
+   "why": "Copy with different answers. Path-less Glob via hook: confirmed (session Act::Files(Glob, []) holds for no path; pack test reaches File/Other arm). Server read/edit: confirmed. WebFetch input REFUTED as a defect: a non-file permission cannot be via: hook (load/items/policy.rs:79) and the session guard is Permissions::Hooked (planning.rs:237), so the session never deciding it is by design (Claude Code settings decide it)."
+  },
+  {
+   "claim": "F86 DUP drift crates/forge-app/src/host/hooks.rs:51: Hook words and their Claude Code events are written twice: ROWS (string literals) and EventName's strum `claude` props. They already disagree: post-tool-types i",
+   "verdict": "confirmed",
+   "evidence": "host/hooks.rs:72 vs hook/event.rs:30",
+   "why": "Same as F27."
+  },
+  {
+   "claim": "F88 DUP drift crates/forge-app/src/host/hooks.rs:135: The 'command -v forge || exit 0; exec forge \u2026' wrapper is built here from PROGRAM and hand-written in forge-apply with the literal claude-forge; renaming the pr",
+   "verdict": "confirmed",
+   "evidence": "host/hooks.rs:135 uses PROGRAM; forge-apply desired/commit.rs:12 CHECK literal claude-forge",
+   "why": "Two builders of the same wrapper."
+  },
+  {
+   "claim": "F89 DUP drift crates/forge-app/src/host/hooks.rs:95: The `mcp__<server>__<tool>` naming is composed in host/hooks.rs, parsed in host/wire.rs, and also composed (mcp__<server>) in forge-apply and parsed (prefix + _",
+   "verdict": "confirmed",
+   "evidence": "hooks.rs:95 `format!(\"mcp__{}__{t}\", s.server)`; wire.rs:75 server_tool; permission.rs:139 strip_prefix + \"__\"",
+   "why": "MCP naming in four places, two outside host (INV7)."
+  },
+  {
+   "claim": "F90 INV7 drift crates/forge-app/src/host/mod.rs:1: The module doc claims host is the one module knowing Claude Code; Claude Code's own prompt markers live in forge-capabilities (host calls is_claude_code_message",
+   "verdict": "confirmed",
+   "evidence": "digest.rs:103 CLAUDE_CODE_MESSAGES in forge-capabilities; ARCHITECTURE.md INV7 text",
+   "why": "Claude Code knowledge outside host."
+  },
+  {
+   "claim": "F91 DUP drift crates/forge-app/src/host/transcript.rs:15: The person's prompt is decided twice in host: the hook says any non-marker prompt is the person's, the transcript reader also requires non-blank text and no too",
+   "verdict": "confirmed",
+   "evidence": "host/wire.rs:181 `Some(p) => HookEvent::Prompt(Prompt::Person(p.clone()))` vs host/transcript.rs person_prompt requires non-blank and no tool_result",
+   "why": "Whitespace-only prompt differs."
+  },
+  {
+   "claim": "F92 DUP drift crates/forge-app/src/host/transcript.rs:7: The transcript reader classifies a call by name == SHELL and takes the first path even when empty; the hook classifies by kind_of and drops empty paths.",
+   "verdict": "confirmed",
+   "evidence": "transcript.rs:11 `super::paths(input).first()` vs wire.rs:85 claude_paths filters empty",
+   "why": "Empty path differs."
+  },
+  {
+   "claim": "F93 DUP drift crates/forge-app/src/host/mod.rs:81: The reviewer's agent type is REVIEWER here and restated inside forge-apply's REVIEWER_FILE path. | Claude Code's reviewer name is written twice in the product: ",
+   "verdict": "confirmed",
+   "evidence": "host/mod.rs:81 REVIEWER \"quality-reviewer\"; forge-apply REVIEWER_FILE \"agents/quality-reviewer.md\"",
+   "why": "Nothing ties them."
+  },
+  {
+   "claim": "F100 DUP drift crates/forge-app/src/pack/policy.rs:73: Policy cases parse `Tool(specifier)` with a narrower tool alphabet than PermissionRule::parse; a case naming an MCP tool with '-' is read as a shell command.",
+   "verdict": "confirmed",
+   "evidence": "pack/policy.rs:73 `tool.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')` vs permission.rs:84 allows - and *",
+   "why": "`mcp__my-srv__x(arg)` becomes a shell command in a case."
+  },
+  {
+   "claim": "F107 DUP drift crates/forge-capabilities/src/config.rs:105: The consent-bearing disclosure re-states by hand which moments call the selector (prompt, leaving plan mode, subagent, task, failed command). triggers.yaml deci",
+   "verdict": "confirmed",
+   "evidence": "forge-capabilities config.rs:105-117 disclosure text lists moments by hand; consent hash is of that text (store.rs:90)",
+   "why": "Trigger data change leaves the disclosure/hash unchanged."
+  },
+  {
+   "claim": "F108 DUP defect crates/forge-capabilities/src/digest.rs:172: The digest finds a command's subcommand with a word-shape heuristic rather than forge-guard's command models (Call.typed). It ignores the model's options, so a ",
+   "verdict": "confirmed",
+   "evidence": "digest.rs:161-180 subcommand(w) word-shape; command_target pushes `name + next plain word`",
+   "why": "`cat secrets` -> \"cat secrets\" (argument sent); `git -C repo status` -> \"git\"."
+  },
+  {
+   "claim": "F110 DUP drift crates/forge-capabilities/src/gates.rs:71: The name-or-id lookup is re-implemented for catalogues in forge-app.",
+   "verdict": "confirmed",
+   "evidence": "capability.rs:54 `active.iter().find(|c| c.name == name || c.catalogue.id.as_str() == name)` vs gates.rs:71 named",
+   "why": "Copy for catalogues."
+  },
+  {
+   "claim": "F111 DUP drift crates/forge-capabilities/src/use_cmd.rs:8: The typed NotAvailable error is never rendered: forge-app throws it away with `if let Ok` and prints its own copy of the same sentence. Two texts must stay equa",
+   "verdict": "confirmed",
+   "evidence": "use_cmd.rs:8 NotAvailable #[error(...)] vs capability.rs:39 `ctx.out.tell(&format!(\"No capability named \\\"{name}\\\" is available here.\"))`; capability.rs:52 `if let Ok(text)`",
+   "why": "Typed error discarded, text restated."
+  },
+  {
+   "claim": "F112 DUP drift crates/forge-capabilities/src/deliver.rs:17: The `use` subcommand name is a constant here, repeated as a literal in forge-app's AGENT_COMMANDS (and in clap). Renaming it breaks both the on-demand lines and",
+   "verdict": "confirmed",
+   "evidence": "deliver.rs:17 `pub const USE: &str = \"use\"` vs check.rs:53 AGENT_COMMANDS literal \"use\"",
+   "why": "Restated."
+  },
+  {
+   "claim": "F113 DUP drift crates/forge-capabilities/src/deliver.rs:131: forge-app's refusal of Forge's own commands re-renders the on-demand section (heading, then lines joined by newlines) on its own instead of reusing deliver's re",
+   "verdict": "confirmed",
+   "evidence": "pre.rs:113 `format!(\"{by_hand}\\n\\n{ON_DEMAND_HEADING}\\n{}\", offered.join(\"\\n\"))` vs deliver.rs:131 render",
+   "why": "Second renderer."
+  },
+  {
+   "claim": "F114 DUP drift crates/forge-capabilities/src/triggers.rs:19: The blank-line separator is decided four times in one crate: two named constants (PART_SEPARATOR, BLANK_LINE) and two bare literals in session.rs.",
+   "verdict": "confirmed",
+   "evidence": "triggers.rs:19 PART_SEPARATOR, deliver.rs:19 BLANK_LINE, session.rs:127 `.join(\"\\n\\n\")`",
+   "why": "Four spellings."
+  },
+  {
+   "claim": "F116 DEAD drift crates/forge-capabilities/src/error.rs:60: ConfigError::note (config vs forge-failure kind) has no caller. Every caller turns a ConfigError into a string or drops it with .ok(), so the kind decision this",
+   "verdict": "confirmed",
+   "evidence": "error.rs:60 ConfigError::note; only `.note()` in forge-capabilities is SelectorError at session.rs:140; forge-app uses to_string / .ok()",
+   "why": "Dead in product."
+  },
+  {
+   "claim": "F117 ERR defect crates/forge-capabilities/src/store.rs:86: The hook drops a selector.yaml error with .ok() and reports it as OffReason::NoConsent, as it does for a store read error. `forge status` shows the real error, ",
+   "verdict": "confirmed",
+   "evidence": "config.rs:94 `timeout_ms == 0` -> Shape error; runtime/mod.rs:149 `.ok()` -> NoConsent; machine.rs:63 `Err(e) => e.to_string()`",
+   "why": "Surfaces disagree."
+  },
+  {
+   "claim": "F118 NAME defect crates/forge-capabilities/src/selector.rs:115: A failure to serialize the request body is reported as Unparsable ('the answer does not parse'). Every HttpError other than TimedOut becomes Unreachable, includ",
+   "verdict": "confirmed",
+   "evidence": "selector.rs:115 `.map_err(|e| SelectorError::Unparsable(e.to_string()))`; :125 `other => SelectorError::Unreachable(other.to_string())`; error.rs:125 Unreachable -> NoteKind::Machine; http.rs Insecure variant",
+   "why": "Insecure/TooLarge become machine notes."
+  },
+  {
+   "claim": "F125 DUP drift crates/forge-capabilities/src/digest.rs:27: The capability numbers have two owners. DigestLimits::STANDARD holds request_chars 8000 in code, while the delivery budget (capability_chars 8000) and the promp",
+   "verdict": "confirmed",
+   "evidence": "digest.rs:27 `request_chars: 8000` vs budgets.rs:106,108 capability_chars 8000 / prompt_chars 8000",
+   "why": "Two policy holders."
+  },
+  {
+   "claim": "F128 DUP drift crates/forge-capabilities/src/store.rs:128: 'Read a file, NotFound means none' is re-written in each crate, and twice more inline in this crate. The copies differ on IsADirectory: forge-apply returns None",
+   "verdict": "confirmed",
+   "evidence": "store.rs:128 read_optional NotFound only; forge-apply write.rs:71 current treats IsADirectory as None",
+   "why": "Copies differ on a directory."
+  },
+  {
+   "claim": "F129 DUP drift crates/forge-capabilities/src/store.rs:114: Private 0700/0600 modes are declared three times. The private directory is made two ways: forge-app creates every missing parent 0700, while SelectorStore::writ",
+   "verdict": "confirmed",
+   "evidence": "store.rs:119-120 create_dir_all + chmod leaf DIR_MODE vs hook/store.rs:133 DirBuilder.mode(0o700).recursive",
+   "why": "Parents made with umask vs 0700."
+  },
+  {
+   "claim": "F130 NAME defect crates/forge-capabilities/src/store.rs:52: OffReason and KeyRefused texts tell the person to run `forge apply --user`, but the binary is `claude-forge` (PROGRAM). deliver.rs uses PROGRAM for the same pur",
+   "verdict": "refuted",
+   "evidence": "forge-core lib.rs:40-42 `is_forge`: \"either name every install provides (12.5)\"; spec/12-*.md:37 \"Every install provides two names, claude-forge and forge\"",
+   "why": "`forge apply --user` exists on every install by spec; at most a smell (literal not built from PROGRAM), not a defect."
+  },
+  {
+   "claim": "F135 DOC defect crates/forge-core/src/world/env.rs:266: u64::from_str accepts a leading `+`. Spec 09.53 takes the variable only when it is decimal digits alone and ignores any other value.",
+   "verdict": "confirmed",
+   "evidence": "env.rs:266 `v.parse::<u64>()`; Rust u64::from_str accepts a leading +; spec/09-session.md:237-239 \"decimal digits alone ... any other value is ignored\"",
+   "why": "`+5` gives 5 s. Duplicate of F209."
+  },
+  {
+   "claim": "F138 DUP defect crates/forge-guard/src/line/args.rs:170: Two functions answer 'is this option word of class C': Opt::is (by name or by the one-letter options of a cluster) and forge-packs Options::is (by exact name). ",
+   "verdict": "confirmed",
+   "evidence": "forge-packs command.rs:176 Options::is exact name; args.rs:170 Opt::is with letters; package.rs:107, run.rs:74-75,169, ephemeral.rs:156, call.rs:61,153 use Options::is",
+   "why": "`pip install -Ur requirements.txt`: tokens gives name \"-Ur\" value requirements.txt (valued k=2 on -r, args.rs:99-110); Requirements by name misses -> no requirements -> bypass_at returns None (package.rs:226). `env -iS ...`: Split by name misses in wrapped and given -> script never parsed. `npx -yp cowsay ./x.js`: Package missed -> classify ./x.js returns (paths). All three confirmed. The `python3 -Im pip` sub-claim (in M0) is refuted: see M0."
+  },
+  {
+   "claim": "F139 DUP defect crates/forge-guard/src/line/call.rs:153: command_after returns `o.next - 1` as the module's word index, assuming the module is the separate next word. For an attached value (-mpip) tokens() gives name ",
+   "verdict": "confirmed",
+   "evidence": "call.rs:153 `return o.value.map(|_| o.next - 1)`; args.rs:106 `short && vocab.takes_value(&text[..2]) => (&text[..2], Some(&text[2..]), false)`",
+   "why": "For -mpip next = index after -mpip, so o.next-1 is the -mpip word (no model); pip never a command position."
+  },
+  {
+   "claim": "F140 DUP defect crates/forge-guard/src/line/call.rs:87: forge-app only_reads decides 'the command only reads' with Command::does_with on the raw words after the name, which does not skip options before the subcommand",
+   "verdict": "confirmed",
+   "evidence": "runtime/mod.rs:249-250 `args = words after at`; `m.does_with(&args)`; command.rs:523 subcommand(args) at args[0]; git.yaml log does: read, dir: [-C]",
+   "why": "`git -C . log forge.lock`: does_with -> None -> Touch::Changes -> forge.lock is Internal::Record -> refused (pre.rs:91); without -C it reads."
+  },
+  {
+   "claim": "F141 DUP defect crates/forge-guard/src/line/mod.rs:224: chdir lets any dynamic word starting with $HOME through, and relpath::resolve only checks for `$` when no home prefix matched, so `$HOME/$P` becomes the literal",
+   "verdict": "confirmed",
+   "evidence": "line/mod.rs:224 lets $HOME-prefixed dynamic words through; relpath.rs:37-40 `strip_prefix(\"$HOME/\")` then `home?.join(rest)` without checking rest for $",
+   "why": "`cd \"$HOME/$P\"` -> Known(<home>/$P), outside repo -> package-manager off."
+  },
+  {
+   "claim": "F142 ERR defect crates/forge-guard/src/decider/discard.rs:28: discarded reads pathspecs as plain text (Args positionals are &str, Word.dynamic is lost), so an expanded pathspec is taken as a literal path that covers nothin",
+   "verdict": "confirmed",
+   "evidence": "discard.rs:28-51 specs are &str; \"$F\" joined to dir -> rel \"$F\"; decide (:70) finds no cover -> None",
+   "why": "Deny guard does not hold; ask guard asks."
+  },
+  {
+   "claim": "F143 DUP defect crates/forge-guard/src/decider/package.rs:239: The venv target is read by hand (first word not starting with '-') instead of through the one tokenizer, so an option value is taken as the target directory.",
+   "verdict": "confirmed",
+   "evidence": "package.rs:239-242 `.find(|a| !a.starts_with('-'))`; venv.yaml has no options",
+   "why": "`--prompt x` gives target x (inside) -> denied."
+  },
+  {
+   "claim": "F144 DUP drift crates/forge-guard/src/line/args.rs:80: args.rs claims to be 'the one tokenizer every reading of options uses' but options are also read by hand: discard re-scans for `--`, piped_text skips echo optio",
+   "verdict": "confirmed",
+   "evidence": "line/mod.rs:255 is_option; run.rs:193 skip_while starts_with(-); package.rs:242; args.rs:91",
+   "why": "`echo - | sh` drops `-`. The forge-check entries.rs:29 member reads assertion text values, not a command through its vocabulary: arguably another question (unsure for that member)."
+  },
+  {
+   "claim": "F145 DUP drift crates/forge-guard/src/line/args.rs:31: Clusters are recognised three ways: Opt::letters (len>2, alnum body), tokens (is_char_boundary(2), alnum bytes after the sign), Args::has (alnum body, or first ",
+   "verdict": "confirmed",
+   "evidence": "args.rs:31 letters, :96-97 tokens, :158-163 Args::has",
+   "why": "Three cluster readings."
+  },
+  {
+   "claim": "F146 DR1 defect crates/forge-guard/src/guard.rs:123: A permission rule stays a String in the catalog and is parsed when the guard is built, not at load: the load only splits the tool name, the schema regex is not ",
+   "verdict": "refuted",
+   "evidence": "forge-packs wire/mod.rs:316-329 Reader::value validates every non-trusted file against the kind schema (Kind::Policy -> PolicyFile, wire/policy.rs:21 Vec<Permission>); items.rs:752 regex `^[A-Za-z][A-Za-z0-9_*-]*(\\(.+\\))?$`",
+   "why": "\"Read(src\" fails the schema at load for project packs, so the stated \"loads clean then Guard::new fails on every call\" does not happen; only trusted bundled files skip the check. Parsing at guard build (DR1) remains a smell, not a defect."
+  },
+  {
+   "claim": "F147 DUP defect crates/forge-guard/src/permission.rs:84: Four readers of `Tool(specifier)` accept different sets: schema regex ^[A-Za-z][A-Za-z0-9_*-]*(\\(.+\\))?$ ; load split_once('('); PermissionRule::parse (tool may",
+   "verdict": "confirmed",
+   "evidence": "items.rs:752 schema; policy.rs:78 split_once; permission.rs:80-86 parse; pack/policy.rs:73 text_call",
+   "why": "Four readers, differing alphabets confirmed (`Bash()`: schema refuses, parse gives Spec::Any). The stated `Read(src/**` \"loads without issue\" is refuted (schema refuses it at load, wire/mod.rs:316)."
+  },
+  {
+   "claim": "F149 DUP drift crates/forge-guard/src/guard.rs:225: The 'it adds <names>' detail is formatted in the guard for edits and in package_add for commands.",
+   "verdict": "confirmed",
+   "evidence": "guard.rs:225 `format!(\"it adds {}\", decider::list(&names))` vs package.rs:164",
+   "why": "Same text twice."
+  },
+  {
+   "claim": "F155 INV3 drift crates/forge-guard/src/context.rs:25: Surroundings' default methods read the file system from forge-guard, a crate ARCHITECTURE and lib.rs call pure ('no file system'); forge-app's Around and CaseSu",
+   "verdict": "confirmed",
+   "evidence": "forge-guard context.rs:25-33 default exists/is_executable read the fs; lib.rs:11 \"Pure: no file system\"; forge-core fs.rs:58 identical body",
+   "why": "INV3 and copy."
+  },
+  {
+   "claim": "F156 DUP drift crates/forge-guard/src/decider/discard.rs:56: Four inline copies of 'path is dir or below it'; forge-core relpath has no owner.",
+   "verdict": "confirmed",
+   "evidence": "discard.rs:56, hook/cache.rs:47, forge-model units.rs:122, forge-apply place.rs:75",
+   "why": "Four inline \"at or under\"."
+  },
+  {
+   "claim": "F157 DUP drift crates/forge-guard/src/decider/package.rs:152: Same 'a, b and c' joiner in two crates.",
+   "verdict": "confirmed",
+   "evidence": "package.rs:152 list vs forge-extensions support/text.rs:30 and_list",
+   "why": "Identical."
+  },
+  {
+   "claim": "F159 DUP drift crates/forge-guard/src/line/mod.rs:151: text_from quotes only words with whitespace and does not escape a single quote; forge_core::shell::join owns POSIX quoting. forge-check records.rs:158 puts text",
+   "verdict": "confirmed",
+   "evidence": "line/mod.rs:151-160 text_from quotes only whitespace words, no escaping; forge-core shell.rs:14 join",
+   "why": "`it's here` unbalanced; `a;b` bare."
+  },
+  {
+   "claim": "F160 DUP drift crates/forge-guard/src/decider/package.rs:57: forge-check re-derives 'not elsewhere and not a dry run' with Install::has(DryRun) (pre options and both vocabularies) while install_at decides DryRun from the ",
+   "verdict": "confirmed",
+   "evidence": "package.rs:118 DryRun from opts (subcommand vocab) vs package.rs:51-53 has() over opts and model.options; records.rs:155",
+   "why": "Differ for a top-level dry-run option (no bundled model has one today: drift)."
+  },
+  {
+   "claim": "F161 DUP drift crates/forge-guard/src/behaviour.rs:100: Both read 'every word that is not a command position names a path' over the same SimpleCommand.",
+   "verdict": "confirmed",
+   "evidence": "behaviour.rs:99 command_names_file vs pre.rs:64-77 touched",
+   "why": "Same word set; touched adds writing redirects (F213)."
+  },
+  {
+   "claim": "F162 DUP drift crates/forge-guard/src/matcher.rs:88: exports_any re-splits declaration words on '=' though the walk already read them as assignments (Line.variables); `NAME+=v` gives the name `NAME+` here, `NAME` ",
+   "verdict": "confirmed",
+   "evidence": "matcher.rs:88 split_once(=) on declaration words vs walk.rs:214 declaration",
+   "why": "DUP holds. The stated input is REFUTED: declaration() rewrites each assignment word as `format!(\"{name}={value}\")` (walk.rs ~223) from the tree-sitter name field, so `export PATH+=:/x` yields word \"PATH=:/x\" and exports_any sees PATH."
+  },
+  {
+   "claim": "F163 DUP drift crates/forge-guard/src/line/lex.rs:115: The tokenizer re-implements quote removal: in double quotes it keeps a backslash-newline that unescape_dquoted removes, and it has no $'\u2026' (ANSI-C) reading.",
+   "verdict": "confirmed",
+   "evidence": "lex.rs:115-127 double_quoted keeps backslash before newline; word.rs:96 unescape_dquoted drops it; lex has no $'..'",
+   "why": "Tokenizer and grammar differ."
+  },
+  {
+   "claim": "F168 DUP drift crates/forge-guard/src/line/mod.rs:40: SETUP restates CHDIR, POPD and DECLARE by hand.",
+   "verdict": "confirmed",
+   "evidence": "line/mod.rs:40-43 SETUP literal list restating CHDIR, POPD, DECLARE",
+   "why": "Restated."
+  },
+  {
+   "claim": "F171 INV7 drift crates/forge-guard/src/permission.rs:139: forge-guard knows Claude Code's permission grammar, its mcp__<server>__<tool> naming ('__') and parses host tool names into FileTool, knowledge INV7 keeps in fo",
+   "verdict": "confirmed",
+   "evidence": "permission.rs:139 `starts_with(\"__\")`; INV7",
+   "why": "Claude Code tool-name grammar in forge-guard."
+  },
+  {
+   "claim": "F189 DUP drift crates/forge-packs/src/load/items/policy.rs:159: Load and apply decide merging of sandbox values separately: load treats only two literal arrays as mergeable, apply merges every array value including a {name} ",
+   "verdict": "confirmed",
+   "evidence": "load/items/policy.rs:159-162 lists only Literal Array pairs; forge-apply desired/mod.rs:285-296 Found -> Array and `value.is_array() ||` merges",
+   "why": "Found/Found at one depth refused at load though apply would merge."
+  },
+  {
+   "claim": "F193 INV7 drift crates/forge-packs/src/model/items.rs:712: FileTool enumerates Claude Code's tool names (Read, NotebookRead, Grep, Glob, Edit, Write, MultiEdit, NotebookEdit) with their strum spellings in forge-packs; f",
+   "verdict": "confirmed",
+   "evidence": "forge-packs items.rs FileTool enum with Claude tool names; host parses through it",
+   "why": "INV7."
+  },
+  {
+   "claim": "F198 DUP drift crates/forge-guard/tests/guard.rs:149: bundled_commands is a second reader of packs/**/commands/*.yaml: its own directory walk, yaml::parse_strict and serde into Command, bypassing Catalog::load (id ",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-guard/tests/guard.rs:149-170 own walk, parse_strict, serde_json::from_value into Command",
+   "why": "Second reader bypassing Catalog::load."
+  },
+  {
+   "claim": "F200 DUP drift crates/forge-guard/tests/guard.rs:120: Three test files each build Inputs{FileTree::empty|bundled, FileTree::project_from_files(..), BundledChecks::..} and a hand-written Inventory to load packs from",
+   "verdict": "confirmed",
+   "evidence": "guard.rs test, refusals.rs, conditions.rs each build Inputs by hand",
+   "why": "Test support copies."
+  },
+  {
+   "claim": "F203 DUP drift crates/forge-guard/src/guard.rs:155: Guard::parse (Start from cwd and home, Line::parse with the guard's models) is called only by the guard test; the hook runtime and forge-check build the Start a",
+   "verdict": "confirmed",
+   "evidence": "guard.rs:155 Guard::parse; runtime/mod.rs:254 and records.rs:147 build Start themselves",
+   "why": "Copy confirmed. Correction: Guard::parse also has a product caller, forge pack test (pack/policy.rs:146 `self.guard.parse(t, dir, home)`), not only the guard test."
+  },
+  {
+   "claim": "F208 DUP drift crates/forge-app/src/catalogue.rs:158: `claude-forge use <name>` is spelt literally in three places while deliver.rs builds it from forge_core::PROGRAM and USE.",
+   "verdict": "confirmed",
+   "evidence": "catalogue.rs:158 `claude-forge use {}` literal vs deliver.rs:31 `{PROGRAM} {USE} {name}`",
+   "why": "Literal spellings."
+  },
+  {
+   "claim": "F209 DOC defect crates/forge-core/src/world/env.rs:262: Spec 09.53 accepts the variable only when it is decimal digits alone, else keeps 3 s; the code parses with u64::from_str, which also accepts a leading '+'. s09_",
+   "verdict": "confirmed",
+   "evidence": "env.rs:266 and spec 09.53",
+   "why": "Duplicate of F135."
+  },
+  {
+   "claim": "F210 DR5 drift crates/forge-guard/src/permission.rs:133: The (RuleTool::File, PermissionCall::Other) arm ('a file tool called with no path') is unreachable from the hook: forge-app always passes Act::Files for file to",
+   "verdict": "confirmed",
+   "evidence": "permission.rs:133 arm; pre.rs:120-121 always Act::Files for Read/Edit tools; server tools named mcp__* never parse as FileTool",
+   "why": "Arm reachable only from forge pack test."
+  },
+  {
+   "claim": "F211 DUP defect crates/forge-capabilities/src/gates.rs:51: Short names are made unique per kind only: a capability and a catalogue with the same last segment both get the short name, and `use <name>` silently resolves t",
+   "verdict": "confirmed",
+   "evidence": "gates.rs:51 uniqueness over caps only; catalogue.rs:26 over catalogues only; capability.rs:52 tries use_capability first",
+   "why": "Cross-kind collision resolves to the capability."
+  },
+  {
+   "claim": "F212 DUP defect crates/forge-app/src/hook/runtime/mod.rs:463: Live::internal tests the PATH and launch roots lexically, then falls to Home::contains which also resolves physically: a launcher dir reached through a symlink ",
+   "verdict": "confirmed",
+   "evidence": "runtime/mod.rs:466 lexical starts_with(path_root/launch_root); home.rs:157-163 contains resolves physically",
+   "why": "Symlinked launcher path -> Root -> refused."
+  },
+  {
+   "claim": "F213 DUP drift crates/forge-app/src/hook/decide/pre.rs:54: Which words of a simple command name files is decided twice: touched adds writing redirect targets, a behaviour's call matcher files do not.",
+   "verdict": "confirmed",
+   "evidence": "pre.rs:75-77 adds writing redirect targets; behaviour.rs:99 words only",
+   "why": "Differ on `echo x > forge.lock`."
+  },
+  {
+   "claim": "M0 whether an option word is of an option class",
+   "verdict": "confirmed",
+   "evidence": "see F138; python model has stdin without clusters (packs/python/commands/python.yaml; command.rs:649 `options.clusters = s.clusters.is_some()`)",
+   "why": "Diffs 1-3 confirmed. Diff 4 (`python3 -Im pip install`) REFUTED: python clusters are off, so tokens reads -Im as an option with no value (args.rs:105-111) and pip is returned as a Positional command position by command_after (call.rs:152); pip install is read and denied like `-I -m pip`."
+  },
+  {
+   "claim": "M1 command position after a runner's module option",
+   "verdict": "confirmed",
+   "evidence": "call.rs:153; args.rs:106",
+   "why": "See F139."
+  },
+  {
+   "claim": "M2 one-letter options a single-sign word is written as (option cluster)",
+   "verdict": "confirmed",
+   "evidence": "args.rs:31,96-97,158",
+   "why": "Three readings; the `-\u00e9` divergence follows from is_char_boundary(2) vs letters."
+  },
+  {
+   "claim": "M3 whether a word is written as an option",
+   "verdict": "confirmed",
+   "evidence": "line/mod.rs:255, args.rs:91, run.rs:193, package.rs:242",
+   "why": "Diffs 1-3 follow from code."
+  },
+  {
+   "claim": "M4 what a command at a position does",
+   "verdict": "confirmed",
+   "evidence": "call.rs:87-94 vs command.rs:523-528; runtime/mod.rs:242-251",
+   "why": "Both diffs follow from code (Call::does None when subcommands exist and none matched; does_with falls back to model.does)."
+  },
+  {
+   "claim": "M5 program and subcommand of a command line (shown to the selector)",
+   "verdict": "confirmed",
+   "evidence": "digest.rs:161-180 vs call.rs:35",
+   "why": "See F108."
+  },
+  {
+   "claim": "M6 a command's arguments read through its option vocabulary",
+   "verdict": "confirmed",
+   "evidence": "discard.rs:28, package.rs:239, run.rs:193",
+   "why": "Copies of option reading; diffs confirmed (see F142, F143). forge-check entries.rs member: unsure (reads tool-output text, not a command line)."
+  },
+  {
+   "claim": "M7 whether a call matcher's variable is set by a declaration command",
+   "verdict": "refuted",
+   "evidence": "walk.rs ~214-226 declaration pushes `Word::plain(format!(\"{name}={value}\"))` for each variable_assignment; matcher.rs:88",
+   "why": "The only stated difference is wrong: `export PATH+=:/x` gives word PATH=:/x so exports_any matches PATH. Two readings of the same words remain a smell. (Missed: the walk records `+=` as a plain set.)"
+  },
+  {
+   "claim": "M8 quote and escape removal of a shell word",
+   "verdict": "confirmed",
+   "evidence": "lex.rs:105-140 vs word.rs:79-125",
+   "why": "Both diffs follow from code."
+  },
+  {
+   "claim": "M9 redirection and heredoc reading",
+   "verdict": "confirmed",
+   "evidence": "lex.rs redirect/heredoc vs walk/redirect.rs",
+   "why": "No difference claimed; copies by inspection of names only (unverified line by line)."
+  },
+  {
+   "claim": "M10 whether a line's text names a launcher",
+   "verdict": "confirmed",
+   "evidence": "ephemeral.rs:68-85 names_launcher splits raw line text (comments included); :102 fallback",
+   "why": "`# like npx` counts."
+  },
+  {
+   "claim": "M11 setup statements of the shell (05.30)",
+   "verdict": "confirmed",
+   "evidence": "line/mod.rs:32-43",
+   "why": "Restated list."
+  },
+  {
+   "claim": "M12 directory a cd moves to",
+   "verdict": "confirmed",
+   "evidence": "line/mod.rs:219-236; run.rs:90-101; relpath.rs:33-46",
+   "why": "Diff confirmed (F141)."
+  },
+  {
+   "claim": "M13 absolute path of a path a call names",
+   "verdict": "confirmed",
+   "evidence": "context.rs:74-78; pre.rs:41-44; events.rs:169-177",
+   "why": "Copies confirmed; correction: repo_path of \"~/...\" is an in-repo \"~/...\" path (Some), not None/outside, when cwd is inside the root."
+  },
+  {
+   "claim": "M14 whether a repository path is at or under another",
+   "verdict": "confirmed",
+   "evidence": "discard.rs:56; cache.rs:47; units.rs:122; place.rs:75",
+   "why": "Agree today."
+  },
+  {
+   "claim": "M15 permission rule syntax (Tool(specifier))",
+   "verdict": "confirmed",
+   "evidence": "items.rs:752; load/items/policy.rs:78; permission.rs:80; pack/policy.rs:73",
+   "why": "Diffs 2 and 3 confirmed. Diff 1 (`Read(src/**` loads, then every PreToolUse fails) REFUTED: project pack files are schema-validated at load (wire/mod.rs:316-329), the regex refuses it."
+  },
+  {
+   "claim": "M16 what the guard reads a call as (Act)",
+   "verdict": "confirmed",
+   "evidence": "pre.rs:117 vs pack/policy.rs:147-151",
+   "why": "Diffs 2 and 3 confirmed; diff 1 (WebFetch) refuted as defect: settings-only rule, session guard is Hooked by design."
+  },
+  {
+   "claim": "M17 lookups the guard makes of project and machine (Surroundings)",
+   "verdict": "confirmed",
+   "evidence": "context.rs:20-33; runtime/mod.rs:181-203; pack/policy.rs:24-48; records.rs:120; fs.rs:58",
+   "why": "Adapters differ as stated; CaseSurroundings `|| !self.root.exists()` is never true for a case dir it just wrote."
+  },
+  {
+   "claim": "M18 behaviour state of a policy for an agent",
+   "verdict": "confirmed",
+   "evidence": "guard.rs:32-41; pre.rs:32; pack/policy.rs:50; FreshSession used only in crates/forge-guard/tests/guard.rs:195",
+   "why": "FreshSession dead in product."
+  },
+  {
+   "claim": "M19 moment in milliseconds from seconds",
+   "verdict": "confirmed",
+   "evidence": "behaviour.rs:24; pre.rs:143 `saturating_mul(1000)`; pack/policy.rs:142",
+   "why": "Agree today."
+  },
+  {
+   "claim": "M20 words of a simple command that may name a file",
+   "verdict": "confirmed",
+   "evidence": "behaviour.rs:99; pre.rs:64-77",
+   "why": "See F213."
+  },
+  {
+   "claim": "M21 whether an install changes the project's packages",
+   "verdict": "confirmed",
+   "evidence": "package.rs:57,118 vs records.rs:155 and package.rs:51",
+   "why": "See F160."
+  },
+  {
+   "claim": "M22 whether a word names a local path or package",
+   "verdict": "confirmed",
+   "evidence": "package.rs:63 is_local with model.local; ephemeral.rs:190,210 inline starts_with",
+   "why": "Different predicates for local-ness; no bundled launcher model has `local` today (npx.yaml), so drift."
+  },
+  {
+   "claim": "M23 nearest directory at or above holding something",
+   "verdict": "confirmed",
+   "evidence": "ephemeral.rs:107-121 own loop stopping at .git; scope.rs:95 nearest; relpath.rs:74",
+   "why": "Upward walks written separately; the questions differ (where to stop) but the walk is the same concept."
+  },
+  {
+   "claim": "M24 reason text of a policy entry",
+   "verdict": "confirmed",
+   "evidence": "guard.rs:189,214,223,232 `.unwrap_or_else(|| p.description.clone())`",
+   "why": "Four inline fallbacks."
+  },
+  {
+   "claim": "M25 package-add detail text (it adds a, b and c)",
+   "verdict": "confirmed",
+   "evidence": "guard.rs:225; package.rs:164",
+   "why": "Same text."
+  },
+  {
+   "claim": "M26 list of names for a person (a, b and c)",
+   "verdict": "confirmed",
+   "evidence": "package.rs:152; text.rs:30",
+   "why": "Identical."
+  },
+  {
+   "claim": "M27 compiled guard entry",
+   "verdict": "confirmed",
+   "evidence": "guard.rs:75-83 CompiledGuard field copy",
+   "why": "Field-for-field copy."
+  },
+  {
+   "claim": "M28 parse of a command line run from a directory",
+   "verdict": "confirmed",
+   "evidence": "guard.rs:155; runtime/mod.rs:254; records.rs:147 home None; digest.rs:173 cwd = root",
+   "why": "Diffs follow from code; pack/policy.rs:146 uses Guard::parse."
+  },
+  {
+   "claim": "M29 compiled regular expression of pack data",
+   "verdict": "confirmed",
+   "evidence": "values.rs:22 fancy_regex; command.rs:46 Regex::new; guard.rs:49 `(?s)` Regex::new",
+   "why": "Lookaround accepted only by Pattern; (?s) only in guard regexes."
+  },
+  {
+   "claim": "M30 fact name of a command-model field",
+   "verdict": "confirmed",
+   "evidence": "command.rs:42 fact deserializer; command.rs:664 FactName::parse inline",
+   "why": "Agree today."
+  },
+  {
+   "claim": "M31 command text shown in a finding (shell quoting of command words)",
+   "verdict": "confirmed",
+   "evidence": "shell.rs:14; line/mod.rs:151",
+   "why": "See F159."
+  },
+  {
+   "claim": "M32 two sandbox entries at one depth conflict (merge of sandbox values)",
+   "verdict": "confirmed",
+   "evidence": "load/items/policy.rs:147; desired/mod.rs:285",
+   "why": "See F189."
+  },
+  {
+   "claim": "M33 logical records of a file (continuations joined)",
+   "verdict": "refuted",
+   "evidence": "forge-check records.rs:20 `text.lines()`; nonroot.rs:111 `raw.strip_suffix('\\r')`",
+   "why": "Rust str::lines already strips a trailing \\r of \\r\\n, so the engine never sees \\r before `\\`; the CRLF difference does not exist. Two record readers remain a copy (smell)."
+  },
+  {
+   "claim": "M34 forge commands the agent may run / name of the use subcommand",
+   "verdict": "confirmed",
+   "evidence": "check.rs:53; deliver.rs:17; session.rs:174",
+   "why": "Restated word."
+  },
+  {
+   "claim": "M35 command line that loads a capability or catalogue (claude-forge use <name>)",
+   "verdict": "confirmed",
+   "evidence": "deliver.rs:29; catalogue.rs:158; desired/mod.rs USE_ALLOW",
+   "why": "Literals."
+  },
+  {
+   "claim": "M36 program name in messages to the person",
+   "verdict": "confirmed",
+   "evidence": "lib.rs:38; store.rs:52; error.rs:111; commit.rs:12",
+   "why": "Copies confirmed; the stated difference (forge apply does not exist) refuted by spec 12.5 (see F130)."
+  },
+  {
+   "claim": "M37 Claude Code event of a hook word",
+   "verdict": "confirmed",
+   "evidence": "hooks.rs:51; event.rs:16-59; wire.rs:208",
+   "why": "See F27."
+  },
+  {
+   "claim": "M38 timeout of a hook entry",
+   "verdict": "confirmed",
+   "evidence": "hooks.rs:54-67; budgets.rs:91-93",
+   "why": "See F29."
+  },
+  {
+   "claim": "M39 per-hook-word behaviour (spinner, not-installed message, locks while deciding)",
+   "verdict": "confirmed",
+   "evidence": "hooks.rs:139-146 spinner match on words; hooks.rs:127 `hook == \"session-start\"`; event.rs:66",
+   "why": "Decisions on names."
+  },
+  {
+   "claim": "M40 hook wrapper command (run Forge when installed)",
+   "verdict": "confirmed",
+   "evidence": "hooks.rs:135; commit.rs:12,18",
+   "why": "See F88."
+  },
+  {
+   "claim": "M41 hook event of a Forge hook wrapper command (test harness)",
+   "verdict": "confirmed",
+   "evidence": "fixtures.rs:467; session.rs:455",
+   "why": "See F1."
+  },
+  {
+   "claim": "M42 whether this level is applied (store used, opinion held)",
+   "verdict": "confirmed",
+   "evidence": "mod.rs:111; scope.rs:81; events.rs:20",
+   "why": "See F38."
+  },
+  {
+   "claim": "M43 deny response with a reason",
+   "verdict": "confirmed",
+   "evidence": "agents.rs:11; pre.rs:27 `Decision::of(Response::Pre(Pre::Deny(reason.into())))`",
+   "why": "Identical helpers (agents.rs not re-read; trusted by name)."
+  },
+  {
+   "claim": "M44 whether a person attends / Claude Code entrypoint values",
+   "verdict": "confirmed",
+   "evidence": "mod.rs:51,54; review.rs:95",
+   "why": "Agree today."
+  },
+  {
+   "claim": "M45 MCP tool name of a server tool (mcp__<server>__<tool>)",
+   "verdict": "confirmed",
+   "evidence": "hooks.rs:95; wire.rs:74; desired/mod.rs:334; permission.rs:139",
+   "why": "See F89."
+  },
+  {
+   "claim": "M46 whether a prompt is the person's",
+   "verdict": "confirmed",
+   "evidence": "wire.rs:179-181; transcript.rs:15; digest.rs:114",
+   "why": "See F91."
+  },
+  {
+   "claim": "M47 what a tool call names (target)",
+   "verdict": "confirmed",
+   "evidence": "wire.rs:85; transcript.rs:7-11; pack/policy.rs:100 `.first()`",
+   "why": "Empty path differs."
+  },
+  {
+   "claim": "M48 reviewer agent name and definition path",
+   "verdict": "confirmed",
+   "evidence": "host/mod.rs:81; desired/mod.rs:122",
+   "why": "See F93."
+  },
+  {
+   "claim": "M49 working repository of a run (scope root)",
+   "verdict": "confirmed",
+   "evidence": "scope.rs:107; project.rs:55-59; forge-launcher lib.rs:72-76",
+   "why": "Diffs confirmed (relative CLAUDE_PROJECT_DIR: launcher `cwd.join(dir)`, forge-app raw)."
+  },
+  {
+   "claim": "M50 lazy planning of one hook process (catalog, configs, decisions, facts, plan of a level)",
+   "verdict": "confirmed",
+   "evidence": "project.rs:81-227; planning.rs:71-150",
+   "why": "See F31-F36."
+  },
+  {
+   "claim": "M51 key of the session plan",
+   "verdict": "confirmed",
+   "evidence": "cache.rs:406; exec.rs:67",
+   "why": "See F14."
+  },
+  {
+   "claim": "M52 export lines of the agent's shell (shell quoting of a word)",
+   "verdict": "confirmed",
+   "evidence": "shell.rs:4; activate.rs:37,171; events.rs:60-72; exec.rs:93; servers.rs:441",
+   "why": "See F9, F10, F23."
+  },
+  {
+   "claim": "M53 test file a test-edits rule judges",
+   "verdict": "unsure",
+   "evidence": "runtime/mod.rs:320; forge-check functions/tests.rs:226",
+   "why": "Ledger itself says unverified; not checked further."
+  },
+  {
+   "claim": "M54 test-edit gate of an edit call",
+   "verdict": "confirmed",
+   "evidence": "post.rs:74; pre.rs:189 `r.at.covers(&path)` (prefix, cache.rs:47); runtime/mod.rs:325 at_path",
+   "why": "Three gates."
+  },
+  {
+   "claim": "M55 whether the plan has a type check",
+   "verdict": "unsure",
+   "evidence": "post.rs:18,274; types.rs:74,80",
+   "why": "Not read."
+  },
+  {
+   "claim": "M56 id of a call a snapshot collects",
+   "verdict": "unsure",
+   "evidence": "post.rs:23; pre.rs:240 `call.id.as_ref().filter(|_| ctx.snapshotted(call))`",
+   "why": "pre.rs side read; post.rs not read."
+  },
+  {
+   "claim": "M57 forge-failure note of a failure",
+   "verdict": "confirmed",
+   "evidence": "mod.rs:102,124,142 format!(\"The session store could not be ...: {e}\"); runtime/mod.rs:431; effects",
+   "why": "Per-site texts."
+  },
+  {
+   "claim": "M58 Claude Code configuration directory and user settings",
+   "verdict": "confirmed",
+   "evidence": "env.rs:169; project.rs:63; forge-tests project.rs:114 `self.home().join(\".claude\")`",
+   "why": "Harness ignores CLAUDE_CONFIG_DIR; live only if a test sets it (drift)."
+  },
+  {
+   "claim": "M59 command line as the agent's Bash runs it (test harness)",
+   "verdict": "confirmed",
+   "evidence": "session.rs:392,421",
+   "why": "See F2."
+  },
+  {
+   "claim": "M60 whether the agent woke (exit 2) (test harness)",
+   "verdict": "unsure",
+   "evidence": "session.rs:661; post_tool.rs:264",
+   "why": "Not read."
+  },
+  {
+   "claim": "M61 exit code of a hook call",
+   "verdict": "confirmed",
+   "evidence": "forge-cli main.rs:280 `u8::try_from(emitted.code).unwrap_or(0)`; wire.rs:55 code: i32",
+   "why": "Out-of-range code becomes success; only 0/2 produced today."
+  },
+  {
+   "claim": "M62 internals of Forge a path belongs to",
+   "verdict": "confirmed",
+   "evidence": "runtime/mod.rs:463-484; home.rs:157-163",
+   "why": "See F212."
+  },
+  {
+   "claim": "M63 active items and the name the agent uses for them",
+   "verdict": "confirmed",
+   "evidence": "gates.rs:40; catalogue.rs:18",
+   "why": "Copies confirmed; order: catalogues by id (BTreeMap), capabilities by (pack, id); cross-kind collision confirmed (F211)."
+  },
+  {
+   "claim": "M64 active item named by the agent (use resolution)",
+   "verdict": "confirmed",
+   "evidence": "gates.rs:71; capability.rs:54",
+   "why": "See F110."
+  },
+  {
+   "claim": "M65 whether the capability selector is asked on this machine",
+   "verdict": "confirmed",
+   "evidence": "store.rs:86; runtime/mod.rs:149-158; machine.rs:59-70; ask.rs:80",
+   "why": "Both diffs follow from code."
+  },
+  {
+   "claim": "M66 whether a trigger reads a hook call",
+   "verdict": "confirmed",
+   "evidence": "triggers.rs:221; runtime/mod.rs:420",
+   "why": "See F41."
+  },
+  {
+   "claim": "M67 capability loads of a command line",
+   "verdict": "confirmed",
+   "evidence": "session.rs:174-185; runtime/mod.rs:438-446",
+   "why": "Double scan, same answer."
+  },
+  {
+   "claim": "M68 context text of a delivery (on-demand section)",
+   "verdict": "confirmed",
+   "evidence": "deliver.rs:131-160; pre.rs:113",
+   "why": "section_len uses chars for lines but BLANK_LINE.len() (bytes); agree for ASCII."
+  },
+  {
+   "claim": "M69 parts joined by a blank line",
+   "verdict": "confirmed",
+   "evidence": "triggers.rs:19; deliver.rs:19; session.rs:127; events.rs:32-35 drops blank parts, :231 keeps",
+   "why": "Diff confirmed."
+  },
+  {
+   "claim": "M70 refusal text of use for an unavailable name",
+   "verdict": "confirmed",
+   "evidence": "use_cmd.rs:8; capability.rs:39",
+   "why": "See F111."
+  },
+  {
+   "claim": "M71 moments that call the selector (disclosure vs triggers)",
+   "verdict": "confirmed",
+   "evidence": "config.rs:105; triggers.yaml",
+   "why": "See F107."
+  },
+  {
+   "claim": "M72 numbers of the capability path (digest limits vs session budgets)",
+   "verdict": "confirmed",
+   "evidence": "digest.rs:27,166; budgets.rs:106,108",
+   "why": "See F125."
+  },
+  {
+   "claim": "M73 capability log line format",
+   "verdict": "unsure",
+   "evidence": "log.rs:44,97; forge-tests selector.rs:242",
+   "why": "Not read."
+  },
+  {
+   "claim": "M74 selector configuration shape",
+   "verdict": "confirmed",
+   "evidence": "config.rs:78; forge-tests selector.rs:34",
+   "why": "See F3."
+  },
+  {
+   "claim": "M75 optional user configuration file (absent means default)",
+   "verdict": "confirmed",
+   "evidence": "config.rs:67; store.rs:128; write.rs:71",
+   "why": "IsADirectory differs (store errors, apply None)."
+  },
+  {
+   "claim": "M76 catalogue reading place (Here assembly)",
+   "verdict": "unsure",
+   "evidence": "capability.rs:61; machine.rs:26-31 `read = |p| std::fs::read_to_string(root.join(p)).ok()`; catalogues.rs:25",
+   "why": "machine.rs confirmed; the other two not read."
+  },
+  {
+   "claim": "M77 display form of a path for the selector",
+   "verdict": "confirmed",
+   "evidence": "digest.rs:89-101 show strips root without normalising",
+   "why": "`/repo/a/../../etc/hosts` shows `a/../../etc/hosts`."
+  },
+  {
+   "claim": "F0 DOC smell crates/forge-capabilities/Cargo.toml:3: Description says 'the three gates' and 'capability tests'; spec 02.63: a capability has no test cases; gates are two.",
+   "verdict": "unsure",
+   "evidence": "crates/forge-capabilities/Cargo.toml:3",
+   "why": "Spec 02.63 not checked."
+  },
+  {
+   "claim": "F6 NAME smell crates/forge-tests/src/session.rs:635: blocks() is has_context(): a Stop block and plain added context render identically, so the name promises a distinction the assertion cannot make.",
+   "verdict": "unsure",
+   "evidence": "forge-tests session.rs:635",
+   "why": "Not read beyond evidence match."
+  },
+  {
+   "claim": "F11 INV7 smell crates/forge-app/src/apply/ask.rs:40: Claude Code's executable name and version output are known outside the host module.",
+   "verdict": "confirmed",
+   "evidence": "forge-app apply/ask.rs:40 evidence present",
+   "why": "Claude executable knowledge outside host."
+  },
+  {
+   "claim": "F16 INV7 smell crates/forge-app/src/pipeline.rs:144: Claude Code's user settings file and its enabledPlugins key are read outside the host module; parse errors give no plugins.",
+   "verdict": "confirmed",
+   "evidence": "pipeline.rs:144 evidence present",
+   "why": "INV7."
+  },
+  {
+   "claim": "F21 DUP smell crates/forge-app/src/activate.rs:45: Ecosystem lookup by linear scan of the map vs parse+get.",
+   "verdict": "confirmed",
+   "evidence": "activate.rs:45 `catalog.ecosystems().ecosystems.iter().find(|(e, _)| e.as_str() == id)`",
+   "why": "Linear scan."
+  },
+  {
+   "claim": "F39 DOC smell crates/forge-app/src/hook/mod.rs:110: Doc contradicts itself and the code ('whose record exists, or the user level').",
+   "verdict": "confirmed",
+   "evidence": "hook/mod.rs:110 doc \"a project or user level whose record exists, or the user level\" vs body `|| scope.level == Level::User`",
+   "why": "Doc self-contradicts."
+  },
+  {
+   "claim": "F47 INV7 smell crates/forge-app/src/hook/decide/events.rs:220: Claude Code / Claude named in decision texts.",
+   "verdict": "confirmed",
+   "evidence": "events.rs:212 ATTENTION \"Claude Code needs your attention\", :220 \"Claude Code\" in OSC 777",
+   "why": "Claude names in decision code."
+  },
+  {
+   "claim": "F50 DUP smell crates/forge-app/src/hook/decide/events.rs:231: join_lines and join differ in separator and in dropping blank parts.",
+   "verdict": "confirmed",
+   "evidence": "events.rs:32-35 vs :231-234",
+   "why": "Different separators/blank handling."
+  },
+  {
+   "claim": "F53 DUP smell crates/forge-app/src/hook/decide/pre.rs:240: snapshot_id re-written inline.",
+   "verdict": "confirmed",
+   "evidence": "pre.rs:240 inline snapshot id",
+   "why": "Restated."
+  },
+  {
+   "claim": "F56 DUP smell crates/forge-app/src/hook/decide/norms.rs:10: PackId::last on a String id.",
+   "verdict": "unsure",
+   "evidence": "norms.rs:10",
+   "why": "Not read."
+  },
+  {
+   "claim": "F59 DUP smell crates/forge-app/src/hook/runtime/effects.rs:100: mtime as Duration since epoch written twice.",
+   "verdict": "unsure",
+   "evidence": "effects.rs:100",
+   "why": "Not read."
+  },
+  {
+   "claim": "F63 ERR smell crates/forge-app/src/hook/mod.rs:95: FORGE_SNAPSHOT_TIMEOUT parse error ignored; notes record failure dropped.",
+   "verdict": "confirmed",
+   "evidence": "hook/mod.rs:95 `if let Ok(Some(d)) = world.env.snapshot_timeout()`; :105 `let _ = scope.notes.record(...)`",
+   "why": "Errors dropped."
+  },
+  {
+   "claim": "F66 ERR smell crates/forge-app/src/hook/runtime/mod.rs:512: A launcher write failure drops the tool from PATH with no note.",
+   "verdict": "confirmed",
+   "evidence": "runtime/mod.rs:512 `.filter_map(|(id, t)| crate::exec::write_launchers(...).ok())`",
+   "why": "Silent drop."
+  },
+  {
+   "claim": "F69 ERR smell crates/forge-app/src/hook/decide/pre.rs:155: A server refusal or a policy whose id does not parse is dropped silently.",
+   "verdict": "confirmed",
+   "evidence": "pre.rs:152-163 `if let ... && let Ok(id) = ToolId::parse(&s.tool)`",
+   "why": "A parse failure drops the server refusal silently."
+  },
+  {
+   "claim": "F72 DR4 smell crates/forge-app/src/hook/decide/mod.rs:401: reviewer: bool for the caller's role.",
+   "verdict": "unsure",
+   "evidence": "decide/mod.rs:401",
+   "why": "Not read."
+  },
+  {
+   "claim": "F75 DR6 smell crates/forge-app/src/hook/runtime/mod.rs:361: Time read with Instant::now outside the Clock port.",
+   "verdict": "confirmed",
+   "evidence": "runtime/mod.rs:361 `std::time::Instant::now()`",
+   "why": "Clock outside port."
+  },
+  {
+   "claim": "F78 LIT smell crates/forge-app/src/hook/decide/pre.rs:143: Seconds to milliseconds by a bare 1000.",
+   "verdict": "confirmed",
+   "evidence": "pre.rs:143 `saturating_mul(1000)`",
+   "why": "Bare 1000."
+  },
+  {
+   "claim": "F81 SIZE smell crates/forge-app/src/hook/runtime/effects.rs:37: 62 lines.",
+   "verdict": "unsure",
+   "evidence": "effects.rs:37",
+   "why": "Size not counted."
+  },
+  {
+   "claim": "F84 VIS smell crates/forge-app/src/hook/mod.rs:32: Budgets, TextCap, Settings, EnvFile, Rewake, Terminal, HookError, EventName, NoteStore, Attendance are pub; only run, statusline, Level, Emitted are used outsid",
+   "verdict": "unsure",
+   "evidence": "hook/mod.rs:32",
+   "why": "pub list not audited."
+  },
+  {
+   "claim": "F95 DR5 smell crates/forge-app/src/host/hooks.rs:93: `_ => Vec::new()` swallows every other kind; a new server-facing kind would silently get no server tools.",
+   "verdict": "confirmed",
+   "evidence": "hooks.rs:93 `_ => Vec::new()`",
+   "why": "Catch-all."
+  },
+  {
+   "claim": "F98 LIT smell crates/forge-app/src/host/wire.rs:61: Bare 120-char cap and character set decided in host while SessionId's component rules live in forge-core.",
+   "verdict": "unsure",
+   "evidence": "wire.rs:61",
+   "why": "Not read."
+  },
+  {
+   "claim": "F102 NAME smell crates/forge-app/src/pack/policy.rs:50: NoCounts holds and serves the case's accumulated behaviour states.",
+   "verdict": "confirmed",
+   "evidence": "pack/policy.rs:50-55 NoCounts serves accumulated states (states.extend at :153)",
+   "why": "Misleading name."
+  },
+  {
+   "claim": "F105 INV7 smell crates/forge-capabilities/src/digest.rs:104: Claude Code's own message markers (<local-command, <system-reminder>, ...) are known in forge-capabilities; forge-app's host module imports them from here inste",
+   "verdict": "confirmed",
+   "evidence": "digest.rs:104 markers",
+   "why": "INV7."
+  },
+  {
+   "claim": "F115 DUP smell crates/forge-capabilities/src/session.rs:174: forge-app's loads() runs the same is_forge(c.name_at(at)) scan before calling forge_capabilities::loads, which scans again.",
+   "verdict": "confirmed",
+   "evidence": "runtime/mod.rs:439 is_forge pre-scan; session.rs:177 scans again",
+   "why": "Double scan."
+  },
+  {
+   "claim": "F121 DEAD smell crates/forge-capabilities/src/session.rs:37: CapabilityMemory::given has no caller in crates/.",
+   "verdict": "confirmed",
+   "evidence": "session.rs:37-38 `pub fn given(&self)`; no `.given()` caller in crates/",
+   "why": "Dead accessor."
+  },
+  {
+   "claim": "F124 DOC smell crates/forge-capabilities/src/digest.rs:55: The doc says capability tests (05.62) use this, but its only caller is Digest::of.",
+   "verdict": "unsure",
+   "evidence": "digest.rs:55",
+   "why": "Not read."
+  },
+  {
+   "claim": "F131 DR5 smell crates/forge-capabilities/src/triggers.rs:103: A trigger 'requests or keeps, never both' is two Options checked at load, not an enum, so request: None plus keep: None can be represented. `tools` being empty ",
+   "verdict": "confirmed",
+   "evidence": "triggers.rs:104-105 `request: Option<...>, keep: Option<Keep>`",
+   "why": "Two Options for an either/or."
+  },
+  {
+   "claim": "F134 ERR smell crates/forge-cli/src/main.rs:279: An exit code outside u8 becomes 0 (success); Emitted.code is an i32 meaning '0 or 2' (DR4).",
+   "verdict": "confirmed",
+   "evidence": "forge-cli main.rs:280",
+   "why": "unwrap_or(0)."
+  },
+  {
+   "claim": "F148 DR3 smell crates/forge-guard/src/guard.rs:220: Guard::controls branches on the decider's name literal to let package-add judge edits; the DECIDERS table has no cell for it, and the name string is repeated.",
+   "verdict": "confirmed",
+   "evidence": "guard.rs:217-219 `d.decider.as_str() == \"package-add\"`",
+   "why": "Branch on a name literal."
+  },
+  {
+   "claim": "F152 DR4 smell crates/forge-guard/src/decider/discard.rs:62: Meaning carried by booleans and options: Option<Option<String>> (found with or without detail), Found.reason Option (replace the entry's), Class::Counted(usize,",
+   "verdict": "confirmed",
+   "evidence": "discard.rs:62 `Option<Option<String>>`",
+   "why": "DR4."
+  },
+  {
+   "claim": "F158 DUP smell crates/forge-guard/src/line/mod.rs:250: basename is one of many inline rsplit('/') copies; forge-core relpath owns dir_of but no name_of. basename is also pub with no outside caller.",
+   "verdict": "confirmed",
+   "evidence": "line/mod.rs:250 basename pub fn",
+   "why": "Inline rsplit copies."
+  },
+  {
+   "claim": "F166 DUP smell crates/forge-guard/src/decider/package.rs:64: starts_with(['.', '/', '~']) written three times.",
+   "verdict": "confirmed",
+   "evidence": "package.rs:64; ephemeral.rs:190,210",
+   "why": "Three spellings."
+  },
+  {
+   "claim": "F170 LIT smell crates/forge-guard/src/behaviour.rs:25: Moment's unit conversion is written in forge-guard and again in forge-app when building the moment from seconds.",
+   "verdict": "confirmed",
+   "evidence": "behaviour.rs:24; pre.rs:143",
+   "why": "Unit conversion twice."
+  },
+  {
+   "claim": "F174 DEAD smell crates/forge-guard/src/line/mod.rs:146: No caller in product or tests.",
+   "verdict": "confirmed",
+   "evidence": "line/mod.rs:146 SimpleCommand::names; only `.names()` call is forge-extensions pytest_settings on another type",
+   "why": "Dead."
+  },
+  {
+   "claim": "F177 DEAD smell crates/forge-guard/src/answer.rs:77: Answer::verdict and FreshSession have no product caller; CommandModels::new is pub only for the test file.",
+   "verdict": "confirmed",
+   "evidence": "FreshSession only in forge-guard/tests/guard.rs:195",
+   "why": "Dead in product."
+  },
+  {
+   "claim": "F180 DOC smell crates/forge-guard/src/error.rs:20: GuardError::Policy says a policy's matcher, behaviour or permission may not compile; only permission rules produce it.",
+   "verdict": "confirmed",
+   "evidence": "forge-guard error.rs:20 doc \"matcher, behaviour or permission\"; Guard::new (guard.rs:123) produces Policy only from PermissionRule::parse",
+   "why": "Doc over-claims."
+  },
+  {
+   "claim": "F183 ERR smell crates/forge-guard/src/line/walk.rs:294: Invalid UTF-8 slices become '' and a set_language failure becomes 'no tree' silently.",
+   "verdict": "unsure",
+   "evidence": "walk.rs:294",
+   "why": "Not read."
+  },
+  {
+   "claim": "F186 INV8 smell crates/forge-guard/tests/guard.rs:1: forge-guard carries its own test suite (tables and proptests calling the library), while INV8 says behaviour is tested through the binary; three pub items exist",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-guard/tests/guard.rs exists with library-level tests",
+   "why": "INV8 says behaviour tested through the binary."
+  },
+  {
+   "claim": "F190 INV1 smell crates/forge-packs/src/load/support.rs:80: Command models are deserialized into the model type itself (Deserialize via serde try_from CommandFile, JsonSchema with CommandFile): the conversion is hidden i",
+   "verdict": "unsure",
+   "evidence": "load/support.rs:80",
+   "why": "Not read."
+  },
+  {
+   "claim": "F194 DUP smell crates/forge-packs/src/model/command.rs:664: Command::try_from parses managed_by with FactName::parse inline while Manager/Declared use the `fact` deserializer.",
+   "verdict": "confirmed",
+   "evidence": "command.rs:664 `FactName::parse` inline; :42 fact deserializer",
+   "why": "Two parsers."
+  },
+  {
+   "claim": "F197 DUP smell crates/forge-app/src/activate.rs:56: activate renders an environment's place as its root only; EnvironmentRecord::place adds 'run by <launch>' and found_by.",
+   "verdict": "unsure",
+   "evidence": "activate.rs:56 vs EnvironmentRecord::place",
+   "why": "Other side not read."
+  },
+  {
+   "claim": "F202 KNOB smell crates/forge-guard/src/guard.rs:150: Guard::models is pub and its only caller is the guard test (bundled_models).",
+   "verdict": "unsure",
+   "evidence": "guard.rs:150 Guard::models pub",
+   "why": "Callers not fully grepped (hook may use models via planning)."
+  },
+  {
+   "claim": "F206 DUP smell crates/forge-guard/tests/guard.rs:586: The five-permission policy of s04_96 is written out verbatim in both test binaries.",
+   "verdict": "unsure",
+   "evidence": "guard.rs:586",
+   "why": "Not read."
+  },
+  {
+   "claim": "F215 VIS smell crates/forge-tests/src/selector.rs:46: path of the shipped selector configuration: pub, used only by shipped(); reads a product crate's source file, not the binary",
+   "verdict": "confirmed",
+   "evidence": "forge-tests selector.rs:46 shipped_config_path pub, used by shipped()",
+   "why": "Reads a product source file."
+  },
+  {
+   "claim": "F218 DUP smell crates/forge-tests/src/selector.rs:209: committed applied project with selector consent: ready() sequence plus bundled_off and consent",
+   "verdict": "unsure",
+   "evidence": "forge-tests selector.rs:209",
+   "why": "Not read."
+  },
+  {
+   "claim": "F221 DOC smell crates/forge-app/src/activate.rs:105: forge activate command: writes std::io::stdout directly (not Out) and returns u8 (not Exit); write_json error dropped; kept-per-session-plan mechanism same as e",
+   "verdict": "confirmed",
+   "evidence": "activate.rs:105-127 returns u8, writes std::io::stdout directly, `let _ = write_json(...)`",
+   "why": "As stated."
+  },
+  {
+   "claim": "F224 ERR smell crates/forge-app/src/apply/ask.rs:80: consent to the capability selector and its key: `_ => None` over Reply; store.state error treated as not-on (asks again)",
+   "verdict": "unsure",
+   "evidence": "ask.rs:80-95",
+   "why": "Partly read; Reply catch-all not seen."
+  },
+  {
+   "claim": "F227 ERR smell crates/forge-app/src/pipeline.rs:144: plugins the person's user settings enable: Claude Code settings.json/enabledPlugins read outside host module; parse errors -> empty",
+   "verdict": "unsure",
+   "evidence": "pipeline.rs:144",
+   "why": "Not read."
+  },
+  {
+   "claim": "F230 DUP smell crates/forge-app/src/hook/event.rs:59: Claude Code event of a hook word: post-tool-types maps to PostToolUse here, hooks.rs registers it at PostToolBatch",
+   "verdict": "confirmed",
+   "evidence": "event.rs:59; hooks.rs:72",
+   "why": "See F27."
+  },
+  {
+   "claim": "F233 DR2 smell crates/forge-app/src/hook/runtime/mod.rs:312: test edits of a file: test file by RoleMarker::Tests vs forge-check's role/files match; in_effect re-written; audience re-filtered",
+   "verdict": "confirmed",
+   "evidence": "runtime/mod.rs:312-333",
+   "why": "Re-derives in_effect/audience."
+  },
+  {
+   "claim": "F236 INV7 smell crates/forge-app/src/host/hooks.rs:86: matcher tool names of a tool kind: composes mcp__<server>__<tool>; forge-apply composes mcp__<server> and forge-guard strips it: MCP tool naming known in 4 plac",
+   "verdict": "confirmed",
+   "evidence": "hooks.rs:86-97",
+   "why": "See F89."
+  },
+  {
+   "claim": "F239 INV7 smell crates/forge-app/src/host/transcript.rs:15: whether a prompt is the person's: whitespace-only prompt: wire says Person, transcript says not; Claude Code message markers live in forge-capabilities",
+   "verdict": "confirmed",
+   "evidence": "transcript.rs:15; wire.rs:181",
+   "why": "See F91."
+  },
+  {
+   "claim": "F242 DUP smell crates/forge-app/src/host/wire.rs:208: envelope of hook stdin: falls back to EventName's claude prop when hook_event_name is absent: post-tool-types says PostToolUse while hooks.rs:72 registers it at",
+   "verdict": "confirmed",
+   "evidence": "wire.rs:208-215 fallback to default_claude_event",
+   "why": "See F27."
+  },
+  {
+   "claim": "F245 INV7 smell crates/forge-apply/src/desired/mod.rs:309: permission for the use command: USE_ALLOW \"Bash(claude-forge use *)\" hard-codes the program name (forge-core PROGRAM) and a Claude Code tool name.",
+   "verdict": "confirmed",
+   "evidence": "desired/mod.rs USE_ALLOW literal",
+   "why": "Literal program + tool name."
+  },
+  {
+   "claim": "F248 ERR smell crates/forge-capabilities/src/error.rs:60: note for a selector configuration error: no caller in crates/: forge-app maps ConfigError via to_string() (ask.rs, machine.rs) or .ok() (hook runtime) so the co",
+   "verdict": "confirmed",
+   "evidence": "error.rs:60",
+   "why": "See F116."
+  },
+  {
+   "claim": "F251 ERR smell crates/forge-capabilities/src/selector.rs:108: answer of the configured selector: body serialization failure reported as Unparsable (answer does not parse); every HttpError but TimedOut (Insecure, TooLarge, ",
+   "verdict": "confirmed",
+   "evidence": "selector.rs:115-127",
+   "why": "See F118."
+  },
+  {
+   "claim": "F254 DUP smell crates/forge-capabilities/src/store.rs:86: whether the selector is asked on this machine: callers each compose load+state; hook maps config and store errors to OffReason::NoConsent silently, status shows",
+   "verdict": "confirmed",
+   "evidence": "store.rs:86; runtime/mod.rs:149",
+   "why": "See F117."
+  },
+  {
+   "claim": "F257 DR4 smell crates/forge-capabilities/src/triggers.rs:221: whether a trigger reads a hook call: forge-app re-implements it verbatim (private here); empty tools means any tool",
+   "verdict": "confirmed",
+   "evidence": "triggers.rs:221",
+   "why": "See F41."
+  },
+  {
+   "claim": "F260 INV2 smell crates/forge-check/src/functions/tests.rs:226: test-edits engine function: tests-role membership re-decided from role default globs (model's is_marked owns it); repo_path closure copy; advice texts literal",
+   "verdict": "unsure",
+   "evidence": "forge-check tests.rs:226",
+   "why": "Not read."
+  },
+  {
+   "claim": "F263 ERR smell crates/forge-core/src/world/env.rs:252: forced ask routing",
+   "verdict": "confirmed",
+   "evidence": "env.rs:252; hook/mod.rs:61",
+   "why": "See F62."
+  },
+  {
+   "claim": "F266 DR5 smell crates/forge-guard/src/behaviour.rs:140: behaviour state after a call and whether it decides: b.kinds.get(i) else-branch is impossible (i comes from classify on the same b); returns (bool, state)",
+   "verdict": "unsure",
+   "evidence": "behaviour.rs:140",
+   "why": "Not read."
+  },
+  {
+   "claim": "F269 LIT smell crates/forge-guard/src/decider/ephemeral.rs:107: whether a command is installed in a launcher's places from its dir up to the repository: own upward walk stopping at the root or a '.git' literal; forge-core an",
+   "verdict": "confirmed",
+   "evidence": "ephemeral.rs:118 `ctx.world.exists(&d.join(\".git\"))`",
+   "why": "Literal .git and own walk."
+  },
+  {
+   "claim": "F272 DUP smell crates/forge-guard/src/decider/package.rs:86: install at a command position (packages, requirements, source, elsewhere): option classes tested by name only (opts.is(class, o)); Opt::is (letters) exists; clu",
+   "verdict": "confirmed",
+   "evidence": "package.rs:86-127",
+   "why": "See F138."
+  },
+  {
+   "claim": "F275 DUP smell crates/forge-guard/src/guard.rs:107: compiled guard of the active policies: permission rules parsed here, not at load; CompiledGuard copies forge-packs Guard field by field; error pointer built her",
+   "verdict": "confirmed",
+   "evidence": "guard.rs:107-147",
+   "why": "Parsed at guard build; CompiledGuard copy. Note: the schema does check rule shape at load for project packs."
+  },
+  {
+   "claim": "F278 DUP smell crates/forge-guard/src/line/lex.rs:129: unquoted character reading with escapes: no $'\u2026' (ANSI-C) quoting in the tokenizer, word.rs has unescape_ansi",
+   "verdict": "confirmed",
+   "evidence": "lex.rs:129",
+   "why": "No ANSI-C quoting."
+  },
+  {
+   "claim": "F281 INV7 smell crates/forge-guard/src/permission.rs:111: whether a permission rule covers a call: 6 levels of nesting; knows Claude Code's mcp__<server>__ tool-name convention ('__'); catch-all _ => false",
+   "verdict": "confirmed",
+   "evidence": "permission.rs:111-145",
+   "why": "Nesting and catch-all `_ => false`."
+  },
+  {
+   "claim": "F284 LIT smell crates/forge-packs/src/load/migrations.rs:119: migrations desugared into norms and on-demand capabilities: 58 lines; engine writes prose and the literal 'claude-forge use {name}' though forge_core::PROGRAM e",
+   "verdict": "unsure",
+   "evidence": "migrations.rs:119",
+   "why": "Not read."
+  },
+  {
+   "claim": "F287 DR2 smell crates/forge-packs/src/model/command.rs:523: what a command does with its arguments: matches subcommands at args[0] without skipping leading options and ignores `alone`; guard Call::does skips options: `gi",
+   "verdict": "confirmed",
+   "evidence": "command.rs:523",
+   "why": "See F140."
+  },
+  {
+   "claim": "F290 INV7 smell crates/forge-packs/src/model/items.rs:733: whether a file tool edits: Claude Code tool names live in forge-packs; host maps them",
+   "verdict": "confirmed",
+   "evidence": "items.rs:733",
+   "why": "INV7."
+  }
+ ],
+ "missed": [
+  "forge-guard line/walk.rs ~214-226 Walker::declaration: `export PATH+=:/x` is recorded as assigns (\"PATH\", \":/x\") and word \"PATH=:/x\": an append (+=) is read as a plain set; is_assignment (line/mod.rs:239) knows NAME+=, so the walk and is_assignment disagree on what the statement does.",
+  "forge-app pack/policy.rs:170 builds the case guard with Permissions::All, so `forge pack test` judges via: settings permission rules with forge-guard's own matcher (Spec::Exact string equality for named tools, permission.rs:139-143), while in a session Claude Code matches them with its own grammar (e.g. WebFetch(domain:x) matches by URL domain): a settings rule's case can pass or fail differently from Claude Code (unsure: no Claude Code grammar in repo to compare).",
+  "forge-app hook/decide/events.rs:175 repo_path: a relative or `~/` path with the session cwd inside the root yields a repository path starting with `~/` (normalize_lexically keeps `~` as a normal component), so manifest_adds, test_edit_ask and keep_before treat `~/proj/pyproject.toml` as an in-repo file named `~/proj/pyproject.toml` (not as outside, as the ledger says).",
+  "forge-capabilities deliver.rs:144-152 section_len/body_len count characters for texts but bytes for BLANK_LINE (BLANK_LINE.len()); harmless for ASCII but a third counting rule beside TextCap (bytes) and notification (chars).",
+  "Correction to the ledger's M0/F138 python case: forge-packs command.rs:649 turns clusters off for every model with a `stdin` block that does not opt in (python.yaml has none), so `python3 -Im pip install x` is read as option `-Im` (no value) then positional `pip`, which is a command position: the stated miss does not occur."
+ ]
+}

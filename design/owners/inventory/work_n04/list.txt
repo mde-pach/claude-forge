@@ -1,0 +1,1303 @@
+0		Forge release cooldown
+1		after-edit run budget
+2		after-edit step timing
+3		ast-grep grammars linked
+4		block-name metavariable
+5		change run budget
+6		default action timeout of a run policy
+7		diagnostics regex compiled once
+8		engine functions registry
+9		every step timing
+10		field value of a hit for a template
+11		finding excerpt length
+12		largest release asset downloaded
+13		lock-sync check operation name
+14		lock-sync write operation name
+15		note of an unavailable tool given to pack code
+16		package install-complete marker
+17		report run budget
+18		resolved tool command line
+19		run policy finding cap
+20		scratch-file after-edit step timing
+21		shell enforcement findings exit status
+22		shell enforcement skip exit status
+23		shell invocation of an action (sh -c with the run's environment)
+24		shell output regex compiled once
+25		test finding excerpt length
+26		text an unresolved-import line is matched against
+27		tool installer timeout
+28		tool output regex compiled once
+29		tool provider answer timeout
+30		tool version question timeout
+31		tool versions entries kept
+32		tool versions facts file name
+33		version regex compiled once
+34		whether a run may download
+35	01.16	bundled-only pack powers
+36	01.23	project's own tool choices followed
+37	01.32	where downloads may happen
+38	02.62	which test cases pack test runs
+39	02.63	how a rule or policy case runs
+40	02.64	pass of a test case
+41	03.57	locks engine data
+42	03.63	test-blocks engine data
+43	03.66	environment entry chosen for a unit
+44	03.70	one environment for every reader in a run
+45	04.129	files mapping of a run
+46	04.130	shell command exit statuses
+47	04.23	forbid-mode findings
+48	04.24	ratchet count over a change
+49	04.26	ast-grep-ignore suppression
+50	04.30	grep enforcement line match
+51	04.36	unless group drop of a grep match
+52	04.38	logical records of a grep
+53	04.39	record key and stage filters
+54	04.43	tool enforcement codes and settings
+55	04.48	findings of a tool enforcement in a run
+56	04.63	related files naming
+57	04.67	run enforcement phase and actions
+58	04.68	kinds of action
+59	04.69	files action must take files
+60	04.70	tool operation run through the tool table
+61	04.72	engine functions
+62	04.73	shell command action environment and placeholders
+63	04.74	shell command output lines
+64	04.76	run enforcement options
+65	04.78	fix action order
+66	04.81	fix result as lint result
+67	04.83	shape and install of a rule test case
+68	04.84	how a rule test case is judged
+69	05.107	preferred-tool migration norm and capability
+70	05.62	capability has no test cases
+71	05.80	apply rounds after a setup
+72	05.90	declined include and the audit
+73	06.100	path directory of a pin
+74	06.102	launcher call of a tool
+75	06.104	where audits run
+76	06.105	units an audit runs in
+77	06.106	audit of an unavailable tool
+78	06.107	audit with a refused operation
+79	06.108	effective reading of a code
+80	06.109	audit examples
+81	06.11	one resolution per tool and unit in a run
+82	06.110	audit output reading
+83	06.112	audit skipped without match test
+84	06.115	start lock of a server
+85	06.12	kept version of an executable
+86	06.120	server executables resolution
+87	06.13	uncached version query
+88	06.14	version of a launcher resolution
+89	06.144	two-part tool version
+90	06.145	where codes go in a config
+91	06.148	formatter operation
+92	06.15	version read from installed manifest
+93	06.150	environment and provided placeholders
+94	06.151	provided values
+95	06.152	server configuration templates
+96	06.155	served operation
+97	06.158	span of a tool and items outside it
+98	06.16	version of a pin
+99	06.160	fixed output form of an operation
+100	06.161	whole-unit operation leaves ignored files
+101	06.17	project source entry and its provenance
+102	06.18	project tool run by the environment's launch
+103	06.19	project entry yields only the project's
+104	06.20	declared tool missing from environment note
+105	06.21	runtime of a launched tool
+106	06.22	path source entry
+107	06.23	search path
+108	06.24	pinned source entry
+109	06.25	pinned tool with a different copy on path
+110	06.26	substitute selection
+111	06.27	id carried after substitution
+112	06.28	uncovered version
+113	06.29	note of an unavailable reason
+114	06.32	resolutions never stored across processes
+115	06.33	layout of version ranges
+116	06.34	range of an operation call
+117	06.35	cannot refusal
+118	06.36	uncovered refusal
+119	06.37	version newer than verified
+120	06.38	operation parameters and placeholders
+121	06.39	filling of template arguments
+122	06.4	project tool without provision or serve
+123	06.42	version problem lines
+124	06.43	one runner for every tool process
+125	06.44	environment of an invocation
+126	06.45	personal layer argument
+127	06.46	escape sequences stripped from output
+128	06.47	usage error
+129	06.48	stdin operation never a usage error
+130	06.49	tool that cannot start
+131	06.5	pinned entry of a project tool
+132	06.50	killed or timed-out tool
+133	06.51	operation named in a shell command
+134	06.52	code newer than the installed release
+135	06.53	audit refused as code-too-new
+136	06.54	renamed codes
+137	06.55	code not listed in codes
+138	06.66	personal layer of a directory
+139	06.70	reader turns output into findings
+140	06.71	reader preconditions
+141	06.72	shared reader
+142	06.73	exit statuses of a reader and failure reason
+143	06.74	skips of a reader
+144	06.75	line patterns of a reader
+145	06.76	json reading of output
+146	06.78	summary lines
+147	06.80	output without a reader
+148	06.81	fix summary
+149	06.82	unresolved import line
+150	06.84	pins fixed at build
+151	06.86	install lock
+152	06.87	checked download
+153	06.88	extraction and atomic install
+154	06.89	package pin installed by installer
+155	06.90	repackaged binary check
+156	06.91	install marker
+157	06.92	install without executable
+158	06.95	download transport limits
+159	06.96	whether an invocation may download (network policy)
+160	06.97	cache-only forbids downloads everywhere
+161	06.98	apply note when downloads are off
+162	06.99	pins installed by apply
+163	07.37	readers of pack settings
+164	08.19	order of steps
+165	08.20	stop after a blocking step
+166	08.21	concurrency within a phase
+167	08.22	run enforcement due
+168	08.23	files or whole action chosen
+169	08.24	phase traits
+170	08.26	lint in a scratch run
+171	08.27	not-due rule run
+172	08.29	skipped rule run and its notes
+173	08.31	timeout of a run action
+174	08.33	forge failure in a rule run
+175	08.38	interrupt during a run
+176	08.39	when fixes apply
+177	08.45	unresolved imports as machine state
+178	08.47	candidates from unread output
+179	08.54	run budget shared by actions
+180	08.55	process group of an action
+181	08.6	run policy table
+182	08.63	run scratch directory
+183	08.64	extension runs tools by operation
+184	08.68	watcher of process groups
+185	09.112	hook cost independent of repository size
+186	09.50	test-edit ask
+187	10.13	forge's writes formatted as the project's formatter
+188	10.84	tools stage
+189	12.1	release assets
+190	12.10	install.sh download source
+191	12.11	install.sh checksum
+192	12.25	pinned version not cached
+193	12.31	release download and check
+194	12.32	pinned release unpack and lock
+195	12.33	detached download process
+196	12.34	downloads turned off for releases
+197	12.35	download transport
+198	12.36	self update
+199	12.49	config root
+200	12.54	download mirror
+201	forge-app/src/activate.rs:105	forge activate command
+202	forge-app/src/activate.rs:171	shell quoting of a word
+203	forge-app/src/activate.rs:56	environment root shown from the repository
+204	forge-app/src/analysis.rs:97	one resolution per tool and unit
+205	forge-app/src/apply/ask.rs:23	first version number in a text
+206	forge-app/src/apply/ask.rs:23	version in a tool's output text
+207	forge-app/src/apply/ask.rs:35	whether this claude code is new enough
+208	forge-app/src/apply/ask.rs:40	first executable of a name on PATH
+209	forge-app/src/apply/mod.rs:202	installing pins of tools active rules and MCP servers need
+210	forge-app/src/apply/mod.rs:202	installing pins of tools active rules and mcp servers need
+211	forge-app/src/apply/mod.rs:203	whether an invocation may download
+212	forge-app/src/apply/mod.rs:210	tools a rule's enforcements run
+213	forge-app/src/apply/mod.rs:228	note kind of a provision error
+214	forge-app/src/audit.rs:100	binding an audit operation
+215	forge-app/src/audit.rs:104	binding an operation with arguments
+216	forge-app/src/audit.rs:116	audit status of one unit
+217	forge-app/src/audit.rs:136	audit cases handed to the tool and run
+218	forge-app/src/audit.rs:140	operation an audit runs
+219	forge-app/src/audit.rs:148	audit test file names and places
+220	forge-app/src/audit.rs:160	process id
+221	forge-app/src/audit.rs:196	hits of one audit run
+222	forge-app/src/audit.rs:200	audit status of an operation that did not run
+223	forge-app/src/audit.rs:226	whether expected codes are on in effective config
+224	forge-app/src/audit.rs:234	temporary files written into the working tree
+225	forge-app/src/audit.rs:25	audit status per rule and tool
+226	forge-app/src/audit.rs:259	text of a rule case
+227	forge-app/src/audit.rs:267	files written for an audit test
+228	forge-app/src/audit.rs:28	audits of active rules' tool enforcements
+229	forge-app/src/audit.rs:316	writing one audit file
+230	forge-app/src/audit.rs:327	removing audit files
+231	forge-app/src/audit.rs:65	what audits run with
+232	forge-app/src/audit.rs:76	a rule's tool check under audit
+233	forge-app/src/audit.rs:84	audit of one rule's tool check
+234	forge-app/src/audit.rs:96	whether an audited tool applies in a unit
+235	forge-app/src/check.rs:1	`forge check`: runs the active rules on a change or the whole project through forge-check, and prints the run report
+236	forge-app/src/environments.rs:108	environment found by a manager or the ecosystem lookup
+237	forge-app/src/environments.rs:151	manager of a unit's ecosystem
+238	forge-app/src/environments.rs:161	manager entry that holds for a unit
+239	forge-app/src/environments.rs:172	first path the ways find
+240	forge-app/src/environments.rs:182	whether an environment holds the unit's project
+241	forge-app/src/environments.rs:189	package directories of an environment
+242	forge-app/src/environments.rs:203	paths a way finds, recording what was read
+243	forge-app/src/environments.rs:216	paths a way finds
+244	forge-app/src/environments.rs:242	path one way finds
+245	forge-app/src/environments.rs:279	a manager's answer to where its environment is
+246	forge-app/src/environments.rs:287	the one runner of tool processes
+247	forge-app/src/environments.rs:29	bare numbers and durations
+248	forge-app/src/environments.rs:29	how long a manager may take
+249	forge-app/src/environments.rs:29	timeout of a tool run outside rule actions
+250	forge-app/src/environments.rs:32	each unit's environments
+251	forge-app/src/environments.rs:348	ecosystem probe of a path, kept by identity
+252	forge-app/src/environments.rs:35	what finding environments reads
+253	forge-app/src/environments.rs:59	each unit's environments with those above
+254	forge-app/src/environments.rs:93	ecosystems with an environment description
+255	forge-app/src/environments.rs:99	a unit's own environment of an ecosystem
+256	forge-app/src/exec.rs:1	`forge exec <tool> <name> [args…]`: what Forge's launcher of a tool on the session's PATH runs when the agent calls the
+257	forge-app/src/exec.rs:112	first executable named on a search path
+258	forge-app/src/exec.rs:128	argv of an executable and arguments
+259	forge-app/src/exec.rs:25	forge exec command
+260	forge-app/src/exec.rs:27	which binary runs a tool
+261	forge-app/src/exec.rs:40	argv a launched call runs with
+262	forge-app/src/exec.rs:44	launch and activation caches
+263	forge-app/src/exec.rs:47	kept launch and activation state read and written
+264	forge-app/src/exec.rs:75	launch of a tool in the unit holding a path
+265	forge-app/src/exec.rs:78	network policy of a command
+266	forge-app/src/exec.rs:78	network policy of an invocation
+267	forge-app/src/exec.rs:92	launcher script
+268	forge-app/src/exec.rs:92	launcher script of a tool's executable
+269	forge-app/src/exec.rs:92	launcher script running a tool's argv
+270	forge-app/src/hook/cache.rs:92	tool exposed on the agent's PATH
+271	forge-app/src/hook/cache.rs:92	tool exposed on the agent's path
+272	forge-app/src/hook/decide/events.rs:60	hook decisions performing state writes
+273	forge-app/src/hook/decide/events.rs:60	how the session's commands reach exposed tools and personal layers
+274	forge-app/src/hook/decide/mod.rs:100	PATH directories of the exposed tools' launchers
+275	forge-app/src/hook/decide/mod.rs:300	root personal layer as the session is told
+276	forge-app/src/hook/runtime/checks.rs:19	what a session run is asked
+277	forge-app/src/hook/runtime/checks.rs:29	run request and turn view
+278	forge-app/src/hook/runtime/checks.rs:39	session run (after-edit, turn-end)
+279	forge-app/src/hook/runtime/checks.rs:52	a run's download power
+280	forge-app/src/hook/runtime/edits.rs:39	session run with setup edits
+281	forge-app/src/hook/runtime/mod.rs:214	root personal layers that exist
+282	forge-app/src/hook/runtime/mod.rs:288	after-edit run port
+283	forge-app/src/hook/runtime/mod.rs:292	outside-edit run port
+284	forge-app/src/hook/runtime/mod.rs:296	turn-end run port
+285	forge-app/src/hook/runtime/mod.rs:506	launcher directories of exposed tools
+286	forge-app/src/hook/runtime/planning.rs:149	tool specs of a catalog
+287	forge-app/src/hook/runtime/planning.rs:244	tool table answers to the plan
+288	forge-app/src/hook/runtime/planning.rs:244	whether a tool is configured for a unit (the plan's ToolConfigs port)
+289	forge-app/src/hook/runtime/planning.rs:252	whether a tool is configured for a unit
+290	forge-app/src/hook/runtime/planning.rs:264	whether the project configures a tool
+291	forge-app/src/hook/runtime/types.rs:160	base copy written for a check
+292	forge-app/src/hook/runtime/types.rs:213	new type errors after an edit
+293	forge-app/src/hook/store.rs:208	concurrent update of a shared state file
+294	forge-app/src/pack/install.rs:106	case packages installed once per manifest set
+295	forge-app/src/pack/install.rs:21	timeout of a case package install
+296	forge-app/src/pack/install.rs:27	install-complete marker of a package install
+297	forge-app/src/pipeline.rs:188	active formatters resolved in their units
+298	forge-app/src/pipeline.rs:188	formatter covering a path
+299	forge-app/src/pipeline.rs:213	tool table of active enforcements
+300	forge-app/src/pipeline.rs:250	operation outcome as a note or result
+301	forge-app/src/pipeline.rs:250	running a tool operation for a setup
+302	forge-app/src/pipeline.rs:257	tool operation outcome as a result
+303	forge-app/src/pipeline.rs:278	dev package of a tool
+304	forge-app/src/pipeline.rs:281	version constraint of a dev package
+305	forge-app/src/pipeline.rs:285	running a setup's tool operation
+306	forge-app/src/report/sources/rules.rs:73	why an enforcement is not enforced in a unit
+307	forge-app/src/report/sources/tools.rs:74	text of a refusal
+308	forge-app/src/servers.rs:365	installed version of a package from its manifest
+309	forge-app/src/servers.rs:388	placeholder values of a pinned package
+310	forge-app/src/status.rs:29	network policy of a read-only command
+311	forge-app/src/wiring.rs:111	version read from the installed package manifest
+312	forge-app/src/wiring.rs:113	version of the installed package holding an executable
+313	forge-app/src/wiring.rs:122	version of an installed package from its manifest
+314	forge-app/src/wiring.rs:144	units of a plan with their environments
+315	forge-app/src/wiring.rs:164	unit views from facts
+316	forge-app/src/wiring.rs:216	root unit's environments and missing ecosystems
+317	forge-app/src/wiring.rs:222	what finding environments read
+318	forge-app/src/wiring.rs:227	environments of the unit at a directory
+319	forge-app/src/wiring.rs:242	every unit's environment once
+320	forge-app/src/wiring.rs:279	what a tool resolver is built from
+321	forge-app/src/wiring.rs:291	tool base of a catalog
+322	forge-app/src/wiring.rs:296	tool base of specs
+323	forge-app/src/wiring.rs:312	tool resolver of an invocation
+324	forge-app/src/wiring.rs:325	provisioner of specs
+325	forge-apply/src/desired/formatters.rs:13	active formatter in a unit
+326	forge-apply/src/desired/formatters.rs:24	whether an active formatter covers a path
+327	forge-apply/src/desired/formatters.rs:40	active formatters of a plan
+328	forge-apply/src/desired/tools.rs:108	key path under the table a config is found in
+329	forge-apply/src/desired/tools.rs:157	Forge's layer path of an include tool
+330	forge-apply/src/desired/tools.rs:34	a tool's enforcements in effect by binding
+331	forge-apply/src/desired/tools.rs:351	owned-key level as written
+332	forge-apply/src/desired/tools.rs:43	layer entry of an enforcement in effect
+333	forge-apply/src/desired/tools.rs:50	codes of an enforcement in effect
+334	forge-apply/src/record.rs:237	sha256 checksum of a text, bytes or file
+335	forge-capabilities/src/config.rs:67	selector configuration in effect
+336	forge-capabilities/src/config.rs:78	parse of the selector configuration
+337	forge-check/src/base_tree.rs:149	failure of a library function
+338	forge-check/src/catalogue.rs:41	rule compiled for a grammar
+339	forge-check/src/catalogue.rs:67	name `dir_of` across crates
+340	forge-check/src/catalogue.rs:89	public surface of forge-check
+341	forge-check/src/error.rs:1	Why a run could not run (run status `not-run`, 08.3, 08.9, 08.37)
+342	forge-check/src/error.rs:8	run that could not run
+343	forge-check/src/exec/action.rs:1	Actions: a tool operation, an engine function, a pack extension or a shell command, run for a `run` enforcement or a fix
+344	forge-check/src/exec/action.rs:100	one performed action
+345	forge-check/src/exec/action.rs:107	performed action that ended before running
+346	forge-check/src/exec/action.rs:113	action dispatched to its executor (tool, shell, function, extension)
+347	forge-check/src/exec/action.rs:136	findings and keys kept by a mask (exit cleared when all dropped)
+348	forge-check/src/exec/action.rs:136	findings of a shared tool run kept per unit
+349	forge-check/src/exec/action.rs:158	findings and keys filtered by a keep mask; exit cleared when all dropped
+350	forge-check/src/exec/action.rs:194	what an action is given and how long it may take
+351	forge-check/src/exec/action.rs:204	data entry `<data>.<key>`
+352	forge-check/src/exec/action.rs:220	bytes of files before an action
+353	forge-check/src/exec/action.rs:220	files an action changed
+354	forge-check/src/exec/action.rs:225	files an action changed (bytes differ from the snapshot)
+355	forge-check/src/exec/action.rs:232	files an action rewrote put back
+356	forge-check/src/exec/action.rs:246	paths of files an action changed
+357	forge-check/src/exec/action.rs:26	how an action ended
+358	forge-check/src/exec/action.rs:46	readings of the groups of one operation added up
+359	forge-check/src/exec/action.rs:67	what an action that ran gave
+360	forge-check/src/exec/action.rs:91	who read an action's output
+361	forge-check/src/exec/action/check.rs:1	A `run` enforcement: its action performed, what it gave judged into candidates
+362	forge-check/src/exec/action/check.rs:21	rule run of a run enforcement's action (restores, formatted, endings)
+363	forge-check/src/exec/action/code.rs:1	Engine functions and pack extensions run as actions: given an action request of only what they declared, their response
+364	forge-check/src/exec/action/code.rs:30	engine function run as an action
+365	forge-check/src/exec/action/code.rs:30	tool an engine function is given
+366	forge-check/src/exec/action/code.rs:79	SDK tool port for one action call
+367	forge-check/src/exec/action/code.rs:79	resolution of an action's declared tools
+368	forge-check/src/exec/action/code.rs:79	sdk tool port for one action call
+369	forge-check/src/exec/action/fix.rs:1	A rule's fix: applied where the run policy applies fixes, what it rewrote said as advice
+370	forge-check/src/exec/action/fix.rs:12	rule's fix applied and its rewrites said as advice
+371	forge-check/src/exec/action/fix.rs:47	codes a fix run fixed, from the tool's fix summary
+372	forge-check/src/exec/action/once.rs:1	One run of a bound tool operation (06 Formats, "Runs"): from the unit's directory, its `each: dir` directory or a direct
+373	forge-check/src/exec/action/once.rs:114	run of a bound tool operation with its reader
+374	forge-check/src/exec/action/once.rs:142	findings of a tool's plain output (location form path:line[:column] message)
+375	forge-check/src/exec/action/once.rs:142	output read as plain diagnostics
+376	forge-check/src/exec/action/once.rs:153	run failure as an ending (budget spent vs own timeout)
+377	forge-check/src/exec/action/once.rs:153	timeout of one action cut to the run budget
+378	forge-check/src/exec/action/once.rs:165	codes a reader keeps (whether a diagnostic code is a candidate)
+379	forge-check/src/exec/action/once.rs:165	whether the rule and the operation keep a code
+380	forge-check/src/exec/action/once.rs:171	hit as the rule's finding, code spelled for the tool's version
+381	forge-check/src/exec/action/once.rs:22	one run of a bound operation
+382	forge-check/src/exec/action/once.rs:22	run of a bound tool operation with its reader (work dir, placeholders, writes, copies, report, read, keep)
+383	forge-check/src/exec/action/once.rs:36	one run of a bound operation (unit or each-dir, copies, shared outcome)
+384	forge-check/src/exec/action/once.rs:63	timeout of one action cut to the budget
+385	forge-check/src/exec/action/once.rs:92	reader's reading of an output, hits kept by keep, codes and once
+386	forge-check/src/exec/action/tool.rs:1	A tool operation run for an action: bound for the unit, run once per group of the files its reader asks for, the runs' r
+387	forge-check/src/exec/action/tool.rs:104	groups an operation runs on (each)
+388	forge-check/src/exec/action/tool.rs:144	root package of an unresolved module
+389	forge-check/src/exec/action/tool.rs:174	files a reader's operation gets (names, cannot)
+390	forge-check/src/exec/action/tool.rs:19	files of one run and its each placeholder
+391	forge-check/src/exec/action/tool.rs:190	files a reader's operation gets
+392	forge-check/src/exec/action/tool.rs:21	run of a bound tool operation with its reader (writes, copies, report, keep)
+393	forge-check/src/exec/action/tool.rs:21	tool operation run for an action
+394	forge-check/src/exec/action/tool.rs:21	tool operation run for an action (bind, placeholders, writes, groups, readings)
+395	forge-check/src/exec/action/tool.rs:223	files a reader writes for its run
+396	forge-check/src/exec/action/tool.rs:41	module dependency direction in forge-check::exec
+397	forge-check/src/exec/action/tool.rs:97	call directory of an operation
+398	forge-check/src/exec/astgrep.rs:1	`ast-grep` enforcements, with ast-grep linked as a library: the rule object compiled in memory for its language's gramma
+399	forge-check/src/exec/astgrep.rs:112	ast-grep rule of an enforcement
+400	forge-check/src/exec/astgrep.rs:19	grammars this build links
+401	forge-check/src/exec/files.rs:1	`files` enforcements: pairs, immutable files, forbidden files, related names
+402	forge-check/src/exec/files/forbidden.rs:1	`forbidden`: files that do not belong in the change, each placed once
+403	forge-check/src/exec/files/immutable.rs:1	`immutable`: files the base had that the change may not modify or delete
+404	forge-check/src/exec/files/pair.rs:1	`pair`: a changed file of a set comes with the files its needs name, or its companion
+405	forge-check/src/exec/files/related.rs:1	`related`: the names a changed file declares, which its related files must name (or, with `mention`, the file's own temp
+406	forge-check/src/exec/files/sets.rs:1	What the forms share: file sets (globs, `@role`, `!`, narrowed by `matching` and `content`), what counts as a change of
+407	forge-check/src/exec/files/sets.rs:260	key a file set compares
+408	forge-check/src/exec/filter.rs:1	A `format_stdin` filter: the formatter reading a file's text on its standard input and printing it formatted (a tool's `
+409	forge-check/src/exec/filter.rs:12	text formatted by a format_stdin filter
+410	forge-check/src/exec/filter.rs:36	shell invocation of an action
+411	forge-check/src/exec/keys.rs:1	`keys` enforcements: configuration files read by format, values asserted at key paths
+412	forge-check/src/exec/keys.rs:31	release cooldown
+413	forge-check/src/exec/keys/compare.rs:1	The comparisons: each changed file compared with its base copy
+414	forge-check/src/exec/keys/doc.rs:1	Configuration files as values: a table taken out of a file read by its format, values shown and compared as text, and th
+415	forge-check/src/exec/keys/doc.rs:67	line of a key in a document
+416	forge-check/src/exec/keys/doc.rs:67	regex of a key name in a data file
+417	forge-check/src/exec/keys/ops.rs:1	The `keys` operations (04 Formats): the comparisons of a changed file with its base copy, the requirements asked of each
+418	forge-check/src/exec/keys/ops/entries.rs:1	The entries of values: what a value holds as entries, and the comparisons that count them: `no-new-entries`, `no-removed
+419	forge-check/src/exec/keys/ops/requirements.rs:1	The requirements on values: `at-least`, `contains-any`, `present`, `in-set`
+420	forge-check/src/exec/keys/ops/requirements.rs:32	duration and version literals
+421	forge-check/src/exec/keys/ops/values.rs:1	The comparisons of values: `stays-on`, `stays-off`, `unchanged`, `no-loosen`
+422	forge-check/src/exec/keys/ops/versions.rs:1	The requirements on versions: `version-at-least`, `satisfies`, `same-major`
+423	forge-check/src/exec/keys/require.rs:1	The requirements: asked of each file now and at its base; what fails now and did not at the base, or fails in a file the
+424	forge-check/src/exec/keys/tree.rs:1	The files a `keys` enforcement reads: its places, and the tree now and at the change's base
+425	forge-check/src/exec/keys/tree.rs:39	file a keys enforcement reads
+426	forge-check/src/exec/mod.rs:1	The executors: one per enforcement kind (patterns, runs and their actions, keys, files) and the fix
+427	forge-check/src/exec/mod.rs:106	whether a job reports its reader's once findings
+428	forge-check/src/exec/mod.rs:116	time left in the run's budget
+429	forge-check/src/exec/mod.rs:117	clock reads in the executors
+430	forge-check/src/exec/mod.rs:145	self-attributed candidates
+431	forge-check/src/exec/mod.rs:199	which action a run job runs
+432	forge-check/src/exec/mod.rs:208	action a run job of a mode runs
+433	forge-check/src/exec/mod.rs:218	how a run job's output is taken
+434	forge-check/src/exec/mod.rs:227	what a job does
+435	forge-check/src/exec/mod.rs:254	one unit of work
+436	forge-check/src/exec/mod.rs:274	tool run shared by several units
+437	forge-check/src/exec/mod.rs:299	lint codes of a scratch run
+438	forge-check/src/exec/mod.rs:301	which diagnostics of a run are candidates
+439	forge-check/src/exec/mod.rs:311	whether a diagnostic code is a candidate
+440	forge-check/src/exec/mod.rs:385	job dispatched to its executor
+441	forge-check/src/exec/mod.rs:43	what every job of a run shares
+442	forge-check/src/exec/mod.rs:77	shared operation outcomes memoised per run
+443	forge-check/src/exec/mod.rs:85	shared memo of a per-run result
+444	forge-check/src/exec/mod.rs:85	shared operation outcome memoised per run
+445	forge-check/src/exec/mod.rs:94	shared tool run memoised per run
+446	forge-check/src/exec/pattern.rs:1	`grep` enforcements and the ratchet of either pattern kind
+447	forge-check/src/exec/pattern.rs:143	command models of a catalog
+448	forge-check/src/exec/pattern.rs:63	grep enforcement pattern
+449	forge-check/src/exec/records.rs:1	`grep` over logical records: a file read with the record syntax a data file gives (continued lines, comment lines, the h
+450	forge-check/src/exec/shell.rs:1	Shell actions: `sh -c` from the unit's directory, the declared tools on its PATH, Forge's values only through placeholde
+451	forge-check/src/exec/shell.rs:107	location form path:line[:column] message
+452	forge-check/src/exec/shell.rs:116	path: message line form
+453	forge-check/src/exec/shell.rs:123	findings of a shell command's output
+454	forge-check/src/exec/shell.rs:164	script with placeholders expanded and quoted
+455	forge-check/src/exec/shell.rs:172	value of a shell placeholder
+456	forge-check/src/exec/shell.rs:20	shell action as written
+457	forge-check/src/exec/shell.rs:210	an operation's resolved command line
+458	forge-check/src/exec/shell.rs:228	PATH of a shell action with tool launchers
+459	forge-check/src/exec/shell.rs:228	path of a shell action with tool launchers
+460	forge-check/src/exec/shell.rs:245	shell action tool launcher
+461	forge-check/src/exec/shell.rs:26	exit status that skips
+462	forge-check/src/exec/shell.rs:28	exit status that reports
+463	forge-check/src/exec/shell.rs:31	shell action run
+464	forge-check/src/exec/shell.rs:92	shell exit by signal
+465	forge-check/src/functions/locks.rs:1	`lock-sync` and `lock-updated`: a unit's lock agrees with its manifest, read from the `locks` engine data
+466	forge-check/src/functions/locks.rs:21	operations lock-sync asks of a tool
+467	forge-check/src/functions/mod.rs:1	The engine functions: `lock-sync`, `lock-updated`, `test-edits`, under the one contract of engine functions and pack ext
+468	forge-check/src/functions/tests.rs:1	`test-edits` and the test blocks it compares: tests in files of roles marked `tests` that existed when the turn opened k
+469	forge-check/src/functions/tests.rs:240	test file a test-edits rule judges
+470	forge-check/src/functions/tests.rs:243	unit-relative path as the repository's
+471	forge-check/src/functions/tests.rs:89	text fingerprint ignoring formatting
+472	forge-check/src/lib.rs:1	Layer 4 of Forge: runs
+473	forge-check/src/lib.rs:26	name `Base` across crates
+474	forge-check/src/lib.rs:26	name `Coverage` across crates
+475	forge-check/src/lib.rs:30	name `register` across crates
+476	forge-check/src/lib.rs:31	name `Candidate` across crates
+477	forge-check/src/lib.rs:31	name `Part` across crates
+478	forge-check/src/lib.rs:31	name `Skip` across crates
+479	forge-check/src/lib.rs:32	name `Area` across crates
+480	forge-check/src/lib.rs:32	name `Downloads` across crates
+481	forge-check/src/lib.rs:32	name `Fixes` across crates
+482	forge-check/src/lib.rs:32	name `Step` across crates
+483	forge-check/src/lib.rs:39	name `Tools` across crates
+484	forge-check/src/manifest.rs:1	The dependencies a manifest's text declares, read by forge-model's one reader of dependency sources
+485	forge-check/src/policy.rs:13	run policy cells
+486	forge-check/src/policy.rs:186	run policy
+487	forge-check/src/policy.rs:231	when a step runs
+488	forge-check/src/policy.rs:245	policy numbers of 08.6
+489	forge-check/src/policy.rs:249	default enforcement timeout
+490	forge-check/src/policy.rs:255	steps per trigger
+491	forge-check/src/policy.rs:262	trigger to policy lookup
+492	forge-check/src/policy.rs:268	run policy of a trigger
+493	forge-check/src/policy.rs:323	downloads in a run
+494	forge-check/src/policy.rs:368	phase trait cells
+495	forge-check/src/policy.rs:411	traits of a phase
+496	forge-check/src/policy.rs:417	excerpt lengths
+497	forge-check/src/run.rs:1	A run: the change and its base, the rule runs of each step in order, attribution, the disposition of every candidate, an
+498	forge-check/src/run.rs:128	where jobs execute
+499	forge-check/src/run.rs:139	what the steps gave
+500	forge-check/src/run.rs:145	planned job
+501	forge-check/src/run.rs:156	project facts of a check
+502	forge-check/src/run.rs:160	catalog of a check
+503	forge-check/src/run.rs:165	a run of a request
+504	forge-check/src/run.rs:165	lifecycle of a run
+505	forge-check/src/run.rs:165	run lifecycle
+506	forge-check/src/run.rs:169	unique scratch name in this process
+507	forge-check/src/run.rs:191	execution view of a step
+508	forge-check/src/run.rs:213	judgement of a request
+509	forge-check/src/run.rs:226	monotonic clock read
+510	forge-check/src/run.rs:40	what a run reads
+511	forge-check/src/run.rs:61	rules a run is limited to
+512	forge-check/src/run.rs:68	debug view of a check
+513	forge-check/src/run/added.rs:39	format_stdin filters whose scope holds a path
+514	forge-check/src/run/base.rs:279	whether a run's files are given to an action kind (function/extension vs tool/shell)
+515	forge-check/src/run/base.rs:279	whether the base run is given files the base lacks
+516	forge-check/src/run/base.rs:279	which files an action kind is given
+517	forge-check/src/run/finish.rs:1	The end of a run: attribution of what only unchanged files hold, the disposition of every candidate and the run result
+518	forge-check/src/run/jobs.rs:1	One enforcement's job in a unit: what its kind runs, on which files, and whether it is already decided
+519	forge-check/src/run/jobs.rs:42	what a run phase implies
+520	forge-check/src/run/plan.rs:1	The jobs of a run: the rules it takes, each rule's units and its gate there
+521	forge-check/src/run/steps.rs:1	The steps of a run in order: each step's jobs, fixes and rewriting actions alone, the rest concurrently; a step that blo
+522	forge-check/src/run/steps.rs:104	run of one step's jobs
+523	forge-check/src/run/steps.rs:105	whether a job rewrites files and runs alone
+524	forge-check/src/run/steps.rs:133	outcome of a check that panicked
+525	forge-check/src/run/steps.rs:151	units sharing one run
+526	forge-check/src/run/steps.rs:151	units sharing one whole tool or extension run
+527	forge-check/src/run/steps.rs:259	identity of a whole tool run in a unit
+528	forge-check/src/run/steps.rs:27	steps of a run in order
+529	forge-check/src/run/steps.rs:49	time each step spent
+530	forge-check/src/run/steps.rs:63	run of a step's job groups on run and branch changes
+531	forge-check/src/run/unit_data.rs:1	What a job of a unit is handed: its listing, facts, roles, settings and dependencies, when its rule reads them
+532	forge-check/src/scratch.rs:1	The run scratch directory: `<state>/<repo-id>/runs/<run-id>/`, removed when the run ends
+533	forge-check/src/scratch.rs:27	cleanup of run and rule state directories
+534	forge-check/src/tools.rs:1	The tools a run's actions use: one port over forge-tools' resolver and the run's tool table, so executors bind operation
+535	forge-check/src/tools.rs:100	every tool spec
+536	forge-check/src/tools.rs:104	whether a tool is configured in a unit
+537	forge-check/src/tools.rs:13	tools port of a run
+538	forge-check/src/tools.rs:15	operation call bound in a unit
+539	forge-check/src/tools.rs:18	tool resolved in a unit
+540	forge-check/src/tools.rs:21	runner every tool process goes through
+541	forge-check/src/tools.rs:24	a tool's spec
+542	forge-check/src/tools.rs:27	every tool's spec
+543	forge-check/src/tools.rs:34	every unit's environment
+544	forge-check/src/tools.rs:39	units as tool resolution sees them
+545	forge-check/src/tools.rs:48	tools port implementation
+546	forge-check/src/tools.rs:53	run's tool table shared across threads
+547	forge-check/src/tools.rs:57	debug view of a tool bench
+548	forge-check/src/tools.rs:65	tool bench construction
+549	forge-check/src/tools.rs:74	lock of the run's tool table
+550	forge-check/src/tools.rs:80	binding of an operation call
+551	forge-check/src/tools.rs:84	resolution of a tool in a unit
+552	forge-check/src/tools.rs:88	environments of the units
+553	forge-check/src/tools.rs:92	runner of a run's tools
+554	forge-check/src/tools.rs:96	spec of a tool
+555	forge-core/src/archive.rs:1	Taking executables out of a verified release asset (`.tar.gz`, `.tgz`, `.zip`, or a bare executable)
+556	forge-core/src/archive.rs:111	write of one archive member
+557	forge-core/src/archive.rs:15	archive kind of a release asset
+558	forge-core/src/archive.rs:26	archive kind of a release asset name
+559	forge-core/src/archive.rs:39	extraction failure
+560	forge-core/src/archive.rs:42:	archive not extracted
+561	forge-core/src/archive.rs:45:	archive not a zip
+562	forge-core/src/archive.rs:48:	archive lacks a wanted file
+563	forge-core/src/archive.rs:51:	raw asset count wrong
+564	forge-core/src/archive.rs:55	executables extracted from a release asset
+565	forge-core/src/archive.rs:82	archive member taker
+566	forge-core/src/archive.rs:84	regular files of a tar.gz asset
+567	forge-core/src/archive.rs:99	regular files of a zip asset
+568	forge-core/src/failure.rs:1	Why a process failed, as its own output says: never one line picked by position
+569	forge-core/src/hash.rs:11	lowercase hex of bytes
+570	forge-core/src/hash.rs:12	hex digits
+571	forge-core/src/hash.rs:24	not a sha256 text
+572	forge-core/src/hash.rs:24:	sha256 text invalid
+573	forge-core/src/hash.rs:29	sha256 checksum
+574	forge-core/src/hash.rs:33	sha256 checksum of a text
+575	forge-core/src/hash.rs:41	sha256 checksum of a digest
+576	forge-core/src/hash.rs:46	sha256 checksum of bytes
+577	forge-core/src/hash.rs:51	sha256 checksum of a file
+578	forge-core/src/hash.rs:67	sha256 checksum as text
+579	forge-core/src/ids.rs:331	exact release version of a text
+580	forge-core/src/ids.rs:333	exact release version
+581	forge-core/src/ids.rs:346	release version as written
+582	forge-core/src/ids.rs:351	version of a release version
+583	forge-core/src/output.rs:26	column of a finding relayed by pack code
+584	forge-core/src/platform.rs:1	The machine Forge runs on, as release assets name it
+585	forge-core/src/platform.rs:103	whether linux uses musl
+586	forge-core/src/platform.rs:16	processor architecture
+587	forge-core/src/platform.rs:25	c library
+588	forge-core/src/platform.rs:34	platform
+589	forge-core/src/platform.rs:45	platform of this machine
+590	forge-core/src/platform.rs:65	target triple of forge release
+591	forge-core/src/platform.rs:7	operating system
+592	forge-core/src/platform.rs:7	platform of this machine and its asset keys
+593	forge-core/src/platform.rs:75	os name of a platform
+594	forge-core/src/platform.rs:83	arch name of a platform
+595	forge-core/src/platform.rs:93	text of a platform
+596	forge-core/src/release.rs:1	Installing a pinned release into the tool cache, for Forge's own releases and the tools' pins alike: a lock file per rel
+597	forge-core/src/release.rs:18	largest release download
+598	forge-core/src/release.rs:22	release fetch failure
+599	forge-core/src/release.rs:25:	release asset not fetched
+600	forge-core/src/release.rs:41	exclusive lock on a cache directory (pack test projects)
+601	forge-core/src/release.rs:41	lock file of a release
+602	forge-core/src/release.rs:41	lock file opened with its directory
+603	forge-core/src/release.rs:51	pinned release fetched into a stage
+604	forge-core/src/shell.rs:14	shell command line of words
+605	forge-core/src/version.rs:1	Versions as Forge compares them: semver versions and npm-syntax semver ranges (a pack's `version` ranges, tool release r
+606	forge-core/src/version.rs:15:	version text invalid
+607	forge-core/src/version.rs:18:	version range text invalid
+608	forge-core/src/version.rs:33	version read from a written text (tool file, dependency, lock)
+609	forge-core/src/world/env.rs:121	directories of PATH
+610	forge-core/src/world/env.rs:121	directories of path
+611	forge-core/src/world/env.rs:128	executable named on PATH
+612	forge-core/src/world/env.rs:15	default release download url
+613	forge-core/src/world/env.rs:204	whether downloads are allowed
+614	forge-core/src/world/env.rs:209	download url of forge releases
+615	forge-core/src/world/env.rs:214	version the launcher ran
+616	forge-core/src/world/env.rs:274	proxy of downloads
+617	forge-core/src/world/env.rs:279	hosts reached without proxy
+618	forge-core/src/world/git.rs:68	real git behind the macos shim
+619	forge-core/src/world/http.rs:1	Downloads: one HTTP client, HTTPS only (plain HTTP only to the loopback host, for local mirrors and tests), the platform
+620	forge-core/src/world/http.rs:125	release mirror base url
+621	forge-core/src/world/http.rs:125	release mirror configuration
+622	forge-core/src/world/http.rs:131	http port
+623	forge-core/src/world/http.rs:142	http client of the environment
+624	forge-core/src/world/http.rs:178	url a download goes to
+625	forge-core/src/world/http.rs:185	proxy of the http client
+626	forge-core/src/world/http.rs:200	http agent of a transport
+627	forge-core/src/world/http.rs:22	download failure
+628	forge-core/src/world/http.rs:225	body reader of a download
+629	forge-core/src/world/http.rs:25:	download url not https
+630	forge-core/src/world/http.rs:263	bytes at a url
+631	forge-core/src/world/http.rs:275	verified download into a file
+632	forge-core/src/world/http.rs:28:	release mirror config invalid
+633	forge-core/src/world/http.rs:299	body copied within a limit
+634	forge-core/src/world/http.rs:31:	network failure
+635	forge-core/src/world/http.rs:34:	download timed out
+636	forge-core/src/world/http.rs:37:	http status failure
+637	forge-core/src/world/http.rs:40:	download over its size limit
+638	forge-core/src/world/http.rs:43:	download checksum mismatch
+639	forge-core/src/world/http.rs:51:	file unwritable at a path
+640	forge-core/src/world/http.rs:61	http error of a ureq error
+641	forge-core/src/world/http.rs:70	connect timeout
+642	forge-core/src/world/http.rs:70	download transport policy
+643	forge-core/src/world/http.rs:72	body stall timeout
+644	forge-core/src/world/http.rs:74	download timeout
+645	forge-core/src/world/http.rs:76	redirects followed
+646	forge-core/src/world/http.rs:80	transport of a url
+647	forge-core/src/world/interrupt.rs:1	The signals port: INT, HUP and TERM
+648	forge-core/src/world/interrupt.rs:127	signals given back
+649	forge-core/src/world/interrupt.rs:18	interrupting signals
+650	forge-core/src/world/interrupt.rs:21	signal poll interval
+651	forge-core/src/world/interrupt.rs:25	signal state
+652	forge-core/src/world/interrupt.rs:31	signal state of the process
+653	forge-core/src/world/interrupt.rs:34	signal flags of the process
+654	forge-core/src/world/interrupt.rs:53	whether a run was interrupted
+655	forge-core/src/world/interrupt.rs:57	guard of the signals for a run
+656	forge-core/src/world/interrupt.rs:58	run signal guard
+657	forge-core/src/world/interrupt.rs:67	whether a guard holds the signals
+658	forge-core/src/world/interrupt.rs:70	cleanup on signal
+659	forge-core/src/world/interrupt.rs:75	long command signal hold
+660	forge-core/src/world/interrupt.rs:81	hold of the signals with cleanup
+661	forge-core/src/world/interrupt.rs:92	watcher of the signals
+662	forge-core/src/world/proc.rs:1	Running processes: the one place Forge starts another program
+663	forge-core/src/world/proc.rs:107	invocation in a directory
+664	forge-core/src/world/proc.rs:113	invocation with a variable set
+665	forge-core/src/world/proc.rs:121	invocation with a variable removed
+666	forge-core/src/world/proc.rs:129	invocation with stdin bytes
+667	forge-core/src/world/proc.rs:135	timeout of a tool run
+668	forge-core/src/world/proc.rs:141	colour policy of a run
+669	forge-core/src/world/proc.rs:147	program of an invocation
+670	forge-core/src/world/proc.rs:152	command line of an invocation for a person
+671	forge-core/src/world/proc.rs:163	how a process ended
+672	forge-core/src/world/proc.rs:174	whether a process succeeded
+673	forge-core/src/world/proc.rs:181	finished run output
+674	forge-core/src/world/proc.rs:194	stdout text of a run
+675	forge-core/src/world/proc.rs:199	stderr text of a run
+676	forge-core/src/world/proc.rs:206	process group of a child
+677	forge-core/src/world/proc.rs:215	process port
+678	forge-core/src/world/proc.rs:22	process run failure
+679	forge-core/src/world/proc.rs:222	captured stream
+680	forge-core/src/world/proc.rs:227	captured stream of a child
+681	forge-core/src/world/proc.rs:249	bytes captured so far
+682	forge-core/src/world/proc.rs:256	process runner of an environment
+683	forge-core/src/world/proc.rs:25:	process failure
+684	forge-core/src/world/proc.rs:261	running process groups killed
+685	forge-core/src/world/proc.rs:267	command of an invocation
+686	forge-core/src/world/proc.rs:297	spawn error of an invocation
+687	forge-core/src/world/proc.rs:303	start of a child
+688	forge-core/src/world/proc.rs:317	output of a finished run
+689	forge-core/src/world/proc.rs:399	detached child start
+690	forge-core/src/world/proc.rs:414	long-lived child start
+691	forge-core/src/world/proc.rs:431	process replaced by a program
+692	forge-core/src/world/proc.rs:442	long-lived child
+693	forge-core/src/world/proc.rs:45	child stdin
+694	forge-core/src/world/proc.rs:455	id of a long-lived child
+695	forge-core/src/world/proc.rs:460	stdin of a long-lived child
+696	forge-core/src/world/proc.rs:465	stdout of a long-lived child
+697	forge-core/src/world/proc.rs:470	stderr of a long-lived child
+698	forge-core/src/world/proc.rs:475	end of a long-lived child
+699	forge-core/src/world/proc.rs:487	kill of a long-lived child
+700	forge-core/src/world/proc.rs:502	kill of a process group
+701	forge-core/src/world/proc.rs:509	kill and reap of a child
+702	forge-core/src/world/proc.rs:516	wait for a child until a deadline
+703	forge-core/src/world/proc.rs:534	exit status of a process status
+704	forge-core/src/world/proc.rs:54	colour policy
+705	forge-core/src/world/proc.rs:545	process group watcher
+706	forge-core/src/world/proc.rs:555	watcher pipe state
+707	forge-core/src/world/proc.rs:563	process group watcher set up
+708	forge-core/src/world/proc.rs:569	line told to the group watcher
+709	forge-core/src/world/proc.rs:583	start of the group watcher
+710	forge-core/src/world/proc.rs:606	watched process group
+711	forge-core/src/world/proc.rs:609	process group watched
+712	forge-core/src/world/proc.rs:618	process group unwatched
+713	forge-core/src/world/proc.rs:627	process groups reaped at exit
+714	forge-core/src/world/proc.rs:63	program run description
+715	forge-core/src/world/proc.rs:77	invocation of a program
+716	forge-core/src/world/proc.rs:91	invocation with an argument
+717	forge-core/src/world/proc.rs:97	invocation with arguments
+718	forge-ecosystems/src/python/types.rs:86	unresolved-import line of a type checker
+719	forge-extensions/src/openapi/specs.rs:29	config files of a tool
+720	forge-extensions/src/python/import_linter.rs:26	lint-imports exit kept
+721	forge-extensions/src/python/import_linter.rs:26	what an exit status of a tool means
+722	forge-extensions/src/python/import_linter.rs:27	lint-imports exit broken
+723	forge-extensions/src/support/tools.rs:11	findings of a declared tool operation with a reader
+724	forge-extensions/src/support/tools.rs:12	operation a pack extension asks of a tool
+725	forge-extensions/src/support/tools.rs:21	output of a declared tool operation without a reader
+726	forge-extensions/src/typescript/test_runners/edit.rs:226	pack data regex of an extension
+727	forge-launcher/src/download.rs:25:	release version invalid
+728	forge-launcher/src/download.rs:28	no release for this platform
+729	forge-launcher/src/download.rs:31:	release sums not fetched
+730	forge-launcher/src/download.rs:40:	release asset not in sums
+731	forge-launcher/src/download.rs:78	release lock failure
+732	forge-launcher/src/lib.rs:133:	pin newer than installed
+733	forge-launcher/src/lib.rs:34	variable naming the launched version
+734	forge-launcher/src/note.rs:60	downloads switched off
+735	forge-launcher/src/note.rs:63:	command does not download
+736	forge-launcher/src/note.rs:66:	release download failed
+737	forge-launcher/src/note.rs:69:	current executable unknown
+738	forge-launcher/src/note.rs:72:	background download not started
+739	forge-launcher/src/pin.rs:23:	file unreadable at a path
+740	forge-launcher/src/pin.rs:32:	forge pin line missing
+741	forge-launcher/src/pin.rs:40:	forge pin not exact
+742	forge-model/src/plan.rs:834	unit's version of a tool outside its span
+743	forge-model/src/plan.rs:933	version range from bounds
+744	forge-model/src/ports.rs:125	whether the project configures a tool for a unit
+745	forge-packs/src/load/checks.rs:240	declared operation of a tool
+746	forge-packs/src/load/items/enforce.rs:191	default timeout of a run action
+747	forge-packs/src/load/items/enforce.rs:191	run enforcement with its default timeout
+748	forge-packs/src/load/items/enforce.rs:249	timeout of a run enforcement given none
+749	forge-packs/src/load/items/rule.rs:44	declared operation of a tool with its argument count
+750	forge-packs/src/load/migrations.rs:114	version as a name segment
+751	forge-packs/src/load/migrations.rs:47	version range of a migration bound
+752	forge-packs/src/load/migrations.rs:52	moves a tool file declares
+753	forge-packs/src/load/support/tool.rs:163	one tool's sections compiled
+754	forge-packs/src/load/support/tool.rs:20	tool file read
+755	forge-packs/src/load/support/tool.rs:222	one tool source entry
+756	forge-packs/src/load/support/tool.rs:249	one substitute
+757	forge-packs/src/load/support/tool.rs:263	usage signature of a tool
+758	forge-packs/src/load/support/tool.rs:278	codes, first versions and renames of a tool
+759	forge-packs/src/load/support/tool.rs:298	one reader of an operation
+760	forge-packs/src/load/support/tool.rs:30	tools compiled
+761	forge-packs/src/load/support/tool.rs:306	operation reference in a tool file
+762	forge-packs/src/load/support/tool.rs:324	role of a reader's files
+763	forge-packs/src/load/support/tool.rs:330	provision of a bundled tool
+764	forge-packs/src/load/support/tool.rs:43	provided values name a loaded tool's operation
+765	forge-packs/src/load/support/tool.rs:59	tool file read with the pin it replaced
+766	forge-packs/src/load/support/tool.rs:79	project tool file holds no provision or serve
+767	forge-packs/src/load/support/versions.rs:114	placeholders a reader declares
+768	forge-packs/src/load/support/versions.rs:114	placeholders an operation template may name, and which a run fills
+769	forge-packs/src/load/support/versions.rs:118	ranges consecutive with templates for every operation
+770	forge-packs/src/load/support/versions.rs:15	tool version from text
+771	forge-packs/src/load/support/versions.rs:15	tool version from text (semver or dotted)
+772	forge-packs/src/load/support/versions.rs:161	every template placeholder declared and used
+773	forge-packs/src/load/support/versions.rs:178	placeholder problems of one template
+774	forge-packs/src/load/support/versions.rs:214	placeholders an operation template may name
+775	forge-packs/src/load/support/versions.rs:214	whether an operation or its reader declares a placeholder
+776	forge-packs/src/load/support/versions.rs:29	tool operations with the one formatting operation
+777	forge-packs/src/load/support/versions.rs:57	version ranges of a tool
+778	forge-packs/src/load/support/versions.rs:77	one version range
+779	forge-packs/src/model/grep.rs:114	installs reporting of a records grep
+780	forge-packs/src/model/items.rs:220	package an enforcement needs installed
+781	forge-packs/src/model/keys.rs:434	version-at-least version
+782	forge-packs/src/model/role_config.rs:42	each matching file as a source
+783	forge-packs/src/model/role_config.rs:77	where a role part reads
+784	forge-packs/src/model/support.rs:103	values a tool takes from another's operation
+785	forge-packs/src/model/support.rs:116	operation a provided value comes from
+786	forge-packs/src/model/support.rs:129	how provider output splits
+787	forge-packs/src/model/support.rs:138	when a substitute replaces a tool
+788	forge-packs/src/model/support.rs:147	tool substitute
+789	forge-packs/src/model/support.rs:158	files an operation takes
+790	forge-packs/src/model/support.rs:172	declared tool operation
+791	forge-packs/src/model/support.rs:259	version range of a tool
+792	forge-packs/src/model/support.rs:300	config files of releases before the first range
+793	forge-packs/src/model/support.rs:313	whether a tool declares code places
+794	forge-packs/src/model/support.rs:323	tool verified versions
+795	forge-packs/src/model/support.rs:334	tool usage error signature
+796	forge-packs/src/model/support.rs:350	diagnostic renamed across versions
+797	forge-packs/src/model/support.rs:361	tool diagnostic codes
+798	forge-packs/src/model/support.rs:372	dependency a tool needs from a version
+799	forge-packs/src/model/support.rs:384	process output stream
+800	forge-packs/src/model/support.rs:393	how a tool's failure reads
+801	forge-packs/src/model/support.rs:402	why a tool or installer run failed (failure reason)
+802	forge-packs/src/model/support.rs:402	why a tool run failed
+803	forge-packs/src/model/support.rs:414	tool
+804	forge-packs/src/model/support.rs:468	why a run of a tool failed
+805	forge-packs/src/model/support.rs:480	version span covering a version
+806	forge-packs/src/model/support.rs:487	tool as a release sees it
+807	forge-packs/src/model/support.rs:495	tool as each described release sees it
+808	forge-packs/src/model/support.rs:504	config files of releases before the first span
+809	forge-packs/src/model/support.rs:509	oldest release a span covers
+810	forge-packs/src/model/support.rs:514	newest verified release of a tool
+811	forge-packs/src/model/support.rs:519	whether Forge drives a tool
+812	forge-packs/src/model/support.rs:519	whether forge drives a tool
+813	forge-packs/src/model/support.rs:532	where a rule's codes and options go in a config
+814	forge-packs/src/model/support.rs:540	key paths where codes are switched on
+815	forge-packs/src/model/support.rs:541	key path cut before its first placeholder
+816	forge-packs/src/model/support.rs:558	code placements of a tool's audit
+817	forge-packs/src/model/support.rs:83	where a tool executable comes from
+818	forge-packs/src/model/tool_audit.rs:106	audit skip a diagnostic matches
+819	forge-packs/src/model/tool_audit.rs:115	where a code sits in config
+820	forge-packs/src/model/tool_audit.rs:130	codes on in an operation's text
+821	forge-packs/src/model/tool_audit.rs:144	how an audit reads codes on
+822	forge-packs/src/model/tool_audit.rs:161	plain-sources unit
+823	forge-packs/src/model/tool_audit.rs:161	plain-sources unit of a tool's audit
+824	forge-packs/src/model/tool_audit.rs:171	where a tool applies
+825	forge-packs/src/model/tool_audit.rs:185	whether a tool applies in a unit
+826	forge-packs/src/model/tool_audit.rs:187	where a tool's audit applies
+827	forge-packs/src/model/tool_audit.rs:199	tool audit
+828	forge-packs/src/model/tool_audit.rs:201	tool audit operation
+829	forge-packs/src/model/tool_audit.rs:51	how an audit test is handed to the tool
+830	forge-packs/src/model/tool_audit.rs:68	audit example of its file form
+831	forge-packs/src/model/tool_audit.rs:81	audit skip
+832	forge-packs/src/model/tool_audit.rs:95	audit reader
+833	forge-packs/src/model/tool_config.rs:35	config dialect of a named tool
+834	forge-packs/src/model/tool_diagnostics.rs:111	module an unresolved-import line names
+835	forge-packs/src/model/tool_diagnostics.rs:14	line naming a file
+836	forge-packs/src/model/tool_diagnostics.rs:30	unresolved-import line
+837	forge-packs/src/model/tool_diagnostics.rs:64	tool diagnostics forms
+838	forge-packs/src/model/tool_diagnostics.rs:80	whether a line is a tool summary line
+839	forge-packs/src/model/tool_diagnostics.rs:85	files and codes a fix run changed
+840	forge-packs/src/model/tool_provision.rs:130	release version of a pin field
+841	forge-packs/src/model/tool_provision.rs:136	release pin
+842	forge-packs/src/model/tool_provision.rs:147	package pin
+843	forge-packs/src/model/tool_provision.rs:16	sha256 of a pin field
+844	forge-packs/src/model/tool_provision.rs:160	where a pin comes from
+845	forge-packs/src/model/tool_provision.rs:169	Forge's pin of a tool
+846	forge-packs/src/model/tool_provision.rs:169	forge's pin of a tool
+847	forge-packs/src/model/tool_provision.rs:187	pin source of a provision file
+848	forge-packs/src/model/tool_provision.rs:20	sha256 map of a pin field
+849	forge-packs/src/model/tool_provision.rs:30	platform release asset
+850	forge-packs/src/model/tool_provision.rs:73	manifest written before an installer
+851	forge-packs/src/model/tool_provision.rs:84	pinned runtime of an installer
+852	forge-packs/src/model/tool_provision.rs:94	what an installer pin installs
+853	forge-packs/src/model/tool_provision.rs:94	what an installer pin installs and how
+854	forge-packs/src/model/tool_reader.rs:105	note kind of a run that could not run
+855	forge-packs/src/model/tool_reader.rs:118	what a finding without base becomes
+856	forge-packs/src/model/tool_reader.rs:129	what a written file holds
+857	forge-packs/src/model/tool_reader.rs:167	file Forge writes for a run
+858	forge-packs/src/model/tool_reader.rs:167	file forge writes for a run
+859	forge-packs/src/model/tool_reader.rs:175	written file of its file form
+860	forge-packs/src/model/tool_reader.rs:190	Forge's copies of files
+861	forge-packs/src/model/tool_reader.rs:190	forge's copies of files
+862	forge-packs/src/model/tool_reader.rs:210	base copy a reader needs
+863	forge-packs/src/model/tool_reader.rs:218	base copy of its file form
+864	forge-packs/src/model/tool_reader.rs:236	where a report is read from
+865	forge-packs/src/model/tool_reader.rs:247	report file of its file form
+866	forge-packs/src/model/tool_reader.rs:258	names a reader cannot check
+867	forge-packs/src/model/tool_reader.rs:265	default ok exit statuses
+868	forge-packs/src/model/tool_reader.rs:272	exit statuses
+869	forge-packs/src/model/tool_reader.rs:282	default exit statuses
+870	forge-packs/src/model/tool_reader.rs:290	reader skip
+871	forge-packs/src/model/tool_reader.rs:302	field from another list
+872	forge-packs/src/model/tool_reader.rs:343	where a field value comes from
+873	forge-packs/src/model/tool_reader.rs:343	where a reader field's value comes from
+874	forge-packs/src/model/tool_reader.rs:354	how one field is read
+875	forge-packs/src/model/tool_reader.rs:367	json report reading
+876	forge-packs/src/model/tool_reader.rs:375	JSON read of its file form
+877	forge-packs/src/model/tool_reader.rs:375	json read of its file form
+878	forge-packs/src/model/tool_reader.rs:406	what a line pattern does
+879	forge-packs/src/model/tool_reader.rs:42	what a reader appends to arguments
+880	forge-packs/src/model/tool_reader.rs:421	line pattern
+881	forge-packs/src/model/tool_reader.rs:442	default severity field name
+882	forge-packs/src/model/tool_reader.rs:449	levels to severities
+883	forge-packs/src/model/tool_reader.rs:463	severity of a diagnostic level
+884	forge-packs/src/model/tool_reader.rs:482	how output lines are read
+885	forge-packs/src/model/tool_reader.rs:498	how reader findings are located
+886	forge-packs/src/model/tool_reader.rs:516	attribution of whole-project findings
+887	forge-packs/src/model/tool_reader.rs:531	tool reader
+888	forge-packs/src/model/tool_reader.rs:58	which files a reader gets
+889	forge-packs/src/model/tool_reader.rs:77	how often a reader's operation runs
+890	forge-packs/src/model/tool_reader.rs:77	how often an operation runs
+891	forge-packs/src/model/tool_reader.rs:91	reader output format
+892	forge-packs/src/model/tool_serve.rs:186	code entry a type service asks
+893	forge-packs/src/model/tool_serve.rs:59	platform names a native candidate supports
+894	forge-packs/src/model/tool_version.rs:11	where a tool version is read
+895	forge-packs/src/model/tool_version.rs:23	what an uncovered version resolves to
+896	forge-packs/src/model/tool_version.rs:31	default version words
+897	forge-packs/src/model/tool_version.rs:35	default true
+898	forge-packs/src/model/tool_version.rs:42	default version reading of a tool file
+899	forge-packs/src/model/tool_version.rs:42	how a tool version is read
+900	forge-packs/src/model/tool_version.rs:58	default version reading
+901	forge-sdk/src/action.rs:244	place a tool reads settings from
+902	forge-sdk/src/action.rs:244	settings a config place's text holds
+903	forge-sdk/src/lsp.rs:288	identity hash of a text
+904	forge-sdk/src/sandbox.rs:19	a sandbox value found on this machine
+905	forge-sdk/src/tools.rs:110	a reader field of a tool finding
+906	forge-sdk/src/tools.rs:118	output of an operation without a reader
+907	forge-sdk/src/tools.rs:131	whether a tool run exited with one of codes
+908	forge-sdk/src/tools.rs:136	why a passed-through tool run failed
+909	forge-sdk/src/tools.rs:143	what a tool call gave
+910	forge-sdk/src/tools.rs:154	port pack code runs tools through
+911	forge-sdk/src/tools.rs:161	port refusing every tool call
+912	forge-sdk/src/tools.rs:164	refusal of a tool call where no tool runs
+913	forge-sdk/src/tools.rs:17	where a tool operation runs
+914	forge-sdk/src/tools.rs:27	a call of a declared tool's operation
+915	forge-sdk/src/tools.rs:91	finding a reader read
+916	forge-services/src/launch.rs:15	how tools and packages are found for a server
+917	forge-services/src/launch.rs:15	how tools and packages are found for a server (launch context)
+918	forge-services/src/launch.rs:32	package a server's candidates are relative to
+919	forge-services/src/launch.rs:41	first available launch candidate of a server
+920	forge-services/src/launch.rs:61	command line of an available launch candidate
+921	forge-services/src/launch.rs:81	path an available launch candidate names
+922	forge-services/src/launch.rs:91	note of no available launch candidate
+923	forge-services/src/lock.rs:13	a held start lock
+924	forge-tests/src/files.rs:18	sha256 hex of a file
+925	forge-tests/src/fixtures.rs:190	pinned version of a bundled tool
+926	forge-tests/src/fixtures.rs:220	executable of an installed bundled tool pin
+927	forge-tests/src/gg.rs:17	first executable named X on a PATH
+928	forge-tests/src/gg.rs:17	first file named X on a PATH
+929	forge-tests/src/gg.rs:26	git's own binary (exec path, links resolved)
+930	forge-tests/src/gg.rs:36	version of a tool from its --version text
+931	forge-tests/src/http.rs:194	release mirror configuration file (downloads.yaml)
+932	forge-tests/src/npm.rs:109	project npm tools installed with the pinned Bun
+933	forge-tests/src/npm.rs:109	project npm tools installed with the pinned bun
+934	forge-tests/src/npm.rs:21	release pin of a bundled tool
+935	forge-tests/src/npm.rs:29	asset key of this machine in a tool pin
+936	forge-tests/src/npm.rs:42	release pin of a bundled tool (version, url, file, sha256)
+937	forge-tests/src/npm.rs:67	pinned release unpacked into a directory once
+938	forge-tests/src/npm.rs:86	executable of a pinned bundled tool
+939	forge-tests/src/npm.rs:86	executable of the pinned Bun
+940	forge-tests/src/npm.rs:86	executable of the pinned bun
+941	forge-tests/src/pack_test.rs:151	pack test results written once per build
+942	forge-tests/src/pack_test.rs:30	test keys of an item holding cases
+943	forge-tests/src/pack_test.rs:49	pack test cases as trials
+944	forge-tests/src/release.rs:14	platform triple of Forge's release archive
+945	forge-tests/src/uv.rs:107	executables of a PyPI tool installed by uv
+946	forge-tests/src/uv.rs:107	executables of a pypi tool installed by uv
+947	forge-tests/src/uv.rs:129	interpreter of the managed Python 3.12
+948	forge-tests/src/uv.rs:129	interpreter of the managed python 3.12
+949	forge-tests/src/uv.rs:153	PyPI index of the mirror
+950	forge-tests/src/uv.rs:153	pypi index of the mirror
+951	forge-tests/src/uv.rs:28	executable of the pinned uv
+952	forge-tests/src/uv.rs:72	pinned uv command in the project
+953	forge-tests/src/uv.rs:72	uv settings of the shared cache
+954	forge-tests/tests/forge/s03_conditions/environments.rs:42	environment bin holding gg
+955	forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:49	executable of forge's uv pin
+956	forge-tests/tests/forge/s06_tools/provisioning.rs:12	pin directory of a tool version in the cache
+957	forge-tests/tests/forge/s06_tools/provisioning.rs:336	an earlier layout's entry at a PATH directory
+958	forge-tests/tests/forge/s06_tools/support.rs:79	installed actionlint pin executable
+959	forge-tests/tests/forge/s12_distribution/launcher.rs:245	12.54 release downloads go through the mirror
+960	forge-tools/src/audit.rs:1	Audits: whether the project's tool, as configured, reports what a rule expects
+961	forge-tools/src/audit.rs:102	what a rule expects of a tool
+962	forge-tools/src/audit.rs:113	audit status of a rule's test runs
+963	forge-tools/src/audit.rs:147	codes on in an effective-config text
+964	forge-tools/src/audit.rs:158	captures of a reader pattern
+965	forge-tools/src/audit.rs:16	skip of an audit report a hit matches
+966	forge-tools/src/audit.rs:17	field of a hit for a template (empty when absent)
+967	forge-tools/src/audit.rs:172	unsatisfied text for a code not on
+968	forge-tools/src/audit.rs:27	audit status of a rule in a unit
+969	forge-tools/src/audit.rs:50	AuditStatus::of_unavailable
+970	forge-tools/src/audit.rs:50	audit status of an unavailable tool
+971	forge-tools/src/audit.rs:55	audit status of a refused operation
+972	forge-tools/src/audit.rs:63	audit status of unreadable output
+973	forge-tools/src/audit.rs:7	public surface of forge-tools
+974	forge-tools/src/audit.rs:74	expectation of an audit test
+975	forge-tools/src/audit.rs:85	audit test run read
+976	forge-tools/src/audit.rs:95	cut
+977	forge-tools/src/config/dialect.rs:43	ListForm::of
+978	forge-tools/src/config/mod.rs:141	run_layer
+979	forge-tools/src/config/mod.rs:15	public path of an item of forge-tools
+980	forge-tools/src/config/mod.rs:160	forge_layer
+981	forge-tools/src/config/mod.rs:177	personal_layer
+982	forge-tools/src/config/mod.rs:195	same_path
+983	forge-tools/src/config/mod.rs:200	holds
+984	forge-tools/src/config/mod.rs:239:	tool has no config dialect
+985	forge-tools/src/config/mod.rs:242:	tool file names no code place
+986	forge-tools/src/config/mod.rs:250:	tool file names no options place
+987	forge-tools/src/config/mod.rs:258:	config pointer unplaceable
+988	forge-tools/src/config/mod.rs:266:	tool config text invalid
+989	forge-tools/src/config/mod.rs:270	merge
+990	forge-tools/src/config/mod.rs:372	config place of a code
+991	forge-tools/src/config/mod.rs:378	named groups of a regex match
+992	forge-tools/src/format.rs:1	Bytes written as the project's formatter would leave them
+993	forge-tools/src/format.rs:17	formatting operation of a tool
+994	forge-tools/src/format.rs:22	bytes formatted as the project's formatter
+995	forge-tools/src/format.rs:25	bytes as the project's formatter leaves them
+996	forge-tools/src/format.rs:30	no formatter
+997	forge-tools/src/format.rs:33	bytes unformatted
+998	forge-tools/src/format.rs:39	active formatter covering paths
+999	forge-tools/src/format.rs:51	active formatters
+1000	forge-tools/src/format.rs:65	bytes as the covering formatter leaves them
+1001	forge-tools/src/launch.rs:1	The agent's own calls of a tool: what Forge's launcher on the session's PATH runs
+1002	forge-tools/src/launch.rs:114	words of a template value word
+1003	forge-tools/src/launch.rs:114	words of a template value word ({name}, {name:flag})
+1004	forge-tools/src/launch.rs:141	identities of the files a launch is kept by
+1005	forge-tools/src/launch.rs:167	key of a launch by tool and unit
+1006	forge-tools/src/launch.rs:19	launch of a tool for the agent's calls
+1007	forge-tools/src/launch.rs:34	operation of a launch
+1008	forge-tools/src/launch.rs:66	module dependency direction in forge-tools::(root)
+1009	forge-tools/src/launch.rs:72	whether a launch is still current
+1010	forge-tools/src/launch.rs:79	argv of the agent's call of a tool
+1011	forge-tools/src/lib.rs:	crate root of tools
+1012	forge-tools/src/lib.rs:1	Layer 4 of Forge: every external program runs through it
+1013	forge-tools/src/ops.rs:1	Operations: an operation call `{tool, op, args}` bound to a resolved tool's range template, its placeholders filled into
+1014	forge-tools/src/ops.rs:117	inputs of an operation run
+1015	forge-tools/src/ops.rs:129	timeout of an operation run
+1016	forge-tools/src/ops.rs:144	neutralised copies of a run
+1017	forge-tools/src/ops.rs:153	text of a file with neutralised texts
+1018	forge-tools/src/ops.rs:153	text of a file with neutralised texts (reader copies)
+1019	forge-tools/src/ops.rs:160	inputs of a run on neutralised copies
+1020	forge-tools/src/ops.rs:182:	tool rejected the command
+1021	forge-tools/src/ops.rs:195	note of a usage error
+1022	forge-tools/src/ops.rs:202	outcome of an operation run
+1023	forge-tools/src/ops.rs:215	bound operation call
+1024	forge-tools/src/ops.rs:230	codes a reader keeps
+1025	forge-tools/src/ops.rs:230	codes a run keeps
+1026	forge-tools/src/ops.rs:239	whether a bound call keeps a finding's code
+1027	forge-tools/src/ops.rs:247	spec of a bound operation
+1028	forge-tools/src/ops.rs:252	resolved tool of a bound operation
+1029	forge-tools/src/ops.rs:257	version of a bound operation
+1030	forge-tools/src/ops.rs:262	name of a bound operation
+1031	forge-tools/src/ops.rs:267	BoundOp::args
+1032	forge-tools/src/ops.rs:267	arguments of a bound operation
+1033	forge-tools/src/ops.rs:272	BoundOp::decl
+1034	forge-tools/src/ops.rs:272	declaration of a bound operation
+1035	forge-tools/src/ops.rs:277	whether a template names a placeholder
+1036	forge-tools/src/ops.rs:284	words of an operation call
+1037	forge-tools/src/ops.rs:30	call of a declared tool's operation and its answer
+1038	forge-tools/src/ops.rs:30	operation call
+1039	forge-tools/src/ops.rs:332	template word filled with call inputs
+1040	forge-tools/src/ops.rs:341	reader placeholders of an operation run
+1041	forge-tools/src/ops.rs:347	invocation of an operation call
+1042	forge-tools/src/ops.rs:365	outcome of running an operation call
+1043	forge-tools/src/ops.rs:382	outcome of an operation's command line
+1044	forge-tools/src/ops.rs:395	BoundOp::usage_error
+1045	forge-tools/src/ops.rs:395	usage error an output shows
+1046	forge-tools/src/ops.rs:41	refusal of an operation call
+1047	forge-tools/src/ops.rs:431	operation call bound to a resolved tool
+1048	forge-tools/src/ops.rs:441	sibling operation bound
+1049	forge-tools/src/ops.rs:447	operation call bound to a spec
+1050	forge-tools/src/ops.rs:480	name a release uses for a code
+1051	forge-tools/src/ops.rs:499	code a diagnostic counts as
+1052	forge-tools/src/ops.rs:77	Refusal::note_kind
+1053	forge-tools/src/ops.rs:77	note kind of a refusal
+1054	forge-tools/src/ops.rs:86	note of a refusal
+1055	forge-tools/src/ops.rs:95	text of a refusal or an unavailable tool
+1056	forge-tools/src/output.rs:1	What a tool printed, as Forge reads it: escape sequences removed first
+1057	forge-tools/src/output.rs:23	cleaned output of a tool run
+1058	forge-tools/src/output.rs:34	ToolOutput::of
+1059	forge-tools/src/output.rs:34	cleaned output of a process
+1060	forge-tools/src/output.rs:43	stdout then stderr of a tool run
+1061	forge-tools/src/output.rs:55	exit code of a tool run
+1062	forge-tools/src/output.rs:55	exit code of a tool run (no code)
+1063	forge-tools/src/output.rs:8	strip_ansi
+1064	forge-tools/src/provided.rs:1	Provided values: another tool's operation run once per unit and run, from the unit's directory, its output split into it
+1065	forge-tools/src/provided.rs:103	glob expanded per value item
+1066	forge-tools/src/provided.rs:119	globs keeping a provided value
+1067	forge-tools/src/provided.rs:124	globs keeping every provided value of a tool
+1068	forge-tools/src/provided.rs:17	provider time limit
+1069	forge-tools/src/provided.rs:17	time limit of a provider
+1070	forge-tools/src/provided.rs:17	tool run limits
+1071	forge-tools/src/provided.rs:22	items of a provided value
+1072	forge-tools/src/provided.rs:95	word filled with first value items
+1073	forge-tools/src/provision.rs:1	Provisioning: Forge's pinned releases installed into the tool cache under a lock, checked against their sha256 before an
+1074	forge-tools/src/provision.rs:116	provision error
+1075	forge-tools/src/provision.rs:150	sha256 check of a tool download
+1076	forge-tools/src/provision.rs:179:	no installer pinned for the ecosystem
+1077	forge-tools/src/provision.rs:189:	installer failed
+1078	forge-tools/src/provision.rs:199	install that leaves no executable
+1079	forge-tools/src/provision.rs:201:	installed package lacks the executable
+1080	forge-tools/src/provision.rs:211	upstream binary inside a repackaged package
+1081	forge-tools/src/provision.rs:215:	installed binary checksum mismatch
+1082	forge-tools/src/provision.rs:229:	tool not cached
+1083	forge-tools/src/provision.rs:242:	remembered install failure
+1084	forge-tools/src/provision.rs:247	ProvisionError::note_kind
+1085	forge-tools/src/provision.rs:261	note of a provision error
+1086	forge-tools/src/provision.rs:267	install failure remembered of a provision error
+1087	forge-tools/src/provision.rs:267	remembered failure of a provision error
+1088	forge-tools/src/provision.rs:277	report of ensure_all
+1089	forge-tools/src/provision.rs:299	provisioner
+1090	forge-tools/src/provision.rs:314	world parts of a provisioner
+1091	forge-tools/src/provision.rs:331	provisioner under a network policy
+1092	forge-tools/src/provision.rs:344	lock on the pins installed
+1093	forge-tools/src/provision.rs:349	Provisioner::net
+1094	forge-tools/src/provision.rs:349	network policy of a provisioner
+1095	forge-tools/src/provision.rs:354	Provisioner::home
+1096	forge-tools/src/provision.rs:354	home of a provisioner
+1097	forge-tools/src/provision.rs:358	cache error of a pin
+1098	forge-tools/src/provision.rs:363	installer of a package pin
+1099	forge-tools/src/provision.rs:376	shared directory of an installer
+1100	forge-tools/src/provision.rs:381	executable of a package pin's launcher in its directory
+1101	forge-tools/src/provision.rs:381	executable of a pin in its directory
+1102	forge-tools/src/provision.rs:387	executable of a launched package pin
+1103	forge-tools/src/provision.rs:39	install-complete marker file
+1104	forge-tools/src/provision.rs:39	marker of a complete package install
+1105	forge-tools/src/provision.rs:39	marker of a completed install
+1106	forge-tools/src/provision.rs:39	public surface of consts
+1107	forge-tools/src/provision.rs:397	executable of a complete install
+1108	forge-tools/src/provision.rs:401	install state of a pin
+1109	forge-tools/src/provision.rs:413	errors of state reads turned into defaults
+1110	forge-tools/src/provision.rs:442	Provisioner::state
+1111	forge-tools/src/provision.rs:45	asset keys of a platform
+1112	forge-tools/src/provision.rs:45	platform_keys
+1113	forge-tools/src/provision.rs:459	executable of a pin, installed first
+1114	forge-tools/src/provision.rs:459	install of a release or environment into the cache
+1115	forge-tools/src/provision.rs:492	install of a pin by its source
+1116	forge-tools/src/provision.rs:499	install of a release pin
+1117	forge-tools/src/provision.rs:524	tool install failure
+1118	forge-tools/src/provision.rs:528	install of a package pin
+1119	forge-tools/src/provision.rs:56	reason an invocation may not download
+1120	forge-tools/src/provision.rs:563	why a process failed
+1121	forge-tools/src/provision.rs:591	launcher script running an argv
+1122	forge-tools/src/provision.rs:628	pinned tools among tools
+1123	forge-tools/src/provision.rs:628	whether a tool is pinned (has a provision and a `pinned` source)
+1124	forge-tools/src/provision.rs:635	pins installed for tools
+1125	forge-tools/src/provision.rs:66	network policy
+1126	forge-tools/src/provision.rs:678	progress of ensure_all
+1127	forge-tools/src/provision.rs:704	placeholder values of a package install
+1128	forge-tools/src/provision.rs:85	installer time limit (forge-app pack install uses 600 s for the same kind of run)
+1129	forge-tools/src/provision.rs:85	package installer timeout
+1130	forge-tools/src/provision.rs:85	time limit of an installer
+1131	forge-tools/src/provision.rs:98	install lifecycle of a cache directory
+1132	forge-tools/src/provision.rs:98	lifecycle of an install
+1133	forge-tools/src/provision/path.rs:1	The PATH directories that expose pins to a session: `<cache>/path/<tool>/` holds links to the executables a pin's `provi
+1134	forge-tools/src/provision/path.rs:17	PATH directories linked and pruned
+1135	forge-tools/src/provision/path.rs:17	Provisioner::link_path_dirs
+1136	forge-tools/src/provision/path.rs:17	path directories linked and pruned
+1137	forge-tools/src/provision/path.rs:25	PATH directory of a pinned tool
+1138	forge-tools/src/provision/path.rs:30	PATH directory of a pin linked
+1139	forge-tools/src/provision/path.rs:30	path directory of a pin linked
+1140	forge-tools/src/provision/path.rs:34	earlier on-disk layouts and older state files
+1141	forge-tools/src/provision/path.rs:53	PATH directories of exposed tools
+1142	forge-tools/src/provision/path.rs:53	path directories of exposed tools
+1143	forge-tools/src/provision/path.rs:58	whether a tool has a pinned source
+1144	forge-tools/src/provision/path.rs:68	PATH root pruned to kept links
+1145	forge-tools/src/provision/path.rs:68	path root pruned to kept links
+1146	forge-tools/src/read/diagnostics.rs:1	Diagnostics forms: how a tool's plain output names files, locations, summaries, fixes and unresolved imports
+1147	forge-tools/src/read/diagnostics.rs:13	location form of plain diagnostics
+1148	forge-tools/src/read/diagnostics.rs:16	location form of a diagnostic line
+1149	forge-tools/src/read/diagnostics.rs:22	hit of a matched diagnostics line
+1150	forge-tools/src/read/diagnostics.rs:38	hits of plain diagnostics output
+1151	forge-tools/src/read/diagnostics.rs:63	line to the grouped forms
+1152	forge-tools/src/read/diagnostics.rs:70	grouped diagnostics line read
+1153	forge-tools/src/read/diagnostics.rs:84	ungrouped diagnostics line read
+1154	forge-tools/src/read/diagnostics.rs:90	captures of a regex on a text
+1155	forge-tools/src/read/json.rs:1	A JSON report read as items: the output's first JSON document that has the shape of `json.items`, its items, and each it
+1156	forge-tools/src/read/json.rs:112	JSON field reading context
+1157	forge-tools/src/read/json.rs:112	json field reading context
+1158	forge-tools/src/read/json.rs:119	field of a JSON item
+1159	forge-tools/src/read/json.rs:119	field of a json item
+1160	forge-tools/src/read/json.rs:13	JSON report item
+1161	forge-tools/src/read/json.rs:13	json report item
+1162	forge-tools/src/read/json.rs:136	values of a field source
+1163	forge-tools/src/read/json.rs:21	values
+1164	forge-tools/src/read/json.rs:26	text
+1165	forge-tools/src/read/json.rs:36	whether a document has the items shape
+1166	forge-tools/src/read/json.rs:46	holder part of an items path
+1167	forge-tools/src/read/json.rs:60	document
+1168	forge-tools/src/read/json.rs:60	first JSON document of an output
+1169	forge-tools/src/read/json.rs:60	first json document of an output
+1170	forge-tools/src/read/json.rs:89	items
+1171	forge-tools/src/read/json.rs:89	items of a JSON report
+1172	forge-tools/src/read/json.rs:89	items of a json report
+1173	forge-tools/src/read/lines.rs:1	A reader's line part: the patterns read on the output's lines, a GitHub annotation's fields, or a JSON report's items, m
+1174	forge-tools/src/read/lines.rs:102	hits of a JSON report's items
+1175	forge-tools/src/read/lines.rs:102	hits of a json report's items
+1176	forge-tools/src/read/lines.rs:120	hits of an output's lines
+1177	forge-tools/src/read/lines.rs:155	fields and text a line starts with
+1178	forge-tools/src/read/lines.rs:165	fields of a matched line
+1179	forge-tools/src/read/lines.rs:177	fields added where missing
+1180	forge-tools/src/read/lines.rs:185	pattern matching a JSON item
+1181	forge-tools/src/read/lines.rs:185	pattern matching a json item
+1182	forge-tools/src/read/lines.rs:207	hit of a finding's fields
+1183	forge-tools/src/read/lines.rs:23	field lookup defaulting to empty
+1184	forge-tools/src/read/lines.rs:29	fields of a GitHub annotation line
+1185	forge-tools/src/read/lines.rs:29	fields of a github annotation line
+1186	forge-tools/src/read/lines.rs:53	line of a file that quotes a text
+1187	forge-tools/src/read/lines.rs:62	hits of a reader's line part
+1188	forge-tools/src/read/lines.rs:77	fields of a hit
+1189	forge-tools/src/read/lines.rs:80	one read of a text
+1190	forge-tools/src/read/lines.rs:89	hit of fields read
+1191	forge-tools/src/read/lines.rs:94	fields made the repository's
+1192	forge-tools/src/read/mod.rs:1	Readers: how one operation's output becomes findings
+1193	forge-tools/src/read/mod.rs:110	Hit::located
+1194	forge-tools/src/read/mod.rs:110	located error hit
+1195	forge-tools/src/read/mod.rs:125	Hit::whole
+1196	forge-tools/src/read/mod.rs:125	whole-file error hit
+1197	forge-tools/src/read/mod.rs:140	finding of a hit
+1198	forge-tools/src/read/mod.rs:159	what a reader gave
+1199	forge-tools/src/read/mod.rs:168	what reading a run needs
+1200	forge-tools/src/read/mod.rs:190	note about a reader's tool
+1201	forge-tools/src/read/mod.rs:194	reader text rendered
+1202	forge-tools/src/read/mod.rs:30	who reports a finding
+1203	forge-tools/src/read/mod.rs:38	reading of a run's output
+1204	forge-tools/src/read/mod.rs:87	finding read from a tool
+1205	forge-tools/src/resolve.rs:1	Resolution: which executable runs tool T in unit U, at which version, decided once per (tool, unit) per run by ToolResol
+1206	forge-tools/src/resolve.rs:136	tool a resolution note is about
+1207	forge-tools/src/resolve.rs:149	Unavailable::note_kind
+1208	forge-tools/src/resolve.rs:149	note kind of an unavailable tool
+1209	forge-tools/src/resolve.rs:162	note of an unavailable tool
+1210	forge-tools/src/resolve.rs:174	unavailability of a provision error
+1211	forge-tools/src/resolve.rs:190	text of an unavailable tool
+1212	forge-tools/src/resolve.rs:221	resolution of a tool
+1213	forge-tools/src/resolve.rs:224	time limit of a version question
+1214	forge-tools/src/resolve.rs:224	version question time limit
+1215	forge-tools/src/resolve.rs:227	executable a source yielded
+1216	forge-tools/src/resolve.rs:237	found executable run as itself
+1217	forge-tools/src/resolve.rs:243	what the sources gave
+1218	forge-tools/src/resolve.rs:251	what a search found or why not
+1219	forge-tools/src/resolve.rs:264	tool resolver
+1220	forge-tools/src/resolve.rs:275	parts of a resolver
+1221	forge-tools/src/resolve.rs:302	tools a resolver knows
+1222	forge-tools/src/resolve.rs:307	runner of a resolver
+1223	forge-tools/src/resolve.rs:312	ToolResolver::versions
+1224	forge-tools/src/resolve.rs:312	version cache of a resolver
+1225	forge-tools/src/resolve.rs:317	provisioner of a resolver
+1226	forge-tools/src/resolve.rs:322	ToolResolver::net
+1227	forge-tools/src/resolve.rs:322	network policy of a resolver
+1228	forge-tools/src/resolve.rs:326	home of a resolver
+1229	forge-tools/src/resolve.rs:34	provenance of a resolved executable
+1230	forge-tools/src/resolve.rs:355	resolution of one tool id
+1231	forge-tools/src/resolve.rs:409	executable of a pin
+1232	forge-tools/src/resolve.rs:414	pin install holding an executable
+1233	forge-tools/src/resolve.rs:426	executable names a source looks for
+1234	forge-tools/src/resolve.rs:436	tool on the search path
+1235	forge-tools/src/resolve.rs:443	launch words with a resolved program
+1236	forge-tools/src/resolve.rs:471	executable a tool's sources yield
+1237	forge-tools/src/resolve.rs:484	version of a pinned resolution
+1238	forge-tools/src/resolve.rs:509	tool in a unit's environment
+1239	forge-tools/src/resolve.rs:51	resolved tool
+1240	forge-tools/src/resolve.rs:513	runtime a tool is launched on
+1241	forge-tools/src/resolve.rs:548	values a tool's templates may name
+1242	forge-tools/src/resolve.rs:561	pin found or why missing
+1243	forge-tools/src/resolve.rs:590	found pin executable
+1244	forge-tools/src/resolve.rs:594	version of a found executable
+1245	forge-tools/src/resolve.rs:611	version asked through the cache
+1246	forge-tools/src/resolve.rs:627	version asked of an executable
+1247	forge-tools/src/resolve.rs:64	config file a tool run is given
+1248	forge-tools/src/resolve.rs:642	names the agent calls a tool by
+1249	forge-tools/src/resolve.rs:652	resolutions kept only per process
+1250	forge-tools/src/resolve.rs:655	table of resolutions
+1251	forge-tools/src/resolve.rs:661	empty tool table
+1252	forge-tools/src/resolve.rs:666	resolution kept in the table
+1253	forge-tools/src/resolve.rs:671	resolution already made
+1254	forge-tools/src/resolve.rs:676	every resolution of a table
+1255	forge-tools/src/resolve.rs:713	note subject of a resolved tool
+1256	forge-tools/src/resolve.rs:80	reason a tool is unavailable
+1257	forge-tools/src/runner.rs:1	The one runner: every process run of a tool, whatever asks for it (an enforcement, a reader, an audit, a server, a versi
+1258	forge-tools/src/runner.rs:100	tool runner
+1259	forge-tools/src/runner.rs:105	servers a runner asks
+1260	forge-tools/src/runner.rs:111	runner asking no server
+1261	forge-tools/src/runner.rs:116	search path of a runner
+1262	forge-tools/src/runner.rs:122	invocation of a tool argv
+1263	forge-tools/src/runner.rs:122	invocation of a tool process
+1264	forge-tools/src/runner.rs:132	output of a tool run
+1265	forge-tools/src/runner.rs:134	tool could not run
+1266	forge-tools/src/runner.rs:19	search path of executables
+1267	forge-tools/src/runner.rs:25	search path of exposed and inherited dirs
+1268	forge-tools/src/runner.rs:31	SearchPath::dirs
+1269	forge-tools/src/runner.rs:31	directories of a search path
+1270	forge-tools/src/runner.rs:36	SearchPath::find
+1271	forge-tools/src/runner.rs:36	first executable named on the search path
+1272	forge-tools/src/runner.rs:44	PATH value of a search path
+1273	forge-tools/src/runner.rs:44	path value of a search path
+1274	forge-tools/src/runner.rs:51	run that gave no output
+1275	forge-tools/src/runner.rs:62:	tool killed by a signal
+1276	forge-tools/src/runner.rs:70:	tool over its time budget
+1277	forge-tools/src/runner.rs:79	note of a tool that cannot start
+1278	forge-tools/src/runner.rs:80	note of a run failure
+1279	forge-tools/src/sdk.rs:126	report of a reader run
+1280	forge-tools/src/sdk.rs:73	reading of a pack code's operation run
+1281	forge-tools/src/serve.rs:1	What forge-services needs to start a tool's server: which of the `serve` section's launch candidates (typed in forge-pac
+1282	forge-tools/src/served.rs:1	An operation a server answers: its diagnostics written as the lines of the command line's output, so the operation's rea
+1283	forge-tools/src/served.rs:116	command-line output of a served formatting check
+1284	forge-tools/src/served.rs:172	output
+1285	forge-tools/src/served.rs:19	served ask time limit
+1286	forge-tools/src/served.rs:19	served tool default server wait
+1287	forge-tools/src/served.rs:26	output a server gives for an operation
+1288	forge-tools/src/spec.rs:1	ToolSpecs: every tool of a Catalog, by id, as a plain value (no global cache)
+1289	forge-tools/src/spec.rs:24	ToolSpecs::from_tools
+1290	forge-tools/src/spec.rs:39	installer of an ecosystem's packages
+1291	forge-tools/src/unit.rs:1	What resolution needs to know about the unit a tool runs in: a port, implemented by the project facts (forge-app), so fo
+1292	forge-tools/src/unit.rs:66	installed package version of a tool's executable
+1293	forge-tools/src/unit.rs:70	environments_of
+1294	forge-tools/src/versions.rs:1	The version cache: what each executable identity reports (and the other answers kept by identity: environments' asks and
+1295	forge-tools/src/versions.rs:102	VersionCache::put
+1296	forge-tools/src/versions.rs:137	VersionCache::save
+1297	forge-tools/src/versions.rs:137	cross-run version cache
+1298	forge-tools/src/versions.rs:150	version in a text
+1299	forge-tools/src/versions.rs:150	version_in
+1300	forge-tools/src/versions.rs:57	version cache size
+1301	forge-tools/src/versions.rs:85	key of a kept answer of a command
+1302	forge-tools/src/versions.rs:91	VersionCache::get

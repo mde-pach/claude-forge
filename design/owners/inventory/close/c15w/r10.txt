@@ -1,0 +1,1479 @@
+#### packs/typescript/rules/bounded-retry.yaml
+1 description: "A retry loop (while (true) or for (;;) around a try that exits on success) gives up after a maximum number of attempts, so a permanently failing call does not loop forever: count the attempts and rethrow after the last one, id
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         any:
+8           - kind: while_statement
+9             has: {field: condition, regex: "^\\(\\s*true\\s*\\)$"}
+10           - kind: for_statement
+11             regex: "^for\\s*\\(\\s*;\\s*;\\s*\\)"
+12         all:
+13         # the try exits the loop on success, and its catch neither exits nor rethrows
+14           - has:
+15               field: body
+16               has:
+17                 kind: try_statement
+18                 all:
+19                   - has: {field: body, has: {stopBy: end, any: [kind: return_statement, kind: break_statement]}}
+20                   - has: {field: handler, not: {has: {stopBy: end, any: [kind: return_statement, kind: break_statement, kind: throw_statement]}}}
+21         # no attempt counter compared anywhere in the loop
+22           - not: {has: {stopBy: end, kind: binary_expression, has: {field: operator, regex: "^[<>]=?$"}}}
+23 tests:
+24   match:
+25     - files:
+26         example.ts: |
+27           export async function fetchWithRetry(url: string): Promise<Response> {
+28             while (true) {
+29               try {
+30                 return await fetch(url);
+31               } catch (error) {
+32                 console.warn("retrying", error);
+33                 await sleep(1000);
+34               }
+35             }
+36           }
+37     - files:
+38         example.ts: |
+39           export async function connect(): Promise<Client> {
+40             let client: Client;
+41             for (;;) {
+42               try {
+43                 client = await Client.connect(process.env.DATABASE_URL);
+44                 break;
+45               } catch {
+46                 await sleep(500);
+47               }
+48             }
+49             return client;
+50           }
+51   no_match:
+52     - files:
+53         example.ts: |
+54           export async function fetchWithRetry(url: string, maxAttempts = 5): Promise<Response> {
+55             let attempt = 0;
+56             while (true) {
+57               try {
+58                 return await fetch(url);
+59               } catch (error) {
+60                 attempt += 1;
+61                 if (attempt >= maxAttempts) throw error;
+62                 await sleep(2 ** attempt * 100);
+63               }
+64             }
+65           }
+66     - files:
+67         example.ts: |
+68           export async function worker(queue: Queue) {
+69             while (true) {
+70               const job = await queue.next();
+71               try {
+72                 await handle(job);
+73               } catch (error) {
+74                 logger.error({ error, job: job.id }, "job failed");
+75               }
+76             }
+77           }
+78     - files:
+79         example.ts: |
+80           export async function connect(): Promise<Client> {
+81             for (let attempt = 1; ; attempt++) {
+82               try {
+83                 return await Client.connect(process.env.DATABASE_URL);
+84               } catch (error) {
+85                 if (attempt === 5) throw error;
+86                 await sleep(500);
+87               }
+88             }
+89           }
+#### packs/typescript/rules/config-ratchet.yaml
+1 description: "Biome, tsconfig and package.json test scripts are not loosened (rules lowered or turned off, strict flags removed, paths excluded, --passWithNoTests-like flags added, the random test order or nock's network block switched off)
+2 scope: {files: ["**/biome.json", "**/biome.jsonc", "**/tsconfig*.json", "**/package.json"]}
+3 hint: Restore it, or ask the user to accept this change.
+4 enforce:
+5   # tsconfig*.json: a strictness option turned off; skipLibCheck on, ignoreDeprecations set, an
+6   # exclude added, an include removed, extends changed
+7   - keys:
+8       files: [file: "**/tsconfig*.json"]
+9       assert:
+10         - key: "compilerOptions.{strict,noImplicitAny,strictNullChecks,strictFunctionTypes,strictBindCallApply,strictPropertyInitialization,strictBuiltinIteratorReturn,noImplicitThis,useUnknownInCatchVariables,alwaysStrict,noUncheckedIndexe
+11           op: stays-on
+12           value: true
+13           says: "compilerOptions.{1} true -> {after}"
+14         - {key: compilerOptions.skipLibCheck, op: stays-off, value: true, says: "compilerOptions.skipLibCheck {before} -> true"}
+15         - {key: compilerOptions.ignoreDeprecations, op: no-new-entries, says: "compilerOptions.ignoreDeprecations unset -> {entry}"}
+16         - {key: exclude, op: no-new-entries, says: "exclude adds {entry}"}
+17         - {key: include, op: no-removed-entries, says: "include no longer has {entry}"}
+18         - {key: extends, op: unchanged, says: "extends {before} -> {after}"}
+19   # package.json: a script that checks removed, or gaining what loosens it (the random test
+20   # order and nock's network block as forge apply sets them up, §3.5)
+21   - keys:
+22       files: [file: "**/package.json"]
+23       assert:
+24         - {key: "scripts./(?i)test|check|lint|type|e2e|ci|verify/", op: no-removed-entries, says: "scripts.{1} removed"}
+25         - key: "scripts./(?i)test|check|lint|type|e2e|ci|verify/"
+26           op: no-new-entries
+27           patterns:
+28             - '--passWithNoTests\b'
+29             - '--pass-with-no-tests\b'
+30             - '\|\|\s*(?:true|exit 0|:)\b'
+31             - '--no-errors-on-unmatched\b'
+32             - '--testPathIgnorePatterns\b'
+33             - '--exclude\b'
+34             - '--ignore\b'
+35             - '--grep-invert\b'
+36             - '--skip\b'
+37             - '--diagnostic-level[= ](?:info|warn)\b'
+38             - '--max-warnings[= ]\d+'
+39             - '--bail[= ]0\b'
+40             - '--silent\b'
+41             - '--sequence\.shuffle[= ]false\b'
+42             - '--no-sequence\.shuffle\b'
+43             - '--randomize[= ]false\b'
+44             - '--no-randomize\b'
+45             - '--(?:sequence\.)?seed[= ]-?\d+'
+46             - '\bNOCK_OFF=\S+'
+47           says: "scripts.{1} adds {entry}"
+48   # Biome: the linter or formatter off; a rule's or group's level lowered or unset; the preset
+49   # lowered (unset is recommended); an ignore, a negated include or an override added
+50   - keys:
+51       files: [file: "**/biome.json", file: "**/biome.jsonc"]
+52       assert:
+53         - {key: "{linter,formatter}.enabled", op: stays-off, value: false, says: "{1}.enabled true -> false"}
+54         - {key: linter.rules.recommended, op: stays-off, value: false, says: "linter.rules.recommended true -> false"}
+55         - {key: linter.rules.preset, op: no-loosen, levels: [none, recommended, all], unset: recommended, says: "linter.rules.preset {before} -> {after}"}
+56         - {key: "linter.rules.*", op: no-loosen, levels: ["off", info, [warn, "on"], error], says: "linter.rules.{1} {before} -> {after}"}
+57         - {key: "linter.rules.*.*", op: no-loosen, levels: ["off", info, [warn, "on"], error], object_key: level, inherit: true, says: "linter.rules.{1}.{2} {before} -> {after}"}
+58         - {key: "{files,linter}.includes", op: no-new-entries, matching: '^!', says: "{1}.includes adds {entry}"}
+59         - {key: "{files,linter}.ignore", op: no-new-entries, says: "{1}.ignore adds {entry}"}
+60         - {key: overrides, op: no-new-entries, says: "overrides adds or changes an entry for {entry.includes|include}"}
+61 tests:
+62   match:
+63     - head: {biome.json: "{\"linter\": {\"rules\": {\"suspicious\": {\"noExplicitAny\": \"error\"}}}}\n"}
+64       files: {biome.json: "{\"linter\": {\"rules\": {\"suspicious\": {\"noExplicitAny\": \"warn\"}}}}\n"}
+65     - head: {tsconfig.json: "{\n  // strict everywhere\n  \"compilerOptions\": {\"strict\": true},\n}\n"}
+66       files: {tsconfig.json: "{\"compilerOptions\": {\"strict\": false}}\n"}
+67     - head: {tsconfig.json: "{\"compilerOptions\": {\"strict\": true}, \"include\": [\"src\"]}\n"}
+68       files: {tsconfig.json: "{\"compilerOptions\": {\"strict\": true}, \"include\": [\"src\"], \"exclude\": [\"src/legacy\"]}\n"}
+69     - head: {package.json: "{\"scripts\": {\"test\": \"vitest run\"}}\n"}
+70       files: {package.json: "{\"scripts\": {\"test\": \"vitest run --passWithNoTests\"}}\n"}
+71   no_match:
+72     - head: {package.json: "{\"scripts\": {\"test\": \"vitest run\"}, \"dependencies\": {\"zod\": \"4.1.0\"}}\n"}
+73       files: {package.json: "{\"scripts\": {\"test\": \"vitest run\", \"dev\": \"next dev\"}, \"dependencies\": {\"zod\": \"4.2.0\"}}\n"}
+74     - head: {biome.json: "{\"linter\": {\"rules\": {\"suspicious\": {\"noExplicitAny\": \"warn\"}}}}\n"}
+75       files: {biome.json: "{\"linter\": {\"rules\": {\"suspicious\": {\"noExplicitAny\": \"error\"}}}}\n"}
+#### packs/typescript/rules/cors-credentials-wildcard.yaml
+1 description: CORS with credentials true names its allowed origins. origin "*" is refused by browsers with credentials; origin true, or a function that returns the origin it is given (alone or with a ?? / || fallback, as an expression or a r
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       utils:
+6       # an options object with credentials: true and an origin that allows any site
+7         any-origin-with-credentials:
+8           kind: object
+9           all:
+10             - has: {kind: pair, all: [has: {field: key, regex: "^[\"']?credentials[\"']?$"}, has: {field: value, kind: "true"}]}
+11             - has:
+12                 kind: pair
+13                 all:
+14                   - has: {field: key, regex: "^[\"']?origin[\"']?$"}
+15                   - has:
+16                       field: value
+17                       any:
+18                         - {regex: "^[\"']\\*[\"']$"}
+19                         - {kind: "true"}
+20                       # a function that returns the origin it is given (alone, or with a fallback)
+21                         - all:
+22                             - any: [kind: arrow_function, kind: function_expression]
+23                             - any:
+24                                 - has: {field: parameter, pattern: $O}
+25                                 - has: {field: parameters, has: {nthChild: 1, has: {field: pattern, pattern: $O}}}
+26                             - any:
+27                                 - has: {field: body, any: [pattern: $O, pattern: "$O ?? $D", pattern: "$O || $D", pattern: "($O)"]}
+28                                 - has: {field: body, kind: statement_block, has: {stopBy: end, kind: return_statement, has: {any: [pattern: $O, pattern: "$O ?? $D", pattern: "$O || $D"]}}}
+29       rule:
+30         kind: call_expression
+31       # a match's metavariables are those of the first branch that matches: the most specific first
+32         any:
+33         # app.register(fastifyCors, {...})
+34           - all:
+35               - has: {field: function, kind: member_expression, has: {field: property, regex: "^register$"}}
+36               - has: {field: arguments, all: [has: {nthChild: 1, pattern: $PLUGIN}, has: {nthChild: 2, matches: any-origin-with-credentials}]}
+37         # app.enableCors({...}) on a Nest application
+38           - all:
+39               - has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $APP}, has: {field: property, regex: "^enableCors$"}]}
+40               - has: {field: arguments, has: {nthChild: 1, matches: any-origin-with-credentials}}
+41         # NestFactory.create(AppModule, { cors: {...} })
+42           - all:
+43               - has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $NEST}, has: {field: property, regex: "^create$"}]}
+44               - has: {field: arguments, has: {nthChild: 2, kind: object, has: {kind: pair, all: [has: {field: key, regex: "^[\"']?cors[\"']?$"}, has: {field: value, matches: any-origin-with-credentials}]}}}
+45         # cors({...}) from cors or hono/cors
+46           - all:
+47               - has: {field: function, pattern: $CORS}
+48               - has: {field: arguments, has: {nthChild: 1, matches: any-origin-with-credentials}}
+49     # The libraries' own functions and classes (§15.6, §15.1), whatever the imports call them.
+50       where:
+51         CORS: {declared: [package: cors, {package: hono, name: cors}]}
+52         PLUGIN: {declared: {package: "@fastify/cors"}}
+53         APP: {type: {package: "@nestjs/common", name: INestApplication}}
+54         NEST: {declared: {package: "@nestjs/core", name: NestFactory}}
+55 tests:
+56   match:
+57     - files:
+58         example.ts: "import { Hono } from \"hono\";\nimport { cors } from \"hono/cors\";\n\nconst app = new Hono();\napp.use(\"/api/*\", cors({ origin: \"*\", credentials: true }));\n"
+59     - files:
+60         example.ts: "import cors from \"cors\";\n\nexport const middleware = cors({ origin: true, credentials: true });\n"
+61     - files:
+62         example.ts: "import { cors as allow } from \"hono/cors\";\n\nexport const middleware = allow({ origin: (origin) => origin ?? \"\", credentials: true });\n"
+63     - files:
+64         example.ts: "import Fastify from \"fastify\";\nimport fastifyCors from \"@fastify/cors\";\n\nconst app = Fastify();\napp.register(fastifyCors, { origin: (o, cb) => cb(null, true), credentials: true, ...{} });\napp.register(fastifyCo
+65     - files:
+66         example.ts: "import type { INestApplication } from \"@nestjs/common\";\n\nexport function setup(app: INestApplication) {\n  app.enableCors({ origin: true, credentials: true });\n}\n"
+67     - files:
+68         example.ts: "import { NestFactory } from \"@nestjs/core\";\n\nclass AppModule {}\n\nexport const app = NestFactory.create(AppModule, { cors: { origin: true, credentials: true } });\n"
+69   no_match:
+70     - files:
+71         example.ts: "import { cors } from \"hono/cors\";\n\nexport const middleware = cors({ origin: [\"https://app.example.com\"], credentials: true });\n"
+72     - files:
+73         example.ts: "import cors from \"cors\";\n\nexport const middleware = cors({ origin: \"*\" });\n"
+74     - files:
+75         example.ts: "import cors from \"cors\";\n\nconst ALLOWED = [\"https://app.example.com\"];\nexport const middleware = cors({ origin: (o: string) => (ALLOWED.includes(o) ? o : \"\"), credentials: true });\n"
+76     - files:
+77         example.ts: "function cors(options: { origin: boolean; credentials: boolean }) {\n  return options;\n}\n\nexport const settings = cors({ origin: true, credentials: true });\n"
+78     - files:
+79         example.ts: "const server = { enableCors: (o: object) => o };\nserver.enableCors({ origin: true, credentials: true });\n"
+80   deps:
+81     - {ecosystem: npm, name: cors, version: "2.8.5"}
+82     - {ecosystem: npm, name: "@types/cors", version: "2.8.19"}
+83     - {ecosystem: npm, name: hono, version: "4.10.4"}
+84     - {ecosystem: npm, name: fastify, version: "5.6.1"}
+85     - {ecosystem: npm, name: "@fastify/cors", version: "11.1.0"}
+86     - {ecosystem: npm, name: "@nestjs/common", version: "11.1.8"}
+87     - {ecosystem: npm, name: "@nestjs/core", version: "11.1.8"}
+#### packs/typescript/rules/env-example.yaml
+1 description: "A key of a Zod env schema (t3-env createEnv, or z.object(...) parsed from process.env) in a changed file is listed in the .env template next to it (.env.example, .env.template, .env.sample, .env.dist, .env.<name>.example): alw
+2 scope: {language: typescript}
+3 enforce:
+4   - run:
+5       phase: lint
+6       whole: {extension: env-example-ts}
+7 tests:
+8   match:
+9     - head:
+10         .env.example: "DATABASE_URL=\"postgresql://app:app@localhost:5432/app\"\n"
+11         src/env.js: "import { createEnv } from \"@t3-oss/env-nextjs\";\nimport { z } from \"zod\";\n\nexport const env = createEnv({\n  server: {\n    DATABASE_URL: z.url(),\n  },\n  runtimeEnv: {\n    DATABASE_URL: process.env.DATABASE_URL
+12       files:
+13         src/env.js: "import { createEnv } from \"@t3-oss/env-nextjs\";\nimport { z } from \"zod\";\n\nexport const env = createEnv({\n  server: {\n    DATABASE_URL: z.url(),\n    RESEND_API_KEY: z.string().min(1),\n  },\n  runtimeEnv: {\n  
+14   no_match:
+15     - head:
+16         .env.example: "DATABASE_URL=\"postgresql://app:app@localhost:5432/app\"\n"
+17         src/env.ts: "import { z } from \"zod\";\n\nexport const env = z.object({\n  DATABASE_URL: z.url(),\n}).parse(process.env);\n"
+18       files:
+19         .env.example: "DATABASE_URL=\"postgresql://app:app@localhost:5432/app\"\nRESEND_API_KEY=\n"
+20         src/env.ts: "import { z } from \"zod\";\n\nexport const env = z.object({\n  DATABASE_URL: z.url(),\n  RESEND_API_KEY: z.string().min(1),\n}).parse(process.env);\n"
+21     # optional, and the template lists only the required keys
+22     - head:
+23         .env.example: "DATABASE_URL=\n"
+24         src/env.ts: "import { z } from \"zod\";\n\nexport const env = z.object({\n  DATABASE_URL: z.url(),\n  PORT: z.coerce.number().default(3000),\n  LOG_LEVEL: z.string().default(\"info\"),\n}).parse(process.env);\n"
+25       files:
+26         src/env.ts: "import { z } from \"zod\";\n\nexport const env = z.object({\n  DATABASE_URL: z.url(),\n  PORT: z.coerce.number().default(3000),\n  LOG_LEVEL: z.string().default(\"info\"),\n  SENTRY_DSN: z.url().optional(),\n}).parse(pr
+27     # not an env schema
+28     - head:
+29         .env.example: "DATABASE_URL=\n"
+30       files:
+31         src/schema.ts: "import { z } from \"zod\";\n\nexport const Status = z.object({\n  ACTIVE: z.literal(1),\n});\n"
+#### packs/typescript/rules/eslint-checks.yaml
+1 description: "The ESLint checks switched on report as errors: fix what ESLint says."
+2 scope: {"language": "typescript"}
+3 enforce:
+4   # .sort() and .toSorted() always get a compare function (strings too, (a, b) => a.localeCompare(b)); the default compares as strings, so [10, 9].sort() is [10, 9].
+5   - tool:
+6       tool: eslint
+7       codes: ['@typescript-eslint/require-array-sort-compare', '@typescript-eslint/await-thenable', '@typescript-eslint/switch-exhaustiveness-check', '@typescript-eslint/no-floating-promises', '@typescript-eslint/no-shadow', no-useless-catc
+8       options:
+9         '@typescript-eslint/require-array-sort-compare':
+10           ignoreStringArrays: false
+#### packs/typescript/rules/lockfile-updated.yaml
+1 description: "A package.json whose dependencies, devDependencies, optionalDependencies or peerDependencies (the sections the ecosystem data reads) changed comes with a lock file (pnpm-lock.yaml, package-lock.json, yarn.lock or bun.lock, whe
+2 severity: advice
+3 enforce:
+4   - run:
+5       phase: lint
+6       whole: {function: lock-updated}
+7       when_changed: ["**/package.json"]
+8 tests:
+9   match:
+10     - head: {package.json: "{\"name\": \"shop\", \"private\": true}\n", pnpm-lock.yaml: "lockfileVersion: '9.0'\n", packages/zod/package.json: "{\n  \"name\": \"zod\",\n  \"devDependencies\": {}\n}\n"}
+11       files: {packages/zod/package.json: "{\n  \"name\": \"zod\",\n  \"devDependencies\": {\n    \"esbuild\": \"^0.25.5\"\n  }\n}\n"}
+12     - head: {package.json: "{\"name\": \"shop\", \"dependencies\": {\"zod\": \"4.0.0\"}}\n", pnpm-lock.yaml: "lockfileVersion: '9.0'\n\npackages:\n\n  zod@4.0.0:\n    resolution: {integrity: sha512-a}\n"}
+13       files: {package.json: "{\"name\": \"shop\", \"dependencies\": {\"zod\": \"4.1.0\"}}\n", pnpm-lock.yaml: "lockfileVersion: '9.0'\n\npackages:\n\n  zod@4.0.0:\n    resolution: {integrity: sha512-a}\n\n"}
+14     - head: {package.json: "{\"name\": \"shop\", \"dependencies\": {\"zod\": \"4.0.0\"}}\n", bun.lock: "{\"lockfileVersion\": 1}\n"}
+15       files: {package.json: "{\"name\": \"shop\", \"dependencies\": {\"zod\": \"4.1.0\"}}\n", bun.lock: "{\"lockfileVersion\": 1}\n\n"}
+16   no_match:
+17     - head: {package.json: "{\"name\": \"shop\", \"dependencies\": {\"zod\": \"4.0.0\"}}\n", pnpm-lock.yaml: "lockfileVersion: '9.0'\n\npackages:\n\n  zod@4.0.0:\n    resolution: {integrity: sha512-a}\n"}
+18       files: {package.json: "{\"name\": \"shop\", \"dependencies\": {\"zod\": \"4.1.0\"}}\n", pnpm-lock.yaml: "lockfileVersion: '9.0'\n\npackages:\n\n  zod@4.1.0:\n    resolution: {integrity: sha512-b}\n"}
+19     - head: {package.json: "{\"name\": \"shop\", \"version\": \"1.0.0\", \"dependencies\": {\"zod\": \"4.0.0\"}}\n", package-lock.json: "{\"lockfileVersion\": 3}\n"}
+20       files: {package.json: "{\n  \"name\": \"shop\",\n  \"version\": \"1.1.0\",\n  \"scripts\": {\"test\": \"vitest run\"},\n  \"dependencies\": {\n    \"zod\": \"4.0.0\"\n  }\n}\n"}
+21     - head: {package.json: "{\"name\": \"shop\", \"dependencies\": {}}\n"}
+22       files: {package.json: "{\"name\": \"shop\", \"dependencies\": {\"zod\": \"4.1.0\"}}\n"}
+#### packs/typescript/rules/log-pii.yaml
+1 description: "A log call (console, logger) does not write passwords, tokens, secrets, API keys, cookies, Authorization headers, card numbers or whole request headers or bodies: logs are kept long and read widely. Log an id, a masked value o
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       utils:
+7         sensitive-name:
+8           regex: "(?i)^[\"']?(password|passwd|token|access_?token|refresh_?token|id_?token|secret|client_?secret|authorization|cookies?|api_?key|card_?number|cvv|ssn)[\"']?$"
+9       # not the object of a member access (password.length, req.body.email)
+10         whole-value:
+11           not: {inside: {kind: member_expression, field: object}}
+12         sensitive:
+13           any:
+14             - {kind: identifier, matches: sensitive-name}
+15             - {kind: member_expression, has: {field: property, matches: sensitive-name}}
+16             - {kind: shorthand_property_identifier, matches: sensitive-name}
+17             - kind: pair
+18               all:
+19                 - has: {field: key, matches: sensitive-name}
+20                 - has: {field: value, any: [kind: identifier, kind: member_expression]}
+21             - {kind: subscript_expression, has: {field: index, kind: string, matches: sensitive-name}}
+22             - {kind: member_expression, regex: "^(req|request)\\.(headers|body)$"}
+23       rule:
+24         kind: call_expression
+25         all:
+26           - has: {field: function, kind: member_expression, regex: "^(console|logger|log|[\\w.]*\\.logger|[\\w.]*\\.log)\\.(log|info|warn|error|debug|trace|fatal|verbose)$"}
+27           - has:
+28               field: arguments
+29               has:
+30               # a call, a test or a computation of the value (mask(token), !!token, token ? ... : ...) is not the value
+31                 stopBy: {any: [kind: call_expression, kind: unary_expression, kind: binary_expression, kind: ternary_expression]}
+32                 all: [matches: sensitive, matches: whole-value]
+33 tests:
+34   match:
+35     - files:
+36         example.ts: |
+37           export async function login(email: string, password: string) {
+38             console.log("login attempt", email, password);
+39             return auth.signIn(email, password);
+40           }
+41     - files:
+42         example.ts: |
+43           import type { Request } from "express";
+45           export function audit(req: Request) {
+46             logger.info({ headers: req.headers, path: req.path }, "request");
+47           }
+48     - files:
+49         example.ts: |
+50           export class TokenService {
+51             async refresh(user: User) {
+52               const { accessToken } = await this.client.refresh(user.refreshToken);
+53               this.logger.debug(`refreshed ${user.id}: ${accessToken}`);
+54               return accessToken;
+55             }
+56           }
+57     - files:
+58         example.ts: |
+59           import type { Request } from "express";
+61           export function trace(req: Request) {
+62             console.debug("auth header", req.headers["authorization"]);
+63           }
+64   no_match:
+65     - files:
+66         example.ts: |
+67           export async function login(email: string, password: string) {
+68             logger.info({ email, passwordLength: password.length }, "login attempt");
+69             return auth.signIn(email, password);
+70           }
+71     - files:
+72         example.ts: |
+73           import type { Request } from "express";
+75           export function audit(req: Request) {
+76             logger.info({ hasAuth: !!req.headers.authorization, email: req.body.email }, "request");
+77           }
+78     - files:
+79         example.ts: |
+80           export function report(token: string) {
+81             console.log("token issued", mask(token));
+82             log.warn("token expired, refreshing");
+83           }
+84     - files:
+85         example.ts: |
+86           export function save(settings: Settings) {
+87             console.log({ password: "***", user: settings.user });
+88             return store.write(settings);
+89           }
+#### packs/typescript/rules/max-params.yaml
+1 description: "A function takes at most four parameters: with more, call sites pass positional values that are easy to swap and hard to read. Group the related ones in an options object (function f(a, { b, c, d, e })) instead; constructors w
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       utils:
+7         parameter:
+8           any: [kind: required_parameter, kind: optional_parameter]
+9       rule:
+10         kind: formal_parameters
+11         has: {matches: parameter, nthChild: {position: 5, ofRule: {matches: parameter}}}
+12       # a body, not a signature or a function type
+13         inside:
+14           any: [kind: function_declaration, kind: function_expression, kind: arrow_function, kind: method_definition]
+15       # dependency injection through parameter properties (NestJS, Angular)
+16         not:
+17           all:
+18             - inside: {kind: method_definition, has: {field: name, regex: "^constructor$"}}
+19             - has:
+20                 matches: parameter
+21                 any:
+22                   - has: {kind: accessibility_modifier}
+23                   - has: {kind: decorator}
+24                   - regex: "^readonly\\s"
+25 tests:
+26   match:
+27     - files:
+28         example.ts: |
+29           export function createUser(name: string, email: string, role: Role, teamId: string, invitedBy?: string) {
+30             return db.user.create({ data: { name, email, role, teamId, invitedBy } });
+31           }
+32     - files:
+33         example.ts: |
+34           export class Mailer {
+35             send(to: string, from: string, subject: string, html: string, text: string) {
+36               return this.transport.sendMail({ to, from, subject, html, text });
+37             }
+38           }
+39     - files:
+40         example.ts: |
+41           export const draw = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) => ctx.fillRect(x, y, w, h);
+42   no_match:
+43     - files:
+44         example.ts: |
+45           interface NewUser {
+46             name: string;
+47             email: string;
+48             role: Role;
+49             teamId: string;
+50             invitedBy?: string;
+51           }
+53           export function createUser(user: NewUser) {
+54             return db.user.create({ data: user });
+55           }
+56     - files:
+57         example.ts: |
+58           export function move(x: number, y: number, dx: number, dy: number) {
+59             return { x: x + dx, y: y + dy };
+60           }
+61     - files:
+62         example.ts: |
+63           @Injectable()
+64           export class OrdersService {
+65             constructor(
+66               private readonly orders: OrdersRepository,
+67               private readonly payments: PaymentsService,
+68               private readonly mailer: Mailer,
+69               private readonly events: EventEmitter2,
+70               @Inject(CONFIG) private readonly config: AppConfig,
+71             ) {}
+72           }
+73     - files:
+74         example.ts: |
+75           export type Reducer = (state: State, action: Action, meta: Meta, prev: State, index: number) => State;
+77           export declare function legacy(a: string, b: string, c: string, d: string, e: string): void;
+#### packs/typescript/rules/money-intl-format.yaml
+1 description: "An amount is formatted by gluing toFixed(…) to a currency symbol or code: the symbol's position, the decimal and grouping separators and the number of decimals depend on the currency and the locale. Format it with Intl.NumberF
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       utils:
+7         to-fixed:
+8           kind: call_expression
+9           has: {field: function, kind: member_expression, has: {field: property, regex: "^toFixed$"}}
+10         currency-text:
+11           regex: "[$€£¥₹₩₽]|(^|[^A-Za-z])(USD|EUR|GBP|JPY|CHF|CAD|AUD|CNY|INR|SEK|NOK|DKK|PLN|BRL|MXN)([^A-Za-z]|$)"
+12       rule:
+13         any:
+14         # "€" + price.toFixed(2), price.toFixed(2) + " EUR"
+15           - kind: binary_expression
+16             all:
+17               - has: {field: operator, regex: "^\\+$"}
+18               - has: {any: [matches: to-fixed, {kind: parenthesized_expression, has: {matches: to-fixed}}]}
+19               - has: {kind: string, matches: currency-text}
+20         # `${price.toFixed(2)} €`, `$${price.toFixed(2)}`
+21           - kind: template_string
+22             all:
+23               - has: {kind: template_substitution, has: {matches: to-fixed}}
+24               - has: {kind: string_fragment, matches: currency-text}
+25 tests:
+26   match:
+27     - files:
+28         example.ts: "export const label = (price: number): string => price.toFixed(2) + \" €\";\n"
+29     - files:
+30         example.ts: "export const label = (price: number): string => \"$\" + price.toFixed(2);\n"
+31     - files:
+32         example.ts: "export const label = (cents: number): string => `${(cents / 100).toFixed(2)} EUR`;\n"
+33     - files:
+34         example.ts: "export const label = (price: number): string => `$${price.toFixed(2)}`;\n"
+35   no_match:
+36     - files:
+37         example.ts: "const eur = new Intl.NumberFormat(\"fr-FR\", { style: \"currency\", currency: \"EUR\" });\n\nexport const label = (price: number): string => eur.format(price);\n"
+38     - files:
+39         example.ts: "export const label = (ratio: number): string => `${(ratio * 100).toFixed(1)} %`;\n"
+40     - files:
+41         example.ts: "export const label = (km: number): string => km.toFixed(2) + \" km\";\n"
+42     - files:
+43         example.ts: "export const label = (n: number): string => `Used ${n.toFixed(0)} of ${n}`;\n"
+#### packs/typescript/rules/money-no-float.yaml
+1 description: "A money value (a price, amount, total, tax, fee or cost) is parsed with parseFloat / Number() or multiplied by a decimal factor: binary floating point cannot hold most cents exactly, so sums and taxes drift by a cent. Keep mon
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       utils:
+7       # names a money quantity: price, unitPrice, unit_price, total_amount, "amount", taxes
+8         money-named:
+9           regex: "(^|[^A-Za-z])(price|amount|subtotal|total|tax|fee|cost)s?([^A-Za-z]|$)|[a-z0-9](Price|Amount|Subtotal|Total|Tax|Fee|Cost)s?([^A-Za-z]|$)"
+10       rule:
+11         all:
+12           - any:
+13               - kind: call_expression
+14                 all:
+15                   - has: {field: function, regex: "^(parseFloat|Number|Number\\.parseFloat)$"}
+16                   - has: {field: arguments, has: {nthChild: 1, matches: money-named}}
+17               - kind: binary_expression
+18                 all:
+19                   - has: {field: operator, regex: "^\\*$"}
+20                   - any:
+21                       - all: [has: {field: left, matches: money-named}, has: {field: right, kind: number, regex: "\\."}]
+22                       - all: [has: {field: right, matches: money-named}, has: {field: left, kind: number, regex: "\\."}]
+23         # rounded on the spot (Math.round(parseFloat(price) * 100)): the conversion to cents
+24           - not:
+25               inside:
+26                 stopBy: end
+27                 kind: call_expression
+28                 has: {field: function, regex: "^Math\\.(round|floor|ceil|trunc)$"}
+29 tests:
+30   match:
+31     - files:
+32         example.ts: "export function total(form: FormData): number {\n  const price = parseFloat(String(form.get(\"price\")));\n  return price;\n}\n"
+33     - files:
+34         example.ts: "type Item = { unitPrice: string; quantity: number };\n\nexport const lineTotal = (item: Item): number => Number(item.unitPrice) * item.quantity;\n"
+35     - files:
+36         example.ts: "export function withVat(subtotal: number): number {\n  return subtotal * 1.2;\n}\n"
+37     - files:
+38         example.ts: "type Order = { total_amount: number };\n\nexport const tax = (o: Order): number => o.total_amount * 0.21;\n"
+39   no_match:
+40     - files:
+41         example.ts: "export function toCents(price: string): number {\n  return Math.round(parseFloat(price) * 100);\n}\n"
+42     - files:
+43         example.ts: "export function withVat(subtotalCents: number): number {\n  return Math.round(subtotalCents * 1.2);\n}\n"
+44     - files:
+45         example.ts: "export const pages = (totalCount: string): number => Number(totalCount);\n"
+46     - files:
+47         example.ts: "export const rate = (taxRate: string): number => parseFloat(taxRate);\n"
+48     - files:
+49         example.ts: "export const feed = (feedId: string): number => Number(feedId);\n"
+50     - files:
+51         example.ts: "export const width = (w: string): number => parseFloat(w) * 1.5;\n"
+#### packs/typescript/rules/no-barrel-files.yaml
+1 description: "A folder inside src/ has no index file that re-exports everything (export * from): barrels load every module for one import, slow tests and bundlers and hide import cycles. Import from the module that defines the name instead;
+2 scope: {language: typescript, files: ["**/src/*/index.{ts,tsx,mts}"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: export_statement
+8         regex: "^export\\s+\\*"
+9 tests:
+10   match:
+11     - files:
+12         src/example/index.ts: |
+13           export * from "./button";
+14           export * from "./dialog";
+15           export * from "./table";
+16     - files:
+17         src/example/index.ts: |
+18           export * as icons from "./icons";
+19           export { Button } from "./button";
+20   no_match:
+21     - files:
+22         src/example/index.ts: |
+23           export { Button } from "./button";
+24           export type { ButtonProps } from "./button";
+25     - files:
+26         src/example/index.ts: |
+27           import { Dialog } from "./dialog";
+29           export const ui = { Dialog };
+#### packs/typescript/rules/no-blind-throws.yaml
+1 description: "An assertion that code throws names what it expects (toThrow(NotFound), toThrow(/missing/), assert.throws(fn, NotFound)): a bare toThrow(), toThrow(Error) or assert.throws(fn) also passes when the code crashes for another reas
+2 scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: call_expression
+8         any:
+9         # expect(f).toThrow(), expect(p).rejects.toThrowError(Error); not .not.toThrow()
+10           - all:
+11               - has:
+12                   field: function
+13                   kind: member_expression
+14                   all:
+15                     - has: {field: property, regex: "^toThrow(Error)?$"}
+16                     - not: {has: {field: object, kind: member_expression, has: {field: property, regex: "^not$"}}}
+17               - has: {field: arguments, regex: "^\\((Error)?\\)$"}
+18         # assert.throws(fn), assert.rejects(p)
+19           - all:
+20               - has: {field: function, regex: "^(assert|[A-Za-z_$][A-Za-z0-9_$]*\\.assert)\\.(throws|rejects)$"}
+21               - has: {field: arguments, all: [has: {nthChild: 1}, not: {has: {nthChild: 2}}]}
+22 tests:
+23   match:
+24     - files:
+25         example.test.ts: "import { expect, it } from \"vitest\";\n\nit(\"rejects\", () => {\n  expect(() => parse(\"\")).toThrow();\n});\n"
+26     - files:
+27         example.test.ts: "import { expect, it } from \"vitest\";\n\nit(\"rejects\", async () => {\n  await expect(load(\"x\")).rejects.toThrow(Error);\n});\n"
+28     - files:
+29         example.test.ts: "import assert from \"node:assert/strict\";\nimport { test } from \"node:test\";\n\ntest(\"rejects\", () => {\n  assert.throws(() => parse(\"\"));\n});\n"
+30   no_match:
+31     - files:
+32         example.test.ts: "import { expect, it } from \"vitest\";\n\nit(\"rejects\", () => {\n  expect(() => parse(\"\")).toThrow(ParseError);\n});\n"
+33     - files:
+34         example.test.ts: "import { expect, it } from \"vitest\";\n\nit(\"parses\", () => {\n  expect(() => parse(\"1\")).not.toThrow();\n});\n"
+35     - files:
+36         example.test.ts: "import assert from \"node:assert/strict\";\nimport { test } from \"node:test\";\n\ntest(\"rejects\", () => {\n  assert.throws(() => parse(\"\"), /empty/);\n});\n"
+#### packs/typescript/rules/no-commented-out-code.yaml
+1 description: "No commented-out code: version control keeps old code, and a commented line rots unseen. Delete it, or restore it as live code; explain a choice in words instead."
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - grep:
+6       pattern: '^\s*//\s*((const|let|var)\s+[A-Za-z_$][A-Za-z0-9_$]*\s*(:[^=]*)?=[^=>]|return(\s.*)?;\s*$|await\s+[A-Za-z_$][A-Za-z0-9_$.]*\(|import\s.*\sfrom\s+["'']|import\s+["'']|export\s+(const|function|class|default|\{)|[A-Za-z_$][A-Za
+7 tests:
+8   match:
+9     - files:
+10         example.ts: |
+11           export async function sync(user: User) {
+12             // const old = await legacy.fetch(user.id);
+13             await api.push(user);
+14           }
+15     - files:
+16         example.ts: |
+17           export function total(items: Item[]): number {
+18             // return items.reduce((sum, i) => sum + i.price, 0);
+19             return items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+20           }
+21     - files:
+22         example.ts: |
+23           // import { legacyClient } from "./legacy";
+24           import { client } from "./client";
+26           export const ping = () => client.ping();
+27     - files:
+28         example.ts: |
+29           export function start(app: App) {
+30             app.listen(3000);
+31             // app.use(cors());
+32           }
+33     - files:
+34         example.ts: |
+35           export function render(state: State) {
+36             // if (state.debug) {
+37             //   console.log(state);
+38             // }
+39             return view(state);
+40           }
+41   no_match:
+42     - files:
+43         example.ts: |
+44           /**
+45            * Returns the total, including tax.
+46            * @example total([{ price: 2, quantity: 3 }]);
+47            */
+48           export function total(items: Item[]): number {
+49             // return early if the cart is empty
+50             if (items.length === 0) return 0;
+51             return items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+52           }
+53     - files:
+54         example.ts: |
+55           /// <reference types="vite/client" />
+56           // eslint-disable-next-line no-console
+57           console.info("ready");
+58     - files:
+59         example.ts: |
+60           // TODO(maxime): move this to the worker once the queue is ready
+61           // See https://example.com/docs/retry(policy) for the backoff policy.
+62           // Note: the server rejects requests above 1 MB.
+63           export const LIMIT = 1_000_000;
+64     - files:
+65         example.ts: |
+66           export const routes = {
+67             // biome-ignore lint/style/useNamingConvention: external API
+68             user_profile: "/profile",
+69             // keep in sync with the server: GET /api/items
+70             items: "/items",
+71           };
+#### packs/typescript/rules/no-deprecated.yaml
+1 description: "No use of a declaration marked @deprecated (the project's, a library's, @types/node's): a call, construction, property, type or import TypeScript reports as deprecated (for an overloaded function, the signature the call resolv
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any:
+7           - {kind: identifier, pattern: $N}
+8           - {kind: property_identifier, pattern: $N}
+9           - {kind: type_identifier, pattern: $N}
+10           - {kind: shorthand_property_identifier, pattern: $N}
+11       where:
+12         N: {deprecated: true}
+13 when:
+14   dep: {ecosystem: npm, name: typescript, version: '>=5.0.0'}
+15 tests:
+16   match:
+17     - files:
+18         example.ts: "import * as url from \"node:url\";\n\nexport const home = url.parse(\"https://example.com/\");\n"
+19     - files:
+20         example.ts: "export const bytes = new Buffer(\"payload\");\n"
+21     - files:
+22         example.ts: "/** @deprecated use total() */\nfunction sum(a: number, b: number): number {\n  return a + b;\n}\n\nexport const s = sum(1, 2);\n"
+23     - files:
+24         example.ts: "interface ConnectOptions {\n  /** @deprecated use timeoutMs */\n  timeout?: number;\n  timeoutMs?: number;\n}\n\ndeclare function connect(options: ConnectOptions): void;\n\nconnect({ timeout: 5 });\n"
+25     - files:
+26         example.ts: "declare function format(value: string): string;\n/** @deprecated pass a string */\ndeclare function format(value: number): string;\n\nexport const f = format(1);\n"
+27   no_match:
+28     - files:
+29         example.ts: "export const home = new URL(\"https://example.com/\");\n"
+30     # a deprecated declaration that is not used, and an interface member declaring a deprecated property
+31     - files:
+32         example.ts: "export const bytes = Buffer.from(\"payload\");\n"
+33     - files:
+34         example.ts: "/** @deprecated use total() */\nexport function sum(a: number, b: number): number {\n  return a + b;\n}\n\nexport interface ConnectOptions {\n  /** @deprecated use timeoutMs */\n  timeout: number;\n  timeoutMs: number;\
+35     # the overload that is not deprecated
+36     - files:
+37         example.ts: "interface ConnectOptions {\n  /** @deprecated use timeoutMs */\n  timeout?: number;\n  timeoutMs?: number;\n}\n\ndeclare function connect(options: ConnectOptions): void;\n\nconnect({ timeoutMs: 5 });\nconst parser = { p
+38     - files:
+39         example.ts: "declare function format(value: string): string;\n/** @deprecated pass a string */\ndeclare function format(value: number): string;\n\nexport const f = format(\"1\");\n"
+40   deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}, {ecosystem: npm, name: typescript, version: 5.0.2}]
+#### packs/typescript/rules/no-double-assertion.yaml
+1 description: No double type assertions (x as unknown as T). Parse with a schema or narrow with a type guard.
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule: {any: [pattern: "$X as unknown as $T", pattern: "$X as any as $T"]}
+6 tests:
+7   match: [files: {example.ts: "const p = raw as unknown as Profile;"}, files: {example.ts: "const u = (req as unknown as { user: User }).user;"}, files: {example.ts: "const n = s as any as number;"}]
+8   no_match: [files: {example.ts: "const p = ProfileSchema.parse(raw);"}, files: {example.ts: "const cfg = { mode: \"x\" } as const;"}, files: {example.ts: "const v = raw as unknown;"}]
+#### packs/typescript/rules/no-dynamic-regexp.yaml
+1 description: "A RegExp built from a non-literal pattern (new RegExp(input), RegExp(`^${p}`)) escapes it (RegExp.escape() where the runtime has it, ES2025 / Node 24, else an escaping helper) unless the text is meant as a pattern: unescaped i
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         any: [pattern: "new RegExp($A)", pattern: "new RegExp($A, $$$)", pattern: "RegExp($A)", pattern: "RegExp($A, $$$)"]
+8       constraints:
+9         A:
+10           not:
+11             any:
+12               - kind: string
+13               - kind: template_string
+14                 not: {has: {kind: template_substitution, not: {has: {pattern: "RegExp.escape($$$)"}}}}
+15               - pattern: "RegExp.escape($$$)"
+16 tests:
+17   match:
+18     - files:
+19         example.ts: "export function finder(term: string): RegExp {\n  return new RegExp(term, \"i\");\n}\n"
+20     - files:
+21         example.ts: "export function exact(word: string): RegExp {\n  return RegExp(`^${word}$`);\n}\n"
+22   no_match:
+23     - files:
+24         example.ts: "export const slug = new RegExp(\"^[a-z0-9-]+$\");\n"
+25     - files:
+26         example.ts: "export function finder(term: string): RegExp {\n  return new RegExp(RegExp.escape(term), \"i\");\n}\n"
+27     - files:
+28         example.ts: "export function exact(word: string): RegExp {\n  return new RegExp(`^${RegExp.escape(word)}$`);\n}\n"
+#### packs/typescript/rules/no-eval.yaml
+1 description: No eval(). Parse data with JSON.parse or a schema; never run strings as code.
+2 scope: {language: typescript}
+3 enforce:
+4   - tool: {tool: biome, codes: [lint/security/noGlobalEval]}
+5   - tool: {tool: oxlint, codes: [eslint(no-eval)]}
+6   - ast-grep:
+7       rule: {any: [pattern: "eval($$$)", pattern: "globalThis.eval($$$)", pattern: "window.eval($$$)"]}
+8       stand_in: true
+9 tests:
+10   match: [files: {example.ts: "declare const code: string;\neval(code);\n"}, files: {example.ts: "declare const code: string;\nglobalThis.eval(code);\n"}]
+11   no_match: [files: {example.ts: "declare const code: string;\nJSON.parse(code);\n"}, files: {example.ts: "declare const evaluate: (s: string) => void;\nevaluate(\"x\");\n"}]
+12   deps: [{ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}, {ecosystem: npm, name: oxlint, version: 1.90.0}, {ecosystem: npm, name: oxlint-tsgolint, version: 7.0.2009}]
+#### packs/typescript/rules/no-explicit-any.yaml
+1 description: No explicit any. Use unknown with narrowing, or a Zod schema.
+2 scope: {language: typescript}
+3 enforce:
+4   - tool: {tool: biome, codes: [lint/suspicious/noExplicitAny]}
+5   - tool: {tool: oxlint, codes: [typescript(no-explicit-any)]}
+6   - ast-grep:
+7       rule: {any: [pattern: "$A as any", {kind: predefined_type, regex: "^any$"}]}
+8       stand_in: true
+9 tests:
+10   match: [files: {example.ts: "const x = y as any"}, files: {example.ts: "function f(a: any) {}"}]
+11   no_match: [files: {example.ts: "const x: unknown = y"}, files: {example.ts: "const many = 1"}]
+12   deps: [{ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}, {ecosystem: npm, name: oxlint, version: 1.90.0}, {ecosystem: npm, name: oxlint-tsgolint, version: 7.0.2009}]
+#### packs/typescript/rules/no-focused-tests.yaml
+1 description: No focused tests (.only). They silently turn every other test into a pass.
+2 scope: {language: typescript, files: ["@ts-tests", "@e2e-tests"]}
+3 enforce:
+4   - tool: {tool: biome, codes: [lint/suspicious/noFocusedTests]}
+5   - ast-grep:
+6       rule:
+7         kind: call_expression
+8         has: {field: function, kind: member_expression, regex: "^(it|test|describe)(\\.describe)?\\.only$"}
+9       stand_in: true
+10 tests:
+11   match: [files: {example.test.ts: "it.only(\"x\", () => {});\n"}, files: {example.test.ts: "test.describe.only(\"y\", () => {});\n"}]
+12   no_match: [files: {example.test.ts: "it(\"x\", () => {});\n"}, files: {example.test.ts: "test.describe(\"y\", () => {});\n"}]
+13   deps: [{ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}]
+#### packs/typescript/rules/no-hardcoded-session-secret.yaml
+1 description: No string literal as a signing secret (express-session, cookie-parser, better-auth, hono/jwt, jsonwebtoken sign/verify, @fastify/cookie, @fastify/session). Read it from the environment or a secret store; a secret in the code si
+2 scope: {language: typescript, files: ['**', "!**/*.test.*", "!**/*.spec.*", "!**/__tests__/**", "!e2e/**"]}
+3 enforce:
+4   - ast-grep:
+5       utils:
+6         literal:
+7           any:
+8             - {kind: string}
+9             - {kind: template_string, not: {has: {kind: template_substitution}}}
+10             - {kind: array, has: {any: [kind: string, {kind: template_string, not: {has: {kind: template_substitution}}}]}}
+11         literal-secret-option:
+12           kind: object
+13           has: {kind: pair, all: [has: {field: key, regex: "^[\"']?secret[\"']?$"}, has: {field: value, matches: literal}]}
+14       rule:
+15         kind: call_expression
+16       # a match's metavariables are those of the first branch that matches: the most specific first
+17         any:
+18         # session({ secret: "…" }), betterAuth({ secret: "…" }), jwt({ secret: "…" })
+19           - all:
+20               - has: {field: function, pattern: $OPTS}
+21               - has: {field: arguments, has: {nthChild: 1, matches: literal-secret-option}}
+22         # app.register(fastifyCookie, { secret: "…" })
+23           - all:
+24               - has: {field: function, kind: member_expression, has: {field: property, regex: "^register$"}}
+25               - has: {field: arguments, all: [has: {nthChild: 1, pattern: $PLUGIN}, has: {nthChild: 2, matches: literal-secret-option}]}
+26         # jwt.sign(payload, "…"), verify(token, "…")
+27           - all:
+28               - has: {field: function, pattern: $JWT}
+29               - has: {field: arguments, has: {nthChild: 2, matches: literal}}
+30         # cookieParser("…")
+31           - all:
+32               - has: {field: function, pattern: $COOKIES}
+33               - has: {field: arguments, has: {nthChild: 1, matches: literal}}
+34     # The libraries' own functions (§15.6), whatever the imports call them.
+35       where:
+36         OPTS: {declared: [{package: express-session, name: session}, {package: better-auth, name: betterAuth}, {package: hono, name: jwt}]}
+37         PLUGIN: {declared: {package: ["@fastify/cookie", "@fastify/session"]}}
+38         JWT: {declared: [{package: jsonwebtoken, name: [sign, verify]}, {package: hono, name: [sign, verify]}]}
+39         COOKIES: {declared: {package: cookie-parser}}
+40 tests:
+41   match:
+42     - files:
+43         example.ts: "import session from \"express-session\";\n\nexport const sessions = session({ secret: \"keyboard cat\", resave: false, saveUninitialized: false });\n"
+44     - files:
+45         example.ts: "import cookieParser from \"cookie-parser\";\n\nexport const cookies = cookieParser(`my-super-secret-session-key-2024`);\n"
+46     - files:
+47         example.ts: "import jwt from \"jsonwebtoken\";\n\nexport const token = (id: string) => jwt.sign({ sub: id }, \"0123456789abcdef0123456789abcdef\");\n"
+48     - files:
+49         example.ts: "import { sign as signJwt } from \"hono/jwt\";\n\nexport const token = (id: string) => signJwt({ sub: id }, \"dev-secret\");\n"
+50     - files:
+51         example.ts: "import { betterAuth } from \"better-auth\";\n\nexport const auth = betterAuth({ secret: \"change-me\" });\n"
+52     - files:
+53         example.ts: "import Fastify from \"fastify\";\nimport fastifyCookie from \"@fastify/cookie\";\n\nconst app = Fastify();\napp.register(fastifyCookie, { secret: \"cookie-secret\" });\n"
+54   no_match:
+55     - files:
+56         example.ts: "import session from \"express-session\";\n\nexport const sessions = session({ secret: process.env.SESSION_SECRET ?? \"\", resave: false, saveUninitialized: false });\n"
+57     - files:
+58         example.ts: "import jwt from \"jsonwebtoken\";\n\nexport const token = (id: string, key: string) => jwt.sign({ sub: id }, key);\n"
+59     - files:
+60         example.ts: "import { verify } from \"hono/jwt\";\n\nexport const check = (t: string) => verify(t, `${process.env.JWT_SECRET}`);\n"
+61     - files:
+62         example.ts: "function sign(payload: object, label: string): string {\n  return JSON.stringify(payload) + label;\n}\n\nexport const s = sign({ a: 1 }, \"name\");\n"
+63     - files:
+64         example.ts: "const config = (o: { secret: string }) => o;\n\nexport const c = config({ secret: \"not a signing key\" });\n"
+65   deps:
+66     - {ecosystem: npm, name: express-session, version: "1.18.2"}
+67     - {ecosystem: npm, name: "@types/express-session", version: "1.18.2"}
+68     - {ecosystem: npm, name: cookie-parser, version: "1.4.7"}
+69     - {ecosystem: npm, name: "@types/cookie-parser", version: "1.4.10"}
+70     - {ecosystem: npm, name: jsonwebtoken, version: "9.0.2"}
+71     - {ecosystem: npm, name: "@types/jsonwebtoken", version: "9.0.10"}
+72     - {ecosystem: npm, name: hono, version: "4.10.4"}
+73     - {ecosystem: npm, name: better-auth, version: "1.3.34"}
+74     - {ecosystem: npm, name: fastify, version: "5.6.1"}
+75     - {ecosystem: npm, name: "@fastify/cookie", version: "11.0.2"}
+76     - {ecosystem: npm, name: "@fastify/session", version: "11.1.0"}
+#### packs/typescript/rules/no-html-sinks.yaml
+1 description: "No HTML built from a value written into the DOM (XSS): no innerHTML or outerHTML assigned anything but a constant string, and no insertAdjacentHTML, document.write, writeln, createContextualFragment or setHTMLUnsafe whose HTML
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any:
+7           - kind: assignment_expression
+8             all:
+9               - has: {field: left, kind: member_expression, all: [has: {field: property, regex: "^(innerHTML|outerHTML)$"}, has: {field: object, pattern: $E}]}
+10               - not: {has: {field: right, any: [kind: string, {kind: template_string, not: {has: {kind: template_substitution}}}]}}
+11           - kind: call_expression
+12             all:
+13               - has: {field: function, kind: member_expression, all: [has: {field: property, regex: "^(insertAdjacentHTML|write|writeln|createContextualFragment|setHTMLUnsafe)$"}, has: {field: object, pattern: $E}]}
+14               - has: {field: arguments, has: {nthChild: {position: 1, reverse: true}, not: {any: [kind: string, {kind: template_string, not: {has: {kind: template_substitution}}}]}}}
+15     # The receiver is a DOM node by its type (§15.1): an element of any kind, the
+16     # document, a range or a shadow root; not a project object with an innerHTML field.
+17       where:
+18         E: {type: {package: typescript, name: [Element, Document, Range, ShadowRoot]}}
+19 tests:
+20   match:
+21     - files:
+22         example.ts: "export function show(el: HTMLDivElement, msg: string) {\n  el.innerHTML = msg;\n}\n"
+23     - files:
+24         example.ts: "export function show(msg: string) {\n  document.body.insertAdjacentHTML(\"beforeend\", `<p>${msg}</p>`);\n}\n"
+25     - files:
+26         example.ts: "export function frag(r: Range, s: string) {\n  return r.createContextualFragment(s);\n}\n"
+27     - files:
+28         example.ts: "export function render(root: ShadowRoot | null, html: string) {\n  if (root) root.innerHTML = html;\n  document.write(html);\n}\n"
+29   no_match:
+30     - files:
+31         example.ts: "export function clear(el: HTMLDivElement) {\n  el.innerHTML = \"\";\n}\n"
+32     - files:
+33         example.ts: "export function show(el: HTMLDivElement, msg: string) {\n  el.textContent = msg;\n}\n"
+34     - files:
+35         example.ts: "const o = { innerHTML: \"\" };\nexport function f(s: string) {\n  o.innerHTML = s;\n}\n"
+36     - files:
+37         example.ts: "export function show() {\n  document.body.insertAdjacentHTML(\"beforeend\", `<hr>`);\n}\n"
+38     - files:
+39         example.ts: "export class Log {\n  write(line: string) {\n    return line;\n  }\n}\nexport const out = new Log().write(String(Date.now()));\n"
+40   deps: [{ecosystem: npm, name: typescript, version: "7.0.2"}]
+#### packs/typescript/rules/no-ignore-deprecations.yaml
+1 description: No "ignoreDeprecations" in tsconfig files. TypeScript 7 removes the options it silences; migrate them instead.
+2 scope: {files: ["tsconfig*.json", "**/tsconfig*.json"]}
+3 enforce:
+4   - run:
+5       phase: lint
+6       whole:
+7         shell: "! grep -n '\"ignoreDeprecations\"' /dev/null $(git ls-files -co --exclude-standard '*tsconfig*.json')"
+8       when_changed: ["tsconfig*.json", "**/tsconfig*.json"]
+9 tests:
+10   match:
+11     - files: {tsconfig.json: '{"compilerOptions": {"ignoreDeprecations": "6.0", "strict": true}}'}
+12     - files: {packages/web/tsconfig.app.json: '{"compilerOptions": {"ignoreDeprecations": "6.0"}}'}
+13   no_match:
+14     - files: {tsconfig.json: '{"compilerOptions": {"strict": true}}'}
+#### packs/typescript/rules/no-insecure-random.yaml
+1 description: "Math.random() is predictable, so it never produces a token, secret, nonce, salt, password, API key, session id or verification code: use crypto.randomUUID(), crypto.getRandomValues() or node:crypto's randomBytes/randomInt inst
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       utils:
+6       # a name that holds a secret: csrfToken, sessionId, resetCode, salt, but not maxTokens or statusCode
+7         secret-name:
+8           regex: "(?i)(token|secret|nonce|salt|otp|passw(or)?d|api_?key|session_?id|reset_?id|(verification|reset|otp|auth|invite|confirm|access|login|pin|recovery|backup|one_?time)_?code|^code)[\"']?$"
+9         secret-function:
+10           any:
+11             - {kind: function_declaration, has: {field: name, matches: secret-name}}
+12             - {kind: method_definition, has: {field: name, matches: secret-name}}
+13             - any: [kind: arrow_function, kind: function_expression]
+14               inside: {kind: variable_declarator, has: {field: name, matches: secret-name}}
+15       rule:
+16         pattern: Math.random()
+17       # within the same statement (a jitter delay inside refreshToken() is not a token)
+18         inside:
+19           stopBy: {kind: statement_block}
+20           any:
+21             - {kind: variable_declarator, has: {field: name, matches: secret-name}}
+22             - {kind: assignment_expression, has: {field: left, matches: secret-name}}
+23             - {kind: augmented_assignment_expression, has: {field: left, matches: secret-name}}
+24             - {kind: pair, has: {field: key, matches: secret-name}}
+25             - {kind: public_field_definition, has: {field: name, matches: secret-name}}
+26             - kind: return_statement
+27               inside:
+28                 stopBy: {any: [kind: function_declaration, kind: method_definition, kind: arrow_function, kind: function_expression]}
+29                 matches: secret-function
+30 tests:
+31   match:
+32     - files:
+33         example.ts: |
+34           export function createSession(userId: string) {
+35             const sessionId = Math.random().toString(36).slice(2);
+36             return { userId, sessionId };
+37           }
+38     - files:
+39         example.ts: |
+40           export function sendLoginCode(email: string) {
+41             const otp = Array.from({ length: 6 }, () => Math.floor(Math.random() * 10)).join("");
+42             return mailer.send(email, `Your code is ${otp}`);
+43           }
+44     - files:
+45         example.ts: |
+46           export function generateResetToken(): string {
+47             return Math.random().toString(36).substring(2) + Date.now().toString(36);
+48           }
+49     - files:
+50         example.ts: |
+51           export function invite(email: string) {
+52             return db.invite.create({ data: { email, inviteCode: Math.random().toString(36).slice(2, 8) } });
+53           }
+54     - files:
+55         example.ts: |
+56           export class CsrfGuard {
+57             private csrfToken = Math.random().toString(16).slice(2);
+59             rotate() {
+60               this.csrfToken = Math.random().toString(16).slice(2);
+61             }
+62           }
+63   no_match:
+64     - files:
+65         example.ts: |
+66           import { randomBytes } from "node:crypto";
+68           export function createSession(userId: string) {
+69             const sessionId = randomBytes(32).toString("hex");
+70             return { userId, sessionId };
+71           }
+72     - files:
+73         example.ts: |
+74           export async function refreshToken(client: Client) {
+75             const delay = 500 + Math.random() * 1000;
+76             await sleep(delay);
+77             return client.refresh();
+78           }
+79     - files:
+80         example.ts: |
+81           export function pickColor(colors: string[]): string {
+82             return colors[Math.floor(Math.random() * colors.length)];
+83           }
+84     - files:
+85         example.ts: |
+86           export const maxTokens = Math.floor(Math.random() * 100) + 200;
+87           export const statusCode = Math.random() > 0.5 ? 200 : 503;
+88     - files:
+89         example.ts: |
+90           export function sampleRequest(token: string) {
+91             const shouldSample = Math.random() < 0.1;
+92             return shouldSample ? trace(token) : undefined;
+93           }
+#### packs/typescript/rules/no-localhost-in-src.yaml
+1 description: "Application code does not hard-code a localhost URL (http://localhost:3000, http://127.0.0.1:8000, redis://localhost:6379), not even as a fallback (?? \"http://localhost:3000\"): read it from the environment or the project's c
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests", "!**/*.config.*", "!**/config.*", "!**/config/**", "!**/env.*", "!scripts/**", "!**/scripts/**", "!**/__mocks__/**", "!**/mocks/**", "!**/fixtures/**", "!**/*.storie
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any: [kind: string, kind: template_string]
+7         regex: "(?i)\\b(https?|wss?|postgres(ql)?|mysql|redis|mongodb|amqp)://([^/@\\s\"'`]*@)?(localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0)([:/\"'`]|$)"
+8 tests:
+9   match:
+10     - files:
+11         example.ts: "export const api = \"http://localhost:8000/api\";\n"
+12     - files:
+13         example.ts: "const base = process.env.API_URL ?? \"http://localhost:3000\";\n"
+14     - files:
+15         example.ts: "const ws = new WebSocket(`ws://127.0.0.1:${port}/live`);\n"
+16     - files:
+17         example.ts: "const redis = createClient({ url: \"redis://localhost:6379\" });\n"
+18   no_match:
+19     - files:
+20         example.ts: "const base = process.env.API_URL;\n"
+21     - files:
+22         example.ts: "// against http://localhost:3000 in development\nconst base = env.API_URL;\n"
+23     - files:
+24         example.ts: "app.listen(3000, \"localhost\");\n"
+25     - files:
+26         example.ts: "const site = \"https://localhost-tools.example.com\";\n"
+#### packs/typescript/rules/no-nested-ternary.yaml
+1 description: "A ternary does not hold another ternary in its branches (JSX included): chained conditions are hard to read and easy to get wrong. Use if/else or early returns, a lookup object, or a small component or helper per case instead.
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       utils:
+7         ternary:
+8           any:
+9             - kind: ternary_expression
+10             - {kind: parenthesized_expression, has: {kind: ternary_expression}}
+11       rule:
+12         kind: ternary_expression
+13         any:
+14           - has: {field: consequence, matches: ternary}
+15           - has: {field: alternative, matches: ternary}
+16       # report a chain once, at its outermost ternary
+17         not:
+18           inside:
+19             any:
+20               - kind: ternary_expression
+21               - {kind: parenthesized_expression, inside: {kind: ternary_expression}}
+22 tests:
+23   match:
+24     - files:
+25         example.ts: |
+26           export function label(status: Status): string {
+27             return status === "active" ? "Active" : status === "paused" ? "Paused" : "Archived";
+28           }
+29     - files:
+30         example.ts: |
+31           export function Badge({ count, loading }: { count: number; loading: boolean }) {
+32             return <span>{loading ? <Spinner /> : count > 0 ? <strong>{count}</strong> : null}</span>;
+33           }
+34     - files:
+35         example.ts: |
+36           export const fee = (premium: boolean, amount: number) => (premium ? (amount > 100 ? 0 : 2) : 5);
+37   no_match:
+38     - files:
+39         example.ts: |
+40           const LABELS: Record<Status, string> = { active: "Active", paused: "Paused", archived: "Archived" };
+42           export function label(status: Status): string {
+43             return LABELS[status];
+44           }
+45     - files:
+46         example.ts: |
+47           export function Badge({ count, loading }: { count: number; loading: boolean }) {
+48             if (loading) return <Spinner />;
+49             return <span>{count > 0 ? <strong>{count}</strong> : null}</span>;
+50           }
+51     - files:
+52         example.ts: |
+53           export const size = (compact: boolean) => ({ width: compact ? 120 : 240, height: compact ? 40 : 80 });
+#### packs/typescript/rules/no-network-opt-out.yaml
+1 description: "Tests are not let back onto the network: no new nock.enableNetConnect() or nock.restore() in tests. A test that needs a remote service mocks it (nock, msw) or starts it locally; letting a test reach the network is the user's d
+2 scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
+3 when:
+4   dep: {ecosystem: npm, name: nock, version: '*'}
+5 enforce:
+6   - ast-grep:
+7       mode: no-increase
+8       rule:
+9         any:
+10           - {pattern: "nock.enableNetConnect($$$)"}
+11           - {pattern: "nock.restore()"}
+12 tests:
+13   match:
+14     - files:
+15         example.test.ts: "import nock from \"nock\";\nimport { expect, it } from \"vitest\";\n\nit(\"reads live rates\", async () => {\n  nock.enableNetConnect();\n  const res = await fetch(\"https://api.example.com/rates\");\n  expect(res.
+16     - files:
+17         example.test.ts: "import nock from \"nock\";\nimport { afterAll } from \"vitest\";\n\nafterAll(() => {\n  nock.restore();\n});\n"
+18   no_match:
+19     - files:
+20         example.test.ts: "import nock from \"nock\";\nimport { expect, it } from \"vitest\";\n\nit(\"reads rates\", async () => {\n  nock(\"https://api.example.com\").get(\"/rates\").reply(200, { eur: 1 });\n  const res = await fetch(\"http
+21   deps: [{ecosystem: npm, name: nock, version: 15.0.7}]
+#### packs/typescript/rules/no-network-setup.yaml
+1 description: "The tests' no-network setup file keeps its nock.disableNetConnect(): without it every test may reach the network again. A test that needs a remote service mocks it or starts it locally; letting tests reach the network is the u
+2 scope: {files: ["**/test/no-network.ts", "**/test/no-network.cjs"]}
+3 enforce:
+4   - grep:
+5       mode: no-decrease
+6       pattern: "disableNetConnect\\(\\)"
+7 tests:
+8   match:
+9     - {head: {test/no-network.ts: "import nock from \"nock\";\n\nnock.disableNetConnect();\nnock.enableNetConnect((host) => /^(localhost|127\\.0\\.0\\.1)(:\\d+)?$/.test(host));\n"}, files: {test/no-network.ts: ''}}
+10   no_match:
+11     - files:
+12         test/no-network.ts: "import nock from \"nock\";\n\nnock.enableNetConnect();\n"
+13     - files:
+14         test/no-network.ts: "if (typeof Request !== \"undefined\") {\n  const nock = require(\"nock\");\n\n  afterAll(() => nock.restore());\n}\n"
+#### packs/typescript/rules/no-new-suppressions.yaml
+1 description: No new suppression comments (biome-ignore, eslint-disable and oxlint-disable in any form, deno-lint-ignore, prettier-ignore, @ts-expect-error) or coverage ignore hints (istanbul ignore, c8 ignore, v8 ignore); a changed file may
+2 scope: {language: typescript, scratch: true}
+3 enforce:
+4   # comments only, the directive first: a string, or prose about a directive, is not a suppression
+5   - ast-grep:
+6       mode: no-increase
+7       rule:
+8         kind: comment
+9         regex: "^(//|/\\*+)[ \\t]*(biome-ignore|@ts-expect-error|eslint-disable|oxlint-disable|deno-lint-ignore|prettier-ignore|(istanbul|c8|v8)[ \\t]+ignore)"
+10 tests:
+11   match:
+12     - files:
+13         example.ts: "// biome-ignore lint/suspicious/noExplicitAny: legacy API\nexport const x: any = 1;"
+14     - {files: {example.ts: "/** biome-ignore-all lint/style: generated */"}}
+15     - files:
+16         example.ts: "// @ts-expect-error the module has no types\nimport legacy from \"legacy\";"
+17     - files:
+18         example.ts: "// eslint-disable-next-line @typescript-eslint/no-explicit-any\nexport const x: any = 1;"
+19     - files:
+20         example.ts: "/* eslint-disable */\nexport const x = 1;"
+21     - files:
+22         example.ts: "// oxlint-disable-next-line no-console\nconsole.log(1);"
+23     - files:
+24         example.ts: "// deno-lint-ignore-file no-explicit-any\nexport const x = 1;"
+25     - files:
+26         example.ts: "// prettier-ignore\nexport const grid = [1,0,\n  0,1];"
+27     - files:
+28         example.ts: "/* istanbul ignore next */\nexport function debug() {}"
+29     - files:
+30         example.ts: "/* c8 ignore start */\nexport const devOnly = 1;\n/* c8 ignore stop */"
+31     - files:
+32         example.ts: "/* v8 ignore next 3 */\nif (import.meta.env.DEV) {}"
+33   no_match:
+34     - {files: {example.ts: "export const x: unknown = 1;"}}
+35     - {files: {example.ts: "// ignore the cache when the flag is set"}}
+36     - {files: {example.ts: "// eslint is not used here; Biome lints this file"}}
+37     - {files: {example.ts: "export const hint = \"add // eslint-disable-next-line to silence it\";"}}
+38     - {files: {example.ts: "// never add eslint-disable comments here"}}
+#### packs/typescript/rules/no-non-null-assertion.yaml
+1 description: No non-null assertions (x!). Check for null, use optional chaining, or narrow the type.
+2 scope: {language: typescript}
+3 enforce:
+4   - tool: {tool: biome, codes: [lint/style/noNonNullAssertion]}
+5   - tool: {tool: oxlint, codes: [typescript(no-non-null-assertion)]}
+6   - ast-grep:
+7       rule: {kind: non_null_expression}
+8       stand_in: true
+9 tests:
+10   match: [files: {example.ts: "declare const users: string[];\nexport const u = users.find((x) => x === \"a\")!;\n"}, files: {example.ts: "declare const el: HTMLElement | null;\nel!.focus();\n"}]
+11   no_match: [files: {example.ts: "declare const users: string[];\nexport const u = users.find((x) => x === \"a\");\nif (!u) throw new Error(\"missing\");\n"}, files: {example.ts: "declare const el: HTMLElement | null;\nel?.focus();\nexport 
+12   deps: [{ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}, {ecosystem: npm, name: oxlint, version: 1.90.0}, {ecosystem: npm, name: oxlint-tsgolint, version: 7.0.2009}]
+#### packs/typescript/rules/no-object-literal-assertion.yaml
+1 description: No type assertion on an object or array literal ({ … } as T, [x] as T[]); it hides missing and misspelled fields. Annotate the variable, use satisfies T, or pass a type argument; as const and an empty [] are fine.
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule: {pattern: "$E as $T"}
+6       constraints:
+7         E: {any: [kind: object, {kind: array, has: {nthChild: 1}}]}
+8         T: {not: {regex: "^const$"}}
+9 tests:
+10   match:
+11     - files:
+12         example.ts: "type User = { id: number; name: string };\nexport const admin = { id: 1 } as User;\n"
+13     - files:
+14         example.ts: "type User = { id: number; name: string };\nexport const users = [{ id: 1, name: \"a\" }] as User[];\n"
+15     - files:
+16         example.ts: "export const totals = {} as Record<string, number>;\n"
+17   no_match:
+18     - files:
+19         example.ts: "type User = { id: number; name: string };\nexport const admin: User = { id: 1, name: \"a\" };\n"
+20     - files:
+21         example.ts: "type User = { id: number; name: string };\nexport const admin = { id: 1, name: \"a\" } satisfies User;\n"
+22     - files:
+23         example.ts: "export const roles = [\"admin\", \"editor\"] as const;\n"
+24     - files:
+25         example.ts: "export const ids = [] as number[];\n"
+26     - files:
+27         example.ts: "type User = { id: number };\ndeclare const raw: User | null;\nexport const user = raw as User;\n"
+#### packs/typescript/rules/no-removed-ts-options.yaml
+1 description: "No tsconfig option TypeScript 6 deprecates and 7 removes: target es3/es5, downlevelIteration, moduleResolution node/node10/classic (use bundler or nodenext), baseUrl (paths resolve from the tsconfig), outFile, module amd/umd/s
+2 scope: {files: ["tsconfig*.json", "**/tsconfig*.json", "jsconfig*.json", "**/jsconfig*.json"]}
+3 enforce:
+4   - grep:
+5       ignore_case: true
+6       pattern: "\"(downlevelIteration|baseUrl|outFile)\"\\s*:|\"target\"\\s*:\\s*\"es[35]\"|\"moduleResolution\"\\s*:\\s*\"(node|node10|classic)\"|\"module\"\\s*:\\s*\"(amd|umd|system)\""
+7 when:
+8   dep: {ecosystem: npm, name: typescript, version: '>=6.0.0'}
+9 tests:
+10   match:
+11     - files:
+12         tsconfigexample.json: "{\n  \"compilerOptions\": {\n    \"target\": \"ES5\",\n    \"strict\": true\n  }\n}\n"
+13     - files:
+14         tsconfigexample.json: "{\n  \"compilerOptions\": {\n    \"baseUrl\": \".\",\n    \"paths\": {\"@/*\": [\"src/*\"]}\n  }\n}\n"
+15     - files:
+16         tsconfigexample.json: "{\"compilerOptions\": {\"moduleResolution\": \"node\", \"downlevelIteration\": true}}\n"
+17     - files:
+18         tsconfigexample.json: "{\"compilerOptions\": {\"module\": \"umd\", \"outFile\": \"dist/app.js\"}}\n"
+19   no_match:
+20     - files:
+21         tsconfigexample.json: "{\n  \"compilerOptions\": {\n    \"target\": \"es2022\",\n    \"module\": \"nodenext\",\n    \"moduleResolution\": \"nodenext\",\n    \"paths\": {\"@/*\": [\"./src/*\"]}\n  }\n}\n"
+22     - files:
+23         tsconfigexample.json: "{\"compilerOptions\": {\"moduleResolution\": \"node16\", \"module\": \"node16\", \"target\": \"esnext\", \"outDir\": \"dist\"}}\n"
+24   deps: [{ecosystem: npm, name: typescript, version: 6.0.2}]
+#### packs/typescript/rules/no-stub.yaml
+1 description: No stub left behind. A throw of "Not implemented" (or "TODO", "unimplemented"), or a named function or method with an empty body, is a stub; overload signatures, interfaces and constructors with parameter properties are not.
+2 scope: {language: typescript, files: ['**', "!**/*.d.ts"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any:
+7           - kind: throw_statement
+8             has: {stopBy: end, kind: string_fragment, regex: "(?i)^(not (yet )?implemented|unimplemented|todo)\\b"}
+9           - all:
+10               - any: [kind: function_declaration, kind: method_definition]
+11               - not: {has: {field: name, regex: "^constructor$"}}
+12               - has:
+13                   field: body
+14                   kind: statement_block
+15                   regex: "^\\{\\s*((//[^\\n]*|/\\*(?s:.)*?\\*/)\\s*)*\\}$"
+16 tests:
+17   match:
+18     - files:
+19         example.ts: "export function refund(orderId: string): void {\n  throw new Error(\"Not implemented\");\n}\n"
+20     - files:
+21         example.ts: "export class Billing {\n  charge(orderId: string): Promise<void> {\n    throw new Error(\"TODO: call Stripe\");\n  }\n}\n"
+22     - files:
+23         example.ts: "export function refund(orderId: string): void {}\n"
+24     - files:
+25         example.ts: "export class Billing {\n  refund(orderId: string): void {\n    // later\n  }\n}\n"
+26   no_match:
+27     - files:
+28         example.ts: "export function parse(x: string): number;\nexport function parse(x: number): number;\nexport function parse(x: string | number): number {\n  return Number(x);\n}\n"
+29     - files:
+30         example.ts: "export interface Gateway {\n  charge(orderId: string): Promise<void>;\n}\n"
+31     - files:
+32         example.ts: "export class Billing {\n  constructor(private readonly gateway: Gateway) {}\n}\n"
+33     - files:
+34         example.ts: "export const noop = () => {};\n"
+35     - files:
+36         example.ts: "export function refund(orderId: string): void {\n  throw new Error(`Order ${orderId} cannot be refunded`);\n}\n"
+#### packs/typescript/rules/no-swallowed-catch.yaml
+1 description: A catch block rethrows or uses the error it caught; .catch(() => {}) is not allowed either. Handle the error, log it, or let it propagate.
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any:
+7           - kind: catch_clause
+8             not: {has: {field: body, has: {stopBy: end, kind: throw_statement}}}
+9             any:
+10               - all: [kind: catch_clause, not: {has: {field: parameter, regex: "."}}]
+11               - all:
+12                   - has: {field: parameter, pattern: $ERR}
+13                   - not: {has: {field: body, has: {stopBy: end, pattern: $ERR}}}
+14           - pattern: "$P.catch(() => {})"
+15           - pattern: "$P.catch(() => undefined)"
+16           - pattern: "$P.catch(() => null)"
+17 tests:
+18   match:
+19     - files:
+20         example.ts: "export function load(): Config | null {\n  try {\n    return read();\n  } catch (e) {\n    return null;\n  }\n}\n"
+21     - files:
+22         example.ts: "export function load(): Config | null {\n  try {\n    return read();\n  } catch {\n    return null;\n  }\n}\n"
+23     - files:
+24         example.ts: "export async function sync() {\n  await push().catch(() => {});\n}\n"
+25   no_match:
+26     - files:
+27         example.ts: "export function load(): Config {\n  try {\n    return read();\n  } catch (e) {\n    throw new ConfigError(\"cannot read config\", { cause: e });\n  }\n}\n"
+28     - files:
+29         example.ts: "export function load(): Config | null {\n  try {\n    return read();\n  } catch (error) {\n    logger.error({ error }, \"config unreadable\");\n    return null;\n  }\n}\n"
+30     - files:
+31         example.ts: "export async function sync() {\n  await push().catch((e) => report(e));\n}\n"
+#### packs/typescript/rules/no-test-setup-opt-out.yaml
+1 description: "Test commands in CI and scripts do not switch off what makes hidden test problems fail: the random order (vitest --sequence.shuffle=false, jest or bun test --randomize=false / --no-randomize, or a fixed --seed / --sequence.see
+2 scope: {files: [".github/workflows/*.yml", ".github/workflows/*.yaml", ".gitlab-ci.yml", "**/Makefile", "**/justfile", "**/Taskfile.yml", "**/*.sh", "**/turbo.json"]}
+3 enforce:
+4   - grep:
+5       mode: no-increase
+6       pattern: "--sequence\\.shuffle[= ]false|--no-sequence\\.shuffle|--randomize[= ]false|--no-randomize|--(sequence\\.)?seed[= ]-?[0-9]|NOCK_OFF[=:]\\s*[\"']?true"
+7 tests:
+8   match:
+9     - files:
+10         .github/workflows/example.yml: "name: test\non: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - run: npx vitest run --sequence.shuffle=false\n"
+11     - files:
+12         .github/workflows/example.yml: "test:\n\tNOCK_OFF=true npx jest\n"
+13   no_match:
+14     - files:
+15         .github/workflows/example.yml: "name: test\non: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v5\n      - run: npx vitest run --sequence.shuffle\n"
+16     - files:
+17         .github/workflows/example.yml: "test:\n\tnpx jest --randomize\n"
+#### packs/typescript/rules/no-test-sleep.yaml
+1 description: "A test does not wait a fixed time (await new Promise((r) => setTimeout(r, 500)), await setTimeout(500) from node:timers/promises, Bun.sleep(500)): the wait is either too short on a slow CI machine (a flaky test) or wasted ever
+2 scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         any:
+8         # new Promise((resolve) => setTimeout(resolve, 500))
+9           - kind: new_expression
+10             all:
+11               - has: {field: constructor, regex: "^Promise$"}
+12               - has:
+13                   field: arguments
+14                   has:
+15                     any: [kind: arrow_function, kind: function_expression]
+16                     has:
+17                       stopBy: end
+18                       kind: call_expression
+19                       all:
+20                         - has: {field: function, regex: "^setTimeout$"}
+21                         - has: {field: arguments, has: {nthChild: 2, not: {regex: "^0$"}}}
+22         # await setTimeout(500) (node:timers/promises), await Bun.sleep(500)
+23           - kind: await_expression
+24             has:
+25               kind: call_expression
+26               all:
+27                 - has: {field: function, regex: "^(setTimeout|Bun\\.sleep)$"}
+28                 - has: {field: arguments, has: {nthChild: 1, not: {regex: "^0$"}}}
+29                 - not: {has: {field: arguments, has: {nthChild: 2}}}
+30       # a wait inside a loop is the poll of a wait for a condition
+31         not:
+32           inside:
+33             stopBy: {any: [kind: arrow_function, kind: function_expression, kind: function_declaration, kind: method_definition]}
+34             any: [kind: while_statement, kind: for_statement, kind: do_statement, kind: for_in_statement]
+35 tests:
+36   match:
+37     - files:
+38         example.test.ts: "import { expect, it } from \"vitest\";\n\nit(\"flushes\", async () => {\n  queue.push(1);\n  await new Promise((resolve) => setTimeout(resolve, 500));\n  expect(queue.flushed).toBe(1);\n});\n"
+39     - files:
+40         example.test.ts: "import { setTimeout } from \"node:timers/promises\";\nimport { expect, it } from \"vitest\";\n\nit(\"flushes\", async () => {\n  queue.push(1);\n  await setTimeout(200);\n  expect(queue.flushed).toBe(1);\n});\n"
+41   no_match:
+42     - files:
+43         example.test.ts: "import { expect, it, vi } from \"vitest\";\n\nit(\"flushes\", async () => {\n  queue.push(1);\n  await vi.waitFor(() => expect(queue.flushed).toBe(1));\n});\n"
+44     - files:
+45         example.test.ts: "import { expect, it } from \"vitest\";\n\nit(\"yields\", async () => {\n  queue.push(1);\n  await new Promise((resolve) => setTimeout(resolve, 0));\n  expect(queue.size).toBe(0);\n});\n"
+46     - files:
+47         example.test.ts: "import { expect, it } from \"vitest\";\n\nit(\"flushes\", async () => {\n  queue.push(1);\n  while (!queue.flushed) {\n    await new Promise((resolve) => setTimeout(resolve, 10));\n  }\n  expect(queue.flushed).toBe
+#### packs/typescript/rules/no-ts-ignore.yaml
+1 description: No @ts-ignore. Fix the type, or use @ts-expect-error with a reason.
+2 scope: {language: typescript, scratch: true}
+3 enforce:
+4   - tool: {tool: biome, codes: [lint/suspicious/noTsIgnore]}
+5   - tool: {tool: oxlint, codes: [typescript(ban-ts-comment)]}
+6   - ast-grep:
+7       rule: {kind: comment, regex: "^(//|/\\*)\\s*@ts-ignore"}
+8       stand_in: true
+9 tests:
+10   match: [files: {example.ts: "// @ts-ignore\nconst x: number = \"a\";\n"}, files: {example.ts: "/* @ts-ignore */\nconst x: number = \"a\";\n"}]
+11   no_match: [files: {example.ts: "// @ts-expect-error legacy API\nconst x: number = \"a\";\n"}, files: {example.ts: "// ts-ignore is banned\nconst y = 1;\n"}]
+12   deps: [{ecosystem: npm, name: '@biomejs/biome', version: 2.6.3}, {ecosystem: npm, name: oxlint, version: 1.90.0}, {ecosystem: npm, name: oxlint-tsgolint, version: 7.0.2009}]
+#### packs/typescript/rules/no-ts-nocheck.yaml
+1 description: No @ts-nocheck. It turns off type checking for the whole file.
+2 scope: {language: typescript, scratch: true}
+3 enforce:
+4   - ast-grep:
+5       rule: {kind: comment, regex: "^(//|/\\*)\\s*@ts-nocheck"}
+6 tests:
+7   match: [files: {example.ts: "// @ts-nocheck\nexport const x: number = 1;\n"}, files: {example.ts: "/* @ts-nocheck */\nexport const y = 2;\n"}]
+8   no_match: [files: {example.ts: "// regular comment\nexport const x = 1;\n"}, files: {example.ts: "// we never use ts-nocheck here\nexport const y = 2;\n"}]
+#### packs/typescript/rules/no-unchecked-json.yaml
+1 description: "The result of JSON.parse() or a fetch Response's .json() is not asserted (as T) or annotated (const x: T =) to a type it was never checked against: take it as unknown and validate it with a schema."
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any:
+7           - pattern: "JSON.parse($$$) as $T"
+8           - pattern: "await $R.json() as $T"
+9           - pattern: "(await $R.json()) as $T"
+10           - kind: variable_declarator
+11             all:
+12               - has: {field: type, kind: type_annotation, not: {has: {kind: predefined_type, regex: "^unknown$"}}}
+13               - has: {field: value, any: [pattern: "JSON.parse($$$)", pattern: "await $R.json()"]}
+14       constraints:
+15         T: {not: {regex: "^unknown$"}}
+16     # JSON is the global; .json() counts only on a fetch Response, by its type (§15.1):
+17     # lib.dom's (package typescript) or Node's global one (undici-types)
+18       where:
+19         R: {type: {package: [typescript, undici-types], name: Response}}
+20 tests:
+21   match:
+22     - files:
+23         example.ts: "type Config = { port: number };\n\nexport function load(text: string): Config {\n  return JSON.parse(text) as Config;\n}\n"
+24     - files:
+25         example.ts: "type Config = { port: number };\n\nexport function load(text: string): number {\n  const config: Config = JSON.parse(text);\n  return config.port;\n}\n"
+26     - files:
+27         example.ts: "type User = { id: number };\n\nexport async function user(): Promise<User> {\n  const res = await fetch(\"https://api.example.com/me\");\n  return (await res.json()) as User;\n}\n"
+28     - files:
+29         example.ts: "type User = { id: number };\n\nexport async function user(): Promise<number> {\n  const res = await fetch(\"https://api.example.com/me\");\n  const me: User = await res.json();\n  return me.id;\n}\n"
+30   no_match:
+31     - files:
+32         example.ts: "export function load(text: string): unknown {\n  const config: unknown = JSON.parse(text);\n  return config;\n}\n"
+33     - files:
+34         example.ts: "export function load(text: string): unknown {\n  return JSON.parse(text) as unknown;\n}\n"
+35     - files:
+36         example.ts: "type User = { id: number };\n\nexport async function user(): Promise<unknown> {\n  const res = await fetch(\"https://api.example.com/me\");\n  const me: unknown = await res.json();\n  return me;\n}\n"
+37     - files:
+38         example.ts: "type User = { id: number };\n\nclass Store {\n  async json(): Promise<User> {\n    return { id: 1 };\n  }\n}\n\nexport async function user(store: Store): Promise<User> {\n  return (await store.json()) as User;\n}\n"
+39   deps: [{ecosystem: npm, name: "@types/node", version: "24.10.1"}]

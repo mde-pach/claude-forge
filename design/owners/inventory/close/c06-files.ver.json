@@ -1,0 +1,365 @@
+{
+ "verdicts": [
+  {
+   "claim": "Completeness: every tracked file in no lists/*.files and no lists/*.tsv file column has an item verdict",
+   "verdict": "confirmed",
+   "evidence": "recomputed: git ls-files (2413) minus lists/*.files col1 and lists/*.tsv col2 = 199 files; comm against items.jsonl .item: 0 missing, 0 extra; verdicts 90 finding + 109 ok, none empty",
+   "why": "The closer's list matches an independent recomputation exactly."
+  },
+  {
+   "claim": "G17 DOC: architecture.py:6 / ci.yml name a `schemas` example that does not exist",
+   "verdict": "confirmed",
+   "evidence": "scripts/ci/architecture.py:6 \"`--schemas` names the directory the `schemas` example wrote\"; .github/workflows/ci.yml:41 `architecture.py --schemas schemas`; git ls-files has no examples/ dir; schemas are written by crates/forge-packs/tests/schemas.rs:25 s02_50",
+   "why": "The writer is a test, not an example. Note: the critic cites ci.yml:40, which is the comment line; the flag is on :41."
+  },
+  {
+   "claim": "GAP defect 12.19: nothing writes the npm/pypi install marker",
+   "verdict": "confirmed",
+   "evidence": "spec/12-distribution.md:76 '12.19 The npm and PyPI installs write the install marker (`npm`, `pypi`)'; git grep install.toml: only install.sh:110 writes it (method=script); npm/claude-forge/bin/claude-forge.js only spawnSync; python/pyproject.toml has no hook",
+   "why": "Input: `npm i -g @maximedepachtere/claude-forge; forge self update` -> no marker -> self_update.rs:65 `Some(Method::Cargo) | None` prints the cargo-install hint instead of the npm hint."
+  },
+  {
+   "claim": "GAP defect 12.36: no release step publishes <download base>/latest",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/self_update.rs:35 `format!(\"{}/latest\", ctx.world.env.download_url())`; env.rs:15 DEFAULT_DOWNLOAD_URL .../releases/download; release.yml:172 `gh release create \"$TAG\" dist/*` with dist = archives, install.sh, SHA256SUMS only",
+   "why": "GET .../releases/download/latest resolves a tag named `latest` that is never created; `forge self update` without --version fails 'cannot find the latest release'."
+  },
+  {
+   "claim": "DUP defect install.sh:102 state root differs from Home::from_env for relative values",
+   "verdict": "confirmed",
+   "evidence": "install.sh:102 `if [ -n \"${FORGE_HOME:-}\" ]; then state=$FORGE_HOME/state`; crates/forge-core/src/world/env.rs:179 `self.absolute_path(\"FORGE_HOME\")` (filters is_absolute); spec 12.43 relative value ignored",
+   "why": "Input FORGE_HOME=rel: install.sh writes ./rel/state/install.toml, Forge reads ~/.local/state/forge/install.toml -> no marker -> self update refuses with the cargo hint."
+  },
+  {
+   "claim": "DUP drift install.sh:32 platforms/triples written in four places",
+   "verdict": "confirmed",
+   "evidence": "install.sh:32-42 uname case -> arch-os triple; npm/stage.mjs:13 TARGETS; npm/claude-forge/bin/claude-forge.js:8 PACKAGES; crates/forge-core/src/platform.rs:65 forge_triple",
+   "why": "Same four platforms, four hand-kept tables; agree today."
+  },
+  {
+   "claim": "DUP drift install.sh:43 archive name and SHA256SUMS reading re-implemented",
+   "verdict": "confirmed",
+   "evidence": "install.sh:43 `asset=claude-forge-$version-$target.tar.gz`; npm/stage.mjs:33 same template; crates/forge-launcher/src/download.rs:123 sum_for",
+   "why": "Copies across languages, agree today."
+  },
+  {
+   "claim": "DUP drift curl/cargo install lines and package name literals",
+   "verdict": "confirmed",
+   "evidence": "npm/claude-forge/bin/claude-forge.js:14 INSTALL = 'curl -LsSf .../install.sh | sh' == crates/forge-app/src/host/hooks.rs:119; cargo line at install.sh:35, claude-forge.js:22, self_update.rs:14 CARGO_INSTALL",
+   "why": "Verbatim copies."
+  },
+  {
+   "claim": "RACE drift: s09_26 rewrites the shared launch dir outside the `launchers` test group",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/tests/forge/s09_session/start.rs:64 uses fixtures::python_shop whose pyproject declares `dev = [\"ty\"]` (crates/forge-tests/src/fixtures.rs:348) and calls session_start; hook/runtime/mod.rs:512 write_launchers(home.launch_dir(&id), forge, ...) writes launch/ty/ty naming this test's forge link; .config/nextest.toml:26 groups only `test(/s06_10[12]_/)`",
+   "why": "s06_102_b runs launch/ty via agent_bash; s09_26 in parallel can rewrite launch/ty/ty to its own sandbox's forge, which is deleted when s09_26 ends. The test is the same shape as s06_101_a (declared ty exposed)."
+  },
+  {
+   "claim": "DUP drift nextest.toml selects tests by spec-id regexes",
+   "verdict": "confirmed",
+   "evidence": ".config/nextest.toml:26 `filter = \"test(/s06_10[12]_/)\"`, :31 `test(/s06_(8[4-9]|9[0-9]|100)_/)`",
+   "why": "A renumbering of 06.84-06.102 silently drops the timeout/group; nothing ties the regex to the test modules."
+  },
+  {
+   "claim": "DUP drift e2e harness copies Claude Code min 2.1.295 and default 2.1.312",
+   "verdict": "confirmed",
+   "evidence": "tests/e2e-cc/in-container/setup.sh:7 `min=2.1.295`; crates/forge-apply/src/desired/mod.rs:31 CLAUDE_CODE_MIN = \"2.1.295\"; tests/e2e-cc/run.sh:34 claude=2.1.312 and .github/workflows/e2e-claude.yml:12 default \"2.1.312\"",
+   "why": "Literal copies."
+  },
+  {
+   "claim": "DUP drift check-pages.ts:11 re-derives the docs base",
+   "verdict": "confirmed",
+   "evidence": "docs/scripts/check-pages.ts:11 `(process.env.DOCS_BASE ?? \"/claude-forge\")`; docs/astro.config.ts:105 `base: process.env.DOCS_BASE ?? \"/claude-forge\"`",
+   "why": "Same default, two places."
+  },
+  {
+   "claim": "DUP drift qlty.toml pins 1.93.1 beside rust-toolchain.toml",
+   "verdict": "confirmed",
+   "evidence": ".qlty/qlty.toml:76,101,113 version = \"1.93.1\"; rust-toolchain.toml channel = \"1.93.1\"",
+   "why": "Toolchain bump leaves qlty behind."
+  },
+  {
+   "claim": "DOC defect CONTRIBUTING.md:107 capabilities carry tests and recorded answers",
+   "verdict": "confirmed",
+   "evidence": "CONTRIBUTING.md:108 'every capability carries `tests` (`selected` and `not_selected`) and its recorded answers'; spec/05-norms-capabilities-setups.md:257 '05.62 A capability has no test cases'",
+   "why": "Contradicts the spec. Severity is arguably drift (doc only), but the claim is wrong."
+  },
+  {
+   "claim": "DOC drift forge-cli README agent command list lacks activate and exec",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-cli/README.md:16 '(`hook`, `internal`, `serve`, `types`, `use`, `pack \u2026`)'; crates/forge-app/src/check.rs:53 AGENT_COMMANDS = [activate, exec, hook, internal, serve, types, use, pack]; tour.rs exists in crates/forge-cli/src and not in README",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "DRIFT ADR 0020 per-unit type service socket",
+   "verdict": "confirmed",
+   "evidence": "design/adr/0020-one-server-lifecycle.md:12 '<cache>/types/<repo-id>-<unit>.sock'; spec/06-tools.md:703 06.124 once per repository; crates/forge-core/src/world/home.rs:212 types_socket(&RepoId)",
+   "why": "ADR accepted, not amended."
+  },
+  {
+   "claim": "DRIFT ADR 0025 every command, serve included, goes through the launcher",
+   "verdict": "confirmed",
+   "evidence": "design/adr/0025-version-pin-and-updates.md:12; crates/forge-launcher/src/command.rs:41 `Some(\"exec\" | \"internal\" | \"serve\" | \"types\" | \"self\") => Command::Exempt`",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "DRIFT ADR 0014/0015 capability tests",
+   "verdict": "confirmed",
+   "evidence": "design/adr/0014-tests-required-for-rules-and-policies.md:12 'Capabilities have `selected`/`not_selected` cases.'; spec 05.62",
+   "why": "Confirmed."
+  },
+  {
+   "claim": "DRIFT ADR 0007 no library tests",
+   "verdict": "confirmed",
+   "evidence": "design/adr/0007-tests-one-way-real-tools.md:12 'Library crates have no unit tests or doctests'; crates/forge-core/tests/core.rs, forge-guard/tests/guard.rs, forge-model/tests/conditions.rs, forge-cli/tests/refusals.rs, forge-packs/tests/schemas.rs exist",
+   "why": "Also CONTRIBUTING.md:66 DOC finding confirmed on the same evidence."
+  },
+  {
+   "claim": "DRIFT smell: pack data files cite .forge/builtins/ and \u00a76.4",
+   "verdict": "confirmed",
+   "evidence": "packs/python/data/comments.yaml:1-3 '(\u00a76.4)... A project's .forge/builtins/comments.yaml replaces a key'; design/adr/0026 renames builtins/ to data/",
+   "why": "Confirmed (sampled smell)."
+  },
+  {
+   "claim": "DRIFT smell ADR 0011 lists 8 markers",
+   "verdict": "confirmed",
+   "evidence": "design/adr/0011-role-markers-not-role-names.md:10 eight names; crates/forge-packs/src/model/support.rs:29 RoleMarker with formatter_config added",
+   "why": "Sampled smell."
+  },
+  {
+   "claim": "DEAD smell fixtures/samples (51 files)",
+   "verdict": "confirmed",
+   "evidence": "git grep of each project name (astro-app, docker-app, eslint-app, fastapi-app, nextjs-prisma-app, pnpm-workspace-app) outside fixtures/: no hits; only .qlty/qlty.toml:17 excludes 'fixtures/**' and scripts/codemap/areas.py:46 classifies the folder",
+   "why": "Nothing reads them."
+  },
+  {
+   "claim": "DOC smell forge-check README `code: &code` field",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/README.md:11 `Check { ..., code: &code, ... }`; crates/forge-check/src/run.rs:40 struct Check has plan, decisions, settings, tools, registry, functions, world, machine, ... no `code`",
+   "why": "Sampled smell."
+  },
+  {
+   "claim": "DOC smell forge-launcher README 'installed under bin/.forge-<version>.lock'",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-launcher/README.md:15",
+   "why": "Sampled smell: the .lock path is the lock, not the binary."
+  },
+  {
+   "claim": "DOC smell analyze.py names forge_core::internals and crates/forge-home",
+   "verdict": "confirmed",
+   "evidence": "tests/e2e-cc/analyze.py:18 '# forge_core::internals, plus the cache and state roots (crates/forge-home).'; ls crates has no forge-home",
+   "why": "Sampled smell."
+  },
+  {
+   "claim": "DOC smell forge-capabilities README 'Two gates'",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-capabilities/README.md:4 'Two gates, each with one owner'; spec/01-principles.md:312 'three tests ... active, available, relevant'",
+   "why": "Sampled smell."
+  },
+  {
+   "claim": "DOC smell forge-sdk README omits forge-model dependency",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-sdk/README.md:4 'depends on forge-packs only'; crates/forge-sdk/Cargo.toml:16 forge-model.workspace = true",
+   "why": "Sampled smell."
+  },
+  {
+   "claim": "ok: crates/forge-guard/README.md",
+   "verdict": "refuted",
+   "evidence": "crates/forge-guard/README.md:8 'Pure: no file system, process, environment or clock.'; crates/forge-guard/src/context.rs:24-33 default methods `path.exists()` and `std::fs::metadata(path)`",
+   "why": "The README claims purity the code breaks (same shape as the forge-model README DOC the closer recorded). Missed DOC added."
+  },
+  {
+   "claim": "ok: crates/forge-tools/README.md concerns (closer recorded only missing modules)",
+   "verdict": "refuted",
+   "evidence": "crates/forge-tools/README.md:9 '`ToolTable` ... and it can be saved and loaded.'; crates/forge-tools/src/resolve.rs:655-700 ToolTable has new/resolve/get/iter/version_lines only; spec/06-tools.md:262 '06.32 Resolutions are made per process and never stored'",
+   "why": "False claim missed by the closer. Missed DOC added."
+  },
+  {
+   "claim": "ok: design/adr/0018-tool-table-and-network-policy-once.md",
+   "verdict": "refuted",
+   "evidence": "design/adr/0018:10 'written to the run scratch directory, where child Forge processes read it (06.32)'; spec/06-tools.md:262 06.32 'never stored'; no save/load on ToolTable",
+   "why": "The closer judged it from the README. The drift is already recorded by sibling closer c06-adr (close/c06-adr.findings.jsonl), so it is not re-added here."
+  },
+  {
+   "claim": "ok: SPECS.md",
+   "verdict": "refuted",
+   "evidence": "SPECS.md:7-20 chapter table; spec/README.md:10-23 a second chapter table; SPECS.md:13 '05 Norms, capabilities, catalogues, setups' vs spec/README.md:16 '05 Norms, capabilities, setups'; SPECS.md:4-5 tests 'in crates/forge-tests' vs spec/README.md:5-7 'or ... in the tests of the crate that owns it (02.50)'",
+   "why": "Two indexes of the spec that already differ. Missed DUP added."
+  },
+  {
+   "claim": "ok: docs/scripts/data.ts ('two local roots, same answer')",
+   "verdict": "refuted",
+   "evidence": "docs/scripts/data.ts:11-12 `root = join(import.meta.dir, \"..\", \"..\")`, `out = join(root, \"docs\", \".data\")`; docs/src/lib/data.ts:12-19 findRoot() walks up from process.cwd(), DATA = join(ROOT, \"docs\", \".data\")",
+   "why": "The closer saw the copy and filed no finding. They differ: run from a cwd outside the repository (`bun /repo/docs/scripts/check-pages.ts` from /tmp), findRoot throws 'run from inside the repository' while data.ts works. Missed DUP added."
+  },
+  {
+   "claim": "ok: python/pyproject.toml (only the 12.19 marker GAP)",
+   "verdict": "refuted",
+   "evidence": "spec/12-distribution.md:74 '12.18 PyPI: `claude-forge` ships platform wheels holding both executables'; python/pyproject.toml:25-27 `bindings = \"bin\"`, manifest-path forge-cli; crates/forge-cli/Cargo.toml:12-13 the one [[bin]] `claude-forge`; npm/claude-forge/package.json:9-11 gives both `claude-forge` and `forge`",
+   "why": "The wheel holds one executable: after `uv tool install claude-forge`, `forge` is not found. Missed GAP added."
+  },
+  {
+   "claim": "ok: .cargo/config.toml",
+   "verdict": "confirmed",
+   "evidence": ".cargo/config.toml:6 t = \"run --quiet -p forge-tests --bin forge-t --\"",
+   "why": "Sampled fine verdict holds."
+  },
+  {
+   "claim": "ok: rustfmt.toml",
+   "verdict": "confirmed",
+   "evidence": "rustfmt.toml max_width = 120; CONTRIBUTING.md:16 'width 120'",
+   "why": "Sampled fine verdict holds."
+  },
+  {
+   "claim": "ok: design/adr/0009-exit-codes-no-and-could-not-run.md",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/exit.rs:11-19 Done/No/CouldNotRun/StdoutClosed",
+   "why": "Sampled fine verdict holds."
+  },
+  {
+   "claim": "ok: design/adr/0023-bash-guard-fails-closed.md",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/host/hooks.rs:160 h.insert(\"onFailure\".into(), json!(\"block\"))",
+   "why": "Sampled fine verdict holds."
+  },
+  {
+   "claim": "ok: design/benchmark.md",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/policy.rs:246-248 45/300/1800 s; design/benchmark.md:6-7 quotes the same",
+   "why": "Sampled fine verdict holds."
+  },
+  {
+   "claim": "ok: tests/e2e-cc/prompts/pip.txt",
+   "verdict": "confirmed",
+   "evidence": "tests/e2e-cc/analyze.py:73-87 scenario_pip checks dry-run neither denied nor asked, and `uv add` in the deny",
+   "why": "Sampled fine verdict holds."
+  },
+  {
+   "claim": "ok: tests/e2e-cc/in-container/session.sh",
+   "verdict": "confirmed",
+   "evidence": "session.sh:11-16 one `claude -p` with --include-hook-events",
+   "why": "Sampled fine verdict holds."
+  },
+  {
+   "claim": "ok: tests/e2e-cc/local.sh",
+   "verdict": "confirmed",
+   "evidence": "local.sh:6 exec zsh -ic run.sh",
+   "why": "Sampled fine verdict holds."
+  },
+  {
+   "claim": "ok: tests/e2e-cc/Dockerfile",
+   "verdict": "confirmed",
+   "evidence": "Dockerfile:7 base pinned by digest, snapshot date ARG",
+   "why": "Sampled fine verdict holds."
+  },
+  {
+   "claim": "ok: design/adr/README.md",
+   "verdict": "confirmed",
+   "evidence": "26 links to the 26 ADR files",
+   "why": "Sampled fine verdict holds."
+  },
+  {
+   "claim": "ok: scripts/ci/qlty-kept.md",
+   "verdict": "confirmed",
+   "evidence": "three rows name existing items (guard.rs test fn, artifact.rs Desired, deliver.rs Delivery)",
+   "why": "Sampled fine verdict holds."
+  },
+  {
+   "claim": "ok: crates/forge-extensions/README.md",
+   "verdict": "confirmed",
+   "evidence": "README module table read; lib.rs registration not recounted",
+   "why": "Sampled fine verdict holds."
+  },
+  {
+   "claim": "ok: crates/forge-apply/README.md",
+   "verdict": "confirmed",
+   "evidence": "README pipeline read against crate layout; no contradiction found in the parts read",
+   "why": "Sampled fine verdict holds."
+  },
+  {
+   "claim": "ok: schemas/*.schema.json (12 file kinds)",
+   "verdict": "confirmed",
+   "evidence": "schemas titles/descriptions vs spec/01-principles.md:14-20 and glossary: capability/catalogue/rule abridged, others match; command.schema.json 'about a command line' vs glossary :242 'of one command's options...' (closer's DOC finding confirmed)",
+   "why": "Sampled fine verdict holds."
+  }
+ ],
+ "missed": [
+  {
+   "code": "DOC",
+   "family": "docs-ci",
+   "concept": "purity of the guard crate",
+   "at": "crates/forge-guard/README.md:8",
+   "others": [
+    "crates/forge-guard/src/context.rs:25",
+    "crates/forge-guard/src/context.rs:30"
+   ],
+   "what": "The README says forge-guard is pure (no file system); the Surroundings trait's default methods read the file system (path.exists, std::fs::metadata).",
+   "evidence": "README:8 'Pure: no file system, process, environment or clock.'; context.rs:32 `std::fs::metadata(path).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)`",
+   "severity": "smell",
+   "verdict": "confirmed",
+   "gap": "G6"
+  },
+  {
+   "code": "DOC",
+   "family": "docs-ci",
+   "concept": "where resolutions live",
+   "at": "crates/forge-tools/README.md:9",
+   "others": [
+    "crates/forge-tools/src/resolve.rs:655",
+    "spec/06-tools.md:262"
+   ],
+   "what": "The README says ToolTable can be saved and loaded; ToolTable has no save or load (new, resolve, get, iter, version_lines), and spec 06.32 says resolutions are never stored.",
+   "evidence": "README:9 '`ToolTable` is the per-run value of `Resolution = ...`, and it can be saved and loaded.'",
+   "severity": "smell",
+   "verdict": "confirmed",
+   "gap": "G6"
+  },
+  {
+   "code": "DUP",
+   "family": "docs-ci",
+   "concept": "index of the spec chapters",
+   "at": "SPECS.md:7",
+   "others": [
+    "spec/README.md:10"
+   ],
+   "what": "Two hand-kept indexes of the 12 spec chapters, and they already differ: SPECS.md titles chapter 05 'Norms, capabilities, catalogues, setups' and spec/README.md 'Norms, capabilities, setups'; SPECS.md says each behaviour's test is in crates/forge-tests, spec/README.md also allows the owning crate's tests (02.50).",
+   "evidence": "SPECS.md:13 '| [05 Norms, capabilities, catalogues, setups]'; spec/README.md:16 '| [05 Norms, capabilities, setups]'",
+   "severity": "drift",
+   "verdict": "confirmed",
+   "gap": "G6"
+  },
+  {
+   "code": "DUP",
+   "family": "docs-ci",
+   "concept": "repository root of the docs scripts",
+   "at": "docs/scripts/data.ts:11",
+   "others": [
+    "docs/src/lib/data.ts:12",
+    "docs/src/lib/data.ts:19"
+   ],
+   "what": "data.ts finds the repository root from its own file location and writes docs/.data; lib/data.ts (used by check-pages.ts) finds it by walking up from the working directory and reads docs/.data. They answer differently outside the repository.",
+   "evidence": "data.ts:11 `const root = join(import.meta.dir, \"..\", \"..\")`; lib/data.ts:13 `for (let d = process.cwd(); ; d = dirname(d))`",
+   "severity": "smell",
+   "input": "run `bun /repo/docs/scripts/check-pages.ts` from /tmp: findRoot throws 'forge docs: run from inside the repository', while data.ts run the same way succeeds",
+   "verdict": "confirmed",
+   "gap": "G6"
+  },
+  {
+   "code": "GAP",
+   "family": "docs-ci",
+   "concept": "executables of the PyPI install",
+   "at": "python/pyproject.toml:25",
+   "others": [
+    "spec/12-distribution.md:74",
+    "crates/forge-cli/Cargo.toml:12",
+    "npm/claude-forge/package.json:9"
+   ],
+   "what": "Spec 12.18: the PyPI wheels hold both executables (`claude-forge` and `forge`, as npm's package.json provides). maturin `bindings = \"bin\"` over forge-cli ships its only [[bin]], `claude-forge`; nothing provides `forge`.",
+   "evidence": "pyproject.toml:25-27 `[tool.maturin] bindings = \"bin\" manifest-path = \"../crates/forge-cli/Cargo.toml\"`; forge-cli/Cargo.toml:12-13 `[[bin]] name = \"claude-forge\"`",
+   "severity": "defect",
+   "input": "`uv tool install claude-forge` then `forge apply`: command not found (only `claude-forge` is installed)",
+   "verdict": "confirmed",
+   "gap": "G6"
+  }
+ ]
+}

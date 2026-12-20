@@ -1,0 +1,15 @@
+crates/forge-cli/src/internal.rs:51:    let catalog = Catalog::load(&inputs, &ctx.inventory())
+crates/forge-app/src/capability.rs:28:    let text = match Loaded::load(ctx, Target::Project(forge_apply::desired::SettingsTarget::Shared)) {
+crates/forge-app/src/servers.rs:64:        let loaded = Loaded::load(self.ctx, Target::Project(SettingsTarget::Shared)).map_err(unavailable)?;
+crates/forge-app/src/apply/mod.rs:70:        let loaded = Loaded::load(ctx, flags.target)?;
+crates/forge-app/src/project.rs:114:    Catalog::load(&inputs, &ctx.inventory()).map_err(|issues| AppError::Packs(issues.into_vec()))
+crates/forge-app/src/activate.rs:132:    let found = Loaded::load(ctx, Target::Project(SettingsTarget::Shared)).ok().and_then(|loaded| {
+crates/forge-app/src/status.rs:91:    let loaded = Loaded::load(ctx, target)?;
+crates/forge-app/src/status.rs:101:    let loaded = Loaded::load(ctx, target)?;
+crates/forge-app/src/status.rs:131:    let loaded = match Loaded::load(ctx, target) {
+crates/forge-app/src/check.rs:73:    let loaded = Loaded::load(ctx, Target::Project(forge_apply::desired::SettingsTarget::Shared))?;
+crates/forge-app/src/pack/test.rs:50:    let catalog = Catalog::load(&inputs, &ctx.inventory()).map_err(|i| AppError::Packs(i.into_vec()))?;
+crates/forge-app/src/pack/mod.rs:48:    let issues: Vec<Issue> = match Catalog::load(&inputs, &ctx.inventory()) {
+crates/forge-app/src/pack/mod.rs:81:    let catalog = Catalog::load(&inputs, &ctx.inventory()).map_err(|i| AppError::Packs(i.into_vec()))?;
+crates/forge-app/src/hook/runtime/planning.rs:78:            Catalog::load(&inputs, &self.ctx.inventory()).map_err(|issues| {
+crates/forge-app/src/exec.rs:77:    let loaded = Loaded::load(ctx, Target::Project(SettingsTarget::Shared)).ok()?;

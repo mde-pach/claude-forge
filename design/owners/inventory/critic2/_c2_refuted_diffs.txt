@@ -1,0 +1,225 @@
+1.00 g01 | M36 D3 .git/x or .claude/worktrees/x: scan drops, status_paths keeps
+   WHY git status never lists paths inside .git, so the '.git/x' half has no input; only the .claude/worktrees/ half holds.
+   BEST ('changed paths of the working tree', '{"input": ".git/x or .claude/worktrees/x", "answers": ["scan drops it", "status_paths keeps it (forge-check then filters .git/.claude)"]}')
+0.89 g01 | M1 D2 Edit ~/proj/pyproject.toml, root /home/u/proj: matchers see pyproject.toml; repo_path None
+   WHY With cwd /home/u/proj the forge-app side gives "~/proj/pyproject.toml", not None; the difference exists but the stated answer is wrong.
+   BEST ('paths a tool call names', '{"input": "Edit of ~/proj/pyproject.toml with root /home/u/proj", "answers": ["forge-guard behaviour matchers and internals: pyproject.toml in the repository", "crates/forge-app/src/hook/decide/events.rs:175 repo_path: None, manifest_adds and the tes')
+0.75 g01 | M1 D1 Edit '~/notes.md': events::absolute_path -> <cwd>/~/notes.md, repo_path None, mirror copies a non-existent file
+   WHY With the call's cwd inside the repository (the usual case) <cwd>/~/notes.md IS under the root: repo_path gives Some("~/notes.md") (a bogus repository path), not None, and nothing is mirrored. The two readings do differ, but not as stated (see missed)
+   BEST ('paths a tool call names', '{"input": "Edit file_path \\"~/notes.md\\"", "answers": ["crates/forge-app/src/hook/decide/pre.rs:41 and forge-guard context.rs:74: $HOME/notes.md", "crates/forge-app/src/hook/decide/events.rs:169 absolute_path: <cwd>/~/notes.md (repo_path None, the mi')
+0.54 g01 | M49 D import-linter with a module generated into an untracked, non-ignored file: engine base tree has it, extension's does not
+   WHY An untracked, non-ignored file is a repository file (03.14) and so in the unit's listing the extension copies. The copies do differ, but for ignored files (generated into an ignored dir, environments) and excluded/outside-unit files (see missed).
+   BEST ('base tree copy', '{"input": "import-linter whose package imports a module generated into a git-ignored file, or one under an excluded role", "answers": ["crates/forge-check/src/base_tree.rs:149 Ground::build: has it (places ignored files and environments and every uni')
+0.50 g01 | M1 D3 relative 'a.txt' with cwd /r/sub: permission path_matches joins to the root
+   WHY path_matches is only ever reached with an absolute path; the relative branch is dead, so no input produces the difference (the ledger's own F23 says so).
+   BEST ('paths a tool call names', '{"input": "relative \\"a.txt\\" with cwd /r/sub", "answers": ["crates/forge-guard/src/context.rs:74: /r/sub/a.txt", "crates/forge-guard/src/permission.rs:151 path_matches (if reached with a relative path): /r/a.txt"]}')
+0.50 g10 | M12 'text of a project file, empty when absent' owned by Project::read
+   WHY Project::read answers 'text of a file that must exist' (panics on absence); it is not the owner of 'empty when absent'. file_or_empty and the inline unwrap_or_default copies are copies of each other; the owner row is wrong.
+   BEST ('text of a project file', '{"input": "an unreadable or absent file", "answers": ["crates/forge-tests/src/project.rs:222 Project::read: panics (answers \'text of a file that must exist\')", "crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:334 file_or_empty and ')
+0.33 g03 | M0 / F9: Units::parent is dead
+   WHY Units::parent has two product callers (environment record inheritance and env entry lookup). Not dead.
+   BEST ('unit holding a path', '{"input": "path \'packages/a\' equal to a unit dir", "answers": ["crates/forge-model/src/units.rs:119 Units::of_path: root", "crates/forge-tools/src/launch.rs:172 Launches::unit_of: \'packages/a\'", "crates/forge-check/src/exec/mod.rs:292 SharedRun::owne')
+0.33 g10 | M52 difference 'refusals/conditions FileTree::bundled'
+   WHY conditions.rs uses an empty bundled tree like guard.rs; only refusals.rs uses FileTree::bundled(). The DUP itself stands.
+   BEST ('in-memory catalog load of test packs', '{"input": "the bundled tree of the load", "answers": ["crates/forge-guard/tests/guard.rs:120: FileTree::empty plus its own bundled_commands walk", "crates/forge-model/tests/conditions.rs:66: FileTree::empty", "crates/forge-cli/tests/refusals.rs:57: F')
+0.29 g09 | M8 difference: `forge activate`/`statusline` launched to the pin while agent_may_run allows activate
+   WHY Different questions (whether to launch the pinned release vs whether the agent may run it); no contradiction between the two answers.
+   BEST ('command class as the launcher sees it', '{"input": "`forge serve types` in a project pinning another cached release", "answers": ["crates/forge-launcher/src/command.rs:41 classify: Exempt, the installed binary runs", "spec 11.35: every command is launched, serve included"]}')
+0.25 g06 | M10/F58/F69 excerpt (exec/action/check.rs:15) is a copy of failure::reason
+   WHY Different question: the text of a finding made from an unattributed failure's output (spec-mandated first lines), not the reason a process failed.
+   BEST ('summary of what a process printed', '{"input": "output \'banner\\\\nerr1\\\\nerr2\', nothing declared", "answers": ["crates/forge-core/src/failure.rs:11 reason: \'banner | err1 | err2\'", "crates/forge-tools/src/audit.rs:63 unreadable: \'banner / err1 / err2\'", "crates/forge-tools/src/provided.r')
+0.22 g01 | M18 D3 two hooks appending at once: effects::append interleaves lines of a batch
+   WHY The verdicts log is always appended one line per call, so nothing interleaves there; only CLAUDE_ENV_FILE gets several lines, and that is Claude Code's file, not a shared Forge log.
+   BEST ('line appended to a log file', '{"input": "verdicts log written through effects", "answers": [":append is created 0644 (umask) though it holds tool inputs", "the capability log is 0600"]}')
+0.20 g09 | M19 difference: `$x` in a TypeScript type alias head is not a name because type_heads passes dollar=false
+   WHY The name is read with dollar=true, so `type $x = ...` yields `$x`. The real quirk is the other way: `$type Foo` passes the boundary test, since `$` is not a word char there.
+   BEST ('identifier at an offset', '{"input": "Python text `$x`", "answers": ["crates/forge-extensions/src/support/text.rs:6 is_word: one word `$x`", "crates/forge-ecosystems/src/lsp.rs:264 is_word with DOLLAR=false (Python): `x`"]}')
+0.18 g09 | M45 difference: CRLF `RUN a \\\r\n  b` cuts the engine's record because the continued regex does not match before \r
+   WHY str::lines strips a trailing \r of each \r\n line, so the engine's line is `RUN a \\` and '\\[ \t]*$' matches; nonroot.rs:113 strip_suffix('\r') is redundant. No difference for CRLF.
+   BEST ('logical records of a Dockerfile', '{"input": "a Dockerfile line `RUN a \\\\\\\\<form feed>` (whitespace other than space/tab after the backslash)", "answers": ["crates/forge-extensions/src/docker/nonroot.rs:108: continues (`\\\\\\\\\\\\s*$`)", "crates/forge-check/src/exec/records.rs:17: does no')
+0.17 g05 | M39 implementation sdk/lsp.rs:288 hash listed as copy of 'hash of bytes as hex'
+   WHY Different question: whether a document's text changed within one process, returns u64, never hex nor persisted.
+   BEST ('sha256 checksum', '{"input": "Fingerprint", "answers": [":of = Sha256Hex::of_bytes(version+\\\\n+json)", "sdk hash uses DefaultHasher (process-local, not stable across Rust versions", "only used in memory)"]}')
+0.14 g06 | M25 apply/tour.rs:147 proposal_step is a copy of 'name a capability is used by'
+   WHY It names a tool from a setup id for a title: a different question (a re-implementation of id.last(), LIT/DUP of last segment, not of the use name).
+   BEST ('name a capability is used by', '{"input": "active move python/migrate-uv plus a project capability .forge/capabilities/migrate-uv.md", "answers": ["crates/forge-capabilities/src/gates.rs:51: \'python/migrate-uv\' (last segment is not unique)", "crates/forge-app/src/report/text.rs:176')
+0.12 g01 | M0 D4 cwd reached through a symlink: exec.rs rel '' while reach_dir 'pkg'
+   WHY current_dir() is getcwd(), which returns the physical path, and git --show-toplevel prints the real path; both sides are physical, so the stated symlink input cannot occur through the product's Env (only via Env::from_vars).
+   BEST ('repository path of an absolute path', '{"input": "/repo/a/../b.py under /repo", "answers": ["relative_to -> \\"b.py\\"", "check action::repo_path and app exec.rs -> \\"a/../b.py\\""]}')
+0.12 g01 | M9 whether a path is at or under a directory: all 15 are one question
+   WHY Two questions are merged: 'at or under' and 'strictly below' (units under a unit, a member below a selected one). Within each group they are copies; the 'equal' difference is between the two questions, not a drift.
+   BEST ('whether a path is at or under a directory', '{"input": "dir \\"\\" and path \\"a\\"", "answers": ["crates/forge-app/src/hook/cache.rs:50, crates/forge-guard/src/decider/discard.rs:56, crates/forge-tools/src/served.rs:153, crates/forge-tools/src/launch.rs:175, crates/forge-check/src/exec/mod.rs:293:')
+0.11 g01 | M55 D1 kept_by {environment.packages}/.*.pth: launch identities (hidden skipped) match nothing
+   WHY '.*.pth' starts with a literal '.', so no guard applies and Dialect::FILES matches '.x.pth'. The dialects do differ, but not for this input.
+   BEST ('entries of a directory matching a one-name glob', '{"input": "docker pattern with two \'*\' (a*b*)", "answers": ["matching takes the second \'*\' literally", "a glob would match"]}')
+0.11 g02 | M36 DIFF: CRLF Dockerfile gives one record for nonroot and two for the engine
+   WHY The engine never sees the \r: `RUN apt-get update \\\r\n` becomes `RUN apt-get update \\`, which `\\[ \t]*$` matches. Both read one record. The second DIFF (comments in a continuation dropped by both) is right.
+   BEST ('logical records of a Dockerfile', '{"input": "a Dockerfile line `RUN a \\\\\\\\<form feed>` (whitespace other than space/tab after the backslash)", "answers": ["crates/forge-extensions/src/docker/nonroot.rs:108: continues (`\\\\\\\\\\\\s*$`)", "crates/forge-check/src/exec/records.rs:17: does no')
+0.10 g02 | M0 DIFF: keys enforcement {setup} for TOML setup key `timeout = 30.0` says "30.0" while {value} says "30"
+   WHY A setup step's `30.0` is written in pack YAML, so it is already the integer 30 when keys.rs as_text renders it: {setup} says "30", the same as keypath::text of the TOML 30.0. The other M0 differences stand.
+   BEST ('text of a JSON value', '{"input": "a null value", "answers": ["crates/forge-core/src/keypath.rs:11: \\"\\"", "crates/forge-check/src/exec/keys.rs:166: \\"null\\"", "crates/forge-apply/src/setup/edit.rs:135: \\"null\\"", "crates/forge-tools/src/read/json.rs:26: None", "crates/forg')
+0.00 g01 | M58 D matching ['*.py','!test_*.py'] excludes nothing
+   WHY `matching` is specified as plain globs, without '!'; it is not the same list language as Globs::new. What is true is that a '!' entry is accepted silently instead of refused at load (see missed).
+   BEST None
+0.00 g01 | M64 whether a directory holds an entry: activate.rs copies holds_entry
+   WHY Different fields with different specified meanings: activate.holds is a file by spec, so is_file answers it; no copy and no defect.
+   BEST None
+0.00 g01 | F38 DUP defect activate checks holds with is_file
+   WHY activate.holds is a file by spec; holds_entry answers the dir way's holds (03.67). Different question, no defect.
+   BEST None
+0.00 g01 | F44 DUP defect forge exec cwd through a symlink falls to ''
+   WHY Both are physical paths on macOS and Linux, so the symlink case does not arise. What is real: a cwd outside the root (CLAUDE_PROJECT_DIR chosen first) silently becomes the root unit ''.
+   BEST None
+0.00 g01 | F73 DUP defect catalogue::dir_of without trailing-slash trim
+   WHY The copy is real (drift), but no file path ends with '/', so dir_of("src/lib/") is not a product input and nothing observable goes wrong: drift, not a defect.
+   BEST None
+0.00 g01 | F90 DUP defect Moments::base None for an unchanged file
+   WHY No engine function asks base() of an unchanged path, so nothing observable goes wrong today. It is a drift (a latent copy with another contract), not a defect.
+   BEST None
+0.00 g01 | F106 DUP defect served normal drops a leading '..'
+   WHY normal() is only given cwd.join(f), an absolute path, where popping at '/' is what normalize_lexically does too. The function-level copy is real (drift), but no input shows a defect.
+   BEST None
+0.00 g01 | F150 DUP defect matching compiles '!' literally
+   WHY `matching` is specified without '!'. It is not a copy of the exclusion-list language. The gap is that '!' is not refused at load (see missed).
+   BEST None
+0.00 g01 | F187 DUP defect 'under' predicate in six places, equal answered differently
+   WHY Two questions are merged (at-or-under vs strictly-below), and Units::of_path takes file paths while unit_of takes directories. No input shows a wrong answer: drift within each question, not a defect.
+   BEST None
+0.00 g02 | M25 DIFF: undeclared data name -> forge-check Null (file gets "null") vs SDK SdkError; missing key -> "null"
+   WHY A catalog cannot hold a reader naming an undeclared data or a missing key, so neither difference is observable; the two run-time splits remain copies (and the Null fallback is unreachable, DR1/DEAD). The only reachable case is a key whose value is nu
+   BEST None
+0.00 g02 | F21 input: setup.cfg `xfail_strict = yes ` with a trailing space -> key_true off
+   WHY INI values are trimmed by forge-core's Ini, so key_true sees "yes" -> on. The difference needs a TOML string (`xfail_strict = " yes"`), or a TOML integer 1 (truthy off, key_true on).
+   BEST None
+0.00 g02 | F34 input: shell {setting.timeout} of settings {timeout: 30.0} gives "30.0"
+   WHY A YAML 30.0 is the integer 30, so shell.rs prints "30", the same as keypath::text. Only a float from TOML/JSON (not a forge.yaml setting) shows the difference.
+   BEST None
+0.00 g02 | F40 input: CRLF continuation gives one record for nonroot, two for the engine
+   WHY str::lines strips the \r before a \n, so `\\[ \t]*$` matches; both give one record.
+   BEST None
+0.00 g02 | F58 input: comment line `// import from ./.forge/tools/eslint.config.mjs` is dropped
+   WHY A trimmed `// import ...` does not start with "import " and has no require(, so imports() is false for it.
+   BEST None
+0.00 g02 | F97 ERR defect reader writes from a missing data entry get "null"
+   WHY The stated input (data `tools.missing`) cannot load. Remaining reachable case: a present key whose value is null still writes the text "null" (tool.rs:238 `other => other.to_string()`).
+   BEST None
+0.00 g02 | F37 DEAD Ini::get only called by forge-core tests
+   WHY Ini::get has two product callers.
+   BEST None
+0.00 g02 | F93 VIS config::holds no caller outside forge-tools
+   WHY It has an outside caller; pub is needed.
+   BEST None
+0.00 g03 | M2 diff: unknown ecosystem: Manifests::normalise -> name unchanged vs depends_on -> false
+   WHY Compared with depends_on, which is another concept. The two normalisers agree on an unknown ecosystem: both give the name unchanged. The copy itself (string scan vs EcosystemId, F55) stands as a smell.
+   BEST None
+0.00 g03 | M20 diff: a substitute condition not precomputed -> FactsUnit::holds false silently
+   WHY Every condition asked is precomputed today, with the same Debug text. Only the Debug-keyed, false-on-miss design remains (F30 smell confirmed).
+   BEST None
+0.00 g04 | concept 'version in a tool's output text' difference `v01.02`: version_in → None
+   WHY version_in(`v01.02`) parses `01.02.0` to 1.2.0, the same as coerce.
+   BEST None
+0.00 g04 | concept 'installed version of a package from its manifest' difference `v1.2.3`: wiring → None
+   WHY Version::parse accepts the v prefix, so wiring gives 1.2.3 too. The real missed difference is a pre-release (1.2.3-rc.1 vs 1.2.3).
+   BEST None
+0.00 g04 | concept 'whether a tool is configured for a unit': forge-check/src/tools.rs:104 is a delegate and the copies give the same answers today
+   WHY It is a copy with a different answer for a tool with no spec (false vs true).
+   BEST None
+0.00 g04 | concept 'placeholders an operation template may name': crates/forge-check/src/exec/shell.rs:179 is a copy
+   WHY A shell action's script placeholders are a different vocabulary for a different template, not the operation-template vocabulary.
+   BEST ('placeholders an operation template may name', '{"input": "`{cache}`", "answers": ["accepted by the loader (READER_NAMES), filled by no run \\u2192 the tool gets the literal word `{cache}` (packs/terraform/tools/trivy.yaml:19)"]}')
+0.00 g04 | concept 'sha256 checksum': crates/forge-core/src/world/http.rs:299 copy_limited is a copy
+   WHY It computes no checksum. At most it repeats of_file's read loop.
+   BEST ('sha256 checksum', '{"input": "64 uppercase hex digits", "answers": ["Sha256Hex::parse -> Ok (lowercased)", "record is_hash -> refused (the record is refused)"]}')
+0.00 g04 | concept 'launcher script' difference: two concurrent hook runs writing the same scratch launcher
+   WHY Runs never share a scratch directory. The race exists only between parallel jobs of one run (see missed).
+   BEST None
+0.00 g04 | concept 'launcher script' difference: provision's interrupted fs::write leaves a truncated script that sh then runs
+   WHY An interrupted provision launcher is never used, because the install is not complete without the marker. This is true only of forge-check's scratch launcher.
+   BEST None
+0.00 g04 | concept 'install failure remembered of a provision error' difference: from_provision also wraps Offline
+   WHY from_provision runs only under Allowed, where ProvisionError::Offline is not produced. The copy stays, but the difference cannot be reached.
+   BEST None
+0.00 g04 | finding #41 input: two concurrent after-edit runs writing the same scratch launcher
+   WHY There is a per-run scratch directory. The mechanism holds between parallel jobs within one run.
+   BEST None
+0.00 g05 | M43 implementation forge-launcher/src/download.rs:87 listed as copy
+   WHY Calls the owner; kind is delegate.
+   BEST None
+0.00 g05 | M58 implementation crates/forge-guard/src/permission.rs:139 listed as copy of 'MCP tool name of a server tool'
+   WHY Answers 'does a permission rule name cover a tool name' (Claude Code's '__' prefix rule), has no 'mcp__' literal and does not compose a server tool name; a different question (still Claude Code knowledge outside host, INV7).
+   BEST None
+0.00 g06 | M0 implementation hook/turn.rs:302 RunVerdict is a copy of the exit-code map
+   WHY Different question (what Stop does): it separates AdviceOnly from Pass and folds NotRun into Passes, which no exit code does.
+   BEST None
+0.00 g06 | M5/F5 apply and status assemble notes separately and differ (unknown ids, desired warnings, launcher note)
+   WHY All three stated differences do not happen: apply stops on unknown ids, status does show desired warnings (in build), and apply's launcher note is printed by the CLI. The two assemblies (NoteStore + warnings + setup_notes + os_notes) remain a DUP sme
+   BEST None
+0.00 g06 | M12 sdk NoteKind copy; a 7th core kind compiles in forge-tools only with a non-exhaustive match
+   WHY Both conversions are exhaustive matches, so the compiler forces both enums to move together; the DUP (two enums, two conversions) stands but the stated drift does not.
+   BEST None
+0.00 g06 | F105 two NoteKind enums kept equal by nothing but the match
+   WHY The exhaustive matches are a compiler guard; DUP remains.
+   BEST None
+0.00 g06 | F58/F69 excerpt vs failure::reason
+   WHY Different question (08.47 finding excerpt).
+   BEST None
+0.00 g07 | F130 NAME defect crates/forge-capabilities/src/store.rs:52: OffReason and KeyRefused texts tell the person to run `forge apply --user`, but the binary is `claude-forge` (PROGRAM). deliver.rs uses PROG
+   WHY `forge apply --user` exists on every install by spec; at most a smell (literal not built from PROGRAM), not a defect.
+   BEST None
+0.00 g07 | F146 DR1 defect crates/forge-guard/src/guard.rs:123: A permission rule stays a String in the catalog and is parsed when the guard is built, not at load: the load only splits the tool name, the schema 
+   WHY "Read(src" fails the schema at load for project packs, so the stated "loads clean then Guard::new fails on every call" does not happen; only trusted bundled files skip the check. Parsing at guard build (DR1) remains a smell, not a defect.
+   BEST None
+0.00 g07 | M7 whether a call matcher's variable is set by a declaration command
+   WHY The only stated difference is wrong: `export PATH+=:/x` gives word PATH=:/x so exports_any matches PATH. Two readings of the same words remain a smell. (Missed: the walk records `+=` as a plain set.)
+   BEST None
+0.00 g07 | M33 logical records of a file (continuations joined)
+   WHY Rust str::lines already strips a trailing \r of \r\n, so the engine never sees \r before `\`; the CRLF difference does not exist. Two record readers remain a copy (smell).
+   BEST None
+0.00 g08 | M33 related-file rules: diff 'no issue and empty rules at run'
+   WHY A related list that does not deserialise is always reported, so the load fails and the run never sees FilesVia::Data(name, []). The double deserialisation (DUP) stands; the defect does not.
+   BEST None
+0.00 g08 | F66 DR5 catch-alls in Enforcement accessors
+   WHY These accessors answer 'is it this variant'; None is the right answer for every other variant, present or future. DR5 forbids catch-alls for kinds that cannot be there; here they can.
+   BEST None
+0.00 g08 | F189 related rules .ok().unwrap_or_default()
+   WHY The swallowed error is always reported by check_related (every files_via data is consumed and in related_data), so nothing is lost; at most a redundant second parse.
+   BEST None
+0.00 g09 | M50 concept 'graph has no cycle, rendered a -> b': implementations are copies answering one question; stated differences hold
+   WHY They are delegates of the owner find_cycle; only the edge build and the ` → ` join are repeated glue, not a second decision of 'has a cycle'. At most a smell (repeated driver loop).
+   BEST None
+0.00 g09 | M54 concept 'a level read and made ready for commands': implementations are copies answering one question; stated differences hold
+   WHY Analysis is built from the Checker through the owner (a delegate holding its references), not a second reading of the level. Only the root tool-version map at analysis.rs:83-87 is local logic, with no second copy found.
+   BEST None
+0.00 g09 | F64 [defect] DUP crates/forge-check/src/exec/records.rs:17: logical records and stages of a Dockerfile: decided in 5 places; owner should be forge-check records over pack data.
+   WHY The copy exists (drift), but its defect input (CRLF record cut) is wrong: str::lines drops the \r. Severity should be drift.
+   BEST None
+0.00 g09 | F93 [drift] DUP crates/forge-app/src/check.rs:128: a level read and made ready for commands: decided in 3 places; owner should be forge-app check.rs.
+   WHY Delegate, not a copy.
+   BEST None
+0.00 g09 | F143 [smell] DUP crates/forge-packs/src/load/eco.rs:160: The same edges+state+find_cycle+join(" → ") block is written three times.
+   WHY Delegates of find_cycle; repeated glue only (keep as a small smell, not a DUP).
+   BEST None
+0.00 g10 | F137 DUP defect steps.rs:527 pid file read differently; s08_38_b/s08_68 pass vacuously on an empty pid file
+   WHY The DUP (4 copies, 3 with unwrap_or_default) is real, but the stated input cannot happen: `started` only appears through `mv` after echo succeeded, so it always holds the pid when wait_for_file returns; if echo fails the file never appears and wait_f
+   BEST None
+0.00 g10 | F272 ERR defect steps.rs:572 empty pid file parses to 0; s08_38_b/s08_68/s06_126_d pass vacuously
+   WHY Same as F137: unreachable input; keep as ERR smell (unwrap_or_default on a value that is always present).
+   BEST None
+0.00 g10 | M9 difference: 'unreadable entry: ... files_below panics'
+   WHY files_below cannot panic on an unreadable entry; the symlink-following difference in the same concept is confirmed.
+   BEST ('every file below a directory', '{"input": "a symlink to a directory", "answers": ["files_below/find_named follow it (Path::is_dir), walk records \'-> target\'", "a link loop recurses until stack overflow in the first two"]}')
+0.00 g10 | M96 background pid: s08_38_b/s08_68/s06_126_d pass vacuously on an empty pid file
+   WHY The empty-file input is unreachable (atomic mv + wait_for_file).
+   BEST None
+0.00 g11 | cluster 'git checkout and restore value options' difference: files_from is declared only for restore, so git-discard sees no paths for checkout --pathspec-from-file
+   WHY Both subcommands declare files_from.
+   BEST None
+0.00 g11 | cluster 'read and recursive-grep commands steered to Serena' difference: `rg foo src/` with files in @serena-code is not matched by the files-scoped branch
+   WHY rg is counted by its own unscoped branch, so it is matched for any files; no behavioural gap.
+   BEST None
+0.00 g12 | multi[6] norms file name of a pack: differences pack active only in a narrower unit set: forge-apply writes `forge-<id>-<8 hex>.md` (05.3); docs page always shows `.claude/rules/forge-<id>.md`; a norm
+   WHY The stated input (pack active in a narrower unit set) still gets forge-<id>.md; the docs page mentions per-unit files. The DUP of the stem (finding 94) stands; the stated difference does not.
+   BEST None
+0.00 g12 | multi[20] static musl build of claude-forge: differences run.sh documents cargo zigbuild; workflows use apt musl-tools + cargo build: two recipes
+   WHY run.sh documents zigbuild for macOS hosts and points to release.yml's recipe for Linux: two hosts, not two recipes for one. The workflow-to-workflow step copy (finding 100) stands.
+   BEST None

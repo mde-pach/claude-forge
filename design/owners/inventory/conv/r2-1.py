@@ -1,0 +1,321 @@
+import json
+C=[]
+def c(concept,impls,what,sev): C.append({"concept":concept,"implementations":impls,"what":what,"severity":sev})
+c("shell quoting of a word",
+ ["crates/forge-core/src/shell.rs:4 quote (owner)",
+  "crates/forge-app/src/servers.rs:441 shell_word (copy, same_as forge_core::shell::quote)",
+  "crates/forge-app/src/exec.rs:93 quoted closure (copy, always quotes)",
+  "crates/forge-app/src/activate.rs:171 quoted (copy, always quotes)",
+  "crates/forge-app/src/host/hooks.rs:130 printf escaping of the not-installed JSON (local variant)"],
+ "DUP: the `'...'\\''...'` quoting shape is written 4 times besides forge_core::shell::quote. DIFFERENCE: the safe-character sets differ: core treats '%' as safe, servers.rs::shell_word does not (input `50%`: core -> 50%, servers -> '50%'); exec.rs and activate.rs quote every word unconditionally. Nothing keeps the copies agreeing.",
+ "drift")
+c("export line of a PATH prefix",
+ ["crates/forge-app/src/activate.rs:38 Activated::exports (copy, unquoted)",
+  "crates/forge-app/src/hook/decide/events.rs:62 session_env (copy, unquoted)",
+  "crates/forge-app/src/activate.rs:160 lines (quoted with `quoted`)",
+  "crates/forge-app/src/hook/decide/events.rs:72 export of a personal layer variable in bare single quotes (copy)"],
+ "DUP + defect: `export PATH={}:$PATH` is formatted with Path::display and no quoting in two places, while the third site in the same module quotes. Input: an environment or launcher dir `/Users/a b/.venv/bin` -> `export PATH=/Users/a b/.venv/bin:$PATH`; sh reads `b/.venv/bin:$PATH` as a second export name and fails (`not a valid identifier`), so the env file breaks. events.rs:72 wraps a personal layer path in single quotes without escaping: a path holding an apostrophe (O-apostrophe-Brien) breaks the line.",
+ "defect")
+c("launcher script running a command line",
+ ["crates/forge-check/src/exec/shell.rs:243 launcher (copy; non-atomic fs::write + set_permissions)",
+  "crates/forge-tools/src/provision.rs:591 package launch script (copy)",
+  "crates/forge-app/src/exec.rs:91 write_launchers (copy, its own body and quoting)"],
+ "DUP: `#!/bin/sh\\nexec {} \"$@\"\\n` launcher scripts are built and written (with 0o755) in three crates, each with its own write path; forge_core::fs::write_atomic_mode(Mode::Set(0o755)) exists but none uses it. No owner of 'a launcher script'.",
+ "drift")
+c("reviewer agent name and its definition file",
+ ["crates/forge-app/src/host/mod.rs:81 REVIEWER = \"quality-reviewer\" (owner of the name)",
+  "crates/forge-apply/src/desired/mod.rs:122 REVIEWER_FILE = \"agents/quality-reviewer.md\" (copy of the name)"],
+ "DUP + INV7: the reviewer's agent name is written twice, once in host and once inside the file path in forge-apply; renaming REVIEWER leaves the written file named after the old agent. forge-apply also knows Claude Code's agents/ layout, which INV7 reserves to forge-app's host module.",
+ "drift")
+c("Claude Code settings vocabulary (files, keys, permission rule syntax)",
+ ["crates/forge-apply/src/place.rs:213 settings(): .claude/settings.json, .claude/settings.local.json, .mcp.json, settings.json",
+  "crates/forge-apply/src/desired/mod.rs:115 PROJECT_ASKS `Edit(...)`, :119 USE_ALLOW `Bash(claude-forge use *)`, :248 `Edit({shown})`, :253-344 keys permissions/ask/allow/deny, hooks, mcpServers, enabledMcpjsonServers, enabledPlugins, sandbox, `mcp__{name}`",
+  "crates/forge-app/src/pipeline.rs:145 user_plugins reads `settings.json` + `enabledPlugins` itself (copy of the user settings path and key)",
+  "crates/forge-app/src/host/mod.rs (the module INV7 names as the only owner)"],
+ "INV7 + DUP: Claude Code's settings file names, keys and permission rule syntax live in forge-apply and in forge-app/pipeline.rs, not in host. `enabledPlugins` is read in pipeline.rs and written in desired/mod.rs; the user settings path is joined in pipeline.rs:145 and decided again in place.rs:215. ERR: pipeline.rs::user_plugins turns an unreadable or invalid settings.json into 'no plugins' silently.",
+ "drift")
+c("MCP tool name of a server",
+ ["crates/forge-app/src/host/wire.rs:75 server_tool (parse `mcp__<server>__<tool>`)",
+  "crates/forge-app/src/host/hooks.rs:95 format!(\"mcp__{}__{t}\")",
+  "crates/forge-apply/src/desired/mod.rs:334 format!(\"mcp__{name}\") (copy, outside host)",
+  "crates/forge-guard/src/permission.rs:139 strip_prefix(rule)+\"__\" match (copy of the naming rule)"],
+ "DUP + INV7: the `mcp__` prefix and `__` separator of Claude Code's MCP tool names are written in four places across three crates with no shared constant or function.",
+ "drift")
+c("Claude Code tool names",
+ ["crates/forge-packs/src/model/items.rs:712 FileTool enum (Read, NotebookRead, Grep, Glob, Edit, Write, MultiEdit, NotebookEdit) + covers()",
+  "crates/forge-app/src/host/mod.rs:33 SHELL, OTHER_TOOLS (Agent, Task, SubagentHandback, SendMessage)",
+  "crates/forge-guard/src/permission.rs:4 doc + parse"],
+ "INV7: ARCHITECTURE says Claude Code's tool names are known only in forge-app's host module, yet the file tool names (and which tool covers which) are a forge-packs model enum; host's table is split between its own OTHER_TOOLS and FileTool. DOC: INV7/host module doc ('the one module that knows its tool names') contradicts the code.",
+ "smell")
+c("permission rule syntax",
+ ["crates/forge-packs/src/model/items.rs:752 schema regex ^[A-Za-z][A-Za-z0-9_*-]*(\\(.+\\))?$",
+  "crates/forge-guard/src/permission.rs:78 PermissionRule::parse"],
+ "DUP with DIFFERENCE: the schema an editor validates against and the parser the loader uses disagree. Input `Read()` is accepted by parse (empty specifier = Any) but rejected by the schema; `_x` or `-Bash` pass parse (first char may be `_`,`-`,`*`) but not the schema.",
+ "drift")
+c("Claude Code hook event names and Forge's hook words",
+ ["crates/forge-app/src/hook/event.rs:14 EventName strum props claude=SessionStart/UserPromptSubmit/... (copy, outside host)",
+  "crates/forge-app/src/host/hooks.rs:51 ROWS (event, hook word) table (owner)",
+  "crates/forge-app/src/host/hooks.rs:138 spinner() matches hook words by string",
+  "crates/forge-app/src/host/wire.rs:188 \"PostToolUseFailure\" literal",
+  "crates/forge-launcher/src/command.rs:7 SESSION_START = \"session-start\" (copy)"],
+ "DUP + INV7 + DR3: the event-name <-> hook-word mapping is written twice (EventName props and ROWS), the hook words a third time as strings in ROWS/spinner instead of EventName, and the launcher repeats `session-start`. event.rs is outside host yet names Claude Code events.",
+ "drift")
+c("Claude Code's own prompt markers",
+ ["crates/forge-capabilities/src/digest.rs:104 CLAUDE_CODE_MESSAGES, is_claude_code_message"],
+ "INV7: Claude Code's message markers (`<system-reminder>`, `<task-notification>`, `<command-name>`...) are known in forge-capabilities; host/wire.rs:181 calls into it. The host module is meant to be the only place that knows Claude Code's formats.",
+ "smell")
+c("program name of Forge",
+ ["crates/forge-core/src/lib.rs:38 PROGRAM (owner)",
+  "crates/forge-app/src/host/hooks.rs:134 (delegate)",
+  "crates/forge-apply/src/desired/commit.rs:12 CHECK, :15 GIT_HOOK (copies)",
+  "crates/forge-apply/src/desired/mod.rs:119 USE_ALLOW (copy)",
+  "crates/forge-apply/src/diff/blocks.rs:10 CHECK_COMMAND (copy)",
+  "crates/forge-app/src/servers.rs:413, apply/round.rs:87, apply/tour.rs:151/155, report/sources/machine.rs:248, report/text.rs:178, catalogue.rs:158, self_update.rs:78/89 (copies)",
+  "crates/forge-packs/src/load/migrations.rs:168 (copy)",
+  "crates/forge-core/src/world/http.rs:215 user agent concat!(\"claude-forge/\", CARGO_PKG_VERSION) (copy of PROGRAM and FORGE_VERSION)"],
+ "DUP: `claude-forge` is hard-coded in ~15 product literals although forge_core::PROGRAM exists; the user agent restates both PROGRAM and FORGE_VERSION. The `command -v claude-forge >/dev/null 2>&1` guard is written 4 times (commit.rs x2, servers.rs, hooks.rs).",
+ "drift")
+c("commit-check command line",
+ ["crates/forge-apply/src/desired/commit.rs:12 CHECK and :15 GIT_HOOK (`claude-forge check --changed`)",
+  "crates/forge-apply/src/diff/blocks.rs:10 CHECK_COMMAND `claude-forge check` (detection substring)",
+  "crates/forge-app/src/apply/round.rs:87, crates/forge-app/src/apply/tour.rs:151,155 (texts)"],
+ "DUP: the command the commit check runs is written in five places; blocks.rs detects an existing block by substring `claude-forge check`, which also matches `claude-forge check --all` in a manager's file that does not check commits (input: a lefthook file running `claude-forge check --all` on pre-push gets no block) - the detection is not derived from CHECK.",
+ "drift")
+c("Forge repository URLs",
+ ["crates/forge-core/src/world/env.rs:15 DEFAULT_DOWNLOAD_URL",
+  "crates/forge-app/src/host/hooks.rs:119 INSTALL",
+  "crates/forge-app/src/self_update.rs:14 CARGO_INSTALL"],
+ "DUP/LIT: `https://github.com/mde-pach/claude-forge` is spelled three times in two crates.",
+ "smell")
+c("launched-version environment variable",
+ ["crates/forge-core/src/world/env.rs:215 launched_version reads \"FORGE_LAUNCHED_VERSION\"",
+  "crates/forge-launcher/src/lib.rs:34 LAUNCHED_VERSION_VAR (copy, writer)"],
+ "DUP: the variable the launcher sets and core reads is spelled in both crates; the reader does not use the writer's constant (or vice versa).",
+ "drift")
+c("Bash snapshot budget variable",
+ ["crates/forge-core/src/world/env.rs:263 FORGE_SNAPSHOT_TIMEOUT"],
+ "KNOB (plausible): FORGE_SNAPSHOT_TIMEOUT (and FORGE_EDIT_TYPECHECK/FORGE_ASK_REVIEW) are specced (spec 11 table) but are set only by tests in the repository (s09_session/pre_tool.rs:206, post_tool.rs:356); the name is also spelled twice in env.rs (get and EnvError).",
+ "smell")
+c("git invocation settings",
+ ["crates/forge-core/src/world/git.rs:96 invocation (owner: -c core.quotePath=false -c maintenance.auto=false, GIT_OPTIONAL_LOCKS=0)",
+  "crates/forge-app/src/hook/snapshot.rs:186 BashTrees::invocation (copy)"],
+ "DUP: the app builds its own git Invocation, repeating the git port's -c flags and env; a change to the port's git settings does not reach Bash snapshots.",
+ "drift")
+c("uncommitted paths of git status",
+ ["crates/forge-core/src/world/git.rs:209 status_paths (porcelain v1)",
+  "crates/forge-app/src/hook/snapshot.rs:48 scan (porcelain v2 parser)"],
+ "DUP with DIFFERENCE: two git-status readers. snapshot.rs passes `--ignore-submodules=all`, core does not: input a repository whose submodule has new commits -> core status_paths lists the submodule path, the turn snapshot does not.",
+ "drift")
+c("paths that are never project sources",
+ ["crates/forge-model/src/files.rs:15 NEVER_SOURCES/is_forges_own (.forge, .git, .claude at any depth)",
+  "crates/forge-app/src/hook/snapshot.rs:19 left_out (.git/ and .claude/worktrees/ at the root only) + :213 add pathspec `:(exclude).claude/worktrees`",
+  "crates/forge-extensions/src/python/condor.rs:281 excludes .git, .claude/worktrees, .forge at root and one level"],
+ "DUP with DIFFERENCE: three lists of Forge's/git's/Claude Code's own directories. Input `.forge/rules/x.yaml` or `.claude/settings.json`: is_forges_own -> never part of a change; snapshot left_out -> kept in the turn snapshot. Input `a/b/.git/x`: is_forges_own excludes, condor scans it.",
+ "drift")
+c("message framing of a child's stdio",
+ ["crates/forge-services/src/rpc.rs:56 write_frame / :63 write_line (owner)",
+  "crates/forge-services/src/child.rs:77 Input::send (copy of Content-Length and line framing)"],
+ "DUP: Content-Length and line framing are written twice in one crate. ERR: rpc.rs:50 read_frame turns a body that is not JSON into Value::Null.",
+ "drift")
+c("JSON-RPC envelope",
+ ["crates/forge-sdk/src/types.rs:495 JsonRpc::error / message / incoming (owner)",
+  "crates/forge-services/src/types/service/relay.rs:48, :84, :112, :140 json!({\"jsonrpc\":\"2.0\",...}) (copies)"],
+ "DUP: the relay builds notifications and result answers by hand; only the error envelope goes through JsonRpc.",
+ "drift")
+c("did-not-start text of a language server",
+ ["crates/forge-services/src/error.rs:24 ServiceError::Failed \"{label} did not start: {why}\"",
+  "crates/forge-services/src/types/service/mod.rs:200, :205 (copies as String)",
+  "crates/forge-services/src/types/service/mod.rs:275 \"{lang} did not start: {e}\"",
+  "crates/forge-sdk/src/lsp.rs:52 and crates/forge-ecosystems/src/typescript/tsserver.rs:70 did_not_start closures (copies)"],
+ "DUP + DR7: the same failure is worded in five places; service/mod.rs returns Strings instead of the typed ServiceError::Failed.",
+ "drift")
+c("failure text of a type service answer",
+ ["crates/forge-services/src/types/service/host.rs:185 \"no server serves {language} here\" and :241 \"the type service has no {slot} server\", :244 \"... language\"",
+  "crates/forge-services/src/types/service/mod.rs:135, :191, :381 (same texts)",
+  "crates/forge-services/src/types/service/connections.rs:252 and crates/forge-services/src/types/client.rs:39 \"the type service is stopping\"",
+  "crates/forge-services/src/types/service/connections.rs:264 and mod.rs:478 \"its asker stopped waiting\""],
+ "DUP + DR7: each Failure kind's prose is re-typed at every site (host and instance decide the same UnknownLanguage/Failed answers); the Failure enum carries no text of its own. LIT: connections.rs:259 polls with a bare Duration::from_millis(200) beside services' Waits/Supervision policy.",
+ "drift")
+c("unreadable-request text",
+ ["crates/forge-cli/src/internal.rs:45", "crates/forge-services/src/types/client.rs:240, :246", "crates/forge-services/src/types/service/connections.rs:174"],
+ "DUP + DR7: `unreadable request: {e}` is formatted into strings at four sites; TypesError::Unreadable and Failure::Unreadable exist but carry the prefix in their payload.",
+ "smell")
+c("path I/O failure error",
+ ["crates/forge-core/src/fs.rs:10 WriteError (owner of 'cannot write')",
+  "crates/forge-core/src/world/http.rs:50 HttpError::Write (copy)",
+  "crates/forge-launcher/src/download.rs:56 FetchError::Io (copy)",
+  "crates/forge-launcher/src/pin.rs:22 LockError::Io (copy, read)",
+  "crates/forge-capabilities/src/error.rs:31 ConfigError::Read, :76 StoreError::Read, :85 StoreError::Write (copies)",
+  "crates/forge-apply/src/actual.rs:11 ReadError (copy, read)",
+  "crates/forge-app/src/exit.rs:79 AppError::Io (variant '{path}: {source}')"],
+ "DUP: a `{path, io::Error}` error with the text `cannot read/write {path}: {source}` is defined eight times across five crates; core has a WriteError but no read counterpart, and the others do not wrap it.",
+ "smell")
+c("AppError texts of core errors",
+ ["crates/forge-app/src/exit.rs:44 StdoutClosed vs crates/forge-app/src/port.rs:11 StdoutClosed",
+  "crates/forge-app/src/exit.rs:53 NoGit vs crates/forge-core/src/world/git.rs:18 GitError::NotInstalled",
+  "crates/forge-app/src/exit.rs:86 NoHome vs crates/forge-core/src/world/home.rs:19 HomeError",
+  "crates/forge-app/src/project.rs:59 toplevel(..).map_err(|_| NotInRepository)"],
+ "DUP: AppError restates the messages of core error types instead of wrapping them (#[from]/transparent). ERR: project.rs:59 maps every GitError of `git rev-parse --show-toplevel` (a failed spawn, a timeout: ProcError) to `not inside a git repository`; input: git present but the process cannot start -> the person is told they are outside a repository.",
+ "defect")
+c("install-complete marker",
+ ["crates/forge-tools/src/provision.rs:39 MARKER = \".forge-installed\" (owner)",
+  "crates/forge-app/src/pack/install.rs:27 INSTALLED_MARKER (copy)"],
+ "DUP + DR9: the marker file name is defined twice; both make a file's existence carry 'the install completed'. ERR: install.rs:135 ignores remove_dir_all's failure.",
+ "drift")
+c("rendering of a tool refusal",
+ ["crates/forge-tools/src/ops.rs:94 Refusal Display (\"not enforced: {tool} {version} cannot {op} (it needs {tool} {n} or later)\")",
+  "crates/forge-tools/src/resolve.rs:189 Unavailable Display (NoTool, NotCovered ...)",
+  "crates/forge-app/src/report/sources/tools.rs:77 and :90 covered_line (copies without the prefix)",
+  "crates/forge-app/src/pack/install.rs:141 \"Forge has no tool {tool}\" (copy of Unavailable::NoTool)"],
+ "DUP + DR7: the report re-words Refusal::Cannot and Unavailable::NotCovered; the Display impls bake the outcome prefix (`not enforced:`, `skipped:`) into the tool layer instead of rendering at the edge.",
+ "drift")
+c("one-line reason an item is inactive",
+ ["crates/forge-app/src/report/sources/rules.rs:239", "crates/forge-app/src/report/sources/mod.rs:125", "crates/forge-app/src/report/sources/machine.rs:94"],
+ "DUP: `its condition does not hold` and the Inactivity -> text match are written three times; they already differ: PackInactive gives `pack {pack} is not active` in rules.rs and drops the line in machine.rs.",
+ "drift")
+c("proposal text of an include",
+ ["crates/forge-app/src/apply/round.rs:91, :93", "crates/forge-app/src/report/sources/machine.rs:120"],
+ "DUP: `add forge's include to {path}` is worded in apply and again in the report.",
+ "smell")
+c("cancelled message",
+ ["crates/forge-app/src/writing.rs:54", "crates/forge-app/src/apply/mod.rs:96"],
+ "DUP/LIT: `cancelled; nothing written` typed twice.",
+ "smell")
+c("capability not available text",
+ ["crates/forge-capabilities/src/use_cmd.rs:8 NotAvailable (owner)",
+  "crates/forge-app/src/capability.rs:39 (copy)"],
+ "DUP + ERR: capability.rs:50 discards use_capability's NotAvailable error (`if let Ok`) and re-types the same sentence; NotAvailable's Display is never rendered (DEAD text).",
+ "drift")
+c("identifier segment check",
+ ["crates/forge-core/src/ids.rs:93 is_segment",
+  "crates/forge-packs/src/ids.rs:55 is_segment (identical copy)",
+  "crates/forge-packs/src/load/layout.rs:183 segment_ok (delegate)",
+  "messages: crates/forge-core/src/ids.rs:73, crates/forge-packs/src/ids.rs:44, crates/forge-packs/src/load/layout.rs:223, :245, crates/forge-packs/src/load/layout/tree.rs:86, :120, :175",
+  "schema regex: crates/forge-packs/src/wire/policy.rs:35, wire/pack.rs:68, wire/setup.rs:43, model/guard.rs:290"],
+ "DUP: `^[a-z][a-z0-9-]*$` is decided by two identical functions in two crates, its message typed seven times and its regex four times.",
+ "drift")
+c("item kind directory names",
+ ["crates/forge-packs/src/source.rs:21 PROJECT_DIRS (packs, rules, policies, capabilities, catalogues, setups, roles, commands, data)",
+  "crates/forge-packs/src/load/layout.rs:13 RESERVED (... tools, no packs)",
+  "crates/forge-packs/src/load/layout.rs:66 ItemKind::of_dir",
+  "crates/forge-app/src/pack/mod.rs:98 (names again)",
+  "crates/forge-app/src/hook/cache.rs:26 OUTPUT_DIRS [tools, personal]"],
+ "DUP + DR3: the directory of each item kind is listed in four places with no owner on ItemKind. DIFFERENCE: hook/cache.rs hashes every .forge/ directory but tools/personal into the plan cache key while the loader reads only PROJECT_DIRS: input `.forge/notes/x.md` invalidates the plan cache though nothing reads it.",
+ "drift")
+c("Forge's project directory and files",
+ ["`.forge`: crates/forge-app/src/project.rs:110, pack/mod.rs:35, hook/cache.rs:372, hook/runtime/planning.rs:74, crates/forge-model/src/files.rs:15, crates/forge-packs/src/source.rs:86, crates/forge-extensions/src/python/condor.rs:286, crates/forge-apply/src/write.rs:114, crates/forge-app/src/pack/rules.rs:94",
+  "`.forge/personal`: crates/forge-app/src/project.rs:24, crates/forge-tools/src/config/mod.rs:21, crates/forge-apply/src/desired/tools.rs:347",
+  "`forge.lock`: crates/forge-apply/src/place.rs:225 SHARED_RECORD, crates/forge-launcher/src/pin.rs:13 LOCK_FILE (copy)",
+  "`forge.yaml`: crates/forge-app/src/project.rs:22, crates/forge-model/src/roles.rs:45, crates/forge-apply/src/desired/mod.rs:116"],
+ "DUP: Forge's own repository layout has no owner: `.forge` is spelled in nine places across six crates, `.forge/personal` in three crates, the shared record name in apply and launcher, `forge.yaml` in three crates.",
+ "drift")
+c("machine record path",
+ ["crates/forge-core/src/world/home.rs:249 machine_record (owner)",
+  "crates/forge-app/src/remove.rs:40 d.path().join(\"record.toml\") (copy)"],
+ "DUP: remove re-derives `<state>/<repo-id>/record.toml` instead of asking Home. ERR: remove.rs:38 ignores read_dir's failure (no candidates).",
+ "drift")
+c("selector configuration file name",
+ ["crates/forge-core/src/world/home.rs:295", "crates/forge-capabilities/src/config.rs:17 SHIPPED_NAME + include_str!(\"../data/selector.yaml\")"],
+ "DUP: `selector.yaml` named in core (the person's file) and capabilities (the shipped file's name in messages).",
+ "smell")
+c("JSON pointer segment escaping",
+ ["crates/forge-packs/src/issues.rs:172 ptr (escape)",
+  "crates/forge-tools/src/config/mod.rs:353 fill_pointer esc (copy)",
+  "unescape: crates/forge-packs/src/model/support.rs:544, crates/forge-tools/src/config/mod.rs:306, crates/forge-apply/src/setup/edit.rs:38"],
+ "DUP: RFC 6901 escape is written twice and unescape three times, in three crates; forge-core owns no pointer function.",
+ "drift")
+c("key path type",
+ ["crates/forge-core/src/keypath.rs:56 KeyPath (pattern language)",
+  "crates/forge-packs/src/model/values.rs:259 KeyPath (string as written)",
+  "crates/forge-apply/src/place.rs:112 KeyPath (literal segments)"],
+ "NAME: three different types named KeyPath; apply's literal segments are what the three pointer-unescape copies produce.",
+ "smell")
+c("scope of an item read from wire",
+ ["crates/forge-packs/src/load/items/rule.rs:121 scope()", "crates/forge-packs/src/load/items/catalogue.rs:29"],
+ "DUP: a scope's language (pointer `/scope/language`) and files (`/scope/files`) are resolved twice with the same pointers; JSON pointers there are written as literals and via format! (`{p}/patterns/{j}/pattern` in load/checks.rs:168 and load/items/enforce.rs:84) beside the ptr() helper.",
+ "smell")
+c("role name refers to a loaded role",
+ ["crates/forge-packs/src/load/globs.rs:53", "crates/forge-packs/src/model/project.rs:194"],
+ "DUP: `no role {role} is loaded` decided and worded twice.",
+ "smell")
+c("operation named in a tool file is declared",
+ ["crates/forge-packs/src/load/support/tool.rs:306", "crates/forge-packs/src/load/support/versions.rs:91"],
+ "DUP with DIFFERENCE: input op name `Bad_Op`: tool.rs reports the OpName parse error, versions.rs reports `the operation Bad_Op is not declared in operations`.",
+ "smell")
+c("compiled ast-grep rule for a grammar name",
+ ["crates/forge-check/src/exec/astgrep.rs:51 check_ast_grep", "crates/forge-check/src/exec/astgrep.rs:112 compiled", "crates/forge-check/src/catalogue.rs:41 EntryReader::new"],
+ "DUP: `grammar(name)` + `this Forge has no grammar {name}` + compile written three times.",
+ "smell")
+c("note of an unchecked match",
+ ["crates/forge-check/src/outcome.rs:76 Skip::DoesNotCompile -> ForgeFailure `not checked: {why}`",
+  "crates/forge-check/src/exec/astgrep.rs:190 Verdict::Unchecked -> NotEnforced `not checked: {why}` (built outside outcome)"],
+ "DUP + DR2: the same `not checked:` text maps to two NoteKinds, and astgrep builds its note itself instead of going through the one outcome function.",
+ "smell")
+c("placeholders of a tool operation run",
+ ["crates/forge-check/src/exec/action/tool.rs:35 (scratch, dir, report=work/report, state_dir)",
+  "crates/forge-tools/src/sdk.rs:83 (scratch, report=work/report or work/<named>, copies)"],
+ "DUP with DIFFERENCE: two builders of the same template variables. For a reader whose report is `ReportFile::Named(n)`, sdk.rs fills {report} with work/n, check/tool.rs fills {report} with work/report but then reads work/n (tool.rs:51). Input: a tool file whose reader names its report `out.json` and whose template passes `--output {report}` -> the tool writes work/report, Forge reads work/out.json and finds no report.",
+ "defect")
+c("text an unresolved-import pattern is matched against",
+ ["crates/forge-check/src/exec/action/tool.rs:129 (message, then `[{code}] {message}`)",
+  "crates/forge-ecosystems/src/python/types.rs:99 (`[{code}] {message}` always, code empty -> `[] msg`)",
+  "crates/forge-packs/src/model/tool_diagnostics.rs:111 Diagnostics::unresolved (owner of the match)"],
+ "DUP with DIFFERENCE: input a diagnostic without code and a pattern anchored `^Cannot find module '(?P<module>...)'`: check matches it, the ecosystems probe matches `[] Cannot find ...` and does not. The probe also skips the `relative` filter that unresolved() applies.",
+ "drift")
+c("version in a text",
+ ["crates/forge-core/src/version.rs:32 Version::coerce", "crates/forge-tools/src/versions.rs:150 version_in"],
+ "DUP with DIFFERENCE: input `tool 7`: coerce -> 7.0.0, version_in -> None (needs x.y). Same question ('the first version in this text').",
+ "drift")
+c("PEP 503 name normalisation",
+ ["crates/forge-ecosystems/src/python/mod.rs:48 pep503", "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:22 norm"],
+ "DUP: identical regex `[-_.]+` normalisation in two pack-code crates.",
+ "smell")
+c("package.json dependency sections",
+ ["crates/forge-extensions/src/supply_chain/new_deps/npm.rs:12 NPM_SECTIONS",
+  "crates/forge-ecosystems/src/typescript/mod.rs:202 (copy)",
+  "crates/forge-ecosystems/src/typescript/mod.rs:146 (pnpm importers: three sections)"],
+ "DUP: the four package.json dependency sections are listed twice in two crates.",
+ "smell")
+c("test files role name in pack code",
+ ["crates/forge-extensions/src/python/drf_permissions.rs:23", "crates/forge-extensions/src/python/public_api.rs:20", "crates/forge-extensions/src/typescript/public_api.rs:15", "crates/forge-extensions/src/docs/mentions.rs:20"],
+ "DUP: `test-files` is a separate constant in four modules; also `(^|/)migrations/` (python/drf_permissions.rs:30, python/public_api.rs:36) and the MAJOR advice sentence (python/public_api.rs:23, typescript/public_api.rs:18) are copied.",
+ "smell")
+c("list for the person",
+ ["crates/forge-guard/src/decider/package.rs:152 list", "crates/forge-extensions/src/support/text.rs:30 and_list"],
+ "DUP: `a, b and c` joining written twice.",
+ "smell")
+c("byte offset of an LSP position",
+ ["crates/forge-ecosystems/src/lsp.rs:212 index_of / :202 position", "crates/forge-sdk/src/lsp.rs:249 edited::offset"],
+ "DUP: UTF-16 position <-> byte offset decided in sdk and ecosystems (same answers today).",
+ "smell")
+c("LSP diagnostic as a finding",
+ ["crates/forge-ecosystems/src/lsp.rs:316 diagnostic (severity map, message one line)", "crates/forge-ecosystems/src/typescript/tsserver.rs:157 (copy of the one-line message and severity shape)"],
+ "DUP: `split('\\n').collect::<Vec<_>>().join(\" \")` message flattening and the 1-based line/column conversion are written in both.",
+ "smell")
+c("file URI path",
+ ["crates/forge-core/src/file_uri.rs:19 path_of (owner)", "crates/forge-ecosystems/src/python/modules.rs:53 strip_prefix(\"file://\") + unescape at :61 (copy)"],
+ "DUP: a hand-written percent-decoder in modules.rs re-decides what forge_core::file_uri::path_of answers.",
+ "drift")
+c("first command word of the argument list",
+ ["crates/forge-cli/src/main.rs:48 is_hook", "crates/forge-launcher/src/command.rs:38 Command::classify", "crates/forge-app/src/check.rs:53 AGENT_COMMANDS"],
+ "DUP: the command words (`hook`, `internal`, `serve`, `types`, `exec`, `self`, `apply`) are matched as strings in three crates beside clap's definition in forge-cli; the exempt list in the launcher and AGENT_COMMANDS differ by design but are not derived from one table.",
+ "smell")
+c("repository path of an absolute path",
+ ["crates/forge-core/src/relpath.rs:7 relative_to (owner)",
+  "crates/forge-app/src/pipeline.rs:137, crates/forge-app/src/capability.rs:20, crates/forge-guard/src/permission.rs:160, crates/forge-ecosystems/src/python/types.rs:353, crates/forge-ecosystems/src/typescript/types.rs:313 (strip_prefix + replace('\\\\','/') copies)"],
+ "DUP: the `strip_prefix(root)` + `replace('\\\\', \"/\")` shape re-decides relative_to in at least five places.",
+ "drift")
+c("bare durations in logic",
+ ["crates/forge-app/src/hook/snapshot.rs:236 Duration::from_secs(30)", "crates/forge-app/src/pack/judge.rs:100 Duration::from_millis(500)", "crates/forge-services/src/types/service/connections.rs:259 Duration::from_millis(200)"],
+ "LIT (DR13): budgets outside Budgets / services policy.",
+ "smell")
+c("unreadable dependency version",
+ ["crates/forge-model/src/ports.rs:199 Declared::Unreadable", "crates/forge-model/src/deps.rs:25 DepVersion::Unreadable"],
+ "DUP: two variants, each with its own `an unreadable version` text and 'in every range' rule.",
+ "smell")
+c("line span of an INI section",
+ ["crates/forge-core/src/ini.rs (the one INI reader)", "crates/forge-extensions/src/python/pytest_settings/file.rs:203 ini_section", "crates/forge-apply/src/setup/edit.rs:111"],
+ "DUP + DR9: two hand-written INI line scanners for `[section]` spans beside core's INI reader.",
+ "smell")
+json.dump({"modality":"text","candidates":C},open('/private/tmp/claude-503/s/086674814698/scratchpad/inv/conv/r2-1.json','w'),indent=1)
+print(len(C))

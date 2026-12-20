@@ -1,0 +1,950 @@
+{
+ "verdicts": [
+  {
+   "claim": "concept: shell quoting of a word",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/shell.rs:5 `\"@%+=:,./_-\".contains(c)`; crates/forge-app/src/servers.rs:443 `matches!(c, '-' | '_' | '.' | '/' | '=' | ':' | ',' | '+' | '@')`; crates/forge-app/src/exec.rs:93 `let quoted = |s: &str| format!(\"'{}'\", ...)`; crates/forge-app/src/activate.rs:172 same; crates/forge-check/src/exec/shell.rs:168 `items.into_iter().map(|i| quote(&i)).collect::<Vec<_>>().join(\" \")`; crates/forge-guard/src/line/mod.rs:157 `if w.text.is_empty() || w.text.contains(char::is_whitespace) { out.push('\\''); out.push_str(&w.text); ...`",
+   "why": "All six answer 'this word as a POSIX shell word'. Every stated difference holds: 50% bare vs quoted; ruff always quoted in exec.rs/activate.rs; text_from leaves a;b bare and does not escape an embedded quote; quoted_list == join."
+  },
+  {
+   "claim": "concept: launcher script running a tool's argv",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/exec/shell.rs:244 `format!(\"#!/bin/sh\\nexec {} \\\"$@\\\"\\n\", forge_core::shell::join(argv)); std::fs::write(path, text)?` then set_permissions; crates/forge-tools/src/provision.rs:591-595 fs::write then set_permissions; crates/forge-app/src/exec.rs:104-108 compare then write_atomic_mode(0o755)",
+   "why": "Three writers of the same launcher. Corrections: (a) the provision launcher's non-atomic write cannot be run truncated, because MARKER is written after it (provision.rs:622) and the install state requires the marker (provision.rs:401). (b) 'two concurrent hook runs' is wrong, because each run has its own scratch directory (forge-check/src/scratch.rs:1, 08.63). The race exists inside one run: parallel jobs of two rules in the same unit that declare the same tool both write <scratch>/bin/<unit>/<tool> (shell.rs:233-236)."
+  },
+  {
+   "claim": "concept: first executable named on a search path",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/world/env.rs:129 `self.path_dirs().into_iter().map(|d| d.join(name)).find(|p| is_executable(p))`; crates/forge-tools/src/runner.rs:37 `if name.contains('/') { return None; }`; crates/forge-app/src/exec.rs:117 `.filter(|d| !d.starts_with(&launchers))`; crates/forge-tests/src/gg.rs:19 `.find(|p| p.is_file())`",
+   "why": "Same question. All three differences hold. Missed copy: crates/forge-app/src/apply/ask.rs:34 `world.env.path_dirs().into_iter().map(|d| d.join(\"claude\")).find(|p| p.is_file())` (product code, accepts a file that is not executable)."
+  },
+  {
+   "claim": "concept: version in a tool's output text",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/versions.rs:150 regex `(\\d+)\\.(\\d+)(?:\\.(\\d+))?` then Version::parse; crates/forge-core/src/version.rs:33 coerce reads from the first digit run; crates/forge-app/src/apply/ask.rs:24 `parts.len() >= 3`",
+   "why": "Copies hold, and the differences for `Claude Code 2.1`, `build 7 ruff 0.4.1` and `1.2.3.4` hold. REFUTED: the `v01.02` difference. nodejs-semver 7.0.0 (Cargo.lock:1480) accepts leading zeros: version_fast::parse uses scan::number with no zero check, so version_in(`v01.02`) gives Version::parse(`01.02.0`) = 1.2.0, the same answer as coerce."
+  },
+  {
+   "claim": "concept: version read from a written text (tool file, dependency, lock)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/load/support/versions.rs:16-19 dotted check then coerce; crates/forge-sdk/src/version.rs:24 parse else coerce; crates/forge-model/src/deps.rs:251 `Version::coerce(version)`; crates/forge-check/src/exec/keys/ops/versions.rs:66 `^v?(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?$` with 9999",
+   "why": "All differences hold as stated (`1.2.3-rc.1`, `v1.2`, `22`). Note: Version::parse also accepts `v1.2.3` (nodejs-semver strips a leading v), so the loader accepts `v1.2.3` but refuses `v1.2`."
+  },
+  {
+   "claim": "concept: installed version of a package from its manifest",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/wiring.rs:122 `return Version::parse(&v).ok();`; crates/forge-app/src/servers.rs:372 `.and_then(|v| Version::coerce(&v))` then dependency fallback",
+   "why": "Copies hold, and the `1.2` and missing-manifest differences hold. REFUTED: `v1.2.3` \u2192 wiring None. Version::parse accepts a leading v (nodejs-semver version_fast.rs:6 `usize::from(matches!(bytes.first(), Some(b'v' | b'V')))`), so both give 1.2.3. MISSED difference: `1.2.3-rc.1` gives 1.2.3-rc.1 in wiring and 1.2.3 in servers (coerce drops the pre-release)."
+  },
+  {
+   "claim": "concept: default timeout of a run action",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/policy.rs:249 `const ACTION_TIMEOUT: Duration = Duration::from_secs(300);`; crates/forge-packs/src/load/items/enforce.rs:207 `r.timeout.unwrap_or(DEFAULT_TIMEOUT_SECS)`, :255 `const DEFAULT_TIMEOUT_SECS: u32 = 300;`",
+   "why": "Two owners of one default, used by fix.rs:17 and filter.rs:13 against the loader's value."
+  },
+  {
+   "claim": "concept: timeout of a tool run outside rule actions",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/ops.rs:356 `if let Some(t) = inputs.timeout { inv = inv.timeout(t); }` (no default); crates/forge-tools/src/sdk.rs:110 `timeout: None`; crates/forge-app/src/audit.rs:174/244 and pipeline.rs:256 `..OpInputs::default()`; crates/forge-tools/src/format.rs:81-87 no timeout; provision.rs:85 15 min vs pack/install.rs:21 600 s",
+   "why": "Every listed site decides a run's timeout or leaves it unbounded, and the differences hold. Only served.rs:77 falls back (ASK_LIMIT), and only for a server question; a command-line run with timeout None is unbounded."
+  },
+  {
+   "claim": "concept: timeout of one action cut to the run budget",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/exec/action/once.rs:63 `timeout: Some(self.timeout.min(exec.deadline.saturating_duration_since(std::time::Instant::now())))`; once.rs:153 `RunFailure::TimedOut { .. } if self.timeout < self.own => BudgetSpent` else `Ended::TimedOut { after: self.own, .. }`",
+   "why": "Both differences hold: failed() compares the Budget value, not the value it passed. A passed deadline gives Some(0), so the tool is spawned with a zero timeout and no Skip::BudgetSpent."
+  },
+  {
+   "claim": "concept: run of a bound tool operation with its reader (work dir, placeholders, writes, copies, report, read, keep)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/exec/action/tool.rs:35-39 placeholders scratch, dir, report (+state_dir :41); crates/forge-tools/src/sdk.rs:83 only scratch, report :95-100; sdk.rs:188 `WrittenFrom::Blocks { .. } => return Ok(Some(...))`; once.rs:52 `self.reader.and_then(|r| r.copies.as_ref())` vs sdk.rs:91 `.filter(|c| !c.neutralise.is_empty())`; sdk.rs:122 `let Some(reader) = reader else { ... Passed }` vs once.rs:83 `None => self.plain(&out)`; forge-core/src/template.rs:57 keeps an unfilled placeholder as written",
+   "why": "Two pipelines for one operation run, and all nine differences hold. Refinement: forge-check's `{dir}` is the absolute unit directory, except for `each: dir` groups, where tool.rs:72 replaces it with the unit-relative subdirectory (see missed). The SDK `keep` error happens only when the data NAME is missing (req.data.get); a missing key gives Null and an empty list in both."
+  },
+  {
+   "claim": "concept: codes a reader keeps (whether a diagnostic code is a candidate)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/ops.rs:239 `Codes::Only(codes) => code.is_some_and(|c| codes.iter().any(|k| k == c))`; crates/forge-check/src/exec/mod.rs:311 `Codes::Only(codes) => code.is_some_and(|c| codes.contains(c))`; once.rs:115 and sdk.rs:150 inline keep filters",
+   "why": "Identical enums and filters."
+  },
+  {
+   "claim": "concept: findings of a tool's plain output (location form path:line[:column] message)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/read/diagnostics.rs:16 `^(?P<path>[^\\s:]+\\.[^\\s:]+):(?P<line>[0-9]+)...`; crates/forge-check/src/exec/shell.rs:110 `^(?P<path>[^:\\s][^:]*?):...`; shell.rs:146 `None => match out.last_mut() { Some(last) => { last.message.push('\\n')...`; shell.rs:135 `if message.is_empty() { job.rule.description.clone() }`",
+   "why": "All five differences hold."
+  },
+  {
+   "claim": "concept: words of a template value word ({name}, {name:flag})",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/ops.rs:319 value_words; crates/forge-tools/src/launch.rs:114 flagged `let (name, flag) = inner.split_once(':')?; if !name.starts_with(\"environment.\") && !spec.provided.contains_key(name)`; crates/forge-packs/src/load/support/versions.rs:190 `.map(|n| n.split_once(':').map_or(n, |(n, _)| n)).filter(|n| !n.starts_with(\"environment.\") ...)`",
+   "why": "Three parsings of `{name[:flag]}` and the namespace test. The stated differences are effect-equal, as the ledger says."
+  },
+  {
+   "claim": "concept: placeholders an operation template may name, and which a run fills",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/load/support/versions.rs:114 `const READER_NAMES: &[&str] = &[\"scratch\", \"cache\", \"dir\"];`; packs/terraform/tools/trivy.yaml:19 `--cache-dir, '{cache}'`; no Rust code inserts \"cache\" into OpInputs.reader (grep of '\"cache\"' over forge-check/forge-tools/forge-app is empty)",
+   "why": "`{cache}` is accepted and never filled, so trivy gets the literal word, and `{dir}`/`{state_dir}` are missing in the SDK run. Partly refuted: crates/forge-check/src/exec/shell.rs:179 fills SHELL-script placeholders (files, file, base, tmp, role:, fact:, setting., op:; 04.73). That is a different vocabulary for a different template kind, not a copy of operation-template placeholders."
+  },
+  {
+   "claim": "concept: whether a tool is configured for a unit (the plan's ToolConfigs port)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/wiring.rs:377 and hook/runtime/planning.rs:253 `self.specs.get(tool).is_none_or(|s| forge_tools::config::configured(...))`; crates/forge-check/src/tools.rs:104 `self.spec(tool).is_some_and(|s| forge_tools::config::configured(s, self.root, unit))`",
+   "why": "The wiring and planning copies are identical. REFUTED: 'same answers today' and calling forge-check tools.rs:104 a delegate. It is a third copy that answers differently: for a tool id with no spec, wiring/planning say configured (true) and ToolBench::configured says false."
+  },
+  {
+   "claim": "concept: platform of this machine and its asset keys",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/provision.rs:45-49 `Libc::Musl => vec![format!(\"{base}-musl\"), base]`; crates/forge-tests/src/npm.rs:29 and uv.rs:17 `format!(\"{os}-{arch}\")`; crates/forge-app/src/pipeline.rs:109 `_ => Os::Linux`; packs/typescript/bun/tools/bun.yaml:97 has `Linux-x86_64-musl`",
+   "why": "All three differences hold, and the bun pin does carry a musl asset."
+  },
+  {
+   "claim": "concept: sha256 checksum of a text, bytes or file",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/hash.rs:33 `s.bytes().all(|b| b.is_ascii_hexdigit())` + lowercase; crates/forge-apply/src/record.rs:237 `b.is_ascii_digit() || (b'a'..=b'f').contains(&b)`; crates/forge-core/src/world/http.rs:283 hasher in download_verified",
+   "why": "The is_hash difference holds (upper-case hex). Partly refuted: http.rs:299 copy_limited is a bounded read loop, not a checksum. tool_provision.rs:20 sha256s calls Sha256Hex::parse per entry, so it is a delegate."
+  },
+  {
+   "claim": "concept: lock file opened with its directory",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/release.rs:41-45; crates/forge-services/src/lock.rs:19-27; crates/forge-app/src/hook/store.rs:184-190 `private_dir(&self.dir)?; ... OpenOptions::new().create(true).truncate(false).write(true)`",
+   "why": "Three openers, with the private_dir difference as stated."
+  },
+  {
+   "claim": "concept: whether an invocation may download (network policy)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/exec.rs:78 `crate::check::checking(ctx, &loaded, NetPolicy::Allowed, ...)`; spec/06-tools.md:572 `| every other hook or command | cache-only (hot-path) |` (forge exec is not in the allowed rows :568-571); crates/forge-app/src/apply/mod.rs:203 `if ctx.world.env.downloads() == Switch::Off {`; NetPolicy::decide's only caller is wiring.rs:313",
+   "why": "Policies picked inline. Stronger than drift: `forge exec` runs Allowed, which contradicts 06.96's table, a spec defect. The apply branch's note is 06.98's text, so it is specified behaviour, but it still re-decides Off outside decide()."
+  },
+  {
+   "claim": "concept: note kind of a provision error",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/apply/mod.rs:228 `ctx.out.note(&Note::new(NoteKind::Machine, format!(\"{tool}: {e}\")));`; crates/forge-tools/src/provision.rs:247-258 note_kind; :261 note() has no caller (workspace grep); spec/06-tools.md:552 06.93",
+   "why": "Every apply failure is `machine`, against 06.93 (sha256 \u2192 config, cache \u2192 forge-failure, no asset \u2192 missing-tool)."
+  },
+  {
+   "claim": "concept: install failure remembered of a provision error",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/resolve.rs:186 `failure: InstallFailure { kind: other.note_kind(), text: other.to_string() }`; provision.rs:270 `e => Some(InstallFailure { kind: e.note_kind(), text: e.to_string() })`",
+   "why": "Same construction twice. The Offline wrapping cannot be reached: from_provision is called only under `self.net() == NetPolicy::Allowed` (resolve.rs:564-565), where Offline does not arise."
+  },
+  {
+   "claim": "concept: why a tool or installer run failed (failure reason)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/provision.rs:563 `stderr.lines().rev().map(str::trim).find(|l| !l.is_empty())`; crates/forge-tools/src/provided.rs:70 `out.both().lines().rev().find(...)`; crates/forge-tools/src/audit.rs:65 `.take(3)` joined by ' / '; crates/forge-core/src/failure.rs:11 reason (declared lines, else tail 5, ' | ')",
+   "why": "The position-picked lines contradict failure.rs's own contract. The differences hold."
+  },
+  {
+   "claim": "concept: placeholder values of a pinned package",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/provision.rs:704-720 vars dir, tools, name, package, version, binary, runtime; crates/forge-app/src/servers.rs:400 `[(\"runtime\", runtime), (\"package\", package), (\"version\", version), (\"tool\", tool.to_string())]` with replace-based fill",
+   "why": "The pin's package, version and runtime are computed twice, with drifted names ({name} vs {tool}). The differences hold. These are two template kinds (installs vs start.without_forge), so this is a partial copy."
+  },
+  {
+   "claim": "concept: executable of a package pin's launcher in its directory",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/provision.rs:386 `return Ok(dir.join(\"bin\").join(&p.binary));`; :590 `let exe = dir.join(\"bin\").join(&p.binary);`",
+   "why": "Same path spelled twice."
+  },
+  {
+   "claim": "concept: whether a tool is pinned (has a provision and a `pinned` source)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/provision.rs:630 pinned(): `s.provision.is_some()` only; provision/path.rs:58 `s.provision.is_some() && s.sources.iter().any(|src| matches!(src, SourceSpec::Pinned))`; resolve.rs:395; hook/cache.rs:253 `t.sources.iter().any(|s| matches!(s, SourceSpec::Pinned))`",
+   "why": "Four tests that disagree: pinned() also differs, since it ignores the source. Stated difference unsure: the loader (forge-packs/src/load/support/tool.rs:235) refuses `pinned` without provision for bundled tools, and a project tool needs a bundled pin, so 'pinned source but no provision' may not be reachable."
+  },
+  {
+   "claim": "concept: marker of a completed install",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/provision.rs:39 `pub const MARKER: &str = \".forge-installed\";`; crates/forge-app/src/pack/install.rs:27 `const INSTALLED_MARKER: &str = \".forge-installed\";`",
+   "why": "Same literal."
+  },
+  {
+   "claim": "concept: audit status of an operation that did not run",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/audit.rs:141 `AuditStatus::Unavailable(format!(\"{} has no operation {}\", t.tool, audit.op))`; ops.rs:121 `\"invalid rule: {tool} has no operation {op}\"`; audit.rs:199-202 Usage\u2192Unavailable, Failed\u2192Skipped, Unserved\u2192Skipped",
+   "why": "Holds as stated."
+  },
+  {
+   "claim": "concept: operation outcome as a note or result",
+   "verdict": "confirmed",
+   "evidence": "pipeline.rs:262 `OpOutcome::Unserved(why) => Err(why)`; sdk.rs:119 `Unserved(why) => ... NoteKind::NotEnforced`; once.rs:87 `Skip::Unserved(why)`; audit.rs:202 `Skipped(why)`; format.rs:90 `=> unchanged()`; provided.rs:69-71",
+   "why": "Six mappings, and the differences hold."
+  },
+  {
+   "claim": "concept: text of a refusal or an unavailable tool",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/report/sources/tools.rs:77-78 `format!(\"{tool} {version} cannot {op}{need}\")`; :97 covered_line; crates/forge-tools/src/resolve.rs:207 NotCovered Display; resolve.rs:684 `\"{tool}: its version could not be read\"`",
+   "why": "Re-rendered texts, as stated."
+  },
+  {
+   "claim": "concept: exit code of a tool run (no code)",
+   "verdict": "confirmed",
+   "evidence": "read/mod.rs:40, provided.rs:71, once.rs:136/150, audit.rs:215 `unwrap_or(-1)`",
+   "why": "Same sentinel."
+  },
+  {
+   "claim": "concept: shared memo of a per-run result",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/exec/mod.rs:85-101 outcome() and performed() bodies identical",
+   "why": "Same body over two maps."
+  },
+  {
+   "claim": "concept: findings and keys kept by a mask (exit cleared when all dropped)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/exec/action.rs:144-162 retain by mask + `if had && r.findings.is_empty() { r.status = 0; }`; tool.rs:122-160 retain by mask + `if machine.is_some() && r.findings.is_empty() { r.status = 0; }`",
+   "why": "Two mask-and-clear copies, as stated."
+  },
+  {
+   "claim": "concept: files an action changed",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/exec/action.rs:225-230 changed(); fix.rs:19-23 inline `.filter(|(path, bytes)| std::fs::read(exec.root.join(path)).ok() != *bytes)`",
+   "why": "Inline copy."
+  },
+  {
+   "claim": "concept: shell invocation of an action (sh -c with the run's environment)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/exec/shell.rs:46 `exec.env.iter().fold(Invocation::new(\"sh\")...` ; filter.rs:36-42 Invocation::new(\"sh\")... no exec.env; exec/mod.rs:48 `/// The variables a shell action sets there (a base tree copy's environments, 08.44)`; run/base.rs:180 `Exec { root: &tree.dir, env: &tree.env, ..}`",
+   "why": "The difference holds: the filter on base copies drops the base tree's environment."
+  },
+  {
+   "claim": "concept: an operation's resolved command line",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/exec/shell.rs:223-224 `bound.resolved().argv...chain(bound.words(&inputs))` then shell::join with OpInputs::default(); once.rs:69 `self.bound.invocation(&runner, &inputs).display()`",
+   "why": "Two renderings of one command line. op_line ignores copies, as stated."
+  },
+  {
+   "claim": "concept: tools a rule's enforcements run",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/items.rs:499 Enforcement::tools; items.rs:669 all_tools adds fix and tools; crates/forge-app/src/pack/project.rs:75-97 tools_run adds code entry tools and `{op:` split; crates/forge-app/src/apply/mod.rs:210 `r.rule.enforce.iter().flat_map(|e| e.tools())`; load/checks.rs:275 only refuses served ops, never requires the {op:} tool in `tools`",
+   "why": "All three differences hold."
+  },
+  {
+   "claim": "concept: formatter covering a path",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-apply/src/desired/formatters.rs:44 `binding.audience() == Binds::Everyone` + in_effect + Action::Tool format op; crates/forge-model/src/plan.rs:803 any in-effect Run with Phase::Format; crates/forge-check/src/run/added.rs:42 `pr.rule.enforce.iter().filter_map(Enforcement::run)` (no in_effect)",
+   "why": "All differences hold."
+  },
+  {
+   "claim": "concept: version range from bounds",
+   "verdict": "confirmed",
+   "evidence": "plan.rs:937 `format!(\">={from} <{to}\")`; migrations.rs:106 `range(&format!(\">={} <{to}\", first.from))`; python/mod.rs:130 `format!(\">={low} <{below}\")`",
+   "why": "Three builders of the same range text."
+  },
+  {
+   "claim": "concept: default version reading of a tool file",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/tool_version.rs:45-56 serde defaults; :59-62 Default impl with the same values",
+   "why": "Two statements of the same defaults."
+  },
+  {
+   "claim": "concept: text of a file with neutralised texts (reader copies)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/ops.rs:154 `let text = std::fs::read_to_string(file).ok()?; ... t.replace(from.as_str(), to)`; crates/forge-core/src/fs.rs:84 replace_bytes `if from.is_empty() { return haystack.to_vec(); }`",
+   "why": "Both differences hold (Rust's str::replace with an empty pattern inserts at every boundary)."
+  },
+  {
+   "claim": "concept: named groups of a regex match",
+   "verdict": "confirmed",
+   "evidence": "read/lines.rs:12 fields_of; config/mod.rs:381-386 inline capture_names loop; lines.rs:23 plain; audit.rs:17 `render(on, |n| Some(hit.fields.get(n).cloned().unwrap_or_default()))`; read/mod.rs:202",
+   "why": "Two questions are merged here: 'named groups of a match' (fields_of, code_place) and 'field value or empty for a template' (plain, audit.rs:17, read/mod.rs:202). Within each the copies are real. Another copy of the second: once.rs:174 attribution_key."
+  },
+  {
+   "claim": "concept: exact release version of a text",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/tool_provision.rs:130 `ReleaseVersion::parse(&String::deserialize(d)?)`; crates/forge-core/src/ids.rs:332 `#[serde(try_from = \"String\")]`",
+   "why": "The serde deserializer is redundant."
+  },
+  {
+   "claim": "concept: unresolved-import line of a type checker",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/tool_diagnostics.rs:113 fancy_regex `u.pattern.regex().captures(line).ok()??`; crates/forge-ecosystems/src/python/types.rs:38 `regex::Regex::new(p).ok()`",
+   "why": "Holds: a look-around pattern is silently dropped. Also, types.rs:97 ignores `relative` and builds `[{code}] {message}` itself (see missed)."
+  },
+  {
+   "claim": "concept: how tools and packages are found for a server (launch context)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/serve.rs:38-53 LaunchContext; crates/forge-services/src/launch.rs:15-29 Resolution; launch.rs:47 rebuilds LaunchContext",
+   "why": "Mirror struct, as stated."
+  },
+  {
+   "claim": "concept: whether a run's files are given to an action kind (function/extension vs tool/shell)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/run/base.rs:279 `matches!(mode.action(check), Action::Function { .. } | Action::Extension { .. })`; exec/action/check.rs:29-31 `(ActionMode::Whole, Action::Tool { .. } | Action::Shell { .. }) => &[]`",
+   "why": "The same split of action kinds is encoded twice."
+  },
+  {
+   "claim": "concept: whether a job rewrites files and runs alone",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/run/steps.rs:105-109 alone incl. `Rewrites::Restored && ActionMode::Files`; check.rs:33 `let restores = exec.policy.rewrites == Rewrites::Restored && mode == ActionMode::Files;`; steps.rs:184 traits.alone",
+   "why": "Holds as stated."
+  },
+  {
+   "claim": "concept: data entry `<data>.<key>`",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/exec/action.rs:204-207 `.unwrap_or(serde_json::Value::Null)`; crates/forge-tools/src/sdk.rs:199-203 `req.data.get(name)?`",
+   "why": "Holds as stated."
+  },
+  {
+   "claim": "concept: settings a config place's text holds",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-sdk/src/action.rs:264-268 `if self.file.ends_with(\".toml\") { toml } else { serde_json::from_str(text).ok()? }` + `.filter(|v| v.is_object())`; crates/forge-tools/src/config/mod.rs:57 `DialectKind::of_file(file).and_then(|k| k.dialect().read(text).ok())`; dialect.rs:339 JsonDialect reads with forge_core::jsonc, :432 YAML",
+   "why": "Both differences hold. The non-object-table difference gives the same answer, since holds_part also needs an object."
+  },
+  {
+   "claim": "finding #0 DUP defect crates/forge-tests/src/npm.rs:29: The harness asset key has no libc: product platform_keys tries `<os>-<arch>-musl` first on musl Linux. pinned_bun then downloads the glibc B",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/npm.rs:29-39 `format!(\"{os}-{arch}\")`; packs/typescript/bun/tools/bun.yaml:97 `Linux-x86_64-musl: {file: \"bun-linux-x64-musl-baseline.zip\"...}`; provision.rs:47",
+   "why": "On musl the harness picks the glibc asset while Forge picks the musl one."
+  },
+  {
+   "claim": "finding #1 DUP drift crates/forge-tests/src/uv.rs:17: Two identical copies of the asset key (one with match, one with if).",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/uv.rs:17-25 vs npm.rs:29-39",
+   "why": "Identical bodies."
+  },
+  {
+   "claim": "finding #2 DUP drift crates/forge-tests/src/npm.rs:86: Four ways to get a pinned tool's executable: pinned_bun and pinned_uv (Forge's shared copy, else a harness download), installed_pin (read-on",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/npm.rs:92 `paths::shared_cache_root().join(\"tools/bun\")` only; crates/forge-tests/src/fixtures.rs:220 `paths::readonly_tool_cache().into_iter().chain([paths::shared_cache_root()])`",
+   "why": "pinned_bun/pinned_uv never look in the read-only cache."
+  },
+  {
+   "claim": "finding #5 DUP drift crates/forge-tests/src/uv.rs:72: UV_PYTHON_INSTALL_DIR / UV_CACHE_DIR / UV_PYTHON_PREFERENCE built five times. tool_bin and python312 use a raw Command (developer's full env",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/uv.rs:80-83, 114-123, 129-145 repeat UV_PYTHON_INSTALL_DIR/UV_CACHE_DIR/UV_PYTHON_PREFERENCE on raw Command::new(pinned_uv())",
+   "why": "Repeated env setup; raw Commands inherit the developer's environment."
+  },
+  {
+   "claim": "finding #6 DUP drift crates/forge-tests/src/gg.rs:17: Three harness lookups on a PATH (base_path, process PATH, machine_path) beside the product ones; the harness ones accept any regular file, t",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/gg.rs:19 `.find(|p| p.is_file())`; paths.rs:229 same; forge-core/src/fs.rs:59 mode & 0o111",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #7 DUP drift crates/forge-tests/src/gg.rs:36: git_version re-implements versions::version_in with the same regex to predict what Forge reads; product itself has a second variant (first_v",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/gg.rs:43 same regex as versions.rs:152",
+   "why": "Copy."
+  },
+  {
+   "claim": "finding #9 DUP defect crates/forge-app/src/apply/ask.rs:23: first_version re-decides 'version in a tool's output' and needs three parts, while version_in/Version::coerce accept x.y. || first_version n",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/apply/ask.rs:24 `(parts.len() >= 3 && ...)`",
+   "why": "Mechanism holds. The input is hypothetical, since today's `claude --version` prints three parts."
+  },
+  {
+   "claim": "finding #10 DUP defect crates/forge-app/src/wiring.rs:122: Two readers of the installed manifest's version: wiring parses strictly, servers coerces. || Two readers of an installed manifest's version:",
+   "verdict": "confirmed",
+   "evidence": "wiring.rs:122 Version::parse vs servers.rs:372 Version::coerce",
+   "why": "Holds for `1.2`. Note Version::parse accepts a `v` prefix, so `v1.2.3` is not a difference."
+  },
+  {
+   "claim": "finding #16 INV2 drift crates/forge-app/src/exec.rs:78: Each command picks its NetPolicy inline; forge exec (run on the agent's every call) uses Allowed while other hot-path commands are cache-onl",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/exec.rs:78 NetPolicy::Allowed; spec/06-tools.md:572 every other command cache-only; hook/runtime/checks.rs:53 literal `NetPolicy::CacheOnly(Offline::HotPath)` = status.rs:29 READ_ONLY",
+   "why": "Holds. It is a spec defect, not only drift: 06.96 makes `forge exec` cache-only (hot-path)."
+  },
+  {
+   "claim": "finding #22 DUP drift crates/forge-app/src/hook/runtime/planning.rs:252: A second ToolsConfigured with the same answers; project_configures is identical.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/runtime/planning.rs:252-269 vs wiring.rs:376-384",
+   "why": "Copies. Missed third copy: forge-check/src/tools.rs:104 uses is_some_and, so an unknown tool gives false there and true here."
+  },
+  {
+   "claim": "finding #24 DUP drift crates/forge-app/src/pack/project.rs:75: pack test counts extension code tools and {op:tool/op} tools; Enforcement::tools (used by the report's why_not_in) counts neither. {op:} is ",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/pack/project.rs:86-91 `script.split(\"{op:\")`; checks.rs:275 `placeholders(&sh.shell)...strip_prefix(\"op:\")`; shell.rs:213 split_once at run time",
+   "why": "{op:} parsed three times. Enforcement::tools omits both kinds."
+  },
+  {
+   "claim": "finding #28 DUP drift crates/forge-apply/src/desired/tools.rs:157: forge-apply rebuilds `{FORGE_LAYERS}/{file}` and the include value from it instead of forge-tools' forge_layer; forge-tools itself rebuilds ",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-apply/src/desired/tools.rs:157 `format!(\"{}/{}\", config::FORGE_LAYERS, inc.file)`; forge-tools/src/config/mod.rs:162 forge_layer; :459 same format!",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #29 DUP drift crates/forge-apply/src/desired/tools.rs:108: under() looks the location up again from the written file's directory and re-matches Within's variants, though Within::table() exists and fo",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-apply/src/desired/tools.rs:108-118 under() calls config::location again and matches Within",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #30 DUP drift crates/forge-apply/src/desired/tools.rs:50: layer_entry re-decides EnforcementHere::codes_on (all codes when in effect, `on` for some codes) with an extra not-configured arm.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-apply/src/desired/tools.rs:49-54 vs crates/forge-model/src/plan.rs:205-211 codes_on",
+   "why": "Same mapping plus one extra arm."
+  },
+  {
+   "claim": "finding #31 DUP drift crates/forge-apply/src/desired/tools.rs:351: forge-apply re-decides how forge-tools' dialect writes a string level (as a TOML value) to record and compare it; a TOML parse failure falls",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-apply/src/desired/tools.rs:351-358 owned_level parses `v = {s}`",
+   "why": "Holds. The owner side at forge-tools config/mod.rs:490 was not re-read."
+  },
+  {
+   "claim": "finding #38 DUP drift crates/forge-check/src/exec/filter.rs:36: format_copy builds its own `sh -c` invocation and leaves out exec.env (the base tree copy's environments) that shell::run folds in; format_c",
+   "verdict": "confirmed",
+   "evidence": "filter.rs:36-42 no exec.env vs shell.rs:46-48 folds exec.env",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #39 DUP drift crates/forge-check/src/exec/shell.rs:107: Two regexes for the same location form: shell's allows any path without dot or with spaces; diagnostics' requires `name.ext` and no spaces.",
+   "verdict": "confirmed",
+   "evidence": "shell.rs:110 vs diagnostics.rs:16",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #40 DUP drift crates/forge-check/src/exec/action/tool.rs:21: The operation pipeline (work dir, placeholders, reader writes, copies, report file, read, keep codes, bound.keeps) is implemented twice: in ",
+   "verdict": "confirmed",
+   "evidence": "tool.rs:21-95 + once.rs vs sdk.rs:73-164",
+   "why": "Holds; differences verified under the concept."
+  },
+  {
+   "claim": "finding #41 DUP drift crates/forge-check/src/exec/shell.rs:243: Three writers of the same '#!/bin/sh exec ... \"$@\"' launcher; forge-app writes atomically via forge_core::fs and re-implements quoting, this",
+   "verdict": "confirmed",
+   "evidence": "shell.rs:243-252 fs::write + set_permissions; exec.rs:104-108 atomic",
+   "why": "Mechanism holds. The input is wrong: each run has its own scratch directory (08.63, scratch.rs:1), so 'two concurrent after-edit runs' cannot share a launcher. Two parallel jobs in one run can: two rules declaring the same tool in the same unit write <scratch>/bin/<unit>/<tool> concurrently (steps.rs par_iter)."
+  },
+  {
+   "claim": "finding #42 DUP drift crates/forge-check/src/exec/shell.rs:223: {op:} builds the command line from argv+words; the run's message uses bound.invocation().display(): two renderings of one invocation.",
+   "verdict": "confirmed",
+   "evidence": "shell.rs:223-224 vs once.rs:69",
+   "why": "Two renderings."
+  },
+  {
+   "claim": "finding #44 DUP defect crates/forge-check/src/exec/action/once.rs:63: The timeout was already cut by Exec::timeout in perform; once.rs cuts it again with a second clock read, giving a zero timeout instead of Sk",
+   "verdict": "confirmed",
+   "evidence": "once.rs:63 and once.rs:151-156",
+   "why": "Verified under concept 8."
+  },
+  {
+   "claim": "finding #56 ERR drift crates/forge-check/src/run/steps.rs:133: A panicking concurrent job becomes Ran::Clean (counts as checked, 08.32) with a note; an extension panic in code.rs becomes Ended::Failed. J",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/run/steps.rs:133-139 catch_unwind \u2192 `Done::of(RuleRun::Ran(Ran::Clean))` + note; steps.rs:125-126 `for i in first { planned[i].done = Some(exec::run(exec, &planned[i].job)); }` not wrapped; code.rs:61-63 extension panic \u2192 Ended::Failed",
+   "why": "Holds as stated."
+  },
+  {
+   "claim": "finding #57 DUP drift crates/forge-check/src/run/steps.rs:105: 'restores rewrites' (Rewrites::Restored && Files mode) is decided in run_step and again in the check action; traits.alone read in two places",
+   "verdict": "confirmed",
+   "evidence": "steps.rs:105-109 vs check.rs:33",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #58 DUP drift crates/forge-check/src/run/added.rs:42: format_filters walks pr.rule.enforce, not ru.enforcements: an enforcement NotInEffect in the unit, a unit whose gate does not hold, or a rul",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/run/added.rs:42 `pr.rule.enforce.iter().filter_map(Enforcement::run)`",
+   "why": "No in_effect check on the unit's enforcements."
+  },
+  {
+   "claim": "finding #63 DUP drift crates/forge-core/src/shell.rs:4: Three shell quoting copies in forge-app. servers.rs shell_word has a different safe set; exec.rs and activate.rs always quote.",
+   "verdict": "confirmed",
+   "evidence": "shell.rs:5 vs servers.rs:443",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #64 DUP drift crates/forge-core/src/world/env.rs:128: exec.rs on_path repeats the PATH walk plus its own is_executable copy, only to skip launcher directories, instead of an Env::find_executable",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/exec.rs:113-124 own on_path + is_executable (same body as forge_core::fs::is_executable :58)",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #65 DUP drift crates/forge-core/src/release.rs:41: The lock file is opened (directory made, create, truncate(false), write) in three places.",
+   "verdict": "confirmed",
+   "evidence": "release.rs:41, lock.rs:23, store.rs:186",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #66 DUP drift crates/forge-core/src/hash.rs:33: The record reader checks a sha256 with its own is_hash and keeps it as a String instead of Sha256Hex.",
+   "verdict": "confirmed",
+   "evidence": "record.rs:237 vs hash.rs:33",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #67 DUP drift crates/forge-core/src/platform.rs:45: The OS is decided by cfg!(target_os) in two other places. pipeline.rs maps an unsupported platform to Linux by a catch-all (DR5).",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/pipeline.rs:108-112 `_ => Os::Linux`; environments.rs:335 / git.rs:70 cfg!(target_os)",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #69 DUP drift crates/forge-core/src/world/proc.rs:588: forge-core hard-codes the hidden subcommand name that forge-cli declares as clap Command::Reap. Nothing ties the two together.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/world/proc.rs:587 `cmd.arg(\"reap\")`; crates/forge-cli/src/cli.rs:70 `Reap,`",
+   "why": "The literal subcommand name is not tied to the CLI definition."
+  },
+  {
+   "claim": "finding #72 ERR defect crates/forge-core/src/world/http.rs:186: An HTTPS_PROXY/ALL_PROXY that ureq cannot parse is dropped silently. Downloads then go direct, with no note.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/world/http.rs:185 `let p = ureq::Proxy::new(self.proxy.as_deref()?).ok()?;` and :197 `b.build().ok()`",
+   "why": "An unparsable proxy is silently treated as no proxy, which goes against 06.95's 'honoured'."
+  },
+  {
+   "claim": "finding #73 ERR defect crates/forge-core/src/world/http.rs:228: Timeouts are mapped to HttpError::TimedOut only in post_json. A GET or download timeout goes through From<ureq::Error> and becomes Network(\"",
+   "verdict": "confirmed",
+   "evidence": "http.rs:60-66 From<ureq::Error> maps everything but StatusCode to Network; only post_json (:248) maps Timeout",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #74 NAME drift crates/forge-core/src/ids.rs:331: ReleaseVersion derives PartialOrd/Ord over Arc<(Box<str>, Version)>, so it orders by text before version, although the doc says it is \"compa",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/ids.rs:331-333 derive(PartialOrd, Ord) over `Arc<(Box<str>, Version)>`; launcher lib.rs:177 compares via .version() explicitly",
+   "why": "Text-first order. The only comparison found goes through .version(), so this is drift as stated."
+  },
+  {
+   "claim": "finding #80 DUP drift crates/forge-packs/src/load/items/enforce.rs:207: The default action timeout is decided twice: the loader bakes 300 s into every RunCheck, the run policy holds ACTION_TIMEOUT 300 s as defaul",
+   "verdict": "confirmed",
+   "evidence": "enforce.rs:207 + :255 vs policy.rs:249",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #84 DUP drift crates/forge-packs/src/load/support/versions.rs:214: The vocabulary of operation placeholders (args, file, files, base, report, state_dir, scratch, cache, dir, environment.*, provided names) is",
+   "verdict": "confirmed",
+   "evidence": "versions.rs:114, :214-229 declares; ops.rs:332 fill; tool.rs:35-41; sdk.rs:83",
+   "why": "Holds. `{cache}` is the live instance."
+  },
+  {
+   "claim": "finding #85 DUP drift crates/forge-packs/src/load/support/versions.rs:15: Three 'version from text' readers with different answers: the loader parses then coerces only all-digit dotted text, DepVersion::coerce pars",
+   "verdict": "confirmed",
+   "evidence": "versions.rs:15-24, sdk version.rs:22-27, deps.rs:251",
+   "why": "Holds. 'v2.16': loader refuses (not all-digit), DepVersion gives 2.16.0."
+  },
+  {
+   "claim": "finding #92 ERR drift crates/forge-packs/src/model/tool_diagnostics.rs:113: The unresolved pattern is compiled with fancy_regex at load, then recompiled by forge-ecosystems with the regex crate, where a compile failu",
+   "verdict": "confirmed",
+   "evidence": "types.rs:38 `regex::Regex::new(p).ok()`",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #95 DUP defect crates/forge-sdk/src/action.rs:259: Whether/what a config location's table holds is decided twice. forge-tools reads the table in the file's dialect (TOML, JSON/JSONC, YAML via",
+   "verdict": "confirmed",
+   "evidence": "forge-sdk/src/action.rs:264-268 vs forge-tools/src/config/mod.rs:57 + dialect.rs:339 forge_core::jsonc, :432 yaml",
+   "why": "Holds: a JSONC comment or a YAML table gives None to pack code."
+  },
+  {
+   "claim": "finding #99 DOC defect crates/forge-tools/src/ops.rs:341: `{cache}` is a reader placeholder the loader accepts (READER_NAMES) and OpInputs documents, but no run fills it (forge-check sets scratch/di",
+   "verdict": "confirmed",
+   "evidence": "versions.rs:114 READER_NAMES incl. \"cache\"; trivy.yaml:19 '{cache}'; template.rs:57-62 keeps unknown placeholders; no filler inserts \"cache\"",
+   "why": "Holds. trivy gets `--cache-dir {cache}`, a path relative to cwd (the each:dir directory)."
+  },
+  {
+   "claim": "finding #100 DUP defect crates/forge-app/src/apply/mod.rs:228: forge apply prints every ensure_all failure as a `machine` note; the kind 06.93 assigns (ProvisionError::note_kind) is decided in forge-tool",
+   "verdict": "confirmed",
+   "evidence": "apply/mod.rs:228 NoteKind::Machine; provision.rs:261 note() has no caller (workspace grep for `.note(&tool`/`.note(tool` finds none); spec 06.93",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #101 DUP defect crates/forge-tools/src/provision.rs:563: Three places pick a failure line by position (installer: last stderr line; provider: last line of both; audit: first 3 lines) while forge_co",
+   "verdict": "confirmed",
+   "evidence": "provision.rs:563, provided.rs:70, audit.rs:65 vs failure.rs:1 `never one line picked by position`",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #102 DUP defect crates/forge-tools/src/read/diagnostics.rs:16: Two regexes for `path:line[:column] message`. diagnostics requires a dotted path without spaces; shell.rs accepts any path without ':'.",
+   "verdict": "confirmed",
+   "evidence": "diagnostics.rs:16 vs shell.rs:110",
+   "why": "Holds. Same as #39, which repeats it."
+  },
+  {
+   "claim": "finding #103 DUP drift crates/forge-tools/src/ops.rs:230: ops::Codes {Every, Only} with keeps() is the same type as forge-check exec::Codes; the `keep` data filter is a third inline copy.",
+   "verdict": "confirmed",
+   "evidence": "ops.rs:230-243 vs exec/mod.rs:301-316; sdk.rs:150",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #104 DUP drift crates/forge-tools/src/launch.rs:114: launch::flagged copies ops::value_words (only the `{name:flag}` form); the 'environment.' namespace is built in resolve and tested in three ",
+   "verdict": "confirmed",
+   "evidence": "launch.rs:114-121 vs ops.rs:319-330",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #105 DUP drift crates/forge-tools/src/provision.rs:591: Three writers of a `#!/bin/sh exec \u2026 \"$@\"` launcher (quoting via shell::quote, shell::join, a local quoted()), with 0o755 set three ways.",
+   "verdict": "confirmed",
+   "evidence": "provision.rs:588-595",
+   "why": "Holds; same as concept 1."
+  },
+  {
+   "claim": "finding #106 DUP drift crates/forge-tools/src/runner.rs:36: SearchPath::find, Env::find_executable and forge-app on_path (with its own is_executable copy) answer the same question.",
+   "verdict": "confirmed",
+   "evidence": "runner.rs:36-41 vs env.rs:128-130",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #107 DUP drift crates/forge-tools/src/ops.rs:153: Copies::text replaces on the UTF-8 text (None otherwise); the command line's copies use copy_replacing on bytes.",
+   "verdict": "confirmed",
+   "evidence": "ops.rs:153-156 vs fs.rs:64-77",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #108 DUP drift crates/forge-app/src/report/sources/tools.rs:74: forge-app re-renders Refusal::Cannot and Unavailable::NotCovered texts itself, and version_lines re-words VersionUnreadable, instead of the ",
+   "verdict": "confirmed",
+   "evidence": "report/sources/tools.rs:70-99 vs ops.rs:98-104, resolve.rs:204-210, resolve.rs:683-685",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #111 DUP drift crates/forge-tools/src/provision/path.rs:58: The same matches!(SourceSpec::Pinned) test in three places; path_dirs also re-decides exposure that hook/cache.rs decides.",
+   "verdict": "confirmed",
+   "evidence": "path.rs:58, resolve.rs:395, hook/cache.rs:253",
+   "why": "Holds. Also provision.rs:630 pinned() ignores the source."
+  },
+  {
+   "claim": "finding #113 DUP drift crates/forge-app/src/servers.rs:388: mcp_entry recomputes package/version/runtime of a pin with its own replace-based fill.",
+   "verdict": "confirmed",
+   "evidence": "servers.rs:400-401 replace-based fill vs provision.rs:704 + template::fill",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #182 DUP defect crates/forge-tools/src/ops.rs:129: The timeout of a tool run is decided by each caller; OpInputs.timeout is an Option and five callers leave it None, so pack-code tool calls, ",
+   "verdict": "confirmed",
+   "evidence": "ops.rs:356, sdk.rs:110, audit.rs:174/244, pipeline.rs:256, format.rs:81-87",
+   "why": "Holds: no default timeout for command-line runs."
+  },
+  {
+   "claim": "finding #183 DUP defect crates/forge-check/src/exec/filter.rs:17: format_copy computes the action's timeout cut to the budget but only the shell branch uses it; a tool filter goes through Formatters::format",
+   "verdict": "confirmed",
+   "evidence": "filter.rs:13 timeout used only at :42 (shell branch); tool branch calls formatters.format (format.rs:81-89, no timeout)",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #184 DUP defect crates/forge-tools/src/sdk.rs:83: The SDK port fills only {scratch} and {report}; {dir} (a READER_NAME the loader accepts) and {state_dir} (always accepted) are filled by for",
+   "verdict": "confirmed",
+   "evidence": "sdk.rs:83 + :95-100 vs tool.rs:35-45",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #185 DUP defect crates/forge-app/src/apply/mod.rs:210: forge apply provisions the pins of Enforcement::tools only: tools named by `{op:tool/op}` in a shell script, tools an extension's code entry",
+   "verdict": "confirmed",
+   "evidence": "apply/mod.rs:210 `r.rule.enforce.iter().flat_map(|e| e.tools())`; items.rs:499 Enforcement::tools has no code-entry or {op:} tools; fix tools only in all_tools (items.rs:671)",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #3 DUP smell crates/forge-tests/src/npm.rs:67: Download, sha check, unpack and rename-into-place written twice (npm, uv); the tmp-then-rename pattern appears again in upstream and pack_te",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/npm.rs:67-81 tmp dir + rename",
+   "why": "Download-and-rename is repeated in uv.rs."
+  },
+  {
+   "claim": "finding #11 DUP smell crates/forge-app/src/exec.rs:92: Two writers of 'sh script that execs a command' with different quoting and write paths.",
+   "verdict": "confirmed",
+   "evidence": "exec.rs:92-108",
+   "why": "Same as concept 1."
+  },
+  {
+   "claim": "finding #14 ERR smell crates/forge-app/src/audit.rs:241: A failed write or a run that did not run returns None, which judge reads as 'no effective check' (doc: only when the tool file gives none).",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/audit.rs:242 `std::fs::write(&empty, \"\").ok()?;` :249 `let OpOutcome::Ran(out) = outcome else {` \u2192 None",
+   "why": "A failed write or failed run reads as 'no effective check'."
+  },
+  {
+   "claim": "finding #18 INV4 smell crates/forge-app/src/pipeline.rs:281: An ecosystem's version-constraint syntax ('>=') is written in engine code.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/pipeline.rs:281 `spec.oldest().map(|v| format!(\">={v}\"))`",
+   "why": "An npm-style constraint is written in engine code."
+  },
+  {
+   "claim": "finding #21 INV3 smell crates/forge-app/src/audit.rs:160: std::process::id read in use-case code for file and holder names, outside the World.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/audit.rs:160 `format!(\"forge_audit_{}_{}{}\", std::process::id(), ...)`",
+   "why": "Reads the pid outside World."
+  },
+  {
+   "claim": "finding #26 SIZE smell crates/forge-app/src/pack/install.rs:106: 57 lines; the same error text written twice for two let-else arms.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/pack/install.rs:120 text repeated",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #36 DOC smell crates/forge-check/src/run.rs:180: Interrupted{put_back: staged} says 'and the unstaged edits put back' for every interrupted commit run, including one with no unstaged edits ",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/error.rs:30 `if *put_back { \" and the unstaged edits put back\" }`; run.rs:180 put_back: staged",
+   "why": "The text claims put-back for every staged run."
+  },
+  {
+   "claim": "finding #45 DUP smell crates/forge-check/src/exec/action/fix.rs:19: fix re-implements action::changed inline.",
+   "verdict": "confirmed",
+   "evidence": "fix.rs:19-23",
+   "why": "Same as concept 32."
+  },
+  {
+   "claim": "finding #48 DUP smell crates/forge-check/src/exec/mod.rs:94: outcome() and performed() are the same lock+OnceLock body over two maps.",
+   "verdict": "confirmed",
+   "evidence": "exec/mod.rs:85-101",
+   "why": "Same as concept 30."
+  },
+  {
+   "claim": "finding #51 DR6 smell crates/forge-check/src/exec/mod.rs:117: Instant::now read in a library crate (DR6 names the clock); not listed in clippy.toml so the lint does not catch it.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/exec/mod.rs:117 `std::time::Instant::now()`; clippy.toml has no Instant entry (grep empty)",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #54 NAME smell crates/forge-check/src/exec/shell.rs:92: A signalled process is reported as 'exited {status}'.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/exec/shell.rs:92-96 `ExitStatus::Exited(status) | ExitStatus::Signalled(status) => ... \"the shell command exited {status}\"`",
+   "why": "A signal is reported as an exit."
+  },
+  {
+   "claim": "finding #60 SIZE smell crates/forge-check/src/run/steps.rs:151: 70 code lines, five levels of nesting, index juggling over planned[jobs[b]].",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/run/steps.rs:151-220 nested loops over planned[jobs[b]]",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #68 DUP smell crates/forge-core/src/platform.rs:93: The \"<os>-<arch>\" join is spelled in Display and again in platform_keys, each with its own musl suffix.",
+   "verdict": "confirmed",
+   "evidence": "platform.rs:95 and provision.rs:46",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #78 DR1 smell crates/forge-core/src/world/http.rs:125: A serde wire type for <config>/downloads.yaml lives in forge-core and is read there. Other configuration files are parsed at the forge-packs",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/world/http.rs:121-125 `struct DownloadsFile { mirror: String }`",
+   "why": "A wire type in forge-core."
+  },
+  {
+   "claim": "finding #82 ERR smell crates/forge-packs/src/load/migrations.rs:48: A range that does not parse becomes None, which uses() reads as 'any version': the migration norm and capability would then apply to every r",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/load/migrations.rs:48-50 `VersionRange::parse(text).ok()`",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #94 DUP smell crates/forge-packs/src/model/tool_provision.rs:20: sha256s re-implements sha256's parse+error mapping per entry.",
+   "verdict": "confirmed",
+   "evidence": "tool_provision.rs:20-24",
+   "why": "Each entry delegates to Sha256Hex::parse; only the error mapping is repeated. Weak DUP."
+  },
+  {
+   "claim": "finding #98 DUP smell crates/forge-services/src/launch.rs:15: Resolution mirrors LaunchContext field for field and is rebuilt into it on every choose.",
+   "verdict": "confirmed",
+   "evidence": "forge-services/src/launch.rs:15-29, :47",
+   "why": "Same as concept 43."
+  },
+  {
+   "claim": "finding #112 DUP smell crates/forge-tools/src/provision.rs:643: ensure_all re-filters the pinned tools with its own filter_map instead of pinned().",
+   "verdict": "confirmed",
+   "evidence": "provision.rs:643 `wanted.into_iter().filter_map(|id| self.specs.get(id)?.provision.as_ref())`",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #116 DUP smell crates/forge-tools/src/config/mod.rs:378: code_place inlines lines::fields_of's capture_names loop.",
+   "verdict": "confirmed",
+   "evidence": "config/mod.rs:381-386",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #119 DEAD smell crates/forge-tools/src/provision.rs:261: ProvisionError::note has no caller (apply builds its own note).",
+   "verdict": "confirmed",
+   "evidence": "provision.rs:261",
+   "why": "No caller found."
+  },
+  {
+   "claim": "finding #122 COMPAT smell crates/forge-tools/src/provision/path.rs:34: Code removes what 'an earlier layout left' at the PATH directory path: compatibility with a previous on-disk layout.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/provision/path.rs:31-34 `// Anything else at the directory's path (a link or a file an earlier layout left) gives way to it.`",
+   "why": "Compatibility with an earlier on-disk layout."
+  },
+  {
+   "claim": "finding #125 DR5 smell crates/forge-tools/src/ops.rs:453: A resolved tool without a version, said impossible ('every tool with operations is driven'), is mapped to NoOperation, whose text claims an ",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/ops.rs:453-456 version None \u2192 Refusal::NoOperation (\"invalid rule: ...\")",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #128 DR1 smell crates/forge-tools/src/provided.rs:34: Ids in tool data (provided.from.tool/op, served.files, a launch's program word) are parsed at run time; a bad id silently gives nothing inst",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/provided.rs:34 `let (Ok(tool), Ok(op)) = (ToolId::parse(...), OpName::parse(...)) else { return Vec::new(); };`",
+   "why": "A bad id gives nothing, with no note."
+  },
+  {
+   "claim": "finding #131 ERR smell crates/forge-tools/src/format.rs:90: A formatter that fails, is refused or unserved leaves the bytes unchanged with no note.",
+   "verdict": "confirmed",
+   "evidence": "format.rs:90",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #134 LIT smell crates/forge-tools/src/resolve.rs:224: A number set as a module const in forge-tools, not in a policy value (DR13: numbers are policy).",
+   "verdict": "confirmed",
+   "evidence": "resolve.rs:224",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #137 LIT smell crates/forge-tools/src/read/mod.rs:40: Each caller turns 'no exit code' into the sentinel -1.",
+   "verdict": "confirmed",
+   "evidence": "read/mod.rs:40",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #140 SIZE smell crates/forge-tools/src/sdk.rs:73: 91 code lines in one function.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/sdk.rs:73-164",
+   "why": "About 90 lines; holds."
+  },
+  {
+   "claim": "finding #143 VIS smell crates/forge-tools/src/audit.rs:95: `cut` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+   "verdict": "confirmed",
+   "evidence": "no external caller of audit::cut (workspace grep: only unrelated local `fn cut` in forge-packs support.rs:541 and test names)",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #146 VIS smell crates/forge-tools/src/config/mod.rs:160: `forge_layer` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+   "verdict": "confirmed",
+   "evidence": "forge_layer: the only external match is `render_forge_layer` in forge-apply desired/tools.rs:164 (a different function)",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #149 VIS smell crates/forge-tools/src/config/mod.rs:200: `holds` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/config/mod.rs:200 `pub fn holds`; external `holds(` matches are other methods (wiring.rs:107 Condition holds)",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #155 VIS smell crates/forge-tools/src/output.rs:8: `strip_ansi` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+   "verdict": "confirmed",
+   "evidence": "strip_ansi: no match outside forge-tools/src",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #158 VIS smell crates/forge-tools/src/provision.rs:247: `ProvisionError::note_kind` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+   "verdict": "confirmed",
+   "evidence": "note_kind: the only external match is forge-capabilities/src/error.rs (its own fn)",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #164 VIS smell crates/forge-tools/src/read/json.rs:26: `text` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+   "verdict": "confirmed",
+   "evidence": "json::text: no external match",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #167 VIS smell crates/forge-tools/src/read/mod.rs:110: `Hit::located` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+   "verdict": "confirmed",
+   "evidence": "Hit::located: external `located(` matches are forge-check files.rs:219 local fn and import_linter.rs",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #170 VIS smell crates/forge-tools/src/resolve.rs:312: `ToolResolver::versions` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+   "verdict": "confirmed",
+   "evidence": "`.versions()` not called outside forge-tools/src",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #173 VIS smell crates/forge-tools/src/runner.rs:36: `SearchPath::find` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+   "verdict": "confirmed",
+   "evidence": "`search().find` not called outside forge-tools/src",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #176 VIS smell crates/forge-tools/src/unit.rs:70: `environments_of` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+   "verdict": "confirmed",
+   "evidence": "environments_of: no external match",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #179 VIS smell crates/forge-tools/src/versions.rs:137: `VersionCache::save` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).",
+   "verdict": "confirmed",
+   "evidence": "`.save()`: no external match",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #186 ERR smell crates/forge-check/src/exec/action/once.rs:114: A reader `keep` naming a data entry that is absent reads as Null \u2192 an empty keep list, and every finding of the run is dropped silently; the",
+   "verdict": "confirmed",
+   "evidence": "once.rs:114 + action.rs:204-212 `.unwrap_or(serde_json::Value::Null)`",
+   "why": "Holds."
+  },
+  {
+   "claim": "finding #33 SIZE smell crates/forge-check/src/policy.rs:268: 96 lines of nested closures and struct-update chains. FullReport sets `advice` both as a field and as change()'s argument, and test_edits is",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/policy.rs:268- run policy builder",
+   "why": "About 96 lines of nested struct updates; holds."
+  },
+  {
+   "claim": "finding #75 SIZE smell crates/forge-core/src/world/proc.rs:317: Proc::run is 76 code lines: spawn, stdin feeder thread, two captures, deadline wait, stream drain and debug log in one function.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/world/proc.rs:317 Proc::run",
+   "why": "Holds by line count."
+  },
+  {
+   "claim": "finding #87 INV1 smell crates/forge-packs/src/load/support/tool.rs:163: Tool sections (serve, config, audit, diagnostics, operations, readers) are model types read by serde from the wire and passed through; model",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/load/support/tool.rs:163 `config: w.config.take(), audit: w.audit.take(), ... serve: w.serve.take()`",
+   "why": "Wire types passed through as model types."
+  },
+  {
+   "claim": "finding #90 SIZE smell crates/forge-packs/src/load/support/tool.rs:92: 83-line function.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/load/support/tool.rs:92 fn tool",
+   "why": "Holds by line count."
+  },
+  {
+   "claim": "concept 'version in a tool's output text' difference `v01.02`: version_in \u2192 None",
+   "verdict": "refuted",
+   "evidence": "nodejs-semver-7.0.0/src/version_fast.rs:11 `let (major, next) = number(bytes, i)?;` and scan.rs:58-71 number() accepts leading zeros",
+   "why": "version_in(`v01.02`) parses `01.02.0` to 1.2.0, the same as coerce."
+  },
+  {
+   "claim": "concept 'installed version of a package from its manifest' difference `v1.2.3`: wiring \u2192 None",
+   "verdict": "refuted",
+   "evidence": "nodejs-semver-7.0.0/src/version_fast.rs:6 `let mut i = usize::from(matches!(bytes.first(), Some(b'v' | b'V')));`",
+   "why": "Version::parse accepts the v prefix, so wiring gives 1.2.3 too. The real missed difference is a pre-release (1.2.3-rc.1 vs 1.2.3)."
+  },
+  {
+   "claim": "concept 'whether a tool is configured for a unit': forge-check/src/tools.rs:104 is a delegate and the copies give the same answers today",
+   "verdict": "refuted",
+   "evidence": "crates/forge-check/src/tools.rs:104 `self.spec(tool).is_some_and(|s| forge_tools::config::configured(s, self.root, unit))` vs wiring.rs:377 `self.specs.get(tool).is_none_or(...)`",
+   "why": "It is a copy with a different answer for a tool with no spec (false vs true)."
+  },
+  {
+   "claim": "concept 'placeholders an operation template may name': crates/forge-check/src/exec/shell.rs:179 is a copy",
+   "verdict": "refuted",
+   "evidence": "shell.rs:177-205 value(): files, file, base, tmp, state_dir, role:, fact:, setting., op: (04.73 shell placeholders)",
+   "why": "A shell action's script placeholders are a different vocabulary for a different template, not the operation-template vocabulary."
+  },
+  {
+   "claim": "concept 'sha256 checksum': crates/forge-core/src/world/http.rs:299 copy_limited is a copy",
+   "verdict": "refuted",
+   "evidence": "http.rs:299-325 copy_limited: a bounded read loop that feeds a sink",
+   "why": "It computes no checksum. At most it repeats of_file's read loop."
+  },
+  {
+   "claim": "concept 'launcher script' difference: two concurrent hook runs writing the same scratch launcher",
+   "verdict": "refuted",
+   "evidence": "crates/forge-check/src/scratch.rs:1 `The run scratch directory (08.63): <state>/<repo-id>/runs/<run-id>/`; run.rs:170 Scratch::create(self.repo_state, &run_id)",
+   "why": "Runs never share a scratch directory. The race exists only between parallel jobs of one run (see missed)."
+  },
+  {
+   "claim": "concept 'launcher script' difference: provision's interrupted fs::write leaves a truncated script that sh then runs",
+   "verdict": "refuted",
+   "evidence": "crates/forge-tools/src/provision.rs:622 MARKER written after the launcher; :401 `PinSource::Package(_) => dir.join(MARKER).is_file() && is_executable(&exe)`",
+   "why": "An interrupted provision launcher is never used, because the install is not complete without the marker. This is true only of forge-check's scratch launcher."
+  },
+  {
+   "claim": "concept 'install failure remembered of a provision error' difference: from_provision also wraps Offline",
+   "verdict": "refuted",
+   "evidence": "crates/forge-tools/src/resolve.rs:564-565 `Err(e) if self.net() == NetPolicy::Allowed => { return Some(Search::Failed(Unavailable::from_provision(pin, &e, self.platform))); }`",
+   "why": "from_provision runs only under Allowed, where ProvisionError::Offline is not produced. The copy stays, but the difference cannot be reached."
+  },
+  {
+   "claim": "concept 'whether a tool is pinned' difference: a `pinned` source without provision is exposed by hook/cache but has no PATH dir",
+   "verdict": "unsure",
+   "evidence": "crates/forge-packs/src/load/support/tool.rs:232-237 refuses `pinned` without provision (bundled) or without a bundled pin (project)",
+   "why": "It may not be reachable after load. The four disagreeing tests are confirmed (provision.rs:630 pinned() also ignores the source)."
+  },
+  {
+   "claim": "concept 'named groups of a regex match' as one concept",
+   "verdict": "unsure",
+   "evidence": "read/lines.rs:12 fields_of (captures\u2192map) vs audit.rs:17 / read/mod.rs:202 / lines.rs:23 (map lookup with '' default)",
+   "why": "Two questions are merged: extracting named groups, and looking up a field with an empty default. The copies inside each are real."
+  },
+  {
+   "claim": "finding #41 input: two concurrent after-edit runs writing the same scratch launcher",
+   "verdict": "refuted",
+   "evidence": "scratch.rs:1, run.rs:170",
+   "why": "There is a per-run scratch directory. The mechanism holds between parallel jobs within one run."
+  }
+ ],
+ "missed": [
+  "Copy, 'first executable named on a search path': crates/forge-app/src/apply/ask.rs:34 `world.env.path_dirs().into_iter().map(|d| d.join(\"claude\")).find(|p| p.is_file())`. This product lookup accepts a file that is not executable, unlike Env::find_executable, and is not in the concept's implementation list. Input: a non-executable `claude` file earlier on PATH. The 12.6 check runs it and fails to start, instead of finding the real claude.",
+  "Difference, 'whether a tool is configured for a unit': crates/forge-check/src/tools.rs:104 `self.spec(tool).is_some_and(|s| forge_tools::config::configured(...))` vs wiring.rs:377 / planning.rs:253 `is_none_or`. For a tool id with no spec, the plan says configured (true) and the run's ToolBench says false. The ledger calls tools.rs:104 a delegate with 'same answers today'.",
+  "Difference, 'installed version of a package from its manifest': `1.2.3-rc.1` gives 1.2.3-rc.1 in wiring.rs:122 (Version::parse) and 1.2.3 in servers.rs:372 (Version::coerce drops the pre-release). The ledger's `v1.2.3` difference is wrong: nodejs-semver 7 Version::parse strips a leading v (version_fast.rs:6).",
+  "Defect, `{dir}` meaning drift in forge-check's tool run: tool.rs:36 sets `dir` to the ABSOLUTE unit directory, but for `each: dir` readers tool.rs:72 `placeholders.extend(extra...)` replaces it with the UNIT-RELATIVE subdirectory while once.rs:49 runs from that subdirectory. Input: an `each: dir` reader whose template names `{dir}` (e.g. [\"--root\", \"{dir}\"]) on files under pkg/sub. The tool runs from <unit>/pkg/sub with `--root pkg/sub`, which resolves to <unit>/pkg/sub/pkg/sub. One placeholder has two meanings, and nothing ties the two assignments.",
+  "Copy, 'text an unresolved-import line is matched against': crates/forge-check/src/exec/action/tool.rs:125 `diagnostics.unresolved(&format!(\"[{c}] {}\", f.message))` and crates/forge-ecosystems/src/python/types.rs:97 `format!(\"[{}] {}\", d.code.as_deref().unwrap_or(\"\"), d.message)`. They differ with no code: tool.rs tries the bare message only, types.rs builds `[] message`. types.rs also ignores the pattern's `relative` exclusion that Diagnostics::unresolved (tool_diagnostics.rs:115) applies.",
+  "Copy, 'field value of a hit for a template': crates/forge-check/src/exec/action/once.rs:173 attribution_key renders with hit.fields plus path/file/code/message fallbacks. It is a further copy beside read/lines.rs:23 plain, audit.rs:17 and read/mod.rs:202 (concept 40).",
+  "Version-reading assumption: forge_core::version::Version::parse (nodejs-semver 7) accepts a leading `v`/`V` and leading zeros, so it is not the strict 'exact semver' its doc (version.rs:26 'Parses an exact semver version') says. The loader (load/support/versions.rs:17) therefore accepts tool-file versions `v1.2.3` and `01.2.3`. ReleaseVersion::parse alone re-checks canonical text (ids.rs:339 `version.to_string() == s`). DOC/drift: Version::parse should own one strictness.",
+  "Shell-quoting / launcher drift inside one run: crates/forge-check/src/exec/shell.rs:229-236 tool_path writes <scratch>/bin/<unit>/<tool> for every shell job. Jobs of different rules in the same step run concurrently (steps.rs par_iter), so two jobs can write the same launcher while a third execs it. This is the real form of the ledger's 'concurrent hook runs' race; runs never share a scratch directory (08.63)."
+ ]
+}

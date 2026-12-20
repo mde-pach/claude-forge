@@ -1,0 +1,98 @@
+{"cid": "s0-00", "concept": "may this run download", "at": "crates/forge-check/src/policy.rs:323", "verdict": "in-ledger", "record": null}
+{"cid": "s0-01", "concept": "python untyped-packages setting", "at": "packs/python/pack.yaml:88", "verdict": "in-ledger", "record": null}
+{"cid": "s0-02", "concept": "pack settings handed to code", "at": "crates/forge-check/src/run/unit_data.rs:33", "verdict": "in-ledger", "record": null}
+{"cid": "s0-03", "concept": "setup decided off", "at": "crates/forge-app/src/project.rs:240", "verdict": "in-ledger", "record": null}
+{"cid": "s0-04", "concept": "the forge key of forge.lock", "at": "crates/forge-launcher/src/pin.rs:89", "verdict": "in-ledger", "record": null}
+{"cid": "s0-05", "concept": "project root of a command", "at": "crates/forge-app/src/project.rs:55", "verdict": "in-ledger", "record": null}
+{"cid": "s0-06", "concept": "activation shell lines", "at": "crates/forge-app/src/activate.rs:37", "verdict": "in-ledger", "record": null}
+{"cid": "s0-07", "concept": "executable on PATH", "at": "crates/forge-app/src/apply/ask.rs:40", "verdict": "in-ledger", "record": null}
+{"cid": "s0-08", "concept": "PATH directories", "at": "crates/forge-app/src/activate.rs:158", "verdict": "confirmed-new", "record": "directories of the inherited PATH"}
+{"cid": "s0-09", "concept": "home-relative path", "at": "crates/forge-app/src/environments.rs:332", "verdict": "in-ledger", "record": null}
+{"cid": "s0-10", "concept": "HOME directory", "at": "crates/forge-ecosystems/src/docker/socket.rs:44", "verdict": "in-ledger", "record": null}
+{"cid": "s0-11", "concept": "environment variable value", "at": "crates/forge-sdk/src/ports.rs:35", "verdict": "in-ledger", "record": null}
+{"cid": "s0-12", "concept": "env atom seen", "at": "crates/forge-model/src/eval/atoms.rs:253", "verdict": "confirmed-new", "record": "truth of an env atom"}
+{"cid": "s0-13", "concept": "environment variable errors", "at": "crates/forge-core/src/world/env.rs:20", "verdict": "in-ledger", "record": null}
+{"cid": "s0-14", "concept": "snapshot budget from FORGE_SNAPSHOT_TIMEOUT", "at": "crates/forge-core/src/world/env.rs:266", "verdict": "in-ledger", "record": null}
+{"cid": "s0-15", "concept": "tool usage signature", "at": "crates/forge-packs/src/model/support.rs:334", "verdict": "in-ledger", "record": null}
+{"cid": "s0-16", "concept": "default action timeout", "at": "crates/forge-packs/src/load/items/enforce.rs:249", "verdict": "in-ledger", "record": null}
+{"cid": "s0-17", "concept": "tool env of an invocation", "at": "crates/forge-tools/src/runner.rs:122", "verdict": "in-ledger", "record": null}
+{"cid": "s0-18", "concept": "FORGE_LAUNCHED_VERSION name", "at": "crates/forge-launcher/src/lib.rs:34", "verdict": "in-ledger", "record": null}
+{"cid": "s0-19", "concept": "FORGE_DEBUG accessor", "at": "crates/forge-core/src/world/debug.rs:10", "verdict": "confirmed-new", "record": "environment snapshot"}
+{"cid": "s0-20", "concept": "servers switched off", "at": "crates/forge-app/src/hook/runtime/types.rs:93", "verdict": "in-ledger", "record": null}
+{"cid": "s0-21", "concept": "selector state here", "at": "crates/forge-app/src/hook/runtime/mod.rs:149", "verdict": "in-ledger", "record": null}
+{"cid": "s0-22", "concept": "forge.yaml and personal file read", "at": "crates/forge-app/src/hook/runtime/planning.rs:85", "verdict": "in-ledger", "record": null}
+{"cid": "s0-23", "concept": "decision word in forge.yaml", "at": "crates/forge-app/src/forge_yaml.rs:35", "verdict": "in-ledger", "record": null}
+{"cid": "s0-24", "concept": "unit declares a tool's package", "at": "crates/forge-app/src/wiring.rs:263", "verdict": "in-ledger", "record": null}
+{"cid": "s0-25", "concept": "socket place under TMPDIR", "at": "crates/forge-services/src/serve.rs:84", "verdict": "confirmed-new", "record": "place of a server on disk"}
+{"cid": "s0-26", "concept": "CLAUDECODE meaning", "at": "crates/forge-apply/src/desired/commit.rs:12", "verdict": "in-ledger", "record": null}
+{"cid": "s1-00", "concept": "dependency version (known or unreadable)", "at": "crates/forge-model/src/deps.rs:21", "verdict": "in-ledger", "record": null}
+{"cid": "s1-01", "concept": "dependency a form reads (port types)", "at": "crates/forge-model/src/ports.rs:184", "verdict": "in-ledger", "record": null}
+{"cid": "s1-02", "concept": "declared range of a dependency", "at": "crates/forge-model/src/ports.rs:195", "verdict": "in-ledger", "record": null}
+{"cid": "s1-03", "concept": "version a lock resolves", "at": "crates/forge-model/src/deps.rs:251", "verdict": "in-ledger", "record": null}
+{"cid": "s1-04", "concept": "tool configured for a unit", "at": "crates/forge-app/src/wiring.rs:364", "verdict": "in-ledger", "record": null}
+{"cid": "s1-05", "concept": "running a tool operation through its reader", "at": "crates/forge-tools/src/sdk.rs:73", "verdict": "in-ledger", "record": null}
+{"cid": "s1-06", "concept": "which finding codes a reader keeps", "at": "crates/forge-tools/src/ops.rs:230", "verdict": "in-ledger", "record": null}
+{"cid": "s1-07", "concept": "directory of a repository path", "at": "crates/forge-core/src/relpath.rs:69", "verdict": "in-ledger", "record": null}
+{"cid": "s1-08", "concept": "directories at and above a path", "at": "crates/forge-core/src/relpath.rs:74", "verdict": "in-ledger", "record": null}
+{"cid": "s1-09", "concept": "repository path join", "at": "crates/forge-core/src/relpath.rs:84", "verdict": "in-ledger", "record": null}
+{"cid": "s1-10", "concept": "repository path relative to a unit", "at": "crates/forge-check/src/exec/mod.rs:180", "verdict": "in-ledger", "record": null}
+{"cid": "s1-11", "concept": "absolute path a command names", "at": "crates/forge-app/src/hook/decide/pre.rs:41", "verdict": "in-ledger", "record": null}
+{"cid": "s1-12", "concept": "shell quoting of a word", "at": "crates/forge-core/src/shell.rs:4", "verdict": "in-ledger", "record": null}
+{"cid": "s1-13", "concept": "whole-word occurrence of an identifier", "at": "crates/forge-extensions/src/support/text.rs:11", "verdict": "in-ledger", "record": null}
+{"cid": "s1-14", "concept": "read a file that may be absent", "at": "crates/forge-app/src/project.rs:252", "verdict": "in-ledger", "record": null}
+{"cid": "s1-15", "concept": "template placeholders", "at": "crates/forge-core/src/template.rs:45", "verdict": "in-ledger", "record": null}
+{"cid": "s1-16", "concept": "whether a path text is a glob", "at": "crates/forge-core/src/glob.rs:168", "verdict": "in-ledger", "record": null}
+{"cid": "s1-17", "concept": "location line in tool output", "at": "crates/forge-tools/src/read/diagnostics.rs:13", "verdict": "in-ledger", "record": null}
+{"cid": "s1-18", "concept": "pack regular expression compiled at load", "at": "crates/forge-packs/src/model/values.rs:18", "verdict": "in-ledger", "record": null}
+{"cid": "s1-19", "concept": "one value or a list", "at": "crates/forge-packs/src/wire/mod.rs:38", "verdict": "in-ledger", "record": null}
+{"cid": "s1-20", "concept": "glob list compiled at load", "at": "crates/forge-packs/src/model/files.rs:98", "verdict": "in-ledger", "record": null}
+{"cid": "s1-21", "concept": "file pattern list (glob, @role, !, /anchor)", "at": "crates/forge-check/src/exec/files/sets.rs:39", "verdict": "in-ledger", "record": null}
+{"cid": "s1-22", "concept": "key path of pack text", "at": "crates/forge-packs/src/model/values.rs:259", "verdict": "in-ledger", "record": null}
+{"cid": "s1-23", "concept": "LSP position to byte offset", "at": "crates/forge-ecosystems/src/lsp.rs:213", "verdict": "in-ledger", "record": null}
+{"cid": "s1-24", "concept": "JSON value as a list", "at": "crates/forge-sdk/src/lsp.rs:356", "verdict": "in-ledger", "record": null}
+{"cid": "s1-25", "concept": "change a run judges", "at": "crates/forge-sdk/src/action.rs:210", "verdict": "in-ledger", "record": null}
+{"cid": "s1-26", "concept": "core severity as the SDK's", "at": "crates/forge-check/src/exec/action/code.rs:170", "verdict": "in-ledger", "record": null}
+{"cid": "s1-27", "concept": "id segment syntax", "at": "crates/forge-core/src/ids.rs:93", "verdict": "in-ledger", "record": null}
+{"cid": "s1-28", "concept": "executable file test", "at": "crates/forge-core/src/fs.rs:58", "verdict": "in-ledger", "record": null}
+{"cid": "s1-29", "concept": "first version in a text", "at": "crates/forge-tools/src/versions.rs:150", "verdict": "in-ledger", "record": null}
+{"cid": "s1-30", "concept": "exclusive lock file", "at": "crates/forge-core/src/release.rs:41", "verdict": "in-ledger", "record": null}
+{"cid": "s1-31", "concept": "short digest of a path", "at": "crates/forge-core/src/world/home.rs:33", "verdict": "in-ledger", "record": null}
+{"cid": "s1-32", "concept": "pack and its enclosing packs", "at": "crates/forge-core/src/ids.rs:248", "verdict": "in-ledger", "record": null}
+{"cid": "s1-33", "concept": "owning pack of an item", "at": "crates/forge-packs/src/model/mod.rs:47", "verdict": "in-ledger", "record": null}
+{"cid": "s1-34", "concept": "deny decision", "at": "crates/forge-app/src/hook/decide/pre.rs:27", "verdict": "in-ledger", "record": null}
+{"cid": "s1-35", "concept": "JSON string quoting", "at": "crates/forge-app/src/check.rs:427", "verdict": "in-ledger", "record": null}
+{"cid": "s1-36", "concept": "poisoned lock policy", "at": "crates/forge-core/src/glob.rs:80", "verdict": "confirmed-new", "record": "poisoned lock policy"}
+{"cid": "s2-00", "concept": "a tool operation run and read for a rule", "at": "crates/forge-tools/src/sdk.rs:73", "verdict": "in-ledger", "record": null}
+{"cid": "s2-01", "concept": "the unit request pack code receives", "at": "crates/forge-app/src/pipeline.rs:343", "verdict": "in-ledger", "record": null}
+{"cid": "s2-02", "concept": "what a command does by its model", "at": "crates/forge-packs/src/model/command.rs:523", "verdict": "in-ledger", "record": null}
+{"cid": "s2-03", "concept": "the catalog, config and facts of the repository a command runs in", "at": "crates/forge-app/src/hook/runtime/planning.rs:71", "verdict": "in-ledger", "record": null}
+{"cid": "s2-04", "concept": "installed version of a package from its installed manifest", "at": "crates/forge-app/src/servers.rs:365", "verdict": "in-ledger", "record": null}
+{"cid": "s2-05", "concept": "LSP diagnostic read as a diagnostic", "at": "crates/forge-tools/src/served.rs:172", "verdict": "in-ledger", "record": null}
+{"cid": "s2-06", "concept": "a JSON value as a list", "at": "crates/forge-ecosystems/src/lsp.rs:307", "verdict": "in-ledger", "record": null}
+{"cid": "s2-07", "concept": "byte offset of an LSP position", "at": "crates/forge-ecosystems/src/lsp.rs:213", "verdict": "in-ledger", "record": null}
+{"cid": "s2-08", "concept": "JSON template filled with placeholder values", "at": "crates/forge-tools/src/served.rs:247", "verdict": "in-ledger", "record": null}
+{"cid": "s2-09", "concept": "{name} template filled", "at": "crates/forge-app/src/servers.rs:405", "verdict": "in-ledger", "record": null}
+{"cid": "s2-10", "concept": "shell quoting of a word", "at": "crates/forge-app/src/servers.rs:441", "verdict": "in-ledger", "record": null}
+{"cid": "s2-11", "concept": "command line shown from a unit's directory", "at": "crates/forge-check/src/exec/action.rs:215", "verdict": "in-ledger", "record": null}
+{"cid": "s2-12", "concept": "path normalised lexically and made repository-relative", "at": "crates/forge-tools/src/served.rs:138", "verdict": "in-ledger", "record": null}
+{"cid": "s2-13", "concept": "directory and each directory above it", "at": "crates/forge-app/src/servers.rs:335", "verdict": "in-ledger", "record": null}
+{"cid": "s2-14", "concept": "path joined under a directory", "at": "crates/forge-tools/src/config/mod.rs:37", "verdict": "in-ledger", "record": null}
+{"cid": "s2-15", "concept": "directory part of a repository path", "at": "crates/forge-check/src/catalogue.rs:67", "verdict": "in-ledger", "record": null}
+{"cid": "s2-16", "concept": "last component of a /-separated path", "at": "crates/forge-check/src/exec/files/sets.rs:17", "verdict": "in-ledger", "record": null}
+{"cid": "s2-17", "concept": "file under one of some directories", "at": "crates/forge-tools/src/served.rs:153", "verdict": "in-ledger", "record": null}
+{"cid": "s2-18", "concept": "the project's Forge directory", "at": "crates/forge-apply/src/write.rs:114", "verdict": "in-ledger", "record": null}
+{"cid": "s2-19", "concept": "paths that are never the project's own", "at": "crates/forge-model/src/files.rs:19", "verdict": "in-ledger", "record": null}
+{"cid": "s2-20", "concept": "a message written in a framing", "at": "crates/forge-services/src/child.rs:69", "verdict": "in-ledger", "record": null}
+{"cid": "s2-21", "concept": "JSON-RPC result message", "at": "crates/forge-services/src/types/service/relay.rs:112", "verdict": "in-ledger", "record": null}
+{"cid": "s2-22", "concept": "one JSON-line request and its answer on a server socket", "at": "crates/forge-services/src/types/client.rs:278", "verdict": "in-ledger", "record": null}
+{"cid": "s2-23", "concept": "exclusive lock on a file", "at": "crates/forge-app/src/hook/store.rs:182", "verdict": "confirmed-new", "record": "lock file opened for a lock"}
+{"cid": "s2-24", "concept": "short digest of a path", "at": "crates/forge-services/src/socket.rs:26", "verdict": "in-ledger", "record": null}
+{"cid": "s2-25", "concept": "PEP 503 name normalisation", "at": "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:22", "verdict": "in-ledger", "record": null}
+{"cid": "s2-26", "concept": "the dependencies a pyproject.toml declares", "at": "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:10", "verdict": "in-ledger", "record": null}
+{"cid": "s2-27", "concept": "data format of a file by its extension", "at": "crates/forge-packs/src/model/values.rs:315", "verdict": "in-ledger", "record": null}
+{"cid": "s2-28", "concept": "whether a rule run was enforced", "at": "crates/forge-app/src/hook/runtime/checks.rs:118", "verdict": "in-ledger", "record": null}
+{"cid": "s2-29", "concept": "whether a rule run was enforced", "at": "crates/forge-app/src/hook/runtime/checks.rs:127", "verdict": "in-ledger", "record": null}
+{"cid": "s2-30", "concept": "unit tests in a library crate", "at": "crates/forge-ecosystems/src/python/mod.rs:228", "verdict": "in-ledger", "record": null}
+{"cid": "s2-31", "concept": "sample-project directories that are no units", "at": "packs/python/ecosystem.yaml:99", "verdict": "confirmed-new", "record": "sample-project directories that are no units"}
+{"cid": "s2-32", "concept": "project facts of a pack case's files", "at": "crates/forge-app/src/pack/policy.rs:131", "verdict": "confirmed-new", "record": "project facts of a pack case's files"}
+{"cid": "s2-33", "concept": "a file's bytes, none when it does not exist", "at": "crates/forge-app/src/project.rs:252", "verdict": "in-ledger", "record": null}

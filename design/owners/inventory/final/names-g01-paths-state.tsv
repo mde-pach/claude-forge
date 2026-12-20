@@ -1,0 +1,1007 @@
+.forge directories that are Forge's outputs	.forge directories that are Forge's outputs	which .forge subdirectories Forge writes (so are not plan inputs)
+.forge directories that are plan inputs	.forge directories that are Forge's outputs	which .forge subdirectories Forge writes (so are not plan inputs)
+a call's snapshot as the store keeps it	a call's snapshot record	the record of a Bash call's snapshot: file, read, written, forgotten
+a call's snapshot record	a call's snapshot record	the record of a Bash call's snapshot: file, read, written, forgotten
+a change as a unit reads it	a change as a unit reads it	a change made unit-relative for a unit's code
+A commit run judges the staged content: unstaged edits of tracked files are saved as a patch, the files get their index	unstaged edits set aside	unstaged edits saved as a patch so a commit run judges staged content
+A copy of the base tree, where an action runs again to tell what the change caused from what was already there	base tree copy	a copy of the tree at the base where an action reruns
+a file as observed	a file as observed	what Forge observed of one file (identity, hash, answers) and its state in this process
+a file opened for appending with its directory made	lines appended to a log file	a line appended to a log file, its directory made
+a file's bytes or none when absent	file text, none when absent	a file's bytes or text, none when the file does not exist
+a file's modification time since the epoch	modification time of a path	a path's modification time since the epoch
+a file's observation state in this process	a file as observed	what Forge observed of one file (identity, hash, answers) and its state in this process
+a held start lock	server start lock	the lock taken while a server starts
+a pack's norms in the session plan	session plan summary	what the hooks read of a session plan (norms, policies, tool table answers)
+a path taken into the change	a path taken into the change	a file a tool rewrote taken into the run's change
+a repository path as a unit's code sees it	unit-relative path of a repository path	a repository path as seen from inside a unit's directory (none outside the unit)
+a rewritten path taken into the change	a path taken into the change	a file a tool rewrote taken into the run's change
+a server's supervision record	a server's supervision record	the record of a server's supervised lifecycle, read and written
+absolute path of a path a call names	absolute path of a path a call names	the absolute path of a path written in a call or shell word, from the call's cwd with ~ and $HOME expanded
+absolute path of a path a call names (from cwd, ~ and $HOME expanded)	absolute path of a path a call names	the absolute path of a path written in a call or shell word, from the call's cwd with ~ and $HOME expanded
+absolute path of a unit-relative path	absolute path of a unit-relative path	the absolute path on disk of a path given relative to a unit or the repository
+absolute path of an artifact path	absolute path of an artifact path	the absolute path of an artifact path
+access of a tool cache layer	tool cache layers	the tool cache layers (writable, read-only) in lookup order and their access
+action request scratch directory	scratch work directory of a call	the scratch directory an action or call works in
+activation kept with what finding read	kept launch and activation state	the launch and activation answers kept per session plan
+active policy or test-edit rule in the session plan	session plan summary	what the hooks read of a session plan (norms, policies, tool table answers)
+added line range alias	range of added lines	a range of added line numbers
+added lines against a formatted base copy	added lines against formatted base copies	added lines judged against base copies as their formatters write them
+added lines of a change	added lines of a text against its base	the lines of a text that a change added against its base text
+added lines of a change against formatted base copies	added lines against formatted base copies	added lines judged against base copies as their formatters write them
+added lines of a changed file	added lines of a text against its base	the lines of a text that a change added against its base text
+added lines of a file	added lines of a text against its base	the lines of a text that a change added against its base text
+added lines of a text against its base	added lines of a text against its base	the lines of a text that a change added against its base text
+added lines of one file against its formatted base copy	added lines against formatted base copies	added lines judged against base copies as their formatters write them
+address of a server socket	socket of a server	the socket path of a server or the type service of a repository
+advice shown this turn	advice shown this turn	advice already shown in this turn
+an earlier layout's entry at a PATH directory	PATH directory of a tool	the PATH directory where a tool's pinned executables are linked
+ancestors of a path	directories at and above a directory	the walk from a directory up to the repository root (ancestors of a path)
+ancestors of a path / nearest directory holding a file	directories at and above a directory	the walk from a directory up to the repository root (ancestors of a path)
+answer kept per session plan	kept launch and activation state	the launch and activation answers kept per session plan
+answer kept under a key	answer kept under a key	an answer (version) kept and looked up under a key
+answer kept under a key in the version cache	answer kept under a key	an answer (version) kept and looked up under a key
+answer kept under a key stored	answer kept under a key	an answer (version) kept and looked up under a key
+append to the capability log	capability log of a repository	the capability log of a repository: path, text, appended lines
+area of a file outside the repository	where a file outside the repository is	the area (temp dir or elsewhere) of a file outside the repository
+artifact path from its recorded form	recorded form of an artifact path	an artifact path as a record writes and reads it
+artifact path of a record entry	one recorded artifact	one artifact a record lists and the files its entry may be in
+artifact path shown	artifact path shown	an artifact path shown to the person
+artifact path under Claude Code's directory	what an artifact path is relative to	the root an artifact path is under (base or Claude Code's directory)
+artifact path under the base	what an artifact path is relative to	the root an artifact path is under (base or Claude Code's directory)
+atomic replacement of a file	atomic write of a file	a file written to a temporary sibling then renamed, with its directory made
+atomic write of a file	atomic write of a file	a file written to a temporary sibling then renamed, with its directory made
+atomic write of a state file	atomic write of a file	a file written to a temporary sibling then renamed, with its directory made
+attribution of files findings	attribution of files findings	attribution of a files enforcement's findings
+attribution of whole-project findings	comparison with a base rerun	findings compared with a base rerun one for one by key, to keep what the change caused
+base comparison of keyed candidates (06.83)	comparison with a base rerun	findings compared with a base rerun one for one by key, to keep what the change caused
+base comparison one for one by key	comparison with a base rerun	findings compared with a base rerun one for one by key, to keep what the change caused
+base copies of one type check	base copies of a type check	the base copies written for one type check and their directory name
+base copies removed after a check	directory removed when its holder ends	a scratch or copies directory removed when the value holding it is dropped
+base copy of a changed file	base copy of a path in a change	the path of a changed file's base copy
+base copy of a path	base copy of a path in a change	the path of a changed file's base copy
+base copy of a path in a change	base copy of a path in a change	the path of a changed file's base copy
+base copy path of a changed path	base copy of a path in a change	the path of a changed file's base copy
+base copy written for a check	base copies of a type check	the base copies written for one type check and their directory name
+base directory of a level	places of a level	the places apply writes at one level, and the files it touches
+base of a turn-end change	turn snapshot as a run reads it	the turn snapshot handed to a run as its base
+base run attribution	comparison with a base rerun	findings compared with a base rerun one for one by key, to keep what the change caused
+base texts of a change's files	text of a file at the base	a file's text at the change's base
+base tree copy	base tree copy	a copy of the tree at the base where an action reruns
+base tree ignored-files copy limit	largest ignored copy	the size limit for ignored files copied into a base tree
+base tree made once per run	base tree copy	a copy of the tree at the base where an action reruns
+base tree written for a rerun	base tree copy	a copy of the tree at the base where an action reruns
+base view of a call	base view of a call	the base side an extension call sees
+Bash snapshot budget	Bash snapshot budget	the time budget of a Bash snapshot
+Bash snapshot forgotten	a call's snapshot record	the record of a Bash call's snapshot: file, read, written, forgotten
+Bash snapshot record file	a call's snapshot record	the record of a Bash call's snapshot: file, read, written, forgotten
+Bash snapshot record port	a call's snapshot record	the record of a Bash call's snapshot: file, read, written, forgotten
+Bash snapshot record read	a call's snapshot record	the record of a Bash call's snapshot: file, read, written, forgotten
+Bash snapshot record written	a call's snapshot record	the record of a Bash call's snapshot: file, read, written, forgotten
+Bash snapshot tree port	working tree as a git tree	the git tree object of the current working tree, written through a private index
+Bash snapshot trees of the session	Bash snapshots of a session	the Bash snapshot trees a session keeps
+Bash snapshots directory	layout of a session store	the subdirectories and item files of a session store (bases, bash, mirror)
+Bash snapshots of a session	Bash snapshots of a session	the Bash snapshot trees a session keeps
+behaviour counts per agent	behaviour counts per agent	the behaviour counts kept per agent in the session store
+behaviour state recorded	behaviour counts per agent	the behaviour counts kept per agent in the session store
+binary file skipped by grep	whether bytes read as binary	whether a file's bytes are binary (and so skipped by grep)
+blob ids of working tree files	blob ids of working tree files	the git object ids of working-tree files
+block count reset	stop blocks budget	how many times Stop may block and when the count resets
+blocked stop keeps the turn	what Stop decided	what Stop decides, including keeping the turn after a block
+branch base enforcement in turn-end and commit	change since the branch's start	the change since the branch left its base, judged by base: branch enforcements
+branch base fallback	change since the branch's start	the change since the branch left its base, judged by base: branch enforcements
+branch base finding outside the run's change	change since the branch's start	the change since the branch left its base, judged by base: branch enforcements
+branch base forbids fix	change since the branch's start	the change since the branch left its base, judged by base: branch enforcements
+build dist env reachable by wildcards	whether wildcards reach hidden segments	whether a wildcard may match hidden or vendored path segments and literal hidden segments
+byte replacement in a buffer	copy of a file with texts replaced	a file's text with some texts replaced, written to a copy
+bytes and identity of checkout and state files	port reading repository files	the port and its implementations that read bytes and identity of checkout files
+bytes of a checkout file	port reading repository files	the port and its implementations that read bytes and identity of checkout files
+bytes of a file, none when absent	file text, none when absent	a file's bytes or text, none when the file does not exist
+bytes of a local file	port reading repository files	the port and its implementations that read bytes and identity of checkout files
+bytes of a repository file	port reading repository files	the port and its implementations that read bytes and identity of checkout files
+cache and state roots	cache and state roots	Forge's per-user cache root and state root from the environment
+cache and state roots normalised	cache and state roots	Forge's per-user cache root and state root from the environment
+cache and state roots of the environment	cache and state roots	Forge's per-user cache root and state root from the environment
+cache key header	cache key header	the Forge-version header line of a cache key
+cache root	cache and state roots	Forge's per-user cache root and state root from the environment
+cached Forge release path	path of a forge release binary	the cached path of a Forge release binary
+capability log	capability log of a repository	the capability log of a repository: path, text, appended lines
+capability log decision line	capability log of a repository	the capability log of a repository: path, text, appended lines
+capability log of a repository	capability log of a repository	the capability log of a repository: path, text, appended lines
+capability log path	capability log of a repository	the capability log of a repository: path, text, appended lines
+capability log text	capability log of a repository	the capability log of a repository: path, text, appended lines
+capability memory replaced	capability memory replaced	the capability memory written into the session store
+case files written under a directory	case files written	the files of a pack test case written under a directory
+case head commit	case head committed	the commit made in a pack test case repository, with its change written
+case head committed and change written	case head committed	the commit made in a pack test case repository, with its change written
+case packages installed once per manifest set	case packages installed once per manifest set	the one install of a test case's packages per manifest set, its marker and lock
+case repository and run state cleared	case repository and run state cleared	a pack test case's repository and its run state removed
+catalogues given this turn	catalogues given this turn	catalogues already given in this turn
+cd with no target goes home	directory a cd moves to	the working directory after cd, pushd or popd (cd alone goes home)
+change against HEAD	change since a revision	the change of the working tree against a revision (HEAD, a commit, a pull request base)
+change of a call	change of a call	the change an extension call sees
+change of a coverage	what a run judges	the coverage of a run: its change against a base, or the whole project
+change of paths against base contents	change of paths against base contents	a change built from paths and their base contents
+change read by a files job	files tree of a job	the change tree a files job reads
+change required by a change-only check	change required by a change-only check	the change a change-only check requires
+change since a revision	change since a revision	the change of the working tree against a revision (HEAD, a commit, a pull request base)
+change since the branch's start	change since the branch's start	the change since the branch left its base, judged by base: branch enforcements
+change since the turn snapshot	change since the turn snapshot	the turn-end change against the turn snapshot
+change that base: branch enforcements judge	change since the branch's start	the change since the branch left its base, judged by base: branch enforcements
+changed files there now	changed files there now	the changed paths in a unit that still exist
+changed line hunks of two texts	lines changed between two texts	the changed line hunks between two texts (Myers diff)
+changed paths in the unit	changed files there now	the changed paths in a unit that still exist
+changed paths of the working tree	changed paths of the working tree	the paths git status reports as changed in the working tree
+changed paths of the working tree (git status)	changed paths of the working tree	the paths git status reports as changed in the working tree
+checkout files read from disk	port reading repository files	the port and its implementations that read bytes and identity of checkout files
+checkout reader	port reading repository files	the port and its implementations that read bytes and identity of checkout files
+CI command lines	CI command lines	the CI command lines of a machine report
+Claude Code directory as records write it	places of a level	the places apply writes at one level, and the files it touches
+clean relative path under a root (refused when it escapes)	relative path contained under a root	a relative path accepted only when it stays clean and under its root, refused when it escapes
+cleanup of run and rule state directories	directory removed when its holder ends	a scratch or copies directory removed when the value holding it is dropped
+cold-cache command in the harness	command with a cold cache	a harness command or session run with a private empty tool cache
+command with a cold cache	command with a cold cache	a harness command or session run with a private empty tool cache
+commit change	change since a revision	the change of the working tree against a revision (HEAD, a commit, a pull request base)
+commit during the turn	commit during the turn	a commit made during the turn
+comparison key of a candidate with a base run's	comparison with a base rerun	findings compared with a base rerun one for one by key, to keep what the change caused
+comparison of only-elsewhere diagnostics with a base rerun	comparison with a base rerun	findings compared with a base rerun one for one by key, to keep what the change caused
+comparison with a base rerun	comparison with a base rerun	findings compared with a base rerun one for one by key, to keep what the change caused
+Comparisons with a base: the branch's change for `base: branch` enforcements, and a `run` whose findings are only in unc	comparison with a base rerun	findings compared with a base rerun one for one by key, to keep what the change caused
+compiled condition globs	globs the plan's conditions read	the globs and files the plan's conditions read, compiled, with the files they matched
+compiled file glob list	name glob list	a list of globs over file names (no exclusion)
+compiled file glob list of a data entry	name glob list	a list of globs over file names (no exclusion)
+compiled glob	compiled glob of a pattern	a pattern compiled into a matcher (literal or regex) as written
+compiled glob cache	process cache of compiled globs	the process-wide cache of compiled glob patterns
+compiled glob of a pattern	compiled glob of a pattern	a pattern compiled into a matcher (literal or regex) as written
+compiled glob piece	regex of a glob	the regular expression source a glob compiles to, piece by piece
+compiled name glob list	name glob list	a list of globs over file names (no exclusion)
+concurrent hook updates	concurrent update of a shared state file	whether read-modify-write of a shared state file is serialised across hooks
+concurrent update of a shared state file	concurrent update of a shared state file	whether read-modify-write of a shared state file is serialised across hooks
+condition globs as written	globs the plan's conditions read	the globs and files the plan's conditions read, compiled, with the files they matched
+condition inputs with their matched files	globs the plan's conditions read	the globs and files the plan's conditions read, compiled, with the files they matched
+config ratchet	config ratchet	the ratchet of a config enforcement
+config root	config root	Forge's per-user configuration directory
+config root of the sandbox	config root	Forge's per-user configuration directory
+content hash of a pack file	content hash of a pack file	the content hash of a pack file
+contents at a revision	file content at a revision	the bytes of a file at a revision, none when absent there
+contents at the turn	contents at the turn's start	a path's contents at the turn's start
+contents at the turn's start	contents at the turn's start	a path's contents at the turn's start
+contents of the turn snapshot	contents of the turn snapshot	what the turn snapshot holds and leaves out
+copy of a file with texts replaced	copy of a file with texts replaced	a file's text with some texts replaced, written to a copy
+copy of the base tree for a run	base tree copy	a copy of the tree at the base where an action reruns
+coverage of a request	what a run judges	the coverage of a run: its change against a base, or the whole project
+cross-run answer cache	cross-run answer cache	the version cache that keeps answers of commands across runs, its file and entries
+current bytes of a path	file text, none when absent	a file's bytes or text, none when the file does not exist
+debug log line appended	debug log line appended	a line written to Forge's debug log
+debug text of the memory	debug text of the memory	the debug rendering of the memory
+default branch	default branch of a repository	the branch a repository treats as default (main, master or origin's)
+default branch of a repository	default branch of a repository	the branch a repository treats as default (main, master or origin's)
+deleted paths of a change	deleted paths of a change	the paths a change deleted
+delivered prompt	delivered prompt	the prompt delivered to the agent
+diagnostic attribution by file	whether a finding is in or about a changed file	whether a finding lies in or is attributed to a changed file
+direct file system access in pack code	pack code's view of a directory's files	the read-only file view pack code gets, and pack code reading the file system directly
+directories above a path	directories at and above a directory	the walk from a directory up to the repository root (ancestors of a path)
+directories at and above a directory	directories at and above a directory	the walk from a directory up to the repository root (ancestors of a path)
+directories condor never scans	paths that are Forge's, git's or Claude Code's own	paths under .forge, .git or .claude that are never sources, never part of a change and never collected
+directories from a directory up to the root	directories at and above a directory	the walk from a directory up to the repository root (ancestors of a path)
+directories from a unit up to the root	directories at and above a directory	the walk from a directory up to the repository root (ancestors of a path)
+directories never the project's	paths that are Forge's, git's or Claude Code's own	paths under .forge, .git or .claude that are never sources, never part of a change and never collected
+directories up to the root	directories at and above a directory	the walk from a directory up to the repository root (ancestors of a path)
+directory a cd, pushd or popd moves to	directory a cd moves to	the working directory after cd, pushd or popd (cd alone goes home)
+directory a view reads	pack code's view of a directory's files	the read-only file view pack code gets, and pack code reading the file system directly
+directory after cd	directory a cd moves to	the working directory after cd, pushd or popd (cd alone goes home)
+directory after cd <target>	directory a cd moves to	the working directory after cd, pushd or popd (cd alone goes home)
+directory and parents created	directory and parents created	a directory created with its parents before a write
+directory entry	directory entry	one entry of a directory and what it is
+directory of a Dir when known	known directory of a command's place	the directory of a guard Dir value when it is statically known
+directory of a relative path	directory of a relative path	the directory part of a relative path
+directory of a repository path	directory of a relative path	the directory part of a relative path
+directory of a test project	directory of a test project	the cache directory of a pack test project, named by hash digits
+directory of a tool release	directory of a tool release	the cache directory a tool release is installed in
+directory removed when its holder ends	directory removed when its holder ends	a scratch or copies directory removed when the value holding it is dropped
+display form of a path	display form of a path	a path shown root-relative or ~-relative
+display form of a path for the selector	display form of a path	a path shown root-relative or ~-relative
+distance between a directory and a file	distance between a directory and a file	how many directories separate a file from a directory
+downloads configuration file	downloads configuration file	the person's downloads configuration file
+empty turn	turn lifecycle state	the turn's state and data
+entries of a directory matching a one-name glob	entries of a directory matching a one-name glob	the sorted entries of a directory whose name matches a one-segment pattern
+entries of a directory matching a one-segment glob	entries of a directory matching a one-name glob	the sorted entries of a directory whose name matches a one-segment pattern
+entries of a directory matching a one-star pattern	entries of a directory matching a one-name glob	the sorted entries of a directory whose name matches a one-segment pattern
+entries of a directory matching a pattern	entries of a directory matching a one-name glob	the sorted entries of a directory whose name matches a one-segment pattern
+entries of a directory, by name	entries of a directory, by name	the entries of a directory listed by name
+entries of a file pattern list	file-pattern list with roles, anchors and exclusions	a file pattern list of globs, @role entries, /anchors and ! exclusions
+entries of a glob list	glob list with exclusions	a list of globs compiled with ! exclusion entries, in a dialect
+entries of a record file	entries of a record file	the entries of a harness record file
+entries the version cache keeps	version cache size	how many entries the version cache keeps
+entry of the version cache	cross-run answer cache	the version cache that keeps answers of commands across runs, its file and entries
+error for a left-behind patch	unstaged edits put back	the unstaged patch applied back, and the error for a left-behind patch
+errors of state reads turned into defaults	errors of state reads turned into defaults	whether an unreadable or corrupt state file is an error or reads as empty
+every file below a directory	every file below a directory	the recursive listing of files below a directory (skipping desktop litter)
+everything recorded at one level	records of a level	the record stores of a level that exist on disk
+everything the session remembers	session store	everything one session's store holds and its loading
+excluding paths from git's listing	excluding paths from git's listing	paths added to git's info/exclude so git does not list them
+exclusive lock on a cache directory (pack test projects)	case packages installed once per manifest set	the one install of a test case's packages per manifest set, its marker and lock
+executable named on PATH	first executable on PATH	the first executable of a name on a search path
+executable named X below a directory	executable named X below a directory	the first executable of a name found below a directory
+facts directory	facts directory	the directory of kept facts
+failed Bash call collected	failed Bash call collected	a failed Bash call's files collected
+failure memory of installs	remembered install failures	the failure memory of tool installs: path, key, read, remembered and forgotten
+fields of Forge's own stored files	fields of Forge's own stored files	serde defaults on fields of Forge's own stored files
+file a recorded artifact is in	one recorded artifact	one artifact a record lists and the files its entry may be in
+file a tool changed	a path taken into the change	a file a tool rewrote taken into the run's change
+file bytes or none	file text, none when absent	a file's bytes or text, none when the file does not exist
+file content at a revision	file content at a revision	the bytes of a file at a revision, none when absent there
+file contents at a revision	file content at a revision	the bytes of a file at a revision, none when absent there
+file I/O error with path	file I/O error at a path	an I/O failure carrying the path it happened at (cannot read / cannot write)
+file identity	identity of a file	the stamp (size, mtime, ctime, inode) that tells a file changed without reading it
+file identity by default	identity of a file	the stamp (size, mtime, ctime, inode) that tells a file changed without reading it
+file modification time set to the past	file modification time set to the past	a file's modification time set to a fixed past time (tests)
+file name of a path	file name of a path	the last component of a path or command name
+file name without its last extension	file name without its last extension	a file name with its last extension removed
+file names never part of a pack	file names never part of a pack	desktop litter file names never part of a pack
+file of a store item	layout of a session store	the subdirectories and item files of a session store (bases, bash, mirror)
+file of the version cache	cross-run answer cache	the version cache that keeps answers of commands across runs, its file and entries
+file or directory apply touches	places of a level	the places apply writes at one level, and the files it touches
+file outside the repository mirrored	outside mirror of a file	the copy of a file outside the repository kept to compare with, and the mirror emptied
+file pattern list of entries	file-pattern list with roles, anchors and exclusions	a file pattern list of globs, @role entries, /anchors and ! exclusions
+file set and compare	file set and compare	the files enforcement's set and compare forms
+file system reads in a pure layer	port reading repository files	the port and its implementations that read bytes and identity of checkout files
+file text at the turn's base	contents at the turn's start	a path's contents at the turn's start
+file text read lossily	file text read lossily	a file's text read with invalid UTF-8 replaced
+file text, none when absent	file text, none when absent	a file's bytes or text, none when the file does not exist
+file unreadable at a path	file I/O error at a path	an I/O failure carrying the path it happened at (cannot read / cannot write)
+file unwritable at a path	file I/O error at a path	an I/O failure carrying the path it happened at (cannot read / cannot write)
+file URI percent-encoded set	path of a file URL	the path a file:// URI names, percent-decoded
+file write failure	file I/O error at a path	an I/O failure carrying the path it happened at (cannot read / cannot write)
+File writes that readers never see half-done: a temporary sibling, then a rename; copies with texts replaced	atomic write of a file	a file written to a temporary sibling then renamed, with its directory made
+file written with its directories	atomic write of a file	a file written to a temporary sibling then renamed, with its directory made
+file written with its directories made	atomic write of a file	a file written to a temporary sibling then renamed, with its directory made
+file-pattern list compiled (@role, /anchor, !exclude)	file-pattern list with roles, anchors and exclusions	a file pattern list of globs, @role entries, /anchors and ! exclusions
+file-system-safe name of an id or a unit path	name used as a path component	an id, unit path or session id made safe to use as a file name
+file-system-safe name of an id or unit path	name used as a path component	an id, unit path or session id made safe to use as a file name
+files a call changed	files a call changed	the files an edit or Bash call changed
+files a call changed recorded	files a call changed recorded	the files a call changed written into the store
+files a rule may be given	job's files in scope	the files of a job in its scope, and the files a rule may be given
+files added or modified between trees	files changed between two trees	the paths added or modified between two git trees
+files below a directory	every file below a directory	the recursive listing of files below a directory (skipping desktop litter)
+files below a directory by relative path	every file below a directory	the recursive listing of files below a directory (skipping desktop litter)
+files below a directory, skipping desktop litter	every file below a directory	the recursive listing of files below a directory (skipping desktop litter)
+files below a pack directory, skipping desktop litter	every file below a directory	the recursive listing of files below a directory (skipping desktop litter)
+files changed between trees port	files changed between two trees	the paths added or modified between two git trees
+files changed between two trees	files changed between two trees	the paths added or modified between two git trees
+files git sees with the change undone	base tree copy	a copy of the tree at the base where an action reruns
+files ls-files lists	repository files listed by git	the files git ls-files lists for a repository
+files never collected	paths that are Forge's, git's or Claude Code's own	paths under .forge, .git or .claude that are never sources, never part of a change and never collected
+files never part of a change	paths that are Forge's, git's or Claude Code's own	paths under .forge, .git or .claude that are never sources, never part of a change and never collected
+files that make a directory a project	nearest project directory	the nearest directory holding forge.lock or forge.yaml up to the repository root
+files the condition globs matched	globs the plan's conditions read	the globs and files the plan's conditions read, compiled, with the files they matched
+files the plan's conditions read	globs the plan's conditions read	the globs and files the plan's conditions read, compiled, with the files they matched
+files the turn created and changed	files the turn created and changed	the files the turn created and changed, given to the reviewer
+files tree of a job	files tree of a job	the change tree a files job reads
+finding as base attribution sees it	comparison with a base rerun	findings compared with a base rerun one for one by key, to keep what the change caused
+findings beyond the base's count per file and key	comparison with a base rerun	findings compared with a base rerun one for one by key, to keep what the change caused
+findings held for a batch	findings held for a batch	findings held in the session store until released
+findings the change caused against a base run, by key	comparison with a base rerun	findings compared with a base rerun one for one by key, to keep what the change caused
+fingerprint line of a file	fingerprint line of a file	the fingerprint line of a file or of every file below a directory
+fingerprint lines of a directory tree	fingerprint line of a file	the fingerprint line of a file or of every file below a directory
+fingerprint of a server configuration	fingerprint of a server configuration	the fingerprint that tells a server's configuration changed
+fingerprint of a session plan's inputs	key of the session plan	the key of a cached session plan from the fingerprint of its inputs
+first executable named on the search path	first executable on PATH	the first executable of a name on a search path
+first executable named X on a PATH	first executable on PATH	the first executable of a name on a search path
+first executable on PATH	first executable on PATH	the first executable of a name on a search path
+first executable on PATH outside Forge's launchers	PATH without Forge's launchers	the search path or executable lookup with Forge's own launcher directories left out
+first existing config of a runner	first existing config of a runner	the first config file of a test runner that exists
+forbidden files	forbidden files	the forbidden files enforcement
+Forge cache root inside the shared cache	cache and state roots	Forge's per-user cache root and state root from the environment
+Forge cache root of the sandbox	cache and state roots	Forge's per-user cache root and state root from the environment
+forge home of the environment	cache and state roots	Forge's per-user cache root and state root from the environment
+Forge state root of the sandbox	cache and state roots	Forge's per-user cache root and state root from the environment
+Forge version a repository pins	Forge version a record pins	the Forge version the lock or shared record pins
+Forge version the lock pins	Forge version a record pins	the Forge version the lock or shared record pins
+Forge version the shared record pins	Forge version a record pins	the Forge version the lock or shared record pins
+Forge's directory in a repository	Forge's directory layout in a repository	where .forge and its subdirectories (personal, tools) are in a repository
+Forge's directory layout in a repository (.forge and its outputs)	Forge's directory layout in a repository	where .forge and its subdirectories (personal, tools) are in a repository
+Forge's per-user directories: the cache root of re-downloadable files and the state root of per-repository and per-sessi	layout of the state and cache roots	where every state and cache file lives under the roots, owned by Home
+Forge, git and Claude directories never sources	paths that are Forge's, git's or Claude Code's own	paths under .forge, .git or .claude that are never sources, never part of a change and never collected
+formatted base copies kept with the snapshot	added lines against formatted base copies	added lines judged against base copies as their formatters write them
+forms of a files enforcement	forms of a files enforcement	the forms a files enforcement takes
+freshness stamp of a file	identity of a file	the stamp (size, mtime, ctime, inode) that tells a file changed without reading it
+git attribute test spec (name, name=value, !)	git attribute test spec	the parsed form of a git attribute test (name, name=value, !name)
+git attribute values / ignored paths	git attribute values of paths	the values of git attributes for a set of paths (check-attr, in batches)
+git attribute values of paths	git attribute values of paths	the values of git attributes for a set of paths (check-attr, in batches)
+git check-attr batch size	git attribute values of paths	the values of git attributes for a set of paths (check-attr, in batches)
+git command failed	git failure	a git command that failed, with status and stderr
+git commands outside the Git port	git commands outside the Git port	raw git argument vectors built outside forge-core's Git port
+git executable	git executable	the real git binary Forge runs, resolved once (behind the macOS shim)
+git failure	git failure	a git command that failed, with status and stderr
+git failure in a run	git failure	a git command that failed, with status and stderr
+git invocation of a Bash snapshot	git invocation with Forge's flags	a git command line with the -c flags Forge always passes
+git invocation with forge flags	git invocation with Forge's flags	a git command line with the -c flags Forge always passes
+git invocation with Forge's flags	git invocation with Forge's flags	a git command line with the -c flags Forge always passes
+git not installed	git not installed	the failure when git is not installed
+git not installed error	git not installed	the failure when git is not installed
+git object and index paths	path inside the git directory	the location of a file under the repository's git directory (objects, index, patches)
+git port	git port	Forge's one access to git: the port, its state and the environment it is built from
+git port of the environment	git port	Forge's one access to git: the port, its state and the environment it is built from
+git port state	git port	Forge's one access to git: the port, its state and the environment it is built from
+git repository handle of the tree	git repository handle	a git repository opened at its root, the handle runs operate on
+Git, through Proc: the real git binary resolved once, and the repository operations the spec needs	git port	Forge's one access to git: the port, its state and the environment it is built from
+glob anchored under a directory	glob anchored under a directory	a glob made relative to a unit or repository directory
+glob and role list	file-pattern list with roles, anchors and exclusions	a file pattern list of globs, @role entries, /anchors and ! exclusions
+glob as written	compiled glob of a pattern	a pattern compiled into a matcher (literal or regex) as written
+glob compile failure	glob compile failure	the error of a glob that does not compile
+glob dialect	glob dialect	the one glob syntax and which variant (repository files or names) a site uses
+glob invalid	glob compile failure	the error of a glob that does not compile
+glob list compiled in a dialect	glob list with exclusions	a list of globs compiled with ! exclusion entries, in a dialect
+glob list compiled with exclusions	glob list with exclusions	a list of globs compiled with ! exclusion entries, in a dialect
+glob list of entries	glob list with exclusions	a list of globs compiled with ! exclusion entries, in a dialect
+glob list prefixes	file-pattern list with roles, anchors and exclusions	a file pattern list of globs, @role entries, /anchors and ! exclusions
+glob list with @roles, /anchors and ! exclusions	file-pattern list with roles, anchors and exclusions	a file pattern list of globs, @role entries, /anchors and ! exclusions
+glob list with exclusions	glob list with exclusions	a list of globs compiled with ! exclusion entries, in a dialect
+glob list with exclusions of patterns	glob list with exclusions	a list of globs compiled with ! exclusion entries, in a dialect
+glob list with roles, anchors and exclusions	file-pattern list with roles, anchors and exclusions	a file pattern list of globs, @role entries, /anchors and ! exclusions
+glob matcher	compiled glob of a pattern	a pattern compiled into a matcher (literal or regex) as written
+glob or role entry	file-pattern list with roles, anchors and exclusions	a file pattern list of globs, @role entries, /anchors and ! exclusions
+glob rules at every site	glob dialect	the one glob syntax and which variant (repository files or names) a site uses
+glob to regex compiler	regex of a glob	the regular expression source a glob compiles to, piece by piece
+globs and roles of a call matcher	file-pattern list with roles, anchors and exclusions	a file pattern list of globs, @role entries, /anchors and ! exclusions
+globs and roles of a call matcher's files	file-pattern list with roles, anchors and exclusions	a file pattern list of globs, @role entries, /anchors and ! exclusions
+globs and roles of a file list	file-pattern list with roles, anchors and exclusions	a file pattern list of globs, @role entries, /anchors and ! exclusions
+globs matching repository files	glob list with exclusions	a list of globs compiled with ! exclusion entries, in a dialect
+globs of file names (hidden names matched)	glob list with exclusions	a list of globs compiled with ! exclusion entries, in a dialect
+globs the plan's conditions read	globs the plan's conditions read	the globs and files the plan's conditions read, compiled, with the files they matched
+hash digits of a test project dir	directory of a test project	the cache directory of a pack test project, named by hash digits
+hash of a file from its observation	hash of a file's text	the content hash of a file's text (memory, identity of a synced text)
+hash of a file's text	hash of a file's text	the content hash of a file's text (memory, identity of a synced text)
+head commit	commit a revision names	the object id a revision (HEAD included) names
+HEAD commit	commit a revision names	the object id a revision (HEAD included) names
+HEAD of the repository	commit a revision names	the object id a revision (HEAD included) names
+held findings released	findings held for a batch	findings held in the session store until released
+hex digits	sha256 hex of bytes or a file	the lowercase hex SHA-256 of bytes, a text or a file
+hidden segment guard pattern	hidden-segment guard of a wildcard	the regex guard that stops a wildcard from matching a hidden path segment
+hidden segment guard regex	hidden-segment guard of a wildcard	the regex guard that stops a wildcard from matching a hidden path segment
+hidden-segment guard of a wildcard	hidden-segment guard of a wildcard	the regex guard that stops a wildcard from matching a hidden path segment
+hierarchy declarations cached when they cannot change	hierarchy declarations cached	type hierarchy declarations cached while they cannot change
+home directory	home directory	the person's home directory
+home directory and per-user config directory of a machine path	path of a machine input	the path of a machine-level input with ~ and {config_dir} expanded
+home directory error message	no cache or state root found	the failure when the home directory, cache root or state root cannot be found
+home directory not found	no cache or state root found	the failure when the home directory, cache root or state root cannot be found
+home of a tool server	place of a server on disk	the directory and files of a server (home, log, starting mark, supervision record)
+hook decisions performing state writes	hook decisions performing state writes	hook decision code that writes state
+how a Stop run went	how a Stop run went	the outcome of a Stop run, including one that cannot run
+how the last stop went	how the last stop went	the last Stop outcome kept for a tree, and Stop on an unchanged, passed or failed tree
+identities of an ask's inputs	identity of a file	the stamp (size, mtime, ctime, inode) that tells a file changed without reading it
+identities of kept paths and globs	identity of a file	the stamp (size, mtime, ctime, inode) that tells a file changed without reading it
+identity hash of a text	hash of a file's text	the content hash of a file's text (memory, identity of a synced text)
+identity of a file	identity of a file	the stamp (size, mtime, ctime, inode) that tells a file changed without reading it
+identity of a file (changed without reading it)	identity of a file	the stamp (size, mtime, ctime, inode) that tells a file changed without reading it
+identity of a kept file answer	identity of a file	the stamp (size, mtime, ctime, inode) that tells a file changed without reading it
+identity of a whole-project finding across runs	comparison with a base rerun	findings compared with a base rerun one for one by key, to keep what the change caused
+identity of an executable	identity of a file	the stamp (size, mtime, ctime, inode) that tells a file changed without reading it
+ignored files of the repository	ignored files of the repository	the files git ignores in the working tree (ls-files --ignored)
+immutable files	immutable files	the immutable files enforcement
+include or exclude entry	glob list with exclusions	a list of globs compiled with ! exclusion entries, in a dialect
+include path of a file as a config names it	include path of a file as a config names it	the path a config file names an included file by
+include/exclude match of a glob list	whether a path matches a glob list	whether a path matches an including entry and no excluding one
+inputs of a session plan by level	key of the session plan	the key of a cached session plan from the fingerprint of its inputs
+inputs of a Stop decision	inputs of a Stop decision	what a Stop decision reads
+install directory of a pin	install directory of a pin	the directory a pinned tool is installed in
+install failure remembered	remembered install failures	the failure memory of tool installs: path, key, read, remembered and forgotten
+install failure remembered or forgotten	remembered install failures	the failure memory of tool installs: path, key, read, remembered and forgotten
+install lifecycle of a cache directory	install lifecycle of a cache directory	the install state of a cache directory (absent, incomplete, installed, failed)
+install marker file	install-complete marker	the file whose presence means a package install completed
+install marker written by packages	install-complete marker	the file whose presence means a package install completed
+install-complete marker of a package install	install-complete marker	the file whose presence means a package install completed
+installed environments linked into a case repository	installed environments linked into a case repository	package environments of a pack test case linked into its case repository
+intersection of line ranges	intersection of line ranges	the overlap of two sets of line ranges
+io error of a run	file I/O error at a path	an I/O failure carrying the path it happened at (cannot read / cannot write)
+io failure at a path	file I/O error at a path	an I/O failure carrying the path it happened at (cannot read / cannot write)
+item as a repository path	repository path of a path relative to a directory	a directory-relative or unit-relative path joined to its directory and normalised into a repository path
+item file discovery	every file below a directory	the recursive listing of files below a directory (skipping desktop litter)
+items of the session store	session store	everything one session's store holds and its loading
+job's files in scope	job's files in scope	the files of a job in its scope, and the files a rule may be given
+join of relative paths	repository path of a path relative to a directory	a directory-relative or unit-relative path joined to its directory and normalised into a repository path
+JSON file read, default when absent	JSON state file read and written	a state file kept as JSON, read with a default when absent and written privately
+JSON state file read and written	JSON state file read and written	a state file kept as JSON, read with a default when absent and written privately
+JSON value of a recorded value	recorded value	a recorded JSON value and its value/json keys
+keeping a pattern's answer	kept answer of a pattern over a file	the kept answer of a pattern over a file
+keeping formatted base copies	added lines against formatted base copies	added lines judged against base copies as their formatters write them
+keeping the files' roles	roles kept in memory	the file roles kept in memory and recalled
+keeping the roles	roles kept in memory	the file roles kept in memory and recalled
+keeping what was observed	writing the memory	the memory written back, including when the files are dropped
+keeping what was observed when the files are dropped	writing the memory	the memory written back, including when the files are dropped
+kept answer of a pattern over a file	kept answer of a pattern over a file	the kept answer of a pattern over a file
+kept answer of an ask way	kept answer of an ask way	the kept answer of an environment ask
+kept index of file roles	roles kept in memory	the file roles kept in memory and recalled
+kept launch and activation state read and written	kept launch and activation state	the launch and activation answers kept per session plan
+kept observations of a repository file	a file as observed	what Forge observed of one file (identity, hash, answers) and its state in this process
+kept version cache	cross-run answer cache	the version cache that keeps answers of commands across runs, its file and entries
+kept version of an executable	answer kept under a key	an answer (version) kept and looked up under a key
+key of a kept answer of a command	key of a kept answer of a command	the key a command's kept answer is stored under
+key of a pin in the failure memory	remembered install failures	the failure memory of tool installs: path, key, read, remembered and forgotten
+key of a version answer	key of a kept answer of a command	the key a command's kept answer is stored under
+key of the role index	key of the role index	the key of the kept role index
+key of the session plan	key of the session plan	the key of a cached session plan from the fingerprint of its inputs
+keyed comparison of a run with its base rerun	comparison with a base rerun	findings compared with a base rerun one for one by key, to keep what the change caused
+keys comparison operations	keys comparison operations	the comparison operations of a keys enforcement
+keys requirement operations	keys requirement operations	the requirement operations of a keys enforcement
+largest ignored copy	largest ignored copy	the size limit for ignored files copied into a base tree
+last outcome at Stop	how the last stop went	the last Stop outcome kept for a tree, and Stop on an unchanged, passed or failed tree
+last outcome at Stop for a tree	how the last stop went	the last Stop outcome kept for a tree, and Stop on an unchanged, passed or failed tree
+last path component	file name of a path	the last component of a path or command name
+last path component of a command name	file name of a path	the last component of a path or command name
+launcher directory of a tool	launcher directory of a tool	the directory of Forge's launcher scripts for a tool
+launcher never reads the user record	user record file name	the user record's file name and paths
+launches of a repository	kept launch and activation state	the launch and activation answers kept per session plan
+layout of a session store	layout of a session store	the subdirectories and item files of a session store (bases, bash, mirror)
+level of the places	places of a level	the places apply writes at one level, and the files it touches
+lexical normal form of a path	lexical normal form of a path	a path with . and .. segments resolved lexically, symbolic links never followed
+line appended to a log file	lines appended to a log file	a line appended to a log file, its directory made
+Line diffs: git's Myers diff with its line heuristics, the one diff that says which lines a change added or removed	lines changed between two texts	the changed line hunks between two texts (Myers diff)
+lines a change removed	lines a change removed	the lines a change removed from a file
+lines appended to a file	lines appended to a log file	a line appended to a log file, its directory made
+lines appended to a log file	lines appended to a log file	a line appended to a log file, its directory made
+lines changed between two texts	lines changed between two texts	the changed line hunks between two texts (Myers diff)
+link to a socket	socket of a server	the socket path of a server or the type service of a repository
+literal segment reaching hidden path	whether wildcards reach hidden segments	whether a wildcard may match hidden or vendored path segments and literal hidden segments
+lock file of a release	lock file opened for a lock	a lock file opened (directory made) for an exclusive cross-process lock
+lock file opened for a lock	lock file opened for a lock	a lock file opened (directory made) for an exclusive cross-process lock
+lock file opened for flock	lock file opened for a lock	a lock file opened (directory made) for an exclusive cross-process lock
+lock files of directories or nearest ancestors	nearest directory at or above holding a file of a set	the closest ancestor directory that holds a marker or one of a set of files
+lock of a forge release	lock of a release	the lock path of a Forge or tool release install
+lock of a tool release	lock of a release	the lock path of a Forge or tool release install
+log file of a repository's server	server log of a repository	the log file of a repository's server
+lossy text of a file	file text read lossily	a file's text read with invalid UTF-8 replaced
+machine record of a repository	machine record path of a repository	where a repository's machine record is
+machine record path	machine record path of a repository	where a repository's machine record is
+machine record path of a level	machine record path of a repository	where a repository's machine record is
+machine record path of a repository	machine record path of a repository	where a repository's machine record is
+machine record path under a state root	machine record path of a repository	where a repository's machine record is
+marker of a completed install	case packages installed once per manifest set	the one install of a test case's packages per manifest set, its marker and lock
+memory bytes and their time	memory kept in a state file	the port that recalls and keeps the memory in its state file
+memory file	memory file of a repository	the file holding Forge's memory of a repository's files
+memory file of a repository	memory file of a repository	the file holding Forge's memory of a repository's files
+memory kept by this Forge	memory of observed files	what Forge observed of the repository's files, kept between commands
+memory kept in a state file	memory kept in a state file	the port that recalls and keeps the memory in its state file
+memory lock	memory lock	the lock of the memory
+memory of one command	what a command read of the files	what one command or computation read of the files
+merge base of two revisions	merge base of two revisions	the common ancestor commit of two revisions
+modification time of a path	modification time of a path	a path's modification time since the epoch
+modification times of every file below a directory	modification times of every file below a directory	the modification time of each file below a directory
+module dependency direction in forge-model::(root)	module dependency direction in forge-model	the dependency direction among forge-model's root modules
+module path below package markers	module path below package markers	the dotted module path of a file under package marker files
+name globs of a file set	name glob list	a list of globs over file names (no exclusion)
+name of the selector configuration file	selector configuration file	the person's selector configuration file and its name
+name used as a path component	name used as a path component	an id, unit path or session id made safe to use as a file name
+nearest ancestor directory holding a file of a set	nearest directory at or above holding a file of a set	the closest ancestor directory that holds a marker or one of a set of files
+nearest chart directory holding a path	nearest directory at or above holding a file of a set	the closest ancestor directory that holds a marker or one of a set of files
+nearest directory at or above holding a file of a set	nearest directory at or above holding a file of a set	the closest ancestor directory that holds a marker or one of a set of files
+nearest directory holding a marker	nearest directory at or above holding a file of a set	the closest ancestor directory that holds a marker or one of a set of files
+nearest file at or above the unit	nearest directory at or above holding a file of a set	the closest ancestor directory that holds a marker or one of a set of files
+nearest forge.lock up to the git root	nearest project directory	the nearest directory holding forge.lock or forge.yaml up to the repository root
+nearest project directory	nearest project directory	the nearest directory holding forge.lock or forge.yaml up to the repository root
+no cache root	no cache or state root found	the failure when the home directory, cache root or state root cannot be found
+no root found	no cache or state root found	the failure when the home directory, cache root or state root cannot be found
+norm updates recorded as told	norm updates recorded	norm updates written into the session store as told
+normal form of a relative path	lexical normal form of a path	a path with . and .. segments resolved lexically, symbolic links never followed
+not-enforced rules recorded	not-enforced rules recorded	not-enforced rules written into the session store
+notes directory of a level	notes file of a level	the hooks notes file of a level
+notes file name	notes file of a level	the hooks notes file of a level
+notes file of a level	notes file of a level	the hooks notes file of a level
+now or base	text of a file on a side of a change	a file's text on the base or the current side of a change
+object id a revision names	commit a revision names	the object id a revision (HEAD included) names
+old test leftovers pruned by age	old test leftovers pruned by age	test runs and test projects removed when older than an age
+old test runs and test projects removed	old test leftovers pruned by age	test runs and test projects removed when older than an age
+one entry of a glob list	file-pattern list with roles, anchors and exclusions	a file pattern list of globs, @role entries, /anchors and ! exclusions
+one glob of a list	glob list with exclusions	a list of globs compiled with ! exclusion entries, in a dialect
+one record store read	record store read	a record store (forge.lock, machine record) read from TOML
+one recorded artifact	one recorded artifact	one artifact a record lists and the files its entry may be in
+one session's store	session store	everything one session's store holds and its loading
+one store as read	record store read	a record store (forge.lock, machine record) read from TOML
+one store item and its file	session store	everything one session's store holds and its loading
+one store's parse	record store read	a record store (forge.lock, machine record) read from TOML
+one store's text	record store text written	the TOML text of a record store
+one uncommitted path of the base	uncommitted paths at turn start	the paths uncommitted at turn start, with whether git tracked them
+outcome of a failed base comparison	why a comparison could not be made	the reason a base comparison failed
+outside mirror directory	layout of a session store	the subdirectories and item files of a session store (bases, bash, mirror)
+outside mirror emptied	outside mirror of a file	the copy of a file outside the repository kept to compare with, and the mirror emptied
+pair companion	pair companion	the companion of a pair enforcement
+pair needs	pair needs	what a pair enforcement needs
+parent of a repository-relative directory	directories at and above a directory	the walk from a directory up to the repository root (ancestors of a path)
+path a shell word names	absolute path of a path a call names	the absolute path of a path written in a call or shell word, from the call's cwd with ~ and $HOME expanded
+path at turn start	contents at the turn's start	a path's contents at the turn's start
+path directory of a pin	PATH directory of a tool	the PATH directory where a tool's pinned executables are linked
+PATH directory of a pin linked	PATH directory of a tool	the PATH directory where a tool's pinned executables are linked
+path directory of a tool	PATH directory of a tool	the PATH directory where a tool's pinned executables are linked
+path inside the git directory	path inside the git directory	the location of a file under the repository's git directory (objects, index, patches)
+path joined to a directory	repository path of a path relative to a directory	a directory-relative or unit-relative path joined to its directory and normalised into a repository path
+Path normalisation, lexical only (symbolic links are never followed here)	lexical normal form of a path	a path with . and .. segments resolved lexically, symbolic links never followed
+path of a file uri	path of a file URL	the path a file:// URI names, percent-decoded
+path of a file URL	path of a file URL	the path a file:// URI names, percent-decoded
+path of a forge release binary	path of a forge release binary	the cached path of a Forge release binary
+path of a machine input	path of a machine input	the path of a machine-level input with ~ and {config_dir} expanded
+path of a relative path under a root, refused when it escapes	relative path contained under a root	a relative path accepted only when it stays clean and under its root, refused when it escapes
+path of a repository's machine record	machine record path of a repository	where a repository's machine record is
+path of a state or cache file	kept launch and activation state	the launch and activation answers kept per session plan
+path of the install failure memory	remembered install failures	the failure memory of tool installs: path, key, read, remembered and forgotten
+path of the run scratch directory	run scratch directory	the per-run scratch directory under the repository state
+path of the unstaged patch	unstaged patch file	the name and path of the unstaged patch file
+path prefixes a tool prints	path prefixes a tool prints	the prefixes a tool prints before paths, stripped when reading its output
+path refused as an artifact path	relative path contained under a root	a relative path accepted only when it stays clean and under its root, refused when it escapes
+path shown relative to the repository	repository path of an absolute path	the repository-relative form of an absolute (or tool-printed) path under the repository root
+path template as a glob	path template as a glob	a related-file template turned into a glob
+path template filled from a path	path template filled from a path	a related-file template ({file},{dir},{name},{stem}) filled for a path
+path with . and .. resolved	lexical normal form of a path	a path with . and .. segments resolved lexically, symbolic links never followed
+PATH without Forge's launchers	PATH without Forge's launchers	the search path or executable lookup with Forge's own launcher directories left out
+paths a condition glob may match from some unit	globs the plan's conditions read	the globs and files the plan's conditions read, compiled, with the files they matched
+paths a diff changes	paths a diff changes	the paths a name-only diff between revisions or trees reports
+paths a snapshot leaves out	paths that are Forge's, git's or Claude Code's own	paths under .forge, .git or .claude that are never sources, never part of a change and never collected
+paths git status reports	changed paths of the working tree	the paths git status reports as changed in the working tree
+paths never part of a change (Forge's, git's and Claude Code's own)	paths that are Forge's, git's or Claude Code's own	paths under .forge, .git or .claude that are never sources, never part of a change and never collected
+paths of NUL-separated git output	paths of NUL-separated git output	the list of paths parsed from git's -z output
+paths of nul-separated output	paths of NUL-separated git output	the list of paths parsed from git's -z output
+paths of the state and cache roots' layout	layout of the state and cache roots	where every state and cache file lives under the roots, owned by Home
+paths that differ from the base	whether a change holds a path	whether a path is among a change's changed paths
+paths with uncommitted changes from before the turn	uncommitted paths at turn start	the paths uncommitted at turn start, with whether git tracked them
+pattern match attribution	pattern match attribution	attribution of pattern-match findings
+patterns of a glob list as written	glob list with exclusions	a list of globs compiled with ! exclusion entries, in a dialect
+permissions of a written file	private file and directory modes	the user-only 0700 directory and 0600 file modes of state files
+personal directory ignore file	Forge's directory layout in a repository	where .forge and its subdirectories (personal, tools) are in a repository
+phase and base of a files enforcement	phase and base of a files enforcement	the phase and base of a files enforcement
+physical form of a path	physical form of a path	a path with symbolic links resolved, also when the path or its parents do not exist yet
+physical form of a path that may not exist	physical form of a path	a path with symbolic links resolved, also when the path or its parents do not exist yet
+physical path of a maybe-missing file	physical form of a path	a path with symbolic links resolved, also when the path or its parents do not exist yet
+pin directory of a tool release	directory of a tool release	the cache directory a tool release is installed in
+pinned release unpack and lock	pinned release unpack and lock	a pinned release unpacked under its lock
+place of a server on disk	place of a server on disk	the directory and files of a server (home, log, starting mark, supervision record)
+placement of ignored files in the base tree	base tree copy	a copy of the tree at the base where an action reruns
+places Forge writes owned files	places of a level	the places apply writes at one level, and the files it touches
+places of one level	places of a level	the places apply writes at one level, and the files it touches
+places of the project level	places of a level	the places apply writes at one level, and the files it touches
+places of the user level	places of a level	the places apply writes at one level, and the files it touches
+plan cache directory of a level	plan cache file of a level	the session plan cache file of a level
+plan cache file of a level	plan cache file of a level	the session plan cache file of a level
+polarity of a glob pattern (! prefix)	glob list with exclusions	a list of globs compiled with ! exclusion entries, in a dialect
+policy case files written executable	policy case files written executable	the executable files of a policy test case
+port keeping the memory	memory kept in a state file	the port that recalls and keeps the memory in its state file
+port reading repository files	port reading repository files	the port and its implementations that read bytes and identity of checkout files
+previous case files pruned	previous case files pruned	files of an earlier test case removed
+previous copy of an outside file	outside mirror of a file	the copy of a file outside the repository kept to compare with, and the mirror emptied
+private dir mode	private file and directory modes	the user-only 0700 directory and 0600 file modes of state files
+private directory and private file modes	private file and directory modes	the user-only 0700 directory and 0600 file modes of state files
+private directory created	private directory created	a state directory created with user-only mode
+private file and directory mode	private file and directory modes	the user-only 0700 directory and 0600 file modes of state files
+private file mode	private file and directory modes	the user-only 0700 directory and 0600 file modes of state files
+private JSON file written	JSON state file read and written	a state file kept as JSON, read with a default when absent and written privately
+private modes	private file and directory modes	the user-only 0700 directory and 0600 file modes of state files
+private write into the selector directory	private file written	a state file written atomically with user-only mode
+process cache of compiled globs	process cache of compiled globs	the process-wide cache of compiled glob patterns
+process failure	process failure	a process that could not run
+prose files skipped by grep	prose files skipped by grep	which prose files grep leaves out
+pull-request change	change since a revision	the change of the working tree against a revision (HEAD, a commit, a pull request base)
+racily-clean window	racily-clean window	the modification-time window in which an identity cannot prove a file unchanged
+racy modification time window	racily-clean window	the modification-time window in which an identity cannot prove a file unchanged
+range of added lines	range of added lines	a range of added line numbers
+ratchet count over a change	ratchet count over a change	the ratchet count over a change
+reach caches invalidated at a question	reach caches invalidated	reach caches dropped when their inputs change
+read-only tool cache	tool cache layers	the tool cache layers (writable, read-only) in lookup order and their access
+read-only view of a directory	pack code's view of a directory's files	the read-only file view pack code gets, and pack code reading the file system directly
+reader of the record format (forge.lock, machine record)	record store read	a record store (forge.lock, machine record) read from TOML
+real git behind the macos shim	git executable	the real git binary Forge runs, resolved once (behind the macOS shim)
+record complete for remove	record complete for remove	a record complete enough for remove
+record content	record content	what a record contains
+record meta on the wire	record store wire format	the TOML wire shape of a record store and its entries
+record store as TOML holds it	record store wire format	the TOML wire shape of a record store and its entries
+record store from its wire	record store read	a record store (forge.lock, machine record) read from TOML
+record that cannot be used	record that cannot be used	a record refused as unparseable or unusable
+record version keys and tables	record version keys and tables	the version keys and tables of a record
+record written after changes	record written after changes	the record written after apply changes
+record's first line	record's first line	the first line of a record file
+recorded block on the wire	record store wire format	the TOML wire shape of a record store and its entries
+recorded block read	record store read	a record store (forge.lock, machine record) read from TOML
+recorded entry on the wire	record store wire format	the TOML wire shape of a record store and its entries
+recorded file on the wire	record store wire format	the TOML wire shape of a record store and its entries
+recorded form of a JSON value	recorded value	a recorded JSON value and its value/json keys
+recorded form of an artifact path	recorded form of an artifact path	an artifact path as a record writes and reads it
+recorded include on the wire	record store wire format	the TOML wire shape of a record store and its entries
+recorded include read	record store read	a record store (forge.lock, machine record) read from TOML
+recorded owned file read	record store read	a record store (forge.lock, machine record) read from TOML
+recorded runtime on the wire	record store wire format	the TOML wire shape of a record store and its entries
+recorded settings entry read	record store read	a record store (forge.lock, machine record) read from TOML
+recorded value	recorded value	a recorded JSON value and its value/json keys
+recorded value from its value/json keys	recorded value	a recorded JSON value and its value/json keys
+recording a server ended on its own	a server's supervision record	the record of a server's supervised lifecycle, read and written
+records of a level	records of a level	the record stores of a level that exist on disk
+records of this machine	records of this machine	the machine records of every repository on this machine
+recursive copy of a tree	recursive copy of a tree	a directory tree copied recursively
+recursive walk filling a tree snapshot	snapshot of a directory tree	a map from relative path to bytes of every file below a directory
+refusal of a malformed hash	whether a text is a sha256	whether a text is a well-formed (lowercase) SHA-256 hex, and its refusal
+refused record	record that cannot be used	a record refused as unparseable or unusable
+regex of a character class	regex of a glob	the regular expression source a glob compiles to, piece by piece
+regex of a literal character	regex of a glob	the regular expression source a glob compiles to, piece by piece
+regex of a non-hidden segment	hidden-segment guard of a wildcard	the regex guard that stops a wildcard from matching a hidden path segment
+regex of a star run	regex of a glob	the regular expression source a glob compiles to, piece by piece
+regex of brace alternatives	regex of a glob	the regular expression source a glob compiles to, piece by piece
+regex source of a glob	regex of a glob	the regular expression source a glob compiles to, piece by piece
+related file text without comment lines	related file text without comment lines	a related file's text with its comment lines removed
+related files naming	related files naming	how related files are named
+related template filled for a path	path template filled from a path	a related-file template ({file},{dir},{name},{stem}) filled for a path
+relative path of an artifact path	relative path of an artifact path	an artifact path's relative part
+remembered install failures	remembered install failures	the failure memory of tool installs: path, key, read, remembered and forgotten
+removal of the run scratch directory	directory removed when its holder ends	a scratch or copies directory removed when the value holding it is dropped
+removed lines of a file	lines a change removed	the lines a change removed from a file
+repo id	short id of a physical path	the 16-hex repository id hashed from a physical root path
+repo id of a repository root	short id of a physical path	the 16-hex repository id hashed from a physical root path
+repo id of the project	short id of a physical path	the 16-hex repository id hashed from a physical root path
+repository	git repository handle	a git repository opened at its root, the handle runs operate on
+repository by its root	git repository handle	a git repository opened at its root, the handle runs operate on
+repository file glob dialect	glob dialect	the one glob syntax and which variant (repository files or names) a site uses
+repository file listing	repository files listed by git	the files git ls-files lists for a repository
+repository files a glob reaches	repository files a glob reaches	the repository files a role glob reaches
+repository files a session plan fingerprints by bytes	key of the session plan	the key of a cached session plan from the fingerprint of its inputs
+repository files listed by git	repository files listed by git	the files git ls-files lists for a repository
+repository files with a memory	memory of observed files	what Forge observed of the repository's files, kept between commands
+repository id	short id of a physical path	the 16-hex repository id hashed from a physical root path
+repository id as text	short id of a physical path	the 16-hex repository id hashed from a physical root path
+repository id of a physical path	short id of a physical path	the 16-hex repository id hashed from a physical root path
+repository id of a root	short id of a physical path	the 16-hex repository id hashed from a physical root path
+repository of the working directory when git cannot run	repository root of a directory	the top of the git repository holding a directory, or none when not in one
+repository path of a config path	repository path of a path relative to a directory	a directory-relative or unit-relative path joined to its directory and normalised into a repository path
+repository path of a finding	repository path of an absolute path	the repository-relative form of an absolute (or tool-printed) path under the repository root
+repository path of a name under a directory	repository path of a path relative to a directory	a directory-relative or unit-relative path joined to its directory and normalised into a repository path
+repository path of a path a call names	repository path of an absolute path	the repository-relative form of an absolute (or tool-printed) path under the repository root
+repository path of a path a tool printed	repository path of an absolute path	the repository-relative form of an absolute (or tool-printed) path under the repository root
+repository path of a unit file	repository path of a path relative to a directory	a directory-relative or unit-relative path joined to its directory and normalised into a repository path
+repository path of a unit-relative path	repository path of a path relative to a directory	a directory-relative or unit-relative path joined to its directory and normalised into a repository path
+repository path of an absolute path	repository path of an absolute path	the repository-relative form of an absolute (or tool-printed) path under the repository root
+repository path of the hook's working directory	repository path of an absolute path	the repository-relative form of an absolute (or tool-printed) path under the repository root
+repository root and nearest project file	nearest project directory	the nearest directory holding forge.lock or forge.yaml up to the repository root
+repository root holding a directory	repository root of a directory	the top of the git repository holding a directory, or none when not in one
+repository root of a directory	repository root of a directory	the top of the git repository holding a directory, or none when not in one
+repository root or session directory	repository a command works in	which repository a command or hook process works on (CLAUDE_PROJECT_DIR, input cwd or process cwd)
+repository state directory	state directory of a level	the state directory of a repository or of the user level
+repository summary port	SessionStart repository summary	the repository facts and summary shown at SessionStart
+repository the working directory is in	repository a command works in	which repository a command or hook process works on (CLAUDE_PROJECT_DIR, input cwd or process cwd)
+repository-relative directory a path names	repository path of an absolute path	the repository-relative form of an absolute (or tool-printed) path under the repository root
+repository-relative form of a path	repository path of an absolute path	the repository-relative form of an absolute (or tool-printed) path under the repository root
+rerun of a job at the base	rerun of a job at the base	a job run again on the base (served overlay or base tree copy)
+reviewer recorded	reviews recorded	reviewer and reviews written into the session store
+reviews updated	reviews recorded	reviewer and reviews written into the session store
+rewrites taken into the change	a path taken into the change	a file a tool rewrote taken into the run's change
+role's own globs never naming a role	role's own globs never naming a role	the load check that a role's own globs do not name a role
+roles a file pattern list names	file-pattern list with roles, anchors and exclusions	a file pattern list of globs, @role entries, /anchors and ! exclusions
+roles as kept in memory	roles kept in memory	the file roles kept in memory and recalled
+roles kept in memory	roles kept in memory	the file roles kept in memory and recalled
+roles kept under a key	roles kept in memory	the file roles kept in memory and recalled
+roles recalled from memory	roles kept in memory	the file roles kept in memory and recalled
+root of a repository	repository root of a directory	the top of the git repository holding a directory, or none when not in one
+root of a tool cache layer	tool cache layers	the tool cache layers (writable, read-only) in lookup order and their access
+root of an artifact path	what an artifact path is relative to	the root an artifact path is under (base or Claude Code's directory)
+root of launcher directories	launcher directory of a tool	the directory of Forge's launcher scripts for a tool
+root of path directories	PATH directory of a tool	the PATH directory where a tool's pinned executables are linked
+roots layout	layout of the state and cache roots	where every state and cache file lives under the roots, owned by Home
+rule state directory	rule state directory	the state directory kept for a rule across runs
+rule's state directory, created	rule state directory	the state directory kept for a rule across runs
+run files of a given name	run files of a given name	the files of a given name in a run, installed-package directories aside
+run files of a given name, node_modules aside	run files of a given name	the files of a given name in a run, installed-package directories aside
+run policy table	run policy table	the run policy table
+run scratch directory	run scratch directory	the per-run scratch directory under the repository state
+run scratch directory layout	run scratch directory	the per-run scratch directory under the repository state
+run's files mapped through related rules (04.129)	path template filled from a path	a related-file template ({file},{dir},{name},{stem}) filled for a path
+safe path component	name used as a path component	an id, unit path or session id made safe to use as a file name
+same findings across triggers	same findings across triggers	the same findings whatever trigger starts the run
+scope of a hook process	repository a command works in	which repository a command or hook process works on (CLAUDE_PROJECT_DIR, input cwd or process cwd)
+scratch work directory of a call	scratch work directory of a call	the scratch directory an action or call works in
+segments of a directory	segments of a directory	the segments of a relative directory path
+selector configuration file	selector configuration file	the person's selector configuration file and its name
+selector consent directory	selector directory	the directory of the selector's consent store
+selector consent store of the user	selector store	the selector consent and key store and its file names
+selector directory	selector directory	the directory of the selector's consent store
+selector store	selector store	the selector consent and key store and its file names
+selector store file names	selector store	the selector consent and key store and its file names
+self-attributed candidates	self-attributed candidates	candidates that attribute themselves
+server log of a repository	server log of a repository	the log file of a repository's server
+server logs	server log of a repository	the log file of a repository's server
+session directory	session store directory	where a session's store lives (repository or user level)
+session directory from Claude Code's input	working directory of a hook call	the session's working directory taken from Claude Code's hook input
+session id as a path component	name used as a path component	an id, unit path or session id made safe to use as a file name
+session id sanitising	name used as a path component	an id, unit path or session id made safe to use as a file name
+session plan cache key	key of the session plan	the key of a cached session plan from the fingerprint of its inputs
+session plan from cache or planned	session plan from cache or planned	the session plan read from cache, or planned and kept, once per process
+session plan read this process	session plan from cache or planned	the session plan read from cache, or planned and kept, once per process
+session plan summary of a plan	session plan summary	what the hooks read of a session plan (norms, policies, tool table answers)
+session snapshots and the outside mirror	outside mirror of a file	the copy of a file outside the repository kept to compare with, and the mirror emptied
+session state loaded	session store	everything one session's store holds and its loading
+session store at a directory	session store directory	where a session's store lives (repository or user level)
+session store directory	session store directory	where a session's store lives (repository or user level)
+session store items	session store	everything one session's store holds and its loading
+session store location	session store directory	where a session's store lives (repository or user level)
+session store lock	session store lock	the lock held on a session store and its release
+session store permissions and atomic writes	private file and directory modes	the user-only 0700 directory and 0600 file modes of state files
+session with a cold cache	command with a cold cache	a harness command or session run with a private empty tool cache
+SessionStart repository facts	SessionStart repository summary	the repository facts and summary shown at SessionStart
+SessionStart repository summary	SessionStart repository summary	the repository facts and summary shown at SessionStart
+SessionStart sweep	SessionStart sweep	the removal of old snapshots and session stores at SessionStart, by last touch
+settings files an entry of a store may be in	one recorded artifact	one artifact a record lists and the files its entry may be in
+SHA-256 as lowercase hex: checksums of downloads and pins, and content keys	sha256 hex of bytes or a file	the lowercase hex SHA-256 of bytes, a text or a file
+sha256 checksum of a file	sha256 hex of bytes or a file	the lowercase hex SHA-256 of bytes, a text or a file
+sha256 checksum of a text	sha256 hex of bytes or a file	the lowercase hex SHA-256 of bytes, a text or a file
+sha256 hashing	sha256 hex of bytes or a file	the lowercase hex SHA-256 of bytes, a text or a file
+sha256 hex of a file	sha256 hex of bytes or a file	the lowercase hex SHA-256 of bytes, a text or a file
+sha256 hex of bytes	sha256 hex of bytes or a file	the lowercase hex SHA-256 of bytes, a text or a file
+sha256 of bytes, of a file, and whether a text is one	sha256 hex of bytes or a file	the lowercase hex SHA-256 of bytes, a text or a file
+shared directory of an installer tool	shared directory of an installer tool	the shared cache directory of an installer tool
+shared record file name	shared record file name	the shared record's file name, path and what its presence means
+shared record file name and what its presence means	shared record file name	the shared record's file name, path and what its presence means
+shared record machine independent	shared record machine independent	the shared record holds no machine-specific value
+shared record path of a level	shared record file name	the shared record's file name, path and what its presence means
+short id of a physical path (repository id, socket name)	short id of a physical path	the 16-hex repository id hashed from a physical root path
+side of a change	text of a file on a side of a change	a file's text on the base or the current side of a change
+side of a change a file is read on	text of a file on a side of a change	a file's text on the base or the current side of a change
+size of a tree	size of a tree	the total size of the files below a directory
+snapshot before a shell call	snapshot before a shell call	the snapshot taken before a shell call
+snapshot of a directory tree	snapshot of a directory tree	a map from relative path to bytes of every file below a directory
+snapshot of a directory tree (relative path to bytes)	snapshot of a directory tree	a map from relative path to bytes of every file below a directory
+socket of the type service	socket of a server	the socket path of a server or the type service of a repository
+staged content of a commit run	unstaged edits set aside	unstaged edits saved as a patch so a commit run judges staged content
+starting directory of a command	starting directory of a command	the directory a launched command starts from
+state and cache paths restated	layout of the state and cache roots	where every state and cache file lives under the roots, owned by Home
+state directory of a level	state directory of a level	the state directory of a repository or of the user level
+state directory of a repository	state directory of a level	the state directory of a repository or of the user level
+state directory of the user level	state directory of a level	the state directory of a repository or of the user level
+state file path	notes file of a level	the hooks notes file of a level
+state paths of a repository	layout of the state and cache roots	where every state and cache file lives under the roots, owned by Home
+state root	cache and state roots	Forge's per-user cache root and state root from the environment
+state root paths owned by one place	layout of the state and cache roots	where every state and cache file lives under the roots, owned by Home
+status paths only	changed paths of the working tree	the paths git status reports as changed in the working tree
+stdout of a git command fed input	stdout of a git command	the output of a git command run in a repository, optionally fed input
+stdout of a git command in a repository	stdout of a git command	the output of a git command run in a repository, optionally fed input
+stdout of a git run	stdout of a git command	the output of a git command run in a repository, optionally fed input
+stop blocks budget	stop blocks budget	how many times Stop may block and when the count resets
+Stop judges only the repository	Stop judges only the repository	Stop judges files of the repository only
+stop on an already failed tree	how the last stop went	the last Stop outcome kept for a tree, and Stop on an unchanged, passed or failed tree
+stop on an already passed tree	how the last stop went	the last Stop outcome kept for a tree, and Stop on an unchanged, passed or failed tree
+stop record	how the last stop went	the last Stop outcome kept for a tree, and Stop on an unchanged, passed or failed tree
+Stop run outcome	how a Stop run went	the outcome of a Stop run, including one that cannot run
+Stop run that cannot run	how a Stop run went	the outcome of a Stop run, including one that cannot run
+stop with unchanged tree	how the last stop went	the last Stop outcome kept for a tree, and Stop on an unchanged, passed or failed tree
+Stop without snapshot	Stop without snapshot	Stop when no turn snapshot was taken
+storage of consent and key	selector store	the selector consent and key store and its file names
+store failure	selector store failure	the error of the selector consent store
+store item read	store item read and written	one session store item read, written or updated
+store item updated	store item read and written	one session store item read, written or updated
+store item written	store item read and written	one session store item read, written or updated
+store lock	session store lock	the lock held on a session store and its release
+store lock released	session store lock	the lock held on a session store and its release
+stored version cache	cross-run answer cache	the version cache that keeps answers of commands across runs, its file and entries
+storing a session plan with its key	key of the session plan	the key of a cached session plan from the fingerprint of its inputs
+sweep of snapshots and stores	SessionStart sweep	the removal of old snapshots and session stores at SessionStart, by last touch
+symbolic link at a path with parents	symbolic link made at a path	a symbolic link created at a path, parents made
+symbolic link made at a path	symbolic link made at a path	a symbolic link created at a path, parents made
+taking a server's start lock	server start lock	the lock taken while a server starts
+templates of the nearest directory holding one	nearest directory at or above holding a file of a set	the closest ancestor directory that holds a marker or one of a set of files
+temporary file of a call written	directory and parents created	a directory created with its parents before a write
+temporary files written into the working tree	temporary files written into the working tree	temporary files Forge writes inside the working tree
+test edits approved this turn	test edits approved this turn	test edits approved in this turn
+text of a file	file text read lossily	a file's text read with invalid UTF-8 replaced
+text of a file at the base	text of a file at the base	a file's text at the change's base
+text of a file now	text of a file now	a file's current text
+text of a file now or at base	text of a file on a side of a change	a file's text on the base or the current side of a change
+text of a file on a side	text of a file on a side of a change	a file's text on the base or the current side of a change
+text of a file with neutralised texts	text of a file with neutralised texts	a file's text with given texts neutralised for a tool run
+text of a file, none when absent	file text, none when absent	a file's bytes or text, none when the file does not exist
+text of a path at the base	text of a file at the base	a file's text at the change's base
+text of a path at the base / whether the base had a path	text of a file at the base	a file's text at the change's base
+text of a unit file (setup)	text of a file now	a file's current text
+text of a unit file now	text of a file now	a file's current text
+texts of the record stores	record store text written	the TOML text of a record store
+The lines a change added, against its base copies as their formatters write them	added lines against formatted base copies	added lines judged against base copies as their formatters write them
+The one glob dialect: `**/` zero or more directories, `*` a run of characters, `?` one character, `[0-9]` / `[!x]` one c	glob dialect	the one glob syntax and which variant (repository files or names) a site uses
+the person's home directory	home directory	the person's home directory
+the turn's transitions	turn transitions	how the turn changes between its states
+this machine's other records	records of this machine	the machine records of every repository on this machine
+this process's id	unique scratch name in this process	a name unique within this process (pid and counter or time)
+tool cache layer	tool cache layers	the tool cache layers (writable, read-only) in lookup order and their access
+tool cache layer access	tool cache layers	the tool cache layers (writable, read-only) in lookup order and their access
+tool cache layers in lookup order	tool cache layers	the tool cache layers (writable, read-only) in lookup order and their access
+tool table answer recorded for the cache	session plan summary	what the hooks read of a session plan (norms, policies, tool table answers)
+top-most directories of roles' files	top-most directories of roles' files	the shallowest directories holding a role's files
+trace lock	trace lock	the lock of a trace
+tracked paths uncommitted at turn start	uncommitted paths at turn start	the paths uncommitted at turn start, with whether git tracked them
+transition of the turn	turn transitions	how the turn changes between its states
+tree as it was at the base	base tree copy	a copy of the tree at the base where an action reruns
+tree as it was at the base, written under a directory	base tree copy	a copy of the tree at the base where an action reruns
+tree hash of the uncommitted state	working tree as a git tree	the git tree object of the current working tree, written through a private index
+trigger of a request	what a run is asked to judge	the request that starts a run and its trigger
+turn base	turn snapshot	the snapshot of the uncommitted state taken when a turn opens, with base copies
+turn base as a run reads it	turn snapshot as a run reads it	the turn snapshot handed to a run as its base
+turn base written with copies	turn snapshot	the snapshot of the uncommitted state taken when a turn opens, with base copies
+turn bases directory	layout of a session store	the subdirectories and item files of a session store (bases, bash, mirror)
+turn continued by a prompt	turn transition at a person's prompt	what a person's prompt does to the turn (open, continue, reset)
+turn data	turn lifecycle state	the turn's state and data
+turn data mutable	turn lifecycle state	the turn's state and data
+turn held in the session store while a hook decides	turn held in the session store while a hook decides	whether the session lock is held while a hook decides
+turn lifecycle state	turn lifecycle state	the turn's state and data
+turn opened by a person's prompt	turn transition at a person's prompt	what a person's prompt does to the turn (open, continue, reset)
+turn replaced	turn replaced	the turn written or updated in the session store
+turn request	turn request	the request of a turn and its size
+turn request size	turn request	the request of a turn and its size
+turn reset on open	turn transition at a person's prompt	what a person's prompt does to the turn (open, continue, reset)
+turn snapshot	turn snapshot	the snapshot of the uncommitted state taken when a turn opens, with base copies
+turn snapshot as a run reads it	turn snapshot as a run reads it	the turn snapshot handed to a run as its base
+turn snapshot content	contents of the turn snapshot	what the turn snapshot holds and leaves out
+turn snapshot failure	turn snapshot	the snapshot of the uncommitted state taken when a turn opens, with base copies
+turn snapshot port	turn snapshot	the snapshot of the uncommitted state taken when a turn opens, with base copies
+turn snapshot taken at a prompt	turn snapshot	the snapshot of the uncommitted state taken when a turn opens, with base copies
+turn transition	turn transitions	how the turn changes between its states
+turn transition at a person's prompt	turn transition at a person's prompt	what a person's prompt does to the turn (open, continue, reset)
+turn transition at Stop	turn transition at Stop	what Stop does to the turn
+turn updated	turn replaced	the turn written or updated in the session store
+turn with advice added	advice shown this turn	advice already shown in this turn
+turn with catalogues given	catalogues given this turn	catalogues already given in this turn
+turn with test edits approved	test edits approved this turn	test edits approved in this turn
+turn-end change	change since the turn snapshot	the turn-end change against the turn snapshot
+type check copies directory name	base copies of a type check	the base copies written for one type check and their directory name
+type service socket of the repository	socket of a server	the socket path of a server or the type service of a repository
+type service sockets of a repository	socket of a server	the socket path of a server or the type service of a repository
+uncommitted state	uncommitted state of the working tree	the uncommitted tracked and untracked paths now, with their blob ids
+uncommitted state now	uncommitted state of the working tree	the uncommitted tracked and untracked paths now, with their blob ids
+uncommitted state port	uncommitted state of the working tree	the uncommitted tracked and untracked paths now, with their blob ids
+uncommitted state with blobs	uncommitted state of the working tree	the uncommitted tracked and untracked paths now, with their blob ids
+unique scratch name in this process	unique scratch name in this process	a name unique within this process (pid and counter or time)
+unit directory in the tree	unit directory in the tree	a unit's directory inside the run's tree
+unit files outside skipped directories	unit's files outside skipped directories	a unit's listed files with skipped directories left out
+unit's files with the change's files	unit's files with the change's files	a unit's files joined with the change's files
+unit's listed files kept and outside skipped dirs	unit's files outside skipped directories	a unit's listed files with skipped directories left out
+unit's Python files	unit's Python files	the Python files of a unit
+unit-relative path of a repository path	unit-relative path of a repository path	a repository path as seen from inside a unit's directory (none outside the unit)
+unlocated failure	unlocated failure	a failure with no location
+unparseable record	record that cannot be used	a record refused as unparseable or unusable
+unresolved imports as machine state	unresolved imports as machine state	unresolved imports treated as machine state
+unstaged edits put back	unstaged edits put back	the unstaged patch applied back, and the error for a left-behind patch
+unstaged edits set aside	unstaged edits set aside	unstaged edits saved as a patch so a commit run judges staged content
+unstaged patch file name	unstaged patch file	the name and path of the unstaged patch file
+unstaged patch name	unstaged patch file	the name and path of the unstaged patch file
+unstaged patch put back	unstaged edits put back	the unstaged patch applied back, and the error for a left-behind patch
+untracked files	untracked files	the untracked files of the working tree
+user record file name	user record file name	the user record's file name and paths
+user record paths	user record file name	the user record's file name and paths
+user state directory	state directory of a level	the state directory of a repository or of the user level
+user-level session store directory	session store directory	where a session's store lives (repository or user level)
+value without Forge's directories	value without Forge's directories	a tool's printed value with Forge's own directories taken out
+value/json keys of a recorded value	recorded value	a recorded JSON value and its value/json keys
+verdict log	verdicts log of a level	the verdicts log of a level
+verdict recorded	verdict recorded	a verdict written into the session store
+verdicts log of a level	verdicts log of a level	the verdicts log of a level
+version cache by executable identity	cross-run answer cache	the version cache that keeps answers of commands across runs, its file and entries
+version cache loaded	version cache read and written	the version cache loaded and written back
+version cache of a home	cross-run answer cache	the version cache that keeps answers of commands across runs, its file and entries
+version cache size	version cache size	how many entries the version cache keeps
+version cache written	version cache read and written	the version cache loaded and written back
+version cache written back	version cache read and written	the version cache loaded and written back
+version kept for an identity	answer kept under a key	an answer (version) kept and looked up under a key
+version kept for an identity stored	answer kept under a key	an answer (version) kept and looked up under a key
+version_in	answer kept under a key	an answer (version) kept and looked up under a key
+VersionCache::get	answer kept under a key	an answer (version) kept and looked up under a key
+VersionCache::put	answer kept under a key	an answer (version) kept and looked up under a key
+VersionCache::save	version cache read and written	the version cache loaded and written back
+view of a directory's files	pack code's view of a directory's files	the read-only file view pack code gets, and pack code reading the file system directly
+what a change is compared with	what a change is compared with	the base a change is compared with
+what a computation read	what a command read of the files	what one command or computation read of the files
+what a directory entry is	directory entry	one entry of a directory and what it is
+what a name-only diff compares	paths a diff changes	the paths a name-only diff between revisions or trees reports
+what a path is relative to	what an artifact path is relative to	the root an artifact path is under (base or Claude Code's directory)
+what a path is to Forge's internals	whether a path is inside Forge's roots	whether a path lies in Forge's cache or state roots (Forge's internals)
+what a prompt did to the turn	turn transition at a person's prompt	what a person's prompt does to the turn (open, continue, reset)
+what a run is asked to judge	what a run is asked to judge	the request that starts a run and its trigger
+what a run judges	what a run judges	the coverage of a run: its change against a base, or the whole project
+what a run judges (coverage)	what a run judges	the coverage of a run: its change against a base, or the whole project
+What a run judges: the request that starts it, the change against its base (or the whole project), each changed file's b	what a run judges	the coverage of a run: its change against a base, or the whole project
+what a run reads its files from	what building a base tree reads	the inputs of building a base tree
+what a run reads of the turn	turn snapshot as a run reads it	the turn snapshot handed to a run as its base
+what an uncommitted path was	uncommitted paths at turn start	the paths uncommitted at turn start, with whether git tracked them
+what building a base tree reads	what building a base tree reads	the inputs of building a base tree
+what building a base-tree copy reads	what building a base tree reads	the inputs of building a base tree
+what deleting a root loses	what deleting a root loses	what deleting a cache or state root loses
+what finding environments read	what finding environments read	what finding environments reads
+what Forge observed of the files, kept	memory kept in a state file	the port that recalls and keeps the memory in its state file
+what Forge observed of the files, recalled	memory kept in a state file	the port that recalls and keeps the memory in its state file
+What Forge observed of the repository's files, kept between commands: each file's identity and hash, the answers its tex	memory of observed files	what Forge observed of the repository's files, kept between commands
+what Stop decided	what Stop decided	what Stop decides, including keeping the turn after a block
+what the hooks read of a session plan	session plan summary	what the hooks read of a session plan (norms, policies, tool table answers)
+what the memory keeps	memory of observed files	what Forge observed of the repository's files, kept between commands
+what the plan's conditions read	globs the plan's conditions read	the globs and files the plan's conditions read, compiled, with the files they matched
+what the repository holds of Forge	what the repository holds of Forge	what the repository holds of Forge
+what this command read of the files	what a command read of the files	what one command or computation read of the files
+when a session store was last touched	SessionStart sweep	the removal of old snapshots and session stores at SessionStart, by last touch
+where a file outside the repository is	where a file outside the repository is	the area (temp dir or elsewhere) of a file outside the repository
+where a run reads and keeps its files	where a run reads its files	where a run reads and keeps its files
+where a run reads its files	where a run reads its files	where a run reads and keeps its files
+where a scope glob is anchored	glob anchored under a directory	a glob made relative to a unit or repository directory
+where a server lives on disk	place of a server on disk	the directory and files of a server (home, log, starting mark, supervision record)
+where git runs hooks	where git runs hooks	the directory git runs hooks from
+whether a Bash snapshot starts from the index	working tree as a git tree	the git tree object of the current working tree, written through a private index
+whether a cached session plan is still valid	whether a cached session plan is still valid	whether a cached session plan's key still matches
+whether a candidate is on an added line	whether a line is one the change added	whether a given line of a file was added by the change
+whether a change holds a path	whether a change holds a path	whether a path is among a change's changed paths
+whether a command is installed from its dir up to the repository	nearest directory at or above holding a file of a set	the closest ancestor directory that holds a marker or one of a set of files
+whether a coverage holds a path	whether a change holds a path	whether a path is among a change's changed paths
+whether a directory holds an entry	whether a directory holds an entry	whether a directory holds an entry of a name
+whether a directory holds links	whether a directory holds links	whether a directory tree contains symbolic links
+whether a directory is at or above another	whether a path is in a catalogue's reach	whether a file's directory is a catalogue's directory or one above it
+whether a directory is under another	whether a path is at or under a directory	whether a path is a directory or lies below it
+whether a file exists now	whether a file exists	whether a path exists as a file now (on disk or in a view)
+whether a file is in scope	job's files in scope	the files of a job in its scope, and the files a rule may be given
+whether a file pattern list is empty	file-pattern list with roles, anchors and exclusions	a file pattern list of globs, @role entries, /anchors and ! exclusions
+whether a file's observation is valid now	whether a file's observation is valid now	whether a kept observation still matches the file
+whether a finding is about a file Forge owns	paths that are Forge's, git's or Claude Code's own	paths under .forge, .git or .claude that are never sources, never part of a change and never collected
+whether a finding is in or about a changed file	whether a finding is in or about a changed file	whether a finding lies in or is attributed to a changed file
+whether a glob list can hold anything here	file-pattern list with roles, anchors and exclusions	a file pattern list of globs, @role entries, /anchors and ! exclusions
+whether a glob list has an including entry	glob list with exclusions	a list of globs compiled with ! exclusion entries, in a dialect
+whether a glob matches a directory holding a path	whether a glob matches a directory holding a path	whether a glob matches some ancestor directory of a path
+whether a glob matches and reaches a unit path	whether a glob reaches a path	whether a glob matches and is allowed to reach a path (unit, vendored rule)
+whether a glob names one path	whether a glob names one path	whether a pattern has no wildcard and so names exactly one path
+whether a glob reaches a path under the vendored rule	whether a glob reaches a path	whether a glob matches and is allowed to reach a path (unit, vendored rule)
+whether a job is of a base: branch enforcement	change since the branch's start	the change since the branch left its base, judged by base: branch enforcements
+whether a line is one the change added	whether a line is one the change added	whether a given line of a file was added by the change
+whether a line of a file is one the change added	whether a line is one the change added	whether a given line of a file was added by the change
+whether a path exists or is executable	whether a file exists	whether a path exists as a file now (on disk or in a view)
+whether a path exists, read on the file system by default	whether a file exists	whether a path exists as a file now (on disk or in a view)
+whether a path has a hidden segment	whether wildcards reach hidden segments	whether a wildcard may match hidden or vendored path segments and literal hidden segments
+whether a path is a unix socket	whether a path is a unix socket	whether a path is a unix socket
+whether a path is an executable file	whether a path is an executable file	whether a path is a regular file with an execute bit
+whether a path is at or under a directory	whether a path is at or under a directory	whether a path is a directory or lies below it
+whether a path is changed	whether a change holds a path	whether a path is among a change's changed paths
+whether a path is Forge's, git's or Claude Code's own	paths that are Forge's, git's or Claude Code's own	paths under .forge, .git or .claude that are never sources, never part of a change and never collected
+whether a path is in a catalogue's reach	whether a path is in a catalogue's reach	whether a file's directory is a catalogue's directory or one above it
+whether a path is inside forge roots	whether a path is inside Forge's roots	whether a path lies in Forge's cache or state roots (Forge's internals)
+whether a path is judged	whether a path is judged	whether a changed path is judged (not Forge's own, not excluded)
+whether a path is older than an age	whether a path is older than an age	whether a path's modification time is older than a given age
+whether a path is under a directory	whether a path is at or under a directory	whether a path is a directory or lies below it
+whether a path is under a folder	whether a path is at or under a directory	whether a path is a directory or lies below it
+whether a path matches a glob	whether a path matches a glob	whether one compiled glob matches a path
+whether a path matches a glob list	whether a path matches a glob list	whether a path matches an including entry and no excluding one
+whether a path matches a glob list (an including entry and no excluding one)	whether a path matches a glob list	whether a path matches an including entry and no excluding one
+whether a path matches a permission path pattern	whether a path matches a permission path pattern	whether a path matches a permission rule's path pattern
+whether a path or its file name matches globs	whether a path or its file name matches name globs	whether a path or its last component matches a name glob list
+whether a path or its file name matches name globs	whether a path or its file name matches name globs	whether a path or its last component matches a name glob list
+whether a path written from a directory is inside the repository	whether an absolute path is in the repository	whether an absolute path lies inside the repository root
+whether a pattern has a wildcard	whether a glob names one path	whether a pattern has no wildcard and so names exactly one path
+whether a record lists no artifact	whether a record lists no artifact	whether a record lists no artifact
+whether a relative path is a clean artifact path	relative path contained under a root	a relative path accepted only when it stays clean and under its root, refused when it escapes
+whether a relative path is a file	whether a file exists	whether a path exists as a file now (on disk or in a view)
+whether a repository path is at or under another	whether a path is at or under a directory	whether a path is a directory or lies below it
+whether a text is a lowercase sha256	whether a text is a sha256	whether a text is a well-formed (lowercase) SHA-256 hex, and its refusal
+whether a text is a sha256	whether a text is a sha256	whether a text is a well-formed (lowercase) SHA-256 hex, and its refusal
+whether a trace still holds	whether a trace still holds	whether what a computation read is unchanged
+whether a unit file exists	whether a file exists	whether a path exists as a file now (on disk or in a view)
+whether an absolute path is in the repository	whether an absolute path is in the repository	whether an absolute path lies inside the repository root
+whether an edited file is judged	whether a path is judged	whether a changed path is judged (not Forge's own, not excluded)
+whether an entry matches a path	whether a path matches a glob list	whether a path matches an including entry and no excluding one
+whether bytes read as binary	whether bytes read as binary	whether a file's bytes are binary (and so skipped by grep)
+whether git ignores a path	whether git ignores a path	whether git's ignore rules exclude a path
+whether git tracked a path	uncommitted paths at turn start	the paths uncommitted at turn start, with whether git tracked them
+whether head is on a branch	whether head is on a branch	whether HEAD points at a branch rather than a detached commit
+whether some file below a directory contains a text	whether some file below a directory contains a text	whether any file below a directory contains a text
+whether the base had a file	whether the base had a path	whether a path existed at the base
+whether the base had a path	whether the base had a path	whether a path existed at the base
+whether the change created a file	whether the change created a path	whether a path is new in the change
+whether the change created a path	whether the change created a path	whether a path is new in the change
+whether the change holds a path	whether a change holds a path	whether a path is among a change's changed paths
+whether the run judges the whole project	what a run judges	the coverage of a run: its change against a base, or the whole project
+whether two include paths name the same file	whether two paths are the same file	whether two paths name the same file on disk
+whether two paths are the same file	whether two paths are the same file	whether two paths name the same file on disk
+whether wildcards reach hidden segments	whether wildcards reach hidden segments	whether a wildcard may match hidden or vendored path segments and literal hidden segments
+which records exist on disk	records of a level	the record stores of a level that exist on disk
+whole project files	what a run judges	the coverage of a run: its change against a base, or the whole project
+whole-project origin	whole-project origin	the origin of a whole-project finding
+why a comparison could not be made	why a comparison could not be made	the reason a base comparison failed
+wildcard reach into hidden and vendored paths	whether wildcards reach hidden segments	whether a wildcard may match hidden or vendored path segments and literal hidden segments
+working tree as a git tree	working tree as a git tree	the git tree object of the current working tree, written through a private index
+working tree as a git tree for a call's snapshot	working tree as a git tree	the git tree object of the current working tree, written through a private index
+writable tool cache layer	tool cache layers	the tool cache layers (writable, read-only) in lookup order and their access
+writing a file atomically with its directory	atomic write of a file	a file written to a temporary sibling then renamed, with its directory made
+writing a server's supervision record	a server's supervision record	the record of a server's supervised lifecycle, read and written
+writing the memory	writing the memory	the memory written back, including when the files are dropped
+xdg cache home	xdg base directories of the environment	XDG_CACHE_HOME, XDG_CONFIG_HOME and XDG_STATE_HOME as read from the environment
+xdg config home	xdg base directories of the environment	XDG_CACHE_HOME, XDG_CONFIG_HOME and XDG_STATE_HOME as read from the environment
+xdg state home	xdg base directories of the environment	XDG_CACHE_HOME, XDG_CONFIG_HOME and XDG_STATE_HOME as read from the environment

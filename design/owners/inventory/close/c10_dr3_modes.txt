@@ -1,0 +1,51 @@
+crates/forge-app/src/apply/ask.rs:91:            || (ctx.prompt.terminal() == Terminal::Attended
+crates/forge-app/src/apply/ask.rs:103:        None if ctx.prompt.terminal() == Terminal::Attended => {
+crates/forge-app/src/apply/mod.rs:48:        !self.dry_run && !self.yes && ctx.prompt.terminal() == Terminal::Attended
+crates/forge-app/src/apply/round.rs:307:    totals.to_commit.extend(cs.changes().iter().filter(|c| c.audience == Audience::Shared).map(|c| c.path.to_string()));
+crates/forge-app/src/catalogue.rs:21:        .filter(|p| p.placement.at().is_some() && p.binding.audience() != Audience::Nobody)
+crates/forge-app/src/hook/decide/events.rs:21:    if ctx.scope.level == Level::User {
+crates/forge-app/src/hook/mod.rs:112:    scope.project.as_ref().is_some_and(|p| p.applied == Applied::Yes) || scope.level == Level::User
+crates/forge-app/src/hook/runtime/types.rs:175:            .filter(|r| r.binding.audience() != Audience::Nobody)
+crates/forge-app/src/hook/scope.rs:84:            Level::User => self.duties.holder == Level::User,
+crates/forge-app/src/host/hooks.rs:186:    if level == Level::User {
+crates/forge-app/src/pack/judge.rs:72:        .filter(|f| f.audience == Audience::Shared)
+crates/forge-app/src/pipeline.rs:62:        let servers = if plan.level() == Level::Project { servers } else { Vec::new() };
+crates/forge-app/src/report/sources/mod.rs:123:                        .is_some_and(|p| p.provenance.file.origin() == Origin::Project);
+crates/forge-app/src/report/sources/mod.rs:200:    let project = s.level() == Level::Project;
+crates/forge-app/src/report/sources/rules.rs:118:            let active = r.is_active() && r.binding.audience() != Audience::Nobody;
+crates/forge-app/src/report/sources/rules.rs:231:            .filter(|r| r.rule.provenance.file.origin() == Origin::Project)
+crates/forge-app/src/report/sources/rules.rs:236:            .filter(|p| p.policy.provenance.file.origin() == Origin::Project)
+crates/forge-app/src/report/sources/rules.rs:252:        for r in self.plan.rules().filter(|r| r.rule.provenance.file.origin() != Origin::Project) {
+crates/forge-apply/src/desired/mod.rs:150:    if plan.level() == Level::Project {
+crates/forge-apply/src/diff/mod.rs:108:        if audience == Audience::Shared && json { self.formatted(path, text) } else { text }
+crates/forge-apply/src/record.rs:292:        if self.bases.level() == Level::Project
+crates/forge-apply/src/record.rs:346:        if self.bases.level() == Level::User
+crates/forge-capabilities/src/gates.rs:43:            .filter(|p| p.placement.at().is_some() && p.binding.audience() != Audience::Nobody)
+crates/forge-check/src/exec/action/check.rs:176:            if before.is_some_and(|b| matches!(b.run, RuleRun::Ran(_))) && c.origin == Origin::InUnchangedFile {
+crates/forge-check/src/run/base.rs:57:            || !cands.iter().all(|c| c.origin == Origin::InUnchangedFile)
+crates/forge-check/src/run/base.rs:252:    for c in cands.iter_mut().filter(|c| c.origin == Origin::InUnchangedFile) {
+crates/forge-check/src/run/finish.rs:132:        let rewritten = cands.iter_mut().filter(|c| c.origin == Origin::InUnchangedFile).filter(changed);
+crates/forge-check/src/run/finish.rs:167:    let only_elsewhere = !cands.is_empty() && cands.iter().all(|c| c.origin == Origin::InUnchangedFile);
+crates/forge-check/src/run/jobs.rs:42:                .find(|r| r.phase != Phase::Format && r.actions().any(|a| a.tools().contains(tool)))
+crates/forge-check/src/run/jobs.rs:57:                .find(|r| r.phase != Phase::Format && r.actions().any(|a| a.tools().contains(tool)))
+crates/forge-check/src/run/jobs.rs:212:        let one_edit = at.policy.phase_mode == PhaseMode::AfterEdit && f.form.across_files();
+crates/forge-check/src/run/jobs.rs:256:        let in_edit = policy.phase_mode == PhaseMode::AfterEdit;
+crates/forge-check/src/run/plan.rs:142:    rule.enforce.iter().filter_map(Enforcement::run).filter(|r| r.phase == Phase::Lint).find_map(|r| {
+crates/forge-check/src/settle.rs:179:        if origin == Origin::InUnchangedFile {
+crates/forge-cli/src/tour.rs:455:                let front = self.stage == Stage::Rules && i == self.front();
+crates/forge-cli/src/tour.rs:504:                let front = self.stage == Stage::Files && k == self.files_front();
+crates/forge-model/src/activation.rs:122:        if self.level == Level::User {
+crates/forge-model/src/decisions.rs:74:        self.audience() == Audience::Everyone
+crates/forge-model/src/plan.rs:408:            if r.binding.audience() != Audience::Nobody {
+crates/forge-model/src/plan.rs:806:            .any(|h| h.in_effect() && matches!(h.enforcement, Enforcement::Run(r) if r.phase == Phase::Format))
+crates/forge-packs/src/load/checks.rs:305:        .any(|e| matches!(e, wr::Enforcement::Run(r) if matches!(r.phase, Phase::Lint) && r.files.is_some()));
+crates/forge-packs/src/load/code.rs:36:        if dir.origin == Origin::Project {
+crates/forge-packs/src/load/eco.rs:210:            Some((Origin::Bundled, _)) if origin == Origin::Project => {
+crates/forge-packs/src/load/layout/tree.rs:21:        self.origin == Origin::Project && PackId::parse(dir).is_ok_and(|id| self.grafts.contains(&id))
+crates/forge-packs/src/load/mod.rs:98:        checks.retain(|c| c.file.origin() != Origin::Bundled);
+crates/forge-packs/src/load/mod.rs:220:            .filter(|(_, d)| d.origin == Origin::Project)
+crates/forge-packs/src/load/support/tool.rs:35:        .filter(|t| (t.origin == Origin::Bundled && t.wire.provision.is_some()) || t.bundled_pin.is_some())
+crates/forge-packs/src/load/support/tool.rs:69:    if origin == Origin::Project {
+crates/forge-packs/src/load/support/tool.rs:232:            if origin == Origin::Project && !provisioned {
+crates/forge-packs/src/load/support/tool.rs:235:            if origin == Origin::Bundled && !has_provision {
+crates/forge-packs/src/model/items.rs:508:            Enforcement::Run(r) => served && r.phase == Phase::Typecheck,

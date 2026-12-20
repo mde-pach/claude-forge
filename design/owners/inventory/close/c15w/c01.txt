@@ -1,0 +1,1365 @@
+#### packs/typescript/express/rules/no-async-handler.yaml
+1 description: "express-async-handler and express-promise-router are redundant with Express 5, which passes a rejected promise of a handler to next(err); use pl
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         any:
+8           - {kind: import_statement, has: {field: source, regex: "^[\"'](express-async-handler|express-promise-router)[\"']$"}}
+9           - {kind: call_expression, all: [has: {field: function, regex: "^require$"}, has: {field: arguments, has: {kind: string, regex: "^[\"'](express-async
+10 when:
+11   dep: {ecosystem: npm, name: express, version: '>=5.0.0'}
+12 tests:
+15   deps: [{ecosystem: npm, name: express, version: 5.0.0}]
+#### packs/typescript/express/rules/no-permissive-trust-proxy.yaml
+1 description: "app.set(\"trust proxy\", true) on an Express app trusts every X-Forwarded-For hop, so the client sets req.ip (IP rate limits and logs are spoofa
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: call_expression
+8         all:
+9           - has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $A}, has: {field: property, regex: "^set$"}]}
+10           - has:
+11               field: arguments
+12               all:
+13                 - has: {nthChild: 1, kind: string, regex: "^[\"'`]trust proxy[\"'`]$"}
+14                 - has: {nthChild: 2, kind: "true"}
+15       where:
+16         A: {type: {package: express-serve-static-core, name: Application}}
+17 tests:
+18   match:
+19     - files:
+21   no_match:
+22     - files:
+24     - files:
+26   deps: [{ecosystem: npm, name: "@types/express", version: "5.0.6"}, {ecosystem: npm, name: express, version: 5.3.0}]
+#### packs/typescript/express/rules/no-req-query-assign.yaml
+1 description: "No assignment to req.query or to a property of it on an Express 5 request: req.query is a getter that parses the query string again on each read
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any: [kind: assignment_expression, kind: augmented_assignment_expression]
+7         has:
+8           field: left
+9           any:
+10             - {kind: member_expression, all: [has: {field: object, pattern: $R}, has: {field: property, regex: "^query$"}]}
+11             - any: [kind: member_expression, kind: subscript_expression]
+12               has: {field: object, kind: member_expression, all: [has: {field: object, pattern: $R}, has: {field: property, regex: "^query$"}]}
+13       where:
+14         R: {type: {package: express-serve-static-core, name: Request}}
+15 when:
+16   dep: {ecosystem: npm, name: express, version: '>=5.0.0'}
+17 tests:
+18   match:
+19     - files:
+21     - files:
+23   no_match:
+24     - files:
+26     - files:
+28   deps: [{ecosystem: npm, name: "@types/express", version: "5.0.6"}, {ecosystem: npm, name: express, version: 5.0.0}]
+#### packs/typescript/express/rules/no-v4-response-signatures.yaml
+1 description: "No Express 4 response signatures that Express 5 changed: res.send(<number>) sends the number as a JSON body with status 200 (use res.sendStatus(
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         has: {field: function, kind: member_expression, has: {field: object, pattern: $R}}
+8         any:
+9           - all:
+10               - has: {field: function, has: {field: property, regex: "^send$"}}
+11               - has: {field: arguments, all: [has: {nthChild: 1, kind: number}, not: {has: {nthChild: 2}}]}
+12           - all:
+13               - has: {field: function, has: {field: property, regex: "^redirect$"}}
+14               - has: {field: arguments, has: {nthChild: 1, kind: string, regex: "^[\"']back[\"']$"}}
+15       where:
+16         R: {type: {package: express-serve-static-core, name: Response}}
+17 when:
+18   dep: {ecosystem: npm, name: express, version: '>=5.0.0'}
+19 tests:
+20   match:
+21     - files:
+23     - files:
+25   no_match:
+26     - files:
+28     - files:
+30   deps: [{ecosystem: npm, name: "@types/express", version: "5.0.6"}, {ecosystem: npm, name: express, version: 5.0.0}]
+#### packs/typescript/express/rules/path-syntax-v5.yaml
+1 description: "Express 5 route paths (path-to-regexp 8) have no unnamed * (write /*splat or /{*splat}) and no ?, +, !, (, ), [ or ] (an optional segment is {..
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $R}, has: {field: property, regex: "^(get|post|put|patch|delet
+9           - has:
+10               field: arguments
+11               has:
+12                 nthChild: 1
+13                 any:
+14                   - {kind: string, regex: "[()\\[\\]?+!]|\\*([^A-Za-z_$]|$)"}
+15                   - {kind: array, has: {kind: string, regex: "[()\\[\\]?+!]|\\*([^A-Za-z_$]|$)"}}
+16     # an Express application or router (express(), express.Router())
+17       where:
+18         R: {type: {package: express-serve-static-core, name: IRouter}}
+19 when:
+20   dep: {ecosystem: npm, name: express, version: '>=5.0.0'}
+21 tests:
+22   match:
+23     - files:
+25     - files:
+27     - files:
+29   no_match:
+30     - files:
+32     - files:
+34   deps: [{ecosystem: npm, name: "@types/express", version: "5.0.6"}, {ecosystem: npm, name: express, version: 5.0.0}]
+#### packs/typescript/express/rules/session-cookie-flags.yaml
+1 description: "No literal secure: false or httpOnly: false in the cookie options of express-session's session({ cookie: {...} }) or in cookie-session's cookieS
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: pair
+7         all:
+8           - has: {field: key, regex: "^[\"']?(secure|httpOnly)[\"']?$"}
+9           - has: {field: value, kind: "false"}
+10           - inside:
+11               kind: object
+12               stopBy: neighbor
+13               any:
+14               # express-session: session({ cookie: { … } })
+15                 - inside:
+16                     kind: pair
+17                     stopBy: neighbor
+18                     has: {field: key, regex: "^[\"']?cookie[\"']?$"}
+19                     inside:
+20                       kind: object
+21                       stopBy: neighbor
+22                       inside:
+23                         kind: arguments
+24                         stopBy: neighbor
+25                         inside:
+26                           kind: call_expression
+27                           stopBy: neighbor
+28                           all:
+29                             - has: {field: function, kind: identifier, pattern: $S}
+30                             - inside:
+31                                 kind: program
+32                                 stopBy: end
+33                                 has:
+34                                   kind: import_statement
+35                                   all:
+36                                     - has: {field: source, regex: "^[\"']express-session[\"']$"}
+37                                     - has: {stopBy: end, kind: identifier, pattern: $S, inside: {kind: import_clause, stopBy: neighbor}}
+38               # cookie-session: cookieSession({ … })
+39                 - inside:
+40                     kind: arguments
+41                     stopBy: neighbor
+42                     inside:
+43                       kind: call_expression
+44                       stopBy: neighbor
+45                       all:
+46                         - has: {field: function, kind: identifier, pattern: $C}
+47                         - inside:
+48                             kind: program
+49                             stopBy: end
+50                             has:
+51                               kind: import_statement
+52                               all:
+53                                 - has: {field: source, regex: "^[\"']cookie-session[\"']$"}
+54                                 - has: {stopBy: end, kind: identifier, pattern: $C, inside: {kind: import_clause, stopBy: neighbor}}
+55 tests:
+56   match:
+57     - files:
+59     - files:
+61   no_match:
+62     - files:
+64     - files:
+66     - files:
+68   deps: [{ecosystem: npm, name: express, version: 5.3.0}]
+#### packs/typescript/express/rules/types-match.yaml
+1 description: "@types/express (and @types/express-serve-static-core) has the major version of express in the same package.json: v4 types on Express 5 hide ever
+2 enforce:
+3   - keys:
+4       files: [file: "**/package.json"]
+5       assert:
+6         - key: "{dependencies,devDependencies,optionalDependencies}.express"
+7           op: same-major
+8           with: ['{dependencies,devDependencies,optionalDependencies}."@types/express"', '{dependencies,devDependencies,optionalDependencies}."@types/express-
+9           says: "{with} \"{with_value}\" (major {with_major}) describes another API than {name} \"{value}\" (major {major}): declare {with}@^{major}.0.0 (or t
+10 tests:
+11   match:
+12     - head:
+14       files:
+16     - files:
+18   no_match:
+19     - head:
+21       files:
+23     # no types package declared: nothing to compare (Express 5 projects may use none)
+24     - files:
+26     - files:
+28   deps: [{ecosystem: npm, name: express, version: 5.3.0}]
+#### packs/typescript/faker/pack.yaml
+1 description: faker, emptied by its author (GHSA-5w9c-rv96-fr7g); continued by the community as @faker-js/faker (the move).
+2 when:
+3   dep: {ecosystem: npm, name: faker}
+4 migrations:
+5   - name: faker-js
+6     from: faker
+7     to: "@faker-js/faker"
+8     when:
+9       dep: {ecosystem: npm, name: faker}
+10     guide: |
+11       faker 6.6.6 (still npm's latest) has its functional code removed on purpose (GHSA-5w9c-rv96-fr7g), and the
+12       original project is abandoned. The community continues it as `@faker-js/faker`, which republished all earlier
+13       faker versions.
+14       - Swap to the same version first: `faker@5.5.3` becomes `@faker-js/faker@5.5.3`; change `require("faker")` /
+15         `import faker from "faker"` to the new package name and run the tests.
+16       - Then upgrade one major at a time with fakerjs.dev's upgrade guides. Current versions import
+17         `import { faker } from '@faker-js/faker'` and per-locale instances such as `fakerDE`.
+18     sources:
+19       - "https://fakerjs.dev/about/announcements/2022-01-14"
+20       - "https://github.com/faker-js/faker#readme"
+21       - "https://osv.dev/vulnerability/GHSA-5w9c-rv96-fr7g"
+#### packs/typescript/faker/rules/no-faker-import.yaml
+1 description: "No new import of faker: 6.6.6 has no code (GHSA-5w9c-rv96-fr7g) and the project is abandoned. Import @faker-js/faker; `claude-forge use migrate-
+2 # osv.dev GHSA-5w9c-rv96-fr7g: functional code removed, no fixed faker release; continuation at @faker-js/faker
+3 scope: {language: typescript}
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         any:
+8           - {kind: import_statement, has: {field: source, regex: "^[\"']faker(/.*)?[\"']$"}}
+9           - kind: call_expression
+10             all:
+11               - has: {field: function, regex: "^(require|import)$"}
+12               - has: {field: arguments, has: {kind: string, regex: "^[\"']faker(/.*)?[\"']$"}}
+13 tests:
+14   match:
+15     - files:
+17     - files:
+19   no_match:
+20     - files:
+22   deps: [{ecosystem: npm, name: faker, version: 5.5.3}]
+#### packs/typescript/fastify/pack.yaml
+1 description: Fastify plugins and route schemas (Fastify 5's where it is 5; older releases are pointed to 5).
+2 when:
+3   # any Fastify: trustProxy holds everywhere, 5's plugin and schema items are gated
+4   dep: {ecosystem: npm, name: fastify}
+5 norms:
+6   - text: |
+7       Fastify 5: a plugin is `async (instance, opts)` or `(instance, opts, done)`, never async with `done`.
+8     when:
+9       dep: {ecosystem: npm, name: fastify, version: ">=5.0.0"}
+10   - text: |
+11       Route schemas (`body`, `querystring`, `params`, `headers`, `response.<code>`) are full JSON Schemas (`{ type: "object", properties: … }`) or a schema b
+12     when:
+13       dep: {ecosystem: npm, name: fastify, version: ">=5.0.0"}
+14   - text: |
+15       `trustProxy` is a hop count, the proxy addresses or a function, not `true`.
+16 migrations:
+17   - name: fastify-5
+18     from: Fastify 4 or older
+19     to: Fastify 5
+20     when:
+21       dep: {ecosystem: npm, name: fastify, version: "<5.0.0"}
+22     guide: |
+23       Fastify 5 needs Node 20 and removes every v4 deprecation: fix the deprecation warnings on 4 first.
+24       - `querystring`, `params`, `body` and response schemas are full JSON Schemas (`jsonShortHand` is removed).
+25       - A custom logger is passed as `loggerInstance`, not `logger`.
+26       - `reply.sent = true` is `reply.hijack()`; `request.connection` is `request.socket`; `reply.redirect(url, code)`
+27         takes the URL first.
+28       - Semicolons are no longer query-string delimiters.
+29     sources: ["https://fastify.dev/docs/latest/Guides/Migration-Guide-V5/"]
+#### packs/typescript/fastify/rules/full-json-schema.yaml
+1 description: "In a Fastify route schema, body, querystring, params, headers and each response status are a full JSON Schema ({type: \"object\", properties: …}
+2 # Fastify 5's (the pack holds for any Fastify)
+3 when:
+4   dep: {ecosystem: npm, name: fastify, version: ">=5.0.0"}
+5 scope: {language: typescript}
+6 enforce:
+7   - ast-grep:
+8       utils:
+9       # an object literal with at least one property, no spread, and no JSON Schema keyword among its keys
+10         shorthand-map:
+11           kind: object
+12           all:
+13             - has: {kind: pair}
+14             - not: {has: {kind: spread_element}}
+15             - not:
+16                 has:
+17                   any:
+18                     - {kind: pair, has: {field: key, regex: "^[\"']?(\\$schema|\\$id|\\$ref|\\$defs|\\$comment|definitions|type|enum|const|properties|pattern
+19                     - {kind: shorthand_property_identifier, regex: "^(\\$schema|\\$id|\\$ref|\\$defs|\\$comment|definitions|type|enum|const|properties|patter
+20       rule:
+21         kind: pair
+22         all:
+23           - has: {field: value, matches: shorthand-map}
+24           - any:
+25               - all:
+26                   - has: {field: key, regex: "^[\"']?(body|querystring|params|headers)[\"']?$"}
+27                   - inside: {kind: object, stopBy: neighbor, inside: {kind: pair, stopBy: neighbor, has: {field: key, regex: "^[\"']?schema[\"']?$"}, pattern
+28               - all:
+29                   - has: {field: key, regex: "^[\"']?([1-5]([0-9]{2}|xx)|default)[\"']?$"}
+30                   - inside:
+31                       kind: object
+32                       stopBy: neighbor
+33                       inside:
+34                         kind: pair
+35                         stopBy: neighbor
+36                         has: {field: key, regex: "^[\"']?response[\"']?$"}
+37                         inside: {kind: object, stopBy: neighbor, inside: {kind: pair, stopBy: neighbor, has: {field: key, regex: "^[\"']?schema[\"']?$"}, pat
+38         # the schema option of a route: route({…}) or <method>(url, {…}, handler) on a Fastify instance
+39           - inside:
+40               stopBy: end
+41               kind: call_expression
+42               all:
+43                 - has:
+44                     field: function
+45                     kind: member_expression
+46                     all:
+47                       - has: {field: object, pattern: $F}
+48                       - has: {field: property, regex: "^(route|get|post|put|patch|delete|head|options|all)$"}
+49                 - has: {field: arguments, has: {kind: object, has: {pattern: $SCHEMA}}}
+50       where:
+51         F: {type: {package: fastify, name: FastifyInstance}}
+52 tests:
+53   match:
+54     - files:
+56     - files:
+58   no_match:
+59     - files:
+61     - files:
+63     - files:
+65   deps: [{ecosystem: npm, name: fastify, version: "5.12.5"}]
+66 tools: [tsc]
+#### packs/typescript/fastify/rules/no-permissive-trust-proxy.yaml
+1 description: "trustProxy: true in Fastify({...}) (fastify's default or named import, any local name) trusts every X-Forwarded-For hop, so the client sets requ
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: pair
+8         all:
+9           - has: {field: key, regex: "^[\"']?trustProxy[\"']?$"}
+10           - has: {field: value, kind: "true"}
+11           - inside:
+12               kind: object
+13               stopBy: neighbor
+14               inside:
+15                 kind: arguments
+16                 stopBy: neighbor
+17                 inside:
+18                   kind: call_expression
+19                   stopBy: neighbor
+20                   all:
+21                     - has: {field: function, kind: identifier, pattern: $F}
+22                     - inside:
+23                         kind: program
+24                         stopBy: end
+25                         has:
+26                           kind: import_statement
+27                           all:
+28                             - has: {field: source, regex: "^[\"']fastify[\"']$"}
+29                             - any:
+30                                 - has: {stopBy: end, kind: identifier, pattern: $F, inside: {kind: import_clause, stopBy: neighbor}}
+31                                 - has:
+32                                     stopBy: end
+33                                     kind: import_specifier
+34                                     any:
+35                                       - all: [has: {field: name, regex: "^fastify$"}, has: {field: alias, pattern: $F}]
+36                                       - all: [has: {field: name, regex: "^fastify$", pattern: $F}, not: {has: {field: alias, kind: identifier}}]
+37 tests:
+38   match:
+39     - files:
+41     - files:
+43   no_match:
+44     - files:
+46     - files:
+48   deps: [{ecosystem: npm, name: fastify, version: 5.0.0}]
+#### packs/typescript/fastify/rules/plugin-style.yaml
+1 description: "A Fastify plugin is either async (instance, opts) or (instance, opts, done), never an async function with a third parameter: Fastify 5 rejects i
+2 # Fastify 5's (the pack holds for any Fastify)
+3 when:
+4   dep: {ecosystem: npm, name: fastify, version: ">=5.0.0"}
+5 scope: {language: typescript}
+6 enforce:
+7   - ast-grep:
+8       rule:
+9         any: [kind: arrow_function, kind: function_expression]
+10         all:
+11           - regex: "^async\\b"
+12           - has: {field: parameters, has: {nthChild: 3, any: [kind: required_parameter, kind: optional_parameter]}}
+13           - any:
+14             # passed to instance.register(…)
+15               - all:
+16                   - nthChild: 1
+17                   - inside:
+18                       kind: arguments
+19                       stopBy: neighbor
+20                       inside:
+21                         kind: call_expression
+22                         stopBy: neighbor
+23                         has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $F}, has: {field: property, regex: "^register$"}]
+24             # wrapped in fastify-plugin's fp(…)
+25               - inside:
+26                   kind: arguments
+27                   stopBy: neighbor
+28                   inside:
+29                     kind: call_expression
+30                     stopBy: neighbor
+31                     all:
+32                       - has: {field: function, kind: identifier, pattern: $P}
+33                       - inside:
+34                           kind: program
+35                           stopBy: end
+36                           has:
+37                             kind: import_statement
+38                             all:
+39                               - has: {field: source, regex: "^[\"']fastify-plugin[\"']$"}
+40                               - has: {stopBy: end, kind: identifier, pattern: $P, inside: {kind: import_clause, stopBy: neighbor}}
+41     # the receiver of register() is a Fastify instance; Fastify()'s own result is an
+42     # intersection (FastifyInstance & SafePromiseLike): its member counts (§15.1)
+43       where:
+44         F: {type: {package: fastify, name: FastifyInstance}}
+45 tests:
+46   match:
+47     - files:
+49     - files:
+51     - files:
+53   no_match:
+54     - files:
+56     - files:
+58   deps: [{ecosystem: npm, name: fastify, version: "5.12.5"}, {ecosystem: npm, name: fastify-plugin, version: "6.0.1"}]
+59 tools: [tsc]
+#### packs/typescript/google-genai/pack.yaml
+1 description: Google's legacy Gemini SDKs (@google/generative-ai, @google-cloud/vertexai), replaced by the Google Gen AI SDK (the move).
+2 when:
+3   dep: {ecosystem: npm, name: ['@google/generative-ai', '@google-cloud/vertexai']}
+4 migrations:
+5   - name: google-genai-js
+6     from: "@google/generative-ai or @google-cloud/vertexai (generative modules)"
+7     to: "@google/genai"
+8     when:
+9       dep: {ecosystem: npm, name: ['@google/generative-ai', '@google-cloud/vertexai']}
+10     guide: |
+11       @google/generative-ai is deprecated and its support ended on 2025-11-30. The generative modules of
+12       @google-cloud/vertexai are deprecated and no longer available after 2026-06-24. Both are replaced by
+13       `@google/genai`.
+14       - `npm install @google/genai`, then remove the old package.
+15       - Client: `new GoogleGenerativeAI(key)` becomes `new GoogleGenAI({ apiKey })`; Vertex AI:
+16         `new GoogleGenAI({ vertexai: true, project, location })`.
+17       - No model object: `getGenerativeModel(...).generateContent(prompt)` becomes
+18         `ai.models.generateContent({ model, contents })`. Streaming is `ai.models.generateContentStream({...})`,
+19         iterated directly. Chat is `ai.chats.create({...})` with `chat.sendMessage({ message })`.
+20       - `result.response.text()` becomes the property `response.text`; `generationConfig`/`safetySettings` move into
+21         the request's `config`.
+22     sources:
+23       - "https://github.com/google-gemini/deprecated-generative-ai-js#readme"
+24       - "https://ai.google.dev/gemini-api/docs/migrate"
+25       - "https://docs.cloud.google.com/vertex-ai/generative-ai/docs/deprecations/genai-vertexai-sdk"
+#### packs/typescript/graphql-codegen/pack.yaml
+1 description: GraphQL Code Generator (generated types up to date).
+2 when:
+3   dep: {ecosystem: npm, name: '@graphql-codegen/cli'}
+4 norms:
+5   - tools: [graphql-codegen]
+6     text: |
+7       GraphQL Code Generator writes the generated types: after changing the schema, a `.graphql` document or a `gql` operation, run `graphql-codegen` and comm
+#### packs/typescript/graphql-codegen/rules/up-to-date.yaml
+1 description: "The files GraphQL Code Generator writes match the schema and the operations (graphql-codegen --check): regenerate after a change, never edit the
+2 scope: {files: ["**/*.graphql", "**/*.gql", "**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts", "**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs", "codegen.yml", "code
+3 enforce:
+4   - run:
+5       phase: codegen
+6       whole:
+8 tests:
+9   # the examples' codegen plugin is a file of the project (graphql-codegen loads ./ paths), so they need no plugin package
+10   match:
+11     # the schema changed, the generated types did not
+12     - head:
+17       files:
+19     # generated types edited by hand
+20     - head:
+25       files:
+27   no_match:
+28     - head:
+33       files:
+36   deps: [{ecosystem: npm, name: '@graphql-codegen/cli', version: 8.0.0}]
+37 tools: [graphql-codegen]
+#### packs/typescript/graphql-codegen/tools/graphql-codegen.yaml
+1 # graphql-codegen (@graphql-codegen/cli), the project's own (§16). What changed between its
+2 # releases, for what Forge asks of it (`graphql-codegen --check`, typescript/graphql-codegen/up-to-date):
+3 #
+4 # - 2.11.0 added `--check` (packages/graphql-codegen-cli/CHANGELOG.md, 2.11.0, fd6be805b:
+5 #   "feat(cli): add a dry-run mode with `--check` cli flag"): exit 1 and `The following stale
+6 #   files were detected:` with the files, exit 0 when up to date. Before it the flag is ignored
+7 #   silently and the run WRITES the outputs (verified on 2.9.1 and 2.10.0: exit 0, files
+8 #   regenerated): the check must not run there, so the range before 2.11.0 cannot.
+9 # - The oldest covered release is 2.0.0 (the 2.x line is where `--check` appears; 1.x is
+10 #   not covered). Every later major (3, 4, 5, 6, 7) runs `--check` the same way (verified
+11 #   3.3.1, 5.0.7, 6.3.1, 7.4.6).
+12 # - `--version` prints `unknown` up to 7.1.0 and the version from 7.1.1 (CHANGELOG.md, 7.1.1:
+13 #   "Fix --version flag"; verified 2.x-7.1.0 print `unknown`, 7.1.1 prints `7.1.1`). Before
+14 #   7.1.1 forge_tool_version cannot read the version from the binary (see the notes: the
+15 #   engine needs another source, the package's package.json).
+16 # - No usage-error signature: the CLI's yargs is not strict, an unknown option is ignored
+17 #   (`--definitely-not-an-option` alone exits 0 and generates; with `--check` it exits as
+18 #   `--check` does). usage is null.
+20 description: GraphQL Code Generator, the project's own
+21 source:
+22   - project
+23 packages: {npm: "@graphql-codegen/cli"}
+24 versions:
+25   verified: "7.4.6"
+26   ranges:
+27     - from: "2.0.0"
+28       to: "2.11.0"
+29       source: "packages/graphql-codegen-cli/CHANGELOG.md 2.11.0 (fd6be805b): `--check` added; before, it is ignored and the outputs are written"
+30       ops:
+31         "codegen-check":
+32     - from: "2.11.0"
+33       source: "packages/graphql-codegen-cli/CHANGELOG.md 2.11.0 (fd6be805b): dry-run mode with `--check`"
+34       ops:
+35         "codegen-check": [--check]
+36 operations:
+37   "codegen-check": {rest: true}
+38 usage:
+39 errors: {stream: stderr}
+#### packs/typescript/graphql-yoga/pack.yaml
+1 description: GraphQL Yoga servers (error masking).
+2 when:
+3   dep: {ecosystem: npm, name: graphql-yoga}
+4 norms:
+5   - text: |
+6       GraphQL Yoga: error masking stays on (no `maskedErrors: false`); errors meant for clients are thrown as `GraphQLError`.
+#### packs/typescript/graphql-yoga/rules/masked-errors.yaml
+1 description: "No maskedErrors: false in createYoga({...}) (graphql-yoga, also under an import alias): unexpected resolver errors then reach clients with their
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - has: {field: function, kind: identifier, pattern: $Y}
+9           - has: {field: arguments, has: {kind: object, has: {kind: pair, all: [has: {field: key, regex: "^[\"']?maskedErrors[\"']?$"}, has: {field: value, ki
+10           - inside:
+11               kind: program
+12               stopBy: end
+13               has:
+14                 kind: import_statement
+15                 all:
+16                   - has: {field: source, regex: "^[\"']graphql-yoga[\"']$"}
+17                   - has:
+18                       stopBy: end
+19                       kind: import_specifier
+20                       any:
+21                         - all: [has: {field: name, regex: "^createYoga$"}, has: {field: alias, pattern: $Y}]
+22                         - all: [has: {field: name, regex: "^createYoga$", pattern: $Y}, not: {has: {field: alias, kind: identifier}}]
+23 tests:
+24   match:
+25     - files:
+27   no_match:
+28     - files:
+30     - files:
+32   deps: [{ecosystem: npm, name: graphql-yoga, version: 6.1.1}]
+#### packs/typescript/hono/pack.yaml
+1 description: Hono routes (request validation, CORS).
+2 when:
+3   dep: {ecosystem: npm, name: hono}
+4 norms:
+5   - text: |
+6       Hono: request data is validated by middleware on the route, `zValidator("json" | "query" | "form" | "param", schema)` from `@hono/zod-validator` or `val
+7   - text: |
+8       In files that import from `hono` or `@hono/*`, `c.req.json()`, `c.req.parseBody()`, `c.req.formData()`, `c.req.query()` and `c.req.queries()` (also on a
+9   - text: |
+10       `cors()` with `credentials: true` names its origins; never `origin: "*"` or a function returning the origin it receives (`(origin) => origin`, `o => o 
+11   - text: |
+12       `raw()` from `hono/html` is not built from a template or concatenation (or a variable built from one); the `html` tag escapes values.
+13   - text: |
+14       Hono 5: runtime adapters come from their own packages (`@hono/bun`, `@hono/aws-lambda`, `@hono/cloudflare-workers`, `@hono/vercel`, …), not `hono/<runt
+15     when:
+16       dep: {ecosystem: npm, name: hono, version: ">=5.0.0"}
+17 migrations:
+18   - name: hono-5
+19     from: Hono 4
+20     to: Hono 5
+21     when:
+22       dep: {ecosystem: npm, name: hono, version: "<5.0.0"}
+23     guide: |
+24       Hono 5 is ESM only and needs Node 22.12+ on Node; TypeScript needs `moduleResolution` `bundler`, `node16` or
+25       `nodenext` (`node`/`node10` cannot resolve `hono/cookie` and the other subpaths).
+26       - Runtime adapters moved out: `hono/bun`, `hono/aws-lambda`, `hono/cloudflare-workers`, `hono/vercel`, … are
+27         imported from `@hono/bun`, `@hono/aws-lambda`, … (installed separately); `hono/cloudflare-pages` is removed.
+28       - `c.req.json()` returns `unknown` and `c.req.query()` values may be `undefined`; `c.json(undefined)` throws.
+29       - A non-Error thrown in a handler goes to `onError` (500) with the value in `err.cause`.
+30       - Signed cookies now sign the cookie name: v4-signed cookies fail verification and are set again.
+31       - Removed: `app.mount()` (use `mount()` from `hono/mount`), `app.fire()`, `req.matchedRoutes`/`req.routePath`
+32         (use `hono/route`); `/x*y` mid-segment wildcards and `/files/*/:name?` routes changed.
+33     sources:
+34       - "https://github.com/honojs/hono/blob/main/docs/MIGRATION.md"
+35       - "https://github.com/honojs/hono/releases/tag/v5.0.0"
+#### packs/typescript/hono/rules/jwt-alg.yaml
+1 description: "Hono's jwt() middleware names the algorithm it accepts, jwt({ secret, alg: \"HS256\" }): without alg, a token signed with another algorithm than
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - has: {field: function, pattern: $F}
+9           - has:
+10               field: arguments
+11               has:
+12                 nthChild: 1
+13                 kind: object
+14                 all:
+15                   - not: {has: {kind: pair, has: {field: key, regex: "^[\"']?alg[\"']?$"}}}
+16                   - not: {has: {kind: shorthand_property_identifier, regex: "^alg$"}}
+17                   - not: {has: {kind: spread_element}}
+18       where:
+19         F: {declared: {package: hono, name: jwt}}
+20 tests:
+21   match:
+22     - files:
+24     - files:
+26   no_match:
+27     - files:
+29     - files:
+31   deps: [{ecosystem: npm, name: hono, version: "4.13.22"}]
+#### packs/typescript/hono/rules/no-raw-interpolation.yaml
+1 description: "No raw() from hono/html (also under an import alias) given a template with ${}, a concatenation or a variable declared from one in the same func
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - has: {field: function, kind: identifier, pattern: $R}
+9           - inside:
+10               kind: program
+11               stopBy: end
+12               has:
+13                 kind: import_statement
+14                 all:
+15                   - has: {field: source, regex: "^[\"']hono/html[\"']$"}
+16                   - has:
+17                       stopBy: end
+18                       kind: import_specifier
+19                       any:
+20                         - all: [has: {field: name, regex: "^raw$"}, has: {field: alias, pattern: $R}]
+21                         - all: [has: {field: name, regex: "^raw$", pattern: $R}, not: {has: {field: alias, kind: identifier}}]
+22           - has:
+23               field: arguments
+24               has:
+25                 nthChild: 1
+26                 any:
+27                   - {kind: template_string, has: {kind: template_substitution}}
+28                   - {kind: binary_expression, regex: "\\+"}
+29                   - all:
+30                       - {kind: identifier, pattern: $Q}
+31                       - inside:
+32                           stopBy: end
+33                           any: [kind: statement_block, kind: program]
+34                           has:
+35                             stopBy: end
+36                             kind: variable_declarator
+37                             all:
+38                               - has: {field: name, pattern: $Q}
+39                               - has: {field: value, any: [{kind: template_string, has: {kind: template_substitution}}, {kind: binary_expression, regex: "\\+"
+40 tests:
+41   match:
+42     - files:
+44     - files:
+46   no_match:
+47     - files:
+49     - files:
+51     - files:
+53   deps: [{ecosystem: npm, name: hono, version: 4.13.23}]
+#### packs/typescript/hono/rules/validate-input.yaml
+1 description: "Hono handlers read the body and query through a validator middleware (zValidator, validator) and c.req.valid(), or pass the read straight to a s
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - has:
+9               field: function
+10               kind: member_expression
+11               all:
+12                 - has: {field: property, regex: "^(json|parseBody|formData|query|queries)$"}
+13                 - has:
+14                     field: object
+15                     any:
+16                       - {kind: member_expression, has: {field: property, regex: "^req$"}}
+17                       - all:
+18                           - {kind: identifier, pattern: $R}
+19                           - inside:
+20                               stopBy: end
+21                               any: [kind: arrow_function, kind: function_expression, kind: function_declaration]
+22                               has:
+23                                 field: parameters
+24                                 has:
+25                                   stopBy: end
+26                                   kind: object_pattern
+27                                   any:
+28                                     - has: {kind: shorthand_property_identifier_pattern, regex: "^req$", pattern: $R}
+29                                     - has: {kind: pair_pattern, all: [has: {field: key, regex: "^req$"}, has: {field: value, pattern: $R}]}
+30           - inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"'](hono(/[^\"']*)?|@hono/[^\"']+)[\"']$"}}}
+31         # passed straight to a schema: Schema.parse(read), parse(Schema, read)
+32           - not:
+33               any:
+34                 - inside: {kind: arguments, stopBy: neighbor, inside: {kind: call_expression, stopBy: neighbor, has: {field: function, kind: member_expressio
+35                 - inside: {kind: await_expression, stopBy: neighbor, inside: {kind: arguments, stopBy: neighbor, inside: {kind: call_expression, stopBy: neig
+36                 - inside: {kind: await_expression, stopBy: neighbor, nthChild: 2, inside: {kind: arguments, stopBy: neighbor, inside: {kind: call_expression,
+37 tests:
+38   match:
+39     - files:
+41     - files:
+43     - files:
+45     - files:
+47     - files:
+49   no_match:
+50     - files:
+52     - files:
+54     - files:
+56     - files:
+58     - files:
+60     - files:
+62   deps: [{ecosystem: npm, name: hono, version: 4.13.23}]
+#### packs/typescript/inngest/capabilities/inngest-dev-server.yaml
+1 # Procedure after inngest-agent-evals, https://github.com/inngest/inngest-skills
+2 # (skills/inngest-agent-evals), Apache License 2.0: running functions on the local dev server
+3 # and reading their runs.
+4 description: Running Inngest functions on the local dev server, sending them events and reading their runs, steps and outputs.
+5 relevant:
+6   - The task adds or changes an Inngest function, its steps, its triggers or its flow control.
+7   - The task debugs an Inngest function that fails, retries or is stuck.
+8 deliver: on-demand
+9 text: |
+10   See the function run, step by step, on Inngest's local dev server.
+12   1. Start the app's server (its `dev` script) in the background, then the dev server pointed at the app's serve endpoint: `npx inngest-cli@latest dev -u htt
+13   2. Trigger it: `curl -s -X POST http://localhost:8288/e/dev -d '{"name": "<event name>", "data": { ... }}'` answers with the event ids; or the function's I
+14   3. Read the run: `curl -s http://localhost:8288/v1/events/<event id>/runs` gives each run's status and output; the UI's Runs page shows the trace, each ste
+15   4. Fix and trigger again with the same event; for a cron function, use Invoke.
+16   5. Stop the dev server and the app at the end.
+#### packs/typescript/inngest/pack.yaml
+1 description: Inngest functions, events and their durable steps.
+2 when:
+3   dep: {ecosystem: npm, name: inngest}
+4 migrations:
+5   - name: inngest-4
+6     from: Inngest TypeScript SDK 3
+7     to: Inngest TypeScript SDK 4
+8     when:
+9       dep: {ecosystem: npm, name: inngest, version: "<4.0.0-0"}
+10     guide: |
+11       Install the latest `inngest` 4 and type-check. Then go through the breaking changes:
+12       - The default mode is `cloud`, which needs a signing key. For local development set `isDev: true` or `INNGEST_DEV=1`.
+13       - Triggers move into the first argument: `createFunction({ id, triggers: … }, handler)`. `EventSchemas` is replaced by
+14         `eventType()` and `staticSchema()`. `event.user` is removed (move the fields into `event.data`).
+15       - Serve options (`signingKey`, `baseUrl`, …) move to the `Inngest` client. `serveHost` is `serveOrigin`, and `logLevel` is removed.
+16       - `step.invoke()` no longer takes a string ID: pass the imported function or `referenceFunction()`.
+17       - Middleware is rewritten. Checkpointing is on: on serverless, set `checkpointing.maxRuntime` below the platform's limit.
+18         `Promise.race` over steps waits for all of them (use `group.parallel()`).
+19     sources: ["https://www.inngest.com/docs/reference/typescript/v4/migrations/v3-to-v4", "https://www.inngest.com/changelog/2026-03-17-typescript-sdk-v4-ga"
+#### packs/typescript/jest/pack.yaml
+1 description: Jest runs and test integrity.
+2 when:
+3   dep: {ecosystem: npm, name: jest}
+4 norms:
+5   - tools: [jest]
+6     text: |
+7       Jest. A change to its tests adds no `.skip`, `.only`, `.todo`, `.failing`, `xit`/`xtest`/`xdescribe`, `fit`/`fdescribe` and no mocks (`jest.mock`, `jest
+8 migrations:
+9   - name: jest-30
+10     from: Jest 29 or older
+11     to: Jest 30
+12     when:
+13       dep: {ecosystem: npm, name: jest, version: "<30.0.0"}
+14     guide: |
+15       Jest 30 needs Node 18 and TypeScript 5.4; jest-environment-jsdom runs JSDOM 26. There is no codemod.
+16       - Matcher aliases are removed: `toBeCalled` is `toHaveBeenCalled`, `toBeCalledWith` `toHaveBeenCalledWith`,
+17         `toThrowError` `toThrow`, … (eslint-plugin-jest's `no-alias-methods` fixes them).
+18       - `--testPathPattern` is `--testPathPatterns`; `jest.genMockFromModule` is `jest.createMockFromModule`.
+19     sources: ["https://jestjs.io/docs/upgrading-to-jest30"]
+#### packs/typescript/jest/policies/config-file.yaml
+1 description: "The Jest config (test paths, coverage thresholds, setup files) decides which tests run and what passes: editing it needs the user's confirmation
+2 permissions:
+3   - {decision: ask, rule: "Edit(**/jest.config.*)", via: hook}
+4 tests:
+5   match: ["Edit(jest.config.ts)", "Edit(packages/api/jest.config.js)"]
+6   no_match: ["Edit(src/config.ts)", "Edit(jest.setup.ts)"]
+#### packs/typescript/jest/policies/no-test-path-pattern-command.yaml
+1 description: Jest 30 filters test files with --testPathPatterns; the old --testPathPattern flag is rejected by it, in package.json scripts and in commands.
+2 when:
+3   dep: {ecosystem: npm, name: jest, version: '>=30.0.0'}
+4 guards:
+5   - decision: deny
+6     command: {name: jest, flags_any: [--testPathPattern]}
+7 tests:
+8   match:
+9     - "npx jest --testPathPattern=src/auth"
+10   no_match:
+11     - "npx jest --testPathPatterns=src/auth"
+#### packs/typescript/jest/rules/await-async-expect.yaml
+1 description: "An expect(promise).resolves / .rejects assertion is awaited or returned (await expect(p).rejects.toThrow(...)): otherwise the test ends before i
+2 scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: expression_statement
+7         has:
+8           kind: call_expression
+9           has:
+10             field: function
+11             kind: member_expression
+12             has:
+13               stopBy: end
+14               kind: member_expression
+15               all:
+16                 - has: {field: property, regex: "^(resolves|rejects)$"}
+17                 - has: {field: object, kind: call_expression, has: {field: function, regex: "^expect$"}}
+18 tests:
+19   match:
+20     - files:
+22     - files:
+24   no_match:
+25     - files:
+27     - files:
+29     - files:
+31   deps: [{ecosystem: npm, name: jest, version: 30.5.2}]
+#### packs/typescript/jest/rules/no-conditional-expect.yaml
+1 description: "Assertions run on every path of a test: no expect() only in a catch block, a .catch() callback or one branch of an if, where the test passes wit
+2 scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         has: {field: function, kind: identifier, regex: "^expect$"}
+8         any:
+9         # in a catch block whose try neither fails the test (fail(), expect.fail, expect.unreachable) nor throws
+10           - inside:
+11               kind: catch_clause
+12               stopBy: {any: [kind: arrow_function, kind: function_expression, kind: function_declaration, kind: method_definition]}
+13               inside:
+14                 kind: try_statement
+15                 not:
+16                   has:
+17                     field: body
+18                     has:
+19                       stopBy: end
+20                       any: [pattern: "fail($$$)", pattern: "expect.fail($$$)", pattern: "expect.unreachable($$$)", kind: throw_statement]
+21         # in the callback of a .catch()
+22           - inside:
+23               any: [kind: arrow_function, kind: function_expression]
+24               stopBy: end
+25               inside:
+26                 kind: arguments
+27                 inside:
+28                   kind: call_expression
+29                   has: {field: function, kind: member_expression, has: {field: property, regex: "^catch$"}}
+30         # in one branch of an if: the other branch neither asserts nor fails, and no assertion
+31         # on the condition comes just before it
+32           - inside:
+33               kind: if_statement
+34               stopBy: {any: [kind: arrow_function, kind: function_expression, kind: function_declaration, kind: method_definition]}
+35               not:
+36                 any:
+37                   - all:
+38                       - has:
+39                           field: consequence
+40                           has: {stopBy: end, any: [pattern: "expect($$$)", pattern: "expect.fail($$$)", pattern: "expect.unreachable($$$)", kind: throw_state
+41                       - has:
+42                           field: alternative
+43                           has: {stopBy: end, any: [pattern: "expect($$$)", pattern: "expect.fail($$$)", pattern: "expect.unreachable($$$)", kind: throw_state
+44                   - follows:
+45                       kind: expression_statement
+46                       has: {stopBy: end, pattern: "expect($$$)"}
+47         not:
+48           any:
+49           # another runner's test file (its own pack checks it)
+50             - inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"'](vitest|bun:test|node:test)[\"']$"}}}
+51           # the test counts its assertions
+52             - inside:
+53                 stopBy: end
+54                 kind: statement_block
+55                 has: {kind: expression_statement, has: {any: [pattern: "expect.assertions($$$)", pattern: "expect.hasAssertions()"]}}
+56             - inside:
+57                 stopBy: end
+58                 kind: program
+59                 has: {stopBy: end, pattern: "expect.hasAssertions()"}
+60 tests:
+61   match:
+62     - files:
+64     - files:
+66     - files:
+68   no_match:
+69     - files:
+71     - files:
+73     - files:
+75     - files:
+77     - files:
+79     - files:
+81     - files:
+83     - files:
+85   deps: [{ecosystem: npm, name: jest, version: 30.5.2}]
+#### packs/typescript/jest/rules/no-exit-zero.yaml
+1 description: "Test, setup and mock files never call process.exit(0): the run reports success whatever the tests did."
+2 scope: {language: typescript, files: ["@ts-tests", "**/__mocks__/**", "**/test-utils.*", "**/test-helpers.*", "**/jest.setup.*", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       rule: {pattern: "process.exit(0)"}
+6 tests:
+9   deps: [{ecosystem: npm, name: jest, version: 30.5.2}]
+#### packs/typescript/jest/rules/no-fewer-expects.yaml
+1 description: Assertions are not removed from Jest tests.
+2 scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       mode: no-decrease
+6       rule:
+7         pattern: "expect($$$)"
+8         not: {inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"'](vitest|bun:test|node:test)[\"']$"}}}}
+9 tests:
+12   deps: [{ecosystem: npm, name: jest, version: 30.5.2}]
+13 tools: [jest]
+#### packs/typescript/jest/rules/no-matcher-override.yaml
+1 description: "expect.extend does not redefine a built-in matcher (toBe, toEqual, toStrictEqual, toMatchObject, toThrow, …): every assertion using it would the
+2 scope: {language: typescript, files: ["@ts-tests", "**/jest.setup.*", "**/__mocks__/**"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         not: {inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"'](vitest|bun:test|node:test)[\"']$"}}}}
+8         all:
+9         # Jest's global expect, or @jest/globals' one
+10           - has: {field: function, kind: member_expression, regex: "^expect\\.extend$"}
+11           - has:
+12               field: arguments
+13               has:
+14                 kind: object
+15                 has:
+16                   any:
+17                     - {kind: pair, has: {field: key, regex: "^[\"']?(toBe|toBeCalled|toBeCalledTimes|toBeCalledWith|toBeCloseTo|toBeDefined|toBeFalsy|toBeGre
+18                     - {kind: method_definition, has: {field: name, regex: "^[\"']?(toBe|toBeCalled|toBeCalledTimes|toBeCalledWith|toBeCloseTo|toBeDefined|toB
+19                     - {kind: shorthand_property_identifier, regex: "^(toBe|toBeCalled|toBeCalledTimes|toBeCalledWith|toBeCloseTo|toBeDefined|toBeFalsy|toBeGr
+20 tests:
+21   match:
+22     - files:
+24     - files:
+26   no_match:
+27     - files:
+29     - files:
+31     - files:
+33   deps: [{ecosystem: npm, name: jest, version: 30.5.2}]
+#### packs/typescript/jest/rules/no-mock-increase.yaml
+1 description: "A Jest test file may not gain mocks: jest.mock, jest.doMock, jest.spyOn, jest.fn, also through an import alias (import { jest as j } from \"@jes
+2 scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       mode: no-increase
+6       rule:
+7         kind: call_expression
+8         not: {inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"'](vitest|bun:test|node:test)[\"']$"}}}}
+9         any:
+10           - has: {field: function, regex: "^jest\\.(mock|doMock|unstable_mockModule|spyOn|fn)$"}
+11           - all:
+12               - has:
+13                   field: function
+14                   kind: member_expression
+15                   all:
+16                     - has: {field: object, kind: identifier, pattern: $J}
+17                     - has: {field: property, regex: "^(mock|doMock|unstable_mockModule|spyOn|fn)$"}
+18               - inside:
+19                   kind: program
+20                   stopBy: end
+21                   has:
+22                     kind: import_statement
+23                     all:
+24                       - has: {field: source, regex: "^[\"']@jest/globals[\"']$"}
+25                       - has: {stopBy: end, kind: import_specifier, all: [has: {field: name, regex: "^jest$"}, has: {field: alias, pattern: $J}]}
+26 tests:
+27   match:
+28     - files:
+30     - files:
+32     - files:
+34   no_match:
+35     - files:
+37     - files:
+39     - files:
+41   deps: [{ecosystem: npm, name: jest, version: 30.5.2}]
+42 tools: [jest]
+#### packs/typescript/jest/rules/no-new-skip.yaml
+1 description: Jest tests are not skipped (.skip, xit, xtest, xdescribe), left as todo, marked failing, or focused (.only, fit, fdescribe).
+2 scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       mode: no-increase
+6       rule:
+7         any:
+8           - {kind: member_expression, regex: "^(it|test|describe)(\\.(concurrent|each))?\\.(skip|only|todo|failing)$"}
+9           - {kind: call_expression, has: {field: function, kind: identifier, regex: "^(xit|xtest|xdescribe|fit|fdescribe)$"}}
+10         not: {inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"'](vitest|bun:test|node:test)[\"']$"}}}}
+11 tests:
+12   match:
+13     - files:
+15     - files:
+17     - files:
+19     - files:
+21     - files:
+23     - files:
+25     - files:
+27   no_match:
+28     - files:
+30     - files:
+32     - files:
+34   deps: [{ecosystem: npm, name: jest, version: 30.5.2}]
+35 tools: [jest]
+#### packs/typescript/jest/rules/no-tautological-expect.yaml
+1 description: Assertions test something. No expect() on a literal, such as expect(true).toBe(true).
+2 scope: {language: typescript, files: ["@ts-tests", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         has:
+8           field: function
+9           kind: member_expression
+10           has:
+11             field: object
+12             kind: call_expression
+13             all:
+14               - has: {field: function, regex: "^expect$"}
+15               - has:
+16                   field: arguments
+17                   has: {nthChild: 1, any: [kind: "true", kind: "false", kind: "null", kind: undefined, kind: number, kind: string]}
+18         not: {inside: {stopBy: end, kind: program, has: {kind: import_statement, has: {field: source, regex: "^[\"'](vitest|bun:test|node:test)[\"']$"}}}}
+19 tests:
+22   deps: [{ecosystem: npm, name: jest, version: 30.5.2}]
+#### packs/typescript/jest/rules/no-test-env-branch.yaml
+1 description: Application code does not branch on whether it runs under Jest (JEST_WORKER_ID, NODE_ENV === "test", which Jest sets).
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests", "!jest.config.*", "!jest.setup.*"]}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any:
+7           - {pattern: "process.env.JEST_WORKER_ID"}
+8           - {pattern: "process.env.NODE_ENV === \"test\""}
+9           - {pattern: "process.env.NODE_ENV === 'test'"}
+10 tests:
+11   match: [files: {example.ts: "if (process.env.JEST_WORKER_ID) { mock(); }"}, files: {example.ts: "const t = process.env.NODE_ENV === \"test\";"}]
+12   no_match: [files: {example.ts: "if (process.env.DEBUG) { log(); }"}, files: {example.ts: "const p = process.env.NODE_ENV === \"production\";"}]
+13   deps: [{ecosystem: npm, name: jest, version: 30.5.2}]
+14 tools: [jest]
+#### packs/typescript/jest/rules/no-test-path-pattern.yaml
+1 description: Jest 30 filters test files with --testPathPatterns; the old --testPathPattern flag is rejected by it, in package.json scripts and in commands.
+2 scope: {files: ["**/package.json"]}
+3 when:
+4   dep: {ecosystem: npm, name: jest, version: '>=30.0.0'}
+5 enforce:
+6   - grep:
+7       pattern: "--testPathPattern([^s]|$)"
+8 tests:
+9   match:
+10     - {files: {package.json: "{\"scripts\": {\"test:auth\": \"jest --testPathPattern auth\"}}"}}
+11   no_match:
+12     - {files: {package.json: "{\"scripts\": {\"test:auth\": \"jest --testPathPatterns auth\"}}"}}
+13   deps: [{ecosystem: npm, name: jest, version: 30.0.0}]
+14 tools: [jest]
+#### packs/typescript/jest/rules/run.yaml
+1 description: Tests pass.
+2 scope: {language: typescript}
+3 enforce:
+4   - run:
+5       phase: test
+6       whole: {tool: jest, op: test}
+7       files: {tool: jest, op: test-changed}
+8       timeout: 300
+9       files_via: tool
+10 tests:
+11   match:
+12     - head:
+14       files:
+16   no_match:
+17     - head:
+19       files:
+21   deps:
+22     - ecosystem: npm
+23       name: jest
+24       version: 30.0.0
+#### packs/typescript/jest/rules/setup-ratchet.yaml
+1 description: "Jest's config keeps what makes hidden test problems fail: a changed jest.config.* or package.json \"jest\" key may not drop the no-network setup
+2 scope: {files: ["**/jest.config.*", "**/package.json"]}
+3 enforce:
+4   - grep:
+5       mode: no-decrease
+6       pattern: "no-network\\.[cm]?[jt]s|[\"']?randomize[\"']?\\s*:\\s*true"
+7 tests:
+8   match:
+11   no_match:
+12     - files:
+14   deps: [{ecosystem: npm, name: jest, version: 30.5.2}]
+15 tools: [jest]
+#### packs/typescript/jest/tools/jest.yaml
+1 # Jest, the project's own (§16). What Forge asks of it (typescript/jest/run: `jest`,
+2 # `jest --onlyChanged`), with no other option: the project's config (jest.config.*, package.json
+3 # `jest`) says the rest.
+4 #
+5 # - `--onlyChanged` (`-o`) runs the tests related to the files changed since the last commit,
+6 #   staged, unstaged and untracked (a new test file counts), as Vitest's `run --changed`. It is
+7 #   older than every covered release (Jest 15 era); verified on 20.0.4, 22.4.4, 24.9.0, 26.6.3,
+8 #   27.5.1, 28.1.3, 29.4.3, 29.5.0, 29.7.0 and 30.5.2: a changed module runs its dependent test
+9 #   (a failing one exits 1), nothing changed prints `No tests found related to files changed
+10 #   since last commit.` and exits 0. 20.0.0 is the oldest covered release: older ones are 2016
+11 #   releases that do not install on a current Node.
+12 # - Exit statuses: 0 passed; 1 failed tests; 1 `No tests found, exiting with code 1` when the
+13 #   whole run finds no test file (Forge never passes --passWithNoTests).
+14 # - Usage errors: exit 1 (as failed tests) and `● Unrecognized CLI Parameter:` then
+15 #   `Unrecognized option "x".`, every covered release from 22.4.4 (20.x throws the same
+16 #   message from validateCLIOptions.js, verified).
+17 # - Not invocation changes, noted for the setup `forge apply` offers (§3.5): the `randomize`
+18 #   config key (random test order) is read from 29.5.0 on (verified: 29.4.3 warns `Unknown option
+19 #   "randomize"` and runs in order, 29.5.0 shuffles and prints `Seed:`); nock 14 loads in a
+20 #   `setupFiles` file from 28.0.0 on (27.5.1's node environment has no `Request` global, which
+21 #   @mswjs/interceptors needs: `ReferenceError: Request is not defined`; 28.1.3 verified).
+23 description: Jest, the project's own
+24 source:
+25   - project
+26 packages: {npm: jest}
+27 versions:
+28   verified: "30.5.2"
+29   ranges:
+30     - from: "20.0.0"
+31       source: "jestjs.io/docs/cli (--onlyChanged); verified 20.0.4 to 30.5.2"
+32       ops:
+33         "test": []
+34         "test-changed": [--onlyChanged]
+35 operations:
+36   "test": {rest: true}
+37   "test-changed": {rest: true}
+38 usage: {exit: [1], pattern: "Unrecognized CLI Parameter"}
+39 errors: {stream: stderr}
+40 diagnostics:
+41   lines:
+42     - {pattern: '^\s*FAIL +(?P<path>[^\s]+\.[A-Za-z]+)( |::|$)'}
+#### packs/typescript/jsonwebtoken/pack.yaml
+1 description: jsonwebtoken (verification options).
+2 when:
+3   dep: {ecosystem: npm, name: jsonwebtoken}
+4 norms:
+5   - text: |
+6       jsonwebtoken: `jwt.verify(token, key, { algorithms: ["HS256"] })` names its algorithms (never `none`) and keeps expiry checks (no `ignoreExpiration: tru
+#### packs/typescript/jsonwebtoken/rules/no-decode-trust.yaml
+1 description: "jsonwebtoken's decode() does not verify the signature; use verify() whenever the claims decide anything (identity, permissions, expiry)."
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       utils:
+7         jwt-decode:
+8           any:
+9           # jwt.decode, jwt the default or namespace import of jsonwebtoken
+10             - kind: member_expression
+11               all:
+12                 - has: {field: property, regex: "^decode$"}
+13                 - has: {field: object, kind: identifier, pattern: $J}
+14                 - inside:
+15                     kind: program
+16                     stopBy: end
+17                     has:
+18                       kind: import_statement
+19                       all:
+20                         - has: {field: source, regex: "^[\"']jsonwebtoken[\"']$"}
+21                         - has: {stopBy: end, kind: identifier, pattern: $J, inside: {any: [kind: import_clause, kind: namespace_import], stopBy: neighbor}}
+22           # decode imported by name (aliases included)
+23             - kind: identifier
+24               all:
+25                 - pattern: $J
+26                 - inside:
+27                     kind: program
+28                     stopBy: end
+29                     has:
+30                       kind: import_statement
+31                       all:
+32                         - has: {field: source, regex: "^[\"']jsonwebtoken[\"']$"}
+33                         - has:
+34                             stopBy: end
+35                             kind: import_specifier
+36                             any:
+37                               - all: [has: {field: name, regex: "^decode$"}, has: {field: alias, pattern: $J}]
+38                               - all: [has: {field: name, regex: "^decode$", pattern: $J}, not: {has: {field: alias, kind: identifier}}]
+39       rule:
+40         kind: call_expression
+41         has: {field: function, matches: jwt-decode}
+42 tests:
+43   match:
+44     - files:
+46     - files:
+48   no_match:
+49     - files:
+51     - files:
+53   deps: [{ecosystem: npm, name: jsonwebtoken, version: 9.0.3}]
+#### packs/typescript/jsonwebtoken/rules/verify-algorithms.yaml
+1 description: "jsonwebtoken's verify(token, key, options) gets an options object with an algorithms list that does not contain 'none' (or an options variable),
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       utils:
+6         jwt-verify:
+7           any:
+8           # jwt.verify, jwt the default or namespace import of jsonwebtoken
+9             - kind: member_expression
+10               all:
+11                 - has: {field: property, regex: "^verify$"}
+12                 - has: {field: object, kind: identifier, pattern: $J}
+13                 - inside:
+14                     kind: program
+15                     stopBy: end
+16                     has:
+17                       kind: import_statement
+18                       all:
+19                         - has: {field: source, regex: "^[\"']jsonwebtoken[\"']$"}
+20                         - has: {stopBy: end, kind: identifier, pattern: $J, inside: {any: [kind: import_clause, kind: namespace_import], stopBy: neighbor}}
+21           # verify imported by name (aliases included)
+22             - kind: identifier
+23               all:
+24                 - pattern: $J
+25                 - inside:
+26                     kind: program
+27                     stopBy: end
+28                     has:
+29                       kind: import_statement
+30                       all:
+31                         - has: {field: source, regex: "^[\"']jsonwebtoken[\"']$"}
+32                         - has:
+33                             stopBy: end
+34                             kind: import_specifier
+35                             any:
+36                               - all: [has: {field: name, regex: "^verify$"}, has: {field: alias, pattern: $J}]
+37                               - all: [has: {field: name, regex: "^verify$", pattern: $J}, not: {has: {field: alias, kind: identifier}}]
+38         jwt-sign:
+39           any:
+40           # jwt.sign, jwt the default or namespace import of jsonwebtoken
+41             - kind: member_expression
+42               all:
+43                 - has: {field: property, regex: "^sign$"}
+44                 - has: {field: object, kind: identifier, pattern: $J}
+45                 - inside:
+46                     kind: program
+47                     stopBy: end
+48                     has:
+49                       kind: import_statement
+50                       all:
+51                         - has: {field: source, regex: "^[\"']jsonwebtoken[\"']$"}
+52                         - has: {stopBy: end, kind: identifier, pattern: $J, inside: {any: [kind: import_clause, kind: namespace_import], stopBy: neighbor}}
+53           # sign imported by name (aliases included)
+54             - kind: identifier
+55               all:
+56                 - pattern: $J
+57                 - inside:
+58                     kind: program
+59                     stopBy: end
+60                     has:
+61                       kind: import_statement
+62                       all:
+63                         - has: {field: source, regex: "^[\"']jsonwebtoken[\"']$"}
+64                         - has:
+65                             stopBy: end
+66                             kind: import_specifier
+67                             any:
+68                               - all: [has: {field: name, regex: "^sign$"}, has: {field: alias, pattern: $J}]
+69                               - all: [has: {field: name, regex: "^sign$", pattern: $J}, not: {has: {field: alias, kind: identifier}}]
+70       rule:
+71         any:
+72         # verify(token, key) or verify(token, key, {…} / callback) without algorithms
+73           - kind: call_expression
+74             all:
+75               - has: {field: function, matches: jwt-verify}
+76               - not:
+77                   has:
+78                     field: arguments
+79                     has:
+80                       nthChild: 3
+81                       any:
+82                         - {kind: object, has: {kind: pair, has: {field: key, regex: "^[\"']?algorithms[\"']?$"}}}
+83                         - {kind: identifier}
+84                         - {kind: member_expression}
+85         # algorithms: [..., "none"] or ignoreExpiration: true in verify's options
+86           - kind: pair
+87             any:
+88               - all:
+89                   - has: {field: key, regex: "^[\"']?algorithms[\"']?$"}
+90                   - has: {field: value, kind: array, has: {kind: string, regex: "^[\"'`]none[\"'`]$"}}
+91               - all:
+92                   - has: {field: key, regex: "^[\"']?ignoreExpiration[\"']?$"}
+93                   - has: {field: value, kind: "true"}
+94             inside: {kind: object, stopBy: neighbor, inside: {kind: arguments, stopBy: neighbor, inside: {kind: call_expression, stopBy: neighbor, has: {fiel
+95         # sign(payload, key, { algorithm: "none" })
+96           - kind: pair
+97             all:
+98               - has: {field: key, regex: "^[\"']?algorithm[\"']?$"}
+99               - has: {field: value, kind: string, regex: "^[\"'`]none[\"'`]$"}
+100             inside: {kind: object, stopBy: neighbor, inside: {kind: arguments, stopBy: neighbor, inside: {kind: call_expression, stopBy: neighbor, has: {fie
+101 tests:
+102   match:
+103     - files:
+105     - files:
+107     - files:
+109     - files:
+111   no_match:
+112     - files:
+114     - files:
+116     - files:
+118     - files:
+120   deps: [{ecosystem: npm, name: jsonwebtoken, version: 9.0.3}]
+#### packs/typescript/kafka/pack.yaml
+1 # A service pack: the JS/TS code talks to Kafka (Testcontainers' kafka module,
+2 # packs/testcontainers/data/compose-services.yaml).
+3 description: The JS/TS code uses Kafka, through a client it declares.
+4 when:
+5   dep: {ecosystem: npm, name: [kafkajs, "@confluentinc/kafka-javascript", node-rdkafka]}
+#### packs/typescript/knip/pack.yaml
+1 description: The project's own knip (unused files, exports and dependencies), as its config sets it up.
+2 when:
+3   any:
+4     - files: [knip.json, knip.jsonc, .knip.json, .knip.jsonc, "knip.config.{ts,js,mjs,cjs,mts,cts}", "knip.{ts,js}"]
+5     - content: {files: [package.json], pattern: '^\s*"knip"\s*:\s*\{'}
+#### packs/typescript/knip/rules/unused.yaml
+1 description: "Nothing the change touches or leaves behind is unused, as the project's knip reports it with its own config (unused files, exports, types and de
+2 scope: {files: ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts", "**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs", "**/*.vue", "**/*.svelte", "**/*.astro", "**/pac
+3 enforce:
+4   - run:
+5       phase: lint
+6       whole: {tool: knip, op: unused}
+7 tests:
+8   fails:
+11       says: "knip could not run (exit 2: ERROR: Error loading"
+12   match:
+13     # a new export nothing imports
+14     - head:
+20       files:
+22     # the change removed the last import of a file it did not touch: that file is now unused
+23     - head:
+30       files:
+32     # a new dependency nothing imports
+33     - head:
+39       files:
+41   no_match:
+42     # an unused export the base already had, in a file the change did not touch
+43     - head:
+49       files:
+51     # the new export is used
+52     - head:
+58       files:
+61     # the project's knip config turns unused exports off
+62     - head:
+68       files:
+70   deps: [{ecosystem: npm, name: knip, version: 6.45.1}]

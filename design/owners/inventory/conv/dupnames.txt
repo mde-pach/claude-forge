@@ -1,0 +1,219 @@
+Accept: forge-packs:model/project.rs:33 forge-packs:wire/project.rs:31 
+Action: forge-packs:model/items.rs:299 forge-packs:wire/rule.rs:225 forge-capabilities:digest.rs:33 forge-packs:wire/setup.rs:42 
+Anchor: forge-guard:permission.rs:29 forge-packs:model/values.rs:88 
+Answer: forge-guard:answer.rs:68 forge-services:control.rs:36 
+Args: forge-extensions:support/pyast.rs:153 forge-guard:line/args.rs:122 
+Asked: forge-app:hook/review.rs:23 forge-app:hook/runtime/checks.rs:19 forge-sdk:types.rs:342 
+AstGrep: forge-packs:model/items.rs:229 forge-packs:wire/rule.rs:71 
+Audience: forge-apply:artifact.rs:14 forge-model:decisions.rs:53 
+Base: forge-sdk:action.rs:89 forge-packs:model/environment.rs:163 
+Binding: forge-model:decisions.rs:44 forge-sdk:types.rs:87 
+Block: forge-packs:model/data.rs:109 forge-apply:artifact.rs:129 forge-check:functions/tests.rs:67 forge-packs:model/files.rs:193 
+Builder: forge-apply:desired/mod.rs:124 forge-core:yaml.rs:80 
+Built: forge-apply:desired/mod.rs:134 forge-sdk:registry.rs:294 
+Call: forge-app:hook/event.rs:192 forge-extensions:support/mod.rs:100 forge-guard:line/call.rs:12 
+Candidate: forge-packs:model/tool_serve.rs:120 forge-check:outcome.rs:28 forge-ecosystems:docker/mod.rs:48 forge-sdk:action.rs:461 
+Case: forge-packs:wire/rule.rs:293 forge-packs:wire/catalogue.rs:49 
+Change: forge-apply:change.rs:116 forge-sdk:action.rs:137 
+Check: forge-extensions:openapi/specs.rs:45 forge-check:exec/files/forbidden.rs:45 forge-check:exec/files/related.rs:82 forge-check:run.rs:40 
+Code: forge-sdk:registry.rs:38 forge-ecosystems:typescript/tsscan/mod.rs:59 
+CodeEntry: forge-packs:model/code.rs:180 forge-packs:wire/pack.rs:66 
+Codes: forge-check:exec/mod.rs:301 forge-tools:ops.rs:230 forge-packs:model/support.rs:361 forge-packs:wire/tool.rs:174 
+Command: forge-cli:cli.rs:24 forge-launcher:command.rs:11 forge-apply:setup/mod.rs:48 forge-packs:model/command.rs:465 
+Comments: forge-check:exec/files/sets.rs:81 forge-packs:model/data.rs:44 
+Compiled: forge-check:exec/pattern.rs:15 forge-guard:guard.rs:91 
+Condition: forge-packs:model/condition.rs:60 forge-packs:wire/condition.rs:16 
+Config: forge-apply:diff/includes.rs:12 forge-extensions:python/condor.rs:253 forge-packs:model/tool_config.rs:175 
+Content: forge-packs:source.rs:26 forge-packs:model/files.rs:138 
+Context: forge-app:context.rs:14 forge-ecosystems:docker/socket.rs:21 forge-guard:context.rs:47 
+Copies: forge-app:hook/runtime/types.rs:142 forge-packs:model/tool_reader.rs:190 forge-tools:ops.rs:144 
+Counts: forge-app:hook/decide/pre.rs:32 forge-app:report/mod.rs:30 forge-capabilities:log.rs:60 
+Coverage: forge-check:change.rs:153 forge-sdk:action.rs:196 
+Ctx: forge-app:hook/decide/mod.rs:389 forge-packs:load/mod.rs:64 
+Data: forge-extensions:docker/compose/services.rs:22 forge-extensions:docs/mentions.rs:34 forge-extensions:supply_chain/new_deps/mod.rs:42 forge-packs:model/support.rs:579 
+Decision: forge-launcher:lib.rs:105 forge-packs:model/items.rs:688 forge-packs:model/project.rs:22 forge-app:hook/decide/mod.rs:442 forge-capabilities:select.rs:45 forge-tests:selector.rs:261 
+Declared: forge-model:ports.rs:193 forge-check:exec/action/code.rs:90 forge-model:units.rs:248 forge-packs:load/eco.rs:88 forge-packs:model/command.rs:406 forge-sdk:ecosystem.rs:26 
+DepRead: forge-packs:model/ecosystem.rs:105 forge-packs:wire/ecosystem.rs:82 
+DepSource: forge-packs:model/ecosystem.rs:118 forge-packs:wire/ecosystem.rs:68 
+DepVersion: forge-model:deps.rs:21 forge-sdk:version.rs:12 
+Dialect: forge-core:glob.rs:31 forge-tools:config/dialect.rs:102 
+Doc: forge-model:roles/source.rs:12 forge-services:types/service/docs.rs:8 forge-tests:yaml.rs:7 
+Each: forge-packs:model/support.rs:129 forge-packs:model/tool_reader.rs:77 forge-packs:model/role_config.rs:42 
+Ecosystem: forge-extensions:supply_chain/new_deps/mod.rs:62 forge-packs:model/ecosystem.rs:16 forge-packs:wire/ecosystem.rs:33 
+Effect: forge-app:hook/decide/mod.rs:320 forge-model:plan.rs:176 forge-services:lifecycle.rs:71 
+Ended: forge-app:hook/event.rs:205 forge-check:exec/action.rs:26 
+Enforcement: forge-packs:model/items.rs:390 forge-packs:wire/rule.rs:60 
+Entry: forge-app:forge_yaml.rs:17 forge-check:exec/files/sets.rs:23 forge-apply:artifact.rs:97 forge-check:catalogue.rs:14 forge-check:exec/keys/ops/entries.rs:15 forge-packs:wire/catalogue.rs:38 forge-sdk:files.rs:21 forge-tests:fixtures.rs:415 forge-tools:versions.rs:43 
+Env: forge-core:world/env.rs:68 forge-packs:load/items.rs:43 
+EnvEntry: forge-packs:model/ecosystem.rs:152 forge-packs:wire/ecosystem.rs:99 
+Errors: forge-packs:model/support.rs:393 forge-packs:wire/tool.rs:159 
+Event: forge-services:lifecycle.rs:48 forge-services:mcp/proxy.rs:37 
+Exec: forge-check:exec/mod.rs:43 forge-packs:model/command.rs:292 
+Exit: forge-app:exit.rs:11 forge-packs:model/tool_reader.rs:272 
+Fact: forge-packs:model/ecosystem.rs:49 forge-packs:wire/ecosystem.rs:49 
+Files: forge-model/tests/conditions.rs:57 forge-packs:model/guard.rs:217 
+FilesVia: forge-packs:model/items.rs:288 forge-packs:wire/rule.rs:204 
+Fix: forge-packs:model/items.rs:577 forge-packs:wire/rule.rs:264 
+Fixes: forge-check:policy.rs:79 forge-packs:model/tool_diagnostics.rs:46 
+Format: forge-packs:model/tool_reader.rs:91 forge-tools:format.rs:22 
+FormInput: forge-model:ports.rs:184 forge-sdk:ecosystem.rs:19 
+Found: forge-sdk:types.rs:152 forge-apply:edit/block.rs:15 forge-extensions:kubernetes/helm/lint.rs:22 forge-guard:decider/mod.rs:21 forge-packs:load/mod.rs:41 forge-tools:resolve.rs:227 
+Globs: forge-check:exec/files/sets.rs:34 forge-core:glob.rs:193 
+Grep: forge-packs:model/grep.rs:17 forge-packs:wire/rule.rs:91 
+Ground: forge-check:base_tree.rs:40 forge-check:change.rs:206 
+Group: forge-core:world/proc.rs:206 forge-packs:model/files.rs:359 
+Guard: forge-core:world/interrupt.rs:58 forge-guard:guard.rs:100 forge-packs:model/items.rs:775 forge-packs:wire/policy.rs:32 
+Held: forge-cli:terminal.rs:9 forge-model:plan.rs:30 forge-app:hook/store.rs:26 forge-services:types/client.rs:74 
+Here: forge-app:catalogue.rs:33 forge-packs:load/items.rs:250 
+Hit: forge-check:exec/astgrep.rs:61 forge-check:exec/keys/ops.rs:56 forge-check:functions/tests.rs:100 forge-extensions:python/condor.rs:91 forge-tools:read/mod.rs:87 
+Identity: forge-model:memory.rs:20 forge-tools:versions.rs:22 
+Include: forge-apply:artifact.rs:142 forge-packs:model/tool_config.rs:125 
+Input: forge-app:host/wire.rs:24 forge-services:child.rs:62 
+Inputs: forge-app:hook/cache.rs:325 forge-apply:desired/mod.rs:78 forge-guard:decider/mod.rs:35 forge-packs:source.rs:147 
+Install: forge-guard:decider/package.rs:21 forge-packs:model/environment.rs:84 
+Installed: forge-packs:model/data.rs:83 forge-app:pack/mod.rs:148 forge-packs:model/command.rs:254 forge-packs:model/environment.rs:12 
+Installs: forge-packs:model/grep.rs:114 forge-packs:model/tool_provision.rs:94 
+Internal: forge-app:hook/decide/mod.rs:219 forge-cli:cli.rs:240 
+Item: forge-app:hook/store.rs:97 forge-model:plan.rs:603 forge-tools:read/json.rs:13 
+Job: forge-services:types/service/mod.rs:51 forge-check:exec/mod.rs:254 
+Judge: forge-check:exec/action/check.rs:69 forge-model:eval.rs:253 
+Kept: forge-app:activate.rs:77 forge-model:memory.rs:79 
+KeyAtom: forge-packs:model/condition.rs:200 forge-packs:wire/condition.rs:115 
+KeyPath: forge-apply:place.rs:112 forge-core:keypath.rs:56 forge-packs:model/values.rs:259 
+Keys: forge-packs:model/keys.rs:15 forge-packs:wire/rule.rs:116 
+Kind: forge-packs:wire/mod.rs:116 forge-packs:model/guard.rs:287 forge-packs:model/code.rs:52 
+Language: forge-packs:model/ecosystem.rs:195 forge-packs:wire/ecosystem.rs:139 forge-services:types/config.rs:40 forge-ecosystems:type_server.rs:20 
+Launch: forge-guard:decider/ephemeral.rs:138 forge-tools:launch.rs:19 
+Layout: forge-extensions:python/pytest_settings/mod.rs:49 forge-packs:load/layout.rs:132 
+Level: forge-packs:model/items.rs:28 forge-app:check.rs:149 forge-cli:cli.rs:87 
+Library: forge-packs:model/ecosystem.rs:171 forge-packs:wire/ecosystem.rs:122 
+Load: forge-extensions:typescript/test_runners/edit.rs:11 forge-cli/tests/refusals.rs:28 
+Loaded: forge-app:project.rs:81 forge-check:exec/keys/ops.rs:42 
+Location: forge-sdk:action.rs:429 forge-core:output.rs:36 forge-packs:model/tool_config.rs:100 
+Lock: forge-packs:model/data.rs:22 forge-packs:model/ecosystem.rs:139 forge-packs:wire/ecosystem.rs:90 
+Locked: forge-model:ports.rs:225 forge-sdk:ecosystem.rs:41 
+Lookup: forge-extensions:supply_chain/new_deps/mod.rs:79 forge-packs:model/tool_reader.rs:302 
+Lsp: forge-ecosystems:lsp.rs:60 forge-sdk:lsp.rs:20 forge-tests:lsp.rs:14 
+Match: forge-core:keypath.rs:62 forge-sdk:types.rs:98 
+Matcher: forge-app:host/hooks.rs:14 forge-core:glob.rs:52 
+Migration: forge-packs:model/items.rs:104 forge-packs:wire/pack.rs:34 
+Moment: forge-model:eval.rs:221 forge-guard:behaviour.rs:20 
+Names: forge-packs:load/cond.rs:26 forge-packs:model/files.rs:447 forge-packs:model/tool_serve.rs:59 
+Need: forge-packs:model/items.rs:220 forge-packs:model/support.rs:372 forge-packs:wire/rule.rs:84 forge-packs:wire/tool.rs:67 
+Needs: forge-packs:model/items.rs:1163 forge-packs:wire/setup.rs:29 
+Nested: forge-guard:line/walk/run.rs:150 forge-packs:model/command.rs:613 
+NoCode: forge-guard/tests/guard.rs:30 forge-model/tests/conditions.rs:18 
+Node: forge-core:jsonc.rs:9 forge-packs:model/condition.rs:128 
+Norm: forge-packs:model/items.rs:37 forge-packs:wire/pack.rs:55 
+Note: forge-core:output.rs:273 forge-sdk:action.rs:517 
+NoteKind: forge-core:output.rs:191 forge-sdk:action.rs:487 
+OneOrMany: forge-packs:wire/mod.rs:38 forge-sdk:types.rs:20 
+Operation: forge-packs:model/support.rs:172 forge-packs:wire/setup.rs:84 
+Origin: forge-capabilities:error.rs:11 forge-check:outcome.rs:10 forge-guard:answer.rs:37 forge-packs:issues.rs:11 
+Os: forge-core:platform.rs:7 forge-packs:model/items.rs:790 
+Out: forge-check:exec/keys.rs:40 forge-app:port.rs:18 
+Outcome: forge-app:writing.rs:12 forge-launcher:lib.rs:143 forge-sdk:action.rs:419 
+Overlay: forge-apply:setup/propose.rs:20 forge-ecosystems:type_server.rs:235 
+Pack: forge-packs:model/items.rs:74 forge-tests:pack.rs:22 
+Package: forge-extensions:typescript/test_runners/mod.rs:49 forge-packs:model/tool_provision.rs:147 forge-services:launch.rs:32 
+Part: forge-capabilities:triggers.rs:74 forge-check:outcome.rs:136 forge-core:template.rs:8 forge-packs:model/role_config.rs:17 
+Pending: forge-apply:diff/mod.rs:55 forge-guard:line/walk.rs:81 forge-sdk:types.rs:414 
+Place: forge-packs:model/values.rs:175 forge-check:exec/keys/tree.rs:18 forge-services:server.rs:61 
+Placement: forge-model:plan.rs:61 forge-packs:model/files.rs:413 
+Places: forge-capabilities:digest.rs:79 forge-packs:model/values.rs:184 
+Plan: forge-packs:model/condition.rs:41 forge-model:plan.rs:353 
+Planned: forge-check:run.rs:145 forge-extensions:typescript/test_runners/mod.rs:145 
+Plugin: forge-extensions:python/pytest_settings/mod.rs:69 forge-extensions:terraform/tflint.rs:47 
+Ports: forge-sdk:ports.rs:15 forge-app:hook/decide/mod.rs:36 
+Preferred: forge-packs:model/support.rs:289 forge-packs:wire/tool.rs:57 
+Prepared: forge-app:pack/mod.rs:155 forge-app:pipeline.rs:158 
+Project: forge-app:hook/scope.rs:22 forge-tests:project.rs:40 
+Prompt: forge-app:hook/event.rs:249 forge-app:port.rs:75 
+Protocol: forge-capabilities:config.rs:22 forge-ecosystems:lsp.rs:21 
+Provenance: forge-tools:resolve.rs:34 forge-packs:model/mod.rs:83 
+Publish: forge-packs:model/ecosystem.rs:182 forge-packs:wire/ecosystem.rs:130 
+Question: forge-app:port.rs:45 forge-sdk:types.rs:54 
+Reach: forge-packs:model/items.rs:988 forge-ecosystems:python/reach.rs:21 
+Read: forge-app:environments.rs:49 forge-guard:matcher.rs:127 
+Reader: forge-apply:record.rs:242 forge-core:ini.rs:109 forge-extensions:typescript/prisma_drops.rs:50 forge-packs:model/tool_reader.rs:531 forge-packs:wire/mod.rs:220 
+Reading: forge-check:exec/action.rs:91 forge-guard:line/mod.rs:171 forge-app:host/transcript.rs:39 forge-tools:read/json.rs:112 
+Reason: forge-model:eval.rs:62 forge-guard:answer.rs:12 
+Record: forge-apply:record.rs:128 forge-check:exec/records.rs:47 
+Recorded: forge-app:forge_yaml.rs:46 forge-apply:record.rs:66 
+Refusal: forge-launcher:lib.rs:128 forge-services:lifecycle.rs:84 forge-tools:ops.rs:41 forge-app:hook/cache.rs:66 
+Release: forge-packs:model/tool_provision.rs:136 forge-tests/tests/forge/s12_distribution/install.rs:33 
+Rename: forge-packs:model/support.rs:350 forge-packs:wire/tool.rs:189 
+Replacement: forge-app:hook/event.rs:172 forge-model:plan.rs:39 
+Reply: forge-app:hook/decide/agents.rs:25 forge-app:port.rs:63 forge-tests:http.rs:47 
+Report: forge-packs:model/files.rs:329 forge-app:report/mod.rs:376 
+Request: forge-check:change.rs:65 forge-services:types/mod.rs:42 forge-capabilities:triggers.rs:130 forge-tests:http.rs:25 
+Requirement: forge-packs:model/keys.rs:312 forge-ecosystems:python/requirements.rs:82 
+ResolvedTool: forge-sdk:action.rs:233 forge-tools:resolve.rs:51 
+Response: forge-app:hook/response.rs:41 forge-services:types/mod.rs:153 
+RoleChange: forge-packs:model/project.rs:46 forge-packs:wire/project.rs:43 
+Row: forge-cli:tour.rs:44 forge-app:host/hooks.rs:35 
+RuleTests: forge-packs:model/items.rs:623 forge-packs:wire/rule.rs:271 
+Run: forge-packs:model/condition.rs:45 forge-extensions:supply_chain/new_deps/mod.rs:87 forge-packs:wire/rule.rs:187 forge-tests:run.rs:187 
+Running: forge-services:start.rs:42 forge-services:types/running.rs:18 forge-tests:process.rs:115 
+Runtime: forge-apply:artifact.rs:157 forge-packs:model/tool_provision.rs:84 forge-services:lifecycle.rs:110 
+SandboxEntry: forge-packs:model/items.rs:808 forge-packs:wire/policy.rs:44 
+SandboxValue: forge-packs:model/items.rs:799 forge-sdk:sandbox.rs:19 
+SandboxValues: forge-ecosystems:docker/mod.rs:28 forge-apply:desired/mod.rs:71 
+Scope: forge-app:check.rs:32 forge-guard:line/walk.rs:88 forge-app:hook/scope.rs:59 forge-packs:model/items.rs:156 forge-packs:wire/catalogue.rs:30 forge-packs:wire/rule.rs:47 
+Scratch: forge-packs:model/items.rs:138 forge-check:scratch.rs:9 
+Script: forge-check:exec/shell.rs:20 forge-tests:selector.rs:61 
+Sealed: forge-packs:model/code.rs:48 forge-packs:model/condition.rs:30 
+Seen: forge-guard:decider/ephemeral.rs:20 forge-model:eval.rs:110 forge-model:memory.rs:62 
+Sel: forge-core:keypath.rs:25 forge-check:exec/files/sets.rs:166 
+Served: forge-packs:model/support.rs:195 forge-tests:serve.rs:20 
+Server: forge-app:hook/cache.rs:75 forge-apply:desired/mod.rs:55 
+Service: forge-app:hook/runtime/types.rs:36 forge-services:types/service/mod.rs:81 
+Session: forge-services:mcp/proxy.rs:132 forge-tests:session.rs:25 
+Settings: forge-app:hook/decide/mod.rs:232 forge-apply:diff/entries.rs:12 forge-extensions:docker/compose/services.rs:143 forge-extensions:python/pytest_settings/file.rs:44 forge-extensions:support/env_template.rs:39 forge-services:mcp/mod.rs:48 
+SettingsFile: forge-apply:place.rs:141 forge-extensions:python/pytest_settings/file.rs:14 
+Setup: forge-extensions:support/mod.rs:251 forge-packs:model/items.rs:1124 
+SetupFile: forge-extensions:typescript/test_runners/mod.rs:94 forge-packs:wire/setup.rs:13 
+Severity: forge-core:output.rs:17 forge-packs:model/items.rs:126 forge-sdk:action.rs:27 
+Shared: forge-app:pack/mod.rs:169 forge-services:types/service/connections.rs:67 
+Shell: forge-packs:model/data.rs:119 forge-packs:model/command.rs:583 
+Side: forge-check:exec/keys/tree.rs:54 forge-extensions:docs/mentions.rs:71 
+Signal: forge-tests:process.rs:19 forge-packs:model/ecosystem.rs:90 forge-packs:wire/ecosystem.rs:57 
+Skip: forge-check:outcome.rs:37 forge-packs:model/tool_reader.rs:290 
+Slot: forge-sdk:error.rs:9 forge-services:types/service/mod.rs:65 
+Source: forge-guard:decider/package.rs:40 forge-packs:model/tool_reader.rs:343 forge-packs:model/role_config.rs:77 
+Sources: forge-app:report/sources/mod.rs:29 forge-packs:model/tool_audit.rs:161 
+Spec: forge-guard:permission.rs:42 forge-sdk:types.rs:39 
+Stage: forge-cli:tour.rs:36 forge-extensions:docker/nonroot.rs:30 forge-guard:line/mod.rs:103 
+Statement: forge-capabilities:selector.rs:47 forge-extensions:typescript/prisma_drops.rs:56 
+Status: forge-app:hook/snapshot.rs:25 forge-services:types/mod.rs:126 
+Stdin: forge-core:world/proc.rs:45 forge-packs:model/command.rs:455 
+Step: forge-cli:tour.rs:54 forge-packs:model/items.rs:552 forge-packs:model/role_config.rs:130 
+Subject: forge-app:audit.rs:76 forge-packs:load/checks.rs:20 
+Substitute: forge-packs:model/support.rs:147 forge-packs:wire/tool.rs:123 
+Switch: forge-core:world/env.rs:41 forge-packs:model/keys.rs:238 
+Tally: forge-app:check.rs:320 forge-app:pack/test.rs:107 
+Target: forge-app:project.rs:28 forge-extensions:typescript/prisma_drops.rs:22 
+Terminal: forge-app:hook/decide/mod.rs:251 forge-app:port.rs:36 forge-tests:terminal.rs:28 
+TestDep: forge-packs:model/items.rs:612 forge-packs:wire/rule.rs:308 
+TestEdits: forge-check:policy.rs:32 forge-app:hook/decide/mod.rs:190 
+Tool: forge-app:hook/event.rs:85 forge-packs:model/support.rs:414 
+ToolAnswer: forge-sdk:tools.rs:143 forge-app:hook/cache.rs:114 
+ToolCall: forge-guard:behaviour.rs:64 forge-sdk:tools.rs:27 forge-tests:session.rs:37 
+ToolOff: forge-packs:model/items.rs:48 forge-packs:wire/pack.rs:85 
+Tools: forge-check:tools.rs:13 forge-sdk:tools.rs:154 
+ToolsConfigured: forge-app:hook/runtime/planning.rs:244 forge-app:wiring.rs:364 
+Tree: forge-check:exec/files.rs:25 forge-check:exec/keys/tree.rs:60 
+Trigger: forge-sdk:action.rs:70 forge-capabilities:triggers.rs:92 
+UnitView: forge-services:types/service/connections.rs:61 forge-tools:unit.rs:48 
+Usage: forge-packs:model/support.rs:334 forge-packs:wire/tool.rs:166 
+Use: forge-extensions:docker/compose/advice.rs:20 forge-extensions:python/condor.rs:73 
+Verdict: forge-capabilities:select.rs:36 forge-sdk:types.rs:115 forge-app:hook/response.rs:32 forge-guard:answer.rs:55 forge-model:eval.rs:51 
+Versions: forge-packs:model/support.rs:323 forge-packs:wire/tool.rs:131 
+Way: forge-check:exec/keys/ops/values.rs:30 forge-packs:model/environment.rs:95 
+When: forge-extensions:typescript/public_api.rs:63 forge-model:plan.rs:612 
+Wire: forge-apply:record.rs:160 forge-sdk:types.rs:449 
+With: forge-extensions:kubernetes/manifests.rs:26 forge-extensions:openapi/specs.rs:37 forge-extensions:python/alembic/squawk.rs:37 forge-extensions:supply_chain/new_deps/mod.rs:70 
+World: forge-core:world/mod.rs:23 forge-guard/tests/guard.rs:56 
+WriteError: forge-apply:write.rs:34 forge-core:fs.rs:11 
+Written: forge-app:audit.rs:267 forge-apply:desired/norms.rs:26 forge-apply:write.rs:25 forge-packs:model/tool_reader.rs:167 
+WrittenFile: forge-packs:model/tool_reader.rs:156 forge-sdk:ecosystem.rs:189 

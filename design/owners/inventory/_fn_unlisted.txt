@@ -1,0 +1,129 @@
+crates/forge-app/src/port.rs:20:fn print(&self, text: &str) -> Result<(), StdoutClosed>;
+crates/forge-app/src/port.rs:77:fn terminal(&self) -> Terminal;
+crates/forge-app/src/port.rs:80:fn ask(&self, question: &Question<'_>) -> Reply;
+crates/forge-app/src/port.rs:84:fn tour(&self) -> Box<dyn Tour + '_>;
+crates/forge-app/src/port.rs:173:fn rules(&mut self, packs: &[TourPack]) -> Option<RulesAnswers>;
+crates/forge-app/src/port.rs:176:fn files(&mut self, steps: &[FileStep]) -> Option<Vec<StepAnswer>>;
+crates/forge-app/src/port.rs:179:fn tools(&mut self, names: &[String]);
+crates/forge-app/src/port.rs:182:fn tool(&mut self, i: usize, now: Progress);
+crates/forge-app/src/apply/round.rs:135:fn command_line(Command { unit, tool, op }: &Command) -> String {
+crates/forge-app/src/hook/decide/mod.rs:38:fn plan(&self) -> Result<&SessionPlan, HookError>;
+crates/forge-app/src/hook/decide/mod.rs:40:fn line(&self, command: &str) -> Result<Line, HookError>;
+crates/forge-app/src/hook/decide/mod.rs:42:fn guard(&self, call: &ToolCall<'_>, counts: &dyn BehaviourCounts, now: Moment) 
+crates/forge-app/src/hook/decide/mod.rs:44:fn summary(&self) -> Result<RepoSummary, HookError>;
+crates/forge-app/src/hook/decide/mod.rs:46:fn status(&self) -> Result<Status, HookError>;
+crates/forge-app/src/hook/decide/mod.rs:48:fn snapshot(&self) -> Result<TurnBase, HookError>;
+crates/forge-app/src/hook/decide/mod.rs:50:fn bash_tree(&self, id: &ToolUseId, fresh: Fresh) -> Result<String, HookError>;
+crates/forge-app/src/hook/decide/mod.rs:52:fn bash(&self, id: &ToolUseId) -> Result<Option<BashSnap>, HookError>;
+crates/forge-app/src/hook/decide/mod.rs:54:fn changed(&self, before: &str, after: &str) -> Result<Vec<String>, HookError>;
+crates/forge-app/src/hook/decide/mod.rs:56:fn after_edit(&self, files: &[String], turn: TurnView<'_>) -> Result<RunSummary,
+crates/forge-app/src/hook/decide/mod.rs:58:fn outside_edit(&self, file: &Outside<'_>, turn: TurnView<'_>) -> Result<RunSumm
+crates/forge-app/src/hook/decide/mod.rs:60:fn turn_end(&self, turn: TurnView<'_>) -> Result<RunSummary, HookError>;
+crates/forge-app/src/hook/decide/mod.rs:64:fn test_edits(
+crates/forge-app/src/hook/decide/mod.rs:72:fn manifest_adds(&self, path: &str, change: &EditChange) -> Result<Vec<String>, 
+crates/forge-app/src/hook/decide/mod.rs:75:fn collected(&self, id: &ToolUseId) -> Result<Option<Vec<String>>, HookError>;
+crates/forge-app/src/hook/decide/mod.rs:78:fn type_errors(&self, files: &[String], base: Option<&TurnBase>) -> TypeAnswer;
+crates/forge-app/src/hook/decide/mod.rs:80:fn streaming_input(&self) -> bool;
+crates/forge-app/src/hook/decide/mod.rs:82:fn outside_area(&self, path: &Path) -> OutsideArea;
+crates/forge-app/src/hook/decide/mod.rs:84:fn trigger(&self, call: &HookCall<'_>, memory: &CapabilityMemory) -> TriggerOutc
+crates/forge-app/src/hook/decide/mod.rs:86:fn loads(&self, line: &Line) -> Vec<LogEntry>;
+crates/forge-app/src/hook/decide/mod.rs:88:fn excluded(&self, path: &str) -> bool;
+crates/forge-app/src/hook/decide/mod.rs:90:fn catalogues(&self, files: &[String], base: Option<&TurnBase>, given: &BTreeSet
+crates/forge-app/src/hook/decide/mod.rs:92:fn norms_files(&self) -> Written;
+crates/forge-app/src/hook/decide/mod.rs:94:fn internal(&self, path: &Path) -> Internal;
+crates/forge-app/src/hook/decide/mod.rs:96:fn only_reads(&self, command: &forge_guard::SimpleCommand) -> bool;
+crates/forge-app/src/hook/decide/mod.rs:98:fn home_dir(&self) -> Option<&Path>;
+crates/forge-app/src/hook/decide/mod.rs:100:fn launch_dirs(&self, tools: &[crate::hook::cache::Exposed]) -> Vec<std::path::P
+crates/forge-app/src/hook/decide/mod.rs:102:fn personal_layers(&self) -> Vec<PersonalLayer>;
+crates/forge-app/src/hook/decide/mod.rs:104:fn waiting_notes(&self) -> Vec<forge_core::output::Note>;
+crates/forge-app/src/hook/decide/mod.rs:107:fn activations(&self) -> Activations;
+crates/forge-model/tests/conditions.rs:114:fn condition_at_plan_time(#[case] when: Value, #[case] want: Truth) {
+crates/forge-model/src/ports.rs:29:fn read(&self, path: &str) -> Option<Vec<u8>>;
+crates/forge-model/src/ports.rs:81:fn recall(&self) -> Option<(Vec<u8>, u64)>;
+crates/forge-model/src/ports.rs:84:fn keep(&self, bytes: &[u8]);
+crates/forge-model/src/ports.rs:122:fn configured(&self, tool: &forge_core::ids::ToolId, unit_dir: &str) -> bool;
+crates/forge-model/src/ports.rs:125:fn project_configures(&self, tool: &forge_core::ids::ToolId, unit_dir: &str) -> 
+crates/forge-model/src/ports.rs:145:fn env(&self, var: &str) -> Option<String>;
+crates/forge-model/src/ports.rs:149:fn read_local(&self, path: &str) -> Option<Vec<u8>>;
+crates/forge-model/src/ports.rs:244:fn read_form(&self, form: &CodeRef<kind::Form>, input: FormInput<'_>) -> Result<
+crates/forge-model/src/ports.rs:247:fn read_lock(&self, reader: &CodeRef<kind::LockReader>, text: &str) -> Result<Ve
+crates/forge-model/src/ports.rs:250:fn normalise(&self, names: &CodeRef<kind::Names>, name: &str) -> String;
+crates/forge-core/tests/core.rs:395:fn yaml_strict_reads_plain_data(#[case] text: &str, #[case] want: Value) {
+crates/forge-core/tests/core.rs:463:fn ini_refusals(#[case] text: &str, #[case] want: IniError) {
+crates/forge-packs/src/load/items.rs:96:fn replaces(&self) -> Option<&Vec<String>>;
+crates/forge-packs/src/load/cond.rs:44:fn parse_name(s: &str) -> Result<Self, String>;
+crates/forge-packs/src/load/cond.rs:45:fn is_loaded(&self, names: &Names) -> bool;
+crates/forge-packs/src/model/code.rs:247:fn code(&self) -> Vec<(CodeKind, String)>;
+crates/forge-packs/src/model/code.rs:250:fn builtins(&self) -> Vec<(String, Builtin)>;
+crates/forge-packs/src/model/code.rs:253:fn grammars(&self) -> Vec<String>;
+crates/forge-packs/src/model/code.rs:257:fn data_schema(&self, data: &DataName) -> Option<Value>;
+crates/forge-packs/src/model/code.rs:261:fn check_ast_grep(&self, grammar: &str, rule: &Value) -> Result<(), String>;
+crates/forge-check/src/policy.rs:264:fn policy(&self) -> RunPolicy;
+crates/forge-check/src/tools.rs:15:fn bind(&self, unit: &str, call: &OpCall) -> Result<BoundOp, Refusal>;
+crates/forge-check/src/tools.rs:18:fn resolve(&self, unit: &str, tool: &ToolId) -> Resolution;
+crates/forge-check/src/tools.rs:21:fn runner(&self) -> ToolRunner<'_>;
+crates/forge-check/src/tools.rs:24:fn spec(&self, tool: &ToolId) -> Option<&Tool>;
+crates/forge-check/src/tools.rs:27:fn specs(&self) -> &ToolSpecs;
+crates/forge-check/src/tools.rs:31:fn configured(&self, unit: &str, tool: &ToolId) -> bool;
+crates/forge-check/src/tools.rs:34:fn environments(&self) -> Vec<forge_tools::unit::EnvironmentRecord>;
+crates/forge-check/src/tools.rs:41:fn unit(&self, dir: &str) -> &(dyn UnitView + Sync);
+crates/forge-check/src/tools.rs:44:fn environments(&self) -> Vec<forge_tools::unit::EnvironmentRecord>;
+crates/forge-check/src/exec/mod.rs:38:fn call(&self, function: &str, request: &ActionRequest, ports: &forge_sdk::Ports
+crates/forge-guard/src/guard.rs:34:fn state(&self, policy: &RuleId) -> BehaviourState;
+crates/forge-guard/src/context.rs:36:fn turn_changes(&self) -> TurnChanges;
+crates/forge-guard/src/context.rs:39:fn has_role(&self, path: &str, role: &RoleName) -> bool;
+crates/forge-guard/src/context.rs:42:fn role_is_empty(&self, role: &RoleName) -> bool;
+crates/forge-guard/src/line/args.rs:56:fn takes_value(&self, name: &str) -> bool;
+crates/forge-guard/src/line/args.rs:59:fn plus(&self) -> bool;
+crates/forge-guard/src/line/args.rs:62:fn clusters(&self) -> bool;
+crates/forge-sdk/src/types.rs:298:fn describe(&self) -> String;
+crates/forge-sdk/src/types.rs:300:fn alive(&self) -> bool;
+crates/forge-sdk/src/types.rs:302:fn stop(&mut self);
+crates/forge-sdk/src/types.rs:371:fn root(&self) -> &Path;
+crates/forge-sdk/src/types.rs:374:fn serving(&self, unit: &str) -> bool;
+crates/forge-sdk/src/types.rs:378:fn served(
+crates/forge-sdk/src/types.rs:455:fn message(&self, id: i64, method: &str, params: Value, awaited: bool) -> Value;
+crates/forge-sdk/src/types.rs:457:fn incoming(&self, msg: &Value) -> Incoming;
+crates/forge-sdk/src/types.rs:534:fn alive(&self) -> bool;
+crates/forge-sdk/src/types.rs:536:fn stop(&mut self);
+crates/forge-sdk/src/types.rs:538:fn request(&self, method: &str, params: Value) -> Pending;
+crates/forge-sdk/src/types.rs:554:fn start(&self, launch: &ServerLaunch, wire: Box<dyn Wire>) -> Result<Box<dyn La
+crates/forge-sdk/src/registry.rs:28:fn wrap(code: Self::Code) -> Code;
+crates/forge-sdk/src/registry.rs:30:fn unwrap(code: &Code) -> Option<Self::Code>;
+crates/forge-sdk/src/registry.rs:287:fn grammars(&self) -> Vec<String>;
+crates/forge-sdk/src/registry.rs:289:fn check_ast_grep(&self, grammar: &str, rule: &Value) -> Result<(), String>;
+crates/forge-sdk/src/tools.rs:156:fn call(&self, req: &ActionRequest, call: &ToolCall) -> Result<ToolAnswer, SdkEr
+crates/forge-capabilities/src/selector.rs:74:fn answer(&self, call: &SelectorCall) -> Result<SelectorAnswer, SelectorError>;
+crates/forge-tools/src/format.rs:25:fn format(&self, bytes: &[u8], path: &str) -> Vec<u8>;
+crates/forge-tools/src/unit.rs:50:fn root(&self) -> &Path;
+crates/forge-tools/src/unit.rs:53:fn dir(&self) -> &str;
+crates/forge-tools/src/unit.rs:56:fn environments(&self) -> &[EnvironmentRecord];
+crates/forge-tools/src/unit.rs:59:fn declares(&self, tool: &Tool) -> bool;
+crates/forge-tools/src/unit.rs:62:fn holds(&self, when: &Condition<Run>) -> bool;
+crates/forge-tools/src/unit.rs:66:fn manifest_version(&self, tool: &Tool, real_exe: &Path) -> Option<Version>;
+crates/forge-tools/src/config/dialect.rs:18:fn dialect(self) -> &'static dyn Dialect;
+crates/forge-tools/src/config/dialect.rs:132:fn set(&self, text: &str, table: &[String], keys: &[(String, Value)]) -> Result<
+crates/forge-services/src/serve.rs:56:fn types(&mut self, units: &[String]) -> Result<Prepared, ServiceError>;
+crates/forge-services/src/serve.rs:58:fn mcp(&mut self, server: &PathComponent) -> Result<McpConfig, ServiceError>;
+crates/forge-services/src/lifecycle.rs:112:fn spawn(&mut self) -> Option<Event>;
+crates/forge-services/src/lifecycle.rs:114:fn stop(&mut self);
+crates/forge-extensions/src/python/whole.rs:28:fn key(&self) -> String;
+crates/forge-extensions/src/python/whole.rs:30:fn line(&self) -> u32;
+crates/forge-apply/src/desired/mod.rs:74:fn find(&self, code: &CodeRef<kind::SandboxValue>) -> Result<Vec<String>, String
+crates/forge-apply/src/setup/mod.rs:34:fn missing_packages(&self, unit: &str, packages: &[DevPackage]) -> Vec<DevPackag
+crates/forge-apply/src/setup/mod.rs:37:fn tool_package(&self, ecosystem: &EcosystemId, tool: &ToolId) -> Option<DevPack
+crates/forge-apply/src/setup/mod.rs:39:fn operation(&self, unit: &str, tool: &ToolId, op: &OpName) -> Result<(), String
+crates/forge-apply/src/setup/mod.rs:41:fn touches(&self, unit: &str) -> Vec<String>;
+crates/forge-apply/src/setup/mod.rs:43:fn extension(&self, code: &CodeRef<kind::SetupAction>, unit: &str, value: &Value
+crates/forge-ecosystems/src/type_server.rs:31:fn decl(s: &TypeService<Self>, file: &Path, body: &str, loc: &Loc, module: bool)
+crates/forge-ecosystems/src/type_server.rs:51:fn check(
+crates/forge-ecosystems/src/lsp.rs:23:fn describe(&self) -> String;
+crates/forge-ecosystems/src/lsp.rs:25:fn alive(&self) -> bool;
+crates/forge-ecosystems/src/lsp.rs:27:fn stop(&mut self);
+crates/forge-ecosystems/src/lsp.rs:29:fn show(&mut self, file: &Path, text: &str);
+crates/forge-ecosystems/src/lsp.rs:31:fn is_open(&self, file: &Path) -> bool;
+crates/forge-ecosystems/src/lsp.rs:33:fn changed_on_disk(&self, file: &Path);
+crates/forge-ecosystems/src/lsp.rs:35:fn diagnostics(&self, file: &Path, rel: &str) -> Result<Vec<Diagnostic>, ServerE
+crates/forge-ecosystems/src/lsp.rs:37:fn syntax_errors(&self, file: &Path) -> Later<Vec<Pos>>;
+crates/forge-ecosystems/src/typescript/types.rs:74:fn inlay_hints(&self, file: &Path, start: Pos, end: Pos) -> Result<Vec<Hint>, Se
+crates/forge-ecosystems/src/typescript/types.rs:76:fn deprecated_ranges(&self, file: &Path, codes: &[i64]) -> Result<Vec<(Pos, Pos)

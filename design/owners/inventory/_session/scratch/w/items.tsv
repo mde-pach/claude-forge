@@ -1,0 +1,215 @@
+persist:g01:F73	g01 F73 | F73 DUP defect catalogue::dir_of without trailing-slash trim
+persist:g01:F106	g01 F106 | F106 DUP defect served normal drops a leading '..'
+persist:g01:F187	g01 F187 | F187 DUP defect 'under' predicate in six places, equal answered differently
+persist:g02:F21	g02 F21 | F21 input: setup.cfg `xfail_strict = yes ` with a trailing space -> key_true off
+persist:g02:F34	g02 F34 | F34 input: shell {setting.timeout} of settings {timeout: 30.0} gives "30.0"
+persist:g02:F40	g02 F40 | F40 input: CRLF continuation gives one record for nonroot, two for the engine
+persist:g02:F58	g02 F58 | F58 input: comment line `// import from ./.forge/tools/eslint.config.mjs` is dropped
+persist:g02:F37	g02 F37 | F37 DEAD Ini::get only called by forge-core tests
+persist:g02:F93	g02 F93 | F93 VIS config::holds no caller outside forge-tools
+diffs:1	1.00 g01 | M36 D3 .git/x or .claude/worktrees/x: scan drops, status_paths keeps
+diffs:2	0.89 g01 | M1 D2 Edit ~/proj/pyproject.toml, root /home/u/proj: matchers see pyproject.toml; repo_path None
+diffs:3	0.75 g01 | M1 D1 Edit '~/notes.md': events::absolute_path -> <cwd>/~/notes.md, repo_path None, mirror copies a non-existent file
+diffs:4	0.54 g01 | M49 D import-linter with a module generated into an untracked, non-ignored file: engine base tree has it, extension's does not
+diffs:5	0.50 g01 | M1 D3 relative 'a.txt' with cwd /r/sub: permission path_matches joins to the root
+diffs:6	0.50 g10 | M12 'text of a project file, empty when absent' owned by Project::read
+diffs:7	0.33 g03 | M0 / F9: Units::parent is dead
+diffs:8	0.33 g10 | M52 difference 'refusals/conditions FileTree::bundled'
+diffs:9	0.29 g09 | M8 difference: `forge activate`/`statusline` launched to the pin while agent_may_run allows activate
+diffs:10	0.25 g06 | M10/F58/F69 excerpt (exec/action/check.rs:15) is a copy of failure::reason
+diffs:11	0.22 g01 | M18 D3 two hooks appending at once: effects::append interleaves lines of a batch
+diffs:12	0.20 g09 | M19 difference: `$x` in a TypeScript type alias head is not a name because type_heads passes dollar=false
+diffs:13	0.18 g09 | M45 difference: CRLF `RUN a \\\r\n  b` cuts the engine's record because the continued regex does not match before \r
+diffs:14	0.17 g05 | M39 implementation sdk/lsp.rs:288 hash listed as copy of 'hash of bytes as hex'
+diffs:15	0.14 g06 | M25 apply/tour.rs:147 proposal_step is a copy of 'name a capability is used by'
+diffs:16	0.12 g01 | M0 D4 cwd reached through a symlink: exec.rs rel '' while reach_dir 'pkg'
+diffs:17	0.12 g01 | M9 whether a path is at or under a directory: all 15 are one question
+diffs:18	0.11 g01 | M55 D1 kept_by {environment.packages}/.*.pth: launch identities (hidden skipped) match nothing
+diffs:19	0.11 g02 | M36 DIFF: CRLF Dockerfile gives one record for nonroot and two for the engine
+diffs:20	0.10 g02 | M0 DIFF: keys enforcement {setup} for TOML setup key `timeout = 30.0` says "30.0" while {value} says "30"
+diffs:21	0.00 g01 | M58 D matching ['*.py','!test_*.py'] excludes nothing
+diffs:22	0.00 g01 | M64 whether a directory holds an entry: activate.rs copies holds_entry
+diffs:23	0.00 g01 | F38 DUP defect activate checks holds with is_file
+diffs:24	0.00 g01 | F44 DUP defect forge exec cwd through a symlink falls to ''
+diffs:25	0.00 g01 | F73 DUP defect catalogue::dir_of without trailing-slash trim
+diffs:26	0.00 g01 | F90 DUP defect Moments::base None for an unchanged file
+diffs:27	0.00 g01 | F106 DUP defect served normal drops a leading '..'
+diffs:28	0.00 g01 | F150 DUP defect matching compiles '!' literally
+diffs:29	0.00 g01 | F187 DUP defect 'under' predicate in six places, equal answered differently
+diffs:30	0.00 g02 | M25 DIFF: undeclared data name -> forge-check Null (file gets "null") vs SDK SdkError; missing key -> "null"
+diffs:31	0.00 g02 | F21 input: setup.cfg `xfail_strict = yes ` with a trailing space -> key_true off
+diffs:32	0.00 g02 | F34 input: shell {setting.timeout} of settings {timeout: 30.0} gives "30.0"
+diffs:33	0.00 g02 | F40 input: CRLF continuation gives one record for nonroot, two for the engine
+diffs:34	0.00 g02 | F58 input: comment line `// import from ./.forge/tools/eslint.config.mjs` is dropped
+diffs:35	0.00 g02 | F97 ERR defect reader writes from a missing data entry get "null"
+diffs:36	0.00 g02 | F37 DEAD Ini::get only called by forge-core tests
+diffs:37	0.00 g02 | F93 VIS config::holds no caller outside forge-tools
+diffs:38	0.00 g03 | M2 diff: unknown ecosystem: Manifests::normalise -> name unchanged vs depends_on -> false
+diffs:39	0.00 g03 | M20 diff: a substitute condition not precomputed -> FactsUnit::holds false silently
+diffs:40	0.00 g04 | concept 'version in a tool's output text' difference `v01.02`: version_in → None
+diffs:41	0.00 g04 | concept 'installed version of a package from its manifest' difference `v1.2.3`: wiring → None
+diffs:42	0.00 g04 | concept 'whether a tool is configured for a unit': forge-check/src/tools.rs:104 is a delegate and the copies give the same answers today
+diffs:43	0.00 g04 | concept 'placeholders an operation template may name': crates/forge-check/src/exec/shell.rs:179 is a copy
+diffs:44	0.00 g04 | concept 'sha256 checksum': crates/forge-core/src/world/http.rs:299 copy_limited is a copy
+diffs:45	0.00 g04 | concept 'launcher script' difference: two concurrent hook runs writing the same scratch launcher
+diffs:46	0.00 g04 | concept 'launcher script' difference: provision's interrupted fs::write leaves a truncated script that sh then runs
+diffs:47	0.00 g04 | concept 'install failure remembered of a provision error' difference: from_provision also wraps Offline
+diffs:48	0.00 g04 | finding #41 input: two concurrent after-edit runs writing the same scratch launcher
+diffs:49	0.00 g05 | M43 implementation forge-launcher/src/download.rs:87 listed as copy
+diffs:50	0.00 g05 | M58 implementation crates/forge-guard/src/permission.rs:139 listed as copy of 'MCP tool name of a server tool'
+diffs:51	0.00 g06 | M0 implementation hook/turn.rs:302 RunVerdict is a copy of the exit-code map
+diffs:52	0.00 g06 | M5/F5 apply and status assemble notes separately and differ (unknown ids, desired warnings, launcher note)
+diffs:53	0.00 g06 | M12 sdk NoteKind copy; a 7th core kind compiles in forge-tools only with a non-exhaustive match
+diffs:54	0.00 g06 | F105 two NoteKind enums kept equal by nothing but the match
+diffs:55	0.00 g06 | F58/F69 excerpt vs failure::reason
+diffs:56	0.00 g07 | F130 NAME defect crates/forge-capabilities/src/store.rs:52: OffReason and KeyRefused texts tell the person to run `forge apply --user`, but
+diffs:57	0.00 g07 | F146 DR1 defect crates/forge-guard/src/guard.rs:123: A permission rule stays a String in the catalog and is parsed when the guard is built,
+diffs:58	0.00 g07 | M7 whether a call matcher's variable is set by a declaration command
+diffs:59	0.00 g07 | M33 logical records of a file (continuations joined)
+diffs:60	0.00 g08 | M33 related-file rules: diff 'no issue and empty rules at run'
+diffs:61	0.00 g08 | F66 DR5 catch-alls in Enforcement accessors
+diffs:62	0.00 g08 | F189 related rules .ok().unwrap_or_default()
+diffs:63	0.00 g09 | M50 concept 'graph has no cycle, rendered a -> b': implementations are copies answering one question; stated differences hold
+diffs:64	0.00 g09 | M54 concept 'a level read and made ready for commands': implementations are copies answering one question; stated differences hold
+diffs:65	0.00 g09 | F64 [defect] DUP crates/forge-check/src/exec/records.rs:17: logical records and stages of a Dockerfile: decided in 5 places; owner should b
+diffs:66	0.00 g09 | F93 [drift] DUP crates/forge-app/src/check.rs:128: a level read and made ready for commands: decided in 3 places; owner should be forge-app
+diffs:67	0.00 g09 | F143 [smell] DUP crates/forge-packs/src/load/eco.rs:160: The same edges+state+find_cycle+join(" → ") block is written three times.
+diffs:68	0.00 g10 | F137 DUP defect steps.rs:527 pid file read differently; s08_38_b/s08_68 pass vacuously on an empty pid file
+diffs:69	0.00 g10 | F272 ERR defect steps.rs:572 empty pid file parses to 0; s08_38_b/s08_68/s06_126_d pass vacuously
+diffs:70	0.00 g10 | M9 difference: 'unreadable entry: ... files_below panics'
+diffs:71	0.00 g10 | M96 background pid: s08_38_b/s08_68/s06_126_d pass vacuously on an empty pid file
+diffs:72	0.00 g11 | cluster 'git checkout and restore value options' difference: files_from is declared only for restore, so git-discard sees no paths for chec
+diffs:73	0.00 g11 | cluster 'read and recursive-grep commands steered to Serena' difference: `rg foo src/` with files in @serena-code is not matched by the fil
+diffs:74	0.00 g12 | multi[6] norms file name of a pack: differences pack active only in a narrower unit set: forge-apply writes `forge-<id>-<8 hex>.md` (05.3);
+diffs:75	0.00 g12 | multi[20] static musl build of claude-forge: differences run.sh documents cargo zigbuild; workflows use apt musl-tools + cargo build: two r
+V1:g01-paths-state.json#4	M0 D4 cwd reached through a symlink: exec.rs rel '' while reach_dir 'pkg'
+V2:g01-paths-state.json#8	M1 D1 Edit '~/notes.md': events::absolute_path -> <cwd>/~/notes.md, repo_path None, mirror copies a non-existent file
+V3:g01-paths-state.json#9	M1 D2 Edit ~/proj/pyproject.toml, root /home/u/proj: matchers see pyproject.toml; repo_path None
+V4:g01-paths-state.json#10	M1 D3 relative 'a.txt' with cwd /r/sub: permission path_matches joins to the root
+V5:g01-paths-state.json#35	M9 whether a path is at or under a directory: all 15 are one question
+V6:g01-paths-state.json#65	M18 D3 two hooks appending at once: effects::append interleaves lines of a batch
+V7:g01-paths-state.json#98	M36 D3 .git/x or .claude/worktrees/x: scan drops, status_paths keeps
+V8:g01-paths-state.json#112	M49 D import-linter with a module generated into an untracked, non-ignored file: engine base tree has it, extension's does not
+V9:g01-paths-state.json#121	M55 D1 kept_by {environment.packages}/.*.pth: launch identities (hidden skipped) match nothing
+V10:g01-paths-state.json#126	M58 D matching ['*.py','!test_*.py'] excludes nothing
+V11:g01-paths-state.json#135	M64 whether a directory holds an entry: activate.rs copies holds_entry
+V12:g01-paths-state.json#150	F38 DUP defect activate checks holds with is_file
+V13:g01-paths-state.json#155	F44 DUP defect forge exec cwd through a symlink falls to ''
+V14:g01-paths-state.json#171	F73 DUP defect catalogue::dir_of without trailing-slash trim
+V15:g01-paths-state.json#181	F90 DUP defect Moments::base None for an unchanged file
+V16:g01-paths-state.json#193	F106 DUP defect served normal drops a leading '..'
+V17:g01-paths-state.json#224	F150 DUP defect matching compiles '!' literally
+V18:g01-paths-state.json#249	F187 DUP defect 'under' predicate in six places, equal answered differently
+V19:g02-documents.json#1	M0 DIFF: keys enforcement {setup} for TOML setup key `timeout = 30.0` says "30.0" while {value} says "30"
+V20:g02-documents.json#41	M36 DIFF: CRLF Dockerfile gives one record for nonroot and two for the engine
+V21:g02-documents.json#56	M25 DIFF: undeclared data name -> forge-check Null (file gets "null") vs SDK SdkError; missing key -> "null"
+V22:g02-documents.json#71	F21 input: setup.cfg `xfail_strict = yes ` with a trailing space -> key_true off
+V23:g02-documents.json#79	F34 input: shell {setting.timeout} of settings {timeout: 30.0} gives "30.0"
+V24:g02-documents.json#84	F40 input: CRLF continuation gives one record for nonroot, two for the engine
+V25:g02-documents.json#94	F58 input: comment line `// import from ./.forge/tools/eslint.config.mjs` is dropped
+V26:g02-documents.json#104	F97 ERR defect reader writes from a missing data entry get "null"
+V27:g02-documents.json#126	F37 DEAD Ini::get only called by forge-core tests
+V28:g02-documents.json#139	F93 VIS config::holds no caller outside forge-tools
+V29:g03-model.json#1	M0 / F9: Units::parent is dead
+V30:g03-model.json#9	M2 diff: unknown ecosystem: Manifests::normalise -> name unchanged vs depends_on -> false
+V31:g03-model.json#40	M20 diff: a substitute condition not precomputed -> FactsUnit::holds false silently
+V32:g04-tools.json#145	concept 'version in a tool's output text' difference `v01.02`: version_in → None
+V33:g04-tools.json#146	concept 'installed version of a package from its manifest' difference `v1.2.3`: wiring → None
+V34:g04-tools.json#147	concept 'whether a tool is configured for a unit': forge-check/src/tools.rs:104 is a delegate and the copies give the same answers today
+V35:g04-tools.json#148	concept 'placeholders an operation template may name': crates/forge-check/src/exec/shell.rs:179 is a copy
+V36:g04-tools.json#149	concept 'sha256 checksum': crates/forge-core/src/world/http.rs:299 copy_limited is a copy
+V37:g04-tools.json#150	concept 'launcher script' difference: two concurrent hook runs writing the same scratch launcher
+V38:g04-tools.json#151	concept 'launcher script' difference: provision's interrupted fs::write leaves a truncated script that sh then runs
+V39:g04-tools.json#152	concept 'install failure remembered of a provision error' difference: from_provision also wraps Offline
+V40:g04-tools.json#155	finding #41 input: two concurrent after-edit runs writing the same scratch launcher
+V41:g05-servers.json#40	M39 implementation sdk/lsp.rs:288 hash listed as copy of 'hash of bytes as hex'
+V42:g05-servers.json#45	M43 implementation forge-launcher/src/download.rs:87 listed as copy
+V43:g05-servers.json#61	M58 implementation crates/forge-guard/src/permission.rs:139 listed as copy of 'MCP tool name of a server tool'
+V44:g06-output.json#1	M0 implementation hook/turn.rs:302 RunVerdict is a copy of the exit-code map
+V45:g06-output.json#6	M5/F5 apply and status assemble notes separately and differ (unknown ids, desired warnings, launcher note)
+V46:g06-output.json#13	M10/F58/F69 excerpt (exec/action/check.rs:15) is a copy of failure::reason
+V47:g06-output.json#15	M12 sdk NoteKind copy; a 7th core kind compiles in forge-tools only with a non-exhaustive match
+V48:g06-output.json#29	M25 apply/tour.rs:147 proposal_step is a copy of 'name a capability is used by'
+V49:g06-output.json#87	F105 two NoteKind enums kept equal by nothing but the match
+V50:g06-output.json#92	F58/F69 excerpt vs failure::reason
+V51:g07-session.json#52	F130 NAME defect crates/forge-capabilities/src/store.rs:52: OffReason and KeyRefused texts tell the person to run `forge apply --user`, but the binary
+V52:g07-session.json#62	F146 DR1 defect crates/forge-guard/src/guard.rs:123: A permission rule stays a String in the catalog and is parsed when the guard is built, not at loa
+V53:g07-session.json#93	M7 whether a call matcher's variable is set by a declaration command
+V54:g07-session.json#119	M33 logical records of a file (continuations joined)
+V55:g08-packs-apply.json#33	M33 related-file rules: diff 'no issue and empty rules at run'
+V56:g08-packs-apply.json#149	F66 DR5 catch-alls in Enforcement accessors
+V57:g08-packs-apply.json#154	F189 related rules .ok().unwrap_or_default()
+V58:g09-code-cli.json#50	M50 concept 'graph has no cycle, rendered a -> b': implementations are copies answering one question; stated differences hold
+V59:g09-code-cli.json#54	M54 concept 'a level read and made ready for commands': implementations are copies answering one question; stated differences hold
+V60:g09-code-cli.json#64	M19 difference: `$x` in a TypeScript type alias head is not a name because type_heads passes dollar=false
+V61:g09-code-cli.json#65	M45 difference: CRLF `RUN a \\\r\n  b` cuts the engine's record because the continued regex does not match before \r
+V62:g09-code-cli.json#67	M8 difference: `forge activate`/`statusline` launched to the pin while agent_may_run allows activate
+V63:g09-code-cli.json#78	F64 [defect] DUP crates/forge-check/src/exec/records.rs:17: logical records and stages of a Dockerfile: decided in 5 places; owner should be forge-che
+V64:g09-code-cli.json#116	F93 [drift] DUP crates/forge-app/src/check.rs:128: a level read and made ready for commands: decided in 3 places; owner should be forge-app check.rs.
+V65:g09-code-cli.json#183	F143 [smell] DUP crates/forge-packs/src/load/eco.rs:160: The same edges+state+find_cycle+join(" → ") block is written three times.
+V66:g10-tests.json#8	F137 DUP defect steps.rs:527 pid file read differently; s08_38_b/s08_68 pass vacuously on an empty pid file
+V67:g10-tests.json#12	F272 ERR defect steps.rs:572 empty pid file parses to 0; s08_38_b/s08_68/s06_126_d pass vacuously
+V68:g10-tests.json#53	M9 difference: 'unreadable entry: ... files_below panics'
+V69:g10-tests.json#55	M12 'text of a project file, empty when absent' owned by Project::read
+V70:g10-tests.json#68	M52 difference 'refusals/conditions FileTree::bundled'
+V71:g10-tests.json#78	M96 background pid: s08_38_b/s08_68/s06_126_d pass vacuously on an empty pid file
+V72:g11-pack-data.json#152	cluster 'git checkout and restore value options' difference: files_from is declared only for restore, so git-discard sees no paths for checkout --path
+V73:g11-pack-data.json#153	cluster 'read and recursive-grep commands steered to Serena' difference: `rg foo src/` with files in @serena-code is not matched by the files-scoped b
+V74:g12-spec-docs.json#118	multi[6] norms file name of a pack: differences pack active only in a narrower unit set: forge-apply writes `forge-<id>-<8 hex>.md` (05.3); docs page 
+V75:g12-spec-docs.json#122	multi[20] static musl build of claude-forge: differences run.sh documents cargo zigbuild; workflows use apt musl-tools + cargo build: two recipes
+V76:c06-adr.ver.json#28	Item ADR0009.1 exit codes 0,1,2 only: follows
+V77:c06-consts.ver.json#42	ok: crates/forge-capabilities/src/select.rs:11 DEFAULT_THRESHOLD 'single definition; others refer to it by name'
+V78:c06-consts.ver.json#43	ok/F16-only: crates/forge-check/src/exec/keys.rs:31 COOLDOWN_SECONDS filed only as 'seconds per day'
+V79:c06-consts.ver.json#44	ok: crates/forge-app/src/hook/runtime/types.rs:30 HOOK_WAITS
+V80:c06-consts.ver.json#45	ok: crates/forge-app/src/hook/notes.rs:16 FILE and crates/forge-tools/src/versions.rs:18 FILE
+V81:c06-consts.ver.json#46	ok: crates/forge-app/src/pipeline.rs:49-50 REVIEW_MODEL/REVIEW_EFFORT
+V82:c06-files.ver.json#27	ok: crates/forge-guard/README.md
+V83:c06-files.ver.json#28	ok: crates/forge-tools/README.md concerns (closer recorded only missing modules)
+V84:c06-files.ver.json#29	ok: design/adr/0018-tool-table-and-network-policy-once.md
+V85:c06-files.ver.json#30	ok: SPECS.md
+V86:c06-files.ver.json#31	ok: docs/scripts/data.ts ('two local roots, same answer')
+V87:c06-files.ver.json#32	ok: python/pyproject.toml (only the 12.19 marker GAP)
+V88:c06-items.ver.json#2	Completeness (d): the lib.rs crate roots of every product crate have rows
+V89:c06-items.ver.json#25	fine: forge-apply/src/lib.rs ok (edit module undocumented in the list)
+V90:c07-err-0.ver.json#11	legit item facts.rs:252: 'documented: an unparsable candidate declares nothing'
+V91:c07-err-1.ver.json#1	ERR defect propose.rs:57 - accepting the proposal overwrites an existing non-UTF-8 setup.cfg with only the setup's keys
+V92:c07-err-1.ver.json#15	legit edit.rs:158 - 'unparsable file -> all keys lacking; the edit itself then returns None and is refused'
+V93:c07-err-3.ver.json#10	ERR defect sdk.rs:202 absent data key or entry without a dot is Null, so keep filters every finding silently
+V94:c08-api.ver.json#1	Completeness: associated items (pub methods/consts of pub types) are in the surface
+V95:c08-api.ver.json#4	VIS crates/forge-packs/src/model/files.rs:193: model::files::Block and model::files::Names are named by no other crate and should be pub(crate)
+V96:c08-api.ver.json#7	VIS crates/forge-sdk/src/action.rs:22 (CheckFn), ecosystem.rs:37 (FormFn, LockReaderFn, PrepareFn, ProbeFn, WriteDepsFn), sandbox.rs:27 (SandboxValueF
+V97:c08-api.ver.json#11	NAME `Area`: different items exported under the same name across crates
+V98:c08-api.ver.json#12	NAME `Downloads`: different items exported under the same name across crates
+V99:c08-api.ver.json#13	NAME `Level`: different items exported under the same name across crates
+V100:c08-api.ver.json#14	NAME `Step`: different items exported under the same name across crates
+V101:c09-errtypes.ver.json#52	items 53-59 SelectorError fine
+V102:c09-errtypes.ver.json#54	item 61 CheckError.Git fine (cosmetic)
+V103:c09-errtypes.ver.json#55	items 91-93/204-206 FetchError and ProvisionError.Download/Checksum/Extract fine
+V104:c09-errtypes.ver.json#57	item 104 HttpError.Mirror fine
+V105:c09-errtypes.ver.json#61	item 146 DecisionError.PersonalSetup fine
+V106:c09-errtypes.ver.json#63	items 168-175 ServiceError fine
+V107:c09-errtypes.ver.json#66	items 208, 211 ProvisionError.Installer/Cache fine
+V108:c10-dr.ver.json#4	DR5 defect forge-app/src/hook/runtime/mod.rs:158: a consent-store read error becomes OffReason::NoConsent, so the person is told nobody consented
+V109:c10-dr.ver.json#5	DR6 drift clippy.toml:10: Instant::now not disallowed, the clock enters 28 times outside forge-core
+V110:c10-dr.ver.json#6	DR6 smell forge-services/src/start.rs:164 (and the twin smells forge-app hook/runtime/types.rs:96, forge-check run.rs:226): Instant::now read directly
+V111:c10-dr.ver.json#33	fine-claim DR2 'no branching on reason text found'
+V112:c10-inv.ver.json#4	[4] INV2 drift crates/forge-app/src/hook/runtime/checks.rs:106: The session fills the advice ledger from a finding's severity instead of from its Disp
+V113:c10-inv.ver.json#52	INV4 fine: 'ast-grep grammars linked at build (astgrep.rs LINKED) are code, not data'
+V114:c10-inv.ver.json#53	INV3 fine: 'forge-services Unix sockets (its own IPC)' and enforcement '#[expect] only in forge-core ... and forge-packs build.rs'
+V115:c11-spec.ver.json#32	tested-elsewhere 01.12 (s05_33, s05_35)
+V116:c11-spec.ver.json#38	tested-elsewhere 03.69
+V117:c11-spec.ver.json#43	tested-elsewhere 10.74
+V118:c12-conc.ver.json#29	item 46 fine: self-update binary replacement
+V119:c12-conc.ver.json#30	items 1/16/102/103 fine individually: lock files
+V120:c13-perf.ver.json#26	item 'catalog-load crates/forge-app/src/project.rs:114' says the hook copy planning.rs:71-81 is a 'finding DUP'
+V121:c13-perf.ver.json#27	item 'catalog-load crates/forge-cli/src/internal.rs:51' judged fine: 'once per internal command'
+V122:c13-perf.ver.json#28	item 'hook-fn crates/forge-app/src/hook/runtime/mod.rs trigger' (per trigger: full plan ...) carries no finding for the full planning
+V123:c13-perf.ver.json#29	item 'glob-compile crates/forge-app/src/servers.rs:325' judged fine
+V124:c13-perf.ver.json#30	item 'keypath-parse crates/forge-check/src/exec/keys/ops.rs:159' judged fine ('message rendering')
+V125:c13-perf.ver.json#31	items 'catalog-load crates/forge-app/src/exec.rs:77' and 'activate.rs:132' noted as ERR smell but not written
+V126:c14-modules.ver.json#6	NAME smell crates/forge-ecosystems/src/type_server.rs:17: two tuple aliases named Item in forge-ecosystems (type_server.rs:17 and tsscan/mod.rs:72)
+V127:c14-modules.ver.json#18	Fine item 'module crates/forge-tests/src/paths.rs': one concept (where things are)
+V128:c15-packs.ver.json#10	Completeness: every p12-p14 row of crates/forge-packs/src has a verdict
+V129:c15-ts.ver.json#12	agree: jest/rules/no-matcher-override.yaml, no-exit-zero, no-tautological-expect, no-conditional-expect, jest/policies/config-file.yaml and their vite
+V130:c15-ts.ver.json#13	agree: bun/setups/environment/setup.yaml (p1 same_as [])
+V131:c15-ts.ver.json#14	agree: react/rules/passive-listeners.yaml (no note)

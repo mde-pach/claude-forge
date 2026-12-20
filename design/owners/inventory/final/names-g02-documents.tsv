@@ -1,0 +1,615 @@
+0-based line of a byte offset	0-based line of a byte offset	the 0-based line a byte offset of a text is on
+a command's arguments read through its option vocabulary	a command's arguments read through its option vocabulary	a command's arguments read through its option vocabulary
+a level's bases and repository id	a level's bases and repository id	a level's bases and repository id
+accept entry	accept entry	an accept entry of forge.yaml, as written and as read
+accept entry as written	accept entry	an accept entry of forge.yaml, as written and as read
+one accept entry	accept entry	an accept entry of forge.yaml, as written and as read
+object with properties takes only type: object and description	allowed subset of a settings Shape	whether a pack's settings Shape uses only the allowed JSON-schema subset
+one key of a settings Shape	allowed subset of a settings Shape	whether a pack's settings Shape uses only the allowed JSON-schema subset
+settings Shape subset	allowed subset of a settings Shape	whether a pack's settings Shape uses only the allowed JSON-schema subset
+whether a settings Shape uses the allowed subset	allowed subset of a settings Shape	whether a pack's settings Shape uses only the allowed JSON-schema subset
+an MCP server's .mcp.json entry	an MCP server's .mcp.json entry	an MCP server's entry in .mcp.json
+an MCP server's project files	an MCP server's project files	the project files an MCP server's setup writes
+asks protecting Forge's files	asks protecting Forge's files	the permission asks that protect Forge's files
+permission asks protecting Forge's files	asks protecting Forge's files	the permission asks that protect Forge's files
+at-least parameters	at-least requirement on a duration	a requirement that a duration is at least a value, and its parameters
+at-least requirement on a duration	at-least requirement on a duration	a requirement that a duration is at least a value, and its parameters
+answer confirmed in focus	binding of an item	who an item binds: the nearest deciding entry of it or an enclosing pack
+answer of a pack with inheritance	binding of an item	who an item binds: the nearest deciding entry of it or an enclosing pack
+answer of a tour pack with inheritance	binding of an item	who an item binds: the nearest deciding entry of it or an enclosing pack
+answer of a tour rule	binding of an item	who an item binds: the nearest deciding entry of it or an enclosing pack
+binding of an item (nearest deciding entry)	binding of an item	who an item binds: the nearest deciding entry of it or an enclosing pack
+whether a setup is decided off	binding of an item	who an item binds: the nearest deciding entry of it or an enclosing pack
+whether forge.yaml decides a setup off	binding of an item	who an item binds: the nearest deciding entry of it or an enclosing pack
+block a hook manager's file gets	block a hook manager's file gets	the block Forge writes into a hook manager's file
+block of its text form	block of lines	a block of lines as a pack writes it and how it ends
+block of lines	block of lines	a block of lines as a pack writes it and how it ends
+how a block of lines ends	block of lines	a block of lines as a pack writes it and how it ends
+capture of a pattern (first group else match)	capture of a pattern (first group else match)	the text a pattern captures: its first group, else the whole match
+capture of a pattern (first group else match, trimmed)	capture of a pattern (first group else match)	the text a pattern captures: its first group, else the whole match
+entries patterns capture (first group else match)	capture of a pattern (first group else match)	the text a pattern captures: its first group, else the whole match
+catalogue reading place (Here assembly)	catalogue reading place (Here assembly)	the read closure, active units and Here assembled for catalogue reading
+change read by a files job	change of a file a files job reads	what counts as a change of a file and the change a files job reads
+what counts as a change of a file	change of a file a files job reads	what counts as a change of a file and the change a files job reads
+changed file that no longer parses, said once	changed file that no longer parses, said once	the one finding for a changed file that no longer parses
+comment line prefixes of a path	comment prefixes of a path	the comment line prefixes of a file by its path, as engine data
+comment prefixes of a path	comment prefixes of a path	the comment line prefixes of a file by its path, as engine data
+comments engine data for a comparison	comment prefixes of a path	the comment line prefixes of a file by its path, as engine data
+comments engine data when read	comment prefixes of a path	the comment line prefixes of a file by its path, as engine data
+comparison dispatch with preconditions	comparison dispatch with preconditions	which comparison runs, after its preconditions
+both sides' settings of a compared file	comparison of a changed file with its base copy	a changed file compared with its base copy under a keys comparison
+changed file compared with both settings	comparison of a changed file with its base copy	a changed file compared with its base copy under a keys comparison
+changed files a comparison reads	comparison of a changed file with its base copy	a changed file compared with its base copy under a keys comparison
+comparison of changed files with their base copy	comparison of a changed file with its base copy	a changed file compared with its base copy under a keys comparison
+comparison with base	comparison of a changed file with its base copy	a changed file compared with its base copy under a keys comparison
+compose services a language's code uses (service pack active)	compose services a language's code uses	the compose services a language's code uses when the service pack is active
+config dialect	config dialect	which dialect a tool's config is read and edited in (TOML, JSON, YAML, ESLint flat)
+dialect error	config dialect error	why a dialect cannot read or edit a config (invalid text, set by hand, unwritable value)
+tool config set by hand	config dialect error	why a dialect cannot read or edit a config (invalid text, set by hand, unwritable value)
+tool config text invalid	config dialect error	why a dialect cannot read or edit a config (invalid text, set by hand, unwritable value)
+tool config value unwritable	config dialect error	why a dialect cannot read or edit a config (invalid text, set by hand, unwritable value)
+config dialect editing	config dialect implementation	how Forge reads and edits one config format: the dialect trait and its implementations
+Config dialects: how Forge reads and edits one config format by its syntax tree, never by searching the text	config dialect implementation	how Forge reads and edits one config format: the dialect trait and its implementations
+config format read and edited	config dialect implementation	how Forge reads and edits one config format: the dialect trait and its implementations
+ESLint flat config dialect	config dialect implementation	how Forge reads and edits one config format: the dialect trait and its implementations
+implementation of a config dialect	config dialect implementation	how Forge reads and edits one config format: the dialect trait and its implementations
+implementation of a config dialect kind	config dialect implementation	how Forge reads and edits one config format: the dialect trait and its implementations
+implementation of a dialect kind	config dialect implementation	how Forge reads and edits one config format: the dialect trait and its implementations
+JSON dialect	config dialect implementation	how Forge reads and edits one config format: the dialect trait and its implementations
+TOML dialect	config dialect implementation	how Forge reads and edits one config format: the dialect trait and its implementations
+YAML dialect	config dialect implementation	how Forge reads and edits one config format: the dialect trait and its implementations
+config and dialect of a tool	config dialect of a tool	the dialect of a tool's config files (and its config with it)
+dialect of a tool's config files	config dialect of a tool	the dialect of a tool's config files (and its config with it)
+config files each directory edits	config edits of each config location	the include and owned-key edits apply makes to each directory's project config
+config write apply should make	config edits of each config location	the include and owned-key edits apply makes to each directory's project config
+include edits of each config location	config edits of each config location	the include and owned-key edits apply makes to each directory's project config
+owned key edits of each config location	config edits of each config location	the include and owned-key edits apply makes to each directory's project config
+config file a tool run is given	config file a tool run is given	the config file a tool's run is given (project's, Forge's layer, personal layer)
+config location	config location	a place a tool's config may be (file, part of it) as a tool file declares it
+config location of its file form	config location	a place a tool's config may be (file, part of it) as a tool file declares it
+part of a file a location is	config location	a place a tool's config may be (file, part of it) as a tool file declares it
+config location found	config location found	the config location found for a directory
+config location of a tool for a directory	config location of a tool for a directory	where the project configures a tool for a directory: the first config location holding its part
+config place a tool reads and whether a file holds it	config location of a tool for a directory	where the project configures a tool for a directory: the first config location holding its part
+file pick: first reads on a side	config location of a tool for a directory	where the project configures a tool for a directory: the first config location holding its part
+Where the project configures a tool and how Forge's settings reach it: config locations found by one function, Forge's l	config location of a tool for a directory	where the project configures a tool for a directory: the first config location holding its part
+config place of a code	config place of a code	the config place a finding code's setting lives in
+a tool's config places	config places of a tool	the config places a tool reads, as handed to pack code or keys
+a tool's config places and where its config is	config places of a tool	the config places a tool reads, as handed to pack code or keys
+config places of a tool for pack code	config places of a tool	the config places a tool reads, as handed to pack code or keys
+config render error	config render error	why a tool's config layer cannot be rendered
+edit of a config for an include	config text made to include a path	a config text edited to include Forge's layer, and the include value written
+ESLint flat config made to include a path	config text made to include a path	a config text edited to include Forge's layer, and the include value written
+include list form	config text made to include a path	a config text edited to include Forge's layer, and the include value written
+include list form of a list flag	config text made to include a path	a config text edited to include Forge's layer, and the include value written
+include value of a path in a list form	config text made to include a path	a config text edited to include Forge's layer, and the include value written
+JSON config made to include a path	config text made to include a path	a config text edited to include Forge's layer, and the include value written
+TOML config made to include a path	config text made to include a path	a config text edited to include Forge's layer, and the include value written
+where an include goes	config text made to include a path	a config text edited to include Forge's layer, and the include value written
+YAML config made to include a path	config text made to include a path	a config text edited to include Forge's layer, and the include value written
+ESLint flat config text of a value	config text of a value	a value written as config text in a dialect
+TOML text of a value	config text of a value	a value written as config text in a dialect
+YAML text of a value	config text of a value	a value written as config text in a dialect
+ESLint flat config with an include taken out	config text with an include taken out	a config text with Forge's include removed, back to its text before
+include removal input	config text with an include taken out	a config text with Forge's include removed, back to its text before
+JSON config with an include taken out	config text with an include taken out	a config text with Forge's include removed, back to its text before
+removal of an include	config text with an include taken out	a config text with Forge's include removed, back to its text before
+taking an include out of a config	config text with an include taken out	a config text with Forge's include removed, back to its text before
+text before an include was added	config text with an include taken out	a config text with Forge's include removed, back to its text before
+texts a module had before its include	config text with an include taken out	a config text with Forge's include removed, back to its text before
+TOML config with an include taken out	config text with an include taken out	a config text with Forge's include removed, back to its text before
+TOML key or include path removed	config text with an include taken out	a config text with Forge's include removed, back to its text before
+TOML one-string list collapsed to the string	config text with an include taken out	a config text with Forge's include removed, back to its text before
+YAML config with an include taken out	config text with an include taken out	a config text with Forge's include removed, back to its text before
+document with owned keys set	config text with keys set	a config text (TOML, JSON, YAML, INI, ESLint) with keys set or added
+ESLint flat config with owned keys set	config text with keys set	a config text (TOML, JSON, YAML, INI, ESLint) with keys set or added
+INI text with keys added	config text with keys set	a config text (TOML, JSON, YAML, INI, ESLint) with keys set or added
+JSON config with keys set	config text with keys set	a config text (TOML, JSON, YAML, INI, ESLint) with keys set or added
+JSON config with owned keys set	config text with keys set	a config text (TOML, JSON, YAML, INI, ESLint) with keys set or added
+TOML config with owned keys set	config text with keys set	a config text (TOML, JSON, YAML, INI, ESLint) with keys set or added
+TOML table filled from a JSON map	config text with keys set	a config text (TOML, JSON, YAML, INI, ESLint) with keys set or added
+TOML table with keys set	config text with keys set	a config text (TOML, JSON, YAML, INI, ESLint) with keys set or added
+YAML config with owned keys set	config text with keys set	a config text (TOML, JSON, YAML, INI, ESLint) with keys set or added
+contains-any requirement	contains-any requirement	a requirement that a value contains any of the given entries
+content of Forge's layer	content of Forge's layer of a tool	the text of Forge's layer of a tool (merged settings or owned keys alone) and its input
+enforcement as Forge's layer receives it	content of Forge's layer of a tool	the text of Forge's layer of a tool (merged settings or owned keys alone) and its input
+file of owned keys alone	content of Forge's layer of a tool	the text of Forge's layer of a tool (merged settings or owned keys alone) and its input
+content of the personal layer	content of the personal layer	the text of a tool's personal layer
+content test of a file set	content test of a file set	a file set's content test and its result on a text
+content test result on a text	content test of a file set	a file set's content test and its result on a text
+coverage-by-prefix comparison	coverage-by-prefix comparison	whether entries are covered by prefix
+codes a reader's keep entry names	data entry <data>.<key>	the value of a data entry named <data>.<key> (a reader's keep, written-from data)
+data entry <data>.<key>	data entry <data>.<key>	the value of a data entry named <data>.<key> (a reader's keep, written-from data)
+data entry <data>.<key> of a reader	data entry <data>.<key>	the value of a data entry named <data>.<key> (a reader's keep, written-from data)
+value of a data entry <data>.<key>	data entry <data>.<key>	the value of a data entry named <data>.<key> (a reader's keep, written-from data)
+data file values checked against their schema	data file values checked against their schema	pack data values checked against the consumer's schema
+data format Forge reads	data format	the data formats Forge reads into JSON values
+decidable id lookup with a not-loaded note	decidable item a forge.yaml id names	the decidable item a forge.yaml id names, else a not-loaded note
+decidable item a forge.yaml id names	decidable item a forge.yaml id names	the decidable item a forge.yaml id names, else a not-loaded note
+item a forge.yaml decision applies to	decidable item a forge.yaml id names	the decidable item a forge.yaml id names, else a not-loaded note
+one forge.yaml decision	decidable item a forge.yaml id names	the decidable item a forge.yaml id names, else a not-loaded note
+bind of a choice	decision of an item as forge.yaml writes it	who an item binds as forge.yaml writes it (project, personal, off with reason), and its copies
+decision of an item as forge.yaml writes it	decision of an item as forge.yaml writes it	who an item binds as forge.yaml writes it (project, personal, off with reason), and its copies
+one decision to record	decision of an item as forge.yaml writes it	who an item binds as forge.yaml writes it (project, personal, off with reason), and its copies
+personal decision word	decision of an item as forge.yaml writes it	who an item binds as forge.yaml writes it (project, personal, off with reason), and its copies
+project's decision on an item as forge.yaml writes it	decision of an item as forge.yaml writes it	who an item binds as forge.yaml writes it (project, personal, off with reason), and its copies
+who an answer binds	decision of an item as forge.yaml writes it	who an item binds as forge.yaml writes it (project, personal, off with reason), and its copies
+who an item binds	decision of an item as forge.yaml writes it	who an item binds as forge.yaml writes it (project, personal, off with reason), and its copies
+who an item binds as forge.yaml writes it	decision of an item as forge.yaml writes it	who an item binds as forge.yaml writes it (project, personal, off with reason), and its copies
+decisions checked against setups	decisions checked against setups	decisions refused against setups, and why they cannot apply
+why decisions cannot apply	decisions checked against setups	decisions refused against setups, and why they cannot apply
+decisions of a level	decisions of a level	the decisions a level's forge.yaml and personal file make
+07.27 flow-style decisions mapping printed, not edited	decisions recorded into forge.yaml	decisions written into forge.yaml or the personal file (text editor or value writer)
+a case project's forge.yaml	decisions recorded into forge.yaml	decisions written into forge.yaml or the personal file (text editor or value writer)
+decision entry as a YAML line	decisions recorded into forge.yaml	decisions written into forge.yaml or the personal file (text editor or value writer)
+decisions added to forge.yaml	decisions recorded into forge.yaml	decisions written into forge.yaml or the personal file (text editor or value writer)
+decisions added to forge.yaml text	decisions recorded into forge.yaml	decisions written into forge.yaml or the personal file (text editor or value writer)
+decisions recorded into a file	decisions recorded into forge.yaml	decisions written into forge.yaml or the personal file (text editor or value writer)
+decisions recorded into forge.yaml and the personal file	decisions recorded into forge.yaml	decisions written into forge.yaml or the personal file (text editor or value writer)
+id a decision entry decides	decisions recorded into forge.yaml	decisions written into forge.yaml or the personal file (text editor or value writer)
+what recording decisions did	decisions recorded into forge.yaml	decisions written into forge.yaml or the personal file (text editor or value writer)
+deep merge of JSON values	deep merge of JSON values	a JSON value merged deeply over another
+default answers of the rest of a stage	default answers of the rest of a stage	the answers the tour gives the items of a stage left unanswered
+a declined setup's default reason	default reason of an off decision	the reason written when an item or setup is turned off without one
+declined setup's default reason	default reason of an off decision	the reason written when an item or setup is turned off without one
+default reason of an off answer	default reason of an off decision	the reason written when an item or setup is turned off without one
+document an in-set or satisfies requirement reads	document an in-set set reads	the document(s) an in-set or satisfies requirement reads its set from
+documents an in-set set reads	document an in-set set reads	the document(s) an in-set or satisfies requirement reads its set from
+double-quoted string of a text	double-quoted string of a text	a text written as a double-quoted JSON/YAML string
+double-quoted string of a text for YAML	double-quoted string of a text	a text written as a double-quoted JSON/YAML string
+effect of a key in the tour	effect of a key in the tour	what a key press does in the tour
+data entries by key	entries of a data name	the entries of a pack data name, by key
+entries of a data name	entries of a data name	the entries of a pack data name, by key
+by selection	entries of a value as the assertion reads them	the entries a value holds as a keys assertion reads and selects them
+entries a value holds as written	entries of a value as the assertion reads them	the entries a value holds as a keys assertion reads and selects them
+entries of a value as the assertion reads them	entries of a value as the assertion reads them	the entries a value holds as a keys assertion reads and selects them
+entry as matching keeps it	entries of a value as the assertion reads them	the entries a value holds as a keys assertion reads and selects them
+entry of a value	entries of a value as the assertion reads them	the entries a value holds as a keys assertion reads and selects them
+how entries of a value are read	entries of a value as the assertion reads them	the entries a value holds as a keys assertion reads and selects them
+raw entry text and value	entries of a value as the assertion reads them	the entries a value holds as a keys assertion reads and selects them
+text as an entry	entries of a value as the assertion reads them	the entries a value holds as a keys assertion reads and selects them
+whether an assertion compares matches	entries of a value as the assertion reads them	the entries a value holds as a keys assertion reads and selects them
+whether an entry counts (by)	entries of a value as the assertion reads them	the entries a value holds as a keys assertion reads and selects them
+whether entries are a value's wildcard matches	entries of a value as the assertion reads them	the entries a value holds as a keys assertion reads and selects them
+exported config array span of a module	exported config array of a JS module	the span of the config array a JS module exports
+file of a place read on a side	file read on one side	a file read and parsed on one side (now or base) of a keys check
+file read on one side	file read on one side	a file read and parsed on one side (now or base) of a keys check
+whole repository file parsed on a side	file read on one side	a file read and parsed on one side (now or base) of a keys check
+whole unit-relative file parsed on a side	file read on one side	a file read and parsed on one side (now or base) of a keys check
+files a glob place may match	files a keys enforcement reads	the files a keys enforcement's places resolve to
+files a keys enforcement reads	files a keys enforcement reads	the files a keys enforcement's places resolve to
+files keys assertions read	files a keys enforcement reads	the files a keys enforcement's places resolve to
+files written for an audit test	files written for an audit test	the files an audit test writes
+finding about two files placed where the change touched	finding about two files placed where the change touched	where a finding about two files is placed
+first alternative of the first key path	first alternative of the first key path	the first alternative of an assertion's first key, used to place a finding
+Forge version a repository pins	Forge version a repository pins	the Forge version forge.lock pins and why it cannot be read
+pin line of the shared record	Forge version a repository pins	the Forge version forge.lock pins and why it cannot be read
+pinned key of the shared record	Forge version a repository pins	the Forge version forge.lock pins and why it cannot be read
+value of a forge = "<v>" line	Forge version a repository pins	the Forge version forge.lock pins and why it cannot be read
+what the lock pins	Forge version a repository pins	the Forge version forge.lock pins and why it cannot be read
+why the lock's pin cannot be read	Forge version a repository pins	the Forge version forge.lock pins and why it cannot be read
+Forge's layers directory	Forge's layers directory	the directory Forge's tool layers live in
+Forge's tool layers directory	Forge's layers directory	the directory Forge's tool layers live in
+forge.yaml and personal file of a level	forge.yaml and personal file of a level	a level's forge.yaml and personal file read together
+forge.yaml and personal file of a project	forge.yaml and personal file of a level	a level's forge.yaml and personal file read together
+forge.yaml path	forge.yaml path	the repository path of forge.yaml
+project file name	forge.yaml path	the repository path of forge.yaml
+decisions key	forge.yaml wire shape	forge.yaml's and the personal file's file shape and its key names
+forge.yaml as written	forge.yaml wire shape	forge.yaml's and the personal file's file shape and its key names
+forge.yaml decisions key	forge.yaml wire shape	forge.yaml's and the personal file's file shape and its key names
+forge.yaml decisions writer	forge.yaml wire shape	forge.yaml's and the personal file's file shape and its key names
+forge.yaml entry shape	forge.yaml wire shape	forge.yaml's and the personal file's file shape and its key names
+forge.yaml packs section as written	forge.yaml wire shape	forge.yaml's and the personal file's file shape and its key names
+personal forge.yaml as written	forge.yaml wire shape	forge.yaml's and the personal file's file shape and its key names
+forge.yaml removing every bundled pack	forge.yaml written by a test	a forge.yaml or personal file a test writes
+forge.yaml written	forge.yaml written by a test	a forge.yaml or personal file a test writes
+personal file written	forge.yaml written by a test	a forge.yaml or personal file a test writes
+config dialect a file name implies	format of a file by its name	the data format or config dialect a file name or extension implies
+data format a file name implies	format of a file by its name	the data format or config dialect a file name or extension implies
+dialect of a config file	format of a file by its name	the data format or config dialect a file name or extension implies
+format of a config file by its name	format of a file by its name	the data format or config dialect a file name or extension implies
+format of a file by its name	format of a file by its name	the data format or config dialect a file name or extension implies
+format of a file by the config-formats data	format of a file by its name	the data format or config dialect a file name or extension implies
+how a missing file is read	how a missing file is read	how a keys enforcement reads a file that does not exist
+how Forge settings reach a tool	how Forge settings reach a tool	the layering by which Forge's settings reach a tool (include or owned keys)
+include layering	how Forge settings reach a tool	the layering by which Forge's settings reach a tool (include or owned keys)
+owned-keys layering	how Forge settings reach a tool	the layering by which Forge's settings reach a tool (include or owned keys)
+display of a decidable	id of a decidable as written in forge.yaml	the id a decidable item has in forge.yaml, and its display
+id of a decidable as written in forge.yaml	id of a decidable as written in forge.yaml	the id a decidable item has in forge.yaml, and its display
+in-set requirement	in-set requirement	a requirement that a value's entries are in a set
+import paths of a module	include paths a config names	the include/import paths a project config text names
+include paths a config text names	include paths a config names	the include/import paths a project config text names
+include paths a project config names	include paths a config names	the include/import paths a project config text names
+include paths of a value	include paths a config names	the include/import paths a project config text names
+include paths of an ESLint flat config	include paths a config names	the include/import paths a project config text names
+whether a module imports a path	include paths a config names	the include/import paths a project config text names
+whether a module line imports a path	include paths a config names	the include/import paths a project config text names
+indentation width of a line	indentation width of a line	the width of a line's leading indentation
+inherited value at keys	inherited value at a key path	the value at keys, a text met on the way holding for every key below it (inherit)
+ini default section name	INI default section name	the name of INI's default section
+INI default section name	INI default section name	the name of INI's default section
+ini document	INI sections and keys of a text	an INI text read as configparser reads it: sections, keys, their lines
+ini document of a text	INI sections and keys of a text	an INI text read as configparser reads it: sections, keys, their lines
+INI files as Python's `configparser` reads them (no interpolation): the one INI reader	INI sections and keys of a text	an INI text read as configparser reads it: sections, keys, their lines
+ini key line read	INI sections and keys of a text	an INI text read as configparser reads it: sections, keys, their lines
+ini reader state	INI sections and keys of a text	an INI text read as configparser reads it: sections, keys, their lines
+ini section being read	INI sections and keys of a text	an INI text read as configparser reads it: sections, keys, their lines
+ini section header read	INI sections and keys of a text	an INI text read as configparser reads it: sections, keys, their lines
+INI section location and keys	INI sections and keys of a text	an INI text read as configparser reads it: sections, keys, their lines
+INI sections and keys of a text	INI sections and keys of a text	an INI text read as configparser reads it: sections, keys, their lines
+ini value being read	INI sections and keys of a text	an INI text read as configparser reads it: sections, keys, their lines
+keys of an INI section with their line spans	INI sections and keys of a text	an INI text read as configparser reads it: sections, keys, their lines
+line span of an INI section	INI sections and keys of a text	an INI text read as configparser reads it: sections, keys, their lines
+reading of one ini line	INI sections and keys of a text	an INI text read as configparser reads it: sections, keys, their lines
+ini text invalid	INI text invalid	the error of a text that is not INI
+not ini	INI text invalid	the error of a text that is not INI
+items of an ini section	items of an ini section	the key/value items of an INI section
+json number of a whole float	JSON number of a whole float	how a whole float becomes a JSON number, and the largest exact integer a float holds
+JSON number of a whole float	JSON number of a whole float	how a whole float becomes a JSON number, and the largest exact integer a float holds
+largest exact integer float	JSON number of a whole float	how a whole float becomes a JSON number, and the largest exact integer a float holds
+largest exact integer in f64	JSON number of a whole float	how a whole float becomes a JSON number, and the largest exact integer a float holds
+JSON of key=value lines	JSON of key=value lines	key=value lines read as a JSON object
+one key=value line	JSON of key=value lines	key=value lines read as a JSON object
+JSON pointer with one escaped segment	JSON pointer of key segments	a JSON pointer built from keys with RFC 6901 escaping
+pointer template filled with a code	JSON pointer of key segments	a JSON pointer built from keys with RFC 6901 escaping
+JSON text of a value	JSON text of a value	a JSON value serialised to JSON text
+JSON text of a value (pretty)	JSON text of a value	a JSON value serialised to JSON text
+json value of a jsonc node	JSON value of a JSONC text	a JSON-with-comments text or node read as a JSON value
+json value of a jsonc text	JSON value of a JSONC text	a JSON-with-comments text or node read as a JSON value
+JSONC document as JSON	JSON value of a JSONC text	a JSON-with-comments text or node read as a JSON value
+json value of a plain yaml scalar	JSON value of a plain YAML scalar	the JSON value a plain YAML scalar is (core schema numbers, booleans, null)
+JSON value of a plain YAML scalar	JSON value of a plain YAML scalar	the JSON value a plain YAML scalar is (core schema numbers, booleans, null)
+number of a plain yaml scalar	JSON value of a plain YAML scalar	the JSON value a plain YAML scalar is (core schema numbers, booleans, null)
+number of radix digits	JSON value of a plain YAML scalar	the JSON value a plain YAML scalar is (core schema numbers, booleans, null)
+whether text is a core-schema float	JSON value of a plain YAML scalar	the JSON value a plain YAML scalar is (core schema numbers, booleans, null)
+JSON value of a text in a data format	JSON value of a text in a data format	a text read into a JSON value by its data format
+json value of a toml text	JSON value of a TOML text	a TOML text read into a JSON value
+JSON value of a TOML text	JSON value of a TOML text	a TOML text read into a JSON value
+TOML document as JSON	JSON value of a TOML text	a TOML text read into a JSON value
+TOML read as JSON values, so every configuration format is navigated the same way; and the one walk of a TOML document b	JSON value of a TOML text	a TOML text read into a JSON value
+json value of a toml value	JSON value of a TOML value	a TOML value converted to a JSON value
+json value of a strict yaml text	JSON value of a YAML text	a YAML text read into JSON values by the one reader, strict or lenient, and its builder
+json values of a lenient yaml text	JSON value of a YAML text	a YAML text read into JSON values by the one reader, strict or lenient, and its builder
+name of a yaml tag	JSON value of a YAML text	a YAML text read into JSON values by the one reader, strict or lenient, and its builder
+yaml anchor and tag check	JSON value of a YAML text	a YAML text read into JSON values by the one reader, strict or lenient, and its builder
+yaml anchor remembered	JSON value of a YAML text	a YAML text read into JSON values by the one reader, strict or lenient, and its builder
+yaml collection being built	JSON value of a YAML text	a YAML text read into JSON values by the one reader, strict or lenient, and its builder
+yaml collection opened	JSON value of a YAML text	a YAML text read into JSON values by the one reader, strict or lenient, and its builder
+YAML document as JSON	JSON value of a YAML text	a YAML text read into JSON values by the one reader, strict or lenient, and its builder
+yaml documents of a text	JSON value of a YAML text	a YAML text read into JSON values by the one reader, strict or lenient, and its builder
+yaml event built into values	JSON value of a YAML text	a YAML text read into JSON values by the one reader, strict or lenient, and its builder
+yaml node attached	JSON value of a YAML text	a YAML text read into JSON values by the one reader, strict or lenient, and its builder
+YAML read into JSON values, by one reader in two modes	JSON value of a YAML text	a YAML text read into JSON values by the one reader, strict or lenient, and its builder
+yaml value builder	JSON value of a YAML text	a YAML text read into JSON values by the one reader, strict or lenient, and its builder
+YAML value of a text, blank as null	JSON value of a YAML text	a YAML text read into JSON values by the one reader, strict or lenient, and its builder
+ESLint flat config as JSON	JSON value of an ESLint flat config	an ESLint flat config module read as a JSON value
+ini document as json	JSON value of an INI text	an INI document read as a JSON value
+A JSON(C) object document edited in place: each edit changes one span of the positional parse, so comments, key order an	JSON(C) document edited in place	a JSON(C) object document edited span by span so comments and order are kept, and its error
+settings file not editable json	JSON(C) document edited in place	a JSON(C) object document edited span by span so comments and order are kept, and its error
+JSONC max nesting depth	JSONC nesting limit	the deepest nesting the JSONC parser accepts
+jsonc nesting limit	JSONC nesting limit	the deepest nesting the JSONC parser accepts
+end offset of a jsonc node	JSONC node with its span	a JSONC node and its start and end offsets
+jsonc node with span	JSONC node with its span	a JSONC node and its start and end offsets
+start offset of a jsonc node	JSONC node with its span	a JSONC node and its start and end offsets
+jsonc parse problem	JSONC text invalid	the problem of a text that is not JSONC
+jsonc text invalid	JSONC text invalid	the problem of a text that is not JSONC
+not jsonc	JSONC text invalid	the problem of a text that is not JSONC
+blanks and comments skipped	JSONC tree of a text	a JSON-with-comments text parsed into a positional tree by the one parser
+error at the parser position	JSONC tree of a text	a JSON-with-comments text parsed into a positional tree by the one parser
+JSON with comments and trailing commas (`tsconfig.json`, `.vscode/settings.json`, Claude Code's settings), read by one p	JSONC tree of a text	a JSON-with-comments text parsed into a positional tree by the one parser
+jsonc array parsed	JSONC tree of a text	a JSON-with-comments text parsed into a positional tree by the one parser
+jsonc object parsed	JSONC tree of a text	a JSON-with-comments text parsed into a positional tree by the one parser
+jsonc parser state	JSONC tree of a text	a JSON-with-comments text parsed into a positional tree by the one parser
+jsonc scalar parsed	JSONC tree of a text	a JSON-with-comments text parsed into a positional tree by the one parser
+jsonc string parsed	JSONC tree of a text	a JSON-with-comments text parsed into a positional tree by the one parser
+jsonc tree of a text	JSONC tree of a text	a JSON-with-comments text parsed into a positional tree by the one parser
+jsonc value parsed	JSONC tree of a text	a JSON-with-comments text parsed into a positional tree by the one parser
+rest of the jsonc input	JSONC tree of a text	a JSON-with-comments text parsed into a positional tree by the one parser
+key atom with its file format	key atom with its file format	a condition key atom together with the format of the file it reads
+dot path into hook input	key path	the parsed key-path language over a document read as a value (segments, wildcards, alternatives); every typed key path into a structured document
+key path	key path	the parsed key-path language over a document read as a value (segments, wildcards, alternatives); every typed key path into a structured document
+key path into a structured file as segments	key path	the parsed key-path language over a document read as a value (segments, wildcards, alternatives); every typed key path into a structured document
+The one key-path language over a document read as a value: dot-separated segments, each a name, `"a quoted.name"`, `*`,	key path	the parsed key-path language over a document read as a value (segments, wildcards, alternatives); every typed key path into a structured document
+display of a key path	key path as written	a key path kept as its unparsed text in the catalog, and its display
+key path as written	key path as written	a key path kept as its unparsed text in the catalog, and its display
+key path in a configuration file, as written	key path as written	a key path kept as its unparsed text in the catalog, and its display
+key path text	key path as written	a key path kept as its unparsed text in the catalog, and its display
+key path of a text	key path parsed from text	a key path (or its segments) parsed from the text a pack, tool file, setup or trigger writes
+key path of pack data, parsed	key path parsed from text	a key path (or its segments) parsed from the text a pack, tool file, setup or trigger writes
+key path segment of a text	key path parsed from text	a key path (or its segments) parsed from the text a pack, tool file, setup or trigger writes
+key paths of keys assertions	key path parsed from text	a key path (or its segments) parsed from the text a pack, tool file, setup or trigger writes
+key paths parsed from pack data	key path parsed from text	a key path (or its segments) parsed from the text a pack, tool file, setup or trigger writes
+parse of a dot path	key path parsed from text	a key path (or its segments) parsed from the text a pack, tool file, setup or trigger writes
+segments of a dotted key	key path parsed from text	a key path (or its segments) parsed from the text a pack, tool file, setup or trigger writes
+segments of a dotted key path	key path parsed from text	a key path (or its segments) parsed from the text a pack, tool file, setup or trigger writes
+segments of a TOML table path	key path parsed from text	a key path (or its segments) parsed from the text a pack, tool file, setup or trigger writes
+segments of a tool file key path	key path parsed from text	a key path (or its segments) parsed from the text a pack, tool file, setup or trigger writes
+split of a key path at top level	key path parsed from text	a key path (or its segments) parsed from the text a pack, tool file, setup or trigger writes
+whether a slash opens a regex segment	key path parsed from text	a key path (or its segments) parsed from the text a pack, tool file, setup or trigger writes
+key path filter	key path segment	one segment of a parsed key path: what it selects and its [k=v]/[k=*] filter
+key path segment	key path segment	one segment of a parsed key path: what it selects and its [k=v]/[k=*] filter
+key path selector	key path segment	one segment of a parsed key path: what it selects and its [k=v]/[k=*] filter
+key path of a table location	key path under the table a config is found in	the key path of a setting below the table a tool's config location is found in
+key path under the table a config is found in	key path under the table a config is found in	the key path of a setting below the table a tool's config location is found in
+dotted key of a JSON pointer	key segments of a JSON pointer	the keys a JSON pointer names (RFC 6901 unescape, or its dotted form)
+segments of a JSON pointer	key segments of a JSON pointer	the keys a JSON pointer names (RFC 6901 unescape, or its dotted form)
+keys and values a file-editing setup step writes	keys and values a setup step writes	the keys and values a file-editing setup step writes
+setup action's value of each key	keys and values a setup step writes	the keys and values a file-editing setup step writes
+setup action's value of each key it writes	keys and values a setup step writes	the keys and values a file-editing setup step writes
+assertion ready to judge	keys assertion	a keys assertion, what it checks, and its form ready to judge
+keys assertion	keys assertion	a keys assertion, what it checks, and its form ready to judge
+what a keys assertion checks	keys assertion	a keys assertion, what it checks, and its form ready to judge
+keys enforcement	keys enforcement	a keys enforcement and its operation as the catalog holds them
+keys operation	keys enforcement	a keys enforcement and its operation as the catalog holds them
+keys doc helpers	keys enforcement run	one run of a keys enforcement and what judging it gave
+keys enforcement run	keys enforcement run	one run of a keys enforcement and what judging it gave
+one keys enforcement run	keys enforcement run	one run of a keys enforcement and what judging it gave
+what judging keys gave	keys enforcement run	one run of a keys enforcement and what judging it gave
+finding of a keys hit	keys finding	a keys hit and the finding written from it
+hit of a key match	keys finding	a keys hit and the finding written from it
+hit of a named unset key	keys finding	a keys hit and the finding written from it
+hit of a new or removed match	keys finding	a keys hit and the finding written from it
+hit of an entry	keys finding	a keys hit and the finding written from it
+hit with one more variable	keys finding	a keys hit and the finding written from it
+keys finding before it is written	keys finding	a keys hit and the finding written from it
+keys of a project config that replace Forge's settings	keys of a project config that replace Forge's settings	the keys a project config sets that replace Forge's layered settings
+leaf key paths of a JSON object	leaf key paths of a JSON object	the key paths of every leaf of a JSON object
+line of a key in a config text	line of a key in a config text	the line a key is on in a config text
+rendering of a load issue line	line of a load issue	the text line a load issue (of forge.yaml, the personal file or a pack) is rendered as
+depth of a block opened at a line	line ranges of a block	the line ranges a block spans in a text (where it opens, closes, nests)
+line ranges a block spans	line ranges of a block	the line ranges a block spans in a text (where it opens, closes, nests)
+line ranges of a block	line ranges of a block	the line ranges a block spans in a text (where it opens, closes, nests)
+line ranges of a block's occurrences	line ranges of a block	the line ranges a block spans in a text (where it opens, closes, nests)
+occurrences of a character in a line	line ranges of a block	the line ranges a block spans in a text (where it opens, closes, nests)
+whether a line closes an open block	line ranges of a block	the line ranges a block spans in a text (where it opens, closes, nests)
+whether a line is inside an open block	line ranges of a block	the line ranges a block spans in a text (where it opens, closes, nests)
+end of a YAML key's block	lines of a YAML key's block	the lines of a YAML key's block found by line scanning (end, key line, child indentation, top-level blocks)
+indentation of a YAML key's children	lines of a YAML key's block	the lines of a YAML key's block found by line scanning (end, key line, child indentation, top-level blocks)
+line of a YAML key at an indentation	lines of a YAML key's block	the lines of a YAML key's block found by line scanning (end, key line, child indentation, top-level blocks)
+lines of a YAML key's block	lines of a YAML key's block	the lines of a YAML key's block found by line scanning (end, key line, child indentation, top-level blocks)
+text without a top-level YAML section	lines of a YAML key's block	the lines of a YAML key's block found by line scanning (end, key line, child indentation, top-level blocks)
+top-level YAML blocks kept by key	lines of a YAML key's block	the lines of a YAML key's block found by line scanning (end, key line, child indentation, top-level blocks)
+YAML block of a key	lines of a YAML key's block	the lines of a YAML key's block found by line scanning (end, key line, child indentation, top-level blocks)
+loaded rule an accept entry names	loaded rule an accept entry names	the loaded rule an accept entry names
+Dockerfile build stage	logical records and stages of a Dockerfile	a Dockerfile's logical records (continuations joined, comments dropped) and FROM stages
+logical records and stages of a Dockerfile	logical records and stages of a Dockerfile	a Dockerfile's logical records (continuations joined, comments dropped) and FROM stages
+logical records of a Dockerfile (continuations joined, comments dropped)	logical records and stages of a Dockerfile	a Dockerfile's logical records (continuations joined, comments dropped) and FROM stages
+stages of a Dockerfile (image, name, user)	logical records and stages of a Dockerfile	a Dockerfile's logical records (continuations joined, comments dropped) and FROM stages
+lowest version a range names	lowest version a range names	the lowest version a version range admits
+manual removal text of a key	manual edit text of a key	the text telling a person to change a key by hand
+a match of a key path (captures, keys, value)	match of a key path	one value a key path reaches with what its wildcards captured and the keys it went through
+match extended by one key	match of a key path	one value a key path reaches with what its wildcards captured and the keys it went through
+every match of key paths in a document	matches of a key path in a document	every match a key path (or several) reaches in a document
+matches a key path reaches	matches of a key path in a document	every match a key path (or several) reaches in a document
+matches of key path segments	matches of a key path in a document	every match a key path (or several) reaches in a document
+matches of both sides paired	matches of both sides paired	matches of now and base paired by path and wildcards
+matches of both sides paired by path and wildcards	matches of both sides paired	matches of now and base paired by path and wildcards
+matches a filter keeps	matches of one key path segment	the matches one segment (with its filter) gives from the current matches
+matches of one key path step	matches of one key path segment	the matches one segment (with its filter) gives from the current matches
+matches through a segment filter	matches of one key path segment	the matches one segment (with its filter) gives from the current matches
+text of an MCP server's settings file	MCP server's settings file	the text of an MCP server's settings file with Forge's section, and writing it
+the settings section Forge owns	MCP server's settings file	the text of an MCP server's settings file with Forge's section, and writing it
+writing an MCP server's settings file	MCP server's settings file	the text of an MCP server's settings file with Forge's section, and writing it
+jsonc object member	member of a JSONC object	a member of a JSONC object node
+member of a jsonc object	member of a JSONC object	a member of a JSONC object node
+a source of names	names a file declares	the names a file declares by a name source (new ones only against base)
+how a file's names are read	names a file declares	the names a file declares by a name source (new ones only against base)
+name a within block declares	names a file declares	the names a file declares by a name source (new ones only against base)
+names a base copy had	names a file declares	the names a file declares by a name source (new ones only against base)
+names a file declares, new ones only	names a file declares	the names a file declares by a name source (new ones only against base)
+names a name source captures in lines	names a file declares	the names a file declares by a name source (new ones only against base)
+names an in-set holds entries to	names of an in-set set	the names an in-set requirement holds entries to, and their label
+names of a set and their label	names of an in-set set	the names an in-set requirement holds entries to, and their label
+names of an in-set set	names of an in-set set	the names an in-set requirement holds entries to, and their label
+new config document holding only an include	new config document holding only an include	a new config file holding only Forge's include
+new config document holding only the include	new config document holding only an include	a new config file holding only Forge's include
+new ESLint flat config holding only an include	new config document holding only an include	a new config file holding only Forge's include
+new YAML document holding only an include	new config document holding only an include	a new config file holding only Forge's include
+entries one side has and the other has not	new or removed entries comparison	the entries one side has and the other has not (no-new-entries, no-removed-entries)
+no-new-entries parameters	new or removed entries comparison	the entries one side has and the other has not (no-new-entries, no-removed-entries)
+no-removed-entries comparison	new or removed entries comparison	the entries one side has and the other has not (no-new-entries, no-removed-entries)
+next code offset past whitespace and comments	next code offset past whitespace and comments	the next offset of code in a JS/TS text past whitespace and comments
+no-loosen comparison	no-loosen comparison	whether a value did not loosen, by rank on its levels
+no-loosen parameters	no-loosen comparison	whether a value did not loosen, by rank on its levels
+rank of a value on loosen levels	no-loosen comparison	whether a value did not loosen, by rank on its levels
+which numbers are stricter	no-loosen comparison	whether a value did not loosen, by rank on its levels
+config entry naming nothing loaded	note of a config entry naming nothing loaded	the note (and its line) for a forge.yaml or personal-file id naming nothing loaded, and refusing them
+config note line of an unknown id	note of a config entry naming nothing loaded	the note (and its line) for a forge.yaml or personal-file id naming nothing loaded, and refusing them
+note of a config entry naming nothing loaded	note of a config entry naming nothing loaded	the note (and its line) for a forge.yaml or personal-file id naming nothing loaded, and refusing them
+refusing unknown ids	note of a config entry naming nothing loaded	the note (and its line) for a forge.yaml or personal-file id naming nothing loaded, and refusing them
+unknown ids of forge.yaml and personal file	note of a config entry naming nothing loaded	the note (and its line) for a forge.yaml or personal-file id naming nothing loaded, and refusing them
+number from a value or a text	number from a value or a text	the number a JSON value or its text holds
+object with fields set over it (shallow merge)	object with fields set over it (shallow merge)	a JSON object with fields set over it, one level
+one ast-grep match	one ast-grep match	one ast-grep match
+optional user YAML configuration file	optional user YAML configuration file	an optional per-user strict YAML file read into a typed shape, else the default
+release mirror configuration file (downloads.yaml)	optional user YAML configuration file	an optional per-user strict YAML file read into a typed shape, else the default
+display of a configuration origin	origin of a configuration text	where a configuration text came from, and its display
+origin of a configuration text	origin of a configuration text	where a configuration text came from, and its display
+one pack's settings section	pack's settings section	a pack's settings section in forge.yaml and its shape
+shape of a pack's settings section	pack's settings section	a pack's settings section in forge.yaml and its shape
+packs added and removed by forge.yaml	packs forge.yaml adds and removes	the packs forge.yaml adds and removes
+packs forge.yaml adds	packs forge.yaml adds and removes	the packs forge.yaml adds and removes
+path of a machine input	path of a machine input	the path of a machine input
+file name of a tool's layers	path of Forge's layer of a tool	the repository path of Forge's layer file of a tool (.forge/tools/<file>)
+path of Forge's include layer of a tool	path of Forge's layer of a tool	the repository path of Forge's layer file of a tool (.forge/tools/<file>)
+path of Forge's layer of a tool	path of Forge's layer of a tool	the repository path of Forge's layer file of a tool (.forge/tools/<file>)
+path of Forge's own layer of a tool	path of Forge's layer of a tool	the repository path of Forge's layer file of a tool (.forge/tools/<file>)
+personal directory	personal directory and file path	the path of the personal directory and the personal file
+personal file path	personal directory and file path	the path of the personal directory and the personal file
+path of the personal layer for a directory	personal layer of a tool	the personal layer file of a tool for a directory, and which exist
+personal layer applying to a run	personal layer of a tool	the personal layer file of a tool for a directory, and which exist
+root personal layers that exist	personal layer of a tool	the personal layer file of a tool for a directory, and which exist
+personal layer reach	personal layer reach	how far a tool's personal layer applies
+personal layers directory	personal layers directory	the directory personal tool layers live in
+personal tool layers directory	personal layers directory	the directory personal tool layers live in
+pieces of a template	pieces of a template	a {name} template split into literal and placeholder pieces
+template piece	pieces of a template	a {name} template split into literal and placeholder pieces
+name of a lone placeholder	placeholder names of a template	the placeholder names a template holds
+placeholder names of a template	placeholder names of a template	the placeholder names a template holds
+placeholders of a template	placeholder names of a template	the placeholder names a template holds
+role placeholders of a shell script	placeholder names of a template	the placeholder names a template holds
+file a keys enforcement reads	places a keys enforcement reads	the config places a keys enforcement (and the rule's earlier ones) reads
+place of a keys files entry	places a keys enforcement reads	the config places a keys enforcement (and the rule's earlier ones) reads
+place of settings	places a keys enforcement reads	the config places a keys enforcement (and the rule's earlier ones) reads
+places of a keys enforcement	places a keys enforcement reads	the config places a keys enforcement (and the rule's earlier ones) reads
+places of the rule's earlier keys enforcements	places a keys enforcement reads	the config places a keys enforcement (and the rule's earlier ones) reads
+which places a keys enforcement reads	places a keys enforcement reads	the config places a keys enforcement (and the rule's earlier ones) reads
+platform names with release names	platform names with release names	a tool's platform names with their release names
+precondition on a document	precondition on a document	whether an assertion's if holds on a document (a key holding one of the values)
+whether a key holds one of the if values	precondition on a document	whether an assertion's if holds on a document (a key holding one of the values)
+whether an assertion's if holds on a document	precondition on a document	whether an assertion's if holds on a document (a key holding one of the values)
+key presence requirement	presence requirement	a requirement that a key is present (required) or absent (forbidden)
+present requirement	presence requirement	a requirement that a key is present (required) or absent (forbidden)
+present requirement (required/forbidden)	presence requirement	a requirement that a key is present (required) or absent (forbidden)
+empty personal config	project config read	forge.yaml or the personal file read and checked against the catalog
+empty project config	project config read	forge.yaml or the personal file read and checked against the catalog
+forge.yaml as read	project config read	forge.yaml or the personal file read and checked against the catalog
+forge.yaml read	project config read	forge.yaml or the personal file read and checked against the catalog
+forge.yaml read against the catalog	project config read	forge.yaml or the personal file read and checked against the catalog
+personal file read	project config read	forge.yaml or the personal file read and checked against the catalog
+personal file read against the catalog	project config read	forge.yaml or the personal file read and checked against the catalog
+project file being parsed	project config read	forge.yaml or the personal file read and checked against the catalog
+project YAML read with empty as absent	project config read	forge.yaml or the personal file read and checked against the catalog
+top-level null keys read as absent	project config read	forge.yaml or the personal file read and checked against the catalog
+record syntax a data gives	record syntax of a data's entries	the record syntax a data gives its entries
+record syntax of a data's entries	record syntax of a data's entries	the record syntax a data gives its entries
+project config refused	refusal of forge.yaml or the personal file	the error when forge.yaml or the personal file is refused
+refused input file as an error	refusal of forge.yaml or the personal file	the error when forge.yaml or the personal file is refused
+requirement dispatch	requirement dispatch	which requirement check a keys assertion runs
+requirement asked now and at base	requirement of each side	the requirement asked of each side, now and at base
+requirement of each side	requirement of each side	the requirement asked of each side, now and at base
+change to a role's patterns	role change	a forge.yaml change to a role's patterns, as written and as read
+one role change	role change	a forge.yaml change to a role's patterns, as written and as read
+role change as written	role change	a forge.yaml change to a role's patterns, as written and as read
+presence row test	row tests of a data record	whether a data record passes its selector and presence row tests
+record selector test	row tests of a data record	whether a data record passes its selector and presence row tests
+whether a data record passes row tests	row tests of a data record	whether a data record passes its selector and presence row tests
+rules stage of the tour	rules stage of the tour	which packs count as answered and which opens first in the tour's rules stage
+tour stage decisions in the edge	rules stage of the tour	which packs count as answered and which opens first in the tour's rules stage
+hit of a same-major mismatch	same-major requirement	a requirement that a key's matches share a major version, and its hit
+same-major among the key's matches	same-major requirement	a requirement that a key's matches share a major version, and its hit
+same-major requirement with with	same-major requirement	a requirement that a key's matches share a major version, and its hit
+satisfies requirement	satisfies requirement	a requirement that a version satisfies a range
+duration text in seconds	seconds of a duration	the seconds a duration text or unit stands for
+duration units in seconds	seconds of a duration	the seconds a duration text or unit stands for
+seconds of a duration unit	seconds of a duration	the seconds a duration text or unit stands for
+section names of an ini document	section names of an ini document	the section names of an INI document
+name of the shipped configuration	selector configuration in effect	the selector configuration: shipped default, the person's file, its shape and parse
+parse of the selector configuration	selector configuration in effect	the selector configuration: shipped default, the person's file, its shape and parse
+selector configuration	selector configuration in effect	the selector configuration: shipped default, the person's file, its shape and parse
+selector configuration file shape	selector configuration in effect	the selector configuration: shipped default, the person's file, its shape and parse
+selector configuration file written	selector configuration in effect	the selector configuration: shipped default, the person's file, its shape and parse
+selector configuration in effect	selector configuration in effect	the selector configuration: shipped default, the person's file, its shape and parse
+shipped selector configuration	selector configuration in effect	the selector configuration: shipped default, the person's file, its shape and parse
+shipped selector configuration text	selector configuration in effect	the selector configuration: shipped default, the person's file, its shape and parse
+session plan from cache or planned	session plan from cache or planned	the session plan taken from cache or planned
+config spread line	spread line the ESLint dialect adds	the `...forge,` spread line the ESLint dialect writes
+spread line the ESLint dialect adds	spread line the ESLint dialect adds	the `...forge,` spread line the ESLint dialect writes
+direction of stays-on/stays-off	stays-on / stays-off comparison	whether a value stays on or off, and its direction
+stays-on / stays-off comparison	stays-on / stays-off comparison	whether a value stays on or off, and its direction
+syntax tree of a JS module	syntax tree of a JS module	a JS module text parsed into a syntax tree
+a configuration value rendered with values	template filled	a {name} template filled in one pass from a lookup or pairs
+filling {name} placeholders	template filled	a {name} template filled in one pass from a lookup or pairs
+placeholder filled in a test file text	template filled	a {name} template filled in one pass from a lookup or pairs
+placeholders filled in a JSON test file	template filled	a {name} template filled in one pass from a lookup or pairs
+template filled by a fallible lookup	template filled	a {name} template filled in one pass from a lookup or pairs
+template filled by a lookup	template filled	a {name} template filled in one pass from a lookup or pairs
+template filled by pairs	template filled	a {name} template filled in one pass from a lookup or pairs
+template filled with every value combination	template filled with every value combination	a template filled once per combination of its placeholders' values
+template lines repeated per value	template lines repeated per value	template lines repeated once per value
+text at a dot path	text of a JSON value	the text a JSON value (scalar) reads as
+text of a JSON scalar	text of a JSON value	the text a JSON value (scalar) reads as
+text of a json value	text of a JSON value	the text a JSON value (scalar) reads as
+text of a JSON value	text of a JSON value	the text a JSON value (scalar) reads as
+how a text value splits	text split as the assertion splits	a text value split into entries (words or lines, value flags kept with their value)
+text entry split on each	text split as the assertion splits	a text value split into entries (words or lines, value flags kept with their value)
+text split as the assertion splits	text split as the assertion splits	a text value split into entries (words or lines, value flags kept with their value)
+words of a text with value flags kept with their value	text split as the assertion splits	a text value split into entries (words or lines, value flags kept with their value)
+compare reading of a file	text without comment-only lines	a text with its comment-only lines dropped, as compare reads it
+lines of a file that count for compare	text without comment-only lines	a text with its comment-only lines dropped, as compare reads it
+text without comment-only lines	text without comment-only lines	a text with its comment-only lines dropped, as compare reads it
+text without its comment-only lines	text without comment-only lines	a text with its comment-only lines dropped, as compare reads it
+a string or an array's strings	texts of a value	the list of texts a value holds (a string, or an array's strings, or an object's keys)
+items of a value	texts of a value	the list of texts a value holds (a string, or an array's strings, or an object's keys)
+names a match of a set key gives	texts of a value	the list of texts a value holds (a string, or an array's strings, or an object's keys)
+texts of a value	texts of a value	the list of texts a value holds (a string, or an array's strings, or an object's keys)
+value as a list	texts of a value	the list of texts a value holds (a string, or an array's strings, or an object's keys)
+TOML table at a dotted path	TOML table at a dotted path	the TOML table at a dotted key path of a document (made if missing)
+TOML table at a key path	TOML table at a dotted path	the TOML table at a dotted key path of a document (made if missing)
+not toml	TOML text invalid	the error of a text that is not TOML
+toml text invalid	TOML text invalid	the error of a text that is not TOML
+TOML value of a JSON value	TOML value of a JSON value	a JSON value converted to a TOML value
+Forge's layer and the include lines of a tool	tool config artifacts of a plan	the tool config files a plan writes (Forge's layer and include lines)
+tool config artifacts of a plan	tool config artifacts of a plan	the tool config files a plan writes (Forge's layer and include lines)
+tool config section	tool config section	the config section of a tool file
+contracts of a config place as compared text	tool settings as the project has them	a tool's settings read from the project's config places by pack code
+file holding tool settings	tool settings as the project has them	a tool's settings read from the project's config places by pack code
+how a TOML table holds settings	tool settings as the project has them	a tool's settings read from the project's config places by pack code
+project condor config	tool settings as the project has them	a tool's settings read from the project's config places by pack code
+project's condor config	tool settings as the project has them	a tool's settings read from the project's config places by pack code
+project's condor config (paths, exclude)	tool settings as the project has them	a tool's settings read from the project's config places by pack code
+settings a config place's text holds	tool settings as the project has them	a tool's settings read from the project's config places by pack code
+settings of a table or section as read	tool settings as the project has them	a tool's settings read from the project's config places by pack code
+tool settings as the project has them	tool settings as the project has them	a tool's settings read from the project's config places by pack code
+tool settings from the first config place holding them	tool settings as the project has them	a tool's settings read from the project's config places by pack code
+unchanged comparison	unchanged comparison	whether a value is unchanged from base
+unit of a bare duration number	unit of a bare duration number	the unit a duration number without one is read in
+empty JSON object for a missing table	value at a key path of a document	the value(s) a key path (dotted, table or pointer-like) reaches in a document read as JSON, or in a config text
+object at a key or empty	value at a key path of a document	the value(s) a key path (dotted, table or pointer-like) reaches in a document read as JSON, or in a config text
+strings at a dotted JSON path	value at a key path of a document	the value(s) a key path (dotted, table or pointer-like) reaches in a document read as JSON, or in a config text
+table holding the settings at a dotted path	value at a key path of a document	the value(s) a key path (dotted, table or pointer-like) reaches in a document read as JSON, or in a config text
+table/setting at a dotted path	value at a key path of a document	the value(s) a key path (dotted, table or pointer-like) reaches in a document read as JSON, or in a config text
+value a key path reaches	value at a key path of a document	the value(s) a key path (dotted, table or pointer-like) reaches in a document read as JSON, or in a config text
+value at a dot path	value at a key path of a document	the value(s) a key path (dotted, table or pointer-like) reaches in a document read as JSON, or in a config text
+value at a dot path of a hook's input	value at a key path of a document	the value(s) a key path (dotted, table or pointer-like) reaches in a document read as JSON, or in a config text
+value at a key of an ESLint flat config	value at a key path of a document	the value(s) a key path (dotted, table or pointer-like) reaches in a document read as JSON, or in a config text
+value at a key path	value at a key path of a document	the value(s) a key path (dotted, table or pointer-like) reaches in a document read as JSON, or in a config text
+value at a key path of a config text	value at a key path of a document	the value(s) a key path (dotted, table or pointer-like) reaches in a document read as JSON, or in a config text
+value at a key path of a document	value at a key path of a document	the value(s) a key path (dotted, table or pointer-like) reaches in a document read as JSON, or in a config text
+value at a key path of a file, format by its extension	value at a key path of a document	the value(s) a key path (dotted, table or pointer-like) reaches in a document read as JSON, or in a config text
+value at a source's keys	value at a key path of a document	the value(s) a key path (dotted, table or pointer-like) reaches in a document read as JSON, or in a config text
+value at a table path of a document	value at a key path of a document	the value(s) a key path (dotted, table or pointer-like) reaches in a document read as JSON, or in a config text
+values a key path gives	value at a key path of a document	the value(s) a key path (dotted, table or pointer-like) reaches in a document read as JSON, or in a config text
+values at a dotted key with * wildcards	value at a key path of a document	the value(s) a key path (dotted, table or pointer-like) reaches in a document read as JSON, or in a config text
+value of a shell placeholder	value of a shell placeholder	the value a shell placeholder stands for
+value of an ini key	value of an ini key	the value of a key in an INI section
+value put at a JSON pointer	value put at a JSON pointer	a document with a value set at a JSON pointer, and what the pointer does at its end
+what a pointer does at its end	value put at a JSON pointer	a document with a value set at a JSON pointer, and what the pointer does at its end
+value read at the assertion's object_key	value read at the assertion's object_key	the value a keys assertion reads at its object_key
+values a test project is filled with	values a test project is filled with	the values a pack test project's templates are filled with
+partial version newest part	version a partial text names	the version a partial version text names (missing parts filled)
+version a partial text names	version a partial text names	the version a partial version text names (missing parts filled)
+version from a partial text (newest of its line)	version a partial text names	the version a partial version text names (missing parts filled)
+version a version-at-least holds values to	version-at-least requirement	a requirement that a version is at least a value, and its parameters
+version-at-least parameters	version-at-least requirement	a requirement that a version is at least a value, and its parameters
+version-at-least requirement	version-at-least requirement	a requirement that a version is at least a value, and its parameters
+what a permission, guard or behaviour decides	what a permission, guard or behaviour decides	what a permission, guard or behaviour item decides
+what a requirement found failing	what fails on a side	what a requirement found failing on a side
+what fails on a side	what fails on a side	what a requirement found failing on a side
+whether a config value holds a recorded value	whether a config value holds a recorded value	whether a config value still holds the value Forge recorded
+whether a config text holds a location's part	whether a file holds a config location's part	whether a config file holds the table/section/key a location names
+whether a file holds a config place	whether a file holds a config location's part	whether a config file holds the table/section/key a location names
+whether a file holds a place for pick: first	whether a file holds a config location's part	whether a config file holds the table/section/key a location names
+whether a key path ends in a wildcard	whether a key path ends in a wildcard	whether the last segment of a key path is a wildcard
+whether a key path has a wildcard	whether a key path has a wildcard	whether a key path or one of its segments matches keys it does not name
+whether a key path segment is a wildcard	whether a key path has a wildcard	whether a key path or one of its segments matches keys it does not name
+whether a path or its file name matches name globs	whether a path or its file name matches name globs	whether a path or its file name matches name globs
+whether a place is a literal path	whether a place is a literal path	whether a keys place names one literal path
+whether a place matches a unit-relative path	whether a place matches a unit-relative path	whether a keys place matches a unit-relative path
+whether a value is not empty	whether a value is not empty	whether a document value counts as present and not empty
+whether a value is of a kind	whether a value is of a kind	whether a document value is of a JSON kind
+on/off reading of a value	whether a value is on (switch)	whether a value is on for stays-on/stays-off: equal to value, set to anything but unless, or true
+whether a value is on (switch)	whether a value is on (switch)	whether a value is on for stays-on/stays-off: equal to value, set to anything but unless, or true
+whether a setting reads as on	whether a value reads as on	whether a setting value is truthy (true/1/yes/on)
+whether a value reads as on	whether a value reads as on	whether a setting value is truthy (true/1/yes/on)
+whether an ini section exists	whether an ini section exists	whether an INI document has a section
+whether Forge gives its runs its own layer	whether Forge gives its runs its own layer	whether Forge can give its runs its own layer of a tool
+whether one need holds for a group	whether one need holds for a group	whether one need of a pair holds for a group
+whether a tool counts as configured for a directory	whether the project configures a tool for a directory	whether a tool's config is found (or counts as configured) for a directory
+whether the project configures a tool for a directory	whether the project configures a tool for a directory	whether a tool's config is found (or counts as configured) for a directory
+compose service mapping with YAML merge keys applied	YAML merge keys applied	a YAML mapping with << merge keys applied
+YAML merge keys	YAML merge keys applied	a YAML mapping with << merge keys applied
+yaml problem	YAML text invalid	the problem of a YAML text the reader refuses
+yaml problem in strict mode	YAML text invalid	the problem of a YAML text the reader refuses
+yaml refused	YAML text invalid	the problem of a YAML text the reader refuses
+yaml text invalid	YAML text invalid	the problem of a YAML text the reader refuses

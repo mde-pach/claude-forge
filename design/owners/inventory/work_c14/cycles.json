@@ -1,0 +1,926 @@
+[
+ {
+  "crate": "forge-app",
+  "parent": "(root)",
+  "scc": [
+   "activate",
+   "analysis",
+   "audit",
+   "check",
+   "exec",
+   "hook",
+   "host",
+   "pipeline",
+   "report",
+   "servers",
+   "status",
+   "writing"
+  ],
+  "pairs": {
+   "servers->check": [
+    [
+     "servers",
+     "check"
+    ]
+   ],
+   "writing->report": [
+    [
+     "writing",
+     "report::text"
+    ],
+    [
+     "writing",
+     "report::sources"
+    ]
+   ],
+   "hook->host": [
+    [
+     "hook::review",
+     "host"
+    ],
+    [
+     "hook::statusline",
+     "host::wire"
+    ]
+   ],
+   "hook->check": [
+    [
+     "hook::decide::pre",
+     "check"
+    ],
+    [
+     "hook::runtime::checks",
+     "check"
+    ]
+   ],
+   "hook->exec": [
+    [
+     "hook::runtime",
+     "exec"
+    ]
+   ],
+   "hook->activate": [
+    [
+     "hook::decide",
+     "activate"
+    ],
+    [
+     "hook::runtime",
+     "activate"
+    ]
+   ],
+   "host->hook": [
+    [
+     "host::wire",
+     "hook::response"
+    ],
+    [
+     "host::wire",
+     "hook::event"
+    ]
+   ],
+   "pipeline->host": [
+    [
+     "pipeline",
+     "host"
+    ],
+    [
+     "pipeline",
+     "host::hooks"
+    ]
+   ],
+   "analysis->pipeline": [
+    [
+     "analysis",
+     "pipeline"
+    ]
+   ],
+   "analysis->check": [
+    [
+     "analysis",
+     "check"
+    ]
+   ],
+   "audit->analysis": [
+    [
+     "audit",
+     "analysis"
+    ]
+   ],
+   "report->pipeline": [
+    [
+     "report::sources",
+     "pipeline"
+    ]
+   ],
+   "report->audit": [
+    [
+     "report::sources",
+     "audit"
+    ]
+   ],
+   "status->writing": [
+    [
+     "status",
+     "writing"
+    ]
+   ],
+   "status->hook": [
+    [
+     "status",
+     "hook::notes"
+    ]
+   ],
+   "status->pipeline": [
+    [
+     "status",
+     "pipeline"
+    ]
+   ],
+   "status->analysis": [
+    [
+     "status",
+     "analysis"
+    ]
+   ],
+   "status->audit": [
+    [
+     "status",
+     "audit"
+    ]
+   ],
+   "status->report": [
+    [
+     "status",
+     "report"
+    ],
+    [
+     "status",
+     "report::sources"
+    ]
+   ],
+   "check->servers": [
+    [
+     "check",
+     "servers"
+    ]
+   ],
+   "check->status": [
+    [
+     "check",
+     "status"
+    ]
+   ],
+   "exec->hook": [
+    [
+     "exec",
+     "hook::store"
+    ]
+   ],
+   "exec->check": [
+    [
+     "exec",
+     "check"
+    ]
+   ],
+   "activate->hook": [
+    [
+     "activate",
+     "hook::store"
+    ]
+   ],
+   "activate->status": [
+    [
+     "activate",
+     "status"
+    ]
+   ],
+   "activate->check": [
+    [
+     "activate",
+     "check"
+    ]
+   ],
+   "activate->exec": [
+    [
+     "activate",
+     "exec"
+    ]
+   ]
+  }
+ },
+ {
+  "crate": "forge-app",
+  "parent": "apply",
+  "scc": [
+   "round",
+   "tour"
+  ],
+  "pairs": {
+   "tour->round": [
+    [
+     "apply::tour",
+     "apply::round"
+    ]
+   ],
+   "round->tour": [
+    [
+     "apply::round",
+     "apply::tour"
+    ]
+   ]
+  }
+ },
+ {
+  "crate": "forge-apply",
+  "parent": "(root)",
+  "scc": [
+   "artifact",
+   "record"
+  ],
+  "pairs": {
+   "record->artifact": [
+    [
+     "record",
+     "artifact"
+    ]
+   ],
+   "artifact->record": [
+    [
+     "artifact",
+     "record"
+    ]
+   ]
+  }
+ },
+ {
+  "crate": "forge-check",
+  "parent": "exec",
+  "scc": [
+   "action",
+   "shell"
+  ],
+  "pairs": {
+   "shell->action": [
+    [
+     "exec::shell",
+     "exec::action"
+    ],
+    [
+     "exec::shell",
+     "exec::action::check"
+    ]
+   ],
+   "action->shell": [
+    [
+     "exec::action::tool",
+     "exec::shell"
+    ]
+   ]
+  }
+ },
+ {
+  "crate": "forge-check",
+  "parent": "exec",
+  "scc": [
+   "pattern",
+   "records"
+  ],
+  "pairs": {
+   "records->pattern": [
+    [
+     "exec::records",
+     "exec::pattern"
+    ]
+   ],
+   "pattern->records": [
+    [
+     "exec::pattern",
+     "exec::records"
+    ]
+   ]
+  }
+ },
+ {
+  "crate": "forge-cli",
+  "parent": "(root)",
+  "scc": [
+   "terminal",
+   "tour"
+  ],
+  "pairs": {
+   "tour->terminal": [
+    [
+     "tour",
+     "terminal"
+    ]
+   ],
+   "terminal->tour": [
+    [
+     "terminal",
+     "tour"
+    ]
+   ]
+  }
+ },
+ {
+  "crate": "forge-ecosystems",
+  "parent": "typescript",
+  "scc": [
+   "tsserver",
+   "types"
+  ],
+  "pairs": {
+   "types->tsserver": [
+    [
+     "typescript::types",
+     "typescript::tsserver"
+    ]
+   ],
+   "tsserver->types": [
+    [
+     "typescript::tsserver",
+     "typescript::types"
+    ]
+   ]
+  }
+ },
+ {
+  "crate": "forge-model",
+  "parent": "(root)",
+  "scc": [
+   "memory",
+   "ports"
+  ],
+  "pairs": {
+   "ports->memory": [
+    [
+     "ports",
+     "memory"
+    ]
+   ],
+   "memory->ports": [
+    [
+     "memory",
+     "ports"
+    ]
+   ]
+  }
+ },
+ {
+  "crate": "forge-model",
+  "parent": "(root)",
+  "scc": [
+   "eval",
+   "facts"
+  ],
+  "pairs": {
+   "facts->eval": [
+    [
+     "facts",
+     "eval"
+    ]
+   ],
+   "eval->facts": [
+    [
+     "eval",
+     "facts"
+    ],
+    [
+     "eval::atoms",
+     "facts"
+    ]
+   ]
+  }
+ },
+ {
+  "crate": "forge-packs",
+  "parent": "load::items",
+  "scc": [
+   "enforce",
+   "rule"
+  ],
+  "pairs": {
+   "rule->enforce": [
+    [
+     "load::items::rule",
+     "load::items::enforce"
+    ]
+   ],
+   "enforce->rule": [
+    [
+     "load::items::enforce",
+     "load::items::rule"
+    ]
+   ]
+  }
+ },
+ {
+  "crate": "forge-packs",
+  "parent": "model",
+  "scc": [
+   "code",
+   "files",
+   "grep",
+   "guard",
+   "items",
+   "support"
+  ],
+  "pairs": {
+   "files->items": [
+    [
+     "model::files",
+     "model::items"
+    ]
+   ],
+   "grep->items": [
+    [
+     "model::grep",
+     "model::items"
+    ]
+   ],
+   "support->code": [
+    [
+     "model::support",
+     "model::code"
+    ]
+   ],
+   "guard->items": [
+    [
+     "model::guard",
+     "model::items"
+    ]
+   ],
+   "items->files": [
+    [
+     "model::items",
+     "model::files"
+    ]
+   ],
+   "items->grep": [
+    [
+     "model::items",
+     "model::grep"
+    ]
+   ],
+   "items->support": [
+    [
+     "model::items",
+     "model::support"
+    ]
+   ],
+   "items->guard": [
+    [
+     "model::items",
+     "model::guard"
+    ]
+   ],
+   "items->code": [
+    [
+     "model::items",
+     "model::code"
+    ]
+   ],
+   "code->items": [
+    [
+     "model::code",
+     "model::items"
+    ]
+   ]
+  }
+ },
+ {
+  "crate": "forge-packs",
+  "parent": "(root)",
+  "scc": [
+   "catalog",
+   "load",
+   "model",
+   "wire"
+  ],
+  "pairs": {
+   "load->wire": [
+    [
+     "load::code",
+     "wire"
+    ],
+    [
+     "load::checks",
+     "wire::rule"
+    ]
+   ],
+   "load->model": [
+    [
+     "load::code",
+     "model::code"
+    ],
+    [
+     "load::checks",
+     "model::support"
+    ]
+   ],
+   "load->catalog": [
+    [
+     "load",
+     "catalog"
+    ]
+   ],
+   "wire->model": [
+    [
+     "wire::policy",
+     "model::guard"
+    ],
+    [
+     "wire::policy",
+     "model::items"
+    ]
+   ],
+   "model->load": [
+    [
+     "model::project",
+     "load::globs"
+    ]
+   ],
+   "model->wire": [
+    [
+     "model::keys",
+     "wire::rule"
+    ],
+    [
+     "model::keys",
+     "wire"
+    ]
+   ],
+   "model->catalog": [
+    [
+     "model::items",
+     "catalog"
+    ],
+    [
+     "model::project",
+     "catalog"
+    ]
+   ],
+   "catalog->load": [
+    [
+     "catalog",
+     "load"
+    ]
+   ],
+   "catalog->model": [
+    [
+     "catalog",
+     "model::support"
+    ],
+    [
+     "catalog",
+     "model::items"
+    ]
+   ]
+  }
+ },
+ {
+  "crate": "forge-sdk",
+  "parent": "(root)",
+  "scc": [
+   "action",
+   "ports",
+   "tools"
+  ],
+  "pairs": {
+   "tools->action": [
+    [
+     "tools",
+     "action"
+    ]
+   ],
+   "ports->tools": [
+    [
+     "ports",
+     "tools"
+    ]
+   ],
+   "action->ports": [
+    [
+     "action",
+     "ports"
+    ]
+   ]
+  }
+ },
+ {
+  "crate": "forge-sdk",
+  "parent": "(root)",
+  "scc": [
+   "lsp",
+   "types"
+  ],
+  "pairs": {
+   "lsp->types": [
+    [
+     "lsp",
+     "types"
+    ]
+   ],
+   "types->lsp": [
+    [
+     "types",
+     "lsp"
+    ]
+   ]
+  }
+ },
+ {
+  "crate": "forge-sdk",
+  "parent": "(root)",
+  "scc": [
+   "ecosystem",
+   "registry"
+  ],
+  "pairs": {
+   "registry->ecosystem": [
+    [
+     "registry",
+     "ecosystem"
+    ]
+   ],
+   "ecosystem->registry": [
+    [
+     "ecosystem",
+     "registry"
+    ]
+   ]
+  }
+ },
+ {
+  "crate": "forge-services",
+  "parent": "types",
+  "scc": [
+   "client",
+   "service"
+  ],
+  "pairs": {
+   "service->client": [
+    [
+     "types::service::host",
+     "types::client"
+    ]
+   ],
+   "client->service": [
+    [
+     "types::client",
+     "types::service::host"
+    ]
+   ]
+  }
+ },
+ {
+  "crate": "forge-services",
+  "parent": "(root)",
+  "scc": [
+   "error",
+   "lifecycle",
+   "server",
+   "socket"
+  ],
+  "pairs": {
+   "socket->error": [
+    [
+     "socket",
+     "error"
+    ]
+   ],
+   "lifecycle->server": [
+    [
+     "lifecycle",
+     "server"
+    ]
+   ],
+   "error->lifecycle": [
+    [
+     "error",
+     "lifecycle"
+    ]
+   ],
+   "server->socket": [
+    [
+     "server",
+     "socket"
+    ]
+   ],
+   "server->error": [
+    [
+     "server",
+     "error"
+    ]
+   ]
+  }
+ },
+ {
+  "crate": "forge-services",
+  "parent": "(root)",
+  "scc": [
+   "child",
+   "rpc"
+  ],
+  "pairs": {
+   "rpc->child": [
+    [
+     "rpc",
+     "child"
+    ]
+   ],
+   "child->rpc": [
+    [
+     "child",
+     "rpc"
+    ]
+   ]
+  }
+ },
+ {
+  "crate": "forge-tests",
+  "parent": "(root)",
+  "scc": [
+   "http",
+   "pack_test",
+   "paths",
+   "process",
+   "project",
+   "run",
+   "session",
+   "terminal"
+  ],
+  "pairs": {
+   "terminal->run": [
+    [
+     "terminal",
+     "run"
+    ]
+   ],
+   "terminal->process": [
+    [
+     "terminal",
+     "process"
+    ]
+   ],
+   "session->project": [
+    [
+     "session",
+     "project"
+    ]
+   ],
+   "session->run": [
+    [
+     "session",
+     "run"
+    ]
+   ],
+   "http->paths": [
+    [
+     "http",
+     "paths"
+    ]
+   ],
+   "pack_test->paths": [
+    [
+     "pack_test",
+     "paths"
+    ]
+   ],
+   "pack_test->project": [
+    [
+     "pack_test",
+     "project"
+    ]
+   ],
+   "pack_test->run": [
+    [
+     "pack_test",
+     "run"
+    ]
+   ],
+   "paths->pack_test": [
+    [
+     "paths",
+     "pack_test"
+    ]
+   ],
+   "project->session": [
+    [
+     "project",
+     "session"
+    ]
+   ],
+   "project->http": [
+    [
+     "project",
+     "http"
+    ]
+   ],
+   "project->paths": [
+    [
+     "project",
+     "paths"
+    ]
+   ],
+   "project->run": [
+    [
+     "project",
+     "run"
+    ]
+   ],
+   "run->terminal": [
+    [
+     "run",
+     "terminal"
+    ]
+   ],
+   "run->project": [
+    [
+     "run",
+     "project"
+    ]
+   ],
+   "run->process": [
+    [
+     "run",
+     "process"
+    ]
+   ],
+   "process->run": [
+    [
+     "process",
+     "run"
+    ]
+   ]
+  }
+ },
+ {
+  "crate": "forge-tools",
+  "parent": "(root)",
+  "scc": [
+   "launch",
+   "ops",
+   "provided",
+   "resolve",
+   "served"
+  ],
+  "pairs": {
+   "launch->provided": [
+    [
+     "launch",
+     "provided"
+    ]
+   ],
+   "launch->resolve": [
+    [
+     "launch",
+     "resolve"
+    ]
+   ],
+   "provided->launch": [
+    [
+     "provided",
+     "launch"
+    ]
+   ],
+   "provided->resolve": [
+    [
+     "provided",
+     "resolve"
+    ]
+   ],
+   "provided->ops": [
+    [
+     "provided",
+     "ops"
+    ]
+   ],
+   "resolve->provided": [
+    [
+     "resolve",
+     "provided"
+    ]
+   ],
+   "served->ops": [
+    [
+     "served",
+     "ops"
+    ]
+   ],
+   "ops->resolve": [
+    [
+     "ops",
+     "resolve"
+    ]
+   ],
+   "ops->served": [
+    [
+     "ops",
+     "served"
+    ]
+   ]
+  }
+ }
+]

@@ -1,0 +1,2118 @@
+[
+ {
+  "code": "DRIFT",
+  "family": "report-status",
+  "concept": "note recorded by a hook, as read back",
+  "at": "crates/forge-app/src/hook/notes.rs:69",
+  "others": [
+   "crates/forge-app/src/hook/statusline.rs:36",
+   "crates/forge-app/src/report/mod.rs:405",
+   "crates/forge-core/src/output.rs:277"
+  ],
+  "what": "NoteStore::read folds the stored `about` into the text and returns notes with subject None. Every reader of hook notes then sees a note about no item: `forge status --json` writes about:null (spec 11 Formats <note>: about is the id), the statusline cannot count items (see next finding), explain's subject filter can never match them.",
+  "evidence": "notes.rs:69 `Some(about) => Note::new(kind, format!(\"{about}: {}\", s.text)),` (no .about(...))",
+  "severity": "defect",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "input": "a PostToolUse run records the missing-tool note about rule python/ruff/lint; `forge status --json` prints {\"kind\":\"missing-tool\",\"about\":null,\"text\":\"python/ruff/lint: skipped: \u2026\"} while the same note made by the status command itself prints about:\"python/ruff/lint\".",
+  "cid": "a00",
+  "src": "final/sweep-r1-0:F0"
+ },
+ {
+  "code": "DRIFT",
+  "family": "report-status",
+  "concept": "items not checked here (status line count)",
+  "at": "crates/forge-app/src/hook/statusline.rs:33",
+  "others": [
+   "crates/forge-app/src/hook/notes.rs:69"
+  ],
+  "what": "11.43 counts distinct items of waiting missing-tool/not-enforced notes; the code keys by `n.subject` else the full text, and NoteStore::read always gives subject None, so it counts distinct texts.",
+  "evidence": "statusline.rs:36 `.map(|n| n.subject.as_ref().map_or_else(|| n.text.clone(), ToString::to_string))`",
+  "severity": "defect",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "input": "two waiting notes about rule R: `R: skipped: ruff is not installed (looked in \u2026)` and later `R: not enforced: no Forge tool file covers ruff 0.1.0` -> `forge \u25d0 2 not checked here` instead of 1.",
+  "cid": "a01",
+  "src": "final/sweep-r1-0:F1"
+ },
+ {
+  "code": "DRIFT",
+  "family": "state-cache",
+  "concept": "the user level's state directory",
+  "at": "crates/forge-app/src/project.rs:136",
+  "others": [
+   "crates/forge-app/src/project.rs:71",
+   "crates/forge-app/src/status.rs:46",
+   "crates/forge-app/src/apply/mod.rs:234",
+   "crates/forge-app/src/report/sources/machine.rs:74",
+   "crates/forge-app/src/hook/scope.rs:130",
+   "crates/forge-app/src/hook/runtime/effects.rs:53",
+   "crates/forge-core/src/world/home.rs:240"
+  ],
+  "what": "At user level Loaded.repo is RepoId::of_physical_path(claude dir), so `forge status --user` / `forge apply --user` read and clear <state>/<hash>/notes/hooks.json and the capability log at <state>/<hash>/; hooks outside any project write <state>/user/notes/hooks.json (spec 09 Notes file) and write no user-level capability log. The user level's notes are never shown or cleared, its capability counts are always 0.",
+  "evidence": "project.rs:136 `repo: RepoId::of_physical_path(&claude),`; status.rs:46 `NoteStore::of(&a.ctx.world.home, Some(&a.loaded.repo))`; home.rs:240 `repo.map_or_else(|| self.user_state_dir(), \u2026)`",
+  "severity": "defect",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "input": "a user-level hook outside any repository records a forge-failure note; `forge status --user` shows `Notes: none` and the note stays forever.",
+  "cid": "a02",
+  "src": "final/sweep-r1-0:F2"
+ },
+ {
+  "code": "DRIFT",
+  "family": "report-status",
+  "concept": "the launcher's note in a report command",
+  "at": "crates/forge-app/src/status.rs:144",
+  "others": [
+   "crates/forge-app/src/report/mod.rs:405",
+   "crates/forge-cli/src/main.rs:141",
+   "crates/forge-app/src/status.rs:45"
+  ],
+  "what": "11.8: a report command shows the launcher's note in its report, so main does not print it for check/status/explain. explain builds the report then keeps only notes whose subject is the item: the launcher note (subject None) is dropped, and printed nowhere.",
+  "evidence": "report/mod.rs:405 `Section::Notes(v) => Section::Notes(keep(v, |n| n.subject.as_ref().is_some_and(|s| is(s.as_str()))))`; main.rs:142 `&& !reports`",
+  "severity": "defect",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "input": "forge.lock pins a version not in the cache; `forge explain python/ruff` runs the installed version and says nothing of it (status and check print the note).",
+  "cid": "a03",
+  "src": "final/sweep-r1-0:F3"
+ },
+ {
+  "code": "DRIFT",
+  "family": "cli-composition",
+  "concept": "commands the version launcher runs for",
+  "at": "crates/forge-launcher/src/command.rs:41",
+  "others": [
+   "spec/11-outputs-and-cli.md:Formats 11.35"
+  ],
+  "what": "Spec 11.35: every command runs the launcher, `serve` included, except exec, internal and types. classify() makes `serve` (and `self`) Exempt, so `forge serve \u2026` always runs the installed binary, never the pinned one, with no note.",
+  "evidence": "command.rs:41 `Some(\"exec\" | \"internal\" | \"serve\" | \"types\" | \"self\") => Command::Exempt,`",
+  "severity": "defect",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "input": "lock pins 0.9.0 cached; `forge serve types` runs the installed 1.0.0 type service silently.",
+  "cid": "a04",
+  "src": "final/sweep-r1-0:F4"
+ },
+ {
+  "code": "DUP",
+  "family": "cli-composition",
+  "concept": "refusal of apply --upgrade with a newer pin",
+  "at": "crates/forge-app/src/apply/ask.rs:60",
+  "others": [
+   "crates/forge-launcher/src/lib.rs:175",
+   "crates/forge-launcher/src/lib.rs:138",
+   "crates/forge-cli/src/main.rs:135"
+  ],
+  "what": "The same refusal is decided twice with the same text: the launcher (lock found from cwd, nearest forge.lock up to the git root) and apply's upgrade_refusal (lock read at the repository root only). They disagree when the nearest lock is not the root's; the launcher's is printed via main::say, the app's via Out::tell.",
+  "evidence": "ask.rs:65 `(read_lock_state(&root), \u2026)`, ask.rs:72 `\"this project pins Forge {pinned}, newer than the installed {FORGE_VERSION}; update Forge first (forge self update)\"`; lib.rs Refusal #[error(\"this project pins Forge {pinned}, newer than the installed {installed}; update Forge first (forge self update)\")]",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "input": "cwd in pkg/ holding forge.lock pinning an older version, root forge.lock pinning a newer one: the launcher runs here (RunHere), then apply refuses with exit 1 citing the root pin.",
+  "cid": "a05",
+  "src": "final/sweep-r1-0:F5"
+ },
+ {
+  "code": "DUP",
+  "family": "notes-text-output",
+  "concept": "a note with its next step, as text",
+  "at": "crates/forge-app/src/check.rs:291",
+  "others": [
+   "crates/forge-app/src/check.rs:397",
+   "crates/forge-app/src/report/text.rs:224",
+   "crates/forge-app/src/hook/decide/events.rs:99",
+   "crates/forge-app/src/port.rs:26"
+  ],
+  "what": "Five renderers of 'note, then its next step under it' (11.40): check's with_step, full_report's inline copy, the status Notes section, the session line, Out::note. Indents differ (report `  note\\n    next:`, session line `Forge: note\\n  next:`, stderr `forge: note: \u2026\\nforge:   next: \u2026`); nothing ties them to 11.40's `  next: \u2026`.",
+  "evidence": "check.rs:293 `format!(\"{n}\\n    {step}\")`; text.rs:225 `format!(\"{n}\\n{step}\")` (indent by heading_list); events.rs:100 `lines.push(format!(\"  {step}\"))`; port.rs:29 `self.tell(&format!(\"  {step}\"))`",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "cid": "a06",
+  "src": "final/sweep-r1-0:F6"
+ },
+ {
+  "code": "DUP",
+  "family": "notes-text-output",
+  "concept": "a note as JSON",
+  "at": "crates/forge-app/src/check.rs:444",
+  "others": [
+   "crates/forge-core/src/output.rs:272"
+  ],
+  "what": "Two JSON shapes for one Note: derived Serialize (kind, about, text, next) used by the status report, and check's hand-built object (kind, rule, text, next). Spec documents both, but two owners; `rule` also holds tool ids (a type service start note, about Tool).",
+  "evidence": "check.rs:444 `json!({\"kind\": n.kind, \"rule\": n.subject.as_ref().map(|s| s.as_str()), \"text\": n.text})`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "cid": "a07",
+  "src": "final/sweep-r1-0:F7"
+ },
+ {
+  "code": "DUP",
+  "family": "report-status",
+  "concept": "forge check's exit code and status word",
+  "at": "crates/forge-app/src/check.rs:118",
+  "others": [
+   "crates/forge-check/src/policy.rs:175",
+   "crates/forge-app/src/check.rs:433",
+   "crates/forge-app/src/check.rs:458"
+  ],
+  "what": "The exit of `forge check` is mapped from RunStatus twice: check() returns Exit by its own match, the JSON `exit` field uses RunStatus::exit_code; the status word is a third match (RunStatus also derives a kebab Serialize giving `advice-only`).",
+  "evidence": "check.rs:119 `RunStatus::Pass | RunStatus::AdviceOnly => Exit::Done,`; policy.rs:177 `RunStatus::Pass | RunStatus::AdviceOnly => 0,`",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "cid": "a08",
+  "src": "final/sweep-r1-0:F8"
+ },
+ {
+  "code": "ERR",
+  "family": "tool-run",
+  "concept": "a rule job that panics",
+  "at": "crates/forge-check/src/run/steps.rs:133",
+  "others": [
+   "crates/forge-check/src/run/steps.rs:125",
+   "crates/forge-check/src/exec/action/code.rs:61",
+   "crates/forge-app/src/hook/mod.rs:100"
+  ],
+  "what": "Three outcomes for one panic: an extension panic is caught as a failure (code.rs); a concurrent job's panic becomes Ran::Clean (counted as checked and passed) with a note whose text repeats the rule id already in `about` (`R: R: the check broke`); a job run alone (fixes, rewriting actions) is not caught, so `forge check` aborts (exit 101, outside 11.31) while a hook turns it into `The <event> hook failed inside Forge.`.",
+  "evidence": "steps.rs:134 `let mut d = Done::of(RuleRun::Ran(Ran::Clean));` steps.rs:136 `Note::new(NoteKind::ForgeFailure, format!(\"{}: the check broke\", job.rule.id)).about(NoteSubject::Rule(job.rule.id.clone()))`; steps.rs:126 `planned[i].done = Some(exec::run(exec, &planned[i].job));` (no catch)",
+  "severity": "defect",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "input": "an engine panic in a concurrent rule run: `forge check --all` prints `Ran: \u2026, passed: R` and under Not covered `R: R: the check broke`.",
+  "cid": "a09",
+  "src": "final/sweep-r1-0:F9"
+ },
+ {
+  "code": "DRIFT",
+  "family": "report-status",
+  "concept": "kind of the 'ok: only warnings' note",
+  "at": "crates/forge-check/src/exec/action/check.rs:144",
+  "others": [
+   "crates/forge-app/src/check.rs:391",
+   "crates/forge-app/src/hook/statusline.rs:35",
+   "spec/08-runs.md:175"
+  ],
+  "what": "A rule whose tool printed only warnings passes but leaves a not-enforced note (08 says so). Consumers keyed on the kind then misreport it: `forge check --all` lists it under `Not covered (install what is missing, then run it again)`, the statusline counts it as `not checked here`, and the session line shows it. Spec 08's kind contradicts 11.6/11.28/11.43.",
+  "evidence": "check.rs:144 `let note = Note::new(NoteKind::NotEnforced, \"ok: only warnings\");`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "input": "ruff exits 0 with warnings only: full report shows the rule both in `Ran \u2026 passed: R` and in `Not covered: R: ok: only warnings`.",
+  "cid": "a10",
+  "src": "final/sweep-r1-0:F10"
+ },
+ {
+  "code": "DRIFT",
+  "family": "hooks-session",
+  "concept": "kind of the stop-let-through notes",
+  "at": "crates/forge-app/src/hook/turn.rs:385",
+  "others": [
+   "crates/forge-app/src/hook/turn.rs:341",
+   "crates/forge-app/src/hook/statusline.rs:42"
+  ],
+  "what": "The 09.72/09.73 notes (findings left after being shown once; stop blocks budget) are recorded as not-enforced, a kind meaning 'cannot be enforced here'. After a later clear stop the statusline reads them as unchecked items.",
+  "evidence": "turn.rs:385 `notes.extend(note.map(|n| Note::new(NoteKind::NotEnforced, n)));`",
+  "severity": "defect",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "input": "turn 1 stop let through per 09.72; turn 2 stop passes: statusline prints `forge \u25d0 1 not checked here` though every rule ran.",
+  "cid": "a11",
+  "src": "final/sweep-r1-0:F11"
+ },
+ {
+  "code": "DRIFT",
+  "family": "hooks-session",
+  "concept": "note for a refused forge.yaml in a hook",
+  "at": "crates/forge-app/src/hook/runtime/planning.rs:49",
+  "others": [
+   "crates/forge-app/src/hook/runtime/planning.rs:93",
+   "crates/forge-app/src/hook/decide/events.rs:131",
+   "crates/forge-app/src/hook/decide/pre.rs:223",
+   "crates/forge-app/src/hook/decide/mod.rs:465"
+  ],
+  "what": "09.22: a refused forge.yaml or personal file records the `config` note of 07.3. kept() caches every planning failure as a String and returns HookError::Plan, and failed() always makes a forge-failure note, so the typed HookError::Config never reaches a note of kind config.",
+  "evidence": "planning.rs:50 `cell.get_or_init(|| make().map_err(|e| e.to_string())).as_ref().map_err(|e| HookError::Plan(e.clone()))`; mod.rs:466 `Note::new(forge_core::output::NoteKind::ForgeFailure, format!(\"{what}: {e}\"))`",
+  "severity": "defect",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "input": "forge.yaml with a refused key: the PreToolUse hook records forge-failure `The policies could not be judged: forge.yaml: \u2026`; statusline shows `forge \u26a0 failed (forge status)`.",
+  "cid": "a12",
+  "src": "final/sweep-r1-0:F12"
+ },
+ {
+  "code": "DUP",
+  "family": "capabilities",
+  "concept": "is the capability selector on here",
+  "at": "crates/forge-app/src/hook/runtime/mod.rs:149",
+  "others": [
+   "crates/forge-app/src/report/sources/machine.rs:62",
+   "crates/forge-capabilities/src/error.rs:60",
+   "crates/forge-app/src/hook/runtime/mod.rs:113",
+   "crates/forge-app/src/pipeline.rs:61"
+  ],
+  "what": "Decided twice: the report shows a configuration or store error as the selector state; the hook maps both to Off(NoConsent) silently. ConfigError::note (the config note for exactly this) has no caller. Likewise Triggers::embedded's error is dropped silently in hooks but is an error in pipeline.rs.",
+  "evidence": "runtime/mod.rs:149 `SelectorConfig::load(\u2026).ok()`; mod.rs:158 `_ => SelectorHere::Off(OffReason::NoConsent),`; machine.rs:66 `Err(e) => e.to_string(),`",
+  "severity": "defect",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "input": "invalid YAML in the selector configuration: `forge status` says `Capabilities (<path>: \u2026)`, hooks select nothing and record no note.",
+  "cid": "a13",
+  "src": "final/sweep-r1-0:F13"
+ },
+ {
+  "code": "DUP",
+  "family": "tool-resolution-provision",
+  "concept": "a provisioning failure's note",
+  "at": "crates/forge-app/src/apply/mod.rs:228",
+  "others": [
+   "crates/forge-tools/src/provision.rs:262",
+   "crates/forge-tools/src/provision.rs:244"
+  ],
+  "what": "apply rebuilds each failure's note by hand as machine with the tool in the text, instead of ProvisionError::note (kind by 06.93: checksum/extract are config, cache is forge-failure; about the tool). Text agrees today; kind and subject do not.",
+  "evidence": "apply/mod.rs:228 `ctx.out.note(&Note::new(NoteKind::Machine, format!(\"{tool}: {e}\")));`",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "input": "a checksum mismatch during `forge apply`: a machine note with no about, where every other path gives a config note about the tool.",
+  "cid": "a14",
+  "src": "final/sweep-r1-0:F14"
+ },
+ {
+  "code": "DUP",
+  "family": "notes-text-output",
+  "concept": "what the person is told when downloads are off",
+  "at": "crates/forge-app/src/apply/mod.rs:206",
+  "others": [
+   "crates/forge-app/src/self_update.rs:70",
+   "crates/forge-tools/src/provision.rs:128",
+   "crates/forge-launcher/src/note.rs:59"
+  ],
+  "what": "FORGE_NO_DOWNLOAD is said four ways: `Forge's tools were not installed: downloads are turned off (FORGE_NO_DOWNLOAD)`, `The download did not happen: downloads are turned off.` (a hand copy of the launcher's composed sentence), `\u2026 is not installed and downloads are off here`, `downloads are turned off`.",
+  "evidence": "self_update.rs:70 `ctx.out.tell(\"The download did not happen: downloads are turned off.\")`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "cid": "a15",
+  "src": "final/sweep-r1-0:F15"
+ },
+ {
+  "code": "DR7",
+  "family": "notes-text-output",
+  "concept": "a note printed by forge remove",
+  "at": "crates/forge-app/src/remove.rs:91",
+  "others": [
+   "crates/forge-app/src/port.rs:26"
+  ],
+  "what": "remove writes a note as a told line starting with `note: ` instead of a Note with a kind through Out::note; it has no kind and cannot be recorded or rendered like other notes.",
+  "evidence": "remove.rs:91 `ctx.out.tell(&format!(\"note: this machine has no record of what forge added here; \u2026\"))`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "cid": "a16",
+  "src": "final/sweep-r1-0:F16"
+ },
+ {
+  "code": "DUP",
+  "family": "capabilities",
+  "concept": "the 'no capability named' refusal",
+  "at": "crates/forge-app/src/capability.rs:39",
+  "others": [
+   "crates/forge-capabilities/src/use_cmd.rs:8",
+   "crates/forge-app/src/capability.rs:50"
+  ],
+  "what": "use_capability returns the typed NotAvailable with this exact text; forge use discards it (`if let Ok`) and tells a hand-written copy.",
+  "evidence": "capability.rs:39 `ctx.out.tell(&format!(\"No capability named \\\"{name}\\\" is available here.\"));`; use_cmd.rs:8 `#[error(\"No capability named \\\"{name}\\\" is available here.\")]`",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "cid": "a17",
+  "src": "final/sweep-r1-0:F17"
+ },
+ {
+  "code": "DUP",
+  "family": "capabilities",
+  "concept": "the name the agent uses for a capability",
+  "at": "crates/forge-app/src/report/text.rs:176",
+  "others": [
+   "crates/forge-capabilities/src/gates.rs:51",
+   "crates/forge-app/src/catalogue.rs:26"
+  ],
+  "what": "The Moves line prints `claude-forge use <last id segment>`; the name `forge use` accepts is the last segment only when unique among active capabilities, else the full id (gates.rs).",
+  "evidence": "text.rs:176 `let name = m.id.rsplit('/').next().unwrap_or(&m.id);`; gates.rs:52 `let name = if unique { c.id.last().to_owned() } else { c.id.as_str().to_owned() };`",
+  "severity": "defect",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "input": "active capabilities a/move-x (a move) and b/move-x: status says `claude-forge use move-x`; `forge use move-x` prints `No capability named \"move-x\" is available here.`, exit 1.",
+  "cid": "a18",
+  "src": "final/sweep-r1-0:F18"
+ },
+ {
+  "code": "DUP",
+  "family": "capabilities",
+  "concept": "short names of capabilities and catalogues",
+  "at": "crates/forge-app/src/catalogue.rs:26",
+  "others": [
+   "crates/forge-capabilities/src/gates.rs:51",
+   "crates/forge-app/src/capability.rs:50",
+   "crates/forge-app/src/catalogue.rs:158",
+   "crates/forge-capabilities/src/deliver.rs:31"
+  ],
+  "what": "Uniqueness of a short name is computed per kind; `forge use <name>` tries capabilities first. A capability and a catalogue sharing a last segment are both advertised as that name and the catalogue's is unreachable.",
+  "evidence": "catalogue.rs:26 `let unique = cats.iter().filter(|o| o.id.last() == c.id.last()).count() == 1;`; capability.rs:50 `if let Ok(text) = use_capability(\u2026) { return Ok(Some(text)); }`",
+  "severity": "defect",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "input": "active capability p/models and active catalogue q/models: the catalogue's line `(3 more: claude-forge use models src)` prints the capability's text.",
+  "cid": "a19",
+  "src": "final/sweep-r1-0:F19"
+ },
+ {
+  "code": "DUP",
+  "family": "documents-config",
+  "concept": "line of an id forge.yaml names that names nothing",
+  "at": "crates/forge-app/src/project.rs:186",
+  "others": [
+   "crates/forge-app/src/hook/runtime/planning.rs:201"
+  ],
+  "what": "The `<file>: <pointer>: <message>` lines of 07.13 are formatted twice, for commands and for the session plan's config notes.",
+  "evidence": "project.rs:187 `format!(\"{PROJECT_FILE}: {}: {}\", n.pointer, n.message)`; planning.rs:202 `format!(\"{file}: {}: {}\", n.pointer, n.message)`",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "cid": "a20",
+  "src": "final/sweep-r1-0:F20"
+ },
+ {
+  "code": "DUP",
+  "family": "report-status",
+  "concept": "notes a command shows besides its run's",
+  "at": "crates/forge-app/src/status.rs:44",
+  "others": [
+   "crates/forge-app/src/report/sources/mod.rs:217",
+   "crates/forge-app/src/apply/mod.rs:233"
+  ],
+  "what": "Assembled three times: status's extra_notes (launcher, hook notes, unknown ids, setup notes, OS notes), the report build (adds desired warnings and declined-include notes, dedups per 11.10), apply's print_notes (hook notes, desired warnings, setup notes, OS notes, no dedup).",
+  "evidence": "apply/mod.rs:237 `for w in a.prepared.built.warnings.iter().chain(&a.setup_notes) { ctx.out.note(\u2026) }`; sources/mod.rs:223 `let mut said = forge_core::output::Output::default();`",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "cid": "a21",
+  "src": "final/sweep-r1-0:F21"
+ },
+ {
+  "code": "DUP",
+  "family": "apply-writing",
+  "concept": "a hook-manager block whose markers are gone",
+  "at": "crates/forge-apply/src/diff/blocks.rs:83",
+  "others": [
+   "crates/forge-apply/src/change.rs:229",
+   "crates/forge-app/src/writing.rs:68",
+   "crates/forge-app/src/apply/round.rs:301"
+  ],
+  "what": "stale_block pushes both a drift and a notice for the same file; apply's write round says the drift then the notice, so the person reads two differently worded lines for one fact.",
+  "evidence": "blocks.rs:83 `self.drift.push(Drift::BlockModified { file: file.clone(), state: BlockState::MarkersGone }); self.notices.push(Notice::BlockLeft(file.clone()));`",
+  "severity": "defect",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "input": "the record holds a block no longer wanted whose markers were deleted; `forge apply` prints `F: forge's block markers are gone; remove its lines by hand` and `F: forge's block markers are gone; the block is left in place, remove it by hand`.",
+  "cid": "a22",
+  "src": "final/sweep-r1-0:F22"
+ },
+ {
+  "code": "DUP",
+  "family": "apply-writing",
+  "concept": "the stopped-write message",
+  "at": "crates/forge-apply/src/write.rs:36",
+  "others": [
+   "crates/forge-app/src/writing.rs:94"
+  ],
+  "what": "WriteError::Stopped's Display carries its own `forge: ` prefix and is never shown; writing.rs tells a copy without it. Shown through tell it would read `forge: forge: stopped\u2026`.",
+  "evidence": "write.rs:36 `#[error(\"forge: stopped. Re-run with --force to overwrite, or move the files away.\")]`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "cid": "a23",
+  "src": "final/sweep-r1-0:F23"
+ },
+ {
+  "code": "DRIFT",
+  "family": "cli-composition",
+  "concept": "help printed for a missing subcommand",
+  "at": "crates/forge-cli/src/main.rs:161",
+  "others": [],
+  "what": "DisplayHelpOnMissingArgumentOrSubcommand goes to stderr in clap 4.6 (stream() is Stderr for every kind but DisplayHelp/DisplayVersion); e.print() writes the help there without `forge: ` (11.13).",
+  "evidence": "main.rs:162 `let _ = e.print();` then `if e.kind() == ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand { 2 } else { 0 }`",
+  "severity": "defect",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "input": "`forge pack` (or bare `forge`): the full help on stderr, no line prefixed `forge: `, exit 2.",
+  "cid": "a24",
+  "src": "final/sweep-r1-0:F24"
+ },
+ {
+  "code": "DUP",
+  "family": "guard-commands",
+  "concept": "which forge command an argv names",
+  "at": "crates/forge-app/src/check.rs:56",
+  "others": [
+   "crates/forge-cli/src/main.rs:48",
+   "crates/forge-cli/src/main.rs:122",
+   "crates/forge-launcher/src/command.rs:38",
+   "crates/forge-app/src/hook/decide/pre.rs:99"
+  ],
+  "what": "Four classifiers: clap, main::is_hook (first non-flag word), the launcher's classify (skips flags), agent_may_run (first word, flags not skipped). The agent refusal differs by entry point: the CLI refuses only parsed commands and lets statusline through; the hook refuses by first word.",
+  "evidence": "main.rs:122 `if parsed.is_ok() && let Err(e) = forge_app::check::refuse_agent(&ctx, &words)`; check.rs:57 `words.first().is_some_and(|w| AGENT_COMMANDS.contains(&w.as_ref()))`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "input": "`forge --version` from the agent: the hook denies it with the 11.30 text; run with CLAUDECODE set outside the hook it prints the version, exit 0. `forge chek`: hook refusal vs usage error.",
+  "cid": "a25",
+  "src": "final/sweep-r1-0:F25"
+ },
+ {
+  "code": "DOC",
+  "family": "servers",
+  "concept": "forge serve's arguments",
+  "at": "crates/forge-services/src/serve.rs:42",
+  "others": [
+   "crates/forge-cli/src/cli.rs:56",
+   "crates/forge-cli/src/cli.rs:254"
+  ],
+  "what": "The help says `types [<unit>]`, `lsp <language> [--hub]`; the hand parser accepts exactly `types`, `lsp <language>`, `mcp <server>` and answers anything else with its own usage line (not clap's, not named as invoked, 11.15).",
+  "evidence": "cli.rs:254 `/// `types [<unit>]`, `lsp <language> [--hub]` or `mcp <server>`.`; serve.rs:48 `_ => Err(ServiceError::Name(\"usage: forge serve types | lsp <language> | mcp <server>\".to_owned())),`",
+  "severity": "defect",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "input": "`forge serve types pkg` -> `forge: usage: forge serve types | lsp <language> | mcp <server>`, exit 2, though its help lists it.",
+  "cid": "a26",
+  "src": "final/sweep-r1-0:F26"
+ },
+ {
+  "code": "ERR",
+  "family": "cli-composition",
+  "concept": "forge internal's exit code",
+  "at": "crates/forge-cli/src/internal.rs:22",
+  "others": [
+   "crates/forge-cli/src/internal.rs:26"
+  ],
+  "what": "Documented `exit 0 with its answer, 2 when it could not answer`; download-forge's failure exits 1; an empty function name exits 2 with no line, and clap's external_subcommand always gives a word, so that arm is dead.",
+  "evidence": "internal.rs:22 `return u8::from(forge_launcher::background_download(ctx.world, version).is_err());`; internal.rs:26 `None => return 2,`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "cid": "a27",
+  "src": "final/sweep-r1-0:F27"
+ },
+ {
+  "code": "DUP",
+  "family": "cli-composition",
+  "concept": "git not installed",
+  "at": "crates/forge-app/src/pack/mod.rs:36",
+  "others": [
+   "crates/forge-app/src/status.rs:132",
+   "crates/forge-app/src/capability.rs:30"
+  ],
+  "what": "pack commands treat NoGit like outside a repository (bundled packs); explain and use treat only NotInRepository so, and stop with `git is not installed`, exit 2.",
+  "evidence": "pack/mod.rs:36 `Err(AppError::NotInRepository | AppError::NoGit) => Ok((Inputs::bundled_only(), None)),`; status.rs:132 `Err(AppError::NotInRepository) => {`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "input": "no git on PATH: `forge pack test python/ruff` runs; `forge explain python/ruff` exits 2.",
+  "cid": "a28",
+  "src": "final/sweep-r1-0:F28"
+ },
+ {
+  "code": "GAP",
+  "family": "apply-writing",
+  "concept": "Claude Code missing for forge apply",
+  "at": "crates/forge-app/src/apply/ask.rs:40",
+  "others": [
+   "crates/forge-app/src/apply/ask.rs:55",
+   "spec/11-outputs-and-cli.md:11.31"
+  ],
+  "what": "12.6/11.31: Claude Code missing refuses apply with exit 2. With no `claude` on PATH the check returns Ok and apply proceeds; only a `claude` whose --version is unreadable gets `Claude Code not found`.",
+  "evidence": "ask.rs:40 `let Some(claude) = \u2026 .find(|p| p.is_file()) else { // No `claude` on the search path: 12.6 refuses it, but nothing to compare here yet; see the crate README. return Ok(()); };`",
+  "severity": "defect",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "input": "PATH without claude: `forge apply` writes everything and exits 0.",
+  "cid": "a29",
+  "src": "final/sweep-r1-0:F29"
+ },
+ {
+  "code": "DR7",
+  "family": "report-status",
+  "concept": "the setup-progress counts",
+  "at": "crates/forge-app/src/report/sources/mod.rs:274",
+  "others": [
+   "crates/forge-app/src/report/sources/mod.rs:275"
+  ],
+  "what": "The named states count open moves and unsatisfied audits by comparing the rendered strings of other sections.",
+  "evidence": "sources/mod.rs:274 `moves.iter().filter(|m| m.state == \"open\")`; :275 `audits.iter().filter(|a| a.status == \"unsatisfied\")`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "cid": "a30",
+  "src": "final/sweep-r1-0:F30"
+ },
+ {
+  "code": "DUP",
+  "family": "notes-text-output",
+  "concept": "stdout of a use case",
+  "at": "crates/forge-app/src/activate.rs:124",
+  "others": [
+   "crates/forge-app/src/port.rs:1"
+  ],
+  "what": "forge-app's port doc says a use case never prints any other way than Out; activate writes stdout directly.",
+  "evidence": "activate.rs:124 `let _ = writeln!(std::io::stdout().lock(), \"{}\", lines.join(\"\\n\"));`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "cid": "a31",
+  "src": "final/sweep-r1-0:F31"
+ },
+ {
+  "code": "DUP",
+  "family": "servers",
+  "concept": "servers switched off",
+  "at": "crates/forge-services/src/serve.rs:90",
+  "others": [
+   "crates/forge-services/src/start.rs:30",
+   "crates/forge-services/src/types/service/mod.rs:235",
+   "crates/forge-services/src/error.rs:13"
+  ],
+  "what": "FORGE_SERVERS=off is checked by serve() and by the starter's lifecycle refusal, said two ways (`servers are switched off` / `\u2026 (FORGE_SERVERS=off)`).",
+  "evidence": "types/service/mod.rs:235 `Refusal::Disabled => \"servers are switched off\".to_owned(),`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "cid": "a32",
+  "src": "final/sweep-r1-0:F32"
+ },
+ {
+  "code": "DUP",
+  "family": "apply-writing",
+  "concept": "default reason of an off decision at apply",
+  "at": "crates/forge-cli/src/tour.rs:30",
+  "others": [
+   "crates/forge-app/src/forge_yaml.rs:13"
+  ],
+  "what": "The default off reason for rules and packs is a literal in the composition root (tour), the setup one in forge-app; forge-cli is meant to hold no logic.",
+  "evidence": "tour.rs:30 `const OFF: &str = \"off at forge apply\";`; forge_yaml.rs:13 `pub(crate) const DECLINED: &str = \"declined at forge apply\";`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "cid": "a33",
+  "src": "final/sweep-r1-0:F33"
+ },
+ {
+  "code": "LIT",
+  "family": "other",
+  "concept": "Forge's repository URL",
+  "at": "crates/forge-app/src/host/hooks.rs:119",
+  "others": [
+   "crates/forge-core/src/world/env.rs:15",
+   "crates/forge-app/src/self_update.rs:14"
+  ],
+  "what": "Three literals of the repository URL; the not-installed install line ignores FORGE_DOWNLOAD_URL.",
+  "evidence": "hooks.rs:119 `const INSTALL: &str = \"curl -LsSf https://github.com/mde-pach/claude-forge/releases/latest/download/install.sh | sh\";`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "cid": "a34",
+  "src": "final/sweep-r1-0:F34"
+ },
+ {
+  "code": "DR7",
+  "family": "report-status",
+  "concept": "config note of a declined include setup",
+  "at": "crates/forge-app/src/report/sources/machine.rs:131",
+  "others": [
+   "crates/forge-app/src/report/mod.rs:401"
+  ],
+  "what": "The note names its setup and its kind in the text (`<setup>: declined, \u2026 (config)`) with no subject; explain finds it by text prefix.",
+  "evidence": "machine.rs:132 `\"{}: declined, so {}'s audit is unsatisfied for the rules that need {}'s include (config)\"`; report/mod.rs:401 `notes: keep(&s.notes, |x| x.starts_with(item)),`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "cid": "a35",
+  "src": "final/sweep-r1-0:F35"
+ },
+ {
+  "code": "DUP",
+  "family": "tool-run",
+  "concept": "which item a rule run's note is about",
+  "at": "crates/forge-check/src/run/finish.rs:46",
+  "others": [
+   "crates/forge-check/src/exec/action.rs:174",
+   "crates/forge-check/src/exec/astgrep.rs:191",
+   "crates/forge-check/src/exec/shell.rs:100",
+   "crates/forge-check/src/exec/action/tool.rs:58",
+   "crates/forge-check/src/exec/keys.rs:103",
+   "crates/forge-check/src/exec/action/check.rs:145",
+   "crates/forge-check/src/exec/action/code.rs:190"
+  ],
+  "what": "finish overwrites every rule-run note's subject with its rule; each executor also sets it.",
+  "evidence": "finish.rs:46 `n.subject = Some(NoteSubject::Rule(job.rule.id.clone()));`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "cid": "a36",
+  "src": "final/sweep-r1-0:F36"
+ },
+ {
+  "code": "DUP",
+  "family": "packs-loading-model",
+  "concept": "the packs did not load, as said",
+  "at": "crates/forge-app/src/hook/runtime/planning.rs:79",
+  "others": [
+   "crates/forge-app/src/exit.rs:57",
+   "crates/forge-cli/src/internal.rs:52"
+  ],
+  "what": "Three renderings: commands every issue a line, hooks the first three joined by `; ` under `the packs do not load:`, internal every issue joined by newlines.",
+  "evidence": "planning.rs:79 `HookError::Packs(issues.errors().take(3).map(ToString::to_string).collect::<Vec<_>>().join(\"; \"))`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "user-visible-outcomes",
+  "cid": "a37",
+  "src": "final/sweep-r1-0:F37"
+ },
+ {
+  "code": "DUP",
+  "family": "documents-config",
+  "concept": "format of a file by its name",
+  "at": "crates/forge-packs/src/model/values.rs:315",
+  "others": [
+   "packs/code/data/config-formats.yaml:1",
+   "crates/forge-check/src/exec/keys/tree.rs:102",
+   "crates/forge-check/src/exec/files/sets.rs:254",
+   "crates/forge-packs/src/model/tool_config.rs:40",
+   "crates/forge-sdk/src/action.rs:265",
+   "crates/forge-packs/src/load/cond.rs:322"
+  ],
+  "implementations": [
+   "crates/forge-packs/src/model/values.rs:315",
+   "packs/code/data/config-formats.yaml:1",
+   "crates/forge-check/src/exec/keys/tree.rs:102",
+   "crates/forge-check/src/exec/files/sets.rs:254",
+   "crates/forge-packs/src/model/tool_config.rs:40",
+   "crates/forge-sdk/src/action.rs:265",
+   "crates/forge-packs/src/load/cond.rs:322"
+  ],
+  "what": "Spec 03.59 makes the config-formats data the owner of a file's format by name (`*.json: jsonc`). The engine also hard-codes the table in DataFormat::from_extension (`.json` -> strict Json, no `.json5`, no `.npmrc`), DialectKind::of_file (`.json` -> JSONC, no ini) and ConfigPlace::read (`.toml` else strict JSON). Key conditions (cond.rs:322) use from_extension, so they read `.json` strictly; files enforcements (sets.rs:255) patch Json->Jsonc locally; keys rules use the data. Same file, three answers.",
+  "evidence": "cond.rs:322 `k.format.or_else(|| DataFormat::from_extension(&file))`; values.rs:319 `\"json\" => DataFormat::Json`; sets.rs:256 `DataFormat::Json => DataFormat::Jsonc`; config-formats.yaml `\"*.json\": jsonc`",
+  "severity": "defect",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "tsconfig.json `{ // strict\\n \"compilerOptions\": {\"strict\": true}}`: a when `{key: {file: tsconfig.json, at: compilerOptions.strict, equals: true}}` is false (KeyFound::Unparsable, strict JSON), while a keys rule on the same file (config-formats -> jsonc) and a files key_value read `true`",
+  "cid": "b00",
+  "src": "final/sweep-r1-1:C0"
+ },
+ {
+  "code": "DUP",
+  "family": "documents-config",
+  "concept": "settings a tool's config place holds (table of a shared file)",
+  "at": "crates/forge-sdk/src/action.rs:259",
+  "others": [
+   "crates/forge-tools/src/config/mod.rs:54"
+  ],
+  "implementations": [
+   "crates/forge-sdk/src/action.rs:259",
+   "crates/forge-tools/src/config/mod.rs:54"
+  ],
+  "what": "Pack code reads a config location's table with ConfigPlace::read (`.toml` -> toml_doc, anything else strict serde_json); forge-tools decides the same location holds the table with holds_part via DialectKind (JSONC for .json/.jsonc, YAML for .yaml). The two answer differently for a JSONC or YAML file holding the table.",
+  "evidence": "action.rs:265 `if self.file.ends_with(\".toml\") { toml_doc::parse } else { serde_json::from_str(text).ok()? }`; config/mod.rs:57 `DialectKind::of_file(file).and_then(|k| k.dialect().read(text).ok())`",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "location `{file: package.json, table: eslintConfig}` with a trailing comma in package.json: forge-tools finds the config (JSONC parses), ConfigPlace::read gives None to pack code",
+  "cid": "b01",
+  "src": "final/sweep-r1-1:C1"
+ },
+ {
+  "code": "DUP",
+  "family": "notes-text-output",
+  "concept": "byte offset of an LSP position",
+  "at": "crates/forge-services/src/types/service/docs.rs:83",
+  "others": [
+   "crates/forge-sdk/src/lsp.rs:253",
+   "crates/forge-ecosystems/src/lsp.rs:213"
+  ],
+  "implementations": [
+   "crates/forge-services/src/types/service/docs.rs:83",
+   "crates/forge-sdk/src/lsp.rs:253",
+   "crates/forge-ecosystems/src/lsp.rs:213"
+  ],
+  "what": "Three converters of an LSP {line, character} (UTF-16 units) to a byte offset: relay documents' `offset` (also UTF-8 when the server chose it), the SDK's formatting `edited` closure, and ecosystems `index_of`. They agree today on clamping and surrogate rounding; nothing keeps them so, and only one handles the utf-8 encoding.",
+  "evidence": "docs.rs:83 `fn offset(text: &str, pos: &Value, utf8: bool)`; lsp.rs(sdk):253 `let offset = |p: &Value| -> Option<usize>`; lsp.rs(eco):213 `pub(crate) fn index_of(text: &str, pos: Pos) -> usize`",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "b02",
+  "src": "final/sweep-r1-1:C2"
+ },
+ {
+  "code": "DUP",
+  "family": "tool-run",
+  "concept": "a Forge diagnostic from an LSP diagnostic",
+  "at": "crates/forge-ecosystems/src/lsp.rs:316",
+  "others": [
+   "crates/forge-tools/src/served.rs:194"
+  ],
+  "implementations": [
+   "crates/forge-ecosystems/src/lsp.rs:316",
+   "crates/forge-tools/src/served.rs:194"
+  ],
+  "what": "The type service's diagnostics (ecosystems `diagnostic`) and a served operation's output (served.rs) each convert an LSP diagnostic (range.start +1, code string/number, message). They differ: ecosystems joins every message line with a space and gives no code as None; served.rs keeps only the first line and gives no code as an empty string.",
+  "evidence": "lsp.rs:328 `.split('\\n').collect::<Vec<_>>().join(\" \")`; served.rs:194 `d[\"message\"].as_str().unwrap_or_default().lines().next()`",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "LSP diagnostic message \"Argument of type 'X'\\n  is not assignable to 'Y'\": type-service diagnostic says \"Argument of type 'X'   is not assignable to 'Y'\", a served operation's line says \"Argument of type 'X'\"",
+  "cid": "b03",
+  "src": "final/sweep-r1-1:C3"
+ },
+ {
+  "code": "DUP",
+  "family": "tool-run",
+  "concept": "JSON template filled with placeholder values",
+  "at": "crates/forge-tools/src/served.rs:247",
+  "others": [
+   "crates/forge-services/src/types/config.rs:200",
+   "crates/forge-services/src/types/config.rs:230"
+  ],
+  "implementations": [
+   "crates/forge-tools/src/served.rs:247",
+   "crates/forge-services/src/types/config.rs:200",
+   "crates/forge-services/src/types/config.rs:230"
+  ],
+  "what": "Two walkers fill `{name}` placeholders inside a JSON value, each with its own copy of the lone-placeholder test (`strip_prefix('{')...strip_suffix('}')...!contains`), outside forge-core::template which claims to be the one reading of `{name}`. Semantics differ: served.rs turns a lone numeric value into a number and splices `{diagnostics}` in lists; config.rs drops a key whose value is missing and splices list values.",
+  "evidence": "served.rs:250 `let lone = s.strip_prefix('{').and_then(|r| r.strip_suffix('}')).filter(|n| !n.contains(['{', '}']));`; config.rs:231 `s.strip_prefix('{').and_then(|s| s.strip_suffix('}')).filter(|n| !n.contains(['{', '}']))`",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "template \"{line}\" with line=3: served gives the number 3; config.rs's render gives the string \"3\"",
+  "cid": "b04",
+  "src": "final/sweep-r1-1:C4"
+ },
+ {
+  "code": "INV7",
+  "family": "hooks-session",
+  "concept": "Claude Code's status line input read",
+  "at": "crates/forge-app/src/hook/statusline.rs:17",
+  "others": [
+   "crates/forge-app/src/host/wire.rs:208"
+  ],
+  "implementations": [
+   "crates/forge-app/src/hook/statusline.rs:17",
+   "crates/forge-app/src/host/wire.rs:208"
+  ],
+  "what": "Claude Code's statusline JSON (`session_id`, `workspace.current_dir`, `cwd`) is parsed in hook/statusline.rs, outside the host module that ARCHITECTURE INV7 makes the only knower of Claude Code's JSON; it re-does wire.rs's cwd rule (absolute only) by hand.",
+  "evidence": "statusline.rs:17 `let v: Value = serde_json::from_slice(input).unwrap_or_default(); let cwd = v[\"workspace\"][\"current_dir\"].as_str().or_else(|| v[\"cwd\"].as_str())`",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "b05",
+  "src": "final/sweep-r1-1:C5"
+ },
+ {
+  "code": "INV7",
+  "family": "capabilities",
+  "concept": "hook input read by capability triggers",
+  "at": "crates/forge-capabilities/src/triggers.rs:119",
+  "others": [
+   "crates/forge-capabilities/data/triggers.yaml:1",
+   "crates/forge-app/src/hook/decide/events.rs:29",
+   "crates/forge-capabilities/src/digest.rs:104"
+  ],
+  "implementations": [
+   "crates/forge-capabilities/src/triggers.rs:119",
+   "crates/forge-capabilities/data/triggers.yaml:1",
+   "crates/forge-app/src/hook/decide/events.rs:29",
+   "crates/forge-capabilities/src/digest.rs:104"
+  ],
+  "what": "forge-capabilities reads Claude Code's raw hook JSON (HookCall.input = Envelope.raw) by dot paths and names Claude Code events and tools (UserPromptSubmit, TaskUpdate, TodoWrite, ExitPlanMode, Agent, Bash, tool_input.*) in its embedded triggers.yaml; it also owns Claude Code's own message prefixes (is_claude_code_message), which host/wire.rs and host/transcript.rs import. INV7 puts hook JSON and tool names only in forge-app's host module.",
+  "evidence": "events.rs:29 `HookCall { event: &ctx.env.claude_event, tool: ..., input: &ctx.env.raw }`; triggers.yaml `tools: [TaskUpdate] match: tool_input.status: in_progress`",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "b06",
+  "src": "final/sweep-r1-1:C6"
+ },
+ {
+  "code": "INV7",
+  "family": "apply-writing",
+  "concept": "Claude Code settings and MCP entry shapes",
+  "at": "crates/forge-apply/src/desired/mod.rs:331",
+  "others": [
+   "crates/forge-app/src/servers.rs:416",
+   "crates/forge-app/src/pipeline.rs:145",
+   "crates/forge-app/src/hook/review.rs:180"
+  ],
+  "implementations": [
+   "crates/forge-apply/src/desired/mod.rs:331",
+   "crates/forge-app/src/servers.rs:416",
+   "crates/forge-app/src/pipeline.rs:145",
+   "crates/forge-app/src/hook/review.rs:180"
+  ],
+  "what": "Claude Code's settings keys (`permissions.ask/allow/deny`, `hooks.<event>`, `mcpServers`, `enabledMcpjsonServers`, `sandbox.*`), the `.mcp.json` entry shape (`command`, `args`, `alwaysLoad`), the user settings' `enabledPlugins` and the Agent tool's `subagent_type` are written or read in forge-apply desired, forge-app servers.rs, pipeline.rs and hook/review.rs, outside the host module.",
+  "evidence": "desired/mod.rs:331 `KeyPath::new([\"mcpServers\", name.as_str()])`; servers.rs:416 `json!({\"command\": \"sh\", \"args\": [\"-c\", command], \"alwaysLoad\": true})`; pipeline.rs:151 `tree.to_value().get(\"enabledPlugins\")`",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "b07",
+  "src": "final/sweep-r1-1:C7"
+ },
+ {
+  "code": "DUP",
+  "family": "hooks-session",
+  "concept": "MCP tool name `mcp__<server>__<tool>`",
+  "at": "crates/forge-app/src/host/wire.rs:74",
+  "others": [
+   "crates/forge-app/src/host/hooks.rs:95",
+   "crates/forge-apply/src/desired/mod.rs:334",
+   "crates/forge-guard/src/permission.rs:137"
+  ],
+  "implementations": [
+   "crates/forge-app/src/host/wire.rs:74",
+   "crates/forge-app/src/host/hooks.rs:95",
+   "crates/forge-apply/src/desired/mod.rs:334",
+   "crates/forge-guard/src/permission.rs:137"
+  ],
+  "what": "The MCP tool-name wire shape is parsed in wire.rs (`strip_prefix(\"mcp__\")`, split on `__`), produced in hooks.rs matchers and desired/mod.rs permissions, and matched again in forge-guard's permission rules (`strip_prefix(rt)...starts_with(\"__\")`). Four places, two crates, no shared function.",
+  "evidence": "wire.rs:75 `name.strip_prefix(\"mcp__\")?`; hooks.rs:95 `format!(\"mcp__{}__{t}\", s.server)`; desired/mod.rs:334 `format!(\"mcp__{name}\")`; permission.rs:137 `tool.strip_prefix(rt.as_str()).is_some_and(|r| r.starts_with(\"__\"))`",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "b08",
+  "src": "final/sweep-r1-1:C8"
+ },
+ {
+  "code": "DUP",
+  "family": "notes-text-output",
+  "concept": "JSON-RPC message of an answer or notification",
+  "at": "crates/forge-sdk/src/types.rs:500",
+  "others": [
+   "crates/forge-services/src/types/service/relay.rs:48",
+   "crates/forge-services/src/types/service/relay.rs:84",
+   "crates/forge-services/src/types/service/relay.rs:112",
+   "crates/forge-services/src/types/service/relay.rs:140"
+  ],
+  "implementations": [
+   "crates/forge-sdk/src/types.rs:500",
+   "crates/forge-services/src/types/service/relay.rs:48",
+   "crates/forge-services/src/types/service/relay.rs:84",
+   "crates/forge-services/src/types/service/relay.rs:112",
+   "crates/forge-services/src/types/service/relay.rs:140"
+  ],
+  "what": "JsonRpc (forge-sdk) is the Wire that writes JSON-RPC 2.0 messages and answers, yet relay.rs builds the same `{\"jsonrpc\":\"2.0\",\"id\",\"result\"}` and notification objects by hand four times (only JsonRpc::error is reused).",
+  "evidence": "types.rs:513 `json!({\"jsonrpc\": \"2.0\", \"id\": id, \"result\": result})`; relay.rs:112 `json!({\"jsonrpc\": \"2.0\", \"id\": id, \"result\": result})`; relay.rs:48 `json!({\"jsonrpc\": \"2.0\", \"method\": method, \"params\": params})`",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "b09",
+  "src": "final/sweep-r1-1:C9"
+ },
+ {
+  "code": "DUP",
+  "family": "servers",
+  "concept": "Content-Length frame written",
+  "at": "crates/forge-services/src/rpc.rs:55",
+  "others": [
+   "crates/forge-services/src/child.rs:77",
+   "crates/forge-services/src/child.rs:51",
+   "crates/forge-services/src/rpc.rs:63"
+  ],
+  "implementations": [
+   "crates/forge-services/src/rpc.rs:55",
+   "crates/forge-services/src/child.rs:77",
+   "crates/forge-services/src/child.rs:51",
+   "crates/forge-services/src/rpc.rs:63"
+  ],
+  "what": "The LSP frame header is written in rpc::write_frame and again in child::Input::send; a JSON line is written in rpc::write_line and again in child::Input::send (writeln) and mcp/proxy.rs send. Same framing owned twice in one crate.",
+  "evidence": "rpc.rs:57 `write!(w, \"Content-Length: {}\\r\\n\\r\\n\", body.len())`; child.rs:77 `Framing::Frame => write!(w, \"Content-Length: {}\\r\\n\\r\\n{body}\", body.len())`",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "b10",
+  "src": "final/sweep-r1-1:C10"
+ },
+ {
+  "code": "DUP",
+  "family": "servers",
+  "concept": "one JSON-line request and its answer on a socket",
+  "at": "crates/forge-services/src/socket.rs:111",
+  "others": [
+   "crates/forge-services/src/socket.rs:140",
+   "crates/forge-services/src/types/client.rs:279"
+  ],
+  "implementations": [
+   "crates/forge-services/src/socket.rs:111",
+   "crates/forge-services/src/socket.rs:140",
+   "crates/forge-services/src/types/client.rs:279"
+  ],
+  "what": "call_while and opened each connect, set timeouts, write one JSON line and read one line back with the same error mapping; types/client.rs relay does it a third time by hand (rpc::write_line + read_line + from_str) with ServiceError instead of CallError.",
+  "evidence": "socket.rs:120 and :148 `let mut line = serde_json::to_vec(request).map_err(|e| CallError::Unreadable(e.to_string()))?; line.push(b'\\n');`; client.rs:283 `crate::rpc::write_line(&mut to_service, &serde_json::json!(req))`",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "b11",
+  "src": "final/sweep-r1-1:C11"
+ },
+ {
+  "code": "DEAD",
+  "family": "servers",
+  "concept": "JSON-line request server loop",
+  "at": "crates/forge-services/src/socket.rs:168",
+  "others": [
+   "crates/forge-services/src/types/service/connections.rs:146"
+  ],
+  "implementations": [
+   "crates/forge-services/src/socket.rs:168",
+   "crates/forge-services/src/types/service/connections.rs:146"
+  ],
+  "what": "`pub fn serve_lines` has no caller in the workspace; the type service serves its JSON lines with its own loop in connections.rs serve (same read_line/skip blank/from_str/answer/write shape). The README still lists it.",
+  "evidence": "socket.rs:168 `pub fn serve_lines<Q, A>(stream: UnixStream, mut answer: impl FnMut(Q) -> A, unreadable: impl Fn(String) -> A)`; grep finds no caller",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "b12",
+  "src": "final/sweep-r1-1:C12"
+ },
+ {
+  "code": "DUP",
+  "family": "servers",
+  "concept": "control request and ping answer shapes",
+  "at": "crates/forge-services/src/control.rs:16",
+  "others": [
+   "crates/forge-services/src/types/mod.rs:42",
+   "crates/forge-services/src/control.rs:25",
+   "crates/forge-services/src/types/mod.rs:123"
+  ],
+  "implementations": [
+   "crates/forge-services/src/control.rs:16",
+   "crates/forge-services/src/types/mod.rs:42",
+   "crates/forge-services/src/control.rs:25",
+   "crates/forge-services/src/types/mod.rs:123"
+  ],
+  "what": "`{\"op\":\"ping\"}` / `{\"op\":\"stop\"}` are declared twice (control::Control and types::Request::Ping/Stop), and the ping answer's status twice (control::Health {pid, fingerprint, notes} read out of types::Status). A field renamed in Status silently breaks control::ping.",
+  "evidence": "control.rs:15 `#[serde(tag = \"op\", rename_all = \"kebab-case\")] pub enum Control { Ping, Stop }`; types/mod.rs:41 same tag with `Ping` and `Stop` variants",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "b13",
+  "src": "final/sweep-r1-1:C13"
+ },
+ {
+  "code": "DUP",
+  "family": "state-cache",
+  "concept": "JSON state file read and written",
+  "at": "crates/forge-app/src/hook/store.rs:139",
+  "others": [
+   "crates/forge-tools/src/provision.rs:412",
+   "crates/forge-tools/src/versions.rs:79",
+   "crates/forge-tools/src/versions.rs:137",
+   "crates/forge-services/src/start.rs:59",
+   "crates/forge-model/src/ports.rs:100"
+  ],
+  "implementations": [
+   "crates/forge-app/src/hook/store.rs:139",
+   "crates/forge-tools/src/provision.rs:412",
+   "crates/forge-tools/src/versions.rs:79",
+   "crates/forge-tools/src/versions.rs:137",
+   "crates/forge-services/src/start.rs:59",
+   "crates/forge-model/src/ports.rs:100"
+  ],
+  "what": "Five readers/writers of Forge's own JSON state files, each with its own error, lock and atomicity policy: hook store (typed error on a corrupt file, 0600, write_atomic_mode), tool failures (corrupt = none, own lock file), version cache (corrupt = none, no lock), supervision record (corrupt = never started), repository memory (own aside+rename atomic write, no fsync, mode not kept). DR9 wants one reader per on-disk format.",
+  "evidence": "store.rs:148 `serde_json::from_slice(&bytes).map_err(|e| HookError::Stored{..})`; provision.rs:413 `fs::read(..).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()`; ports.rs:111 `let aside = dir.join(format!(\".memory.{}\", std::process::id()));`",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "the same truncated file `{\"a\":` is a hook error in the session store (read_json -> Err) and silently an empty state in versions.json, failures.json and a supervision record",
+  "cid": "b14",
+  "src": "final/sweep-r1-1:C14"
+ },
+ {
+  "code": "DUP",
+  "family": "paths-files",
+  "concept": "atomic write of a file",
+  "at": "crates/forge-core/src/fs.rs:34",
+  "others": [
+   "crates/forge-model/src/ports.rs:108",
+   "crates/forge-services/src/socket.rs:38"
+  ],
+  "implementations": [
+   "crates/forge-core/src/fs.rs:34",
+   "crates/forge-model/src/ports.rs:108",
+   "crates/forge-services/src/socket.rs:38"
+  ],
+  "what": "MemoryFile::keep writes the repository memory aside and renames it itself instead of forge_core::fs::write_atomic: no fsync, no mode handling, a fixed aside name per pid; forge-model is the pure layer and calls std::fs directly.",
+  "evidence": "ports.rs:111 `std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&aside, bytes)); ... std::fs::rename(&aside, &self.path)`",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "b15",
+  "src": "final/sweep-r1-1:C15"
+ },
+ {
+  "code": "RACE",
+  "family": "state-cache",
+  "concept": "version cache saved",
+  "at": "crates/forge-tools/src/versions.rs:137",
+  "others": [
+   "crates/forge-tools/src/versions.rs:79"
+  ],
+  "implementations": [
+   "crates/forge-tools/src/versions.rs:137",
+   "crates/forge-tools/src/versions.rs:79"
+  ],
+  "what": "VersionCache loads facts/versions.json once per process and writes its whole map back with no lock: two concurrent hook processes each lose the other's new entries (last writer wins). It also keeps environment paths, probe JSON (environments.rs:354) and provider stdout (provided.rs:62) under a field named `version` (NAME).",
+  "evidence": "versions.rs:142 `if let (Ok(bytes), Some(dir)) = (serde_json::to_vec(&*st), self.file.parent()) { ... let _ = write_atomic(&self.file, &bytes); }`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "process A keeps probe X, process B keeps version Y, both started from the same file: the file ends with only one of X and Y; the lost one is recomputed (a probe or a tool run) next time",
+  "cid": "b16",
+  "src": "final/sweep-r1-1:C16"
+ },
+ {
+  "code": "RACE",
+  "family": "state-cache",
+  "concept": "repository notes file updated",
+  "at": "crates/forge-app/src/hook/notes.rs:81",
+  "others": [
+   "crates/forge-app/src/hook/notes.rs:56"
+  ],
+  "implementations": [
+   "crates/forge-app/src/hook/notes.rs:81",
+   "crates/forge-app/src/hook/notes.rs:56"
+  ],
+  "what": "The notes file is per repository and shared by every session, but `record` is a read-modify-write and `take` a read then remove_file, both outside any lock (the session store lock is per session). A note recorded between take's read and its remove is lost; two sessions recording at once keep one side.",
+  "evidence": "notes.rs:56 `let notes = self.read(); let _ = std::fs::remove_file(&self.file);`; notes.rs:85 `let mut all = self.stored().unwrap_or_default(); ... write_json(&self.file, &all)`",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "session A's hook records a missing-tool note while `forge status` runs take(): status read the old list, then removes the file holding A's note",
+  "cid": "b17",
+  "src": "final/sweep-r1-1:C17"
+ },
+ {
+  "code": "GAP",
+  "family": "notes-text-output",
+  "concept": "a note's `about` after the notes file",
+  "at": "crates/forge-app/src/hook/notes.rs:70",
+  "others": [
+   "crates/forge-core/src/output.rs:277",
+   "crates/forge-app/src/check.rs:444"
+  ],
+  "implementations": [
+   "crates/forge-app/src/hook/notes.rs:70",
+   "crates/forge-core/src/output.rs:277",
+   "crates/forge-app/src/check.rs:444"
+  ],
+  "what": "Hooks store `about` as its own field (spec 09 Notes file), but NoteStore::read cannot rebuild a NoteSubject (it has no Deserialize) and folds it into the text with subject None. Every hook note therefore reaches `forge status --json` with `about: null` and `forge check --json` with `rule: null`, against spec 11 (`about`: the rule, policy, capability, setup ... it is about).",
+  "evidence": "notes.rs:70 `Some(about) => Note::new(kind, format!(\"{about}: {}\", s.text))` (subject stays None)",
+  "severity": "defect",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "a hook records {kind: missing-tool, about: python/ruff, text: \"ruff is not on this machine\"}; `forge status --json` prints {\"kind\":\"missing-tool\",\"about\":null,\"text\":\"python/ruff: ruff is not on this machine\"}",
+  "cid": "b18",
+  "src": "final/sweep-r1-1:C18"
+ },
+ {
+  "code": "DUP",
+  "family": "report-status",
+  "concept": "a note as JSON",
+  "at": "crates/forge-app/src/check.rs:444",
+  "others": [
+   "crates/forge-core/src/output.rs:273"
+  ],
+  "implementations": [
+   "crates/forge-app/src/check.rs:444",
+   "crates/forge-core/src/output.rs:273"
+  ],
+  "what": "`forge check --json` builds each note's object by hand (`kind`, `rule`, `text`, `next`) while every other JSON output serialises Note (`kind`, `about`, `text`, `next`). The spec asks for the renamed key (11 line 308), but the shape is produced by two serialisers that must be kept in step by hand.",
+  "evidence": "check.rs:444 `json!({\"kind\": n.kind, \"rule\": n.subject.as_ref().map(|s| s.as_str()), \"text\": n.text})`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "b19",
+  "src": "final/sweep-r1-1:C19"
+ },
+ {
+  "code": "DR9",
+  "family": "state-cache",
+  "concept": "Forge version the shared record pins",
+  "at": "crates/forge-launcher/src/pin.rs:88",
+  "others": [
+   "crates/forge-apply/src/record.rs:378"
+  ],
+  "implementations": [
+   "crates/forge-launcher/src/pin.rs:88",
+   "crates/forge-apply/src/record.rs:378"
+  ],
+  "what": "forge.lock has two readers: forge-apply's toml Wire and the launcher's line scanner (deliberate, documented). They accept different texts for the same TOML.",
+  "evidence": "pin.rs:108 `let rest = line.strip_prefix(PIN_KEY)?.trim_start().strip_prefix('=')?`",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "forge.lock starting `\"forge\" = \"1.4.0\"` (valid TOML, quoted key): forge-apply reads forge = 1.4.0, the launcher answers NoPin",
+  "cid": "b20",
+  "src": "final/sweep-r1-1:C20"
+ },
+ {
+  "code": "DR7",
+  "family": "apply-writing",
+  "concept": "record refused or unreadable",
+  "at": "crates/forge-apply/src/record.rs:378",
+  "others": [],
+  "implementations": [
+   "crates/forge-apply/src/record.rs:378"
+  ],
+  "what": "Whether a record is refused (unknown field) or unreadable is decided by matching toml's error message text.",
+  "evidence": "record.rs:380 `if message.starts_with(\"unknown field\") { RecordError::Refused {..} } else { RecordError::Unreadable {..} }`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "a toml release that words the error `unknown key` turns a refused record into an unreadable one",
+  "cid": "b21",
+  "src": "final/sweep-r1-1:C21"
+ },
+ {
+  "code": "DR1",
+  "family": "packs-loading-model",
+  "concept": "related-file rules of a data",
+  "at": "crates/forge-packs/src/load/items/enforce.rs:235",
+  "others": [
+   "crates/forge-packs/src/load/data.rs:88"
+  ],
+  "implementations": [
+   "crates/forge-packs/src/load/items/enforce.rs:235",
+   "crates/forge-packs/src/load/data.rs:88"
+  ],
+  "what": "A data's `related` entries are deserialised twice at load: data.rs parses them only to report the error and throws the value away; enforce.rs parses them again and turns an error into an empty list with `.ok()`.",
+  "evidence": "data.rs:88 `if let Err(e) = serde_json::from_value::<Vec<RelatedRule>>(rules.clone())`; enforce.rs:235 `.and_then(|v| serde_json::from_value(v.clone()).ok()).unwrap_or_default()`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "b22",
+  "src": "final/sweep-r1-1:C22"
+ },
+ {
+  "code": "DR1",
+  "family": "packs-loading-model",
+  "concept": "ast-grep rule compiled",
+  "at": "crates/forge-check/src/exec/astgrep.rs:114",
+  "others": [
+   "crates/forge-check/src/exec/astgrep.rs:55",
+   "crates/forge-packs/src/load/mod.rs:101",
+   "crates/forge-check/src/catalogue.rs:43",
+   "crates/forge-check/src/functions/tests.rs:127"
+  ],
+  "implementations": [
+   "crates/forge-check/src/exec/astgrep.rs:114",
+   "crates/forge-check/src/exec/astgrep.rs:55",
+   "crates/forge-packs/src/load/mod.rs:101",
+   "crates/forge-check/src/catalogue.rs:43",
+   "crates/forge-check/src/functions/tests.rs:127"
+  ],
+  "what": "The Catalog keeps an ast-grep rule as an untyped JSON map; it is deserialised into SerializableRuleConfig at load only to check it (result dropped), then again on every run, catalogue read and test-blocks call.",
+  "evidence": "astgrep.rs:55 `compile(\"check\", lang, map).map(|_| ())`; astgrep.rs:114 `compile(job.rule.id.as_str(), lang, &a.rule)`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "b23",
+  "src": "final/sweep-r1-1:C23"
+ },
+ {
+  "code": "DR1",
+  "family": "packs-loading-model",
+  "concept": "an action's `with`",
+  "at": "crates/forge-sdk/src/action.rs:410",
+  "others": [
+   "crates/forge-packs/src/load/items/rule.rs:23",
+   "crates/forge-check/src/functions/locks.rs:56"
+  ],
+  "implementations": [
+   "crates/forge-sdk/src/action.rs:410",
+   "crates/forge-packs/src/load/items/rule.rs:23",
+   "crates/forge-check/src/functions/locks.rs:56"
+  ],
+  "what": "A rule's `with` stays a raw JSON map in the Catalog and is deserialised by each engine function or extension on every call; nothing checks its shape at load, so a wrong `with` shows only at run as a forge-failure note.",
+  "evidence": "rule.rs:23 `Action::Function { function, with: f.with.clone().unwrap_or_default() }`; locks.rs:56 `let with: SyncWith = match request.with() { ... Err(e) => return failed(..) }`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "python/uv/lock-sync with `with: {tol: uv}`: `pack validate` passes; every check run reports a forge-failure",
+  "cid": "b24",
+  "src": "final/sweep-r1-1:C24"
+ },
+ {
+  "code": "ERR",
+  "family": "packs-loading-model",
+  "concept": "kind schema validator",
+  "at": "crates/forge-packs/src/wire/mod.rs:320",
+  "others": [
+   "crates/forge-packs/src/load/data.rs:97"
+  ],
+  "implementations": [
+   "crates/forge-packs/src/wire/mod.rs:320",
+   "crates/forge-packs/src/load/data.rs:97"
+  ],
+  "what": "A kind's (or a data consumer's) JSON schema that does not compile silently turns validation off (`validator_for(..).ok()`), and the file goes straight to serde.",
+  "evidence": "wire/mod.rs:320 `.or_insert_with(|| jsonschema::validator_for(&kind.schema()).ok()).as_ref()`; data.rs:97 `let Some(validator) = schema.and_then(|s| jsonschema::validator_for(&s).ok()) else { return };`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "b25",
+  "src": "final/sweep-r1-1:C25"
+ },
+ {
+  "code": "INV1",
+  "family": "packs-loading-model",
+  "concept": "Catalog types deserialised straight from pack YAML",
+  "at": "crates/forge-packs/src/wire/tool.rs:9",
+  "others": [
+   "crates/forge-packs/src/wire/rule.rs:10",
+   "crates/forge-packs/src/wire/policy.rs:9",
+   "crates/forge-packs/src/wire/setup.rs:8",
+   "crates/forge-packs/src/wire/ecosystem.rs:5",
+   "crates/forge-packs/src/wire/condition.rs:9",
+   "crates/forge-packs/src/wire/mod.rs:146"
+  ],
+  "implementations": [
+   "crates/forge-packs/src/wire/tool.rs:9",
+   "crates/forge-packs/src/wire/rule.rs:10",
+   "crates/forge-packs/src/wire/policy.rs:9",
+   "crates/forge-packs/src/wire/setup.rs:8",
+   "crates/forge-packs/src/wire/ecosystem.rs:5",
+   "crates/forge-packs/src/wire/condition.rs:9",
+   "crates/forge-packs/src/wire/mod.rs:146"
+  ],
+  "what": "About 40 model (Catalog) types derive Deserialize and are fields of the wire structs (tool_config::Config, tool_reader::Reader, tool_serve::Serve, guard::Behaviour, keys::KeysFile, command::Command...): the domain type is its own wire format, so parse-once-at-load (DR1) and 'wire never leaves' (INV1) hold only by name.",
+  "evidence": "wire/tool.rs:151 `pub(crate) config: Option<crate::model::tool_config::Config>`; wire/mod.rs:146 `Kind::Command => of::<crate::model::command::Command>()`",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "b26",
+  "src": "final/sweep-r1-1:C26"
+ },
+ {
+  "code": "DUP",
+  "family": "guard-commands",
+  "concept": "shell quoting of a word",
+  "at": "crates/forge-core/src/shell.rs:4",
+  "others": [
+   "crates/forge-app/src/servers.rs:441",
+   "crates/forge-app/src/activate.rs:171",
+   "crates/forge-app/src/host/hooks.rs:130"
+  ],
+  "implementations": [
+   "crates/forge-core/src/shell.rs:4",
+   "crates/forge-app/src/servers.rs:441",
+   "crates/forge-app/src/activate.rs:171",
+   "crates/forge-app/src/host/hooks.rs:130"
+  ],
+  "what": "forge_core::shell::quote is the owner; servers.rs has its own shell_word with another safe set (no `%`), activate.rs always single-quotes, and hooks.rs escapes a JSON text for `printf` inside `sh -c '...'` by two replaces.",
+  "evidence": "shell.rs:5 `\"@%+=:,./_-\".contains(c)`; servers.rs:443 `matches!(c, '-' | '_' | '.' | '/' | '=' | ':' | ',' | '+' | '@')`; activate.rs:172 `format!(\"'{}'\", path.to_string_lossy().replace('\\'', r\"'\\''\"))`",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "word `50%`: core gives `50%`, servers.rs gives `'50%'`; path `/a/b`: core gives `/a/b`, activate gives `'/a/b'`",
+  "cid": "b27",
+  "src": "final/sweep-r1-1:C27"
+ },
+ {
+  "code": "DUP",
+  "family": "notes-text-output",
+  "concept": "JSON string literal of a text",
+  "at": "crates/forge-app/src/check.rs:427",
+  "others": [
+   "crates/forge-extensions/src/typescript/test_runners/edit.rs:220",
+   "crates/forge-app/src/forge_yaml.rs:39",
+   "crates/forge-app/src/servers.rs:422",
+   "crates/forge-tools/src/config/dialect.rs:333",
+   "crates/forge-apply/src/desired/commit.rs:44"
+  ],
+  "implementations": [
+   "crates/forge-app/src/check.rs:427",
+   "crates/forge-extensions/src/typescript/test_runners/edit.rs:220",
+   "crates/forge-app/src/forge_yaml.rs:39",
+   "crates/forge-app/src/servers.rs:422",
+   "crates/forge-tools/src/config/dialect.rs:333",
+   "crates/forge-apply/src/desired/commit.rs:44"
+  ],
+  "what": "Six local helpers write a text as a JSON (also YAML double-quoted) string literal with `serde_json::to_string(..)` and a private fallback (empty text, `\"\"`, `null`, `None`).",
+  "evidence": "check.rs:428 `serde_json::to_string(s).unwrap_or_default()`; servers.rs:422 `serde_json::to_string(name).unwrap_or_else(|_| \"\\\"\\\"\".to_owned())`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "b28",
+  "src": "final/sweep-r1-1:C28"
+ },
+ {
+  "code": "DUP",
+  "family": "documents-config",
+  "concept": "top-level key written into a YAML text in place",
+  "at": "crates/forge-tools/src/config/dialect.rs:439",
+  "others": [
+   "crates/forge-services/src/mcp/mod.rs:142",
+   "crates/forge-app/src/forge_yaml.rs:54",
+   "crates/forge-apply/src/desired/commit.rs:40"
+  ],
+  "implementations": [
+   "crates/forge-tools/src/config/dialect.rs:439",
+   "crates/forge-services/src/mcp/mod.rs:142",
+   "crates/forge-app/src/forge_yaml.rs:54",
+   "crates/forge-apply/src/desired/commit.rs:40"
+  ],
+  "what": "Four hand-written YAML text editors, each with its own rule for finding a top-level key and its block (starts_with(\"key:\"), indented continuation lines, flow-style refusal) and writing values as JSON; forge-core's yaml module offers only reading (parse_strict, top_list_items).",
+  "evidence": "mcp/mod.rs:170 `skipping = line.starts_with(key_line) || (skipping && (line.starts_with([' ', '\\t']) || line.is_empty()))`; forge_yaml.rs:61 `all.iter().position(|l| l.starts_with(&head))`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "forge.yaml whose decisions block holds a column-0 comment line in the middle: forge_yaml.rs and mcp/mod.rs end the block at different lines",
+  "cid": "b29",
+  "src": "final/sweep-r1-1:C29"
+ },
+ {
+  "code": "DUP",
+  "family": "documents-config",
+  "concept": "JSON document edited in place",
+  "at": "crates/forge-core/src/json_edit.rs:73",
+  "others": [
+   "crates/forge-extensions/src/typescript/test_runners/edit.rs:140"
+  ],
+  "implementations": [
+   "crates/forge-core/src/json_edit.rs:73",
+   "crates/forge-extensions/src/typescript/test_runners/edit.rs:140"
+  ],
+  "what": "forge-core's JsonDoc edits JSON(C) at the spans of a positional parse; the test-runner extension edits a runner's JSON config with regexes over the text (json_insert/single_end) and strict serde_json checks, so a config with a comment cannot be edited.",
+  "evidence": "edit.rs:141 `let before: Value = serde_json::from_str(text).ok()?;`; edit.rs:201 `single_end(&format!(r#\"{}\\s*:\\s*\\[\"#, regex::escape(&quoted(key))), &out)?`",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "a runner config `{ // vitest\\n \"setupFiles\": [] }`: the extension gives no edit; JsonDoc::append would add the item",
+  "cid": "b30",
+  "src": "final/sweep-r1-1:C30"
+ },
+ {
+  "code": "DUP",
+  "family": "notes-text-output",
+  "concept": "path of a file URL",
+  "at": "crates/forge-core/src/file_uri.rs:19",
+  "others": [
+   "crates/forge-ecosystems/src/python/modules.rs:53"
+  ],
+  "implementations": [
+   "crates/forge-core/src/file_uri.rs:19",
+   "crates/forge-ecosystems/src/python/modules.rs:53"
+  ],
+  "what": "modules.rs decodes a direct_url.json `file://` URL with its own `%XX` unescape into a lossy String, instead of forge_core::file_uri::path_of (raw bytes into an OsString).",
+  "evidence": "modules.rs:53 `.strip_prefix(\"file://\").map(unescape)`; modules.rs:81 `String::from_utf8_lossy(&out).into_owned()`",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "`file:///src/caf%E9` (Latin-1 byte): core gives the path with byte 0xE9; modules.rs gives `/src/caf\\u{FFFD}`, a folder that does not exist",
+  "cid": "b31",
+  "src": "final/sweep-r1-1:C31"
+ },
+ {
+  "code": "DUP",
+  "family": "ecosystems",
+  "concept": "PEP 503 name normalisation",
+  "at": "crates/forge-ecosystems/src/python/mod.rs:48",
+  "others": [
+   "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:22"
+  ],
+  "implementations": [
+   "crates/forge-ecosystems/src/python/mod.rs:48",
+   "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:22"
+  ],
+  "what": "The same normalisation (lower case, runs of -_. to one -) is written twice in two pack-code crates.",
+  "evidence": "mod.rs:49 `Regex::new(r\"[-_.]+\")...replace_all(&name.to_lowercase(), \"-\")`; pypi.rs:23 `regex!(r\"[-_.]+\").replace_all(n, \"-\").to_lowercase()`",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "b32",
+  "src": "final/sweep-r1-1:C32"
+ },
+ {
+  "code": "DUP",
+  "family": "ecosystems",
+  "concept": "dependencies a package.json declares",
+  "at": "packs/typescript/ecosystem.yaml:33",
+  "others": [
+   "crates/forge-extensions/src/supply_chain/new_deps/npm.rs:12",
+   "crates/forge-ecosystems/src/typescript/mod.rs:202",
+   "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:10"
+  ],
+  "implementations": [
+   "packs/typescript/ecosystem.yaml:33",
+   "crates/forge-extensions/src/supply_chain/new_deps/npm.rs:12",
+   "crates/forge-ecosystems/src/typescript/mod.rs:202",
+   "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:10"
+  ],
+  "what": "The ecosystem data's dependency reader (dependencies, devDependencies, optionalDependencies, peerDependencies) is repeated as Rust constants: new_deps reads package.json and pyproject.toml manifests itself (NPM_SECTIONS, REQUIREMENT_KEYS, CONSTRAINT_KEYS) and package_json_deps lists the four tables again.",
+  "evidence": "npm.rs:12 `const NPM_SECTIONS: &[&str] = &[\"dependencies\", \"devDependencies\", \"optionalDependencies\", \"peerDependencies\"];`",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "b33",
+  "src": "final/sweep-r1-1:C33"
+ },
+ {
+  "code": "INV5",
+  "family": "ecosystems",
+  "concept": "Docker CLI's current context",
+  "at": "crates/forge-ecosystems/src/docker/socket.rs:48",
+  "others": [
+   "crates/forge-ecosystems/src/docker/socket.rs:56"
+  ],
+  "implementations": [
+   "crates/forge-ecosystems/src/docker/socket.rs:48",
+   "crates/forge-ecosystems/src/docker/socket.rs:56"
+  ],
+  "what": "Pack code reads `~/.docker/config.json` and `contexts/meta/*/meta.json` with std::fs directly instead of through forge-sdk's ports (INV5, DR6).",
+  "evidence": "socket.rs:48 `serde_json::from_str(&std::fs::read_to_string(dir.join(\"config.json\")).ok()?).ok()?`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "b34",
+  "src": "final/sweep-r1-1:C34"
+ },
+ {
+  "code": "DUP",
+  "family": "servers",
+  "concept": "textDocument/diagnostic request for one file",
+  "at": "crates/forge-sdk/src/lsp.rs:207",
+  "others": [
+   "crates/forge-ecosystems/src/lsp.rs:83"
+  ],
+  "implementations": [
+   "crates/forge-sdk/src/lsp.rs:207",
+   "crates/forge-ecosystems/src/lsp.rs:83"
+  ],
+  "what": "The pull-diagnostics request of one file is built twice, once in the SDK's Lsp and once in the ecosystems wrapper around that same Lsp.",
+  "evidence": "both: `\"textDocument/diagnostic\", json!({\"textDocument\": {\"uri\": uri(f)}})`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "b35",
+  "src": "final/sweep-r1-1:C35"
+ },
+ {
+  "code": "DUP",
+  "family": "hooks-session",
+  "concept": "Claude Code systemMessage output",
+  "at": "crates/forge-app/src/host/wire.rs:286",
+  "others": [
+   "crates/forge-app/src/host/hooks.rs:129"
+  ],
+  "implementations": [
+   "crates/forge-app/src/host/wire.rs:286",
+   "crates/forge-app/src/host/hooks.rs:129"
+  ],
+  "what": "The SessionStart `systemMessage` JSON is produced by render (Response::Start) and again inside the hook wrapper's shell text for the not-installed case.",
+  "evidence": "hooks.rs:129 `json!({ \"systemMessage\": message }).to_string()`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "b36",
+  "src": "final/sweep-r1-1:C36"
+ },
+ {
+  "code": "DR2",
+  "family": "tool-run",
+  "concept": "identity of what a whole tool run would run",
+  "at": "crates/forge-check/src/run/steps.rs:265",
+  "others": [],
+  "implementations": [
+   "crates/forge-check/src/run/steps.rs:265"
+  ],
+  "what": "The key that decides two units run a tool alike is a string of Rust Debug output (`{config:?}`, `{args:?}`, `{with:?}`) joined with JSON; Debug is no stable format.",
+  "evidence": "steps.rs:265 `Some(format!(\"{}\\0{config:?}\", serde_json::to_string(&resolved).ok()?))`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "b37",
+  "src": "final/sweep-r1-1:C37"
+ },
+ {
+  "code": "DR2",
+  "family": "report-status",
+  "concept": "whether a report section is empty",
+  "at": "crates/forge-app/src/report/mod.rs:409",
+  "others": [],
+  "implementations": [
+   "crates/forge-app/src/report/mod.rs:409"
+  ],
+  "what": "`Report::about` serialises each filtered section to JSON and inspects its arrays to decide it is empty, instead of asking the typed section.",
+  "evidence": "report/mod.rs:409 `let json = serde_json::to_value(&s).unwrap_or_default();`",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "b38",
+  "src": "final/sweep-r1-1:C38"
+ },
+ {
+  "code": "DUP",
+  "family": "documents-config",
+  "concept": "format a config file's name implies",
+  "at": "crates/forge-packs/src/model/values.rs:315",
+  "others": [
+   "packs/code/data/config-formats.yaml:3",
+   "crates/forge-check/src/exec/keys/tree.rs:102",
+   "crates/forge-packs/src/load/cond.rs:322",
+   "crates/forge-check/src/exec/files/sets.rs:254",
+   "crates/forge-packs/src/model/tool_config.rs:40",
+   "crates/forge-sdk/src/action.rs:265",
+   "crates/forge-apply/src/diff/mod.rs:107",
+   "crates/forge-extensions/src/typescript/test_runners/edit.rs:57"
+  ],
+  "what": "The extension->format decision has a pack-data owner (code/data/config-formats.yaml, read by keys/tree.rs format_of and checked at load by checks.rs keys_formats: *.json->jsonc, *.json5->jsonc) and engine copies with literal extension tables that answer differently: DataFormat::from_extension (json->strict Json, no json5) used by condition key atoms (load/cond.rs:322) and patched back to Jsonc in files/sets.rs:256; DialectKind::of_file (json|jsonc->Json, no ini/cfg); forge-sdk ConfigPlace::read (.toml else serde_json strict, so .yaml/.jsonc tables read as None); apply diff (json|jsonc only); test_runners edit (.json/.toml else code).",
+  "evidence": "\"json\" => DataFormat::Json, ... vs config-formats.yaml \"*.json\": jsonc; sets.rs: DataFormat::Json => DataFormat::Jsonc",
+  "severity": "defect",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "condition `key: {file: tsconfig.json, at: compilerOptions.strict, is: true}` on a tsconfig.json holding a `//` comment: the condition parses strict JSON and fails, while a keys enforcement on the same file reads it as jsonc and passes; a condition key on `x.json5` is refused at load ('format not implied') though config-formats gives jsonc",
+  "cid": "c00",
+  "src": "final/sweep-r1-2:F0"
+ },
+ {
+  "code": "DUP",
+  "family": "packs-loading-model",
+  "concept": "tools an action or enforcement runs",
+  "at": "crates/forge-packs/src/model/items.rs:499",
+  "others": [
+   "crates/forge-packs/src/model/items.rs:334",
+   "crates/forge-app/src/pack/project.rs:75",
+   "crates/forge-check/src/run/steps.rs:270",
+   "crates/forge-app/src/report/sources/rules.rs:77",
+   "crates/forge-app/src/apply/mod.rs:210",
+   "crates/forge-app/src/pipeline.rs:222"
+  ],
+  "what": "Action::tools/Enforcement::tools (the model's answer) give a tool action's tool and a shell action's declared tools, never the tools of an extension's code entry nor a shell script's {op:<tool>/<op>} tools; pack/project.rs tools_run adds both, steps.rs adds the code entry's tools to the cache key, code.rs resolves them at run. Every consumer of Enforcement::tools (apply provision 06.98 apply/mod.rs:210, pipeline tool_table pipeline.rs:222, report why_not_in rules.rs:77, hook cache) misses them.",
+  "evidence": "Action::Function { .. } | Action::Extension { .. } => &[]  vs  Action::Extension { code, .. } => tools.extend(self.catalog.code_entry(...).flat_map(|c| c.tools.clone()))",
+  "severity": "defect",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "python/import-linter/contracts (whole: {extension: import-linter}, code entry tools: [lint-imports]) in a unit where lint-imports is not installed: `forge status` shows the enforcement enforced (why_not_in sees no tool) and apply's tool table/provisioning never resolve lint-imports, while `forge pack test` (tools_run) counts it",
+  "cid": "c01",
+  "src": "final/sweep-r1-2:F1"
+ },
+ {
+  "code": "DR1",
+  "family": "tool-run",
+  "concept": "tools a shell script names by {op:<tool>/<op>}",
+  "at": "crates/forge-check/src/exec/shell.rs:210",
+  "others": [
+   "crates/forge-packs/src/load/checks.rs:275",
+   "crates/forge-app/src/pack/project.rs:89"
+  ],
+  "what": "The `{op:}` references of a shell action stay unparsed text in the model (Action::Shell{script:String}); three readers parse them: load checks via template::placeholders, pack/project.rs by `split(\"{op:\")`, and shell.rs at run time (ToolId::parse/OpName::parse, DR1 parse at use). project.rs's split ignores template rules ({{...}} literal spans).",
+  "evidence": "script.split(\"{op:\").skip(1).filter_map(|s| s.split_once('/')...)  vs  placeholders(&sh.shell).into_iter().filter_map(|n| n.strip_prefix(\"op:\"))",
+  "severity": "defect",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "shell `echo '{{op:ruff/check}}'` (a Go-template literal, kept by forge_core::template): pack/project.rs counts ruff as run by the rule; load checks and shell.rs see no {op:} at all; a malformed `{op:Bad/x}` is only reported at run time (Skip::DoesNotCompile), never at load",
+  "cid": "c02",
+  "src": "final/sweep-r1-2:F2"
+ },
+ {
+  "code": "DUP",
+  "family": "notes-text-output",
+  "concept": "filling a {name} template",
+  "at": "crates/forge-core/src/template.rs:56",
+  "others": [
+   "crates/forge-tools/src/config/mod.rs:354",
+   "crates/forge-apply/src/setup/propose.rs:118",
+   "crates/forge-apply/src/setup/propose.rs:186",
+   "crates/forge-apply/src/setup/propose.rs:212",
+   "crates/forge-check/src/exec/files/pair.rs:173",
+   "crates/forge-apply/src/desired/commit.rs:45",
+   "crates/forge-app/src/audit.rs:299",
+   "crates/forge-app/src/servers.rs:405",
+   "crates/forge-app/src/servers.rs:435",
+   "crates/forge-app/src/environments.rs:340",
+   "crates/forge-app/src/pack/project.rs:57",
+   "crates/forge-app/src/pack/project.rs:165"
+  ],
+  "what": "forge_core::template declares itself 'the one reading and filling of every {name} a pack writes' (one pass, {{...}} literal, values never re-read); 12 sites fill pack-written templates with chained str::replace instead, which re-reads substituted values and substitutes inside {{...}}.",
+  "evidence": "t.replace(\"{path}\", path).replace(\"{dir}\", &dir)  vs  template.rs: 'a value is never read for placeholders again'",
+  "severity": "defect",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "setup propose.rs:118 with a changed path `a/{dir}/x.py`: replace fills the `{dir}` inside the path value; template::render would leave the value as given; servers.rs:405 fills `{{runtime}}` inside a Go-template literal that template keeps",
+  "cid": "c03",
+  "src": "final/sweep-r1-2:F3"
+ },
+ {
+  "code": "DUP",
+  "family": "notes-text-output",
+  "concept": "whether a string is one lone {name} placeholder",
+  "at": "crates/forge-services/src/types/config.rs:230",
+  "others": [
+   "crates/forge-tools/src/served.rs:249",
+   "crates/forge-tools/src/ops.rs:320",
+   "crates/forge-tools/src/launch.rs:114",
+   "crates/forge-packs/src/load/items/policy.rs:135",
+   "crates/forge-tools/src/ops.rs:277"
+  ],
+  "what": "Five strip_prefix('{')/strip_suffix('}') copies decide whether a word is a whole placeholder, outside forge_core::template (which has no such helper and whose placeholder grammar forbids whitespace); ops.rs names() tests with contains(\"{name}\") rather than template::placeholders.",
+  "evidence": "s.strip_prefix('{').and_then(|s| s.strip_suffix('}')).filter(|n| !n.contains(['{', '}']))",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "word `{a b}`: lone_placeholder/served.rs accept name `a b`, template::parts says it is no placeholder; ops.rs names(\"state_dir\") is true for `{{state_dir}}`",
+  "cid": "c04",
+  "src": "final/sweep-r1-2:F4"
+ },
+ {
+  "code": "DUP",
+  "family": "tool-resolution-provision",
+  "concept": "whether a placeholder names a provided or environment value",
+  "at": "crates/forge-tools/src/ops.rs:322",
+  "others": [
+   "crates/forge-tools/src/launch.rs:117",
+   "crates/forge-packs/src/load/support/versions.rs:190",
+   "crates/forge-tools/src/resolve.rs:551"
+  ],
+  "what": "The rule 'a name starting environment. or in the tool's provided values is always declared' is written three times (bind-time words, launch flags, load-time template check); the prefix literal `environment.` is also built in resolve.rs:551.",
+  "evidence": "if !name.starts_with(\"environment.\") && !self.spec.provided.contains_key(name) { return None; }",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "c05",
+  "src": "final/sweep-r1-2:F5"
+ },
+ {
+  "code": "DUP",
+  "family": "servers",
+  "concept": "whether a type server watches a changed file",
+  "at": "crates/forge-services/src/types/service/mod.rs:410",
+  "others": [
+   "crates/forge-check/src/run/base.rs:201",
+   "crates/forge-tools/src/served.rs:51",
+   "crates/forge-packs/src/model/tool_serve.rs:195"
+  ],
+  "what": "serve.types.watch is documented 'empty: any' (tool_serve.rs:195); the service honours it, but base.rs (served base comparison shown) and served.rs (which files a served op reads) copy the extension test without the empty case, so an empty watch means 'none'.",
+  "evidence": "watch.is_empty() || ext.is_some_and(...)  vs  .is_some_and(|e| types.watch.iter().any(|w| w == e))",
+  "severity": "defect",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "a tool file with serve.types and no `watch` (defaults to []): the service re-sends every changed file, while served.rs treats no file as the server's language (stdin op on a file -> not watched) and base.rs counts no changed file as watched",
+  "cid": "c06",
+  "src": "final/sweep-r1-2:F6"
+ },
+ {
+  "code": "DEAD",
+  "family": "pack-data",
+  "concept": "extensions a language's type server re-reads",
+  "at": "crates/forge-packs/src/load/eco.rs:459",
+  "others": [
+   "packs/python/ecosystem.yaml:129",
+   "packs/typescript/ecosystem.yaml:94",
+   "packs/typescript/tools/typescript-native.yaml:23",
+   "crates/forge-model/src/plan.rs:240",
+   "crates/forge-check/src/run/jobs.rs:157"
+  ],
+  "what": "languages.<l>.types.edits is loaded into Language.types.1 and never read (every reader destructures `(tool, _)`); the live answer is the tool's serve.types.watch, and the two lists disagree for TypeScript.",
+  "evidence": "Some((tool, t.edits.clone()))  /  types: {tool: tsc, edits: [tsx]} vs watch: [ts, tsx, mts, cts, js, jsx, mjs, cjs]",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "c07",
+  "src": "final/sweep-r1-2:F7"
+ },
+ {
+  "code": "DUP",
+  "family": "servers",
+  "concept": "language a type-service tool serves",
+  "at": "crates/forge-app/src/hook/runtime/types.rs:131",
+  "others": [
+   "crates/forge-check/src/run/jobs.rs:157"
+  ],
+  "what": "The chain language.types -> catalog.tool -> serve.types.language is written inline in jobs.rs and as service_language in the hook runtime; no catalog accessor owns it.",
+  "evidence": "Some(catalog.tool(tool)?.serve.as_ref()?.types.as_ref()?.language.clone())",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "c08",
+  "src": "final/sweep-r1-2:F8"
+ },
+ {
+  "code": "DUP",
+  "family": "units-placement",
+  "concept": "whether a rule is a formatter",
+  "at": "crates/forge-model/src/plan.rs:802",
+  "others": [
+   "crates/forge-apply/src/desired/formatters.rs:40"
+  ],
+  "what": "Two definitions: the plan's 04.132 leave_formatted counts a rule with a `phase: format` run in effect; apply's active formatters (10.13) count a rule calling a tool op marked `formats: true`. A format-phase rule whose tool has no formats op is a formatter for unformatted rules but never formats Forge's writes.",
+  "evidence": "Enforcement::Run(r) if r.phase == Phase::Format  vs  specs.get(tool).and_then(|s| format_op(s)) == Some(op)",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "terraform project with git/editorconfig (unformatted: true): terraform/fmt (phase: format, no `formats: true` op in terraform.yaml) removes **/*.tf from editorconfig's scope, yet apply has no active formatter for .tf",
+  "cid": "c09",
+  "src": "final/sweep-r1-2:F9"
+ },
+ {
+  "code": "DUP",
+  "family": "hooks-session",
+  "concept": "how a server tool call touches files",
+  "at": "crates/forge-app/src/hook/decide/pre.rs:58",
+  "others": [
+   "crates/forge-app/src/hook/decide/pre.rs:122",
+   "crates/forge-app/src/hook/decide/agents.rs:93",
+   "crates/forge-app/src/hook/decide/mod.rs:424"
+  ],
+  "what": "For a server tool that is neither read nor edit (ServerTool::Other) the hook answers three ways: touched() (internals refusal) treats it as changing its path fields, act() (the policy guard) as touching no file, agents.rs (reviewer) as a change, snapshotted() as not changing the tree.",
+  "evidence": "let how = if ctx.server_tool(call) == ServerTool::Read { Touch::Reads } else { Touch::Changes };  vs  _ => Act::Other(None)",
+  "severity": "defect",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "MCP server with paths: [path] and tool `move_file` in neither its read nor edit list, called with path `.env`: internals refusal treats .env as changed, a permission `Edit(.env)` deny never sees the file, and no bash snapshot is taken",
+  "cid": "c10",
+  "src": "final/sweep-r1-2:F10"
+ },
+ {
+  "code": "DUP",
+  "family": "report-status",
+  "concept": "whether a rule was checked here",
+  "at": "crates/forge-app/src/hook/runtime/checks.rs:118",
+  "others": [
+   "crates/forge-check/src/outcome.rs:114",
+   "crates/forge-app/src/check.rs:286",
+   "crates/forge-app/src/hook/statusline.rs:33"
+  ],
+  "what": "RuleRun::counts_as_checked (08.32) is the owner; check.rs ran() copies it, the hook's enforced() (09.63) re-derives it from Skip variants plus a ForgeFailure note, and the statusline from MissingTool|NotEnforced note kinds; they disagree on Skip::ByAction (note NotEnforced) and Skip::BudgetSpent (note ForgeFailure).",
+  "evidence": "RuleRun::Skipped(Skip::ByAction(_) | Skip::BudgetSpent(_) | ...) => continue  vs  .filter(|n| matches!(n.kind, NoteKind::MissingTool | NoteKind::NotEnforced))",
+  "severity": "defect",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "a stop run where a rule is skipped by its action (Skip::ByAction): the hook's enforced map counts it enforced, while its NotEnforced note makes the statusline show 'forge \u25d0 1 not checked here'",
+  "cid": "c11",
+  "src": "final/sweep-r1-2:F11"
+ },
+ {
+  "code": "DR7",
+  "family": "report-status",
+  "concept": "branching on a note's kind",
+  "at": "crates/forge-app/src/hook/statusline.rs:35",
+  "others": [
+   "crates/forge-app/src/hook/statusline.rs:41",
+   "crates/forge-app/src/hook/runtime/checks.rs:127",
+   "crates/forge-app/src/hook/decide/events.rs:95"
+  ],
+  "what": "DR7 forbids matching on note kinds; four decisions branch on NoteKind values (statusline state, rule enforced, session line filter).",
+  "evidence": "rec.notes.iter().find(|n| n.kind == NoteKind::ForgeFailure)",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "c12",
+  "src": "final/sweep-r1-2:F12"
+ },
+ {
+  "code": "DR7",
+  "family": "report-status",
+  "concept": "progress states of the report",
+  "at": "crates/forge-app/src/report/sources/mod.rs:274",
+  "others": [
+   "crates/forge-app/src/report/sources/rules.rs:195",
+   "crates/forge-app/src/report/sources/machine.rs:50"
+  ],
+  "what": "Typed AuditStatus and ProjectSays are rendered to &'static str words ('unsatisfied', 'open', 'declined') and progress() then counts by comparing those words: a branch on rendered text.",
+  "evidence": "moves.iter().filter(|m| m.state == \"open\").count(); audits.iter().filter(|a| a.status == \"unsatisfied\")",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "c13",
+  "src": "final/sweep-r1-2:F13"
+ },
+ {
+  "code": "DR3",
+  "family": "guard-commands",
+  "concept": "decider that judges edits adding packages",
+  "at": "crates/forge-guard/src/guard.rs:220",
+  "others": [
+   "crates/forge-guard/src/decider/mod.rs:47"
+  ],
+  "what": "The deciders' table is 'the one list the registry and the guard read', yet the guard branches on the decider name literal `package-add` to let it judge file edits (04.111) instead of a table cell.",
+  "evidence": "g.decider.as_ref().is_some_and(|d| d.decider.as_str() == \"package-add\")",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "c14",
+  "src": "final/sweep-r1-2:F14"
+ },
+ {
+  "code": "DUP",
+  "family": "hooks-session",
+  "concept": "hook event word of a hook entry",
+  "at": "crates/forge-app/src/host/hooks.rs:52",
+  "others": [
+   "crates/forge-app/src/hook/event.rs:16",
+   "crates/forge-app/src/host/hooks.rs:139",
+   "crates/forge-launcher/src/command.rs:7"
+  ],
+  "what": "EventName (strum kebab-case + claude prop) owns hook words and their Claude Code event; the hook-entry table ROWS repeats both as strings, and wrapper()/spinner() discriminate on those strings; the launcher repeats `session-start`.",
+  "evidence": "row(\"SessionStart\", ..., \"session-start\", ...); match hook { \"session-start\" => ..., \"pre-tool\" => ... }",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "c15",
+  "src": "final/sweep-r1-2:F15"
+ },
+ {
+  "code": "DUP",
+  "family": "cli-composition",
+  "concept": "which forge command an argument list names",
+  "at": "crates/forge-launcher/src/command.rs:41",
+  "others": [
+   "crates/forge-cli/src/main.rs:48",
+   "crates/forge-app/src/check.rs:53",
+   "crates/forge-app/src/check.rs:64",
+   "crates/forge-cli/src/cli.rs:25"
+  ],
+  "what": "The subcommand of argv is decided by clap's Command enum and again by first-word string tests: main.rs is_hook, the launcher's classify (exec|internal|serve|types|self|hook|apply), AGENT_COMMANDS and the `statusline` literal; nothing ties the lists to the enum.",
+  "evidence": "Some(\"exec\" | \"internal\" | \"serve\" | \"types\" | \"self\") => Command::Exempt  /  const AGENT_COMMANDS: &[&str] = &[\"activate\", \"exec\", \"hook\", ...]",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "c16",
+  "src": "final/sweep-r1-2:F16"
+ },
+ {
+  "code": "INV7",
+  "family": "capabilities",
+  "concept": "Claude Code tool and event names",
+  "at": "crates/forge-capabilities/data/triggers.yaml:7",
+  "others": [
+   "crates/forge-capabilities/src/triggers.rs:222",
+   "crates/forge-packs/src/model/items.rs:712",
+   "crates/forge-app/src/host/mod.rs:36"
+  ],
+  "what": "INV7 puts Claude Code's tool names, events and hook JSON only in forge-app's host module; forge-packs' FileTool holds the file tool names, and forge-capabilities' triggers.yaml discriminates hook events (UserPromptSubmit, PostToolUse), tool names (TaskUpdate, TodoWrite) and hook-input JSON paths, matched by string in triggers.rs:222.",
+  "evidence": "event: PostToolUse / tools: [TodoWrite] / each: tool_input.todos; self.event == call.event",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "c17",
+  "src": "final/sweep-r1-2:F17"
+ },
+ {
+  "code": "DUP",
+  "family": "extensions",
+  "concept": "Kubernetes manifest among YAML files",
+  "at": "crates/forge-extensions/src/kubernetes/manifests.rs:83",
+  "others": [
+   "packs/kubernetes/pack.yaml:5"
+  ],
+  "what": "The pack's `when` deliberately counts only Kubernetes kinds or API groups ('not any YAML with apiVersion and kind: Backstage, Tekton or Argo files are not Kubernetes workloads'); the kube-manifests extension's is_manifest takes any YAML whose first document has top-level apiVersion and kind.",
+  "evidence": "api |= l.starts_with(\"apiVersion:\"); kind |= l.starts_with(\"kind:\"); Ok(api && kind)",
+  "severity": "defect",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "catalog-info.yaml with `apiVersion: backstage.io/v1alpha1` / `kind: Component` next to a Deployment: the pack says it is no manifest, the extension hands it to kube-linter",
+  "cid": "c18",
+  "src": "final/sweep-r1-2:F18"
+ },
+ {
+  "code": "DUP",
+  "family": "extensions",
+  "concept": "whether a unit publishes a Python library",
+  "at": "crates/forge-extensions/src/python/condor.rs:334",
+  "others": [
+   "packs/python/ecosystem.yaml:101",
+   "crates/forge-model/src/facts.rs:279"
+  ],
+  "what": "The python ecosystem's `libraries` entry (evaluated by ProjectFacts::library, Atom::Library) owns it; condor.rs re-implements it in Rust with other answers: any **/manage.py vs only a top-level one, and 'published: pypi OR non-empty classifiers' vs classifiers required.",
+  "evidence": "let public = !classifiers.is_empty() && ...; published = ... && !unit.is_file(\"manage.py\")",
+  "severity": "defect",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "pyproject with name, build-system, no scripts, no classifiers and a CI workflow running twine upload: the ecosystem says library, condor judges it an Application; a Django site with src/manage.py: the ecosystem says no library, condor says Library",
+  "cid": "c19",
+  "src": "final/sweep-r1-2:F19"
+ },
+ {
+  "code": "DUP",
+  "family": "ecosystems",
+  "concept": "files of a Python module name",
+  "at": "crates/forge-extensions/src/python/drf_permissions.rs:159",
+  "others": [
+   "crates/forge-extensions/src/python/import_linter.rs:236",
+   "crates/forge-ecosystems/src/python/reach.rs:148"
+  ],
+  "what": "module -> {m.py, m/__init__.py} is written three times; drf_permissions matches absolute imports with ends_with without a '/' boundary, import_linter requires one.",
+  "evidence": "files.iter().filter(|c| ends.iter().any(|e| c.ends_with(e.as_str())))  vs  *f == n || f.ends_with(&format!(\"/{n}\"))",
+  "severity": "defect",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "files [app/mysettings.py], settings module doing `from settings import *`: drf_permissions follows app/mysettings.py as the star import; import_linter's module_file finds no file",
+  "cid": "c20",
+  "src": "final/sweep-r1-2:F20"
+ },
+ {
+  "code": "DUP",
+  "family": "extensions",
+  "concept": "python files that are migrations",
+  "at": "crates/forge-extensions/src/python/drf_permissions.rs:30",
+  "others": [
+   "crates/forge-extensions/src/python/public_api.rs:36"
+  ],
+  "what": "Two extensions exclude Django migrations with the same literal regex instead of a role.",
+  "evidence": "regex!(r\"(^|/)migrations/\").is_match(p)",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "c21",
+  "src": "final/sweep-r1-2:F21"
+ },
+ {
+  "code": "DUP",
+  "family": "ecosystems",
+  "concept": "PEP 503 name normalisation",
+  "at": "crates/forge-ecosystems/src/python/reach.rs:273",
+  "others": [
+   "crates/forge-ecosystems/src/python/mod.rs:48",
+   "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:23"
+  ],
+  "what": "The pypi NamesCode pep503 owns it; reach.rs hand-codes a variant that drops leading and trailing separators, pypi.rs copies the regex.",
+  "evidence": "if dash && !out.is_empty() { out.push('-'); }  vs  RUN.replace_all(&name.to_lowercase(), \"-\")",
+  "severity": "defect",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "distribution name `foo_` or `_foo`: pep503 gives `foo-`/`-foo`, reach.rs gives `foo`",
+  "cid": "c22",
+  "src": "final/sweep-r1-2:F22"
+ },
+ {
+  "code": "DUP",
+  "family": "servers",
+  "concept": "LSP diagnostic severity",
+  "at": "crates/forge-ecosystems/src/lsp.rs:318",
+  "others": [
+   "crates/forge-ecosystems/src/lsp.rs:134",
+   "crates/forge-tools/src/served.rs:273"
+  ],
+  "what": "The LSP severity number (absent=error, 2 warning, 3/4 info) is decided in three places by literal numbers; they agree today.",
+  "evidence": "Some(2) => DiagSeverity::Warning, Some(3 | 4) => DiagSeverity::Info, _ => DiagSeverity::Error  /  .is_none_or(|s| s <= 2)",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "c23",
+  "src": "final/sweep-r1-2:F23"
+ },
+ {
+  "code": "DUP",
+  "family": "packs-loading-model",
+  "concept": "directory name of an item kind",
+  "at": "crates/forge-packs/src/load/layout.rs:69",
+  "others": [
+   "crates/forge-packs/src/load/layout.rs:13",
+   "crates/forge-packs/src/load/layout.rs:197",
+   "crates/forge-packs/src/source.rs:21"
+  ],
+  "what": "The kind<->directory names are three string lists (RESERVED, ItemKind::of_dir plus a separate `setups` test, PROJECT_DIRS) beside the ItemKind enum.",
+  "evidence": "const RESERVED: &[&str] = &[\"rules\", \"policies\", ...]; \"rules\" => ItemKind::Rule, ...; if dir == \"setups\"",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "c24",
+  "src": "final/sweep-r1-2:F24"
+ },
+ {
+  "code": "DUP",
+  "family": "packs-loading-model",
+  "concept": "which pack files are YAML items",
+  "at": "crates/forge-packs/src/load/layout.rs:187",
+  "others": [
+   "crates/forge-packs/src/source.rs:61",
+   "crates/forge-packs/build.rs:61"
+  ],
+  "what": "source.rs yaml_files and build.rs as_json take .yaml and .yml; the layout's stem_of accepts only .yaml, so a .yml item file is parsed and then refused.",
+  "evidence": "path.ends_with(\".yaml\") || path.ends_with(\".yml\")  vs  name.strip_suffix(\".yaml\")",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": ".forge/rules/x.yml: read and parsed as YAML (a parse issue if any), then refused '.forge/rules/ holds only .yaml files'",
+  "cid": "c25",
+  "src": "final/sweep-r1-2:F25"
+ },
+ {
+  "code": "DUP",
+  "family": "other",
+  "concept": "reading of an on/off environment switch",
+  "at": "crates/forge-core/src/world/env.rs:218",
+  "others": [
+   "crates/forge-core/src/world/env.rs:204",
+   "crates/forge-core/src/world/env.rs:242"
+  ],
+  "what": "Three conventions: FORGE_NO_DOWNLOAD by presence, FORGE_CAPABILITIES/FORGE_SERVERS only the exact word `off` (anything else silently on), FORGE_ASK_REVIEW-style strict words with an error.",
+  "evidence": "if self.get(name) == Some(\"off\") { Switch::Off } else { Switch::On }",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "input": "FORGE_SERVERS=0 or OFF: servers stay on with no error; FORGE_NO_DOWNLOAD=0 turns downloads off",
+  "cid": "c26",
+  "src": "final/sweep-r1-2:F26"
+ },
+ {
+  "code": "DUP",
+  "family": "sdk",
+  "concept": "whether a check run covers the whole project",
+  "at": "crates/forge-check/src/exec/keys/tree.rs:68",
+  "others": [
+   "crates/forge-check/src/exec/mod.rs:131",
+   "crates/forge-check/src/functions/mod.rs:86",
+   "crates/forge-extensions/src/support/mod.rs:130"
+  ],
+  "what": "Exec::whole is copied in keys Tree (which holds the Exec); the SDK Coverage has no change() accessor, so functions/mod.rs and extensions support re-match it.",
+  "evidence": "matches!(self.exec.coverage, Coverage::Whole(_))",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "c27",
+  "src": "final/sweep-r1-2:F27"
+ },
+ {
+  "code": "DUP",
+  "family": "sdk",
+  "concept": "candidate severity across the SDK",
+  "at": "crates/forge-check/src/exec/action/code.rs:170",
+  "others": [
+   "crates/forge-tools/src/sdk.rs:156",
+   "crates/forge-sdk/src/action.rs:34"
+  ],
+  "what": "forge-sdk Severity mirrors forge-core output::Severity with a From one way; the other way is written inline twice.",
+  "evidence": "Severity::Error => forge_sdk::action::Severity::Error, Severity::Advice => forge_sdk::action::Severity::Advice",
+  "severity": "smell",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "c28",
+  "src": "final/sweep-r1-2:F28"
+ },
+ {
+  "code": "INV4",
+  "family": "documents-config",
+  "concept": "JavaScript/TypeScript module extensions",
+  "at": "crates/forge-packs/src/model/tool_config.rs:55",
+  "others": [
+   "crates/forge-extensions/src/docs/mentions.rs:53",
+   "packs/typescript/tools/typescript-native.yaml:23"
+  ],
+  "what": "An engine crate (forge-packs) names the ESLint flat config dialect and lists JS/TS extensions literally (INV4/DR14); the extension lists also differ from the typescript pack's.",
+  "evidence": "matches!(ext, \"js\" | \"mjs\" | \"cjs\" | \"ts\" | \"mts\" | \"cts\").then_some(DialectKind::EslintFlat)",
+  "severity": "drift",
+  "verdict": "confirmed",
+  "gap": "G1",
+  "cid": "c29",
+  "src": "final/sweep-r1-2:F29"
+ }
+]

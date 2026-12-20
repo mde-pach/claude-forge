@@ -1,0 +1,827 @@
+## Claude Code config dir prefix in records | single | on= crates/forge-apply/src/place.rs:11 | os= forge_apply::place
+  def: the prefix the record writes for paths under Claude Code's configuration directory
+  impl: forge-apply/src/place.rs:11[own]
+## Claude Code settings layout | single | on= crates/forge-apply/src/desired/norms.rs:11 | os= forge_apply::desired::norms
+  def: Claude Code's settings files and keys (hooks, permissions, sandbox, MCP servers, plugins) and its rules directory
+  impl: forge-apply/src/desired/norms.rs:11[own]
+  F INV7 smell forge-apply/src/desired/mod.rs:304 | Claude Code's settings files and keys (hooks.<event>, permissions.*, sandbox.*, mcpServers, enabledMcpjsonServers, enabledPlugins) are written in forge-apply, a
+  F INV7 drift forge-apply/src/place.rs:215 | Claude Code's settings files (.claude/settings.json, settings.local.json, .mcp.json, ~/.claude/), its tool names and permission grammar (Edit(...), Bash(...), m
+  F INV7 drift forge-app/src/servers.rs:416 | The shape of Claude Code's .mcp.json server entry (command/args/alwaysLoad) is built in forge-app's servers module, outside host.
+## JSON array item added or removed | single | on= crates/forge-core/src/json_edit.rs:170 | os= forge_core::json_edit
+  def: an item appended to a JSON array, removed from it, or a member removed by value
+  impl: forge-core/src/json_edit.rs:170[own] forge-core/src/json_edit.rs:262[loc] forge-core/src/json_edit.rs:275[loc]
+## JSON edit failure | single | on= crates/forge-core/src/json_edit.rs:10 | os= forge_core::json_edit
+  def: the failure of a JSON structural edit
+  impl: forge-core/src/json_edit.rs:10[own]
+## JSON schema accepted for code input | single | on= crates/forge-packs/src/load/code.rs:122 | os= forge_packs::load::code
+  def: the JSON schema keys and types a code entry's input schema may use
+  impl: forge-packs/src/load/code.rs:122[loc] forge-packs/src/load/code.rs:123[loc]
+## JSON string literal | single | on= crates/forge-extensions/src/typescript/test_runners/edit.rs:220 | os= forge_extensions::typescript::test_runners::edit
+  def: a text written as a JSON string literal
+  impl: forge-extensions/src/typescript/test_runners/edit.rs:220[loc]
+## JSON value set | single | on= crates/forge-core/src/json_edit.rs:188 | os= forge_core::json_edit
+  def: a JSON value set at a key path, always or only when absent
+  impl: forge-core/src/json_edit.rs:188[loc] forge-core/src/json_edit.rs:193[loc]
+## YAML text with a key added | single | on= crates/forge-apply/src/setup/edit.rs:71 | os= forge_apply::setup::edit
+  def: a YAML text with a key added at the top or per list item
+  impl: forge-apply/src/setup/edit.rs:71[loc]
+## accepted setup | single | on= crates/forge-apply/src/setup/mod.rs:108 | os= forge_apply::setup
+  def: an accepted setup written and run, put back on failure
+  impl: forge-apply/src/setup/mod.rs:108[loc] forge-apply/src/setup/mod.rs:125[loc]
+  F ERR defect forge-apply/src/setup/mod.rs:149 | put_back discards perform_all's error, and snapshots files with read_to_string().ok(): a non-UTF-8 file reads as absent both before and after, so it is never re
+  F DOC defect forge-apply/src/setup/mod.rs:128 | SetupFailure.failed is documented as the failing action's text, and proposal-time failures use the failing action's text, but accept uses the proposal's `failed
+  F ERR smell forge-apply/src/setup/mod.rs:125 | accepted setup written and run, put back on failure: put_back result discarded (`let _ =`); non-UTF-8 files read as absent so never restored; the failure text i
+  F SIZE smell forge-apply/src/setup/mod.rs:125 | accepted setup written and run, put back on failure: put_back result discarded (`let _ =`); non-UTF-8 files read as absent so never restored; the failure text i
+## accepted setup that failed | single | on= crates/forge-apply/src/setup/mod.rs:94 | os= forge_apply::setup
+  def: the failure of an accepted setup and its text
+  impl: forge-apply/src/setup/mod.rs:94[own]
+  F DOC defect forge-apply/src/setup/mod.rs:128 | SetupFailure.failed is documented as the failing action's text, and proposal-time failures use the failing action's text, but accept uses the proposal's `failed
+## actual state of a level | single | on= crates/forge-apply/src/actual.rs:22 | os= forge_apply::actual
+  def: the files as they are on disk, read once each, lazily, by path
+  impl: forge-apply/src/actual.rs:1[own] forge-apply/src/actual.rs:22[own] forge-apply/src/actual.rs:29[loc]
+## artifact change | single | on= crates/forge-apply/src/change.rs:116 | os= forge_apply::change
+  def: one artifact change: what it does to its file and what it leaves at its path
+  impl: forge-apply/src/change.rs:116[own] forge-apply/src/change.rs:17[own] forge-apply/src/change.rs:66[own] forge-apply/src/change.rs:82[loc]
+  F NAME smell forge-apply/src/change.rs:116 | ADR 0026 renames 10's diff unit 'change' to 'artifact change'; the type is still Change (its doc cites spec 10 "Artifact change").
+  F DR4 smell forge-apply/src/change.rs:132 | Meaning carried by bools and Options: Change.stuck, Recorded file_created/created, Desired.meta None for the empty state.
+## artifacts of tool config facets | single | on= crates/forge-apply/src/desired/tools.rs:122 | os= forge_apply::desired::tools
+  def: the artifacts a tool config's include lines and owned keys give
+  impl: forge-apply/src/desired/tools.rs:122[loc] forge-apply/src/desired/tools.rs:135[loc]
+## assertion about load issues | single | on= crates/forge-tests/src/state.rs:119 | os= forge_tests::state
+  def: test assertions that packs load, or that a load issue is at a pointer, in a file or says a text
+  impl: forge-tests/src/state.rs:119[loc] forge-tests/src/state.rs:127[loc] forge-tests/src/state.rs:140[loc] forge-tests/src/state.rs:154[loc] forge-tests/src/state.rs:165[loc]
+  F DEAD smell forge-tests/src/state.rs:127 | assertion a load issue in a file saying a text: no caller in src or tests
+  F VIS smell forge-tests/src/state.rs:119 | load issues that make validate exit 1: pub, no test calls it directly
+## ast-grep rule naming a catalogue entry, as written | single | on= crates/forge-packs/src/wire/catalogue.rs:38 | os= forge_packs::wire::catalogue
+  def: the ast-grep rule a catalogue uses to name its entries
+  impl: forge-packs/src/wire/catalogue.rs:38[own]
+## ast-grep rule naming a test block | single | on= crates/forge-packs/src/model/data.rs:161 | os= forge_packs::model::data
+  def: the test-block data: the ast-grep rule that names a test block and what it matches
+  impl: forge-packs/src/model/data.rs:161[own] forge-packs/src/model/data.rs:188[own]
+## base a check compares against | single | on= crates/forge-packs/src/model/items.rs:278 | os= forge_packs::model::items
+  def: the base (head, branch) an enforcement compares against
+  impl: forge-packs/src/model/items.rs:278[own] forge-packs/src/model/items.rs:532[loc]
+## base: branch excludes a rule fix | single | on= crates/forge-packs/src/load/checks.rs:290 | os= forge_packs::load::checks
+  def: the check that a rule comparing with the branch base has no fix
+  impl: forge-packs/src/load/checks.rs:290[loc]
+## bundled pack directory holding only child packs | single | on= crates/forge-packs/src/load/layout/tree.rs:30 | os= forge_packs::load::layout::tree
+  def: a bundled pack directory that holds child packs and no pack.yaml
+  impl: forge-packs/src/load/layout/tree.rs:30[loc]
+## bytes and text of a pack file | single | on= crates/forge-packs/src/source.rs:26 | os= forge_packs::source
+  def: the bytes or text of one pack file
+  impl: forge-packs/src/source.rs:191[loc] forge-packs/src/source.rs:26[own] forge-packs/src/source.rs:35[loc]
+  F ERR smell forge-packs/src/source.rs:191 | FileRef::read re-reads a project file from disk (not the loaded bytes, DR9) and turns every failure into None; callers unwrap_or_default to an empty text, so `f
+  F DR9 smell forge-packs/src/source.rs:191 | text of a pack file: re-reads a project file from disk instead of the loaded bytes; every failure becomes None (callers unwrap_or_default to ''); Project with r
+## capability and setup files compiled | single | on= crates/forge-packs/src/load/items/setup.rs:1 | os= forge_packs::load::items::setup
+  def: the loader module compiling capability and setup files
+  impl: forge-packs/src/load/items/setup.rs:1[own]
+## capability file as written | single | on= crates/forge-packs/src/wire/capability.rs:12 | os= forge_packs::wire::capability
+  def: the wire shape of a capability file
+  impl: forge-packs/src/wire/capability.rs:1[own] forge-packs/src/wire/capability.rs:12[own]
+## catalogue cases | single | on= crates/forge-app/src/pack/catalogue.rs:1 | os= forge_app::pack::catalogue
+  def: a catalogue's cases: the case's files written to a directory, the entries in reach of `at` listed, as case lines
+  impl: forge-app/src/pack/catalogue.rs:1[own] forge-app/src/pack/catalogue.rs:36[loc]
+  F ERR smell forge-app/src/pack/catalogue.rs:36 | case lines of a catalogue: remove_dir_all error ignored
+## catalogue entry | single | on= crates/forge-check/src/catalogue.rs:14 | os= forge_check::catalogue
+  def: one entry a catalogue lists from the project, and the order of entries
+  impl: forge-check/src/catalogue.rs:14[own] forge-check/src/catalogue.rs:96[loc]
+## catalogue file as written | single | on= crates/forge-packs/src/wire/catalogue.rs:15 | os= forge_packs::wire::catalogue
+  def: the wire shape of a catalogue file
+  impl: forge-packs/src/wire/catalogue.rs:1[own] forge-packs/src/wire/catalogue.rs:15[own]
+## child packs of each pack | single | on= crates/forge-packs/src/load/packs.rs:43 | os= forge_packs::load::packs
+  def: the child packs a pack directory holds, and their lineage check
+  impl: forge-packs/src/load/packs.rs:43[loc] forge-packs/src/load/packs.rs:58[loc]
+  F DUP smell forge-packs/src/load/packs.rs:58 | check_lineage reports the root pack not loaded and the parent not loaded separately; for a two-level pack they are the same pack, giving two issues, one without
+## code entry by kind and name | single | on= crates/forge-packs/src/catalog.rs:122 | os= forge_packs::catalog
+  def: a loaded code entry looked up by its kind and name, and the list of all of them
+  impl: forge-packs/src/catalog.rs:122[loc] forge-packs/src/catalog.rs:127[loc]
+## code entry data, roles and tools resolved | single | on= crates/forge-packs/src/load/code.rs:96 | os= forge_packs::load::code
+  def: the check that a code entry's data names, roles and tools exist
+  impl: forge-packs/src/load/code.rs:96[loc]
+  F GAP smell forge-packs/src/load/code.rs:95 | 02.45: no test gives a code entry an unknown data name, role or tool
+## code rename as written | single | on= crates/forge-packs/src/wire/tool.rs:189 | os= forge_packs::wire::tool
+  def: a tool code's rename across versions as written
+  impl: forge-packs/src/wire/tool.rs:189[own]
+## code since as written | single | on= crates/forge-packs/src/wire/tool.rs:183 | os= forge_packs::wire::tool
+  def: a tool code's first version as written
+  impl: forge-packs/src/wire/tool.rs:183[own]
+## command an accepted setup runs | single | on= crates/forge-apply/src/setup/mod.rs:41 | os= forge_apply::setup
+  def: the command an accepted setup runs and the files it may change
+  impl: forge-apply/src/setup/mod.rs:41[own] forge-apply/src/setup/mod.rs:48[own]
+## command and call matchers of a guard | single | on= crates/forge-packs/src/model/guard.rs:1 | os= forge_packs::model::guard
+  def: what a policy's command guards and behaviours match: command matchers, call matchers and behaviours, read once
+  impl: forge-packs/src/model/guard.rs:1[own]
+## comment-line prefixes of a language's files | single | on= crates/forge-packs/src/model/data.rs:44 | os= forge_packs::model::data
+  def: the comment line prefixes per language in test-block data
+  impl: forge-packs/src/model/data.rs:44[own]
+## commit-time check | single | on= crates/forge-apply/src/desired/commit.rs:33 | os= forge_apply::desired::commit
+  def: git's pre-commit hook where the project uses no hook manager, else a block in the first hook manager's file
+  impl: forge-apply/src/desired/commit.rs:1[own] forge-apply/src/desired/commit.rs:33[own] forge-apply/src/desired/commit.rs:64[loc]
+  F ERR defect forge-apply/src/desired/commit.rs:76 | An unreadable manager file, or a manager YAML that does not parse, returns None from artifact(): no block, no git hook and no word to the person.
+  F DUP drift forge-apply/src/desired/commit.rs:81 | "pre-commit" is spelled in the builder and again as record.rs COMMIT_HOOK.
+  F LIT smell forge-apply/src/desired/commit.rs:64 | commit-time check artifact of a repository: Literal "pre-commit" re-stated (record.rs COMMIT_HOOK); read errors and path errors `.ok()?` drop the commit check s
+## conditions nested in a wire condition | single | on= crates/forge-packs/src/wire/condition.rs:62 | os= forge_packs::wire::condition
+  def: the conditions under a wire condition, with whether each is under a not
+  impl: forge-packs/src/wire/condition.rs:62[own] forge-packs/src/wire/condition.rs:63[loc]
+## confirmation of changes needing a yes | single | on= crates/forge-app/src/writing.rs:31 | os= forge_app::writing
+  def: the yes the person gives to shared changes before they are written
+  impl: forge-app/src/writing.rs:31[own]
+  F DR5 smell forge-app/src/writing.rs:31 | confirmation of changes needing a yes: `_ =>` over Reply; 'cancelled; nothing written' also in apply/mod.rs:96
+  F DUP smell forge-app/src/writing.rs:31 | confirm and propose each split Attended/Absent and yes; 'cancelled; nothing written' literal twice.
+  F LIT smell forge-app/src/writing.rs:31 | confirmation of changes needing a yes: `_ =>` over Reply; 'cancelled; nothing written' also in apply/mod.rs:96
+## context of a pack test's cases | single | on= crates/forge-app/src/pack/mod.rs:124 | os= forge_app::pack
+  def: what every case of a pack test shares: catalog, places, installs
+  impl: forge-app/src/pack/mod.rs:124[own]
+## copy name and original | single | on= crates/forge-packs/src/model/files.rs:403 | os= forge_packs::model::files
+  def: the copy form of a files enforcement: a copy's name and its original
+  impl: forge-packs/src/model/files.rs:403[own]
+## cross-field checks of a rule file | single | on= crates/forge-packs/src/load/checks.rs:27 | os= forge_packs::load::checks
+  def: a rule's checks where one field's allowed values depend on another or on the tools and data it names
+  impl: forge-packs/src/load/checks.rs:1[own] forge-packs/src/load/checks.rs:20[loc] forge-packs/src/load/checks.rs:27[own]
+  F DR1 smell forge-packs/src/load/checks.rs:27 | cross-field checks of a rule file: runs on the wire RuleFile after the compiled parts; checks re-match wire variants already compiled in items/rule.rs (parse tw
+## data name read by an item | single | on= crates/forge-packs/src/load/mod.rs:162 | os= forge_packs::load
+  def: a data name an item reads, marked consumed at load
+  impl: forge-packs/src/load/mod.rs:162[loc]
+## dependency an enforcement needs | single | on= crates/forge-packs/src/wire/rule.rs:84 | os= forge_packs::wire::rule
+  def: the packages an enforcement needs installed, as written
+  impl: forge-packs/src/wire/rule.rs:84[own]
+## dependency source as written | single | on= crates/forge-packs/src/wire/ecosystem.rs:68 | os= forge_packs::wire::ecosystem
+  def: a dependency source and its read steps as written
+  impl: forge-packs/src/wire/ecosystem.rs:68[own] forge-packs/src/wire/ecosystem.rs:82[own]
+  F DR4 smell forge-packs/src/wire/ecosystem.rs:74 | Markers are Option<True> elsewhere but DepSource.strict/replaces and Grep.ignore_case are Option<bool>; usage is Option<Option<Usage>> (absent/null/value); Rang
+## depth of an item's owner | single | on= crates/forge-packs/src/model/mod.rs:65 | os= forge_packs::model
+  def: how many packs deep an item's owner sits
+  impl: forge-packs/src/model/mod.rs:55[loc] forge-packs/src/model/mod.rs:65[own]
+## desired state and change set | single | on= crates/forge-app/src/pipeline.rs:158 | os= forge_app::pipeline
+  def: a command's desired state and the change set it gives
+  impl: forge-app/src/pipeline.rs:158[own]
+## desired state that cannot be built | single | on= crates/forge-apply/src/desired/mod.rs:105 | os= forge_apply::desired
+  def: the failure of building a desired state
+  impl: forge-apply/src/desired/mod.rs:105[own]
+## diff that cannot be computed | single | on= crates/forge-apply/src/diff/mod.rs:23 | os= forge_apply::diff
+  def: the failure of the diff
+  impl: forge-apply/src/diff/mod.rs:23[own]
+## difference between actual state and record | single | on= crates/forge-apply/src/change.rs:138 | os= forge_apply::change
+  def: the drift: how the actual state departs from the record, and why a block counts as modified
+  impl: forge-apply/src/change.rs:138[own] forge-apply/src/change.rs:147[own]
+## domain built from the wire types | single | on= crates/forge-packs/src/model/mod.rs:1 | os= forge_packs::model
+  def: what the loader produces from the wire types, once (design rule 1)
+  impl: forge-packs/src/model/mod.rs:1[own]
+## ecosystem entry as written | single | on= crates/forge-packs/src/wire/ecosystem.rs:33 | os= forge_packs::wire::ecosystem
+  def: an ecosystem entry of ecosystem.yaml as written
+  impl: forge-packs/src/wire/ecosystem.rs:33[own]
+## ecosystem file as written | single | on= crates/forge-packs/src/wire/ecosystem.rs:18 | os= forge_packs::wire::ecosystem
+  def: the wire shape of an ecosystem.yaml
+  impl: forge-packs/src/wire/ecosystem.rs:1[own] forge-packs/src/wire/ecosystem.rs:18[own]
+## emptied .forge directories removed | single | on= crates/forge-apply/src/write.rs:100 | os= forge_apply::write
+  def: the writer's pruning of .forge directories a deletion emptied
+  impl: forge-apply/src/write.rs:100[loc]
+  F INV6 smell forge-apply/src/write.rs:100 | The writer deletes directories that are not Changes (and record writes are not Changes either); INV6 says every file apply touches is a Change.
+  F ERR smell forge-apply/src/write.rs:100 | emptied .forge directories removed: Deletes directories that are no Change; remove_dir errors end the walk silently; `.forge` spelled again (FORGE_DIR).
+## enforcements of one kind per rule | single | on= crates/forge-packs/src/load/checks.rs:64 | os= forge_packs::load::checks
+  def: the load check limiting a rule to one enforcement of each kind per tool
+  impl: forge-packs/src/load/checks.rs:64[loc]
+## engine decider a guard names | single | on= crates/forge-packs/src/model/items.rs:766 | os= forge_packs::model::items
+  def: the engine decider a policy guard calls by name
+  impl: forge-packs/src/model/items.rs:766[own]
+## entry names a catalogue case lists | single | on= crates/forge-app/src/pack/catalogue.rs:16 | os= forge_app::pack::catalogue
+  def: the entry names in reach of a catalogue case's `at`
+  impl: forge-app/src/pack/catalogue.rs:16[loc]
+## env atom as written | single | on= crates/forge-packs/src/wire/condition.rs:145 | os= forge_packs::wire::condition
+  def: the wire form of an environment condition atom
+  impl: forge-packs/src/wire/condition.rs:145[own]
+## every name an item may reference | single | on= crates/forge-packs/src/load/cond.rs:26 | os= forge_packs::load::cond
+  def: the set of names an item may reference in its conditions
+  impl: forge-packs/src/load/cond.rs:26[own]
+## evidence of a library as written | single | on= crates/forge-packs/src/wire/ecosystem.rs:122 | os= forge_packs::wire::ecosystem
+  def: the library and publishing evidence an ecosystem writes
+  impl: forge-packs/src/wire/ecosystem.rs:122[own] forge-packs/src/wire/ecosystem.rs:130[own]
+## fact declaration as written | single | on= crates/forge-packs/src/wire/ecosystem.rs:49 | os= forge_packs::wire::ecosystem
+  def: a fact declaration and its signals as written
+  impl: forge-packs/src/wire/ecosystem.rs:49[own] forge-packs/src/wire/ecosystem.rs:57[own]
+## fields of a bundled tool file | single | on= crates/forge-tests/src/fixtures.rs:184 | os= forge_tests::fixtures
+  def: a test fixture building a bundled tool file
+  impl: forge-tests/src/fixtures.rs:184[loc]
+## file a fix rewrote with its bytes before | single | on= crates/forge-check/src/exec/mod.rs:343 | os= forge_check::exec
+  def: a file a rule fix rewrote, with its bytes before, to put back
+  impl: forge-check/src/exec/mod.rs:343[own]
+## file apply cannot read | single | on= crates/forge-apply/src/actual.rs:12 | os= forge_apply::actual
+  def: the failure of reading a file apply touches
+  impl: forge-apply/src/actual.rs:12[own]
+## file edit a setup action proposes | single | on= crates/forge-sdk/src/setup.rs:41 | os= forge_sdk::setup
+  def: the file edit a setup-action extension returns
+  impl: forge-sdk/src/setup.rs:41[own]
+## file set selection | single | on= crates/forge-packs/src/model/files.rs:296 | os= forge_packs::model::files
+  def: which files a file set covers
+  impl: forge-packs/src/model/files.rs:296[own]
+  F DR4 smell forge-packs/src/model/files.rs:299 | Option<Vec<String>> where absent means 'the rule's files' in three Catalog types (also raw strings, see DR1).
+## file shape of a JSON field | single | on= crates/forge-packs/src/model/tool_reader.rs:327 | os= forge_packs::model::tool_reader
+  def: the wire shape of JSON field as a support file writes it
+  impl: forge-packs/src/model/tool_reader.rs:327[glu]
+## file shape of a behaviour | single | on= crates/forge-packs/src/model/guard.rs:336 | os= forge_packs::model::guard
+  def: the wire shape of behaviour as a support file writes it
+  impl: forge-packs/src/model/guard.rs:336[glu]
+## file shape of a block | single | on= crates/forge-packs/src/model/files.rs:203 | os= forge_packs::model::files
+  def: the wire shape of block as a support file writes it
+  impl: forge-packs/src/model/files.rs:203[glu]
+## file shape of a call matcher | single | on= crates/forge-packs/src/model/guard.rs:264 | os= forge_packs::model::guard
+  def: the wire shape of call matcher as a support file writes it
+  impl: forge-packs/src/model/guard.rs:264[glu]
+## file shape of a candidate | single | on= crates/forge-packs/src/model/tool_serve.rs:109 | os= forge_packs::model::tool_serve
+  def: the wire shape of candidate as a support file writes it
+  impl: forge-packs/src/model/tool_serve.rs:109[glu]
+## file shape of a command matcher | single | on= crates/forge-packs/src/model/guard.rs:144 | os= forge_packs::model::guard
+  def: the wire shape of command matcher as a support file writes it
+  impl: forge-packs/src/model/guard.rs:144[glu]
+## file shape of a command model | single | on= crates/forge-packs/src/model/command.rs:548 | os= forge_packs::model::command
+  def: the wire shape of command model as a support file writes it
+  impl: forge-packs/src/model/command.rs:548[glu]
+## file shape of a field | single | on= crates/forge-packs/src/model/tool_reader.rs:316 | os= forge_packs::model::tool_reader
+  def: the wire shape of field as a support file writes it
+  impl: forge-packs/src/model/tool_reader.rs:316[glu]
+## file shape of a files enforcement | single | on= crates/forge-packs/src/model/files.rs:59 | os= forge_packs::model::files
+  def: the wire shape of files enforcement as a support file writes it
+  impl: forge-packs/src/model/files.rs:59[glu]
+## file shape of a location | single | on= crates/forge-packs/src/model/tool_config.rs:84 | os= forge_packs::model::tool_config
+  def: the wire shape of location as a support file writes it
+  impl: forge-packs/src/model/tool_config.rs:84[glu]
+## file shape of a package pin | single | on= crates/forge-packs/src/model/tool_provision.rs:53 | os= forge_packs::model::tool_provision
+  def: the wire shape of package pin as a support file writes it
+  impl: forge-packs/src/model/tool_provision.rs:53[glu]
+## file shape of a release pin | single | on= crates/forge-packs/src/model/tool_provision.rs:42 | os= forge_packs::model::tool_provision
+  def: the wire shape of release pin as a support file writes it
+  impl: forge-packs/src/model/tool_provision.rs:42[glu]
+## file shape of a shell script option | single | on= crates/forge-packs/src/model/command.rs:583 | os= forge_packs::model::command
+  def: the wire shape of shell script option as a support file writes it
+  impl: forge-packs/src/model/command.rs:583[glu]
+## file shape of a wrapper | single | on= crates/forge-packs/src/model/command.rs:573 | os= forge_packs::model::command
+  def: the wire shape of wrapper as a support file writes it
+  impl: forge-packs/src/model/command.rs:573[glu]
+## file shape of a written file | single | on= crates/forge-packs/src/model/tool_reader.rs:156 | os= forge_packs::model::tool_reader
+  def: the wire shape of written file as a support file writes it
+  impl: forge-packs/src/model/tool_reader.rs:156[glu]
+## file shape of an example | single | on= crates/forge-packs/src/model/tool_audit.rs:42 | os= forge_packs::model::tool_audit
+  def: the wire shape of example as a support file writes it
+  impl: forge-packs/src/model/tool_audit.rs:42[glu]
+## file shape of base copy | single | on= crates/forge-packs/src/model/tool_reader.rs:199 | os= forge_packs::model::tool_reader
+  def: the wire shape of base copy as a support file writes it
+  impl: forge-packs/src/model/tool_reader.rs:199[glu]
+## file shape of example config | single | on= crates/forge-packs/src/model/tool_audit.rs:27 | os= forge_packs::model::tool_audit
+  def: the wire shape of example config as a support file writes it
+  impl: forge-packs/src/model/tool_audit.rs:27[glu]
+## file shape of example config entry | single | on= crates/forge-packs/src/model/tool_audit.rs:35 | os= forge_packs::model::tool_audit
+  def: the wire shape of example config entry as a support file writes it
+  impl: forge-packs/src/model/tool_audit.rs:35[glu]
+## file shape of example word | single | on= crates/forge-packs/src/model/tool_audit.rs:18 | os= forge_packs::model::tool_audit
+  def: the wire shape of example word as a support file writes it
+  impl: forge-packs/src/model/tool_audit.rs:18[glu]
+## file shape of expose | single | on= crates/forge-packs/src/model/tool_provision.rs:65 | os= forge_packs::model::tool_provision
+  def: the wire shape of expose as a support file writes it
+  impl: forge-packs/src/model/tool_provision.rs:65[glu]
+## file shape of json read | single | on= crates/forge-packs/src/model/tool_reader.rs:336 | os= forge_packs::model::tool_reader
+  def: the wire shape of json read as a support file writes it
+  impl: forge-packs/src/model/tool_reader.rs:336[glu]
+## file shape of kept blocks | single | on= crates/forge-packs/src/model/tool_reader.rs:148 | os= forge_packs::model::tool_reader
+  def: the wire shape of kept blocks as a support file writes it
+  impl: forge-packs/src/model/tool_reader.rs:148[glu]
+## file shape of native candidate | single | on= crates/forge-packs/src/model/tool_serve.rs:93 | os= forge_packs::model::tool_serve
+  def: the wire shape of native candidate as a support file writes it
+  impl: forge-packs/src/model/tool_serve.rs:93[glu]
+## file shape of nested commands | single | on= crates/forge-packs/src/model/command.rs:613 | os= forge_packs::model::command
+  def: the wire shape of nested commands as a support file writes it
+  impl: forge-packs/src/model/command.rs:613[glu]
+## file shape of option classes | single | on= crates/forge-packs/src/model/command.rs:208 | os= forge_packs::model::command
+  def: the wire shape of option classes as a support file writes it
+  impl: forge-packs/src/model/command.rs:208[glu]
+## file shape of platform names | single | on= crates/forge-packs/src/model/tool_serve.rs:50 | os= forge_packs::model::tool_serve
+  def: the wire shape of platform names as a support file writes it
+  impl: forge-packs/src/model/tool_serve.rs:50[glu]
+## file shape of project candidate | single | on= crates/forge-packs/src/model/tool_serve.rs:86 | os= forge_packs::model::tool_serve
+  def: the wire shape of project candidate as a support file writes it
+  impl: forge-packs/src/model/tool_serve.rs:86[glu]
+## file shape of provision | single | on= crates/forge-packs/src/model/tool_provision.rs:119 | os= forge_packs::model::tool_provision
+  def: the wire shape of provision as a support file writes it
+  impl: forge-packs/src/model/tool_provision.rs:119[glu]
+## file shape of quiet | single | on= crates/forge-packs/src/model/guard.rs:354 | os= forge_packs::model::guard
+  def: the wire shape of quiet as a support file writes it
+  impl: forge-packs/src/model/guard.rs:354[glu]
+## file shape of report | single | on= crates/forge-packs/src/model/tool_reader.rs:227 | os= forge_packs::model::tool_reader
+  def: the wire shape of report as a support file writes it
+  impl: forge-packs/src/model/tool_reader.rs:227[glu]
+## file shape of script candidate | single | on= crates/forge-packs/src/model/tool_serve.rs:101 | os= forge_packs::model::tool_serve
+  def: the wire shape of script candidate as a support file writes it
+  impl: forge-packs/src/model/tool_serve.rs:101[glu]
+## file shape of stdin reading | single | on= crates/forge-packs/src/model/command.rs:592 | os= forge_packs::model::command
+  def: the wire shape of stdin reading as a support file writes it
+  impl: forge-packs/src/model/command.rs:592[glu]
+## file shape of tool candidate | single | on= crates/forge-packs/src/model/tool_serve.rs:79 | os= forge_packs::model::tool_serve
+  def: the wire shape of tool candidate as a support file writes it
+  impl: forge-packs/src/model/tool_serve.rs:79[glu]
+## file shape of what a command interprets | single | on= crates/forge-packs/src/model/command.rs:603 | os= forge_packs::model::command
+  def: the wire shape of what a command interprets as a support file writes it
+  impl: forge-packs/src/model/command.rs:603[glu]
+## file stem of an item id | single | on= crates/forge-core/src/ids.rs:220 | os= forge_core::ids
+  def: the file name stem an item id is written under
+  impl: forge-core/src/ids.rs:220[loc]
+## files a setup in a unit touches | single | on= crates/forge-app/src/pipeline.rs:289 | os= forge_app::pipeline
+  def: the repository paths a setup touches in one unit
+  impl: forge-app/src/pipeline.rs:289[own]
+## files of a role a setup names | single | on= crates/forge-apply/src/setup/propose.rs:194 | os= forge_apply::setup::propose
+  def: the files of a role a setup names, parsed at proposal time
+  impl: forge-apply/src/setup/propose.rs:194[loc]
+  F DR1 smell forge-apply/src/setup/propose.rs:194 | A setup's role name is text, parsed at proposal time; an invalid name gives no files silently.
+## files_via as written | single | on= crates/forge-packs/src/wire/rule.rs:204 | os= forge_packs::wire::rule
+  def: the wire form of files_via: a data key or a tool word
+  impl: forge-packs/src/wire/rule.rs:204[own] forge-packs/src/wire/rule.rs:211[own] forge-packs/src/wire/rule.rs:217[own]
+## forbidden form | single | on= crates/forge-packs/src/model/files.rs:381 | os= forge_packs::model::files
+  def: the forbidden form of a files enforcement and where its finding is placed
+  impl: forge-packs/src/model/files.rs:381[own] forge-packs/src/model/files.rs:413[own]
+## forge diff text of a change set | single | on= crates/forge-app/src/writing.rs:20 | os= forge_app::writing
+  def: the unified diffs of a change set as `forge diff` shows them
+  impl: forge-app/src/writing.rs:20[loc] forge-app/src/writing.rs:25[loc]
+## forge pack commands | single | on= crates/forge-app/src/pack/mod.rs:1 | os= forge_app::pack
+  def: `forge pack validate | test | dump` and the published schemas
+  impl: forge-app/src/pack/mod.rs:1[own]
+## forge pack test | single | on= crates/forge-app/src/pack/test.rs:1 | os= forge_app::pack::test
+  def: `forge pack test`: every case run, each line reported as its case ends, the type services started and stopped
+  impl: forge-app/src/pack/test.rs:1[own] forge-app/src/pack/test.rs:47[tes]
+## forge remove | single | on= crates/forge-app/src/remove.rs:19 | os= forge_app::remove
+  def: `forge remove`: the change set of the empty desired state, read from the record and the disk alone, never the packs
+  impl: forge-app/src/remove.rs:1[own] forge-app/src/remove.rs:19[own] forge-app/src/remove.rs:75[loc]
+  F DR11 drift forge-app/src/remove.rs:63 | remove has code of its own: after diff(Desired::empty) it releases changes for files another record lists (keep_shared, other_records walking the state root), a
+## forge-apply crate root | single | on= crates/forge-apply/src/lib.rs:0 | os= forge_apply
+  def: the lib.rs of forge-apply: what the writer crate exports
+  impl: forge-apply/src/lib.rs:0[glu]
+## forge-packs crate root | single | on= crates/forge-packs/src/lib.rs:0 | os= forge_packs
+  def: the lib.rs of forge-packs: what the loader crate exports
+  impl: forge-packs/src/lib.rs:0[glu]
+## hash of a block's lines | single | on= crates/forge-apply/src/edit/block.rs:27 | os= forge_apply::edit::block
+  def: the hash of a block's lines, and the hash it gets once written
+  impl: forge-apply/src/edit/block.rs:27[loc] forge-apply/src/edit/block.rs:56[loc]
+## home pack of a bundled tool | single | on= crates/forge-packs/src/load/layout.rs:153 | os= forge_packs::load::layout
+  def: the check that a bundled tool named after a pack lives in that pack
+  impl: forge-packs/src/load/layout.rs:153[loc]
+  F GAP smell forge-packs/src/load/layout.rs:152 | 02.32: the refusal of a bundled tool defined outside the pack named after it is never exercised; s02_57 pins only that today's bundled set loads clean
+  F ERR defect forge-packs/src/load/layout.rs:153 | homes maps a pack's last segment to one PackId (BTreeMap collect keeps the last); several bundled packs share a leaf (mysql, mongodb, react, mcp, openapi), so a
+## hook manager Forge adds its commit check to | single | on= crates/forge-packs/src/model/data.rs:63 | os= forge_packs::model::data
+  def: a hook manager in engine data: its files, how it is seen installed, its hooks path and pre-commit pattern
+  impl: forge-packs/src/model/data.rs:101[dea] forge-packs/src/model/data.rs:63[own] forge-packs/src/model/data.rs:83[dea] forge-packs/src/model/data.rs:93[dea]
+  F DEAD defect forge-packs/src/model/data.rs:69 | HookManager.installed (Installed/Hook/HooksPath), .install and .name are read from pack data and validated, but nothing reads them: apply's commit check (the on
+## how a permission reaches Claude Code | single | on= crates/forge-packs/src/model/items.rs:699 | os= forge_packs::model::items
+  def: whether a policy's permission becomes a settings entry or a guard
+  impl: forge-packs/src/model/items.rs:699[own]
+## ids never collide across kinds | single | on= crates/forge-packs/src/load/found.rs:67 | os= forge_packs::load::found
+  def: pack, rule/policy and capability/catalogue ids never collide
+  impl: forge-packs/src/load/found.rs:67[loc]
+  F DR4 smell forge-packs/src/load/found.rs:67 | pack, rule/policy and capability/catalogue ids never collide: items as a positional [&Vec<Found>;5] array destructured by position
+## ignore file with patterns added | single | on= crates/forge-apply/src/setup/propose.rs:111 | os= forge_apply::setup::propose
+  def: an ignore file with the patterns it lacks added, and which ignore files an edit reaches
+  impl: forge-apply/src/setup/propose.rs:111[loc] forge-apply/src/setup/propose.rs:124[loc] forge-apply/src/setup/propose.rs:66[loc]
+  F   forge-apply/src/setup/propose.rs:117 | Placeholder drift: `{dir}` means the directory WITH a trailing '/' in setup ignore actions (crates/forge-apply/src/setup/propose.rs:117 format!("{d}/")) and wit
+## include of keys in a project's config | single | on= crates/forge-apply/src/desired/tools.rs:143 | os= forge_apply::desired::tools
+  def: the include line Forge proposes in a project's config for a tool
+  impl: forge-apply/src/desired/tools.rs:143[loc]
+## include setup of a tool | single | on= crates/forge-packs/src/model/support.rs:525 | os= forge_packs::model::support
+  def: the setup that proposes a tool's include line, and its id
+  impl: forge-packs/src/model/support.rs:525[loc]
+  F ERR smell forge-packs/src/model/support.rs:528 | An include setup id that does not parse is turned into 'no include setup', which forge-apply reports as 'NoPack' (wrong reason).
+  F DR5 smell forge-packs/src/model/support.rs:528 | An infallible id composition (<pack>/tools/<tool>, always valid by the id grammars) is written as format + parse + .ok(), so the type suggests a failure that ca
+## includes diffed | single | on= crates/forge-apply/src/diff/includes.rs:12 | os= forge_apply::diff::includes
+  def: the diff of tool config includes by config file: wanted include written as its setup proposes, stale one removed, whether keys hold
+  impl: forge-apply/src/diff/includes.rs:12[loc] forge-apply/src/diff/includes.rs:120[loc] forge-apply/src/diff/includes.rs:25[loc] forge-apply/src/diff/includes.rs:33[loc] forge-apply/src/diff/includes.rs:71[loc] forge-apply/src/diff/includes.rs:91[loc]
+  F ERR drift forge-apply/src/diff/includes.rs:53 | With edits pending but the resulting text equal to the original, includes_of returns without settling the record ops; entries_of settles them in the same situat
+  F ERR smell forge-apply/src/diff/includes.rs:33 | change of one tool config for includes: When edits exist but the text is unchanged, returns without settling c.out.ops: record ops silently dropped.
+## indentation of a text | single | on= crates/forge-core/src/json_edit.rs:34 | os= forge_core::json_edit
+  def: a line's indentation and a text's indentation unit
+  impl: forge-core/src/json_edit.rs:34[loc] forge-core/src/json_edit.rs:42[loc]
+## issue of a file under a graft-only directory | single | on= crates/forge-packs/src/load/layout/tree.rs:98 | os= forge_packs::load::layout::tree
+  def: the load issue for a file placed where only grafted packs may stand
+  impl: forge-packs/src/load/layout/tree.rs:98[loc]
+## issue reported once per directory | single | on= crates/forge-packs/src/load/layout/tree.rs:127 | os= forge_packs::load::layout::tree
+  def: a layout issue reported once for its directory rather than per file
+  impl: forge-packs/src/load/layout/tree.rs:127[loc]
+## item compiled at load | single | on= crates/forge-packs/src/load/items.rs:1 | os= forge_packs::load::items
+  def: an item file being compiled into its model, and the compiled items
+  impl: forge-packs/src/load/items.rs:1[own] forge-packs/src/load/items.rs:250[loc] forge-packs/src/load/items.rs:34[loc] forge-packs/src/load/items.rs:56[loc]
+## kinds of pack extension code | single | on= crates/forge-packs/src/model/code.rs:39 | os= forge_packs::model::code
+  def: the kinds of extension code (check, action, setup action, sandbox value...) as marker types, sealed
+  impl: forge-packs/src/model/code.rs:39[own] forge-packs/src/model/code.rs:48[loc] forge-packs/src/model/code.rs:52[own] forge-packs/src/model/code.rs:54[own] forge-packs/src/model/code.rs:63[loc]
+## launch candidates of a tool's serve section | single | on= crates/forge-packs/src/model/tool_serve.rs:1 | os= forge_packs::model::tool_serve
+  def: one way each to obtain a file or command a server needs, checked when the tool file is loaded
+  impl: forge-packs/src/model/tool_serve.rs:1[own]
+## level a setup command works on | single | on= crates/forge-app/src/project.rs:28 | os= forge_app::project
+  def: the level (project or user) a setup command works on
+  impl: forge-app/src/project.rs:28[own]
+## lines of a yaml list item | single | on= crates/forge-core/src/yaml.rs:107 | os= forge_core::yaml
+  def: the lines of a YAML list item and of the items of a top-level list
+  impl: forge-core/src/yaml.rs:107[own] forge-core/src/yaml.rs:118[loc]
+## load issue as JSON | single | on= crates/forge-app/src/pack/mod.rs:41 | os= forge_app::pack
+  def: a load issue written as JSON for `forge pack validate --json`
+  impl: forge-app/src/pack/mod.rs:41[loc]
+## load issues | single | on= crates/forge-packs/src/issues.rs:84 | os= forge_packs::issues
+  def: every problem found while loading packs or forge.yaml, each with file, JSON pointer, message and severity; the list and its accessors
+  impl: forge-packs/src/issues.rs:1[own] forge-packs/src/issues.rs:100[loc] forge-packs/src/issues.rs:105[loc] forge-packs/src/issues.rs:120[loc] forge-packs/src/issues.rs:164[glu] forge-packs/src/issues.rs:165[glu] forge-packs/src/issues.rs:166[loc] forge-packs/src/issues.rs:84[own] forge-packs/src/issues.rs:95[loc]
+  F VIS smell forge-packs/src/issues.rs:90 | Issues::has_errors, is_empty and warnings are pub but used only inside forge-packs; forge-app re-derives has_errors on the Vec.
+  F DR16 smell forge-packs/src/issues.rs:161 | Issues implements Display and std::error::Error by hand. DR16 asks for thiserror, and YamlError already shows the thiserror form for a list of problems.
+## load issues sorted and deduplicated | single | on= crates/forge-packs/src/issues.rs:143 | os= forge_packs::issues
+  def: the issue list put in order with duplicates dropped
+  impl: forge-packs/src/issues.rs:143[loc]
+## local_file atom as written | single | on= crates/forge-packs/src/wire/condition.rs:152 | os= forge_packs::wire::condition
+  def: the wire form of a local_file condition atom
+  impl: forge-packs/src/wire/condition.rs:152[own]
+## match of a pack regular expression | single | on= crates/forge-extensions/src/typescript/test_runners/edit.rs:225 | os= forge_extensions::typescript::test_runners::edit
+  def: whether and where a pack regular expression matches a text, with the backtracking-limit policy (error counts as no match)
+  impl: forge-extensions/src/typescript/test_runners/edit.rs:225[loc]
+  F DUP drift forge-packs/src/model/files.rs:157 | Pattern (values.rs:15) owns the policy 'a match past the backtracking limit counts as no match', but offers only is_match and firsts. Every caller that needs ca
+  F DUP drift forge-packs/src/model/values.rs:34 | Pattern documents the policy 'a match that exceeds the backtracking limit counts as no match' and owns is_match/firsts, but exposes regex() so six call sites re
+  F ERR defect forge-extensions/src/typescript/test_runners/edit.rs:226 | The runner edit's `object` pattern is pack data (RunnersValue.edit.object, a plain String). An invalid regex is never refused at load; single_end turns the comp
+## message of an undefined field | single | on= crates/forge-packs/src/wire/mod.rs:212 | os= forge_packs::wire
+  def: the load message for a field the wire type does not define
+  impl: forge-packs/src/wire/mod.rs:212[loc]
+  F NAME smell forge-packs/src/wire/mod.rs:212 | schema_errors is also used for pack settings sections and data files, where 'not a field of this file kind' is wrong.
+## name an item references | single | on= crates/forge-packs/src/load/cond.rs:41 | os= forge_packs::load::cond
+  def: a reference by name from an item to a role, tool, data, code entry or other item, parsed and resolved against what is loaded
+  impl: forge-packs/src/load/cond.rs:103[loc] forge-packs/src/load/cond.rs:41[own] forge-packs/src/load/cond.rs:44[own] forge-packs/src/load/cond.rs:52[loc] forge-packs/src/load/cond.rs:78[loc]
+## name of an item kind parsed from text | single | on= crates/forge-packs/src/load/cond.rs:44 | os= forge_packs::load::cond
+  def: an item kind's name parsed from a reference's text
+  impl: forge-packs/src/load/cond.rs:44[loc]
+## norms files | single | on= crates/forge-apply/src/desired/norms.rs:1 | os= forge_apply::desired::norms
+  def: one norms file per active pack for the norms holding in all its units, one per distinct narrower unit set, and their content
+  impl: forge-apply/src/desired/norms.rs:1[own] forge-apply/src/desired/norms.rs:137[loc] forge-apply/src/desired/norms.rs:71[loc] forge-apply/src/desired/norms.rs:78[loc]
+## one literal path a rule scope names | single | on= crates/forge-packs/src/load/items/rule.rs:173 | os= forge_packs::load::items::rule
+  def: the single literal path a rule scope names, if it names one
+  impl: forge-packs/src/load/items/rule.rs:173[loc]
+## one load issue | single | on= crates/forge-packs/src/issues.rs:60 | os= forge_packs::issues
+  def: one load problem in one file at a JSON pointer, recorded as error or warning
+  impl: forge-packs/src/issues.rs:124[loc] forge-packs/src/issues.rs:134[loc] forge-packs/src/issues.rs:138[loc] forge-packs/src/issues.rs:60[own]
+## one setup step on the overlay | single | on= crates/forge-apply/src/setup/propose.rs:135 | os= forge_apply::setup::propose
+  def: one setup action's step performed on the overlay and the files it changes
+  impl: forge-apply/src/setup/propose.rs:135[loc] forge-apply/src/setup/propose.rs:86[loc] forge-apply/src/setup/propose.rs:98[loc]
+  F ERR smell forge-apply/src/setup/propose.rs:155 | A template's bytes go through from_utf8_lossy: a binary template is written corrupted.
+  F DR5 smell forge-apply/src/setup/propose.rs:135 | one setup step on the overlay: 44 lines; a binary template is mangled by from_utf8_lossy; `step.file().unwrap_or_default()` for kinds that always have one.
+  F ERR smell forge-apply/src/setup/propose.rs:135 | one setup step on the overlay: 44 lines; a binary template is mangled by from_utf8_lossy; `step.file().unwrap_or_default()` for kinds that always have one.
+  F SIZE smell forge-apply/src/setup/propose.rs:135 | one setup step on the overlay: 44 lines; a binary template is mangled by from_utf8_lossy; `step.file().unwrap_or_default()` for kinds that always have one.
+## overlay edits as changes | single | on= crates/forge-apply/src/setup/propose.rs:50 | os= forge_apply::setup::propose
+  def: the overlay's edits turned into proposed changes
+  impl: forge-apply/src/setup/propose.rs:50[own]
+  F DUP drift forge-apply/src/setup/propose.rs:52 | Overlay::changes repeats Differ::formatted (format bytes, fall back to the input on non-UTF-8 output).
+## overlay of the repository | single | on= crates/forge-apply/src/setup/propose.rs:20 | os= forge_apply::setup::propose
+  def: the repository as earlier setup actions left it: texts, existence and files set on the overlay
+  impl: forge-apply/src/setup/propose.rs:20[loc] forge-apply/src/setup/propose.rs:26[loc] forge-apply/src/setup/propose.rs:33[loc] forge-apply/src/setup/propose.rs:41[loc]
+## owned files a record lists | single | on= crates/forge-tests/src/record.rs:40 | os= forge_tests::record
+  def: a test helper listing the owned files a record holds
+  impl: forge-tests/src/record.rs:40[loc]
+## owned files and runtime directories diffed | single | on= crates/forge-apply/src/diff/files.rs:1 | os= forge_apply::diff::files
+  def: the diff of owned files and runtime directories, wanted and stale
+  impl: forge-apply/src/diff/files.rs:1[own] forge-apply/src/diff/files.rs:12[loc] forge-apply/src/diff/files.rs:24[loc] forge-apply/src/diff/files.rs:71[loc] forge-apply/src/diff/files.rs:95[loc]
+  F DR5 smell forge-apply/src/diff/files.rs:72 | Each stale_* takes a Recorded and returns Ok for kinds its caller already filtered out: the impossible case is representable.
+## owned keys in a project's config | single | on= crates/forge-apply/src/desired/tools.rs:174 | os= forge_apply::desired::tools
+  def: the keys Forge owns in a project's config for a tool
+  impl: forge-apply/src/desired/tools.rs:174[loc]
+## owner of a project-layer item | single | on= crates/forge-packs/src/load/found.rs:51 | os= forge_packs::load::found
+  def: whether a project-layer item belongs to a pack or the project, read from its id path
+  impl: forge-packs/src/load/found.rs:51[loc]
+## pack extensions compiled into this Forge | single | on= crates/forge-packs/src/model/code.rs:247 | os= forge_packs::model::code
+  def: the inventory of pack extensions and built-ins compiled into the binary and what each declares
+  impl: forge-packs/src/model/code.rs:247[own] forge-packs/src/model/code.rs:250[own] forge-packs/src/model/code.rs:253[loc] forge-packs/src/model/code.rs:257[own] forge-packs/src/model/code.rs:261[loc]
+## pack file as its wire type | single | on= crates/forge-packs/src/wire/mod.rs:309 | os= forge_packs::wire
+  def: a parsed pack file as its wire type, checked against its JSON schema
+  impl: forge-packs/src/wire/mod.rs:284[loc] forge-packs/src/wire/mod.rs:296[loc] forge-packs/src/wire/mod.rs:309[own]
+  F ERR drift forge-packs/src/wire/mod.rs:320 | A schema that does not compile silently disables validation in Reader::value and in data files; forge.yaml settings report the same failure as an issue.
+## pack file as shown | single | on= crates/forge-packs/src/issues.rs:21 | os= forge_packs::issues
+  def: a pack file as displayed to the person (path, origin)
+  impl: forge-packs/src/issues.rs:21[own] forge-packs/src/issues.rs:27[loc] forge-packs/src/issues.rs:37[loc] forge-packs/src/issues.rs:43[loc]
+## pack inputs of a load | single | on= crates/forge-packs/src/source.rs:147 | os= forge_packs::source
+  def: what a load reads: bundled packs alone or with a repository's .forge/, and whether bundled files are trusted
+  impl: forge-packs/src/source.rs:147[own] forge-packs/src/source.rs:169[loc] forge-packs/src/source.rs:174[loc] forge-packs/src/source.rs:183[loc]
+## pack of the extension an action runs | single | on= crates/forge-packs/src/model/items.rs:343 | os= forge_packs::model::items
+  def: the pack whose extension an action runs
+  impl: forge-packs/src/model/items.rs:343[loc]
+## packs and the items they hold | single | on= crates/forge-packs/src/model/items.rs:1 | os= forge_packs::model::items
+  def: packs and the items they hold that the plan decides: rules, policies, capabilities, setups (model/items.rs)
+  impl: forge-packs/src/model/items.rs:1[own]
+  F SIZE smell forge-packs/src/model/items.rs:1 | model/items.rs is 1189 lines with 55 pub types: packs, norms, tool_off, rules and every enforcement wrapper, actions, fixes, rule tests, policies, guards, sandb
+## packs' whens name no own subtree and form no cycle | single | on= crates/forge-packs/src/load/packs.rs:124 | os= forge_packs::load::packs
+  def: the check that a pack's when names no pack of its own subtree and whens form no cycle
+  impl: forge-packs/src/load/packs.rs:124[own]
+## pair form | single | on= crates/forge-packs/src/model/files.rs:311 | os= forge_packs::model::files
+  def: the pair form of a files enforcement: groups, companion, file set and how it reports
+  impl: forge-packs/src/model/files.rs:311[own] forge-packs/src/model/files.rs:329[own] forge-packs/src/model/files.rs:340[own] forge-packs/src/model/files.rs:359[own]
+## permission rule | single | on= crates/forge-packs/src/model/items.rs:750 | os= forge_packs::model::items
+  def: a policy's permission rule for Claude Code
+  impl: forge-packs/src/model/items.rs:750[own]
+## permissions of an owned file | single | on= crates/forge-apply/src/artifact.rs:64 | os= forge_apply::artifact
+  def: the file mode an owned file is written with
+  impl: forge-apply/src/artifact.rs:64[own]
+  F DUP drift forge-apply/src/artifact.rs:67 | forge-app recognises git's hook by FileMode::Executable instead of Consent::Proposal(GitHook) or a typed field: any future executable owned file would read as t
+## phase of a run or file check | single | on= crates/forge-packs/src/model/items.rs:259 | os= forge_packs::model::items
+  def: the phase (lint, test...) a run or files enforcement belongs to, and whether an enforcement runs in a phase
+  impl: forge-packs/src/model/items.rs:259[own] forge-packs/src/model/items.rs:473[loc]
+## placeholders of a table pattern | single | on= crates/forge-packs/src/load/checks.rs:173 | os= forge_packs::load::checks
+  def: the {field} placeholders of a grep table pattern, regex quantifiers excluded
+  impl: forge-packs/src/load/checks.rs:173[own]
+## plugins the person's user settings enable | single | on= crates/forge-app/src/pipeline.rs:144 | os= forge_app::pipeline
+  def: The plugins the person's user settings enable (`enabledPlugins`, 10.35).
+  impl: forge-app/src/pipeline.rs:144[own]
+  F INV7 smell forge-app/src/pipeline.rs:144 | Claude Code's user settings file and its enabledPlugins key are read outside the host module; parse errors give no plugins.
+  F ERR smell forge-app/src/pipeline.rs:144 | Claude Code's settings.json and enabledPlugins read outside the host module (INV7); unreadable or invalid JSON becomes an empty set with no note.
+## policy file as written | single | on= crates/forge-packs/src/wire/policy.rs:15 | os= forge_packs::wire::policy
+  def: the wire shape of a policy file
+  impl: forge-packs/src/wire/policy.rs:1[own] forge-packs/src/wire/policy.rs:15[own] forge-tests/tests/forge/s04_rules/policies/file.rs:1[tes]
+## policy tests | single | on= crates/forge-packs/src/model/items.rs:832 | os= forge_packs::model::items
+  def: a policy's test cases, command cases among files
+  impl: forge-packs/src/model/items.rs:832[own] forge-packs/src/model/items.rs:844[own] forge-packs/src/model/items.rs:870[own]
+## project items written into .forge/ | single | on= crates/forge-tests/src/project.rs:254 | os= forge_tests::project
+  def: a test fixture writing project items into .forge/
+  impl: forge-tests/src/project.rs:242[del] forge-tests/src/project.rs:254[loc] forge-tests/src/project.rs:260[del]
+  F NAME smell forge-tests/src/project.rs:254 | A nameless Pack::new("") is used as a bag of project items.
+## project's active formatters | single | on= crates/forge-apply/src/desired/formatters.rs:1 | os= forge_apply::desired::formatters
+  def: a tool's formatting operation a rule binding everyone calls, run over what apply writes
+  impl: forge-apply/src/desired/formatters.rs:1[own]
+## public surface of forge-packs | single | on= crates/forge-packs/src/lib.rs:1 | os= forge_packs
+  def: what forge-packs exports, and items exported pub but used only inside it
+  impl: forge-packs/src/lib.rs:1[glu]
+  F VIS smell forge-packs/src/model/files.rs:260 | Block::ranges, Pattern::firsts, Tool::code_places, Tool::code_keys and NameSource::names are pub but used only inside forge-packs.
+  F VIS smell forge-packs/src/ids.rs:11 | 4 pub item(s) of forge_packs named by no other crate: ids::CommandId (re-export), ids::IdError (re-export), ids::NameKind, ids::NameError. They should be pub(cr
+  F VIS smell forge-packs/src/lib.rs:24 | 8 pub item(s) of forge_packs named by no other crate: FileRef (re-export), Atom (re-export), Condition (re-export), EvalTime (re-export), Node (re-export), Plan
+  F VIS smell forge-packs/src/model/condition.rs:384 | 1 pub item(s) of forge_packs named by no other crate: model::condition::Site. They should be pub(crate) or private (or removed if the crate does not use them ei
+  F VIS smell forge-packs/src/model/data.rs:44 | 3 pub item(s) of forge_packs named by no other crate: model::data::Comments, model::data::Installed, model::data::TestBlock. They should be pub(crate) or privat
+  F VIS smell forge-packs/src/model/files.rs:193 | 2 pub item(s) of forge_packs named by no other crate: model::files::Block, model::files::Names. They should be pub(crate) or private (or removed if the crate do
+  F VIS smell forge-packs/src/model/keys.rs:77 | 1 pub item(s) of forge_packs named by no other crate: model::keys::KeyOp. They should be pub(crate) or private (or removed if the crate does not use them either
+  F VIS smell forge-packs/src/model/support.rs:313 | 2 pub item(s) of forge_packs named by no other crate: model::support::CodePlaces, model::support::CommandModel. They should be pub(crate) or private (or removed
+  F VIS smell forge-packs/src/model/values.rs:13 | 2 pub item(s) of forge_packs named by no other crate: model::values::True (re-export), model::values::GlobEntry (re-export). They should be pub(crate) or privat
+  F VIS smell forge-packs/src/source.rs:26 | 1 pub item(s) of forge_packs named by no other crate: source::Content. They should be pub(crate) or private (or removed if the crate does not use them either).
+  F VIS smell forge-packs/src/model/support.rs:532 | Tool::code_places is pub but called only inside forge-packs; it is what keeps CodePlaces public (the c08 VIS finding at support.rs:313 cannot be applied without
+  F VIS smell forge-packs/src/model/data.rs:207 | EngineData's macro-generated pub fields comments and test_blocks, and HookManager.installed, are read by no other crate (other crates use comment_prefixes); the
+## reader of pack files | single | on= crates/forge-packs/src/wire/mod.rs:220 | os= forge_packs::wire
+  def: the reader that turns pack file bytes into parsed values once, and caches them
+  impl: forge-packs/src/wire/mod.rs:220[own] forge-packs/src/wire/mod.rs:236[loc] forge-packs/src/wire/mod.rs:264[loc] forge-packs/src/wire/mod.rs:275[loc]
+  F DEAD smell forge-packs/src/wire/mod.rs:296 | read_raw returns the typed value and its JSON, but both callers discard the JSON; project_sections then parses the same YAML a third time
+  F DR4 smell forge-packs/src/wire/mod.rs:225 | Reader keeps `trust_bundled: bool` built from the BundledChecks enum and hands the bool back to load/mod.rs.
+## record stores written | single | on= crates/forge-apply/src/write.rs:116 | os= forge_apply::write
+  def: the shared and machine record stores written after the changes
+  impl: forge-apply/src/write.rs:116[own] forge-apply/src/write.rs:62[own]
+  F ERR smell forge-apply/src/write.rs:116 | record stores written: An unreadable current record reads as absent (`.ok().flatten()`).
+## record version keys and plan fingerprint | single | on= crates/forge-apply/src/desired/meta.rs:18 | os= forge_apply::desired::meta
+  def: the record's Forge version key and the fingerprint of the plan it was written for
+  impl: forge-apply/src/desired/meta.rs:18[loc]
+  F DR2 smell forge-apply/src/desired/meta.rs:21 | forge-apply re-derives activity as `placement.at().is_some()` while RulePlan/PolicyPlan::is_active() exist (and meta.rs uses is_active() for policies two lines 
+## record written after changes | single | on= crates/forge-apply/src/change.rs:311 | os= forge_apply::change
+  def: the record written after apply changes
+  impl: forge-apply/src/change.rs:311[loc] forge-apply/src/change.rs:316[loc] forge-apply/src/change.rs:320[loc]
+  F RACE smell forge-apply/src/write.rs:168 | write() performs changes with an optimistic per-file check, then writes the record built from the record it LOADED plus its own done changes, without re-reading
+## records counted after a record | single | on= crates/forge-packs/src/model/grep.rs:93 | os= forge_packs::model::grep
+  def: how many data records a grep table pattern counts after one record
+  impl: forge-packs/src/model/grep.rs:93[own]
+## related form | single | on= crates/forge-packs/src/model/files.rs:425 | os= forge_packs::model::files
+  def: the related form of a files enforcement
+  impl: forge-packs/src/model/files.rs:425[own]
+## remove writes the empty desired state | single | on= crates/forge-apply/src/artifact.rs:183 | os= forge_apply::artifact
+  def: forge remove writes the change set of the empty desired state: it deletes every recorded owned file
+  impl: forge-apply/src/artifact.rs:183[loc]
+## replaces targets exist and are composed | single | on= crates/forge-packs/src/load/items.rs:130 | os= forge_packs::load::items
+  def: the check that a replaces target exists in a pack the replacing pack composes, and its namespace
+  impl: forge-packs/src/load/items.rs:130[loc] forge-packs/src/load/items.rs:170[loc] forge-packs/src/load/items.rs:178[loc]
+  F DUP drift forge-packs/src/load/items.rs:205 | The composition test is written inline twice; only Ctx::code_ref exempts project packs. | Composition decided twice with different exemptions: code_ref lets a p
+## reports needs a lint files run | single | on= crates/forge-packs/src/load/checks.rs:298 | os= forge_packs::load::checks
+  def: the load check that `reports` comes with a lint files run
+  impl: forge-packs/src/load/checks.rs:298[loc]
+## repository .forge/ tree | single | on= crates/forge-packs/src/source.rs:85 | os= forge_packs::source
+  def: the repository's .forge/ tree read as pack files
+  impl: forge-packs/src/source.rs:85[loc]
+## role file as written | single | on= crates/forge-packs/src/wire/role.rs:14 | os= forge_packs::wire::role
+  def: the wire shape of a role file
+  impl: forge-packs/src/wire/role.rs:1[own] forge-packs/src/wire/role.rs:14[own]
+## rule case judged | single | on= crates/forge-app/src/pack/judge.rs:1 | os= forge_app::pack::judge
+  def: a rule case judged as `forge check` judges a change, the findings its run reported, and its verdict
+  impl: forge-app/src/pack/judge.rs:1[own] forge-app/src/pack/judge.rs:146[loc] forge-app/src/pack/judge.rs:175[loc] forge-app/src/pack/judge.rs:245[loc] forge-app/src/pack/judge.rs:266[loc]
+  F DR5 smell forge-app/src/pack/judge.rs:287 | Expect::Fails returns early above, yet is matched again; and a missing `says` defaults to "", which every text contains, so the case would pass on anything.
+  F DR5 smell forge-app/src/pack/judge.rs:266 | verdict of a rule case: NoMatch|Fails arm where Fails was handled above; a missing `says` defaults to "" which every text contains
+  F ERR smell forge-app/src/pack/judge.rs:266 | verdict of a rule case: NoMatch|Fails arm where Fails was handled above; a missing `says` defaults to "" which every text contains
+  F LIT smell forge-app/src/pack/judge.rs:175 | a rule case's run with retries and the served comparison: retry count 0..2 bare
+## rule file as written | single | on= crates/forge-packs/src/wire/rule.rs:18 | os= forge_packs::wire::rule
+  def: the wire shape of a rule file
+  impl: forge-packs/src/wire/rule.rs:1[own] forge-packs/src/wire/rule.rs:18[own]
+## run-time condition of an enforcement | single | on= crates/forge-packs/src/model/items.rs:527 | os= forge_packs::model::items
+  def: the condition an enforcement is judged under at run time
+  impl: forge-packs/src/model/items.rs:527[loc]
+## schema errors of a value | single | on= crates/forge-packs/src/wire/mod.rs:161 | os= forge_packs::wire
+  def: a value's JSON-schema errors as pointer and message
+  impl: forge-packs/src/wire/mod.rs:161[own] forge-packs/src/wire/mod.rs:185[loc] forge-packs/src/wire/mod.rs:193[loc]
+## schema of a pattern | single | on= crates/forge-packs/src/model/values.rs:57 | os= forge_packs::model::values
+  def: the JSON schema and its name for a pack regular expression
+  impl: forge-packs/src/model/values.rs:57[loc] forge-packs/src/model/values.rs:61[loc] forge-packs/src/model/values.rs:65[loc]
+## schema of a template | single | on= crates/forge-packs/src/model/values.rs:213 | os= forge_packs::model::values
+  def: the JSON schema and its name for a {name} template
+  impl: forge-packs/src/model/values.rs:213[loc] forge-packs/src/model/values.rs:217[loc] forge-packs/src/model/values.rs:221[loc]
+## schema of an enum of documented words | single | on= crates/forge-packs/src/wire/mod.rs:71 | os= forge_packs::wire
+  def: the JSON schema of an enum whose words each carry documentation
+  impl: forge-packs/src/wire/mod.rs:71[loc]
+## segments of an id path | single | on= crates/forge-core/src/ids.rs:197 | os= forge_core::ids
+  def: the segments of a slash-separated id path
+  impl: forge-core/src/ids.rs:197[loc]
+## server runtime directory | single | on= crates/forge-apply/src/artifact.rs:157 | os= forge_apply::artifact
+  def: the runtime directory a server artifact gets
+  impl: forge-apply/src/artifact.rs:157[own]
+## session word of quiet | single | on= crates/forge-packs/src/model/guard.rs:361 | os= forge_packs::model::guard
+  def: the session word of a guard's quiet setting
+  impl: forge-packs/src/model/guard.rs:361[glu]
+## settings entries diffed | single | on= crates/forge-apply/src/diff/entries.rs:1 | os= forge_apply::diff::entries
+  def: the diff of settings entries by settings file: wanted entries added, unwanted recorded ones removed
+  impl: forge-apply/src/diff/entries.rs:1[own] forge-apply/src/diff/entries.rs:116[loc] forge-apply/src/diff/entries.rs:12[loc] forge-apply/src/diff/entries.rs:27[loc] forge-apply/src/diff/entries.rs:35[loc] forge-apply/src/diff/entries.rs:78[loc]
+  F DR5 smell forge-apply/src/diff/entries.rs:43 | A default audience for a file with neither wanted nor recorded entries, which files_of never yields.
+  F DR5 smell forge-apply/src/diff/entries.rs:116 | unwanted recorded settings entry removed: let-else return for a non-Entry record.
+## settings entries of policies | single | on= crates/forge-apply/src/desired/mod.rs:285 | os= forge_apply::desired
+  def: the settings entries permission and sandbox policies give
+  impl: forge-apply/src/desired/mod.rs:259[loc] forge-apply/src/desired/mod.rs:285[own]
+  F DR1 smell forge-apply/src/desired/mod.rs:287 | The pack's dotted sandbox key is split at use, though KeyPath says it is never parsed from the dotted form; a segment holding a dot cannot be expressed.
+  F INV7 smell forge-apply/src/desired/mod.rs:259 | settings entries of permission and sandbox policies: Re-derives activity as placement.at().is_some(); Claude Code settings keys (`permissions.deny/ask`).
+  F INV7 smell forge-apply/src/desired/mod.rs:285 | sandbox setting entry of a policy: Splits the pack's dotted key at use (`s.key.split('.')`), while KeyPath says it is never parsed from the dotted form.
+## settings file not editable | single | on= crates/forge-apply/src/diff/entries.rs:21 | os= forge_apply::diff::entries
+  def: the failure of a settings file that is not editable JSON
+  impl: forge-apply/src/diff/entries.rs:21[loc]
+## settings file text with settings added | single | on= crates/forge-extensions/src/python/pytest_settings/file.rs:229 | os= forge_extensions::python::pytest_settings::file
+  def: a test tool's settings file with Forge's settings added, by format
+  impl: forge-extensions/src/python/pytest_settings/file.rs:229[loc]
+## setup action's file edit written | single | on= crates/forge-apply/src/setup/mod.rs:178 | os= forge_apply::setup
+  def: one setup action's file edit written to disk now
+  impl: forge-apply/src/setup/mod.rs:178[own] forge-apply/src/setup/mod.rs:199[loc]
+  F DR7 smell forge-apply/src/setup/mod.rs:204 | Setup errors cross the crate boundary as String (write_action, SetupRunner::operation, SandboxValues::find) instead of a thiserror enum.
+## setup directory with templates | single | on= crates/forge-packs/src/load/layout.rs:86 | os= forge_packs::load::layout
+  def: a setup's directory and the template files it holds
+  impl: forge-packs/src/load/layout.rs:231[loc] forge-packs/src/load/layout.rs:86[own]
+  F DR4 smell forge-packs/src/load/layout.rs:234 | nested: bool picks the pack layout or the layer layout.
+## setup edits before a run | single | on= crates/forge-app/src/hook/runtime/edits.rs:61 | os= forge_app::hook::runtime::edits
+  def: setup edits made before a hook's run
+  impl: forge-app/src/hook/runtime/edits.rs:61[loc]
+  F NAME smell forge-app/src/hook/runtime/edits.rs:79 | A setup write failure is reported as HookError::Plan ('the plan could not be made').
+  F DR4 smell forge-app/src/hook/runtime/edits.rs:61 | setup edits before a run: (false, Some(claude)) bool pattern
+## setup file as written | single | on= crates/forge-packs/src/wire/setup.rs:13 | os= forge_packs::wire::setup
+  def: the wire shape of a setup file
+  impl: forge-packs/src/wire/setup.rs:1[own] forge-packs/src/wire/setup.rs:13[own]
+## setups proposed and accepted in a round | single | on= crates/forge-app/src/apply/round.rs:174 | os= forge_app::apply::round
+  def: the setups apply proposes and the person accepts in one round
+  impl: forge-app/src/apply/round.rs:174[loc]
+## shape error of a code entry | single | on= crates/forge-packs/src/load/code.rs:18 | os= forge_packs::load::code
+  def: the refusal of a code entry whose settings shape does not hold
+  impl: forge-packs/src/load/code.rs:18[loc]
+## shared state of a load | single | on= crates/forge-packs/src/load/mod.rs:64 | os= forge_packs::load
+  def: the load context: what is loaded so far, its issues and name resolution
+  impl: forge-packs/src/load/mod.rs:157[loc] forge-packs/src/load/mod.rs:64[own]
+## small validated values shared by item kinds | single | on= crates/forge-packs/src/model/values.rs:1 | os= forge_packs::model::values
+  def: the module of small validated values every item kind uses: regular expressions, glob lists, file patterns, places, templates
+  impl: forge-packs/src/model/values.rs:1[own]
+  F NAME smell forge-packs/src/model/values.rs:1 | model/values.rs is a grab-bag ("small validated values shared by every item kind"): regexes, glob lists, file patterns, places, templates, anchors and a KeyPath
+## step of a check run | single | on= crates/forge-packs/src/model/items.rs:552 | os= forge_packs::model::items
+  def: the step of a check run an enforcement is, and the run order of the steps
+  impl: forge-packs/src/model/items.rs:433[loc] forge-packs/src/model/items.rs:552[own] forge-packs/src/model/items.rs:563[own]
+## strict YAML of a pack file | single | on= crates/forge-packs/src/wire/mod.rs:229 | os= forge_packs::wire
+  def: a pack file's bytes parsed as strict YAML, its problems as load issues
+  impl: forge-packs/src/wire/mod.rs:229[loc] forge-packs/src/wire/mod.rs:246[loc] forge-packs/src/wire/mod.rs:250[loc]
+## structural edits of hook managers' files | single | on= crates/forge-apply/src/edit/mod.rs:0 | os= forge_apply::edit
+  def: the edits of hook managers' files apply shares with the project
+  impl: forge-apply/src/edit/mod.rs:0[glu] forge-apply/src/edit/mod.rs:1[glu]
+## text with the block added | single | on= crates/forge-apply/src/edit/block.rs:114 | os= forge_apply::edit::block
+  def: a text with a block inserted, replaced or removed
+  impl: forge-apply/src/edit/block.rs:114[loc] forge-apply/src/edit/block.rs:160[loc] forge-apply/src/edit/block.rs:168[loc]
+  F LIT smell forge-apply/src/edit/block.rs:123 | YAML child indentation 2 is a bare literal in three places.
+  F SIZE smell forge-apply/src/edit/block.rs:114 | text with the block added: 44 lines, nesting 4; default child indentation 2 as a bare literal.
+## the one diff | single | on= crates/forge-apply/src/diff/mod.rs:1 | os= forge_apply::diff
+  def: a desired state against the actual state and the record gives the change set
+  impl: forge-apply/src/diff/mod.rs:1[own] forge-apply/src/diff/mod.rs:121[loc] forge-apply/src/diff/mod.rs:42[loc] forge-apply/src/diff/mod.rs:68[loc]
+## this machine's side of the desired state | single | on= crates/forge-app/src/pipeline.rs:38 | os= forge_app::pipeline
+  def: the machine facts a desired state is built with (home, host, sandbox values, reviewer settings)
+  impl: forge-app/src/pipeline.rs:38[own] forge-app/src/pipeline.rs:54[loc] forge-app/src/pipeline.rs:84[loc]
+  F LIT smell forge-app/src/pipeline.rs:54 | this machine's side of the desired state: REVIEW_MODEL/REVIEW_EFFORT defaults beside host
+## tool | single | on= crates/forge-packs/src/load/support/tool.rs:1 | os= forge_packs::load::support::tool
+  def: a compiled tool file: its sections, readers and provision
+  impl: forge-packs/src/load/support/tool.rs:1[own]
+## tool codes as written | single | on= crates/forge-packs/src/wire/tool.rs:174 | os= forge_packs::wire::tool
+  def: a tool file's diagnostic codes as written
+  impl: forge-packs/src/wire/tool.rs:174[own]
+## tool diagnostics forms | single | on= crates/forge-packs/src/model/tool_diagnostics.rs:1 | os= forge_packs::model::tool_diagnostics
+  def: how a tool's plain output names files, locations, summaries, fixes and unresolved imports
+  impl: forge-packs/src/model/tool_diagnostics.rs:1[own]
+## tool file as written | single | on= crates/forge-packs/src/wire/tool.rs:21 | os= forge_packs::wire::tool
+  def: the wire shape of a tool file
+  impl: forge-packs/src/wire/tool.rs:1[own] forge-packs/src/wire/tool.rs:21[own]
+## tool readers | single | on= crates/forge-packs/src/model/tool_reader.rs:1 | os= forge_packs::model::tool_reader
+  def: how one operation's output becomes findings
+  impl: forge-packs/src/model/tool_reader.rs:1[own]
+## tool source | single | on= crates/forge-packs/src/wire/tool.rs:103 | os= forge_packs::wire::tool
+  def: where a tool comes from (a word, path or project source) as written
+  impl: forge-packs/src/wire/tool.rs:103[own] forge-packs/src/wire/tool.rs:110[own] forge-packs/src/wire/tool.rs:116[own] forge-packs/src/wire/tool.rs:80[own] forge-packs/src/wire/tool.rs:89[own] forge-packs/src/wire/tool.rs:97[own]
+## tool substitute as written | single | on= crates/forge-packs/src/wire/tool.rs:123 | os= forge_packs::wire::tool
+  def: a tool's substitute as written
+  impl: forge-packs/src/wire/tool.rs:123[own]
+## tool usage signature as written | single | on= crates/forge-packs/src/wire/tool.rs:166 | os= forge_packs::wire::tool
+  def: a tool's usage signature as written
+  impl: forge-packs/src/wire/tool.rs:166[own]
+## tool's needed dependency as written | single | on= crates/forge-packs/src/wire/tool.rs:67 | os= forge_packs::wire::tool
+  def: a dependency a tool needs, as written
+  impl: forge-packs/src/wire/tool.rs:67[own]
+## tools a setup adds or runs | single | on= crates/forge-packs/src/model/items.rs:1149 | os= forge_packs::model::items
+  def: the tools a setup adds or runs
+  impl: forge-packs/src/model/items.rs:1149[loc]
+  F DR5 smell forge-packs/src/model/items.rs:1149 | tools a setup adds or runs: `_ => None`
+## tour answers of a round | single | on= crates/forge-app/src/apply/round.rs:21 | os= forge_app::apply::round
+  def: what the person answered in a round, ended with declined entries
+  impl: forge-app/src/apply/round.rs:21[loc] forge-app/src/apply/round.rs:32[loc] forge-app/src/apply/round.rs:41[loc]
+## two packs nest two names in opposite orders | single | on= crates/forge-packs/src/load/mod.rs:325 | os= forge_packs::load
+  def: the check refusing a/b and b/a style nestings
+  impl: forge-packs/src/load/mod.rs:325[loc]
+## type question of an ast-grep metavariable | single | on= crates/forge-packs/src/model/items.rs:184 | os= forge_packs::model::items
+  def: the type a where test asks of an ast-grep metavariable
+  impl: forge-packs/src/model/items.rs:184[own] forge-packs/src/model/items.rs:203[own]
+  F DUP drift forge-packs/src/model/items.rs:184 | type question a where asks: decided in 5 places; owner should be forge-packs model, the SDK serialising it (no mirror).
+## typed reference to pack extension code | single | on= crates/forge-packs/src/model/code.rs:97 | os= forge_packs::model::code
+  def: a reference of kind K to an extension, with its pack, name, kind, equality, clone and debug text
+  impl: forge-packs/src/model/code.rs:104[loc] forge-packs/src/model/code.rs:109[loc] forge-packs/src/model/code.rs:114[loc] forge-packs/src/model/code.rs:119[loc] forge-packs/src/model/code.rs:125[loc] forge-packs/src/model/code.rs:131[loc] forge-packs/src/model/code.rs:137[loc] forge-packs/src/model/code.rs:97[own]
+## validity of a path component | single | on= crates/forge-core/src/ids.rs:122 | os= forge_core::ids
+  def: whether a text is a valid bare path component of an id
+  impl: forge-core/src/ids.rs:122[loc]
+  F DUP drift forge-core/src/ids.rs:131 | forge-packs keeps a second identifier machinery: a verbatim is_segment and a name_type! macro (Arc<str>, parse, Display, AsRef, Borrow) with NameKind/NameError 
+  F LIT smell forge-core/src/ids.rs:122 | validity of a path component: 128 bare (spec 12)
+## validity of an id path | single | on= crates/forge-core/src/ids.rs:100 | os= forge_core::ids
+  def: whether a slash-separated text is a valid id path of segments
+  impl: forge-core/src/ids.rs:100[loc]
+## what Forge may do to an artifact | single | on= crates/forge-apply/src/artifact.rs:24 | os= forge_apply::artifact
+  def: one thing Forge places (owned file, block, settings entry, include, runtime directory) with what Forge may do to it and who it is for
+  impl: forge-apply/src/artifact.rs:24[own]
+## what a write did | single | on= crates/forge-apply/src/write.rs:25 | os= forge_apply::write
+  def: what one write performed and why it stopped
+  impl: forge-apply/src/write.rs:25[own]
+## what an apply wrote and was told | single | on= crates/forge-app/src/apply/mod.rs:121 | os= forge_app::apply
+  def: the summary of an apply: what it wrote and the notes, and its summary line
+  impl: forge-app/src/apply/mod.rs:121[loc]
+  F GAP smell forge-app/src/apply/mod.rs:133 | 10.74: no test pins the count `<n>` of changes written, the `to commit:` files sorted and each once, or the line's absence when nothing was written; tests match
+## what the running Forge is built with | single | on= crates/forge-packs/src/model/code.rs:245 | os= forge_packs::model::code
+  def: the build facts of the running Forge (version, grammars) the loader checks against
+  impl: forge-packs/src/model/code.rs:245[own]
+## where/needs/mode combinations of an ast-grep enforcement | single | on= crates/forge-packs/src/load/checks.rs:128 | os= forge_packs::load::checks
+  def: the load check of which where, needs and mode an ast-grep enforcement may combine
+  impl: forge-packs/src/load/checks.rs:128[loc]
+## whether a JSON array holds an item | single | on= crates/forge-core/src/json_edit.rs:98 | os= forge_core::json_edit
+  def: whether a JSON array already holds an item
+  impl: forge-core/src/json_edit.rs:98[loc]
+## whether a JSON object is empty | single | on= crates/forge-core/src/json_edit.rs:103 | os= forge_core::json_edit
+  def: whether a JSON object at a path is empty
+  impl: forge-core/src/json_edit.rs:103[loc]
+## whether a change set has nothing to write | single | on= crates/forge-apply/src/change.rs:335 | os= forge_apply::change
+  def: whether a change set is up to date
+  impl: forge-apply/src/change.rs:335[loc]
+## whether a files form judges across files | single | on= crates/forge-packs/src/model/files.rs:50 | os= forge_packs::model::files
+  def: whether a files form judges several files together
+  impl: forge-packs/src/model/files.rs:50[loc]
+## whether a metavariable is written in an ast-grep rule | single | on= crates/forge-packs/src/load/items/catalogue.rs:14 | os= forge_packs::load::items::catalogue
+  def: whether an ast-grep rule text writes a given metavariable
+  impl: forge-packs/src/load/items/catalogue.rs:14[loc]
+## whether a project directory is a bundled pack's | single | on= crates/forge-packs/src/load/layout/tree.rs:20 | os= forge_packs::load::layout::tree
+  def: whether a .forge pack directory shadows a bundled pack
+  impl: forge-packs/src/load/layout/tree.rs:20[loc]
+## whether a proposal's files changed since it was made | single | on= crates/forge-app/src/apply/round.rs:231 | os= forge_app::apply::round
+  def: whether files a proposal changes moved since it was shown
+  impl: forge-app/src/apply/round.rs:231[own]
+  F ERR smell forge-app/src/apply/round.rs:231 | whether a proposal's files changed since it was made: read error compares as None (= absent)
+## whether a referenced name is loaded | single | on= crates/forge-packs/src/load/cond.rs:45 | os= forge_packs::load::cond
+  def: whether a name an item references is loaded, and the sentence when it is not
+  impl: forge-packs/src/load/cond.rs:45[own] forge-packs/src/load/cond.rs:55[loc]
+## whether a rule needs match test cases | single | on= crates/forge-packs/src/load/checks.rs:337 | os= forge_packs::load::checks
+  def: whether a rule must carry match test cases, and the exemption for run-time whens
+  impl: forge-packs/src/load/checks.rs:337[loc]
+  F DRIFT defect forge-packs/src/load/checks.rs:342 | ADR 0014 / 04.82 exempt from tests only a rule whose when reads a machine fact; the loader exempts any when whose latest atom time is Run, so an env, local_file
+## whether a rule's review rests on a review function | single | on= crates/forge-packs/src/load/checks.rs:312 | os= forge_packs::load::checks
+  def: the load check that a rule reviewing edits uses a review function
+  impl: forge-packs/src/load/checks.rs:312[loc]
+  F LIT smell forge-packs/src/load/checks.rs:312 | whether a rule's review rests on a review function: message names test-edits literally while the check is by Builtin::Function{review:true}
+## whether an enforcement reads every role | single | on= crates/forge-packs/src/model/items.rs:540 | os= forge_packs::model::items
+  def: whether an enforcement reads every file role
+  impl: forge-packs/src/model/items.rs:540[loc]
+## whether anything exists at an artifact path | single | on= crates/forge-apply/src/actual.rs:59 | os= forge_apply::actual
+  def: whether a file or a directory exists at an artifact path
+  impl: forge-apply/src/actual.rs:59[loc] forge-apply/src/actual.rs:64[loc]
+## whether apply asks the person | single | on= crates/forge-app/src/apply/mod.rs:47 | os= forge_app::apply
+  def: whether apply asks questions or runs unattended
+  impl: forge-app/src/apply/mod.rs:47[loc]
+## whether files may stand under a directory | single | on= crates/forge-packs/src/load/layout/tree.rs:25 | os= forge_packs::load::layout::tree
+  def: whether a directory of a pack tree may hold files directly
+  impl: forge-packs/src/load/layout/tree.rs:25[loc]
+## whether the record's bytes change | single | on= crates/forge-apply/src/change.rs:330 | os= forge_apply::change
+  def: whether writing the change set would change the record's bytes
+  impl: forge-apply/src/change.rs:330[loc]
+## whether tool settings write where codes are configured | single | on= crates/forge-packs/src/load/checks.rs:178 | os= forge_packs::load::checks
+  def: the load check that a tool's settings go where its codes are configured
+  impl: forge-packs/src/load/checks.rs:178[loc]
+## who an artifact is for | single | on= crates/forge-apply/src/artifact.rs:14 | os= forge_apply::artifact
+  def: the audience of an artifact (shared or this machine)
+  impl: forge-apply/src/artifact.rs:14[own]
+## why an engine data entry does not read as its type | single | on= crates/forge-packs/src/model/data.rs:219 | os= forge_packs::model::data
+  def: the message for an engine data entry that does not deserialise
+  impl: forge-packs/src/model/data.rs:219[loc]
+## wire types of pack files | single | on= crates/forge-packs/src/wire/mod.rs:1 | os= forge_packs::wire
+  def: one serde + schemars type per file kind, exactly the YAML of the spec's formats, every struct closed
+  impl: forge-packs/src/wire/mod.rs:1[own]
+  F INV1 drift forge-packs/src/model/command.rs:462 | The public model module is the wire format: 197 pub types in forge_packs::model derive Deserialize/JsonSchema and the private wire types are built from them (wi
+## workspaces section as written | single | on= crates/forge-packs/src/wire/ecosystem.rs:114 | os= forge_packs::wire::ecosystem
+  def: an ecosystem workspaces section as written
+  impl: forge-packs/src/wire/ecosystem.rs:114[own]

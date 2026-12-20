@@ -1,0 +1,75 @@
+0|c[packs/typescript/nextjs/roles/client-component.yaml]:use client\[||d:the client-component role (new, packs/typescript/nextjs/roles/client-component.yaml) is the one test of the directive; rules scope by `@client-component`, and crates/forge-packs/src/load/globs.rs::patterns already refuses an unknown @role
+1|d:the two model-id rules (packs/ai-models/rules/model-ids.yaml, deprecated-model-ids.yaml) read packs/ai-models/data/models.yaml through a `table` enforcement (schemas/rule.schema.json `table`, 04.33)||e:a forge-tests bundled-pack test parses packs/ai-models/rules/*.yaml and fails when an `enforce` value (outside `tests:` and `description`) holds a model id literal (claude-[a-z]+-\d, gpt-\d, o\d) or a scope list other than the one shared scope; ids live only in packs/ai-models/data/models.yaml
+2|c[packs/python/sqlalchemy/alembic/roles/alembic-migrations.yaml]:files:.*alembic/(env\.py|versions)
+3|c{packs}[packs/typescript/eslint/tools/eslint.yaml,packs/typescript/biome/tools/biome.yaml]:eslint\.config\.(js|mjs|cjs|ts)|biome\.jsonc?\b
+4|c[packs/code/data/ci-ratchet.yaml]:exit\\\\s\+0
+5|A
+6|a:Version||c{product,tests,other}[crates/forge-apply/src/desired]:2\.1\.295
+7|c[packs/python/django/roles/django-settings.yaml]:\*\*/settings
+8|c[packs/typescript/drizzle/ecosystem.yaml]:drizzle\.config\.
+9|same
+10|c{tests}[crates/forge-tests/src/fixtures.rs]:\["hooks"\]
+11|c[packs/gitlab-ci/roles/gitlab-ci.yaml]:files:.*\.gitlab-ci\.yml
+12|b:std::os::unix::net::UnixStream::connect
+13|c{tests}[crates/forge-tests/src/fixtures.rs]:fn (json_file|json_at)\(
+14|perpack
+15|c{product}[crates/forge-sdk/src]:fn relay\(&mut self\)
+16|c[packs/typescript/ecosystem.yaml]:tsx: typescriptreact||d:schemas/tool.schema.json drops the per-tool `languages` map; the LSP id comes from the language entry of packs/typescript/ecosystem.yaml, so a tool file cannot restate it (deny_unknown_fields refusal at load)
+17|c{product}[crates/forge-app/src/servers.rs]:\bMcpServe\b
+18|c[packs/typescript/nextjs/roles/app-router.yaml]:"app/\*\*", "src/app/\*\*"
+19|same
+20|c{product,packs}[packs/openapi/tools]:\.spectral\.ya?ml|redocly\.yaml
+21|a:Requirement||c{product}[crates/forge-ecosystems/src/python/requirements.rs]:\[A-Za-z0-9\]\[A-Za-z0-9\._-\]\*
+22|e:a forge-tests bundled-pack test enumerates the package-manager tool files (packs/python/{pdm,pipenv,poetry,uv}/tools/*.yaml) and asserts each declares the `sync` operation and no other; per-manager files are the design (different CLIs and verified releases)
+23|a:Severity||c{product}[crates/forge-core/src/output]:pub enum (Severity|NoteKind)\b
+24|same
+25|c[packs/typescript/nextjs/utils/use-server-file.yaml]:^\s*use-server-file:
+26|c{packs}[packs/supabase/roles/supabase-dirs.yaml]:supabase/(migrations|config\.toml)
+27|c[packs/terraform/roles/terraform.yaml]:\*\*/\*\.tofu
+28|d:schemas/tool.schema.json drops the per-tool `languages` map (refused at load as an unknown field); tsc, typescript-native and typescript tool files keep their own version span (per generation is the design) and take LSP ids from the language entry of packs/typescript/ecosystem.yaml||c[packs/typescript/ecosystem.yaml]:tsx: typescriptreact
+29|c{product}[packs/typescript/ecosystem.yaml]:"\.mts"
+30|c[packs/code/roles/ui-sources.yaml]:css,scss,sass,less
+31|c{other}[crates/forge-core/src/yaml]:^import yaml|yaml\.(safe_)?load
+32|A
+33|a:ChangeLine||c{product}[crates/forge-app/src/report/sources]:fn diff_text\(|fn shown\(p: &SetupProposal
+34|a:Note||c{product}[crates/forge-core/src/output]:struct StoredNote\b
+35|c[packs/python/pytest/data/deprecations.yaml]:filterwarnings
+36|c{tests}[crates/forge-tests/src/session]:fn contexts\(
+37|A
+38|a:ActiveItem||c{product}[crates/forge-model/src/plan]:struct Active(Catalogue|Capability)\b
+39|e:a forge-tests unit test asserts NOTE_MSG equals the description parsed from NOTE_RULE (crates/forge-tests/src/fixtures.rs:263 and :272), or NOTE_MSG becomes a fn reading NOTE_RULE so the literal exists once||c{tests}[]:Notes are better kept in the tracker
+40|e:a forge-tests unit test asserts TODO_MSG equals the description parsed from TODO_RULE (crates/forge-tests/src/fixtures.rs:251 and :260), or TODO_MSG becomes a fn reading TODO_RULE so the literal exists once||c{tests}[]:No TODO left in code
+41|A
+42|c{product,tests}[crates/forge-apply/src/desired]:claude-forge use \*
+43|A
+44|A
+45|A
+46|A
+47|same
+48|a:AstGrep||c{product}[crates/forge-packs/src/model/items]:"(constraints|utils)"
+49|c{product}[crates/forge-packs/src/model/code.rs]:fn check_ast_grep\b
+50|c{packs}[]:kind: import_specifier||d:crates/forge-packs/src/load/checks.rs::ast_grep refuses an ast-grep rule that binds a receiver through `kind: import_specifier` (the engine's `where: declared` is the one door)
+51|a:Keys||c{product}[crates/forge-check/src/exec/action/once.rs]:struct (Rerun|Keyed)\b
+52|a:AuditStatus||c{product}[crates/forge-tools/src/audit]:status: &'static str
+53|c{product}[crates/forge-check/src/base_tree]:fs::copy\(
+54|A
+55|e:a CI coverage step (cargo llvm-cov over the behaviour suite) fails on any uncovered line in crates/forge-tests/tests/**/*.rs helper fns (not #[test] fns); today the unreached branches are at the listed sites
+56|c{tests}[crates/forge-tests/src/fixtures.rs]:code: project, git: project
+57|c[packs/typescript/nextjs/utils/auth-call.yaml]:^\s*auth-call:
+58|c[packs/typescript/nextjs/utils/schema-parse.yaml]:^\s*schema-parse:
+59|A
+60|c{product}[crates/forge-check/src/settle]:MAX_SHOWN
+61|A
+62|A
+63|a:LogEntry||c{product,tests}[crates/forge-capabilities/src/log]:capabilities\.log
+64|a:TriggerOutcome||c{docs}[spec/05-norms-capabilities-setups.md]:never produces a finding, never denies
+65|c{product,docs,other}[README.md]:cargo install (--locked )?--git https://github\.com/mde-pach/claude-forge
+66|c{tests}[crates/forge-tests/src/paths]:"forge-test"
+67|A
+68|c{product}[crates/forge-sdk/src/action]:fn existing\(&self\)
+69|C{product}[crates/forge-app/src/host]:"(hookSpecificOutput|additionalContext)"
+70|a:Choice||c{product}[]:\{ 2 \} else \{ 3 \}
+71|c[packs/python/postgres/pack.yaml]:psycopg2-binary
+72|a:StdoutClosed||c{product}[]:fn from\(_: StdoutClosed\)
+73|c{tests}[crates/forge-tests/src/state]:fn cold\b
+74|a:Position||C{product}[crates/forge-core/src/output]:pub struct Position\b

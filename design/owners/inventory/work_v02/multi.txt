@@ -1,0 +1,427 @@
+### M0 text of a JSON value
+ owner_now: forge-core keypath::text (crates/forge-core/src/keypath.rs:11), bypassed by eight inline copies
+  - crates/forge-core/src/keypath.rs:11 (owner)
+  - crates/forge-tools/src/read/json.rs:26 (copy)
+  - crates/forge-check/src/exec/pattern.rs:24 (copy, identical to read/json.rs:26)
+  - crates/forge-check/src/exec/keys.rs:166 (copy, as_text closure)
+  - crates/forge-apply/src/setup/edit.rs:135 (copy, shown)
+  - crates/forge-tools/src/served.rs:189 (copy, inline code text)
+  - crates/forge-check/src/exec/action/tool.rs:236 (copy, WrittenFrom::Data inline)
+  - crates/forge-tools/src/sdk.rs:181 (copy, WrittenFrom::Data inline)
+  - crates/forge-check/src/exec/shell.rs:187 (copy, {setting.<key>} inline)
+  - crates/forge-core/src/yaml.rs:276 (copy, mapping key naming in Builder::attach)
+  - crates/forge-check/src/exec/keys/doc.rs:19 (delegate, show)
+  DIFF: float 1.0: keypath::text "1"; keys.rs as_text, setup/edit.rs shown, read/json text, pattern scalar, shell {setting.x}, WrittenFrom::Data "1.0"
+  DIFF: null: keypath::text ""; as_text and shown "null"; read/json text and pattern scalar None; shell {setting.x} ""; served code ""; yaml key ""; WrittenFrom::Data writes the text "null" into the reader's file
+  DIFF: true: every copy "true" except served.rs code: ""
+  DIFF: float 1e15: keypath::text "1000000000000000.0" (bound 1e15 exclusive) while YAML reads 1e15 as the integer 1000000000000000
+  DIFF: array [1,2]: keypath::text "[1,2]"; read/json text and pattern scalar None; yaml mapping key "?"
+  DIFF: keys enforcement {setup} placeholder for a TOML setup key `timeout = 30.0` says "30.0" while {value} of the same document value says "30"
+### M1 JSON number of a whole float
+ owner_now: none: forge-core yaml.rs:360 float, toml_doc.rs:50 and the JSONC parser each decide
+  - crates/forge-core/src/yaml.rs:360 (float: whole float within 2^53 -> integer)
+  - crates/forge-core/src/toml_doc.rs:50 (to_json Float arm: kept float)
+  - crates/forge-core/src/jsonc.rs:254 (Parser::scalar: kept float)
+  - crates/forge-core/src/keypath.rs:16 (text: whole float printed bare below 1e15)
+  DIFF: YAML `x: 1.0` -> 1 (integer); TOML `x = 1.0` -> 1.0; JSONC {"x": 1.0} -> 1.0: a key atom `equals: 1` holds on the YAML file and not on the TOML one
+  DIFF: largest exact integer: yaml.rs 2^53 (9007199254740992), keypath.rs 1e15
+### M2 placeholder names of a template
+ owner_now: forge-core template::parts/placeholders (crates/forge-core/src/template.rs:16,45)
+  - crates/forge-core/src/template.rs:45 (owner)
+  - crates/forge-packs/src/model/values.rs:240 (copy, used by load checks.rs:117,174,235,275 and items/enforce.rs:92)
+  - crates/forge-check/src/run/unit_data.rs:130 (copy, shell_roles: split("{role:"))
+  - crates/forge-services/src/types/config.rs:230 (copy, lone_placeholder)
+  - crates/forge-packs/src/load/checks.rs:173 (fields_named, wrapper over the values.rs copy)
+  - crates/forge-model/src/roles/parts.rs:127 (delegate)
+  DIFF: "{{name}}": template::placeholders [] (literal Go action); values::placeholders ["name"] -> the loader validates a placeholder the runtime never fills
+  DIFF: shell "echo '{{role:docs}}'": shell_roles ["docs"], template [] -> the docs role's files are handed to a script that never names them
+  DIFF: "{role: x}" (space): shell_roles [" x"]; template: not a placeholder
+  DIFF: lone_placeholder("{a b}") = Some("a b"); template: not a placeholder (whitespace)
+### M3 template filled by pairs
+ owner_now: forge-core template::fill/render (crates/forge-core/src/template.rs:83)
+  - crates/forge-core/src/template.rs:83 (owner)
+  - crates/forge-services/src/launch.rs:102 (delegate)
+  - crates/forge-extensions/src/terraform/tflint.rs:63 (delegate)
+  - crates/forge-check/src/exec/files/related.rs:34 (delegate)
+  - crates/forge-check/src/exec/files/related.rs:192 (delegate, without {module})
+  - crates/forge-app/src/servers.rs:405 (copy, fold of str::replace)
+  - crates/forge-app/src/servers.rs:402 (copy, `a == "{project}"`)
+  - crates/forge-app/src/servers.rs:435 (copy, {name})
+  - crates/forge-app/src/audit.rs:299 (copy, {stem}/{file})
+  - crates/forge-app/src/environments.rs:340 (copy, {config_dir})
+  - crates/forge-app/src/pack/project.rs:57 (copy, {requirements})
+  - crates/forge-app/src/pack/project.rs:165 (copy, {name}/{version})
+  - crates/forge-check/src/exec/files/pair.rs:173 (copy, template_glob)
+  - crates/forge-tools/src/config/mod.rs:352 (copy, fill_pointer)
+  - crates/forge-apply/src/desired/commit.rs:45 (copy, {check})
+  - crates/forge-apply/src/setup/propose.rs:118 (copy, {path}/{dir})
+  - crates/forge-apply/src/setup/propose.rs:186 (copy, {why})
+  - crates/forge-apply/src/setup/propose.rs:212 (copy, {files})
+  DIFF: a value holding a later placeholder is filled again: mcp_entry package "x{version}" -> "x1.2.3"; audit stem "a{file}" -> "a<path>"; template::fill keeps the value as written
+  DIFF: "{{check}}" / "{{why}}" (Go action, literal for template.rs): str::replace fills the inner {check}/{why}
+  DIFF: rendered_why tests `t.contains("{why}")`: a why of "{{why}}" is rendered by replace; template.rs would keep it literal
+  DIFF: related.rs:192 files_via has no {module}, related.rs:34 template has it: a related template naming {module} is filled in one path and kept literally in the other
+### M4 segments of a JSON pointer
+ owner_now: none
+  - crates/forge-apply/src/setup/edit.rs:37 (pointer_path, unescape)
+  - crates/forge-packs/src/model/support.rs:544 (code_keys pointer closure, unescape)
+  - crates/forge-tools/src/config/mod.rs:306 (put, unescape)
+  - crates/forge-packs/src/model/setup.rs:43 (JsonEdit::key: pointer to dotted key, no unescape)
+  - crates/forge-packs/src/issues.rs:172 (ptr, escape)
+  - crates/forge-tools/src/config/mod.rs:352 (fill_pointer esc, escape)
+  DIFF: pointer `/a~1b`: the three unescapers -> ["a/b"]; JsonEdit::key -> "a~1b" (advice and keys {setup} name a key that is not written)
+  DIFF: pointer `/compilerOptions/paths/@app~1*`: edit writes key `@app/*`; JsonEdit::key reports `compilerOptions.paths.@app~1*`, and forge-check keys.rs:174 looks the setup value up under that wrong key
+### M5 segments of a dotted key path
+ owner_now: forge-core KeyPath::parse (crates/forge-core/src/keypath.rs:73) for the query language; plain dotted splits elsewhere
+  - crates/forge-core/src/keypath.rs:73 (owner)
+  - crates/forge-packs/src/model/setup.rs:24 (TomlEdit::table_path, split('.'), keeps empties)
+  - crates/forge-packs/src/model/tool_config.rs:18 (split, drops empties)
+  - crates/forge-packs/src/model/support.rs:545 (code_keys dotted closure)
+  - crates/forge-extensions/src/python/pytest_settings/file.rs:271 (toml_with table.split('.'))
+  - crates/forge-extensions/src/typescript/test_runners/edit.rs:114 (toml_runner split('.'))
+  DIFF: `tool."ruff.lint"`: KeyPath -> [tool, ruff.lint]; split copies -> [tool, "\"ruff", "lint\""]
+  DIFF: `a..b`: TomlEdit::table_path [a, "", b] (creates a table named ""); tool_config::split [a, b]; KeyPath::parse refuses it
+### M6 value at a key path of a document
+ owner_now: forge-core KeyPath::value/matches (crates/forge-core/src/keypath.rs:94,100)
+  - crates/forge-core/src/keypath.rs:94 (owner)
+  - crates/forge-core/src/keypath.rs:100 (owner, matches)
+  - crates/forge-model/src/doc.rs:10 (delegate)
+  - crates/forge-tools/src/read/json.rs:21 (delegate)
+  - crates/forge-model/src/roles/source.rs:43 (delegate)
+  - crates/forge-tools/src/config/dialect.rs:106 (copy, Dialect::get try_fold)
+  - crates/forge-tools/src/config/dialect.rs:192 (copy, at_table)
+  - crates/forge-tools/src/config/mod.rs:54 (copy, holds_part try_fold)
+  - crates/forge-tools/src/config/mod.rs:568 (copy, replaced_keys: two try_folds)
+  - crates/forge-check/src/exec/keys/doc.rs:10 (copy, table)
+  - crates/forge-check/src/exec/shell.rs:187 (copy, {setting.<key>})
+  - crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:27 (copy, at_key with *)
+  - crates/forge-extensions/src/python/condor.rs:264 (copy, Config::read try_fold)
+  - crates/forge-sdk/src/action.rs:270 (copy, ConfigPlace::read try_fold)
+  - crates/forge-tests/src/fixtures.rs:402 (test, strings_at)
+  - crates/forge-tests/tests/forge/s04_rules/policies.rs:68 (test, strings)
+  DIFF: doc {"a":[{"b":1}]} key `a.b`: KeyPath -> [1] (a name on a list reads each item); every try_fold copy and at_key -> nothing
+  DIFF: doc {"a":[1,2]} key `a.*`: KeyPath -> [1,2]; at_key `*` only on objects -> nothing
+  DIFF: key `tool."ruff.lint"`: KeyPath reads table `ruff.lint`; split copies look for `"ruff` then `lint"`
+### M7 key path of pack data, parsed
+ owner_now: none: forge-packs keeps key paths as Strings (values::KeyPath at crates/forge-packs/src/model/values.rs:259, KeyAssert keys, KeyIf.key, KeySet keys, reader fields) and every consumer parses them at run time
+  - crates/forge-packs/src/model/values.rs:259 (copy type: KeyPath as text, same name as forge-core's)
+  - crates/forge-check/src/exec/keys.rs:60 (run: refuses -> Skip::DoesNotCompile)
+  - crates/forge-check/src/exec/keys/ops.rs:97 (paths: drops silently)
+  - crates/forge-check/src/exec/keys/ops.rs:132 (has_any: false)
+  - crates/forge-check/src/exec/keys/ops/requirements.rs:142 (set_names: drops)
+  - crates/forge-model/src/doc.rs:10 (navigate: None)
+  - crates/forge-tools/src/read/json.rs:21 (values: [])
+  - crates/forge-check/src/exec/files/sets.rs:254 (key_value: None)
+  - crates/forge-check/src/exec/keys/ops.rs:159 (fill {entry.<path>}: "")
+  DIFF: unparsable `a..b`: as an assertion key -> the rule run is skipped (DoesNotCompile); as coverage `by` -> no entry covered, every base entry reported; as `if.key` -> false; as a set key -> names missing; as a condition key atom -> never holds; as a reader field -> no value; as {entry.a..b} -> empty text
+### M8 format of a file by its name
+ owner_now: none: the config-formats engine data (packs/code/data/config-formats.yaml, packs/typescript/npm/data/config-formats.yaml) answers for keys enforcements only
+  - crates/forge-packs/src/model/values.rs:315 (DataFormat::from_extension, hard-coded)
+  - crates/forge-packs/src/model/tool_config.rs:40 (DialectKind::of_file, hard-coded)
+  - crates/forge-packs/src/model/tool_config.rs:52 (DialectKind::of_config: JS/TS -> EslintFlat)
+  - crates/forge-check/src/exec/keys/tree.rs:102 (Tree::format_of, config-formats data)
+  - crates/forge-packs/src/load/checks.rs:209 (keys_formats known, config-formats data again)
+  - crates/forge-check/src/exec/files/sets.rs:254 (key_value: from_extension, .json -> jsonc)
+  - crates/forge-packs/src/load/cond.rs:322 (key_atom: from_extension)
+  - crates/forge-sdk/src/action.rs:265 (ConfigPlace::read: .toml else strict JSON)
+  - crates/forge-tools/src/config/mod.rs:57 (holds_part: of_file)
+  DIFF: tsconfig.json with a // comment: key atom (strict Json) never holds; keys enforcement and pair key_value (jsonc) read it; ConfigPlace::read (strict JSON) -> None; holds_part (JSONC dialect) -> holds
+  DIFF: .npmrc: config-formats kv-lines; from_extension None -> a key atom on it is refused at load and pair `key` needs on it always hold (never report)
+  DIFF: x.json5: config-formats jsonc; from_extension and of_file None
+  DIFF: a table place in x.yaml: holds_part reads YAML; ConfigPlace::read parses strict JSON -> None (pytest-settings sees no settings)
+  DIFF: setup.cfg: from_extension Ini; of_file None (a Table location in it never holds)
+### M9 whether a value reads as on
+ owner_now: forge-check keys::doc::truthy (crates/forge-check/src/exec/keys/doc.rs:38)
+  - crates/forge-check/src/exec/keys/doc.rs:38 (owner)
+  - crates/forge-extensions/src/python/pytest_settings/file.rs:74 (copy, key_true)
+  - crates/forge-check/src/exec/keys/ops/values.rs:12 (delegate, on)
+  DIFF: text " yes" / "on " (INI or TOML string with spaces): truthy trims -> on; key_true does not -> off
+  DIFF: JSON true: truthy on; key_true only sees stringified values ("true" -> on)
+### M10 forge.yaml and personal file of a level
+ owner_now: forge-app Loaded::project (crates/forge-app/src/project.rs:154), copied by the hook runtime
+  - crates/forge-app/src/project.rs:154 (owner)
+  - crates/forge-app/src/hook/runtime/planning.rs:85 (copy)
+  DIFF: a forge.yaml with load issues: CLI renders refused() -> one AppError::Config line per error issue; hook renders Issues' Display -> every issue (warnings too) joined by newlines into HookError::Config
+  DIFF: an unreadable forge.yaml: CLI AppError::io with the path; hook HookError from the io error via `?`
+### M11 decisions of a level
+ owner_now: forge-app Loaded::decisions (crates/forge-app/src/project.rs:199), copied by the hook runtime
+  - crates/forge-app/src/project.rs:199 (owner)
+  - crates/forge-app/src/hook/runtime/planning.rs:108 (copy)
+  DIFF: agree today (user level -> Decisions::none, else Decisions::new); error type differs (AppError::Config vec vs HookError::Config string)
+### M12 config note line of an unknown id
+ owner_now: forge-app Loaded::unknown_ids (crates/forge-app/src/project.rs:186)
+  - crates/forge-app/src/project.rs:186 (owner)
+  - crates/forge-app/src/hook/runtime/planning.rs:201 (copy, inline closure)
+  DIFF: agree today
+### M13 decidable id lookup with a not-loaded note
+ owner_now: forge-packs Parsing::decision (crates/forge-packs/src/model/project.rs:143)
+  - crates/forge-packs/src/model/project.rs:143 (owner)
+  - crates/forge-packs/src/model/project.rs:311 (copy, inside PersonalConfig::parse)
+  DIFF: agree today (same message 'no pack or item {key} is loaded')
+### M14 decisions added to forge.yaml
+ owner_now: forge-app forge_yaml::edit (crates/forge-app/src/forge_yaml.rs:54)
+  - crates/forge-app/src/forge_yaml.rs:54 (owner)
+  - crates/forge-app/src/pack/project.rs:21 (copy, case_config writes forge.yaml as JSON)
+  DIFF: entry already held: edit replaces it (10.82); case_config keeps it (or_insert)
+  DIFF: case's own forge.yaml with comments: case_config re-emits it as one JSON line (comments and layout lost); edit keeps the rest of the text
+  DIFF: the wire keys `decisions`, `packs`, `add` and the word `project` are literals in both, outside forge-packs (INV1)
+### M15 lines of a YAML key's block
+ owner_now: none: four line scanners
+  - crates/forge-apply/src/edit/block.rs:75 (block_end, with key_line :95, child_indent :103, indent_of :69)
+  - crates/forge-app/src/forge_yaml.rs:77 (copy, inline loop in edit)
+  - crates/forge-check/src/exec/action/tool.rs:253 (copy, kept_blocks)
+  - crates/forge-services/src/mcp/mod.rs:166 (copy, without_section)
+  - crates/forge-services/src/mcp/mod.rs:147 (copy, required-key line test)
+  - crates/forge-core/src/yaml.rs:118 (top_list_items: parser-based, lists only)
+  DIFF: column-0 comment inside a section (`languages:\n# note\n  python: x`): without_section ends the section at the comment and keeps `  python: x` (orphaned under the previous key); block_end, forge_yaml and kept_blocks keep the comment inside the block
+  DIFF: unindented list under a top-level key (`include:\n- a.yml`): block_end includes the items; kept_blocks drops them (a `- ` line is 'top' with key ""); without_section and forge_yaml stop before them
+  DIFF: `decisions :` (space before the colon, valid YAML): key_line and kept_blocks match; forge_yaml's starts_with("decisions:") does not and appends a second `decisions:` key (strict YAML then refuses the duplicate)
+  DIFF: quoted key `"decisions":`: kept_blocks trims the quotes and matches; block.rs, forge_yaml and without_section do not
+### M16 double-quoted string of a text
+ owner_now: none
+  - crates/forge-app/src/check.rs:427 (quoted, error -> "")
+  - crates/forge-app/src/forge_yaml.rs:39 (inline, error -> "")
+  - crates/forge-app/src/servers.rs:422 (inline, error -> "\"\"")
+  - crates/forge-extensions/src/typescript/test_runners/edit.rs:220 (quoted, error -> "")
+  DIFF: serialisation failure (unreachable for &str): "" (an empty scalar, invalid YAML value position) in three, "\"\"" in servers.rs
+### M17 indentation width of a line
+ owner_now: none
+  - crates/forge-apply/src/edit/block.rs:69 (indent_of)
+  - crates/forge-app/src/forge_yaml.rs:85 (inline)
+  - crates/forge-extensions/src/python/condor.rs:310 (closure)
+  - crates/forge-core/src/ini.rs:122 (inline)
+  DIFF: agree today (bytes of leading whitespace; a tab counts 1)
+### M18 binding of an item (nearest deciding entry)
+ owner_now: forge-model Decisions::binding (crates/forge-model/src/decisions.rs:134)
+  - crates/forge-model/src/decisions.rs:134 (owner)
+  - crates/forge-app/src/project.rs:240 (copy, setup_off: own entry only)
+  - crates/forge-cli/src/tour.rs:121 (copy, pack_bind)
+  - crates/forge-cli/src/tour.rs:129 (copy, rule_bind)
+  - crates/forge-cli/src/tour.rs:230 (copy, confirm: an answer equal to the parent's is not recorded)
+  DIFF: forge.yaml `decisions: {python: {off: legacy}}`, setup python/tools/ruff: binding -> Off by the pack; setup_off -> false, so pipeline.rs:178 still proposes its include and the report (report/sources/machine.rs:129) does not list it as declined
+  DIFF: nothing decided: binding -> ProjectSays::Undecided; tour pack_bind -> Bind::Project
+### M19 default reason of an off answer
+ owner_now: forge-cli OFF const (crates/forge-cli/src/tour.rs:30), applied twice
+  - crates/forge-cli/src/tour.rs:285 (key: reason default)
+  - crates/forge-cli/src/tour.rs:735 (bind_of: reason default)
+  - crates/forge-app/src/forge_yaml.rs:13 (DECLINED: sibling default of a skipped setup)
+  DIFF: agree today: both tour paths give "off at forge apply"
+### M20 INI sections and keys of a text
+ owner_now: forge-core Ini::parse (crates/forge-core/src/ini.rs:51)
+  - crates/forge-core/src/ini.rs:51 (owner)
+  - crates/forge-extensions/src/python/pytest_settings/file.rs:203 (copy, ini_section)
+  - crates/forge-extensions/src/python/pytest_settings/file.rs:213 (copy, ini_keys)
+  - crates/forge-apply/src/setup/edit.rs:117 (copy, ini_add header locate)
+  DIFF: header with a trailing comment `[tool:pytest]  # pytest`: Ini::parse has section tool:pytest; ini_section and ini_add (`l.trim() == "[tool:pytest]"`) miss it -> pytest-settings gives up, ini_add appends a second `[tool:pytest]` header and the file then fails Ini::parse (DuplicateSection)
+  DIFF: `Addopts = -ra`: Ini lowercases -> addopts read as set; ini_keys is case-sensitive and finds no `addopts` -> a second `addopts = ...` line is inserted (DuplicateKey on the next read)
+  DIFF: a continuation line indented under a key: Ini joins it; ini_keys only extends the last key when the line directly follows
+### M21 INI text with keys added
+ owner_now: none
+  - crates/forge-apply/src/setup/edit.rs:97 (ini_add)
+  - crates/forge-extensions/src/python/pytest_settings/file.rs:240 (ini_with)
+  DIFF: new keys: ini_add inserts at the section's end (before trailing blanks); ini_with right after the header
+  DIFF: unparsable INI: ini_add appends every key (ERR); ini_with edits by lines without parsing
+  DIFF: both rewrite every line ending to LF
+### M22 TOML table with keys set
+ owner_now: none (forge-core toml_doc::table_mut owns only the walk)
+  - crates/forge-apply/src/setup/edit.rs:12 (toml_add: if absent, deep)
+  - crates/forge-tools/src/config/dialect.rs:299 (TomlDialect::set: replace when different)
+  - crates/forge-extensions/src/python/pytest_settings/file.rs:268 (toml_with: replace)
+  - crates/forge-extensions/src/python/pytest_settings/file.rs:168 (toml_options: append to string/array)
+  - crates/forge-extensions/src/typescript/test_runners/edit.rs:111 (toml_runner: only when absent)
+  - crates/forge-ecosystems/src/python/mod.rs:206 (pyproject_deps: array push)
+  DIFF: key already set to another value: toml_add keeps it; TomlDialect::set and toml_with overwrite it; toml_runner leaves the whole edit undone
+  DIFF: null value: toml_add skips the key silently (value_of None); TomlDialect::set errors (to_toml)
+  DIFF: `toml_edit` is a direct dependency of forge-apply, forge-tools, forge-ecosystems and forge-extensions besides forge-core
+### M23 TOML table at a dotted path
+ owner_now: forge-core toml_doc::table_mut (crates/forge-core/src/toml_doc.rs:8)
+  - crates/forge-core/src/toml_doc.rs:8 (owner)
+  - crates/forge-ecosystems/src/python/mod.rs:209 (copy, entry/or_insert as_table_like_mut)
+  - crates/forge-tools/src/config/dialect.rs:671 (copy, toml_remove walk)
+  - crates/forge-apply/src/setup/edit.rs:148 (copy, lacking walk via get/as_table)
+  DIFF: inline table `project = { name = "x" }`: table_mut -> None (as_table_mut); pyproject_deps edits it (as_table_like_mut); toml_remove walks it; lacking sees no table (as_table) and reports every key lacking
+  DIFF: missing table: table_mut creates it implicit; pyproject_deps creates a non-implicit [project] header
+### M24 keys and values a file-editing setup step writes
+ owner_now: none
+  - crates/forge-apply/src/setup/edit.rs:143 (lacking)
+  - crates/forge-apply/src/setup/edit.rs:42 (file_edit: what is actually written)
+  - crates/forge-check/src/exec/keys.rs:154 (setup_values)
+  DIFF: yaml step `{key: x, value: 1}`: lacking lists x; setup_values lists nothing -> a keys enforcement's version-at-least without `version` has no wanted value
+  DIFF: toml step keys {tool: {a: 1}} on `[tool]\nb = 2`: lacking -> [] (top-level key present) so write_action writes nothing, while file_edit/toml_add would add tool.a
+  DIFF: json step pointer `/a~1b`: lacking/edit decode a/b; setup_values keys it under JsonEdit::key "a~1b"
+### M25 data entry <data>.<key>
+ owner_now: none: split at run time in two crates
+  - crates/forge-check/src/exec/action.rs:204 (data_entry)
+  - crates/forge-check/src/exec/action.rs:210 (data_list)
+  - crates/forge-tools/src/sdk.rs:199 (data_entry)
+  - crates/forge-tools/src/sdk.rs:206 (kept_codes)
+  DIFF: data name not declared: forge-check -> Value::Null silently (WrittenFrom::Data writes the text "null" into the reader's file; keep keeps no code); SDK port -> SdkError from req.data.get
+  DIFF: key missing in a declared data: both Null -> the file gets "null"
+### M26 seconds of a duration unit
+ owner_now: none
+  - crates/forge-packs/src/model/keys.rs:143 (DurationUnit::seconds)
+  - crates/forge-check/src/exec/keys/ops/requirements.rs:29 (three tables: short, ISO, words)
+  - crates/forge-check/src/exec/keys/ops/requirements.rs:14 (duration_words)
+  - crates/forge-extensions/src/supply_chain/new_deps/mod.rs:37 (DAY)
+  DIFF: agree today
+### M27 lowest version a range names
+ owner_now: forge-core VersionRange::lowest (crates/forge-core/src/version.rs:117)
+  - crates/forge-core/src/version.rs:117 (owner)
+  - crates/forge-check/src/exec/keys/ops/versions.rs:16 (copy, drops 0.0.0 by string compare)
+  - crates/forge-sdk/src/version.rs:30 (delegate, npm_lowest)
+  - crates/forge-model/src/deps.rs:340 (delegate)
+  DIFF: `*` or `<5`: versions.rs lowest -> None (no lower bound); npm_lowest and forge-model lowest -> Known(0.0.0)
+  DIFF: `>=0.0.0`: versions.rs -> None although the range names 0.0.0
+### M28 version a partial text names
+ owner_now: forge-core Version::coerce (crates/forge-core/src/version.rs:33)
+  - crates/forge-core/src/version.rs:33 (owner, fills 0)
+  - crates/forge-check/src/exec/keys/ops/versions.rs:65 (copy, full_version fills 9999)
+  - crates/forge-sdk/src/version.rs:22 (delegate, DepVersion::coerce)
+  - crates/forge-packs/src/load/support/versions.rs:15 (copy, dotted only)
+  DIFF: "22": full_version 22.9999.9999; Version::coerce 22.0.0
+  DIFF: "v2.16": packs load refuses; DepVersion::coerce 2.16.0; full_version 2.16.9999
+  DIFF: "ruff 0.4": coerce 0.4.0; full_version None
+### M29 capture of a pattern (first group else match)
+ owner_now: none
+  - crates/forge-check/src/exec/keys/ops/entries.rs:73 (trimmed)
+  - crates/forge-check/src/exec/keys/ops/versions.rs:35 (trimmed)
+  - crates/forge-check/src/exec/keys/require.rs:122 (trimmed)
+  - crates/forge-packs/src/model/role_config.rs:155 (not trimmed)
+  DIFF: capture " 1.2 ": entries/versions/require -> "1.2"; role_config -> " 1.2 "
+### M30 first alternative of the first key path
+ owner_now: forge-check Assertion::first_key (crates/forge-check/src/exec/keys/ops.rs:35)
+  - crates/forge-check/src/exec/keys/ops.rs:35 (owner)
+  - crates/forge-check/src/exec/keys.rs:234 (copy)
+  - crates/forge-check/src/exec/keys/require.rs:114 (copy)
+  DIFF: agree today (split('|') on the text; a `|` inside a quoted segment splits wrongly in all three)
+### M31 texts of a value
+ owner_now: none
+  - crates/forge-check/src/exec/keys/ops.rs:132 (has_any: Object -> its keys)
+  - crates/forge-check/src/exec/keys/ops/requirements.rs:161 (names_of: Object, Null -> none)
+  - crates/forge-check/src/exec/keys/ops.rs:154 (fill {entry.x}: Object -> its JSON)
+  - crates/forge-model/src/roles/source.rs:56 (items: non-string array items dropped)
+  DIFF: value {"a":1}: has_any ["a"]; names_of []; fill ["{\"a\":1}"]
+  DIFF: null: has_any [""]; names_of []; fill [""]
+  DIFF: [1, "x"]: keys copies ["1","x"]; roles items ["x"]
+### M32 hit of a same-major mismatch
+ owner_now: forge-check same_major (crates/forge-check/src/exec/keys/ops/versions.rs:104)
+  - crates/forge-check/src/exec/keys/ops/versions.rs:104 (same_major)
+  - crates/forge-check/src/exec/keys/ops/versions.rs:152 (among)
+  DIFF: agree today (same six variables built twice)
+### M33 text without comment-only lines
+ owner_now: forge-check Comments::strip (crates/forge-check/src/exec/files/sets.rs:94)
+  - crates/forge-check/src/exec/files/sets.rs:94 (strip)
+  - crates/forge-check/src/exec/files/sets.rs:122 (Lines::read comment closure)
+  DIFF: agree today
+### M34 line ranges of a block
+ owner_now: forge-packs BlockEnd::opened/closes (crates/forge-packs/src/model/files.rs:236,247)
+  - crates/forge-packs/src/model/files.rs:236 (opened)
+  - crates/forge-packs/src/model/files.rs:247 (closes)
+  - crates/forge-packs/src/model/files.rs:260 (copy, Block::ranges)
+  - crates/forge-check/src/exec/files/sets.rs:152 (delegate, in_block)
+  DIFF: agree today (Through includes the opening line, Until excludes the closing line, Balance by counts)
+### M35 whether a path or its file name matches name globs
+ owner_now: forge-packs Matching::is_match (crates/forge-packs/src/model/files.rs:91)
+  - crates/forge-packs/src/model/files.rs:91 (owner)
+  - crates/forge-packs/src/model/data.rs:260 (copy, comment_prefixes inline)
+  DIFF: agree today
+### M36 logical records and stages of a Dockerfile
+ owner_now: forge-check records grep over pack data (crates/forge-check/src/exec/records.rs:17, packs/docker/data/dockerfile.yaml)
+  - crates/forge-check/src/exec/records.rs:17 (owner)
+  - crates/forge-extensions/src/docker/nonroot.rs:108 (copy, records)
+  - crates/forge-extensions/src/docker/nonroot.rs:78 (copy, stages)
+  - packs/docker/data/dockerfile.yaml:1 (data)
+  DIFF: CRLF Dockerfile `RUN apt-get update \\\r\n && apt-get install -y x\r\n`: nonroot strips \r -> one record; the engine's `\\[ \t]*$` does not match before \r -> two records
+  DIFF: a comment line inside a continuation: both drop it
+### M37 line of a key in a config text
+ owner_now: forge-check keys::doc::locate (crates/forge-check/src/exec/keys/doc.rs:47), regex-based
+  - crates/forge-check/src/exec/keys/doc.rs:47 (owner)
+  - crates/forge-extensions/src/supply_chain/new_deps/mod.rs:176 (copy, line_of)
+  - crates/forge-extensions/src/supply_chain/new_deps/npm.rs:144 (caller: l.contains("\"name\""))
+  DIFF: package.json whose `"bundleDependencies": ["lodash"]` precedes `"dependencies": {"lodash": ...}`: line_of points at the bundle line; locate requires `"lodash"\s*:`
+### M38 optional user YAML configuration file
+ owner_now: none
+  - crates/forge-capabilities/src/config.rs:67 (SelectorConfig::load/parse)
+  - crates/forge-core/src/world/http.rs:154 (downloads.yaml mirror)
+  - crates/forge-capabilities/src/triggers.rs:170 (embedded triggers parse)
+  - crates/forge-tests/src/selector.rs:34 (test copy: shipped field by line match)
+  DIFF: endpoint `http://...`: selector loads it and fails at each call (Unreachable); downloads refuses an http mirror at load
+  DIFF: `endpoint: https://x # note`: strict YAML -> https://x; test reader -> "https://x # note"
+### M39 JSON value of a TOML text
+ owner_now: forge-core toml_doc::parse (crates/forge-core/src/toml_doc.rs:39)
+  - crates/forge-core/src/toml_doc.rs:39 (owner)
+  - crates/forge-app/src/self_update.rs:30 (copy, toml::from_str .ok())
+  DIFF: unparsable install marker: self_update reads no method silently; toml_doc::parse gives a TomlError
+### M40 JSON value of a plain YAML scalar
+ owner_now: forge-core yaml::resolve_plain (crates/forge-core/src/yaml.rs:295)
+  - crates/forge-core/src/yaml.rs:295 (owner)
+  - scripts/ci/schema_usage.py:123 (copy, PyYAML loader with YAML 1.2 booleans only)
+  DIFF: null, octal and `~` rules of YAML 1.2 are not reproduced by the PyYAML loader (only true/false)
+### M41 Forge version a repository pins
+ owner_now: forge-launcher read_pin (crates/forge-launcher/src/pin.rs:89) beside forge-apply's record reader
+  - crates/forge-launcher/src/pin.rs:89 (read_pin, hand-parsed first key)
+  - crates/forge-launcher/src/pin.rs:64 (read_lock_state)
+  - crates/forge-apply/src/record.rs:406 (Record::read, Meta.forge via TOML)
+  - crates/forge-launcher/src/pin.rs:13 (LOCK_FILE literal, beside forge-apply place.rs:225 SHARED_RECORD)
+  - crates/forge-tests/src/record.rs:54 (test, pin_version_at)
+  DIFF: first line `"forge" = "1.2.3"` (quoted TOML key): record reader -> 1.2.3; launcher -> NoPin
+  DIFF: `forge="1.2.3"` (no spaces): launcher reads it; pin_version_at looks for "forge = " only and inserts a second forge key at the top (duplicate key, invalid TOML)
+### M42 path of Forge's layer of a tool
+ owner_now: forge-tools own_layer (crates/forge-tools/src/config/mod.rs:135)
+  - crates/forge-tools/src/config/mod.rs:135 (owner)
+  - crates/forge-tools/src/config/mod.rs:160 (copy, forge_layer)
+  - crates/forge-tools/src/config/mod.rs:459 (copy, include_edits inline)
+  - crates/forge-apply/src/desired/tools.rs:157 (copy, include_layer inline)
+  DIFF: agree for include layering; for an owned-keys tool own_layer gives `.forge/tools/<create or first location>` while forge_layer gives None (replaced_keys then warns about nothing)
+### M43 personal directory
+ owner_now: none
+  - crates/forge-tools/src/config/mod.rs:21 (PERSONAL_LAYERS)
+  - crates/forge-app/src/project.rs:24 (PERSONAL_FILE)
+  - crates/forge-apply/src/desired/tools.rs:347 (PERSONAL_IGNORE)
+  - crates/forge-tests/src/project.rs:237 (test, personal_yaml)
+  DIFF: agree today: three spellings of `.forge/personal`
+### M44 config place a tool reads and whether a file holds it
+ owner_now: forge-tools config::location (crates/forge-tools/src/config/mod.rs:66)
+  - crates/forge-tools/src/config/mod.rs:66 (owner, location)
+  - crates/forge-tools/src/config/mod.rs:54 (holds_part)
+  - crates/forge-tools/src/config/mod.rs:95 (places, for pack code)
+  - crates/forge-check/src/exec/keys.rs:130 (copy, config_places)
+  - crates/forge-check/src/exec/keys.rs:206 (copy, picked)
+  - crates/forge-check/src/exec/keys/tree.rs:158 (copy, holds)
+  - crates/forge-sdk/src/action.rs:244 (ConfigPlace shape)
+  - crates/forge-sdk/src/action.rs:259 (copy, ConfigPlace::read)
+  DIFF: location with ends_search and a table, file present without it: location -> None (stop); keys pick:first folds ends_search into always -> holds it
+  DIFF: table holding a scalar (`[tool]\nruff = "x"`): holds_part and ConfigPlace::read need an object -> no; keys holds -> yes (non-null)
+  DIFF: table place in a .yaml file: holds_part reads YAML -> holds; ConfigPlace::read strict JSON -> None
+  DIFF: config only in a parent directory: location walks up to the root; pick:first reads the unit's own directory only
+### M45 whether a module imports a path
+ owner_now: forge-tools import_paths (crates/forge-tools/src/config/dialect.rs:534), syntax tree
+  - crates/forge-tools/src/config/dialect.rs:534 (owner)
+  - crates/forge-tools/src/config/dialect.rs:711 (copy, imports: text)
+  - crates/forge-tools/src/config/dialect.rs:585 (copy, include: last import line by starts_with)
+  DIFF: `import other from "./.forge/tools/eslint.config.mjs.orig";`: imports() true (substring) -> remove_include drops that unrelated line; import_paths + same_path -> not the include
+### M46 spread line the ESLint dialect adds
+ owner_now: forge-tools SPREAD (crates/forge-tools/src/config/dialect.rs:741)
+  - crates/forge-tools/src/config/dialect.rs:741 (const in module_candidates)
+  - crates/forge-tools/src/config/dialect.rs:578 (include format)
+  - crates/forge-tools/src/config/dialect.rs:637 (remove_include compare)
+  DIFF: agree today
+### M47 JSON text of a value
+ owner_now: none
+  - crates/forge-tools/src/config/dialect.rs:333 (json_text, error -> "")
+  - crates/forge-tools/src/config/dialect.rs:342 (JsonDialect::write, pretty + newline)
+  - crates/forge-tools/src/config/dialect.rs:554 (EslintFlat write, pretty)
+  - crates/forge-core/src/json_edit.rs:52 (value_text, error -> compact)
+  DIFF: serialisation error: json_text "" (an empty include value); value_text falls back to compact text; write returns Unwritable
+### M48 JSON config with keys set
+ owner_now: forge-core JsonDoc::set/set_absent (crates/forge-core/src/json_edit.rs)
+  - crates/forge-core/src/json_edit.rs:188 (owner, set_absent/set)
+  - crates/forge-tools/src/config/dialect.rs:380 (delegate)
+  - crates/forge-extensions/src/typescript/test_runners/edit.rs:140 (copy, json_runner + json_insert)
+  DIFF: a runner config JSON with a // comment: json_runner (strict serde_json) -> no edit; JsonDoc reads JSONC and edits
+### M49 key path under the table a config is found in
+ owner_now: forge-packs Within::table (crates/forge-packs/src/model/tool_config.rs:73)
+  - crates/forge-packs/src/model/tool_config.rs:73 (owner)
+  - crates/forge-apply/src/desired/tools.rs:108 (copy, under: re-runs location from the file's directory and re-matches Within)
+  - crates/forge-tools/src/config/mod.rs:402 (targets: had the within)
+  DIFF: a file targets() chose that location() from its directory does not return first (another location earlier in the order there): under() gives an empty table, the recorded include key loses its table

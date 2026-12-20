@@ -1,0 +1,1178 @@
+#### packs/typescript/prettier/tools/prettier.yaml
+1 # Prettier, the project's own (§16). What changed between its releases, for what Forge asks
+2 # of it (`--check`, `--write --ignore-unknown`, `--stdin-filepath`):
+3 #
+4 # - 2.1.0 is the oldest covered: it added `--ignore-unknown` (prettier.io/blog/2020/08/24/
+5 #   2.1.0.html, "Added `--ignore-unknown` (alias `-u`) flag" #8829). 2.0.5 takes it for an
+6 #   unknown option, swallows the next word as its value (`[warn] Ignored unknown option
+7 #   --ignore-unknown=src/cart.ts.`) and fails on the next unknown file (`[error] No parser
+8 #   could be inferred for file: data.xyz`, exit 2), so the changed-files run cannot be
+9 #   expressed; 2.0.5 also lists unformatted files on stdout without the `[warn] ` prefix
+10 #   that Forge's attribution reads (2.1.0+: `[warn] src/cart.ts` on stderr; verified).
+11 # - 3.0.0 (prettier.io/blog/2023/07/05/3.0.0.html: ESM, new defaults, `--loglevel` renamed
+12 #   `--log-level` #13204) keeps every flag Forge passes (verified 3.0.0, 3.9.10).
+13 # - No unknown-option error: Prettier warns `[warn] Ignored unknown option --x.` and runs
+14 #   as if it were absent (exit 0/1 as the check says, every version run). Only a bad value
+15 #   is an error: exit 1 (the same as `--check` finding unformatted files) and `[error]
+16 #   Invalid --<option> value. ...` on stderr; unformatted files are `[warn] <path>` lines,
+17 #   parse errors `[error] <path>: SyntaxError ...` with exit 2.
+19 description: Prettier, the project's own
+20 source:
+21   - project
+22 packages: {npm: prettier}
+23 versions:
+24   verified: "3.9.10"
+25   ranges:
+26     - from: "2.1.0"
+27       to: "3.0.0"
+28       source: "prettier CHANGELOG.md 2.1.0 / prettier.io/blog/2020/08/24/2.1.0.html: `--ignore-unknown` (#8829)"
+29       ops:
+30         "format-files": [--write, --ignore-unknown, '{files}']
+31         "format-check": [--check]
+32         "format": [--stdin-filepath, '{file}']
+33       migration:
+34         guide: |
+35           Prettier 3 reformats most files: `trailingComma` defaults to `"all"`. Set `"trailingComma": "es5"` in the
+36           Prettier config to keep 2.x output, or reformat the whole project in one commit of its own. Then:
+37           - Files ignored by `.gitignore` are no longer formatted (`--ignore-path=.prettierignore` for the old behaviour).
+38           - Plugins load with `import()`: `--plugin-search-dir` and `pluginSearchDirs` are removed; list them in `plugins`.
+39           - `--loglevel` is `--log-level`; the API (`format`, `check`, …) returns promises; Node 14+.
+40         sources: ["https://prettier.io/blog/2023/07/05/3.0.0.html"]
+41     - from: "3.0.0"
+42       source: "prettier.io/blog/2023/07/05/3.0.0.html: ESM, new defaults, `--loglevel` renamed `--log-level` (#13204); the flags Forge passes are unchanged"
+43       ops:
+44         "format-files": [--write, --ignore-unknown, '{files}']
+45         "format-check": [--check]
+46         "format": [--stdin-filepath, '{file}']
+47 operations:
+48   "format-files": {rest: true, files: many}
+49   "format-check": {rest: true}
+50   "format": {files: one, stdin: true, formats: true}
+51 usage: {exit: [1, 2], pattern: "^\\[error\\] Invalid --[a-zA-Z-]+ value"}
+52 errors: {stream: stderr, lines: '^\[error\]'}
+53 diagnostics:
+54   # lines about the whole run, not one finding: dropped from the findings
+55   summary:
+56     - '^\[warn\] Code style issues (found|were found) in'
+57     - '^Checking formatting\.\.\.$'
+58   lines:
+59     - {pattern: '^\[warn\] (?P<path>\S+)$', message: "This file is not formatted as Prettier writes it."}
+60     - pattern: '^\[error\] (?P<path>\S+): '
+#### packs/typescript/prisma/commands/prisma.yaml
+1 options:
+2   value: [--schema]
+#### packs/typescript/prisma/pack.yaml
+1 description: Prisma schema, migrations and client (Prisma 7 norms where it is 7; older releases are pointed to 7).
+2 when:
+3   any:
+4     - files: [prisma/schema.prisma]
+5     # any Prisma: Prisma 7's items are gated, an older Prisma gets the move to 7 (05.107); Prisma 8 (a release
+6     # candidate as npm's `latest`, 2026-12) is outside the tool's span until it is out and covered
+7     - dep: {ecosystem: npm, name: prisma}
+8 norms:
+9   - tools: [prisma]
+10     text: |
+11       Prisma 7. Generator `prisma-client` with an explicit `output`; the client is imported from that path.
+12     when:
+13       dep: {ecosystem: npm, name: prisma, version: '>=7.0.0 <8.0.0-0'}
+14   - tools: [prisma]
+15     text: |
+16       SQL databases connect through a driver adapter (e.g. `@prisma/adapter-pg`) passed to `new PrismaClient({ adapter })`.
+17     when:
+18       dep: {ecosystem: npm, name: prisma, version: '>=7.0.0 <8.0.0-0'}
+19   - tools: [prisma]
+20     text: |
+21       CLI configuration and the connection URL live in `prisma.config.ts`; `.env` is not loaded automatically.
+22     when:
+23       dep: {ecosystem: npm, name: prisma, version: '>=7.0.0 <8.0.0-0'}
+24   - tools: [prisma]
+25     text: |
+26       `prisma migrate dev` does not seed: run `prisma db seed`.
+27     when:
+28       dep: {ecosystem: npm, name: prisma, version: '>=7.0.0 <8.0.0-0'}
+29   - text: |
+30       Query hooks use Client Extensions (`$extends`), not `$use` middleware.
+31   - tools: [prisma]
+32     text: |
+33       Raw SQL uses the tagged `$queryRaw` / `$executeRaw` forms; not the `Unsafe` variants, nor `Prisma.raw()` built from a template or concatenation.
+34   - text: |
+35       `$transaction(async (tx) => …)` callbacks make no network calls (SDKs included): call them before or after the transaction; no `fetch` and no call thro
+36   - tools: [prisma]
+37     text: |
+38       A schema change comes with a migration (`prisma migrate dev`), except in a db push workflow (no `prisma/migrations`, a `prisma db push` script), where 
+39   - text: |
+40       Dropping a column or table in a new migration is the user's decision: ask them first, and drop only after a deploy in which no code reads it (expand an
+41 migrations:
+42   - name: prisma-6
+43     from: Prisma 5
+44     to: Prisma 6
+45     when:
+46       dep: {ecosystem: npm, name: prisma, version: "<6.0.0"}
+47     guide: |
+48       Upgrade `prisma` and `@prisma/client` together (Node 18.18, 20.9 or 22.11 and TypeScript 5.1 at least).
+49       - `Bytes` fields are `Uint8Array`, not `Buffer`.
+50       - `NotFoundError` is gone: catch `PrismaClientKnownRequestError` with code `P2025`.
+51       - On PostgreSQL, implicit many-to-many tables get a primary key: create and apply the migration Prisma
+52         generates for it before deploying.
+53       - Full-text search on PostgreSQL needs the `fullTextSearchPostgres` preview feature.
+54       - `async`, `await` and `using` are reserved model names.
+55     sources: ["https://www.prisma.io/docs/orm/more/upgrade-guides/upgrading-versions/upgrading-to-prisma-6"]
+56   - name: prisma-7
+57     from: Prisma 6
+58     to: Prisma 7
+59     when:
+60       dep: {ecosystem: npm, name: prisma, version: ">=6.0.0 <7.0.0"}
+61     guide: |
+62       Prisma 7 needs Node 20.19 and TypeScript 5.4 at least, and ships ES modules. There is no codemod.
+63       - Generator `prisma-client` with an explicit `output`; import the client from that path.
+64       - SQL databases connect through a driver adapter (`@prisma/adapter-pg`, …) passed to
+65         `new PrismaClient({ adapter })`.
+66       - CLI settings and the connection URL move to `prisma.config.ts`; `.env` is not loaded automatically.
+67       - `$use` middleware and metrics are removed: use Client Extensions (`$extends`).
+68       - `prisma migrate dev` no longer seeds nor generates: run `prisma db seed` and `prisma generate`.
+69       - MongoDB projects do not move to 7 (it has no MongoDB support): stay on 6.
+70     sources: ["https://www.prisma.io/docs/guides/upgrade-guides/upgrading-versions/upgrading-to-prisma-7"]
+71 code:
+72   - kind: check
+73     name: prisma-drops
+74     description: "The columns and tables a Prisma migration drops, through Prisma's SQLite table redefinitions."
+75     roles: [prisma-migration-sql]
+#### packs/typescript/prisma/policies/db-push.yaml
+1 description: Commands that change a database outside migrations need confirmation.
+2 guards:
+3   - decision: ask
+4     command:
+5       - {name: prisma, sub: [db, 'push|execute']}
+6       - {name: prisma, sub: [migrate, deploy]}
+7 tests:
+8   match: ["bunx prisma db push", "prisma migrate deploy", "prisma db execute --file x.sql"]
+9   no_match: ["prisma migrate dev", "prisma db pull"]
+#### packs/typescript/prisma/policies/no-reset.yaml
+1 description: Claude asks before a Prisma command that wipes the database (migrate reset, db push --force-reset or --accept-data-loss); the database it reaches
+2 review: "Does this command reach a local, disposable development database (not a shared, staging or production one), and does the user's request call for wipi
+3 guards:
+4   - decision: ask
+5     command:
+6       - {name: prisma, sub: [migrate, reset]}
+7       - {name: prisma, sub: [db, push], flags_any: [--force-reset, --accept-data-loss]}
+8 tests:
+9   match: ["bunx prisma migrate reset --force", "prisma db push --force-reset", "bunx prisma db push --accept-data-loss"]
+10   no_match: ["bunx prisma migrate dev --name add_phone", "prisma generate"]
+#### packs/typescript/prisma/roles/generated-clients.yaml
+1 description: generated API and database clients
+2 config:
+3   # each generator block's output in the Prisma schema, relative to it
+4   - from:
+5       - {file: package.json, format: jsonc, key: prisma.schema, is: string}
+6       - {exists: prisma/schema.prisma}
+7       - {exists: schema.prisma}
+8     values:
+9       schema: {path: repo, invalid: fail}
+10     each:
+11       files: ["{schema}", "{schema}/**/*.prisma"]
+12       matches: '\.prisma$'
+13       values:
+14         outputs:
+15           steps: [{capture: '(?m)^\s*generator\s+\w+\s*\{([^}]*)\}'}, {capture: '(?m)^\s*output\s*=\s*"([^"]+)"'}]
+16           path: file
+17       needs: [outputs]
+18       patterns: ["{outputs}/**"]
+#### packs/typescript/prisma/roles/prisma-migration-sql.yaml
+1 description: "Prisma migrations' SQL: each migration directory's migration.sql"
+2 files: ["prisma/migrations/**/migration.sql"]
+3 config:
+4   # package.json's prisma.schema: a file (its directory) or a directory
+5   - from: [{file: package.json, format: jsonc, key: prisma.schema}]
+6     values:
+7       dir: {steps: [{replace: ['[^/\\]*\.prisma\s*$', '.']}], path: repo, invalid: fail}
+8     patterns: ["{dir}/migrations/**/migration.sql"]
+#### packs/typescript/prisma/roles/prisma-migrations.yaml
+1 description: Prisma migrations
+2 files: ["prisma/migrations/**"]
+3 config:
+4   # package.json's prisma.schema: a file (its directory) or a directory
+5   - from: [{file: package.json, format: jsonc, key: prisma.schema}]
+6     values:
+7       dir: {steps: [{replace: ['[^/\\]*\.prisma\s*$', '.']}], path: repo, invalid: fail}
+8     patterns: ["{dir}/migrations/**"]
+#### packs/typescript/prisma/rules/applied-migrations.yaml
+1 description: Prisma migrations already on the default branch (file role @prisma-migrations) are not modified or deleted; prisma migrate checksums applied ones
+2 enforce:
+3   - files:
+4       immutable:
+5         files: ["@prisma-migrations"]
+6       phase: migration
+7       base: branch
+8       says: "an existing migration was {what}; it may already be applied somewhere, so write a new migration instead"
+9 tests:
+10   match:
+13   no_match:
+16 tools: [prisma]
+#### packs/typescript/prisma/rules/client-generator.yaml
+1 description: The Prisma schema uses the prisma-client generator (Prisma 7), not prisma-client-js.
+2 enforce:
+3   - run:
+4       phase: lint
+5       whole:
+6         shell: "! grep -nE 'provider[[:space:]]*=[[:space:]]*\"prisma-client-js\"' /dev/null $(git ls-files -co --exclude-standard '*.prisma')"
+7       when_changed: ["**/*.prisma"]
+8 when:
+9   dep: {ecosystem: npm, name: prisma, version: '>=7.0.0 <8.0.0-0'}
+10 tests:
+11   match:
+13   no_match:
+15   deps: [{ecosystem: npm, name: prisma, version: 7.0.0}]
+16 tools: [prisma]
+#### packs/typescript/prisma/rules/destructive-migration.yaml
+1 # Expand and contract: a column or table is dropped only once no deployed version of the
+2 # app reads it, in a later deploy than the change that stopped using it; the old
+3 # Prisma Client still selects every scalar field of a model during a rolling deploy
+4 # (https://www.prisma.io/docs/guides/data-migration). Squawk's ban-drop-column and
+5 # ban-drop-table are not among migration-lint's blocking rules (SPECS §13.1); this rule
+6 # adds them with an approval path: the user accepts the drop in forge.yaml, which is
+7 # behind permission ask. A SQLite table redefinition (CREATE TABLE "new_X", DROP TABLE
+8 # "X", ALTER TABLE "new_X" RENAME TO "X") drops the columns of "X" (followed through the
+9 # earlier migrations) that "new_X" lacks (forge_prisma_drops).
+10 description: "A new Prisma migration does not drop a column or table (a SQLite table redefinition that leaves columns out included) unless the user approved 
+11 scope: {files: ["@prisma-migrations"]}
+12 hint: Drop a column or table only after a deploy in which no code reads it (expand and contract), or ask the user to accept this drop.
+13 enforce:
+14   - run:
+15       phase: migration
+16       whole: {extension: prisma-drops}
+17       files: {extension: prisma-drops}
+18       when_changed: ["@prisma-migrations"]
+19 tests:
+20   match:
+23     - head:
+25       files:
+27   no_match:
+32     - head:
+34       files:
+36 tools: [prisma]
+#### packs/typescript/prisma/rules/generated-client-import.yaml
+1 description: Import the Prisma client from the generator output path, not @prisma/client.
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule: {kind: import_statement, has: {field: source, regex: "^[\"']@prisma/client[\"']$"}}
+6 when:
+7   dep: {ecosystem: npm, name: prisma, version: '>=7.0.0 <8.0.0-0'}
+8 tests:
+9   match: [files: {example.ts: "import { PrismaClient } from \"@prisma/client\";"}]
+10   no_match: [files: {example.ts: "import { PrismaClient } from \"@/generated/prisma/client\";"}]
+11   deps: [{ecosystem: npm, name: prisma, version: 7.0.0}]
+12 tools: [prisma]
+#### packs/typescript/prisma/rules/generator-output.yaml
+1 description: "A prisma-client generator block sets output (output = \"../src/generated/prisma\"): the generator writes no client into node_modules, and the co
+2 enforce:
+3   - run:
+4       phase: lint
+5       whole:
+7       when_changed: ["**/*.prisma"]
+8 tests:
+9   match:
+11   no_match:
+14 tools: [prisma]
+#### packs/typescript/prisma/rules/migration-lint.yaml
+1 description: New migrations do not break the running app during a deploy (no column or table renames, type changes, new required columns or DROP DATABASE); Sq
+2 scope: {files: ["prisma/migrations/**/migration.sql"]}
+3 enforce:
+4   - run:
+5       phase: migration
+6       whole:
+7         shell: "{op:squawk/lint} $(git ls-files -co --exclude-standard 'prisma/migrations/*/migration.sql' | sort | tail -n 1)"
+8       files: {tool: squawk, op: lint}
+9       when_changed: ["prisma/migrations/**"]
+10 tests:
+11   match:
+13   no_match:
+#### packs/typescript/prisma/rules/migration-present.yaml
+1 # A project without prisma/migrations whose package.json runs `prisma db push` (a
+2 # db push workflow, e.g. PlanetScale: https://www.prisma.io/docs/orm/prisma-migrate/workflows/prototyping-your-schema)
+3 # has no migration history to compare with: the check passes there instead of failing
+4 # on the missing directory.
+5 description: Schema changes come with a migration (not in a db push workflow - no prisma/migrations and a package.json script running prisma db push).
+6 when:
+7   facts: {db.host: local}
+8 unmet: no local database
+9 enforce:
+10   - run:
+11       phase: migration
+12       when:
+13         all:
+14           - content: {files: [prisma.config.ts], pattern: shadowDatabaseUrl}
+15           - not:
+16               all:
+17                 - not: {files: ["prisma/migrations/**"]}
+18                 - content: {files: [package.json], pattern: 'prisma\s+db\s+push'}
+19       whole:
+20         shell: |
+21           {op:prisma/migrations-check}
+22           case $? in 0) exit 0 ;; 2) exit 1 ;; *) echo 'prisma migrate diff could not compare the migrations with the schema'; exit 77 ;; esac
+23       when_changed: [prisma/schema.prisma]
+24 tools: [prisma]
+#### packs/typescript/prisma/rules/no-float-money.yaml
+1 description: "A Prisma model field holding money (named price, amount, total, subtotal, tax, fee, balance or cost) is not a Float: a double cannot store most 
+2 scope: {files: ["**/*.prisma"]}
+3 enforce:
+4   - grep:
+5       pattern: "^\\s*([a-z][A-Za-z0-9]*(Price|Amount|Subtotal|Total|Tax|Fee|Balance|Cost)s?|([A-Za-z][A-Za-z0-9]*_)?(price|amount|subtotal|total|tax|fee|balan
+6 tests:
+7   match:
+8     - files:
+10     - files:
+12     - files:
+14   no_match:
+15     - files:
+17     - files:
+19     - files:
+21 tools: [prisma]
+#### packs/typescript/prisma/rules/no-metrics-preview.yaml
+1 description: "No \"metrics\" in previewFeatures: Prisma 7 removed the metrics feature. Read pool metrics from the driver adapter's pool, or count queries with
+2 scope: {files: ["**/*.prisma"]}
+3 enforce:
+4   - grep:
+5       pattern: "previewFeatures\\s*=.*\"metrics\""
+6 when:
+7   dep: {ecosystem: npm, name: prisma, version: '>=7.0.0 <8.0.0-0'}
+8 tests:
+9   match:
+10     - files:
+12   no_match:
+13     - files:
+15   deps: [{ecosystem: npm, name: prisma, version: 7.0.0}]
+16 tools: [prisma]
+#### packs/typescript/prisma/rules/no-middleware.yaml
+1 description: No Prisma middleware ($use). Use Client Extensions.
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule: {pattern: "$C.$use($$$)"}
+6 tests:
+7   match: [files: {example.ts: "prisma.$use(async (params, next) => next(params));"}]
+8   no_match: [files: {example.ts: "const db = prisma.$extends({ query: {} });"}]
+9 tools: [prisma]
+#### packs/typescript/prisma/rules/no-network-in-transaction.yaml
+1 # Prisma: "Try to avoid performing network requests and executing slow queries inside
+2 # your interactive transactions" — the transaction holds a connection and its locks
+3 # until the callback returns, and a timeout rolls it back
+4 # (https://www.prisma.io/docs/orm/prisma-client/queries/transactions#interactive-transactions).
+5 # Only HTTP client APIs are matched: the global fetch, and axios, got, ky, ofetch,
+6 # node-fetch and undici bound by an import (not variable names, nor every await), so it blocks.
+7 description: "An interactive transaction callback ($transaction(async (tx) => ...)) makes no HTTP calls: the global fetch / $fetch, or a function or method of
+8 scope: {language: typescript}
+9 enforce:
+10   - ast-grep:
+11       rule:
+12         kind: call_expression
+13         any:
+14           - has: {field: function, regex: "^(fetch|globalThis\\.fetch|\\$fetch)$"}
+15           - all:
+16               - any:
+17                   - has: {field: function, kind: identifier, pattern: $C}
+18                   - has: {field: function, kind: member_expression, has: {field: object, kind: identifier, pattern: $C}}
+19               - inside:
+20                   kind: program
+21                   stopBy: end
+22                   has:
+23                     kind: import_statement
+24                     all:
+25                       - has: {field: source, regex: "^[\"'](axios|got|ky|ofetch|node-fetch|undici)[\"']$"}
+26                       - has: {kind: import_clause, has: {stopBy: end, kind: identifier, pattern: $C}}
+27         inside:
+28           stopBy: end
+29           any: [kind: arrow_function, kind: function_expression]
+30           inside:
+31             kind: arguments
+32             inside: {kind: call_expression, has: {field: function, regex: "\\.\\$transaction$"}}
+33 tests:
+34   match:
+35     - files:
+36         example.ts: |
+37           await prisma.$transaction(async (tx) => {
+38             const order = await tx.order.create({ data });
+39             await fetch("https://hooks.example.com/orders", { method: "POST", body: JSON.stringify(order) });
+40           });
+41     - files:
+42         example.ts: |
+43           import ky from "ky";
+45           await prisma.$transaction(async (tx) => {
+46             const order = await tx.order.create({ data });
+47             await ky.post("https://hooks.example.com/orders", { json: order });
+48           });
+49     - files:
+50         example.ts: |
+51           import { request as send } from "undici";
+53           await prisma.$transaction(async (tx) => {
+54             await tx.order.create({ data });
+55             await send("https://hooks.example.com/orders");
+56           });
+57     - files:
+58         example.ts: |
+59           import axios from "axios";
+61           await db.$transaction(async function (tx) {
+62             await Promise.all(items.map(async (item) => axios.post(syncUrl, item)));
+63           });
+64   no_match:
+65     - files:
+66         example.ts: |
+67           const order = await prisma.$transaction(async (tx) => {
+68             const created = await tx.order.create({ data });
+69             await tx.stock.update({ where: { id: data.productId }, data: { count: { decrement: 1 } } });
+70             return created;
+71           });
+72           await fetch("https://hooks.example.com/orders", { method: "POST", body: JSON.stringify(order) });
+73     - files:
+74         example.ts: |
+75           await prisma.$transaction([prisma.audit.create({ data }), prisma.post.delete({ where: { id } })]);
+76     - files:
+77         example.ts: |
+78           await prisma.$transaction(async (tx) => {
+79             const m = openai.model.toUpperCase();
+80             await tx.audit.create({ data: { m } });
+81           });
+82     - files:
+83         example.ts: |
+84           import { got } from "./got-like";
+86           await prisma.$transaction(async (tx) => {
+87             await got(tx);
+88           });
+#### packs/typescript/prisma/rules/no-query-in-loop.yaml
+1 description: A Prisma query whose result type is PrismaPromise (findMany, count, aggregate, groupBy, the *Many methods) is not awaited inside a loop body (for
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         pattern: "await $Q"
+8         any:
+9           - inside: {stopBy: end, field: body, any: [kind: for_statement, kind: for_in_statement, kind: while_statement, kind: do_statement]}
+10           - inside:
+11               stopBy: end
+12               any: [kind: arrow_function, kind: function_expression]
+13               inside: {kind: arguments, inside: {kind: call_expression, has: {field: function, kind: member_expression, has: {field: property, regex: "^(map|
+14     # the awaited value is a Prisma query, by its type (§15.1): findMany, count, aggregate,
+15     # groupBy and the *Many methods return PrismaPromise; findUnique, findFirst, create, update,
+16     # upsert and delete the generated Prisma__<Model>Client, which extends the generated
+17     # client's type alias of it (the supertype walk follows the alias)
+18       where:
+19         Q: {type: {package: "@prisma/client", name: PrismaPromise}}
+20 tests:
+21   match:
+22     - files:
+24     - files:
+26     - files:
+28   no_match:
+29     - files:
+31     - files:
+33   deps: [{ecosystem: npm, name: "@prisma/client", version: "7.10.1"}]
+34 tools: [prisma]
+#### packs/typescript/prisma/rules/no-raw-input-data.yaml
+1 description: "A Prisma create / update / upsert writes the request body as it came (data: await req.json(), data: req.body, data: Object.fromEntries(formData)
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3 enforce:
+4   - ast-grep:
+5       utils:
+6       # the request's input as it came: await x.json(), x.body, Object.fromEntries(await x.formData()) or of a FormData
+7         raw-input:
+8           any:
+9             - kind: await_expression
+10               has: {kind: call_expression, all: [has: {field: function, kind: member_expression, has: {field: property, regex: "^json$"}}, has: {field: argum
+11             - kind: member_expression
+12               has: {field: property, regex: "^body$"}
+13             - kind: call_expression
+14               all:
+15                 - has: {field: function, regex: "^Object\\.fromEntries$"}
+16                 - has:
+17                     field: arguments
+18                     has:
+19                       nthChild: 1
+20                       any:
+21                         - kind: await_expression
+22                           has: {kind: call_expression, has: {field: function, kind: member_expression, has: {field: property, regex: "^formData$"}}}
+23                         - {kind: identifier, pattern: $FD}
+24       # raw input, or a variable declared from it in the same file
+25         raw-or-declared:
+26           any:
+27             - matches: raw-input
+28             - kind: identifier
+29               pattern: $V
+30               inside:
+31                 stopBy: end
+32                 kind: program
+33                 has:
+34                   stopBy: end
+35                   kind: variable_declarator
+36                   all:
+37                     - has: {field: name, kind: identifier, pattern: $V}
+38                     - has: {field: value, matches: raw-input}
+39       rule:
+40         kind: pair
+41         all:
+42           - has: {field: key, regex: "^[\"']?(data|create|update)[\"']?$"}
+43           - has:
+44               field: value
+45               any:
+46                 - matches: raw-or-declared
+47                 - kind: object
+48                   has: {kind: spread_element, has: {matches: raw-or-declared}}
+49           - inside:
+50               kind: object
+51               inside:
+52                 kind: arguments
+53                 inside:
+54                   kind: call_expression
+55                   all:
+56                     - pattern: $CALL
+57                     - has: {field: function, kind: member_expression, has: {field: property, regex: "^(create|createMany|createManyAndReturn|update|updateMan
+58     # a model delegate's call by what it returns (the runtime's PrismaPromise: generated
+59     # clients are project code); Object.fromEntries of a FormData, not of any iterable
+60       where:
+61         CALL: {type: {package: "@prisma/client", name: PrismaPromise}}
+62         FD: {type: {package: [typescript, undici-types], name: FormData}}
+63 tests:
+64   match:
+65     - files:
+67     - files:
+69     - files:
+71   no_match:
+72     - files:
+74     - files:
+76     - files:
+78     - files:
+80   deps: [{ecosystem: npm, name: "@prisma/client", version: "7.10.0"}, {ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+81 tools: [prisma]
+#### packs/typescript/prisma/rules/no-raw-interpolation.yaml
+1 description: "No Prisma.raw() built from a template with ${} or a concatenation, directly or through a variable declared from one in the same function or modu
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - pattern: $CALL
+9           - has: {field: function, regex: "^([A-Za-z_$][A-Za-z0-9_$]*\\.)?raw$"}
+10           - has:
+11               field: arguments
+12               has:
+13                 nthChild: 1
+14                 any:
+15                   - {kind: template_string, has: {kind: template_substitution}}
+16                   - {kind: binary_expression, regex: "\\+"}
+17                   - all:
+18                       - {kind: identifier, pattern: $Q}
+19                       - inside:
+20                           stopBy: end
+21                           any: [kind: statement_block, kind: program]
+22                           has:
+23                             stopBy: end
+24                             kind: variable_declarator
+25                             all:
+26                               - has: {field: name, pattern: $Q}
+27                               - has: {field: value, any: [{kind: template_string, has: {kind: template_substitution}}, {kind: binary_expression, regex: "\\+"
+28     # Prisma's raw() by what it returns (the runtime's Sql), so the path the generated
+29     # client is imported from, and the name it is imported under, never matter
+30       where:
+31         CALL: {type: {package: ["@prisma/client", "@prisma/client-runtime-utils"], name: Sql}}
+32 tests:
+33   match:
+34     - files:
+36     - files:
+38     - files:
+40   no_match:
+41     - files:
+43     - files:
+45     - files:
+47   deps: [{ecosystem: npm, name: "@prisma/client", version: "7.10.0"}]
+48 tools: [prisma]
+#### packs/typescript/prisma/rules/no-raw-unsafe.yaml
+1 description: No $queryRawUnsafe / $executeRawUnsafe. Use the tagged $queryRaw`...` form, which binds parameters.
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule: {any: [pattern: "$C.$queryRawUnsafe($$$)", pattern: "$C.$executeRawUnsafe($$$)"]}
+6 tests:
+7   match: [files: {example.ts: "await prisma.$queryRawUnsafe(`SELECT * FROM u WHERE id=${id}`);"}, files: {example.ts: "await tx.$executeRawUnsafe(sql);"}]
+8   no_match: [files: {example.ts: "await prisma.$queryRaw`SELECT * FROM u WHERE id=${id}`;"}, files: {example.ts: "await prisma.user.findUnique({ where: { id }
+#### packs/typescript/prisma/rules/no-unscoped-bulk-write.yaml
+1 description: "A Prisma deleteMany() / updateMany() without a where: it deletes or rewrites the whole table (seeds and test resets do it on purpose)."
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         kind: call_expression
+8         all:
+9           - pattern: $CALL
+10           - has: {field: function, kind: member_expression, has: {field: property, regex: "^(deleteMany|updateMany)$"}}
+11           - not:
+12               has:
+13                 field: arguments
+14                 has: {kind: object, has: {kind: pair, has: {field: key, regex: "^[\"']?where[\"']?$"}}}
+15     # a model delegate's deleteMany / updateMany by what it returns (the runtime's
+16     # PrismaPromise): generated clients are project code, their delegates have no package
+17       where:
+18         CALL: {type: {package: "@prisma/client", name: PrismaPromise}}
+19 tests:
+20   match:
+21     - files:
+23     - files:
+25   no_match:
+26     - files:
+28     - files:
+30   deps: [{ecosystem: npm, name: "@prisma/client", version: "7.10.0"}]
+31 tools: [prisma]
+#### packs/typescript/prisma/rules/ownership-scope.yaml
+1 description: "A Prisma findUnique / findFirst / update / delete selects a record by an id taken from the request (route params, searchParams, form data) witho
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       utils:
+7       # a read of the request's route or query values, or of submitted form data
+8         route-input-read:
+9           any:
+10             - {kind: identifier, regex: "^(params|searchParams)$"}
+11             - kind: member_expression
+12               has: {field: property, regex: "^(params|query|searchParams)$"}
+13             - kind: call_expression
+14               has: {field: function, kind: member_expression, all: [has: {field: property, regex: "^get$"}, has: {field: object, pattern: $G}]}
+15         route-input-expr:
+16           any:
+17             - matches: route-input-read
+18             - has: {stopBy: end, matches: route-input-read}
+19       # route input, or a variable (or destructured name) declared from it in the same file
+20         route-input:
+21           any:
+22             - matches: route-input-expr
+23             - matches: route-input-var
+24             - has: {stopBy: end, matches: route-input-var}
+25         route-input-var:
+26           all:
+27             - kind: identifier
+28             - pattern: $I
+29             - inside:
+30                 stopBy: end
+31                 kind: program
+32                 has:
+33                   stopBy: end
+34                   kind: variable_declarator
+35                   all:
+36                     - has: {field: name, any: [pattern: $I, has: {stopBy: end, kind: shorthand_property_identifier_pattern, pattern: $I}]}
+37                     - has: {field: value, matches: route-input-expr}
+38         owner-word:
+39           regex: "(?i)(user|owner|author|org|tenant|account|team|workspace|creat|member|customer)"
+40       rule:
+41         kind: call_expression
+42         all:
+43           - pattern: $CALL
+44           - has: {field: function, kind: member_expression, has: {field: property, regex: "^(findUnique|findUniqueOrThrow|findFirst|findFirstOrThrow|update|d
+45           - has:
+46               field: arguments
+47               has:
+48                 nthChild: 1
+49                 kind: object
+50                 has:
+51                   kind: pair
+52                   all:
+53                     - has: {field: key, regex: "^[\"']?where[\"']?$"}
+54                     - has:
+55                         field: value
+56                         kind: object
+57                         all:
+58                           - has:
+59                               any:
+60                                 - kind: pair
+61                                   all:
+62                                     - has: {field: key, regex: "^[\"']?id[\"']?$"}
+63                                     - has: {field: value, matches: route-input}
+64                                 - kind: shorthand_property_identifier
+65                                   regex: "^id$"
+66                                   pattern: $I
+67                                   inside:
+68                                     stopBy: end
+69                                     kind: program
+70                                     has:
+71                                       stopBy: end
+72                                       kind: variable_declarator
+73                                       all:
+74                                         - has: {field: name, any: [pattern: $I, has: {stopBy: end, kind: shorthand_property_identifier_pattern, pattern: $I}]
+75                                         - has: {field: value, matches: route-input-expr}
+76                         # no owner, relation or AND / OR condition beside the id
+77                           - not:
+78                               has:
+79                                 any:
+80                                   - kind: pair
+81                                     has: {field: key, any: [matches: owner-word, regex: "^[\"']?(AND|OR)[\"']?$"]}
+82                                   - {kind: shorthand_property_identifier, matches: owner-word}
+83         # no ownership check in the enclosing code: post.authorId !== user.id, assertOwner(post)
+84           - not:
+85               inside:
+86                 stopBy: end
+87                 kind: statement_block
+88                 has:
+89                   stopBy: end
+90                   any:
+91                     - kind: binary_expression
+92                       all: [has: {field: operator, regex: "^[!=]==?$"}, matches: owner-word]
+93                     - kind: call_expression
+94                       has: {field: function, regex: "(?i)(owner|owns|authoriz|permission|policy|ability)"}
+95     # a model delegate's call by what it returns (the runtime's PrismaPromise); x.get(…) is
+96     # read from a FormData or URLSearchParams, not from any object with get()
+97       where:
+98         CALL: {type: {package: "@prisma/client", name: PrismaPromise}}
+99         G: {type: {package: [typescript, undici-types], name: [FormData, URLSearchParams]}}
+100 tests:
+101   match:
+102     - files:
+104     - files:
+106     - files:
+108   no_match:
+109     - files:
+111     - files:
+113     - files:
+115     - files:
+117   deps: [{ecosystem: npm, name: "@prisma/client", version: "7.10.0"}, {ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+118 tools: [prisma]
+#### packs/typescript/prisma/rules/validate.yaml
+1 description: The Prisma schema is valid.
+2 enforce:
+3   - run:
+4       phase: migration
+5       whole: {tool: prisma, op: validate}
+6       when_changed: [prisma/schema.prisma]
+7 tests:
+8   fails:
+11       says: "Failed to load config file"
+12   match:
+13     - files:
+15   no_match:
+16     - files:
+18   deps:
+19     - ecosystem: npm
+20       name: prisma
+21       version: 6.16.0
+#### packs/typescript/prisma/tools/prisma.yaml
+1 # Prisma CLI (`prisma`), the project's own (§16). What Forge asks of it: `prisma validate`
+2 # (typescript/prisma/validate) and `prisma migrate diff --from-migrations prisma/migrations
+3 # --to-schema prisma/schema.prisma --exit-code` (typescript/prisma/migration-present, run when
+4 # prisma.config.ts sets `shadowDatabaseUrl`).
+5 #
+6 # - 7.0.0 renamed the `migrate diff` source/target flags and moved the shadow database to the
+7 #   config file (GitHub release 7.0.0, "Removal of `prisma migrate` flags": "`--[from/to]-schema-
+8 #   datamodel` ... replaced with just `--[from/to]-schema`"; "Schema and config file updates":
+9 #   "`datasource.shadowDatabaseUrl` is now configured in the config file"). Before 7.0.0 the
+10 #   check as Forge writes it is a usage error (6.19.3: `unknown or unexpected option:
+11 #   --to-schema`), and the shadow database is a flag or a schema field Forge's rule does not
+12 #   read: `migrations-check` cannot. (4.16.2-6.19.3 do run `--to-schema-datamodel` on SQLite,
+13 #   verified; a range could use it if the rule learnt the pre-7 shadow URL.)
+14 # - `--exit-code` exists from 3.11.0 (release 3.11.0: "a new `--exit-code` flag to the
+15 #   `migrate diff` command"): 0 no difference, 2 difference, 1 error (verified 4.16.2-7.10.1).
+16 #   NOTE for the rule: today it fails on any non-zero exit, so an error (1, e.g. P3006 a
+17 #   migration that does not apply to the shadow database) is reported as a missing migration.
+18 # - The oldest covered release is 4.0.0, the oldest major still in use; `validate` runs the
+19 #   same from 4.16.2 to 7.10.1 (verified), and the Prisma pack only enables from 7.0.0.
+20 # - Usage errors: exit 1 (as an invalid schema) and `! unknown or unexpected option: --x`
+21 #   (`validate`) or `Error:` then `unknown or unexpected option: --x` (`migrate diff`). An
+22 #   invalid schema prints `Error code: P1012` and `error: Type ...`, never that line.
+24 description: Prisma CLI
+25 source:
+26   - project
+27 packages: {npm: "prisma"}
+28 versions:
+29   verified: "7.10.1"
+30   ranges:
+31     - from: "4.0.0"
+32       to: "7.0.0"
+33       source: "github.com/prisma/prisma/releases/tag/7.0.0: Removal of `prisma migrate` flags (`--to-schema-datamodel` -> `--to-schema`); shadowDatabaseUrl m
+34       ops:
+35         "migrations-check":
+36         "validate": [validate]
+37     - from: "7.0.0"
+38       # Prisma 8 (release candidates as npm's `latest`, 2026-12) removes `migrate dev/deploy` and
+39       # `prisma/migrations/`: not covered until it is out
+40       to: "8.0.0-0"
+41       source: "github.com/prisma/prisma/releases/tag/7.0.0: `--[from/to]-schema`; `datasource.shadowDatabaseUrl` in prisma.config.ts"
+42       ops:
+43         "migrations-check": [migrate, diff, --from-migrations, prisma/migrations, --to-schema, prisma/schema.prisma, --exit-code]
+44         "validate": [validate]
+45 operations:
+46   "migrations-check": {rest: true}
+47   "validate": {rest: true}
+48 usage: {exit: [1], pattern: "^(! )?unknown or unexpected option: "}
+49 errors: {stream: stderr}
+#### packs/typescript/pulumi/capabilities/preview.yaml
+1 # Adapted from pulumi-best-practices, https://github.com/pulumi/agent-skills (pulumi/skills/pulumi-best-practices),
+2 # Apache License 2.0.
+3 description: Seeing what a Pulumi program change would create, update, replace or delete, with pulumi preview.
+4 relevant:
+5   - The task changes a Pulumi program's resources, their properties or the stack configuration.
+6 deliver: on-demand
+7 text: |
+8   1. Pick the stack the change is for: `pulumi stack ls`, then `pulumi preview --stack <stack> --diff`. It needs the stack's backend and the provider credenti
+9   2. Read the summary and each resource's line: `+` create, `~` update, `+-` or `-+` replace (a delete and a create: data and the resource's id are lost), `-`
+10   3. Check every change is one the task asked for. A replace usually comes from a changed name or an immutable property; renaming a resource in code is a rep
+11   4. Give the person the preview's summary and every replace or delete in it.
+#### packs/typescript/pulumi/commands/pulumi.yaml
+1 options:
+2   value: [-s, --stack, -C, --cwd, --config-file]
+#### packs/typescript/pulumi/pack.yaml
+1 description: Pulumi programs in TypeScript.
+2 when:
+3   dep: {ecosystem: npm, name: '@pulumi/pulumi'}
+4 norms:
+5   - text: |
+6       Pulumi: `protect: true` resource options are kept (a changed file may not have fewer); unprotecting or deleting protected resources is the user's call.
+#### packs/typescript/pulumi/policies/config-secret.yaml
+1 description: "A secret stored in stack config is set with --secret (pulumi config set --secret dbPassword ...), so it is encrypted in Pulumi.<stack>.yaml inst
+2 guards:
+3   - decision: deny
+4     command:
+5       name: pulumi
+6       sub: [config, set]
+7       args_any: ["/(?i)(password|passwd|secret|token|api[-_]?key|private[-_]?key|credential)/"]
+8       flags_none: [--secret, --plaintext]
+9 tests:
+10   match: ["pulumi config set dbPassword hunter2", "pulumi config set --stack dev stripe:apiKey sk_test_123"]
+11   no_match: ["pulumi config set --secret dbPassword hunter2", "pulumi config set aws:region eu-west-1", "pulumi config get dbPassword"]
+#### packs/typescript/pulumi/policies/esc-env-add.yaml
+1 description: "Linking a Pulumi ESC environment to a stack (pulumi config env add) changes the credentials and config every deployment of that stack uses: it n
+2 review: "Did the user ask to link this exact ESC environment to this stack?"
+3 guards:
+4   - decision: ask
+5     command: {name: pulumi, sub: [config, env, 'add|init|rm']}
+6 tests:
+7   match: ["pulumi config env add acme/aws-prod --yes", "pulumi config env rm acme/aws-dev"]
+8   no_match: ["pulumi config env ls", "pulumi config get aws:region"]
+#### packs/typescript/pulumi/policies/esc-open.yaml
+1 description: "pulumi env open prints an ESC environment's secrets in clear text into the session: run the command that needs them through pulumi env run <env>
+2 guards:
+3   - decision: deny
+4     command: {name: [pulumi, esc], sub: ['env', open]}
+5 tests:
+6   match: ["pulumi env open acme/aws-prod", "esc env open acme/dev --format json"]
+7   no_match: ["pulumi env run acme/aws-prod -- aws s3 ls", "pulumi env get acme/dev"]
+#### packs/typescript/pulumi/rules/component-register-outputs.yaml
+1 description: "A ComponentResource's constructor ends with this.registerOutputs({ ... }) (an empty object when it exports nothing): without it the component ne
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: class_declaration
+7         all:
+8           - has: {kind: class_heritage, has: {kind: extends_clause, regex: "ComponentResource(\\s*<.*>)?$"}}
+9           - has:
+10               field: body
+11               has: {kind: method_definition, has: {field: name, regex: "^constructor$"}}
+12           - not:
+13               has:
+14                 stopBy: end
+15                 kind: call_expression
+16                 has: {field: function, regex: "^this\\.registerOutputs$"}
+17 tests:
+18   match:
+19     - files:
+21   no_match:
+22     - files:
+24     - files:
+26   deps: [{ecosystem: npm, name: '@pulumi/pulumi', version: 3.279.0}]
+#### packs/typescript/pulumi/rules/no-output-in-string.yaml
+1 description: "An Output<T> is not put in a template literal or concatenated with a string: it is a promise-like value, so the text gets \"Calling [toString] o
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         all:
+7           - any: [kind: identifier, kind: member_expression, kind: call_expression, kind: subscript_expression]
+8           - pattern: $E
+9           - any:
+10             # `…${E}…`, not a tagged template (pulumi.interpolate`…${E}…`)
+11               - inside:
+12                   kind: template_substitution
+13                   stopBy: neighbor
+14                   inside: {kind: template_string, stopBy: neighbor, not: {inside: {kind: call_expression, stopBy: neighbor}}}
+15             # "…" + E, E + "…"
+16               - inside:
+17                   kind: binary_expression
+18                   stopBy: neighbor
+19                   all:
+20                     - has: {field: operator, regex: "^\\+$"}
+21                     - has: {any: [kind: string, kind: template_string]}
+22     # the value is a Pulumi Output by its type (§15.1): Output<T> is an alias of the
+23     # intersection OutputInstance<T> & Lifted<T>
+24       where:
+25         E: {type: {package: "@pulumi/pulumi", name: [Output, OutputInstance]}}
+26 tests:
+27   match:
+28     - files:
+30     - files:
+32   no_match:
+33     - files:
+35     - files:
+37   deps: [{ecosystem: npm, name: "@pulumi/pulumi", version: "3.268.0"}]
+#### packs/typescript/pulumi/rules/no-resource-in-apply.yaml
+1 description: "No resource created inside an .apply() callback: preview cannot see it, it may never be created when the value is unknown, and its dependencies 
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: new_expression
+7         pattern: $N
+8         inside:
+9           stopBy: end
+10           any: [kind: arrow_function, kind: function_expression]
+11           inside:
+12             kind: arguments
+13             inside:
+14               kind: call_expression
+15               has: {field: function, kind: member_expression, has: {field: property, regex: "^apply$"}}
+16       where:
+17         N: {type: {package: "@pulumi/pulumi", name: Resource}}
+18 tests:
+19   match:
+20     - files:
+22   no_match:
+23     - files:
+25   deps: [{ecosystem: npm, name: "@pulumi/pulumi", version: "3.268.0"}]
+#### packs/typescript/pulumi/rules/protect-ratchet.yaml
+1 description: "A changed file keeps its protect: true resource options (their count does not decrease): removing protection is the step before deleting a resou
+2 scope: {language: typescript}
+3 enforce:
+4   - grep:
+5       mode: no-decrease
+6       pattern: '(^|[^A-Za-z0-9_$])protect\s*:\s*true([^A-Za-z0-9_$]|$)'
+7 tests:
+8   match:
+11   no_match:
+12     - files:
+14     - files:
+16   deps: [{ecosystem: npm, name: '@pulumi/pulumi', version: 3.279.0}]
+#### packs/typescript/puppeteer/capabilities/puppeteer-drive.yaml
+1 # Procedure after puppeteer-skill, https://github.com/LambdaTest/agent-skills (puppeteer-skill),
+2 # MIT License, Copyright (c) 2025 TestMu AI / LambdaTest: a short headless script to look at a page.
+3 description: Checking what a web page shows and does with a short headless Chrome script using the project's Puppeteer.
+4 relevant:
+5   - The task needs a web page's behaviour or rendering checked in a browser.
+6   - The task reproduces a bug that happens in the browser.
+7 deliver: on-demand
+8 text: |
+9   Look at the page as Chrome renders it, with the project's Puppeteer.
+11   1. Start the app's server in the background with its own script when the page is local, and wait until its port answers.
+12   2. Write a short script (`check.mjs`, run with `node`): `const browser = await puppeteer.launch(); const page = await browser.newPage();`, then register li
+13   3. `await page.goto(url, { waitUntil: 'networkidle0' })`, then wait for what the page loads: `await page.waitForSelector('<selector>', { visible: true })`.
+14   4. Look: `await page.screenshot({ path: 'page.png', fullPage: true })` and read the image; read text with `await page.$eval('<selector>', (el) => el.textCo
+15   5. Act as a person does (`page.click`, `page.type`, `page.select`), then wait and look again.
+16   6. `await browser.close()` in a `finally`, and stop the server you started.
+#### packs/typescript/puppeteer/pack.yaml
+1 description: Puppeteer, headless Chrome scripted from Node.js.
+2 when:
+3   dep: {ecosystem: npm, name: [puppeteer, puppeteer-core]}
+#### packs/typescript/rabbitmq/pack.yaml
+1 # A service pack: the JS/TS code talks to RabbitMQ (Testcontainers' rabbitmq module,
+2 # packs/testcontainers/data/compose-services.yaml).
+3 description: The JS/TS code uses RabbitMQ, over AMQP, through a client it declares.
+4 when:
+5   dep: {ecosystem: npm, name: [amqplib, amqp-connection-manager]}
+#### packs/typescript/react-email/capabilities/email-preview.yaml
+1 # Procedure after react-email, https://github.com/resend/resend-skills (skills/react-email),
+2 # MIT License, Copyright (c) 2026 Resend: previewing templates and reading their rendered HTML.
+3 description: Previewing React Email templates in the dev server, or rendering one to HTML and plain text, to see what the email shows.
+4 relevant:
+5   - The task builds or changes an email template.
+6   - The task debugs how an email renders or what it contains.
+7 deliver: on-demand
+8 text: |
+9   Look at the email as it is sent: its rendered HTML, not its components.
+11   1. Render one template with sample props, in a short `.tsx` script run with `npx tsx`: `const html = await render(<Welcome name="Ada" url="https://example.
+12   2. Or start the preview server in the background: the project's `email` script, else `npx email dev --dir <templates dir> --port 3000`; each template is a 
+13   3. A template without `PreviewProps` renders without data in the preview: set `Template.PreviewProps = { ... }` with realistic values.
+14   4. All templates at once: `npx email export --dir <templates dir> --outDir out --pretty`, then read the files in `out/`.
+#### packs/typescript/react-email/pack.yaml
+1 description: Email templates written with React Email.
+2 when:
+3   dep: {ecosystem: npm, name: [react-email, '@react-email/components', '@react-email/render']}
+#### packs/typescript/react-native/capabilities/rn-measure.yaml
+1 # Procedure after react-native-best-practices, https://github.com/callstackincubator/agent-skills
+2 # (skills/react-native-best-practices), MIT License, Copyright (c) 2026 Callstack Incubator:
+3 # measuring before and after an optimisation.
+4 description: Measuring a React Native app's bundle size, renders and startup before and after an optimisation.
+5 relevant:
+6   - The task makes a React Native app faster, smoother or smaller.
+7   - The task investigates slow screens, dropped frames, slow startup or a large bundle in a React Native app.
+8 deliver: on-demand
+9 text: |
+10   Measure first, change one thing, measure again the same way.
+12   1. Bundle size: `npx react-native bundle --entry-file index.js --platform ios --dev false --minify true --bundle-output /tmp/main.jsbundle --sourcemap-outp
+13   2. Renders and frames: with the app running in development on a simulator, profile the interaction in React Native DevTools (`j` in Metro opens it; Profile
+14   3. Startup: measure cold starts of a release build (`react-native-performance` marks, or the time to the first screen over several launches), not of a deve
+15   4. After the change, repeat the same measurement on the same device and build type, and compare the numbers.
+17   Run each measurement several times, before and after, and report the spread with the numbers: a difference inside the run-to-run spread is not a result.
+#### packs/typescript/react-native/capabilities/rn-upgrade-helper-diff.yaml
+1 # Procedure after upgrading-react-native, https://github.com/callstackincubator/agent-skills
+2 # (skills/upgrading-react-native), MIT License, Copyright (c) 2026 Callstack Incubator:
+3 # applying the template diff between the two versions.
+4 description: Upgrading React Native by reading the official template's diff between the current and the target version and applying it.
+5 relevant:
+6   - The task upgrades the React Native version of an app.
+7 deliver: on-demand
+8 text: |
+9   The changes an upgrade needs in the native and config files are the changes between the two versions' app templates.
+11   1. Versions: the current one from `node_modules/react-native/package.json` (`version`), the target from `npm view react-native version` or the task. In an 
+12   2. Fetch the template diff: `curl -fL -o /tmp/rn.diff "https://raw.githubusercontent.com/react-native-community/rn-diff-purge/diffs/diffs/<current>..<targe
+13   3. Apply each file's hunks by hand, with the app's own names (`RnDiffApp` and `com.rndiffapp` in the diff are the app's name and package): `package.json` v
+14   4. Install: the package manager's install, then `cd ios && bundle exec pod install` (or `pod install`).
+15   5. Read the release notes of each version in between for breaking API changes in the libraries used, then build both platforms (`npx react-native run-andro
+17   After the codemod or tool finishes, search the repository again for every old API, import and option it targets. The upgrade is done when none remain excep
+#### packs/typescript/react-native/pack.yaml
+1 description: React Native apps.
+2 when:
+3   dep: {ecosystem: npm, name: react-native}
+4 migrations:
+5   - name: rn-new-architecture
+6     from: React Native before 0.82 (Legacy Architecture available)
+7     to: React Native 0.82 or later (New Architecture only)
+8     when:
+9       dep: {ecosystem: npm, name: react-native, version: "<0.82.0"}
+10     guide: |
+11       From 0.82 the New Architecture is the only one: `newArchEnabled=false` (Android) and `RCT_NEW_ARCH_ENABLED=0`
+12       (iOS) are ignored. The official path:
+13       - Move to React Native 0.81 (Expo SDK 54) first, the last releases with the Legacy Architecture; apply each
+14         version's template diff (the rn-upgrade-helper-diff capability; in an Expo app, upgrade the SDK instead).
+15       - Enable the New Architecture on 0.81 and check the app works; `npx expo-doctor` checks the dependencies
+16         against React Native Directory.
+17       - Then upgrade to 0.82 or later. A third-party library that blocks the move is raised with its maintainers.
+18     sources:
+19       - "https://reactnative.dev/blog/2025/10/08/react-native-0.82"
+20       - "https://docs.expo.dev/guides/new-architecture/"
+21   - name: react-native-vector-icons-scoped
+22     from: react-native-vector-icons (single package)
+23     to: "@react-native-vector-icons/* (one package per icon family)"
+24     when:
+25       dep: {ecosystem: npm, name: react-native-vector-icons}
+26     guide: |
+27       react-native-vector-icons moved to one package per icon family.
+28       - Commit first, then run `npx @react-native-vector-icons/codemod`. It rewrites imports, adds only the families
+29         the code imports and updates package.json.
+30       - The codemod does not rename icons: run the type-checker afterwards to find names that changed upstream.
+31     sources: ["https://github.com/oblador/react-native-vector-icons/blob/master/MIGRATION.md"]
+32   - name: async-storage-scoped
+33     from: "@react-native-community/async-storage"
+34     to: "@react-native-async-storage/async-storage"
+35     when:
+36       dep: {ecosystem: npm, name: '@react-native-community/async-storage'}
+37     guide: |
+38       Async Storage moved to its own organization: replace the package and its imports with
+39       `@react-native-async-storage/async-storage`, then follow its changelog for the majors in between.
+40     sources: ["https://github.com/react-native-async-storage/async-storage"]
+41   - name: rntl-jest-matchers
+42     from: "@testing-library/jest-native"
+43     to: the built-in Jest matchers of @testing-library/react-native 12.4+
+44     when:
+45       dep: {ecosystem: npm, name: '@testing-library/jest-native'}
+46     guide: |
+47       @testing-library/jest-native is no longer maintained. @testing-library/react-native 12.4 and later ship the
+48       Jest matchers: upgrade it, switch the matcher setup to RNTL's own, and remove jest-native.
+49     sources: ["https://registry.npmjs.org/@testing-library/jest-native"]
+#### packs/typescript/react-router/pack.yaml
+1 description: React Router (framework mode's route modules where it is 7 or later; v6, v7 and Remix 2 are pointed to the next one).
+2 when:
+3   # any React Router or Remix 2: framework mode's items are gated on @react-router/dev 7, the rest get the move
+4   dep: {ecosystem: npm, name: ['@react-router/dev', react-router, react-router-dom, '@remix-run/react']}
+5 norms:
+6   - text: |
+7       React Router framework mode: route modules export `loader` (GET data) and `action` (mutations), typed with `Route.LoaderArgs` / `Route.ActionArgs` from 
+8     when:
+9       dep: {ecosystem: npm, name: '@react-router/dev', version: ">=7.0.0"}
+10   - text: |
+11       An `action` is a public POST endpoint: validate what it reads from `request.formData()` or `request.json()` with a schema and check who is calling.
+12     when:
+13       dep: {ecosystem: npm, name: '@react-router/dev', version: ">=7.0.0"}
+14   - text: |
+15       Responses use `data()` and `redirect()`; `json()` and `defer()` are gone.
+16     when:
+17       dep: {ecosystem: npm, name: '@react-router/dev', version: ">=7.0.0"}
+18 migrations:
+19   - name: react-router-from-remix
+20     from: Remix 2
+21     to: React Router 7 (framework mode)
+22     when:
+23       dep: {ecosystem: npm, name: '@remix-run/react'}
+24     guide: |
+25       React Router 7 is the next major of Remix 2. Adopt every Remix 2 future flag first, commit, then run
+26       `npx codemod remix/2/react-router/upgrade`, which moves the `@remix-run/*` packages and imports to
+27       `react-router` and `@react-router/*`; then install, add `app/routes.ts` and `react-router.config.ts`, and rename
+28       `RemixServer`/`RemixBrowser` to `ServerRouter`/`HydratedRouter` in the entry files.
+29     sources: ["https://reactrouter.com/upgrading/remix"]
+30   - name: react-router-7
+31     from: React Router 6
+32     to: React Router 7
+33     when:
+34       dep: {ecosystem: npm, name: [react-router, react-router-dom], version: "<7.0.0"}
+35     guide: |
+36       Update to the latest 6.x and turn on its future flags one at a time (`v7_relativeSplatPath`, `v7_startTransition`,
+37       `v7_fetcherPersist`, `v7_normalizeFormMethod`, `v7_partialHydration`, `v7_skipActionErrorRevalidation`), fixing
+38       what each changes; then upgrade, replacing the `react-router-dom` dependency and imports with `react-router`.
+39     sources: ["https://reactrouter.com/6.30.0/upgrading/future"]
+40   - name: react-router-8
+41     from: React Router 7
+42     to: React Router 8
+43     when:
+44       dep: {ecosystem: npm, name: [react-router, react-router-dom, '@react-router/dev'], version: ">=7.0.0 <8.0.0"}
+45     guide: |
+46       React Router 8 needs Node 22.22 and React 19.2.7 (framework mode: Vite 7). Update to the latest 7.x and adopt its
+47       `future.v8_*` flags one at a time (`v8_middleware`, `v8_splitRouteModules`, `v8_viteEnvironmentApi`, …), shipping
+48       each; then upgrade. `react-router-dom` has no v8: import from `react-router` (and `react-router/dom`); `meta`
+49       and `useMatches()` read `loaderData`, not `data`.
+50     sources: ["https://reactrouter.com/upgrading/v7"]
+#### packs/typescript/react-router/rules/route-types.yaml
+1 description: "Route modules type their exports with the generated Route types (Route.LoaderArgs, Route.ActionArgs, Route.MetaArgs, ... from ./+types/<route>),
+2 # framework mode's (the pack also holds for library mode and Remix 2)
+3 when:
+4   dep: {ecosystem: npm, name: '@react-router/dev', version: ">=7.0.0"}
+5 scope: {language: typescript, files: ["app/routes/**", "app/root.tsx"]}
+6 severity: advice
+7 enforce:
+8   - ast-grep:
+9       rule:
+10         kind: import_specifier
+11         has: {field: name, regex: "^(LoaderFunctionArgs|ActionFunctionArgs|ClientLoaderFunctionArgs|ClientActionFunctionArgs|MetaFunction|LinksFunction|Heade
+12         inside: {kind: import_statement, stopBy: end, has: {field: source, regex: "^[\"'](react-router|@remix-run/[a-z-]+)[\"']$"}}
+13 tests:
+16   deps: [{ecosystem: npm, name: '@react-router/dev', version: 7.0.0}]
+#### packs/typescript/react/capabilities/react-19-upgrade.yaml
+1 # Adapted from react, https://github.com/TerminalSkills/skills (skills/react),
+2 # Apache License 2.0, Copyright 2025 Terminal Skills; the codemods are the React team's.
+3 description: Upgrading a codebase from React 18 to 19 with the React and types codemods, then reading their diff.
+4 relevant:
+5   - The task is to upgrade React from version 18 to version 19.
+6 deliver: on-demand
+7 when:
+8   dep: {ecosystem: npm, name: react, version: <19.0.0}
+9 text: |
+10   1. Start from a clean working tree. Upgrade first to the latest React 18.3, run the app and the tests, and read the deprecation warnings it prints.
+11   2. Upgrade the packages: `react`, `react-dom` and, with TypeScript, `@types/react` and `@types/react-dom` to 19.
+12   3. Run the code codemods: `npx codemod@latest react/19/migration-recipe` (`ReactDOM.render` to `createRoot`, string refs, `propTypes` and `defaultProps` on
+13   4. With TypeScript, the types codemods: `npx types-react-codemod@latest preset-19 ./src`.
+14   5. Read `git diff` file by file, then type-check and run the tests and the app; fix what is left by hand (React 19's upgrade guide lists the removed APIs: 
+16   After the codemod or tool finishes, search the repository again for every old API, import and option it targets. The upgrade is done when none remain excep
+#### packs/typescript/react/catalogues/hooks.yaml
+1 description: "Exported React hooks (use…): call an existing hook before writing another that holds the same state."
+2 scope: {language: typescript}
+3 entry:
+4   rule:
+5     inside: {kind: export_statement, stopBy: end}
+6     any:
+7       - kind: function_declaration
+8         has: {field: name, pattern: $NAME}
+9       - kind: variable_declarator
+10         all:
+11           - has: {field: name, pattern: $NAME}
+12           - has: {field: value, any: [{kind: arrow_function}, {kind: function_expression}]}
+13   constraints: {NAME: {regex: "^use[A-Z0-9]"}}
+14   name: NAME
+15 reach: project
+16 tests:
+17   - files:
+21     at: src/App.tsx
+22     lists: [useCart, useSession]

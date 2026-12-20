@@ -1,0 +1,1360 @@
+
+## Forge pin of a project [single] own=crates/forge-launcher/src/pin.rs:32
+   I crates/forge-launcher/src/pin.rs:32 owner; crates/forge-launcher/src/pin.rs:40 owner
+
+## Forge's pin of a tool [single] own=crates/forge-packs/src/load/support/tool.rs:330
+   I crates/forge-packs/src/load/support/tool.rs:330 owner; crates/forge-packs/src/model/tool_provision.rs:187 owner; crates/forge-packs/src/model/tool_provision.rs:160 owner; crates/forge-packs/src/model/tool_provision.rs:169 owner
+
+## PATH directory linking a pin's executables [single] own=crates/forge-tools/src/provision/path.rs:17
+   I crates/forge-tools/src/provision/path.rs:17 owner; crates/forge-tools/src/provision/path.rs:30 owner; crates/forge-tools/src/provision/path.rs:53 owner; crates/forge-tools/src/provision/path.rs:68 owner
+   F COMPAT smell crates/forge-tools/src/provision/path.rs:34 o=0 in=- | Code removes what 'an earlier layout left' at the PATH directory path: compatibility with a previous on-disk layout.
+   F VIS smell crates/forge-tools/src/provision/path.rs:17 o=0 in=- | `Provisioner::link_path_dirs` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub,
+   F RACE defect crates/forge-tools/src/provision/path.rs:25 o=4 in=Y | <cache>/path/ is machine-wide, but link_path_dirs links each pin of the CURRENT catalog and prunes every entry it does not know. R
+
+## PATH of a shell action with tool launchers [single] own=crates/forge-check/src/exec/shell.rs:228
+   I crates/forge-check/src/exec/shell.rs:228 owner
+
+## PyPI index of the mirror [multi-same] own=crates/forge-tests/src/http.rs:179
+   I crates/forge-tests/src/uv.rs:153 copy; crates/forge-tests/src/http.rs:179 owner
+   F DUP smell crates/forge-tests/src/uv.rs:153 o=1 in=- | pypi_mirror rebuilds the UV_DEFAULT_INDEX value of package_mirrors.
+
+## a tool's enforcements in effect by binding [multi-same] own=crates/forge-apply/src/desired/tools.rs:74
+   I crates/forge-apply/src/desired/tools.rs:43 copy; crates/forge-apply/src/desired/tools.rs:74 owner; crates/forge-apply/src/desired/tools.rs:34 local
+   X same_as crates/forge-model/src/plan.rs:206 is a row of 'codes of a tool enforcement switched on in a unit' (g03)
+
+## a unit's own environment of an ecosystem [single] own=crates/forge-app/src/environments.rs:99
+   I crates/forge-app/src/environments.rs:99 owner; crates/forge-app/src/environments.rs:108 owner
+
+## action a run job runs [single] own=crates/forge-check/src/exec/mod.rs:199
+   I crates/forge-check/src/exec/mod.rs:208 local; crates/forge-check/src/exec/mod.rs:199 owner; crates/forge-check/src/exec/mod.rs:218 owner
+
+## action dispatched to its executor [single] own=crates/forge-check/src/exec/action.rs:113
+   I crates/forge-check/src/exec/action.rs:113 owner
+
+## an operation's resolved command line [multi-same] own=crates/forge-core/src/world/proc.rs:152
+   I crates/forge-check/src/exec/shell.rs:210 copy; crates/forge-core/src/world/proc.rs:152 owner; crates/forge-check/src/exec/action/once.rs:69 delegate
+   F DUP drift crates/forge-check/src/exec/shell.rs:223 o=1 in=- | {op:} builds the command line from argv+words; the run's message uses bound.invocation().display(): two renderings of one invocati
+
+## archive kind of a release asset [single] own=crates/forge-core/src/archive.rs:26
+   I crates/forge-core/src/archive.rs:26 owner; crates/forge-core/src/archive.rs:15 owner
+
+## argv of an executable and arguments [no-owner] own=none
+   I crates/forge-app/src/exec.rs:128 local
+
+## asset key of this machine in a tool pin [multi-differ] own=crates/forge-tools/src/provision.rs:45
+   I crates/forge-tests/src/npm.rs:29 copy; crates/forge-tests/src/uv.rs:17 copy; crates/forge-tools/src/provision.rs:45 owner; crates/forge-core/src/platform.rs:75 owner
+   D musl Linux x86_64 => product picks Linux-x86_64-musl first, harness Linux-x86_64 (glibc Bun/uv) -> pinned_bun downloads a binary that does not run there
+   F DUP defect crates/forge-tests/src/npm.rs:29 o=2 in=Y | The harness asset key has no libc: product platform_keys tries `<os>-<arch>-musl` first on musl Linux. pinned_bun then downloads t
+   F DUP drift crates/forge-tests/src/uv.rs:17 o=1 in=- | Two identical copies of the asset key (one with match, one with if).
+
+## ast-grep rule compiled for a grammar [multi-same] own=crates/forge-check/src/exec/astgrep.rs:27
+   I crates/forge-check/src/exec/astgrep.rs:27 owner; crates/forge-check/src/exec/astgrep.rs:50 delegate; crates/forge-check/src/exec/astgrep.rs:112 delegate; crates/forge-check/src/catalogue.rs:41 copy
+   F DR1 smell crates/forge-check/src/exec/astgrep.rs:114 o=3 in=- | The loader compiles each ast-grep rule (Grammars::check_ast_grep) and throws the result away; every job serialises the JSON rule a
+   F DR1 drift crates/forge-check/src/exec/astgrep.rs:112 o=2 in=- | An ast-grep rule object is deserialised and compiled at load (Grammars::check_ast_grep) and the result discarded; every rule run c
+   F DUP smell crates/forge-check/src/catalogue.rs:41 o=1 in=- | DUP: the grammar lookup with 'this Forge has no grammar {g}' followed by compile() is written twice.
+
+## audit of a rule's tool [single] own=crates/forge-app/src/audit.rs:28
+   I crates/forge-app/src/audit.rs:28 owner; crates/forge-app/src/audit.rs:84 owner; crates/forge-app/src/audit.rs:65 local; crates/forge-app/src/audit.rs:76 local; crates/forge-app/src/report/sources/rules.rs:205 owner
+
+## audit status of a rule in a unit [multi-same] own=crates/forge-tools/src/audit.rs:113
+   I crates/forge-app/src/audit.rs:116 owner; crates/forge-app/src/audit.rs:25 owner; crates/forge-tools/src/audit.rs:63 copy; crates/forge-tools/src/audit.rs:113 owner; crates/forge-tools/src/audit.rs:27 owner
+   X same_as crates/forge-core/src/failure.rs:11 is a row of 'summary of what a process printed' (g06)
+
+## audit status of an operation that did not run [multi-differ] own=crates/forge-tools/src/audit.rs:55
+   I crates/forge-tools/src/audit.rs:50 owner; crates/forge-tools/src/audit.rs:55 owner; crates/forge-app/src/audit.rs:141 copy; crates/forge-app/src/audit.rs:198 copy
+   D audit op name that does not parse => forge-app → Unavailable(`ruff has no operation x`) | Refusal::NoOperation → `invalid rule: ruff has no operation x`
+   D tool could not start => forge-app → Skipped(text) | a usage error → Unavailable(text) — no forge-tools constructor decides these
+   F DUP smell crates/forge-app/src/audit.rs:200 o=1 in=- | forge-app maps OpOutcome::Usage/Failed/Unserved and missing operations to AuditStatus itself while forge-tools owns of_refusal/of_
+   F VIS smell crates/forge-tools/src/audit.rs:50 o=0 in=- | `AuditStatus::of_unavailable` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub,
+
+## audit test files of a rule case [single] own=crates/forge-packs/src/model/tool_audit.rs:51
+   I crates/forge-app/src/audit.rs:136 owner; crates/forge-app/src/audit.rs:259 local; crates/forge-app/src/audit.rs:316 local; crates/forge-app/src/audit.rs:327 local; crates/forge-packs/src/model/tool_audit.rs:68 glue; crates/forge-packs/src/model/tool_audit.rs:51 owner
+   F ERR smell crates/forge-app/src/audit.rs:318 o=0 in=- | Audit case files that cannot be written are skipped silently; the tool then runs on a missing file.
+   F DUP smell crates/forge-app/src/audit.rs:148 o=5 in=- | runs and effective compute cwd, the language example extension and the forge_audit_{pid}_{n} name twice.
+
+## audit test run read [single] own=crates/forge-packs/src/model/tool_audit.rs:95
+   I crates/forge-app/src/audit.rs:196 owner; crates/forge-packs/src/model/tool_audit.rs:95 owner; crates/forge-tools/src/audit.rs:85 owner
+
+## base copy a reader needs [single] own=crates/forge-packs/src/model/tool_reader.rs:210
+   I crates/forge-packs/src/model/tool_reader.rs:218 glue; crates/forge-packs/src/model/tool_reader.rs:210 owner
+
+## bytes as the project's formatter leaves them [single] own=crates/forge-tools/src/format.rs:33
+   I crates/forge-tools/src/format.rs:33 owner; crates/forge-tools/src/format.rs:65 owner; crates/forge-tools/src/format.rs:22 owner; crates/forge-tools/src/format.rs:30 owner; crates/forge-tools/src/format.rs:25 owner
+   F ERR smell crates/forge-tools/src/format.rs:90 o=0 in=- | A formatter that fails, is refused or unserved leaves the bytes unchanged with no note.
+
+## call directory of an operation [no-owner] own=none
+   I 
+   F RACE smell crates/forge-check/src/exec/action/tool.rs:97 o=2 in=Y | A call's work directory name joins rule id, unit dir, tool and op with '-' after replacing '/' by '-', which is not injective; two
+
+## captured stream of a child [no-owner] own=none
+   I crates/forge-core/src/world/proc.rs:227 local; crates/forge-core/src/world/proc.rs:249 local; crates/forge-core/src/world/proc.rs:222 local
+
+## child process run [single] own=crates/forge-core/src/world/proc.rs:45
+   I crates/forge-core/src/world/proc.rs:303 local; crates/forge-core/src/world/proc.rs:509 local; crates/forge-core/src/world/proc.rs:516 local; crates/forge-core/src/world/proc.rs:45 owner
+   F LIT smell crates/forge-core/src/world/proc.rs:307 o=6 in=- | Bare numbers and texts in logic: the ETXTBSY retry count and backoff, the wait backoff, the default-branch names, the macOS git sh
+
+## cleaned output of a tool run [single] own=crates/forge-tools/src/output.rs:34
+   I crates/forge-tools/src/output.rs:34 owner; crates/forge-tools/src/output.rs:43 owner; crates/forge-tools/src/runner.rs:132 owner; crates/forge-tools/src/output.rs:23 owner
+   F VIS smell crates/forge-tools/src/output.rs:34 o=0 in=- | `ToolOutput::of` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+
+## codes a reader keeps [multi-same] own=none
+   I crates/forge-check/src/exec/action/once.rs:165 delegate; crates/forge-check/src/exec/mod.rs:311 copy; crates/forge-check/src/exec/mod.rs:301 copy; crates/forge-tools/src/ops.rs:239 copy; crates/forge-tools/src/ops.rs:230 copy; crates/forge-check/src/exec/action/once.rs:115 copy; crates/forge-tools/src/sdk.rs:150 copy
+   F DUP drift crates/forge-tools/src/ops.rs:230 o=2 in=- | ops::Codes {Every, Only} with keeps() is the same type as forge-check exec::Codes; the `keep` data filter is a third inline copy.
+
+## colour policy of a run [single] own=crates/forge-core/src/world/proc.rs:141
+   I crates/forge-core/src/world/proc.rs:141 owner; crates/forge-core/src/world/proc.rs:54 owner
+
+## column of a finding relayed by pack code [multi-same] own=crates/forge-core/src/output.rs:26
+   I crates/forge-core/src/output.rs:26 owner; crates/forge-tools/src/read/mod.rs:140 copy; crates/forge-sdk/src/tools.rs:91 copy; crates/forge-sdk/src/action.rs:429 copy; crates/forge-extensions/src/support/mod.rs:226 copy
+   F DUP drift crates/forge-core/src/output.rs:26 o=4 in=- | DIFFERENCE not in the inventory's candidate/location rows: the column a tool reader reads reaches pack code in ToolFinding, but th
+
+## command models of a catalog [single] own=crates/forge-guard/src/model.rs:29
+   I crates/forge-guard/src/model.rs:29 owner
+   F DR1 smell crates/forge-check/src/exec/pattern.rs:143 o=2 in=- | A grep enforcement with records.installs rebuilds CommandModels from the catalog on every rule run (clones every command model and
+
+## config file a tool run is given [single] own=crates/forge-tools/src/config/mod.rs:141
+   I crates/forge-tools/src/config/mod.rs:141 owner
+   F NAME smell crates/forge-tools/src/resolve.rs:64 o=2 in=- | ResolvedTool.personal_layer also holds Forge's own layer (run_layer); words() appends it under the personal layer's arg.
+   F VIS smell crates/forge-tools/src/config/mod.rs:141 o=0 in=- | `run_layer` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+
+## config files of a tool [no-owner] own=none
+   I 
+   F DUP defect crates/forge-extensions/src/openapi/specs.rs:29 o=5 in=Y | openapi-specs picks Redocly or Spectral from its own config-file lists while the tool files (expose.when) and config-ratchet list 
+
+## config files of releases before the first span [single] own=crates/forge-packs/src/model/support.rs:504
+   I crates/forge-packs/src/model/support.rs:504 owner; crates/forge-packs/src/model/support.rs:300 owner
+
+## config place of a code [single] own=crates/forge-packs/src/model/support.rs:532
+   I crates/forge-packs/src/model/support.rs:532 owner; crates/forge-packs/src/model/support.rs:540 owner; crates/forge-packs/src/model/support.rs:541 local; crates/forge-packs/src/model/tool_audit.rs:115 owner; crates/forge-tools/src/config/mod.rs:372 owner; crates/forge-tools/src/config/mod.rs:362 local
+
+## configuration file as values [single] own=crates/forge-check/src/exec/keys/doc.rs:1
+   I crates/forge-check/src/exec/keys/doc.rs:1 owner
+
+## crate root of forge-check [single] own=crates/forge-check/src/lib.rs:1
+   I crates/forge-check/src/lib.rs:1 owner
+
+## crate root of forge-tools [no-owner] own=none
+   I crates/forge-tools/src/lib.rs glue
+
+## declared tool operation [single] own=crates/forge-packs/src/load/items/rule.rs:44
+   I crates/forge-packs/src/load/items/rule.rs:44 owner; crates/forge-packs/src/model/support.rs:172 owner
+   F DUP smell crates/forge-packs/src/load/checks.rs:240 o=2 in=- | The lookup 'tool id text → tool → operation' is written three times in the loader (two re-parse ToolId from wire text).
+
+## default version reading of a tool file [multi-same] own=crates/forge-packs/src/model/tool_version.rs:45
+   I crates/forge-packs/src/model/tool_version.rs:31 local; crates/forge-packs/src/model/tool_version.rs:35 local; crates/forge-packs/src/model/tool_version.rs:59 copy; crates/forge-packs/src/model/tool_version.rs:45 owner
+   F DUP smell crates/forge-packs/src/model/tool_version.rs:58 o=1 in=- | VersionRead::default restates each serde field default (Output, --version, cached true, Note).
+
+## dependency a tool needs from a version [single] own=crates/forge-packs/src/model/support.rs:372
+   I crates/forge-packs/src/model/support.rs:372 owner
+
+## detached child start [single] own=crates/forge-core/src/world/proc.rs:399
+   I crates/forge-core/src/world/proc.rs:399 owner
+
+## dev package of a tool [single] own=crates/forge-app/src/pipeline.rs:278
+   I crates/forge-app/src/pipeline.rs:278 owner
+   F INV4 smell crates/forge-app/src/pipeline.rs:281 o=0 in=- | An ecosystem's version-constraint syntax ('>=') is written in engine code.
+
+## directories of the inherited PATH [single] own=crates/forge-core/src/world/env.rs:121
+   I crates/forge-core/src/world/env.rs:121 owner
+
+## download failure [single] own=crates/forge-core/src/world/http.rs:22
+   I crates/forge-core/src/world/http.rs:61 local; crates/forge-core/src/world/http.rs:22 owner; crates/forge-core/src/world/http.rs:25 owner; crates/forge-core/src/world/http.rs:28 owner; crates/forge-core/src/world/http.rs:31 owner; crates/forge-core/src/world/http.rs:34 owner; crates/forge-core/src/world/http.rs:37 owner; crates/forge-core/src/world/http.rs:40 owner; crates/forge-core/src/world/http.rs:43 owner; crates/forge-tools/src/provision.rs:154 owner
+
+## download of a url's body [single] own=crates/forge-core/src/world/http.rs:263
+   I crates/forge-core/src/world/http.rs:225 local; crates/forge-core/src/world/http.rs:263 owner; crates/forge-core/src/world/http.rs:299 local
+   F ERR defect crates/forge-core/src/world/http.rs:228 o=1 in=Y | Timeouts are mapped to HttpError::TimedOut only in post_json. A GET or download timeout goes through From<ureq::Error> and becomes
+
+## download transport [multi-differ] own=crates/forge-core/src/world/http.rs:70
+   I crates/forge-core/src/world/http.rs:85 local; crates/forge-core/src/world/http.rs:200 copy; crates/forge-core/src/world/http.rs:70 owner; crates/forge-core/src/world/http.rs:72 owner; crates/forge-core/src/world/http.rs:74 owner; crates/forge-core/src/world/http.rs:76 owner; crates/forge-core/src/world/http.rs:80 local
+   X same_as crates/forge-core/src/lib.rs:35 is a row of 'version of this build' (g09)
+   X same_as crates/forge-core/src/lib.rs:38 is a row of 'program name' (g09)
+   D user agent only in 12.35; timeouts and size only in 06.95, though one HTTP port serves both => user agent only in 12.35 | timeouts and size only in 06.95, though one HTTP port serves both
+   F DUP smell spec/12-distribution.md (12.35) o=1 in=- | HTTPS-only, no downgrade on redirect, platform certificates and the three proxy variables are specified for tools (06.95) and agai
+   F GAP smell crates/forge-core/src/world/http.rs:70 o=0 in=- | 06.95: no test pins the https-only refusal (a non-loopback http mirror in downloads.yaml), the no-downgrade redirect, the 15 s/60 
+
+## download url of Forge releases [single] own=crates/forge-core/src/world/env.rs:209
+   I crates/forge-core/src/world/env.rs:209 owner; crates/forge-core/src/world/env.rs:15 owner
+
+## earlier on-disk layouts and older state files [no-owner] own=none
+   I 
+   F DRIFT smell crates/forge-tools/src/provision/path.rs:34 o=5 in=- | ADR 0003: no compatibility. Code removes what an earlier layout left at a PATH directory, and #[serde(default)] on fields Forge al
+
+## ecosystem probe of a path, kept by identity [single] own=crates/forge-app/src/environments.rs:348
+   I crates/forge-app/src/environments.rs:348 owner
+
+## ecosystems with an environment description [no-owner] own=none
+   I crates/forge-app/src/environments.rs:93 local
+
+## end of a run [single] own=crates/forge-check/src/run/finish.rs:1
+   I crates/forge-check/src/run/finish.rs:1 owner
+
+## engine function run as an action [single] own=crates/forge-check/src/exec/action/code.rs:23
+   I crates/forge-check/src/exec/action/code.rs:23 owner; crates/forge-check/src/exec/action/code.rs:40 owner
+   F ERR smell crates/forge-check/src/exec/action/code.rs:30 o=0 in=Y | A function's with.tool is free-form (never checked at load) and a value that is not a tool id is dropped by .ok(): the function ru
+   F DR1 smell crates/forge-check/src/exec/action/code.rs:30 o=1 in=- | An engine function's `with` is untyped JSON; its tool id is read by key and parsed per run, an invalid id silently means no tool.
+
+## environment bin holding gg [no-owner] own=none
+   I crates/forge-tests/tests/forge/s03_conditions/environments.rs:42 local
+
+## environment root shown from the repository [no-owner] own=none
+   I 
+   F DUP drift crates/forge-app/src/activate.rs:56 o=1 in=- | activate renders the environment root relative to the repository itself instead of from the record; differs from EnvironmentRecord
+
+## environments of a unit [single] own=crates/forge-tools/src/unit.rs:16
+   I crates/forge-app/src/environments.rs:59 owner; crates/forge-app/src/wiring.rs:99 local; crates/forge-app/src/wiring.rs:144 owner; crates/forge-app/src/wiring.rs:227 delegate; crates/forge-app/src/wiring.rs:242 owner; crates/forge-app/src/environments.rs:32 local; crates/forge-tools/src/unit.rs:16 owner; crates/forge-check/src/tools.rs:34 delegate; crates/forge-check/src/tools.rs:44 owner; crates/forge-tools/src/unit.rs:56 owner
+
+## error hit [single] own=crates/forge-tools/src/read/mod.rs:110
+   I crates/forge-tools/src/read/mod.rs:110 owner; crates/forge-tools/src/read/mod.rs:125 owner
+   F VIS smell crates/forge-tools/src/read/mod.rs:110 o=0 in=- | `Hit::located` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+   F VIS smell crates/forge-tools/src/read/mod.rs:125 o=0 in=- | `Hit::whole` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+
+## exact release version of a text [single] own=crates/forge-core/src/ids.rs:337
+   I crates/forge-core/src/ids.rs:337 owner; crates/forge-core/src/ids.rs:346 owner; crates/forge-core/src/ids.rs:351 owner; crates/forge-core/src/ids.rs:357 glue; crates/forge-core/src/ids.rs:364 delegate; crates/forge-core/src/ids.rs:370 glue; crates/forge-core/src/ids.rs:333 owner; crates/forge-packs/src/model/tool_provision.rs:130 delegate
+   F NAME drift crates/forge-core/src/ids.rs:331 o=0 in=Y | ReleaseVersion derives PartialOrd/Ord over Arc<(Box<str>, Version)>, so it orders by text before version, although the doc says it
+
+## excerpt lengths [single] own=crates/forge-check/src/policy.rs:417
+   I crates/forge-check/src/policy.rs:417 owner
+
+## executable a tool's sources yield [single] own=crates/forge-packs/src/load/support/tool.rs:222
+   I crates/forge-packs/src/load/support/tool.rs:222 owner; crates/forge-packs/src/model/support.rs:83 owner; crates/forge-tools/src/resolve.rs:237 local; crates/forge-tools/src/resolve.rs:251 owner; crates/forge-tools/src/resolve.rs:426 owner; crates/forge-tools/src/resolve.rs:471 owner; crates/forge-tools/src/resolve.rs:227 local; crates/forge-tools/src/resolve.rs:243 local
+   F DR4 smell crates/forge-packs/src/load/support/tool.rs:225 o=0 in=- | Two bools in a positional tuple carry has_provision and provisioned.
+
+## executable of a package pin's launcher in its directory [multi-same] own=crates/forge-tools/src/provision.rs:381
+   I crates/forge-tools/src/provision.rs:381 owner; crates/forge-tools/src/provision.rs:397 owner; crates/forge-tools/src/provision.rs:590 copy
+   F DUP smell crates/forge-tools/src/provision.rs:387 o=1 in=- | `dir/bin/<binary>` spelled twice.
+
+## executable of a pin [multi-same] own=crates/forge-tools/src/resolve.rs:414
+   I crates/forge-tests/src/fixtures.rs:220 copy; crates/forge-tests/src/npm.rs:86 copy; crates/forge-tests/src/uv.rs:28 copy; crates/forge-tools/src/resolve.rs:409 delegate; crates/forge-tools/src/resolve.rs:414 owner; crates/forge-tools/src/resolve.rs:561 owner; crates/forge-tools/src/resolve.rs:590 local; crates/forge-tests/tests/forge/s06_tools/support.rs:79 delegate
+   X same_as crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:49 is a row of 'executable of a pinned tool' (g10)
+   X same_as crates/forge-core/src/world/home.rs:78 is a row of 'pin directory of a tool release' (g01)
+   X same_as crates/forge-tests/src/npm.rs:42 is a row of 'release pin' (g04)
+   X same_as crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:49 is a row of 'executable of a pinned tool' (g10)
+   F DUP drift crates/forge-tests/src/npm.rs:86 o=3 in=Y | Four ways to get a pinned tool's executable: pinned_bun and pinned_uv (Forge's shared copy, else a harness download), installed_pi
+   F ERR defect crates/forge-tools/src/resolve.rs:410 o=2 in=Y | pin_exe drops the ProvisionError. Used at 397 (an uncovered copy gives way to the pin): when the pin install fails online, the too
+
+## executables extracted from a release asset [single] own=crates/forge-core/src/archive.rs:55
+   I crates/forge-core/src/archive.rs:55 owner; crates/forge-core/src/archive.rs:84 local; crates/forge-core/src/archive.rs:99 local; crates/forge-core/src/archive.rs:111 local; crates/forge-core/src/archive.rs:82 local
+
+## executables of a PyPI tool installed by uv [no-owner] own=none
+   I crates/forge-tests/src/uv.rs:107 test
+
+## exit code of a tool run [multi-same] own=crates/forge-tools/src/output.rs:55
+   I crates/forge-core/src/world/proc.rs:534 local; crates/forge-tools/src/output.rs:55 owner; crates/forge-tools/src/read/mod.rs:40 copy; crates/forge-tools/src/provided.rs:71 copy; crates/forge-check/src/exec/action/once.rs:136 copy; crates/forge-check/src/exec/action/once.rs:150 copy; crates/forge-app/src/audit.rs:215 copy
+   F LIT smell crates/forge-tools/src/read/mod.rs:40 o=3 in=- | Each caller turns 'no exit code' into the sentinel -1.
+
+## exit statuses of a reader [single] own=crates/forge-packs/src/model/tool_reader.rs:272
+   I crates/forge-packs/src/model/tool_reader.rs:265 local; crates/forge-packs/src/model/tool_reader.rs:282 local; crates/forge-packs/src/model/tool_reader.rs:272 owner
+
+## exit statuses of a shell action [single] own=crates/forge-check/src/exec/shell.rs:26
+   I crates/forge-check/src/exec/shell.rs:26 owner; crates/forge-check/src/exec/shell.rs:28 owner
+   F NAME smell crates/forge-check/src/exec/shell.rs:92 o=0 in=- | A signalled process is reported as 'exited {status}'.
+   F DUP drift spec/04-rules-and-policies.md (04.130) o=2 in=Y | 04.130: any other status is the forge-failure note `<rule>: the shell command exited <status>`; 08.33: the same note is `<rule>: t
+
+## extraction failure [single] own=crates/forge-core/src/archive.rs:39
+   I crates/forge-core/src/archive.rs:39 owner; crates/forge-core/src/archive.rs:42 owner; crates/forge-core/src/archive.rs:45 owner; crates/forge-core/src/archive.rs:48 owner; crates/forge-core/src/archive.rs:51 owner
+
+## failure of a library function [no-owner] own=none
+   I 
+   F DR7 smell crates/forge-app/src/catalogue.rs:67 o=14 in=- | forge-app has 15 functions returning Result<_, String>: failures become prose inside the library instead of a thiserror variant, s
+   F DR7 smell crates/forge-apply/src/desired/mod.rs:74 o=4 in=- | forge-apply has 5 functions returning Result<_, String>: failures become prose inside the library instead of a thiserror variant, 
+   F DR7 smell crates/forge-capabilities/src/triggers.rs:47 o=0 in=- | forge-capabilities has 1 functions returning Result<_, String>: failures become prose inside the library instead of a thiserror va
+   F DR7 smell crates/forge-check/src/base_tree.rs:149 o=21 in=- | forge-check has 22 functions returning Result<_, String>: failures become prose inside the library instead of a thiserror variant,
+   F DR7 smell crates/forge-core/src/keypath.rs:73 o=1 in=- | forge-core has 2 functions returning Result<_, String>: failures become prose inside the library instead of a thiserror variant, s
+   F DR7 smell crates/forge-packs/src/catalog.rs:133 o=20 in=- | forge-packs has 21 functions returning Result<_, String>: failures become prose inside the library instead of a thiserror variant,
+   F DR7 smell crates/forge-sdk/src/registry.rs:289 o=1 in=- | forge-sdk has 2 functions returning Result<_, String>: failures become prose inside the library instead of a thiserror variant, so
+   F DR7 smell crates/forge-services/src/rpc.rs:164 o=2 in=- | forge-services has 3 functions returning Result<_, String>: failures become prose inside the library instead of a thiserror varian
+   F DR7 smell crates/forge-tools/src/ops.rs:160 o=2 in=- | forge-tools has 3 functions returning Result<_, String>: failures become prose inside the library instead of a thiserror variant, 
+
+## fields made the repository's [single] own=crates/forge-tools/src/read/lines.rs:94
+   I crates/forge-tools/src/read/lines.rs:94 owner
+   F DUP drift crates/forge-check/src/functions/tests.rs:243 o=1 in=- | test_edits rebuilds UnitData::repo_path as a closure; differs only for absolute paths, which it never receives.
+
+## fields of a GitHub annotation line [single] own=crates/forge-tools/src/read/lines.rs:29
+   I crates/forge-tools/src/read/lines.rs:29 owner
+
+## file Forge writes for a run [multi-same] own=crates/forge-packs/src/model/tool_reader.rs:129
+   I crates/forge-check/src/exec/action/tool.rs:223 copy; crates/forge-packs/src/model/tool_reader.rs:175 glue; crates/forge-packs/src/model/tool_reader.rs:129 owner; crates/forge-packs/src/model/tool_reader.rs:167 owner; crates/forge-tools/src/sdk.rs:73 copy
+
+## file pair of a change [single] own=crates/forge-check/src/exec/files/pair.rs:1
+   I crates/forge-check/src/exec/files/pair.rs:1 owner
+
+## file sets of a files enforcement [single] own=crates/forge-check/src/exec/files/sets.rs:1
+   I crates/forge-check/src/exec/files/sets.rs:1 owner
+
+## files a reader's operation gets [single] own=crates/forge-packs/src/model/tool_reader.rs:58
+   I crates/forge-check/src/exec/action/tool.rs:174 owner; crates/forge-packs/src/model/tool_reader.rs:58 owner; crates/forge-packs/src/model/tool_reader.rs:258 owner
+   F ERR smell crates/forge-check/src/exec/action/tool.rs:190 o=0 in=- | An invalid `names`/`cannot` glob becomes an empty Globs: with names set, every file is dropped and the run reads nothing.
+
+## files an action changed [multi-same] own=crates/forge-check/src/exec/action.rs:225
+   I crates/forge-check/src/exec/action.rs:220 owner; crates/forge-check/src/exec/action.rs:225 owner; crates/forge-check/src/exec/action.rs:246 delegate; crates/forge-check/src/exec/action/fix.rs:19 copy
+   F DUP smell crates/forge-check/src/exec/action/fix.rs:19 o=1 in=- | fix re-implements action::changed inline.
+
+## files an action rewrote put back [single] own=crates/forge-check/src/exec/action.rs:233
+   I crates/forge-check/src/exec/action.rs:233 owner
+   F ERR smell crates/forge-check/src/exec/action.rs:238 o=0 in=- | A failed restore is swallowed; and a file the action created (before None) is listed as restored but left in place.
+   F DOC smell crates/forge-check/src/exec/action.rs:232 o=0 in=- | Doc says every changed file is put back; a file that did not exist before is left in place.
+
+## files an operation takes [single] own=crates/forge-packs/src/model/support.rs:158
+   I crates/forge-packs/src/model/support.rs:158 owner
+
+## finding read from a tool [single] own=crates/forge-sdk/src/tools.rs:110
+   I crates/forge-check/src/exec/action/once.rs:171 owner; crates/forge-sdk/src/tools.rs:110 owner; crates/forge-sdk/src/tools.rs:91 owner; crates/forge-tools/src/read/mod.rs:140 owner; crates/forge-tools/src/read/mod.rs:87 owner
+
+## findings and keys kept by a mask [multi-differ] own=none
+   I crates/forge-check/src/exec/action.rs:136 copy; crates/forge-check/src/exec/action/tool.rs:122 copy
+   D shared_run clears the exit when it had findings and none remain; tool_op clears it when a machine note was mad => a run with a failing exit and zero findings stays failing in both
+   F DUP smell crates/forge-check/src/exec/action.rs:158 o=3 in=- | Parallel retain over findings and keyed keys, and 'status = 0 when every finding was dropped', written twice.
+
+## findings of a tool's plain output [multi-differ] own=crates/forge-tools/src/read/diagnostics.rs:38
+   I crates/forge-check/src/exec/action/once.rs:142 delegate; crates/forge-check/src/exec/shell.rs:107 copy; crates/forge-check/src/exec/shell.rs:116 local; crates/forge-check/src/exec/shell.rs:123 copy; crates/forge-tools/src/read/diagnostics.rs:13 owner; crates/forge-tools/src/read/diagnostics.rs:38 owner
+   X same_as crates/forge-check/src/exec/action.rs:179 is a row of 'repository path of an absolute path' (g01)
+   D `Makefile:12: missing separator` => shell → finding at Makefile:12 | read_plain → no hit (path needs a dot)
+   D `src/my file.py:3:1 x` => shell → finding | read_plain → no hit (no spaces allowed)
+   D a line matching no form => shell appends it to the previous finding's message | read_plain drops it
+   D `a.py:3:` (empty message) => shell uses the rule's description | read_plain gives an empty text
+   D `a.py: message` (whole-file form) => only shell reads it, and only when the file exists
+   F DUP drift crates/forge-check/src/exec/shell.rs:107 o=1 in=Y | Two regexes for the same location form: shell's allows any path without dot or with spaces; diagnostics' requires `name.ext` and n
+   F DUP defect crates/forge-tools/src/read/diagnostics.rs:16 o=1 in=Y | Two regexes for `path:line[:column] message`. diagnostics requires a dotted path without spaces; shell.rs accepts any path without
+
+## first executable on PATH [multi-differ] own=crates/forge-core/src/world/env.rs:128
+   I crates/forge-tests/src/gg.rs:17 copy; crates/forge-tests/src/paths.rs:227 copy; crates/forge-core/src/world/env.rs:128 owner; crates/forge-tools/src/resolve.rs:436 owner; crates/forge-tools/src/runner.rs:36 copy; crates/forge-tests/tests/forge/s10_apply/entries.rs:292 copy; crates/forge-app/src/exec.rs:112 copy; crates/forge-app/src/wiring.rs:300 copy; crates/forge-app/src/apply/ask.rs:40 copy; crates/forge-app/src/exec.rs:123 copy
+   D a non-executable file named claude earlier on PATH than the real one => ask.rs picks it, its --version run fails -> 'Claude Code not found' | find_executable skips it
+   D name "bin/x" => Env::find_executable joins it under each PATH dir | SearchPath::find -> None
+   D <cache>/launch/<tool> on PATH => Env::find_executable returns Forge's launcher | on_path and SearchPath skip it
+   D name `bin/ruff` => SearchPath::find → None (refuses '/') | Env::find_executable → `<dir>/bin/ruff` when it exists
+   D a launcher directory under Home::launch_root on PATH => on_path skips it | Env::find_executable and SearchPath::find return the launcher (forge exec would exec itself)
+   D a non-executable regular file named `git` first on PATH => product lookups skip it | harness gg.rs/paths.rs accept it
+   D a non-executable regular file 'git' earlier on PATH => harness picks it (is_file), product skips it (executable bit)
+   D three PATHs searched => process PATH, base_path, machine_path
+   F DUP drift crates/forge-tests/src/gg.rs:17 o=4 in=Y | Three harness lookups on a PATH (base_path, process PATH, machine_path) beside the product ones; the harness ones accept any regul
+   F DUP defect crates/forge-app/src/apply/ask.rs:40 o=3 in=Y | claude_code_refusal walks PATH itself with is_file instead of Env::find_executable (which requires an execute bit).
+   F DUP drift crates/forge-core/src/world/env.rs:128 o=1 in=- | exec.rs on_path repeats the PATH walk plus its own is_executable copy, only to skip launcher directories, instead of an Env::find_
+   F DUP drift crates/forge-tools/src/runner.rs:36 o=2 in=Y | SearchPath::find, Env::find_executable and forge-app on_path (with its own is_executable copy) answer the same question.
+   F VIS smell crates/forge-tools/src/runner.rs:36 o=0 in=- | `SearchPath::find` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+
+## fix summary of a tool [single] own=crates/forge-packs/src/model/tool_diagnostics.rs:85
+   I crates/forge-check/src/exec/action/fix.rs:47 delegate; crates/forge-packs/src/model/tool_diagnostics.rs:85 owner; crates/forge-packs/src/model/tool_diagnostics.rs:46 owner
+
+## forge activate command [single] own=crates/forge-app/src/activate.rs:105
+   I crates/forge-app/src/activate.rs:105 owner
+
+## forge check command [single] own=crates/forge-app/src/check.rs:72
+   I crates/forge-app/src/check.rs:72 owner
+
+## forge exec command [single] own=crates/forge-app/src/exec.rs:25
+   I crates/forge-app/src/exec.rs:25 owner
+
+## forge failure in a rule run [no-owner] own=none
+   I 
+   F ERR drift crates/forge-check/src/run/steps.rs:133 o=1 in=Y | A panicking concurrent job becomes Ran::Clean (counts as checked, 08.32) with a note; an extension panic in code.rs becomes Ended:
+
+## formatter covering a path [multi-differ] own=none
+   I crates/forge-app/src/pipeline.rs:188 delegate; crates/forge-apply/src/desired/formatters.rs:24 delegate; crates/forge-apply/src/desired/formatters.rs:40 owner; crates/forge-apply/src/desired/formatters.rs:13 owner; crates/forge-tools/src/format.rs:59 glue; crates/forge-tools/src/format.rs:39 owner; crates/forge-tools/src/format.rs:51 owner; crates/forge-model/src/plan.rs:802 copy; crates/forge-check/src/run/added.rs:39 copy
+   D rule with a Format-phase `run` of a shell script => leave_formatted counts it (unformatted rules skip its files) | formatters() does not (Forge's writes not formatted by it)
+   D personal-binding formatter rule => leave_formatted counts it | formatters() excludes it
+   D format_stdin enforcement NotInEffect in the unit (or the rule's gate fails, or --rules leaves it out) => format_filters still formats the base copy with it
+
+## formatting operation of a tool [single] own=crates/forge-packs/src/load/support/versions.rs:29
+   I crates/forge-packs/src/load/support/versions.rs:29 owner; crates/forge-tools/src/format.rs:17 owner
+
+## git's own binary (exec path, links resolved) [no-owner] own=none
+   I crates/forge-tests/src/gg.rs:26 test
+
+## glob expanded per provided value item [single] own=crates/forge-tools/src/provided.rs:95
+   I crates/forge-tools/src/provided.rs:95 owner; crates/forge-tools/src/provided.rs:103 owner; crates/forge-tools/src/provided.rs:119 owner; crates/forge-tools/src/provided.rs:124 delegate
+
+## groups an operation runs on [single] own=crates/forge-check/src/exec/action/tool.rs:104
+   I crates/forge-check/src/exec/action/tool.rs:104 owner; crates/forge-check/src/exec/action/tool.rs:19 local
+
+## hold of the signals for a run [single] own=crates/forge-core/src/world/interrupt.rs:81
+   I crates/forge-core/src/world/interrupt.rs:81 owner; crates/forge-core/src/world/interrupt.rs:88 owner; crates/forge-core/src/world/interrupt.rs:58 owner; crates/forge-core/src/world/interrupt.rs:67 local; crates/forge-core/src/world/interrupt.rs:70 owner; crates/forge-core/src/world/interrupt.rs:75 owner
+   F NAME smell crates/forge-core/src/world/interrupt.rs:57 o=2 in=- | The module doc says a check run holds a Guard, but the type doc and Flags call it a commit run.
+
+## how a tool's version is read [single] own=crates/forge-packs/src/model/tool_version.rs:11
+   I crates/forge-packs/src/model/tool_version.rs:11 owner; crates/forge-packs/src/model/tool_version.rs:42 owner
+
+## how an action ended [single] own=crates/forge-check/src/exec/action.rs:26
+   I crates/forge-check/src/exec/action.rs:107 local; crates/forge-check/src/exec/action.rs:26 owner; crates/forge-check/src/exec/action.rs:67 owner; crates/forge-check/src/exec/action.rs:100 owner
+
+## how often an operation runs [single] own=crates/forge-packs/src/model/tool_reader.rs:77
+   I crates/forge-packs/src/model/tool_reader.rs:77 owner
+
+## how reader findings are located [single] own=crates/forge-packs/src/model/tool_reader.rs:498
+   I crates/forge-packs/src/model/tool_reader.rs:498 owner
+
+## how the session's commands reach exposed tools and personal layers [single] own=crates/forge-app/src/hook/decide/events.rs:60
+   I crates/forge-app/src/hook/decide/events.rs:60 owner
+
+## how tools and packages are found for a server [multi-same] own=crates/forge-tools/src/serve.rs:38
+   I crates/forge-services/src/launch.rs:15 copy; crates/forge-tools/src/serve.rs:38 owner
+   F DUP smell crates/forge-services/src/launch.rs:15 o=1 in=- | Resolution mirrors LaunchContext field for field and is rebuilt into it on every choose.
+
+## http port [single] own=crates/forge-core/src/world/http.rs:142
+   I crates/forge-core/src/world/http.rs:142 owner; crates/forge-core/src/world/http.rs:131 owner
+
+## inputs of an operation run [single] own=crates/forge-check/src/exec/action.rs:194
+   I crates/forge-check/src/exec/action.rs:194 owner; crates/forge-tools/src/ops.rs:117 owner
+   F DOC smell crates/forge-tools/src/ops.rs:129 o=2 in=- | OpInputs.timeout is documented as 'from the run's policy'; providers pass a module const and the served ask falls back to another 
+
+## install state of a pin [single] own=crates/forge-tools/src/provision.rs:442
+   I crates/forge-tools/src/provision.rs:442 owner; crates/forge-tools/src/provision.rs:98 owner
+   F VIS smell crates/forge-tools/src/provision.rs:442 o=0 in=- | `Provisioner::state` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+   F DR9 smell crates/forge-tools/src/provision.rs:401 o=1 in=- | A package install is complete when the MARKER file exists, and Incomplete when the tool directory exists: existence carries the st
+
+## install that leaves no executable [no-owner] own=none
+   I 
+   F GAP smell crates/forge-tools/src/provision.rs:199 o=0 in=- | 06.92: no test pins the `<installer> installed <package> <version> but it has no <binary> executable` note
+
+## install-complete marker [multi-differ] own=crates/forge-tools/src/provision.rs:39
+   I crates/forge-app/src/pack/install.rs:27 copy; crates/forge-core/src/world/home.rs:304 owner; crates/forge-tools/src/provision.rs:39 owner
+   D test project whose manifests changed under the same hash prefix => the marker's existence alone says installed (DR9)
+   F DUP smell crates/forge-tools/src/provision.rs:39 o=1 in=- | Same `.forge-installed` literal defined twice.
+   F DUP drift crates/forge-app/src/pack/install.rs:27 o=2 in=- | forge-app redeclares provision::MARKER's literal for test-project installs, and the marker's existence alone means installed (DR9)
+   F DR9 smell crates/forge-tools/src/provision.rs:401 o=1 in=- | A marker file's existence alone decides that an install is complete (DR9: a file's existence never carries meaning by itself). pro
+
+## installed version of a package [multi-differ] own=crates/forge-packs/src/model/environment.rs:25
+   I crates/forge-app/src/servers.rs:365 copy; crates/forge-app/src/wiring.rs:113 copy; crates/forge-tools/src/unit.rs:66 owner; crates/forge-packs/src/model/environment.rs:25 owner; crates/forge-packs/src/model/environment.rs:26 owner; crates/forge-app/src/wiring.rs:121 copy; crates/forge-app/src/servers.rs:372 copy; crates/forge-extensions/src/typescript/test_runners/mod.rs:205 copy
+   D manifest version `1.2` => wiring → None (tool's version then asked by running it, 06.15 skipped) | servers → 1.2.0
+   D manifest version `v1.2.3` => wiring → None | servers → 1.2.3
+   D manifest missing => servers falls back to the unit's dependency version | wiring gives None
+   D 'Version => 0.6.0.post1' (or npm '2.0'): servers::installed gives 0.6.0 (server chosen by major) | wiring gives None (06.15 version unknown)
+   D installed METADATA `Version: 2.1` => servers.rs -> 2.1.0 | wiring.rs -> None for the same file
+   D a package.json that does not parse => Installed::version -> None silently
+   F DUP defect crates/forge-app/src/wiring.rs:122 o=1 in=Y | Two readers of the installed manifest's version: wiring parses strictly, servers coerces.
+   F GAP smell crates/forge-app/src/wiring.rs:111 o=0 in=- | 06.15: no test resolves a tool whose `version.from` is `manifest` (only packs/typescript/angular/tools/ngc.yaml uses it); a test p
+
+## interpreter of the managed Python 3.12 [no-owner] own=none
+   I crates/forge-tests/src/uv.rs:129 test
+
+## invalid version or range text [single] own=crates/forge-core/src/version.rs:15
+   I crates/forge-core/src/version.rs:15 owner; crates/forge-core/src/version.rs:18 owner
+
+## invocation of a program [single] own=crates/forge-core/src/world/proc.rs:77
+   I crates/forge-core/src/world/proc.rs:77 owner; crates/forge-core/src/world/proc.rs:91 owner; crates/forge-core/src/world/proc.rs:97 owner; crates/forge-core/src/world/proc.rs:107 owner; crates/forge-core/src/world/proc.rs:113 owner; crates/forge-core/src/world/proc.rs:121 owner; crates/forge-core/src/world/proc.rs:129 owner; crates/forge-core/src/world/proc.rs:147 owner; crates/forge-core/src/world/proc.rs:267 local; crates/forge-core/src/world/proc.rs:63 owner
+   F DUP smell crates/forge-core/src/world/proc.rs:267 o=1 in=- | Watcher::start builds a second Command by hand (env_clear, envs, process_group) bypassing Proc::command.
+
+## invocation of a tool process [multi-same] own=crates/forge-tools/src/runner.rs:122
+   I crates/forge-tools/src/runner.rs:122 owner; crates/forge-services/src/rpc.rs:107 copy; crates/forge-services/src/mcp/proxy.rs:59 copy; crates/forge-app/src/environments.rs:286 copy; crates/forge-tools/src/provision.rs:544 copy
+   F DUP drift crates/forge-tools/src/runner.rs:122 o=4 in=- | DUP, INV2 (06.43 every tool process through one runner): language/MCP server processes and the environments' ask run are built fro
+
+## invocation of an operation call [single] own=crates/forge-tools/src/ops.rs:347
+   I crates/forge-tools/src/ops.rs:347 owner
+
+## job dispatched to its executor [no-owner] own=none
+   I crates/forge-check/src/exec/mod.rs:385 glue
+
+## key a file set compares [no-owner] own=none
+   I 
+   F DR1 smell crates/forge-check/src/exec/files/sets.rs:260 o=2 in=- | Key paths from pack data are parsed at each read; an invalid one answers None (no value) instead of a load error.
+
+## key of a kept launch [single] own=crates/forge-tools/src/launch.rs:72
+   I crates/forge-tools/src/launch.rs:72 owner; crates/forge-tools/src/launch.rs:167 owner
+   F DR1 smell crates/forge-tools/src/launch.rs:141 o=2 in=- | Kept-by globs from tool data are compiled on every identities() call, which still() runs on each `forge exec`; a bad glob is skipp
+
+## largest release download [single] own=crates/forge-core/src/release.rs:18
+   I crates/forge-core/src/release.rs:18 owner
+
+## launch candidate of a server [single] own=crates/forge-packs/src/model/tool_serve.rs:120
+   I crates/forge-packs/src/model/tool_serve.rs:154 glue; crates/forge-packs/src/model/tool_serve.rs:120 owner; crates/forge-services/src/launch.rs:41 delegate; crates/forge-services/src/launch.rs:61 owner; crates/forge-services/src/launch.rs:81 owner; crates/forge-services/src/launch.rs:32 owner
+
+## launch of a tool for the agent's calls [single] own=crates/forge-tools/src/launch.rs:44
+   I crates/forge-app/src/exec.rs:40 owner; crates/forge-app/src/exec.rs:75 owner; crates/forge-tools/src/launch.rs:44 owner; crates/forge-tools/src/launch.rs:79 owner; crates/forge-tools/src/launch.rs:19 owner; crates/forge-tools/src/launch.rs:34 owner
+   F INV2 smell crates/forge-app/src/exec.rs:27 o=2 in=- | forge exec picks the binary outside ToolResolver when the tool does not resolve: the first executable of that name on PATH outside
+
+## launch words with a resolved program [single] own=crates/forge-tools/src/resolve.rs:443
+   I crates/forge-tools/src/resolve.rs:443 owner
+   F ERR smell crates/forge-tools/src/resolve.rs:461 o=1 in=Y | The launcher tool's Unavailable (NotCovered, VersionUnreadable, InstallFailed...) is discarded; without a pin the launch candidate
+
+## launcher note [multi-same] own=crates/forge-launcher/src/note.rs:77
+   I crates/forge-launcher/src/note.rs:77 owner; crates/forge-launcher/src/note.rs:85 delegate; crates/forge-launcher/src/note.rs:91 owner; crates/forge-launcher/src/note.rs:48 owner; crates/forge-launcher/src/note.rs:57 owner; crates/forge-launcher/src/note.rs:60 owner; crates/forge-launcher/src/note.rs:63 owner; crates/forge-launcher/src/note.rs:66 owner; crates/forge-launcher/src/note.rs:69 owner; crates/forge-launcher/src/note.rs:72 owner; crates/forge-tools/src/provision.rs:129 copy
+   F DUP smell crates/forge-launcher/src/note.rs:60 o=2 in=- | 'Downloads are off' is said three ways: as a NoDownload variant, as a literal in self_update, and as ProvisionError::Offline with 
+
+## launcher script running a tool's argv [multi-differ] own=none
+   I crates/forge-app/src/exec.rs:92 copy; crates/forge-check/src/exec/shell.rs:243 copy; crates/forge-tools/src/provision.rs:591 copy
+   X same_as crates/forge-core/src/shell.rs:4 is a row of 'shell quoting of a word' (g01)
+   D argv word `ruff` => forge-app writes `'ruff'` (always quoted), forge-check and provision write `ruff` (quote as needed)
+   D write interrupted (kill during write) => forge-app's atomic write leaves the old script | forge-check/provision's fs::write leaves a truncated script that sh then runs
+   D two concurrent hook runs writing the same scratch launcher => forge-check can exec a half-written file (ETXTBSY / truncated) | forge-app cannot
+   D mode 0o755 set three ways (write_atomic_mode, set_permissions after write, cfg(unix) block) => mode 0o755 set three ways (write_atomic_mode, set_permissions after write, cfg(unix) block)
+   F DUP smell crates/forge-app/src/exec.rs:92 o=1 in=- | Two writers of 'sh script that execs a command' with different quoting and write paths.
+   F DUP drift crates/forge-check/src/exec/shell.rs:243 o=2 in=Y | Three writers of the same '#!/bin/sh exec ... "$@"' launcher; forge-app writes atomically via forge_core::fs and re-implements quo
+   F DUP drift crates/forge-tools/src/provision.rs:591 o=2 in=- | Three writers of a `#!/bin/sh exec … "$@"` launcher (quoting via shell::quote, shell::join, a local quoted()), with 0o755 set thre
+   F RACE defect crates/forge-check/src/exec/shell.rs:245 o=3 in=Y | tool_path writes bin/<unit>/<tool> in the run scratch with a truncating fs::write then chmod, and jobs of one step run in parallel
+
+## lifecycle of an install [multi-same] own=crates/forge-tools/src/provision.rs:98
+   I crates/forge-tools/src/provision.rs:98 owner; crates/forge-launcher/src/download.rs:103-104 copy; crates/forge-app/src/pack/install.rs:133 copy
+   F DR10 smell crates/forge-tools/src/provision.rs:98 o=0 in=- | InstallState is recomputed from disk (failures file, marker, directory) on each query; transitions happen as side effects of insta
+   F DUP drift crates/forge-tools/src/provision.rs:98 o=2 in=- | DR10/DUP: Install is a lifecycle with a state enum only in provision; the launcher's release download and pack test's project inst
+
+## line of a file that quotes a text [single] own=crates/forge-tools/src/read/lines.rs:53
+   I crates/forge-tools/src/read/lines.rs:53 owner
+
+## line of a key in a document [no-owner] own=none
+   I 
+   F DR1 smell crates/forge-check/src/exec/keys/doc.rs:67 o=0 in=- | The line of a key is found by building and compiling a regex from the pack's key name on every locate call; a regex that does not 
+   F ERR smell crates/forge-check/src/exec/keys/doc.rs:67 o=0 in=- | The line lookup of a key compiles a regex per call from the escaped key and drops a compile failure with .ok()?, giving a finding 
+
+## list form of an include [no-owner] own=none
+   I 
+   F VIS smell crates/forge-tools/src/config/dialect.rs:43 o=0 in=- | `ListForm::of` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+
+## lock-sync and lock-updated [single] own=crates/forge-check/src/functions/locks.rs:1
+   I crates/forge-check/src/functions/locks.rs:1 owner
+
+## long-lived child [single] own=crates/forge-core/src/world/proc.rs:414
+   I crates/forge-core/src/world/proc.rs:414 owner; crates/forge-core/src/world/proc.rs:455 owner; crates/forge-core/src/world/proc.rs:460 owner; crates/forge-core/src/world/proc.rs:465 owner; crates/forge-core/src/world/proc.rs:470 owner; crates/forge-core/src/world/proc.rs:475 owner; crates/forge-core/src/world/proc.rs:487 owner; crates/forge-core/src/world/proc.rs:496 glue; crates/forge-core/src/world/proc.rs:442 owner
+
+## manager of a unit's ecosystem [single] own=crates/forge-app/src/environments.rs:161
+   I crates/forge-app/src/environments.rs:151 delegate; crates/forge-app/src/environments.rs:161 owner
+
+## merge of config values [no-owner] own=none
+   I 
+   F VIS smell crates/forge-tools/src/config/mod.rs:270 o=0 in=- | `merge` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+
+## monotonic clock read [no-owner] own=none
+   I 
+   F DR6 smell crates/forge-check/src/exec/mod.rs:117 o=1 in=- | Instant::now read in a library crate (DR6 names the clock); not listed in clippy.toml so the lint does not catch it.
+   F DR6 drift clippy.toml:10 o=3 in=- | clippy.toml disallows SystemTime::now but not std::time::Instant::now, so the clock DR6 names enters 28 times outside forge-core w
+   F DR6 smell crates/forge-app/src/hook/runtime/types.rs:96 o=4 in=- | forge-app reads Instant::now directly in five places (waits and timings) outside the Clock port.
+   F DR6 smell crates/forge-check/src/run.rs:226 o=1 in=- | forge-check computes the run deadline and an action's remaining time from Instant::now directly.
+   F DR6 smell crates/forge-services/src/start.rs:164 o=12 in=- | forge-services reads Instant::now in 13 places for waits, idle tracking and timings; supervision timing cannot be driven by a test
+
+## moves a tool file declares [single] own=crates/forge-packs/src/load/migrations.rs:52
+   I crates/forge-packs/src/load/migrations.rs:52 owner
+   F SIZE smell crates/forge-packs/src/load/migrations.rs:52 o=1 in=- | of_tool (57 lines, nested while) and desugar (58 lines).
+
+## name `Area` across crates [no-owner] own=none
+   I 
+   F NAME smell crates/forge-check/src/lib.rs:32 o=1 in=- | 2 crates export different items named `Area`: forge_check::Area (outside the public modules, crates/forge-check/src/lib.rs:32); fo
+
+## name `Base` across crates [no-owner] own=none
+   I 
+   F NAME smell crates/forge-check/src/lib.rs:26 o=2 in=- | 3 crates export different items named `Base`: forge_check::Base (outside the public modules, crates/forge-check/src/lib.rs:26); fo
+
+## name `Candidate` across crates [no-owner] own=none
+   I 
+   F NAME smell crates/forge-check/src/lib.rs:31 o=3 in=- | 4 crates export different items named `Candidate`: forge_check::Candidate (outside the public modules, crates/forge-check/src/lib.
+
+## name `Coverage` across crates [no-owner] own=none
+   I 
+   F NAME smell crates/forge-check/src/lib.rs:26 o=1 in=- | 2 crates export different items named `Coverage`: forge_check::Coverage (outside the public modules, crates/forge-check/src/lib.rs
+
+## name `Downloads` across crates [no-owner] own=none
+   I 
+   F NAME smell crates/forge-check/src/lib.rs:32 o=1 in=- | 2 crates export different items named `Downloads`: forge_check::Downloads (outside the public modules, crates/forge-check/src/lib.
+
+## name `Fixes` across crates [no-owner] own=none
+   I 
+   F NAME smell crates/forge-check/src/lib.rs:32 o=1 in=- | 2 crates export different items named `Fixes`: forge_check::Fixes (outside the public modules, crates/forge-check/src/lib.rs:32); 
+
+## name `Part` across crates [no-owner] own=none
+   I 
+   F NAME smell crates/forge-check/src/lib.rs:31 o=2 in=- | 3 crates export different items named `Part`: forge_check::Part (outside the public modules, crates/forge-check/src/lib.rs:31); fo
+
+## name `Skip` across crates [no-owner] own=none
+   I 
+   F NAME smell crates/forge-check/src/lib.rs:31 o=1 in=- | 2 crates export different items named `Skip`: forge_check::Skip (outside the public modules, crates/forge-check/src/lib.rs:31); fo
+
+## name `Step` across crates [no-owner] own=none
+   I 
+   F NAME smell crates/forge-check/src/lib.rs:32 o=2 in=- | 2 crates export different items named `Step`: forge_check::Step (outside the public modules, crates/forge-check/src/lib.rs:32); fo
+
+## name `Tools` across crates [no-owner] own=none
+   I 
+   F NAME smell crates/forge-check/src/lib.rs:39 o=1 in=- | 2 crates export different items named `Tools`: forge_check::Tools (outside the public modules, crates/forge-check/src/lib.rs:39); 
+
+## name `dir_of` across crates [no-owner] own=none
+   I 
+   F NAME smell crates/forge-check/src/catalogue.rs:67 o=1 in=- | 2 crates export different items named `dir_of`: forge_check::catalogue::dir_of (fn, crates/forge-check/src/catalogue.rs:67: The di
+
+## name `register` across crates [no-owner] own=none
+   I 
+   F NAME smell crates/forge-check/src/lib.rs:30 o=5 in=- | 3 crates export different items named `register`: forge_check::register (outside the public modules, crates/forge-check/src/lib.rs
+
+## name a release uses for a code [single] own=crates/forge-packs/src/load/support/tool.rs:278
+   I crates/forge-packs/src/load/support/tool.rs:278 owner; crates/forge-packs/src/model/support.rs:350 owner; crates/forge-tools/src/ops.rs:480 owner
+
+## named groups of a regex match [multi-same] own=crates/forge-tools/src/read/lines.rs:12
+   I crates/forge-tools/src/read/diagnostics.rs:90 local; crates/forge-tools/src/read/lines.rs:12 owner; crates/forge-tools/src/read/lines.rs:23 local; crates/forge-tools/src/read/lines.rs:165 owner; crates/forge-tools/src/read/lines.rs:77 local; crates/forge-tools/src/config/mod.rs:378 copy; crates/forge-tools/src/audit.rs:17 copy; crates/forge-tools/src/read/mod.rs:202 copy
+   F DUP smell crates/forge-tools/src/config/mod.rs:378 o=1 in=- | code_place inlines lines::fields_of's capture_names loop.
+   F DUP smell crates/forge-tools/src/read/lines.rs:23 o=2 in=- | Same placeholder closure in three places.
+   F DUP drift crates/forge-tools/src/audit.rs:17 o=2 in=Y | The lookup 'a hit's field, empty when absent' for template rendering is written three times; read/mod.rs adds tool/file/dir, so th
+   F ERR smell crates/forge-tools/src/read/diagnostics.rs:91 o=1 in=Y | fancy_regex returns Err at runtime (backtrack limit); both readers read it as no match, so the output line is silently not read. T
+   F ERR smell crates/forge-tools/src/audit.rs:158 o=2 in=Y | Third copy of 'captures or nothing': codes_in_text stops reading a line on a fancy_regex runtime error (backtrack limit), so the c
+
+## network policy of a read-only command [single] own=crates/forge-app/src/status.rs:29
+   I crates/forge-app/src/status.rs:29 owner
+
+## network policy of an invocation [single] own=crates/forge-tools/src/provision.rs:76
+   I crates/forge-tools/src/provision.rs:76 owner
+   F DRIFT defect crates/forge-app/src/exec.rs:78 o=7 in=Y | ADR 0018: the network policy is decided once per invocation from a table (06.96). There is no table: each command passes its own `
+
+## neutralised copies of a run [single] own=crates/forge-packs/src/model/tool_reader.rs:190
+   I crates/forge-packs/src/model/tool_reader.rs:190 owner; crates/forge-tools/src/ops.rs:160 owner; crates/forge-tools/src/ops.rs:144 owner
+
+## new type errors after an edit [single] own=crates/forge-app/src/hook/runtime/types.rs:198
+   I crates/forge-app/src/hook/runtime/types.rs:198 owner
+   F ERR smell crates/forge-app/src/hook/runtime/types.rs:213 o=1 in=Y | The same TypesError has two outcomes in one function. From ping, every error (Unreadable, Failed, UnknownLanguage) silently skips 
+
+## newest verified release of a tool [single] own=crates/forge-packs/src/model/support.rs:514
+   I crates/forge-packs/src/model/support.rs:514 owner; crates/forge-packs/src/model/support.rs:323 owner
+
+## note about a reader's tool [no-owner] own=none
+   I crates/forge-tools/src/read/mod.rs:190 local
+
+## note kind of a run that could not run [single] own=crates/forge-packs/src/model/tool_reader.rs:105
+   I crates/forge-packs/src/model/tool_reader.rs:105 owner
+
+## note of a provision error [multi-differ] own=crates/forge-tools/src/provision.rs:247
+   I crates/forge-tools/src/provision.rs:247 owner; crates/forge-tools/src/provision.rs:261 dead; crates/forge-app/src/apply/mod.rs:228 copy
+   D checksum mismatch => 06.93 kind config | apply prints machine
+   D no asset for this platform => kind missing-tool | apply prints machine
+   D no installer / cache error => kind forge-failure | apply prints machine
+   F DUP defect crates/forge-app/src/apply/mod.rs:228 o=2 in=Y | forge apply prints every ensure_all failure as a `machine` note; the kind 06.93 assigns (ProvisionError::note_kind) is decided in 
+   F DEAD smell crates/forge-tools/src/provision.rs:261 o=1 in=- | ProvisionError::note has no caller (apply builds its own note).
+   F VIS smell crates/forge-tools/src/provision.rs:247 o=0 in=- | `ProvisionError::note_kind` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, D
+
+## note of no available launch candidate [single] own=crates/forge-services/src/launch.rs:91
+   I crates/forge-services/src/launch.rs:91 owner
+
+## operation an audit runs [no-owner] own=none
+   I crates/forge-app/src/audit.rs:100 glue; crates/forge-app/src/audit.rs:104 delegate
+   F DR1 smell crates/forge-app/src/audit.rs:140 o=1 in=- | A tool's audit op (and an effective entry's op) is kept as text and parsed into OpName at each audit; an invalid one becomes 'has 
+   F DR1 defect crates/forge-packs/src/model/tool_audit.rs:201 o=1 in=Y | Audit.op (and Effective.op) stay String and are never checked at load against the tool's operations, unlike readers, served.files 
+
+## operation call [multi-same] own=crates/forge-sdk/src/tools.rs:46
+   I crates/forge-check/src/tools.rs:80 delegate; crates/forge-sdk/src/tools.rs:46 owner; crates/forge-sdk/src/tools.rs:59 local; crates/forge-sdk/src/tools.rs:65 local; crates/forge-sdk/src/tools.rs:71 local; crates/forge-sdk/src/tools.rs:77 local; crates/forge-sdk/src/tools.rs:83 local; crates/forge-sdk/src/tools.rs:17 owner; crates/forge-sdk/src/tools.rs:27 owner; crates/forge-tools/src/ops.rs:247 glue; crates/forge-tools/src/ops.rs:252 glue; crates/forge-tools/src/ops.rs:257 glue; crates/forge-tools/src/ops.rs:262 glue; crates/forge-tools/src/ops.rs:267 glue; crates/forge-tools/src/ops.rs:272 glue; crates/forge-tools/src/ops.rs:419 owner; crates/forge-tools/src/ops.rs:431 owner; crates/forge-tools/src/ops.rs:441 delegate; crates/forge-tools/src/ops.rs:447 owner; crates/forge-tools/src/ops.rs:30 owner; crates/forge-tools/src/ops.rs:215 owner; crates/forge-check/src/tools.rs:15 delegate; crates/forge-sdk/src/tools.rs:143 copy; crates/forge-tools/src/sdk.rs:42-68,140-160 glue
+   F DR5 smell crates/forge-tools/src/ops.rs:453 o=1 in=- | A resolved tool without a version, said impossible ('every tool with operations is driven'), is mapped to NoOperation, whose text 
+   F VIS smell crates/forge-tools/src/ops.rs:267 o=0 in=- | `BoundOp::args` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+   F VIS smell crates/forge-tools/src/ops.rs:272 o=0 in=- | `BoundOp::decl` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+   F DR1 drift crates/forge-extensions/src/support/tools.rs:12 o=9 in=Y | Extensions name tool operations by string literal and expect a reader or none (ExtError::NoReader); neither is checked at load aga
+   F DUP smell crates/forge-tools/src/ops.rs:30 o=3 in=- | DUP/DR1: the operation call is modelled twice (typed OpCall+OpInputs in forge-tools, string ToolCall in forge-sdk) and its answer 
+
+## operation outcome as a note or result [multi-differ] own=none
+   I crates/forge-sdk/src/tools.rs:143 owner; crates/forge-tools/src/ops.rs:365 owner; crates/forge-tools/src/ops.rs:382 owner; crates/forge-tools/src/ops.rs:202 owner; crates/forge-app/src/pipeline.rs:257 copy; crates/forge-app/src/audit.rs:198 copy; crates/forge-check/src/exec/action/once.rs:86 copy; crates/forge-tools/src/sdk.rs:119 copy; crates/forge-tools/src/provided.rs:63 copy; crates/forge-tools/src/format.rs:89 copy
+   D OpOutcome::Unserved => pipeline → Err(why), SDK → not-enforced note, once → Skip::Unserved, audit → Skipped, format → bytes unchanged silently
+   D OpOutcome::Ran with a non-zero exit => pipeline → Tool::failure text | provided → last line | format → unchanged silently
+   F DUP smell crates/forge-app/src/pipeline.rs:257 o=3 in=- | OpOutcome mapped to a status/error in four places.
+
+## operation reference in a tool file [single] own=crates/forge-packs/src/load/support/tool.rs:306
+   I crates/forge-packs/src/load/support/tool.rs:306 owner; crates/forge-packs/src/load/support/versions.rs:90 owner
+   F DUP smell crates/forge-packs/src/load/support/tool.rs:306 o=1 in=- | DUP with a difference: checking that an operation name is declared is done twice. Input: a reader keyed 'Bad_Op'. tool.rs reports 
+
+## operations lock-sync asks of a tool [single] own=crates/forge-check/src/functions/locks.rs:22
+   I crates/forge-check/src/functions/locks.rs:22 owner; crates/forge-check/src/functions/locks.rs:23 owner; packs/typescript/npm/tools/npm.yaml owner; packs/typescript/pnpm/tools/pnpm.yaml owner; packs/typescript/yarn/tools/yarn.yaml owner; packs/typescript/bun/tools/bun.yaml:57-80 owner; packs/python/uv/tools/uv.yaml:72 owner
+   D a manager tool naming its op `lock-verify` loads fine and lock-sync fails at run time ('the tool has no op loc => a manager tool naming its op `lock-verify` loads fine and lock-sync fails at run time ('the tool has no op lock-check') | the contract is checked nowhere at load
+   F DR8 smell packs/typescript/yarn/tools/yarn.yaml:71 o=3 in=Y | lock-sync receives only `with: {tool}` and calls ops named 'lock-check' and 'lock' by constant in engine code. Each package-manage
+   F DR8 smell crates/forge-check/src/functions/locks.rs:22 o=2 in=- | lock-sync calls the tool operations named by engine constants `lock-check` and `lock`; the contract that a manager's tool file mus
+   F INV4 smell crates/forge-check/src/functions/locks.rs:22 o=4 in=Y | Tool operation names hard-coded in an engine crate.
+   F INV4 smell crates/forge-check/src/functions/locks.rs:21 o=0 in=- | The engine function lock-sync hard-codes two tool operation names that every pack tool file it names must define; the loader does 
+   F INV4 smell packs/typescript/yarn/tools/yarn.yaml:71 o=3 in=Y | lock-sync receives only `with: {tool}` and calls ops named 'lock-check' and 'lock' by constant in engine code. Each package-manage
+
+## order of the steps of a run [single] own=crates/forge-check/src/run/steps.rs:27
+   I crates/forge-check/src/run.rs:139 local; crates/forge-check/src/run/steps.rs:27 owner; crates/forge-check/src/run/steps.rs:63 owner; crates/forge-check/src/run/steps.rs:104 owner
+   F DUP drift crates/forge-check/src/run/jobs.rs:96 o=2 in=- | Step order exists twice: Step::ORDER and the derived Ord of Step/Phase; fix_job ranks by ORDER position, Step's Ord is used elsewh
+   F DR6 smell crates/forge-check/src/run/steps.rs:49 o=0 in=- | The clock is read directly in a library crate (Instant::now), not through forge-core's Clock port.
+
+## output of a finished process [single] own=crates/forge-core/src/world/proc.rs:174
+   I crates/forge-core/src/world/proc.rs:174 owner; crates/forge-core/src/world/proc.rs:194 owner; crates/forge-core/src/world/proc.rs:199 owner; crates/forge-core/src/world/proc.rs:317 owner; crates/forge-core/src/world/proc.rs:163 owner; crates/forge-core/src/world/proc.rs:181 owner
+   F SIZE smell crates/forge-core/src/world/proc.rs:317 o=0 in=- | Proc::run is 76 code lines: spawn, stdin feeder thread, two captures, deadline wait, stream drain and debug log in one function.
+
+## output without a reader [single] own=crates/forge-sdk/src/tools.rs:118
+   I crates/forge-extensions/src/support/tools.rs:21 delegate; crates/forge-sdk/src/tools.rs:118 owner
+
+## owned-key level as written [multi-same] own=crates/forge-tools/src/config/mod.rs:479
+   I crates/forge-apply/src/desired/tools.rs:351 copy; crates/forge-tools/src/config/mod.rs:479 owner
+   F DUP drift crates/forge-apply/src/desired/tools.rs:351 o=1 in=- | forge-apply re-decides how forge-tools' dialect writes a string level (as a TOML value) to record and compare it; a TOML parse fai
+
+## pack data regex of an extension [no-owner] own=none
+   I 
+   F DR1 drift crates/forge-extensions/src/typescript/test_runners/edit.rs:226 o=4 in=- | Regular expressions in extension data (Edits.object, docker nonroot_images, tflint used, compose-services imports) are checked at 
+
+## pack test results written once per build [no-owner] own=none
+   I crates/forge-tests/src/pack_test.rs:118 delegate; crates/forge-tests/src/pack_test.rs:151 test
+   F ERR smell crates/forge-tests/src/pack_test.rs:155 o=2 in=- | A lock that cannot be created or taken is dropped (runs unlocked), a tmp dir that cannot be made returns silently, an unreadable r
+   F SIZE smell crates/forge-tests/src/pack_test.rs:151 o=0 in=- | ensure (46 code lines) locks, configures the sandbox, runs, validates lines, writes, renames and prunes old builds.
+
+## package pin [single] own=crates/forge-packs/src/model/tool_provision.rs:73
+   I crates/forge-packs/src/model/tool_provision.rs:73 owner; crates/forge-packs/src/model/tool_provision.rs:94 owner; crates/forge-packs/src/model/tool_provision.rs:147 owner
+
+## package pin installed by installer [single] own=crates/forge-packs/src/model/tool_provision.rs:84
+   I crates/forge-packs/src/model/tool_provision.rs:84 owner; crates/forge-tools/src/provision.rs:363 owner; crates/forge-tools/src/provision.rs:376 delegate; crates/forge-tools/src/spec.rs:39 owner
+
+## paths a way finds [single] own=crates/forge-app/src/environments.rs:216
+   I crates/forge-app/src/environments.rs:172 local; crates/forge-app/src/environments.rs:203 local; crates/forge-app/src/environments.rs:216 owner; crates/forge-app/src/environments.rs:242 owner
+
+## personal layers directory [single] own=crates/forge-tools/src/config/mod.rs:21
+   I crates/forge-app/src/hook/runtime/mod.rs:214 owner; crates/forge-app/src/hook/decide/mod.rs:300 owner; crates/forge-tools/src/config/mod.rs:21 owner; crates/forge-app/src/hook/decide/mod.rs:102 owner
+   X same_as crates/forge-app/src/hook/cache.rs:26 is a row of '.forge directories that are Forge's outputs' (g01)
+   X same_as crates/forge-packs/src/source.rs:21 is a row of '.forge directories the loader reads' (g08)
+   X same_as crates/forge-tools/src/config/mod.rs:19 is a row of 'Forge's layers directory' (g02)
+   X same_as crates/forge-app/src/project.rs:24 is a row of 'personal directory and file path' (g02)
+   X same_as crates/forge-apply/src/desired/tools.rs:347 is a row of 'personal directory ignore file' (g01)
+   F VIS smell crates/forge-tools/src/config/mod.rs:177 o=0 in=- | `personal_layer` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+
+## pin newer than installed [single] own=crates/forge-launcher/src/lib.rs:133
+   I crates/forge-launcher/src/lib.rs:133 owner
+
+## pin of a bundled tool [no-owner] own=none
+   I crates/forge-tests/src/fixtures.rs:190 test
+
+## pinned release installed into the tool cache [single] own=crates/forge-core/src/release.rs:51
+   I crates/forge-core/src/release.rs:51 owner; crates/forge-tools/src/provision.rs:459 owner; crates/forge-tools/src/provision.rs:492 local; crates/forge-tools/src/provision.rs:499 owner; crates/forge-tools/src/provision.rs:528 owner
+   F SIZE smell crates/forge-tools/src/provision.rs:528 o=0 in=- | 96 code lines in one function.
+   F DUP drift crates/forge-tools/src/provision.rs:459 o=3 in=- | Three install lifecycles with three disciplines: tool pins (file lock, complete-or-absent via marker/stage), Forge releases (file 
+   F DOC smell ARCHITECTURE.md:42 o=0 in=- | forge-core: concept with no row in the Owns table nor in invariant 2: release install into the tool cache (forge-core/src/release.
+
+## pinned release unpacked into a directory once [multi-differ] own=crates/forge-core/src/archive.rs:55
+   I crates/forge-tests/src/npm.rs:67 copy; crates/forge-tests/src/uv.rs:54 copy; crates/forge-core/src/archive.rs:55 owner; crates/forge-tests/src/http.rs:224 copy; crates/forge-tests/src/pack_test.rs:183 copy
+   D unpack tool differs (unzip+move vs tar --strip); rename-into-place repeated 4 times => unpack tool differs (unzip+move vs tar --strip) | rename-into-place repeated 4 times
+   F DUP smell crates/forge-tests/src/npm.rs:67 o=4 in=- | Download, sha check, unpack and rename-into-place written twice (npm, uv); the tmp-then-rename pattern appears again in upstream a
+
+## pinned uv command in the project [no-owner] own=none
+   I crates/forge-tests/src/uv.rs:72 test
+   F DUP drift crates/forge-tests/src/uv.rs:72 o=4 in=Y | UV_PYTHON_INSTALL_DIR / UV_CACHE_DIR / UV_PYTHON_PREFERENCE built five times. tool_bin and python312 use a raw Command (developer'
+
+## pins installed for tools [single] own=crates/forge-tools/src/provision.rs:635
+   I crates/forge-app/src/apply/mod.rs:202 owner; crates/forge-tools/src/provision.rs:635 owner; crates/forge-tools/src/provision.rs:277 owner; crates/forge-tools/src/provision.rs:678 owner
+
+## placeholder values of a pinned package [multi-differ] own=crates/forge-tools/src/provision.rs:704
+   I crates/forge-tools/src/provision.rs:704 owner; crates/forge-app/src/servers.rs:388 copy
+   D `{name}` in start.without_forge => provision fills the tool id | mcp_entry leaves `{name}`
+   D `{tool}` => mcp_entry fills the tool id | provision leaves it (it has `{tools}`, the shared dir)
+   D release pin => mcp_entry sets package = tool id | provision gives no package values
+   D the tool's id is {name} in package_vars and {tool} in mcp_entry; a without_forge word '{name}' stays literal i => the tool's id is {name} in package_vars and {tool} in mcp_entry | a without_forge word '{name}' stays literal in .mcp.json
+   D release pin => mcp_entry sets {package} to the tool id | package_vars has no release branch
+   F DUP drift crates/forge-app/src/servers.rs:388 o=1 in=- | mcp_entry recomputes package/version/runtime of a pin with its own replace-based fill.
+
+## placeholders an operation template may name [multi-differ] own=crates/forge-packs/src/load/support/versions.rs:214
+   I crates/forge-packs/src/load/support/versions.rs:161 owner; crates/forge-packs/src/load/support/versions.rs:178 copy; crates/forge-packs/src/load/support/versions.rs:214 owner; crates/forge-packs/src/load/support/versions.rs:114 owner; crates/forge-tools/src/ops.rs:277 copy; crates/forge-tools/src/resolve.rs:548 owner; crates/forge-tools/src/ops.rs:332 copy; crates/forge-check/src/exec/action/tool.rs:36 copy; crates/forge-tools/src/sdk.rs:83 copy; crates/forge-check/src/exec/shell.rs:179 copy; crates/forge-tools/src/ops.rs:319 copy; crates/forge-tools/src/launch.rs:114 copy
+   X same_as crates/forge-tools/src/ops.rs:284 is a row of 'words of a template value word' (g04)
+   D `{cache}` => accepted by the loader (READER_NAMES), filled by no run → the tool gets the literal word `{cache}` (packs/terraform/tools/trivy.yaml:19)
+   D `{dir}` and `{state_dir}` => filled by forge-check, not by the SDK run (literal word)
+   F DUP drift crates/forge-packs/src/load/support/versions.rs:214 o=4 in=- | The vocabulary of operation placeholders (args, file, files, base, report, state_dir, scratch, cache, dir, environment.*, provided
+   F DOC defect crates/forge-tools/src/ops.rs:341 o=4 in=Y | `{cache}` is a reader placeholder the loader accepts (READER_NAMES) and OpInputs documents, but no run fills it (forge-check sets 
+   F DUP defect crates/forge-tools/src/sdk.rs:83 o=3 in=Y | The SDK port fills only {scratch} and {report}; {dir} (a READER_NAME the loader accepts) and {state_dir} (always accepted) are fil
+
+## plain diagnostics line forms [single] own=crates/forge-packs/src/model/tool_diagnostics.rs:14
+   I crates/forge-packs/src/model/tool_diagnostics.rs:14 owner; crates/forge-packs/src/model/tool_diagnostics.rs:64 owner; crates/forge-tools/src/read/diagnostics.rs:22 owner; crates/forge-tools/src/read/diagnostics.rs:70 owner; crates/forge-tools/src/read/diagnostics.rs:84 owner; crates/forge-tools/src/read/diagnostics.rs:63 local
+
+## plain-sources unit of a tool's audit [single] own=crates/forge-packs/src/model/tool_audit.rs:161
+   I crates/forge-packs/src/model/tool_audit.rs:161 owner
+
+## planned job [single] own=crates/forge-check/src/exec/mod.rs:227
+   I crates/forge-check/src/run.rs:145 local; crates/forge-check/src/exec/mod.rs:227 owner; crates/forge-check/src/exec/mod.rs:254 owner
+
+## platform names a native candidate supports [single] own=crates/forge-packs/src/model/tool_serve.rs:59
+   I crates/forge-packs/src/model/tool_serve.rs:59 owner
+
+## platform of this machine and its asset keys [multi-differ] own=crates/forge-core/src/platform.rs:45
+   I crates/forge-core/src/platform.rs:45 owner; crates/forge-core/src/platform.rs:65 owner; crates/forge-core/src/platform.rs:75 owner; crates/forge-core/src/platform.rs:83 owner; crates/forge-core/src/platform.rs:93 owner; crates/forge-core/src/platform.rs:103 local; crates/forge-core/src/platform.rs:7 owner; crates/forge-core/src/platform.rs:16 owner; crates/forge-core/src/platform.rs:25 owner; crates/forge-core/src/platform.rs:34 owner; crates/forge-tools/src/provision.rs:45 copy; crates/forge-app/src/pipeline.rs:108 copy; crates/forge-core/src/world/git.rs:70 copy; crates/forge-app/src/environments.rs:335 copy; crates/forge-packs/src/model/items.rs:790 copy; crates/forge-tests/src/npm.rs:29 copy; crates/forge-tests/src/uv.rs:17 copy; crates/forge-tests/src/release.rs:14 copy
+   D musl Linux x86_64 => platform_keys → [`Linux-x86_64-musl`, `Linux-x86_64`] | harness asset_key → `Linux-x86_64` (pinned_bun downloads the glibc Bun)
+   D FreeBSD => Platform::current → None | this_os → Linux (Linux policy notes said)
+   D musl text => Display → `Linux-x86_64 (musl)` | asset key → `Linux-x86_64-musl`
+   F DUP drift crates/forge-core/src/platform.rs:45 o=3 in=- | The OS is decided by cfg!(target_os) in two other places. pipeline.rs maps an unsupported platform to Linux by a catch-all (DR5).
+   F DUP smell crates/forge-core/src/platform.rs:93 o=1 in=- | The "<os>-<arch>" join is spelled in Display and again in platform_keys, each with its own musl suffix.
+   F VIS smell crates/forge-tools/src/provision.rs:45 o=0 in=- | `platform_keys` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+
+## platform triple of Forge's release archive [multi-differ] own=crates/forge-core/src/platform.rs:65
+   I crates/forge-tests/src/release.rs:14 copy; crates/forge-core/src/platform.rs:65 owner
+   D agree (Linux always musl) => agree (Linux always musl)
+
+## process group of a child [single] own=crates/forge-core/src/world/proc.rs:261
+   I crates/forge-core/src/world/proc.rs:261 owner; crates/forge-core/src/world/proc.rs:502 owner; crates/forge-core/src/world/proc.rs:627 owner; crates/forge-core/src/world/proc.rs:206 local
+
+## process group watcher [multi-same] own=crates/forge-core/src/world/proc.rs:563
+   I crates/forge-core/src/world/proc.rs:563 owner; crates/forge-core/src/world/proc.rs:569 local; crates/forge-core/src/world/proc.rs:583 copy; crates/forge-core/src/world/proc.rs:609 local; crates/forge-core/src/world/proc.rs:618 local; crates/forge-core/src/world/proc.rs:545 local; crates/forge-core/src/world/proc.rs:548 local; crates/forge-core/src/world/proc.rs:555 local; crates/forge-core/src/world/proc.rs:606 local; crates/forge-cli/src/cli.rs:24 copy
+   F DUP drift crates/forge-core/src/world/proc.rs:588 o=1 in=- | forge-core hard-codes the hidden subcommand name that forge-cli declares as clap Command::Reap. Nothing ties the two together.
+
+## process id [no-owner] own=none
+   I 
+   F INV3 smell crates/forge-app/src/audit.rs:160 o=1 in=- | std::process::id read in use-case code for file and holder names, outside the World.
+
+## process output stream [single] own=crates/forge-packs/src/model/support.rs:384
+   I crates/forge-packs/src/model/support.rs:384 owner
+
+## process port [single] own=crates/forge-core/src/world/proc.rs:256
+   I crates/forge-core/src/world/proc.rs:256 owner; crates/forge-core/src/world/proc.rs:215 owner
+
+## process replaced by a program [single] own=crates/forge-core/src/world/proc.rs:431
+   I crates/forge-core/src/world/proc.rs:431 owner
+
+## process run failure [single] own=crates/forge-core/src/world/proc.rs:22
+   I crates/forge-core/src/world/proc.rs:297 local; crates/forge-core/src/world/proc.rs:22 owner; crates/forge-app/src/hook/error.rs:30 owner; crates/forge-core/src/world/git.rs:35 owner; crates/forge-core/src/world/proc.rs:25 owner; crates/forge-core/src/world/proc.rs:34 owner; crates/forge-services/src/error.rs:57 owner
+
+## project npm tools installed with the pinned Bun [no-owner] own=none
+   I crates/forge-tests/src/npm.rs:109 test
+
+## project tool without provision or serve [single] own=crates/forge-packs/src/load/support/tool.rs:79
+   I crates/forge-packs/src/load/support/tool.rs:79 owner
+   F ERR smell crates/forge-packs/src/load/support/tool.rs:81 o=0 in=- | Parses the tool YAML a third time into a throwaway Issues (parse issues dropped).
+
+## provided values [single] own=crates/forge-packs/src/load/support/tool.rs:43
+   I crates/forge-packs/src/load/support/tool.rs:43 owner; crates/forge-packs/src/model/support.rs:103 owner; crates/forge-packs/src/model/support.rs:116 owner; crates/forge-packs/src/model/support.rs:129 owner; crates/forge-tools/src/provided.rs:22 owner
+   F DR1 smell crates/forge-tools/src/provided.rs:34 o=2 in=- | Ids in tool data (provided.from.tool/op, served.files, a launch's program word) are parsed at run time; a bad id silently gives no
+   F SIZE smell crates/forge-tools/src/provided.rs:22 o=0 in=- | 70 code lines in one function.
+   F DOC smell ARCHITECTURE.md:42 o=0 in=- | forge-tools: concept with no row in the Owns table nor in invariant 2: provided values (provided.rs, 06.151).
+
+## provisioning of pinned tools [single] own=crates/forge-tools/src/provision.rs:299
+   I crates/forge-app/src/wiring.rs:325 glue; crates/forge-tools/src/provision.rs:354 glue; crates/forge-tools/src/provision.rs:299 owner; crates/forge-tools/src/provision.rs:314 glue
+   F VIS smell crates/forge-tools/src/provision.rs:354 o=0 in=- | `Provisioner::home` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+
+## proxy of downloads [single] own=crates/forge-core/src/world/env.rs:274
+   I crates/forge-core/src/world/env.rs:274 owner; crates/forge-core/src/world/env.rs:279 owner; crates/forge-core/src/world/http.rs:185 local
+   F ERR defect crates/forge-core/src/world/http.rs:186 o=0 in=Y | An HTTPS_PROXY/ALL_PROXY that ureq cannot parse is dropped silently. Downloads then go direct, with no note.
+   F ERR defect crates/forge-core/src/world/http.rs:197 o=1 in=Y | An HTTPS_PROXY/ALL_PROXY value ureq cannot read (Proxy::new Err, or builder Err) is turned into "no proxy" with no message; the ag
+
+## public surface of forge-check [no-owner] own=none
+   I crates/forge-check/src/lib.rs:1 glue
+   F VIS smell crates/forge-check/src/catalogue.rs:89 o=0 in=- | 1 pub item(s) of forge_check named by no other crate: catalogue::distance. They should be pub(crate) or private (or removed if the
+   F VIS smell crates/forge-check/src/lib.rs:26 o=5 in=- | 37 pub item(s) of forge_check named by no other crate: Base (re-export), Change (re-export), Coverage (re-export), Lines (re-expor
+
+## public surface of forge-tools [no-owner] own=none
+   I crates/forge-tools/src/lib.rs:1 glue
+   F VIS smell crates/forge-tools/src/audit.rs:7 o=1 in=- | 8 pub item(s) of forge_tools named by no other crate: audit::Applies (re-export), audit::AuditReport (re-export), audit::AuditSkip
+   F VIS smell crates/forge-tools/src/config/dialect.rs:201 o=3 in=- | 4 pub item(s) of forge_tools named by no other crate: config::dialect::TomlDialect, config::dialect::JsonDialect, config::dialect:
+   F VIS smell crates/forge-tools/src/config/mod.rs:10 o=8 in=- | 14 pub item(s) of forge_tools named by no other crate: config::Config (re-export), config::Location (re-export), config::Personal 
+   F VIS smell crates/forge-tools/src/lib.rs:36 o=1 in=- | 2 pub item(s) of forge_tools named by no other crate: served, Provenance (re-export). They should be pub(crate) or private (or rem
+   F VIS smell crates/forge-tools/src/ops.rs:230 o=0 in=- | 1 pub item(s) of forge_tools named by no other crate: ops::Codes. They should be pub(crate) or private (or removed if the crate do
+   F VIS smell crates/forge-tools/src/output.rs:8 o=0 in=- | 1 pub item(s) of forge_tools named by no other crate: output::strip_ansi. They should be pub(crate) or private (or removed if the 
+   F VIS smell crates/forge-tools/src/provision.rs:33 o=2 in=- | 7 pub item(s) of forge_tools named by no other crate: provision::Asset (re-export), provision::Installs (re-export), provision::Pa
+   F VIS smell crates/forge-tools/src/read/diagnostics.rs:8 o=0 in=- | 4 pub item(s) of forge_tools named by no other crate: read::diagnostics::DiagLine (re-export), read::diagnostics::Diagnostics (re-
+   F VIS smell crates/forge-tools/src/read/json.rs:8 o=3 in=- | 7 pub item(s) of forge_tools named by no other crate: read::json::FieldSpec (re-export), read::json::JsonRead (re-export), read::j
+   F VIS smell crates/forge-tools/src/read/mod.rs:9 o=1 in=- | 10 pub item(s) of forge_tools named by no other crate: read::json, read::ArgsFrom (re-export), read::Attribute (re-export), read::
+   F VIS smell crates/forge-tools/src/serve.rs:11 o=0 in=- | 2 pub item(s) of forge_tools named by no other crate: serve::Names (re-export), serve::PackageVersion (re-export). They should be 
+   F VIS smell crates/forge-tools/src/unit.rs:70 o=0 in=- | 1 pub item(s) of forge_tools named by no other crate: unit::environments_of. They should be pub(crate) or private (or removed if t
+   F VIS smell crates/forge-tools/src/versions.rs:150 o=0 in=- | 1 pub item(s) of forge_tools named by no other crate: versions::version_in. They should be pub(crate) or private (or removed if th
+   F VIS smell crates/forge-tools/src/config/mod.rs:15 o=21 in=- | 21 item(s) of forge_tools are public at two paths, the crate-root `pub use` and their `pub mod`: forge_tools::Dialect = forge_tool
+
+## reader of an operation's output [single] own=crates/forge-packs/src/load/support/tool.rs:298
+   I crates/forge-packs/src/load/support/tool.rs:298 owner; crates/forge-packs/src/model/tool_reader.rs:531 owner; crates/forge-tools/src/read/mod.rs:38 owner; crates/forge-tools/src/read/mod.rs:159 owner; crates/forge-tools/src/read/mod.rs:168 owner
+   F DR1 smell crates/forge-packs/src/model/tool_reader.rs:536 o=1 in=- | The model Reader carries the wire condition (when_file) and a placeholder `when: Condition::always` that the loader overwrites lat
+
+## reader output format [single] own=crates/forge-packs/src/model/tool_reader.rs:91
+   I crates/forge-packs/src/model/tool_reader.rs:91 owner
+
+## reader text rendered [single] own=crates/forge-tools/src/read/mod.rs:194
+   I crates/forge-tools/src/read/mod.rs:194 owner
+
+## reader's line part [single] own=crates/forge-packs/src/model/tool_reader.rs:406
+   I crates/forge-packs/src/model/tool_reader.rs:406 owner; crates/forge-packs/src/model/tool_reader.rs:421 owner; crates/forge-packs/src/model/tool_reader.rs:482 owner; crates/forge-tools/src/read/lines.rs:62 owner; crates/forge-tools/src/read/lines.rs:89 delegate; crates/forge-tools/src/read/lines.rs:120 owner; crates/forge-tools/src/read/lines.rs:155 owner; crates/forge-tools/src/read/lines.rs:177 local; crates/forge-tools/src/read/lines.rs:207 owner; crates/forge-tools/src/read/lines.rs:80 local
+
+## readings of the groups of one operation added up [no-owner] own=none
+   I crates/forge-check/src/exec/action.rs:46 local
+
+## records grep [single] own=crates/forge-packs/src/model/grep.rs:104
+   I crates/forge-check/src/exec/records.rs:61 local; crates/forge-packs/src/model/grep.rs:104 owner; crates/forge-packs/src/model/grep.rs:114 owner; crates/forge-packs/src/model/grep.rs:123 owner
+
+## refusal of an operation call [single] own=crates/forge-tools/src/ops.rs:77
+   I crates/forge-tools/src/ops.rs:77 owner; crates/forge-tools/src/ops.rs:86 owner; crates/forge-tools/src/ops.rs:41 owner
+   F VIS smell crates/forge-tools/src/ops.rs:77 o=0 in=- | `Refusal::note_kind` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+
+## regex compiled once [single] own=crates/forge-extensions/src/support/mod.rs:24
+   I crates/forge-extensions/src/support/mod.rs:24 owner; crates/forge-extensions/src/support/mod.rs:26 local; crates/forge-ecosystems/src/python/mod.rs:49 owner; LazyLock<Regex> owner; crates/forge-check/src/exec/shell.rs:117 owner; crates/forge-tools/src/output.rs:9 owner; crates/forge-tools/src/versions.rs:151 owner; crates/forge-tools/src/read/diagnostics.rs:14 owner; crates/forge-ecosystems/src/python/requirements.rs:13 owner; crates/forge-ecosystems/src/typescript/mod.rs:73 owner; crates/forge-check/src/exec/shell.rs:108 owner
+   D none => none
+   F DUP smell crates/forge-ecosystems/src/python/mod.rs:49 o=5 in=- | forge-extensions has a regex! macro; forge-ecosystems writes the same LazyLock<Regex> + expect by hand at each site.
+   F DUP smell crates/forge-extensions/src/support/mod.rs:26 o=8 in=- | Three idioms hold a compiled regex: the extensions' `regex!` macro (LazyLock + expect), hand-written `LazyLock<Regex>` statics in 
+
+## related files naming [single] own=crates/forge-check/src/exec/files/related.rs:1
+   I crates/forge-check/src/exec/files/related.rs:1 owner
+
+## release cooldown [single] own=none
+   I crates/forge-check/src/exec/keys.rs:31 owner; crates/forge-extensions/src/supply_chain/new_deps/mod.rs:132 local; packs/supply-chain/rules/new-npm-dep-exists.yaml:6 owner; packs/supply-chain/rules/new-pypi-dep-exists.yaml:6 owner; packs/typescript/npm/rules/release-age.yaml:1 owner; packs/typescript/bun/rules/release-age.yaml:1 owner; packs/typescript/pnpm/rules/release-age.yaml:1 owner; packs/typescript/yarn/rules/release-age.yaml:1 owner; packs/typescript/npm/setups/setup/setup.yaml:1,13,29 owner; packs/typescript/bun/setups/setup/setup.yaml:12 owner; packs/typescript/pnpm/setups/setup/setup.yaml:9 owner; packs/typescript/yarn/setups/setup/setup.yaml:10 owner; packs/python/uv/rules/exclude-newer.yaml:1 owner; packs/python/uv/setups/setup/setup.yaml:18 owner; packs/python/uv/pack.yaml:8 owner; packs/typescript/npm/policies/release-age-command.yaml owner
+   D bun project => forge apply writes minimumReleaseAge 604800 (7 days) and says 'at least 7 days' | typescript/bun/release-age accepts any value >= 259200 (3 days), so a later edit to 259200 passes while setup/norm pro
+   D pnpm/yarn => setup writes 10080 minutes | rule floor is the engine's 3 days (4320) restated in the description by hand
+   D uv => setup and norm write '7 days' | exclude-newer description says 3 days (engine constant)
+   D supply-chain new-deps => passes cooldown_seconds 259200 itself, not the engine constant | changing COOLDOWN_SECONDS to 7 days leaves new-deps at 3 days and every description saying 3 days/4320
+   F DUP drift packs/typescript/bun/setups/setup/setup.yaml:12 o=4 in=Y | The cooldown has two values. The bun setup writes 7 days (604800) while the bun and npm release-age rules and the engine constant 
+   F DUP drift packs/typescript/pnpm/setups/setup/setup.yaml:9 o=8 in=Y | The cooldown has one owner for the check: the engine constant COOLDOWN_SECONDS = 3 days, read by `at_least: cooldown`. Every setup
+   F DUP drift packs/python/uv/rules/exclude-newer.yaml:1 o=3 in=- | The cooldown is 3 days in the engine constant and the rule description, 7 days in the setup value, the norm and the setup's why; t
+   F DUP drift crates/forge-check/src/exec/keys.rs:31 o=5 in=- | The cooldown is an engine constant for `at_least: cooldown` and pack data (cooldown_seconds: 259200) for new-deps; nothing keeps t
+   F DR13 smell crates/forge-check/src/exec/keys.rs:31 o=0 in=- | forge-check keeps 1 behaviour numbers as module constants outside the policy types DR13 names (RunPolicy, PhaseTraits, Budgets, Su
+
+## release fetch failure [multi-same] own=crates/forge-core/src/release.rs:22
+   I crates/forge-core/src/release.rs:22 owner; crates/forge-core/src/release.rs:25 owner; crates/forge-core/src/release.rs:28 owner; crates/forge-core/src/release.rs:31 owner; crates/forge-launcher/src/download.rs:25 owner; crates/forge-launcher/src/download.rs:28 owner; crates/forge-launcher/src/download.rs:31 owner; crates/forge-launcher/src/download.rs:40 owner; crates/forge-launcher/src/download.rs:48 owner; crates/forge-tools/src/provision.rs:119 copy; crates/forge-tools/src/provision.rs:139 owner; crates/forge-tools/src/provision.rs:168 owner
+   F ERR defect crates/forge-launcher/src/download.rs:78 o=2 in=Y | A failure to lock the release's lock file is reported as 'cannot write <binary path>'. The lock is on lock_path (download.rs:98), 
+   F DUP smell crates/forge-launcher/src/download.rs:28 o=1 in=- | Two variants in two crates mean 'the pinned release has no asset for this platform' (for Forge itself and for a tool). Both crates
+   F DUP smell crates/forge-tools/src/provision.rs:511 o=2 in=Y | forge-tools takes FetchError apart into four ProvisionError variants that restate it, while forge-launcher wraps it as is. DIFFERE
+
+## release mirror configuration [no-owner] own=none
+   I crates/forge-core/src/world/http.rs:154 local; crates/forge-core/src/world/http.rs:178 local; crates/forge-core/src/world/http.rs:125 local; crates/forge-tests/tests/forge/s12_distribution/launcher.rs:245 test
+   F DR1 smell crates/forge-core/src/world/http.rs:125 o=0 in=- | A serde wire type for <config>/downloads.yaml lives in forge-core and is read there. Other configuration files are parsed at the f
+   F DR7 smell crates/forge-core/src/world/http.rs:173 o=4 in=- | HttpError::Mirror(String) holds stringified io::Error, YamlError and serde errors, cached as text. It also repeats Insecure's text
+
+## release pin [multi-differ] own=crates/forge-tests/src/npm.rs:42
+   I crates/forge-tests/src/npm.rs:42 owner; crates/forge-tests/src/npm.rs:21 copy; crates/forge-packs/src/model/tool_provision.rs:30 owner; crates/forge-packs/src/model/tool_provision.rs:136 owner; crates/forge-tools/src/provision.rs:507 owner; crates/forge-tests/src/uv.rs:31 copy
+   D {version} template filled by hand in both; agree today => {version} template filled by hand in both | agree today
+   F DUP smell crates/forge-tests/src/npm.rs:42 o=1 in=- | npm reads the pin into a Pin struct; pinned_uv reads the same provision fields inline with its own `text` closure.
+
+## report file of a reader [single] own=crates/forge-packs/src/model/tool_reader.rs:236
+   I crates/forge-packs/src/model/tool_reader.rs:247 glue; crates/forge-packs/src/model/tool_reader.rs:236 owner
+
+## requirements on values [single] own=crates/forge-check/src/exec/keys/ops/requirements.rs:1
+   I crates/forge-check/src/exec/keys/ops/requirements.rs:1 owner; crates/forge-check/src/exec/keys/ops/versions.rs:1 owner; crates/forge-check/src/exec/keys/require.rs:1 owner
+   F DR1 defect crates/forge-packs/src/model/keys.rs:434 o=3 in=Y | The loader parses a version-at-least `version` as a VersionRange and drops it; the model keeps the String and the check compares i
+   F PERF smell crates/forge-check/src/exec/keys/ops/requirements.rs:32 o=3 in=- | Literal regexes are compiled on every call (three per duration_seconds, one per full_version) and a compile failure returns None s
+
+## resolved tool [single] own=crates/forge-tools/src/resolve.rs:34
+   I crates/forge-tools/src/resolve.rs:136 dead; crates/forge-tools/src/resolve.rs:713 dead; crates/forge-tools/src/resolve.rs:34 owner; crates/forge-tools/src/resolve.rs:51 owner
+   F DEAD smell crates/forge-tools/src/resolve.rs:136 o=0 in=- | Unavailable::tool has no caller in any crate.
+   F DEAD smell crates/forge-tools/src/resolve.rs:713 o=0 in=- | ResolvedTool::subject has no caller in any crate.
+   F DOC smell crates/forge-tools/src/resolve.rs:491 o=1 in=- | Provenance is documented as never worked out from a path, but a `path` source sets Pin from the path prefix (and its version is th
+
+## root package of an unresolved module [no-owner] own=none
+   I 
+   F INV4 smell crates/forge-check/src/exec/action/tool.rs:144 o=0 in=- | Python's dotted module syntax (first segment of `a.b.c` is the distribution's import root) is applied in an engine crate to every 
+
+## root unit's environments and missing ecosystems [single] own=crates/forge-app/src/wiring.rs:216
+   I crates/forge-app/src/wiring.rs:216 owner
+
+## rule run of a run enforcement's action [single] own=crates/forge-check/src/exec/action/check.rs:21
+   I crates/forge-check/src/exec/action/check.rs:21 owner
+
+## rule's fix applied [single] own=crates/forge-check/src/exec/action/fix.rs:12
+   I crates/forge-check/src/exec/action/fix.rs:12 owner
+
+## rules a run is limited to [no-owner] own=none
+   I 
+   F DR4 smell crates/forge-check/src/run.rs:61 o=2 in=- | An Option means 'every rule the policy runs' when None and 'only these' when Some; an explicit selection type is what DR4 asks for
+
+## run budget of a trigger [no-owner] own=none
+   I 
+
+## run of a bound tool operation with its reader [multi-differ] own=none
+   I crates/forge-check/src/exec/action/once.rs:36 copy; crates/forge-check/src/exec/action/once.rs:92 copy; crates/forge-check/src/exec/action/tool.rs:21 copy; crates/forge-check/src/exec/action/once.rs:22 copy; crates/forge-extensions/src/support/tools.rs:11 delegate; crates/forge-tools/src/sdk.rs:73 copy; crates/forge-check/src/exec/action/tool.rs:223 copy; crates/forge-check/src/exec/action.rs:204 copy; crates/forge-check/src/exec/action.rs:210 copy; crates/forge-tools/src/sdk.rs:169 copy; crates/forge-tools/src/sdk.rs:199 copy; crates/forge-tools/src/sdk.rs:206 copy; crates/forge-extensions/src/support/tools.rs:21 delegate; crates/forge-tools/src/sdk.rs:71 owner; crates/forge-tools/src/sdk.rs:24 owner
+   D template naming `{dir}` (READER_NAMES) => forge-check fills the unit directory | the SDK run passes the literal word `{dir}` to the tool
+   D template naming `{state_dir}` (always accepted by the loader) => forge-check fills the rule's state dir | SDK passes `{state_dir}` literally
+   D reader `writes` from kept blocks => forge-check reads the project's files | SDK refuses with a forge-failure note
+   D reader `keep` naming a data entry that does not exist => forge-check reads Null → empty list → every finding dropped silently | SDK → SdkError (req.data.get)
+   D write of a `writes` file fails => forge-check → Skip::ByAction(why) | SDK → SdkError::Io
+   D operation with no reader => forge-check reads its output as plain diagnostics (06.80) into findings | SDK returns the raw output (Passed)
+   D reader with `copies` but an empty neutralise list => forge-check runs on copies | SDK runs in place
+   D a hanging tool => forge-check cuts it to the budget | SDK has no timeout
+   D unresolved imports of declared dependencies (08.45) dropped only in forge-check => unresolved imports of declared dependencies (08.45) dropped only in forge-check
+   F DUP drift crates/forge-check/src/exec/action/tool.rs:21 o=6 in=- | The operation pipeline (work dir, placeholders, reader writes, copies, report file, read, keep codes, bound.keeps) is implemented 
+   F SIZE smell crates/forge-check/src/exec/action/tool.rs:21 o=0 in=- | 64 code lines.
+   F ERR smell crates/forge-tools/src/sdk.rs:126 o=1 in=- | A report file that cannot be read becomes no report: the reader reads an empty text, so a tool that exits ok without writing it gi
+   F SIZE smell crates/forge-tools/src/sdk.rs:73 o=0 in=- | 91 code lines in one function.
+   F ERR smell crates/forge-check/src/exec/action/once.rs:114 o=2 in=Y | A reader `keep` naming a data entry that is absent reads as Null → an empty keep list, and every finding of the run is dropped sil
+
+## run of a request [single] own=crates/forge-check/src/run.rs:165
+   I crates/forge-check/src/run.rs:68 local; crates/forge-check/src/run.rs:156 local; crates/forge-check/src/run.rs:160 local; crates/forge-check/src/run.rs:165 owner; crates/forge-check/src/run.rs:213 owner; crates/forge-check/src/run.rs:40 owner
+   F DR6 smell crates/forge-check/src/run.rs:169 o=2 in=- | The run reads process identity and monotonic time outside the World ports: std::process::id() for the run id and std::time::Instan
+   F DOC smell crates/forge-check/src/run.rs:2 o=0 in=- | The module doc names 'forge-hooks' as an entry point, but there is no such crate (hooks live in forge-app).
+   F DR10 smell crates/forge-check/src/run.rs:165 o=4 in=- | DR10 names Run as a lifecycle with a state enum and one transition function; the run is a straight-line function over the Step ord
+
+## run policy of a trigger [single] own=crates/forge-check/src/policy.rs:268
+   I crates/forge-check/src/policy.rs:268 owner; crates/forge-check/src/policy.rs:13 owner; crates/forge-check/src/policy.rs:186 owner; crates/forge-check/src/policy.rs:245 owner; crates/forge-check/src/policy.rs:262 owner; crates/forge-check/src/policy.rs:264 owner; crates/forge-check/src/lib.rs glue
+   F SIZE smell crates/forge-check/src/policy.rs:268 o=0 in=- | 96 lines of nested closures and struct-update chains. FullReport sets `advice` both as a field and as change()'s argument, and tes
+   F VIS smell crates/forge-check/src/lib.rs:32 o=2 in=- | forge-check re-exports pub 18 policy and outcome types that no other crate names: AdviceRules, AdviceShown, AfterFailure, BaseComp
+
+## run that could not run [single] own=crates/forge-check/src/run.rs:108
+   I crates/forge-check/src/run.rs:108 owner; crates/forge-check/src/error.rs:8 owner
+   F DOC smell crates/forge-check/src/run.rs:180 o=1 in=Y | Interrupted{put_back: staged} says 'and the unstaged edits put back' for every interrupted commit run, including one with no unsta
+
+## running a setup's tool operation [single] own=crates/forge-app/src/pipeline.rs:250
+   I crates/forge-app/src/pipeline.rs:250 owner; crates/forge-app/src/pipeline.rs:285 delegate
+
+## script of a shell action with placeholders filled [single] own=crates/forge-check/src/exec/shell.rs:164
+   I crates/forge-check/src/exec/shell.rs:164 owner
+
+## search path of tool processes [single] own=crates/forge-tools/src/runner.rs:25
+   I crates/forge-tools/src/runner.rs:25 owner; crates/forge-tools/src/runner.rs:31 glue; crates/forge-tools/src/runner.rs:44 owner; crates/forge-tools/src/runner.rs:116 glue; crates/forge-tools/src/runner.rs:19 owner
+   F VIS smell crates/forge-tools/src/runner.rs:31 o=0 in=- | `SearchPath::dirs` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+
+## served operation [multi-differ] own=none
+   I crates/forge-packs/src/load/checks.rs:256 copy; crates/forge-packs/src/model/items.rs:484 copy; crates/forge-check/src/run/base.rs:197 copy; crates/forge-tools/src/served.rs:27 copy; crates/forge-app/src/pack/judge.rs:227 delegate
+   D pack judge `served` counts every enforcement; plan type_tools counts only enforcements in effect => a rule whose served enforcement is not in effect in a case is compared server vs command line though no server is loaded for it
+   F DUP smell crates/forge-check/src/run/base.rs:197 o=2 in=- | Served-operation predicate rewritten inline.
+   F DUP drift crates/forge-packs/src/load/checks.rs:257 o=2 in=- | 'Served' is decided inline three times as operations[op].served.is_some(), with no Operation::is_served owner.
+   F VIS smell crates/forge-tools/src/served.rs:172 o=0 in=- | `output` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+   F ERR smell crates/forge-tools/src/served.rs:116 o=1 in=Y | A file the server reformats that is not under the run directory is dropped from the check lines, and fails is computed from those 
+   F DOC smell ARCHITECTURE.md:42 o=0 in=- | forge-tools: concept with no row in the Owns table nor in invariant 2: served operations (served.rs, 06.155).
+
+## session run [single] own=crates/forge-app/src/hook/runtime/checks.rs:39
+   I crates/forge-app/src/hook/runtime/checks.rs:39 owner; crates/forge-app/src/hook/runtime/edits.rs:39 owner; crates/forge-app/src/hook/runtime/mod.rs:288 delegate; crates/forge-app/src/hook/runtime/mod.rs:292 delegate; crates/forge-app/src/hook/runtime/mod.rs:296 delegate; crates/forge-app/src/hook/runtime/checks.rs:19 owner; crates/forge-app/src/hook/runtime/checks.rs:29 owner
+
+## settings a config place's text holds [multi-differ] own=crates/forge-tools/src/config/mod.rs:54
+   I crates/forge-extensions/src/python/pytest_settings/file.rs:111 local; crates/forge-sdk/src/action.rs:259 copy; crates/forge-sdk/src/action.rs:244 copy; crates/forge-tools/src/config/mod.rs:54 owner; crates/forge-tools/src/config/dialect.rs:432 owner
+   X same_as crates/forge-packs/src/model/tool_config.rs:62 is a row of 'config location' (g02)
+   X same_as crates/forge-tools/src/config/mod.rs:95 is a row of 'config places of a tool' (g02)
+   D table in a `.yaml` or `.jsonc` file => forge-tools reads it in its dialect | ConfigPlace::read parses as JSON → None (pack code sees no settings)
+   D table whose value is not an object => ConfigPlace::read → None
+   F DUP defect crates/forge-sdk/src/action.rs:259 o=3 in=Y | Whether/what a config location's table holds is decided twice. forge-tools reads the table in the file's dialect (TOML, JSON/JSONC
+   F DR4 smell crates/forge-sdk/src/action.rs:244 o=2 in=- | ConfigPlace re-flattens the model's Within enum (File | Table | Section) into two Options plus a bool; table and section both Some
+
+## severity of a diagnostic level [single] own=crates/forge-packs/src/model/tool_reader.rs:463
+   I crates/forge-packs/src/model/tool_reader.rs:442 local; crates/forge-packs/src/model/tool_reader.rs:463 owner; crates/forge-packs/src/model/tool_reader.rs:449 owner
+
+## shared memo of a per-run result [multi-same] own=crates/forge-check/src/exec/mod.rs:85
+   I crates/forge-check/src/exec/mod.rs:85 owner; crates/forge-check/src/exec/mod.rs:94 copy; crates/forge-check/src/exec/mod.rs:77 owner; crates/forge-check/src/exec/mod.rs:274 owner; crates/forge-check/src/run/steps.rs:151 owner; crates/forge-check/src/run/steps.rs:259 owner
+   F DUP smell crates/forge-check/src/exec/mod.rs:94 o=1 in=- | outcome() and performed() are the same lock+OnceLock body over two maps.
+   F DR8 smell crates/forge-check/src/run/steps.rs:263 o=0 in=- | Run identity is a string of serde_json(ResolvedTool) + Debug of the config location; ResolvedTool derives PartialEq. A serialisati
+   F SIZE smell crates/forge-check/src/run/steps.rs:151 o=0 in=- | 70 code lines, five levels of nesting, index juggling over planned[jobs[b]].
+
+## shell invocation of an action [multi-differ] own=crates/forge-check/src/exec/shell.rs:46
+   I crates/forge-check/src/exec/shell.rs:31 owner; crates/forge-check/src/exec/shell.rs:46 owner; crates/forge-check/src/exec/filter.rs:36 copy
+   D format_stdin shell filter on a base copy (08.13) => shell::run sets exec.env (the base tree copy's environment, e.g. PYTHONPATH of the copy) | filter.rs leaves it out, so the formatter imports the head's modules
+   F DUP drift crates/forge-check/src/exec/filter.rs:36 o=1 in=Y | format_copy builds its own `sh -c` invocation and leaves out exec.env (the base tree copy's environments) that shell::run folds in
+   F SIZE smell crates/forge-check/src/exec/shell.rs:31 o=0 in=- | 73 code lines.
+
+## signals port [no-owner] own=none
+   I crates/forge-core/src/world/interrupt.rs:34 local; crates/forge-core/src/world/interrupt.rs:92 local; crates/forge-core/src/world/interrupt.rs:127 local; crates/forge-core/src/world/interrupt.rs:18 local; crates/forge-core/src/world/interrupt.rs:21 local; crates/forge-core/src/world/interrupt.rs:25 local; crates/forge-core/src/world/interrupt.rs:31 local
+
+## skip of an audit report a hit matches [single] own=crates/forge-packs/src/model/tool_audit.rs:106
+   I crates/forge-packs/src/model/tool_audit.rs:106 owner; crates/forge-packs/src/model/tool_audit.rs:81 owner; crates/forge-tools/src/audit.rs:16 delegate
+
+## skips of a reader [single] own=crates/forge-packs/src/model/tool_reader.rs:290
+   I crates/forge-packs/src/model/tool_reader.rs:290 owner
+
+## steps per trigger [single] own=crates/forge-check/src/policy.rs:231
+   I crates/forge-check/src/policy.rs:231 owner; crates/forge-check/src/policy.rs:255 owner
+   F DR5 smell crates/forge-check/src/policy.rs:232 o=2 in=- | RunPolicy.steps is a [StepTime; 8] array tied to Step::ORDER's position. The lookup falls back to NotRun for a step that cannot be
+
+## table of resolutions [single] own=crates/forge-tools/src/resolve.rs:666
+   I crates/forge-app/src/pipeline.rs:215 owner; crates/forge-check/src/tools.rs:74 local; crates/forge-tools/src/resolve.rs:661 glue; crates/forge-tools/src/resolve.rs:666 owner; crates/forge-tools/src/resolve.rs:671 glue; crates/forge-tools/src/resolve.rs:676 glue; crates/forge-tools/src/resolve.rs:655 owner
+   F DOC smell crates/forge-app/src/pipeline.rs:213 o=0 in=- | Doc says capability tools are resolved at the root; the body resolves rules' enforcement tools only.
+   F GAP smell crates/forge-tools/src/resolve.rs:652 o=0 in=- | 06.32: no test pins that resolutions and project facts are not stored between processes (a tool moved between two runs resolving a
+   F DUP drift crates/forge-check/src/tools.rs:53 o=2 in=- | Three structs each hold a Mutex<ToolTable> and lock it around bind(...) for parallel callers: ToolBench (check), AppSetupRunner (s
+
+## terminal escape sequences removed [multi-differ] own=crates/forge-tools/src/output.rs:8
+   I crates/forge-tests/src/terminal.rs:74 test; crates/forge-tests/src/terminal.rs:258 copy; crates/forge-tools/src/output.rs:8 owner
+   D '\x1b[38:5:196mX' => product -> 'X' | harness keeps the escape
+   D CSI with ':' parameters (e.g. ESC[38:5:1m) => product strips it ([0-?]), harness leaves it in the transcript ([0-9;?<=>])
+   D harness also normalises CR, product does not => harness also normalises CR, product does not
+   F DUP drift crates/forge-tests/src/terminal.rs:258 o=1 in=Y | The harness' ANSI stripper differs from Forge's in the CSI parameter class: it lacks ":" (0x3A), so colon-separated SGR sequences 
+   F VIS smell crates/forge-tools/src/output.rs:8 o=0 in=- | `strip_ansi` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+   F DUP smell crates/forge-tests/src/terminal.rs:261 o=1 in=Y | The harness strips escapes with its own copy of strip_ansi's regex whose CSI parameter class lacks ':'.
+
+## test cases pack test runs [multi-differ] own=crates/forge-app/src/pack/rules.rs:55
+   I crates/forge-tests/src/pack_test.rs:49 copy; crates/forge-tests/tests/packs/main.rs:15 glue; crates/forge-app/src/pack/rules.rs:55 owner; crates/forge-app/src/pack/catalogue.rs:36 owner; crates/forge-tools/src/audit.rs:74 owner; crates/forge-tests/src/pack_test.rs:30 copy; crates/forge-app/src/pack/test.rs:87 copy; docs/src/content/docs/contributing/writing-packs.mdx:135 copy; crates/forge-tests/Cargo.toml:29 copy
+   D rule with tests.fails (packs/python/pytest/rules/run.yaml) => pack test runs it, names() lists no trial, a failing fails case never fails cargo t
+   D catalogue tests is a list (packs/python/catalogues/helpers.yaml) => tests['match'] is Null, every catalogue case is missing from the trials
+   D catalogue with cases => code and spec 11/05.106 run them | 02.62 says rule and policy only | writing-packs.mdx and forge-tests Cargo description say 'capability' (capabilities have no cases, 02.63/05.62)
+   F DUP defect crates/forge-tests/src/pack_test.rs:30 o=3 in=Y | CASE_KEYS copies the case kinds of `pack test` but lacks `fails` (Expect::Fails, 06.73). names() lists no trial for a rule's fails
+   F DUP defect crates/forge-tests/src/pack_test.rs:62 o=2 in=Y | names() counts cases as value.tests.match / value.tests.no_match; a catalogue's `tests` is a list (Vec<CatalogueCase>), so tests["
+   F DOC smell crates/forge-tests/tests/packs/main.rs:1 o=1 in=- | The packs binary says it has one trial per case of "every loaded rule, policy and capability"; pack test runs rules, policies and 
+   F DUP drift spec/02-packs.md (02.62, 02.63) o=3 in=Y | 02.62: '`forge pack test` runs every test case of every loaded rule and policy'; 05.106: catalogue cases exist and '`forge pack te
+   F DOC drift docs/src/content/docs/contributing/writing-packs.mdx:135 o=0 in=- | 'run every test case of every rule, policy and capability' while the same page says capabilities have no cases; spec 11 table: rul
+   F DOC drift crates/forge-tests/Cargo.toml:29 o=0 in=- | 'One trial per test case of every loaded rule, policy and capability' - capabilities have no cases; catalogues do (spec 11, 05).
+   F DOC drift spec/02-packs.md:123 o=0 in=- | Spec self-contradiction found while checking docs: 02.62 'every loaded rule and policy' vs 11 command table 'rule, policy and cata
+
+## test keys of an item holding cases [multi-same] own=crates/forge-packs/src/model/items.rs:1017
+   I crates/forge-tests/src/pack_test.rs:30 copy; crates/forge-packs/src/model/items.rs:1017 owner
+   X same_as crates/forge-tools/src/audit.rs:74 is a row of 'what a rule expects of a tool' (g04)
+
+## test-edits [single] own=crates/forge-check/src/functions/tests.rs:1
+   I crates/forge-check/src/functions/tests.rs:1 owner
+
+## text cut to the audit excerpt length [no-owner] own=none
+   I 
+   F VIS smell crates/forge-tools/src/audit.rs:95 o=0 in=- | `cut` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+
+## text fingerprint ignoring formatting [no-owner] own=none
+   I 
+   F INV4 smell crates/forge-check/src/functions/tests.rs:89 o=0 in=- | Language punctuation rules (semicolons, quote kinds, trailing commas) are written in the engine's test-edits function.
+
+## text formatted by a format_stdin filter [single] own=crates/forge-check/src/exec/filter.rs:12
+   I crates/forge-check/src/exec/filter.rs:12 owner
+
+## text of a file with neutralised texts [multi-differ] own=crates/forge-core/src/fs.rs:64
+   I crates/forge-tools/src/ops.rs:153 copy; crates/forge-core/src/fs.rs:64 owner
+   D Latin-1 file holding a neutralised text => command line copies replace the bytes | the served text is None (file not shown with the replacement)
+   D neutralise entry with an empty `from` => copy_replacing leaves the bytes | String::replace inserts `to` between every character
+   F DUP drift crates/forge-tools/src/ops.rs:153 o=1 in=Y | Copies::text replaces on the UTF-8 text (None otherwise); the command line's copies use copy_replacing on bytes.
+
+## text of a refusal or an unavailable tool [multi-differ] own=crates/forge-tools/src/ops.rs:95
+   I crates/forge-tools/src/ops.rs:95 owner; crates/forge-tools/src/resolve.rs:190 owner; crates/forge-app/src/report/sources/tools.rs:70 copy; crates/forge-app/src/report/sources/tools.rs:90 copy; crates/forge-tools/src/resolve.rs:682 copy
+   D NotCovered ruff 0.1.0 (oldest 0.4.0) => Display → `not enforced: no Forge tool file covers ruff 0.1.0 (Forge drives ruff 0.4.0 and later)` | report → `ruff 0.1.0: no Forge tool file covers it (Forge drives ruff 0.4.0 and later)`
+   D Cannot => Display → `not enforced: ruff 0.3.0 cannot format` | report → `ruff 0.3.0 cannot format`
+   D VersionUnreadable => Display → `skipped: the version of ruff could not be read` | version_lines → `ruff: its version could not be read`
+   F DUP drift crates/forge-app/src/report/sources/tools.rs:74 o=4 in=- | forge-app re-renders Refusal::Cannot and Unavailable::NotCovered texts itself, and version_lines re-words VersionUnreadable, inste
+
+## the one tool runner [single] own=crates/forge-tools/src/runner.rs:111
+   I crates/forge-check/src/tools.rs:92 local; crates/forge-tools/src/runner.rs:100 glue; crates/forge-tools/src/runner.rs:105 glue; crates/forge-tools/src/runner.rs:111 owner; crates/forge-tools/src/runner.rs:92 owner; crates/forge-check/src/tools.rs:21 delegate
+   F DRIFT drift crates/forge-app/src/environments.rs:287 o=3 in=- | 06.43: a manager's `ask` (`poetry env info --path`, pipenv, pdm: tools the packs declare) and a package pin's installer run throug
+   F GAP smell crates/forge-tools/src/runner.rs:1 o=0 in=- | 06.43: no test pins that every consumer (enforcement, reader, audit, server, extension) gets the same constructed environment; s06
+
+## time limit of a tool run [multi-differ] own=none
+   I crates/forge-app/src/environments.rs:29 copy; crates/forge-app/src/pack/install.rs:21 copy; crates/forge-core/src/world/proc.rs:135 owner; crates/forge-tools/src/provided.rs:17 copy; crates/forge-tools/src/provision.rs:85 copy; crates/forge-tools/src/resolve.rs:224 copy; crates/forge-tools/src/ops.rs:129 glue; crates/forge-tools/src/served.rs:19 copy; crates/forge-app/src/hook/runtime/mod.rs:58 copy; crates/forge-ecosystems/src/python/probe.rs:28 copy; crates/forge-ecosystems/src/docker/socket.rs:17 copy; crates/forge-tools/src/sdk.rs:110 copy; crates/forge-app/src/audit.rs:172 copy; crates/forge-app/src/audit.rs:242 copy; crates/forge-app/src/pipeline.rs:256 copy; crates/forge-tools/src/format.rs:81 copy; crates/forge-check/src/exec/filter.rs:13 copy
+   D package installer => provision gives 15 min | the same installer run for a pack test case gives 10 min
+   D an extension calls kube-linter through the SDK port and kube-linter hangs => no timeout, the run never ends (the same operation as a `run` action is cut to the run budget)
+   D `format_stdin` filter on a base copy => a shell filter is cut to the budget | a tool filter (Formatters::format) runs unbounded
+   D `forge status` audit of a tool that hangs on its test file => hangs forever | setup operation in `forge apply`: same
+   F LIT smell crates/forge-app/src/environments.rs:29 o=5 in=- | ASK_LIMIT 20s outside the policy tables; exit -1, 127, 126, mode 0o755, LATEST_LIMIT inline.
+   F LIT smell crates/forge-app/src/pack/install.rs:21 o=0 in=- | Bare 600 s policy number in forge-app.
+   F DUP drift crates/forge-packs/src/load/items/enforce.rs:207 o=2 in=- | The default action timeout is decided twice: the loader bakes 300 s into every RunCheck, the run policy holds ACTION_TIMEOUT 300 s
+   F DR13 smell crates/forge-packs/src/load/items/enforce.rs:249 o=1 in=- | Bare duration in the loader instead of the run policy.
+   F LIT smell crates/forge-tools/src/provided.rs:17 o=2 in=- | A number set as a module const in forge-tools, not in a policy value (DR13: numbers are policy).
+   F LIT smell crates/forge-tools/src/served.rs:19 o=3 in=- | A number set as a module const in forge-tools, not in a policy value (DR13: numbers are policy).
+   F LIT smell crates/forge-tools/src/resolve.rs:224 o=2 in=- | A number set as a module const in forge-tools, not in a policy value (DR13: numbers are policy).
+   F LIT smell crates/forge-tools/src/provision.rs:85 o=2 in=- | A number set as a module const in forge-tools, not in a policy value (DR13: numbers are policy).
+   F DUP drift crates/forge-tools/src/provision.rs:85 o=1 in=Y | Running a provisioned installer for packages has two time limits: 15 min in tools' provisioner, 10 min in forge-app's pack-test ca
+   F DR13 smell crates/forge-tools/src/provided.rs:17 o=4 in=- | forge-tools keeps 5 behaviour numbers as module constants outside the policy types DR13 names (RunPolicy, PhaseTraits, Budgets, Su
+   F DUP defect crates/forge-tools/src/ops.rs:129 o=10 in=Y | The timeout of a tool run is decided by each caller; OpInputs.timeout is an Option and five callers leave it None, so pack-code to
+   F DUP defect crates/forge-check/src/exec/filter.rs:17 o=2 in=Y | format_copy computes the action's timeout cut to the budget but only the shell branch uses it; a tool filter goes through Formatte
+
+## timeout of a run action [multi-differ] own=none
+   I crates/forge-packs/src/load/items/enforce.rs:191 owner; crates/forge-packs/src/load/items/enforce.rs:249 copy; crates/forge-check/src/policy.rs:249 owner
+   D today both 300 s; changing ACTION_TIMEOUT changes fixes (fix.rs:17) and format filters (filter.rs:13) but not  => today both 300 s | changing ACTION_TIMEOUT changes fixes (fix.rs:17) and format filters (filter.rs:13) but not `run` enforcements without `timeout`
+   F DUP drift crates/forge-check/src/policy.rs:249 o=1 in=- | The 08.6 default action timeout (300 s) is owned twice: the loader fills it into every `run` enforcement lacking one, and the run 
+
+## timeout of one action cut to the run budget [multi-differ] own=crates/forge-check/src/exec/mod.rs:121
+   I crates/forge-check/src/exec/action/once.rs:153 copy; crates/forge-check/src/exec/mod.rs:116 owner; crates/forge-check/src/exec/mod.rs:121 owner; crates/forge-check/src/exec/action/once.rs:63 copy; crates/forge-check/src/exec/shell.rs:58 copy
+   D own 30 s, 40 s left at perform => Budget.timeout = 30 = own | the operation's group starts 35 s later (after an earlier `each: file` group) → once.rs gives 5 s | it times out | failed() sees timeout == own → `Ended::TimedOut{after: 30
+   D deadline already passed when a later group starts => once.rs passes a zero timeout and spawns the tool (killed at once) where Exec::timeout would give Skip::BudgetSpent
+   F DUP smell crates/forge-check/src/exec/shell.rs:59 o=1 in=- | Same TimedOut-before-own-timeout => BudgetSpent rule in two executors.
+   F DUP drift crates/forge-check/src/exec/action/once.rs:63 o=1 in=Y | The timeout was already cut by Exec::timeout in perform; once.rs cuts it again with a second clock read, giving a zero timeout ins
+
+## tool as a release sees it [single] own=crates/forge-packs/src/model/support.rs:487
+   I crates/forge-packs/src/model/support.rs:487 owner; crates/forge-packs/src/model/support.rs:495 owner
+
+## tool audit [single] own=crates/forge-packs/src/model/tool_audit.rs:199
+   I crates/forge-packs/src/model/support.rs:558 local; crates/forge-packs/src/model/tool_audit.rs:199 owner
+
+## tool config load issue [single] own=crates/forge-tools/src/config/dialect.rs:53
+   I crates/forge-tools/src/config/dialect.rs:53 owner; crates/forge-tools/src/config/mod.rs:239 owner; crates/forge-tools/src/config/mod.rs:242 owner; crates/forge-tools/src/config/mod.rs:250 owner; crates/forge-tools/src/config/mod.rs:258 owner; crates/forge-tools/src/config/mod.rs:266 owner
+   F ERR defect crates/forge-tools/src/config/dialect.rs:381 o=5 in=Y | DialectError::Parse(String) stringifies JsoncError, TomlError, YamlError and every JsonEditError (DR7), so a shape error is report
+
+## tool could not run [single] own=crates/forge-tools/src/runner.rs:80
+   I crates/forge-tools/src/runner.rs:80 owner; crates/forge-tools/src/runner.rs:51 owner; crates/forge-tools/src/runner.rs:54 owner; crates/forge-tools/src/runner.rs:62 owner; crates/forge-tools/src/runner.rs:70 owner
+   F DR7 smell crates/forge-tools/src/runner.rs:134 o=1 in=- | RunFailure::CouldNotStart turns the typed ProcError into a String. Its message also carries the rendering word 'skipped:', as Usag
+   F GAP smell crates/forge-tools/src/runner.rs:79 o=0 in=- | 06.49: the `missing-tool` note `skipped: <tool> could not run: <error>` is never produced by a test; it is reachable for a pinned 
+
+## tool diagnostic codes [single] own=crates/forge-packs/src/model/support.rs:361
+   I crates/forge-packs/src/model/support.rs:361 owner
+
+## tool exposed on the agent's PATH [single] own=crates/forge-tools/src/resolve.rs:642
+   I crates/forge-app/src/hook/cache.rs:92 owner; crates/forge-tools/src/resolve.rs:642 owner
+
+## tool file compiled [single] own=crates/forge-packs/src/load/support/tool.rs:30
+   I crates/forge-packs/src/load/support/tool.rs:30 owner; crates/forge-packs/src/load/support/tool.rs:59 owner; crates/forge-packs/src/load/support/tool.rs:92 owner; crates/forge-packs/src/load/support/tool.rs:20 local
+   F INV1 smell crates/forge-packs/src/load/support/tool.rs:163 o=1 in=- | Tool sections (serve, config, audit, diagnostics, operations, readers) are model types read by serde from the wire and passed thro
+   F SIZE smell crates/forge-packs/src/load/support/tool.rs:92 o=0 in=- | 83-line function.
+
+## tool file model [single] own=crates/forge-packs/src/model/support.rs:414
+   I crates/forge-packs/src/model/support.rs:414 owner
+
+## tool in a unit's environment [single] own=crates/forge-tools/src/resolve.rs:509
+   I crates/forge-tools/src/resolve.rs:509 owner
+   F VIS smell crates/forge-tools/src/unit.rs:70 o=0 in=- | `environments_of` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+
+## tool install failure [single] own=crates/forge-tools/src/provision.rs:116
+   I crates/forge-tools/src/provision.rs:358 local; crates/forge-tools/src/provision.rs:116 owner; crates/forge-tools/src/provision.rs:179 owner; crates/forge-tools/src/provision.rs:189 owner; crates/forge-tools/src/provision.rs:201 owner; crates/forge-tools/src/provision.rs:215 owner; crates/forge-tools/src/provision.rs:229 owner
+   F DR7 smell crates/forge-tools/src/provision.rs:560 o=2 in=- | ProvisionError::Installer.why receives a typed ProcError as a String (the same pattern as RunFailure::CouldNotStart).
+   F ERR smell crates/forge-tools/src/provision.rs:524 o=1 in=- | An install left incomplete is forced into the Cache variant (cache not writable) by making up an io::Error.
+
+## tool resolution [single] own=crates/forge-tools/src/resolve.rs:332
+   I crates/forge-app/src/wiring.rs:291 glue; crates/forge-app/src/wiring.rs:296 owner; crates/forge-app/src/wiring.rs:312 owner; crates/forge-app/src/wiring.rs:279 owner; crates/forge-check/src/tools.rs:84 delegate; crates/forge-tools/src/resolve.rs:290 glue; crates/forge-tools/src/resolve.rs:302 glue; crates/forge-tools/src/resolve.rs:307 glue; crates/forge-tools/src/resolve.rs:317 glue; crates/forge-tools/src/resolve.rs:326 glue; crates/forge-tools/src/resolve.rs:332 owner; crates/forge-tools/src/resolve.rs:355 owner; crates/forge-tools/src/resolve.rs:221 owner; crates/forge-tools/src/resolve.rs:264 owner; crates/forge-tools/src/resolve.rs:275 glue; crates/forge-check/src/tools.rs:18 delegate
+   F DRIFT drift crates/forge-app/src/analysis.rs:97 o=7 in=- | ADR 0018 / 06.11 / INV2: a tool is resolved at most once per (tool, unit) per run, and ToolTable's doc says a process's resolution
+   F GAP smell crates/forge-tools/src/resolve.rs:652 o=0 in=- | 06.11: no test counts resolutions; two rules of one tool in one unit with `version: {cached: false}` and a launch that logs each `
+
+## tool specs [multi-same] own=crates/forge-packs/src/catalog.rs:46
+   I crates/forge-check/src/tools.rs:96 delegate; crates/forge-check/src/tools.rs:100 delegate; crates/forge-tools/src/spec.rs:19 copy; crates/forge-tools/src/spec.rs:34 copy; crates/forge-check/src/tools.rs:24 delegate; crates/forge-check/src/tools.rs:27 delegate; crates/forge-packs/src/catalog.rs:46 owner
+   F VIS smell crates/forge-tools/src/spec.rs:24 o=0 in=- | `ToolSpecs::from_tools` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16)
+   F PERF smell crates/forge-app/src/hook/runtime/planning.rs:149 o=6 in=- | ToolSpecs::from_catalog deep-clones every Tool of the catalog (Arc::new(t.clone())). A hook process with a stale plan cache does i
+
+## tool substitute [single] own=crates/forge-packs/src/load/support/tool.rs:249
+   I crates/forge-packs/src/load/support/tool.rs:249 owner; crates/forge-packs/src/model/support.rs:138 owner; crates/forge-packs/src/model/support.rs:147 owner
+
+## tool summary line [single] own=crates/forge-packs/src/model/tool_diagnostics.rs:80
+   I crates/forge-packs/src/model/tool_diagnostics.rs:80 owner
+
+## tools a rule's enforcements run [multi-differ] own=crates/forge-packs/src/model/items.rs:499
+   I crates/forge-app/src/pack/project.rs:75 copy; crates/forge-packs/src/model/items.rs:499 owner; crates/forge-packs/src/model/items.rs:334 owner; crates/forge-packs/src/model/items.rs:669 copy; crates/forge-check/src/exec/shell.rs:210 copy; crates/forge-packs/src/load/checks.rs:275 copy; crates/forge-apply/src/desired/formatters.rs:30 copy; crates/forge-app/src/apply/mod.rs:210 delegate
+   D shell action naming `{op:ruff/check}` without `tools: [ruff]` => pack test installs ruff (tools_run) | Enforcement::tools omits it → forge apply does not install ruff's pin and the report's why_not_in does not look at ruff
+   D extension whose code entry declares kube-linter => tools_run includes it | Enforcement::tools does not → forge apply does not install the pin
+   D fix action calling a pinned tool no enforcement calls => Rule::all_tools includes it | apply's provision (Enforcement::tools) does not install it
+   D a shell run `{op:ruff/lint}` without `tools: [ruff]` => pack test provisions ruff for the case, the run's PATH/plan (Enforcement::tools) does not include it
+   F DUP drift crates/forge-app/src/pack/project.rs:75 o=4 in=- | pack test counts extension code tools and {op:tool/op} tools; Enforcement::tools (used by the report's why_not_in) counts neither.
+   F DUP defect crates/forge-app/src/apply/mod.rs:210 o=4 in=Y | forge apply provisions the pins of Enforcement::tools only: tools named by `{op:tool/op}` in a shell script, tools an extension's 
+
+## tools port of a run [single] own=crates/forge-check/src/tools.rs:13
+   I crates/forge-check/src/tools.rs:57 local; crates/forge-check/src/tools.rs:65 local; crates/forge-check/src/tools.rs:13 owner; crates/forge-check/src/tools.rs:48 owner
+
+## tools port of pack code [single] own=crates/forge-sdk/src/tools.rs:164
+   I crates/forge-check/src/exec/action/code.rs:79 glue; crates/forge-sdk/src/tools.rs:164 owner; crates/forge-sdk/src/tools.rs:154 owner; crates/forge-sdk/src/tools.rs:161 owner
+   F DUP smell crates/forge-check/src/exec/action/code.rs:79 o=1 in=- | Each declared tool is resolved twice per call (request slots, then the SDK port), ToolId re-parsed from strings.
+
+## traits of a phase [single] own=crates/forge-check/src/policy.rs:421
+   I crates/forge-check/src/policy.rs:421 owner; crates/forge-check/src/policy.rs:368 owner; crates/forge-check/src/policy.rs:401 owner
+   F DR4 smell crates/forge-check/src/policy.rs:411 o=1 in=- | PhaseTraits.alone is a bool derived from in_edit and stored beside it.
+   F DR3 drift crates/forge-check/src/run/jobs.rs:42 o=5 in=- | Behaviour per phase is decided by inline comparisons with Phase::Format, Phase::Lint and Phase::Typecheck in five modules, though 
+
+## unavailable tool [single] own=crates/forge-tools/src/resolve.rs:149
+   I crates/forge-tools/src/resolve.rs:149 owner; crates/forge-tools/src/resolve.rs:162 owner; crates/forge-tools/src/resolve.rs:80 owner
+   F VIS smell crates/forge-tools/src/resolve.rs:149 o=0 in=- | `Unavailable::note_kind` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16
+
+## unit view for tool resolution [single] own=crates/forge-check/src/tools.rs:39
+   I crates/forge-app/src/wiring.rs:164 owner; crates/forge-app/src/wiring.rs:77 owner; crates/forge-check/src/tools.rs:88 delegate; crates/forge-check/src/tools.rs:39 owner; crates/forge-tools/src/unit.rs:48 owner; crates/forge-check/src/tools.rs:41 owner
+
+## unresolved-import line [multi-differ] own=crates/forge-packs/src/model/tool_diagnostics.rs:111
+   I crates/forge-packs/src/model/tool_diagnostics.rs:111 owner; crates/forge-packs/src/model/tool_diagnostics.rs:30 owner; crates/forge-ecosystems/src/python/types.rs:38 copy; crates/forge-ecosystems/src/python/types.rs:86 delegate
+   D a pattern using look-around => fancy_regex compiles it at load | regex::Regex fails, and unresolved-import detection in the type service silently stops
+   F DUP drift crates/forge-ecosystems/src/python/types.rs:97 o=1 in=- | unimportable rebuilds the tool's line as `[code] message` and matches the pattern itself; forge-packs ToolDiagnostics::unresolved 
+   F ERR defect crates/forge-ecosystems/src/python/types.rs:38 o=0 in=Y | An unresolved pattern the regex crate cannot compile (look-around is legal in the tool file's Pattern) silently turns unimportable
+   F ERR drift crates/forge-packs/src/model/tool_diagnostics.rs:113 o=1 in=Y | The unresolved pattern is compiled with fancy_regex at load, then recompiled by forge-ecosystems with the regex crate, where a com
+   F DR1 smell crates/forge-ecosystems/src/python/types.rs:38 o=1 in=- | The tool file's unresolved-import line travels as Option<String> in the SDK launch and is compiled at each server launch; a patter
+
+## unsatisfied text for a code not on [single] own=crates/forge-tools/src/audit.rs:172
+   I crates/forge-tools/src/audit.rs:172 owner
+
+## upstream binary inside a repackaged package [no-owner] own=none
+   I 
+   F GAP smell crates/forge-tools/src/provision.rs:211 o=0 in=- | 06.90: no test installs a package whose repackaged binary has another sha256
+
+## usage error [single] own=crates/forge-tools/src/ops.rs:182
+   I crates/forge-tools/src/ops.rs:182 owner
+
+## usage error an output shows [single] own=crates/forge-packs/src/load/support/tool.rs:263
+   I crates/forge-packs/src/load/support/tool.rs:263 owner; crates/forge-packs/src/model/support.rs:334 owner; crates/forge-tools/src/ops.rs:195 owner; crates/forge-tools/src/ops.rs:395 owner; crates/forge-tools/src/ops.rs:182 owner
+   F DR5 smell crates/forge-tools/src/ops.rs:399 o=1 in=- | Usage::Default ('Forge's default reading applies') and Usage::None behave the same: only Signature is read; no default reading exi
+   F VIS smell crates/forge-tools/src/ops.rs:395 o=0 in=- | `BoundOp::usage_error` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+
+## verified download into a file [multi-same] own=none
+   I crates/forge-core/src/world/http.rs:275 copy
+   X same_as crates/forge-core/src/fs.rs:34 is a row of 'atomic write of a file' (g01)
+   X same_as crates/forge-core/src/hash.rs:51 is a row of 'sha256 checksum' (g01)
+
+## version and range comparison [single] own=crates/forge-core/src/version.rs:1
+   I crates/forge-core/src/version.rs:1 owner
+
+## version as a name segment [no-owner] own=none
+   I crates/forge-packs/src/load/migrations.rs:114 local
+
+## version cache [single] own=crates/forge-tools/src/versions.rs:77
+   I crates/forge-tools/src/resolve.rs:312 glue; crates/forge-tools/src/resolve.rs:635 delegate; crates/forge-tools/src/versions.rs:77 owner; crates/forge-tools/src/versions.rs:137 owner; crates/forge-tools/src/versions.rs:57 local
+   F LIT smell crates/forge-tools/src/versions.rs:57 o=2 in=- | A number set as a module const in forge-tools, not in a policy value (DR13: numbers are policy).
+   F VIS smell crates/forge-tools/src/resolve.rs:312 o=0 in=- | `ToolResolver::versions` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16
+   F VIS smell crates/forge-tools/src/versions.rs:91 o=0 in=- | `VersionCache::get` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+   F VIS smell crates/forge-tools/src/versions.rs:102 o=0 in=- | `VersionCache::put` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+   F VIS smell crates/forge-tools/src/versions.rs:137 o=0 in=- | `VersionCache::save` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+   F RACE smell crates/forge-tools/src/versions.rs:137 o=2 in=Y | The version cache is read once per process and written back whole at the end with no lock or re-read: concurrent processes (parall
+   F PERF smell crates/forge-tools/src/versions.rs:91 o=1 in=- | Every get/answer bumps the counter and marks the cache loaded, and save writes whenever it was loaded, so every hook process that 
+
+## version in a tool's --version text [multi-differ] own=crates/forge-tools/src/versions.rs:150
+   I crates/forge-tests/src/gg.rs:36 copy; crates/forge-app/src/apply/ask.rs:23 copy; crates/forge-tools/src/versions.rs:150 owner; crates/forge-core/src/version.rs:33 copy
+   D `Claude Code 2.1` => version_in → 2.1.0 | coerce → 2.1.0 | first_version → None (needs three parts: the 12.6 refusal check sees no version)
+   D `v01.02` => version_in → None (`01.02.0` is not semver) | coerce → 1.2.0
+   D `build 7 ruff 0.4.1` => version_in → 0.4.1 | coerce → 7.0.0 (first digit run) | first_version → 0.4.1
+   D `1.2.3.4` => version_in → 1.2.3 | first_version → 1.2.3 | coerce → 1.2.3
+   D agree today (same regex and padding) => agree today (same regex and padding)
+   F DUP drift crates/forge-tests/src/gg.rs:36 o=2 in=- | git_version re-implements versions::version_in with the same regex to predict what Forge reads; product itself has a second varian
+   F DUP defect crates/forge-app/src/apply/ask.rs:23 o=2 in=Y | first_version re-decides 'version in a tool's output' and needs three parts, while version_in/Version::coerce accept x.y.
+
+## version of a found executable [single] own=crates/forge-tools/src/resolve.rs:594
+   I crates/forge-tools/src/resolve.rs:594 owner; crates/forge-tools/src/resolve.rs:611 owner; crates/forge-tools/src/resolve.rs:627 owner
+   F GAP smell crates/forge-tools/src/resolve.rs:484 o=0 in=- | 06.16: no test pins that a pinned tool is never asked its version (a pin whose cached executable fails `--version` still resolving
+
+## version read from a written text [multi-differ] own=crates/forge-core/src/version.rs:33
+   I crates/forge-packs/src/load/support/versions.rs:15 copy; crates/forge-core/src/version.rs:33 owner; crates/forge-sdk/src/version.rs:22 copy; crates/forge-model/src/deps.rs:251 copy; crates/forge-check/src/exec/keys/ops/versions.rs:65 copy
+   D `1.2.3-rc.1` => loader → 1.2.3-rc.1 | DepVersion::coerce → 1.2.3-rc.1 | lock path (deps.rs) → 1.2.3 (pre-release dropped) | full_version → None
+   D `v1.2` => loader → load error | DepVersion → 1.2.0 | full_version → 1.2.9999
+   D `22` => loader → 22.0.0 | full_version → 22.9999.9999
+   F DUP drift crates/forge-packs/src/load/support/versions.rs:15 o=2 in=Y | Three 'version from text' readers with different answers: the loader parses then coerces only all-digit dotted text, DepVersion::c
+
+## version span of a tool [single] own=crates/forge-packs/src/load/support/versions.rs:57
+   I crates/forge-model/src/plan.rs:834 owner; crates/forge-packs/src/load/support/versions.rs:57 owner; crates/forge-packs/src/load/support/versions.rs:77 owner; crates/forge-packs/src/load/support/versions.rs:118 owner; crates/forge-packs/src/model/support.rs:480 owner; crates/forge-packs/src/model/support.rs:509 owner; crates/forge-packs/src/model/support.rs:259 owner
+
+## what a finding without base becomes [single] own=crates/forge-packs/src/model/tool_reader.rs:118
+   I crates/forge-packs/src/model/tool_reader.rs:118 owner
+
+## what a reader appends to arguments [single] own=crates/forge-packs/src/model/tool_reader.rs:42
+   I crates/forge-packs/src/model/tool_reader.rs:42 owner
+
+## what a rule expects of a tool [single] own=crates/forge-tools/src/audit.rs:74
+   I crates/forge-tools/src/audit.rs:74 owner; crates/forge-tools/src/audit.rs:102 owner
+
+## what an exit status of a tool means [no-owner] own=none
+   I crates/forge-extensions/src/python/import_linter.rs:26 local; crates/forge-extensions/src/python/import_linter.rs:27 local
+   F DR8 smell crates/forge-extensions/src/python/import_linter.rs:26 o=3 in=- | lint-imports' exit meanings (0 kept, 1 broken or failed) are Rust constants; the tool file states them only in a comment, where ot
+
+## what an uncovered version resolves to [single] own=crates/forge-packs/src/model/tool_version.rs:23
+   I crates/forge-packs/src/model/tool_version.rs:23 owner
+
+## what every job of a run shares [single] own=crates/forge-check/src/exec/mod.rs:43
+   I crates/forge-check/src/run.rs:191 glue; crates/forge-check/src/run.rs:128 local; crates/forge-check/src/exec/mod.rs:43 owner; crates/forge-check/src/run/plan.rs:22 owner
+
+## what finding environments read [single] own=crates/forge-app/src/environments.rs:35
+   I crates/forge-app/src/activate.rs:93 delegate; crates/forge-app/src/wiring.rs:222 local; crates/forge-app/src/environments.rs:35 owner; crates/forge-app/src/environments.rs:49 owner
+
+## where a reader field's value comes from [single] own=crates/forge-packs/src/model/tool_reader.rs:302
+   I crates/forge-packs/src/model/tool_reader.rs:302 owner; crates/forge-packs/src/model/tool_reader.rs:343 owner; crates/forge-packs/src/model/tool_reader.rs:354 owner
+
+## where a report is read from [single] own=crates/forge-packs/src/model/tool_reader.rs:367
+   I crates/forge-app/src/report/sources/mod.rs:103 delegate; crates/forge-app/src/report/sources/mod.rs:29 owner; crates/forge-packs/src/model/tool_reader.rs:375 glue; crates/forge-packs/src/model/tool_reader.rs:367 owner; crates/forge-tools/src/read/json.rs:36 owner; crates/forge-tools/src/read/json.rs:46 owner; crates/forge-tools/src/read/json.rs:60 owner; crates/forge-tools/src/read/json.rs:89 owner; crates/forge-tools/src/read/json.rs:119 owner; crates/forge-tools/src/read/json.rs:136 owner; crates/forge-tools/src/read/lines.rs:102 owner; crates/forge-tools/src/read/lines.rs:185 owner; crates/forge-tools/src/read/json.rs:13 owner; crates/forge-tools/src/read/json.rs:112 local
+   F VIS smell crates/forge-tools/src/read/json.rs:21 o=0 in=- | `values` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+   F VIS smell crates/forge-tools/src/read/json.rs:26 o=0 in=- | `text` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+   F VIS smell crates/forge-tools/src/read/json.rs:60 o=0 in=- | `document` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+   F VIS smell crates/forge-tools/src/read/json.rs:89 o=0 in=- | `items` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+
+## whether Forge drives a tool [single] own=crates/forge-packs/src/model/support.rs:519
+   I crates/forge-packs/src/model/support.rs:519 owner
+
+## whether a job reports its reader's once findings [single] own=crates/forge-check/src/exec/mod.rs:106
+   I crates/forge-check/src/exec/mod.rs:106 owner
+
+## whether a job rewrites files and runs alone [multi-same] own=none
+   I crates/forge-check/src/run/steps.rs:105 copy; crates/forge-check/src/exec/action/check.rs:33 copy; crates/forge-check/src/run/steps.rs:184 copy
+   F DUP drift crates/forge-check/src/run/steps.rs:105 o=2 in=- | 'restores rewrites' (Rewrites::Restored && Files mode) is decided in run_step and again in the check action; traits.alone read in 
+
+## whether a run was interrupted [single] own=crates/forge-core/src/world/interrupt.rs:53
+   I crates/forge-core/src/world/interrupt.rs:53 owner
+
+## whether a run's files are given to an action kind [multi-same] own=none
+   I crates/forge-check/src/run/base.rs:279 copy; crates/forge-check/src/exec/action/check.rs:29 copy
+   F DUP smell crates/forge-check/src/run/base.rs:279 o=1 in=- | Function/Extension vs Tool/Shell split decided in base.rs and in the check action.
+
+## whether a tool applies in a unit [single] own=crates/forge-packs/src/model/tool_audit.rs:185
+   I crates/forge-app/src/audit.rs:96 delegate; crates/forge-packs/src/model/tool_audit.rs:185 owner; crates/forge-packs/src/model/tool_audit.rs:171 owner
+   F DR1 defect crates/forge-packs/src/model/tool_audit.rs:187 o=3 in=Y | audit.applies.sources.files stays glob text in the Catalog and is compiled at each use. A glob that does not compile is treated as
+
+## whether a tool declares code places [single] own=crates/forge-packs/src/model/support.rs:313
+   I crates/forge-packs/src/model/support.rs:313 owner
+
+## whether a tool is pinned [multi-differ] own=none
+   I crates/forge-tools/src/provision.rs:628 owner; crates/forge-tools/src/provision.rs:643 copy; crates/forge-tools/src/provision/path.rs:58 copy; crates/forge-tools/src/resolve.rs:395 copy; crates/forge-app/src/hook/cache.rs:253 copy
+   D a tool with a `pinned` source but no provision => hook/cache counts it as pinned-source (exposed when declared/expose holds) | path_dirs refuses it (no PATH dir) — the session plan says exposed, PATH lacks it
+   F DUP drift crates/forge-tools/src/provision/path.rs:58 o=2 in=- | The same matches!(SourceSpec::Pinned) test in three places; path_dirs also re-decides exposure that hook/cache.rs decides.
+   F DUP smell crates/forge-tools/src/provision.rs:643 o=1 in=- | ensure_all re-filters the pinned tools with its own filter_map instead of pinned().
+
+## whether a tool run exited with one of codes [single] own=crates/forge-sdk/src/tools.rs:131
+   I crates/forge-sdk/src/tools.rs:131 owner
+
+## whether an environment holds the unit's project [single] own=crates/forge-app/src/environments.rs:182
+   I crates/forge-app/src/environments.rs:182 owner
+
+## whether an invocation may download [multi-differ] own=crates/forge-tools/src/provision.rs:76
+   I crates/forge-core/src/world/env.rs:204 owner; crates/forge-tools/src/provision.rs:331 glue; crates/forge-tools/src/provision.rs:349 glue; crates/forge-tools/src/resolve.rs:322 glue; crates/forge-tools/src/provision.rs:56 owner; crates/forge-tools/src/provision.rs:66 owner; crates/forge-tools/src/provision.rs:76 owner; crates/forge-app/src/status.rs:29 copy; crates/forge-app/src/hook/runtime/checks.rs:53 copy; crates/forge-app/src/exec.rs:78 copy; crates/forge-app/src/activate.rs:133 copy; crates/forge-app/src/apply/mod.rs:203 copy; crates/forge-check/src/policy.rs:204 copy; crates/forge-app/src/hook/runtime/checks.rs:53-56 copy; crates/forge-extensions/src/kubernetes/helm/lint.rs:81 copy
+   D `forge exec` (run on each agent call through a launcher) is Allowed while hooks are CacheOnly(HotPath) => a missing pin is downloaded inside the agent's command, not in a hook
+   D FORGE_NO_DOWNLOAD=off in `forge apply` => apply prints its own machine note and returns | NetPolicy::decide would give CacheOnly(Disabled) → ProvisionError::Offline with kind missing-tool per tool
+   F INV2 drift crates/forge-app/src/exec.rs:78 o=3 in=Y | Each command picks its NetPolicy inline; forge exec (run on the agent's every call) uses Allowed while other hot-path commands are
+   F DUP smell crates/forge-app/src/apply/mod.rs:203 o=1 in=- | forge apply branches on env.downloads()==Off again instead of the NetPolicy fixed once (06.96).
+   F VIS smell crates/forge-tools/src/provision.rs:349 o=0 in=- | `Provisioner::net` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+   F VIS smell crates/forge-tools/src/resolve.rs:322 o=0 in=- | `ToolResolver::net` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR16).
+   F DRIFT defect crates/forge-check/src/policy.rs:323 o=4 in=Y | Second owner of 'may this run download': RunPolicy.downloads (08.6 column) is handed to pack extensions in the action request, apa
+   F INV2 drift crates/forge-app/src/hook/runtime/checks.rs:52 o=4 in=- | RunPolicy.downloads (Forbidden after an edit, Allowed otherwise) reaches only pack code. The NetPolicy that provisions tools for t
+   F DUP defect crates/forge-check/src/policy.rs:204 o=3 in=- | DUP/INV2 with DIFFERENCE: two answers to 'may this run download': the run policy's Downloads cell (what pack code is told) and the
+
+## whether expected codes are on in effective config [single] own=crates/forge-packs/src/model/tool_audit.rs:130
+   I crates/forge-app/src/audit.rs:226 owner; crates/forge-packs/src/model/tool_audit.rs:130 owner; crates/forge-packs/src/model/tool_audit.rs:144 owner; crates/forge-tools/src/audit.rs:147 owner
+   F ERR smell crates/forge-app/src/audit.rs:241 o=1 in=- | A failed write or a run that did not run returns None, which judge reads as 'no effective check' (doc: only when the tool file giv
+   F ERR smell crates/forge-app/src/audit.rs:235 o=1 in=Y | audit.effective.op is a free String that load never validates as an op name. A name that does not parse makes the effective-config
+
+## who reports a finding [single] own=crates/forge-check/src/exec/action.rs:91
+   I crates/forge-check/src/exec/action.rs:91 owner; crates/forge-tools/src/read/mod.rs:30 owner
+
+## why a tool or installer run failed [multi-differ] own=crates/forge-core/src/failure.rs:11
+   I crates/forge-packs/src/model/support.rs:402 delegate; crates/forge-packs/src/model/support.rs:468 delegate; crates/forge-sdk/src/tools.rs:136 local; crates/forge-core/src/failure.rs:11 owner; crates/forge-tools/src/provision.rs:563 copy; crates/forge-tools/src/provided.rs:70 copy; crates/forge-tools/src/audit.rs:63 copy
+   D installer stderr `npm ERR! 404 not found\nnpm ERR! log at /x` => provision → `npm ERR! log at /x` | reason → both lines (`… | …`) or the declared error lines
+   D provider exits 2 with `usage: x` on stdout and a banner on stderr => provided → the banner's last line | reason → stderr tail, with the declared errors first
+   D audit output with a banner and an error on line 4 => unreadable → first 3 lines (banner) | reason → the declared error line
+   F NAME smell crates/forge-sdk/src/tools.rs:136 o=0 in=- | Passed::failure() returns the pub field `reason` under another name.
+   F DUP defect crates/forge-tools/src/provision.rs:563 o=3 in=Y | Three places pick a failure line by position (installer: last stderr line; provider: last line of both; audit: first 3 lines) whil
+
+## words of a template value word [multi-differ] own=crates/forge-tools/src/ops.rs:319
+   I crates/forge-tools/src/launch.rs:114 copy; crates/forge-tools/src/ops.rs:284 owner; crates/forge-tools/src/ops.rs:319 owner; crates/forge-tools/src/ops.rs:332 owner; crates/forge-packs/src/load/support/versions.rs:190 copy; crates/forge-tools/src/resolve.rs:548 local
+   D `{x:--flag}` with no items => value_words → [] | flagged → None (same effect: nothing added)
+   D `{x}` without flag => value_words → each item | flagged → None (launch never inserts plain value words)
+   F DUP drift crates/forge-tools/src/launch.rs:114 o=3 in=- | launch::flagged copies ops::value_words (only the `{name:flag}` form); the 'environment.' namespace is built in resolve and tested
+   F DR1 smell crates/forge-tools/src/ops.rs:289 o=2 in=- | Template words stay strings: `{args}`, `{files}`, value words and mixed words are told apart by string matching at every call (and

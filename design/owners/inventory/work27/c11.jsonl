@@ -1,0 +1,45 @@
+{"item":"11.1","concept":"agent form of a finding","family":"spec","topic":"notes-text-output","same_as":["01.3","04.25"],"note":"related locations `(also ...)`"}
+{"item":"11.2","concept":"agent form of an advice finding","family":"spec","topic":"notes-text-output","same_as":["04.17"],"note":"restates 04.17"}
+{"item":"11.3","concept":"agent text without rule id or internals","family":"spec","topic":"notes-text-output","same_as":["01.3","01.25","09.54"],"note":"fourth statement"}
+{"item":"11.4","concept":"channels findings reach the agent","family":"spec","topic":"notes-text-output","same_as":["01.2"],"note":""}
+{"item":"11.5","concept":"person form of a finding","family":"spec","topic":"notes-text-output","same_as":["11.28"],"note":""}
+{"item":"11.6","concept":"note kinds","family":"spec","topic":"notes-text-output","same_as":[],"note":"code forge-core output.rs NoteKind and a second NoteKind in forge-sdk action.rs:487"}
+{"item":"11.7","concept":"note never reaches agent or fails","family":"spec","topic":"notes-text-output","same_as":["01.2","01.4"],"note":"restates 01.2/01.4"}
+{"item":"11.8","concept":"where a command prints its notes","family":"spec","topic":"notes-text-output","same_as":["11.25","11.9"],"note":""}
+{"item":"11.9","concept":"hook notes printed and cleared","family":"spec","topic":"report-status","same_as":["09.110","09.113"],"note":""}
+{"item":"11.10","concept":"note identity","family":"spec","topic":"report-status","same_as":["09.110"],"note":"kind, about, text; code forge-core output.rs Note::identity"}
+{"item":"11.40","concept":"next step of a note","family":"spec","topic":"notes-text-output","same_as":["06.29"],"note":"code forge-tools resolve.rs Unavailable::note"}
+{"item":"11.41","concept":"next step never sent to the agent","family":"spec","topic":"notes-text-output","same_as":["11.40"],"note":""}
+{"item":"11.42","concept":"session line","family":"spec","topic":"notes-text-output","same_as":["09.113"],"note":"code hook/decide/events.rs:104"}
+{"item":"11.11","concept":"capability reaches agent as context","family":"spec","topic":"capabilities","same_as":["05.50","05.51"],"note":"restates chapter 05"}
+{"item":"11.12","concept":"capability text unchanged","family":"spec","topic":"capabilities","same_as":["05.50"],"note":""}
+{"item":"11.13","concept":"stderr line prefix","family":"spec","topic":"notes-text-output","same_as":["11.14"],"note":""}
+{"item":"11.14","concept":"error line and exit","family":"spec","topic":"cli-composition","same_as":["11.31"],"note":""}
+{"item":"11.15","concept":"program name in help and version","family":"spec","topic":"cli-composition","same_as":["11.35"],"note":""}
+{"item":"11.16","concept":"closed stdout","family":"spec","topic":"cli-composition","same_as":["11.31"],"note":"exit 141; code forge-app port.rs"}
+{"item":"11.17","concept":"one report model","family":"spec","topic":"report-status","same_as":["10.45"],"note":""}
+{"item":"11.18","concept":"sections as text and JSON","family":"spec","topic":"report-status","same_as":[],"note":""}
+{"item":"11.19","concept":"status renders every section","family":"spec","topic":"report-status","same_as":[],"note":""}
+{"item":"11.45","concept":"recommended setup states","family":"spec","topic":"report-status","same_as":[],"note":"numbered out of order"}
+{"item":"11.20","concept":"status exit code","family":"spec","topic":"cli-composition","same_as":["11.31"],"note":""}
+{"item":"11.21","concept":"explain of an item","family":"spec","topic":"report-status","same_as":["03.12"],"note":"capability 'availability' named, a gate chapter 05 does not define"}
+{"item":"11.22","concept":"explain of an unknown id","family":"spec","topic":"cli-composition","same_as":[],"note":""}
+{"item":"11.23","concept":"diff rendering","family":"spec","topic":"report-status","same_as":["10.58"],"note":""}
+{"item":"11.24","concept":"diff exit code","family":"spec","topic":"cli-composition","same_as":["11.31"],"note":""}
+{"item":"11.25","concept":"check text report","family":"spec","topic":"report-status","same_as":["11.5","11.8"],"note":""}
+{"item":"11.26","concept":"check JSON report","family":"spec","topic":"report-status","same_as":[],"note":"notes as {kind, rule, text} vs report <note> {kind, about, text}: two shapes of one note"}
+{"item":"11.27","concept":"rules that did not run","family":"spec","topic":"report-status","same_as":["08.32"],"note":""}
+{"item":"11.28","concept":"full report text","family":"spec","topic":"report-status","same_as":[],"note":""}
+{"item":"11.29","concept":"accept entry suggestion","family":"spec","topic":"report-status","same_as":["07.29"],"note":""}
+{"item":"11.30","concept":"command-line refusal to the agent","family":"spec","topic":"cli-composition","same_as":["01.27","09.46"],"note":"statusline allowed here, denied by the guard (09.46)"}
+{"item":"11.31","concept":"exit codes","family":"spec","topic":"cli-composition","same_as":["08.62","11.33"],"note":""}
+{"item":"11.32","concept":"no exit 3 or 4","family":"spec","topic":"cli-composition","same_as":["11.31"],"note":""}
+{"item":"11.33","concept":"hook exit codes","family":"spec","topic":"hooks-session","same_as":["09.8"],"note":"restates 09.8"}
+{"item":"11.34","concept":"two program names","family":"spec","topic":"cli-composition","same_as":[],"note":""}
+{"item":"11.35","concept":"commands through the version launcher","family":"spec","topic":"cli-composition","same_as":["12.50","12.51"],"note":""}
+{"item":"11.36","concept":"project command outside git","family":"spec","topic":"cli-composition","same_as":[],"note":"code forge-app exit.rs:47"}
+{"item":"11.37","concept":"user and settings-local exclusive","family":"spec","topic":"cli-composition","same_as":[],"note":""}
+{"item":"11.38","concept":"pack dump","family":"spec","topic":"cli-composition","same_as":[],"note":""}
+{"item":"11.39","concept":"debug log","family":"spec","topic":"cli-composition","same_as":[],"note":"FORGE_DEBUG"}
+{"item":"11.43","concept":"status line segment","family":"spec","topic":"report-status","same_as":["11.44"],"note":"code hook/statusline.rs"}
+{"item":"11.44","concept":"statusLine setting never written","family":"spec","topic":"apply-writing","same_as":["11.43"],"note":""}

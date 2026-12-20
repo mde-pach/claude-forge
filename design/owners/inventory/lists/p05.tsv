@@ -1,0 +1,316 @@
+id	file	line	end	label	role	vis	code_lines	in_callers	uncalled
+990	crates/forge-check/src/exec/action.rs	46	62	Ended::then	product		17	38	false
+991	crates/forge-check/src/exec/action.rs	107	109	Performed::ended	product		3	3	false
+992	crates/forge-check/src/exec/action.rs	113	131	perform	product	pub(crate)	19	3	false
+993	crates/forge-check/src/exec/action.rs	136	171	shared_run	product		33	1	false
+994	crates/forge-check/src/exec/action.rs	173	175	failure	product		3	0	false
+995	crates/forge-check/src/exec/action.rs	179	190	repo_path	product		12	3	false
+996	crates/forge-check/src/exec/action.rs	204	207	data_entry	product		4	2	false
+997	crates/forge-check/src/exec/action.rs	210	212	data_list	product		3	1	false
+998	crates/forge-check/src/exec/action.rs	215	217	command_line	product	pub(crate)	3	2	false
+999	crates/forge-check/src/exec/action.rs	220	222	snapshot	product		3	3	false
+1000	crates/forge-check/src/exec/action.rs	225	230	changed	product		6	4	false
+1001	crates/forge-check/src/exec/action.rs	233	243	restore	product		10	1	false
+1002	crates/forge-check/src/exec/action.rs	246	248	rewritten	product		3	1	false
+1003	crates/forge-check/src/exec/action/check.rs	15	18	excerpt	product	pub(crate)	4	3	false
+1004	crates/forge-check/src/exec/action/check.rs	21	66	run_check	product	pub(crate)	42	2	false
+1005	crates/forge-check/src/exec/action/check.rs	79	82	Judge::about_run	product		4	2	false
+1006	crates/forge-check/src/exec/action/check.rs	85	93	Judge::rewritten	product		9	1	false
+1007	crates/forge-check/src/exec/action/check.rs	96	102	Judge::timed_out	product		7	1	false
+1008	crates/forge-check/src/exec/action/check.rs	105	118	Judge::origin	product		14	0	false
+1009	crates/forge-check/src/exec/action/check.rs	121	151	Judge::read	product		28	0	false
+1010	crates/forge-check/src/exec/action/check.rs	157	184	attribute_by_key	product	pub(crate)	27	1	false
+1011	crates/forge-check/src/exec/action/check.rs	187	189	forge_file	product		3	1	false
+1012	crates/forge-check/src/exec/action/code.rs	23	37	function	product	pub(super)	15	1	false
+1013	crates/forge-check/src/exec/action/code.rs	40	65	extension	product	pub(super)	25	1	false
+1014	crates/forge-check/src/exec/action/code.rs	68	76	runs_at	product		9	1	false
+1015	crates/forge-check/src/exec/action/code.rs	79	86	pack_tools	product		8	2	false
+1016	crates/forge-check/src/exec/action/code.rs	98	183	request	product		85	2	false
+1017	crates/forge-check/src/exec/action/code.rs	186	227	response	product		42	2	false
+1018	crates/forge-check/src/exec/action/fix.rs	12	44	fix	product	pub(crate)	32	1	false
+1019	crates/forge-check/src/exec/action/fix.rs	47	62	fixed_codes	product		16	1	false
+1020	crates/forge-check/src/exec/action/once.rs	36	89	One::run	product	pub(super)	51	0	false
+1021	crates/forge-check/src/exec/action/once.rs	92	139	One::read	product		46	0	false
+1022	crates/forge-check/src/exec/action/once.rs	142	150	One::plain	product		8	0	false
+1023	crates/forge-check/src/exec/action/once.rs	153	162	One::failed	product		10	1	false
+1024	crates/forge-check/src/exec/action/once.rs	165	167	One::keeps	product		3	0	false
+1025	crates/forge-check/src/exec/action/once.rs	171	183	One::finding	product		13	0	false
+1026	crates/forge-check/src/exec/action/once.rs	187	196	attribution_key	product		10	1	false
+1027	crates/forge-check/src/exec/action/tool.rs	21	91	tool_op	product	pub(super)	64	1	false
+1028	crates/forge-check/src/exec/action/tool.rs	95	101	call_dir	product		7	1	false
+1029	crates/forge-check/src/exec/action/tool.rs	104	118	groups	product		15	1	false
+1030	crates/forge-check/src/exec/action/tool.rs	122	170	drop_uninstalled	product		49	1	false
+1031	crates/forge-check/src/exec/action/tool.rs	174	207	reader_files	product		34	1	false
+1032	crates/forge-check/src/exec/action/tool.rs	210	220	rule_codes	product		11	1	false
+1033	crates/forge-check/src/exec/action/tool.rs	223	249	write_files	product		27	1	false
+1034	crates/forge-check/src/exec/action/tool.rs	253	267	kept_blocks	product		15	1	false
+1035	crates/forge-check/src/exec/astgrep.rs	22	24	grammar	product	pub(crate)	3	3	false
+1036	crates/forge-check/src/exec/astgrep.rs	27	38	compile	product	pub(crate)	12	2	false
+1037	crates/forge-check/src/exec/astgrep.rs	46	48	AstGrammars::grammars	product		3	0	false
+1038	crates/forge-check/src/exec/astgrep.rs	50	56	AstGrammars::check_ast_grep	product		7	0	false
+1039	crates/forge-check/src/exec/astgrep.rs	68	95	hits	product	pub(crate)	28	2	false
+1040	crates/forge-check/src/exec/astgrep.rs	98	109	question	product		12	1	false
+1041	crates/forge-check/src/exec/astgrep.rs	112	117	compiled	product		6	1	false
+1042	crates/forge-check/src/exec/astgrep.rs	120	132	run	product	pub(crate)	13	1	false
+1043	crates/forge-check/src/exec/astgrep.rs	136	202	typed	product		66	1	false
+1044	crates/forge-check/src/exec/files.rs	38	49	Tree::new	product		12	1	false
+1045	crates/forge-check/src/exec/files.rs	52	60	Tree::rel_of	product		9	2	false
+1046	crates/forge-check/src/exec/files.rs	63	65	Tree::repo	product	pub(super)	3	0	false
+1047	crates/forge-check/src/exec/files.rs	67	69	Tree::abs	product		3	2	false
+1048	crates/forge-check/src/exec/files.rs	72	74	Tree::whole	product	pub(super)	3	0	false
+1049	crates/forge-check/src/exec/files.rs	76	78	Tree::exists	product	pub(super)	3	0	false
+1050	crates/forge-check/src/exec/files.rs	81	83	Tree::now	product	pub(super)	3	0	false
+1051	crates/forge-check/src/exec/files.rs	86	88	Tree::base	product	pub(super)	3	0	false
+1052	crates/forge-check/src/exec/files.rs	90	92	Tree::is_changed	product	pub(super)	3	0	false
+1053	crates/forge-check/src/exec/files.rs	95	97	Tree::in_base	product	pub(super)	3	3	false
+1054	crates/forge-check/src/exec/files.rs	100	102	Tree::created	product	pub(super)	3	0	false
+1055	crates/forge-check/src/exec/files.rs	105	107	Tree::changed	product	pub(super)	3	0	false
+1056	crates/forge-check/src/exec/files.rs	110	112	Tree::existing	product	pub(super)	3	5	false
+1057	crates/forge-check/src/exec/files.rs	115	119	Tree::project	product	pub(super)	5	0	false
+1058	crates/forge-check/src/exec/files.rs	122	124	Tree::scope	product	pub(super)	3	1	false
+1059	crates/forge-check/src/exec/files.rs	126	128	Tree::in_scope	product	pub(super)	3	2	false
+1060	crates/forge-check/src/exec/files.rs	131	133	Tree::role_named	product	pub(super)	3	1	false
+1061	crates/forge-check/src/exec/files.rs	136	138	Tree::role	product	pub(super)	3	0	false
+1062	crates/forge-check/src/exec/files.rs	141	143	Tree::data	product	pub(super)	3	0	false
+1063	crates/forge-check/src/exec/files.rs	146	148	Tree::fact	product	pub(super)	3	0	false
+1064	crates/forge-check/src/exec/files.rs	150	152	Tree::git	product		3	2	false
+1065	crates/forge-check/src/exec/files.rs	155	157	Tree::ignored	product	pub(super)	3	1	false
+1066	crates/forge-check/src/exec/files.rs	160	180	Tree::attribute	product	pub(super)	21	1	false
+1067	crates/forge-check/src/exec/files.rs	191	216	run	product	pub(crate)	26	1	false
+1068	crates/forge-check/src/exec/files.rs	219	227	located	product		9	2	false
+1069	crates/forge-check/src/exec/files.rs	229	231	self_attributed	product		3	1	false
+1070	crates/forge-check/src/exec/files/forbidden.rs	12	42	forbidden	product	pub(super)	31	1	false
+1071	crates/forge-check/src/exec/files/forbidden.rs	53	55	Check::has	product		3	0	false
+1072	crates/forge-check/src/exec/files/forbidden.rs	60	87	Check::domain	product		27	1	false
+1073	crates/forge-check/src/exec/files/forbidden.rs	90	94	Check::candidate	product		5	1	false
+1074	crates/forge-check/src/exec/files/forbidden.rs	97	106	Check::sized	product		10	1	false
+1075	crates/forge-check/src/exec/files/forbidden.rs	110	125	Check::vars	product		16	0	false
+1076	crates/forge-check/src/exec/files/forbidden.rs	129	145	Check::at	product		17	0	false
+1077	crates/forge-check/src/exec/files/forbidden.rs	149	158	attribute_holds	product		10	2	false
+1078	crates/forge-check/src/exec/files/forbidden.rs	161	164	ancestors	product		4	1	false
+1079	crates/forge-check/src/exec/files/immutable.rs	9	30	immutable	product	pub(super)	21	1	false
+1080	crates/forge-check/src/exec/files/pair.rs	15	48	pair	product	pub(super)	34	1	false
+1081	crates/forge-check/src/exec/files/pair.rs	51	58	unheld_role	product		8	1	false
+1082	crates/forge-check/src/exec/files/pair.rs	61	72	groups	product		12	1	false
+1083	crates/forge-check/src/exec/files/pair.rs	75	83	needs_hold	product		9	1	false
+1084	crates/forge-check/src/exec/files/pair.rs	86	109	need	product		24	2	false
+1085	crates/forge-check/src/exec/files/pair.rs	112	129	group_of	product		18	1	false
+1086	crates/forge-check/src/exec/files/pair.rs	133	145	condition	product		13	1	false
+1087	crates/forge-check/src/exec/files/pair.rs	148	169	report	product		22	1	false
+1088	crates/forge-check/src/exec/files/pair.rs	172	174	template_glob	product		3	1	false
+1089	crates/forge-check/src/exec/files/pair.rs	177	205	companion	product		27	1	false
+1090	crates/forge-check/src/exec/files/related.rs	12	15	stem_of	product		4	4	false
+1091	crates/forge-check/src/exec/files/related.rs	19	31	module_of	product		13	1	false
+1092	crates/forge-check/src/exec/files/related.rs	34	41	template	product		8	1	false
+1093	crates/forge-check/src/exec/files/related.rs	44	50	has_word	product		7	3	false
+1094	crates/forge-check/src/exec/files/related.rs	53	79	related	product	pub(super)	27	1	false
+1095	crates/forge-check/src/exec/files/related.rs	95	97	Check::template	product		3	3	false
+1096	crates/forge-check/src/exec/files/related.rs	100	104	Check::in_set	product		5	2	false
+1097	crates/forge-check/src/exec/files/related.rs	107	109	Check::text_of	product		3	3	false
+1098	crates/forge-check/src/exec/files/related.rs	112	119	Check::related_of	product		8	1	false
+1099	crates/forge-check/src/exec/files/related.rs	122	137	Check::mention	product		16	1	false
+1100	crates/forge-check/src/exec/files/related.rs	141	151	Check::established	product		11	1	false
+1101	crates/forge-check/src/exec/files/related.rs	154	164	Check::every_name	product		11	1	false
+1102	crates/forge-check/src/exec/files/related.rs	167	171	Check::say	product		5	2	false
+1103	crates/forge-check/src/exec/files/related.rs	178	209	files_via	product	pub(crate)	32	1	false
+1104	crates/forge-check/src/exec/files/sets.rs	17	19	name_of	product	pub(super)	3	7	false
+1105	crates/forge-check/src/exec/files/sets.rs	40	57	Globs::new	product	pub(super)	18	3	false
+1106	crates/forge-check/src/exec/files/sets.rs	59	65	Globs::hit	product		7	1	false
+1107	crates/forge-check/src/exec/files/sets.rs	69	71	Globs::holds_any	product	pub(super)	3	0	false
+1108	crates/forge-check/src/exec/files/sets.rs	74	76	Globs::has	product	pub(super)	3	0	false
+1109	crates/forge-check/src/exec/files/sets.rs	84	86	Comments::of	product	pub(super)	3	2	false
+1110	crates/forge-check/src/exec/files/sets.rs	89	91	Comments::prefixes	product	pub(super)	3	0	false
+1111	crates/forge-check/src/exec/files/sets.rs	94	103	Comments::strip	product	pub(super)	10	1	false
+1112	crates/forge-check/src/exec/files/sets.rs	114	117	Lines::new	product	pub(super)	4	1	false
+1113	crates/forge-check/src/exec/files/sets.rs	120	147	Lines::read	product	pub(super)	26	0	false
+1114	crates/forge-check/src/exec/files/sets.rs	152	162	in_block	product		11	1	false
+1115	crates/forge-check/src/exec/files/sets.rs	176	182	Sel::new	product	pub(super)	7	6	false
+1116	crates/forge-check/src/exec/files/sets.rs	185	196	Sel::of	product	pub(super)	12	1	false
+1117	crates/forge-check/src/exec/files/sets.rs	199	201	Sel::holds_any	product	pub(super)	3	0	false
+1118	crates/forge-check/src/exec/files/sets.rs	204	210	Sel::has	product	pub(super)	7	0	false
+1119	crates/forge-check/src/exec/files/sets.rs	213	218	Sel::test	product	pub(super)	6	0	false
+1120	crates/forge-check/src/exec/files/sets.rs	221	226	Sel::differs	product	pub(super)	6	2	false
+1121	crates/forge-check/src/exec/files/sets.rs	230	236	few	product	pub(super)	7	1	false
+1122	crates/forge-check/src/exec/files/sets.rs	240	251	fact_data	product	pub(super)	12	1	false
+1123	crates/forge-check/src/exec/files/sets.rs	254	264	key_value	product	pub(super)	11	1	false
+1124	crates/forge-check/src/exec/filter.rs	12	51	format_copy	product	pub(crate)	38	1	false
+1125	crates/forge-check/src/exec/keys.rs	34	36	precondition	product		3	3	false
+1126	crates/forge-check/src/exec/keys.rs	60	105	run	product	pub(crate)	45	1	false
+1127	crates/forge-check/src/exec/keys.rs	108	114	places_of	product		7	2	false
+1128	crates/forge-check/src/exec/keys.rs	117	126	earlier_places	product		10	1	false
+1129	crates/forge-check/src/exec/keys.rs	130	151	config_places	product		22	1	false
+1130	crates/forge-check/src/exec/keys.rs	154	176	setup_values	product		23	1	false
+1131	crates/forge-check/src/exec/keys.rs	181	203	Eval::files	product		22	0	false
+1132	crates/forge-check/src/exec/keys.rs	206	211	Eval::picked	product		6	2	false
+1133	crates/forge-check/src/exec/keys.rs	214	227	Eval::unparsed	product		14	2	false
+1134	crates/forge-check/src/exec/keys.rs	230	244	Eval::finding	product		15	0	false
+1135	crates/forge-check/src/exec/keys/compare.rs	14	25	Eval::compare	product	pub(super)	12	1	false
+1136	crates/forge-check/src/exec/keys/compare.rs	28	44	Eval::sides	product		17	1	false
+1137	crates/forge-check/src/exec/keys/compare.rs	48	63	Eval::docs	product		16	1	false
+1138	crates/forge-check/src/exec/keys/compare.rs	67	96	Eval::no_removed_entries	product		28	1	false
+1139	crates/forge-check/src/exec/keys/compare.rs	100	115	compared	product		16	1	false
+1140	crates/forge-check/src/exec/keys/doc.rs	10	16	table	product	pub(crate)	7	1	false
+1141	crates/forge-check/src/exec/keys/doc.rs	19	26	show	product	pub(crate)	8	7	false
+1142	crates/forge-check/src/exec/keys/doc.rs	29	35	number	product	pub(crate)	7	1	false
+1143	crates/forge-check/src/exec/keys/doc.rs	38	44	truthy	product	pub(crate)	7	1	false
+1144	crates/forge-check/src/exec/keys/doc.rs	47	70	locate	product	pub(crate)	24	1	false
+1145	crates/forge-check/src/exec/keys/ops.rs	35	37	Assertion::first_key	product		3	4	false
+1146	crates/forge-check/src/exec/keys/ops.rs	65	70	Hit::of	product	pub(crate)	6	13	false
+1147	crates/forge-check/src/exec/keys/ops.rs	72	77	Hit::named	product		6	4	false
+1148	crates/forge-check/src/exec/keys/ops.rs	79	82	Hit::var	product		4	0	false
+1149	crates/forge-check/src/exec/keys/ops.rs	84	90	Hit::entry	product		7	0	false
+1150	crates/forge-check/src/exec/keys/ops.rs	97	99	paths	product		3	4	false
+1151	crates/forge-check/src/exec/keys/ops.rs	102	104	all_matches	product		3	12	false
+1152	crates/forge-check/src/exec/keys/ops.rs	107	112	read	product		6	0	false
+1153	crates/forge-check/src/exec/keys/ops.rs	117	129	pairs	product		13	3	false
+1154	crates/forge-check/src/exec/keys/ops.rs	132	144	has_any	product	pub(crate)	13	2	false
+1155	crates/forge-check/src/exec/keys/ops.rs	150	152	render	product	pub(crate)	3	1	false
+1156	crates/forge-check/src/exec/keys/ops.rs	154	173	fill	product		20	1	false
+1157	crates/forge-check/src/exec/keys/ops/entries.rs	25	27	string	product		3	3	false
+1158	crates/forge-check/src/exec/keys/ops/entries.rs	29	43	words	product		15	1	false
+1159	crates/forge-check/src/exec/keys/ops/entries.rs	45	54	split_text	product		10	1	false
+1160	crates/forge-check/src/exec/keys/ops/entries.rs	57	70	written	product		14	1	false
+1161	crates/forge-check/src/exec/keys/ops/entries.rs	73	80	captured	product		8	1	false
+1162	crates/forge-check/src/exec/keys/ops/entries.rs	83	89	matching	product		7	1	false
+1163	crates/forge-check/src/exec/keys/ops/entries.rs	92	97	each	product		6	1	false
+1164	crates/forge-check/src/exec/keys/ops/entries.rs	100	122	entries	product	pub(super)	22	4	false
+1165	crates/forge-check/src/exec/keys/ops/entries.rs	126	128	by_match	product		3	1	false
+1166	crates/forge-check/src/exec/keys/ops/entries.rs	131	141	counted	product		11	1	false
+1167	crates/forge-check/src/exec/keys/ops/entries.rs	144	149	match_hit	product		6	1	false
+1168	crates/forge-check/src/exec/keys/ops/entries.rs	153	180	entries_hits	product	pub(crate)	26	2	false
+1169	crates/forge-check/src/exec/keys/ops/entries.rs	183	197	coverage	product	pub(crate)	15	1	false
+1170	crates/forge-check/src/exec/keys/ops/requirements.rs	16	25	duration_words	product		10	1	false
+1171	crates/forge-check/src/exec/keys/ops/requirements.rs	29	66	duration_seconds	product		38	1	false
+1172	crates/forge-check/src/exec/keys/ops/requirements.rs	69	106	at_least	product	pub(crate)	38	1	false
+1173	crates/forge-check/src/exec/keys/ops/requirements.rs	109	124	contains_any	product	pub(crate)	16	1	false
+1174	crates/forge-check/src/exec/keys/ops/requirements.rs	127	138	presence	product	pub(crate)	12	1	false
+1175	crates/forge-check/src/exec/keys/ops/requirements.rs	142	158	set_names	product	pub(crate)	17	1	false
+1176	crates/forge-check/src/exec/keys/ops/requirements.rs	161	170	names_of	product		10	1	false
+1177	crates/forge-check/src/exec/keys/ops/requirements.rs	174	189	in_set	product	pub(crate)	16	1	false
+1178	crates/forge-check/src/exec/keys/ops/values.rs	12	26	on	product		15	1	false
+1179	crates/forge-check/src/exec/keys/ops/values.rs	38	63	switched	product	pub(crate)	26	1	false
+1180	crates/forge-check/src/exec/keys/ops/values.rs	66	86	unchanged	product	pub(crate)	20	1	false
+1181	crates/forge-check/src/exec/keys/ops/values.rs	89	95	rank	product		7	1	false
+1182	crates/forge-check/src/exec/keys/ops/values.rs	98	147	loosened	product	pub(crate)	50	1	false
+1183	crates/forge-check/src/exec/keys/ops/versions.rs	16	18	lowest	product		3	3	false
+1184	crates/forge-check/src/exec/keys/ops/versions.rs	21	61	version_at_least	product	pub(crate)	41	1	false
+1185	crates/forge-check/src/exec/keys/ops/versions.rs	65	70	full_version	product		6	1	false
+1186	crates/forge-check/src/exec/keys/ops/versions.rs	73	101	satisfies	product	pub(crate)	29	1	false
+1187	crates/forge-check/src/exec/keys/ops/versions.rs	104	148	same_major	product	pub(crate)	45	1	false
+1188	crates/forge-check/src/exec/keys/ops/versions.rs	152	179	among	product		28	1	false
+1189	crates/forge-check/src/exec/keys/require.rs	14	27	Eval::require	product	pub(super)	14	1	false
+1190	crates/forge-check/src/exec/keys/require.rs	30	61	Eval::fails	product		31	1	false
+1191	crates/forge-check/src/exec/keys/require.rs	64	93	Eval::required	product		30	1	false
+1192	crates/forge-check/src/exec/keys/require.rs	96	106	Eval::placed	product		11	1	false
+1193	crates/forge-check/src/exec/keys/require.rs	110	126	Eval::wanted_version	product		17	1	false
+1194	crates/forge-check/src/exec/keys/tree.rs	26	28	Place::of	product	pub(super)	3	0	false
+1195	crates/forge-check/src/exec/keys/tree.rs	31	33	Place::literal	product	pub(super)	3	2	false
+1196	crates/forge-check/src/exec/keys/tree.rs	35	40	Place::matches	product	pub(super)	6	0	false
+1197	crates/forge-check/src/exec/keys/tree.rs	43	49	Place::shown	product	pub(super)	7	0	false
+1198	crates/forge-check/src/exec/keys/tree.rs	68	70	Tree::whole	product	pub(super)	3	0	false
+1199	crates/forge-check/src/exec/keys/tree.rs	73	75	Tree::repo	product	pub(super)	3	0	false
+1200	crates/forge-check/src/exec/keys/tree.rs	77	82	Tree::read	product	pub(super)	6	0	false
+1201	crates/forge-check/src/exec/keys/tree.rs	86	95	Tree::candidates	product	pub(super)	10	1	false
+1202	crates/forge-check/src/exec/keys/tree.rs	97	99	Tree::in_unit	product		3	0	false
+1203	crates/forge-check/src/exec/keys/tree.rs	102	106	Tree::format_of	product		5	3	false
+1204	crates/forge-check/src/exec/keys/tree.rs	109	118	Tree::load	product	pub(super)	10	0	false
+1205	crates/forge-check/src/exec/keys/tree.rs	121	123	Tree::document	product	pub(super)	3	1	false
+1206	crates/forge-check/src/exec/keys/tree.rs	126	128	Tree::document_at	product		3	2	false
+1207	crates/forge-check/src/exec/keys/tree.rs	132	138	Tree::set_documents	product	pub(super)	7	1	false
+1208	crates/forge-check/src/exec/keys/tree.rs	142	154	Tree::enclosing_document	product		13	1	false
+1209	crates/forge-check/src/exec/keys/tree.rs	158	160	holds	product	pub(super)	3	1	false
+1210	crates/forge-check/src/exec/mod.rs	85	91	SharedRuns::outcome	product	pub(crate)	7	1	false
+1211	crates/forge-check/src/exec/mod.rs	94	100	SharedRuns::performed	product	pub(crate)	7	1	false
+1212	crates/forge-check/src/exec/mod.rs	116	118	Exec::remaining	product	pub(crate)	3	2	false
+1213	crates/forge-check/src/exec/mod.rs	121	123	Exec::timeout	product	pub(crate)	3	0	false
+1214	crates/forge-check/src/exec/mod.rs	126	128	Exec::unit_dir	product	pub(crate)	3	0	false
+1215	crates/forge-check/src/exec/mod.rs	131	133	Exec::whole	product	pub(crate)	3	0	false
+1216	crates/forge-check/src/exec/mod.rs	136	143	Exec::origin_by_file	product	pub(crate)	8	5	false
+1217	crates/forge-check/src/exec/mod.rs	147	149	Exec::self_origin	product	pub(crate)	3	5	false
+1218	crates/forge-check/src/exec/mod.rs	180	185	UnitData::relative	product	pub(crate)	6	8	false
+1219	crates/forge-check/src/exec/mod.rs	188	194	UnitData::repo_path	product	pub(crate)	7	0	false
+1220	crates/forge-check/src/exec/mod.rs	208	213	ActionMode::action	product	pub(crate)	6	6	false
+1221	crates/forge-check/src/exec/mod.rs	292	296	SharedRun::owner	product	pub(crate)	5	1	false
+1222	crates/forge-check/src/exec/mod.rs	311	316	Codes::keeps	product	pub(crate)	6	0	false
+1223	crates/forge-check/src/exec/mod.rs	351	353	Done::of	product	pub(crate)	3	17	false
+1224	crates/forge-check/src/exec/mod.rs	355	357	Done::skipped	product	pub(crate)	3	6	false
+1225	crates/forge-check/src/exec/mod.rs	361	367	finding_at	product	pub(crate)	7	3	false
+1226	crates/forge-check/src/exec/mod.rs	370	377	rule_severity	product	pub(crate)	8	5	false
+1227	crates/forge-check/src/exec/mod.rs	380	382	is_binary	product	pub(crate)	3	2	false
+1228	crates/forge-check/src/exec/mod.rs	385	398	run	product	pub(crate)	14	0	false
+1229	crates/forge-check/src/exec/mod.rs	401	409	candidates	product	pub(crate)	9	3	false
+1230	crates/forge-check/src/exec/mod.rs	413	432	drop_seen	product	pub(crate)	20	2	false
+1231	crates/forge-check/src/exec/pattern.rs	24	31	scalar	product		8	0	false
+1232	crates/forge-check/src/exec/pattern.rs	34	50	render	product		17	2	false
+1233	crates/forge-check/src/exec/pattern.rs	52	61	regex_escape	product		10	0	false
+1234	crates/forge-check/src/exec/pattern.rs	63	65	compile	product		3	1	false
+1235	crates/forge-check/src/exec/pattern.rs	68	107	patterns	product		39	1	false
+1236	crates/forge-check/src/exec/pattern.rs	110	115	message	product	pub(crate)	6	2	false
+1237	crates/forge-check/src/exec/pattern.rs	117	119	dropped	product	pub(crate)	3	2	false
+1238	crates/forge-check/src/exec/pattern.rs	122	134	scan	product		13	2	false
+1239	crates/forge-check/src/exec/pattern.rs	137	162	grep	product	pub(crate)	26	1	false
+1240	crates/forge-check/src/exec/pattern.rs	167	201	run	product	pub(crate)	35	2	false
+1241	crates/forge-check/src/exec/pattern.rs	205	235	ratchet	product		31	1	false
+1242	crates/forge-check/src/exec/records.rs	17	43	records	product		27	1	false
+1243	crates/forge-check/src/exec/records.rs	55	57	Record::line_at	product		3	2	false
+1244	crates/forge-check/src/exec/records.rs	72	98	scan	product	pub(crate)	27	1	false
+1245	crates/forge-check/src/exec/records.rs	101	117	hits	product		17	1	false
+1246	crates/forge-check/src/exec/records.rs	123	125	Detached::fact	product		3	0	false
+1247	crates/forge-check/src/exec/records.rs	126	128	Detached::exists	product		3	0	false
+1248	crates/forge-check/src/exec/records.rs	129	131	Detached::is_executable	product		3	0	false
+1249	crates/forge-check/src/exec/records.rs	132	134	Detached::turn_changes	product		3	0	false
+1250	crates/forge-check/src/exec/records.rs	135	137	Detached::has_role	product		3	0	false
+1251	crates/forge-check/src/exec/records.rs	138	140	Detached::role_is_empty	product		3	0	false
+1252	crates/forge-check/src/exec/records.rs	145	168	installs	product		24	1	false
+1253	crates/forge-check/src/exec/records.rs	171	181	reported	product		11	2	false
+1254	crates/forge-check/src/exec/records.rs	184	199	unlocked	product		15	1	false
+1255	crates/forge-check/src/exec/records.rs	202	209	says	product		8	2	false
+1256	crates/forge-check/src/exec/shell.rs	31	105	run	product	pub(crate)	73	1	false
+1257	crates/forge-check/src/exec/shell.rs	107	113	location_line	product		7	1	false
+1258	crates/forge-check/src/exec/shell.rs	116	119	file_line	product		4	1	false
+1259	crates/forge-check/src/exec/shell.rs	123	161	lines	product		39	1	false
+1260	crates/forge-check/src/exec/shell.rs	164	166	expand	product	pub(crate)	3	2	false
+1261	crates/forge-check/src/exec/shell.rs	168	170	quoted_list	product		3	1	false
+1262	crates/forge-check/src/exec/shell.rs	172	200	value	product		29	1	false
+1263	crates/forge-check/src/exec/shell.rs	203	207	state_dir	product	pub(crate)	5	3	false
+1264	crates/forge-check/src/exec/shell.rs	210	225	op_line	product		16	1	false
+1265	crates/forge-check/src/exec/shell.rs	228	240	tool_path	product	pub(crate)	13	2	false
+1266	crates/forge-check/src/exec/shell.rs	243	252	launcher	product		10	1	false
+1267	crates/forge-check/src/functions/locks.rs	31	33	severity	product		3	2	false
+1268	crates/forge-check/src/functions/locks.rs	36	42	failure	product		7	1	false
+1269	crates/forge-check/src/functions/locks.rs	45	51	succeeded	product		7	1	false
+1270	crates/forge-check/src/functions/locks.rs	55	106	lock_sync	product	pub(super)	50	0	false
+1271	crates/forge-check/src/functions/locks.rs	109	126	changed_lines	product		18	1	false
+1272	crates/forge-check/src/functions/locks.rs	131	178	lock_updated	product	pub(super)	48	0	false
+1273	crates/forge-check/src/functions/locks.rs	182	191	lock_of	product		10	1	false
+1274	crates/forge-check/src/functions/locks.rs	195	211	unnamed	product		17	1	false
+1275	crates/forge-check/src/functions/mod.rs	33	35	Engine::fmt	product		3	0	false
+1276	crates/forge-check/src/functions/mod.rs	40	42	Engine::new	product	pub	3	2	false
+1277	crates/forge-check/src/functions/mod.rs	44	46	Engine::manifests	product		3	0	false
+1278	crates/forge-check/src/functions/mod.rs	60	62	register	product	pub	3	1	false
+1279	crates/forge-check/src/functions/mod.rs	65	73	Engine::call	product		9	0	false
+1280	crates/forge-check/src/functions/mod.rs	82	84	Moments::of	product		3	3	false
+1281	crates/forge-check/src/functions/mod.rs	86	91	Moments::change	product		6	0	false
+1282	crates/forge-check/src/functions/mod.rs	94	96	Moments::now_path	product		3	2	false
+1283	crates/forge-check/src/functions/mod.rs	99	101	Moments::now	product		3	0	false
+1284	crates/forge-check/src/functions/mod.rs	104	106	Moments::exists	product		3	0	false
+1285	crates/forge-check/src/functions/mod.rs	109	112	Moments::base	product		4	0	false
+1286	crates/forge-check/src/functions/mod.rs	115	121	Moments::existed	product		7	0	false
+1287	crates/forge-check/src/functions/mod.rs	124	126	Moments::changed	product		3	0	false
+1288	crates/forge-check/src/functions/mod.rs	129	131	read	product		3	2	false
+1289	crates/forge-check/src/functions/mod.rs	134	136	at_file	product		3	3	false
+1290	crates/forge-check/src/functions/mod.rs	139	141	nowhere	product		3	2	false
+1291	crates/forge-check/src/functions/mod.rs	144	147	failed	product		4	2	false
+1292	crates/forge-check/src/functions/tests.rs	28	30	ApprovedTests::new	product	pub	3	4	false
+1293	crates/forge-check/src/functions/tests.rs	33	35	ApprovedTests::approve	product	pub	3	2	false
+1294	crates/forge-check/src/functions/tests.rs	38	40	ApprovedTests::holds	product	pub	3	0	false
+1295	crates/forge-check/src/functions/tests.rs	83	85	TestBlocks::fmt	product		3	0	false
+1296	crates/forge-check/src/functions/tests.rs	89	92	fingerprint	product		4	1	false
+1297	crates/forge-check/src/functions/tests.rs	94	97	unquote	product		4	1	false
+1298	crates/forge-check/src/functions/tests.rs	111	133	TestBlocks::of_catalog	product	pub	23	2	false
+1299	crates/forge-check/src/functions/tests.rs	136	144	TestBlocks::language	product		9	0	false
+1300	crates/forge-check/src/functions/tests.rs	147	149	TestBlocks::knows	product	pub	3	2	false
+1301	crates/forge-check/src/functions/tests.rs	151	202	TestBlocks::blocks	product		52	1	false
+1302	crates/forge-check/src/functions/tests.rs	206	222	TestBlocks::edits	product	pub	17	0	false
+1303	crates/forge-check/src/functions/tests.rs	226	281	test_edits	product	pub(super)	56	0	false
+1304	crates/forge-check/src/functions/tests.rs	284	289	advised	product		6	1	false

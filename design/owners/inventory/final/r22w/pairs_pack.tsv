@@ -1,0 +1,3 @@
+4	crates/forge-tools/src/served.rs	packs/python/tools/ruff.yaml
+3	crates/forge-packs/src/model/support.rs	packs/python/tools/ruff.yaml
+3	crates/forge-packs/src/model/support.rs	packs/typescript/eslint/tools/eslint.yaml

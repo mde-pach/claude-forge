@@ -1,0 +1,43 @@
+crates/forge-app/src/pack/install.rs:21:const INSTALL_TIMEOUT: Duration = Duration::from_secs(600);
+crates/forge-app/src/environments.rs:29:const ASK_LIMIT: Duration = Duration::from_secs(20);
+crates/forge-app/src/hook/snapshot.rs:236:        let out = self.proc.run(&self.invocation(&args, None, &objects, Duration::from_secs(30)))?;
+crates/forge-app/src/pack/judge.rs:31:const TYPES_LOADED_WAIT: Duration = Duration::from_secs(180);
+crates/forge-app/src/pack/judge.rs:100:                std::thread::sleep(Duration::from_millis(500));
+crates/forge-app/src/hook/budgets.rs:91:const PRE_TOOL_TIMEOUT: Duration = Duration::from_secs(180);
+crates/forge-app/src/hook/budgets.rs:93:const POST_TOOL_TIMEOUT: Duration = Duration::from_secs(60);
+crates/forge-app/src/hook/budgets.rs:95:const REVIEW_MARGIN: Duration = Duration::from_secs(10);
+crates/forge-app/src/hook/budgets.rs:110:        bash_snapshot: Duration::from_secs(3),
+crates/forge-app/src/hook/budgets.rs:117:        session_sweep: Duration::from_secs(3 * DAY),
+crates/forge-app/src/hook/budgets.rs:123:        types_answer: Duration::from_secs(120),
+crates/forge-app/src/hook/budgets.rs:125:        types_start: Duration::from_secs(5),
+crates/forge-app/src/hook/runtime/types.rs:30:const HOOK_WAITS: Waits = Waits { ping: Duration::from_millis(300), question: Duration::from_secs(2), ..WAITS };
+crates/forge-app/src/hook/runtime/mod.rs:52:const COLLECT_POLL: Duration = Duration::from_millis(50);
+crates/forge-app/src/hook/runtime/mod.rs:58:const PS_TIMEOUT: Duration = Duration::from_secs(2);
+crates/forge-check/src/policy.rs:246:const EDIT_BUDGET: Duration = Duration::from_secs(45);
+crates/forge-check/src/policy.rs:247:const CHANGE_BUDGET: Duration = Duration::from_secs(300);
+crates/forge-check/src/policy.rs:248:const REPORT_BUDGET: Duration = Duration::from_secs(1800);
+crates/forge-check/src/policy.rs:249:const ACTION_TIMEOUT: Duration = Duration::from_secs(300);
+crates/forge-core/src/world/interrupt.rs:21:const POLL: Duration = Duration::from_millis(50);
+crates/forge-core/src/world/proc.rs:309:                    thread::sleep(Duration::from_millis(10 * tries));
+crates/forge-core/src/world/proc.rs:530:        pause = (pause * 2).min(Duration::from_millis(10));
+crates/forge-core/src/world/http.rs:70:const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
+crates/forge-core/src/world/http.rs:72:const STALL_TIMEOUT: Duration = Duration::from_secs(60);
+crates/forge-core/src/world/http.rs:74:const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(15 * 60);
+crates/forge-ecosystems/src/docker/socket.rs:17:const PING_TIMEOUT: Duration = Duration::from_millis(400);
+crates/forge-ecosystems/src/python/probe.rs:28:const LIMIT: Duration = Duration::from_secs(10);
+crates/forge-services/src/policy.rs:44:    start_wait: Duration::from_secs(60),
+crates/forge-services/src/policy.rs:46:    restart_window: Duration::from_secs(5 * 60),
+crates/forge-services/src/policy.rs:47:    retry_after_failed: Duration::from_secs(30),
+crates/forge-services/src/policy.rs:48:    idle_stop: Duration::from_secs(30 * 60),
+crates/forge-services/src/policy.rs:49:    orphan_check: Duration::from_secs(10),
+crates/forge-services/src/policy.rs:50:    stop_grace: Duration::from_secs(3),
+crates/forge-services/src/policy.rs:56:    ping: Duration::from_secs(2),
+crates/forge-services/src/policy.rs:57:    question: Duration::from_secs(20),
+crates/forge-services/src/policy.rs:58:    language_request: Duration::from_secs(60),
+crates/forge-services/src/policy.rs:59:    socket_gone: Duration::from_secs(5),
+crates/forge-services/src/policy.rs:60:    poll: Duration::from_millis(20),
+crates/forge-services/src/types/service/connections.rs:259:                match rx.recv_timeout(Duration::from_millis(200)) {
+crates/forge-tools/src/provided.rs:17:const LIMIT: Duration = Duration::from_secs(60);
+crates/forge-tools/src/resolve.rs:224:const VERSION_TIMEOUT: Duration = Duration::from_secs(30);
+crates/forge-tools/src/served.rs:19:const ASK_LIMIT: Duration = Duration::from_secs(60);
+crates/forge-tools/src/provision.rs:85:const INSTALL_TIMEOUT: Duration = Duration::from_secs(15 * 60);

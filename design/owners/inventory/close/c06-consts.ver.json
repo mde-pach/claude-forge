@@ -1,0 +1,365 @@
+{
+ "verdicts": [
+  {
+   "claim": "DUP drift crates/forge-app/src/hook/budgets.rs:91: hook entry timeout",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/budgets.rs:91 `const PRE_TOOL_TIMEOUT: Duration = Duration::from_secs(180);` / crates/forge-app/src/host/hooks.rs:54 `row(\"PreToolUse\", ..., \"pre-tool\", Levels::Both, 180)`",
+   "why": "Same 180/60 written twice; budgets derives review from its own copy, hook entries write theirs into settings."
+  },
+  {
+   "claim": "DUP drift crates/forge-tools/src/provision.rs:39: install-complete marker file",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/provision.rs:39 `pub const MARKER: &str = \".forge-installed\";` / crates/forge-app/src/pack/install.rs:27 `const INSTALLED_MARKER: &str = \".forge-installed\";`",
+   "why": "Same name, same 'written last, presence = complete' meaning in both docs."
+  },
+  {
+   "claim": "DUP drift crates/forge-app/src/hook/store.rs:129: private file and directory mode",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/store.rs:129 `const PRIVATE_DIR: u32 = 0o700;` / crates/forge-capabilities/src/store.rs:20 `const DIR_MODE: u32 = 0o700;` / log.rs:17 `const FILE_MODE: u32 = 0o600;`",
+   "why": "Three owners of the private mode; forge-core fs::Mode has no 'private' value."
+  },
+  {
+   "claim": "DUP drift crates/forge-app/src/forge_yaml.rs:11: forge.yaml decisions writer",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/forge_yaml.rs:11 `const DECISIONS: &str = \"decisions\";` / crates/forge-app/src/pack/project.rs:42 `obj.entry(\"decisions\")` / crates/forge-packs/src/model/project.rs:289 `value.get(\"decisions\")`",
+   "why": "Key spelled in three places; pack/project.rs writes forge.yaml bypassing forge_yaml.rs."
+  },
+  {
+   "claim": "DUP drift crates/forge-core/src/world/env.rs:15: Forge's release repository",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/world/env.rs:14 `\"https://github.com/mde-pach/claude-forge/releases/download\"` / self_update.rs:14 `cargo install --git https://github.com/mde-pach/claude-forge` / host/hooks.rs:119 `curl -LsSf https://github.com/mde-pach/claude-forge/releases/latest/...`",
+   "why": "Repository URL in three consts, two crates."
+  },
+  {
+   "claim": "DUP smell crates/forge-app/src/hook/mod.rs:51: claude -p entrypoint",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/mod.rs:51 `const PRINT_ENTRYPOINT: &str = \"sdk-cli\";` / hook/review.rs:95 `const UNATTENDED: &[&str] = &[\"sdk-cli\", ...]`",
+   "why": "Same value, same meaning (CLAUDE_CODE_ENTRYPOINT)."
+  },
+  {
+   "claim": "INV7 drift crates/forge-app/src/hook/review.rs:95: Claude Code entrypoint values",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/review.rs:95 `const UNATTENDED: &[&str] = &[\"sdk-cli\", \"sdk-ts\", \"sdk-py\", \"claude-code-github-action\"];`",
+   "why": "Claude Code entrypoint values live in hook/, not host/ (INV7)."
+  },
+  {
+   "claim": "DUP drift crates/forge-apply/src/write.rs:114: Forge's directory in a repository",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-apply/src/write.rs:113 `const FORGE_DIR: &str = \".forge\";` / project.rs:110 `r.join(\".forge\")` / hook/cache.rs:372 `root.join(\".forge\")` / forge-packs/src/source.rs:86 `repo_root.join(\".forge\")`",
+   "why": "No owner of the directory name; verified literals across four crates."
+  },
+  {
+   "claim": "DUP drift crates/forge-app/src/hook/cache.rs:26: .forge directories that are plan inputs",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/cache.rs:25 `const OUTPUT_DIRS: &[&str] = &[\"tools\", \"personal\"];` filter `!OUTPUT_DIRS.iter().any(..)` / crates/forge-packs/src/source.rs:21 `const PROJECT_DIRS: &[&str] = &[\"packs\", \"rules\", ...]`",
+   "why": "Deny-list vs allow-list for the same question; `.forge/scratch/x` hashed by cache, not read by loader (over-invalidation)."
+  },
+  {
+   "claim": "DUP drift crates/forge-packs/src/load/layout.rs:13: item kind directory names",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/load/layout.rs:12 `const RESERVED: &[&str] = &[\"rules\", \"policies\", ...]` / source.rs:21 `PROJECT_DIRS` / layout.rs ItemKind enum `strum(serialize_all = \"lowercase\")`",
+   "why": "Two hand lists of item-kind dirs beside an ItemKind enum that could derive them."
+  },
+  {
+   "claim": "DUP drift crates/forge-apply/src/desired/commit.rs:12: commit-time check command",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-apply/src/desired/commit.rs:12 `exec claude-forge check --changed'` / :15 GIT_HOOK `exec claude-forge check --changed` / diff/blocks.rs:10 `const CHECK_COMMAND: &str = \"claude-forge check\";`",
+   "why": "Three spellings of the commit-time check."
+  },
+  {
+   "claim": "DUP drift crates/forge-core/src/lib.rs:38: Forge's program name",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/lib.rs:38 `pub const PROGRAM: &str = \"claude-forge\";` / commit.rs:12 `command -v claude-forge` / desired/mod.rs:119 `Bash(claude-forge use *)` / servers.rs:413 `exec claude-forge serve mcp`",
+   "why": "Literal program name in consts and format strings despite the owner."
+  },
+  {
+   "claim": "DUP drift crates/forge-apply/src/place.rs:225: shared record file name",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-apply/src/place.rs:225 `pub const SHARED_RECORD: &str = \"forge.lock\";` / forge-launcher/src/pin.rs:13 `const LOCK_FILE: &str = \"forge.lock\";` / desired/mod.rs:115 `\"Edit(forge.lock)\"`",
+   "why": "Three spellings."
+  },
+  {
+   "claim": "DUP drift crates/forge-app/src/host/mod.rs:81: reviewer agent name",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/host/mod.rs:80 `pub(crate) const REVIEWER: &str = \"quality-reviewer\";` / forge-apply/src/desired/mod.rs:122 `pub const REVIEWER_FILE: &str = \"agents/quality-reviewer.md\";`",
+   "why": "Agent name embedded in the path."
+  },
+  {
+   "claim": "INV7 drift crates/forge-apply/src/desired/mod.rs:119: Claude Code permission rules",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-apply/src/desired/mod.rs:115 `&[\"Edit(forge.yaml)\", \"Edit(forge.lock)\", \"Edit(.forge/**)\", ...]` / :119 `const USE_ALLOW: &str = \"Bash(claude-forge use *)\";`",
+   "why": "Claude Code tool names and permission syntax in forge-apply (INV7)."
+  },
+  {
+   "claim": "DUP drift crates/forge-apply/src/desired/norms.rs:21: norms file name prefix",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-apply/src/desired/norms.rs:21 `format!(\"forge-{}\", ...)` / :37 `name.starts_with(\"forge-\") && name.ends_with(\".md\")` / desired/mod.rs:116 `\"Edit(.claude/rules/forge-*.md)\"`",
+   "why": "Prefix/suffix in three places."
+  },
+  {
+   "claim": "DUP smell crates/forge-app/src/hook/budgets.rs:97: seconds per day",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/budgets.rs:97 `const DAY: u64 = 24 * HOUR;` / new_deps/mod.rs:37 `const DAY: u64 = 86_400;` / exec/keys.rs:31 `3 * 86_400` / requirements.rs:18,40 `86_400`",
+   "why": "Smell checked: confirmed."
+  },
+  {
+   "claim": "DUP smell crates/forge-capabilities/src/triggers.rs:19: paragraph separator",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-capabilities/src/triggers.rs:19 `const PART_SEPARATOR: &str = \"\\n\\n\";` / deliver.rs:19 `const BLANK_LINE: &str = \"\\n\\n\";`",
+   "why": "Smell checked: confirmed."
+  },
+  {
+   "claim": "DUP smell crates/forge-extensions/src/support/mod.rs:26: regex compiled once",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/support/mod.rs:23 `macro_rules! regex` (LazyLock+expect) / forge-check/src/exec/shell.rs:107 `static RE: OnceLock<Option<Regex>>` / forge-ecosystems/src/python/environment.rs:88 `static MAPPING: LazyLock<Regex>`",
+   "why": "Smell checked: three idioms confirmed."
+  },
+  {
+   "claim": "DUP drift crates/forge-extensions/src/python/public_api.rs:20: test files role id",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/python/public_api.rs:20 `const TEST_FILES: &str = \"test-files\";` / drf_permissions.rs:23, typescript/public_api.rs:15 same / docs/mentions.rs:20 `const TESTS: &str = \"test-files\";`",
+   "why": "Four private copies."
+  },
+  {
+   "claim": "DUP drift crates/forge-extensions/src/python/public_api.rs:23: public API removal hint",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/python/public_api.rs:23 and typescript/public_api.rs:18 `const MAJOR: &str = \"if the removal is intended for a major version, ask the user to accept this change\";`",
+   "why": "Verbatim copy."
+  },
+  {
+   "claim": "DUP drift crates/forge-extensions/src/kubernetes/manifests.rs:20: helm charts role id",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/kubernetes/manifests.rs:20 `const CHARTS: &str = \"helm-charts\";` / helm/lint.rs:14 `const CHARTS: &str = \"helm-charts\";`",
+   "why": "Copy."
+  },
+  {
+   "claim": "DUP drift crates/forge-ecosystems/src/python/types.rs:58: dependency install directory of a path",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/python/types.rs:58 `const DEPENDENCIES: &'static str = \"/site-packages/\";` / :372 `[\"/site-packages/\", \"/dist-packages/\"]` / type_server.rs:117 `if !inside || loc.uri.contains(L::DEPENDENCIES)`",
+   "why": "Answers differ on dist-packages; effect is only a missed hierarchy cache (performance), so drift is the right severity."
+  },
+  {
+   "claim": "DUP drift crates/forge-ecosystems/src/python/probe.rs:17: site-packages directories of an environment",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/python/probe.rs:17 sysconfig purelib/platlib / reach.rs:266 `std::fs::read_dir(env.join(\"lib\"))...join(\"site-packages\")` / environment.rs:74 `for lib in [\"lib\", \"lib64\"]`",
+   "why": "Three ways, differ on lib64 as stated."
+  },
+  {
+   "claim": "DUP drift crates/forge-tools/src/provision.rs:85: package installer timeout",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/provision.rs:85 `const INSTALL_TIMEOUT: Duration = Duration::from_secs(15 * 60);` / forge-app/src/pack/install.rs:21 `const INSTALL_TIMEOUT: Duration = Duration::from_secs(600);`",
+   "why": "Two limits for running the same provisioned installer through the same runner."
+  },
+  {
+   "claim": "DUP drift crates/forge-launcher/src/lib.rs:34: launched version variable",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-launcher/src/lib.rs:34 `pub const LAUNCHED_VERSION_VAR: &str = \"FORGE_LAUNCHED_VERSION\";` / forge-core/src/world/env.rs:215 `self.get(\"FORGE_LAUNCHED_VERSION\")`",
+   "why": "Copy; launcher and core share no dependency for it."
+  },
+  {
+   "claim": "DUP drift crates/forge-launcher/src/lib.rs:38: background download command",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-launcher/src/lib.rs:38 `pub const BACKGROUND_DOWNLOAD: [&str; 2] = [\"internal\", \"download-forge\"];` / crates/forge-cli/src/cli.rs:242 `DownloadForge {` (clap kebab-case derived)",
+   "why": "Two spellings with nothing in code tying them."
+  },
+  {
+   "claim": "DUP drift crates/forge-launcher/src/command.rs:7: session-start hook name",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-launcher/src/command.rs:7 `const SESSION_START: &str = \"session-start\";` / host/hooks.rs:52,127,141 `\"session-start\"`",
+   "why": "Copy."
+  },
+  {
+   "claim": "DUP drift crates/forge-guard/src/line/mod.rs:40: setup-only shell statements",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-guard/src/line/mod.rs:39 `pub const SETUP: &[&str] = &[\"cd\", \"pushd\", \"popd\", \"export\", \"declare\", ...]` / :31 `CHDIR = &[\"cd\", \"pushd\"]` / :37 `DECLARE`",
+   "why": "Restated, not composed."
+  },
+  {
+   "claim": "DUP drift crates/forge-check/src/policy.rs:249: default enforcement timeout",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/policy.rs:249 `const ACTION_TIMEOUT: Duration = Duration::from_secs(300);` / forge-packs/src/load/items/enforce.rs:249 `const DEFAULT_TIMEOUT_SECS: u32 = 300;`",
+   "why": "Two owners of the 08.6 default."
+  },
+  {
+   "claim": "DUP drift crates/forge-services/src/mcp/mod.rs:23: start.args project placeholder",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-services/src/mcp/mod.rs:22 `const PROJECT: &str = \"{project}\";` / forge-app/src/servers.rs:408 `if a == \"{project}\"`",
+   "why": "Copy across crates."
+  },
+  {
+   "claim": "LIT smell crates/forge-tools/src/served.rs:19: served tool default server wait",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/served.rs:19 `const ASK_LIMIT: Duration = Duration::from_secs(60);` / forge-services/src/policy.rs:58 `language_request: Duration::from_secs(60)`",
+   "why": "Smell checked: plausible LIT."
+  },
+  {
+   "claim": "LIT smell crates/forge-capabilities/src/selector.rs:153: selector prompt wording",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-capabilities/src/selector.rs:153 `const SITUATION: &str = \"A user is working with a coding agent...\"` beside data/selector.yaml (protocol, endpoint, model)",
+   "why": "Smell checked: confirmed."
+  },
+  {
+   "claim": "INV7 drift crates/forge-capabilities/src/digest.rs:104: Claude Code own prompt markers",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-capabilities/src/digest.rs:104 `const CLAUDE_CODE_MESSAGES: &[&str] = &[\"<local-command\", \"<command-name>\", ...]`",
+   "why": "Transcript knowledge outside host (INV7)."
+  },
+  {
+   "claim": "VIS smell crates/forge-apply/src/place.rs:11: public surface of consts",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-apply/src/place.rs:11 `pub const CLAUDE_PREFIX` used only at place.rs:87,93; record.rs:16 HEADER only at :520; GIT_HOOK only commit.rs:82",
+   "why": "Checked all 14 by grep: none used outside its file. List is incomplete: see missed VIS."
+  },
+  {
+   "claim": "VIS smell crates/forge-tests/src/serve.rs:17: public surface of harness consts",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/serve.rs:17 `pub const START_SECS: u64 = 60;`",
+   "why": "Not re-verified individually (smell); harness only."
+  },
+  {
+   "claim": "DUP smell crates/forge-app/src/check.rs:53: forge subcommand names",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/check.rs:53 `const AGENT_COMMANDS: &[&str] = &[\"activate\", \"exec\", \"hook\", \"internal\", \"serve\", \"types\", \"use\", \"pack\"];` / forge-launcher/src/command.rs:41 `Some(\"exec\" | \"internal\" | \"serve\" | \"types\" | \"self\")`",
+   "why": "Smell checked: confirmed."
+  },
+  {
+   "claim": "DUP smell crates/forge-ecosystems/src/python/mod.rs:202: manifest file names",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/python/mod.rs:202 `const PYPROJECT: &str = \"pyproject.toml\";`",
+   "why": "Smell checked: confirmed."
+  },
+  {
+   "claim": "DR9 smell crates/forge-tools/src/provision.rs:401: install-complete marker file",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/provision.rs:401 `PinSource::Package(_) => dir.join(MARKER).is_file() && is_executable(&exe)` / forge-app/src/pack/install.rs:133 `if !marker.is_file()` (key written at :158, never read back)",
+   "why": "DR9: existence alone decides completeness; install.rs's key content is unused because the dir name is the hash."
+  },
+  {
+   "claim": "completeness: every const/static found by the grep has an item",
+   "verdict": "confirmed",
+   "evidence": "grep -rn over crates/*/src gives 363 lines; 362 items match path:line+name exactly; the extra hit crates/forge-app/src/host/hooks.rs:44 is `const fn row(...)`, not a const item",
+   "why": "No missing item. The 45 forge-tests consts are included although the task excluded that crate; harmless."
+  },
+  {
+   "claim": "items cite finding ids F1..F38 that the findings file does not carry",
+   "verdict": "confirmed",
+   "evidence": "close/c06-consts.items.jsonl e.g. `\"verdict\": \"finding: F18 DUP/smell\", \"why\": \"F18: regex compiled once\"`, while findings line 18 is the paragraph separator; findings lines have no id field",
+   "why": "Cross-reference only by concept text; the DR9 finding (39th) is referenced by no item. Reporting defect, not a code finding."
+  },
+  {
+   "claim": "ok: OUTPUT/fine verdicts sampled (\u22651 in 4): DECLINED, PROJECT_FILE, TRIGGER_HOOK, WAKE_EXIT, COPIES, TYPES_STEM, CHECK_OP/WRITE_OP, condor/tflint/squawk DATA vs tool ids, PATCH, PYTHONPATH, selector status codes, SHIPPED_NAME, LATEST_LIMIT, REPLY_LIMIT, CONTENT_LIMIT, COPY_LIMIT_BYTES, BODY_LIMIT, SUMS_LIMIT, DOWNLOAD_TIMEOUT, STALL_TIMEOUT, CLAUDE_CODE_MIN, OTHER_TOOLS, PATH_KEYS, OSC9_TERMINALS, ECOSYSTEM pypi, LANGUAGE python, forge-tests fixtures",
+   "verdict": "confirmed",
+   "evidence": "e.g. crates/forge-check/src/functions/locks.rs:22 `const CHECK_OP: &str = \"lock-check\";` is the engine-named op contract that packs/python/uv/tools/uv.yaml:52 implements; crates/forge-services/src/server.rs:31 TYPES_STEM and hook/runtime/types.rs:33 COPIES share \"types\" with different meanings",
+   "why": "These are fine; exceptions found among the 'ok' verdicts are listed under missed (COOLDOWN meaning, HOOK_WAITS, MARKER/DEFAULT_THRESHOLD VIS, REVIEW_MODEL/EFFORT, hooks.json/tool-versions.json)."
+  },
+  {
+   "claim": "ok: crates/forge-capabilities/src/select.rs:11 DEFAULT_THRESHOLD 'single definition; others refer to it by name'",
+   "verdict": "refuted",
+   "evidence": "crates/forge-capabilities/src/lib.rs:38 `pub use select::{DEFAULT_THRESHOLD, Decision, Verdict};`; grep finds no use outside forge-capabilities/src (only README)",
+   "why": "pub and re-exported but used only in select.rs:15: VIS (DR16)."
+  },
+  {
+   "claim": "ok/F16-only: crates/forge-check/src/exec/keys.rs:31 COOLDOWN_SECONDS filed only as 'seconds per day'",
+   "verdict": "refuted",
+   "evidence": "keys.rs:30 `/// Forge's release cooldown (at_least: cooldown)` `const COOLDOWN_SECONDS: u64 = 3 * 86_400;` / packs/supply-chain/rules/new-npm-dep-exists.yaml:6 `cooldown_seconds: 259200`",
+   "why": "Its meaning (Forge's release cooldown) is also defined in pack data: a DUP the closer missed."
+  },
+  {
+   "claim": "ok: crates/forge-app/src/hook/runtime/types.rs:30 HOOK_WAITS",
+   "verdict": "refuted",
+   "evidence": "types.rs:30 `const HOOK_WAITS: Waits = Waits { ping: Duration::from_millis(300), question: Duration::from_secs(2), ..WAITS };` / budgets.rs `types_answer: Duration::from_secs(120)`, `types_start: Duration::from_secs(5)`; types.rs:206 `Waits { question: live.budgets.types_answer, ..HOOK_WAITS }`",
+   "why": "The hook's type-service waits are split between Budgets and a private const; DR13 names Budgets as the owner."
+  },
+  {
+   "claim": "ok: crates/forge-app/src/hook/notes.rs:16 FILE and crates/forge-tools/src/versions.rs:18 FILE",
+   "verdict": "refuted",
+   "evidence": "notes.rs:46 `home.notes_dir(repo).join(FILE)`; versions.rs:71 `home.facts_dir().join(FILE)`; Home itself names memory (home.rs:235), record.toml (:250), verdicts.log (:260), capabilities.log (:270)",
+   "why": "forge-core owns state paths (ARCHITECTURE Owns table); these state file names live in consumers."
+  },
+  {
+   "claim": "ok: crates/forge-app/src/pipeline.rs:49-50 REVIEW_MODEL/REVIEW_EFFORT",
+   "verdict": "refuted",
+   "evidence": "pipeline.rs:48 `/// The default reviewer model and effort (10.37).` `const REVIEW_MODEL: &str = \"inherit\"; const REVIEW_EFFORT: &str = \"medium\";`",
+   "why": "Claude Code subagent model/effort values outside host, same class as the closer's INV7 on entrypoint values."
+  }
+ ],
+ "missed": [
+  {
+   "code": "DUP",
+   "family": "pack-data",
+   "concept": "release cooldown",
+   "at": "crates/forge-check/src/exec/keys.rs:31",
+   "others": [
+    "packs/supply-chain/rules/new-npm-dep-exists.yaml:6",
+    "packs/supply-chain/rules/new-pypi-dep-exists.yaml:6",
+    "packs/typescript/pnpm/rules/release-age.yaml:1",
+    "packs/typescript/bun/rules/release-age.yaml:1"
+   ],
+   "what": "Forge's release cooldown (3 days) is an engine const that `at_least: cooldown` reads, and is restated in pack data: the supply-chain rules pass cooldown_seconds: 259200 to new-deps, and release-age rule descriptions state '3 days'. Changing the cooldown in the engine leaves the new-deps findings and the descriptions on 3 days; nothing ties them. The value is also a number in engine logic rather than policy or pack data (DR13).",
+   "evidence": "keys.rs:31 `const COOLDOWN_SECONDS: u64 = 3 * 86_400;` / new-npm-dep-exists.yaml:6 `with: {ecosystem: npm, cooldown_seconds: 259200}`",
+   "severity": "drift",
+   "verdict": "confirmed",
+   "gap": "G6b"
+  },
+  {
+   "code": "DR13",
+   "family": "hooks-session",
+   "concept": "hook's type-service waits",
+   "at": "crates/forge-app/src/hook/runtime/types.rs:30",
+   "others": [
+    "crates/forge-app/src/hook/budgets.rs:84",
+    "crates/forge-app/src/hook/budgets.rs:123"
+   ],
+   "what": "The waits of a hook asking the type service are split: answer and start waits are Budgets fields (spec 09's table), while ping and question waits are a private const in the hook runtime, mixed into the budget at types.rs:206. The hook's numbers have one owner (Budgets) per DR13.",
+   "evidence": "types.rs:30 `const HOOK_WAITS: Waits = Waits { ping: Duration::from_millis(300), question: Duration::from_secs(2), ..WAITS };` / types.rs:206 `Waits { question: live.budgets.types_answer, ..HOOK_WAITS }`",
+   "severity": "smell",
+   "verdict": "confirmed",
+   "gap": "G6b"
+  },
+  {
+   "code": "VIS",
+   "family": "tool-resolution-provision",
+   "concept": "public surface of consts",
+   "at": "crates/forge-tools/src/provision.rs:39",
+   "others": [
+    "crates/forge-capabilities/src/select.rs:11",
+    "crates/forge-capabilities/src/lib.rs:38"
+   ],
+   "what": "Two pub consts missing from the closer's VIS list: MARKER is pub in a pub module but used only in provision.rs; DEFAULT_THRESHOLD is pub and re-exported from the crate root but used only in select.rs.",
+   "evidence": "provision.rs:39 `pub const MARKER: &str = \".forge-installed\";` (uses :401, :622) / lib.rs:38 `pub use select::{DEFAULT_THRESHOLD, Decision, Verdict};`",
+   "severity": "smell",
+   "verdict": "confirmed",
+   "gap": "G6b"
+  },
+  {
+   "code": "INV7",
+   "family": "hooks-session",
+   "concept": "reviewer agent model and effort",
+   "at": "crates/forge-app/src/pipeline.rs:49",
+   "others": [
+    "crates/forge-app/src/pipeline.rs:50"
+   ],
+   "what": "Claude Code subagent frontmatter values (model `inherit`, effort `medium`) are defaulted in forge-app's pipeline, outside the host module that INV7 makes the only place knowing Claude Code.",
+   "evidence": "pipeline.rs:49 `const REVIEW_MODEL: &str = \"inherit\";` pipeline.rs:50 `const REVIEW_EFFORT: &str = \"medium\";`",
+   "severity": "smell",
+   "verdict": "confirmed",
+   "gap": "G6b"
+  },
+  {
+   "code": "DRIFT",
+   "family": "state-cache",
+   "concept": "state file path",
+   "at": "crates/forge-app/src/hook/notes.rs:16",
+   "others": [
+    "crates/forge-tools/src/versions.rs:18",
+    "crates/forge-core/src/world/home.rs:235",
+    "crates/forge-core/src/world/home.rs:260"
+   ],
+   "what": "ARCHITECTURE gives forge-core the state paths, and Home names some state files itself (memory, record.toml, verdicts.log, capabilities.log), but the notes file and the tool-versions file are named by consts in their consumers and joined onto a Home directory. The closer judged both consts ok.",
+   "evidence": "notes.rs:16 `const FILE: &str = \"hooks.json\";` :46 `home.notes_dir(repo).join(FILE)` / versions.rs:18 `const FILE: &str = \"tool-versions.json\";` :71 `home.facts_dir().join(FILE)`",
+   "severity": "drift",
+   "verdict": "confirmed",
+   "gap": "G6b"
+  }
+ ]
+}

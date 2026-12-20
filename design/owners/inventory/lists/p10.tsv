@@ -1,0 +1,171 @@
+id	file	line	end	label	role	vis	code_lines	in_callers	uncalled
+2584	crates/forge-guard/src/answer.rs	21	23	Reason::new	product	pub	3	4	false
+2585	crates/forge-guard/src/answer.rs	27	32	Reason::fmt	product		6	0	false
+2586	crates/forge-guard/src/answer.rs	45	50	Origin::fmt	product		6	0	false
+2587	crates/forge-guard/src/answer.rs	77	82	Answer::verdict	product	pub	6	0	false
+2588	crates/forge-guard/src/answer.rs	86	91	strength	product		6	1	false
+2589	crates/forge-guard/src/answer.rs	95	100	precedence	product	pub	6	2	false
+2590	crates/forge-guard/src/behaviour.rs	24	26	Moment::after	product	pub	3	2	false
+2591	crates/forge-guard/src/behaviour.rs	53	59	BehaviourState::is_quiet	product		7	1	false
+2592	crates/forge-guard/src/behaviour.rs	85	91	names_file	product		7	2	false
+2593	crates/forge-guard/src/behaviour.rs	94	96	inert	product		3	1	false
+2594	crates/forge-guard/src/behaviour.rs	99	101	command_names_file	product		3	1	false
+2595	crates/forge-guard/src/behaviour.rs	104	125	call_holds	product		22	1	false
+2596	crates/forge-guard/src/behaviour.rs	128	137	classify	product	pub(crate)	10	0	false
+2597	crates/forge-guard/src/behaviour.rs	140	179	step	product	pub(crate)	40	0	false
+2598	crates/forge-guard/src/context.rs	25	27	Surroundings::exists	product		3	0	false
+2599	crates/forge-guard/src/context.rs	30	33	Surroundings::is_executable	product		4	1	false
+2600	crates/forge-guard/src/context.rs	60	62	Context::in_repo	product	pub(crate)	3	1	false
+2601	crates/forge-guard/src/context.rs	65	71	Context::shown	product	pub(crate)	7	0	false
+2602	crates/forge-guard/src/context.rs	74	77	Context::absolute	product	pub(crate)	4	2	false
+2603	crates/forge-guard/src/decider/discard.rs	15	53	discarded	product		37	1	false
+2604	crates/forge-guard/src/decider/discard.rs	56	58	covers	product		3	1	false
+2605	crates/forge-guard/src/decider/discard.rs	62	75	decide	product	pub(super)	14	0	false
+2606	crates/forge-guard/src/decider/ephemeral.rs	27	38	decide	product	pub(super)	12	0	false
+2607	crates/forge-guard/src/decider/ephemeral.rs	41	64	finding	product		24	1	false
+2608	crates/forge-guard/src/decider/ephemeral.rs	68	85	names_launcher	product		18	1	false
+2609	crates/forge-guard/src/decider/ephemeral.rs	87	105	dynamic_name	product		19	1	false
+2610	crates/forge-guard/src/decider/ephemeral.rs	107	122	installed	product		16	1	false
+2611	crates/forge-guard/src/decider/ephemeral.rs	124	136	at	product		13	3	false
+2612	crates/forge-guard/src/decider/ephemeral.rs	144	146	bare_name	product		3	2	false
+2613	crates/forge-guard/src/decider/ephemeral.rs	151	171	Launch::operand	product		21	3	false
+2614	crates/forge-guard/src/decider/ephemeral.rs	173	187	Launch::launcher	product		15	0	false
+2615	crates/forge-guard/src/decider/ephemeral.rs	189	206	Launch::classify	product		18	2	false
+2616	crates/forge-guard/src/decider/ephemeral.rs	208	232	Launch::initializer	product		25	1	false
+2617	crates/forge-guard/src/decider/ephemeral.rs	235	240	Launch::module	product		6	1	false
+2618	crates/forge-guard/src/decider/mod.rs	29	31	Found::detail	product		3	0	false
+2619	crates/forge-guard/src/decider/mod.rs	63	65	builtins	product	pub	3	2	false
+2620	crates/forge-guard/src/decider/mod.rs	69	72	run	product	pub(crate)	4	1	false
+2621	crates/forge-guard/src/decider/mod.rs	76	78	installs	product	pub	3	0	false
+2622	crates/forge-guard/src/decider/package.rs	51	54	Install::has	product	pub	4	0	false
+2623	crates/forge-guard/src/decider/package.rs	57	59	Install::changes_project	product		3	2	false
+2624	crates/forge-guard/src/decider/package.rs	63	65	is_local	product		3	1	false
+2625	crates/forge-guard/src/decider/package.rs	70	83	other_environment	product		14	1	false
+2626	crates/forge-guard/src/decider/package.rs	86	127	install_at	product		42	2	false
+2627	crates/forge-guard/src/decider/package.rs	130	132	outside_repo	product		3	2	false
+2628	crates/forge-guard/src/decider/package.rs	135	141	inside	product		7	3	false
+2629	crates/forge-guard/src/decider/package.rs	144	150	installs	product	pub(super)	7	3	false
+2630	crates/forge-guard/src/decider/package.rs	152	158	list	product	pub(crate)	7	5	false
+2631	crates/forge-guard/src/decider/package.rs	161	165	package_add	product	pub(super)	5	0	true
+2632	crates/forge-guard/src/decider/package.rs	168	194	manager_detail	product		27	1	false
+2633	crates/forge-guard/src/decider/package.rs	197	250	bypass_at	product		54	1	false
+2634	crates/forge-guard/src/decider/package.rs	253	273	declared_detail	product		20	1	false
+2635	crates/forge-guard/src/decider/package.rs	277	295	package_manager	product	pub(super)	19	0	true
+2636	crates/forge-guard/src/guard.rs	42	44	FreshSession::state	product		3	1	false
+2637	crates/forge-guard/src/guard.rs	107	147	Guard::new	product	pub	41	3	false
+2638	crates/forge-guard/src/guard.rs	150	152	Guard::models	product	pub	3	1	false
+2639	crates/forge-guard/src/guard.rs	155	157	Guard::parse	product	pub	3	0	false
+2640	crates/forge-guard/src/guard.rs	160	162	Guard::has_behaviours	product	pub	3	0	true
+2641	crates/forge-guard/src/guard.rs	166	204	Guard::decide	product	pub	39	1	false
+2642	crates/forge-guard/src/guard.rs	207	238	Guard::controls	product		31	1	false
+2643	crates/forge-guard/src/guard.rs	241	253	Guard::guard_holds	product		13	1	false
+2644	crates/forge-guard/src/guard.rs	257	266	permission_holds	product		10	1	false
+2645	crates/forge-guard/src/line/args.rs	31	39	Opt::letters	product		9	1	false
+2646	crates/forge-guard/src/line/args.rs	66	68	Options::takes_value	product		3	1	false
+2647	crates/forge-guard/src/line/args.rs	70	72	Options::plus	product		3	1	false
+2648	crates/forge-guard/src/line/args.rs	74	76	Options::clusters	product		3	1	false
+2649	crates/forge-guard/src/line/args.rs	80	118	tokens	product	pub(crate)	38	7	false
+2650	crates/forge-guard/src/line/args.rs	131	141	Args::read	product	pub(crate)	11	3	false
+2651	crates/forge-guard/src/line/args.rs	145	165	Args::has	product	pub(crate)	21	0	false
+2652	crates/forge-guard/src/line/args.rs	170	173	Opt::is	product	pub(crate)	4	0	false
+2653	crates/forge-guard/src/line/call.rs	35	79	Call::at	product	pub	45	5	false
+2654	crates/forge-guard/src/line/call.rs	82	84	Call::subcommand	product	pub	3	0	false
+2655	crates/forge-guard/src/line/call.rs	87	94	Call::does	product	pub	8	4	false
+2656	crates/forge-guard/src/line/call.rs	97	102	Call::options	product	pub	6	5	false
+2657	crates/forge-guard/src/line/call.rs	105	110	Call::exec	product	pub	6	0	false
+2658	crates/forge-guard/src/line/call.rs	113	118	Call::launcher	product	pub	6	0	false
+2659	crates/forge-guard/src/line/call.rs	121	128	Call::runs_binary	product	pub	8	1	false
+2660	crates/forge-guard/src/line/call.rs	134	144	runs_at	product	pub(crate)	11	1	false
+2661	crates/forge-guard/src/line/call.rs	148	159	command_after	product		12	1	false
+2662	crates/forge-guard/src/line/call.rs	164	189	runs_stdin	product	pub(crate)	23	1	false
+2663	crates/forge-guard/src/line/lex.rs	11	15	split	product	pub(crate)	5	1	false
+2664	crates/forge-guard/src/line/lex.rs	40	51	Lexer::end_word	product		12	3	false
+2665	crates/forge-guard/src/line/lex.rs	54	77	Lexer::end_command	product		24	3	false
+2666	crates/forge-guard/src/line/lex.rs	79	82	Lexer::push	product		4	0	false
+2667	crates/forge-guard/src/line/lex.rs	84	93	Lexer::run	product		10	0	false
+2668	crates/forge-guard/src/line/lex.rs	96	98	Lexer::at	product		3	0	false
+2669	crates/forge-guard/src/line/lex.rs	101	103	Lexer::line_end	product		3	2	false
+2670	crates/forge-guard/src/line/lex.rs	105	113	Lexer::single_quoted	product		9	1	false
+2671	crates/forge-guard/src/line/lex.rs	115	127	Lexer::double_quoted	product		13	1	false
+2672	crates/forge-guard/src/line/lex.rs	129	170	Lexer::plain	product		42	1	false
+2673	crates/forge-guard/src/line/lex.rs	173	205	Lexer::redirect	product		32	1	false
+2674	crates/forge-guard/src/line/lex.rs	208	224	Lexer::heredoc	product		17	0	false
+2675	crates/forge-guard/src/line/lex.rs	227	245	Lexer::heredoc_bodies	product		19	1	false
+2676	crates/forge-guard/src/line/mod.rs	57	62	Dir::known	product	pub	6	1	false
+2677	crates/forge-guard/src/line/mod.rs	78	80	Word::plain	product	pub	3	4	false
+2678	crates/forge-guard/src/line/mod.rs	94	98	Redirect::writes_file	product	pub	5	2	false
+2679	crates/forge-guard/src/line/mod.rs	136	138	SimpleCommand::effective	product	pub	3	4	false
+2680	crates/forge-guard/src/line/mod.rs	141	143	SimpleCommand::name_at	product	pub	3	10	false
+2681	crates/forge-guard/src/line/mod.rs	146	148	SimpleCommand::names	product	pub	3	0	false
+2682	crates/forge-guard/src/line/mod.rs	151	166	SimpleCommand::text_from	product	pub	16	1	false
+2683	crates/forge-guard/src/line/mod.rs	202	204	Line::parse	product	pub	3	7	false
+2684	crates/forge-guard/src/line/mod.rs	207	209	Line::next_stage	product	pub	3	1	false
+2685	crates/forge-guard/src/line/mod.rs	212	214	Line::variable	product	pub	3	1	false
+2686	crates/forge-guard/src/line/mod.rs	219	236	chdir	product	pub	17	3	false
+2687	crates/forge-guard/src/line/mod.rs	239	247	is_assignment	product	pub(crate)	9	1	false
+2688	crates/forge-guard/src/line/mod.rs	250	252	basename	product	pub	3	9	false
+2689	crates/forge-guard/src/line/mod.rs	255	257	is_option	product	pub(crate)	3	2	false
+2690	crates/forge-guard/src/line/walk.rs	20	33	tree	product		14	1	false
+2691	crates/forge-guard/src/line/walk.rs	38	47	brace_scan_overreads	product		10	1	false
+2692	crates/forge-guard/src/line/walk.rs	49	62	parse	product	pub(super)	14	1	false
+2693	crates/forge-guard/src/line/walk.rs	74	76	Raw::words	product		3	1	false
+2694	crates/forge-guard/src/line/walk.rs	109	117	Walker::script	product		9	2	false
+2695	crates/forge-guard/src/line/walk.rs	119	128	Walker::fallback	product		10	1	false
+2696	crates/forge-guard/src/line/walk.rs	132	145	Walker::nested	product		14	3	false
+2697	crates/forge-guard/src/line/walk.rs	147	169	Walker::stmt	product		22	5	false
+2698	crates/forge-guard/src/line/walk.rs	171	175	Walker::children	product		5	2	false
+2699	crates/forge-guard/src/line/walk.rs	177	181	Walker::new_pipeline	product		5	3	false
+2700	crates/forge-guard/src/line/walk.rs	185	194	Walker::stage	product		10	3	false
+2701	crates/forge-guard/src/line/walk.rs	196	204	Walker::pipeline	product		9	1	false
+2702	crates/forge-guard/src/line/walk.rs	206	210	Walker::assignment	product		5	3	false
+2703	crates/forge-guard/src/line/walk.rs	214	240	Walker::declaration	product		27	1	false
+2704	crates/forge-guard/src/line/walk.rs	242	277	Walker::command	product		35	0	false
+2705	crates/forge-guard/src/line/walk.rs	280	282	index	product		3	3	false
+2706	crates/forge-guard/src/line/walk.rs	284	287	named	product		4	2	false
+2707	crates/forge-guard/src/line/walk.rs	289	291	text	product		3	8	false
+2708	crates/forge-guard/src/line/walk.rs	293	295	slice	product		3	2	false
+2709	crates/forge-guard/src/line/walk/redirect.rs	16	47	Walker::redirected	product	pub(super)	31	1	false
+2710	crates/forge-guard/src/line/walk/redirect.rs	52	83	Walker::body_with	product		32	2	false
+2711	crates/forge-guard/src/line/walk/redirect.rs	85	111	Walker::heredoc	product		26	0	false
+2712	crates/forge-guard/src/line/walk/redirect.rs	113	116	Walker::herestring	product	pub(super)	4	2	false
+2713	crates/forge-guard/src/line/walk/redirect.rs	118	137	Walker::file_redirect	product	pub(super)	20	3	false
+2714	crates/forge-guard/src/line/walk/run.rs	10	63	Walker::emit	product	pub(super)	50	5	false
+2715	crates/forge-guard/src/line/walk/run.rs	68	87	Walker::wrapped	product		20	1	false
+2716	crates/forge-guard/src/line/walk/run.rs	90	102	Walker::moves_to	product		13	1	false
+2717	crates/forge-guard/src/line/walk/run.rs	105	139	Walker::runs	product		35	1	false
+2718	crates/forge-guard/src/line/walk/run.rs	142	146	Walker::piped_into	product		5	1	false
+2719	crates/forge-guard/src/line/walk/run.rs	166	185	given	product		20	1	false
+2720	crates/forge-guard/src/line/walk/run.rs	189	200	piped_text	product		12	1	false
+2721	crates/forge-guard/src/line/walk/run.rs	204	212	assignments	product		9	1	false
+2722	crates/forge-guard/src/line/walk/run.rs	215	225	between	product		11	1	false
+2723	crates/forge-guard/src/line/walk/run.rs	227	229	join_texts	product		3	1	false
+2724	crates/forge-guard/src/line/walk/word.rs	10	14	Walker::word	product	pub(super)	5	6	false
+2725	crates/forge-guard/src/line/walk/word.rs	16	43	Walker::word_parts	product		26	2	false
+2726	crates/forge-guard/src/line/walk/word.rs	46	59	Walker::concatenation	product		14	1	false
+2727	crates/forge-guard/src/line/walk/word.rs	62	71	Walker::substitution	product		10	2	false
+2728	crates/forge-guard/src/line/walk/word.rs	74	76	strip	product		3	1	false
+2729	crates/forge-guard/src/line/walk/word.rs	79	93	unescape_bare	product		15	2	false
+2730	crates/forge-guard/src/line/walk/word.rs	96	116	unescape_dquoted	product		21	1	false
+2731	crates/forge-guard/src/line/walk/word.rs	119	137	unescape_ansi	product		19	1	false
+2732	crates/forge-guard/src/matcher.rs	16	18	Holds::matches	product		3	0	false
+2733	crates/forge-guard/src/matcher.rs	22	70	CommandMatcher::positions	product		46	1	false
+2734	crates/forge-guard/src/matcher.rs	73	75	assigns_any	product		3	1	false
+2735	crates/forge-guard/src/matcher.rs	78	80	sets_any	product		3	1	false
+2736	crates/forge-guard/src/matcher.rs	83	89	exports_any	product		7	2	false
+2737	crates/forge-guard/src/matcher.rs	91	102	holds_at	product		12	1	false
+2738	crates/forge-guard/src/matcher.rs	105	124	args_hold	product		20	1	false
+2739	crates/forge-guard/src/matcher.rs	133	135	Read::takes_value	product		3	0	false
+2740	crates/forge-guard/src/matcher.rs	137	139	Read::plus	product		3	0	false
+2741	crates/forge-guard/src/matcher.rs	141	143	Read::clusters	product		3	0	false
+2742	crates/forge-guard/src/matcher.rs	148	150	named	product		3	1	false
+2743	crates/forge-guard/src/model.rs	24	26	CommandModels::none	product	pub	3	1	false
+2744	crates/forge-guard/src/model.rs	29	31	CommandModels::from_catalog	product	pub	3	3	false
+2745	crates/forge-guard/src/model.rs	34	57	CommandModels::new	product	pub	23	2	false
+2746	crates/forge-guard/src/model.rs	61	63	CommandModels::get	product	pub	3	0	false
+2747	crates/forge-guard/src/model.rs	67	73	CommandModels::versioned_base	product	pub	7	2	false
+2748	crates/forge-guard/src/model.rs	75	77	CommandModels::exact	product		3	2	false
+2749	crates/forge-guard/src/model.rs	80	82	CommandModels::iter	product	pub	3	0	false
+2750	crates/forge-guard/src/model.rs	85	92	CommandModels::managing	product	pub	8	1	false
+2751	crates/forge-guard/src/permission.rs	78	108	PermissionRule::parse	product	pub(crate)	31	1	false
+2752	crates/forge-guard/src/permission.rs	111	149	PermissionRule::matches	product	pub(crate)	38	0	false
+2753	crates/forge-guard/src/permission.rs	151	170	PermissionRule::path_matches	product		20	1	false

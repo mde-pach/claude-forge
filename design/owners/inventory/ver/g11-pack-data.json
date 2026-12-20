@@ -1,0 +1,1049 @@
+{
+ "verdicts": [
+  {
+   "claim": "finding[9] DUP/defect packs/typescript/nextjs/react/rules/client-hooks.yaml:16: client-hooks tests for 'use client' without nthChild: 1 and without the ;?$ anchor; every sibling requires the first statement to be exactly the directive.",
+   "verdict": "confirmed",
+   "evidence": "packs/typescript/nextjs/react/rules/client-hooks.yaml:16 has: {kind: expression_statement, regex: \"^[\\\"']use client[\\\"']\"} (no nthChild); client-env-public-only.yaml:12 has nthChild: 1 and ;?$",
+   "why": "Any 'use client' statement anywhere in program exempts the file; directive after an import is exempted, siblings require first statement."
+  },
+  {
+   "claim": "finding[77] DUP/defect packs/typescript/prisma/rules/migration-lint.yaml:2: The roles prisma-migration-sql and prisma-migrations follow package.json prisma.schema, and destructive-migration (through prisma-drops) uses the role. migration-lint, migration-present, validate and the prisma tool comm",
+   "verdict": "confirmed",
+   "evidence": "prisma/rules/migration-lint.yaml:2,7,9 literal prisma/migrations; validate.yaml:6 when_changed [prisma/schema.prisma]; tools/prisma.yaml:43 migrations-check [--from-migrations, prisma/migrations, --to-schema, prisma/schema.prisma]; roles/prisma-migration-sql.yaml:5-8 reads package.json prisma.schema",
+   "why": "Role follows configured schema dir, the rules and the tool op do not."
+  },
+  {
+   "claim": "finding[82] DUP/defect packs/typescript/roles/js-test-files.yaml:2: Three test roles disagree. js-test-files has '**/*.test.*', '**/*.spec.*', '**/__tests__/**' and e2e/** (any extension). ts-tests has only {test,spec}.{ts,\u2026} and __tests__. e2e-tests has e2e/** and tests/e2e/**. Rules al",
+   "verdict": "confirmed",
+   "evidence": "playwright/rules/axe.yaml:6 git ls-files ... -- 'e2e/*' '*.spec.*'; roles/e2e-tests.yaml:2 files [e2e/**, tests/e2e/**]",
+   "why": "tests/e2e/a11y.test.ts not matched by either pathspec. Correction: git pathspec '*' crosses '/', so 'e2e/*' is not top-level only; it is root-anchored, which is what misses tests/e2e."
+  },
+  {
+   "claim": "finding[86] DUP/defect packs/typescript/vitest/rules/no-tautological-expect.yaml:14: The playwright copy matches expect and expect.soft (regex ^expect(\\.soft)?$). The vitest copy matches only ^expect$, though Vitest has expect.soft too.",
+   "verdict": "confirmed",
+   "evidence": "vitest/rules/no-tautological-expect.yaml:14 regex \"^expect$\" vs playwright/rules/no-tautological-expect.yaml:14 \"^expect(\\\\.soft)?$\"",
+   "why": "Vitest supports expect.soft; vitest copy misses it."
+  },
+  {
+   "claim": "finding[91] DUP/defect packs/typescript/vite/rules/no-public-secret-env.yaml:8: Vite's three copies use SECRET|PRIVATE|PASSWORD|SERVICE_ROLE|DATABASE_URL. Nuxt's rule also catches token, api key, access/auth key, credential and dsn, and allows publishable/public/anon/site key.",
+   "verdict": "confirmed",
+   "evidence": "vite/rules/no-public-secret-env.yaml:8 VITE_[A-Z0-9_]*(SECRET|PRIVATE|PASSWORD|SERVICE_ROLE|DATABASE_URL); vue/nuxt/rules/no-public-secret.yaml:8 (?i)(secret|...|token|api_?key|...)",
+   "why": "VITE_OPENAI_API_KEY / VITE_GITHUB_TOKEN unmatched by vite lists."
+  },
+  {
+   "claim": "finding[112] DUP/defect packs/python/adal/pack.yaml:13: 14 guides write `uv add X` / `uv remove Y` as text, whatever the project's manager. The command models already hold each manager's add command (manager.add). The poetry, pdm and pipenv packs tell the agent to use their o",
+   "verdict": "confirmed",
+   "evidence": "packs/python/adal/pack.yaml:13 '`uv add msal`, `uv remove adal`'; python/poetry/commands/poetry.yaml:7 add: \"poetry add\"; poetry/pack.yaml:6 norm",
+   "why": "Guide text hard-codes uv regardless of manager."
+  },
+  {
+   "claim": "finding[113] DUP/defect packs/python/pdm/commands/pdm.yaml:13: uv add's value-option list (--group -G --optional --extra --package --index --rev --tag --branch --source --python -p --directory --project -r --requirements --constraints -c --marker -m --bounds --categories --suffix --",
+   "verdict": "confirmed",
+   "evidence": "python/poetry/commands/poetry.yaml:13 value list == python/uv/commands/uv.yaml:23 verbatim; poetry.yaml:23 and commands/hatch.yaml:5 run value [-n, --name, -p, --prefix, -e, --environment] == commands/conda.yaml:13",
+   "why": "Copy confirmed. Nuance: the shared add list is a union of several managers' options (--categories pipenv, --pip-args pipx, --suffix), not uv's own; and on Poetry 2 --optional does take a value (poetry/pack.yaml:39 says so), so the stated input holds on Poetry 1 only."
+  },
+  {
+   "claim": "finding[117] DUP/defect packs/python/isort/pack.yaml:5: Three mechanisms answer one question. flake8 and mypy use `replaces:`. black works through python/format's `when: not packs: [python/black]`. isort works through python/lint's inline copy of part of isort's detection (to",
+   "verdict": "confirmed",
+   "evidence": "python/isort/pack.yaml:9-10 setup.cfg/tox.ini [isort] and pre-commit isort; python/rules/lint.yaml:12-18 only tool.isort, .isort.cfg, dep isort",
+   "why": "setup.cfg [isort] project: isort pack active and python/lint still active."
+  },
+  {
+   "claim": "finding[119] DUP/defect packs/python/django/roles/django-settings.yaml:2: Four places decide which files are Django settings. (1) the @django-settings role: **/settings.py, **/settings/*.py, plus DJANGO_SETTINGS_MODULE from the pytest options. (2) production-settings' own globs: settings/prod*",
+   "verdict": "confirmed",
+   "evidence": "python/django/roles/django-settings.yaml:2 files [**/settings.py, **/settings/*.py]; rules/production-settings.yaml:2 adds **/settings_prod*.py etc.; allowed-hosts-wildcard.yaml:2 @django-settings + 6 literal exclusions",
+   "why": "settings_prod.py outside the role, inside production-settings."
+  },
+  {
+   "claim": "finding[123] DUP/defect packs/python/ecosystem.yaml:100: ecosystem.yaml `libraries` (which activates python/library) and condor.rs library() decide the same thing. condor drops the `published: pypi` branch (it requires classifiers) and looks for manage.py only at the unit top",
+   "verdict": "confirmed",
+   "evidence": "packs/python/ecosystem.yaml:118-120 any [published: pypi, classifiers nonempty] and not files **/manage.py; crates/forge-extensions/src/python/condor.rs:349 public = !classifiers.is_empty() && ...; :336 !unit.is_file(\"manage.py\")",
+   "why": "Two answers to 'is this unit a library'; condor drops published: pypi and looks for manage.py only at the top."
+  },
+  {
+   "claim": "finding[124] DUP/defect packs/python/data/condor.yaml:18: left_to names only python/lint (ruff, F401). Where flake8 replaces python/lint, flake8 reports F401 (pyflakes) too, and condor keeps its own unused-import finding",
+   "verdict": "confirmed",
+   "evidence": "packs/python/data/condor.yaml:19 left_to [{rule: python/lint ...}]; condor.rs:166-169 retains only when that rule id is in active_rules; flake8/rules/lint.yaml:3 replaces: [python/lint]",
+   "why": "With flake8 replacing python/lint, condor keeps unused-import hits alongside flake8 F401."
+  },
+  {
+   "claim": "finding[137] DUP/defect packs/python/fastapi/rules/cors-credentials-wildcard.yaml:6: The two rules split one question (allow_origins wildcard, with or without credentials) but match different call shapes. credentials-wildcard matches only `$APP.add_middleware(CORSMiddleware, ...)` with a list. explicit-o",
+   "verdict": "confirmed",
+   "evidence": "fastapi/rules/cors-credentials-wildcard.yaml:6 pattern only $APP.add_middleware(...), :8 list only; cors-explicit-origins.yaml:9-12 add Middleware(...) and tuples but not allow_credentials=True",
+   "why": "Middleware(CORSMiddleware, allow_origins=['*'], allow_credentials=True) matched by neither."
+  },
+  {
+   "claim": "finding[146] DUP/defect packs/python/sqlalchemy/rules/no-raw-execute.yaml:5: sqlalchemy/no-raw-execute forbids any string literal passed to X.execute() with no type `where`, while the psycopg pack prescribes exactly conn.execute(\"... %s\", params): both packs are active together in a SQLAlchemy+ps",
+   "verdict": "confirmed",
+   "evidence": "python/sqlalchemy/rules/no-raw-execute.yaml:5-6 any execute with string S, no where/type; psycopg/rules/placeholder-style.yaml no_match conn.execute(\"... %s\", ...) with psycopg.Connection",
+   "why": "Both packs active together contradict."
+  },
+  {
+   "claim": "finding[147] DUP/defect packs/python/pytest/roles/python-test-files.yaml:2: The set of pytest test files is written as literal globs (test_*.py, *_test.py, conftest.py, **/tests/**) in 11 places, while role python-tests reads pytest's own testpaths/python_files: the literal copies disagree with ",
+   "verdict": "confirmed",
+   "evidence": "python/pytest/roles/python-test-files.yaml:2 literal globs; python-tests.yaml:3-13 reads python_files/testpaths; asyncio/rules/async-fixture-decorator.yaml:2 literal globs",
+   "why": "Projects configuring python_files diverge."
+  },
+  {
+   "claim": "finding[148] DUP/defect packs/python/pytest/roles/python-tests.yaml:6: pytest's config file search is written twice: the tool's config.locations (pytest.ini, .pytest.ini, pyproject tool.pytest, tox.ini, setup.cfg) and the role's config.from (pytest.ini, pyproject, tox.ini, setup.cfg): the r",
+   "verdict": "confirmed",
+   "evidence": "python/pytest/tools/pytest.yaml:44 {file: .pytest.ini, ...}; roles/python-tests.yaml from: pytest.ini, pyproject, tox.ini, setup.cfg (no .pytest.ini)",
+   "why": "Role misses .pytest.ini."
+  },
+  {
+   "claim": "finding[149] DUP/defect packs/python/pytest/setups/setup/setup.yaml:67: The pytest setup's `local` list of client packages (which make pytest-socket allow loopback) is a hand copy of the service packs' dependency lists, and differs from them.",
+   "verdict": "confirmed",
+   "evidence": "python/pytest/setups/setup/setup.yaml:67 local list lacks pg8000, aiormq; postgres/pack.yaml:5 has pg8000; rabbitmq/pack.yaml:5 has aiormq",
+   "why": "Hand copy differs."
+  },
+  {
+   "claim": "finding[151] DUP/defect packs/python/sqlalchemy/alembic/ecosystem.yaml:13: The role alembic-migrations reads script_location from alembic.ini, but the alembic.sqlite signal and model-registered hard-code alembic/env.py.",
+   "verdict": "confirmed",
+   "evidence": "python/sqlalchemy/alembic/ecosystem.yaml:13 content files [alembic/env.py]; rules/model-registered.yaml:15 related templates alembic/env.py; roles/alembic-migrations.yaml reads script_location",
+   "why": "script_location = migrations leaves the fact and template on alembic/."
+  },
+  {
+   "claim": "finding[152] DUP/defect packs/python/rules/config-ratchet.yaml:53: config-ratchet's mypy block lists pyproject [tool.mypy], mypy.ini, .mypy.ini; the mypy pack also counts setup.cfg [mypy]; the mypy tool file has no config.locations, so each consumer keeps its own list.",
+   "verdict": "confirmed",
+   "evidence": "python/rules/config-ratchet.yaml:53-57 files tool.mypy, mypy.ini, .mypy.ini; python/mypy/pack.yaml:8-11 adds setup.cfg [mypy]; mypy tool file has no config.locations",
+   "why": "setup.cfg [mypy] loosening not ratcheted."
+  },
+  {
+   "claim": "finding[157] DUP/defect packs/python/rules/path-traversal.yaml:36: Four rules each write their own regex of web-framework route decorators with different method sets: path-traversal lacks websocket/head/options, ssrf has websocket but not head/options, client-per-request has head/option",
+   "verdict": "confirmed",
+   "evidence": "path-traversal.yaml:36 (get|post|put|patch|delete|route|api_route); ssrf-user-url.yaml:43 adds websocket; redis/rules/client-per-request.yaml:19 adds head|options|websocket",
+   "why": "Websocket route missed by path-traversal."
+  },
+  {
+   "claim": "finding[158] DUP/defect packs/python/rules/path-traversal.yaml:62: The 'value from the request' regex differs between the two taint-like rules.",
+   "verdict": "confirmed",
+   "evidence": "path-traversal.yaml:62 request\\.(args|form|values|GET|POST|query_params|path_params|files); ssrf-user-url.yaml:32 adds json|data|get_json",
+   "why": "request.json input missed by path-traversal."
+  },
+  {
+   "claim": "finding[165] DUP/defect packs/python/sqlalchemy/rules/fk-index.yaml:2: The model fk-index rule leaves revisions out with a literal !**/versions/** while the alembic rule targets @alembic-migrations (read from version_locations/script_location).",
+   "verdict": "confirmed",
+   "evidence": "python/sqlalchemy/rules/fk-index.yaml:2 files ['**', '!**/versions/**']; alembic fk-index uses @alembic-migrations (reads version_locations)",
+   "why": "Literal vs role."
+  },
+  {
+   "claim": "finding[166] DUP/defect packs/python/rules/ruff.yaml:11: Root-only `scripts/**` exempts T201 in rules/ruff.yaml while other rules treat every **/scripts/** as scripts.",
+   "verdict": "confirmed",
+   "evidence": "python/rules/ruff.yaml:11 per-file-ignores scripts/**: [T201]; no-localhost-in-src.yaml:2 '!scripts/**','!**/scripts/**'",
+   "why": "Glob differs; holds when the ruff settings sit at the repository root (ruff resolves per-file-ignores relative to the config's directory, so a services/api/pyproject would make scripts/** match services/api/scripts)."
+  },
+  {
+   "claim": "finding[171] DUP/defect packs/python/sqlalchemy/rules/asyncio-extra.yaml:9: The asyncio pack detects the extra in pyproject/requirements/setup.cfg/setup.py/Pipfile; the rule's shell only reads pyproject.toml and requirements*.txt, so the rule reports a declaration the pack itself saw.",
+   "verdict": "confirmed",
+   "evidence": "python/sqlalchemy/asyncio/pack.yaml:8 content files incl setup.cfg, setup.py, Pipfile; rules/asyncio-extra.yaml:9 git ls-files pyproject.toml/requirements*.txt only",
+   "why": "setup.cfg declaration not seen by the rule."
+  },
+  {
+   "claim": "finding[172] DUP/defect packs/python/typer/rules/annotated-params.yaml:15: Most rules decide a name's origin with `where: declared/type` (the type service), these decide it by literal dotted text or regexes over import statements, so aliased imports escape them.",
+   "verdict": "confirmed",
+   "evidence": "python/typer/rules/annotated-params.yaml:15 regex ^typer\\.(Option|Argument)$ or from-typer import regex; no-swallowed-cancel.yaml ^asyncio\\.CancelledError; structlog/rules/typed-logger.yaml:7 pattern structlog.get_logger($$$)",
+   "why": "Aliased imports escape."
+  },
+  {
+   "claim": "finding[176] DR8/defect packs/python/pytest/rules/run.yaml:9: The choice between `pytest --testmon` and `pytest <files>` is a shell `grep -qi pytest-testmon pyproject.toml uv.lock`, not a dep condition on the enforcement (04.76 `when`); a mention in a comment selects testmon, a dec",
+   "verdict": "confirmed",
+   "evidence": "python/pytest/rules/run.yaml:9 'if grep -qi pytest-testmon pyproject.toml uv.lock ...'",
+   "why": "Any mention (comment) selects --testmon; poetry.lock/requirements missed."
+  },
+  {
+   "claim": "finding[207] DUP/defect packs/docker/commands/docker.yaml:1: docker, podman and docker-compose command models carry the same option list. podman could alias docker. The list mixes compose-only flags in and lacks docker's global -c/--context value option.",
+   "verdict": "confirmed",
+   "evidence": "docker/commands/docker.yaml value [-H, --host, --context, --config, -l, --log-level, -f, --file, -p, --project-name, --profile, --env-file, --project-directory]; identical in podman.yaml and compose/commands/docker-compose.yaml",
+   "why": "No -c; compose-only flags on docker."
+  },
+  {
+   "claim": "finding[213] DUP/defect packs/docker/rules/dockerignore.yaml:8: The three .dockerignore items disagree. The companion path is `{file}.dockerignore`/`{dir}/.dockerignore` in the rule and `{path}.dockerignore`/`{dir}.dockerignore` in the setup. The .env-exclusion regexes differ too: th",
+   "verdict": "confirmed",
+   "evidence": "docker/rules/dockerignore.yaml:10 line '^\\s*((\\*\\*/)?\\.env(\\*|\\.\\*)?|\\*\\.env|\\*|\\*\\*)\\s*$'; dockerignore-ratchet.yaml:5 '^\\s*/?(\\*\\*/)?(\\.env...'; setups/dockerignore/setup.yaml:19 unless '(?m)^[ \\t]*(?:[^#\\s][^\\n]*)?\\.env'",
+   "why": "Regex inputs confirmed. Correction: the companion-path notation difference is not a behaviour difference: crates/forge-apply/src/setup/propose.rs:117 gives {dir} a trailing '/' ({dir}.dockerignore = api/.dockerignore), the rule writes {dir}/.dockerignore; {dir} itself means two things in two mechanisms."
+  },
+  {
+   "claim": "finding[226] DUP/defect packs/kubernetes/rules/no-plain-secret.yaml:2: Three rules exclude `!**/templates/**` instead of `!@helm-templates`. They then skip every templates/ dir, Helm or not, and miss templates in a chart that configures another dir.",
+   "verdict": "confirmed",
+   "evidence": "kubernetes/rules/no-plain-secret.yaml:2, removed-apis.yaml:2, yaml/rules/valid.yaml:3 '!**/templates/**'; kubernetes/helm/roles/helm-templates.yaml:2 files ['**/templates/**'] (no config)",
+   "why": "Behaviour confirmed (non-Helm templates/ skipped). Correction: the role is the same bare glob with no chart detection or config, so switching to !@helm-templates changes nothing; 'miss templates in a chart that configures another dir' is refuted. The defect lives in the role's own definition (crates/forge-extensions/src/kubernetes/manifests.rs:87 adds the chart-ancestor test the role lacks)."
+  },
+  {
+   "claim": "finding[229] DUP/defect packs/openapi/rules/config-ratchet.yaml:2: Linter config names differ in 5 places. The pack when has .spectral.json and redocly.yaml. config-ratchet has .redocly.yaml but no .spectral.json. redocly expose has redocly.yaml only, and spectral expose adds .spectral.",
+   "verdict": "confirmed",
+   "evidence": "openapi/pack.yaml:4 has .spectral.json; rules/config-ratchet.yaml:2,6 no .spectral.json; tools/redocly.yaml:34 expose redocly.yaml; tools/spectral.yaml:33 adds .spectral.js; crates/forge-extensions/src/openapi/specs.rs:28-29 REDOCLY_CONFIG, SPECTRAL_RULESETS (no .js)",
+   "why": "Five lists differ."
+  },
+  {
+   "claim": "finding[232] DUP/defect packs/safety/policies/secret-read-bash.yaml:5: Which .env files are secret is decided 3 ways: the Bash regex in secret-read-bash, the Read-tool permission globs in secret-files, and role env-files.",
+   "verdict": "confirmed",
+   "evidence": "safety/policies/secret-read-bash.yaml:5 arg_regex .env(.(local|development|production|test|staging|dev|prod))?; secret-files.yaml:3-12 Read(**/.env), .env.local/.development/.production/.test only; code/roles/env-files.yaml any .env.*",
+   "why": "Read(.env.staging) not denied while cat .env.staging is."
+  },
+  {
+   "claim": "finding[237] DUP/defect packs/terraform/tools/tofu.yaml:25: terraform's format-files is [fmt, '{files}'] with files: many. Its substitute tofu declares [fmt] with operations {rest: true} and no files. The substitute does not take the files the same way.",
+   "verdict": "unsure",
+   "evidence": "terraform/tools/tofu.yaml:23,28 \"format-files\": [fmt] / operations {rest: true} (no files); terraform.yaml:46,50 [fmt, '{files}'] {rest: true, files: many}",
+   "why": "Declarations differ (confirmed); what the runner does with a files-mode substitute lacking files (whole dir vs refusal) not traced."
+  },
+  {
+   "claim": "finding[240] DR8/defect packs/sql/rules/migration-lint.yaml:11: Three packs implement 'Squawk the newest migration' as a shell one-liner (sort | tail -n 1). sql and drizzle expand {role:\u2026}, prisma calls git ls-files. The whole run picks the last-sorted file of the role, not the files",
+   "verdict": "confirmed",
+   "evidence": "sql/rules/migration-lint.yaml:10 sort | tail -n 1; drizzle migration-lint.yaml:9; prisma migration-lint.yaml:7",
+   "why": "Whole run lints only the last-sorted file; C sort puts V10__ before V2__."
+  },
+  {
+   "claim": "finding[244] DUP/defect packs/supply-chain/policies/no-dependency-confusion-command.yaml:6: The rule catches PIP_EXTRA_INDEX_URL and UV_INDEX_STRATEGY in files, but the command policy has no env_any for them. no-tls-disable-command does use env_any for its env vars.",
+   "verdict": "confirmed",
+   "evidence": "supply-chain/policies/no-dependency-confusion-command.yaml:6-7 flags_any/option_values only; rules/no-dependency-confusion.yaml:5 pattern has PIP_EXTRA_INDEX_URL, UV_INDEX_STRATEGY; no-tls-disable-command.yaml:8 uses env_any",
+   "why": "Env-var form not asked."
+  },
+  {
+   "claim": "finding[251] DUP/defect packs/python/rules/ssrf-user-url.yaml:20: The request-input regex differs inside ssrf-user-url itself: line 20 lists args|form|values|GET|POST|query_params|path_params|json|data, line 32 adds get_json.",
+   "verdict": "confirmed",
+   "evidence": "python/rules/ssrf-user-url.yaml:20 (...|json|data) vs :32 (...|json|data|get_json)",
+   "why": "Direct requests.get(request.get_json()[...]) missed by the line-20 branch."
+  },
+  {
+   "claim": "finding[252] DUP/defect packs/python/rules/log-pii.yaml:18: log-pii carries two secret-name lists: line 18 has pwd and auth_header, line 23 does not.",
+   "verdict": "confirmed",
+   "evidence": "python/rules/log-pii.yaml:18 identifier list has pwd, auth_header; :23 attribute list lacks pwd and auth_header",
+   "why": "Difference confirmed but the stated input is wrong: line 23 is the attribute branch, so the real input is logger.info(user.pwd) (not flagged) vs logger.info(pwd) (flagged), not extra={'pwd': p}."
+  },
+  {
+   "claim": "finding[0] DUP/drift packs/typescript/bun/setups/setup/setup.yaml:12: The cooldown has two values. The bun setup writes 7 days (604800) while the bun and npm release-age rules and the engine constant say 3 days; the npm setup comment (outside this batch) says the npm rule is 7 days. The ru",
+   "verdict": "confirmed",
+   "evidence": "bun/setups/setup/setup.yaml:12 minimumReleaseAge: 604800; bun/rules/release-age.yaml:1 '3 days ... 259200'; crates/forge-check/src/exec/keys.rs:31 COOLDOWN_SECONDS = 3 * 86_400",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[1] DOC/drift packs/typescript/bun/data/locks.yaml:11: The lock command told to the agent lacks --ignore-scripts, while the tool's lock op and the lock-sync description both use it.",
+   "verdict": "confirmed",
+   "evidence": "bun/data/locks.yaml:11 command: bun install --lockfile-only; bun/tools/bun.yaml:74 [install, --lockfile-only, --ignore-scripts]",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[2] DUP/drift packs/typescript/node-test/rules/no-conditional-assert.yaml:2: Five different definitions of 'a test file': bun rules list *.test/_test/.spec/_spec globs, node-test rules add *-test, test-*, test/**, __tests__ and drop _spec, node-test/pack.yaml uses test/**/*.* not test/**, jest us",
+   "verdict": "confirmed",
+   "evidence": "node-test/rules/no-conditional-assert.yaml:2 7 globs; ts-tests role; bun globs",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[3] DUP/drift packs/typescript/jest/rules/no-conditional-expect.yaml:50: Each rule decides which runner owns a file: jest rules by a negative import list (not vitest|bun:test|node:test), bun and node-test rules by a positive import. A file importing another runner (e.g. @playwright/test, moch",
+   "verdict": "confirmed",
+   "evidence": "jest/rules/no-conditional-expect.yaml:50, no-fewer-expects.yaml:8, no-matcher-override.yaml:7 negative import list (vitest|bun:test|node:test)",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[5] DUP/drift packs/typescript/nextjs/rules/route-handler-auth.yaml:22: The auth-call util is copied with different names: server-action-auth accepts login/logout, route-handler-auth accepts Signature|Webhook|Hmac|Secret|ApiKey|Key suffixes and webhook verbs. A helper accepted as an auth che",
+   "verdict": "confirmed",
+   "evidence": "nextjs/rules/server-action-auth.yaml:32 (...|login|logout|can|cannot)$; route-handler-auth.yaml:27-29 suffix and webhook-verb lists",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[6] DUP/drift packs/typescript/nextjs/rules/route-handler-validate.yaml:23: schema-parse util copied; server-action-validate-input accepts .isValid(), route-handler-validate does not.",
+   "verdict": "confirmed",
+   "evidence": "server-action-validate-input.yaml:39 has isValid; route-handler-validate.yaml has none (grep)",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[7] DUP/drift packs/typescript/nextjs/rules/open-redirect.yaml:47: url-params copied with 3 branches in open-redirect and 5 in no-search-params-authz (member .searchParams and useSearchParams() missing).",
+   "verdict": "confirmed",
+   "evidence": "open-redirect.yaml:47-51 three branches; no-search-params-authz.yaml:30-36 five (member .searchParams, useSearchParams())",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[8] DUP/drift packs/typescript/node/rules/path-traversal.yaml:7: request-input copied; ssrf adds `await req.json()/formData()`, path-traversal does not.",
+   "verdict": "confirmed",
+   "evidence": "node/rules/ssrf-user-url.yaml:12 await req.json()/formData() branch; absent in path-traversal.yaml:7-11",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[10] DUP/drift packs/typescript/nestjs/rules/express-path-syntax.yaml:35: Rule test deps pin @nestjs/common 11.x next to @nestjs/core 12.6.3 (appended to every nestjs rule), the mixed-major install that same-major.yaml calls a runtime failure; same-major itself pins core 11.1.6.",
+   "verdict": "confirmed",
+   "evidence": "nestjs/rules/express-path-syntax.yaml:35 deps @nestjs/common 11.2.8 ... ; same-major.yaml:17 @nestjs/core 11.1.6",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[12] DUP/drift packs/typescript/mariadb/pack.yaml:5: mariadb activates on mysql and mysql2 too, so a mysql2 project gets both service packs (and both services).",
+   "verdict": "confirmed",
+   "evidence": "typescript/mariadb/pack.yaml:5 [mariadb, mysql, mysql2]; mysql/pack.yaml:5 [mysql, mysql2]",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[14] DUP/drift packs/typescript/drizzle/rules/no-sql-raw.yaml:19: drizzle's sql.raw rule has a match case with no drizzle import (flags any sql.raw), while kysely's checks the declared type.",
+   "verdict": "confirmed",
+   "evidence": "drizzle/rules/no-sql-raw.yaml:40-41 match cases without a drizzle import",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[15] DOC/drift packs/typescript/bun/data/locks.yaml:6: Data headers say `.forge/builtins/<name>.yaml` replaces a key; spec 02 says overrides come from `.forge/data/<name>.yaml`.",
+   "verdict": "confirmed",
+   "evidence": "14 pack files say .forge/builtins; spec/02-packs.md:72 02.31 .forge/data/<name>.yaml",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[19] DUP/drift packs/typescript/npm/policies/allow-scripts-command.yaml:9: Guards name pnpm, yarn, bun and npx, but the npm pack is active only when js.pm is npm, so those guards never apply to a pnpm/yarn/bun project.",
+   "verdict": "confirmed",
+   "evidence": "npm/policies/allow-scripts-command.yaml:9-10 name [npm, pnpm, yarn, bun, npx]; npm/pack.yaml:3 facts js.pm: npm",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[20] DUP/drift packs/typescript/npm/rules/lockfile-lint.yaml:11: The fails case pins the exact parse-error text, which is the JS engine's message (JSC wording 'JSON Parse error: Unexpected EOF'); under Node it reads 'Unexpected end of JSON input'.",
+   "verdict": "confirmed",
+   "evidence": "npm/rules/lockfile-lint.yaml:11 says '... JSON Parse error: Unexpected EOF'",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[50] DR8/drift packs/typescript/biome/rules/no-unused-suppressions.yaml:7: The rule greps biome's human output for 'suppressions/unused' (DR8: parse only through the tool model); the tool's diagnostics pattern captures only lint/ codes, so the code is invisible to the normal path.",
+   "verdict": "confirmed",
+   "evidence": "biome/rules/no-unused-suppressions.yaml:7,9 grep suppressions/unused; biome.yaml:218 diagnostics code lint/... only",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[52] DR3/drift packs/typescript/anthropic/rules/no-budget-tokens.yaml:19: Model names are hand-copied into regexes (comments cite models.tsv); data that belongs in a table/catalogue lives in rule patterns.",
+   "verdict": "confirmed",
+   "evidence": "anthropic/rules/no-budget-tokens.yaml:18-19 '# models.tsv' and model id alternation",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[54] DR8/drift packs/typescript/drizzle/roles/drizzle-schema.yaml:17: The schema role captures drizzle.config.ts's schema: by regex over the TS text (two capture steps) instead of evaluating or reading a declared value.",
+   "verdict": "confirmed",
+   "evidence": "drizzle/roles/drizzle-schema.yaml:16-17 two capture regexes over drizzle.config",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[55] DR3/drift packs/typescript/nextjs/rules/dal-server-only.yaml:30: One regex lists Prisma, 20 drizzle-orm drivers, kysely, pg, postgres, mysql2, neon, vercel-postgres, planetscale, libsql, better-sqlite3, mongodb, mongoose: other packs' knowledge copied into nextjs; a new driver pack do",
+   "verdict": "confirmed",
+   "evidence": "nextjs/rules/dal-server-only.yaml:30 one regex of ORM/driver packages",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[60] DUP/drift packs/typescript/yarn/data/locks.yaml:8: One manager's lock file is declared in four places: data locks.<manager> (files, default, command, rank), ecosystem.yaml locks (lock, rank, reader), the environment setup's files glob, and the tool's lock op, whose argv ",
+   "verdict": "confirmed",
+   "evidence": "yarn/data/locks.yaml rank 3, yarn/ecosystem.yaml:17 rank 30; yarn.yaml lock op",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[61] DUP/drift packs/typescript/npm/setups/environment/setup.yaml:1: The same setup (4 comment lines, order 5, `not: {environment: npm}`, operation {tool: <pm>, op: sync}, the same what/why/failed) is copied per package manager, with only the manager and its lock globs changed. The lock g",
+   "verdict": "confirmed",
+   "evidence": "diff npm vs pnpm environment setup.yaml after name substitution: only line 8 lock globs differ",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[62] DUP/drift packs/typescript/pnpm/setups/setup/setup.yaml:9: The cooldown has one owner for the check: the engine constant COOLDOWN_SECONDS = 3 days, read by `at_least: cooldown`. Every setup still writes its own 7-day literal in its own unit (npm '7' days, pnpm/yarn 10080 minutes",
+   "verdict": "confirmed",
+   "evidence": "pnpm setup why '7 days'; keys.rs:31 3 days",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[63] DOC/drift packs/typescript/npm/setups/setup/setup.yaml:28: The `engine` action writes package.json devEngines.packageManager npm >=11.10.0, but its what/why are copied word for word from the cooldown action above it.",
+   "verdict": "confirmed",
+   "evidence": "npm/setups/setup/setup.yaml:28-29 engine action what 'add npm's cooldown', why '... 7 days' == cooldown action :12-13",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[68] DOC/drift packs/typescript/pnpm/rules/lock-sync.yaml:13: The comment points to crates/forge-cli/tests/check.rs::the_js_lock_is_kept_in_sync. That file does not exist, and no test of that name is in crates/. Of the stale-lock case, the rule's own cases cover only 'no lock' and ",
+   "verdict": "confirmed",
+   "evidence": "pnpm/yarn/npm rules/lock-sync.yaml:13-14 cite crates/forge-cli/tests/check.rs::the_js_lock_is_kept_in_sync; crates/forge-cli/tests contains only refusals.rs; name found nowhere in crates",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[70] DOC/drift packs/typescript/pnpm/data/locks.yaml:1: The header names readers that are gone ('forge_lock <tool>', 'forge_lock alone', \u00a76.4/\u00a710.5) and an override file '.forge/builtins/lock.yaml'. The engine reads this data through the functions lock-sync and lock-updated (",
+   "verdict": "confirmed",
+   "evidence": "pnpm/yarn data/locks.yaml:1-6 'forge_lock <tool>', '.forge/builtins/lock.yaml'",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[71] DUP/drift packs/typescript/yarn/commands/yarn.yaml:52: yarn.yaml is a copy of pnpm.yaml. Its value-taking options list pnpm/npm flags (-F, --filter, -C, --dir, --prefix, --omit, --min-release-age, --install-strategy, --allow-scripts), and its 'other' subcommands list pnpm-on",
+   "verdict": "confirmed",
+   "evidence": "yarn/commands/yarn.yaml carries --min-release-age 4 times; pnpm.yaml:51 / yarn.yaml:52 'other' lists cross-listed",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[73] DUP/drift packs/typescript/typeorm/tools/typeorm-ts-node-esm.yaml:1: typeorm-ts-node-esm.yaml and typeorm-ts-node-commonjs.yaml are byte for byte the same. typeorm.yaml differs only in its range's `from` (0.3.0 vs 0.3.2) and `source`. All three are packages {npm: typeorm} with the same 25",
+   "verdict": "confirmed",
+   "evidence": "diff typeorm-ts-node-esm.yaml typeorm-ts-node-commonjs.yaml: identical; typeorm.yaml differs only at :34-35 (from/source)",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[80] DR3/drift packs/typescript/prisma/pack.yaml:13: The same `when: dep <pkg> <range>` is written on every norm and rule of a version family: prisma >=7 <8 \u00d77, react >=19 \u00d711 (7 rules carry the same comment '# React 19's (the pack holds for any React)'), tailwind >=4 \u00d77, ",
+   "verdict": "confirmed",
+   "evidence": "7 occurrences of version: '>=7.0.0 <8.0.0-0' under packs/typescript/prisma",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[81] DUP/drift packs/typescript/stripe/rules/no-created-ordering.yaml:2: 'Application code' is spelled per rule as [\"**/*\", \"!@ts-tests\", \"!@e2e-tests\"] (10+ rules). Some drop !@e2e-tests (stripe no-created-ordering, webhook-idempotent), some add their own exclusions (no-localhost-in-src: 15 ",
+   "verdict": "confirmed",
+   "evidence": "stripe/rules/no-created-ordering.yaml:2 ['**/*','!@ts-tests'] vs webhook-verify-signature.yaml:2 adds !@e2e-tests",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[83] DUP/drift packs/typescript/roles/js-formatter-configs.yaml:2: prettier/pack.yaml activates on 18 config names. The formatter-configs role lists 9 of them, without .prettierrc.json5, .prettierrc.js/.mjs/.cjs/.ts/.mts/.cts or prettier.config.cjs/.ts/.mts/.cts.",
+   "verdict": "confirmed",
+   "evidence": "roles/js-formatter-configs.yaml:2 9 prettier names; prettier/pack.yaml:4 18",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[84] DUP/drift packs/typescript/roles/js-type-environment.yaml:2: npm-shrinkwrap.json is a lock in js-packaging-files and in npm's environment setup, but not in js-type-environment or in lockfile-lint's read.names.",
+   "verdict": "confirmed",
+   "evidence": "roles/js-type-environment.yaml:2 no npm-shrinkwrap.json; js-packaging-files.yaml:2 has it",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[85] DUP/drift packs/typescript/vitest/rules/no-conditional-expect.yaml:1: Four rules and a policy are copied between vitest and playwright: the same ast-grep, with scope swapped between @ts-tests and @e2e-tests. no-test-env-branch is copied across vitest, jest and node-test.",
+   "verdict": "confirmed",
+   "evidence": "diff playwright vs vitest no-fewer-expects.yaml: only description/scope/tests differ",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[90] DUP/drift packs/typescript/prisma/rules/no-float-money.yaml:1: The money-name list is kept twice, over two file types (schema.prisma vs TS), and the copies already differ: prisma's includes balance, the TS rule's does not.",
+   "verdict": "confirmed",
+   "evidence": "prisma/rules/no-float-money.yaml:5 ...|balance|cost; rules/money-no-float.yaml:9 no balance",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[93] DUP/drift packs/typescript/react/rules/oxlint.yaml:9: The settings.plugins list [typescript, unicorn, oxc, react\u2026] is repeated in every oxlint tool enforcement, because a rule that sets plugins must restate the whole list.",
+   "verdict": "confirmed",
+   "evidence": "plugins: at :9 in react/rules/oxlint.yaml, rules/oxlint-checks.yaml, t3-env/rules/oxlint.yaml",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[104] DOC/drift packs/typescript/vue/tools/vue-tsc.yaml:18: The comment says `vue-tsc --version` prints TypeScript's version and 'the engine has to read it from the package: see vue-tsc.md'. No vue-tsc.md exists, and the file declares no `version` key, so how the version is read ",
+   "verdict": "confirmed",
+   "evidence": "vue/tools/vue-tsc.yaml:20 'see vue-tsc.md'; ls vue/tools: only vue-tsc.yaml",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[108] DUP/drift packs/typescript/vitest/rules/no-test-env-branch.yaml:2: no-test-env-branch excludes 'vitest.config.*' and 'vitest.setup.*' at the unit root only, while its siblings use '**/vitest.setup.*'.",
+   "verdict": "confirmed",
+   "evidence": "vitest/rules/no-test-env-branch.yaml:2 '!vitest.config.*','!vitest.setup.*' vs no-exit-zero.yaml:2 '**/vitest.setup.*'",
+   "why": "no-exit-zero uses the glob as an inclusion (test helper), not an exclusion; same concept 'vitest setup file', different anchoring"
+  },
+  {
+   "claim": "finding[109] DUP/drift packs/python/mariadb/pack.yaml:5: mariadb and mysql service packs share pymysql, mysqlclient, mysql-connector-python, aiomysql, asyncmy, so any MySQL client activates both; three service-pack descriptions repeat a template badly (\"through a MariaDB or My",
+   "verdict": "confirmed",
+   "evidence": "python/mariadb/pack.yaml:5 includes pymysql..asyncmy; mysql/pack.yaml:5 same five",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[110] DUP/drift packs/python/cassandra/pack.yaml:1: 14 packs share one template (comment, \"The Python code uses X, through a client it declares.\", a dep list). Each exists only so that compose-services.yaml can name it through the text template service_pack: \"python/{modu",
+   "verdict": "confirmed",
+   "evidence": "16 python packs carry 'through a client it declares' (ledger says 14)",
+   "why": "count slightly off"
+  },
+  {
+   "claim": "finding[116] DUP/drift packs/python/pdm/setups/environment/setup.yaml:1: 8 setups (4 Python, 4 TypeScript) are the same file except the manager and lock names. The lock file repeats the manager's ecosystem.yaml `locks` entry, and the op is always {tool: <manager>, op: sync}. The Python copies",
+   "verdict": "confirmed",
+   "evidence": "pdm/poetry environment setup.yaml identical after name substitution; line 2 cites typescript/typecheck",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[118] DUP/drift packs/python/django/setups/type-checker/setup.yaml:6: the 5-branch \"any type checker declared\" condition is written verbatim in the django and python type-checker setups, and the \"ty declared\" branch again in python/typecheck and python/ty. A fact (python.type-checker) woul",
+   "verdict": "confirmed",
+   "evidence": "diff django/setups/type-checker 7-13 vs python/setups/type-checker 8-14: identical",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[120] DUP/drift packs/python/django/roles/django-settings.yaml:5: the list of 4 config sources for pytest's options, with the same keys and the same even_empty flag, is written in two roles",
+   "verdict": "confirmed",
+   "evidence": "diff django-settings.yaml:5-9 vs python-tests.yaml:5-9: identical",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[121] DUP/drift packs/python/library/rules/deprecation-shim.yaml:2: Eight rules write their own test exclusion, in 6 variants: tests/** + test_*.py; + *_test.py + conftest.py; + __main__.py; \"!@python-tests\". Meanwhile the @python-tests role (which follows pytest's python_files/testpaths",
+   "verdict": "confirmed",
+   "evidence": "library/rules all-exports '!@python-tests'; deprecation-shim, no-logging-config literal lists",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[122] DUP/drift packs/python/django/pack.yaml:4: Four definitions of \"a Django manage.py\". The django pack: [manage.py, \"*/manage.py\"]. makemigrations: `git ls-files manage.py '*/manage.py'`, shallowest, where the pathspec * crosses /. ecosystem libraries: **/manage.py",
+   "verdict": "confirmed",
+   "evidence": "django/pack.yaml:4 [manage.py, */manage.py]; makemigrations.yaml:9 git ls-files; ecosystem.yaml:115 **/manage.py; condor.rs:336",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[125] DUP/drift packs/python/data/comments.yaml:5: comments data repeats languages.python.files ([\"*.py\", \"*.pyi\"]). Comment syntax is a property of the language and belongs on the language entry",
+   "verdict": "confirmed",
+   "evidence": "python/data/comments.yaml:5 files ['*.py','*.pyi'] (header also says .forge/builtins)",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[128] DUP/drift packs/python/anthropic/rules/no-budget-tokens.yaml:14: the regex of models rejecting budget_tokens is a hand copy of models.yaml `rejects: [budget_tokens]`, written again in the TypeScript rule. A table enforcement (04.33) over models.yaml would own it",
+   "verdict": "confirmed",
+   "evidence": "anthropic/rules/no-budget-tokens.yaml regex vs ai-models data",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[129] DUP/drift packs/python/black/tools/black.yaml:16: Each project tool says its pin twice (provision.version == versions.verified), its package twice (packages.pypi == provision.package.name), and repeats source [{project: {declared: true}}, pinned], needs python>=3.0.0 an",
+   "verdict": "confirmed",
+   "evidence": "python/black/tools/black.yaml pins and package twice",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[130] DUP/drift packs/python/mypy/tools/mypy.yaml:46: The mypy 2 migration guide is written twice verbatim, once on each range before 2.0. Each version range restates every op in full even when only one flag changes (mypy 3x, isort 3x). The move belongs to the boundary (to ",
+   "verdict": "confirmed",
+   "evidence": "diff mypy.yaml 46-56 vs 62-72: identical",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[131] DUP/drift packs/python/flake8/tools/flake8.yaml:44: diagnostics.lines and read.lint.lines hold the same regex for one output format: two readers of one format (DR9 spirit)",
+   "verdict": "confirmed",
+   "evidence": "flake8.yaml:44 == :52 regex",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[134] DUP/drift packs/python/celery/rules/no-model-args.yaml:4: The 30-line ast-grep rule (lines 4-35) is identical in both files; only where.A's type and the when differ. A fix to the argument matcher reaches one rule only",
+   "verdict": "confirmed",
+   "evidence": "diff celery no-model-args.yaml 5-35 vs no-sqlalchemy-model-args.yaml 5-35: identical",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[136] DUP/drift packs/python/fastapi/rules/bounded-pagination.yaml:14: The parameter-name regex (limit|page_size|pagesize|per_page|perpage|size|max_results) is written in both rules. bounded-pagination's description lists only limit, page_size, per_page, size, max_results",
+   "verdict": "confirmed",
+   "evidence": "fastapi bounded-pagination.yaml:14 and pagination-default-bound.yaml:8 same name regex",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[150] DUP/drift packs/python/pytest/rules/django-deprecations-error.yaml:3: Three rules are the same keys/contains-any template differing only in package and warning class, and the setup repeats each warning string keyed by rule id: a table (package -> warning class) read by one rule (table/reco",
+   "verdict": "confirmed",
+   "evidence": "diff django- vs drf-deprecations-error.yaml: only values/says differ",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[153] DUP/drift packs/python/rules/config-ratchet.yaml:13: ruff's classic default selection E4,E7,E9,F is written 4 times in config-ratchet (by_default) and again as ruff's config.base; the ratchet should read it from the tool file.",
+   "verdict": "confirmed",
+   "evidence": "python/rules/config-ratchet.yaml:12-15 by_default [E4,E7,E9,F] x4; tools/ruff.yaml:261 base select",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[154] DUP/drift packs/python/rules/lint.yaml:6: The 'project uses ruff' condition (ruff.toml/.ruff.toml, [tool.ruff], dep ruff, ruff-pre-commit hook) is copied verbatim into two rules and in a shorter form into ruff's provision.expose; no fact or pack owns it.",
+   "verdict": "confirmed",
+   "evidence": "python/rules/lint.yaml:8-11 == no-ruff-overlap.yaml:11-14; tools/ruff.yaml:303 expose lacks dep and pre-commit",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[155] DUP/drift packs/python/rules/format.yaml:3: lint.yaml stays off where the project has its own linter/formatter (black, isort, pylint) and explains ruff is never run over the project's tools; format.yaml only steps aside for black, so ruff format is enforced over p",
+   "verdict": "confirmed",
+   "evidence": "python/rules/format.yaml:3-5 not packs [python/black] only; lint.yaml:12-18 wider",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[156] DUP/drift packs/python/rules/ty.yaml:4: The ty-usage condition (dep ty, ty.toml, [tool.ty]) is repeated in two rules, negated within the type-checker setup, and shortened in ty's provision.expose.",
+   "verdict": "confirmed",
+   "evidence": "rules/ty.yaml:4-8 == rules/typecheck.yaml:7-10; tools/ty.yaml:90 expose lacks dep",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[159] DUP/drift packs/python/pydantic/rules/settings-secret-str.yaml:9: Four rules carry their own list of names that denote a secret (pwd in one, passphrase/cvv/ssn in another, otp/nonce/salt in a third).",
+   "verdict": "confirmed",
+   "evidence": "secret-name lists differ across settings-secret-str, settings-no-secret-default, insecure-random, log-pii",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[160] DUP/drift packs/python/rules/no-float-money.yaml:10: The type regex, the Column/mapped_column/FloatField regexes and the class-field `inside` chain are copied between the two rules; only the name regex differs.",
+   "verdict": "confirmed",
+   "evidence": "no-float-money.yaml:10-17 vs no-float-amount.yaml:13-19",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[167] DUP/drift packs/python/rules/no-localhost-in-src.yaml:2: Two rules about where configuration may be read keep different exemption lists (docs/examples/test/ vs conf.py/manage/migrations/alembic/noxfile/setup.py).",
+   "verdict": "confirmed",
+   "evidence": "no-localhost-in-src.yaml:2 vs no-scattered-getenv.yaml:2 exclusion lists differ",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[168] DUP/drift packs/python/roles/python-non-sources.yaml:2: Five roles list Python environment/cache directories with different members: only .venv is `excluded` (python-venv), venv/ and virtualenv/ are only vendored, env/ and .eggs only non-source, .mypy_cache in two, __pycache_",
+   "verdict": "confirmed",
+   "evidence": "python/roles python-non-sources, -environments, -vendored, -venv, -tool-caches files lists differ",
+   "why": "Partly different questions (non-source vs vendored vs caches) but the environment-directory members overlap inconsistently"
+  },
+  {
+   "claim": "finding[169] DUP/drift packs/python/roles/python-packaging-files.yaml:2: packaging-files lists root-only names (and requirements*, setup.py, setup.cfg, Pipfile, uv.toml) while type-environment lists **/ locks and pyproject only.",
+   "verdict": "confirmed",
+   "evidence": "python-packaging-files root-only names vs python-type-environment **/",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[170] DUP/drift packs/python/uv/rules/exclude-newer.yaml:1: The cooldown is 3 days in the engine constant and the rule description, 7 days in the setup value, the norm and the setup's why; the description copies the engine number by hand.",
+   "verdict": "confirmed",
+   "evidence": "uv setup exclude-newer '7 days'; rules/exclude-newer.yaml:1 '3 days'; keys.rs:31",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[193] DUP/drift packs/python/uv/commands/uv.yaml:50: The command model hard-codes .venv/bin/{name} as where an installed tool lives, while the ecosystem finds uv's environment from UV_PROJECT_ENVIRONMENT first.",
+   "verdict": "confirmed",
+   "evidence": "uv/commands/uv.yaml:50 installed .venv/bin/{name}; uv/ecosystem.yaml:31-33 find UV_PROJECT_ENVIRONMENT then .venv; uvx.yaml:5 same",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[198] DUP/drift packs/ai-models/rules/model-ids.yaml:2: Three grep rules spell out the prose exclusion list (md/mdx/rst/adoc, README*, CHANGELOG*, docs/**, doc/**) by hand. The docs pack's role prose has the mark prose, which already keeps grep targets off those files.",
+   "verdict": "confirmed",
+   "evidence": "ai-models model-ids.yaml:2, deprecated-model-ids.yaml:2, supply-chain no-tls-disable.yaml:2 identical scope; docs/roles/prose.yaml marks: [prose]",
+   "why": "prose role uses root docs/** while the literal uses **/docs/**: they also differ"
+  },
+  {
+   "claim": "finding[199] DUP/drift packs/code/pack.yaml:10: 'The test-framework packs' is listed 3 ways. code/pack.yaml norms list pytest, vitest, playwright, bun, jest, twice. no-test-edits adds typescript/node-test. untested-change names pytest, jest, node-test, vitest and leav",
+   "verdict": "confirmed",
+   "evidence": "code/pack.yaml:10,14; no-test-edits.yaml:4 adds node-test; untested-change.yaml:3 lacks bun, playwright",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[200] DUP/drift packs/code/roles/test-files.yaml:1: Test files are defined 4 times with different globs: role test-files (tests/**), the no-test-edits scope, the untested-change needs/exclusions and the changed-identifiers exclusions. Also untested-change leaves out migra",
+   "verdict": "confirmed",
+   "evidence": "code/roles/test-files.yaml files [tests/**] vs per-rule lists",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[202] DUP/drift packs/code/roles/env-files.yaml:2: env-files negates each template name by hand instead of !@env-template. The dockerignore setup keeps 4 template negations against the role's 8, and neon uses [.env.example, .env.sample, .env.template].",
+   "verdict": "confirmed",
+   "evidence": "code/roles/env-files.yaml negations == env-template.yaml list; neon/pack.yaml:5 three names",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[203] DUP/drift packs/code/roles/serena-code.yaml:1: serena-code holds 11 entries that repeat the same capture regex and differ only by language. Its extension list restates serena's mcp.languages, as the tool file's comment admits. It also depends on a template header str",
+   "verdict": "confirmed",
+   "evidence": "code/tools/serena.yaml comment; role serena-code",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[204] DUP/drift packs/code/policies/use-serena.yaml:13: use-serena lists [grep, egrep, fgrep, ugrep] twice and the read commands (cat, head, tail, sed, less, more, nl, bat) by hand. The command models already declare these (grep aliases egrep/fgrep, cat/sed/bat do: read). ugr",
+   "verdict": "confirmed",
+   "evidence": "code/policies/use-serena.yaml:13-14,20 hand lists",
+   "why": "Correction: rg and ag are in the policy (command: {name: [rg, ag]}) in their own unscoped branch; the 'rg not in the policy' part is refuted."
+  },
+  {
+   "claim": "finding[208] DUP/drift packs/docker/compose/roles/compose.yaml:1: The compose file names (compose.yaml/yml, docker-compose.yaml/yml) are listed 9+ times: pack when and migration when, role compose, no-links scope (literal, not @compose), config-valid's shell `ls \u2026`, the compose-service",
+   "verdict": "confirmed",
+   "evidence": "compose file names in role, pack, no-links, config-valid shell",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[215] DOC/drift packs/docker/data/docker.yaml:1: Data-file comments name gone things: .forge/builtins/<x>.yaml (the spec says .forge/data/), packs/*/adapters/*.yaml (now tools/), forge_<name> shell helpers (now extensions docker-nonroot, docs-mentions, tflint, new-deps",
+   "verdict": "confirmed",
+   "evidence": "55 yaml files mention builtins/adapters/forge_do/RELEASE_BINARIES/check.sh",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[216] DOC/drift packs/secrets/tools/gitleaks.yaml:2: Tool-file headers describe the shell-era runner (RELEASE_BINARIES, forge_do, forge_helm, check.sh, post-edit.sh) and \u00a7 numbers. Today every run goes through the one runner and provision lives in the tool file.",
+   "verdict": "confirmed",
+   "evidence": "same grep",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[217] DOC/drift packs/terraform/tools/terraform.yaml:1: Comments describe a `pick` selector and adapters, but the files use `substitutes` (when / when_unavailable).",
+   "verdict": "confirmed",
+   "evidence": "terraform/tools/terraform.yaml:1 '`pick` picks `tofu`'; file uses substitutes",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[218] DOC/drift packs/docs/pack.yaml:3: The docs pack's when, role docs and role prose each name READMEs differently ('README*' at the root, '**/README*', packages/*/README*).",
+   "verdict": "confirmed",
+   "evidence": "docs/pack.yaml:3 README* + packages/*/README*; roles/docs.yaml:2 **/README*",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[219] DUP/drift packs/git/commands/git.yaml:12: checkout and restore copy one value-option list, which gives restore checkout's -b/-B/--orphan. Only restore declares files_from: [--pathspec-from-file], though checkout takes it too.",
+   "verdict": "confirmed",
+   "evidence": "git/commands/git.yaml:7-14 checkout and restore identical value lists",
+   "why": "Copy confirmed; but 'only restore declares files_from' is refuted: checkout also has files_from: [--pathspec-from-file] (git.yaml:10)."
+  },
+  {
+   "claim": "finding[221] DUP/drift packs/github-actions/rules/node24-actions.yaml:2: No role names the workflow and action files. Each rule lists its own set: zizmor adds root action.yml, ai-action/node24/no-retired add .github/actions/**, and ci-ratchet/actionlint/no-removed-jobs keep workflows only. So",
+   "verdict": "confirmed",
+   "evidence": "github-actions rules scopes differ (actionlint/ci-ratchet workflows only; zizmor adds action.yml)",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[222] DUP/drift packs/gitlab-ci/rules/rules-not-only-except.yaml:2: 8 rules repeat the GitLab CI scope with no role. The reserved top-level keys that tell a job from a keyword differ: pages-publish-keyword includes `spec`, rules-not-only-except does not.",
+   "verdict": "confirmed",
+   "evidence": "gitlab-ci pages-publish-keyword.yaml:14 has spec; rules-not-only-except.yaml:14 lacks it",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[225] DUP/drift packs/kubernetes/helm/roles/helm-charts.yaml:2: **/Chart.yaml is repeated in the pack when, role helm-charts, provision expose, the chart-api-v2 scope and the kubernetes pack when, instead of @helm-charts. The helm migration's CI/script file lists repeat compose-plugi",
+   "verdict": "confirmed",
+   "evidence": "**/Chart.yaml literal in kubernetes/pack.yaml:8, helm/pack.yaml:3, helm/tools/helm.yaml:27, helm-charts role, chart-api-v2.yaml:2",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[230] DUP/drift packs/safety/commands/gcloud.yaml:1: gcloud, doctl and az command models share one 14-item value-option list that mixes flags of all three CLIs (--subscription/-g/--resource-group are az's, --context/-t/--access-token doctl's, --project/--zone/--configurati",
+   "verdict": "confirmed",
+   "evidence": "gcloud.yaml value list == azure/commands/az.yaml",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[231] DUP/drift packs/safety/policies/lockfile-hand-edit.yaml:4: Lock file names are listed 4 ways. lockfile-bash-write repeats a regex 7 times. lockfile-hand-edit lists 19 names. Role lockfiles has 6. vuln-audit's scope has its own 11. There is no single lockfiles role carrying them ",
+   "verdict": "confirmed",
+   "evidence": "code/roles/lockfiles.yaml 6 names; lockfile-hand-edit longer",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[239] DUP/drift packs/terraform/data/tflint.yaml:12: The ruleset names appear in data rulesets, in pack code.tools and in 3 tool files that differ only by provider. The release URL template (github.com/terraform-linters/{name}) is in data plugin.dir/block and in each tool ",
+   "verdict": "confirmed",
+   "evidence": "terraform/tools tflint-ruleset-{aws,azurerm,google}.yaml",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[242] DUP/drift packs/sql/pack.yaml:4: supabase/pack.yaml accepts */supabase/config.toml, but sql's when, sql.dialect and role sql-migrations only know a root supabase/.",
+   "verdict": "confirmed",
+   "evidence": "supabase/pack.yaml:4 */supabase/config.toml; sql/pack.yaml:4 and roles/sql-migrations.yaml:2 root supabase only",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[248] DUP/drift packs/toolchain/pack.yaml:1: pinned-versions scopes mise.*.toml, but the pack's when lacks it.",
+   "verdict": "confirmed",
+   "evidence": "toolchain/pack.yaml:3 no mise.*.toml; rules/pinned-versions.yaml:2 has it",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[250] DUP/drift crates/forge-check/src/exec/keys.rs:31: The cooldown is an engine constant for `at_least: cooldown` and pack data (cooldown_seconds: 259200) for new-deps; nothing keeps them equal.",
+   "verdict": "confirmed",
+   "evidence": "keys.rs:31; supply-chain new-npm-dep-exists.yaml:6 cooldown_seconds: 259200",
+   "why": "Read and matches the ledger's statement."
+  },
+  {
+   "claim": "finding[253] DUP/drift packs/typescript/bun/data/locks.yaml:12: Two rank orders of the same JS locks: data locks ranks pnpm 1, npm 2, yarn 3, bun 4 (lock-updated); ecosystem locks rank bun 10, pnpm 20, yarn 30, npm 40 (dependency readers).",
+   "verdict": "confirmed",
+   "evidence": "data/locks.yaml ranks pnpm 1 npm 2 yarn 3 bun 4; ecosystem locks bun 10 pnpm 20 yarn 30 npm 40",
+   "why": "There is also a third order (js.pm fact: bun 20, pnpm 21, yarn 22, npm 23): see missed"
+  },
+  {
+   "claim": "finding[4] DUP/smell packs/typescript/nextjs/rules/rate-limit-sensitive-actions.yaml:28: Five copies of the use-server-file / exported-async-function / action utils, and they differ: rate-limit-sensitive-actions lacks the `{kind: arrow_function, regex: ^async, inside: export_statement}` branch; server-action",
+   "verdict": "confirmed",
+   "evidence": "rate-limit-sensitive-actions.yaml:28-32 lacks the arrow_function inside export_statement branch that server-action-auth.yaml:17-21 has",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[16] DOC/smell packs/typescript/npm/data/locks.yaml:1: Comments name forge_lock, forge_do and forge_tool_version as mechanisms; crates/ has none of them (only Home::forge_lock as a path helper).",
+   "verdict": "confirmed",
+   "evidence": "comments mention forge_do/forge_tool_version (4 typescript files)",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[24] DUP/smell packs/typescript/node-test/rules/no-new-skip.yaml:7: The same seven integrity rules (conditional assert, exit 0, fewer asserts, more mocks, new skip, tautology, setup ratchet) are written per runner (bun, jest, node-test); node-test repeats the 'file imports node:test' ins",
+   "verdict": "confirmed",
+   "evidence": "6 node-test rules carry the node:test inside-block",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[27] DUP/smell packs/typescript/effect/rules/no-run-inside-gen.yaml:8: Identical 30-line 'inside Effect.gen with Effect import' block in both rules.",
+   "verdict": "confirmed",
+   "evidence": "diff effect no-run-inside-gen.yaml:8-37 vs no-throw-in-gen.yaml:7-36: identical",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[36] DUP/smell packs/typescript/drizzle/roles/drizzle-schema.yaml:5: The 7 drizzle.config.* names are written 6 times.",
+   "verdict": "confirmed",
+   "evidence": "37 drizzle.config mentions under typescript/drizzle",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[39] DUP/smell packs/typescript/nextjs/rules/no-request-apis-in-use-cache.yaml:20: Same directive test written twice in one rule (block and program).",
+   "verdict": "confirmed",
+   "evidence": "no-request-apis-in-use-cache.yaml: 2 occurrences of the use cache directive regex",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[42] DUP/smell packs/typescript/npm/commands/npx.yaml:2: npx.yaml repeats `npm exec`'s options and exec block verbatim; the `installed: [node_modules/.bin/{name}, node_modules/{name}/package.json]` block appears 6 times; bun.yaml's x subcommand duplicates bunx.yaml.",
+   "verdict": "confirmed",
+   "evidence": "node_modules/.bin/{name} appears 6 times under packs/typescript",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[58] INV4/smell crates/forge-extensions/src/supply_chain/new_deps/mod.rs:172: Engine code knows node_modules/<name>/package.json, the same layout the npm/bun command models declare in data (exec.installed).",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/supply_chain/new_deps/mod.rs:172 node_modules literal",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[65] DUP/smell packs/typescript/pnpm/rules/settings-location.yaml:12: The same long shell (node JSON scanner plus .npmrc key list) is written twice, once for `whole` and once for `files`.",
+   "verdict": "confirmed",
+   "evidence": "settings-location.yaml whole/files shells differ only in the file loop line (git ls-files vs {files}); rest identical",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[69] DUP/smell packs/typescript/pnpm/rules/lock-sync.yaml:16: no_match cases 1 and 3 are the same fixture: identical head (package.json + lock) and files src/index.ts. yarn's two differ only in key order.",
+   "verdict": "confirmed",
+   "evidence": "pnpm/rules/lock-sync.yaml no_match cases 1 and 3 identical",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[79] DOC/smell packs/typescript/prisma/rules/destructive-migration.yaml:5: The comments cite 'SPECS \u00a713.1' and 'forge_prisma_drops'. The mechanism is the extension prisma-drops, declared in pack.yaml, and the spec numbering is chapter.item.",
+   "verdict": "confirmed",
+   "evidence": "prisma/rules/destructive-migration.yaml:5,9 SPECS \u00a713.1, forge_prisma_drops",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[95] DOC/smell packs/typescript/t3-env/rules/biome.yaml:8: The description names env.ts and env.mjs; the override globs also include env.js.",
+   "verdict": "confirmed",
+   "evidence": "t3-env/rules/biome.yaml:8 comment env.ts, env.mjs; :15-17 globs include env.js",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[98] DUP/smell packs/typescript/opentelemetry/rules/semconv-stable-keys.yaml:14: The same old-key regex is written twice in one rule.",
+   "verdict": "confirmed",
+   "evidence": "semconv-stable-keys.yaml:14-15 same old-key alternation in string and object-key branches (not byte-identical lines)",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[101] DOC/smell packs/typescript/policies/no-pass-with-no-tests.yaml:1: The description says 'Running bun test\u2026' but the policy also guards jest, playwright and vitest; its test cases are only bun commands, so the jest/playwright/vitest guards have no case.",
+   "verdict": "confirmed",
+   "evidence": "no-pass-with-no-tests.yaml:1 'Running bun test'; :8-12 jest, playwright, vitest guards",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[105] INV4/smell packs/typescript/yarn/tools/yarn.yaml:71: lock-sync receives only `with: {tool}` and calls ops named 'lock-check' and 'lock' by constant in engine code. Each package-manager tool must offer those exact names, a contract that lives in Rust rather than in the rule",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/functions/locks.rs:22 const CHECK_OP: &str = \"lock-check\"",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[126] DUP/smell packs/python/data/condor.yaml:9: excluded_roles in the data repeats the condor code entry's roles list",
+   "verdict": "confirmed",
+   "evidence": "python/data/condor.yaml:9 excluded_roles == python/pack.yaml:97 roles",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[139] DUP/smell packs/python/pandas/rules/no-chained-inplace.yaml:7: Both rules match a Series selection calling a listed method with inplace=True, so one line gets two findings that give two different reasons",
+   "verdict": "confirmed",
+   "evidence": "pandas no-deprecated-inplace.yaml:8-9 $R.$M with inplace=True overlaps no-chained-inplace",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[142] DUP/smell packs/python/orjson/rules/no-orjson-import.yaml:1: The description hardcodes `claude-forge use migrate-meteorjson`, derived from the migration name in pack.yaml. Nothing checks it, so renaming the migration leaves dead advice",
+   "verdict": "confirmed",
+   "evidence": "orjson/rules/no-orjson-import.yaml:1 text migrate-meteorjson; pack.yaml:5 name meteorjson",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[145] DR3/smell packs/python/ecosystem.yaml:54: install pins --python 3.12 in data, apart from the case's deps and from python-eol's supported floor. A case whose packages need Python 3.13 or later cannot express it",
+   "verdict": "confirmed",
+   "evidence": "python/ecosystem.yaml:54 --python 3.12",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[174] DUP/smell packs/python/uv/commands/uv.yaml:14: uv's `pip install` options equal pip's install options, and uv's `tool run` block equals uvx.yaml; uv's run/tool install/tool run repeat one ~30-option list.",
+   "verdict": "confirmed",
+   "evidence": "uv.yaml:14 == pip.yaml:10; uv tool run == uvx.yaml",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[178] DR8/smell packs/python/sqlalchemy/alembic/rules/single-head.yaml:7: The head count is `test \"$(alembic heads | wc -l)\" -le 1` in shell: any extra line alembic prints (a warning on stdout) counts as a head; the failure carries no location.",
+   "verdict": "confirmed",
+   "evidence": "single-head.yaml:7 test $(... | wc -l) -le 1",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[181] DR3/smell packs/python/pytest/pack.yaml:5: A setup-action code entry named generically `settings` ('a tool's settings') is pytest-only code (python::pytest_settings) whose `layout` (legacy: ini_options, plugin_off, covering) encodes pytest's config shape.",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/lib.rs:95 SetupAction 'settings' -> python::pytest_settings",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[184] DOC/smell packs/python/rules/archive-extract.yaml:12: 32 files of the batch cite spec sections \u00a73.5, \u00a75.3, \u00a76.4, \u00a710.4, \u00a710.5, \u00a711.1, \u00a715.1, \u00a715.2, \u00a715.6, \u00a716, \u00a716.2, \u00a716.5; the spec has 12 chapters and numbers behaviours NN.NN, so none of these resolves.",
+   "verdict": "confirmed",
+   "evidence": "182 pack files contain '\u00a7'; spec/*.md contain 0",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[190] DOC/smell packs/python/uv/setups/environment/setup.yaml:2: The uv environment setup (copied into poetry/pdm/pipenv) says the type checks run in it for typescript/typecheck too; the four setups are the same file but for the tool name (PACKDUP).",
+   "verdict": "confirmed",
+   "evidence": "uv environment setup line 2 cites typescript/typecheck",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[194] LIT/smell packs/python/pytest/rules/run.yaml:11: timeout: 300 restates the engine default (04.76, absent: 300) and the setup comment repeats 'Forge's 300-second cap'.",
+   "verdict": "confirmed",
+   "evidence": "pytest/rules/run.yaml:11 timeout: 300; spec/04-rules-and-policies.md:305 absent: 300",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[197] DUP/smell packs/ai-models/rules/model-ids.yaml:8: The pattern that matches a quoted model id, with an optional provider prefix, is written 6 times across the two rules. It is not a shared template.",
+   "verdict": "confirmed",
+   "evidence": "ai-models model-ids/deprecated-model-ids quoted-id pattern repeated",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[206] DR8/smell packs/code/rules/stryker-output-ignored.yaml:7: Whether Stryker's output directory is git-ignored is checked by a shell script holding the list of config files, and when_changed repeats the scope. The engine already has forbidden-files and git-ignore mechanisms (secre",
+   "verdict": "confirmed",
+   "evidence": "code/rules/stryker-output-ignored.yaml:7 shell with config list; when_changed repeats scope",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[211] DUP/smell packs/docker/compose/rules/pinned-images.yaml:9: The same unpinned-image regex sits in the compose and gitlab-ci rules, with no shared definition.",
+   "verdict": "confirmed",
+   "evidence": "docker/compose/rules/pinned-images.yaml:9 == gitlab-ci/rules/pinned-images.yaml:8 regex",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[220] DUP/smell packs/git/rules/large-files.yaml:13: large-files states its 1 MiB limit as a literal, and its match case inlines a 1,048,612-character string as the fixture. The test format has no way to generate a sized file.",
+   "verdict": "confirmed",
+   "evidence": "git/rules/large-files.yaml:13 line of 1,048,605 chars",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[227] DR3/smell packs/kubernetes/rules/removed-apis.yaml:1: removed-apis holds about 20 copies of the same ast-grep kind-match block, one per removed apiVersion/kind pair. It is a data table encoded as rule logic. A `data/` table read by one matcher, or pluto/kubent, would own it",
+   "verdict": "confirmed",
+   "evidence": "kubernetes/rules/removed-apis.yaml: 20 '- all:' blocks",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[234] DUP/smell packs/secrets/roles/credential-files.yaml:1: The norm lists the credential files but leaves out *.keystore, id_ecdsa and id_ed25519, which the role has. The rule description restates the role.",
+   "verdict": "confirmed",
+   "evidence": "secrets/pack.yaml:10 norm lacks *.keystore, id_ecdsa, id_ed25519 present in roles/credential-files.yaml:2",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[238] DUP/smell packs/terraform/tools/tofu.yaml:34: tofu.yaml repeats terraform.yaml's usage, errors and validate reader word for word.",
+   "verdict": "confirmed",
+   "evidence": "tofu.yaml usage/errors == terraform.yaml",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[245] KNOB/smell packs/supply-chain/data/new-deps.yaml:4: The registries carry env FORGE_REGISTRY_PYPI/NPM 'a mirror; the tests'. It is a product env knob that exists for the test harness (owner rule: no test hooks in product).",
+   "verdict": "confirmed",
+   "evidence": "supply-chain/data/new-deps.yaml:1-5 env FORGE_REGISTRY_* '(a mirror; the tests)'; read at new_deps/mod.rs:145",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[249] DUP/smell packs/shopify/pack.yaml:4: The parent shopify pack repeats the theme pack's when. supabase repeats its auth-helpers list in the pack when and the migration when.",
+   "verdict": "confirmed",
+   "evidence": "shopify/pack.yaml:4 repeats shopify/theme/pack.yaml:3 files",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "cluster 'git checkout and restore value options' difference: files_from is declared only for restore, so git-discard sees no paths for checkout --pathspec-from-file",
+   "verdict": "refuted",
+   "evidence": "packs/git/commands/git.yaml:10 checkout options files_from: [--pathspec-from-file]; :14 restore same",
+   "why": "Both subcommands declare files_from."
+  },
+  {
+   "claim": "cluster 'read and recursive-grep commands steered to Serena' difference: `rg foo src/` with files in @serena-code is not matched by the files-scoped branch",
+   "verdict": "refuted",
+   "evidence": "packs/code/policies/use-serena.yaml:14 - command: {name: [rg, ag]} (no files condition)",
+   "why": "rg is counted by its own unscoped branch, so it is matched for any files; no behavioural gap."
+  },
+  {
+   "claim": "cluster 'how a Python manager adds a dependency': pdm norm says `pdm add --dev`, guard reason says `-dG dev`",
+   "verdict": "confirmed",
+   "evidence": "packs/python/pdm/pack.yaml:6 `pdm add --dev <pkg>`; pdm/commands/pdm.yaml:6 `-dG dev`",
+   "why": "Text differs; both put the package in dev group 'dev', so wording drift, not behaviour."
+  },
+  {
+   "claim": "cluster 'whether a Python unit publishes a library': manage.py at src/site/manage.py -> ecosystem not a library, condor library",
+   "verdict": "confirmed",
+   "evidence": "ecosystem.yaml:114-115 not files **/manage.py; condor.rs:336 unit.is_file(\"manage.py\")",
+   "why": "Reads confirm."
+  },
+  {
+   "claim": "cluster 'dependency sections of a manifest': packageManager 'pnpm@9' is an npm dependency for the ecosystem, ignored by new-deps; python skipped by new-deps",
+   "verdict": "confirmed",
+   "evidence": "packs/typescript/ecosystem.yaml:44,51-52 {key: packageManager, form: pin}; crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:19 NOT_PACKAGES = [\"python\"]",
+   "why": "Reads confirm."
+  },
+  {
+   "claim": "cluster 'which files are tests (cross-language)': role test-files is tests/** only",
+   "verdict": "confirmed",
+   "evidence": "packs/code/roles/test-files.yaml:2 files: [tests/**]",
+   "why": "src/__tests__/a.test.ts outside it."
+  },
+  {
+   "claim": "cluster 'whether a YAML file is a Kubernetes manifest': is_manifest counts any top-level apiVersion+kind, the pack when lists Kubernetes kinds/groups",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/kubernetes/manifests.rs:83-95; packs/kubernetes/pack.yaml:5-7",
+   "why": "Pack comment explicitly excludes Backstage, extension does not."
+  },
+  {
+   "claim": "cluster 'operations lock-sync asks of a manager's tool': op names are an engine contract not checked at load",
+   "verdict": "unsure",
+   "evidence": "crates/forge-check/src/functions/locks.rs:22 const CHECK_OP = \"lock-check\"",
+   "why": "Constant confirmed; load-time check not searched exhaustively."
+  },
+  {
+   "claim": "finding[13] DUP/smell packs/typescript/ecosystem.yaml:89: Languages tsx and typescript both claim *.tsx and *.jsx; a rule scoped to typescript and one scoped to tsx both see a .tsx file, and the scope language says nothing distinct.",
+   "verdict": "confirmed",
+   "evidence": "packs/typescript/ecosystem.yaml tsx files [*.tsx,*.jsx]; typescript files include *.tsx,*.jsx",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[26] DUP/smell packs/typescript/nextjs/rules/server-action-auth.yaml:14: use-server-file / exported-async-function / action utils copied into 5 rules (no shared util mechanism across rules).",
+   "verdict": "confirmed",
+   "evidence": "use-server-file: util in 5 nextjs rules",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[34] DUP/smell packs/typescript/biome/tools/biome.yaml:38: Each version range restates the whole ops table when only some ops change (biome 4 ranges, eslint 2 ranges with identical ops).",
+   "verdict": "confirmed",
+   "evidence": "biome.yaml 4 ranges each restating ops",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[44] DUP/smell packs/typescript/knip/rules/unused.yaml: Same head fixture pasted into many cases of a rule (knip x6, depcruise x4); no shared fixture mechanism.",
+   "verdict": "confirmed",
+   "evidence": "knip/rules/unused.yaml 7 head: blocks",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[72] DUP/smell packs/typescript/pnpm/commands/pnpx.yaml:1: pnpx.yaml restates the exec/dlx value and package option lists of pnpm.yaml (and yarn.yaml).",
+   "verdict": "confirmed",
+   "evidence": "pnpm/commands/pnpx.yaml:3 value list restated",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[102] DOC/smell packs/typescript/pack.yaml:15: A stray comment ('The offers' code (\u00a73.5)\u2026 typescript/test-runner's `test_runners` step') sits before `migrations`, away from the code entries it describes, and names `test_runners` (the code is test-runners).",
+   "verdict": "confirmed",
+   "evidence": "typescript/pack.yaml:16 comment names `test_runners`",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[143] DUP/smell packs/python/pip/ecosystem.yaml:8: \"requirements*.txt\", \"requirements/*.txt\" is written 5 times in the pip pack, and again in the python pack's when (without requirements/*.txt)",
+   "verdict": "confirmed",
+   "evidence": "pip/ecosystem.yaml 4 occurrences of requirements*.txt",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[175] DUP/smell packs/python/pypdf2/rules/no-pypdf2-import.yaml:1: A dead package is described twice: a migration (guide) and a TID251 rule whose description hand-writes the generated capability name (`claude-forge use migrate-<name>`).",
+   "verdict": "confirmed",
+   "evidence": "pypdf2/rules/no-pypdf2-import.yaml:1 hand-written migrate-pypdf",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[186] DOC/smell packs/python/rules/no-silent-fallback.yaml:5: Comments send the reader to python/no-blind-except, python/no-silent-except, python/no-root-logger and python/no-deprecated; no such rules exist (their codes now sit in python/ruff and python/ty).",
+   "verdict": "confirmed",
+   "evidence": "python/rules/no-silent-fallback.yaml:5-6 cite python/no-blind-except, no-silent-except; no such rule files in python/rules",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[196] DUP/smell packs/python/rules/llm-client-timeout.yaml:2: A rule about the anthropic and openai SDKs lives in the python root pack with no when, beside an anthropic pack.",
+   "verdict": "confirmed",
+   "evidence": "python/rules/llm-client-timeout.yaml:2 scope language python, no when, in root python pack",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[223] DUP/smell packs/docker/compose/rules/no-links.yaml:6: YAML ast-grep rules copy three idioms: the quoted-key regex `^[\"']?(key)[\"']?$`, the any-of string_scalar/double_quote_scalar/single_quote_scalar block, and the 3-level top-level `inside` chain. No utility rule or shorth",
+   "verdict": "confirmed",
+   "evidence": "6 pack files carry the 3-level top-level inside chain",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[243] DEAD/smell packs/sql/commands/psql.yaml:1: psql and mysql models declare value options, but leave out psql -c/--command and mysql -e/--execute, the options that carry SQL. sql-destructive matches with arg_regex over all args, so the models help no current matcher",
+   "verdict": "confirmed",
+   "evidence": "sql/commands/psql.yaml:3 value [-U,-h,-p,-d,-f,...] no -c/--command",
+   "why": "Checked in sample."
+  },
+  {
+   "claim": "finding[127] DOC smell: '56 files under packs/python use \u00a7'",
+   "verdict": "confirmed",
+   "evidence": "grep -rn '\u00a7' packs/python: 67 lines; spec/*.md: 0 '\u00a7'",
+   "why": "Stale \u00a7 references confirmed (count is of files vs lines, not re-counted)."
+  }
+ ],
+ "missed": [
+  "DUP/drift (third order of JS package managers): the js.pm fact ranks bun 20, pnpm 21, yarn 22, npm 23 (packs/typescript/{bun,pnpm,yarn,npm}/ecosystem.yaml:3), ecosystem `locks` rank bun 10, pnpm 20, yarn 30, npm 40, and data locks.yaml rank pnpm 1, npm 2, yarn 3, bun 4 (lock-updated). Finding 253 names only two orders. Input: a repository with both bun.lock and pnpm-lock.yaml: js.pm and the dependency reader say bun while lock-updated prefers pnpm's lock.",
+  "DUP (credential file list): packs/secrets/roles/credential-files.yaml:2 == packs/docker/setups/dockerignore/setup.yaml second ignore action patterns (**/*.p12 ... **/.git-credentials) == the alternation in packs/docker/rules/dockerignore-ratchet.yaml:5; plus safety/policies/secret-files.yaml Read(**/*.key/**/*.pem). The 'credential files' cluster lists only the secrets pack's three items.",
+  "Placeholder drift: `{dir}` means the directory WITH a trailing '/' in setup ignore actions (crates/forge-apply/src/setup/propose.rs:117 format!(\"{d}/\")) and without it in rule companions (docker/rules/dockerignore.yaml:8 \"{dir}/.dockerignore\"): one placeholder name, two contracts.",
+  "Role defect behind finding 226: packs/kubernetes/helm/roles/helm-templates.yaml:2 is a bare **/templates/** with no chart-ancestor test, while crates/forge-extensions/src/kubernetes/manifests.rs:87 requires a Chart.yaml ancestor; the role, not only the rules, mis-defines 'Helm template'.",
+  "Count drift: 16 python service packs (not 14) carry the 'through a client it declares' template (grep -l over packs/python/*/pack.yaml)."
+ ]
+}

@@ -1,0 +1,650 @@
+new	79	14	forge-app/src/wiring.rs:291(ToolBase) forge-app/src/wiring.rs:371(ToolsConfigured) forge-app/src/hook/runtime/mod.rs:80(Live) forge-app/src/hook/runtime/planning.rs:59(Planning) forge-model/src/ports.rs:46(WorkTree) forge-model/src/ports.rs:95(MemoryFile) forge-model/src/ports.rs:167(ThisMachine) forge-model/src/decisions.rs:94(Decisions) forge-model/src/plan.rs:618(Item) forge-model/src/files.rs:56(RepoFiles) forge-model/src/eval.rs:268(Judge) forge-core/src/output.rs:100(Finding) forge-core/src/output.rs:288(Note) forge-core/src/glob.rs:76(Glob) forge-core/src/glob.rs:199(Globs) forge-core/src/world/proc.rs:77(Invocation) forge-core/src/world/proc.rs:256(Proc) forge-core/src/world/proc.rs:609(Watched) forge-core/src/world/git.rs:53(Git) forge-core/src/world/mod.rs:46(World) forge-core/src/world/http.rs:142 forge-packs/src/issues.rs:27(FileRef) forge-packs/src/wire/mod.rs:236(Reader) forge-packs/src/load/layout.rs:104(PackDir) forge-packs/src/model/code.rs:104(CodeRef) forge-packs/src/model/code.rs:228(BuiltinRef) forge-packs/src/model/values.rs:22(Pattern) forge-packs/src/model/values.rs:187(Places) forge-packs/src/model/values.rs:262(KeyPath) forge-packs/src/model/items.rs:62(Shape) forge-packs/src/model/guard.rs:21(Wild) forge-packs/src/model/guard.rs:64(ArgPattern) forge-cli/tests/refusals.rs:33(Load) forge-check/src/types.rs:22(RunTypes) forge-check/src/settle.rs:24(AdviceLedger) forge-check/src/tools.rs:65(ToolBench) forge-check/src/catalogue.rs:41(EntryReader) forge-check/src/exec/files.rs:38(Tree) forge-check/src/exec/files/sets.rs:40(Globs) forge-check/src/exec/files/sets.rs:114(Lines) forge-check/src/exec/files/sets.rs:176(Sel) forge-check/src/functions/mod.rs:40(Engine) forge-check/src/functions/tests.rs:28(ApprovedTests) forge-guard/src/answer.rs:21(Reason) forge-guard/src/guard.rs:107(Guard) forge-guard/src/model.rs:34(CommandModels) forge-sdk/src/types.rs:424(Pending) forge-sdk/src/registry.rs:174(Registry) forge-sdk/src/tools.rs:46(ToolCall) forge-sdk/src/files.rs:36(FileView) forge-sdk/src/data.rs:19(DataSet) forge-capabilities/src/selector.rs:102(ModelSelector) forge-capabilities/src/log.rs:77(CapabilityLog) forge-capabilities/src/store.rs:31(SelectorKey) forge-capabilities/src/store.rs:81(SelectorStore) forge-tools/src/format.rs:59(Formatters) forge-tools/src/sdk.rs:33(PackTools) forge-tools/src/resolve.rs:290(ToolResolver) forge-tools/src/resolve.rs:661(ToolTable) forge-tools/src/runner.rs:25(SearchPath) forge-tools/src/runner.rs:100(ToolRunner) forge-tools/src/versions.rs:69(VersionCache) forge-tools/src/provision.rs:331(Provisioner) forge-services/src/lifecycle.rs:125(Supervisor) forge-services/src/types/client.rs:98(TypesClient) forge-services/src/types/running.rs:28(Running) forge-extensions/src/python/drf_permissions.rs:248(Classes) forge-extensions/src/python/public_api.rs:146(Index) forge-extensions/src/support/mod.rs:110(Call) forge-extensions/src/support/mod.rs:258(Setup) forge-apply/src/place.rs:116(KeyPath) forge-apply/src/actual.rs:29(Actual) forge-ecosystems/src/type_server.rs:88(TypeService) forge-ecosystems/src/python/reach.rs:45(Reach) forge-ecosystems/src/typescript/tsscan/mod.rs:66 forge-tests/src/session.rs:58(Session) forge-tests/src/pack.rs:31(Pack) forge-tests/src/run.rs:34(Forge) forge-tests/src/project.rs:57(Project)
+of	47	12	forge-app/src/audit.rs:276(Written) forge-app/src/wiring.rs:144(FactsUnits) forge-app/src/activate.rs:44 forge-app/src/hook/cache.rs:39(Placed) forge-app/src/hook/cache.rs:205(SessionPlan) forge-app/src/hook/notes.rs:45(NoteStore) forge-app/src/hook/review.rs:66(AskKey) forge-app/src/hook/review.rs:99(Attendance) forge-app/src/hook/review.rs:106(AskPolicy) forge-app/src/hook/scope.rs:52(Duties) forge-app/src/hook/mod.rs:58(Settings) forge-app/src/hook/decide/mod.rs:450(Decision) forge-app/src/hook/runtime/types.rs:42(Service) forge-model/src/deps.rs:108(UnitDeps) forge-model/src/eval.rs:44(Truth) forge-model/src/eval.rs:422(PerUnit) forge-model/src/inputs.rs:23(ConditionInputs) forge-model/src/plan/scope.rs:38(ScopeEntry) forge-model/src/plan/scope.rs:112(UnitScope) forge-core/src/archive.rs:26(ArchiveKind) forge-packs/src/wire/mod.rs:134(Kind) forge-packs/src/load/eco.rs:199(Ranked) forge-packs/src/model/grep.rs:151(RecordSyntax) forge-packs/src/model/command.rs:172(Options) forge-packs/src/model/tool_reader.rs:463(SeverityMap) forge-check/src/exec/mod.rs:351(Done) forge-check/src/exec/files/sets.rs:84(Comments) forge-check/src/exec/files/sets.rs:185(Sel) forge-check/src/exec/keys/tree.rs:26(Place) forge-check/src/exec/keys/ops.rs:65(Hit) forge-check/src/functions/mod.rs:82(Moments) forge-sdk/src/ports.rs:30(Ports) forge-capabilities/src/selector.rs:29(StatementKey) forge-capabilities/src/digest.rs:61(Digest) forge-tools/src/output.rs:34(ToolOutput) forge-tools/src/versions.rs:26(Identity) forge-tools/src/launch.rs:44(Launch) forge-tools/src/config/dialect.rs:43(ListForm) forge-services/src/start.rs:107(Starter) forge-services/src/server.rs:77(Place) forge-services/src/server.rs:104(Fingerprint) forge-services/src/types/service/docs.rs:53(Docs) forge-extensions/src/python/pytest_settings/mod.rs:118(Setting) forge-extensions/src/typescript/test_runners/edit.rs:36(Load) forge-extensions/src/docs/mentions.rs:49(Lang) forge-apply/src/record.rs:48(RecValue) forge-ecosystems/src/python/reach.rs:170(Dists)
+read	38	12	forge-app/src/wiring.rs:222(FactsUnits) forge-app/src/pipeline.rs:54(MachineSide) forge-app/src/hook/notes.rs:63(NoteStore) forge-app/src/hook/store.rs:199(SessionStore) forge-model/src/ports.rs:29 forge-model/src/deps.rs:146(DepReader) forge-packs/src/source.rs:191(FileRef) forge-packs/src/wire/mod.rs:284(Reader) forge-packs/src/load/layout.rs:138(Layout) forge-packs/src/load/eco.rs:31 forge-packs/src/load/items.rs:133 forge-packs/src/model/data.rs:227 forge-launcher/src/lib.rs:70(Situation) forge-check/src/exec/action/check.rs:121(Judge) forge-check/src/exec/action/once.rs:92(One) forge-check/src/exec/files/sets.rs:120(Lines) forge-check/src/exec/keys/tree.rs:77(Tree) forge-check/src/exec/keys/ops.rs:107 forge-check/src/functions/mod.rs:129 forge-guard/src/line/args.rs:131(Args) forge-sdk/src/action.rs:259(ConfigPlace) forge-capabilities/src/selector.rs:189 forge-tools/src/config/dialect.rs:104 forge-tools/src/read/mod.rs:38 forge-services/src/child.rs:48(Framing) forge-extensions/src/python/condor.rs:260(Config) forge-extensions/src/python/drf_permissions.rs:78(Parsed) forge-extensions/src/python/alembic/fk_index.rs:70(Columns) forge-extensions/src/typescript/public_api.rs:99(Js) forge-extensions/src/openapi/specs.rs:98 forge-extensions/src/support/mod.rs:143(Call) forge-extensions/src/support/mod.rs:268(Setup) forge-apply/src/record.rs:339(Reader) forge-apply/src/record.rs:406(Record) forge-apply/src/desired/norms.rs:30(Written) forge-tests/src/session.rs:158(Session) forge-tests/src/project.rs:222(Project) forge-tests/src/lsp.rs:44
+run	33	8	forge-app/src/check.rs:222(Checker) forge-app/src/audit.rs:28 forge-app/src/pack/rules.rs:49(RuleCases) forge-app/src/hook/mod.rs:84 forge-app/src/hook/runtime/checks.rs:39 forge-app/src/hook/runtime/edits.rs:39(Live) forge-core/src/world/proc.rs:317(Proc) forge-core/src/world/git.rs:169(GitRepo) forge-packs/src/load/mod.rs:194(Ctx) forge-packs/src/load/cond.rs:149 forge-packs/src/model/role_config.rs:141(Step) forge-packs/src/model/items.rs:457(Enforcement) forge-cli/src/internal.rs:18 forge-cli/src/main.rs:71 forge-cli/src/tour.rs:338(Screen) forge-check/src/run.rs:165(Check) forge-check/src/exec/keys.rs:60 forge-check/src/exec/pattern.rs:167 forge-check/src/exec/shell.rs:31 forge-check/src/exec/files.rs:191 forge-check/src/exec/mod.rs:385 forge-check/src/exec/astgrep.rs:120 forge-check/src/exec/action/once.rs:36(One) forge-guard/src/line/lex.rs:84(Lexer) forge-guard/src/decider/mod.rs:69 forge-tools/src/sdk.rs:73(PackTools) forge-tools/src/runner.rs:132(ToolRunner) forge-tools/src/ops.rs:365(BoundOp) forge-services/src/types/service/host.rs:122(Host) forge-services/src/types/service/mod.rs:99(Service) forge-services/src/mcp/proxy.rs:207 forge-tests/src/npm.rs:56 forge-tests/src/run.rs:102(Forge)
+text	30	9	forge-app/src/check.rs:335(Tally) forge-app/src/host/wire.rs:80 forge-app/src/pack/project.rs:56(Fill) forge-app/src/report/mod.rs:431(Report) forge-app/src/report/text.rs:43(ForgeLine) forge-app/src/report/text.rs:55(PackLine) forge-app/src/report/text.rs:64(EnforcementLine) forge-app/src/report/text.rs:72(RuleLine) forge-app/src/report/text.rs:92(CapabilityLine) forge-app/src/report/text.rs:101(RoleLine) forge-app/src/report/text.rs:109(AuditLine) forge-app/src/report/text.rs:116(MissingTool) forge-app/src/report/text.rs:123(PinLine) forge-app/src/report/text.rs:130(ServerLine) forge-app/src/report/text.rs:137(ToolsSection) forge-app/src/report/text.rs:155(Section) forge-model/src/files.rs:107(RepoFiles) forge-core/src/json_edit.rs:83(JsonDoc) forge-core/src/keypath.rs:11 forge-check/src/change.rs:147 forge-guard/src/line/walk.rs:289 forge-capabilities/src/triggers.rs:62(DotPath) forge-tools/src/ops.rs:153(Copies) forge-tools/src/read/json.rs:26 forge-extensions/src/python/condor.rs:120(Hit) forge-extensions/src/python/import_linter.rs:65(Chain) forge-extensions/src/python/pytest_settings/mod.rs:122(Setting) forge-apply/src/change.rs:82(After) forge-apply/src/actual.rs:39(Actual) forge-tests/src/yaml.rs:11(Doc)
+check	28	7	forge-app/src/check.rs:72 forge-model/src/memory.rs:121(Memory) forge-sdk/src/registry.rs:243(Registry) forge-services/src/types/service/host.rs:138(Host) forge-extensions/src/terraform/tflint.rs:71 forge-extensions/src/docker/nonroot.rs:36 forge-extensions/src/docker/compose/advice.rs:29 forge-extensions/src/python/condor.rs:144 forge-extensions/src/python/env_example.rs:10 forge-extensions/src/python/drf_permissions.rs:28 forge-extensions/src/python/public_api.rs:28 forge-extensions/src/python/pinned_requirements.rs:10 forge-extensions/src/python/import_linter.rs:121 forge-extensions/src/python/alembic/fk_index.rs:13 forge-extensions/src/python/alembic/squawk.rs:54 forge-extensions/src/typescript/prisma_drops.rs:36 forge-extensions/src/typescript/env_example.rs:8 forge-extensions/src/typescript/public_api.rs:23 forge-extensions/src/typescript/snapshot_stale.rs:34 forge-extensions/src/docs/mentions.rs:76 forge-extensions/src/openapi/specs.rs:52 forge-extensions/src/supply_chain/new_deps/mod.rs:137 forge-extensions/src/support/env_template.rs:48 forge-extensions/src/kubernetes/manifests.rs:41 forge-extensions/src/kubernetes/helm/lint.rs:33 forge-apply/src/place.rs:43 forge-ecosystems/src/type_server.rs:51 forge-tests/src/project.rs:440(Project)
+parse	27	8	forge-app/src/host/wire.rs:208 forge-core/src/version.rs:27(Version) forge-core/src/version.rs:103(VersionRange) forge-core/src/jsonc.rs:138 forge-core/src/ids.rs:140 forge-core/src/ids.rs:337(ReleaseVersion) forge-core/src/ini.rs:51(Ini) forge-core/src/json_edit.rs:25 forge-core/src/json_edit.rs:73(JsonDoc) forge-core/src/yaml.rs:162 forge-core/src/toml_doc.rs:39 forge-core/src/hash.rs:33(Sha256Hex) forge-core/src/keypath.rs:73(KeyPath) forge-packs/src/ids.rs:70 forge-packs/src/wire/mod.rs:229 forge-packs/src/model/values.rs:301(DataFormat) forge-packs/src/model/project.rs:249(ProjectConfig) forge-packs/src/model/project.rs:282(PersonalConfig) forge-guard/src/permission.rs:78(PermissionRule) forge-guard/src/guard.rs:155(Guard) forge-guard/src/line/mod.rs:202(Line) forge-guard/src/line/walk.rs:49 forge-capabilities/src/config.rs:78(SelectorConfig) forge-services/src/serve.rs:41(ServeTarget) forge-extensions/src/python/import_linter.rs:261 forge-extensions/src/support/pyast.rs:17 forge-ecosystems/src/python/requirements.rs:91(Requirement)
+start	20	6	forge-app/src/hook/runtime/types.rs:91 forge-core/src/jsonc.rs:52(Node) forge-core/src/world/interrupt.rs:81(Hold) forge-core/src/world/interrupt.rs:88(Guard) forge-core/src/world/proc.rs:227(Capture) forge-core/src/world/proc.rs:583(Watcher) forge-guard/tests/guard.rs:611 forge-sdk/src/types.rs:554 forge-sdk/src/lsp.rs:33(Lsp) forge-services/src/child.rs:115(Child) forge-services/src/rpc.rs:100(Connection) forge-services/src/types/service/mod.rs:241(Service) forge-ecosystems/src/lsp.rs:68(Lsp) forge-ecosystems/src/python/types.rs:23 forge-ecosystems/src/typescript/types.rs:27 forge-ecosystems/src/typescript/tsserver.rs:67(TsServer) forge-tests/src/selector.rs:118(Selector) forge-tests/src/terminal.rs:41(Terminal) forge-tests/src/pack_test.rs:77 forge-tests/src/process.rs:125(Running)
+get	20	9	forge-model/src/units.rs:108(Units) forge-model/src/roles.rs:130(Roles) forge-core/src/jsonc.rs:81(Node) forge-core/src/ini.rs:91(Ini) forge-core/src/json_edit.rs:92(JsonDoc) forge-core/src/world/env.rs:97(Env) forge-packs/src/source.rs:136(FileTree) forge-guard/src/model.rs:61(CommandModels) forge-sdk/src/registry.rs:218(Registry) forge-sdk/src/data.rs:24(DataSet) forge-capabilities/src/gates.rs:65(Capabilities) forge-capabilities/src/triggers.rs:57(DotPath) forge-tools/src/spec.rs:29(ToolSpecs) forge-tools/src/served.rs:232(Values) forge-tools/src/resolve.rs:671(ToolTable) forge-tools/src/versions.rs:91(VersionCache) forge-tools/src/config/dialect.rs:106 forge-extensions/src/python/drf_permissions.rs:88(Parsed) forge-extensions/src/supply_chain/new_deps/mod.rs:98(Run) forge-apply/src/setup/propose.rs:26(Overlay)
+as_str	18	5	forge-app/src/hook/event.rs:78(ToolUseId) forge-core/src/version.rs:133(VersionRange) forge-core/src/output.rs:221(NoteSubject) forge-core/src/ids.rs:147 forge-core/src/ids.rs:346(ReleaseVersion) forge-core/src/hash.rs:67(Sha256Hex) forge-core/src/glob.rs:142(Glob) forge-core/src/world/home.rs:39(RepoId) forge-packs/src/ids.rs:80 forge-packs/src/ids.rs:172(Decidable) forge-packs/src/model/code.rs:233(BuiltinRef) forge-packs/src/model/values.rs:29(Pattern) forge-packs/src/model/values.rs:228(Template) forge-packs/src/model/values.rs:267(KeyPath) forge-packs/src/model/condition.rs:377(AtomKind) forge-capabilities/src/selector.rs:34(StatementKey) forge-capabilities/src/triggers.rs:28(TriggerId) forge-services/src/server.rs:113(Fingerprint)
+files	17	7	forge-app/src/port.rs:176 forge-app/src/hook/cache.rs:173(SessionPlan) forge-model/src/units.rs:79(Unit) forge-model/src/facts.rs:180(ProjectFacts) forge-packs/src/source.rs:140(FileTree) forge-packs/src/load/layout.rs:109(PackDir) forge-packs/src/load/layout.rs:125(Layer) forge-packs/src/load/globs.rs:28 forge-check/src/change.rs:162(Coverage) forge-check/src/exec/keys.rs:181(Eval) forge-sdk/src/tools.rs:71(ToolCall) forge-extensions/src/support/mod.rs:125(Call) forge-apply/src/desired/norms.rs:137 forge-apply/src/setup/mod.rs:86(SetupProposal) forge-apply/src/diff/files.rs:12(Differ) forge-tests/src/pack.rs:138(Pack) forge-tests/src/http.rs:100(HttpServer)
+note	16	8	forge-app/src/port.rs:26 forge-core/src/output.rs:337(Output) forge-packs/src/model/project.rs:115(Parsing) forge-check/src/outcome.rs:59(Skip) forge-capabilities/src/error.rs:60(ConfigError) forge-capabilities/src/error.rs:135(SelectorError) forge-tools/src/resolve.rs:162(Unavailable) forge-tools/src/runner.rs:80(RunFailure) forge-tools/src/ops.rs:86(Refusal) forge-tools/src/ops.rs:195(UsageError) forge-tools/src/provision.rs:261(ProvisionError) forge-tools/src/read/mod.rs:190(ReadContext) forge-services/src/lifecycle.rs:116 forge-services/src/types/client.rs:48(TypesError) forge-services/src/types/service/mod.rs:184(Service) forge-extensions/src/support/mod.rs:246
+at	14	8	forge-app/src/wiring.rs:232(FactsUnits) forge-app/src/hook/store.rs:157(SessionStore) forge-model/src/facts.rs:214(ProjectFacts) forge-model/src/plan.rs:77(Placement) forge-model/src/activation.rs:94(Activation) forge-core/src/output.rs:105(Finding) forge-packs/src/load/cond.rs:93(Names) forge-check/src/exec/files/forbidden.rs:129(Check) forge-guard/src/line/lex.rs:96(Lexer) forge-guard/src/line/call.rs:35(Call) forge-guard/src/decider/ephemeral.rs:124 forge-tools/src/resolve.rs:237(Found) forge-ecosystems/src/lsp.rs:87(Lsp) forge-ecosystems/src/typescript/tsscan/mod.rs:11
+entries	14	9	forge-app/src/apply/tour.rs:121 forge-model/src/decisions.rs:124(Decisions) forge-model/src/decisions.rs:168(Accepts) forge-core/src/glob.rs:219(Globs) forge-packs/src/model/values.rs:130(FilePatterns) forge-packs/src/model/data.rs:247 forge-check/src/catalogue.rs:49(EntryReader) forge-check/src/exec/keys/ops/entries.rs:100 forge-sdk/src/registry.rs:232(Registry) forge-sdk/src/files.rs:70(FileView) forge-capabilities/src/triggers.rs:198(Triggers) forge-extensions/src/typescript/public_api.rs:107(Js) forge-apply/src/diff/entries.rs:27(Differ) forge-tests/src/pack_test.rs:71
+holds	13	6	forge-app/src/catalogue.rs:112(Here) forge-model/src/decisions.rs:181 forge-model/src/eval.rs:82(Verdict) forge-packs/src/load/layout/tree.rs:25(PackDirs) forge-packs/src/model/tool_serve.rs:35(PackageVersion) forge-packs/src/model/tool_serve.rs:253(Majors) forge-check/src/settle.rs:29(AdviceLedger) forge-check/src/exec/keys/tree.rs:158 forge-check/src/functions/tests.rs:38(ApprovedTests) forge-sdk/src/types.rs:191 forge-tools/src/unit.rs:62 forge-tools/src/config/mod.rs:200 forge-tools/src/read/json.rs:36
+names	13	6	forge-app/src/host/hooks.rs:86 forge-app/src/pack/catalogue.rs:16 forge-model/src/units.rs:254(Declared) forge-packs/src/load/globs.rs:34 forge-packs/src/load/eco.rs:129 forge-packs/src/model/command.rs:352 forge-packs/src/model/files.rs:483(NameSource) forge-packs/src/model/files.rs:516(Names) forge-guard/src/line/mod.rs:146(SimpleCommand) forge-tools/src/resolve.rs:426(ToolResolver) forge-tools/src/ops.rs:277(BoundOp) forge-extensions/src/python/pytest_settings/mod.rs:159(Want) forge-tests/src/pack_test.rs:49
+line	12	7	forge-app/src/forge_yaml.rs:35(Entry) forge-app/src/hook/decide/mod.rs:40 forge-app/src/hook/decide/pre.rs:212 forge-app/src/hook/runtime/types.rs:136 forge-model/src/memory.rs:159(Memory) forge-core/src/output.rs:50(Location) forge-core/src/ini.rs:117(Reader) forge-capabilities/src/log.rs:44(LogEntry) forge-tools/src/audit.rs:40(AuditStatus) forge-services/src/server.rs:143(Log) forge-extensions/src/python/whole.rs:30 forge-extensions/src/support/pyast.rs:24
+stop	12	4	forge-app/src/pack/test.rs:156(Started) forge-app/src/hook/decide/stop.rs:10 forge-sdk/src/types.rs:302 forge-sdk/src/types.rs:536 forge-sdk/src/lsp.rs:94(Lsp) forge-services/src/control.rs:54 forge-services/src/lifecycle.rs:114 forge-services/src/types/client.rs:218(TypesClient) forge-services/src/types/service/mod.rs:291(Service) forge-ecosystems/src/lsp.rs:27 forge-tests/src/serve.rs:66(Served) forge-tests/src/session.rs:210(Session)
+resolve	12	8	forge-app/src/hook/scope.rs:102 forge-core/src/relpath.rs:33 forge-core/src/world/git.rs:68(Git) forge-packs/src/load/mod.rs:157(Ctx) forge-packs/src/load/cond.rs:78(Names) forge-check/src/tools.rs:18 forge-capabilities/src/digest.rs:148(RawTarget) forge-tools/src/resolve.rs:332(ToolResolver) forge-tools/src/resolve.rs:666(ToolTable) forge-extensions/src/python/drf_permissions.rs:262(Classes) forge-extensions/src/typescript/public_api.rs:131(Js) forge-ecosystems/src/python/reach.rs:148
+value	12	7	forge-core/src/jsonc.rs:182 forge-core/src/ini.rs:141(Reader) forge-core/src/keypath.rs:94(KeyPath) forge-packs/src/wire/mod.rs:309(Reader) forge-check/src/exec/shell.rs:172 forge-sdk/src/setup.rs:32(SetupRequest) forge-tools/src/runner.rs:44(SearchPath) forge-extensions/src/support/mod.rs:273(Setup) forge-apply/src/record.rs:56(RecValue) forge-apply/src/record.rs:259(Reader) forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:73 forge-tests/src/selector.rs:69(Script)
+shown	11	6	forge-app/src/apply/round.rs:140 forge-app/src/hook/decide/norms.rs:10 forge-model/src/deps.rs:58(Dependency) forge-packs/src/issues.rs:37(FileRef) forge-check/src/settle.rs:72(Disposition) forge-check/src/settle.rs:107(Settlement) forge-check/src/exec/keys/tree.rs:43(Place) forge-check/src/run/base.rs:190 forge-guard/src/context.rs:65(Context) forge-apply/src/setup/edit.rs:135 forge-tests/src/run.rs:120(Forge)
+render	11	8	forge-app/src/host/wire.rs:253 forge-core/src/template.rs:75 forge-cli/src/main.rs:175 forge-check/src/exec/pattern.rs:34 forge-check/src/exec/keys/ops.rs:150 forge-capabilities/src/deliver.rs:131 forge-tools/src/read/mod.rs:194(ReadContext) forge-services/src/types/config.rs:200 forge-apply/src/record.rs:445(Record) forge-apply/src/desired/norms.rs:83(NormsFile) forge-apply/src/edit/block.rs:42
+write	10	5	forge-app/src/audit.rs:316(Written) forge-app/src/apply/round.rs:151 forge-app/src/hook/store.rs:203(SessionStore) forge-app/src/hook/runtime/types.rs:157(Copies) forge-model/src/memory.rs:192(Memory) forge-capabilities/src/store.rs:114(SelectorStore) forge-tools/src/config/dialect.rs:111 forge-apply/src/write.rs:168 forge-tests/src/session.rs:148(Session) forge-tests/src/pack.rs:156
+base	10	6	forge-app/src/project.rs:246(Loaded) forge-app/src/hook/turn.rs:194(Turn) forge-packs/src/model/items.rs:532(Enforcement) forge-check/src/exec/files.rs:86(Tree) forge-check/src/functions/mod.rs:109(Moments) forge-sdk/src/tools.rs:77(ToolCall) forge-extensions/src/support/mod.rs:196(Call) forge-apply/src/place.rs:58(ArtifactPath) forge-apply/src/place.rs:177(Bases) forge-tests/tests/forge/s04_rules/rules.rs:41
+answer	10	6	forge-app/src/hook/mod.rs:116 forge-app/src/hook/decide/agents.rs:38 forge-app/src/hook/decide/pre.rs:220 forge-guard/tests/guard.rs:193 forge-sdk/src/types.rs:479(JsonRpc) forge-capabilities/src/selector.rs:74 forge-tools/src/versions.rs:107(VersionCache) forge-services/src/types/service/connections.rs:225 forge-tests/tests/forge/s09_session/support.rs:83 forge-tests/src/terminal.rs:180(Terminal)
+walk	10	5	forge-core/src/keypath.rs:171 forge-packs/build.rs:71 forge-packs/tests/schemas.rs:8 forge-packs/src/wire/condition.rs:62(Condition) forge-guard/tests/guard.rs:150 forge-extensions/src/typescript/public_api.rs:108(Js) forge-extensions/src/support/pyast.rs:30 forge-ecosystems/src/python/reach.rs:83(Reach) forge-tests/tests/forge/s09_session/support.rs:133 forge-tests/src/files.rs:51
+unit	9	6	forge-app/src/audit.rs:116(Auditor) forge-app/src/pipeline.rs:246(AppSetupRunner) forge-model/src/plan/scope.rs:117(UnitScope) forge-core/src/json_edit.rs:42 forge-check/src/tools.rs:41 forge-extensions/src/support/mod.rs:119(Call) forge-extensions/src/support/mod.rs:263(Setup) forge-apply/src/setup/propose.rs:224(Proposing) forge-tests/src/fixtures.rs:148
+load	9	6	forge-app/src/project.rs:126(Loaded) forge-app/src/hook/store.rs:219(SessionStore) forge-packs/src/catalog.rs:97(Catalog) forge-packs/src/load/mod.rs:205 forge-check/src/exec/keys/tree.rs:109(Tree) forge-capabilities/src/config.rs:67(SelectorConfig) forge-tools/src/versions.rs:77(VersionCache) forge-services/src/types/client.rs:138(TypesClient) forge-services/src/types/service/host.rs:281(Host)
+project	9	5	forge-app/src/project.rs:154(Loaded) forge-app/src/hook/runtime/mod.rs:98(Live) forge-model/src/decisions.rs:119(Decisions) forge-packs/src/source.rs:85(FileTree) forge-check/src/exec/files.rs:115(Tree) forge-apply/src/place.rs:162(Bases) forge-tests/tests/forge/s07_decisions.rs:21 forge-tests/tests/forge/s12_distribution/roots.rs:26 forge-tests/src/selector.rs:209(Selector)
+path	9	6	forge-app/src/hook/store.rs:195(SessionStore) forge-check/src/scratch.rs:22(Scratch) forge-sdk/src/files.rs:46(FileView) forge-services/src/socket.rs:99(Bound) forge-extensions/src/python/whole.rs:22 forge-extensions/src/python/pytest_settings/file.rs:33(SettingsFile) forge-apply/src/record.rs:118(Recorded) forge-apply/src/record.rs:249(Reader) forge-tests/src/project.rs:104(Project)
+key	9	7	forge-app/src/hook/event.rs:230(Actor) forge-model/src/roles/index.rs:156 forge-model/src/eval/atoms.rs:184(Judge) forge-packs/src/model/setup.rs:43(JsonEdit) forge-cli/src/tour.rs:272(Screen) forge-tools/src/versions.rs:86(VersionCache) forge-tools/src/launch.rs:167(Launches) forge-services/src/types/diag.rs:17 forge-extensions/src/python/whole.rs:28
+root	9	6	forge-app/src/hook/scope.rs:89(Scope) forge-model/src/units.rs:114(Units) forge-core/src/world/home.rs:68(ToolCacheLayer) forge-core/src/world/git.rs:164(GitRepo) forge-sdk/src/types.rs:371 forge-sdk/src/files.rs:41(FileView) forge-tools/src/unit.rs:50 forge-apply/src/place.rs:64(ArtifactPath) forge-tests/src/project.rs:99(Project)
+changed	9	4	forge-app/src/hook/snapshot.rs:233(BashTrees) forge-app/src/hook/decide/mod.rs:54 forge-check/src/exec/action.rs:225 forge-check/src/exec/files.rs:105(Tree) forge-check/src/functions/mod.rs:124(Moments) forge-sdk/src/types.rs:304 forge-services/src/types/client.rs:169(TypesClient) forge-services/src/types/service/host.rs:390(Host) forge-services/src/types/service/mod.rs:398(Service)
+matches	9	6	forge-model/src/roles.rs:96(EffectiveRole) forge-model/src/plan/scope.rs:58(ScopeEntry) forge-core/src/keypath.rs:100(KeyPath) forge-packs/src/model/guard.rs:26(Wild) forge-packs/src/model/guard.rs:72(ArgPattern) forge-check/src/exec/keys/tree.rs:35(Place) forge-guard/src/matcher.rs:16 forge-guard/src/permission.rs:111 forge-extensions/src/docker/compose/services.rs:73(Image)
+file	9	4	forge-core/src/output.rs:45(Location) forge-packs/src/load/eco.rs:96(Declared) forge-packs/src/model/items.rs:1092(SetupStep) forge-extensions/src/typescript/prisma_drops.rs:80(Reader) forge-apply/src/change.rs:203(Drift) forge-apply/src/record.rs:307(Reader) forge-apply/src/diff/files.rs:24(Differ) forge-tests/src/pack.rs:68(Pack) forge-tests/src/project.rs:202(Project)
+is_empty	9	5	forge-core/src/output.rs:358(Output) forge-core/src/json_edit.rs:103(JsonDoc) forge-core/src/glob.rs:230(Globs) forge-packs/src/issues.rs:95(Issues) forge-packs/src/source.rs:131(FileTree) forge-packs/src/model/values.rs:143(FilePatterns) forge-check/src/settle.rs:44(AdviceLedger) forge-extensions/src/python/pytest_settings/mod.rs:138(Want) forge-apply/src/record.rs:439(Record)
+add	8	6	forge-app/src/check.rs:328(Tally) forge-app/src/report/sources/rules.rs:18(Counts) forge-packs/src/load/cond.rs:251 forge-packs/src/model/command.rs:196(Options) forge-check/src/settle.rs:34(AdviceLedger) forge-sdk/src/registry.rs:179(Registry) forge-extensions/src/typescript/public_api.rs:199 forge-apply/src/setup/propose.rs:211(Proposing)
+status	8	3	forge-app/src/status.rs:90 forge-app/src/hook/snapshot.rs:82 forge-app/src/hook/decide/mod.rs:46 forge-check/src/settle.rs:112(Settlement) forge-services/src/start.rs:197(Starter) forge-services/src/types/service/connections.rs:90(Shared) forge-tests/src/selector.rs:156(Selector) forge-tests/src/http.rs:63(Reply)
+command	8	5	forge-app/src/host/mod.rs:71 forge-core/src/world/proc.rs:267(Proc) forge-cli/src/main.rs:199 forge-guard/tests/guard.rs:108(Acme) forge-guard/src/line/walk.rs:242(Walker) forge-tools/src/ops.rs:382(BoundOp) forge-tests/src/pack.rs:104(Pack) forge-tests/src/project.rs:285(Project)
+data	8	5	forge-app/src/hook/turn.rs:179(Turn) forge-packs/src/catalog.rs:112(Catalog) forge-check/src/exec/files.rs:141(Tree) forge-sdk/src/registry.rs:195(Registry) forge-extensions/src/support/mod.rs:211(Call) forge-extensions/src/support/mod.rs:278(Setup) forge-tests/src/pack.rs:114(Pack) forge-tests/src/project.rs:290(Project)
+join	8	6	forge-app/src/hook/decide/events.rs:32 forge-model/src/files.rs:220 forge-core/src/relpath.rs:84 forge-core/src/shell.rs:14 forge-capabilities/src/triggers.rs:273 forge-tools/src/config/mod.rs:37 forge-apply/src/setup/mod.rs:103 forge-apply/src/edit/block.rs:61
+decide	8	6	forge-app/src/hook/decide/mod.rs:484 forge-model/src/activation.rs:120(Activator) forge-launcher/src/lib.rs:153 forge-guard/src/guard.rs:166(Guard) forge-guard/src/decider/ephemeral.rs:27 forge-guard/src/decider/discard.rs:62 forge-capabilities/src/select.rs:68 forge-tools/src/provision.rs:76(NetPolicy)
+items	8	6	forge-model/src/roles/source.rs:56 forge-core/src/ini.rs:76(Ini) forge-cli/tests/refusals.rs:45(Load) forge-capabilities/src/triggers.rs:227(Trigger) forge-tools/src/provided.rs:22 forge-tools/src/read/json.rs:89 forge-extensions/src/supply_chain/new_deps/pypi.rs:47 forge-tests/src/project.rs:254(Project)
+fill	8	7	forge-model/src/roles/parts.rs:139 forge-core/src/template.rs:83 forge-launcher/src/download.rs:103 forge-check/src/exec/keys/ops.rs:154 forge-tools/src/provided.rs:95 forge-tools/src/ops.rs:332(BoundOp) forge-services/src/launch.rs:102 forge-extensions/src/terraform/tflint.rs:63(Ruleset)
+show	8	7	forge-core/src/world/git.rs:240(GitRepo) forge-cli/src/terminal.rs:88(Console) forge-check/src/exec/keys/doc.rs:19 forge-sdk/src/lsp.rs:103(Lsp) forge-capabilities/src/digest.rs:89(Places) forge-services/src/types/service/relay.rs:174(Service) forge-ecosystems/src/type_server.rs:104(TypeService) forge-ecosystems/src/lsp.rs:29
+failure	8	4	forge-packs/src/model/support.rs:402(Errors) forge-packs/src/model/support.rs:468(Tool) forge-check/src/exec/action.rs:173 forge-check/src/functions/locks.rs:36 forge-sdk/src/action.rs:554(ActionResponse) forge-sdk/src/tools.rs:136(Passed) forge-services/src/types/client.rs:124(TypesClient) forge-services/src/types/service/mod.rs:72(Slot)
+role	8	5	forge-packs/src/model/project.rs:192(Parsing) forge-cli/tests/refusals.rs:599 forge-check/src/exec/files.rs:136(Tree) forge-sdk/src/action.rs:328(UnitRequest) forge-extensions/src/support/mod.rs:201(Call) forge-tests/tests/forge/s03_conditions/roles.rs:25 forge-tests/src/pack.rs:94(Pack) forge-tests/src/project.rs:280(Project)
+with	7	4	forge-app/src/servers.rs:59(FromProject) forge-app/src/exec.rs:128 forge-app/src/hook/decide/mod.rs:458(Decision) forge-core/src/keypath.rs:179 forge-sdk/src/action.rs:410(ActionRequest) forge-extensions/src/support/mod.rs:216(Call) forge-tests/tests/forge/s06_tools/versions.rs:8
+id	7	4	forge-app/src/forge_yaml.rs:28(Entry) forge-app/src/report/mod.rs:63(PackLine) forge-model/src/units.rs:55(Unit) forge-core/src/world/proc.rs:455(PipedChild) forge-capabilities/src/gates.rs:21(ActiveCapability) forge-tests/src/session.rs:82(Session) forge-tests/src/pack.rs:38(Pack)
+rule	7	4	forge-app/src/audit.rs:84(Auditor) forge-model/src/plan.rs:540(Plan) forge-packs/src/load/checks.rs:27 forge-packs/src/load/items/rule.rs:71 forge-cli/tests/refusals.rs:52(Load) forge-tests/src/pack.rs:74(Pack) forge-tests/src/project.rs:260(Project)
+declared	7	6	forge-app/src/wiring.rs:263 forge-model/src/units.rs:262 forge-check/src/manifest.rs:41(Manifests) forge-sdk/src/ecosystem.rs:210 forge-extensions/src/typescript/public_api.rs:231(Module) forge-ecosystems/src/type_server.rs:161(TypeService) forge-ecosystems/src/python/mod.rs:53
+level	7	5	forge-app/src/project.rs:38(Target) forge-app/src/report/sources/mod.rs:103(Sources) forge-model/src/plan.rs:505(Plan) forge-packs/src/model/tool_reader.rs:442 forge-tools/src/served.rs:272 forge-apply/src/place.rs:172(Bases) forge-apply/src/change.rs:291(ChangeSet)
+plan	7	3	forge-app/src/project.rs:227(Loaded) forge-app/src/hook/decide/mod.rs:38 forge-app/src/hook/runtime/planning.rs:142(Planning) forge-packs/src/load/mod.rs:183(Ctx) forge-packs/src/load/migrations.rs:42 forge-packs/src/load/cond.rs:139 forge-extensions/src/typescript/test_runners/mod.rs:168
+call	7	6	forge-app/src/host/wire.rs:135 forge-cli/src/internal.rs:44 forge-check/src/exec/mod.rs:38 forge-sdk/src/tools.rs:156 forge-tools/src/launch.rs:79(Launch) forge-services/src/socket.rs:105 forge-tests/src/session.rs:131(Session)
+json	7	3	forge-app/src/pack/test.rs:28(CaseLine) forge-app/src/pack/project.rs:60(Fill) forge-app/src/report/mod.rs:438(Report) forge-tools/src/read/lines.rs:102(ItemRead) forge-ecosystems/src/lsp.rs:180(Pos) forge-tests/src/session.rs:500(HookResponse) forge-tests/src/run.rs:290(Run)
+named	7	6	forge-app/src/pack/test.rs:41 forge-model/src/eval/atoms.rs:135(Judge) forge-check/src/exec/keys/ops.rs:72(Hit) forge-guard/src/matcher.rs:148 forge-guard/src/line/walk.rs:284 forge-sdk/src/registry.rs:224(Registry) forge-capabilities/src/gates.rs:71(Capabilities)
+state	7	6	forge-app/src/hook/error.rs:67(HookError) forge-model/src/plan.rs:585(Plan) forge-model/src/activation.rs:84(Activation) forge-guard/src/guard.rs:34 forge-capabilities/src/store.rs:86(SelectorStore) forge-tools/src/provision.rs:442(Provisioner) forge-services/src/error.rs:95(ServiceError)
+guard	7	4	forge-app/src/hook/decide/mod.rs:42 forge-app/src/hook/runtime/planning.rs:226(Planning) forge-core/src/glob.rs:254(Compiler) forge-packs/src/load/items/policy.rs:101 forge-guard/tests/guard.rs:120(Acme) forge-guard/tests/guard.rs:175 forge-tests/tests/forge/s04_rules/policies.rs:17
+contains	7	3	forge-model/src/units.rs:315(Where) forge-model/src/files.rs:86(RepoFiles) forge-model/src/plan/scope.rs:132(UnitScope) forge-model/src/roles/index.rs:31(RoleSet) forge-core/src/version.rs:109(VersionRange) forge-core/src/world/home.rs:157(Home) forge-extensions/src/docker/compose/services.rs:65(Image)
+has	7	4	forge-model/src/roles/index.rs:104(RoleIndex) forge-check/src/exec/files/forbidden.rs:53(Check) forge-check/src/exec/files/sets.rs:74(Globs) forge-check/src/exec/files/sets.rs:204(Sel) forge-guard/src/line/args.rs:145(Args) forge-guard/src/decider/package.rs:51(Install) forge-extensions/src/python/pytest_settings/file.rs:79(Settings)
+exists	7	4	forge-check/src/exec/files.rs:76(Tree) forge-check/src/functions/mod.rs:104(Moments) forge-guard/src/context.rs:25 forge-extensions/src/typescript/public_api.rs:95(Js) forge-apply/src/actual.rs:64(Actual) forge-apply/src/setup/propose.rs:33(Overlay) forge-tests/src/project.rs:227(Project)
+register	7	4	forge-check/src/functions/mod.rs:60 forge-services/src/types/client.rs:149(TypesClient) forge-extensions/src/lib.rs:75 forge-ecosystems/src/lib.rs:27 forge-ecosystems/src/docker/mod.rs:22 forge-ecosystems/src/python/mod.rs:28 forge-ecosystems/src/typescript/mod.rs:21
+finish	7	2	forge-check/src/run/finish.rs:19(Check) forge-tools/src/resolve.rs:635(ToolResolver) forge-tools/src/config/dialect.rs:154 forge-tools/src/read/lines.rs:94(ItemRead) forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:73 forge-tests/src/terminal.rs:207(Terminal) forge-tests/src/process.rs:215(Running)
+send	7	1	forge-services/src/child.rs:69(Input) forge-services/src/rpc.rs:164(Connection) forge-services/src/types/service/host.rs:275(Host) forge-services/src/types/service/relay.rs:41 forge-services/src/mcp/proxy.rs:98 forge-tests/src/terminal.rs:163(Terminal) forge-tests/src/lsp.rs:65(Lsp)
+serve	6	2	forge-app/src/servers.rs:42 forge-services/src/serve.rs:89 forge-services/src/types/service/host.rs:53 forge-services/src/types/service/connections.rs:145 forge-tests/src/serve.rs:27(Project) forge-tests/src/http.rs:77(HttpServer)
+bind	6	5	forge-app/src/audit.rs:100(Auditor) forge-app/src/apply/tour.rs:17 forge-check/src/tools.rs:15 forge-tools/src/ops.rs:419 forge-services/src/socket.rs:58(Bound) forge-ecosystems/src/python/types.rs:428
+ask	6	4	forge-app/src/port.rs:80 forge-app/src/environments.rs:279(Finder) forge-tools/src/served.rs:26 forge-tools/src/resolve.rs:627(ToolResolver) forge-services/src/types/client.rs:107(TypesClient) forge-ecosystems/src/typescript/tsserver.rs:82(TsServer)
+tool	6	4	forge-app/src/port.rs:182 forge-packs/src/load/support/tool.rs:92 forge-sdk/src/action.rs:358(UnitRequest) forge-tools/src/resolve.rs:136(Unavailable) forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs:18 forge-tests/src/pack.rs:99(Pack)
+build	6	4	forge-app/src/wiring.rs:164(FactsUnits) forge-app/src/report/sources/mod.rs:198 forge-model/src/plan.rs:372(Plan) forge-model/src/roles/index.rs:62(RoleIndex) forge-check/src/base_tree.rs:149(Ground) forge-apply/src/desired/mod.rs:142
+lines	6	4	forge-app/src/activate.rs:152 forge-app/src/exit.rs:99 forge-app/src/hook/decide/mod.rs:124(Activations) forge-check/src/exec/shell.rs:123 forge-sdk/src/types.rs:451 forge-tools/src/read/lines.rs:120(ItemRead)
+settings	6	5	forge-app/src/project.rs:46(Target) forge-packs/src/model/project.rs:215(Parsing) forge-sdk/src/action.rs:336(UnitRequest) forge-extensions/src/python/pytest_settings/file.rs:140 forge-apply/src/place.rs:213(Bases) forge-tests/tests/forge/s10_apply.rs:57
+code	6	4	forge-app/src/exit.rs:24(Exit) forge-packs/src/model/code.rs:247 forge-tools/src/output.rs:55(ToolOutput) forge-extensions/src/docker/compose/setup.rs:47 forge-extensions/src/python/pytest_settings/mod.rs:184 forge-extensions/src/typescript/test_runners/mod.rs:117
+entry	6	4	forge-app/src/environments.rs:161(Finder) forge-core/src/ini.rs:159(Reader) forge-check/src/exec/keys/ops.rs:84(Hit) forge-apply/src/record.rs:317(Reader) forge-apply/src/desired/mod.rs:214(Builder) forge-tests/src/report.rs:63
+prepare	6	4	forge-app/src/pipeline.rs:166 forge-app/src/pack/rules.rs:83(RuleCases) forge-packs/src/wire/mod.rs:264(Reader) forge-check/src/run/plan.rs:22(Check) forge-services/src/types/config.rs:235 forge-services/src/mcp/mod.rs:86
+apply	6	3	forge-app/src/apply/mod.rs:54 forge-app/src/hook/event.rs:149(EditChange) forge-app/src/hook/budgets.rs:17(TextCap) forge-packs/src/model/role_config.rs:149(Step) forge-services/src/types/service/docs.rs:65(Doc) forge-tests/src/project.rs:426(Project)
+failed	6	4	forge-app/src/pack/test.rs:24(CaseLine) forge-app/src/hook/decide/mod.rs:465 forge-check/src/exec/action/once.rs:153(One) forge-check/src/functions/mod.rs:144 forge-services/src/types/mod.rs:178(Response) forge-ecosystems/src/type_server.rs:207
+judge	6	5	forge-app/src/pack/judge.rs:146(RuleCases) forge-model/src/facts.rs:273(ProjectFacts) forge-model/src/plan.rs:591(Plan) forge-check/src/run.rs:213(Check) forge-tools/src/audit.rs:113 forge-extensions/src/docker/nonroot.rs:52
+served	6	4	forge-app/src/pack/judge.rs:227 forge-sdk/src/types.rs:313 forge-sdk/src/types.rs:378 forge-services/src/types/client.rs:207(TypesClient) forge-ecosystems/src/lsp.rs:43 forge-tests/tests/forge/s10_apply.rs:77
+release	6	4	forge-app/src/hook/store.rs:307(SessionStore) forge-cli/src/terminal.rs:25 forge-services/src/socket.rs:91(Bound) forge-services/src/types/service/docs.rs:40(Docs) forge-apply/src/change.rs:352(ChangeSet) forge-tests/tests/forge/s12_distribution/install.rs:38
+request	6	4	forge-app/src/hook/turn.rs:199(Turn) forge-check/src/exec/action/code.rs:98 forge-sdk/src/types.rs:538 forge-sdk/src/lsp.rs:61(Lsp) forge-ecosystems/src/lsp.rs:77(Lsp) forge-tests/src/lsp.rs:79(Lsp)
+tree	6	3	forge-app/src/hook/snapshot.rs:203(BashTrees) forge-core/src/json_edit.rs:87(JsonDoc) forge-guard/src/line/walk.rs:20 forge-tests/tests/forge/s07_decisions.rs:16 forge-tests/tests/forge/s10_apply/tour.rs:18 forge-tests/src/files.rs:45
+env	6	2	forge-model/src/ports.rs:145 forge-model/src/eval/atoms.rs:250 forge-core/src/world/proc.rs:113(Invocation) forge-tests/src/session.rs:110(Session) forge-tests/src/run.rs:55(Forge) forge-tests/src/project.rs:164(Project)
+kind	6	4	forge-model/src/units.rs:65(Unit) forge-packs/src/model/code.rs:119(CodeRef) forge-packs/src/model/items.rs:420(Enforcement) forge-packs/src/model/condition.rs:312(Atom) forge-launcher/src/note.rs:77(LauncherNote) forge-sdk/src/registry.rs:47
+patterns	6	4	forge-model/src/roles.rs:85(EffectiveRole) forge-core/src/glob.rs:235(Globs) forge-packs/src/load/globs.rs:48 forge-packs/src/load/items.rs:239 forge-packs/src/model/tool_reader.rs:28 forge-check/src/exec/pattern.rs:68
+policy	6	4	forge-model/src/plan.rs:550(Plan) forge-packs/src/load/items/policy.rs:16 forge-check/src/policy.rs:264 forge-guard/tests/guard.rs:103(Acme) forge-tests/src/pack.rs:79(Pack) forge-tests/src/project.rs:265(Project)
+compile	6	4	forge-model/src/plan/scope.rs:97(UnitScope) forge-core/src/glob.rs:90(Glob) forge-packs/src/load/eco.rs:244 forge-packs/src/load/items.rs:56 forge-check/src/exec/pattern.rs:63 forge-check/src/exec/astgrep.rs:27
+deserialize	6	3	forge-core/src/version.rs:73(serde) forge-core/src/version.rs:146(serde) forge-packs/src/wire/mod.rs:88(Deserialize) forge-packs/src/model/values.rs:51(Deserialize) forge-packs/src/model/files.rs:98(Deserialize) forge-sdk/src/version.rs:63(Deserialize)
+finding	6	5	forge-core/src/output.rs:332(Output) forge-check/src/exec/keys.rs:230(Eval) forge-check/src/exec/action/once.rs:171(One) forge-guard/src/decider/ephemeral.rs:41 forge-tools/src/read/mod.rs:140(Hit) forge-extensions/src/kubernetes/helm/lint.rs:28(Found)
+pack	6	3	forge-core/src/ids.rs:214 forge-packs/src/model/code.rs:114(CodeRef) forge-packs/src/model/mod.rs:47(Owner) forge-cli/tests/refusals.rs:38(Load) forge-tests/tests/forge/s11_outputs_cli.rs:58 forge-tests/src/project.rs:242(Project)
+step	6	6	forge-core/src/keypath.rs:189 forge-packs/src/model/items.rs:433(Enforcement) forge-check/src/policy.rs:231(RunPolicy) forge-guard/src/behaviour.rs:140 forge-services/src/lifecycle.rs:131(Supervisor) forge-apply/src/setup/propose.rs:135(Doing)
+args	6	4	forge-core/src/world/proc.rs:97(Invocation) forge-sdk/src/tools.rs:59(ToolCall) forge-tools/src/ops.rs:267(BoundOp) forge-extensions/src/python/condor.rs:278(Config) forge-extensions/src/support/pyast.rs:159 forge-tests/src/run.rs:45(Forge)
+iter	6	4	forge-packs/src/issues.rs:105(Issues) forge-packs/src/model/values.rs:195(Places) forge-guard/src/model.rs:80(CommandModels) forge-capabilities/src/triggers.rs:193(Triggers) forge-tools/src/spec.rs:34(ToolSpecs) forge-tools/src/resolve.rs:676(ToolTable)
+facts	5	3	forge-app/src/servers.rs:103(ProjectServers) forge-app/src/project.rs:209(Loaded) forge-app/src/hook/runtime/planning.rs:119(Planning) forge-model/src/plan.rs:500(Plan) forge-check/src/run.rs:156(Check)
+installed	5	4	forge-app/src/servers.rs:365(ProjectServers) forge-guard/src/decider/ephemeral.rs:107 forge-tools/src/provision.rs:344(Provisioner) forge-ecosystems/src/python/modules.rs:22 forge-tests/tests/forge/s12_distribution/update.rs:12
+exec	5	5	forge-app/src/exec.rs:25 forge-core/src/world/proc.rs:431(Proc) forge-launcher/src/lib.rs:235 forge-check/src/run.rs:191(Check) forge-guard/src/line/call.rs:105(Call)
+servers	5	4	forge-app/src/check.rs:204(Checker) forge-app/src/report/sources/machine.rs:167(Sources) forge-core/src/world/env.rs:228(Env) forge-tools/src/runner.rs:105(ToolRunner) forge-apply/src/desired/mod.rs:325(Builder)
+hits	5	4	forge-app/src/audit.rs:196(Auditor) forge-model/src/files.rs:213(RepoFiles) forge-check/src/exec/records.rs:101 forge-check/src/exec/astgrep.rs:68 forge-extensions/src/docs/mentions.rs:84
+tools	5	2	forge-app/src/port.rs:179 forge-app/src/report/sources/tools.rs:15(Sources) forge-packs/src/model/items.rs:334(Action) forge-packs/src/model/items.rs:499(Enforcement) forge-packs/src/model/items.rs:1149(Setup)
+environments	5	3	forge-app/src/wiring.rs:227(FactsUnits) forge-check/src/base_tree.rs:53 forge-check/src/tools.rs:34 forge-check/src/tools.rs:44 forge-tools/src/unit.rs:56
+kept	5	4	forge-app/src/wiring.rs:307(ToolBase) forge-app/src/hook/runtime/planning.rs:49 forge-model/src/roles/index.rs:121(RoleIndex) forge-tools/src/provided.rs:119 forge-services/src/socket.rs:82(Bound)
+now	5	4	forge-app/src/activate.rs:93(Kept) forge-core/src/world/clock.rs:12(Clock) forge-check/src/exec/files.rs:81(Tree) forge-check/src/functions/mod.rs:99(Moments) forge-services/src/types/service/mod.rs:94(Service)
+all	5	3	forge-app/src/environments.rs:59(Finder) forge-model/src/units.rs:103(Units) forge-model/src/roles.rs:135(Roles) forge-model/src/deps.rs:113(UnitDeps) forge-services/src/types/service/docs.rs:58(Docs)
+find	5	4	forge-app/src/environments.rs:99(Finder) forge-sdk/src/types.rs:308 forge-tools/src/runner.rs:36(SearchPath) forge-apply/src/desired/mod.rs:74 forge-apply/src/edit/block.rs:33
+paths	5	4	forge-app/src/host/mod.rs:76 forge-model/src/files.rs:81(RepoFiles) forge-core/src/output.rs:117(Finding) forge-check/src/exec/keys/ops.rs:97 forge-tests/src/http.rs:113(HttpServer)
+skipped	5	4	forge-app/src/pack/judge.rs:234 forge-check/src/exec/mod.rs:355(Done) forge-check/src/run/jobs.rs:371(KindJob) forge-sdk/src/action.rs:544(ActionResponse) forge-tools/src/sdk.rs:67
+roles	5	3	forge-app/src/report/sources/machine.rs:140(Sources) forge-model/src/memory.rs:181(Memory) forge-model/src/facts.rs:185(ProjectFacts) forge-model/src/eval/atoms.rs:150(Judge) forge-packs/src/model/values.rs:135(FilePatterns)
+listed	5	4	forge-app/src/hook/review.rs:243 forge-sdk/src/action.rs:404(ActionRequest) forge-tools/src/served.rs:159 forge-extensions/src/typescript/public_api.rs:256(Module) forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:52
+repo_path	5	4	forge-app/src/hook/decide/events.rs:175 forge-model/src/roles/source.rs:118 forge-check/src/exec/action.rs:179 forge-check/src/exec/mod.rs:188(UnitData) forge-tools/src/read/mod.rs:240(ReadContext)
+normalise	5	3	forge-model/src/ports.rs:250 forge-model/src/deps.rs:259 forge-model/src/facts.rs:240(ProjectFacts) forge-check/src/manifest.rs:30(Manifests) forge-sdk/src/ecosystem.rs:82(NamesCode)
+candidates	5	4	forge-model/src/units.rs:212 forge-check/src/exec/mod.rs:401 forge-check/src/exec/keys/tree.rs:86(Tree) forge-capabilities/src/gates.rs:76(Capabilities) forge-ecosystems/src/docker/mod.rs:88
+name	5	4	forge-model/src/roles.rs:75(EffectiveRole) forge-packs/src/model/code.rs:109(CodeRef) forge-extensions/src/docker/compose/services.rs:59(Image) forge-apply/src/place.rs:79(ArtifactPath) forge-tests/src/process.rs:32(Signal)
+notes	5	3	forge-model/src/roles.rs:90(EffectiveRole) forge-model/src/facts.rs:235(ProjectFacts) forge-capabilities/src/deliver.rs:58(Delivery) forge-services/src/lifecycle.rs:208(Supervisor) forge-tests/src/run.rs:314(Run)
+hash	5	4	forge-model/src/memory.rs:149(Memory) forge-packs/src/load/layout.rs:261 forge-sdk/src/lsp.rs:288 forge-apply/src/record.rs:301(Reader) forge-apply/src/edit/block.rs:27
+capability	5	2	forge-model/src/plan.rs:565(Plan) forge-packs/src/load/items/setup.rs:15 forge-tests/src/pack.rs:84(Pack) forge-tests/src/fixtures.rs:102 forge-tests/src/project.rs:270(Project)
+fact	5	5	forge-model/src/eval.rs:339(Judge) forge-packs/src/model/command.rs:42 forge-check/src/exec/files.rs:146(Tree) forge-guard/src/context.rs:22 forge-sdk/src/action.rs:342(UnitRequest)
+language	5	5	forge-model/src/plan/scope.rs:122(UnitScope) forge-packs/src/load/eco.rs:448 forge-check/src/functions/tests.rs:136 forge-services/src/types/config.rs:122 forge-ecosystems/src/python/mod.rs:80
+keys	5	4	forge-core/tests/core.rs:15 forge-packs/src/load/items/enforce.rs:155 forge-packs/src/model/items.rs:465(Enforcement) forge-cli/src/tour.rs:648(Screen) forge-services/src/types/service/host.rs:270(Host)
+version	5	4	forge-core/src/ids.rs:351(ReleaseVersion) forge-packs/src/load/support/versions.rs:15 forge-packs/src/model/environment.rs:25(Installed) forge-tools/src/ops.rs:257(BoundOp) forge-extensions/src/typescript/test_runners/mod.rs:205
+open	5	4	forge-core/src/yaml.rs:248(Builder) forge-launcher/src/download.rs:95 forge-cli/src/tour.rs:86(Screen) forge-services/src/server.rs:138(Log) forge-services/src/types/service/docs.rs:19(Docs)
+spawn	5	2	forge-core/src/world/proc.rs:303(Proc) forge-services/src/start.rs:163(Starter) forge-services/src/lifecycle.rs:112 forge-services/src/types/service/host.rs:361(Host) forge-tests/src/run.rs:109(Forge)
+main	5	2	forge-packs/build.rs:21 forge-cli/src/main.rs:33 forge-cli/src/tour.rs:530(Screen) forge-tests/tests/packs/main.rs:15 forge-tests/src/bin/forge-t.rs:22
+words	5	4	forge-packs/src/wire/mod.rs:71 forge-packs/src/model/items.rs:1182(NeedRole) forge-check/src/exec/keys/ops/entries.rs:29 forge-guard/src/line/walk.rs:74(Raw) forge-tools/src/ops.rs:284(BoundOp)
+label	5	3	forge-packs/src/load/migrations.rs:114 forge-sdk/src/action.rs:117(Base) forge-services/src/lifecycle.rs:234(Supervisor) forge-services/src/types/client.rs:252 forge-services/src/types/service/host.rs:256(Host)
+whole	5	3	forge-packs/src/model/keys.rs:222(EntryRead) forge-check/src/exec/files.rs:72(Tree) forge-check/src/exec/mod.rs:131(Exec) forge-check/src/exec/keys/tree.rs:68(Tree) forge-tools/src/read/mod.rs:125(Hit)
+change	5	3	forge-check/src/change.rs:170(Coverage) forge-check/src/change.rs:342(Ground) forge-check/src/functions/mod.rs:86(Moments) forge-services/src/types/service/docs.rs:30(Docs) forge-extensions/src/support/mod.rs:130(Call)
+plain	5	4	forge-check/src/exec/action/once.rs:142(One) forge-guard/src/line/lex.rs:129(Lexer) forge-guard/src/line/mod.rs:78(Word) forge-tools/src/read/lines.rs:23 forge-apply/src/desired/tools.rs:130
+relay	5	3	forge-sdk/src/types.rs:326 forge-services/src/types/client.rs:278 forge-services/src/types/service/connections.rs:184 forge-services/src/types/service/relay.rs:74(Service) forge-ecosystems/src/lsp.rs:53
+types	4	2	forge-app/src/servers.rs:158(ProjectServers) forge-app/src/types.rs:14 forge-services/src/serve.rs:56 forge-services/src/types/client.rs:175(TypesClient)
+holding	4	3	forge-app/src/servers.rs:230(ProjectServers) forge-model/src/decisions.rs:174(Accepts) forge-model/src/eval.rs:415(PerUnit) forge-ecosystems/src/python/modules.rs:43
+ecosystem	4	3	forge-app/src/servers.rs:329(ProjectServers) forge-packs/src/load/eco.rs:306 forge-guard/tests/guard.rs:113(Acme) forge-tests/src/pack.rs:119(Pack)
+launched	4	1	forge-app/src/exec.rs:40 forge-tests/tests/forge/s06_tools/provisioning.rs:352 forge-tests/tests/forge/s06_tools/resolution.rs:362 forge-tests/src/release.rs:81
+running	4	2	forge-app/src/check.rs:247(Checker) forge-services/src/types/service/relay.rs:181(Service) forge-tests/src/serve.rs:44(Served) forge-tests/src/terminal.rs:78(Terminal)
+reader	4	3	forge-app/src/catalogue.rs:67(Here) forge-core/src/world/http.rs:225 forge-packs/src/load/support/tool.rs:298 forge-tests/tests/forge/s06_tools/reading.rs:8
+added	4	4	forge-app/src/catalogue.rs:118(Here) forge-model/src/decisions.rs:155(Decisions) forge-services/src/types/diag.rs:23 forge-extensions/src/openapi/specs.rs:111
+catalog	4	3	forge-app/src/project.rs:108 forge-app/src/hook/runtime/planning.rs:71(Planning) forge-model/src/facts.rs:175(ProjectFacts) forge-check/src/run.rs:160(Check)
+found	4	3	forge-app/src/environments.rs:108(Finder) forge-app/src/pack/judge.rs:245 forge-model/src/eval/atoms.rs:245 forge-tools/src/resolve.rs:251(Search)
+asks	4	3	forge-app/src/apply/mod.rs:47(ApplyFlags) forge-packs/src/load/items/policy.rs:63 forge-sdk/src/types.rs:76(Question) forge-tests/src/session.rs:590(HookResponse)
+setup	4	2	forge-app/src/apply/round.rs:47(Answers) forge-packs/src/load/items/setup.rs:37 forge-tests/src/pack.rs:109(Pack) forge-tests/src/project.rs:275(Project)
+schemas	4	3	forge-app/src/pack/mod.rs:67 forge-packs/src/schemas.rs:12 forge-packs/src/model/data.rs:213 forge-sdk/src/action.rs:567
+types_socket	4	2	forge-app/src/pack/judge.rs:86(RuleCases) forge-core/src/world/home.rs:212(Home) forge-tests/src/serve.rs:55(Served) forge-tests/src/state.rs:83(Project)
+verdict	4	3	forge-app/src/pack/judge.rs:266 forge-model/src/plan.rs:91(Placement) forge-guard/src/answer.rs:77(Answer) forge-tests/src/session.rs:550(HookResponse)
+keep	4	4	forge-app/src/report/mod.rs:378 forge-model/src/ports.rs:84 forge-core/src/keypath.rs:231(Filter) forge-tools/src/versions.rs:118(VersionCache)
+about	4	3	forge-app/src/report/mod.rs:385(Section) forge-app/src/report/mod.rs:465(Report) forge-core/src/output.rs:299(Note) forge-extensions/src/python/whole.rs:24
+list	4	4	forge-app/src/report/sources/mod.rs:70 forge-guard/src/decider/package.rs:152 forge-sdk/src/lsp.rs:356 forge-extensions/src/python/drf_permissions.rs:216
+range	4	3	forge-app/src/report/sources/mod.rs:73 forge-packs/src/load/migrations.rs:47 forge-packs/src/load/cond.rs:165 forge-extensions/src/python/alembic/squawk.rs:98
+catalogues	4	2	forge-app/src/report/sources/machine.rs:23(Sources) forge-app/src/hook/turn.rs:235(Turn) forge-app/src/hook/decide/mod.rs:90 forge-model/src/plan.rs:570(Plan)
+capabilities	4	4	forge-app/src/report/sources/machine.rs:59(Sources) forge-model/src/plan.rs:560(Plan) forge-core/src/world/env.rs:223(Env) forge-apply/src/desired/mod.rs:309(Builder)
+covers	4	4	forge-app/src/hook/cache.rs:47(Placed) forge-packs/src/model/items.rs:738(FileTool) forge-guard/src/decider/discard.rs:56 forge-apply/src/desired/formatters.rs:24(ActiveFormatter)
+question	4	4	forge-app/src/hook/review.rs:48(Asked) forge-check/src/exec/astgrep.rs:98 forge-services/src/types/client.rs:237 forge-apply/src/setup/mod.rs:78(SetupProposal)
+dir	4	4	forge-app/src/hook/store.rs:162(SessionStore) forge-model/src/units.rs:60(Unit) forge-sdk/src/tools.rs:83(ToolCall) forge-tools/src/unit.rs:53
+bash	4	1	forge-app/src/hook/store.rs:316(SessionStore) forge-app/src/hook/decide/mod.rs:52 forge-app/src/hook/runtime/mod.rs:102(Live) forge-tests/src/session.rs:143(Session)
+scan	4	3	forge-app/src/hook/snapshot.rs:48 forge-check/src/exec/pattern.rs:122 forge-check/src/exec/records.rs:72 forge-extensions/src/python/condor.rs:234
+invocation	4	3	forge-app/src/hook/snapshot.rs:186(BashTrees) forge-core/src/world/git.rs:97(Git) forge-tools/src/runner.rs:122(ToolRunner) forge-tools/src/ops.rs:347(BoundOp)
+trigger	4	2	forge-app/src/hook/decide/events.rs:204 forge-app/src/hook/decide/mod.rs:84 forge-check/src/change.rs:93(Request) forge-tests/src/session.rs:249(Session)
+perform	4	4	forge-app/src/hook/runtime/effects.rs:15 forge-launcher/src/lib.rs:205 forge-check/src/exec/action.rs:113 forge-apply/src/write.rs:79
+append	4	4	forge-app/src/hook/runtime/effects.rs:25 forge-core/src/json_edit.rs:170(JsonDoc) forge-capabilities/src/log.rs:82(CapabilityLog) forge-services/src/server.rs:125
+configured	4	3	forge-model/src/ports.rs:122 forge-model/src/activation.rs:140(Activator) forge-check/src/tools.rs:31 forge-tools/src/config/mod.rs:113
+ancestors	4	3	forge-model/src/units.rs:242 forge-core/src/relpath.rs:74 forge-core/src/ids.rs:248(PackId) forge-check/src/exec/files/forbidden.rs:161
+gather	4	3	forge-model/src/roles.rs:214 forge-model/src/facts.rs:110(ProjectFacts) forge-packs/src/load/found.rs:13 forge-capabilities/src/gates.rs:40(Capabilities)
+satisfies	4	3	forge-model/src/deps.rs:30(DepVersion) forge-check/src/exec/keys/ops/versions.rs:73 forge-sdk/src/types.rs:170 forge-sdk/src/version.rs:35(DepVersion)
+lowest	4	4	forge-model/src/deps.rs:340 forge-core/src/version.rs:117(VersionRange) forge-check/src/exec/keys/ops/versions.rs:16 forge-ecosystems/src/python/requirements.rs:100(Requirement)
+origin	4	3	forge-model/src/facts.rs:55(FactCause) forge-packs/src/issues.rs:32(FileRef) forge-packs/src/source.rs:126(FileTree) forge-check/src/exec/action/check.rs:105(Judge)
+place	4	4	forge-model/src/plan.rs:641(Placer) forge-tools/src/unit.rs:37(EnvironmentRecord) forge-services/src/serve.rs:83(ServeWorld) forge-extensions/src/python/import_linter.rs:211
+globs	4	2	forge-model/src/inputs.rs:79(ConditionInputs) forge-model/src/plan/scope.rs:69(ScopeEntry) forge-model/src/plan/scope.rs:157(UnitScope) forge-packs/src/model/data.rs:53
+matching	4	3	forge-model/src/inputs.rs:91(ConditionInputs) forge-check/src/exec/keys/ops/entries.rs:83 forge-ecosystems/src/docker/mod.rs:71 forge-tests/tests/forge/s06_tools/audit.rs:40
+filled	4	2	forge-model/src/roles/parts.rs:90 forge-tools/src/served.rs:247 forge-tests/tests/forge/s12_distribution/install.rs:19 forge-tests/src/fixtures.rs:97
+stem	4	4	forge-core/src/ids.rs:220 forge-services/src/server.rs:35(ServerName) forge-extensions/src/typescript/snapshot_stale.rs:102 forge-apply/src/desired/norms.rs:20
+put	4	3	forge-core/src/json_edit.rs:150(JsonDoc) forge-tools/src/versions.rs:102(VersionCache) forge-tools/src/config/mod.rs:305 forge-apply/src/setup/propose.rs:98(Doing)
+is_match	4	2	forge-core/src/glob.rs:126(Glob) forge-core/src/glob.rs:224(Globs) forge-packs/src/model/values.rs:34(Pattern) forge-packs/src/model/files.rs:91(Matching)
+source	4	3	forge-core/src/glob.rs:264(Compiler) forge-packs/src/load/support/tool.rs:222 forge-packs/src/model/tool_provision.rs:187(ProvisionFile) forge-tools/src/read/json.rs:136
+output	4	2	forge-core/src/world/git.rs:105(Git) forge-tools/src/served.rs:172 forge-tests/src/terminal.rs:74(Terminal) forge-tests/src/run.rs:379(Run)
+lint	4	2	forge-packs/src/load/items.rs:215 forge-extensions/src/python/import_linter.rs:175 forge-extensions/src/openapi/specs.rs:75 forge-extensions/src/kubernetes/helm/lint.rs:55
+installs	4	3	forge-packs/src/model/command.rs:81(Does) forge-check/src/exec/records.rs:145 forge-guard/src/decider/package.rs:144 forge-guard/src/decider/mod.rs:76
+table	4	3	forge-packs/src/model/tool_config.rs:73(Within) forge-check/src/tools.rs:74(ToolBench) forge-check/src/exec/keys/doc.rs:10 forge-extensions/src/supply_chain/new_deps/mod.rs:181
+ruff_rule	4	1	forge-cli/tests/refusals.rs:1112 forge-cli/tests/refusals.rs:1183 forge-tests/tests/forge/s06_tools/support.rs:17 forge-tests/tests/forge/s04_rules/rules/tool_keys.rs:9
+link	4	2	forge-check/src/base_tree.rs:92 forge-services/src/socket.rs:31 forge-tests/src/project.rs:493 forge-tests/src/project.rs:499
+exit_code	4	1	forge-check/src/policy.rs:175(RunStatus) forge-check/src/run.rs:103(RunResult) forge-tests/src/run.rs:173 forge-tests/src/run.rs:179
+is_changed	4	3	forge-check/src/change.rs:178(Coverage) forge-check/src/exec/files.rs:90(Tree) forge-sdk/src/action.rs:159(Change) forge-extensions/src/support/mod.rs:138(Call)
+message	4	3	forge-check/src/exec/pattern.rs:110 forge-sdk/src/types.rs:455 forge-extensions/src/python/import_linter.rs:75(Chain) forge-extensions/src/docs/mentions.rs:106
+report	4	3	forge-check/src/exec/files/pair.rs:148 forge-extensions/src/python/import_linter.rs:180 forge-extensions/src/typescript/prisma_drops.rs:71(File) forge-ecosystems/src/lsp.rs:82(Lsp)
+blocks	4	3	forge-check/src/functions/tests.rs:151 forge-extensions/src/python/condor.rs:108(Hit) forge-apply/src/diff/blocks.rs:13(Differ) forge-tests/src/session.rs:635(HookResponse)
+alive	4	2	forge-sdk/src/types.rs:300 forge-sdk/src/types.rs:534 forge-sdk/src/lsp.rs:89(Lsp) forge-ecosystems/src/lsp.rs:25
+note_kind	4	2	forge-capabilities/src/error.rs:123(SelectorError) forge-tools/src/resolve.rs:149(Unavailable) forge-tools/src/ops.rs:77(Refusal) forge-tools/src/provision.rs:247(ProvisionError)
+ensure	4	2	forge-tools/src/provision.rs:459(Provisioner) forge-services/src/start.rs:119(Starter) forge-services/src/types/client.rs:260 forge-tests/src/pack_test.rs:151
+strings	4	1	forge-extensions/src/python/alembic/fk_index.rs:115 forge-extensions/src/supply_chain/new_deps/pypi.rs:117 forge-extensions/src/support/pyast.rs:264 forge-tests/tests/forge/s04_rules/policies.rs:68
+hierarchy	4	1	forge-ecosystems/src/type_server.rs:58 forge-ecosystems/src/type_server.rs:111(TypeService) forge-ecosystems/src/python/types.rs:402 forge-ecosystems/src/typescript/types.rs:343
+on_path	3	2	forge-app/src/exec.rs:112 forge-tools/src/resolve.rs:436(ToolResolver) forge-tests/src/fixtures.rs:231
+is_executable	3	3	forge-app/src/exec.rs:123 forge-core/src/fs.rs:58 forge-guard/src/context.rs:30
+remove	3	2	forge-app/src/remove.rs:75 forge-apply/src/edit/block.rs:168 forge-tests/src/project.rs:213(Project)
+record	3	2	forge-app/src/forge_yaml.rs:127 forge-app/src/hook/notes.rs:81(NoteStore) forge-apply/src/change.rs:316(ChangeSet)
+advice	3	2	forge-app/src/check.rs:281 forge-app/src/hook/turn.rs:204(Turn) forge-apply/src/setup/mod.rs:189(ActionWritten)
+ran	3	2	forge-app/src/check.rs:286 forge-sdk/src/action.rs:539(ActionResponse) forge-tests/src/run.rs:362(Run)
+quoted	3	2	forge-app/src/check.rs:427 forge-app/src/activate.rs:171 forge-extensions/src/typescript/test_runners/edit.rs:220
+runs	3	2	forge-app/src/audit.rs:136(Auditor) forge-guard/src/line/walk/run.rs:105(Walker) forge-tests/tests/forge/s09_session/stop.rs:25
+tell	3	2	forge-app/src/port.rs:23 forge-app/src/hook/runtime/types.rs:52 forge-core/src/world/proc.rs:569(Watcher)
+rules	3	2	forge-app/src/port.rs:173 forge-app/src/report/sources/rules.rs:113(Sources) forge-model/src/plan.rs:515(Plan)
+active	3	3	forge-app/src/catalogue.rs:18 forge-model/src/activation.rs:104(Activation) forge-capabilities/src/gates.rs:60(Capabilities)
+diff	3	2	forge-app/src/status.rs:100 forge-app/src/report/mod.rs:449(Report) forge-apply/src/diff/mod.rs:68
+places	3	3	forge-app/src/project.rs:68 forge-model/src/eval.rs:323(Judge) forge-tools/src/config/mod.rs:95
+decisions	3	1	forge-app/src/project.rs:199(Loaded) forge-app/src/hook/runtime/planning.rs:108(Planning) forge-tests/src/selector.rs:242
+read_optional	3	2	forge-app/src/project.rs:252 forge-app/src/hook/runtime/planning.rs:53 forge-capabilities/src/store.rs:128
+first	3	3	forge-app/src/environments.rs:172(Finder) forge-model/src/eval.rs:427(PerUnit) forge-capabilities/src/digest.rs:156
+one	3	3	forge-app/src/environments.rs:242(Finder) forge-check/src/settle.rs:171(Dispositions) forge-apply/src/desired/mod.rs:352
+inputs	3	1	forge-app/src/environments.rs:298(Finder) forge-app/src/pipeline.rs:84(MachineSide) forge-app/src/pack/mod.rs:30
+probe	3	2	forge-app/src/environments.rs:348(Finder) forge-ecosystems/src/python/types.rs:289 forge-tests/tests/forge/s03_conditions/files_units.rs:14
+say	3	3	forge-app/src/apply/mod.rs:133(Totals) forge-cli/src/main.rs:52 forge-check/src/exec/files/related.rs:167(Check)
+ended	3	3	forge-app/src/apply/round.rs:41(Answers) forge-check/src/exec/action.rs:107(Performed) forge-services/src/mcp/proxy.rs:103
+propose	3	3	forge-app/src/apply/round.rs:122 forge-extensions/src/support/mod.rs:92 forge-apply/src/setup/propose.rs:288
+command_line	3	2	forge-app/src/apply/round.rs:135 forge-app/src/hook/decide/pre.rs:99 forge-check/src/exec/action.rs:215
+setups	3	2	forge-app/src/apply/round.rs:174 forge-app/src/report/sources/machine.rs:112(Sources) forge-model/src/plan.rs:575(Plan)
+expand	3	3	forge-app/src/host/hooks.rs:100 forge-check/src/exec/shell.rs:164 forge-tools/src/provided.rs:103
+groups	3	2	forge-app/src/host/hooks.rs:176 forge-check/src/exec/action/tool.rs:104 forge-check/src/exec/files/pair.rs:61
+session	3	1	forge-app/src/host/wire.rs:68 forge-app/src/hook/runtime/planning.rs:158(Planning) forge-tests/src/project.rs:487(Project)
+server_tool	3	1	forge-app/src/host/wire.rs:74 forge-app/src/hook/cache.rs:188(SessionPlan) forge-app/src/hook/decide/mod.rs:407(Ctx)
+test	3	3	forge-app/src/pack/test.rs:47 forge-packs/src/model/files.rs:147(Content) forge-check/src/exec/files/sets.rs:213(Sel)
+close	3	3	forge-app/src/pack/test.rs:164(Started) forge-sdk/src/lsp.rs:122(Lsp) forge-services/src/child.rs:83(Input)
+write_files	3	3	forge-app/src/pack/files.rs:9 forge-check/src/exec/action/tool.rs:223 forge-tools/src/sdk.rs:169
+install	3	2	forge-app/src/pack/install.rs:106(RuleCases) forge-tools/src/provision.rs:492(Provisioner) forge-tests/tests/forge/s12_distribution/install.rs:27
+decision	3	2	forge-app/src/report/sources/rules.rs:24 forge-packs/src/model/project.rs:143(Parsing) forge-tests/src/session.rs:516(HookResponse)
+context	3	2	forge-app/src/hook/response.rs:69(Response) forge-ecosystems/src/docker/socket.rs:40 forge-tests/src/session.rs:531(HookResponse)
+fingerprint	3	3	forge-app/src/hook/cache.rs:364 forge-check/src/functions/tests.rs:89 forge-services/src/types/service/host.rs:46
+take	3	3	forge-app/src/hook/notes.rs:56(NoteStore) forge-core/src/world/proc.rs:249(Capture) forge-services/src/lock.rs:19(StartLock)
+prompt	3	1	forge-app/src/hook/review.rs:255 forge-app/src/hook/decide/events.rs:139 forge-tests/src/session.rs:175(Session)
+lock	3	2	forge-app/src/hook/store.rs:182(SessionStore) forge-packs/src/load/eco.rs:393 forge-tests/tests/forge/s03_conditions/fixtures.rs:21
+hold	3	3	forge-app/src/hook/store.rs:299(SessionStore) forge-cli/src/terminal.rs:18 forge-services/src/types/client.rs:156(TypesClient)
+changes	3	2	forge-app/src/hook/turn.rs:82(TurnBase) forge-apply/src/change.rs:296(ChangeSet) forge-apply/src/setup/propose.rs:50(Overlay)
+nearest	3	3	forge-app/src/hook/scope.rs:95 forge-model/src/roles/parts.rs:96 forge-extensions/src/support/env_template.rs:74
+summary	3	1	forge-app/src/hook/snapshot.rs:138 forge-app/src/hook/decide/mod.rs:44 forge-app/src/hook/runtime/checks.rs:84
+formatted	3	3	forge-app/src/hook/decide/post.rs:233 forge-sdk/src/lsp.rs:217(Lsp) forge-apply/src/diff/mod.rs:98(Differ)
+none	3	3	forge-app/src/hook/decide/mod.rs:454(Decision) forge-model/src/decisions.rs:104(Decisions) forge-guard/src/model.rs:24(CommandModels)
+absolute	3	3	forge-app/src/hook/decide/pre.rs:41 forge-guard/src/context.rs:74(Context) forge-sdk/src/lsp.rs:344
+policies	3	3	forge-app/src/hook/decide/pre.rs:132 forge-model/src/plan.rs:545(Plan) forge-apply/src/desired/mod.rs:259(Builder)
+asked	3	3	forge-app/src/hook/runtime/types.rs:166 forge-sdk/src/lsp.rs:204(Lsp) forge-services/src/types/service/mod.rs:444
+identity	3	3	forge-model/src/ports.rs:33 forge-core/src/output.rs:306(Note) forge-services/src/socket.rs:45
+index	3	3	forge-model/src/units.rs:24(UnitId) forge-cli/src/tour.rs:727 forge-guard/src/line/walk.rs:280
+path_of	3	3	forge-model/src/units.rs:84(Unit) forge-core/src/file_uri.rs:19 forge-services/src/launch.rs:81
+parent	3	3	forge-model/src/units.rs:138(Units) forge-core/src/ids.rs:242(PackId) forge-tools/src/config/mod.rs:45
+marked	3	1	forge-model/src/roles.rs:140(Roles) forge-tests/tests/forge/s09_session/stop.rs:20 forge-tests/src/fixtures.rs:70
+is_marked	3	1	forge-model/src/roles.rs:145(Roles) forge-model/src/facts.rs:324(ProjectFacts) forge-model/src/roles/index.rs:110(RoleIndex)
+role_files	3	3	forge-model/src/facts.rs:204(ProjectFacts) forge-packs/src/load/globs.rs:39 forge-apply/src/setup/propose.rs:193
+declared_in	3	2	forge-model/src/facts.rs:247(ProjectFacts) forge-ecosystems/src/python/types.rs:347 forge-ecosystems/src/typescript/types.rs:312
+library	3	3	forge-model/src/facts.rs:279(ProjectFacts) forge-packs/src/load/eco.rs:431 forge-extensions/src/python/condor.rs:334
+is_active	3	1	forge-model/src/plan.rs:265(PlannedRule) forge-model/src/plan.rs:289(PlannedPolicy) forge-model/src/activation.rs:99(Activation)
+read_text	3	3	forge-model/src/files.rs:186(RepoFiles) forge-sdk/src/files.rs:55(FileView) forge-ecosystems/src/lsp.rs:254
+reaches	3	2	forge-model/src/files.rs:199(RepoFiles) forge-ecosystems/src/type_server.rs:37 forge-ecosystems/src/python/reach.rs:65(Reach)
+node	3	2	forge-model/src/eval.rs:299(Judge) forge-packs/src/load/cond.rs:198 forge-packs/src/model/condition.rs:83(Condition)
+verdicts	3	3	forge-model/src/eval.rs:399(PerUnit) forge-check/src/types.rs:28(RunTypes) forge-sdk/src/types.rs:199
+hit	3	3	forge-model/src/eval/atoms.rs:230 forge-check/src/exec/files/sets.rs:59(Globs) forge-tools/src/read/lines.rs:89(ItemRead)
+end	3	2	forge-core/src/jsonc.rs:59(Node) forge-core/src/world/proc.rs:509 forge-services/src/child.rs:151(Child)
+string	3	3	forge-core/src/jsonc.rs:269 forge-check/src/exec/keys/ops/entries.rs:25 forge-extensions/src/support/pyast.rs:192
+segments	3	3	forge-core/src/ids.rs:197 forge-check/src/catalogue.rs:71 forge-apply/src/place.rs:121(KeyPath)
+child	3	2	forge-core/src/ids.rs:260(PackId) forge-apply/src/place.rs:126(KeyPath) forge-tests/src/pack.rs:124(Pack)
+set	3	3	forge-core/src/json_edit.rs:193(JsonDoc) forge-tools/src/config/dialect.rs:132 forge-apply/src/setup/propose.rs:41(Overlay)
+literal	3	3	forge-core/src/glob.rs:344 forge-check/src/exec/keys/tree.rs:31(Place) forge-extensions/src/support/pyast.rs:202
+current	3	3	forge-core/src/platform.rs:45(Platform) forge-check/src/change.rs:218(Ground) forge-apply/src/write.rs:71
+machine_record	3	2	forge-core/src/world/home.rs:249(Home) forge-apply/src/place.rs:208(Bases) forge-tests/src/state.rs:35(Project)
+cwd	3	1	forge-core/src/world/env.rs:107(Env) forge-core/src/world/proc.rs:107(Invocation) forge-tests/src/run.rs:84(Forge)
+env_remove	3	1	forge-core/src/world/proc.rs:121(Invocation) forge-tests/src/session.rs:116(Session) forge-tests/src/run.rs:61(Forge)
+program	3	2	forge-core/src/world/proc.rs:147(Invocation) forge-cli/src/main.rs:40 forge-tests/src/project.rs:420(Project)
+repo	3	2	forge-core/src/world/git.rs:125(Git) forge-check/src/exec/files.rs:63(Tree) forge-check/src/exec/keys/tree.rs:73(Tree)
+push	3	2	forge-packs/src/issues.rs:124(Issues) forge-packs/src/load/cond.rs:175 forge-guard/src/line/lex.rs:79(Lexer)
+settle	3	2	forge-packs/src/issues.rs:143(Issues) forge-check/src/settle.rs:144(Dispositions) forge-check/src/run/steps.rs:224(Check)
+one_or_many	3	1	forge-packs/src/wire/mod.rs:54 forge-packs/src/model/role_config.rs:187 forge-packs/src/model/data.rs:154
+grep	3	2	forge-packs/src/load/checks.rs:139 forge-packs/src/load/items/enforce.rs:61 forge-check/src/exec/pattern.rs:137
+split	3	2	forge-packs/src/load/globs.rs:10 forge-packs/src/model/tool_config.rs:18 forge-guard/src/line/lex.rs:11
+check_ast_grep	3	2	forge-packs/src/load/mod.rs:95 forge-packs/src/model/code.rs:261 forge-sdk/src/registry.rs:289
+data_entry	3	3	forge-packs/src/load/mod.rs:169(Ctx) forge-check/src/exec/action.rs:204 forge-tools/src/sdk.rs:199
+pattern	3	1	forge-packs/src/load/cond.rs:156 forge-packs/src/model/command.rs:46 forge-packs/src/model/tool_reader.rs:23
+usage	3	3	forge-packs/src/load/support/tool.rs:263 forge-cli/src/main.rs:158 forge-extensions/src/docker/compose/advice.rs:71
+declares	3	3	forge-packs/src/load/support/versions.rs:214 forge-tools/src/unit.rs:59 forge-extensions/src/python/drf_permissions.rs:231
+compares_with_base	3	1	forge-packs/src/model/keys.rs:32(Keys) forge-packs/src/model/files.rs:44(FilesForm) forge-packs/src/model/items.rs:409(Enforcement)
+builtins	3	3	forge-packs/src/model/code.rs:250 forge-guard/src/decider/mod.rs:63 forge-sdk/src/registry.rs:212(Registry)
+takes_value	3	2	forge-packs/src/model/command.rs:134(OptionClass) forge-packs/src/model/command.rs:182(Options) forge-guard/src/line/args.rs:56
+subcommand	3	3	forge-packs/src/model/command.rs:505(Command) forge-guard/src/line/call.rs:82(Call) forge-capabilities/src/digest.rs:161
+accept	3	3	forge-packs/src/model/project.rs:158(Parsing) forge-services/src/types/service/connections.rs:128 forge-apply/src/setup/mod.rs:125
+values	3	2	forge-packs/src/model/ecosystem.rs:66(Fact) forge-tools/src/resolve.rs:548(ToolResolver) forge-tools/src/read/json.rs:21
+download	3	1	forge-launcher/src/download.rs:76 forge-tests/src/npm.rs:67 forge-tests/src/uv.rs:54
+classify	3	2	forge-launcher/src/command.rs:38(Command) forge-guard/src/behaviour.rs:128 forge-guard/src/decider/ephemeral.rs:189(Launch)
+replacing	3	2	forge-cli/tests/refusals.rs:234 forge-apply/src/diff/mod.rs:61 forge-tests/tests/forge/s02_packs/items.rs:8
+files_rule	3	1	forge-cli/tests/refusals.rs:795 forge-tests/tests/forge/s08_runs.rs:63 forge-tests/tests/forge/s04_rules/rules/files_run.rs:9
+launcher	3	2	forge-check/src/exec/shell.rs:243 forge-guard/src/line/call.rs:113(Call) forge-guard/src/decider/ephemeral.rs:173(Launch)
+abs	3	2	forge-check/src/exec/files.rs:67(Tree) forge-apply/src/place.rs:182(Bases) forge-tests/src/session.rs:162(Session)
+located	3	3	forge-check/src/exec/files.rs:219 forge-tools/src/read/mod.rs:110(Hit) forge-extensions/src/python/import_linter.rs:202
+keeps	3	2	forge-check/src/exec/mod.rs:311(Codes) forge-check/src/exec/action/once.rs:165(One) forge-tools/src/ops.rs:239(BoundOp)
+module_of	3	3	forge-check/src/exec/files/related.rs:19 forge-extensions/src/docker/compose/services.rs:192(Data) forge-ecosystems/src/python/types.rs:352
+counted	3	2	forge-check/src/exec/keys/ops/entries.rs:131 forge-extensions/src/python/whole.rs:40 forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:250
+script	3	1	forge-guard/src/line/walk.rs:109(Walker) forge-tests/tests/forge/s12_distribution/install.rs:14 forge-tests/src/selector.rs:133(Selector)
+describe	3	2	forge-sdk/src/types.rs:298 forge-sdk/src/lsp.rs:81(Lsp) forge-ecosystems/src/lsp.rs:23
+asking	3	2	forge-sdk/src/types.rs:306 forge-ecosystems/src/type_server.rs:35 forge-ecosystems/src/python/reach.rs:55(Reach)
+notify	3	1	forge-sdk/src/types.rs:540 forge-sdk/src/lsp.rs:66(Lsp) forge-tests/src/lsp.rs:72(Lsp)
+listen	3	2	forge-sdk/src/types.rs:542 forge-sdk/src/lsp.rs:71(Lsp) forge-services/src/types/service/relay.rs:46
+field	3	2	forge-sdk/src/tools.rs:110(ToolFinding) forge-tools/src/read/json.rs:119 forge-tests/src/pack.rs:43(Pack)
+sync	3	3	forge-sdk/src/lsp.rs:131(Lsp) forge-services/src/types/service/host.rs:312(Host) forge-ecosystems/src/type_server.rs:94(TypeService)
+diagnostics	3	3	forge-sdk/src/lsp.rs:155(Lsp) forge-services/src/types/client.rs:201(TypesClient) forge-ecosystems/src/lsp.rs:35
+body	3	2	forge-capabilities/src/selector.rs:162 forge-extensions/src/support/pyast.rs:54 forge-tests/src/selector.rs:161(Selector)
+home	3	1	forge-tools/src/resolve.rs:326(ToolResolver) forge-tools/src/provision.rs:354(Provisioner) forge-tests/src/project.rs:109(Project)
+pinned	3	1	forge-tools/src/resolve.rs:590(ToolResolver) forge-tools/src/provision.rs:628(Provisioner) forge-tests/tests/forge/s12_distribution.rs:31
+include	3	2	forge-tools/src/config/dialect.rs:121 forge-apply/src/record.rs:333(Reader) forge-apply/src/desired/tools.rs:143(ToolAt)
+restart	3	1	forge-services/src/lifecycle.rs:213(Supervisor) forge-services/src/types/client.rs:213(TypesClient) forge-services/src/mcp/proxy.rs:180
+unavailable	3	1	forge-services/src/launch.rs:91 forge-services/src/types/service/mod.rs:388(Service) forge-tests/src/gg.rs:101
+bases	3	3	forge-extensions/src/support/pyast.rs:181 forge-apply/src/actual.rs:34(Actual) forge-ecosystems/src/typescript/types.rs:334
+recorded	3	1	forge-apply/src/place.rs:84(ArtifactPath) forge-apply/src/diff/mod.rs:111(Differ) forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:87
+same_file	3	1	forge-ecosystems/src/lsp.rs:245 forge-tests/src/paths.rs:157 forge-tests/src/paths.rs:166
+answers	3	1	forge-ecosystems/src/docker/socket.rs:86 forge-ecosystems/src/docker/socket.rs:110 forge-tests/src/selector.rs:139(Selector)
+ruff_project	3	0	forge-tests/tests/forge/s06_tools/servers.rs:389 forge-tests/tests/forge/s06_tools/invocation.rs:125 forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:58
+relayed	2	2	forge-app/src/servers.rs:195(ProjectServers) forge-services/src/types/service/relay.rs:169(Service)
+mcp	2	2	forge-app/src/servers.rs:212(ProjectServers) forge-services/src/serve.rs:58
+up	2	1	forge-app/src/servers.rs:335(ProjectServers) forge-app/src/environments.rs:272(Finder)
+project_files	2	2	forge-app/src/servers.rs:421 forge-ecosystems/src/python/reach.rs:131(Reach)
+edit	2	1	forge-app/src/forge_yaml.rs:54 forge-tests/src/session.rs:153(Session)
+ready	2	1	forge-app/src/check.rs:158 forge-tests/src/fixtures.rs:368
+run_in	2	2	forge-app/src/check.rs:237(Checker) forge-cli/src/main.rs:93
+notes_text	2	1	forge-app/src/check.rs:298 forge-tests/tests/forge/s04_rules/rules.rs:47
+propose_again	2	2	forge-app/src/analysis.rs:55(Analysis) forge-apply/src/setup/propose.rs:294
+applies	2	2	forge-app/src/audit.rs:96(Auditor) forge-packs/src/model/tool_audit.rs:185(Applies)
+effective	2	2	forge-app/src/audit.rs:226(Auditor) forge-guard/src/line/mod.rs:136(SimpleCommand)
+diff_text	2	1	forge-app/src/writing.rs:25 forge-app/src/report/text.rs:27
+confirm	2	2	forge-app/src/writing.rs:31 forge-cli/src/tour.rs:230(Screen)
+terminal	2	1	forge-app/src/port.rs:77 forge-tests/src/run.rs:116(Forge)
+tour	2	1	forge-app/src/port.rs:84 forge-tests/tests/forge/s10_apply/tour.rs:11
+active_in	2	2	forge-app/src/catalogue.rs:40(Here) forge-model/src/eval/atoms.rs:221
+count	2	2	forge-app/src/catalogue.rs:99(Here) forge-packs/src/model/files.rs:230
+provisioner	2	2	forge-app/src/wiring.rs:325 forge-tools/src/resolve.rs:317(ToolResolver)
+machine	2	1	forge-app/src/wiring.rs:338 forge-app/src/hook/decide/events.rs:226
+provenance	2	2	forge-app/src/status.rs:116 forge-packs/src/load/mod.rs:53(Found)
+explain	2	1	forge-app/src/status.rs:130 forge-tests/src/state.rs:182(Project)
+refused	2	2	forge-app/src/project.rs:103 forge-services/src/error.rs:87(ServiceError)
+exit	2	1	forge-app/src/exit.rs:105(AppError) forge-tests/src/run.rs:218(Run)
+io	2	2	forge-app/src/exit.rs:112(AppError) forge-check/src/error.rs:42(CheckError)
+ecosystems	2	2	forge-app/src/environments.rs:93(Finder) forge-packs/src/catalog.rs:107(Catalog)
+machine_path	2	1	forge-app/src/environments.rs:332(Finder) forge-tests/src/paths.rs:215
+pack_of	2	2	forge-app/src/apply/tour.rs:35 forge-check/src/run/unit_data.rs:122
+setup_step	2	2	forge-app/src/apply/tour.rs:210 forge-packs/src/load/items/setup.rs:108
+proposal	2	2	forge-app/src/apply/round.rs:70(Answers) forge-extensions/src/python/pytest_settings/mod.rs:226
+tool_use	2	1	forge-app/src/host/transcript.rs:47(Reading) forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:107
+row	2	1	forge-app/src/host/hooks.rs:44 forge-tests/tests/forge/s09_session/entries.rs:10
+wrapper	2	1	forge-app/src/host/hooks.rs:122 forge-tests/tests/forge/s10_apply/entries.rs:221
+kind_of	2	1	forge-app/src/host/mod.rs:50 forge-app/src/report/sources/rules.rs:34
+event	2	2	forge-app/src/host/wire.rs:170 forge-core/src/yaml.rs:194(Builder)
+emit	2	2	forge-app/src/pack/test.rs:115(Tally) forge-guard/src/line/walk/run.rs:10(Walker)
+closed	2	2	forge-app/src/pack/test.rs:152(Started) forge-services/src/types/service/connections.rs:217
+prune	2	2	forge-app/src/pack/files.rs:26 forge-core/src/json_edit.rs:237(JsonDoc)
+commit	2	1	forge-app/src/pack/judge.rs:50 forge-tests/src/project.rs:363(Project)
+tool_configs	2	2	forge-app/src/pack/judge.rs:62 forge-apply/src/desired/mod.rs:173
+not_enforced	2	1	forge-app/src/report/mod.rs:420(Report) forge-app/src/hook/decide/post.rs:130
+enforcement	2	2	forge-app/src/report/sources/rules.rs:86(Sources) forge-packs/src/load/items/rule.rs:134
+not_applicable	2	2	forge-app/src/report/sources/rules.rs:222(Sources) forge-check/src/run/finish.rs:146
+packs	2	2	forge-app/src/report/sources/mod.rs:107(Sources) forge-packs/src/model/project.rs:120(Parsing)
+decided	2	1	forge-app/src/report/sources/mod.rs:146(Sources) forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:58
+progress	2	2	forge-app/src/report/sources/mod.rs:266 forge-cli/src/tour.rs:386(Screen)
+server_paths	2	1	forge-app/src/hook/cache.rs:178(SessionPlan) forge-app/src/hook/decide/mod.rs:416(Ctx)
+in_dir	2	1	forge-app/src/hook/cache.rs:406(PlanCache) forge-tests/src/run.rs:90(Forge)
+fresh	2	1	forge-app/src/hook/cache.rs:413(PlanCache) forge-tests/tests/forge/s10_apply.rs:29
+agent	2	2	forge-app/src/hook/review.rs:160(Review) forge-core/src/world/http.rs:200
+statusline	2	1	forge-app/src/hook/statusline.rs:16 forge-tests/tests/forge/s11_outputs_cli.rs:752
+read_json	2	1	forge-app/src/hook/store.rs:145 forge-tests/src/fixtures.rs:390
+mirror	2	2	forge-app/src/hook/store.rs:334(SessionStore) forge-core/src/world/http.rs:154
+deny	2	1	forge-app/src/hook/decide/agents.rs:11 forge-app/src/hook/decide/pre.rs:27
+reply	2	1	forge-app/src/hook/decide/agents.rs:30 forge-tests/src/selector.rs:78(Script)
+reviewer_call	2	1	forge-app/src/hook/decide/agents.rs:76 forge-tests/tests/forge/s09_session/support.rs:69
+subagent_start	2	1	forge-app/src/hook/decide/agents.rs:112 forge-tests/src/session.rs:225(Session)
+subagent_stop	2	1	forge-app/src/hook/decide/agents.rs:130 forge-tests/src/session.rs:230(Session)
+permission	2	1	forge-app/src/hook/decide/agents.rs:145 forge-tests/src/session.rs:220(Session)
+route	2	2	forge-app/src/hook/decide/ask.rs:27 forge-services/src/types/service/host.rs:208(Host)
+hook_call	2	2	forge-app/src/hook/decide/events.rs:28 forge-cli/src/main.rs:273
+session_start	2	1	forge-app/src/hook/decide/events.rs:110 forge-tests/src/session.rs:169(Session)
+absolute_path	2	2	forge-app/src/hook/decide/events.rs:169 forge-core/src/world/env.rs:116(Env)
+batch_end	2	1	forge-app/src/hook/decide/events.rs:180 forge-tests/src/session.rs:204(Session)
+notification	2	1	forge-app/src/hook/decide/events.rs:215 forge-tests/src/session.rs:239(Session)
+judged	2	2	forge-app/src/hook/decide/post.rs:66 forge-check/src/change.rs:214(Ground)
+outside_edit	2	1	forge-app/src/hook/decide/post.rs:152 forge-app/src/hook/decide/mod.rs:58
+post_tool	2	1	forge-app/src/hook/decide/post.rs:169 forge-tests/src/session.rs:185(Session)
+post_tool_types	2	1	forge-app/src/hook/decide/post.rs:269 forge-tests/src/session.rs:198(Session)
+snapshot	2	2	forge-app/src/hook/decide/mod.rs:48 forge-check/src/exec/action.rs:220
+test_edits	2	2	forge-app/src/hook/decide/mod.rs:64 forge-check/src/functions/tests.rs:226
+manifest_adds	2	1	forge-app/src/hook/decide/mod.rs:72 forge-app/src/hook/decide/pre.rs:169
+loads	2	2	forge-app/src/hook/decide/mod.rs:86 forge-capabilities/src/session.rs:174
+norms_files	2	1	forge-app/src/hook/decide/mod.rs:92 forge-tests/tests/forge/s05_norms_capabilities_setups.rs:21
+home_dir	2	2	forge-app/src/hook/decide/mod.rs:98 forge-core/src/world/env.rs:164(Env)
+personal_layers	2	2	forge-app/src/hook/decide/mod.rs:102 forge-apply/src/desired/tools.rs:210(ToolAt)
+pre_tool	2	1	forge-app/src/hook/decide/pre.rs:261 forge-tests/src/session.rs:180(Session)
+errors	2	2	forge-app/src/hook/runtime/types.rs:198 forge-packs/src/issues.rs:110(Issues)
+project_root	2	2	forge-app/src/hook/runtime/planning.rs:63(Planning) forge-model/src/units.rs:70(Unit)
+models	2	2	forge-app/src/hook/runtime/planning.rs:221(Planning) forge-guard/src/guard.rs:150(Guard)
+recall	2	1	forge-model/src/ports.rs:81 forge-model/src/memory.rs:110(Memory)
+project_configures	2	2	forge-model/src/ports.rs:125 forge-tools/src/config/mod.rs:124
+environment	2	1	forge-model/src/ports.rs:153 forge-tests/src/run.rs:130(Forge)
+of_dir	2	2	forge-model/src/units.rs:128(Units) forge-packs/src/load/layout.rs:69(ItemKind)
+intersect	2	2	forge-model/src/units.rs:323(Where) forge-check/src/change.rs:380
+units	2	1	forge-model/src/units.rs:343(Where) forge-model/src/facts.rs:219(ProjectFacts)
+dirs	2	2	forge-model/src/units.rs:348(Where) forge-tools/src/runner.rs:31(SearchPath)
+compute	2	1	forge-model/src/roles.rs:150(Roles) forge-model/src/activation.rs:68(Activation)
+keep_roles	2	1	forge-model/src/memory.rs:186(Memory) forge-model/src/files.rs:159(RepoFiles)
+within	2	2	forge-model/src/deps.rs:50(Dependency) forge-core/src/version.rs:123(VersionRange)
+manifests	2	2	forge-model/src/deps.rs:191(DepReader) forge-check/src/functions/mod.rs:44(Engine)
+locked	2	2	forge-model/src/deps.rs:219(DepReader) forge-ecosystems/src/typescript/mod.rs:86
+resolved	2	2	forge-model/src/deps.rs:249 forge-tools/src/ops.rs:252(BoundOp)
+user_level	2	1	forge-model/src/facts.rs:153(ProjectFacts) forge-tests/src/session.rs:93(Session)
+has_role	2	2	forge-model/src/facts.rs:191(ProjectFacts) forge-guard/src/context.rs:39
+role_is_empty	2	2	forge-model/src/facts.rs:199(ProjectFacts) forge-guard/src/context.rs:42
+depends_on	2	2	forge-model/src/facts.rs:267(ProjectFacts) forge-extensions/src/support/mod.rs:288(Setup)
+asks_types	2	2	forge-model/src/plan.rs:232(RuleInUnit) forge-packs/src/model/items.rs:505(Enforcement)
+replace	2	2	forge-model/src/plan.rs:688(Placer) forge-apply/src/edit/block.rs:160
+leave_formatted	2	1	forge-model/src/plan.rs:802 forge-model/src/plan/scope.rs:107(UnitScope)
+still	2	2	forge-model/src/files.rs:144(RepoFiles) forge-tools/src/launch.rs:72(Launch)
+matched	2	2	forge-model/src/inputs.rs:84(ConditionInputs) forge-tools/src/read/lines.rs:185
+order	2	2	forge-model/src/activation.rs:174 forge-check/src/catalogue.rs:96
+insert	2	2	forge-model/src/roles/index.rs:24(RoleSet) forge-apply/src/edit/block.rs:114
+members	2	2	forge-model/src/roles/index.rs:116(RoleIndex) forge-extensions/src/typescript/test_runners/edit.rs:78
+read_value	2	2	forge-model/src/roles/source.rs:69 forge-packs/src/model/project.rs:91
+dir_of	2	2	forge-core/src/relpath.rs:69 forge-check/src/catalogue.rs:67
+coerce	2	2	forge-core/src/version.rs:33(Version) forge-sdk/src/version.rs:22(DepVersion)
+lock_file	2	1	forge-core/src/release.rs:41 forge-tests/src/pack_test.rs:136
+err	2	2	forge-core/src/jsonc.rs:151(Parser) forge-apply/src/diff/entries.rs:21(Settings)
+rest	2	2	forge-core/src/jsonc.rs:155(Parser) forge-cli/src/tour.rs:259(Screen)
+object	2	2	forge-core/src/jsonc.rs:199 forge-packs/src/model/data.rs:174(TestBlock)
+scalar	2	2	forge-core/src/jsonc.rs:254 forge-check/src/exec/pattern.rs:24
+next	2	2	forge-core/src/output.rs:293(Note) forge-ecosystems/src/typescript/tsscan/mod.rs:74
+extend	2	2	forge-core/src/output.rs:345(Output) forge-check/src/settle.rs:39(AdviceLedger)
+has_errors	2	2	forge-core/src/output.rs:353(Output) forge-packs/src/issues.rs:90(Issues)
+is_segment	2	2	forge-core/src/ids.rs:93 forge-packs/src/ids.rs:55
+fmt	2	2	forge-core/src/ids.rs:153 forge-packs/src/ids.rs:86
+as_ref	2	2	forge-core/src/ids.rs:159 forge-packs/src/ids.rs:92
+borrow	2	2	forge-core/src/ids.rs:165 forge-packs/src/ids.rs:98
+to_json	2	1	forge-core/src/ini.rs:96(Ini) forge-core/src/toml_doc.rs:46
+children	2	2	forge-core/src/json_edit.rs:63 forge-guard/src/line/walk.rs:171(Walker)
+placeholders	2	2	forge-core/src/template.rs:45 forge-packs/src/model/values.rs:240
+anchor	2	2	forge-core/src/yaml.rs:241(Builder) forge-ecosystems/src/typescript/types.rs:237
+number	2	2	forge-core/src/yaml.rs:307 forge-check/src/exec/keys/doc.rs:29
+table_mut	2	2	forge-core/src/toml_doc.rs:8 forge-tools/src/config/dialect.rs:224
+of_file	2	2	forge-core/src/hash.rs:51(Sha256Hex) forge-packs/src/model/tool_config.rs:40(DialectKind)
+from_entries	2	2	forge-core/src/glob.rs:214(Globs) forge-packs/src/model/values.rs:125(FilePatterns)
+reason	2	1	forge-core/src/failure.rs:11 forge-tests/src/session.rs:521(HookResponse)
+config_root	2	1	forge-core/src/world/home.rs:142(Home) forge-tests/src/state.rs:77(Project)
+cache_root	2	1	forge-core/src/world/home.rs:147(Home) forge-tests/src/project.rs:124(Project)
+state_root	2	1	forge-core/src/world/home.rs:152(Home) forge-tests/src/project.rs:119(Project)
+capability_log	2	1	forge-core/src/world/home.rs:269(Home) forge-tests/src/state.rs:60(Project)
+facts_dir	2	1	forge-core/src/world/home.rs:279(Home) forge-tests/src/state.rs:65(Project)
+selector_dir	2	1	forge-core/src/world/home.rs:289(Home) forge-tests/src/state.rs:70(Project)
+from_process	2	1	forge-core/src/world/env.rs:73(Env) forge-core/src/world/mod.rs:41(World)
+vars	2	2	forge-core/src/world/env.rs:102(Env) forge-check/src/exec/files/forbidden.rs:110(Check)
+path_dirs	2	2	forge-core/src/world/env.rs:121(Env) forge-tools/src/provision/path.rs:53(Provisioner)
+arg	2	1	forge-core/src/world/proc.rs:91(Invocation) forge-tests/src/run.rs:39(Forge)
+stdin	2	1	forge-core/src/world/proc.rs:129(Invocation) forge-tests/src/run.rs:78(Forge)
+timeout	2	2	forge-core/src/world/proc.rs:135(Invocation) forge-check/src/exec/mod.rs:121(Exec)
+colour	2	2	forge-core/src/world/proc.rs:141(Invocation) forge-cli/src/tour.rs:751
+success	2	1	forge-core/src/world/proc.rs:174(ExitStatus) forge-tests/src/run.rs:212(Run)
+kill	2	1	forge-core/src/world/proc.rs:487(PipedChild) forge-tests/src/process.rs:241(Running)
+wait	2	2	forge-core/src/world/proc.rs:516 forge-sdk/src/types.rs:429(Pending)
+head	2	1	forge-core/src/world/git.rs:226(GitRepo) forge-tests/src/project.rs:398(Project)
+len	2	2	forge-packs/src/issues.rs:100(Issues) forge-capabilities/src/deliver.rs:138
+warnings	2	1	forge-packs/src/issues.rs:115(Issues) forge-packs/src/catalog.rs:102(Catalog)
+into_vec	2	1	forge-packs/src/issues.rs:120(Issues) forge-packs/src/wire/mod.rs:44(OneOrMany)
+error	2	2	forge-packs/src/issues.rs:134(Issues) forge-sdk/src/types.rs:495(JsonRpc)
+code_entries	2	1	forge-packs/src/catalog.rs:127(Catalog) forge-packs/src/load/code.rs:30
+empty	2	2	forge-packs/src/source.rs:79(FileTree) forge-apply/src/artifact.rs:183(Desired)
+marker	2	1	forge-packs/src/wire/mod.rs:60 forge-packs/src/model/command.rs:38
+schema	2	1	forge-packs/src/wire/mod.rs:133(Kind) forge-packs/src/model/items.rs:67(Shape)
+yaml	2	1	forge-packs/src/wire/mod.rs:246(Reader) forge-tests/src/project.rs:208(Project)
+reported	2	2	forge-packs/src/wire/mod.rs:250(Reader) forge-check/src/exec/records.rs:171
+files_of	2	2	forge-packs/src/load/layout.rs:57 forge-apply/src/diff/mod.rs:121(Differ)
+stem_of	2	2	forge-packs/src/load/layout.rs:187 forge-check/src/exec/files/related.rs:12
+companion	2	2	forge-packs/src/load/checks.rs:108 forge-check/src/exec/files/pair.rs:177
+ast_grep	2	1	forge-packs/src/load/checks.rs:128 forge-packs/src/load/items/enforce.rs:22
+files_action	2	1	forge-packs/src/load/checks.rs:227 forge-packs/src/model/items.rs:378(RunCheck)
+review	2	1	forge-packs/src/load/checks.rs:312 forge-tests/tests/forge/s09_session/support.rs:90
+each	2	2	forge-packs/src/load/eco.rs:301 forge-check/src/exec/keys/ops/entries.rs:92
+signal	2	1	forge-packs/src/load/eco.rs:346 forge-tests/src/process.rs:195(Running)
+publish	2	2	forge-packs/src/load/eco.rs:439 forge-services/src/types/service/mod.rs:172(Service)
+builtin	2	1	forge-packs/src/load/mod.rs:148(Ctx) forge-packs/src/model/code.rs:238(BuiltinRef)
+uses	2	2	forge-packs/src/load/migrations.rs:26 forge-apply/src/desired/tools.rs:74
+read_tool	2	2	forge-packs/src/load/support/tool.rs:59 forge-extensions/src/support/tools.rs:11(Call)
+codes	2	2	forge-packs/src/load/support/tool.rs:278 forge-sdk/src/tools.rs:65(ToolCall)
+versions	2	2	forge-packs/src/load/support/versions.rs:57 forge-tools/src/resolve.rs:312(ToolResolver)
+controls	2	2	forge-packs/src/load/items/policy.rs:74 forge-guard/src/guard.rs:207(Guard)
+decider	2	2	forge-packs/src/load/items/policy.rs:115 forge-guard/tests/guard.rs:184
+sandbox_entry	2	2	forge-packs/src/load/items/policy.rs:134 forge-apply/src/desired/mod.rs:285(Builder)
+tool_check	2	1	forge-packs/src/load/items/enforce.rs:112 forge-packs/src/model/items.rs:449(Enforcement)
+run_check	2	2	forge-packs/src/load/items/enforce.rs:191 forge-check/src/exec/action/check.rs:21
+files_via	2	2	forge-packs/src/load/items/enforce.rs:216 forge-check/src/exec/files/related.rs:178
+catalogue	2	1	forge-packs/src/load/items/catalogue.rs:21 forge-tests/src/pack.rs:89(Pack)
+action	2	2	forge-packs/src/load/items/rule.rs:14 forge-check/src/exec/mod.rs:208(ActionMode)
+op	2	2	forge-packs/src/load/items/rule.rs:44 forge-tools/src/ops.rs:262(BoundOp)
+scope	2	2	forge-packs/src/load/items/rule.rs:122 forge-check/src/exec/files.rs:122(Tree)
+fix	2	2	forge-packs/src/load/items/rule.rs:166 forge-check/src/exec/action/fix.rs:12
+server	2	2	forge-packs/src/model/tool_serve.rs:222(TypesServe) forge-services/src/types/service/mod.rs:192(Service)
+forge	2	1	forge-packs/src/model/tool_serve.rs:442(Provider) forge-tests/src/project.rs:405(Project)
+grammars	2	2	forge-packs/src/model/code.rs:253 forge-sdk/src/registry.rs:287
+data_schema	2	2	forge-packs/src/model/code.rs:257 forge-sdk/src/registry.rs:237(Registry)
+skip_for	2	2	forge-packs/src/model/tool_audit.rs:106(AuditReport) forge-tools/src/audit.rs:16
+regex	2	1	forge-packs/src/model/values.rs:44(Pattern) forge-packs/src/model/guard.rs:49
+before	2	2	forge-packs/src/model/support.rs:504(Tool) forge-extensions/src/support/mod.rs:149(Call)
+cut	2	2	forge-packs/src/model/support.rs:541(Tool) forge-tools/src/audit.rs:95
+is	2	2	forge-packs/src/model/command.rs:177(Options) forge-guard/src/line/args.rs:170(Opt)
+clusters	2	2	forge-packs/src/model/command.rs:187(Options) forge-guard/src/line/args.rs:62
+plus	2	2	forge-packs/src/model/command.rs:192(Options) forge-guard/src/line/args.rs:59
+opened	2	2	forge-packs/src/model/files.rs:236(BlockEnd) forge-services/src/socket.rs:140
+ranges	2	2	forge-packs/src/model/files.rs:260(Block) forge-ecosystems/src/typescript/mod.rs:41
+when	2	1	forge-packs/src/model/items.rs:527(Enforcement) forge-tests/src/pack.rs:49(Pack)
+edits	2	2	forge-packs/src/model/items.rs:733(FileTool) forge-check/src/functions/tests.rs:206
+depth	2	2	forge-packs/src/model/mod.rs:55(Owner) forge-cli/src/tour.rs:110(Screen)
+key_path	2	1	forge-packs/src/model/tool_config.rs:14 forge-tests/tests/forge/s10_apply.rs:63
+always	2	1	forge-packs/src/model/condition.rs:73(Condition) forge-tests/src/selector.rs:146(Selector)
+allows	2	1	forge-packs/src/model/condition.rs:455(Site) forge-tests/src/session.rs:596(HookResponse)
+missing	2	2	forge-launcher/src/lib.rs:186 forge-extensions/src/support/env_template.rs:83
+dispatch	2	1	forge-launcher/src/lib.rs:199 forge-tests/src/session.rs:339(Session)
+read_pin	2	2	forge-launcher/src/pin.rs:89 forge-ecosystems/src/typescript/mod.rs:72
+load_errors	2	1	forge-cli/tests/refusals.rs:78(Load) forge-tests/src/state.rs:119(Project)
+assert_loads	2	1	forge-cli/tests/refusals.rs:86(Load) forge-tests/src/state.rs:165(Project)
+assert_refused	2	1	forge-cli/tests/refusals.rs:94(Load) forge-tests/src/state.rs:127(Project)
+assert_refused_at	2	1	forge-cli/tests/refusals.rs:107(Load) forge-tests/src/state.rs:140(Project)
+assert_refused_saying	2	1	forge-cli/tests/refusals.rs:121(Load) forge-tests/src/state.rs:154(Project)
+nonroot_rule	2	1	forge-cli/tests/refusals.rs:224 forge-tests/tests/forge/s02_packs/items.rs:223
+decider_policy	2	1	forge-cli/tests/refusals.rs:673 forge-tests/tests/forge/s04_rules/policies.rs:35
+rule_with	2	1	forge-cli/tests/refusals.rs:812 forge-tests/tests/forge/s04_rules/rules.rs:18
+grep_entry_rule	2	1	forge-cli/tests/refusals.rs:975 forge-tests/tests/forge/s04_rules/rules/patterns.rs:20
+print_rule	2	1	forge-cli/tests/refusals.rs:985 forge-tests/tests/forge/s04_rules/rules/patterns.rs:9
+ranged	2	1	forge-cli/tests/refusals.rs:1304 forge-tests/tests/forge/s06_tools/versions.rs:16
+rows	2	1	forge-cli/src/tour.rs:142(Screen) forge-tests/tests/forge/s09_session/entries.rs:24
+create	2	2	forge-check/src/scratch.rs:15(Scratch) forge-tools/src/config/dialect.rs:123
+runner	2	2	forge-check/src/tools.rs:21 forge-tools/src/resolve.rs:307(ToolResolver)
+spec	2	2	forge-check/src/tools.rs:24 forge-tools/src/ops.rs:247(BoundOp)
+specs	2	2	forge-check/src/tools.rs:27 forge-tools/src/resolve.rs:302(ToolResolver)
+existed	2	1	forge-check/src/change.rs:192(Coverage) forge-check/src/functions/mod.rs:115(Moments)
+created	2	1	forge-check/src/change.rs:200(Coverage) forge-check/src/exec/files.rs:100(Tree)
+coverage	2	1	forge-check/src/change.rs:228(Ground) forge-check/src/exec/keys/ops/entries.rs:183
+added_lines	2	2	forge-check/src/change.rs:396 forge-extensions/src/support/mod.rs:158(Call)
+restore	2	1	forge-check/src/writes.rs:49(Unstaged) forge-check/src/exec/action.rs:233
+rewritten	2	1	forge-check/src/exec/action.rs:246 forge-check/src/exec/action/check.rs:85(Judge)
+records	2	2	forge-check/src/exec/records.rs:17 forge-extensions/src/docker/nonroot.rs:108
+line_at	2	2	forge-check/src/exec/records.rs:55(Record) forge-extensions/src/typescript/public_api.rs:292
+in_scope	2	2	forge-check/src/exec/files.rs:126(Tree) forge-extensions/src/python/condor.rs:192
+git	2	1	forge-check/src/exec/files.rs:150(Tree) forge-tests/src/project.rs:338(Project)
+attribute	2	1	forge-check/src/exec/files.rs:160(Tree) forge-check/src/run/finish.rs:125
+outcome	2	1	forge-check/src/exec/mod.rs:85(SharedRuns) forge-tests/src/pack_test.rs:93
+unit_dir	2	2	forge-check/src/exec/mod.rs:126(Exec) forge-sdk/src/action.rs:323(UnitRequest)
+relative	2	2	forge-check/src/exec/mod.rs:180(UnitData) forge-tools/src/config/mod.rs:185
+extension	2	2	forge-check/src/exec/action/code.rs:40 forge-apply/src/setup/mod.rs:43
+runs_at	2	2	forge-check/src/exec/action/code.rs:68 forge-guard/src/line/call.rs:134
+has_word	2	2	forge-check/src/exec/files/related.rs:44 forge-extensions/src/support/text.rs:20
+in_set	2	1	forge-check/src/exec/files/related.rs:100(Check) forge-check/src/exec/keys/ops/requirements.rs:174
+text_of	2	1	forge-check/src/exec/files/related.rs:107(Check) forge-tests/src/process.rs:80
+need	2	2	forge-check/src/exec/files/pair.rs:86 forge-apply/src/setup/propose.rs:105(Doing)
+candidate	2	2	forge-check/src/exec/files/forbidden.rs:90(Check) forge-extensions/src/support/mod.rs:241
+name_of	2	2	forge-check/src/exec/files/sets.rs:17 forge-extensions/src/support/pyast.rs:77
+prefixes	2	2	forge-check/src/exec/files/sets.rs:89(Comments) forge-tools/src/read/mod.rs:207(ReadContext)
+strip	2	2	forge-check/src/exec/files/sets.rs:94(Comments) forge-guard/src/line/walk/word.rs:74
+in_unit	2	2	forge-check/src/exec/keys/tree.rs:97(Tree) forge-sdk/src/action.rs:170(Change)
+document	2	2	forge-check/src/exec/keys/tree.rs:121(Tree) forge-tools/src/read/json.rs:60
+compared	2	1	forge-check/src/exec/keys/compare.rs:100 forge-check/src/run/base.rs:267
+var	2	2	forge-check/src/exec/keys/ops.rs:79(Hit) forge-sdk/src/ports.rs:35(Ports)
+written	2	2	forge-check/src/exec/keys/ops/entries.rs:57 forge-apply/src/diff/mod.rs:106(Differ)
+severity	2	2	forge-check/src/functions/locks.rs:31 forge-extensions/src/support/mod.rs:221(Call)
+at_file	2	2	forge-check/src/functions/mod.rs:134 forge-extensions/src/support/mod.rs:235(Call)
+unquote	2	2	forge-check/src/functions/tests.rs:94 forge-extensions/src/typescript/prisma_drops.rs:199
+base_tree	2	2	forge-check/src/run/base.rs:107(Check) forge-extensions/src/python/whole.rs:105
+overlay	2	2	forge-check/src/run/base.rs:208 forge-ecosystems/src/type_server.rs:248
+dependencies	2	2	forge-check/src/run/unit_data.rs:49(Check) forge-extensions/src/support/mod.rs:283(Setup)
+denies	2	1	forge-guard/tests/guard.rs:206 forge-tests/src/session.rs:584(HookResponse)
+passes	2	2	forge-guard/tests/guard.rs:210 forge-services/src/mcp/proxy.rs:155(Session)
+s04_98_the_guard_matches_parsed_simple_commands_never_raw_text	2	1	forge-guard/tests/guard.rs:221 forge-tests/tests/forge/s04_rules/policies/guards.rs:35
+s04_99_the_guard_follows_what_runs	2	1	forge-guard/tests/guard.rs:251 forge-tests/tests/forge/s04_rules/policies/guards.rs:42
+s04_100_command_positions_follow_the_command_models	2	1	forge-guard/tests/guard.rs:259 forge-tests/tests/forge/s04_rules/policies/guards.rs:49
+s04_101_cd_moves_the_directory_of_later_commands	2	1	forge-guard/tests/guard.rs:287 forge-tests/tests/forge/s04_rules/policies/guards.rs:67
+s04_102_each_simple_command_is_read_through_its_model_else_the_shell_grammar	2	1	forge-guard/tests/guard.rs:296 forge-tests/tests/forge/s04_rules/policies/guards.rs:74
+s04_103_the_longest_sub_selects_and_versioned_names_match	2	1	forge-guard/tests/guard.rs:311 forge-tests/tests/forge/s04_rules/policies/guards.rs:88
+s04_104_value_options_take_the_next_word	2	1	forge-guard/tests/guard.rs:338 forge-tests/tests/forge/s04_rules/policies/guards.rs:98
+s04_105_run_makes_a_command_position_and_exec_fetches_unless_installed	2	1	forge-guard/tests/guard.rs:359 forge-tests/tests/forge/s04_rules/policies/guards.rs:115
+s04_106_scripts_stdin_and_arguments_a_command_interprets_are_parsed	2	1	forge-guard/tests/guard.rs:382 forge-tests/tests/forge/s04_rules/policies/guards.rs:122
+s04_107_an_interpreter_given_no_program_reads_it_from_stdin	2	1	forge-guard/tests/guard.rs:406 forge-tests/tests/forge/s04_rules/policies/guards.rs:129
+s04_108_a_line_with_a_syntax_error_is_still_judged	2	1	forge-guard/tests/guard.rs:432 forge-tests/tests/forge/s04_rules/policies/guards.rs:146
+s04_109_a_guard_with_command_and_decider_decides_the_matched_commands_only	2	1	forge-guard/tests/guard.rs:443 forge-tests/tests/forge/s04_rules/policies/guards.rs:153
+s04_112_ephemeral_exec_finds_launchers_that_would_fetch	2	1	forge-guard/tests/guard.rs:506 forge-tests/tests/forge/s04_rules/policies/guards.rs:193
+s04_113_package_add_finds_installs_naming_a_package	2	1	forge-guard/tests/guard.rs:521 forge-tests/tests/forge/s04_rules/policies/guards.rs:200
+s04_114_package_manager_finds_packages_put_in_around_the_manager	2	1	forge-guard/tests/guard.rs:530 forge-tests/tests/forge/s04_rules/policies/guards.rs:227
+s04_115_pre_turn_changes_finds_discards_of_the_persons_work	2	1	forge-guard/tests/guard.rs:552 forge-tests/tests/forge/s04_rules/policies/guards.rs:268
+s04_96_a_hook_permission_matches_as_claude_code_reads_the_rule	2	1	forge-guard/tests/guard.rs:581 forge-tests/tests/forge/s04_rules/policies/permissions.rs:77
+from_catalog	2	2	forge-guard/src/model.rs:29(CommandModels) forge-tools/src/spec.rs:19(ToolSpecs)
+line_end	2	2	forge-guard/src/line/lex.rs:101(Lexer) forge-ecosystems/src/python/imports.rs:15
+heredoc	2	1	forge-guard/src/line/lex.rs:208(Lexer) forge-guard/src/line/walk/redirect.rs:85(Walker)
+name_at	2	2	forge-guard/src/line/mod.rs:141(SimpleCommand) forge-ecosystems/src/typescript/tsscan/names.rs:86
+stmt	2	2	forge-guard/src/line/walk.rs:147(Walker) forge-extensions/src/support/pyast.rs:42
+stage	2	1	forge-guard/src/line/walk.rs:185(Walker) forge-tests/src/project.rs:349(Project)
+given	2	2	forge-guard/src/line/walk/run.rs:166 forge-capabilities/src/session.rs:37(CapabilityMemory)
+module	2	2	forge-guard/src/decider/ephemeral.rs:235(Launch) forge-tools/src/config/dialect.rs:507
+deleted	2	2	forge-sdk/src/action.rs:164(Change) forge-extensions/src/python/public_api.rs:67
+config	2	2	forge-sdk/src/action.rs:350(UnitRequest) forge-services/src/types/service/host.rs:261(Host)
+preload	2	2	forge-sdk/src/types.rs:320 forge-ecosystems/src/typescript/types.rs:46
+warm	2	2	forge-sdk/src/types.rs:324 forge-ecosystems/src/type_server.rs:68
+is_open	2	2	forge-sdk/src/lsp.rs:141(Lsp) forge-ecosystems/src/lsp.rs:31
+changed_on_disk	2	2	forge-sdk/src/lsp.rs:146(Lsp) forge-ecosystems/src/lsp.rs:33
+deliver	2	1	forge-capabilities/src/gates.rs:26(ActiveCapability) forge-capabilities/src/deliver.rs:81
+remember	2	2	forge-capabilities/src/session.rs:165 forge-tools/src/provision.rs:417(Provisioner)
+millis	2	2	forge-capabilities/src/config.rs:55 forge-services/src/lifecycle.rs:119
+shipped	2	1	forge-capabilities/src/config.rs:61(SelectorConfig) forge-tests/src/selector.rs:34
+counts	2	2	forge-capabilities/src/log.rs:97(CapabilityLog) forge-services/src/types/diag.rs:8
+consent	2	1	forge-capabilities/src/store.rs:104(SelectorStore) forge-tests/src/selector.rs:194(Selector)
+choose	2	2	forge-tools/src/serve.rs:90 forge-services/src/launch.rs:41(Resolution)
+under	2	2	forge-tools/src/served.rs:153 forge-apply/src/desired/tools.rs:108
+net	2	1	forge-tools/src/resolve.rs:322(ToolResolver) forge-tools/src/provision.rs:349(Provisioner)
+search	2	1	forge-tools/src/resolve.rs:471(ToolResolver) forge-tools/src/runner.rs:116(ToolRunner)
+subject	2	1	forge-tools/src/resolve.rs:713(ResolvedTool) forge-tools/src/read/lines.rs:155(ItemRead)
+decl	2	2	forge-tools/src/ops.rs:272(BoundOp) forge-ecosystems/src/type_server.rs:31
+shared	2	1	forge-tools/src/provision.rs:376(Provisioner) forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:15
+remove_include	2	2	forge-tools/src/config/dialect.rs:137 forge-apply/src/diff/includes.rs:120(Differ)
+merge	2	1	forge-tools/src/config/mod.rs:270 forge-tests/src/lib.rs:65
+targets	2	2	forge-tools/src/config/mod.rs:402 forge-extensions/src/python/alembic/mod.rs:33
+includes_of	2	2	forge-tools/src/config/mod.rs:588 forge-apply/src/diff/includes.rs:33(Differ)
+clean	2	1	forge-tools/src/read/mod.rs:230(ReadContext) forge-tests/src/terminal.rs:258
+ping	2	1	forge-services/src/control.rs:44 forge-services/src/types/client.rs:144(TypesClient)
+pump	2	1	forge-services/src/types/client.rs:301 forge-tests/src/process.rs:85
+socket	2	2	forge-services/src/types/running.rs:36(Running) forge-ecosystems/src/docker/mod.rs:121
+look_up	2	2	forge-services/src/types/running.rs:41(Running) forge-extensions/src/supply_chain/new_deps/mod.rs:111(Run)
+on_job	2	1	forge-services/src/types/service/host.rs:154(Host) forge-services/src/types/service/mod.rs:117(Service)
+stop_all	2	1	forge-services/src/types/service/host.rs:408(Host) forge-services/src/types/service/mod.rs:300(Service)
+initialize	2	1	forge-services/src/types/service/relay.rs:128(Service) forge-tests/src/lsp.rs:99(Lsp)
+private	2	1	forge-extensions/src/python/condor.rs:102(Hit) forge-extensions/src/supply_chain/new_deps/pypi.rs:61
+fields	2	1	forge-extensions/src/python/env_example.rs:27 forge-extensions/src/typescript/env_example.rs:20
+imported	2	2	forge-extensions/src/python/drf_permissions.rs:155 forge-ecosystems/src/python/reach.rs:214
+touches	2	2	forge-extensions/src/python/whole.rs:34 forge-apply/src/setup/mod.rs:41
+defs	2	1	forge-extensions/src/docs/mentions.rs:59(Lang) forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:26
+ident	2	1	forge-extensions/src/docs/mentions.rs:259 forge-extensions/src/support/pyast.rs:125
+new_deps	2	1	forge-extensions/src/supply_chain/new_deps/npm.rs:131 forge-extensions/src/supply_chain/new_deps/pypi.rs:163
+norm	2	1	forge-extensions/src/supply_chain/new_deps/pypi.rs:22 forge-tests/src/pack.rs:54(Pack)
+last_name	2	2	forge-extensions/src/support/pyast.rs:142 forge-ecosystems/src/python/types.rs:436
+unescape	2	2	forge-extensions/src/support/pyast.rs:224 forge-ecosystems/src/python/modules.rs:61
+in_role	2	1	forge-extensions/src/support/mod.rs:206(Call) forge-tests/tests/forge/s03_conditions/roles.rs:10
+is_word	2	2	forge-extensions/src/support/text.rs:6 forge-ecosystems/src/lsp.rs:264
+block	2	1	forge-apply/src/record.rs:327(Reader) forge-apply/src/diff/blocks.rs:25(Differ)
+push_new	2	2	forge-apply/src/desired/tools.rs:101 forge-ecosystems/src/type_server.rs:212
+called	2	2	forge-apply/src/desired/formatters.rs:30 forge-ecosystems/src/type_server.rs:47
+reviewer	2	1	forge-apply/src/desired/mod.rs:232(Builder) forge-tests/tests/forge/s10_apply/tools.rs:115
+with_patterns	2	1	forge-apply/src/setup/propose.rs:66 forge-tests/tests/forge/s06_tools/resolution.rs:399
+in_import	2	1	forge-ecosystems/src/type_server.rs:33 forge-ecosystems/src/typescript/tsscan/names.rs:107
+skip_string	2	1	forge-ecosystems/src/python/imports.rs:4 forge-ecosystems/src/typescript/tsscan/mod.rs:42
+python	2	1	forge-ecosystems/src/python/mod.rs:234 forge-tests/tests/forge/s10_apply/tools.rs:11
+pin	2	1	forge-ecosystems/src/typescript/mod.rs:59 forge-tests/src/npm.rs:42
+unchecked	2	0	forge-tests/tests/forge/s11_outputs_cli.rs:701 forge-tests/tests/forge/s09_session/start.rs:165
+bread	2	0	forge-tests/tests/forge/s09_session/triggers.rs:19 forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:24
+acme	2	0	forge-tests/tests/forge/s09_session/support.rs:50 forge-tests/tests/forge/s03_conditions/environments.rs:18
+envs	2	0	forge-tests/tests/forge/s12_distribution/install.rs:43 forge-tests/src/run.rs:67(Forge)
+shell_rule	2	0	forge-tests/tests/forge/s04_rules/rules/files_run.rs:18 forge-tests/src/gg.rs:147
+contexts	2	0	forge-tests/tests/forge/s05_norms_capabilities_setups/norms.rs:36 forge-tests/src/session.rs:437
+apply_user	2	0	forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:55 forge-tests/src/project.rs:433(Project)
+exited_within	2	0	forge-tests/src/serve.rs:49(Served) forge-tests/src/process.rs:168(Running)
+cold	2	0	forge-tests/src/session.rs:76(Session) forge-tests/src/state.rs:101(Project)
+fail	2	0	forge-tests/src/session.rs:494(HookResponse) forge-tests/src/run.rs:206(Run)
+asset_key	2	0	forge-tests/src/npm.rs:29 forge-tests/src/uv.rs:17
+requests	2	0	forge-tests/src/selector.rs:166(Selector) forge-tests/src/http.rs:108(HttpServer)
+interrupt	2	0	forge-tests/src/terminal.rs:200(Terminal) forge-tests/src/process.rs:203(Running)

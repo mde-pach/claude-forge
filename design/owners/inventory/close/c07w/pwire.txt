@@ -1,0 +1,65 @@
+===== crates/forge-packs/src/wire/condition.rs [65, 82]
+ 56     /// The unit is one of these kinds: the root, its own project root, a member of another's workspace.
+ 57     pub(crate) unit: Option<OneOrMany<UnitIs>>,
+ 58 }
+ 59 
+ 60 impl Condition {
+ 61     /// This condition and every one inside it, depth first, each with whether it sits under a `not`.
+ 62     pub(crate) fn walk(&self) -> Vec<(&Condition, bool)> {
+ 63         fn go<'a>(c: &'a Condition, under_not: bool, out: &mut Vec<(&'a Condition, bool)>) {
+ 64             out.push((c, under_not));
+>65             for child in c.all.iter().flatten().chain(c.any.iter().flatten()) {
+ 66                 go(child, under_not, out);
+ 67             }
+ 68             if let Some(n) = &c.not {
+ 69                 go(n, true, out);
+  --
+ 73         go(self, false, &mut out);
+ 74         out
+ 75     }
+ 76 
+ 77     /// The packs it names; `positive`: only outside any `not` (the packs an item's pack composes, 02.21).
+ 78     pub(crate) fn packs_named(&self, positive: bool) -> Vec<&String> {
+ 79         self.walk()
+ 80             .into_iter()
+ 81             .filter(|(_, under_not)| !(positive && *under_not))
+>82             .flat_map(|(c, _)| c.packs.iter().flatten())
+ 83             .collect()
+ 84     }
+ 85 }
+ 86 
+  --
+===== crates/forge-packs/src/wire/mod.rs [170, 173, 202]
+ 161 pub(crate) fn schema_errors(validator: &jsonschema::Validator, value: &Value) -> Vec<(String, String)> {
+ 162     let mut out = Vec::new();
+ 163     for e in validator.iter_errors(value) {
+ 164         let at = e.instance_path().as_str();
+ 165         let (ValidationErrorKind::AnyOf { context } | ValidationErrorKind::OneOfNotValid { context }) = e.kind() else {
+ 166             leaves(&e, &mut out);
+ 167             continue;
+ 168         };
+ 169         let mut inside = Vec::new();
+>170         context.iter().flatten().for_each(|e| leaves(e, &mut inside));
+ 171         inside.retain(|e| !e.null);
+ 172         let depth = |p: &str| p.matches('/').count();
+>173         let deepest = inside.iter().map(|e| depth(&e.at)).max().unwrap_or(0);
+ 174         if deepest <= depth(at) {
+ 175             out.push(Leaf { at: at.to_owned(), message: "matches none of the accepted forms".into(), null: false });
+ 176         } else {
+ 177             out.extend(inside.into_iter().filter(|e| depth(&e.at) == deepest));
+  --
+ 193 fn leaves(e: &ValidationError<'_>, out: &mut Vec<Leaf>) {
+ 194     let at = e.instance_path().as_str();
+ 195     match e.kind() {
+ 196         ValidationErrorKind::AdditionalProperties { unexpected } => out.extend(unexpected.iter().map(|key| Leaf {
+ 197             at: crate::issues::ptr(at, key),
+ 198             message: undefined_field(key),
+ 199             null: false,
+ 200         })),
+ 201         ValidationErrorKind::AnyOf { context } | ValidationErrorKind::OneOfNotValid { context } => {
+>202             context.iter().flatten().for_each(|e| leaves(e, out));
+ 203         }
+ 204         kind => {
+ 205             let null = matches!(kind, ValidationErrorKind::Type { kind: TypeKind::Single(JsonType::Null) });
+ 206             out.push(Leaf { at: at.to_owned(), message: e.to_string(), null });
+  --

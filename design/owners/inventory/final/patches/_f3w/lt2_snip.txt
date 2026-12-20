@@ -1,0 +1,147 @@
+===== HTTP request read from a stream
+  -- crates/forge-tests/src/http.rs:131 | fn read_request(stream: &TcpStream) -> Option<Request> { / let mut reader = BufReader::new(stream.try_clone().ok()?);
+  -- crates/forge-tests/src/http.rs:148 | if name == "user-agent" { / request.user_agent = value.to_ascii_lowercase();
+  -- crates/forge-tests/src/http.rs:40 | pub fn header(&self, name: &str) -> Option<&str> { / self.headers.iter().find(|(n, _)| n == name).map(|(_, v)| v.as_str())
+===== behaviour policy item of a test
+  -- crates/forge-tests/tests/forge/s04_rules/policies.rs:44 | fn behaviour_policy(behaviour: Value) -> Value { / json!({
+  -- crates/forge-tests/tests/forge/s04_rules/policies/behaviours.rs:121 | p.pack(&Pack::new("acme").policy( / "builds",
+  -- crates/forge-tests/tests/forge/s04_rules/policies/behaviours.rs:158 | p.pack(&Pack::new("acme").policy( / "builds",
+  -- crates/forge-tests/tests/forge/s04_rules/policies/behaviours.rs:271 | "builds", / json!({
+===== bundled-only sections of a tool file
+  -- crates/forge-tests/tests/forge/s06_tools/support.rs:28 | pub(crate) fn bundled_without_provision(id: &str) -> Value { / let mut tool = bundled_tool(id);
+  -- crates/forge-packs/src/load/support/tool.rs:277 | /// `codes`: the list, each code's first version, and the renames. / fn codes(c: &wt::Codes, file: &crate::issues::FileRef, ctx: &mut Ctx<'_>) -> Codes {
+===== committed project with python and normed
+  -- crates/forge-tests/tests/forge/s10_apply.rs:77 | pub(crate) fn served() -> Project { / let p = Project::new();
+  -- crates/forge-tests/tests/forge/s10_apply.rs:29 | pub(crate) fn fresh() -> Project { / let p = Project::new();
+===== content lint of Advice-prefixed text
+  -- crates/forge-packs/src/load/items.rs:216 | for r in items.rules.values() { / if r.description.starts_with("Advice") {
+  -- spec/04-rules-and-policies.md:98 | - **04.17** The agent reads an advice finding as `<location> Advice: <message>`; a `descri / starts with `Advice` is reported by the content lints (chapter 02).
+===== gg configured with gg.toml layering and audit
+  -- crates/forge-tests/tests/forge/s06_tools/config.rs:319 | fn configured_gg(tune: impl FnOnce(&mut forge_tests::Value)) -> Project { / let mut tool = forge_tests::gg::gg();
+  -- crates/forge-tests/src/gg.rs:53 | pub fn gg() -> Value { / json!({
+===== nothing active at user level
+  -- crates/forge-model/src/decisions.rs:104 | pub fn none() -> Decisions<'static> { / static PROJECT: ProjectConfig = ProjectConfig {
+  ? spec/07-decisions.md (07.5)
+  ? spec/02-packs.md (02.17)
+  ? spec/04-rules-and-policies.md (04.89)
+  ? spec/05-norms-capabilities-setups.md (05.10)
+  ? spec/09-session.md (09.10)
+===== project with ty unresolved-reference rule
+  -- crates/forge-tests/tests/forge/s06_tools/config.rs:17 | fn ty_rule_project() -> Project { / let p = Project::new();
+  -- crates/forge-tests/tests/forge/s06_tools/config.rs:138 | let p = python_with(Pack::new("t").rule("eval", ruff_rule(&["S307"], json!({}))).rule( / "ty",
+  -- crates/forge-tests/tests/forge/s06_tools/config.rs:181 | let p = python_with(Pack::new("t").rule( / "ty",
+  -- crates/forge-tests/tests/forge/s06_tools/config.rs:296 | let p = python_with(Pack::new("t").rule( / "ty",
+===== pyproject configuring ruff
+  -- crates/forge-tests/tests/forge/s10_apply/tools.rs:27 | const PYPROJECT_RUFF: &str = "[project]\nname = \"shop\"\nversion = \"0\"\n\n[tool.ruff]\n / 
+  -- crates/forge-tests/tests/forge/s10_apply/remove.rs:61 | let pyproject = "[project]\nname = \"shop\"\nversion = \"0\"\n\n[tool.ruff]\nline-length = / let p = Project::new();
+  -- crates/forge-tests/tests/forge/s10_apply/tour.rs:145 | p.file("pyproject.toml", "[project]\nname = \"shop\"\nversion = \"0\"\n\n[tool.ruff]\nline / p.file("shop.py", "def total(xs: list[int]) -> int:\n    return sum(xs)\n");
+  -- crates/forge-tests/tests/forge/s10_apply/tools.rs:19 | p.file("requirements.txt", "requests==2.32.5\nruff==0.8.0\n"); / }
+  -- crates/forge-tests/tests/forge/s10_apply/remove.rs:48 | p.file("requirements.txt", "requests==2.32.5\nruff==0.8.0\n").file("shop.py", "print(1)\n" / p.apply();
+===== python project asking the type service (no-str-upper)
+  -- crates/forge-tests/tests/forge/s06_tools/servers.rs:13 | fn typed_project() -> Project { / let p = Project::new();
+  -- crates/forge-tests/tests/forge/s06_tools/servers.rs:641 | fn s06_124_d_a_projects_servers_open_its_folder_not_the_repository() { / // two projects side by side: a's ty opens a/, so it indexes a's one file, not b's too; b'
+===== rule running ruff lint whole and files
+  -- crates/forge-tests/tests/forge/s06_tools/servers.rs:376 | fn ruff_lint_rule() -> serde_json::Value { / json!({
+  -- crates/forge-tests/tests/forge/s06_tools/servers.rs:435 | fn s06_155_e_an_option_given_to_an_operation_its_server_answers_is_refused_at_load() { / let p = Project::new();
+  -- crates/forge-tests/tests/forge/s06_tools/servers.rs:451 | fn s06_51_a_a_shell_command_naming_an_operation_its_server_answers_is_refused_at_load() { / let p = Project::new();
+===== sandbox without git
+  -- crates/forge-tests/src/project.rs:64 | pub fn without_git() -> Self { / let bin = paths::require_forge_bin();
+  -- crates/forge-tests/src/state.rs:77 | pub fn config_root(&self) -> PathBuf { / self.sandbox().join("config/forge")
+===== servers the type service runs (ping)
+  -- crates/forge-tests/tests/forge/s06_tools/servers.rs:152 | fn running_servers(sock: &std::path::Path) -> Vec<String> { / let status = ask_socket(sock, &[r#"{"op":"ping"}"#]).remove(0);
+  -- crates/forge-tests/tests/forge/s06_tools/servers.rs:579 | fn s06_133_a_an_lsp_client_is_answered_by_the_server_the_type_service_runs_for_the_rules() / let p = typed_project();
+===== terminal process finished
+  -- crates/forge-tests/src/terminal.rs:207 | pub fn finish(mut self) -> Run { / if !poll(Duration::from_secs(FINISH_SECS), || !self.running()) {
+  -- crates/forge-tests/src/terminal.rs:215 | let code = i32::try_from(status.exit_code()).unwrap_or(i32::MAX); / Run { command: self.shown.clone(), code, stdout: self.output(), stderr: String::new() }
+  -- crates/forge-tests/src/run.rs:173 | pub(crate) fn exit_code(status: std::process::ExitStatus) -> i32 { / use std::os::unix::process::ExitStatusExt;
+===== test TODO message
+  -- crates/forge-tests/src/fixtures.rs:260 | pub const TODO_MSG: &str = "No TODO left in code."; / 
+  -- crates/forge-tests/src/fixtures.rs:251 | pub const TODO_RULE: &str = r#" / description: No TODO left in code.
+  -- crates/forge-tests/src/fixtures.rs:272 | pub const NOTE_MSG: &str = "Notes are better kept in the tracker."; / 
+  -- crates/forge-tests/src/fixtures.rs:286 | pub const SHIPIT_REASON: &str = "Shipping is done by the release pipeline, not by hand."; / 
+  -- crates/forge-tests/src/fixtures.rs:173 | pub const RULE: &str = "t/no-todo"; / 
+  -- crates/forge-tests/src/gg.rs:174 | p.pack(&Pack::new("t").tool("gg", gg()).rule("no-todo", run_rule("gg", "lint"))); / p
+===== test of spec 05.48
+  -- crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:456 | fn s05_48_each_decision_is_one_capability_log_line() { / let two = json!({"description": "Bread baking.", "relevant": [BREAD_STATEMENT, "The task i
+  -- crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:465 | let lines: Vec<&str> = log.lines().filter(|l| l.contains("\tdecision\t")).collect(); / assert_eq!(lines.len(), 2, "{log}");
+  -- crates/forge-tests/src/selector.rs:242 | pub fn decisions(log: &str) -> Vec<Decision> { / log.lines()
+  -- crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:363 | assert!(log.lines().any(|l| l.split('\t').skip(2).collect::<Vec<_>>() == ["load", "acme/al / }
+===== test of spec 06.104
+  -- crates/forge-tests/tests/forge/s06_tools/audit.rs:45 | fn s06_104_an_audit_is_reported_by_status_for_each_tool_enforcement() { / let p = audited(matching(), "line-length = 100\n");
+  -- crates/forge-tests/tests/forge/s06_tools/audit.rs:113 | fn s06_111_a_every_match_reported_and_no_no_match_is_satisfied() { / let p = audited(matching(), "line-length = 100\n");
+===== test of spec 06.110
+  -- crates/forge-tests/tests/forge/s06_tools/audit.rs:171 | fn s06_110_b_an_audit_asks_the_running_server_its_cases() { / // a session keeps ruff's server running, prepared by a check; the audit's cases are asked
+  -- crates/forge-tests/tests/forge/s06_tools/servers.rs:420 | let log = p.tmp().join("forge-debug.log"); / p.env("FORGE_DEBUG", &log.display().to_string());
+  -- crates/forge-tests/tests/forge/s06_tools/servers.rs:472 | let log = p.tmp().join("forge-debug.log"); / p.env("FORGE_DEBUG", &log.display().to_string());
+  -- crates/forge-tests/tests/forge/s06_tools/servers.rs:491 | let log = p.tmp().join("forge-debug.log"); / p.env("FORGE_DEBUG", &log.display().to_string());
+  -- crates/forge-tests/tests/forge/s08_runs/steps.rs:304 | let log = p.tmp().join("forge-debug.log"); / p.env("FORGE_DEBUG", &log.display().to_string());
+===== test of spec 06.122
+  -- crates/forge-tests/tests/forge/s06_tools/servers.rs:89 | fn s06_122_a_server_logs_under_the_state_root_and_writes_nothing_in_the_repository() { / let p = typed_project();
+  -- crates/forge-tests/tests/forge/s06_tools/servers.rs:94 | let logs: Vec<PathBuf> = fs::read_dir(p.repo_state()) / .into_iter()
+  -- crates/forge-tests/tests/forge/s06_tools/servers.rs:662 | let logs = p.state_root().join(p.repo_id()); / let mut log = String::new();
+  -- crates/forge-tests/tests/forge/s06_tools/servers.rs:942 | let log = fs::read_to_string(p.repo_state().join("types.log")).unwrap_or_default(); / assert!(log.contains("ruff served by ruff server"), "ruff was not asked through its server
+  -- crates/forge-core/src/world/home.rs:274 | pub fn server_log(&self, repo: &RepoId, server: &PathComponent) -> PathBuf { / self.repo_state_dir(repo).join(format!("{server}.log"))
+===== test of spec 06.137
+  -- crates/forge-tests/tests/forge/s06_tools/servers.rs:606 | fn s06_137_a_restarted_server_is_shown_the_documents_its_clients_have_open() { / let p = typed_project();
+  -- crates/forge-tests/tests/forge/s06_tools/servers.rs:579 | fn s06_133_a_an_lsp_client_is_answered_by_the_server_the_type_service_runs_for_the_rules() / let p = typed_project();
+===== test of spec 06.27
+  -- crates/forge-tests/tests/forge/s06_tools/resolution.rs:276 | fn s06_27_notes_name_the_substitute_that_runs() { / let p = Project::new();
+  -- crates/forge-tests/tests/forge/s06_tools/resolution.rs:8 | fn with_tool(tool: forge_tests::Value) -> Project { / let p = Project::new();
+===== test of spec 06.28
+  -- crates/forge-tests/tests/forge/s06_tools/resolution.rs:293 | fn s06_28_an_uncovered_version_with_uncovered_absent_is_not_covered() { / let mut tool = gg();
+  -- crates/forge-tests/tests/forge/s06_tools/versions.rs:59 | fn s06_36_a_call_on_an_uncovered_version_is_refused() { / let tool = ranged(json!([{"from": "99.0.0", "source": "a", "ops": {"lint": TODO}}]));
+===== test of spec 06.44
+  -- crates/forge-tests/tests/forge/s06_tools/invocation.rs:8 | fn s06_44_an_invocation_gets_no_color_and_the_tools_env() { / let p = Project::new();
+  -- crates/forge-tests/tests/forge/s06_tools/resolution.rs:8 | fn with_tool(tool: forge_tests::Value) -> Project { / let p = Project::new();
+  -- crates/forge-tests/tests/forge/s06_tools/versions.rs:8 | fn with(tool: Value, rule: Value) -> Project { / let p = Project::new();
+  -- crates/forge-tests/tests/forge/s06_tools/support.rs:93 | pub(crate) fn out_project(script: &str, reader: Option<Value>) -> Project { / let p = Project::new();
+===== test of spec 06.47
+  -- crates/forge-tests/tests/forge/s06_tools/invocation.rs:59 | fn s06_47_a_usage_error_is_a_note_and_no_finding() { / let p = Project::new();
+  -- crates/forge-tests/tests/forge/s06_tools/resolution.rs:8 | fn with_tool(tool: forge_tests::Value) -> Project { / let p = Project::new();
+===== test of spec 06.48
+  -- crates/forge-tests/tests/forge/s06_tools/invocation.rs:79 | fn s06_48_a_stdin_operation_is_never_a_usage_error() { / let p = Project::new();
+  -- crates/forge-tests/tests/forge/s06_tools/resolution.rs:8 | fn with_tool(tool: forge_tests::Value) -> Project { / let p = Project::new();
+===== test of spec 06.72
+  -- crates/forge-tests/tests/forge/s06_tools/reading.rs:33 | fn s06_72_a_shared_reader_runs_once_and_a_once_pattern_is_reported_once() { / let p = Project::new();
+  -- crates/forge-tests/tests/forge/s06_tools/resolution.rs:8 | fn with_tool(tool: forge_tests::Value) -> Project { / let p = Project::new();
+  -- crates/forge-tests/src/gg.rs:108 | pub fn out_reader() -> Value { / json!({
+===== test of spec 06.74
+  -- crates/forge-tests/tests/forge/s06_tools/reading.rs:140 | fn s06_74_output_matching_skips_is_a_machine_note() { / let p = out_project(
+  -- crates/forge-tests/src/run.rs:353 | pub fn has_note_with(&self, kind: &str, text: &str) -> &Self { / if !self.notes().iter().any(|n| n["kind"] == kind && n["text"].as_str().is_some_and(|t| t.
+===== test of spec 06.83
+  -- crates/forge-tests/tests/forge/s06_tools/reading.rs:340 | fn s06_83_a_rerun_attribution_drops_what_the_base_also_had_by_key() { / let p = Project::new();
+  -- crates/forge-tests/tests/forge/s06_tools/resolution.rs:8 | fn with_tool(tool: forge_tests::Value) -> Project { / let p = Project::new();
+===== test of spec 06.86
+  -- crates/forge-tests/tests/forge/s06_tools/provisioning.rs:91 | fn s06_86_concurrent_processes_install_a_pin_once() { / let cache = tempfile::Builder::new().prefix("").tempdir_in(forge_tests::paths::run_root())
+  -- crates/forge-tests/tests/forge/s06_tools/provisioning.rs:125 | fn s06_88_only_the_complete_pin_directory_is_left() { / let p = actionlint_project();
+===== test of spec 08.17
+  -- crates/forge-tests/tests/forge/s08_runs/change.rs:441 | fn s08_17_a_branch_finding_about_a_file_the_run_did_not_change_is_dropped() { / let p = branched("main");
+  -- crates/forge-tests/src/run.rs:385 | pub fn finding_paths(&self, rule: &str) -> Vec<String> { / let mut paths: Vec<String> =
+===== test of spec 08.23
+  -- crates/forge-tests/tests/forge/s08_runs/steps.rs:133 | fn s08_23_a_files_action_gets_the_changed_files_in_scope() { / let p = one_rule(files_rule("lint", r#"for f in {files}; do echo "$f:1 judged"; done; exit
+  -- crates/forge-tests/src/run.rs:385 | pub fn finding_paths(&self, rule: &str) -> Vec<String> { / let mut paths: Vec<String> =
+===== test of spec 08.4
+  -- crates/forge-tests/tests/forge/s08_runs/change.rs:73 | fn s08_4_check_needs_no_record() { / let p = grep_project(&[]);
+  -- crates/forge-tests/tests/forge/s08_runs/steps.rs:722 | fn s08_49_in_the_full_report_every_candidate_counts() { / let p = grep_project(&[]);
+===== test of spec 09.111
+  -- crates/forge-tests/tests/forge/s09_session/state.rs:139 | fn s09_111_only_the_bash_pre_tool_entry_fails_closed() { / let p = ready(&[acme()]);
+  -- crates/forge-tests/tests/forge/s09_session/entries.rs:51 | row(("PreToolUse", Some("Bash"), "pre-tool", 180, Some("block"), false)), / row(("PreToolUse", Some("*"), "pre-tool", 180, None, false)),
+===== test of spec 09.37
+  -- crates/forge-tests/tests/forge/s09_session/turn.rs:48 | fn s09_37_opening_a_turn_resets_the_stop_record() { / let p = ready(&[todo_pack()]);
+  -- crates/forge-tests/tests/forge/s09_session/turn.rs:51 | s.prompt("first task"); / p.file("a.txt", "TODO 1\n");
+  -- crates/forge-tests/tests/forge/s09_session/stop.rs:85 | for i in 1..=3 { / p.file("a.txt", &format!("TODO {i}\n"));
+===== test of spec 10.27
+  -- crates/forge-tests/tests/forge/s10_apply/entries.rs:229 | fn s10_27_each_command_is_the_hook_wrapper() { / let p = fresh();
+  -- crates/forge-tests/tests/forge/s10_apply/entries.rs:236 | let script = format!( / "command -v claude-forge >/dev/null 2>&1 || {{ printf \"{}\\n\"; exit 0; }}; exec claude-f
+  -- crates/forge-app/src/host/hooks.rs:122 | fn wrapper(level: Level, hook: &str) -> String { / let call = match level {
+  -- crates/forge-tests/tests/forge/s10_apply/entries.rs:221 | fn wrapper(event: &str, user: bool) -> String { / let flag = if user { "--user " } else { "" };
+===== test of spec 10.72
+  -- crates/forge-tests/tests/forge/s10_apply/remove.rs:204 | fn s10_72_the_launcher_never_reads_the_user_record() { / let p = Project::without_git();
+  -- crates/forge-tests/tests/forge/s12_distribution/launcher.rs:147 | fn s12_30_the_user_lock_pins_nothing() { / let p = Project::new();
+===== three python units with gg out logging run dirs
+  -- crates/forge-tests/tests/forge/s08_runs/steps.rs:190 | fn units_project(apart: &[&str], files: bool) -> (Project, std::path::PathBuf) { / let p = Project::new();
+  -- crates/forge-tests/src/gg.rs:53 | pub fn gg() -> Value { / json!({
+  -- crates/forge-tests/tests/forge/s08_runs/steps.rs:265 | fn s08_67_e_a_shared_run_reading_the_rules_files_is_given_every_units() { / // gg's `out` takes the rule's files (`files: scope`) and greps TODO in the ones it is giv
+===== whether a rule's first enforcement is in effect
+  -- crates/forge-tests/tests/forge/s04_rules/rules/tool_keys.rs:27 | fn first_enforced(p: &Project, rule: &str) -> bool { / status_entry(p, "rules", rule)["enforcements"][0]["enforced"] == json!(true)
+  -- crates/forge-tests/tests/forge/s04_rules/rules/fix_tests.rs:133 | let entry = status_entry(&p, "rules", "acme/marker"); / // Report JSON (11): each enforcement is `{kind, enforced, why?, audit?}`

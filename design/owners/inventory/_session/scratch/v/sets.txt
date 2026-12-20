@@ -1,0 +1,654 @@
+f2-split-a:2 [.forge directories the loader reads] single->multi-differ now:= 
+   - []
+   + [('crates/forge-app/src/hook/cache.rs:26', 'copy')]
+   why: after merge: One partition of .forge/: crates/forge-packs/src/source.rs:21 `const PROJECT_DIRS: &[&str] = &["packs", "rules", ...]` lists the inputs the loader reads (doc: '`.forge/tools/` and `.forge/personal/` are Forge's own outputs and are not read'), crates/forge-app/src/hook/cache.rs:26 `const OUTPUT_DIRS: &[&str] = &["tools", "personal"];` is its complement, used at cache.rs:377 to drop tho
+f2-split-a:5 [permission for the use command] single->single now:= 
+   - []
+   + []
+   why: after merge: Both records are single and own only crates/forge-apply/src/desired/mod.rs:119 `const USE_ALLOW: &str = "Bash(claude-forge use *)";` (doc '/// The permission a capability's on-demand command needs (10.24)'); no other Bash(...) permission rule is written by Forge (grep 'Bash(' in crates finds only Effect::Bash variants). One concept.
+f2-split-a:9 [machine record path of a repository] multi-differ->multi-differ now:= 
+   - [('crates/forge-tests/tests/forge/s12_distribution/roots.rs:22', 'test')]
+   + [('crates/forge-tests/tests/forge/s12_distribution/roots.rs:22', 'copy')]
+   why: after merge: state.rs:35 `pub fn machine_record(&self) -> PathBuf { self.repo_state().join("record.toml") }` decides nothing about 'lying under a state root'; that record's other site crates/forge-tests/tests/forge/s12_distribution/roots.rs:22 `fn record_under(state: &Path, p: &Project) -> bool { state.join(p.repo_id()).join("record.toml").is_file() }` re-spells the machine record path of crates/f
+f2-split-a:12 [record] multi-differ->multi-differ now:= 
+   - [('crates/forge-tests/tests/forge/s10_apply.rs:63', 'local')]
+   + [('crates/forge-app/src/project.rs:67', 'delegate'), ('crates/forge-apply/src/record.rs:128', 'owner'), ('crates/forge-apply/src/record.rs:392', 'local'), ('crates/forge-tests/tests/forge/s10_apply.rs:63', 'copy'), ('crates/forge-tests/tests/forge/s10_apply/apply.rs:12', 'copy')]
+   why: after merge: record.rs:406 `pub fn read(bases: &Bases) -> Result<(Record, Stores), RecordError>` is the one reader of the record: it returns the record and `Stores` (record.rs:392 `pub enum Stores` = 'records of a level'), refuses an incomplete one through Reader::read problems (record.rs:339, = 'record complete for remove', delegated by crates/forge-app/src/project.rs:67), and the harness reader 
+f2-split-a:17 [paths that are Forge's, git's or Claude Code's own] multi-differ->multi-differ now:= 
+   - [('crates/forge-model/src/files.rs:15', 'owner')]
+   + [('crates/forge-app/src/hook/snapshot.rs:20', 'copy'), ('crates/forge-model/src/files.rs:15', 'local')]
+   why: after merge: Named cluster 'excluded directories'. All four records own files.rs:15 `const NEVER_SOURCES: [&str; 3] = [".forge", ".git", ".claude"];` used only by files.rs:19 `pub fn is_forges_own(path: &str) -> bool { path.split('/').rev().skip(1).any(|dir| NEVER_SOURCES.contains(&dir)) }` (doc: 'never a project source, never part of a change, never collected after an edit (03.52, 08.5, 08.30, 09
+f2-split-a:20 [Forge's release repository] multi-same->multi-differ now:crates/forge-core/src/world/env.rs:15 
+   - [('crates/forge-core/src/world/env.rs:15', 'copy')]
+   + [('crates/forge-core/src/world/env.rs:15', 'owner'), ('crates/forge-core/src/world/env.rs:209', 'local'), ('crates/forge-tests/tests/forge/s12_distribution/install.rs:123', 'test'), ('install.sh:51', 'local'), ('install.sh:53', 'local')]
+   why: after merge: Named cluster 'release URL'. crates/forge-core/src/world/env.rs:15 `pub const DEFAULT_DOWNLOAD_URL: &str = "https://github.com/mde-pach/claude-forge/releases/download";` with env.rs:209 `self.get("FORGE_DOWNLOAD_URL").unwrap_or(DEFAULT_DOWNLOAD_URL)`, install.sh:21 `base=${FORGE_DOWNLOAD_URL:-https://github.com/mde-pach/claude-forge/releases/download}` (same variable, same default), a
+f2-split-a:21 [installer command line] single->multi-same now:= 
+   - [('crates/forge-core/src/world/env.rs:15', 'delegate')]
+   + [('install.sh:2', 'copy'), ('npm/claude-forge/bin/claude-forge.js:14', 'copy')]
+   why: hooks.rs:119 `const INSTALL: &str = "curl -LsSf https://github.com/mde-pach/claude-forge/releases/latest/download/install.sh | sh";` is the installer line; npm/claude-forge/bin/claude-forge.js:14 `const INSTALL = "curl -LsSf .../install.sh | sh";` and install.sh:2 `# Installs Claude Forge: curl -LsSf ... | sh` spell the same line. env.rs:15 (DEFAULT_DOWNLOAD_URL, a /releases/download base, never u
+f2-split-a:22 [script install of a release] multi-same->single now:= 
+   - [('crates/forge-app/src/host/hooks.rs:119', 'copy'), ('npm/claude-forge/bin/claude-forge.js:14', 'copy')]
+   + []
+   why: hooks.rs:119 and claude-forge.js:14 hold the installer command line (now in 'installer command line'), not an implementation of install.sh's download/verify/install; install.sh:0 alone implements the script install.
+f2-split-a:26 [JSON pointer of key segments] multi-same->multi-differ now:= 
+   - []
+   + [('crates/forge-apply/src/setup/edit.rs:37', 'copy'), ('crates/forge-packs/src/model/setup.rs:43', 'copy')]
+   why: after merge: Mirror records: both list the same sites (crates/forge-tools/src/config/mod.rs:306/:352, crates/forge-apply/src/setup/edit.rs:37-38, crates/forge-packs/src/model/support.rs:544). issues.rs:172 `pub(crate) fn ptr(base: &str, segment: impl fmt::Display) -> String { let s = segment.to_string().replace('~', "~0").replace('/', "~1");` is the escaping half of RFC 6901 and the other sites th
+f2-split-a:31 [template with named values filled] multi-differ->multi-differ now:= 
+   - [('crates/forge-tools/src/served.rs:247', 'copy')]
+   + [('crates/forge-tools/src/served.rs:247', 'delegate')]
+   why: served.rs:247 `fn filled(...)` renders each string by calling the owner: `None => Value::String(template::render(s, value))` (served.rs:253) — a delegate of crates/forge-core/src/template.rs:83, not a copy. It stays owner of 'JSON template filled' only.
+f2-split-a:33 [JSON value of a plain YAML scalar] multi-differ->multi-differ now:= 
+   - []
+   + [('scripts/ci/schema_usage.py:110', 'copy')]
+   why: after merge: 'YAML 1.2 scalar resolution' already has owner_now yaml.rs:295 `pub fn resolve_plain(s: &str) -> Value` ('A plain scalar under the YAML 1.2 core schema, as JSON'), and its only other site scripts/ci/schema_usage.py:110 `def yaml_loader(yaml): """A YAML loader with YAML 1.2 booleans, as the packs' reader"""` is the same copy the other record lists at schema_usage.py:123. One concept.
+f2-split-a:34 [JSON-RPC error answer] multi-same->multi-same now:= 
+   - [('crates/forge-services/src/types/service/relay.rs:128', 'copy')]
+   + [('crates/forge-services/src/types/service/relay.rs:128', 'delegate')]
+   why: crates/forge-services/src/types/service/relay.rs:128 builds its error answers by calling the owner, e.g. relay.rs:132 `send(out, &JsonRpc::error(id, &why));` and relay.rs:101 `send(&out, &JsonRpc::error(&id, "the language server is not running"));` — crates/forge-sdk/src/types.rs:495 `pub fn error(id: &Value, message: &str) -> Value`. Delegate, not copy; the site owns only its relay concept.
+f2-split-a:35 [JSON-RPC error answer] multi-same->multi-same now:= 
+   - [('crates/forge-services/src/types/service/relay.rs:128', 'copy'), ('crates/forge-services/src/types/service/relay.rs:74', 'copy')]
+   + [('crates/forge-services/src/types/service/relay.rs:128', 'delegate'), ('crates/forge-services/src/types/service/relay.rs:74', 'delegate')]
+   why: crates/forge-services/src/types/service/relay.rs:74 builds its error answers by calling the owner, e.g. relay.rs:132 `send(out, &JsonRpc::error(id, &why));` and relay.rs:101 `send(&out, &JsonRpc::error(&id, "the language server is not running"));` — crates/forge-sdk/src/types.rs:495 `pub fn error(id: &Value, message: &str) -> Value`. Delegate, not copy; the site owns only its relay concept.
+f2-split-a:38 [LSP position] multi-differ->multi-differ now:crates/forge-ecosystems/src/lsp.rs:171 
+   - [('crates/forge-ecosystems/src/lsp.rs:213', 'copy')]
+   + [('crates/forge-ecosystems/src/lsp.rs:213', 'owner')]
+   why: after merge: 'byte offset of an LSP position' (owner none) is the conversion half of 'LSP position' (line + UTF-16 character); its site crates/forge-ecosystems/src/lsp.rs:213 `pub(crate) fn index_of(text: &str, pos: Pos) -> usize` sits beside that record's owners in the same module (lsp.rs:203 builds Pos from a byte index). crates/forge-sdk/src/lsp.rs:250 `fn edited` recomputes it (`units = units.
+f2-split-a:44 [agent text of a TODO finding] multi-same->multi-same now:crates/forge-tests/src/fixtures.rs:260 
+   - [('crates/forge-tests/src/fixtures.rs:251', 'owner'), ('crates/forge-tests/src/fixtures.rs:260', 'copy')]
+   + [('crates/forge-tests/src/fixtures.rs:251', 'copy'), ('crates/forge-tests/src/fixtures.rs:260', 'owner')]
+   why: after merge: fixtures.rs:260 `pub const TODO_MSG: &str = "No TODO left in code.";` ('The agent text of a TODO finding') is both records' subject; TODO_RULE at fixtures.rs:251 repeats it in `description: No TODO left in code.`. The declared text owns it, the rule fixture copies it, so fixtures.rs:251 owns only 'TODO rule fixture'.
+f2-split-a:46 [agent text of a NOTE finding] multi-same->multi-same now:crates/forge-tests/src/fixtures.rs:272 
+   - [('crates/forge-tests/src/fixtures.rs:263', 'owner'), ('crates/forge-tests/src/fixtures.rs:272', 'copy')]
+   + [('crates/forge-tests/src/fixtures.rs:263', 'copy'), ('crates/forge-tests/src/fixtures.rs:272', 'owner')]
+   why: after merge: fixtures.rs:272 `pub const NOTE_MSG: &str = "Notes are better kept in the tracker.";` ('The agent text of a NOTE finding') and NOTE_RULE fixtures.rs:263 `description: Notes are better kept in the tracker.`: one text; the declared constant owns it, the rule copies it.
+f2-split-a:47 [rule fixture of the test suite] multi-same->multi-same now:= 
+   - [('crates/forge-tests/src/fixtures.rs:260', 'copy'), ('crates/forge-tests/src/fixtures.rs:272', 'copy')]
+   + []
+   why: fixtures.rs:260 `pub const TODO_MSG: &str = "No TODO left in code.";` and fixtures.rs:272 `pub const NOTE_MSG: &str = ...` are message texts, not fixtures 'building a rule or policy item'; they belong to the agent-text records only.
+f2-split-a:48 [product texts restated in tests] multi-same->multi-differ now:crates/forge-tests/src/fixtures.rs:173 
+   - [('crates/forge-tests/src/fixtures.rs:260', 'copy'), ('crates/forge-tests/src/fixtures.rs:272', 'copy')]
+   + []
+   why: TODO_MSG (fixtures.rs:260) and NOTE_MSG (fixtures.rs:272) restate the test pack's own descriptions (fixtures.rs:251 `description: No TODO left in code.`, :263), not a product text; they are not copies of any product constant.
+f2-split-a:51 [config text with keys set] multi-differ->multi-differ now:= 
+   - []
+   + [('crates/forge-apply/src/setup/edit.rs:31', 'copy')]
+   why: after merge: 'TOML text with keys added' (owner none) is the TOML case of 'config text with keys set' (owner none): every TOML site edit.rs:12/:31, pytest_settings/file.rs:168/:268, test_runners/edit.rs:111, config/dialect.rs:299 is already in or of the same kind as the latter's list. edit.rs:12 `fn toml_add(t: &mut Table, keys: &Map<String, Value>)` with `(Some(_), _) => {}` re-implements it and 
+f2-split-a:53 [whether a word is written as an option] multi-differ->multi-differ now:= 
+   - [('crates/forge-check/src/exec/keys/ops/entries.rs:29', 'copy')]
+   + []
+   why: entries.rs:29 `fn words(s: &str, value_flags: &[String])` never asks whether a word looks like an option: it tests membership `value_flags.iter().any(|f| f == w[i])`; crates/forge-guard/src/line/mod.rs:255 `w.starts_with('-') && w.len() > 1` is not re-implemented here.
+f2-split-a:57 [whether a rule judges a path] multi-differ->multi-differ now:crates/forge-model/src/plan/scope.rs:132 
+   - [('crates/forge-model/src/plan.rs:270', 'copy')]
+   + []
+   why: plan.rs:270 `pub fn at_path(&self, facts, path) -> Option<&RuleInUnit<'c>> { let unit = facts.units().of_path(path); self.units.iter().find(|u| u.unit == unit) }` picks the unit's RuleInUnit; it never tests the rule's scope (globs, roles), which crates/forge-model/src/plan/scope.rs:132 and crates/forge-check/src/change.rs:214 decide. Not an implementation of that record; it owns only 'a rule in th
+f2-split-a:59 [display of a deferred condition] single->single now:= 
+   - []
+   + []
+   why: after merge: Both own only rules.rs:164 `fn deferred(&self, r: &PlannedRule<'c>) -> Option<String>` ('A rule's condition left to the run (03.13): its deferred atoms'), the spec's display of a deferred condition. One concept.
+f2-split-a:63 [accept entry suggestion] single->single now:= 
+   - []
+   + []
+   why: after merge: Both own check.rs:412 `fn accept_suggestion(r: &RunResult, with_heading: bool) -> String` ('11.29: the accept entries that would set aside each blocking finding'). One concept.
+f2-split-a:66 [activation of a child pack] single->single now:= 
+   - []
+   + [('crates/forge-tests/tests/forge/s02_packs/activation.rs:116', 'test')]
+   why: after merge: activation.rs:156 `fn by_condition(&self, when, parent_at: Where)` decides in one place: no when -> `PackState::Active { at: parent_at, cause: Cause::Unconditional }` (a pack without when), else `per_unit.holding().and_then(|h| h.intersect(&parent_at))` — the parent's units are the only thing taken from the parent (no inheritance). Three spec items of one concept.
+f2-split-a:67 [example activation of nested framework packs] single->single now:packs/typescript/react/pack.yaml:1 
+   - [('crates/forge-model/src/activation.rs:156', 'owner')]
+   + [('crates/forge-model/src/activation.rs:156', 'glue'), ('packs/typescript/astro/pack.yaml:1', 'local'), ('packs/typescript/react/pack.yaml:1', 'owner')]
+   why: The example is realised by pack data: packs/typescript/react/pack.yaml:2 `when:` / `dep: {ecosystem: npm, name: react}` (owner_now already packs/typescript/react/pack.yaml:1) and packs/typescript/astro/pack.yaml; activation.rs:156 is the generic mechanism, not its owner.
+f2-split-a:69 [units where a condition places something] multi-same->multi-same now:= 
+   - [('crates/forge-model/src/activation.rs:156', 'copy')]
+   + [('crates/forge-model/src/activation.rs:156', 'delegate'), ('crates/forge-model/src/eval.rs:289', 'local')]
+   why: after merge: 'units an item applies in' (the units from a condition, the root meaning every unit) is decided in crates/forge-model/src/eval.rs:289 eval_units (`03.3: holding in the root unit is every unit`, `let spreads = ...`) and eval.rs:405 not_false; activation.rs:156 only calls it `judge.eval_units(when, &Where::Units(judged))` then `per_unit.holding()`: a delegate. Same concept as 'units whe
+f2-split-a:70 [status of taken items] single->single now:crates/forge-app/src/report/sources/mod.rs:202 
+   - [('crates/forge-app/src/report/sources/mod.rs:146', 'owner')]
+   + [('crates/forge-app/src/report/sources/mod.rs:146', 'delegate'), ('crates/forge-app/src/report/sources/mod.rs:202', 'owner')]
+   why: mod.rs:146 `fn decided(&self) -> Vec<(Decidable, &Binding)>` lists every active decidable item; the taken/not-taken status is decided at mod.rs:205-209 `for (id, b) in s.decided() { ... personal.push(PersonalLine { id: id.to_string(), taken: matches!(p, PersonSays::Takes(_)) })`. mod.rs:146 feeds it.
+f2-split-a:73 [lines changed between two texts] multi-differ->multi-differ now:= 
+   - []
+   + []
+   why: after merge: 'added lines of a changed file' has owner_now lines.rs:10 `pub fn hunks(before: &str, now: &str)` (Myers line diff) and one other site, crates/forge-check/src/functions/locks.rs:109 `fn changed_lines(before: &str, now: &str)` ('The lines added or removed between two texts'), already a copy in 'lines changed between two texts'. Same concept.
+f2-split-a:75 [test-edits engine function] single->single now:= 
+   - []
+   + []
+   why: after merge: Both single, both own only tests.rs:226 `pub(super) fn test_edits(...)`; the advice texts are literals inside it (`advised(tests, "These tests existed before this turn and were changed without approval..."`). One concept.
+f2-split-a:77 [whether a path is a file of a marked role] multi-differ->multi-differ now:= 
+   - []
+   + []
+   why: after merge: 'test file a test-edits rule judges' has the same owner crates/forge-model/src/facts.rs:324 `pub fn is_marked(&self, marker: RoleMarker, path: &str)` and the same copies (crates/forge-app/src/hook/runtime/mod.rs:312, tests.rs:226 `tests_roles.iter().any(|r| request.roles.get(..)... || r.files.is_match(path))`) as this record: the tests marker is one case of it.
+f2-split-a:80 [shell quoting of a word] multi-differ->multi-differ now:= 
+   - [('crates/forge-core/src/world/proc.rs:152', 'copy')]
+   + [('crates/forge-core/src/world/proc.rs:152', 'delegate')]
+   why: proc.rs:152 `pub fn display(&self) -> String` quotes each word by calling the owner `.map(|w| crate::shell::quote(&w))` (crates/forge-core/src/shell.rs:4): a delegate, not a copy. It owns only "an operation's resolved command line".
+f2-split-a:82 [whether a rule judges a path] multi-differ->multi-differ now:crates/forge-model/src/plan/scope.rs:132 
+   - [('crates/forge-check/src/change.rs:214', 'owner'), ('crates/forge-model/src/plan.rs:270', 'copy')]
+   + []
+   why: after merge: scope.rs:132 `pub fn contains(&self, facts, path: ScopePath<'_>) -> bool` ('Whether the rule judges `path` in this unit (04.5–04.8)') decides scope by globs and roles (04.7) and anchored globs/outside files (`ScopePath::Outside(p) => (p.trim_start_matches('/'), true)`, 04.8) in one place: the two spec-item records are facets of 'whether a rule judges a path'. crates/forge-check/src/ch
+f2-split-a:84 [waiting until a deadline] multi-differ->multi-differ now:= 
+   - [('crates/forge-services/src/types/service/connections.rs:225', 'copy')]
+   + []
+   why: connections.rs:225 `fn answer(...)` waits with `rx.recv_timeout(Duration::from_millis(200))` until an answer, a disconnect or `conn.is_some_and(closed)` ('its asker stopped waiting'); there is no deadline, so it is not an implementation of polling until a deadline.
+f2-split-a:87 [platform of this machine and its asset keys] multi-differ->multi-differ now:= 
+   - [('crates/forge-tools/src/provision.rs:45', 'copy')]
+   + [('crates/forge-tools/src/provision.rs:45', 'owner')]
+   why: after merge: provision.rs:45 `pub fn platform_keys(platform: Platform) -> Vec<String> { let base = format!("{}-{}", platform.os_name(), platform.arch_name()); ... Libc::Musl => vec![format!("{base}-musl"), base]` composes the release asset keys `<os>-<arch>[-musl]` that 'platform of this machine and its asset keys' defines, from crates/forge-core/src/platform.rs:75 os_name/arch_name; the harness c
+f2-split-a:89 [copy of a file with texts replaced] multi-differ->multi-differ now:= 
+   - []
+   + []
+   why: after merge: Both own fs.rs:64 `pub fn copy_replacing<'t>(src, dst, texts)` ('Copies `src` to `dst` with each `from` of `texts` replaced by its `to`') and both list crates/forge-tools/src/ops.rs:153 as the copy. One concept (neutralising is its use).
+f2-split-a:93 [atoms a condition affirms] multi-same->multi-same now:crates/forge-packs/src/model/condition.rs:157 
+   - [('crates/forge-app/src/pack/project.rs:27', 'copy'), ('crates/forge-packs/src/model/condition.rs:100', 'delegate'), ('crates/forge-packs/src/wire/condition.rs:62', 'copy')]
+   + [('crates/forge-app/src/pack/project.rs:27', 'delegate'), ('crates/forge-packs/src/model/condition.rs:100', 'copy'), ('crates/forge-packs/src/wire/condition.rs:62', 'local')]
+   why: after merge: The packs a condition names outside a not are its affirmed Packs atoms: pack/project.rs:27-29 `conditions.flat_map(|w| w.affirmed_atoms()).filter_map(|a| match a { Atom::Packs(named) => ...` calls crates/forge-packs/src/model/condition.rs:157 affirmed_atoms (`Node::Not(_) => {}`), and crates/forge-packs/src/wire/condition.rs:78 `packs_named(positive)` re-derives the same on the wire f
+f2-split-a:95 [audit statuses] single->single now:crates/forge-tools/src/audit.rs:27 
+   - [('crates/forge-tools/src/audit.rs:27', 'delegate'), ('crates/forge-tools/src/audit.rs:95', 'owner')]
+   + [('crates/forge-tools/src/audit.rs:27', 'owner'), ('crates/forge-tools/src/audit.rs:95', 'local')]
+   why: The statuses are crates/forge-tools/src/audit.rs:27 `pub enum AuditStatus` (Satisfied/Unsatisfied/Skipped/Unavailable, with `pub fn line` at :40); audit.rs:95 `pub fn cut(text: &str) -> String` only shortens the excerpt the statuses quote (e.g. audit.rs:135 `cut(&r.text)`).
+f2-split-a:97 [text cut to a character cap] multi-differ->multi-differ now:= 
+   - []
+   + []
+   why: after merge: audit.rs:95 `if one.chars().count() <= 60 { one } else { format!("{}...", one.chars().take(57)...` is one more character cap with its own limit, the same mechanism the record 'text cut to a character cap' (owner crates/forge-app/src/hook/budgets.rs:17) lists in its copies (audit.rs:95 already a copy there). The audit-excerpt record is that cap's parameter, not a separate concept.
+f2-split-a:99 [whether a path has a role] single->single now:= 
+   - []
+   + []
+   why: after merge: roles.rs:96 `pub fn matches(&self, files, units, path) -> bool` ('a unit-relative glob is matched against the path within the deepest unit holding it (03.62)') is one of the owners of 'whether a path has a role'; the base the glob is matched against (`let within = if dir.is_empty() { path } else { &path[dir.len() + 1..] }`) is a facet of that decision, not a second concept.
+f2-split-a:104 [bounded wait for a condition] multi-differ->multi-differ now:= 
+   - [('crates/forge-tests/src/terminal.rs:152', 'copy')]
+   + []
+   why: terminal.rs:152 `pub fn press(&mut self, keys: &[Key])` sends each key and sleeps a fixed `std::thread::sleep(Duration::from_millis(40));` ('One read per key'): it polls no condition and has no bound. Not an implementation of a bounded wait; it owns only 'keys pressed'.
+f2-split-a:106 [dated codes of a tool file] multi-same->multi-same now:= 
+   - [('crates/forge-tests/tests/forge/s06_tools/support.rs:28', 'copy')]
+   + []
+   why: support.rs:28 `pub(crate) fn bundled_without_provision(id: &str) -> Value` only removes `provision`, `serve` and each operation's `served` (`fields.remove("provision"); fields.remove("serve");`); it reads no code nor its `since`. Not an implementation of dated codes.
+f2-split-a:107 [session plan cache key] multi-differ->multi-differ now:crates/forge-app/src/hook/cache.rs:325 
+   - [('crates/forge-app/src/hook/cache.rs:406', 'copy')]
+   + []
+   why: cache.rs:406 `pub(crate) fn in_dir(dir: &Path, level: &str) -> PlanCache { PlanCache { file: dir.join(format!("{level}.json")) } }` names the cache file per level; what the plan is keyed by (record bytes, answers) is decided at cache.rs:325/:364/:432, the record's owners.
+f2-split-a:111 [candidate built by pack code] multi-same->multi-same now:= 
+   - []
+   + [('crates/forge-check/src/exec/action/check.rs:79', 'local'), ('crates/forge-extensions/src/docker/compose/advice.rs:63', 'local')]
+   why: after merge: A candidate is crates/forge-sdk/src/action.rs:459 `pub struct Candidate { location, message, code, severity }` at an action.rs:429 `pub enum Location`; 'candidate at a location' is only builders of it: crates/forge-extensions/src/support/mod.rs:241 `pub(crate) fn candidate(location, message, severity) -> Candidate { Candidate { location, message: message.into(), code: None, severity }
+f2-split-a:117 [capability path at a trigger] single->single now:= 
+   - []
+   + [('crates/forge-capabilities/src/store.rs:86', 'delegate'), ('crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:242', 'test')]
+   why: after merge: 05.42 holds because the one place a hook gets the selector key is capabilities_at (runtime/mod.rs:140): `let state = config.as_ref().map(|c| SelectorStore::new(&world.home).state(&c.disclosure()));` then `(Some(c), Some(Ok(SelectorState::On(key)))) => ModelSelector::new(c, key, &world.http)` — no environment read. It is a property of the capability path, not a second concept at the sa
+f2-split-a:118 [selector state of this machine] multi-differ->multi-differ now:= 
+   - [('crates/forge-app/src/hook/runtime/mod.rs:140', 'copy')]
+   + [('crates/forge-app/src/hook/runtime/mod.rs:140', 'delegate')]
+   why: runtime/mod.rs:140 asks the owner `SelectorStore::new(&world.home).state(&c.disclosure())` (crates/forge-capabilities/src/store.rs:86) and only maps its answer; a delegate, not a copy.
+f2-split-a:120 [cargo install recipe] multi-differ->multi-differ now:= 
+   - [('README.md:1', 'copy')]
+   + []
+   why: README.md:1 is the whole README's first line `# Forge`; the recipe in it is the record's owner README.md:27. Listing the file's line 1 as a second copy double-counts one occurrence.
+f2-split-a:122 [catalog of a level] multi-differ->multi-differ now:= 
+   - []
+   + []
+   why: after merge: 'loading a level (...)' has no owner and its two sites, project.rs:108 `pub(crate) fn catalog(ctx, root: Option<&Path>) -> Result<Catalog, AppError>` and crates/forge-app/src/hook/runtime/planning.rs:71, are both already in 'catalog of a level' (owner project.rs:108, planning.rs:71 copy). Same concept.
+f2-split-a:123 [file text, none when absent] multi-differ->multi-differ now:crates/forge-app/src/project.rs:252 
+   - [('crates/forge-sdk/src/files.rs:55', 'owner')]
+   + [('crates/forge-sdk/src/files.rs:55', 'copy')]
+   why: files.rs:55 `pub fn read_text(&self, rel: &str)` re-implements `Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None)` in the SDK, beside the record's owner crates/forge-app/src/project.rs:252; a copy, so the site owns only 'change as pack code reads it'.
+f2-split-a:124 [where a finding is (location)] multi-same->multi-same now:= 
+   - [('crates/forge-check/src/exec/keys.rs:214', 'copy')]
+   + [('crates/forge-check/src/exec/keys.rs:214', 'delegate')]
+   why: keys.rs:214 `fn unparsed` places its finding with the owner's constructor `.at(Location::file(l.path.clone()))` (crates/forge-core/src/output.rs); a delegate, not a copy. It owns only 'changed file that no longer parses, said once'.
+f2-split-a:125 [changed file that no longer parses, said once] multi-same->single now:= 
+   - [('crates/forge-check/src/exec/mod.rs:361', 'copy')]
+   + []
+   why: mod.rs:361 `pub(crate) fn finding_at(rule, severity, path, line, message) -> Finding` is a generic builder used by pattern.rs:179, astgrep.rs:179 and action/check.rs:90; the unparsed finding is built only at keys.rs:224 `format!("cannot be parsed ({first})")`. Not an implementation of it.
+f2-split-a:126 [where a finding is (location)] multi-same->multi-same now:= 
+   - [('crates/forge-check/src/exec/keys.rs:214', 'copy'), ('crates/forge-check/src/exec/mod.rs:361', 'owner')]
+   + [('crates/forge-check/src/exec/keys.rs:214', 'delegate'), ('crates/forge-check/src/exec/mod.rs:361', 'delegate')]
+   why: mod.rs:361 builds the location with core's constructors `Some(l) => Location::line(path, l), None => Location::file(path)`: a delegate of crates/forge-core/src/output.rs:36, not a second owner.
+f2-split-a:128 [state of an enforcement in a unit] single->multi-differ now:crates/forge-model/src/plan.rs:741 
+   - [('crates/forge-model/src/plan.rs:176', 'owner')]
+   + [('crates/forge-apply/src/desired/tools.rs:43', 'copy'), ('crates/forge-check/src/exec/action/tool.rs:210', 'copy'), ('crates/forge-check/src/run/plan.rs:76', 'copy'), ('crates/forge-model/src/plan.rs:111', 'copy'), ('crates/forge-model/src/plan.rs:176', 'local'), ('crates/forge-model/src/plan.rs:206', 'local'), ('crates/forge-model/src/plan.rs:342', 'copy'), ('crates/forge-model/src/plan.rs:432', 'dead'), ('crates/forge-model/src/plan.rs:580', 'dead')]
+   why: after merge: plan.rs:741 `fn effect(&self, e, dir, unit, empty) -> Effect<'c>` computes in one pass the codes active packs switch off (`p.tool_off.iter()...filter(|(_, o)| o.tool == t.tool && t.codes.contains(&o.code))`), the codes left on (`let on: Vec<&'c str> = t.codes.iter()...filter(|c| !off.iter().any(|o| o.code == *c))`) and the resulting state (InEffect / SomeCodes{on, off} / NotInEffect).
+f2-split-a:131 [cold cache of a sandbox run] multi-same->multi-same now:= 
+   - []
+   + []
+   why: after merge: Same two sites, same subject: state.rs:101 `pub fn cold<I, S>(&self, args: I) -> Forge<'_>` ('with an empty cache of this test's own and no read-only tool cache') and crates/forge-tests/src/session.rs:76 `pub fn cold(self) -> Self { self.project.private_cache(); self.env_remove("FORGE_TOOL_CACHE") }`.
+f2-split-a:132 [command class as the launcher sees it] multi-differ->multi-differ now:= 
+   - [('crates/forge-capabilities/src/deliver.rs:17', 'copy')]
+   + []
+   why: deliver.rs:17 `pub const USE: &str = "use";` ('Its subcommand that prints a capability's text') is used to write the on-demand line; the launcher's classification crates/forge-launcher/src/command.rs:38 never looks at `use`. Not an implementation of the launcher's command classes.
+f2-split-a:135 [command class as the launcher sees it] multi-differ->multi-differ now:crates/forge-launcher/src/command.rs:38 
+   - [('crates/forge-capabilities/src/deliver.rs:17', 'copy'), ('crates/forge-cli/src/cli.rs:24', 'owner'), ('crates/forge-launcher/src/command.rs:1', 'copy'), ('crates/forge-launcher/src/command.rs:38', 'copy')]
+   + [('crates/forge-cli/src/cli.rs:24', 'copy'), ('crates/forge-launcher/src/command.rs:1', 'local'), ('crates/forge-launcher/src/command.rs:38', 'owner'), ('crates/forge-tests/tests/forge/s12_distribution/launcher.rs:214', 'test')]
+   why: after merge: The launcher's classes are decided by command.rs:38 `pub fn classify(args: &[OsString]) -> Command` (`Some("exec" | "internal" | "serve" | "types" | "self") => Command::Exempt`, `Some("hook") if ... SESSION_START`, `Some("apply") if ... "--upgrade"`); 'self commands never launched' is its `self` arm. crates/forge-cli/src/cli.rs:24 `pub(crate) enum Command` is clap's command line, whic
+f2-split-a:137 [command line of Forge] multi-differ->multi-differ now:= 
+   - [('crates/forge-services/src/serve.rs:24', 'owner')]
+   + [('crates/forge-services/src/serve.rs:24', 'copy')]
+   why: serve.rs:24 `pub enum ServeTarget { Types, LspProxy { .. }, .. }` is what a `forge serve` invocation runs ('`forge serve types`', '`forge serve lsp <language>`' in its docs); it re-spells the serve subcommands of clap's command line (crates/forge-cli/src/cli.rs) rather than owning it. It owns only 'what forge serve runs'.
+f2-split-a:142 [comment prefixes of a path] multi-same->single now:= 
+   - [('crates/forge-packs/src/model/files.rs:91', 'copy')]
+   + []
+   why: files.rs:91 `pub fn is_match(&self, path: &str) -> bool { let name = ...; self.0.iter().any(|g| g.is_match(path) || g.is_match(name)) }` knows nothing of comments or prefixes; it is the owner of 'whether a path or its file name matches name globs', which crates/forge-packs/src/model/data.rs:260 copies.
+f2-split-a:146 [comparison with a base rerun] multi-differ->multi-differ now:crates/forge-check/src/exec/mod.rs:413 
+   - [('crates/forge-check/src/exec/action/check.rs:157', 'owner'), ('crates/forge-check/src/run/base.rs:134', 'owner'), ('crates/forge-check/src/run/base.rs:267', 'owner'), ('crates/forge-check/src/run/base.rs:42', 'owner'), ('crates/forge-extensions/src/python/whole.rs:28', 'owner')]
+   + [('crates/forge-app/src/hook/decide/mod.rs:78', 'delegate'), ('crates/forge-app/src/hook/runtime/mod.rs:372', 'delegate'), ('crates/forge-check/src/exec/action/check.rs:157', 'delegate'), ('crates/forge-check/src/run/base.rs:134', 'delegate'), ('crates/forge-check/src/run/base.rs:267', 'local'), ('crates/forge-check/src/run/base.rs:42', 'delegate'), ('crates/forge-extensions/src/python/whole.rs:28', 'copy'), ('crates/forge-services/src/types/client.rs:201', 'delegate'), ('crates/forge-services/src/types/diag.rs:1', 'local')]
+   why: after merge: One mechanism: what a change caused is now less base, one for one by key. exec/mod.rs:413 `pub(crate) fn drop_seen` (`*was.entry(k).or_default() += 1; ... if let Some(n) = ... { *n -= 1; return false; }`) is it; crates/forge-services/src/types/diag.rs:23 `pub fn added(file, warnings)` ('one counts only as many times as the file now has more of it than its base': `*left.entry(key(d)).o
+f2-split-a:147 [why a comparison could not be made] multi-differ->single now:crates/forge-check/src/run/base.rs:260 
+   - [('crates/forge-check/src/run/base.rs:134', 'copy'), ('crates/forge-check/src/run/base.rs:42', 'copy')]
+   + [('crates/forge-check/src/run/base.rs:134', 'delegate'), ('crates/forge-check/src/run/base.rs:260', 'owner'), ('crates/forge-check/src/run/base.rs:42', 'delegate')]
+   why: The reason note is made by base.rs:260 `fn not_compared(change, job, why: &str, counts: &str) -> Note { Note::new(NoteKind::ForgeFailure, format!("could not be compared with {}: {why}; {counts}", ...` ; compare_keyed (base.rs:146 `done.notes.push(not_compared(change, job, &why, "all of it counts"))`) and compare_with_base call it with their own `counts` text (the recorded difference is the caller'
+f2-split-a:150 [compiled regular expression of pack data] multi-differ->multi-differ now:= 
+   - [('crates/forge-packs/src/model/tool_reader.rs:23', 'copy')]
+   + [('crates/forge-packs/src/model/tool_reader.rs:23', 'delegate')]
+   why: tool_reader.rs:23 `Pattern::new(&String::deserialize(d)?).map_err(serde::de::Error::custom)` compiles through the owner crates/forge-packs/src/model/values.rs:18 `pub fn new(source: &str) -> Result<Pattern, String> { fancy_regex::Regex::new(source)...`: a delegate. It owns only 'invalid regex or version range rejected' (the load-time refusal through serde).
+f2-split-a:153 [condor finding] single->single now:= 
+   - [('crates/forge-extensions/src/python/condor.rs:278', 'owner')]
+   + []
+   why: condor.rs:278 `fn args(&self, root: &Path, skip: &[String]) -> Vec<String>` builds condor's command-line exclusions (`let anchored = |d: &str| [format!("{r}/{d}/*"), format!("{r}/*/{d}/*")]; anchored(".git")...`); it reads no finding. Not an implementation of 'condor finding'.
+f2-split-a:154 [condor check] single->single now:= 
+   - []
+   + [('crates/forge-extensions/src/python/condor.rs:278', 'local')]
+   why: condor.rs:278 args() is the argument builder condor's check (condor.rs:144 `scan(call, config.args(&unit, &skip))`) runs with: a local part of 'condor check'.
+f2-split-a:157 [conflicting plugins disabled] single->single now:crates/forge-apply/src/desired/mod.rs:342 
+   - [('crates/forge-app/src/pipeline.rs:144', 'owner')]
+   + [('crates/forge-app/src/pipeline.rs:144', 'local'), ('crates/forge-apply/src/desired/mod.rs:342', 'owner')]
+   why: pipeline.rs:144 `fn user_plugins(claude: &Path) -> BTreeSet<String>` only reads `enabledPlugins`; the conflicting ones are disabled at crates/forge-apply/src/desired/mod.rs:342 `for plugin in self.inputs.user_plugins.iter().filter(conflicts) {` (fed by pipeline.rs:72 `plugins: user_plugins(&claude_dir(world)?)`).
+f2-split-a:160 [consent at apply --user] single->single now:= 
+   - []
+   + []
+   why: after merge: Both own only ask.rs:80 `pub(super) fn selector_consent(ctx, flags)` ('05.37–05.39: consent to the capability selector's disclosure, then its key'). One concept.
+f2-split-a:161 [selector state of this machine] multi-differ->multi-differ now:= 
+   - [('crates/forge-app/src/apply/ask.rs:80', 'copy'), ('crates/forge-app/src/hook/runtime/mod.rs:140', 'copy')]
+   + [('crates/forge-app/src/apply/ask.rs:80', 'delegate'), ('crates/forge-app/src/hook/runtime/mod.rs:140', 'delegate')]
+   why: ask.rs:80 asks the owner for the state: `store.consented_to(&disclosure)` (ask.rs:87) and `matches!(store.state(&disclosure), Ok(forge_capabilities::SelectorState::On(_)))` (ask.rs:101), crates/forge-capabilities/src/store.rs:86/:99; a delegate.
+f2-split-a:164 [no part_of cycle among roles] multi-same->multi-same now:= 
+   - [('crates/forge-packs/src/load/eco.rs:160', 'copy')]
+   + []
+   why: crates/forge-packs/src/load/eco.rs:160 checks facts' signals (eco.rs:160 `the facts' signals form a cycle (03.31)`) or packs' whens (packs.rs:124 `the packs' whens form a cycle (02.14)`), never roles' part_of; both call crates/forge-packs/src/load/mod.rs:345 find_cycle and are already in 'cycle in a named graph'. Not implementations of the roles check (crates/forge-packs/src/load/support.rs:17).
+f2-split-a:165 [no part_of cycle among roles] multi-same->single now:= 
+   - [('crates/forge-packs/src/load/eco.rs:160', 'copy'), ('crates/forge-packs/src/load/packs.rs:124', 'copy')]
+   + []
+   why: crates/forge-packs/src/load/packs.rs:124 checks facts' signals (eco.rs:160 `the facts' signals form a cycle (03.31)`) or packs' whens (packs.rs:124 `the packs' whens form a cycle (02.14)`), never roles' part_of; both call crates/forge-packs/src/load/mod.rs:345 find_cycle and are already in 'cycle in a named graph'. Not implementations of the roles check (crates/forge-packs/src/load/support.rs:17).
+f2-split-a:168 [order and cycles of pack conditions naming packs] single->single now:crates/forge-packs/src/load/packs.rs:124 
+   - [('crates/forge-model/src/activation.rs:174', 'owner')]
+   + [('crates/forge-model/src/activation.rs:174', 'local')]
+   why: after merge: 02.14 is one rule: packs.rs:124 `fn check_whens` refuses a when naming its own subtree (`a pack's when cannot name itself or a pack of its own subtree ... (02.14)`) and a cycle (`the packs' whens form a cycle: ... (02.14)`), and crates/forge-model/src/activation.rs:174 `fn order` evaluates packs after those their when names, relying on it ('the loader refused cycles'). The refusal dec
+f2-split-a:170 [data files checked against their consumer's schema] multi-differ->multi-differ now:crates/forge-packs/src/load/data.rs:65 
+   - [('crates/forge-packs/src/load/data.rs:65', 'copy'), ('crates/forge-packs/src/load/data.rs:96', 'copy'), ('crates/forge-packs/src/wire/mod.rs:309', 'owner')]
+   + [('crates/forge-cli/tests/refusals.rs:320', 'test'), ('crates/forge-packs/src/load/data.rs:1', 'delegate'), ('crates/forge-packs/src/load/data.rs:65', 'owner'), ('crates/forge-packs/src/load/data.rs:96', 'local'), ('crates/forge-packs/src/load/mod.rs:162', 'delegate'), ('crates/forge-packs/src/load/mod.rs:169', 'delegate'), ('crates/forge-packs/src/load/mod.rs:64', 'delegate'), ('crates/forge-packs/src/model/code.rs:257', 'delegate'), ('crates/forge-packs/src/model/data.rs:1', 'delegate'), ('crates/forge-packs/src/wire/mod.rs:309', 'copy'), ('crates/forge-packs/src/wire/mod.rs:320', 'copy'), ('crates/forge-sdk/src/registry.rs:195', 'delegate')]
+   why: after merge: 02.38 is decided by data.rs:65 `pub(super) fn check_data` ('02.38: every data name has a consumer, and each file matches the consumer's schema'): the consumer test `if !ctx.data_consumed.contains(name) { ... (02.38)` and the schema test via data.rs:96 `fn check_schema` (`jsonschema::validator_for(&s)` + `wire::schema_errors`). The three records are this one check. crates/forge-packs/s
+f2-split-a:177 [dependencies a manifest text declares] multi-differ->multi-differ now:crates/forge-model/src/deps.rs:297 
+   - [('crates/forge-check/src/manifest.rs:1', 'owner')]
+   + [('crates/forge-check/src/manifest.rs:1', 'local'), ('crates/forge-model/src/deps.rs:297', 'owner')]
+   why: after merge: 'manifest reader of a run' lists facts.rs:247 `pub fn declared_in(&self, path, text)` and crates/forge-check/src/manifest.rs:17 `pub(crate) struct Manifests` — the same two readers 'dependencies a manifest text declares' lists, with the same recorded difference (packageManager 'pnpm@9'). Both filter sources by `reads_file`, `source.format.parse(text)` and read entries through crates/f
+f2-split-a:178 [dependencies of a unit] multi-same->multi-same now:= 
+   - [('crates/forge-model/src/deps.rs:101', 'copy')]
+   + [('crates/forge-model/src/deps.rs:101', 'local')]
+   why: deps.rs:101 `pub struct UnitDeps { by_ecosystem, by_source }` is the owner module's own result type (filled by deps.rs:146 read), not a second implementation: local.
+f2-split-a:179 [dependency a manifest declares] multi-differ->multi-differ now:= 
+   - [('crates/forge-extensions/src/docker/compose/advice.rs:71', 'copy')]
+   + [('crates/forge-extensions/src/docker/compose/advice.rs:71', 'delegate')]
+   why: advice.rs:71 reads the unit's dependencies as the request gives them `call.req.dependencies.get(&lang.ecosystem).is_some_and(|n| n.keys().any(|n| lang.is_testcontainers(n)))` ('as its ecosystems' manifests declare them (03.24)'); it parses no manifest: a delegate.
+f2-split-a:181 [every file below a directory] multi-differ->multi-differ now:crates/forge-packs/src/source.rs:203 
+   - []
+   + []
+   why: after merge: Same concept, same sites: source.rs:203 `fn read_dir(dir, prefix, sink)` (recursive, sorted, desktop litter skipped), crates/forge-packs/build.rs:71, crates/forge-packs/tests/schemas.rs:8, crates/forge-tests/src/files.rs:23/:51, crates/forge-tests/src/fixtures.rs:202, s09_session/support.rs:133 are in both records. The product walk owns it.
+f2-split-a:182 [desktop litter file names] multi-differ->multi-differ now:= 
+   - [('crates/forge-packs/src/source.rs:203', 'copy')]
+   + [('crates/forge-packs/src/source.rs:203', 'delegate')]
+   why: source.rs:203 skips litter through the owner's list `if DESKTOP_LITTER.contains(&name.as_str())` (crates/forge-packs/src/litter.rs:4): a delegate, not a copy.
+f2-split-a:184 [digest of a trigger] single->single now:crates/forge-capabilities/src/digest.rs:61 
+   - [('crates/forge-capabilities/src/digest.rs:27', 'owner')]
+   + [('crates/forge-capabilities/src/digest.rs:27', 'local'), ('crates/forge-capabilities/src/digest.rs:61', 'owner')]
+   why: digest.rs:27 `pub const STANDARD: DigestLimits = DigestLimits { request_chars: 8000, answer_chars: 2000, actions: 30, commands: 5 };` are the digest's limits; the digest is built by digest.rs:61 `pub fn of(request, last, places, limits: &DigestLimits) -> Digest` (and :56 first_prompt).
+f2-split-a:186 [limits of the digest] multi-same->single now:crates/forge-capabilities/src/digest.rs:27 
+   - [('crates/forge-app/src/hook/budgets.rs:106', 'owner'), ('crates/forge-capabilities/src/digest.rs:14', 'owner'), ('crates/forge-capabilities/src/digest.rs:27', 'copy')]
+   + [('crates/forge-capabilities/src/digest.rs:14', 'local'), ('crates/forge-capabilities/src/digest.rs:161', 'local'), ('crates/forge-capabilities/src/digest.rs:27', 'owner')]
+   why: after merge: Both define the limits of 05.29/05.30 ('The limits of 05.29 and 05.30, the ones the disclosure names' is digest.rs:26's doc of STANDARD). digest.rs:27 STANDARD is their value, digest.rs:14 `pub struct DigestLimits` their shape. crates/forge-app/src/hook/budgets.rs:106 `pub const SPEC: Budgets` holds the delivery budget `capability_chars: 8000` (05.55, crates/forge-capabilities/src/del
+f2-split-a:189 [directories at and above a directory] multi-differ->multi-differ now:crates/forge-core/src/relpath.rs:74 
+   - []
+   + [('crates/forge-check/src/exec/files/pair.rs:112', 'copy'), ('crates/forge-check/src/exec/files/related.rs:19', 'copy'), ('crates/forge-check/src/exec/keys/tree.rs:142', 'copy'), ('crates/forge-core/src/relpath.rs:75', 'local'), ('crates/forge-extensions/src/kubernetes/helm/lint.rs:49', 'copy'), ('crates/forge-extensions/src/kubernetes/manifests.rs:87', 'copy'), ('crates/forge-extensions/src/support/env_template.rs:74', 'copy'), ('crates/forge-extensions/src/terraform/tflint.rs:115', 'copy'), ('crates/forge-launcher/src/pin.rs:81', 'copy'), ('crates/forge-model/src/units.rs:189', 'copy')]
+   why: after merge: crates/forge-core/src/relpath.rs:74 `pub fn ancestors(dir: &str)` is documented as '`dir` and each directory above it, the top (`""`) last: where "the nearest X at or above" looks', and 'nearest directory at or above holding something' already names it (relpath.rs:75) as owner: the walk and the nearest-holding search are one concept. 'nearest directory at or above holding a file of a 
+f2-split-a:194 [first file matching a segment-glob path] multi-differ->multi-differ now:crates/forge-tools/src/serve.rs:67 
+   - []
+   + [('crates/forge-ecosystems/src/docker/mod.rs:71', 'copy'), ('crates/forge-tools/src/launch.rs:136', 'copy')]
+   why: after merge: crates/forge-tools/src/serve.rs:67 `fn first_match(base, pattern)` is a segment-by-segment match where each step lists a directory's entries whose name matches a one-segment `Glob::new(seg, Dialect { hidden: Hidden::Matched })`; 'entries of a directory matching a one-name glob' (owner none) is that step, re-done at environments.rs:221 (`Glob::new(path, Dialect { hidden: Hidden::Matche
+f2-split-a:196 [disclosure text of the selector] multi-differ->single now:= 
+   - [('crates/forge-capabilities/data/triggers.yaml:4', 'copy')]
+   + []
+   why: triggers.yaml:4 `triggers:` declares when the selector is called (`- id: prompt / event: UserPromptSubmit ...`); it holds no disclosure text. The disclosure is written only by crates/forge-capabilities/src/config.rs:105 `pub fn disclosure(&self) -> String { ... format!("On each prompt, and when Claude leaves plan mode, ...`.
+f2-split-a:197 [moments that call the selector (disclosure vs triggers)] multi-differ->multi-differ now:= 
+   - []
+   + []
+   why: The record carried the disclosure's definition by mistake. Its subject is the moments: declared by triggers.yaml:4 (prompt, plan exit, subagent, task, failing command) and restated in prose by crates/forge-capabilities/src/config.rs:105 'On each prompt, and when Claude leaves plan mode, starts a subagent or a task, or runs a command that fails': owner and copy.
+f2-split-a:199 [selector state of this machine] multi-differ->multi-differ now:= 
+   - [('crates/forge-app/src/apply/ask.rs:80', 'copy'), ('crates/forge-app/src/hook/runtime/mod.rs:140', 'copy')]
+   + [('crates/forge-app/src/apply/ask.rs:80', 'delegate'), ('crates/forge-app/src/hook/runtime/mod.rs:140', 'delegate'), ('crates/forge-capabilities/src/config.rs:1', 'delegate'), ('crates/forge-capabilities/src/config.rs:105', 'local'), ('crates/forge-capabilities/src/store.rs:50', 'delegate'), ('crates/forge-capabilities/src/store.rs:99', 'delegate'), ('crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:170', 'test')]
+   why: after merge: 05.38 is decided where the state is read: crates/forge-capabilities/src/store.rs:86 `let hash = Sha256Hex::of_bytes(disclosure.as_bytes()); if consent.lines().next().map(str::trim) != Some(hash.as_str()) { return Ok(SelectorState::Off(OffReason::DisclosureChanged)); }` — DisclosureChanged is one of the machine's selector states. config.rs:105 only produces the text ('A changed endpoin
+f2-split-a:201 [download transport] multi-same->multi-same now:= 
+   - [('crates/forge-core/src/lib.rs:35', 'copy')]
+   + []
+   why: crates/forge-core/src/lib.rs:35 (`pub const FORGE_VERSION: &str = env!("CARGO_PKG_VERSION");` / `pub const PROGRAM: &str = "claude-forge";`) are constants the transport's user agent reads at crates/forge-core/src/world/http.rs:215; they implement nothing of the transport (HTTPS only, timeouts, redirects). Not implementations of it.
+f2-split-a:202 [download transport] multi-same->multi-same now:= 
+   - [('crates/forge-core/src/lib.rs:35', 'copy'), ('crates/forge-core/src/lib.rs:38', 'copy')]
+   + []
+   why: crates/forge-core/src/lib.rs:38 (`pub const FORGE_VERSION: &str = env!("CARGO_PKG_VERSION");` / `pub const PROGRAM: &str = "claude-forge";`) are constants the transport's user agent reads at crates/forge-core/src/world/http.rs:215; they implement nothing of the transport (HTTPS only, timeouts, redirects). Not implementations of it.
+f2-split-a:204 [program name] multi-differ->multi-differ now:crates/forge-core/src/lib.rs:38 
+   - []
+   + [('crates/forge-apply/src/desired/commit.rs:18', 'copy'), ('crates/forge-core/src/lib.rs:41', 'local')]
+   why: after merge: All three own lib.rs:38 `pub const PROGRAM: &str = "claude-forge";` ('Forge's program: its release binary, and the name the agent runs it by (05.51, 05.57)') with lib.rs:41 `pub fn is_forge`; their copies (crates/forge-app/src/apply/round.rs:87, tour.rs:151, catalogue.rs:158, self_update.rs:78/:89, machine.rs:248, servers.rs:413, crates/forge-capabilities/src/error.rs:111, store.rs:52
+f2-split-a:206 [ecosystems with publishing evidence] single->single now:= 
+   - []
+   + []
+   why: after merge: Both own only facts.rs:356 `fn published(catalog, files) -> BTreeSet<EcosystemId>` ('The ecosystems with publishing evidence (03.38): a CI file holding a matching line, or one of the files'), which is what the published atom holds on. One concept.
+f2-split-a:211 [every file below a directory] multi-differ->multi-differ now:= 
+   - []
+   + []
+   why: after merge: files.rs:23 `pub fn files_below(dir: &Path) -> Vec<PathBuf>` ('Every file below `dir`, recursively') knows nothing of reviews.json; the record's other site crates/forge-tests/tests/forge/s09_session/support.rs:133 is a hand walk already listed as a copy in 'every file below a directory'. The reviews.json filter is a use of that listing, not a concept.
+f2-split-a:222 [file Forge writes for a run] multi-same->multi-same now:= 
+   - [('crates/forge-check/src/exec/action/tool.rs:223', 'copy')]
+   + [('crates/forge-check/src/exec/action/tool.rs:223', 'delegate')]
+   why: The written file's form is declared by crates/forge-packs/src/model/tool_reader.rs:129/:167 (owner); tool.rs:223 `fn write_files(exec, (r, unit): (&Reader, &Path), codes, work, placeholders)` ('The reader's `writes` (06 Formats, "Runs"), each under `work`') executes that declaration: a consumer (delegate), not a copy of the form. It owns 'files a reader writes for a run' (the act of writing, copie
+f2-split-a:225 [file I/O error at a path] multi-differ->multi-differ now:= 
+   - []
+   + [('crates/forge-apply/src/write.rs:51', 'copy'), ('crates/forge-check/src/error.rs:14', 'copy')]
+   why: after merge: 'io failure at a path' (owner none, three 'owner' sites: exit.rs:78 `Io { path: PathBuf, #[source] source: std::io::Error }`, crates/forge-apply/src/write.rs:51, crates/forge-check/src/error.rs:14) is the same shape 'file I/O error at a path' records with owner crates/forge-core/src/fs.rs:11 and copies in forge-apply, forge-capabilities, forge-launcher, http.rs. Each crate's Io varian
+f2-split-a:227 [file text read lossily] multi-differ->multi-differ now:crates/forge-check/src/change.rs:147 
+   - [('crates/forge-check/src/change.rs:147', 'copy')]
+   + [('crates/forge-check/src/change.rs:147', 'owner'), ('crates/forge-extensions/src/support/mod.rs:268', 'delegate')]
+   why: after merge: change.rs:147 `pub(crate) fn text(path: &Path) -> Option<String> { std::fs::read(path).ok().map(|b| String::from_utf8_lossy(&b).into_owned()) }` ('A file's text (bytes read lossily)') is the lossy read the record 'file text read lossily' (owner none, 13 hand copies such as crates/forge-check/src/functions/mod.rs:129 `std::fs::read(path).ok().map(|b| String::from_utf8_lossy(&b).into_ow
+f2-split-a:230 [file-editing setup step] multi-differ->multi-differ now:crates/forge-packs/src/model/setup.rs:13 
+   - [('crates/forge-apply/src/setup/edit.rs:1', 'owner'), ('crates/forge-apply/src/setup/mod.rs:171', 'owner')]
+   + [('crates/forge-apply/src/setup/edit.rs:1', 'local'), ('crates/forge-apply/src/setup/mod.rs:171', 'delegate')]
+   why: The step is crates/forge-packs/src/model/setup.rs:13 (owner, 'as compiled'). edit.rs:1 is the module that applies it ('What a file-editing setup step (`toml`, `json`, `yaml`, `ini`) adds to a file: only what it lacks (05.81)'), and crates/forge-apply/src/setup/mod.rs:171 action_file asks the step for its file `step.file().map(|f| join(unit, f))`: neither re-decides the step.
+f2-split-a:234 [file-pattern list with roles] multi-differ->multi-differ now:crates/forge-packs/src/load/globs.rs:48 
+   - [('crates/forge-check/src/exec/files/sets.rs:40', 'owner')]
+   + [('crates/forge-check/src/exec/files/sets.rs:40', 'copy')]
+   why: after merge: 'file-pattern list of a files check' has the same owner crates/forge-packs/src/load/globs.rs:48 and its only other site sets.rs:40 `pub(super) fn new(tree, patterns: &[String]) -> Result<Globs, String> { ... match p.strip_prefix('!')` is already in 'file-pattern list with roles'. sets.rs:40 re-parses the compiled list's `!` exclusions at run time: a copy, not a second owner.
+f2-split-a:239 [whether a rule judges a path] multi-differ->multi-differ now:= 
+   - [('crates/forge-app/src/hook/decide/post.rs:66', 'copy'), ('crates/forge-check/src/change.rs:214', 'owner'), ('crates/forge-model/src/plan.rs:270', 'copy')]
+   + []
+   why: post.rs:66 `fn judged(ctx, files)` filters a call's files `!forge_model::is_forges_own(f) && !ctx.ports.excluded(f)` and truncates to the budget; no rule or scope is consulted. Not an implementation of 'whether a rule judges a path'.
+f2-split-a:240 [files never collected] single->single now:crates/forge-app/src/hook/decide/post.rs:66 
+   - [('crates/forge-app/src/hook/decide/post.rs:66', 'copy')]
+   + [('crates/forge-app/src/hook/decide/post.rs:66', 'owner')]
+   why: post.rs:66 is where 03.52's never-collected files are left out of a call: `files.into_iter().filter(|f| !forge_model::is_forges_own(f) && !ctx.ports.excluded(f))` composes Forge's own paths (crates/forge-model/src/files.rs:19, delegate) with excluded roles. The record's owner_now already named it; kind fixed to owner.
+f2-split-a:244 [word text without its quotes] multi-differ->multi-differ now:crates/forge-guard/src/line/walk/word.rs:16 
+   - [('crates/forge-guard/src/line/mod.rs:67', 'owner'), ('crates/forge-guard/src/line/walk/word.rs:1', 'owner'), ('crates/forge-guard/src/line/walk/word.rs:10', 'owner'), ('crates/forge-guard/src/line/walk/word.rs:79', 'owner')]
+   + [('crates/forge-guard/src/line/lex.rs:115', 'copy'), ('crates/forge-guard/src/line/lex.rs:129', 'copy'), ('crates/forge-guard/src/line/mod.rs:67', 'local'), ('crates/forge-guard/src/line/walk/word.rs:1', 'local'), ('crates/forge-guard/src/line/walk/word.rs:10', 'local'), ('crates/forge-guard/src/line/walk/word.rs:119', 'local'), ('crates/forge-guard/src/line/walk/word.rs:16', 'owner'), ('crates/forge-guard/src/line/walk/word.rs:79', 'local'), ('crates/forge-guard/src/line/walk/word.rs:96', 'local')]
+   why: after merge: Named cluster 'quote removal'. crates/forge-guard/src/line/walk/word.rs is one module ('A word's text without its quotes, and the command substitutions in it'): word_parts (word.rs:16) dispatches by node kind — `"word" | ... => (false, unescape_bare(t))`, `"raw_string" => (true, strip(t, 1, 1).to_owned())` (single quotes), and the double-quoted / ANSI-C arms through unescape_dquoted (
+f2-split-a:246 [lock file opened for a lock] multi-differ->multi-differ now:crates/forge-core/src/release.rs:41 
+   - [('crates/forge-launcher/src/download.rs:95', 'copy'), ('crates/forge-services/src/lock.rs:13', 'owner')]
+   + [('crates/forge-app/src/pack/mod.rs:129', 'local'), ('crates/forge-core/src/world/home.rs:222', 'local'), ('crates/forge-launcher/src/download.rs:95', 'delegate')]
+   why: after merge: Named cluster 'lock files'. crates/forge-core/src/release.rs:41 `pub fn lock_file(path: &Path) -> io::Result<File> { ... OpenOptions::new().create(true).truncate(false).write(true).open(path) }` is the one opener. 'exclusive lock on a test project install' is the place that should use it and does not: crates/forge-app/src/pack/install.rs:131 `let lock = self.installs.lock().map(|mut m
+f2-split-a:247 [server start lock] multi-same->single now:crates/forge-services/src/lock.rs:19 
+   - [('crates/forge-core/src/release.rs:41', 'owner'), ('crates/forge-launcher/src/download.rs:87', 'delegate'), ('crates/forge-services/src/lock.rs:1', 'owner'), ('crates/forge-services/src/lock.rs:19', 'copy')]
+   + [('crates/forge-services/src/lock.rs:1', 'local'), ('crates/forge-services/src/lock.rs:13', 'local'), ('crates/forge-services/src/lock.rs:19', 'owner')]
+   why: The server start lock (06.115) is crates/forge-services/src/lock.rs:19 `pub fn take(path, until, waits) -> Result<StartLock, ServiceError>` (`file.try_lock()` until `until`); crates/forge-core/src/release.rs:41 is the generic opener (now owner of 'lock file opened for a lock', where lock.rs:19 is the copy), and crates/forge-launcher/src/download.rs:87 locks a Forge release download (`let (dest, lo
+f2-split-b:1 [whether a rule judges a path] multi-differ->multi-differ now:= 
+   - [('crates/forge-check/src/run/plan.rs:93', 'copy')]
+   + [('crates/forge-check/src/run/plan.rs:93', 'delegate')]
+   why: crates/forge-check/src/run/plan.rs:100-102 calls the owner: `ru.scope.contains(facts, ScopePath::Repository(p))` (UnitScope::contains, crates/forge-model/src/plan/scope.rs:132); it decides nothing of the scope itself, so it is a delegate, not a copy. The site stays owner of 'files of the coverage in a rule's scope in a unit' only; its copy in 'whether a finding's path is in its rule's scope' stays
+f2-split-b:6 [first line a pattern matches in a file] multi-differ->multi-differ now:= 
+   - [('crates/forge-model/src/files.rs:107', 'copy')]
+   + []
+   why: crates/forge-model/src/files.rs:107 `pub fn text(&self, path) -> Option<Arc<str>>` reads a file's whole text and records the read; it matches no pattern. The first-line decision is `first_line` at files.rs:117 (`/// The first line of path's text that pattern matches (03.65)`). text() is no implementation of the first-line concept, so the site is removed from it and stays owner of 'text of a reposi
+f2-split-b:13 [formatter scopes left out of unformatted rules] multi-differ->single now:crates/forge-model/src/plan.rs:802 
+   - [('crates/forge-apply/src/desired/formatters.rs:40', 'copy'), ('crates/forge-model/src/plan.rs:802', 'copy'), ('crates/forge-model/src/plan/scope.rs:107', 'owner'), ('crates/forge-tools/src/format.rs:39', 'copy')]
+   + [('crates/forge-model/src/plan.rs:802', 'owner'), ('crates/forge-model/src/plan/scope.rs:107', 'local')]
+   why: plan.rs:802 leave_formatted decides which formatter scopes an unformatted rule leaves out (`ru.scope.leave_formatted(formatters.get(&ru.unit)...)`); scope.rs:107 only stores them (`self.formatted = formatters;`), a local. crates/forge-apply/src/desired/formatters.rs:40 (`pub fn formatters(...) -> Vec<ActiveFormatter>`) and crates/forge-tools/src/format.rs:39 (`pub struct Covering { ... covers: Box
+f2-split-b:15 [gg project builder] multi-same->multi-same now:= 
+   - [('crates/forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs:18', 'copy')]
+   + [('crates/forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs:18', 'delegate')]
+   why: crates/forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs:18-21 `fn tool(package) -> Value { let mut t = gg(); t["packages"] = json!({"npm": package}); t }` calls the harness's gg() and only overrides `packages`: a delegate of the gg fixture, not a copy. The site stays owner of 'gg tool packaged on npm' only.
+f2-split-b:18 [repository the working directory is in] multi-differ->multi-differ now:none 
+   - [('crates/forge-app/src/hook/scope.rs:89', 'copy')]
+   + [('crates/forge-app/src/hook/runtime/planning.rs:230', 'delegate'), ('crates/forge-app/src/hook/scope.rs:89', 'local'), ('crates/forge-app/src/project.rs:57', 'copy'), ('crates/forge-core/src/relpath.rs:7', 'delegate'), ('crates/forge-launcher/src/lib.rs:70', 'copy')]
+   why: crates/forge-app/src/hook/scope.rs:89 `pub(crate) fn root(&self) -> &Path { self.project.as_ref().map_or(&self.cwd, |p| &p.root) }` only reads the scope resolve_at (scope.rs:107) built; it was the sole 'owner' of the merged-in 'repository a command works in' but decides nothing.
+f2-split-b:20 [structural matching of enforcements] single->single now:crates/forge-check/src/exec/astgrep.rs:27 
+   - [('crates/forge-check/src/exec/astgrep.rs:19', 'owner')]
+   + [('crates/forge-check/src/exec/astgrep.rs:27', 'owner')]
+   why: crates/forge-check/src/exec/astgrep.rs:19 is `const LINKED: [SupportLang; 4] = [...]`, the list of linked grammars (a copy of the Cargo features in 'grammars built into Forge'); it decides nothing about structural matching. The structural matcher is `pub(crate) fn compile(id, lang, rule) -> Result<RuleConfig<SupportLang>, String>` at astgrep.rs:27, which turns the rule object into an ast-grep rule
+f2-split-b:21 [grep patterns rendered from a data table] single->single now:crates/forge-check/src/exec/pattern.rs:34 
+   - [('crates/forge-packs/src/load/checks.rs:139', 'owner')]
+   + [('crates/forge-check/src/exec/pattern.rs:34', 'owner'), ('crates/forge-packs/src/load/checks.rs:139', 'local')]
+   why: crates/forge-packs/src/load/checks.rs:139 `fn grep(...)` only validates a table grep's shape and placeholders (`/// 04.33, 04.37, 04.41: a grep's shape, and its table's references.`; errors 'a grep gives table or records, not both', 'no record of {table} has the field'), which is 'table validation and content hash' (04.37). The rendering of 04.33 is crates/forge-check/src/exec/pattern.rs:34 `fn re
+f2-split-b:22 [placeholders of a table pattern] single->multi-differ now:= 
+   - []
+   + [('crates/forge-packs/src/load/items/enforce.rs:92', 'copy')]
+   why: Two answers to 'the placeholders of a table pattern': crates/forge-packs/src/load/checks.rs:173 `fields_named` drops regex quantifiers (`.filter(|n| !n.chars().all(|c| c.is_ascii_digit() || c == ','))`), crates/forge-packs/src/load/items/enforce.rs:92 `if table.is_some() && !crate::model::values::placeholders(text).is_empty() { continue; }` counts `{6}` as a placeholder and skips the load compile 
+f2-split-b:24 [grep rule fixture with match and no_match cases] multi-differ->multi-differ now:= 
+   - []
+   + []
+   why: After the merge patterns.rs:20 is a copy of the harness fixture (its own `json!` body), not a second owner; owner stays crates/forge-tests/src/fixtures.rs:87.
+f2-split-b:26 [guard fixture denying shipit] multi-same->multi-same now:= 
+   - []
+   + []
+   why: After the merge fixtures.rs:286 is the copy of the reason line held by SHIPIT_DENY (fixtures.rs:275, owner).
+f2-split-b:27 [product texts restated in tests] multi-same->multi-same now:= 
+   - [('crates/forge-tests/src/fixtures.rs:286', 'copy')]
+   + []
+   why: fixtures.rs:286 SHIPIT_REASON restates a test fixture's own text (SHIPIT_DENY line 280), not a product text; the restatement is already the DUP finding of 'rule fixture of the test suite' (`TODO_MSG, NOTE_MSG and SHIPIT_REASON copy text out of TODO_RULE, NOTE_RULE and SHIPIT_DENY`).
+f2-split-b:28 [policy fixture denying rm] multi-differ->multi-differ now:= 
+   - [('crates/forge-tests/tests/forge/s04_rules/policies.rs:17', 'copy')]
+   + []
+   why: crates/forge-tests/tests/forge/s04_rules/policies.rs:17 `fn guard(description, decision, command)` builds a policy with any decision on any command and tests `deploy prod` (line 21); it denies no `rm`. It is the owner of 'guard policy item of a test' only.
+f2-split-b:37 [identifier character of a type-service language] multi-differ->multi-differ now:= 
+   - [('crates/forge-ecosystems/src/lsp.rs:294', 'copy')]
+   + [('crates/forge-ecosystems/src/lsp.rs:294', 'delegate')]
+   why: crates/forge-ecosystems/src/lsp.rs:294 last_word calls the identifier predicates: `while s > 0 && is_word(b[s - 1], dollar)` and `!is_word_start(b[s], dollar)` (defined at lsp.rs:259/264). It restates no character rule, so it is a delegate; the site stays owner of 'last name of an expression' only.
+f2-split-b:39 [identity of a kept file answer] multi-differ->multi-differ now:crates/forge-model/src/memory.rs:20 
+   - [('crates/forge-model/src/memory.rs:20', 'copy'), ('crates/forge-model/src/ports.rs:56', 'copy')]
+   + [('crates/forge-app/src/activate.rs:93', 'delegate'), ('crates/forge-app/src/environments.rs:298', 'copy'), ('crates/forge-ecosystems/src/python/reach.rs:13', 'copy'), ('crates/forge-ecosystems/src/python/reach.rs:15', 'copy'), ('crates/forge-model/src/memory.rs:20', 'owner'), ('crates/forge-model/src/ports.rs:33', 'local'), ('crates/forge-model/src/ports.rs:56', 'local'), ('crates/forge-tools/src/launch.rs:126', 'copy'), ('crates/forge-tools/src/versions.rs:26', 'copy')]
+   why: memory.rs:20 Identity (03.65: size, mtime ns, ctime, inode, mode, racy window) is the owner; ports.rs:56 fills it from metadata for the WorkTree port (`let m = std::fs::metadata(...)`, `(changed, m.ino(), m.mode())`), a local; versions.rs:22 `Identity(format!("{}|{}|{}|...", path.display(), link.size(), link.mtime(), ...))` is a second identity (06.12, whole seconds), a copy. lsp.rs:245 `fn same_f
+f2-split-b:47 [include line and created config] single->single now:crates/forge-tools/src/config/mod.rs:449 
+   - [('crates/forge-tools/src/config/mod.rs:113', 'owner'), ('crates/forge-tools/src/config/mod.rs:449', 'delegate')]
+   + [('crates/forge-tools/src/config/mod.rs:113', 'delegate'), ('crates/forge-tools/src/config/mod.rs:449', 'owner')]
+   why: crates/forge-tools/src/config/mod.rs:113 `pub fn configured(spec, root, dir) -> bool` decides only whether a tool counts as configured (06.58/06.61: `spec.config...is_none_or(|c| c.locations.is_empty()) || location(...).is_some() || (forge_runs_layer(&spec) && own_layer(&spec)...is_file())`); it reads whether Forge's layer exists. The include line and the created config are made by `pub fn include
+f2-split-b:49 [lifecycle of an install] multi-same->multi-same now:crates/forge-tools/src/provision.rs:98 
+   - []
+   + [('crates/forge-tools/src/provision.rs:442', 'owner')]
+   why: provision.rs:98 (the state enum) and :442 (state()) are the one owner pair; the launcher (download.rs:103 `if is_executable(&dest)`) and pack install stay copies. The launcher depends only on forge-core (crates/forge-launcher/Cargo.toml: `forge-core.workspace = true`), so one lifecycle shared by all three must live in forge-core beside the release install it already owns.
+f2-split-b:60 [kind of a server's tool] multi-differ->multi-differ now:= 
+   - []
+   + []
+   why: After the merge desired/mod.rs:44 ServerTools is one more copy of the read/edit split (owner none, owner_should forge_packs::model::tool_serve), not a separate owner.
+f2-split-b:61 [launcher decision] single->single now:= 
+   - [('crates/forge-launcher/src/lib.rs:70', 'owner')]
+   + [('crates/forge-launcher/src/lib.rs:70', 'local')]
+   why: crates/forge-launcher/src/lib.rs:70 `Situation::read` only gathers the inputs (`/// Everything the decision depends on, read once.` lib.rs:40); the decision is `pub fn decide(s: Situation) -> Decision` at lib.rs:153 (`/// The decision of spec 12.20–12.40, from the situation alone.`).
+f2-split-b:62 [launcher outside a project] single->single now:crates/forge-launcher/src/pin.rs:64 
+   - [('crates/forge-launcher/src/lib.rs:70', 'owner')]
+   + [('crates/forge-launcher/src/lib.rs:70', 'delegate'), ('crates/forge-launcher/src/pin.rs:64', 'owner')]
+   why: Outside a project is decided by crates/forge-launcher/src/pin.rs:64 read_lock_state / find_lock: `if dir.join(".git").exists() { return found; }` ... `None => LockState::Unpinned` (`/// The walk stops at the git root; outside a git repository nothing is pinned.`). lib.rs:70 calls it (`(_, Some(dir)) => read_lock_state(&dir)`), a delegate; lib.rs:153 decide maps `LockState::Unpinned => return Decis
+f2-split-b:63 [user commands run the installed Forge] single->single now:crates/forge-cli/src/cli.rs:276 
+   - [('crates/forge-cli/src/cli.rs:276', 'delegate'), ('crates/forge-launcher/src/lib.rs:153', 'owner'), ('crates/forge-launcher/src/lib.rs:70', 'owner')]
+   + [('crates/forge-cli/src/cli.rs:276', 'owner'), ('crates/forge-launcher/src/lib.rs:153', 'delegate'), ('crates/forge-launcher/src/lib.rs:70', 'local')]
+   why: 12.51 ('A --user command and a user-level hook run the installed Forge, never a project's pin') is decided before the launcher runs: crates/forge-cli/src/cli.rs:275-276 `/// Whether it works at the user level (12.51: the installed Forge runs it, never a project's pin). pub(crate) fn at_user_level(&self) -> bool` and crates/forge-cli/src/main.rs:129-130 `let launched = if at_user_level { Outcome::R
+f2-split-b:68 [package-add detail text (it adds a, b and c)] multi-same->multi-same now:= 
+   - [('crates/forge-guard/src/decider/package.rs:152', 'owner')]
+   + [('crates/forge-guard/src/decider/package.rs:152', 'local')]
+   why: crates/forge-guard/src/decider/package.rs:152 `pub(crate) fn list(names: &[&str]) -> String { ... [init @ .., last] => format!("{} and {last}", init.join(", ")) }` is the generic and-list (its copy in 'list of names for a person (a, b and c)'), not package-add text; the package-add text is `package_add` at line 161 (`.map(|i| format!("it adds {}", list(&i.packages)))`). The site is no longer a sec
+f2-split-b:70 [value of a fact in a unit] single->single now:= 
+   - [('crates/forge-model/src/facts.rs:302', 'owner')]
+   + [('crates/forge-model/src/facts.rs:302', 'local')]
+   why: The value of a fact in a unit at a moment is decided by crates/forge-model/src/eval.rs:339 Judge::fact (`match (decl.time, self.moment) { (EvalTime::Plan, _) => self.facts.repo_fact(fact, unit), (EvalTime::Run, Moment::Plan) => FactValue::Unknown, ...}`); crates/forge-model/src/facts.rs:302 repo_fact is the plan-time arm it calls (`/// A repo fact's value in a unit (the same at plan and run time, 
+f2-split-b:74 [this machine's other records] single->single now:= 
+   - []
+   + [('crates/forge-app/src/remove.rs:40', 'local')]
+   why: remove.rs:40 is the state-root scan line of other_records (remove.rs:31, owner); its literal `"record.toml"` stays the copy in 'machine record path of a repository'.
+f2-split-b:77 [snapshot of a directory tree] multi-differ->multi-differ now:= 
+   - [('crates/forge-tests/src/files.rs:76', 'copy')]
+   + [('crates/forge-tests/src/files.rs:76', 'delegate')]
+   why: crates/forge-tests/src/files.rs:76 mtimes calls the snapshot: `tree(dir, skip).into_keys().filter_map(|rel| { let t = fs::symlink_metadata(dir.join(&rel)).and_then(|m| m.modified()).ok()?; ...})` — it re-walks nothing, so it is a delegate; the site stays owner of 'modification times of every file below a directory' only.
+f2-split-b:82 [rules stage of apply's tour] multi-differ->multi-differ now:= 
+   - []
+   + [('crates/forge-app/src/port.rs:117', 'delegate'), ('crates/forge-tests/tests/forge/s10_apply/tour.rs:88', 'test')]
+   why: crates/forge-app/src/apply/ask.rs:119 review_new_rules prints the new rules when there is no tour (`/// ... listed once (the tour marks them instead, 10.81)`); it is not the tour's rules stage. It keeps one owned concept, 'new rules listed not asked' (10.77/10.78); its is-new test stays the copy in 'rules and policies new since the last apply'.
+f2-split-b:86 [note] multi-differ->multi-differ now:= 
+   - []
+   + [('crates/forge-sdk/src/action.rs:487', 'local')]
+   why: After the merge forge-sdk's Note (action.rs:517) is the copy of forge_core::output::Note, not a second owner; owner_should stays forge_core::output with forge_sdk re-exporting it.
+f2-split-b:90 [operation call] multi-same->multi-same now:= 
+   - [('crates/forge-sdk/src/tools.rs:143', 'copy')]
+   + [('crates/forge-sdk/src/tools.rs:143', 'local')]
+   why: crates/forge-sdk/src/tools.rs:141-143 `/// What a tool call gave. pub enum ToolAnswer { Read(..), Passed(..), Skipped(Note) }` is the answer type of the call API, not a second `{tool, op, args}` call (owner tools.rs:46): a local of the call record. The site stays owner of 'operation outcome as a note or result' only.
+f2-split-b:92 [optional user configuration file (absent means default)] multi-differ->multi-differ now:= 
+   why: Union of the two merged owner_should texts ('forge_core::fs (one read_optional ...)' and 'forge-core (read_optional_yaml::<T>(path) -> Result<Option<T>, ConfigError>: strict YAML, typed shape ...)').
+f2-split-b:95 [step of a check run] single->multi-same now:crates/forge-packs/src/model/items.rs:561 
+   - []
+   + [('crates/forge-check/src/run.rs:139', 'local'), ('crates/forge-check/src/run/jobs.rs:96', 'delegate'), ('crates/forge-check/src/run/steps.rs:104', 'delegate'), ('crates/forge-check/src/run/steps.rs:27', 'delegate'), ('crates/forge-check/src/run/steps.rs:63', 'delegate'), ('crates/forge-packs/src/model/items.rs:561', 'owner')]
+   why: items.rs:552/561 declare the steps and their order (owner); steps.rs:27/63/104 run steps in the declared order and jobs.rs:96 ranks by `Step::ORDER` (delegates). The DUP finding (Step::ORDER vs the derived Ord of Step) stays: both are at the owner.
+f2-split-b:97 [version read from a written text] multi-differ->multi-differ now:crates/forge-core/src/version.rs:33 
+   - []
+   + [('crates/forge-app/src/apply/ask.rs:23', 'copy'), ('crates/forge-sdk/src/version.rs:22', 'delegate'), ('crates/forge-tests/src/gg.rs:36', 'copy'), ('crates/forge-tools/src/versions.rs:150', 'copy')]
+   why: version.rs:33 coerce is the owner; crates/forge-tools/src/versions.rs:150 version_in (regex `(\d+)\.(\d+)(?:\.(\d+))?`, needs two parts) is a copy that disagrees with coerce on `22`. crates/forge-core/src/version.rs:160 `pub fn compare_dotted(a, b) -> Ordering` orders two texts and reads no version; it belongs to 'order of two version texts' only.
+f2-split-b:98 [order of two version texts] multi-differ->multi-differ now:crates/forge-core/src/version.rs:160 
+   - [('crates/forge-core/src/version.rs:160', 'copy'), ('crates/forge-core/src/version.rs:33', 'owner')]
+   + [('crates/forge-core/src/version.rs:160', 'owner')]
+   why: The order of two version texts is crates/forge-core/src/version.rs:158-160 `/// Compares two dotted version texts on their first three numbers ... pub fn compare_dotted(a, b) -> Ordering` (the record's own definition cites version.rs:160); Version::coerce at version.rs:33 orders nothing. version.rs:33 now owns one concept ('version read from a written text').
+f2-split-b:100 [owned keys layering] single->single now:crates/forge-tools/src/config/mod.rs:479 
+   - [('crates/forge-app/src/pack/judge.rs:62', 'owner'), ('crates/forge-tools/src/config/mod.rs:479', 'delegate')]
+   + [('crates/forge-app/src/pack/judge.rs:62', 'delegate'), ('crates/forge-tools/src/config/mod.rs:479', 'owner')]
+   why: Owned keys (06.64) are written by crates/forge-tools/src/config/mod.rs:478-479 `/// Owned keys (06.64): each code at level under table in the project's config location for each directory. pub fn owned_key_edits(` (`let Some(Layering::OwnedKeys(owned)) = &cfg.layering`, `dialect.set(&text, &table, &keys)`). crates/forge-app/src/pack/judge.rs:62 tool_configs only calls `forge_apply::desired::tool_co
+f2-split-b:102 [where git runs hooks] single->single now:= 
+   - [('crates/forge-apply/src/desired/commit.rs:25', 'owner')]
+   + [('crates/forge-apply/src/desired/commit.rs:25', 'local')]
+   why: Where git runs hooks is computed by crates/forge-app/src/pipeline.rs:130-131 `/// Where git runs hooks: git rev-parse --git-path hooks ... fn hooks_dir(world, root) -> HooksDir`; crates/forge-apply/src/desired/commit.rs:22-25 `pub enum HooksDir { Inside(String), Outside }` is only the answer's type: a local.
+f2-split-b:106 [permission entries in settings] single->single now:crates/forge-apply/src/desired/mod.rs:259 
+   - []
+   + []
+   why: mod.rs:259 writes the permission entries (`for perm in permissions.iter().filter(|x| x.via == Via::Settings) { ... self.entry(target.clone(), KeyPath::new(["permissions", list]), one(&perm.rule)); }`); mod.rs:285 sandbox_entry writes no permission entry and belongs to 'sandbox entries' only.
+f2-split-b:107 [sandbox entries] single->single now:crates/forge-apply/src/desired/mod.rs:285 
+   - [('crates/forge-apply/src/desired/mod.rs:259', 'owner')]
+   + [('crates/forge-apply/src/desired/mod.rs:259', 'local')]
+   why: The sandbox entry is written and merged by crates/forge-apply/src/desired/mod.rs:284-285 `/// A sandbox entry of policy, in this machine's settings, unless a deeper pack's policy set the scalar key. fn sandbox_entry` (`self.machine_target()`, `if value.is_array() || !self.out.entries.iter().any(...)`). policies() at mod.rs:259 only selects the entries for this OS and calls it (`self.sandbox_entry(
+f2-split-b:112 [where a file outside the repository is] multi-same->multi-same now:crates/forge-app/src/hook/runtime/mod.rs:404 
+   - [('crates/forge-app/src/hook/decide/mod.rs:82', 'owner')]
+   + [('crates/forge-app/src/hook/decide/mod.rs:82', 'local')]
+   why: crates/forge-app/src/hook/decide/mod.rs:81-82 is the port declaration `/// Where a file outside the repository is: ... (09.60). fn outside_area(&self, path: &Path) -> OutsideArea;` with no body; the answer is computed by crates/forge-app/src/hook/runtime/mod.rs:404 outside_area (`if env.temp_dirs().iter().any(under) { OutsideArea::Scratch } else { OutsideArea::Elsewhere }`). Its canonicalize logic
+f2-split-b:116 [words of a template value word] multi-differ->multi-differ now:= 
+   - [('crates/forge-tools/src/ops.rs:332', 'owner')]
+   + [('crates/forge-tools/src/ops.rs:332', 'local')]
+   why: crates/forge-tools/src/ops.rs:332 fill() substitutes placeholders inside a word (`template::render(word, |name| match name { ... "args" => ..., "file" => ..., "files" => ..., "base" => ...})`); the whole-word value expansion `{name}` / `{name:flag}` is value_words at ops.rs:319 (`let inner = word.strip_prefix('{')?.strip_suffix('}')?; ... Some(f) => items.into_iter().flat_map(|i| [f.to_owned(), i]
+f2-split-b:120 [this machine's operating system] multi-differ->multi-differ now:= 
+   - []
+   + [('crates/forge-tests/tests/forge/s04_rules/policies.rs:62', 'copy')]
+   why: pipeline.rs:108 maps forge_core's platform to the policy Os itself (`_ => Os::Linux`): a copy of forge_core::platform's answer, not a second owner.
+f2-split-b:124 [session store permissions and atomic writes] single->single now:= 
+   - []
+   + []
+   why: After the merge store.rs:133 private_dir is an owner (directories 0700) next to store.rs:139 write_json (atomic private files).
+f2-split-b:125 [product texts restated in tests] multi-same->multi-same now:= 
+   - [('crates/forge-tests/src/fixtures.rs:173', 'owner'), ('crates/forge-tests/src/fixtures.rs:286', 'copy')]
+   + []
+   why: crates/forge-tests/src/fixtures.rs:172-173 `/// The rule id the gg rules get in pack t. pub const RULE: &str = "t/no-todo";` is a test id, not a product text; the record's owner_now is the product constants. Its real defect (RULE restates gg_project's "t" and "no-todo") is the DUP finding of 'rule fixture of the test suite', where it stays a copy.
+f2-split-b:126 [project facts, decisions and plan of a level] multi-differ->multi-differ now:none 
+   - [('crates/forge-model/src/ports.rs:130', 'owner')]
+   + [('crates/forge-model/src/ports.rs:130', 'local')]
+   why: crates/forge-model/src/ports.rs:128-130 `/// A plan built without the tool table (examples, the user level): every tool counts as configured. pub struct EveryToolConfigured;` is one ToolConfigs implementation (`fn configured(..) -> bool { true }`), like crates/forge-app/src/wiring.rs:364 and hook/runtime/planning.rs:244 in the record's difference; it does not load facts, decisions and plan. The re
+f2-split-b:127 [test fixtures several chapters share] multi-same->multi-same now:= 
+   - [('crates/forge-tests/src/uv.rs:88', 'owner')]
+   + [('crates/forge-tests/src/uv.rs:88', 'local')]
+   why: crates/forge-tests/src/uv.rs:88 six_project is one shared fixture, a member of the fixtures module concept (owner crates/forge-tests/src/fixtures.rs:1), not its owner. It stays owner of 'project running ty typecheck (served) over files'.
+f2-split-b:128 [whether the project type-checks with ty] multi-differ->multi-differ now:= 
+   - [('crates/forge-tests/src/uv.rs:88', 'copy')]
+   + [('crates/forge-tests/src/uv.rs:88', 'delegate')]
+   why: uv.rs:88 takes the shared ty rule: `p.pack(&crate::Pack::new(pack).rule("types", crate::fixtures::ty_rule()));` (ty_rule at crates/forge-tests/src/fixtures.rs:328, the owner): a delegate.
+f2-split-b:135 [whether a files action can receive files] single->single now:crates/forge-packs/src/load/checks.rs:227 
+   - [('crates/forge-packs/src/load/checks.rs:227', 'local'), ('crates/forge-packs/src/load/items/enforce.rs:216', 'owner'), ('crates/forge-packs/src/model/items.rs:288', 'owner')]
+   + [('crates/forge-packs/src/load/checks.rs:227', 'owner'), ('crates/forge-packs/src/load/items/enforce.rs:216', 'local'), ('crates/forge-packs/src/model/items.rs:288', 'local')]
+   why: 04.69 is decided by crates/forge-packs/src/load/checks.rs:226-227 `/// 04.69: a files action can receive files. fn files_action(` (`let receives = match action { Function | Extension => true, Shell(sh) => placeholders(&sh.shell).contains(&"files"), Tool(t) => ...}`). crates/forge-packs/src/load/items/enforce.rs:216 files_via only loads the files_via value (and checks `files_via: tool needs a tool 
+f2-split-b:143 [short id of a physical path] multi-differ->multi-differ now:= 
+   - []
+   + [('crates/forge-tests/src/state.rs:16', 'copy'), ('crates/forge-tests/src/state.rs:25', 'copy'), ('crates/forge-tests/tests/forge/s12_distribution/roots.rs:82', 'copy')]
+   why: After the merge home.rs:28 RepoId::of_root is an owner (the root's physical form hashed by of_physical_path), not also a copy.
+f2-split-b:147 [repository files] multi-same->multi-same now:= 
+   - [('crates/forge-model/src/files.rs:28', 'copy')]
+   + [('crates/forge-core/src/world/git.rs:179', 'delegate'), ('crates/forge-model/src/files.rs:28', 'owner')]
+   why: After the merge files.rs:28 (the struct) is an owner beside files.rs:56, not a copy.
+f2-split-b:150 [what a job of a unit is handed] multi-differ->multi-differ now:= 
+   - []
+   + [('crates/forge-app/src/pipeline.rs:324', 'copy'), ('crates/forge-check/src/exec/action/code.rs:98', 'copy'), ('crates/forge-sdk/src/action.rs:290', 'owner'), ('crates/forge-sdk/src/setup.rs:25', 'local')]
+   why: After the merge unit_data.rs:16 is one entry, owner.
+f2-split-b:151 [run enforcement due] single->single now:crates/forge-check/src/run/jobs.rs:234 
+   - [('crates/forge-check/src/run/jobs.rs:234', 'delegate'), ('crates/forge-check/src/run/plan.rs:22', 'owner')]
+   + [('crates/forge-check/src/run/jobs.rs:234', 'owner'), ('crates/forge-check/src/run/plan.rs:22', 'delegate')]
+   why: 08.22 is decided by crates/forge-check/src/run/jobs.rs:232-234 `/// Which action a due run enforcement runs, how its output is taken, its files, and whether it is due (08.22, 08.23, 08.24) fn run_mode(` (returns `(ActionMode, Voice, Vec<String>, bool)`). prepare() (plan.rs:22) only takes the answer (`done: (!due).then(|| Done::of(RuleRun::NotDue))`, jobs.rs:201).
+f2-split-b:152 [what every job of a run shares] single->single now:= 
+   - [('crates/forge-check/src/run/plan.rs:22', 'owner')]
+   + [('crates/forge-check/src/run/plan.rs:22', 'local')]
+   why: What every job shares is the Exec value at crates/forge-check/src/exec/mod.rs:43 (owner); prepare (plan.rs:22, `/// Every job of the run, in rule-id order`) builds the jobs, not the shared view: a local.
+f2-split-b:153 [what a job of a unit is handed] multi-differ->multi-differ now:= 
+   - [('crates/forge-check/src/run/plan.rs:22', 'copy')]
+   + [('crates/forge-app/src/pipeline.rs:324', 'copy'), ('crates/forge-check/src/exec/action/code.rs:98', 'copy'), ('crates/forge-check/src/run/plan.rs:22', 'delegate'), ('crates/forge-sdk/src/action.rs:290', 'owner'), ('crates/forge-sdk/src/setup.rs:25', 'local')]
+   why: prepare gets each unit's data by calling `self.unit_data(&mut listings, rule, unit)` (crates/forge-check/src/run/unit_data.rs:16, owner) with the shared `listings` map declared at plan.rs:30: a delegate.
+f2-split-b:157 [rule item with one enforcement and a match case] no-owner->no-owner now:= 
+   - []
+   + []
+   why: After the merge files_run.rs:9 is one more copy of the no-owner fixture concept, not its owner.
+f2-split-b:159 [whether a rule run counts as checked] multi-same->multi-same now:= 
+   - []
+   + []
+   why: After the merge check.rs:286 is the copy (its own `matches!(x.run, RuleRun::Ran(_))`), not an owner.
+f2-split-b:169 [session id as a path component] multi-differ->multi-differ now:crates/forge-core/src/ids.rs:324 
+   - [('crates/forge-core/src/ids.rs:324', 'copy')]
+   + [('crates/forge-core/src/ids.rs:324', 'owner'), ('crates/forge-tests/src/session.rs:82', 'local')]
+   why: ids.rs:324 SessionId validates the id as a path component (check_component) and is the type every consumer holds: the owner; crates/forge-app/src/host/wire.rs:59 (the host input's own sanitising) stays the copy.
+f2-split-b:171 [session run] single->single now:= 
+   - [('crates/forge-app/src/hook/runtime/checks.rs:19', 'owner')]
+   + [('crates/forge-app/src/hook/runtime/checks.rs:19', 'local')]
+   why: crates/forge-app/src/hook/runtime/checks.rs:18-19 `/// What a run is asked. pub(crate) enum Asked { AfterEdit(&[String]), Outside(&Outside), TurnEnd }` is the trigger part of a session run's request, a type the run (checks.rs:39 owner) takes: a local. It stays the copy in 'trigger of a run' (a third trigger-kind enum).
+f2-split-b:177 [shared memo of a per-run result] multi-same->multi-same now:= 
+   - [('crates/forge-check/src/exec/mod.rs:274', 'owner'), ('crates/forge-check/src/run/steps.rs:151', 'owner'), ('crates/forge-check/src/run/steps.rs:259', 'owner')]
+   + []
+   why: The memo is crates/forge-check/src/exec/mod.rs:74-97 `pub(crate) struct SharedRuns { outcomes, performed }` with outcome()/performed() (`cell.get_or_init(run).clone()`). crates/forge-check/src/run/steps.rs:151 share_runs (`/// 08.67: a rule's whole tool or extension runs in a unit and the units under it are one run when they would run the same`), steps.rs:259 runs_as (the run identity) and exec/mo
+f2-split-b:182 [one whole run shared by nested units] single->single now:crates/forge-check/src/run/steps.rs:151 
+   - [('crates/forge-check/src/exec/mod.rs:274', 'owner')]
+   + [('crates/forge-check/src/exec/mod.rs:274', 'local'), ('crates/forge-check/src/run/steps.rs:151', 'owner'), ('crates/forge-check/src/run/steps.rs:259', 'local')]
+   why: 08.67 is decided by crates/forge-check/src/run/steps.rs:148-151 share_runs (groups the whole tool runs of a unit and the units under it by runs_as, steps.rs:259); exec/mod.rs:274 `pub(crate) struct SharedRun` only carries the decision: a local.
+f2-split-b:184 [shell quoting of a word] multi-differ->multi-differ now:= 
+   - [('crates/forge-guard/src/line/walk/run.rs:227', 'copy')]
+   + []
+   why: crates/forge-guard/src/line/walk/run.rs:227 `fn join_texts(ws: &[Word]) -> String { ws.iter().map(|w| w.text.as_str()).collect::<Vec<_>>().join(" ") }` builds the nested command text of `Runs::Arguments` (run.rs:133 `Nested::Text(join_texts(&words[e + 1..]))`), which is re-read as a command line the way `eval`/`sh -c` join their arguments with spaces. It writes no word for a shell to read back as 
+f2-split-b:186 [starting the type service under its lifecycle] multi-differ->multi-differ now:= 
+   - [('crates/forge-services/src/start.rs:163', 'owner')]
+   + [('crates/forge-services/src/start.rs:163', 'local')]
+   why: After the merge spawn (start.rs:163) is a step of ensure (start.rs:119, owner), a local; its wait (`let until = Instant::now() + self.supervision.start_wait;`) stays the copy in 'waiting until a deadline'.
+f2-split-b:189 [test edits of a file] multi-differ->multi-differ now:crates/forge-app/src/hook/runtime/mod.rs:312 
+   - [('crates/forge-app/src/hook/decide/mod.rs:190', 'owner')]
+   + [('crates/forge-app/src/hook/decide/mod.rs:190', 'local'), ('crates/forge-app/src/hook/decide/mod.rs:64', 'delegate')]
+   why: decide/mod.rs:190 is the answer type (`pub(crate) struct TestEdits { rule, review, ... }`), a local; runtime/mod.rs:312 computes it, the owner. Its marker test (`if !facts.is_marked(RoleMarker::Tests, path)`) stays a copy in 'test file a test-edits rule judges' / delegate-shaped use of 'whether a path is a file of a marked role' as recorded.
+f2-split-b:195 [trigger of a run] multi-same->multi-same now:= 
+   - []
+   + [('crates/forge-check/src/exec/action/code.rs:70', 'glue')]
+   why: After the merge RunsAt (code.rs:165) is the owner and the SDK's Trigger (action.rs:70) a copy (same kinds plus the area), as the record's owner_should states.
+f2-split-b:201 [units where a condition places something] multi-same->multi-same now:= 
+   - [('crates/forge-model/src/units.rs:304', 'copy')]
+   + [('crates/forge-model/src/units.rs:304', 'local')]
+   why: crates/forge-model/src/units.rs:303-304 `/// The units a condition held in: everywhere when the root is one of them (03.3), None when there is none. pub fn of_units(units) -> Option<Where>` evaluates no condition: it is the constructor the condition placement (owner crates/forge-model/src/eval.rs:405) builds its answer with. A local; the site stays owner of 'where something applies' only.
+f2-split-b:202 [version span of a tool] single->single now:= 
+   - [('crates/forge-model/src/plan.rs:834', 'owner')]
+   + [('crates/forge-model/src/plan.rs:834', 'delegate')]
+   why: crates/forge-model/src/plan.rs:834 outside_span reads the spans the tool file declares (`let spans = &spec.versions.as_ref()?.spans; let (first, last) = (spans.first()?, spans.last()?);`) — the spans are declared and checked in forge-packs (load/support/versions.rs:57/77/118, model/support.rs): a delegate.
+f2-split-b:203 [units where a tool is outside its span] multi-same->multi-same now:crates/forge-model/src/plan.rs:834 
+   - [('crates/forge-model/src/plan.rs:817', 'owner'), ('crates/forge-model/src/plan.rs:834', 'copy')]
+   + [('crates/forge-model/src/plan.rs:817', 'local'), ('crates/forge-model/src/plan.rs:834', 'owner')]
+   why: Whether a unit's version is outside the span (06.158) is decided by plan.rs:831-834 `/// The unit's version of tool when its tool file's span does not cover it (06.158) ... fn outside_span(` (`(!dep.may_be(&span)).then(|| SpanMiss {..})`); within_spans (plan.rs:817) only removes those units from the placement (`at.minus(&out, facts.units())`): a local.
+f2-split-b:206 [whether a path has a role] single->single now:crates/forge-model/src/facts.rs:191 
+   - [('crates/forge-guard/src/context.rs:39', 'owner')]
+   + [('crates/forge-guard/src/context.rs:39', 'local')]
+   why: crates/forge-guard/src/context.rs:38-39 `/// Whether the repository-relative path has role here. fn has_role(&self, path: &str, role: &RoleName) -> bool;` is a port declaration without a body; the answer is computed by crates/forge-model/src/facts.rs:191 has_role (`match self.at(path).and_then(|at| self.index.has(at, role)) { Some(has) => has, None => self.roles.get(role).is_some_and(|r| r.matches
+f2-split-b:209 [whether a path matches a glob list] multi-differ->multi-differ now:crates/forge-core/src/glob.rs:224 
+   - []
+   + [('crates/forge-model/src/eval/atoms.rs:25', 'copy'), ('crates/forge-model/src/facts.rs:356', 'copy'), ('crates/forge-model/src/plan/scope.rs:132', 'copy'), ('crates/forge-model/src/roles.rs:96', 'copy')]
+   why: After the merge glob.rs:224 Globs::is_match is the owner of the polarity rule (one entry), and atoms.rs:25 (the role-aware file-pattern match, 'owner' in the merged record) is a copy of it.
+f2-split-b:210 [kept observations of a repository file] single->single now:crates/forge-model/src/memory.rs:95 
+   - [('crates/forge-model/src/memory.rs:20', 'owner')]
+   + [('crates/forge-model/src/memory.rs:20', 'local'), ('crates/forge-model/src/memory.rs:95', 'owner')]
+   why: crates/forge-model/src/memory.rs:20 is `pub struct Identity` (owner of 'identity of a kept file answer'); the kept observations are the store crates/forge-model/src/memory.rs:95 `pub(crate) struct Memory` (module doc lines 1-4: 'What Forge observed of the repository's files, kept between commands (03.64, 03.65): each file's identity and hash, the answers its text gave ... and the files' roles'). I
+f2-split-b:211 [run of a bound tool operation with its reader] multi-differ->multi-differ now:= 
+   - []
+   + []
+   why: The merge leaves crates/forge-check/src/exec/action/tool.rs:21 twice (once from each record); one copy entry is kept.
+f2-split-b:212 [text of a refusal or an unavailable tool] multi-differ->multi-differ now:= 
+   - []
+   + [('crates/forge-model/src/plan.rs:158', 'copy')]
+   why: The merge leaves crates/forge-tools/src/resolve.rs:682 twice (once from each record); one copy entry is kept.

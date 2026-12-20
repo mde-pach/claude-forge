@@ -1,0 +1,34 @@
+[
+ [
+  "ver/g09:missed0",
+  "DUP (drift, families other/pack-data): length of the supply-chain release cooldown and of a day. forge-check/src/exec/keys.rs:31 `const COOLDOWN_SECONDS: u64 = 3 * 86_400;` (engine literal, DR13) is what `at_least: cooldown` means; packs/supply-chain/rules/new-npm-dep-exists.yaml:6 and new-pypi-dep-exists.yaml:6 write `cooldown_seconds: 259200` again; the setups that fix those rules propose another value (packs/python/uv/setups/setup/setup.yaml:18 `exclude-newer: '7 days'`, packs/typescript/pnpm/setups/setup/setup.yaml:9 `minimumReleaseAge: 10080`). Seconds in a day are also written in forge-check/src/exec/keys/ops/requirements.rs:18-19,40,51,58 and forge-packs/src/model/keys.rs:145, beyond M57's list."
+ ],
+ [
+  "ver/g09:missed1",
+  "DUP (drift/defect-prone, cli-composition and others): placeholder filling of a template by chained str::replace beside forge_core::template::fill. forge-app/src/servers.rs:405 `vars.iter().fold(w.to_owned(), |t, (k, v)| t.replace(&format!(\"{{{k}}}\"), v))`; also forge-app audit.rs:299, environments.rs:340, pack/project.rs:57,165; forge-check exec/files/pair.rs:173; forge-tools config/mod.rs:354-356; forge-apply desired/commit.rs:45, setup/propose.rs:118,186,212. Difference: chained replace substitutes inside an earlier value (propose.rs:118 a path containing `{dir}` gets it replaced), template::fill does not, and `{{` escapes are not honoured."
+ ],
+ [
+  "ver/g09:missed2",
+  "DUP (drift, ecosystems/other): whether a path is a glob pattern has a third copy at forge-tools/src/launch.rs:136 `name.contains(['*', '?', '['])` (M47 lists the line but not as a copy with the `{` difference)."
+ ],
+ [
+  "ver/g09:missed3",
+  "ERR (smell, ecosystems): forge-ecosystems/src/python/types.rs:38 `regex::Regex::new(p).ok()` compiles the tool file's `unresolved` pattern (a fancy_regex Pattern at load) with the regex crate and drops it silently when it uses lookaround: unresolved imports are then not recognised, no note."
+ ],
+ [
+  "ver/g09:missed4",
+  "NAME/quirk (smell, ecosystems): forge-ecosystems/src/typescript/tsscan/names.rs:29 and :82 test the byte before `type` with is_word(.., false), so in `$type Foo` the `type` is read as a keyword (TypeScript identifiers include `$`)."
+ ],
+ [
+  "ver/g09:missed5",
+  "DOC (smell, cli-composition): forge-cli/src/tour.rs:30 OFF \"off at forge apply\" (rules, 10.80) and forge-app/src/forge_yaml.rs:13 DECLINED \"declined at forge apply\" (setups, 05) are distinct, but forge-app/src/apply/round.rs:58 repeats the DECLINED text as a literal inside the prompt instead of using the constant."
+ ],
+ [
+  "ver/g09:missed7",
+  "Ledger inputs misattached: F62, F66 and F84 carry F18's serve input; F89 and F90 carry F91's `{dir}` input; F64's CRLF input is wrong. Severities of F62, F64 and F90 should be drift."
+ ],
+ [
+  "ver/g09:missed8",
+  "Location errors: M10 cites install.sh:43 (the asset line) for the repository URL, which is at install.sh:2, 21 and 35; M39 cites forge-model/src/deps.rs:16 (a `use` line), the model's lookup is forge-model/src/facts.rs:267; M23 lists reach.rs:266 as an interpreter copy, but it derives the environment from a given interpreter (M22's concept)."
+ ]
+]

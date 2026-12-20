@@ -1,0 +1,2829 @@
+{
+"hyperframes": [
+"pack"
+],
+"terraform": [
+"pack",
+"tools"
+],
+"toml": [
+"pack"
+],
+"docker": [
+"commands",
+"pack",
+"tools"
+],
+"compose": [
+"pack",
+"roles"
+],
+"docker/compose": [
+"pack"
+],
+"go": [
+"pack"
+],
+"grpc": [
+"pack"
+],
+"go/grpc": [
+"pack"
+],
+"go-swagger": [
+"pack"
+],
+"go/go-swagger": [
+"pack"
+],
+"uber-fx": [
+"pack"
+],
+"go/uber-fx": [
+"pack"
+],
+"charm": [
+"pack"
+],
+"go/charm": [
+"pack"
+],
+"gqlgen": [
+"pack"
+],
+"go/gqlgen": [
+"pack"
+],
+"python": [
+"commands",
+"ecosystem",
+"pack",
+"tools"
+],
+"boto": [
+"pack"
+],
+"python/boto": [
+"pack"
+],
+"orjson": [
+"pack"
+],
+"python/orjson": [
+"pack"
+],
+"opencensus": [
+"pack"
+],
+"python/opencensus": [
+"pack"
+],
+"flask": [
+"pack"
+],
+"python/flask": [
+"pack"
+],
+"sqlalchemy": [
+"pack"
+],
+"python/flask/sqlalchemy": [
+"pack"
+],
+"import-linter": [
+"pack"
+],
+"python/import-linter": [
+"pack"
+],
+"marshmallow": [
+"pack"
+],
+"python/marshmallow": [
+"pack"
+],
+"neo4j": [
+"pack"
+],
+"python/neo4j": [
+"pack"
+],
+"pandas-profiling": [
+"pack"
+],
+"python/pandas-profiling": [
+"pack"
+],
+"temporal": [
+"pack"
+],
+"python/temporal": [
+"pack"
+],
+"ujson": [
+"pack"
+],
+"python/ujson": [
+"pack"
+],
+"llamaindex": [
+"pack"
+],
+"python/llamaindex": [
+"pack"
+],
+"clickhouse": [
+"pack"
+],
+"python/clickhouse": [
+"pack"
+],
+"strawberry": [
+"pack"
+],
+"python/strawberry": [
+"pack"
+],
+"msgspec": [
+"pack"
+],
+"python/msgspec": [
+"pack"
+],
+"pipenv": [
+"commands",
+"ecosystem",
+"pack",
+"tools"
+],
+"python/pipenv": [
+"pack"
+],
+"structlog": [
+"pack"
+],
+"python/structlog": [
+"pack"
+],
+"attrs": [
+"pack"
+],
+"python/attrs": [
+"pack"
+],
+"mariadb": [
+"pack"
+],
+"python/mariadb": [
+"pack"
+],
+"pypdf2": [
+"pack"
+],
+"python/pypdf2": [
+"pack"
+],
+"pyopenssl": [
+"pack"
+],
+"python/pyopenssl": [
+"pack"
+],
+"pytest": [
+"pack",
+"tools"
+],
+"python/pytest": [
+"pack"
+],
+"asyncio": [
+"pack"
+],
+"python/pytest/asyncio": [
+"pack"
+],
+"typer": [
+"pack"
+],
+"python/typer": [
+"pack"
+],
+"flake8": [
+"pack",
+"tools"
+],
+"python/flake8": [
+"pack"
+],
+"langchain": [
+"pack"
+],
+"python/langchain": [
+"pack"
+],
+"asyncpg": [
+"pack"
+],
+"python/asyncpg": [
+"pack"
+],
+"pyppeteer": [
+"pack"
+],
+"python/pyppeteer": [
+"pack"
+],
+"redis": [
+"pack"
+],
+"python/redis": [
+"pack"
+],
+"opentelemetry": [
+"pack"
+],
+"python/opentelemetry": [
+"pack"
+],
+"opensearch": [
+"pack"
+],
+"python/opensearch": [
+"pack"
+],
+"pyspark": [
+"pack"
+],
+"python/pyspark": [
+"pack"
+],
+"fuzzywuzzy": [
+"pack"
+],
+"python/fuzzywuzzy": [
+"pack"
+],
+"tensorflow-addons": [
+"pack"
+],
+"python/tensorflow-addons": [
+"pack"
+],
+"torch": [
+"pack"
+],
+"python/torch": [
+"pack"
+],
+"websockets": [
+"pack"
+],
+"python/websockets": [
+"pack"
+],
+"library": [
+"pack"
+],
+"python/library": [
+"pack"
+],
+"nose": [
+"pack"
+],
+"python/nose": [
+"pack"
+],
+"rabbitmq": [
+"pack"
+],
+"python/rabbitmq": [
+"pack"
+],
+"mcp": [
+"pack"
+],
+"python/mcp": [
+"pack"
+],
+"isort": [
+"pack",
+"tools"
+],
+"python/isort": [
+"pack"
+],
+"python/sqlalchemy": [
+"pack"
+],
+"alembic": [
+"commands",
+"ecosystem",
+"pack",
+"tools"
+],
+"python/sqlalchemy/alembic": [
+"pack"
+],
+"python/sqlalchemy/asyncio": [
+"pack"
+],
+"minio": [
+"pack"
+],
+"python/minio": [
+"pack"
+],
+"numpy": [
+"pack"
+],
+"python/numpy": [
+"pack"
+],
+"dagster": [
+"pack"
+],
+"python/dagster": [
+"pack"
+],
+"mongodb": [
+"pack"
+],
+"python/mongodb": [
+"pack"
+],
+"duckduckgo-search": [
+"pack"
+],
+"python/duckduckgo-search": [
+"pack"
+],
+"raven": [
+"pack"
+],
+"python/raven": [
+"pack"
+],
+"influxdb": [
+"pack"
+],
+"python/influxdb": [
+"pack"
+],
+"pyjwt": [
+"pack"
+],
+"python/pyjwt": [
+"pack"
+],
+"piccolo": [
+"pack"
+],
+"python/piccolo": [
+"pack"
+],
+"airflow": [
+"pack"
+],
+"python/airflow": [
+"pack"
+],
+"memcached": [
+"pack"
+],
+"python/memcached": [
+"pack"
+],
+"python-multipart": [
+"pack"
+],
+"python/python-multipart": [
+"pack"
+],
+"pip": [
+"commands",
+"ecosystem",
+"pack"
+],
+"python/pip": [
+"pack"
+],
+"uv": [
+"commands",
+"ecosystem",
+"pack",
+"tools"
+],
+"python/uv": [
+"pack"
+],
+"poetry": [
+"commands",
+"ecosystem",
+"pack",
+"tools"
+],
+"python/poetry": [
+"pack"
+],
+"httpx": [
+"pack"
+],
+"python/httpx": [
+"pack"
+],
+"postgres": [
+"pack"
+],
+"python/postgres": [
+"pack"
+],
+"vertexai": [
+"pack"
+],
+"python/vertexai": [
+"pack"
+],
+"nats": [
+"pack"
+],
+"python/nats": [
+"pack"
+],
+"kafka": [
+"pack"
+],
+"python/kafka": [
+"pack"
+],
+"mypy": [
+"pack",
+"tools"
+],
+"python/mypy": [
+"pack"
+],
+"cassandra": [
+"pack"
+],
+"python/cassandra": [
+"pack"
+],
+"pandera": [
+"pack"
+],
+"python/pandera": [
+"pack"
+],
+"pinecone-client": [
+"pack"
+],
+"python/pinecone-client": [
+"pack"
+],
+"mysql": [
+"commands",
+"pack"
+],
+"python/mysql": [
+"pack"
+],
+"fastapi": [
+"pack"
+],
+"python/fastapi": [
+"pack"
+],
+"google-generativeai": [
+"pack"
+],
+"python/google-generativeai": [
+"pack"
+],
+"appdirs": [
+"pack"
+],
+"python/appdirs": [
+"pack"
+],
+"oauth2client": [
+"pack"
+],
+"python/oauth2client": [
+"pack"
+],
+"aws-xray-sdk": [
+"pack"
+],
+"python/aws-xray-sdk": [
+"pack"
+],
+"loguru": [
+"pack"
+],
+"python/loguru": [
+"pack"
+],
+"anthropic": [
+"pack"
+],
+"python/anthropic": [
+"pack"
+],
+"uvicorn": [
+"pack"
+],
+"python/uvicorn": [
+"pack"
+],
+"psycopg": [
+"pack"
+],
+"python/psycopg": [
+"pack"
+],
+"huggingface": [
+"pack"
+],
+"python/huggingface": [
+"pack"
+],
+"celery": [
+"pack"
+],
+"python/celery": [
+"pack"
+],
+"google-adk": [
+"pack"
+],
+"python/google-adk": [
+"pack"
+],
+"databricks-cli": [
+"pack"
+],
+"python/databricks-cli": [
+"pack"
+],
+"localstack": [
+"pack"
+],
+"python/localstack": [
+"pack"
+],
+"prefect": [
+"pack"
+],
+"python/prefect": [
+"pack"
+],
+"pycrypto": [
+"pack"
+],
+"python/pycrypto": [
+"pack"
+],
+"eventlet": [
+"pack"
+],
+"python/eventlet": [
+"pack"
+],
+"sentry": [
+"pack"
+],
+"python/sentry": [
+"pack"
+],
+"pydantic": [
+"pack"
+],
+"python/pydantic": [
+"pack"
+],
+"settings": [
+"pack"
+],
+"python/pydantic/settings": [
+"pack"
+],
+"polars": [
+"pack"
+],
+"python/polars": [
+"pack"
+],
+"litestar": [
+"pack"
+],
+"python/litestar": [
+"pack"
+],
+"black": [
+"pack",
+"tools"
+],
+"python/black": [
+"pack"
+],
+"django": [
+"pack"
+],
+"python/django": [
+"pack"
+],
+"ninja": [
+"pack"
+],
+"python/django/ninja": [
+"pack"
+],
+"drf": [
+"pack"
+],
+"python/django/drf": [
+"pack"
+],
+"jupyter": [
+"pack"
+],
+"python/jupyter": [
+"pack"
+],
+"mssql": [
+"pack"
+],
+"python/mssql": [
+"pack"
+],
+"elasticsearch": [
+"pack"
+],
+"python/elasticsearch": [
+"pack"
+],
+"slackclient": [
+"pack"
+],
+"python/slackclient": [
+"pack"
+],
+"sklearn-package": [
+"pack"
+],
+"python/sklearn-package": [
+"pack"
+],
+"pandas": [
+"pack"
+],
+"python/pandas": [
+"pack"
+],
+"adal": [
+"pack"
+],
+"python/adal": [
+"pack"
+],
+"tortoise": [
+"pack"
+],
+"python/tortoise": [
+"pack"
+],
+"cx-oracle": [
+"pack"
+],
+"python/cx-oracle": [
+"pack"
+],
+"pdm": [
+"commands",
+"ecosystem",
+"pack",
+"tools"
+],
+"python/pdm": [
+"pack"
+],
+"elixir": [
+"pack"
+],
+"phoenix": [
+"pack"
+],
+"elixir/phoenix": [
+"pack"
+],
+"azure": [
+"pack"
+],
+"static-web-apps": [
+"pack"
+],
+"azure/static-web-apps": [
+"pack"
+],
+"bicep": [
+"pack"
+],
+"azure/bicep": [
+"pack"
+],
+"dbt": [
+"pack"
+],
+"dart": [
+"pack"
+],
+"flutter": [
+"pack"
+],
+"dart/flutter": [
+"pack"
+],
+"ai-models": [
+"pack"
+],
+"ollama": [
+"pack"
+],
+"ai-models/ollama": [
+"pack"
+],
+"secrets": [
+"pack"
+],
+"gitlab-ci": [
+"pack"
+],
+"typescript": [
+"ecosystem",
+"pack",
+"tools"
+],
+"mikro-orm": [
+"commands",
+"pack",
+"tools"
+],
+"typescript/mikro-orm": [
+"pack"
+],
+"zod": [
+"pack"
+],
+"typescript/zod": [
+"pack"
+],
+"t3-env": [
+"pack"
+],
+"typescript/t3-env": [
+"pack"
+],
+"typescript/neo4j": [
+"pack"
+],
+"typescript/temporal": [
+"pack"
+],
+"typescript/clickhouse": [
+"pack"
+],
+"react-email": [
+"pack"
+],
+"typescript/react-email": [
+"pack"
+],
+"storybook": [
+"pack"
+],
+"typescript/storybook": [
+"pack"
+],
+"vercel-storage": [
+"pack"
+],
+"typescript/vercel-storage": [
+"pack"
+],
+"svelte": [
+"pack"
+],
+"typescript/svelte": [
+"pack"
+],
+"kit": [
+"pack"
+],
+"typescript/svelte/kit": [
+"pack"
+],
+"typescript/mariadb": [
+"pack"
+],
+"aws-s3": [
+"pack"
+],
+"typescript/aws-s3": [
+"pack"
+],
+"react-native": [
+"pack"
+],
+"typescript/react-native": [
+"pack"
+],
+"puppeteer": [
+"pack"
+],
+"typescript/puppeteer": [
+"pack"
+],
+"mastra": [
+"pack"
+],
+"typescript/mastra": [
+"pack"
+],
+"express": [
+"pack"
+],
+"typescript/express": [
+"pack"
+],
+"typescript/langchain": [
+"pack"
+],
+"dependency-cruiser": [
+"pack"
+],
+"typescript/dependency-cruiser": [
+"pack"
+],
+"typescript/redis": [
+"pack"
+],
+"typescript/opentelemetry": [
+"pack"
+],
+"prettier": [
+"pack",
+"tools"
+],
+"typescript/prettier": [
+"pack"
+],
+"trpc": [
+"pack"
+],
+"typescript/trpc": [
+"pack"
+],
+"graphql-yoga": [
+"pack"
+],
+"typescript/graphql-yoga": [
+"pack"
+],
+"inngest": [
+"pack"
+],
+"typescript/inngest": [
+"pack"
+],
+"turbo": [
+"pack"
+],
+"typescript/turbo": [
+"pack"
+],
+"vitest": [
+"pack",
+"tools"
+],
+"typescript/vitest": [
+"pack"
+],
+"bcrypt": [
+"pack"
+],
+"typescript/bcrypt": [
+"pack"
+],
+"typescript/opensearch": [
+"pack"
+],
+"tslint": [
+"pack"
+],
+"typescript/tslint": [
+"pack"
+],
+"knip": [
+"pack",
+"tools"
+],
+"typescript/knip": [
+"pack"
+],
+"vue": [
+"pack"
+],
+"typescript/vue": [
+"pack"
+],
+"vue-cli": [
+"pack"
+],
+"typescript/vue/vue-cli": [
+"pack"
+],
+"vuex": [
+"pack"
+],
+"typescript/vue/vuex": [
+"pack"
+],
+"pinia": [
+"pack"
+],
+"typescript/vue/pinia": [
+"pack"
+],
+"nuxt": [
+"pack"
+],
+"typescript/vue/nuxt": [
+"pack"
+],
+"node-test": [
+"pack"
+],
+"typescript/node-test": [
+"pack"
+],
+"jsonwebtoken": [
+"pack"
+],
+"typescript/jsonwebtoken": [
+"pack"
+],
+"shadcn": [
+"pack"
+],
+"typescript/shadcn": [
+"pack"
+],
+"oxlint": [
+"pack",
+"tools"
+],
+"typescript/oxlint": [
+"pack"
+],
+"prisma": [
+"commands",
+"pack",
+"tools"
+],
+"typescript/prisma": [
+"pack"
+],
+"effect": [
+"pack"
+],
+"typescript/effect": [
+"pack"
+],
+"pnpm": [
+"commands",
+"ecosystem",
+"pack",
+"tools"
+],
+"typescript/pnpm": [
+"pack"
+],
+"angular": [
+"pack"
+],
+"typescript/angular": [
+"pack"
+],
+"aws-lambda": [
+"pack"
+],
+"typescript/aws-lambda": [
+"pack"
+],
+"typescript/library": [
+"pack"
+],
+"solid": [
+"pack"
+],
+"typescript/solid": [
+"pack"
+],
+"faker": [
+"pack"
+],
+"typescript/faker": [
+"pack"
+],
+"typescript/rabbitmq": [
+"pack"
+],
+"typescript/mcp": [
+"pack"
+],
+"bun": [
+"commands",
+"ecosystem",
+"pack",
+"tools"
+],
+"typescript/bun": [
+"pack"
+],
+"playwright": [
+"pack",
+"tools"
+],
+"typescript/playwright": [
+"pack"
+],
+"expo": [
+"pack"
+],
+"typescript/expo": [
+"pack"
+],
+"yarn": [
+"commands",
+"ecosystem",
+"pack",
+"tools"
+],
+"typescript/yarn": [
+"pack"
+],
+"typescript/minio": [
+"pack"
+],
+"openapi": [
+"pack"
+],
+"typescript/openapi": [
+"pack"
+],
+"elysia": [
+"pack"
+],
+"typescript/elysia": [
+"pack"
+],
+"typescript/mongodb": [
+"pack"
+],
+"mongoose": [
+"pack"
+],
+"typescript/mongoose": [
+"pack"
+],
+"azure-openai": [
+"pack"
+],
+"typescript/azure-openai": [
+"pack"
+],
+"tailwind": [
+"pack"
+],
+"typescript/tailwind": [
+"pack"
+],
+"typescript/memcached": [
+"pack"
+],
+"graphql-codegen": [
+"pack",
+"tools"
+],
+"typescript/graphql-codegen": [
+"pack"
+],
+"typescript/postgres": [
+"pack"
+],
+"hono": [
+"pack"
+],
+"typescript/hono": [
+"pack"
+],
+"typescript/nats": [
+"pack"
+],
+"vite": [
+"pack"
+],
+"typescript/vite": [
+"pack"
+],
+"next-auth": [
+"pack"
+],
+"typescript/next-auth": [
+"pack"
+],
+"apollo": [
+"pack"
+],
+"typescript/apollo": [
+"pack"
+],
+"typescript/kafka": [
+"pack"
+],
+"tanstack-router": [
+"pack"
+],
+"typescript/tanstack-router": [
+"pack"
+],
+"typescript/cassandra": [
+"pack"
+],
+"biome": [
+"pack",
+"tools"
+],
+"typescript/biome": [
+"pack"
+],
+"ai": [
+"pack"
+],
+"typescript/ai": [
+"pack"
+],
+"nx": [
+"pack"
+],
+"typescript/nx": [
+"pack"
+],
+"mui": [
+"pack"
+],
+"typescript/mui": [
+"pack"
+],
+"typescript/mysql": [
+"pack"
+],
+"msw": [
+"pack"
+],
+"typescript/msw": [
+"pack"
+],
+"google-genai": [
+"pack"
+],
+"typescript/google-genai": [
+"pack"
+],
+"xmldom": [
+"pack"
+],
+"typescript/xmldom": [
+"pack"
+],
+"node-sass": [
+"pack"
+],
+"typescript/node-sass": [
+"pack"
+],
+"nextjs": [
+"pack"
+],
+"typescript/nextjs": [
+"pack"
+],
+"cache-components": [
+"pack"
+],
+"typescript/nextjs/cache-components": [
+"pack"
+],
+"react": [
+"pack"
+],
+"typescript/nextjs/react": [
+"pack"
+],
+"request": [
+"pack"
+],
+"typescript/request": [
+"pack"
+],
+"cloudflare-workers": [
+"pack"
+],
+"typescript/cloudflare-workers": [
+"pack"
+],
+"stripe": [
+"pack"
+],
+"typescript/cloudflare-workers/stripe": [
+"pack"
+],
+"better-auth": [
+"pack",
+"tools"
+],
+"typescript/better-auth": [
+"pack"
+],
+"typescript/anthropic": [
+"pack"
+],
+"upstash-ratelimit": [
+"pack"
+],
+"typescript/upstash-ratelimit": [
+"pack"
+],
+"eslint": [
+"pack",
+"tools"
+],
+"typescript/eslint": [
+"pack"
+],
+"aws-cdk": [
+"pack"
+],
+"typescript/aws-cdk": [
+"pack"
+],
+"kysely": [
+"pack"
+],
+"typescript/kysely": [
+"pack"
+],
+"typescript/localstack": [
+"pack"
+],
+"nestjs": [
+"pack"
+],
+"typescript/nestjs": [
+"pack"
+],
+"pulumi": [
+"commands",
+"pack"
+],
+"typescript/pulumi": [
+"pack"
+],
+"astro": [
+"pack",
+"tools"
+],
+"typescript/astro": [
+"pack"
+],
+"typescript/astro/react": [
+"pack"
+],
+"testing-library": [
+"pack"
+],
+"typescript/testing-library": [
+"pack"
+],
+"node": [
+"commands",
+"pack",
+"tools"
+],
+"typescript/node": [
+"pack"
+],
+"typeorm": [
+"commands",
+"pack",
+"tools"
+],
+"typescript/typeorm": [
+"pack"
+],
+"clerk": [
+"pack"
+],
+"typescript/clerk": [
+"pack"
+],
+"bullmq": [
+"pack"
+],
+"typescript/bullmq": [
+"pack"
+],
+"electron": [
+"pack"
+],
+"typescript/electron": [
+"pack"
+],
+"typescript/react": [
+"pack"
+],
+"react-hook-form": [
+"pack"
+],
+"typescript/react/react-hook-form": [
+"pack"
+],
+"zustand": [
+"pack"
+],
+"typescript/react/zustand": [
+"pack"
+],
+"typescript/mssql": [
+"pack"
+],
+"typescript/elasticsearch": [
+"pack"
+],
+"npm": [
+"commands",
+"ecosystem",
+"pack",
+"tools"
+],
+"typescript/npm": [
+"pack"
+],
+"remotion": [
+"pack"
+],
+"typescript/remotion": [
+"pack"
+],
+"emotion": [
+"pack"
+],
+"typescript/emotion": [
+"pack"
+],
+"resend": [
+"pack"
+],
+"typescript/resend": [
+"pack"
+],
+"react-router": [
+"pack"
+],
+"typescript/react-router": [
+"pack"
+],
+"typescript/stripe": [
+"pack"
+],
+"fastify": [
+"pack"
+],
+"typescript/fastify": [
+"pack"
+],
+"jest": [
+"pack",
+"tools"
+],
+"typescript/jest": [
+"pack"
+],
+"drizzle": [
+"ecosystem",
+"pack"
+],
+"typescript/drizzle": [
+"pack"
+],
+"chrome-extension": [
+"pack"
+],
+"rust": [
+"pack"
+],
+"shopify": [
+"pack"
+],
+"theme": [
+"pack"
+],
+"shopify/theme": [
+"pack"
+],
+"code": [
+"ecosystem",
+"pack"
+],
+"jscpd": [
+"pack",
+"tools"
+],
+"code/jscpd": [
+"pack"
+],
+"windmill": [
+"pack"
+],
+"solana": [
+"pack"
+],
+"grafana": [
+"pack"
+],
+"java": [
+"pack"
+],
+"kafka-streams": [
+"pack"
+],
+"java/kafka-streams": [
+"pack"
+],
+"release": [
+"ecosystem",
+"pack"
+],
+"kotlin": [
+"pack"
+],
+"gradle": [
+"pack"
+],
+"kotlin/gradle": [
+"pack"
+],
+"docs": [
+"capabilities",
+"pack",
+"roles"
+],
+"php": [
+"pack"
+],
+"magento": [
+"pack"
+],
+"php/magento": [
+"pack"
+],
+"wordpress": [
+"pack"
+],
+"php/wordpress": [
+"pack"
+],
+"laravel": [
+"pack"
+],
+"php/laravel": [
+"pack"
+],
+"ros2": [
+"pack"
+],
+"supabase": [
+"pack"
+],
+"safety": [
+"pack"
+],
+"dotnet": [
+"pack"
+],
+"aspire": [
+"pack"
+],
+"dotnet/aspire": [
+"pack"
+],
+"netlify": [
+"pack"
+],
+"database": [
+"pack"
+],
+"netlify/database": [
+"pack"
+],
+"firebase": [
+"pack"
+],
+"firestore": [
+"pack"
+],
+"firebase/firestore": [
+"pack"
+],
+"json": [
+"pack"
+],
+"confluent-flink": [
+"pack"
+],
+"swift": [
+"pack"
+],
+"apollo-ios": [
+"pack"
+],
+"swift/apollo-ios": [
+"pack"
+],
+"graphql": [
+"pack"
+],
+"apollo-mcp-server": [
+"pack"
+],
+"graphql/apollo-mcp-server": [
+"pack"
+],
+"apollo-federation": [
+"pack"
+],
+"graphql/apollo-federation": [
+"pack"
+],
+"apollo-router": [
+"pack"
+],
+"graphql/apollo-router": [
+"pack"
+],
+"android": [
+"pack"
+],
+"datadog": [
+"pack"
+],
+"llmobs": [
+"pack"
+],
+"datadog/llmobs": [
+"pack"
+],
+"neon": [
+"pack"
+],
+"k6": [
+"pack"
+],
+"testcontainers": [
+"pack"
+],
+"yaml": [
+"pack"
+],
+"prometheus": [
+"pack"
+],
+"supply-chain": [
+"pack"
+],
+"kubernetes": [
+"pack"
+],
+"istio": [
+"pack"
+],
+"kubernetes/istio": [
+"pack"
+],
+"flux": [
+"pack"
+],
+"kubernetes/flux": [
+"pack"
+],
+"argocd": [
+"pack"
+],
+"kubernetes/argocd": [
+"pack"
+],
+"linkerd": [
+"pack"
+],
+"kubernetes/linkerd": [
+"pack"
+],
+"kustomize": [
+"pack",
+"tools"
+],
+"kubernetes/kustomize": [
+"pack"
+],
+"helm": [
+"commands",
+"pack",
+"tools"
+],
+"kubernetes/helm": [
+"pack"
+],
+"cloudformation": [
+"pack"
+],
+"pre-commit": [
+"pack"
+],
+"git": [
+"commands",
+"pack"
+],
+"dco": [
+"pack"
+],
+"git/dco": [
+"pack"
+],
+"godot": [
+"pack"
+],
+"github-actions": [
+"pack"
+],
+"toolchain": [
+"pack"
+],
+"sql": [
+"ecosystem",
+"pack"
+],
+"atlas": [
+"pack"
+],
+"sql/atlas": [
+"pack"
+],
+"versioned": [
+"pack"
+],
+"sql/atlas/versioned": [
+"pack"
+],
+"trivy": [
+"tools"
+],
+"tflint-ruleset-azurerm": [
+"tools"
+],
+"tflint-ruleset-google": [
+"tools"
+],
+"tflint": [
+"tools"
+],
+"tflint-ruleset-aws": [
+"tools"
+],
+"tofu": [
+"tools"
+],
+"taplo": [
+"tools"
+],
+"hadolint": [
+"tools"
+],
+"ruff": [
+"tools"
+],
+"pep660-static": [
+"tools"
+],
+"ty": [
+"tools"
+],
+"condor": [
+"tools"
+],
+"lint-imports": [
+"tools"
+],
+"gitleaks": [
+"tools"
+],
+"typescript-native": [
+"tools"
+],
+"tsc": [
+"tools"
+],
+"typescript-language-server": [
+"tools"
+],
+"depcruise": [
+"tools"
+],
+"vue-tsc": [
+"tools"
+],
+"ngc": [
+"tools"
+],
+"wrangler": [
+"commands",
+"tools"
+],
+"eslint-server": [
+"tools"
+],
+"typeorm-ts-node-esm": [
+"commands",
+"tools"
+],
+"typeorm-ts-node-commonjs": [
+"commands",
+"tools"
+],
+"lockfile-lint": [
+"tools"
+],
+"serena": [
+"tools"
+],
+"ast-grep": [
+"tools"
+],
+"oasdiff": [
+"tools"
+],
+"spectral": [
+"tools"
+],
+"redocly": [
+"tools"
+],
+"check-jsonschema": [
+"tools"
+],
+"yamllint": [
+"tools"
+],
+"osv-scanner": [
+"tools"
+],
+"kubectl": [
+"commands",
+"tools"
+],
+"kube-linter": [
+"tools"
+],
+"kubeconform": [
+"tools"
+],
+"editorconfig-checker": [
+"tools"
+],
+"zizmor": [
+"tools"
+],
+"actionlint": [
+"tools"
+],
+"sqlfluff": [
+"tools"
+],
+"squawk": [
+"tools"
+],
+"podman": [
+"commands"
+],
+"docker-compose": [
+"commands"
+],
+"rye": [
+"commands"
+],
+"pixi": [
+"commands"
+],
+"hatch": [
+"commands"
+],
+"uvx": [
+"commands"
+],
+"conda": [
+"commands"
+],
+"venv": [
+"commands"
+],
+"pipx": [
+"commands"
+],
+"az": [
+"commands"
+],
+"deno": [
+"commands"
+],
+"pnpx": [
+"commands"
+],
+"bunx": [
+"commands"
+],
+"cdk": [
+"commands"
+],
+"npx": [
+"commands"
+],
+"drizzle-kit": [
+"commands"
+],
+"stdbuf": [
+"commands"
+],
+"rg": [
+"commands"
+],
+"doas": [
+"commands"
+],
+"exec": [
+"commands"
+],
+"su": [
+"commands"
+],
+"env": [
+"commands"
+],
+"find": [
+"commands"
+],
+"cat": [
+"commands"
+],
+"grep": [
+"commands"
+],
+"sudo": [
+"commands"
+],
+"sed": [
+"commands"
+],
+"ionice": [
+"commands"
+],
+"timeout": [
+"commands"
+],
+"command": [
+"commands"
+],
+"time": [
+"commands"
+],
+"sh": [
+"commands"
+],
+"builtin": [
+"commands"
+],
+"busybox": [
+"commands"
+],
+"chmod": [
+"commands"
+],
+"nice": [
+"commands"
+],
+"xargs": [
+"commands"
+],
+"bat": [
+"commands"
+],
+"eval": [
+"commands"
+],
+"fly": [
+"commands"
+],
+"redis-cli": [
+"commands"
+],
+"aws": [
+"commands"
+],
+"doctl": [
+"commands"
+],
+"gcloud": [
+"commands"
+],
+"railway": [
+"commands"
+],
+"psql": [
+"commands"
+],
+"dockerfile": [
+"roles"
+],
+"python-packaging-files": [
+"roles"
+],
+"python-tool-caches": [
+"roles"
+],
+"python-environments": [
+"roles"
+],
+"python-helpers": [
+"roles"
+],
+"python-formatter-configs": [
+"roles"
+],
+"python-vendored": [
+"roles"
+],
+"python-type-environment": [
+"roles"
+],
+"python-generated": [
+"roles"
+],
+"gunicorn-config": [
+"roles"
+],
+"python-non-sources": [
+"roles"
+],
+"python-venv": [
+"roles"
+],
+"python-test-files": [
+"roles"
+],
+"python-tests": [
+"roles"
+],
+"alembic-migrations": [
+"roles"
+],
+"django-migrations": [
+"roles"
+],
+"django-templates": [
+"roles"
+],
+"django-settings": [
+"roles"
+],
+"credential-files": [
+"roles"
+],
+"js-test-files": [
+"roles"
+],
+"e2e-tests": [
+"roles"
+],
+"js-formatter-configs": [
+"roles"
+],
+"js-packaging-files": [
+"roles"
+],
+"ts-helpers": [
+"roles"
+],
+"js-type-environment": [
+"roles"
+],
+"js-test-setup": [
+"roles"
+],
+"node-modules": [
+"roles"
+],
+"js-tool-caches": [
+"roles"
+],
+"esm-modules": [
+"roles"
+],
+"ts-tests": [
+"roles"
+],
+"prisma-migrations": [
+"roles"
+],
+"prisma-migration-sql": [
+"roles"
+],
+"generated-clients": [
+"roles"
+],
+"angular-tsconfig": [
+"roles"
+],
+"nextjs-public-endpoints": [
+"roles"
+],
+"wrangler-config": [
+"roles"
+],
+"wrangler-types": [
+"roles"
+],
+"better-auth-config": [
+"roles"
+],
+"typeorm-datasource": [
+"roles"
+],
+"drizzle-schema": [
+"roles"
+],
+"drizzle-migrations": [
+"roles"
+],
+"env-template": [
+"roles"
+],
+"installed-dependencies": [
+"roles"
+],
+"lockfiles": [
+"roles"
+],
+"vendored": [
+"roles"
+],
+"generated-sources": [
+"roles"
+],
+"env-files": [
+"roles"
+],
+"tool-caches": [
+"roles"
+],
+"test-files": [
+"roles"
+],
+"packaging-files": [
+"roles"
+],
+"serena-code": [
+"roles"
+],
+"procfile": [
+"roles"
+],
+"non-sources": [
+"roles"
+],
+"build-artifacts": [
+"roles"
+],
+"formatter-configs": [
+"roles"
+],
+"type-environment": [
+"roles"
+],
+"towncrier-fragments": [
+"roles"
+],
+"changesets": [
+"roles"
+],
+"prose": [
+"roles"
+],
+"adr": [
+"roles"
+],
+"helm-charts": [
+"roles"
+],
+"helm-templates": [
+"roles"
+],
+"chart-testing-charts": [
+"roles"
+],
+"forge-record": [
+"roles"
+],
+"sql-migrations": [
+"roles"
+],
+"pip-install": [
+"policies"
+],
+"config-files": [
+"policies"
+],
+"no-setup-py": [
+"policies"
+],
+"downgrade": [
+"policies"
+],
+"no-downgrade-base": [
+"policies"
+],
+"confirm-dag-trigger": [
+"policies"
+],
+"no-venv-activate": [
+"policies"
+],
+"no-requirements-txt": [
+"policies"
+],
+"no-huggingface-cli-command": [
+"policies"
+],
+"no-literal-hf-token": [
+"policies"
+],
+"migrate-guard": [
+"policies"
+],
+"no-pass-with-no-tests": [
+"policies"
+],
+"no-snapshot-update": [
+"policies"
+],
+"no-other-pm": [
+"policies"
+],
+"schema-guard": [
+"policies"
+],
+"schema-update": [
+"policies"
+],
+"no-env-loose-flag": [
+"policies"
+],
+"config-file": [
+"policies"
+],
+"no-reset": [
+"policies"
+],
+"db-push": [
+"policies"
+],
+"no-generated-edits": [
+"policies"
+],
+"esc-env-add": [
+"policies"
+],
+"config-secret": [
+"policies"
+],
+"esc-open": [
+"policies"
+],
+"no-ts-node-command": [
+"policies"
+],
+"migration-revert": [
+"policies"
+],
+"schema-sync-guard": [
+"policies"
+],
+"release-age-command": [
+"policies"
+],
+"no-audit-fix-force": [
+"policies"
+],
+"allow-scripts-command": [
+"policies"
+],
+"no-legacy-peer-deps": [
+"policies"
+],
+"no-exotic-sources-command": [
+"policies"
+],
+"no-test-path-pattern-command": [
+"policies"
+],
+"meta-files": [
+"policies"
+],
+"no-push": [
+"policies"
+],
+"no-push-force": [
+"policies"
+],
+"use-serena": [
+"policies"
+],
+"no-hand-changelog": [
+"policies"
+],
+"git-history-rewrite": [
+"policies"
+],
+"docker-privileged": [
+"policies"
+],
+"git-no-verify": [
+"policies"
+],
+"package-add": [
+"policies"
+],
+"git-force-push": [
+"policies"
+],
+"docker-volumes": [
+"policies"
+],
+"terraform-destroy": [
+"policies"
+],
+"git-force-with-lease": [
+"policies"
+],
+"git-clean": [
+"policies"
+],
+"secret-read-bash": [
+"policies"
+],
+"sql-destructive": [
+"policies"
+],
+"remote-script": [
+"policies"
+],
+"pulumi-destructive": [
+"policies"
+],
+"no-break-system-packages": [
+"policies"
+],
+"lockfile-hand-edit": [
+"policies"
+],
+"kubernetes-destructive": [
+"policies"
+],
+"no-vendored-edits": [
+"policies"
+],
+"dropdb": [
+"policies"
+],
+"docker-push": [
+"policies"
+],
+"chmod-777": [
+"policies"
+],
+"publish": [
+"policies"
+],
+"git-reset-hard": [
+"policies"
+],
+"lockfile-bash-write": [
+"policies"
+],
+"prisma-ai-consent": [
+"policies"
+],
+"cdk-destructive": [
+"policies"
+],
+"ephemeral-exec": [
+"policies"
+],
+"git-discard": [
+"policies"
+],
+"kubernetes-change": [
+"policies"
+],
+"rm-root": [
+"policies"
+],
+"secret-files": [
+"policies"
+],
+"git-stash-drop": [
+"policies"
+],
+"git-branch-force-delete": [
+"policies"
+],
+"cloud-destructive": [
+"policies"
+],
+"datastore-reset": [
+"policies"
+],
+"sandbox-docker": [
+"policies"
+],
+"no-tls-disable-command": [
+"policies"
+],
+"no-dependency-confusion-command": [
+"policies"
+],
+"insecure-download": [
+"policies"
+],
+"no-token-in-remote-url": [
+"policies"
+],
+"signoff": [
+"policies"
+],
+"no-schema-apply": [
+"policies"
+],
+"hyperframes-preview-render": [
+"capabilities"
+],
+"pulumi-migration": [
+"capabilities"
+],
+"bench-compare": [
+"capabilities"
+],
+"coverage-gaps": [
+"capabilities"
+],
+"runtime-debug": [
+"capabilities"
+],
+"package-docs": [
+"capabilities"
+],
+"mechanical-rewrite": [
+"capabilities"
+],
+"grpc-call": [
+"capabilities"
+],
+"swagger-generate": [
+"capabilities"
+],
+"fx-graph": [
+"capabilities"
+],
+"bubbletea-headless-test": [
+"capabilities"
+],
+"gqlgen-generate": [
+"capabilities"
+],
+"profile": [
+"capabilities"
+],
+"diagnose": [
+"capabilities"
+],
+"spark-explain": [
+"capabilities"
+],
+"dg-defs": [
+"capabilities"
+],
+"dag-test": [
+"capabilities"
+],
+"hub-inspect": [
+"capabilities"
+],
+"adk-eval": [
+"capabilities"
+],
+"runs": [
+"capabilities"
+],
+"run-notebook": [
+"capabilities"
+],
+"ecto-query-count": [
+"capabilities"
+],
+"runtime-eval": [
+"capabilities"
+],
+"swa-local": [
+"capabilities"
+],
+"pulumi-import": [
+"capabilities"
+],
+"what-if": [
+"capabilities"
+],
+"dbt-show": [
+"capabilities"
+],
+"gen-l10n": [
+"capabilities"
+],
+"size-analysis": [
+"capabilities"
+],
+"integration-drive": [
+"capabilities"
+],
+"ollama-check": [
+"capabilities"
+],
+"page-performance": [
+"capabilities"
+],
+"email-preview": [
+"capabilities"
+],
+"rn-measure": [
+"capabilities"
+],
+"rn-upgrade-helper-diff": [
+"capabilities"
+],
+"puppeteer-drive": [
+"capabilities"
+],
+"mastra-dev-studio": [
+"capabilities"
+],
+"inngest-dev-server": [
+"capabilities"
+],
+"bundled-docs": [
+"capabilities"
+],
+"shadcn-project-context": [
+"capabilities"
+],
+"shadcn-upstream-diff": [
+"capabilities"
+],
+"generate": [
+"capabilities"
+],
+"sdk-v2-codemod": [
+"capabilities"
+],
+"accessibility-check": [
+"capabilities"
+],
+"browser-check": [
+"capabilities"
+],
+"agent-cli": [
+"capabilities"
+],
+"expo-sdk-bump": [
+"capabilities"
+],
+"query-plan": [
+"capabilities"
+],
+"nx-workspace-inspect": [
+"capabilities"
+],
+"nx-generate": [
+"capabilities"
+],
+"nx-import-repo": [
+"capabilities"
+],
+"nx-cloud-ci-status": [
+"capabilities"
+],
+"cache-components-adoption": [
+"capabilities"
+],
+"dev-check": [
+"capabilities"
+],
+"bundle-analyze": [
+"capabilities"
+],
+"preview": [
+"capabilities"
+],
+"verify": [
+"capabilities"
+],
+"clerk-e2e-auth": [
+"capabilities"
+],
+"electron-cdp-drive": [
+"capabilities"
+],
+"react-19-upgrade": [
+"capabilities"
+],
+"remotion-render-still": [
+"capabilities"
+],
+"webhooks-local": [
+"capabilities"
+],
+"load-unpacked": [
+"capabilities"
+],
+"shopify-app-dev": [
+"capabilities"
+],
+"shopify-theme-dev": [
+"capabilities"
+],
+"test-first": [
+"capabilities"
+],
+"duplicate-intent": [
+"capabilities"
+],
+"http-check": [
+"capabilities"
+],
+"test-strength": [
+"capabilities"
+],
+"race-evidence": [
+"capabilities"
+],
+"pr-review-comments": [
+"capabilities"
+],
+"variant-analysis": [
+"capabilities"
+],
+"match-by-identity": [
+"capabilities"
+],
+"noise-aware-compare": [
+"capabilities"
+],
+"upgrade-repair": [
+"capabilities"
+],
+"codemod-sweep": [
+"capabilities"
+],
+"version-matched-api": [
+"capabilities"
+],
+"requirements-from-data": [
+"capabilities"
+],
+"reproduce-first": [
+"capabilities"
+],
+"vuln-fix-beyond-poc": [
+"capabilities"
+],
+"change-impact": [
+"capabilities"
+],
+"spec-over-tests": [
+"capabilities"
+],
+"prototype": [
+"capabilities"
+],
+"flaky-test": [
+"capabilities"
+],
+"infeasible-adjust": [
+"capabilities"
+],
+"wmill-preview": [
+"capabilities"
+],
+"solana-mainnet-fork": [
+"capabilities"
+],
+"dashboard-roundtrip": [
+"capabilities"
+],
+"loki-query": [
+"capabilities"
+],
+"run-streams-app": [
+"capabilities"
+],
+"build-diagnose": [
+"capabilities"
+],
+"inspect": [
+"capabilities"
+],
+"magento-index-status": [
+"capabilities"
+],
+"wp-cli-diagnose": [
+"capabilities"
+],
+"laravel-db-schema": [
+"capabilities"
+],
+"laravel-logs-errors": [
+"capabilities"
+],
+"laravel-tinker": [
+"capabilities"
+],
+"contract-test": [
+"capabilities"
+],
+"ros2-inspect-running": [
+"capabilities"
+],
+"mongodb-access-pattern-stats": [
+"capabilities"
+],
+"mongodb-inspect": [
+"capabilities"
+],
+"supabase-schema-sync": [
+"capabilities"
+],
+"inspect-assembly": [
+"capabilities"
+],
+"framework-upgrade": [
+"capabilities"
+],
+"apphost-run": [
+"capabilities"
+],
+"netlify-db-local": [
+"capabilities"
+],
+"emulators": [
+"capabilities"
+],
+"remote-config-get": [
+"capabilities"
+],
+"rules-test": [
+"capabilities"
+],
+"database-inspect": [
+"capabilities"
+],
+"flink-explain": [
+"capabilities"
+],
+"apollo-ios-codegen": [
+"capabilities"
+],
+"mcp-run": [
+"capabilities"
+],
+"rover-dev": [
+"capabilities"
+],
+"schema-search": [
+"capabilities"
+],
+"router-dev": [
+"capabilities"
+],
+"compose-screenshot-parity": [
+"capabilities"
+],
+"run-on-device": [
+"capabilities"
+],
+"benchmark-compare": [
+"capabilities"
+],
+"investigate": [
+"capabilities"
+],
+"monitor-audit": [
+"capabilities"
+],
+"trace-rca": [
+"capabilities"
+],
+"neon-branch-migration-test": [
+"capabilities"
+],
+"record-and-run": [
+"capabilities"
+],
+"promql-query": [
+"capabilities"
+],
+"gitops-debug": [
+"capabilities"
+],
+"manifest-diff": [
+"capabilities"
+],
+"pod-debug": [
+"capabilities"
+],
+"proxy-debug": [
+"capabilities"
+],
+"build-and-validate": [
+"capabilities"
+],
+"cluster-crds": [
+"capabilities"
+],
+"render-applications": [
+"capabilities"
+],
+"linkerd-check": [
+"capabilities"
+],
+"render": [
+"capabilities"
+],
+"render-bench": [
+"capabilities"
+],
+"headless-measure": [
+"capabilities"
+],
+"reimport": [
+"capabilities"
+],
+"scene-capture": [
+"capabilities"
+],
+"ci-failure-logs": [
+"capabilities"
+],
+"migrations": [
+"capabilities"
+],
+"helpers": [
+"catalogues"
+],
+"fixtures": [
+"catalogues"
+],
+"routers": [
+"catalogues"
+],
+"models": [
+"catalogues"
+],
+"hooks": [
+"catalogues"
+]
+}

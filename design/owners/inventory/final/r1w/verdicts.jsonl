@@ -1,0 +1,107 @@
+{"cid": "a00", "src": "final/sweep-r1-0:F0", "concept": "note recorded by a hook, as read back", "at": "crates/forge-app/src/hook/notes.rs:69", "verdict": "in-ledger", "why": ""}
+{"cid": "a01", "src": "final/sweep-r1-0:F1", "concept": "items not checked here (status line count)", "at": "crates/forge-app/src/hook/statusline.rs:33", "verdict": "in-ledger", "why": ""}
+{"cid": "a02", "src": "final/sweep-r1-0:F2", "concept": "the user level's state directory", "at": "crates/forge-app/src/project.rs:136", "verdict": "in-ledger", "why": ""}
+{"cid": "a03", "src": "final/sweep-r1-0:F3", "concept": "the launcher's note in a report command", "at": "crates/forge-app/src/status.rs:144", "verdict": "confirmed", "why": ""}
+{"cid": "a04", "src": "final/sweep-r1-0:F4", "concept": "commands the version launcher runs for", "at": "crates/forge-launcher/src/command.rs:41", "verdict": "in-ledger", "why": ""}
+{"cid": "a05", "src": "final/sweep-r1-0:F5", "concept": "refusal of apply --upgrade with a newer pin", "at": "crates/forge-app/src/apply/ask.rs:60", "verdict": "in-ledger", "why": ""}
+{"cid": "a06", "src": "final/sweep-r1-0:F6", "concept": "a note with its next step, as text", "at": "crates/forge-app/src/check.rs:291", "verdict": "in-ledger", "why": ""}
+{"cid": "a07", "src": "final/sweep-r1-0:F7", "concept": "a note as JSON", "at": "crates/forge-app/src/check.rs:444", "verdict": "in-ledger", "why": ""}
+{"cid": "a08", "src": "final/sweep-r1-0:F8", "concept": "forge check's exit code and status word", "at": "crates/forge-app/src/check.rs:118", "verdict": "in-ledger", "why": ""}
+{"cid": "a09", "src": "final/sweep-r1-0:F9", "concept": "a rule job that panics", "at": "crates/forge-check/src/run/steps.rs:133", "verdict": "in-ledger", "why": ""}
+{"cid": "a10", "src": "final/sweep-r1-0:F10", "concept": "kind of the 'ok: only warnings' note", "at": "crates/forge-check/src/exec/action/check.rs:144", "verdict": "confirmed", "why": ""}
+{"cid": "a11", "src": "final/sweep-r1-0:F11", "concept": "kind of the stop-let-through notes", "at": "crates/forge-app/src/hook/turn.rs:385", "verdict": "confirmed", "why": ""}
+{"cid": "a12", "src": "final/sweep-r1-0:F12", "concept": "note for a refused forge.yaml in a hook", "at": "crates/forge-app/src/hook/runtime/planning.rs:49", "verdict": "confirmed", "why": ""}
+{"cid": "a13", "src": "final/sweep-r1-0:F13", "concept": "is the capability selector on here", "at": "crates/forge-app/src/hook/runtime/mod.rs:149", "verdict": "in-ledger", "why": ""}
+{"cid": "a14", "src": "final/sweep-r1-0:F14", "concept": "a provisioning failure's note", "at": "crates/forge-app/src/apply/mod.rs:228", "verdict": "in-ledger", "why": ""}
+{"cid": "a15", "src": "final/sweep-r1-0:F15", "concept": "what the person is told when downloads are off", "at": "crates/forge-app/src/apply/mod.rs:206", "verdict": "confirmed", "why": ""}
+{"cid": "a16", "src": "final/sweep-r1-0:F16", "concept": "a note printed by forge remove", "at": "crates/forge-app/src/remove.rs:91", "verdict": "in-ledger", "why": ""}
+{"cid": "a17", "src": "final/sweep-r1-0:F17", "concept": "the 'no capability named' refusal", "at": "crates/forge-app/src/capability.rs:39", "verdict": "in-ledger", "why": ""}
+{"cid": "a18", "src": "final/sweep-r1-0:F18", "concept": "the name the agent uses for a capability", "at": "crates/forge-app/src/report/text.rs:176", "verdict": "in-ledger", "why": ""}
+{"cid": "a19", "src": "final/sweep-r1-0:F19", "concept": "short names of capabilities and catalogues", "at": "crates/forge-app/src/catalogue.rs:26", "verdict": "in-ledger", "why": ""}
+{"cid": "a20", "src": "final/sweep-r1-0:F20", "concept": "line of an id forge.yaml names that names nothing", "at": "crates/forge-app/src/project.rs:186", "verdict": "in-ledger", "why": ""}
+{"cid": "a21", "src": "final/sweep-r1-0:F21", "concept": "notes a command shows besides its run's", "at": "crates/forge-app/src/status.rs:44", "verdict": "confirmed", "why": ""}
+{"cid": "a22", "src": "final/sweep-r1-0:F22", "concept": "a hook-manager block whose markers are gone", "at": "crates/forge-apply/src/diff/blocks.rs:83", "verdict": "confirmed", "why": ""}
+{"cid": "a23", "src": "final/sweep-r1-0:F23", "concept": "the stopped-write message", "at": "crates/forge-apply/src/write.rs:36", "verdict": "in-ledger", "why": ""}
+{"cid": "a24", "src": "final/sweep-r1-0:F24", "concept": "help printed for a missing subcommand", "at": "crates/forge-cli/src/main.rs:161", "verdict": "confirmed", "why": ""}
+{"cid": "a25", "src": "final/sweep-r1-0:F25", "concept": "which forge command an argv names", "at": "crates/forge-app/src/check.rs:56", "verdict": "confirmed", "why": ""}
+{"cid": "a26", "src": "final/sweep-r1-0:F26", "concept": "forge serve's arguments", "at": "crates/forge-services/src/serve.rs:42", "verdict": "in-ledger", "why": ""}
+{"cid": "a27", "src": "final/sweep-r1-0:F27", "concept": "forge internal's exit code", "at": "crates/forge-cli/src/internal.rs:22", "verdict": "in-ledger", "why": ""}
+{"cid": "a28", "src": "final/sweep-r1-0:F28", "concept": "git not installed", "at": "crates/forge-app/src/pack/mod.rs:36", "verdict": "in-ledger", "why": ""}
+{"cid": "a29", "src": "final/sweep-r1-0:F29", "concept": "Claude Code missing for forge apply", "at": "crates/forge-app/src/apply/ask.rs:40", "verdict": "in-ledger", "why": ""}
+{"cid": "a30", "src": "final/sweep-r1-0:F30", "concept": "the setup-progress counts", "at": "crates/forge-app/src/report/sources/mod.rs:274", "verdict": "in-ledger", "why": ""}
+{"cid": "a31", "src": "final/sweep-r1-0:F31", "concept": "stdout of a use case", "at": "crates/forge-app/src/activate.rs:124", "verdict": "in-ledger", "why": ""}
+{"cid": "a32", "src": "final/sweep-r1-0:F32", "concept": "servers switched off", "at": "crates/forge-services/src/serve.rs:90", "verdict": "in-ledger", "why": ""}
+{"cid": "a33", "src": "final/sweep-r1-0:F33", "concept": "default reason of an off decision at apply", "at": "crates/forge-cli/src/tour.rs:30", "verdict": "in-ledger", "why": ""}
+{"cid": "a34", "src": "final/sweep-r1-0:F34", "concept": "Forge's repository URL", "at": "crates/forge-app/src/host/hooks.rs:119", "verdict": "in-ledger", "why": ""}
+{"cid": "a35", "src": "final/sweep-r1-0:F35", "concept": "config note of a declined include setup", "at": "crates/forge-app/src/report/sources/machine.rs:131", "verdict": "in-ledger", "why": ""}
+{"cid": "a36", "src": "final/sweep-r1-0:F36", "concept": "which item a rule run's note is about", "at": "crates/forge-check/src/run/finish.rs:46", "verdict": "confirmed", "why": ""}
+{"cid": "a37", "src": "final/sweep-r1-0:F37", "concept": "the packs did not load, as said", "at": "crates/forge-app/src/hook/runtime/planning.rs:79", "verdict": "in-ledger", "why": ""}
+{"cid": "b00", "src": "final/sweep-r1-1:C0", "concept": "format of a file by its name", "at": "crates/forge-packs/src/model/values.rs:315", "verdict": "in-ledger", "why": ""}
+{"cid": "b01", "src": "final/sweep-r1-1:C1", "concept": "settings a tool's config place holds (table of a shared file)", "at": "crates/forge-sdk/src/action.rs:259", "verdict": "in-ledger", "why": ""}
+{"cid": "b02", "src": "final/sweep-r1-1:C2", "concept": "byte offset of an LSP position", "at": "crates/forge-services/src/types/service/docs.rs:83", "verdict": "in-ledger", "why": ""}
+{"cid": "b03", "src": "final/sweep-r1-1:C3", "concept": "a Forge diagnostic from an LSP diagnostic", "at": "crates/forge-ecosystems/src/lsp.rs:316", "verdict": "in-ledger", "why": ""}
+{"cid": "b04", "src": "final/sweep-r1-1:C4", "concept": "JSON template filled with placeholder values", "at": "crates/forge-tools/src/served.rs:247", "verdict": "in-ledger", "why": ""}
+{"cid": "b05", "src": "final/sweep-r1-1:C5", "concept": "Claude Code's status line input read", "at": "crates/forge-app/src/hook/statusline.rs:17", "verdict": "in-ledger", "why": ""}
+{"cid": "b06", "src": "final/sweep-r1-1:C6", "concept": "hook input read by capability triggers", "at": "crates/forge-capabilities/src/triggers.rs:119", "verdict": "in-ledger", "why": ""}
+{"cid": "b07", "src": "final/sweep-r1-1:C7", "concept": "Claude Code settings and MCP entry shapes", "at": "crates/forge-apply/src/desired/mod.rs:331", "verdict": "in-ledger", "why": ""}
+{"cid": "b08", "src": "final/sweep-r1-1:C8", "concept": "MCP tool name `mcp__<server>__<tool>`", "at": "crates/forge-app/src/host/wire.rs:74", "verdict": "in-ledger", "why": ""}
+{"cid": "b09", "src": "final/sweep-r1-1:C9", "concept": "JSON-RPC message of an answer or notification", "at": "crates/forge-sdk/src/types.rs:500", "verdict": "in-ledger", "why": ""}
+{"cid": "b10", "src": "final/sweep-r1-1:C10", "concept": "Content-Length frame written", "at": "crates/forge-services/src/rpc.rs:55", "verdict": "in-ledger", "why": ""}
+{"cid": "b11", "src": "final/sweep-r1-1:C11", "concept": "one JSON-line request and its answer on a socket", "at": "crates/forge-services/src/socket.rs:111", "verdict": "in-ledger", "why": ""}
+{"cid": "b12", "src": "final/sweep-r1-1:C12", "concept": "JSON-line request server loop", "at": "crates/forge-services/src/socket.rs:168", "verdict": "in-ledger", "why": ""}
+{"cid": "b13", "src": "final/sweep-r1-1:C13", "concept": "control request and ping answer shapes", "at": "crates/forge-services/src/control.rs:16", "verdict": "in-ledger", "why": ""}
+{"cid": "b14", "src": "final/sweep-r1-1:C14", "concept": "JSON state file read and written", "at": "crates/forge-app/src/hook/store.rs:139", "verdict": "in-ledger", "why": ""}
+{"cid": "b15", "src": "final/sweep-r1-1:C15", "concept": "atomic write of a file", "at": "crates/forge-core/src/fs.rs:34", "verdict": "in-ledger", "why": ""}
+{"cid": "b16", "src": "final/sweep-r1-1:C16", "concept": "version cache saved", "at": "crates/forge-tools/src/versions.rs:137", "verdict": "in-ledger", "why": ""}
+{"cid": "b17", "src": "final/sweep-r1-1:C17", "concept": "repository notes file updated", "at": "crates/forge-app/src/hook/notes.rs:81", "verdict": "in-ledger", "why": ""}
+{"cid": "b18", "src": "final/sweep-r1-1:C18", "concept": "a note's `about` after the notes file", "at": "crates/forge-app/src/hook/notes.rs:70", "verdict": "in-ledger", "why": ""}
+{"cid": "b19", "src": "final/sweep-r1-1:C19", "concept": "a note as JSON", "at": "crates/forge-app/src/check.rs:444", "verdict": "in-ledger", "why": ""}
+{"cid": "b20", "src": "final/sweep-r1-1:C20", "concept": "Forge version the shared record pins", "at": "crates/forge-launcher/src/pin.rs:88", "verdict": "in-ledger", "why": ""}
+{"cid": "b21", "src": "final/sweep-r1-1:C21", "concept": "record refused or unreadable", "at": "crates/forge-apply/src/record.rs:378", "verdict": "in-ledger", "why": ""}
+{"cid": "b22", "src": "final/sweep-r1-1:C22", "concept": "related-file rules of a data", "at": "crates/forge-packs/src/load/items/enforce.rs:235", "verdict": "in-ledger", "why": ""}
+{"cid": "b23", "src": "final/sweep-r1-1:C23", "concept": "ast-grep rule compiled", "at": "crates/forge-check/src/exec/astgrep.rs:114", "verdict": "in-ledger", "why": ""}
+{"cid": "b24", "src": "final/sweep-r1-1:C24", "concept": "an action's `with`", "at": "crates/forge-sdk/src/action.rs:410", "verdict": "confirmed", "why": ""}
+{"cid": "b25", "src": "final/sweep-r1-1:C25", "concept": "kind schema validator", "at": "crates/forge-packs/src/wire/mod.rs:320", "verdict": "in-ledger", "why": ""}
+{"cid": "b26", "src": "final/sweep-r1-1:C26", "concept": "Catalog types deserialised straight from pack YAML", "at": "crates/forge-packs/src/wire/tool.rs:9", "verdict": "in-ledger", "why": ""}
+{"cid": "b27", "src": "final/sweep-r1-1:C27", "concept": "shell quoting of a word", "at": "crates/forge-core/src/shell.rs:4", "verdict": "in-ledger", "why": ""}
+{"cid": "b28", "src": "final/sweep-r1-1:C28", "concept": "JSON string literal of a text", "at": "crates/forge-app/src/check.rs:427", "verdict": "in-ledger", "why": ""}
+{"cid": "b29", "src": "final/sweep-r1-1:C29", "concept": "top-level key written into a YAML text in place", "at": "crates/forge-tools/src/config/dialect.rs:439", "verdict": "confirmed", "why": ""}
+{"cid": "b30", "src": "final/sweep-r1-1:C30", "concept": "JSON document edited in place", "at": "crates/forge-core/src/json_edit.rs:73", "verdict": "in-ledger", "why": ""}
+{"cid": "b31", "src": "final/sweep-r1-1:C31", "concept": "path of a file URL", "at": "crates/forge-core/src/file_uri.rs:19", "verdict": "in-ledger", "why": ""}
+{"cid": "b32", "src": "final/sweep-r1-1:C32", "concept": "PEP 503 name normalisation", "at": "crates/forge-ecosystems/src/python/mod.rs:48", "verdict": "in-ledger", "why": ""}
+{"cid": "b33", "src": "final/sweep-r1-1:C33", "concept": "dependencies a package.json declares", "at": "packs/typescript/ecosystem.yaml:33", "verdict": "in-ledger", "why": ""}
+{"cid": "b34", "src": "final/sweep-r1-1:C34", "concept": "Docker CLI's current context", "at": "crates/forge-ecosystems/src/docker/socket.rs:48", "verdict": "in-ledger", "why": ""}
+{"cid": "b35", "src": "final/sweep-r1-1:C35", "concept": "textDocument/diagnostic request for one file", "at": "crates/forge-sdk/src/lsp.rs:207", "verdict": "in-ledger", "why": ""}
+{"cid": "b36", "src": "final/sweep-r1-1:C36", "concept": "Claude Code systemMessage output", "at": "crates/forge-app/src/host/wire.rs:286", "verdict": "confirmed", "why": ""}
+{"cid": "b37", "src": "final/sweep-r1-1:C37", "concept": "identity of what a whole tool run would run", "at": "crates/forge-check/src/run/steps.rs:265", "verdict": "in-ledger", "why": ""}
+{"cid": "b38", "src": "final/sweep-r1-1:C38", "concept": "whether a report section is empty", "at": "crates/forge-app/src/report/mod.rs:409", "verdict": "in-ledger", "why": ""}
+{"cid": "c00", "src": "final/sweep-r1-2:F0", "concept": "format a config file's name implies", "at": "crates/forge-packs/src/model/values.rs:315", "verdict": "in-ledger", "why": ""}
+{"cid": "c01", "src": "final/sweep-r1-2:F1", "concept": "tools an action or enforcement runs", "at": "crates/forge-packs/src/model/items.rs:499", "verdict": "in-ledger", "why": ""}
+{"cid": "c02", "src": "final/sweep-r1-2:F2", "concept": "tools a shell script names by {op:<tool>/<op>}", "at": "crates/forge-check/src/exec/shell.rs:210", "verdict": "confirmed", "why": ""}
+{"cid": "c03", "src": "final/sweep-r1-2:F3", "concept": "filling a {name} template", "at": "crates/forge-core/src/template.rs:56", "verdict": "in-ledger", "why": ""}
+{"cid": "c04", "src": "final/sweep-r1-2:F4", "concept": "whether a string is one lone {name} placeholder", "at": "crates/forge-services/src/types/config.rs:230", "verdict": "confirmed", "why": ""}
+{"cid": "c05", "src": "final/sweep-r1-2:F5", "concept": "whether a placeholder names a provided or environment value", "at": "crates/forge-tools/src/ops.rs:322", "verdict": "in-ledger", "why": ""}
+{"cid": "c06", "src": "final/sweep-r1-2:F6", "concept": "whether a type server watches a changed file", "at": "crates/forge-services/src/types/service/mod.rs:410", "verdict": "in-ledger", "why": ""}
+{"cid": "c07", "src": "final/sweep-r1-2:F7", "concept": "extensions a language's type server re-reads", "at": "crates/forge-packs/src/load/eco.rs:459", "verdict": "confirmed", "why": ""}
+{"cid": "c08", "src": "final/sweep-r1-2:F8", "concept": "language a type-service tool serves", "at": "crates/forge-app/src/hook/runtime/types.rs:131", "verdict": "in-ledger", "why": ""}
+{"cid": "c09", "src": "final/sweep-r1-2:F9", "concept": "whether a rule is a formatter", "at": "crates/forge-model/src/plan.rs:802", "verdict": "in-ledger", "why": ""}
+{"cid": "c10", "src": "final/sweep-r1-2:F10", "concept": "how a server tool call touches files", "at": "crates/forge-app/src/hook/decide/pre.rs:58", "verdict": "confirmed", "why": ""}
+{"cid": "c11", "src": "final/sweep-r1-2:F11", "concept": "whether a rule was checked here", "at": "crates/forge-app/src/hook/runtime/checks.rs:118", "verdict": "refuted", "why": "hook enforced() does not count a ByAction skip as enforced: it leaves the rule out of the map, so the told list keeps its previous state; the remaining duplication is #7134/#6975"}
+{"cid": "c12", "src": "final/sweep-r1-2:F12", "concept": "branching on a note's kind", "at": "crates/forge-app/src/hook/statusline.rs:35", "verdict": "in-ledger", "why": ""}
+{"cid": "c13", "src": "final/sweep-r1-2:F13", "concept": "progress states of the report", "at": "crates/forge-app/src/report/sources/mod.rs:274", "verdict": "in-ledger", "why": ""}
+{"cid": "c14", "src": "final/sweep-r1-2:F14", "concept": "decider that judges edits adding packages", "at": "crates/forge-guard/src/guard.rs:220", "verdict": "in-ledger", "why": ""}
+{"cid": "c15", "src": "final/sweep-r1-2:F15", "concept": "hook event word of a hook entry", "at": "crates/forge-app/src/host/hooks.rs:52", "verdict": "in-ledger", "why": ""}
+{"cid": "c16", "src": "final/sweep-r1-2:F16", "concept": "which forge command an argument list names", "at": "crates/forge-launcher/src/command.rs:41", "verdict": "in-ledger", "why": ""}
+{"cid": "c17", "src": "final/sweep-r1-2:F17", "concept": "Claude Code tool and event names", "at": "crates/forge-capabilities/data/triggers.yaml:7", "verdict": "in-ledger", "why": ""}
+{"cid": "c18", "src": "final/sweep-r1-2:F18", "concept": "Kubernetes manifest among YAML files", "at": "crates/forge-extensions/src/kubernetes/manifests.rs:83", "verdict": "in-ledger", "why": ""}
+{"cid": "c19", "src": "final/sweep-r1-2:F19", "concept": "whether a unit publishes a Python library", "at": "crates/forge-extensions/src/python/condor.rs:334", "verdict": "in-ledger", "why": ""}
+{"cid": "c20", "src": "final/sweep-r1-2:F20", "concept": "files of a Python module name", "at": "crates/forge-extensions/src/python/drf_permissions.rs:159", "verdict": "in-ledger", "why": ""}
+{"cid": "c21", "src": "final/sweep-r1-2:F21", "concept": "python files that are migrations", "at": "crates/forge-extensions/src/python/drf_permissions.rs:30", "verdict": "in-ledger", "why": ""}
+{"cid": "c22", "src": "final/sweep-r1-2:F22", "concept": "PEP 503 name normalisation", "at": "crates/forge-ecosystems/src/python/reach.rs:273", "verdict": "in-ledger", "why": ""}
+{"cid": "c23", "src": "final/sweep-r1-2:F23", "concept": "LSP diagnostic severity", "at": "crates/forge-ecosystems/src/lsp.rs:318", "verdict": "in-ledger", "why": ""}
+{"cid": "c24", "src": "final/sweep-r1-2:F24", "concept": "directory name of an item kind", "at": "crates/forge-packs/src/load/layout.rs:69", "verdict": "in-ledger", "why": ""}
+{"cid": "c25", "src": "final/sweep-r1-2:F25", "concept": "which pack files are YAML items", "at": "crates/forge-packs/src/load/layout.rs:187", "verdict": "in-ledger", "why": ""}
+{"cid": "c26", "src": "final/sweep-r1-2:F26", "concept": "reading of an on/off environment switch", "at": "crates/forge-core/src/world/env.rs:218", "verdict": "confirmed", "why": ""}
+{"cid": "c27", "src": "final/sweep-r1-2:F27", "concept": "whether a check run covers the whole project", "at": "crates/forge-check/src/exec/keys/tree.rs:68", "verdict": "in-ledger", "why": ""}
+{"cid": "c28", "src": "final/sweep-r1-2:F28", "concept": "candidate severity across the SDK", "at": "crates/forge-check/src/exec/action/code.rs:170", "verdict": "in-ledger", "why": ""}
+{"cid": "c29", "src": "final/sweep-r1-2:F29", "concept": "JavaScript/TypeScript module extensions", "at": "crates/forge-packs/src/model/tool_config.rs:55", "verdict": "in-ledger", "why": ""}

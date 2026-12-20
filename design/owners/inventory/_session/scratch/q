@@ -1,0 +1,2 @@
+#!/bin/sh
+exec python3 /private/tmp/claude-503/-Users-maximedepachtere-project-claude-forge/dfa494d4-3804-4235-87bc-076a6556cae9/scratchpad/q.py "$@"

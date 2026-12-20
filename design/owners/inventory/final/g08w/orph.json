@@ -1,0 +1,46 @@
+[
+ [
+  "ver/g08:missed0",
+  "MISSED DUP/defect (guard files vs scope patterns): model/guard.rs:232 Files::try_from strips '@' only at the start, so `files: ['!@generated']` goes to Globs::new as an EXCLUDE glob of a file literally named '@generated'; in a rule scope (load/globs.rs:51) the same entry excludes the role. Input: guard call matcher files ['**/*.py', '!@generated'] still matches files of role generated."
+ ],
+ [
+  "ver/g08:missed1",
+  "MISSED defect (norms file name): desired/norms.rs:46 texts_of(pack) treats any `forge-<stem>-<8 hex>.md` as the pack's unit-set file; a child pack whose last segment is 8 hex letters/digits starting with a letter (e.g. `x/deadbeef`, valid per [a-z][a-z0-9-]*) writes forge-x-deadbeef.md, which texts_of(\"x\") reads as x's own: x's session is told `This no longer applies: <x/deadbeef's norm>`."
+ ],
+ [
+  "ver/g08:missed2",
+  "MISSED difference (M7/F85): CLI config refusal lists issues.errors() only (project.rs:97), the hook's HookError::Config(i.to_string()) prints every issue incl. warnings (issues.rs:149 Display iterates the whole list); for packs the inversion: CLI AppError::Packs(issues.into_vec()) prints warnings too (project.rs:115), the hook errors().take(3)."
+ ],
+ [
+  "ver/g08:missed3",
+  "MISSED correction (M6/F80): repository() (project.rs:55-60) returns NoGit, NoWorkingDirectory or NotInRepository only; the input where `forge internal call` silently loads bundled packs while every other command errors is NoWorkingDirectory, not an I/O error."
+ ],
+ [
+  "ver/g08:missed4",
+  "MISSED refinement (M10/F113): a `.forge/rules/x.yml` gets ONE issue, not two: Reader::prepare (wire/mod.rs:264) only caches parses; issues are reported in yaml_of, which a layout-refused file never reaches. The parse (and, bundled, the embedded JSON) is wasted work."
+ ],
+ [
+  "ver/g08:missed5",
+  "MISSED ERR (setup proposal): setup/propose.rs:56 `self.actual.text(&path).ok().flatten()` reads a non-UTF-8 file as absent, so the proposal's diff shows the file as created and before=None, while the writer's check (write.rs:71 lossy) sees text: the accepted change then fails with Changed."
+ ],
+ [
+  "ver/g08:missed6",
+  "MISSED ERR (commit check unless): desired/commit.rs:51-53 block_of returns None when a manager's `unless` key is present (lefthook with `jobs:`), and artifact() returns None from the whole function: no block, no git hook proposal and no notice that the commit check is not set up."
+ ],
+ [
+  "ver/g08:missed7",
+  "MISSED ERR (user plugins): forge-app pipeline.rs:144-150 user_plugins turns an unreadable or non-JSON ~/.claude/settings.json into 'no plugins' silently, so a conflicting plugin is not switched off (10.35) and nothing says why."
+ ],
+ [
+  "ver/g08:missed8",
+  "MISSED (M24 note): ToolSpecs::from_tools has no caller besides from_catalog, so the ledger's 'can hold a subset (tests)' is unfounded; it is dead as a public entry (matches F255)."
+ ],
+ [
+  "ver/g08:missed9",
+  "MISSED (M54): model/tool_provision.rs:20 sha256s delegates to Sha256Hex::parse; it is not a copy. The only copy is record.rs:237 is_hash."
+ ],
+ [
+  "ver/g08:missed10",
+  "MISSED (M30): uv.lock is spelled a third time in pack data, packs/python/uv/ecosystem.yaml:5 mark `globs: [uv.lock]`, beside data/locks.yaml and ecosystem.yaml:23 locks."
+ ]
+]

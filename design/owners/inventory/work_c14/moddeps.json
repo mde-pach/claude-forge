@@ -1,0 +1,6138 @@
+{
+"forge-app": {
+"mods": {
+"servers": "crates/forge-app/src/servers.rs",
+"types": "crates/forge-app/src/types.rs",
+"exec": "crates/forge-app/src/exec.rs",
+"self_update": "crates/forge-app/src/self_update.rs",
+"remove": "crates/forge-app/src/remove.rs",
+"forge_yaml": "crates/forge-app/src/forge_yaml.rs",
+"check": "crates/forge-app/src/check.rs",
+"analysis": "crates/forge-app/src/analysis.rs",
+"audit": "crates/forge-app/src/audit.rs",
+"(root)": "crates/forge-app/src/lib.rs",
+"writing": "crates/forge-app/src/writing.rs",
+"port": "crates/forge-app/src/port.rs",
+"catalogue": "crates/forge-app/src/catalogue.rs",
+"wiring": "crates/forge-app/src/wiring.rs",
+"status": "crates/forge-app/src/status.rs",
+"activate": "crates/forge-app/src/activate.rs",
+"project": "crates/forge-app/src/project.rs",
+"exit": "crates/forge-app/src/exit.rs",
+"environments": "crates/forge-app/src/environments.rs",
+"pipeline": "crates/forge-app/src/pipeline.rs",
+"context": "crates/forge-app/src/context.rs",
+"capability": "crates/forge-app/src/capability.rs",
+"apply::ask": "crates/forge-app/src/apply/ask.rs",
+"apply": "crates/forge-app/src/apply/mod.rs",
+"apply::tour": "crates/forge-app/src/apply/tour.rs",
+"apply::round": "crates/forge-app/src/apply/round.rs",
+"host::transcript": "crates/forge-app/src/host/transcript.rs",
+"host::hooks": "crates/forge-app/src/host/hooks.rs",
+"host": "crates/forge-app/src/host/mod.rs",
+"host::wire": "crates/forge-app/src/host/wire.rs",
+"pack::rules": "crates/forge-app/src/pack/rules.rs",
+"pack::policy": "crates/forge-app/src/pack/policy.rs",
+"pack::test": "crates/forge-app/src/pack/test.rs",
+"pack::files": "crates/forge-app/src/pack/files.rs",
+"pack": "crates/forge-app/src/pack/mod.rs",
+"pack::catalogue": "crates/forge-app/src/pack/catalogue.rs",
+"pack::project": "crates/forge-app/src/pack/project.rs",
+"pack::install": "crates/forge-app/src/pack/install.rs",
+"pack::judge": "crates/forge-app/src/pack/judge.rs",
+"report::unified": "crates/forge-app/src/report/unified.rs",
+"report": "crates/forge-app/src/report/mod.rs",
+"report::text": "crates/forge-app/src/report/text.rs",
+"report::sources::rules": "crates/forge-app/src/report/sources/rules.rs",
+"report::sources::tools": "crates/forge-app/src/report/sources/tools.rs",
+"report::sources": "crates/forge-app/src/report/sources/mod.rs",
+"report::sources::machine": "crates/forge-app/src/report/sources/machine.rs",
+"hook::response": "crates/forge-app/src/hook/response.rs",
+"hook::cache": "crates/forge-app/src/hook/cache.rs",
+"hook::notes": "crates/forge-app/src/hook/notes.rs",
+"hook::review": "crates/forge-app/src/hook/review.rs",
+"hook::error": "crates/forge-app/src/hook/error.rs",
+"hook::statusline": "crates/forge-app/src/hook/statusline.rs",
+"hook::store": "crates/forge-app/src/hook/store.rs",
+"hook::turn": "crates/forge-app/src/hook/turn.rs",
+"hook::event": "crates/forge-app/src/hook/event.rs",
+"hook::scope": "crates/forge-app/src/hook/scope.rs",
+"hook": "crates/forge-app/src/hook/mod.rs",
+"hook::snapshot": "crates/forge-app/src/hook/snapshot.rs",
+"hook::budgets": "crates/forge-app/src/hook/budgets.rs",
+"hook::decide::agents": "crates/forge-app/src/hook/decide/agents.rs",
+"hook::decide::ask": "crates/forge-app/src/hook/decide/ask.rs",
+"hook::decide::events": "crates/forge-app/src/hook/decide/events.rs",
+"hook::decide::stop": "crates/forge-app/src/hook/decide/stop.rs",
+"hook::decide::post": "crates/forge-app/src/hook/decide/post.rs",
+"hook::decide::norms": "crates/forge-app/src/hook/decide/norms.rs",
+"hook::decide": "crates/forge-app/src/hook/decide/mod.rs",
+"hook::decide::pre": "crates/forge-app/src/hook/decide/pre.rs",
+"hook::runtime::types": "crates/forge-app/src/hook/runtime/types.rs",
+"hook::runtime::checks": "crates/forge-app/src/hook/runtime/checks.rs",
+"hook::runtime::effects": "crates/forge-app/src/hook/runtime/effects.rs",
+"hook::runtime": "crates/forge-app/src/hook/runtime/mod.rs",
+"hook::runtime::planning": "crates/forge-app/src/hook/runtime/planning.rs",
+"hook::runtime::catalogues": "crates/forge-app/src/hook/runtime/catalogues.rs",
+"hook::runtime::edits": "crates/forge-app/src/hook/runtime/edits.rs"
+},
+"edges": {
+"servers": [
+"check",
+"context",
+"exit",
+"project",
+"wiring"
+],
+"types": [
+"context",
+"exit",
+"project"
+],
+"exec": [
+"check",
+"context",
+"hook::store",
+"project"
+],
+"self_update": [
+"context",
+"exit"
+],
+"remove": [
+"context",
+"exit",
+"project",
+"writing"
+],
+"forge_yaml": [
+"exit",
+"project"
+],
+"check": [
+"context",
+"exit",
+"project",
+"servers",
+"status",
+"wiring"
+],
+"analysis": [
+"check",
+"context",
+"exit",
+"pipeline",
+"project",
+"wiring"
+],
+"audit": [
+"analysis",
+"wiring"
+],
+"writing": [
+"context",
+"exit",
+"port",
+"report::sources",
+"report::text"
+],
+"wiring": [
+"context",
+"environments"
+],
+"status": [
+"analysis",
+"audit",
+"context",
+"exit",
+"hook::notes",
+"pipeline",
+"project",
+"report",
+"report::sources",
+"writing"
+],
+"activate": [
+"check",
+"context",
+"exec",
+"hook::store",
+"project",
+"status",
+"wiring"
+],
+"project": [
+"context",
+"exit",
+"wiring"
+],
+"exit": [
+"port"
+],
+"pipeline": [
+"context",
+"exit",
+"host",
+"host::hooks",
+"project",
+"wiring"
+],
+"context": [
+"port"
+],
+"capability": [
+"catalogue",
+"context",
+"exit",
+"project"
+],
+"apply::ask": [
+"apply",
+"context",
+"exit",
+"port",
+"project"
+],
+"apply": [
+"analysis",
+"context",
+"exit",
+"forge_yaml",
+"hook::notes",
+"pipeline",
+"port",
+"project"
+],
+"apply::tour": [
+"analysis",
+"apply",
+"apply::round",
+"forge_yaml",
+"port",
+"report::sources"
+],
+"apply::round": [
+"analysis",
+"apply::tour",
+"audit",
+"context",
+"exit",
+"forge_yaml",
+"port",
+"project",
+"report::unified",
+"status",
+"writing"
+],
+"host::transcript": [
+"host"
+],
+"host::wire": [
+"hook::event",
+"hook::response",
+"host"
+],
+"pack::rules": [
+"pack::test",
+"project"
+],
+"pack::policy": [
+"context",
+"host",
+"pack::files"
+],
+"pack::test": [
+"context",
+"exit",
+"pack::catalogue",
+"pack::policy"
+],
+"pack": [
+"context",
+"exit",
+"project",
+"status"
+],
+"pack::catalogue": [
+"catalogue",
+"context",
+"pack::files"
+],
+"pack::project": [
+"pack",
+"project",
+"status"
+],
+"pack::install": [
+"pack::files",
+"wiring"
+],
+"pack::judge": [
+"check",
+"exit",
+"pack::files",
+"pack::install",
+"pack::project",
+"project"
+],
+"report::sources::rules": [
+"report"
+],
+"report::sources::tools": [
+"report",
+"report::sources"
+],
+"report::sources": [
+"audit",
+"context",
+"pipeline",
+"project",
+"report::unified",
+"wiring"
+],
+"report::sources::machine": [
+"catalogue",
+"report"
+],
+"hook::cache": [
+"hook::error",
+"hook::store",
+"project"
+],
+"hook::notes": [
+"hook::error",
+"hook::store"
+],
+"hook::review": [
+"hook::budgets",
+"hook::event",
+"hook::response",
+"host"
+],
+"hook::statusline": [
+"hook::scope",
+"hook::turn",
+"host::wire"
+],
+"hook::store": [
+"hook::error",
+"hook::event",
+"hook::response",
+"hook::review",
+"hook::turn"
+],
+"hook::turn": [
+"hook::budgets",
+"hook::error",
+"hook::event"
+],
+"hook::scope": [
+"hook::event",
+"hook::notes",
+"hook::store",
+"project"
+],
+"hook": [
+"context",
+"hook::budgets",
+"hook::decide",
+"hook::error",
+"hook::event",
+"hook::notes",
+"hook::response",
+"hook::review",
+"hook::runtime",
+"hook::runtime::planning",
+"hook::scope",
+"hook::statusline",
+"host::wire"
+],
+"hook::snapshot": [
+"hook::budgets",
+"hook::error",
+"hook::store",
+"hook::turn"
+],
+"hook::decide::agents": [
+"hook::cache",
+"hook::decide::ask",
+"hook::event",
+"hook::response",
+"hook::review",
+"host::wire"
+],
+"hook::decide::ask": [
+"hook::event",
+"hook::response",
+"hook::review"
+],
+"hook::decide::events": [
+"hook::budgets",
+"hook::cache",
+"hook::event",
+"hook::response",
+"hook::scope",
+"hook::snapshot",
+"hook::turn"
+],
+"hook::decide::stop": [
+"hook::decide::events",
+"hook::decide::norms",
+"hook::event",
+"hook::response",
+"hook::turn"
+],
+"hook::decide::post": [
+"hook::decide::events",
+"hook::decide::norms",
+"hook::event",
+"hook::response",
+"hook::review",
+"hook::store",
+"hook::turn"
+],
+"hook::decide::norms": [
+"hook::cache"
+],
+"hook::decide": [
+"activate",
+"hook::budgets",
+"hook::cache",
+"hook::error",
+"hook::event",
+"hook::response",
+"hook::review",
+"hook::scope",
+"hook::snapshot",
+"hook::store",
+"hook::turn"
+],
+"hook::decide::pre": [
+"check",
+"exit",
+"hook::cache",
+"hook::decide::agents",
+"hook::decide::ask",
+"hook::decide::events",
+"hook::error",
+"hook::event",
+"hook::response",
+"hook::store"
+],
+"hook::runtime::types": [
+"hook::decide",
+"hook::error",
+"hook::runtime",
+"hook::scope",
+"hook::store",
+"hook::turn"
+],
+"hook::runtime::checks": [
+"check",
+"hook::decide",
+"hook::error",
+"hook::runtime::planning",
+"hook::store",
+"hook::turn"
+],
+"hook::runtime::effects": [
+"hook::decide",
+"hook::error"
+],
+"hook::runtime": [
+"activate",
+"exec",
+"hook::budgets",
+"hook::cache",
+"hook::decide",
+"hook::error",
+"hook::event",
+"hook::scope",
+"hook::snapshot",
+"hook::store",
+"hook::turn",
+"host::transcript",
+"host::wire",
+"wiring"
+],
+"hook::runtime::planning": [
+"context",
+"hook::cache",
+"hook::error",
+"hook::scope",
+"project"
+],
+"hook::runtime::catalogues": [
+"catalogue",
+"hook::decide",
+"hook::error",
+"hook::runtime",
+"hook::turn"
+],
+"hook::runtime::edits": [
+"hook::decide",
+"hook::error",
+"hook::runtime",
+"hook::runtime::checks",
+"hook::turn"
+]
+},
+"ev": {
+"servers->context": [
+"crates/forge-app/src/servers.rs:35"
+],
+"servers->exit": [
+"crates/forge-app/src/servers.rs:36"
+],
+"servers->project": [
+"crates/forge-app/src/servers.rs:37",
+"crates/forge-app/src/servers.rs:44"
+],
+"servers->wiring": [
+"crates/forge-app/src/servers.rs:38"
+],
+"servers->check": [
+"crates/forge-app/src/servers.rs:65"
+],
+"types->context": [
+"crates/forge-app/src/types.rs:8"
+],
+"types->exit": [
+"crates/forge-app/src/types.rs:9"
+],
+"types->project": [
+"crates/forge-app/src/types.rs:10"
+],
+"exec->context": [
+"crates/forge-app/src/exec.rs:19"
+],
+"exec->hook::store": [
+"crates/forge-app/src/exec.rs:20"
+],
+"exec->project": [
+"crates/forge-app/src/exec.rs:21",
+"crates/forge-app/src/exec.rs:42"
+],
+"exec->check": [
+"crates/forge-app/src/exec.rs:78"
+],
+"self_update->context": [
+"crates/forge-app/src/self_update.rs:10"
+],
+"self_update->exit": [
+"crates/forge-app/src/self_update.rs:11"
+],
+"remove->context": [
+"crates/forge-app/src/remove.rs:11"
+],
+"remove->exit": [
+"crates/forge-app/src/remove.rs:12"
+],
+"remove->project": [
+"crates/forge-app/src/remove.rs:13"
+],
+"remove->writing": [
+"crates/forge-app/src/remove.rs:14"
+],
+"forge_yaml->exit": [
+"crates/forge-app/src/forge_yaml.rs:7"
+],
+"forge_yaml->project": [
+"crates/forge-app/src/forge_yaml.rs:8"
+],
+"check->context": [
+"crates/forge-app/src/check.rs:23"
+],
+"check->exit": [
+"crates/forge-app/src/check.rs:24"
+],
+"check->project": [
+"crates/forge-app/src/check.rs:25"
+],
+"check->servers": [
+"crates/forge-app/src/check.rs:26"
+],
+"check->status": [
+"crates/forge-app/src/check.rs:27"
+],
+"check->wiring": [
+"crates/forge-app/src/check.rs:28"
+],
+"analysis->check": [
+"crates/forge-app/src/analysis.rs:16"
+],
+"analysis->context": [
+"crates/forge-app/src/analysis.rs:17"
+],
+"analysis->exit": [
+"crates/forge-app/src/analysis.rs:18"
+],
+"analysis->pipeline": [
+"crates/forge-app/src/analysis.rs:19"
+],
+"analysis->project": [
+"crates/forge-app/src/analysis.rs:20"
+],
+"analysis->wiring": [
+"crates/forge-app/src/analysis.rs:21",
+"crates/forge-app/src/analysis.rs:50"
+],
+"audit->analysis": [
+"crates/forge-app/src/audit.rs:20"
+],
+"audit->wiring": [
+"crates/forge-app/src/audit.rs:21"
+],
+"writing->context": [
+"crates/forge-app/src/writing.rs:6"
+],
+"writing->exit": [
+"crates/forge-app/src/writing.rs:7"
+],
+"writing->port": [
+"crates/forge-app/src/writing.rs:8"
+],
+"writing->report::sources": [
+"crates/forge-app/src/writing.rs:9"
+],
+"writing->report::text": [
+"crates/forge-app/src/writing.rs:26"
+],
+"wiring->environments": [
+"crates/forge-app/src/wiring.rs:32",
+"crates/forge-app/src/wiring.rs:137",
+"crates/forge-app/src/wiring.rs:222"
+],
+"wiring->context": [
+"crates/forge-app/src/wiring.rs:148"
+],
+"status->analysis": [
+"crates/forge-app/src/status.rs:10"
+],
+"status->context": [
+"crates/forge-app/src/status.rs:11"
+],
+"status->exit": [
+"crates/forge-app/src/status.rs:12"
+],
+"status->hook::notes": [
+"crates/forge-app/src/status.rs:13"
+],
+"status->project": [
+"crates/forge-app/src/status.rs:14"
+],
+"status->report": [
+"crates/forge-app/src/status.rs:15"
+],
+"status->report::sources": [
+"crates/forge-app/src/status.rs:16"
+],
+"status->writing": [
+"crates/forge-app/src/status.rs:17"
+],
+"status->pipeline": [
+"crates/forge-app/src/status.rs:55"
+],
+"status->audit": [
+"crates/forge-app/src/status.rs:60",
+"crates/forge-app/src/status.rs:93",
+"crates/forge-app/src/status.rs:106"
+],
+"activate->context": [
+"crates/forge-app/src/activate.rs:15"
+],
+"activate->hook::store": [
+"crates/forge-app/src/activate.rs:16"
+],
+"activate->project": [
+"crates/forge-app/src/activate.rs:17",
+"crates/forge-app/src/activate.rs:107"
+],
+"activate->wiring": [
+"crates/forge-app/src/activate.rs:18"
+],
+"activate->exec": [
+"crates/forge-app/src/activate.rs:110"
+],
+"activate->check": [
+"crates/forge-app/src/activate.rs:133"
+],
+"activate->status": [
+"crates/forge-app/src/activate.rs:133"
+],
+"project->context": [
+"crates/forge-app/src/project.rs:18"
+],
+"project->exit": [
+"crates/forge-app/src/project.rs:19"
+],
+"project->wiring": [
+"crates/forge-app/src/project.rs:234"
+],
+"exit->port": [
+"crates/forge-app/src/exit.rs:7"
+],
+"pipeline->context": [
+"crates/forge-app/src/pipeline.rs:31"
+],
+"pipeline->exit": [
+"crates/forge-app/src/pipeline.rs:32"
+],
+"pipeline->project": [
+"crates/forge-app/src/pipeline.rs:33"
+],
+"pipeline->wiring": [
+"crates/forge-app/src/pipeline.rs:34"
+],
+"pipeline->host::hooks": [
+"crates/forge-app/src/pipeline.rs:70"
+],
+"pipeline->host": [
+"crates/forge-app/src/pipeline.rs:74"
+],
+"context->port": [
+"crates/forge-app/src/context.rs:10"
+],
+"capability->catalogue": [
+"crates/forge-app/src/capability.rs:8"
+],
+"capability->context": [
+"crates/forge-app/src/capability.rs:9"
+],
+"capability->exit": [
+"crates/forge-app/src/capability.rs:10"
+],
+"capability->project": [
+"crates/forge-app/src/capability.rs:11"
+],
+"apply::ask->apply": [
+"crates/forge-app/src/apply/ask.rs:16"
+],
+"apply::ask->context": [
+"crates/forge-app/src/apply/ask.rs:17"
+],
+"apply::ask->exit": [
+"crates/forge-app/src/apply/ask.rs:18"
+],
+"apply::ask->port": [
+"crates/forge-app/src/apply/ask.rs:19"
+],
+"apply::ask->project": [
+"crates/forge-app/src/apply/ask.rs:20",
+"crates/forge-app/src/apply/ask.rs:64"
+],
+"apply->analysis": [
+"crates/forge-app/src/apply/mod.rs:15"
+],
+"apply->context": [
+"crates/forge-app/src/apply/mod.rs:16"
+],
+"apply->exit": [
+"crates/forge-app/src/apply/mod.rs:17"
+],
+"apply->forge_yaml": [
+"crates/forge-app/src/apply/mod.rs:18"
+],
+"apply->hook::notes": [
+"crates/forge-app/src/apply/mod.rs:19"
+],
+"apply->port": [
+"crates/forge-app/src/apply/mod.rs:20"
+],
+"apply->project": [
+"crates/forge-app/src/apply/mod.rs:21"
+],
+"apply->pipeline": [
+"crates/forge-app/src/apply/mod.rs:240"
+],
+"apply::tour->apply": [
+"crates/forge-app/src/apply/tour.rs:11"
+],
+"apply::tour->analysis": [
+"crates/forge-app/src/apply/tour.rs:12"
+],
+"apply::tour->forge_yaml": [
+"crates/forge-app/src/apply/tour.rs:13"
+],
+"apply::tour->port": [
+"crates/forge-app/src/apply/tour.rs:14"
+],
+"apply::tour->report::sources": [
+"crates/forge-app/src/apply/tour.rs:75"
+],
+"apply::tour->apply::round": [
+"crates/forge-app/src/apply/tour.rs:214"
+],
+"apply::round->apply::tour": [
+"crates/forge-app/src/apply/round.rs:9"
+],
+"apply::round->analysis": [
+"crates/forge-app/src/apply/round.rs:11"
+],
+"apply::round->context": [
+"crates/forge-app/src/apply/round.rs:12"
+],
+"apply::round->exit": [
+"crates/forge-app/src/apply/round.rs:13"
+],
+"apply::round->forge_yaml": [
+"crates/forge-app/src/apply/round.rs:14"
+],
+"apply::round->port": [
+"crates/forge-app/src/apply/round.rs:15"
+],
+"apply::round->project": [
+"crates/forge-app/src/apply/round.rs:16"
+],
+"apply::round->writing": [
+"crates/forge-app/src/apply/round.rs:17"
+],
+"apply::round->report::unified": [
+"crates/forge-app/src/apply/round.rs:144"
+],
+"apply::round->status": [
+"crates/forge-app/src/apply/round.rs:251",
+"crates/forge-app/src/apply/round.rs:251"
+],
+"apply::round->audit": [
+"crates/forge-app/src/apply/round.rs:251"
+],
+"host::transcript->host": [
+"crates/forge-app/src/host/transcript.rs:8",
+"crates/forge-app/src/host/transcript.rs:9",
+"crates/forge-app/src/host/transcript.rs:11"
+],
+"host::wire->hook::event": [
+"crates/forge-app/src/host/wire.rs:14"
+],
+"host::wire->hook::response": [
+"crates/forge-app/src/host/wire.rs:18"
+],
+"host::wire->host": [
+"crates/forge-app/src/host/wire.rs:19",
+"crates/forge-app/src/host/wire.rs:86",
+"crates/forge-app/src/host/wire.rs:104"
+],
+"pack::rules->pack::test": [
+"crates/forge-app/src/pack/rules.rs:12"
+],
+"pack::rules->project": [
+"crates/forge-app/src/pack/rules.rs:14"
+],
+"pack::policy->pack::files": [
+"crates/forge-app/src/pack/policy.rs:19"
+],
+"pack::policy->context": [
+"crates/forge-app/src/pack/policy.rs:21"
+],
+"pack::policy->host": [
+"crates/forge-app/src/pack/policy.rs:67",
+"crates/forge-app/src/pack/policy.rs:75",
+"crates/forge-app/src/pack/policy.rs:100"
+],
+"pack::test->pack::catalogue": [
+"crates/forge-app/src/pack/test.rs:16"
+],
+"pack::test->pack::policy": [
+"crates/forge-app/src/pack/test.rs:17"
+],
+"pack::test->context": [
+"crates/forge-app/src/pack/test.rs:19"
+],
+"pack::test->exit": [
+"crates/forge-app/src/pack/test.rs:20"
+],
+"pack->context": [
+"crates/forge-app/src/pack/mod.rs:24"
+],
+"pack->exit": [
+"crates/forge-app/src/pack/mod.rs:25"
+],
+"pack->project": [
+"crates/forge-app/src/pack/mod.rs:26"
+],
+"pack->status": [
+"crates/forge-app/src/pack/mod.rs:27"
+],
+"pack::catalogue->pack::files": [
+"crates/forge-app/src/pack/catalogue.rs:10"
+],
+"pack::catalogue->catalogue": [
+"crates/forge-app/src/pack/catalogue.rs:12"
+],
+"pack::catalogue->context": [
+"crates/forge-app/src/pack/catalogue.rs:13"
+],
+"pack::project->pack": [
+"crates/forge-app/src/pack/project.rs:15"
+],
+"pack::project->project": [
+"crates/forge-app/src/pack/project.rs:16"
+],
+"pack::project->status": [
+"crates/forge-app/src/pack/project.rs:17"
+],
+"pack::install->pack::files": [
+"crates/forge-app/src/pack/install.rs:16"
+],
+"pack::install->wiring": [
+"crates/forge-app/src/pack/install.rs:18"
+],
+"pack::judge->pack::files": [
+"crates/forge-app/src/pack/judge.rs:22"
+],
+"pack::judge->pack::install": [
+"crates/forge-app/src/pack/judge.rs:23"
+],
+"pack::judge->pack::project": [
+"crates/forge-app/src/pack/judge.rs:24"
+],
+"pack::judge->check": [
+"crates/forge-app/src/pack/judge.rs:26"
+],
+"pack::judge->exit": [
+"crates/forge-app/src/pack/judge.rs:27"
+],
+"pack::judge->project": [
+"crates/forge-app/src/pack/judge.rs:28"
+],
+"report::sources::rules->report": [
+"crates/forge-app/src/report/sources/rules.rs:14"
+],
+"report::sources::tools->report::sources": [
+"crates/forge-app/src/report/sources/tools.rs:11"
+],
+"report::sources::tools->report": [
+"crates/forge-app/src/report/sources/tools.rs:12"
+],
+"report::sources->report::unified": [
+"crates/forge-app/src/report/sources/mod.rs:19"
+],
+"report::sources->context": [
+"crates/forge-app/src/report/sources/mod.rs:24"
+],
+"report::sources->pipeline": [
+"crates/forge-app/src/report/sources/mod.rs:25"
+],
+"report::sources->project": [
+"crates/forge-app/src/report/sources/mod.rs:26"
+],
+"report::sources->audit": [
+"crates/forge-app/src/report/sources/mod.rs:39"
+],
+"report::sources->wiring": [
+"crates/forge-app/src/report/sources/mod.rs:43"
+],
+"report::sources::machine->catalogue": [
+"crates/forge-app/src/report/sources/machine.rs:15"
+],
+"report::sources::machine->report": [
+"crates/forge-app/src/report/sources/machine.rs:16",
+"crates/forge-app/src/report/sources/machine.rs:43",
+"crates/forge-app/src/report/sources/machine.rs:54"
+],
+"hook::cache->hook::error": [
+"crates/forge-app/src/hook/cache.rs:21"
+],
+"hook::cache->hook::store": [
+"crates/forge-app/src/hook/cache.rs:22"
+],
+"hook::cache->project": [
+"crates/forge-app/src/hook/cache.rs:23"
+],
+"hook::notes->hook::error": [
+"crates/forge-app/src/hook/notes.rs:12"
+],
+"hook::notes->hook::store": [
+"crates/forge-app/src/hook/notes.rs:13",
+"crates/forge-app/src/hook/notes.rs:100"
+],
+"hook::review->hook::budgets": [
+"crates/forge-app/src/hook/review.rs:11"
+],
+"hook::review->hook::event": [
+"crates/forge-app/src/hook/review.rs:12"
+],
+"hook::review->hook::response": [
+"crates/forge-app/src/hook/review.rs:13"
+],
+"hook::review->host": [
+"crates/forge-app/src/hook/review.rs:182"
+],
+"hook::statusline->hook::scope": [
+"crates/forge-app/src/hook/statusline.rs:11"
+],
+"hook::statusline->hook::turn": [
+"crates/forge-app/src/hook/statusline.rs:12"
+],
+"hook::statusline->host::wire": [
+"crates/forge-app/src/hook/statusline.rs:23"
+],
+"hook::store->hook::error": [
+"crates/forge-app/src/hook/store.rs:18"
+],
+"hook::store->hook::event": [
+"crates/forge-app/src/hook/store.rs:19"
+],
+"hook::store->hook::response": [
+"crates/forge-app/src/hook/store.rs:20"
+],
+"hook::store->hook::review": [
+"crates/forge-app/src/hook/store.rs:21"
+],
+"hook::store->hook::turn": [
+"crates/forge-app/src/hook/store.rs:22"
+],
+"hook::turn->hook::budgets": [
+"crates/forge-app/src/hook/turn.rs:12"
+],
+"hook::turn->hook::error": [
+"crates/forge-app/src/hook/turn.rs:13"
+],
+"hook::turn->hook::event": [
+"crates/forge-app/src/hook/turn.rs:14"
+],
+"hook::scope->hook::event": [
+"crates/forge-app/src/hook/scope.rs:13"
+],
+"hook::scope->hook::notes": [
+"crates/forge-app/src/hook/scope.rs:14"
+],
+"hook::scope->hook::store": [
+"crates/forge-app/src/hook/scope.rs:15"
+],
+"hook::scope->project": [
+"crates/forge-app/src/hook/scope.rs:18"
+],
+"hook->context": [
+"crates/forge-app/src/hook/mod.rs:29"
+],
+"hook->hook::budgets": [
+"crates/forge-app/src/hook/mod.rs:32"
+],
+"hook->hook::decide": [
+"crates/forge-app/src/hook/mod.rs:33",
+"crates/forge-app/src/hook/mod.rs:41"
+],
+"hook->hook::error": [
+"crates/forge-app/src/hook/mod.rs:34"
+],
+"hook->hook::event": [
+"crates/forge-app/src/hook/mod.rs:35",
+"crates/forge-app/src/hook/mod.rs:42"
+],
+"hook->hook::notes": [
+"crates/forge-app/src/hook/mod.rs:36"
+],
+"hook->hook::scope": [
+"crates/forge-app/src/hook/mod.rs:37",
+"crates/forge-app/src/hook/mod.rs:47"
+],
+"hook->hook::statusline": [
+"crates/forge-app/src/hook/mod.rs:38"
+],
+"hook->host::wire": [
+"crates/forge-app/src/hook/mod.rs:39",
+"crates/forge-app/src/hook/mod.rs:86",
+"crates/forge-app/src/hook/mod.rs:90"
+],
+"hook->hook::response": [
+"crates/forge-app/src/hook/mod.rs:43"
+],
+"hook->hook::review": [
+"crates/forge-app/src/hook/mod.rs:44"
+],
+"hook->hook::runtime": [
+"crates/forge-app/src/hook/mod.rs:45"
+],
+"hook->hook::runtime::planning": [
+"crates/forge-app/src/hook/mod.rs:46"
+],
+"hook::snapshot->hook::budgets": [
+"crates/forge-app/src/hook/snapshot.rs:13"
+],
+"hook::snapshot->hook::error": [
+"crates/forge-app/src/hook/snapshot.rs:14"
+],
+"hook::snapshot->hook::store": [
+"crates/forge-app/src/hook/snapshot.rs:15"
+],
+"hook::snapshot->hook::turn": [
+"crates/forge-app/src/hook/snapshot.rs:16"
+],
+"hook::decide::agents->hook::cache": [
+"crates/forge-app/src/hook/decide/agents.rs:5"
+],
+"hook::decide::agents->hook::event": [
+"crates/forge-app/src/hook/decide/agents.rs:6"
+],
+"hook::decide::agents->hook::response": [
+"crates/forge-app/src/hook/decide/agents.rs:7"
+],
+"hook::decide::agents->hook::review": [
+"crates/forge-app/src/hook/decide/agents.rs:8"
+],
+"hook::decide::agents->host::wire": [
+"crates/forge-app/src/hook/decide/agents.rs:9"
+],
+"hook::decide::agents->hook::decide::ask": [
+"crates/forge-app/src/hook/decide/agents.rs:160"
+],
+"hook::decide::ask->hook::event": [
+"crates/forge-app/src/hook/decide/ask.rs:5"
+],
+"hook::decide::ask->hook::response": [
+"crates/forge-app/src/hook/decide/ask.rs:6"
+],
+"hook::decide::ask->hook::review": [
+"crates/forge-app/src/hook/decide/ask.rs:7",
+"crates/forge-app/src/hook/decide/ask.rs:48"
+],
+"hook::decide::events->hook::budgets": [
+"crates/forge-app/src/hook/decide/events.rs:11"
+],
+"hook::decide::events->hook::cache": [
+"crates/forge-app/src/hook/decide/events.rs:12"
+],
+"hook::decide::events->hook::event": [
+"crates/forge-app/src/hook/decide/events.rs:13"
+],
+"hook::decide::events->hook::response": [
+"crates/forge-app/src/hook/decide/events.rs:14"
+],
+"hook::decide::events->hook::scope": [
+"crates/forge-app/src/hook/decide/events.rs:15"
+],
+"hook::decide::events->hook::snapshot": [
+"crates/forge-app/src/hook/decide/events.rs:16"
+],
+"hook::decide::events->hook::turn": [
+"crates/forge-app/src/hook/decide/events.rs:17"
+],
+"hook::decide::stop->hook::decide::events": [
+"crates/forge-app/src/hook/decide/stop.rs:3"
+],
+"hook::decide::stop->hook::event": [
+"crates/forge-app/src/hook/decide/stop.rs:5"
+],
+"hook::decide::stop->hook::response": [
+"crates/forge-app/src/hook/decide/stop.rs:6"
+],
+"hook::decide::stop->hook::turn": [
+"crates/forge-app/src/hook/decide/stop.rs:7"
+],
+"hook::decide::stop->hook::decide::norms": [
+"crates/forge-app/src/hook/decide/stop.rs:29"
+],
+"hook::decide::post->hook::decide::events": [
+"crates/forge-app/src/hook/decide/post.rs:8"
+],
+"hook::decide::post->hook::event": [
+"crates/forge-app/src/hook/decide/post.rs:10"
+],
+"hook::decide::post->hook::response": [
+"crates/forge-app/src/hook/decide/post.rs:11"
+],
+"hook::decide::post->hook::review": [
+"crates/forge-app/src/hook/decide/post.rs:12"
+],
+"hook::decide::post->hook::store": [
+"crates/forge-app/src/hook/decide/post.rs:13"
+],
+"hook::decide::post->hook::turn": [
+"crates/forge-app/src/hook/decide/post.rs:14"
+],
+"hook::decide::post->hook::decide::norms": [
+"crates/forge-app/src/hook/decide/post.rs:181"
+],
+"hook::decide::norms->hook::cache": [
+"crates/forge-app/src/hook/decide/norms.rs:7"
+],
+"hook::decide->hook::budgets": [
+"crates/forge-app/src/hook/decide/mod.rs:23"
+],
+"hook::decide->hook::cache": [
+"crates/forge-app/src/hook/decide/mod.rs:24",
+"crates/forge-app/src/hook/decide/mod.rs:100"
+],
+"hook::decide->hook::error": [
+"crates/forge-app/src/hook/decide/mod.rs:25"
+],
+"hook::decide->hook::event": [
+"crates/forge-app/src/hook/decide/mod.rs:26"
+],
+"hook::decide->hook::response": [
+"crates/forge-app/src/hook/decide/mod.rs:27"
+],
+"hook::decide->hook::review": [
+"crates/forge-app/src/hook/decide/mod.rs:28"
+],
+"hook::decide->hook::scope": [
+"crates/forge-app/src/hook/decide/mod.rs:29"
+],
+"hook::decide->hook::snapshot": [
+"crates/forge-app/src/hook/decide/mod.rs:30"
+],
+"hook::decide->hook::store": [
+"crates/forge-app/src/hook/decide/mod.rs:31"
+],
+"hook::decide->hook::turn": [
+"crates/forge-app/src/hook/decide/mod.rs:32"
+],
+"hook::decide->activate": [
+"crates/forge-app/src/hook/decide/mod.rs:114",
+"crates/forge-app/src/hook/decide/mod.rs:127"
+],
+"hook::decide::pre->hook::decide::ask": [
+"crates/forge-app/src/hook/decide/pre.rs:13"
+],
+"hook::decide::pre->hook::decide::events": [
+"crates/forge-app/src/hook/decide/pre.rs:14",
+"crates/forge-app/src/hook/decide/pre.rs:43"
+],
+"hook::decide::pre->hook::cache": [
+"crates/forge-app/src/hook/decide/pre.rs:16"
+],
+"hook::decide::pre->hook::error": [
+"crates/forge-app/src/hook/decide/pre.rs:17"
+],
+"hook::decide::pre->hook::event": [
+"crates/forge-app/src/hook/decide/pre.rs:18"
+],
+"hook::decide::pre->hook::response": [
+"crates/forge-app/src/hook/decide/pre.rs:19"
+],
+"hook::decide::pre->hook::store": [
+"crates/forge-app/src/hook/decide/pre.rs:20"
+],
+"hook::decide::pre->check": [
+"crates/forge-app/src/hook/decide/pre.rs:104"
+],
+"hook::decide::pre->exit": [
+"crates/forge-app/src/hook/decide/pre.rs:111"
+],
+"hook::decide::pre->hook::decide::agents": [
+"crates/forge-app/src/hook/decide/pre.rs:266",
+"crates/forge-app/src/hook/decide/pre.rs:266"
+],
+"hook::runtime::types->hook::runtime": [
+"crates/forge-app/src/hook/runtime/types.rs:22"
+],
+"hook::runtime::types->hook::decide": [
+"crates/forge-app/src/hook/runtime/types.rs:23"
+],
+"hook::runtime::types->hook::error": [
+"crates/forge-app/src/hook/runtime/types.rs:24"
+],
+"hook::runtime::types->hook::scope": [
+"crates/forge-app/src/hook/runtime/types.rs:25"
+],
+"hook::runtime::types->hook::store": [
+"crates/forge-app/src/hook/runtime/types.rs:26"
+],
+"hook::runtime::types->hook::turn": [
+"crates/forge-app/src/hook/runtime/types.rs:27"
+],
+"hook::runtime::checks->hook::runtime::planning": [
+"crates/forge-app/src/hook/runtime/checks.rs:11"
+],
+"hook::runtime::checks->check": [
+"crates/forge-app/src/hook/runtime/checks.rs:12"
+],
+"hook::runtime::checks->hook::decide": [
+"crates/forge-app/src/hook/runtime/checks.rs:13"
+],
+"hook::runtime::checks->hook::error": [
+"crates/forge-app/src/hook/runtime/checks.rs:14"
+],
+"hook::runtime::checks->hook::store": [
+"crates/forge-app/src/hook/runtime/checks.rs:15"
+],
+"hook::runtime::checks->hook::turn": [
+"crates/forge-app/src/hook/runtime/checks.rs:16"
+],
+"hook::runtime::effects->hook::decide": [
+"crates/forge-app/src/hook/runtime/effects.rs:11"
+],
+"hook::runtime::effects->hook::error": [
+"crates/forge-app/src/hook/runtime/effects.rs:12"
+],
+"hook::runtime->hook::budgets": [
+"crates/forge-app/src/hook/runtime/mod.rs:37"
+],
+"hook::runtime->hook::cache": [
+"crates/forge-app/src/hook/runtime/mod.rs:38",
+"crates/forge-app/src/hook/runtime/mod.rs:39"
+],
+"hook::runtime->hook::decide": [
+"crates/forge-app/src/hook/runtime/mod.rs:40",
+"crates/forge-app/src/hook/runtime/mod.rs:214",
+"crates/forge-app/src/hook/runtime/mod.rs:215"
+],
+"hook::runtime->hook::error": [
+"crates/forge-app/src/hook/runtime/mod.rs:44"
+],
+"hook::runtime->hook::event": [
+"crates/forge-app/src/hook/runtime/mod.rs:45"
+],
+"hook::runtime->hook::scope": [
+"crates/forge-app/src/hook/runtime/mod.rs:46"
+],
+"hook::runtime->hook::snapshot": [
+"crates/forge-app/src/hook/runtime/mod.rs:47"
+],
+"hook::runtime->hook::store": [
+"crates/forge-app/src/hook/runtime/mod.rs:48"
+],
+"hook::runtime->hook::turn": [
+"crates/forge-app/src/hook/runtime/mod.rs:49"
+],
+"hook::runtime->host::transcript": [
+"crates/forge-app/src/hook/runtime/mod.rs:163"
+],
+"hook::runtime->host::wire": [
+"crates/forge-app/src/hook/runtime/mod.rs:396"
+],
+"hook::runtime->wiring": [
+"crates/forge-app/src/hook/runtime/mod.rs:497",
+"crates/forge-app/src/hook/runtime/mod.rs:498",
+"crates/forge-app/src/hook/runtime/mod.rs:499"
+],
+"hook::runtime->activate": [
+"crates/forge-app/src/hook/runtime/mod.rs:500",
+"crates/forge-app/src/hook/runtime/mod.rs:502"
+],
+"hook::runtime->exec": [
+"crates/forge-app/src/hook/runtime/mod.rs:512"
+],
+"hook::runtime::planning->context": [
+"crates/forge-app/src/hook/runtime/planning.rs:18"
+],
+"hook::runtime::planning->hook::cache": [
+"crates/forge-app/src/hook/runtime/planning.rs:19"
+],
+"hook::runtime::planning->hook::error": [
+"crates/forge-app/src/hook/runtime/planning.rs:20"
+],
+"hook::runtime::planning->hook::scope": [
+"crates/forge-app/src/hook/runtime/planning.rs:21"
+],
+"hook::runtime::planning->project": [
+"crates/forge-app/src/hook/runtime/planning.rs:22",
+"crates/forge-app/src/hook/runtime/planning.rs:54"
+],
+"hook::runtime::catalogues->hook::runtime": [
+"crates/forge-app/src/hook/runtime/catalogues.rs:9"
+],
+"hook::runtime::catalogues->catalogue": [
+"crates/forge-app/src/hook/runtime/catalogues.rs:10"
+],
+"hook::runtime::catalogues->hook::decide": [
+"crates/forge-app/src/hook/runtime/catalogues.rs:11"
+],
+"hook::runtime::catalogues->hook::error": [
+"crates/forge-app/src/hook/runtime/catalogues.rs:12"
+],
+"hook::runtime::catalogues->hook::turn": [
+"crates/forge-app/src/hook/runtime/catalogues.rs:13"
+],
+"hook::runtime::edits->hook::runtime": [
+"crates/forge-app/src/hook/runtime/edits.rs:9"
+],
+"hook::runtime::edits->hook::runtime::checks": [
+"crates/forge-app/src/hook/runtime/edits.rs:10"
+],
+"hook::runtime::edits->hook::decide": [
+"crates/forge-app/src/hook/runtime/edits.rs:11"
+],
+"hook::runtime::edits->hook::error": [
+"crates/forge-app/src/hook/runtime/edits.rs:12"
+],
+"hook::runtime::edits->hook::turn": [
+"crates/forge-app/src/hook/runtime/edits.rs:13"
+]
+}
+},
+"forge-apply": {
+"mods": {
+"artifact": "crates/forge-apply/src/artifact.rs",
+"(root)": "crates/forge-apply/src/lib.rs",
+"write": "crates/forge-apply/src/write.rs",
+"place": "crates/forge-apply/src/place.rs",
+"change": "crates/forge-apply/src/change.rs",
+"actual": "crates/forge-apply/src/actual.rs",
+"record": "crates/forge-apply/src/record.rs",
+"desired::commit": "crates/forge-apply/src/desired/commit.rs",
+"desired::tools": "crates/forge-apply/src/desired/tools.rs",
+"desired::formatters": "crates/forge-apply/src/desired/formatters.rs",
+"desired::norms": "crates/forge-apply/src/desired/norms.rs",
+"desired": "crates/forge-apply/src/desired/mod.rs",
+"desired::meta": "crates/forge-apply/src/desired/meta.rs",
+"setup::edit": "crates/forge-apply/src/setup/edit.rs",
+"setup::propose": "crates/forge-apply/src/setup/propose.rs",
+"setup": "crates/forge-apply/src/setup/mod.rs",
+"diff::includes": "crates/forge-apply/src/diff/includes.rs",
+"diff::files": "crates/forge-apply/src/diff/files.rs",
+"diff::entries": "crates/forge-apply/src/diff/entries.rs",
+"diff": "crates/forge-apply/src/diff/mod.rs",
+"diff::blocks": "crates/forge-apply/src/diff/blocks.rs",
+"edit": "crates/forge-apply/src/edit/mod.rs",
+"edit::block": "crates/forge-apply/src/edit/block.rs"
+},
+"edges": {
+"artifact": [
+"place",
+"record"
+],
+"write": [
+"artifact",
+"change",
+"place",
+"record"
+],
+"change": [
+"artifact",
+"place",
+"record"
+],
+"actual": [
+"place"
+],
+"record": [
+"artifact",
+"place"
+],
+"desired::commit": [
+"actual",
+"artifact",
+"place"
+],
+"desired::tools": [
+"actual",
+"artifact",
+"place"
+],
+"desired": [
+"actual",
+"artifact",
+"place"
+],
+"desired::meta": [
+"desired",
+"record"
+],
+"setup::edit": [
+"place"
+],
+"setup::propose": [
+"actual",
+"change",
+"place",
+"setup::edit"
+],
+"setup": [
+"actual",
+"artifact",
+"change",
+"place",
+"write"
+],
+"diff::includes": [
+"artifact",
+"change",
+"place",
+"record"
+],
+"diff::files": [
+"artifact",
+"change",
+"place",
+"record"
+],
+"diff::entries": [
+"artifact",
+"change",
+"place",
+"record"
+],
+"diff": [
+"actual",
+"artifact",
+"change",
+"place",
+"record"
+],
+"diff::blocks": [
+"artifact",
+"change",
+"edit::block",
+"record"
+],
+"edit::block": [
+"artifact"
+]
+},
+"ev": {
+"artifact->place": [
+"crates/forge-apply/src/artifact.rs:9"
+],
+"artifact->record": [
+"crates/forge-apply/src/artifact.rs:10"
+],
+"write->artifact": [
+"crates/forge-apply/src/write.rs:9"
+],
+"write->change": [
+"crates/forge-apply/src/write.rs:10"
+],
+"write->place": [
+"crates/forge-apply/src/write.rs:11"
+],
+"write->record": [
+"crates/forge-apply/src/write.rs:12"
+],
+"change->artifact": [
+"crates/forge-apply/src/change.rs:11"
+],
+"change->place": [
+"crates/forge-apply/src/change.rs:12"
+],
+"change->record": [
+"crates/forge-apply/src/change.rs:13"
+],
+"actual->place": [
+"crates/forge-apply/src/actual.rs:7"
+],
+"record->artifact": [
+"crates/forge-apply/src/record.rs:12"
+],
+"record->place": [
+"crates/forge-apply/src/record.rs:13",
+"crates/forge-apply/src/record.rs:309",
+"crates/forge-apply/src/record.rs:309"
+],
+"desired::commit->actual": [
+"crates/forge-apply/src/desired/commit.rs:7"
+],
+"desired::commit->artifact": [
+"crates/forge-apply/src/desired/commit.rs:8"
+],
+"desired::commit->place": [
+"crates/forge-apply/src/desired/commit.rs:9"
+],
+"desired::tools->actual": [
+"crates/forge-apply/src/desired/tools.rs:14"
+],
+"desired::tools->artifact": [
+"crates/forge-apply/src/desired/tools.rs:15"
+],
+"desired::tools->place": [
+"crates/forge-apply/src/desired/tools.rs:16"
+],
+"desired->actual": [
+"crates/forge-apply/src/desired/mod.rs:23"
+],
+"desired->artifact": [
+"crates/forge-apply/src/desired/mod.rs:24"
+],
+"desired->place": [
+"crates/forge-apply/src/desired/mod.rs:25"
+],
+"desired::meta->desired": [
+"crates/forge-apply/src/desired/meta.rs:13"
+],
+"desired::meta->record": [
+"crates/forge-apply/src/desired/meta.rs:14"
+],
+"setup::edit->place": [
+"crates/forge-apply/src/setup/edit.rs:9"
+],
+"setup::propose->setup::edit": [
+"crates/forge-apply/src/setup/propose.rs:13"
+],
+"setup::propose->actual": [
+"crates/forge-apply/src/setup/propose.rs:15"
+],
+"setup::propose->change": [
+"crates/forge-apply/src/setup/propose.rs:16"
+],
+"setup::propose->place": [
+"crates/forge-apply/src/setup/propose.rs:17"
+],
+"setup->actual": [
+"crates/forge-apply/src/setup/mod.rs:22"
+],
+"setup->artifact": [
+"crates/forge-apply/src/setup/mod.rs:23"
+],
+"setup->change": [
+"crates/forge-apply/src/setup/mod.rs:24"
+],
+"setup->place": [
+"crates/forge-apply/src/setup/mod.rs:25"
+],
+"setup->write": [
+"crates/forge-apply/src/setup/mod.rs:26"
+],
+"diff::includes->artifact": [
+"crates/forge-apply/src/diff/includes.rs:6"
+],
+"diff::includes->change": [
+"crates/forge-apply/src/diff/includes.rs:7"
+],
+"diff::includes->place": [
+"crates/forge-apply/src/diff/includes.rs:8"
+],
+"diff::includes->record": [
+"crates/forge-apply/src/diff/includes.rs:9"
+],
+"diff::files->artifact": [
+"crates/forge-apply/src/diff/files.rs:6"
+],
+"diff::files->change": [
+"crates/forge-apply/src/diff/files.rs:7"
+],
+"diff::files->place": [
+"crates/forge-apply/src/diff/files.rs:8"
+],
+"diff::files->record": [
+"crates/forge-apply/src/diff/files.rs:9"
+],
+"diff::entries->artifact": [
+"crates/forge-apply/src/diff/entries.rs:6"
+],
+"diff::entries->change": [
+"crates/forge-apply/src/diff/entries.rs:7"
+],
+"diff::entries->place": [
+"crates/forge-apply/src/diff/entries.rs:8"
+],
+"diff::entries->record": [
+"crates/forge-apply/src/diff/entries.rs:9"
+],
+"diff->actual": [
+"crates/forge-apply/src/diff/mod.rs:15"
+],
+"diff->artifact": [
+"crates/forge-apply/src/diff/mod.rs:16"
+],
+"diff->change": [
+"crates/forge-apply/src/diff/mod.rs:17"
+],
+"diff->place": [
+"crates/forge-apply/src/diff/mod.rs:18"
+],
+"diff->record": [
+"crates/forge-apply/src/diff/mod.rs:19"
+],
+"diff::blocks->artifact": [
+"crates/forge-apply/src/diff/blocks.rs:4"
+],
+"diff::blocks->change": [
+"crates/forge-apply/src/diff/blocks.rs:5"
+],
+"diff::blocks->edit::block": [
+"crates/forge-apply/src/diff/blocks.rs:6"
+],
+"diff::blocks->record": [
+"crates/forge-apply/src/diff/blocks.rs:7"
+],
+"edit::block->artifact": [
+"crates/forge-apply/src/edit/block.rs:6"
+]
+}
+},
+"forge-capabilities": {
+"mods": {
+"gates": "crates/forge-capabilities/src/gates.rs",
+"session": "crates/forge-capabilities/src/session.rs",
+"selector": "crates/forge-capabilities/src/selector.rs",
+"error": "crates/forge-capabilities/src/error.rs",
+"triggers": "crates/forge-capabilities/src/triggers.rs",
+"config": "crates/forge-capabilities/src/config.rs",
+"log": "crates/forge-capabilities/src/log.rs",
+"(root)": "crates/forge-capabilities/src/lib.rs",
+"store": "crates/forge-capabilities/src/store.rs",
+"digest": "crates/forge-capabilities/src/digest.rs",
+"deliver": "crates/forge-capabilities/src/deliver.rs",
+"select": "crates/forge-capabilities/src/select.rs",
+"use_cmd": "crates/forge-capabilities/src/use_cmd.rs"
+},
+"edges": {
+"session": [
+"deliver",
+"digest",
+"gates",
+"log",
+"select",
+"selector",
+"store",
+"triggers"
+],
+"selector": [
+"config",
+"digest",
+"error",
+"store"
+],
+"triggers": [
+"digest",
+"error"
+],
+"config": [
+"digest",
+"error"
+],
+"log": [
+"error",
+"select"
+],
+"store": [
+"error"
+],
+"deliver": [
+"gates"
+],
+"select": [
+"digest",
+"selector"
+],
+"use_cmd": [
+"gates"
+]
+},
+"ev": {
+"session->deliver": [
+"crates/forge-capabilities/src/session.rs:16"
+],
+"session->digest": [
+"crates/forge-capabilities/src/session.rs:17"
+],
+"session->gates": [
+"crates/forge-capabilities/src/session.rs:18"
+],
+"session->log": [
+"crates/forge-capabilities/src/session.rs:19"
+],
+"session->select": [
+"crates/forge-capabilities/src/session.rs:20"
+],
+"session->selector": [
+"crates/forge-capabilities/src/session.rs:21"
+],
+"session->store": [
+"crates/forge-capabilities/src/session.rs:22"
+],
+"session->triggers": [
+"crates/forge-capabilities/src/session.rs:23"
+],
+"selector->config": [
+"crates/forge-capabilities/src/selector.rs:13"
+],
+"selector->digest": [
+"crates/forge-capabilities/src/selector.rs:14"
+],
+"selector->error": [
+"crates/forge-capabilities/src/selector.rs:15"
+],
+"selector->store": [
+"crates/forge-capabilities/src/selector.rs:16"
+],
+"triggers->digest": [
+"crates/forge-capabilities/src/triggers.rs:11"
+],
+"triggers->error": [
+"crates/forge-capabilities/src/triggers.rs:12"
+],
+"config->digest": [
+"crates/forge-capabilities/src/config.rs:11"
+],
+"config->error": [
+"crates/forge-capabilities/src/config.rs:12"
+],
+"log->error": [
+"crates/forge-capabilities/src/log.rs:13"
+],
+"log->select": [
+"crates/forge-capabilities/src/log.rs:14"
+],
+"store->error": [
+"crates/forge-capabilities/src/store.rs:13"
+],
+"deliver->gates": [
+"crates/forge-capabilities/src/deliver.rs:12"
+],
+"select->digest": [
+"crates/forge-capabilities/src/select.rs:7"
+],
+"select->selector": [
+"crates/forge-capabilities/src/select.rs:8"
+],
+"use_cmd->gates": [
+"crates/forge-capabilities/src/use_cmd.rs:4"
+]
+}
+},
+"forge-check": {
+"mods": {
+"base_tree": "crates/forge-check/src/base_tree.rs",
+"outcome": "crates/forge-check/src/outcome.rs",
+"policy": "crates/forge-check/src/policy.rs",
+"scratch": "crates/forge-check/src/scratch.rs",
+"types": "crates/forge-check/src/types.rs",
+"settle": "crates/forge-check/src/settle.rs",
+"tools": "crates/forge-check/src/tools.rs",
+"error": "crates/forge-check/src/error.rs",
+"(root)": "crates/forge-check/src/lib.rs",
+"manifest": "crates/forge-check/src/manifest.rs",
+"run": "crates/forge-check/src/run.rs",
+"change": "crates/forge-check/src/change.rs",
+"catalogue": "crates/forge-check/src/catalogue.rs",
+"writes": "crates/forge-check/src/writes.rs",
+"exec::keys": "crates/forge-check/src/exec/keys.rs",
+"exec::pattern": "crates/forge-check/src/exec/pattern.rs",
+"exec::action": "crates/forge-check/src/exec/action.rs",
+"exec::shell": "crates/forge-check/src/exec/shell.rs",
+"exec::records": "crates/forge-check/src/exec/records.rs",
+"exec::files": "crates/forge-check/src/exec/files.rs",
+"exec": "crates/forge-check/src/exec/mod.rs",
+"exec::astgrep": "crates/forge-check/src/exec/astgrep.rs",
+"exec::filter": "crates/forge-check/src/exec/filter.rs",
+"exec::action::code": "crates/forge-check/src/exec/action/code.rs",
+"exec::action::check": "crates/forge-check/src/exec/action/check.rs",
+"exec::action::tool": "crates/forge-check/src/exec/action/tool.rs",
+"exec::action::fix": "crates/forge-check/src/exec/action/fix.rs",
+"exec::action::once": "crates/forge-check/src/exec/action/once.rs",
+"exec::files::related": "crates/forge-check/src/exec/files/related.rs",
+"exec::files::immutable": "crates/forge-check/src/exec/files/immutable.rs",
+"exec::files::pair": "crates/forge-check/src/exec/files/pair.rs",
+"exec::files::forbidden": "crates/forge-check/src/exec/files/forbidden.rs",
+"exec::files::sets": "crates/forge-check/src/exec/files/sets.rs",
+"exec::keys::tree": "crates/forge-check/src/exec/keys/tree.rs",
+"exec::keys::compare": "crates/forge-check/src/exec/keys/compare.rs",
+"exec::keys::require": "crates/forge-check/src/exec/keys/require.rs",
+"exec::keys::doc": "crates/forge-check/src/exec/keys/doc.rs",
+"exec::keys::ops": "crates/forge-check/src/exec/keys/ops.rs",
+"exec::keys::ops::values": "crates/forge-check/src/exec/keys/ops/values.rs",
+"exec::keys::ops::entries": "crates/forge-check/src/exec/keys/ops/entries.rs",
+"exec::keys::ops::versions": "crates/forge-check/src/exec/keys/ops/versions.rs",
+"exec::keys::ops::requirements": "crates/forge-check/src/exec/keys/ops/requirements.rs",
+"functions::locks": "crates/forge-check/src/functions/locks.rs",
+"functions": "crates/forge-check/src/functions/mod.rs",
+"functions::tests": "crates/forge-check/src/functions/tests.rs",
+"run::steps": "crates/forge-check/src/run/steps.rs",
+"run::plan": "crates/forge-check/src/run/plan.rs",
+"run::base": "crates/forge-check/src/run/base.rs",
+"run::finish": "crates/forge-check/src/run/finish.rs",
+"run::unit_data": "crates/forge-check/src/run/unit_data.rs",
+"run::jobs": "crates/forge-check/src/run/jobs.rs",
+"run::added": "crates/forge-check/src/run/added.rs"
+},
+"edges": {
+"base_tree": [
+"change"
+],
+"scratch": [
+"error"
+],
+"settle": [
+"outcome",
+"policy"
+],
+"run": [
+"change",
+"error",
+"exec",
+"manifest",
+"outcome",
+"policy",
+"scratch",
+"settle",
+"tools",
+"types",
+"writes"
+],
+"change": [
+"error",
+"policy"
+],
+"catalogue": [
+"exec::astgrep"
+],
+"writes": [
+"error"
+],
+"exec::keys": [
+"exec",
+"outcome"
+],
+"exec::pattern": [
+"exec",
+"exec::records",
+"outcome"
+],
+"exec::action": [
+"exec",
+"outcome"
+],
+"exec::shell": [
+"exec::action",
+"exec::action::check",
+"outcome"
+],
+"exec::records": [
+"exec::pattern"
+],
+"exec::files": [
+"change",
+"exec",
+"outcome"
+],
+"exec": [
+"change",
+"manifest",
+"outcome",
+"policy",
+"tools",
+"types"
+],
+"exec::astgrep": [
+"exec",
+"exec::pattern",
+"outcome"
+],
+"exec::action::code": [
+"change",
+"exec",
+"outcome"
+],
+"exec::action::check": [
+"change",
+"exec",
+"outcome",
+"policy"
+],
+"exec::action::tool": [
+"exec",
+"exec::action::once",
+"exec::shell",
+"outcome"
+],
+"exec::action::fix": [
+"exec",
+"outcome",
+"policy"
+],
+"exec::action::once": [
+"exec",
+"outcome"
+],
+"exec::files::related": [
+"exec",
+"exec::files::sets"
+],
+"exec::files::immutable": [
+"exec::files::sets"
+],
+"exec::files::pair": [
+"exec::files::sets"
+],
+"exec::files::forbidden": [
+"exec::files::sets"
+],
+"exec::files::sets": [
+"exec::files"
+],
+"exec::keys::tree": [
+"change",
+"exec::keys::doc",
+"exec::keys::ops"
+],
+"exec::keys::compare": [
+"exec::keys::ops"
+],
+"exec::keys::require": [
+"exec::keys::ops"
+],
+"exec::keys::ops::values": [
+"exec::keys::doc"
+],
+"exec::keys::ops::entries": [
+"exec::keys::doc"
+],
+"exec::keys::ops::requirements": [
+"exec::keys::doc",
+"exec::keys::ops::entries"
+],
+"functions::locks": [
+"manifest",
+"policy"
+],
+"functions": [
+"exec",
+"manifest"
+],
+"functions::tests": [
+"exec::astgrep",
+"policy"
+],
+"run::steps": [
+"change",
+"error",
+"exec",
+"outcome",
+"policy",
+"run::base",
+"settle"
+],
+"run::plan": [
+"change",
+"exec",
+"outcome",
+"policy",
+"run::jobs"
+],
+"run::base": [
+"base_tree",
+"change",
+"error",
+"exec",
+"outcome",
+"policy"
+],
+"run::finish": [
+"change",
+"exec",
+"outcome",
+"policy",
+"settle"
+],
+"run::unit_data": [
+"exec",
+"run"
+],
+"run::jobs": [
+"change",
+"exec",
+"outcome",
+"policy"
+],
+"run::added": [
+"change",
+"exec",
+"outcome",
+"policy",
+"run"
+]
+},
+"ev": {
+"base_tree->change": [
+"crates/forge-check/src/base_tree.rs:20"
+],
+"scratch->error": [
+"crates/forge-check/src/scratch.rs:5"
+],
+"settle->outcome": [
+"crates/forge-check/src/settle.rs:13"
+],
+"settle->policy": [
+"crates/forge-check/src/settle.rs:14"
+],
+"run->change": [
+"crates/forge-check/src/run.rs:29"
+],
+"run->error": [
+"crates/forge-check/src/run.rs:30"
+],
+"run->exec": [
+"crates/forge-check/src/run.rs:31"
+],
+"run->outcome": [
+"crates/forge-check/src/run.rs:32"
+],
+"run->policy": [
+"crates/forge-check/src/run.rs:33",
+"crates/forge-check/src/run.rs:171"
+],
+"run->scratch": [
+"crates/forge-check/src/run.rs:34"
+],
+"run->settle": [
+"crates/forge-check/src/run.rs:35"
+],
+"run->tools": [
+"crates/forge-check/src/run.rs:36"
+],
+"run->writes": [
+"crates/forge-check/src/run.rs:37"
+],
+"run->types": [
+"crates/forge-check/src/run.rs:134",
+"crates/forge-check/src/run.rs:227"
+],
+"run->manifest": [
+"crates/forge-check/src/run.rs:202"
+],
+"change->error": [
+"crates/forge-check/src/change.rs:12"
+],
+"change->policy": [
+"crates/forge-check/src/change.rs:13"
+],
+"catalogue->exec::astgrep": [
+"crates/forge-check/src/catalogue.rs:10"
+],
+"writes->error": [
+"crates/forge-check/src/writes.rs:8"
+],
+"exec::keys->outcome": [
+"crates/forge-check/src/exec/keys.rs:27",
+"crates/forge-check/src/exec/keys.rs:118"
+],
+"exec::keys->exec": [
+"crates/forge-check/src/exec/keys.rs:78"
+],
+"exec::pattern->outcome": [
+"crates/forge-check/src/exec/pattern.rs:12"
+],
+"exec::pattern->exec::records": [
+"crates/forge-check/src/exec/pattern.rs:151",
+"crates/forge-check/src/exec/pattern.rs:159"
+],
+"exec::pattern->exec": [
+"crates/forge-check/src/exec/pattern.rs:174",
+"crates/forge-check/src/exec/pattern.rs:176",
+"crates/forge-check/src/exec/pattern.rs:179"
+],
+"exec::action->outcome": [
+"crates/forge-check/src/exec/action.rs:19"
+],
+"exec::action->exec": [
+"crates/forge-check/src/exec/action.rs:139"
+],
+"exec::shell->exec::action": [
+"crates/forge-check/src/exec/shell.rs:15"
+],
+"exec::shell->outcome": [
+"crates/forge-check/src/exec/shell.rs:17"
+],
+"exec::shell->exec::action::check": [
+"crates/forge-check/src/exec/shell.rs:79"
+],
+"exec::records->exec::pattern": [
+"crates/forge-check/src/exec/records.rs:13",
+"crates/forge-check/src/exec/records.rs:104"
+],
+"exec::files->change": [
+"crates/forge-check/src/exec/files.rs:19",
+"crates/forge-check/src/exec/files.rs:82"
+],
+"exec::files->outcome": [
+"crates/forge-check/src/exec/files.rs:20"
+],
+"exec::files->exec": [
+"crates/forge-check/src/exec/files.rs:221"
+],
+"exec->change": [
+"crates/forge-check/src/exec/mod.rs:29"
+],
+"exec->outcome": [
+"crates/forge-check/src/exec/mod.rs:30"
+],
+"exec->policy": [
+"crates/forge-check/src/exec/mod.rs:31"
+],
+"exec->tools": [
+"crates/forge-check/src/exec/mod.rs:32"
+],
+"exec->manifest": [
+"crates/forge-check/src/exec/mod.rs:57"
+],
+"exec->types": [
+"crates/forge-check/src/exec/mod.rs:66"
+],
+"exec::astgrep->outcome": [
+"crates/forge-check/src/exec/astgrep.rs:16"
+],
+"exec::astgrep->exec::pattern": [
+"crates/forge-check/src/exec/astgrep.rs:129"
+],
+"exec::astgrep->exec": [
+"crates/forge-check/src/exec/astgrep.rs:147",
+"crates/forge-check/src/exec/astgrep.rs:173",
+"crates/forge-check/src/exec/astgrep.rs:179"
+],
+"exec::action::code->change": [
+"crates/forge-check/src/exec/action/code.rs:17"
+],
+"exec::action::code->exec": [
+"crates/forge-check/src/exec/action/code.rs:18",
+"crates/forge-check/src/exec/action/code.rs:170"
+],
+"exec::action::code->outcome": [
+"crates/forge-check/src/exec/action/code.rs:19"
+],
+"exec::action::check->exec": [
+"crates/forge-check/src/exec/action/check.rs:10",
+"crates/forge-check/src/exec/action/check.rs:90",
+"crates/forge-check/src/exec/action/check.rs:134"
+],
+"exec::action::check->outcome": [
+"crates/forge-check/src/exec/action/check.rs:11"
+],
+"exec::action::check->policy": [
+"crates/forge-check/src/exec/action/check.rs:12"
+],
+"exec::action::check->change": [
+"crates/forge-check/src/exec/action/check.rs:157"
+],
+"exec::action::tool->exec::action::once": [
+"crates/forge-check/src/exec/action/tool.rs:13"
+],
+"exec::action::tool->exec": [
+"crates/forge-check/src/exec/action/tool.rs:15"
+],
+"exec::action::tool->outcome": [
+"crates/forge-check/src/exec/action/tool.rs:16"
+],
+"exec::action::tool->exec::shell": [
+"crates/forge-check/src/exec/action/tool.rs:41"
+],
+"exec::action::fix->exec": [
+"crates/forge-check/src/exec/action/fix.rs:7"
+],
+"exec::action::fix->outcome": [
+"crates/forge-check/src/exec/action/fix.rs:8"
+],
+"exec::action::fix->policy": [
+"crates/forge-check/src/exec/action/fix.rs:9"
+],
+"exec::action::once->exec": [
+"crates/forge-check/src/exec/action/once.rs:18"
+],
+"exec::action::once->outcome": [
+"crates/forge-check/src/exec/action/once.rs:19"
+],
+"exec::files::related->exec::files::sets": [
+"crates/forge-check/src/exec/files/related.rs:8"
+],
+"exec::files::related->exec": [
+"crates/forge-check/src/exec/files/related.rs:181"
+],
+"exec::files::immutable->exec::files::sets": [
+"crates/forge-check/src/exec/files/immutable.rs:5"
+],
+"exec::files::pair->exec::files::sets": [
+"crates/forge-check/src/exec/files/pair.rs:8"
+],
+"exec::files::forbidden->exec::files::sets": [
+"crates/forge-check/src/exec/files/forbidden.rs:7"
+],
+"exec::files::sets->exec::files": [
+"crates/forge-check/src/exec/files/sets.rs:12"
+],
+"exec::keys::tree->exec::keys::doc": [
+"crates/forge-check/src/exec/keys/tree.rs:10"
+],
+"exec::keys::tree->exec::keys::ops": [
+"crates/forge-check/src/exec/keys/tree.rs:11"
+],
+"exec::keys::tree->change": [
+"crates/forge-check/src/exec/keys/tree.rs:13",
+"crates/forge-check/src/exec/keys/tree.rs:79"
+],
+"exec::keys::compare->exec::keys::ops": [
+"crates/forge-check/src/exec/keys/compare.rs:7"
+],
+"exec::keys::require->exec::keys::ops": [
+"crates/forge-check/src/exec/keys/require.rs:10"
+],
+"exec::keys::ops::values->exec::keys::doc": [
+"crates/forge-check/src/exec/keys/ops/values.rs:8"
+],
+"exec::keys::ops::entries->exec::keys::doc": [
+"crates/forge-check/src/exec/keys/ops/entries.rs:11"
+],
+"exec::keys::ops::requirements->exec::keys::doc": [
+"crates/forge-check/src/exec/keys/ops/requirements.rs:11"
+],
+"exec::keys::ops::requirements->exec::keys::ops::entries": [
+"crates/forge-check/src/exec/keys/ops/requirements.rs:12"
+],
+"functions::locks->manifest": [
+"crates/forge-check/src/functions/locks.rs:17"
+],
+"functions::locks->policy": [
+"crates/forge-check/src/functions/locks.rs:18"
+],
+"functions->exec": [
+"crates/forge-check/src/functions/mod.rs:19"
+],
+"functions->manifest": [
+"crates/forge-check/src/functions/mod.rs:20"
+],
+"functions::tests->exec::astgrep": [
+"crates/forge-check/src/functions/tests.rs:16"
+],
+"functions::tests->policy": [
+"crates/forge-check/src/functions/tests.rs:17"
+],
+"run::steps->run::base": [
+"crates/forge-check/src/run/steps.rs:14"
+],
+"run::steps->change": [
+"crates/forge-check/src/run/steps.rs:16",
+"crates/forge-check/src/run/steps.rs:288"
+],
+"run::steps->error": [
+"crates/forge-check/src/run/steps.rs:17"
+],
+"run::steps->exec": [
+"crates/forge-check/src/run/steps.rs:18"
+],
+"run::steps->outcome": [
+"crates/forge-check/src/run/steps.rs:19"
+],
+"run::steps->policy": [
+"crates/forge-check/src/run/steps.rs:20",
+"crates/forge-check/src/run/steps.rs:107",
+"crates/forge-check/src/run/steps.rs:108"
+],
+"run::steps->settle": [
+"crates/forge-check/src/run/steps.rs:21"
+],
+"run::plan->run::jobs": [
+"crates/forge-check/src/run/plan.rs:10"
+],
+"run::plan->change": [
+"crates/forge-check/src/run/plan.rs:12"
+],
+"run::plan->exec": [
+"crates/forge-check/src/run/plan.rs:13"
+],
+"run::plan->outcome": [
+"crates/forge-check/src/run/plan.rs:14"
+],
+"run::plan->policy": [
+"crates/forge-check/src/run/plan.rs:15"
+],
+"run::base->change": [
+"crates/forge-check/src/run/base.rs:9",
+"crates/forge-check/src/run/base.rs:111",
+"crates/forge-check/src/run/base.rs:157"
+],
+"run::base->error": [
+"crates/forge-check/src/run/base.rs:10"
+],
+"run::base->exec": [
+"crates/forge-check/src/run/base.rs:11"
+],
+"run::base->outcome": [
+"crates/forge-check/src/run/base.rs:12"
+],
+"run::base->policy": [
+"crates/forge-check/src/run/base.rs:13"
+],
+"run::base->base_tree": [
+"crates/forge-check/src/run/base.rs:110",
+"crates/forge-check/src/run/base.rs:112",
+"crates/forge-check/src/run/base.rs:118"
+],
+"run::finish->change": [
+"crates/forge-check/src/run/finish.rs:11"
+],
+"run::finish->exec": [
+"crates/forge-check/src/run/finish.rs:12"
+],
+"run::finish->outcome": [
+"crates/forge-check/src/run/finish.rs:13"
+],
+"run::finish->policy": [
+"crates/forge-check/src/run/finish.rs:14"
+],
+"run::finish->settle": [
+"crates/forge-check/src/run/finish.rs:15"
+],
+"run::unit_data->run": [
+"crates/forge-check/src/run/unit_data.rs:11"
+],
+"run::unit_data->exec": [
+"crates/forge-check/src/run/unit_data.rs:12"
+],
+"run::jobs->change": [
+"crates/forge-check/src/run/jobs.rs:14"
+],
+"run::jobs->exec": [
+"crates/forge-check/src/run/jobs.rs:15"
+],
+"run::jobs->outcome": [
+"crates/forge-check/src/run/jobs.rs:16"
+],
+"run::jobs->policy": [
+"crates/forge-check/src/run/jobs.rs:17"
+],
+"run::added->run": [
+"crates/forge-check/src/run/added.rs:6"
+],
+"run::added->change": [
+"crates/forge-check/src/run/added.rs:7",
+"crates/forge-check/src/run/added.rs:33",
+"crates/forge-check/src/run/added.rs:35"
+],
+"run::added->exec": [
+"crates/forge-check/src/run/added.rs:8"
+],
+"run::added->outcome": [
+"crates/forge-check/src/run/added.rs:9"
+],
+"run::added->policy": [
+"crates/forge-check/src/run/added.rs:10"
+]
+}
+},
+"forge-cli": {
+"mods": {
+"code": "crates/forge-cli/src/code.rs",
+"terminal": "crates/forge-cli/src/terminal.rs",
+"internal": "crates/forge-cli/src/internal.rs",
+"(root)": "crates/forge-cli/src/main.rs",
+"tour": "crates/forge-cli/src/tour.rs",
+"cli": "crates/forge-cli/src/cli.rs"
+},
+"edges": {
+"terminal": [
+"tour"
+],
+"internal": [
+"(root)",
+"cli"
+],
+"(root)": [
+"cli",
+"terminal"
+],
+"tour": [
+"terminal"
+]
+},
+"ev": {
+"terminal->tour": [
+"crates/forge-cli/src/terminal.rs:97"
+],
+"internal->cli": [
+"crates/forge-cli/src/internal.rs:14"
+],
+"internal->": [
+"crates/forge-cli/src/internal.rs:15"
+],
+"->cli": [
+"crates/forge-cli/src/main.rs:30"
+],
+"->terminal": [
+"crates/forge-cli/src/main.rs:31"
+],
+"tour->terminal": [
+"crates/forge-cli/src/tour.rs:19"
+]
+}
+},
+"forge-core": {
+"mods": {
+"file_uri": "crates/forge-core/src/file_uri.rs",
+"relpath": "crates/forge-core/src/relpath.rs",
+"shell": "crates/forge-core/src/shell.rs",
+"version": "crates/forge-core/src/version.rs",
+"release": "crates/forge-core/src/release.rs",
+"(root)": "crates/forge-core/src/lib.rs",
+"jsonc": "crates/forge-core/src/jsonc.rs",
+"output": "crates/forge-core/src/output.rs",
+"ids": "crates/forge-core/src/ids.rs",
+"ini": "crates/forge-core/src/ini.rs",
+"fs": "crates/forge-core/src/fs.rs",
+"json_edit": "crates/forge-core/src/json_edit.rs",
+"template": "crates/forge-core/src/template.rs",
+"archive": "crates/forge-core/src/archive.rs",
+"yaml": "crates/forge-core/src/yaml.rs",
+"toml_doc": "crates/forge-core/src/toml_doc.rs",
+"hash": "crates/forge-core/src/hash.rs",
+"glob": "crates/forge-core/src/glob.rs",
+"platform": "crates/forge-core/src/platform.rs",
+"lines": "crates/forge-core/src/lines.rs",
+"failure": "crates/forge-core/src/failure.rs",
+"keypath": "crates/forge-core/src/keypath.rs",
+"world::interrupt": "crates/forge-core/src/world/interrupt.rs",
+"world::clock": "crates/forge-core/src/world/clock.rs",
+"world::home": "crates/forge-core/src/world/home.rs",
+"world::env": "crates/forge-core/src/world/env.rs",
+"world::proc": "crates/forge-core/src/world/proc.rs",
+"world::git": "crates/forge-core/src/world/git.rs",
+"world": "crates/forge-core/src/world/mod.rs",
+"world::http": "crates/forge-core/src/world/http.rs",
+"world::debug": "crates/forge-core/src/world/debug.rs"
+},
+"edges": {
+"release": [
+"archive",
+"hash",
+"world::http"
+],
+"output": [
+"ids"
+],
+"ids": [
+"version"
+],
+"json_edit": [
+"jsonc"
+],
+"failure": [
+"(root)"
+],
+"world::interrupt": [
+"world"
+],
+"world::home": [
+"hash",
+"ids",
+"relpath",
+"world::env"
+],
+"world::env": [
+"fs"
+],
+"world::proc": [
+"shell",
+"world::debug",
+"world::env"
+],
+"world::git": [
+"fs",
+"world::env",
+"world::home",
+"world::proc"
+],
+"world::http": [
+"hash",
+"world::env",
+"yaml"
+],
+"world::debug": [
+"world::env"
+]
+},
+"ev": {
+"release->archive": [
+"crates/forge-core/src/release.rs:13"
+],
+"release->hash": [
+"crates/forge-core/src/release.rs:14"
+],
+"release->world::http": [
+"crates/forge-core/src/release.rs:15"
+],
+"output->ids": [
+"crates/forge-core/src/output.rs:12"
+],
+"ids->version": [
+"crates/forge-core/src/ids.rs:14"
+],
+"json_edit->jsonc": [
+"crates/forge-core/src/json_edit.rs:5"
+],
+"failure->": [
+"crates/forge-core/src/failure.rs:32"
+],
+"world::interrupt->world": [
+"crates/forge-core/src/world/interrupt.rs:15"
+],
+"world::home->hash": [
+"crates/forge-core/src/world/home.rs:12"
+],
+"world::home->ids": [
+"crates/forge-core/src/world/home.rs:13"
+],
+"world::home->relpath": [
+"crates/forge-core/src/world/home.rs:14"
+],
+"world::home->world::env": [
+"crates/forge-core/src/world/home.rs:15"
+],
+"world::env->fs": [
+"crates/forge-core/src/world/env.rs:12"
+],
+"world::proc->world::env": [
+"crates/forge-core/src/world/proc.rs:18"
+],
+"world::proc->shell": [
+"crates/forge-core/src/world/proc.rs:155"
+],
+"world::proc->world::debug": [
+"crates/forge-core/src/world/proc.rs:379"
+],
+"world::git->fs": [
+"crates/forge-core/src/world/git.rs:9"
+],
+"world::git->world::env": [
+"crates/forge-core/src/world/git.rs:10"
+],
+"world::git->world::home": [
+"crates/forge-core/src/world/git.rs:11"
+],
+"world::git->world::proc": [
+"crates/forge-core/src/world/git.rs:12"
+],
+"world::http->hash": [
+"crates/forge-core/src/world/http.rs:17"
+],
+"world::http->world::env": [
+"crates/forge-core/src/world/http.rs:18"
+],
+"world::http->yaml": [
+"crates/forge-core/src/world/http.rs:163"
+],
+"world::debug->world::env": [
+"crates/forge-core/src/world/debug.rs:6"
+]
+}
+},
+"forge-ecosystems": {
+"mods": {
+"(root)": "crates/forge-ecosystems/src/lib.rs",
+"type_server": "crates/forge-ecosystems/src/type_server.rs",
+"lsp": "crates/forge-ecosystems/src/lsp.rs",
+"docker": "crates/forge-ecosystems/src/docker/mod.rs",
+"docker::socket": "crates/forge-ecosystems/src/docker/socket.rs",
+"python::imports": "crates/forge-ecosystems/src/python/imports.rs",
+"python::types": "crates/forge-ecosystems/src/python/types.rs",
+"python::reach": "crates/forge-ecosystems/src/python/reach.rs",
+"python": "crates/forge-ecosystems/src/python/mod.rs",
+"python::modules": "crates/forge-ecosystems/src/python/modules.rs",
+"python::probe": "crates/forge-ecosystems/src/python/probe.rs",
+"python::requirements": "crates/forge-ecosystems/src/python/requirements.rs",
+"python::environment": "crates/forge-ecosystems/src/python/environment.rs",
+"typescript::types": "crates/forge-ecosystems/src/typescript/types.rs",
+"typescript::tsserver": "crates/forge-ecosystems/src/typescript/tsserver.rs",
+"typescript": "crates/forge-ecosystems/src/typescript/mod.rs",
+"typescript::tsscan::members": "crates/forge-ecosystems/src/typescript/tsscan/members.rs",
+"typescript::tsscan": "crates/forge-ecosystems/src/typescript/tsscan/mod.rs",
+"typescript::tsscan::names": "crates/forge-ecosystems/src/typescript/tsscan/names.rs"
+},
+"edges": {
+"type_server": [
+"lsp"
+],
+"python::types": [
+"lsp",
+"python::imports",
+"python::reach",
+"type_server"
+],
+"python::reach": [
+"python::imports"
+],
+"typescript::types": [
+"lsp",
+"type_server",
+"typescript::tsscan",
+"typescript::tsserver"
+],
+"typescript::tsserver": [
+"lsp",
+"typescript::types"
+],
+"typescript::tsscan::members": [
+"lsp"
+],
+"typescript::tsscan::names": [
+"lsp"
+]
+},
+"ev": {
+"type_server->lsp": [
+"crates/forge-ecosystems/src/type_server.rs:14"
+],
+"python::types->python::imports": [
+"crates/forge-ecosystems/src/python/types.rs:15"
+],
+"python::types->python::reach": [
+"crates/forge-ecosystems/src/python/types.rs:16"
+],
+"python::types->lsp": [
+"crates/forge-ecosystems/src/python/types.rs:17"
+],
+"python::types->type_server": [
+"crates/forge-ecosystems/src/python/types.rs:18"
+],
+"python::reach->python::imports": [
+"crates/forge-ecosystems/src/python/reach.rs:10"
+],
+"typescript::types->typescript::tsscan": [
+"crates/forge-ecosystems/src/typescript/types.rs:18"
+],
+"typescript::types->typescript::tsserver": [
+"crates/forge-ecosystems/src/typescript/types.rs:19"
+],
+"typescript::types->lsp": [
+"crates/forge-ecosystems/src/typescript/types.rs:20"
+],
+"typescript::types->type_server": [
+"crates/forge-ecosystems/src/typescript/types.rs:21"
+],
+"typescript::tsserver->typescript::types": [
+"crates/forge-ecosystems/src/typescript/tsserver.rs:13"
+],
+"typescript::tsserver->lsp": [
+"crates/forge-ecosystems/src/typescript/tsserver.rs:14"
+],
+"typescript::tsscan::members->lsp": [
+"crates/forge-ecosystems/src/typescript/tsscan/members.rs:6"
+],
+"typescript::tsscan::names->lsp": [
+"crates/forge-ecosystems/src/typescript/tsscan/names.rs:4"
+]
+}
+},
+"forge-extensions": {
+"mods": {
+"(root)": "crates/forge-extensions/src/lib.rs",
+"terraform::tflint": "crates/forge-extensions/src/terraform/tflint.rs",
+"docker::nonroot": "crates/forge-extensions/src/docker/nonroot.rs",
+"docker::compose::advice": "crates/forge-extensions/src/docker/compose/advice.rs",
+"docker::compose::services": "crates/forge-extensions/src/docker/compose/services.rs",
+"docker::compose::setup": "crates/forge-extensions/src/docker/compose/setup.rs",
+"python::condor": "crates/forge-extensions/src/python/condor.rs",
+"python::env_example": "crates/forge-extensions/src/python/env_example.rs",
+"python::drf_permissions": "crates/forge-extensions/src/python/drf_permissions.rs",
+"python::public_api": "crates/forge-extensions/src/python/public_api.rs",
+"python::pinned_requirements": "crates/forge-extensions/src/python/pinned_requirements.rs",
+"python::import_linter": "crates/forge-extensions/src/python/import_linter.rs",
+"python::whole": "crates/forge-extensions/src/python/whole.rs",
+"python::pytest_settings": "crates/forge-extensions/src/python/pytest_settings/mod.rs",
+"python::pytest_settings::file": "crates/forge-extensions/src/python/pytest_settings/file.rs",
+"python::alembic::fk_index": "crates/forge-extensions/src/python/alembic/fk_index.rs",
+"python::alembic": "crates/forge-extensions/src/python/alembic/mod.rs",
+"python::alembic::squawk": "crates/forge-extensions/src/python/alembic/squawk.rs",
+"typescript::prisma_drops": "crates/forge-extensions/src/typescript/prisma_drops.rs",
+"typescript::env_example": "crates/forge-extensions/src/typescript/env_example.rs",
+"typescript::public_api": "crates/forge-extensions/src/typescript/public_api.rs",
+"typescript::snapshot_stale": "crates/forge-extensions/src/typescript/snapshot_stale.rs",
+"typescript::test_runners::edit": "crates/forge-extensions/src/typescript/test_runners/edit.rs",
+"typescript::test_runners": "crates/forge-extensions/src/typescript/test_runners/mod.rs",
+"docs::mentions": "crates/forge-extensions/src/docs/mentions.rs",
+"openapi::specs": "crates/forge-extensions/src/openapi/specs.rs",
+"supply_chain::new_deps::npm": "crates/forge-extensions/src/supply_chain/new_deps/npm.rs",
+"supply_chain::new_deps": "crates/forge-extensions/src/supply_chain/new_deps/mod.rs",
+"supply_chain::new_deps::pypi": "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs",
+"support::env_template": "crates/forge-extensions/src/support/env_template.rs",
+"support::pyast": "crates/forge-extensions/src/support/pyast.rs",
+"support::tools": "crates/forge-extensions/src/support/tools.rs",
+"support": "crates/forge-extensions/src/support/mod.rs",
+"support::text": "crates/forge-extensions/src/support/text.rs",
+"kubernetes::manifests": "crates/forge-extensions/src/kubernetes/manifests.rs",
+"kubernetes::helm::lint": "crates/forge-extensions/src/kubernetes/helm/lint.rs"
+},
+"edges": {
+"terraform::tflint": [
+"support",
+"support::text"
+],
+"docker::nonroot": [
+"support"
+],
+"docker::compose::advice": [
+"docker::compose::services",
+"support"
+],
+"docker::compose::setup": [
+"docker::compose::services",
+"support",
+"support::text"
+],
+"python::condor": [
+"python::whole",
+"support"
+],
+"python::env_example": [
+"support",
+"support::env_template"
+],
+"python::drf_permissions": [
+"python::public_api",
+"support",
+"support::pyast",
+"support::text"
+],
+"python::public_api": [
+"support",
+"support::pyast"
+],
+"python::pinned_requirements": [
+"support"
+],
+"python::import_linter": [
+"python::whole",
+"support"
+],
+"python::whole": [
+"support",
+"support::text"
+],
+"python::pytest_settings": [
+"support",
+"support::text"
+],
+"python::pytest_settings::file": [
+"support"
+],
+"python::alembic::fk_index": [
+"python::alembic",
+"support",
+"support::text"
+],
+"python::alembic": [
+"support"
+],
+"python::alembic::squawk": [
+"support"
+],
+"typescript::prisma_drops": [
+"support",
+"support::text"
+],
+"typescript::env_example": [
+"support",
+"support::env_template"
+],
+"typescript::public_api": [
+"support",
+"support::text"
+],
+"typescript::snapshot_stale": [
+"support",
+"support::text"
+],
+"typescript::test_runners::edit": [
+"typescript::test_runners"
+],
+"typescript::test_runners": [
+"support",
+"support::text"
+],
+"docs::mentions": [
+"support",
+"support::text"
+],
+"openapi::specs": [
+"support",
+"support::text"
+],
+"supply_chain::new_deps::npm": [
+"support",
+"support::text"
+],
+"supply_chain::new_deps": [
+"support"
+],
+"supply_chain::new_deps::pypi": [
+"support"
+],
+"support::env_template": [
+"support::text"
+],
+"kubernetes::manifests": [
+"support",
+"support::text"
+],
+"kubernetes::helm::lint": [
+"support",
+"support::text"
+]
+},
+"ev": {
+"terraform::tflint->support::text": [
+"crates/forge-extensions/src/terraform/tflint.rs:17"
+],
+"terraform::tflint->support": [
+"crates/forge-extensions/src/terraform/tflint.rs:18"
+],
+"docker::nonroot->support": [
+"crates/forge-extensions/src/docker/nonroot.rs:10"
+],
+"docker::compose::advice->docker::compose::services": [
+"crates/forge-extensions/src/docker/compose/advice.rs:12"
+],
+"docker::compose::advice->support": [
+"crates/forge-extensions/src/docker/compose/advice.rs:13"
+],
+"docker::compose::setup->docker::compose::services": [
+"crates/forge-extensions/src/docker/compose/setup.rs:14"
+],
+"docker::compose::setup->support::text": [
+"crates/forge-extensions/src/docker/compose/setup.rs:15"
+],
+"docker::compose::setup->support": [
+"crates/forge-extensions/src/docker/compose/setup.rs:16"
+],
+"python::condor->python::whole": [
+"crates/forge-extensions/src/python/condor.rs:33"
+],
+"python::condor->support": [
+"crates/forge-extensions/src/python/condor.rs:34"
+],
+"python::env_example->support::env_template": [
+"crates/forge-extensions/src/python/env_example.rs:6"
+],
+"python::env_example->support": [
+"crates/forge-extensions/src/python/env_example.rs:7"
+],
+"python::drf_permissions->python::public_api": [
+"crates/forge-extensions/src/python/drf_permissions.rs:14"
+],
+"python::drf_permissions->support::pyast": [
+"crates/forge-extensions/src/python/drf_permissions.rs:15"
+],
+"python::drf_permissions->support::text": [
+"crates/forge-extensions/src/python/drf_permissions.rs:19"
+],
+"python::drf_permissions->support": [
+"crates/forge-extensions/src/python/drf_permissions.rs:20"
+],
+"python::public_api->support::pyast": [
+"crates/forge-extensions/src/python/public_api.rs:14"
+],
+"python::public_api->support": [
+"crates/forge-extensions/src/python/public_api.rs:17"
+],
+"python::pinned_requirements->support": [
+"crates/forge-extensions/src/python/pinned_requirements.rs:8"
+],
+"python::import_linter->python::whole": [
+"crates/forge-extensions/src/python/import_linter.rs:16"
+],
+"python::import_linter->support": [
+"crates/forge-extensions/src/python/import_linter.rs:17"
+],
+"python::whole->support::text": [
+"crates/forge-extensions/src/python/whole.rs:16"
+],
+"python::whole->support": [
+"crates/forge-extensions/src/python/whole.rs:17"
+],
+"python::pytest_settings->support::text": [
+"crates/forge-extensions/src/python/pytest_settings/mod.rs:16"
+],
+"python::pytest_settings->support": [
+"crates/forge-extensions/src/python/pytest_settings/mod.rs:17"
+],
+"python::pytest_settings::file->support": [
+"crates/forge-extensions/src/python/pytest_settings/file.rs:10"
+],
+"python::alembic::fk_index->python::alembic": [
+"crates/forge-extensions/src/python/alembic/fk_index.rs:9"
+],
+"python::alembic::fk_index->support::text": [
+"crates/forge-extensions/src/python/alembic/fk_index.rs:10"
+],
+"python::alembic::fk_index->support": [
+"crates/forge-extensions/src/python/alembic/fk_index.rs:11"
+],
+"python::alembic->support": [
+"crates/forge-extensions/src/python/alembic/mod.rs:9"
+],
+"python::alembic::squawk->support": [
+"crates/forge-extensions/src/python/alembic/squawk.rs:13"
+],
+"typescript::prisma_drops->support::text": [
+"crates/forge-extensions/src/typescript/prisma_drops.rs:11"
+],
+"typescript::prisma_drops->support": [
+"crates/forge-extensions/src/typescript/prisma_drops.rs:12"
+],
+"typescript::env_example->support::env_template": [
+"crates/forge-extensions/src/typescript/env_example.rs:4"
+],
+"typescript::env_example->support": [
+"crates/forge-extensions/src/typescript/env_example.rs:5"
+],
+"typescript::public_api->support::text": [
+"crates/forge-extensions/src/typescript/public_api.rs:11"
+],
+"typescript::public_api->support": [
+"crates/forge-extensions/src/typescript/public_api.rs:12"
+],
+"typescript::snapshot_stale->support::text": [
+"crates/forge-extensions/src/typescript/snapshot_stale.rs:12"
+],
+"typescript::snapshot_stale->support": [
+"crates/forge-extensions/src/typescript/snapshot_stale.rs:13"
+],
+"typescript::test_runners::edit->typescript::test_runners": [
+"crates/forge-extensions/src/typescript/test_runners/edit.rs:7"
+],
+"typescript::test_runners->support::text": [
+"crates/forge-extensions/src/typescript/test_runners/mod.rs:19"
+],
+"typescript::test_runners->support": [
+"crates/forge-extensions/src/typescript/test_runners/mod.rs:20"
+],
+"docs::mentions->support::text": [
+"crates/forge-extensions/src/docs/mentions.rs:13"
+],
+"docs::mentions->support": [
+"crates/forge-extensions/src/docs/mentions.rs:14",
+"crates/forge-extensions/src/docs/mentions.rs:182"
+],
+"openapi::specs->support::text": [
+"crates/forge-extensions/src/openapi/specs.rs:19"
+],
+"openapi::specs->support": [
+"crates/forge-extensions/src/openapi/specs.rs:20"
+],
+"supply_chain::new_deps::npm->support::text": [
+"crates/forge-extensions/src/supply_chain/new_deps/npm.rs:8"
+],
+"supply_chain::new_deps::npm->support": [
+"crates/forge-extensions/src/supply_chain/new_deps/npm.rs:9"
+],
+"supply_chain::new_deps->support": [
+"crates/forge-extensions/src/supply_chain/new_deps/mod.rs:25"
+],
+"supply_chain::new_deps::pypi->support": [
+"crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:8"
+],
+"support::env_template->support::text": [
+"crates/forge-extensions/src/support/env_template.rs:10"
+],
+"kubernetes::manifests->support::text": [
+"crates/forge-extensions/src/kubernetes/manifests.rs:13"
+],
+"kubernetes::manifests->support": [
+"crates/forge-extensions/src/kubernetes/manifests.rs:14"
+],
+"kubernetes::helm::lint->support::text": [
+"crates/forge-extensions/src/kubernetes/helm/lint.rs:10"
+],
+"kubernetes::helm::lint->support": [
+"crates/forge-extensions/src/kubernetes/helm/lint.rs:11"
+]
+}
+},
+"forge-guard": {
+"mods": {
+"error": "crates/forge-guard/src/error.rs",
+"matcher": "crates/forge-guard/src/matcher.rs",
+"answer": "crates/forge-guard/src/answer.rs",
+"(root)": "crates/forge-guard/src/lib.rs",
+"permission": "crates/forge-guard/src/permission.rs",
+"guard": "crates/forge-guard/src/guard.rs",
+"behaviour": "crates/forge-guard/src/behaviour.rs",
+"model": "crates/forge-guard/src/model.rs",
+"context": "crates/forge-guard/src/context.rs",
+"line::lex": "crates/forge-guard/src/line/lex.rs",
+"line": "crates/forge-guard/src/line/mod.rs",
+"line::call": "crates/forge-guard/src/line/call.rs",
+"line::args": "crates/forge-guard/src/line/args.rs",
+"line::walk": "crates/forge-guard/src/line/walk.rs",
+"line::walk::redirect": "crates/forge-guard/src/line/walk/redirect.rs",
+"line::walk::run": "crates/forge-guard/src/line/walk/run.rs",
+"line::walk::word": "crates/forge-guard/src/line/walk/word.rs",
+"decider::ephemeral": "crates/forge-guard/src/decider/ephemeral.rs",
+"decider::package": "crates/forge-guard/src/decider/package.rs",
+"decider": "crates/forge-guard/src/decider/mod.rs",
+"decider::discard": "crates/forge-guard/src/decider/discard.rs"
+},
+"edges": {
+"matcher": [
+"line",
+"line::args",
+"model"
+],
+"permission": [
+"error",
+"line"
+],
+"guard": [
+"answer",
+"behaviour",
+"context",
+"decider",
+"error",
+"line",
+"matcher",
+"model",
+"permission"
+],
+"behaviour": [
+"context",
+"line",
+"matcher",
+"model"
+],
+"model": [
+"error"
+],
+"line::lex": [
+"line::walk"
+],
+"line": [
+"model"
+],
+"line::call": [
+"line::args",
+"model"
+],
+"line::args": [
+"line",
+"model"
+],
+"line::walk": [
+"model"
+],
+"line::walk::redirect": [
+"line"
+],
+"line::walk::run": [
+"line",
+"line::args",
+"model"
+],
+"line::walk::word": [
+"line"
+],
+"decider::ephemeral": [
+"decider",
+"line",
+"line::args",
+"model"
+],
+"decider::package": [
+"context",
+"decider",
+"line",
+"line::args",
+"model"
+],
+"decider": [
+"context",
+"line",
+"model"
+],
+"decider::discard": [
+"context",
+"decider",
+"line",
+"line::args",
+"model"
+]
+},
+"ev": {
+"matcher->line::args": [
+"crates/forge-guard/src/matcher.rs:6"
+],
+"matcher->line": [
+"crates/forge-guard/src/matcher.rs:7"
+],
+"matcher->model": [
+"crates/forge-guard/src/matcher.rs:8"
+],
+"permission->error": [
+"crates/forge-guard/src/permission.rs:21"
+],
+"permission->line": [
+"crates/forge-guard/src/permission.rs:22"
+],
+"guard->answer": [
+"crates/forge-guard/src/guard.rs:12"
+],
+"guard->behaviour": [
+"crates/forge-guard/src/guard.rs:13"
+],
+"guard->context": [
+"crates/forge-guard/src/guard.rs:14"
+],
+"guard->decider": [
+"crates/forge-guard/src/guard.rs:15"
+],
+"guard->error": [
+"crates/forge-guard/src/guard.rs:16"
+],
+"guard->line": [
+"crates/forge-guard/src/guard.rs:17"
+],
+"guard->matcher": [
+"crates/forge-guard/src/guard.rs:18"
+],
+"guard->model": [
+"crates/forge-guard/src/guard.rs:19"
+],
+"guard->permission": [
+"crates/forge-guard/src/guard.rs:20"
+],
+"behaviour->context": [
+"crates/forge-guard/src/behaviour.rs:12"
+],
+"behaviour->line": [
+"crates/forge-guard/src/behaviour.rs:13"
+],
+"behaviour->matcher": [
+"crates/forge-guard/src/behaviour.rs:14"
+],
+"behaviour->model": [
+"crates/forge-guard/src/behaviour.rs:15"
+],
+"model->error": [
+"crates/forge-guard/src/model.rs:13"
+],
+"line::lex->line::walk": [
+"crates/forge-guard/src/line/lex.rs:7"
+],
+"line->model": [
+"crates/forge-guard/src/line/mod.rs:22"
+],
+"line::call->line::args": [
+"crates/forge-guard/src/line/call.rs:6"
+],
+"line::call->model": [
+"crates/forge-guard/src/line/call.rs:8"
+],
+"line::args->line": [
+"crates/forge-guard/src/line/args.rs:10"
+],
+"line::args->model": [
+"crates/forge-guard/src/line/args.rs:11"
+],
+"line::walk->model": [
+"crates/forge-guard/src/line/walk.rs:13"
+],
+"line::walk::redirect->line": [
+"crates/forge-guard/src/line/walk/redirect.rs:6"
+],
+"line::walk::run->line::args": [
+"crates/forge-guard/src/line/walk/run.rs:4"
+],
+"line::walk::run->line": [
+"crates/forge-guard/src/line/walk/run.rs:5"
+],
+"line::walk::run->model": [
+"crates/forge-guard/src/line/walk/run.rs:6"
+],
+"line::walk::word->line": [
+"crates/forge-guard/src/line/walk/word.rs:6"
+],
+"decider::ephemeral->decider": [
+"crates/forge-guard/src/decider/ephemeral.rs:15"
+],
+"decider::ephemeral->line::args": [
+"crates/forge-guard/src/decider/ephemeral.rs:16"
+],
+"decider::ephemeral->line": [
+"crates/forge-guard/src/decider/ephemeral.rs:17"
+],
+"decider::ephemeral->model": [
+"crates/forge-guard/src/decider/ephemeral.rs:18"
+],
+"decider::package->decider": [
+"crates/forge-guard/src/decider/package.rs:13"
+],
+"decider::package->context": [
+"crates/forge-guard/src/decider/package.rs:14"
+],
+"decider::package->line::args": [
+"crates/forge-guard/src/decider/package.rs:15"
+],
+"decider::package->line": [
+"crates/forge-guard/src/decider/package.rs:16"
+],
+"decider::package->model": [
+"crates/forge-guard/src/decider/package.rs:17"
+],
+"decider->context": [
+"crates/forge-guard/src/decider/mod.rs:12"
+],
+"decider->line": [
+"crates/forge-guard/src/decider/mod.rs:13"
+],
+"decider->model": [
+"crates/forge-guard/src/decider/mod.rs:14"
+],
+"decider::discard->decider": [
+"crates/forge-guard/src/decider/discard.rs:4"
+],
+"decider::discard->context": [
+"crates/forge-guard/src/decider/discard.rs:5"
+],
+"decider::discard->line::args": [
+"crates/forge-guard/src/decider/discard.rs:6"
+],
+"decider::discard->line": [
+"crates/forge-guard/src/decider/discard.rs:7"
+],
+"decider::discard->model": [
+"crates/forge-guard/src/decider/discard.rs:8"
+]
+}
+},
+"forge-launcher": {
+"mods": {
+"download": "crates/forge-launcher/src/download.rs",
+"command": "crates/forge-launcher/src/command.rs",
+"(root)": "crates/forge-launcher/src/lib.rs",
+"pin": "crates/forge-launcher/src/pin.rs",
+"note": "crates/forge-launcher/src/note.rs"
+},
+"edges": {
+"note": [
+"download",
+"pin"
+]
+},
+"ev": {
+"note->download": [
+"crates/forge-launcher/src/note.rs:11"
+],
+"note->pin": [
+"crates/forge-launcher/src/note.rs:14"
+]
+}
+},
+"forge-model": {
+"mods": {
+"ports": "crates/forge-model/src/ports.rs",
+"decisions": "crates/forge-model/src/decisions.rs",
+"error": "crates/forge-model/src/error.rs",
+"units": "crates/forge-model/src/units.rs",
+"roles": "crates/forge-model/src/roles.rs",
+"(root)": "crates/forge-model/src/lib.rs",
+"memory": "crates/forge-model/src/memory.rs",
+"deps": "crates/forge-model/src/deps.rs",
+"facts": "crates/forge-model/src/facts.rs",
+"plan": "crates/forge-model/src/plan.rs",
+"files": "crates/forge-model/src/files.rs",
+"eval": "crates/forge-model/src/eval.rs",
+"doc": "crates/forge-model/src/doc.rs",
+"inputs": "crates/forge-model/src/inputs.rs",
+"activation": "crates/forge-model/src/activation.rs",
+"plan::scope": "crates/forge-model/src/plan/scope.rs",
+"roles::index": "crates/forge-model/src/roles/index.rs",
+"roles::source": "crates/forge-model/src/roles/source.rs",
+"roles::parts": "crates/forge-model/src/roles/parts.rs",
+"eval::atoms": "crates/forge-model/src/eval/atoms.rs"
+},
+"edges": {
+"ports": [
+"memory"
+],
+"decisions": [
+"error"
+],
+"units": [
+"doc",
+"error",
+"files"
+],
+"roles": [
+"files",
+"units"
+],
+"memory": [
+"ports"
+],
+"deps": [
+"error",
+"files",
+"ports",
+"units"
+],
+"facts": [
+"deps",
+"error",
+"eval",
+"files",
+"memory",
+"ports",
+"roles",
+"units"
+],
+"plan": [
+"activation",
+"decisions",
+"deps",
+"eval",
+"facts",
+"inputs",
+"ports",
+"units"
+],
+"files": [
+"memory",
+"ports"
+],
+"eval": [
+"facts",
+"ports",
+"units"
+],
+"inputs": [
+"files"
+],
+"activation": [
+"eval",
+"facts",
+"units"
+],
+"plan::scope": [
+"facts",
+"files",
+"units"
+],
+"roles::index": [
+"files",
+"memory",
+"roles",
+"units"
+],
+"roles::source": [
+"doc",
+"files"
+],
+"roles::parts": [
+"doc",
+"files",
+"roles",
+"roles::source"
+],
+"eval::atoms": [
+"deps",
+"doc",
+"facts",
+"files",
+"memory",
+"ports",
+"units"
+]
+},
+"ev": {
+"ports->memory": [
+"crates/forge-model/src/ports.rs:33",
+"crates/forge-model/src/ports.rs:56",
+"crates/forge-model/src/ports.rs:72"
+],
+"decisions->error": [
+"crates/forge-model/src/decisions.rs:13"
+],
+"units->doc": [
+"crates/forge-model/src/units.rs:10"
+],
+"units->error": [
+"crates/forge-model/src/units.rs:11"
+],
+"units->files": [
+"crates/forge-model/src/units.rs:12"
+],
+"roles->files": [
+"crates/forge-model/src/roles.rs:21"
+],
+"roles->units": [
+"crates/forge-model/src/roles.rs:22"
+],
+"memory->ports": [
+"crates/forge-model/src/memory.rs:15"
+],
+"deps->error": [
+"crates/forge-model/src/deps.rs:12"
+],
+"deps->files": [
+"crates/forge-model/src/deps.rs:13"
+],
+"deps->ports": [
+"crates/forge-model/src/deps.rs:14"
+],
+"deps->units": [
+"crates/forge-model/src/deps.rs:15"
+],
+"facts->deps": [
+"crates/forge-model/src/facts.rs:15",
+"crates/forge-model/src/facts.rs:241",
+"crates/forge-model/src/facts.rs:251"
+],
+"facts->error": [
+"crates/forge-model/src/facts.rs:16"
+],
+"facts->eval": [
+"crates/forge-model/src/facts.rs:17"
+],
+"facts->files": [
+"crates/forge-model/src/facts.rs:18"
+],
+"facts->ports": [
+"crates/forge-model/src/facts.rs:19"
+],
+"facts->roles": [
+"crates/forge-model/src/facts.rs:20"
+],
+"facts->units": [
+"crates/forge-model/src/facts.rs:21"
+],
+"facts->memory": [
+"crates/forge-model/src/facts.rs:364"
+],
+"plan->activation": [
+"crates/forge-model/src/plan.rs:19"
+],
+"plan->decisions": [
+"crates/forge-model/src/plan.rs:20",
+"crates/forge-model/src/plan.rs:21"
+],
+"plan->eval": [
+"crates/forge-model/src/plan.rs:22"
+],
+"plan->facts": [
+"crates/forge-model/src/plan.rs:23"
+],
+"plan->inputs": [
+"crates/forge-model/src/plan.rs:24"
+],
+"plan->ports": [
+"crates/forge-model/src/plan.rs:25"
+],
+"plan->units": [
+"crates/forge-model/src/plan.rs:26"
+],
+"plan->deps": [
+"crates/forge-model/src/plan.rs:918",
+"crates/forge-model/src/plan.rs:928"
+],
+"files->memory": [
+"crates/forge-model/src/files.rs:11"
+],
+"files->ports": [
+"crates/forge-model/src/files.rs:12"
+],
+"eval->facts": [
+"crates/forge-model/src/eval.rs:20"
+],
+"eval->ports": [
+"crates/forge-model/src/eval.rs:21"
+],
+"eval->units": [
+"crates/forge-model/src/eval.rs:22"
+],
+"inputs->files": [
+"crates/forge-model/src/inputs.rs:12"
+],
+"activation->eval": [
+"crates/forge-model/src/activation.rs:12"
+],
+"activation->facts": [
+"crates/forge-model/src/activation.rs:13"
+],
+"activation->units": [
+"crates/forge-model/src/activation.rs:14"
+],
+"plan::scope->facts": [
+"crates/forge-model/src/plan/scope.rs:9"
+],
+"plan::scope->units": [
+"crates/forge-model/src/plan/scope.rs:10"
+],
+"plan::scope->files": [
+"crates/forge-model/src/plan/scope.rs:134"
+],
+"roles::index->roles": [
+"crates/forge-model/src/roles/index.rs:14"
+],
+"roles::index->files": [
+"crates/forge-model/src/roles/index.rs:15"
+],
+"roles::index->memory": [
+"crates/forge-model/src/roles/index.rs:16"
+],
+"roles::index->units": [
+"crates/forge-model/src/roles/index.rs:17"
+],
+"roles::source->doc": [
+"crates/forge-model/src/roles/source.rs:8"
+],
+"roles::source->files": [
+"crates/forge-model/src/roles/source.rs:9"
+],
+"roles::parts->roles": [
+"crates/forge-model/src/roles/parts.rs:11"
+],
+"roles::parts->roles::source": [
+"crates/forge-model/src/roles/parts.rs:12"
+],
+"roles::parts->doc": [
+"crates/forge-model/src/roles/parts.rs:13"
+],
+"roles::parts->files": [
+"crates/forge-model/src/roles/parts.rs:14"
+],
+"eval::atoms->memory": [
+"crates/forge-model/src/eval/atoms.rs:14"
+],
+"eval::atoms->deps": [
+"crates/forge-model/src/eval/atoms.rs:15"
+],
+"eval::atoms->doc": [
+"crates/forge-model/src/eval/atoms.rs:16"
+],
+"eval::atoms->facts": [
+"crates/forge-model/src/eval/atoms.rs:17"
+],
+"eval::atoms->files": [
+"crates/forge-model/src/eval/atoms.rs:18"
+],
+"eval::atoms->ports": [
+"crates/forge-model/src/eval/atoms.rs:19"
+],
+"eval::atoms->units": [
+"crates/forge-model/src/eval/atoms.rs:20"
+]
+}
+},
+"forge-packs": {
+"mods": {
+"(root)": "crates/forge-packs/src/lib.rs",
+"issues": "crates/forge-packs/src/issues.rs",
+"catalog": "crates/forge-packs/src/catalog.rs",
+"source": "crates/forge-packs/src/source.rs",
+"ids": "crates/forge-packs/src/ids.rs",
+"litter": "crates/forge-packs/src/litter.rs",
+"schemas": "crates/forge-packs/src/schemas.rs",
+"wire::policy": "crates/forge-packs/src/wire/policy.rs",
+"wire::role": "crates/forge-packs/src/wire/role.rs",
+"wire::pack": "crates/forge-packs/src/wire/pack.rs",
+"wire::tool": "crates/forge-packs/src/wire/tool.rs",
+"wire": "crates/forge-packs/src/wire/mod.rs",
+"wire::catalogue": "crates/forge-packs/src/wire/catalogue.rs",
+"wire::project": "crates/forge-packs/src/wire/project.rs",
+"wire::ecosystem": "crates/forge-packs/src/wire/ecosystem.rs",
+"wire::rule": "crates/forge-packs/src/wire/rule.rs",
+"wire::condition": "crates/forge-packs/src/wire/condition.rs",
+"wire::setup": "crates/forge-packs/src/wire/setup.rs",
+"wire::capability": "crates/forge-packs/src/wire/capability.rs",
+"load::code": "crates/forge-packs/src/load/code.rs",
+"load::layout": "crates/forge-packs/src/load/layout.rs",
+"load::checks": "crates/forge-packs/src/load/checks.rs",
+"load::support": "crates/forge-packs/src/load/support.rs",
+"load::globs": "crates/forge-packs/src/load/globs.rs",
+"load::eco": "crates/forge-packs/src/load/eco.rs",
+"load::packs": "crates/forge-packs/src/load/packs.rs",
+"load::items": "crates/forge-packs/src/load/items.rs",
+"load": "crates/forge-packs/src/load/mod.rs",
+"load::data": "crates/forge-packs/src/load/data.rs",
+"load::migrations": "crates/forge-packs/src/load/migrations.rs",
+"load::cond": "crates/forge-packs/src/load/cond.rs",
+"load::found": "crates/forge-packs/src/load/found.rs",
+"load::layout::tree": "crates/forge-packs/src/load/layout/tree.rs",
+"load::support::tool": "crates/forge-packs/src/load/support/tool.rs",
+"load::support::versions": "crates/forge-packs/src/load/support/versions.rs",
+"load::items::policy": "crates/forge-packs/src/load/items/policy.rs",
+"load::items::enforce": "crates/forge-packs/src/load/items/enforce.rs",
+"load::items::catalogue": "crates/forge-packs/src/load/items/catalogue.rs",
+"load::items::rule": "crates/forge-packs/src/load/items/rule.rs",
+"load::items::setup": "crates/forge-packs/src/load/items/setup.rs",
+"model::keys": "crates/forge-packs/src/model/keys.rs",
+"model::grep": "crates/forge-packs/src/model/grep.rs",
+"model::tool_serve": "crates/forge-packs/src/model/tool_serve.rs",
+"model::code": "crates/forge-packs/src/model/code.rs",
+"model::tool_audit": "crates/forge-packs/src/model/tool_audit.rs",
+"model::values": "crates/forge-packs/src/model/values.rs",
+"model::support": "crates/forge-packs/src/model/support.rs",
+"model::command": "crates/forge-packs/src/model/command.rs",
+"model::tool_reader": "crates/forge-packs/src/model/tool_reader.rs",
+"model::tool_provision": "crates/forge-packs/src/model/tool_provision.rs",
+"model::files": "crates/forge-packs/src/model/files.rs",
+"model::role_config": "crates/forge-packs/src/model/role_config.rs",
+"model::items": "crates/forge-packs/src/model/items.rs",
+"model": "crates/forge-packs/src/model/mod.rs",
+"model::project": "crates/forge-packs/src/model/project.rs",
+"model::data": "crates/forge-packs/src/model/data.rs",
+"model::workspace": "crates/forge-packs/src/model/workspace.rs",
+"model::ecosystem": "crates/forge-packs/src/model/ecosystem.rs",
+"model::tool_version": "crates/forge-packs/src/model/tool_version.rs",
+"model::guard": "crates/forge-packs/src/model/guard.rs",
+"model::tool_diagnostics": "crates/forge-packs/src/model/tool_diagnostics.rs",
+"model::environment": "crates/forge-packs/src/model/environment.rs",
+"model::tool_config": "crates/forge-packs/src/model/tool_config.rs",
+"model::condition": "crates/forge-packs/src/model/condition.rs",
+"model::setup": "crates/forge-packs/src/model/setup.rs"
+},
+"edges": {
+"catalog": [
+"ids",
+"issues",
+"load",
+"model::code",
+"model::data",
+"model::ecosystem",
+"model::items",
+"model::support",
+"source"
+],
+"source": [
+"issues",
+"litter"
+],
+"schemas": [
+"model::data",
+"wire"
+],
+"wire::policy": [
+"model::guard",
+"model::items",
+"wire",
+"wire::condition"
+],
+"wire::role": [
+"model::role_config",
+"model::support"
+],
+"wire::pack": [
+"model::code",
+"wire::condition"
+],
+"wire::tool": [
+"model::support",
+"model::tool_audit",
+"model::tool_config",
+"model::tool_diagnostics",
+"model::tool_provision",
+"model::tool_reader",
+"model::tool_serve",
+"model::tool_version",
+"model::values",
+"wire",
+"wire::condition"
+],
+"wire": [
+"issues",
+"model::command",
+"source"
+],
+"wire::catalogue": [
+"model::items",
+"wire::condition"
+],
+"wire::project": [
+"model::project"
+],
+"wire::ecosystem": [
+"model::environment",
+"model::values",
+"model::workspace",
+"wire",
+"wire::condition"
+],
+"wire::rule": [
+"model::files",
+"model::grep",
+"model::items",
+"model::keys",
+"model::values",
+"wire::condition"
+],
+"wire::condition": [
+"model::condition",
+"model::values"
+],
+"wire::setup": [
+"model::items",
+"model::setup",
+"wire::condition"
+],
+"wire::capability": [
+"model::items",
+"wire::condition"
+],
+"load::code": [
+"ids",
+"issues",
+"load",
+"load::layout",
+"model::code",
+"wire"
+],
+"load::layout": [
+"ids",
+"issues",
+"source"
+],
+"load::checks": [
+"ids",
+"issues",
+"load",
+"model::code",
+"model::condition",
+"model::files",
+"model::items",
+"model::support",
+"model::values",
+"wire::rule"
+],
+"load::support": [
+"ids",
+"issues",
+"load",
+"model::command",
+"model::support",
+"wire"
+],
+"load::globs": [
+"ids",
+"model::values"
+],
+"load::eco": [
+"ids",
+"issues",
+"load",
+"load::cond",
+"load::layout",
+"model",
+"model::code",
+"model::condition",
+"model::ecosystem",
+"model::values",
+"wire",
+"wire::ecosystem"
+],
+"load::packs": [
+"ids",
+"issues",
+"load::code",
+"load::layout",
+"model",
+"model::condition",
+"model::items",
+"model::support",
+"wire::pack"
+],
+"load::items": [
+"ids",
+"issues",
+"load",
+"model",
+"model::items",
+"model::support",
+"model::values",
+"wire"
+],
+"load": [
+"catalog",
+"ids",
+"issues",
+"model",
+"model::code",
+"model::condition",
+"model::data",
+"model::support",
+"source",
+"wire"
+],
+"load::data": [
+"ids",
+"issues",
+"load",
+"load::items",
+"load::layout",
+"model::data",
+"model::files",
+"source",
+"wire"
+],
+"load::migrations": [
+"ids",
+"issues",
+"model",
+"model::condition",
+"model::items",
+"model::support",
+"model::values"
+],
+"load::cond": [
+"ids",
+"issues",
+"load::globs",
+"model::condition",
+"model::values",
+"wire",
+"wire::condition"
+],
+"load::found": [
+"ids",
+"issues",
+"load",
+"load::layout",
+"model"
+],
+"load::layout::tree": [
+"ids",
+"issues",
+"source"
+],
+"load::support::tool": [
+"ids",
+"issues",
+"load",
+"load::support::versions",
+"model::code",
+"model::condition",
+"model::support",
+"model::tool_provision",
+"model::tool_reader",
+"model::tool_serve",
+"model::values",
+"wire"
+],
+"load::support::versions": [
+"ids",
+"issues",
+"load",
+"model::support",
+"model::tool_reader",
+"wire::tool"
+],
+"load::items::policy": [
+"ids",
+"issues",
+"load",
+"model::code",
+"model::condition",
+"model::items",
+"wire",
+"wire::policy"
+],
+"load::items::enforce": [
+"ids",
+"issues",
+"load",
+"load::items::rule",
+"model::condition",
+"model::grep",
+"model::items",
+"model::keys",
+"model::support",
+"model::values",
+"wire::rule"
+],
+"load::items::catalogue": [
+"ids",
+"issues",
+"load",
+"model::condition",
+"model::items",
+"wire::catalogue"
+],
+"load::items::rule": [
+"ids",
+"issues",
+"load",
+"load::checks",
+"load::items::enforce",
+"model::code",
+"model::condition",
+"model::items",
+"model::values",
+"wire::rule"
+],
+"load::items::setup": [
+"ids",
+"issues",
+"load",
+"load::items::rule",
+"model::code",
+"model::condition",
+"model::items",
+"wire"
+],
+"model::keys": [
+"ids",
+"model::values",
+"wire",
+"wire::rule"
+],
+"model::grep": [
+"ids",
+"model::items",
+"model::values",
+"wire"
+],
+"model::tool_serve": [
+"model::tool_reader",
+"wire"
+],
+"model::code": [
+"ids",
+"model",
+"model::items",
+"wire"
+],
+"model::tool_audit": [
+"model::tool_reader",
+"model::values"
+],
+"model::values": [
+"ids",
+"wire"
+],
+"model::support": [
+"ids",
+"model",
+"model::code",
+"model::command",
+"model::condition",
+"model::role_config",
+"model::tool_audit",
+"model::tool_config",
+"model::tool_diagnostics",
+"model::tool_provision",
+"model::tool_reader",
+"model::tool_serve",
+"model::tool_version",
+"model::values",
+"wire"
+],
+"model::command": [
+"ids",
+"wire"
+],
+"model::tool_reader": [
+"ids",
+"model::condition",
+"model::values",
+"wire",
+"wire::condition"
+],
+"model::tool_provision": [
+"model::condition",
+"wire::condition"
+],
+"model::files": [
+"model::items",
+"model::values",
+"wire"
+],
+"model::role_config": [
+"model::condition",
+"model::values",
+"wire"
+],
+"model::items": [
+"catalog",
+"ids",
+"model",
+"model::code",
+"model::condition",
+"model::files",
+"model::grep",
+"model::guard",
+"model::keys",
+"model::setup",
+"model::support",
+"model::values",
+"source",
+"wire"
+],
+"model": [
+"ids",
+"issues"
+],
+"model::project": [
+"catalog",
+"ids",
+"issues",
+"load::globs",
+"model::values",
+"wire"
+],
+"model::data": [
+"ids",
+"model::values",
+"wire"
+],
+"model::workspace": [
+"model::values"
+],
+"model::ecosystem": [
+"ids",
+"issues",
+"model::code",
+"model::condition",
+"model::environment",
+"model::values",
+"model::workspace"
+],
+"model::tool_version": [
+"wire"
+],
+"model::guard": [
+"model::items",
+"wire"
+],
+"model::tool_diagnostics": [
+"model::tool_reader",
+"model::values"
+],
+"model::environment": [
+"model::values"
+],
+"model::tool_config": [
+"model::tool_reader",
+"wire"
+],
+"model::condition": [
+"ids",
+"model::values",
+"wire"
+],
+"model::setup": [
+"model::values"
+]
+},
+"ev": {
+"catalog->ids": [
+"crates/forge-packs/src/catalog.rs:6"
+],
+"catalog->issues": [
+"crates/forge-packs/src/catalog.rs:9"
+],
+"catalog->model::code": [
+"crates/forge-packs/src/catalog.rs:10"
+],
+"catalog->model::ecosystem": [
+"crates/forge-packs/src/catalog.rs:11"
+],
+"catalog->model::items": [
+"crates/forge-packs/src/catalog.rs:12"
+],
+"catalog->model::support": [
+"crates/forge-packs/src/catalog.rs:13"
+],
+"catalog->source": [
+"crates/forge-packs/src/catalog.rs:14"
+],
+"catalog->model::data": [
+"crates/forge-packs/src/catalog.rs:30",
+"crates/forge-packs/src/catalog.rs:117"
+],
+"catalog->load": [
+"crates/forge-packs/src/catalog.rs:98"
+],
+"source->litter": [
+"crates/forge-packs/src/source.rs:7"
+],
+"source->issues": [
+"crates/forge-packs/src/source.rs:13"
+],
+"schemas->wire": [
+"crates/forge-packs/src/schemas.rs:7"
+],
+"schemas->model::data": [
+"crates/forge-packs/src/schemas.rs:16"
+],
+"wire::policy->wire": [
+"crates/forge-packs/src/wire/policy.rs:7"
+],
+"wire::policy->wire::condition": [
+"crates/forge-packs/src/wire/policy.rs:8"
+],
+"wire::policy->model::guard": [
+"crates/forge-packs/src/wire/policy.rs:9"
+],
+"wire::policy->model::items": [
+"crates/forge-packs/src/wire/policy.rs:10"
+],
+"wire::role->model::role_config": [
+"crates/forge-packs/src/wire/role.rs:8"
+],
+"wire::role->model::support": [
+"crates/forge-packs/src/wire/role.rs:9"
+],
+"wire::pack->wire::condition": [
+"crates/forge-packs/src/wire/pack.rs:7"
+],
+"wire::pack->model::code": [
+"crates/forge-packs/src/wire/pack.rs:8"
+],
+"wire::tool->wire": [
+"crates/forge-packs/src/wire/tool.rs:7"
+],
+"wire::tool->wire::condition": [
+"crates/forge-packs/src/wire/tool.rs:8"
+],
+"wire::tool->model::support": [
+"crates/forge-packs/src/wire/tool.rs:9",
+"crates/forge-packs/src/wire/tool.rs:47",
+"crates/forge-packs/src/wire/tool.rs:135"
+],
+"wire::tool->model::tool_audit": [
+"crates/forge-packs/src/wire/tool.rs:10"
+],
+"wire::tool->model::tool_config": [
+"crates/forge-packs/src/wire/tool.rs:11",
+"crates/forge-packs/src/wire/tool.rs:151"
+],
+"wire::tool->model::tool_diagnostics": [
+"crates/forge-packs/src/wire/tool.rs:12"
+],
+"wire::tool->model::tool_provision": [
+"crates/forge-packs/src/wire/tool.rs:13"
+],
+"wire::tool->model::tool_reader": [
+"crates/forge-packs/src/wire/tool.rs:14"
+],
+"wire::tool->model::tool_serve": [
+"crates/forge-packs/src/wire/tool.rs:15"
+],
+"wire::tool->model::tool_version": [
+"crates/forge-packs/src/wire/tool.rs:16"
+],
+"wire::tool->model::values": [
+"crates/forge-packs/src/wire/tool.rs:161"
+],
+"wire->issues": [
+"crates/forge-packs/src/wire/mod.rs:32",
+"crates/forge-packs/src/wire/mod.rs:197",
+"crates/forge-packs/src/wire/mod.rs:316"
+],
+"wire->source": [
+"crates/forge-packs/src/wire/mod.rs:33"
+],
+"wire->model::command": [
+"crates/forge-packs/src/wire/mod.rs:146"
+],
+"wire::catalogue->wire::condition": [
+"crates/forge-packs/src/wire/catalogue.rs:9"
+],
+"wire::catalogue->model::items": [
+"crates/forge-packs/src/wire/catalogue.rs:10"
+],
+"wire::project->model::project": [
+"crates/forge-packs/src/wire/project.rs:14"
+],
+"wire::ecosystem->model::environment": [
+"crates/forge-packs/src/wire/ecosystem.rs:5",
+"crates/forge-packs/src/wire/ecosystem.rs:43"
+],
+"wire::ecosystem->model::values": [
+"crates/forge-packs/src/wire/ecosystem.rs:6"
+],
+"wire::ecosystem->model::workspace": [
+"crates/forge-packs/src/wire/ecosystem.rs:7"
+],
+"wire::ecosystem->wire": [
+"crates/forge-packs/src/wire/ecosystem.rs:11"
+],
+"wire::ecosystem->wire::condition": [
+"crates/forge-packs/src/wire/ecosystem.rs:12"
+],
+"wire::rule->wire::condition": [
+"crates/forge-packs/src/wire/rule.rs:8"
+],
+"wire::rule->model::grep": [
+"crates/forge-packs/src/wire/rule.rs:10"
+],
+"wire::rule->model::items": [
+"crates/forge-packs/src/wire/rule.rs:11"
+],
+"wire::rule->model::keys": [
+"crates/forge-packs/src/wire/rule.rs:12"
+],
+"wire::rule->model::values": [
+"crates/forge-packs/src/wire/rule.rs:13"
+],
+"wire::rule->model::files": [
+"crates/forge-packs/src/wire/rule.rs:65"
+],
+"wire::condition->model::condition": [
+"crates/forge-packs/src/wire/condition.rs:9"
+],
+"wire::condition->model::values": [
+"crates/forge-packs/src/wire/condition.rs:10",
+"crates/forge-packs/src/wire/condition.rs:121"
+],
+"wire::setup->wire::condition": [
+"crates/forge-packs/src/wire/setup.rs:7"
+],
+"wire::setup->model::setup": [
+"crates/forge-packs/src/wire/setup.rs:8"
+],
+"wire::setup->model::items": [
+"crates/forge-packs/src/wire/setup.rs:31"
+],
+"wire::capability->wire::condition": [
+"crates/forge-packs/src/wire/capability.rs:6"
+],
+"wire::capability->model::items": [
+"crates/forge-packs/src/wire/capability.rs:7"
+],
+"load::code->load": [
+"crates/forge-packs/src/load/code.rs:7"
+],
+"load::code->load::layout": [
+"crates/forge-packs/src/load/code.rs:8"
+],
+"load::code->ids": [
+"crates/forge-packs/src/load/code.rs:9"
+],
+"load::code->issues": [
+"crates/forge-packs/src/load/code.rs:10"
+],
+"load::code->model::code": [
+"crates/forge-packs/src/load/code.rs:11"
+],
+"load::code->wire": [
+"crates/forge-packs/src/load/code.rs:12"
+],
+"load::layout->ids": [
+"crates/forge-packs/src/load/layout.rs:8",
+"crates/forge-packs/src/load/layout.rs:184"
+],
+"load::layout->issues": [
+"crates/forge-packs/src/load/layout.rs:9"
+],
+"load::layout->source": [
+"crates/forge-packs/src/load/layout.rs:10"
+],
+"load::checks->ids": [
+"crates/forge-packs/src/load/checks.rs:8",
+"crates/forge-packs/src/load/checks.rs:360"
+],
+"load::checks->issues": [
+"crates/forge-packs/src/load/checks.rs:9"
+],
+"load::checks->load": [
+"crates/forge-packs/src/load/checks.rs:10"
+],
+"load::checks->model::code": [
+"crates/forge-packs/src/load/checks.rs:11"
+],
+"load::checks->model::condition": [
+"crates/forge-packs/src/load/checks.rs:12"
+],
+"load::checks->model::files": [
+"crates/forge-packs/src/load/checks.rs:13"
+],
+"load::checks->model::items": [
+"crates/forge-packs/src/load/checks.rs:14"
+],
+"load::checks->model::support": [
+"crates/forge-packs/src/load/checks.rs:15"
+],
+"load::checks->model::values": [
+"crates/forge-packs/src/load/checks.rs:16"
+],
+"load::checks->wire::rule": [
+"crates/forge-packs/src/load/checks.rs:17"
+],
+"load::support->ids": [
+"crates/forge-packs/src/load/support.rs:8"
+],
+"load::support->issues": [
+"crates/forge-packs/src/load/support.rs:9"
+],
+"load::support->load": [
+"crates/forge-packs/src/load/support.rs:10"
+],
+"load::support->model::support": [
+"crates/forge-packs/src/load/support.rs:11"
+],
+"load::support->wire": [
+"crates/forge-packs/src/load/support.rs:12"
+],
+"load::support->model::command": [
+"crates/forge-packs/src/load/support.rs:80"
+],
+"load::globs->ids": [
+"crates/forge-packs/src/load/globs.rs:7"
+],
+"load::globs->model::values": [
+"crates/forge-packs/src/load/globs.rs:8"
+],
+"load::eco->ids": [
+"crates/forge-packs/src/load/eco.rs:6"
+],
+"load::eco->issues": [
+"crates/forge-packs/src/load/eco.rs:7"
+],
+"load::eco->load::cond": [
+"crates/forge-packs/src/load/eco.rs:8"
+],
+"load::eco->load": [
+"crates/forge-packs/src/load/eco.rs:9"
+],
+"load::eco->model": [
+"crates/forge-packs/src/load/eco.rs:10"
+],
+"load::eco->model::code": [
+"crates/forge-packs/src/load/eco.rs:11",
+"crates/forge-packs/src/load/eco.rs:373"
+],
+"load::eco->model::condition": [
+"crates/forge-packs/src/load/eco.rs:12"
+],
+"load::eco->model::ecosystem": [
+"crates/forge-packs/src/load/eco.rs:13"
+],
+"load::eco->model::values": [
+"crates/forge-packs/src/load/eco.rs:17",
+"crates/forge-packs/src/load/eco.rs:356"
+],
+"load::eco->wire": [
+"crates/forge-packs/src/load/eco.rs:18"
+],
+"load::eco->wire::ecosystem": [
+"crates/forge-packs/src/load/eco.rs:19"
+],
+"load::eco->load::layout": [
+"crates/forge-packs/src/load/eco.rs:21"
+],
+"load::packs->load::code": [
+"crates/forge-packs/src/load/packs.rs:6"
+],
+"load::packs->load::layout": [
+"crates/forge-packs/src/load/packs.rs:7"
+],
+"load::packs->ids": [
+"crates/forge-packs/src/load/packs.rs:9"
+],
+"load::packs->issues": [
+"crates/forge-packs/src/load/packs.rs:10"
+],
+"load::packs->model::condition": [
+"crates/forge-packs/src/load/packs.rs:11"
+],
+"load::packs->model::items": [
+"crates/forge-packs/src/load/packs.rs:12",
+"crates/forge-packs/src/load/packs.rs:90"
+],
+"load::packs->model": [
+"crates/forge-packs/src/load/packs.rs:13"
+],
+"load::packs->wire::pack": [
+"crates/forge-packs/src/load/packs.rs:14"
+],
+"load::packs->model::support": [
+"crates/forge-packs/src/load/packs.rs:96"
+],
+"load::items->ids": [
+"crates/forge-packs/src/load/items.rs:14"
+],
+"load::items->issues": [
+"crates/forge-packs/src/load/items.rs:15"
+],
+"load::items->load": [
+"crates/forge-packs/src/load/items.rs:16"
+],
+"load::items->model": [
+"crates/forge-packs/src/load/items.rs:17"
+],
+"load::items->model::items": [
+"crates/forge-packs/src/load/items.rs:18"
+],
+"load::items->model::support": [
+"crates/forge-packs/src/load/items.rs:19"
+],
+"load::items->model::values": [
+"crates/forge-packs/src/load/items.rs:20"
+],
+"load::items->wire": [
+"crates/forge-packs/src/load/items.rs:21"
+],
+"load->catalog": [
+"crates/forge-packs/src/load/mod.rs:24"
+],
+"load->ids": [
+"crates/forge-packs/src/load/mod.rs:25"
+],
+"load->issues": [
+"crates/forge-packs/src/load/mod.rs:26",
+"crates/forge-packs/src/load/mod.rs:274",
+"crates/forge-packs/src/load/mod.rs:274"
+],
+"load->model::code": [
+"crates/forge-packs/src/load/mod.rs:27"
+],
+"load->model::condition": [
+"crates/forge-packs/src/load/mod.rs:28"
+],
+"load->model::data": [
+"crates/forge-packs/src/load/mod.rs:29"
+],
+"load->model::support": [
+"crates/forge-packs/src/load/mod.rs:30"
+],
+"load->model": [
+"crates/forge-packs/src/load/mod.rs:31"
+],
+"load->source": [
+"crates/forge-packs/src/load/mod.rs:32",
+"crates/forge-packs/src/load/mod.rs:49"
+],
+"load->wire": [
+"crates/forge-packs/src/load/mod.rs:33"
+],
+"load::data->load": [
+"crates/forge-packs/src/load/data.rs:7"
+],
+"load::data->load::items": [
+"crates/forge-packs/src/load/data.rs:8"
+],
+"load::data->load::layout": [
+"crates/forge-packs/src/load/data.rs:9"
+],
+"load::data->ids": [
+"crates/forge-packs/src/load/data.rs:10"
+],
+"load::data->issues": [
+"crates/forge-packs/src/load/data.rs:11"
+],
+"load::data->model::data": [
+"crates/forge-packs/src/load/data.rs:12"
+],
+"load::data->model::files": [
+"crates/forge-packs/src/load/data.rs:13"
+],
+"load::data->source": [
+"crates/forge-packs/src/load/data.rs:14"
+],
+"load::data->wire": [
+"crates/forge-packs/src/load/data.rs:15"
+],
+"load::migrations->ids": [
+"crates/forge-packs/src/load/migrations.rs:10"
+],
+"load::migrations->issues": [
+"crates/forge-packs/src/load/migrations.rs:11"
+],
+"load::migrations->model": [
+"crates/forge-packs/src/load/migrations.rs:12"
+],
+"load::migrations->model::condition": [
+"crates/forge-packs/src/load/migrations.rs:13"
+],
+"load::migrations->model::items": [
+"crates/forge-packs/src/load/migrations.rs:14"
+],
+"load::migrations->model::support": [
+"crates/forge-packs/src/load/migrations.rs:15"
+],
+"load::migrations->model::values": [
+"crates/forge-packs/src/load/migrations.rs:16"
+],
+"load::cond->ids": [
+"crates/forge-packs/src/load/cond.rs:8"
+],
+"load::cond->issues": [
+"crates/forge-packs/src/load/cond.rs:11"
+],
+"load::cond->load::globs": [
+"crates/forge-packs/src/load/cond.rs:12"
+],
+"load::cond->model::condition": [
+"crates/forge-packs/src/load/cond.rs:13"
+],
+"load::cond->model::values": [
+"crates/forge-packs/src/load/cond.rs:14"
+],
+"load::cond->wire::condition": [
+"crates/forge-packs/src/load/cond.rs:15"
+],
+"load::cond->wire": [
+"crates/forge-packs/src/load/cond.rs:291"
+],
+"load::found->load": [
+"crates/forge-packs/src/load/found.rs:6"
+],
+"load::found->load::layout": [
+"crates/forge-packs/src/load/found.rs:7"
+],
+"load::found->ids": [
+"crates/forge-packs/src/load/found.rs:8"
+],
+"load::found->issues": [
+"crates/forge-packs/src/load/found.rs:9"
+],
+"load::found->model": [
+"crates/forge-packs/src/load/found.rs:10"
+],
+"load::layout::tree->ids": [
+"crates/forge-packs/src/load/layout/tree.rs:7"
+],
+"load::layout::tree->issues": [
+"crates/forge-packs/src/load/layout/tree.rs:8"
+],
+"load::layout::tree->source": [
+"crates/forge-packs/src/load/layout/tree.rs:9"
+],
+"load::support::tool->load::support::versions": [
+"crates/forge-packs/src/load/support/tool.rs:5"
+],
+"load::support::tool->ids": [
+"crates/forge-packs/src/load/support/tool.rs:6"
+],
+"load::support::tool->issues": [
+"crates/forge-packs/src/load/support/tool.rs:7",
+"crates/forge-packs/src/load/support/tool.rs:81",
+"crates/forge-packs/src/load/support/tool.rs:182"
+],
+"load::support::tool->load": [
+"crates/forge-packs/src/load/support/tool.rs:8"
+],
+"load::support::tool->model::code": [
+"crates/forge-packs/src/load/support/tool.rs:9"
+],
+"load::support::tool->model::condition": [
+"crates/forge-packs/src/load/support/tool.rs:10"
+],
+"load::support::tool->model::support": [
+"crates/forge-packs/src/load/support/tool.rs:11",
+"crates/forge-packs/src/load/support/tool.rs:135",
+"crates/forge-packs/src/load/support/tool.rs:140"
+],
+"load::support::tool->model::tool_provision": [
+"crates/forge-packs/src/load/support/tool.rs:14"
+],
+"load::support::tool->model::tool_reader": [
+"crates/forge-packs/src/load/support/tool.rs:15",
+"crates/forge-packs/src/load/support/tool.rs:300",
+"crates/forge-packs/src/load/support/tool.rs:304"
+],
+"load::support::tool->model::values": [
+"crates/forge-packs/src/load/support/tool.rs:16"
+],
+"load::support::tool->wire": [
+"crates/forge-packs/src/load/support/tool.rs:17",
+"crates/forge-packs/src/load/support/tool.rs:81"
+],
+"load::support::tool->model::tool_serve": [
+"crates/forge-packs/src/load/support/tool.rs:181"
+],
+"load::support::versions->ids": [
+"crates/forge-packs/src/load/support/versions.rs:7"
+],
+"load::support::versions->issues": [
+"crates/forge-packs/src/load/support/versions.rs:8",
+"crates/forge-packs/src/load/support/versions.rs:15",
+"crates/forge-packs/src/load/support/versions.rs:31"
+],
+"load::support::versions->load": [
+"crates/forge-packs/src/load/support/versions.rs:9"
+],
+"load::support::versions->model::support": [
+"crates/forge-packs/src/load/support/versions.rs:10"
+],
+"load::support::versions->model::tool_reader": [
+"crates/forge-packs/src/load/support/versions.rs:11"
+],
+"load::support::versions->wire::tool": [
+"crates/forge-packs/src/load/support/versions.rs:12"
+],
+"load::items::policy->ids": [
+"crates/forge-packs/src/load/items/policy.rs:8"
+],
+"load::items::policy->issues": [
+"crates/forge-packs/src/load/items/policy.rs:9"
+],
+"load::items::policy->load": [
+"crates/forge-packs/src/load/items/policy.rs:10"
+],
+"load::items::policy->model::code": [
+"crates/forge-packs/src/load/items/policy.rs:11"
+],
+"load::items::policy->model::condition": [
+"crates/forge-packs/src/load/items/policy.rs:12"
+],
+"load::items::policy->model::items": [
+"crates/forge-packs/src/load/items/policy.rs:13"
+],
+"load::items::policy->wire::policy": [
+"crates/forge-packs/src/load/items/policy.rs:14"
+],
+"load::items::policy->wire": [
+"crates/forge-packs/src/load/items/policy.rs:102"
+],
+"load::items::enforce->load::items::rule": [
+"crates/forge-packs/src/load/items/enforce.rs:7"
+],
+"load::items::enforce->ids": [
+"crates/forge-packs/src/load/items/enforce.rs:9"
+],
+"load::items::enforce->issues": [
+"crates/forge-packs/src/load/items/enforce.rs:10"
+],
+"load::items::enforce->load": [
+"crates/forge-packs/src/load/items/enforce.rs:11",
+"crates/forge-packs/src/load/items/enforce.rs:32"
+],
+"load::items::enforce->model::condition": [
+"crates/forge-packs/src/load/items/enforce.rs:12"
+],
+"load::items::enforce->model::grep": [
+"crates/forge-packs/src/load/items/enforce.rs:13"
+],
+"load::items::enforce->model::items": [
+"crates/forge-packs/src/load/items/enforce.rs:14"
+],
+"load::items::enforce->model::keys": [
+"crates/forge-packs/src/load/items/enforce.rs:15"
+],
+"load::items::enforce->model::support": [
+"crates/forge-packs/src/load/items/enforce.rs:16"
+],
+"load::items::enforce->model::values": [
+"crates/forge-packs/src/load/items/enforce.rs:17",
+"crates/forge-packs/src/load/items/enforce.rs:92"
+],
+"load::items::enforce->wire::rule": [
+"crates/forge-packs/src/load/items/enforce.rs:18"
+],
+"load::items::catalogue->ids": [
+"crates/forge-packs/src/load/items/catalogue.rs:6"
+],
+"load::items::catalogue->issues": [
+"crates/forge-packs/src/load/items/catalogue.rs:7"
+],
+"load::items::catalogue->load": [
+"crates/forge-packs/src/load/items/catalogue.rs:8"
+],
+"load::items::catalogue->model::condition": [
+"crates/forge-packs/src/load/items/catalogue.rs:9"
+],
+"load::items::catalogue->model::items": [
+"crates/forge-packs/src/load/items/catalogue.rs:10"
+],
+"load::items::catalogue->wire::catalogue": [
+"crates/forge-packs/src/load/items/catalogue.rs:11"
+],
+"load::items::rule->load::items::enforce": [
+"crates/forge-packs/src/load/items/rule.rs:3"
+],
+"load::items::rule->ids": [
+"crates/forge-packs/src/load/items/rule.rs:5"
+],
+"load::items::rule->issues": [
+"crates/forge-packs/src/load/items/rule.rs:6"
+],
+"load::items::rule->load": [
+"crates/forge-packs/src/load/items/rule.rs:7"
+],
+"load::items::rule->model::code": [
+"crates/forge-packs/src/load/items/rule.rs:8"
+],
+"load::items::rule->model::condition": [
+"crates/forge-packs/src/load/items/rule.rs:9"
+],
+"load::items::rule->model::items": [
+"crates/forge-packs/src/load/items/rule.rs:10"
+],
+"load::items::rule->model::values": [
+"crates/forge-packs/src/load/items/rule.rs:11"
+],
+"load::items::rule->wire::rule": [
+"crates/forge-packs/src/load/items/rule.rs:12"
+],
+"load::items::rule->load::checks": [
+"crates/forge-packs/src/load/items/rule.rs:82",
+"crates/forge-packs/src/load/items/rule.rs:82",
+"crates/forge-packs/src/load/items/rule.rs:114"
+],
+"load::items::setup->load::items::rule": [
+"crates/forge-packs/src/load/items/setup.rs:5"
+],
+"load::items::setup->ids": [
+"crates/forge-packs/src/load/items/setup.rs:7"
+],
+"load::items::setup->issues": [
+"crates/forge-packs/src/load/items/setup.rs:8"
+],
+"load::items::setup->load": [
+"crates/forge-packs/src/load/items/setup.rs:9"
+],
+"load::items::setup->model::code": [
+"crates/forge-packs/src/load/items/setup.rs:10"
+],
+"load::items::setup->model::condition": [
+"crates/forge-packs/src/load/items/setup.rs:11"
+],
+"load::items::setup->model::items": [
+"crates/forge-packs/src/load/items/setup.rs:12",
+"crates/forge-packs/src/load/items/setup.rs:50"
+],
+"load::items::setup->wire": [
+"crates/forge-packs/src/load/items/setup.rs:13"
+],
+"model::keys->ids": [
+"crates/forge-packs/src/model/keys.rs:9"
+],
+"model::keys->model::values": [
+"crates/forge-packs/src/model/keys.rs:10"
+],
+"model::keys->wire::rule": [
+"crates/forge-packs/src/model/keys.rs:11"
+],
+"model::keys->wire": [
+"crates/forge-packs/src/model/keys.rs:55",
+"crates/forge-packs/src/model/keys.rs:67",
+"crates/forge-packs/src/model/keys.rs:76"
+],
+"model::grep->ids": [
+"crates/forge-packs/src/model/grep.rs:11"
+],
+"model::grep->model::items": [
+"crates/forge-packs/src/model/grep.rs:12"
+],
+"model::grep->model::values": [
+"crates/forge-packs/src/model/grep.rs:13"
+],
+"model::grep->wire": [
+"crates/forge-packs/src/model/grep.rs:103"
+],
+"model::tool_serve->model::tool_reader": [
+"crates/forge-packs/src/model/tool_serve.rs:11"
+],
+"model::tool_serve->wire": [
+"crates/forge-packs/src/model/tool_serve.rs:12"
+],
+"model::code->ids": [
+"crates/forge-packs/src/model/code.rs:15"
+],
+"model::code->wire": [
+"crates/forge-packs/src/model/code.rs:38",
+"crates/forge-packs/src/model/code.rs:147",
+"crates/forge-packs/src/model/code.rs:164"
+],
+"model::code->model": [
+"crates/forge-packs/src/model/code.rs:45"
+],
+"model::code->model::items": [
+"crates/forge-packs/src/model/code.rs:214"
+],
+"model::tool_audit->model::tool_reader": [
+"crates/forge-packs/src/model/tool_audit.rs:11"
+],
+"model::tool_audit->model::values": [
+"crates/forge-packs/src/model/tool_audit.rs:12"
+],
+"model::values->ids": [
+"crates/forge-packs/src/model/values.rs:12"
+],
+"model::values->wire": [
+"crates/forge-packs/src/model/values.rs:13",
+"crates/forge-packs/src/model/values.rs:151",
+"crates/forge-packs/src/model/values.rs:174"
+],
+"model::support->ids": [
+"crates/forge-packs/src/model/support.rs:11",
+"crates/forge-packs/src/model/support.rs:525",
+"crates/forge-packs/src/model/support.rs:528"
+],
+"model::support->model": [
+"crates/forge-packs/src/model/support.rs:12"
+],
+"model::support->model::condition": [
+"crates/forge-packs/src/model/support.rs:13"
+],
+"model::support->model::tool_audit": [
+"crates/forge-packs/src/model/support.rs:14",
+"crates/forge-packs/src/model/support.rs:558"
+],
+"model::support->model::tool_config": [
+"crates/forge-packs/src/model/support.rs:15",
+"crates/forge-packs/src/model/support.rs:269",
+"crates/forge-packs/src/model/support.rs:306"
+],
+"model::support->model::tool_diagnostics": [
+"crates/forge-packs/src/model/support.rs:16"
+],
+"model::support->model::tool_provision": [
+"crates/forge-packs/src/model/support.rs:17"
+],
+"model::support->model::tool_reader": [
+"crates/forge-packs/src/model/support.rs:18"
+],
+"model::support->model::tool_version": [
+"crates/forge-packs/src/model/support.rs:19"
+],
+"model::support->model::values": [
+"crates/forge-packs/src/model/support.rs:20"
+],
+"model::support->wire": [
+"crates/forge-packs/src/model/support.rs:28",
+"crates/forge-packs/src/model/support.rs:157",
+"crates/forge-packs/src/model/support.rs:184"
+],
+"model::support->model::role_config": [
+"crates/forge-packs/src/model/support.rs:62"
+],
+"model::support->model::tool_serve": [
+"crates/forge-packs/src/model/support.rs:455"
+],
+"model::support->model::code": [
+"crates/forge-packs/src/model/support.rs:463",
+"crates/forge-packs/src/model/support.rs:463"
+],
+"model::support->model::command": [
+"crates/forge-packs/src/model/support.rs:574"
+],
+"model::command->ids": [
+"crates/forge-packs/src/model/command.rs:17"
+],
+"model::command->wire": [
+"crates/forge-packs/src/model/command.rs:18",
+"crates/forge-packs/src/model/command.rs:55"
+],
+"model::tool_reader->ids": [
+"crates/forge-packs/src/model/tool_reader.rs:12"
+],
+"model::tool_reader->model::condition": [
+"crates/forge-packs/src/model/tool_reader.rs:13"
+],
+"model::tool_reader->model::values": [
+"crates/forge-packs/src/model/tool_reader.rs:14"
+],
+"model::tool_reader->wire": [
+"crates/forge-packs/src/model/tool_reader.rs:15",
+"crates/forge-packs/src/model/tool_reader.rs:40",
+"crates/forge-packs/src/model/tool_reader.rs:56"
+],
+"model::tool_reader->wire::condition": [
+"crates/forge-packs/src/model/tool_reader.rs:536"
+],
+"model::tool_provision->model::condition": [
+"crates/forge-packs/src/model/tool_provision.rs:13"
+],
+"model::tool_provision->wire::condition": [
+"crates/forge-packs/src/model/tool_provision.rs:14"
+],
+"model::files->model::items": [
+"crates/forge-packs/src/model/files.rs:10"
+],
+"model::files->model::values": [
+"crates/forge-packs/src/model/files.rs:11"
+],
+"model::files->wire": [
+"crates/forge-packs/src/model/files.rs:328"
+],
+"model::role_config->model::condition": [
+"crates/forge-packs/src/model/role_config.rs:10"
+],
+"model::role_config->model::values": [
+"crates/forge-packs/src/model/role_config.rs:11"
+],
+"model::role_config->wire": [
+"crates/forge-packs/src/model/role_config.rs:12"
+],
+"model::items->ids": [
+"crates/forge-packs/src/model/items.rs:10",
+"crates/forge-packs/src/model/items.rs:770",
+"crates/forge-packs/src/model/items.rs:1165"
+],
+"model::items->model": [
+"crates/forge-packs/src/model/items.rs:13"
+],
+"model::items->model::code": [
+"crates/forge-packs/src/model/items.rs:14"
+],
+"model::items->model::condition": [
+"crates/forge-packs/src/model/items.rs:15"
+],
+"model::items->model::files": [
+"crates/forge-packs/src/model/items.rs:16",
+"crates/forge-packs/src/model/items.rs:292"
+],
+"model::items->model::grep": [
+"crates/forge-packs/src/model/items.rs:17"
+],
+"model::items->model::keys": [
+"crates/forge-packs/src/model/items.rs:18"
+],
+"model::items->model::setup": [
+"crates/forge-packs/src/model/items.rs:19"
+],
+"model::items->model::values": [
+"crates/forge-packs/src/model/items.rs:20"
+],
+"model::items->source": [
+"crates/forge-packs/src/model/items.rs:21"
+],
+"model::items->model::support": [
+"crates/forge-packs/src/model/items.rs:116"
+],
+"model::items->wire": [
+"crates/forge-packs/src/model/items.rs:125",
+"crates/forge-packs/src/model/items.rs:170",
+"crates/forge-packs/src/model/items.rs:186"
+],
+"model::items->catalog": [
+"crates/forge-packs/src/model/items.rs:484"
+],
+"model::items->model::guard": [
+"crates/forge-packs/src/model/items.rs:779",
+"crates/forge-packs/src/model/items.rs:912"
+],
+"model->ids": [
+"crates/forge-packs/src/model/mod.rs:33"
+],
+"model->issues": [
+"crates/forge-packs/src/model/mod.rs:34"
+],
+"model::project->catalog": [
+"crates/forge-packs/src/model/project.rs:13"
+],
+"model::project->ids": [
+"crates/forge-packs/src/model/project.rs:14"
+],
+"model::project->issues": [
+"crates/forge-packs/src/model/project.rs:15"
+],
+"model::project->model::values": [
+"crates/forge-packs/src/model/project.rs:16"
+],
+"model::project->wire": [
+"crates/forge-packs/src/model/project.rs:17",
+"crates/forge-packs/src/model/project.rs:237"
+],
+"model::project->load::globs": [
+"crates/forge-packs/src/model/project.rs:168",
+"crates/forge-packs/src/model/project.rs:206"
+],
+"model::data->ids": [
+"crates/forge-packs/src/model/data.rs:15"
+],
+"model::data->model::values": [
+"crates/forge-packs/src/model/data.rs:16"
+],
+"model::data->wire": [
+"crates/forge-packs/src/model/data.rs:17"
+],
+"model::workspace->model::values": [
+"crates/forge-packs/src/model/workspace.rs:7"
+],
+"model::ecosystem->ids": [
+"crates/forge-packs/src/model/ecosystem.rs:6"
+],
+"model::ecosystem->issues": [
+"crates/forge-packs/src/model/ecosystem.rs:7"
+],
+"model::ecosystem->model::code": [
+"crates/forge-packs/src/model/ecosystem.rs:8"
+],
+"model::ecosystem->model::condition": [
+"crates/forge-packs/src/model/ecosystem.rs:9"
+],
+"model::ecosystem->model::environment": [
+"crates/forge-packs/src/model/ecosystem.rs:10",
+"crates/forge-packs/src/model/ecosystem.rs:38"
+],
+"model::ecosystem->model::values": [
+"crates/forge-packs/src/model/ecosystem.rs:11",
+"crates/forge-packs/src/model/ecosystem.rs:98",
+"crates/forge-packs/src/model/ecosystem.rs:128"
+],
+"model::ecosystem->model::workspace": [
+"crates/forge-packs/src/model/ecosystem.rs:12"
+],
+"model::tool_version->wire": [
+"crates/forge-packs/src/model/tool_version.rs:10",
+"crates/forge-packs/src/model/tool_version.rs:22"
+],
+"model::guard->model::items": [
+"crates/forge-packs/src/model/guard.rs:12"
+],
+"model::guard->wire": [
+"crates/forge-packs/src/model/guard.rs:13"
+],
+"model::tool_diagnostics->model::tool_reader": [
+"crates/forge-packs/src/model/tool_diagnostics.rs:8"
+],
+"model::tool_diagnostics->model::values": [
+"crates/forge-packs/src/model/tool_diagnostics.rs:9"
+],
+"model::environment->model::values": [
+"crates/forge-packs/src/model/environment.rs:7"
+],
+"model::tool_config->model::tool_reader": [
+"crates/forge-packs/src/model/tool_config.rs:10"
+],
+"model::tool_config->wire": [
+"crates/forge-packs/src/model/tool_config.rs:11",
+"crates/forge-packs/src/model/tool_config.rs:25"
+],
+"model::condition->ids": [
+"crates/forge-packs/src/model/condition.rs:17"
+],
+"model::condition->model::values": [
+"crates/forge-packs/src/model/condition.rs:18"
+],
+"model::condition->wire": [
+"crates/forge-packs/src/model/condition.rs:169"
+],
+"model::setup->model::values": [
+"crates/forge-packs/src/model/setup.rs:8"
+]
+}
+},
+"forge-sdk": {
+"mods": {
+"action": "crates/forge-sdk/src/action.rs",
+"types": "crates/forge-sdk/src/types.rs",
+"registry": "crates/forge-sdk/src/registry.rs",
+"ports": "crates/forge-sdk/src/ports.rs",
+"tools": "crates/forge-sdk/src/tools.rs",
+"error": "crates/forge-sdk/src/error.rs",
+"version": "crates/forge-sdk/src/version.rs",
+"(root)": "crates/forge-sdk/src/lib.rs",
+"files": "crates/forge-sdk/src/files.rs",
+"data": "crates/forge-sdk/src/data.rs",
+"ecosystem": "crates/forge-sdk/src/ecosystem.rs",
+"sandbox": "crates/forge-sdk/src/sandbox.rs",
+"lsp": "crates/forge-sdk/src/lsp.rs",
+"setup": "crates/forge-sdk/src/setup.rs"
+},
+"edges": {
+"action": [
+"data",
+"error",
+"ports"
+],
+"types": [
+"lsp",
+"ports"
+],
+"registry": [
+"action",
+"ecosystem",
+"sandbox",
+"setup",
+"types"
+],
+"ports": [
+"tools"
+],
+"tools": [
+"action",
+"error"
+],
+"files": [
+"error"
+],
+"data": [
+"error"
+],
+"ecosystem": [
+"files",
+"ports",
+"registry",
+"version"
+],
+"sandbox": [
+"data",
+"error",
+"ports"
+],
+"lsp": [
+"types"
+],
+"setup": [
+"action",
+"error",
+"ports"
+]
+},
+"ev": {
+"action->data": [
+"crates/forge-sdk/src/action.rs:16"
+],
+"action->error": [
+"crates/forge-sdk/src/action.rs:17"
+],
+"action->ports": [
+"crates/forge-sdk/src/action.rs:18"
+],
+"types->ports": [
+"crates/forge-sdk/src/types.rs:13"
+],
+"types->lsp": [
+"crates/forge-sdk/src/types.rs:326"
+],
+"registry->action": [
+"crates/forge-sdk/src/registry.rs:17"
+],
+"registry->ecosystem": [
+"crates/forge-sdk/src/registry.rs:18"
+],
+"registry->sandbox": [
+"crates/forge-sdk/src/registry.rs:19"
+],
+"registry->setup": [
+"crates/forge-sdk/src/registry.rs:20"
+],
+"registry->types": [
+"crates/forge-sdk/src/registry.rs:21"
+],
+"ports->tools": [
+"crates/forge-sdk/src/ports.rs:11"
+],
+"tools->action": [
+"crates/forge-sdk/src/tools.rs:12"
+],
+"tools->error": [
+"crates/forge-sdk/src/tools.rs:13"
+],
+"files->error": [
+"crates/forge-sdk/src/files.rs:6"
+],
+"data->error": [
+"crates/forge-sdk/src/data.rs:10"
+],
+"ecosystem->files": [
+"crates/forge-sdk/src/ecosystem.rs:13"
+],
+"ecosystem->ports": [
+"crates/forge-sdk/src/ecosystem.rs:14"
+],
+"ecosystem->version": [
+"crates/forge-sdk/src/ecosystem.rs:15"
+],
+"ecosystem->registry": [
+"crates/forge-sdk/src/ecosystem.rs:217"
+],
+"sandbox->data": [
+"crates/forge-sdk/src/sandbox.rs:6"
+],
+"sandbox->error": [
+"crates/forge-sdk/src/sandbox.rs:7"
+],
+"sandbox->ports": [
+"crates/forge-sdk/src/sandbox.rs:8"
+],
+"lsp->types": [
+"crates/forge-sdk/src/lsp.rs:14"
+],
+"setup->action": [
+"crates/forge-sdk/src/setup.rs:8"
+],
+"setup->error": [
+"crates/forge-sdk/src/setup.rs:9"
+],
+"setup->ports": [
+"crates/forge-sdk/src/setup.rs:10"
+]
+}
+},
+"forge-services": {
+"mods": {
+"serve": "crates/forge-services/src/serve.rs",
+"policy": "crates/forge-services/src/policy.rs",
+"start": "crates/forge-services/src/start.rs",
+"control": "crates/forge-services/src/control.rs",
+"error": "crates/forge-services/src/error.rs",
+"(root)": "crates/forge-services/src/lib.rs",
+"server": "crates/forge-services/src/server.rs",
+"socket": "crates/forge-services/src/socket.rs",
+"lock": "crates/forge-services/src/lock.rs",
+"lifecycle": "crates/forge-services/src/lifecycle.rs",
+"child": "crates/forge-services/src/child.rs",
+"launch": "crates/forge-services/src/launch.rs",
+"rpc": "crates/forge-services/src/rpc.rs",
+"types::client": "crates/forge-services/src/types/client.rs",
+"types::config": "crates/forge-services/src/types/config.rs",
+"types::running": "crates/forge-services/src/types/running.rs",
+"types": "crates/forge-services/src/types/mod.rs",
+"types::diag": "crates/forge-services/src/types/diag.rs",
+"types::service::docs": "crates/forge-services/src/types/service/docs.rs",
+"types::service::host": "crates/forge-services/src/types/service/host.rs",
+"types::service::connections": "crates/forge-services/src/types/service/connections.rs",
+"types::service": "crates/forge-services/src/types/service/mod.rs",
+"types::service::relay": "crates/forge-services/src/types/service/relay.rs",
+"mcp::proxy": "crates/forge-services/src/mcp/proxy.rs",
+"mcp": "crates/forge-services/src/mcp/mod.rs"
+},
+"edges": {
+"serve": [
+"error",
+"mcp",
+"policy",
+"server",
+"start",
+"types::client",
+"types::service"
+],
+"start": [
+"control",
+"error",
+"lifecycle",
+"lock",
+"policy",
+"server"
+],
+"control": [
+"error",
+"server",
+"socket"
+],
+"error": [
+"lifecycle"
+],
+"server": [
+"error",
+"socket"
+],
+"socket": [
+"error"
+],
+"lock": [
+"error",
+"policy"
+],
+"lifecycle": [
+"policy",
+"server"
+],
+"child": [
+"rpc",
+"server"
+],
+"rpc": [
+"child",
+"policy"
+],
+"types::client": [
+"control",
+"error",
+"policy",
+"rpc",
+"server",
+"socket",
+"start",
+"types::config",
+"types::service::host"
+],
+"types::config": [
+"launch",
+"server"
+],
+"types::running": [
+"policy",
+"server",
+"types::client"
+],
+"types": [
+"server"
+],
+"types::service::host": [
+"error",
+"policy",
+"server",
+"socket",
+"start",
+"types",
+"types::client",
+"types::config",
+"types::service::connections",
+"types::service::relay"
+],
+"types::service::connections": [
+"rpc",
+"server",
+"types",
+"types::service::relay"
+],
+"types::service": [
+"lifecycle",
+"policy",
+"rpc",
+"server",
+"types::config"
+],
+"types::service::relay": [
+"rpc",
+"types::service",
+"types::service::docs"
+],
+"mcp::proxy": [
+"child",
+"error",
+"lifecycle",
+"policy",
+"server"
+],
+"mcp": [
+"error",
+"launch"
+]
+},
+"ev": {
+"serve->error": [
+"crates/forge-services/src/serve.rs:14"
+],
+"serve->mcp": [
+"crates/forge-services/src/serve.rs:15"
+],
+"serve->policy": [
+"crates/forge-services/src/serve.rs:16"
+],
+"serve->server": [
+"crates/forge-services/src/serve.rs:17"
+],
+"serve->start": [
+"crates/forge-services/src/serve.rs:18"
+],
+"serve->types::client": [
+"crates/forge-services/src/serve.rs:19",
+"crates/forge-services/src/serve.rs:106"
+],
+"serve->types::service": [
+"crates/forge-services/src/serve.rs:20"
+],
+"start->control": [
+"crates/forge-services/src/start.rs:16"
+],
+"start->error": [
+"crates/forge-services/src/start.rs:17"
+],
+"start->lifecycle": [
+"crates/forge-services/src/start.rs:18"
+],
+"start->lock": [
+"crates/forge-services/src/start.rs:19"
+],
+"start->policy": [
+"crates/forge-services/src/start.rs:20",
+"crates/forge-services/src/start.rs:113",
+"crates/forge-services/src/start.rs:114"
+],
+"start->server": [
+"crates/forge-services/src/start.rs:21"
+],
+"control->error": [
+"crates/forge-services/src/control.rs:10"
+],
+"control->server": [
+"crates/forge-services/src/control.rs:11"
+],
+"control->socket": [
+"crates/forge-services/src/control.rs:45",
+"crates/forge-services/src/control.rs:55"
+],
+"error->lifecycle": [
+"crates/forge-services/src/error.rs:7"
+],
+"server->error": [
+"crates/forge-services/src/server.rs:15"
+],
+"server->socket": [
+"crates/forge-services/src/server.rs:16"
+],
+"socket->error": [
+"crates/forge-services/src/socket.rs:16"
+],
+"lock->error": [
+"crates/forge-services/src/lock.rs:8"
+],
+"lock->policy": [
+"crates/forge-services/src/lock.rs:9"
+],
+"lifecycle->policy": [
+"crates/forge-services/src/lifecycle.rs:13"
+],
+"lifecycle->server": [
+"crates/forge-services/src/lifecycle.rs:14"
+],
+"child->rpc": [
+"crates/forge-services/src/child.rs:13"
+],
+"child->server": [
+"crates/forge-services/src/child.rs:38"
+],
+"rpc->child": [
+"crates/forge-services/src/rpc.rs:19",
+"crates/forge-services/src/rpc.rs:121"
+],
+"rpc->policy": [
+"crates/forge-services/src/rpc.rs:20"
+],
+"types::client->error": [
+"crates/forge-services/src/types/client.rs:15",
+"crates/forge-services/src/types/client.rs:264",
+"crates/forge-services/src/types/client.rs:272"
+],
+"types::client->policy": [
+"crates/forge-services/src/types/client.rs:16"
+],
+"types::client->server": [
+"crates/forge-services/src/types/client.rs:17",
+"crates/forge-services/src/types/client.rs:262",
+"crates/forge-services/src/types/client.rs:266"
+],
+"types::client->socket": [
+"crates/forge-services/src/types/client.rs:18"
+],
+"types::client->control": [
+"crates/forge-services/src/types/client.rs:220"
+],
+"types::client->types::config": [
+"crates/forge-services/src/types/client.rs:261"
+],
+"types::client->start": [
+"crates/forge-services/src/types/client.rs:263"
+],
+"types::client->types::service::host": [
+"crates/forge-services/src/types/client.rs:269"
+],
+"types::client->rpc": [
+"crates/forge-services/src/types/client.rs:283"
+],
+"types::config->launch": [
+"crates/forge-services/src/types/config.rs:20"
+],
+"types::config->server": [
+"crates/forge-services/src/types/config.rs:21"
+],
+"types::running->types::client": [
+"crates/forge-services/src/types/running.rs:12"
+],
+"types::running->policy": [
+"crates/forge-services/src/types/running.rs:13"
+],
+"types::running->server": [
+"crates/forge-services/src/types/running.rs:14"
+],
+"types->server": [
+"crates/forge-services/src/types/mod.rs:23"
+],
+"types::service::host->types::service::connections": [
+"crates/forge-services/src/types/service/host.rs:18"
+],
+"types::service::host->types::service::relay": [
+"crates/forge-services/src/types/service/host.rs:19"
+],
+"types::service::host->error": [
+"crates/forge-services/src/types/service/host.rs:21"
+],
+"types::service::host->policy": [
+"crates/forge-services/src/types/service/host.rs:22"
+],
+"types::service::host->server": [
+"crates/forge-services/src/types/service/host.rs:23"
+],
+"types::service::host->socket": [
+"crates/forge-services/src/types/service/host.rs:24"
+],
+"types::service::host->start": [
+"crates/forge-services/src/types/service/host.rs:25"
+],
+"types::service::host->types::config": [
+"crates/forge-services/src/types/service/host.rs:26"
+],
+"types::service::host->types": [
+"crates/forge-services/src/types/service/host.rs:27"
+],
+"types::service::host->types::client": [
+"crates/forge-services/src/types/service/host.rs:97"
+],
+"types::service::connections->types::service::relay": [
+"crates/forge-services/src/types/service/connections.rs:16"
+],
+"types::service::connections->rpc": [
+"crates/forge-services/src/types/service/connections.rs:17"
+],
+"types::service::connections->server": [
+"crates/forge-services/src/types/service/connections.rs:18"
+],
+"types::service::connections->types": [
+"crates/forge-services/src/types/service/connections.rs:19"
+],
+"types::service->types::config": [
+"crates/forge-services/src/types/service/mod.rs:21"
+],
+"types::service->lifecycle": [
+"crates/forge-services/src/types/service/mod.rs:23"
+],
+"types::service->policy": [
+"crates/forge-services/src/types/service/mod.rs:24"
+],
+"types::service->rpc": [
+"crates/forge-services/src/types/service/mod.rs:25"
+],
+"types::service->server": [
+"crates/forge-services/src/types/service/mod.rs:26"
+],
+"types::service::relay->types::service": [
+"crates/forge-services/src/types/service/relay.rs:21"
+],
+"types::service::relay->types::service::docs": [
+"crates/forge-services/src/types/service/relay.rs:22"
+],
+"types::service::relay->rpc": [
+"crates/forge-services/src/types/service/relay.rs:23"
+],
+"mcp::proxy->child": [
+"crates/forge-services/src/mcp/proxy.rs:14",
+"crates/forge-services/src/mcp/proxy.rs:73"
+],
+"mcp::proxy->error": [
+"crates/forge-services/src/mcp/proxy.rs:15"
+],
+"mcp::proxy->lifecycle": [
+"crates/forge-services/src/mcp/proxy.rs:16"
+],
+"mcp::proxy->policy": [
+"crates/forge-services/src/mcp/proxy.rs:17"
+],
+"mcp::proxy->server": [
+"crates/forge-services/src/mcp/proxy.rs:221"
+],
+"mcp->error": [
+"crates/forge-services/src/mcp/mod.rs:15"
+],
+"mcp->launch": [
+"crates/forge-services/src/mcp/mod.rs:16"
+]
+}
+},
+"forge-tests": {
+"mods": {
+"serve": "crates/forge-tests/src/serve.rs",
+"session": "crates/forge-tests/src/session.rs",
+"npm": "crates/forge-tests/src/npm.rs",
+"selector": "crates/forge-tests/src/selector.rs",
+"gg": "crates/forge-tests/src/gg.rs",
+"release": "crates/forge-tests/src/release.rs",
+"terminal": "crates/forge-tests/src/terminal.rs",
+"(root)": "crates/forge-tests/src/lib.rs",
+"paths": "crates/forge-tests/src/paths.rs",
+"pack": "crates/forge-tests/src/pack.rs",
+"run": "crates/forge-tests/src/run.rs",
+"files": "crates/forge-tests/src/files.rs",
+"report": "crates/forge-tests/src/report.rs",
+"fixtures": "crates/forge-tests/src/fixtures.rs",
+"project": "crates/forge-tests/src/project.rs",
+"state": "crates/forge-tests/src/state.rs",
+"pack_test": "crates/forge-tests/src/pack_test.rs",
+"http": "crates/forge-tests/src/http.rs",
+"process": "crates/forge-tests/src/process.rs",
+"uv": "crates/forge-tests/src/uv.rs",
+"record": "crates/forge-tests/src/record.rs",
+"yaml": "crates/forge-tests/src/yaml.rs",
+"lsp": "crates/forge-tests/src/lsp.rs"
+},
+"edges": {
+"serve": [
+"process",
+"project",
+"run"
+],
+"session": [
+"project",
+"run"
+],
+"npm": [
+"files",
+"fixtures",
+"http",
+"paths",
+"project"
+],
+"selector": [
+"fixtures",
+"http",
+"pack",
+"paths",
+"project",
+"run"
+],
+"gg": [
+"pack",
+"paths",
+"project"
+],
+"release": [
+"files",
+"project",
+"run"
+],
+"terminal": [
+"process",
+"run"
+],
+"paths": [
+"pack_test"
+],
+"pack": [
+"yaml"
+],
+"run": [
+"process",
+"project",
+"terminal"
+],
+"files": [
+"process"
+],
+"report": [
+"run"
+],
+"fixtures": [
+"(root)",
+"pack",
+"paths",
+"project",
+"report"
+],
+"project": [
+"http",
+"pack",
+"paths",
+"run",
+"session",
+"yaml"
+],
+"state": [
+"files",
+"project",
+"run"
+],
+"pack_test": [
+"paths",
+"project",
+"run"
+],
+"http": [
+"paths"
+],
+"process": [
+"run"
+],
+"uv": [
+"files",
+"fixtures",
+"http",
+"pack",
+"paths",
+"project",
+"run"
+],
+"record": [
+"project"
+],
+"lsp": [
+"run"
+]
+},
+"ev": {
+"serve->process": [
+"crates/forge-tests/src/serve.rs:12"
+],
+"serve->project": [
+"crates/forge-tests/src/serve.rs:13"
+],
+"serve->run": [
+"crates/forge-tests/src/serve.rs:14"
+],
+"session->project": [
+"crates/forge-tests/src/session.rs:10"
+],
+"session->run": [
+"crates/forge-tests/src/session.rs:11"
+],
+"npm->files": [
+"crates/forge-tests/src/npm.rs:16"
+],
+"npm->paths": [
+"crates/forge-tests/src/npm.rs:17"
+],
+"npm->project": [
+"crates/forge-tests/src/npm.rs:18"
+],
+"npm->fixtures": [
+"crates/forge-tests/src/npm.rs:43"
+],
+"npm->http": [
+"crates/forge-tests/src/npm.rs:72"
+],
+"selector->http": [
+"crates/forge-tests/src/selector.rs:16"
+],
+"selector->paths": [
+"crates/forge-tests/src/selector.rs:17"
+],
+"selector->project": [
+"crates/forge-tests/src/selector.rs:18"
+],
+"selector->run": [
+"crates/forge-tests/src/selector.rs:19"
+],
+"selector->pack": [
+"crates/forge-tests/src/selector.rs:209"
+],
+"selector->fixtures": [
+"crates/forge-tests/src/selector.rs:211"
+],
+"gg->pack": [
+"crates/forge-tests/src/gg.rs:12"
+],
+"gg->paths": [
+"crates/forge-tests/src/gg.rs:13"
+],
+"gg->project": [
+"crates/forge-tests/src/gg.rs:14"
+],
+"release->files": [
+"crates/forge-tests/src/release.rs:9"
+],
+"release->project": [
+"crates/forge-tests/src/release.rs:10"
+],
+"release->run": [
+"crates/forge-tests/src/release.rs:11"
+],
+"terminal->process": [
+"crates/forge-tests/src/terminal.rs:14"
+],
+"terminal->run": [
+"crates/forge-tests/src/terminal.rs:15"
+],
+"paths->pack_test": [
+"crates/forge-tests/src/paths.rs:184"
+],
+"pack->yaml": [
+"crates/forge-tests/src/pack.rs:9"
+],
+"run->process": [
+"crates/forge-tests/src/run.rs:12"
+],
+"run->project": [
+"crates/forge-tests/src/run.rs:13"
+],
+"run->terminal": [
+"crates/forge-tests/src/run.rs:14"
+],
+"files->process": [
+"crates/forge-tests/src/files.rs:95"
+],
+"report->run": [
+"crates/forge-tests/src/report.rs:6"
+],
+"fixtures->pack": [
+"crates/forge-tests/src/fixtures.rs:11"
+],
+"fixtures->project": [
+"crates/forge-tests/src/fixtures.rs:12"
+],
+"fixtures->": [
+"crates/forge-tests/src/fixtures.rs:66"
+],
+"project->pack": [
+"crates/forge-tests/src/project.rs:10"
+],
+"project->paths": [
+"crates/forge-tests/src/project.rs:11"
+],
+"project->run": [
+"crates/forge-tests/src/project.rs:12",
+"crates/forge-tests/src/project.rs:473"
+],
+"project->session": [
+"crates/forge-tests/src/project.rs:13"
+],
+"project->yaml": [
+"crates/forge-tests/src/project.rs:14"
+],
+"project->http": [
+"crates/forge-tests/src/project.rs:78",
+"crates/forge-tests/src/project.rs:78",
+"crates/forge-tests/src/project.rs:185"
+],
+"state->files": [
+"crates/forge-tests/src/state.rs:11"
+],
+"state->project": [
+"crates/forge-tests/src/state.rs:12"
+],
+"state->run": [
+"crates/forge-tests/src/state.rs:13"
+],
+"pack_test->paths": [
+"crates/forge-tests/src/pack_test.rs:22"
+],
+"pack_test->project": [
+"crates/forge-tests/src/pack_test.rs:23"
+],
+"pack_test->run": [
+"crates/forge-tests/src/pack_test.rs:24"
+],
+"http->paths": [
+"crates/forge-tests/src/http.rs:21"
+],
+"process->run": [
+"crates/forge-tests/src/process.rs:12"
+],
+"uv->files": [
+"crates/forge-tests/src/uv.rs:11"
+],
+"uv->paths": [
+"crates/forge-tests/src/uv.rs:12"
+],
+"uv->project": [
+"crates/forge-tests/src/uv.rs:13"
+],
+"uv->run": [
+"crates/forge-tests/src/uv.rs:14"
+],
+"uv->fixtures": [
+"crates/forge-tests/src/uv.rs:31",
+"crates/forge-tests/src/uv.rs:90"
+],
+"uv->http": [
+"crates/forge-tests/src/uv.rs:58",
+"crates/forge-tests/src/uv.rs:121",
+"crates/forge-tests/src/uv.rs:135"
+],
+"uv->pack": [
+"crates/forge-tests/src/uv.rs:90"
+],
+"record->project": [
+"crates/forge-tests/src/record.rs:8"
+],
+"lsp->run": [
+"crates/forge-tests/src/lsp.rs:11"
+],
+"fixtures->paths": [
+"crates/forge-tests/src/fixtures.rs:13"
+],
+"fixtures->report": [
+"crates/forge-tests/src/fixtures.rs:13"
+]
+}
+},
+"forge-tools": {
+"mods": {
+"spec": "crates/forge-tools/src/spec.rs",
+"format": "crates/forge-tools/src/format.rs",
+"serve": "crates/forge-tools/src/serve.rs",
+"provided": "crates/forge-tools/src/provided.rs",
+"served": "crates/forge-tools/src/served.rs",
+"audit": "crates/forge-tools/src/audit.rs",
+"sdk": "crates/forge-tools/src/sdk.rs",
+"resolve": "crates/forge-tools/src/resolve.rs",
+"(root)": "crates/forge-tools/src/lib.rs",
+"runner": "crates/forge-tools/src/runner.rs",
+"output": "crates/forge-tools/src/output.rs",
+"versions": "crates/forge-tools/src/versions.rs",
+"unit": "crates/forge-tools/src/unit.rs",
+"ops": "crates/forge-tools/src/ops.rs",
+"provision": "crates/forge-tools/src/provision.rs",
+"launch": "crates/forge-tools/src/launch.rs",
+"provision::path": "crates/forge-tools/src/provision/path.rs",
+"config::dialect": "crates/forge-tools/src/config/dialect.rs",
+"config": "crates/forge-tools/src/config/mod.rs",
+"read::diagnostics": "crates/forge-tools/src/read/diagnostics.rs",
+"read::json": "crates/forge-tools/src/read/json.rs",
+"read": "crates/forge-tools/src/read/mod.rs",
+"read::lines": "crates/forge-tools/src/read/lines.rs"
+},
+"edges": {
+"format": [
+"ops",
+"resolve",
+"runner",
+"spec"
+],
+"serve": [
+"resolve",
+"unit"
+],
+"provided": [
+"launch",
+"ops",
+"resolve",
+"unit"
+],
+"served": [
+"ops",
+"output",
+"runner"
+],
+"audit": [
+"ops",
+"read",
+"resolve"
+],
+"sdk": [
+"ops",
+"read",
+"resolve",
+"runner",
+"spec"
+],
+"resolve": [
+"config",
+"provided",
+"provision",
+"runner",
+"spec",
+"unit",
+"versions"
+],
+"runner": [
+"output"
+],
+"ops": [
+"output",
+"read",
+"resolve",
+"runner",
+"served",
+"spec",
+"unit"
+],
+"provision": [
+"spec"
+],
+"launch": [
+"provided",
+"resolve",
+"unit"
+],
+"read::diagnostics": [
+"read"
+],
+"read": [
+"output"
+]
+},
+"ev": {
+"format->ops": [
+"crates/forge-tools/src/format.rs:11"
+],
+"format->resolve": [
+"crates/forge-tools/src/format.rs:12"
+],
+"format->runner": [
+"crates/forge-tools/src/format.rs:13"
+],
+"format->spec": [
+"crates/forge-tools/src/format.rs:14"
+],
+"serve->resolve": [
+"crates/forge-tools/src/serve.rs:13"
+],
+"serve->unit": [
+"crates/forge-tools/src/serve.rs:14"
+],
+"provided->ops": [
+"crates/forge-tools/src/provided.rs:12"
+],
+"provided->resolve": [
+"crates/forge-tools/src/provided.rs:13"
+],
+"provided->unit": [
+"crates/forge-tools/src/provided.rs:14"
+],
+"provided->launch": [
+"crates/forge-tools/src/provided.rs:61"
+],
+"served->ops": [
+"crates/forge-tools/src/served.rs:14"
+],
+"served->output": [
+"crates/forge-tools/src/served.rs:15"
+],
+"served->runner": [
+"crates/forge-tools/src/served.rs:16"
+],
+"audit->ops": [
+"crates/forge-tools/src/audit.rs:11"
+],
+"audit->read": [
+"crates/forge-tools/src/audit.rs:12"
+],
+"audit->resolve": [
+"crates/forge-tools/src/audit.rs:13"
+],
+"sdk->ops": [
+"crates/forge-tools/src/sdk.rs:17"
+],
+"sdk->read": [
+"crates/forge-tools/src/sdk.rs:18",
+"crates/forge-tools/src/sdk.rs:141"
+],
+"sdk->resolve": [
+"crates/forge-tools/src/sdk.rs:19"
+],
+"sdk->runner": [
+"crates/forge-tools/src/sdk.rs:20"
+],
+"sdk->spec": [
+"crates/forge-tools/src/sdk.rs:21"
+],
+"resolve->provision": [
+"crates/forge-tools/src/resolve.rs:21"
+],
+"resolve->runner": [
+"crates/forge-tools/src/resolve.rs:22"
+],
+"resolve->spec": [
+"crates/forge-tools/src/resolve.rs:26"
+],
+"resolve->unit": [
+"crates/forge-tools/src/resolve.rs:27"
+],
+"resolve->versions": [
+"crates/forge-tools/src/resolve.rs:28"
+],
+"resolve->config": [
+"crates/forge-tools/src/resolve.rs:374"
+],
+"resolve->provided": [
+"crates/forge-tools/src/resolve.rs:553"
+],
+"runner->output": [
+"crates/forge-tools/src/runner.rs:12"
+],
+"ops->output": [
+"crates/forge-tools/src/ops.rs:19"
+],
+"ops->read": [
+"crates/forge-tools/src/ops.rs:20"
+],
+"ops->resolve": [
+"crates/forge-tools/src/ops.rs:21"
+],
+"ops->runner": [
+"crates/forge-tools/src/ops.rs:22"
+],
+"ops->spec": [
+"crates/forge-tools/src/ops.rs:25"
+],
+"ops->unit": [
+"crates/forge-tools/src/ops.rs:26"
+],
+"ops->served": [
+"crates/forge-tools/src/ops.rs:366"
+],
+"provision->spec": [
+"crates/forge-tools/src/provision.rs:36"
+],
+"launch->resolve": [
+"crates/forge-tools/src/launch.rs:14"
+],
+"launch->unit": [
+"crates/forge-tools/src/launch.rs:15"
+],
+"launch->provided": [
+"crates/forge-tools/src/launch.rs:66"
+],
+"read::diagnostics->read": [
+"crates/forge-tools/src/read/diagnostics.rs:10"
+],
+"read->output": [
+"crates/forge-tools/src/read/mod.rs:26",
+"crates/forge-tools/src/read/mod.rs:63"
+]
+}
+}
+}

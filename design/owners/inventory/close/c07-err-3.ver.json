@@ -1,0 +1,314 @@
+{
+ "verdicts": [
+  {
+   "claim": "ERR defect edit.rs:226 invalid runner `object` regex gives no edit silently",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/typescript/test_runners/edit.rs:226 `let re = Regex::new(pattern).ok()?;`; mod.rs:81 `object: Option<String>` (plain serde String); mod.rs:189-190 `with_runner_setup(...)` None -> `Ok(edit.map(...))` = no Planned",
+   "why": "Edits.object is a String deserialized at setup time (setup.value()), never compiled at load; None from single_end makes plan() return Ok(None) with no note."
+  },
+  {
+   "claim": "ERR defect types/config.rs:139 empty launch reason when no package and every server is ranged",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-services/src/types/config.rs:139 `.ok_or_else(|| declared.map(|p| p.missing.clone()).unwrap_or_default())?`; crates/forge-packs/src/model/tool_serve.rs:217 `(None, v) => v.as_ref().is_none_or(Majors::is_any)`; crates/forge-packs/src/load/support/tool.rs:178-200 check_served checks only served.by and lsp.server",
+   "why": "No load check requires an unranged server when serve.types has no package, so server_for(None) can be None and the reason is String::default()."
+  },
+  {
+   "claim": "ERR defect resolve.rs:410 pin_exe drops ProvisionError while pin_search reports it",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/resolve.rs:409-411 `fn pin_exe(&self, pin: &Provision) -> Option<PathBuf> { self.provisioner.ensure(pin).ok() }`; resolve.rs:562-565 `Err(e) if self.net() == NetPolicy::Allowed => { return Some(Search::Failed(Unavailable::from_provision(pin, &e, self.platform))); }`",
+   "why": "Same question (pin installed now?) answered two ways: at 396 the failed install silently leaves the uncovered copy, then NotCovered at 402 (or the uncovered copy is driven); pin_search reports the install failure."
+  },
+  {
+   "claim": "ERR smell resolve.rs:461 launcher's Unavailable discarded",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/resolve.rs:459-463 `Err(_) => { let pin = launcher.provision.as_ref()?; vec![self.pin_exe(pin)?...] }`",
+   "why": "The resolve_one error is matched with `_` and the function answers None with no reason."
+  },
+  {
+   "claim": "ERR smell running.rs:65 every TypesError of a served ask becomes None",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-services/src/types/running.rs:65 `TypesClient::new(&socket, unit, waits).served(slot, by, asked).ok()`; crates/forge-tools/src/ops.rs:369-370 `if inputs.overlay.is_some() { return OpOutcome::Unserved(\"its server did not answer\".to_owned()); }`",
+   "why": "Read both sides: Loading/Timeout/Failed collapse to None and the overlay note is fixed text."
+  },
+  {
+   "claim": "ERR defect host.rs:177 RelayOpen answers UnknownLanguage for a unit whose preparation failed, route() answers Failed(why)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-services/src/types/service/host.rs:177 `let slot = self.config(&unit).ok().and_then(...)`; host.rs:184-185 `let why = format!(\"no server serves {language} here\"); ... Failure::UnknownLanguage`; host.rs:233 `Err(why) => return Some(Response::failed(Failure::Failed, why))`; host.rs:303 `self.units.insert(unit.to_owned(), Err(why))`",
+   "why": "Units hold Err(why) after a failed prepare; the two paths read the same config(unit) and answer differently."
+  },
+  {
+   "claim": "ERR smell host.rs:271 keys() of a failed unit is empty so Restart reports success",
+   "verdict": "confirmed",
+   "evidence": "host.rs:271 `self.config(unit).map(...).unwrap_or_default()`; host.rs:216-221 Restart loop then `return Some(Response::default())`; host.rs:285 `Some(Err(_)) => wanted.is_some()` (load(unit, None) does not retry)",
+   "why": "As stated."
+  },
+  {
+   "claim": "DR2 drift mcp/proxy.rs:222/197 reason a server did not start derived twice",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-services/src/mcp/proxy.rs:103-108 `fn ended(config, state)` maps State::GaveUp/Failed/other.to_string(); crates/forge-services/src/types/service/mod.rs:72-76 `fn failure` (State::Failed|GaveUp why) and mod.rs:204-207 `Some(why) => format!(\"{label} did not start: {why}\"), None => format!(\"{label} is {}\", slot.supervisor.state)`; mod.rs:234-237 Refusal mapping",
+   "why": "Confirmed as a duplicate of 'why a server is not running, from its supervisor state' (proxy.ended vs types Slot::failure + state Display). Correction: the Refusal the proxy discards is never Err there (lifecycle.rs:137-149 only StartRequested on Disabled/GaveUp/Failed refuses, and the proxy's supervisor is fresh at 222 and gets Exited/StartFailed at 197), so the `let _` loses nothing; the real copy is the state-to-reason mapping."
+  },
+  {
+   "claim": "ERR defect mcp/mod.rs:116 provider tool id that does not parse makes the language count as available",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-services/src/mcp/mod.rs:115-118 `let failed = provided.iter().find_map(|t| { let t = forge_core::ids::ToolId::parse(t).ok()?; ...})` then `None => servers.push(...)`; crates/forge-packs/src/model/tool_serve.rs:455 `pub forge: Vec<String>`; no load check of provider.forge (grep of forge-packs finds none)",
+   "why": "Invalid id -> failed None -> Forge lsp server written as available."
+  },
+  {
+   "claim": "ERR smell mcp/mod.rs:181 any read error read as empty settings file",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-services/src/mcp/mod.rs:181 `let before = std::fs::read_to_string(path).unwrap_or_default();` then write_atomic of settings_text(settings, \"\")",
+   "why": "Non-UTF-8 or permission errors lose the person's file content."
+  },
+  {
+   "claim": "ERR defect sdk.rs:202 absent data key or entry without a dot is Null, so keep filters every finding silently",
+   "verdict": "refuted",
+   "evidence": "crates/forge-packs/src/load/mod.rs:169-179 `let Some((name, key)) = s.split_once('.') else { self.issues.error(file, pointer, format!(\"{s:?} is not <data>.<key>\")); ...}; if !self.names.data.get(&name).is_some_and(|entries| entries.contains_key(key)) { self.issues.error(..., \"the data {name} has no key {key} (02.54)\") }`; called for keep and writes at crates/forge-packs/src/load/support/tool.rs:312-322",
+   "why": "The claimed input (`keep: squawk.blockng` or `keep: squawk`) is refused at pack load, so sdk.rs:200/202 fallbacks are unreachable for loaded packs. Items 256 and 257 (defaulted) fall with it. What remains is a DR1 smell (the entry kept as a String and split again at run), added under missed."
+  },
+  {
+   "claim": "ERR smell serve.rs:71 invalid candidate glob read as no match",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/serve.rs:71 `let glob = Glob::new(seg, dialect).ok()?;`; crates/forge-packs/src/model/tool_serve.rs:128-130 `Project { path: String, ... }`",
+   "why": "No glob compile at load for candidate paths."
+  },
+  {
+   "claim": "DUP smell dialect.rs:460 create() with no key makes an empty file while include() answers Manual",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/config/dialect.rs:122-125 trait default `let Some(key) = at.key else { return String::new(); }`; dialect.rs:459-461 Yaml `at.key.map(...).unwrap_or_default()`; dialect.rs:441-443 `IncludeEdit::Manual(format!(\"include {path} (the tool file names no including key)\"))`; crates/forge-tools/src/config/mod.rs:464 `None => IncludeEdit::Created(dialect.create(&at, &path))`",
+   "why": "Same IncludeAt with key None: Created(\"\") when absent, Manual when present."
+  },
+  {
+   "claim": "ERR smell served.rs:116 reformatted file outside run dir dropped, check passes",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/served.rs:116 `.filter_map(|(p, _)| p.strip_prefix(cwd).ok())`; served.rs:122 `let fails = !lines.is_empty();`",
+   "why": "As stated."
+  },
+  {
+   "claim": "ERR smell read/diagnostics.rs:91 and read/lines.rs:13 regex runtime error read as no match",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/read/diagnostics.rs:90-92 `re.captures(text).ok().flatten()`; crates/forge-tools/src/read/lines.rs:13 `let c = re.captures(text).ok()??;`",
+   "why": "Both fancy_regex Results swallowed; a third copy exists at audit.rs:158 (missed)."
+  },
+  {
+   "claim": "ERR smell client.rs:203 absent diagnostics read as none while types() checks completeness",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-services/src/types/client.rs:193-198 `let verdicts = answer?.verdicts.unwrap_or_default(); if verdicts.len() == matches.len() {...} else { Err(TypesError::Failed(\"the type service gave an incomplete answer\"...)) }`; client.rs:203 `.diagnostics.unwrap_or_default()`",
+   "why": "Different trust in an incomplete answer."
+  },
+  {
+   "claim": "ERR smell test_runners/mod.rs:133 spec not <name>@<range> gives empty version",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/typescript/test_runners/mod.rs:133 `let version = p.spec.strip_prefix(&format!(\"{}@\", p.name)).unwrap_or(\"\").to_owned();`",
+   "why": "Spec is serde String, not checked."
+  },
+  {
+   "claim": "ERR smell new_deps/pypi.rs:168 unparsable changed pyproject skipped",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:168-170 `let Some(Value::Object(now)) = forge_core::toml_doc::parse(&text).ok() else { continue; };`",
+   "why": "Confirmed. Correction to the aside: the base at 171 is not loud-failed either: `.and_then(|t| parse(&t).ok())` silently makes every dependency new (over-reports), which is the item-82 legit verdict."
+  },
+  {
+   "claim": "legit test_runners/edit.rs:59 None text = no config",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/typescript/test_runners/mod.rs:183-185 `if before.is_none() && !r.create { return Ok(None); }`; packs/typescript/setups/test-runner/setup.yaml jest runner has no `create`",
+   "why": "Absent package.json for jest never reaches json_runner."
+  },
+  {
+   "claim": "legit test_runners/mod.rs:208 unparsable installed package.json falls back to declared range",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/typescript/test_runners/mod.rs:206-212",
+   "why": "Documented fallback in the doc comment."
+  },
+  {
+   "claim": "legit python/reach.rs:124 unreadable file = could reach anything",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/python/reach.rs:96 `let Some(modules) = self.imports_of(file) else { return true };`",
+   "why": "Conservative as claimed."
+  },
+  {
+   "claim": "legit prisma_drops.rs:148",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/typescript/prisma_drops.rs:148 `unquote(s.text.get(m.start()..m.end()).unwrap_or(m.as_str()))`",
+   "why": "Shows the uppercase match when offsets do not map."
+  },
+  {
+   "claim": "legit rpc.rs:43 len None unreachable at body read",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-services/src/rpc.rs:31-35 `if line.is_empty() { if len.is_some() { break; } continue; }`",
+   "why": "Loop breaks only with Some (but see missed: line 40 swallows a bad Content-Length)."
+  },
+  {
+   "claim": "legit mcp/proxy.rs:239 ReadyCheckPassed never refused",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-services/src/lifecycle.rs:137-149 Refuse effects only on StartRequested",
+   "why": "Correct."
+  },
+  {
+   "claim": "legit types/client.rs:125 failure without text",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-services/src/types/client.rs:124-129",
+   "why": "Failure kind kept."
+  },
+  {
+   "claim": "legit types/service/mod.rs:168 warm start result dropped",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-services/src/types/service/mod.rs:198-207 failure kept in slot supervisor and published",
+   "why": "Correct."
+  },
+  {
+   "claim": "legit types/service/mod.rs:356 unwrap_or_default after is_some guard",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-services/src/types/service/mod.rs:355-356 `if self.not_by(&slot, &by).is_some() => ... self.not_by(&slot, &by).unwrap_or_default()`",
+   "why": "Unreachable default (double computation is a smell only)."
+  },
+  {
+   "claim": "legit socket.rs:119/147 set_*_timeout fails only for zero",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/exec/mod.rs:116-118 remaining() filters zero; crates/forge-check/src/exec/astgrep.rs:166-169",
+   "why": "Zero not reachable on the check path."
+  },
+  {
+   "claim": "legit types/config.rs:165 render of object",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-services/src/types/config.rs:165",
+   "why": "Accepted as documented."
+  },
+  {
+   "claim": "legit versions.rs:27-29 Identity None",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/versions.rs:25-29 doc `None when it cannot be read`",
+   "why": "Cache key only."
+  },
+  {
+   "claim": "legit versions.rs:98 unparsable cached version = miss",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/versions.rs:98 `Version::parse(&e.version).ok()`",
+   "why": "Cache miss re-asks."
+  },
+  {
+   "claim": "legit served.rs:63 non-UTF-8 stdin -> command line",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/served.rs:63",
+   "why": "Fallback 06.155."
+  },
+  {
+   "claim": "legit served.rs:129-130 outside/write failure -> command line",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/served.rs:127-131",
+   "why": "Command line rewrites the same files."
+  },
+  {
+   "claim": "legit format.rs:79",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/format.rs:79",
+   "why": "Path kept as is."
+  },
+  {
+   "claim": "legit audit.rs:161 no code group = whole match",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/audit.rs:161",
+   "why": "Correct; the loop condition at 158 is a missed swallow."
+  },
+  {
+   "claim": "legit serve.rs:143 no runtime resolves",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/serve.rs:143-148",
+   "why": "Candidate's missing text reports."
+  },
+  {
+   "claim": "legit ops.rs:462 op null in span",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/ops.rs:462-470",
+   "why": "Reported as Cannot below."
+  },
+  {
+   "claim": "legit provision.rs:398 incomplete install",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/provision.rs:397-402",
+   "why": "Reinstall."
+  },
+  {
+   "claim": "legit read/lines.rs:54 unreadable file: no line",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/read/lines.rs:52-58",
+   "why": "Line locating only."
+  },
+  {
+   "claim": "legit start.rs:61-62 missing record = never started",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-services/src/start.rs:58-64 doc comment",
+   "why": "Documented."
+  },
+  {
+   "claim": "legit forge-sdk action.rs:261-268 unparsable config = not holding",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-sdk/src/action.rs:261-270",
+   "why": "Documented None."
+  }
+ ],
+ "missed": [
+  {
+   "code": "DR1",
+   "family": "documents-config",
+   "concept": "data entry <data>.<key> of a reader",
+   "at": "crates/forge-tools/src/sdk.rs:200",
+   "others": [
+    "crates/forge-packs/src/load/mod.rs:170",
+    "crates/forge-packs/src/load/support/tool.rs:319"
+   ],
+   "what": "The load parses a reader's keep/writes data entry into (DataName, key) and refuses bad ones, but keeps the raw String in the model; the run splits it again with its own fallback (no dot -> key \"\", absent key -> Null). Two parsers of one string; the run's fallbacks are dead for loaded packs.",
+   "evidence": "load: let Some((name, key)) = s.split_once('.') else { self.issues.error(...) }  /  run: let (name, key) = entry.split_once('.').unwrap_or((entry, \"\"));",
+   "severity": "drift",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G7"
+  },
+  {
+   "code": "ERR",
+   "family": "tool-run",
+   "concept": "captures of a reader pattern",
+   "at": "crates/forge-tools/src/audit.rs:158",
+   "others": [
+    "crates/forge-tools/src/read/diagnostics.rs:91",
+    "crates/forge-tools/src/read/lines.rs:13"
+   ],
+   "what": "Third copy of 'captures or nothing': codes_in_text stops reading a line on a fancy_regex runtime error (backtrack limit), so the codes after it are silently not counted as on.",
+   "evidence": "while let Ok(Some(c)) = text.code.regex().captures_from_pos(l, at) {",
+   "severity": "smell",
+   "input": "an effective.text code pattern with look-around that exceeds the backtrack limit on a line of the effective-config output: the remaining codes of the line are not reported as on",
+   "verdict": "confirmed",
+   "gap": "G7"
+  },
+  {
+   "code": "ERR",
+   "family": "servers",
+   "concept": "length of a Content-Length framed body",
+   "at": "crates/forge-services/src/rpc.rs:40",
+   "others": [
+    "crates/forge-services/src/rpc.rs:31"
+   ],
+   "what": "A Content-Length value that does not parse is read as no length; the header loop then keeps reading the body as header lines until a later message's header gives a length, so the message is lost with no error.",
+   "evidence": "len = v.trim().parse().ok();",
+   "severity": "smell",
+   "input": "a server writing `Content-Length: 12x\\r\\n\\r\\n{...}`: that message is dropped and its body consumed as headers",
+   "verdict": "confirmed",
+   "gap": "G7"
+  },
+  {
+   "code": "DUP",
+   "family": "servers",
+   "concept": "tools Forge provides an MCP language through",
+   "at": "crates/forge-app/src/servers.rs:280",
+   "others": [
+    "crates/forge-services/src/mcp/mod.rs:116"
+   ],
+   "what": "The provider's forge tool strings are parsed as ToolId at run time in two places, each dropping the unparsable ones silently; nothing parses them at load (DR1). mcp_pins provisions none for an invalid id while mcp/mod.rs writes the language as available.",
+   "evidence": "provided.flat_map(|l| l.provider.forge().unwrap_or_default()).filter_map(|t| ToolId::parse(t).ok())",
+   "severity": "drift",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G7"
+  }
+ ]
+}

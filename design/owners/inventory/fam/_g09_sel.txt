@@ -1,0 +1,1080 @@
+== crates/forge-app/src/activate.rs
+171|othe|copy|quoted|shell quoting of a word|sa=['crates/forge-core/src/shell.rs:4', 'crates/forge-app/src/servers.rs:441', 'crates/forge-app/src/exec.rs:93']|['DUP']|always single-quotes; forge_core::shell::quote leaves safe words bare. Same quoting of ' as core
+== crates/forge-app/src/analysis.rs
+24|cli-|owner|None|a level read once for setup commands|sa=['crates/forge-app/src/check.rs:128']|None|holds most of Checker's fields again
+64|cli-|glue|analyse|one read of a loaded level for setup commands|sa=[]|['SIZE']|54 lines; also computes root versions of the tool table inline (06.54)
+== crates/forge-app/src/apply/ask.rs
+60|othe|owner|upgrade_refusal|whether the installed Forge is older than the pinned one|sa=[]|['ERR']|LockState::Unreadable treated as unpinned
+== crates/forge-app/src/check.rs
+128|cli-|owner|None|a level made ready|sa=[]|None|
+149|cli-|local|None|what a level is read into|sa=[]|None|
+158|cli-|owner|ready|a level made ready for runs|sa=[]|[]|
+188|cli-|glue|checking|reading a loaded level and making it ready|sa=[]|[]|
+== crates/forge-app/src/context.rs
+14|cli-|owner|None|the World, registries and ports of a command|sa=[]|None|
+34|cli-|delegate|Context::inventory|loader inventory of a context|sa=[]|[]|
+40|cli-|local|Context::fmt|debug text of a context|sa=[]|[]|
+== crates/forge-app/src/hook/budgets.rs
+96|othe|local|None|seconds in an hour|sa=[]|None|
+97|othe|local|None|seconds in a day|sa=[]|None|
+== crates/forge-app/src/hook/decide/mod.rs
+112|ecos|owner|None|what the agent's shell activates|sa=[]|None|
+124|ecos|owner|Activations::lines|environment activation exports and context lines|sa=['crates/forge-app/src/activate.rs:37']|['DR4']|given: bool stands for EnvFile::Given
+== crates/forge-app/src/hook/runtime/mod.rs
+490|ecos|delegate|Live::activations|agent shell activations|sa=['crates/forge-app/src/activate.rs:44']|[]|
+== crates/forge-app/src/pack/install.rs
+55|ecos|owner|RuleCases::declare_deps|case manifests declaring the case packages|sa=[]|[]|48 lines
+== crates/forge-app/src/pack/project.rs
+103|ecos|local|RuleCases::read_ecosystems|ecosystems a case's tools read|sa=[]|[]|
+== crates/forge-app/src/pipeline.rs
+108|othe|owner|this_os|this machine's OS as policies name it|sa=['crates/forge-app/src/environments.rs:335']|['DR5']|`_ => Os::Linux` for any other or unknown platform
+299|sdk|copy|AppSetupRunner::extension|request to a setup action's code|sa=['crates/forge-check/src/exec/action/code.rs:148', 'crates/forge-check/src/run/unit_data.rs:49', 'crates/forge-check/src/run/unit_data.rs:68', 'crates/forge-check/src/run/unit_data.rs:86', 'crates/forge-check/src/run/plan.rs:63']|['DUP', 'SIZE']|roles repository-relative (contract: unit-relative); active_rules ignores gates; 69 lines
+== crates/forge-app/src/port.rs
+15|cli-|owner|None|stdout closed|sa=[]|None|
+18|cli-|owner|None|where a use case's words go|sa=[]|None|
+36|cli-|owner|None|whether a person can be asked|sa=[]|None|
+45|cli-|owner|None|a question to the person|sa=[]|None|
+63|cli-|owner|None|the person's answer|sa=[]|None|
+75|cli-|owner|None|the person at the terminal|sa=[]|None|
+187|cli-|dead|None|no terminal prompt|sa=[]|None|never constructed
+190|cli-|dead|NoTerminal::terminal|no terminal|sa=[]|['DEAD']|NoTerminal is never constructed
+194|cli-|dead|NoTerminal::ask|no terminal: every question answered no|sa=[]|['DEAD']|
+198|cli-|dead|NoTerminal::tour|no terminal: tour|sa=[]|['DEAD']|
+204|cli-|dead|None|no terminal tour|sa=[]|None|only built by NoTerminal
+207|cli-|dead|NoTour::rules|no tour: rules stage|sa=[]|['DEAD']|
+211|cli-|dead|NoTour::files|no tour: files stage|sa=[]|['DEAD']|
+215|cli-|dead|NoTour::tools|no tour: tools stage|sa=[]|['DEAD']|
+217|cli-|dead|NoTour::tool|no tour: tool progress|sa=[]|['DEAD']|
+== crates/forge-app/src/self_update.rs
+14|othe|owner|None|cargo install line|sa=[]|None|repository URL literal
+16|othe|owner|None|largest latest file read|sa=[]|None|
+21|othe|owner|None|how Forge was installed|sa=[]|None|
+28|othe|owner|method|install method of this Forge|sa=[]|['ERR']|unreadable install.toml -> None -> 'built from source' hint
+35|othe|owner|latest|latest release version|sa=[]|[]|
+52|othe|owner|self_update|forge self update command|sa=[]|['LIT']|'claude-forge' literals; copy+rename by hand
+== crates/forge-app/src/servers.rs
+441|othe|copy|shell_word|shell quoting of a word|sa=['crates/forge-core/src/shell.rs:4', 'crates/forge-app/src/activate.rs:171', 'crates/forge-app/src/exec.rs:93']|['DUP']|safe set lacks '%' (core has it)
+== crates/forge-app/src/wiring.rs
+36|sdk|copy|declared_data|data a code entry declares|sa=['crates/forge-check/src/exec/action/code.rs:106']|['DUP']|same data map build
+== crates/forge-apply/src/desired/tools.rs
+101|othe|local|push_new|item added once|sa=['crates/forge-apply/src/desired/mod.rs:226', 'crates/forge-apply/src/setup/propose.rs:213', 'crates/forge-apply/src/setup/propose.rs:249']|[]|
+== crates/forge-apply/src/edit/block.rs
+61|othe|local|join|lines joined with a trailing newline|sa=['crates/forge-apply/src/setup/edit.rs:80', 'crates/forge-apply/src/setup/edit.rs:130']|[]|
+== crates/forge-capabilities/src/deliver.rs
+17|cli-|copy|None|name of the use subcommand|sa=['crates/forge-app/src/check.rs:53']|None|AGENT_COMMANDS repeats "use"; clap in forge-cli names it too
+== crates/forge-capabilities/src/use_cmd.rs
+9|cli-|owner|None|capability not available error|sa=['crates/forge-app/src/capability.rs:39']|None|never rendered: forge-app prints its own copy
+15|cli-|owner|use_capability|text of a capability for forge use|sa=['crates/forge-app/src/capability.rs:39']|['DUP', 'DR7']|NotAvailable error discarded by forge-app (if let Ok) which prints its own copy of the same message
+== crates/forge-check/src/base_tree.rs
+33|ecos|local|None|ecosystem environment with prepare|sa=[]|None|
+53|ecos|local|environments|ecosystems with an environment|sa=[]|[]|
+63|ecos|local|environment_at|environment rooted at a directory|sa=[]|[]|matches EnvironmentRecord.inside && root
+115|ecos|owner|packages|environment rebuilt from links to its packages|sa=[]|[]|27 lines; recursion into scope dirs
+== crates/forge-check/src/exec/action/code.rs
+23|sdk|owner|function|engine function run as an action|sa=[]|['ERR']|with.tool parsed at run time, a bad id silently gives no tool (DR1: should be typed at load)
+40|exte|owner|extension|pack extension run as an action (panic caught)|sa=[]|[]|runs-at filtering decided here (08.66)
+68|sdk|owner|runs_at|trigger as a check entry's runs word|sa=[]|[]|
+90|sdk|local|None|what an action's code entry declared|sa=[]|None|
+98|sdk|owner|request|action request of a function or extension|sa=['crates/forge-check/src/exec/action/tool.rs:95']|['SIZE', 'ERR', 'DUP']|85 code lines; scratch dir name rule-unit built like call_dir; create_dir_all error swallowed
+186|sdk|owner|response|action response read as findings|sa=[]|[]|
+== crates/forge-check/src/exec/action/tool.rs
+122|ecos|owner|drop_uninstalled|unresolved imports of declared dependencies dropped (08.45)|sa=['crates/forge-check/src/exec/action.rs:152']|['DUP', 'INV4']|module root by '.' is Python's module syntax in engine; keep-mask retain copy of shared_run
+== crates/forge-check/src/exec/astgrep.rs
+19|othe|owner|None|grammars this build links|sa=[]|None|language names in engine
+22|othe|owner|grammar|linked grammar by name|sa=[]|['INV4']|LINKED names languages in engine (build features)
+27|othe|owner|compile|ast-grep rule compiled for a grammar|sa=[]|[]|
+43|othe|owner|None|grammars port given to the loader|sa=[]|None|
+46|othe|owner|AstGrammars::grammars|names of the linked grammars|sa=[]|[]|
+50|othe|delegate|AstGrammars::check_ast_grep|load-time check of an ast-grep rule|sa=['crates/forge-check/src/exec/astgrep.rs:113']|[]|same 'this Forge has no grammar' message as compiled()
+61|othe|local|None|one ast-grep match|sa=['crates/forge-check/src/exec/keys/ops.rs:56', 'crates/forge-check/src/functions/tests.rs:100', 'crates/forge-tools/src/read/mod.rs']|None|NAME: four unrelated types named Hit
+68|othe|owner|hits|matches of an ast-grep rule in a source|sa=['crates/forge-check/src/functions/tests.rs:151']|[]|test blocks use root.find_all directly (no CombinedScan, no suppression); 1-based line clamp copy
+112|othe|delegate|compiled|rule compiled for the job's grammar|sa=['crates/forge-check/src/exec/astgrep.rs:51']|[]|duplicate error text
+120|othe|owner|run|ast-grep enforcement run|sa=[]|[]|
+== crates/forge-check/src/exec/mod.rs
+36|sdk|owner|None|engine function call contract|sa=[]|None|
+== crates/forge-check/src/exec/pattern.rs
+15|othe|owner|None|pattern ready to match|sa=[]|None|
+63|othe|local|compile|pattern compiled with case option|sa=[]|[]|
+68|othe|owner|patterns|patterns of a grep enforcement per record|sa=[]|['DR1']|patterns compiled at run time, not at load
+117|othe|owner|dropped|whether a match is dropped by unless|sa=[]|[]|
+122|othe|owner|scan|findings in one text per line, distinct messages|sa=['crates/forge-extensions/src/support/text.rs:25']|[]|1-based line clamp idiom repeated
+137|othe|owner|grep|grep enforcement run|sa=[]|[]|
+167|othe|owner|run|pattern driver: forbid per match, ratchet by counts|sa=['crates/forge-check/src/exec/astgrep.rs:147', 'crates/forge-check/src/change.rs:147']|['DUP', 'ERR']|file read+binary skip closure copied in astgrep::typed; unreadable file silently not judged
+205|othe|owner|ratchet|ratchet over per-file counts|sa=[]|[]|Forbid arm 'false' is a can't-happen arm (DR5)
+== crates/forge-check/src/functions/locks.rs
+27|sdk|local|None|lock-sync with|sa=[]|None|tool as String, parsed later (DR1)
+31|sdk|local|severity|severity of the request's rule|sa=['crates/forge-extensions/src/support/mod.rs:220']|[]|one-line wrapper
+36|sdk|local|failure|what a failed tool answer says|sa=[]|[]|
+45|sdk|local|succeeded|whether a tool answer succeeded|sa=[]|[]|
+55|ecos|owner|lock_sync|lock-sync engine function|sa=[]|['INV4']|operation names lock-check/lock hard-coded
+131|ecos|owner|lock_updated|lock-updated engine function|sa=[]|['LIT']|take(5) bare
+182|ecos|owner|lock_of|lock of a manifest with its path|sa=['crates/forge-check/src/exec/files/sets.rs:17', 'crates/forge-core/src/relpath.rs:84']|['DUP']|name_of and join by hand
+195|ecos|owner|unnamed|dependencies changed that no changed lock line names|sa=[]|[]|
+== crates/forge-check/src/functions/mod.rs
+26|sdk|owner|None|engine functions and pack checks by name|sa=[]|None|
+33|othe|local|Engine::fmt|debug form of the engine functions|sa=[]|[]|
+40|cli-|glue|Engine::new|engine functions constructed|sa=[]|[]|
+44|ecos|glue|Engine::manifests|manifests reader of the engine|sa=[]|[]|
+50|sdk|local|None|engine function signature|sa=[]|None|
+53|sdk|owner|None|engine function table|sa=[]|None|
+60|cli-|glue|register|engine functions registered with the pack code|sa=[]|[]|
+65|sdk|owner|Engine::call|function or extension called by name|sa=[]|[]|
+77|sdk|copy|None|what a function reads of the change|sa=['crates/forge-extensions/src/support/mod.rs:100']|None|extensions' Call is the same view over the request
+82|sdk|glue|Moments::of|moments of a request|sa=[]|[]|
+86|sdk|copy|Moments::change|change of a request|sa=['crates/forge-extensions/src/support/mod.rs:126']|['DUP']|
+94|sdk|local|Moments::now_path|path in the unit now|sa=[]|[]|
+99|sdk|copy|Moments::now|text of a unit file now|sa=['crates/forge-extensions/src/support/mod.rs:139', 'crates/forge-sdk/src/files.rs:55']|['DUP']|
+104|sdk|copy|Moments::exists|whether a unit file exists now|sa=['crates/forge-sdk/src/files.rs:65']|['DUP']|
+109|sdk|copy|Moments::base|text of a file at the base|sa=['crates/forge-sdk/src/action.rs:154', 'crates/forge-extensions/src/support/mod.rs:146', 'crates/forge-check/src/change.rs:184']|['DUP']|unchanged file -> None here; Call::before and Coverage::text_at_base give its text now
+115|sdk|copy|Moments::existed|whether the base had a file|sa=['crates/forge-check/src/change.rs:192']|['DUP']|same three-way rule over the SDK change
+124|sdk|copy|Moments::changed|whether the change changed a path|sa=['crates/forge-sdk/src/action.rs:159', 'crates/forge-extensions/src/support/mod.rs:134']|['DUP']|linear scan instead of Change::is_changed
+134|sdk|copy|at_file|candidate about a file as a whole|sa=['crates/forge-extensions/src/support/mod.rs:235']|['DUP']|
+139|sdk|local|nowhere|candidate about no file|sa=[]|[]|
+144|sdk|copy|failed|forge-failure answer|sa=['crates/forge-sdk/src/action.rs:554']|['DUP']|ActionResponse::failure exists (ByFile); this one SelfAttributed
+== crates/forge-check/src/functions/tests.rs
+20|othe|owner|None|metavariable naming a block|sa=[]|None|
+46|othe|owner|None|what became of a test block|sa=[]|None|
+55|othe|owner|None|one edited test block|sa=[]|None|support: bool (DR4)
+67|othe|local|None|block of a test file|sa=[]|None|support: bool
+74|othe|local|None|language grammar and compiled test block rules|sa=[]|None|
+77|othe|owner|None|test blocks per language|sa=[]|None|
+83|othe|local|TestBlocks::fmt|debug form of test blocks|sa=[]|[]|
+89|othe|owner|fingerprint|block text without formatting|sa=[]|['INV4']|';', quote and trailing-comma rules are language syntax in engine
+100|othe|local|None|one block rule match|sa=['crates/forge-check/src/exec/astgrep.rs:61']|None|NAME collision
+111|othe|owner|TestBlocks::of_catalog|test blocks compiled from the catalog|sa=[]|[]|recompiled on every test-edits call and hook ask
+147|othe|delegate|TestBlocks::knows|whether a path's language has test blocks|sa=[]|[]|
+151|othe|owner|TestBlocks::blocks|test and support blocks of a source|sa=[]|['LIT']|52 lines; take(40) bare
+206|othe|owner|TestBlocks::edits|blocks a change edited or removed|sa=[]|[]|
+== crates/forge-check/src/manifest.rs
+23|ecos|local|Manifests::fmt|debug view of manifests|sa=[]|[]|
+== crates/forge-cli/src/cli.rs
+17|cli-|owner|None|whole command line|sa=[]|None|
+24|cli-|owner|None|one command|sa=['crates/forge-launcher/src/command.rs:11']|None|launcher has its own Command classification of the same args
+75|cli-|owner|None|forge exec arguments|sa=[]|None|
+87|cli-|owner|None|level flags of a setup command|sa=['crates/forge-packs/src/model/items.rs:28']|None|two bools for one choice (DR4); name collides with forge_app::hook::Level
+100|cli-|owner|None|forge apply flags|sa=[]|None|
+124|cli-|owner|None|forge diff/status flags|sa=[]|None|
+135|cli-|owner|None|forge explain flags|sa=[]|None|user: bool outside Level; main rebuilds a Level
+149|cli-|owner|None|forge remove flags|sa=[]|None|
+167|cli-|owner|None|forge check flags|sa=[]|None|all: bool parsed for the ArgGroup but never read
+187|cli-|owner|None|forge use arguments|sa=[]|None|
+196|cli-|owner|None|forge pack subcommands|sa=[]|None|
+219|cli-|owner|None|forge self subcommands|sa=[]|None|
+230|cli-|owner|None|forge hook arguments|sa=[]|None|
+240|cli-|owner|None|forge internal subcommands|sa=[]|None|
+253|cli-|owner|None|forge serve words|sa=[]|None|
+261|cli-|owner|None|forge types arguments|sa=[]|None|
+271|cli-|owner|Command::renders_a_report|whether a command renders a report|sa=[]|[]|11.8 note routing input
+276|cli-|owner|Command::at_user_level|whether a command works at user level|sa=['crates/forge-launcher/src/command.rs:39']|[]|12.51; launcher classifies the same args separately
+== crates/forge-cli/src/code.rs
+7|cli-|glue|registry|registry of compiled pack code|sa=[]|[]|composition root
+== crates/forge-cli/src/internal.rs
+18|cli-|glue|run|run of an internal entry|sa=[]|['DOC', 'ERR', 'LIT']|doc 'exit 2 when it could not answer' but download error exits 1; write_all error ignored; literal 0/2 exits
+== crates/forge-cli/src/main.rs
+33|cli-|glue|main|process entry|sa=[]|[]|
+40|cli-|owner|program|name the program was invoked as|sa=[]|[]|11.15; falls back to PROGRAM
+48|cli-|copy|is_hook|whether the arguments are a hook call|sa=['crates/forge-launcher/src/command.rs:39', 'crates/forge-cli/src/cli.rs:51']|['DUP']|first non-flag word; launcher classify and clap decide the same
+57|cli-|owner|cpu_ms|CPU time of this process|sa=[]|[]|11.39 cpu_ms
+71|cli-|glue|run|run of a command with debug log|sa=[]|[]|11.39 log line
+93|cli-|owner|run_in|order of agent refusal, launcher and note routing|sa=['crates/forge-launcher/src/command.rs:39']|['DOC']|makes decisions (11.8 note routing, 12.51 user-level bypass) in the layer documented 'no decision is made here'
+158|cli-|owner|usage|exit and text of a clap error|sa=[]|['LIT', 'DR8']|literal exit 2 instead of Exit::CouldNotRun; strips 'error: ' from clap's prose
+175|cli-|copy|render|exit code and text of a use case's end|sa=['crates/forge-app/src/exit.rs:105']|['DUP']|StdoutClosed arm repeats AppError::exit() to skip telling
+186|cli-|owner|target|settings target of a level|sa=[]|['DR4']|maps two bools to Target
+194|cli-|local|render_as|render form of --json|sa=[]|[]|
+199|cli-|glue|command|command dispatch to its use case|sa=[]|['SIZE', 'DEAD', 'LIT']|61 lines; Command::Reap arm unreachable (run_in returns first); literal exit 0s
+263|cli-|owner|stdin_request|JSON a hidden command got on stdin|sa=[]|['ERR']|read error -> None, same as a terminal
+== crates/forge-cli/src/terminal.rs
+79|cli-|owner|None|terminal Prompt port|sa=[]|None|
+82|cli-|local|Console::read_line|line the person typed|sa=[]|['ERR']|read error -> empty line
+96|cli-|glue|Console::tour|tour of apply|sa=[]|[]|Prompt port impl
+100|cli-|owner|Console::terminal|whether a person is at the terminal|sa=[]|[]|stdin and stderr TTY
+108|cli-|owner|Console::ask|reply to a question|sa=[]|['ERR']|Choice loops forever when reads keep failing (read_line errors swallowed)
+143|cli-|owner|without_echo|read with echo off|sa=[]|['ERR']|tcsetattr errors ignored
+158|cli-|owner|without_echo|read with echo off|sa=[]|[]|non-unix stub of the same concept
+== crates/forge-cli/src/tour.rs
+22|cli-|local|None|labels of a pack's or rule's answers|sa=[]|None|order must match index()/bind_of()
+24|cli-|local|None|what each answer writes|sa=[]|None|
+32|cli-|local|None|sidebar width|sa=[]|None|
+36|cli-|owner|None|tour stage in focus|sa=[]|None|Ord used for colouring done/next
+44|cli-|owner|None|sidebar row|sa=[]|None|
+54|cli-|local|None|what a key did|sa=['crates/forge-packs/src/model/items.rs:552']|None|name collides with the run Step concept (NAME)
+64|cli-|owner|None|apply's tour state and terminal|sa=[]|None|
+86|cli-|owner|Screen::open|tour screen opened on the terminal|sa=[]|['ERR']|terminal setup errors -> term None, run() returns false (apply ends as if quit)
+110|cli-|copy|Screen::depth|depth of a tour pack|sa=['crates/forge-packs/src/model/mod.rs:55', 'crates/forge-core/src/ids.rs:248']|['DUP']|walks parent indices; same as pack id segments depth
+134|cli-|local|Screen::front|first unanswered pack|sa=[]|[]|
+138|cli-|local|Screen::files_front|first unanswered file step|sa=[]|[]|
+142|cli-|local|Screen::rows|sidebar rows|sa=[]|[]|
+167|cli-|local|Screen::reachable|whether arrows can stop on a row|sa=[]|['DR5']|'_ => false' catch-all
+175|cli-|local|Screen::focus_on|focus and choice on a row|sa=[]|['DR5']|'_ => None' catch-all
+195|cli-|local|Screen::go_front|focus on the stage's next step|sa=[]|[]|
+216|cli-|local|Screen::mv|focus moved up or down|sa=[]|[]|
+272|cli-|owner|Screen::key|effect of a key in the tour|sa=['crates/forge-cli/src/tour.rs:735']|['SIZE', 'DUP']|64 lines; supplies OFF default reason also supplied by bind_of; choice counts 2/3 repeat label arrays of main()
+338|cli-|owner|Screen::run|tour loop until a stage is answered|sa=[]|['ERR']|event read error -> false (treated as the person quitting)
+356|cli-|local|Screen::draw|draw of the tour|sa=[]|['ERR']|draw error ignored
+362|cli-|local|Screen::frame|frame of the tour|sa=[]|['LIT']|accent Rgb(251,146,60) literal
+386|cli-|local|Screen::progress|progress bar of the tour|sa=[]|[]|tools_done predicate repeated in main()
+402|cli-|local|Screen::sidebar|sidebar of the tour|sa=[]|[]|
+430|cli-|local|Screen::row_line|line of a sidebar row|sa=[]|['SIZE', 'LIT']|99 lines; answer_col 9 and colours inline; last id segment via rsplit
+530|cli-|local|Screen::main|main panel of the tour|sa=[]|['SIZE', 'DR5']|99 lines; '_ =>' arm stands for Tools; diff line colouring inline
+630|cli-|local|Screen::choices|choice buttons of a step|sa=[]|['LIT']|WRITES shown when labels.len()==3 (meaning from array length)
+648|cli-|local|Screen::keys|key help line|sa=[]|[]|
+680|cli-|owner|Screen::files|file steps stage of the tour|sa=[]|[]|unanswered steps returned as Yes
+691|cli-|local|Screen::tools|tools stage of the tour|sa=[]|[]|
+698|cli-|local|Screen::tool|progress of one tool in the tour|sa=[]|[]|
+707|cli-|owner|Screen::drop|terminal restored when the tour ends|sa=[]|['ERR']|restore errors ignored
+717|cli-|local|tool_look|look of a tool's progress|sa=[]|[]|10.84 words
+727|cli-|local|index|choice index of a bind|sa=[]|[]|inverse of bind_of
+743|cli-|local|short|short word of a bind|sa=[]|[]|
+751|cli-|local|colour|colour of a bind|sa=[]|[]|
+759|cli-|local|yes_label|label of a yes answer|sa=[]|[]|
+766|cli-|local|no_label|label of a no answer|sa=[]|[]|
+== crates/forge-core/src/lib.rs
+35|cli-|owner|None|version of this build|sa=['crates/forge-core/src/world/http.rs:215']|None|user agent re-spells it
+38|cli-|owner|None|program name of forge|sa=['crates/forge-core/src/world/http.rs:215', 'crates/forge-apply/src/desired/commit.rs:12']|None|user agent and the commit hook script re-spell claude-forge
+== crates/forge-core/src/world/clock.rs
+8|othe|owner|None|wall clock port|sa=[]|None|
+12|othe|owner|Clock::now|wall clock time now|sa=[]|[]|
+18|othe|owner|Clock::since_epoch|wall clock time since epoch|sa=[]|['ERR']|clock before 1970 is zero
+== crates/forge-core/src/world/env.rs
+20|cli-|dead|None|invalid variable value|sa=[]|None|every Err is discarded by callers: never rendered
+41|cli-|owner|None|feature switched off|sa=[]|None|
+60|cli-|local|None|environment snapshot|sa=[]|None|
+68|cli-|owner|None|environment port|sa=[]|None|
+73|cli-|owner|Env::from_process|environment snapshot of the process|sa=[]|[]|
+81|cli-|dead|Env::from_vars|environment snapshot of values|sa=[]|['DEAD']|no caller anywhere (product or tests) though doc names child processes and fixtures
+87|cli-|owner|Env::current_exe|executable of this process|sa=[]|[]|
+92|cli-|owner|Env::get_os|raw value of a variable|sa=[]|[]|
+97|cli-|owner|Env::get|value of a variable|sa=[]|[]|
+102|cli-|owner|Env::vars|variables of the environment|sa=[]|[]|
+107|cli-|owner|Env::cwd|working directory at start|sa=[]|[]|
+111|cli-|local|Env::path_var|path held by a variable|sa=[]|[]|
+116|cli-|owner|Env::absolute_path|absolute path held by a variable|sa=[]|[]|
+218|cli-|local|Env::switch|switch of a variable|sa=[]|[]|
+242|cli-|local|Env::forced|forced choice of a variable|sa=[]|['ERR']|EnvError built but every caller discards it (hook/mod.rs:61-62)
+== crates/forge-core/src/world/mod.rs
+23|cli-|owner|None|ports of the process|sa=[]|None|
+41|cli-|owner|World::from_process|world of this process|sa=[]|[]|
+46|cli-|owner|World::new|world of an environment|sa=[]|['VIS']|only from_process calls it (from_vars dead)
+== crates/forge-ecosystems/src/docker/mod.rs
+19|othe|local|None|docker pack data name|sa=[]|None|"sandbox-values"
+22|sdk|glue|register|registration of the docker pack's code|sa=[]|['VIS']|pub fn in a pub mod used only by lib.rs register; pub(crate) suffices
+28|othe|owner|None|docker sandbox-values data file|sa=[]|None|pub where pub(crate) suffices (VIS)
+37|othe|owner|None|docker-socket data entry|sa=[]|None|pub (VIS)
+48|othe|owner|None|well-known docker socket|sa=[]|None|runtime field is read by no decision (DEAD); under/path/context: Options+bool encode a choice of variants (DR4)
+62|othe|owner|docker_socket|docker socket sandbox value|sa=[]|[]|Found(paths) or Missing(data.missing); calls socket and sandbox_paths
+88|othe|owner|candidates|docker socket candidate paths|sa=[]|['DEAD']|returns (path, runtime) but both callers drop runtime: Candidate.runtime and template::fill of {name} are computed for nothing
+121|othe|owner|socket|docker socket of this machine|sa=[]|['DOC']|DOCKER_HOST=tcp://… returns None (missing) instead of falling through to candidates as the module doc reads
+132|othe|owner|sandbox_paths|sandbox paths of the docker socket|sa=[]|[]|socket, its real path, and candidates canonicalising to it
+== crates/forge-ecosystems/src/docker/socket.rs
+17|othe|owner|None|how long a daemon has to answer ping|sa=[]|None|400ms in code, not pack data (LIT)
+21|othe|owner|None|docker CLI current context|sa=[]|None|
+29|othe|owner|unix_socket|socket path of a docker endpoint|sa=[]|[]|unix:// prefix only
+34|othe|owner|host_socket|socket named by DOCKER_HOST|sa=[]|['DR4']|Option<Option<PathBuf>> carries meaning (unset vs other scheme)
+40|othe|owner|context|docker CLI current context|sa=['crates/forge-core/src/world/env.rs:164', 'crates/forge-tests/src/paths.rs:221']|['DUP', 'ERR']|derives ~/.docker from ports.var(HOME) instead of Env::home_dir (accepts relative HOME); unreadable meta.json skipped silently
+86|othe|owner|answers|whether a docker daemon answers ping|sa=[]|['INV3', 'DR6', 'LIT']|raw HTTP over UnixStream in pack code, outside the Http port; 400ms PING_TIMEOUT and 16-byte read are literals
+110|othe|local|answers|whether a docker daemon answers ping|sa=['crates/forge-ecosystems/src/docker/socket.rs:86']|[]|non-unix stub: always false
+== crates/forge-ecosystems/src/lib.rs
+27|sdk|glue|register|registration of all ecosystem code|sa=[]|[]|called by forge-cli code.rs and refusals test
+== crates/forge-ecosystems/src/lsp.rs
+237|othe|copy|floor_char|char boundary at or before an offset|sa=['crates/forge-services/src/types/service/docs.rs:91', 'crates/forge-extensions/src/typescript/public_api.rs:189', 'crates/forge-ecosystems/src/typescript/tsserver.rs:122']|['DUP']|same loop inline in 3 places; std str::floor_char_boundary
+259|othe|owner|is_word_start|identifier start character|sa=['crates/forge-ecosystems/src/python/types.rs:441']|[]|ASCII only; python last_name uses Unicode
+264|othe|copy|is_word|identifier character|sa=['crates/forge-extensions/src/support/text.rs:6', 'crates/forge-ecosystems/src/python/types.rs:441', 'crates/forge-ecosystems/src/python/types.rs:451']|['DUP']|ASCII here; Unicode in python last_name; extensions always admits $ (also for Python)
+269|othe|owner|word_at_index|identifier at an offset|sa=[]|[]|
+282|othe|local|next_word|first identifier at or after an offset|sa=[]|[]|used by python word_at
+294|othe|owner|last_word|trailing identifier of an expression|sa=['crates/forge-ecosystems/src/python/types.rs:436']|['DUP']|ASCII: `café` gives None, while python last_name accepts it
+== crates/forge-ecosystems/src/python/environment.rs
+16|ecos|local|None|variable the copy's paths go in|sa=[]|None|
+19|ecos|owner|None|snippet listing project modules a venv imports from the tree|sa=[]|None|embedded Python; prints at most 5 (literal)
+49|ecos|owner|python_paths|PYTHONPATH of a base tree copy|sa=[]|['ERR']|join_paths(..).unwrap_or_default(): a path holding ':' yields an empty PYTHONPATH, inherited entries dropped
+72|ecos|copy|site_files|site-packages files of a virtual environment|sa=['crates/forge-ecosystems/src/python/reach.rs:265', 'crates/forge-ecosystems/src/python/probe.rs:31']|['DUP']|lib and lib64, every python dir; reach.site_packages takes lib only, first read_dir entry; probe asks sysconfig
+87|ecos|owner|file_paths|paths a site-packages file adds|sa=[]|[]|.pth relative lines (relative to site dir) become relative PathBufs later dropped
+106|ecos|local|added_paths|paths a virtual environment adds|sa=[]|['ERR']|unreadable file read as empty
+112|ecos|owner|check_isolated|whether a venv's python imports project code from the working tree|sa=['crates/forge-ecosystems/src/python/probe.rs:53']|['DUP', 'ERR']|interpreter is bin/python only; a venv with only bin/python3 skips the check silently (Ok)
+== crates/forge-ecosystems/src/python/imports.rs
+4|ecos|local|skip_string|end of a Python string literal on its line|sa=['crates/forge-ecosystems/src/typescript/tsscan/mod.rs:42']|[]|returns offset at closing quote; triple quotes read as 3 strings; multi-line strings not handled
+15|ecos|owner|line_end|end of a Python logical line|sa=[]|[]|
+36|ecos|owner|import_spans|spans of Python import statements|sa=[]|['DOC']|a docstring line starting with `import x` inside a multi-line string is read as an import
+== crates/forge-ecosystems/src/python/mod.rs
+28|sdk|glue|register|registration of the python pack's code|sa=[]|['VIS']|pub in pub mod; only lib.rs calls it
+46|ecos|owner|None|pep503 names code|sa=[]|None|
+48|ecos|owner|pep503|PEP 503 normalised name|sa=['crates/forge-ecosystems/src/python/reach.rs:273', 'crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:22']|[]|owner (names code pep503); reach.normalized differs on leading/trailing separators
+53|ecos|local|declared|declared dependency of a PEP 508 requirement|sa=[]|[]|
+59|ecos|owner|requirements|dependencies of a requirements list form|sa=[]|[]|
+65|ecos|owner|requirements_file|dependencies of a requirements file form|sa=[]|[]|
+70|ecos|owner|None|the language as a dependency name|sa=[]|None|"python"
+74|ecos|owner|python_requires|python language dependency of requires-python|sa=[]|[]|
+80|ecos|owner|language|python language dependency of a PEP 440 specifier|sa=[]|[]|
+90|ecos|owner|python_classifiers|python language dependency of trove classifiers|sa=[]|[]|
+101|ecos|owner|setup_py_python|python language dependency of a setup.py|sa=[]|[]|regex over setup.py text
+116|ecos|owner|lowest_named|python language dependency of named versions|sa=[]|[]|builds a range string then parses it
+135|ecos|owner|constraints|dependencies of a Poetry/Pipenv constraints table|sa=[]|[]|
+150|ecos|owner|table_constraint|constraint string of a Poetry/Pipenv value|sa=['crates/forge-ecosystems/src/python/mod.rs:161']|['DUP']|table_spec walks the same shapes again
+161|ecos|copy|table_spec|lowest version of a Poetry/Pipenv value|sa=['crates/forge-ecosystems/src/python/mod.rs:150']|['DUP']|equals table_constraint(spec).map_or(Unknown, poetry_lowest): same traversal written twice
+171|ecos|owner|toml_packages|locked versions of a [[package]] TOML lock|sa=[]|[]|
+188|ecos|owner|pipfile_lock|locked versions of a Pipfile.lock|sa=[]|[]|
+202|ecos|local|None|test project's PyPI manifest|sa=[]|None|
+206|ecos|owner|pyproject_deps|pyproject.toml with test dependencies added|sa=['crates/forge-ecosystems/src/typescript/mod.rs:195']|['VIS', 'LIT']|pub but only registered; minimal manifest text literal
+== crates/forge-ecosystems/src/python/modules.rs
+11|ecos|owner|None|python-modules code|sa=[]|None|
+14|ecos|owner|guess|modules of a distribution by its name|sa=[]|[]|import_names else lowercase with -,. as _
+22|ecos|owner|installed|top-level modules of installed distributions|sa=['crates/forge-ecosystems/src/python/reach.rs:170', 'crates/forge-ecosystems/src/python/reach.rs:240']|['DUP']|reach re-reads the same dist-info metadata its own way
+43|ecos|owner|holding|distributions and local folders in package directories|sa=[]|[]|dist names not normalised here unlike installed
+85|ecos|copy|record_module|top-level module of a RECORD line|sa=['crates/forge-ecosystems/src/python/reach.rs:240']|['DUP']|keeps foo.cpython-311.so as foo; reach.tops_of drops it
+== crates/forge-ecosystems/src/python/probe.rs
+17|ecos|owner|None|snippet printing an environment's prefix, version and package dirs|sa=[]|None|
+28|ecos|owner|None|timeout of an interpreter probe|sa=[]|None|10s in code (LIT)
+31|ecos|owner|python_sysconfig|environment probed from its interpreter|sa=[]|['LIT']|10s LIMIT literal
+53|ecos|owner|interpreter|interpreter of an environment path|sa=['crates/forge-ecosystems/src/python/environment.rs:118', 'crates/forge-ecosystems/src/python/reach.rs:266']|[]|bin/python3, bin/python, Scripts/python.exe; environment.rs uses bin/python only
+== crates/forge-ecosystems/src/python/reach.rs
+21|ecos|owner|None|what answering reach needs|sa=[]|None|
+35|ecos|copy|None|installed distributions' requirements and module owners|sa=['crates/forge-ecosystems/src/python/modules.rs:22']|None|second reader of dist-info metadata
+45|ecos|local|Reach::new|reach of a type service|sa=[]|[]|
+50|ecos|local|Reach::has_environment|whether the service's environment was found|sa=[]|['DR4']|meaning carried by Option site
+65|ecos|owner|Reach::reaches|whether a file can see a package's types|sa=[]|[]|unsure is yes
+83|ecos|local|Reach::walk|whether a file can see a package's types|sa=[]|[]|recursive walk with memo
+117|ecos|local|Reach::imports_of|imports of a file cached by stamp|sa=[]|[]|
+131|ecos|owner|Reach::project_files|project files of a Python module|sa=['crates/forge-extensions/src/python/drf_permissions.rs:155']|['DUP']|extensions resolves relative/absolute modules to files its own way (suffix match)
+148|ecos|local|resolve|project files of a Python module|sa=[]|[]|
+170|ecos|copy|Dists::of|installed distributions of site-packages|sa=['crates/forge-ecosystems/src/python/modules.rs:22']|['DUP']|std::fs read_dir instead of FileView; dist names via normalized()
+198|ecos|owner|Dists::requires_any|whether a distribution requires one of wanted, transitively|sa=[]|[]|
+214|ecos|owner|imported|modules a Python text imports|sa=[]|[]|
+240|ecos|copy|tops_of|top-level modules of a dist-info|sa=['crates/forge-ecosystems/src/python/modules.rs:22', 'crates/forge-ecosystems/src/python/modules.rs:85']|['DUP']|empty top_level.txt falls back to RECORD here, not in modules.installed; .so/.pyd tops dropped here
+265|ecos|copy|site_packages|site-packages of an environment|sa=['crates/forge-ecosystems/src/python/probe.rs:31', 'crates/forge-ecosystems/src/python/environment.rs:72']|['DUP']|lib/*/site-packages first in unsorted read_dir order; lib64 ignored; probe asks sysconfig
+273|ecos|copy|normalized|PEP 503 normalised name|sa=['crates/forge-ecosystems/src/python/mod.rs:48']|['DUP']|`_foo` -> `foo` here, `-foo` in pep503
+== crates/forge-ecosystems/src/python/requirements.rs
+12|ecos|owner|pep440_lowest|lowest version of a PEP 440 specifier|sa=[]|[]|
+21|ecos|owner|pep440_range|range of a PEP 440 specifier|sa=[]|[]|~= with 4+ segments upper-bounded at minor+1
+55|ecos|owner|poetry_range|range of a Poetry/Pipenv constraint|sa=[]|[]|
+67|ecos|owner|poetry_lowest|lowest version of a Poetry/Pipenv constraint|sa=[]|[]|
+82|ecos|owner|None|PEP 508 requirement|sa=[]|None|
+91|ecos|owner|Requirement::parse|name and specifier of a PEP 508 requirement|sa=['crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:126']|['DUP']|extensions requirement_name repeats the name regex
+100|ecos|delegate|Requirement::lowest|lowest version of a PEP 508 requirement|sa=['crates/forge-ecosystems/src/python/requirements.rs:12']|[]|
+107|ecos|owner|requirements_lines|requirements of a requirements file|sa=[]|[]|
+== crates/forge-ecosystems/src/type_server.rs
+212|othe|copy|push_new|append unless present|sa=['crates/forge-apply/src/desired/tools.rs:101']|['DUP']|generic push_new in forge-apply; inline copies in environment.rs:56, probe.rs:40, typescript/types.rs:57
+== crates/forge-ecosystems/src/typescript/mod.rs
+21|sdk|glue|register|registration of the typescript pack's code|sa=[]|['VIS']|pub in pub mod; only lib.rs calls it
+34|ecos|owner|None|scoped names code|sa=[]|None|
+36|ecos|owner|scope_prefix|prefix a scoped wildcard name stands for|sa=[]|[]|
+41|ecos|owner|ranges|dependencies of an npm ranges form|sa=[]|[]|
+59|ecos|owner|pin|dependency of a pinned package manager|sa=[]|[]|
+72|ecos|local|read_pin|name and version of a package manager pin|sa=[]|[]|
+86|ecos|local|locked|locked entry of a name and version|sa=[]|[]|
+91|ecos|owner|bun_lock|locked versions of a bun.lock|sa=[]|[]|nested resolution under a scoped package (@a/b/c) kept as a package
+107|ecos|owner|npm_lock|locked versions of a package-lock.json|sa=[]|[]|
+134|ecos|owner|pnpm_lock|locked versions of a pnpm-lock.yaml|sa=[]|[]|
+163|ecos|owner|yarn_lock|locked versions of a yarn.lock|sa=[]|[]|
+191|ecos|local|None|test project's npm manifest|sa=[]|None|
+195|ecos|owner|package_json_deps|package.json with test dependencies added|sa=['crates/forge-extensions/src/supply_chain/new_deps/npm.rs:11']|['VIS', 'DUP']|dependency section list repeated in forge-extensions NPM_SECTIONS
+== crates/forge-ecosystems/src/typescript/tsscan/members.rs
+9|ecos|local|None|TS type words naming no declaration|sa=[]|None|
+35|ecos|local|member|member name after a dot|sa=[]|[]|
+46|ecos|local|reference|type reference's last name and end|sa=[]|[]|
+61|ecos|local|past_type_args|offset past type arguments|sa=[]|[]|
+67|ecos|owner|top_level_names|names a type expression is made of|sa=[]|[]|
+99|ecos|local|type_params|names of type parameters|sa=[]|[]|
+113|ecos|local|ends_line|whether trivia ends a type alias body|sa=[]|[]|
+120|ecos|local|body_end|end of a type alias body|sa=[]|[]|
+141|ecos|owner|alias_members|names a type alias body is made of|sa=[]|[]|
+156|ecos|owner|heritage|names a class or interface header extends|sa=[]|[]|
+== crates/forge-ecosystems/src/typescript/tsscan/mod.rs
+11|ecos|local|at|byte at an offset|sa=[]|[]|
+15|ecos|local|is_quote|whether a byte is a JS quote|sa=[]|[]|
+20|ecos|local|arrow_at|whether => is at an offset|sa=[]|[]|
+25|ecos|owner|skip_trivia|next code offset past whitespace and comments|sa=['crates/forge-core/src/jsonc.rs:160']|[]|jsonc skip does the same for JSONC (plus BOM); different callers
+42|ecos|local|skip_string|end of a JS string literal|sa=['crates/forge-ecosystems/src/python/imports.rs:4']|[]|per language
+59|ecos|local|None|TS code bytes iterator|sa=[]|None|
+66|ecos|glue|Code::new|code bytes iterator|sa=[]|[]|
+74|ecos|local|Code::next|next code byte|sa=[]|[]|
+86|ecos|local|skip_group|offset past a bracket group|sa=[]|[]|
+105|ecos|local|skip_one|offset past a group, string or byte|sa=[]|[]|
+114|ecos|local|rfind_from|last occurrence of a needle before an offset|sa=[]|[]|
+== crates/forge-ecosystems/src/typescript/tsscan/names.rs
+6|ecos|local|None|TS declaration keywords|sa=[]|None|
+25|ecos|local|type_heads|type alias heads before an offset|sa=[]|[]|is_word(..,false) though TS identifiers take $
+39|ecos|local|ends_before|whether a statement ends before an offset|sa=[]|[]|
+56|ecos|local|enclosing_alias|alias whose body holds an offset|sa=[]|[]|
+69|ecos|owner|None|declared name at an offset|sa=[]|None|end: Option + alias: bool (DR4 smell)
+77|ecos|local|preceded_by_type|whether a name is preceded by type|sa=[]|['LIT']|64-byte look-back literal
+86|ecos|owner|name_at|declared name at an offset (TypeScript)|sa=['crates/forge-ecosystems/src/python/types.rs:459']|[]|per language
+107|ecos|owner|in_import|whether an offset is in an import clause (TypeScript)|sa=['crates/forge-ecosystems/src/python/imports.rs:36']|['LIT']|200-byte look-back literal; `import{a}` (no space) not seen
+125|ecos|local|code_before|last code byte before an offset|sa=[]|[]|
+136|ecos|owner|key_position|whether a name is an object literal key|sa=[]|[]|
+== crates/forge-extensions/src/docker/compose/advice.rs
+16|exte|local|None|role of compose files|sa=[]|None|
+20|exte|local|None|whether a language's tests use Testcontainers|sa=[]|None|
+29|exte|owner|check|candidates of testcontainers-advice|sa=[]|['DR4']|collects services from @compose files (dedup by name) then per language; setup.rs:57 reads compose.files instead and does not dedup
+71|exte|owner|usage|whether a language's test suite uses Testcontainers|sa=['crates/forge-model/src/deps.rs:16']|['DUP', 'DR4']|reads req.dependencies directly (Setup::depends_on owns this for setups); by_line bool picks the match mode; regex compiled per call
+== crates/forge-extensions/src/docker/compose/services.rs
+17|exte|local|None|data name compose-services|sa=[]|None|
+22|exte|owner|None|compose-services data schema|sa=[]|None|
+35|exte|local|None|Compose default files|sa=[]|None|
+45|exte|local|None|image of a testcontainers module|sa=[]|None|
+59|exte|local|Image::name|name of a data image entry|sa=[]|[]|
+65|exte|local|Image::contains|contains-text of a data image entry|sa=[]|[]|
+73|exte|owner|Image::matches|whether an image reference is a data image entry|sa=[]|[]|
+83|exte|local|None|testcontainers modules and languages|sa=[]|None|
+95|exte|local|None|language whose tests use Testcontainers|sa=[]|None|by_line: bool (DR4)
+123|ecos|copy|TestLanguage::is_testcontainers|whether a dependency name matches a declares entry (scope wildcard @scope/*)|sa=['crates/forge-ecosystems/src/typescript/mod.rs:36']|['DUP']|same scope-wildcard rule as NamesCode::wildcard/scope_prefix; no name normalisation of `declares`
+133|exte|local|None|third-party compose service|sa=[]|None|
+143|exte|local|None|docker/compose pack settings|sa=[]|None|no deny_unknown_fields: a misspelt setting is ignored
+152|exte|owner|Data::third_party_services|third-party services of a compose file|sa=[]|['ERR']|a compose text that does not parse gives no services silently
+175|exte|owner|Data::used_by|compose services a language's code uses (service pack active)|sa=['crates/forge-core/src/template.rs:83']|[]|branches on active_packs strings filled from data template
+192|exte|owner|Data::module_of|testcontainers module of an image|sa=[]|[]|
+202|exte|owner|image_repository|repository of an image reference (no registry, tag, digest)|sa=[]|[]|only image reference parser in the repo
+== crates/forge-extensions/src/docker/compose/setup.rs
+20|exte|local|None|compose-services action value|sa=[]|None|name shadows serde_json::Value
+32|exte|local|None|how modules become packages|sa=[]|None|extras and package Options both settable (DR5)
+47|exte|owner|code|packages proposed for compose services' testcontainers modules|sa=['crates/forge-extensions/src/docker/compose/advice.rs:29']|['DR5']|service gathering re-done (compose.files, no dedup by name, unlike advice); extras and package templates may both be set
+== crates/forge-extensions/src/docker/nonroot.rs
+13|exte|local|None|data name docker|sa=[]|None|
+16|exte|local|None|role of Dockerfiles|sa=[]|None|
+19|exte|local|None|stage links followed|sa=[]|None|LIT
+24|exte|owner|None|docker data schema|sa=[]|None|
+36|exte|owner|check|candidates of docker-nonroot|sa=[]|[]|
+52|exte|owner|judge|whether a Dockerfile's final stage runs as root|sa=[]|['LIT']|MAX_HOPS 50 cycle guard; root regex inline
+== crates/forge-extensions/src/docs/mentions.rs
+17|exte|local|None|data name docs-mentions|sa=[]|None|
+20|exte|copy|None|role test-files|sa=['crates/forge-extensions/src/python/drf_permissions.rs:23', 'crates/forge-extensions/src/python/public_api.rs:20', 'crates/forge-extensions/src/typescript/public_api.rs:15']|None|
+23|exte|local|None|role docs|sa=[]|None|
+26|exte|local|None|mentions listed|sa=[]|None|LIT
+29|exte|local|None|shortest identifier looked for|sa=[]|None|LIT
+34|exte|owner|None|docs-mentions data schema|sa=[]|None|
+42|exte|local|None|language of a changed file|sa=[]|None|
+59|exte|local|Lang::defs|definitions on one changed line by language|sa=[]|[]|
+76|exte|owner|check|candidate of docs-mentions|sa=[]|[]|
+84|exte|owner|hits|doc lines mentioning a changed identifier|sa=[]|[]|
+119|exte|local|mentions|lines of a doc mentioning changed ids (fence-aware)|sa=[]|[]|
+136|exte|local|None|changed identifiers|sa=[]|None|
+143|exte|local|ChangedIds::in_line|whether a doc line mentions an id as code|sa=[]|[]|
+154|exte|local|None|definitions by side|sa=[]|None|
+162|exte|local|Defs::def|record a definition by side|sa=[]|[]|
+170|exte|local|Defs::param|record a parameter by side|sa=[]|[]|
+182|exte|owner|changed_ids|identifiers whose definitions the change removed or changed|sa=['crates/forge-extensions/src/python/condor.rs:102', 'crates/forge-extensions/src/python/public_api.rs:68']|['DUP']|keep(): private = leading '_' (dunders private too), unlike condor Hit::private
+205|exte|local|python_defs|definitions on a Python line (text)|sa=['crates/forge-extensions/src/support/pyast.rs:54']|[]|regex read of Python while the crate has a syntax-tree reader
+221|exte|local|python_name|name a non-def Python line defines|sa=[]|[]|
+234|exte|local|script_defs|definitions on a JS/TS line (text)|sa=[]|[]|
+265|exte|local|qualified|whether id is dot-qualified in a text|sa=[]|[]|
+275|exte|local|in_code|whether a parameter is used as code in a line|sa=[]|[]|
+== crates/forge-extensions/src/kubernetes/helm/lint.rs
+14|exte|copy|None|role helm-charts|sa=['crates/forge-extensions/src/kubernetes/manifests.rs:20']|None|
+17|exte|local|None|tool id helm|sa=[]|None|
+18|exte|local|None|tool id kubeconform|sa=[]|None|
+22|exte|local|None|candidates and notes of charts|sa=[]|None|
+28|exte|local|Found::finding|chart-level candidate|sa=[]|[]|
+33|exte|owner|check|candidates and notes of helm|sa=[]|[]|
+55|exte|owner|lint|helm lint, template and kubeconform on one chart|sa=['crates/forge-extensions/src/kubernetes/helm/lint.rs:78', 'crates/forge-extensions/src/python/alembic/squawk.rs:60', 'crates/forge-extensions/src/python/condor.rs:221', 'crates/forge-extensions/src/python/whole.rs:116', 'crates/forge-extensions/src/openapi/specs.rs:148', 'crates/forge-extensions/src/terraform/tflint.rs:155', 'crates/forge-core/src/fs.rs:29']|['DUP']|writes rendered YAML and cache dir with std::fs inline
+100|exte|owner|resource|what a kubeconform resource result becomes|sa=[]|['DR8', 'LIT']|matches kubeconform message prefixes and status strings and a '.k8s.io' group heuristic in Rust, not tool data
+== crates/forge-extensions/src/kubernetes/manifests.rs
+17|exte|local|None|tool id kube-linter|sa=[]|None|
+20|exte|copy|None|role helm-charts|sa=['crates/forge-extensions/src/kubernetes/helm/lint.rs:14']|None|
+21|exte|local|None|role helm-templates|sa=[]|None|
+26|exte|local|None|kube-manifests with|sa=[]|None|
+36|exte|local|None|kube-linter operation|sa=[]|None|single variant: a with key that cannot vary
+41|exte|owner|check|candidates of kube-manifests|sa=[]|['DR4']|With.op has one variant (Op::Lint) bound with `let Op::Lint =`
+== crates/forge-extensions/src/lib.rs
+68|exte|glue|None|check fn as the registry takes it|sa=[]|None|
+75|exte|glue|register|registry table of the crate's extensions|sa=[]|[]|
+== crates/forge-extensions/src/openapi/specs.rs
+23|exte|local|None|tool id redocly|sa=[]|None|
+24|exte|local|None|tool id spectral|sa=[]|None|
+25|exte|local|None|tool id oasdiff|sa=[]|None|
+28|exte|local|None|redocly config file|sa=[]|None|tool config place known in code, not the tool file
+29|exte|local|None|spectral ruleset files|sa=[]|None|tool config places known in code, not the tool file
+32|exte|local|None|bytes searched for the OpenAPI version|sa=[]|None|LIT
+37|exte|local|None|openapi-specs with|sa=[]|None|
+45|exte|local|None|openapi check kind|sa=[]|None|
+52|exte|owner|check|candidates of openapi-specs|sa=[]|[]|
+75|exte|owner|lint|openapi lint candidates on added lines|sa=[]|[]|
+98|exte|local|read|candidates of a lint operation at their lines|sa=['crates/forge-extensions/src/kubernetes/manifests.rs:69', 'crates/forge-extensions/src/terraform/tflint.rs:104']|[]|ToolFinding to Candidate mapping repeated in three checks
+121|exte|owner|breaking|oasdiff breaking candidates against the base|sa=['crates/forge-check/src/base_tree.rs:149', 'crates/forge-extensions/src/python/whole.rs:105']|['DUP']|writes its own base tree of the closure under tmp
+160|exte|local|closure|files a document $refs, now or at base|sa=[]|[]|
+175|exte|local|refs|relative $ref targets of a document|sa=['crates/forge-core/src/relpath.rs:16']|[]|
+== crates/forge-extensions/src/python/alembic/fk_index.rs
+13|exte|owner|check|candidates of alembic-fk-index|sa=[]|[]|
+35|exte|owner|unindexed|foreign key columns no index leads|sa=[]|[]|
+57|exte|local|None|foreign key and covered columns|sa=[]|None|
+63|exte|local|Columns::foreign_key|record a foreign key column|sa=[]|[]|
+70|exte|local|Columns::read|what one SQLAlchemy/Alembic call says of columns|sa=[]|[]|
+93|exte|local|sql_indexed|columns CREATE INDEX statements lead with|sa=[]|[]|
+107|exte|local|None|which quoted strings|sa=[]|None|
+165|exte|copy|function_body|body of a top-level Python function (text)|sa=['crates/forge-extensions/src/support/pyast.rs:54']|['DUP']|ends the body at any column-0 line, including the inside of a triple-quoted string
+== crates/forge-extensions/src/python/alembic/mod.rs
+12|exte|local|None|role alembic-migrations|sa=[]|None|
+20|exte|owner|revision_of|revision id of an Alembic revision file|sa=[]|[]|
+25|exte|owner|down_revision_of|down_revision value of a revision file|sa=[]|[]|
+33|exte|owner|targets|revision files a run examines|sa=[]|[]|
+44|exte|owner|heads|head revision files|sa=[]|[]|
+== crates/forge-extensions/src/python/alembic/squawk.rs
+16|exte|local|None|data name squawk|sa=[]|None|
+19|exte|local|None|tool id alembic|sa=[]|None|
+20|exte|local|None|tool id squawk|sa=[]|None|
+25|exte|owner|None|squawk data schema|sa=[]|None|field never read (expect dead_code): schema only
+37|exte|local|None|squawk-alembic with|sa=[]|None|
+46|exte|local|None|which revisions are linted|sa=[]|None|
+54|exte|owner|check|candidates of squawk-alembic|sa=['crates/forge-extensions/src/kubernetes/helm/lint.rs:78', 'crates/forge-extensions/src/python/alembic/squawk.rs:60', 'crates/forge-extensions/src/python/condor.rs:221', 'crates/forge-extensions/src/python/whole.rs:116', 'crates/forge-extensions/src/openapi/specs.rs:148', 'crates/forge-extensions/src/terraform/tflint.rs:155', 'crates/forge-core/src/fs.rs:29']|[]|
+98|exte|owner|range|revision range a revision's upgrade covers|sa=[]|[]|any tuple/list down_revision is taken as a merge, a one-element tuple too
+== crates/forge-extensions/src/python/condor.rs
+37|exte|local|None|data name condor|sa=[]|None|
+40|exte|local|None|tool id condor|sa=[]|None|
+48|exte|owner|None|condor data schema|sa=[]|None|
+64|exte|local|None|kinds another rule reports|sa=[]|None|
+82|exte|local|None|class nesting|sa=[]|None|
+91|exte|local|None|condor finding|sa=[]|None|
+102|exte|copy|Hit::private|whether a Python name is private|sa=['crates/forge-extensions/src/python/public_api.rs:68', 'crates/forge-extensions/src/docs/mentions.rs:183']|['DUP']|dunders are public here, private in public_api and docs-mentions
+108|exte|owner|Hit::blocks|whether a condor finding blocks|sa=[]|['DR3']|condor kind names branched in code while kinds/left_to are data
+131|exte|local|Hit::path|file of a condor finding|sa=[]|[]|
+135|exte|local|Hit::key|identity of a condor finding across runs|sa=[]|[]|
+139|exte|local|Hit::line|line of a condor finding|sa=[]|[]|
+144|exte|owner|check|candidates of condor|sa=['crates/forge-check/src/exec/action/check.rs:157']|['DUP']|base run + counted() re-decides attribution the engine owns for keyed runs
+192|exte|owner|in_scope|whether a condor finding's file is judged|sa=[]|[]|
+204|exte|local|is_source|whether a file is a Python source or pyproject|sa=[]|[]|
+210|exte|owner|shadows|shadow-file arguments of the base tree|sa=['crates/forge-extensions/src/support/mod.rs:191']|['DUP']|`skipped` closure copies listed_where's
+234|exte|owner|scan|condor findings of one run|sa=[]|[]|
+278|exte|owner|Config::args|condor exclude arguments|sa=['crates/forge-model/src/files.rs:15', 'crates/forge-app/src/hook/snapshot.rs:20']|['DUP', 'INV7']|hard-codes .git, .claude/worktrees, .forge; engine's never-sources are .forge, .git, .claude
+302|exte|local|in_class_body|whether a definition is in a class body (text indentation)|sa=['crates/forge-extensions/src/support/pyast.rs:54']|[]|text indentation scan while pyast exists
+== crates/forge-extensions/src/python/drf_permissions.rs
+23|exte|copy|None|role test-files|sa=['crates/forge-extensions/src/docs/mentions.rs:20']|None|
+28|exte|owner|check|candidates of drf-permissions|sa=['crates/forge-extensions/src/python/public_api.rs:36']|['LIT', 'DUP']|`(^|/)migrations/` path literal repeated in public_api
+59|exte|local|unguarded|what a DRF view lacks|sa=[]|[]|
+72|exte|local|None|parsed project files|sa=[]|None|
+78|exte|local|Parsed::read|parsed project Python files|sa=['crates/forge-extensions/src/python/public_api.rs:81']|[]|
+88|exte|local|Parsed::get|parsed tree of a path|sa=[]|[]|
+94|exte|owner|settings_modules|settings modules Django runs with|sa=[]|[]|
+116|exte|owner|entry_settings|candidate settings files of an entry point|sa=[]|[]|
+127|exte|local|settings_module|module DJANGO_SETTINGS_MODULE is set to|sa=[]|[]|
+137|ecos|copy|module_files|files of a dotted Python module|sa=['crates/forge-extensions/src/python/import_linter.rs:236', 'crates/forge-ecosystems/src/python/reach.rs:148']|['DUP']|
+143|exte|local|star_imports|modules a settings module star-imports|sa=[]|[]|
+155|ecos|copy|imported|files a `from m import *` may read|sa=['crates/forge-ecosystems/src/python/reach.rs:131', 'crates/forge-extensions/src/python/import_linter.rs:236']|['DUP']|absolute import matched by ends_with without a path boundary
+172|exte|owner|default_is_restricted|whether settings restrict DEFAULT_PERMISSION_CLASSES|sa=[]|[]|takes the last value in breadth-first order, not source order
+191|exte|local|permission_values|DEFAULT_PERMISSION_CLASSES values a node sets|sa=[]|[]|
+206|exte|local|restricted|whether a permission value restricts|sa=[]|[]|
+216|exte|local|list|items of a list or tuple display|sa=['crates/forge-extensions/src/support/pyast.rs:253']|[]|
+224|exte|local|None|DRF view resolution|sa=[]|None|two bools (DR4)
+231|exte|local|declares|what a class says of its permissions|sa=[]|[]|
+243|exte|local|None|project classes by name|sa=[]|None|
+248|exte|local|Classes::new|project classes by name|sa=[]|[]|
+262|exte|owner|Classes::resolve|whether a class is a DRF view and gets permissions|sa=[]|['LIT']|DRF base class names as an inline regex
+== crates/forge-extensions/src/python/env_example.rs
+10|exte|delegate|check|candidates of env-example-py|sa=['crates/forge-extensions/src/support/env_template.rs:48']|[]|
+15|exte|local|None|pydantic-settings reader|sa=[]|None|
+18|exte|local|None|settings class body line|sa=[]|None|
+27|exte|owner|fields|fields of pydantic-settings classes (text)|sa=[]|[]|regex read of Python while pyast exists
+63|exte|local|body_lines|body lines of settings classes|sa=[]|[]|
+92|exte|local|default_of|whether a pydantic field has a default|sa=[]|[]|
+== crates/forge-extensions/src/python/import_linter.rs
+20|exte|local|None|tool id lint-imports|sa=[]|None|
+23|exte|copy|None|role tool-caches|sa=['crates/forge-check/src/run/base.rs:115']|None|engine's base tree leaves tool caches out by RoleMarker::ToolCache
+48|exte|local|None|import of a chain|sa=[]|None|
+56|exte|local|None|import chain breaking a contract|sa=[]|None|
+87|exte|local|None|broken contracts|sa=[]|None|
+95|exte|local|None|chain with its files|sa=[]|None|
+104|exte|local|PlacedChain::path|file a placed chain is reported in|sa=[]|[]|
+108|exte|local|PlacedChain::about|files a placed chain is about|sa=[]|[]|
+112|exte|local|PlacedChain::key|identity of a chain across runs|sa=[]|[]|
+116|exte|local|PlacedChain::line|line of a placed chain|sa=[]|[]|
+121|exte|owner|check|candidates of import-linter|sa=['crates/forge-check/src/exec/action/check.rs:157']|['DUP']|
+175|exte|local|lint|lint-imports run on a tree|sa=[]|[]|
+180|exte|local|report|broken contracts of a report|sa=[]|[]|
+185|exte|owner|base_entries|no-import entries of the base tree's run|sa=['crates/forge-check/src/base_tree.rs:149']|['DUP']|builds its own base tree (whole::base_tree)
+202|exte|local|located|candidate of a placed chain|sa=[]|[]|
+211|exte|local|place|chain placed at its module files|sa=[]|[]|
+223|exte|owner|contracts_changed|whether the change edited the contracts|sa=[]|[]|
+236|ecos|copy|module_file|file of a dotted Python module|sa=['crates/forge-extensions/src/python/drf_permissions.rs:137', 'crates/forge-ecosystems/src/python/reach.rs:148']|['DUP']|shortest matching path
+248|exte|local|dependency|package dependency entry without import count|sa=[]|[]|
+256|exte|local|link_lines|line numbers of a link|sa=[]|[]|
+261|exte|owner|parse|broken contracts read from lint-imports' report text|sa=[]|['DR8', 'SIZE']|prose report parsed in Rust (51 lines, state machine)
+== crates/forge-extensions/src/python/pinned_requirements.rs
+10|exte|owner|check|candidates of pinned-requirements|sa=[]|[]|
+38|ecos|copy|unpinned_requirement|whether a requirements line is unpinned|sa=['crates/forge-ecosystems/src/python/requirements.rs:91', 'crates/forge-ecosystems/src/python/requirements.rs:107']|['DUP']|requirements line syntax re-read by regex; ecosystem reader owns requirement lines
+44|ecos|local|None|how a requirements file pins|sa=[]|None|
+54|ecos|copy|requirements_pinning|how a requirements file pins its entries|sa=['crates/forge-ecosystems/src/python/requirements.rs:107']|['DUP']|own entry filter (# and - lines) vs requirements_lines (also URLs, ' #' comments)
+== crates/forge-extensions/src/python/public_api.rs
+20|exte|copy|None|role test-files|sa=['crates/forge-extensions/src/docs/mentions.rs:20']|None|
+26|exte|local|None|deprecation warning classes|sa=[]|None|
+28|exte|owner|check|candidates of public-api-py|sa=['crates/forge-extensions/src/python/drf_permissions.rs:30']|['LIT', 'DUP']|`(^|/)migrations/` literal repeated
+67|exte|local|deleted|candidate of a deleted module with public names|sa=['crates/forge-extensions/src/python/condor.rs:102']|['DUP']|public = no leading '_' (dunders private)
+81|exte|local|project_trees|parsed trees of the unit's Python files|sa=['crates/forge-extensions/src/python/drf_permissions.rs:78']|[]|
+92|exte|local|with_all|tree and __all__ of a module|sa=[]|[]|
+99|exte|owner|dunder_all|literal names of __all__|sa=[]|[]|
+118|exte|local|all_call|names __all__.append/extend adds|sa=[]|[]|
+135|exte|local|last_of|last segment of a dotted name|sa=['crates/forge-extensions/src/support/pyast.rs:142']|[]|
+140|exte|local|None|what warns in the project|sa=[]|None|
+146|exte|owner|Index::new|deprecation categories and warners of the project|sa=[]|[]|
+165|exte|local|Index::category|whether a node names a deprecation category|sa=[]|[]|
+179|exte|local|Index::is_deprecated_decorator|whether a decorator deprecates|sa=[]|['LIT']|decorator names inline
+188|exte|local|Index::warn_call|whether a call warns or wraps with a deprecation|sa=[]|['LIT']|warn function names inline
+202|exte|local|Index::warns_deprecation|whether a warn call's category is a deprecation|sa=[]|[]|
+218|exte|owner|Index::warns|whether a node warns with a deprecation|sa=[]|[]|
+220|exte|local|None|class creation hooks|sa=[]|None|
+236|exte|local|Index::decorated|whether a def or class is decorated with a deprecation|sa=[]|[]|
+242|exte|local|names_string|whether a string constant below a node is a name|sa=[]|[]|
+247|exte|owner|shimmed|whether a module keeps a name importable with a warning|sa=[]|[]|
+264|exte|local|assigned|value of a plain assignment to a target|sa=[]|[]|
+== crates/forge-extensions/src/python/pytest_settings/file.rs
+33|exte|local|SettingsFile::path|file of a settings place|sa=[]|[]|
+54|exte|local|Settings::has_opt|whether options have a name|sa=[]|[]|
+59|exte|local|Settings::disables|whether options turn a plugin off|sa=[]|[]|
+70|exte|local|Settings::has_key|whether a settings key is set|sa=[]|[]|
+79|exte|local|Settings::has|whether the project has a setting in one of its forms|sa=[]|[]|
+== crates/forge-extensions/src/python/pytest_settings/mod.rs
+24|exte|local|None|ecosystem pypi|sa=[]|None|
+28|exte|local|None|pytest settings action value|sa=[]|None|
+49|exte|local|None|how a tool keeps settings|sa=[]|None|
+60|exte|local|None|option switching a plugin off|sa=[]|None|
+69|exte|local|None|plugin offered|sa=[]|None|
+91|exte|local|None|setting in several forms|sa=[]|None|
+101|exte|local|None|forms of a setting|sa=[]|None|
+112|exte|local|None|setting value added|sa=[]|None|
+118|exte|local|Setting::of|setting value of a JSON value|sa=[]|[]|
+122|exte|local|Setting::text|text of a setting value|sa=[]|[]|
+132|exte|local|None|settings to add|sa=[]|None|
+138|exte|local|Want::is_empty|whether nothing is wanted|sa=[]|[]|
+143|exte|local|Want::plugin|settings a plugin brings|sa=[]|[]|
+159|exte|local|Want::names|names of the settings added|sa=[]|[]|
+166|exte|local|Plugin::set_in|whether the project has a plugin's settings|sa=[]|[]|
+170|exte|local|Plugin::brings|whether a plugin brings settings|sa=[]|[]|
+177|exte|local|None|whether a plugin brings settings|sa=[]|None|
+184|exte|owner|code|proposal of the pytest settings setup action|sa=[]|[]|
+226|exte|local|proposal|setup response of packages and an edit|sa=[]|[]|
+== crates/forge-extensions/src/python/whole.rs
+24|exte|local|Located::about|other files a finding is about (default none)|sa=[]|[]|
+== crates/forge-extensions/src/supply_chain/new_deps/mod.rs
+31|exte|local|None|data name new-deps|sa=[]|None|
+34|exte|local|None|largest registry document|sa=[]|None|LIT
+37|othe|local|None|seconds in a day|sa=[]|None|86_400 repeated inline at :210
+42|exte|owner|None|new-deps data schema|sa=[]|None|
+50|exte|local|None|registry URL and replacing env var|sa=[]|None|env: KNOB documented for tests
+62|exte|local|None|ecosystem asked|sa=[]|None|
+70|exte|local|None|new-deps with|sa=[]|None|
+79|exte|local|None|registry lookup result|sa=[]|None|
+87|exte|local|None|lookup run state|sa=[]|None|
+98|exte|local|Run::get|registry JSON document of a URL|sa=[]|[]|
+111|exte|owner|Run::look_up|lookup of a dependency on its registry|sa=[]|[]|
+132|exte|local|Run::recent|whether a time is within the cooldown|sa=[]|[]|
+137|exte|owner|check|candidates of new-deps|sa=[]|['KNOB']|registry URL replaced by a data-named env var 'for the tests' that no test sets
+205|othe|owner|parse_iso8601|seconds since epoch of an ISO 8601 time|sa=[]|['LIT']|86_400 inline though DAY exists; calendar code in pack code
+222|othe|owner|date_of|UTC date of epoch seconds|sa=[]|[]|
+227|othe|owner|days_from_civil|days since epoch of a civil date|sa=[]|[]|
+237|othe|owner|civil_from_days|civil date of days since epoch|sa=[]|[]|
+== crates/forge-extensions/src/supply_chain/new_deps/npm.rs
+12|ecos|copy|None|package.json dependency sections|sa=['packs/typescript/ecosystem.yaml:40']|None|
+15|ecos|copy|npm_deps|dependencies of a package.json|sa=['packs/typescript/ecosystem.yaml:40']|['DUP']|section list duplicates the typescript ecosystem's dependencies read
+33|ecos|owner|registry_spec|registry name and range of an npm spec|sa=[]|[]|only npm spec classifier; DepVersion::Unknown documents the same specs as unreadable
+53|exte|local|None|registries .npmrc names|sa=[]|None|
+59|exte|owner|npm_registries|registries .npmrc names (package dir, then repository)|sa=[]|['DOC']|reads the repository root's .npmrc outside the unit view (support docs say never outside)
+83|exte|local|NpmRegistries::public|whether a name is looked up at npm's public registry|sa=[]|[]|
+92|exte|local|is_npmjs|whether a registry URL is npm's public one|sa=[]|['LIT']|
+98|exte|local|None|npm package facts|sa=[]|None|
+104|exte|local|npm_facts|facts of an npm package document|sa=[]|[]|
+118|ecos|owner|newest|newest version a range allows|sa=[]|['ERR']|an unparsable range is None, reported as 'no published version matches'
+131|exte|owner|new_deps|npm lookups of a change|sa=[]|[]|
+157|exte|local|npm_findings|findings of npm facts|sa=[]|[]|
+== crates/forge-extensions/src/supply_chain/new_deps/pypi.rs
+11|ecos|copy|None|pyproject requirement keys|sa=['packs/python/ecosystem.yaml:71', 'packs/python/uv/ecosystem.yaml:21']|None|
+15|ecos|copy|None|pyproject Poetry constraint keys|sa=['packs/python/poetry/ecosystem.yaml:13']|None|
+19|ecos|copy|None|constraint names that are no package|sa=['packs/python/poetry/ecosystem.yaml:13']|None|poetry ecosystem's skip: [python]
+22|ecos|copy|norm|PEP 503 normal form of a name|sa=['crates/forge-ecosystems/src/python/mod.rs:48']|['DUP']|same answer
+56|ecos|copy|constraint_tables|Poetry constraint tables of a pyproject|sa=['packs/python/poetry/ecosystem.yaml:13']|['DUP']|
+61|ecos|owner|private|names a private index or non-index source serves|sa=[]|['LIT']|source keys path/git/url/workspace inline
+106|ecos|copy|py_deps|dependency names of a pyproject|sa=['packs/python/ecosystem.yaml:71', 'packs/python/poetry/ecosystem.yaml:13', 'packs/python/uv/ecosystem.yaml:21']|['DUP']|keys duplicate the python/poetry/uv ecosystem data
+126|ecos|copy|requirement_name|name a PEP 508 requirement names|sa=['crates/forge-ecosystems/src/python/requirements.rs:91']|['DUP']|None for any '@' (URL); Requirement::parse keeps the name
+134|exte|local|None|PyPI project facts|sa=[]|None|
+139|exte|local|pypi_facts|facts of a PyPI project document|sa=[]|[]|
+163|exte|owner|new_deps|PyPI lookups of a change|sa=[]|[]|
+187|exte|local|pypi_findings|findings of PyPI facts|sa=[]|[]|
+== crates/forge-extensions/src/support/env_template.rs
+14|exte|local|None|role env-template|sa=[]|None|
+18|exte|local|None|whether a settings field has a default|sa=[]|None|NAME: shadows the prelude Default trait where imported
+27|exte|local|None|settings field|sa=[]|None|
+39|exte|local|None|language settings reader|sa=[]|None|
+48|exte|owner|check|candidates of env-example checks|sa=[]|[]|
+83|exte|local|missing|fields a template leaves out|sa=[]|[]|
+== crates/forge-extensions/src/support/mod.rs
+36|exte|owner|None|extension failures|sa=[]|None|
+84|exte|local|None|check code result|sa=[]|None|
+87|exte|glue|respond|check response of a check's code|sa=[]|[]|
+92|exte|glue|propose|setup response of a setup action's code|sa=[]|[]|
+100|exte|owner|None|one check call|sa=[]|None|
+110|exte|glue|Call::new|call of a check with its views|sa=[]|[]|
+119|exte|local|Call::unit|unit view of a call|sa=[]|[]|
+125|exte|delegate|Call::files|run files of a call|sa=[]|[]|
+211|exte|delegate|Call::data|declared data read as a type|sa=[]|[]|
+216|exte|delegate|Call::with|action's with read as a type|sa=[]|[]|
+221|exte|delegate|Call::severity|rule severity of a call|sa=[]|[]|
+251|exte|owner|None|one setup action call|sa=[]|None|
+258|exte|glue|Setup::new|call of a setup action|sa=[]|[]|
+263|exte|local|Setup::unit|unit view of a setup|sa=[]|[]|
+273|exte|delegate|Setup::value|setup action value read as a type|sa=[]|[]|
+278|exte|delegate|Setup::data|declared data read as a type (setup)|sa=[]|[]|
+283|ecos|delegate|Setup::dependencies|unit's dependencies of an ecosystem|sa=[]|[]|
+288|ecos|delegate|Setup::depends_on|whether the unit declares a dependency|sa=['crates/forge-model/src/deps.rs:16']|[]|
+== crates/forge-extensions/src/support/pyast.rs
+12|exte|local|None|parsed Python module|sa=[]|None|
+14|exte|local|None|Python node|sa=[]|None|
+17|exte|owner|parse|syntax tree of a Python module|sa=[]|[]|
+24|exte|local|line|1-based line of a node|sa=[]|[]|
+30|exte|owner|walk|named nodes below a node breadth first|sa=[]|[]|
+42|exte|local|stmt|statement of a body as Python sees it|sa=[]|['VIS']|pub(crate) but used only in pyast
+54|exte|owner|body|statements of a module or body|sa=[]|[]|
+62|exte|local|is_def|whether a node is a function definition|sa=[]|[]|
+67|exte|local|is_class|whether a node is a class definition|sa=[]|[]|
+72|exte|local|is_async|whether a definition is async|sa=[]|[]|
+77|exte|local|name_of|name of a definition|sa=[]|[]|
+82|exte|local|decorators|decorator expressions of a definition|sa=[]|[]|
+95|exte|local|None|assignment statement|sa=[]|None|aug: bool (DR4)
+102|exte|owner|assign|node as an assignment|sa=[]|['DR4']|Assign.aug bool
+125|exte|local|ident|identifier's name|sa=[]|[]|
+130|exte|local|dotted|dotted name of a name chain|sa=[]|[]|
+142|exte|local|last_name|last name of an expression|sa=['crates/forge-extensions/src/python/public_api.rs:135']|[]|
+153|exte|local|None|call arguments|sa=[]|None|
+159|exte|local|args|positional and keyword arguments of a call|sa=[]|[]|
+181|exte|local|bases|positional bases of a class|sa=[]|[]|
+192|exte|owner|string|value of a string constant|sa=[]|[]|
+202|exte|local|literal|value of one string literal|sa=[]|[]|
+219|exte|local|only|the one node of an iterator|sa=[]|[]|
+224|exte|local|unescape|Python escape sequences decoded|sa=[]|[]|
+253|exte|local|elements|items of a list, tuple or set display|sa=[]|[]|
+264|exte|local|strings|string items of a display|sa=[]|[]|
+== crates/forge-extensions/src/terraform/tflint.rs
+21|exte|local|None|data name tflint|sa=[]|None|
+24|exte|local|None|tool id tflint|sa=[]|None|
+27|exte|local|None|Terraform lock file name|sa=[]|None|
+32|exte|owner|None|tflint data schema|sa=[]|None|
+47|exte|local|None|tflint plugin layout|sa=[]|None|
+55|exte|local|None|ruleset in use|sa=[]|None|
+63|exte|local|Ruleset::fill|template filled with a ruleset's name, provider, version|sa=['crates/forge-core/src/template.rs:83']|[]|
+71|exte|owner|check|candidates of tflint|sa=['crates/forge-extensions/src/kubernetes/helm/lint.rs:78', 'crates/forge-extensions/src/python/alembic/squawk.rs:60', 'crates/forge-extensions/src/python/condor.rs:221', 'crates/forge-extensions/src/python/whole.rs:116', 'crates/forge-extensions/src/openapi/specs.rs:148', 'crates/forge-extensions/src/terraform/tflint.rs:155', 'crates/forge-core/src/fs.rs:29']|['DUP']|plugin layout by symlink and config file written inline with std::fs
+134|exte|owner|used|rulesets a lock file lists|sa=[]|[]|
+== crates/forge-extensions/src/typescript/env_example.rs
+8|exte|delegate|check|candidates of env-example-ts|sa=['crates/forge-extensions/src/support/env_template.rs:48']|[]|
+13|exte|local|None|Zod env reader|sa=[]|None|
+20|exte|owner|fields|keys of a Zod env schema (text)|sa=[]|[]|
+== crates/forge-extensions/src/typescript/prisma_drops.rs
+15|exte|local|None|role prisma-migration-sql|sa=[]|None|
+18|exte|local|None|table columns|sa=[]|None|
+22|exte|local|None|reported or history migration|sa=[]|None|
+30|exte|local|None|table dropped for redefinition|sa=[]|None|
+36|exte|owner|check|candidates of prisma-drops|sa=[]|[]|
+50|exte|local|None|migration reader state|sa=[]|None|
+56|exte|local|None|SQL statement|sa=[]|None|
+63|exte|local|None|migration file being read|sa=[]|None|
+71|exte|local|File::report|report a drop of a reported migration|sa=[]|[]|
+80|exte|local|Reader::file|statements of one migration read|sa=[]|[]|
+91|exte|local|Reader::statement|what one SQL statement does to tables|sa=[]|[]|
+111|exte|local|Reader::alter|what an ALTER TABLE does to columns|sa=[]|['SIZE']|49 lines
+163|exte|owner|statements|SQL statements of a migration, comments out|sa=[]|[]|only SQL statement splitter
+184|exte|local|code_of|part of a line outside SQL comments|sa=[]|[]|
+199|exte|local|unquote|identifier without quotes|sa=[]|[]|
+204|exte|local|name_after|name after a prefix|sa=[]|[]|
+214|exte|local|columns|column names of a CREATE TABLE|sa=[]|[]|
+== crates/forge-extensions/src/typescript/public_api.rs
+15|exte|copy|None|role test-files|sa=['crates/forge-extensions/src/docs/mentions.rs:20']|None|
+21|ecos|copy|None|JS/TS source extensions|sa=['crates/forge-ecosystems/src/typescript/types.rs:293']|None|no .cjs here; forge-ecosystems list has it
+23|exte|owner|check|candidates of public-api-ts|sa=[]|['ERR']|package.json that does not parse: no findings silently; base that does not parse falls back to now
+73|exte|local|None|exported name|sa=[]|None|
+84|exte|local|Export::aliases|whether an export aliases another|sa=[]|[]|
+90|exte|local|None|package modules reader|sa=[]|None|
+107|exte|owner|Js::entries|source files of a package's entry points|sa=[]|[]|
+108|exte|local|walk|string targets of an exports value|sa=[]|[]|
+131|ecos|owner|Js::resolve|module a relative specifier names|sa=['crates/forge-extensions/src/typescript/snapshot_stale.rs:102', 'crates/forge-extensions/src/typescript/public_api.rs:208', 'crates/forge-extensions/src/typescript/public_api.rs:137', 'crates/forge-ecosystems/src/typescript/types.rs:292']|['DUP']|strips only .js/.jsx/.mjs/.cjs: `./impl.ts` resolves to nothing
+146|exte|owner|Js::exports_of|exports of a module|sa=[]|[]|
+176|exte|local|Js::documented|whether an export carries @deprecated|sa=[]|[]|
+186|exte|local|Js::deprecated_doc|whether a JSDoc before an offset has @deprecated|sa=[]|[]|
+199|exte|local|add|export added once|sa=[]|[]|
+207|ecos|copy|sources_of|source files a built entry point may come from|sa=['crates/forge-extensions/src/typescript/snapshot_stale.rs:102', 'crates/forge-extensions/src/typescript/public_api.rs:208', 'crates/forge-extensions/src/typescript/public_api.rs:137', 'crates/forge-ecosystems/src/typescript/types.rs:292']|['DUP', 'LIT']|build dir names inline
+220|exte|local|None|module text|sa=[]|None|
+226|exte|local|Module::export|export at an offset|sa=[]|[]|
+231|exte|local|Module::declared|declared exports of a module|sa=[]|[]|
+250|exte|local|Module::defaults|default exports of a module|sa=[]|[]|
+256|exte|local|Module::listed|listed exports of a module|sa=[]|[]|
+283|exte|local|Module::namespaces|namespace re-exports of a module|sa=[]|[]|
+297|exte|owner|strip_comments|JS text with comments blanked|sa=[]|[]|
+== crates/forge-extensions/src/typescript/snapshot_stale.rs
+19|exte|local|None|stale files shown|sa=[]|None|LIT
+22|exte|local|None|role js-test-files|sa=[]|None|
+25|exte|local|None|type-only syntax kinds|sa=[]|None|
+34|exte|owner|check|candidates of snapshot-stale|sa=[]|['LIT']|snapshot path regex inline
+71|exte|local|importers|sources a snapshot test imports|sa=[]|['DUP']|two near-identical regexes `uses` / `uses_files`
+102|ecos|copy|stem|module path without its extension|sa=['crates/forge-extensions/src/typescript/snapshot_stale.rs:102', 'crates/forge-extensions/src/typescript/public_api.rs:208', 'crates/forge-extensions/src/typescript/public_api.rs:137', 'crates/forge-ecosystems/src/typescript/types.rs:292']|['DUP']|
+108|exte|owner|output_values_added|whether added lines hold an output value|sa=['crates/forge-sdk/src/action.rs:188']|['DUP']|added-line test re-implemented on LineRange instead of Change::is_added
+== crates/forge-extensions/src/typescript/test_runners/edit.rs
+11|exte|local|None|whether an edit loads the setup file|sa=[]|None|
+20|exte|local|None|whether an edit shuffles|sa=[]|None|
+36|exte|local|Load::of|load of an optional setup file|sa=[]|[]|
+43|exte|local|Order::unless|order kept where already set|sa=[]|[]|
+== crates/forge-extensions/src/typescript/test_runners/mod.rs
+28|exte|local|None|test-runners action value|sa=[]|None|
+41|exte|local|None|setup file package|sa=[]|None|
+49|exte|local|None|package and spec|sa=[]|None|
+57|exte|local|None|test runner|sa=[]|None|create: bool (DR4)
+77|exte|local|None|where settings go per config kind|sa=[]|None|Options by config kind (DR5)
+94|exte|local|None|setup file and its name|sa=[]|None|
+102|exte|local|None|runner versions|sa=[]|None|
+110|exte|local|None|words of settings|sa=[]|None|
+117|exte|owner|code|proposal of the test-runners setup action|sa=[]|[]|
+145|exte|local|None|planned runner edit|sa=[]|None|
+168|exte|owner|plan|planned edit of a runner's config|sa=[]|['DR4']|Runner.create bool
+205|ecos|owner|version|version of a package the project runs|sa=['crates/forge-sdk/src/version.rs:30']|['LIT']|node_modules/<name>/package.json path inline
+220|ecos|delegate|in_range|whether a version is in a range|sa=[]|[]|
+== crates/forge-launcher/src/command.rs
+7|cli-|copy|None|hook event that downloads in the background|sa=['crates/forge-cli/src/cli.rs:24']|None|clap's hook subcommand name written again
+11|cli-|copy|None|command class as the launcher sees it|sa=['crates/forge-cli/src/cli.rs:24']|None|parallel classification of clap's Command; pub, only used in-crate (VIS)
+27|othe|owner|None|what a command does when the pin is not cached|sa=[]|None|pub, only used in-crate
+38|cli-|copy|Command::classify|command class of an argument list|sa=['crates/forge-cli/src/cli.rs:24', 'crates/forge-cli/src/main.rs:129']|['DUP', 'DR2', 'DOC']|re-classifies argv by literal command names clap already parsed (exec/internal/serve/types/self/hook/apply/--upgrade); Exempt doc omits exec; a renamed clap com
+50|othe|owner|Command::on_missing|download policy of a command when the pin is not cached|sa=[]|[]|table of spec 12.25
+59|cli-|local|is_flag|whether an argument is a flag|sa=[]|[]|
+== crates/forge-launcher/src/download.rs
+18|othe|owner|None|largest SHA256SUMS accepted|sa=[]|None|
+22|othe|owner|None|why a pinned release could not be installed|sa=[]|None|
+68|othe|owner|None|outcome of a non-waiting download|sa=[]|None|
+76|othe|owner|download|pinned release installed into the cache, waiting for its lock|sa=[]|[]|
+84|othe|owner|background_download|pinned release installed unless another download holds its lock|sa=['crates/forge-app/src/self_update.rs:81']|['NAME']|also forge self update's installer: 'background' names one caller; version passed as &str and re-parsed
+95|othe|delegate|open|cache path and lock file of a pinned release|sa=['crates/forge-core/src/world/home.rs:88', 'crates/forge-core/src/world/home.rs:93']|[]|
+103|othe|owner|fill|download, verification and placement of a release binary|sa=['install.sh:43']|['DUP']|asset name <PROGRAM>-<v>-<triple>.tar.gz also built by install.sh:43; is_executable(dest) is the 'already installed' marker
+123|othe|copy|sum_for|checksum of an asset in SHA256SUMS|sa=['install.sh:74']|['DUP']|same parse (leading '*' stripped) as install.sh awk; agree today
+131|othe|local|io_error|io error of a cache file|sa=[]|[]|
+== crates/forge-launcher/src/lib.rs
+34|othe|copy|None|variable naming the launched version|sa=['crates/forge-core/src/world/env.rs:214']|None|'FORGE_LAUNCHED_VERSION' also literal in forge-core Env::launched_version
+38|cli-|copy|None|hidden command words of the detached download|sa=['crates/forge-cli/src/cli.rs:240']|None|doc says forge-cli answers it, but forge-cli matches clap's Internal::DownloadForge, not this const
+42|othe|owner|None|what the launcher decision reads|sa=[]|None|pub fields, only used in-crate (VIS)
+59|othe|owner|None|whether the pinned release is cached|sa=[]|None|
+70|othe|owner|Situation::read|what the launcher decision reads|sa=['crates/forge-app/src/project.rs:57', 'crates/forge-app/src/hook/scope.rs:107']|['DUP']|start dir: CLAUDE_PROJECT_DIR joined to cwd here; forge-app uses the raw variable (relative value without cwd: None here, a relative path there); cache layers p
+105|othe|owner|None|launcher decision|sa=[]|None|pub, only used in-crate (VIS)
+128|othe|copy|None|command the launcher refuses|sa=['crates/forge-app/src/apply/ask.rs:60']|None|same refusal and text in forge-app upgrade_refusal
+143|othe|owner|None|what this process does after the launcher|sa=[]|None|
+153|othe|owner|decide|launcher decision from the situation|sa=[]|[]|
+175|othe|copy|upgrade|refusal of apply --upgrade with a newer pin|sa=['crates/forge-app/src/apply/ask.rs:60']|['DUP', 'ERR']|same comparison and same message text in forge-app upgrade_refusal; an unparsable running version silently runs here
+186|othe|owner|missing|launcher decision when the pinned release is not cached|sa=[]|[]|takes &Command although Command is Copy
+199|othe|glue|dispatch|launcher decision of this process|sa=[]|[]|Situation::read then decide
+205|othe|owner|perform|carrying out a launcher decision|sa=[]|[]|the runtime side: download, detached spawn, exec
+226|othe|glue|launch|launcher run before any command|sa=[]|[]|
+235|othe|owner|exec|replacing this process with the cached release|sa=[]|[]|
+246|othe|owner|start_background|starting the detached download|sa=['crates/forge-cli/src/cli.rs:240']|['DUP']|BACKGROUND_DOWNLOAD words repeat clap's Internal::DownloadForge name
+== crates/forge-launcher/src/note.rs
+48|othe|owner|None|what became of the pinned release's download|sa=[]|None|
+57|othe|owner|None|why no download happened|sa=[]|None|
+== crates/forge-packs/src/load/code.rs
+77|exte|owner|check_compiled|declared code entries match the compiled inventory|sa=[]|[]|02.40/02.47; FileRef::new(Bundled,'packs') stands for the whole tree
+== crates/forge-packs/src/load/eco.rs
+24|ecos|local|None|one read ecosystem.yaml|sa=[]|None|
+31|ecos|owner|read|ecosystem.yaml files read|sa=[]|[]|
+43|ecos|local|None|what signals say about a fact|sa=[]|None|reads_machine re-decides Atom::time on the wire
+54|ecos|copy|FactSeen::see|what a signal says about its fact|sa=['crates/forge-packs/src/model/condition.rs:303']|['DUP', 'DR1']|decides machine-reading on the wire (env or local_file) while Atom::time decides Env|LocalFile|Environment are Run: agrees today only because environment is not
+67|ecos|local|parsed|entries of a map section whose names parse|sa=['crates/forge-packs/src/load/eco.rs:293']|[]|twin of valid(): this reports bad names, valid() silently drops them
+88|ecos|local|None|names ecosystem files declare|sa=[]|None|doc comment duplicated (two leading doc paragraphs)
+96|ecos|owner|Declared::file|names one ecosystem.yaml declares|sa=[]|[]|fact declared twice message omits the earlier file, unlike ecosystems/languages
+120|ecos|local|again|names declared before|sa=[]|[]|
+129|ecos|owner|names|names ecosystem files declare|sa=[]|['ERR']|dependency source names that do not parse are dropped silently (SourceName::parse(..).ok())
+149|ecos|owner|see_signals|signals seen per fact|sa=[]|[]|
+160|ecos|owner|check_fact_cycles|facts' signals form no cycle|sa=['crates/forge-packs/src/load/packs.rs:124', 'crates/forge-packs/src/load/support.rs:55']|['DUP']|cycle check + 'a → b' rendering repeated in three places (packs whens, roles part_of, facts)
+175|ecos|owner|machine_facts|machine facts to a fixed point|sa=[]|[]|
+190|ecos|local|None|ranked entry with its declaration|sa=[]|None|
+199|ecos|local|Ranked::of|ranked entry with where it was declared|sa=[]|[]|
+205|ecos|owner|ranked|ranked entries ordered, project replacing bundled at a rank|sa=[]|[]|03.35
+225|ecos|owner|per_ecosystem|ranked entries per ecosystem|sa=[]|[]|
+244|ecos|owner|compile|ecosystem index compiled|sa=[]|['SIZE']|46 lines
+293|ecos|local|valid|entries of a map section whose names parse, quietly|sa=['crates/forge-packs/src/load/eco.rs:67']|[]|
+301|ecos|local|each|entries of a list section compiled with pointers|sa=[]|[]|
+306|ecos|owner|ecosystem|one ecosystem compiled|sa=[]|[]|
+346|ecos|owner|signal|one signal of a fact|sa=[]|[]|
+362|ecos|owner|dep_source|one dependency source|sa=[]|['ERR', 'DR5']|name: SourceName::parse(n).ok() drops an invalid name silently (never reported anywhere); shape .unwrap_or(FormShape::List) catch-all for a form entry that alwa
+393|ecos|owner|lock|one lock|sa=[]|[]|
+402|ecos|owner|env_entry|one environment entry|sa=[]|[]|
+418|ecos|owner|check_managers|environment entry manager is a value of its ecosystem's manager fact|sa=['crates/forge-packs/src/load/cond.rs:289']|[]|same 'fact cannot take' check as fact_atom, on index facts
+431|ecos|owner|library|one library|sa=[]|[]|
+439|ecos|owner|publish|one publish entry|sa=[]|[]|
+448|ecos|owner|language|one language|sa=[]|[]|
+== crates/forge-packs/src/load/mod.rs
+111|exte|owner|Ctx::code_ref|code reference resolved and composed|sa=['crates/forge-packs/src/load/items.rs:204']|['SIZE']|35 lines; composition test also inline in check_replaces
+345|othe|owner|find_cycle|cycle through a node of a graph|sa=[]|['DR4', 'LIT']|state 0/1/2 as u8 magic numbers instead of an enum
+== crates/forge-packs/src/model/code.rs
+148|ecos|owner|None|shape of what a dependency form reads|sa=[]|None|
+== crates/forge-packs/src/model/ecosystem.rs
+16|ecos|owner|None|ecosystem declaration|sa=[]|None|
+105|ecos|owner|None|key and form of a dependency source|sa=[]|None|
+118|ecos|owner|None|dependency source|sa=[]|None|strict/replaces bools (DR4)
+139|ecos|copy|None|lock file read for an ecosystem|sa=['crates/forge-packs/src/model/data.rs:22']|None|NAME clash with data::Lock; lock names duplicated in pack data
+152|ecos|owner|None|package manager environment entry|sa=[]|None|
+171|ecos|owner|None|library entry|sa=[]|None|
+182|ecos|owner|None|publishing evidence|sa=[]|None|
+195|ecos|owner|None|language declaration|sa=[]|None|
+218|ecos|owner|None|merged ecosystem declarations|sa=[]|None|
+== crates/forge-packs/src/model/environment.rs
+12|ecos|owner|None|how an installed manifest names a package|sa=['crates/forge-packs/src/model/command.rs:254', 'crates/forge-packs/src/model/data.rs:83']|None|NAME clash x3
+25|ecos|owner|Installed::version|version an installed package manifest gives|sa=['crates/forge-app/src/wiring.rs:121', 'crates/forge-app/src/servers.rs:372']|['ERR']|parse failure -> None silently; callers then differ: wiring Version::parse (strict) vs servers Version::coerce
+35|ecos|owner|None|ecosystem environment lookup|sa=[]|None|holds_project bool with serde default, not a True marker (DR4)
+58|ecos|owner|None|environment activation|sa=[]|None|
+68|ecos|owner|Environment::default_dir|hoisting directory of an environment|sa=[]|[]|first dir way without a pattern
+77|ecos|copy|is_pattern|whether an environment way path is a pattern|sa=['crates/forge-core/src/glob.rs:168']|['DUP']|is_pattern: * ? [ ; has_wildcard also `{`: `{venv,.venv}` is a literal here, a glob there
+84|ecos|owner|None|what installs a rule test project's packages|sa=[]|None|
+95|ecos|owner|None|one way of finding an environment|sa=[]|None|
+127|ecos|owner|None|what an environment entry does when none found|sa=[]|None|
+138|ecos|owner|None|what an ask answer depends on|sa=[]|None|
+153|ecos|owner|None|how a base copy takes an environment|sa=[]|None|
+163|ecos|owner|None|environment base|sa=[]|None|
+== crates/forge-packs/src/model/values.rs
+18|othe|owner|None|compiled regular expression|sa=[]|None|
+22|othe|owner|Pattern::new|compiled regular expression|sa=['crates/forge-packs/src/model/guard.rs:49', 'crates/forge-packs/src/model/command.rs:46']|[]|fancy_regex; the one compile with the 02.55 message
+29|othe|local|Pattern::as_str|pattern as written|sa=[]|[]|
+34|othe|owner|Pattern::is_match|whether a pattern matches a text|sa=[]|['ERR']|backtrack-limit error read as no match (documented)
+39|othe|owner|Pattern::firsts|first groups of a pattern's matches|sa=[]|['VIS']|used only in forge-packs
+44|othe|local|Pattern::regex|compiled expression of a pattern|sa=[]|[]|
+71|othe|glue|Pattern::eq|equality of patterns|sa=[]|[]|by source text
+79|othe|glue|Pattern::fmt|display of a pattern|sa=[]|[]|
+== crates/forge-sdk/src/action.rs
+22|sdk|owner|None|check code signature|sa=[]|None|
+27|sdk|copy|None|weight of a candidate|sa=['crates/forge-core/src/output.rs:17']|None|mirror of output::Severity
+35|sdk|owner|Severity::from|core severity of an SDK severity|sa=['crates/forge-check/src/exec/action/code.rs:170', 'crates/forge-tools/src/sdk.rs:156', 'crates/forge-core/src/output.rs:17']|['DUP']|inverse conversion written inline twice; sdk::Severity mirrors output::Severity
+45|sdk|owner|None|rule an action is for|sa=[]|None|
+58|sdk|owner|None|area of an after-edit run|sa=[]|None|re-exported as forge-check policy's
+70|sdk|owner|None|trigger of a run|sa=[]|None|re-exported by forge-check policy
+204|sdk|glue|Coverage::from|coverage of an optional change|sa=[]|[]|serde from
+210|sdk|glue|Option::from|coverage of an optional change|sa=[]|[]|serde into
+221|sdk|owner|None|declared tool as resolved|sa=[]|None|
+233|sdk|owner|None|resolved tool command line|sa=[]|None|
+280|sdk|owner|None|whether a call may download|sa=[]|None|
+290|sdk|owner|None|what a request holds about its unit|sa=[]|None|serde(default) on always-written fields
+328|sdk|owner|UnitRequest::role|files of a declared role|sa=[]|[]|
+336|sdk|owner|UnitRequest::settings|pack settings read as a type|sa=['crates/forge-sdk/src/action.rs:410', 'crates/forge-sdk/src/setup.rs:32', 'crates/forge-sdk/src/data.rs:24']|['NAME']|reports SdkError::DataShape{name:"settings"}: 'the data settings does not have the shape'
+342|sdk|dead|UnitRequest::fact|value of a declared fact|sa=[]|['DEAD']|no caller in any crate
+350|sdk|owner|UnitRequest::config|config places of a declared tool|sa=[]|[]|
+358|sdk|owner|UnitRequest::tool|resolved declared tool|sa=[]|[]|
+372|sdk|owner|None|action request|sa=[]|None|
+397|sdk|glue|ActionRequest::deref|unit request of an action request|sa=[]|[]|Deref
+404|sdk|dead|ActionRequest::listed|unit files a glob matches|sa=['crates/forge-model/src/roles.rs:199']|['DEAD']|no caller in any crate
+410|sdk|owner|ActionRequest::with|an action's with read as a type|sa=['crates/forge-sdk/src/action.rs:336']|['NAME']|DataShape{name:"with"}
+419|sdk|owner|None|whether code ran|sa=[]|None|
+429|sdk|owner|None|where a candidate is|sa=['crates/forge-core/src/output.rs:36']|None|
+454|sdk|owner|None|the nowhere location word|sa=[]|None|
+461|sdk|owner|None|finding before disposition|sa=[]|None|
+476|sdk|owner|None|how candidates are attributed|sa=[]|None|
+487|sdk|copy|None|note kind|sa=['crates/forge-core/src/output.rs:191']|None|mirror of output::NoteKind, which already serialises kebab-case
+503|sdk|owner|NoteKind::from|core note kind of an SDK note kind|sa=['crates/forge-tools/src/sdk.rs:219', 'crates/forge-core/src/output.rs:191']|['DUP']|inverse written in forge-tools; sdk::NoteKind mirrors output::NoteKind which already serialises identically
+517|sdk|owner|None|note for the person|sa=['crates/forge-core/src/output.rs:273']|None|
+526|sdk|owner|None|action response|sa=[]|None|
+539|sdk|owner|ActionResponse::ran|response of a code that ran|sa=[]|[]|
+544|sdk|owner|ActionResponse::skipped|response of a code that could not work here|sa=[]|[]|
+554|sdk|owner|ActionResponse::failure|forge-failure response of a code|sa=['crates/forge-check/src/functions/mod.rs:144']|['DUP']|functions::failed builds the same with Attribution::SelfAttributed instead of ByFile
+560|sdk|local|ActionResponse::with_note|response with a note added|sa=[]|[]|
+567|sdk|dead|schemas|JSON schemas of the action request and response|sa=['crates/forge-packs/src/schemas.rs:12', 'crates/forge-app/src/pack/mod.rs:67']|['DEAD']|no caller: forge-app's schemas() emits only forge_packs::schemas (08.56 schemas not produced)
+== crates/forge-sdk/src/data.rs
+15|sdk|owner|None|declared data of a call|sa=[]|None|
+19|sdk|glue|DataSet::new|declared data of a call|sa=[]|[]|
+24|sdk|owner|DataSet::get|declared data read as a type|sa=['crates/forge-tools/src/sdk.rs:199']|[]|forge-tools data_entry delegates
+== crates/forge-sdk/src/ecosystem.rs
+19|ecos|owner|None|what a form reads|sa=['crates/forge-model/src/ports.rs:184']|None|forge-model has its own FormInput (Value|Text)
+26|ecos|owner|None|dependency a manifest declares|sa=['crates/forge-model/src/ports.rs:193']|None|converted to forge-model FormEntry/Declared
+37|ecos|owner|None|form code signature|sa=[]|None|
+41|ecos|owner|None|package a lock resolves|sa=['crates/forge-model/src/ports.rs:225']|None|forge-model Locked carries the version as text
+51|ecos|owner|None|lock that does not parse|sa=[]|None|
+54|ecos|owner|None|lock-reader code signature|sa=[]|None|
+58|ecos|dead|None|how an ecosystem installs packages|sa=[]|None|set by typescript, never read
+67|ecos|owner|None|names code|sa=[]|None|wildcard and layout fields never read
+78|ecos|owner|None|names compared as written|sa=[]|None|
+82|ecos|delegate|NamesCode::normalise|package name as an ecosystem compares it|sa=['crates/forge-model/src/deps.rs:258']|[]|calls the fn field
+87|ecos|dead|NamesCode::wildcard|prefix a wildcard package name stands for|sa=[]|['DEAD']|neither the method nor the `wildcard` field is read anywhere (only typescript sets it)
+93|ecos|dead|None|distributions whose modules differ from their name|sa=[]|None|only for ModulesCode.guess, never called
+96|ecos|dead|None|modules installed distributions provide|sa=[]|None|only for ModulesCode.installed, never called
+100|ecos|owner|None|modules code|sa=[]|None|installed and guess never called; only holding is (environments.rs:192)
+114|ecos|owner|None|what package directories hold|sa=[]|None|
+123|ecos|owner|None|what a prepare is called with|sa=[]|None|
+134|ecos|owner|None|variable a copy's runs set|sa=[]|None|
+144|ecos|owner|None|why a copy cannot be isolated|sa=[]|None|
+147|ecos|owner|None|prepare code signature|sa=[]|None|
+151|ecos|owner|None|what a probe is given|sa=[]|None|
+158|ecos|owner|None|what a probe says of an environment|sa=[]|None|
+166|ecos|owner|None|probe code signature|sa=[]|None|
+170|ecos|owner|None|package a rule test declares|sa=['crates/forge-packs/src/wire/rule.rs:308']|None|
+180|ecos|owner|None|what write-deps is called with|sa=[]|None|
+189|ecos|owner|None|file write-deps writes|sa=[]|None|
+200|ecos|owner|None|manifest packages cannot be added to|sa=[]|None|
+204|ecos|owner|None|write-deps code signature|sa=[]|None|
+256|ecos|delegate|Registry::normalise|package name as an ecosystem compares it|sa=['crates/forge-model/src/deps.rs:258']|['ERR']|unregistered names code silently compares as written
+== crates/forge-sdk/src/error.rs
+9|sdk|owner|None|what a request holds only when declared|sa=[]|None|
+22|sdk|owner|None|failure met through the SDK|sa=[]|None|DataShape reused for settings/with/value
+== crates/forge-sdk/src/ports.rs
+15|sdk|owner|None|ports a pack code call may use|sa=[]|None|
+30|sdk|glue|Ports::of|ports of a pack code call|sa=[]|[]|
+35|sdk|copy|Ports::var|environment variable, empty as unset|sa=['crates/forge-core/src/world/env.rs:97', 'crates/forge-app/src/environments.rs:246']|['DUP']|Env::get already filters empty values; filter re-applied
+== crates/forge-sdk/src/registry.rs
+24|cli-|owner|None|a code kind's function type|sa=[]|None|
+38|cli-|owner|None|one registered function|sa=[]|None|
+47|sdk|owner|Code::kind|code kind of a registered function|sa=[]|[]|macro generated
+57|sdk|glue|wrap|registered code of a kind's function|sa=[]|[]|macro
+60|sdk|glue|unwrap|kind's function of a registered code|sa=[]|[]|macro
+86|sdk|local|Code::fmt|debug text of a registered code|sa=[]|[]|
+94|cli-|owner|None|problem of the registry|sa=[]|None|only NotRegistered ever surfaces: check() is never called
+160|cli-|owner|None|every function compiled into Forge|sa=[]|None|reads/last/issues fields serve only the dead check()
+174|cli-|glue|Registry::new|empty registry|sa=[]|[]|
+179|cli-|owner|Registry::add|registered function by kind and name|sa=[]|['ERR']|a duplicate keeps the first and records an issue only check() reads; check() is never called
+195|cli-|owner|Registry::data|schema of a data name, and that the last function reads it|sa=[]|[]|DataConflict recorded, never reported
+212|cli-|glue|Registry::builtins|engine built-ins registered|sa=[]|[]|
+218|cli-|owner|Registry::get|function a resolved reference names|sa=[]|[]|
+224|cli-|owner|Registry::named|function of a kind by name|sa=[]|[]|used by forge-check functions/mod.rs:69
+232|cli-|local|Registry::entries|every registered function's kind and name|sa=[]|[]|getter
+237|cli-|local|Registry::data_schema|schema registered for a data name|sa=[]|[]|getter
+243|cli-|dead|Registry::check|registry problems against the catalog|sa=[]|['DEAD', 'DOC']|never called (forge-cli code.rs, tests); lib.rs:21 and registry.rs:2 say the composition root checks it
+262|cli-|dead|Registry::entry_issues|problems of one code entry|sa=[]|['DEAD']|only called by check()
+285|cli-|owner|None|grammars and ast-grep check port|sa=[]|None|
+294|cli-|owner|None|loader inventory of a registry|sa=[]|None|
+302|cli-|delegate|Built::code|loader inventory: registered code|sa=[]|[]|
+306|cli-|delegate|Built::builtins|loader inventory: built-ins|sa=[]|[]|
+310|cli-|delegate|Built::grammars|loader inventory: grammars|sa=[]|[]|
+314|cli-|delegate|Built::data_schema|loader inventory: data schema|sa=[]|[]|
+318|cli-|delegate|Built::check_ast_grep|loader inventory: ast-grep rule check|sa=[]|[]|
+== crates/forge-sdk/src/sandbox.rs
+12|sdk|owner|None|what a sandbox value is called with|sa=[]|None|
+19|sdk|owner|None|what a sandbox value found|sa=[]|None|
+27|sdk|owner|None|sandbox-value code signature|sa=[]|None|
+== crates/forge-sdk/src/setup.rs
+14|sdk|owner|None|setup action request|sa=[]|None|
+25|sdk|glue|SetupRequest::deref|unit request of a setup request|sa=[]|[]|Deref
+32|sdk|owner|SetupRequest::value|setup action's value read as a type|sa=['crates/forge-sdk/src/action.rs:336']|['NAME']|DataShape{name:"value"}
+58|sdk|owner|None|package a setup action needs|sa=[]|None|
+68|sdk|owner|None|what a setup action proposes|sa=[]|None|
+85|sdk|owner|None|setup-action code signature|sa=[]|None|
+== crates/forge-sdk/src/types.rs
+20|sdk|copy|None|one value or a list|sa=['crates/forge-packs/src/wire/mod.rs:38']|None|One never constructed by the engine
+29|sdk|copy|OneOrMany::as_slice|list of a one-or-many value|sa=['crates/forge-packs/src/wire/mod.rs:44']|['DUP']|SDK OneOrMany: One never constructed by the engine
+39|sdk|copy|None|type or declaration spec|sa=['crates/forge-packs/src/model/items.rs:203']|None|mirror of model TypeSpec (Vec there, Option<OneOrMany> here)
+54|sdk|copy|None|question a where asks|sa=['crates/forge-packs/src/model/items.rs:184']|None|mirror of model TypeTest; Deprecated(bool) only built true
+65|sdk|owner|None|what a question asks|sa=[]|None|
+76|sdk|owner|Question::asks|what a type question asks|sa=[]|[]|
+87|sdk|owner|None|code a metavariable is bound to|sa=[]|None|
+98|sdk|owner|None|ast-grep match with a where|sa=[]|None|
+115|sdk|owner|None|answer for one match|sa=[]|None|
+129|sdk|owner|None|where a type is declared|sa=[]|None|
+140|sdk|owner|None|whether a type is known|sa=[]|None|
+148|sdk|owner|None|what a server found per metavariable|sa=[]|None|
+152|sdk|owner|None|what a server found for one metavariable|sa=[]|None|
+170|sdk|owner|satisfies|whether a type spec holds of what a server found|sa=[]|[]|
+191|sdk|owner|holds|whether a where question holds|sa=[]|[]|
+199|sdk|owner|verdicts|verdict of each type-question match|sa=[]|['LIT', 'ERR']|take(40) bare; a question the server left unanswered counts as holding
+== crates/forge-sdk/src/version.rs
+12|ecos|copy|None|a dependency's version|sa=['crates/forge-model/src/deps.rs:21']|None|forge-model DepVersion {Known, Unreadable}: same meaning, other variant name and Display
+22|ecos|owner|DepVersion::coerce|dependency version of a text|sa=['crates/forge-model/src/deps.rs:251', 'crates/forge-core/src/version.rs:33']|['DUP']|keeps pre-release (exact parse first); forge-model re-coerces lock text with Version::coerce, dropping it
+30|ecos|owner|DepVersion::npm_lowest|lowest version an npm range admits|sa=['crates/forge-model/src/deps.rs:340', 'crates/forge-check/src/exec/keys/ops/versions.rs:16']|['DUP']|versions.rs copy filters out 0.0.0
+35|ecos|copy|DepVersion::satisfies|whether a dependency version is in a range|sa=['crates/forge-model/src/deps.rs:30']|['DUP']|identical body on forge-model's DepVersion
+44|ecos|copy|DepVersion::fmt|dependency version as text|sa=['crates/forge-model/src/deps.rs:38']|['DUP']|'unknown' here, 'an unreadable version' in forge-model
+54|ecos|local|DepVersion::serialize|dependency version as JSON|sa=[]|[]|no JSON boundary found for Declared/Locked (in-process code)
+63|ecos|local|DepVersion::deserialize|dependency version from JSON|sa=[]|[]|strict parse: a text coerce() accepts (v1.2) is refused; no JSON boundary found
+== crates/forge-services/src/lifecycle.rs
+119|othe|local|millis|milliseconds of a duration|sa=['crates/forge-app/src/pack/rules.rs:123']|[]|same saturating u64 conversion inline in pack/rules.rs
+== crates/forge-services/src/serve.rs
+24|cli-|owner|None|what forge serve runs|sa=['crates/forge-services/src/server.rs:20']|None|parallel to ServerName, which lacks the lsp relay
+41|cli-|owner|ServeTarget::parse|target of forge serve words|sa=['crates/forge-services/src/server.rs:43', 'crates/forge-services/src/mcp/mod.rs:122', 'crates/forge-app/src/servers.rs:413']|['DUP']|the inverse words are built in three other places
+== crates/forge-services/src/types/client.rs
+237|cli-|owner|question|forge types request from op and fields|sa=[]|[]|
+== crates/forge-tools/src/sdk.rs
+25|sdk|owner|None|SDK tool port|sa=[]|None|
+33|sdk|glue|PackTools::new|SDK tool port|sa=[]|[]|
+43|sdk|owner|PackTools::call|answer of a pack code's tool call|sa=[]|[]|
+67|sdk|local|skipped|answer of a skipped call|sa=[]|[]|
+73|sdk|copy|PackTools::run|reading of a pack code's operation run|sa=['crates/forge-check/src/exec/action/tool.rs:21', 'crates/forge-check/src/exec/action/once.rs:36', 'crates/forge-check/src/exec/action/once.rs:92']|['SIZE', 'DUP', 'ERR']|91 lines; re-does forge-check reader setup: no 'dir' placeholder, report only when not Output, file None, no `each` groups; missing report -> read as empty
+169|sdk|copy|write_files|files a reader writes for a run|sa=['crates/forge-check/src/exec/action/tool.rs:223']|['DUP']|Blocks refused here, written in forge-check; Data read from request vs catalog
+199|sdk|copy|data_entry|data entry of a request|sa=['crates/forge-check/src/exec/action.rs:204']|['DUP']|same '<data>.<key>' split; missing key -> Null in both
+206|sdk|copy|kept_codes|codes a reader's keep names|sa=['crates/forge-check/src/exec/action.rs:210']|['DUP']|copy of forge-check data_list
+214|sdk|local|make_dir|directory made for a call|sa=[]|[]|
+219|sdk|owner|sdk_note|SDK note of a core note|sa=['crates/forge-sdk/src/action.rs:502', 'crates/forge-check/src/exec/action/code.rs:170']|['DUP']|core->sdk kind map lives here while sdk->core is a From in forge-sdk; severity core->sdk mapped inline here (156) and in forge-check code.rs:170

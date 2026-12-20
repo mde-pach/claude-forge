@@ -1,0 +1,140 @@
+Forge's pin of a tool
+JSON in-place edit, key paths, file URIs, relative paths
+MCP pass-through of a session
+SessionStart git context limits
+TypeScript declarations read as text
+a role's config patterns
+a server's supervision record
+additional context of selected capabilities
+audit of a rule's tool
+audit status of a rule in a unit
+audit test run read
+behaviour policy
+bundled pack files
+capability trigger
+catalogue
+catalogues given after an edit
+change since the branch's start
+cleaned output of a tool run
+code entry
+command guard
+commands a guard entry judges
+commit-time check block
+config place of a code
+content atom as written
+crate description of forge-capabilities
+data name of an extension
+dep atom as written
+dependency a rule's tests install
+desired state of a level
+directory of a test project
+docker socket of this machine
+download failure
+dry run of a setup command
+ecosystem declaration
+enforcement
+enforcement of design rules
+environment activation
+environment entry as written
+environments of a unit
+executable a tool's sources yield
+files a call changed
+files a reader's operation gets
+files atom as written
+finding read from a tool
+forge internal entry
+formatting operation of a tool
+git failure
+how a server's messages are framed
+item files found
+items a role value reads
+key atom as written
+keys enforcement
+language declaration as written
+last turn of a session transcript
+launch candidate of a server
+launcher directory of a tool
+linked grammars
+lookup of a dependency on its registry
+merged ecosystem declarations
+merged pack data
+module map of a crate
+name a release uses for a code
+nearest manifests selecting a dir
+neutralised copies of a run
+no tests in library crates
+norm of a pack
+notes file of a level
+one apply round
+operation reference in a tool file
+operations lock-sync asks of a tool
+operations of a tool
+order and cycles of pack conditions naming packs
+pack
+pack-code boundary
+package pin installed by installer
+pair of a file and its companion
+performing effects
+places an atom looks in
+plain diagnostics line forms
+policy
+provided values
+quiet period of a behaviour
+reader of an operation's output
+reader's line part
+related files of a file
+report of one level
+report section
+request part read as a type
+requirements on values
+result of a run
+roles kept in memory
+rule
+rule action
+rule fix
+rule scope
+rule tests
+run enforcement
+run that could not run
+sandbox setting
+selector key read and replaced
+server host per repo / instance identity, sockets, lock
+session run
+session snapshots and the outside mirror
+setup action
+setup needs
+the repository's running type service
+this machine
+tool Forge prefers
+tool config apply cannot plan
+tool config load issue
+tool configs apply writes
+tool enforcement
+tool run for pack code
+tool substitute
+tool_off entry
+tree of pack directories
+turn snapshot
+turn transitions
+type service status
+unit kind
+units of a repository
+unreadable lock in the launcher
+usage error an output shows
+use command output
+value of a fact in a unit
+version span of a tool
+what every job of a run shares
+what items stand on
+when condition
+where a report is read from
+where git runs hooks
+whether a files action can receive files
+whether a path has a role
+whether a setup is proposed
+whether an enforcement reads unit data
+whether expected codes are on in effective config
+why a pack is active
+working tree read through git
+workspace a project root declares
+writing the memory

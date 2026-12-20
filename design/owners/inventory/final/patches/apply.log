@@ -1,0 +1,235 @@
+counts {"drop_finding": 31, "drop_finding-ops": 31, "add_finding": 21, "set": 923, "none": 331, "drop_difference": 2, "add_record": 2, "merge": 109, "rejected": 25, "corrected": 38, "canon": 1}
+CANON-ADD | ('f1-refuted', 197) | python untyped-packages setting
+MERGE-KIND | ('f2-split-a', 1) | .forge directories the loader reads | <- | .forge output directories excluded from plan inputs | crates/forge-app/src/hook/cache.rs:26 | kept | owner | dropped | copy
+MERGE-STATUS | ('f2-split-a', 1) | .forge directories the loader reads | single | <- | .forge output directories excluded from plan inputs | multi-same | kept into (later set ops decide)
+REJECT | f2-split-a | 4 | merge | permission for the use command
+REJECT | f2-split-a | 5 | set | permission for the use command
+MERGE-KIND | ('f2-split-a', 8) | machine record path of a repository | <- | whether the machine record lies under a state root | crates/forge-tests/src/state.rs:35 | kept | copy | dropped | owner
+MERGE-KIND | ('f2-split-a', 8) | machine record path of a repository | <- | whether the machine record lies under a state root | crates/forge-tests/tests/forge/s12_distribution/roots.rs:22 | kept | test | dropped | copy
+MERGE-STATUS | ('f2-split-a', 8) | machine record path of a repository | multi-differ | <- | whether the machine record lies under a state root | multi-same | kept into (later set ops decide)
+MERGE-STATUS | ('f2-split-a', 11) | record | multi-differ | <- | records of a level | single | kept into (later set ops decide)
+MERGE-STATUS | ('f2-split-a', 11) | record | multi-differ | <- | record complete for remove | single | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-a', 11) | record | <- | entries of a record file | crates/forge-apply/src/record.rs:406 | kept | owner | dropped | copy
+MERGE-KIND | ('f2-split-a', 11) | record | <- | entries of a record file | crates/forge-tests/tests/forge/s10_apply.rs:63 | kept | local | dropped | copy
+MERGE-STATUS | ('f2-split-a', 16) | paths that are Forge's, git's or Claude Code's own | multi-differ | <- | Forge, git and Claude directories never sources | single | kept into (later set ops decide)
+MERGE-STATUS | ('f2-split-a', 16) | paths that are Forge's, git's or Claude Code's own | multi-differ | <- | directories that are never units | single | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-a', 19) | Forge's release repository | <- | download url of Forge releases | crates/forge-core/src/world/env.rs:15 | kept | copy | dropped | owner
+MERGE-STATUS | ('f2-split-a', 19) | Forge's release repository | multi-same | <- | download url of Forge releases | single | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-a', 19) | Forge's release repository | <- | install.sh download source | install.sh:21 | kept | copy | dropped | owner
+MERGE-STATUS | ('f2-split-a', 19) | Forge's release repository | multi-same | <- | install.sh download source | multi-differ | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-a', 25) | JSON pointer of key segments | <- | key segments of a JSON pointer | crates/forge-packs/src/issues.rs:172 | kept | owner | dropped | copy
+MERGE-STATUS | ('f2-split-a', 25) | JSON pointer of key segments | multi-same | <- | key segments of a JSON pointer | multi-differ | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-a', 32) | JSON value of a plain YAML scalar | <- | YAML 1.2 scalar resolution | crates/forge-core/src/yaml.rs:295 | kept | owner | dropped | copy
+OVERRIDE | ('f2-split-a', 35) | JSON-RPC error answer | implementations | was set by | ('f2-split-a', 34) | now replaced | no site lost
+MERGE-KIND | ('f2-split-a', 43) | agent text of a TODO finding | <- | test TODO message | crates/forge-tests/src/fixtures.rs:260 | kept | copy | dropped | owner
+MERGE-KIND | ('f2-split-a', 45) | agent text of a NOTE finding | <- | test NOTE message | crates/forge-tests/src/fixtures.rs:272 | kept | copy | dropped | owner
+MERGE-STATUS | ('f2-split-a', 45) | agent text of a NOTE finding | multi-same | <- | test NOTE message | single | kept into (later set ops decide)
+CORRECT | f2-split-a | 48 | set | product texts restated in tests | -> | set | product texts restated in tests
+MERGE-KIND | ('f2-split-a', 68) | units where a condition places something | <- | units an item applies in | crates/forge-model/src/activation.rs:156 | kept | copy | dropped | owner
+MERGE-STATUS | ('f2-split-a', 68) | units where a condition places something | multi-same | <- | units an item applies in | single | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-a', 72) | lines changed between two texts | <- | added lines of a changed file | crates/forge-core/src/lines.rs:10 | kept | owner | dropped | copy
+MERGE-STATUS | ('f2-split-a', 72) | lines changed between two texts | multi-differ | <- | added lines of a changed file | multi-same | kept into (later set ops decide)
+MERGE-STATUS | ('f2-split-a', 81) | whether a rule judges a path | multi-differ | <- | anchored scope glob and outside files | single | kept into (later set ops decide)
+MERGE-STATUS | ('f2-split-a', 81) | whether a rule judges a path | multi-differ | <- | scope by file globs and roles | single | kept into (later set ops decide)
+OVERRIDE | ('f2-split-a', 82) | whether a rule judges a path | implementations | was set by | ('f2-split-a', 57) | now replaced | lost sites: ['crates/forge-check/src/change.rs:214']
+MERGE-KIND | ('f2-split-a', 86) | platform of this machine and its asset keys | <- | asset key of this machine in a tool pin | crates/forge-tools/src/provision.rs:45 | kept | copy | dropped | owner
+MERGE-KIND | ('f2-split-a', 92) | atoms a condition affirms | <- | packs a condition names outside a not | crates/forge-app/src/pack/project.rs:27 | kept | copy | dropped | owner
+MERGE-KIND | ('f2-split-a', 92) | atoms a condition affirms | <- | packs a condition names outside a not | crates/forge-packs/src/model/condition.rs:100 | kept | delegate | dropped | copy
+MERGE-KIND | ('f2-split-a', 96) | text cut to a character cap | <- | text cut to the audit excerpt length | crates/forge-tools/src/audit.rs:95 | kept | copy | dropped | owner
+MERGE-STATUS | ('f2-split-a', 96) | text cut to a character cap | multi-differ | <- | text cut to the audit excerpt length | single | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-a', 110) | candidate built by pack code | <- | candidate at a location | crates/forge-extensions/src/support/mod.rs:226 | kept | copy | dropped | owner
+MERGE-KIND | ('f2-split-a', 110) | candidate built by pack code | <- | candidate at a location | crates/forge-extensions/src/support/mod.rs:235 | kept | copy | dropped | owner
+MERGE-KIND | ('f2-split-a', 110) | candidate built by pack code | <- | candidate at a location | crates/forge-extensions/src/support/mod.rs:241 | kept | copy | dropped | owner
+MERGE-STATUS | ('f2-split-a', 110) | candidate built by pack code | multi-same | <- | candidate at a location | single | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-a', 121) | catalog of a level | <- | loading a level (catalog, configs, decisions, facts, plan) | crates/forge-app/src/project.rs:108 | kept | owner | dropped | copy
+OVERRIDE | ('f2-split-a', 126) | where a finding is (location) | implementations | was set by | ('f2-split-a', 124) | now replaced | no site lost
+MERGE-STATUS | ('f2-split-a', 127) | state of an enforcement in a unit | single | <- | codes an active pack switches off | multi-same | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-a', 127) | state of an enforcement in a unit | <- | codes of a tool enforcement switched on in a unit | crates/forge-model/src/plan.rs:741 | kept | owner | dropped | copy
+MERGE-STATUS | ('f2-split-a', 127) | state of an enforcement in a unit | single | <- | codes of a tool enforcement switched on in a unit | multi-differ | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-a', 130) | cold cache of a sandbox run | <- | command with a cold cache | crates/forge-tests/src/state.rs:101 | kept | owner | dropped | copy
+MERGE-KIND | ('f2-split-a', 134) | command class as the launcher sees it | <- | self commands never launched | crates/forge-launcher/src/command.rs:38 | kept | copy | dropped | owner
+MERGE-STATUS | ('f2-split-a', 134) | command class as the launcher sees it | multi-differ | <- | self commands never launched | single | kept into (later set ops decide)
+OVERRIDE | ('f2-split-a', 135) | command class as the launcher sees it | implementations | was set by | ('f2-split-a', 132) | now replaced | no site lost
+MERGE-KIND | ('f2-split-a', 145) | comparison with a base rerun | <- | diagnostics a change added | crates/forge-check/src/exec/mod.rs:413 | kept | owner | dropped | copy
+MERGE-KIND | ('f2-split-a', 145) | comparison with a base rerun | <- | diagnostics a change added | crates/forge-services/src/types/diag.rs:23 | kept | copy | dropped | owner
+MERGE-STATUS | ('f2-split-a', 145) | comparison with a base rerun | multi-differ | <- | diagnostics a change added | multi-same | kept into (later set ops decide)
+CORRECT | f2-split-a | 147 | set | why a comparison could not be made | -> | set | why a comparison could not be made
+OVERRIDE | ('f2-split-a', 161) | selector state of this machine | implementations | was set by | ('f2-split-a', 118) | now replaced | no site lost
+OVERRIDE | ('f2-split-a', 164) | no part_of cycle among roles | implementations | was set by | ('f1-refuted', 106) | now replaced | lost sites: ['crates/forge-packs/src/load/eco.rs:160']
+OVERRIDE | ('f2-split-a', 165) | no part_of cycle among roles | implementations | was set by | ('f2-split-a', 164) | now replaced | lost sites: ['crates/forge-packs/src/load/packs.rs:124']
+OVERRIDE | ('f2-split-a', 165) | no part_of cycle among roles | status | was set by | ('f2-split-a', 164) | now replaced | 
+MERGE-KIND | ('f2-split-a', 169) | data files checked against their consumer's schema | <- | data file values checked against their schema | crates/forge-packs/src/load/data.rs:96 | kept | copy | dropped | owner
+MERGE-KIND | ('f2-split-a', 169) | data files checked against their consumer's schema | <- | unused or ill-shaped data name | crates/forge-packs/src/load/data.rs:65 | kept | copy | dropped | owner
+MERGE-STATUS | ('f2-split-a', 169) | data files checked against their consumer's schema | multi-differ | <- | unused or ill-shaped data name | single | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-a', 176) | dependencies a manifest text declares | <- | manifest reader of a run | crates/forge-model/src/facts.rs:247 | kept | copy | dropped | owner
+MERGE-KIND | ('f2-split-a', 180) | every file below a directory | <- | files below a directory | crates/forge-packs/src/source.rs:203 | kept | owner | dropped | copy
+MERGE-KIND | ('f2-split-a', 180) | every file below a directory | <- | files below a directory | crates/forge-tests/src/files.rs:23 | kept | copy | dropped | test
+MERGE-KIND | ('f2-split-a', 180) | every file below a directory | <- | files below a directory | crates/forge-tests/src/files.rs:51 | kept | copy | dropped | test
+MERGE-KIND | ('f2-split-a', 180) | every file below a directory | <- | files below a directory | crates/forge-tests/src/fixtures.rs:202 | kept | copy | dropped | test
+MERGE-KIND | ('f2-split-a', 180) | every file below a directory | <- | files below a directory | crates/forge-tests/tests/forge/s09_session/support.rs:133 | kept | copy | dropped | test
+CORRECT | f2-split-a | 186 | set | limits of the digest | -> | set | limits of the digest
+MERGE-KIND | ('f2-split-a', 193) | first file matching a segment-glob path | <- | entries of a directory matching a one-name glob | crates/forge-tools/src/serve.rs:67 | kept | owner | dropped | copy
+CORRECT | f2-split-a | 196 | set | disclosure text of the selector | -> | set | disclosure text of the selector
+MERGE-STATUS | ('f2-split-a', 198) | selector state of this machine | multi-differ | <- | new disclosure asks consent again | single | kept into (later set ops decide)
+OVERRIDE | ('f2-split-a', 199) | selector state of this machine | implementations | was set by | ('f2-split-a', 161) | now replaced | no site lost
+OVERRIDE | ('f2-split-a', 202) | download transport | implementations | was set by | ('f2-split-a', 201) | now replaced | lost sites: ['crates/forge-core/src/lib.rs:38']
+MERGE-STATUS | ('f2-split-a', 203) | program name | multi-differ | <- | program name in output text | multi-same | kept into (later set ops decide)
+MERGE-STATUS | ('f2-split-a', 203) | program name | multi-differ | <- | program name in messages to the person | multi-same | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-a', 210) | every file below a directory | <- | files named reviews.json below a directory | crates/forge-tests/src/files.rs:23 | kept | copy | dropped | owner
+MERGE-STATUS | ('f2-split-a', 210) | every file below a directory | multi-differ | <- | files named reviews.json below a directory | multi-same | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-a', 224) | file I/O error at a path | <- | io failure at a path | crates/forge-app/src/exit.rs:78 | kept | copy | dropped | owner
+MERGE-STATUS | ('f2-split-a', 224) | file I/O error at a path | multi-differ | <- | io failure at a path | multi-same | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-a', 226) | file text read lossily | <- | text of a file now | crates/forge-check/src/change.rs:147 | kept | copy | dropped | owner
+MERGE-STATUS | ('f2-split-a', 226) | file text read lossily | multi-differ | <- | text of a file now | single | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-a', 233) | file-pattern list with roles | <- | file-pattern list of a files check | crates/forge-check/src/exec/files/sets.rs:40 | kept | owner | dropped | copy
+OVERRIDE | ('f2-split-a', 239) | whether a rule judges a path | implementations | was set by | ('f2-split-a', 82) | now replaced | lost sites: ['crates/forge-app/src/hook/decide/post.rs:66']
+MERGE-STATUS | ('f2-split-a', 243) | word text without its quotes | multi-differ | <- | single-quote removal | multi-same | kept into (later set ops decide)
+MERGE-STATUS | ('f2-split-a', 243) | word text without its quotes | multi-differ | <- | ANSI-C quoted escapes removed | single | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-a', 245) | lock file opened for a lock | <- | exclusive lock on a test project install | crates/forge-app/src/pack/install.rs:131 | kept | copy | dropped | local
+MERGE-KIND | ('f2-split-a', 245) | lock file opened for a lock | <- | exclusive lock on a test project install | crates/forge-core/src/release.rs:41 | kept | owner | dropped | local
+MERGE-STATUS | ('f2-split-a', 245) | lock file opened for a lock | multi-differ | <- | exclusive lock on a test project install | no-owner | kept into (later set ops decide)
+CORRECT | f2-split-b | 1 | set | whether a rule judges a path | -> | set | whether a rule judges a path
+OVERRIDE | ('f2-split-b', 1) | whether a rule judges a path | implementations | was set by | ('f2-split-a', 239) | now replaced | no site lost
+MERGE-STATUS | ('f2-split-b', 2) | unresolved imports of declared dependencies | multi-differ | <- | unresolved imports as machine state | single | kept into (later set ops decide)
+MERGE-STATUS | ('f2-split-b', 2) | unresolved imports of declared dependencies | multi-differ | <- | root package of an unresolved module | single | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-b', 12) | formatter scopes left out of unformatted rules | <- | scope of unformatted files | crates/forge-model/src/plan.rs:802 | kept | copy | dropped | owner
+MERGE-STATUS | ('f2-split-b', 12) | formatter scopes left out of unformatted rules | multi-differ | <- | scope of unformatted files | single | kept into (later set ops decide)
+CORRECT | f2-split-b | 13 | set | formatter scopes left out of unformatted rules | -> | set | formatter scopes left out of unformatted rules
+MERGE-KIND | ('f2-split-b', 17) | repository the working directory is in | <- | repository a command works in | crates/forge-app/src/hook/scope.rs:89 | kept | copy | dropped | owner
+MERGE-STATUS | ('f2-split-b', 17) | repository the working directory is in | multi-differ | <- | repository a command works in | single | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-b', 23) | grep rule fixture with match and no_match cases | <- | grep rule over .txt files with a grep entry | crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:20 | kept | copy | dropped | owner
+MERGE-STATUS | ('f2-split-b', 23) | grep rule fixture with match and no_match cases | multi-differ | <- | grep rule over .txt files with a grep entry | multi-same | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-b', 25) | guard fixture denying shipit | <- | test shipit reason | crates/forge-tests/src/fixtures.rs:286 | kept | copy | dropped | owner
+MERGE-STATUS | ('f2-split-b', 25) | guard fixture denying shipit | multi-same | <- | test shipit reason | single | kept into (later set ops decide)
+CORRECT | f2-split-b | 27 | set | product texts restated in tests | -> | set | product texts restated in tests
+MERGE-KIND | ('f2-split-b', 31) | state writes performed while a hook decides | <- | hook decisions performing state writes | crates/forge-app/src/hook/decide/events.rs:148 | kept | local | dropped | copy
+MERGE-KIND | ('f2-split-b', 31) | state writes performed while a hook decides | <- | hook decisions performing state writes | crates/forge-app/src/hook/runtime/mod.rs:274 | kept | local | dropped | copy
+MERGE-KIND | ('f2-split-b', 31) | state writes performed while a hook decides | <- | hook decisions performing state writes | crates/forge-app/src/hook/runtime/mod.rs:506 | kept | local | dropped | copy
+MERGE-STATUS | ('f2-split-b', 31) | state writes performed while a hook decides | no-owner | <- | hook decisions performing state writes | multi-same | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-b', 38) | identity of a kept file answer | <- | whether two paths are the same file | crates/forge-model/src/memory.rs:20 | kept | copy | dropped | owner
+MERGE-KIND | ('f2-split-b', 38) | identity of a kept file answer | <- | whether two paths are the same file | crates/forge-model/src/ports.rs:56 | kept | copy | dropped | owner
+MERGE-KIND | ('f2-split-b', 38) | identity of a kept file answer | <- | whether two paths are the same file | crates/forge-tools/src/versions.rs:22 | kept | copy | dropped | owner
+CANON-ADD | ('f2-split-b', 41) | whether two paths name the same file
+MERGE-STATUS | ('f2-split-b', 48) | lifecycle of an install | multi-same | <- | install state of a pin | single | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-b', 59) | kind of a server's tool | <- | server as the hooks see it | crates/forge-apply/src/desired/mod.rs:44 | kept | copy | dropped | owner
+MERGE-KIND | ('f2-split-b', 81) | rules stage of apply's tour | <- | rules listed under a pack in the tour | crates/forge-app/src/apply/tour.rs:52 | kept | owner | dropped | delegate
+MERGE-KIND | ('f2-split-b', 81) | rules stage of apply's tour | <- | rules listed under a pack in the tour | crates/forge-app/src/port.rs:117 | kept | owner | dropped | delegate
+MERGE-STATUS | ('f2-split-b', 81) | rules stage of apply's tour | multi-differ | <- | rules listed under a pack in the tour | single | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-b', 85) | note | <- | note for the person | crates/forge-sdk/src/action.rs:517 | kept | copy | dropped | owner
+MERGE-STATUS | ('f2-split-b', 85) | note | multi-differ | <- | note for the person | multi-same | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-b', 91) | optional user configuration file (absent means default) | <- | optional user YAML configuration file | crates/forge-capabilities/src/triggers.rs:170 | kept | local | dropped | copy
+MERGE-KIND | ('f2-split-b', 93) | selector configuration in effect | <- | selector configuration override | crates/forge-capabilities/src/config.rs:1 | kept | local | dropped | delegate
+MERGE-KIND | ('f2-split-b', 94) | step of a check run | <- | order of the steps of a run | crates/forge-packs/src/model/items.rs:552 | kept | owner | dropped | copy
+MERGE-STATUS | ('f2-split-b', 94) | step of a check run | single | <- | order of the steps of a run | multi-same | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-b', 96) | version read from a written text | <- | version a partial text names | crates/forge-sdk/src/version.rs:22 | kept | copy | dropped | delegate
+MERGE-KIND | ('f2-split-b', 96) | version read from a written text | <- | version in a tool's --version text | crates/forge-core/src/version.rs:33 | kept | owner | dropped | copy
+MERGE-KIND | ('f2-split-b', 105) | permission entries in settings | <- | settings entries of policies | crates/forge-apply/src/desired/mod.rs:259 | kept | owner | dropped | local
+MERGE-STATUS | ('f2-split-b', 113) | what a path is to Forge's internals | multi-differ | <- | whether a path is inside Forge's roots | single | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-b', 119) | this machine's operating system | <- | this machine's OS as policies name it | crates/forge-app/src/pipeline.rs:108 | kept | copy | dropped | owner
+MERGE-KIND | ('f2-split-b', 119) | this machine's operating system | <- | this machine's OS as policies name it | crates/forge-tests/tests/forge/s04_rules/policies.rs:62 | kept | test | dropped | copy
+MERGE-KIND | ('f2-split-b', 123) | session store permissions and atomic writes | <- | private directory created | crates/forge-app/src/hook/store.rs:133 | kept | owner | dropped | copy
+CORRECT | f2-split-b | 125 | set | product texts restated in tests | -> | set | product texts restated in tests
+MERGE-KIND | ('f2-split-b', 142) | short id of a physical path | <- | repo id of a repository root | crates/forge-core/src/world/home.rs:28 | kept | owner | dropped | copy
+MERGE-KIND | ('f2-split-b', 142) | short id of a physical path | <- | repo id of a repository root | crates/forge-tests/src/state.rs:16 | kept | test | dropped | copy
+MERGE-KIND | ('f2-split-b', 142) | short id of a physical path | <- | repo id of a repository root | crates/forge-tests/src/state.rs:25 | kept | delegate | dropped | copy
+MERGE-KIND | ('f2-split-b', 146) | repository files | <- | repository files of the whole project | crates/forge-model/src/files.rs:28 | kept | copy | dropped | owner
+MERGE-STATUS | ('f2-split-b', 146) | repository files | multi-same | <- | repository files of the whole project | single | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-b', 149) | what a job of a unit is handed | <- | request about a unit | crates/forge-check/src/run/unit_data.rs:16 | kept | owner | dropped | copy
+OVERRIDE | ('f2-split-b', 153) | what a job of a unit is handed | implementations | was set by | ('f2-split-b', 150) | now replaced | no site lost
+MERGE-KIND | ('f2-split-b', 156) | rule item with one enforcement and a match case | <- | rule item with one files enforcement and a match case | crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:9 | kept | copy | dropped | owner
+MERGE-STATUS | ('f2-split-b', 156) | rule item with one enforcement and a match case | no-owner | <- | rule item with one files enforcement and a match case | multi-same | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-b', 158) | whether a rule run counts as checked | <- | rules that did not run | crates/forge-app/src/check.rs:286 | kept | copy | dropped | owner
+MERGE-STATUS | ('f2-split-b', 158) | whether a rule run counts as checked | multi-same | <- | rules that did not run | single | kept into (later set ops decide)
+MERGE-STATUS | ('f2-split-b', 164) | whether a rule calls a served operation | multi-differ | <- | tools whose server answers an enforcement's operations | single | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-b', 168) | session id as a path component | <- | session id | crates/forge-core/src/ids.rs:324 | kept | copy | dropped | owner
+MERGE-STATUS | ('f2-split-b', 168) | session id as a path component | multi-differ | <- | session id | single | kept into (later set ops decide)
+MERGE-STATUS | ('f2-split-b', 175) | socket of a server | multi-same | <- | type service socket of a repository | multi-differ | kept into (later set ops decide)
+CORRECT | f2-split-b | 176 | none | crates/forge-services/src/socket.rs:22 | -> | set | socket of a server
+CORRECT | f2-split-b | 184 | set | shell quoting of a word | -> | set | shell quoting of a word
+OVERRIDE | ('f2-split-b', 184) | shell quoting of a word | implementations | was set by | ('f2-split-a', 80) | now replaced | lost sites: ['crates/forge-guard/src/line/walk/run.rs:227']
+MERGE-STATUS | ('f2-split-b', 185) | starting the type service under its lifecycle | multi-differ | <- | starting a server detached under its lock | single | kept into (later set ops decide)
+MERGE-STATUS | ('f2-split-b', 188) | test edits of a file | multi-differ | <- | tests a change of a test file edits | single | kept into (later set ops decide)
+MERGE-KIND | ('f2-split-b', 194) | trigger of a run | <- | trigger a check extension runs at | crates/forge-packs/src/model/code.rs:165 | kept | owner | dropped | copy
+MERGE-KIND | ('f2-split-b', 194) | trigger of a run | <- | trigger a check extension runs at | crates/forge-sdk/src/action.rs:70 | kept | copy | dropped | owner
+CORRECT | f2-split-b | 201 | set | units where a condition places something | -> | set | units where a condition places something
+OVERRIDE | ('f2-split-b', 201) | units where a condition places something | implementations | was set by | ('f2-split-a', 69) | now replaced | no site lost
+OVERRIDE | ('f2-split-b', 206) | whether a path has a role | implementations | was set by | ('f2-split-a', 99) | now replaced | no site lost
+MERGE-KIND | ('f2-split-b', 208) | whether a path matches a glob list | <- | whether a path matches a file-pattern list | crates/forge-core/src/glob.rs:224 | kept | owner | dropped | copy
+CORRECT | f3-single | 22 | set | config place of a code | -> | set | config place of a code
+OVERRIDE | ('f3-single', 66) | order and cycles of pack conditions naming packs | implementations | was set by | ('f2-split-a', 168) | now replaced | no site lost
+OVERRIDE | ('f3-single', 95) | session run | implementations | was set by | ('f2-split-b', 171) | now replaced | no site lost
+CORRECT | f3-single | 117 | set | use command output | -> | set | use command output
+OVERRIDE | ('f3-single', 118) | value of a fact in a unit | implementations | was set by | ('f2-split-b', 70) | now replaced | no site lost
+OVERRIDE | ('f3-single', 119) | version span of a tool | implementations | was set by | ('f2-split-b', 202) | now replaced | no site lost
+OVERRIDE | ('f3-single', 123) | where git runs hooks | implementations | was set by | ('f2-split-b', 102) | now replaced | no site lost
+OVERRIDE | ('f3-single', 124) | whether a files action can receive files | implementations | was set by | ('f2-split-b', 135) | now replaced | no site lost
+OVERRIDE | ('f3-single', 124) | whether a files action can receive files | owner_should | was set by | ('f2-split-b', 135) | now replaced | 
+OVERRIDE | ('f3-single', 125) | whether a path has a role | implementations | was set by | ('f2-split-b', 206) | now replaced | no site lost
+OVERRIDE | ('f3-single', 125) | whether a path has a role | owner_should | was set by | ('f2-split-b', 206) | now replaced | 
+CORRECT | f3-single | 136 | set | module map of a crate | -> | set | module map of a crate
+CORRECT | f3-single | 137 | set | no tests in library crates | -> | set | no tests in library crates
+CORRECT | f3-single | 144 | set | bundled-only sections of a tool file | -> | set | bundled-only sections of a tool file
+REDIRECT | ('f3-single', 156) | set | test TODO message | -> | agent text of a TODO finding
+OVERRIDE | ('f3-single', 156) | agent text of a TODO finding | implementations | was set by | ('f2-split-a', 44) | now replaced | no site lost
+OVERRIDE | ('f3-single', 156) | agent text of a TODO finding | owner_now | was set by | ('f2-split-a', 44) | now replaced | 
+CORRECT | f4-enforce | 18 | set | MCP servers set up in a project | -> | set | MCP servers set up in a project
+CORRECT | f4-enforce | 32 | set | YAML 1.2 scalar resolution | -> | set | JSON value of a plain YAML scalar
+REJECT | f4-enforce | 54 | set | base tree copy
+REJECT | f4-enforce | 64 | set | capability log line
+REJECT | f4-enforce | 75 | set | column of a finding relayed by pack code
+REJECT | f4-enforce | 81 | set | command with a cold cache
+REJECT | f4-enforce | 86 | set | concurrent update of a shared state file
+CORRECT | f4-enforce | 117 | set | diagnostics a change added | -> | set | comparison with a base rerun
+CORRECT | f4-enforce | 120 | set | directories never scanned as project sources | -> | set | paths that are Forge's, git's or Claude Code's own
+REJECT | f4-enforce | 127 | set | double-quoted escapes removed
+REJECT | f4-enforce | 133 | set | entries of a record file
+REJECT | f4-enforce | 134 | set | exit code of a hook call
+REJECT | f4-enforce | 136 | set | exit code of an ended process
+REJECT | f4-enforce | 148 | set | files a reader writes for a run
+CORRECT | f4-enforce | 149 | set | files below a directory | -> | set | every file below a directory
+CORRECT | f4-enforce | 168 | set | gg tool with version ranges | -> | set | gg tool with version ranges
+CORRECT | f4-enforce | 172 | set | git status lines of the working tree | -> | set | git status lines of the working tree
+REJECT | f4-enforce | 177 | set | guard surroundings
+REJECT | f4-enforce | 182 | set | hook decisions performing state writes
+CORRECT | f4-enforce | 185 | set | hook permission policy of 04.96 | -> | set | hook permission policy of 04.96
+REJECT | f4-enforce | 204 | set | inputs that decide a rule
+CORRECT | f4-enforce | 213 | set | io failure at a path | -> | set | file I/O error at a path
+REJECT | f4-enforce | 278 | set | numbers of the capability path (digest limits vs session budgets)
+CORRECT | f4-enforce | 293 | set | pack whose rules each run a missing tool | -> | set | pack whose rules each run a missing tool
+CORRECT | f4-enforce | 299 | set | packs a condition names outside a not | -> | set | atoms a condition affirms
+CORRECT | f4-enforce | 303 | set | parent and children of a pack | -> | set | parent and children of a pack
+CORRECT | f4-enforce | 333 | set | reading of a tool operation run | -> | set | run of a bound tool operation with its reader
+REJECT | f4-enforce | 352 | set | repo id of a repository root
+CORRECT | f4-enforce | 353 | set | report section keys | -> | set | report section keys
+CORRECT | f4-enforce | 355 | set | repository root of the docs scripts | -> | set | repository root of the docs scripts
+REJECT | f4-enforce | 370 | set | rule case declared packages
+REJECT | f4-enforce | 378 | set | rules stage of apply's tour
+REJECT | f4-enforce | 398 | set | server as the hooks see it
+CORRECT | f4-enforce | 403 | set | session line | -> | set | session line
+REJECT | f4-enforce | 417 | set | single-quote removal
+CORRECT | f4-enforce | 418 | set | site base path | -> | set | site base path
+CORRECT | f4-enforce | 441 | set | test edits approved this turn | -> | set | test edits approved this turn
+REJECT | f4-enforce | 443 | set | test file a test-edits rule judges
+CORRECT | f4-enforce | 463 | set | this machine's OS as policies name it | -> | set | this machine's operating system
+REJECT | f4-enforce | 480 | set | trigger a check extension runs at
+REJECT | f4-enforce | 489 | set | unquoted word escapes removed
+CORRECT | f4-enforce | 501 | set | version a partial text names | -> | set | version read from a written text
+REJECT | f4-enforce | 522 | set | whether a deferred condition holds on this machine
+CORRECT | f4-enforce | 523 | set | whether a diagnostic counts | -> | set | whether a diagnostic counts
+CORRECT | f4-enforce | 583 | set | reading of an on/off environment switch | -> | set | reading of an on/off environment switch
+FIX | severity 'low' -> 'smell' | limits of the digest | DR13 crates/forge-capabilities/src/digest.rs:27 | patches/f2-split-a.jsonl:187 add_finding wrote a value outside the vocabulary (smell|drift|defect); 27 of the ledger's 28 DR13 findings are smell and the finding states a policy-home placement with no failing input
+FIX | canon group 'pack-data' -> 'g11' for raw 'python untyped-packages setting' (family pack-data; majority group of that family)
+FIX | canon group 'paths-files' -> 'g01' for raw 'whether a path is strictly below a directory' (family paths-files; majority group of that family)
+FIX | canon group 'paths-files' -> 'g01' for raw 'whether two paths name the same file' (family paths-files; majority group of that family)
+FIX | canon identity row added for record 'Claude Code systemMessage output' (no canon row; record came from final/sweep-r1-1:C36; group g07): same treatment as f2-split-a canon op for "whether a path is strictly below a directory"
+FIX | canon identity row added for record "extensions a language's type server re-reads" (no canon row; record came from final/sweep-r1-2:F7; group g08): same treatment as f2-split-a canon op for "whether a path is strictly below a directory"
+FIX | canon identity row added for record 'help printed for a missing subcommand' (no canon row; record came from final/sweep-r1-0:F24; group g09): same treatment as f2-split-a canon op for "whether a path is strictly below a directory"
+FIX | canon identity row added for record 'kind of the stop let-through notes' (no canon row; record came from final/sweep-r1-0:F11; group g07): same treatment as f2-split-a canon op for "whether a path is strictly below a directory"
+FIX | canon identity row added for record 'note for a refused forge.yaml in a hook' (no canon row; record came from final/sweep-r1-0:F12; group g07): same treatment as f2-split-a canon op for "whether a path is strictly below a directory"
+FIX | canon identity row added for record 'poisoned lock policy' (no canon row; record came from final/sweep-r0-1:F36; group g01): same treatment as f2-split-a canon op for "whether a path is strictly below a directory"
+FIX | canon identity row added for record "project facts of a pack case's files" (no canon row; record came from final/sweep-r0-2:F32; group g10): same treatment as f2-split-a canon op for "whether a path is strictly below a directory"
+FIX | canon identity row added for record 'reading of an on/off environment switch' (no canon row; record came from final/sweep-r1-2:F26; group g01): same treatment as f2-split-a canon op for "whether a path is strictly below a directory"
+FIX | canon identity row added for record 'sample-project directories that are no units' (no canon row; record came from final/sweep-r0-2:F31; group g11): same treatment as f2-split-a canon op for "whether a path is strictly below a directory"
+FIX | canon identity row added for record "the launcher's note in a report command" (no canon row; record came from final/sweep-r1-0:F3; group g06): same treatment as f2-split-a canon op for "whether a path is strictly below a directory"
+FIX | canon identity row added for record 'tools a shell script names by {op:<tool>/<op>}' (no canon row; record came from final/sweep-r1-2:F2; group g04): same treatment as f2-split-a canon op for "whether a path is strictly below a directory"
+FIX | canon identity row added for record "which item a rule run's note is about" (no canon row; record came from final/sweep-r1-0:F36; group g04): same treatment as f2-split-a canon op for "whether a path is strictly below a directory"

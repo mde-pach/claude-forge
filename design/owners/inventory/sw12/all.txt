@@ -1,0 +1,352 @@
+crates/forge-services/src/types/service/relay.rs:93:                let utf8 = self.running(&slot).is_some_and(|l| l.info()["capabilities"]["positionEncoding"] == "utf-8");
+crates/forge-guard/src/guard.rs:220:                    g.commands.is_none() && g.decider.as_ref().is_some_and(|d| d.decider.as_str() == "package-add")
+crates/forge-packs/src/model/tool_config.rs:43:            "toml" => Some(DialectKind::Toml),
+crates/forge-packs/src/model/tool_config.rs:44:            "json" | "jsonc" => Some(DialectKind::Json),
+crates/forge-packs/src/model/tool_config.rs:45:            "yaml" | "yml" => Some(DialectKind::Yaml),
+crates/forge-packs/src/model/tool_config.rs:55:            matches!(ext, "js" | "mjs" | "cjs" | "ts" | "mts" | "cts").then_some(DialectKind::EslintFlat)
+crates/forge-sdk/src/lsp.rs:351:    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+crates/forge-services/src/types/service/mod.rs:412:                let ext = Path::new(p).extension().and_then(|e| e.to_str());
+crates/forge-guard/src/decider/discard.rs:28:    let specs: Vec<&str> = match words.iter().position(|w| w.text == "--") {
+crates/forge-apply/src/record.rs:380:        if message.starts_with("unknown field") {
+crates/forge-services/src/rpc.rs:38:            && k.eq_ignore_ascii_case("content-length")
+crates/forge-extensions/src/kubernetes/helm/lint.rs:106:        "statusInvalid" => found.finding(call, format!("{chart}: {kind} {name}: {msg}")),
+crates/forge-extensions/src/kubernetes/helm/lint.rs:107:        "statusError" if msg.starts_with("could not find schema") => {
+crates/forge-extensions/src/kubernetes/helm/lint.rs:109:            if group.is_empty() || !group.contains('.') || group.ends_with(".k8s.io") {
+crates/forge-extensions/src/kubernetes/helm/lint.rs:120:        "statusError" if msg.starts_with("failed downloading schema") => found.notes.push(note(
+crates/forge-extensions/src/kubernetes/helm/lint.rs:124:        "statusError" => found.finding(call, format!("{chart}: {kind} {name}: {msg}")),
+crates/forge-ecosystems/src/typescript/mod.rs:140:            importers.extend(imp.iter().filter(|(k, _)| *k != ".").map(|(_, v)| v));
+crates/forge-packs/src/model/project.rs:129:                Ok(id) if field == "add" => {
+crates/forge-packs/src/model/project.rs:297:            for key in map.keys().filter(|k| *k != "decisions") {
+crates/forge-guard/src/line/walk.rs:149:            "command" => self.command(n, src),
+crates/forge-guard/src/line/walk.rs:150:            "redirected_statement" => self.redirected(n, src),
+crates/forge-guard/src/line/walk.rs:151:            "pipeline" => self.pipeline(n, src),
+crates/forge-guard/src/line/walk.rs:152:            "subshell" | "command_substitution" | "process_substitution" => {
+crates/forge-guard/src/line/walk.rs:155:            "variable_assignment" => {
+crates/forge-guard/src/line/walk.rs:161:            "declaration_command" | "unset_command" => self.declaration(n, src),
+crates/forge-guard/src/line/walk.rs:162:            "comment" | "heredoc_body" | "heredoc_start" | "heredoc_end" => {}
+crates/forge-guard/src/line/walk.rs:164:            "word" | "string" | "concatenation" | "raw_string" | "simple_expansion" | "expansion" | "number" => {
+crates/forge-guard/src/line/walk.rs:199:        let stages: Vec<Node> = n.named_children(&mut c).filter(|k| k.kind() != "comment").collect();
+crates/forge-guard/src/line/walk.rs:224:                "variable_assignment" => {
+crates/forge-guard/src/line/walk.rs:229:                "comment" => {}
+crates/forge-guard/src/line/walk.rs:253:                "variable_assignment" => assigns.push(self.assignment(k, src)),
+crates/forge-guard/src/line/walk.rs:254:                "command_name" => {
+crates/forge-guard/src/line/walk.rs:264:                "file_redirect" => redirects.push(self.file_redirect(k, src)),
+crates/forge-guard/src/line/walk.rs:265:                "herestring_redirect" => input = Some(self.herestring(k, src)),
+crates/forge-guard/src/line/walk.rs:266:                "comment" => {}
+crates/forge-extensions/src/kubernetes/manifests.rs:49:        let gone = (f.ends_with(".yaml") || f.ends_with(".yml")) && call.read(f)?.is_none();
+crates/forge-extensions/src/kubernetes/manifests.rs:84:    if !(path.ends_with(".yaml") || path.ends_with(".yml")) {
+crates/forge-extensions/src/kubernetes/manifests.rs:105:        api |= l.starts_with("apiVersion:");
+crates/forge-extensions/src/kubernetes/manifests.rs:106:        kind |= l.starts_with("kind:");
+crates/forge-guard/src/line/args.rs:86:        if text == "--" {
+crates/forge-guard/src/line/args.rs:150:        let short = name.len() == 2 && name.starts_with('-') && name != "--";
+crates/forge-guard/src/line/call.rs:176:        Arg::Positional(i) if words[i].text == "-" => Some(true),
+crates/forge-ecosystems/src/typescript/tsserver.rs:30:        let Some(id) = msg["request_seq"].as_i64().filter(|_| msg["type"] == "response") else {
+crates/forge-ecosystems/src/typescript/tsserver.rs:160:                Some("warning") => DiagSeverity::Warning,
+crates/forge-ecosystems/src/typescript/tsserver.rs:161:                Some("suggestion" | "message") => continue,
+crates/forge-ecosystems/src/typescript/tsserver.rs:219:        Ok(r["kindModifiers"].as_str().unwrap_or("").split(',').any(|m| m == "deprecated"))
+crates/forge-apply/src/place.rs:50:    if rel.split('/').any(|s| s.is_empty() || s == "." || s == "..") {
+crates/forge-packs/src/model/tool_reader.rs:464:        let has = |l: &[String]| l.iter().any(|x| x == level || x == "*");
+crates/forge-sdk/src/types.rs:481:            "workspace/configuration" => Value::Array(
+crates/forge-sdk/src/types.rs:489:            "workspace/workspaceFolders" => Value::Array(vec![self.folder()]),
+crates/forge-packs/src/model/support.rs:542:            segments.take_while(|s| s != "-" && !s.contains('{')).collect()
+crates/forge-sdk/src/action.rs:265:            let doc = if self.file.ends_with(".toml") {
+crates/forge-guard/src/line/mod.rs:96:        matches!(op, ">" | ">>" | ">|" | "&>" | "&>>" | "<>")
+crates/forge-guard/src/line/mod.rs:97:            || (op == ">&" && !self.target.text.chars().all(|c| c.is_ascii_digit() || c == '-'))
+crates/forge-guard/src/line/mod.rs:227:    if s == "-" || s.contains(['*', '?', '`']) {
+crates/forge-packs/src/model/values.rs:318:            "toml" => DataFormat::Toml,
+crates/forge-packs/src/model/values.rs:319:            "json" => DataFormat::Json,
+crates/forge-packs/src/model/values.rs:320:            "jsonc" => DataFormat::Jsonc,
+crates/forge-packs/src/model/values.rs:321:            "yaml" | "yml" => DataFormat::Yaml,
+crates/forge-packs/src/model/values.rs:322:            "ini" | "cfg" => DataFormat::Ini,
+crates/forge-services/src/serve.rs:44:            [kind] if kind == "types" => Ok(ServeTarget::Types),
+crates/forge-services/src/serve.rs:45:            [kind, language] if kind == "lsp" => Ok(ServeTarget::LspProxy { language: name(language)? }),
+crates/forge-services/src/serve.rs:46:            [kind, server] if kind == "mcp" => Ok(ServeTarget::Mcp { server: name(server)? }),
+crates/forge-services/src/mcp/proxy.rs:145:            Some("initialize") => self.handshake = Some(line.to_owned()),
+crates/forge-services/src/mcp/proxy.rs:146:            Some("notifications/initialized") => self.initialized = Some(line.to_owned()),
+crates/forge-guard/src/line/lex.rs:47:            Some(op) if op == "<<<" => self.input = Some(w.text),
+crates/forge-guard/src/line/lex.rs:118:        if c == '\\' && matches!(nx, '$' | '`' | '"' | '\\') {
+crates/forge-extensions/src/docker/nonroot.rs:85:            "FROM" => {
+crates/forge-extensions/src/docker/nonroot.rs:89:                    Some(a) if a.eq_ignore_ascii_case("as") => {
+crates/forge-extensions/src/docker/nonroot.rs:96:            "USER" => {
+crates/forge-extensions/src/support/pyast.rs:44:        "decorated_definition" => n.field("definition").unwrap_or(n),
+crates/forge-extensions/src/support/pyast.rs:45:        "expression_statement" => {
+crates/forge-extensions/src/support/pyast.rs:55:    let block = if n.kind() == "module" { Some(n.clone()) } else { n.field("body") };
+crates/forge-extensions/src/support/pyast.rs:57:        .map(|b| b.children().filter(|c| c.is_named() && c.kind() != "comment").map(stmt).collect())
+crates/forge-extensions/src/support/pyast.rs:63:    n.kind() == "function_definition"
+crates/forge-extensions/src/support/pyast.rs:68:    n.kind() == "class_definition"
+crates/forge-extensions/src/support/pyast.rs:73:    n.children().any(|c| c.kind() == "async")
+crates/forge-extensions/src/support/pyast.rs:84:        Some(p) if p.kind() == "decorated_definition" => p
+crates/forge-extensions/src/support/pyast.rs:86:            .filter(|c| c.kind() == "decorator")
+crates/forge-extensions/src/support/pyast.rs:87:            .filter_map(|d| d.children().find(|c| c.is_named() && c.kind() != "comment"))
+crates/forge-extensions/src/support/pyast.rs:104:        "assignment" => {
+crates/forge-extensions/src/support/pyast.rs:110:                    Some(r) if r.kind() == "assignment" => cur = r,
+crates/forge-extensions/src/support/pyast.rs:117:        "augmented_assignment" => {
+crates/forge-extensions/src/support/pyast.rs:126:    (n.kind() == "identifier").then(|| n.text().into_owned())
+crates/forge-extensions/src/support/pyast.rs:132:        "identifier" => Some(n.text().into_owned()),
+crates/forge-extensions/src/support/pyast.rs:133:        "attribute" => {
+crates/forge-extensions/src/support/pyast.rs:144:        "identifier" => n.text().into_owned(),
+crates/forge-extensions/src/support/pyast.rs:145:        "attribute" => n.field("attribute").map(|a| a.text().into_owned()).unwrap_or_default(),
+crates/forge-extensions/src/support/pyast.rs:146:        "subscript" => n.field("value").map(|v| last_name(&v)).unwrap_or_default(),
+crates/forge-extensions/src/support/pyast.rs:147:        "call" => n.field("function").map(|v| last_name(&v)).unwrap_or_default(),
+crates/forge-extensions/src/support/pyast.rs:164:    if list.kind() == "generator_expression" {
+crates/forge-extensions/src/support/pyast.rs:170:            "keyword_argument" => {
+crates/forge-extensions/src/support/pyast.rs:173:            "comment" | "dictionary_splat" => {}
+crates/forge-extensions/src/support/pyast.rs:194:        "string" => literal(n),
+crates/forge-extensions/src/support/pyast.rs:195:        "concatenated_string" => n.children().filter(|c| c.is_named()).map(|c| string(&c)).collect(),
+crates/forge-extensions/src/support/pyast.rs:196:        "parenthesized_expression" => string(&only(n.children().filter(|c| c.is_named()))?),
+crates/forge-extensions/src/support/pyast.rs:203:    let start = n.children().find(|c| c.kind() == "string_start")?;
+crates/forge-extensions/src/support/pyast.rs:211:            "string_content" | "escape_sequence" => Some(Some(unescape(&c.text(), raw))),
+crates/forge-extensions/src/support/pyast.rs:212:            "interpolation" => Some(None),
+crates/forge-extensions/src/support/pyast.rs:255:        "list" | "tuple" | "set" | "expression_list" => {
+crates/forge-extensions/src/support/pyast.rs:256:            Some(n.children().filter(|c| c.is_named() && c.kind() != "comment").collect())
+crates/forge-extensions/src/support/pyast.rs:258:        "parenthesized_expression" => elements(&only(n.children().filter(|c| c.is_named() && c.kind() != "comment"))?),
+crates/forge-extensions/src/typescript/test_runners/edit.rs:57:    if file.ends_with(".json") {
+crates/forge-extensions/src/typescript/test_runners/edit.rs:61:    if file.ends_with(".toml") {
+crates/forge-extensions/src/docker/compose/services.rs:205:    if parts.len() > 1 && (parts[0].contains('.') || parts[0].contains(':') || parts[0] == "localhost") {
+crates/forge-extensions/src/docker/compose/services.rs:232:        if k != "<<" {
+crates/forge-extensions/src/typescript/snapshot_stale.rs:117:            "string" | "template_string" => {
+crates/forge-extensions/src/typescript/snapshot_stale.rs:121:                        || (k == "export_statement" && p.field("source").is_some_and(|s| s.kind() == "string"))
+crates/forge-extensions/src/typescript/snapshot_stale.rs:128:            "pair" | "shorthand_property_identifier" if n.parent().is_some_and(|p| p.kind() == "object") => {
+crates/forge-apply/src/desired/norms.rs:37:                (name.starts_with("forge-") && name.ends_with(".md"))
+crates/forge-extensions/src/typescript/public_api.rs:111:                Value::Object(m) => m.iter().filter(|(k, _)| *k != "./package.json").for_each(|(_, x)| walk(x, out)),
+crates/forge-extensions/src/typescript/public_api.rs:168:            for (name, info) in self.exports_of(&target, when, seen)?.into_iter().filter(|(n, _)| n != "default") {
+crates/forge-extensions/src/typescript/public_api.rs:275:                let of = (local != name && name != "default").then_some(local);
+crates/forge-extensions/src/typescript/prisma_drops.rs:200:    t.chars().filter(|c| !matches!(c, '"' | ';' | '`') && !c.is_whitespace()).collect()
+crates/forge-extensions/src/openapi/specs.rs:63:    if !(rel.ends_with(".json") || rel.ends_with(".yaml") || rel.ends_with(".yml")) {
+crates/forge-ecosystems/src/typescript/types.rs:53:    for t in files.iter().filter(|f| f.as_str() == "tsconfig.json" || f.ends_with("/tsconfig.json")) {
+crates/forge-ecosystems/src/typescript/types.rs:306:        ["lib", f] if f.starts_with("lib.") => f.strip_suffix(".d.ts"),
+crates/forge-extensions/src/python/alembic/squawk.rs:104:    if down.is_empty() || down.starts_with("None") {
+crates/forge-extensions/src/docs/mentions.rs:52:            "py" | "pyi" => Some(Lang::Python),
+crates/forge-extensions/src/docs/mentions.rs:53:            "ts" | "tsx" | "mts" | "cts" | "js" | "jsx" | "mjs" | "cjs" => Some(Lang::Script),
+crates/forge-guard/src/line/walk/word.rs:19:            "word" | "extglob_pattern" | "regex" | "variable_name" => (false, unescape_bare(t)),
+crates/forge-guard/src/line/walk/word.rs:20:            "raw_string" => (true, strip(t, 1, 1).to_owned()),
+crates/forge-guard/src/line/walk/word.rs:21:            "ansi_c_string" => (true, unescape_ansi(strip(t, 2, 1))),
+crates/forge-guard/src/line/walk/word.rs:22:            "string" => (true, unescape_dquoted(strip(t, 1, 1))),
+crates/forge-guard/src/line/walk/word.rs:23:            "translated_string" => (true, unescape_dquoted(strip(t, 2, 1))),
+crates/forge-guard/src/line/walk/word.rs:24:            "concatenation" => return self.concatenation(n, src, w),
+crates/forge-guard/src/line/walk/word.rs:36:            for k in named(n).into_iter().filter(|k| k.kind() != "string_content") {
+crates/forge-guard/src/line/walk/word.rs:64:            "command_substitution" | "process_substitution" => self.nested(Scope::Own, |s| s.children(n, src)),
+crates/forge-ecosystems/src/python/environment.rs:89:    if name.ends_with(".pth") {
+crates/forge-ecosystems/src/python/environment.rs:90:        return text().lines().filter(|l| !l.starts_with("import") && !l.starts_with('#')).map(PathBuf::from).collect();
+crates/forge-ecosystems/src/python/environment.rs:96:    let mapped = text.lines().filter(|l| l.starts_with("MAPPING")).flat_map(|l| MAPPING.captures_iter(l));
+crates/forge-extensions/src/python/alembic/mod.rs:36:        call.files().iter().filter(|f| f.ends_with(".py") && revisions.contains(f)).cloned().collect();
+crates/forge-extensions/src/python/alembic/mod.rs:47:    for f in revisions.iter().filter(|f| f.ends_with(".py")) {
+crates/forge-ecosystems/src/python/requirements.rs:25:        let op = ["~=", "===", "==", "!=", ">=", "<=", ">", "<"].into_iter().find(|op| clause.starts_with(op))?;
+crates/forge-ecosystems/src/python/requirements.rs:27:        if text.contains('*') || op == "==" || op == "===" {
+crates/forge-ecosystems/src/python/requirements.rs:30:        if op == "!=" {
+crates/forge-ecosystems/src/python/requirements.rs:35:            "~=" => {
+crates/forge-ecosystems/src/python/requirements.rs:59:    } else if s.is_empty() || s == "*" || s.starts_with(|c: char| c.is_ascii_digit()) {
+crates/forge-ecosystems/src/python/requirements.rs:69:    if s.is_empty() || s == "*" {
+crates/forge-guard/src/line/walk/redirect.rs:54:            "command" => {
+crates/forge-guard/src/line/walk/redirect.rs:62:            "pipeline" => {
+crates/forge-guard/src/line/walk/redirect.rs:67:                    if i == last && k.kind() == "command" {
+crates/forge-guard/src/line/walk/redirect.rs:73:            "list" => {
+crates/forge-guard/src/line/walk/redirect.rs:107:                (None, kind) if k.is_named() && !kind.starts_with("heredoc") => right.push(k),
+crates/forge-guard/src/line/walk/redirect.rs:114:        let kids = named(n).into_iter().filter(|k| k.kind() != "file_descriptor");
+crates/forge-guard/src/line/walk/redirect.rs:124:                Some("descriptor") => op.insert_str(0, text(k, src)),
+crates/forge-guard/src/line/walk/redirect.rs:125:                Some("destination") => {
+crates/forge-extensions/src/python/alembic/fk_index.rs:83:            "Column" => {}
+crates/forge-extensions/src/python/alembic/fk_index.rs:84:            "ForeignKeyConstraint" | "create_foreign_key" => self.foreign_key(first(first_list(args)), line),
+crates/forge-extensions/src/python/alembic/fk_index.rs:85:            "create_index" => self.covered.extend(lower(strings(first_list(args), Strings::First))),
+crates/forge-extensions/src/python/alembic/fk_index.rs:86:            "Index" => self.covered.extend(lower(strings(args, Strings::All)).nth(1)),
+crates/forge-ecosystems/src/python/modules.rs:89:        || first == ".."
+crates/forge-ecosystems/src/python/modules.rs:90:        || first == "__pycache__"
+crates/forge-ecosystems/src/python/modules.rs:98:    } else if first.ends_with(".so") || first.ends_with(".pyd") {
+crates/forge-ecosystems/src/python/reach.rs:228:                    if name != "*" {
+crates/forge-ecosystems/src/python/reach.rs:258:            let skip = top.contains('.') || top.contains('-') || top == "__pycache__" || top.is_empty();
+crates/forge-extensions/src/python/import_linter.rs:136:    let is_input = |f: &str| f.ends_with(".py") || places.iter().any(|p| p.file == f);
+crates/forge-extensions/src/python/import_linter.rs:138:    let py: Vec<String> = sources.iter().filter(|f| f.ends_with(".py")).cloned().collect();
+crates/forge-extensions/src/python/import_linter.rs:204:        "" => candidate(Location::Nowhere(Nowhere::Nowhere), message, call.severity()),
+crates/forge-extensions/src/python/import_linter.rs:264:    let start = lines.iter().position(|l| l.trim() == "Broken contracts")?;
+crates/forge-tools/src/launch.rs:117:    if !name.starts_with("environment.") && !spec.provided.contains_key(name) {
+crates/forge-ecosystems/src/python/types.rs:209:            || d.module.as_deref().unwrap_or("").starts_with("ty_extensions")
+crates/forge-ecosystems/src/python/types.rs:387:    if let Some(s) = rest.iter().position(|s| *s == "stdlib") {
+crates/forge-ecosystems/src/python/types.rs:390:    let s = rest.iter().position(|s| *s == "stubs")?;
+crates/forge-extensions/src/python/public_api.rs:35:    let modules = change.changed.iter().filter(|p| p.ends_with(".py") && !tests.contains(*p));
+crates/forge-extensions/src/python/public_api.rs:120:        |f: &N| f.kind() == "attribute" && f.field("object").and_then(|o| ident(&o)).as_deref() == Some("__all__");
+crates/forge-extensions/src/python/public_api.rs:121:    let Some(f) = st.field("function").filter(|f| st.kind() == "call" && on_all(f)) else {
+crates/forge-extensions/src/python/public_api.rs:128:        Some("append") => string(&arg).into_iter().collect(),
+crates/forge-extensions/src/python/public_api.rs:129:        Some("extend") => strings(&arg).unwrap_or_default(),
+crates/forge-extensions/src/python/public_api.rs:180:        let target = if node.kind() == "call" { node.field("function") } else { Some(node.clone()) };
+crates/forge-extensions/src/python/public_api.rs:189:        let Some(f) = node.field("function").filter(|_| node.kind() == "call") else {
+crates/forge-extensions/src/python/public_api.rs:198:            || (f.kind() == "call" && self.is_deprecated_decorator(&f))
+crates/forge-extensions/src/python/public_api.rs:204:        let category = a.kw.iter().rev().find(|(k, _)| k == "category").map(|(_, v)| v).or(a.pos.get(1));
+crates/forge-extensions/src/python/public_api.rs:211:                .filter(|m| m.kind() == "call")
+crates/forge-extensions/src/python/public_api.rs:243:    node.dfs().any(|n| n.kind() == "string" && string(&n).as_deref() == Some(name))
+crates/forge-extensions/src/python/public_api.rs:254:    let getattr = |st: &&N| is_def(st) && !pyast::is_async(st) && name_of(st) == "__getattr__" && ix.warns(st);
+crates/forge-extensions/src/python/public_api.rs:271:    call.listed_where(&[], |p| p.ends_with(".py"))
+crates/forge-packs/src/model/keys.rs:468:            "words" => Split::Words,
+crates/forge-packs/src/model/keys.rs:469:            "lines" => Split::Lines,
+crates/forge-tools/src/ops.rs:291:                "{args}" => {
+crates/forge-tools/src/ops.rs:295:                "{files}" => out.extend(inputs.files.iter().cloned()),
+crates/forge-tools/src/ops.rs:322:        if !name.starts_with("environment.") && !self.spec.provided.contains_key(name) {
+crates/forge-tools/src/ops.rs:335:            "args" => Some(rest.join(" ")),
+crates/forge-tools/src/ops.rs:336:            "file" => inputs.files.first().cloned(),
+crates/forge-tools/src/ops.rs:337:            "files" => Some(inputs.files.join(" ")),
+crates/forge-tools/src/ops.rs:338:            "base" => inputs.base.clone(),
+crates/forge-extensions/src/python/drf_permissions.rs:31:    let paths: Vec<&String> = call.files().iter().filter(|p| p.ends_with(".py") && !is_test(p)).collect();
+crates/forge-extensions/src/python/drf_permissions.rs:67:    let open = decos.iter().any(|d| d == "api_view") && !decos.iter().any(|d| d == "permission_classes");
+crates/forge-extensions/src/python/drf_permissions.rs:128:    if node.kind() != "call" {
+crates/forge-extensions/src/python/drf_permissions.rs:133:    (key == "DJANGO_SETTINGS_MODULE").then(|| value.replace('.', "/"))
+crates/forge-extensions/src/python/drf_permissions.rs:144:    let star = |st: &N| st.kind() == "import_from_statement" && st.children().any(|c| c.kind() == "wildcard_import");
+crates/forge-extensions/src/python/drf_permissions.rs:156:    if m.kind() != "relative_import" {
+crates/forge-extensions/src/python/drf_permissions.rs:163:        .find(|c| c.kind() == "import_prefix")
+crates/forge-extensions/src/python/drf_permissions.rs:166:        m.children().find(|c| c.kind() == "dotted_name").map(|d| d.text().replace('.', "/")).unwrap_or_default();
+crates/forge-extensions/src/python/drf_permissions.rs:193:    if node.kind() == "dictionary" {
+crates/forge-extensions/src/python/drf_permissions.rs:194:        let pairs = node.children().filter(|c| c.kind() == "pair" && named(c.field("key")));
+crates/forge-extensions/src/python/drf_permissions.rs:200:    let subscript = a.targets.first().is_some_and(|t| t.kind() == "subscript" && named(t.field("subscript")));
+crates/forge-extensions/src/python/drf_permissions.rs:234:        if is_def(st) && name_of(st) == "get_permissions" {
+crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:30:    let mut cur: Vec<&Value> = if first == "*" { doc.values().collect() } else { doc.get(first).into_iter().collect() };
+crates/forge-extensions/src/python/env_example.rs:47:        if name == "model_config" || regex!(r"ClassVar|AliasChoices|AliasPath").is_match(rest) {
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:172:        .filter(move |f| f.rsplit('/').next() == Some(name) && !f.split('/').any(|p| p == "node_modules"))
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:211:    if let Some(off) = c.get(8).map(|m| m.as_str()).filter(|o| *o != "Z") {
+crates/forge-extensions/src/supply_chain/new_deps/npm.rs:35:    if s.starts_with("npm:") {
+crates/forge-check/src/run/base.rs:202:        std::path::Path::new(p).extension().and_then(|e| e.to_str()).is_some_and(|e| types.watch.iter().any(|w| w == e))
+crates/forge-ecosystems/src/typescript/tsscan/members.rs:49:    if m == "import" && at(text, skip_trivia(text, j)) == b'(' {
+crates/forge-ecosystems/src/typescript/tsscan/members.rs:81:                if m == "typeof" || m == "keyof" {
+crates/forge-ecosystems/src/typescript/tsscan/members.rs:169:                let keyword = m == "extends" || m == "implements";
+crates/forge-extensions/src/python/condor.rs:110:            "import" | "unreachable_code" => true,
+crates/forge-extensions/src/python/condor.rs:111:            "function" => used == Use::Application || self.private(),
+crates/forge-extensions/src/python/condor.rs:113:            "class" => (used == Use::Application && self.nesting == Nesting::Top) || self.private(),
+crates/forge-extensions/src/python/condor.rs:114:            "method" | "variable" | "attribute" => self.private(),
+crates/forge-extensions/src/python/condor.rs:121:        if self.kind == "unreachable_code" {
+crates/forge-extensions/src/python/condor.rs:161:    for h in hits.iter_mut().filter(|h| h.kind == "class") {
+crates/forge-extensions/src/python/condor.rs:177:        .filter(|h| !(h.kind == "function" && data.called_by_name.iter().any(|p| h.name.starts_with(p))))
+crates/forge-extensions/src/python/condor.rs:193:    if path.ends_with(".pyi") {
+crates/forge-extensions/src/python/condor.rs:205:    f.ends_with(".py") || f.ends_with(".pyi") || f == "pyproject.toml"
+crates/forge-extensions/src/python/condor.rs:320:        if t.starts_with("class ") || t.starts_with("class\t") {
+crates/forge-extensions/src/python/condor.rs:323:        if t.starts_with("def ") || t.starts_with("async def ") {
+crates/forge-extensions/src/python/condor.rs:350:    let public = !classifiers.is_empty() && !classifiers.iter().any(|c| c.starts_with("Private ::"));
+crates/forge-packs/src/load/layout.rs:71:            "rules" => ItemKind::Rule,
+crates/forge-packs/src/load/layout.rs:72:            "policies" => ItemKind::Policy,
+crates/forge-packs/src/load/layout.rs:73:            "capabilities" => ItemKind::Capability,
+crates/forge-packs/src/load/layout.rs:74:            "catalogues" => ItemKind::Catalogue,
+crates/forge-packs/src/load/layout.rs:75:            "roles" => ItemKind::Role,
+crates/forge-packs/src/load/layout.rs:76:            "tools" => ItemKind::Tool,
+crates/forge-packs/src/load/layout.rs:77:            "commands" => ItemKind::Command,
+crates/forge-packs/src/load/layout.rs:78:            "data" => ItemKind::Data,
+crates/forge-packs/src/load/layout.rs:197:        if dir == "setups" {
+crates/forge-packs/src/load/layout.rs:238:        2 => segs[1] == "setup.yaml",
+crates/forge-packs/src/load/layout.rs:239:        n => nested && n > 2 && segs[n - 1] == "setup.yaml",
+crates/forge-packs/src/load/code.rs:143:        "properties" | "description" => false,
+crates/forge-packs/src/load/code.rs:144:        "type" => v.as_str() != Some("object"),
+crates/forge-packs/src/source.rs:62:        self.files.iter().filter(|(path, _)| path.ends_with(".yaml") || path.ends_with(".yml")).map(|(_, f)| f)
+crates/forge-ecosystems/src/python/mod.rs:187:/// Lock reader `pipfile-lock`: Pipfile.lock's `default` and `develop`, `{"version": "==1.2.3"}`.
+crates/forge-tools/src/read/lines.rs:32:    if !matches!(level, "error" | "warning" | "notice") {
+crates/forge-tools/src/read/lines.rs:169:        for (_, v) in fields.iter_mut().filter(|(k, _)| *k != "path") {
+crates/forge-ecosystems/src/docker/socket.rs:52:    if name.is_empty() || name == "default" {
+crates/forge-ecosystems/src/docker/socket.rs:105:    head.starts_with("HTTP/1.") && head.split_whitespace().nth(1) == Some("200")
+crates/forge-tools/src/read/mod.rs:199:            "tool" => Some(tool.clone()),
+crates/forge-tools/src/read/json.rs:38:        "" | "." => true,
+crates/forge-tools/src/read/json.rs:39:        "*" => doc.is_array() || doc.is_object(),
+crates/forge-ecosystems/src/typescript/tsscan/names.rs:100:        alias = m == "type";
+crates/forge-packs/src/load/support/versions.rs:190:        .filter(|n| !n.starts_with("environment.") && !provided.contains(n))
+crates/forge-packs/src/load/support/versions.rs:216:        "args" => decl.rest,
+crates/forge-packs/src/load/support/versions.rs:217:        "file" => decl.files == OpFiles::One,
+crates/forge-packs/src/load/support/versions.rs:218:        "files" => decl.files == OpFiles::Many,
+crates/forge-packs/src/load/support/versions.rs:219:        "base" => decl.base,
+crates/forge-packs/src/load/support/versions.rs:220:        "report" => reader.is_some_and(|r| r.report != ReportFile::Output),
+crates/forge-packs/src/load/support/versions.rs:222:        "state_dir" => true,
+crates/forge-packs/src/load/layout/tree.rs:79:        let dir = path.strip_suffix("/pack.yaml").or_else(|| (path == "pack.yaml").then_some(""))?;
+crates/forge-packs/src/load/layout/tree.rs:136:            "" => "a file outside any pack directory (02.34)".to_owned(),
+crates/forge-packs/src/load/checks.rs:160:    let unknown = |name: &str| name != "key" && fields.as_ref().is_some_and(|f| !f.contains(name));
+crates/forge-packs/src/wire/mod.rs:78:        map.extend(rest.iter().filter(|(k, _)| *k != "oneOf").map(|(k, v)| (k.clone(), v.clone())));
+crates/forge-packs/src/load/items.rs:217:        if r.description.starts_with("Advice") {
+crates/forge-packs/build.rs:62:    if !(rel.ends_with(".yaml") || rel.ends_with(".yml")) {
+crates/forge-check/src/exec/pattern.rs:45:        if n == "key" {
+crates/forge-core/src/keypath.rs:76:            "" | "." => Ok(Vec::new()),
+crates/forge-core/src/keypath.rs:145:            let filter = if v == "*" {
+crates/forge-core/src/keypath.rs:155:    let sel = if body == "*" {
+crates/forge-cli/src/main.rs:49:    args.iter().skip(1).find(|a| !a.as_encoded_bytes().starts_with(b"-")).is_some_and(|a| a == "hook")
+crates/forge-core/src/failure.rs:36:        let is_error = |l: &str| l.starts_with("error:");
+crates/forge-tools/src/config/mod.rs:307:    let how = if parts.last().is_some_and(|p| p == "-") {
+crates/forge-check/src/exec/shell.rs:175:        "files" => Some(quoted_list(files.iter().map(|f| unit.relative(f)))),
+crates/forge-check/src/exec/shell.rs:176:        "file" => files.first().map(|f| quote(&unit.relative(f))),
+crates/forge-check/src/exec/shell.rs:177:        "base" => exec.coverage.change().map(|c| quote(&c.base_copies.join(&unit.dir).to_string_lossy())),
+crates/forge-check/src/exec/shell.rs:178:        "tmp" => Some(quote(&exec.scratch.to_string_lossy())),
+crates/forge-check/src/exec/shell.rs:179:        "state_dir" => Some(quote(&state_dir(exec, job)?.to_string_lossy())),
+crates/forge-check/src/exec/keys/ops/requirements.rs:36:            "ms" => 0.001,
+crates/forge-check/src/exec/keys/ops/requirements.rs:37:            "s" => 1.0,
+crates/forge-check/src/exec/keys/ops/requirements.rs:38:            "m" => 60.0,
+crates/forge-check/src/exec/keys/ops/requirements.rs:39:            "h" => 3600.0,
+crates/forge-check/src/exec/keys/ops/requirements.rs:40:            "d" => 86_400.0,
+crates/forge-check/src/exec/keys/ops/requirements.rs:71:        Some("cooldown") | None => cooldown,
+crates/forge-check/src/exec/records.rs:205:            "command" => Some(command.to_owned()),
+crates/forge-tools/src/config/dialect.rs:516:        "export_statement" => n.field("value"),
+crates/forge-tools/src/config/dialect.rs:517:        "assignment_expression" if n.field("left").is_some_and(|l| l.text() == "module.exports") => n.field("right"),
+crates/forge-tools/src/config/dialect.rs:521:        "array" => exported,
+crates/forge-tools/src/config/dialect.rs:522:        "call_expression" => {
+crates/forge-tools/src/config/dialect.rs:524:            let array = args.children().find(|c| c.kind() == "array");
+crates/forge-tools/src/config/dialect.rs:539:            "import_statement" => n.field("source"),
+crates/forge-tools/src/config/dialect.rs:540:            "call_expression" if n.field("function").is_some_and(|f| f.text() == "require") => {
+crates/forge-tools/src/config/dialect.rs:541:                n.field("arguments")?.children().find(|c| c.kind() == "string")
+crates/forge-tools/src/config/dialect.rs:585:        let last_import = lines.iter().rposition(|l| l.starts_with("import ") || (cjs && l.contains("require(")));
+crates/forge-tools/src/config/dialect.rs:637:        let kept: Vec<&str> = text.lines().filter(|l| !names_path(l) && l.trim() != "...forge,").collect();
+crates/forge-tools/src/config/dialect.rs:713:    (t.starts_with("import ") || t.contains("require(")) && t.contains(path.trim_start_matches("./"))
+crates/forge-check/src/exec/keys/ops/values.rs:106:        Some("ignore") => None,
+crates/forge-tools/src/served.rs:52:        |p: &str| Path::new(p).extension().and_then(|e| e.to_str()).is_some_and(|e| types.watch.iter().any(|w| w == e));
+crates/forge-tools/src/served.rs:119:                    template::render(template, |n| (n == "path").then(|| path.clone())) + "\n"
+crates/forge-tools/src/served.rs:210:                    Some(file) => vec![filled(file, &|n| (n == "path").then(|| path.clone()), &diagnostics)],
+crates/forge-tools/src/served.rs:234:            "path" => self.path.clone(),
+crates/forge-tools/src/served.rs:235:            "line" => self.line.to_string(),
+crates/forge-tools/src/served.rs:236:            "column" => self.column.to_string(),
+crates/forge-tools/src/served.rs:237:            "level" => self.level.clone(),
+crates/forge-tools/src/served.rs:238:            "code" => self.code.clone(),
+crates/forge-tools/src/served.rs:239:            "message" => self.message.clone(),
+crates/forge-tools/src/served.rs:260:                    Some("{diagnostics}") => diagnostics.to_vec(),
+crates/forge-check/src/exec/action/once.rs:190:            "path" | "file" => Some(hit.path.clone().unwrap_or_default()),
+crates/forge-check/src/exec/action/once.rs:191:            "code" => Some(hit.code.clone().unwrap_or_default()),
+crates/forge-check/src/exec/action/once.rs:192:            "message" => Some(hit.message.clone()),
+crates/forge-check/src/exec/files/forbidden.rs:156:        (None, Some(v)) => v != "false",
+crates/forge-check/src/exec/action/tool.rs:71:            let sub = extra.as_ref().filter(|(k, d)| *k == "dir" && !d.is_empty()).map(|(_, d)| d.clone());
+crates/forge-tools/src/format.rs:78:            "" => path,
+crates/forge-core/src/relpath.rs:20:            "" | "." => {}
+crates/forge-core/src/relpath.rs:21:            ".." => {
+crates/forge-core/src/relpath.rs:34:    let home_rest = if matches!(word, "~" | "$HOME" | "${HOME}") {
+crates/forge-core/src/relpath.rs:85:    dir.split('/').chain(name.split('/')).filter(|s| !s.is_empty() && *s != ".").collect::<Vec<_>>().join("/")
+crates/forge-core/src/world/http.rs:86:    if url.starts_with("https://") {
+crates/forge-core/src/world/http.rs:95:    matches!(host, "localhost" | "127.0.0.1" | "::1").then_some(Transport::Loopback)
+crates/forge-core/src/world/git.rs:266:                if kind == "blob" {
+crates/forge-core/src/world/env.rs:245:            Some("always") => Ok(Forced::Always),
+crates/forge-core/src/world/env.rs:246:            Some("never") => Ok(Forced::Never),
+crates/forge-app/src/hook/snapshot.rs:63:            st.head = (rest != "(initial)").then(|| rest.to_owned());
+crates/forge-app/src/hook/snapshot.rs:65:            st.branch = (rest != "(detached)").then(|| rest.to_owned());
+crates/forge-app/src/hook/snapshot.rs:71:        } else if rec.starts_with("u ") {
+crates/forge-app/src/hook/snapshot.rs:242:                [status, path] if !path.is_empty() && (status == "A" || status == "M") => Some(path.clone()),
+crates/forge-core/src/yaml.rs:188:        "tag:yaml.org,2002:" => format!("!!{}", tag.suffix),
+crates/forge-core/src/yaml.rs:298:        "" | "~" | "null" | "Null" | "NULL" | ".nan" | ".NaN" | ".NAN" => Value::Null,
+crates/forge-core/src/yaml.rs:299:        _ if matches!(unsigned, ".inf" | ".Inf" | ".INF") => Value::Null,
+crates/forge-core/src/yaml.rs:300:        "true" | "True" | "TRUE" => Value::Bool(true),
+crates/forge-core/src/yaml.rs:301:        "false" | "False" | "FALSE" => Value::Bool(false),
+crates/forge-core/src/archive.rs:27:        if asset_name.ends_with(".tar.gz") || asset_name.ends_with(".tgz") {
+crates/forge-core/src/archive.rs:29:        } else if asset_name.ends_with(".zip") {
+crates/forge-core/src/platform.rs:105:        .is_ok_and(|rd| rd.filter_map(Result::ok).any(|e| e.file_name().to_string_lossy().starts_with("ld-musl-")))
+crates/forge-cli/src/terminal.rs:113:                    "y" | "yes" => Reply::Yes,
+crates/forge-model/src/roles/parts.rs:114:        templates.iter().partition(|t| !vars_of(t, &|v| v == "dir").is_empty());
+crates/forge-launcher/src/pin.rs:109:    let quote = rest.chars().next().filter(|q| matches!(q, '"' | '\''))?;
+crates/forge-launcher/src/command.rs:41:            Some("exec" | "internal" | "serve" | "types" | "self") => Command::Exempt,
+crates/forge-launcher/src/command.rs:43:            Some("apply") if args.iter().any(|a| a == "--upgrade") => Command::ApplyUpgrade,
+crates/forge-launcher/src/command.rs:44:            Some("apply") => Command::Apply,
+crates/forge-app/src/pack/project.rs:62:            Value::String(s) if s == "{dependencies}" => Value::Object(self.dependencies.clone()),
+crates/forge-app/src/pack/project.rs:63:            Value::String(s) if s == "{types}" => Value::Array(self.types.clone()),
+crates/forge-app/src/check.rs:64:    let statusline = words.first().is_some_and(|w| w.as_ref() == "statusline");
+crates/forge-app/src/pack/files.rs:65:        let keep = |name: &str| name == ".git" || case.installed.iter().any(|i| i.dir == name);
+crates/forge-app/src/hook/decide/pre.rs:92:            (Internal::PathDir, Touch::Reads) => written.split('/').any(|s| s == ".."),
+crates/forge-app/src/host/wire.rs:174:            Some("resume") => StartSource::Resume,
+crates/forge-app/src/host/wire.rs:175:            Some("clear") => StartSource::Clear,
+crates/forge-app/src/host/wire.rs:176:            Some("compact") => StartSource::Compact,
+crates/forge-app/src/host/wire.rs:226:            Some("dontAsk") => PermissionMode::DontAsk,
+crates/forge-check/src/exec/keys/ops/versions.rs:17:    VersionRange::parse(range.trim()).ok()?.lowest().filter(|v| v.to_string() != "0.0.0")
+crates/forge-tools/src/serve.rs:70:    for seg in pattern.split('/').filter(|s| !s.is_empty() && *s != ".") {
+crates/forge-app/src/servers.rs:408:    let args = mcp.start.args.iter().flat_map(|a| if a == "{project}" { from_cwd } else { std::slice::from_ref(a) });
+crates/forge-app/src/host/transcript.rs:67:                Some("text") => text.extend(b.get("text").and_then(Value::as_str)),
+crates/forge-app/src/host/transcript.rs:68:                Some("tool_use") => self.tool_use(b),
+crates/forge-app/src/host/transcript.rs:95:            Some("assistant") => r.assistant(msg),
+crates/forge-app/src/audit.rs:157:            file.and_then(|f| Path::new(f).extension()).map_or_else(|| example.clone(), |e| format!(".{}", e.display()))
+crates/forge-app/src/host/hooks.rs:127:    let missing = if hook == "session-start" {
+crates/forge-app/src/host/hooks.rs:141:        "session-start" => Some("forge: preparing the session"),
+crates/forge-app/src/host/hooks.rs:142:        "pre-tool" => Some("forge: checking the call"),
+crates/forge-app/src/host/hooks.rs:143:        "post-tool" => Some("forge: checking the change"),
+crates/forge-app/src/host/hooks.rs:144:        "stop" => Some("forge: checking the turn's change"),
+crates/forge-app/src/report/sources/mod.rs:274:    let open_moves = moves.iter().filter(|m| m.state == "open").count();
+crates/forge-app/src/report/sources/mod.rs:275:    let unsatisfied = audits.iter().filter(|a| a.status == "unsatisfied").count();

@@ -1,0 +1,67 @@
+{"item": "02.1", "concept": "packs loaded per command", "family": "spec", "topic": "packs-loading-model", "same_as": [], "note": "bundled set is the one built into the running binary"}
+{"item": "02.2", "concept": "pack id of a pack directory", "family": "spec", "topic": "packs-loading-model", "same_as": ["01.17"], "note": "no `id` field in pack.yaml"}
+{"item": "02.3", "concept": "item id of a pack file", "family": "spec", "topic": "packs-loading-model", "same_as": ["01.17", "02.24"], "note": "rules, policies, capabilities, catalogues, setups/<stem>/setup.yaml"}
+{"item": "02.4", "concept": "uniqueness of role, tool and command model ids", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.33", "02.30"], "note": "ids per kind; one pack only"}
+{"item": "02.5", "concept": "shared namespace of rules and policies", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.22"], "note": ""}
+{"item": "02.6", "concept": "valid id segment", "family": "spec", "topic": "packs-loading-model", "same_as": [], "note": "`^[a-z][a-z0-9-]*$`; code forge-packs/src/ids.rs:is_segment"}
+{"item": "02.7", "concept": "project pack colliding with a bundled pack id", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.8"], "note": ""}
+{"item": "02.69", "concept": "pack id colliding with an item id", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.25"], "note": "so forge.yaml decision keys name one thing; numbered out of order after 02.7"}
+{"item": "02.8", "concept": "project children of a bundled pack", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.7"], "note": "directory without pack.yaml holds only child packs"}
+{"item": "02.9", "concept": "activation of a root pack", "family": "spec", "topic": "conditions-plan", "same_as": ["02.10", "02.11", "03.12"], "note": "holding in root unit makes it active everywhere"}
+{"item": "02.10", "concept": "activation of a child pack", "family": "spec", "topic": "conditions-plan", "same_as": ["02.9"], "note": "parent active and own when; root unit counts for every unit (restated from 02.9)"}
+{"item": "02.11", "concept": "activation of a pack without when", "family": "spec", "topic": "conditions-plan", "same_as": ["02.9", "02.10"], "note": ""}
+{"item": "02.12", "concept": "no inheritance from parent pack", "family": "spec", "topic": "packs-loading-model", "same_as": [], "note": ""}
+{"item": "02.13", "concept": "example activation of nested framework packs", "family": "spec", "topic": "pack-data", "same_as": ["02.10"], "note": "example of 02.10 on bundled packs (react/astro); pack data, not engine"}
+{"item": "02.14", "concept": "order and cycles of pack conditions naming packs", "family": "spec", "topic": "conditions-plan", "same_as": ["03.10"], "note": ""}
+{"item": "02.15", "concept": "mirrored pack nesting rejected", "family": "spec", "topic": "packs-loading-model", "same_as": [], "note": "a/../b vs b/../a"}
+{"item": "02.16", "concept": "status of active and inactive packs", "family": "spec", "topic": "report-status", "same_as": ["03.11", "11.21"], "note": "reason tree failing branch"}
+{"item": "02.17", "concept": "no pack active at user level", "family": "spec", "topic": "conditions-plan", "same_as": ["10.69"], "note": ""}
+{"item": "02.20", "concept": "effect of a replacement", "family": "spec", "topic": "conditions-plan", "same_as": ["02.21", "02.22"], "note": ""}
+{"item": "02.21", "concept": "allowed replacement targets", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.20"], "note": "composition required; project-owned item may replace any"}
+{"item": "02.22", "concept": "replacement of unknown or other-kind item", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.5"], "note": "rules and policies one kind"}
+{"item": "02.23", "concept": "status of replaced and replacing items", "family": "spec", "topic": "report-status", "same_as": ["02.26"], "note": ""}
+{"item": "02.24", "concept": "owner and id of a project rule", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.3", "02.28"], "note": ""}
+{"item": "02.25", "concept": "project rule naming no pack", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.69"], "note": "project-owned rule named like a pack id overlaps 02.69"}
+{"item": "02.26", "concept": "project override of a pack item", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.29", "02.30", "02.31"], "note": "whole override; status `overridden by`"}
+{"item": "02.27", "concept": "activation of a project rule", "family": "spec", "topic": "conditions-plan", "same_as": ["02.10"], "note": ""}
+{"item": "02.28", "concept": "project layer kinds following rule behaviour", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.24", "02.25", "02.26", "02.27"], "note": ""}
+{"item": "02.29", "concept": "project role and command model override", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.26"], "note": ""}
+{"item": "02.30", "concept": "project tool override", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.26", "02.4"], "note": ""}
+{"item": "02.31", "concept": "project data key override", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.26", "02.37"], "note": "whole key"}
+{"item": "02.32", "concept": "pack placement of a tool file", "family": "spec", "topic": "pack-data", "same_as": ["02.4"], "note": "pack final segment == tool id"}
+{"item": "02.33", "concept": "tool and command model sharing an id", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.4"], "note": "restates 02.4's per-kind uniqueness"}
+{"item": "02.34", "concept": "files a pack directory may hold", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.35"], "note": "mentions `<name>.answers.json` (05.64): 05.64 does not exist and nothing reads or writes answers files"}
+{"item": "02.35", "concept": "non-reserved subdirectory without pack.yaml", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.34"], "note": ""}
+{"item": "02.36", "concept": "files of a setup directory", "family": "spec", "topic": "packs-loading-model", "same_as": ["05.78"], "note": "templates read only by their setup"}
+{"item": "02.37", "concept": "merging of data files", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.31", "04.33"], "note": "map by top-level key; collision rejected"}
+{"item": "02.38", "concept": "unused or ill-shaped data name", "family": "spec", "topic": "packs-loading-model", "same_as": ["03.56"], "note": "consumers: code entry, `table`/`records`/`files_via`, reader `keep`/`writes.*.data`, engine"}
+{"item": "02.39", "concept": "ecosystem files read regardless of activation", "family": "spec", "topic": "project-facts", "same_as": ["03.38"], "note": ""}
+{"item": "02.40", "concept": "code entry binding to compiled extension", "family": "spec", "topic": "extensions", "same_as": ["02.47"], "note": ""}
+{"item": "02.41", "concept": "uniqueness of code names", "family": "spec", "topic": "extensions", "same_as": [], "note": ""}
+{"item": "02.42", "concept": "project pack code list rejected", "family": "spec", "topic": "extensions", "same_as": ["01.16"], "note": ""}
+{"item": "02.43", "concept": "resolution of a code reference", "family": "spec", "topic": "extensions", "same_as": ["02.44"], "note": "code forge-packs model/code.rs CodeRef"}
+{"item": "02.44", "concept": "code a pack item may reference", "family": "spec", "topic": "extensions", "same_as": ["02.43", "03.54"], "note": "bundled: own or composed; project: any bundled"}
+{"item": "02.45", "concept": "declared inputs of a code entry", "family": "spec", "topic": "extensions", "same_as": [], "note": "at run time reads only what it declares"}
+{"item": "02.46", "concept": "no code binding through text", "family": "spec", "topic": "extensions", "same_as": [], "note": ""}
+{"item": "02.47", "concept": "every extension declared exactly once", "family": "spec", "topic": "extensions", "same_as": ["02.40"], "note": ""}
+{"item": "02.48", "concept": "strict YAML subset", "family": "spec", "topic": "documents-config", "same_as": ["07.36"], "note": "anchors, aliases, tags, duplicate keys rejected"}
+{"item": "02.49", "concept": "unknown field rejected", "family": "spec", "topic": "packs-loading-model", "same_as": [], "note": "pointer at the field"}
+{"item": "02.50", "concept": "JSON schema of each file kind", "family": "spec", "topic": "packs-loading-model", "same_as": [], "note": "README says 02.50 is a fact of the repository tested in the owning crate; INV8 forbids unit tests in library crates"}
+{"item": "02.51", "concept": "collect every load issue", "family": "spec", "topic": "packs-loading-model", "same_as": [], "note": ""}
+{"item": "02.52", "concept": "printed form of a load issue", "family": "spec", "topic": "notes-text-output", "same_as": ["02.61"], "note": "`<file>: <JSON pointer>: <message>`"}
+{"item": "02.53", "concept": "command stopped by a load issue", "family": "spec", "topic": "cli-composition", "same_as": ["11.31"], "note": "exit 2 except pack validate"}
+{"item": "02.54", "concept": "unknown reference rejected", "family": "spec", "topic": "packs-loading-model", "same_as": ["02.22", "02.43"], "note": ""}
+{"item": "02.55", "concept": "invalid regex or version range rejected", "family": "spec", "topic": "packs-loading-model", "same_as": [], "note": ""}
+{"item": "02.68", "concept": "marker field form", "family": "spec", "topic": "packs-loading-model", "same_as": ["03.30"], "note": "`true` or absent; false rejected; numbered out of order"}
+{"item": "02.56", "concept": "pack settings shape", "family": "spec", "topic": "documents-config", "same_as": ["07.35"], "note": ""}
+{"item": "02.57", "concept": "bundled packs load clean", "family": "spec", "topic": "pack-data", "same_as": [], "note": ""}
+{"item": "02.58", "concept": "pack validate exit and output", "family": "spec", "topic": "cli-composition", "same_as": ["02.53"], "note": "exit 1 iff load issue"}
+{"item": "02.59", "concept": "pack validate on a directory", "family": "spec", "topic": "cli-composition", "same_as": [], "note": ""}
+{"item": "02.60", "concept": "warning never stops a command", "family": "spec", "topic": "packs-loading-model", "same_as": ["04.82"], "note": "rule without tests is a load issue"}
+{"item": "02.61", "concept": "JSON form of a load issue", "family": "spec", "topic": "notes-text-output", "same_as": ["02.52"], "note": "code forge-app pack/mod.rs:42"}
+{"item": "02.62", "concept": "which test cases pack test runs", "family": "spec", "topic": "cli-composition", "same_as": ["04.81"], "note": "names rules and policies only; code also runs catalogue cases (pack/test.rs catalogue_cases)"}
+{"item": "02.63", "concept": "how a rule or policy case runs", "family": "spec", "topic": "tool-run", "same_as": ["04.81", "05.30"], "note": "real tools; capabilities have no cases; catalogue cases not stated"}
+{"item": "02.64", "concept": "pass of a test case", "family": "spec", "topic": "cli-composition", "same_as": ["04.81"], "note": ""}
+{"item": "02.65", "concept": "case with unavailable tool fails", "family": "spec", "topic": "cli-composition", "same_as": ["04.84"], "note": "no case skipped"}
+{"item": "02.66", "concept": "pack test text output and exit", "family": "spec", "topic": "notes-text-output", "same_as": ["02.67"], "note": "summary `<n> passed, <m> failed in <s> s`"}
+{"item": "02.67", "concept": "pack test JSON output", "family": "spec", "topic": "notes-text-output", "same_as": ["02.66"], "note": "`ms` how long the case ran; policy cases always write ms 0"}

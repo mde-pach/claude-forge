@@ -1,0 +1,805 @@
+## 0 Forge's pin of a tool | single | now=crates/forge-packs/src/load/support/tool.rs:330 | should=forge_packs::load::support::tool
+   owner     crates/forge-packs/src/load/support/tool.rs:330
+   owner     crates/forge-packs/src/model/tool_provision.rs:187
+   owner     crates/forge-packs/src/model/tool_provision.rs:160
+   owner     crates/forge-packs/src/model/tool_provision.rs:169
+## 1 JSON in-place edit, key paths, file URIs, relative paths | single | now=crates/forge-core/src/json_edit.rs:1 | should=forge_core (json_edit, keypath, file_uri, relpath)
+   owner     crates/forge-core/src/file_uri.rs:1
+   owner     crates/forge-core/src/json_edit.rs:1
+   owner     crates/forge-core/src/keypath.rs:1
+   owner     crates/forge-core/src/relpath.rs:1
+## 2 MCP pass-through of a session | single | now=crates/forge-services/src/mcp/proxy.rs:207 | should=forge_services::mcp::proxy
+   owner     crates/forge-services/src/mcp/mod.rs:1
+   owner     crates/forge-services/src/mcp/proxy.rs:1
+   owner     crates/forge-services/src/mcp/proxy.rs:207
+## 3 SessionStart git context limits | single | now=crates/forge-app/src/hook/decide/events.rs:38 | should=forge_app::hook::decide::events
+   owner     crates/forge-app/src/hook/budgets.rs:118
+   owner     crates/forge-app/src/hook/decide/events.rs:38
+   test      crates/forge-tests/tests/forge/s09_session/start.rs:10
+## 4 TypeScript declarations read as text | single | now=crates/forge-ecosystems/src/typescript/tsscan/mod.rs:1 | should=forge_ecosystems::typescript::tsscan
+   owner     crates/forge-ecosystems/src/typescript/tsscan/mod.rs:1
+   local     crates/forge-ecosystems/src/typescript/tsscan/names.rs:1
+   local     crates/forge-ecosystems/src/typescript/tsscan/names.rs:25
+   local     crates/forge-ecosystems/src/typescript/tsscan/names.rs:69
+   owner     crates/forge-ecosystems/src/typescript/tsscan/names.rs:86
+   delegate  crates/forge-sdk/src/types.rs:129
+## 5 a role's config patterns | single | now=crates/forge-model/src/roles/parts.rs:23 | should=forge_model::roles::parts
+   owner     crates/forge-model/src/roles/parts.rs:1
+   owner     crates/forge-model/src/roles/parts.rs:23
+   owner     crates/forge-packs/src/model/role_config.rs:17
+## 6 a server's supervision record | single | now=crates/forge-services/src/lifecycle.rs:96 | should=forge_services::lifecycle
+   owner     crates/forge-services/src/lifecycle.rs:125
+   owner     crates/forge-services/src/lifecycle.rs:96
+   owner     crates/forge-services/src/start.rs:59
+   owner     crates/forge-services/src/start.rs:67
+   delegate  crates/forge-services/src/start.rs:76
+## 7 additional context of selected capabilities | single | now=crates/forge-capabilities/src/session.rs:118 | should=forge_capabilities::deliver
+   owner     crates/forge-capabilities/src/session.rs:118
+   owner     crates/forge-capabilities/src/deliver.rs:1
+## 8 audit of a rule's tool | single | now=crates/forge-app/src/audit.rs:28 | should=forge_app::audit
+   owner     crates/forge-app/src/audit.rs:28
+   owner     crates/forge-app/src/audit.rs:84
+   local     crates/forge-app/src/audit.rs:65
+   local     crates/forge-app/src/audit.rs:76
+   owner     crates/forge-app/src/report/sources/rules.rs:205
+## 9 audit status of a rule in a unit | single | now=crates/forge-tools/src/audit.rs:113 | should=forge_tools::audit
+   owner     crates/forge-app/src/audit.rs:116
+   owner     crates/forge-app/src/audit.rs:25
+   local     crates/forge-tools/src/audit.rs:63
+   owner     crates/forge-tools/src/audit.rs:113
+   owner     crates/forge-tools/src/audit.rs:27
+## 10 audit test run read | single | now=crates/forge-packs/src/model/tool_audit.rs:95 | should=forge_packs::model::tool_audit
+   owner     crates/forge-app/src/audit.rs:196
+   owner     crates/forge-packs/src/model/tool_audit.rs:95
+   owner     crates/forge-tools/src/audit.rs:85
+## 11 behaviour policy | single | now=crates/forge-guard/src/behaviour.rs:140 | should=forge_guard::behaviour (decision) over forge_packs::model::guard::Behaviour (the loaded policy)
+   owner     crates/forge-guard/src/behaviour.rs:1
+   owner     crates/forge-packs/src/model/guard.rs:315
+## 12 bundled pack files | single | now=crates/forge-packs/src/source.rs:44 | should=forge_packs::source
+   owner     crates/forge-packs/build.rs:1
+   local     crates/forge-packs/build.rs:21
+   local     crates/forge-packs/build.rs:61
+   owner     crates/forge-packs/src/source.rs:44
+   local     crates/forge-packs/src/source.rs:67
+## 13 capability trigger | single | now=crates/forge-capabilities/src/triggers.rs:92 | should=forge_capabilities::triggers
+   delegate  crates/forge-app/src/hook/runtime/mod.rs:112
+   owner     crates/forge-capabilities/data/triggers.yaml:0
+   owner     crates/forge-capabilities/src/triggers.rs:1
+   owner     crates/forge-capabilities/src/triggers.rs:15
+   owner     crates/forge-capabilities/src/triggers.rs:164
+   owner     crates/forge-capabilities/src/triggers.rs:170
+   local     crates/forge-capabilities/src/triggers.rs:193
+   owner     crates/forge-capabilities/src/triggers.rs:92
+## 14 catalogue | single | now=crates/forge-packs/src/model/items.rs:1017 | should=forge_packs::model::items
+   owner     crates/forge-packs/src/load/items/catalogue.rs:1
+   local     crates/forge-packs/src/load/items/catalogue.rs:21
+   owner     crates/forge-packs/src/model/items.rs:1017
+## 15 catalogues given after an edit | single | now=crates/forge-app/src/hook/runtime/catalogues.rs:16 | should=forge_app::hook::runtime::catalogues (entries from forge_check::catalogue)
+   owner     crates/forge-app/src/hook/decide/mod.rs:309
+   delegate  crates/forge-app/src/hook/decide/mod.rs:90
+   owner     crates/forge-app/src/hook/runtime/catalogues.rs:1
+   owner     crates/forge-app/src/hook/runtime/catalogues.rs:16
+   test      crates/forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:208
+## 16 change since the branch's start | single | now=crates/forge-check/src/change.rs:295 | should=forge_check::change
+   owner     crates/forge-check/src/change.rs:295
+   owner     crates/forge-check/src/run/base.rs:18
+   local     crates/forge-check/src/run/base.rs:220
+## 17 cleaned output of a tool run | single | now=crates/forge-tools/src/output.rs:34 | should=forge_tools::output
+   owner     crates/forge-tools/src/output.rs:34
+   owner     crates/forge-tools/src/output.rs:43
+   owner     crates/forge-tools/src/runner.rs:132
+   owner     crates/forge-tools/src/output.rs:23
+## 18 code entry | single | now=crates/forge-packs/src/model/code.rs:180 | should=forge_packs::load::code
+   local     crates/forge-packs/src/load/code.rs:15
+   local     crates/forge-packs/src/load/code.rs:30
+   owner     crates/forge-packs/src/load/code.rs:48
+   owner     crates/forge-packs/src/model/code.rs:180
+   owner     crates/forge-packs/src/wire/pack.rs:66
+## 19 command guard | single | now=crates/forge-packs/src/model/items.rs:775 | should=forge_packs::model::items
+   owner     crates/forge-packs/src/model/items.rs:775
+   owner     crates/forge-packs/src/wire/policy.rs:32
+## 20 commands a guard entry judges | single | now=crates/forge-packs/src/model/items.rs:779 | should=forge_packs::model::items (a Where-like enum: every command or these)
+   copy      crates/forge-guard/src/guard.rs:78
+   owner     crates/forge-packs/src/model/items.rs:779
+   test      crates/forge-tests/tests/forge/s04_rules/policies/guards.rs:153
+## 21 commit-time check block | single | now=crates/forge-apply/src/edit/block.rs:1 | should=forge_apply::edit::block
+   owner     crates/forge-apply/src/artifact.rs:129
+   local     crates/forge-apply/src/desired/commit.rs:39
+   owner     crates/forge-apply/src/edit/block.rs:1
+## 22 config place of a code | single | now=crates/forge-packs/src/model/support.rs:532 | should=forge_packs::model::support
+   owner     crates/forge-packs/src/model/support.rs:532
+   owner     crates/forge-packs/src/model/support.rs:540
+   local     crates/forge-packs/src/model/support.rs:541
+   owner     crates/forge-packs/src/model/tool_audit.rs:115
+   owner     crates/forge-tools/src/config/mod.rs:372
+   local     crates/forge-tools/src/config/mod.rs:362
+## 23 content atom as written | single | now=crates/forge-packs/src/load/cond.rs:269 | should=forge_packs::load::cond
+   owner     crates/forge-packs/src/load/cond.rs:269
+   owner     crates/forge-packs/src/wire/condition.rs:106
+## 24 crate description of forge-capabilities | single | now=crates/forge-capabilities/src/lib.rs:3 | should=forge_capabilities (lib.rs doc; Cargo description restates it)
+   copy      crates/forge-capabilities/Cargo.toml:3
+   owner     crates/forge-capabilities/src/lib.rs:3
+## 25 data name of an extension | single | now=crates/forge-sdk/src/registry.rs:195 | should=forge_sdk::registry (data::<T>(name) registers name and schema)
+   local     crates/forge-ecosystems/src/docker/mod.rs:19
+   local     crates/forge-extensions/src/docker/compose/services.rs:17
+   owner     crates/forge-extensions/src/docker/compose/services.rs:22
+   local     crates/forge-extensions/src/docker/nonroot.rs:13
+   owner     crates/forge-extensions/src/docker/nonroot.rs:24
+   local     crates/forge-extensions/src/docs/mentions.rs:17
+   owner     crates/forge-extensions/src/docs/mentions.rs:34
+   local     crates/forge-extensions/src/python/alembic/squawk.rs:16
+   owner     crates/forge-extensions/src/python/alembic/squawk.rs:25
+   local     crates/forge-extensions/src/python/condor.rs:37
+   owner     crates/forge-extensions/src/python/condor.rs:48
+   local     crates/forge-extensions/src/supply_chain/new_deps/mod.rs:31
+   owner     crates/forge-extensions/src/supply_chain/new_deps/mod.rs:42
+   local     crates/forge-extensions/src/terraform/tflint.rs:21
+   owner     crates/forge-extensions/src/terraform/tflint.rs:32
+   owner     crates/forge-sdk/src/registry.rs:195
+## 26 dep atom as written | single | now=crates/forge-packs/src/load/cond.rs:275 | should=forge_packs::load::cond
+   owner     crates/forge-packs/src/load/cond.rs:275
+   owner     crates/forge-packs/src/wire/condition.rs:132
+## 27 dependency a rule's tests install | single | now=crates/forge-packs/src/model/items.rs:612 | should=forge_packs::model::items
+   owner     crates/forge-packs/src/model/items.rs:612
+   owner     crates/forge-packs/src/wire/rule.rs:308
+## 28 desired state of a level | single | now=crates/forge-apply/src/desired/mod.rs:134 | should=forge_apply::desired
+   owner     crates/forge-apply/src/artifact.rs:1
+   owner     crates/forge-apply/src/artifact.rs:164
+   owner     crates/forge-apply/src/desired/mod.rs:1
+   local     crates/forge-apply/src/desired/mod.rs:124
+   owner     crates/forge-apply/src/desired/mod.rs:134
+   local     crates/forge-apply/src/desired/mod.rs:142
+   owner     crates/forge-apply/src/desired/mod.rs:78
+## 29 directory of a test project | single | now=crates/forge-core/src/world/home.rs:222 | should=forge_core::world::home
+   owner     crates/forge-app/src/pack/install.rs:24
+   owner     crates/forge-core/src/world/home.rs:222
+## 30 docker socket of this machine | single | now=crates/forge-ecosystems/src/docker/socket.rs:21 | should=forge_ecosystems::docker
+   owner     crates/forge-ecosystems/src/docker/mod.rs:1
+   owner     crates/forge-ecosystems/src/docker/mod.rs:121
+   owner     crates/forge-ecosystems/src/docker/mod.rs:132
+   local     crates/forge-ecosystems/src/docker/mod.rs:28
+   local     crates/forge-ecosystems/src/docker/mod.rs:37
+   local     crates/forge-ecosystems/src/docker/mod.rs:48
+   owner     crates/forge-ecosystems/src/docker/mod.rs:62
+   owner     crates/forge-ecosystems/src/docker/mod.rs:88
+   owner     crates/forge-ecosystems/src/docker/socket.rs:1
+   owner     crates/forge-ecosystems/src/docker/socket.rs:21
+   owner     crates/forge-ecosystems/src/docker/socket.rs:29
+   owner     crates/forge-ecosystems/src/docker/socket.rs:34
+   owner     crates/forge-ecosystems/src/docker/socket.rs:40
+## 31 download failure | single | now=crates/forge-core/src/world/http.rs:22 | should=forge_core::world::http
+   local     crates/forge-core/src/world/http.rs:61
+   owner     crates/forge-core/src/world/http.rs:22
+   owner     crates/forge-core/src/world/http.rs:25
+   owner     crates/forge-core/src/world/http.rs:28
+   owner     crates/forge-core/src/world/http.rs:31
+   owner     crates/forge-core/src/world/http.rs:34
+   owner     crates/forge-core/src/world/http.rs:37
+   owner     crates/forge-core/src/world/http.rs:40
+   owner     crates/forge-core/src/world/http.rs:43
+   owner     crates/forge-tools/src/provision.rs:154
+## 32 dry run of a setup command | single | now=crates/forge-app/src/apply/round.rs:244 | should=forge_app (apply round and remove, each its own command)
+   local     crates/forge-app/src/apply/mod.rs:33
+   local     crates/forge-app/src/apply/round.rs:123
+   owner     crates/forge-app/src/apply/round.rs:244
+   local     crates/forge-app/src/remove.rs:23
+   owner     crates/forge-app/src/remove.rs:96
+   test      crates/forge-tests/tests/forge/s10_apply/record.rs:102
+   test      crates/forge-tests/tests/forge/s10_apply/record.rs:91
+## 33 ecosystem declaration | single | now=crates/forge-packs/src/model/ecosystem.rs:16 | should=forge_packs::model::ecosystem (wire in load/eco.rs)
+   local     crates/forge-packs/src/load/eco.rs:120
+   owner     crates/forge-packs/src/load/eco.rs:129
+   local     crates/forge-packs/src/load/eco.rs:190
+   local     crates/forge-packs/src/load/eco.rs:199
+   owner     crates/forge-packs/src/load/eco.rs:205
+   owner     crates/forge-packs/src/load/eco.rs:225
+   local     crates/forge-packs/src/load/eco.rs:24
+   owner     crates/forge-packs/src/load/eco.rs:244
+   delegate  crates/forge-packs/src/load/eco.rs:306
+   owner     crates/forge-packs/src/load/eco.rs:31
+   local     crates/forge-packs/src/load/eco.rs:88
+   owner     crates/forge-packs/src/load/eco.rs:96
+   owner     crates/forge-packs/src/model/ecosystem.rs:16
+   owner     crates/forge-packs/src/model/ecosystem.rs:218
+## 34 enforcement | single | now=crates/forge-packs/src/model/items.rs:390 | should=forge_packs::model::items
+   owner     crates/forge-packs/src/load/items/enforce.rs:1
+   local     crates/forge-packs/src/load/items/rule.rs:134
+   owner     crates/forge-packs/src/model/items.rs:390
+   local     crates/forge-packs/src/model/items.rs:420
+   owner     crates/forge-packs/src/wire/rule.rs:60
+## 35 enforcement of design rules | single | now=scripts/ci/architecture.py:1 | should=scripts/ci/architecture.py + clippy.toml
+   owner     clippy.toml:1
+   owner     scripts/ci/architecture.py:1
+## 36 environment activation | single | now=crates/forge-packs/src/model/environment.rs:58 | should=forge_packs::model::environment (data) and forge_app::activate (the act)
+   delegate  crates/forge-app/src/hook/decide/mod.rs:107
+   local     crates/forge-app/src/hook/decide/mod.rs:112
+   owner     crates/forge-app/src/hook/decide/mod.rs:124
+   delegate  crates/forge-app/src/hook/runtime/mod.rs:490
+   owner     crates/forge-packs/src/model/environment.rs:58
+## 37 environment entry as written | single | now=crates/forge-packs/src/wire/ecosystem.rs:99 | should=forge_packs::wire::ecosystem (wire) -> model::environment
+   owner     crates/forge-packs/src/load/eco.rs:402
+   owner     crates/forge-packs/src/load/eco.rs:418
+   delegate  crates/forge-packs/src/model/ecosystem.rs:152
+   owner     crates/forge-packs/src/model/environment.rs:127
+   owner     crates/forge-packs/src/model/environment.rs:153
+   owner     crates/forge-packs/src/model/environment.rs:163
+   delegate  crates/forge-packs/src/model/environment.rs:35
+   owner     crates/forge-packs/src/model/environment.rs:68
+   owner     crates/forge-packs/src/model/environment.rs:95
+   owner     crates/forge-packs/src/wire/ecosystem.rs:99
+## 38 environments of a unit | single | now=crates/forge-app/src/environments.rs:59 | should=forge_app::environments
+   owner     crates/forge-app/src/environments.rs:59
+   local     crates/forge-app/src/wiring.rs:99
+   glue      crates/forge-app/src/wiring.rs:144
+   delegate  crates/forge-app/src/wiring.rs:227
+   glue      crates/forge-app/src/wiring.rs:242
+   local     crates/forge-app/src/environments.rs:32
+   owner     crates/forge-tools/src/unit.rs:16
+   delegate  crates/forge-check/src/tools.rs:34
+   glue      crates/forge-check/src/tools.rs:44
+   owner     crates/forge-tools/src/unit.rs:56
+## 39 executable a tool's sources yield | single | now=crates/forge-packs/src/load/support/tool.rs:222 | should=forge_packs::load::support::tool
+   owner     crates/forge-packs/src/load/support/tool.rs:222
+   owner     crates/forge-packs/src/model/support.rs:83
+   local     crates/forge-tools/src/resolve.rs:237
+   owner     crates/forge-tools/src/resolve.rs:251
+   owner     crates/forge-tools/src/resolve.rs:426
+   owner     crates/forge-tools/src/resolve.rs:471
+   local     crates/forge-tools/src/resolve.rs:227
+   local     crates/forge-tools/src/resolve.rs:243
+## 40 files a call changed | single | now=crates/forge-app/src/hook/decide/post.rs:28 | should=forge_app::hook::decide::post
+   owner     crates/forge-app/src/hook/decide/mod.rs:75
+   owner     crates/forge-app/src/hook/decide/post.rs:28
+   owner     crates/forge-app/src/hook/runtime/mod.rs:359
+   owner     crates/forge-app/src/hook/store.rs:327
+## 41 files a reader's operation gets | single | now=crates/forge-packs/src/model/tool_reader.rs:58 | should=forge_packs::model::tool_reader
+   owner     crates/forge-check/src/exec/action/tool.rs:174
+   owner     crates/forge-packs/src/model/tool_reader.rs:58
+   owner     crates/forge-packs/src/model/tool_reader.rs:258
+## 42 files atom as written | single | now=crates/forge-packs/src/wire/condition.rs:90 | should=forge_packs::wire::condition
+   owner     crates/forge-packs/src/load/cond.rs:261
+   owner     crates/forge-packs/src/wire/condition.rs:90
+   owner     crates/forge-packs/src/wire/condition.rs:97
+## 43 finding read from a tool | single | now=crates/forge-sdk/src/tools.rs:110 | should=forge_sdk::tools
+   owner     crates/forge-check/src/exec/action/once.rs:171
+   owner     crates/forge-sdk/src/tools.rs:110
+   owner     crates/forge-sdk/src/tools.rs:91
+   owner     crates/forge-tools/src/read/mod.rs:140
+   owner     crates/forge-tools/src/read/mod.rs:87
+## 44 forge internal entry | single | now=crates/forge-cli/src/internal.rs:18 | should=forge_cli::internal
+   delegate  crates/forge-cli/src/cli.rs:240
+   owner     crates/forge-cli/src/internal.rs:1
+   owner     crates/forge-cli/src/internal.rs:18
+   owner     crates/forge-cli/src/main.rs:263
+## 45 formatting operation of a tool | single | now=crates/forge-packs/src/load/support/versions.rs:29 | should=forge_packs::load::support::versions
+   owner     crates/forge-packs/src/load/support/versions.rs:29
+   owner     crates/forge-tools/src/format.rs:17
+## 46 git failure | single | now=crates/forge-core/src/world/git.rs:16 | should=forge_core::world::git
+   owner     crates/forge-app/src/hook/error.rs:27
+   owner     crates/forge-check/src/error.rs:11
+   owner     crates/forge-core/src/world/git.rs:16
+   owner     crates/forge-core/src/world/git.rs:25
+## 47 how a server's messages are framed | single | now=crates/forge-sdk/src/types.rs:449 | should=forge_sdk::types
+   local     crates/forge-ecosystems/src/typescript/tsserver.rs:18
+   local     crates/forge-ecosystems/src/typescript/tsserver.rs:21
+   owner     crates/forge-sdk/src/types.rs:449
+   owner     crates/forge-sdk/src/types.rs:451
+   local     crates/forge-sdk/src/types.rs:464
+   copy      crates/forge-services/src/child.rs:26
+## 48 item files found | single | now=crates/forge-packs/src/load/found.rs:13 | should=forge_packs::load::found
+   owner     crates/forge-packs/src/load/found.rs:1
+   local     crates/forge-packs/src/load/found.rs:13
+   local     crates/forge-packs/src/load/found.rs:40
+   local     crates/forge-packs/src/load/items.rs:24
+   owner     crates/forge-packs/src/load/layout.rs:33
+   local     crates/forge-packs/src/load/layout.rs:41
+   local     crates/forge-packs/src/load/layout/tree.rs:162
+   owner     crates/forge-packs/src/load/mod.rs:41
+## 49 items a role value reads | single | now=crates/forge-model/src/roles/source.rs:69 | should=forge_model::roles::source
+   owner     crates/forge-model/src/roles/source.rs:69
+   owner     crates/forge-packs/src/model/role_config.rs:102
+## 50 key atom as written | single | now=crates/forge-packs/src/model/condition.rs:312 | should=forge_packs::model::condition
+   owner     crates/forge-packs/src/model/condition.rs:200
+   owner     crates/forge-packs/src/model/condition.rs:312
+   owner     crates/forge-packs/src/model/condition.rs:338
+   owner     crates/forge-packs/src/wire/condition.rs:115
+   local     crates/forge-packs/src/model/condition.rs:377
+## 51 keys enforcement | single | now=crates/forge-packs/src/model/keys.rs:15 | should=forge_packs::model::keys
+   delegate  crates/forge-check/src/exec/keys.rs:1
+   delegate  crates/forge-check/src/exec/keys/ops.rs:1
+   local     crates/forge-packs/src/load/items/enforce.rs:155
+   local     crates/forge-packs/src/model/items.rs:465
+   owner     crates/forge-packs/src/model/keys.rs:1
+   owner     crates/forge-packs/src/model/keys.rs:15
+   local     crates/forge-packs/src/model/keys.rs:366
+   owner     crates/forge-packs/src/model/keys.rs:77
+   owner     crates/forge-packs/src/wire/rule.rs:116
+   owner     crates/forge-packs/src/wire/rule.rs:137
+## 52 language declaration as written | single | now=crates/forge-packs/src/model/ecosystem.rs:195 | should=forge_packs::model::ecosystem
+   local     crates/forge-packs/src/load/eco.rs:448
+   owner     crates/forge-packs/src/model/ecosystem.rs:195
+   owner     crates/forge-packs/src/wire/ecosystem.rs:139
+   owner     crates/forge-packs/src/wire/ecosystem.rs:153
+## 53 last turn of a session transcript | single | now=crates/forge-app/src/host/transcript.rs:80 | should=forge_app::host::transcript (reader) producing forge_capabilities::digest::LastTurn (type)
+   owner     crates/forge-app/src/host/transcript.rs:1
+   owner     crates/forge-app/src/host/transcript.rs:80
+   owner     crates/forge-capabilities/src/digest.rs:122
+## 54 launch candidate of a server | single | now=crates/forge-packs/src/model/tool_serve.rs:120 | should=forge_packs::model::tool_serve
+   glue      crates/forge-packs/src/model/tool_serve.rs:154
+   owner     crates/forge-packs/src/model/tool_serve.rs:120
+   delegate  crates/forge-services/src/launch.rs:41
+   owner     crates/forge-services/src/launch.rs:61
+   owner     crates/forge-services/src/launch.rs:81
+   owner     crates/forge-services/src/launch.rs:32
+## 55 launcher directory of a tool | single | now=crates/forge-core/src/world/home.rs:206 | should=forge_core::world::home
+   owner     crates/forge-app/src/hook/decide/mod.rs:100
+   owner     crates/forge-core/src/world/home.rs:200
+   owner     crates/forge-core/src/world/home.rs:206
+   delegate  crates/forge-app/src/hook/runtime/mod.rs:506
+## 56 linked grammars | single | now=crates/forge-sdk/src/registry.rs:285 | should=forge_sdk::registry (grammar names from the registered languages)
+   local     crates/forge-check/src/exec/astgrep.rs:19
+   owner     crates/forge-check/src/exec/astgrep.rs:22
+   delegate  crates/forge-check/src/exec/astgrep.rs:43
+   owner     crates/forge-check/src/exec/astgrep.rs:46
+   owner     crates/forge-sdk/src/registry.rs:285
+## 57 lookup of a dependency on its registry | single | now=crates/forge-extensions/src/supply_chain/new_deps/mod.rs:62 | should=forge_extensions::supply_chain::new_deps
+   owner     crates/forge-extensions/src/supply_chain/new_deps/mod.rs:111
+   local     crates/forge-extensions/src/supply_chain/new_deps/mod.rs:34
+   local     crates/forge-extensions/src/supply_chain/new_deps/mod.rs:62
+   local     crates/forge-extensions/src/supply_chain/new_deps/mod.rs:79
+   local     crates/forge-extensions/src/supply_chain/new_deps/mod.rs:87
+   local     crates/forge-extensions/src/supply_chain/new_deps/mod.rs:98
+   local     crates/forge-extensions/src/supply_chain/new_deps/npm.rs:1
+   owner     crates/forge-extensions/src/supply_chain/new_deps/npm.rs:131
+   local     crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:1
+   owner     crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:163
+## 58 merged ecosystem declarations | single | now=crates/forge-packs/src/load/eco.rs:1 | should=forge_packs::load::eco
+   local     crates/forge-packs/src/catalog.rs:107
+   owner     crates/forge-packs/src/load/eco.rs:1
+   owner     crates/forge-packs/src/model/ecosystem.rs:1
+## 59 merged pack data | single | now=crates/forge-packs/src/load/data.rs:1 | should=forge_packs::load::data
+   local     crates/forge-packs/src/catalog.rs:112
+   owner     crates/forge-packs/src/load/data.rs:1
+   local     crates/forge-packs/src/load/data.rs:18
+   local     crates/forge-packs/src/load/data.rs:21
+   local     crates/forge-packs/src/load/data.rs:24
+   local     crates/forge-packs/src/load/data.rs:49
+   owner     crates/forge-packs/src/model/support.rs:579
+## 60 module map of a crate | single | now=crates/forge-app/README.md:135 | should=crates/forge-app/README.md
+   owner     crates/forge-app/README.md:135
+   owner     crates/forge-apply/src/lib.rs:9
+   owner     crates/forge-core/README.md:10
+## 61 name a release uses for a code | single | now=crates/forge-packs/src/load/support/tool.rs:278 | should=forge_packs::load::support::tool
+   owner     crates/forge-packs/src/load/support/tool.rs:278
+   owner     crates/forge-packs/src/model/support.rs:350
+   owner     crates/forge-tools/src/ops.rs:480
+## 62 nearest manifests selecting a dir | single | now=crates/forge-model/src/roles/parts.rs:96 | should=forge_model::roles::parts
+   owner     crates/forge-model/src/roles/parts.rs:96
+   owner     crates/forge-packs/src/model/role_config.rs:59
+## 63 neutralised copies of a run | single | now=crates/forge-packs/src/model/tool_reader.rs:190 | should=forge_packs::model::tool_reader
+   owner     crates/forge-packs/src/model/tool_reader.rs:190
+   owner     crates/forge-tools/src/ops.rs:160
+   owner     crates/forge-tools/src/ops.rs:144
+## 64 no tests in library crates | single | now=.github/workflows/ci.yml:30 | should=.github/workflows/ci.yml
+   owner     .github/workflows/ci.yml:30
+   owner     design/adr/0007-tests-one-way-real-tools.md:12
+## 65 norm of a pack | single | now=crates/forge-packs/src/model/items.rs:37 | should=forge_packs::model::items
+   owner     crates/forge-packs/src/model/items.rs:37
+   owner     crates/forge-packs/src/wire/pack.rs:55
+## 66 notes file of a level | single | now=crates/forge-app/src/hook/notes.rs:45 | should=forge_core::world::home
+   owner     crates/forge-app/src/hook/notes.rs:39
+   owner     crates/forge-app/src/hook/notes.rs:45
+   owner     crates/forge-core/src/world/home.rs:244
+## 67 one apply round | single | now=crates/forge-app/src/apply/round.rs:1 | should=forge_app::apply::round
+   owner     crates/forge-app/src/apply/mod.rs:156
+   local     crates/forge-app/src/apply/mod.rs:24
+   owner     crates/forge-app/src/apply/round.rs:1
+   local     crates/forge-app/src/apply/round.rs:236
+## 68 operation reference in a tool file | single | now=crates/forge-packs/src/load/support/tool.rs:306 | should=forge_packs::load::support::tool
+   owner     crates/forge-packs/src/load/support/tool.rs:306
+   owner     crates/forge-packs/src/load/support/versions.rs:90
+## 69 operations lock-sync asks of a tool | single | now=crates/forge-check/src/functions/locks.rs:22 | should=pack data: the lock-sync rule's `with` (or the ecosystem `locks` entry) names the check and write ops; forge-packs validates them against the tool's ops at load
+   owner     crates/forge-check/src/functions/locks.rs:22
+   owner     crates/forge-check/src/functions/locks.rs:23
+   owner     packs/typescript/npm/tools/npm.yaml
+   owner     packs/typescript/pnpm/tools/pnpm.yaml
+   owner     packs/typescript/yarn/tools/yarn.yaml
+   owner     packs/typescript/bun/tools/bun.yaml:57
+   owner     packs/python/uv/tools/uv.yaml:72
+## 70 operations of a tool | single | now=crates/forge-packs/src/load/support/versions.rs:1 | should=forge_packs::load::support::versions
+   owner     crates/forge-packs/src/load/support/versions.rs:1
+   owner     crates/forge-packs/src/wire/tool.rs:131
+   owner     crates/forge-packs/src/wire/tool.rs:142
+## 71 order and cycles of pack conditions naming packs | single | now=crates/forge-model/src/activation.rs:174 | should=forge_model::activation
+   owner     crates/forge-model/src/activation.rs:174
+   owner     crates/forge-packs/src/load/packs.rs:124
+## 72 pack | single | now=crates/forge-packs/src/model/items.rs:74 | should=forge_packs::model::items
+   owner     crates/forge-packs/src/load/packs.rs:1
+   local     crates/forge-packs/src/load/packs.rs:27
+   local     crates/forge-packs/src/load/packs.rs:71
+   owner     crates/forge-packs/src/model/items.rs:74
+## 73 pack-code boundary | single | now=crates/forge-packs/src/model/code.rs:1 | should=forge_packs::model::code
+   owner     crates/forge-packs/src/load/code.rs:1
+   owner     crates/forge-packs/src/model/code.rs:1
+## 74 package pin installed by installer | single | now=crates/forge-packs/src/model/tool_provision.rs:84 | should=forge_packs::model::tool_provision
+   owner     crates/forge-packs/src/model/tool_provision.rs:84
+   owner     crates/forge-tools/src/provision.rs:363
+   delegate  crates/forge-tools/src/provision.rs:376
+   owner     crates/forge-tools/src/spec.rs:39
+## 75 pair of a file and its companion | single | now=crates/forge-check/src/exec/files/pair.rs:177 | should=forge_check::exec::files
+   owner     crates/forge-check/src/exec/files/pair.rs:177
+   owner     crates/forge-packs/src/model/files.rs:369
+## 76 performing effects | single | now=crates/forge-app/src/hook/runtime/effects.rs:15 | should=forge_app::hook::runtime::effects
+   owner     crates/forge-app/src/hook/decide/mod.rs:320
+   owner     crates/forge-app/src/hook/runtime/effects.rs:1
+   owner     crates/forge-app/src/hook/runtime/effects.rs:15
+   local     crates/forge-app/src/hook/runtime/effects.rs:37
+## 77 places an atom looks in | single | now=crates/forge-model/src/eval.rs:323 | should=forge_model::eval
+   owner     crates/forge-model/src/eval.rs:323
+   owner     crates/forge-packs/src/model/values.rs:175
+   owner     crates/forge-packs/src/model/values.rs:184
+   owner     crates/forge-packs/src/model/values.rs:187
+   local     crates/forge-packs/src/model/values.rs:195
+   local     crates/forge-packs/src/model/values.rs:201
+## 78 plain diagnostics line forms | single | now=crates/forge-packs/src/model/tool_diagnostics.rs:14 | should=forge_packs::model::tool_diagnostics
+   owner     crates/forge-packs/src/model/tool_diagnostics.rs:14
+   owner     crates/forge-packs/src/model/tool_diagnostics.rs:64
+   owner     crates/forge-tools/src/read/diagnostics.rs:22
+   owner     crates/forge-tools/src/read/diagnostics.rs:70
+   owner     crates/forge-tools/src/read/diagnostics.rs:84
+   local     crates/forge-tools/src/read/diagnostics.rs:63
+## 79 policy | single | now=crates/forge-packs/src/model/items.rs:917 | should=forge_packs::model::items
+   owner     crates/forge-packs/src/load/items/policy.rs:1
+   owner     crates/forge-packs/src/model/items.rs:901
+   owner     crates/forge-packs/src/model/items.rs:917
+## 80 provided values | single | now=crates/forge-packs/src/load/support/tool.rs:43 | should=forge_packs::load::support::tool
+   owner     crates/forge-packs/src/load/support/tool.rs:43
+   owner     crates/forge-packs/src/model/support.rs:103
+   owner     crates/forge-packs/src/model/support.rs:116
+   owner     crates/forge-packs/src/model/support.rs:129
+   owner     crates/forge-tools/src/provided.rs:22
+## 81 quiet period of a behaviour | single | now=crates/forge-guard/src/behaviour.rs:31 | should=forge_guard::behaviour over forge_packs::model::guard::Quiet
+   owner     crates/forge-guard/src/behaviour.rs:31
+   local     crates/forge-guard/src/behaviour.rs:53
+   owner     crates/forge-packs/src/model/guard.rs:302
+   test      crates/forge-tests/tests/forge/s04_rules/policies/behaviours.rs:150
+## 82 reader of an operation's output | single | now=crates/forge-packs/src/load/support/tool.rs:298 | should=forge_packs::load::support::tool
+   owner     crates/forge-packs/src/load/support/tool.rs:298
+   owner     crates/forge-packs/src/model/tool_reader.rs:531
+   owner     crates/forge-tools/src/read/mod.rs:38
+   owner     crates/forge-tools/src/read/mod.rs:159
+   owner     crates/forge-tools/src/read/mod.rs:168
+## 83 reader's line part | single | now=crates/forge-packs/src/model/tool_reader.rs:406 | should=forge_packs::model::tool_reader
+   owner     crates/forge-packs/src/model/tool_reader.rs:406
+   owner     crates/forge-packs/src/model/tool_reader.rs:421
+   owner     crates/forge-packs/src/model/tool_reader.rs:482
+   owner     crates/forge-tools/src/read/lines.rs:62
+   delegate  crates/forge-tools/src/read/lines.rs:89
+   owner     crates/forge-tools/src/read/lines.rs:120
+   owner     crates/forge-tools/src/read/lines.rs:155
+   local     crates/forge-tools/src/read/lines.rs:177
+   owner     crates/forge-tools/src/read/lines.rs:207
+   local     crates/forge-tools/src/read/lines.rs:80
+## 84 related files of a file | single | now=crates/forge-check/src/exec/files/related.rs:112 | should=forge_check::exec::files::related
+   owner     crates/forge-check/src/exec/files/related.rs:112
+   owner     crates/forge-check/src/exec/files/related.rs:122
+   owner     crates/forge-packs/src/model/files.rs:472
+## 85 report of one level | single | now=crates/forge-app/src/report/sources/mod.rs:198 | should=forge_app::report::sources
+   glue      crates/forge-app/src/status.rs:60
+   owner     crates/forge-app/src/report/sources/mod.rs:198
+   glue      crates/forge-app/src/report/mod.rs:376
+   owner     crates/forge-app/src/report/mod.rs:1
+   owner     crates/forge-app/src/report/sources/mod.rs:1
+   owner     crates/forge-app/src/status.rs:1
+## 86 report section | single | now=crates/forge-app/src/report/mod.rs:327 | should=forge_app::report
+   owner     crates/forge-app/src/report/mod.rs:327
+   owner     crates/forge-app/src/report/sources/machine.rs:1
+## 87 request part read as a type | single | now=crates/forge-sdk/src/action.rs:336 | should=forge_sdk::action (typed read of settings/with/value/data, one error per part)
+   delegate  crates/forge-extensions/src/support/mod.rs:211
+   delegate  crates/forge-extensions/src/support/mod.rs:278
+   delegate  crates/forge-extensions/src/support/mod.rs:54
+   owner     crates/forge-sdk/src/action.rs:336
+   owner     crates/forge-sdk/src/data.rs:24
+   owner     crates/forge-sdk/src/error.rs:33
+## 88 requirements on values | single | now=crates/forge-check/src/exec/keys/ops/requirements.rs:1 | should=forge_check::exec::keys::ops::requirements
+   owner     crates/forge-check/src/exec/keys/ops/requirements.rs:1
+   owner     crates/forge-check/src/exec/keys/ops/versions.rs:1
+   owner     crates/forge-check/src/exec/keys/require.rs:1
+## 89 result of a run | single | now=crates/forge-check/src/run.rs:75 | should=forge_check::run
+   owner     crates/forge-check/src/run.rs:75
+   owner     crates/forge-check/src/run/finish.rs:19
+## 90 roles kept in memory | single | now=crates/forge-model/src/memory.rs:71 | should=forge_model::memory
+   owner     crates/forge-model/src/memory.rs:71
+   owner     crates/forge-model/src/roles/index.rs:121
+   owner     crates/forge-model/src/roles/index.rs:139
+   glue      crates/forge-model/src/files.rs:154
+   glue      crates/forge-model/src/files.rs:159
+   glue      crates/forge-model/src/memory.rs:181
+   glue      crates/forge-model/src/memory.rs:186
+## 91 rule | single | now=crates/forge-packs/src/model/items.rs:636 | should=forge_packs::model::items
+   owner     crates/forge-packs/src/load/items/rule.rs:1
+   owner     crates/forge-packs/src/load/items/rule.rs:71
+   owner     crates/forge-packs/src/model/items.rs:636
+## 92 rule action | single | now=crates/forge-packs/src/model/items.rs:299 | should=forge_packs::model::items
+   local     crates/forge-check/src/exec/shell.rs:20
+   local     crates/forge-packs/src/load/items/rule.rs:14
+   owner     crates/forge-packs/src/model/items.rs:299
+   local     crates/forge-packs/src/model/items.rs:383
+   local     crates/forge-packs/src/model/items.rs:478
+   local     crates/forge-packs/src/model/items.rs:586
+   local     crates/forge-packs/src/model/items.rs:675
+   owner     crates/forge-packs/src/wire/rule.rs:225
+   owner     crates/forge-packs/src/wire/rule.rs:234
+   owner     crates/forge-packs/src/wire/rule.rs:249
+   owner     crates/forge-packs/src/wire/rule.rs:256
+## 93 rule fix | single | now=crates/forge-packs/src/model/items.rs:577 | should=forge_packs::model::items
+   local     crates/forge-packs/src/load/items/rule.rs:166
+   owner     crates/forge-packs/src/model/items.rs:577
+   owner     crates/forge-packs/src/wire/rule.rs:264
+## 94 rule scope | single | now=crates/forge-packs/src/model/items.rs:147 | should=forge_packs::model::items
+   local     crates/forge-packs/src/load/items/rule.rs:122
+   owner     crates/forge-packs/src/model/items.rs:147
+   owner     crates/forge-packs/src/model/items.rs:156
+   owner     crates/forge-packs/src/wire/rule.rs:47
+## 95 rule tests | single | now=crates/forge-packs/src/model/items.rs:593 | should=forge_packs::model::items
+   local     crates/forge-packs/src/load/items/rule.rs:186
+   owner     crates/forge-packs/src/model/items.rs:593
+   owner     crates/forge-packs/src/model/items.rs:623
+   owner     crates/forge-packs/src/wire/rule.rs:271
+   owner     crates/forge-packs/src/wire/rule.rs:282
+   owner     crates/forge-packs/src/wire/rule.rs:293
+   owner     crates/forge-packs/src/wire/rule.rs:300
+## 96 run enforcement | single | now=crates/forge-packs/src/model/items.rs:353 | should=forge_packs::model::items
+   owner     crates/forge-packs/src/model/items.rs:353
+   local     crates/forge-packs/src/model/items.rs:378
+   local     crates/forge-packs/src/model/items.rs:457
+   owner     crates/forge-packs/src/wire/rule.rs:187
+## 97 run that could not run | single | now=crates/forge-check/src/run.rs:108 | should=forge_check::run
+   owner     crates/forge-check/src/run.rs:108
+   owner     crates/forge-check/src/error.rs:8
+## 98 sandbox setting | single | now=crates/forge-packs/src/model/items.rs:808 | should=forge_packs::model::items
+   owner     crates/forge-packs/src/model/items.rs:799
+   owner     crates/forge-packs/src/model/items.rs:808
+   owner     crates/forge-packs/src/wire/policy.rs:44
+## 99 selector key read and replaced | single | now=crates/forge-app/src/apply/ask.rs:99 | should=forge_app::apply::ask (read) over forge_capabilities::store (SelectorStore::store_key)
+   owner     crates/forge-app/src/apply/ask.rs:99
+   owner     crates/forge-capabilities/src/store.rs:110
+   delegate  crates/forge-capabilities/src/store.rs:31
+   test      crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:184
+## 100 server host per repo / instance identity, sockets, lock | single | now=crates/forge-services/src/socket.rs:1 | should=forge_services (socket, lock, server)
+   owner     crates/forge-services/src/lock.rs:1
+   owner     crates/forge-services/src/socket.rs:1
+## 101 session run | single | now=crates/forge-app/src/hook/runtime/checks.rs:39 | should=forge_app::hook::runtime::checks
+   owner     crates/forge-app/src/hook/runtime/checks.rs:39
+   owner     crates/forge-app/src/hook/runtime/edits.rs:39
+   delegate  crates/forge-app/src/hook/runtime/mod.rs:288
+   delegate  crates/forge-app/src/hook/runtime/mod.rs:292
+   delegate  crates/forge-app/src/hook/runtime/mod.rs:296
+   owner     crates/forge-app/src/hook/runtime/checks.rs:19
+   owner     crates/forge-app/src/hook/runtime/checks.rs:29
+## 102 session snapshots and the outside mirror | single | now=crates/forge-app/src/hook/snapshot.rs:164 | should=forge_app::hook::snapshot
+   owner     crates/forge-app/src/hook/snapshot.rs:164
+   owner     crates/forge-app/src/hook/store.rs:172
+## 103 setup action | single | now=crates/forge-packs/src/model/items.rs:1043 | should=forge_packs::model::items
+   local     crates/forge-packs/src/load/items/setup.rs:108
+   local     crates/forge-packs/src/load/items/setup.rs:75
+   owner     crates/forge-packs/src/model/items.rs:1043
+   owner     crates/forge-packs/src/model/items.rs:1105
+   owner     crates/forge-packs/src/wire/setup.rs:42
+   owner     crates/forge-packs/src/wire/setup.rs:68
+   owner     crates/forge-packs/src/wire/setup.rs:77
+   owner     crates/forge-packs/src/wire/setup.rs:84
+   owner     crates/forge-packs/src/wire/setup.rs:92
+## 104 setup needs | single | now=crates/forge-packs/src/model/items.rs:1163 | should=forge_packs::model::items
+   owner     crates/forge-packs/src/model/items.rs:1163
+   owner     crates/forge-packs/src/model/items.rs:1173
+   owner     crates/forge-packs/src/wire/setup.rs:29
+## 105 the repository's running type service | single | now=crates/forge-services/src/types/running.rs:18 | should=forge_services::types::running
+   owner     crates/forge-sdk/src/types.rs:369
+   local     crates/forge-services/src/types/mod.rs:1
+   owner     crates/forge-services/src/types/running.rs:1
+   owner     crates/forge-services/src/types/running.rs:18
+   owner     crates/forge-services/src/types/running.rs:28
+   local     crates/forge-services/src/types/service/host.rs:1
+   local     crates/forge-services/src/types/service/host.rs:107
+   local     crates/forge-services/src/types/service/host.rs:122
+   local     crates/forge-services/src/types/service/host.rs:53
+   local     crates/forge-services/src/types/service/mod.rs:1
+## 106 this machine | single | now=crates/forge-app/src/wiring.rs:343 | should=forge_app::wiring
+   owner     crates/forge-app/src/wiring.rs:343
+   owner     crates/forge-model/src/ports.rs:143
+   owner     crates/forge-model/src/ports.rs:160
+   glue      crates/forge-app/src/wiring.rs:338
+   glue      crates/forge-model/src/ports.rs:167
+## 107 tool Forge prefers | single | now=crates/forge-packs/src/load/migrations.rs:1 | should=forge_packs::load::migrations
+   owner     crates/forge-packs/src/load/migrations.rs:1
+   owner     crates/forge-packs/src/model/items.rs:104
+   owner     crates/forge-packs/src/model/support.rs:278
+   owner     crates/forge-packs/src/model/support.rs:289
+   owner     crates/forge-packs/src/wire/pack.rs:34
+   owner     crates/forge-packs/src/wire/tool.rs:57
+## 108 tool config apply cannot plan | single | now=crates/forge-apply/src/desired/tools.rs:20 | should=forge_apply::desired::tools
+   owner     crates/forge-apply/src/desired/mod.rs:108
+   owner     crates/forge-apply/src/desired/tools.rs:20
+   owner     crates/forge-apply/src/desired/tools.rs:23
+   owner     crates/forge-apply/src/desired/tools.rs:29
+## 109 tool config load issue | single | now=crates/forge-tools/src/config/dialect.rs:53 | should=forge_tools::config::dialect
+   owner     crates/forge-tools/src/config/dialect.rs:53
+   owner     crates/forge-tools/src/config/mod.rs:239
+   owner     crates/forge-tools/src/config/mod.rs:242
+   owner     crates/forge-tools/src/config/mod.rs:250
+   owner     crates/forge-tools/src/config/mod.rs:258
+   owner     crates/forge-tools/src/config/mod.rs:266
+## 110 tool configs apply writes | single | now=crates/forge-apply/src/desired/tools.rs:1 | should=forge_apply::desired::tools
+   owner     crates/forge-apply/src/artifact.rs:142
+   local     crates/forge-apply/src/desired/mod.rs:173
+   owner     crates/forge-apply/src/desired/tools.rs:1
+   owner     crates/forge-apply/src/diff/includes.rs:1
+## 111 tool enforcement | single | now=crates/forge-packs/src/model/items.rs:244 | should=forge_packs::model::items
+   local     crates/forge-packs/src/load/items/enforce.rs:112
+   owner     crates/forge-packs/src/model/items.rs:244
+   local     crates/forge-packs/src/model/items.rs:449
+   owner     crates/forge-packs/src/wire/rule.rs:106
+## 112 tool run for pack code | single | now=crates/forge-tools/src/sdk.rs:25 | should=forge_tools::sdk (PackTools) behind forge_sdk::tools contract
+   delegate  crates/forge-extensions/src/support/tools.rs:1
+   owner     crates/forge-sdk/src/tools.rs:1
+   owner     crates/forge-sdk/src/tools.rs:156
+   owner     crates/forge-tools/src/sdk.rs:1
+   owner     crates/forge-tools/src/sdk.rs:25
+   glue      crates/forge-tools/src/sdk.rs:33
+   owner     crates/forge-tools/src/sdk.rs:43
+## 113 tool substitute | single | now=crates/forge-packs/src/load/support/tool.rs:249 | should=forge_packs::load::support::tool
+   owner     crates/forge-packs/src/load/support/tool.rs:249
+   owner     crates/forge-packs/src/model/support.rs:138
+   owner     crates/forge-packs/src/model/support.rs:147
+## 114 tool_off entry | single | now=crates/forge-packs/src/model/items.rs:48 | should=forge_packs::model::items
+   owner     crates/forge-packs/src/model/items.rs:48
+   owner     crates/forge-packs/src/wire/pack.rs:85
+## 115 tree of pack directories | single | now=crates/forge-packs/src/load/layout/tree.rs:1 | should=forge_packs::load::layout
+   local     crates/forge-app/src/pack/judge.rs:33
+   local     crates/forge-packs/src/load/layout.rs:104
+   owner     crates/forge-packs/src/load/layout.rs:93
+   owner     crates/forge-packs/src/load/layout/tree.rs:1
+   local     crates/forge-packs/src/load/layout/tree.rs:12
+   local     crates/forge-packs/src/load/layout/tree.rs:46
+   local     crates/forge-packs/src/load/layout/tree.rs:77
+   local     crates/forge-packs/src/source.rs:131
+   local     crates/forge-packs/src/source.rs:136
+   local     crates/forge-packs/src/source.rs:140
+   owner     crates/forge-packs/src/source.rs:54
+   local     crates/forge-packs/src/source.rs:61
+   local     crates/forge-packs/src/source.rs:79
+## 116 turn snapshot | single | now=crates/forge-app/src/hook/snapshot.rs:97 | should=forge_app::hook::snapshot
+   owner     crates/forge-app/src/hook/snapshot.rs:97
+   owner     crates/forge-app/src/hook/turn.rs:194
+   owner     crates/forge-app/src/hook/turn.rs:50
+   delegate  crates/forge-app/src/hook/decide/mod.rs:48
+   delegate  crates/forge-app/src/hook/runtime/mod.rs:274
+## 117 turn transitions | single | now=crates/forge-app/src/hook/turn.rs:269 | should=forge_app::hook::turn
+   owner     crates/forge-app/src/hook/turn.rs:269
+   owner     crates/forge-app/src/hook/turn.rs:363
+   copy      crates/forge-app/src/hook/decide/events.rs:148
+   copy      crates/forge-app/src/hook/turn.rs:219
+## 118 type service status | single | now=crates/forge-services/src/types/mod.rs:126 | should=forge_services::types
+   copy      crates/forge-services/src/types/client.rs:144
+   owner     crates/forge-services/src/types/mod.rs:126
+   delegate  crates/forge-services/src/types/service/connections.rs:90
+## 119 unit kind | single | now=crates/forge-model/src/eval/atoms.rs:236 | should=forge_model::eval::atoms
+   owner     crates/forge-model/src/eval/atoms.rs:236
+   owner     crates/forge-model/src/units.rs:31
+   owner     crates/forge-packs/src/model/values.rs:152
+   glue      crates/forge-model/src/units.rs:65
+## 120 units of a repository | single | now=crates/forge-app/src/wiring.rs:132 | should=forge_app::wiring
+   owner     crates/forge-app/src/wiring.rs:132
+   owner     crates/forge-model/src/units.rs:1
+   owner     crates/forge-model/src/units.rs:156
+## 121 unreadable lock in the launcher | single | now=crates/forge-launcher/src/note.rs:43 | should=forge_launcher::note
+   owner     crates/forge-launcher/src/note.rs:43
+   owner     crates/forge-launcher/src/pin.rs:18
+## 122 usage error an output shows | single | now=crates/forge-packs/src/load/support/tool.rs:263 | should=forge_packs::load::support::tool
+   owner     crates/forge-packs/src/load/support/tool.rs:263
+   owner     crates/forge-packs/src/model/support.rs:334
+   owner     crates/forge-tools/src/ops.rs:195
+   owner     crates/forge-tools/src/ops.rs:395
+   owner     crates/forge-tools/src/ops.rs:182
+## 123 use command output | single | now=crates/forge-app/src/capability.rs:27 | should=forge_app::capability (edge) over forge_capabilities::use_cmd
+   owner     crates/forge-app/src/capability.rs:1
+   owner     crates/forge-app/src/capability.rs:27
+   local     crates/forge-app/src/capability.rs:47
+   owner     crates/forge-capabilities/src/use_cmd.rs:1
+## 124 value of a fact in a unit | single | now=crates/forge-model/src/eval.rs:339 | should=forge_model::eval
+   owner     crates/forge-model/src/eval.rs:339
+   owner     crates/forge-model/src/facts.rs:302
+   owner     crates/forge-model/src/facts.rs:64
+   local     crates/forge-check/src/exec/files.rs:146
+## 125 version span of a tool | single | now=crates/forge-packs/src/load/support/versions.rs:57 | should=forge_packs::load::support::versions
+   owner     crates/forge-model/src/plan.rs:834
+   owner     crates/forge-packs/src/load/support/versions.rs:57
+   owner     crates/forge-packs/src/load/support/versions.rs:77
+   owner     crates/forge-packs/src/load/support/versions.rs:118
+   owner     crates/forge-packs/src/model/support.rs:480
+   owner     crates/forge-packs/src/model/support.rs:509
+   owner     crates/forge-packs/src/model/support.rs:259
+## 126 what every job of a run shares | single | now=crates/forge-check/src/exec/mod.rs:43 | should=forge_check::exec
+   glue      crates/forge-check/src/run.rs:191
+   local     crates/forge-check/src/run.rs:128
+   owner     crates/forge-check/src/exec/mod.rs:43
+   owner     crates/forge-check/src/run/plan.rs:22
+## 127 what items stand on | single | now=crates/forge-packs/src/load/support.rs:1 | should=forge_packs::load::support
+   local     crates/forge-packs/src/load/items.rs:43
+   owner     crates/forge-packs/src/load/support.rs:1
+   owner     crates/forge-packs/src/model/support.rs:1
+## 128 when condition | single | now=crates/forge-packs/src/model/condition.rs:1 | should=forge_packs::model::condition
+   owner     crates/forge-packs/src/load/cond.rs:1
+   owner     crates/forge-packs/src/model/condition.rs:1
+   owner     crates/forge-packs/src/wire/condition.rs:1
+   owner     crates/forge-packs/src/wire/condition.rs:16
+## 129 where a report is read from | single | now=crates/forge-packs/src/model/tool_reader.rs:367 | should=forge_packs::model::tool_reader
+   delegate  crates/forge-app/src/report/sources/mod.rs:103
+   owner     crates/forge-app/src/report/sources/mod.rs:29
+   glue      crates/forge-packs/src/model/tool_reader.rs:375
+   owner     crates/forge-packs/src/model/tool_reader.rs:367
+   owner     crates/forge-tools/src/read/json.rs:36
+   owner     crates/forge-tools/src/read/json.rs:46
+   owner     crates/forge-tools/src/read/json.rs:60
+   owner     crates/forge-tools/src/read/json.rs:89
+   owner     crates/forge-tools/src/read/json.rs:119
+   owner     crates/forge-tools/src/read/json.rs:136
+   owner     crates/forge-tools/src/read/lines.rs:102
+   owner     crates/forge-tools/src/read/lines.rs:185
+   owner     crates/forge-tools/src/read/json.rs:13
+   local     crates/forge-tools/src/read/json.rs:112
+## 130 where git runs hooks | single | now=crates/forge-app/src/pipeline.rs:131 | should=forge_core::world::git
+   owner     crates/forge-app/src/pipeline.rs:131
+   owner     crates/forge-apply/src/desired/commit.rs:25
+## 131 whether a files action can receive files | single | now=crates/forge-packs/src/model/items.rs:288 | should=forge_packs::model::items
+   local     crates/forge-packs/src/load/checks.rs:227
+   owner     crates/forge-packs/src/load/items/enforce.rs:216
+   owner     crates/forge-packs/src/model/items.rs:288
+## 132 whether a path has a role | single | now=crates/forge-guard/src/context.rs:39 | should=forge_guard::context
+   owner     crates/forge-guard/src/context.rs:39
+   owner     crates/forge-model/src/facts.rs:191
+   owner     crates/forge-model/src/roles.rs:96
+   delegate  crates/forge-app/src/hook/runtime/mod.rs:196
+   delegate  crates/forge-app/src/pack/policy.rs:41
+   local     crates/forge-check/src/exec/records.rs:135
+   local     crates/forge-extensions/src/support/mod.rs:206
+   test      crates/forge-guard/tests/guard.rs:85
+   glue      crates/forge-model/src/roles/index.rs:104
+## 133 whether a setup is proposed | single | now=crates/forge-model/src/decisions.rs:78 | should=forge_model::decisions
+   owner     crates/forge-apply/src/setup/mod.rs:1
+   owner     crates/forge-apply/src/setup/mod.rs:59
+   owner     crates/forge-apply/src/setup/propose.rs:1
+   local     crates/forge-apply/src/setup/propose.rs:202
+   local     crates/forge-apply/src/setup/propose.rs:224
+   owner     crates/forge-apply/src/setup/propose.rs:275
+   local     crates/forge-apply/src/setup/propose.rs:288
+   local     crates/forge-apply/src/setup/propose.rs:298
+   owner     crates/forge-model/src/decisions.rs:78
+   local     spec/05-norms-capabilities-setups.md:153
+   local     spec/05-norms-capabilities-setups.md:319
+   local     spec/05-norms-capabilities-setups.md:385
+## 134 whether an enforcement reads unit data | single | now=crates/forge-check/src/run/unit_data.rs:135 | should=forge_check::run::unit_data
+   owner     crates/forge-check/src/run/unit_data.rs:135
+   owner     crates/forge-packs/src/model/items.rs:545
+## 135 whether expected codes are on in effective config | single | now=crates/forge-packs/src/model/tool_audit.rs:130 | should=forge_packs::model::tool_audit
+   owner     crates/forge-app/src/audit.rs:226
+   owner     crates/forge-packs/src/model/tool_audit.rs:130
+   owner     crates/forge-packs/src/model/tool_audit.rs:144
+   owner     crates/forge-tools/src/audit.rs:147
+## 136 why a pack is active | single | now=crates/forge-app/src/report/sources/mod.rs:287 | should=forge_app::report::sources
+   owner     crates/forge-app/src/report/sources/mod.rs:287
+   owner     crates/forge-model/src/activation.rs:18
+## 137 working tree read through git | single | now=crates/forge-app/src/hook/snapshot.rs:203 | should=forge_app::hook::snapshot
+   owner     crates/forge-app/src/hook/decide/mod.rs:210
+   owner     crates/forge-app/src/hook/snapshot.rs:203
+   owner     crates/forge-app/src/hook/snapshot.rs:38
+   delegate  crates/forge-app/src/hook/decide/mod.rs:50
+   delegate  crates/forge-app/src/hook/runtime/mod.rs:280
+## 138 workspace a project root declares | single | now=crates/forge-model/src/units.rs:262 | should=forge_model::units
+   owner     crates/forge-model/src/units.rs:262
+   owner     crates/forge-packs/src/model/workspace.rs:12
+   local     crates/forge-model/src/units.rs:248
+## 139 writing the memory | single | now=crates/forge-model/src/memory.rs:192 | should=forge_model::memory
+   owner     crates/forge-model/src/files.rs:39
+   owner     crates/forge-model/src/memory.rs:192

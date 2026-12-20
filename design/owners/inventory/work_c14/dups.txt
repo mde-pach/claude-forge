@@ -1,0 +1,817 @@
+## Accept
+  crates/forge-packs/src/wire/project.rs:31  pub(crate) struct Accept {
+  crates/forge-packs/src/model/project.rs:33  pub struct Accept {
+## Action
+  crates/forge-capabilities/src/digest.rs:33  pub struct Action {
+  crates/forge-packs/src/wire/rule.rs:225  pub(crate) enum Action {
+  crates/forge-packs/src/wire/setup.rs:42  pub(crate) struct Action {
+  crates/forge-packs/src/model/items.rs:299  pub enum Action {
+## Anchor
+  crates/forge-guard/src/permission.rs:29  enum Anchor {
+  crates/forge-packs/src/model/values.rs:88  pub enum Anchor {
+## Answer
+  crates/forge-extensions/src/support/mod.rs:84  pub(crate) type Answer = Result<ActionResponse, ExtError>;
+  crates/forge-guard/src/answer.rs:68  pub enum Answer {
+  crates/forge-services/src/control.rs:36  struct Answer {
+## Args
+  crates/forge-extensions/src/support/pyast.rs:153  pub(crate) struct Args<'r> {
+  crates/forge-guard/src/line/args.rs:122  pub(crate) struct Args<'a> {
+## Asked
+  crates/forge-app/src/hook/review.rs:23  pub(crate) enum Asked<'a> {
+  crates/forge-app/src/hook/runtime/checks.rs:19  pub(crate) enum Asked<'a> {
+  crates/forge-ecosystems/src/python/types.rs:254  type Asked = (bool, HashSet<usize>, Vec<(usize, Vec<Loc>)>);
+  crates/forge-sdk/src/types.rs:342  pub struct Asked {
+## AstGrep
+  crates/forge-packs/src/wire/rule.rs:71  pub(crate) struct AstGrep {
+  crates/forge-packs/src/model/items.rs:229  pub struct AstGrep {
+## Audience
+  crates/forge-apply/src/artifact.rs:14  pub enum Audience {
+  crates/forge-model/src/decisions.rs:53  pub enum Audience {
+## Base
+  crates/forge-packs/src/model/environment.rs:163  pub struct Base {
+  crates/forge-sdk/src/action.rs:89  pub enum Base {
+## BehaviourCounts
+  crates/forge-app/src/hook/store.rs:67  pub(crate) type BehaviourCounts = BTreeMap<String, BTreeMap<RuleId, BehaviourState>>;
+  crates/forge-guard/src/guard.rs:32  pub trait BehaviourCounts {
+## Binding
+  crates/forge-model/src/decisions.rs:44  pub struct Binding {
+  crates/forge-sdk/src/types.rs:87  pub struct Binding {
+## Block
+  crates/forge-apply/src/artifact.rs:129  pub struct Block {
+  crates/forge-check/src/functions/tests.rs:67  struct Block {
+  crates/forge-packs/src/model/data.rs:109  pub enum Block {
+  crates/forge-packs/src/model/files.rs:193  pub struct Block {
+## Builder
+  crates/forge-apply/src/desired/mod.rs:124  struct Builder<'a, 'p, 'f, 'c> {
+  crates/forge-core/src/yaml.rs:80  struct Builder {
+## Built
+  crates/forge-apply/src/desired/mod.rs:134  pub struct Built {
+  crates/forge-sdk/src/registry.rs:294  pub struct Built<'a> {
+## Call
+  crates/forge-app/src/hook/event.rs:192  pub(crate) struct Call {
+  crates/forge-extensions/src/support/mod.rs:100  pub(crate) struct Call<'a> {
+  crates/forge-guard/src/line/call.rs:12  pub struct Call<'m> {
+## Candidate
+  crates/forge-check/src/outcome.rs:28  pub struct Candidate {
+  crates/forge-ecosystems/src/docker/mod.rs:48  pub struct Candidate {
+  crates/forge-packs/src/model/tool_serve.rs:120  pub enum Candidate {
+  crates/forge-sdk/src/action.rs:461  pub struct Candidate {
+## Case
+  crates/forge-packs/src/wire/catalogue.rs:49  pub(crate) struct Case {
+  crates/forge-packs/src/wire/rule.rs:293  pub(crate) enum Case {
+## Change
+  crates/forge-apply/src/change.rs:116  pub struct Change {
+  crates/forge-sdk/src/action.rs:137  pub struct Change {
+## Check
+  crates/forge-check/src/exec/files/related.rs:82  struct Check<'r, 'a> {
+  crates/forge-check/src/exec/files/forbidden.rs:45  struct Check<'r, 'a> {
+  crates/forge-check/src/run.rs:40  pub struct Check<'a, 'f, 'c> {
+  crates/forge-extensions/src/openapi/specs.rs:45  enum Check {
+## Code
+  crates/forge-ecosystems/src/typescript/tsscan/mod.rs:59  struct Code<'a> {
+  crates/forge-sdk/src/registry.rs:26  type Code: Copy;
+  crates/forge-sdk/src/registry.rs:38  pub enum Code {
+  crates/forge-sdk/src/registry.rs:56  type Code = $code;
+## CodeEntry
+  crates/forge-packs/src/model/code.rs:180  pub struct CodeEntry {
+  crates/forge-packs/src/wire/pack.rs:66  pub(crate) struct CodeEntry {
+## Codes
+  crates/forge-check/src/exec/mod.rs:301  pub(crate) enum Codes {
+  crates/forge-packs/src/wire/tool.rs:174  pub(crate) struct Codes {
+  crates/forge-packs/src/model/support.rs:361  pub struct Codes {
+  crates/forge-tools/src/ops.rs:230  pub enum Codes {
+## Command
+  crates/forge-apply/src/setup/mod.rs:48  pub struct Command {
+  crates/forge-cli/src/cli.rs:24  pub(crate) enum Command {
+  crates/forge-launcher/src/command.rs:11  pub enum Command {
+  crates/forge-packs/src/model/command.rs:465  pub struct Command {
+## Comments
+  crates/forge-check/src/exec/files/sets.rs:81  pub(super) struct Comments<'a>(Option<&'a EngineData>);
+  crates/forge-packs/src/model/data.rs:44  pub struct Comments {
+## Compiled
+  crates/forge-check/src/exec/pattern.rs:15  pub(crate) struct Compiled {
+  crates/forge-guard/src/guard.rs:91  struct Compiled {
+## Condition
+  crates/forge-packs/src/wire/condition.rs:16  pub(crate) struct Condition {
+  crates/forge-packs/src/model/condition.rs:60  pub struct Condition<T: Time> {
+## Config
+  crates/forge-apply/src/diff/includes.rs:12  struct Config<'a> {
+  crates/forge-extensions/src/python/condor.rs:253  struct Config {
+  crates/forge-packs/src/model/tool_config.rs:175  pub struct Config {
+## Content
+  crates/forge-packs/src/source.rs:26  pub enum Content {
+  crates/forge-packs/src/model/files.rs:138  pub struct Content {
+## Context
+  crates/forge-app/src/context.rs:14  pub struct Context<'a> {
+  crates/forge-ecosystems/src/docker/socket.rs:21  pub(super) struct Context {
+  crates/forge-guard/src/context.rs:47  pub struct Context<'a> {
+## Copies
+  crates/forge-app/src/hook/runtime/types.rs:142  struct Copies {
+  crates/forge-packs/src/model/tool_reader.rs:190  pub struct Copies {
+  crates/forge-tools/src/ops.rs:144  pub struct Copies {
+## Counts
+  crates/forge-app/src/report/mod.rs:30  pub struct Counts {
+  crates/forge-app/src/hook/decide/pre.rs:32  struct Counts<'a>(Option<&'a BTreeMap<RuleId, BehaviourState>>);
+  crates/forge-capabilities/src/log.rs:60  pub struct Counts {
+## Coverage
+  crates/forge-check/src/change.rs:153  pub enum Coverage {
+  crates/forge-sdk/src/action.rs:196  pub enum Coverage {
+## Ctx
+  crates/forge-app/src/hook/decide/mod.rs:389  pub(crate) struct Ctx<'a> {
+  crates/forge-packs/src/load/mod.rs:64  pub(crate) struct Ctx<'a> {
+## Data
+  crates/forge-extensions/src/docker/compose/services.rs:22  pub(crate) struct Data {
+  crates/forge-extensions/src/docs/mentions.rs:34  pub(crate) struct Data {
+  crates/forge-extensions/src/supply_chain/new_deps/mod.rs:42  pub(crate) struct Data {
+  crates/forge-packs/src/model/support.rs:579  pub struct Data {
+## DataSet
+  crates/forge-packs/src/load/data.rs:21  pub(super) type DataSet = BTreeMap<DataName, BTreeMap<String, Value>>;
+  crates/forge-sdk/src/data.rs:15  pub struct DataSet(BTreeMap<String, Value>);
+## Decision
+  crates/forge-app/src/hook/decide/mod.rs:442  pub(crate) struct Decision {
+  crates/forge-capabilities/src/select.rs:45  pub struct Decision {
+  crates/forge-launcher/src/lib.rs:105  pub enum Decision {
+  crates/forge-tests/src/selector.rs:261  pub struct Decision {
+  crates/forge-packs/src/model/project.rs:22  pub enum Decision {
+  crates/forge-packs/src/model/items.rs:688  pub enum Decision {
+## Declared
+  crates/forge-check/src/exec/action/code.rs:90  struct Declared {
+  crates/forge-model/src/ports.rs:193  pub enum Declared {
+  crates/forge-model/src/units.rs:248  struct Declared {
+  crates/forge-packs/src/model/command.rs:406  pub struct Declared {
+  crates/forge-packs/src/load/eco.rs:88  struct Declared {
+  crates/forge-sdk/src/ecosystem.rs:26  pub struct Declared {
+## DepRead
+  crates/forge-packs/src/wire/ecosystem.rs:82  pub(crate) struct DepRead {
+  crates/forge-packs/src/model/ecosystem.rs:105  pub struct DepRead {
+## DepSource
+  crates/forge-packs/src/wire/ecosystem.rs:68  pub(crate) struct DepSource {
+  crates/forge-packs/src/model/ecosystem.rs:118  pub struct DepSource {
+## DepVersion
+  crates/forge-model/src/deps.rs:21  pub enum DepVersion {
+  crates/forge-sdk/src/version.rs:12  pub enum DepVersion {
+## Dialect
+  crates/forge-core/src/glob.rs:31  pub struct Dialect {
+  crates/forge-tools/src/config/dialect.rs:102  pub trait Dialect: Sync {
+## Doc
+  crates/forge-model/src/roles/source.rs:12  pub(super) struct Doc {
+  crates/forge-services/src/types/service/docs.rs:8  struct Doc {
+  crates/forge-tests/src/yaml.rs:7  pub struct Doc(String);
+## Each
+  crates/forge-packs/src/model/role_config.rs:42  pub struct Each {
+  crates/forge-packs/src/model/support.rs:129  pub enum Each {
+  crates/forge-packs/src/model/tool_reader.rs:77  pub enum Each {
+## Ecosystem
+  crates/forge-extensions/src/supply_chain/new_deps/mod.rs:62  enum Ecosystem {
+  crates/forge-packs/src/wire/ecosystem.rs:33  pub(crate) struct Ecosystem {
+  crates/forge-packs/src/model/ecosystem.rs:16  pub struct Ecosystem {
+## Effect
+  crates/forge-app/src/hook/decide/mod.rs:320  pub(crate) enum Effect {
+  crates/forge-model/src/plan.rs:176  pub enum Effect<'c> {
+  crates/forge-services/src/lifecycle.rs:71  pub enum Effect {
+## Ended
+  crates/forge-app/src/hook/event.rs:205  pub(crate) enum Ended {
+  crates/forge-check/src/exec/action.rs:26  pub(crate) enum Ended {
+## Enforcement
+  crates/forge-packs/src/wire/rule.rs:60  pub(crate) enum Enforcement {
+  crates/forge-packs/src/model/items.rs:390  pub enum Enforcement {
+## Entry
+  crates/forge-app/src/forge_yaml.rs:17  pub(crate) enum Entry {
+  crates/forge-apply/src/artifact.rs:97  pub struct Entry {
+  crates/forge-check/src/catalogue.rs:14  pub struct Entry {
+  crates/forge-check/src/exec/files/sets.rs:23  enum Entry {
+  crates/forge-check/src/exec/keys/ops/entries.rs:15  pub(super) struct Entry {
+  crates/forge-packs/src/wire/catalogue.rs:38  pub(crate) struct Entry {
+  crates/forge-sdk/src/files.rs:21  pub struct Entry {
+  crates/forge-tests/src/fixtures.rs:415  pub struct Entry {
+  crates/forge-tools/src/versions.rs:43  struct Entry {
+## Env
+  crates/forge-core/src/world/env.rs:68  pub struct Env(Arc<Snapshot>);
+  crates/forge-packs/src/load/items.rs:43  struct Env<'a> {
+## EnvEntry
+  crates/forge-packs/src/wire/ecosystem.rs:99  pub(crate) struct EnvEntry {
+  crates/forge-packs/src/model/ecosystem.rs:152  pub struct EnvEntry {
+## Error
+  crates/forge-capabilities/src/triggers.rs:45  type Error = String;
+  crates/forge-core/src/ids.rs:171  type Error = IdError;
+  crates/forge-core/src/ids.rs:363  type Error = IdError;
+  crates/forge-packs/src/model/keys.rs:364  type Error = String;
+  crates/forge-packs/src/model/tool_serve.rs:152  type Error = forge_core::ids::IdError;
+  crates/forge-packs/src/model/command.rs:620  type Error = String;
+  crates/forge-packs/src/model/guard.rs:164  type Error = String;
+  crates/forge-packs/src/model/guard.rs:225  type Error = String;
+  crates/forge-packs/src/model/guard.rs:271  type Error = String;
+  crates/forge-packs/src/model/files.rs:71  type Error = &'static str;
+  crates/forge-packs/src/model/files.rs:211  type Error = String;
+## Errors
+  crates/forge-packs/src/wire/tool.rs:159  pub(crate) struct Errors {
+  crates/forge-packs/src/model/support.rs:393  pub struct Errors {
+## Event
+  crates/forge-services/src/mcp/proxy.rs:37  enum Event {
+  crates/forge-services/src/lifecycle.rs:48  pub enum Event {
+## Exec
+  crates/forge-check/src/exec/mod.rs:43  pub(crate) struct Exec<'a> {
+  crates/forge-packs/src/model/command.rs:292  pub struct Exec {
+## Exit
+  crates/forge-app/src/exit.rs:11  pub enum Exit {
+  crates/forge-packs/src/model/tool_reader.rs:272  pub struct Exit {
+## Fact
+  crates/forge-packs/src/wire/ecosystem.rs:49  pub(crate) struct Fact {
+  crates/forge-packs/src/model/ecosystem.rs:49  pub struct Fact {
+## Files
+  crates/forge-app/src/pack/judge.rs:33  type Files = BTreeMap<String, String>;
+  crates/forge-packs/src/model/guard.rs:217  pub struct Files {
+## FilesVia
+  crates/forge-packs/src/wire/rule.rs:204  pub(crate) enum FilesVia {
+  crates/forge-packs/src/model/items.rs:288  pub enum FilesVia {
+## Fix
+  crates/forge-packs/src/wire/rule.rs:264  pub(crate) struct Fix {
+  crates/forge-packs/src/model/items.rs:577  pub struct Fix {
+## Fixes
+  crates/forge-check/src/policy.rs:79  pub enum Fixes {
+  crates/forge-packs/src/model/tool_diagnostics.rs:46  pub struct Fixes {
+## FormInput
+  crates/forge-model/src/ports.rs:184  pub enum FormInput<'a> {
+  crates/forge-sdk/src/ecosystem.rs:19  pub struct FormInput<'a> {
+## Format
+  crates/forge-packs/src/model/tool_reader.rs:91  pub enum Format {
+  crates/forge-tools/src/format.rs:22  pub trait Format {
+## Found
+  crates/forge-app/src/environments.rs:32  pub(crate) type Found = BTreeMap<UnitId, Vec<EnvironmentRecord>>;
+  crates/forge-apply/src/edit/block.rs:15  pub(crate) struct Found {
+  crates/forge-extensions/src/kubernetes/helm/lint.rs:22  struct Found {
+  crates/forge-guard/src/decider/mod.rs:21  pub(crate) struct Found {
+  crates/forge-packs/src/load/mod.rs:41  pub(crate) struct Found {
+  crates/forge-sdk/src/types.rs:152  pub enum Found {
+  crates/forge-tools/src/resolve.rs:227  struct Found {
+## Globs
+  crates/forge-check/src/exec/files/sets.rs:34  pub(super) struct Globs {
+  crates/forge-core/src/glob.rs:193  pub struct Globs {
+## Grep
+  crates/forge-packs/src/wire/rule.rs:91  pub(crate) struct Grep {
+  crates/forge-packs/src/model/grep.rs:17  pub struct Grep {
+## Ground
+  crates/forge-check/src/base_tree.rs:40  pub(crate) struct Ground<'a> {
+  crates/forge-check/src/change.rs:206  pub(crate) struct Ground<'a> {
+## Group
+  crates/forge-check/src/exec/action/tool.rs:19  type Group = (Vec<String>, Option<(&'static str, String)>);
+  crates/forge-core/src/world/proc.rs:206  enum Group {
+  crates/forge-packs/src/model/files.rs:359  pub struct Group {
+## Guard
+  crates/forge-core/src/world/interrupt.rs:58  pub struct Guard {
+  crates/forge-guard/src/guard.rs:100  pub struct Guard {
+  crates/forge-packs/src/wire/policy.rs:32  pub(crate) struct Guard {
+  crates/forge-packs/src/model/items.rs:775  pub struct Guard {
+## Held
+  crates/forge-app/src/hook/store.rs:26  pub(crate) struct Held {
+  crates/forge-cli/src/terminal.rs:9  enum Held {
+  crates/forge-model/src/plan.rs:30  pub enum Held<'c> {
+  crates/forge-services/src/types/client.rs:74  pub struct Held(
+## Here
+  crates/forge-app/src/catalogue.rs:33  pub(crate) struct Here<'f, 'c> {
+  crates/forge-packs/src/load/items.rs:250  struct Here<'a> {
+## Hit
+  crates/forge-check/src/exec/keys/ops.rs:56  pub(crate) struct Hit {
+  crates/forge-check/src/functions/tests.rs:100  struct Hit {
+  crates/forge-check/src/exec/astgrep.rs:61  pub(crate) struct Hit {
+  crates/forge-extensions/src/python/condor.rs:91  struct Hit {
+  crates/forge-tools/src/read/mod.rs:87  pub struct Hit {
+## Identity
+  crates/forge-model/src/memory.rs:20  pub struct Identity {
+  crates/forge-tools/src/versions.rs:22  pub struct Identity(String);
+## Include
+  crates/forge-apply/src/artifact.rs:142  pub struct Include {
+  crates/forge-packs/src/model/tool_config.rs:125  pub struct Include {
+## Input
+  crates/forge-app/src/host/wire.rs:24  struct Input {
+  crates/forge-services/src/child.rs:62  pub struct Input {
+## Inputs
+  crates/forge-app/src/hook/cache.rs:325  pub(crate) enum Inputs<'a> {
+  crates/forge-apply/src/desired/mod.rs:78  pub struct Inputs<'a> {
+  crates/forge-guard/src/decider/mod.rs:35  pub(crate) struct Inputs<'a> {
+  crates/forge-packs/src/source.rs:147  pub struct Inputs {
+## Install
+  crates/forge-guard/src/decider/package.rs:21  pub struct Install<'a> {
+  crates/forge-packs/src/model/environment.rs:84  pub struct Install {
+## Installed
+  crates/forge-app/src/pack/mod.rs:148  struct Installed {
+  crates/forge-packs/src/model/command.rs:254  pub struct Installed {
+  crates/forge-packs/src/model/data.rs:83  pub enum Installed {
+  crates/forge-packs/src/model/environment.rs:12  pub struct Installed {
+## Installs
+  crates/forge-packs/src/model/tool_provision.rs:94  pub struct Installs {
+  crates/forge-packs/src/model/grep.rs:114  pub struct Installs {
+## Internal
+  crates/forge-app/src/hook/decide/mod.rs:219  pub(crate) enum Internal {
+  crates/forge-cli/src/cli.rs:240  pub(crate) enum Internal {
+## Item
+  crates/forge-app/src/hook/store.rs:97  enum Item {
+  crates/forge-ecosystems/src/type_server.rs:17  pub(crate) type Item = (usize, String, usize, usize);
+  crates/forge-ecosystems/src/typescript/tsscan/mod.rs:72  type Item = (usize, u8);
+  crates/forge-model/src/plan.rs:603  struct Item<'c> {
+  crates/forge-packs/src/issues.rs:164  type Item = &'a Issue;
+  crates/forge-tools/src/read/json.rs:13  pub struct Item {
+## Job
+  crates/forge-check/src/exec/mod.rs:254  pub(crate) struct Job<'c> {
+  crates/forge-services/src/types/service/mod.rs:51  enum Job {
+## Judge
+  crates/forge-check/src/exec/action/check.rs:69  struct Judge<'a> {
+  crates/forge-model/src/eval.rs:253  pub struct Judge<'a, 'c> {
+## Keep
+  crates/forge-capabilities/src/triggers.rs:84  struct Keep {
+  crates/forge-core/src/archive.rs:82  type Keep<'a> = dyn FnMut(&str, &mut dyn Read) -> io::Result<()> + 'a;
+## Kept
+  crates/forge-app/src/activate.rs:77  struct Kept {
+  crates/forge-model/src/memory.rs:79  struct Kept {
+## KeyAtom
+  crates/forge-packs/src/wire/condition.rs:115  pub(crate) struct KeyAtom {
+  crates/forge-packs/src/model/condition.rs:200  pub struct KeyAtom {
+## KeyPath
+  crates/forge-apply/src/place.rs:112  pub struct KeyPath(Vec<String>);
+  crates/forge-core/src/keypath.rs:56  pub struct KeyPath {
+  crates/forge-packs/src/model/values.rs:259  pub struct KeyPath(String);
+## Keys
+  crates/forge-packs/src/wire/rule.rs:116  pub(crate) struct Keys {
+  crates/forge-packs/src/model/keys.rs:15  pub struct Keys {
+## Kind
+  crates/forge-packs/src/wire/mod.rs:116  pub(crate) enum Kind {
+  crates/forge-packs/src/model/code.rs:52  pub trait Kind: sealed::Sealed + std::fmt::Debug + 'static {
+  crates/forge-packs/src/model/guard.rs:287  pub struct Kind {
+## Language
+  crates/forge-ecosystems/src/type_server.rs:20  pub(crate) trait Language: Send + Sized + 'static {
+  crates/forge-packs/src/wire/ecosystem.rs:139  pub(crate) struct Language {
+  crates/forge-packs/src/model/ecosystem.rs:195  pub struct Language {
+  crates/forge-services/src/types/config.rs:40  pub struct Language {
+## Launch
+  crates/forge-guard/src/decider/ephemeral.rs:138  struct Launch<'a, 'o> {
+  crates/forge-tools/src/launch.rs:19  pub struct Launch {
+## Layout
+  crates/forge-extensions/src/python/pytest_settings/mod.rs:49  struct Layout {
+  crates/forge-packs/src/load/layout.rs:132  pub(crate) struct Layout {
+## Level
+  crates/forge-app/src/check.rs:149  pub(crate) struct Level<'a, 'f, 'c> {
+  crates/forge-cli/src/cli.rs:87  pub(crate) struct Level {
+  crates/forge-packs/src/model/items.rs:28  pub enum Level {
+## Library
+  crates/forge-packs/src/wire/ecosystem.rs:122  pub(crate) struct Library {
+  crates/forge-packs/src/model/ecosystem.rs:171  pub struct Library {
+## Lines
+  crates/forge-check/src/change.rs:105  pub type Lines = LineRange;
+  crates/forge-check/src/exec/files/sets.rs:108  pub(super) struct Lines<'a> {
+## Loaded
+  crates/forge-app/src/project.rs:81  pub(crate) struct Loaded<'r> {
+  crates/forge-check/src/exec/keys/ops.rs:42  pub(crate) struct Loaded {
+## Location
+  crates/forge-core/src/output.rs:36  pub struct Location {
+  crates/forge-sdk/src/action.rs:429  pub enum Location {
+  crates/forge-packs/src/model/tool_config.rs:100  pub struct Location {
+## Lock
+  crates/forge-packs/src/wire/ecosystem.rs:90  pub(crate) struct Lock {
+  crates/forge-packs/src/model/ecosystem.rs:139  pub struct Lock {
+  crates/forge-packs/src/model/data.rs:22  pub struct Lock {
+## Locked
+  crates/forge-model/src/ports.rs:225  pub struct Locked {
+  crates/forge-sdk/src/ecosystem.rs:41  pub struct Locked {
+## Lookup
+  crates/forge-extensions/src/supply_chain/new_deps/mod.rs:79  enum Lookup {
+  crates/forge-packs/src/model/tool_reader.rs:302  pub struct Lookup {
+## Lsp
+  crates/forge-ecosystems/src/lsp.rs:60  pub(crate) struct Lsp {
+  crates/forge-sdk/src/lsp.rs:20  pub struct Lsp {
+  crates/forge-tests/src/lsp.rs:14  pub struct Lsp {
+## Match
+  crates/forge-core/src/keypath.rs:62  pub struct Match {
+  crates/forge-sdk/src/types.rs:98  pub struct Match {
+## Matcher
+  crates/forge-app/src/host/hooks.rs:14  enum Matcher {
+  crates/forge-core/src/glob.rs:52  enum Matcher {
+## Migration
+  crates/forge-packs/src/wire/pack.rs:34  pub(crate) struct Migration {
+  crates/forge-packs/src/model/items.rs:104  pub struct Migration {
+## Moment
+  crates/forge-guard/src/behaviour.rs:20  pub struct Moment(pub u64);
+  crates/forge-model/src/eval.rs:221  pub enum Moment<'a> {
+## Names
+  crates/forge-packs/src/model/tool_serve.rs:59  pub struct Names(pub Vec<(String, String)>);
+  crates/forge-packs/src/load/cond.rs:26  pub(crate) struct Names {
+  crates/forge-packs/src/model/files.rs:447  pub struct Names {
+## Need
+  crates/forge-packs/src/wire/tool.rs:67  pub(crate) struct Need {
+  crates/forge-packs/src/wire/rule.rs:84  pub(crate) struct Need {
+  crates/forge-packs/src/model/support.rs:372  pub struct Need {
+  crates/forge-packs/src/model/items.rs:220  pub struct Need {
+## Needs
+  crates/forge-packs/src/wire/setup.rs:29  pub(crate) struct Needs {
+  crates/forge-packs/src/model/items.rs:1163  pub struct Needs {
+## Nested
+  crates/forge-guard/src/line/walk/run.rs:150  enum Nested {
+  crates/forge-packs/src/model/command.rs:613  struct Nested {
+## Node
+  crates/forge-core/src/jsonc.rs:9  pub enum Node {
+  crates/forge-packs/src/model/condition.rs:128  pub enum Node {
+## Norm
+  crates/forge-packs/src/wire/pack.rs:55  pub(crate) struct Norm {
+  crates/forge-packs/src/model/items.rs:37  pub struct Norm {
+## Note
+  crates/forge-core/src/output.rs:273  pub struct Note {
+  crates/forge-sdk/src/action.rs:517  pub struct Note {
+## NoteKind
+  crates/forge-core/src/output.rs:191  pub enum NoteKind {
+  crates/forge-sdk/src/action.rs:487  pub enum NoteKind {
+## OneOrMany
+  crates/forge-packs/src/wire/mod.rs:38  pub(crate) enum OneOrMany<T> {
+  crates/forge-sdk/src/types.rs:20  pub enum OneOrMany<T> {
+## Operation
+  crates/forge-packs/src/wire/setup.rs:84  pub(crate) struct Operation {
+  crates/forge-packs/src/model/support.rs:172  pub struct Operation {
+## Origin
+  crates/forge-capabilities/src/error.rs:11  pub enum Origin {
+  crates/forge-check/src/outcome.rs:10  pub enum Origin {
+  crates/forge-guard/src/answer.rs:37  pub enum Origin {
+  crates/forge-packs/src/issues.rs:11  pub enum Origin {
+## Os
+  crates/forge-core/src/platform.rs:7  pub enum Os {
+  crates/forge-packs/src/model/items.rs:790  pub enum Os {
+## Out
+  crates/forge-app/src/port.rs:18  pub trait Out: Sync {
+  crates/forge-check/src/exec/keys.rs:40  struct Out {
+  crates/forge-services/src/types/service/relay.rs:26  pub(super) type Out = Arc<Mutex<UnixStream>>;
+## Outcome
+  crates/forge-app/src/writing.rs:12  pub(crate) enum Outcome {
+  crates/forge-launcher/src/lib.rs:143  pub enum Outcome {
+  crates/forge-sdk/src/action.rs:419  pub enum Outcome {
+## Overlay
+  crates/forge-apply/src/setup/propose.rs:20  struct Overlay<'a> {
+  crates/forge-ecosystems/src/type_server.rs:235  pub(crate) struct Overlay {
+## Pack
+  crates/forge-packs/src/model/items.rs:74  pub struct Pack {
+  crates/forge-tests/src/pack.rs:22  pub struct Pack {
+## Package
+  crates/forge-extensions/src/typescript/test_runners/mod.rs:49  struct Package {
+  crates/forge-packs/src/model/tool_provision.rs:147  pub struct Package {
+  crates/forge-services/src/launch.rs:32  pub struct Package {
+## Pair
+  crates/forge-check/src/exec/keys/ops.rs:115  type Pair = (Option<Match>, Option<Match>);
+  crates/forge-packs/src/model/files.rs:340  pub struct Pair {
+## Part
+  crates/forge-check/src/outcome.rs:136  pub enum Part {
+  crates/forge-capabilities/src/triggers.rs:74  enum Part {
+  crates/forge-core/src/template.rs:8  pub enum Part<'a> {
+  crates/forge-packs/src/model/role_config.rs:17  pub struct Part {
+## Pending
+  crates/forge-apply/src/diff/mod.rs:55  struct Pending {
+  crates/forge-guard/src/line/walk.rs:81  struct Pending {
+  crates/forge-sdk/src/types.rs:414  pub struct Pending(Box<dyn FnOnce() -> Result<Value, ServerError> + Send>);
+## Place
+  crates/forge-check/src/exec/keys/tree.rs:18  pub(super) struct Place {
+  crates/forge-packs/src/model/values.rs:175  pub enum Place {
+  crates/forge-services/src/server.rs:61  pub struct Place {
+## Placement
+  crates/forge-model/src/plan.rs:61  pub enum Placement<'c> {
+  crates/forge-packs/src/model/files.rs:413  pub enum Placement {
+## Places
+  crates/forge-capabilities/src/digest.rs:79  pub struct Places<'a> {
+  crates/forge-packs/src/model/values.rs:184  pub struct Places(Vec<Place>);
+## Plan
+  crates/forge-model/src/plan.rs:353  pub struct Plan<'f, 'c> {
+  crates/forge-packs/src/model/condition.rs:41  pub enum Plan {}
+## Planned
+  crates/forge-check/src/run.rs:145  struct Planned<'c> {
+  crates/forge-extensions/src/typescript/test_runners/mod.rs:145  struct Planned<'v> {
+## Plugin
+  crates/forge-extensions/src/python/pytest_settings/mod.rs:69  struct Plugin {
+  crates/forge-extensions/src/terraform/tflint.rs:47  struct Plugin {
+## Ports
+  crates/forge-app/src/hook/decide/mod.rs:36  pub(crate) trait Ports {
+  crates/forge-sdk/src/ports.rs:15  pub struct Ports<'a> {
+## Preferred
+  crates/forge-packs/src/wire/tool.rs:57  pub(crate) struct Preferred {
+  crates/forge-packs/src/model/support.rs:289  pub struct Preferred {
+## Prepared
+  crates/forge-app/src/pipeline.rs:158  pub(crate) struct Prepared {
+  crates/forge-app/src/pack/mod.rs:155  struct Prepared<'r> {
+  crates/forge-services/src/types/service/host.rs:30  pub type Prepared = BTreeMap<String, Result<TypesConfig, String>>;
+## Project
+  crates/forge-app/src/hook/scope.rs:22  pub(crate) struct Project {
+  crates/forge-tests/src/project.rs:40  pub struct Project {
+## Prompt
+  crates/forge-app/src/port.rs:75  pub trait Prompt: Sync {
+  crates/forge-app/src/hook/event.rs:249  pub(crate) enum Prompt {
+## Protocol
+  crates/forge-capabilities/src/config.rs:22  pub enum Protocol {
+  crates/forge-ecosystems/src/lsp.rs:21  pub(crate) trait Protocol: Send {
+## Provenance
+  crates/forge-packs/src/model/mod.rs:83  pub struct Provenance {
+  crates/forge-tools/src/resolve.rs:34  pub enum Provenance {
+## Publish
+  crates/forge-packs/src/wire/ecosystem.rs:130  pub(crate) struct Publish {
+  crates/forge-packs/src/model/ecosystem.rs:182  pub struct Publish {
+## Question
+  crates/forge-app/src/port.rs:45  pub enum Question<'a> {
+  crates/forge-sdk/src/types.rs:54  pub enum Question {
+## Raw
+  crates/forge-check/src/exec/keys/ops/entries.rs:22  type Raw = (String, Value);
+  crates/forge-core/src/ini.rs:106  type Raw = Vec<(String, Vec<String>)>;
+  crates/forge-guard/src/line/walk.rs:65  pub(crate) struct Raw {
+## Reach
+  crates/forge-ecosystems/src/python/reach.rs:21  pub(super) struct Reach {
+  crates/forge-packs/src/model/items.rs:988  pub enum Reach {
+## Read
+  crates/forge-app/src/catalogue.rs:132  pub(crate) type Read<'a> = &'a dyn Fn(&str) -> Option<String>;
+  crates/forge-app/src/environments.rs:49  pub(crate) struct Read {
+  crates/forge-guard/src/matcher.rs:127  struct Read<'a> {
+  crates/forge-model/src/roles/parts.rs:20  type Read = BTreeMap<String, Vec<String>>;
+## Reader
+  crates/forge-apply/src/record.rs:242  struct Reader<'a> {
+  crates/forge-core/src/ini.rs:109  struct Reader {
+  crates/forge-extensions/src/typescript/prisma_drops.rs:50  struct Reader {
+  crates/forge-packs/src/wire/mod.rs:220  pub(crate) struct Reader {
+  crates/forge-packs/src/model/tool_reader.rs:531  pub struct Reader {
+## Reading
+  crates/forge-app/src/host/transcript.rs:39  struct Reading {
+  crates/forge-check/src/exec/action.rs:91  pub(crate) enum Reading {
+  crates/forge-guard/src/line/mod.rs:171  pub enum Reading {
+  crates/forge-tools/src/read/json.rs:112  struct Reading<'a> {
+## Reason
+  crates/forge-guard/src/answer.rs:12  pub struct Reason {
+  crates/forge-model/src/eval.rs:62  pub enum Reason<'c> {
+## Record
+  crates/forge-check/src/exec/records.rs:47  struct Record {
+  crates/forge-apply/src/record.rs:128  pub struct Record {
+## Recorded
+  crates/forge-app/src/forge_yaml.rs:46  pub(crate) enum Recorded {
+  crates/forge-apply/src/record.rs:66  pub enum Recorded {
+## Refusal
+  crates/forge-app/src/hook/cache.rs:66  pub(crate) struct Refusal {
+  crates/forge-launcher/src/lib.rs:128  pub enum Refusal {
+  crates/forge-services/src/lifecycle.rs:84  pub enum Refusal {
+  crates/forge-tools/src/ops.rs:41  pub enum Refusal {
+## Rename
+  crates/forge-packs/src/wire/tool.rs:189  pub(crate) struct Rename {
+  crates/forge-packs/src/model/support.rs:350  pub struct Rename {
+## Replacement
+  crates/forge-app/src/hook/event.rs:172  pub(crate) struct Replacement {
+  crates/forge-model/src/plan.rs:39  pub struct Replacement {
+## Reply
+  crates/forge-app/src/port.rs:63  pub enum Reply {
+  crates/forge-app/src/hook/decide/agents.rs:25  enum Reply {
+  crates/forge-tests/src/http.rs:47  pub struct Reply {
+## Report
+  crates/forge-app/src/report/mod.rs:376  pub struct Report(pub Vec<Section>);
+  crates/forge-packs/src/model/files.rs:329  pub enum Report {
+## Request
+  crates/forge-check/src/change.rs:65  pub enum Request {
+  crates/forge-capabilities/src/triggers.rs:130  pub struct Request {
+  crates/forge-services/src/types/mod.rs:42  pub enum Request {
+  crates/forge-tests/src/http.rs:25  pub struct Request {
+## Requirement
+  crates/forge-ecosystems/src/python/requirements.rs:82  pub(super) struct Requirement {
+  crates/forge-packs/src/model/keys.rs:312  pub enum Requirement {
+## Resolution
+  crates/forge-services/src/launch.rs:15  pub struct Resolution<'a, 'w> {
+  crates/forge-tools/src/resolve.rs:221  pub type Resolution = Result<ResolvedTool, Unavailable>;
+## Resolved
+  crates/forge-extensions/src/python/drf_permissions.rs:224  struct Resolved {
+  crates/forge-model/src/deps.rs:133  type Resolved = BTreeMap<EcosystemId, BTreeMap<String, (String, String)>>;
+## ResolvedTool
+  crates/forge-sdk/src/action.rs:233  pub struct ResolvedTool {
+  crates/forge-tools/src/resolve.rs:51  pub struct ResolvedTool {
+## Response
+  crates/forge-app/src/hook/response.rs:41  pub(crate) enum Response {
+  crates/forge-services/src/types/mod.rs:153  pub struct Response {
+## RoleChange
+  crates/forge-packs/src/wire/project.rs:43  pub(crate) struct RoleChange {
+  crates/forge-packs/src/model/project.rs:46  pub enum RoleChange {
+## Root
+  crates/forge-apply/src/place.rs:15  pub enum Root {
+  crates/forge-extensions/src/support/pyast.rs:12  pub(crate) type Root = AstGrep<StrDoc<Python>>;
+## Row
+  crates/forge-app/src/host/hooks.rs:35  struct Row {
+  crates/forge-cli/src/tour.rs:44  enum Row {
+## RuleTests
+  crates/forge-packs/src/wire/rule.rs:271  pub(crate) struct RuleTests {
+  crates/forge-packs/src/model/items.rs:623  pub struct RuleTests {
+## Run
+  crates/forge-extensions/src/supply_chain/new_deps/mod.rs:87  struct Run<'c> {
+  crates/forge-packs/src/wire/rule.rs:187  pub(crate) struct Run {
+  crates/forge-packs/src/model/condition.rs:45  pub enum Run {}
+  crates/forge-tests/src/run.rs:187  pub struct Run {
+## Running
+  crates/forge-services/src/start.rs:42  pub struct Running {
+  crates/forge-services/src/types/running.rs:18  pub struct Running {
+  crates/forge-tests/src/process.rs:115  pub struct Running {
+## Runtime
+  crates/forge-apply/src/artifact.rs:157  pub struct Runtime {
+  crates/forge-packs/src/model/tool_provision.rs:84  pub struct Runtime {
+  crates/forge-services/src/lifecycle.rs:110  pub trait Runtime {
+## SandboxEntry
+  crates/forge-packs/src/wire/policy.rs:44  pub(crate) struct SandboxEntry {
+  crates/forge-packs/src/model/items.rs:808  pub struct SandboxEntry {
+## SandboxValue
+  crates/forge-packs/src/model/items.rs:799  pub enum SandboxValue {
+  crates/forge-sdk/src/sandbox.rs:19  pub enum SandboxValue {
+## SandboxValues
+  crates/forge-apply/src/desired/mod.rs:71  pub trait SandboxValues {
+  crates/forge-ecosystems/src/docker/mod.rs:28  pub struct SandboxValues {
+## Scope
+  crates/forge-app/src/check.rs:32  pub enum Scope {
+  crates/forge-app/src/hook/scope.rs:59  pub(crate) struct Scope {
+  crates/forge-guard/src/line/walk.rs:88  enum Scope {
+  crates/forge-packs/src/wire/catalogue.rs:30  pub(crate) struct Scope {
+  crates/forge-packs/src/wire/rule.rs:47  pub(crate) struct Scope {
+  crates/forge-packs/src/model/items.rs:156  pub struct Scope {
+## Scratch
+  crates/forge-check/src/scratch.rs:9  pub(crate) struct Scratch {
+  crates/forge-packs/src/model/items.rs:138  pub enum Scratch {
+## Script
+  crates/forge-check/src/exec/shell.rs:20  pub(crate) struct Script<'a> {
+  crates/forge-tests/src/selector.rs:61  struct Script {
+## Sealed
+  crates/forge-packs/src/model/code.rs:48  pub trait Sealed {}
+  crates/forge-packs/src/model/condition.rs:30  pub trait Sealed {}
+## Seen
+  crates/forge-model/src/memory.rs:62  struct Seen {
+  crates/forge-guard/src/decider/ephemeral.rs:20  enum Seen {
+  crates/forge-model/src/eval.rs:110  pub enum Seen {
+## Sel
+  crates/forge-check/src/exec/files/sets.rs:166  pub(super) struct Sel<'a> {
+  crates/forge-core/src/keypath.rs:25  enum Sel {
+## Served
+  crates/forge-packs/src/model/support.rs:195  pub struct Served {
+  crates/forge-tests/src/serve.rs:20  pub struct Served<'p> {
+## Server
+  crates/forge-app/src/hook/cache.rs:75  pub(crate) struct Server {
+  crates/forge-apply/src/desired/mod.rs:55  pub struct Server {
+  crates/forge-ecosystems/src/python/types.rs:55  type Server = Lsp;
+  crates/forge-ecosystems/src/typescript/types.rs:147  type Server = dyn TsProtocol;
+  crates/forge-ecosystems/src/type_server.rs:22  type Server: Protocol + ?Sized;
+## Service
+  crates/forge-app/src/hook/runtime/types.rs:36  struct Service {
+  crates/forge-services/src/types/service/mod.rs:81  struct Service<'w> {
+## Session
+  crates/forge-services/src/mcp/proxy.rs:132  struct Session {
+  crates/forge-tests/src/session.rs:25  pub struct Session<'p> {
+## Settings
+  crates/forge-app/src/hook/decide/mod.rs:232  pub struct Settings {
+  crates/forge-apply/src/diff/entries.rs:12  struct Settings<'a> {
+  crates/forge-extensions/src/docker/compose/services.rs:143  pub(super) struct Settings {
+  crates/forge-extensions/src/python/pytest_settings/file.rs:44  pub(super) struct Settings {
+  crates/forge-extensions/src/support/env_template.rs:39  pub(crate) struct Settings {
+  crates/forge-services/src/mcp/mod.rs:48  pub struct Settings {
+## SettingsFile
+  crates/forge-apply/src/place.rs:141  pub enum SettingsFile {
+  crates/forge-extensions/src/python/pytest_settings/file.rs:14  pub(super) enum SettingsFile {
+## Setup
+  crates/forge-extensions/src/support/mod.rs:251  pub(crate) struct Setup<'a> {
+  crates/forge-packs/src/model/items.rs:1124  pub struct Setup {
+## SetupFile
+  crates/forge-extensions/src/typescript/test_runners/mod.rs:94  struct SetupFile {
+  crates/forge-packs/src/wire/setup.rs:13  pub(crate) struct SetupFile {
+## Severity
+  crates/forge-core/src/output.rs:17  pub enum Severity {
+  crates/forge-sdk/src/action.rs:27  pub enum Severity {
+  crates/forge-packs/src/model/items.rs:126  pub enum Severity {
+## Shared
+  crates/forge-app/src/pack/mod.rs:169  struct Shared<'d> {
+  crates/forge-services/src/types/service/connections.rs:67  pub(super) struct Shared {
+## Shell
+  crates/forge-packs/src/model/command.rs:583  struct Shell {
+  crates/forge-packs/src/model/data.rs:119  pub enum Shell {
+## Side
+  crates/forge-check/src/exec/keys/tree.rs:54  pub(super) enum Side {
+  crates/forge-extensions/src/docs/mentions.rs:71  enum Side {
+## Signal
+  crates/forge-packs/src/wire/ecosystem.rs:57  pub(crate) struct Signal {
+  crates/forge-packs/src/model/ecosystem.rs:90  pub struct Signal {
+  crates/forge-tests/src/process.rs:19  pub enum Signal {
+## Skip
+  crates/forge-check/src/outcome.rs:37  pub enum Skip {
+  crates/forge-packs/src/model/tool_reader.rs:290  pub struct Skip {
+## Slot
+  crates/forge-services/src/types/service/mod.rs:65  struct Slot {
+  crates/forge-sdk/src/error.rs:9  pub enum Slot {
+## Source
+  crates/forge-guard/src/decider/package.rs:40  pub enum Source {
+  crates/forge-packs/src/model/role_config.rs:77  pub struct Source {
+  crates/forge-packs/src/model/tool_reader.rs:343  pub enum Source {
+## Sources
+  crates/forge-app/src/report/sources/mod.rs:29  pub(crate) struct Sources<'a, 'f, 'c> {
+  crates/forge-packs/src/model/tool_audit.rs:161  pub struct Sources {
+## Spec
+  crates/forge-guard/src/permission.rs:42  enum Spec {
+  crates/forge-sdk/src/types.rs:39  pub struct Spec {
+## Stage
+  crates/forge-cli/src/tour.rs:36  enum Stage {
+  crates/forge-extensions/src/docker/nonroot.rs:30  struct Stage {
+  crates/forge-guard/src/line/mod.rs:103  pub struct Stage {
+## Statement
+  crates/forge-capabilities/src/selector.rs:47  pub struct Statement {
+  crates/forge-extensions/src/typescript/prisma_drops.rs:56  struct Statement {
+## Status
+  crates/forge-app/src/hook/snapshot.rs:25  pub(crate) struct Status {
+  crates/forge-services/src/types/mod.rs:126  pub struct Status {
+## Stdin
+  crates/forge-core/src/world/proc.rs:45  pub enum Stdin {
+  crates/forge-packs/src/model/command.rs:455  pub struct Stdin {
+## Step
+  crates/forge-cli/src/tour.rs:54  enum Step {
+  crates/forge-packs/src/model/role_config.rs:130  pub enum Step {
+  crates/forge-packs/src/model/items.rs:552  pub enum Step {
+## Subject
+  crates/forge-app/src/audit.rs:76  struct Subject<'a> {
+  crates/forge-packs/src/load/checks.rs:20  pub(crate) struct Subject<'a> {
+## Substitute
+  crates/forge-packs/src/wire/tool.rs:123  pub(crate) struct Substitute {
+  crates/forge-packs/src/model/support.rs:147  pub struct Substitute {
+## Switch
+  crates/forge-core/src/world/env.rs:41  pub enum Switch {
+  crates/forge-packs/src/model/keys.rs:238  pub struct Switch {
+## Tally
+  crates/forge-app/src/check.rs:320  struct Tally<'r> {
+  crates/forge-app/src/pack/test.rs:107  struct Tally {
+## Target
+  crates/forge-app/src/project.rs:28  pub enum Target {
+  crates/forge-extensions/src/typescript/prisma_drops.rs:22  enum Target {
+  crates/forge-sdk/src/action.rs:395  type Target = UnitRequest;
+  crates/forge-sdk/src/setup.rs:23  type Target = UnitRequest;
+## Terminal
+  crates/forge-app/src/port.rs:36  pub enum Terminal {
+  crates/forge-app/src/hook/decide/mod.rs:251  pub enum Terminal {
+  crates/forge-tests/src/terminal.rs:28  pub struct Terminal {
+## TestDep
+  crates/forge-packs/src/wire/rule.rs:308  pub(crate) struct TestDep {
+  crates/forge-packs/src/model/items.rs:612  pub struct TestDep {
+## TestEdits
+  crates/forge-app/src/hook/decide/mod.rs:190  pub(crate) struct TestEdits {
+  crates/forge-check/src/policy.rs:32  pub enum TestEdits {
+## Tool
+  crates/forge-app/src/hook/event.rs:85  pub(crate) enum Tool {
+  crates/forge-packs/src/model/support.rs:414  pub struct Tool {
+## ToolAnswer
+  crates/forge-app/src/hook/cache.rs:114  pub(crate) struct ToolAnswer {
+  crates/forge-sdk/src/tools.rs:143  pub enum ToolAnswer {
+## ToolCall
+  crates/forge-guard/src/behaviour.rs:64  pub struct ToolCall<'a> {
+  crates/forge-sdk/src/tools.rs:27  pub struct ToolCall {
+  crates/forge-tests/src/session.rs:37  pub struct ToolCall {
+## ToolOff
+  crates/forge-packs/src/wire/pack.rs:85  pub(crate) struct ToolOff {
+  crates/forge-packs/src/model/items.rs:48  pub struct ToolOff {
+## Tools
+  crates/forge-check/src/tools.rs:13  pub trait Tools: Sync {
+  crates/forge-sdk/src/tools.rs:154  pub trait Tools: fmt::Debug {
+## ToolsConfigured
+  crates/forge-app/src/wiring.rs:364  pub struct ToolsConfigured<'a> {
+  crates/forge-app/src/hook/runtime/planning.rs:244  struct ToolsConfigured<'s> {
+## Tree
+  crates/forge-check/src/exec/files.rs:25  pub(super) struct Tree<'a> {
+  crates/forge-check/src/exec/keys/tree.rs:60  pub(super) struct Tree<'e> {
+## Trigger
+  crates/forge-capabilities/src/triggers.rs:92  pub struct Trigger {
+  crates/forge-sdk/src/action.rs:70  pub enum Trigger {
+## UnitView
+  crates/forge-tools/src/unit.rs:48  pub trait UnitView {
+  crates/forge-services/src/types/service/connections.rs:61  pub(super) struct UnitView {
+## Usage
+  crates/forge-packs/src/wire/tool.rs:166  pub(crate) struct Usage {
+  crates/forge-packs/src/model/support.rs:334  pub enum Usage {
+## Use
+  crates/forge-extensions/src/docker/compose/advice.rs:20  enum Use {
+  crates/forge-extensions/src/python/condor.rs:73  enum Use {
+## Verdict
+  crates/forge-app/src/hook/response.rs:32  pub(crate) struct Verdict {
+  crates/forge-capabilities/src/select.rs:36  pub enum Verdict {
+  crates/forge-guard/src/answer.rs:55  pub struct Verdict {
+  crates/forge-model/src/eval.rs:51  pub struct Verdict<'c> {
+  crates/forge-sdk/src/types.rs:115  pub enum Verdict {
+## Versions
+  crates/forge-packs/src/wire/tool.rs:131  pub(crate) struct Versions {
+  crates/forge-packs/src/model/support.rs:323  pub struct Versions {
+## Way
+  crates/forge-check/src/exec/keys/ops/values.rs:30  pub(crate) enum Way {
+  crates/forge-packs/src/model/environment.rs:95  pub enum Way {
+## When
+  crates/forge-extensions/src/typescript/public_api.rs:63  enum When {
+  crates/forge-model/src/plan.rs:612  enum When<'c> {
+## Wire
+  crates/forge-apply/src/record.rs:160  struct Wire {
+  crates/forge-sdk/src/types.rs:449  pub trait Wire: Send + Sync {
+## With
+  crates/forge-extensions/src/python/alembic/squawk.rs:37  struct With {
+  crates/forge-extensions/src/supply_chain/new_deps/mod.rs:70  struct With {
+  crates/forge-extensions/src/kubernetes/manifests.rs:26  struct With {
+  crates/forge-extensions/src/openapi/specs.rs:37  struct With {
+## Work
+  crates/forge-app/src/pack/test.rs:182  type Work<'w, T> = dyn Fn(T, &dyn Fn(CaseLine)) + Sync + 'w;
+  crates/forge-check/src/exec/mod.rs:227  pub(crate) enum Work<'c> {
+## WriteError
+  crates/forge-apply/src/write.rs:34  pub enum WriteError {
+  crates/forge-core/src/fs.rs:11  pub struct WriteError {
+## Written
+  crates/forge-app/src/audit.rs:267  struct Written {
+  crates/forge-apply/src/desired/norms.rs:26  pub struct Written(Vec<(String, String)>);
+  crates/forge-apply/src/write.rs:25  pub struct Written {
+  crates/forge-packs/src/model/tool_reader.rs:167  pub struct Written {
+## WrittenFile
+  crates/forge-sdk/src/ecosystem.rs:189  pub struct WrittenFile {
+  crates/forge-packs/src/model/tool_reader.rs:156  struct WrittenFile {

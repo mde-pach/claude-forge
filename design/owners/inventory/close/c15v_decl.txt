@@ -1,0 +1,494 @@
+crates/forge-extensions/src/lib.rs:75:pub fn register(r: &mut Registry) {
+crates/forge-extensions/src/terraform/tflint.rs:21:pub(crate) const DATA: &str = "tflint";
+crates/forge-extensions/src/terraform/tflint.rs:24:const TFLINT: &str = "tflint";
+crates/forge-extensions/src/terraform/tflint.rs:27:const LOCK: &str = ".terraform.lock.hcl";
+crates/forge-extensions/src/terraform/tflint.rs:32:pub(crate) struct TflintData {
+crates/forge-extensions/src/terraform/tflint.rs:47:struct Plugin {
+crates/forge-extensions/src/terraform/tflint.rs:55:struct Ruleset<'a> {
+crates/forge-extensions/src/terraform/tflint.rs:63:    fn fill(&self, template: &str) -> String {
+crates/forge-extensions/src/terraform/tflint.rs:71:pub(crate) fn check(call: &Call<'_>) -> Answer {
+crates/forge-extensions/src/terraform/tflint.rs:115:fn lock_texts(call: &Call<'_>, dirs: &BTreeSet<&str>) -> Result<Vec<String>, ExtError> {
+crates/forge-extensions/src/terraform/tflint.rs:134:fn used<'d>(call: &Call<'_>, data: &'d TflintData, locks: &[String]) -> Result<Vec<Ruleset<'d>>, ExtError> {
+crates/forge-extensions/src/terraform/tflint.rs:155:fn create_dir(dir: &Path) -> Result<(), ExtError> {
+crates/forge-extensions/src/docker/compose/advice.rs:16:const COMPOSE: &str = "compose";
+crates/forge-extensions/src/docker/compose/advice.rs:20:enum Use {
+crates/forge-extensions/src/docker/compose/advice.rs:29:pub(crate) fn check(call: &Call<'_>) -> Answer {
+crates/forge-extensions/src/docker/compose/advice.rs:63:fn at_first(call: &Call<'_>, message: String) -> Candidate {
+crates/forge-extensions/src/docker/compose/advice.rs:71:fn usage(call: &Call<'_>, lang: &TestLanguage, tests: &[String]) -> Result<Use, ExtError> {
+crates/forge-extensions/src/docker/nonroot.rs:13:pub(crate) const DATA: &str = "docker";
+crates/forge-extensions/src/docker/nonroot.rs:16:const DOCKERFILE: &str = "dockerfile";
+crates/forge-extensions/src/docker/nonroot.rs:19:const MAX_HOPS: usize = 50;
+crates/forge-extensions/src/docker/nonroot.rs:24:pub(crate) struct DockerData {
+crates/forge-extensions/src/docker/nonroot.rs:30:struct Stage {
+crates/forge-extensions/src/docker/nonroot.rs:36:pub(crate) fn check(call: &Call<'_>) -> Answer {
+crates/forge-extensions/src/docker/nonroot.rs:52:fn judge(call: &Call<'_>, file: &str, stages: &[Stage], exempt: &Regex) -> Option<Candidate> {
+crates/forge-extensions/src/docker/nonroot.rs:78:fn stages(text: &str) -> Vec<Stage> {
+crates/forge-extensions/src/docker/nonroot.rs:108:fn records(text: &str) -> Vec<String> {
+crates/forge-extensions/src/python/env_example.rs:10:pub(crate) fn check(call: &Call<'_>) -> Answer {
+crates/forge-extensions/src/python/env_example.rs:15:const SETTINGS: Settings = Settings { fits: |text| text.contains("BaseSettings"), fields };
+crates/forge-extensions/src/python/env_example.rs:18:struct BodyLine {
+crates/forge-extensions/src/python/env_example.rs:27:fn fields(text: &str) -> Vec<Field> {
+crates/forge-extensions/src/python/env_example.rs:63:fn body_lines(lines: &[&str]) -> Vec<BodyLine> {
+crates/forge-extensions/src/python/env_example.rs:92:fn default_of(rest: &str) -> Default {
+crates/forge-extensions/src/python/condor.rs:37:pub(crate) const DATA: &str = "condor";
+crates/forge-extensions/src/python/condor.rs:40:const CONDOR: &str = "condor";
+crates/forge-extensions/src/python/condor.rs:43:const UNUSED_HINT: &str = "use it where the request needs it, otherwise remove it. If it is used dynamically (a framework hook, an entry point), ask the user.";
+crates/forge-extensions/src/python/condor.rs:48:pub(crate) struct CondorData {
+crates/forge-extensions/src/python/condor.rs:64:struct LeftTo {
+crates/forge-extensions/src/python/condor.rs:73:enum Use {
+crates/forge-extensions/src/python/condor.rs:82:enum Nesting {
+crates/forge-extensions/src/python/condor.rs:91:struct Hit {
+crates/forge-extensions/src/python/condor.rs:102:    fn private(&self) -> bool {
+crates/forge-extensions/src/python/condor.rs:108:    fn blocks(&self, used: Use) -> bool {
+crates/forge-extensions/src/python/condor.rs:120:    fn text(&self) -> String {
+crates/forge-extensions/src/python/condor.rs:131:    fn path(&self) -> &str {
+crates/forge-extensions/src/python/condor.rs:135:    fn key(&self) -> String {
+crates/forge-extensions/src/python/condor.rs:139:    fn line(&self) -> u32 {
+crates/forge-extensions/src/python/condor.rs:144:pub(crate) fn check(call: &Call<'_>) -> Answer {
+crates/forge-extensions/src/python/condor.rs:192:fn in_scope(call: &Call<'_>, path: &str) -> bool {
+crates/forge-extensions/src/python/condor.rs:204:fn is_source(f: &str) -> bool {
+crates/forge-extensions/src/python/condor.rs:210:fn shadows(call: &Call<'_>, change: &Change, skip: &[String]) -> Result<Vec<String>, ExtError> {
+crates/forge-extensions/src/python/condor.rs:234:fn scan(call: &Call<'_>, args: Vec<String>) -> Result<Vec<Hit>, ExtError> {
+crates/forge-extensions/src/python/condor.rs:253:struct Config {
+crates/forge-extensions/src/python/condor.rs:260:    fn read(pyproject: Option<String>, tables: &[String]) -> Config {
+crates/forge-extensions/src/python/condor.rs:278:    fn args(&self, root: &Path, skip: &[String]) -> Vec<String> {
+crates/forge-extensions/src/python/condor.rs:302:fn in_class_body(source: &str, line: u32) -> bool {
+crates/forge-extensions/src/python/condor.rs:334:fn library(unit: &FileView) -> Result<Use, ExtError> {
+crates/forge-extensions/src/python/condor.rs:341:fn publishes(doc: &Value) -> bool {
+crates/forge-extensions/src/python/import_linter.rs:20:const TOOL: &str = "lint-imports";
+crates/forge-extensions/src/python/import_linter.rs:23:const TOOL_CACHES: &str = "tool-caches";
+crates/forge-extensions/src/python/import_linter.rs:26:const EXIT_KEPT: i32 = 0;
+crates/forge-extensions/src/python/import_linter.rs:27:const EXIT_BROKEN: i32 = 1;
+crates/forge-extensions/src/python/import_linter.rs:31:fn contracts(place: &ConfigPlace, text: &str) -> String {
+crates/forge-extensions/src/python/import_linter.rs:48:struct Link {
+crates/forge-extensions/src/python/import_linter.rs:56:struct Chain {
+crates/forge-extensions/src/python/import_linter.rs:65:    fn text(&self) -> String {
+crates/forge-extensions/src/python/import_linter.rs:75:    fn message(&self) -> String {
+crates/forge-extensions/src/python/import_linter.rs:87:struct Broken {
+crates/forge-extensions/src/python/import_linter.rs:95:struct PlacedChain {
+crates/forge-extensions/src/python/import_linter.rs:104:    fn path(&self) -> &str {
+crates/forge-extensions/src/python/import_linter.rs:108:    fn about(&self) -> Vec<&str> {
+crates/forge-extensions/src/python/import_linter.rs:112:    fn key(&self) -> String {
+crates/forge-extensions/src/python/import_linter.rs:116:    fn line(&self) -> u32 {
+crates/forge-extensions/src/python/import_linter.rs:121:pub(crate) fn check(call: &Call<'_>) -> Answer {
+crates/forge-extensions/src/python/import_linter.rs:175:fn lint(call: &Call<'_>, dir: RunDir) -> Result<Passed, ExtError> {
+crates/forge-extensions/src/python/import_linter.rs:180:fn report(out: &Passed) -> Option<Broken> {
+crates/forge-extensions/src/python/import_linter.rs:185:fn base_entries(
+crates/forge-extensions/src/python/import_linter.rs:202:fn located(c: &PlacedChain, message: String, call: &Call<'_>) -> Candidate {
+crates/forge-extensions/src/python/import_linter.rs:211:fn place(call: &Call<'_>, py: &[String], chain: Chain) -> PlacedChain {
+crates/forge-extensions/src/python/import_linter.rs:223:fn contracts_changed(call: &Call<'_>) -> Result<bool, ExtError> {
+crates/forge-extensions/src/python/import_linter.rs:236:fn module_file(files: &[String], module: &str) -> Option<String> {
+crates/forge-extensions/src/python/import_linter.rs:248:fn dependency(entry: &str) -> String {
+crates/forge-extensions/src/python/import_linter.rs:256:fn link_lines(text: &str) -> Vec<u32> {
+crates/forge-extensions/src/python/import_linter.rs:261:fn parse(text: &str) -> Option<Broken> {
+crates/forge-extensions/src/python/pinned_requirements.rs:10:pub(crate) fn check(call: &Call<'_>) -> Answer {
+crates/forge-extensions/src/python/pinned_requirements.rs:38:fn unpinned_requirement(line: &str) -> bool {
+crates/forge-extensions/src/python/pinned_requirements.rs:44:enum Pinning {
+crates/forge-extensions/src/python/pinned_requirements.rs:54:fn requirements_pinning(text: &str) -> Pinning {
+crates/forge-extensions/src/docker/compose/setup.rs:20:struct Value {
+crates/forge-extensions/src/docker/compose/setup.rs:32:struct Modules {
+crates/forge-extensions/src/docker/compose/setup.rs:47:pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
+crates/forge-extensions/src/python/pytest_settings/file.rs:14:pub(super) enum SettingsFile {
+crates/forge-extensions/src/python/pytest_settings/file.rs:25:pub(super) enum TomlForm {
+crates/forge-extensions/src/python/pytest_settings/file.rs:33:    pub(super) fn path(&self) -> &str {
+crates/forge-extensions/src/python/pytest_settings/file.rs:44:pub(super) struct Settings {
+crates/forge-extensions/src/python/pytest_settings/file.rs:54:    pub(super) fn has_opt(&self, name: &str) -> bool {
+crates/forge-extensions/src/python/pytest_settings/file.rs:59:    pub(super) fn disables(&self, layout: &Layout, plugin: &str) -> bool {
+crates/forge-extensions/src/python/pytest_settings/file.rs:70:    pub(super) fn has_key(&self, key: &str) -> bool {
+crates/forge-extensions/src/python/pytest_settings/file.rs:74:    fn key_true(&self, key: &str) -> bool {
+crates/forge-extensions/src/python/pytest_settings/file.rs:79:    pub(super) fn has(&self, set: &Forms) -> bool {
+crates/forge-extensions/src/python/pytest_settings/file.rs:88:pub(super) fn read_settings(setup: &Setup<'_>, tool: &str, layout: &Layout) -> Result<Option<Settings>, ExtError> {
+crates/forge-extensions/src/python/pytest_settings/file.rs:111:fn place_settings(p: &ConfigPlace, text: &str, layout: &Layout) -> ControlFlow<Option<Settings>> {
+crates/forge-extensions/src/python/pytest_settings/file.rs:140:fn settings(opts: &serde_json::Map<String, serde_json::Value>, file: SettingsFile, layout: &Layout) -> Settings {
+crates/forge-extensions/src/python/pytest_settings/file.rs:168:fn toml_options(t: &mut toml_edit::Table, form: TomlForm, key: &str, options: &[String]) -> Option<()> {
+crates/forge-extensions/src/python/pytest_settings/file.rs:203:fn ini_section(text: &str, section: &str) -> Option<(usize, usize)> {
+crates/forge-extensions/src/python/pytest_settings/file.rs:213:fn ini_keys(lines: &[&str], head: usize, end: usize) -> Vec<(String, usize, usize)> {
+crates/forge-extensions/src/python/pytest_settings/file.rs:229:pub(super) fn with_settings(text: &str, cfg: &Settings, layout: &Layout, want: &Want) -> Option<String> {
+crates/forge-extensions/src/python/pytest_settings/file.rs:240:fn ini_with(text: &str, section: &str, layout: &Layout, want: &Want) -> Option<String> {
+crates/forge-extensions/src/python/pytest_settings/file.rs:268:fn toml_with(text: &str, table: &str, form: TomlForm, layout: &Layout, want: &Want) -> Option<String> {
+crates/forge-extensions/src/docker/compose/services.rs:17:pub(crate) const DATA: &str = "compose-services";
+crates/forge-extensions/src/docker/compose/services.rs:22:pub(crate) struct Data {
+crates/forge-extensions/src/docker/compose/services.rs:35:pub(super) struct Compose {
+crates/forge-extensions/src/docker/compose/services.rs:45:pub(super) enum Image {
+crates/forge-extensions/src/docker/compose/services.rs:59:    fn name(&self) -> &str {
+crates/forge-extensions/src/docker/compose/services.rs:65:    fn contains(&self) -> Option<&str> {
+crates/forge-extensions/src/docker/compose/services.rs:73:    fn matches(&self, image: &str) -> bool {
+crates/forge-extensions/src/docker/compose/services.rs:83:pub(super) struct Testcontainers {
+crates/forge-extensions/src/docker/compose/services.rs:95:pub(super) struct TestLanguage {
+crates/forge-extensions/src/docker/compose/services.rs:123:    pub(super) fn is_testcontainers(&self, name: &str) -> bool {
+crates/forge-extensions/src/docker/compose/services.rs:133:pub(super) struct ComposeService {
+crates/forge-extensions/src/docker/compose/services.rs:143:pub(super) struct Settings {
+crates/forge-extensions/src/docker/compose/services.rs:152:    pub(super) fn third_party_services(&self, text: &str, settings: &Settings) -> Vec<ComposeService> {
+crates/forge-extensions/src/docker/compose/services.rs:175:    pub(super) fn used_by<'s>(
+crates/forge-extensions/src/docker/compose/services.rs:192:    pub(super) fn module_of(&self, image: &str) -> Option<&str> {
+crates/forge-extensions/src/docker/compose/services.rs:202:fn image_repository(image: &str) -> String {
+crates/forge-extensions/src/docker/compose/services.rs:218:fn merged(service: &Value) -> Map<String, Value> {
+crates/forge-extensions/src/python/alembic/fk_index.rs:13:pub(crate) fn check(call: &Call<'_>) -> Answer {
+crates/forge-extensions/src/python/alembic/fk_index.rs:35:fn unindexed(body: &[String], first: usize) -> Vec<(String, u32)> {
+crates/forge-extensions/src/python/alembic/fk_index.rs:57:struct Columns {
+crates/forge-extensions/src/python/alembic/fk_index.rs:63:    fn foreign_key(&mut self, col: String, line: u32) {
+crates/forge-extensions/src/python/alembic/fk_index.rs:70:    fn read(&mut self, name: &str, args: &str, line: u32) {
+crates/forge-extensions/src/python/alembic/fk_index.rs:93:fn sql_indexed(s: &str) -> Vec<String> {
+crates/forge-extensions/src/python/alembic/fk_index.rs:107:enum Strings {
+crates/forge-extensions/src/python/alembic/fk_index.rs:115:fn strings(t: &str, which: Strings) -> Vec<String> {
+crates/forge-extensions/src/python/alembic/fk_index.rs:124:fn close_of(s: &[u8], p: usize) -> usize {
+crates/forge-extensions/src/python/alembic/fk_index.rs:156:fn first_list(t: &str) -> &str {
+crates/forge-extensions/src/python/alembic/fk_index.rs:165:fn function_body(text: &str, name: &str) -> Option<(Vec<String>, usize)> {
+crates/forge-extensions/src/python/public_api.rs:20:const TEST_FILES: &str = "test-files";
+crates/forge-extensions/src/python/public_api.rs:23:const MAJOR: &str = "if the removal is intended for a major version, ask the user to accept this change";
+crates/forge-extensions/src/python/public_api.rs:26:const CATEGORIES: &[&str] = &["DeprecationWarning", "FutureWarning", "PendingDeprecationWarning"];
+crates/forge-extensions/src/python/public_api.rs:28:pub(crate) fn check(call: &Call<'_>) -> Answer {
+crates/forge-extensions/src/python/public_api.rs:67:fn deleted(call: &Call<'_>, path: &str, base_all: &BTreeSet<String>) -> Option<Candidate> {
+crates/forge-extensions/src/python/public_api.rs:81:fn project_trees(call: &Call<'_>) -> Result<Vec<Root>, ExtError> {
+crates/forge-extensions/src/python/public_api.rs:92:fn with_all(text: &str) -> Option<(Root, BTreeSet<String>)> {
+crates/forge-extensions/src/python/public_api.rs:99:fn dunder_all(tree: &N) -> Option<BTreeSet<String>> {
+crates/forge-extensions/src/python/public_api.rs:118:fn all_call(st: &N) -> Vec<String> {
+crates/forge-extensions/src/python/public_api.rs:135:fn last_of(n: &N) -> String {
+crates/forge-extensions/src/python/public_api.rs:140:struct Index {
+crates/forge-extensions/src/python/public_api.rs:146:    fn new(trees: &[Root]) -> Index {
+crates/forge-extensions/src/python/public_api.rs:165:    fn category(&self, node: &N, func: Option<&N>) -> bool {
+crates/forge-extensions/src/python/public_api.rs:179:    fn is_deprecated_decorator(&self, node: &N) -> bool {
+crates/forge-extensions/src/python/public_api.rs:188:    fn warn_call(&self, node: &N, func: Option<&N>) -> bool {
+crates/forge-extensions/src/python/public_api.rs:202:    fn warns_deprecation(&self, node: &N, func: Option<&N>) -> bool {
+crates/forge-extensions/src/python/public_api.rs:218:    fn warns(&self, node: &N) -> bool {
+crates/forge-extensions/src/python/public_api.rs:220:        const HOOKS: &[&str] = &["__init__", "__new__", "__init_subclass__", "__post_init__"];
+crates/forge-extensions/src/python/public_api.rs:236:    fn decorated(&self, node: &N) -> bool {
+crates/forge-extensions/src/python/public_api.rs:242:fn names_string(node: &N, name: &str) -> bool {
+crates/forge-extensions/src/python/public_api.rs:247:fn shimmed(ix: &Index, tree: &N, name: &str) -> bool {
+crates/forge-extensions/src/python/public_api.rs:264:fn assigned<'r>(st: &N<'r>, target: impl Fn(&str) -> bool) -> Option<N<'r>> {
+crates/forge-extensions/src/python/public_api.rs:270:pub(super) fn python_files(call: &Call<'_>) -> Vec<String> {
+crates/forge-extensions/src/python/drf_permissions.rs:23:const TEST_FILES: &str = "test-files";
+crates/forge-extensions/src/python/drf_permissions.rs:26:const HINT: &str = "Set permission_classes on the view (IsAuthenticated, or the project's permission), or a restrictive REST_FRAMEWORK DEFAULT_PERMISSION_CLASSES in settings; a public endpoint is the user's call";
+crates/forge-extensions/src/python/drf_permissions.rs:28:pub(crate) fn check(call: &Call<'_>) -> Answer {
+crates/forge-extensions/src/python/drf_permissions.rs:59:fn unguarded(classes: &Classes<'_>, node: &N) -> Option<String> {
+crates/forge-extensions/src/python/drf_permissions.rs:60:    const OPEN: &str = "and the settings Django runs with set no DEFAULT_PERMISSION_CLASSES other than AllowAny, so DRF lets anyone call it";
+crates/forge-extensions/src/python/drf_permissions.rs:72:struct Parsed<'t> {
+crates/forge-extensions/src/python/drf_permissions.rs:78:    fn read(call: &Call<'_>, files: &[String], is_test: &'t dyn Fn(&str) -> bool) -> Result<Parsed<'t>, ExtError> {
+crates/forge-extensions/src/python/drf_permissions.rs:88:    fn get(&self, p: &str) -> Option<N<'_>> {
+crates/forge-extensions/src/python/drf_permissions.rs:94:fn settings_modules(parsed: &Parsed<'_>, files: &[String]) -> Vec<String> {
+crates/forge-extensions/src/python/drf_permissions.rs:116:fn entry_settings(parsed: &Parsed<'_>, path: &str) -> Vec<String> {
+crates/forge-extensions/src/python/drf_permissions.rs:127:fn settings_module(node: &N) -> Option<String> {
+crates/forge-extensions/src/python/drf_permissions.rs:137:fn module_files(base: &str, module: &str) -> [String; 2] {
+crates/forge-extensions/src/python/drf_permissions.rs:143:fn star_imports(path: &str, tree: &N, files: &[String]) -> Vec<String> {
+crates/forge-extensions/src/python/drf_permissions.rs:155:fn imported(pkg: &str, m: &N, files: &[String]) -> Vec<String> {
+crates/forge-extensions/src/python/drf_permissions.rs:172:fn default_is_restricted(parsed: &Parsed<'_>, files: &[String]) -> bool {
+crates/forge-extensions/src/python/drf_permissions.rs:191:fn permission_values<'a>(node: &N<'a>) -> Vec<N<'a>> {
+crates/forge-extensions/src/python/drf_permissions.rs:206:fn restricted(v: &N) -> bool {
+crates/forge-extensions/src/python/drf_permissions.rs:216:fn list<'a>(v: &N<'a>) -> Option<Vec<N<'a>>> {
+crates/forge-extensions/src/python/drf_permissions.rs:224:struct Resolved {
+crates/forge-extensions/src/python/drf_permissions.rs:231:fn declares(cls: &N) -> Option<bool> {
+crates/forge-extensions/src/python/drf_permissions.rs:243:struct Classes<'p> {
+crates/forge-extensions/src/python/drf_permissions.rs:248:    fn new(parsed: &'p Parsed<'_>, files: &[String]) -> Classes<'p> {
+crates/forge-extensions/src/python/drf_permissions.rs:262:    fn resolve(&self, cls: &N, seen: &mut HashSet<(usize, usize)>) -> Resolved {
+crates/forge-extensions/src/typescript/prisma_drops.rs:15:const MIGRATION_SQL: &str = "prisma-migration-sql";
+crates/forge-extensions/src/typescript/prisma_drops.rs:18:type Cols = Vec<(String, String)>;
+crates/forge-extensions/src/typescript/prisma_drops.rs:22:enum Target {
+crates/forge-extensions/src/typescript/prisma_drops.rs:30:struct Dropped {
+crates/forge-extensions/src/typescript/prisma_drops.rs:36:pub(crate) fn check(call: &Call<'_>) -> Answer {
+crates/forge-extensions/src/typescript/prisma_drops.rs:50:struct Reader {
+crates/forge-extensions/src/typescript/prisma_drops.rs:56:struct Statement {
+crates/forge-extensions/src/typescript/prisma_drops.rs:63:struct File<'f> {
+crates/forge-extensions/src/typescript/prisma_drops.rs:71:    fn report(&self, found: &mut Vec<Candidate>, line: usize, message: String) {
+crates/forge-extensions/src/typescript/prisma_drops.rs:80:    fn file(&mut self, call: &Call<'_>, path: &str, target: Target, text: &str) {
+crates/forge-extensions/src/typescript/prisma_drops.rs:91:    fn statement(&mut self, file: &mut File<'_>, s: &Statement) {
+crates/forge-extensions/src/typescript/prisma_drops.rs:111:    fn alter(&mut self, file: &mut File<'_>, s: &Statement, u: &str) {
+crates/forge-extensions/src/typescript/prisma_drops.rs:163:fn statements(text: &str) -> Vec<Statement> {
+crates/forge-extensions/src/typescript/prisma_drops.rs:184:fn code_of<'l>(raw: &'l str, in_comment: &mut bool) -> Option<&'l str> {
+crates/forge-extensions/src/typescript/prisma_drops.rs:199:fn unquote(t: &str) -> String {
+crates/forge-extensions/src/typescript/prisma_drops.rs:204:fn name_after(stmt: &str, prefix: &regex::Regex) -> String {
+crates/forge-extensions/src/typescript/prisma_drops.rs:214:fn columns(stmt: &str) -> Cols {
+crates/forge-extensions/src/python/pytest_settings/mod.rs:24:const ECOSYSTEM: &str = "pypi";
+crates/forge-extensions/src/python/pytest_settings/mod.rs:28:struct SettingsValue {
+crates/forge-extensions/src/python/pytest_settings/mod.rs:49:struct Layout {
+crates/forge-extensions/src/python/pytest_settings/mod.rs:60:struct PluginOff {
+crates/forge-extensions/src/python/pytest_settings/mod.rs:69:struct Plugin {
+crates/forge-extensions/src/python/pytest_settings/mod.rs:91:struct Strict {
+crates/forge-extensions/src/python/pytest_settings/mod.rs:101:struct Forms {
+crates/forge-extensions/src/python/pytest_settings/mod.rs:112:enum Setting {
+crates/forge-extensions/src/python/pytest_settings/mod.rs:118:    fn of(v: &serde_json::Value) -> Option<Setting> {
+crates/forge-extensions/src/python/pytest_settings/mod.rs:122:    fn text(self) -> String {
+crates/forge-extensions/src/python/pytest_settings/mod.rs:132:struct Want {
+crates/forge-extensions/src/python/pytest_settings/mod.rs:138:    fn is_empty(&self) -> bool {
+crates/forge-extensions/src/python/pytest_settings/mod.rs:143:    fn plugin(&mut self, p: &Plugin, local: bool) -> Result<(), ExtError> {
+crates/forge-extensions/src/python/pytest_settings/mod.rs:159:    fn names(&self) -> Vec<String> {
+crates/forge-extensions/src/python/pytest_settings/mod.rs:166:    fn set_in(&self, cfg: &Settings) -> bool {
+crates/forge-extensions/src/python/pytest_settings/mod.rs:170:    fn brings(&self) -> Brings {
+crates/forge-extensions/src/python/pytest_settings/mod.rs:177:enum Brings {
+crates/forge-extensions/src/python/pytest_settings/mod.rs:184:pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
+crates/forge-extensions/src/python/pytest_settings/mod.rs:226:fn proposal(packages: Vec<DevPackage>, edit: Option<(String, FileEdit)>) -> SetupResponse {
+crates/forge-extensions/src/python/whole.rs:20:pub(super) trait Located {
+crates/forge-extensions/src/python/whole.rs:22:    fn path(&self) -> &str;
+crates/forge-extensions/src/python/whole.rs:24:    fn about(&self) -> Vec<&str> {
+crates/forge-extensions/src/python/whole.rs:28:    fn key(&self) -> String;
+crates/forge-extensions/src/python/whole.rs:30:    fn line(&self) -> u32;
+crates/forge-extensions/src/python/whole.rs:34:pub(super) fn touches<T: Located>(f: &T, changed: &dyn Fn(&str) -> bool) -> bool {
+crates/forge-extensions/src/python/whole.rs:40:pub(super) fn counted<T: Located + Clone>(
+crates/forge-extensions/src/python/whole.rs:70:fn beyond_base<'t, T: Located>(found: Vec<&'t T>, base_n: &mut BTreeMap<(String, String), usize>) -> Vec<&'t T> {
+crates/forge-extensions/src/python/whole.rs:91:pub(super) fn role_dirs(call: &Call<'_>, roles: &[String]) -> Result<Vec<String>, ExtError> {
+crates/forge-extensions/src/python/whole.rs:105:pub(super) fn base_tree(
+crates/forge-extensions/src/python/alembic/mod.rs:12:const MIGRATIONS: &str = "alembic-migrations";
+crates/forge-extensions/src/python/alembic/mod.rs:15:fn quoted_ids(s: &str) -> Vec<String> {
+crates/forge-extensions/src/python/alembic/mod.rs:20:fn revision_of(text: &str) -> Option<String> {
+crates/forge-extensions/src/python/alembic/mod.rs:25:fn down_revision_of(text: &str) -> String {
+crates/forge-extensions/src/python/alembic/mod.rs:33:fn targets(call: &Call<'_>) -> Result<Vec<String>, ExtError> {
+crates/forge-extensions/src/python/alembic/mod.rs:44:fn heads(call: &Call<'_>, revisions: &[String]) -> Result<Vec<String>, ExtError> {
+crates/forge-extensions/src/python/alembic/squawk.rs:16:pub(crate) const DATA: &str = "squawk";
+crates/forge-extensions/src/python/alembic/squawk.rs:19:const ALEMBIC: &str = "alembic";
+crates/forge-extensions/src/python/alembic/squawk.rs:20:const SQUAWK: &str = "squawk";
+crates/forge-extensions/src/python/alembic/squawk.rs:25:pub(crate) struct SquawkData {
+crates/forge-extensions/src/python/alembic/squawk.rs:37:struct With {
+crates/forge-extensions/src/python/alembic/squawk.rs:46:enum Revisions {
+crates/forge-extensions/src/python/alembic/squawk.rs:54:pub(crate) fn check(call: &Call<'_>) -> Answer {
+crates/forge-extensions/src/python/alembic/squawk.rs:98:fn range(text: &str) -> Option<String> {
+crates/forge-extensions/src/typescript/public_api.rs:15:const TEST_FILES: &str = "test-files";
+crates/forge-extensions/src/typescript/public_api.rs:18:const MAJOR: &str = "if the removal is intended for a major version, ask the user to accept this change";
+crates/forge-extensions/src/typescript/public_api.rs:21:const SOURCE: &[&str] = &[".ts", ".tsx", ".mts", ".cts", ".js", ".mjs", ".jsx"];
+crates/forge-extensions/src/typescript/public_api.rs:23:pub(crate) fn check(call: &Call<'_>) -> Answer {
+crates/forge-extensions/src/typescript/public_api.rs:63:enum When {
+crates/forge-extensions/src/typescript/public_api.rs:73:struct Export {
+crates/forge-extensions/src/typescript/public_api.rs:84:    fn aliases(&self, exports: &HashMap<&str, &Export>) -> bool {
+crates/forge-extensions/src/typescript/public_api.rs:90:struct Js<'c> {
+crates/forge-extensions/src/typescript/public_api.rs:95:    fn exists(&self, p: &str) -> bool {
+crates/forge-extensions/src/typescript/public_api.rs:99:    fn read(&self, p: &str, when: When) -> Result<Option<String>, ExtError> {
+crates/forge-extensions/src/typescript/public_api.rs:107:    fn entries(&self, pkg: &Value) -> Vec<String> {
+crates/forge-extensions/src/typescript/public_api.rs:108:        fn walk(v: &Value, out: &mut Vec<String>) {
+crates/forge-extensions/src/typescript/public_api.rs:131:    fn resolve(&self, from: &str, spec: &str) -> Option<String> {
+crates/forge-extensions/src/typescript/public_api.rs:146:    fn exports_of(
+crates/forge-extensions/src/typescript/public_api.rs:176:    fn documented(&self, e: &Export) -> Result<bool, ExtError> {
+crates/forge-extensions/src/typescript/public_api.rs:186:    fn deprecated_doc(&self, file: &str, at: usize) -> Result<bool, ExtError> {
+crates/forge-extensions/src/typescript/public_api.rs:199:fn add(out: &mut Vec<(String, Export)>, name: String, e: Export) {
+crates/forge-extensions/src/typescript/public_api.rs:207:fn sources_of(p: &str) -> Vec<String> {
+crates/forge-extensions/src/typescript/public_api.rs:220:struct Module<'f> {
+crates/forge-extensions/src/typescript/public_api.rs:226:    fn export(&self, offset: usize, at: Option<usize>, spec: Option<usize>, of: Option<String>) -> Export {
+crates/forge-extensions/src/typescript/public_api.rs:231:    fn declared(&self) -> Vec<(String, Export)> {
+crates/forge-extensions/src/typescript/public_api.rs:250:    fn defaults(&self) -> Vec<(String, Export)> {
+crates/forge-extensions/src/typescript/public_api.rs:256:    fn listed(&self) -> Vec<(String, Export)> {
+crates/forge-extensions/src/typescript/public_api.rs:283:    fn namespaces(&self) -> Vec<(String, Export)> {
+crates/forge-extensions/src/typescript/public_api.rs:292:fn line_at(text: &str, index: usize) -> usize {
+crates/forge-extensions/src/typescript/public_api.rs:297:fn strip_comments(t: &str) -> String {
+crates/forge-extensions/src/typescript/env_example.rs:8:pub(crate) fn check(call: &Call<'_>) -> Answer {
+crates/forge-extensions/src/typescript/env_example.rs:13:const SETTINGS: Settings = Settings {
+crates/forge-extensions/src/typescript/env_example.rs:20:fn fields(text: &str) -> Vec<Field> {
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:31:pub(crate) const DATA: &str = "new-deps";
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:34:const BODY_LIMIT: u64 = 256 * 1024 * 1024;
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:37:const DAY: u64 = 86_400;
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:42:pub(crate) struct Data {
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:50:struct RegistryData {
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:62:enum Ecosystem {
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:70:struct With {
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:79:enum Lookup {
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:87:struct Run<'c> {
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:98:    fn get(&self, url: &str) -> Lookup {
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:111:    fn look_up(
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:132:    fn recent(&self, at: u64) -> bool {
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:137:pub(crate) fn check(call: &Call<'_>) -> Answer {
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:169:fn changed_named<'c>(call: &'c Call<'_>, name: &'c str) -> impl Iterator<Item = &'c String> + 'c {
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:176:fn line_of(text: &str, pat: impl Fn(&str) -> bool) -> u32 {
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:181:fn table<'v>(m: &'v Map<String, Value>, key: &str) -> &'v Map<String, Value> {
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:182:    static EMPTY: std::sync::LazyLock<Map<String, Value>> = std::sync::LazyLock::new(Map::new);
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:189:fn days_half_even(secs: u64) -> u64 {
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:199:fn days_half_up(secs: u64) -> u64 {
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:205:fn parse_iso8601(s: &str) -> Option<u64> {
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:222:fn date_of(secs: u64) -> String {
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:227:fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:237:fn civil_from_days(z: i64) -> (i64, i64, i64) {
+crates/forge-extensions/src/typescript/snapshot_stale.rs:16:const HINT: &str = "Output-producing code changed but its snapshots did not: run the snapshot tests with inputs that exercise the new output and update them.";
+crates/forge-extensions/src/typescript/snapshot_stale.rs:19:const MAX_SHOWN: usize = 10;
+crates/forge-extensions/src/typescript/snapshot_stale.rs:22:const TESTS: &str = "js-test-files";
+crates/forge-extensions/src/typescript/snapshot_stale.rs:25:const TYPE_CONTEXT: &[&str] = &[
+crates/forge-extensions/src/typescript/snapshot_stale.rs:34:pub(crate) fn check(call: &Call<'_>) -> Answer {
+crates/forge-extensions/src/typescript/snapshot_stale.rs:71:fn importers<'s>(
+crates/forge-extensions/src/typescript/snapshot_stale.rs:102:fn stem(p: &str) -> String {
+crates/forge-extensions/src/typescript/snapshot_stale.rs:108:fn output_values_added(text: &str, added: &[LineRange]) -> bool {
+crates/forge-extensions/src/typescript/test_runners/edit.rs:11:pub(super) enum Load {
+crates/forge-extensions/src/typescript/test_runners/edit.rs:20:pub(super) enum Order {
+crates/forge-extensions/src/typescript/test_runners/edit.rs:29:pub(super) struct RunnerEdit {
+crates/forge-extensions/src/typescript/test_runners/edit.rs:36:    fn of(load: Option<&str>) -> Load {
+crates/forge-extensions/src/typescript/test_runners/edit.rs:43:    fn unless(self, set: bool) -> Order {
+crates/forge-extensions/src/typescript/test_runners/edit.rs:50:pub(super) fn with_runner_setup(
+crates/forge-extensions/src/typescript/test_runners/edit.rs:68:fn code_member(path: &str, value: &str) -> String {
+crates/forge-extensions/src/typescript/test_runners/edit.rs:78:fn members(edit: &Edits, load: Option<&str>, order: Order) -> Option<(Vec<String>, Load)> {
+crates/forge-extensions/src/typescript/test_runners/edit.rs:89:fn code_runner(text: Option<&str>, edit: &Edits, load: Option<&str>, order: Order) -> Option<RunnerEdit> {
+crates/forge-extensions/src/typescript/test_runners/edit.rs:111:fn toml_runner(text: &str, edit: &Edits, load: Option<&str>, order: Order) -> Option<RunnerEdit> {
+crates/forge-extensions/src/typescript/test_runners/edit.rs:140:fn json_runner(text: &str, under: Option<&str>, edit: &Edits, load: Option<&str>, order: Order) -> Option<RunnerEdit> {
+crates/forge-extensions/src/typescript/test_runners/edit.rs:193:fn json_insert(
+crates/forge-extensions/src/typescript/test_runners/edit.rs:220:fn quoted(s: &str) -> String {
+crates/forge-extensions/src/typescript/test_runners/edit.rs:225:fn single_end(pattern: &str, text: &str) -> Option<usize> {
+crates/forge-extensions/src/typescript/test_runners/edit.rs:235:fn insert_members(t: &str, at: usize, items: &[String], sep: &str) -> String {
+crates/forge-extensions/src/docs/mentions.rs:17:pub(crate) const DATA: &str = "docs-mentions";
+crates/forge-extensions/src/docs/mentions.rs:20:const TESTS: &str = "test-files";
+crates/forge-extensions/src/docs/mentions.rs:23:const DOCS: &str = "docs";
+crates/forge-extensions/src/docs/mentions.rs:26:const SHOWN: usize = 5;
+crates/forge-extensions/src/docs/mentions.rs:29:const MIN_LEN: usize = 4;
+crates/forge-extensions/src/docs/mentions.rs:34:pub(crate) struct Data {
+crates/forge-extensions/src/docs/mentions.rs:42:enum Lang {
+crates/forge-extensions/src/docs/mentions.rs:49:    fn of(path: &str) -> Option<Lang> {
+crates/forge-extensions/src/docs/mentions.rs:59:    fn defs(self, side: Side, line: &str, keep: &dyn Fn(&str) -> bool, defs: &mut Defs) {
+crates/forge-extensions/src/docs/mentions.rs:71:enum Side {
+crates/forge-extensions/src/docs/mentions.rs:76:pub(crate) fn check(call: &Call<'_>) -> Answer {
+crates/forge-extensions/src/docs/mentions.rs:84:fn hits(call: &Call<'_>) -> Result<Vec<String>, ExtError> {
+crates/forge-extensions/src/docs/mentions.rs:106:fn message(hits: &[String]) -> String {
+crates/forge-extensions/src/docs/mentions.rs:119:fn mentions<'i>(text: &str, ids: &'i ChangedIds) -> Vec<(usize, &'i str)> {
+crates/forge-extensions/src/docs/mentions.rs:136:struct ChangedIds {
+crates/forge-extensions/src/docs/mentions.rs:143:    fn in_line(&self, l: &str, id: &str, fence: bool) -> bool {
+crates/forge-extensions/src/docs/mentions.rs:154:struct Defs {
+crates/forge-extensions/src/docs/mentions.rs:162:    fn def(&mut self, side: Side, id: String, line: &str) {
+crates/forge-extensions/src/docs/mentions.rs:170:    fn param(&mut self, side: Side, id: String) {
+crates/forge-extensions/src/docs/mentions.rs:182:fn changed_ids(call: &Call<'_>, common: &HashSet<String>) -> Result<ChangedIds, crate::support::ExtError> {
+crates/forge-extensions/src/docs/mentions.rs:205:fn python_defs(side: Side, line: &str, t: &str, keep: &dyn Fn(&str) -> bool, defs: &mut Defs) {
+crates/forge-extensions/src/docs/mentions.rs:221:fn python_name(line: &str, t: &str) -> Option<String> {
+crates/forge-extensions/src/docs/mentions.rs:234:fn script_defs(side: Side, t: &str, keep: &dyn Fn(&str) -> bool, defs: &mut Defs) {
+crates/forge-extensions/src/docs/mentions.rs:259:fn ident(s: &str) -> String {
+crates/forge-extensions/src/docs/mentions.rs:265:fn qualified(s: &str, id: &str) -> bool {
+crates/forge-extensions/src/docs/mentions.rs:275:fn in_code(s: &str, id: &str) -> bool {
+crates/forge-extensions/src/docs/mentions.rs:281:fn split_ticks(s: &str, inside: bool) -> String {
+crates/forge-extensions/src/support/env_template.rs:14:const TEMPLATES: &str = "env-template";
+crates/forge-extensions/src/support/env_template.rs:18:pub(crate) enum Default {
+crates/forge-extensions/src/support/env_template.rs:27:pub(crate) struct Field {
+crates/forge-extensions/src/support/env_template.rs:39:pub(crate) struct Settings {
+crates/forge-extensions/src/support/env_template.rs:48:pub(crate) fn check(call: &Call<'_>, settings: &Settings) -> Answer {
+crates/forge-extensions/src/support/env_template.rs:74:fn nearest(templates: &[String], dir: &str) -> Option<Vec<String>> {
+crates/forge-extensions/src/support/env_template.rs:83:fn missing(file: &str, fields: &[Field], have: &BTreeSet<String>, shown: &str, call: &Call<'_>) -> Vec<Candidate> {
+crates/forge-extensions/src/typescript/test_runners/mod.rs:28:struct RunnersValue {
+crates/forge-extensions/src/typescript/test_runners/mod.rs:41:struct Network {
+crates/forge-extensions/src/typescript/test_runners/mod.rs:49:struct Package {
+crates/forge-extensions/src/typescript/test_runners/mod.rs:57:struct Runner {
+crates/forge-extensions/src/typescript/test_runners/mod.rs:77:struct Edits {
+crates/forge-extensions/src/typescript/test_runners/mod.rs:94:struct SetupFile {
+crates/forge-extensions/src/typescript/test_runners/mod.rs:102:struct RunnerVersion {
+crates/forge-extensions/src/typescript/test_runners/mod.rs:110:struct Texts {
+crates/forge-extensions/src/typescript/test_runners/mod.rs:117:pub(crate) fn code(setup: &Setup<'_>) -> Result<SetupResponse, ExtError> {
+crates/forge-extensions/src/typescript/test_runners/mod.rs:145:struct Planned<'v> {
+crates/forge-extensions/src/typescript/test_runners/mod.rs:154:    fn what(&self, value: &RunnersValue) -> String {
+crates/forge-extensions/src/typescript/test_runners/mod.rs:168:fn plan<'v>(setup: &Setup<'_>, r: &'v Runner, eco: &str, network: bool) -> Result<Option<Planned<'v>>, ExtError> {
+crates/forge-extensions/src/typescript/test_runners/mod.rs:194:fn first_existing(setup: &Setup<'_>, configs: &[String]) -> Result<Option<String>, ExtError> {
+crates/forge-extensions/src/typescript/test_runners/mod.rs:205:fn version(setup: &Setup<'_>, eco: &str, name: &str) -> Result<DepVersion, ExtError> {
+crates/forge-extensions/src/typescript/test_runners/mod.rs:220:fn in_range(have: &DepVersion, range: &str) -> Result<bool, ExtError> {
+crates/forge-extensions/src/supply_chain/new_deps/npm.rs:12:const NPM_SECTIONS: &[&str] = &["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"];
+crates/forge-extensions/src/supply_chain/new_deps/npm.rs:15:fn npm_deps(text: Option<&str>) -> Vec<(String, String)> {
+crates/forge-extensions/src/supply_chain/new_deps/npm.rs:33:fn registry_spec(name: &str, spec: &str) -> Option<(String, String)> {
+crates/forge-extensions/src/supply_chain/new_deps/npm.rs:53:struct NpmRegistries {
+crates/forge-extensions/src/supply_chain/new_deps/npm.rs:59:fn npm_registries(call: &Call<'_>, dir: &str) -> Result<NpmRegistries, ExtError> {
+crates/forge-extensions/src/supply_chain/new_deps/npm.rs:83:    fn public(&self, name: &str) -> bool {
+crates/forge-extensions/src/supply_chain/new_deps/npm.rs:92:fn is_npmjs(url: &str) -> bool {
+crates/forge-extensions/src/supply_chain/new_deps/npm.rs:98:struct NpmFacts {
+crates/forge-extensions/src/supply_chain/new_deps/npm.rs:104:fn npm_facts(doc: &Value) -> NpmFacts {
+crates/forge-extensions/src/supply_chain/new_deps/npm.rs:118:fn newest<'v>(versions: &'v [(String, Option<String>)], range: &str) -> Option<&'v str> {
+crates/forge-extensions/src/supply_chain/new_deps/npm.rs:131:pub(super) fn new_deps(run: &mut Run<'_>) -> Result<(), ExtError> {
+crates/forge-extensions/src/supply_chain/new_deps/npm.rs:157:fn npm_findings(f: &NpmFacts, name: &str, range: &str, run: &Run<'_>) -> Vec<String> {
+crates/forge-extensions/src/support/text.rs:6:fn is_word(c: char) -> bool {
+crates/forge-extensions/src/support/text.rs:11:pub(crate) fn occurrences<'t>(text: &'t str, id: &'t str) -> impl Iterator<Item = usize> + 't {
+crates/forge-extensions/src/support/text.rs:20:pub(crate) fn has_word(text: &str, id: &str) -> bool {
+crates/forge-extensions/src/support/text.rs:25:pub(crate) fn line_no(index: usize) -> u32 {
+crates/forge-extensions/src/support/text.rs:30:pub(crate) fn and_list(items: &[String]) -> String {
+crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:11:const REQUIREMENT_KEYS: &[&str] =
+crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:15:const CONSTRAINT_KEYS: &[&str] =
+crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:19:const NOT_PACKAGES: &[&str] = &["python"];
+crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:22:fn norm(n: &str) -> String {
+crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:27:fn at_key<'v>(doc: &'v Map<String, Value>, key: &str) -> Vec<&'v Value> {
+crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:47:fn items(v: Option<&Value>) -> Vec<&Value> {
+crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:56:fn constraint_tables(doc: &Map<String, Value>) -> Vec<&Map<String, Value>> {
+crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:61:fn private(doc: &Map<String, Value>) -> HashSet<String> {
+crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:106:fn py_deps(doc: Option<&Map<String, Value>>) -> BTreeSet<String> {
+crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:117:fn strings(v: &Value) -> Vec<&str> {
+crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:126:fn requirement_name(s: &str) -> Option<String> {
+crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:134:struct PypiFacts {
+crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:139:fn pypi_facts(doc: &Value) -> PypiFacts {
+crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:163:pub(super) fn new_deps(run: &mut Run<'_>) -> Result<(), ExtError> {
+crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:187:fn pypi_findings(f: &PypiFacts, name: &str, run: &Run<'_>) -> Vec<String> {
+crates/forge-extensions/src/support/pyast.rs:12:pub(crate) type Root = AstGrep<StrDoc<Python>>;
+crates/forge-extensions/src/support/pyast.rs:14:pub(crate) type N<'r> = Node<'r, StrDoc<Python>>;
+crates/forge-extensions/src/support/pyast.rs:17:pub(crate) fn parse(text: &str) -> Option<Root> {
+crates/forge-extensions/src/support/pyast.rs:24:pub(crate) fn line(n: &N) -> usize {
+crates/forge-extensions/src/support/pyast.rs:30:pub(crate) fn walk<'r>(n: &N<'r>) -> Vec<N<'r>> {
+crates/forge-extensions/src/support/pyast.rs:42:pub(crate) fn stmt<'r>(n: N<'r>) -> N<'r> {
+crates/forge-extensions/src/support/pyast.rs:54:pub(crate) fn body<'r>(n: &N<'r>) -> Vec<N<'r>> {
+crates/forge-extensions/src/support/pyast.rs:62:pub(crate) fn is_def(n: &N) -> bool {
+crates/forge-extensions/src/support/pyast.rs:67:pub(crate) fn is_class(n: &N) -> bool {
+crates/forge-extensions/src/support/pyast.rs:72:pub(crate) fn is_async(n: &N) -> bool {
+crates/forge-extensions/src/support/pyast.rs:77:pub(crate) fn name_of(n: &N) -> String {
+crates/forge-extensions/src/support/pyast.rs:82:pub(crate) fn decorators<'r>(n: &N<'r>) -> Vec<N<'r>> {
+crates/forge-extensions/src/support/pyast.rs:95:pub(crate) struct Assign<'r> {
+crates/forge-extensions/src/support/pyast.rs:102:pub(crate) fn assign<'r>(n: &N<'r>) -> Option<Assign<'r>> {
+crates/forge-extensions/src/support/pyast.rs:125:pub(crate) fn ident(n: &N) -> Option<String> {
+crates/forge-extensions/src/support/pyast.rs:130:pub(crate) fn dotted(n: &N) -> Option<String> {
+crates/forge-extensions/src/support/pyast.rs:142:pub(crate) fn last_name(n: &N) -> String {
+crates/forge-extensions/src/support/pyast.rs:153:pub(crate) struct Args<'r> {
+crates/forge-extensions/src/support/pyast.rs:159:pub(crate) fn args<'r>(call: &N<'r>) -> Args<'r> {
+crates/forge-extensions/src/support/pyast.rs:181:pub(crate) fn bases<'r>(cls: &N<'r>) -> Vec<N<'r>> {
+crates/forge-extensions/src/support/pyast.rs:192:pub(crate) fn string(n: &N) -> Option<String> {
+crates/forge-extensions/src/support/pyast.rs:202:fn literal(n: &N) -> Option<String> {
+crates/forge-extensions/src/support/pyast.rs:219:fn only<'r>(mut nodes: impl Iterator<Item = N<'r>>) -> Option<N<'r>> {
+crates/forge-extensions/src/support/pyast.rs:224:fn unescape(s: &str, raw: bool) -> String {
+crates/forge-extensions/src/support/pyast.rs:253:pub(crate) fn elements<'r>(n: &N<'r>) -> Option<Vec<N<'r>>> {
+crates/forge-extensions/src/support/pyast.rs:264:pub(crate) fn strings(n: &N) -> Option<Vec<String>> {
+crates/forge-extensions/src/support/mod.rs:26:        static RE: std::sync::LazyLock<regex::Regex> =
+crates/forge-extensions/src/support/mod.rs:36:pub(crate) enum ExtError {
+crates/forge-extensions/src/support/mod.rs:72:    fn into_response(self) -> ActionResponse {
+crates/forge-extensions/src/support/mod.rs:84:pub(crate) type Answer = Result<ActionResponse, ExtError>;
+crates/forge-extensions/src/support/mod.rs:87:pub(crate) fn respond(request: &ActionRequest, ports: &Ports<'_>, code: fn(&Call<'_>) -> Answer) -> ActionResponse {
+crates/forge-extensions/src/support/mod.rs:92:pub(crate) fn propose(
+crates/forge-extensions/src/support/mod.rs:100:pub(crate) struct Call<'a> {
+crates/forge-extensions/src/support/mod.rs:110:    fn new(req: &'a ActionRequest, ports: &'a Ports<'a>) -> Call<'a> {
+crates/forge-extensions/src/support/mod.rs:119:    pub(crate) fn unit(&self) -> &FileView {
+crates/forge-extensions/src/support/mod.rs:125:    pub(crate) fn files(&self) -> &'a [String] {
+crates/forge-extensions/src/support/mod.rs:130:    pub(crate) fn change(&self) -> Option<&'a Change> {
+crates/forge-extensions/src/support/mod.rs:138:    pub(crate) fn is_changed(&self, rel: &str) -> bool {
+crates/forge-extensions/src/support/mod.rs:143:    pub(crate) fn read(&self, rel: &str) -> Result<Option<String>, ExtError> {
+crates/forge-extensions/src/support/mod.rs:149:    pub(crate) fn before(&self, rel: &str) -> Result<Option<String>, ExtError> {
+crates/forge-extensions/src/support/mod.rs:158:    pub(crate) fn added_lines(&self, rel: &str) -> Result<Vec<(u32, String)>, ExtError> {
+crates/forge-extensions/src/support/mod.rs:171:    pub(crate) fn removed_lines(&self, rel: &str) -> Result<Vec<String>, ExtError> {
+crates/forge-extensions/src/support/mod.rs:181:    pub(crate) fn the_change(&self) -> Result<&'a Change, ExtError> {
+crates/forge-extensions/src/support/mod.rs:190:    pub(crate) fn listed_where(&self, skip: &[String], keep: impl Fn(&str) -> bool) -> Vec<String> {
+crates/forge-extensions/src/support/mod.rs:196:    pub(crate) fn base(&self) -> Option<&FileView> {
+crates/forge-extensions/src/support/mod.rs:201:    pub(crate) fn role(&self, name: &str) -> Result<&'a [String], ExtError> {
+crates/forge-extensions/src/support/mod.rs:206:    pub(crate) fn in_role(&self, name: &str, rel: &str) -> Result<bool, ExtError> {
+crates/forge-extensions/src/support/mod.rs:211:    pub(crate) fn data<T: DeserializeOwned>(&self, name: &str) -> Result<T, ExtError> {
+crates/forge-extensions/src/support/mod.rs:216:    pub(crate) fn with<T: DeserializeOwned>(&self) -> Result<T, ExtError> {
+crates/forge-extensions/src/support/mod.rs:221:    pub(crate) fn severity(&self) -> Severity {
+crates/forge-extensions/src/support/mod.rs:226:    pub(crate) fn at_line(&self, file: &str, line: u32, message: impl Into<String>) -> Candidate {
+crates/forge-extensions/src/support/mod.rs:235:    pub(crate) fn at_file(&self, file: &str, message: impl Into<String>) -> Candidate {
+crates/forge-extensions/src/support/mod.rs:241:pub(crate) fn candidate(location: Location, message: impl Into<String>, severity: Severity) -> Candidate {
+crates/forge-extensions/src/support/mod.rs:246:pub(crate) fn note(kind: NoteKind, text: impl Into<String>) -> Note {
+crates/forge-extensions/src/support/mod.rs:251:pub(crate) struct Setup<'a> {
+crates/forge-extensions/src/support/mod.rs:258:    fn new(req: &'a SetupRequest) -> Setup<'a> {
+crates/forge-extensions/src/support/mod.rs:263:    pub(crate) fn unit(&self) -> &FileView {
+crates/forge-extensions/src/support/mod.rs:268:    pub(crate) fn read(&self, rel: &str) -> Result<Option<String>, ExtError> {
+crates/forge-extensions/src/support/mod.rs:273:    pub(crate) fn value<T: DeserializeOwned>(&self) -> Result<T, ExtError> {
+crates/forge-extensions/src/support/mod.rs:278:    pub(crate) fn data<T: DeserializeOwned>(&self, name: &str) -> Result<T, ExtError> {
+crates/forge-extensions/src/support/mod.rs:283:    pub(crate) fn dependencies(&self, ecosystem: &str) -> impl Iterator<Item = (&'a str, &'a str)> {
+crates/forge-extensions/src/support/mod.rs:288:    pub(crate) fn depends_on(&self, ecosystem: &str, name: &str) -> bool {
+crates/forge-extensions/src/kubernetes/manifests.rs:17:const KUBE_LINTER: &str = "kube-linter";
+crates/forge-extensions/src/kubernetes/manifests.rs:20:const CHARTS: &str = "helm-charts";
+crates/forge-extensions/src/kubernetes/manifests.rs:21:const TEMPLATES: &str = "helm-templates";
+crates/forge-extensions/src/kubernetes/manifests.rs:26:struct With {
+crates/forge-extensions/src/kubernetes/manifests.rs:36:enum Op {
+crates/forge-extensions/src/kubernetes/manifests.rs:41:pub(crate) fn check(call: &Call<'_>) -> Answer {
+crates/forge-extensions/src/kubernetes/manifests.rs:83:fn is_manifest(call: &Call<'_>, charts: &[&str], path: &str) -> Result<bool, ExtError> {
+crates/forge-extensions/src/openapi/specs.rs:23:const REDOCLY: &str = "redocly";
+crates/forge-extensions/src/openapi/specs.rs:24:const SPECTRAL: &str = "spectral";
+crates/forge-extensions/src/openapi/specs.rs:25:const OASDIFF: &str = "oasdiff";
+crates/forge-extensions/src/openapi/specs.rs:28:const REDOCLY_CONFIG: &str = "redocly.yaml";
+crates/forge-extensions/src/openapi/specs.rs:29:const SPECTRAL_RULESETS: [&str; 3] = [".spectral.yaml", ".spectral.yml", ".spectral.json"];
+crates/forge-extensions/src/openapi/specs.rs:32:const HEAD_BYTES: usize = 4096;
+crates/forge-extensions/src/openapi/specs.rs:37:struct With {
+crates/forge-extensions/src/openapi/specs.rs:45:enum Check {
+crates/forge-extensions/src/openapi/specs.rs:52:pub(crate) fn check(call: &Call<'_>) -> Answer {
+crates/forge-extensions/src/openapi/specs.rs:62:fn is_spec(view: &FileView, rel: &str) -> Result<bool, ExtError> {
+crates/forge-extensions/src/openapi/specs.rs:75:fn lint(call: &Call<'_>) -> Result<Vec<Candidate>, ExtError> {
+crates/forge-extensions/src/openapi/specs.rs:98:fn read(call: &Call<'_>, run: &ToolCall) -> Result<Vec<Candidate>, ExtError> {
+crates/forge-extensions/src/openapi/specs.rs:111:fn added(change: Option<&Change>, c: &Candidate) -> bool {
+crates/forge-extensions/src/openapi/specs.rs:121:fn breaking(call: &Call<'_>) -> Result<Vec<Candidate>, ExtError> {
+crates/forge-extensions/src/openapi/specs.rs:160:fn closure(call: &Call<'_>, doc: &str, now: &str, base: &str) -> Result<BTreeSet<String>, ExtError> {
+crates/forge-extensions/src/openapi/specs.rs:175:fn refs(dir: &str, text: &str) -> Vec<String> {
+crates/forge-extensions/src/support/tools.rs:11:    pub(crate) fn read_tool(&self, call: &ToolCall) -> Result<Vec<ToolFinding>, ExtError> {
+crates/forge-extensions/src/support/tools.rs:21:    pub(crate) fn pass_tool(&self, call: &ToolCall) -> Result<Passed, ExtError> {
+crates/forge-extensions/src/kubernetes/helm/lint.rs:14:const CHARTS: &str = "helm-charts";
+crates/forge-extensions/src/kubernetes/helm/lint.rs:17:const HELM: &str = "helm";
+crates/forge-extensions/src/kubernetes/helm/lint.rs:18:const KUBECONFORM: &str = "kubeconform";
+crates/forge-extensions/src/kubernetes/helm/lint.rs:22:struct Found {
+crates/forge-extensions/src/kubernetes/helm/lint.rs:28:    fn finding(&mut self, call: &Call<'_>, message: String) {
+crates/forge-extensions/src/kubernetes/helm/lint.rs:33:pub(crate) fn check(call: &Call<'_>) -> Answer {
+crates/forge-extensions/src/kubernetes/helm/lint.rs:49:fn chart_of<'c>(charts: &[&'c str], file: &str) -> Option<&'c str> {
+crates/forge-extensions/src/kubernetes/helm/lint.rs:55:fn lint(call: &Call<'_>, chart: &str, found: &mut Found) -> Result<(), ExtError> {
+crates/forge-extensions/src/kubernetes/helm/lint.rs:100:fn resource(call: &Call<'_>, chart: &str, d: &ToolFinding, found: &mut Found) {

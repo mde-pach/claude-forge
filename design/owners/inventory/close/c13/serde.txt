@@ -1,0 +1,38 @@
+crates/forge-sdk/src/setup.rs:33:        T::deserialize(&self.value)
+crates/forge-sdk/src/data.rs:26:        T::deserialize(value).map_err(|e| SdkError::DataShape { name: name.to_owned(), message: e.to_string() })
+crates/forge-sdk/src/version.rs:64:        let text: Option<String> = Option::deserialize(d)?;
+crates/forge-sdk/src/action.rs:337:        T::deserialize(&self.settings)
+crates/forge-sdk/src/action.rs:411:        T::deserialize(Value::Object(self.with.clone()))
+crates/forge-services/src/types/client.rs:245:    let req = Request::deserialize(Value::Object(body))
+crates/forge-tools/src/config/dialect.rs:432:        forge_core::yaml::parse_strict(text).map_err(|e| DialectError::Parse(e.to_string()))
+crates/forge-extensions/src/kubernetes/manifests.rs:42:    let with: With = call.with()?;
+crates/forge-extensions/src/support/mod.rs:217:        Ok(self.req.with()?)
+crates/forge-apply/src/setup/edit.rs:65:    if text.trim().is_empty() { Some(Value::Null) } else { forge_core::yaml::parse_strict(text).ok() }
+crates/forge-core/src/world/http.rs:163:            let value = crate::yaml::parse_strict(&text).map_err(|e| why(format!("is not valid YAML: {e}")))?;
+crates/forge-core/src/world/http.rs:164:            let file = DownloadsFile::deserialize(value).map_err(|e| why(format!("is not valid: {e}")))?;
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:138:    let with: With = call.with()?;
+crates/forge-extensions/src/supply_chain/new_deps/mod.rs:139:    let data: Data = call.data(DATA)?;
+crates/forge-apply/src/desired/commit.rs:51:        let doc = forge_core::yaml::parse_strict(text).ok()?;
+crates/forge-extensions/src/openapi/specs.rs:53:    let with: With = call.with()?;
+crates/forge-extensions/src/docs/mentions.rs:90:    let data: Data = call.data(DATA)?;
+crates/forge-capabilities/src/config.rs:79:        let parsed = forge_core::yaml::parse_strict(text)
+crates/forge-capabilities/src/config.rs:82:        let file = ConfigFile::deserialize(parsed).map_err(|e| shape(e.to_string()))?;
+crates/forge-capabilities/src/triggers.rs:173:        let parsed = forge_core::yaml::parse_strict(TRIGGERS)
+crates/forge-capabilities/src/triggers.rs:175:        let list = TriggersFile::deserialize(parsed).map_err(|e| shape(e.to_string()))?.triggers;
+crates/forge-core/src/version.rs:74:        let s = String::deserialize(d)?;
+crates/forge-core/src/version.rs:147:        let text = String::deserialize(d)?;
+crates/forge-extensions/src/python/alembic/squawk.rs:55:    let files = match call.with::<With>()?.revisions {
+crates/forge-ecosystems/src/typescript/mod.rs:135:    let v = forge_core::yaml::parse_strict(text).map_err(|e| Unreadable(e.to_string()))?;
+crates/forge-ecosystems/src/docker/mod.rs:63:    let data = request.data.get::<SandboxValues>(DATA)?.docker_socket;
+crates/forge-extensions/src/docker/nonroot.rs:37:    let data: DockerData = call.data(DATA)?;
+crates/forge-extensions/src/docker/compose/setup.rs:49:    let data: Data = setup.data(DATA)?;
+crates/forge-extensions/src/docker/compose/setup.rs:50:    let settings = setup.req.settings::<Option<Settings>>()?.unwrap_or_default();
+crates/forge-extensions/src/docker/compose/services.rs:153:        let Some(doc) = forge_core::yaml::parse_lenient(text).ok().and_then(|d| d.into_iter().next()) else {
+crates/forge-extensions/src/docker/compose/advice.rs:30:    let data: Data = call.data(DATA)?;
+crates/forge-extensions/src/docker/compose/advice.rs:31:    let settings = call.req.settings::<Option<Settings>>()?.unwrap_or_default();
+crates/forge-extensions/src/python/condor.rs:145:    let data: CondorData = call.data(DATA)?;
+crates/forge-extensions/src/terraform/tflint.rs:77:    let data: TflintData = call.data(DATA)?;
+crates/forge-app/src/pack/project.rs:23:        Some(text) => forge_core::yaml::parse_strict(text).map_err(|e| format!("{PROJECT_FILE}: {e}"))?,
+crates/forge-app/src/pack/mod.rs:73:    let value = forge_core::yaml::parse_strict(&text).unwrap_or(Value::Null);
+crates/forge-app/src/host/wire.rs:210:    let input = Input::deserialize(&raw).unwrap_or_default();
+crates/forge-check/src/exec/astgrep.rs:36:        serde_json::from_value(Value::Object(doc)).map_err(|e| e.to_string())?;

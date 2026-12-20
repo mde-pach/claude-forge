@@ -1,0 +1,83 @@
+crates/forge-cli/tests/refusals.rs	1361	Load refusals (spec 02–06), each a set of pack files loaded in memory beside the bundled packs, with the code this Forge is built with: what `forge pack validate` reports, without a process or a sandbox per case. Each module is th
+crates/forge-core/tests/core.rs	506	The pure cores of forge-core, case by case: `{name}` templates, key paths, globs, versions, the format readers and editors (JSON(C), TOML, YAML, INI) and the line diff. The behaviour suite (crates/forge-tests) checks each through 
+crates/forge-guard/tests/guard.rs	638	The guard's decisions on command lines and file calls (spec 04.96, 04.98–04.115), through `Guard::decide` on the bundled command models and a project pack held in memory, and properties of `Line::parse`. The behaviour suite (crate
+crates/forge-model/tests/conditions.rs	123	The condition evaluator (spec 03.1–03.13, 03 Formats "Condition"), case by case: a project pack whose `when` is the condition, loaded from memory, judged at plan time over a repository held in memory. The behaviour suite (crates/f
+crates/forge-packs/tests/schemas.rs	46	02.50: the repository's `schemas/` holds exactly the JSON Schema of every file kind and engine data name, as the loader's types generate them. When they differ this test writes the generated ones there and fails: commit them.
+crates/forge-tests/tests/forge/main.rs	93	Forge's behaviours, through the real binary and the hook protocol: one module per spec chapter, each test named `sNN_M_<slug>` after spec behaviour NN.M. See crates/forge-tests/README.md.
+crates/forge-tests/tests/forge/s02_packs.rs	13	Spec chapter 02: packs (spec/02-packs.md).  One test per behaviour, named `s02_<M>_<slug>` after behaviour 02.M: sources, identity, nesting, levels (`activation`), replacement, overrides, placement, layout, data and code binding (
+crates/forge-tests/tests/forge/s02_packs/activation.rs	195	02.1–02.16, 02.69: sources and identity, nesting and activation.
+crates/forge-tests/tests/forge/s02_packs/items.rs	262	02.20–02.46: replacement, project overrides, tools and commands placement, layout, data, code binding.
+crates/forge-tests/tests/forge/s02_packs/validation.rs	278	02.48–02.68: validation, `forge pack validate`, `forge pack test`.
+crates/forge-tests/tests/forge/s03_conditions.rs	18	Spec chapter 03: conditions and project facts (spec/03-conditions-and-facts.md).  One test per behaviour, named `s03_<M>_<slug>` after behaviour 03.M: conditions (`conditions`), repository files and units (`files_units`), dependen
+crates/forge-tests/tests/forge/s03_conditions/conditions.rs	208	03.1–03.13: conditions, their truth, sites and reasons.
+crates/forge-tests/tests/forge/s03_conditions/ecosystem_data.rs	175	03.53–03.61, 03.63: `ecosystem.yaml`, the engine data, regular expressions.
+crates/forge-tests/tests/forge/s03_conditions/environments.rs	133	03.66–03.70: environments. A test ecosystem `acmeeco` whose manager `acmepm` is named by `acme.lock`; its tool is `gg` (git), found in an environment's `bin` only (`source: [project]`), so a finding of `t/no-todo` says gg was foun
+crates/forge-tests/tests/forge/s03_conditions/facts.rs	254	03.24–03.38: dependencies, facts and signals, libraries.
+crates/forge-tests/tests/forge/s03_conditions/files_units.rs	253	03.14–03.23: repository files, globs, units.
+crates/forge-tests/tests/forge/s03_conditions/fixtures.rs	32	Small packs chapter 03's tests share: facts, an ecosystem with dependencies and locks, a language.
+crates/forge-tests/tests/forge/s03_conditions/managers.rs	213	03.66–03.69 with the package managers the bundled packs name. The Python ones are real (uv pinned, Poetry, PDM and Pipenv installed by it): each finds the environment its manager made where the manager put it, and ty type-checks w
+crates/forge-tests/tests/forge/s03_conditions/roles.rs	304	03.39–03.52, 03.62, 03.64, 03.65: languages, file roles and what is kept of the files.
+crates/forge-tests/tests/forge/s04_rules.rs	8	Spec chapter 04: rules and policies (spec/04-rules-and-policies.md).  One test per behaviour, named `s04_<M>_<slug>` after behaviour 04.M: the rules in `rules`, the policies in `policies`.
+crates/forge-tests/tests/forge/s04_rules/policies.rs	71	Spec chapter 04, policies (04.87–04.126): the policy file, permissions, command guards, sandbox, behaviours, policy tests. Guards, hook permissions and behaviours are observed through the hook protocol after `forge apply` (without
+crates/forge-tests/tests/forge/s04_rules/policies/behaviours.rs	306	Sandbox entries, behaviours and policy tests (04.116–04.126).
+crates/forge-tests/tests/forge/s04_rules/policies/file.rs	186	The policy file (04.87–04.93).
+crates/forge-tests/tests/forge/s04_rules/policies/guards.rs	286	Command guards and the command-model reading (04.98–04.115), through the hook: one line each. The reading itself (every form of each behaviour) is tested in forge-guard's own tests (`crates/forge-guard/tests/guard.rs`), on `Guard:
+crates/forge-tests/tests/forge/s04_rules/policies/permissions.rs	128	Permissions (04.94–04.97).
+crates/forge-tests/tests/forge/s04_rules/rules.rs	50	Spec chapter 04, rules (04.1–04.86, 04.127–04.131), one sub-module per part of the chapter.  Not observable: none of the rule behaviours is a pure definition; the ones only partly testable as written are noted at their test.  The 
+crates/forge-tests/tests/forge/s04_rules/rules/file_scope.rs	321	04.1–04.20: the rule file, scope, `when`, severity, hint and review.
+crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs	463	04.56–04.77, 04.129–04.131: the `files` and `run` enforcements.
+crates/forge-tests/tests/forge/s04_rules/rules/fix_tests.rs	139	04.78–04.86: fixes, rule tests, and what is in effect here.
+crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs	357	04.21–04.42: the pattern enforcements, `ast-grep` and `grep`.
+crates/forge-tests/tests/forge/s04_rules/rules/tool_keys.rs	305	04.43–04.55, 04.127, 04.128: the `tool` and `keys` enforcements.
+crates/forge-tests/tests/forge/s05_norms_capabilities_setups.rs	42	Spec chapter 05: norms, capabilities and setups (spec/05-norms-capabilities-setups.md).  One test per behaviour, named `s05_<M>_<slug>` after behaviour 05.M: norms in `norms`, capabilities in `capabilities`, catalogues in `catalog
+crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs	411	Spec chapter 05, capabilities (05.15–05.65).  Not observable: none.  The behaviours that need the selector's answer or what it is sent (05.19–05.33, 05.35, 05.44, 05.45, 05.48, 05.50–05.56) are in `selection`.
+crates/forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs	316	Spec chapter 05, catalogues (05.94–05.106).  Not observable: none.
+crates/forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs	487	05.107: a move to what Forge prefers is a norm where the project is on the old tool or release, and a guide the agent prints with `claude-forge use`.
+crates/forge-tests/tests/forge/s05_norms_capabilities_setups/norms.rs	283	Spec chapter 05, norms (05.1–05.14).  Not observable: none.
+crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs	609	Spec chapter 05, capabilities: what the selector is asked and what its answers deliver (05.19–05.35, 05.44, 05.45, 05.48, 05.50–05.56).  The selector is the harness's loopback one (`forge_tests::Selector`): it answers the values e
+crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs	805	Spec chapter 05, setups (05.66–05.93).  Not observable: none.  Not tested yet: 05.70 (the proposal and its `[y/N]` question) and 05.77's first half (the reason typed at that question; its second half, a decision that stands, is te
+crates/forge-tests/tests/forge/s06_tools.rs	36	Spec chapter 06: tools (spec/06-tools.md).  One test per behaviour, named `s06_<M>_<slug>` after behaviour 06.M; a behaviour with several observable cases has one test per case, `s06_<M>_<letter>_<slug>`. The test tools are real: 
+crates/forge-tests/tests/forge/s06_tools/audit.rs	188	06.104–06.113: the tool-config audit, with the real pinned ruff.
+crates/forge-tests/tests/forge/s06_tools/config.rs	382	06.56–06.69 and 06.145–06.147: config locations, dialects and layers.
+crates/forge-tests/tests/forge/s06_tools/files.rs	115	06.1–06.10 and 06.148: tool files, command models and formatters.
+crates/forge-tests/tests/forge/s06_tools/invocation.rs	355	06.43–06.55: invocation, usage errors and codes.
+crates/forge-tests/tests/forge/s06_tools/provisioning.rs	514	06.84–06.103: provisioning, the network policy and exposure.
+crates/forge-tests/tests/forge/s06_tools/reading.rs	352	06.70–06.83: reading output.
+crates/forge-tests/tests/forge/s06_tools/resolution.rs	513	06.11–06.32: source and resolution.
+crates/forge-tests/tests/forge/s06_tools/servers.rs	945	06.114–06.143: servers, through `forge serve types` and its socket protocol (06 Formats, "Type service requests"). The language is Python, served by the bundled ty.
+crates/forge-tests/tests/forge/s06_tools/support.rs	100	Chapter 06's own setup (actionlint, ruff), and the harness modules its tests use (`forge_tests::{fixtures, gg, report, files}`).
+crates/forge-tests/tests/forge/s06_tools/versions.rs	347	06.33–06.42 and 06.144: versions and operations.
+crates/forge-tests/tests/forge/s07_decisions.rs	32	Spec chapter 07: decisions (spec/07-decisions.md).  One test per behaviour, named `s07_<M>_<slug>` after behaviour 07.M; a behaviour with several observable cases has one test per case, `s07_<M>_<letter>_<slug>`. The test pack `t`
+crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs	438	`forge.yaml`, pack selection and the decisions on items.
+crates/forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs	417	The personal file, `accept`, roles and pack settings.
+crates/forge-tests/tests/forge/s08_runs.rs	77	Spec chapter 08: runs (spec/08-runs.md).  One test per behaviour, named `s08_<M>_<slug>` after behaviour 08.M; a behaviour with several observable cases (08.6 is one per cell of the run policy table) has one test per case, `s08_<M
+crates/forge-tests/tests/forge/s08_runs/change.rs	468	Triggers, the run policy, the change and its base.
+crates/forge-tests/tests/forge/s08_runs/steps.rs	840	Steps and phases, rule runs, writes and fixes, attribution, disposition, exit code.
+crates/forge-tests/tests/forge/s09_session.rs	24	Spec chapter 09: session (hooks) (spec/09-*.md).  One test per behaviour, named `s09_<M>_<slug>` after behaviour 09.M. The tests drive the real hook protocol (`claude-forge hook <event>`, one process per call) through `Session`; t
+crates/forge-tests/tests/forge/s09_session/entries.rs	287	09 "Entries and dispatch" and "Levels": 09.1–09.15.
+crates/forge-tests/tests/forge/s09_session/plan.rs	106	09 "The session plan": 09.18–09.22.
+crates/forge-tests/tests/forge/s09_session/post_tool.rs	501	09 "PostToolUse and PostToolUseFailure", "PostToolBatch" and "Asynchronous type check": 09.55–09.68.
+crates/forge-tests/tests/forge/s09_session/pre_tool.rs	238	09 "PreToolUse": 09.41–09.54.
+crates/forge-tests/tests/forge/s09_session/review.rs	299	09 "Routing an ask" and "The reviewer": 09.80–09.98.
+crates/forge-tests/tests/forge/s09_session/start.rs	272	09 "SessionStart": 09.23–09.31.
+crates/forge-tests/tests/forge/s09_session/state.rs	146	09 "PermissionRequest, Notification, SessionEnd", "Session state" and "Failure": 09.100–09.111 (09.107 is with the post-tool tests; 09.106 and 09.109: see the chapter's module).
+crates/forge-tests/tests/forge/s09_session/stop.rs	183	09 "Stop": 09.69–09.79.
+crates/forge-tests/tests/forge/s09_session/support.rs	152	Chapter 09's own setup: the texts the spec fixes for the session, its test packs and the review steps; with the harness modules its tests use (`forge_tests::{fixtures, record, files}`).
+crates/forge-tests/tests/forge/s09_session/triggers.rs	61	09 "Capability triggers": 09.40 (a person's prompt) and 09.99 (a trigger answered by the entry already on its event), against the harness's loopback capability selector.
+crates/forge-tests/tests/forge/s09_session/turn.rs	80	09 "UserPromptSubmit and the turn": 09.32–09.38 (09.35, 09.39 and 09.40: see the chapter's module).
+crates/forge-tests/tests/forge/s10_apply.rs	86	Spec chapter 10: apply (spec/10-*.md).  One test per behaviour, named `s10_<M>_<slug>` after behaviour 10.M. The submodules follow the chapter's sections.
+crates/forge-tests/tests/forge/s10_apply/apply.rs	334	10 "Apply": 10.1–10.14 (10.8: see the chapter's module).
+crates/forge-tests/tests/forge/s10_apply/drift.rs	140	10 "Drift": 10.45–10.51.
+crates/forge-tests/tests/forge/s10_apply/entries.rs	315	10 "Settings entries" and "Hook entries": 10.15–10.29.
+crates/forge-tests/tests/forge/s10_apply/record.rs	113	10 "The record" and "`forge diff` and `--dry-run`": 10.52–10.59.
+crates/forge-tests/tests/forge/s10_apply/remove.rs	211	10 "`forge remove`" and "User level": 10.60–10.72.
+crates/forge-tests/tests/forge/s10_apply/tools.rs	278	10 "Tool configs", "Tool servers and plugins", "The reviewer definition" and "The commit-time check": 10.30–10.44.
+crates/forge-tests/tests/forge/s10_apply/tour.rs	153	10 "At a terminal: the tour": 10.79–10.84. Each test runs `forge apply` under a pseudo-terminal and reads the tour's screen as a person would.
+crates/forge-tests/tests/forge/s11_outputs_cli.rs	825	Spec chapter 11: outputs, reports and the command line (spec/11-*.md).  One test per behaviour, named `s11_<M>_<slug>` after behaviour 11.M.
+crates/forge-tests/tests/forge/s12_distribution.rs	43	Spec chapter 12: distribution (spec/12-*.md).  One test per behaviour, named `s12_<M>_<slug>` after behaviour 12.M. Releases are local: a release directory (archives of the binary under test, `SHA256SUMS`) served over loopback HTT
+crates/forge-tests/tests/forge/s12_distribution/install.rs	186	12 "Releases and platforms" (12.5–12.7) and "`install.sh`" (12.8–12.14).
+crates/forge-tests/tests/forge/s12_distribution/launcher.rs	266	12 "The version launcher" (12.20–12.30, 12.50–12.52) and "Downloading Forge releases" (12.31–12.35, 12.54).
+crates/forge-tests/tests/forge/s12_distribution/roots.rs	154	12 "The cache, state and config roots": 12.41–12.43, 12.45–12.49.
+crates/forge-tests/tests/forge/s12_distribution/update.rs	122	12 "Updating": 12.36–12.40.
+crates/forge-tests/tests/packs/main.rs	43	One trial per test case of every loaded rule, policy and capability (spec 02.64–02.69): each case of `claude-forge pack test --json` is a trial named `<item>::<expect>[<case>]`, so `cargo t -E 'binary(packs) and test(/python\/ruff
+crates/forge-packs/build.rs	91	Embeds the repository's `packs/` directory into the binary as a table of files (spec 02.1: the bundled set is the one built into the running binary).  The build never fails on a pack's content. It reads each YAML file with the loa

@@ -1,0 +1,302 @@
+## atoms a condition affirms <- fam/g03:M23 raw: atoms a condition affirms
+  now: forge-packs Node::collect_affirmed (crates/forge-packs/src/model/condition.rs:157)
+  should: forge-packs compiled Condition::affirmed_atoms; pack composition computed after compile
+  enforce: Compute composes (02.21) from compiled conditions; delete packs_named; wire walk private to FactSeen until that moves too.
+  DIFF: "same answer today for packs; wire walk returns packs as strings (unparsed), compiled returns PackIds"
+## codes of a tool enforcement switched on in a unit <- fam/g03:M18 raw: codes of a tool enforcement switched on in a unit
+  now: forge-model EnforcementHere::codes_on (crates/forge-model/src/plan.rs:206), computed by Placer::effect (plan.rs:741)
+  should: forge-model EnforcementHere::codes_on, the only reader of ToolCheck.codes downstream
+  enforce: ToolCheck.codes pub(crate) in forge-packs with an accessor only forge-model uses; Effect::NotConfigured carries codes_on too; delete Plan::tool_off list or make effect() read it.
+  DIFF: "rule with run of ruff and tool enforcement codes [E501,F401], active pack tool_off {ruff, E501}: codes_on -> [F401]; rule_codes writes E501 and F401 into the reader's codes file"
+  DIFF: "scratch run, scratch rule's tool codes [E1,F2], active pack tool_off F2: scratch_codes takes F2 as a candidate code"
+  DIFF: "ruff not configured in a unit (layer_entry counts() true), codes [E501,F401], tool_off E501: effect() returns NotConfigured before computing off, layer_entry writes all codes incl. E501 into Forge's layer"
+## decisions of a level <- fam/g02:M11 raw: decisions of a level
+  now: forge-app Loaded::decisions (crates/forge-app/src/project.rs:199), copied by the hook runtime
+  should: forge-model Decisions: one constructor taking the level (user level -> none), both callers delegate
+  enforce: Decisions::new private to forge-model behind `Decisions::of(level, &config, &personal)`
+  DIFF: "agree today (user level -> Decisions::none, else Decisions::new); error type differs (AppError::Config vec vs HookError::Config string)"
+## dependencies a manifest text declares <- fam/g03:M3 raw: dependencies a manifest text declares
+  now: none (three readers): forge-model DepReader::read for facts, ProjectFacts::declared_in for hooks, forge-check Manifests::declared for lock functions
+  should: forge-model: one `declared_in(path, text) -> Result<Declared, FactNote>` that DepReader::read also uses per file, with one merge rule (03.24) and one policy for pins and unparsable sources
+  enforce: Make `declarations` pub(crate) in forge-model and expose one ProjectFacts::declared_in returning the merged map with versions; delete Manifests::declared; CI pattern check: `forge_model::declarations` and `forge_model::reads_file` used nowhere outside forge-model.
+  DIFF: "package.json gains packageManager: 'pnpm@9' (a pin-shaped entry): declared_in -> pnpm newly declared (hook asks about a new package); Manifests::declared -> pnpm absent"
+  DIFF: "a manifest read by two sources, one failing to parse: Manifests::declared -> None (lock check treats it as declaring nothing via unwrap_or_default); declared_in -> the other source's deps; DepReader -> other source's deps plus a FactNote nobody shows"
+  DIFF: "same name declared by two sources with different versions: Manifests::declared keeps first unless replaces; declared_in returns both (no versions); DepReader keeps first unless replaces or same source index"
+## ecosystems with publishing evidence <- fam/g03:M34 raw: ecosystems with publishing evidence
+  now: forge-model published (crates/forge-model/src/facts.rs:356)
+  should: forge-model published, matching ci globs with Globs::is_match
+  enforce: Iterate through Globs::is_match plus reach; GlobEntry fields private.
+  DIFF: "publish.ci ['.github/workflows/*.yml','!.github/workflows/test.yml'], matching line only in test.yml: published -> true"
+## files of a role in a unit <- fam/g03:M10 raw: files of a role in a unit
+  now: forge-model ProjectFacts::role_files_in (crates/forge-model/src/facts.rs:209)
+  should: forge-model ProjectFacts::role_files_in (and a unit-relative variant), taking a RoleName
+  enforce: Make EffectiveRole::matches pub(crate) so only forge-model matches roles; RoleName parsed at the edge; one UnitRequest builder (see 'data a unit's job is handed').
+  DIFF: "role name 'Tests' (does not parse): propose role_files -> no file silently; role_files_in cannot be asked"
+  DIFF: "agree today on files (the index is built with the same EffectiveRole::matches); a role index change (kept memory) is not seen by propose's re-match"
+  DIFF: "setup extension roles are repository-relative while UnitRequest documents unit-relative (sdk group finding pipeline.rs:313)"
+## first line a pattern matches in a file <- fam/g03:M25 raw: first line a pattern matches in a file
+  now: forge-model RepoFiles::first_line (crates/forge-model/src/files.rs:117)
+  should: forge-model: one line matcher over bytes with CONTENT_LIMIT, used for repo and machine files
+  enforce: Private `first_line_of(bytes, pattern)` in files.rs used by both; CONTENT_LIMIT applied there.
+  DIFF: "a 5 MiB ignored machine file: local_file matches its lines; a content atom calls the same size unreadable"
+## formatter scopes left out of unformatted rules <- fam/g03:M27 raw: formatter rule in a unit
+  now: none: forge-model leave_formatted (Run enforcement phase Format) and forge-apply formatters (tool op formats:true)
+  should: forge-model: RuleInUnit::formats() decided once (a run whose action is the tool's formatting op, in effect)
+  enforce: One predicate on EnforcementHere in forge-model; forge-apply calls it.
+  DIFF: "a phase: format enforcement running a shell action: excluded from `unformatted` rules' scope, but not an active formatter for apply's diff"
+  DIFF: "a tool formatting op called from a non-format phase run: active formatter for apply, not a formatter for 04.132"
+## language of a file <- fam/g03:M36 raw: language of a file by its name
+  now: none (no forge-model/forge-packs method)
+  should: forge-packs EcosystemIndex::language_of(name) (catalog data)
+  enforce: Catalog method; callers stop iterating `languages` (CI pattern `.languages.iter()` outside forge-packs).
+  DIFF: "a name two languages' globs match: TestBlocks takes the first by id that has test blocks; no shared rule"
+## locked version of a dependency <- fam/g03:M6 raw: locked version of a dependency
+  now: split: forge-sdk DepVersion::coerce reads the lock text, forge-model deps::resolved re-coerces the text
+  should: forge-model deps::resolved taking the typed version the lock reader returns (no text round trip)
+  enforce: Locked.version becomes the shared DepVersion (typed); read_lock keeps Unknown entries; resolved() stops parsing text. Type-level: Locked has no String version field.
+  DIFF: "lock resolving foo at 2.0.0-rc.1, rule dep foo >=2.0.0: facts hold 2.0.0, atom holds although installed is a pre-release below 2.0.0"
+  DIFF: "package-lock entry 'github:org/foo#abc' (Unknown): read_lock drops it, the unit falls back to the declaration's lowest (1.0.0 for ^1.0.0) instead of an unreadable version that satisfies every range (03.26)"
+## lowest version a range admits <- fam/g02:M27 raw: lowest version a range names
+  now: forge-core VersionRange::lowest (crates/forge-core/src/version.rs:117)
+  should: forge-core VersionRange::lowest returning a typed `Lowest::{Bounded(Version), Unbounded}`
+  enforce: The typed answer removes the string compare; CI pattern check rejecting `"0.0.0"` literals
+  DIFF: "`*` or `<5`: versions.rs lowest -> None (no lower bound); npm_lowest and forge-model lowest -> Known(0.0.0)"
+  DIFF: "`>=0.0.0`: versions.rs -> None although the range names 0.0.0"
+## lowest version a range admits <- fam/g03:M7 raw: lowest version of a range
+  now: forge-core VersionRange::lowest (crates/forge-core/src/version.rs:117)
+  should: forge-core VersionRange::lowest with an explicit `lowest_named()` for 'names a lower bound' instead of each caller filtering 0.0.0
+  enforce: One forge-core method returning an enum {Bound(Version), Unbounded}; callers match it; no `to_string() != "0.0.0"` (CI pattern check).
+  DIFF: "range '*' or '<5': versions.rs lowest -> None; npm_lowest -> Known(0.0.0); deps.rs lowest -> Known(0.0.0) (a dep '*' reads as version 0.0.0 in facts)"
+## machine fact marking <- fam/g03:M21 raw: whether a fact is read on this machine
+  now: forge-packs Atom::time / Fact.time (crates/forge-packs/src/model/condition.rs:303)
+  should: forge-packs Fact.time decided once at load; forge-model Judge::fact the only reader
+  enforce: FactSeen computes reads_machine from the compiled Node's time(); remove the `_ =>` arm of Atom::time (DR5).
+  DIFF: "FactSeen ignores `environment` at a signal; agrees today only because Site::allows refuses environment at Signal sites"
+  DIFF: "a fact name missing from the catalog: repo_fact treats it as a machine fact (Unknown); Judge::fact returns Unknown too: agree"
+## machine fact marking <- fam/g12:M82 raw: machine fact marking
+  now: none (stated in 01.9, 03.32, 03.34, 03.5)
+  should: spec item 03.32
+  enforce: Keep the behaviour in the chapter that owns the topic; other chapters cite the item number only (no restated rule text). CI: a spec lint (scripts/ci) that flags an item whose text restates a cited item (shared n-gram ratio over a threshold) and checks every cited item number exists.
+  DIFF: "none found: same behaviour restated (text-compared)"
+## no part_of cycle among roles <- fam/g03:M41 raw: no cycle among named items
+  now: none: three cycle checks in forge-packs load
+  should: forge-packs one `acyclic(graph) -> Result<order, cycle text>`
+  enforce: One generic helper.
+  DIFF: "cycle rendering 'a -> b' written three times"
+## normalised package name <- fam/g03:M2 raw: normalised package name
+  now: forge-model deps::normalise (crates/forge-model/src/deps.rs:259)
+  should: forge-model deps::normalise (pub(crate)), reached only through ProjectFacts::normalise(&EcosystemId)
+  enforce: Make deps::normalise pub(crate); forge-check takes &EcosystemId (parsed once) and calls ProjectFacts::normalise; Registry::normalise returns Result so a missing names code is an error at load.
+  DIFF: "ecosystem 'pypi ' or an unknown id: Manifests::normalise -> name unchanged; ProjectFacts::depends_on -> false (no lookup)"
+  DIFF: "names code not registered: Registry::normalise -> name as written silently; deps::normalise trusts it"
+## nothing active at user level <- fam/g12:M63 raw: nothing active at user level
+  now: forge-model/apply (user level)
+  should: spec 02.17; others cite
+  enforce: Keep the behaviour in the chapter that owns the topic; other chapters cite the item number only (no restated rule text). CI: a spec lint (scripts/ci) that flags an item whose text restates a cited item (shared n-gram ratio over a threshold) and checks every cited item number exists.
+  DIFF: "none; five restatements"
+## packs a condition names outside a not <- fam/g08:M23 raw: packs a condition names outside a not
+  now: none (wire walk and compiled walk)
+  should: forge-packs model Condition::affirmed_atoms (compile pack whens first, compute composes on the compiled tree)
+  enforce: Delete wire walk/packs_named after compiling pack whens; DR4: replace `positive: bool` by two methods
+  DIFF: "agree today; packs_named(false) (every pack, for check_whens) has no compiled counterpart"
+## place of an environment for notes <- fam/g03:M43 raw: place of an environment for notes
+  now: forge-tools EnvironmentRecord::place (crates/forge-tools/src/unit.rs:37)
+  should: forge-tools EnvironmentRecord::place
+  enforce: activate calls a `root_place()` on EnvironmentRecord.
+  DIFF: "env with a launch: place -> '.venv, run by uv run'; activate -> '.venv'"
+## plan-time condition compiled at its site <- fam/g03:M24 raw: plan condition of a compiled tree
+  now: forge-packs Condition::try_from_node (crates/forge-packs/src/model/condition.rs:114)
+  should: forge-packs: a plan-time compile that returns the typed condition or an issue, no fallback
+  enforce: Compile builds Condition<Plan> directly by type (the node builder generic over Time refuses run atoms by type); delete the fallbacks.
+  DIFF: "a run-time atom reaching a plan site through a path compile did not refuse: both sites silently make the condition `always` (holds everywhere) instead of an error"
+## project facts, decisions and plan of a level <- fam/g03:M14 raw: project facts, decisions and plan of a level
+  now: none: forge-app Loaded (project.rs) for commands, hook Planning (planning.rs) for hooks
+  should: forge-app: one Level loader (Loaded) that hooks reuse lazily; ToolsConfigured once
+  enforce: Planning holds a Loaded (OnceCell per stage) instead of its own cells; one ToolsConfigured with an optional recorder; private constructors.
+  DIFF: "a project with 5 pack load issues: forge check shows 5, a hook shows 3 (packs-loading finding project.rs:108)"
+  DIFF: "hook ToolsConfigured records asked tools for the cache fingerprint; wiring's does not: a command's plan and a hook's plan of the same tree differ in cache inputs only"
+## regex pattern compiled with its load issue <- fam/g03:M40 raw: regex pattern compiled with its load issue
+  now: forge-packs load/cond.rs pattern (crates/forge-packs/src/load/cond.rs:156)
+  should: forge-packs Ctx::pattern(text, pointer)
+  enforce: One Ctx method.
+  DIFF: "same message shape; pointers built per site"
+## rule skipped at run time and its skip note <- fam/g12:M44 raw: rule skipped at run time and its skip note
+  now: crates/forge-check/src/outcome.rs:64
+  should: spec 04.12 (owner of rule skip note); 03.10 cites
+  enforce: Keep the behaviour in the chapter that owns the topic; other chapters cite the item number only (no restated rule text). CI: a spec lint (scripts/ci) that flags an item whose text restates a cited item (shared n-gram ratio over a threshold) and checks every cited item number exists.
+  DIFF: "rule `when: {env: {var: CI}}` without unmet, CI unset: 03.10 promises a skip note with the reason tree; 04.12 and code: silent"
+  DIFF: "same rule with `unmet: x`: code accepts (any run-time when); 04.13 letter refuses (needs a machine fact)"
+## scope as repository globs <- fam/g03:M13 raw: role patterns as globs
+  now: none: forge-apply meta::role_globs and forge-model ScopeEntry::globs (dead)
+  should: forge-model EffectiveRole::globs() (Display of a RolePattern with its '!')
+  enforce: One Display on RolePattern in forge-model; delete the dead scope globs.
+  DIFF: "role pattern unit-anchored in a member: neither renders the unit anchor (record shows 'src/**' for both a root and a unit-anchored pattern); identical text otherwise"
+## sites an atom is allowed at <- fam/g12:M46 raw: condition sites and the atoms each allows
+  now: crates/forge-packs/src/model/condition.rs:396,458
+  should: spec 03 Formats atom table + condition.rs
+  enforce: Generate the Sites table from the Site enum (schema dump).
+  DIFF: "norm with `when: {rules: [x]}`: Sites sentence forbids (two setup sites only); atom table and code allow (norm, setup, setup action)"
+  DIFF: "catalogue `when`: code has a site 'catalogue when'; Sites table omits it and says no other site exists"
+## tool enforcement in effect <- fam/g12:M91 raw: tool enforcement in effect / not in effect
+  now: none (stated in 04.47, 04.86)
+  should: spec item 04.86
+  enforce: Keep the behaviour in the chapter that owns the topic; other chapters cite the item number only (no restated rule text). CI: a spec lint (scripts/ci) that flags an item whose text restates a cited item (shared n-gram ratio over a threshold) and checks every cited item number exists.
+  DIFF: "none found: same behaviour restated (text-compared)"
+## unit directory <- fam/g03:M44 raw: absolute directory of a unit
+  now: forge-check Exec::unit_dir (crates/forge-check/src/exec/mod.rs:126)
+  should: forge-core relpath/ path join of root and unit dir (one helper)
+  enforce: UnitRequest::unit_dir uses the same branch; one forge-core helper.
+  DIFF: "root unit '': UnitRequest::unit_dir -> '<root>/' (PathBuf::join(\"\") adds a separator); Exec::unit_dir -> '<root>'"
+## unit holding a path <- fam/g03:M0 raw: unit holding a path
+  now: forge-model Units::of_path (crates/forge-model/src/units.rs:119)
+  should: forge-model Units::of_path, over a forge-core relpath primitive `deepest_holding(dirs, path)` that forge-tools and forge-check (which only have unit dir lists) call; the 'path equal to a unit dir' case decided once
+  enforce: Make UnitId the only answer: Units::of_path(path)->UnitId stays the one door; Launches and SharedRun store UnitIds or call a pub forge-core relpath::deepest_holding; Placed is replaced by Where + UnitId lookup (serialise unit ids, not dirs); delete owning/FactsUnits::at; CI pattern check for `starts
+  DIFF: "path 'packages/a' equal to a unit dir: Units::of_path -> root; Launches::unit_of and SharedRun::owner -> 'packages/a'; Units::owning -> 'packages/a'"
+  DIFF: "cwd 'pkg/src' below unit 'pkg': Units::owning / FactsUnits::at / exec::make -> root ''; Launches::unit_of / Here::unit_of_dir -> 'pkg' (exec keys launch at root, lookup uses 'pkg': kept launch never hit, tool resolved at root)"
+  DIFF: "Placed::Units(['']) (a root-only placement) covers 'pkg/x.py' of member unit pkg (Placed::covers true; Units::of_path -> pkg, not in placement): root-only policy applied to pkg calls, root-only test-edits rule gates pkg files"
+  DIFF: "Placed::Units(['a']) with nested unit 'a/b': covers('a/b/test_x.py') true; of_path -> 'a/b'"
+  DIFF: "keys Tree::in_unit for root unit job: deleted 'packages/a/package.json' of member unit packages/a counted in the root job; of_path gives packages/a"
+  DIFF: "Here::unit_of_dir('pkg') -> pkg but FactsUnits::at('pkg/src') -> root"
+## units of a where <- fam/g03:M37 raw: units where an item is active as unit directories
+  now: forge-model Where::dirs (crates/forge-model/src/units.rs:348)
+  should: forge-model Where serialised as unit ids with the units' fingerprint
+  enforce: Delete Placed; cache stores Where (unit ids) and the hook resolves paths with Units::of_path.
+  DIFF: "Placed loses which deeper units are not part of the placement; see 'unit holding a path' (covers)"
+## units where a condition places something <- fam/g03:M19 raw: units where a condition places something
+  now: two owners: Activator::by_condition (packs, holding) and Placer::place (items, not_false)
+  should: forge-model: one `place(when, parent_at, Admit::{True,NotFalse})` used by activation and placement
+  enforce: Fold into one private placing function with the admission as an enum; PerUnit::holding/not_false become pub(crate).
+  DIFF: "identical shape; differ only for an Unknown verdict, which a plan-time pack when cannot give today (machine atoms refused at pack sites): drift"
+  DIFF: "not_false spreads only when the root is True, else returns Units holding ROOT for an Unknown root (against Where::Units doc); holding spreads via of_units whenever ROOT holds"
+## units where a tool is outside its span <- fam/g03:M28 raw: span miss of a tool in a unit
+  now: forge-model within_spans/within_codes (crates/forge-model/src/plan.rs:817, :868)
+  should: forge-model: one `set_aside(placement, misses)` tail
+  enforce: Private helper; VersionRange::from_bounds in forge-core instead of text round trips.
+  DIFF: "identical tail today; from_on parse failure silently means 'no miss'"
+## values a fact can take <- fam/g03:M22 raw: values a fact can take
+  now: forge-packs Fact::values (crates/forge-packs/src/model/ecosystem.rs:66)
+  should: forge-packs Fact::values
+  enforce: Delete FactSeen.values; fact_atom checks against the compiled Fact.
+  DIFF: "same list today (otherwise, then distinct signal values); both used in the loader (eco.rs:423 calls Fact::values)"
+## verdict of a condition in a unit <- fam/g10:M109 raw: a condition is judged per unit
+  now: none (two tests)
+  should: one test per spec item (the item it is named after)
+  enforce: CI: each spec item id maps to one test-name prefix; nextest list --message-format json checks no behaviour is asserted under two ids
+  DIFF: "same units and paths; pack when vs rule when"
+## version coerced from a text <- fam/g03:M8 raw: version coerced from a text
+  now: forge-core Version::coerce (crates/forge-core/src/version.rs:33)
+  should: forge-core: one `Version::read(text, Loose|Exact)` used by every reader; dotted-text comparison removed
+  enforce: Delete compare_dotted and the per-crate readers; clippy disallowed_methods on Version::coerce outside forge-core wrappers is not expressible, so a CI pattern check for `Version::coerce(` and `Regex::new(r"^v?(\d+)` outside forge-core.
+  DIFF: "'v2.16': packs loader refuses; DepVersion::coerce -> 2.16.0"
+  DIFF: "'1.2.3-rc.1': DepVersion::coerce -> 1.2.3-rc.1; Version::coerce (forge-model locks) -> 1.2.3"
+  DIFF: "compare_dotted('v1.2','1.0') -> Less (v1 reads 0); coerce order -> Greater; version-at-least want 'v18' reads [0,0,0]: rule never fails"
+  DIFF: "'22' in satisfies: full_version -> 22.9999.9999; coerce -> 22.0.0"
+  DIFF: "'2.1 (Claude Code)': first_version -> None; Version::coerce -> 2.1.0"
+## version range from bounds <- fam/g04:M37 raw: version range from bounds
+  now: none
+  should: forge-core VersionRange::between(from, to) built without text
+  enforce: VersionRange::between in forge-core; CI pattern check for `format!(">={` .
+  DIFF: "same `>=a <b` text today; a parse failure means 'no span miss' in plan.rs and 'any version' in migrations.rs (range() \u2192 None)"
+## what a job of a unit is handed <- fam/g03:M26 raw: data a unit's job is handed
+  now: forge-check Check::unit_data (crates/forge-check/src/run/unit_data.rs:16)
+  should: forge-model (or forge-check) one UnitRequest builder from (plan, unit, rule selection) used by check and setup actions
+  enforce: One builder function, UnitRequest fields private with a constructor only it calls.
+  DIFF: "rule placed in a unit with a deferred when that does not hold: check extension's active_rules omits it, setup extension's includes it"
+  DIFF: "forge check --rules a: active_rules is [a] only, so locks.rs sees a lock kept by active rule b as not kept"
+  DIFF: "setup extension roles repository-relative, check unit-relative (sdk finding pipeline.rs:313)"
+## whether --rules takes a rule <- fam/g03:M38 raw: whether --rules takes a rule
+  now: forge-check Check::selected (crates/forge-check/src/run/plan.rs:71)
+  should: forge-check RuleSelection type with one `takes`
+  enforce: A RuleSelection newtype in forge-check with private field.
+  DIFF: "identical today"
+## whether a YAML file is a Kubernetes manifest <- fam/g03:M45 raw: whether a YAML file is a Kubernetes manifest
+  now: pack data packs/kubernetes/pack.yaml:2 (activation by kind/group lists)
+  should: pack data: a `kube-manifests` role handed to the extension
+  enforce: Role declared in the pack, extension reads request roles; is_manifest deleted.
+  DIFF: "catalog-info.yaml (apiVersion backstage.io, kind Component) next to a changed deployment.yaml: passed to kube-linter as a manifest; the pack's when excludes Backstage"
+## whether a YAML file is a Kubernetes manifest <- fam/g11:M18 raw: whether a YAML file is a Kubernetes manifest
+  now: two answers: packs/kubernetes/pack.yaml:2-7 (kind/group lists) and crates/forge-extensions/src/kubernetes/manifests.rs:83 is_manifest
+  should: pack data (a role kubernetes-manifests by content, as the pack's when) read by the extension through call.in_role
+  enforce: Role `kubernetes-manifests` with the pack's content patterns; extension asks in_role; delete the line scanner
+  DIFF: "a Backstage catalog-info.yaml (apiVersion: backstage.io/v1alpha1, kind: Component) in a Kubernetes repo: the pack's when excludes it, is_manifest counts it (any top-level apiVersion+kind) and kube-linter is run on it"
+## whether a changed file's change counts <- fam/g03:M39 raw: whether a changed file's change counts
+  now: forge-check Sel::differs (crates/forge-check/src/exec/files/sets.rs:221)
+  should: forge-check Sel::differs
+  enforce: immutable calls Sel::differs.
+  DIFF: "identical today"
+## whether a deferred condition holds on this machine <- fam/g06:M63 raw: whether a deferred condition holds on this machine
+  now: forge-check run::plan (the run's gate)
+  should: forge-model Gate (one evaluation, result carried in the plan)
+  enforce: Expose the run gate's evaluation from forge-model/forge-check; report reads it
+  DIFF: "report evaluates the same atoms twice; nothing keeps the report's 'not applicable here' equal to what the run skips"
+## whether a job is due <- fam/g03:M30 raw: whether a job is due
+  now: none: five rules in forge-check jobs.rs
+  should: forge-check: one `due(kind_traits, files, deleted, coverage)` table (PhaseTraits/kind table)
+  enforce: A table cell per enforcement kind (DR3) read by one function.
+  DIFF: "full report where a rule's scope holds no file in a unit: its grep job is NotDue, its keys job runs"
+## whether a name is one of a source's manifests <- fam/g03:M4 raw: whether a unit-relative name is one of a source's manifests
+  now: none: deps::reads_file and DepReader::manifests decide it differently
+  should: forge-model DepSource matcher compiled once at load (forge-packs model: DepSource::files as compiled FilePatterns) with one `reads(name)`
+  enforce: Compile source globs at load in forge-packs (a type only the loader makes), give DepSource one `is_manifest(name)` used by both; private fields.
+  DIFF: "source files ['package.json'], name 'sub/package.json' in a unit: reads_file -> true (hook/lock functions read it as a manifest), manifests() never reads it (no facts from it)"
+  DIFF: "source glob that does not compile: reads_file -> false, manifests -> no files, both silent"
+## whether a path is a file of a marked role <- fam/g03:M11 raw: whether a path is a file of a marked role
+  now: forge-model ProjectFacts::is_marked (crates/forge-model/src/facts.rs:324)
+  should: forge-model ProjectFacts::is_marked, handed to pack code as data (the tests-role files) instead of role globs
+  enforce: Delete the `|| r.files.is_match(path)` branch; give the function the tests-marked files through UnitData; forbid reading Role::files outside forge-model (pub(crate) field via accessor in forge-packs only forge-model uses; CI pattern check `.files.is_match(` on a Role).
+  DIFF: "forge.yaml sets role tests to [spec/**]; turn edits tests/helpers_test.py matching the default glob: test-edits function reports an unapproved test edit, the hook's is_marked says not a test file (no ask)"
+## whether a path matches a file-pattern list <- fam/g03:M12 raw: whether a path matches a file-pattern list
+  now: forge-core Globs::is_match for plain lists; forge-model UnitScope::contains for scopes; no owner for FilePatterns (when_changed, config_files)
+  should: forge-model: one `FilePatterns::matches(facts, unit, path)` (include and no exclude, reach, role, unit anchor) that UnitScope, EffectiveRole, first_file, published and forge-check call
+  enforce: Make GlobEntry polarity/glob private in forge-core (iterate only through is_match), FilePatterns entries pub(crate) in forge-packs with a forge-model evaluator; CI pattern check `polarity == Polarity::Include` outside forge-core/forge-model scope.rs.
+  DIFF: "when_changed ['!gen/**','gen/**'], change gen/x.cfg: matches_patterns -> true (last wins, job due); as a rule scope -> false"
+  DIFF: "['src/**','!src/gen/**','src/gen/keep.cfg']: matches_patterns keeps keep.cfg; Globs::is_match/UnitScope drop it"
+  DIFF: "publish.ci ['.github/workflows/*.yml','!.github/workflows/test.yml'] with the upload line only in test.yml: published() -> ecosystem published; Globs::is_match would exclude test.yml"
+  DIFF: "run in unit pkg with when_changed ['README.md']; change edits root README.md: matches_patterns strips nothing ('README.md' not under pkg/) and matches it as unit-relative -> pkg's run due"
+  DIFF: "matches_patterns skips files().reaches: a vendored path matches here, not in scope matching"
+## whether a run-time condition holds in a unit <- fam/g03:M20 raw: whether a rule's deferred condition holds in a unit
+  now: forge-check run/plan.rs gate (crates/forge-check/src/run/plan.rs:151)
+  should: forge-model: Gate::Deferred judged by one `RuleInUnit::gate_at_run(judge) -> Option<Verdict>` that check and report read
+  enforce: RuleInUnit gets one method returning the run-time verdict; FactsUnit holds a map keyed by a condition id (pointer/index from the catalog), not Debug text.
+  DIFF: "report and check agree today (same judge, same when); report evaluates the condition twice per rule"
+  DIFF: "substitute condition not precomputed (e.g. a substitute reached only through a served tool): FactsUnit::holds -> false silently"
+## whether a unit depends on a package <- fam/g03:M1 raw: whether a unit depends on a package
+  now: forge-model ProjectFacts::depends_on (crates/forge-model/src/facts.rs:267)
+  should: forge-model ProjectFacts::dependency(unit, &EcosystemId, name) -> Option<&Dependency>, with the 06.20 rule (a member's declarations are its own and its project root's) decided inside it by a typed Place
+  enforce: One method on ProjectFacts taking &EcosystemId and a typed Place {Unit, UnitAndProject}; UnitDeps::of made pub(crate) so `deps(u).of(eco)?.get(normalise(..))` cannot be written outside forge-model; CI pattern check for `.deps(` followed by `.of(` outside crates/forge-model/src/facts.rs.
+  DIFF: "workspace member pkg/a whose project root declares ruff: wiring::declared -> ruff declared in pkg/a (tool resolves as declared); AppSetupRunner::missing_packages -> ruff missing in pkg/a; plan tool_dep -> no dependency, so outside_span never sets the rule aside for pkg/a"
+  DIFF: "ecosystem text 'PyPI' (not an id): depends_on -> false silently; dep_of/Judge::named take &EcosystemId and cannot be asked"
+  DIFF: "missing_packages checks the name in every ecosystem of the unit (a pypi name equal to an npm dep counts as present); the others look in the one ecosystem"
+## whether a unit publishes a library <- fam/g03:M33 raw: whether a unit publishes a library
+  now: forge-model ProjectFacts::library from the ecosystem's `libraries` data (crates/forge-model/src/facts.rs:279)
+  should: forge-model ProjectFacts::library, handed to pack code as a fact in UnitRequest
+  enforce: Add `library` to UnitRequest facts; delete condor's library()/publishes().
+  DIFF: "pyproject with name, build-system, no classifiers, CI uploading to PyPI: engine -> library; condor -> application (unused public function blocks)"
+  DIFF: "site with src/site/manage.py: engine (**/manage.py) -> not a library; condor (top-level manage.py only) -> library (dead classes advice only)"
+## whether a unit publishes a library <- fam/g11:M17 raw: whether a Python unit publishes a library
+  now: crates/forge-model/src/facts.rs:279 Facts::library from packs/python/ecosystem.yaml:100 `libraries`
+  should: forge-model Facts::library (03.37), exposed to extensions through forge-sdk
+  enforce: forge-sdk `unit.is_library(ecosystem)`; delete condor's library()/publishes(); clippy disallowed-method none possible, so a CI grep for 'build-system' in crates/forge-extensions
+  DIFF: "pyproject with name and build-system, no scripts, no classifiers, CI uploading to PyPI: ecosystem/Facts say library (published: pypi branch), condor says Application (requires classifiers)"
+  DIFF: "manage.py at src/site/manage.py: ecosystem `not files **/manage.py` says not a library; condor (unit.is_file(\"manage.py\")) says library"
+## whether an enforcement is in effect in a unit <- fam/g03:M17 raw: whether an enforcement is in effect in a unit
+  now: forge-model EnforcementHere::in_effect (crates/forge-model/src/plan.rs:201)
+  should: forge-model EnforcementHere::in_effect / RuleInUnit enforcements iterator that yields only in-effect ones
+  enforce: RuleInUnit exposes `in_effect()` iterator; Rule::enforce made pub(crate) to forge-packs+forge-model so downstream sees only EnforcementHere.
+  DIFF: "format rule whose run is NotInEffect (tool not configured) in unit pkg: format_filters still reshapes pkg base copies, narrowing added lines"
+  DIFF: "ast-grep rule with needs [django-stubs] in a unit without it: stays in effect (Enforcement::needs never read)"
+## whether an item is active somewhere <- fam/g03:M16 raw: whether an item is active somewhere
+  now: forge-model PlannedRule::is_active / PlannedPolicy::is_active (crates/forge-model/src/plan.rs:265, :289)
+  should: forge-model Placement::is_active (one method on Placement)
+  enforce: One Placement::is_active; Placement::at kept for the Where; CI pattern `placement.at().is_some()` outside forge-model.
+  DIFF: "identical today; Audience::Nobody re-filter in hooks (cache.rs:222, runtime/mod.rs:324, types.rs:175) re-decides what PlannedRule.units already says (plan.rs:407)"
+## whether the project configures a tool <- fam/g04:M14 raw: whether a tool is configured for a unit (the plan's ToolConfigs port)
+  now: crates/forge-app/src/wiring.rs:364 (ToolsConfigured)
+  should: forge-app wiring ToolsConfigured with an optional recorder; the hook's private struct removed
+  enforce: One pub(crate) struct in wiring.rs taking `Option<&Mutex<Vec<ToolAnswer>>>`; the planning.rs impl deleted.
+  DIFF: "same answers today; the hook copy also records each answer for 09.20"
+## whether the project configures a tool <- fam/g11:M170 raw: jscpd activation
+  now: packs/code/jscpd/pack.yaml when
+  should: the pack's when; the reader inherits it
+  enforce: Reader when defaults to the pack's
+  DIFF: "identical today: jscpd read.duplicates-json.when == pack when; a config name changed in one place leaves reader and pack active on different projects"

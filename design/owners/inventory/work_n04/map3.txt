@@ -1,0 +1,594 @@
+regex compiled once | A regex held in a static and compiled on first use (tool output, version, diagnostics, shell output forms).
+  shell output regex compiled once
+  tool output regex compiled once
+  version regex compiled once
+  diagnostics regex compiled once
+run policy of a trigger | The run policy table: per trigger (after-edit, change, report…) its budget, finding cap, steps and fixes (08.6).
+  run policy cells
+  run policy
+  policy numbers of 08.6
+  trigger to policy lookup
+  run policy of a trigger
+  run policy finding cap
+  08.6 run policy table
+run budget of a trigger | The time a run of a trigger (after-edit, change, report) may take in all.
+  after-edit run budget
+  change run budget
+  report run budget
+steps per trigger | Which steps (phases) a run of a trigger takes, in order, and when a step runs.
+  steps per trigger
+  when a step runs
+  after-edit step timing
+  scratch-file after-edit step timing
+  every step timing
+traits of a phase | What a run phase implies: whether its jobs rewrite files, run alone, block, apply fixes.
+  phase trait cells
+  traits of a phase
+  what a run phase implies
+  08.24 phase traits
+excerpt lengths | How long a finding's (and a test finding's) excerpt may be.
+  excerpt lengths
+  finding excerpt length
+  test finding excerpt length
+release cooldown | How old a release must be before a rule accepts it (the supply-chain cooldown).
+  release cooldown
+  Forge release cooldown
+run of a request | A run: the change and its base, each step's rule runs in order, attribution, every candidate's disposition and the run result.
+  A run: the change and its base, the rule runs of each step in order, attribution, the disposition of every candidate, an
+  a run of a request
+  lifecycle of a run
+  run lifecycle
+  what a run reads
+  judgement of a request
+  debug view of a check
+  project facts of a check
+  catalog of a check
+what every job of a run shares | What every job of a run shares and where jobs execute (the execution view of a step).
+  what every job of a run shares
+  where jobs execute
+  execution view of a step
+steps of a run in order | The steps of a run in order: each step's jobs, rewriting ones alone and the rest concurrently, a blocking step stopping the run.
+  The steps of a run in order: each step's jobs, fixes and rewriting actions alone, the rest concurrently; a step that 
+  steps of a run in order
+  run of one step's jobs
+  run of a step's job groups on run and branch changes
+  what the steps gave
+  time each step spent
+  08.19 order of steps
+  08.20 stop after a blocking step
+  08.21 concurrency within a phase
+planned job | One enforcement's job in a unit: what its kind runs, on which files, whether it is due or already decided.
+  One enforcement's job in a unit: what its kind runs, on which files, and whether it is already decided
+  The jobs of a run: the rules it takes, each rule's units and its gate there
+  planned job
+  one unit of work
+  what a job does
+  08.22 run enforcement due
+  08.27 not-due rule run
+  08.23 files or whole action chosen
+job dispatched to its executor | A job handed to the executor of its enforcement kind (patterns, runs, keys, files, fix).
+  The executors: one per enforcement kind (patterns, runs and their actions, keys, files) and the fix
+  job dispatched to its executor
+action a run job runs | Which action (main, fix, format) a run job of a mode runs, and how its output is taken.
+  which action a run job runs
+  action a run job of a mode runs
+  how a run job's output is taken
+action dispatched to its executor | An action (tool operation, engine function, pack extension, shell command) handed to its executor.
+  Actions: a tool operation, an engine function, a pack extension or a shell command, run for a `run` enforcement or 
+  action dispatched to its executor (tool, shell, function, extension)
+  04.68 kinds of action
+how an action ended | What a performed action gave: ran (with its readings) or ended before running.
+  how an action ended
+  one performed action
+  performed action that ended before running
+  what an action that ran gave
+readings of the groups of one operation added up | The readings of the `each` groups of one operation summed into one.
+  readings of the groups of one operation added up
+rule run of a run enforcement's action | A `run` enforcement: its action performed, what it gave judged into candidates (restores, formatted files, endings).
+  A `run` enforcement: its action performed, what it gave judged into candidates
+  rule run of a run enforcement's action (restores, formatted, endings)
+  04.67 run enforcement phase and actions
+  04.76 run enforcement options
+engine function run as an action | An engine function (lock-sync, lock-updated, test-edits) run as an action under the one contract of engine functions and pack extensions.
+  Engine functions and pack extensions run as actions: given an action request of only what they declared, their
+  engine function run as an action
+  tool an engine function is given
+  The engine functions: `lock-sync`, `lock-updated`, `test-edits`, under the one contract of engine functions and p
+  engine functions registry
+  04.72 engine functions
+tools port of pack code | The port pack code (engine functions, extensions) runs its declared tools through, and the port refusing every call where no tool runs.
+  SDK tool port for one action call
+  sdk tool port for one action call
+  resolution of an action's declared tools
+  port pack code runs tools through
+  port refusing every tool call
+  refusal of a tool call where no tool runs
+  08.64 extension runs tools by operation
+rule's fix applied | A rule's fix applied where the run policy applies fixes, in order, what it rewrote said as advice.
+  A rule's fix: applied where the run policy applies fixes, what it rewrote said as advice
+  rule's fix applied and its rewrites said as advice
+  04.78 fix action order
+  04.81 fix result as lint result
+  08.39 when fixes apply
+fix summary of a tool | The files and codes a tool's fix run changed, read from its fix summary.
+  codes a fix run fixed, from the tool's fix summary
+  files and codes a fix run changed
+  06.81 fix summary
+groups an operation runs on | The `each` groups (unit, directory, file) an operation runs once per, and the `each` placeholder of a run.
+  groups an operation runs on (each)
+  files of one run and its each placeholder
+files a reader's operation gets | The files a reader's operation is given (names), and those it cannot check.
+  files a reader's operation gets (names, cannot)
+  files a reader's operation gets
+  which files a reader gets
+  names a reader cannot check
+file Forge writes for a run | A file Forge writes for an operation run (its form and what it holds).
+  files a reader writes for its run
+  file Forge writes for a run
+  file forge writes for a run
+  what a written file holds
+  written file of its file form
+ast-grep rule compiled for a grammar | An `ast-grep` enforcement's rule compiled in memory for its language's grammar, ast-grep linked as a library.
+  `ast-grep` enforcements, with ast-grep linked as a library: the rule object compiled in memory for its language's 
+  ast-grep rule of an enforcement
+  rule compiled for a grammar
+grammars this build links | The languages whose ast-grep grammar Forge links.
+  grammars this build links
+  ast-grep grammars linked
+files enforcement | A `files` enforcement: pairs, immutable files, forbidden files, related names.
+  `files` enforcements: pairs, immutable files, forbidden files, related names
+forbidden files of a change | Files that do not belong in the change, each placed once.
+  `forbidden`: files that do not belong in the change, each placed once
+immutable files of a change | Files the base had that the change may not modify or delete.
+  `immutable`: files the base had that the change may not modify or delete
+file pair of a change | A changed file of a set comes with the files its needs name, or its companion.
+  `pair`: a changed file of a set comes with the files its needs name, or its companion
+related files naming | The names a changed file declares, which its related files must name (or mention).
+  `related`: the names a changed file declares, which its related files must name (or, with `mention`, the f
+  04.63 related files naming
+file sets of a files enforcement | What the files forms share: file sets (globs, @role, !, matching, content) and what counts as a change.
+  What the forms share: file sets (globs, `@role`, `!`, narrowed by `matching` and `content`), what counts as a
+text formatted by a format_stdin filter | A file's text formatted by a formatter reading it on standard input.
+  A `format_stdin` filter: the formatter reading a file's text on its standard input and printing it formatted (a t
+  text formatted by a format_stdin filter
+keys enforcement | A `keys` enforcement: configuration files read by format, values asserted at key paths, its operations.
+  `keys` enforcements: configuration files read by format, values asserted at key paths
+  The `keys` operations (04 Formats): the comparisons of a changed file with its base copy, the requirements aske
+comparison of a changed file with its base copy | The keys comparisons of a changed file's values with its base copy (stays-on, unchanged, no-loosen, entries counted).
+  The comparisons: each changed file compared with its base copy
+  The comparisons of values: `stays-on`, `stays-off`, `unchanged`, `no-loosen`
+  The entries of values: what a value holds as entries, and the comparisons that count them: `no-new-entr
+requirements on values | The keys requirements asked of each file now and at its base (at-least, contains-any, present, in-set, version requirements) and their literals.
+  The requirements: asked of each file now and at its base; what fails now and did not at the base, or fails 
+  The requirements on values: `at-least`, `contains-any`, `present`, `in-set`
+  The requirements on versions: `version-at-least`, `satisfies`, `same-major`
+  duration and version literals
+  version-at-least version
+configuration file as values | A configuration file read by its format, a table taken out of it, its values shown and compared as text.
+  Configuration files as values: a table taken out of a file read by its format, values shown and compared as tex
+files a keys enforcement reads | The files a keys enforcement reads: its places, in the tree now and at the change's base.
+  The files a `keys` enforcement reads: its places, and the tree now and at the change's base
+  file a keys enforcement reads
+line of a key in a document | The line of a data file where a key is written.
+  line of a key in a document
+  regex of a key name in a data file
+grep enforcement | A `grep` enforcement: its pattern matched per line, `unless` groups dropping matches, and the ratchet of either pattern kind.
+  `grep` enforcements and the ratchet of either pattern kind
+  grep enforcement pattern
+  04.30 grep enforcement line match
+  04.36 unless group drop of a grep match
+grep over logical records | `grep` over logical records a data file's record syntax gives (continued lines, comments, keys, stages).
+  `grep` over logical records: a file read with the record syntax a data file gives (continued lines, comment line
+  04.38 logical records of a grep
+  04.39 record key and stage filters
+  installs reporting of a records grep
+shell action | A shell action: `sh -c` from the unit's directory, the declared tools on its PATH, Forge's values only through placeholders.
+  Shell actions: `sh -c` from the unit's directory, the declared tools on its PATH, Forge's values only through placeh
+  shell action as written
+  shell action run
+  04.73 shell command action environment and placeholders
+script of a shell action with placeholders filled | A shell action's script with its placeholders expanded and quoted.
+  script with placeholders expanded and quoted
+PATH of a shell action with tool launchers | The PATH a shell action runs with: a scratch directory of launchers of its declared tools first.
+  PATH of a shell action with tool launchers
+  path of a shell action with tool launchers
+exit statuses of a shell action | The exit statuses of a shell action that skip, report findings, or say it was killed.
+  exit status that skips
+  exit status that reports
+  shell enforcement skip exit status
+  shell enforcement findings exit status
+  shell exit by signal
+  04.130 shell command exit statuses
+lock-sync and lock-updated | The engine functions saying a unit's lock agrees with its manifest, read from the `locks` engine data.
+  `lock-sync` and `lock-updated`: a unit's lock agrees with its manifest, read from the `locks` engine data
+  03.57 locks engine data
+operations lock-sync asks of a tool | The check and write operations lock-sync asks of a lock tool.
+  operations lock-sync asks of a tool
+  lock-sync check operation name
+  lock-sync write operation name
+test-edits | The engine function comparing test blocks of files of `tests` roles that existed when the turn began, and asking about removed or weakened tests.
+  `test-edits` and the test blocks it compares: tests in files of roles marked `tests` that existed when the turn
+  block-name metavariable
+  03.63 test-blocks engine data
+  09.50 test-edit ask
+crate root of forge-check | forge-check's crate root: layer 4, runs.
+  Layer 4 of Forge: runs
+dependencies a manifest's text declares | The dependencies a manifest's text declares, read by forge-model's reader of dependency sources.
+  The dependencies a manifest's text declares, read by forge-model's one reader of dependency sources
+clock read of a run | A read of the monotonic clock by a run or its executors.
+  monotonic clock read
+  clock reads in the executors
+end of a run | The end of a run: attribution of what only unchanged files hold, every candidate's disposition, the run result.
+  The end of a run: attribution of what only unchanged files hold, the disposition of every candidate and the run resu
+what a job of a unit is handed | What a job of a unit is handed: listing, facts, roles, settings, dependencies, when its rule reads them.
+  What a job of a unit is handed: its listing, facts, roles, settings and dependencies, when its rule reads them
+run scratch directory | The run's scratch directory `<state>/<repo-id>/runs/<run-id>/`, removed when the run ends.
+  The run scratch directory: `<state>/<repo-id>/runs/<run-id>/`, removed when the run ends
+  08.63 run scratch directory
+tools port of a run | The one port a run's actions use over forge-tools' resolver and the run's tool table (the tool bench).
+  The tools a run's actions use: one port over forge-tools' resolver and the run's tool table, so executors bind operation
+  tools port of a run
+  tools port implementation
+  debug view of a tool bench
+  tool bench construction
+forge failure in a rule run | A rule run that failed inside Forge (a panic in a check), and its outcome.
+  outcome of a check that panicked
+  08.33 forge failure in a rule run
+run that could not run | Why a run could not run (run status `not-run`).
+  Why a run could not run (run status `not-run`, 08.3, 08.9, 08.37)
+  run that could not run
+lint codes of a scratch run | The lint codes a run on a scratch file (outside the change) reports.
+  lint codes of a scratch run
+  08.26 lint in a scratch run
+executables extracted from a release asset | The executables taken out of a verified release asset (`.tar.gz`, `.tgz`, `.zip` or a bare executable).
+  Taking executables out of a verified release asset (`.tar.gz`, `.tgz`, `.zip`, or a bare executable)
+  executables extracted from a release asset
+  write of one archive member
+  archive member taker
+  regular files of a tar.gz asset
+  regular files of a zip asset
+archive kind of a release asset | Whether a release asset is a tar.gz, a zip or a bare executable, by its name.
+  archive kind of a release asset
+  archive kind of a release asset name
+extraction failure | Why executables could not be taken out of a release asset.
+  extraction failure
+  archive not extracted
+  archive not a zip
+  archive lacks a wanted file
+  raw asset count wrong
+pinned release installed into the tool cache | A pinned release (Forge's or a tool's) fetched into a stage, checked, unpacked and moved into the tool cache under its lock.
+  Installing a pinned release into the tool cache, for Forge's own releases and the tools' pins alike: a lock file per rel
+  pinned release fetched into a stage
+  pinned release unpacked into a directory once
+  12.31 release download and check
+  12.32 pinned release unpack and lock
+  12.25 pinned version not cached
+release fetch failure | Why a pinned release (Forge's or a tool's) could not be fetched: no release for the platform, sums missing, asset not in sums, lock failed.
+  release fetch failure
+  release asset not fetched
+  release version invalid
+  no release for this platform
+  release sums not fetched
+  release asset not in sums
+  release lock failure
+largest release download | The largest release asset Forge downloads.
+  largest release download
+  largest release asset downloaded
+version and range comparison | Versions as Forge compares them: semver versions and npm-syntax semver ranges.
+  Versions as Forge compares them: semver versions and npm-syntax semver ranges (a pack's `version` ranges, tool release r
+invalid version or range text | A version or range text that does not parse.
+  version text invalid
+  version range text invalid
+download url of Forge releases | Where Forge's own releases are downloaded from (the default url, or the one the environment names).
+  default release download url
+  download url of forge releases
+  12.10 install.sh download source
+version the launcher ran | The version of Forge the launcher started, named by a variable in the child's environment.
+  version the launcher ran
+  variable naming the launched version
+proxy of downloads | The proxy downloads go through and the hosts reached without it.
+  proxy of downloads
+  hosts reached without proxy
+  proxy of the http client
+real git binary | Git's own binary, behind the macOS shim and links resolved.
+  real git behind the macos shim
+  git's own binary (exec path, links resolved)
+download transport | The download transport: HTTPS only (loopback HTTP allowed), connect, stall and total timeouts, redirects, the agent of a url.
+  Downloads: one HTTP client, HTTPS only (plain HTTP only to the loopback host, for local mirrors and tests), the pla
+  download transport policy
+  connect timeout
+  body stall timeout
+  download timeout
+  redirects followed
+  transport of a url
+  http agent of a transport
+  06.95 download transport limits
+  12.35 download transport
+http port | The world's HTTP port and the client of the environment.
+  http port
+  http client of the environment
+release mirror configuration | The release mirror a download's url is rewritten to (downloads.yaml), and the url a download then goes to.
+  release mirror base url
+  release mirror configuration
+  release mirror configuration file (downloads.yaml)
+  url a download goes to
+  12.54 download mirror
+  12.54 release downloads go through the mirror
+download failure | Why a download failed: url not https, mirror config invalid, network, timeout, http status, size limit, checksum mismatch, file unwritable.
+  download failure
+  download url not https
+  release mirror config invalid
+  network failure
+  download timed out
+  http status failure
+  download over its size limit
+  download checksum mismatch
+  file unwritable at a path
+  http error of a ureq error
+download of a url's body | The bytes at a url read within a size limit.
+  bytes at a url
+  body reader of a download
+  body copied within a limit
+verified download into a file | A download written into a file while its sha256 is checked.
+  verified download into a file
+  06.87 checked download
+signals port | The signals port: INT, HUP and TERM watched, their state polled, given back when done.
+  The signals port: INT, HUP and TERM
+  interrupting signals
+  signal poll interval
+  signal state
+  signal state of the process
+  signal flags of the process
+  watcher of the signals
+  signals given back
+whether a run was interrupted | Whether an interrupting signal arrived during a run.
+  whether a run was interrupted
+  08.38 interrupt during a run
+hold of the signals for a run | A guard holding the signals for a run or a long command, with cleanup on a signal.
+  guard of the signals for a run
+  run signal guard
+  whether a guard holds the signals
+  cleanup on signal
+  long command signal hold
+  hold of the signals with cleanup
+process port | Running processes: the one place Forge starts another program, the runner of an environment.
+  Running processes: the one place Forge starts another program
+  process port
+  process runner of an environment
+invocation of a program | A program invocation as built: program, arguments, directory, variables set or removed, stdin bytes.
+  invocation of a program
+  invocation with an argument
+  invocation with arguments
+  invocation in a directory
+  invocation with a variable set
+  invocation with a variable removed
+  invocation with stdin bytes
+  program of an invocation
+  command of an invocation
+  program run description
+colour policy of a run | Whether a process run is told to colour its output.
+  colour policy
+  colour policy of a run
+output of a finished process | How a process ended (status, success) and its captured stdout and stderr text.
+  how a process ended
+  whether a process succeeded
+  finished run output
+  stdout text of a run
+  stderr text of a run
+  output of a finished run
+process run failure | Why a process could not be run (spawn error).
+  process run failure
+  process failure
+  spawn error of an invocation
+captured stream of a child | A child's output stream captured as it runs, and the bytes captured so far.
+  captured stream
+  captured stream of a child
+  bytes captured so far
+child process run | A child started, fed its stdin, waited for until a deadline, killed and reaped.
+  start of a child
+  child stdin
+  wait for a child until a deadline
+  kill and reap of a child
+process group of a child | The process group a child runs in, and the groups killed on exit.
+  process group of a child
+  running process groups killed
+  kill of a process group
+  process groups reaped at exit
+  08.55 process group of an action
+process group watcher | The watcher process that kills watched process groups if Forge dies.
+  process group watcher
+  watcher pipe state
+  process group watcher set up
+  line told to the group watcher
+  start of the group watcher
+  watched process group
+  process group watched
+  process group unwatched
+  08.68 watcher of process groups
+long-lived child | A child kept running (a server): its id, stdin, stdout, stderr, end and kill.
+  long-lived child start
+  long-lived child
+  id of a long-lived child
+  stdin of a long-lived child
+  stdout of a long-lived child
+  stderr of a long-lived child
+  end of a long-lived child
+  kill of a long-lived child
+detached child start | A child started detached from Forge (a background download).
+  detached child start
+  12.33 detached download process
+what an exit status of a tool means | What a tool's exit status means for a pack extension (kept, broken).
+  what an exit status of a tool means
+  lint-imports exit kept
+  lint-imports exit broken
+output of an operation without a reader | The output of a declared tool operation run without a reader, passed through to pack code.
+  output of a declared tool operation without a reader
+  output of an operation without a reader
+note of the Forge launcher | The notes the launcher gives: downloads off, command does not download, download failed, executable unknown, background download not started.
+  downloads switched off
+  command does not download
+  release download failed
+  current executable unknown
+  background download not started
+Forge pin of a project | The Forge version a project pins, read from its pin file (line missing, not exact, unreadable).
+  file unreadable at a path
+  forge pin line missing
+  forge pin not exact
+declared tool operation | An operation a tool file declares (its templates, files, argument count).
+  declared operation of a tool
+  declared operation of a tool with its argument count
+  declared tool operation
+tool file compiled | A tool file read and its sections compiled into the tool model (with the pin it replaced).
+  tool file read
+  tools compiled
+  one tool's sections compiled
+  tool file read with the pin it replaced
+tool substitute | A tool that replaces another when its condition holds, the id carried after substitution.
+  one substitute
+  tool substitute
+  when a substitute replaces a tool
+  06.26 substitute selection
+  06.27 id carried after substitution
+Forge's pin of a tool | Forge's pin of a tool (release or package), where it comes from, fixed at build.
+  provision of a bundled tool
+  Forge's pin of a tool
+  forge's pin of a tool
+  pin source of a provision file
+  where a pin comes from
+  pinned version of a bundled tool
+  06.84 pins fixed at build
+  06.5 pinned entry of a project tool
+release pin | A release pin: version, url, file and sha256 of each platform's asset.
+  release pin
+  platform release asset
+  release pin of a bundled tool
+  release pin of a bundled tool (version, url, file, sha256)
+  12.1 release assets
+package pin | A package pin installed by an installer: what it installs and how, the manifest written first.
+  package pin
+  what an installer pin installs
+  what an installer pin installs and how
+  manifest written before an installer
+project tool without provision or serve | A project tool file may not hold a provision or a serve section.
+  project tool file holds no provision or serve
+  06.4 project tool without provision or serve
+version span of a tool | The version spans (ranges) of a tool, consecutive, each with templates for every operation; the span covering a version, and a unit's version outside them.
+  version ranges of a tool
+  one version range
+  version range of a tool
+  ranges consecutive with templates for every operation
+  version span covering a version
+  oldest release a span covers
+  unit's version of a tool outside its span
+  06.33 layout of version ranges
+  06.158 span of a tool and items outside it
+tool as a release sees it | A tool's model as one release (or each described release) sees it.
+  tool as a release sees it
+  tool as each described release sees it
+config files of releases before the first span | The config files a tool's releases older than its first span read.
+  config files of releases before the first range
+  config files of releases before the first span
+newest verified release of a tool | The newest release of a tool Forge verified, and a version newer than it.
+  tool verified versions
+  newest verified release of a tool
+  06.37 version newer than verified
+what an uncovered version resolves to | What a tool version no span covers resolves to.
+  what an uncovered version resolves to
+  06.28 uncovered version
+how a tool version is read | Where and how a tool's version is read (arguments, stream, pattern).
+  where a tool version is read
+  how a tool version is read
+tool diagnostic codes | The diagnostic codes a tool file lists, and a code it does not list.
+  tool diagnostic codes
+  06.55 code not listed in codes
+tool file model | A tool as its tool file declares it.
+  tool
+whether Forge drives a tool | Whether Forge drives a tool (runs it for rules) rather than only knowing it.
+  whether Forge drives a tool
+  whether forge drives a tool
+tool summary line | Whether a line of a tool's output is a summary line, not a finding.
+  whether a line is a tool summary line
+  06.78 summary lines
+base copy a reader needs | The base copy of files a reader needs, and its file form.
+  base copy a reader needs
+  base copy of its file form
+report file of a reader | Where a reader's report is read from (a file the tool writes), and its file form.
+  where a report is read from
+  report file of its file form
+exit statuses of a reader | The exit statuses a reader accepts as a run that read (defaults).
+  default ok exit statuses
+  exit statuses
+  default exit statuses
+skips of a reader | The skips of a reader: findings or outputs it ignores.
+  reader skip
+  06.74 skips of a reader
+where a reader field's value comes from | Where a reader field's value comes from (a capture, another list, a constant) and how it is read.
+  field from another list
+  where a field value comes from
+  where a reader field's value comes from
+  how one field is read
+severity of a diagnostic level | The severity a tool's diagnostic level maps to, and the default severity field.
+  default severity field name
+  levels to severities
+  severity of a diagnostic level
+how often an operation runs | How often a reader's operation runs (per unit, per directory, per file, once).
+  how often an operation runs
+  how often a reader's operation runs
+each unit's environments | The environments found for every unit of a plan once, with those of the units above.
+  each unit's environments
+  each unit's environments with those above
+  every unit's environment once
+  units of a plan with their environments
+what finding environments reads | What finding environments reads (facts, managers, the version cache).
+  what finding environments reads
+  what finding environments read
+paths a way finds | The paths one way of an environment lookup finds, recording what was read; the first path the ways find.
+  paths a way finds
+  paths a way finds, recording what was read
+  path one way finds
+  first path the ways find
+a unit's own environment of an ecosystem | The environment entry chosen for a unit and an ecosystem: found by a manager or the ecosystem lookup.
+  a unit's own environment of an ecosystem
+  environment found by a manager or the ecosystem lookup
+  03.66 environment entry chosen for a unit
+forge exec command | `forge exec <tool> <name> [args…]`: what Forge's launcher of a tool on the session's PATH runs when the agent calls it.
+  `forge exec <tool> <name> [args…]`: what Forge's launcher of a tool on the session's PATH runs when the agent calls the
+  forge exec command
+forge check command | `forge check`: the active rules run on a change or the whole project through forge-check, the run report printed.
+  `forge check`: runs the active rules on a change or the whole project through forge-check, and prints the run report
+session run | A run the session asks (after-edit, outside-edit, turn-end, with setup edits): its request, turn view and port.
+  what a session run is asked
+  run request and turn view
+  session run (after-edit, turn-end)
+  session run with setup edits
+  after-edit run port
+  outside-edit run port
+  turn-end run port
+running a setup's tool operation | A tool operation run for a setup and its outcome.
+  running a tool operation for a setup
+  running a setup's tool operation
+selector configuration | The selector's configuration in effect, parsed from its file.
+  selector configuration in effect
+  parse of the selector configuration
+launch candidate of a server | The first launch candidate of a tool's `serve` section available here, its command line and path, relative to its package.
+  What forge-services needs to start a tool's server: which of the `serve` section's launch candidates (typed in forge-pac
+  first available launch candidate of a server
+  command line of an available launch candidate
+  path an available launch candidate names
+  package a server's candidates are relative to
+  06.120 server executables resolution
+project npm tools installed with the pinned Bun | Test harness: a test project's npm tools installed with Forge's pinned Bun.
+  project npm tools installed with the pinned Bun
+  project npm tools installed with the pinned bun
+executables of a PyPI tool installed by uv | Test harness: the executables of a PyPI tool installed by the pinned uv.
+  executables of a PyPI tool installed by uv
+  executables of a pypi tool installed by uv
+interpreter of the managed Python 3.12 | Test harness: the interpreter of the uv-managed Python 3.12.
+  interpreter of the managed Python 3.12
+  interpreter of the managed python 3.12
+PyPI index of the mirror | Test harness: the PyPI index the test mirror serves.
+  PyPI index of the mirror
+  pypi index of the mirror
+pinned uv command in the project | Test harness: the pinned uv command in a test project with the shared cache's settings.
+  pinned uv command in the project
+  uv settings of the shared cache

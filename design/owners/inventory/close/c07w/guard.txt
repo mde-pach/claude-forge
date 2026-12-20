@@ -1,0 +1,348 @@
+===== crates/forge-guard/src/line/mod.rs [243]
+ 234         None => Dir::Unknown,
+ 235     }
+ 236 }
+ 237 
+ 238 /// Whether `s` is `NAME=value` (or `NAME+=value`).
+ 239 pub(crate) fn is_assignment(s: &str) -> bool {
+ 240     let Some((name, _)) = s.split_once('=') else {
+ 241         return false;
+ 242     };
+>243     let name = name.strip_suffix('+').unwrap_or(name);
+ 244     let mut cs = name.chars();
+ 245     matches!(cs.next(), Some(c) if c.is_ascii_alphabetic() || c == '_')
+ 246         && cs.all(|c| c.is_ascii_alphanumeric() || c == '_')
+ 247 }
+  --
+===== crates/forge-guard/src/decider/ephemeral.rs [55, 99]
+ 46     };
+ 47     let Dir::Known(d) = dir else {
+ 48         return Some(format!(
+ 49             "{launcher} {name} runs in a directory that is not known in advance, so whether {name} is installed there is unknown: give `cd` a literal path"
+ 50         ));
+ 51     };
+ 52     if installed(&places, &d, &name, inputs) {
+ 53         return None;
+ 54     }
+>55     let first = places.first().map(|i| forge_core::template::fill(&i.path, &[("name", &name)])).unwrap_or_default();
+ 56     let place = if d == ctx.root {
+ 57         "in the repository root".to_owned()
+ 58     } else {
+ 59         format!("from {} up to the repository root", ctx.shown(&d))
+  --
+ 90         .strip_prefix("${")
+ 91         .and_then(|r| r.strip_suffix('}'))
+ 92         .or_else(|| t.strip_prefix('$'))
+ 93         .filter(|v| v.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'));
+ 94     let value = var.and_then(|v| {
+ 95         cmd.assigns.iter().rev().find(|(n, _)| n == v).map(|(_, x)| x.as_str()).or_else(|| inputs.line.variable(v))
+ 96     });
+ 97     let found = match value {
+ 98         Some(v) => {
+>99             let first = v.split_whitespace().next().unwrap_or("");
+ 100             inputs.models.get(basename(first)).is_some_and(|m| m.launches())
+ 101         }
+ 102         None => names_launcher(inputs),
+ 103     };
+  --
+===== crates/forge-guard/src/permission.rs [87, 99, 161, 167]
+ 78     pub(crate) fn parse(at: &str, rule: &str) -> Result<PermissionRule, Problem> {
+ 79         let bad = || Problem::Permission { at: at.to_owned(), rule: rule.to_owned() };
+ 80         let (tool, spec) = match rule.split_once('(') {
+ 81             Some((t, rest)) => (t, Some(rest.strip_suffix(')').ok_or_else(bad)?)),
+ 82             None => (rule, None),
+ 83         };
+ 84         if tool.is_empty() || !tool.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '*')) {
+ 85             return Err(bad());
+ 86         }
+>87         let tool = tool.parse::<FileTool>().ok().map_or_else(|| RuleTool::Named(tool.to_owned()), RuleTool::File);
+ 88         let spec = match spec.filter(|s| !s.is_empty()) {
+ 89             None => Spec::Any,
+ 90             Some(s) => match &tool {
+ 91                 RuleTool::File(_) => {
+ 92                     let (anchor, glob) = if let Some(g) = s.strip_prefix("~/") {
+ 93                         (Anchor::Home, g)
+ 94                     } else if let Some(g) = s.strip_prefix("//") {
+ 95                         (Anchor::Absolute, g)
+ 96                     } else if s.starts_with("**/") {
+ 97                         (Anchor::Anywhere, s)
+ 98                     } else {
+>99                         (Anchor::Root, s.strip_prefix('/').unwrap_or(s))
+ 100                     };
+ 101                     let glob = Glob::new(glob, PATHS).map_err(|source| Problem::Glob { at: at.to_owned(), source })?;
+ 102                     Spec::Path(anchor, glob)
+ 103                 }
+  --
+ 152         let (anchor, glob) = match &self.spec {
+ 153             Spec::Any => return true,
+ 154             Spec::Path(a, g) => (a, g),
+ 155             Spec::Exact(_) => return false,
+ 156         };
+ 157         let p = Path::new(path);
+ 158         let abs =
+ 159             forge_core::relpath::normalize_lexically(&if p.is_absolute() { p.to_path_buf() } else { root.join(p) });
+ 160         let text = |p: &Path| p.to_string_lossy().replace('\\', "/");
+>161         let rel = abs.strip_prefix(root).ok().map(text);
+ 162         let abs_s = text(&abs);
+ 163         let abs_s = abs_s.trim_start_matches('/');
+ 164         match anchor {
+ 165             Anchor::Anywhere => rel.is_some_and(|r| glob.is_match(&r)) || glob.is_match(abs_s),
+ 166             Anchor::Root => rel.is_some_and(|r| glob.is_match(&r)),
+>167             Anchor::Home => home.and_then(|h| abs.strip_prefix(h).ok()).is_some_and(|r| glob.is_match(&text(r))),
+ 168             Anchor::Absolute => glob.is_match(abs_s),
+ 169         }
+ 170     }
+ 171 }
+  --
+===== crates/forge-guard/src/context.rs [69]
+ 60     pub(crate) fn in_repo(&self, p: &Path) -> bool {
+ 61         p.starts_with(self.root)
+ 62     }
+ 63 
+ 64     /// `p` relative to the root, for messages.
+ 65     pub(crate) fn shown(&self, p: &Path) -> String {
+ 66         match p.strip_prefix(self.root) {
+ 67             Ok(r) if r.as_os_str().is_empty() => "the repository root".into(),
+ 68             Ok(r) => r.display().to_string(),
+>69             Err(_) => p.display().to_string(),
+ 70         }
+ 71     }
+ 72 
+ 73     /// `path` as written, from `cwd`: absolute, `~/` expanded, normalised.
+  --
+===== crates/forge-guard/src/line/call.rs [188]
+ 179             before = true;
+ 180             None
+ 181         }
+ 182         // a script file (or a subcommand)
+ 183         Arg::Positional(_) => Some(false),
+ 184         Arg::Opt(o) if o.is(options, OptionClass::Program) => Some(false),
+ 185         Arg::Opt(o) if o.is(options, OptionClass::Reads) => Some(true),
+ 186         Arg::Opt(_) => None,
+ 187     });
+>188     decided.unwrap_or(true)
+ 189 }
+ 190 
+  --
+===== crates/forge-guard/src/line/walk/redirect.rs [136]
+ 127                     match target.as_mut() {
+ 128                         None => target = Some(w),
+ 129                         Some(t) => t.text.push_str(&w.text),
+ 130                     }
+ 131                 }
+ 132                 _ if !k.is_named() => op.push_str(text(k, src)),
+ 133                 _ => {}
+ 134             }
+ 135         }
+>136         Redirect { op, target: target.unwrap_or_default() }
+ 137     }
+ 138 }
+ 139 
+  --
+===== crates/forge-guard/src/line/walk/run.rs [170, 205, 208]
+ 161     Nothing,
+ 162 }
+ 163 
+ 164 /// What the words from `from` give a command: the value of its first `script` option (a `split` option's with the
+ 165 /// words after it), or a positional word (a script file).
+ 166 fn given(words: &[Word], from: usize, options: &Options) -> Given {
+ 167     for arg in args::tokens(words, from, options) {
+ 168         match arg {
+ 169             Arg::Opt(o) if options.is(OptionClass::Split, o.name) => {
+>170                 let mut text = o.value.unwrap_or_default().to_owned();
+ 171                 for w in &words[o.next.min(words.len())..] {
+ 172                     text.push(' ');
+ 173                     text.push_str(&w.text);
+ 174                 }
+  --
+ 196     if prev.words.len() == pe + 1 {
+ 197         return prev.input.clone();
+ 198     }
+ 199     None
+ 200 }
+ 201 
+ 202 /// Moves the assignment words from `from` (`NAME=value`; quoted ones too when `quoted`) to `assigns`; returns where
+ 203 /// they end.
+ 204 fn assignments(words: &[Word], from: usize, quoted: bool, assigns: &mut Vec<(String, String)>) -> usize {
+>205     let found = words.get(from..).unwrap_or(&[]).iter().take_while(|w| is_assignment(&w.text) && (quoted || !w.quoted));
+ 206     let before = assigns.len();
+ 207     assigns.extend(found.map(|w| {
+>208         let (a, v) = w.text.split_once('=').unwrap_or_default();
+ 209         (a.to_owned(), v.to_owned())
+ 210     }));
+ 211     from + assigns.len() - before
+ 212 }
+  --
+===== crates/forge-guard/src/decider/package.rs [169, 170, 178, 221, 258]
+ 160 /// `package-add`: the first install that adds a named package.
+ 161 pub(super) fn package_add(inputs: &Inputs<'_>) -> Option<String> {
+ 162     installs(inputs.commands.iter().copied(), inputs.models, inputs.ctx)
+ 163         .find(|i| i.does != Does::Change && i.source != Source::DryRun && !i.packages.is_empty())
+ 164         .map(|i| format!("it adds {}", list(&i.packages)))
+ 165 }
+ 166 
+ 167 /// The manager's command for what an install would have done.
+ 168 fn manager_detail(m: &Manager, requirements: &[&str], names: &[String]) -> String {
+>169     let add = m.add.as_deref().unwrap_or_default();
+>170     let sync = m.sync.as_deref().unwrap_or(add);
+ 171     if names.is_empty() && requirements.is_empty() {
+ 172         return format!("`{sync}` installs the project itself");
+ 173     }
+ 174     if requirements.is_empty() || m.requirements.is_some() {
+ 175         let mut c = add.to_owned();
+ 176         for r in requirements {
+ 177             c.push(' ');
+>178             c.push_str(m.requirements.as_deref().unwrap_or_default());
+ 179             c.push(' ');
+ 180             c.push_str(r);
+ 181         }
+ 182         for n in names {
+  --
+ 212     let does = call.does()?;
+ 213     if std::ptr::eq(call.model, manager) && matches!(does, Does::Add | Does::Sync | Does::Change) {
+ 214         return None;
+ 215     }
+ 216     let reason = forge_core::template::fill(&m.reason, &[("other", &call.name)]);
+ 217     let detail = |computed: &dyn Fn() -> String| match &m.detail {
+ 218         Some(d) => forge_core::template::fill(d, &[("command", &call.typed), ("other", &call.name)]),
+ 219         None => computed(),
+ 220     };
+>221     let sync = m.sync.as_deref().or(m.add.as_deref()).unwrap_or_default();
+ 222     match does {
+ 223         Does::Install | Does::Add | Does::Sync | Does::Change => {
+ 224             let i = install_at(inputs.models, cmd, p, ctx)?;
+ 225             let named = !i.packages.is_empty() || !i.requirements.is_empty() || i.source == Source::Local;
+  --
+ 249     }
+ 250 }
+ 251 
+ 252 /// The detail of a declaration's refusal, from its template.
+ 253 fn declared_detail(d: &Declared, packages: &[&str]) -> String {
+ 254     let quoted = |f: &dyn Fn(&str) -> String| -> String {
+ 255         let all: Vec<String> = packages.iter().map(|p| format!("`{}`", f(p))).collect();
+ 256         list(&all.iter().map(String::as_str).collect::<Vec<_>>())
+ 257     };
+>258     let pin = d.pin.as_deref().unwrap_or_default();
+ 259     let pinned = quoted(&|p| {
+ 260         if !pin.is_empty() && p.contains(pin) {
+ 261             p.to_owned()
+ 262         } else {
+  --
+===== crates/forge-guard/src/decider/discard.rs [49]
+ 40             out.push(String::new());
+ 41             continue;
+ 42         }
+ 43         // a glob: the directory before its first wildcard
+ 44         let literal = match spec.find(['*', '?', '[']) {
+ 45             Some(i) => spec[..i].rsplit_once('/').map_or("", |(d, _)| d),
+ 46             None => spec,
+ 47         };
+ 48         let abs = normalize(&dir.join(literal));
+>49         let rel = abs.strip_prefix(&root).ok()?;
+ 50         out.push(rel.to_string_lossy().into_owned());
+ 51     }
+ 52     Some(out)
+ 53 }
+  --
+===== crates/forge-guard/src/behaviour.rs [88]
+ 79     Files(FileTool, Vec<&'a str>),
+ 80     /// Anything else, with its specifier argument when it has one (a permission case's `Tool(<argument>)`, 04.126).
+ 81     Other(Option<&'a str>),
+ 82 }
+ 83 
+ 84 /// Whether the file `written` (as the call names it) matches `files`.
+ 85 fn names_file(files: &Files, written: &str, ctx: &Context<'_>) -> bool {
+ 86     let abs = ctx.absolute(written);
+ 87     let rel = forge_core::relpath::relative_to(ctx.root, &abs);
+>88     let shown = rel.as_deref().unwrap_or(written);
+ 89     files.globs.is_match(shown)
+ 90         || rel.as_deref().is_some_and(|r| files.roles.iter().any(|role| ctx.world.has_role(r, role)))
+ 91 }
+ 92 
+  --
+===== crates/forge-guard/src/line/lex.rs [97]
+ 88                 Some(_) => self.double_quoted(),
+ 89                 None => self.plain(),
+ 90             }
+ 91         }
+ 92         self.end_command(false);
+ 93     }
+ 94 
+ 95     /// The character `k` places ahead, `\0` past the end.
+ 96     fn at(&self, k: usize) -> char {
+>97         self.cs.get(self.i + k).copied().unwrap_or('\0')
+ 98     }
+ 99 
+ 100     /// Where the current line ends: its newline, or the end of the text.
+ 101     fn line_end(&self) -> usize {
+  --
+===== crates/forge-guard/src/line/walk.rs [207, 208, 237, 244, 281]
+ 198         let mut c = n.walk();
+ 199         let stages: Vec<Node> = n.named_children(&mut c).filter(|k| k.kind() != "comment").collect();
+ 200         let several = stages.len() > 1;
+ 201         for (i, k) in stages.into_iter().enumerate() {
+ 202             self.stage(k, src, Stage { pipeline: id, index: index(i) }, several);
+ 203         }
+ 204     }
+ 205 
+ 206     fn assignment(&mut self, n: Node, src: &[u8]) -> (String, String) {
+>207         let name = n.child_by_field_name("name").map(|k| text(k, src).to_owned()).unwrap_or_default();
+>208         let value = n.child_by_field_name("value").map(|k| self.word(k, src).text).unwrap_or_default();
+ 209         (name, value)
+ 210     }
+ 211 
+ 212     /// `export` / `declare` / `local` / `readonly` / `typeset` / `unset`: a command whose words are its arguments,
+  --
+ 228                 }
+ 229                 "comment" => {}
+ 230                 _ => {
+ 231                     let w = self.word(k, src);
+ 232                     words.push(w);
+ 233                 }
+ 234             }
+ 235         }
+ 236         let stage = self.stage.take();
+>237         let pending = self.pending.take().unwrap_or_default();
+ 238         self.out.variables.extend(assigns.iter().cloned());
+ 239         self.emit(Raw { assigns: vec![], words, redirects: pending.redirects, input: pending.input, stage });
+ 240     }
+ 241 
+ 242     fn command(&mut self, n: Node, src: &[u8]) {
+ 243         let stage = self.stage.take();
+>244         let pending = self.pending.take().unwrap_or_default();
+ 245         let mut assigns = Vec::new();
+ 246         let mut words = Vec::new();
+ 247         let mut redirects = pending.redirects;
+ 248         let mut input = pending.input;
+  --
+ 272                 _ if field == Some("argument") => words.push(Word::plain(text(k, src))),
+ 273                 _ => {}
+ 274             }
+ 275         }
+ 276         self.emit(Raw { assigns, words, redirects, input, stage });
+ 277     }
+ 278 }
+ 279 
+ 280 fn index(i: usize) -> u32 {
+>281     u32::try_from(i).unwrap_or(u32::MAX)
+ 282 }
+ 283 
+ 284 fn named(n: Node<'_>) -> Vec<Node<'_>> {
+ 285     let mut c = n.walk();
+  --
+===== crates/forge-guard/src/line/walk/word.rs [75]
+ 66                 for k in named(n) {
+ 67                     self.substitution(k, src);
+ 68                 }
+ 69             }
+ 70         }
+ 71     }
+ 72 }
+ 73 
+ 74 fn strip(s: &str, front: usize, back: usize) -> &str {
+>75     if s.len() >= front + back { s.get(front..s.len() - back).unwrap_or(s) } else { s }
+ 76 }
+ 77 
+ 78 /// An unquoted word: `\x` is `x`, a backslash-newline is nothing.
+ 79 fn unescape_bare(s: &str) -> String {
+  --

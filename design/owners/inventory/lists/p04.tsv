@@ -1,0 +1,177 @@
+id	file	line	end	label	role	vis	code_lines	in_callers	uncalled
+863	crates/forge-capabilities/src/config.rs	55	57	millis	product		3	0	false
+864	crates/forge-capabilities/src/config.rs	61	63	SelectorConfig::shipped	product	pub	3	1	false
+865	crates/forge-capabilities/src/config.rs	67	76	SelectorConfig::load	product	pub	10	3	false
+866	crates/forge-capabilities/src/config.rs	78	101	SelectorConfig::parse	product		24	2	false
+867	crates/forge-capabilities/src/config.rs	105	120	SelectorConfig::disclosure	product	pub	11	3	false
+868	crates/forge-capabilities/src/config.rs	124	134	thousands	product		11	1	false
+869	crates/forge-capabilities/src/deliver.rs	29	35	on_demand_line	product	pub	7	1	false
+870	crates/forge-capabilities/src/deliver.rs	58	77	Delivery::notes	product	pub	20	0	false
+871	crates/forge-capabilities/src/deliver.rs	81	128	deliver	product	pub	46	1	false
+872	crates/forge-capabilities/src/deliver.rs	131	136	render	product		6	1	false
+873	crates/forge-capabilities/src/deliver.rs	138	140	len	product		3	2	false
+874	crates/forge-capabilities/src/deliver.rs	144	146	section_len	product		3	2	false
+875	crates/forge-capabilities/src/deliver.rs	148	150	body_len	product		3	1	false
+876	crates/forge-capabilities/src/deliver.rs	152	155	total_len	product		4	1	false
+877	crates/forge-capabilities/src/digest.rs	56	58	Digest::first_prompt	product	pub	3	1	false
+878	crates/forge-capabilities/src/digest.rs	61	74	Digest::of	product	pub	14	1	false
+879	crates/forge-capabilities/src/digest.rs	89	100	Places::show	product		12	0	false
+880	crates/forge-capabilities/src/digest.rs	114	117	is_claude_code_message	product	pub	4	3	false
+881	crates/forge-capabilities/src/digest.rs	148	153	RawTarget::resolve	product		6	0	false
+882	crates/forge-capabilities/src/digest.rs	156	158	first	product		3	2	false
+883	crates/forge-capabilities/src/digest.rs	161	169	subcommand	product		9	0	false
+884	crates/forge-capabilities/src/digest.rs	172	197	command_target	product		26	1	false
+885	crates/forge-capabilities/src/error.rs	19	24	Origin::fmt	product		6	0	false
+886	crates/forge-capabilities/src/error.rs	60	69	ConfigError::note	product	pub	10	0	false
+887	crates/forge-capabilities/src/error.rs	123	132	SelectorError::note_kind	product	pub	10	1	false
+888	crates/forge-capabilities/src/error.rs	135	137	SelectorError::note	product	pub	3	0	false
+889	crates/forge-capabilities/src/gates.rs	21	23	ActiveCapability::id	product	pub	3	0	false
+890	crates/forge-capabilities/src/gates.rs	26	28	ActiveCapability::deliver	product	pub	3	2	false
+891	crates/forge-capabilities/src/gates.rs	40	57	Capabilities::gather	product	pub	17	5	false
+892	crates/forge-capabilities/src/gates.rs	60	62	Capabilities::active	product	pub	3	0	false
+893	crates/forge-capabilities/src/gates.rs	65	67	Capabilities::get	product	pub	3	0	false
+894	crates/forge-capabilities/src/gates.rs	71	73	Capabilities::named	product	pub	3	0	false
+895	crates/forge-capabilities/src/gates.rs	76	78	Capabilities::candidates	product	pub	3	1	false
+896	crates/forge-capabilities/src/log.rs	44	55	LogEntry::line	product	pub	12	0	false
+897	crates/forge-capabilities/src/log.rs	77	79	CapabilityLog::new	product	pub	3	2	false
+898	crates/forge-capabilities/src/log.rs	82	94	CapabilityLog::append	product	pub	13	0	false
+899	crates/forge-capabilities/src/log.rs	97	127	CapabilityLog::counts	product	pub	31	1	false
+900	crates/forge-capabilities/src/select.rs	14	16	threshold	product	pub	3	1	false
+901	crates/forge-capabilities/src/select.rs	19	30	call_for	product	pub	12	1	false
+902	crates/forge-capabilities/src/select.rs	58	64	Decision::values_text	product	pub	7	1	false
+903	crates/forge-capabilities/src/select.rs	68	70	decide	product	pub	3	1	false
+904	crates/forge-capabilities/src/select.rs	73	81	decide_one	product	pub	9	1	false
+905	crates/forge-capabilities/src/selector.rs	29	31	StatementKey::of	product	pub	3	2	false
+906	crates/forge-capabilities/src/selector.rs	34	36	StatementKey::as_str	product	pub	3	0	false
+907	crates/forge-capabilities/src/selector.rs	40	42	StatementKey::fmt	product		3	0	false
+908	crates/forge-capabilities/src/selector.rs	85	87	ModelSelector::fmt	product		3	0	false
+909	crates/forge-capabilities/src/selector.rs	102	104	ModelSelector::new	product	pub	3	1	false
+910	crates/forge-capabilities/src/selector.rs	108	144	ModelSelector::answer	product		37	1	false
+911	crates/forge-capabilities/src/selector.rs	162	185	body	product	pub(super)	24	1	false
+912	crates/forge-capabilities/src/selector.rs	189	203	read	product	pub(super)	15	1	false
+913	crates/forge-capabilities/src/session.rs	37	39	CapabilityMemory::given	product	pub	3	0	false
+914	crates/forge-capabilities/src/session.rs	42	44	CapabilityMemory::offered	product	pub	3	1	false
+915	crates/forge-capabilities/src/session.rs	47	49	CapabilityMemory::turn_opened	product	pub	3	1	false
+916	crates/forge-capabilities/src/session.rs	53	55	CapabilityMemory::after_compaction	product	pub	3	1	false
+917	crates/forge-capabilities/src/session.rs	68	73	SelectorHere::fmt	product		6	0	false
+918	crates/forge-capabilities/src/session.rs	118	163	at_trigger	product	pub	44	1	false
+919	crates/forge-capabilities/src/session.rs	165	170	remember	product		6	1	false
+920	crates/forge-capabilities/src/session.rs	174	188	loads	product	pub	15	1	false
+921	crates/forge-capabilities/src/store.rs	31	34	SelectorKey::new	product	pub	4	2	false
+922	crates/forge-capabilities/src/store.rs	37	39	SelectorKey::expose	product	pub	3	2	false
+923	crates/forge-capabilities/src/store.rs	43	45	SelectorKey::fmt	product		3	0	false
+924	crates/forge-capabilities/src/store.rs	81	83	SelectorStore::new	product	pub	3	3	false
+925	crates/forge-capabilities/src/store.rs	86	96	SelectorStore::state	product	pub	11	0	false
+926	crates/forge-capabilities/src/store.rs	99	101	SelectorStore::consented_to	product	pub	3	1	false
+927	crates/forge-capabilities/src/store.rs	104	107	SelectorStore::consent	product	pub	4	1	false
+928	crates/forge-capabilities/src/store.rs	110	112	SelectorStore::store_key	product	pub	3	1	false
+929	crates/forge-capabilities/src/store.rs	114	124	SelectorStore::write	product		11	0	false
+930	crates/forge-capabilities/src/store.rs	128	134	read_optional	product		7	1	false
+931	crates/forge-capabilities/src/triggers.rs	28	30	TriggerId::as_str	product	pub	3	0	false
+932	crates/forge-capabilities/src/triggers.rs	34	36	TriggerId::fmt	product		3	0	false
+933	crates/forge-capabilities/src/triggers.rs	47	53	DotPath::try_from	product		7	0	false
+934	crates/forge-capabilities/src/triggers.rs	57	59	DotPath::get	product		3	0	false
+935	crates/forge-capabilities/src/triggers.rs	62	68	DotPath::text	product		7	0	false
+936	crates/forge-capabilities/src/triggers.rs	170	190	Triggers::embedded	product	pub	21	2	false
+937	crates/forge-capabilities/src/triggers.rs	193	195	Triggers::iter	product	pub	3	0	false
+938	crates/forge-capabilities/src/triggers.rs	198	202	Triggers::entries	product	pub	5	0	false
+939	crates/forge-capabilities/src/triggers.rs	206	216	Triggers::fire	product	pub	11	1	false
+940	crates/forge-capabilities/src/triggers.rs	221	224	Trigger::listens_to	product		4	1	false
+941	crates/forge-capabilities/src/triggers.rs	227	232	Trigger::items	product		6	0	false
+942	crates/forge-capabilities/src/triggers.rs	235	238	Trigger::holds_on	product		4	1	false
+943	crates/forge-capabilities/src/triggers.rs	241	260	Trigger::fire_on	product		20	1	false
+944	crates/forge-capabilities/src/triggers.rs	263	269	Trigger::request_text	product		7	1	false
+945	crates/forge-capabilities/src/triggers.rs	273	276	join	product		4	3	false
+946	crates/forge-capabilities/src/use_cmd.rs	15	20	use_capability	product	pub	6	1	false
+947	crates/forge-check/src/base_tree.rs	53	60	environments	product		8	1	false
+948	crates/forge-check/src/base_tree.rs	63	72	environment_at	product		10	1	false
+949	crates/forge-check/src/base_tree.rs	74	90	copy_rec	product		17	3	false
+950	crates/forge-check/src/base_tree.rs	92	97	link	product		6	2	false
+951	crates/forge-check/src/base_tree.rs	99	110	size	product		12	2	false
+952	crates/forge-check/src/base_tree.rs	115	141	packages	product		27	2	false
+953	crates/forge-check/src/base_tree.rs	143	145	holds_links	product		3	1	false
+954	crates/forge-check/src/base_tree.rs	149	167	Ground::build	product	pub(crate)	19	0	false
+955	crates/forge-check/src/base_tree.rs	170	183	Ground::copy_seen	product		14	1	false
+956	crates/forge-check/src/base_tree.rs	187	223	Ground::place_ignored	product		36	1	false
+957	crates/forge-check/src/catalogue.rs	27	29	Entry::line_text	product	pub	3	2	false
+958	crates/forge-check/src/catalogue.rs	41	45	EntryReader::new	product	pub	5	1	false
+959	crates/forge-check/src/catalogue.rs	49	63	EntryReader::entries	product	pub	15	0	false
+960	crates/forge-check/src/catalogue.rs	67	69	dir_of	product	pub	3	16	false
+961	crates/forge-check/src/catalogue.rs	71	73	segments	product		3	2	false
+962	crates/forge-check/src/catalogue.rs	77	85	in_reach	product	pub	9	1	false
+963	crates/forge-check/src/catalogue.rs	89	93	distance	product	pub	5	1	false
+964	crates/forge-check/src/catalogue.rs	96	100	order	product	pub	5	1	false
+965	crates/forge-check/src/change.rs	37	51	TurnStart::contents	product	pub	15	1	false
+966	crates/forge-check/src/change.rs	93	101	Request::trigger	product	pub	9	2	false
+967	crates/forge-check/src/change.rs	108	116	keep_base	product		9	2	false
+968	crates/forge-check/src/change.rs	121	144	take_in	product	pub(crate)	24	1	false
+969	crates/forge-check/src/change.rs	147	149	text	product	pub(crate)	3	3	false
+970	crates/forge-check/src/change.rs	162	167	Coverage::files	product	pub	6	0	false
+971	crates/forge-check/src/change.rs	170	175	Coverage::change	product	pub	6	0	false
+972	crates/forge-check/src/change.rs	178	180	Coverage::is_changed	product	pub	3	0	false
+973	crates/forge-check/src/change.rs	184	189	Coverage::text_at_base	product	pub(crate)	6	2	false
+974	crates/forge-check/src/change.rs	192	197	Coverage::existed	product	pub(crate)	6	0	false
+975	crates/forge-check/src/change.rs	200	202	Coverage::created	product	pub(crate)	3	0	false
+976	crates/forge-check/src/change.rs	214	216	Ground::judged	product		3	3	false
+977	crates/forge-check/src/change.rs	218	221	Ground::current	product		4	2	false
+978	crates/forge-check/src/change.rs	223	225	Ground::untracked	product		3	2	false
+979	crates/forge-check/src/change.rs	228	279	Ground::coverage	product	pub(crate)	51	1	false
+980	crates/forge-check/src/change.rs	282	290	Ground::since	product	pub(crate)	9	2	false
+981	crates/forge-check/src/change.rs	295	305	Ground::branch_change	product	pub(crate)	11	1	false
+982	crates/forge-check/src/change.rs	308	312	Ground::against_head	product		5	1	false
+983	crates/forge-check/src/change.rs	314	319	Ground::at_rev	product		6	2	false
+984	crates/forge-check/src/change.rs	321	323	Ground::at_turn	product		3	2	false
+985	crates/forge-check/src/change.rs	326	338	Ground::turn_change	product		13	1	false
+986	crates/forge-check/src/change.rs	342	376	Ground::change	product		35	0	false
+987	crates/forge-check/src/change.rs	380	392	intersect	product	pub(crate)	13	1	false
+988	crates/forge-check/src/change.rs	396	410	added_lines	product	pub(crate)	15	3	false
+989	crates/forge-check/src/error.rs	42	44	CheckError::io	product	pub(crate)	3	7	false
+1305	crates/forge-check/src/manifest.rs	23	25	Manifests::fmt	product		3	0	false
+1306	crates/forge-check/src/manifest.rs	30	36	Manifests::normalise	product	pub(crate)	7	0	false
+1307	crates/forge-check/src/manifest.rs	41	65	Manifests::declared	product	pub(crate)	23	1	false
+1308	crates/forge-check/src/outcome.rs	59	83	Skip::note	product	pub	25	0	false
+1309	crates/forge-check/src/outcome.rs	114	116	RuleRun::counts_as_checked	product	pub	3	2	false
+1310	crates/forge-check/src/policy.rs	175	181	RunStatus::exit_code	product	pub	7	0	false
+1311	crates/forge-check/src/policy.rs	231	233	RunPolicy::step	product	pub	3	0	false
+1312	crates/forge-check/src/policy.rs	236	241	RunPolicy::ends	product	pub	6	0	false
+1313	crates/forge-check/src/policy.rs	268	363	Trigger::policy	product		96	0	false
+1314	crates/forge-check/src/policy.rs	421	446	traits	product	pub	26	6	false
+1315	crates/forge-check/src/run.rs	68	70	Check::fmt	product		3	0	false
+1316	crates/forge-check/src/run.rs	103	105	RunResult::exit_code	product	pub	3	0	false
+1317	crates/forge-check/src/run.rs	108	124	RunResult::not_run	product	pub	17	1	false
+1318	crates/forge-check/src/run.rs	156	158	Check::facts	product		3	0	false
+1319	crates/forge-check/src/run.rs	160	162	Check::catalog	product		3	0	false
+1320	crates/forge-check/src/run.rs	165	188	Check::run	product	pub	24	0	false
+1321	crates/forge-check/src/run.rs	191	211	Check::exec	product		21	0	false
+1322	crates/forge-check/src/run.rs	213	241	Check::judge	product		29	0	false
+1386	crates/forge-check/src/scratch.rs	15	19	Scratch::create	product	pub(crate)	5	1	false
+1387	crates/forge-check/src/scratch.rs	22	24	Scratch::path	product	pub(crate)	3	0	false
+1388	crates/forge-check/src/scratch.rs	28	31	Scratch::drop	product		3	0	false
+1389	crates/forge-check/src/settle.rs	24	26	AdviceLedger::new	product	pub	3	4	false
+1390	crates/forge-check/src/settle.rs	29	31	AdviceLedger::holds	product	pub	3	0	false
+1391	crates/forge-check/src/settle.rs	34	36	AdviceLedger::add	product	pub	3	0	false
+1392	crates/forge-check/src/settle.rs	39	41	AdviceLedger::extend	product	pub	3	0	false
+1393	crates/forge-check/src/settle.rs	44	46	AdviceLedger::is_empty	product	pub	3	0	false
+1394	crates/forge-check/src/settle.rs	72	74	Disposition::shown	product	pub	3	0	false
+1395	crates/forge-check/src/settle.rs	107	109	Settlement::shown	product	pub	3	0	false
+1396	crates/forge-check/src/settle.rs	112	120	Settlement::status	product	pub	9	0	false
+1397	crates/forge-check/src/settle.rs	136	138	Dispositions::fmt	product		3	0	false
+1398	crates/forge-check/src/settle.rs	144	169	Dispositions::settle	product	pub	26	0	false
+1399	crates/forge-check/src/settle.rs	171	207	Dispositions::one	product		32	1	false
+1400	crates/forge-check/src/settle.rs	210	218	Dispositions::count_beyond	product		9	1	false
+1401	crates/forge-check/src/tools.rs	57	59	ToolBench::fmt	product		3	0	false
+1402	crates/forge-check/src/tools.rs	65	72	ToolBench::new	product	pub	8	1	false
+1403	crates/forge-check/src/tools.rs	74	76	ToolBench::table	product		3	0	false
+1404	crates/forge-check/src/tools.rs	80	82	ToolBench::bind	product		3	2	false
+1405	crates/forge-check/src/tools.rs	84	86	ToolBench::resolve	product		3	0	false
+1406	crates/forge-check/src/tools.rs	88	90	ToolBench::environments	product		3	2	false
+1407	crates/forge-check/src/tools.rs	92	94	ToolBench::runner	product		3	0	false
+1408	crates/forge-check/src/tools.rs	96	98	ToolBench::spec	product		3	0	false
+1409	crates/forge-check/src/tools.rs	100	102	ToolBench::specs	product		3	0	false
+1410	crates/forge-check/src/tools.rs	104	106	ToolBench::configured	product		3	0	false
+1411	crates/forge-check/src/types.rs	22	24	RunTypes::new	product	pub(crate)	3	1	false
+1412	crates/forge-check/src/types.rs	28	40	RunTypes::verdicts	product	pub(crate)	13	0	false
+1413	crates/forge-check/src/writes.rs	19	24	patch_path	product		6	1	false
+1414	crates/forge-check/src/writes.rs	26	30	left_behind	product		5	2	false
+1415	crates/forge-check/src/writes.rs	34	46	Unstaged::set_aside	product	pub(crate)	13	1	false
+1416	crates/forge-check/src/writes.rs	49	58	Unstaged::restore	product	pub(crate)	10	1	false

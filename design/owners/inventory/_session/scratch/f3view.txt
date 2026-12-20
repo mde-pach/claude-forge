@@ -1,0 +1,985 @@
+#### 1 set Forge's pin of a tool
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/load/support/tool.rs:330', 'owner'), ('crates/forge-packs/src/model/tool_provision.rs:160', 'owner'), ('crates/forge-packs/src/model/tool_provision.rs:169', 'owner'), ('crates/forge-packs/src/model/tool_provision.rs:187', 'owner')]
+ new: [('crates/forge-packs/src/load/support/tool.rs:330', 'owner'), ('crates/forge-packs/src/model/tool_provision.rs:160', 'glue'), ('crates/forge-packs/src/model/tool_provision.rs:169', 'glue'), ('crates/forge-packs/src/model/tool_provision.rs:187', 'local')]
+ why: layering: load/support/tool.rs:330 `fn compile_provision(pv: &ProvisionFile, ...) -> Option<Provision>` is the one constructor; tool_provision.rs:187 `pub(crate) fn source(&self, tool: &str) -> Option<PinSource>` is the wire helper it calls ("exactly one of release and package" error raised at tool.rs:337); tool_provision.rs:160/169 `pub enum PinSource` / `pub struct Provision` are the produced types
+#### 2 set MCP pass-through of a session
+status: single -> single | findings: [('DOC', 'smell', 'ARCHITECTURE.md:42'), ('DR9', 'defect', 'crates/forge-services/src/mcp/proxy.rs:217'), ('DEAD', 'smell', 'crates/forge-services/src/mcp/proxy.rs:249'), ('GAP', 'smell', 'crates/forge-app/src/servers.rs:57'), ('DOC', 'smell', 'ARCHITECTURE.md:38')]
+ old: [('crates/forge-services/src/mcp/mod.rs:1', 'owner'), ('crates/forge-services/src/mcp/proxy.rs:1', 'owner'), ('crates/forge-services/src/mcp/proxy.rs:207', 'owner')]
+ new: [('crates/forge-services/src/mcp/mod.rs:1', 'glue'), ('crates/forge-services/src/mcp/proxy.rs:1', 'local'), ('crates/forge-services/src/mcp/proxy.rs:207', 'owner')]
+ why: layering: mcp/mod.rs:1 is the `forge serve mcp <server>` entry ("this process stays between Claude Code and the server as a line pass-through") and hands to proxy.rs:207 `pub fn run(config: &McpConfig, world: McpWorld<'_>)`, the one pass-through loop
+#### 3 set SessionStart git context limits
+status: single -> single | findings: []
+ old: [('crates/forge-app/src/hook/budgets.rs:118', 'owner'), ('crates/forge-app/src/hook/decide/events.rs:38', 'owner'), ('crates/forge-tests/tests/forge/s09_session/start.rs:10', 'test')]
+ new: [('crates/forge-app/src/hook/budgets.rs:118', 'owner'), ('crates/forge-app/src/hook/decide/events.rs:38', 'delegate'), ('crates/forge-tests/tests/forge/s09_session/start.rs:10', 'test')]
+  owner_now : "crates/forge-app/src/hook/decide/events.rs:38" -> "crates/forge-app/src/hook/budgets.rs:118"
+  owner_should : "forge_app::hook::decide::events" -> "forge_app::hook::budgets (values) read by forge_app::hook::decide::events::git_facts"
+ why: layering: the limits are values in budgets.rs:118 `start_lines: 20, start_paths: 10, start_commits: 5, commit_chars: 72`; decide/events.rs:38 `fn git_facts(s: &RepoSummary, b: &Budgets)` only reads them (`.take(b.start_paths)`); owner is the Budgets value
+#### 4 set TypeScript declarations read as text
+status: single -> single | findings: [('NAME', 'smell', 'crates/forge-ecosystems/src/typescript/tsscan/names.rs:29')]
+ old: [('crates/forge-ecosystems/src/typescript/tsscan/mod.rs:1', 'owner'), ('crates/forge-ecosystems/src/typescript/tsscan/names.rs:1', 'local'), ('crates/forge-ecosystems/src/typescript/tsscan/names.rs:25', 'local'), ('crates/forge-ecosystems/src/typescript/tsscan/names.rs:69', 'local'), ('crates/forge-ecosystems/src/typescript/tsscan/names.rs:86', 'owner'), ('crates/forge-sdk/src/types.rs:129', 'delegate')]
+ new: [('crates/forge-ecosystems/src/typescript/tsscan/mod.rs:1', 'owner'), ('crates/forge-ecosystems/src/typescript/tsscan/names.rs:1', 'local'), ('crates/forge-ecosystems/src/typescript/tsscan/names.rs:25', 'local'), ('crates/forge-ecosystems/src/typescript/tsscan/names.rs:69', 'local'), ('crates/forge-ecosystems/src/typescript/tsscan/names.rs:86', 'local'), ('crates/forge-sdk/src/types.rs:129', 'glue')]
+ why: layering: tsscan/mod.rs:1 is the module (`mod members; mod names; pub(crate) use names::{NameAt, ... name_at}`) and names.rs:86 `pub(crate) fn name_at(text: &str, index: usize) -> Option<NameAt>` one of its parts; forge-sdk/src/types.rs:129 `pub struct Decl { package, module, name }` is the SDK output type, it reads no text (not a delegate)
+#### 5 set a role's config patterns
+status: single -> single | findings: []
+ old: [('crates/forge-model/src/roles/parts.rs:1', 'owner'), ('crates/forge-model/src/roles/parts.rs:23', 'owner'), ('crates/forge-packs/src/model/role_config.rs:17', 'owner')]
+ new: [('crates/forge-model/src/roles/parts.rs:1', 'local'), ('crates/forge-model/src/roles/parts.rs:23', 'owner'), ('crates/forge-packs/src/model/role_config.rs:17', 'glue')]
+ why: layering: role_config.rs:17 `pub struct Part { pub from: Vec<Source>, pub values: ..., ... }` is the loaded data only; parts.rs:23 `pub(super) fn from_config(role: &Role, files: &RepoFiles, ...)` is the one evaluator (`for part in &role.config { let given = read_part(part, files, notes).or_else(...)`)
+#### 6 set a server's supervision record
+status: single -> single | findings: [('COMPAT', 'smell', 'crates/forge-services/src/lifecycle.rs:100'), ('ERR', 'smell', 'crates/forge-services/src/start.rs:59')]
+ old: [('crates/forge-services/src/lifecycle.rs:125', 'owner'), ('crates/forge-services/src/lifecycle.rs:96', 'owner'), ('crates/forge-services/src/start.rs:59', 'owner'), ('crates/forge-services/src/start.rs:67', 'owner'), ('crates/forge-services/src/start.rs:76', 'delegate')]
+ new: [('crates/forge-services/src/lifecycle.rs:125', 'local'), ('crates/forge-services/src/lifecycle.rs:96', 'owner'), ('crates/forge-services/src/start.rs:59', 'glue'), ('crates/forge-services/src/start.rs:67', 'glue'), ('crates/forge-services/src/start.rs:76', 'delegate')]
+ why: layering: lifecycle.rs:96 `pub struct Supervisor` with lifecycle.rs:125 `pub fn step(...)` ("The one transition function (06.114)") decides; start.rs:59 `pub fn load_record(place, label) -> Supervisor` and start.rs:67 `pub fn save_record(place, supervisor)` only (de)serialise it (`serde_json::from_slice` / `serde_json::to_vec(supervisor)`); start.rs:76 `save_ended` calls `save_record(place, &Supervisor::new(label))`
+#### 7 set additional context of selected capabilities
+status: single -> single | findings: []
+ old: [('crates/forge-capabilities/src/deliver.rs:1', 'owner'), ('crates/forge-capabilities/src/session.rs:118', 'owner')]
+ new: [('crates/forge-capabilities/src/deliver.rs:1', 'owner'), ('crates/forge-capabilities/src/session.rs:118', 'delegate')]
+  owner_now : "crates/forge-capabilities/src/session.rs:118" -> "crates/forge-capabilities/src/deliver.rs:81"
+ why: delegate: session.rs:118 `pub fn at_trigger(...)` calls the owner: session.rs:154 `let delivery = deliver(&selected, &memory.given, scope.budget);` then `outcome.context = Some(delivery.text)`; the text is composed in deliver.rs:81 `pub fn deliver(`
+#### 8 set audit of a rule's tool
+status: single -> single | findings: []
+ old: [('crates/forge-app/src/audit.rs:28', 'owner'), ('crates/forge-app/src/audit.rs:65', 'local'), ('crates/forge-app/src/audit.rs:76', 'local'), ('crates/forge-app/src/audit.rs:84', 'owner'), ('crates/forge-app/src/report/sources/rules.rs:205', 'owner')]
+ new: [('crates/forge-app/src/audit.rs:28', 'owner'), ('crates/forge-app/src/audit.rs:65', 'local'), ('crates/forge-app/src/audit.rs:76', 'local'), ('crates/forge-app/src/audit.rs:84', 'local'), ('crates/forge-app/src/report/sources/rules.rs:205', 'delegate')]
+ why: layering: audit.rs:28 `pub(crate) fn run(a: &Analysis) -> Audits` with its step audit.rs:84 `fn rule(&self, rule: &Rule, t: &ToolCheck, units)`; report/sources/rules.rs:205 `pub(super) fn audits(&self)` only reads the results (`self.audits.contains_key(&(r.rule.id.clone(), t.tool.clone()))`)
+#### 9 set audit status of a rule in a unit
+status: single -> single | findings: []
+ old: [('crates/forge-app/src/audit.rs:116', 'owner'), ('crates/forge-app/src/audit.rs:25', 'owner'), ('crates/forge-tools/src/audit.rs:113', 'owner'), ('crates/forge-tools/src/audit.rs:27', 'owner'), ('crates/forge-tools/src/audit.rs:63', 'local')]
+ new: [('crates/forge-app/src/audit.rs:116', 'delegate'), ('crates/forge-app/src/audit.rs:25', 'glue'), ('crates/forge-tools/src/audit.rs:113', 'owner'), ('crates/forge-tools/src/audit.rs:27', 'local'), ('crates/forge-tools/src/audit.rs:63', 'local')]
+ why: delegate: forge-app/src/audit.rs:116 `fn unit(&self, s, unit) -> AuditStatus` gathers the runs and calls the owner (`judge(&Expected { tool: &s.t.tool, text: &expects, codes: &s.t.codes }, effective, &runs)`); forge-tools/src/audit.rs:113 `pub fn judge(...) -> AuditStatus` decides over `pub enum AuditStatus` (audit.rs:27); app audit.rs:25 `type Audits = BTreeMap<(RuleId, ToolId), AuditStatus>` is the map of results
+#### 10 set audit test run read
+status: single -> single | findings: []
+ old: [('crates/forge-app/src/audit.rs:196', 'owner'), ('crates/forge-packs/src/model/tool_audit.rs:95', 'owner'), ('crates/forge-tools/src/audit.rs:85', 'owner')]
+ new: [('crates/forge-app/src/audit.rs:196', 'owner'), ('crates/forge-packs/src/model/tool_audit.rs:95', 'glue'), ('crates/forge-tools/src/audit.rs:85', 'glue')]
+  owner_now : "crates/forge-packs/src/model/tool_audit.rs:95" -> "crates/forge-app/src/audit.rs:196"
+  owner_should : "forge_packs::model::tool_audit" -> "forge_app::audit (hits) over forge_packs::model::tool_audit::AuditReport"
+ why: layering: forge-app/src/audit.rs:196 `fn hits(...)` is the one read (`read_items(&audit.report.read, Locating::default(), &out.stdout, ...)` then `forge_tools::audit::skip_for(&audit.report, h)`); tool_audit.rs:95 `pub struct AuditReport { pub read: LineRead, pub skips }` is the tool-file data it reads by, forge-tools audit.rs:85 `pub struct TestRun { text, expect, hits }` the result type
+#### 11 set behaviour policy
+status: single -> single | findings: []
+ old: [('crates/forge-guard/src/behaviour.rs:1', 'owner'), ('crates/forge-packs/src/model/guard.rs:315', 'owner')]
+ new: [('crates/forge-guard/src/behaviour.rs:1', 'owner'), ('crates/forge-packs/src/model/guard.rs:315', 'glue')]
+  owner_now : "crates/forge-guard/src/behaviour.rs:140" -> "crates/forge-guard/src/behaviour.rs:1"
+ why: layering: model/guard.rs:315 `pub struct Behaviour { pub kinds, pub total, pub reset, ... }` is the loaded policy data; forge-guard/src/behaviour.rs:1 decides ("counts of the session's calls per agent, a decision when a count is reached, then a quiet period")
+#### 12 set bundled pack files
+status: single -> single | findings: [('ERR', 'smell', 'crates/forge-packs/build.rs:61'), ('SIZE', 'smell', 'crates/forge-packs/build.rs:21')]
+ old: [('crates/forge-packs/build.rs:1', 'owner'), ('crates/forge-packs/build.rs:21', 'local'), ('crates/forge-packs/build.rs:61', 'local'), ('crates/forge-packs/src/source.rs:44', 'owner'), ('crates/forge-packs/src/source.rs:67', 'local')]
+ new: [('crates/forge-packs/build.rs:1', 'glue'), ('crates/forge-packs/build.rs:21', 'local'), ('crates/forge-packs/build.rs:61', 'local'), ('crates/forge-packs/src/source.rs:44', 'owner'), ('crates/forge-packs/src/source.rs:67', 'local')]
+ why: layering: build.rs:1 "Embeds the repository's `packs/` directory into the binary as a table of files ... with the loader's own reader only to embed the JSON"; source.rs:44 `pub(crate) struct TreeFile { file, content, json: Option<&'static [u8]> }` ("A bundled YAML file's JSON, made by the build with the same reader") is the one reader of that table
+#### 13 set capability trigger
+status: single -> single | findings: [('ERR', 'smell', 'crates/forge-app/src/hook/runtime/mod.rs:113'), ('INV7', 'smell', 'crates/forge-capabilities/src/triggers.rs:15'), ('DR5', 'smell', 'crates/forge-capabilities/src/triggers.rs:103'), ('DR4', 'smell', 'crates/forge-capabilities/src/triggers.rs:170'), ('INV7', 'smell', 'crates/forge-capabilities/src/triggers.rs:170')]
+ old: [('crates/forge-app/src/hook/runtime/mod.rs:112', 'delegate'), ('crates/forge-capabilities/data/triggers.yaml:0', 'owner'), ('crates/forge-capabilities/src/triggers.rs:1', 'owner'), ('crates/forge-capabilities/src/triggers.rs:15', 'owner'), ('crates/forge-capabilities/src/triggers.rs:164', 'owner'), ('crates/forge-capabilities/src/triggers.rs:170', 'owner'), ('crates/forge-capabilities/src/triggers.rs:193', 'local'), ('crates/forge-capabilities/src/triggers.rs:92', 'owner')]
+ new: [('crates/forge-app/src/hook/runtime/mod.rs:112', 'delegate'), ('crates/forge-capabilities/data/triggers.yaml:0', 'glue'), ('crates/forge-capabilities/src/triggers.rs:1', 'local'), ('crates/forge-capabilities/src/triggers.rs:15', 'local'), ('crates/forge-capabilities/src/triggers.rs:164', 'local'), ('crates/forge-capabilities/src/triggers.rs:170', 'local'), ('crates/forge-capabilities/src/triggers.rs:193', 'local'), ('crates/forge-capabilities/src/triggers.rs:92', 'owner')]
+ why: layering: triggers.yaml is the data (`triggers: - id: prompt event: UserPromptSubmit`) embedded by triggers.rs:15 `const TRIGGERS: &str = include_str!("../data/triggers.yaml")` and parsed once by triggers.rs:170 `pub fn embedded()`; forge-app hook/runtime/mod.rs:112 delegates (`Triggers::embedded().ok()`)
+#### 14 set catalogue
+status: single -> single | findings: [('DR4', 'smell', 'crates/forge-packs/src/load/items/catalogue.rs:21'), ('DUP', 'smell', 'crates/forge-packs/src/load/items/catalogue.rs:35')]
+ old: [('crates/forge-packs/src/load/items/catalogue.rs:1', 'owner'), ('crates/forge-packs/src/load/items/catalogue.rs:21', 'local'), ('crates/forge-packs/src/model/items.rs:1017', 'owner')]
+ new: [('crates/forge-packs/src/load/items/catalogue.rs:1', 'delegate'), ('crates/forge-packs/src/load/items/catalogue.rs:21', 'local'), ('crates/forge-packs/src/model/items.rs:1017', 'owner')]
+ why: layering: model/items.rs:1017 `pub struct Catalogue { pub id: CatalogueId, ... }` is the type; load/items/catalogue.rs ("Catalogues (spec 05): scope, entry rule, reach, tests") is its loader that constructs it; no second definition
+#### 15 set catalogues given after an edit
+status: single -> single | findings: []
+ old: [('crates/forge-app/src/hook/decide/mod.rs:309', 'owner'), ('crates/forge-app/src/hook/decide/mod.rs:90', 'delegate'), ('crates/forge-app/src/hook/runtime/catalogues.rs:1', 'owner'), ('crates/forge-app/src/hook/runtime/catalogues.rs:16', 'owner'), ('crates/forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:208', 'test')]
+ new: [('crates/forge-app/src/hook/decide/mod.rs:309', 'glue'), ('crates/forge-app/src/hook/decide/mod.rs:90', 'delegate'), ('crates/forge-app/src/hook/runtime/catalogues.rs:1', 'local'), ('crates/forge-app/src/hook/runtime/catalogues.rs:16', 'owner'), ('crates/forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs:208', 'test')]
+ why: layering: decide/mod.rs:309 `pub(crate) struct CatalogueAnswer { texts, given, notes }` is the answer type of the port decide/mod.rs:90 `fn catalogues(&self, files, base, given) -> CatalogueAnswer`; runtime/catalogues.rs:16 `pub(super) fn catalogues_after(...)` is its only implementation
+#### 16 set change since the branch's start
+status: single -> single | findings: [('DR7', 'smell', 'crates/forge-check/src/run/base.rs:23')]
+ old: [('crates/forge-check/src/change.rs:295', 'owner'), ('crates/forge-check/src/run/base.rs:18', 'owner'), ('crates/forge-check/src/run/base.rs:220', 'local')]
+ new: [('crates/forge-check/src/change.rs:295', 'owner'), ('crates/forge-check/src/run/base.rs:18', 'delegate'), ('crates/forge-check/src/run/base.rs:220', 'local')]
+ why: delegate: run/base.rs:18 `pub(super) fn branch_coverage(...)` calls the owner: base.rs:36 `Ok(Some(ground.branch_change(run)?.map(Coverage::Change)))`; change.rs:295 `pub(crate) fn branch_change` decides the start (`if self.git.on_branch(&default) { self.git.head()? } else { self.git.merge_base(&default, "HEAD")? }`)
+#### 17 set cleaned output of a tool run
+status: single -> single | findings: [('VIS', 'smell', 'crates/forge-tools/src/output.rs:34')]
+ old: [('crates/forge-tools/src/output.rs:23', 'owner'), ('crates/forge-tools/src/output.rs:34', 'owner'), ('crates/forge-tools/src/output.rs:43', 'owner'), ('crates/forge-tools/src/runner.rs:132', 'owner')]
+ new: [('crates/forge-tools/src/output.rs:23', 'local'), ('crates/forge-tools/src/output.rs:34', 'owner'), ('crates/forge-tools/src/output.rs:43', 'local'), ('crates/forge-tools/src/runner.rs:132', 'delegate')]
+ why: delegate: runner.rs:132 `pub fn run(&self, tool, inv) -> Result<ToolOutput, RunFailure>` ends with `ExitStatus::Exited(_) => Ok(ToolOutput::of(&out))`; output.rs:34 `pub fn of(out: &ProcOutput)` is the one cleaner (`stdout: strip_ansi(&out.stdout_text())`)
+#### 18 set code entry
+status: single -> single | findings: [('GAP', 'smell', 'crates/forge-packs/src/load/code.rs:47'), ('DR4', 'smell', 'crates/forge-packs/src/load/code.rs:48')]
+ old: [('crates/forge-packs/src/load/code.rs:15', 'local'), ('crates/forge-packs/src/load/code.rs:30', 'local'), ('crates/forge-packs/src/load/code.rs:48', 'owner'), ('crates/forge-packs/src/model/code.rs:180', 'owner'), ('crates/forge-packs/src/wire/pack.rs:66', 'owner')]
+ new: [('crates/forge-packs/src/load/code.rs:15', 'local'), ('crates/forge-packs/src/load/code.rs:30', 'local'), ('crates/forge-packs/src/load/code.rs:48', 'delegate'), ('crates/forge-packs/src/model/code.rs:180', 'owner'), ('crates/forge-packs/src/wire/pack.rs:66', 'glue')]
+ why: layering: wire/pack.rs:66 `pub(crate) struct CodeEntry { kind, name: String, description, data }` is the YAML shape; load/code.rs:48 `fn declare(pack, file, pointer, e: &wire::pack::CodeEntry, ctx)` validates and builds model/code.rs:180 `pub struct CodeEntry { pub pack, pub name: CodeName, pub kind }`
+#### 19 set command guard
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/model/items.rs:775', 'owner'), ('crates/forge-packs/src/wire/policy.rs:32', 'owner')]
+ new: [('crates/forge-packs/src/model/items.rs:775', 'owner'), ('crates/forge-packs/src/wire/policy.rs:32', 'glue')]
+ why: layering: wire/policy.rs:32 `pub(crate) struct Guard { decision, command: Option<OneOrMany<CommandMatcher>>, decider: Option<String>, ... }` is the YAML shape the loader turns into model/items.rs:775 `pub struct Guard { pub decision, pub commands: Option<Vec<...CommandMatcher>>, pub decider: Option<DeciderRef> }`
+#### 20 set commands a guard entry judges
+status: single -> single | findings: [('DR4', 'smell', 'crates/forge-guard/src/guard.rs:78')]
+ old: [('crates/forge-guard/src/guard.rs:78', 'copy'), ('crates/forge-packs/src/model/items.rs:779', 'owner'), ('crates/forge-tests/tests/forge/s04_rules/policies/guards.rs:153', 'test')]
+ new: [('crates/forge-guard/src/guard.rs:78', 'delegate'), ('crates/forge-packs/src/model/items.rs:779', 'owner'), ('crates/forge-tests/tests/forge/s04_rules/policies/guards.rs:153', 'test')]
+ why: layering, not a copy: forge-guard/src/guard.rs:78 `struct CompiledGuard { commands: Option<Vec<CommandMatcher>>, ... }` is filled from the model (guard.rs:130 `commands: g.commands.clone(),`); the meaning of absent (every command) is applied once at guard.rs:242-244 `Some(ms) => line.commands.iter().filter(...)`, `None => line.commands.iter().collect()`
+#### 21 set commit-time check block
+status: single -> single | findings: [('ERR', 'smell', 'crates/forge-apply/src/desired/commit.rs:39'), ('ERR', 'defect', 'crates/forge-apply/src/desired/commit.rs:51')]
+ old: [('crates/forge-apply/src/artifact.rs:129', 'owner'), ('crates/forge-apply/src/desired/commit.rs:39', 'local'), ('crates/forge-apply/src/edit/block.rs:1', 'owner')]
+ new: [('crates/forge-apply/src/artifact.rs:129', 'glue'), ('crates/forge-apply/src/desired/commit.rs:39', 'local'), ('crates/forge-apply/src/edit/block.rs:1', 'owner')]
+ why: layering: artifact.rs:129 `pub struct Block { pub file: ArtifactPath, pub manager: String, pub form: BlockForm }` is the desired-state datum; edit/block.rs:1 ("added between Forge's markers, recorded with the hash of its lines, taken out by its markers") performs it (`use crate::artifact::BlockForm;`)
+#### 22 set config place of a code
+status: single -> single | findings: [('DUP', 'smell', 'crates/forge-tools/src/config/mod.rs:378')]
+ old: [('crates/forge-packs/src/model/support.rs:532', 'owner'), ('crates/forge-packs/src/model/support.rs:540', 'owner'), ('crates/forge-packs/src/model/support.rs:541', 'local'), ('crates/forge-packs/src/model/tool_audit.rs:115', 'owner'), ('crates/forge-tools/src/config/mod.rs:362', 'local'), ('crates/forge-tools/src/config/mod.rs:372', 'owner')]
+ new: [('crates/forge-packs/src/model/support.rs:532', 'local'), ('crates/forge-packs/src/model/support.rs:540', 'local'), ('crates/forge-packs/src/model/support.rs:541', 'local'), ('crates/forge-packs/src/model/tool_audit.rs:115', 'owner'), ('crates/forge-tools/src/config/mod.rs:362', 'local'), ('crates/forge-tools/src/config/mod.rs:372', 'delegate')]
+  owner_now : "crates/forge-packs/src/model/support.rs:532" -> "crates/forge-packs/src/model/tool_audit.rs:115"
+  owner_should : "forge_packs::model::support" -> "forge_packs::model::tool_audit::CodeAt (data); its pointer syntax read by one helper"
+ why: layering over one datum: tool_audit.rs:115 `pub struct CodeAt { pub code: Pattern, pub pointers: Vec<String>, ... }` (audit.effective.at) is the one statement of where codes sit; support.rs:532 `code_places` (`CodePlaces { codes: !at.is_empty(), options: ... }`) and support.rs:540 `code_keys` ("each cut before its first placeholder or `-`") derive load-time questions from it; forge-tools config/mod.rs:372 `fn code_place(spec, code)` ("the first pointer of the first `audit.effective.at` pattern matching it") fills it for one code
+#### 23 set content atom as written
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/load/cond.rs:269', 'owner'), ('crates/forge-packs/src/wire/condition.rs:106', 'owner')]
+ new: [('crates/forge-packs/src/load/cond.rs:269', 'owner'), ('crates/forge-packs/src/wire/condition.rs:106', 'glue')]
+ why: layering: wire/condition.rs:106 `pub(crate) struct ContentAtom { files, pattern, places }` is the YAML shape; load/cond.rs:269 `fn content_atom(ca: &w::ContentAtom, ...) -> Option<Atom>` its one compiler (`Atom::Content { files: files?, pattern: pattern?, ... }`)
+#### 24 set data name of an extension
+status: single -> single | findings: []
+ old: [('crates/forge-ecosystems/src/docker/mod.rs:19', 'local'), ('crates/forge-extensions/src/docker/compose/services.rs:17', 'local'), ('crates/forge-extensions/src/docker/compose/services.rs:22', 'owner'), ('crates/forge-extensions/src/docker/nonroot.rs:13', 'local'), ('crates/forge-extensions/src/docker/nonroot.rs:24', 'owner'), ('crates/forge-extensions/src/docs/mentions.rs:17', 'local'), ('crates/forge-extensions/src/docs/mentions.rs:34', 'owner'), ('crates/forge-extensions/src/python/alembic/squawk.rs:16', 'local'), ('crates/forge-extensions/src/python/alembic/squawk.rs:25', 'owner'), ('crates/forge-extensions/src/python/condor.rs:37', 'local'), ('crates/forge-extensions/src/python/condor.rs:48', 'owner'), ('crates/forge-extensions/src/supply_chain/new_deps/mod.rs:31', 'local'), ('crates/forge-extensions/src/supply_chain/new_deps/mod.rs:42', 'owner'), ('crates/forge-extensions/src/terraform/tflint.rs:21', 'local'), ('crates/forge-extensions/src/terraform/tflint.rs:32', 'owner'), ('crates/forge-sdk/src/registry.rs:195', 'owner')]
+ new: [('crates/forge-ecosystems/src/docker/mod.rs:19', 'local'), ('crates/forge-extensions/src/docker/compose/services.rs:17', 'local'), ('crates/forge-extensions/src/docker/compose/services.rs:22', 'glue'), ('crates/forge-extensions/src/docker/nonroot.rs:13', 'local'), ('crates/forge-extensions/src/docker/nonroot.rs:24', 'glue'), ('crates/forge-extensions/src/docs/mentions.rs:17', 'local'), ('crates/forge-extensions/src/docs/mentions.rs:34', 'glue'), ('crates/forge-extensions/src/python/alembic/squawk.rs:16', 'local'), ('crates/forge-extensions/src/python/alembic/squawk.rs:25', 'glue'), ('crates/forge-extensions/src/python/condor.rs:37', 'local'), ('crates/forge-extensions/src/python/condor.rs:48', 'glue'), ('crates/forge-extensions/src/supply_chain/new_deps/mod.rs:31', 'local'), ('crates/forge-extensions/src/supply_chain/new_deps/mod.rs:42', 'glue'), ('crates/forge-extensions/src/terraform/tflint.rs:21', 'local'), ('crates/forge-extensions/src/terraform/tflint.rs:32', 'glue'), ('crates/forge-sdk/src/registry.rs:195', 'owner')]
+ why: layering: forge-sdk/src/registry.rs:195 `pub fn data<T: JsonSchema>(&mut self, name: &str)` registers every data name and its schema (`schemars::schema_for!(T)`, DataConflict on two schemas); each extension's `struct Data`/`DockerData`/`SquawkData`/`CondorData`/`TflintData` is that extension's own schema handed to it, and the `const DATA` lines are its name, not a second registry
+#### 25 set dep atom as written
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/load/cond.rs:275', 'owner'), ('crates/forge-packs/src/wire/condition.rs:132', 'owner')]
+ new: [('crates/forge-packs/src/load/cond.rs:275', 'owner'), ('crates/forge-packs/src/wire/condition.rs:132', 'glue')]
+ why: layering: wire/condition.rs:132 `pub(crate) struct DepAtom { ecosystem: Option<String>, source: Option<String>, name, version }` is the YAML shape; load/cond.rs:275 `fn dep_atom` is its one compiler ("a dep atom names one of ecosystem and source")
+#### 26 set dependency a rule's tests install
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/model/items.rs:612', 'owner'), ('crates/forge-packs/src/wire/rule.rs:308', 'owner')]
+ new: [('crates/forge-packs/src/model/items.rs:612', 'owner'), ('crates/forge-packs/src/wire/rule.rs:308', 'glue')]
+ why: layering: wire/rule.rs:308 `pub(crate) struct TestDep { ecosystem: String, name: String, version: String }` is the YAML shape of model/items.rs:612 `pub struct TestDep { pub ecosystem: EcosystemId, pub name, pub version }`
+#### 27 set desired state of a level
+status: single -> single | findings: [('DR3', 'smell', 'crates/forge-apply/src/desired/mod.rs:142')]
+ old: [('crates/forge-apply/src/artifact.rs:1', 'owner'), ('crates/forge-apply/src/artifact.rs:164', 'owner'), ('crates/forge-apply/src/desired/mod.rs:1', 'owner'), ('crates/forge-apply/src/desired/mod.rs:124', 'local'), ('crates/forge-apply/src/desired/mod.rs:134', 'owner'), ('crates/forge-apply/src/desired/mod.rs:142', 'local'), ('crates/forge-apply/src/desired/mod.rs:78', 'owner')]
+ new: [('crates/forge-apply/src/artifact.rs:1', 'local'), ('crates/forge-apply/src/artifact.rs:164', 'glue'), ('crates/forge-apply/src/desired/mod.rs:1', 'local'), ('crates/forge-apply/src/desired/mod.rs:124', 'local'), ('crates/forge-apply/src/desired/mod.rs:134', 'owner'), ('crates/forge-apply/src/desired/mod.rs:142', 'local'), ('crates/forge-apply/src/desired/mod.rs:78', 'glue')]
+ why: layering: artifact.rs:164 `pub struct Desired { pub level, pub meta, pub files, ... }` is the type ("Built by [`crate::desired`] from the plan", artifact.rs:2); desired/mod.rs builds it from `pub struct Inputs<'a>` (mod.rs:78) into `pub struct Built { pub desired: Desired, pub warnings }` (mod.rs:134)
+#### 28 set directory of a test project
+status: single -> single | findings: []
+ old: [('crates/forge-app/src/pack/install.rs:24', 'owner'), ('crates/forge-core/src/world/home.rs:222', 'owner')]
+ new: [('crates/forge-app/src/pack/install.rs:24', 'delegate'), ('crates/forge-core/src/world/home.rs:222', 'owner')]
+ why: delegate: install.rs:24 `const TEST_PROJECT_HASH_LEN: usize = 16;` only names the directory; install.rs:129 `let project = self.ctx.world.home.test_project_dir(&name);` asks the owner home.rs:222 `self.cache.join("test-projects").join(hash.as_str())`
+#### 29 set docker socket of this machine
+status: single -> single | findings: [('DOC', 'defect', 'crates/forge-ecosystems/src/docker/mod.rs:121'), ('DEAD', 'smell', 'crates/forge-ecosystems/src/docker/mod.rs:88'), ('DR4', 'smell', 'crates/forge-ecosystems/src/docker/socket.rs:34'), ('DUP', 'defect', 'crates/forge-ecosystems/src/docker/socket.rs:44'), ('ERR', 'smell', 'crates/forge-ecosystems/src/docker/socket.rs:40')]
+ old: [('crates/forge-ecosystems/src/docker/mod.rs:1', 'owner'), ('crates/forge-ecosystems/src/docker/mod.rs:121', 'owner'), ('crates/forge-ecosystems/src/docker/mod.rs:132', 'owner'), ('crates/forge-ecosystems/src/docker/mod.rs:28', 'local'), ('crates/forge-ecosystems/src/docker/mod.rs:37', 'local'), ('crates/forge-ecosystems/src/docker/mod.rs:48', 'local'), ('crates/forge-ecosystems/src/docker/mod.rs:62', 'owner'), ('crates/forge-ecosystems/src/docker/mod.rs:88', 'owner'), ('crates/forge-ecosystems/src/docker/socket.rs:1', 'owner'), ('crates/forge-ecosystems/src/docker/socket.rs:21', 'owner'), ('crates/forge-ecosystems/src/docker/socket.rs:29', 'owner'), ('crates/forge-ecosystems/src/docker/socket.rs:34', 'owner'), ('crates/forge-ecosystems/src/docker/socket.rs:40', 'owner')]
+ new: [('crates/forge-ecosystems/src/docker/mod.rs:1', 'local'), ('crates/forge-ecosystems/src/docker/mod.rs:121', 'owner'), ('crates/forge-ecosystems/src/docker/mod.rs:132', 'local'), ('crates/forge-ecosystems/src/docker/mod.rs:28', 'local'), ('crates/forge-ecosystems/src/docker/mod.rs:37', 'local'), ('crates/forge-ecosystems/src/docker/mod.rs:48', 'local'), ('crates/forge-ecosystems/src/docker/mod.rs:62', 'delegate'), ('crates/forge-ecosystems/src/docker/mod.rs:88', 'local'), ('crates/forge-ecosystems/src/docker/socket.rs:1', 'local'), ('crates/forge-ecosystems/src/docker/socket.rs:21', 'local'), ('crates/forge-ecosystems/src/docker/socket.rs:29', 'local'), ('crates/forge-ecosystems/src/docker/socket.rs:34', 'local'), ('crates/forge-ecosystems/src/docker/socket.rs:40', 'local')]
+  owner_now : "crates/forge-ecosystems/src/docker/socket.rs:21" -> "crates/forge-ecosystems/src/docker/mod.rs:121"
+  owner_should : "forge_ecosystems::docker" -> "forge_ecosystems::docker (socket) over docker::socket primitives"
+ why: layering: docker/mod.rs:121 `fn socket(data: &DockerSocket, ports)` is the one decision (`socket::host_socket(ports)` first, then `candidates(...)...filter(|p| socket::is_socket(p))`, `position(|p| socket::answers(p)).unwrap_or(0)`); socket.rs ("this module only answers about one") holds its Docker primitives `unix_socket`, `host_socket`, `context`; mod.rs:62 `fn docker_socket` is the sandbox-value entry calling it
+#### 30 set download failure
+status: single -> single | findings: []
+ old: [('crates/forge-core/src/world/http.rs:22', 'owner'), ('crates/forge-core/src/world/http.rs:25', 'owner'), ('crates/forge-core/src/world/http.rs:28', 'owner'), ('crates/forge-core/src/world/http.rs:31', 'owner'), ('crates/forge-core/src/world/http.rs:34', 'owner'), ('crates/forge-core/src/world/http.rs:37', 'owner'), ('crates/forge-core/src/world/http.rs:40', 'owner'), ('crates/forge-core/src/world/http.rs:43', 'owner'), ('crates/forge-core/src/world/http.rs:61', 'local'), ('crates/forge-tools/src/provision.rs:154', 'owner')]
+ new: [('crates/forge-core/src/world/http.rs:22', 'owner'), ('crates/forge-core/src/world/http.rs:25', 'local'), ('crates/forge-core/src/world/http.rs:28', 'local'), ('crates/forge-core/src/world/http.rs:31', 'local'), ('crates/forge-core/src/world/http.rs:34', 'local'), ('crates/forge-core/src/world/http.rs:37', 'local'), ('crates/forge-core/src/world/http.rs:40', 'local'), ('crates/forge-core/src/world/http.rs:43', 'local'), ('crates/forge-core/src/world/http.rs:61', 'local'), ('crates/forge-tools/src/provision.rs:154', 'delegate')]
+ why: layering: http.rs:22 `pub enum HttpError` (variants at 25-43: Insecure, Mirror, Network, TimedOut, Status, TooLarge, Checksum) is the one failure type; forge-tools provision.rs:154 `ProvisionError::Checksum { tool, version, url, ... }` wraps it with the tool's context (provision.rs:512-513 `FetchError::Download(HttpError::Checksum { expected, actual }) => ProvisionError::Checksum { tool, version, url: url.clone(), want: expected, got: actual }`)
+#### 31 set ecosystem declaration
+status: single -> single | findings: [('ERR', 'smell', 'crates/forge-packs/src/load/eco.rs:129'), ('SIZE', 'smell', 'crates/forge-packs/src/load/eco.rs:244')]
+ old: [('crates/forge-packs/src/load/eco.rs:120', 'local'), ('crates/forge-packs/src/load/eco.rs:129', 'owner'), ('crates/forge-packs/src/load/eco.rs:190', 'local'), ('crates/forge-packs/src/load/eco.rs:199', 'local'), ('crates/forge-packs/src/load/eco.rs:205', 'owner'), ('crates/forge-packs/src/load/eco.rs:225', 'owner'), ('crates/forge-packs/src/load/eco.rs:24', 'local'), ('crates/forge-packs/src/load/eco.rs:244', 'owner'), ('crates/forge-packs/src/load/eco.rs:306', 'delegate'), ('crates/forge-packs/src/load/eco.rs:31', 'owner'), ('crates/forge-packs/src/load/eco.rs:88', 'local'), ('crates/forge-packs/src/load/eco.rs:96', 'owner'), ('crates/forge-packs/src/model/ecosystem.rs:16', 'owner'), ('crates/forge-packs/src/model/ecosystem.rs:218', 'owner')]
+ new: [('crates/forge-packs/src/load/eco.rs:120', 'local'), ('crates/forge-packs/src/load/eco.rs:129', 'local'), ('crates/forge-packs/src/load/eco.rs:190', 'local'), ('crates/forge-packs/src/load/eco.rs:199', 'local'), ('crates/forge-packs/src/load/eco.rs:205', 'local'), ('crates/forge-packs/src/load/eco.rs:225', 'local'), ('crates/forge-packs/src/load/eco.rs:24', 'local'), ('crates/forge-packs/src/load/eco.rs:244', 'delegate'), ('crates/forge-packs/src/load/eco.rs:306', 'delegate'), ('crates/forge-packs/src/load/eco.rs:31', 'local'), ('crates/forge-packs/src/load/eco.rs:88', 'local'), ('crates/forge-packs/src/load/eco.rs:96', 'local'), ('crates/forge-packs/src/model/ecosystem.rs:16', 'owner'), ('crates/forge-packs/src/model/ecosystem.rs:218', 'glue')]
+ why: layering: model/ecosystem.rs:16 `pub struct Ecosystem { pub id, pub pack, pub description, ... }` is the type; load/eco.rs is its one loader (eco.rs:31 `pub(crate) fn read` reads `w::EcosystemFile`, eco.rs:96 `fn file` refuses a second declaration "already declared in {prev} (03.53)", eco.rs:244 `pub(crate) fn compile(...) -> EcosystemIndex`, eco.rs:306 `fn ecosystem(...) -> Ecosystem`); no other constructor
+#### 32 set enforcement
+status: single -> single | findings: [('LIT', 'smell', 'crates/forge-packs/src/model/items.rs:420')]
+ old: [('crates/forge-packs/src/load/items/enforce.rs:1', 'owner'), ('crates/forge-packs/src/load/items/rule.rs:134', 'local'), ('crates/forge-packs/src/model/items.rs:390', 'owner'), ('crates/forge-packs/src/model/items.rs:420', 'local'), ('crates/forge-packs/src/wire/rule.rs:60', 'owner')]
+ new: [('crates/forge-packs/src/load/items/enforce.rs:1', 'delegate'), ('crates/forge-packs/src/load/items/rule.rs:134', 'local'), ('crates/forge-packs/src/model/items.rs:390', 'owner'), ('crates/forge-packs/src/model/items.rs:420', 'local'), ('crates/forge-packs/src/wire/rule.rs:60', 'glue')]
+ why: layering: wire/rule.rs:60 `pub(crate) enum Enforcement { AstGrep(AstGrep), Grep(Grep), Tool(ToolEnforcement), Keys(Keys), Files(...) }` is the YAML shape; load/items/enforce.rs ("A rule's enforcements by kind (spec 04): `ast-grep`, `grep`, `tool`, `keys` and `run`") compiles it into model/items.rs:390 `pub enum Enforcement`
+#### 33 set enforcement of design rules
+status: single -> single | findings: [('DRIFT', 'drift', 'ARCHITECTURE.md:77')]
+ old: [('clippy.toml:1', 'owner'), ('scripts/ci/architecture.py:1', 'owner')]
+ new: [('clippy.toml:1', 'local'), ('scripts/ci/architecture.py:1', 'owner')]
+ why: layering, disjoint rules: clippy.toml:1 enforces only design rule 6 ("The world enters through forge-core's ports only (ARCHITECTURE.md design rule 6)", `disallowed-methods = [ { path = "std::env::var", ...`); scripts/ci/architecture.py:1 ("Architecture criteria (ARCHITECTURE.md, invariants and design rules), measured on the working tree") has no env::var/disallowed check (grep finds none), so no rule is checked twice
+#### 34 set environment activation
+status: single -> single | findings: [('DR4', 'smell', 'crates/forge-app/src/hook/decide/mod.rs:124')]
+ old: [('crates/forge-app/src/hook/decide/mod.rs:107', 'delegate'), ('crates/forge-app/src/hook/decide/mod.rs:112', 'local'), ('crates/forge-app/src/hook/decide/mod.rs:124', 'owner'), ('crates/forge-app/src/hook/runtime/mod.rs:490', 'delegate'), ('crates/forge-packs/src/model/environment.rs:58', 'owner')]
+ new: [('crates/forge-app/src/hook/decide/mod.rs:107', 'delegate'), ('crates/forge-app/src/hook/decide/mod.rs:112', 'local'), ('crates/forge-app/src/hook/decide/mod.rs:124', 'local'), ('crates/forge-app/src/hook/runtime/mod.rs:490', 'delegate'), ('crates/forge-packs/src/model/environment.rs:58', 'owner')]
+ why: layering: model/environment.rs:58 `pub struct Activate { pub var: String, pub holds: String }` is the pack data (`VIRTUAL_ENV`, `pyvenv.cfg`); forge-app's decide/mod.rs:124 `Activations::lines` only renders exports from `crate::activate::Activated::exports`, and runtime/mod.rs:490 `fn activations(&self)` is the port implementation feeding it
+#### 35 set environment entry as written
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/load/eco.rs:402', 'owner'), ('crates/forge-packs/src/load/eco.rs:418', 'owner'), ('crates/forge-packs/src/model/ecosystem.rs:152', 'delegate'), ('crates/forge-packs/src/model/environment.rs:127', 'owner'), ('crates/forge-packs/src/model/environment.rs:153', 'owner'), ('crates/forge-packs/src/model/environment.rs:163', 'owner'), ('crates/forge-packs/src/model/environment.rs:35', 'delegate'), ('crates/forge-packs/src/model/environment.rs:68', 'owner'), ('crates/forge-packs/src/model/environment.rs:95', 'owner'), ('crates/forge-packs/src/wire/ecosystem.rs:99', 'owner')]
+ new: [('crates/forge-packs/src/load/eco.rs:402', 'delegate'), ('crates/forge-packs/src/load/eco.rs:418', 'local'), ('crates/forge-packs/src/model/ecosystem.rs:152', 'glue'), ('crates/forge-packs/src/model/environment.rs:127', 'glue'), ('crates/forge-packs/src/model/environment.rs:153', 'glue'), ('crates/forge-packs/src/model/environment.rs:163', 'glue'), ('crates/forge-packs/src/model/environment.rs:35', 'glue'), ('crates/forge-packs/src/model/environment.rs:68', 'glue'), ('crates/forge-packs/src/model/environment.rs:95', 'glue'), ('crates/forge-packs/src/wire/ecosystem.rs:99', 'owner')]
+ why: layering: wire/ecosystem.rs:99 `pub(crate) struct EnvEntry { ecosystem: String, manager: String, when, find: Vec<Way> }` is the written form; load/eco.rs:402 `fn env_entry(r: &w::EnvEntry, ...)` compiles it into model/ecosystem.rs:152 `pub struct EnvEntry`; eco.rs:418 `fn check_managers` validates the manager value; model/environment.rs types (`enum Otherwise`, `enum BaseAs`, `struct Base`, `enum Way`, `fn default_dir`) are the compiled parts
+#### 36 set environments of a unit
+status: single -> single | findings: []
+ old: [('crates/forge-app/src/environments.rs:32', 'local'), ('crates/forge-app/src/environments.rs:59', 'owner'), ('crates/forge-app/src/wiring.rs:144', 'glue'), ('crates/forge-app/src/wiring.rs:227', 'delegate'), ('crates/forge-app/src/wiring.rs:242', 'glue'), ('crates/forge-app/src/wiring.rs:99', 'local'), ('crates/forge-check/src/tools.rs:34', 'delegate'), ('crates/forge-check/src/tools.rs:44', 'glue'), ('crates/forge-tools/src/unit.rs:16', 'owner'), ('crates/forge-tools/src/unit.rs:56', 'owner')]
+ new: [('crates/forge-app/src/environments.rs:32', 'local'), ('crates/forge-app/src/environments.rs:59', 'owner'), ('crates/forge-app/src/wiring.rs:144', 'glue'), ('crates/forge-app/src/wiring.rs:227', 'delegate'), ('crates/forge-app/src/wiring.rs:242', 'glue'), ('crates/forge-app/src/wiring.rs:99', 'local'), ('crates/forge-check/src/tools.rs:34', 'delegate'), ('crates/forge-check/src/tools.rs:44', 'glue'), ('crates/forge-tools/src/unit.rs:16', 'glue'), ('crates/forge-tools/src/unit.rs:56', 'glue')]
+ why: layering: forge-app/src/environments.rs:59 `pub(crate) fn all(&self) -> (Found, ...)` is the one lookup (`for unit in units.all()`); forge-tools unit.rs:16 `pub struct EnvironmentRecord` is the record type and unit.rs:56 `fn environments(&self) -> &[EnvironmentRecord];` the UnitView port; wiring.rs:144/227/242 store and serve the found records, forge-check tools.rs:34/44 are ports over them
+#### 37 set executable a tool's sources yield
+status: single -> single | findings: [('DR4', 'smell', 'crates/forge-packs/src/load/support/tool.rs:225')]
+ old: [('crates/forge-packs/src/load/support/tool.rs:222', 'owner'), ('crates/forge-packs/src/model/support.rs:83', 'owner'), ('crates/forge-tools/src/resolve.rs:227', 'local'), ('crates/forge-tools/src/resolve.rs:237', 'local'), ('crates/forge-tools/src/resolve.rs:243', 'local'), ('crates/forge-tools/src/resolve.rs:251', 'owner'), ('crates/forge-tools/src/resolve.rs:426', 'owner'), ('crates/forge-tools/src/resolve.rs:471', 'owner')]
+ new: [('crates/forge-packs/src/load/support/tool.rs:222', 'glue'), ('crates/forge-packs/src/model/support.rs:83', 'glue'), ('crates/forge-tools/src/resolve.rs:227', 'local'), ('crates/forge-tools/src/resolve.rs:237', 'local'), ('crates/forge-tools/src/resolve.rs:243', 'local'), ('crates/forge-tools/src/resolve.rs:251', 'local'), ('crates/forge-tools/src/resolve.rs:426', 'local'), ('crates/forge-tools/src/resolve.rs:471', 'owner')]
+  owner_now : "crates/forge-packs/src/load/support/tool.rs:222" -> "crates/forge-tools/src/resolve.rs:471"
+  owner_should : "forge_packs::load::support::tool" -> "forge_tools::resolve (search) over forge_packs::model::support::SourceSpec (declaration)"
+ why: layering: forge-packs load/support/tool.rs:222 `fn source(s: &wt::SourceEntry, ...)` only compiles the declaration into model/support.rs:83 `pub enum SourceSpec { Project { declared, runtime }, ... }`; the executable is found at run time by forge-tools resolve.rs:471 `fn search(&self, unit, spec, ...)` (`for source in &spec.sources { let searched = match source { SourceSpec::Project { declared, runtime } => ...`), with resolve.rs:251 `fn found` turning a miss into `Unavailable::NotInstalled`
+#### 38 set files a call changed
+status: single -> single | findings: [('DR6', 'smell', 'crates/forge-app/src/hook/runtime/mod.rs:361'), ('INV7', 'smell', 'crates/forge-app/src/hook/decide/post.rs:50')]
+ old: [('crates/forge-app/src/hook/decide/mod.rs:75', 'owner'), ('crates/forge-app/src/hook/decide/post.rs:28', 'owner'), ('crates/forge-app/src/hook/runtime/mod.rs:359', 'owner'), ('crates/forge-app/src/hook/store.rs:327', 'owner')]
+ new: [('crates/forge-app/src/hook/decide/mod.rs:75', 'glue'), ('crates/forge-app/src/hook/decide/post.rs:28', 'owner'), ('crates/forge-app/src/hook/runtime/mod.rs:359', 'delegate'), ('crates/forge-app/src/hook/store.rs:327', 'glue')]
+ why: layering: decide/post.rs:28 `fn changed_files(ctx, root, call)` decides (an Edit's path, else the Bash snapshot via `ctx.ports.collected(id)` at post.rs:287); decide/mod.rs:75 `fn collected(&self, id) -> Result<Option<Vec<String>>, HookError>;` is the port, runtime/mod.rs:359 its implementation reading `store.bash(id)`, and store.rs:327 `pub(crate) fn bash_changed` the write performed for `Effect::BashChanged` (effects.rs:82)
+#### 39 set files a reader's operation gets
+status: single -> single | findings: [('ERR', 'smell', 'crates/forge-check/src/exec/action/tool.rs:190')]
+ old: [('crates/forge-check/src/exec/action/tool.rs:174', 'owner'), ('crates/forge-packs/src/model/tool_reader.rs:258', 'owner'), ('crates/forge-packs/src/model/tool_reader.rs:58', 'owner')]
+ new: [('crates/forge-check/src/exec/action/tool.rs:174', 'owner'), ('crates/forge-packs/src/model/tool_reader.rs:258', 'glue'), ('crates/forge-packs/src/model/tool_reader.rs:58', 'glue')]
+  owner_now : "crates/forge-packs/src/model/tool_reader.rs:58" -> "crates/forge-check/src/exec/action/tool.rs:174"
+  owner_should : "forge_packs::model::tool_reader" -> "forge_check::exec::action::tool::reader_files over forge_packs::model::tool_reader::FilesFrom"
+ why: layering: model/tool_reader.rs:58 `pub enum FilesFrom { Given, Scope, ... }` is the tool-file data; the only reader is forge-check exec/action/tool.rs:174 `fn reader_files(job, reader, given)` (`match r.files { FilesFrom::Given => given.to_vec(), FilesFrom::None => Vec::new(), FilesFrom::Scope | FilesFrom::Change | FilesFrom::Top => ...`); grep finds `FilesFrom::` in no other crate
+#### 40 set files atom as written
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/load/cond.rs:261', 'owner'), ('crates/forge-packs/src/wire/condition.rs:90', 'owner'), ('crates/forge-packs/src/wire/condition.rs:97', 'owner')]
+ new: [('crates/forge-packs/src/load/cond.rs:261', 'delegate'), ('crates/forge-packs/src/wire/condition.rs:90', 'owner'), ('crates/forge-packs/src/wire/condition.rs:97', 'local')]
+ why: layering: wire/condition.rs:90 `pub(crate) enum FilesAtom { Globs(Vec<String>), In(FilesIn) }` (with `struct FilesIn` at :97) is the written form; load/cond.rs:261 `fn files_atom(files: &w::FilesAtom, ...)` its one compiler into `Atom::Files { globs, places }`
+#### 41 set finding read from a tool
+status: single -> single | findings: []
+ old: [('crates/forge-check/src/exec/action/once.rs:171', 'owner'), ('crates/forge-sdk/src/tools.rs:110', 'owner'), ('crates/forge-sdk/src/tools.rs:91', 'owner'), ('crates/forge-tools/src/read/mod.rs:140', 'owner'), ('crates/forge-tools/src/read/mod.rs:87', 'owner')]
+ new: [('crates/forge-check/src/exec/action/once.rs:171', 'delegate'), ('crates/forge-sdk/src/tools.rs:110', 'glue'), ('crates/forge-sdk/src/tools.rs:91', 'glue'), ('crates/forge-tools/src/read/mod.rs:140', 'local'), ('crates/forge-tools/src/read/mod.rs:87', 'owner')]
+  owner_now : "crates/forge-sdk/src/tools.rs:110" -> "crates/forge-tools/src/read/mod.rs:87"
+  owner_should : "forge_sdk::tools" -> "forge_tools::read::Hit (forge_sdk::tools::ToolFinding its pack-code projection)"
+ why: layering: forge-tools read/mod.rs:87 `pub struct Hit { pub path, pub line, ... }` is what a reader reads, turned into a Finding by read/mod.rs:140 `pub fn finding(&self, rule: RuleId)`; forge-check once.rs:171 calls it (`let mut f = hit.finding(job.rule.id.clone());`); forge-sdk tools.rs:91 `pub struct ToolFinding` is its projection for pack code, built from hits in forge-tools sdk.rs:150 (`.map(|h| ToolFinding {`)
+#### 42 set forge internal entry
+status: single -> single | findings: [('DOC', 'smell', 'crates/forge-cli/src/internal.rs:17'), ('ERR', 'smell', 'crates/forge-cli/src/internal.rs:32'), ('ERR', 'smell', 'crates/forge-cli/src/main.rs:269'), ('ERR', 'smell', 'crates/forge-cli/src/internal.rs:18'), ('LIT', 'smell', 'crates/forge-cli/src/internal.rs:18')]
+ old: [('crates/forge-cli/src/cli.rs:240', 'delegate'), ('crates/forge-cli/src/internal.rs:1', 'owner'), ('crates/forge-cli/src/internal.rs:18', 'owner'), ('crates/forge-cli/src/main.rs:263', 'owner')]
+ new: [('crates/forge-cli/src/cli.rs:240', 'glue'), ('crates/forge-cli/src/internal.rs:1', 'local'), ('crates/forge-cli/src/internal.rs:18', 'owner'), ('crates/forge-cli/src/main.rs:263', 'local')]
+ why: layering: cli.rs:240 `pub(crate) enum Internal { DownloadForge { version }, ... }` is the clap shape; internal.rs:18 `pub(crate) fn run(ctx, internal: &Internal) -> u8` dispatches; main.rs:263 `fn stdin_request()` is a shared stdin reader also used by main.rs:203/250/275, called at internal.rs:29 `call(ctx, function, &stdin_request().unwrap_or_default())`
+#### 43 set formatting operation of a tool
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/load/support/versions.rs:29', 'owner'), ('crates/forge-tools/src/format.rs:17', 'owner')]
+ new: [('crates/forge-packs/src/load/support/versions.rs:29', 'owner'), ('crates/forge-tools/src/format.rs:17', 'delegate')]
+ why: layering: load/support/versions.rs:29 `pub(super) fn operations(...)` decides at load ("an operation that formats reads standard input and takes one file", "a tool has one operation that formats"); forge-tools format.rs:17 `pub fn format_op(spec: &Tool)` only finds it (`spec.operations.iter().find(|(_, o)| o.formats)`)
+#### 44 set git failure
+status: single -> single | findings: [('ERR', 'smell', 'crates/forge-check/src/error.rs:10')]
+ old: [('crates/forge-app/src/hook/error.rs:27', 'owner'), ('crates/forge-check/src/error.rs:11', 'owner'), ('crates/forge-core/src/world/git.rs:16', 'owner'), ('crates/forge-core/src/world/git.rs:25', 'owner')]
+ new: [('crates/forge-app/src/hook/error.rs:27', 'delegate'), ('crates/forge-check/src/error.rs:11', 'delegate'), ('crates/forge-core/src/world/git.rs:16', 'owner'), ('crates/forge-core/src/world/git.rs:25', 'local')]
+ why: layering: forge-core world/git.rs:16 `pub enum GitError { NotInstalled, ..., Failed { args, status, ... } }` is the one failure type; forge-app hook/error.rs:27 `Git(#[from] forge_core::world::git::GitError)` and forge-check error.rs:11 `Git(#[from] GitError)` only wrap it
+#### 45 set how a server's messages are framed
+status: single -> single | findings: [('DR4', 'smell', 'crates/forge-sdk/src/types.rs:451')]
+ old: [('crates/forge-ecosystems/src/typescript/tsserver.rs:18', 'local'), ('crates/forge-ecosystems/src/typescript/tsserver.rs:21', 'local'), ('crates/forge-sdk/src/types.rs:449', 'owner'), ('crates/forge-sdk/src/types.rs:451', 'owner'), ('crates/forge-sdk/src/types.rs:464', 'local'), ('crates/forge-services/src/child.rs:26', 'copy')]
+ new: [('crates/forge-ecosystems/src/typescript/tsserver.rs:18', 'local'), ('crates/forge-ecosystems/src/typescript/tsserver.rs:21', 'local'), ('crates/forge-sdk/src/types.rs:449', 'owner'), ('crates/forge-sdk/src/types.rs:451', 'local'), ('crates/forge-sdk/src/types.rs:464', 'local'), ('crates/forge-services/src/child.rs:26', 'delegate')]
+ why: layering, not a copy: forge-sdk types.rs:449 `pub trait Wire` with types.rs:451 `fn lines(&self) -> bool` ("Whether messages to the server are JSON lines rather than frames") is the one statement; forge-services child.rs:26 `pub enum Framing { Frame, Line }` is the transport that performs it, chosen from the wire at rpc.rs:116 `writes: if wire.lines() { Framing::Line } else { Framing::Frame },` (and fixed `Framing::Line` for MCP at mcp/proxy.rs:68-69)
+#### 46 set item files found
+status: single -> single | findings: [('DR4', 'smell', 'crates/forge-packs/src/load/layout.rs:41')]
+ old: [('crates/forge-packs/src/load/found.rs:1', 'owner'), ('crates/forge-packs/src/load/found.rs:13', 'local'), ('crates/forge-packs/src/load/found.rs:40', 'local'), ('crates/forge-packs/src/load/items.rs:24', 'local'), ('crates/forge-packs/src/load/layout.rs:33', 'owner'), ('crates/forge-packs/src/load/layout.rs:41', 'local'), ('crates/forge-packs/src/load/layout/tree.rs:162', 'local'), ('crates/forge-packs/src/load/mod.rs:41', 'owner')]
+ new: [('crates/forge-packs/src/load/found.rs:1', 'local'), ('crates/forge-packs/src/load/found.rs:13', 'owner'), ('crates/forge-packs/src/load/found.rs:40', 'local'), ('crates/forge-packs/src/load/items.rs:24', 'local'), ('crates/forge-packs/src/load/layout.rs:33', 'glue'), ('crates/forge-packs/src/load/layout.rs:41', 'local'), ('crates/forge-packs/src/load/layout/tree.rs:162', 'local'), ('crates/forge-packs/src/load/mod.rs:41', 'glue')]
+ why: layering: load/found.rs ("Item files found in the layout, before they are read: their ids, owners, and which of two files with one id stands") decides; load/mod.rs:41 `pub(crate) struct Found { id, owner, file: TreeFile, ... }` is its result type and layout.rs:33 `pub(crate) struct Gathering { scoped, project_pack_replaces }` the per-kind parameters it is given
+#### 47 set items a role value reads
+status: single -> single | findings: []
+ old: [('crates/forge-model/src/roles/source.rs:69', 'owner'), ('crates/forge-packs/src/model/role_config.rs:102', 'owner')]
+ new: [('crates/forge-model/src/roles/source.rs:69', 'owner'), ('crates/forge-packs/src/model/role_config.rs:102', 'glue')]
+ why: layering: role_config.rs:102 `pub struct RoleValue { pub key: Option<String>, pub from: Option<Source>, ... }` is the loaded data; forge-model roles/source.rs:69 `pub(super) fn read_value(files, doc, spec: &RoleValue, notes)` is the one reader
+#### 48 set key atom as written
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/model/condition.rs:200', 'owner'), ('crates/forge-packs/src/model/condition.rs:312', 'owner'), ('crates/forge-packs/src/model/condition.rs:338', 'owner'), ('crates/forge-packs/src/model/condition.rs:377', 'local'), ('crates/forge-packs/src/wire/condition.rs:115', 'owner')]
+ new: [('crates/forge-packs/src/model/condition.rs:200', 'glue'), ('crates/forge-packs/src/model/condition.rs:312', 'local'), ('crates/forge-packs/src/model/condition.rs:338', 'local'), ('crates/forge-packs/src/model/condition.rs:377', 'local'), ('crates/forge-packs/src/wire/condition.rs:115', 'owner')]
+  owner_now : "crates/forge-packs/src/model/condition.rs:312" -> "crates/forge-packs/src/wire/condition.rs:115"
+  owner_should : "forge_packs::model::condition" -> "forge_packs::wire::condition (written) -> forge_packs::model::condition::KeyAtom"
+ why: layering: wire/condition.rs:115 `pub(crate) struct KeyAtom { file: Option<String>, at: String, ... }` is the written form; model/condition.rs:200 `pub struct KeyAtom { pub file: String, pub format: DataFormat, ... }` the compiled one; condition.rs:312 `pub fn kind(&self) -> AtomKind` / :338 `pub enum AtomKind` name every atom kind, not this one's form
+#### 49 set keys enforcement
+status: single -> single | findings: [('SIZE', 'smell', 'crates/forge-packs/src/model/keys.rs:366'), ('ERR', 'defect', 'crates/forge-packs/src/model/keys.rs:447'), ('DR1', 'smell', 'crates/forge-packs/src/model/keys.rs:467'), ('DR1', 'smell', 'crates/forge-packs/src/model/keys.rs:366')]
+ old: [('crates/forge-check/src/exec/keys.rs:1', 'delegate'), ('crates/forge-check/src/exec/keys/ops.rs:1', 'delegate'), ('crates/forge-packs/src/load/items/enforce.rs:155', 'local'), ('crates/forge-packs/src/model/items.rs:465', 'local'), ('crates/forge-packs/src/model/keys.rs:1', 'owner'), ('crates/forge-packs/src/model/keys.rs:15', 'owner'), ('crates/forge-packs/src/model/keys.rs:366', 'local'), ('crates/forge-packs/src/model/keys.rs:77', 'owner'), ('crates/forge-packs/src/wire/rule.rs:116', 'owner'), ('crates/forge-packs/src/wire/rule.rs:137', 'owner')]
+ new: [('crates/forge-check/src/exec/keys.rs:1', 'delegate'), ('crates/forge-check/src/exec/keys/ops.rs:1', 'delegate'), ('crates/forge-packs/src/load/items/enforce.rs:155', 'local'), ('crates/forge-packs/src/model/items.rs:465', 'local'), ('crates/forge-packs/src/model/keys.rs:1', 'local'), ('crates/forge-packs/src/model/keys.rs:15', 'owner'), ('crates/forge-packs/src/model/keys.rs:366', 'local'), ('crates/forge-packs/src/model/keys.rs:77', 'local'), ('crates/forge-packs/src/wire/rule.rs:116', 'glue'), ('crates/forge-packs/src/wire/rule.rs:137', 'glue')]
+ why: layering: wire/rule.rs:116 `pub(crate) struct Keys { files, config, pick, absent, setup }` and :137 `struct Assert` are the YAML shape; model/keys.rs:15 `pub struct Keys` (with `pub enum KeyOp` :77) the compiled enforcement; forge-check exec/keys.rs ("`keys` enforcements (04.49–04.55, 04.128): configuration files read by format, values asserted at key paths") and keys/ops.rs run it
+#### 50 set language declaration as written
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/load/eco.rs:448', 'local'), ('crates/forge-packs/src/model/ecosystem.rs:195', 'owner'), ('crates/forge-packs/src/wire/ecosystem.rs:139', 'owner'), ('crates/forge-packs/src/wire/ecosystem.rs:153', 'owner')]
+ new: [('crates/forge-packs/src/load/eco.rs:448', 'local'), ('crates/forge-packs/src/model/ecosystem.rs:195', 'owner'), ('crates/forge-packs/src/wire/ecosystem.rs:139', 'glue'), ('crates/forge-packs/src/wire/ecosystem.rs:153', 'glue')]
+ why: layering: wire/ecosystem.rs:139 `pub(crate) struct Language { description, files, grammar, ... }` (and its `struct Types` :153) is the YAML shape of model/ecosystem.rs:195 `pub struct Language { pub id: LanguageId, pub pack: PackId, ... }`, built at load/eco.rs:448
+#### 51 set last turn of a session transcript
+status: single -> single | findings: []
+ old: [('crates/forge-app/src/host/transcript.rs:1', 'owner'), ('crates/forge-app/src/host/transcript.rs:80', 'owner'), ('crates/forge-capabilities/src/digest.rs:122', 'owner')]
+ new: [('crates/forge-app/src/host/transcript.rs:1', 'local'), ('crates/forge-app/src/host/transcript.rs:80', 'owner'), ('crates/forge-capabilities/src/digest.rs:122', 'glue')]
+ why: layering: forge-app host/transcript.rs:80 `pub(crate) fn last_turn(transcript: &str) -> LastTurn` is the one reader; forge-capabilities digest.rs:122 `pub struct LastTurn { pub answer, pub actions }` is the type it fills (transcript.rs:2 `use forge_capabilities::{LastTurn, ...}`)
+#### 52 set launch candidate of a server
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/model/tool_serve.rs:120', 'owner'), ('crates/forge-packs/src/model/tool_serve.rs:154', 'glue'), ('crates/forge-services/src/launch.rs:32', 'owner'), ('crates/forge-services/src/launch.rs:41', 'delegate'), ('crates/forge-services/src/launch.rs:61', 'owner'), ('crates/forge-services/src/launch.rs:81', 'owner')]
+ new: [('crates/forge-packs/src/model/tool_serve.rs:120', 'owner'), ('crates/forge-packs/src/model/tool_serve.rs:154', 'glue'), ('crates/forge-services/src/launch.rs:32', 'glue'), ('crates/forge-services/src/launch.rs:41', 'delegate'), ('crates/forge-services/src/launch.rs:61', 'local'), ('crates/forge-services/src/launch.rs:81', 'local')]
+ why: layering: model/tool_serve.rs:120 `pub enum Candidate { Tool { tool, file }, Project {...}, Native {...} }` (from `CandidateFile` at :154) is the declaration; forge-services launch.rs:41 `pub fn choose(&mut self, candidates: &[Candidate], package: &Package, ...)` picks one and launch.rs:61 `command_of` / :81 `path_of` render the chosen `Launchable`
+#### 53 set launcher directory of a tool
+status: single -> single | findings: [('ERR', 'smell', 'crates/forge-app/src/hook/runtime/mod.rs:512')]
+ old: [('crates/forge-app/src/hook/decide/mod.rs:100', 'owner'), ('crates/forge-app/src/hook/runtime/mod.rs:506', 'delegate'), ('crates/forge-core/src/world/home.rs:200', 'owner'), ('crates/forge-core/src/world/home.rs:206', 'owner')]
+ new: [('crates/forge-app/src/hook/decide/mod.rs:100', 'glue'), ('crates/forge-app/src/hook/runtime/mod.rs:506', 'delegate'), ('crates/forge-core/src/world/home.rs:200', 'local'), ('crates/forge-core/src/world/home.rs:206', 'owner')]
+ why: layering: home.rs:206 `pub fn launch_dir(&self, tool: &ToolId) -> PathBuf { self.launch_root().join(tool.as_str()) }` is the one place; decide/mod.rs:100 `fn launch_dirs(&self, tools: &[...Exposed]) -> Vec<PathBuf>;` is the hook port and runtime/mod.rs:506 its implementation (`let home = &self.planning.world.home;`)
+#### 54 set linked grammars
+status: single -> single | findings: [('INV4', 'smell', 'crates/forge-check/src/exec/astgrep.rs:19')]
+ old: [('crates/forge-check/src/exec/astgrep.rs:19', 'local'), ('crates/forge-check/src/exec/astgrep.rs:22', 'owner'), ('crates/forge-check/src/exec/astgrep.rs:43', 'delegate'), ('crates/forge-check/src/exec/astgrep.rs:46', 'owner'), ('crates/forge-sdk/src/registry.rs:285', 'owner')]
+ new: [('crates/forge-check/src/exec/astgrep.rs:19', 'owner'), ('crates/forge-check/src/exec/astgrep.rs:22', 'local'), ('crates/forge-check/src/exec/astgrep.rs:43', 'delegate'), ('crates/forge-check/src/exec/astgrep.rs:46', 'local'), ('crates/forge-sdk/src/registry.rs:285', 'glue')]
+  owner_now : "crates/forge-sdk/src/registry.rs:285" -> "crates/forge-check/src/exec/astgrep.rs:19"
+ why: layering: the list lives once, astgrep.rs:18-19 "The grammars this build links (the `tree-sitter-*` features of this crate)" `const LINKED: [SupportLang; 4] = [Python, Tsx, TypeScript, Yaml]`; astgrep.rs:22 `fn grammar` and :46 `fn grammars` read it; forge-sdk registry.rs:285 `pub trait Grammars` is the port it is exposed through
+#### 55 set lookup of a dependency on its registry
+status: single -> single | findings: [('DUP', 'defect', 'crates/forge-extensions/src/supply_chain/new_deps/npm.rs:144')]
+ old: [('crates/forge-extensions/src/supply_chain/new_deps/mod.rs:111', 'owner'), ('crates/forge-extensions/src/supply_chain/new_deps/mod.rs:34', 'local'), ('crates/forge-extensions/src/supply_chain/new_deps/mod.rs:62', 'local'), ('crates/forge-extensions/src/supply_chain/new_deps/mod.rs:79', 'local'), ('crates/forge-extensions/src/supply_chain/new_deps/mod.rs:87', 'local'), ('crates/forge-extensions/src/supply_chain/new_deps/mod.rs:98', 'local'), ('crates/forge-extensions/src/supply_chain/new_deps/npm.rs:1', 'local'), ('crates/forge-extensions/src/supply_chain/new_deps/npm.rs:131', 'owner'), ('crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:1', 'local'), ('crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:163', 'owner')]
+ new: [('crates/forge-extensions/src/supply_chain/new_deps/mod.rs:111', 'owner'), ('crates/forge-extensions/src/supply_chain/new_deps/mod.rs:34', 'local'), ('crates/forge-extensions/src/supply_chain/new_deps/mod.rs:62', 'local'), ('crates/forge-extensions/src/supply_chain/new_deps/mod.rs:79', 'local'), ('crates/forge-extensions/src/supply_chain/new_deps/mod.rs:87', 'local'), ('crates/forge-extensions/src/supply_chain/new_deps/mod.rs:98', 'local'), ('crates/forge-extensions/src/supply_chain/new_deps/npm.rs:1', 'local'), ('crates/forge-extensions/src/supply_chain/new_deps/npm.rs:131', 'delegate'), ('crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:1', 'local'), ('crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:163', 'delegate')]
+  owner_now : "crates/forge-extensions/src/supply_chain/new_deps/mod.rs:62" -> "crates/forge-extensions/src/supply_chain/new_deps/mod.rs:111"
+ why: delegate: mod.rs:111 `fn look_up(&mut self, url, at, (name, registry), facts)` is the one lookup (`match self.get(url)` with `Err(HttpError::Status(404)) => Lookup::Missing`); npm.rs:147 `run.look_up(&url, at, (&name, "the npm registry"), ...)` and pypi.rs:180 `run.look_up(&url, (path, line), (&name, "PyPI"), ...)` call it
+#### 56 set merged ecosystem declarations
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/catalog.rs:107', 'local'), ('crates/forge-packs/src/load/eco.rs:1', 'owner'), ('crates/forge-packs/src/model/ecosystem.rs:1', 'owner')]
+ new: [('crates/forge-packs/src/catalog.rs:107', 'local'), ('crates/forge-packs/src/load/eco.rs:1', 'owner'), ('crates/forge-packs/src/model/ecosystem.rs:1', 'glue')]
+ why: layering: load/eco.rs:1 ("`ecosystem.yaml`s: read whether their pack is active or not (02.39), merged, ranked (03.35), compiled") does the merge; model/ecosystem.rs:1 ("The merged `ecosystem.yaml`s of every loaded pack") is the resulting type only
+#### 57 set merged pack data
+status: single -> single | findings: [('DR1', 'smell', 'crates/forge-packs/src/catalog.rs:112')]
+ old: [('crates/forge-packs/src/catalog.rs:112', 'local'), ('crates/forge-packs/src/load/data.rs:1', 'owner'), ('crates/forge-packs/src/load/data.rs:18', 'local'), ('crates/forge-packs/src/load/data.rs:21', 'local'), ('crates/forge-packs/src/load/data.rs:24', 'local'), ('crates/forge-packs/src/load/data.rs:49', 'local'), ('crates/forge-packs/src/model/support.rs:579', 'owner')]
+ new: [('crates/forge-packs/src/catalog.rs:112', 'local'), ('crates/forge-packs/src/load/data.rs:1', 'owner'), ('crates/forge-packs/src/load/data.rs:18', 'local'), ('crates/forge-packs/src/load/data.rs:21', 'local'), ('crates/forge-packs/src/load/data.rs:24', 'local'), ('crates/forge-packs/src/load/data.rs:49', 'local'), ('crates/forge-packs/src/model/support.rs:579', 'glue')]
+ why: layering: load/data.rs:1 ("Data files: read and merged by top-level key (02.31, 02.37), then checked against their consumers (02.38)") merges; model/support.rs:579 `pub struct Data { pub name: DataName, pub entries: BTreeMap<String, Value> }` is the result type
+#### 58 set name a release uses for a code
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/load/support/tool.rs:278', 'owner'), ('crates/forge-packs/src/model/support.rs:350', 'owner'), ('crates/forge-tools/src/ops.rs:480', 'owner')]
+ new: [('crates/forge-packs/src/load/support/tool.rs:278', 'glue'), ('crates/forge-packs/src/model/support.rs:350', 'glue'), ('crates/forge-tools/src/ops.rs:480', 'owner')]
+  owner_now : "crates/forge-packs/src/load/support/tool.rs:278" -> "crates/forge-tools/src/ops.rs:480"
+  owner_should : "forge_packs::load::support::tool" -> "forge_tools::ops::code_on_release over forge_packs::model::support::Codes"
+ why: layering: forge-packs load/support/tool.rs:278 `fn codes(c: &wt::Codes, ...) -> Codes` only compiles the `since`/renames data into model/support.rs:350 `pub struct Rename { pub code, pub since, ... }`; the name for one release is decided by forge-tools ops.rs:480 `pub fn code_on_release(spec: &Tool, code: &str, version: &Version) -> Result<String, Refusal>` (`if let Some(since) = spec.codes.since.get(code) && version < since { return Err(Refusal::CodeTooNew {...`)
+#### 59 set nearest manifests selecting a dir
+status: single -> single | findings: []
+ old: [('crates/forge-model/src/roles/parts.rs:96', 'owner'), ('crates/forge-packs/src/model/role_config.rs:59', 'owner')]
+ new: [('crates/forge-model/src/roles/parts.rs:96', 'owner'), ('crates/forge-packs/src/model/role_config.rs:59', 'glue')]
+ why: layering: role_config.rs:59 `pub struct Nearest { pub file: String, pub skip: Vec<String> }` is the data; forge-model roles/parts.rs:96 `fn nearest(n: &Nearest, templates, files)` the one evaluator (`files.paths().iter().filter(|f| (**f == n.file || f.ends_with(&suffix)) && !skipped(f))`)
+#### 60 set neutralised copies of a run
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/model/tool_reader.rs:190', 'owner'), ('crates/forge-tools/src/ops.rs:144', 'owner'), ('crates/forge-tools/src/ops.rs:160', 'owner')]
+ new: [('crates/forge-packs/src/model/tool_reader.rs:190', 'glue'), ('crates/forge-tools/src/ops.rs:144', 'local'), ('crates/forge-tools/src/ops.rs:160', 'owner')]
+  owner_now : "crates/forge-packs/src/model/tool_reader.rs:190" -> "crates/forge-tools/src/ops.rs:160"
+  owner_should : "forge_packs::model::tool_reader" -> "forge_tools::ops (Copies::made) over forge_packs::model::tool_reader::Copies"
+ why: layering: model/tool_reader.rs:190 `pub struct Copies { pub neutralise: BTreeMap<String, String> }` is the tool-file data; forge-tools ops.rs:144 `pub struct Copies { pub texts, pub dir }` carries it with the run's directory and ops.rs:160 `fn made(&self, inputs)` writes the copies (`std::fs::remove_dir_all(&self.dir)` then rewrites each file)
+#### 61 set norm of a pack
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/model/items.rs:37', 'owner'), ('crates/forge-packs/src/wire/pack.rs:55', 'owner')]
+ new: [('crates/forge-packs/src/model/items.rs:37', 'owner'), ('crates/forge-packs/src/wire/pack.rs:55', 'glue')]
+ why: layering: wire/pack.rs:55 `pub(crate) struct Norm { text: String, when: Option<Condition>, tools: Option<Vec<String>> }` is the YAML shape of model/items.rs:37 `pub struct Norm { pub text, pub when: Condition<Plan>, ... }`
+#### 62 set notes file of a level
+status: single -> single | findings: [('RACE', 'defect', 'crates/forge-app/src/hook/notes.rs:81'), ('DRIFT', 'drift', 'crates/forge-app/src/hook/notes.rs:16'), ('LIT', 'smell', 'crates/forge-app/src/hook/notes.rs:16')]
+ old: [('crates/forge-app/src/hook/notes.rs:39', 'owner'), ('crates/forge-app/src/hook/notes.rs:45', 'owner'), ('crates/forge-core/src/world/home.rs:244', 'owner')]
+ new: [('crates/forge-app/src/hook/notes.rs:39', 'local'), ('crates/forge-app/src/hook/notes.rs:45', 'owner'), ('crates/forge-core/src/world/home.rs:244', 'glue')]
+ why: layering: home.rs:244 `pub fn notes_dir(&self, repo) -> PathBuf { self.level_state_dir(repo).join("notes") }` gives the directory; notes.rs:45 `NoteStore { file: home.notes_dir(repo).join(FILE) }` is the one place that names the file in it
+#### 63 set one apply round
+status: single -> single | findings: [('SIZE', 'smell', 'crates/forge-app/src/apply/round.rs:236')]
+ old: [('crates/forge-app/src/apply/mod.rs:156', 'owner'), ('crates/forge-app/src/apply/mod.rs:24', 'local'), ('crates/forge-app/src/apply/round.rs:1', 'owner'), ('crates/forge-app/src/apply/round.rs:236', 'local')]
+ new: [('crates/forge-app/src/apply/mod.rs:156', 'glue'), ('crates/forge-app/src/apply/mod.rs:24', 'local'), ('crates/forge-app/src/apply/round.rs:1', 'owner'), ('crates/forge-app/src/apply/round.rs:236', 'local')]
+ why: layering: apply/round.rs:1 ("One round of apply: the change set's proposals, consent, the write, the setups, provisioning, the notes") runs it; apply/mod.rs:156 `enum Round { Cancelled, Decided(Vec<DecidedEntry>), ... }` is its outcome type the loop in mod.rs reads
+#### 64 set operations lock-sync asks of a tool
+status: single -> single | findings: [('DR8', 'smell', 'packs/typescript/yarn/tools/yarn.yaml:71'), ('DR8', 'smell', 'crates/forge-check/src/functions/locks.rs:22'), ('INV4', 'smell', 'crates/forge-check/src/functions/locks.rs:22'), ('INV4', 'smell', 'crates/forge-check/src/functions/locks.rs:21'), ('INV4', 'smell', 'packs/typescript/yarn/tools/yarn.yaml:71')]
+ old: [('crates/forge-check/src/functions/locks.rs:22', 'owner'), ('crates/forge-check/src/functions/locks.rs:23', 'owner'), ('packs/python/uv/tools/uv.yaml:72', 'owner'), ('packs/typescript/bun/tools/bun.yaml:57', 'owner'), ('packs/typescript/npm/tools/npm.yaml', 'owner'), ('packs/typescript/pnpm/tools/pnpm.yaml', 'owner'), ('packs/typescript/yarn/tools/yarn.yaml', 'owner')]
+ new: [('crates/forge-check/src/functions/locks.rs:22', 'owner'), ('crates/forge-check/src/functions/locks.rs:23', 'local'), ('packs/python/uv/tools/uv.yaml:72', 'glue'), ('packs/typescript/bun/tools/bun.yaml:57', 'glue'), ('packs/typescript/npm/tools/npm.yaml', 'glue'), ('packs/typescript/pnpm/tools/pnpm.yaml', 'glue'), ('packs/typescript/yarn/tools/yarn.yaml', 'glue')]
+ why: layering: the names are decided once in forge-check functions/locks.rs:22-23 `const CHECK_OP: &str = "lock-check"; const WRITE_OP: &str = "lock";`; the tool files only declare operations of those names (uv.yaml:72 `operations: ... "lock": {rest: true} "lock-check": {rest: true}`, bun.yaml:57 `"lock":` / `"lock-check":`, npm.yaml "Forge asks two things of it ... (`lock-check`), and bring it in sync (`lock`)")
+#### 65 set operations of a tool
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/load/support/versions.rs:1', 'owner'), ('crates/forge-packs/src/wire/tool.rs:131', 'owner'), ('crates/forge-packs/src/wire/tool.rs:142', 'owner')]
+ new: [('crates/forge-packs/src/load/support/versions.rs:1', 'owner'), ('crates/forge-packs/src/wire/tool.rs:131', 'glue'), ('crates/forge-packs/src/wire/tool.rs:142', 'glue')]
+ why: layering: wire/tool.rs:131 `pub(crate) struct Versions { verified, before, ... }` and :142 `pub(crate) struct Range { from, to, source, ... }` are the written form; load/support/versions.rs:1 ("A tool's operations and version ranges, and the templates the ranges give") compiles them (versions.rs:29 `pub(super) fn operations(...)`)
+#### 66 set order and cycles of pack conditions naming packs
+status: single -> single | findings: []
+ old: [('crates/forge-model/src/activation.rs:174', 'owner'), ('crates/forge-packs/src/load/packs.rs:124', 'owner')]
+ new: [('crates/forge-model/src/activation.rs:174', 'owner'), ('crates/forge-packs/src/load/packs.rs:124', 'glue')]
+ why: layering, each half decided once: load/packs.rs:124 `fn check_whens(...)` refuses cycles at load ("the packs' whens form a cycle: {} (02.14)"); forge-model activation.rs:174 `fn order(packs)` orders for evaluation and relies on it (doc: "each after its parent and after the packs its `when` names (02.14; the loader refused cycles)"); its `done` set only skips visited packs
+#### 67 set pack
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/load/packs.rs:1', 'owner'), ('crates/forge-packs/src/load/packs.rs:27', 'local'), ('crates/forge-packs/src/load/packs.rs:71', 'local'), ('crates/forge-packs/src/model/items.rs:74', 'owner')]
+ new: [('crates/forge-packs/src/load/packs.rs:1', 'delegate'), ('crates/forge-packs/src/load/packs.rs:27', 'local'), ('crates/forge-packs/src/load/packs.rs:71', 'local'), ('crates/forge-packs/src/model/items.rs:74', 'owner')]
+ why: layering: load/packs.rs:1 ("Packs compiled from their `pack.yaml`s: composition (02.21, 02.44), condition, norms, settings shape, tool_off, and the whens' cycles") is the one constructor of model/items.rs:74 `pub struct Pack { pub id: PackId, pub provenance, ... }`
+#### 68 set pack-code boundary
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/load/code.rs:1', 'owner'), ('crates/forge-packs/src/model/code.rs:1', 'owner')]
+ new: [('crates/forge-packs/src/load/code.rs:1', 'delegate'), ('crates/forge-packs/src/model/code.rs:1', 'owner')]
+ why: layering: model/code.rs:1 ("The pack ↔ code boundary ... items reference them through [`CodeRef`]s typed by their kind, resolved and checked at load") defines it; load/code.rs:1 ("Code entries (02.40–02.47) and the settings Shape (02.56)") is the load step that checks it
+#### 69 set package pin installed by installer
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/model/tool_provision.rs:84', 'owner'), ('crates/forge-tools/src/provision.rs:363', 'owner'), ('crates/forge-tools/src/provision.rs:376', 'delegate'), ('crates/forge-tools/src/spec.rs:39', 'owner')]
+ new: [('crates/forge-packs/src/model/tool_provision.rs:84', 'glue'), ('crates/forge-tools/src/provision.rs:363', 'owner'), ('crates/forge-tools/src/provision.rs:376', 'delegate'), ('crates/forge-tools/src/spec.rs:39', 'local')]
+  owner_now : "crates/forge-packs/src/model/tool_provision.rs:84" -> "crates/forge-tools/src/provision.rs:363"
+  owner_should : "forge_packs::model::tool_provision" -> "forge_tools::provision (installer_of) over forge_packs::model::tool_provision"
+ why: layering: forge-tools provision.rs:363 `fn installer_of(&self, pin, p: &Package)` decides which installer installs a package pin (`self.specs.installer(&p.ecosystem)...ok_or_else(|| ProvisionError::NoInstaller {`), using spec.rs:39 `pub fn installer(&self, ecosystem)`; model/tool_provision.rs:84 `pub struct Runtime { pub name, pub version }` is pin data only
+#### 70 set pair of a file and its companion
+status: single -> single | findings: []
+ old: [('crates/forge-check/src/exec/files/pair.rs:177', 'owner'), ('crates/forge-packs/src/model/files.rs:369', 'owner')]
+ new: [('crates/forge-check/src/exec/files/pair.rs:177', 'owner'), ('crates/forge-packs/src/model/files.rs:369', 'glue')]
+ why: layering: model/files.rs:369 `pub struct Companion { pub first: Vec<String>, pub line: Pattern, ... }` is the data; forge-check files/pair.rs:177 `fn companion(tree, side, c: &Companion, says)` the one evaluator
+#### 71 set performing effects
+status: single -> single | findings: [('SIZE', 'smell', 'crates/forge-app/src/hook/runtime/effects.rs:37'), ('ERR', 'smell', 'crates/forge-app/src/hook/runtime/effects.rs:37')]
+ old: [('crates/forge-app/src/hook/decide/mod.rs:320', 'owner'), ('crates/forge-app/src/hook/runtime/effects.rs:1', 'owner'), ('crates/forge-app/src/hook/runtime/effects.rs:15', 'owner'), ('crates/forge-app/src/hook/runtime/effects.rs:37', 'local')]
+ new: [('crates/forge-app/src/hook/decide/mod.rs:320', 'glue'), ('crates/forge-app/src/hook/runtime/effects.rs:1', 'local'), ('crates/forge-app/src/hook/runtime/effects.rs:15', 'owner'), ('crates/forge-app/src/hook/runtime/effects.rs:37', 'local')]
+ why: layering: decide/mod.rs:320 `pub(crate) enum Effect { SetTurn(Turn), Advice(...), ... }` is what decision code returns; runtime/effects.rs:15 `pub(crate) fn perform(live, effects: Vec<Effect>)` is the one performer ("The effects decision code returns, performed against the session store, the state root and the services")
+#### 72 set places an atom looks in
+status: single -> single | findings: []
+ old: [('crates/forge-model/src/eval.rs:323', 'owner'), ('crates/forge-packs/src/model/values.rs:175', 'owner'), ('crates/forge-packs/src/model/values.rs:184', 'owner'), ('crates/forge-packs/src/model/values.rs:187', 'owner'), ('crates/forge-packs/src/model/values.rs:195', 'local'), ('crates/forge-packs/src/model/values.rs:201', 'local')]
+ new: [('crates/forge-model/src/eval.rs:323', 'owner'), ('crates/forge-packs/src/model/values.rs:175', 'glue'), ('crates/forge-packs/src/model/values.rs:184', 'glue'), ('crates/forge-packs/src/model/values.rs:187', 'local'), ('crates/forge-packs/src/model/values.rs:195', 'local'), ('crates/forge-packs/src/model/values.rs:201', 'local')]
+ why: layering: values.rs:175 `pub enum Place { Unit, Project }` and :184 `pub struct Places(Vec<Place>)` (default when none given, :187) are the data; forge-model eval.rs:323 `fn places(&self, places: &Places, unit)` resolves them (`Place::Unit => unit, Place::Project => units.get(unit).project_root()`)
+#### 73 set plain diagnostics line forms
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/model/tool_diagnostics.rs:14', 'owner'), ('crates/forge-packs/src/model/tool_diagnostics.rs:64', 'owner'), ('crates/forge-tools/src/read/diagnostics.rs:22', 'owner'), ('crates/forge-tools/src/read/diagnostics.rs:63', 'local'), ('crates/forge-tools/src/read/diagnostics.rs:70', 'owner'), ('crates/forge-tools/src/read/diagnostics.rs:84', 'owner')]
+ new: [('crates/forge-packs/src/model/tool_diagnostics.rs:14', 'owner'), ('crates/forge-packs/src/model/tool_diagnostics.rs:64', 'local'), ('crates/forge-tools/src/read/diagnostics.rs:22', 'delegate'), ('crates/forge-tools/src/read/diagnostics.rs:63', 'local'), ('crates/forge-tools/src/read/diagnostics.rs:70', 'delegate'), ('crates/forge-tools/src/read/diagnostics.rs:84', 'delegate')]
+ why: layering: model/tool_diagnostics.rs:14 `pub struct DiagLine { pub pattern: Pattern, pub message, ... }` holds the forms; forge-tools read/diagnostics.rs:70 `fn grouped(form: &Diagnostics, ...)` and :84 `fn ungrouped(form, raw)` (`form.lines.iter().filter(|l| l.header.is_none())`) apply them, falling back only to the spec's own form diagnostics.rs:12-13 "The location form that always applies (06.80)"
+#### 74 set policy
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/load/items/policy.rs:1', 'owner'), ('crates/forge-packs/src/model/items.rs:901', 'owner'), ('crates/forge-packs/src/model/items.rs:917', 'owner')]
+ new: [('crates/forge-packs/src/load/items/policy.rs:1', 'delegate'), ('crates/forge-packs/src/model/items.rs:901', 'local'), ('crates/forge-packs/src/model/items.rs:917', 'owner')]
+ why: layering: load/items/policy.rs:1 ("A policy file (spec 04): a behaviour, or permissions, guards and sandbox entries") builds model/items.rs:917 `pub struct Policy { pub id: RuleId, ... }` with its body items.rs:901 `pub enum PolicyBody { Controls {...}, ... }`
+#### 75 set provided values
+status: single -> single | findings: [('DR1', 'smell', 'crates/forge-tools/src/provided.rs:34'), ('SIZE', 'smell', 'crates/forge-tools/src/provided.rs:22'), ('DOC', 'smell', 'ARCHITECTURE.md:42')]
+ old: [('crates/forge-packs/src/load/support/tool.rs:43', 'owner'), ('crates/forge-packs/src/model/support.rs:103', 'owner'), ('crates/forge-packs/src/model/support.rs:116', 'owner'), ('crates/forge-packs/src/model/support.rs:129', 'owner'), ('crates/forge-tools/src/provided.rs:22', 'owner')]
+ new: [('crates/forge-packs/src/load/support/tool.rs:43', 'glue'), ('crates/forge-packs/src/model/support.rs:103', 'glue'), ('crates/forge-packs/src/model/support.rs:116', 'glue'), ('crates/forge-packs/src/model/support.rs:129', 'glue'), ('crates/forge-tools/src/provided.rs:22', 'owner')]
+  owner_now : "crates/forge-packs/src/load/support/tool.rs:43" -> "crates/forge-tools/src/provided.rs:22"
+  owner_should : "forge_packs::load::support::tool" -> "forge_tools::provided over forge_packs::model::support::Provided"
+ why: layering: forge-packs load/support/tool.rs:43 `fn check_providers(read, ctx)` only validates that `p.from.tool` has `p.from.op`; model/support.rs:103 `pub struct Provided { pub from: ProvidedFrom, pub each: Each, ... }` is the data; the values are produced once by forge-tools provided.rs:22 `pub(crate) fn items(resolver, unit, (spec, provided): (&Tool, &Provided), values, notes)`
+#### 76 set quiet period of a behaviour
+status: single -> single | findings: []
+ old: [('crates/forge-guard/src/behaviour.rs:31', 'owner'), ('crates/forge-guard/src/behaviour.rs:53', 'local'), ('crates/forge-packs/src/model/guard.rs:302', 'owner'), ('crates/forge-tests/tests/forge/s04_rules/policies/behaviours.rs:150', 'test')]
+ new: [('crates/forge-guard/src/behaviour.rs:31', 'owner'), ('crates/forge-guard/src/behaviour.rs:53', 'local'), ('crates/forge-packs/src/model/guard.rs:302', 'glue'), ('crates/forge-tests/tests/forge/s04_rules/policies/behaviours.rs:150', 'test')]
+ why: layering: model/guard.rs:302 `pub enum Quiet { Seconds(u64), Session }` is the policy data; forge-guard behaviour.rs:31 `pub enum QuietUntil { No, Moment(Moment), Session }` is the runtime state made from it once (behaviour.rs:174-175 `Some(Quiet::Seconds(s)) => QuietUntil::Moment(now.after(s)), Some(Quiet::Session) => QuietUntil::Session`) and read by `is_quiet` (:53)
+#### 77 set reader of an operation's output
+status: single -> single | findings: [('DR1', 'smell', 'crates/forge-packs/src/model/tool_reader.rs:536')]
+ old: [('crates/forge-packs/src/load/support/tool.rs:298', 'owner'), ('crates/forge-packs/src/model/tool_reader.rs:531', 'owner'), ('crates/forge-tools/src/read/mod.rs:159', 'owner'), ('crates/forge-tools/src/read/mod.rs:168', 'owner'), ('crates/forge-tools/src/read/mod.rs:38', 'owner')]
+ new: [('crates/forge-packs/src/load/support/tool.rs:298', 'glue'), ('crates/forge-packs/src/model/tool_reader.rs:531', 'glue'), ('crates/forge-tools/src/read/mod.rs:159', 'local'), ('crates/forge-tools/src/read/mod.rs:168', 'local'), ('crates/forge-tools/src/read/mod.rs:38', 'owner')]
+  owner_now : "crates/forge-packs/src/load/support/tool.rs:298" -> "crates/forge-tools/src/read/mod.rs:38"
+  owner_should : "forge_packs::load::support::tool" -> "forge_tools::read::read over forge_packs::model::tool_reader::Reader"
+ why: layering: forge-packs load/support/tool.rs:298 `fn reader(name, r, operations, ...)` only checks the reader's operation is declared and compiles its `when`; model/tool_reader.rs:531 `pub struct Reader` is the data; the output is read once by forge-tools read/mod.rs:38 `pub fn read(reader: &Reader, out: &ToolOutput, ctx) -> ReadOutcome`
+#### 78 set reader's line part
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/model/tool_reader.rs:406', 'owner'), ('crates/forge-packs/src/model/tool_reader.rs:421', 'owner'), ('crates/forge-packs/src/model/tool_reader.rs:482', 'owner'), ('crates/forge-tools/src/read/lines.rs:120', 'owner'), ('crates/forge-tools/src/read/lines.rs:155', 'owner'), ('crates/forge-tools/src/read/lines.rs:177', 'local'), ('crates/forge-tools/src/read/lines.rs:207', 'owner'), ('crates/forge-tools/src/read/lines.rs:62', 'owner'), ('crates/forge-tools/src/read/lines.rs:80', 'local'), ('crates/forge-tools/src/read/lines.rs:89', 'delegate')]
+ new: [('crates/forge-packs/src/model/tool_reader.rs:406', 'owner'), ('crates/forge-packs/src/model/tool_reader.rs:421', 'local'), ('crates/forge-packs/src/model/tool_reader.rs:482', 'local'), ('crates/forge-tools/src/read/lines.rs:120', 'local'), ('crates/forge-tools/src/read/lines.rs:155', 'local'), ('crates/forge-tools/src/read/lines.rs:177', 'local'), ('crates/forge-tools/src/read/lines.rs:207', 'local'), ('crates/forge-tools/src/read/lines.rs:62', 'delegate'), ('crates/forge-tools/src/read/lines.rs:80', 'local'), ('crates/forge-tools/src/read/lines.rs:89', 'delegate')]
+ why: layering: model/tool_reader.rs:406 `pub enum LineRole { Finding, Start, ... }`, :421 `pub struct LinePattern`, :482 `pub struct LineRead` are the tool-file data; forge-tools read/lines.rs:62 `pub fn read_items(r: &LineRead, ...)` is the one reader of it (lines.rs:120 `fn lines`, :155 `fn subject`, :207 `fn make_hit` its steps)
+#### 79 set related files of a file
+status: single -> single | findings: []
+ old: [('crates/forge-check/src/exec/files/related.rs:112', 'owner'), ('crates/forge-check/src/exec/files/related.rs:122', 'owner'), ('crates/forge-packs/src/model/files.rs:472', 'owner')]
+ new: [('crates/forge-check/src/exec/files/related.rs:112', 'owner'), ('crates/forge-check/src/exec/files/related.rs:122', 'local'), ('crates/forge-packs/src/model/files.rs:472', 'glue')]
+ why: layering: model/files.rs:472 `pub struct RelatedFiles { pub templates, pub files, pub same, ... }` is the data; forge-check files/related.rs:112 `fn related_of(&self, f)` the one evaluator (`let Some(key) = &self.t.related.same else { return self.t.related.templates...`)
+#### 80 set report of one level
+status: single -> single | findings: [('SIZE', 'smell', 'crates/forge-app/src/report/sources/mod.rs:198'), ('VIS', 'smell', 'crates/forge-app/src/report/mod.rs:17')]
+ old: [('crates/forge-app/src/report/mod.rs:1', 'owner'), ('crates/forge-app/src/report/mod.rs:376', 'glue'), ('crates/forge-app/src/report/sources/mod.rs:1', 'owner'), ('crates/forge-app/src/report/sources/mod.rs:198', 'owner'), ('crates/forge-app/src/status.rs:1', 'owner'), ('crates/forge-app/src/status.rs:60', 'glue')]
+ new: [('crates/forge-app/src/report/mod.rs:1', 'local'), ('crates/forge-app/src/report/mod.rs:376', 'glue'), ('crates/forge-app/src/report/sources/mod.rs:1', 'local'), ('crates/forge-app/src/report/sources/mod.rs:198', 'owner'), ('crates/forge-app/src/status.rs:1', 'delegate'), ('crates/forge-app/src/status.rs:60', 'glue')]
+ why: layering: report/sources/mod.rs:198 `pub(crate) fn build(s: Sources) -> Report` builds once ("Nothing here decides anything"); status.rs:60 `pub(crate) fn report_of(a, hooks, audits) -> Report { build(Sources {...}) }` and the commands in status.rs:1 call it; report/mod.rs:376 `pub struct Report(pub Vec<Section>)` is the type
+#### 81 set report section
+status: single -> single | findings: []
+ old: [('crates/forge-app/src/report/mod.rs:327', 'owner'), ('crates/forge-app/src/report/sources/machine.rs:1', 'owner')]
+ new: [('crates/forge-app/src/report/mod.rs:327', 'owner'), ('crates/forge-app/src/report/sources/machine.rs:1', 'delegate')]
+ why: layering: report/mod.rs:327 `pub enum Section { Forge(ForgeLine), Counts(Counts), ... }` is the one section type; report/sources/machine.rs:1 ("What this machine has: capabilities, open setups, roles, servers, the commit check and CI") is one of the sources that fill sections
+#### 82 set requirements on values
+status: single -> single | findings: [('DR1', 'defect', 'crates/forge-packs/src/model/keys.rs:434'), ('PERF', 'smell', 'crates/forge-check/src/exec/keys/ops/requirements.rs:32')]
+ old: [('crates/forge-check/src/exec/keys/ops/requirements.rs:1', 'owner'), ('crates/forge-check/src/exec/keys/ops/versions.rs:1', 'owner'), ('crates/forge-check/src/exec/keys/require.rs:1', 'owner')]
+ new: [('crates/forge-check/src/exec/keys/ops/requirements.rs:1', 'owner'), ('crates/forge-check/src/exec/keys/ops/versions.rs:1', 'local'), ('crates/forge-check/src/exec/keys/require.rs:1', 'delegate')]
+ why: layering: ops/requirements.rs:1 ("The requirements on values (04.53, 04.128): `at-least`, `contains-any`, `present`, `in-set`") and its sibling ops/versions.rs:1 ("The requirements on versions (04.54): `version-at-least`, `satisfies`, `same-major`") each own disjoint operations; keys/require.rs:1 ("asked of each file now and at its base; what fails now and did not at the base ... is the change's") is the driver that asks them
+#### 83 set result of a run
+status: single -> single | findings: [('SIZE', 'smell', 'crates/forge-check/src/run/finish.rs:19')]
+ old: [('crates/forge-check/src/run.rs:75', 'owner'), ('crates/forge-check/src/run/finish.rs:19', 'owner')]
+ new: [('crates/forge-check/src/run.rs:75', 'owner'), ('crates/forge-check/src/run/finish.rs:19', 'delegate')]
+ why: layering: run.rs:75 `pub struct RunResult { pub trigger, pub status: RunStatus, ... }` is the type; run/finish.rs:19 `pub(super) fn finish(&self, policy, trigger, coverage, steps)` is the step that builds it
+#### 84 set roles kept in memory
+status: single -> single | findings: [('ERR', 'smell', 'crates/forge-model/src/roles/index.rs:124')]
+ old: [('crates/forge-model/src/files.rs:154', 'glue'), ('crates/forge-model/src/files.rs:159', 'glue'), ('crates/forge-model/src/memory.rs:181', 'glue'), ('crates/forge-model/src/memory.rs:186', 'glue'), ('crates/forge-model/src/memory.rs:71', 'owner'), ('crates/forge-model/src/roles/index.rs:121', 'owner'), ('crates/forge-model/src/roles/index.rs:139', 'owner')]
+ new: [('crates/forge-model/src/files.rs:154', 'glue'), ('crates/forge-model/src/files.rs:159', 'glue'), ('crates/forge-model/src/memory.rs:181', 'glue'), ('crates/forge-model/src/memory.rs:186', 'glue'), ('crates/forge-model/src/memory.rs:71', 'owner'), ('crates/forge-model/src/roles/index.rs:121', 'delegate'), ('crates/forge-model/src/roles/index.rs:139', 'local')]
+ why: layering: memory.rs:71 `pub(crate) struct KeptRoles { key, names, files }` is the kept form; roles/index.rs:121 `fn kept(&self, key, files) -> KeptRoles` makes it and :139 `fn recalled(kept: KeptRoles, position)` reads it back; files.rs:154/159 and memory.rs:181/186 only pass it to and from the memory (`self.kept.roles = Some(roles); self.changed = true;`)
+#### 85 set rule
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/load/items/rule.rs:1', 'owner'), ('crates/forge-packs/src/load/items/rule.rs:71', 'owner'), ('crates/forge-packs/src/model/items.rs:636', 'owner')]
+ new: [('crates/forge-packs/src/load/items/rule.rs:1', 'local'), ('crates/forge-packs/src/load/items/rule.rs:71', 'delegate'), ('crates/forge-packs/src/model/items.rs:636', 'owner')]
+ why: layering: load/items/rule.rs:71 `pub(super) fn rule(id: RuleId, (f, w): (&Found, wr::RuleFile), env, ...)` is the one constructor of model/items.rs:636 `pub struct Rule { pub id: RuleId, pub provenance, ... }`
+#### 86 set rule action
+status: single -> single | findings: [('DUP', 'smell', 'crates/forge-packs/src/wire/rule.rs:234')]
+ old: [('crates/forge-check/src/exec/shell.rs:20', 'local'), ('crates/forge-packs/src/load/items/rule.rs:14', 'local'), ('crates/forge-packs/src/model/items.rs:299', 'owner'), ('crates/forge-packs/src/model/items.rs:383', 'local'), ('crates/forge-packs/src/model/items.rs:478', 'local'), ('crates/forge-packs/src/model/items.rs:586', 'local'), ('crates/forge-packs/src/model/items.rs:675', 'local'), ('crates/forge-packs/src/wire/rule.rs:225', 'owner'), ('crates/forge-packs/src/wire/rule.rs:234', 'owner'), ('crates/forge-packs/src/wire/rule.rs:249', 'owner'), ('crates/forge-packs/src/wire/rule.rs:256', 'owner')]
+ new: [('crates/forge-check/src/exec/shell.rs:20', 'local'), ('crates/forge-packs/src/load/items/rule.rs:14', 'local'), ('crates/forge-packs/src/model/items.rs:299', 'owner'), ('crates/forge-packs/src/model/items.rs:383', 'local'), ('crates/forge-packs/src/model/items.rs:478', 'local'), ('crates/forge-packs/src/model/items.rs:586', 'local'), ('crates/forge-packs/src/model/items.rs:675', 'local'), ('crates/forge-packs/src/wire/rule.rs:225', 'glue'), ('crates/forge-packs/src/wire/rule.rs:234', 'glue'), ('crates/forge-packs/src/wire/rule.rs:249', 'glue'), ('crates/forge-packs/src/wire/rule.rs:256', 'glue')]
+ why: layering: wire/rule.rs:225 `pub(crate) enum Action { Tool(ToolAction), Function(FunctionAction), Extension(ExtensionAction), Shell(ShellAction) }` (with its structs at :234/:249/:256) is the YAML shape of model/items.rs:299 `pub enum Action { Tool { tool: ToolId, ... }, ... }`
+#### 87 set rule fix
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/load/items/rule.rs:166', 'local'), ('crates/forge-packs/src/model/items.rs:577', 'owner'), ('crates/forge-packs/src/wire/rule.rs:264', 'owner')]
+ new: [('crates/forge-packs/src/load/items/rule.rs:166', 'local'), ('crates/forge-packs/src/model/items.rs:577', 'owner'), ('crates/forge-packs/src/wire/rule.rs:264', 'glue')]
+ why: layering: wire/rule.rs:264 `pub(crate) struct Fix { apply: Action, reports: Option<True> }` is the YAML shape of model/items.rs:577 `pub struct Fix { pub apply: Action, pub reports: bool }`, built at load/items/rule.rs:166
+#### 88 set rule scope
+status: single -> single | findings: [('DR4', 'smell', 'crates/forge-packs/src/load/items/rule.rs:122')]
+ old: [('crates/forge-packs/src/load/items/rule.rs:122', 'local'), ('crates/forge-packs/src/model/items.rs:147', 'owner'), ('crates/forge-packs/src/model/items.rs:156', 'owner'), ('crates/forge-packs/src/wire/rule.rs:47', 'owner')]
+ new: [('crates/forge-packs/src/load/items/rule.rs:122', 'local'), ('crates/forge-packs/src/model/items.rs:147', 'local'), ('crates/forge-packs/src/model/items.rs:156', 'owner'), ('crates/forge-packs/src/wire/rule.rs:47', 'glue')]
+  owner_now : "crates/forge-packs/src/model/items.rs:147" -> "crates/forge-packs/src/model/items.rs:156"
+ why: layering: wire/rule.rs:47 `pub(crate) struct Scope { language: Option<String>, files: Option<Vec<String>>, scratch, ... }` is the YAML shape of model/items.rs:156 `pub struct Scope { pub language: Option<LanguageId>, pub files: ScopeFiles, ... }` (ScopeFiles at :147), built at load/items/rule.rs:122
+#### 89 set rule tests
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/load/items/rule.rs:186', 'local'), ('crates/forge-packs/src/model/items.rs:593', 'owner'), ('crates/forge-packs/src/model/items.rs:623', 'owner'), ('crates/forge-packs/src/wire/rule.rs:271', 'owner'), ('crates/forge-packs/src/wire/rule.rs:282', 'owner'), ('crates/forge-packs/src/wire/rule.rs:293', 'owner'), ('crates/forge-packs/src/wire/rule.rs:300', 'owner')]
+ new: [('crates/forge-packs/src/load/items/rule.rs:186', 'local'), ('crates/forge-packs/src/model/items.rs:593', 'local'), ('crates/forge-packs/src/model/items.rs:623', 'owner'), ('crates/forge-packs/src/wire/rule.rs:271', 'glue'), ('crates/forge-packs/src/wire/rule.rs:282', 'glue'), ('crates/forge-packs/src/wire/rule.rs:293', 'glue'), ('crates/forge-packs/src/wire/rule.rs:300', 'glue')]
+  owner_now : "crates/forge-packs/src/model/items.rs:593" -> "crates/forge-packs/src/model/items.rs:623"
+ why: layering: wire/rule.rs:271 `pub(crate) struct RuleTests { match_, no_match, fails }` (with `FailCase` :282, `Case` :293, `Fixture` :300) is the YAML shape of model/items.rs:623 `pub struct RuleTests { pub matching: Vec<RuleCase>, pub not_matching, ... }` (RuleCase :593), built at load/items/rule.rs:186
+#### 90 set run enforcement
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/model/items.rs:353', 'owner'), ('crates/forge-packs/src/model/items.rs:378', 'local'), ('crates/forge-packs/src/model/items.rs:457', 'local'), ('crates/forge-packs/src/wire/rule.rs:187', 'owner')]
+ new: [('crates/forge-packs/src/model/items.rs:353', 'owner'), ('crates/forge-packs/src/model/items.rs:378', 'local'), ('crates/forge-packs/src/model/items.rs:457', 'local'), ('crates/forge-packs/src/wire/rule.rs:187', 'glue')]
+ why: layering: wire/rule.rs:187 `pub(crate) struct Run { phase, whole: Action, files: Option<Action>, when_changed, config_files }` is the YAML shape of model/items.rs:353 `pub struct RunCheck { pub phase, pub whole: Action, ... }`
+#### 91 set run that could not run
+status: single -> single | findings: [('DOC', 'smell', 'crates/forge-check/src/run.rs:180')]
+ old: [('crates/forge-check/src/error.rs:8', 'owner'), ('crates/forge-check/src/run.rs:108', 'owner')]
+ new: [('crates/forge-check/src/error.rs:8', 'glue'), ('crates/forge-check/src/run.rs:108', 'owner')]
+ why: layering: error.rs:8 `pub enum CheckError { Git(#[from] GitError), Io {...}, ... }` is why; run.rs:108 `pub fn not_run(trigger, why: &CheckError) -> RunResult` is the one place a run that could not run becomes a result (`status: RunStatus::NotRun`, a ForgeFailure note)
+#### 92 set sandbox setting
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/model/items.rs:799', 'owner'), ('crates/forge-packs/src/model/items.rs:808', 'owner'), ('crates/forge-packs/src/wire/policy.rs:44', 'owner')]
+ new: [('crates/forge-packs/src/model/items.rs:799', 'local'), ('crates/forge-packs/src/model/items.rs:808', 'owner'), ('crates/forge-packs/src/wire/policy.rs:44', 'glue')]
+ why: layering: wire/policy.rs:44 `pub(crate) struct SandboxEntry { key: String, value: Value, os: Option<Os> }` is the YAML shape of model/items.rs:808 `pub struct SandboxEntry { pub key, pub value: SandboxValue, ... }` (SandboxValue :799 `Literal(Value)` / `Found(CodeRef<...>)`)
+#### 93 set selector key read and replaced
+status: single -> single | findings: []
+ old: [('crates/forge-app/src/apply/ask.rs:99', 'owner'), ('crates/forge-capabilities/src/store.rs:110', 'owner'), ('crates/forge-capabilities/src/store.rs:31', 'delegate'), ('crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:184', 'test')]
+ new: [('crates/forge-app/src/apply/ask.rs:99', 'owner'), ('crates/forge-capabilities/src/store.rs:110', 'glue'), ('crates/forge-capabilities/src/store.rs:31', 'delegate'), ('crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:184', 'test')]
+ why: layering: forge-app apply/ask.rs:99 decides where the key comes from (`world.env.get(&config.key_variable).and_then(SelectorKey::new)`, else a `Question::Secret` when attended) and forge-capabilities store.rs:110 `pub fn store_key(&self, key)` only writes it (`self.write(KEY, &format!("{}\n", key.expose()))`); store.rs:31 `SelectorKey::new` trims and refuses empty
+#### 94 set server host per repo / instance identity, sockets, lock
+status: single -> single | findings: [('DOC', 'smell', 'ARCHITECTURE.md:42')]
+ old: [('crates/forge-services/src/lock.rs:1', 'owner'), ('crates/forge-services/src/socket.rs:1', 'owner')]
+ new: [('crates/forge-services/src/lock.rs:1', 'local'), ('crates/forge-services/src/socket.rs:1', 'owner')]
+ why: layering, two parts of one server instance: socket.rs:1 ("A server's Unix socket: its address (06.124's long-path rule), binding it once (06.116), knowing whether it is still the server's own") and lock.rs:1 ("Starters of one server are serialised by an exclusive lock on a file ... (06.115)") answer different questions; neither restates the other
+#### 95 set session run
+status: single -> single | findings: []
+ old: [('crates/forge-app/src/hook/runtime/checks.rs:19', 'owner'), ('crates/forge-app/src/hook/runtime/checks.rs:29', 'owner'), ('crates/forge-app/src/hook/runtime/checks.rs:39', 'owner'), ('crates/forge-app/src/hook/runtime/edits.rs:39', 'owner'), ('crates/forge-app/src/hook/runtime/mod.rs:288', 'delegate'), ('crates/forge-app/src/hook/runtime/mod.rs:292', 'delegate'), ('crates/forge-app/src/hook/runtime/mod.rs:296', 'delegate')]
+ new: [('crates/forge-app/src/hook/runtime/checks.rs:19', 'glue'), ('crates/forge-app/src/hook/runtime/checks.rs:29', 'glue'), ('crates/forge-app/src/hook/runtime/checks.rs:39', 'owner'), ('crates/forge-app/src/hook/runtime/edits.rs:39', 'delegate'), ('crates/forge-app/src/hook/runtime/mod.rs:288', 'delegate'), ('crates/forge-app/src/hook/runtime/mod.rs:292', 'delegate'), ('crates/forge-app/src/hook/runtime/mod.rs:296', 'delegate')]
+ why: delegate: runtime/edits.rs:39 `pub(super) fn run(&self, asked, turn)` writes the setup edits then calls the owner (`let mut summary = checks::run(` at edits.rs:46); runtime/mod.rs:288/292/296 `self.run(Asked::AfterEdit(files), turn)` etc. reach it; checks.rs:39 `pub(crate) fn run(planning, ask: &RunAsk) -> Result<RunSummary, HookError>` is the one run, `enum Asked` (:19) and `struct RunAsk` (:29) its inputs
+#### 96 set session snapshots and the outside mirror
+status: single -> single | findings: [('DOC', 'smell', 'ARCHITECTURE.md')]
+ old: [('crates/forge-app/src/hook/snapshot.rs:164', 'owner'), ('crates/forge-app/src/hook/store.rs:172', 'owner')]
+ new: [('crates/forge-app/src/hook/snapshot.rs:164', 'owner'), ('crates/forge-app/src/hook/store.rs:172', 'glue')]
+ why: layering: snapshot.rs:164 `pub(crate) struct BashTrees<'a>` ("Bash snapshots of one session (09.52): a private index copy per call and a private object directory") takes them; store.rs:172 `pub(crate) fn mirror_dir(&self) -> PathBuf { self.dir.join("mirror") }` (and `bash_dir` :177) only name the session store's directories
+#### 97 set setup action
+status: single -> single | findings: [('DR5', 'smell', 'crates/forge-packs/src/load/items/setup.rs:110'), ('DOC', 'smell', 'crates/forge-packs/src/load/items/setup.rs:125'), ('ERR', 'defect', 'crates/forge-packs/src/load/items/setup.rs:85'), ('DOC', 'smell', 'crates/forge-packs/src/load/items/setup.rs:108'), ('DR4', 'smell', 'crates/forge-packs/src/load/items/setup.rs:108')]
+ old: [('crates/forge-packs/src/load/items/setup.rs:108', 'local'), ('crates/forge-packs/src/load/items/setup.rs:75', 'local'), ('crates/forge-packs/src/model/items.rs:1043', 'owner'), ('crates/forge-packs/src/model/items.rs:1105', 'owner'), ('crates/forge-packs/src/wire/setup.rs:42', 'owner'), ('crates/forge-packs/src/wire/setup.rs:68', 'owner'), ('crates/forge-packs/src/wire/setup.rs:77', 'owner'), ('crates/forge-packs/src/wire/setup.rs:84', 'owner'), ('crates/forge-packs/src/wire/setup.rs:92', 'owner')]
+ new: [('crates/forge-packs/src/load/items/setup.rs:108', 'local'), ('crates/forge-packs/src/load/items/setup.rs:75', 'local'), ('crates/forge-packs/src/model/items.rs:1043', 'local'), ('crates/forge-packs/src/model/items.rs:1105', 'owner'), ('crates/forge-packs/src/wire/setup.rs:42', 'glue'), ('crates/forge-packs/src/wire/setup.rs:68', 'glue'), ('crates/forge-packs/src/wire/setup.rs:77', 'glue'), ('crates/forge-packs/src/wire/setup.rs:84', 'glue'), ('crates/forge-packs/src/wire/setup.rs:92', 'glue')]
+  owner_now : "crates/forge-packs/src/model/items.rs:1043" -> "crates/forge-packs/src/model/items.rs:1105"
+ why: layering: wire/setup.rs:42 `pub(crate) struct Action { id, when, after, ... }` (with `Add` :68, `TemplateFile` :77, `Operation` :84, `Extension` :92) is the YAML shape; load/items/setup.rs:75/108 compile it into model/items.rs:1105 `pub struct SetupAction { pub id: Option<ActionId>, pub when: Condition<Run>, ... }` whose step is items.rs:1043 `pub enum SetupStep`
+#### 98 set setup needs
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/model/items.rs:1163', 'owner'), ('crates/forge-packs/src/model/items.rs:1173', 'owner'), ('crates/forge-packs/src/wire/setup.rs:29', 'owner')]
+ new: [('crates/forge-packs/src/model/items.rs:1163', 'owner'), ('crates/forge-packs/src/model/items.rs:1173', 'local'), ('crates/forge-packs/src/wire/setup.rs:29', 'glue')]
+ why: layering: wire/setup.rs:29 `pub(crate) struct Needs { ecosystem: String, role: crate::model::items::NeedRole }` is the YAML shape (it reuses the model's NeedRole) of model/items.rs:1163 `pub struct Needs { pub ecosystem: EcosystemId, pub role: NeedRole }`
+#### 99 set the repository's running type service
+status: single -> single | findings: [('DOC', 'smell', 'ARCHITECTURE.md:38')]
+ old: [('crates/forge-sdk/src/types.rs:369', 'owner'), ('crates/forge-services/src/types/mod.rs:1', 'local'), ('crates/forge-services/src/types/running.rs:1', 'owner'), ('crates/forge-services/src/types/running.rs:18', 'owner'), ('crates/forge-services/src/types/running.rs:28', 'owner'), ('crates/forge-services/src/types/service/host.rs:1', 'local'), ('crates/forge-services/src/types/service/host.rs:107', 'local'), ('crates/forge-services/src/types/service/host.rs:122', 'local'), ('crates/forge-services/src/types/service/host.rs:53', 'local'), ('crates/forge-services/src/types/service/mod.rs:1', 'local')]
+ new: [('crates/forge-sdk/src/types.rs:369', 'glue'), ('crates/forge-services/src/types/mod.rs:1', 'local'), ('crates/forge-services/src/types/running.rs:1', 'local'), ('crates/forge-services/src/types/running.rs:18', 'owner'), ('crates/forge-services/src/types/running.rs:28', 'local'), ('crates/forge-services/src/types/service/host.rs:1', 'local'), ('crates/forge-services/src/types/service/host.rs:107', 'local'), ('crates/forge-services/src/types/service/host.rs:122', 'local'), ('crates/forge-services/src/types/service/host.rs:53', 'local'), ('crates/forge-services/src/types/service/mod.rs:1', 'local')]
+ why: layering: forge-services types/running.rs:18 `pub struct Running { root, socket, units }` ("each unit's place in it looked up once ... Never started here", running.rs:1) with `pub fn new` (:28) is the one handle; forge-sdk types.rs:369 `pub trait Servers` is the port pack code sees it through; types/mod.rs and types/service/* are the service itself
+#### 100 set this machine
+status: single -> single | findings: []
+ old: [('crates/forge-app/src/wiring.rs:338', 'glue'), ('crates/forge-app/src/wiring.rs:343', 'owner'), ('crates/forge-model/src/ports.rs:143', 'owner'), ('crates/forge-model/src/ports.rs:160', 'owner'), ('crates/forge-model/src/ports.rs:167', 'glue')]
+ new: [('crates/forge-app/src/wiring.rs:338', 'glue'), ('crates/forge-app/src/wiring.rs:343', 'delegate'), ('crates/forge-model/src/ports.rs:143', 'glue'), ('crates/forge-model/src/ports.rs:160', 'owner'), ('crates/forge-model/src/ports.rs:167', 'glue')]
+  owner_now : "crates/forge-app/src/wiring.rs:343" -> "crates/forge-model/src/ports.rs:160"
+  owner_should : "forge_app::wiring" -> "forge_model::ports::ThisMachine (forge_app::wiring::WithEnvironments adds the environment atom)"
+ why: layering: forge-model ports.rs:143 `pub trait Machine { fn env(...); ... }` is the port and ports.rs:160 `pub struct ThisMachine<'a> { env, root }` its one implementation; forge-app wiring.rs:338 `pub(crate) fn machine(world, root) -> ThisMachine` builds it and wiring.rs:343 `pub(crate) struct WithEnvironments<'a> { pub(crate) here: ThisMachine<'a>, units }` wraps it ("it also answers the `environment` atom (03.66)")
+#### 101 set tool Forge prefers
+status: single -> single | findings: [('ERR', 'smell', 'crates/forge-packs/src/load/migrations.rs:42')]
+ old: [('crates/forge-packs/src/load/migrations.rs:1', 'owner'), ('crates/forge-packs/src/model/items.rs:104', 'owner'), ('crates/forge-packs/src/model/support.rs:278', 'owner'), ('crates/forge-packs/src/model/support.rs:289', 'owner'), ('crates/forge-packs/src/wire/pack.rs:34', 'owner'), ('crates/forge-packs/src/wire/tool.rs:57', 'owner')]
+ new: [('crates/forge-packs/src/load/migrations.rs:1', 'owner'), ('crates/forge-packs/src/model/items.rs:104', 'glue'), ('crates/forge-packs/src/model/support.rs:278', 'glue'), ('crates/forge-packs/src/model/support.rs:289', 'glue'), ('crates/forge-packs/src/wire/pack.rs:34', 'glue'), ('crates/forge-packs/src/wire/tool.rs:57', 'glue')]
+ why: layering: wire/tool.rs:57 `pub(crate) struct Preferred { tool, guide, sources }` and wire/pack.rs:34 `pub(crate) struct Migration { name, ... }` are the written forms, model/support.rs:289 `pub struct Preferred { pub tool, pub guide: Guide }` / items.rs:104 `pub struct Migration` the loaded ones; load/migrations.rs:1 is the one place they become behaviour ("each become, in the pack that holds them, a norm ... and an on-demand capability `<pack>/migrate-<name>`")
+#### 102 set tool config apply cannot plan
+status: single -> single | findings: []
+ old: [('crates/forge-apply/src/desired/mod.rs:108', 'owner'), ('crates/forge-apply/src/desired/tools.rs:20', 'owner'), ('crates/forge-apply/src/desired/tools.rs:23', 'owner'), ('crates/forge-apply/src/desired/tools.rs:29', 'owner')]
+ new: [('crates/forge-apply/src/desired/mod.rs:108', 'delegate'), ('crates/forge-apply/src/desired/tools.rs:20', 'owner'), ('crates/forge-apply/src/desired/tools.rs:23', 'local'), ('crates/forge-apply/src/desired/tools.rs:29', 'local')]
+ why: layering: desired/tools.rs:20 `pub enum ToolConfigError { Render(#[from] RenderError), Path(#[from] PathError), NoPack(ToolId) }` is the one type (variants :23, :29); desired/mod.rs:108 `ToolConfig(#[from] ToolConfigError),` only wraps it
+#### 103 set tool config load issue
+status: single -> single | findings: [('ERR', 'defect', 'crates/forge-tools/src/config/dialect.rs:381')]
+ old: [('crates/forge-tools/src/config/dialect.rs:53', 'owner'), ('crates/forge-tools/src/config/mod.rs:239', 'owner'), ('crates/forge-tools/src/config/mod.rs:242', 'owner'), ('crates/forge-tools/src/config/mod.rs:250', 'owner'), ('crates/forge-tools/src/config/mod.rs:258', 'owner'), ('crates/forge-tools/src/config/mod.rs:266', 'owner')]
+ new: [('crates/forge-tools/src/config/dialect.rs:53', 'owner'), ('crates/forge-tools/src/config/mod.rs:239', 'local'), ('crates/forge-tools/src/config/mod.rs:242', 'local'), ('crates/forge-tools/src/config/mod.rs:250', 'local'), ('crates/forge-tools/src/config/mod.rs:258', 'local'), ('crates/forge-tools/src/config/mod.rs:266', 'delegate')]
+ why: layering: config/dialect.rs:53 `DialectError` (`Parse(String)`, `Manual(String)`, ...) is a dialect's own failure; config/mod.rs `RenderError` adds the tool-file failures (`NoDialect(ToolId)` :239, `NoCodePlace { tool, code }` :242, `NoOptionsPlace` :250, `Unplaceable { tool, pointer }` :258) and wraps the dialect's at :266 `Dialect(#[from] DialectError),`; no failure is stated twice
+#### 104 set tool configs apply writes
+status: single -> single | findings: [('DUP', 'smell', 'crates/forge-apply/src/desired/mod.rs:173')]
+ old: [('crates/forge-apply/src/artifact.rs:142', 'owner'), ('crates/forge-apply/src/desired/mod.rs:173', 'local'), ('crates/forge-apply/src/desired/tools.rs:1', 'owner'), ('crates/forge-apply/src/diff/includes.rs:1', 'owner')]
+ new: [('crates/forge-apply/src/artifact.rs:142', 'glue'), ('crates/forge-apply/src/desired/mod.rs:173', 'local'), ('crates/forge-apply/src/desired/tools.rs:1', 'owner'), ('crates/forge-apply/src/diff/includes.rs:1', 'delegate')]
+ why: layering: desired/tools.rs:1 ("The texts are forge-tools' renderers'; this module decides which, where, and with what ownership") decides; artifact.rs:142 `pub struct Include { pub file: ArtifactPath, pub tool: ToolId, ... }` is the artifact it emits; diff/includes.rs:1 ("Include lines and owned keys in the project's tool configs, by config file") diffs those artifacts against the files (`use crate::artifact::{..., Include, ...}`)
+#### 105 set tool enforcement
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/load/items/enforce.rs:112', 'local'), ('crates/forge-packs/src/model/items.rs:244', 'owner'), ('crates/forge-packs/src/model/items.rs:449', 'local'), ('crates/forge-packs/src/wire/rule.rs:106', 'owner')]
+ new: [('crates/forge-packs/src/load/items/enforce.rs:112', 'local'), ('crates/forge-packs/src/model/items.rs:244', 'owner'), ('crates/forge-packs/src/model/items.rs:449', 'local'), ('crates/forge-packs/src/wire/rule.rs:106', 'glue')]
+ why: layering: wire/rule.rs:106 `pub(crate) struct ToolEnforcement { tool: String, codes: Option<Vec<String>>, settings, options }` is the YAML shape of model/items.rs:244 `pub struct ToolCheck { pub tool: ToolId, pub codes: Vec<String>, ... }`, built at load/items/enforce.rs:112
+#### 106 set tool run for pack code
+status: single -> single | findings: [('GAP', 'smell', 'crates/forge-tools/src/sdk.rs:1')]
+ old: [('crates/forge-extensions/src/support/tools.rs:1', 'delegate'), ('crates/forge-sdk/src/tools.rs:1', 'owner'), ('crates/forge-sdk/src/tools.rs:156', 'owner'), ('crates/forge-tools/src/sdk.rs:1', 'owner'), ('crates/forge-tools/src/sdk.rs:25', 'owner'), ('crates/forge-tools/src/sdk.rs:33', 'glue'), ('crates/forge-tools/src/sdk.rs:43', 'owner')]
+ new: [('crates/forge-extensions/src/support/tools.rs:1', 'delegate'), ('crates/forge-sdk/src/tools.rs:1', 'glue'), ('crates/forge-sdk/src/tools.rs:156', 'glue'), ('crates/forge-tools/src/sdk.rs:1', 'local'), ('crates/forge-tools/src/sdk.rs:25', 'owner'), ('crates/forge-tools/src/sdk.rs:33', 'glue'), ('crates/forge-tools/src/sdk.rs:43', 'local')]
+ why: layering: forge-sdk tools.rs:1 ("The port is [`Tools`]; forge-tools implements it over the run's tool table") with tools.rs:156 `fn call(&self, req, call) -> Result<ToolAnswer, SdkError>;` is the contract; forge-tools sdk.rs:25 `pub struct PackTools<'w>` and sdk.rs:43 `fn call` its one implementation; forge-extensions support/tools.rs:1 calls it ("through [`forge_sdk::tools::Tools`]")
+#### 107 set tool substitute
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/load/support/tool.rs:249', 'owner'), ('crates/forge-packs/src/model/support.rs:138', 'owner'), ('crates/forge-packs/src/model/support.rs:147', 'owner')]
+ new: [('crates/forge-packs/src/load/support/tool.rs:249', 'owner'), ('crates/forge-packs/src/model/support.rs:138', 'glue'), ('crates/forge-packs/src/model/support.rs:147', 'glue')]
+ why: layering: load/support/tool.rs:249 `fn substitute(s: &wt::Substitute, ...) -> Option<Substitute>` is the one constructor (`(Some(c), None) => SubstituteWhen::Holds(...)`, `(None, Some(_)) => SubstituteWhen::Unavailable`) of model/support.rs:147 `pub struct Substitute { pub tool, pub when: SubstituteWhen }` (:138)
+#### 108 set tool_off entry
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/model/items.rs:48', 'owner'), ('crates/forge-packs/src/wire/pack.rs:85', 'owner')]
+ new: [('crates/forge-packs/src/model/items.rs:48', 'owner'), ('crates/forge-packs/src/wire/pack.rs:85', 'glue')]
+ why: layering: wire/pack.rs:85 `pub(crate) struct ToolOff { tool: String, code: String, reason: String }` is the YAML shape of model/items.rs:48 `pub struct ToolOff { pub tool: ToolId, pub code: String, ... }`
+#### 109 set tree of pack directories
+status: single -> single | findings: [('DEAD', 'smell', 'crates/forge-packs/src/source.rs:126')]
+ old: [('crates/forge-app/src/pack/judge.rs:33', 'local'), ('crates/forge-packs/src/load/layout.rs:104', 'local'), ('crates/forge-packs/src/load/layout.rs:93', 'owner'), ('crates/forge-packs/src/load/layout/tree.rs:1', 'owner'), ('crates/forge-packs/src/load/layout/tree.rs:12', 'local'), ('crates/forge-packs/src/load/layout/tree.rs:46', 'local'), ('crates/forge-packs/src/load/layout/tree.rs:77', 'local'), ('crates/forge-packs/src/source.rs:131', 'local'), ('crates/forge-packs/src/source.rs:136', 'local'), ('crates/forge-packs/src/source.rs:140', 'local'), ('crates/forge-packs/src/source.rs:54', 'owner'), ('crates/forge-packs/src/source.rs:61', 'local'), ('crates/forge-packs/src/source.rs:79', 'local')]
+ new: [('crates/forge-app/src/pack/judge.rs:33', 'local'), ('crates/forge-packs/src/load/layout.rs:104', 'local'), ('crates/forge-packs/src/load/layout.rs:93', 'glue'), ('crates/forge-packs/src/load/layout/tree.rs:1', 'owner'), ('crates/forge-packs/src/load/layout/tree.rs:12', 'local'), ('crates/forge-packs/src/load/layout/tree.rs:46', 'local'), ('crates/forge-packs/src/load/layout/tree.rs:77', 'local'), ('crates/forge-packs/src/source.rs:131', 'local'), ('crates/forge-packs/src/source.rs:136', 'local'), ('crates/forge-packs/src/source.rs:140', 'local'), ('crates/forge-packs/src/source.rs:54', 'glue'), ('crates/forge-packs/src/source.rs:61', 'local'), ('crates/forge-packs/src/source.rs:79', 'local')]
+ why: layering: source.rs:54 `pub struct FileTree { origin, files: BTreeMap<String, TreeFile> }` is the file table a tree is read from; load/layout/tree.rs:1 ("One tree of pack directories (`packs/` or `.forge/packs/`): its packs, and where each of its files goes (02.6–02.8, 02.34–02.36)") decides placement into layout.rs:93 `pub(crate) struct PackDir { origin, pack, ecosystem, items }`
+#### 110 set turn snapshot
+status: single -> single | findings: [('DOC', 'smell', 'crates/forge-app/src/hook/snapshot.rs:97'), ('GAP', 'smell', 'crates/forge-app/src/hook/snapshot.rs:18')]
+ old: [('crates/forge-app/src/hook/decide/mod.rs:48', 'delegate'), ('crates/forge-app/src/hook/runtime/mod.rs:274', 'delegate'), ('crates/forge-app/src/hook/snapshot.rs:97', 'owner'), ('crates/forge-app/src/hook/turn.rs:194', 'owner'), ('crates/forge-app/src/hook/turn.rs:50', 'owner')]
+ new: [('crates/forge-app/src/hook/decide/mod.rs:48', 'delegate'), ('crates/forge-app/src/hook/runtime/mod.rs:274', 'delegate'), ('crates/forge-app/src/hook/snapshot.rs:97', 'owner'), ('crates/forge-app/src/hook/turn.rs:194', 'local'), ('crates/forge-app/src/hook/turn.rs:50', 'glue')]
+ why: layering: snapshot.rs:97 `pub(crate) fn write_base(git, st, bases, budgets) -> Result<TurnBase, HookError>` takes the snapshot; turn.rs:50 `pub(crate) struct TurnBase { pub id, pub head, ... }` is its record and turn.rs:194 `pub(crate) fn base(&self)` reads it from the turn; decide/mod.rs:48 `fn snapshot(&self)` is the port and runtime/mod.rs:274 its implementation (`snapshot::write_base(git, &st, &self.planning.scope.store.bases_dir(), self.budgets)`)
+#### 111 set turn transitions
+status: single -> single | findings: [('DR10', 'drift', 'crates/forge-app/src/hook/turn.rs:269')]
+ old: [('crates/forge-app/src/hook/decide/events.rs:148', 'copy'), ('crates/forge-app/src/hook/turn.rs:219', 'copy'), ('crates/forge-app/src/hook/turn.rs:269', 'owner'), ('crates/forge-app/src/hook/turn.rs:363', 'owner')]
+ new: [('crates/forge-app/src/hook/decide/events.rs:148', 'delegate'), ('crates/forge-app/src/hook/turn.rs:219', 'local'), ('crates/forge-app/src/hook/turn.rs:269', 'owner'), ('crates/forge-app/src/hook/turn.rs:363', 'local')]
+ why: layering, not copies: decide/events.rs:148 calls the owner (`match on_person_prompt(ctx.state.turn.clone(), text, ctx.fixed.budgets, || ctx.ports.snapshot()) { PromptStep::Continued(turn) => effects.push(Effect::SetTurn(turn)), ...`) and only turns its step into effects; turn.rs:219 `pub(crate) fn with_approved(mut self, path, tests) -> Turn` adds approved tests to an open turn, no transition; turn.rs:269 `on_person_prompt` and turn.rs:363 `on_stop` are the transitions
+#### 112 set type service status
+status: single -> single | findings: [('ERR', 'smell', 'crates/forge-services/src/types/service/connections.rs:90')]
+ old: [('crates/forge-services/src/types/client.rs:144', 'copy'), ('crates/forge-services/src/types/mod.rs:126', 'owner'), ('crates/forge-services/src/types/service/connections.rs:90', 'delegate')]
+ new: [('crates/forge-services/src/types/client.rs:144', 'delegate'), ('crates/forge-services/src/types/mod.rs:126', 'owner'), ('crates/forge-services/src/types/service/connections.rs:90', 'delegate')]
+ why: layering, not a copy: types/mod.rs:126 `pub struct Status { pub pid, pub root, ... }` is the one type; types/service/connections.rs:90 `pub(super) fn status(&self, unit) -> Option<Status>` fills it on the server side and client.rs:144 `pub fn ping(&self) -> Result<Status, TypesError>` reads it from the answer (`self.checked(&Request::Ping)?.status.ok_or_else(...)`)
+#### 113 set unit kind
+status: single -> single | findings: [('DOC', 'smell', 'crates/forge-model/src/eval/atoms.rs:234')]
+ old: [('crates/forge-model/src/eval/atoms.rs:236', 'owner'), ('crates/forge-model/src/units.rs:31', 'owner'), ('crates/forge-model/src/units.rs:65', 'glue'), ('crates/forge-packs/src/model/values.rs:152', 'owner')]
+ new: [('crates/forge-model/src/eval/atoms.rs:236', 'delegate'), ('crates/forge-model/src/units.rs:31', 'owner'), ('crates/forge-model/src/units.rs:65', 'glue'), ('crates/forge-packs/src/model/values.rs:152', 'glue')]
+  owner_now : "crates/forge-model/src/eval/atoms.rs:236" -> "crates/forge-model/src/units.rs:31"
+  owner_should : "forge_model::eval::atoms" -> "forge_model::units::UnitKind (forge_packs UnitIs is the atom vocabulary, mapped once in eval::atoms::unit_is)"
+ why: layering: forge-model units.rs:31 `pub enum UnitKind { Root, Project, Member {..} }` is the computed kind (set at discovery, read by units.rs:65 `pub fn kind(&self)`); forge-packs values.rs:152 `pub enum UnitIs { Root, Project, Member }` is the `unit` atom's written vocabulary one layer below; eval/atoms.rs:236 `fn unit_is(is: UnitIs, kind: UnitKind) -> bool` is the one mapping (`(UnitIs::Root, UnitKind::Root) | (UnitIs::Project, UnitKind::Project) | (UnitIs::Member, UnitKind::Member { .. })`)
+#### 114 set units of a repository
+status: single -> single | findings: [('VIS', 'smell', 'crates/forge-app/src/wiring.rs:132')]
+ old: [('crates/forge-app/src/wiring.rs:132', 'owner'), ('crates/forge-model/src/units.rs:1', 'owner'), ('crates/forge-model/src/units.rs:156', 'owner')]
+ new: [('crates/forge-app/src/wiring.rs:132', 'delegate'), ('crates/forge-model/src/units.rs:1', 'local'), ('crates/forge-model/src/units.rs:156', 'owner')]
+  owner_now : "crates/forge-app/src/wiring.rs:132" -> "crates/forge-model/src/units.rs:156"
+  owner_should : "forge_app::wiring" -> "forge_model::units (discover); forge_app::wiring::FactsUnits adds environments"
+ why: layering: forge-model units.rs:156 `pub(crate) fn discover(eco, files) -> Result<Units, FactsError>` finds the units once (called at facts.rs:119 `let units = Units::discover(catalog.ecosystems(), &files)?;`); forge-app wiring.rs:132 `pub struct FactsUnits { units: Vec<FactsUnit>, missing, read }` wraps the discovered units with their environments and declared tools (wiring.rs:77 `pub struct FactsUnit { root, dir, environments, declared }`)
+#### 115 set unreadable lock in the launcher
+status: single -> single | findings: []
+ old: [('crates/forge-launcher/src/note.rs:43', 'owner'), ('crates/forge-launcher/src/pin.rs:18', 'owner')]
+ new: [('crates/forge-launcher/src/note.rs:43', 'delegate'), ('crates/forge-launcher/src/pin.rs:18', 'owner')]
+  owner_now : "crates/forge-launcher/src/note.rs:43" -> "crates/forge-launcher/src/pin.rs:18"
+  owner_should : "forge_launcher::note" -> "forge_launcher::pin::LockError"
+ why: layering: pin.rs:18 `pub enum LockError { Io { path, source }, ... }` ("Why the lock's pin cannot be read (spec 12.29)") is the one failure; note.rs:43 `BadLock(LockError),` only carries it into the launcher's note
+#### 116 set usage error an output shows
+status: single -> single | findings: [('DR5', 'smell', 'crates/forge-tools/src/ops.rs:399'), ('VIS', 'smell', 'crates/forge-tools/src/ops.rs:395')]
+ old: [('crates/forge-packs/src/load/support/tool.rs:263', 'owner'), ('crates/forge-packs/src/model/support.rs:334', 'owner'), ('crates/forge-tools/src/ops.rs:182', 'owner'), ('crates/forge-tools/src/ops.rs:195', 'owner'), ('crates/forge-tools/src/ops.rs:395', 'owner')]
+ new: [('crates/forge-packs/src/load/support/tool.rs:263', 'glue'), ('crates/forge-packs/src/model/support.rs:334', 'glue'), ('crates/forge-tools/src/ops.rs:182', 'local'), ('crates/forge-tools/src/ops.rs:195', 'local'), ('crates/forge-tools/src/ops.rs:395', 'owner')]
+  owner_now : "crates/forge-packs/src/load/support/tool.rs:263" -> "crates/forge-tools/src/ops.rs:395"
+  owner_should : "forge_packs::load::support::tool" -> "forge_tools::ops::usage_error over forge_packs::model::support::Usage"
+ why: layering: forge-packs load/support/tool.rs:263 `fn usage(...) -> Usage` only compiles the declaration into model/support.rs:334 `pub enum Usage { Default, None, Signature { exit, pattern } }`; whether an output shows a usage error is decided once by forge-tools ops.rs:395 `pub fn usage_error(&self, out: &ToolOutput, inputs) -> Option<UsageError>` (`let Usage::Signature { exit, pattern } = &self.spec.usage else { return None; }`), whose result type is ops.rs:182 `pub struct UsageError`
+#### 117 set use command output
+status: single -> single | findings: [('DUP', 'smell', 'crates/forge-app/src/capability.rs:61'), ('DUP', 'drift', 'crates/forge-capabilities/src/use_cmd.rs:8')]
+ old: [('crates/forge-app/src/capability.rs:1', 'owner'), ('crates/forge-app/src/capability.rs:27', 'owner'), ('crates/forge-app/src/capability.rs:47', 'local'), ('crates/forge-capabilities/src/use_cmd.rs:1', 'owner')]
+ new: [('crates/forge-app/src/capability.rs:1', 'local'), ('crates/forge-app/src/capability.rs:27', 'owner'), ('crates/forge-app/src/capability.rs:47', 'local'), ('crates/forge-capabilities/src/use_cmd.rs:1', 'local')]
+ why: layering: forge-app capability.rs:27 `pub fn use_named(ctx, name, path)` is the command (a capability's text, else a catalogue's entries); the capability half is forge-capabilities use_cmd.rs ("`claude-forge use <name>` (05.57–05.59): the text of an active capability"), which it calls (capability.rs:4 `use forge_capabilities::{Capabilities, use_capability};`)
+#### 118 set value of a fact in a unit
+status: single -> single | findings: [('VIS', 'smell', 'crates/forge-model/src/eval.rs:339')]
+ old: [('crates/forge-check/src/exec/files.rs:146', 'local'), ('crates/forge-model/src/eval.rs:339', 'owner'), ('crates/forge-model/src/facts.rs:302', 'owner'), ('crates/forge-model/src/facts.rs:64', 'owner')]
+ new: [('crates/forge-check/src/exec/files.rs:146', 'local'), ('crates/forge-model/src/eval.rs:339', 'owner'), ('crates/forge-model/src/facts.rs:302', 'local'), ('crates/forge-model/src/facts.rs:64', 'glue')]
+ why: layering: eval.rs:339 `pub fn fact(&self, fact, unit) -> FactValue` is the one entry (`match (decl.time, self.moment) { (EvalTime::Plan, _) => self.facts.repo_fact(fact, unit), ...`); facts.rs:302 `pub fn repo_fact` is the plan-time half it calls (cached per (fact, unit)); facts.rs:64 `pub enum FactValue<'c> { Known { value, ... }, ... }` the answer type
+#### 119 set version span of a tool
+status: single -> single | findings: []
+ old: [('crates/forge-model/src/plan.rs:834', 'owner'), ('crates/forge-packs/src/load/support/versions.rs:118', 'owner'), ('crates/forge-packs/src/load/support/versions.rs:57', 'owner'), ('crates/forge-packs/src/load/support/versions.rs:77', 'owner'), ('crates/forge-packs/src/model/support.rs:259', 'owner'), ('crates/forge-packs/src/model/support.rs:480', 'owner'), ('crates/forge-packs/src/model/support.rs:509', 'owner')]
+ new: [('crates/forge-model/src/plan.rs:834', 'delegate'), ('crates/forge-packs/src/load/support/versions.rs:118', 'glue'), ('crates/forge-packs/src/load/support/versions.rs:57', 'glue'), ('crates/forge-packs/src/load/support/versions.rs:77', 'glue'), ('crates/forge-packs/src/model/support.rs:259', 'local'), ('crates/forge-packs/src/model/support.rs:480', 'owner'), ('crates/forge-packs/src/model/support.rs:509', 'local')]
+  owner_now : "crates/forge-packs/src/load/support/versions.rs:57" -> "crates/forge-packs/src/model/support.rs:480"
+  owner_should : "forge_packs::load::support::versions" -> "forge_packs::model::support (Tool::span) over spans compiled by load::support::versions"
+ why: layering: load/support/versions.rs:57 `pub(super) fn versions`, :77 `fn version_span` and :118 `fn check_ranges` compile and check the ranges into model/support.rs:259 `pub struct VersionSpan { pub from, pub to, ... }`; the span covering a release is answered once by model/support.rs:480 `pub fn span(&self, version)` (`v.spans.iter().find(|s| *version >= s.from && s.to.as_ref().is_none_or(|t| version < t))`); forge-model plan.rs:834 `fn outside_span` reads the spans' outer bounds (`let (first, last) = (spans.first()?, spans.last()?);`) to judge where a tool can apply
+#### 120 set what every job of a run shares
+status: single -> single | findings: []
+ old: [('crates/forge-check/src/exec/mod.rs:43', 'owner'), ('crates/forge-check/src/run.rs:128', 'local'), ('crates/forge-check/src/run.rs:191', 'glue'), ('crates/forge-check/src/run/plan.rs:22', 'owner')]
+ new: [('crates/forge-check/src/exec/mod.rs:43', 'owner'), ('crates/forge-check/src/run.rs:128', 'local'), ('crates/forge-check/src/run.rs:191', 'glue'), ('crates/forge-check/src/run/plan.rs:22', 'local')]
+ why: layering: exec/mod.rs:43 `pub(crate) struct Exec<'a> { root, repo, env, coverage, ... }` is the shared part; run.rs:191 `fn exec(&self, seat, coverage) -> Exec` is its one constructor (base.rs:167/180 only override fields: `Exec { overlay: Some(&overlay), ..exec.clone() }`); run/plan.rs:22 `pub(super) fn prepare(...) -> Vec<Planned>` plans the jobs and builds no Exec
+#### 121 set what items stand on
+status: single -> single | findings: [('NAME', 'smell', 'crates/forge-packs/src/model/support.rs:1')]
+ old: [('crates/forge-packs/src/load/items.rs:43', 'local'), ('crates/forge-packs/src/load/support.rs:1', 'owner'), ('crates/forge-packs/src/model/support.rs:1', 'owner')]
+ new: [('crates/forge-packs/src/load/items.rs:43', 'local'), ('crates/forge-packs/src/load/support.rs:1', 'delegate'), ('crates/forge-packs/src/model/support.rs:1', 'owner')]
+  owner_now : "crates/forge-packs/src/load/support.rs:1" -> "crates/forge-packs/src/model/support.rs:1"
+  owner_should : "forge_packs::load::support" -> "forge_packs::model::support (types), loaded by forge_packs::load::support"
+ why: layering: model/support.rs:1 ("What items stand on: file roles (spec 03), tools (spec 06), command models (spec 06, read by the guard), and pack data (spec 02)") holds the types; load/support.rs:1 ("Roles (spec 03), tools and command models (spec 06)", `mod tool; mod versions;`) is their loader
+#### 122 set when condition
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/load/cond.rs:1', 'owner'), ('crates/forge-packs/src/model/condition.rs:1', 'owner'), ('crates/forge-packs/src/wire/condition.rs:1', 'owner'), ('crates/forge-packs/src/wire/condition.rs:16', 'owner')]
+ new: [('crates/forge-packs/src/load/cond.rs:1', 'delegate'), ('crates/forge-packs/src/model/condition.rs:1', 'owner'), ('crates/forge-packs/src/wire/condition.rs:1', 'glue'), ('crates/forge-packs/src/wire/condition.rs:16', 'glue')]
+ why: layering: wire/condition.rs:16 `pub(crate) struct Condition { all, any, not, ... }` ("one wire type for every site") is the written form; load/cond.rs:1 ("Compiling a wire condition at its site (spec 03): every reference resolved, every pattern and range compiled") compiles it into model/condition.rs:1 ("The one Condition (spec 03) ... Its evaluator (Kleene logic, reason trees) is forge-model's")
+#### 123 set where git runs hooks
+status: single -> single | findings: []
+ old: [('crates/forge-app/src/pipeline.rs:131', 'owner'), ('crates/forge-apply/src/desired/commit.rs:25', 'owner')]
+ new: [('crates/forge-app/src/pipeline.rs:131', 'owner'), ('crates/forge-apply/src/desired/commit.rs:25', 'glue')]
+ why: layering: forge-app pipeline.rs:131 `fn hooks_dir(world, root) -> HooksDir` asks git once (`world.git.repo(root).run(&["rev-parse", "--git-path", "hooks"])`); forge-apply desired/commit.rs:25 `pub enum HooksDir { Inside(String), Outside }` is the value it hands to the desired state ("Outside the repository: nothing is proposed (10.43)")
+#### 124 set whether a files action can receive files
+status: single -> single | findings: []
+ old: [('crates/forge-packs/src/load/checks.rs:227', 'local'), ('crates/forge-packs/src/load/items/enforce.rs:216', 'owner'), ('crates/forge-packs/src/model/items.rs:288', 'owner')]
+ new: [('crates/forge-packs/src/load/checks.rs:227', 'owner'), ('crates/forge-packs/src/load/items/enforce.rs:216', 'local'), ('crates/forge-packs/src/model/items.rs:288', 'glue')]
+  owner_now : "crates/forge-packs/src/model/items.rs:288" -> "crates/forge-packs/src/load/checks.rs:227"
+  owner_should : "forge_packs::model::items" -> "forge_packs::load::checks::files_action"
+ why: layering: the question is decided once at load/checks.rs:226-227 "04.69: a `files` action can receive files." `fn files_action(r: &wr::Run, p, s, ctx)` (`wr::Action::Function(_) | wr::Action::Extension(_) => true, wr::Action::Shell(sh) => placeholders(&sh.shell).contains(&"files")`, skipped for `files_via: tool`); load/items/enforce.rs:216 `fn files_via(...) -> FilesVia` compiles which files it gets into model/items.rs:288 `pub enum FilesVia { Changed, Data(..), Tool }`
+#### 125 set whether a path has a role
+status: single -> single | findings: []
+ old: [('crates/forge-app/src/hook/runtime/mod.rs:196', 'delegate'), ('crates/forge-app/src/pack/policy.rs:41', 'delegate'), ('crates/forge-check/src/exec/records.rs:135', 'local'), ('crates/forge-extensions/src/support/mod.rs:206', 'local'), ('crates/forge-guard/src/context.rs:39', 'owner'), ('crates/forge-guard/tests/guard.rs:85', 'test'), ('crates/forge-model/src/facts.rs:191', 'owner'), ('crates/forge-model/src/roles.rs:96', 'owner'), ('crates/forge-model/src/roles/index.rs:104', 'glue')]
+ new: [('crates/forge-app/src/hook/runtime/mod.rs:196', 'delegate'), ('crates/forge-app/src/pack/policy.rs:41', 'delegate'), ('crates/forge-check/src/exec/records.rs:135', 'local'), ('crates/forge-extensions/src/support/mod.rs:206', 'local'), ('crates/forge-guard/src/context.rs:39', 'glue'), ('crates/forge-guard/tests/guard.rs:85', 'test'), ('crates/forge-model/src/facts.rs:191', 'owner'), ('crates/forge-model/src/roles.rs:96', 'local'), ('crates/forge-model/src/roles/index.rs:104', 'local')]
+  owner_now : "crates/forge-guard/src/context.rs:39" -> "crates/forge-model/src/facts.rs:191"
+  owner_should : "forge_guard::context" -> "forge_model::facts::ProjectFacts::has_role (forge_guard::context the port)"
+ why: layering: forge-model facts.rs:191 `pub fn has_role(&self, path, role) -> bool` answers once (the role index `self.index.has(at, role)`, else `self.roles.get(role).is_some_and(|r| r.matches(&self.files, &self.units, path))` = roles.rs:96); forge-guard context.rs:39 `fn has_role(&self, path, role) -> bool;` is the guard's port, implemented by delegation in forge-app hook/runtime/mod.rs:196 `f.has_role(path, role)` and pack/policy.rs:41 `self.facts.has_role(path, role)`; forge-check exec/records.rs:135 is a no-role stub for records (`fn has_role(&self, _: &str, _: &RoleName) -> bool`)
+#### 126 set whether a setup is proposed
+status: single -> single | findings: [('SIZE', 'smell', 'crates/forge-apply/src/setup/propose.rs:298')]
+ old: [('crates/forge-apply/src/setup/mod.rs:1', 'owner'), ('crates/forge-apply/src/setup/mod.rs:59', 'owner'), ('crates/forge-apply/src/setup/propose.rs:1', 'owner'), ('crates/forge-apply/src/setup/propose.rs:202', 'local'), ('crates/forge-apply/src/setup/propose.rs:224', 'local'), ('crates/forge-apply/src/setup/propose.rs:275', 'owner'), ('crates/forge-apply/src/setup/propose.rs:288', 'local'), ('crates/forge-apply/src/setup/propose.rs:298', 'local'), ('crates/forge-model/src/decisions.rs:78', 'owner'), ('spec/05-norms-capabilities-setups.md:153', 'local'), ('spec/05-norms-capabilities-setups.md:319', 'local'), ('spec/05-norms-capabilities-setups.md:385', 'local')]
+ new: [('crates/forge-apply/src/setup/mod.rs:1', 'local'), ('crates/forge-apply/src/setup/mod.rs:59', 'glue'), ('crates/forge-apply/src/setup/propose.rs:1', 'local'), ('crates/forge-apply/src/setup/propose.rs:202', 'local'), ('crates/forge-apply/src/setup/propose.rs:224', 'local'), ('crates/forge-apply/src/setup/propose.rs:275', 'delegate'), ('crates/forge-apply/src/setup/propose.rs:288', 'local'), ('crates/forge-apply/src/setup/propose.rs:298', 'local'), ('crates/forge-model/src/decisions.rs:78', 'owner'), ('spec/05-norms-capabilities-setups.md:153', 'local'), ('spec/05-norms-capabilities-setups.md:319', 'local'), ('spec/05-norms-capabilities-setups.md:385', 'local')]
+ why: delegate: forge-model decisions.rs:78 `pub fn proposes(&self) -> bool { matches!(self.project, ProjectSays::Undecided | ProjectSays::Project(_)) }` decides; forge-apply's proposer asks it (propose.rs:303 `plan.setups().filter(|s| s.binding.proposes() && ...)`) and builds what a proposal holds (`pub struct SetupProposal` setup/mod.rs:59)
+#### 127 set whether an enforcement reads unit data
+status: single -> single | findings: []
+ old: [('crates/forge-check/src/run/unit_data.rs:135', 'owner'), ('crates/forge-packs/src/model/items.rs:545', 'owner')]
+ new: [('crates/forge-check/src/run/unit_data.rs:135', 'owner'), ('crates/forge-packs/src/model/items.rs:545', 'local')]
+ why: layering: forge-check run/unit_data.rs:135 `fn needs_unit_data(rule)` answers for a rule (`rule.actions().any(|a| !matches!(a, Action::Tool { .. })) || rule.enforce.iter().any(Enforcement::reads_unit_data)`), calling model/items.rs:545 `pub fn reads_unit_data(&self) -> bool` for each enforcement's own part (`self.reads_roles() || ... FilesVia::Data(..)`)
+#### 128 set whether expected codes are on in effective config
+status: single -> single | findings: [('ERR', 'smell', 'crates/forge-app/src/audit.rs:241'), ('ERR', 'smell', 'crates/forge-app/src/audit.rs:235')]
+ old: [('crates/forge-app/src/audit.rs:226', 'owner'), ('crates/forge-packs/src/model/tool_audit.rs:130', 'owner'), ('crates/forge-packs/src/model/tool_audit.rs:144', 'owner'), ('crates/forge-tools/src/audit.rs:147', 'owner')]
+ new: [('crates/forge-app/src/audit.rs:226', 'owner'), ('crates/forge-packs/src/model/tool_audit.rs:130', 'glue'), ('crates/forge-packs/src/model/tool_audit.rs:144', 'glue'), ('crates/forge-tools/src/audit.rs:147', 'local')]
+  owner_now : "crates/forge-packs/src/model/tool_audit.rs:130" -> "crates/forge-app/src/audit.rs:226"
+  owner_should : "forge_packs::model::tool_audit" -> "forge_app::audit (effective) over forge_tools::audit::codes_in_text and forge_packs::model::tool_audit::Effective"
+ why: layering: forge-app audit.rs:226 `fn effective(&self, s, unit) -> Option<AuditStatus>` runs the effective-config operation and judges it, reading the codes with forge-tools audit.rs:147 `pub fn codes_in_text(text: &EffectiveText, output)` (audit.rs:253 `let on = codes_in_text(text, &out.both());`); model/tool_audit.rs:130 `pub struct EffectiveText { after, until, ... }` and :144 `pub struct Effective { op, text, at }` are the tool-file data
+#### 129 set why a pack is active
+status: single -> single | findings: []
+ old: [('crates/forge-app/src/report/sources/mod.rs:287', 'owner'), ('crates/forge-model/src/activation.rs:18', 'owner')]
+ new: [('crates/forge-app/src/report/sources/mod.rs:287', 'delegate'), ('crates/forge-model/src/activation.rs:18', 'owner')]
+  owner_now : "crates/forge-app/src/report/sources/mod.rs:287" -> "crates/forge-model/src/activation.rs:18"
+  owner_should : "forge_app::report::sources" -> "forge_model::activation::Cause (forge_app::report words it)"
+ why: layering: forge-model activation.rs:18 `pub enum Cause<'c> { Added, AncestorOfAdded(PackId), Unconditional, Condition(..) }` is decided at activation; forge-app report/sources/mod.rs:287 `pub(crate) fn active_reasons(units, cause: &Cause) -> Vec<String>` only words it (`Cause::Added => vec!["added in forge.yaml".to_owned()]`)
+#### 130 set working tree read through git
+status: single -> single | findings: [('DR4', 'smell', 'crates/forge-app/src/hook/snapshot.rs:203')]
+ old: [('crates/forge-app/src/hook/decide/mod.rs:210', 'owner'), ('crates/forge-app/src/hook/decide/mod.rs:50', 'delegate'), ('crates/forge-app/src/hook/runtime/mod.rs:280', 'delegate'), ('crates/forge-app/src/hook/snapshot.rs:203', 'owner'), ('crates/forge-app/src/hook/snapshot.rs:38', 'owner')]
+ new: [('crates/forge-app/src/hook/decide/mod.rs:210', 'glue'), ('crates/forge-app/src/hook/decide/mod.rs:50', 'delegate'), ('crates/forge-app/src/hook/runtime/mod.rs:280', 'delegate'), ('crates/forge-app/src/hook/snapshot.rs:203', 'owner'), ('crates/forge-app/src/hook/snapshot.rs:38', 'local')]
+ why: layering: snapshot.rs:203 `pub(crate) fn tree(&self, key, fresh, limit) -> Result<String, HookError>` reads the working tree as a git tree (its own index under `{key}.index`); decide/mod.rs:210 `pub(crate) enum Fresh { Before, After }` and :50 `fn bash_tree(...)` are the port, runtime/mod.rs:280 its implementation (`self.bash()?.tree(id.as_str(), fresh == Fresh::Before, self.budgets.bash_snapshot)`); snapshot.rs:38 `tree_hash` hashes HEAD plus the dirty paths for the turn base id
+#### 131 set workspace a project root declares
+status: single -> single | findings: [('ERR', 'smell', 'crates/forge-model/src/units.rs:270')]
+ old: [('crates/forge-model/src/units.rs:248', 'local'), ('crates/forge-model/src/units.rs:262', 'owner'), ('crates/forge-packs/src/model/workspace.rs:12', 'owner')]
+ new: [('crates/forge-model/src/units.rs:248', 'local'), ('crates/forge-model/src/units.rs:262', 'owner'), ('crates/forge-packs/src/model/workspace.rs:12', 'glue')]
+ why: layering: forge-packs model/workspace.rs:12 `pub struct Members { pub file, pub format: DataFormat, ... }` is the ecosystem data; forge-model units.rs:262 `fn declared(members: &[Members], files, base)` the one reader
+#### 132 set writing the memory
+status: single -> single | findings: [('DR12', 'smell', 'crates/forge-model/src/files.rs:38'), ('ERR', 'smell', 'crates/forge-model/src/memory.rs:198')]
+ old: [('crates/forge-model/src/files.rs:39', 'owner'), ('crates/forge-model/src/memory.rs:192', 'owner')]
+ new: [('crates/forge-model/src/files.rs:39', 'delegate'), ('crates/forge-model/src/memory.rs:192', 'owner')]
+ why: delegate: files.rs:39 `fn drop(&mut self)` calls the owner (`memory.lock()...write(&|p| set.contains(p));`); memory.rs:192 `pub(crate) fn write(&mut self, listed)` decides what is written (`if !self.changed { return; } self.kept.files.retain(|p, _| listed(p));`)
+#### 133 set JSON in-place edit, key paths, file URIs, relative paths
+status: single -> single | findings: [('DOC', 'smell', 'ARCHITECTURE.md:42')]
+ old: [('crates/forge-core/src/file_uri.rs:1', 'owner'), ('crates/forge-core/src/json_edit.rs:1', 'owner'), ('crates/forge-core/src/keypath.rs:1', 'owner'), ('crates/forge-core/src/relpath.rs:1', 'owner')]
+ new: [('crates/forge-core/src/file_uri.rs:1', 'local'), ('crates/forge-core/src/json_edit.rs:1', 'owner'), ('crates/forge-core/src/keypath.rs:1', 'local'), ('crates/forge-core/src/relpath.rs:1', 'local')]
+  owner_now : "crates/forge-core/src/json_edit.rs:1" -> "crates/forge-core/src/json_edit.rs:1"
+ why: not one mechanism: four forge-core modules each with its own header and records — json_edit.rs:1 "A JSON(C) object document edited in place", keypath.rs:1 "The one key-path language over a document read as a value", file_uri.rs:1 "`file://` URIs of paths, as language servers write them", relpath.rs:1 "Path normalisation, lexical only"; the ledger owns them in "JSON(C) document edited in place", "key path as written", "file uri of a path", "lexical normal form of a path". This record is kept only for its ARCHITECTURE.md Owns-table DOC finding; the three other modules are marked local (owned in their own records)
+#### 134 set crate description of forge-capabilities
+status: single -> multi-differ | findings: [('DOC', 'smell', 'crates/forge-capabilities/Cargo.toml:3')]
+ old: [('crates/forge-capabilities/Cargo.toml:3', 'copy'), ('crates/forge-capabilities/src/lib.rs:3', 'owner')]
+ new: [('crates/forge-capabilities/Cargo.toml:3', 'copy'), ('crates/forge-capabilities/src/lib.rs:3', 'owner')]
+  differences : [] -> [{"input": "how many gates a capability passes, and whether capabilities have tests", "answers": ["crates/forge-capabilities/Cargo.toml:3: \"the three gates ... delivery, capability tests and `forge use`\"", "crates/forge-capabilities/src/lib.rs:3: \"Two gates, each with one owner: **active** ... and **relevant**\"; its module list (lib.rs:7-15) names no capability tests"]}]
+  owner_should : "forge_capabilities (lib.rs doc; Cargo description restates it)" -> "forge_capabilities lib.rs crate doc; Cargo.toml description one line derived from it"
+  enforce : "CI check that Cargo description and README agree with lib.rs (two gates, no capability tests)" -> "scripts/ci/architecture.py compares each crate Cargo.toml description with the first line of its lib.rs doc (equal text)"
+ why: copy that differs: Cargo.toml:3 `description = "Layer 4 of Forge: capability triggers, the three gates, the capability selector port and its configured implementation, delivery, capability tests and `forge use`."` vs lib.rs:3 `//! A capability reaches the agent only when the task needs it. Two gates, each with one owner:`
+#### 135 set dry run of a setup command
+status: single -> multi-differ | findings: []
+ old: [('crates/forge-app/src/apply/mod.rs:33', 'local'), ('crates/forge-app/src/apply/round.rs:123', 'local'), ('crates/forge-app/src/apply/round.rs:244', 'owner'), ('crates/forge-app/src/remove.rs:23', 'local'), ('crates/forge-app/src/remove.rs:96', 'owner'), ('crates/forge-tests/tests/forge/s10_apply/record.rs:102', 'test'), ('crates/forge-tests/tests/forge/s10_apply/record.rs:91', 'test')]
+ new: [('crates/forge-app/src/apply/mod.rs:33', 'local'), ('crates/forge-app/src/apply/round.rs:123', 'local'), ('crates/forge-app/src/apply/round.rs:244', 'copy'), ('crates/forge-app/src/remove.rs:23', 'local'), ('crates/forge-app/src/remove.rs:96', 'copy'), ('crates/forge-app/src/writing.rs:20', 'owner'), ('crates/forge-app/src/writing.rs:25', 'local'), ('crates/forge-tests/tests/forge/s10_apply/record.rs:102', 'test'), ('crates/forge-tests/tests/forge/s10_apply/record.rs:91', 'test')]
+  differences : [] -> [{"input": "a level with drift (an owned file edited by hand since the record), run with --dry-run", "answers": ["forge apply --dry-run (apply/round.rs:244-247 `if flags.dry_run { ctx.out.print(&diff_text(&a.prepared.changes))?; return Ok(answers.ended(Exit::Done)); }`): the diffs, then the drift lines (writing.rs:25-26 `crate::report::diff_text(change_lines(cs)..., cs.drift().iter().map(ToString:
+  owner_should : "forge_app (apply round and remove, each its own command)" -> "forge_app::writing: one dry-run text of a change set (diffs then drift) used by apply and remove"
+  enforce : "each command keeps its own flag; both print through the change-set renderer (report::diff) so the dry-run text has one owner" -> "remove.rs and round.rs call one writing::dry_run(ctx, cs); a behaviour test of forge remove --dry-run on a drifted level pins the drift lines"
+ why: two dry runs, each its own branch, printing different texts: round.rs:244 prints `diff_text(...)` (writing.rs:25 "`forge diff`'s text of a change set (11.23): its diffs, then its drift") and remove.rs:96 prints `diffs(&cs)` (writing.rs:20, diffs only)
+#### 136 set module map of a crate
+status: single -> multi-differ | findings: [('DOC', 'smell', 'crates/forge-app/README.md:135'), ('DOC', 'smell', 'crates/forge-core/README.md:10'), ('DOC', 'smell', 'crates/forge-apply/src/lib.rs:9')]
+ old: [('crates/forge-app/README.md:135', 'owner'), ('crates/forge-apply/src/lib.rs:9', 'owner'), ('crates/forge-core/README.md:10', 'owner')]
+ new: [('crates/forge-app/README.md:34', 'copy'), ('crates/forge-apply/README.md:13', 'copy'), ('crates/forge-apply/src/lib.rs:9', 'copy'), ('crates/forge-capabilities/README.md:15', 'copy'), ('crates/forge-capabilities/src/lib.rs:7', 'copy'), ('crates/forge-check/README.md:16', 'copy'), ('crates/forge-core/README.md:7', 'copy'), ('crates/forge-core/src/lib.rs:3', 'copy'), ('crates/forge-ecosystems/README.md:8', 'copy'), ('crates/forge-ecosystems/src/lib.rs:5', 'copy'), ('crates/forge-extensions/README.md:10', 'copy'), ('crates/forge-guard/README.md:15', 'copy'), ('crates/forge-guard/src/lib.rs:3', 'copy'), ('crates/forge-launcher/README.md:6', 'copy'), ('crates/forge-model/README.md:19', 'copy'), ('crates/forge-model/src/lib.rs:7', 'copy'), ('crates/forge-packs/README.md:11', 'copy'), ('crates/forge-packs/src/lib.rs:4', 'copy'), ('crates/forge-sdk/README.md:11', 'copy'), ('crates/forge-services/README.md:14', 'copy'), ('crates/forge-services/src/lib.rs:6', 'copy'), ('crates/forge-tests/README.md:35', 'copy'), ('crates/forge-tests/src/lib.rs:6', 'copy'), ('crates/forge-tools/README.md:8', 'copy'), ('crates/forge-tools/src/lib.rs:3', 'owner')]
+  owner_now : "crates/forge-app/README.md:135" -> "crates/forge-tools/src/lib.rs:3"
+  differences : [] -> [{"input": "forge-tools: which modules the crate has (lib.rs:23-39 `pub mod audit; config; format; launch; ops; output; provision; read; resolve; runner; sdk; serve; served; spec; unit; versions`)", "answers": ["crates/forge-tools/src/lib.rs:3-17 lists spec, resolve, provision, ops, read, config, audit, format, launch, served, serve, sdk (no runner, unit, output, versions)", "crates/forge-tools/RE
+  owner_should : "crates/forge-app/README.md" -> "each crate's lib.rs crate doc (one module list, next to the `pub mod` lines); README.md links to it and lists no modules"
+  enforce : "one owner (crates/forge-app/README.md): the deciding function stays private to its module (pub(crate) at most); a test named for the spec item pins it" -> "scripts/ci/architecture.py: every `pub mod` of a crate's lib.rs is named in its crate-doc module list and nothing else is; README.md holds no module list"
+ why: copies per crate that differ: forge-tools lib.rs:3 `//! - [`spec`]: the Catalog's tools by id` ... vs README.md:8 `| `spec` | `ToolSpecs`: the Catalog's tools by id.` with `| `runner` |` and `| `unit` |` rows lib.rs lacks; the old site forge-app README.md:135 is the "## Gaps" section ("Audits read `effective` only through `effective.op`"), not a module map, so it is replaced by README.md:34 "## Inside"
+#### 137 set no tests in library crates
+status: single -> multi-same | findings: [('DRIFT', 'defect', 'ARCHITECTURE.md:73'), ('GAP', 'drift', '.github/workflows/ci.yml:30'), ('DRIFT', 'drift', 'design/adr/0007-tests-one-way-real-tools.md:12')]
+ old: [('.github/workflows/ci.yml:30', 'owner'), ('design/adr/0007-tests-one-way-real-tools.md:12', 'owner')]
+ new: [('ARCHITECTURE.md:73', 'owner'), ('design/adr/0007-tests-one-way-real-tools.md:12', 'copy')]
+  owner_now : ".github/workflows/ci.yml:30" -> "ARCHITECTURE.md:73"
+  owner_should : ".github/workflows/ci.yml" -> "ARCHITECTURE.md INV8 (ADR 0007 records the decision)"
+  enforce : "the file .github/workflows/ci.yml is the one place; CI runs it" -> "scripts/ci/architecture.py: no `#[cfg(test)]`/`#[test]` under crates/*/src and no crates/*/tests outside forge-tests; nothing checks it today"
+ why: the rule is stated twice and enforced nowhere: ARCHITECTURE.md:73 `8. No compatibility code. No unit tests or doctests in library crates` and ADR 0007:12 `Library crates have no unit tests or doctests.`; the old site .github/workflows/ci.yml:30 is the lint job's checkout (`- uses: actions/checkout@...`), whose steps are only `cargo fmt --all --check`, `cargo clippy ...`, `python3 scripts/ci/architecture.py ...`, `qlty_gate.py`; grep finds no unit-test check in scripts/ci or the workflow, so ci.yml is dropped from the implementations
+#### 138 set operation reference in a tool file
+status: single -> multi-differ | findings: [('DUP', 'smell', 'crates/forge-packs/src/load/support/tool.rs:306')]
+ old: [('crates/forge-packs/src/load/support/tool.rs:306', 'owner'), ('crates/forge-packs/src/load/support/versions.rs:90', 'owner')]
+ new: [('crates/forge-packs/src/load/support/tool.rs:306', 'copy'), ('crates/forge-packs/src/load/support/versions.rs:90', 'copy')]
+  owner_now : "crates/forge-packs/src/load/support/tool.rs:306" -> "crates/forge-packs/src/load/support/tool.rs:306"
+  differences : [] -> [{"input": "an operation key that is not a valid OpName (e.g. `Bad_Op`) under a reader (`read:`) vs under a range's `ops:`", "answers": ["load/support/tool.rs:306-308 (reader): `OpName::parse(name).map_err(|e| ctx.issues.error(file, p.clone(), e.to_string())).ok()?` reports the parse error, then `if !operations.contains_key(&op) { ... \"the operation {name} is not declared in operations\" }`", "lo
+  owner_should : "forge_packs::load::support::tool" -> "one forge_packs::load::support fn op_ref(name, operations, file, pointer, ctx) -> Option<OpName> used by readers, range ops and every other operation reference"
+  enforce : "single owner today: keep its helpers private (pub(crate) or private), callers go through the owner" -> "grep: `operations.contains_key` appears only in op_ref"
+ why: copy with a difference: two hand-written checks of an operation name against the declared operations, tool.rs:306-308 and versions.rs:90-98 (grep `not declared in operations` finds exactly these two), already recorded as this record's DUP finding
+#### 139 set request part read as a type
+status: single -> multi-same | findings: [('NAME', 'smell', 'crates/forge-sdk/src/action.rs:338'), ('DOC', 'smell', 'crates/forge-extensions/src/support/mod.rs:282')]
+ old: [('crates/forge-extensions/src/support/mod.rs:211', 'delegate'), ('crates/forge-extensions/src/support/mod.rs:278', 'delegate'), ('crates/forge-extensions/src/support/mod.rs:54', 'delegate'), ('crates/forge-sdk/src/action.rs:336', 'owner'), ('crates/forge-sdk/src/data.rs:24', 'owner'), ('crates/forge-sdk/src/error.rs:33', 'owner')]
+ new: [('crates/forge-extensions/src/support/mod.rs:211', 'delegate'), ('crates/forge-extensions/src/support/mod.rs:278', 'delegate'), ('crates/forge-extensions/src/support/mod.rs:54', 'delegate'), ('crates/forge-sdk/src/action.rs:336', 'copy'), ('crates/forge-sdk/src/action.rs:410', 'copy'), ('crates/forge-sdk/src/data.rs:24', 'copy'), ('crates/forge-sdk/src/error.rs:33', 'owner'), ('crates/forge-sdk/src/setup.rs:32', 'copy')]
+  owner_now : "crates/forge-sdk/src/action.rs:336" -> "crates/forge-sdk/src/error.rs:33"
+  owner_should : "forge_sdk::action (typed read of settings/with/value/data, one error per part)" -> "one forge_sdk fn read_part<T>(part, value) -> Result<T, SdkError> building the one shape error; settings/with/value/data call it"
+  enforce : "SdkError::DataShape renamed per part (Shape{part}); extensions read only through it" -> "grep: `SdkError::DataShape {` is constructed only in read_part"
+ why: same answer written four times: action.rs:337-338 `T::deserialize(&self.settings).map_err(|e| SdkError::DataShape { name: "settings".to_owned(), message: e.to_string() })`, action.rs:411-412 `... name: "with".to_owned() ...`, setup.rs:33-34 `... name: "value".to_owned() ...`, data.rs:26 `T::deserialize(value).map_err(|e| SdkError::DataShape { name: name.to_owned(), message: e.to_string() })` (grep `DataShape` finds exactly these four plus the variant at error.rs:33); each part differs only by its name
+#### 140 set where a report is read from
+status: single -> single | findings: [('VIS', 'smell', 'crates/forge-tools/src/read/json.rs:21'), ('VIS', 'smell', 'crates/forge-tools/src/read/json.rs:26'), ('VIS', 'smell', 'crates/forge-tools/src/read/json.rs:60'), ('VIS', 'smell', 'crates/forge-tools/src/read/json.rs:89')]
+ old: [('crates/forge-app/src/report/sources/mod.rs:103', 'delegate'), ('crates/forge-app/src/report/sources/mod.rs:29', 'owner'), ('crates/forge-packs/src/model/tool_reader.rs:367', 'owner'), ('crates/forge-packs/src/model/tool_reader.rs:375', 'glue'), ('crates/forge-tools/src/read/json.rs:112', 'local'), ('crates/forge-tools/src/read/json.rs:119', 'owner'), ('crates/forge-tools/src/read/json.rs:13', 'owner'), ('crates/forge-tools/src/read/json.rs:136', 'owner'), ('crates/forge-tools/src/read/json.rs:36', 'owner'), ('crates/forge-tools/src/read/json.rs:46', 'owner'), ('crates/forge-tools/src/read/json.rs:60', 'owner'), ('crates/forge-tools/src/read/json.rs:89', 'owner'), ('crates/forge-tools/src/read/lines.rs:102', 'owner'), ('crates/forge-tools/src/read/lines.rs:185', 'owner')]
+ new: [('crates/forge-packs/src/model/tool_reader.rs:367', 'glue'), ('crates/forge-packs/src/model/tool_reader.rs:375', 'local'), ('crates/forge-tools/src/read/json.rs:112', 'local'), ('crates/forge-tools/src/read/json.rs:119', 'local'), ('crates/forge-tools/src/read/json.rs:13', 'glue'), ('crates/forge-tools/src/read/json.rs:136', 'local'), ('crates/forge-tools/src/read/json.rs:36', 'local'), ('crates/forge-tools/src/read/json.rs:46', 'local'), ('crates/forge-tools/src/read/json.rs:60', 'owner'), ('crates/forge-tools/src/read/json.rs:89', 'local'), ('crates/forge-tools/src/read/lines.rs:102', 'delegate')]
+  owner_now : "crates/forge-packs/src/model/tool_reader.rs:367" -> "crates/forge-tools/src/read/json.rs:60"
+  owner_should : "forge_packs::model::tool_reader" -> "forge_tools::read::json (document, items) over forge_packs::model::tool_reader::JsonRead"
+ why: layering, and three sites that are not this concept dropped: model/tool_reader.rs:367 `pub struct JsonRead { pub items: String, pub fields }` is the data; forge-tools read/json.rs:60 `pub fn document(output: &str, items: &str)` finds the JSON document in the output and json.rs:89 `pub fn items(doc, spec, clean, line_of)` reads its items (helpers `holds` :36, `split_holder` :46, `field` :119, `source` :136); read/lines.rs:102 `fn json` calls them (`let doc = json::document(text, &spec.items)?;`). Dropped: forge-app report/sources/mod.rs:29 `pub(crate) struct Sources` and :103 `fn level(&self) -> Level { self.plan.level() }` build the `forge status` report, not a tool's report; read/lines.rs:185 `fn matched(patterns: &[LinePattern], ...)` matches line patterns (record "reader's line part")
+#### 141 add_finding config place of a code
+{"op": "add_finding", "concept": "config place of a code", "finding": {"code": "DUP", "at": "crates/forge-packs/src/model/support.rs:540", "others": ["crates/forge-tools/src/config/mod.rs:372"], "what": "The syntax of an `audit.effective.at` pointer (JSON-pointer escapes, `-` as append, `{group}` placeholders) is read by hand in two crates: forge-packs code_keys decodes `~1`/`~0` and cuts at `-` or `{`, forge-tools code_place fills placeholders and tests `ends_with(\"/-\")`.", "evidence": "support.rs:544 `let pointer = |p: &str| cut(p.split('/').skip(1).map(|s| s.replace(\"~1\", \"/\").replace(\"~0\", \"~\")));` / config/mod.rs:385-386 `let pointer = fill_pointer(at.pointers.first()?, code, &groups); let value = if pointer.ends_with(\"/-\") {`", "severity": "smell", "input": "a pointer `/tool/ruff/lint/extend-select/-`"}, "why": "read both: support.rs:540-552 and forge-tools config/mod.rs:372-389 each parse the same pointer strings of `pub struct CodeAt { pub pointers: Vec<String> }` (tool_audit.rs:115)"}
+#### 142 set HTTP request read from a stream
+status: multi-differ -> = | findings: [('DUP', 'smell', 'crates/forge-tests/src/http.rs:148')]
+ old: [('crates/forge-tests/src/http.rs:131', 'local')]
+ new: [('crates/forge-tests/src/http.rs:131', 'local'), ('crates/forge-tests/src/http.rs:148', 'copy'), ('crates/forge-tests/src/http.rs:40', 'owner')]
+  owner_now : "crates/forge-tests/src/http.rs:131" -> "crates/forge-tests/src/http.rs:40"
+  owner_should : "forge_tests::http" -> "forge_tests::http::Request::header (drop the user_agent field)"
+ why: two sites answer the User-Agent: http.rs:40 `pub fn header(&self, name: &str) -> Option<&str> { self.headers.iter().find(|(n, _)| n == name)...` and http.rs:148-149 `if name == "user-agent" { request.user_agent = value.to_ascii_lowercase();` inside `fn read_request` (http.rs:131); the recorded difference (lowercased vs as sent) stands
+#### 143 set behaviour policy item of a test
+status: multi-same -> = | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s04_rules/policies.rs:44')]
+ old: [('crates/forge-tests/tests/forge/s04_rules/policies.rs:44', 'local')]
+ new: [('crates/forge-tests/tests/forge/s04_rules/policies.rs:44', 'owner'), ('crates/forge-tests/tests/forge/s04_rules/policies/behaviours.rs:121', 'copy'), ('crates/forge-tests/tests/forge/s04_rules/policies/behaviours.rs:158', 'copy'), ('crates/forge-tests/tests/forge/s04_rules/policies/behaviours.rs:271', 'copy')]
+ why: policies.rs:44 `fn behaviour_policy(behaviour: Value) -> Value { json!({` is the helper; behaviours.rs:121 and :158 `p.pack(&Pack::new("acme").policy( "builds",` and :271 `"builds", json!({` write the whole policy again (per the confirmed DUP finding: the helper fixes `tests`)
+#### 144 set bundled-only sections of a tool file
+status: multi-same -> multi-differ | findings: [('DUP', 'drift', 'crates/forge-tests/tests/forge/s06_tools/support.rs:28')]
+ old: [('crates/forge-tests/tests/forge/s06_tools/support.rs:28', 'owner')]
+ new: [('crates/forge-packs/src/load/support/tool.rs:78', 'owner'), ('crates/forge-tests/tests/forge/s06_tools/support.rs:28', 'copy')]
+  owner_now : "crates/forge-tests/tests/forge/s06_tools/support.rs:28" -> "crates/forge-packs/src/load/support/tool.rs:78"
+  differences : [] -> [{"input": "which sections a project tool file may not hold", "answers": ["crates/forge-packs/src/load/support/tool.rs:81 (06.4, `fn project_sections`): `for section in [\"provision\", \"serve\"]` only", "crates/forge-tests/tests/forge/s06_tools/support.rs:28-37 `bundled_without_provision`: removes `provision`, `serve` and every `operations.*.served`"]}]
+  owner_should : "forge_tests::tests::forge::s06_tools::support" -> "forge_packs::load::support::tool (one list of bundled-only sections); the test helper derives its removal from the loader's refusals, not a list of its own"
+ why: the finding's loader site tool.rs:277 is `fn codes` ("`codes`: the list, each code's first version, and the renames"); the bundled-only rule is tool.rs:76-81 "06.4: a project tool file holds no provision or serve section" `fn project_sections` with `["provision", "serve"]`, while the test helper support.rs:31-37 removes `provision`, `serve` and `op.remove("served")`
+#### 145 set committed project with python and normed
+status: multi-same -> = | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s10_apply.rs:77')]
+ old: [('crates/forge-tests/tests/forge/s10_apply.rs:77', 'local')]
+ new: [('crates/forge-tests/tests/forge/s10_apply.rs:29', 'owner'), ('crates/forge-tests/tests/forge/s10_apply.rs:77', 'copy')]
+  owner_now : "crates/forge-tests/tests/forge/s10_apply.rs:77" -> "crates/forge-tests/tests/forge/s10_apply.rs:29"
+ why: s10_apply.rs:29 `pub(crate) fn fresh() -> Project { let p = Project::new();` and s10_apply.rs:77 `pub(crate) fn served() -> Project { let p = Project::new();` which re-writes fresh()'s body (README, normed pack, commit) instead of calling it (confirmed DUP finding)
+#### 146 set content lint of Advice-prefixed text
+status: multi-differ -> single | findings: [('DRIFT', 'drift', 'spec/04-rules-and-policies.md:98')]
+ old: [('crates/forge-packs/src/load/items.rs:216', 'copy')]
+ new: [('crates/forge-packs/src/load/items.rs:216', 'owner')]
+  differences : [{"input": "a grep enforcement with `says: \"Advice: x\"` in an advice rule", "answers": ["crates/forge-packs/src/load/items.rs:216 lint: reads descriptions only, no warning (04.17 asks for messages too)", "crates/forge-core/src/output.rs:130 agent_text: the agent reads 'Advice: Advice: x'"]}] -> []
+ why: one lint, no second implementation: items.rs:216-217 `for r in items.rules.values() { if r.description.starts_with("Advice") {`; the other answer was spec 04.17 (spec/04-rules-and-policies.md:98 "a `description` or message that starts with `Advice` is reported by the content lints") and the agent text, which lint nothing: the gap (messages unchecked) is this record's DRIFT finding, not a difference between implementations
+#### 147 set gg configured with gg.toml layering and audit
+status: multi-same -> = | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s06_tools/config.rs:319')]
+ old: [('crates/forge-tests/tests/forge/s06_tools/config.rs:319', 'local')]
+ new: [('crates/forge-tests/src/gg.rs:53', 'owner'), ('crates/forge-tests/tests/forge/s06_tools/config.rs:319', 'copy')]
+  owner_now : "crates/forge-tests/tests/forge/s06_tools/config.rs:319" -> "crates/forge-tests/src/gg.rs:53"
+ why: gg.rs:53 `pub fn gg() -> Value { json!({` holds gg's read.lint pattern; config.rs:319 `fn configured_gg(tune) -> Project { let mut tool = forge_tests::gg::gg();` re-types that pattern for its audit report (confirmed DUP finding)
+#### 148 set nothing active at user level
+status: multi-same -> = | findings: [('DUP', 'smell', 'spec/07-decisions.md (07.5)')]
+ old: [('crates/forge-model/src/decisions.rs:104', 'owner')]
+ new: [('crates/forge-model/src/decisions.rs:104', 'delegate'), ('spec/02-packs.md:57', 'owner'), ('spec/04-rules-and-policies.md:377', 'copy'), ('spec/05-norms-capabilities-setups.md:144', 'copy'), ('spec/07-decisions.md:33', 'copy'), ('spec/09-session.md:93', 'copy')]
+  owner_now : "crates/forge-model/src/decisions.rs:104" -> "spec/02-packs.md:57"
+  owner_should : "forge_model::decisions" -> "spec 02.17 (other chapters cite it); code: forge_model::decisions::Decisions::none"
+ why: stated five times: spec/02-packs.md:57 `**02.17** Every pack is a project's: no pack is active at user level`, spec/07-decisions.md:33 `**07.5** At user level there is no forge.yaml, no personal file and no active item (02.17)`, spec/04:377 `**04.89** ... no policy applies at user level`, spec/05:144 `**05.10** The user level writes no norms file`, spec/09:93 `**09.10** ... the user-level entries judge none (02.17)`; code holds it once at decisions.rs:104 `pub fn none() -> Decisions<'static>`
+#### 149 set project with ty unresolved-reference rule
+status: multi-same -> = | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s06_tools/config.rs:17')]
+ old: [('crates/forge-tests/tests/forge/s06_tools/config.rs:17', 'owner')]
+ new: [('crates/forge-tests/tests/forge/s06_tools/config.rs:138', 'copy'), ('crates/forge-tests/tests/forge/s06_tools/config.rs:17', 'owner'), ('crates/forge-tests/tests/forge/s06_tools/config.rs:181', 'copy'), ('crates/forge-tests/tests/forge/s06_tools/config.rs:296', 'copy')]
+ why: config.rs:17 `fn ty_rule_project() -> Project` and three inline copies of the ty rule: config.rs:138 `.rule( "ty",`, :181 `python_with(Pack::new("t").rule( "ty",`, :296 `python_with(Pack::new("t").rule( "ty",`
+#### 150 set pyproject configuring ruff
+status: multi-same -> = | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s10_apply/tools.rs:27')]
+ old: [('crates/forge-tests/tests/forge/s10_apply/tools.rs:27', 'test')]
+ new: [('crates/forge-tests/tests/forge/s10_apply/remove.rs:48', 'copy'), ('crates/forge-tests/tests/forge/s10_apply/remove.rs:61', 'copy'), ('crates/forge-tests/tests/forge/s10_apply/tools.rs:19', 'local'), ('crates/forge-tests/tests/forge/s10_apply/tools.rs:27', 'owner'), ('crates/forge-tests/tests/forge/s10_apply/tour.rs:145', 'copy')]
+ why: tools.rs:27 `const PYPROJECT_RUFF: &str = "[project]\nname = \"shop\"...[tool.ruff]` re-inlined at remove.rs:61 `let pyproject = "[project]\nname = \"shop\"...[tool.ruff]\nline-length =` and tour.rs:145 `p.file("pyproject.toml", "[project]\nname = \"shop\"...`; the requirements text tools.rs:19 `"requests==2.32.5\nruff==0.8.0\n"` is repeated at remove.rs:48
+#### 151 set python project asking the type service (no-str-upper)
+status: multi-same -> = | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s06_tools/servers.rs:13')]
+ old: [('crates/forge-tests/tests/forge/s06_tools/servers.rs:13', 'local')]
+ new: [('crates/forge-tests/tests/forge/s06_tools/servers.rs:13', 'owner'), ('crates/forge-tests/tests/forge/s06_tools/servers.rs:641', 'copy')]
+ why: servers.rs:13 `fn typed_project() -> Project` declares the rule (servers.rs:16 `"no-str-upper",`); s06_124_d at servers.rs:641 re-types it (servers.rs:645 `"no-str-upper",`)
+#### 152 set rule running ruff lint whole and files
+status: multi-same -> = | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s06_tools/servers.rs:376')]
+ old: [('crates/forge-tests/tests/forge/s06_tools/servers.rs:376', 'local')]
+ new: [('crates/forge-tests/tests/forge/s06_tools/servers.rs:376', 'owner'), ('crates/forge-tests/tests/forge/s06_tools/servers.rs:435', 'copy'), ('crates/forge-tests/tests/forge/s06_tools/servers.rs:451', 'copy')]
+ why: servers.rs:376 `fn ruff_lint_rule()` (`"enforce": [{"run": {"phase": "lint", "whole": {"tool": "ruff", "op": "lint", "args": ["."]},` at :380); s06_155_e (:435) re-types it at :440 `"whole": {"tool": "ruff", "op": "lint", "args": [".", "--select", "F"]}` and s06_51_a (:451) at :456 `"whole": {"shell": "{op:ruff/lint} .", ...}`
+#### 153 set sandbox without git
+status: multi-same -> = | findings: [('DUP', 'smell', 'crates/forge-tests/src/project.rs:64')]
+ old: [('crates/forge-tests/src/project.rs:64', 'owner')]
+ new: [('crates/forge-tests/src/project.rs:64', 'copy'), ('crates/forge-tests/src/state.rs:77', 'owner')]
+  owner_now : "crates/forge-tests/src/project.rs:64" -> "crates/forge-tests/src/state.rs:77"
+  owner_should : "forge_tests::project" -> "forge_tests::state config_root (project.rs uses it)"
+ why: the config directory is named twice: state.rs:77-78 `pub fn config_root(&self) -> PathBuf { self.sandbox().join("config/forge")` and project.rs:64 `pub fn without_git()` writing project.rs:78 `crate::http::write_mirror_config(&physical.join("config/forge"), ...)`
+#### 154 set servers the type service runs (ping)
+status: multi-same -> = | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s06_tools/servers.rs:152')]
+ old: [('crates/forge-tests/tests/forge/s06_tools/servers.rs:152', 'local')]
+ new: [('crates/forge-tests/tests/forge/s06_tools/servers.rs:152', 'owner'), ('crates/forge-tests/tests/forge/s06_tools/servers.rs:579', 'copy')]
+ why: servers.rs:152-154 `fn running_servers(sock)`: `ask_socket(sock, &[r#"{"op":"ping"}"#]).remove(0); status["status"]["servers"].as_object()`; s06_133_a (servers.rs:579) parses it again at :599-600 `let status = ask_socket(&sock, &[r#"{"op": "ping"}"#]); let servers = status[0]["status"]["servers"].as_object()`
+#### 155 set terminal process finished
+status: multi-differ -> = | findings: [('DUP', 'drift', 'crates/forge-tests/src/terminal.rs:215')]
+ old: [('crates/forge-tests/src/terminal.rs:207', 'owner')]
+ new: [('crates/forge-tests/src/process.rs:125', 'delegate'), ('crates/forge-tests/src/run.rs:150', 'delegate'), ('crates/forge-tests/src/run.rs:173', 'owner'), ('crates/forge-tests/src/terminal.rs:207', 'copy')]
+  owner_now : "crates/forge-tests/src/terminal.rs:207" -> "crates/forge-tests/src/run.rs:173"
+  owner_should : "forge_tests::terminal" -> "forge_tests::run::exit_code (128 + signal), used by Terminal::finish too"
+ why: two answers for a run's code: run.rs:173 `pub(crate) fn exit_code(status: std::process::ExitStatus) -> i32` (128 + signal, used by run_command and Running) and terminal.rs:207/215 `pub fn finish(mut self) -> Run` with `let code = i32::try_from(status.exit_code()).unwrap_or(i32::MAX);` (portable_pty's code); the recorded difference (SIGINT: 130 vs pty code) stands
+#### 156 set test TODO message
+status: multi-same -> = | findings: [('DUP', 'drift', 'crates/forge-tests/src/fixtures.rs:260')]
+ old: [('crates/forge-tests/src/fixtures.rs:260', 'owner')]
+ new: [('crates/forge-tests/src/fixtures.rs:251', 'owner'), ('crates/forge-tests/src/fixtures.rs:260', 'copy')]
+  owner_now : "crates/forge-tests/src/fixtures.rs:260" -> "crates/forge-tests/src/fixtures.rs:251"
+ why: the text is written twice: fixtures.rs:251-252 `pub const TODO_RULE: &str = r#" description: No TODO left in code.` and fixtures.rs:260 `pub const TODO_MSG: &str = "No TODO left in code.";` (NOTE_MSG :272 and SHIPIT_REASON :286 are the same pattern for other texts, kept in this record's finding)
+#### 157 set test of spec 05.48
+status: multi-same -> single | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:465')]
+ old: [('crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:456', 'test')]
+ new: [('crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:456', 'test')]
+ why: status corrected to single: the duplicate is the capability-log parsing (selection.rs:465 `log.lines().filter(|l| l.contains("\tdecision\t"))`, selector.rs:242 `pub fn decisions(log: &str)`, capabilities.rs:363 `l.split('\t').skip(2)`), a helper concept; only selection.rs:456 `fn s05_48_each_decision_is_one_capability_log_line` holds 05.48
+#### 158 set test of spec 06.110
+status: multi-same -> single | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s06_tools/audit.rs:171'), ('LIT', 'smell', 'crates/forge-tests/tests/forge/s06_tools/audit.rs:171')]
+ old: [('crates/forge-tests/tests/forge/s06_tools/audit.rs:171', 'test')]
+ new: [('crates/forge-tests/tests/forge/s06_tools/audit.rs:171', 'test')]
+ why: status corrected to single: the duplicate is the debug-log setup (servers.rs:420/472/491 and steps.rs:304 `let log = p.tmp().join("forge-debug.log"); p.env("FORGE_DEBUG", ...)`), a helper concept; only audit.rs:171 `fn s06_110_b_an_audit_asks_the_running_server_its_cases` holds 06.110
+#### 159 set test of spec 06.122
+status: multi-same -> single | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s06_tools/servers.rs:94')]
+ old: [('crates/forge-tests/tests/forge/s06_tools/servers.rs:89', 'test')]
+ new: [('crates/forge-tests/tests/forge/s06_tools/servers.rs:89', 'test')]
+ why: status corrected to single: the duplicate is how the server log is found (servers.rs:94 `fs::read_dir(p.repo_state())`, :662 `p.state_root().join(p.repo_id())`, :942 `p.repo_state().join("types.log")`), a helper concept; only servers.rs:89 `fn s06_122_a_server_logs_under_the_state_root...` holds 06.122
+#### 160 set test of spec 06.137
+status: multi-same -> single | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s06_tools/servers.rs:606')]
+ old: [('crates/forge-tests/tests/forge/s06_tools/servers.rs:606', 'test')]
+ new: [('crates/forge-tests/tests/forge/s06_tools/servers.rs:606', 'test')]
+ why: status corrected to single: the duplicate is the LSP setup shared with s06_133_a (servers.rs:579), a fixture concept; only servers.rs:606 `fn s06_137_a_restarted_server_is_shown_the_documents_its_clients_have_open` holds 06.137
+#### 161 set test of spec 06.27
+status: multi-same -> single | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s06_tools/resolution.rs:276')]
+ old: [('crates/forge-tests/tests/forge/s06_tools/resolution.rs:276', 'test')]
+ new: [('crates/forge-tests/tests/forge/s06_tools/resolution.rs:276', 'test')]
+ why: status corrected to single: the duplicate is the inline gg setup that resolution.rs:8 `fn with_tool(tool)` already gives, a fixture concept; only resolution.rs:276 `fn s06_27_notes_name_the_substitute_that_runs` holds 06.27
+#### 162 set test of spec 06.44
+status: multi-same -> single | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s06_tools/invocation.rs:8')]
+ old: [('crates/forge-tests/tests/forge/s06_tools/invocation.rs:8', 'test')]
+ new: [('crates/forge-tests/tests/forge/s06_tools/invocation.rs:8', 'test')]
+ why: status corrected to single: the duplicate is the inline project setup (resolution.rs:8 `fn with_tool`, versions.rs:8 `fn with`, support.rs:93 `fn out_project`), a fixture concept; only invocation.rs:8 `fn s06_44_an_invocation_gets_no_color_and_the_tools_env` holds 06.44
+#### 163 set test of spec 06.47
+status: multi-same -> single | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s06_tools/invocation.rs:59')]
+ old: [('crates/forge-tests/tests/forge/s06_tools/invocation.rs:59', 'test')]
+ new: [('crates/forge-tests/tests/forge/s06_tools/invocation.rs:59', 'test')]
+ why: status corrected to single: the duplicate is the inline setup resolution.rs:8 `fn with_tool` gives, a fixture concept; only invocation.rs:59 `fn s06_47_a_usage_error_is_a_note_and_no_finding` holds 06.47
+#### 164 set test of spec 06.48
+status: multi-same -> single | findings: [('ERR', 'smell', 'crates/forge-tests/tests/forge/s06_tools/invocation.rs:79'), ('DUP', 'smell', 'crates/forge-tests/tests/forge/s06_tools/invocation.rs:79')]
+ old: [('crates/forge-tests/tests/forge/s06_tools/invocation.rs:79', 'test')]
+ new: [('crates/forge-tests/tests/forge/s06_tools/invocation.rs:79', 'test')]
+ why: status corrected to single: the duplicate is the inline setup resolution.rs:8 `fn with_tool` gives, a fixture concept; only invocation.rs:79 `fn s06_48_a_stdin_operation_is_never_a_usage_error` holds 06.48
+#### 165 set test of spec 06.72
+status: multi-same -> single | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s06_tools/reading.rs:33')]
+ old: [('crates/forge-tests/tests/forge/s06_tools/reading.rs:33', 'test')]
+ new: [('crates/forge-tests/tests/forge/s06_tools/reading.rs:33', 'test')]
+ why: status corrected to single: the duplicate is the inline gg setup and reader regex (resolution.rs:8 `fn with_tool`, gg.rs:108 `pub fn out_reader()`), a fixture concept; only reading.rs:33 `fn s06_72_a_shared_reader_runs_once...` holds 06.72
+#### 166 set test of spec 06.74
+status: multi-same -> single | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s06_tools/reading.rs:140')]
+ old: [('crates/forge-tests/tests/forge/s06_tools/reading.rs:140', 'test')]
+ new: [('crates/forge-tests/tests/forge/s06_tools/reading.rs:140', 'test')]
+ why: status corrected to single: the duplicate is the note lookup run.rs:353 `pub fn has_note_with(&self, kind, text)`, a helper concept; only reading.rs:140 `fn s06_74_output_matching_skips_is_a_machine_note` holds 06.74
+#### 167 set test of spec 06.83
+status: multi-same -> single | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s06_tools/reading.rs:340')]
+ old: [('crates/forge-tests/tests/forge/s06_tools/reading.rs:340', 'test')]
+ new: [('crates/forge-tests/tests/forge/s06_tools/reading.rs:340', 'test')]
+ why: status corrected to single: the duplicate is the inline setup resolution.rs:8 `fn with_tool` gives, a fixture concept; only reading.rs:340 `fn s06_83_a_rerun_attribution_drops_what_the_base_also_had_by_key` holds 06.83
+#### 168 set test of spec 06.86
+status: multi-same -> single | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s06_tools/provisioning.rs:91')]
+ old: [('crates/forge-tests/tests/forge/s06_tools/provisioning.rs:91', 'test')]
+ new: [('crates/forge-tests/tests/forge/s06_tools/provisioning.rs:91', 'test')]
+ why: status corrected to single: the duplicate is the tool-dir listing re-written in s06_88 (provisioning.rs:125), a helper concept; only provisioning.rs:91 `fn s06_86_concurrent_processes_install_a_pin_once` holds 06.86
+#### 169 set test of spec 08.17
+status: multi-same -> single | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s08_runs/change.rs:441')]
+ old: [('crates/forge-tests/tests/forge/s08_runs/change.rs:441', 'test')]
+ new: [('crates/forge-tests/tests/forge/s08_runs/change.rs:441', 'test')]
+ why: status corrected to single: the duplicate is the path mapping run.rs:385 `pub fn finding_paths(&self, rule)`, a helper concept; only change.rs:441 `fn s08_17_a_branch_finding_about_a_file_the_run_did_not_change_is_dropped` holds 08.17
+#### 170 set test of spec 08.23
+status: multi-same -> single | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s08_runs/steps.rs:133')]
+ old: [('crates/forge-tests/tests/forge/s08_runs/steps.rs:133', 'test')]
+ new: [('crates/forge-tests/tests/forge/s08_runs/steps.rs:133', 'test')]
+ why: status corrected to single: the duplicate is the path mapping run.rs:385 `pub fn finding_paths(&self, rule)`, a helper concept; only steps.rs:133 `fn s08_23_a_files_action_gets_the_changed_files_in_scope` holds 08.23
+#### 171 set test of spec 09.37
+status: multi-same -> single | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s09_session/turn.rs:51')]
+ old: [('crates/forge-tests/tests/forge/s09_session/turn.rs:48', 'test')]
+ new: [('crates/forge-tests/tests/forge/s09_session/turn.rs:48', 'test')]
+ why: status corrected to single: turn.rs:48 `fn s09_37_opening_a_turn_resets_the_stop_record` uses the 3-blocks budget (turn.rs:51) as a means; stop.rs:85 (s09_73) pins the budget itself, a different item; only s09_37 holds 09.37
+#### 172 set test of spec 10.27
+status: multi-same -> single | findings: [('DUP', 'drift', 'crates/forge-tests/tests/forge/s10_apply/entries.rs:236')]
+ old: [('crates/forge-tests/tests/forge/s10_apply/entries.rs:229', 'test')]
+ new: [('crates/forge-tests/tests/forge/s10_apply/entries.rs:229', 'test')]
+ why: status corrected to single: entries.rs:229 `fn s10_27_each_command_is_the_hook_wrapper` is the one test; its finding is that the expectation (entries.rs:221 `fn wrapper(event, user)`, entries.rs:236 `let script = format!(`) mirrors the product's escaping (forge-app host/hooks.rs:122 `fn wrapper(level, hook)`), not a second test of 10.27
+#### 173 set test of spec 06.104
+status: multi-same -> multi-same | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s06_tools/audit.rs:45')]
+ old: [('crates/forge-tests/tests/forge/s06_tools/audit.rs:45', 'test')]
+ new: [('crates/forge-tests/tests/forge/s06_tools/audit.rs:113', 'test'), ('crates/forge-tests/tests/forge/s06_tools/audit.rs:45', 'test')]
+ why: second test of the same behaviour added: audit.rs:45 `fn s06_104_an_audit_is_reported_by_status_for_each_tool_enforcement() { let p = audited(matching(), "line-length = 100\n");` and audit.rs:113 `fn s06_111_a_every_match_reported_and_no_no_match_is_satisfied() { let p = audited(matching(), "line-length = 100\n");` build the same project and s06_111_a asserts a superset
+#### 174 set test of spec 06.28
+status: multi-same -> multi-same | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s06_tools/resolution.rs:293')]
+ old: [('crates/forge-tests/tests/forge/s06_tools/resolution.rs:293', 'test')]
+ new: [('crates/forge-tests/tests/forge/s06_tools/resolution.rs:293', 'test'), ('crates/forge-tests/tests/forge/s06_tools/versions.rs:59', 'test')]
+ why: second test of the same behaviour added: resolution.rs:293 `fn s06_28_an_uncovered_version_with_uncovered_absent_is_not_covered` and versions.rs:59 `fn s06_36_a_call_on_an_uncovered_version_is_refused` assert the same note, s06_28 with `version.uncovered: absent` and s06_36 without
+#### 175 set test of spec 08.4
+status: multi-same -> multi-same | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s08_runs/change.rs:73')]
+ old: [('crates/forge-tests/tests/forge/s08_runs/change.rs:73', 'test')]
+ new: [('crates/forge-tests/tests/forge/s08_runs/change.rs:73', 'test'), ('crates/forge-tests/tests/forge/s08_runs/steps.rs:722', 'test')]
+ why: second test of the same behaviour added: change.rs:73 `fn s08_4_check_needs_no_record() { let p = grep_project(&[]);` and steps.rs:722 `fn s08_49_in_the_full_report_every_candidate_counts() { let p = grep_project(&[]);` build the same project and both assert exit 1 with a finding at app.txt
+#### 176 set test of spec 09.111
+status: multi-same -> multi-same | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s09_session/state.rs:139')]
+ old: [('crates/forge-tests/tests/forge/s09_session/state.rs:139', 'test')]
+ new: [('crates/forge-tests/tests/forge/s09_session/entries.rs:51', 'test'), ('crates/forge-tests/tests/forge/s09_session/state.rs:139', 'test')]
+ why: second test of the same behaviour added: state.rs:139 `fn s09_111_only_the_bash_pre_tool_entry_fails_closed` and s09_1's table entries.rs:51 `row(("PreToolUse", Some("Bash"), "pre-tool", 180, Some("block"), false)),` next to `row(("PreToolUse", Some("*"), "pre-tool", 180, None, false))` both pin onFailure: block on the Bash entry only
+#### 177 set test of spec 10.72
+status: multi-same -> multi-same | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s10_apply/remove.rs:204')]
+ old: [('crates/forge-tests/tests/forge/s10_apply/remove.rs:204', 'test')]
+ new: [('crates/forge-tests/tests/forge/s10_apply/remove.rs:204', 'test'), ('crates/forge-tests/tests/forge/s12_distribution/launcher.rs:147', 'test')]
+ why: second test of the same behaviour added: remove.rs:204 `fn s10_72_the_launcher_never_reads_the_user_record` and launcher.rs:147 `fn s12_30_the_user_lock_pins_nothing` pin the same behaviour, one by text absence, one by the launcher stub
+#### 178 set three python units with gg out logging run dirs
+status: multi-same -> = | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s08_runs/steps.rs:190'), ('SIZE', 'smell', 'crates/forge-tests/tests/forge/s08_runs/steps.rs:190')]
+ old: [('crates/forge-tests/tests/forge/s08_runs/steps.rs:190', 'local')]
+ new: [('crates/forge-tests/src/gg.rs:53', 'glue'), ('crates/forge-tests/tests/forge/s08_runs/steps.rs:190', 'owner'), ('crates/forge-tests/tests/forge/s08_runs/steps.rs:265', 'copy')]
+ why: steps.rs:190 `fn units_project(apart: &[&str], files: bool) -> (Project, PathBuf)` and s08_67_e at steps.rs:265 ("gg's `out` takes the rule's files (`files: scope`) and greps TODO") each re-type gg's reader that gg.rs:53 `pub fn gg() -> Value` already declares (confirmed DUP finding)
+#### 179 set whether a rule's first enforcement is in effect
+status: multi-same -> = | findings: [('DUP', 'smell', 'crates/forge-tests/tests/forge/s04_rules/rules/tool_keys.rs:27')]
+ old: [('crates/forge-tests/tests/forge/s04_rules/rules/tool_keys.rs:27', 'local')]
+ new: [('crates/forge-tests/tests/forge/s04_rules/rules/fix_tests.rs:133', 'copy'), ('crates/forge-tests/tests/forge/s04_rules/rules/tool_keys.rs:27', 'owner')]
+ why: tool_keys.rs:27-28 `fn first_enforced(p, rule) -> bool { status_entry(p, "rules", rule)["enforcements"][0]["enforced"] == json!(true)` and fix_tests.rs:133 `let entry = status_entry(&p, "rules", "acme/marker");` reading the same `enforcements` path inline

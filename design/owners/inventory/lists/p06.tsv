@@ -1,0 +1,132 @@
+id	file	line	end	label	role	vis	code_lines	in_callers	uncalled
+1323	crates/forge-check/src/run/added.rs	16	19	Check::formatted_added	product	pub(super)	4	1	false
+1324	crates/forge-check/src/run/added.rs	23	36	Check::formatted_lines	product		14	1	false
+1325	crates/forge-check/src/run/added.rs	39	63	Check::format_filters	product		25	1	false
+1326	crates/forge-check/src/run/base.rs	18	37	Check::branch_coverage	product	pub(super)	20	1	false
+1327	crates/forge-check/src/run/base.rs	42	104	Check::compare_with_base	product	pub(super)	63	1	false
+1328	crates/forge-check/src/run/base.rs	107	129	Check::base_tree	product		23	1	false
+1329	crates/forge-check/src/run/base.rs	134	150	Check::compare_keyed	product		17	1	false
+1330	crates/forge-check/src/run/base.rs	153	184	Check::rerun_at_base	product		30	2	false
+1331	crates/forge-check/src/run/base.rs	190	205	shown	product		16	2	false
+1332	crates/forge-check/src/run/base.rs	208	217	overlay	product		10	1	false
+1333	crates/forge-check/src/run/base.rs	220	225	branch_based	product		6	1	false
+1334	crates/forge-check/src/run/base.rs	228	238	only_the_runs	product	pub(super)	11	1	false
+1335	crates/forge-check/src/run/base.rs	242	257	mapped_are_the_changes	product	pub(super)	16	1	false
+1336	crates/forge-check/src/run/base.rs	260	263	not_compared	product		4	2	false
+1337	crates/forge-check/src/run/base.rs	267	274	compared	product		8	1	false
+1338	crates/forge-check/src/run/base.rs	279	281	keeps_absent	product		3	1	false
+1339	crates/forge-check/src/run/base.rs	288	296	branch_stood_in	product	pub(super)	9	1	false
+1340	crates/forge-check/src/run/finish.rs	19	105	Check::finish	product	pub(super)	84	0	false
+1341	crates/forge-check/src/run/finish.rs	109	120	Check::hints	product		12	1	false
+1342	crates/forge-check/src/run/finish.rs	125	143	attribute	product		18	1	false
+1343	crates/forge-check/src/run/finish.rs	146	156	not_applicable	product		11	1	false
+1344	crates/forge-check/src/run/finish.rs	164	185	elsewhere	product		21	1	false
+1345	crates/forge-check/src/run/jobs.rs	25	77	Check::tool_job	product		49	1	false
+1346	crates/forge-check/src/run/jobs.rs	81	102	Check::fix_job	product	pub(super)	22	1	false
+1347	crates/forge-check/src/run/jobs.rs	106	136	Check::enforcement_job	product	pub(super)	30	1	false
+1348	crates/forge-check/src/run/jobs.rs	139	145	Check::grep_job	product		7	1	false
+1349	crates/forge-check/src/run/jobs.rs	148	162	Check::ast_grep_job	product		15	1	false
+1350	crates/forge-check/src/run/jobs.rs	166	205	Check::run_job	product		39	2	false
+1351	crates/forge-check/src/run/jobs.rs	209	222	Check::files_job	product		14	1	false
+1352	crates/forge-check/src/run/jobs.rs	225	230	Check::without_prose	product		6	1	false
+1353	crates/forge-check/src/run/jobs.rs	234	270	Check::run_mode	product		37	1	false
+1354	crates/forge-check/src/run/jobs.rs	274	293	matches_patterns	product		20	2	false
+1355	crates/forge-check/src/run/jobs.rs	296	299	keys_job	product		4	1	false
+1356	crates/forge-check/src/run/jobs.rs	317	319	UnitJobs::lint_only	product		3	3	false
+1357	crates/forge-check/src/run/jobs.rs	322	341	UnitJobs::planned	product		20	3	false
+1358	crates/forge-check/src/run/jobs.rs	365	368	KindJob::due_with	product		4	2	false
+1359	crates/forge-check/src/run/jobs.rs	371	373	KindJob::skipped	product		3	2	false
+1360	crates/forge-check/src/run/jobs.rs	377	385	work_of	product		9	1	false
+1361	crates/forge-check/src/run/plan.rs	22	68	Check::prepare	product	pub(super)	47	0	false
+1362	crates/forge-check/src/run/plan.rs	71	73	Check::selected	product	pub(super)	3	2	false
+1363	crates/forge-check/src/run/plan.rs	76	90	Check::scratch_codes	product		15	1	false
+1364	crates/forge-check/src/run/plan.rs	93	107	Check::files_in_scope	product	pub(super)	15	2	false
+1365	crates/forge-check/src/run/plan.rs	110	116	Check::deleted_in_scope	product	pub(super)	7	2	false
+1366	crates/forge-check/src/run/plan.rs	120	122	advice_skipped	product		3	1	false
+1367	crates/forge-check/src/run/plan.rs	127	138	scratch_run_codes	product		12	1	false
+1368	crates/forge-check/src/run/plan.rs	141	148	scratch_lint_tool	product		8	1	false
+1369	crates/forge-check/src/run/plan.rs	151	157	gate	product		7	1	false
+1370	crates/forge-check/src/run/steps.rs	27	59	Check::steps	product	pub(super)	33	1	false
+1371	crates/forge-check/src/run/steps.rs	63	100	Check::run_step_groups	product		38	1	false
+1372	crates/forge-check/src/run/steps.rs	104	146	Check::run_step	product		42	1	false
+1373	crates/forge-check/src/run/steps.rs	151	221	Check::share_runs	product		70	1	false
+1374	crates/forge-check/src/run/steps.rs	224	239	Check::settle	product	pub(super)	16	0	false
+1375	crates/forge-check/src/run/steps.rs	243	254	Check::step_blocks	product		12	1	false
+1376	crates/forge-check/src/run/steps.rs	259	277	runs_as	product		17	1	false
+1377	crates/forge-check/src/run/steps.rs	280	291	take_rewrites	product		12	1	false
+1378	crates/forge-check/src/run/unit_data.rs	16	46	Check::unit_data	product	pub(super)	30	1	false
+1379	crates/forge-check/src/run/unit_data.rs	49	57	Check::dependencies	product	pub(super)	9	2	false
+1380	crates/forge-check/src/run/unit_data.rs	61	65	Check::project_units	product		5	1	false
+1381	crates/forge-check/src/run/unit_data.rs	68	82	Check::unit_listing	product		15	1	false
+1382	crates/forge-check/src/run/unit_data.rs	86	118	Check::roles_for	product		33	1	false
+1383	crates/forge-check/src/run/unit_data.rs	122	127	pack_of	product		6	1	false
+1384	crates/forge-check/src/run/unit_data.rs	130	132	shell_roles	product		3	1	false
+1385	crates/forge-check/src/run/unit_data.rs	135	137	needs_unit_data	product		3	1	false
+1417	crates/forge-cli/src/cli.rs	271	273	Command::renders_a_report	product	pub(crate)	3	1	false
+1418	crates/forge-cli/src/cli.rs	276	285	Command::at_user_level	product	pub(crate)	10	1	false
+1419	crates/forge-cli/src/code.rs	7	14	registry	product	pub(crate)	8	1	false
+1420	crates/forge-cli/src/internal.rs	18	40	run	product	pub(crate)	22	1	false
+1421	crates/forge-cli/src/internal.rs	44	57	call	product		14	1	false
+1422	crates/forge-cli/src/main.rs	33	37	main	product		5	0	false
+1423	crates/forge-cli/src/main.rs	40	45	program	product		6	1	false
+1424	crates/forge-cli/src/main.rs	48	50	is_hook	product		3	1	false
+1425	crates/forge-cli/src/main.rs	52	54	say	product		3	3	false
+1426	crates/forge-cli/src/main.rs	57	69	cpu_ms	product		13	1	false
+1427	crates/forge-cli/src/main.rs	71	91	run	product		21	1	false
+1428	crates/forge-cli/src/main.rs	93	155	run_in	product		55	1	false
+1429	crates/forge-cli/src/main.rs	158	172	usage	product		15	1	false
+1430	crates/forge-cli/src/main.rs	175	184	render	product		10	2	false
+1431	crates/forge-cli/src/main.rs	186	192	target	product		7	1	false
+1432	crates/forge-cli/src/main.rs	194	196	render_as	product		3	1	false
+1433	crates/forge-cli/src/main.rs	199	260	command	product		61	1	false
+1434	crates/forge-cli/src/main.rs	263	270	stdin_request	product		8	3	false
+1435	crates/forge-cli/src/main.rs	273	280	hook_call	product		8	1	false
+1436	crates/forge-cli/src/terminal.rs	18	22	hold	product	pub(crate)	5	1	false
+1437	crates/forge-cli/src/terminal.rs	25	35	release	product	pub(crate)	11	1	false
+1438	crates/forge-cli/src/terminal.rs	38	49	held	product		12	2	false
+1439	crates/forge-cli/src/terminal.rs	52	54	person_lines	product	pub(crate)	3	2	false
+1440	crates/forge-cli/src/terminal.rs	61	67	Std::print	product		7	2	false
+1441	crates/forge-cli/src/terminal.rs	69	74	Std::tell	product		6	0	false
+1442	crates/forge-cli/src/terminal.rs	82	86	Console::read_line	product		5	1	false
+1443	crates/forge-cli/src/terminal.rs	88	92	Console::show	product		5	1	false
+1444	crates/forge-cli/src/terminal.rs	96	98	Console::tour	product		3	0	false
+1445	crates/forge-cli/src/terminal.rs	100	106	Console::terminal	product		7	0	false
+1446	crates/forge-cli/src/terminal.rs	108	138	Console::ask	product		31	0	false
+1447	crates/forge-cli/src/terminal.rs	143	155	without_echo	product		13	0	false
+1448	crates/forge-cli/src/terminal.rs	158	160	without_echo	product		3	0	false
+1449	crates/forge-cli/src/tour.rs	86	108	Screen::open	product	pub(crate)	23	1	false
+1450	crates/forge-cli/src/tour.rs	110	118	Screen::depth	product		9	0	false
+1451	crates/forge-cli/src/tour.rs	121	127	Screen::pack_bind	product		7	6	false
+1452	crates/forge-cli/src/tour.rs	129	131	Screen::rule_bind	product		3	2	false
+1453	crates/forge-cli/src/tour.rs	134	136	Screen::front	product		3	3	false
+1454	crates/forge-cli/src/tour.rs	138	140	Screen::files_front	product		3	3	false
+1455	crates/forge-cli/src/tour.rs	142	164	Screen::rows	product		23	2	false
+1456	crates/forge-cli/src/tour.rs	167	173	Screen::reachable	product		7	1	false
+1457	crates/forge-cli/src/tour.rs	175	193	Screen::focus_on	product		19	6	false
+1458	crates/forge-cli/src/tour.rs	195	214	Screen::go_front	product		20	1	false
+1459	crates/forge-cli/src/tour.rs	216	227	Screen::mv	product		12	1	false
+1460	crates/forge-cli/src/tour.rs	230	256	Screen::confirm	product		26	1	false
+1461	crates/forge-cli/src/tour.rs	259	270	Screen::rest	product		12	0	false
+1462	crates/forge-cli/src/tour.rs	272	335	Screen::key	product		64	0	false
+1463	crates/forge-cli/src/tour.rs	338	354	Screen::run	product		17	0	false
+1464	crates/forge-cli/src/tour.rs	356	360	Screen::draw	product		5	4	false
+1465	crates/forge-cli/src/tour.rs	362	384	Screen::frame	product		23	1	false
+1466	crates/forge-cli/src/tour.rs	386	400	Screen::progress	product		15	1	false
+1467	crates/forge-cli/src/tour.rs	402	428	Screen::sidebar	product		27	1	false
+1468	crates/forge-cli/src/tour.rs	430	528	Screen::row_line	product		99	1	false
+1469	crates/forge-cli/src/tour.rs	530	628	Screen::main	product		99	1	false
+1470	crates/forge-cli/src/tour.rs	630	646	Screen::choices	product		17	1	false
+1471	crates/forge-cli/src/tour.rs	648	654	Screen::keys	product		7	0	false
+1472	crates/forge-cli/src/tour.rs	658	678	Screen::rules	product		20	0	false
+1473	crates/forge-cli/src/tour.rs	680	689	Screen::files	product		10	0	false
+1474	crates/forge-cli/src/tour.rs	691	696	Screen::tools	product		6	0	false
+1475	crates/forge-cli/src/tour.rs	698	703	Screen::tool	product		6	0	false
+1476	crates/forge-cli/src/tour.rs	707	713	Screen::drop	product		7	0	false
+1477	crates/forge-cli/src/tour.rs	717	725	tool_look	product		9	2	false
+1478	crates/forge-cli/src/tour.rs	727	733	index	product		7	1	false
+1479	crates/forge-cli/src/tour.rs	735	741	bind_of	product		7	1	false
+1480	crates/forge-cli/src/tour.rs	743	749	short	product		7	2	false
+1481	crates/forge-cli/src/tour.rs	751	757	colour	product		7	1	false
+1482	crates/forge-cli/src/tour.rs	759	764	yes_label	product		6	1	false
+1483	crates/forge-cli/src/tour.rs	766	771	no_label	product		6	1	false
+1484	crates/forge-cli/src/tour.rs	774	781	fit	product		8	1	false

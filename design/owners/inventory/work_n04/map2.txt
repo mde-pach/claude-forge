@@ -1,0 +1,486 @@
+audit of a rule's tool check | Whether the project's tool, as configured, reports what an active rule expects of it: the audit run per rule, tool and unit (06.104-06.112).
+  Audits: whether the project's tool, as configured, reports what a rule expects
+  audits of active rules' tool enforcements
+  audit of one rule's tool check
+  a rule's tool check under audit
+  what audits run with
+  06.104 where audits run
+audit status of a rule in a unit | The audit verdict of one rule's tool check in one unit (satisfied, unsatisfied, unavailable, refused, unreadable).
+  audit status of a rule in a unit
+  audit status of one unit
+  audit status per rule and tool
+  audit status of a rule's test runs
+  audit status of unreadable output
+what a rule expects of a tool | The codes a rule expects its tool to report, and the expectation of each audit test case.
+  what a rule expects of a tool
+  expectation of an audit test
+codes on in an effective-config text | The codes a tool's printed effective configuration switches on, read by the audit's reading of it.
+  codes on in an effective-config text
+  codes on in an operation's text
+  how an audit reads codes on
+  whether expected codes are on in effective config
+  06.108 effective reading of a code
+skip of an audit report a hit matches | The audit skip a hit or diagnostic matches, which makes it not count.
+  skip of an audit report a hit matches
+  audit skip a diagnostic matches
+  audit skip
+  06.112 audit skipped without match test
+unsatisfied text for a code not on | The text an audit shows for an expected code that is not on.
+  unsatisfied text for a code not on
+audit test run read | The hits one audit test run gave, read by the audit's reader.
+  audit test run read
+  hits of one audit run
+  audit reader
+  06.110 audit output reading
+text cut to the audit excerpt length | A text on one line, cut to 60 characters, for an audit's display.
+  cut
+audit test files of a rule case | The files written into the working tree for an audit test case (names, places, text), and their removal.
+  audit cases handed to the tool and run
+  audit test file names and places
+  text of a rule case
+  files written for an audit test
+  writing one audit file
+  removing audit files
+  how an audit test is handed to the tool
+  audit example of its file form
+  06.109 audit examples
+temporary files written into the working tree | Files Forge writes into the repository's working tree for a run and removes after it.
+  temporary files written into the working tree
+operation an audit runs | The tool operation an audit runs and its binding with arguments.
+  operation an audit runs
+  binding an audit operation
+  binding an operation with arguments
+  tool audit operation
+whether a tool applies in a unit | Where a tool (and its audit) applies: the units its `applies` section holds.
+  whether an audited tool applies in a unit
+  whether a tool applies in a unit
+  where a tool applies
+  where a tool's audit applies
+  06.105 units an audit runs in
+plain-sources unit of a tool's audit | The unit of plain sources an audit runs in when a tool has no project unit.
+  plain-sources unit
+  plain-sources unit of a tool's audit
+tool audit | The `audit` section of a tool file: operation, reader, skips, examples, code places.
+  tool audit
+  code placements of a tool's audit
+public surface of forge-tools | What forge-tools makes `pub`, and which of it other crates use.
+  public surface of forge-tools
+  public surface of consts
+  public path of an item of forge-tools
+module dependency direction | Which modules of a crate may use which (no cycles inside a crate).
+  module dependency direction in forge-tools::(root)
+  module dependency direction in forge-check::exec
+list form of an include | Whether an include's `list` flag writes the layer as a list or a single path.
+  ListForm::of
+config file a tool run is given | The config file an invocation in a directory is given: the personal layer when one applies, else Forge's layer where the project has none.
+  run_layer
+  config file a tool run is given
+Forge's layer path of an include tool | Forge's config layer (`.forge/tools/<file>`) of a tool layered by `include`.
+  forge_layer
+  Forge's layer path of an include tool
+personal layer of a directory | The personal config layer that applies to an invocation in a directory, when its file exists.
+  personal_layer
+  06.66 personal layer of a directory
+  06.45 personal layer argument
+  root personal layers that exist
+  root personal layer as the session is told
+whether two include paths name the same file | Whether two include paths name the same file, written with or without `./`.
+  same_path
+whether a config value holds what Forge recorded | Whether a found config value holds the value Forge recorded at a key (the same value, or a list or string naming an include path).
+  holds
+tool config load issue | A tool's config section that cannot be used: no dialect, no code or options place, an unplaceable pointer, invalid text.
+  tool has no config dialect
+  tool file names no code place
+  tool file names no options place
+  config pointer unplaceable
+  tool config text invalid
+merge of config values | Two config values merged: objects deeply, arrays joined with each item once.
+  merge
+config place of a code | Where in a tool's config a rule's code (and its options) goes.
+  config place of a code
+  where a rule's codes and options go in a config
+  where a code sits in config
+  key paths where codes are switched on
+  key path cut before its first placeholder
+  06.145 where codes go in a config
+bytes as the project's formatter leaves them | Bytes written as the active formatter covering their path would leave them (unchanged when none covers it).
+  Bytes written as the project's formatter would leave them
+  bytes formatted as the project's formatter
+  bytes as the project's formatter leaves them
+  bytes as the covering formatter leaves them
+  no formatter
+  bytes unformatted
+  10.13 forge's writes formatted as the project's formatter
+formatting operation of a tool | A tool's one formatting operation: reads standard input, takes one file.
+  formatting operation of a tool
+  tool operations with the one formatting operation
+  06.148 formatter operation
+launch of a tool for the agent's calls | What Forge's launcher on the session's PATH runs when the agent calls a tool: the resolved argv in the unit holding the working directory, kept per tool and unit.
+  The agent's own calls of a tool: what Forge's launcher on the session's PATH runs
+  launch of a tool for the agent's calls
+  operation of a launch
+  argv of the agent's call of a tool
+  launch of a tool in the unit holding a path
+  argv a launched call runs with
+  which binary runs a tool
+  06.102 launcher call of a tool
+key of a kept launch | The key a launch is kept under (tool and unit) and the file identities that keep it current.
+  key of a launch by tool and unit
+  identities of the files a launch is kept by
+  whether a launch is still current
+kept launch and activation state | The launches and environment activations kept between hook and `forge exec` runs.
+  launch and activation caches
+  kept launch and activation state read and written
+crate root of forge-tools | forge-tools' crate root: layer 4, every external program runs through it.
+  crate root of tools
+  Layer 4 of Forge: every external program runs through it
+operation call | A call `{tool, op, args}` of a declared operation of a tool.
+  operation call
+  call of a declared tool's operation and its answer
+  a call of a declared tool's operation
+  operation a pack extension asks of a tool
+  where a tool operation runs
+bound operation call | An operation call bound to a resolved tool's version range: its template, spec, tool, version, name, arguments and declaration.
+  Operations: an operation call `{tool, op, args}` bound to a resolved tool's range template, its placeholders filled into
+  bound operation call
+  operation call bound to a resolved tool
+  operation call bound to a spec
+  operation call bound in a unit
+  binding of an operation call
+  sibling operation bound
+  spec of a bound operation
+  resolved tool of a bound operation
+  version of a bound operation
+  name of a bound operation
+  BoundOp::args
+  arguments of a bound operation
+  BoundOp::decl
+  declaration of a bound operation
+  06.34 range of an operation call
+inputs of an operation run | What an operation run is given: files, placeholder values, stdin, timeout.
+  inputs of an operation run
+  timeout of an operation run
+  what an action is given and how long it may take
+neutralised copies of a run | The copies of files a reader asks for, with texts neutralised, and the run's inputs pointed at them.
+  neutralised copies of a run
+  inputs of a run on neutralised copies
+  Forge's copies of files
+  forge's copies of files
+usage error an output shows | Whether a tool's output shows it rejected the command line (its usage-error signature), and the note of it.
+  tool rejected the command
+  note of a usage error
+  BoundOp::usage_error
+  usage error an output shows
+  usage signature of a tool
+  tool usage error signature
+  06.47 usage error
+  06.48 stdin operation never a usage error
+invocation of an operation call | The process invocation an operation call resolves to.
+  invocation of an operation call
+refusal of an operation call | Why Forge refuses to run an operation (cannot, uncovered version, code too new), its note kind and note.
+  refusal of an operation call
+  Refusal::note_kind
+  note kind of a refusal
+  note of a refusal
+  06.35 cannot refusal
+  06.36 uncovered refusal
+name a release uses for a code | The name a tool's release uses for a diagnostic code (renames across versions).
+  name a release uses for a code
+  diagnostic renamed across versions
+  codes, first versions and renames of a tool
+  06.54 renamed codes
+code a diagnostic counts as | The code a diagnostic of a release counts as.
+  code a diagnostic counts as
+cleaned output of a tool run | What a tool printed as Forge reads it: escape sequences removed, stdout then stderr, exit code.
+  What a tool printed, as Forge reads it: escape sequences removed first
+  cleaned output of a tool run
+  ToolOutput::of
+  cleaned output of a process
+  stdout then stderr of a tool run
+  output of a tool run
+escape sequences stripped from output | A text with terminal escape sequences (CSI, OSC) removed.
+  strip_ansi
+  06.46 escape sequences stripped from output
+provided values | Values a tool takes from another tool's operation, run once per unit and run, its output split into items.
+  Provided values: another tool's operation run once per unit and run, from the unit's directory, its output split into it
+  items of a provided value
+  values a tool takes from another's operation
+  operation a provided value comes from
+  how provider output splits
+  provided values name a loaded tool's operation
+  06.151 provided values
+glob expanded per provided value item | A glob or word filled with each (or the first) item of a provided value, and the globs keeping a tool's provided values.
+  glob expanded per value item
+  globs keeping a provided value
+  globs keeping every provided value of a tool
+  word filled with first value items
+provisioning of pinned tools | Forge's pinned releases and packages installed into the tool cache under a lock, checked against their sha256 before use.
+  Provisioning: Forge's pinned releases installed into the tool cache under a lock, checked against their sha256 before an
+  provisioner
+  world parts of a provisioner
+  Provisioner::home
+  home of a provisioner
+  provisioner of specs
+tool install failure | Why installing a tool's pin failed (no installer, installer failed, no executable, checksum mismatch, not cached).
+  provision error
+  tool install failure
+  no installer pinned for the ecosystem
+  installer failed
+  installed package lacks the executable
+  installed binary checksum mismatch
+  tool not cached
+  cache error of a pin
+  06.92 install without executable
+install that leaves no executable | An install whose directory does not hold the executable its pin names.
+  install that leaves no executable
+upstream binary inside a repackaged package | The upstream binary a repackaged package pin must hold, checked by its checksum.
+  upstream binary inside a repackaged package
+  06.90 repackaged binary check
+pins installed for tools | The pins of the given tools installed, with what was installed and progress shown (ensure_all).
+  report of ensure_all
+  pins installed for tools
+  progress of ensure_all
+  installing pins of tools active rules and MCP servers need
+  installing pins of tools active rules and mcp servers need
+  06.99 pins installed by apply
+installer of a package pin | The pinned installer (and its runtime) that installs a package pin, and its shared directory.
+  installer of a package pin
+  shared directory of an installer
+  installer of an ecosystem's packages
+  pinned runtime of an installer
+install state of a pin | Whether a pin is installed, missing or failed: a few stats and at most one small read.
+  install state of a pin
+  Provisioner::state
+install of a pin into the cache | A release or package pin installed into the tool cache, by its source, and the executable it then provides.
+  executable of a pin, installed first
+  install of a release or environment into the cache
+  install of a pin by its source
+  install of a release pin
+  install of a package pin
+  06.89 package pin installed by installer
+  06.88 extraction and atomic install
+lifecycle of an install | The stages of an install in its cache directory: staged, locked, written, marked complete.
+  install lifecycle of a cache directory
+  lifecycle of an install
+earlier on-disk layouts and older state files | Handling of a cache or state layout an earlier Forge wrote.
+  earlier on-disk layouts and older state files
+  an earlier layout's entry at a PATH directory
+plain diagnostics line forms | How a tool's plain output names files, locations, summaries, fixes and unresolved imports, line by line (grouped or not).
+  Diagnostics forms: how a tool's plain output names files, locations, summaries, fixes and unresolved imports
+  hit of a matched diagnostics line
+  line to the grouped forms
+  grouped diagnostics line read
+  ungrouped diagnostics line read
+  tool diagnostics forms
+  line naming a file
+JSON report reading | A JSON report read as items: the first JSON document of the items shape, its items and each item's fields.
+  A JSON report read as items: the output's first JSON document that has the shape of `json.items`, its items, and each it
+  JSON field reading context
+  json field reading context
+  field of a JSON item
+  field of a json item
+  JSON report item
+  json report item
+  values of a field source
+  values
+  text
+  whether a document has the items shape
+  holder part of an items path
+  document
+  first JSON document of an output
+  first json document of an output
+  items
+  items of a JSON report
+  items of a json report
+  hits of a JSON report's items
+  hits of a json report's items
+  pattern matching a JSON item
+  pattern matching a json item
+  json report reading
+  JSON read of its file form
+  json read of its file form
+  06.76 json reading of output
+reader's line part | The patterns a reader reads on an output's lines (or a GitHub annotation's fields, or a JSON report's items) and the hits they give.
+  A reader's line part: the patterns read on the output's lines, a GitHub annotation's fields, or a JSON report's items, m
+  hits of an output's lines
+  fields and text a line starts with
+  fields added where missing
+  hit of a finding's fields
+  hits of a reader's line part
+  one read of a text
+  hit of fields read
+  what a line pattern does
+  line pattern
+  how output lines are read
+  06.75 line patterns of a reader
+fields of a GitHub annotation line | The fields (file, line, col, title, message) of a `::error file=…::` annotation line.
+  fields of a GitHub annotation line
+  fields of a github annotation line
+line of a file that quotes a text | The line of a repository file that first holds a text in quotes.
+  line of a file that quotes a text
+fields made the repository's | A hit's path fields made repository-relative.
+  fields made the repository's
+  unit-relative path as the repository's
+reader of an operation's output | How one operation's output becomes findings: the reader's parts, what it gives, what it needs.
+  Readers: how one operation's output becomes findings
+  what a reader gave
+  what reading a run needs
+  reading of a run's output
+  tool reader
+  one reader of an operation
+  06.70 reader turns output into findings
+error hit | A hit standing for an error, at a location or over the whole file.
+  Hit::located
+  located error hit
+  Hit::whole
+  whole-file error hit
+finding read from a tool | A finding a reader read from a tool's output (path, line, column, code, message, severity, fields), before the run decides what it means.
+  finding read from a tool
+  finding of a hit
+  finding a reader read
+  a reader field of a tool finding
+  hit as the rule's finding, code spelled for the tool's version
+note about a reader's tool | The note a reader's tool problem is reported as.
+  note about a reader's tool
+reader text rendered | A reader's template text (message, title) filled from a hit's fields.
+  reader text rendered
+who reports a finding | Who a finding is reported by: the rule, the tool, or both.
+  who reports a finding
+  who read an action's output
+tool resolution | Which executable runs tool T in unit U at which version, decided once per (tool, unit) per run; the resolver and what it is built from.
+  Resolution: which executable runs tool T in unit U, at which version, decided once per (tool, unit) per run by ToolResol
+  resolution of a tool
+  resolution of one tool id
+  tool resolver
+  parts of a resolver
+  tools a resolver knows
+  runner of a resolver
+  provisioner of a resolver
+  home of a resolver
+  what a tool resolver is built from
+  tool resolver of an invocation
+  tool base of a catalog
+  tool base of specs
+  tool resolved in a unit
+  resolution of a tool in a unit
+  06.11 one resolution per tool and unit in a run
+  one resolution per tool and unit
+resolved tool | A tool resolved in a unit: its executable, provenance, version and runtime, and the subject its notes name.
+  resolved tool
+  provenance of a resolved executable
+  note subject of a resolved tool
+  tool a resolution note is about
+
+unavailable tool | Why a tool is unavailable in a unit, its note kind and note.
+  reason a tool is unavailable
+  Unavailable::note_kind
+  note kind of an unavailable tool
+  note of an unavailable tool
+  note of an unavailable tool given to pack code
+  06.29 note of an unavailable reason
+  06.20 declared tool missing from environment note
+executable a tool's sources yield | The executable the first of a tool's sources (project, path, pinned) finds, or why none did.
+  executable a source yielded
+  found executable run as itself
+  what the sources gave
+  what a search found or why not
+  executable names a source looks for
+  executable a tool's sources yield
+  where a tool executable comes from
+  one tool source entry
+  06.22 path source entry
+  06.24 pinned source entry
+  06.17 project source entry and its provenance
+  06.19 project entry yields only the project's
+  06.25 pinned tool with a different copy on path
+executable of a pin | The executable of a tool's pin in the cache, or why it is missing.
+  executable of a pin
+  pin install holding an executable
+  pin found or why missing
+  found pin executable
+  installed actionlint pin executable
+  executable of an installed bundled tool pin
+launch words with a resolved program | A launch's words with the program at its resolved path when it is a Forge tool.
+  launch words with a resolved program
+version of a found executable | The version an executable reports, asked once and kept by identity, or read from its installed manifest.
+  version of a pinned resolution
+  version of a found executable
+  version asked through the cache
+  version asked of an executable
+  06.16 version of a pin
+  06.14 version of a launcher resolution
+  06.13 uncached version query
+tool in a unit's environment | The executable a tool's project source finds in the environments of a unit (those of the ecosystems it names a package of).
+  tool in a unit's environment
+  environments_of
+  06.18 project tool run by the environment's launch
+runtime a tool is launched on | The runtime (interpreter) a tool installed in an environment is launched with.
+  runtime a tool is launched on
+  06.21 runtime of a launched tool
+table of resolutions | The resolutions of one process, kept per (tool, unit), never stored across processes.
+  resolutions kept only per process
+  table of resolutions
+  empty tool table
+  resolution kept in the table
+  resolution already made
+  every resolution of a table
+  run's tool table shared across threads
+  lock of the run's tool table
+  tool table of active enforcements
+  06.32 resolutions never stored across processes
+the one tool runner | The one runner every tool process goes through, whatever asks (enforcement, reader, audit, server, version question): its environment, search path, servers.
+  The one runner: every process run of a tool, whatever asks for it (an enforcement, a reader, an audit, a server, a versi
+  tool runner
+  runner every tool process goes through
+  runner of a run's tools
+  the one runner of tool processes
+  servers a runner asks
+  runner asking no server
+  06.43 one runner for every tool process
+invocation of a tool process | The process invocation of a tool argv: its environment, search path and working directory.
+  invocation of a tool argv
+  invocation of a tool process
+  06.44 environment of an invocation
+tool could not run | Why a tool process could not run (cannot start, killed by a signal, over its time budget, no output), and its note.
+  tool could not run
+  run that gave no output
+  tool killed by a signal
+  tool over its time budget
+  note of a tool that cannot start
+  note of a run failure
+  06.49 tool that cannot start
+  06.50 killed or timed-out tool
+served operation | An operation a running server answers, its diagnostics written as the lines of the command line's output.
+  An operation a server answers: its diagnostics written as the lines of the command line's output, so the operation's rea
+  output
+  output a server gives for an operation
+  command-line output of a served formatting check
+  06.155 served operation
+tool specs | Every tool of a catalog, by id, as a plain value.
+  ToolSpecs: every tool of a Catalog, by id, as a plain value (no global cache)
+  ToolSpecs::from_tools
+  every tool spec
+  every tool's spec
+  a tool's spec
+  spec of a tool
+  tool specs of a catalog
+unit as tool resolution sees it | What resolution needs of the unit a tool runs in (a port implemented by the project facts): directory, environments.
+  What resolution needs to know about the unit a tool runs in: a port, implemented by the project facts (forge-app), so fo
+  units as tool resolution sees them
+  every unit's environment
+  environments of the units
+  unit views from facts
+version cache | What each executable identity reports, kept across runs by identity (bounded), with other answers kept the same way.
+  The version cache: what each executable identity reports (and the other answers kept by identity: environments' asks and
+  VersionCache::put
+  VersionCache::save
+  VersionCache::get
+  cross-run version cache
+  version cache of a resolver
+  ToolResolver::versions
+  version cache size
+  tool versions entries kept
+  tool versions facts file name
+  06.12 kept version of an executable
+key of a kept answer of a command | The key an answer of a command (version, environment ask) is kept under: executable identity and arguments.
+  key of a kept answer of a command

@@ -1,0 +1,32 @@
+crates/forge-app/src/pack/test.rs:188:    std::thread::scope(|s| {
+crates/forge-app/src/pack/test.rs:189:        s.spawn(move || {
+crates/forge-app/src/pack/judge.rs:100:                std::thread::sleep(Duration::from_millis(500));
+crates/forge-app/src/hook/runtime/types.rs:108:        std::thread::sleep(HOOK_WAITS.poll);
+crates/forge-app/src/hook/runtime/mod.rs:367:                Some(BashSnap::Before { .. }) => std::thread::sleep(COLLECT_POLL),
+crates/forge-core/src/world/interrupt.rs:60:    watcher: Option<std::thread::JoinHandle<()>>,
+crates/forge-core/src/world/interrupt.rs:104:        let watcher = std::thread::spawn(move || {
+crates/forge-core/src/world/interrupt.rs:119:                std::thread::sleep(POLL);
+crates/forge-core/src/world/proc.rs:15:use std::thread;
+crates/forge-core/src/world/proc.rs:230:        thread::spawn(move || {
+crates/forge-core/src/world/proc.rs:306:            match cmd.spawn() {
+crates/forge-core/src/world/proc.rs:330:            thread::spawn(move || {
+crates/forge-core/src/world/proc.rs:405:        thread::spawn(move || {
+crates/forge-core/src/world/proc.rs:596:        let mut child = cmd.spawn().ok()?;
+crates/forge-core/src/world/proc.rs:597:        thread::spawn(move || {
+crates/forge-services/src/lifecycle.rs:198:                    if let Some(event) = runtime.spawn() {
+crates/forge-services/src/start.rs:92:        Some(self.starter.spawn(self.name, self.place, self.socket, self.fingerprint))
+crates/forge-services/src/start.rs:186:            std::thread::sleep(self.waits.poll);
+crates/forge-services/src/lock.rs:36:                Err(TryLockError::WouldBlock) => std::thread::sleep(waits.poll),
+crates/forge-services/src/types/client.rs:292:    std::thread::spawn(move || {
+crates/forge-services/src/types/service/host.rs:10:use std::thread::Scope;
+crates/forge-services/src/types/service/host.rs:77:        std::thread::spawn(move || accept(&listener, &shared, &jobs));
+crates/forge-services/src/types/service/host.rs:79:    std::thread::scope(|scope| {
+crates/forge-services/src/types/service/host.rs:339:            let instance = self.spawn(config);
+crates/forge-services/src/types/service/host.rs:367:        self.scope.spawn(move || {
+crates/forge-services/src/child.rs:127:            std::thread::spawn(move || {
+crates/forge-services/src/child.rs:133:        std::thread::spawn(move || {
+crates/forge-services/src/child.rs:158:            std::thread::sleep(poll);
+crates/forge-services/src/mcp/proxy.rs:113:    std::thread::spawn(move || {
+crates/forge-services/src/types/service/relay.rs:110:                std::thread::spawn(move || {
+crates/forge-services/src/control.rs:64:        std::thread::sleep(poll);
+crates/forge-services/src/types/service/connections.rs:135:        std::thread::spawn(move || {

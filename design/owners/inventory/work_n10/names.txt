@@ -1,0 +1,3079 @@
+--version names the program as invoked
+02.1 bundled and project packs load together
+02.10 a child is active where its parent is and its condition holds
+02.11 a pack without condition follows its parent
+02.12 a child inherits nothing from its parent
+02.13 react and astro activate their packs
+02.14 a pack naming itself or a pack of its own subtree in its packs atom is refused (named 02.16)
+02.14 a pack naming itself or its subtree is refused
+02.14 packs atoms order evaluation and cycles are refused
+02.15 mirrored nestings are refused
+02.16 status shows why each pack is or is not active
+02.1–02.16, 02.69: sources and identity, nesting and activation
+02.2 a packs id is its directory path
+02.20 a replacement holds where the replacing pack is active
+02.20–02.46: replacement, project overrides, tools and commands placement, layout, data, code binding
+02.21 only composed or project items may replace
+02.22 a replacement names a known item of its kind
+02.23 status shows replaced and replacing items
+02.24 a project rules id is its path
+02.25 a project rule names a loaded pack and no pack id
+02.26 a project rule overrides a pack rule whole
+02.27 a project rule is active where its owner is
+02.28 project policies capabilities and setups follow the same ids
+02.29 project roles and command models add or override
+02.3 item ids are pack id and file stem
+02.30 a project tool overrides a bundled one and is defined once
+02.31 project data overrides a key whole
+02.33 a tool and a command model may share an id but not two models
+02.34 a pack holds only its file kinds
+02.35 subdirectories are child packs with unreserved names
+02.36 a setups other files are its templates
+02.37 data merges by key and each key is defined once
+02.38 data is read by a consumer in its schema
+02.39 every ecosystem file is read active or not
+02.4 roles tools and command models are defined once per kind
+02.42 a project pack declares no code
+02.43 a code reference resolves to a declared entry of its kind
+02.44 code of a composed pack only
+02.46 a shell string naming code is no reference
+02.48 yaml is plain core schema
+02.48–02.68: validation, `forge pack validate`, `forge pack test`
+02.49 an undefined field is refused
+02.5 a rule and a policy share one namespace
+02.50 the committed schemas are the generated ones
+02.50: the repository's `schemas/` holds exactly the JSON Schema of every file kind and engine data name, as the loader'
+02.51 every load issue is collected
+02.52 a load issue reads file pointer message
+02.53 a load issue stops every other command
+02.54 a reference to something unknown is refused
+02.55 bad regexes and ranges are refused
+02.56 settings is one shape of the subset
+02.57 the bundled packs load clean
+02.58 validate exits 1 only on a load issue
+02.59 validate a packs directory
+02.6 ids and stems are lower kebab case
+02.60 a warning never stops a command
+02.61 validate json is one object per issue
+02.62 pack test runs the cases of the named packs and items
+02.63 cases run the rule and the policy for real
+02.64 match needs a finding and no match none
+02.65 a case whose tool is unavailable fails
+02.66 failing cases are printed and exit 1
+02.67 pack test json is one object per case
+02.68 a marker is true or absent
+02.69 a pack id cannot equal an item id
+02.7 a project pack cannot take a bundled packs id
+02.8 project children of a bundled pack
+02.9 a root pack is active where its condition holds
+03 environment: a global python the project is installed in is no environment
+03 environment: a python on PATH without the project is no environment
+03.1 a condition is atoms all any not
+03.10 a run judges the remaining run atoms
+03.11 status shows the failing branch in one line
+03.12 explain prints the whole reason tree
+03.13 a deferred condition is shown as judged when it runs
+03.14 repository files are tracked and untracked unignored
+03.14–03.23: repository files, globs, units
+03.15 wildcards never reach hidden or vendored paths
+03.16 a literal segment reaches a hidden or vendored path
+03.17 build dist env are reachable unless vendored
+03.18 the glob rules hold at every site
+03.19 units are declared members or manifest directories
+03.1–03.13: conditions, their truth, sites and reasons
+03.2 an absent condition holds
+03.20 an undeclared directory is no unit
+03.21 b the bundled ecosystems skip test data directories
+03.21 skipped hidden vendored or oddly named directories are no units
+03.22 each unit is judged on its own
+03.23 b a workspace member is held to its project roots lock and uv settings
+03.23 versions come from the project roots locks
+03.24 sources are read in rank order
+03.24–03.38: dependencies, facts and signals, libraries
+03.25 a version is the first locks else the lowest allowed
+03.26 an unreadable version satisfies every range
+03.27 names compare as the ecosystem normalises them
+03.28 a strict manifest that does not parse stops planning
+03.3 a condition is judged per unit
+03.3 b a condition naming the unit kind applies only in the units it holds in
+03.3 c a project beside a uv root keeps its own manager
+03.30 a fact takes its first holding signal else otherwise
+03.31 signals may name facts but not in a cycle
+03.32 a machine fact is computed at run time
+03.33 a repo fact is the same at plan and run time
+03.34 a machine facts value is marked this machine
+03.35 ranks are unique but a project pack replaces a bundled rank
+03.36 a source signal gives a package the source declares
+03.37 a unit publishes a library where an entry holds
+03.38 published needs evidence in ci or a file
+03.39 a file is of every language matching it
+03.39–03.52, 03.62, 03.64, 03.65: languages, file roles and what is kept of the files
+03.4 truth combines as kleene logic
+03.40 a file parses with the grammar listing its extension
+03.41 an unknown grammar is refused
+03.43 effective patterns are files parts add or set
+03.44 a roles patterns never name a role
+03.45 part of names a known role without cycles
+03.46 a tool config is read as data
+03.47 a value outside the repository is dropped or fails its part
+03.49 a role of an inactive pack is defined
+03.5 a run atom at plan time reads nothing
+03.50 status lists named roles with their sources
+03.51 role markers are a closed list
+03.52 forge git and claude are never sources
+03.53 an ecosystem is declared once and referenced declared
+03.53–03.61, 03.63: `ecosystem.yaml`, the engine data, regular expressions
+03.54 an ecosystems code names resolve to known code
+03.55 forms and readers are code of their kind
+03.56 packs give engine data keys and the project overrides them
+03.57 lock entries are named by the managers fact
+03.58 comments data says which lines are only comments
+03.59 config formats give a keys place its format
+03.6 a plan time site refuses run atoms and machine facts
+03.60 apply uses the first hook manager found by rank
+03.61 regexes have look around and backreferences
+03.62 role globs are relative to the unit
+03.63 test blocks find a test files tests
+03.64 kept roles follow new and deleted files and changed definitions
+03.65 kept observations
+03.65 kept observations answer as reading the files now would
+03.66 a the managers entry finds the environment where its when holds
+03.66 b an entry that finds nothing falls back only with otherwise default
+03.66 c uv s environment is where uv project environment puts it
+03.66 d yarn berry runs the projects tools unless it links node modules
+03.66 e pnpm s plug n play linker runs the projects tools through pnpm
+03.66 f npm without bin links runs the projects tools through npm
+03.66 g bun asked for its runtime runs the projects tools on bun
+03.66–03.69 with the package managers the bundled packs name
+03.66–03.70: environments
+03.67 a var way finds the directory its variable names
+03.67 b pdm s saved interpreter file names its environment
+03.68 an ask answer is kept until one of its inputs changes
+03.68 b poetry is asked where its environment is
+03.68 c pipenv is asked where its environment is
+03.7 an atom a site does not allow is refused
+03.70 status says where each units environment is and what found it
+03.8 a fact atom names a value the fact can take
+03.9 a plan time false deactivates and unknown keeps
+04.1 rule id is pack and stem; id fields refused
+04.10 a finding out of scope is dropped
+04.100 command positions follow the command models
+04.101 cd moves the directory of later commands
+04.102 each simple command is read through its model else the shell grammar
+04.103 the longest sub selects and versioned names match
+04.104 value options take the next word
+04.105 run makes a command position and exec fetches unless installed
+04.106 eval runs in the same shell
+04.106 scripts stdin and arguments a command interprets are parsed
+04.106 scripts, stdin and arguments a command interprets are parsed
+04.107 an interpreter given no program reads it from stdin
+04.108 a line with a syntax error is still judged
+04.108 no input makes the parse fail
+04.108 no shell like input makes the parse fail
+04.109 a guard with command and decider decides the matched commands only
+04.109 a guard with command and decider decides the matched commands only; neither refused
+04.11 a rule is active where its pack is and its when holds
+04.110 a matcher holds at one command position
+04.110 an empty matcher holds for any command
+04.110 an empty matcher holds for any simple command
+04.111 a decider has its own decision
+04.112 ephemeral exec finds launchers that would fetch
+04.112 ephemeral-exec finds launchers that would fetch
+04.113 package add finds installs naming a package
+04.113 package-add finds installs naming a package
+04.113 package-add judges an edit adding a package to a manifest
+04.114 package manager finds packages put in around the manager
+04.114 package-manager finds packages put in around the manager; fact rules refused
+04.115 pre turn changes finds discards of the persons work
+04.115 pre-turn-changes finds discards of the person's work
+04.116 no bundled pack sets sandbox `enabled`
+04.116 no bundled pack sets sandbox enabled
+04.116 sandbox entries merge lists, deeper pack wins, os filter, same-depth conflict refused
+04.118 a behaviour counts per agent and a call counts for its first kind
+04.119 the call reaching a limit or the total is decided and counts restart
+04.12 a machine-fact when is judged when the rule runs; unmet note
+04.120 a reset call or a gap restarts the counts
+04.121 without count a behaviour decides every matching call; count or decides required
+04.122 after deciding a behaviour is quiet (session and seconds)
+04.123 call matcher files hold when the call names a matching file
+04.124 a call matching no kind changes nothing
+04.125 tests required except for sandbox-only policies
+04.126 permission, guard and behaviour cases judged each their way
+04.126 policy cases judged each their way
+04.127 options go with codes of tools that place them
+04.128 presence checks are requirements and exclude op
+04.129 files_via maps files through related data
+04.13 unmet without a machine fact when is refused
+04.130 shell exit statuses (1 finding, 77 skip note, other failure note)
+04.131 a rule keeps its own state directory
+04.132 an unformatted scope leaves out the files a formatter judges
+04.14 the default severity is error
+04.15 an advice rule gives only advice
+04.16 advice-in-turn is advice in the turn and an error elsewhere
+04.17 advice reads with the advice prefix; advice description linted
+04.18 the hint is read once after the findings
+04.1–04.20: the rule file, scope, `when`, severity, hint and review
+04.2 description is one line and the finding text
+04.20 review is accepted only with test edits
+04.21 ast grep needs a language with a grammar
+04.21–04.42: the pattern enforcements, `ast-grep` and `grep`
+04.22 an ast grep rule that does not compile is refused
+04.23 forbid reports each match at its first line
+04.24 a ratchet counts matches over the change
+04.25 a ratchet finding names both counts and the files that moved
+04.26 an ast-grep ignore comment suppresses its match
+04.27 where refuses ratchets and needs requires where
+04.28 where without the type service is skipped with a note
+04.29 a rule has at most one ast grep enforcement
+04.3 a rule without enforcement is refused
+04.30 grep matches each line with patterns and ignore_case
+04.31 grep never reads a binary file
+04.32 grep skips prose files unless it says prose
+04.33 a table renders each selected record escaped; table with records refused
+04.34 rows select records by field
+04.35 says gives the message with groups once per distinct message
+04.36 unless drops a match by its group
+04.37 table references are checked at load
+04.38 records read logical records
+04.39 records keep keys after a record of the stage
+04.4 an entry has exactly one kind and no unknown field
+04.40 records report installs as the guard reads them
+04.41 grep shape is checked at load
+04.42 a stand-in applies only where the tool enforcement is not in effect
+04.43 a tool enforcement needs a tool with an audit
+04.43–04.55, 04.127, 04.128: the `tool` and `keys` enforcements
+04.44 a rule has one tool enforcement per tool
+04.45 apply writes codes and settings into Forge's layer
+04.46 codes are never switched on through settings
+04.47 a tool enforcement is in effect where its tool is configured and not switched off
+04.48 a tool rule run alone runs its tool
+04.48 diagnostics belong to the rule that runs the tool
+04.49 keys assert values by format
+04.5 without scope every file of the unit is judged
+04.50 pick first asserts only the first place that holds
+04.51 comparisons pair each file with its base copy
+04.52 a config ratchet refuses loosening only
+04.53 a requirement the base already failed is not the change's
+04.54 a created file gets the setup edit before it is asserted
+04.55 key findings read at the key or the file
+04.56 a files enforcement holds exactly one form
+04.56–04.77, 04.129–04.131: the `files` and `run` enforcements
+04.57 compare says what counts as a change
+04.58 a pair needs a changed file in each set
+04.59 a companion is the first existing one holding the line
+04.6 scope language judges only that language; unknown refused
+04.60 report once gives one finding for all
+04.61 immutable reports modified and deleted base files
+04.62 forbidden reports each changed file of the set
+04.63 related files name what a file declares
+04.64 data placeholders read the entry the fact names
+04.65 files enforcements share phase and base and do not mix forbidden
+04.66 a forbidden path is placed once under its directory
+04.67 a run enforcement has a phase and a whole action
+04.68 an action is exactly one kind
+04.69 a files action must receive files
+04.7 scope globs per unit with exclusions and roles
+04.70 a tool operation is read by the tool's reader
+04.71 an extension must be a check bound in a composed pack
+04.72 a function names an engine function
+04.73 a shell runs from the unit with quoted placeholders
+04.74 shell output is read as located lines
+04.76 when_changed makes a run due; timeout bounded
+04.77 base branch refuses fixes
+04.78 a fix without check applies before the rules run
+04.78–04.86: fixes, rule tests, and what is in effect here
+04.8 an anchored glob matches from the root and never outside
+04.80 applied advice
+04.80 applied advice after a fix
+04.81 reports needs a lint files action
+04.82 tests are required but for tool only rules
+04.83 a fails case passes when the failure says what it expects
+04.83 a fixture case commits head then writes the change
+04.84 a case passes by its expectation
+04.84 a case project adds only the packs its rule needs
+04.86 status says why an enforcement is not in effect
+04.87 a policy holds a decision kind or a behaviour alone
+04.88 a policy is active where its pack and when hold and is decided as a rule
+04.9 scratch files judged only with scope scratch
+04.90 deny wins over ask; reason is the first policy in id order
+04.91 reason is the entry reason else description with decider detail
+04.92 review needs an ask and goes to the reviewer
+04.93 os notes of this machine are said by apply and status
+04.94 a settings permission is a settings entry judged by command position
+04.95 a hook permission gives its reason on file tools only; bash hook and settings reason refused
+04.96 a hook permission matches as claude code reads the rule
+04.96 a hook permission matches as Claude Code reads the rule
+04.96 hook permission policy
+04.97 a tool server's reads and edits are matched on their paths
+04.98 a quoted word is one word
+04.98 the guard matches parsed simple commands never raw text
+04.98 the guard matches parsed simple commands, never raw text
+04.99 the guard follows what runs
+05.1 a norm without when holds wherever its pack is active
+05.10 the user level writes no norms file
+05.100 names and capabilities first; same name in one pack refused
+05.101 an edit that adds an entry gives the entries in reach
+05.102 a catalogue is given once per turn
+05.103 catalogues follow in id order
+05.104 a catalogue that cannot be read leaves a note
+05.105 status lists each active catalogue
+05.106 a catalogue's cases list its entries
+05.106 an untested catalogue is refused
+05.107 a declared range is on an old release only where it allows nothing newer
+05.107 a move keyed on a detected fact or a file line reaches only the projects that have it
+05.107 a mypy project type-checks with its mypy and is pointed to ty
+05.107 a pack's migration holds where its condition does
+05.107 a pip-tools project adds dependencies to its .in file and compiles
+05.107 a prisma rc of the next major gets no prisma 7 norm; prisma 6 gets the move
+05.107 a react 18 project gets the version-neutral items and the upgrade to 19
+05.107 a release before the last range is pointed to the last one
+05.107 a tool's preferred tool is named where the project uses the old one
+05.107 an eslint 8 project is pointed to the current eslint; flat-config rules step aside
+05.107 bundled packs give their move
+05.107 bundled packs hold for older releases and give their move
+05.107 status lists each move open or declined
+05.107 the language range is read as a whole like any dependency
+05.107: a move to what Forge prefers is a norm where the project is on the old tool or release, and a guide the agent pr
+05.11 a pack that became active in the session tells its norms once
+05.12 norms that stopped holding are retracted once
+05.13 retractions come before newly active packs
+05.14 no hook writes a norms file
+05.15 a capability is active where its pack and when hold and it is not off
+05.16 an active capability is in the shared record
+05.19 a capability is selected when a statement reaches its threshold
+05.2 a norm naming a rule holds while the rule binds the project
+05.2 a norm with when holds only where its condition holds
+05.20 a statement left out or out of range does not hold
+05.21 a prompt requests with the prompt
+05.22 Claude Code's own messages are not triggers
+05.23 TaskCreated keeps its text and asks nothing
+05.24 task started requests with its text or the kept one, once per task
+05.25 todo started requests once per item; several items in one request
+05.26 plan approved requests with the plan
+05.27 subagent started requests with its task and gives to the caller
+05.28 command failed requests with the description, never the output
+05.29 the digest: request, last answer, newest 30 calls, each cut
+05.3 one norms file per pack and unit set
+05.30 a call's target is its path or program and subcommand, never more
+05.31 on a first prompt the digest is the request alone
+05.32 subagent, meta and summary records are not read
+05.33 with no candidate left the selector is not asked
+05.34 FORGE_CAPABILITIES=off makes no selector call
+05.35 one call carries the digest and every candidate's statements
+05.36 without consent the selector is never asked
+05.37 apply --user shows the disclosure and consents only when told
+05.38 a changed disclosure asks for consent again
+05.39 the key is read from the variable and replaced by a later one
+05.4 a norms file holds its norms in order one blank line apart
+05.40 consent and key are private files of the state root
+05.41 the key never appears in logs, notes or the record
+05.42 hooks never read the key from the session environment
+05.43 an unreachable selector selects nothing and leaves one machine note
+05.44 a refused key selects nothing and leaves one config note
+05.45 an answer that does not parse leaves one forge-failure note
+05.46 a selector failure never reaches the agent nor delays the hook
+05.47 a selector configuration file replaces the shipped one
+05.48 each decision is one capability log line
+05.49 status lists each active capability with its delivery
+05.5 a norm already written by an earlier pack is left out
+05.50 injected texts in pack order then the on-demand lines
+05.51 an on-demand line names the command
+05.52 a capability yielding to one selected is not given but logged selected
+05.53 a capability is given at most once per session
+05.54 after a compaction the turn's capabilities are given again
+05.55 injected texts over 8000 characters become on-demand lines with a note
+05.56 an on-demand line that does not fit is left out, named, and not given
+05.57 use prints the capability text and nothing else
+05.58 use writes nothing and finds the project from the working directory
+05.59 use refuses a name that is not available here
+05.6 a norms file without the root unit starts with paths frontmatter
+05.60 a Bash call running use logs a load
+05.61 capabilities never block, ask or fail a hook
+05.65 two capabilities with one statement fail the duplicate-relevant lint
+05.66 setups are proposed only by apply
+05.67 a setup for a tool configured above the unit is not open there
+05.67 a setup holding at the root writes only in the units where it holds
+05.67 a setup is open where it holds and shows only actions with something to do
+05.67 a setup open in a unit and one under it is proposed in the top one first
+05.67 a setup's run atoms are judged on this machine
+05.68 a personal rule counts as not active in a setup when
+05.69 setups run in order each on what earlier ones left
+05.7 the first norms file without frontmatter starts with the defaults line
+05.71 --yes accepts every open setup without asking
+05.72 without a terminal or --yes an open setup writes nothing
+05.73 status lists open setups or says complete
+05.74 actions run in order each on the file as it is
+05.74 setups that edit one file each edit it as the one before left it
+05.75 a failing action puts back every file of its setup
+05.76 files an accepted setup changed are to commit and never recorded
+05.77 a declined setup is not proposed while the decision stands
+05.78 what an accepted setup changed is the project's
+05.79 an accepted setup is proposed again only when it has something to do
+05.8 machines with the same committed files write identical norms files
+05.80 a setup that changes the facts makes apply plan again
+05.81 an edit adds only what the file lacks and keeps its formatting
+05.82 a setup waits for undeclared packages and Forge installs none
+05.82 pytest's setup waits for its plugins then writes their settings
+05.83 add a tool needs its package at the oldest driven release
+05.84 a setup that adds a package declares what it needs
+05.85 a template never overwrites an existing file
+05.86 an operation with creates has nothing to do when the file exists
+05.87 an include Forge cannot write is said once however many rounds apply takes
+05.87 an include setup adds the include to the tool's config
+05.89 remove takes out the include line and nothing else
+05.9 a norms file no longer wanted is deleted by the next apply
+05.90 a declined include setup leaves the audit unsatisfied with a config note
+05.91 setups never run in hooks
+05.92 a yaml action adds a key to list items or the top level
+05.92 a yaml list item with nested lists and block text gets the key once
+05.93 an ignore action per role edits one file per role file
+05.93 generated files and Forge's own are marked generated by the first apply
+05.94 a catalogue is active where its pack and when hold and it is not off
+05.95 an entry is a named match once
+05.96 a catalogue that cannot read entries is refused
+05.97 entries are listed nearest first
+05.98 inherited lists only the directory and those above
+05.99 use prints the description and the entries in reach of a path
+06.1 a tool file naming itself is refused
+06.100 path dir holds only pins' PATH executables
+06.101.a pinned tool the project declares on session PATH
+06.101.b pinned tool only Forge's rules run not on PATH
+06.101.c pinned tool the project configures on PATH
+06.101.d uv on session PATH only where project chose it
+06.102.a project tool an active rule calls on PATH
+06.102.b agent's call gets value words of the operation
+06.102.c flag the agent passes stays as written
+06.102.d call Forge cannot run runs next on PATH
+06.103.a apply writes pins into the lock
+06.103.b status says pins match
+06.103.c status names a pin that differs
+06.104 an audit per tool enforcement in status
+06.104 audit listed
+06.104–06.113: the tool-config audit, with the real pinned ruff
+06.105 unit without the tool is not audited
+06.106 audit of unavailable tool skipped with reason
+06.107 audit refused as code too new is unavailable
+06.108 code switched off by config is unsatisfied
+06.109 audit examples removed afterwards
+06.110.b audit asks the running server its cases
+06.111.a every match reported, no no_match: satisfied
+06.111.b match test without the code: unsatisfied
+06.111.c no_match test with the code unsatisfied, long text cut at 57
+06.112 rule without match tests or effective is skipped
+06.113 unsatisfied audit counts under tool reason
+06.114–06.143: servers, through `forge serve types` and its socket protocol (06 Formats, "Type service requests")
+06.119 FORGE_SERVERS=off starts no server; status says disabled
+06.11–06.32: source and resolution
+06.12 version kept in facts cache across runs
+06.122 server logs under state root, nothing in repo
+06.123.b type server whose package is not installed says so once
+06.124.a socket below the cache when path fits
+06.124.b socket in TMPDIR when cache path too long
+06.124.c workspace members with one environment share one server
+06.124.d project's servers open its folder, not the repository
+06.124.e projects of their own each run ty, repo runs one ruff
+06.124.f repository's one ruff reads each project's configuration
+06.126.b check leaves no unused type service running
+06.126.c check leaves running a service a session uses
+06.126.d killed check leaves no unused type service running
+06.126.e check of a lent tool enforcement starts its server
+06.127 type service answers one JSON line per request
+06.129 last session to leave stops the type service
+06.13 uncached version never kept
+06.133.a LSP client answered by the type service's server
+06.133.b LSP client starts root unit's service when none answers
+06.137 restarted server shown the documents clients have open
+06.144 two-part version reads as patch zero
+06.145 b codes for a tool without effective at are refused
+06.145.a code goes once into the list its pointer names
+06.146 options for a tool placing no options are refused
+06.147 values keep their types in the dialect
+06.148 a formatting operation not reading stdin is refused
+06.151.a provided value is provider output, one item per line
+06.151.b provider that fails gives nothing with a note
+06.151.c ty resolves modules an editable import hook serves
+06.152.a server given the personal layer its command line is
+06.155.a service answers every file's diagnostics with overlay texts
+06.155.b run given files asks its server of those files
+06.155.c server and command line give same findings, levels included
+06.155.d whole run given its folder asks its server
+06.155.e option given to a served operation refused at load
+06.155.f formatting is asked of the server
+06.155.g file formatting is its text as server formats it
+06.156.a unchanged file a change breaks found against base
+06.156.b deleted file runs at a copy of the base tree
+06.156.c what an unchanged file already had is not the change's
+06.158.a rule about tool outside its span set aside
+06.158.b norm about tool outside its span does not hold
+06.158.c tool needing newer language than project's set aside
+06.158.d item of a tool's pack talking about it names it
+06.158.e setup running a tool outside its span not proposed
+06.158.f status names a pack's rule set aside by its span
+06.159.a config of an older release is the project's; Forge writes nothing
+06.159.b config of the range covering installed release is written
+06.161 whole run reads what git lists, never ignored
+06.162 question its asker left stops; next one answered
+06.163.a expression python cannot bind in place asked via probe
+06.163.b expressions bound nowhere in place cost few round trips
+06.164.a
+06.164.a file that cannot see a package not asked; costs ~nothing
+06.164.b package server cannot import: not checked, said once
+06.17.a project entry finds tool in unit's environment
+06.17.b environment is the venv its interpreter runs in
+06.17.c venv the project is not installed in is passed over
+06.18 manager's launch runs the project tool it has
+06.19 project entry never takes a machine copy
+06.1–06.10 and 06.148: tool files, command models and formatters
+06.20.a tool in unit's environment is project's, declared or not
+06.20.b declared tool missing from env runs from next entry with note
+06.20.c workspace member declares what root declares
+06.22 path entry takes first of its path names
+06.23 search path is the path Forge started with
+06.24.a absent pin installed when downloads allowed
+06.24.b without downloads a pin on PATH is used
+06.24.c without downloads and no copy a pin yields nothing
+06.25 copy of another version on PATH is pin-missing
+06.26.a first substitute whose condition holds replaces the tool
+06.26.b when_unavailable substitute only for unavailable tool
+06.27 notes name the substitute that runs
+06.28 uncovered version with uncovered: absent is not covered
+06.28 uncovered: absent
+06.29.a not installed gives exactly one note
+06.29.b unreadable version is version-unreadable
+06.3 project tool replaces bundled one; status lists it
+06.30 unavailable tool passes its rule with note attached
+06.31 missing tool named by its label
+06.33 ranges with a gap or a missing template are refused
+06.33–06.42 and 06.144: versions and operations
+06.34 operation call takes the range covering the version
+06.35 null template refused with cannot
+06.36 call on an uncovered version is refused
+06.37 version newer than verified driven by newest range
+06.38 a a template with an undeclared placeholder or without its files is refused
+06.38.b double-braced span is literal text
+06.39.a arguments fill positional placeholders then args
+06.39.b without args in template the rest is appended
+06.4 a project tool with provision or serve is refused
+06.40 a call with fewer arguments than params is refused
+06.41 a call of an undeclared operation is refused
+06.42.a status says a version could not be read
+06.42.b status names rules an uncovered version leaves unenforced
+06.42.c status names rules a release that cannot leaves unenforced
+06.42.d hooks say nothing about versions
+06.43–06.55: invocation, usage errors and codes
+06.44 invocation gets NO_COLOR and tool env
+06.45 invocation passes personal layer argument
+06.46 terminal escapes removed from tool output
+06.47 usage error is a note and no finding
+06.48 stdin operation is never a usage error
+06.5 a project pin no bundled tool pins is refused
+06.5.b replaced pinned tool keeps the bundled pin
+06.50 tool killed by a signal is a forge-failure note
+06.51 operation without reader passes output through
+06.51.a shell command naming a served operation refused at load
+06.52 code newer than installed release is code-too-new
+06.52.b code newer than installed left out of Forge's layer
+06.52.c rule whose codes all newer than project's release is inactive
+06.52.d config for each bundled ruff code accepted by older ruff
+06.52.e config for each bundled biome code accepted by older biome
+06.52.f config for each bundled oxlint code accepted by older oxlint
+06.52.g config for each bundled ty code accepted by older ty
+06.53 audit refused as code too new prints no snippet
+06.54 renamed code written under installed release's name
+06.55 code tool does not list is available everywhere
+06.56 config location is file, table or ends the search
+06.56–06.69 and 06.145–06.147: config locations, dialects and layers
+06.58 tool without config configured wherever it runs
+06.59 Forge's layer is base then merged snippets
+06.6 tool of an inactive pack is known
+06.60 no run or hook writes Forge's layer
+06.61.a include line added to project config
+06.61.b unit without config gets created file with only include
+06.61.c tool project does not use stays Forge's
+06.62 already included config left as is
+06.63 include written with ./ detected
+06.64 owned keys written into project config, nothing else changes
+06.65 project key replacing Forge's settings is named
+06.66 root personal layer under .forge/personal/tools
+06.67 personal layer includes project config
+06.68 personal layer removed when no rule needs it
+06.69.a personal arg told to agent at session start
+06.69.b personal variable exported to session
+06.7 tool file the schema refuses stops every command
+06.70 read operation gives findings, not raw output
+06.70–06.83: reading output
+06.71 reader whose condition fails does not run
+06.72 shared reader runs once, once pattern reported once
+06.73.a status outside ok/found is the fails note
+06.73.b fails_on machine makes it a machine note
+06.73.c found status with nothing read could not run
+06.73.d failure says what its error output says
+06.73.e tool declares lines saying why it failed
+06.73.f debug log holds a failure's whole output
+06.73.g tool with operations must declare errors
+06.74 output matching skips is a machine note
+06.75 stdout first, first pattern takes a line
+06.76 JSON output read from first document of its shape
+06.77 paths made relative to the repository
+06.77.b paths in a member unit made relative once
+06.78.a summary line is never a finding
+06.78.b run printing only summary keeps them as one finding
+06.79 severity maps levels to error/advice/nothing
+06.8.a project command model replaces bundled one
+06.8.b project command model adds a command
+06.80 unread phase output takes the location form
+06.81 note about a fixed file names codes fixed
+06.83 rerun attribution drops what base had by key
+06.84 nothing a repository holds adds a download
+06.84–06.103: provisioning, the network policy and exposure
+06.85 pin installed under tool and version
+06.86 concurrent processes install a pin once
+06.88 only the complete pin directory is left
+06.89 package pin installed by its installer ignoring project config
+06.9 a command model naming an unknown fact is refused
+06.91 incomplete package install is installed again
+06.93.a network failure is machine note, never fails check
+06.93.b unwritable cache is forge-failure note
+06.94.a failed install remembered by tool and version
+06.94.b without downloads the remembered error is reported
+06.94.c later success forgets the failure
+06.96.a FORGE_NO_DOWNLOAD makes every command cache-only
+06.96.b status never downloads
+06.96.c session start never downloads
+06.96.d Stop hook may download
+06.97 after-edit hook never downloads
+06.98 apply without downloads says so
+06.99 apply installs pins of active rules and MCP servers
+07.1 without forge.yaml every active item is undecided
+07.10 nearest entry decides
+07.11 pack decided off keeps its norms
+07.12 undecided item binds as project and is listed
+07.13.a unknown id stops check, apply and diff
+07.13.b status reports an unknown id
+07.13.c hook records it and reads file without the entry
+07.13.d known inactive item says nothing
+07.14.a project rule binds the commit check
+07.14.b project rule is in the lock
+07.15.a personal rule does not run without personal file
+07.15.b personal rule runs for who takes it
+07.15.c personal rule never in the lock
+07.16 rule decided off is enforced by nothing
+07.17.a project policy writes shared settings
+07.17.b personal policy writes local settings of who takes it
+07.17.c policy decided off writes and decides nothing
+07.18 capability decided off listed under off with reason
+07.19.a setup decided off never proposed
+07.19.b setup's own personal entry refused
+07.19.c setup decided personal by its pack not proposed
+07.2 comment-only file and empty keys read as absent
+07.20 personal file decides only personal
+07.21 personal entry takes an item the project left off
+07.22 personal file never changes what project binds
+07.23 apply keeps personal directory out of git
+07.24 status lists items this person takes
+07.25.a apply asks a pack at a time, parent first
+07.25.b a rule is answered alone
+07.26 answers recorded; each person taken in personal file
+07.27 flow-style decisions mapping printed, not edited
+07.28 with --yes nothing asked, items stay undecided
+07.29.a accept entry needs a file or a text
+07.29.b accept entry names a rule, never a pack
+07.3.a refused key stops every command with its path
+07.3.b hook stays silent and records a config note
+07.30.a file glob holds findings of its rule
+07.30.b text holds finding whose message equals it
+07.30.c text with path:line prefix holds the finding
+07.31.a finding about no file never held by a file entry
+07.31.b count held only when every path matches
+07.32 held finding dropped and later phases run
+07.33 file entry holds every finding in those files only
+07.34.a roles add adds patterns
+07.34.b roles set replaces them
+07.34.c add and set together refused
+07.35 settings section validated against pack shape
+07.36.a section for a pack without settings refused
+07.36.b section read whether pack active or not
+07.37 pack settings reach its rules' shell actions
+07.4 apply keeps forge.yaml as written
+07.5 user level reads no forge.yaml
+07.6 packs.add activates a pack and its ancestors
+07.7 packs.remove deactivates pack, children and dependants
+07.8 pack both added and removed is refused
+07.9 off needs a non-empty reason
+08.1.a two coverage options together refused
+08.1.b check alone is the full report
+08.10 whole project is tracked and untracked, not ignored
+08.11 ratchet counts base copy from base commit
+08.12 diff identities
+08.12 hunks name both sides
+08.12 removed lines
+08.15 branch enforcement judges change since branch start
+08.16 without main the default branch is master
+08.17 branch finding about a file the run did not change dropped
+08.18 without default branch the run's own change judged with note
+08.19 blocking pattern stops commit check before phases
+08.2.a edit before first prompt runs against HEAD
+08.2.b stopping runs the turn-end run
+08.20 advice never ends a step
+08.22.a run due for changed file in scope or when_changed
+08.22.b deleted file in scope makes a run due
+08.22.c files action given no file there does not run
+08.22.d rule without scope due only when its when_changed files change
+08.22.e edit elsewhere does not repeat finding about untouched file
+08.22.f whole-file finding about untouched file dropped after edit
+08.23 files action gets changed files in scope
+08.24.a failing test phase has its header
+08.24.b failing codegen phase has its header
+08.25 rule runs in each unit; paths repository-relative
+08.27 rule run not due says nothing
+08.28 full report says base-relative rule not applicable
+08.29 rule run of unavailable tool skipped not failed
+08.3.a check outside a git repository does not run
+08.3.a outside git does not run
+08.3.b check with packs that do not load does not run
+08.30 run with only warnings passes with its note
+08.31 run past its timeout stopped and is a finding
+08.32 skipped rules not counted as checked
+08.33 broken action is forge-failure note, never fails run
+08.34 after an edit a formatter's change stays
+08.35 commit check restores rewritten file and reports it
+08.36 commit check judges staged content, keeps unstaged edits
+08.37 patch left by earlier run stops commit check
+08.38 interrupt stops actions, puts edits back, ends not-run
+08.38.b interrupted full report stops actions, ends not-run
+08.39 after an edit a fix applies before lint step
+08.4 check needs no record
+08.4/08.49 full report finds
+08.41 pattern match anywhere in a changed file counts
+08.42 lint diagnostic anywhere in a changed file counts
+08.43 diagnostics only in unchanged files compared with base run
+08.45 unresolved import of declared dependency is machine state
+08.46 unattributed failure counts whatever base had
+08.47 empty failing output reads it printed nothing
+08.49 in the full report every candidate counts
+08.5.a .forge and .claude paths never judged
+08.5.b files of an excluded role never judged
+08.5.c any file name taken as it is
+08.50 candidate out of rule's scope dropped
+08.51 past the cap the last finding carries the count
+08.52 advice shown once per turn
+08.53 run status follows settled candidates
+08.6.a commit check runs no advice rule
+08.6.b full report lists advice and passes
+08.6.c advice-in-turn is error in commit check
+08.6.d advice-in-turn is advice after an edit
+08.6.e errors outside the repository become advice
+08.6.f scratch run judges only scratch rules
+08.6.g pull request run does not report advice
+08.6.h full report has no cap
+08.6.i advice in commit check shown and never blocks
+08.6.j full report lists no no-increase match
+08.6.k commit check caps a rule run at 15
+08.6.k commit-check cap
+08.6.l edit run leaves type check to asynchronous check
+08.62 exit code follows run status
+08.63 each run has a scratch dir removed when it ends
+08.66 check runs only at the triggers its entry names
+08.67.a units that run the same share one run, keep findings
+08.67.b unit that runs apart left out of shared run
+08.67.c run without files action drops findings of units apart
+08.67.d extension tool runs once for units running it the same
+08.67.e shared run reading rule's files given every unit's
+08.68 Forge killed outright still stops its process groups
+08.7 person's work before the turn is not the turn's change
+08.8.a commit check judges only staged paths
+08.8.b before first commit every staged path judged
+08.9.a reference without merge base does not run
+08.9.b pull request change holds branch and untracked files
+09 "Capability triggers": 09.40 (a person's prompt) and 09.99 (a trigger answered by the entry already on its event), ag
+09 "Entries and dispatch" and "Levels": 09.1–09.15
+09 "PermissionRequest, Notification, SessionEnd", "Session state" and "Failure": 09.100–09.111
+09 "PostToolUse and PostToolUseFailure", "PostToolBatch" and "Asynchronous type check": 09.55–09.68
+09 "PreToolUse": 09.41–09.54
+09 "Routing an ask" and "The reviewer": 09.80–09.98
+09 "SessionStart": 09.23–09.31
+09 "Stop": 09.69–09.79
+09 "The session plan": 09.18–09.22
+09 "UserPromptSubmit and the turn": 09.32–09.38
+09.1 apply registers exactly the hook entries of its level
+09.10 the project level judges policies, the user level none
+09.100 a permission request is answered only when routed to the reviewer
+09.101 a notification answers a terminal sequence
+09.102 SessionEnd says nothing
+09.103 the session store lives under the state root
+09.104 the session store is readable by the user only
+09.105 the session directory name is sanitised
+09.107 concurrent hooks never lose each other's updates
+09.108 a failure inside Forge never refuses
+09.110 hooks record notes once and never print them
+09.111 only the Bash pre-tool entry fails closed
+09.112 a hook's own work after an edit does not grow with the repository
+09.113 the session start message holds the session line
+09.114a the project's environment is activated in the shell
+09.114b without an environment the agent asks before making one
+09.115 an environment made during the session is activated before the next command
+09.12 with the user level the internals are refused once, by it
+09.13 without the user level the project refuses the internals
+09.14 with the user level a permission request is reviewed by it
+09.15 with the user level the reviewer is handled by it only
+09.18 a policy that became active applies from the next call
+09.19 a new package manager brings its guard at the next call
+09.2 hook matchers come from the tool kind table
+09.20 the session plan is rebuilt only when an input changed
+09.20b an edit that changes no condition answer leaves the plan
+09.21 without a record no policy is active
+09.22 a plan that fails answers no opinion
+09.23 the agent gets at most 20 lines of repository facts
+09.24 branch line on detached head, empty repo and clean tree
+09.25 the start context holds repository facts only
+09.26 each exposed tool dir is added to PATH in the env file
+09.27 personal layers are given by variable or by option
+09.28 without an env file the variables go in the context
+09.29 the type service is started once and never with servers off
+09.3 a server tool reaches the hook entries of its kind
+09.30 the launcher's note reaches the person
+09.31 old snapshots and other sessions' stores are swept
+09.32 a delivered prompt
+09.32 a delivered prompt opens no turn
+09.33 a person's prompt opens a turn from a snapshot
+09.34 a prompt during an open turn continues it
+09.36 a snapshot that cannot be taken leaves no turn and a note
+09.37 opening a turn resets the stop record
+09.38 the turn request keeps the first 8000 characters of each prompt
+09.4 hook input that is not JSON is read as empty
+09.40 every prompt is a trigger, one continuing the turn too
+09.41 deny wins over ask whatever the order
+09.42 internals refusal text
+09.42 the cache, state and records are internal
+09.43 reading a record is not refused
+09.44 the agent's PATH dirs may be read
+09.44 the agent's PATH dirs may be read, not changed
+09.45 internal paths match lexically and physically
+09.46 running forge by hand is denied
+09.47 a behaviour counts each agent apart
+09.48 a hook permission refuses with its own reason
+09.49 a refused server tool is denied with the facet's reason
+09.5 a missing input field never fails a hook
+09.50 changing an existing test asks
+09.51 a test edit that ran is approved for the turn
+09.52 the Bash snapshot leaves the index and objects alone
+09.53 a slow snapshot is skipped and left to Stop
+09.54 reasons name no rule id, internal path or forge
+09.55 the files a call changed are collected
+09.56 a failed Bash call's changes are collected
+09.57 forge, claude, git and excluded files are never collected
+09.58 at most 20 files are judged per call
+09.58 files judged per call
+09.59 an after-edit run judges against the base and writes fixes
+09.59b a formatter's rewrite is said after a Bash edit
+09.59c a check across the change's files waits for Stop
+09.59d Stop judges a check across the change's files
+09.6 an unknown hook event gets no opinion
+09.60 outside and scratch files are judged as advice / scratch rules only
+09.61 a call with an id holds its findings for the batch
+09.62 a call without an id gives its findings at once
+09.63 a clean after-edit run gives nothing
+09.63b the agent is told once which rules are not enforced and when they are again
+09.64 the batch gives the last run per file within the lines budget
+09.65 a batch without held findings says nothing
+09.66 the type check wakes the agent on new errors
+09.66b a project checked by mypy gets no errors from ty
+09.66c a batch is type-checked once its calls have all landed
+09.67 the type check never starts the type service
+09.68 unattended SDK sessions and FORGE_EDIT_TYPECHECK
+09.69 a fresh Stop resets the block count
+09.7 a project hook outside any project says nothing and writes nothing
+09.70 an unchanged tree stops without a run
+09.71 a tree that passed stops without a run
+09.72 a failed tree shown once is let through with a note
+09.72 note text
+09.73 the stop-blocks budget lets the Stop through
+09.74 errors block, advice blocks once, clean passes
+09.75 a Stop run that fails lets the stop through with a note
+09.76 a blocked Stop keeps the turn, a passed one ends it
+09.77 without a turn snapshot Stop runs on every uncommitted change
+09.78 Stop never judges files outside the repository
+09.79 a commit made in the turn is part of its change
+09.8 every hook exits 0
+09.80 where an ask is routed
+09.81 an ask routed to the person is an ask
+09.82 a reached verdict settles the same ask
+09.82 reviewed prefix
+09.83 an ask without a verdict asks for a review
+09.83 review-needed text
+09.84 a reviewer's own ask is denied with its reason
+09.85 a new prompt unsettles earlier verdicts
+09.86 a permission request is routed and answered with a verdict
+09.87 the reviewer call is rewritten
+09.88 the review prompt holds nothing else
+09.88 the review prompt holds the facts and nothing else
+09.89 SubagentStart of the reviewer type links it
+09.9 the reviewer is judged by refusals and guards, never by runs
+09.90 reviewer-never-changes text
+09.90 the reviewer never changes files
+09.91 past the review budget every reviewer call is denied
+09.91 time-up text
+09.92 an invalid reviewer answer is sent back up to the budget
+09.92 review-answers budget
+09.93 a valid answer is recorded and the reviewer ends
+09.93 answer-recorded text
+09.94 a hand-back is the reviewer's answer
+09.95 review-recorded text
+09.95 the agent is told to retry after the review
+09.96 messages to and from a reviewer are denied
+09.97 every verdict is logged on one line
+09.98 a review with no verdict leaves the ask refused
+09.99 a trigger on an answered event is answered by that entry
+10 "`forge remove`" and "User level": 10.60–10.72
+10 "Apply": 10.1–10.14
+10 "At a terminal: the tour": 10.79–10.84
+10 "Drift": 10.45–10.51
+10 "Settings entries" and "Hook entries": 10.15–10.29
+10 "The record" and "`forge diff` and `--dry-run`": 10.52–10.59
+10 "Tool configs", "Tool servers and plugins", "The reviewer definition" and "The commit-time check": 10.30–10.44
+10.1 apply writes the change set and the record only
+10.10 missing recorded files and entries are written again
+10.11 an overridden entry is left and reported
+10.12 a failed write is recorded so remove undoes it
+10.13 written JSON follows the formatter and hashes its bytes
+10.13b a workspace package's JSON follows the formatter installed above it
+10.14 apply deletes the directories it emptied
+10.15 append keeps comments and order
+10.15 arrays get items appended, scalars and objects set when absent
+10.15 set absent leaves a value there
+10.16 entries are edited in place
+10.17 an entry present before forge is never recorded or removed
+10.18 apply never touches an entry it did not record
+10.19 an unwanted recorded entry is removed with what it leaves empty
+10.19 removal drops the containers it empties
+10.2 a second apply is up to date
+10.20 --settings-local moves the shared entries to the machine
+10.21 the always-written asks
+10.22 settings permissions add entries, hook permissions none
+10.23 sandbox entries go to the machine settings
+10.24 an active capability allows claude-forge use
+10.25 personal rules write machine entries, off rules none
+10.26 each hook row is one recorded matcher group
+10.27 each hook command is the hook wrapper
+10.28 without forge the wrapper is silent but at session start
+10.29 the wrapper is POSIX with no quote or backslash pair
+10.3 the same inputs give the same change set
+10.30 apply writes the owned tool config
+10.31 the project's config includes forge's
+10.32 a server is added to .mcp.json and allowed
+10.33 server files are owned and its state is runtime
+10.34 --settings-local sets up no server
+10.35 a conflicting user plugin is switched off here
+10.36 a plugin entry goes when the plugin does, never the person's
+10.37 apply writes the reviewer definition
+10.38 a reviewer definition forge did not write stops apply
+10.39 remove keeps the definition another level records
+10.4 two clones get byte-identical shared artifacts
+10.40 apply proposes the commit check where commits are hooked
+10.41 the git hook is created only when absent
+10.42 a block is marked and the rest of the file kept
+10.43 when nothing is proposed
+10.44 commits by Claude or without forge pass through
+10.45 every command reports the same drift
+10.46 an owned file with another hash is modified
+10.47 a file where forge would create one is not forge's
+10.48 entry missing and entry overridden drift lines
+10.49 a changed or unmarked block is block-modified
+10.5 stuck changes stop apply
+10.50 include missing and owned keys drift
+10.51 machine artifacts are never drift on another clone
+10.52 each record lists its audience exactly
+10.53 the shared record is the same on every machine
+10.54 a record listing nothing is deleted
+10.55 a record that does not parse fails every reader
+10.56 a record with a bad entry is refused whole
+10.57 remove reads only the record and the disk
+10.58 apply --dry-run prints the diff and writes nothing
+10.59 remove --dry-run prints the empty change set
+10.6 --force overwrites, but never a block without markers
+10.60 remove takes out everything recorded, then the record
+10.61 apply then remove leaves every file as it was
+10.62 an include is taken out or its created config deleted
+10.63 remove never removes what it did not record
+10.64 stuck changes stop remove
+10.65 remove asks consent for shared changes
+10.66 remove without a record has nothing to remove
+10.67 without the machine record machine artifacts are left
+10.68 each level removes only its own
+10.69 apply --user writes settings, definition and user lock
+10.7 a change needing consent fails without it
+10.70 the user level writes no project artifact
+10.71 the user record's paths are relative to .claude
+10.72 the launcher never reads the user record
+10.76 at a terminal apply ends with what comes next
+10.77 rules new since the last apply are listed
+10.78 listed new rules are not asked about
+10.79a the tour takes the terminal and its lines come after
+10.79b Esc ends apply and writes nothing more
+10.8 answering no cancels and writes nothing
+10.80a each pack says why it is active and what it holds
+10.80b a pack decided before is answered
+10.80c the stage opens with everything decided
+10.81 space lists a pack's rules each with its description
+10.82a an answer replaces the entry it changes
+10.82b a child with its parent's answer gets no entry
+10.83a forge's files come first, then the proposals
+10.83b a skipped setup asks its reason
+10.84 the tools stage shows each tool as it installs
+10.9 machine changes need no consent
+11.1 the agent reads location then message
+11.10 the same note again replaces the earlier
+11.11 a capability reaches the agent only as added context at a trigger
+11.12 a capabilitys text is its files own
+11.13 stderr lines start with forge
+11.14 an error is one line and exit 2
+11.15 help and version name the program as invoked
+11.16 a closed stdout ends quietly with 141
+11.17 status explain and diff render one report
+11.18 each section is text and json
+11.19 status renders every section in order
+11.2 the agent reads advice with its word
+11.20 status exits 0 whenever it can build the report
+11.21 explain renders one item
+11.22 explain of an unknown id and outside a repository
+11.23 diff renders changes as unified diffs and writes nothing
+11.24 diff exits 1 on a change or drift
+11.25 check prints blocking findings advice then notes
+11.26 check json is one object
+11.27 a rule that did not run is not in ran
+11.28 the full report
+11.29 a failed commit check ends with accept entries
+11.3 agent text holds no rule id and no internals
+11.30 commands refuse an agent
+11.31 exit codes
+11.32 no command exits 3 or 4
+11.33 forge hook exits 0 for every event
+11.34 forge and claude forge are one program
+11.35 commands run the version launcher first
+11.36 project commands need a git repository
+11.37 user and settings local are a usage error
+11.38 pack dump prints the loaded packs as json
+11.39 forge debug logs each command and process
+11.4 findings reach the agent through hooks and reasons are policies
+11.40 a missing tool note carries its next step
+11.41 the agent never gets a next step
+11.42 the session line names two notes then how many more
+11.43 a the status line says all is well
+11.43 b the status line counts what is not checked
+11.43 c a blocked stop comes first
+11.44 apply never writes the status line setting
+11.45 progress names the states in order
+11.5 a person reads the rule id first
+11.6 a note has one of the kinds
+11.7 a note never fails a run or denies
+11.8 a command prints its notes on stderr
+11.9 hook notes are printed by status then cleared
+12 "Releases and platforms" and "`install.sh`"
+12 "The cache, state and config roots": 12.41–12.43, 12.45–12.49
+12 "The version launcher" and "Downloading Forge releases"
+12 "Updating": 12.36–12.40
+12.10 install.sh downloads sums and archive from the URL
+12.11 an archive that does not match installs nothing
+12.12 install.sh installs both names and the marker
+12.13 install.sh says when the dir is not on PATH
+12.14 install.sh prints only prefixed lines on stderr
+12.20 the launcher finds the repository from the project dir or cwd
+12.21 the launcher reads only the first key
+12.22 a lock pinning the running version runs here
+12.23 another pin runs the cached release
+12.24 a launched binary never launches again
+12.25 only apply and the session start download a pin
+12.26 the note when the installed version runs instead
+12.27 a cached binary of another version
+12.28 a cached binary that cannot start
+12.29 an unreadable lock
+12.30 the user lock pins nothing
+12.31 a download that does not match installs nothing
+12.32 a pin is unpacked into the cache
+12.34 FORGE_NO_DOWNLOAD turns downloads off
+12.35 downloads name forge as their user agent
+12.36 self update replaces the installed binary
+12.37 an install at that version is up to date
+12.38 self update leaves package-manager installs to them
+12.39 self update never changes the pin
+12.40 apply --upgrade pins the installed version
+12.41 the cache root
+12.42 the state root
+12.43 relative values are ignored and no root fails
+12.45 state lives under the physical path's repo id
+12.46 outside path components cannot leave their directory
+12.47 the read-only tool cache is looked up first and never written
+12.48 deleting the cache root loses only time
+12.49 forge never writes the config root
+12.5 hooks and the commit check run claude-forge
+12.50 self commands are never launched
+12.51 user commands and user hooks run the installed forge
+12.52 outside a project the installed forge runs
+12.54 release downloads go through the mirror
+12.6 apply refuses an old Claude Code
+12.7 project commands need git
+12.8 install.sh installs its release or FORGE_VERSION
+12.9 an unknown platform is refused with the cargo line
+`cargo t [nextest args…]`: the one way to run Forge's tests
+`claude-forge use <args>` from a directory as the agent runs it
+`claude-forge use <name>` as the agent runs it
+`claude-forge use` as the agent runs it
+`forge.yaml`, pack selection and the decisions on items
+`Forge`: one command in a project's sandbox (the binary under test, git, a shell, any program); `Run`: what it did, with
+`gg`, the test tool, and the rules that call it
+`Pack`: a pack tree in the v2 layout, written into a project's `.forge/packs/` or any packs directory
+`Project`: one test's repository and its sandbox (HOME, state root, temp dir), and everything a test does to it
+`Running`: a command started in the background, its output captured as it comes
+`Selector`: a loopback capability selector for one test
+`Served`: `claude-forge serve <…>` running in the background for one test (06 "Servers"), and talking to its socket
+`Session`: drives `claude-forge hook <event>` as Claude Code does: one process per call, the event's JSON on stdin, the
+`Terminal`: the binary under test run under a pseudo-terminal, so that it sees a terminal on stdin, stdout and stderr an
+a change to forge.lock is refused as internal
+a code switched off by config is an unsatisfied audit
+a command line in the agent's shell
+a command line run in the agent's shell
+a committed parent/child pack project, undecided
+a committed project holding one pack, not applied
+a committed project holding the TODO pack
+a committed Python project
+a committed Python project with or without a pyproject
+a condition is judged per unit
+a forge command with variables set and removed
+a fresh project with the bundled packs off
+a local release served over loopback
+a loopback selector holding the bread statement
+a machine fact is computed at run time
+a minimal Python project
+a pack whose n rules each run a missing tool
+a parent/child pack project
+a path a glob matches
+a pinned project whose cached release is gone, with a release server
+a pinned tool's launcher dir on the session PATH
+a project applied with acme decided, then a rule added
+a project of n files in realistic proportions
+a project with a pre-commit config applied with --pre-commit
+a pytest project with one test
+a Python app whose dependencies are not installed
+a release 9.9.9 whose binary is a script
+a reviewer's allow reason
+a reviewer's answer as a json block
+a selector value at or above the default threshold
+a served release and its install dir
+a test added
+a test per spec behaviour
+a venv with the project installed editable
+a wrapper script run under a shell with no claude-forge
+a write carried through pre/post/batch
+absolute path of a program from the machine's PATH
+absolute path of a project path
+acme pack with a norm and the TODO rule
+acme pack with a norm and the todo rule
+acme pack with TODO, NOTE, skip rules and shipit policy
+acme pack with todo, note, skip rules and shipit policy
+acmeeco project whose gg comes from its environment
+actionlint rule over workflows
+added context of a dispatched PostToolUse
+added context of a write cycle
+added context of a write's PostToolUse and PostToolBatch
+additionalcontext of a response
+advice gg out setup in advice tests
+advice note rule fixture
+advice-only gg out project
+age after which old pack test results go
+age after which test projects go
+agent texts of a check run
+an absent pin installed when downloads are allowed
+an audit listed per tool enforcement
+an empty repository holds no files atom
+an empty virtual environment
+an existing test changed
+an install of the binary under test with its marker
+an install script run with sh in the sandbox
+An LSP client of a Forge command (`forge serve lsp <language>`): framed requests and notifications on its stdin, answers
+an unattended permission request gets a verdict
+an unattended session with a running review
+an unreachable selector leaves the prompt hook silent
+an unreachable selector leaves the prompt hook without opinion
+any program command of the project
+applied project consenting to a recording loopback selector
+applied project consenting to an unreachable selector with a key
+applied project pinning a forge version with its launcher stub
+applied python project linting with ruff via its server
+applied session-ready project with the shared catalogue
+apply --user consenting to the selector
+apply --user with consent and key options
+apply with variables set and removed
+array at a key of a JSON value
+array at a key of a json value
+ask-on-ephemeral-exec pack
+assertion a deny
+assertion a file contains a text
+assertion a file equals a text
+assertion a file exists
+assertion a file is absent
+assertion a file lacks a text
+assertion a finding of a rule
+assertion a finding of a rule at a path
+assertion a hook has no opinion
+assertion a message for the person
+assertion a note starts with a prefix
+assertion a rule did not run
+assertion a rule ran
+assertion a section contains a text
+assertion a section lacks a text
+assertion a stop block
+assertion a subagent block
+assertion added context contains a text
+assertion an allow
+assertion an ask
+assertion context lacks a text
+assertion every pack test case of an item passed
+assertion every stderr line has the forge: prefix
+assertion exit 0
+assertion neither deny nor ask
+assertion no finding of a rule
+assertion of a load issue
+assertion of a load issue at a file and JSON pointer
+assertion of a load issue in a file saying a message
+assertion of a load issue whose message contains a text
+assertion of a permission decision
+assertion of a Stop block
+assertion of the exit code
+assertion one note about a rule
+assertion stderr contains a text
+assertion stderr is empty
+assertion stderr lacks a text
+assertion stdout contains a text
+assertion stdout is empty
+assertion stdout lacks a text
+assertion that a line has no opinion
+assertion that a line is denied, with its reason
+assertion that the packs load
+assertion that use refuses a name with 05.59's message
+assertion the hook exited 0
+assertions accepting any reason
+asset key of this machine in a tool pin
+ast-grep print rule of a test
+ast-grep print rule with extra entry fields
+audit entry of a rule has status and why
+background action's process id
+background pack test run started
+background process started with captured output
+bare waits beside the harness's named waits
+bash tool call
+behaviour policy item of a test
+behaviour suite harness and test binaries
+behaviour tested through the binary
+binary under test (panicking)
+binary under test or why it cannot run
+booleans and null for meaning in builders
+booleans for meaning in the harness
+bounded wait for a condition
+bounded wait for a condition in seconds
+branch created and switched to
+branches no caller takes
+bread capability text
+buffer a reader thread fills
+bundled command models
+bundled command models read from the repository
+bundled command models, once
+bundled command models, read once
+bundled packs active in a text project
+bundled packs as pack dump shows them
+bundled tool without its bundled-only sections
+bundled-only sections of a tool file
+bytes of a key
+bytes of a repository file in memory
+capability items of the tests
+capability log text
+capability-log decisions of one session
+cargo profile of the binary under test
+case letters of a behaviour
+catalogue item of shared.py functions with a reach
+Chapter 06's own setup (actionlint, ruff), and the harness modules its tests use (`forge_tests::{fixtures, gg, report, f
+Chapter 09's own setup: the texts the spec fixes for the session, its test packs and the review steps; with the harness
+chapter 10 behaviours without a test of their own
+check outside git does not run
+checks of a real Claude Code session's transcript
+child pack added
+child rule id of the decisions pack
+claimed-untested spec items
+Claude Code minimum version
+claude-forge command of the project
+claude-forge run in the project
+cold cache of a sandbox run
+command builder: absolute working directory
+command builder: argument appended
+command builder: arguments appended
+command builder: binary invoked as forge
+command builder: stdin bytes of a run
+command builder: variable removed for one run
+command builder: variable set for one run
+command builder: variables set or removed in order
+command builder: working directory below the root
+Command guards and the command-model reading, through the hook: one line each
+command line as shown
+command line as the agent's Bash runs it
+command model files below a packs directory
+command model of the in-memory acme pack
+command of a project
+command run and waited for
+command run that must succeed
+command running in the background
+command started in the background
+command started under a pseudo-terminal
+command-model reading of the guard
+commit check caps a rule run at 15
+commit of everything
+commit of the base of a commit check
+commit of the project
+commit of what is staged
+committed applied project
+committed applied project (Python shop)
+committed applied project holding an ephemeral-exec ask policy
+committed applied project holding one behaviour policy
+committed applied project holding packs
+committed applied project holding the deploy guard
+committed files below a directory by relative path
+committed project holding normed, not applied
+committed project holding one pack, not applied
+committed project holding the ignore pack
+committed project with python and normed
+committed project with the normed pack
+committed Python project configuring and declaring ruff
+committed python project configuring and declaring ruff
+committed schema files
+committed uv-managed Python project with uv on PATH
+committed uv-managed python project with uv on path
+condition test repository
+content of a file a test writes
+content of a project file
+Content-Length framed message
+copy an executable into the repository
+copy of the binary under test (non-unix)
+copy replacing replaces on bytes
+counted call kind of `make` for a behaviour
+crate layer map
+crate layer map entry
+crates depend down the layers only
+crates restricted to named dependencies
+Ctrl-C typed
+ctrl-c typed
+dated codes of a bundled tool
+dated codes of a tool file
+decider guard policy item of a test
+decision lines of the capability log
+default project
+default selection threshold
+default severity error in the full report
+default state root
+deny deploy prod guard
+deny deploy reason
+dependencies-not-installed note text
+dependency ecosystem pack fixture (acmedeps)
+deploy ask guard with a review question
+deploy ask reason
+deploy-deny guard policy of the parsing tests
+deps.toml text declaring requirements
+description of a grep rule
+description of the ephemeral-exec policy
+description of the shared catalogue
+diff exits 1 on drift / no git exits 2
+directory made a unit (unit.toml written)
+directory of test runs
+dispatch of a tool call event
+dummy selector key
+e2e container setup and Claude Code minimum
+e2e session driver
+ecosystem of the in-memory acme pack
+edit tool call
+editable setuptools project mapping mylib to code/
+editable setuptools project served by an import hook
+end of a turn (Stop and the continuing Stop)
+end of a turn (stop and the continuing stop)
+enforcement entry appended to a rule
+entries of a JSON object
+entries of a json object
+entries of one record table
+entry lines a catalogue's use prints from a directory
+entry of a report section by id
+environment bin holding gg
+environment every sandbox process starts from
+environment of one command
+ephemeral-exec ask reason
+errors of the harness's own I/O
+escape sequences of terminal output
+every file below a directory
+every path a record names
+every question answered until the end
+everything staged
+exclusive lock on a test project install
+executable of a pinned tool
+executable of Forge's uv pin
+exit code of an ended process
+exit code of an ended process (128 + signal)
+exit code of an ended process (non-unix)
+expected hook entry row
+expected on-demand line of orbit
+expected product texts in tests
+expected reason of the deploy guard
+expected reason prefix of the builds behaviour
+explain of an unknown id exits 2
+fact value of the surroundings
+fields of a bundled tool file
+file made executable
+file modification time set to the past
+file or directory removed
+file written below the project root
+file written with its directories
+files below a directory
+files below a directory by relative path
+files below a directory by relative path (walk)
+files named reviews.json below a directory
+findings of a report
+findings of a rule
+finish the apply tour with defaults
+first file named X on a PATH
+fixable MARK rule with a given fix
+fixable mark rule with a given fix
+fixed git identity and date
+FIXME grep rule
+forbidden .orig rule
+forge apply --user --yes (must succeed)
+forge apply --yes (must succeed)
+forge apply at a terminal with its tour shown
+forge apply at a terminal, its Rules stage shown
+forge apply at a terminal, its rules stage shown
+forge block marker lines
+forge block markers in a text
+forge check --all --json
+forge check --changed --json
+forge check --json (must run)
+forge check --json run with one more variable
+forge check run with one more variable
+forge check with one more variable
+Forge command with stdout closed
+forge explain --json (must succeed)
+Forge hook entries of a settings file
+forge hook entry of a settings file
+forge internals named by the e2e check
+forge pack test --json of ids
+forge serve for one test
+forge serve started for one test
+Forge state and cache layout of a sandbox
+forge status --json (must succeed)
+forge status as text (must succeed)
+forge status run of a JavaScript project
+forge status run of a javascript project
+Forge version pinned in a lock
+Forge's behaviours, through the real binary and the hook protocol: one module per spec chapter, each test named `sNN_M_<
+Forge's own CPU time of one post-tool, from the debug log
+forge.yaml written
+FORGE_DEBUG log of a run
+form entries read by ecosystem code
+format-phase rule rewriting x=1
+frozen .acfg rule
+full report finds at app.txt without record
+gg configured with gg.toml layering and audit
+gg from the project only where declared, then rest
+gg lint template for FIXME
+gg lint template for TODO
+gg lint template grepping TODO
+gg lint templates
+gg out project with script and reader
+gg project with a tool and the t/no-todo rule
+gg project with unread out and diagnostics
+gg sourced from the project only
+gg tool file fixture (git grep as linter)
+gg tool fixture found nowhere
+gg tool fixture lint templates
+gg tool fixture with an out operation
+gg tool with a gg-config setup
+gg tool with an npm package
+gg tool with version ranges
+gg variant linting FIXME
+gg with given ranges
+gg with provided patterns from a lister tool
+gg-lint npm tool setup
+git commit argument list
+git hook recorded in the machine record
+git index restored on drop
+git pre-commit hook text
+git run in the project
+git status lines of the working tree
+git's own binary (exec path, links resolved)
+glob a plain path matches itself
+glob anchored and directory globs
+glob files dialect matches
+glob files dialect misses
+glob hidden matched reaches hidden segments
+glob star stays in its segment
+glob that does not compile is refused
+globs exclusions apply after inclusions
+grep rule fixture with match and no_match cases
+grep rule item over txt files with a given grep entry
+grep rule over .txt files with a grep entry
+grep rule over a data table of words
+grep rule over the files of a language
+grep rule over the files of a role
+grep rule with a severity
+guard answer on a tool call judged from the root
+guard behaviours 04.96-04.115 tested twice
+guard fixture denying shipit
+guard of an in-memory project pack over the bundled command models
+guard policy item of a test
+guard policy item of a test (one guard entry, description, tests)
+harness API the README documents
+harness helpers with no caller
+harness items used only inside the harness
+harness timeouts
+HEAD hash
+head hash
+head of files that cannot see forgelib_a
+head of files that see forgelib_a
+helpers of one name for two concepts
+home of the guard tests
+hook commands and git hook run claude-forge
+hook entry rows of one settings level
+hook event of a Forge hook wrapper command
+hook events
+hook input json of an event
+hook of a claude code event
+hook permission policy of 04.96
+hook process of the session
+hook response assertion failure
+hook response shown
+hook run with exact stdin
+hook stdout as json
+hook wrapper command of a hook event
+hooks run at the same moment
+hookspecificoutput field
+hookspecificoutput text field
+host tool name of a file tool
+how long to wait for the type service
+how many runs the marker rule saw
+HTTP 200 reply
+http 200 reply
+HTTP reply with a status and no body
+http reply with a status and no body
+HTTP request read from a stream
+http request read from a stream
+HTTP/1.1 reply written to a stream
+http/1.1 reply written to a stream
+id of a pack builder
+id of ruff's include setup
+id of the bundled actionlint tool
+id of the bundled ruff tool
+ignore action fixture for .gitignore
+imports of the refusal modules
+in-memory .forge/ of a load
+in-memory catalog load of test packs
+in-memory project files of a load
+in-memory surroundings holding files below the root
+in-memory surroundings of a guard decision
+in-memory test pack of policies and command models
+index restored on drop
+ini reads as configparser
+INI test document
+ini test document
+inject capability bread of the selection tests
+injected capability text
+install.sh as the repository holds it
+install.sh with its version filled in
+installed actionlint pin executable
+installed node_modules package
+installer variables of a release
+inventory and ecosystem code with no compiled pack code
+inventory of compiled pack code for an in-memory load (builtins)
+inventory of compiled pack code for an in-memory load (check_ast_grep)
+inventory of compiled pack code for an in-memory load (code)
+inventory of compiled pack code for an in-memory load (data_schema)
+inventory of compiled pack code for an in-memory load (grammars)
+inventory with no compiled pack code
+json doc absent or blank is an empty object
+json doc append then remove is the same text
+json doc collapse makes a one string list that string
+json doc refuses what is not an object
+json doc set then get
+JSON line exchange on a Unix socket
+JSON lines parsed
+json lines parsed
+JSON of a file
+JSON of a file below the project root
+JSON of a project file
+JSON value written as YAML
+json value written as yaml
+JSONC settings test document
+jsonc settings test document
+kept observations store
+key of the tour
+key segments of a dotted key path
+key-path test document
+keypath inherited takes a text met on the way
+keypath matches carry captures and keys
+keypath text
+keypath value
+keypath wildness
+keys pressed
+keys rule item of a test
+last decision of a capability
+launcher note under FORGE_NO_DOWNLOAD
+launcher stub written
+library crate tests
+library crates without tests
+line diff through the binary
+line typed into the terminal
+link to the binary under test
+listing of a tool's cache directory without its lock
+load errors of a refused load
+load issues as forge pack validate reports them
+load issues of a pack validate run
+load issues of the packs as forge pack validate --json prints them
+load refusals as forge pack validate reports them
+Load refusals, each a set of pack files loaded in memory beside the bundled packs, with the code this Forge is built wit
+local release directory with SHA256SUMS
+local release directory with sha256sums
+local release served over loopback
+Local releases of Forge: a release directory of archives of the binary under test with its `SHA256SUMS`, served over loo
+local token wrapper of run.sh
+lock file of a run directory
+lock of the pack test results
+lock text of [[package]] tables
+locked packages read by a lock reader
+log file of a repository's server
+loopback capability selector
+Loopback HTTP for the tests: one server, HttpServer::serve, whose handler answers each request, and the release mirror e
+loopback HTTP server
+loopback http server
+loopback HTTP server recording requests
+loopback http server recording requests
+loopback selector reply to a call
+loopback selector scripted for bread and Jupiter
+loopback selector scripted for bread and jupiter
+loopback selector started
+loopback server of the files below a directory
+loopback server reply
+LSP client of a Forge command
+lsp client of a forge command
+lsp client process killed on drop
+LSP client with an open document asked diagnostics
+lsp initialize handshake
+lsp notification sent
+machine docker configuration directory
+machine PATH
+machine path
+machine record path under a state root
+marker finding is an error in the full report
+marker pack active on an acmedeps dependency range
+marker rule fixture (mark in .txt)
+marker rule replacing ids
+marker rule with a rule-level when
+match/no_match cases of eval
+message of the gg grep rules
+messages of t/no-todo findings
+minimal pyproject of a python unit
+minimal pyproject of the add-ruff tests
+minimal python project
+mirror reply to a request (index links rewritten)
+module dependency direction in forge-tests::(root)
+name `merge` across crates
+new git project in a sandbox
+no-increase TODO project with staged change and accept list
+no-increase TODO rule
+non-empty environment variable
+non-unix fallbacks
+normalised package name
+norms defaults line
+norms file of pack t
+norms files a project holds
+notes a hook recorded
+notes of a kind (test support)
+notes of a kind in a report
+notes of a report
+notification hook
+npm project with a tool's dated codes applied
+npm registry face of the release mirror
+object with fields set over it (shallow merge)
+old test runs removed by age
+on-demand capability item
+on-demand capability orbit of the selection tests
+on-demand heading
+one behaviour pinned by several tests
+one claude -p session
+one claude code session
+one hook process answer
+one review carried through
+one scripted selector value
+one test's repository and sandbox
+one tool call
+One trial per test case of every loaded rule, policy and capability: each case of `claude-forge pack test --json` is a t
+only the Bash pre-tool entry fails closed
+opening of the selector disclosure
+out reader with extra fields
+outcome of a pack test case
+owned files a record lists
+owned norms file apply wrote
+pack acme with bread and orbit
+pack acme with the ignore-build setup
+pack acme with the on-demand capability alpha
+pack builder with id and description
+pack declaring the machine fact acme.mode
+pack declaring the machine fact acme.mode with a rule needing it
+pack ecosystem.yaml
+pack fixture active under a condition holding the marker rule
+pack fixture holding the marker rule
+pack id of the ty rule
+pack item directory of a kind
+pack norm appended
+pack norm appended whole
+pack of rules running unavailable tools
+pack t with a child pack
+pack test cases as libtest trials
+pack test cases as trials
+pack test results lock when idle
+pack test results written once per build
+pack test run ensured
+pack tree builder
+pack tree written below a packs directory
+pack validate exits 1 on a load issue
+pack validation run and its output
+pack when condition set
+pack whose rules each run a missing tool
+pack with a packaging role over root manifests
+pack with a record syntax and a script grep rule
+pack with a setup creating NOTES.md from a template
+pack with a setup creating notes.md from a template
+pack with setting word and rule passing on hello
+pack written below any directory
+pack.yaml field set
+package manager variables sending downloads through the mirror
+package.json text with devDependencies
+package.json text with devdependencies
+package.json with one dev dependency
+pair rule: code change needs a test change
+parsed JSON file of the project
+path below the project root
+PATH Forge and git run with
+path forge and git run with
+PATH of a sandbox process
+PATH of a test process
+path of the binary under test
+PATH of the sandbox
+PATH of the sandbox with an extra directory first
+path of the shipped selector configuration
+path selector calls are posted to
+PATH with a manager bin first
+paths requested of a loopback server
+paths staged
+permission fixture keeping secrets out
+permission request verdict of a response
+permissiondecision of a response
+permissiondecisionreason of a response
+permissionrequest hook
+Permissions
+personal layers given to the session
+pin directory of a tool release
+pin directory of a tool version in the cache
+pinned release unpacked into a directory once
+pinned tool launchers on session PATH
+pinned version of a bundled tool
+platform triple of Forge's release archive
+policy item of a test
+policy of the in-memory acme pack
+policy with one command guard
+policy with one decider guard
+policy with one decider guard (no tests)
+post-tool-types hook
+posttoolbatch hook
+posttooluse hook
+posttooluse hooks run at the same moment
+posttoolusefailure hook
+pre-commit configuration text
+pre-commit configured project applied with --pre-commit
+pre-turn-changes deny names the discarded file
+preferred-tool project of the move tests
+pretooluse hook
+probe files of a directory
+probe pack active where unit.flag is
+process id as a rustix Pid
+process id as a rustix pid
+process id of a running command
+process id of a started background action
+process of a command
+process of a served command
+process run that must succeed
+process run with captured output
+process started under a pseudo-terminal
+process under a pseudo-terminal
+processes a command ran, from the debug log
+profile directory of this test executable
+program run with extra variables in a directory
+program run with variables set and removed
+project capability file written
+project command model file written
+project data file written
+project declaring six with the ty rule
+project holding the alpha pack
+project item files of a pack layout below .forge
+project linting Dockerfiles with hadolint
+project linting dockerfiles with hadolint
+project linting its bad workflow with actionlint
+project npm tools installed with the pinned bun
+project pack files below .forge/packs
+project pack files written below .forge
+project policy file written
+project role file written
+project root
+project rule file .forge/rules/<rel>.yaml
+project running ty typecheck (served) over files
+project setup file written
+project shared settings JSON
+project whose ecosystem manager launches the project's gg
+project with a curl-denying settings policy
+project with a gg tool and t/no-todo lint rule
+project with a gg tool and t/no-todo rule
+project with a private cache
+project with gg tool and given rule
+project with helper files at several depths
+project with one rule t/no-todo
+project with pack t and a TODO/FIXME file
+project with pack t and a todo/fixme file
+project with role drafts scoping t/no-todo
+project with says-TODO rule over two files and accept list
+project with says-todo rule over two files and accept list
+project with t/no-todo and extra rules
+project with ty unresolved-reference rule
+project with units svc and web holding a pack
+Project-sourced npm tools in a fixture: the project's `package.json` dependencies installed into its `node_modules` with
+prompt selecting bread
+prompt selecting nothing
+prompt selecting orbit
+proptest strategy of JSON values
+proptest strategy of json values
+pub harness items used only inside the harness
+public path of an item of forge-tests
+public surface of forge-tests
+public surface of harness consts
+PyPI index of the release mirror
+pyproject configuring ruff
+pyproject configuring ruff / requirements with ruff
+pyproject declaring gg
+python form test helper
+python language forms unit test
+python project asking the type service (no-str-upper)
+python project audited by a ruff rule
+python project replacing ruff in pack u with codes on
+Python project text of the setup tests
+python project type-checked with ty
+Python project whose setup adds ruff then sets a key
+python project whose setup adds ruff then sets a key
+python project with a pack
+python project with t/eval decided personal and taken
+Python projects installed by a real uv: the one Forge pins (`packs/python/uv/tools/uv.yaml`'s `provision`), Forge's cach
+python source defining functions returning 1
+question answered
+read tool call
+read-only tool cache of the tests
+reader fixture of path:line:message
+reader fixture of whole lines
+reader fixture with severity levels
+reader of command model files
+reader thread filling a buffer
+reader threads drained
+Reading `--json` reports: notes, findings and sections, with assertions that show the whole run when they fail
+reading a stream-json transcript
+Reading Forge's records (`forge.lock`, the user lock, the machine record, chapter 10) as a person would: their `[[table]
+Reading what Forge leaves on disk: hashes, tree snapshots, modification times, and waiting for a condition
+reason of the guard answer on a Bash line
+reason of the guard answer on a bash line
+record entries of a record file
+record key path joined by dots
+recorded notes mentioning the selector
+recorded notes of a kind
+refusal tests numbered under another spec item
+refusal-test helper copied out of the suite
+refused rule with an undefined name field
+registry of the code compiled into this Forge
+release mirror configuration file (downloads.yaml)
+release mirror refusing every connection
+release mirror URL of the test process
+release mirror url of the test process
+release pin of a bundled tool
+release version 9.9.9
+relevant statement of bread
+relevant statement of orbit
+remove deletes the machine record
+repo id of a repository root
+report has a note of kind with text
+report section keys
+report section keys in order
+repository held in memory
+repository on a default branch then on feature
+repository root of the guard tests
+repository's type service sockets
+repository-relative dirs of logged runs
+request a loopback server got
+request header
+requests a loopback server got
+requests the selector got
+responses of a tool call carried through
+result directory key of this build
+result file of a pack test run
+result file of an item
+result of a run the test relies on
+review start times moved into the past
+review timestamps of a reviews.json shifted
+reviewer definition path
+reviewer judged by internals refusal
+role document over a default description
+role fixture of every file
+role id of every file fixture
+role reading its patterns from acme.toml
+ruff replacement whose S307 is too new
+ruff replacement whose s307 is too new
+ruff rule builders
+ruff rule switching codes on python files
+ruff S307 rule item of a test
+ruff S307 rule with a tool entry
+ruff S307 rule with given tests
+rule calling the bundled docker-nonroot check
+rule document edits in refusal tests
+rule document without a field
+rule failing while a file exists
+rule id of the gg rules
+rule id of the ty rule
+rule item of a test with one enforcement and a match case
+rule item of a test with one files enforcement and a fixture case
+rule item with one enforcement and a match case
+rule pairing src changes with a CHANGELOG change since branch start
+rule pairing src changes with a changelog change since branch start
+rule recording each run in its state dir
+rule running one shell command as its whole action
+rule running ruff lint whole and files
+rule skipping itself with exit 77
+rule switching on ruff codes in python files
+rule with a files action and a clean whole action
+rule with one enforcement and a src/a.txt match case
+rule with one files enforcement and a head/files match case
+run as from an agent (claudecode=1)
+run assertion failure
+run enforcement of phase lint whose whole action is a shell command
+run rule off where release.cfg is absent
+run shown in failures
+run with an unreadable git index
+running a process and its exit code (test harness)
+running command finished within a wait
+running command finished within the default wait
+running command killed
+running command killed on drop
+s04_96 hook permission policy fixture
+sample projects
+sandbox bin directory
+Sandbox entries, behaviours and policy tests
+sandbox HOME
+sandbox home
+sandbox policy item of a test
+sandbox policy text
+sandbox root
+sandbox temp dir
+sandbox without git
+scope-less rule run when legacy.cfg changes
+scratch-scoped FIXME rule with a fix
+scratch-scoped fixme rule with a fix
+script reporting a broken text file first
+scripted value of a statement
+second statement of bread in s05_20
+section of status as text
+selector answering a body
+selector answering a status
+selector call bodies
+selector configuration file written
+selector configuration pointing at an endpoint
+selector endpoint nothing listens on
+selector protocol the harness speaks
+selector script changed
+selector shown
+self update run of an installed copy
+server stopped (term then kill)
+servers the type service runs (ping)
+session as a subagent
+session at the user level
+session directory name sanitised
+session environment file
+session id
+session of the project
+session permission mode
+session under another id
+session variable removed
+session variable set
+session with a fresh id
+session with its turn opened after apply
+session-start not-installed message
+sessionend hook
+sessionstart hook
+settings deny permission for rm -rf build
+settings key the sandbox policy sets
+setup extension reads which packs are active together (docker/compose testcontainers)
+setup fixture adding one ignore line
+setups section of status as text
+sha256 hex of bytes
+shape of a unit-set norms file name
+shared record identical across clones
+shared writable test cache
+shell check passing without broken lines
+shell command reporting each line holding a word as located lines
+shell fix replacing MARK by done
+shell formatter rewriting files
+shell rule flagging MARK lines
+shell rule flagging mark lines
+shipit ask guard
+shipped selector configuration read
+SIGINT sent to a running command
+sigint sent to a running command
+signal name
+signal sent to a process
+signal sent to a running command
+signal to send
+SIGTERM sent to a running command
+sigterm sent to a running command
+Small packs chapter 03's tests share: facts, an ecosystem with dependencies and locks, a language
+smoke version
+snapshot of a directory tree
+socket path limit
+sorted messages of a rule's findings
+sorted paths of a rule's findings
+Spec chapter 02: packs
+Spec chapter 03: conditions and project facts
+Spec chapter 04, policies: the policy file, permissions, command guards, sandbox, behaviours, policy tests
+Spec chapter 04, rules, one sub-module per part of the chapter
+Spec chapter 04: rules and policies
+Spec chapter 05, capabilities
+Spec chapter 05, capabilities: what the selector is asked and what its answers deliver
+Spec chapter 05, catalogues
+Spec chapter 05, norms
+Spec chapter 05, setups
+Spec chapter 05: norms, capabilities and setups
+Spec chapter 06: tools
+Spec chapter 07: decisions
+Spec chapter 08: runs
+Spec chapter 09: session (hooks)
+Spec chapter 10: apply
+Spec chapter 11: outputs, reports and the command line
+Spec chapter 12: distribution
+spec item a test pins
+spec items left untested
+spec items left untested in chapter 06
+start directory and home of a parse
+start wait of a server
+started session
+started session (SessionStart startup)
+statement answered for every call
+statement answered for matching requests
+statement left out of every answer
+status entry by id (test support)
+status entry of a capability
+status entry of an item
+status json after apply
+status line of a session
+stderr so far of a running command
+stdout and stderr together
+stdout as JSON lines
+stdout as json lines
+stdout as one JSON value
+stdout as one json value
+stdout so far of a running command
+Steps and phases, rule runs, writes and fixes, attribution, disposition, exit code
+stop hook
+stop hook continuing a block
+Stop without a turn judges every uncommitted change
+strings at a JSON path
+strings of a JSON array
+subagent block reason of a response
+subagentstart hook
+subagentstop hook
+systemmessage of a response
+target directory
+template fill
+template per value repeats the lines holding the name
+template placeholders
+template try render stops at the first error
+template unknown names render as written
+template without braces is text
+terminal escape sequences removed
+terminal process finished
+terminal process killed on drop
+terminal screen contents
+terminal size of a pty run
+terminal transcript cleaned
+terminalsequence of a response
+test any-file role
+test build profile
+test bun path
+test by-hand refusal text
+test case keys
+test clean shell check
+test dir cache
+test dummy selector key
+test fetch counter
+test fixtures several chapters share
+test gg rule id
+test gg value
+test git identity
+test groups and timeouts
+test harness failure
+test helpers visibility
+test keys of an item holding cases
+test mirror server
+test no-more-hacks rule
+test NOTE message
+test NOTE rule
+test npm server
+test of spec 02.1
+test of spec 02.10
+test of spec 02.11
+test of spec 02.12
+test of spec 02.13
+test of spec 02.15
+test of spec 02.2
+test of spec 02.20
+test of spec 02.21
+test of spec 02.22
+test of spec 02.23
+test of spec 02.24
+test of spec 02.25
+test of spec 02.26
+test of spec 02.27
+test of spec 02.28
+test of spec 02.29
+test of spec 02.3
+test of spec 02.30
+test of spec 02.31
+test of spec 02.33
+test of spec 02.34
+test of spec 02.35
+test of spec 02.36
+test of spec 02.37
+test of spec 02.38
+test of spec 02.39
+test of spec 02.4
+test of spec 02.42
+test of spec 02.43
+test of spec 02.44
+test of spec 02.46
+test of spec 02.48
+test of spec 02.49
+test of spec 02.5
+test of spec 02.50
+test of spec 02.52
+test of spec 02.53
+test of spec 02.54
+test of spec 02.55
+test of spec 02.56
+test of spec 02.57
+test of spec 02.59
+test of spec 02.6
+test of spec 02.60
+test of spec 02.62
+test of spec 02.63
+test of spec 02.64
+test of spec 02.65
+test of spec 02.66
+test of spec 02.67
+test of spec 02.68
+test of spec 02.69
+test of spec 02.7
+test of spec 02.8
+test of spec 03.1
+test of spec 03.11
+test of spec 03.12
+test of spec 03.13
+test of spec 03.14
+test of spec 03.15
+test of spec 03.16
+test of spec 03.17
+test of spec 03.18
+test of spec 03.19
+test of spec 03.2
+test of spec 03.20
+test of spec 03.21
+test of spec 03.22
+test of spec 03.23
+test of spec 03.24
+test of spec 03.25
+test of spec 03.26
+test of spec 03.27
+test of spec 03.28
+test of spec 03.3
+test of spec 03.30
+test of spec 03.31
+test of spec 03.33
+test of spec 03.34
+test of spec 03.35
+test of spec 03.36
+test of spec 03.37
+test of spec 03.38
+test of spec 03.39
+test of spec 03.4
+test of spec 03.40
+test of spec 03.41
+test of spec 03.43
+test of spec 03.44
+test of spec 03.45
+test of spec 03.46
+test of spec 03.47
+test of spec 03.49
+test of spec 03.5
+test of spec 03.50
+test of spec 03.51
+test of spec 03.52
+test of spec 03.53
+test of spec 03.54
+test of spec 03.55
+test of spec 03.56
+test of spec 03.57
+test of spec 03.58
+test of spec 03.59
+test of spec 03.6
+test of spec 03.60
+test of spec 03.61
+test of spec 03.62
+test of spec 03.63
+test of spec 03.64
+test of spec 03.65
+test of spec 03.66
+test of spec 03.67
+test of spec 03.68
+test of spec 03.7
+test of spec 03.70
+test of spec 03.8
+test of spec 03.9
+test of spec 04.1
+test of spec 04.10
+test of spec 04.100
+test of spec 04.101
+test of spec 04.102
+test of spec 04.103
+test of spec 04.104
+test of spec 04.105
+test of spec 04.106
+test of spec 04.107
+test of spec 04.108
+test of spec 04.109
+test of spec 04.11
+test of spec 04.110
+test of spec 04.111
+test of spec 04.112
+test of spec 04.113
+test of spec 04.114
+test of spec 04.115
+test of spec 04.116
+test of spec 04.118
+test of spec 04.119
+test of spec 04.12
+test of spec 04.120
+test of spec 04.121
+test of spec 04.122
+test of spec 04.123
+test of spec 04.124
+test of spec 04.125
+test of spec 04.126
+test of spec 04.127
+test of spec 04.128
+test of spec 04.129
+test of spec 04.13
+test of spec 04.130
+test of spec 04.131
+test of spec 04.132
+test of spec 04.15
+test of spec 04.17
+test of spec 04.18
+test of spec 04.2
+test of spec 04.20
+test of spec 04.21
+test of spec 04.22
+test of spec 04.23
+test of spec 04.24
+test of spec 04.25
+test of spec 04.26
+test of spec 04.27
+test of spec 04.28
+test of spec 04.29
+test of spec 04.3
+test of spec 04.30
+test of spec 04.31
+test of spec 04.32
+test of spec 04.33
+test of spec 04.34
+test of spec 04.35
+test of spec 04.36
+test of spec 04.37
+test of spec 04.38
+test of spec 04.39
+test of spec 04.4
+test of spec 04.40
+test of spec 04.41
+test of spec 04.43
+test of spec 04.44
+test of spec 04.45
+test of spec 04.46
+test of spec 04.47
+test of spec 04.48
+test of spec 04.49
+test of spec 04.5
+test of spec 04.50
+test of spec 04.51
+test of spec 04.52
+test of spec 04.53
+test of spec 04.54
+test of spec 04.55
+test of spec 04.56
+test of spec 04.57
+test of spec 04.58
+test of spec 04.59
+test of spec 04.6
+test of spec 04.60
+test of spec 04.61
+test of spec 04.62
+test of spec 04.63
+test of spec 04.64
+test of spec 04.65
+test of spec 04.66
+test of spec 04.67
+test of spec 04.68
+test of spec 04.69
+test of spec 04.7
+test of spec 04.70
+test of spec 04.71
+test of spec 04.72
+test of spec 04.73
+test of spec 04.74
+test of spec 04.76
+test of spec 04.77
+test of spec 04.78
+test of spec 04.8
+test of spec 04.80
+test of spec 04.81
+test of spec 04.82
+test of spec 04.83
+test of spec 04.84
+test of spec 04.87
+test of spec 04.88
+test of spec 04.9
+test of spec 04.90
+test of spec 04.92
+test of spec 04.93
+test of spec 04.94
+test of spec 04.95
+test of spec 04.97
+test of spec 04.98
+test of spec 05.1
+test of spec 05.10
+test of spec 05.100
+test of spec 05.101
+test of spec 05.102
+test of spec 05.103
+test of spec 05.104
+test of spec 05.105
+test of spec 05.106
+test of spec 05.107
+test of spec 05.11
+test of spec 05.12
+test of spec 05.13
+test of spec 05.14
+test of spec 05.15
+test of spec 05.16
+test of spec 05.19
+test of spec 05.2
+test of spec 05.20
+test of spec 05.21
+test of spec 05.22
+test of spec 05.23
+test of spec 05.24
+test of spec 05.25
+test of spec 05.26
+test of spec 05.27
+test of spec 05.28
+test of spec 05.29
+test of spec 05.3
+test of spec 05.30
+test of spec 05.31
+test of spec 05.32
+test of spec 05.33
+test of spec 05.34
+test of spec 05.35
+test of spec 05.36
+test of spec 05.37
+test of spec 05.38
+test of spec 05.39
+test of spec 05.4
+test of spec 05.40
+test of spec 05.41
+test of spec 05.42
+test of spec 05.43
+test of spec 05.44
+test of spec 05.45
+test of spec 05.47
+test of spec 05.48
+test of spec 05.49
+test of spec 05.5
+test of spec 05.50
+test of spec 05.51
+test of spec 05.52
+test of spec 05.53
+test of spec 05.54
+test of spec 05.55
+test of spec 05.56
+test of spec 05.57
+test of spec 05.58
+test of spec 05.59
+test of spec 05.6
+test of spec 05.60
+test of spec 05.65
+test of spec 05.66
+test of spec 05.67
+test of spec 05.68
+test of spec 05.69
+test of spec 05.7
+test of spec 05.71
+test of spec 05.72
+test of spec 05.73
+test of spec 05.74
+test of spec 05.75
+test of spec 05.76
+test of spec 05.77
+test of spec 05.78
+test of spec 05.79
+test of spec 05.8
+test of spec 05.80
+test of spec 05.81
+test of spec 05.82
+test of spec 05.83
+test of spec 05.84
+test of spec 05.85
+test of spec 05.86
+test of spec 05.87
+test of spec 05.89
+test of spec 05.9
+test of spec 05.90
+test of spec 05.91
+test of spec 05.92
+test of spec 05.93
+test of spec 05.94
+test of spec 05.95
+test of spec 05.96
+test of spec 05.97
+test of spec 05.98
+test of spec 05.99
+test of spec 06.1
+test of spec 06.100
+test of spec 06.101
+test of spec 06.102
+test of spec 06.103
+test of spec 06.105
+test of spec 06.106
+test of spec 06.107
+test of spec 06.109
+test of spec 06.111
+test of spec 06.112
+test of spec 06.119
+test of spec 06.12
+test of spec 06.123
+test of spec 06.124
+test of spec 06.126
+test of spec 06.127
+test of spec 06.129
+test of spec 06.13
+test of spec 06.133
+test of spec 06.144
+test of spec 06.145
+test of spec 06.146
+test of spec 06.147
+test of spec 06.148
+test of spec 06.151
+test of spec 06.152
+test of spec 06.155
+test of spec 06.156
+test of spec 06.158
+test of spec 06.159
+test of spec 06.161
+test of spec 06.163
+test of spec 06.164
+test of spec 06.17
+test of spec 06.18
+test of spec 06.19
+test of spec 06.20
+test of spec 06.22
+test of spec 06.23
+test of spec 06.24
+test of spec 06.25
+test of spec 06.26
+test of spec 06.27
+test of spec 06.29
+test of spec 06.3
+test of spec 06.31
+test of spec 06.33
+test of spec 06.34
+test of spec 06.35
+test of spec 06.37
+test of spec 06.38
+test of spec 06.39
+test of spec 06.4
+test of spec 06.40
+test of spec 06.41
+test of spec 06.42
+test of spec 06.46
+test of spec 06.5
+test of spec 06.50
+test of spec 06.51
+test of spec 06.52
+test of spec 06.53
+test of spec 06.54
+test of spec 06.55
+test of spec 06.56
+test of spec 06.58
+test of spec 06.59
+test of spec 06.6
+test of spec 06.60
+test of spec 06.61
+test of spec 06.62
+test of spec 06.63
+test of spec 06.65
+test of spec 06.66
+test of spec 06.67
+test of spec 06.68
+test of spec 06.7
+test of spec 06.70
+test of spec 06.71
+test of spec 06.72
+test of spec 06.73
+test of spec 06.74
+test of spec 06.75
+test of spec 06.76
+test of spec 06.77
+test of spec 06.78
+test of spec 06.79
+test of spec 06.8
+test of spec 06.80
+test of spec 06.81
+test of spec 06.83
+test of spec 06.84
+test of spec 06.89
+test of spec 06.9
+test of spec 06.91
+test of spec 06.93
+test of spec 06.94
+test of spec 06.96
+test of spec 06.97
+test of spec 06.98
+test of spec 06.99
+test of spec 07.1
+test of spec 07.10
+test of spec 07.11
+test of spec 07.12
+test of spec 07.13
+test of spec 07.14
+test of spec 07.15
+test of spec 07.16
+test of spec 07.17
+test of spec 07.19
+test of spec 07.2
+test of spec 07.20
+test of spec 07.21
+test of spec 07.22
+test of spec 07.23
+test of spec 07.24
+test of spec 07.25
+test of spec 07.26
+test of spec 07.28
+test of spec 07.29
+test of spec 07.3
+test of spec 07.30
+test of spec 07.31
+test of spec 07.32
+test of spec 07.33
+test of spec 07.34
+test of spec 07.35
+test of spec 07.36
+test of spec 07.37
+test of spec 07.4
+test of spec 07.5
+test of spec 07.6
+test of spec 07.7
+test of spec 07.8
+test of spec 07.9
+test of spec 08.1
+test of spec 08.12
+test of spec 08.15
+test of spec 08.16
+test of spec 08.18
+test of spec 08.19
+test of spec 08.2
+test of spec 08.22
+test of spec 08.24
+test of spec 08.25
+test of spec 08.27
+test of spec 08.28
+test of spec 08.29
+test of spec 08.3
+test of spec 08.30
+test of spec 08.31
+test of spec 08.32
+test of spec 08.33
+test of spec 08.34
+test of spec 08.35
+test of spec 08.36
+test of spec 08.37
+test of spec 08.39
+test of spec 08.41
+test of spec 08.42
+test of spec 08.43
+test of spec 08.46
+test of spec 08.47
+test of spec 08.5
+test of spec 08.50
+test of spec 08.52
+test of spec 08.53
+test of spec 08.6
+test of spec 08.63
+test of spec 08.66
+test of spec 08.67
+test of spec 08.7
+test of spec 08.8
+test of spec 08.9
+test of spec 09.10
+test of spec 09.101
+test of spec 09.102
+test of spec 09.103
+test of spec 09.104
+test of spec 09.108
+test of spec 09.110
+test of spec 09.112
+test of spec 09.113
+test of spec 09.114
+test of spec 09.12
+test of spec 09.15
+test of spec 09.18
+test of spec 09.2
+test of spec 09.21
+test of spec 09.22
+test of spec 09.23
+test of spec 09.24
+test of spec 09.25
+test of spec 09.29
+test of spec 09.30
+test of spec 09.31
+test of spec 09.33
+test of spec 09.34
+test of spec 09.36
+test of spec 09.38
+test of spec 09.4
+test of spec 09.40
+test of spec 09.41
+test of spec 09.43
+test of spec 09.44
+test of spec 09.45
+test of spec 09.47
+test of spec 09.48
+test of spec 09.49
+test of spec 09.5
+test of spec 09.50
+test of spec 09.52
+test of spec 09.53
+test of spec 09.54
+test of spec 09.55
+test of spec 09.56
+test of spec 09.57
+test of spec 09.58
+test of spec 09.59
+test of spec 09.6
+test of spec 09.60
+test of spec 09.62
+test of spec 09.63
+test of spec 09.65
+test of spec 09.66
+test of spec 09.67
+test of spec 09.68
+test of spec 09.69
+test of spec 09.7
+test of spec 09.70
+test of spec 09.71
+test of spec 09.72
+test of spec 09.74
+test of spec 09.75
+test of spec 09.76
+test of spec 09.78
+test of spec 09.79
+test of spec 09.8
+test of spec 09.80
+test of spec 09.81
+test of spec 09.82
+test of spec 09.83
+test of spec 09.84
+test of spec 09.85
+test of spec 09.87
+test of spec 09.88
+test of spec 09.89
+test of spec 09.90
+test of spec 09.91
+test of spec 09.92
+test of spec 09.93
+test of spec 09.94
+test of spec 09.95
+test of spec 09.96
+test of spec 09.98
+test of spec 09.99
+test of spec 10.1
+test of spec 10.10
+test of spec 10.11
+test of spec 10.12
+test of spec 10.13
+test of spec 10.15
+test of spec 10.16
+test of spec 10.17
+test of spec 10.18
+test of spec 10.19
+test of spec 10.2
+test of spec 10.20
+test of spec 10.22
+test of spec 10.23
+test of spec 10.24
+test of spec 10.25
+test of spec 10.28
+test of spec 10.29
+test of spec 10.3
+test of spec 10.30
+test of spec 10.31
+test of spec 10.32
+test of spec 10.33
+test of spec 10.34
+test of spec 10.35
+test of spec 10.36
+test of spec 10.37
+test of spec 10.38
+test of spec 10.39
+test of spec 10.43
+test of spec 10.45
+test of spec 10.46
+test of spec 10.47
+test of spec 10.48
+test of spec 10.49
+test of spec 10.5
+test of spec 10.50
+test of spec 10.51
+test of spec 10.55
+test of spec 10.56
+test of spec 10.57
+test of spec 10.58
+test of spec 10.59
+test of spec 10.60
+test of spec 10.61
+test of spec 10.62
+test of spec 10.63
+test of spec 10.65
+test of spec 10.66
+test of spec 10.67
+test of spec 10.68
+test of spec 10.7
+test of spec 10.70
+test of spec 10.71
+test of spec 10.76
+test of spec 10.77
+test of spec 10.78
+test of spec 10.79
+test of spec 10.8
+test of spec 10.80
+test of spec 10.81
+test of spec 10.82
+test of spec 10.83
+test of spec 10.84
+test of spec 10.9
+test of spec 11.1
+test of spec 11.10
+test of spec 11.11
+test of spec 11.12
+test of spec 11.13
+test of spec 11.16
+test of spec 11.17
+test of spec 11.2
+test of spec 11.20
+test of spec 11.21
+test of spec 11.23
+test of spec 11.25
+test of spec 11.26
+test of spec 11.27
+test of spec 11.28
+test of spec 11.29
+test of spec 11.3
+test of spec 11.30
+test of spec 11.32
+test of spec 11.33
+test of spec 11.37
+test of spec 11.38
+test of spec 11.39
+test of spec 11.4
+test of spec 11.40
+test of spec 11.41
+test of spec 11.42
+test of spec 11.43
+test of spec 11.44
+test of spec 11.45
+test of spec 11.5
+test of spec 11.6
+test of spec 11.7
+test of spec 11.9
+test of spec 12.10
+test of spec 12.11
+test of spec 12.13
+test of spec 12.14
+test of spec 12.20
+test of spec 12.21
+test of spec 12.22
+test of spec 12.23
+test of spec 12.24
+test of spec 12.25
+test of spec 12.26
+test of spec 12.27
+test of spec 12.28
+test of spec 12.29
+test of spec 12.31
+test of spec 12.32
+test of spec 12.34
+test of spec 12.35
+test of spec 12.36
+test of spec 12.37
+test of spec 12.39
+test of spec 12.40
+test of spec 12.41
+test of spec 12.43
+test of spec 12.47
+test of spec 12.48
+test of spec 12.49
+test of spec 12.50
+test of spec 12.52
+test of spec 12.54
+test of spec 12.6
+test of spec 12.7
+test of spec 12.8
+test of spec 12.9
+test old result retention
+test pack dump cache
+test pack runner variable
+test passed-through variables
+test PATH cache
+test process finish wait
+test project retention days
+test read-secrets permission
+test rerun-yes text
+test root lock
+test run lock file
+test run of the workspace (build the binary, clear old runs, nextest)
+test run result file
+test selector call path
+test selector key variable
+test selector protocol
+test server start wait
+test session counter
+test shipit guard
+test shipit reason
+test shipped selector config path
+test stopped text
+test terminal escape regex
+test terminal expect wait
+test TODO message
+test TODO rule
+test uv path
+test web-check capability
+test: condition truth at plan time
+test: declared error lines win
+test: INI refusals
+test: strict YAML reads plain data
+test: tail of the errors stream
+tests in a library crate
+tests of a library crate
+tests outside the behaviour suite
+tests sharing the launch directory
+text 05.101 gives for an edit adding names
+text consumed after the cursor
+text of a captured buffer
+text of a file, empty when absent
+text of a project file, empty when absent
+text of a YAML document
+text of a yaml document
+text of capability acme/alpha
+text of capability any-bread
+text of capability bread
+text of capability rye
+text typed into the terminal
+text with its common indentation removed
+text without forge block marker lines
+text written for a test file
+texts of a run report's notes
+texts of every note recorded so far
+the acme pack
+the acme pack with a run-marker rule
+the Bash pre-tool entry fails closed
+the bread capability and its text
+the bread capability pack
+The cases of `claude-forge pack test --json`, run once per build of the binary
+The condition evaluator, case by case: a project pack whose `when` is the condition, loaded from memory, judged at plan
+The content of a YAML file a test writes: raw text, or a `serde_json::Value` written as JSON (YAML 1.2 reads it)
+the drift section of a command's JSON
+the drift section of a command's json
+The fixture layer of Forge's behaviour tests
+the Forge debug log's lines
+the git hook is in the machine record
+The guard's decisions on command lines and file calls, through `Guard::decide` on the bundled command models and a proje
+the main agent's Agent call for the reviewer
+the main agent's agent call for the reviewer
+the one selector call
+the one way to run tests (cargo t)
+The personal file, `accept`, roles and pack settings
+The policy file
+The pure cores of forge-core, case by case: `{name}` templates, key paths, globs, versions, the format readers and edito
+the reviewer definition's path
+the session tests' acme pack (TODO rule, deploy ask, shipit deny)
+the session tests' acme pack (todo rule, deploy ask, shipit deny)
+the shared record is identical across clones
+the stop-blocks budget
+The test items and projects several spec chapters share: small packs (a marker rule, a capability, a deny policy, a setu
+the user lock pins nothing for the launcher
+the user-lock ask entry
+the working tree's status lines
+this machine's OS as policies name it
+this test run's directory (shared-locked)
+three python units with gg out logging run dirs
+time passing for a running review
+timed type question
+timeout of the test selector configuration
+timing thresholds
+todo pack fixture
+todo rule fixture
+TODO rule with a fix
+todo rule with a fix
+toml parse reads as json
+toml parse refusal carries a span
+toml table mut creates implicit tables and keeps the rest
+toml value of
+tool cache listing without its lock
+tool call carried through the hooks
+tool call fields of a hook input
+tool call with a fresh tool_use_id
+tool call without id
+tool launchers on the session PATH
+tool names of a hook matcher
+tool packaged on npm as gg-lint
+transcript path of the session
+transcript record of a tool result
+transcript record of a tool use
+transcript record of a user text
+transcript record of an assistant text
+transcript record of the session
+trial name of a pack test case
+trial name of a pack test line
+trigger hook
+Triggers, the run policy, the change and its base
+truth of a pack condition at plan time in the root unit
+turn changes of the surroundings
+two-reads behaviour
+ty owned key line Forge writes
+ty owned key line forge writes
+ty project declaring ty as dev dependency
+ty unresolved-reference rule
+type service LSP client setup
+type service socket of a repository
+type service sockets of a repository
+type socket with XDG cache at a given dir
+type socket with xdg cache at a given dir
+type-checker setup recommendation
+type-checker setup recommended from the most specific pack; declaring one closes them
+unattended session (claude_code_entrypoint=sdk-cli)
+uncovered version note
+unit tests that never run
+updatedinput of a response
+upstream file fetched once into the shared cache
+user level settings of the sandbox
+userpromptsubmit hook
+uv environment of a harness uv run
+uv exclude-newer held at the root
+uv workspace of root and two members asking type service
+value of a decision's statement
+value of a request header
+variable holding the dummy selector key
+variable making the packs binary run the cases
+variable set for every later run
+variables passed through to Forge
+variables passed through to forge
+venv holding a copy of git as gg
+venv with the project installed editable
+version coerce
+version coerce without a number
+version compare dotted
+version of a tool from its --version text
+version of the binary under test
+version order is numeric
+version range contains
+version range excludes
+virtual environment with the project installed
+wait for a condition on a running command
+wait for a file to appear
+wait for a process to end
+wait for a terminal text
+wait for a text in the terminal
+wait for a text in the transcript
+wait for a text on the screen
+waiting until a condition holds
+what a command line prints in the agent's shell
+what Forge leaves on disk
+what one run did
+what the loopback selector answers
+Where Forge keeps a project's state and cache, and the JSON a person reads from it: `forge status --json` sections and n
+where the test harness's things are
+Where things are: the binary under test, the target directory, the shared tool cache, the temp roots
+whether a file handle and a path are one file
+whether a file handle and a path are one file (non-unix)
+whether a hook woke the agent
+whether a path exists in the surroundings
+whether a path has a role
+whether a path is executable in the surroundings
+whether a probe pack is active
+whether a probe pack is active at the root
+whether a process exists
+whether a project file exists
+whether a role matches no file
+whether a rule calls a served operation
+whether a rule's first enforcement is in effect
+whether a run has the dependencies-not-installed note
+whether a run is a launcher stub's
+whether a running command ended within a wait
+whether a running command is still running
+whether a version range holds a version (prerelease excluded)
+whether env file puts a tool's launchers on PATH
+whether nextest arguments select the packs binary
+whether nextest arguments select the packs test binary
+whether some file below a directory contains a text
+whether the agent woke (exit 2)
+whether the asynchronous type check woke the agent
+whether the machine record lies under a state root
+whether the selector was asked
+whether the server ended within a wait
+whether the terminal process runs
+which marker rules are in effect
+which marker rules are in effect, as a text
+which tests download or share state
+whole run rule failing on a broken file
+workflow actionlint reports
+workspace ecosystem pack with members and skip
+workspace root
+workspace units pack
+write tool call
+XDG cache home of the sandbox
+xdg cache home of the sandbox
+YAML document from a JSON value
+yaml document from a json value
+YAML document from text (dedented)
+yaml document from text (dedented)
+YAML document written
+yaml document written
+yaml lenient reads what people write
+yaml reads json text
+yaml strict refusals

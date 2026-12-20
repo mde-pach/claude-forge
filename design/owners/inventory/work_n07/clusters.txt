@@ -1,0 +1,332 @@
+use command output	what `claude-forge use <name> [<path>]` prints: an active capability's text, else an active catalogue's entries in reach of a path	1 2 388 1174
+forge commands the agent may run	the forge subcommands the agent's Bash may run, and whether a given one is among them	380 381 1442
+command-line refusal	the PreToolUse refusal of a forge command the agent may not run	234 782 981
+command line that loads a capability	the on-demand line `claude-forge use <name>` the agent is told to run to load a capability or catalogue	207 208
+agent name of an active item	the short name the agent uses for an active capability or catalogue, listed with the active items	22 25 26 28 29 40
+active item named by the agent	the active capability or catalogue a name the agent gives resolves to (use resolution)	24 27 1021
+active capabilities of a plan	the capabilities the plan makes active (the active gate)	21 336 108 946
+gates of a capability	the gates a capability passes before it is given: active (plan) then relevant (selector)	391 1191
+candidate capabilities	the active capabilities a trigger offers the selector to decide on	102 103
+whether a trigger reads a hook call	whether a capability trigger listens to (matches) a given hook call	104 1408 1409 1410
+capabilities given again after a compaction	the capabilities re-given once Claude Code compacts the conversation	105 964
+capability memory of a session	what capabilities and catalogues a session has already been given, so each is given once	106 123 968
+what a hook call gives at its triggers	the capability text, loads and effects a hook call yields at the triggers it fires	107 1290 1302
+delivery of selected capabilities at a trigger	what the agent reads of the capabilities selected at one trigger, fitted to the budget	290 288 1330
+selector configuration failure	a selector configuration that cannot be read as YAML or has the wrong shape	111 112 856
+capability log counts	the counts of selector decisions and loads read back from the capability log	113 119
+capability loads of a command line	the capabilities and catalogues a Bash line loads (claude-forge use), logged as loads	116 117 118 969
+private file mode	the file mode (0600) Forge gives its private state files	120 733 886
+private directory mode	the directory mode (0700) Forge gives its private state directories	732 885
+capability log line	one tab-separated line of the capability log (a selector decision or a load) as written and as read back	121 122 271 272
+whether the selector is asked here	whether the capability selector is consulted for this session and repository	127 1447
+selector state of this machine	this machine's consent and key state deciding whether the selector may be asked	1445 1448 884 1073
+selector answer	the answer the configured capability selector returns for one call	48 845
+capability triggers	the set of capability triggers in force (the embedded triggers file)	132 133 316 317 341
+whether a trigger entry is answered by a row	whether a trigger's hook entry is already covered by a registered hook row	1104 1407
+catalogue entry rule	the rule of a catalogue that says which entries it lists	138 1456
+catalogue entries in reach of a path	the entries of a catalogue in reach of a directory or path, in reach order	136 137 988 1009 1032
+catalogue reading place	the place (Here) a catalogue is read from	139 140 1340
+catalogues given after an edit	the catalogues given to the agent after an edit, once per turn, for edited files in their scope	142 1332 1185 973 974
+line read by the plain tokenizer	the commands of a script read by the fallback tokenizer when tree-sitter finds a syntax error	237 1196 839 1095
+length of a delivery's context	how long the context a delivery injects is (texts and on-demand section) measured against the budget	514 515 516
+class of a call for a behaviour	what a tool call is to one behaviour policy (reset, counted kind or untouched)	150 1291
+kind of a tool call	the kind (shell, read, edit, server, agent, other) of a Claude Code tool call by its tool name	152 500 501 1227 1228 1229
+entrypoints of an unattended session	the CLAUDE_CODE_ENTRYPOINT values that mean no person attends (claude -p / sdk-cli)	153 158 159 326 327 1260
+Claude Code configuration directory	the Claude Code configuration directory (~/.claude or CLAUDE_CONFIG_DIR) of the user level	154 178 190 1268
+Claude Code dispatch of an event to Forge hook entries	how Claude Code runs the hook entries registered for an event (test harness)	155 156
+Claude Code event of a hook word	the Claude Code hook event name a Forge hook word stands for, and back	161 162 447 167
+Claude Code file tools	the Claude Code tools that read or edit files, as permission rules name them	163 164 165 166
+Claude Code knowledge outside the host module	Claude Code names and protocol known outside the host module that owns them	168 169
+Claude Code's non-file tools by kind	the table of Claude Code's non-file tools and the kind each has	170 181 182
+Claude Code tools of a tool kind	the Claude Code tool names of one tool kind, as matchers and triggers list them	175 176 177 539 1018
+Claude Code's own message markers	the prompt markers that show a prompt is Claude Code's own message, not the person's	171 180 183 184
+whether a prompt is the person's	whether a prompt was written by the person or is Claude Code's own injected message	975 1391 1392
+Claude Code's shell tool name	the name of Claude Code's shell tool (Bash)	173 186 187
+shell input key	the input key holding the command line of a shell tool call	929 932
+command-line words of streamed input	the argv words that make a Claude Code process stream its input	174 235
+whether Claude Code streams input	whether the Claude Code process of the session reads its input as a stream	1356 1357 1428 1429 1430
+last turn of a session transcript	the last turn of Claude Code's session transcript, as the capability digest reads it	185 504 506
+collect poll interval	how often the post-tool-types collect polls for files changed by a call	191 708
+precedence of policy answers	how answers combine: deny over ask over no opinion, first by origin	192 1051 1133 1312
+combined answer on a call	every active policy's answer on a call, combined into one	193 340 337 695
+the compiled guard	the guard compiled from the active policies that decides a tool call	1180 1186 240
+command at a position read through its model	a command at a command position read through its model: options before the subcommand, directory, subcommand	9 195 196 979
+command position a wrapper runs	where the command a wrapper runs starts in a simple command	198 1343
+command position after a runner's options	the first command position after a runner's (module) options	230 373
+command lines a command runs besides its positions	the nested command lines (sh -c, find -exec and the like) a command runs besides its positions	199 200 209 210 1022
+command line as the agent's Bash runs it	how the test harness runs a command line the way the agent's Bash would	201 202
+Write carried through the hooks	a Write tool call carried through the hooks as Claude Code would (test harness)	1472 1473
+parsed command line	a Bash command line parsed (from a directory, with the command models) into the simple commands it runs	8 204 205 206 655 656 657 658 659
+command matcher	the structural command matcher a guard or rule holds against a parsed line	212 976 1136
+command positions a command matcher holds at	the command positions of a line at which a command matcher holds	231 1377
+whether a matcher's argument conditions hold at a position	whether a command's arguments at a position meet a matcher's argument conditions	1370 1378
+command model	one command model as pack data defines it	213 285
+command models a hook reads	the command models one hook process reads from the session plan	216 217 977
+command models of a catalog	the command models built from a catalog (bundled or loaded)	1182 223
+the guard's command models	the command models the compiled guard holds	224 1192
+command model of a command name	the command model a command name (or alias, or versioned name) finds	218 219 226 547 548
+command models compiled with their facts	the command models compiled at load with the facts they manage	220 221
+consent to the capability selector	the person's consent to the selector disclosure and its key, given at apply --user	251 982
+whether consent was given to a disclosure	whether this machine consented to the current selector disclosure (a new disclosure asks again)	1431 1023
+compiled guard entry	one guard entry of a policy compiled (command matcher and decider)	239 621 995
+compiled regular expression of pack data	a regular expression from pack data compiled (command-model fields, guard patterns, dotall)	241 245 246
+compiled policy	one policy compiled for the guard	243 696
+selector configuration	which selector implementation speaks to which service, with which model, key variable and limits	249 855 1201
+shipped selector configuration	the selector configuration bundled with Forge	934 935
+name of the selector configuration file	the file name (and shipped path) of the selector configuration	936 583 661
+context text of a delivery	the context text a delivery renders, with its on-demand section	254 255
+counted call kind of a behaviour	one kind of call a behaviour policy counts	257 619
+crate root of forge-capabilities	forge-capabilities' crate root and layer statement (layer 4)	259 509
+crate root of forge-guard	forge-guard's crate root and layer statement (layer 2)	260 508
+public surface of forge-app	the items forge-app makes public and their public paths	752 755 751
+public surface of forge-capabilities	the items forge-capabilities makes public and their public paths	753 756
+public surface of forge-guard	the items forge-guard makes public and their public paths	754 757 261 750
+public surface of the hook module	the items the hook module makes public	430 439
+store held while a hook decides	whether and how the session store stays locked while a hook loads, decides and performs	265 1252 1450
+table of engine deciders	the engine deciders a guard entry may name, declared in one table	279 1149 395 1189
+world questions of decision code	the narrow questions decision code may ask of the world, and code that reads the world beyond them	270 586
+state writes performed while a hook decides	state written by port questions during decision instead of returned as effects	313 314 700 411
+selector decision on a capability	the selector's decision on one candidate capability	275 859
+relevant gate of a capability	one selector call for every statement of every candidate, then a decision per candidate by threshold	1197 1072
+declaration builtins	the shell builtins that declare variables (export, declare, local, ...)	278 1285
+reviewer model and effort	the model and effort the reviewer agent runs with, from the environment or the default	282 283 807 817 819
+session id when absent	the session id used when a hook input has none	284 900
+delivery budget	the size budget of the capabilities given at one trigger	286 1090
+delivery mode of a capability	how a capability reaches the agent (context or on demand)	287 458 971
+digest	what the capability selector reads about the task	294 1187
+digest of a request and the last turn	the digest of a trigger's request with the session's last turn	296 984
+digest of a first prompt	the digest made from the first prompt of a session	295 985
+directory-changing commands	the shell builtins that move the working directory	298 926
+directory-forgetting command	the shell builtin that returns to a remembered directory (popd)	299 699
+echo builtin	the echo builtin the walk knows	308 309
+text of a statement key	how a selector statement key is written	303 1175
+text of a trigger id	how a trigger id is written	304 1176
+double-quoted escapes removed	the escapes removed inside double quotes (lexer and walker)	305 306
+ANSI-C quoted escapes removed	the escapes removed inside $'...' quoting	43 44
+unquoted word escapes removed	the backslash escapes removed in an unquoted word (lexer and walker)	1261 1263
+word text without its quotes	a shell word's text with its quoting removed, and the command substitutions in it	18 761 762 1464 1465
+Edit tool call	an Edit tool call the test harness makes	311 312
+Read tool call	a Read tool call the test harness makes	767 768
+Bash tool call	a Bash tool call the test harness makes	73 74
+Write tool call	a Write tool call the test harness makes	1474 1475
+effects the runtime performs	the effects decision code returns, performed against the session store, state root and services	315 1188
+performing one effect	carrying out one effect against the world	620 668
+emitted stdout of a JSON value	a JSON value written to the hook's stdout	319 320
+environments found now	the environments found at this moment, with what finding them read	329 330
+ephemeral-exec decider	the decider that refuses a package launcher fetching what it runs from a registry	333 4 990
+ephemeral finding of a package launcher	the finding for what a package launcher was seen to run (installed check and message)	331 332
+errors building the guard	what can go wrong while the guard is built	334 1326
+session budgets table	every cap and budget of the session, in one table (spec 09 values)	338 893 943
+turn changes for the guard	the tracked paths changed before the turn, as the guard's surroundings answer it	1234 1249 1250 1251
+whether a path has a role for the guard	whether a path has a role, as the guard's surroundings answer it	826 1383 1384
+whether a role holds no file for the guard	whether a role holds no file, as the guard's surroundings answer it	825 1399 1400
+fact for the guard	a project fact value, as the guard's surroundings answer it	349 351 352
+guard surroundings	the lookups the guard makes of the project and machine, given by the caller	528 529 1337 399 400
+exit code of a hook call	the exit code a hook process ends with, 2 waking the agent	344 345 1289 999 1000
+assertion a wake	a test assertion that a hook woke the agent (exit 2)	59 1443
+shell lines moving PATH and variables from before to now	the shell lines that move PATH and variables from a previous activation to the current one	346 930 931
+activation before each command	the line that activates environments before each agent command	521 945
+what an edit does to a file's text	what an edit tool input does to a file's text	1323 1324
+paths a tool call names	the non-empty paths a tool call's input names (its target)	595 664 1318 1319
+how a call touches a path	the paths a call names and how it touches each	457 663
+after-edit run of a file outside the repository	the after-edit judgement of a file written outside the repository (scratch or elsewhere)	34 35 1036
+files a call changed once collected	the files a shell call changed, once collected after the call	365 366
+after-edit run of repository files	the after-edit run of the repository files a call changed	36 949
+files of a call an after-edit run judges	which files of a call the after-edit run judges	367 992
+findings released at batch end	after-edit findings held for a batch and released at its end	372 997 993
+Forge hook entries of a settings file	the Forge hook entries found in a settings file (test harness)	382 383
+Forge hook entry of a settings file	one Forge hook entry of a settings file (test harness)	384 385
+Forge tool of a Claude Code call	the Forge tool view of a Claude Code tool call	386 387
+glob dialect of permission paths	the glob dialect permission rule paths are matched in	393 671
+what the guard reads a call as	the act the guard reads a tool call as (shell line, file touch, server call)	394 1335 1336
+heading of on-demand lines	the heading above the on-demand capability lines	402 612
+redirection operator and target	a redirection's operator and target as read (lexer and walker)	775 776 777 778
+hook decision dispatch	one hook event turned into a response and the effects the runtime performs	410 3
+hook entries table	the hook entries Forge registers and the hook wrapper each runs	413 414 1194
+hook entries the triggers need	the hook entries the capability triggers need registered	415 416
+hook entry row	one row of the registered hook entries table	417 418
+timeout of a hook entry	the timeout a registered hook entry has (pre-tool, post-tool, trigger and others)	419 420 1216 706 707 722 723 1242
+hook event of a Forge hook wrapper command	the hook event a Forge hook wrapper command runs, read back by the test harness	421 422
+hook wrapper command	the shell wrapper a hook entry runs, which runs Forge when installed	449 450 933
+hook input as Claude Code writes it	the hook stdin JSON as Claude Code writes it	424 425
+hook input JSON of an event	the hook input JSON the test harness writes for an event	426 427
+hook matcher group JSON	one matcher group of the hook settings JSON	428 429
+hook of a Claude Code event	the test harness running the hook of a Claude Code event	431 432
+answer of one hook process	what one hook process answers before the wire writes it	46 47 1329
+hook process output	the stdout and exit code a hook response is written as	433 438
+session plan cache freshness	whether the hook's cached session plan is still fresh (tool table answers unchanged)	434 904 905
+key of the session plan cache	the key/fingerprint the session plan cache is kept under	903 499
+hook plan cache	what the hooks read of the session plan, kept under the state root with what it was built from, and its reader	435 1193 908
+scope of a hook process	what a hook process knows about where it runs, resolved once: level, project, store	441 1005 832 833 835 1303
+hook stdout as JSON	a hook's stdout parsed as JSON (test harness)	444 445
+hook waits on a type service	the waits a hook makes on the type service	446 451
+hookSpecificOutput field	a field of hookSpecificOutput of a response (test harness)	453 454
+hookSpecificOutput text field	a text field of hookSpecificOutput of a response (test harness)	455 456
+program read from stdin	whether and how a command runs its stdin as its program	460 1369 1052
+how a reviewer's answer is sent back	how a reviewer's answer is handed back to the main agent	463 464 1067
+how Claude Code runs an async hook	how Claude Code runs an asynchronous hook entry	469 470
+HTTP statuses of the selector	the HTTP statuses the selector answers with and what each means	472 473 861 862 863 864 865 866
+initializer package a create runs	the initializer package a create command runs	479 480
+install at a command position	the install a command at a position makes (packages, requirements, source, elsewhere)	484 485
+installer command line	the installer command line given in the not-installed message	487 488
+installs of commands at every command position	the installs a command line runs at every command position	489 491
+installs of a record's commands	the installs read from the commands of a record file	490 1010
+internals refusal	the refusal of a call that touches Forge's internals, and its text	492 494 1012
+what a path is to Forge's internals	whether and how a path belongs to Forge's internals	493 1308 1309 1011
+reply to a JSON post	the reply of a JSON POST request	705 784
+key of a selector statement	the key of one selector statement	498 1121
+largest selector reply	the largest selector reply Forge reads	502 503
+planning of one hook process	the session plan built lazily for one hook process (catalog, configs, decisions, facts, plan)	512 513 693 1202
+level holding the duties	which level holds the session duties, and whether this one does	517 1452
+limits of the digest	the size limits of the capability digest	519 860
+ports over the world for one hook	the live ports decision code asks, over the World, for one hook process	523 702 703 1200
+logical records of a file	the logical records of a file (continuations joined)	525 526
+loopback capability selector	the test harness's loopback capability selector, started	530 532
+what the loopback selector answers	the reply the loopback selector gives a call	531 1338
+matcher of a hook row	the matcher text of a hook row	536 538
+MCP tool name of a server tool	the MCP tool name (mcp__<server>__<tool>) of a server tool	541 542
+moment some seconds later	a moment some seconds later in milliseconds	550 552
+nesting depth followed	the depth of nested scripts the walk follows	588 70
+norm updates against norms files	what the agent is told when the norms that hold differ from the norms files	596 598 1026 1027 1033
+Notification hook	the test harness running the Notification hook	605 606
+one hook call parsed	a hook call read into Forge's types: event, tool call and kind, actor, prompt	13 622 1001
+one Claude Code session	one Claude Code session the test harness drives	617 618
+one replacement of an edit	one replacement an edit input makes	627 628
+one-letter options a single-sign word is written as	the one-letter options an option cluster word stands for	634 635
+option vocabulary of a command	the option vocabulary of a command model's options	637 638
+options and positionals of words	words read into options and positionals	641 642
+a command's arguments read through its option vocabulary	the one tokenizer every reading of options uses	10 11
+package-add decider	the decider that judges commands adding packages	645 1038
+package-manager decider	the decider that judges commands bypassing the project's package manager	650 1039
+package-manager bypass at a command position	the bypass of the package manager at a command position (reason, detail)	648 649
+packages an edit adds to a dependency manifest	the packages an edit adds to a dependency manifest (package-add gate)	651 652
+panic inside a hook	a panic inside a hook process and how it is answered	654 1040
+separator of parts	the blank line joining parts of a request or context	660 889 890
+permission for the use command	the settings permission that lets the agent run the use command	669 1267
+permission request verdict	the verdict a PermissionRequest answer carries	672 673 1042
+permission rule read	a Claude Code permission rule read the way Claude Code reads it (tool, anchor, glob)	675 676 172
+permission rule syntax	the Tool(specifier) syntax of a permission rule	677 678
+permissionDecision of a response	the permissionDecision of a hook response (test harness)	679 680
+permissionDecisionReason of a response	the permissionDecisionReason of a hook response (test harness)	681 682
+PermissionRequest hook	the test harness running the PermissionRequest hook	683 684
+behaviour state of a policy for an agent	the counts and quiet state of a behaviour policy for an agent, through the port that reads them	77 78 79 85 86 87 88 89 701 1117 956 957
+behaviour state after a call	the behaviour state after a call and whether it decides	83 84
+behaviour policy	a behaviour policy: counts of calls per agent, a decision at a count, then a quiet period	81 82
+PostToolBatch hook	the test harness running the PostToolBatch hook	711 712
+PostToolUse decision	the decision on PostToolUse and the asynchronous type check after a call	713 714 715
+PostToolUse hook	the test harness running the PostToolUse hook	716 717
+PostToolUse hooks run at the same moment	the test harness running several PostToolUse hooks at once	718 719
+PostToolUseFailure hook	the test harness running the PostToolUseFailure hook	720 721
+PreToolUse answer that decides	the PreToolUse answer that decides a call	725 726
+PreToolUse decision	the PreToolUse decision: reviewer lifecycle, internals and command-line refusal, then every policy	727 728 731 1034
+PreToolUse hook	the test harness running the PreToolUse hook	729 730
+pre-turn-changes decider	the decider refusing a command whose pathspecs reach paths with uncommitted changes when the turn opened	724 7 1050
+process lister	the process lister and its program	736 737
+process lister timeout	the time the process lister may take	738 749
+program and subcommand of a command line	the program and subcommand of a command line (shown to the selector)	739 740 1145
+question a reviewer is asked	the question a reviewer is asked about a policy's ask	758 1059
+quiet period of a behaviour	the quiet period after a behaviour decides	759 760 959
+raw tool call	a tool call as the digest reads it raw	765 1223
+target of a tool call in the digest	what a tool call targets, as the digest shows it	766 1150 1096
+repository facts SessionStart gives	the repository facts SessionStart gives the agent	785 1084
+repository path of the hook's working directory	the repository and repository path of the hook's working directory (scope root)	786 1470
+request a trigger made	the request a capability trigger made	15 789
+requests a hook call fires	the requests a hook call fires at the capability triggers	792 1301
+review closing at SubagentStop	the review closed at SubagentStop with its verdict recorded	796 797 1110
+review lifecycle state	the state of the review lifecycle as one enum	798 1068
+review linked at SubagentStart	the reviewer linked to its review at SubagentStart	800 801 1069 818
+reviewer agent name and definition path	the reviewer agent's type name and the path of its definition	808 809 810 811 812
+reviewer answer parsed	the reviewer's answer read and validated	813 1065
+run as from an agent	a test run as if from an agent (CLAUDECODE=1)	828 829
+safe path component of a host id	a host id (session id) made safe as a directory name	830 898
+what a shell is given	the script text or file a shell is given	840 1316
+scripted value of a statement	a selector value scripted by the test harness for a statement	841 630
+selector call	the one selector call for the candidates of a trigger	849 852 1030
+store of the selector key	where the selector key is stored	867 1132
+selector port	the port that decides the relevant gate	874 1184
+selector prompt wording	the wording of the selector prompt (task, situation, criteria)	877 878 879 880 881
+whether SessionStart has an env file	whether SessionStart has a CLAUDE_ENV_FILE to write	1437 1438
+session failures	the session's failures, typed until they become a forge-failure note	896 1204
+session plan of this level	the session plan of this level, through its port	906 907
+layout of a session store	the session store's layout: one directory per session, one file per item	511 1203
+SessionEnd hook	the test harness running the SessionEnd hook	914 915
+SessionStart decision	the decision on SessionStart	916 917
+SessionStart hook	the test harness running the SessionStart hook	918 919
+setup statements	shell statements that only set up (05.30)	921 922 923 924 925
+Bash snapshot budget	the time budget of a Bash working-tree snapshot (FORGE_SNAPSHOT_TIMEOUT)	71 72 939
+source text of a node	the source text of a tree-sitter node	941 942
+UTF-8 slice of the source	a UTF-8 slice of the source	1276 1277
+tree of a command line	the tree-sitter tree of a script	1238 1240
+thread-local tree-sitter parser	the bash parser kept per thread	1212 1213
+Stop decision	the decision on Stop: the turn's transition, with a run only when nothing settles the stop	1125 1126 1131
+Stop hook	the test harness running the Stop hook	1127 1128
+Stop hook continuing a block	the test harness running a Stop that continues a block	1129 1130
+string field of a JSON object	a string field of a JSON object	1134 1135
+SubagentStart hook	the test harness running the SubagentStart hook	1139 1140
+SubagentStop hook	the test harness running the SubagentStop hook	1141 1142
+systemMessage of a response	the systemMessage of a hook response (test harness)	1147 1148
+terminal notification sequence	the terminal sequence a notification writes	1151 1028
+terminals reading OSC 9	the terminals that read OSC 9 notifications	1154 1155
+terminalSequence of a response	the terminalSequence of a hook response (test harness)	1156 1157
+test edits approved this turn	the test edits approved this turn	1162 951
+test edits of a file	the test edits of a file and the rule judging them	1163 1164
+test file a test-edits rule judges	the test file a test-edits rule judges	1165 1166
+test-edit ask	the ask before an edit to a test file	1167 1099
+the turn	the turn from a person's prompt to the stop Forge lets through, as one state enum with its transitions	1206 1207
+tool of a permission rule	the tool part of a permission rule	1230 1231
+transcript records the digest skips	the transcript records left out of the digest	1236 1103
+trigger entry hook name	the hook word of a trigger entry	1241 448
+unattended session	a test session with CLAUDE_CODE_ENTRYPOINT=sdk-cli	1258 1259
+updatedInput of a response	the updatedInput of a hook response (test harness)	1265 1266
+UserPromptSubmit decision	the decision on UserPromptSubmit	1270 1271
+UserPromptSubmit hook	the test harness running the UserPromptSubmit hook	1272 1273
+UserPromptSubmit text	the prompt text of UserPromptSubmit	1274 1275
+value made once per hook process	a value made once per hook process and kept	1279 1282
+variables a declaration command sets	the words and variables a declaration command sets	1286 1466
+whether a command sets a matcher's variable	whether a command or statement sets a variable a call matcher names	1351 1360 1403
+what a command or subcommand does	what a command or subcommand does with its arguments	1295 1296 1298
+review prompt	what a review prompt holds	1315 1058
+whether a call matcher's files hold for a path	whether a path a call names matches a call matcher's files (globs or roles)	1382 962
+whether the plan has a type check	whether the plan has a type check, so a call's changed files are kept for it	1354 1446
+whether a command is installed from its dir up to the repository	whether a command is installed in a launcher's places from its dir up to the repository	1361 1362
+whether a command only reads	whether a simple command only reads	1365 1402
+whether a permission rule covers a call	whether a permission rule covers a tool call (path and Bash prefix matching)	1385 1386 1086 1003
+whether a person attends the session	whether a person attends the session (entrypoint values)	1387 1388
+whether an option word is of an option class	whether an option word is of an option class (by name or by its cluster letters)	1394 1395 1421 1426
+whether a reviewer is past the review budget	whether a reviewer is past the review time budget	1398 1062
+whether a stop continues a blocked one	whether a Stop continues a blocked one	1404 1405
+whether an option takes a value	whether an option (or option class) takes the next word as its value	1419 1422 1423 1424 1425 1031
+whether capabilities are switched off	whether capabilities are switched off by variable	1427 966
+whether this level is applied	whether Forge was applied at this level (store used, opinion held)	1432 1453 1454 1455
+whether short options cluster	whether a vocabulary's short options cluster	1433 1439 1440
+whether options may start with +	whether a vocabulary's options may start with +	1434 1435 1436
+who started Forge	the caller of this process (agent, person, hook)	1460 98
+words of a simple command that may name a file	the non-position words of a simple command that may name a file	1468 1469
+activatable environments of the root unit	the environments of the root unit that can be activated	20 944
+where a command runs	the directory a command runs in	1341 986
+where an ask goes	where an ask goes: denied to the reviewer itself, to the person, or to the reviewer	1344 1345 1346 51 952
+ask routed to the reviewer	an ask routed to the reviewer	50 954
+assertion a Stop block	a test assertion that a Stop was blocked	56 57
+additionalContext of a response	the additionalContext of a hook response (test harness)	32 33
+personal layer given to the session	the personal layer given to the agent of a session	1045 1046
+prompt trigger	the prompt as a capability trigger	1054 1055
+agent input rewritten for the reviewer	the agent tool input rewritten so the reviewer is called	37 1064
+status line segment	`forge statusline`: the person's status line segment from the store and notes file only	5
+package deciders	package-add and package-manager: commands that install packages, read through their models	6
+catalogues of a session	the active catalogues, their names, entries in reach and the text given after an edit	144
+Claude Code's hook JSON	Claude Code's hook JSON, known only to the wire module	179
+host module	the one module that knows Claude Code: tool names, input keys, hook JSON, events	189
+notes hooks leave for the person	notes hooks record for forge status and forge apply, never printed	603
+decisions of the session events	the decisions on SessionStart, UserPromptSubmit, PostToolUse, PostToolBatch, triggers and Notification	920
+failures of forge-capabilities	forge-capabilities' typed failures until the edge renders them	1190
+runs the session asks for	the after-edit and turn-end runs the session asks forge-check for	1199
+type service as the session uses it	the type service registered at SessionStart and waited on by hooks	1208
+walk of a command line tree	the walk from tree-sitter-bash's tree to simple commands, following what runs	1209
+working tree read through git	the uncommitted state, tree hash, turn base copies and Bash snapshots read through git	1210
+selector store of this machine	this machine's consent and key directory, private to the user	1211
+reading a command's wrappers and runners	reading a command: wrappers, runners, directory moves and the command lines it runs	769
+redirections, heredocs and here-strings	what redirections, heredocs and here-strings hold and the command they go to	780
+routing of asks and the reviewer	routing an ask and the reviewer: ask destination, review lifecycle, reviewer answer	827
+reviewer's lifecycle and permission requests	the reviewer's lifecycle and permission request decisions	1198
+per-hook-word behaviour	the spinner, not-installed message and lock-while-deciding of each hook word	666
+capability log	the capability log file under the state root	1183

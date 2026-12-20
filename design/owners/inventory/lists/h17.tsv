@@ -1,0 +1,459 @@
+id	file	line	end	label	role	vis	code_lines	in_callers	uncalled
+3979	crates/forge-tests/src/bin/forge-t.rs	17	20	names_packs	test-support		4	1	false
+3980	crates/forge-tests/src/bin/forge-t.rs	22	48	main	test-support		26	0	false
+3981	crates/forge-tests/src/files.rs	12	14	sha256_hex	test-support	pub	3	4	false
+3982	crates/forge-tests/src/files.rs	18	20	file_sha256	test-support	pub	3	2	false
+3983	crates/forge-tests/src/files.rs	23	36	files_below	test-support	pub	14	7	false
+3984	crates/forge-tests/src/files.rs	39	41	some_file_has	test-support	pub	3	5	false
+3985	crates/forge-tests/src/files.rs	45	49	tree	test-support	pub	5	1	false
+3986	crates/forge-tests/src/files.rs	51	73	walk	test-support		23	2	false
+3987	crates/forge-tests/src/files.rs	76	84	mtimes	test-support	pub	9	3	false
+3988	crates/forge-tests/src/files.rs	88	91	age	test-support	pub	4	3	false
+3989	crates/forge-tests/src/files.rs	94	96	wait_until	test-support	pub	3	12	false
+3990	crates/forge-tests/src/fixtures.rs	19	21	marker_rule	test-support	pub	3	39	false
+3991	crates/forge-tests/src/fixtures.rs	24	26	marked_when	test-support	pub	3	16	false
+3992	crates/forge-tests/src/fixtures.rs	30	44	facts_pack	test-support	pub	15	9	false
+3993	crates/forge-tests/src/fixtures.rs	51	67	deps_ecosystem	test-support	pub	17	11	false
+3994	crates/forge-tests/src/fixtures.rs	70	72	marked	test-support	pub	3	3	false
+3995	crates/forge-tests/src/fixtures.rs	76	84	grep_rule_in	test-support	pub	9	13	false
+3996	crates/forge-tests/src/fixtures.rs	87	94	grep_rule_at	test-support	pub	8	5	false
+3997	crates/forge-tests/src/fixtures.rs	97	99	filled	test-support		3	1	false
+3998	crates/forge-tests/src/fixtures.rs	102	109	capability	test-support	pub	8	8	false
+3999	crates/forge-tests/src/fixtures.rs	112	118	deny_policy	test-support	pub	7	5	false
+4000	crates/forge-tests/src/fixtures.rs	125	127	any_file_role	test-support	pub	3	10	false
+4001	crates/forge-tests/src/fixtures.rs	130	135	gitignore	test-support	pub	6	5	false
+4002	crates/forge-tests/src/fixtures.rs	138	140	ignore_setup	test-support	pub	3	7	false
+4003	crates/forge-tests/src/fixtures.rs	143	145	units_pack	test-support	pub	3	17	false
+4004	crates/forge-tests/src/fixtures.rs	148	150	unit	test-support	pub	3	18	false
+4005	crates/forge-tests/src/fixtures.rs	156	161	status_entry	test-support	pub	6	2	false
+4006	crates/forge-tests/src/fixtures.rs	165	168	pack_active	test-support	pub	4	2	false
+4007	crates/forge-tests/src/fixtures.rs	177	181	bundled_packs	test-support		5	2	false
+4008	crates/forge-tests/src/fixtures.rs	184	187	bundled_tool	test-support	pub	4	6	false
+4009	crates/forge-tests/src/fixtures.rs	190	193	bundled_pin	test-support	pub	4	17	false
+4010	crates/forge-tests/src/fixtures.rs	196	199	bundled_off	test-support	pub	4	15	false
+4011	crates/forge-tests/src/fixtures.rs	202	216	find_named	test-support	pub	15	5	false
+4012	crates/forge-tests/src/fixtures.rs	220	228	installed_pin	test-support	pub	9	2	false
+4013	crates/forge-tests/src/fixtures.rs	231	238	on_path	test-support	pub	8	6	false
+4014	crates/forge-tests/src/fixtures.rs	319	325	no_rm_policy	test-support	pub	7	3	false
+4015	crates/forge-tests/src/fixtures.rs	328	338	ty_rule	test-support	pub	11	5	false
+4016	crates/forge-tests/src/fixtures.rs	343	359	python_shop	test-support	pub	17	7	false
+4017	crates/forge-tests/src/fixtures.rs	362	364	todo_pack	test-support	pub	3	50	false
+4018	crates/forge-tests/src/fixtures.rs	368	378	ready	test-support	pub	11	138	false
+4019	crates/forge-tests/src/fixtures.rs	384	386	json_at	test-support	pub	3	17	false
+4020	crates/forge-tests/src/fixtures.rs	390	393	read_json	test-support	pub	4	3	false
+4021	crates/forge-tests/src/fixtures.rs	397	399	user_settings	test-support	pub	3	6	false
+4022	crates/forge-tests/src/fixtures.rs	402	411	strings_at	test-support	pub	10	12	false
+4023	crates/forge-tests/src/fixtures.rs	437	464	forge_entries	test-support	pub	28	11	false
+4024	crates/forge-tests/src/fixtures.rs	467	474	hook_event_of	test-support		8	1	false
+4025	crates/forge-tests/src/fixtures.rs	478	484	wrapper_script	test-support	pub	7	2	false
+4026	crates/forge-tests/src/gg.rs	17	22	git_exe	test-support	pub	6	2	false
+4027	crates/forge-tests/src/gg.rs	26	33	real_git	test-support	pub	8	9	false
+4028	crates/forge-tests/src/gg.rs	36	49	git_version	test-support	pub	14	11	false
+4029	crates/forge-tests/src/gg.rs	53	76	gg	test-support	pub	24	51	false
+4030	crates/forge-tests/src/gg.rs	81	89	gg_out	test-support	pub	9	20	false
+4031	crates/forge-tests/src/gg.rs	92	98	severity_reader	test-support	pub	7	4	false
+4032	crates/forge-tests/src/gg.rs	101	105	unavailable	test-support	pub	5	8	false
+4033	crates/forge-tests/src/gg.rs	108	113	out_reader	test-support	pub	6	7	false
+4034	crates/forge-tests/src/gg.rs	116	118	message_reader	test-support	pub	3	3	false
+4035	crates/forge-tests/src/gg.rs	123	130	run_rule	test-support	pub	8	51	false
+4036	crates/forge-tests/src/gg.rs	133	143	grep_rule	test-support	pub	11	14	false
+4037	crates/forge-tests/src/gg.rs	147	154	shell_rule	test-support	pub	8	1	false
+4038	crates/forge-tests/src/gg.rs	162	164	or_broken	test-support	pub	3	7	false
+4039	crates/forge-tests/src/gg.rs	167	169	file_case	test-support	pub	3	20	false
+4040	crates/forge-tests/src/gg.rs	172	176	gg_project	test-support	pub	5	3	false
+4041	crates/forge-tests/src/http.rs	40	42	Request::header	test-support	pub	3	2	false
+4042	crates/forge-tests/src/http.rs	58	60	Reply::ok	test-support	pub	3	2	false
+4043	crates/forge-tests/src/http.rs	63	65	Reply::status	test-support	pub	3	4	false
+4044	crates/forge-tests/src/http.rs	77	97	HttpServer::serve	test-support	pub	21	4	false
+4045	crates/forge-tests/src/http.rs	100	105	HttpServer::files	test-support	pub	6	4	false
+4046	crates/forge-tests/src/http.rs	108	110	HttpServer::requests	test-support	pub	3	0	false
+4047	crates/forge-tests/src/http.rs	113	115	HttpServer::paths	test-support	pub	3	5	false
+4048	crates/forge-tests/src/http.rs	118	128	write_reply	test-support		11	1	false
+4049	crates/forge-tests/src/http.rs	131	160	read_request	test-support		30	1	false
+4050	crates/forge-tests/src/http.rs	165	168	mirror_url	test-support	pub	4	5	false
+4051	crates/forge-tests/src/http.rs	172	175	npm_mirror_url	test-support		4	1	false
+4052	crates/forge-tests/src/http.rs	179	189	package_mirrors	test-support	pub	11	3	false
+4053	crates/forge-tests/src/http.rs	194	199	write_mirror_config	test-support	pub	6	4	false
+4054	crates/forge-tests/src/http.rs	207	245	upstream	test-support	pub	37	3	false
+4055	crates/forge-tests/src/http.rs	248	263	mirrored	test-support		16	2	false
+4056	crates/forge-tests/src/lib.rs	65	70	merge	test-support	pub	6	9	false
+4057	crates/forge-tests/src/lsp.rs	25	41	Forge::lsp	test-support	pub	17	3	false
+4058	crates/forge-tests/src/lsp.rs	44	62	read	test-support		19	3	false
+4059	crates/forge-tests/src/lsp.rs	65	69	Lsp::send	test-support		5	0	false
+4060	crates/forge-tests/src/lsp.rs	72	74	Lsp::notify	test-support	pub	3	3	false
+4061	crates/forge-tests/src/lsp.rs	79	95	Lsp::request	test-support	pub	17	3	false
+4062	crates/forge-tests/src/lsp.rs	99	106	Lsp::initialize	test-support	pub	8	3	false
+4063	crates/forge-tests/src/lsp.rs	110	113	Lsp::drop	test-support		4	0	false
+4064	crates/forge-tests/src/npm.rs	29	40	asset_key	test-support		12	1	false
+4065	crates/forge-tests/src/npm.rs	42	53	pin	test-support		12	1	false
+4066	crates/forge-tests/src/npm.rs	56	64	run	test-support		9	2	false
+4067	crates/forge-tests/src/npm.rs	67	83	download	test-support		16	1	false
+4068	crates/forge-tests/src/npm.rs	86	101	pinned_bun	test-support	pub	16	1	false
+4069	crates/forge-tests/src/npm.rs	109	121	Project::install_npm_tools	test-support	pub	13	3	false
+4070	crates/forge-tests/src/pack.rs	31	35	Pack::new	test-support	pub	5	444	false
+4071	crates/forge-tests/src/pack.rs	38	40	Pack::id	test-support	pub	3	0	false
+4072	crates/forge-tests/src/pack.rs	43	46	Pack::field	test-support	pub	4	7	false
+4073	crates/forge-tests/src/pack.rs	49	51	Pack::when	test-support	pub	3	30	false
+4074	crates/forge-tests/src/pack.rs	54	56	Pack::norm	test-support	pub	3	20	false
+4075	crates/forge-tests/src/pack.rs	59	65	Pack::norm_with	test-support	pub	7	8	false
+4076	crates/forge-tests/src/pack.rs	68	71	Pack::file	test-support	pub	4	0	false
+4077	crates/forge-tests/src/pack.rs	74	76	Pack::rule	test-support	pub	3	0	false
+4078	crates/forge-tests/src/pack.rs	79	81	Pack::policy	test-support	pub	3	0	false
+4079	crates/forge-tests/src/pack.rs	84	86	Pack::capability	test-support	pub	3	0	false
+4080	crates/forge-tests/src/pack.rs	89	91	Pack::catalogue	test-support	pub	3	10	false
+4081	crates/forge-tests/src/pack.rs	94	96	Pack::role	test-support	pub	3	0	false
+4082	crates/forge-tests/src/pack.rs	99	101	Pack::tool	test-support	pub	3	59	false
+4083	crates/forge-tests/src/pack.rs	104	106	Pack::command	test-support	pub	3	0	false
+4084	crates/forge-tests/src/pack.rs	109	111	Pack::setup	test-support	pub	3	0	false
+4085	crates/forge-tests/src/pack.rs	114	116	Pack::data	test-support	pub	3	0	false
+4086	crates/forge-tests/src/pack.rs	119	121	Pack::ecosystem	test-support	pub	3	16	false
+4087	crates/forge-tests/src/pack.rs	124	127	Pack::child	test-support	pub	4	15	false
+4088	crates/forge-tests/src/pack.rs	130	134	Pack::write_into	test-support	pub	5	2	false
+4089	crates/forge-tests/src/pack.rs	138	145	Pack::files	test-support	pub	8	2	false
+4090	crates/forge-tests/src/pack.rs	148	152	Pack::write_items	test-support	pub(crate)	5	1	false
+4091	crates/forge-tests/src/pack.rs	156	161	write	test-support	pub(crate)	6	3	false
+4092	crates/forge-tests/src/pack_test.rs	40	45	trial_name	test-support		6	2	false
+4093	crates/forge-tests/src/pack_test.rs	49	68	names	test-support	pub	20	1	false
+4094	crates/forge-tests/src/pack_test.rs	71	73	entries	test-support		3	1	false
+4095	crates/forge-tests/src/pack_test.rs	77	89	start	test-support	pub	13	1	false
+4096	crates/forge-tests/src/pack_test.rs	93	115	outcome	test-support	pub	23	3	false
+4097	crates/forge-tests/src/pack_test.rs	118	122	ensure_run	test-support	pub	5	1	false
+4098	crates/forge-tests/src/pack_test.rs	125	128	line_name	test-support		4	2	false
+4099	crates/forge-tests/src/pack_test.rs	131	133	item_file	test-support		3	2	false
+4100	crates/forge-tests/src/pack_test.rs	136	140	lock_file	test-support		5	2	false
+4101	crates/forge-tests/src/pack_test.rs	143	147	lock_if_idle	test-support	pub	5	1	false
+4102	crates/forge-tests/src/pack_test.rs	151	205	ensure	test-support		46	2	false
+4103	crates/forge-tests/src/pack_test.rs	207	217	result_dir	test-support		11	3	false
+4104	crates/forge-tests/src/paths.rs	20	23	workspace_root	test-support	pub	4	7	false
+4105	crates/forge-tests/src/paths.rs	25	27	non_empty	test-support		3	8	false
+4106	crates/forge-tests/src/paths.rs	31	45	target_dir	test-support	pub	15	2	false
+4107	crates/forge-tests/src/paths.rs	48	55	profile_dir_of_exe	test-support		8	1	false
+4108	crates/forge-tests/src/paths.rs	62	67	forge_bin_path	test-support	pub	6	1	false
+4109	crates/forge-tests/src/paths.rs	70	81	forge_bin	test-support	pub	12	5	false
+4110	crates/forge-tests/src/paths.rs	84	86	require_forge_bin	test-support	pub	3	7	false
+4111	crates/forge-tests/src/paths.rs	93	104	shared_cache	test-support	pub	12	15	false
+4112	crates/forge-tests/src/paths.rs	107	109	shared_cache_root	test-support	pub	3	5	false
+4113	crates/forge-tests/src/paths.rs	112	114	readonly_tool_cache	test-support	pub	3	2	false
+4114	crates/forge-tests/src/paths.rs	118	125	runs_dir	test-support		8	2	false
+4115	crates/forge-tests/src/paths.rs	134	154	run_root	test-support	pub	20	2	false
+4116	crates/forge-tests/src/paths.rs	157	163	same_file	test-support		7	0	false
+4117	crates/forge-tests/src/paths.rs	166	168	same_file	test-support		3	0	false
+4118	crates/forge-tests/src/paths.rs	177	192	clear_old_runs	test-support	pub	16	1	false
+4119	crates/forge-tests/src/paths.rs	196	211	base_path	test-support	pub	16	9	false
+4120	crates/forge-tests/src/paths.rs	215	217	machine_path	test-support	pub	3	2	false
+4121	crates/forge-tests/src/paths.rs	221	225	machine_docker_config	test-support	pub	5	1	false
+4122	crates/forge-tests/src/paths.rs	227	230	find_on_path	test-support		4	1	false
+4123	crates/forge-tests/src/paths.rs	251	253	passed_through	test-support	pub	3	1	false
+4124	crates/forge-tests/src/process.rs	32	39	Signal::name	test-support	pub	8	2	false
+4125	crates/forge-tests/src/process.rs	43	52	send_signal	test-support	pub	10	2	false
+4126	crates/forge-tests/src/process.rs	55	57	process_alive	test-support	pub	3	3	false
+4127	crates/forge-tests/src/process.rs	59	61	pid_of	test-support		3	2	false
+4128	crates/forge-tests/src/process.rs	64	75	poll	test-support	pub	12	8	false
+4129	crates/forge-tests/src/process.rs	80	82	text_of	test-support	pub(crate)	3	4	false
+4130	crates/forge-tests/src/process.rs	85	95	pump	test-support	pub(crate)	11	2	false
+4131	crates/forge-tests/src/process.rs	99	106	drain	test-support	pub(crate)	8	3	false
+4132	crates/forge-tests/src/process.rs	125	145	Running::start	test-support	pub(crate)	21	1	false
+4133	crates/forge-tests/src/process.rs	148	150	Running::pid	test-support	pub	3	1	false
+4134	crates/forge-tests/src/process.rs	153	155	Running::stdout	test-support	pub	3	0	false
+4135	crates/forge-tests/src/process.rs	158	160	Running::stderr	test-support	pub	3	0	false
+4136	crates/forge-tests/src/process.rs	163	165	Running::is_running	test-support	pub	3	3	false
+4137	crates/forge-tests/src/process.rs	168	170	Running::exited_within	test-support	pub	3	0	false
+4138	crates/forge-tests/src/process.rs	174	185	Running::wait_for	test-support	pub	12	2	false
+4139	crates/forge-tests/src/process.rs	189	191	Running::wait_for_file	test-support	pub	3	4	false
+4140	crates/forge-tests/src/process.rs	195	199	Running::signal	test-support	pub	5	8	false
+4141	crates/forge-tests/src/process.rs	203	205	Running::interrupt	test-support	pub	3	0	false
+4142	crates/forge-tests/src/process.rs	209	211	Running::terminate	test-support	pub	3	1	false
+4143	crates/forge-tests/src/process.rs	215	217	Running::finish	test-support	pub	3	0	false
+4144	crates/forge-tests/src/process.rs	221	238	Running::finish_within	test-support	pub	18	4	false
+4145	crates/forge-tests/src/process.rs	241	253	Running::kill	test-support	pub	13	0	false
+4146	crates/forge-tests/src/process.rs	257	262	Running::drop	test-support		6	0	false
+4147	crates/forge-tests/src/project.rs	50	52	Project::default	test-support		3	0	false
+4148	crates/forge-tests/src/project.rs	57	61	Project::new	test-support	pub	5	483	false
+4149	crates/forge-tests/src/project.rs	64	94	Project::without_git	test-support	pub	30	30	false
+4150	crates/forge-tests/src/project.rs	99	101	Project::root	test-support	pub	3	35	false
+4151	crates/forge-tests/src/project.rs	104	106	Project::path	test-support	pub	3	77	false
+4152	crates/forge-tests/src/project.rs	109	111	Project::home	test-support	pub	3	14	false
+4153	crates/forge-tests/src/project.rs	114	116	Project::user_claude_dir	test-support	pub	3	16	false
+4154	crates/forge-tests/src/project.rs	119	121	Project::state_root	test-support	pub	3	17	false
+4155	crates/forge-tests/src/project.rs	124	126	Project::cache_root	test-support	pub	3	21	false
+4156	crates/forge-tests/src/project.rs	129	131	Project::tmp	test-support	pub	3	24	false
+4157	crates/forge-tests/src/project.rs	134	136	Project::env_file	test-support	pub	3	14	false
+4158	crates/forge-tests/src/project.rs	139	141	Project::sandbox_bin	test-support	pub	3	12	false
+4159	crates/forge-tests/src/project.rs	144	146	Project::sandbox	test-support	pub	3	30	false
+4160	crates/forge-tests/src/project.rs	149	152	Project::xdg_cache	test-support		4	2	false
+4161	crates/forge-tests/src/project.rs	158	161	Project::private_cache	test-support	pub	4	13	false
+4162	crates/forge-tests/src/project.rs	164	167	Project::env	test-support	pub	4	0	false
+4163	crates/forge-tests/src/project.rs	170	197	Project::base_env	test-support	pub	28	2	false
+4164	crates/forge-tests/src/project.rs	202	205	Project::file	test-support	pub	4	0	false
+4165	crates/forge-tests/src/project.rs	208	210	Project::yaml	test-support	pub	3	2	false
+4166	crates/forge-tests/src/project.rs	213	218	Project::remove	test-support	pub	6	0	false
+4167	crates/forge-tests/src/project.rs	222	224	Project::read	test-support	pub	3	0	false
+4168	crates/forge-tests/src/project.rs	227	229	Project::exists	test-support	pub	3	0	false
+4169	crates/forge-tests/src/project.rs	232	234	Project::forge_yaml	test-support	pub	3	84	false
+4170	crates/forge-tests/src/project.rs	237	239	Project::personal_yaml	test-support	pub	3	15	false
+4171	crates/forge-tests/src/project.rs	242	245	Project::pack	test-support	pub	4	357	false
+4172	crates/forge-tests/src/project.rs	248	251	Project::pack_in	test-support	pub	4	2	false
+4173	crates/forge-tests/src/project.rs	254	257	Project::items	test-support		4	7	false
+4174	crates/forge-tests/src/project.rs	260	262	Project::rule	test-support	pub	3	0	false
+4175	crates/forge-tests/src/project.rs	265	267	Project::policy	test-support	pub	3	0	false
+4176	crates/forge-tests/src/project.rs	270	272	Project::capability	test-support	pub	3	0	false
+4177	crates/forge-tests/src/project.rs	275	277	Project::setup	test-support	pub	3	0	false
+4178	crates/forge-tests/src/project.rs	280	282	Project::role	test-support	pub	3	0	false
+4179	crates/forge-tests/src/project.rs	285	287	Project::command	test-support	pub	3	0	false
+4180	crates/forge-tests/src/project.rs	290	292	Project::data	test-support	pub	3	0	false
+4181	crates/forge-tests/src/project.rs	298	302	Project::assert_file_has	test-support	pub	5	61	false
+4182	crates/forge-tests/src/project.rs	306	310	Project::assert_file_lacks	test-support	pub	5	23	false
+4183	crates/forge-tests/src/project.rs	314	318	Project::assert_file_eq	test-support	pub	5	31	false
+4184	crates/forge-tests/src/project.rs	322	325	Project::assert_exists	test-support	pub	4	12	false
+4185	crates/forge-tests/src/project.rs	329	332	Project::assert_absent	test-support	pub	4	46	false
+4186	crates/forge-tests/src/project.rs	338	346	Project::git	test-support	pub	9	18	false
+4187	crates/forge-tests/src/project.rs	349	354	Project::stage	test-support	pub	6	52	false
+4188	crates/forge-tests/src/project.rs	357	360	Project::stage_all	test-support	pub	4	28	false
+4189	crates/forge-tests/src/project.rs	363	367	Project::commit	test-support	pub	5	246	false
+4190	crates/forge-tests/src/project.rs	370	373	Project::commit_staged	test-support	pub	4	1	false
+4191	crates/forge-tests/src/project.rs	376	379	Project::branch	test-support	pub	4	3	false
+4192	crates/forge-tests/src/project.rs	383	395	Project::with_broken_index	test-support	pub	13	6	false
+4193	crates/forge-tests/src/project.rs	386	388	Restore::drop	test-support		3	0	false
+4194	crates/forge-tests/src/project.rs	398	400	Project::head	test-support	pub	3	3	false
+4195	crates/forge-tests/src/project.rs	405	411	Project::forge	test-support	pub	7	198	false
+4196	crates/forge-tests/src/project.rs	414	416	Project::forge_cmd	test-support	pub	3	58	false
+4197	crates/forge-tests/src/project.rs	420	422	Project::program	test-support	pub	3	18	false
+4198	crates/forge-tests/src/project.rs	426	429	Project::apply	test-support	pub	4	239	false
+4199	crates/forge-tests/src/project.rs	433	436	Project::apply_user	test-support	pub	4	18	false
+4200	crates/forge-tests/src/project.rs	440	444	Project::check	test-support	pub	5	88	false
+4201	crates/forge-tests/src/project.rs	447	449	Project::check_all	test-support	pub	3	122	false
+4202	crates/forge-tests/src/project.rs	452	454	Project::check_changed	test-support	pub	3	73	false
+4203	crates/forge-tests/src/project.rs	457	459	Project::pack_test	test-support	pub	3	13	false
+4204	crates/forge-tests/src/project.rs	463	467	Project::status_json	test-support	pub	5	33	false
+4205	crates/forge-tests/src/project.rs	472	476	Project::take_notes	test-support	pub	5	7	false
+4206	crates/forge-tests/src/project.rs	480	484	Project::assert_note	test-support	pub	5	4	false
+4207	crates/forge-tests/src/project.rs	487	489	Project::session	test-support	pub	3	211	false
+4208	crates/forge-tests/src/project.rs	493	496	link	test-support		4	0	false
+4209	crates/forge-tests/src/project.rs	499	501	link	test-support		3	0	false
+4210	crates/forge-tests/src/record.rs	14	31	record_entries	test-support	pub	18	2	false
+4211	crates/forge-tests/src/record.rs	34	37	record_table	test-support	pub	4	17	false
+4212	crates/forge-tests/src/record.rs	40	42	recorded_files	test-support	pub	3	7	false
+4213	crates/forge-tests/src/record.rs	47	49	pin_version	test-support	pub	3	8	false
+4214	crates/forge-tests/src/record.rs	54	70	pin_version_at	test-support	pub	17	3	false
+4215	crates/forge-tests/src/release.rs	14	24	triple	test-support	pub	11	3	false
+4216	crates/forge-tests/src/release.rs	28	31	running_version	test-support	pub	4	6	false
+4217	crates/forge-tests/src/release.rs	36	61	release_dir	test-support	pub	26	4	false
+4218	crates/forge-tests/src/release.rs	64	66	cached_release	test-support	pub	3	16	false
+4219	crates/forge-tests/src/release.rs	71	78	write_launcher_stub	test-support	pub	8	8	false
+4220	crates/forge-tests/src/release.rs	81	83	launched	test-support	pub	3	0	false
+4221	crates/forge-tests/src/release.rs	87	89	run_program	test-support	pub	3	5	false
+4222	crates/forge-tests/src/release.rs	92	95	make_executable	test-support		4	2	false
+4223	crates/forge-tests/src/report.rs	10	16	note_texts	test-support	pub	7	18	false
+4224	crates/forge-tests/src/report.rs	21	25	assert_one_note	test-support	pub	5	7	false
+4225	crates/forge-tests/src/report.rs	29	31	assert_note_starts	test-support	pub	3	8	false
+4226	crates/forge-tests/src/report.rs	35	46	finding_tuples	test-support	pub	12	28	false
+4227	crates/forge-tests/src/report.rs	50	53	section_has	test-support	pub	4	14	false
+4228	crates/forge-tests/src/report.rs	57	60	section_lacks	test-support	pub	4	6	false
+4229	crates/forge-tests/src/report.rs	63	69	entry	test-support	pub	7	8	false
+4230	crates/forge-tests/src/report.rs	72	83	find_id	test-support	pub	12	3	false
+4231	crates/forge-tests/src/run.rs	34	36	Forge::new	test-support	pub(crate)	3	1	false
+4232	crates/forge-tests/src/run.rs	39	42	Forge::arg	test-support	pub	4	25	false
+4233	crates/forge-tests/src/run.rs	45	52	Forge::args	test-support	pub	8	74	false
+4234	crates/forge-tests/src/run.rs	55	58	Forge::env	test-support	pub	4	0	false
+4235	crates/forge-tests/src/run.rs	61	64	Forge::env_remove	test-support	pub	4	0	false
+4236	crates/forge-tests/src/run.rs	67	70	Forge::envs	test-support	pub(crate)	4	4	false
+4237	crates/forge-tests/src/run.rs	73	75	Forge::from_agent	test-support	pub	3	10	false
+4238	crates/forge-tests/src/run.rs	78	81	Forge::stdin	test-support	pub	4	0	false
+4239	crates/forge-tests/src/run.rs	84	87	Forge::cwd	test-support	pub	4	4	false
+4240	crates/forge-tests/src/run.rs	90	93	Forge::in_dir	test-support	pub	4	3	false
+4241	crates/forge-tests/src/run.rs	96	99	Forge::as_forge	test-support	pub	4	2	false
+4242	crates/forge-tests/src/run.rs	102	105	Forge::run	test-support	pub	4	101	false
+4243	crates/forge-tests/src/run.rs	109	112	Forge::spawn	test-support	pub	4	0	false
+4244	crates/forge-tests/src/run.rs	116	118	Forge::terminal	test-support	pub	3	5	false
+4245	crates/forge-tests/src/run.rs	120	127	Forge::shown	test-support		8	2	false
+4246	crates/forge-tests/src/run.rs	130	139	Forge::environment	test-support		10	2	false
+4247	crates/forge-tests/src/run.rs	142	146	Forge::into_command	test-support	pub(crate)	5	4	false
+4248	crates/forge-tests/src/run.rs	150	170	run_command	test-support	pub(crate)	19	2	false
+4249	crates/forge-tests/src/run.rs	173	176	exit_code	test-support	pub(crate)	4	0	false
+4250	crates/forge-tests/src/run.rs	179	181	exit_code	test-support	pub(crate)	3	0	false
+4251	crates/forge-tests/src/run.rs	199	201	Run::fmt	test-support		3	0	false
+4252	crates/forge-tests/src/run.rs	206	208	Run::fail	test-support		3	0	false
+4253	crates/forge-tests/src/run.rs	212	214	Run::success	test-support	pub	3	252	false
+4254	crates/forge-tests/src/run.rs	218	223	Run::exit	test-support	pub	6	141	false
+4255	crates/forge-tests/src/run.rs	227	232	Run::stdout_has	test-support	pub	6	63	false
+4256	crates/forge-tests/src/run.rs	236	241	Run::stdout_lacks	test-support	pub	6	10	false
+4257	crates/forge-tests/src/run.rs	245	250	Run::stderr_has	test-support	pub	6	45	false
+4258	crates/forge-tests/src/run.rs	254	259	Run::stderr_lacks	test-support	pub	6	4	false
+4259	crates/forge-tests/src/run.rs	263	268	Run::stdout_empty	test-support	pub	6	6	false
+4260	crates/forge-tests/src/run.rs	272	277	Run::stderr_empty	test-support	pub	6	2	false
+4261	crates/forge-tests/src/run.rs	281	286	Run::stderr_lines_prefixed	test-support	pub	6	2	false
+4262	crates/forge-tests/src/run.rs	290	292	Run::json	test-support	pub	3	0	false
+4263	crates/forge-tests/src/run.rs	296	298	Run::json_lines	test-support	pub	3	17	false
+4264	crates/forge-tests/src/run.rs	302	304	Run::load_issues	test-support	pub	3	4	false
+4265	crates/forge-tests/src/run.rs	308	310	Run::findings	test-support	pub	3	6	false
+4266	crates/forge-tests/src/run.rs	314	316	Run::notes	test-support	pub	3	20	false
+4267	crates/forge-tests/src/run.rs	320	322	Run::findings_of	test-support	pub	3	50	false
+4268	crates/forge-tests/src/run.rs	326	331	Run::has_finding	test-support	pub	6	17	false
+4269	crates/forge-tests/src/run.rs	335	340	Run::has_finding_at	test-support	pub	6	52	false
+4270	crates/forge-tests/src/run.rs	344	349	Run::no_finding	test-support	pub	6	69	false
+4271	crates/forge-tests/src/run.rs	353	358	Run::has_note_with	test-support	pub	6	1	false
+4272	crates/forge-tests/src/run.rs	362	367	Run::ran	test-support	pub	6	13	false
+4273	crates/forge-tests/src/run.rs	371	376	Run::not_ran	test-support	pub	6	13	false
+4274	crates/forge-tests/src/run.rs	379	381	Run::output	test-support	pub	3	0	false
+4275	crates/forge-tests/src/run.rs	385	390	Run::finding_paths	test-support	pub	6	60	false
+4276	crates/forge-tests/src/run.rs	394	396	Run::finding_messages	test-support	pub	3	16	false
+4277	crates/forge-tests/src/run.rs	400	410	Run::assert_cases_pass	test-support	pub	11	4	false
+4278	crates/forge-tests/src/run.rs	414	416	array_at	test-support	pub	3	6	false
+4279	crates/forge-tests/src/run.rs	419	424	parse_json_lines	test-support	pub	6	2	false
+4280	crates/forge-tests/src/selector.rs	34	43	shipped	test-support	pub	10	3	false
+4281	crates/forge-tests/src/selector.rs	46	48	shipped_config_path	test-support	pub	3	1	false
+4282	crates/forge-tests/src/selector.rs	69	75	Script::value	test-support		7	1	false
+4283	crates/forge-tests/src/selector.rs	78	97	Script::reply	test-support		20	1	false
+4284	crates/forge-tests/src/selector.rs	109	111	Selector::fmt	test-support		3	0	false
+4285	crates/forge-tests/src/selector.rs	118	131	Selector::start	test-support	pub	14	4	false
+4286	crates/forge-tests/src/selector.rs	133	136	Selector::script	test-support		4	5	false
+4287	crates/forge-tests/src/selector.rs	139	143	Selector::answers	test-support	pub	5	3	false
+4288	crates/forge-tests/src/selector.rs	146	148	Selector::always	test-support	pub	3	1	false
+4289	crates/forge-tests/src/selector.rs	151	153	Selector::omits	test-support	pub	3	1	false
+4290	crates/forge-tests/src/selector.rs	156	158	Selector::status	test-support	pub	3	0	false
+4291	crates/forge-tests/src/selector.rs	161	163	Selector::body	test-support	pub	3	1	false
+4292	crates/forge-tests/src/selector.rs	166	168	Selector::requests	test-support	pub	3	0	false
+4293	crates/forge-tests/src/selector.rs	171	173	Selector::calls	test-support	pub	3	2	false
+4294	crates/forge-tests/src/selector.rs	177	181	Selector::one_call	test-support	pub	5	5	false
+4295	crates/forge-tests/src/selector.rs	185	189	Selector::configure	test-support	pub	5	1	false
+4296	crates/forge-tests/src/selector.rs	194	204	Selector::consent	test-support	pub	11	1	false
+4297	crates/forge-tests/src/selector.rs	209	220	Selector::project	test-support	pub	12	24	false
+4298	crates/forge-tests/src/selector.rs	226	239	write_selector_config	test-support	pub	14	2	false
+4299	crates/forge-tests/src/selector.rs	242	257	decisions	test-support	pub	16	2	false
+4300	crates/forge-tests/src/serve.rs	27	39	Project::serve	test-support	pub	13	12	false
+4301	crates/forge-tests/src/serve.rs	44	46	Served::running	test-support	pub	3	0	false
+4302	crates/forge-tests/src/serve.rs	49	51	Served::exited_within	test-support	pub	3	0	false
+4303	crates/forge-tests/src/serve.rs	55	63	Served::types_socket	test-support	pub	9	0	false
+4304	crates/forge-tests/src/serve.rs	66	69	Served::stop	test-support	pub	4	0	false
+4305	crates/forge-tests/src/serve.rs	75	89	ask_socket	test-support	pub	15	12	false
+4306	crates/forge-tests/src/session.rs	58	70	Session::new	test-support	pub(crate)	13	1	false
+4307	crates/forge-tests/src/session.rs	76	79	Session::cold	test-support	pub	4	0	false
+4308	crates/forge-tests/src/session.rs	82	84	Session::id	test-support	pub	3	0	false
+4309	crates/forge-tests/src/session.rs	87	90	Session::with_id	test-support	pub	4	2	false
+4310	crates/forge-tests/src/session.rs	93	96	Session::user_level	test-support	pub	4	7	false
+4311	crates/forge-tests/src/session.rs	99	101	Session::unattended	test-support	pub	3	20	false
+4312	crates/forge-tests/src/session.rs	104	107	Session::permission_mode	test-support	pub	4	1	false
+4313	crates/forge-tests/src/session.rs	110	113	Session::env	test-support	pub	4	0	false
+4314	crates/forge-tests/src/session.rs	116	119	Session::env_remove	test-support	pub	4	0	false
+4315	crates/forge-tests/src/session.rs	122	126	Session::as_subagent	test-support	pub	5	12	false
+4316	crates/forge-tests/src/session.rs	131	135	Session::call	test-support	pub	5	16	false
+4317	crates/forge-tests/src/session.rs	138	140	Session::call_without_id	test-support	pub	3	1	false
+4318	crates/forge-tests/src/session.rs	143	145	Session::bash	test-support	pub	3	75	false
+4319	crates/forge-tests/src/session.rs	148	150	Session::write	test-support	pub	3	0	false
+4320	crates/forge-tests/src/session.rs	153	155	Session::edit	test-support	pub	3	6	false
+4321	crates/forge-tests/src/session.rs	158	160	Session::read	test-support	pub	3	0	false
+4322	crates/forge-tests/src/session.rs	162	164	Session::abs	test-support		3	4	false
+4323	crates/forge-tests/src/session.rs	169	172	Session::session_start	test-support	pub	4	66	false
+4324	crates/forge-tests/src/session.rs	175	177	Session::prompt	test-support	pub	3	118	false
+4325	crates/forge-tests/src/session.rs	180	182	Session::pre_tool	test-support	pub	3	99	false
+4326	crates/forge-tests/src/session.rs	185	187	Session::post_tool	test-support	pub	3	14	false
+4327	crates/forge-tests/src/session.rs	190	195	Session::post_tool_failure	test-support	pub	6	3	false
+4328	crates/forge-tests/src/session.rs	198	201	Session::post_tool_types	test-support	pub	4	4	false
+4329	crates/forge-tests/src/session.rs	204	207	Session::batch_end	test-support	pub	4	11	false
+4330	crates/forge-tests/src/session.rs	210	212	Session::stop	test-support	pub	3	0	false
+4331	crates/forge-tests/src/session.rs	215	217	Session::stop_again	test-support	pub	3	8	false
+4332	crates/forge-tests/src/session.rs	220	222	Session::permission	test-support	pub	3	4	false
+4333	crates/forge-tests/src/session.rs	225	227	Session::subagent_start	test-support	pub	3	6	false
+4334	crates/forge-tests/src/session.rs	230	236	Session::subagent_stop	test-support	pub	7	8	false
+4335	crates/forge-tests/src/session.rs	239	241	Session::notification	test-support	pub	3	1	false
+4336	crates/forge-tests/src/session.rs	244	246	Session::session_end	test-support	pub	3	7	false
+4337	crates/forge-tests/src/session.rs	249	251	Session::trigger	test-support	pub	3	3	false
+4338	crates/forge-tests/src/session.rs	255	257	Session::hook	test-support	pub	3	18	false
+4339	crates/forge-tests/src/session.rs	260	275	Session::input	test-support	pub	16	2	false
+4340	crates/forge-tests/src/session.rs	278	280	Session::transcript_path	test-support	pub	3	3	false
+4341	crates/forge-tests/src/session.rs	283	287	Session::write_transcript	test-support	pub	5	3	false
+4342	crates/forge-tests/src/session.rs	290	293	Session::hook_raw	test-support	pub	4	5	false
+4343	crates/forge-tests/src/session.rs	297	324	Session::hooks_at_once	test-support	pub	27	1	false
+4344	crates/forge-tests/src/session.rs	327	333	Session::post_tools_at_once	test-support	pub	7	1	false
+4345	crates/forge-tests/src/session.rs	339	369	Session::dispatch	test-support	pub	31	3	false
+4346	crates/forge-tests/src/session.rs	372	374	Session::dispatch_call	test-support	pub	3	2	false
+4347	crates/forge-tests/src/session.rs	377	388	Session::hook_command	test-support		12	2	false
+4348	crates/forge-tests/src/session.rs	392	401	Session::agent_bash	test-support	pub	10	2	false
+4349	crates/forge-tests/src/session.rs	408	416	Session::write_through	test-support	pub	9	51	false
+4350	crates/forge-tests/src/session.rs	421	433	Session::bash_through	test-support	pub	13	13	false
+4351	crates/forge-tests/src/session.rs	437	439	contexts	test-support	pub	3	0	false
+4352	crates/forge-tests/src/session.rs	445	452	matcher_matches	test-support		8	1	false
+4353	crates/forge-tests/src/session.rs	455	464	forge_hook_of	test-support		10	1	false
+4354	crates/forge-tests/src/session.rs	466	475	call_fields	test-support		10	8	false
+4355	crates/forge-tests/src/session.rs	487	489	HookResponse::fmt	test-support		3	0	false
+4356	crates/forge-tests/src/session.rs	494	496	HookResponse::fail	test-support		3	0	false
+4357	crates/forge-tests/src/session.rs	500	505	HookResponse::json	test-support	pub	6	0	false
+4358	crates/forge-tests/src/session.rs	507	509	HookResponse::specific	test-support		3	3	false
+4359	crates/forge-tests/src/session.rs	511	513	HookResponse::specific_str	test-support		3	3	false
+4360	crates/forge-tests/src/session.rs	516	518	HookResponse::decision	test-support	pub	3	8	false
+4361	crates/forge-tests/src/session.rs	521	523	HookResponse::reason	test-support	pub	3	10	false
+4362	crates/forge-tests/src/session.rs	526	528	HookResponse::updated_input	test-support	pub	3	7	false
+4363	crates/forge-tests/src/session.rs	531	533	HookResponse::context	test-support	pub	3	26	false
+4364	crates/forge-tests/src/session.rs	536	538	HookResponse::system_message	test-support	pub	3	3	false
+4365	crates/forge-tests/src/session.rs	541	547	HookResponse::block_reason	test-support	pub	7	8	false
+4366	crates/forge-tests/src/session.rs	550	552	HookResponse::verdict	test-support	pub	3	3	false
+4367	crates/forge-tests/src/session.rs	555	557	HookResponse::terminal_sequence	test-support	pub	3	1	false
+4368	crates/forge-tests/src/session.rs	563	568	HookResponse::no_opinion	test-support	pub	6	42	false
+4369	crates/forge-tests/src/session.rs	571	580	HookResponse::permission_is	test-support		10	2	false
+4370	crates/forge-tests/src/session.rs	584	586	HookResponse::denies	test-support	pub	3	58	false
+4371	crates/forge-tests/src/session.rs	590	592	HookResponse::asks	test-support	pub	3	11	false
+4372	crates/forge-tests/src/session.rs	596	602	HookResponse::allows	test-support	pub	7	3	false
+4373	crates/forge-tests/src/session.rs	606	612	HookResponse::not_refused	test-support	pub	7	31	false
+4374	crates/forge-tests/src/session.rs	616	622	HookResponse::has_context	test-support	pub	7	41	false
+4375	crates/forge-tests/src/session.rs	626	631	HookResponse::context_lacks	test-support	pub	6	37	false
+4376	crates/forge-tests/src/session.rs	635	637	HookResponse::blocks	test-support	pub	3	14	false
+4377	crates/forge-tests/src/session.rs	641	647	HookResponse::blocks_subagent	test-support	pub	7	4	false
+4378	crates/forge-tests/src/session.rs	651	657	HookResponse::has_message	test-support	pub	7	3	false
+4379	crates/forge-tests/src/session.rs	661	666	HookResponse::wakes	test-support	pub	6	2	false
+4380	crates/forge-tests/src/session.rs	669	673	HookResponse::exit0	test-support		5	6	false
+4381	crates/forge-tests/src/state.rs	16	19	repo_id	test-support	pub	4	1	false
+4382	crates/forge-tests/src/state.rs	25	27	Project::repo_id	test-support	pub	3	7	false
+4383	crates/forge-tests/src/state.rs	30	32	Project::repo_state	test-support	pub	3	16	false
+4384	crates/forge-tests/src/state.rs	35	37	Project::machine_record	test-support	pub	3	11	false
+4385	crates/forge-tests/src/state.rs	40	42	Project::session_store	test-support	pub	3	4	false
+4386	crates/forge-tests/src/state.rs	45	47	Project::user_session_store	test-support	pub	3	1	false
+4387	crates/forge-tests/src/state.rs	50	52	Project::rule_state	test-support	pub	3	2	false
+4388	crates/forge-tests/src/state.rs	55	57	Project::capability_log_path	test-support	pub	3	1	false
+4389	crates/forge-tests/src/state.rs	60	62	Project::capability_log	test-support	pub	3	10	false
+4390	crates/forge-tests/src/state.rs	65	67	Project::facts_dir	test-support	pub	3	2	false
+4391	crates/forge-tests/src/state.rs	70	72	Project::selector_dir	test-support	pub	3	5	false
+4392	crates/forge-tests/src/state.rs	77	79	Project::config_root	test-support	pub	3	4	false
+4393	crates/forge-tests/src/state.rs	83	95	Project::types_socket	test-support	pub	13	0	false
+4394	crates/forge-tests/src/state.rs	101	108	Project::cold	test-support	pub	8	0	false
+4395	crates/forge-tests/src/state.rs	113	115	Project::pack_validate	test-support	pub	3	9	false
+4396	crates/forge-tests/src/state.rs	119	123	Project::load_errors	test-support	pub	5	3	false
+4397	crates/forge-tests/src/state.rs	127	135	Project::assert_refused	test-support	pub	9	0	false
+4398	crates/forge-tests/src/state.rs	140	150	Project::assert_refused_at	test-support	pub	11	25	false
+4399	crates/forge-tests/src/state.rs	154	161	Project::assert_refused_saying	test-support	pub	8	2	false
+4400	crates/forge-tests/src/state.rs	165	168	Project::assert_loads	test-support	pub	4	3	false
+4401	crates/forge-tests/src/state.rs	174	178	Project::status_text	test-support	pub	5	13	false
+4402	crates/forge-tests/src/state.rs	182	186	Project::explain	test-support	pub	5	1	false
+4403	crates/forge-tests/src/state.rs	190	192	Project::take_notes_of	test-support	pub	3	5	false
+4404	crates/forge-tests/src/state.rs	196	198	Project::take_note_texts	test-support	pub	3	2	false
+4405	crates/forge-tests/src/terminal.rs	41	70	Terminal::start	test-support	pub(crate)	29	1	false
+4406	crates/forge-tests/src/terminal.rs	74	76	Terminal::output	test-support	pub	3	0	false
+4407	crates/forge-tests/src/terminal.rs	78	83	Terminal::running	test-support		6	0	false
+4408	crates/forge-tests/src/terminal.rs	86	93	Terminal::consume	test-support		8	2	false
+4409	crates/forge-tests/src/terminal.rs	98	116	Terminal::expect	test-support	pub	19	0	false
+4410	crates/forge-tests/src/terminal.rs	120	126	Terminal::screen	test-support	pub	7	3	false
+4411	crates/forge-tests/src/terminal.rs	130	148	Terminal::expect_screen	test-support	pub	19	17	false
+4412	crates/forge-tests/src/terminal.rs	152	159	Terminal::press	test-support	pub	7	18	false
+4413	crates/forge-tests/src/terminal.rs	163	170	Terminal::send	test-support	pub	8	0	false
+4414	crates/forge-tests/src/terminal.rs	174	176	Terminal::send_line	test-support	pub	3	2	false
+4415	crates/forge-tests/src/terminal.rs	180	182	Terminal::answer	test-support	pub	3	0	false
+4416	crates/forge-tests/src/terminal.rs	187	196	Terminal::answer_each	test-support	pub	10	0	false
+4417	crates/forge-tests/src/terminal.rs	200	202	Terminal::interrupt	test-support	pub	3	0	false
+4418	crates/forge-tests/src/terminal.rs	207	217	Terminal::finish	test-support	pub	11	0	false
+4419	crates/forge-tests/src/terminal.rs	221	226	Terminal::drop	test-support		6	0	false
+4420	crates/forge-tests/src/terminal.rs	243	254	Key::bytes	test-support		12	0	false
+4421	crates/forge-tests/src/terminal.rs	258	265	clean	test-support		8	1	false
+4422	crates/forge-tests/src/uv.rs	17	25	asset_key	test-support		9	1	false
+4423	crates/forge-tests/src/uv.rs	28	51	pinned_uv	test-support	pub	24	3	false
+4424	crates/forge-tests/src/uv.rs	54	68	download	test-support		14	1	false
+4425	crates/forge-tests/src/uv.rs	72	83	Project::uv	test-support	pub	12	21	false
+4426	crates/forge-tests/src/uv.rs	88	102	six_project	test-support	pub	15	3	false
+4427	crates/forge-tests/src/uv.rs	107	126	tool_bin	test-support	pub	20	3	false
+4428	crates/forge-tests/src/uv.rs	129	150	python312	test-support	pub	22	3	false
+4429	crates/forge-tests/src/uv.rs	153	155	pypi_mirror	test-support	pub	3	3	false
+4430	crates/forge-tests/src/yaml.rs	11	13	Doc::text	test-support	pub	3	2	false
+4431	crates/forge-tests/src/yaml.rs	17	19	Doc::from	test-support		3	0	false
+4432	crates/forge-tests/src/yaml.rs	23	25	Doc::from	test-support		3	0	false
+4433	crates/forge-tests/src/yaml.rs	29	31	Doc::from	test-support		3	0	false
+4434	crates/forge-tests/src/yaml.rs	36	48	dedent	test-support	pub	13	2	false
+4435	crates/forge-tests/src/yaml.rs	51	55	to_yaml	test-support	pub	5	2	false
+5622	crates/forge-tests/tests/packs/main.rs	15	42	main	test-support		24	0	false

@@ -1,0 +1,420 @@
+#525* whether a hook woke the agent [test-har,differ] o=crates/forge-tests/src/session
+  S: forge_tests::session
+  E: wake delegates
+   own forge-tests/session.rs:661 pub fn wakes(&self, text: &str) -> &Self {
+   cop forge-tests/tests/forge/s09_session/post_tool.rs:264 fn wake(s: &Session, p: &Project, secs: u64) -> Option<HookResponse> {
+  A: \bpost_tool_types\s*\( 1/1 h5
+#526 whether a job is due [conditio,differ] o=crates/forge-check/src/run/jobs
+  S: forge_check::run::jobs
+  E: A table cell per enforcement kind (DR3) read by one function.
+   own forge-check/run/jobs.rs:234 fn run_mode(
+   cop forge-check/run/jobs.rs:209 fn files_job(&self, unit: &UnitJobs<'_, 'c>, f: &'c FilesCheck, at: &Enforcement
+   cop forge-check/run/jobs.rs:296 fn keys_job<'c>(unit: &UnitJobs<'_, 'c>, k: &'c Keys, coverage: &Coverage) -> Ki
+   cop forge-check/run/jobs.rs:365 fn due_with(work: Work<'c>, files: Vec<String>) -> KindJob<'c> {
+#527* whether a line's text names a launcher [guard-co,differ] o=crates/forge-guard/src/line
+  S: forge_guard::line (the parsed Line: positions and words, never the raw text)
+  E: DR8: deciders read the parsed Line only; no split of the raw text
+   own forge-guard/decider/ephemeral.rs:68 fn names_launcher(inputs: &Inputs<'_>) -> bool {
+   loc forge-guard/line/walk.rs:49 pub(super) fn parse(text: &str, models: &CommandModels, start: &Start) -> Line {
+  A: \bnames_launcher\s*\( 1/1 h2
+#528 whether a major version is in a range [servers,same] o=crates/forge-packs/src/model/tool_serve
+  S: forge_packs::model::tool_serve
+  E: PackageVersion { majors: Majors, .. } (serde flatten)
+   cop forge-packs/model/tool_serve.rs:18 pub struct PackageVersion {
+   own forge-packs/model/tool_serve.rs:244 pub struct Majors {
+   own forge-packs/model/tool_serve.rs:253 pub fn holds(&self, major: u64) -> bool {
+   cop forge-packs/model/tool_serve.rs:35 pub fn holds(&self, installed: Option<&Version>) -> bool {
+#529 whether a name matches a scope wildcard [ecosyste,same] o=crates/forge-sdk/src/ecosystem
+  S: forge_sdk::ecosystem (NamesCode::wildcard via the Registry)
+  E: is_testcontainers calls NamesCode::wildcard
+   own forge-ecosystems/typescript/mod.rs:36 fn scope_prefix(name: &str) -> Option<&str> {
+   cop forge-extensions/docker/compose/services.rs:123 pub(super) fn is_testcontainers(&self, name: &str) -> bool {
+   dea forge-sdk/ecosystem.rs:87 pub fn wildcard<'a>(&self, name: &'a str) -> Option<&'a str> {
+#530 whether a pack file name is YAML [packs-lo,differ] o=crates/forge-packs/src/source
+  S: forge_packs::source
+  E: One fn yaml_stem(name) -> Option<&str> in source.rs; yaml_files filters with it; build.rs includes it via #[pa
+   cop forge-packs/build.rs:62 if !(rel.ends_with(".yaml") || rel.ends_with(".yml")) {
+   cop forge-packs/load/layout.rs:187 fn stem_of(name: &str) -> Option<&str> {
+   cop forge-packs/source.rs:61 pub(crate) fn yaml_files(&self) -> impl Iterator<Item = &TreeFile> {
+#531 whether a path is strictly below a directory [paths-fi,same] o=crates/forge-core/src/relpath
+  S: forge_core::relpath
+  E: forge_core::relpath::within(dir, path) == Below; the seven copies call it.
+   cop forge-apply/setup/propose.rs:324 if changed.iter().any(|c| c.is_empty() || dir.starts_with(&format!("{c}/"))) {
+   cop forge-check/exec/keys/tree.rs:97 fn in_unit(&self, path: &str) -> bool {
+   cop forge-check/run/steps.rs:153 let under = |top: &str, d: &str| d != top && (top.is_empty() || d.starts_with(&f
+   cop forge-model/facts.rs:344 if out.iter().any(|v| d.starts_with(v.as_str()) && d.as_bytes().get(v.len()) == 
+#532 whether a path matches a glob list [paths-fi,differ] o=crates/forge-core/src/glob
+  S: forge_core::glob
+  E: FilePatterns::is_match in forge-packs over Globs::is_match; evaluators call it
+   own forge-check/exec/files/sets.rs:74 pub(super) fn has(&self, tree: &Tree<'_>, path: &str) -> bool {
+   own forge-core/glob.rs:224 pub fn is_match(&self, path: &str) -> bool {
+   cop forge-check/run/jobs.rs:274 fn matches_patterns(facts: &ProjectFacts<'_>, patterns: &FilePatterns, unit_dir:
+   cop forge-model/eval/atoms.rs:28 let hit = |rel: &str, polarity: Polarity| {
+  A: \.entries\( 3/7 h22
+#533 whether a path or its file name matches name globs [paths-fi,same] o=crates/forge-packs/src/model/files
+  S: forge_packs::model::files
+  E: comment globs held as Matching
+   own forge-packs/model/files.rs:91 pub fn is_match(&self, path: &str) -> bool {
+   cop forge-packs/model/data.rs:260 pub fn comment_prefixes(&self, path: &str) -> &[String] {
+  A: \bcomment_prefixes\s*\( 1/1 h2
+#534 whether a person attends the session [hooks-se,same] o=crates/forge-app/src/host
+  S: forge_app::host (entrypoint values) -> Attendance
+  E: Attendance::of is the only reader of the entrypoint; PRINT_ENTRYPOINT deleted
+   cop forge-app/hook/mod.rs:51 const PRINT_ENTRYPOINT: &str = "sdk-cli";
+   loc forge-app/hook/mod.rs:54 const OSC9_TERMINALS: &[&str] = &["iTerm.app", "WezTerm"];
+   own forge-app/hook/review.rs:95 const UNATTENDED: &[&str] = &["sdk-cli", "sdk-ts", "sdk-py", "claude-code-github
+   own forge-app/hook/review.rs:99 pub fn of(entrypoint: Option<&str>) -> Attendance {
+  A: s\ environment,\ with\ the\ version\ launcher 2/4 h1
+#535 whether a probe pack is active [test-har,differ] o=crates/forge-tests/src/tests/forge/s03_conditions/facts
+  S: forge_tests::tests::forge::s03_conditions::facts
+  E: One helper
+   cop forge-tests/fixtures.rs:165 pub fn pack_active(status: &Value, id: &str) -> bool {
+   cop forge-tests/tests/forge/s03_conditions/conditions.rs:21 let active = |p: &Project| !p.check().findings_of("acme/marker").is_empty();
+   cop forge-tests/tests/forge/s03_conditions/facts.rs:104 let kinds = |p: &Project| -> Vec<String> {
+   own forge-tests/tests/forge/s03_conditions/facts.rs:11 fn active_at_root(p: &Project, id: &str) -> bool {
+  A: \.check\(\)\.findings_of\( 2/4 h2
+#536* whether a prompt is the person's [hooks-se,differ] o=crates/forge-app/src/host
+  S: forge_app::host (Claude Code's message markers are host knowledge; one predicate used by wire and transcript)
+  E: one host predicate; forge-capabilities gets the classified prompt
+   cop forge-app/host/transcript.rs:15 fn person_prompt(message: &Value) -> Option<String> {
+   del forge-app/host/wire.rs:179 EventName::Prompt => match &input.prompt {
+   own forge-capabilities/digest.rs:114 pub fn is_claude_code_message(text: &str) -> bool {
+  A: s\ transcript:\ the\ agent 1/1 h1
+#537* whether a prompt runs Forge (load pre-check) [hooks-se,same] o=crates/forge-capabilities/src/session
+  S: forge_capabilities::session (loads)
+  E: forge-app calls loads without its own is_forge pre-scan
+   cop forge-app/hook/runtime/mod.rs:438 fn loads(&self, line: &Line) -> Vec<LogEntry> {
+   own forge-capabilities/session.rs:174 pub fn loads(line: &Line, capabilities: &Capabilities<'_>, session: &SessionId, 
+  A: \bforge_capabilities::loads\s*\( 1/1 h1
+#538* whether a referenced name is loaded [packs-lo,same] o=crates/forge-packs/src/load/cond
+  S: forge_packs::load::cond
+  E: Every reference resolved through the Named trait (load/cond.rs): globs patterns and forge.yaml role changes ca
+   own forge-packs/load/cond.rs:45 fn is_loaded(&self, names: &Names) -> bool;
+   loc forge-packs/load/cond.rs:55 fn is_loaded(&self, $names: &Names) -> bool {
+   cop forge-packs/load/globs.rs:53 let role = RoleName::parse(name).map_err(|e| e.to_string())?;
+   cop forge-packs/model/project.rs:194 let role = match RoleName::parse(name) {
+  A: no\ role\ \{role\}\ is\ loaded 2/2 h2
+#539 whether a requirements entry pins an exact version [ecosyste,same] o=crates/forge-ecosystems/src/python/requirements
+  S: forge_ecosystems::python::requirements
+  E: pinned-requirements reads requirements_lines through a registered form
+   own forge-ecosystems/python/requirements.rs:13 static PEP440: LazyLock<Regex> =
+   cop forge-extensions/python/pinned_requirements.rs:38 fn unpinned_requirement(line: &str) -> bool {
+   loc forge-extensions/python/pinned_requirements.rs:44 enum Pinning {
+   cop forge-extensions/python/pinned_requirements.rs:54 fn requirements_pinning(text: &str) -> Pinning {
+  A: \bPinning\b 3/3 h6
+#540* whether a rule calls a served operation [packs-lo,differ] o=crates/forge-packs/src/model/items
+  S: forge_packs::model::items
+  E: Operation::is_served() in forge-packs used by all; judge asks the plan's in-effect enforcements
+   cop forge-app/pack/judge.rs:227 fn served(c: &Checker<'_, '_, '_>, rule: &forge_packs::model::items::Rule) -> bo
+   cop forge-model/plan.rs:242 self.enforcements.iter().filter(|e| e.in_effect()).flat_map(|e| e.enforcement.se
+   cop forge-packs/load/checks.rs:256 fn served_ops(action: &wr::Action, p: &str, s: &Subject<'_>, ctx: &mut Ctx<'_>) 
+   own forge-packs/model/items.rs:484 pub fn served_tools<'e>(&'e self, catalog: &'e crate::Catalog) -> impl Iterator<
+  A: \bserved_tools\s*\( 2/3 h2
+#541 whether a rule judges a path [git-chan,differ] o=crates/forge-model/src/facts
+  S: forge_model::facts
+  E: One forge-model method; settle and files_in_scope call it.
+   own forge-check/change.rs:214 fn judged(&self, path: &str) -> bool {
+   own forge-model/plan/scope.rs:132 pub fn contains(&self, facts: &ProjectFacts<'c>, path: ScopePath<'_>) -> bool {
+   cop forge-app/catalogue.rs:112 pub(crate) fn holds(&self, catalogue: &'c Catalogue, path: &str) -> bool {
+   cop forge-app/hook/decide/post.rs:66 fn judged(ctx: &Ctx<'_>, files: Vec<String>) -> Vec<String> {
+  A: \bScopePath::Outside\s*\( 3/7 h4
+#542 whether a run is a launcher stub's [test-har,same] o=crates/forge-tests/src/release
+  S: forge_tests::release
+  E: Use launched
+   own forge-tests/release.rs:81 pub fn launched(run: &Run) -> bool {
+   cop forge-tests/tests/forge/s12_distribution/launcher.rs:221 fn s12_51_user_commands_and_user_hooks_run_the_installed_forge() {
+   cop forge-tests/tests/forge/s12_distribution/launcher.rs:226 assert!(!r.run.stdout.starts_with("launched"), "{r:?}");
+   cop forge-tests/tests/forge/s12_distribution/roots.rs:108 fn s12_46_outside_path_components_cannot_leave_their_directory() {
+#543 whether a run's candidates are only in unchanged files [report-s,same] o=crates/forge-check/src/run
+  S: forge_check::run (one only_elsewhere method on the candidates)
+  E: one method; both callers use it
+   cop forge-check/run/finish.rs:167 let only_elsewhere = !cands.is_empty() && cands.iter().all(|c| c.origin == Origi
+   cop forge-check/run/base.rs:56 || cands.is_empty()
+#544 whether a run-time condition holds in a unit [conditio,same] o=crates/forge-model/src/plan
+  S: forge_model::plan (RuleInUnit::gate_at_run)
+  E: RuleInUnit gets one method returning the run-time verdict; FactsUnit holds a map keyed by a condition id (poin
+   own forge-check/run/plan.rs:151 fn gate<'c>(judge: &Judge<'_, 'c>, rule: &'c Rule, ru: &RuleInUnit<'c>) -> Optio
+   cop forge-app/report/sources/rules.rs:164 fn deferred(&self, r: &PlannedRule<'c>) -> Option<String> {
+   cop forge-app/report/sources/rules.rs:222 pub(super) fn not_applicable(&self) -> Vec<WhyLine> {
+   loc forge-app/wiring.rs:107 fn holds(&self, when: &Condition<Run>) -> bool {
+  A: \bGate::Deferred\s*\( 2/5 h5
+#545* whether a trigger reads a hook call [capabili,same] o=crates/forge-capabilities/src/triggers
+  S: forge_capabilities::triggers (Trigger::listens_to, made pub)
+  E: listens_to public; forge-app calls it
+   cop forge-app/hook/runtime/mod.rs:413 fn trigger(&self, call: &HookCall<'_>, memory: &CapabilityMemory) -> TriggerOutc
+   own forge-capabilities/triggers.rs:221 fn listens_to(&self, call: &HookCall<'_>) -> bool {
+   own forge-capabilities/triggers.rs:235 fn holds_on(&self, item: &Value) -> bool {
+  A: \.triggers\( 1/1 h1
+#546 whether a unit publishes a library [project-,differ] o=crates/forge-model/src/facts
+  S: forge_model::facts
+  E: Add `library` to UnitRequest facts; delete condor's library()/publishes().
+   own forge-model/facts.rs:279 pub fn library(&self, unit: UnitId, ecosystem: &EcosystemId) -> bool {
+   cop forge-extensions/python/condor.rs:334 fn library(unit: &FileView) -> Result<Use, ExtError> {
+   cop forge-extensions/python/condor.rs:341 fn publishes(doc: &Value) -> bool {
+   cop forge-extensions/python/condor.rs:73 enum Use {
+  A: \bpublishes\s*\( 2/6 h1
+#547 whether a value reads as on [document,differ] o=crates/forge-core/src/keypath
+  S: forge-core::keypath (truthy beside text, reachable by pack code through forge-sdk)
+  E: one truthy fn in forge-core exposed through forge-sdk; key_true removed
+   own forge-check/exec/keys/doc.rs:38 pub(crate) fn truthy(v: &Value) -> bool {
+   cop forge-extensions/python/pytest_settings/file.rs:74 fn key_true(&self, key: &str) -> bool {
+   del forge-check/exec/keys/ops/values.rs:12 fn on(a: &Assertion<'_>, sw: &Switch, v: Option<&Value>) -> bool {
+#548 whether a version is in a range [project-,differ] o=crates/forge-core/src/version
+  S: forge_core::version (DepVersion::satisfies defined once next to VersionRange)
+  E: one satisfies in forge-core with the prerelease policy as a parameter
+   cop forge-check/exec/keys/ops/versions.rs:73 pub(crate) fn satisfies(
+   own forge-core/version.rs:109 pub fn contains(&self, version: &Version, prerelease: Prerelease) -> bool {
+   tes forge-core/tests/core.rs:244 fn version_range_contains(#[case] range: &str, #[case] version: &str) {
+   tes forge-core/tests/core.rs:251 fn version_range_excludes(#[case] range: &str, #[case] version: &str) {
+  A: \bPrerelease\b 3/5 h12
+#549 whether a word names a local path or package [guard-co,differ] o=crates/forge-guard/src/decider
+  S: forge_guard::decider (one is_local with the model's local prefixes)
+  E: ephemeral asks package::is_local
+   cop forge-guard/decider/ephemeral.rs:190 if exec.paths && cmd.starts_with(['.', '/', '~']) {
+   cop forge-guard/decider/ephemeral.rs:210 if x.is_empty() || (exec.templates.is_some() && x.starts_with(['.', '/', '~'])) 
+   own forge-guard/decider/package.rs:63 fn is_local(a: &str, prefixes: &[String]) -> bool {
+#550 whether a word reads as a subcommand [guard-co,differ] o=crates/forge-guard/src/line/call
+  S: forge_guard::line::call (subcommands read through the model)
+  E: the digest asks Call::at
+   cop forge-capabilities/digest.rs:161 fn subcommand(w: &Word) -> Option<&str> {
+   own forge-guard/line/call.rs:35 pub fn at(
+  A: \bis_ascii_lowercase\s*\( 1/1 h6
+#551* whether an accept entry holds a finding [report-s,differ] o=crates/forge-model/src/decisions
+  S: forge_model::decisions (holds, plus Accept::for_finding producing an entry holds accepts)
+  E: the suggestion is built by forge-model Accept::for_finding
+   del forge-model/decisions.rs:174 pub fn holding(&self, finding: &Finding) -> Option<&'a Accept> {
+   own forge-model/decisions.rs:181 fn holds(a: &Accept, finding: &Finding) -> bool {
+   cop forge-app/check.rs:412 fn accept_suggestion(r: &RunResult, with_heading: bool) -> String {
+  A: \\nTo\ accept\ these\ findings,\ add\ to\ \{PROJECT_FILE\}:\\n 1/1 h1
+#552 whether an id is within a pack [packs-lo,differ] o=crates/forge-core/src/ids
+  S: forge_core::ids
+  E: Parse CLI ids once (catalog.decidable) and ask PackId::is_within; delete the string helpers
+   cop forge-app/pack/test.rs:41 fn named(ids: &[String], id: &str) -> bool {
+   cop forge-app/report/mod.rs:465 pub fn about(&self, item: &str) -> Report {
+   own forge-core/ids.rs:253 pub fn is_within(&self, other: &PackId) -> bool {
+   cop forge-packs/load/checks.rs:357 pub(crate) fn unnamed_tools<'t>(
+#553* whether an install changes the project's packages [guard-co,differ] o=crates/forge-guard/src/decider/package
+  S: forge_guard::decider::package (Install::changes_project, made pub)
+  E: forge-check calls Install::changes_project
+   cop forge-check/exec/records.rs:155 if inst.elsewhere || inst.has(OptionClass::DryRun) {
+   own forge-guard/decider/package.rs:57 fn changes_project(&self) -> bool {
+  A: \.text_from\( 1/1 h1
+#554* whether the commit check is git's hook [packs-lo,same] o=crates/forge-apply/src/artifact
+  S: forge_apply::artifact
+  E: a typed CommitCheck field on the recorded artifact, read by forge-app
+   cop forge-app/report/sources/machine.rs:221 .any(|f| &f.path == path && f.mode == forge_apply::artifact::FileMode::Executabl
+   own forge-apply/artifact.rs:67 /// Executable (`0755`): git's pre-commit hook.
+  A: installed\ \(\{path\}\) 1/1 h1
+#555 whether the person accepts at the terminal [apply-wr,differ] o=crates/forge-app/src/writing
+  S: forge_app::writing
+  E: One Consent asker enum (Confirm, Propose{yes_accepts}) with one match in writing.rs
+   loc forge-app/apply/round.rs:122 fn propose(ctx: &Context<'_>, flags: ApplyFlags, yes_accepts: bool, question: &s
+   cop forge-app/apply/round.rs:47 fn setup(
+   cop forge-app/apply/round.rs:70 fn proposal(&mut self, ctx: &Context<'_>, flags: ApplyFlags, a: &Analysis<'_, '_
+   loc forge-app/apply/tour.rs:170 pub(super) fn file_steps(
+  A: \bApplyFlags\b 3/4 h17
+#556 whether the plan has a type check [hooks-se,same] o=crates/forge-app/src/hook/decide/post
+  S: forge_app::hook::decide::post
+  E: kept_for_types called at every site; no inline predicate
+   own forge-app/hook/decide/post.rs:18 fn kept_for_types(ctx: &Ctx<'_>) -> bool {
+   cop forge-app/hook/decide/post.rs:274 let planned = ctx.ports.plan().is_ok_and(|p| !p.type_units.is_empty());
+#557 whether the project declares sqlalchemy[asyncio] [pack-dat,er] o=None
+  S: a dependency-extras fact from the ecosystem dependency sources
+  E: Extras in ProjectFacts dependencies (engine, say first)
+   loc packs/python/sqlalchemy/asyncio/pack.yaml:8 - content: {files: ["**/pyproject.toml", "**/requirements*.txt", "**/setup.cfg",
+   loc packs/python/sqlalchemy/rules/asyncio-extra.yaml:9 shell: "git grep -q --untracked -E '^[[:space:]]*(from[[:space:]]+sqlalchemy\\.e
+#558 whether the project type-checks with ty [pack-dat,differ] o=crates/forge-tests/src/fixtures
+  S: forge_tests::fixtures
+  E: Harness helper
+   own forge-tests/fixtures.rs:328 pub fn ty_rule() -> Value {
+   cop forge-tests/uv.rs:88 pub fn six_project(pack: &str, pyproject_extra: &str) -> Project {
+   cop forge-tests/tests/forge/s06_tools/config.rs:134 fn s06_61_c_a_tool_the_project_does_not_use_stays_forges() {
+   cop forge-tests/tests/forge/s06_tools/config.rs:17 fn ty_rule_project() -> Project {
+  A: ty's\ unresolved\ references\ block\. 4/22 h4
+#559* whether the selector is asked here [hooks-se,differ] o=crates/forge-capabilities/src/store
+  S: forge_capabilities::store (one function: load config + state -> typed SelectorHere with its error)
+  E: one forge-capabilities function composes config load and store state; callers render its typed result
+   cop forge-app/apply/ask.rs:82 let config = SelectorConfig::load(world.home.selector_configuration().as_deref()
+   cop forge-app/hook/runtime/mod.rs:149 let config = SelectorConfig::load(world.home.selector_configuration().as_deref()
+   loc forge-app/hook/runtime/mod.rs:158 _ => SelectorHere::Off(OffReason::NoConsent),
+   cop forge-app/report/sources/machine.rs:65 match SelectorConfig::load(world.home.selector_configuration().as_deref()) {
+  A: \.selector_configuration\(\)\.as_deref\( 3/4 h3
+#560* whether the session store is used here [hooks-se,differ] o=crates/forge-app/src/hook/scope
+  S: forge_app::hook::scope (Scope::applied)
+  E: keeps_state and applied_project deleted; Scope::applied answers
+   cop forge-app/hook/mod.rs:111 fn keeps_state(scope: &Scope) -> bool {
+   own forge-app/hook/scope.rs:81 pub(crate) fn applied(&self) -> bool {
+  A: _>,\ scope:\ \&Scope,\ envelope:\ \&Envelope,\ fixed:\ \&Fixed< 1/1 h1
+#561 whether this level is applied [hooks-se,differ] o=crates/forge-app/src/hook/scope
+  S: forge_app::hook::scope (Scope::applied over a read record)
+  E: one Scope::applied; DR9: applied read from the record, not its existence
+   cop forge-app/hook/decide/events.rs:20 pub(super) fn applied_project<'a>(ctx: &Ctx<'a>) -> Option<&'a Project> {
+   cop forge-app/hook/mod.rs:111 fn keeps_state(scope: &Scope) -> bool {
+   own forge-app/hook/scope.rs:81 pub(crate) fn applied(&self) -> bool {
+  A: \bApplied\b 2/2 h9
+#562 which tests download or share state [tests,er] o=None
+  S: .config/nextest.toml (groups by module path)
+  E: nextest groups select by module path (test(/^s06_tools::provisioning::/)), not spec-id regexes
+   loc .config/nextest.toml:31 filter = "test(/s06_(8[4-9]|9[0-9]|100)_/)"
+   loc forge-tests/tests/forge/s06_tools/provisioning.rs:1 //! 06.84–06.103: provisioning, the network policy and exposure.
+#563 who an answer binds [apply-wr,same] o=crates/forge-packs/src/model/project
+  S: forge-packs::model::project (Decision; the port reuses it)
+  E: Bind removed; the port carries forge-packs Decision
+   cop forge-app/port.rs:89 pub enum Bind {
+   own forge-packs/model/project.rs:22 pub enum Decision {
+   cop forge-app/forge_yaml.rs:17 pub(crate) enum Entry {
+#564 whole days of a cooldown in a message [notes-te,differ] o=crates/forge-extensions/src/supply_chain/new_deps
+  S: forge_extensions::supply_chain::new_deps (one rounding of whole days)
+  E: one days() fn used by both messages
+   cop forge-extensions/supply_chain/new_deps/mod.rs:189 fn days_half_even(secs: u64) -> u64 {
+   cop forge-extensions/supply_chain/new_deps/mod.rs:199 fn days_half_up(secs: u64) -> u64 {
+   del forge-extensions/supply_chain/new_deps/pypi.rs:193 days_half_even(run.cooldown)
+   del forge-extensions/supply_chain/new_deps/npm.rs:171 days_half_up(run.cooldown)
+#565 whole-project Python checks support [extensio,differ] o=crates/forge-check/src
+  S: forge_check (the base tree offered to extensions, request field or ToolCall base)
+  E: extensions receive the engine's base tree; no std::fs tree building in forge-extensions
+   own forge-check/base_tree.rs:149 pub(crate) fn build(&self, change: &Change, dest: &Path) -> Result<BaseTree, Str
+   own forge-check/exec/action/check.rs:157 pub(crate) fn attribute_by_key(done: &mut Done, before: Option<&Done>, change: &
+   cop forge-extensions/openapi/specs.rs:121 fn breaking(call: &Call<'_>) -> Result<Vec<Candidate>, ExtError> {
+   cop forge-extensions/python/condor.rs:144 pub(crate) fn check(call: &Call<'_>) -> Answer {
+  A: \.change\( 4/9 h13
+#566* why a comparison could not be made [paths-fi,differ] o=crates/forge-check/src/run/base
+  S: forge_check::run::base
+  E: One BaseFailure enum (DR7) made by Ground::build/branch_change and rendered once.
+   cop forge-check/run/base.rs:134 fn compare_keyed(&self, exec: &Exec<'_>, tree: &BaseTreeCell, job: &Job<'c>, don
+   cop forge-check/run/base.rs:42 pub(super) fn compare_with_base(&self, exec: &Exec<'_>, tree: &BaseTreeCell, job
+   loc forge-check/base_tree.rs:149 pub(crate) fn build(&self, change: &Change, dest: &Path) -> Result<BaseTree, Str
+  A: the\ copy\ could\ not\ be\ made\ \(\{e\}\) 1/1 h1
+#567 why a socket call gave no answer [servers,differ] o=crates/forge-services/src/error
+  S: forge_services::error
+  E: TypesError wraps CallError (#[from]) instead of restating NotRunning/Timeout/Unreadable
+   own forge-services/error.rs:102 pub enum CallError {
+   own forge-services/error.rs:105 NotRunning(String),
+   own forge-services/error.rs:108 Timeout,
+   own forge-services/error.rs:111 Closed,
+  A: \bLoading\b 3/3 h12
+#568* why a write stopped [apply-wr,same] o=crates/forge-apply/src/write
+  S: forge_apply::write
+  E: forge-app renders e.to_string() through Out
+   cop forge-app/writing.rs:93 ctx.out.print(&text)?;
+   loc forge-apply/write.rs:34 pub enum WriteError {
+   own forge-apply/write.rs:43 Changed {
+  A: stopped\.\ Re\-run\ with\ \-\-force\ to\ overwrite,\ or\ move\ the\ fi 1/1 h1
+#569 why an enforcement is not in effect [report-s,differ] o=crates/forge-model/src/plan
+  S: forge_model::plan (one reason from the Enforcement and the ToolTable)
+  E: report reads the reason from the plan; no text built from tool specs in report
+   cop forge-app/report/sources/rules.rs:41 fn not_in_effect(n: &NotInEffect<'_>) -> String {
+   cop forge-app/report/sources/rules.rs:73 fn why_not_in(&self, e: &Enforcement, here: &EnforcementHere<'_>, dir: &str) -> 
+   own forge-model/plan.rs:125 pub enum NotInEffect<'c> {
+   cop forge-app/pack/project.rs:75 fn tools_run(&self, rule: &Rule) -> Vec<ToolId> {
+  A: \bnot_in_effect\s*\( 2/4 h2
+#570 word text without its quotes [guard-co,differ] o=crates/forge-guard/src/line/walk/word
+  S: forge_guard::line::walk::word
+  E: the fallback tokenizer produces raw words and calls the walk's unquoting; one escape table
+   cop forge-guard/line/lex.rs:105 fn single_quoted(&mut self) {
+   own forge-guard/line/mod.rs:67 pub struct Word {
+   own forge-guard/line/walk/word.rs:1 //! A word's text without its quotes, and the command substitutions in it.
+   own forge-guard/line/walk/word.rs:10 pub(super) fn word(&mut self, n: Node, src: &[u8]) -> Word {
+#571 words of a simple command that may name a file [guard-co,differ] o=crates/forge-guard/src/line
+  S: forge_guard::line (SimpleCommand::file_words including writing redirect targets)
+  E: one SimpleCommand method; pre.rs touched and behaviour use it
+   cop forge-app/hook/decide/pre.rs:54 fn touched(ctx: &Ctx<'_>, call: &Call, line: Option<&Line>) -> Vec<(String, Touc
+   own forge-guard/behaviour.rs:99 fn command_names_file(cmd: &SimpleCommand, files: &Files, ctx: &Context<'_>) -> 
+#572* working directory of a hook call [paths-fi,differ] o=crates/forge-app/src/host/wire
+  S: forge_app::host::wire
+  E: The status line parses its input in host::wire (INV7).
+   own forge-app/host/wire.rs:223 cwd: input.cwd.as_deref().map(PathBuf::from).filter(|p| p.is_absolute()),
+   cop forge-app/hook/statusline.rs:17 let v: Value = serde_json::from_slice(input).unwrap_or_default();
+  A: \bwire::session\s*\( 1/1 h1
+#573* workspace ecosystem pack fixture [tests,same] o=crates/forge-tests/src/fixtures.rs
+  S: crates/forge-tests/src/fixtures.rs
+  E: Use the fixture
+   own forge-tests/fixtures.rs:143 pub fn units_pack() -> Pack {
+   cop forge-tests/tests/forge/s03_conditions/conditions.rs:66 ws.pack(&Pack::new("ws").ecosystem(json!({"workspaces": {
+   cop forge-tests/tests/forge/s03_conditions/files_units.rs:20 fn workspace_pack() -> Pack {
+  A: jsonc 2/2 h3
+#574* workspace units pack [tests,differ] o=crates/forge-tests/src/fixtures
+  S: forge_tests::fixtures
+  E: Extend units_pack
+   own forge-tests/fixtures.rs:143 pub fn units_pack() -> Pack {
+   cop forge-tests/tests/forge/s03_conditions/conditions.rs:66 ws.pack(&Pack::new("ws").ecosystem(json!({"workspaces": {
+   cop forge-tests/tests/forge/s03_conditions/files_units.rs:20 fn workspace_pack() -> Pack {
+  A: jsonc 2/2 h3
+#575 write without where [pack-dat,same] o=packs/typescript/drizzle/rules/write-with-where.yaml
+  S: one util
+  E: Shared utils
+   own packs/typescript/drizzle/rules/write-with-where.yaml:1 description: "A Drizzle delete(table) or update(table).set(…) on a database or t
+   own packs/typescript/kysely/rules/write-with-where.yaml:1 description: "A Kysely deleteFrom(table) / updateTable(table) chain executed wit
+   own packs/typescript/prisma/rules/no-unscoped-bulk-write.yaml:1 description: "A Prisma deleteMany() / updateMany() without a where: it deletes o
+#576 {file} placeholder of files forms [notes-te,differ] o=crates/forge-check/src/exec/files
+  S: forge_check::exec::files (one vars(f): {file} the repository path)
+  E: one vars() in exec::files; forms do not insert 'file' themselves
+   cop forge-check/exec/files/forbidden.rs:110 fn vars(&self, f: &str) -> Option<Vec<(&'static str, String)>> {
+   cop forge-check/exec/files/related.rs:167 fn say(&self, f: &str, related: &str, last: (&str, &str)) -> String {
+   cop forge-check/exec/files/immutable.rs:26 let message = forge_core::template::fill(says, &[("file", f), ("what", what)]);
+   cop forge-check/exec/files/pair.rs:154 files.map(|f| said(Some(f), fill(says, &[("file", f), ("if", cond)]))).collect()
+#577 sample-project directories that are no units [pack-dat,differ] o=packs/<pack>/roles/of.yaml
+  S: one code-pack role of test-data directories that each ecosystem's skip names
+  E: the shared test-data names live once (a role in packs/code) and ecosystems add only their own (node_modules)
+   cop packs/python/ecosystem.yaml:99 skip: [test, tests, testdata, fixtures]
+   cop packs/typescript/ecosystem.yaml:56 skip: [node_modules, test, tests, testdata, fixtures, __fixtures__]
+   del forge-model/units.rs:218 eco.workspace_skip.iter().any(|s| s == seg) || seg.starts_with('.') || files.is_
+#578 project facts of a pack case's files [test-har,differ] o=crates/forge-app/src/pack
+  S: forge_app::pack (one case-project helper)
+  E: one pack-test helper writes a case and gathers its facts
+   cop forge-app/pack/policy.rs:131 fn decides(&self, dir: &Path, case: &PolicyCase) -> Result<bool, String> {
+   cop forge-app/pack/catalogue.rs:23 std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+#579 the launcher's note in a report command [report-s,differ] o=crates/forge-app/src/status
+  S: forge_app::status (the report carries the launcher note; explain keeps notes about no item)
+  E: renders_a_report and the report's note filter decided by one owner; a test of explain with a launcher note
+   own forge-cli/main.rs:141 let reports = parsed.as_ref().is_ok_and(|c| c.command.renders_a_report());
+   del forge-app/status.rs:45 let mut notes: Vec<Note> = a.ctx.launcher.cloned().into_iter().collect();
+   loc forge-app/report/mod.rs:405 Section::Notes(v) => Section::Notes(keep(v, |n| n.subject.as_ref().is_some_and(|
+#580 which item a rule run's note is about [tool-run,same] o=crates/forge-check/src/run/finish
+  S: forge_check::run::finish (executors give subject-less notes)
+  E: executors return note texts; finish alone sets the subject
+   own forge-check/run/finish.rs:46 // Every note a rule run gives is about its rule (06.30, 08.33), whatever its ac
+   cop forge-check/exec/action.rs:174 Note::new(NoteKind::ForgeFailure, text).about(NoteSubject::Rule(job.rule.id.clon
+   cop forge-check/exec/action/check.rs:145 done.notes.push(note.about(NoteSubject::Rule(self.job.rule.id.clone())));
+   cop forge-check/exec/shell.rs:100 .about(NoteSubject::Rule(job.rule.id.clone())),
+  A: \bNoteSubject::Rule\s*\( 4/4 h16
+#581* Claude Code systemMessage output [hooks-se,same] o=crates/forge-app/src/host/wire
+  S: forge_app::host::wire (render a Response::Start for the wrapper's text too)
+  E: the wrapper's not-installed JSON is rendered by wire::render
+   own forge-app/host/wire.rs:286 out.insert("systemMessage".into(), Value::String(m.clone()));
+   cop forge-app/host/hooks.rs:129 let json = json!({ "systemMessage": message }).to_string();
+  A: sh\ \-c\ 'command\ \-v\ \{PROGRAM\}\ >/dev/null\ 2>\&1\ \|\|\ \{missin 1/1 h1
+#582 reading of an on/off environment switch [paths-fi,differ] o=crates/forge-core/src/world/env
+  S: forge_core::world::env (one switch grammar, an EnvError for any other value)
+  E: one reader per switch grammar; spec 11's variable table states it once
+   loc forge-core/world/env.rs:204 pub fn downloads(&self) -> Switch {
+   loc forge-core/world/env.rs:218 fn switch(&self, name: &str) -> Switch {
+   loc forge-core/world/env.rs:242 fn forced(&self, name: &'static str) -> Result<Forced, EnvError> {
+#583 failure of a request for a slot no server serves [servers,differ] o=crates/forge-services/src/types/service/host
+  S: forge_services::types::service::host
+  E: instance receives a resolved Slot (only Host makes it); its own missing-slot arms deleted
+   cop forge-services/types/service/host.rs:154 fn on_job(&mut self, job: HostJob) -> bool {
+   own forge-services/types/service/host.rs:208 fn route(&mut self, unit: &str, req: Request, tx: &Sender<Response>, gone: Arc<A
+   cop forge-services/types/service/mod.rs:117 fn on_job(&mut self, job: Job) -> bool {
+   cop forge-services/types/service/mod.rs:192 fn server(&mut self, lang: &str) -> Result<&mut Box<dyn TypeServer>, String> {
+#584* keys and values a setup step writes [document,differ] o=crates/forge-packs/src/model/setup
+  S: forge-packs::model::setup (SetupStep::keys() -> Vec<(KeyPath, Value)>, used by forge-apply and forge-check)
+  E: SetupStep::keys the only enumeration; exhaustive match, no catch-all (DR5)
+   cop forge-check/exec/keys.rs:154 fn setup_values(exec: &Exec<'_>, keys: &Keys) -> BTreeMap<String, String> {
+   cop forge-apply/setup/edit.rs:143 pub(super) fn lacking(step: &SetupStep, before: Option<&str>) -> Vec<(String, St
+   cop forge-apply/setup/edit.rs:42 /// step that edits no file.
+  A: \btable_path\s*\( 2/3 h2
+#585 pack test JSON output [spec,differ] o=crates/forge-app/src/pack/test
+  S: forge_app::pack::test
+  E: One CaseLine constructor that measures.
+   del forge-app/pack/mod.rs:1 //! `forge pack validate | test | dump` (02.58–02.67, 11.38) and the published s
+   del forge-app/pack/mod.rs:113 struct CaseLine {
+   cop forge-app/pack/policy.rs:190 CaseLine { item: item.clone(), case: i, expect, passed, detail, ms: 0 }
+   del forge-app/pack/test.rs:107 struct Tally {
+#586 scratch work directory of a call [paths-fi,differ] o=crates/forge-check/src/scratch
+  S: forge_check::scratch
+  E: Scratch::call_dir the only constructor; names through an injective PathComponent encoding
+   own forge-check/exec/action/tool.rs:95 fn call_dir(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, shared: bool) -> Resu
+   cop forge-check/exec/action/code.rs:140 let tmp = exec.scratch.join("calls").join(format!(
+   cop forge-tools/sdk.rs:74 let tool = bound.resolved().tool.clone();
+  A: \.as_str\(\)\.replace\( 2/3 h4

@@ -1,0 +1,931 @@
+crates/forge-app/src/analysis.rs:55|Analysis::propose_again|delegate|apply|setup proposed again on current files|sa=['crates/forge-app/src/analysis.rs:99']|R=['DUP']|rebuilds judge_at_run + Proposer exactly as analyse does
+crates/forge-app/src/apply/ask.rs:35|claude_code_refusal|owner|apply|whether this Claude Code is new enough|sa=['crates/forge-core/src/world/env.rs:128']|R=['INV7', 'ERR', 'DOC', 'DUP']|own PATH lookup with is_file (find_executable needs exec bit); unparsable CLAUDE_CODE_MIN -> Ok; no claude -> Ok though comment says 12.6 refuses; unreadable ve
+crates/forge-app/src/apply/ask.rs:119|review_new_rules|copy|apply|active rules and policies new since the last apply|sa=['crates/forge-app/src/apply/tour.rs:52']|R=['DUP', 'DR5']|same 'new' test as rules_stage is_new; `_ => None` over ProjectSays; 'project'/'personal' words copy Entry::line
+crates/forge-app/src/apply/mod.rs:24||owner|apply|most apply rounds|sa=[]|R=None|named constant (05.80)
+crates/forge-app/src/apply/mod.rs:29||owner|apply|what forge apply was asked|sa=[]|R=None|five bools (allowed by reason)
+crates/forge-app/src/apply/mod.rs:47|ApplyFlags::asks|owner|apply|whether apply asks the person|sa=[]|R=[]|
+crates/forge-app/src/apply/mod.rs:54|apply|owner|apply|forge apply command|sa=[]|R=['SIZE']|62 lines, rounds loop with nested match; `flags.target != Target::User` repeated
+crates/forge-app/src/apply/mod.rs:121||local|apply|what an apply wrote and was told|sa=[]|R=None|
+crates/forge-app/src/apply/mod.rs:156||owner|apply|how an apply round ended|sa=[]|R=None|
+crates/forge-app/src/apply/mod.rs:169||local|apply|decision entry and the files it goes to|sa=[]|R=None|personal_too: bool for which files (DR4)
+crates/forge-app/src/apply/mod.rs:176|record_decisions|owner|apply|decisions recorded into forge.yaml and the personal file|sa=['crates/forge-app/src/forge_yaml.rs:127']|R=['INV6']|writes files outside the ChangeSet/one writer
+crates/forge-app/src/apply/round.rs:21||local|apply|what the person answered in a round|sa=[]|R=None|unanswered: bool
+crates/forge-app/src/apply/round.rs:32||local|apply|tour answers of a round|sa=[]|R=None|
+crates/forge-app/src/apply/round.rs:41|Answers::ended|glue|apply|round end with declined entries|sa=[]|R=[]|
+crates/forge-app/src/apply/round.rs:47|Answers::setup|owner|apply|asking to accept a setup with a decline reason|sa=[]|R=['DR5']|`_ => DECLINED` over Reply
+crates/forge-app/src/apply/round.rs:70|Answers::proposal|owner|apply|whether the person accepts a change's proposal|sa=['crates/forge-app/src/apply/tour.rs:194']|R=['DR5', 'LIT']|`_ => true` over Consent; pre_commit+GitHook/Block test duplicated in file_steps; 'claude-forge' literal
+crates/forge-app/src/apply/round.rs:103|Answers::consented|owner|apply|change set without unaccepted proposals|sa=[]|R=[]|
+crates/forge-app/src/apply/round.rs:122|propose|copy|apply|asking a yes/no proposal at the terminal|sa=['crates/forge-app/src/writing.rs:31']|R=['DR4']|yes_accepts: bool; dry_run -> Some(false); same Attended/Absent split as confirm
+crates/forge-app/src/apply/round.rs:151|write|glue|apply|writing a confirmed change set in a round|sa=[]|R=[]|
+crates/forge-app/src/apply/round.rs:174|setups|owner|apply|setups proposed and accepted in a round|sa=[]|R=['SIZE']|53 lines, three nesting levels
+crates/forge-app/src/apply/round.rs:231|is_stale|owner|apply|whether a proposal's files changed since it was made|sa=[]|R=['ERR']|read error compares as None (= absent)
+crates/forge-app/src/apply/round.rs:236|round|owner|apply|one apply round|sa=[]|R=['SIZE']|85 lines; tour answers, write, setups, provisioning in one body
+crates/forge-app/src/apply/tour.rs:17|bind|local|apply|a decision as the tour shows it|sa=[]|R=[]|
+crates/forge-app/src/apply/tour.rs:27|by|local|apply|entry deciding a decision|sa=[]|R=[]|
+crates/forge-app/src/apply/tour.rs:35|pack_of|delegate|packs|pack of an item id, as text|sa=['crates/forge-core/src/ids.rs:214']|R=[]|
+crates/forge-app/src/apply/tour.rs:40|with_parents|copy|packs|pack and every pack enclosing it|sa=['crates/forge-core/src/ids.rs:248', 'crates/forge-app/src/servers.rs:335']|R=['DUP']|string rsplit walk; PackId::ancestors owns it
+crates/forge-app/src/apply/tour.rs:52|rules_stage|owner|apply|packs of the tour's Rules stage|sa=['crates/forge-app/src/apply/ask.rs:119', 'crates/forge-core/src/ids.rs:242']|R=['SIZE', 'DR5', 'DUP']|65 lines; parent via rsplit_once (PackId::parent); `_ => None` over decidable; is_new same as review_new_rules
+crates/forge-app/src/apply/tour.rs:121|entries|owner|apply|decision entries from the tour's answers|sa=[]|R=[]|
+crates/forge-app/src/apply/tour.rs:170|file_steps|owner|apply|steps of the tour's Your files stage|sa=['crates/forge-app/src/writing.rs:32', 'crates/forge-app/src/apply/round.rs:72']|R=['DUP']|Confirm-path filter same as confirm(); pre_commit filter same as Answers::proposal
+crates/forge-app/src/apply/tour.rs:221||owner|apply|what a tour step stands for|sa=[]|R=None|
+crates/forge-app/src/hook/cache.rs:291|pack_norms|copy|apply|norms that hold per pack|sa=['crates/forge-apply/src/desired/norms.rs:111']|R=['DUP']|no cross-pack dedupe of texts; by_file writes a text once, under the first pack
+crates/forge-app/src/hook/decide/norms.rs:10|shown|copy|packs|pack's short name|sa=['crates/forge-core/src/ids.rs:202', 'crates/forge-cli/src/tour.rs:473']|R=['DUP']|PackId::last on a String id
+crates/forge-app/src/hook/runtime/edits.rs:16|named_actions|owner|apply|setup actions keys enforcements name|sa=[]|R=[]|
+crates/forge-app/src/hook/runtime/edits.rs:61|Live::setup_edits|owner|apply|setup edits before a run|sa=[]|R=['DR4']|(false, Some(claude)) bool pattern
+crates/forge-app/src/hook/runtime/mod.rs:238|Live::norms_files|delegate|apply|norms files as written|sa=[]|R=[]|
+crates/forge-app/src/hook/runtime/planning.rs:71|Planning::catalog|copy|packs|catalog of a level|sa=['crates/forge-app/src/project.rs:108']|R=['DUP', 'LIT']|errors truncated to 3 here (take(3)); project::catalog keeps all
+crates/forge-app/src/pack/catalogue.rs:16|names|delegate|packs|entry names a catalogue case lists|sa=['crates/forge-app/src/capability.rs:15', 'crates/forge-check/src/catalogue.rs:67', 'crates/forge-core/src/relpath.rs:70']|R=['DUP']|reach directory of `at` by trailing slash; `use` decides it by is_file; two dir_of copies (core trims a trailing /, check does not)
+crates/forge-app/src/pack/catalogue.rs:36|catalogue_cases|owner|packs|case lines of a catalogue|sa=[]|R=['ERR']|remove_dir_all error ignored
+crates/forge-app/src/pack/judge.rs:33||local|packs|files by path|sa=[]|R=None|type alias
+crates/forge-app/src/pack/judge.rs:62|tool_configs|copy|apply|tool configs apply writes, written in a case project|sa=['crates/forge-apply/src/write.rs:168']|R=['INV6', 'DR11']|picks Shared files and include edits of the desired state and writes them with write_files, bypassing apply's one writer
+crates/forge-app/src/pack/judge.rs:146|RuleCases::judge|owner|packs|rule case judged as forge check judges|sa=[]|R=[]|
+crates/forge-app/src/pack/judge.rs:175|RuleCases::run_case|owner|packs|a rule case's run with retries and the served comparison|sa=[]|R=['LIT']|retry count 0..2 bare
+crates/forge-app/src/pack/judge.rs:227|served|delegate|packs|whether a rule calls a served operation|sa=['crates/forge-model/src/plan.rs:242']|R=[]|plan counts only enforcements in effect; this counts every enforcement
+crates/forge-app/src/pack/judge.rs:245|found|local|packs|findings a case's run reported|sa=[]|R=[]|includes rewritten files
+crates/forge-app/src/pack/judge.rs:266|verdict|owner|packs|verdict of a rule case|sa=[]|R=['DR5', 'ERR']|NoMatch|Fails arm where Fails was handled above; a missing `says` defaults to "" which every text contains
+crates/forge-app/src/pack/mod.rs:30|inputs|copy|packs|packs a pack command loads|sa=['crates/forge-app/src/project.rs:108', 'crates/forge-app/src/capability.rs:30']|R=['DUP']|project::catalog adds trusting_bundled; here NoGit counts as outside a repository, elsewhere only NotInRepository
+crates/forge-app/src/pack/mod.rs:41|issue_json|local|packs|load issue as JSON|sa=['crates/forge-packs/src/issues.rs:71']|R=[]|Issue has Display but no Serialize
+crates/forge-app/src/pack/mod.rs:46|validate|owner|packs|forge pack validate|sa=[]|R=[]|
+crates/forge-app/src/pack/mod.rs:67|schemas|dead|packs|published pack JSON schemas|sa=['crates/forge-packs/src/schemas.rs:12']|R=['DEAD', 'DOC']|no caller; doc names a `forge pack schemas` command that forge-cli does not have
+crates/forge-app/src/pack/mod.rs:71|file_json|local|packs|provenance file as JSON|sa=['crates/forge-app/src/status.rs:135']|R=['ERR']|unreadable file -> "" -> null silently
+crates/forge-app/src/pack/mod.rs:79|dump|owner|packs|forge pack dump|sa=['crates/forge-app/src/status.rs:116']|R=['DR3']|item kinds listed by hand; status provenance() lists a different subset
+crates/forge-app/src/pack/mod.rs:113||owner|packs|one case's result|sa=[]|R=None|passed: bool
+crates/forge-app/src/pack/mod.rs:124||owner|packs|context of a pack test's cases|sa=[]|R=None|also passed to policy and catalogue cases: name narrower than use
+crates/forge-app/src/pack/mod.rs:148||local|packs|installed environment of case packages|sa=[]|R=None|
+crates/forge-app/src/pack/mod.rs:155||local|packs|rule case made ready to run|sa=['crates/forge-app/src/pipeline.rs:158']|R=None|same name as pipeline::Prepared, a different concept
+crates/forge-app/src/pack/mod.rs:169||local|packs|case repository shared by cases|sa=[]|R=None|ready: bool; name collides with SettingsTarget/Audience::Shared
+crates/forge-app/src/pack/rules.rs:18||owner|packs|cases one case repository runs|sa=[]|R=None|
+crates/forge-app/src/pack/rules.rs:22|shards|local|packs|case repositories of prepared cases|sa=[]|R=['LIT']|CASES_PER_REPOSITORY
+crates/forge-app/src/pack/rules.rs:49|RuleCases::run|owner|packs|rule cases run on a pool|sa=[]|R=['ERR', 'LIT']|poisoned lock silently drops prepared cases (into_inner().unwrap_or_default()); chunks(16) bare
+crates/forge-app/src/pack/rules.rs:83|RuleCases::prepare|local|packs|a case's head, change and installs|sa=[]|R=[]|
+crates/forge-app/src/pack/rules.rs:115|RuleCases::run_group|local|packs|cases of one repository run|sa=['crates/forge-app/src/pack/files.rs:67']|R=['ERR', 'DR9']|removes repo state dir and repository, errors ignored
+crates/forge-app/src/pack/test.rs:24|CaseLine::failed|local|packs|case line of a case that did not run|sa=[]|R=[]|
+crates/forge-app/src/pack/test.rs:28|CaseLine::json|local|packs|case line as JSON|sa=[]|R=[]|
+crates/forge-app/src/pack/test.rs:41|named|copy|packs|whether an id names an item or its pack|sa=['crates/forge-app/src/report/mod.rs:467', 'crates/forge-app/src/report/mod.rs:387']|R=['DUP']|same 'id == n || starts_with(n/)' as Report::about; no PackId method owns it
+crates/forge-app/src/pack/test.rs:47|test|owner|packs|forge pack test|sa=[]|R=[]|54 lines
+crates/forge-app/src/pack/test.rs:107||local|packs|cases reported so far|sa=[]|R=None|json and closed bools
+crates/forge-app/src/pack/test.rs:115|Tally::emit|local|packs|case line printed and counted|sa=[]|R=[]|
+crates/forge-app/src/pack/test.rs:182||local|packs|a pool worker's job|sa=[]|R=None|type alias
+crates/forge-app/src/pack/test.rs:186|pool|local|packs|work items run on rayon, lines emitted here|sa=[]|R=[]|
+crates/forge-app/src/pipeline.rs:38||owner|apply|this machine's side of the desired state|sa=[]|R=None|
+crates/forge-app/src/pipeline.rs:54|MachineSide::read|owner|apply|this machine's side of the desired state|sa=[]|R=['LIT']|REVIEW_MODEL/REVIEW_EFFORT defaults beside host
+crates/forge-app/src/pipeline.rs:84|MachineSide::inputs|glue|apply|forge-apply inputs of a machine side|sa=[]|R=[]|
+crates/forge-app/src/pipeline.rs:158||owner|apply|desired state and change set|sa=[]|R=None|
+crates/forge-app/src/pipeline.rs:166|prepare|owner|apply|change set of a level|sa=[]|R=[]|
+crates/forge-app/src/pipeline.rs:235||owner|apply|what runs setups|sa=[]|R=None|
+crates/forge-app/src/pipeline.rs:289|AppSetupRunner::touches|owner|apply|files a setup in a unit touches|sa=['crates/forge-core/src/relpath.rs:84']|R=['DUP']|join closure copies relpath::join
+crates/forge-app/src/port.rs:89||owner|apply|who an answer binds|sa=['crates/forge-app/src/forge_yaml.rs:17']|R=None|
+crates/forge-app/src/port.rs:100||owner|apply|pack of the Rules stage|sa=[]|R=None|
+crates/forge-app/src/port.rs:117||owner|apply|rule of a tour pack|sa=[]|R=None|
+crates/forge-app/src/port.rs:130||owner|apply|Rules stage answers|sa=[]|R=None|
+crates/forge-app/src/port.rs:139||owner|apply|a Your files step|sa=[]|R=None|
+crates/forge-app/src/port.rs:152||owner|apply|how a step is answered|sa=[]|R=None|
+crates/forge-app/src/port.rs:163||owner|apply|a step's answer|sa=[]|R=None|
+crates/forge-app/src/port.rs:171||owner|apply|apply's tour|sa=[]|R=None|
+crates/forge-app/src/project.rs:28||owner|apply|level a setup command works on|sa=[]|R=None|
+crates/forge-app/src/project.rs:38|Target::level|local|packs|plan level of a target|sa=[]|R=['VIS']|pub, used only in crate
+crates/forge-app/src/project.rs:46|Target::settings|local|apply|settings target of a target|sa=[]|R=['VIS']|pub, used only in crate
+crates/forge-app/src/project.rs:68|places|copy|apply|a level's bases and repository id|sa=['crates/forge-app/src/project.rs:126', 'crates/forge-app/src/project.rs:154']|R=['DUP']|Bases::user/project + RepoId built as in Loaded::load/project
+crates/forge-app/src/project.rs:81||owner|packs|what a command loaded before its plan|sa=['crates/forge-app/src/hook/runtime/planning.rs']|R=None|hook Planning re-loads the same values in cells
+crates/forge-app/src/project.rs:108|catalog|copy|packs|catalog of a level|sa=['crates/forge-app/src/hook/runtime/planning.rs:71', 'crates/forge-app/src/pack/mod.rs:30', 'crates/forge-cli/src/internal.rs:46']|R=['DUP']|hook planning: first 3 issues joined '; '; here every issue; cli internal: own copy
+crates/forge-app/src/project.rs:118|inputs_with_dir|owner|packs|packs directory loaded beside bundled packs|sa=[]|R=[]|
+crates/forge-app/src/project.rs:126|Loaded::load|owner|packs|loading a level|sa=[]|R=[]|
+crates/forge-app/src/project.rs:246|Loaded::base|delegate|apply|base directory of a level|sa=[]|R=[]|
+crates/forge-app/src/remove.rs:19||owner|apply|what forge remove was asked|sa=[]|R=None|
+crates/forge-app/src/remove.rs:31|other_records|owner|apply|this machine's other records|sa=['crates/forge-core/src/world/home.rs:249']|R=['LIT', 'ERR', 'DUP']|'record.toml' re-derived; Bases::project('/') stand-in root; unreadable records dropped
+crates/forge-app/src/remove.rs:63|keep_shared|owner|apply|files another record keeps|sa=[]|R=[]|
+crates/forge-app/src/remove.rs:75|remove|owner|apply|forge remove command|sa=['crates/forge-app/src/port.rs:26']|R=['DUP']|writes 'note: ...' by hand through tell, not Out::note
+crates/forge-app/src/servers.rs:329|ProjectServers::ecosystem|copy|packs|ecosystem by id|sa=['crates/forge-app/src/activate.rs:45']|R=['DUP', 'DR1']|EcosystemId::parse at use
+crates/forge-app/src/status.rs:116|provenance|owner|packs|file an id comes from|sa=[]|R=[]|
+crates/forge-app/src/wiring.rs:53||owner|apply|sandbox values found by pack code|sa=[]|R=None|
+crates/forge-app/src/wiring.rs:60|RegistrySandbox::find|owner|apply|this machine's sandbox values|sa=[]|R=[]|
+crates/forge-app/src/writing.rs:12||owner|apply|how a write ended|sa=[]|R=None|
+crates/forge-app/src/writing.rs:20|diffs|delegate|apply|diffs of a change set|sa=[]|R=[]|
+crates/forge-app/src/writing.rs:25|diff_text|delegate|apply|forge diff text of a change set|sa=[]|R=[]|
+crates/forge-app/src/writing.rs:31|confirm|owner|apply|confirmation of changes needing a yes|sa=['crates/forge-app/src/apply/round.rs:122']|R=['DR5', 'LIT']|`_ =>` over Reply; 'cancelled; nothing written' also in apply/mod.rs:96
+crates/forge-app/src/writing.rs:76|write_changes|owner|apply|writing a change set|sa=[]|R=[]|
+crates/forge-apply/src/actual.rs:12||owner|apply|file apply cannot read|sa=[]|R=None|
+crates/forge-apply/src/actual.rs:22||owner|apply|actual state of a level|sa=[]|R=None|Lazy per-path text cache; is_dir/exists bypass it.
+crates/forge-apply/src/actual.rs:29|Actual::new|glue|apply|actual state of a level|sa=[]|R=[]|Constructor; nothing read yet.
+crates/forge-apply/src/actual.rs:34|Actual::bases|local|apply|places of the actual state|sa=[]|R=['VIS']|pub accessor used only inside forge-apply (desired/mod.rs:143, desired/tools.rs:236).
+crates/forge-apply/src/actual.rs:39|Actual::text|owner|apply|current text of a file apply touches|sa=['crates/forge-apply/src/write.rs:71', 'crates/forge-apply/src/setup/mod.rs:138', 'crates/forge-apply/src/setup/mod.rs:143', 'crates/forge-apply/src/setup/mod.rs:164', 'crates/forge-apply/src/record.rs:371', 'crates/forge-apply/src/desired/norms.rs:38', 'crates/forge-app/src/apply/round.rs:232', 'crates/forge-app/src/hook/runtime/mod.rs:301']|R=['DUP']|Strict UTF-8 (error) and NotFound|IsADirectory as absent, cached. write::current reads lossy; setup accept/round.rs read_to_string().ok() read non-UTF-8 as abse
+crates/forge-apply/src/actual.rs:59|Actual::is_dir|local|apply|whether a directory exists at an artifact path|sa=[]|R=['VIS']|Uncached, unlike text(); used only in diff/files.rs:108.
+crates/forge-apply/src/actual.rs:64|Actual::exists|local|apply|whether anything exists at an artifact path|sa=[]|R=['VIS']|Uncached; used by commit detection and setup Overlay only.
+crates/forge-apply/src/actual.rs:69|Actual::read_rel|delegate|apply|text of a repository file by repository path|sa=[]|R=['ERR', 'VIS']|Delegates to text(); an invalid path or an unreadable/non-UTF-8 file reads as absent. pub, used only in crate (tools.rs:237, propose.rs:29).
+crates/forge-apply/src/artifact.rs:14||owner|apply|who an artifact is for|sa=['crates/forge-model/src/decisions.rs:64']|R=None|Same name as forge_model::Audience (imported as Binds): NAME clash.
+crates/forge-apply/src/artifact.rs:24||owner|apply|what Forge may do to an artifact|sa=[]|R=None|
+crates/forge-apply/src/artifact.rs:42||owner|apply|change asked on its own|sa=[]|R=None|
+crates/forge-apply/src/artifact.rs:53||owner|apply|consent a change needs|sa=[]|R=None|
+crates/forge-apply/src/artifact.rs:64||owner|apply|permissions of an owned file|sa=['crates/forge-app/src/report/sources/machine.rs:221']|R=None|forge-app identifies git's hook by FileMode::Executable rather than Consent::Proposal(GitHook).
+crates/forge-apply/src/artifact.rs:73||owner|apply|whole file Forge owns|sa=[]|R=None|
+crates/forge-apply/src/artifact.rs:88||owner|apply|how an entry is put into its file|sa=[]|R=None|
+crates/forge-apply/src/artifact.rs:97||owner|apply|one settings entry|sa=[]|R=None|
+crates/forge-apply/src/artifact.rs:112||owner|apply|where a hook manager block goes|sa=[]|R=None|
+crates/forge-apply/src/artifact.rs:129||owner|apply|commit-time check block|sa=[]|R=None|`manager: String` though managers are typed pack data.
+crates/forge-apply/src/artifact.rs:142||owner|apply|tool include line or owned keys|sa=['crates/forge-tools/src/config/mod.rs']|R=None|Same name as forge_tools::config::Include.
+crates/forge-apply/src/artifact.rs:157||owner|apply|server runtime directory|sa=[]|R=None|
+crates/forge-apply/src/artifact.rs:164||owner|apply|everything a level wants|sa=[]|R=None|meta: Option<Meta> with None meaning the empty desired state (DR4).
+crates/forge-apply/src/artifact.rs:183|Desired::empty|owner|apply|empty desired state|sa=[]|R=[]|What remove applies (INV6: remove = apply(Desired::empty)).
+crates/forge-apply/src/change.rs:17||owner|apply|what a change does to its file|sa=[]|R=None|RemoveInclude.tool is String while AddInclude.tool is ToolId.
+crates/forge-apply/src/change.rs:66||owner|apply|what a change leaves at its path|sa=[]|R=None|
+crates/forge-apply/src/change.rs:82|After::text|local|apply|text a change leaves|sa=[]|R=[]|Accessor; forge-app renders unified diffs from it.
+crates/forge-apply/src/change.rs:109||owner|apply|record change carried by a change|sa=[]|R=None|
+crates/forge-apply/src/change.rs:116||owner|apply|one artifact change|sa=[]|R=None|`stuck: bool` carries meaning (DR4).
+crates/forge-apply/src/change.rs:138||owner|apply|why a block counts as modified|sa=[]|R=None|
+crates/forge-apply/src/change.rs:147||owner|apply|difference between actual state and record|sa=[]|R=None|IncludeMissing.tool is String.
+crates/forge-apply/src/change.rs:198|Drift::is_stuck|dead|apply|whether a drift makes its change stuck|sa=['crates/forge-apply/src/diff/files.rs:53', 'crates/forge-apply/src/diff/files.rs:64', 'crates/forge-apply/src/diff/blocks.rs:58', 'crates/forge-apply/src/diff/blocks.rs:102']|R=['DEAD', 'DUP']|No caller anywhere; the diff decides `stuck` inline per change (modified / not Forge's / block modified).
+crates/forge-apply/src/change.rs:242||owner|apply|what a change set says besides changes|sa=[]|R=None|
+crates/forge-apply/src/change.rs:265||owner|apply|changes, drift and resulting record of one diff|sa=[]|R=None|
+crates/forge-apply/src/change.rs:276|apply_ops|owner|apply|record items after record ops|sa=[]|R=[]|Add/Remove on the (Audience, Recorded) set.
+crates/forge-apply/src/change.rs:291|ChangeSet::level|local|apply|level of a change set|sa=[]|R=['VIS']|pub accessor used only in write.rs:117.
+crates/forge-apply/src/change.rs:296|ChangeSet::changes|local|apply|changes of a change set|sa=[]|R=[]|
+crates/forge-apply/src/change.rs:301|ChangeSet::drift|local|apply|drift of a change set|sa=[]|R=[]|
+crates/forge-apply/src/change.rs:306|ChangeSet::notices|local|apply|notices of a change set|sa=[]|R=[]|
+crates/forge-apply/src/change.rs:311|ChangeSet::record_before|local|apply|record before a change set|sa=[]|R=[]|
+crates/forge-apply/src/change.rs:316|ChangeSet::record|delegate|apply|record once every change is written|sa=[]|R=['VIS']|Calls record_with(all); pub but only used by record_changes.
+crates/forge-apply/src/change.rs:320|ChangeSet::record_with|owner|apply|record after the changes done|sa=[]|R=[]|Meta dropped when no item is left (10.54).
+crates/forge-apply/src/change.rs:330|ChangeSet::record_changes|owner|apply|whether the record's bytes change|sa=[]|R=['VIS']|Renders both records twice per call; pub but only used by is_up_to_date.
+crates/forge-apply/src/change.rs:335|ChangeSet::is_up_to_date|owner|apply|whether a change set has nothing to write|sa=[]|R=[]|
+crates/forge-apply/src/change.rs:340|ChangeSet::stuck|local|apply|stuck changes of a change set|sa=[]|R=['VIS']|pub, used only by write.rs:170.
+crates/forge-apply/src/change.rs:345|ChangeSet::retain|glue|apply|changes kept by the person's answers|sa=[]|R=[]|
+crates/forge-apply/src/change.rs:352|ChangeSet::release|owner|apply|changes released to another record|sa=[]|R=[]|Released changes' record ops are settled without writing (resolution 152).
+crates/forge-apply/src/change.rs:360|ChangeSet::leaves_blocks|owner|apply|whether remove leaves a block in place|sa=[]|R=[]|Derived from Notice::BlockLeft.
+crates/forge-apply/src/desired/commit.rs:12||owner|apply|command a manager block runs|sa=['crates/forge-core/src/lib.rs:38', 'crates/forge-apply/src/diff/blocks.rs:10', 'crates/forge-app/src/apply/round.rs:87']|R=None|Hard-codes the program name; pub but used only in crate (VIS).
+crates/forge-apply/src/desired/commit.rs:15||owner|apply|git pre-commit hook text|sa=['crates/forge-core/src/lib.rs:38']|R=None|Hard-codes `claude-forge` and `forge remove`; pub, crate-only use.
+crates/forge-apply/src/desired/commit.rs:25||owner|apply|where git runs hooks|sa=[]|R=None|
+crates/forge-apply/src/desired/commit.rs:33||owner|apply|commit-time check artifact|sa=[]|R=None|
+crates/forge-apply/src/desired/commit.rs:39|block_of|owner|apply|hook manager block lines of the commit-time check|sa=[]|R=['ERR']|An unparsable manager YAML returns None, which makes artifact() return no commit check at all (no block, no git hook, no notice).
+crates/forge-apply/src/desired/commit.rs:64|artifact|owner|apply|commit-time check artifact of a repository|sa=['crates/forge-apply/src/record.rs:235']|R=['ERR', 'LIT', 'DUP']|Literal "pre-commit" re-stated (record.rs COMMIT_HOOK); read errors and path errors `.ok()?` drop the commit check silently.
+crates/forge-apply/src/desired/formatters.rs:30|called|copy|packs|tool operations an enforcement's actions call|sa=['crates/forge-app/src/report/sources/tools.rs:50', 'crates/forge-packs/src/model/items.rs:333']|R=['DUP']|Same filter_map Action::Tool → (tool, op) as forge-app unenforced_by_version; forge-packs Action::tools gives tools only. Belongs on Enforcement.
+crates/forge-apply/src/desired/meta.rs:18|meta|owner|apply|record version keys and plan fingerprint|sa=['crates/forge-model/src/plan.rs:265']|R=['SIZE', 'DR2']|51 lines; re-derives rule activity as placement.at().is_some() (is_active exists); fingerprint embeds Debug `{:?}` of unit dirs.
+crates/forge-apply/src/desired/mod.rs:31||owner|apply|Claude Code minimum version|sa=['crates/forge-app/src/apply/ask.rs:37']|R=None|A version kept as text and parsed at use in forge-app with an error branch (DR1).
+crates/forge-apply/src/desired/mod.rs:35||owner|apply|where shared settings entries go|sa=[]|R=None|
+crates/forge-apply/src/desired/mod.rs:71||owner|apply|sandbox value port|sa=[]|R=None|Err(String) (DR7).
+crates/forge-apply/src/desired/mod.rs:78||owner|apply|what a desired state is built from|sa=[]|R=None|home: Option<&Path>.
+crates/forge-apply/src/desired/mod.rs:105||owner|apply|desired state that cannot be built|sa=[]|R=None|
+crates/forge-apply/src/desired/mod.rs:115||owner|apply|asks protecting Forge's files|sa=['crates/forge-apply/src/place.rs:225', 'crates/forge-app/src/project.rs:24', 'crates/forge-apply/src/write.rs:114', 'crates/forge-apply/src/desired/norms.rs:11']|R=None|Re-spells forge.lock, forge.yaml, .forge and the norms glob.
+crates/forge-apply/src/desired/mod.rs:122||copy|apply|reviewer definition path|sa=['crates/forge-app/src/host/mod.rs:81']|R=None|Re-spells the reviewer name host owns; pub, crate-only use.
+crates/forge-apply/src/desired/mod.rs:124||local|apply|desired state under construction|sa=[]|R=None|
+crates/forge-apply/src/desired/mod.rs:134||owner|apply|desired state with warnings|sa=[]|R=None|
+crates/forge-apply/src/desired/mod.rs:142|build|owner|apply|desired state of a level|sa=[]|R=['DR3']|Inline `if plan.level() == Level::Project` decides which artifact kinds a level has.
+crates/forge-apply/src/desired/mod.rs:173|tool_configs|delegate|apply|tool configs of one rule|sa=[]|R=[]|tools::artifacts with a rule filter and no versions (no renaming).
+crates/forge-apply/src/desired/mod.rs:184|Builder::owned|local|apply|owned file pushed to the desired state|sa=[]|R=[]|
+crates/forge-apply/src/desired/mod.rs:189|Builder::shared_target|owner|apply|settings file and audience of shared entries|sa=['crates/forge-apply/src/record.rs:277', 'crates/forge-apply/src/desired/mod.rs:198']|R=['DUP']|Level × --settings-local → file and audience; record.rs Reader::entry_files re-states the inverse mapping.
+crates/forge-apply/src/desired/mod.rs:198|Builder::machine_target|copy|apply|settings file of this machine's entries|sa=['crates/forge-apply/src/desired/mod.rs:189', 'crates/forge-apply/src/record.rs:277']|R=['DUP']|User arm identical to shared_target's; project arm = shared_target with Local.
+crates/forge-apply/src/desired/mod.rs:206|Builder::target_of|owner|apply|entries target by whom an item binds|sa=[]|R=[]|
+crates/forge-apply/src/desired/mod.rs:214|Builder::entry|owner|apply|settings entries of a value|sa=[]|R=['DR3']|Form decided by the value's JSON shape: an array is always appended item by item, a scalar set-if-absent; a policy cannot set a whole array.
+crates/forge-apply/src/desired/mod.rs:226|Builder::push_entry|local|apply|entry added once|sa=['crates/forge-apply/src/desired/tools.rs:101']|R=[]|Same dedup as tools.rs push_new.
+crates/forge-apply/src/desired/mod.rs:232|Builder::reviewer|owner|apply|reviewer definition file|sa=['crates/forge-app/src/host/mod.rs:81']|R=['INV7', 'DUP']|Claude Code's agents path with the reviewer name re-stated outside forge-app host (REVIEWER).
+crates/forge-apply/src/desired/mod.rs:238|Builder::permissions|owner|apply|permission asks protecting Forge's files|sa=['crates/forge-apply/src/place.rs:225', 'crates/forge-app/src/project.rs:24', 'crates/forge-apply/src/write.rs:114', 'crates/forge-apply/src/desired/norms.rs:11', 'crates/forge-apply/src/desired/norms.rs:21', 'crates/forge-capabilities/src/digest.rs:97']|R=['LIT', 'DUP', 'INV7']|PROJECT_ASKS re-states forge.lock, forge.yaml, .forge and the norms file glob as literals; `~/` home display copies digest.rs.
+crates/forge-apply/src/desired/mod.rs:259|Builder::policies|owner|apply|settings entries of permission and sandbox policies|sa=['crates/forge-model/src/plan.rs:289']|R=['DR2', 'INV7']|Re-derives activity as placement.at().is_some(); Claude Code settings keys (`permissions.deny/ask`).
+crates/forge-apply/src/desired/mod.rs:285|Builder::sandbox_entry|owner|apply|sandbox setting entry of a policy|sa=[]|R=['DR1', 'INV7']|Splits the pack's dotted key at use (`s.key.split('.')`), while KeyPath says it is never parsed from the dotted form.
+crates/forge-apply/src/desired/mod.rs:301|Builder::hook_entries|delegate|apply|hook entries in settings|sa=[]|R=['INV7']|Groups come from forge-app host; the `hooks.<event>` settings shape is written here.
+crates/forge-apply/src/desired/mod.rs:352|one|local|apply|list of one string|sa=[]|R=[]|
+crates/forge-apply/src/desired/norms.rs:11||owner|apply|Claude Code rules directory|sa=['crates/forge-apply/src/desired/mod.rs:116']|R=None|pub, crate-only use; re-spelled in PROJECT_ASKS.
+crates/forge-apply/src/desired/norms.rs:17||owner|apply|hex digits of a unit-set suffix|sa=[]|R=None|
+crates/forge-apply/src/desired/norms.rs:20|stem|owner|apply|file name stem of a pack's norms files|sa=['crates/forge-apply/src/desired/norms.rs:37', 'crates/forge-apply/src/desired/mod.rs:116']|R=['DUP']|`forge-` prefix re-stated in Written::read and PROJECT_ASKS glob.
+crates/forge-apply/src/desired/norms.rs:26||owner|apply|norms files as written|sa=['crates/forge-apply/src/write.rs:25']|R=None|Same type name as write::Written in the same crate (NAME).
+crates/forge-apply/src/desired/norms.rs:30|Written::read|owner|apply|norms files as written in a repository|sa=['crates/forge-apply/src/desired/norms.rs:20']|R=['ERR', 'DUP']|read_dir/read errors drop files silently; its own `forge-*.md` filter re-states stem().
+crates/forge-apply/src/desired/norms.rs:46|Written::texts_of|owner|apply|norm texts a pack's written files hold|sa=['crates/forge-apply/src/desired/norms.rs:101', 'crates/forge-apply/src/desired/norms.rs:83']|R=['DUP']|Re-decides file_name()'s naming; splits bodies on blank lines, so a norm text holding a blank line reads back as two texts.
+crates/forge-apply/src/desired/norms.rs:71||local|apply|one norms file|sa=[]|R=None|
+crates/forge-apply/src/desired/norms.rs:78|NormsFile::scoped|local|apply|whether a norms file is scoped|sa=[]|R=[]|Root unit spelled as "".
+crates/forge-apply/src/desired/norms.rs:83|NormsFile::render|owner|apply|content of a norms file|sa=[]|R=[]|`paths:` frontmatter lines written as `"{d}/**"` without escaping.
+crates/forge-apply/src/desired/norms.rs:101|file_name|owner|apply|path of a pack's norms file for a unit set|sa=[]|R=[]|Hash suffix of SET_HASH hex digits.
+crates/forge-apply/src/desired/norms.rs:111|by_file|owner|apply|norms of a plan by file|sa=['crates/forge-app/src/hook/cache.rs:291']|R=['DUP']|Selects pack norms with placement.at() and trim; forge-app pack_norms re-selects them without the cross-pack `seen` dedup.
+crates/forge-apply/src/desired/norms.rs:137|files|owner|apply|norms files of a project plan|sa=[]|R=[]|Defaults line placement (first unscoped file, or all when all scoped).
+crates/forge-apply/src/desired/tools.rs:20||owner|apply|tool config apply cannot plan|sa=[]|R=None|
+crates/forge-apply/src/desired/tools.rs:122||local|apply|artifacts of tool config facets|sa=[]|R=None|
+crates/forge-apply/src/desired/tools.rs:130|plain|local|apply|whole file of Forge's|sa=[]|R=[]|
+crates/forge-apply/src/desired/tools.rs:135||local|apply|one tool at the repository|sa=[]|R=None|
+crates/forge-apply/src/desired/tools.rs:143|ToolAt::include|local|apply|include of keys in a project's config|sa=[]|R=[]|Errors with NoPack when the tool's include setup has no id.
+crates/forge-apply/src/desired/tools.rs:149|ToolAt::include_layer|owner|apply|Forge's layer and the include lines of a tool|sa=['crates/forge-tools/src/config/mod.rs:160', 'crates/forge-tools/src/config/mod.rs:459']|R=['DUP']|Re-builds the layer path `{FORGE_LAYERS}/{file}` (forge-tools forge_layer) and its relative include value.
+crates/forge-apply/src/desired/tools.rs:174|ToolAt::owned_keys|owner|apply|owned keys in a project's config|sa=['crates/forge-apply/src/desired/tools.rs:201']|R=[]|Codes deduped through a BTreeSet, as in owned_layer.
+crates/forge-apply/src/desired/tools.rs:194|ToolAt::owned_layer|owner|apply|Forge's own layer of an owned-keys tool|sa=['crates/forge-apply/src/desired/tools.rs:181']|R=[]|Same code collection as owned_keys.
+crates/forge-apply/src/desired/tools.rs:210|ToolAt::personal_layers|delegate|apply|personal layers of a tool|sa=[]|R=[]|forge-tools render_personal_layer; first rendering per path kept.
+crates/forge-apply/src/desired/tools.rs:229|artifacts|owner|apply|tool config artifacts of a plan|sa=['crates/forge-tools/src/config/mod.rs:21', 'crates/forge-app/src/project.rs:24', 'crates/forge-tools/src/config/mod.rs:130']|R=['SIZE', 'ERR', 'LIT']|104 lines with five closures; code_on_release Err(_) swallowed and missing `since` shown as ""; PERSONAL_IGNORE re-states the personal directory; personal suppo
+crates/forge-apply/src/diff/blocks.rs:10||copy|apply|command that marks a file already checking commits|sa=['crates/forge-apply/src/desired/commit.rs:12', 'crates/forge-core/src/lib.rs:38']|R=None|Substring of CHECK kept by hand.
+crates/forge-apply/src/diff/blocks.rs:13|Differ::blocks|glue|apply|changes of wanted and stale blocks|sa=[]|R=[]|
+crates/forge-apply/src/diff/blocks.rs:25|Differ::block|owner|apply|change and drift of a wanted block|sa=['crates/forge-apply/src/desired/commit.rs:12']|R=['LIT', 'DUP']|49 lines; CHECK_COMMAND "claude-forge check" re-states the command CHECK/GIT_HOOK run.
+crates/forge-apply/src/diff/blocks.rs:77|Differ::stale_block|owner|apply|removal of an unwanted recorded block|sa=[]|R=['DR5']|`let Recorded::Block{..} = &r else { return Ok(()) }` for a kind that cannot be there.
+crates/forge-apply/src/diff/entries.rs:12||local|apply|one settings file during the entry diff|sa=[]|R=None|
+crates/forge-apply/src/diff/entries.rs:21|Settings::err|local|apply|settings error of a file|sa=['crates/forge-apply/src/diff/entries.rs:39']|R=[]|The same mapping is written inline at entries.rs:39.
+crates/forge-apply/src/diff/entries.rs:27|Differ::entries|glue|apply|changes of settings entries by file|sa=[]|R=[]|
+crates/forge-apply/src/diff/entries.rs:35|Differ::entries_of|owner|apply|change of one settings file|sa=[]|R=['DR5']|`unwrap_or(Audience::Shared)` default for a file that has neither a wanted nor a recorded entry, which cannot happen.
+crates/forge-apply/src/diff/entries.rs:78|Differ::add_entry|owner|apply|wanted settings entry added|sa=[]|R=[]|
+crates/forge-apply/src/diff/entries.rs:116|Differ::remove_entry|owner|apply|unwanted recorded settings entry removed|sa=[]|R=['DR5']|let-else return for a non-Entry record.
+crates/forge-apply/src/diff/files.rs:12|Differ::files|glue|apply|changes of wanted and stale owned files|sa=[]|R=[]|
+crates/forge-apply/src/diff/files.rs:24|Differ::file|owner|apply|change and drift of a wanted owned file|sa=[]|R=[]|
+crates/forge-apply/src/diff/files.rs:71|Differ::stale_file|owner|apply|removal of an unwanted owned file|sa=[]|R=['DR5']|let-else return for a non-File record.
+crates/forge-apply/src/diff/files.rs:95|Differ::runtime|owner|apply|runtime directory changes|sa=[]|R=[]|Runtime always recorded for Machine.
+crates/forge-apply/src/diff/includes.rs:12||local|apply|one config file during the include diff|sa=[]|R=None|Generic name also used by forge-packs Config.
+crates/forge-apply/src/diff/includes.rs:25|Differ::includes|glue|apply|changes of includes by config file|sa=[]|R=[]|
+crates/forge-apply/src/diff/includes.rs:33|Differ::includes_of|owner|apply|change of one tool config for includes|sa=[]|R=['ERR']|When edits exist but the text is unchanged, returns without settling c.out.ops: record ops silently dropped.
+crates/forge-apply/src/diff/includes.rs:71|Differ::include_holds|delegate|apply|whether an include's keys hold|sa=[]|R=[]|forge_tools::config::holds; the file's dialect re-resolved per key.
+crates/forge-apply/src/diff/includes.rs:91|Differ::add_include|owner|apply|wanted include written as its setup proposes|sa=[]|R=[]|
+crates/forge-apply/src/diff/includes.rs:120|Differ::remove_include|owner|apply|unwanted recorded include removed|sa=[]|R=['DR5']|let-else return for a non-Include record.
+crates/forge-apply/src/diff/mod.rs:23||owner|apply|diff that cannot be computed|sa=[]|R=None|
+crates/forge-apply/src/diff/mod.rs:38|sha|delegate|apply|sha256 hex of a text|sa=['crates/forge-apply/src/edit/block.rs:29', 'crates/forge-apply/src/desired/norms.rs:106', 'crates/forge-apply/src/desired/meta.rs:62']|R=[]|Sha256Hex::of_bytes(..).to_string().
+crates/forge-apply/src/diff/mod.rs:42||local|apply|diff in progress|sa=[]|R=None|
+crates/forge-apply/src/diff/mod.rs:55||local|apply|edits and record ops of one change|sa=[]|R=None|
+crates/forge-apply/src/diff/mod.rs:61|replacing|local|apply|record ops replacing a recorded artifact|sa=[]|R=[]|
+crates/forge-apply/src/diff/mod.rs:68|diff|owner|apply|change set of a desired state|sa=[]|R=[]|The one diff (10.45).
+crates/forge-apply/src/diff/mod.rs:98|Differ::formatted|owner|apply|text as the project's formatter leaves it|sa=['crates/forge-apply/src/setup/propose.rs:52']|R=['DUP', 'ERR']|Non-UTF-8 formatter output silently means unformatted; Overlay::changes repeats it.
+crates/forge-apply/src/diff/mod.rs:106|Differ::written|owner|apply|whether a written text is formatted|sa=[]|R=['LIT']|Shared JSON only, by extension literal "json"|"jsonc".
+crates/forge-apply/src/diff/mod.rs:111|Differ::recorded|local|apply|recorded artifacts with audience|sa=[]|R=[]|
+crates/forge-apply/src/diff/mod.rs:116|Differ::recorded_where|local|apply|recorded artifacts a predicate keeps|sa=[]|R=[]|
+crates/forge-apply/src/diff/mod.rs:121|Differ::files_of|local|apply|files of wanted and recorded artifacts|sa=[]|R=[]|
+crates/forge-apply/src/diff/mod.rs:131|Differ::consent_for|owner|apply|consent a change needs|sa=[]|R=[]|
+crates/forge-apply/src/edit/block.rs:9||owner|apply|block begin marker|sa=[]|R=None|pub, crate-only use.
+crates/forge-apply/src/edit/block.rs:11||owner|apply|block end marker|sa=[]|R=None|pub, crate-only use.
+crates/forge-apply/src/edit/block.rs:15||owner|apply|block found by its markers|sa=[]|R=None|
+crates/forge-apply/src/edit/block.rs:27|hash|owner|apply|hash of a block's lines|sa=[]|R=[]|Indentation removed before hashing.
+crates/forge-apply/src/edit/block.rs:33|find|owner|apply|block found by its markers|sa=[]|R=[]|
+crates/forge-apply/src/edit/block.rs:42|render|owner|apply|block lines as written with markers|sa=[]|R=[]|
+crates/forge-apply/src/edit/block.rs:56|written_hash|owner|apply|hash a block gets once written|sa=[]|R=[]|
+crates/forge-apply/src/edit/block.rs:114|insert|owner|apply|text with the block added|sa=[]|R=['SIZE', 'LIT']|44 lines, nesting 4; default child indentation 2 as a bare literal.
+crates/forge-apply/src/edit/block.rs:160|replace|owner|apply|text with the found block replaced|sa=[]|R=[]|
+crates/forge-apply/src/edit/block.rs:168|remove|owner|apply|text without the found block|sa=[]|R=[]|Any `word:` line without a space counts as a key Forge added.
+crates/forge-apply/src/place.rs:112||owner|apply|key path into a structured file as segments|sa=['crates/forge-core/src/keypath.rs:56', 'crates/forge-packs/src/model/values.rs:259']|R=None|Three different types named KeyPath across crates (NAME).
+crates/forge-apply/src/place.rs:116|KeyPath::new|owner|apply|key path from segments|sa=[]|R=[]|
+crates/forge-apply/src/place.rs:121|KeyPath::segments|local|apply|segments of a key path|sa=[]|R=['VIS']|
+crates/forge-apply/src/place.rs:126|KeyPath::child|local|apply|key path with one more segment|sa=[]|R=['VIS']|
+crates/forge-apply/src/place.rs:134|KeyPath::fmt|owner|apply|key path shown with dots|sa=['crates/forge-apply/src/change.rs:96']|R=[]|
+crates/forge-apply/src/place.rs:141||owner|apply|settings file of a level|sa=[]|R=None|
+crates/forge-apply/src/place.rs:213|Bases::settings|owner|apply|settings file of a level|sa=['crates/forge-app/src/pipeline.rs:145']|R=['DUP', 'INV7']|Claude Code settings file names; forge-app re-joins `settings.json` to read user plugins.
+crates/forge-apply/src/record.rs:235||copy|apply|git commit hook file name|sa=['crates/forge-apply/src/desired/commit.rs:81']|R=None|commit.rs spells "pre-commit" again.
+crates/forge-apply/src/setup/edit.rs:12|toml_add|owner|apply|TOML table with the keys it lacks added|sa=[]|R=['ERR']|A value toml_doc::value_of cannot express (null) is skipped silently; nested tables merged deeply.
+crates/forge-apply/src/setup/edit.rs:31|toml_edit_text|local|apply|TOML text with a step's keys added|sa=[]|R=['ERR', 'NAME']|None both for unparsable TOML and for a table path through a non-table; caller says "it is not TOML" for both.
+crates/forge-apply/src/setup/edit.rs:43|file_edit|owner|apply|edit of a file-editing setup step|sa=[]|R=['DR5', 'NAME']|`_ => return None` over SetupStep; yaml_add's None for a missing list is reported as "it is not YAML".
+crates/forge-apply/src/setup/edit.rs:71|yaml_add|owner|apply|YAML with a key added at the top or per list item|sa=[]|R=[]|Checks the result by re-parsing.
+crates/forge-apply/src/setup/edit.rs:97|ini_add|owner|apply|INI with the keys a section lacks|sa=[]|R=['ERR']|Unparsable INI appends every key instead of refusing like TOML/YAML.
+crates/forge-apply/src/setup/edit.rs:143|lacking|owner|apply|keys a setup step's file lacks|sa=['crates/forge-check/src/exec/keys.rs:153', 'crates/forge-apply/src/setup/edit.rs:43']|R=['DUP', 'SIZE']|Checks only top-level key presence while toml_add adds nested keys; forge-check setup_values lists the same key/values but drops yaml.
+crates/forge-apply/src/setup/mod.rs:32||owner|apply|setup runner port|sa=[]|R=None|operation returns Result<(), String> (DR7).
+crates/forge-apply/src/setup/mod.rs:48||owner|apply|command an accepted setup runs|sa=[]|R=None|Name shadows std::process::Command for readers.
+crates/forge-apply/src/setup/mod.rs:59||owner|apply|one open setup|sa=[]|R=None|
+crates/forge-apply/src/setup/mod.rs:86|SetupProposal::files|dead|apply|files a setup proposal changes|sa=[]|R=['DEAD']|No caller; forge-app round.rs:222 collects accept()'s result instead.
+crates/forge-apply/src/setup/mod.rs:94||owner|apply|accepted setup that failed|sa=[]|R=None|Doc says the failing action's text; accept fills the first action's.
+crates/forge-apply/src/setup/mod.rs:108|setup_written|owner|apply|a setup's unrecorded write as a change|sa=[]|R=[]|
+crates/forge-apply/src/setup/mod.rs:125|accept|owner|apply|accepted setup written and run, put back on failure|sa=['crates/forge-apply/src/write.rs:71', 'crates/forge-apply/src/setup/propose.rs:349']|R=['ERR', 'SIZE', 'DOC']|put_back result discarded (`let _ =`); non-UTF-8 files read as absent so never restored; the failure text is the first action's `failed`, not the failing one's.
+crates/forge-apply/src/setup/mod.rs:171|action_file|owner|apply|file a setup action edits|sa=['crates/forge-apply/src/setup/mod.rs:205', 'crates/forge-check/src/exec/keys.rs:161', 'crates/forge-packs/src/load/items.rs:157']|R=['DUP']|Action lookup by id written inline in 4 places; no Setup::action(id).
+crates/forge-apply/src/setup/mod.rs:178||owner|apply|one setup action's edit written|sa=[]|R=None|
+crates/forge-apply/src/setup/mod.rs:199|write_action|owner|apply|one setup action's file edit written now|sa=['crates/forge-apply/src/setup/mod.rs:172']|R=['DR7', 'DUP']|Errors are String; looks the action up again; skips the write when lacking() is empty even if file_edit would add nested keys.
+crates/forge-apply/src/setup/propose.rs:20||local|apply|repository with earlier actions' edits|sa=[]|R=None|
+crates/forge-apply/src/setup/propose.rs:26|Overlay::get|local|apply|text of a file on the overlay|sa=[]|R=[]|
+crates/forge-apply/src/setup/propose.rs:33|Overlay::exists|local|apply|whether a file exists on the overlay|sa=[]|R=[]|
+crates/forge-apply/src/setup/propose.rs:41|Overlay::set|local|apply|file set on the overlay|sa=[]|R=[]|
+crates/forge-apply/src/setup/propose.rs:50|Overlay::changes|owner|apply|overlay edits as changes|sa=['crates/forge-apply/src/diff/mod.rs:98']|R=['DUP', 'ERR']|Copies Differ::formatted; actual.text errors read as absent.
+crates/forge-apply/src/setup/propose.rs:66|with_patterns|owner|apply|ignore file with patterns added|sa=[]|R=[]|
+crates/forge-apply/src/setup/propose.rs:86||local|apply|one action's edit of the overlay|sa=[]|R=None|
+crates/forge-apply/src/setup/propose.rs:98|Doing::put|local|apply|file changed by an action|sa=[]|R=[]|
+crates/forge-apply/src/setup/propose.rs:105|Doing::need|delegate|apply|packages an action waits for|sa=[]|R=[]|
+crates/forge-apply/src/setup/propose.rs:111|Doing::ignore_files|owner|apply|ignore files of an ignore edit|sa=['crates/forge-core/src/relpath.rs:69']|R=[]|Inline dir_of with trailing '/'; {path}/{dir} placeholders.
+crates/forge-apply/src/setup/propose.rs:124|Doing::ignore|owner|apply|ignore patterns an ignore file lacks, added|sa=[]|R=[]|
+crates/forge-apply/src/setup/propose.rs:135|Doing::step|owner|apply|one setup step on the overlay|sa=[]|R=['SIZE', 'ERR', 'DR5']|44 lines; a binary template is mangled by from_utf8_lossy; `step.file().unwrap_or_default()` for kinds that always have one.
+crates/forge-apply/src/setup/propose.rs:202||local|apply|a setup's proposal so far|sa=[]|R=None|
+crates/forge-apply/src/setup/propose.rs:211|Proposing::add|local|apply|an action's line in the proposal|sa=[]|R=[]|
+crates/forge-apply/src/setup/propose.rs:224|Proposing::unit|owner|apply|a setup's actions in one unit|sa=[]|R=[]|
+crates/forge-apply/src/setup/propose.rs:275||owner|apply|what proposing setups reads|sa=[]|R=None|
+crates/forge-apply/src/setup/propose.rs:288|propose|delegate|apply|open setups of a project plan|sa=[]|R=[]|
+crates/forge-apply/src/setup/propose.rs:294|propose_again|delegate|apply|one setup proposed again|sa=[]|R=[]|
+crates/forge-apply/src/setup/propose.rs:298|proposals|owner|apply|setup proposals of a plan|sa=['crates/forge-apply/src/place.rs:74']|R=['SIZE', 'DUP']|54 lines; `dir.starts_with(c + '/')` re-states path-under.
+crates/forge-apply/src/write.rs:16||owner|apply|whether stuck changes are written|sa=[]|R=None|
+crates/forge-apply/src/write.rs:25||owner|apply|what a write did|sa=['crates/forge-apply/src/desired/norms.rs:26']|R=None|Name clash with norms::Written.
+crates/forge-apply/src/write.rs:34||owner|apply|why a write stopped|sa=['crates/forge-app/src/writing.rs:93']|R=None|Stopped's text re-spelled in forge-app writing.rs.
+crates/forge-apply/src/write.rs:71|current|copy|apply|current text of a file before a write|sa=['crates/forge-apply/src/actual.rs:39']|R=['DUP']|Lossy UTF-8 here, strict in Actual::text.
+crates/forge-apply/src/write.rs:79|perform|owner|apply|one change's after performed|sa=[]|R=['LIT']|Mode 0o755 as a bare literal here while FileMode::Executable documents it.
+crates/forge-apply/src/write.rs:92|gone|local|apply|removal tolerant of absence|sa=[]|R=[]|
+crates/forge-apply/src/write.rs:100|prune_forge_dirs|owner|apply|emptied .forge directories removed|sa=['crates/forge-model/src/files.rs:15']|R=['INV6', 'ERR', 'DUP']|Deletes directories that are no Change; remove_dir errors end the walk silently; `.forge` spelled again (FORGE_DIR).
+crates/forge-apply/src/write.rs:116|write_record|owner|apply|record stores written|sa=[]|R=['ERR']|An unreadable current record reads as absent (`.ok().flatten()`).
+crates/forge-apply/src/write.rs:136|perform_all|owner|apply|changes performed in order|sa=[]|R=[]|The one writer's loop.
+crates/forge-apply/src/write.rs:168|write|owner|apply|change set written|sa=[]|R=[]|
+crates/forge-check/src/catalogue.rs:14||owner|packs|catalogue entry|sa=[]|R=None|
+crates/forge-check/src/catalogue.rs:33||owner|packs|catalogue entry reader|sa=[]|R=None|
+crates/forge-check/src/catalogue.rs:41|EntryReader::new|owner|packs|entry reader of a catalogue|sa=[]|R=['DR7']|Result<_, String>
+crates/forge-check/src/catalogue.rs:49|EntryReader::entries|owner|packs|entries of a file|sa=[]|R=[]|
+crates/forge-check/src/catalogue.rs:96|order|owner|packs|order of catalogue entries|sa=[]|R=[]|
+crates/forge-check/src/exec/mod.rs:343||owner|apply|file a fix rewrote with its bytes before|sa=[]|R=None|
+crates/forge-check/src/run/unit_data.rs:122|pack_of|copy|packs|pack owning a rule|sa=['crates/forge-packs/src/model/mod.rs:47']|R=['DUP']|identical to Owner::pack()
+crates/forge-cli/src/internal.rs:44|call|copy|packs|call of an engine function over the repository's packs|sa=['crates/forge-app/src/project.rs:108', 'crates/forge-app/src/pack/mod.rs:30']|R=['DUP', 'ERR']|copies project::catalog in forge-cli; Err(_) from repository() of any kind -> bundled only (pack/mod.rs only for NotInRepository|NoGit)
+crates/forge-core/src/ids.rs:18||owner|packs|kind of identifier|sa=['crates/forge-packs/src/ids.rs:15']|R=None|forge-packs NameKind is the parallel enum
+crates/forge-core/src/ids.rs:56||owner|packs|reason an identifier is refused|sa=[]|R=None|
+crates/forge-core/src/ids.rs:70|IdProblem::fmt|owner|packs|message of an id problem|sa=[]|R=['DOC']|Component text lists "." even for SessionId which refuses it
+crates/forge-core/src/ids.rs:84||owner|packs|identifier refused|sa=['crates/forge-packs/src/ids.rs:45']|R=None|forge-packs NameError parallel
+crates/forge-core/src/ids.rs:93|is_segment|owner|packs|whether a text is an id segment|sa=['crates/forge-packs/src/ids.rs:55']|R=['DUP']|forge-packs is_segment is a verbatim copy
+crates/forge-core/src/ids.rs:100|check_path|owner|packs|validity of an id path|sa=[]|R=[]|call graph says uncalled: it is called through the id_type! closures (not dead)
+crates/forge-core/src/ids.rs:108|check_segment|owner|packs|validity of an id segment|sa=[]|R=[]|call graph says uncalled: called through id_type! closures (not dead)
+crates/forge-core/src/ids.rs:122|check_component|owner|packs|validity of a path component|sa=[]|R=['LIT']|128 bare (spec 12)
+crates/forge-core/src/ids.rs:140|$name::parse|owner|packs|id of a text|sa=['crates/forge-packs/src/ids.rs:62']|R=['DUP']|forge-packs name_type! macro re-implements the same newtype (Arc<str>, parse, Display, AsRef, Borrow) with its own NameError
+crates/forge-core/src/ids.rs:147|$name::as_str|owner|packs|id as written|sa=[]|R=[]|
+crates/forge-core/src/ids.rs:153|$name::fmt|glue|packs|id as written|sa=[]|R=[]|
+crates/forge-core/src/ids.rs:159|$name::as_ref|glue|packs|id as written|sa=[]|R=[]|
+crates/forge-core/src/ids.rs:165|$name::borrow|glue|packs|id as written|sa=[]|R=[]|
+crates/forge-core/src/ids.rs:172|$name::try_from|delegate|packs|id of a text|sa=[]|R=[]|
+crates/forge-core/src/ids.rs:179|$name::from_str|delegate|packs|id of a text|sa=[]|R=[]|
+crates/forge-core/src/ids.rs:185|$name::serialize|glue|packs|id as written|sa=[]|R=[]|
+crates/forge-core/src/ids.rs:197|$name::segments|owner|packs|segments of an id path|sa=[]|R=[]|
+crates/forge-core/src/ids.rs:202|$name::last|owner|packs|last segment of an id path|sa=[]|R=[]|
+crates/forge-core/src/ids.rs:214|$name::pack|owner|packs|pack of an item id|sa=[]|R=[]|
+crates/forge-core/src/ids.rs:220|$name::stem|delegate|packs|file stem of an item id|sa=[]|R=[]|
+crates/forge-core/src/ids.rs:229||owner|packs|pack id|sa=[]|R=None|generated by id_type!
+crates/forge-core/src/ids.rs:237|PackId::is_root|owner|packs|whether a pack is a root pack|sa=[]|R=[]|
+crates/forge-core/src/ids.rs:242|PackId::parent|owner|packs|parent pack of a pack|sa=[]|R=[]|
+crates/forge-core/src/ids.rs:248|PackId::ancestors|owner|packs|ancestor packs of a pack|sa=[]|R=[]|
+crates/forge-core/src/ids.rs:253|PackId::is_within|owner|packs|whether a pack is within another|sa=[]|R=[]|
+crates/forge-core/src/ids.rs:260|PackId::child|owner|packs|child pack id|sa=[]|R=[]|
+crates/forge-core/src/ids.rs:267||owner|packs|rule or policy id|sa=[]|R=None|
+crates/forge-core/src/ids.rs:276||owner|packs|capability id|sa=[]|R=None|
+crates/forge-core/src/ids.rs:285||owner|packs|catalogue id|sa=[]|R=None|
+crates/forge-core/src/ids.rs:294||owner|packs|setup id|sa=[]|R=None|
+crates/forge-core/src/ids.rs:303||owner|packs|tool id|sa=[]|R=None|
+crates/forge-core/src/ids.rs:310||owner|packs|role name|sa=[]|R=None|
+crates/forge-core/src/ids.rs:317||owner|packs|command model id|sa=[]|R=None|
+crates/forge-core/src/json_edit.rs:10||owner|apply|json edit failure|sa=[]|R=None|Shape(String) carries prose
+crates/forge-core/src/json_edit.rs:21||owner|apply|json document edited in place|sa=[]|R=None|
+crates/forge-core/src/json_edit.rs:25|parse|local|apply|jsonc tree of a text for editing|sa=[]|R=[]|
+crates/forge-core/src/json_edit.rs:29|node_at|local|apply|node at a key path of a jsonc tree|sa=[]|R=[]|segment walk; not the keypath language
+crates/forge-core/src/json_edit.rs:34|line_indent|local|apply|indentation of a line|sa=[]|R=[]|
+crates/forge-core/src/json_edit.rs:42|unit|local|apply|indentation unit of a text|sa=[]|R=[]|
+crates/forge-core/src/json_edit.rs:52|value_text|local|apply|json text of a value|sa=[]|R=['ERR']|serialize error falls back to compact to_string
+crates/forge-core/src/json_edit.rs:63|children|local|apply|spans of a container children|sa=[]|R=[]|
+crates/forge-core/src/json_edit.rs:73|JsonDoc::parse|owner|apply|json object document of a text|sa=[]|R=['DR4']|Option<&str> None means an absent file
+crates/forge-core/src/json_edit.rs:83|JsonDoc::text|owner|apply|text of an edited json document|sa=[]|R=[]|
+crates/forge-core/src/json_edit.rs:87|JsonDoc::tree|local|apply|jsonc tree of an edited document|sa=[]|R=[]|re-parses the whole text on every call
+crates/forge-core/src/json_edit.rs:92|JsonDoc::get|owner|apply|value at a key path of a json document|sa=[]|R=['ERR']|parse error turned into None
+crates/forge-core/src/json_edit.rs:98|JsonDoc::has_item|owner|apply|whether a json array holds an item|sa=[]|R=[]|
+crates/forge-core/src/json_edit.rs:103|JsonDoc::is_empty|owner|apply|whether a json object is empty|sa=[]|R=['ERR']|parse error turned into false
+crates/forge-core/src/json_edit.rs:108|JsonDoc::insert_child|local|apply|insertion of a child in a json container|sa=[]|R=[]|
+crates/forge-core/src/json_edit.rs:133|JsonDoc::deepest|local|apply|deepest existing object on a key path|sa=[]|R=[]|
+crates/forge-core/src/json_edit.rs:150|JsonDoc::put|local|apply|json value put at an absent path|sa=[]|R=[]|
+crates/forge-core/src/json_edit.rs:170|JsonDoc::append|owner|apply|json array append|sa=[]|R=[]|
+crates/forge-core/src/json_edit.rs:188|JsonDoc::set_absent|delegate|apply|json value set when absent|sa=[]|R=[]|
+crates/forge-core/src/json_edit.rs:193|JsonDoc::set|owner|apply|json value set|sa=[]|R=[]|
+crates/forge-core/src/json_edit.rs:207|JsonDoc::remove_child|local|apply|removal of a json container child|sa=[]|R=[]|
+crates/forge-core/src/json_edit.rs:237|JsonDoc::prune|local|apply|removal of emptied json containers|sa=[]|R=[]|
+crates/forge-core/src/json_edit.rs:262|JsonDoc::remove_item|owner|apply|json array item removal|sa=[]|R=[]|
+crates/forge-core/src/json_edit.rs:275|JsonDoc::remove_value|owner|apply|json member removal by value|sa=[]|R=[]|
+crates/forge-core/src/json_edit.rs:294|JsonDoc::collapse|owner|apply|one-string json list collapsed|sa=[]|R=['ERR']|parse error turned into false
+crates/forge-core/src/toml_doc.rs:8|table_mut|owner|apply|toml table at a dotted path|sa=['crates/forge-ecosystems/src/python/mod.rs:209', 'crates/forge-tools/src/config/dialect.rs:690']|R=['DUP']|ecosystems walks [project] with entry().or_insert_with(Table::new) (not implicit); dialect.rs walks its own toml_remove path
+crates/forge-core/src/toml_doc.rs:24|value_of|owner|apply|toml value of a json value|sa=[]|R=['ERR']|any serialize error is None, documented only for null
+crates/forge-core/src/yaml.rs:107||owner|apply|lines of a yaml list item|sa=[]|R=None|
+crates/forge-core/src/yaml.rs:118|top_list_items|owner|apply|lines of the items of a top-level yaml list|sa=[]|R=[]|
+crates/forge-extensions/src/docs/mentions.rs:49|Lang::of|copy|packs|language of a path by extension|sa=['packs/python/ecosystem.yaml:121', 'packs/typescript/ecosystem.yaml:86']|R=['DUP', 'LIT']|extension lists duplicate the packs' languages.files
+crates/forge-extensions/src/python/pytest_settings/file.rs:168|toml_options|copy|apply|TOML table with options added|sa=['crates/forge-apply/src/setup/edit.rs:31', 'crates/forge-tools/src/config/dialect.rs:299']|R=['DUP']|
+crates/forge-extensions/src/python/pytest_settings/file.rs:229|with_settings|owner|apply|settings file text with settings added|sa=[]|R=[]|
+crates/forge-extensions/src/python/pytest_settings/file.rs:240|ini_with|copy|apply|INI text with settings added|sa=['crates/forge-apply/src/setup/edit.rs:97']|R=['DUP']|rewrites every line ending to LF (lines() + '\n'), as ini_add
+crates/forge-extensions/src/python/pytest_settings/file.rs:268|toml_with|copy|apply|TOML text with settings added|sa=['crates/forge-apply/src/setup/edit.rs:31', 'crates/forge-tools/src/config/dialect.rs:299', 'crates/forge-extensions/src/typescript/test_runners/edit.rs:111']|R=['DUP']|
+crates/forge-extensions/src/typescript/test_runners/edit.rs:29||local|apply|runner config edit|sa=[]|R=None|
+crates/forge-extensions/src/typescript/test_runners/edit.rs:50|with_runner_setup|owner|apply|runner config edit by kind|sa=[]|R=[]|
+crates/forge-extensions/src/typescript/test_runners/edit.rs:68|code_member|local|apply|code member of a dotted key path|sa=[]|R=[]|
+crates/forge-extensions/src/typescript/test_runners/edit.rs:78|members|local|apply|members to add and what they do|sa=[]|R=[]|
+crates/forge-extensions/src/typescript/test_runners/edit.rs:89|code_runner|copy|apply|JS config code edit (text)|sa=['crates/forge-tools/src/config/dialect.rs:1']|R=['DUP', 'DR9']|edits code by regex on text; dialects say syntax tree, never text search
+crates/forge-extensions/src/typescript/test_runners/edit.rs:111|toml_runner|copy|apply|TOML runner config edit|sa=['crates/forge-apply/src/setup/edit.rs:31', 'crates/forge-tools/src/config/dialect.rs:299', 'crates/forge-extensions/src/python/pytest_settings/file.rs:268']|R=['DUP']|
+crates/forge-extensions/src/typescript/test_runners/edit.rs:140|json_runner|copy|apply|JSON runner config edit|sa=['crates/forge-core/src/json_edit.rs:188', 'crates/forge-core/src/json_edit.rs:170', 'crates/forge-tools/src/config/dialect.rs:380']|R=['DUP', 'SIZE']|strict JSON; JsonDoc reads JSONC; 49 lines
+crates/forge-extensions/src/typescript/test_runners/edit.rs:193|json_insert|copy|apply|JSON text with keys and a first item inserted|sa=['crates/forge-core/src/json_edit.rs:188', 'crates/forge-core/src/json_edit.rs:170']|R=['DUP']|locates keys by a text regex that must match once
+crates/forge-extensions/src/typescript/test_runners/edit.rs:220|quoted|local|apply|JSON string literal|sa=[]|R=[]|
+crates/forge-extensions/src/typescript/test_runners/edit.rs:225|single_end|local|apply|end of the single match of a pattern|sa=[]|R=[]|
+crates/forge-extensions/src/typescript/test_runners/edit.rs:235|insert_members|copy|apply|members inserted after an opening bracket|sa=['crates/forge-core/src/json_edit.rs:170']|R=['DUP']|JsonDoc::insert_child appends formatted children
+crates/forge-packs/build.rs:21|main|owner|packs|bundled pack files embedded into the binary with their JSON|sa=[]|R=['SIZE']|build script; 33 lines; reads Cargo env via expect (allowed); bundled table + per-file JSON
+crates/forge-packs/build.rs:61|as_json|owner|packs|JSON of a bundled YAML file the loader's reader accepts|sa=['crates/forge-packs/src/load/../wire/mod.rs:246', 'crates/forge-packs/src/source.rs:61']|R=['ERR']|every read/parse failure becomes None silently (embedded without JSON; the load reports it later, by design); .yaml/.yml test repeats FileTree::yaml_files
+crates/forge-packs/src/catalog.rs:18||owner|packs|every loaded pack and item, checked|sa=[]|R=None|
+crates/forge-packs/src/catalog.rs:97|Catalog::load|delegate|packs|catalog loaded from inputs|sa=['crates/forge-packs/src/load/mod.rs:205']|R=[]|pub entry; delegates to load::load
+crates/forge-packs/src/catalog.rs:102|Catalog::warnings|local|packs|warnings of a load|sa=[]|R=[]|accessor
+crates/forge-packs/src/catalog.rs:107|Catalog::ecosystems|local|packs|merged ecosystem declarations of the catalog|sa=[]|R=[]|accessor
+crates/forge-packs/src/catalog.rs:112|Catalog::data|local|packs|merged entries of a data name|sa=['crates/forge-check/src/exec/files.rs:142', 'crates/forge-check/src/exec/action.rs:206']|R=['DR1']|takes &str and re-parses DataName; callers already hold a DataName (exec/pattern.rs:69 passes t.as_str()); a bad name silently gives None
+crates/forge-packs/src/catalog.rs:117|Catalog::engine|local|packs|engine data of the catalog|sa=[]|R=[]|accessor
+crates/forge-packs/src/catalog.rs:122|Catalog::code_entry|local|packs|code entry by kind and name|sa=[]|R=[]|accessor; clones the name to build the key
+crates/forge-packs/src/catalog.rs:127|Catalog::code_entries|local|packs|every code entry|sa=[]|R=[]|accessor
+crates/forge-packs/src/ids.rs:15||copy|packs|kind of a pack name that failed|sa=['crates/forge-core/src/ids.rs:18']|R=None|parallel to forge-core IdKind; no use outside forge-packs
+crates/forge-packs/src/ids.rs:45||copy|packs|refused pack name|sa=['crates/forge-core/src/ids.rs:84']|R=None|parallel to forge-core IdError with a dotted bool instead of IdProblem
+crates/forge-packs/src/ids.rs:55|is_segment|copy|packs|whether a string is one id segment [a-z][a-z0-9-]*|sa=['crates/forge-core/src/ids.rs:93']|R=['DUP']|byte-for-byte copy of forge-core ids.rs is_segment (private there); same answers today, nothing ties them
+crates/forge-packs/src/ids.rs:70|$name::parse|copy|packs|pack name parsed and validated|sa=['crates/forge-core/src/ids.rs:140']|R=['DUP']|name_type! macro re-implements forge-core id_type! (parse/as_str/Display/AsRef/Borrow) with its own NameError instead of IdError; no Deserialize/FromStr/Seriali
+crates/forge-packs/src/ids.rs:80|$name::as_str|copy|packs|name as written|sa=['crates/forge-core/src/ids.rs:147']|R=['DUP']|macro copy of forge-core id_type! as_str
+crates/forge-packs/src/ids.rs:86|$name::fmt|copy|packs|display of a pack name|sa=['crates/forge-core/src/ids.rs:153']|R=['DUP']|macro copy of forge-core id_type! Display
+crates/forge-packs/src/ids.rs:92|$name::as_ref|copy|packs|pack name as str reference|sa=['crates/forge-core/src/ids.rs:159']|R=['DUP']|macro copy
+crates/forge-packs/src/ids.rs:98|$name::borrow|copy|packs|pack name borrowed as str|sa=['crates/forge-core/src/ids.rs:165']|R=['DUP']|macro copy
+crates/forge-packs/src/ids.rs:107||copy|packs|pack-declared name of one kind|sa=['crates/forge-core/src/ids.rs:131']|R=None|generated by name_type!, a copy of forge-core id_type!
+crates/forge-packs/src/ids.rs:113||copy|packs|pack-declared name of one kind|sa=['crates/forge-core/src/ids.rs:131']|R=None|generated by name_type!, a copy of forge-core id_type!
+crates/forge-packs/src/ids.rs:119||copy|packs|pack-declared name of one kind|sa=['crates/forge-core/src/ids.rs:131']|R=None|generated by name_type!, a copy of forge-core id_type!
+crates/forge-packs/src/ids.rs:125||copy|packs|pack-declared name of one kind|sa=['crates/forge-core/src/ids.rs:131']|R=None|generated by name_type!, a copy of forge-core id_type!
+crates/forge-packs/src/ids.rs:131||copy|packs|pack-declared name of one kind|sa=['crates/forge-core/src/ids.rs:131']|R=None|generated by name_type!, a copy of forge-core id_type!
+crates/forge-packs/src/ids.rs:137||copy|packs|pack-declared name of one kind|sa=['crates/forge-core/src/ids.rs:131']|R=None|generated by name_type!, a copy of forge-core id_type!
+crates/forge-packs/src/ids.rs:143||copy|packs|pack-declared name of one kind|sa=['crates/forge-core/src/ids.rs:131']|R=None|generated by name_type!, a copy of forge-core id_type!
+crates/forge-packs/src/ids.rs:149||copy|packs|pack-declared name of one kind|sa=['crates/forge-core/src/ids.rs:131']|R=None|generated by name_type!, a copy of forge-core id_type!
+crates/forge-packs/src/issues.rs:11||owner|packs|where a pack file comes from|sa=[]|R=None|
+crates/forge-packs/src/issues.rs:21||owner|packs|one pack file as shown|sa=[]|R=None|
+crates/forge-packs/src/issues.rs:27|FileRef::new|owner|packs|pack file reference|sa=[]|R=[]|constructor
+crates/forge-packs/src/issues.rs:32|FileRef::origin|local|packs|origin of a pack file|sa=[]|R=[]|accessor
+crates/forge-packs/src/issues.rs:37|FileRef::shown|owner|packs|pack file as shown to the person|sa=[]|R=[]|accessor; the one rendering of a pack file name (02.52)
+crates/forge-packs/src/issues.rs:43|FileRef::fmt|delegate|packs|display of a pack file|sa=[]|R=[]|
+crates/forge-packs/src/issues.rs:51||owner|packs|whether an issue stops a command|sa=[]|R=None|
+crates/forge-packs/src/issues.rs:60||owner|packs|one load problem in one file|sa=[]|R=None|
+crates/forge-packs/src/issues.rs:84||owner|packs|every issue of one load|sa=[]|R=None|
+crates/forge-packs/src/issues.rs:90|Issues::has_errors|owner|packs|whether a load found an error|sa=['crates/forge-app/src/pack/mod.rs:52']|R=['DUP']|forge-app pack validate re-derives it on the Vec (issues.iter().any(level==Error)) after into_vec
+crates/forge-packs/src/issues.rs:95|Issues::is_empty|local|packs|whether a load found nothing|sa=[]|R=['VIS']|pub; no caller outside forge-packs found
+crates/forge-packs/src/issues.rs:100|Issues::len|local|packs|number of load issues|sa=[]|R=['VIS', 'DEAD']|pub; no caller found in the workspace
+crates/forge-packs/src/issues.rs:105|Issues::iter|local|packs|every load issue|sa=[]|R=[]|accessor
+crates/forge-packs/src/issues.rs:110|Issues::errors|local|packs|load errors among issues|sa=[]|R=[]|filter by level
+crates/forge-packs/src/issues.rs:115|Issues::warnings|local|packs|load warnings among issues|sa=[]|R=['VIS']|pub; no caller outside forge-packs found (app reads warnings via iter)
+crates/forge-packs/src/issues.rs:120|Issues::into_vec|local|packs|load issues owned|sa=[]|R=[]|
+crates/forge-packs/src/issues.rs:124|Issues::push|owner|packs|load issue recorded|sa=[]|R=[]|
+crates/forge-packs/src/issues.rs:134|Issues::error|delegate|packs|load error recorded at a file pointer|sa=[]|R=[]|111 callers
+crates/forge-packs/src/issues.rs:138|Issues::warn|delegate|packs|load warning recorded at a file pointer|sa=[]|R=[]|
+crates/forge-packs/src/issues.rs:143|Issues::settle|owner|packs|load issues sorted and deduplicated|sa=[]|R=[]|
+crates/forge-packs/src/issues.rs:166|Issues::into_iter|glue|packs|iteration over load issues|sa=[]|R=[]|
+crates/forge-packs/src/load/checks.rs:20||local|packs|rule being cross-checked|sa=[]|R=None|
+crates/forge-packs/src/load/checks.rs:27|rule|owner|packs|cross-field checks of a rule file|sa=[]|R=['DR1']|runs on the wire RuleFile after the compiled parts; checks re-match wire variants already compiled in items/rule.rs (parse twice)
+crates/forge-packs/src/load/checks.rs:64|one_per_kind|owner|packs|at most one ast-grep, grep and tool enforcement per tool in a rule|sa=[]|R=[]|04.29/04.41/04.44
+crates/forge-packs/src/load/checks.rs:84|files_agree|owner|packs|files enforcements of a rule share phase and base|sa=[]|R=['DR4']|(Phase, bool) key: base==Branch as bool
+crates/forge-packs/src/load/checks.rs:108|companion|owner|packs|placeholders a companion template accepts|sa=['crates/forge-check/src/exec/files/pair.rs:190']|R=['LIT', 'DUP']|accepted set [file, dir] inline; the filler in forge-check decides what it fills separately
+crates/forge-packs/src/load/checks.rs:128|ast_grep|owner|packs|where/needs/mode combinations of an ast-grep enforcement|sa=[]|R=[]|04.27
+crates/forge-packs/src/load/checks.rs:139|grep|owner|packs|shape and table references of a grep enforcement|sa=['crates/forge-packs/src/load/items/enforce.rs:61']|R=['DUP']|grep's shape is checked here and again in items/enforce.rs grep (pattern/patterns/table/records presence); 'key' placeholder literal
+crates/forge-packs/src/load/checks.rs:173|fields_named|owner|packs|placeholders of a table pattern (regex quantifiers excluded)|sa=['crates/forge-packs/src/model/values.rs:240', 'crates/forge-core/src/template.rs:45']|R=[]|filters digits/commas out of placeholders(); forge-check grep table rendering must agree on what is a field
+crates/forge-packs/src/load/checks.rs:178|tool_settings|owner|packs|whether tool settings write where codes are configured|sa=[]|R=[]|04.46
+crates/forge-packs/src/load/checks.rs:227|files_action|owner|packs|whether a files action can receive files|sa=[]|R=['DUP']|tool operation looked up by ToolId::parse+tools.get+operations.find, same lookup as served_ops closure and items/rule.rs op
+crates/forge-packs/src/load/checks.rs:290|branch_and_fix|owner|packs|base: branch excludes a rule fix|sa=[]|R=[]|04.77
+crates/forge-packs/src/load/checks.rs:298|reports|owner|packs|reports needs a lint files run|sa=[]|R=[]|04.81
+crates/forge-packs/src/load/checks.rs:312|review|owner|packs|whether a rule's review rests on a review function|sa=[]|R=['LIT']|message names test-edits literally while the check is by Builtin::Function{review:true}
+crates/forge-packs/src/load/checks.rs:337|tests|owner|packs|whether a rule needs match test cases|sa=[]|R=[]|04.82
+crates/forge-packs/src/load/checks.rs:357|unnamed_tools|owner|packs|tools an item's text talks about without naming|sa=['crates/forge-core/src/ids.rs:253']|R=['DUP', 'DR4']|re-implements PackId::is_within as string prefix (pack/ starts_with tp/); pack: Option returns empty on None though both callers know the pack; word-boundary sc
+crates/forge-packs/src/load/checks.rs:381|unnamed_issue|local|packs|issue text of an item naming tools it does not list|sa=[]|R=[]|
+crates/forge-packs/src/load/code.rs:15||local|packs|code entry's raw references awaiting names|sa=[]|R=None|5-tuple alias (DR4 smell)
+crates/forge-packs/src/load/code.rs:18|shape_error|owner|packs|shape error of a code entry|sa=[]|R=[]|02.42
+crates/forge-packs/src/load/code.rs:30|code_entries|owner|packs|code entries declared by pack.yaml files|sa=[]|R=[]|
+crates/forge-packs/src/load/code.rs:48|declare|owner|packs|one code entry declared once|sa=[]|R=['DR4']|stores raw data/roles/tools in a 5-tuple PendingCode; entry built with empty vectors to be filled later (two-phase mutable entry)
+crates/forge-packs/src/load/code.rs:96|check_code_entries|owner|packs|code entry data, roles and tools resolved|sa=[]|R=[]|02.45
+crates/forge-packs/src/load/cond.rs:26||owner|packs|every name an item may reference|sa=[]|R=None|
+crates/forge-packs/src/load/cond.rs:41||owner|packs|name an item references|sa=[]|R=None|trait
+crates/forge-packs/src/load/cond.rs:52|parse_name|delegate|packs|name of a referenced item parsed|sa=[]|R=[]|named! macro trait impl: delegates to each id's parse, error stringified (DR7)
+crates/forge-packs/src/load/cond.rs:55|is_loaded|local|packs|whether a referenced name is loaded|sa=[]|R=[]|named! macro trait impl
+crates/forge-packs/src/load/cond.rs:78|Names::resolve|owner|packs|referenced name resolved against what is loaded|sa=[]|R=[]|02.54; the one resolver of references
+crates/forge-packs/src/load/cond.rs:103|Names::resolve_all|delegate|packs|every referenced name of a list resolved|sa=[]|R=[]|None when one fails
+crates/forge-packs/src/load/data.rs:18||local|packs|data files by name as read|sa=[]|R=None|alias
+crates/forge-packs/src/load/data.rs:21||local|packs|merged data entries by name|sa=[]|R=None|alias; same shape as Names.data
+crates/forge-packs/src/load/data.rs:24|read_data|owner|packs|data entries merged by top-level key|sa=[]|R=[]|02.37/02.31
+crates/forge-packs/src/load/data.rs:49|read_file|owner|packs|one data file's name and entries|sa=[]|R=[]|
+crates/forge-packs/src/load/data.rs:65|check_data|owner|packs|every data name has a consumer and matches its schema|sa=[]|R=[]|02.38
+crates/forge-packs/src/load/data.rs:86|check_related|owner|packs|related entries of a files_via data are related-file rules|sa=['crates/forge-packs/src/load/items/enforce.rs:235']|R=[]|the same entries are deserialized again in enforce.rs files_via with the error dropped
+crates/forge-packs/src/load/found.rs:13|gather|owner|packs|item files of a kind with ids, owners and winners|sa=[]|R=[]|
+crates/forge-packs/src/load/found.rs:40|winner|owner|packs|which of two pack files with one id stands|sa=[]|R=[]|02.4/06.3; compares Origin ordering Bundled<Project
+crates/forge-packs/src/load/found.rs:51|layer_owner|owner|packs|owner of a project-layer item from its id path|sa=[]|R=[]|02.24/02.25
+crates/forge-packs/src/load/found.rs:67|check_id_collisions|owner|packs|pack, rule/policy and capability/catalogue ids never collide|sa=[]|R=['DR4']|items as a positional [&Vec<Found>;5] array destructured by position
+crates/forge-packs/src/load/items.rs:24||local|packs|item files found|sa=[]|R=None|
+crates/forge-packs/src/load/items.rs:34||local|packs|compiled items|sa=[]|R=None|
+crates/forge-packs/src/load/items.rs:43||local|packs|what rule checks need from elsewhere|sa=[]|R=None|NAME: 'Env' suggests environment
+crates/forge-packs/src/load/items.rs:49||local|packs|keys setup reference to check|sa=[]|R=None|
+crates/forge-packs/src/load/items.rs:56|compile|owner|packs|rules, policies, capabilities, catalogues and setups compiled|sa=[]|R=[]|
+crates/forge-packs/src/load/items.rs:95||glue|packs|item file with replaces|sa=[]|R=None|trait with five identical impls
+crates/forge-packs/src/load/items.rs:100|RuleFile::replaces|glue|packs|replaces of a rule file|sa=[]|R=[]|ItemFile impl; five identical impls
+crates/forge-packs/src/load/items.rs:106|PolicyFile::replaces|glue|packs|replaces of a policy file|sa=[]|R=[]|ItemFile impl
+crates/forge-packs/src/load/items.rs:112|CapabilityFile::replaces|glue|packs|replaces of a capability file|sa=[]|R=[]|ItemFile impl
+crates/forge-packs/src/load/items.rs:118|CatalogueFile::replaces|glue|packs|replaces of a catalogue file|sa=[]|R=[]|ItemFile impl
+crates/forge-packs/src/load/items.rs:124|SetupFile::replaces|glue|packs|replaces of a setup file|sa=[]|R=[]|ItemFile impl
+crates/forge-packs/src/load/items.rs:130||local|packs|replaces to check|sa=[]|R=None|4-tuple alias
+crates/forge-packs/src/load/items.rs:133|read|owner|packs|item files read with their replaces noted|sa=[]|R=['ERR']|an id that does not parse is skipped silently (layout guarantees segments today)
+crates/forge-packs/src/load/items.rs:151|check_setup_refs|owner|packs|keys enforcement setup references exist|sa=[]|R=[]|02.54
+crates/forge-packs/src/load/items.rs:170||local|packs|namespace a replaces target lives in|sa=[]|R=None|
+crates/forge-packs/src/load/items.rs:178|check_replaces|owner|packs|replaces targets exist and are composed|sa=['crates/forge-packs/src/load/mod.rs:131']|R=['DUP']|'p composes q' test (ctx.composes.get(p).contains(q)) written again here and in Ctx::code_ref
+crates/forge-packs/src/load/items.rs:215|lint|owner|packs|content lints of items|sa=[]|R=['LIT']|'Advice' prefix literal (spec 04.17)
+crates/forge-packs/src/load/items.rs:239|patterns|delegate|packs|file-pattern list of an item with its issue|sa=[]|R=['ERR']|on error returns FilePatterns::default() (the load fails anyway)
+crates/forge-packs/src/load/items.rs:250||local|packs|item being compiled|sa=[]|R=None|
+crates/forge-packs/src/load/items.rs:257||owner|packs|key of related-file rules in data|sa=[]|R=None|
+crates/forge-packs/src/load/items/catalogue.rs:14|names_metavariable|owner|packs|whether a metavariable is written in an ast-grep rule|sa=[]|R=[]|serializes the rule to text and scans; matches in keys too
+crates/forge-packs/src/load/items/catalogue.rs:21|catalogue|owner|packs|catalogue compiled|sa=['crates/forge-packs/src/load/items/enforce.rs:22']|R=['DUP', 'DR4']|builds the ast-grep rule object {rule,constraints} and the grammar-or-error push like enforce.rs ast_grep; Scope{unformatted:false} bool
+crates/forge-packs/src/load/items/enforce.rs:22|ast_grep|owner|packs|ast-grep enforcement|sa=['crates/forge-packs/src/load/items/catalogue.rs:21']|R=['DUP']|rule object assembly and grammar lookup duplicated with catalogue()
+crates/forge-packs/src/load/items/enforce.rs:61|grep|owner|packs|grep enforcement|sa=['crates/forge-packs/src/load/checks.rs:139']|R=['DUP']|grep shape checks split between here and checks.rs grep
+crates/forge-packs/src/load/items/enforce.rs:112|tool_check|owner|packs|tool enforcement|sa=[]|R=[]|04.43/06.145/06.146
+crates/forge-packs/src/load/items/enforce.rs:155|keys|owner|packs|keys enforcement|sa=[]|R=[]|
+crates/forge-packs/src/load/items/enforce.rs:216|files_via|owner|packs|files a run's files action gets|sa=['crates/forge-packs/src/load/data.rs:86']|R=['ERR']|related rules deserialized with .ok().unwrap_or_default(): failure dropped here (reported by check_related only for data that reach check_data)
+crates/forge-packs/src/load/items/rule.rs:14|action|owner|packs|rule action|sa=[]|R=[]|
+crates/forge-packs/src/load/items/rule.rs:71|rule|owner|packs|rule compiled|sa=[]|R=[]|49 lines
+crates/forge-packs/src/load/items/rule.rs:122|scope|owner|packs|rule scope|sa=[]|R=['DR4']|unformatted kept as bool
+crates/forge-packs/src/load/items/rule.rs:134|enforcement|owner|packs|one enforcement by its kind|sa=[]|R=[]|Files enforcement cloned from wire type FilesCheck (model type deserialized directly)
+crates/forge-packs/src/load/items/rule.rs:152|stand_ins_stand_in|owner|packs|stand_in needs a tool enforcement|sa=[]|R=[]|04.42
+crates/forge-packs/src/load/items/rule.rs:166|fix|owner|packs|rule fix|sa=[]|R=[]|
+crates/forge-packs/src/load/items/rule.rs:173|literal_path|owner|packs|one literal path a rule scope names|sa=[]|R=[]|uses forge_core::glob::has_wildcard
+crates/forge-packs/src/load/items/rule.rs:186|rule_tests|owner|packs|rule test cases|sa=[]|R=[]|44 lines
+crates/forge-packs/src/load/items/setup.rs:37|setup|owner|apply|setup compiled|sa=[]|R=[]|order unwrap_or(0)
+crates/forge-packs/src/load/items/setup.rs:75|setup_action|owner|apply|one setup action with unique id and earlier after|sa=[]|R=[]|
+crates/forge-packs/src/load/items/setup.rs:108|setup_step|owner|apply|step kind of a setup action|sa=[]|R=['DR5', 'DR4', 'DOC']|first present edit key wins; 'exactly one' rests on the schema oneOf, which Trusted bundled files skip; add.package without version becomes version '' though th
+crates/forge-packs/src/load/layout.rs:13||copy|packs|reserved directory names of a pack|sa=['crates/forge-packs/src/source.rs:21', 'crates/forge-packs/src/load/layout.rs:69']|R=None|
+crates/forge-packs/src/load/layout.rs:19||owner|packs|item kind of a pack file|sa=['crates/forge-packs/src/wire/mod.rs:116']|R=None|parallel to wire::Kind (Kind also has pack/ecosystem/forge/personal)
+crates/forge-packs/src/load/layout.rs:33||owner|packs|how ids of a kind are gathered|sa=[]|R=None|two bools
+crates/forge-packs/src/load/layout.rs:41|ItemKind::gathering|owner|packs|how two files of one id of a kind are gathered|sa=[]|R=['DR4']|Gathering is two bools
+crates/forge-packs/src/load/layout.rs:54||local|packs|item files of a kind|sa=[]|R=None|3-tuple alias
+crates/forge-packs/src/load/layout.rs:57|files_of|local|packs|files of a kind among items and setups|sa=[]|R=[]|
+crates/forge-packs/src/load/layout.rs:69|ItemKind::of_dir|copy|packs|item kind of a reserved directory name|sa=['crates/forge-packs/src/load/layout.rs:13', 'crates/forge-packs/src/source.rs:21']|R=['DUP']|directory names of item kinds listed three times: of_dir, RESERVED (with setups), PROJECT_DIRS (with packs, without tools)
+crates/forge-packs/src/load/layout.rs:86||owner|packs|setup directory with templates|sa=[]|R=None|
+crates/forge-packs/src/load/layout.rs:93||owner|packs|one pack directory's files|sa=[]|R=None|
+crates/forge-packs/src/load/layout.rs:104|PackDir::new|local|packs|empty pack directory|sa=[]|R=[]|
+crates/forge-packs/src/load/layout.rs:109|PackDir::files|delegate|packs|files of a kind of a pack directory|sa=[]|R=[]|
+crates/forge-packs/src/load/layout.rs:116||owner|packs|project layer files|sa=[]|R=None|
+crates/forge-packs/src/load/layout.rs:125|Layer::files|delegate|packs|files of a kind of the project layer|sa=[]|R=[]|
+crates/forge-packs/src/load/layout.rs:132||owner|packs|every pack directory and the layer|sa=[]|R=None|
+crates/forge-packs/src/load/layout.rs:138|Layout::read|owner|packs|layout of bundled and project trees|sa=[]|R=[]|
+crates/forge-packs/src/load/layout.rs:153|tools_in_their_packs|owner|packs|bundled tool named after a pack is in that pack|sa=[]|R=[]|02.32
+crates/forge-packs/src/load/layout.rs:169|split_project|owner|packs|project tree split into packs and layer|sa=[]|R=[]|
+crates/forge-packs/src/load/layout.rs:183|segment_ok|delegate|packs|whether a string is one id segment|sa=['crates/forge-packs/src/ids.rs:55']|R=['NAME']|one-line alias of ids::is_segment; no added meaning
+crates/forge-packs/src/load/layout.rs:187|stem_of|owner|packs|stem of a .yaml file name|sa=['crates/forge-packs/src/source.rs:61', 'crates/forge-packs/build.rs:62']|R=['DUP']|only .yaml; source.rs yaml_files and build.rs treat .yml as YAML too: '.forge/rules/x.yml' is parsed by Reader::prepare then refused by the layout
+crates/forge-packs/src/load/layout.rs:192|read_layer|owner|packs|project layer files placed by kind and id path|sa=[]|R=[]|
+crates/forge-packs/src/load/layout.rs:210|layer_item|owner|packs|kind and id path of a layer file|sa=[]|R=[]|
+crates/forge-packs/src/load/layout.rs:231|place_setups|owner|packs|setup directories and their templates|sa=[]|R=['DR4']|nested: bool selects pack vs layer layout
+crates/forge-packs/src/load/layout/tree.rs:12||local|packs|pack directories of one tree|sa=[]|R=None|
+crates/forge-packs/src/load/layout/tree.rs:20|PackDirs::is_graft|owner|packs|whether a project directory is a bundled pack's|sa=[]|R=[]|02.8
+crates/forge-packs/src/load/layout/tree.rs:25|PackDirs::holds|local|packs|whether files may stand under a directory|sa=[]|R=[]|
+crates/forge-packs/src/load/layout/tree.rs:30|PackDirs::graft_only|local|packs|bundled pack directory holding only child packs|sa=[]|R=[]|
+crates/forge-packs/src/load/layout/tree.rs:36||local|packs|placing one tree's files|sa=[]|R=None|
+crates/forge-packs/src/load/layout/tree.rs:46|read_packs|owner|packs|one tree of pack directories read|sa=[]|R=[]|place_item inserts PackDir with an item file as its pack file, overwritten later at line 71
+crates/forge-packs/src/load/layout/tree.rs:77|pack_dirs|owner|packs|pack directories of a tree|sa=[]|R=[]|
+crates/forge-packs/src/load/layout/tree.rs:98|graft_message|local|packs|issue of a file under a graft-only directory|sa=[]|R=[]|
+crates/forge-packs/src/load/layout/tree.rs:105|Placing::place_file|owner|packs|one file placed in the layout|sa=[]|R=[]|
+crates/forge-packs/src/load/layout/tree.rs:127|Placing::once|local|packs|issue reported once per directory|sa=[]|R=[]|
+crates/forge-packs/src/load/layout/tree.rs:134|Placing::own_file|owner|packs|file directly in a pack directory|sa=[]|R=[]|
+crates/forge-packs/src/load/layout/tree.rs:147|Placing::reserved_file|owner|packs|file under a reserved directory|sa=[]|R=[]|
+crates/forge-packs/src/load/layout/tree.rs:162|Placing::place_item|owner|packs|item file of a pack|sa=[]|R=[]|
+crates/forge-packs/src/load/mod.rs:41||owner|packs|item file found before it is read|sa=[]|R=None|id as String, re-parsed per kind later
+crates/forge-packs/src/load/mod.rs:53|Found::provenance|owner|packs|provenance of a found item|sa=[]|R=[]|
+crates/forge-packs/src/load/mod.rs:64||owner|packs|shared state of a load|sa=[]|R=None|
+crates/forge-packs/src/load/mod.rs:87||owner|packs|ast-grep rule to compile at load|sa=[]|R=None|
+crates/forge-packs/src/load/mod.rs:95|check_ast_grep|owner|packs|ast-grep rules compile|sa=[]|R=[]|04.22; skips bundled when trusted
+crates/forge-packs/src/load/mod.rs:148|Ctx::builtin|owner|packs|built-in function or decider by name|sa=[]|R=['DR4']|function: bool selects the kind; linear scan of inventory.builtins() (re-collected per call)
+crates/forge-packs/src/load/mod.rs:157|Ctx::resolve|delegate|packs|name resolved in the load context|sa=[]|R=[]|
+crates/forge-packs/src/load/mod.rs:162|Ctx::data_name|owner|packs|data name read by an item|sa=[]|R=[]|marks consumed
+crates/forge-packs/src/load/mod.rs:169|Ctx::data_entry|owner|packs|data entry <data>.<key> read by an item|sa=[]|R=[]|
+crates/forge-packs/src/load/mod.rs:205|load|owner|packs|catalog loaded from pack files|sa=[]|R=['SIZE']|108 lines; norm tools check (lines 269-278) inline instead of in packs/checks
+crates/forge-packs/src/load/mod.rs:325|check_host_pairs|owner|packs|two packs nest two names in opposite orders|sa=[]|R=[]|02.15; pairs only (earlier, last) segments
+crates/forge-packs/src/load/packs.rs:17|composes|owner|packs|packs each pack composes|sa=[]|R=[]|02.21/02.44
+crates/forge-packs/src/load/packs.rs:27|compile_packs|owner|packs|packs compiled|sa=[]|R=[]|
+crates/forge-packs/src/load/packs.rs:43|link_children|owner|packs|child packs of each pack|sa=[]|R=[]|
+crates/forge-packs/src/load/packs.rs:53|root_of|copy|packs|root pack of a pack id|sa=['crates/forge-core/src/ids.rs:248']|R=['DUP']|re-derives the root from segments; PackId::ancestors().last() / a PackId::root in forge-core would own it
+crates/forge-packs/src/load/packs.rs:58|check_lineage|owner|packs|child pack's root and parent are loaded|sa=[]|R=[]|root message has no spec number
+crates/forge-packs/src/load/packs.rs:71|compile_pack|owner|packs|one pack compiled|sa=[]|R=[]|51 lines; migrations' when compiled at Site::Norm
+crates/forge-packs/src/load/packs.rs:124|check_whens|owner|packs|packs' whens name no own subtree and form no cycle|sa=['crates/forge-packs/src/load/eco.rs:160', 'crates/forge-packs/src/load/support.rs:55']|R=['DUP']|cycle detection + rendering pattern repeated
+crates/forge-packs/src/model/code.rs:39||owner|packs|kinds of pack extension code|sa=[]|R=None|macro-generated with kind marker types
+crates/forge-packs/src/model/code.rs:48||local|packs|seal of code kind marker types|sa=['crates/forge-packs/src/model/condition.rs:30']|R=None|same sealed pattern as condition Time
+crates/forge-packs/src/model/code.rs:52||owner|packs|code kind as a type|sa=[]|R=None|
+crates/forge-packs/src/model/code.rs:97||owner|packs|typed reference to pack extension code|sa=[]|R=None|
+crates/forge-packs/src/model/code.rs:104|CodeRef::new|owner|packs|code reference of kind K|sa=[]|R=[]|constructor; loader-only (pub(crate))
+crates/forge-packs/src/model/code.rs:109|CodeRef::name|local|packs|name of a code reference|sa=[]|R=[]|accessor
+crates/forge-packs/src/model/code.rs:114|CodeRef::pack|local|packs|pack binding a code reference|sa=[]|R=[]|accessor; used by Action::extension_pack
+crates/forge-packs/src/model/code.rs:119|CodeRef::kind|local|packs|kind of a code reference|sa=[]|R=[]|returns K::KIND
+crates/forge-packs/src/model/code.rs:125|CodeRef::clone|glue|packs|clone of a code reference|sa=[]|R=[]|manual Clone to avoid K: Clone bound
+crates/forge-packs/src/model/code.rs:131|CodeRef::fmt|glue|packs|debug text of a code reference|sa=[]|R=[]|
+crates/forge-packs/src/model/code.rs:137|CodeRef::eq|glue|packs|equality of code references|sa=[]|R=[]|name+pack
+crates/forge-packs/src/model/code.rs:165||copy|packs|trigger a check extension runs at|sa=['crates/forge-sdk/src/action.rs:70']|R=None|same five triggers as forge-sdk Trigger minus area; mapped by hand in forge-check exec/action/code.rs:70
+crates/forge-packs/src/model/code.rs:180||owner|packs|pack extension bound to a pack|sa=[]|R=None|runs: Option<Vec> 'None: every one' (DR4)
+crates/forge-packs/src/model/code.rs:205||owner|packs|engine built-in declaration|sa=[]|R=None|review: bool, reads_fact: bool (DR4)
+crates/forge-packs/src/model/code.rs:222||owner|packs|reference to an engine built-in|sa=[]|R=None|
+crates/forge-packs/src/model/code.rs:228|BuiltinRef::new|owner|packs|built-in reference|sa=[]|R=[]|constructor, loader-only
+crates/forge-packs/src/model/code.rs:233|BuiltinRef::as_str|local|packs|name of a built-in reference|sa=[]|R=[]|accessor
+crates/forge-packs/src/model/code.rs:238|BuiltinRef::builtin|local|packs|declaration of a built-in reference|sa=[]|R=[]|accessor
+crates/forge-packs/src/model/code.rs:245||owner|packs|what the running Forge is built with|sa=[]|R=None|check_ast_grep returns Result<(), String> (DR7)
+crates/forge-packs/src/model/command.rs:22|file_fields|copy|packs|schema of a marker field without default|sa=['crates/forge-packs/src/model/role_config.rs:196']|R=['DUP']|removes default on every property; role_config::no_default removes it on the field schema itself
+crates/forge-packs/src/model/command.rs:33|or_default|local|packs|absent or null field read as default|sa=['crates/forge-packs/src/model/data.rs:154']|R=[]|generic Option<T>->T default; data::one_or_many does the same for OneOrMany
+crates/forge-packs/src/model/command.rs:38|marker|copy|packs|marker field read as bool|sa=['crates/forge-packs/src/wire/mod.rs:60', 'crates/forge-packs/src/model/tool_reader.rs:18']|R=['DUP']|Option<True> variant of wire::marker; same answer under serde(default)
+crates/forge-packs/src/model/command.rs:208||glue|packs|file shape of option classes|sa=[]|R=None|wire shape inside model
+crates/forge-packs/src/model/command.rs:548||glue|packs|file shape of a command model|sa=[]|R=None|wire shape inside model
+crates/forge-packs/src/model/command.rs:573||glue|packs|file shape of a wrapper|sa=[]|R=None|
+crates/forge-packs/src/model/command.rs:583||glue|packs|file shape of a shell script option|sa=['crates/forge-packs/src/model/data.rs:119']|R=None|files: Option<bool> where other markers are True (DR4); NAME clash with data::Shell
+crates/forge-packs/src/model/command.rs:592||glue|packs|file shape of stdin reading|sa=[]|R=None|
+crates/forge-packs/src/model/command.rs:603||glue|packs|file shape of what a command interprets|sa=[]|R=None|
+crates/forge-packs/src/model/command.rs:613||glue|packs|file shape of nested commands|sa=[]|R=None|
+crates/forge-packs/src/model/data.rs:22||copy|packs|package manager lock files and command|sa=['crates/forge-packs/src/model/ecosystem.rs:139']|R=None|lock file names also given by ecosystem locks[].lock (uv.lock in packs/python/uv/data/locks.yaml and ecosystem.yaml)
+crates/forge-packs/src/model/data.rs:44||owner|packs|comment-line prefixes of a language's files|sa=[]|R=None|
+crates/forge-packs/src/model/data.rs:63||owner|packs|hook manager Forge adds its commit check to|sa=[]|R=None|installed, install, name never read (03.60); doc cites 10.44
+crates/forge-packs/src/model/data.rs:83||dead|packs|how a hook manager is seen installed|sa=[]|R=None|loaded, never read by any crate
+crates/forge-packs/src/model/data.rs:93||dead|packs|pre-commit hook pattern of a manager|sa=[]|R=None|only inside dead Installed
+crates/forge-packs/src/model/data.rs:101||dead|packs|core.hooksPath values of a manager|sa=[]|R=None|only inside dead Installed
+crates/forge-packs/src/model/data.rs:109||owner|packs|block a hook manager's file gets|sa=['crates/forge-packs/src/model/files.rs:193']|R=None|NAME clash with files::Block
+crates/forge-packs/src/model/data.rs:119||owner|packs|shell hook block word|sa=[]|R=None|
+crates/forge-packs/src/model/data.rs:127||owner|packs|YAML hook block wrapper|sa=[]|R=None|
+crates/forge-packs/src/model/data.rs:135||owner|packs|where a YAML hook block goes|sa=[]|R=None|
+crates/forge-packs/src/model/data.rs:154|one_or_many|copy|packs|one-or-many field read as list|sa=['crates/forge-packs/src/wire/mod.rs:54', 'crates/forge-packs/src/model/role_config.rs:187']|R=['DUP']|Option + unwrap_or_default; wire::one_or_many is generic
+crates/forge-packs/src/model/data.rs:161||owner|packs|ast-grep rule naming a test block|sa=[]|R=None|
+crates/forge-packs/src/model/data.rs:174|TestBlock::object|copy|packs|ast-grep rule object of rule, constraints and utils|sa=['crates/forge-packs/src/load/items/enforce.rs:24', 'crates/forge-packs/src/load/items/catalogue.rs:36']|R=['DUP']|catalogue.rs assembles rule+constraints (no utils); enforce.rs rule+constraints+utils
+crates/forge-packs/src/model/data.rs:188||owner|packs|what a test block rule matches|sa=[]|R=None|
+crates/forge-packs/src/model/data.rs:207||owner|packs|engine data by name|sa=[]|R=None|macro-generated
+crates/forge-packs/src/model/data.rs:213|EngineData::schemas|owner|packs|schemas of the engine data names|sa=[]|R=[]|macro-generated
+crates/forge-packs/src/model/data.rs:219|EngineData::entry_error|owner|packs|why an engine data entry does not read as its type|sa=[]|R=[]|
+crates/forge-packs/src/model/data.rs:227|EngineData::read|owner|packs|engine data of the merged data|sa=[]|R=[]|
+crates/forge-packs/src/model/data.rs:247|entries|local|packs|typed entries of one engine data name|sa=[]|R=['ERR']|DataName::parse error and entry deserialize errors dropped (said to be reported at load)
+crates/forge-packs/src/model/files.rs:17||owner|packs|files enforcement|sa=[]|R=None|
+crates/forge-packs/src/model/files.rs:30||owner|packs|form of a files enforcement|sa=[]|R=None|
+crates/forge-packs/src/model/files.rs:44|FilesForm::compares_with_base|owner|packs|whether a files form compares with its base|sa=['crates/forge-packs/src/model/items.rs:409']|R=[]|Enforcement::compares_with_base delegates
+crates/forge-packs/src/model/files.rs:50|FilesForm::across_files|owner|packs|whether a files form judges across files|sa=[]|R=[]|
+crates/forge-packs/src/model/files.rs:59||glue|packs|file shape of a files enforcement|sa=[]|R=None|
+crates/forge-packs/src/model/files.rs:73|FilesCheck::try_from|glue|packs|files enforcement of its text form|sa=[]|R=[]|exactly one form; phase default Lint
+crates/forge-packs/src/model/files.rs:108|Matching::inline_schema|glue|packs|schema of a name glob list|sa=['crates/forge-packs/src/model/values.rs:57', 'crates/forge-packs/src/model/values.rs:213']|R=[]|same 3-method String/Vec<String> schema delegation as Pattern and Template
+crates/forge-packs/src/model/files.rs:112|Matching::schema_name|glue|packs|schema name of a name glob list|sa=['crates/forge-packs/src/model/values.rs:61']|R=[]|
+crates/forge-packs/src/model/files.rs:116|Matching::json_schema|glue|packs|json schema of a name glob list|sa=['crates/forge-packs/src/model/values.rs:65']|R=[]|
+crates/forge-packs/src/model/files.rs:125||owner|packs|related-file rule of files_via data|sa=[]|R=None|
+crates/forge-packs/src/model/files.rs:203||glue|packs|file shape of a block|sa=[]|R=None|
+crates/forge-packs/src/model/files.rs:296||owner|packs|file set selection|sa=[]|R=None|
+crates/forge-packs/src/model/files.rs:311||owner|packs|file set of a pair|sa=[]|R=None|
+crates/forge-packs/src/model/files.rs:329||owner|packs|how a pair reports|sa=[]|R=None|
+crates/forge-packs/src/model/files.rs:340||owner|packs|pair form|sa=[]|R=None|
+crates/forge-packs/src/model/files.rs:359||owner|packs|pair groups|sa=[]|R=None|
+crates/forge-packs/src/model/files.rs:369||owner|packs|pair companion|sa=[]|R=None|
+crates/forge-packs/src/model/files.rs:381||owner|packs|forbidden form|sa=[]|R=None|
+crates/forge-packs/src/model/files.rs:403||owner|packs|copy name and original|sa=[]|R=None|
+crates/forge-packs/src/model/files.rs:413||owner|packs|where a forbidden finding is placed|sa=[]|R=None|
+crates/forge-packs/src/model/files.rs:425||owner|packs|related form|sa=[]|R=None|
+crates/forge-packs/src/model/files.rs:472||owner|packs|related files of a file|sa=[]|R=None|
+crates/forge-packs/src/model/grep.rs:17||owner|packs|grep enforcement|sa=[]|R=None|ignore_case/prose bools
+crates/forge-packs/src/model/grep.rs:37||owner|packs|grep patterns entry|sa=[]|R=None|
+crates/forge-packs/src/model/grep.rs:83||owner|packs|grep entry unless|sa=[]|R=None|
+crates/forge-packs/src/model/grep.rs:93||owner|packs|records counted after a record|sa=[]|R=None|
+crates/forge-packs/src/model/grep.rs:104||owner|packs|which installs a records grep reports|sa=[]|R=None|
+crates/forge-packs/src/model/grep.rs:114||owner|packs|installs reporting of a records grep|sa=['crates/forge-packs/src/model/tool_provision.rs:94']|R=None|NAME clash with tool_provision::Installs
+crates/forge-packs/src/model/grep.rs:123||owner|packs|records grep|sa=[]|R=None|
+crates/forge-packs/src/model/guard.rs:144||glue|packs|file shape of a command matcher|sa=[]|R=None|
+crates/forge-packs/src/model/guard.rs:264||glue|packs|file shape of a call matcher|sa=[]|R=None|
+crates/forge-packs/src/model/guard.rs:336||glue|packs|file shape of a behaviour|sa=[]|R=None|
+crates/forge-packs/src/model/guard.rs:354||glue|packs|file shape of quiet|sa=[]|R=None|
+crates/forge-packs/src/model/guard.rs:361||glue|packs|session word of quiet|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:28||owner|packs|project or user plan level|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:37||owner|packs|norm text of a pack|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:48||owner|packs|tool diagnostic a pack switches off|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:59||owner|packs|pack settings schema|sa=[]|R=None|kept as raw JSON; compiled per forge.yaml read
+crates/forge-packs/src/model/items.rs:62|Shape::new|owner|packs|settings shape of a pack|sa=[]|R=[]|
+crates/forge-packs/src/model/items.rs:67|Shape::schema|local|packs|settings shape as JSON Schema|sa=[]|R=[]|
+crates/forge-packs/src/model/items.rs:74||owner|packs|pack|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:104||owner|packs|move to what Forge prefers|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:126||owner|packs|how bad a rule's finding is|sa=['crates/forge-core/src/output.rs:17', 'crates/forge-sdk/src/action.rs:27']|R=None|NAME: three Severity types; mapped by hand in forge-check exec/mod.rs:372
+crates/forge-packs/src/model/items.rs:138||owner|packs|whether a rule judges scratch files|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:147||owner|packs|which files a rule judges|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:156||owner|packs|rule scope|sa=[]|R=None|unformatted: bool (DR4)
+crates/forge-packs/src/model/items.rs:171||owner|packs|what a pattern enforcement counts|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:184||owner|packs|type question of an ast-grep metavariable|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:203||owner|packs|type a where test names|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:220||dead|packs|package an enforcement needs installed|sa=['crates/forge-packs/src/model/support.rs:372']|R=None|never read after load; NAME clash with support::Need
+crates/forge-packs/src/model/items.rs:229||owner|packs|ast-grep enforcement|sa=[]|R=None|needs field never read
+crates/forge-packs/src/model/items.rs:244||owner|packs|tool enforcement|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:259||owner|packs|phase of a run or file check|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:278||owner|packs|what a check compares against|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:288||owner|packs|files a run's files action gets|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:299||owner|packs|what a run or fix executes|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:334|Action::tools|owner|packs|tools an action calls|sa=[]|R=[]|
+crates/forge-packs/src/model/items.rs:343|Action::extension_pack|owner|packs|pack of the extension an action runs|sa=[]|R=[]|
+crates/forge-packs/src/model/items.rs:353||owner|packs|run enforcement|sa=[]|R=None|fail_on_warnings bool
+crates/forge-packs/src/model/items.rs:378|RunCheck::files_action|owner|packs|action a run uses on changed files|sa=[]|R=[]|
+crates/forge-packs/src/model/items.rs:383|RunCheck::actions|owner|packs|actions of a run enforcement|sa=[]|R=[]|
+crates/forge-packs/src/model/items.rs:390||owner|packs|one enforcement of a rule|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:409|Enforcement::compares_with_base|owner|packs|whether an enforcement compares with its base|sa=[]|R=[]|delegates per variant to Keys/FilesForm
+crates/forge-packs/src/model/items.rs:420|Enforcement::kind|owner|packs|written name of an enforcement kind|sa=[]|R=['LIT']|strings duplicate the wire tags; used only for display (forge-app report)
+crates/forge-packs/src/model/items.rs:433|Enforcement::step|owner|packs|check-run step of an enforcement|sa=[]|R=[]|
+crates/forge-packs/src/model/items.rs:449|Enforcement::tool_check|local|packs|tool enforcement of an enforcement|sa=[]|R=['DR5']|`_ => None` catch-all
+crates/forge-packs/src/model/items.rs:457|Enforcement::run|local|packs|run enforcement of an enforcement|sa=[]|R=['DR5']|`_ => None`
+crates/forge-packs/src/model/items.rs:465|Enforcement::keys|local|packs|keys enforcement of an enforcement|sa=[]|R=['DR5']|`_ => None`
+crates/forge-packs/src/model/items.rs:473|Enforcement::runs_phase|local|packs|whether an enforcement is a run of a phase|sa=[]|R=[]|
+crates/forge-packs/src/model/items.rs:478|Enforcement::actions|delegate|packs|actions an enforcement runs|sa=[]|R=[]|
+crates/forge-packs/src/model/items.rs:499|Enforcement::tools|owner|packs|tools an enforcement calls|sa=[]|R=[]|
+crates/forge-packs/src/model/items.rs:514|Enforcement::stand_in|owner|packs|whether an enforcement is a stand-in|sa=[]|R=[]|
+crates/forge-packs/src/model/items.rs:519|Enforcement::needs|dead|packs|packages an enforcement needs installed|sa=[]|R=['DEAD']|no caller; AstGrep.needs never read anywhere: 04.86 'type service lacks its needs' is not implemented
+crates/forge-packs/src/model/items.rs:527|Enforcement::when|local|packs|run-time condition of an enforcement|sa=[]|R=[]|
+crates/forge-packs/src/model/items.rs:532|Enforcement::base|local|packs|base an enforcement compares against|sa=[]|R=['DR5']|`_ => None`
+crates/forge-packs/src/model/items.rs:540|Enforcement::reads_roles|owner|packs|whether an enforcement reads every role|sa=[]|R=[]|
+crates/forge-packs/src/model/items.rs:545|Enforcement::reads_unit_data|owner|packs|whether an enforcement reads unit data|sa=['crates/forge-check/src/run/unit_data.rs:136']|R=[]|
+crates/forge-packs/src/model/items.rs:552||owner|packs|step of a check run|sa=['crates/forge-packs/src/model/role_config.rs:130']|R=None|NAME clash with role_config::Step
+crates/forge-packs/src/model/items.rs:563||owner|packs|run order of check steps|sa=[]|R=None|const table
+crates/forge-packs/src/model/items.rs:577||owner|packs|rule fix|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:586|Fix::actions|local|packs|actions of a fix|sa=[]|R=[]|
+crates/forge-packs/src/model/items.rs:593||owner|packs|rule test case|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:612||owner|packs|dependency a rule's tests install|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:623||owner|packs|rule tests|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:636||owner|packs|rule|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:669|Rule::all_tools|owner|packs|tools a rule runs or is about|sa=[]|R=[]|
+crates/forge-packs/src/model/items.rs:675|Rule::actions|owner|packs|actions a rule runs|sa=[]|R=[]|
+crates/forge-packs/src/model/items.rs:688||owner|packs|what a permission, guard or behaviour decides|sa=['crates/forge-packs/src/model/project.rs:22']|R=None|NAME clash with project::Decision
+crates/forge-packs/src/model/items.rs:699||owner|packs|how a permission reaches Claude Code|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:750||owner|packs|permission rule|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:766||owner|packs|engine decider a guard names|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:775||owner|packs|command guard|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:790||copy|packs|operating system of a sandbox entry|sa=['crates/forge-core/src/platform.rs:7']|R=None|forge-core Os (Linux/Darwin) mapped with catch-all in forge-app pipeline.rs:110
+crates/forge-packs/src/model/items.rs:799||owner|packs|sandbox setting value|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:808||owner|packs|sandbox setting|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:820||owner|packs|OS note of a policy|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:832||owner|packs|policy test case|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:844||owner|packs|command test case among files|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:855||owner|packs|one call of a call-list case|sa=[]|R=None|after: seconds as bare u64
+crates/forge-packs/src/model/items.rs:870||owner|packs|policy tests|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:901||owner|packs|what a policy holds|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:917||owner|packs|policy|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:1043||owner|apply|what one setup action does|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:1092|SetupStep::file|owner|apply|file a setup step edits|sa=[]|R=['DR5']|`_ => None` catch-all; Ignore edits files too but is excluded by design
+crates/forge-packs/src/model/items.rs:1105||owner|apply|setup action|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:1124||owner|apply|setup|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:1149|Setup::tools|owner|apply|tools a setup adds or runs|sa=[]|R=['DR5']|`_ => None`
+crates/forge-packs/src/model/items.rs:1163||owner|apply|dependencies a setup needs|sa=[]|R=None|
+crates/forge-packs/src/model/items.rs:1173||owner|apply|what a setup's packages are|sa=[]|R=None|
+crates/forge-packs/src/model/keys.rs:32|Keys::compares_with_base|owner|packs|whether a keys enforcement compares with its base|sa=[]|R=[]|
+crates/forge-packs/src/model/keys.rs:366|KeyAssert::try_from|owner|packs|keys assertion of its file form|sa=[]|R=['SIZE', 'DR1']|123 lines; parameter names listed twice (take list, takes arrays); split words matched as strings
+crates/forge-packs/src/model/mod.rs:38||owner|packs|who owns an item|sa=[]|R=None|
+crates/forge-packs/src/model/mod.rs:47|Owner::pack|owner|packs|owning pack of an item|sa=[]|R=[]|
+crates/forge-packs/src/model/mod.rs:55|Owner::depth|owner|packs|depth of an item's owner|sa=[]|R=[]|
+crates/forge-packs/src/model/mod.rs:65||owner|packs|how deep an item's owner sits|sa=[]|R=None|
+crates/forge-packs/src/model/mod.rs:83||owner|packs|where an item was read|sa=[]|R=None|
+crates/forge-packs/src/model/role_config.rs:187|one_or_many|copy|packs|one-or-many field read as list|sa=['crates/forge-packs/src/wire/mod.rs:54', 'crates/forge-packs/src/model/data.rs:154']|R=['DUP']|identical to wire::one_or_many specialised to String
+crates/forge-packs/src/model/role_config.rs:191|some_one_or_many|local|packs|one-or-many field read as present list|sa=[]|R=[]|
+crates/forge-packs/src/model/role_config.rs:196|no_default|copy|packs|schema of a marker field without default|sa=['crates/forge-packs/src/model/command.rs:22']|R=['DUP']|
+crates/forge-packs/src/model/setup.rs:13||owner|apply|toml setup edit|sa=[]|R=None|
+crates/forge-packs/src/model/setup.rs:32||owner|apply|json setup edit|sa=[]|R=None|
+crates/forge-packs/src/model/setup.rs:51||owner|apply|yaml setup edit|sa=[]|R=None|
+crates/forge-packs/src/model/setup.rs:65||owner|apply|ini setup edit|sa=[]|R=None|
+crates/forge-packs/src/model/setup.rs:77||owner|apply|ignore setup edit|sa=[]|R=None|
+crates/forge-packs/src/model/support.rs:278||owner|packs|migration guide|sa=[]|R=None|
+crates/forge-packs/src/model/support.rs:289||owner|packs|tool Forge prefers|sa=[]|R=None|
+crates/forge-packs/src/model/support.rs:525|Tool::include_setup|owner|apply|include setup id of a tool|sa=['crates/forge-app/src/apply/tour.rs:158']|R=['ERR']|SetupId::parse error -> None silently; tour.rs derives the tool back from the id text
+crates/forge-packs/src/model/support.rs:579||owner|packs|merged data name|sa=[]|R=None|
+crates/forge-packs/src/model/tool_audit.rs:18||glue|packs|file shape of example word|sa=[]|R=None|
+crates/forge-packs/src/model/tool_audit.rs:27||glue|packs|file shape of example config|sa=[]|R=None|
+crates/forge-packs/src/model/tool_audit.rs:35||glue|packs|file shape of example config entry|sa=[]|R=None|
+crates/forge-packs/src/model/tool_audit.rs:42||glue|packs|file shape of an example|sa=[]|R=None|
+crates/forge-packs/src/model/tool_config.rs:84||glue|packs|file shape of a location|sa=[]|R=None|
+crates/forge-packs/src/model/tool_provision.rs:42||glue|packs|file shape of a release pin|sa=[]|R=None|
+crates/forge-packs/src/model/tool_provision.rs:53||glue|packs|file shape of a package pin|sa=[]|R=None|
+crates/forge-packs/src/model/tool_provision.rs:65||glue|packs|file shape of expose|sa=[]|R=None|holds a wire Condition inside model/
+crates/forge-packs/src/model/tool_provision.rs:119||glue|packs|file shape of provision|sa=[]|R=None|
+crates/forge-packs/src/model/tool_reader.rs:18|flag|copy|packs|marker field read as bool|sa=['crates/forge-packs/src/wire/mod.rs:60', 'crates/forge-packs/src/model/command.rs:38']|R=['DUP']|body identical to wire::marker
+crates/forge-packs/src/model/tool_reader.rs:23|pattern|copy|packs|compiled pattern field|sa=['crates/forge-packs/src/model/values.rs:51']|R=['DUP']|Pattern already implements Deserialize with the same body
+crates/forge-packs/src/model/tool_reader.rs:28|patterns|copy|packs|compiled pattern list field|sa=['crates/forge-packs/src/model/values.rs:51']|R=['DUP']|Vec<Pattern> deserialises natively
+crates/forge-packs/src/model/tool_reader.rs:33|pattern_opt|copy|packs|compiled optional pattern field|sa=['crates/forge-packs/src/model/values.rs:51']|R=['DUP']|Option<Pattern> deserialises natively
+crates/forge-packs/src/model/tool_reader.rs:148||glue|packs|file shape of kept blocks|sa=[]|R=None|
+crates/forge-packs/src/model/tool_reader.rs:156||glue|packs|file shape of a written file|sa=[]|R=None|
+crates/forge-packs/src/model/tool_reader.rs:199||glue|packs|file shape of base copy|sa=[]|R=None|
+crates/forge-packs/src/model/tool_reader.rs:227||glue|packs|file shape of report|sa=[]|R=None|
+crates/forge-packs/src/model/tool_reader.rs:316||glue|packs|file shape of a field|sa=[]|R=None|
+crates/forge-packs/src/model/tool_reader.rs:327||glue|packs|file shape of a JSON field|sa=[]|R=None|
+crates/forge-packs/src/model/tool_reader.rs:336||glue|packs|file shape of json read|sa=[]|R=None|
+crates/forge-packs/src/model/tool_serve.rs:50||glue|packs|file shape of platform names|sa=[]|R=None|
+crates/forge-packs/src/model/tool_serve.rs:79||glue|packs|file shape of tool candidate|sa=[]|R=None|
+crates/forge-packs/src/model/tool_serve.rs:86||glue|packs|file shape of project candidate|sa=[]|R=None|
+crates/forge-packs/src/model/tool_serve.rs:93||glue|packs|file shape of native candidate|sa=[]|R=None|
+crates/forge-packs/src/model/tool_serve.rs:101||glue|packs|file shape of script candidate|sa=[]|R=None|
+crates/forge-packs/src/model/tool_serve.rs:109||glue|packs|file shape of a candidate|sa=[]|R=None|
+crates/forge-packs/src/model/values.rs:51|Pattern::deserialize|owner|packs|pattern deserialised and compiled|sa=['crates/forge-packs/src/model/tool_reader.rs:23']|R=[]|
+crates/forge-packs/src/model/values.rs:57|Pattern::inline_schema|glue|packs|schema of a pattern|sa=['crates/forge-packs/src/model/files.rs:108']|R=[]|
+crates/forge-packs/src/model/values.rs:61|Pattern::schema_name|glue|packs|schema name of a pattern|sa=[]|R=[]|
+crates/forge-packs/src/model/values.rs:65|Pattern::json_schema|glue|packs|json schema of a pattern|sa=[]|R=[]|
+crates/forge-packs/src/model/values.rs:213|Template::inline_schema|glue|packs|schema of a template|sa=['crates/forge-packs/src/model/values.rs:57']|R=[]|
+crates/forge-packs/src/model/values.rs:217|Template::schema_name|glue|packs|schema name of a template|sa=[]|R=[]|
+crates/forge-packs/src/model/values.rs:221|Template::json_schema|glue|packs|json schema of a template|sa=[]|R=[]|
+crates/forge-packs/src/schemas.rs:12|schemas|owner|packs|JSON schemas of every file kind and engine data|sa=[]|R=[]|
+crates/forge-packs/src/source.rs:21||copy|packs|directories of .forge/ the loader reads|sa=['crates/forge-packs/src/load/layout.rs:13', 'crates/forge-packs/src/load/layout.rs:69']|R=None|third list of item directory names
+crates/forge-packs/src/source.rs:26||owner|packs|bytes of a pack file|sa=[]|R=None|
+crates/forge-packs/src/source.rs:35|Content::as_bytes|local|packs|bytes of a pack file|sa=[]|R=[]|
+crates/forge-packs/src/source.rs:44||owner|packs|one tree file with its JSON|sa=[]|R=None|
+crates/forge-packs/src/source.rs:54||owner|packs|one tree of pack files|sa=[]|R=None|
+crates/forge-packs/src/source.rs:61|FileTree::yaml_files|copy|packs|YAML files of a tree|sa=['crates/forge-packs/build.rs:62', 'crates/forge-packs/src/load/layout.rs:187']|R=['DUP']|.yaml|.yml test repeated in build.rs; layout's stem_of accepts only .yaml
+crates/forge-packs/src/source.rs:67|FileTree::bundled|owner|packs|bundled pack tree from the binary|sa=[]|R=[]|
+crates/forge-packs/src/source.rs:79|FileTree::empty|local|packs|empty project tree|sa=[]|R=[]|
+crates/forge-packs/src/source.rs:85|FileTree::project|owner|packs|repository .forge/ tree|sa=['crates/forge-packs/src/load/layout.rs:13']|R=['DUP']|PROJECT_DIRS lists directories again
+crates/forge-packs/src/source.rs:102|FileTree::packs_dir|owner|packs|directory read as .forge/packs/|sa=[]|R=[]|
+crates/forge-packs/src/source.rs:114|FileTree::project_from_files|test|packs|project tree from in-memory files|sa=[]|R=['DEAD', 'DOC', 'KNOB']|pub; only caller is forge-model/tests/conditions.rs; doc claims 'a session's cached plan' but no product caller
+crates/forge-packs/src/source.rs:126|FileTree::origin|local|packs|origin of a file tree|sa=[]|R=['VIS', 'DEAD']|pub; no caller of FileTree::origin found
+crates/forge-packs/src/source.rs:131|FileTree::is_empty|local|packs|whether a file tree is empty|sa=[]|R=['VIS', 'DEAD']|pub; no caller found
+crates/forge-packs/src/source.rs:136|FileTree::get|local|packs|bytes of a tree file by path|sa=[]|R=['VIS', 'DEAD']|pub; no caller found
+crates/forge-packs/src/source.rs:140|FileTree::files|local|packs|files of a tree|sa=[]|R=[]|
+crates/forge-packs/src/source.rs:147||owner|packs|what a load reads|sa=[]|R=None|
+crates/forge-packs/src/source.rs:159||owner|packs|whether bundled files get load-only checks|sa=[]|R=None|
+crates/forge-packs/src/source.rs:169|Inputs::bundled_only|owner|packs|inputs of the bundled packs alone|sa=[]|R=[]|
+crates/forge-packs/src/source.rs:174|Inputs::with_project|owner|packs|inputs of bundled packs and a repository|sa=[]|R=[]|
+crates/forge-packs/src/source.rs:183|Inputs::trusting_bundled|owner|packs|inputs trusting the bundled files|sa=[]|R=[]|
+crates/forge-packs/src/source.rs:191|FileRef::read|owner|packs|text of a pack file|sa=[]|R=['ERR', 'DR9']|re-reads a project file from disk instead of the loaded bytes; every failure becomes None (callers unwrap_or_default to ''); Project with root None gives None
+crates/forge-packs/src/wire/capability.rs:12||owner|packs|capability file as written|sa=[]|R=None|
+crates/forge-packs/src/wire/catalogue.rs:15||owner|packs|catalogue file as written|sa=[]|R=None|
+crates/forge-packs/src/wire/catalogue.rs:30||owner|packs|files a catalogue reads, as written|sa=['crates/forge-packs/src/wire/rule.rs:47']|R=None|same shape as rule Scope minus scratch/unformatted, language required
+crates/forge-packs/src/wire/catalogue.rs:38||owner|packs|ast-grep rule naming a catalogue entry, as written|sa=['crates/forge-packs/src/wire/rule.rs:71']|R=None|rule+constraints like AstGrep
+crates/forge-packs/src/wire/catalogue.rs:49||owner|packs|catalogue test case, as written|sa=[]|R=None|name clashes with rule::Case
+crates/forge-packs/src/wire/condition.rs:16||owner|packs|when: condition as written|sa=['crates/forge-packs/src/model/condition.rs:128']|R=None|compiled into model Node
+crates/forge-packs/src/wire/condition.rs:62|Condition::walk|owner|packs|conditions nested in a wire condition, with whether each is under a not|sa=['crates/forge-packs/src/model/condition.rs:93', 'crates/forge-packs/src/model/condition.rs:100']|R=['DUP']|wire-level walk; the compiled Condition has its own atoms()/affirmed_atoms() walks over Node: two walks of one tree shape (before/after compile)
+crates/forge-packs/src/wire/condition.rs:63|go|local|packs|conditions nested in a wire condition, with whether each is under a not|sa=[]|R=[]|recursion helper of walk
+crates/forge-packs/src/wire/condition.rs:78|Condition::packs_named|copy|packs|packs a condition names outside a not|sa=['crates/forge-app/src/pack/project.rs:27', 'crates/forge-packs/src/model/condition.rs:100']|R=['DUP', 'DR4']|same question answered on the compiled Condition (affirmed_atoms + Atom::Packs) in forge-app; `positive: bool` selects meaning (DR4)
+crates/forge-packs/src/wire/condition.rs:90||owner|packs|files atom as written|sa=[]|R=None|
+crates/forge-packs/src/wire/condition.rs:97||owner|packs|files atom with places, as written|sa=[]|R=None|
+crates/forge-packs/src/wire/condition.rs:106||owner|packs|content atom as written|sa=[]|R=None|
+crates/forge-packs/src/wire/condition.rs:115||owner|packs|key atom as written|sa=[]|R=None|
+crates/forge-packs/src/wire/condition.rs:132||owner|packs|dep atom as written|sa=[]|R=None|
+crates/forge-packs/src/wire/condition.rs:145||owner|packs|env atom as written|sa=[]|R=None|
+crates/forge-packs/src/wire/condition.rs:152||owner|packs|local_file atom as written|sa=[]|R=None|
+crates/forge-packs/src/wire/ecosystem.rs:18||owner|packs|ecosystem file as written|sa=[]|R=None|
+crates/forge-packs/src/wire/ecosystem.rs:33||owner|packs|ecosystem entry as written|sa=[]|R=None|import_names loaded into model but never read by the engine
+crates/forge-packs/src/wire/ecosystem.rs:49||owner|packs|fact declaration as written|sa=[]|R=None|
+crates/forge-packs/src/wire/ecosystem.rs:57||owner|packs|fact signal as written|sa=[]|R=None|
+crates/forge-packs/src/wire/ecosystem.rs:68||owner|packs|dependency source as written|sa=[]|R=None|strict/replaces Option<bool> where markers elsewhere are Option<True>
+crates/forge-packs/src/wire/ecosystem.rs:82||owner|packs|dependency source read step as written|sa=[]|R=None|
+crates/forge-packs/src/wire/ecosystem.rs:90||owner|packs|lock declaration as written|sa=[]|R=None|
+crates/forge-packs/src/wire/ecosystem.rs:99||owner|packs|environment entry as written|sa=[]|R=None|model types Way/Otherwise deserialized directly
+crates/forge-packs/src/wire/ecosystem.rs:114||owner|packs|workspaces section as written|sa=[]|R=None|
+crates/forge-packs/src/wire/ecosystem.rs:122||owner|packs|library evidence as written|sa=[]|R=None|
+crates/forge-packs/src/wire/ecosystem.rs:130||owner|packs|publishing evidence as written|sa=[]|R=None|
+crates/forge-packs/src/wire/ecosystem.rs:139||owner|packs|language declaration as written|sa=[]|R=None|
+crates/forge-packs/src/wire/ecosystem.rs:153||owner|packs|language type-tool binding as written|sa=[]|R=None|
+crates/forge-packs/src/wire/mod.rs:38||owner|packs|one value or a list, as written|sa=['crates/forge-sdk/src/types.rs:20']|R=None|SDK defines a second OneOrMany
+crates/forge-packs/src/wire/mod.rs:44|OneOrMany::into_vec|owner|packs|list of a one-or-many value|sa=['crates/forge-sdk/src/types.rs:29']|R=['DUP']|sdk OneOrMany::as_slice answers the same for the SDK's own OneOrMany copy
+crates/forge-packs/src/wire/mod.rs:54|one_or_many|owner|packs|one-or-many field read as a list|sa=['crates/forge-packs/src/model/role_config.rs:187', 'crates/forge-packs/src/model/data.rs:154']|R=['DUP']|role_config copy identical; data.rs copy maps null to [] while this one rejects null that the Option<OneOrMany> schema admits
+crates/forge-packs/src/wire/mod.rs:60|marker|owner|packs|marker field read as a bool|sa=['crates/forge-packs/src/model/command.rs:38']|R=['DUP']|command.rs copy reads Option<True> (null -> false); this one rejects null after the Option<True> schema admitted it
+crates/forge-packs/src/wire/mod.rs:65|marker_unit|owner|packs|marker field read as a unit variant|sa=[]|R=[]|only used by items.rs:194 TypeTest::Deprecated
+crates/forge-packs/src/wire/mod.rs:71|words|owner|packs|schema of an enum of documented words|sa=[]|R=[]|schemars transform, used by ~40 enums
+crates/forge-packs/src/wire/mod.rs:85||owner|packs|only-true marker|sa=[]|R=None|pub and re-exported by model::values (pub) though only used in-crate
+crates/forge-packs/src/wire/mod.rs:88|True::deserialize|owner|packs|only-true marker value|sa=['crates/forge-packs/src/model/command.rs:38']|R=[]|serde impl of True
+crates/forge-packs/src/wire/mod.rs:97|True::schema_name|glue|packs|schema of the only-true marker|sa=[]|R=[]|JsonSchema impl
+crates/forge-packs/src/wire/mod.rs:101|True::inline_schema|glue|packs|schema of the only-true marker|sa=[]|R=[]|JsonSchema impl
+crates/forge-packs/src/wire/mod.rs:105|True::json_schema|owner|packs|schema of the only-true marker|sa=[]|R=[]|const true schema
+crates/forge-packs/src/wire/mod.rs:116||owner|packs|file kind with a schema|sa=['crates/forge-packs/src/load/layout.rs:19']|R=None|ItemKind and ItemClass name the same kinds again
+crates/forge-packs/src/wire/mod.rs:133|Kind::schema|owner|packs|JSON schema of a file kind|sa=['crates/forge-packs/src/schemas.rs:12']|R=['INV1']|schemas.rs delegates; Command kind's schema is the model type crate::model::command::Command (model doubles as wire)
+crates/forge-packs/src/wire/mod.rs:134|of|local|packs|JSON schema of a file kind|sa=[]|R=[]|schema_for helper
+crates/forge-packs/src/wire/mod.rs:161|schema_errors|owner|packs|schema errors of a value, as pointer and message|sa=['crates/forge-packs/src/load/data.rs:99', 'crates/forge-packs/src/model/project.rs:237']|R=[]|the two others delegate; branch-choice flattening and null-noise dropping decided here only
+crates/forge-packs/src/wire/mod.rs:185||local|packs|one schema error to report|sa=[]|R=None|
+crates/forge-packs/src/wire/mod.rs:193|leaves|local|packs|schema errors of a value, as pointer and message|sa=[]|R=[]|recursion over choice branches
+crates/forge-packs/src/wire/mod.rs:212|undefined_field|owner|packs|message of an undefined field|sa=[]|R=['NAME']|says 'of this file kind' also for pack settings sections and data files (schema_errors callers)
+crates/forge-packs/src/wire/mod.rs:220||owner|packs|reader of pack files|sa=[]|R=None|trust_bundled: bool mirrors BundledChecks; validators Option hides compile failure
+crates/forge-packs/src/wire/mod.rs:229|parse|delegate|packs|strict YAML of a pack file's bytes|sa=['crates/forge-app/src/pack/mod.rs:73', 'crates/forge-app/src/pack/project.rs:23', 'crates/forge-core/src/yaml.rs:1']|R=[]|delegates to forge_core::yaml::parse_strict; adds the not-UTF-8 message
+crates/forge-packs/src/wire/mod.rs:236|Reader::new|glue|packs|reader of pack files|sa=[]|R=['DR4']|takes trust_bundled: bool built from BundledChecks::Trusted (load/mod.rs:209)
+crates/forge-packs/src/wire/mod.rs:241|Reader::trusts_bundled|owner|packs|whether bundled files skip the load-issue checks|sa=['crates/forge-packs/src/load/mod.rs:97']|R=['DR4']|bool re-derived from the BundledChecks enum
+crates/forge-packs/src/wire/mod.rs:246|Reader::yaml|delegate|packs|strict YAML of a pack file as load issues|sa=[]|R=[]|parse + reported
+crates/forge-packs/src/wire/mod.rs:250|Reader::reported|local|packs|parse problems as load issues|sa=[]|R=[]|
+crates/forge-packs/src/wire/mod.rs:264|Reader::prepare|owner|packs|parsed values of every file beforehand|sa=[]|R=[]|takes build-time JSON when present (build.rs:66), else parses
+crates/forge-packs/src/wire/mod.rs:275|Reader::yaml_of|owner|packs|a file's parsed YAML value, prepared or parsed now|sa=[]|R=[]|removes the prepared value: a second read of one file reparses
+crates/forge-packs/src/wire/mod.rs:284|Reader::read|glue|packs|a pack file as its wire type|sa=[]|R=[]|yaml_of + value
+crates/forge-packs/src/wire/mod.rs:296|Reader::read_raw|glue|packs|a pack file as its wire type with its JSON|sa=[]|R=[]|yaml_of + value, keeps the Value
+crates/forge-packs/src/wire/mod.rs:309|Reader::value|owner|packs|a parsed value as its wire type, schema-checked|sa=['crates/forge-packs/src/load/data.rs:97', 'crates/forge-packs/src/model/project.rs:227']|R=['ERR']|a validator that does not compile (.ok()) silently skips the schema check; project.rs reports the same failure
+crates/forge-packs/src/wire/pack.rs:13||owner|packs|pack.yaml as written|sa=[]|R=None|
+crates/forge-packs/src/wire/pack.rs:34||owner|packs|migration as written|sa=[]|R=None|
+crates/forge-packs/src/wire/pack.rs:55||owner|packs|norm as written|sa=[]|R=None|
+crates/forge-packs/src/wire/pack.rs:66||owner|packs|code: entry as written|sa=[]|R=None|
+crates/forge-packs/src/wire/pack.rs:85||owner|packs|tool_off entry as written|sa=[]|R=None|
+crates/forge-packs/src/wire/policy.rs:15||owner|packs|policy file as written|sa=[]|R=None|
+crates/forge-packs/src/wire/policy.rs:32||owner|packs|command guard as written|sa=[]|R=None|command/decider/fact exclusivity checked at load
+crates/forge-packs/src/wire/policy.rs:44||owner|packs|sandbox entry as written|sa=[]|R=None|
+crates/forge-packs/src/wire/role.rs:14||owner|packs|role file as written|sa=[]|R=None|
+crates/forge-packs/src/wire/rule.rs:18||owner|packs|rule file as written|sa=[]|R=None|
+crates/forge-packs/src/wire/rule.rs:47||owner|packs|files a rule judges, as written|sa=['crates/forge-packs/src/wire/catalogue.rs:30']|R=None|
+crates/forge-packs/src/wire/rule.rs:60||owner|packs|enforcement as written|sa=[]|R=None|
+crates/forge-packs/src/wire/rule.rs:71||owner|packs|ast-grep enforcement as written|sa=[]|R=None|
+crates/forge-packs/src/wire/rule.rs:84||owner|packs|dependency an enforcement needs, as written|sa=['crates/forge-packs/src/wire/tool.rs:67']|R=None|
+crates/forge-packs/src/wire/rule.rs:91||owner|packs|grep enforcement as written|sa=[]|R=None|ignore_case Option<bool> vs prose Option<True>
+crates/forge-packs/src/wire/rule.rs:106||owner|packs|tool enforcement as written|sa=[]|R=None|
+crates/forge-packs/src/wire/rule.rs:116||owner|packs|keys enforcement as written|sa=[]|R=None|
+crates/forge-packs/src/wire/rule.rs:128||owner|packs|keys setup reference as written|sa=[]|R=None|
+crates/forge-packs/src/wire/rule.rs:137||owner|packs|keys assertion as written|sa=[]|R=None|read by model keys.rs (model depends on wire)
+crates/forge-packs/src/wire/rule.rs:180||owner|packs|key reference as written|sa=[]|R=None|
+crates/forge-packs/src/wire/rule.rs:187||owner|packs|run enforcement as written|sa=[]|R=None|timeout range 1..600 bare in schema
+crates/forge-packs/src/wire/rule.rs:204||owner|packs|files_via as written|sa=[]|R=None|
+crates/forge-packs/src/wire/rule.rs:211||owner|packs|files_via data key as written|sa=[]|R=None|
+crates/forge-packs/src/wire/rule.rs:217||owner|packs|files_via tool word|sa=[]|R=None|
+crates/forge-packs/src/wire/rule.rs:225||owner|packs|run/fix action as written|sa=['crates/forge-packs/src/wire/setup.rs:84', 'crates/forge-packs/src/wire/setup.rs:92']|R=None|tool/extension calls spelled differently in setups
+crates/forge-packs/src/wire/rule.rs:234||owner|packs|tool operation call as written|sa=['crates/forge-packs/src/wire/setup.rs:84']|R=None|setup Operation {tool, op, creates} is the same call
+crates/forge-packs/src/wire/rule.rs:242||owner|packs|engine function call as written|sa=[]|R=None|
+crates/forge-packs/src/wire/rule.rs:249||owner|packs|extension call as written|sa=['crates/forge-packs/src/wire/setup.rs:92']|R=None|{extension, with} here, {name, value} in setups
+crates/forge-packs/src/wire/rule.rs:256||owner|packs|shell action as written|sa=[]|R=None|
+crates/forge-packs/src/wire/rule.rs:264||owner|packs|fix as written|sa=[]|R=None|
+crates/forge-packs/src/wire/rule.rs:271||owner|packs|rule tests as written|sa=[]|R=None|
+crates/forge-packs/src/wire/rule.rs:282||owner|packs|failing rule test case as written|sa=['crates/forge-packs/src/wire/rule.rs:300']|R=None|Fixture fields + says
+crates/forge-packs/src/wire/rule.rs:293||owner|packs|rule test case as written|sa=[]|R=None|
+crates/forge-packs/src/wire/rule.rs:300||owner|packs|rule test fixture as written|sa=[]|R=None|
+crates/forge-packs/src/wire/rule.rs:308||owner|packs|rule test dependency as written|sa=[]|R=None|
+crates/forge-packs/src/wire/setup.rs:13||owner|packs|setup file as written|sa=[]|R=None|
+crates/forge-packs/src/wire/setup.rs:29||owner|packs|setup needs as written|sa=[]|R=None|
+crates/forge-packs/src/wire/setup.rs:42||owner|packs|setup action as written|sa=[]|R=None|exactly-one-key via schema oneOf
+crates/forge-packs/src/wire/setup.rs:68||owner|packs|setup add action as written|sa=[]|R=None|
+crates/forge-packs/src/wire/setup.rs:77||owner|packs|setup template action as written|sa=[]|R=None|
+crates/forge-packs/src/wire/setup.rs:84||owner|packs|setup tool operation as written|sa=['crates/forge-packs/src/wire/rule.rs:234']|R=None|
+crates/forge-packs/src/wire/setup.rs:92||owner|packs|setup extension call as written|sa=['crates/forge-packs/src/wire/rule.rs:249']|R=None|
+crates/forge-packs/src/wire/tool.rs:21||owner|packs|tool file as written|sa=[]|R=None|usage Option<Option<Usage>>
+crates/forge-packs/src/wire/tool.rs:57||owner|packs|preferred tool as written|sa=[]|R=None|
+crates/forge-packs/src/wire/tool.rs:67||owner|packs|tool's needed dependency as written|sa=['crates/forge-packs/src/wire/rule.rs:84']|R=None|
+crates/forge-packs/src/wire/tool.rs:74|present|owner|packs|field given even as null|sa=[]|R=['DR4']|Option<Option<Usage>>: absent/null/value by nesting Options
+crates/forge-packs/src/wire/tool.rs:80||owner|packs|tool source word|sa=[]|R=None|
+crates/forge-packs/src/wire/tool.rs:89||owner|packs|tool source entry as written|sa=[]|R=None|
+crates/forge-packs/src/wire/tool.rs:97||owner|packs|project source entry as written|sa=[]|R=None|
+crates/forge-packs/src/wire/tool.rs:103||owner|packs|project source options as written|sa=[]|R=None|
+crates/forge-packs/src/wire/tool.rs:110||owner|packs|path source entry as written|sa=[]|R=None|
+crates/forge-packs/src/wire/tool.rs:116||owner|packs|path source options as written|sa=[]|R=None|
+crates/forge-packs/src/wire/tool.rs:123||owner|packs|tool substitute as written|sa=[]|R=None|
+crates/forge-packs/src/wire/tool.rs:131||owner|packs|tool versions as written|sa=[]|R=None|
+crates/forge-packs/src/wire/tool.rs:142||owner|packs|tool version range as written|sa=[]|R=None|ops null = cannot do it (Option for meaning)
+crates/forge-packs/src/wire/tool.rs:159||owner|packs|tool error lines as written|sa=[]|R=None|
+crates/forge-packs/src/wire/tool.rs:166||owner|packs|tool usage signature as written|sa=[]|R=None|
+crates/forge-packs/src/wire/tool.rs:174||owner|packs|tool codes as written|sa=[]|R=None|flattened map: a code named list/renames cannot be declared; no deny_unknown_fields
+crates/forge-packs/src/wire/tool.rs:183||owner|packs|code since as written|sa=[]|R=None|
+crates/forge-packs/src/wire/tool.rs:189||owner|packs|code rename as written|sa=[]|R=None|
+crates/forge-sdk/src/setup.rs:41||owner|apply|file edit a setup action proposes|sa=[]|R=None|
+crates/forge-tests/src/fixtures.rs:177|bundled_packs|test|packs|bundled packs as pack dump shows them|sa=[]|R=[]|forge pack dump result not checked for success; json() panics instead
+crates/forge-tests/src/fixtures.rs:184|bundled_tool|test|packs|fields of a bundled tool file|sa=[]|R=[]|
+crates/forge-tests/src/record.rs:11||copy|apply|one [[table]] entry of a record|sa=['crates/forge-apply/src/record.rs:406']|R=None|string map instead of the typed record
+crates/forge-tests/src/record.rs:14|record_entries|copy|apply|entries of a record file|sa=['crates/forge-apply/src/record.rs:406']|R=['DUP', 'DR9']|line reader: only \" unescaped (\\ stays doubled), arrays/inline tables kept as raw text
+crates/forge-tests/src/record.rs:34|record_table|delegate|apply|entries of one record table|sa=['crates/forge-tests/src/record.rs:14']|R=[]|
+crates/forge-tests/src/record.rs:40|recorded_files|delegate|apply|owned files a record lists|sa=['crates/forge-tests/src/record.rs:34']|R=[]|
+crates/forge-tests/src/record.rs:47|pin_version|delegate|apply|Forge version pinned in the project lock|sa=['crates/forge-tests/src/record.rs:54']|R=[]|
+crates/forge-tests/src/record.rs:54|pin_version_at|copy|apply|Forge version pinned in a lock|sa=['crates/forge-launcher/src/pin.rs:64']|R=[]|replaces the first "forge = " line anywhere (product requires the first key); inserts at top when absent
+crates/forge-tests/src/run.rs:302|Run::load_issues|test|packs|load issues of a pack validate run|sa=[]|R=[]|
+crates/forge-tests/src/state.rs:113|Project::pack_validate|test|packs|forge pack validate --json run|sa=[]|R=[]|
+crates/forge-tests/src/state.rs:119|Project::load_errors|test|packs|load issues that make validate exit 1|sa=[]|R=['VIS']|pub, no test calls it directly
+crates/forge-tests/src/state.rs:127|Project::assert_refused|dead|packs|assertion a load issue in a file saying a text|sa=[]|R=['DEAD']|no caller in src or tests
+crates/forge-tests/src/state.rs:140|Project::assert_refused_at|test|packs|assertion a load issue at a pointer|sa=[]|R=[]|
+crates/forge-tests/src/state.rs:154|Project::assert_refused_saying|test|packs|assertion a load issue saying a text|sa=[]|R=[]|
+crates/forge-tests/src/state.rs:165|Project::assert_loads|test|packs|assertion the packs load|sa=[]|R=[]|
+crates/forge-tools/src/spec.rs:13||copy|packs|tools by id|sa=['crates/forge-packs/src/catalog.rs:26']|R=None|second index of Catalog.tools
+crates/forge-tools/src/spec.rs:19|ToolSpecs::from_catalog|copy|packs|tool specs of a catalog|sa=['crates/forge-packs/src/catalog.rs:84']|R=['DUP']|second by-id index of the Catalog's tools, each Tool cloned into an Arc
+crates/forge-tools/src/spec.rs:24|ToolSpecs::from_tools|local|packs|tool specs of given tools|sa=[]|R=['VIS']|only from_catalog calls it
+crates/forge-tools/src/spec.rs:29|ToolSpecs::get|copy|packs|tool by id|sa=['crates/forge-packs/src/catalog.rs:84']|R=['DUP']|Catalog::tool answers the same
+crates/forge-tools/src/spec.rs:34|ToolSpecs::iter|copy|packs|every tool spec|sa=['crates/forge-packs/src/catalog.rs:86']|R=['DUP']|Catalog::tools answers the same

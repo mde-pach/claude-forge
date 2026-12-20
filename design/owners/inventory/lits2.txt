@@ -1,0 +1,135 @@
+18	' } else { '	forge-app/src/pack/test.rs:33 forge-app/src/report/text.rs:18 forge-app/src/report/text.rs:103 forge-app/src/hook/decide/events.rs:43 forge-app/src/hook/decide/events.rs:44 forge-app/src/hook/decide/mod.rs:137 forge-model/src/eval.rs:204 forge-model/src/plan/scope.rs:70
+23	'version'	forge-app/src/servers.rs:404 forge-packs/src/load/cond.rs:284 forge-packs/src/model/keys.rs:390 forge-packs/src/model/keys.rs:443 forge-sdk/src/lsp.rs:84 forge-sdk/src/lsp.rs:111 forge-sdk/src/lsp.rs:116 forge-tools/src/provision.rs:507
+18	'message'	forge-app/src/host/transcript.rs:87 forge-app/src/host/wire.rs:107 forge-app/src/host/wire.rs:294 forge-app/src/pack/mod.rs:42 forge-core/src/output.rs:179 forge-check/src/exec/shell.rs:133 forge-check/src/exec/shell.rs:143 forge-check/src/exec/action/once.rs:192
+10	'project'	forge-app/src/servers.rs:289 forge-app/src/apply/ask.rs:128 forge-app/src/pack/project.rs:44 forge-app/src/report/sources/rules.rs:27 forge-app/src/report/sources/mod.rs:236 forge-app/src/hook/runtime/planning.rs:163 forge-packs/src/model/values.rs:165 forge-cli/src/tour.rs:745
+11	'command'	forge-app/src/servers.rs:416 forge-app/src/host/hooks.rs:151 forge-app/src/host/hooks.rs:152 forge-app/src/host/mod.rs:65 forge-check/src/exec/records.rs:205 forge-guard/src/line/walk.rs:149 forge-guard/src/line/walk/redirect.rs:54 forge-guard/src/line/walk/redirect.rs:67
+8	'.forge'	forge-app/src/project.rs:110 forge-app/src/pack/mod.rs:35 forge-app/src/hook/cache.rs:372 forge-app/src/hook/runtime/planning.rs:74 forge-model/src/files.rs:15 forge-packs/src/source.rs:86 forge-extensions/src/python/condor.rs:286 forge-apply/src/write.rs:114
+10	'default'	forge-app/src/host/wire.rs:65 forge-model/src/roles.rs:42 forge-packs/src/model/command.rs:26 forge-packs/src/model/role_config.rs:197 forge-extensions/src/typescript/public_api.rs:168 forge-extensions/src/typescript/public_api.rs:252 forge-extensions/src/typescript/public_api.rs:275 forge-ecosystems/src/docker/socket.rs:52
+10	').replace('	forge-core/src/yaml.rs:328 forge-core/src/yaml.rs:330 forge-packs/src/model/support.rs:544 forge-check/src/exec/files/pair.rs:173 forge-check/src/exec/files/pair.rs:173 forge-check/src/functions/tests.rs:91 forge-check/src/functions/tests.rs:91 forge-check/src/functions/tests.rs:91
+9	'string'	forge-packs/src/load/code.rs:123 forge-guard/src/line/walk.rs:164 forge-guard/src/line/walk/word.rs:22 forge-tools/src/config/dialect.rs:541 forge-extensions/src/python/public_api.rs:243 forge-extensions/src/typescript/snapshot_stale.rs:117 forge-extensions/src/typescript/snapshot_stale.rs:121 forge-extensions/src/support/pyast.rs:194
+7	'packages'	forge-app/src/servers.rs:352 forge-app/src/environments.rs:189 forge-check/src/exec/records.rs:177 forge-guard/src/decider/package.rs:271 forge-ecosystems/src/python/probe.rs:46 forge-ecosystems/src/typescript/mod.rs:94 forge-ecosystems/src/typescript/mod.rs:111
+4	'package'	forge-app/src/servers.rs:404 forge-tools/src/provision.rs:715 forge-extensions/src/docker/compose/setup.rs:76 forge-ecosystems/src/python/mod.rs:174
+10	'method'	forge-app/src/self_update.rs:31 forge-sdk/src/types.rs:505 forge-sdk/src/types.rs:511 forge-sdk/src/types.rs:523 forge-services/src/types/service/relay.rs:48 forge-services/src/types/service/relay.rs:79 forge-services/src/mcp/proxy.rs:127 forge-services/src/mcp/proxy.rs:144
+6	'status'	forge-app/src/check.rs:457 forge-app/src/hook/snapshot.rs:50 forge-core/src/world/git.rs:211 forge-tools/src/read/mod.rs:50 forge-tools/src/read/lines.rs:98 forge-ecosystems/src/typescript/tsserver.rs:74
+4	'{dir}/'	forge-app/src/catalogue.rs:47 forge-model/src/units.rs:255 forge-check/src/exec/files.rs:59 forge-sdk/src/action.rs:171
+6	'capabilities'	forge-app/src/pack/mod.rs:99 forge-packs/src/source.rs:22 forge-packs/src/load/layout.rs:14 forge-packs/src/load/layout.rs:73 forge-sdk/src/lsp.rs:43 forge-services/src/types/service/relay.rs:93
+9	'{}: {e}'	forge-app/src/pack/install.rs:134 forge-check/src/exec/shell.rs:205 forge-check/src/exec/shell.rs:234 forge-check/src/exec/action/tool.rs:99 forge-check/src/exec/action/tool.rs:245 forge-sdk/src/lsp.rs:132 forge-sdk/src/lsp.rs:238 forge-tools/src/ops.rs:163
+7	'source'	forge-model/src/roles/source.rs:99 forge-packs/src/load/eco.rs:349 forge-packs/src/load/cond.rs:278 forge-guard/src/line/mod.rs:41 forge-extensions/src/typescript/public_api.rs:117 forge-extensions/src/supply_chain/new_deps/pypi.rs:83 forge-extensions/src/supply_chain/new_deps/pypi.rs:94
+5	'settings'	forge-packs/src/load/checks.rs:189 forge-sdk/src/action.rs:338 forge-services/src/types/config.rs:180 forge-extensions/src/lib.rs:95 forge-extensions/src/python/pytest_settings/mod.rs:219
+8	'module'	forge-packs/src/model/tool_diagnostics.rs:114 forge-check/src/exec/files/related.rs:38 forge-extensions/src/docker/compose/services.rs:185 forge-extensions/src/docker/compose/setup.rs:79 forge-extensions/src/typescript/public_api.rs:117 forge-extensions/src/support/pyast.rs:55 forge-ecosystems/src/python/types.rs:100 forge-ecosystems/src/typescript/tsscan/names.rs:21
+5	'character'	forge-sdk/src/lsp.rs:260 forge-tools/src/served.rs:188 forge-services/src/types/service/docs.rs:85 forge-ecosystems/src/lsp.rs:161 forge-ecosystems/src/lsp.rs:188
+6	'rev-parse'	forge-app/src/pipeline.rs:132 forge-app/src/pack/judge.rs:166 forge-app/src/hook/snapshot.rs:177 forge-core/src/world/git.rs:116 forge-core/src/world/git.rs:218 forge-check/src/writes.rs:20
+3	'result'	forge-app/src/host/wire.rs:107 forge-sdk/src/types.rs:520 forge-extensions/src/kubernetes/helm/lint.rs:105
+3	').join('	forge-app/src/pack/install.rs:41 forge-core/src/world/home.rs:186 forge-tools/src/provision.rs:408
+3	'workspace'	forge-app/src/hook/statusline.rs:18 forge-sdk/src/lsp.rs:46 forge-extensions/src/supply_chain/new_deps/pypi.rs:76
+3	'{line}\\n'	forge-app/src/hook/statusline.rs:45 forge-core/src/world/debug.rs:20 forge-extensions/src/typescript/test_runners/edit.rs:97
+3	'{}.{}.{}'	forge-core/src/version.rs:51 forge-check/src/exec/keys/ops/versions.rs:69 forge-tools/src/versions.rs:155
+8	'column'	forge-core/src/output.rs:74 forge-core/src/output.rs:171 forge-check/src/exec/shell.rs:142 forge-tools/src/served.rs:236 forge-tools/src/read/diagnostics.rs:25 forge-tools/src/read/lines.rs:43 forge-tools/src/read/lines.rs:219 forge-tools/src/read/lines.rs:227
+4	'severity'	forge-core/src/output.rs:167 forge-tools/src/served.rs:273 forge-ecosystems/src/lsp.rs:134 forge-ecosystems/src/lsp.rs:318
+3	'related'	forge-core/src/output.rs:177 forge-packs/src/load/items.rs:257 forge-check/src/exec/files/related.rs:169
+6	'object'	forge-packs/src/load/code.rs:123 forge-packs/src/load/code.rs:144 forge-extensions/src/python/public_api.rs:120 forge-extensions/src/typescript/snapshot_stale.rs:128 forge-extensions/src/support/pyast.rs:134 forge-ecosystems/src/typescript/tsscan/members.rs:15
+3	'scratch'	forge-packs/src/load/support/versions.rs:114 forge-check/src/exec/action/tool.rs:36 forge-tools/src/sdk.rs:83
+7	'report'	forge-packs/src/load/support/versions.rs:220 forge-check/src/exec/action/tool.rs:34 forge-check/src/exec/action/tool.rs:38 forge-tools/src/sdk.rs:97 forge-tools/src/sdk.rs:97 forge-tools/src/sdk.rs:100 forge-tools/src/sdk.rs:125
+7	': id, '	forge-sdk/src/types.rs:496 forge-sdk/src/types.rs:503 forge-sdk/src/types.rs:513 forge-services/src/types/service/relay.rs:84 forge-services/src/types/service/relay.rs:112 forge-services/src/types/service/relay.rs:140 forge-ecosystems/src/typescript/tsserver.rs:26
+9	'textDocument'	forge-sdk/src/lsp.rs:45 forge-sdk/src/lsp.rs:111 forge-sdk/src/lsp.rs:116 forge-sdk/src/lsp.rs:226 forge-services/src/types/service/docs.rs:20 forge-services/src/types/service/docs.rs:31 forge-services/src/types/service/relay.rs:98 forge-ecosystems/src/lsp.rs:88
+4	'arguments'	forge-tools/src/config/dialect.rs:523 forge-tools/src/config/dialect.rs:541 forge-extensions/src/support/pyast.rs:161 forge-ecosystems/src/typescript/tsserver.rs:26
+2	'runtime'	forge-app/src/servers.rs:404 forge-tools/src/provision.rs:718
+2	'{project}'	forge-app/src/servers.rs:408 forge-services/src/mcp/mod.rs:23
+2	'record.toml'	forge-app/src/remove.rs:40 forge-core/src/world/home.rs:250
+4	'decisions'	forge-app/src/forge_yaml.rs:11 forge-app/src/pack/project.rs:42 forge-packs/src/model/project.rs:289 forge-packs/src/model/project.rs:297
+3	'internal'	forge-app/src/check.rs:53 forge-launcher/src/command.rs:41 forge-launcher/src/lib.rs:38
+2	'{file}'	forge-app/src/audit.rs:299 forge-check/src/exec/files/pair.rs:173
+2	'forge.yaml'	forge-app/src/project.rs:22 forge-model/src/roles.rs:45
+3	'inherit'	forge-app/src/pipeline.rs:49 forge-packs/src/model/keys.rs:386 forge-packs/src/model/keys.rs:422
+2	'settings.json'	forge-app/src/pipeline.rs:145 forge-apply/src/place.rs:215
+2	'enabledPlugins'	forge-app/src/pipeline.rs:151 forge-apply/src/desired/mod.rs:344
+2	'--version'	forge-app/src/apply/ask.rs:46 forge-packs/src/model/tool_version.rs:32
+4	'personal'	forge-app/src/apply/ask.rs:129 forge-app/src/report/sources/rules.rs:29 forge-app/src/hook/cache.rs:26 forge-packs/src/model/project.rs:291
+4	'content'	forge-app/src/host/transcript.rs:16 forge-app/src/host/transcript.rs:65 forge-app/src/host/wire.rs:125 forge-packs/src/load/cond.rs:212
+4	'session-start'	forge-app/src/host/hooks.rs:52 forge-app/src/host/hooks.rs:127 forge-app/src/host/hooks.rs:141 forge-launcher/src/command.rs:7
+4	'decision'	forge-app/src/host/wire.rs:290 forge-app/src/host/wire.rs:296 forge-app/src/hook/review.rs:212 forge-capabilities/src/log.rs:109
+4	'policies'	forge-app/src/pack/mod.rs:98 forge-packs/src/source.rs:22 forge-packs/src/load/layout.rs:14 forge-packs/src/load/layout.rs:72
+4	'catalogues'	forge-app/src/pack/mod.rs:100 forge-packs/src/source.rs:22 forge-packs/src/load/layout.rs:14 forge-packs/src/load/layout.rs:74
+4	'setups'	forge-app/src/pack/mod.rs:101 forge-packs/src/source.rs:22 forge-packs/src/load/layout.rs:14 forge-packs/src/load/layout.rs:197
+4	'commands'	forge-app/src/pack/mod.rs:104 forge-packs/src/source.rs:22 forge-packs/src/load/layout.rs:14 forge-packs/src/load/layout.rs:77
+2	'exclude'	forge-app/src/pack/install.rs:43 forge-extensions/src/python/condor.rs:272
+4	'--cached'	forge-app/src/pack/judge.rs:123 forge-core/src/world/git.rs:182 forge-core/src/world/git.rs:184 forge-core/src/world/git.rs:202
+2	'nothing'	forge-app/src/pack/judge.rs:221 forge-check/src/exec/keys/ops/versions.rs:46
+2	'{}: {}'	forge-app/src/report/text.rs:34 forge-packs/src/issues.rs:75
+3	'{} ({})'	forge-app/src/report/text.rs:73 forge-app/src/report/text.rs:102 forge-extensions/src/docker/compose/advice.rs:47
+2	'policy'	forge-app/src/report/sources/rules.rs:150 forge-check/src/settle.rs:137
+2	'satisfied'	forge-app/src/report/sources/rules.rs:197 forge-tools/src/audit.rs:42
+2	'skipped'	forge-app/src/report/sources/rules.rs:201 forge-cli/src/tour.rs:769
+2	', names.join('	forge-app/src/report/sources/mod.rs:83 forge-guard/src/decider/package.rs:192
+2	'origin/'	forge-app/src/report/sources/machine.rs:247 forge-core/src/world/git.rs:293
+2	'forge {}\\n'	forge-app/src/hook/cache.rs:365 forge-model/src/roles/index.rs:157
+4	'--no-renames'	forge-app/src/hook/snapshot.rs:54 forge-app/src/hook/snapshot.rs:235 forge-core/src/world/git.rs:200 forge-core/src/world/git.rs:211
+2	'{file}: {e}'	forge-app/src/hook/runtime/edits.rs:79 forge-apply/src/setup/propose.rs:141
+2	'{dir}/{}'	forge-model/src/roles.rs:107 forge-core/src/glob.rs:116
+2	'changed'	forge-model/src/memory.rs:104 forge-cli/src/cli.rs:166
+2	'.claude'	forge-model/src/files.rs:15 forge-core/src/world/env.rs:170
+2	').field('	forge-model/src/eval.rs:262 forge-check/src/run.rs:69
+2	'{base}/{s}'	forge-model/src/roles/source.rs:124 forge-packs/src/issues.rs:174
+2	'file://'	forge-core/src/file_uri.rs:20 forge-ecosystems/src/python/modules.rs:53
+2	'${HOME}'	forge-core/src/relpath.rs:34 forge-guard/src/line/mod.rs:224
+2	'{key}: {}'	forge-core/src/json_edit.rs:165 forge-tools/src/config/dialect.rs:453
+2	', key.join('	forge-core/src/json_edit.rs:183 forge-tools/src/config/dialect.rs:141
+2	'selector.yaml'	forge-core/src/world/home.rs:295 forge-capabilities/src/config.rs:17
+3	'ls-files'	forge-core/src/world/git.rs:180 forge-core/src/world/git.rs:191 forge-check/src/base_tree.rs:191
+3	'--others'	forge-core/src/world/git.rs:183 forge-core/src/world/git.rs:184 forge-check/src/base_tree.rs:191
+2	'localhost'	forge-core/src/world/http.rs:95 forge-extensions/src/docker/compose/services.rs:205
+2	'ignore'	forge-packs/src/wire/setup.rs:39 forge-check/src/exec/keys/ops/values.rs:106
+2	'template'	forge-packs/src/wire/setup.rs:39 forge-extensions/src/kubernetes/helm/lint.rs:71
+2	'delete'	forge-packs/src/wire/setup.rs:40 forge-apply/src/change.rs:95
+2	'boolean'	forge-packs/src/load/code.rs:123 forge-ecosystems/src/typescript/tsscan/members.rs:12
+2	'*.{ext}'	forge-packs/src/load/checks.rs:214 forge-check/src/exec/keys/tree.rs:105
+3	', path.join('	forge-packs/src/load/support.rs:64 forge-packs/src/load/eco.rs:168 forge-tools/src/config/dialect.rs:226
+2	'modules'	forge-packs/src/load/eco.rs:309 forge-extensions/src/docker/compose/setup.rs:76
+2	'language'	forge-packs/src/load/cond.rs:71 forge-check/src/exec/astgrep.rs:34
+2	'sources'	forge-packs/src/load/cond.rs:211 forge-extensions/src/supply_chain/new_deps/pypi.rs:72
+2	'environment'	forge-packs/src/load/cond.rs:227 forge-ecosystems/src/python/types.rs:32
+3	'environment.'	forge-packs/src/load/support/versions.rs:190 forge-tools/src/ops.rs:322 forge-tools/src/launch.rs:117
+6	'state_dir'	forge-packs/src/load/support/versions.rs:222 forge-check/src/exec/shell.rs:179 forge-check/src/exec/shell.rs:220 forge-check/src/exec/shell.rs:221 forge-check/src/exec/action/tool.rs:40 forge-check/src/exec/action/tool.rs:42
+4	'constraints'	forge-packs/src/load/items/enforce.rs:26 forge-packs/src/load/items/catalogue.rs:38 forge-packs/src/model/data.rs:177 forge-ecosystems/src/python/mod.rs:31
+3	'options'	forge-packs/src/load/items/enforce.rs:135 forge-packs/src/load/items/enforce.rs:142 forge-check/src/exec/records.rs:197
+2	'config'	forge-packs/src/load/items/enforce.rs:156 forge-capabilities/src/selector.rs:86
+2	'the project'	forge-packs/src/model/mod.rs:76 forge-cli/src/tour.rs:568
+2	'forge.lock'	forge-launcher/src/pin.rs:13 forge-apply/src/place.rs:225
+2	'failed'	forge-cli/src/tour.rs:723 forge-ecosystems/src/typescript/tsserver.rs:36
+2	'requirements'	forge-check/src/exec/records.rs:174 forge-ecosystems/src/python/mod.rs:29
+3	'copies'	forge-check/src/exec/action/once.rs:53 forge-check/src/exec/action/once.rs:54 forge-tools/src/sdk.rs:84
+2	'languages'	forge-check/src/functions/tests.rs:84 forge-services/src/types/config.rs:270
+3	'export'	forge-guard/src/line/mod.rs:38 forge-guard/src/line/mod.rs:41 forge-ecosystems/src/typescript/tsscan/names.rs:7
+3	'declare'	forge-guard/src/line/mod.rs:38 forge-guard/src/line/mod.rs:41 forge-ecosystems/src/typescript/tsscan/names.rs:8
+3	'readonly'	forge-guard/src/line/mod.rs:38 forge-guard/src/line/mod.rs:41 forge-ecosystems/src/typescript/tsscan/members.rs:25
+10	'comment'	forge-guard/src/line/walk.rs:162 forge-guard/src/line/walk.rs:199 forge-guard/src/line/walk.rs:229 forge-guard/src/line/walk.rs:266 forge-extensions/src/support/pyast.rs:57 forge-extensions/src/support/pyast.rs:87 forge-extensions/src/support/pyast.rs:173 forge-extensions/src/support/pyast.rs:185
+2	'number'	forge-guard/src/line/walk.rs:164 forge-ecosystems/src/typescript/tsscan/members.rs:11
+2	'string_content'	forge-guard/src/line/walk/word.rs:36 forge-extensions/src/support/pyast.rs:211
+2	'{} and {last}'	forge-guard/src/decider/package.rs:156 forge-extensions/src/support/text.rs:34
+8	'jsonrpc'	forge-sdk/src/types.rs:496 forge-sdk/src/types.rs:503 forge-sdk/src/types.rs:505 forge-sdk/src/types.rs:513 forge-services/src/types/service/relay.rs:48 forge-services/src/types/service/relay.rs:84 forge-services/src/types/service/relay.rs:112 forge-services/src/types/service/relay.rs:140
+8	'params'	forge-sdk/src/types.rs:505 forge-sdk/src/types.rs:512 forge-sdk/src/types.rs:524 forge-services/src/types/service/docs.rs:20 forge-services/src/types/service/docs.rs:31 forge-services/src/types/service/docs.rs:33 forge-services/src/types/service/relay.rs:48 forge-services/src/types/service/relay.rs:80
+2	'unknown'	forge-sdk/src/version.rs:47 forge-ecosystems/src/typescript/tsscan/members.rs:16
+2	'configuration'	forge-sdk/src/lsp.rs:46 forge-ecosystems/src/python/types.rs:32
+3	'initialize'	forge-sdk/src/lsp.rs:54 forge-services/src/types/service/relay.rs:82 forge-services/src/mcp/proxy.rs:145
+2	'initialized'	forge-sdk/src/lsp.rs:55 forge-services/src/types/service/relay.rs:87
+2	'shutdown'	forge-sdk/src/lsp.rs:96 forge-services/src/types/service/relay.rs:83
+2	'contentChanges'	forge-sdk/src/lsp.rs:116 forge-services/src/types/service/docs.rs:33
+14	', json!({'	forge-sdk/src/lsp.rs:125 forge-sdk/src/lsp.rs:148 forge-sdk/src/lsp.rs:193 forge-sdk/src/lsp.rs:207 forge-ecosystems/src/lsp.rs:83 forge-ecosystems/src/python/types.rs:420 forge-ecosystems/src/typescript/types.rs:87 forge-ecosystems/src/typescript/tsserver.rs:148
+2	'{files}'	forge-tools/src/ops.rs:295 forge-apply/src/setup/propose.rs:212
+2	'{k}: {}\\n'	forge-tools/src/config/dialect.rs:460 forge-services/src/mcp/mod.rs:147
+4	' => n.field('	forge-tools/src/config/dialect.rs:516 forge-tools/src/config/dialect.rs:539 forge-extensions/src/support/pyast.rs:44 forge-extensions/src/support/pyast.rs:147
+2	'warning'	forge-tools/src/read/lines.rs:32 forge-ecosystems/src/typescript/tsserver.rs:160
+4	': file, '	forge-services/src/types/config.rs:179 forge-services/src/types/config.rs:181 forge-ecosystems/src/typescript/tsserver.rs:58 forge-ecosystems/src/typescript/tsserver.rs:192
+8	'import'	forge-extensions/src/python/condor.rs:110 forge-ecosystems/src/python/imports.rs:43 forge-ecosystems/src/python/types.rs:452 forge-ecosystems/src/python/reach.rs:221 forge-ecosystems/src/python/environment.rs:90 forge-ecosystems/src/typescript/tsscan/members.rs:49 forge-ecosystems/src/typescript/tsscan/names.rs:110 forge-ecosystems/src/typescript/tsscan/names.rs:111
+6	'function'	forge-extensions/src/python/condor.rs:111 forge-extensions/src/python/condor.rs:177 forge-extensions/src/python/public_api.rs:121 forge-extensions/src/python/public_api.rs:189 forge-extensions/src/python/public_api.rs:212 forge-ecosystems/src/typescript/tsscan/names.rs:19
+5	'pyproject.toml'	forge-extensions/src/python/condor.rs:148 forge-extensions/src/python/condor.rs:152 forge-extensions/src/python/condor.rs:335 forge-extensions/src/supply_chain/new_deps/pypi.rs:164 forge-ecosystems/src/python/mod.rs:202
+3	'deprecated'	forge-extensions/src/python/public_api.rs:184 forge-extensions/src/supply_chain/new_deps/npm.rs:109 forge-ecosystems/src/typescript/tsserver.rs:219
+2	'category'	forge-extensions/src/python/public_api.rs:204 forge-ecosystems/src/typescript/tsserver.rs:159
+2	'__init__'	forge-extensions/src/python/public_api.rs:220 forge-ecosystems/src/python/types.rs:360
+3	'[{section}]'	forge-extensions/src/python/pytest_settings/file.rs:205 forge-apply/src/setup/edit.rs:115 forge-apply/src/setup/edit.rs:118
+4	'package.json'	forge-extensions/src/typescript/public_api.rs:27 forge-extensions/src/typescript/public_api.rs:31 forge-extensions/src/supply_chain/new_deps/npm.rs:132 forge-ecosystems/src/typescript/mod.rs:191
+2	'add {}'	forge-extensions/src/typescript/test_runners/mod.rs:138 forge-apply/src/change.rs:96
+6	'dependencies'	forge-extensions/src/supply_chain/new_deps/npm.rs:12 forge-ecosystems/src/python/mod.rs:215 forge-ecosystems/src/typescript/mod.rs:122 forge-ecosystems/src/typescript/mod.rs:146 forge-ecosystems/src/typescript/mod.rs:202 forge-ecosystems/src/typescript/mod.rs:208
+3	'python'	forge-extensions/src/supply_chain/new_deps/pypi.rs:19 forge-ecosystems/src/python/types.rs:36 forge-ecosystems/src/python/mod.rs:70
+2	'[-_.]+'	forge-extensions/src/supply_chain/new_deps/pypi.rs:23 forge-ecosystems/src/python/mod.rs:49
+2	'a valid regex'	forge-extensions/src/support/mod.rs:27 forge-ecosystems/src/python/mod.rs:49

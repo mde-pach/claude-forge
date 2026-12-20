@@ -1,0 +1,188 @@
+## Forge, git and Claude directories never sources | raw: ['Forge, git and Claude directories never sources']
+   ROW 03.52 paths-files code forge-model files.rs NEVER_SOURCES p1/s27:153
+## Stop judges only the repository | raw: ['Stop judges only the repository']
+   ROW 09.78 git-change-turn  p1/s27:744
+## Stop run outcome | raw: ['Stop run outcome']
+   ROW 09.74 git-change-turn  p1/s27:740
+## Stop run that cannot run | raw: ['Stop run that cannot run']
+   ROW 09.75 git-change-turn  p1/s27:741
+## Stop without snapshot | raw: ['Stop without snapshot']
+   ROW 09.77 git-change-turn  p1/s27:743
+## attribution of files findings | raw: ['attribution of files findings']
+   ROW 04.66 git-change-turn self-attributed; forbidden attributed by file p1/s27:237
+## base run attribution | raw: ['base run attribution']
+   ROW 08.43 git-change-turn caused-elsewhere p1/s27:640
+## binary file skipped by grep | raw: ['binary file skipped by grep']
+   ROW 04.31 paths-files NUL byte p1/s27:200
+## block count reset | raw: ['block count reset']
+   ROW 09.69 git-change-turn  p1/s27:735
+## blocked stop keeps the turn | raw: ['blocked stop keeps the turn']
+   ROW 09.76 git-change-turn  p1/s27:742
+## branch base enforcement in turn-end and commit | raw: ['branch base enforcement in turn-end and commit']
+   ROW 08.15 git-change-turn  p1/s27:612
+## branch base fallback | raw: ['branch base fallback']
+   ROW 08.18 git-change-turn  p1/s27:615
+## branch base finding outside the run's change | raw: ["branch base finding outside the run's change"]
+   ROW 08.17 git-change-turn  p1/s27:614
+## branch base forbids fix | raw: ['branch base forbids fix']
+   ROW 04.77 git-change-turn  p1/s27:247
+## build dist env reachable by wildcards | raw: ['build dist env reachable by wildcards']
+   ROW 03.17 paths-files names build/dist/env in the spec, not in code (pack data) p1/s27:116
+## cache key header | raw: ['cache key header']
+    fresh {'concept': 'cache key header', 'implementations': ["crates/forge-app/src/hook/cache.rs:365 'forge {FORGE_VERSION}\\n'", "crates/forge-model/src/roles/index.rs:157 'forge {FORGE_VERSION}\\n'", 'crates
+## cleanup of run and rule state directories | raw: ['cleanup of run and rule state directories']
+    fresh {'concept': 'cleanup of run and rule state directories', 'implementations': ['crates/forge-check/src/scratch.rs:27-31 Scratch Drop removes runs/<id>/ (only removal)', 'crates/forge-check/src/run.rs:20
+## commit change | raw: ['commit change']
+   ROW 08.8 git-change-turn  p1/s27:605
+## concurrent hook updates | raw: ['concurrent hook updates']
+   ROW 09.107 state-cache  p1/s27:773
+## concurrent update of a shared state file | raw: ['concurrent update of a shared state file']
+    fresh {'concept': 'concurrent update of a shared state file', 'implementations': ['crates/forge-app/src/hook/store.rs:208 SessionStore::update under the session lock (owner discipline)', "crates/forge-app/s
+## config ratchet | raw: ['config ratchet']
+   ROW 04.52 git-change-turn  p1/s27:222
+## diagnostic attribution by file | raw: ['diagnostic attribution by file']
+   ROW 08.42 git-change-turn  p1/s27:639
+## errors of state reads turned into defaults | raw: ['errors of state reads turned into defaults']
+    fresh {'concept': 'errors of state reads turned into defaults', 'implementations': ['crates/forge-tools/src/provision.rs:413 failures — unreadable failures.json → none remembered', 'crates/forge-tools/src/v
+## excluding paths from git's listing | raw: ["excluding paths from git's listing"]
+   F INV3 crates/forge-app/src/pack/install.rs:41 forge-app writes git's own file .git/info/exclude (git's layout) directly instead of through the Git port; it also assumes `.git` is a direc
+## failed Bash call collected | raw: ['failed Bash call collected']
+   ROW 09.56 git-change-turn  p1/s27:722
+## fields of Forge's own stored files | raw: ["fields of Forge's own stored files"]
+   F COMPAT crates/forge-app/src/hook/cache.rs:153 #[serde(default)] without skip_serializing_if on fields Forge always writes (plan cache trace/tool_configs, a stored note's about, a resolve
+## file set and compare | raw: ['file set and compare']
+   ROW 04.57 paths-files  p1/s27:228
+## file system reads in a pure layer | raw: ['file system reads in a pure layer']
+   F INV3 crates/forge-model/src/ports.rs:51 forge-model ('Pure: facts in, plan out') implements real I/O: WorkTree reads and stats the work tree, MemoryFile reads, writes and renames t
+   F INV3 crates/forge-guard/src/context.rs:25 forge-guard (ARCHITECTURE: Pure) has default trait methods that read the file system (exists, metadata); is_executable re-implements forge_c
+## files never collected | raw: ['files never collected']
+   ROW 09.57 paths-files third statement of the same exclusion p1/s27:723
+## formatted base copies kept with the snapshot | raw: ['formatted base copies kept with the snapshot']
+   ROW 08.14 state-cache  p1/s27:611
+## forms of a files enforcement | raw: ['forms of a files enforcement']
+   ROW 04.56 paths-files  p1/s27:227
+## git commands outside the Git port | raw: ['git commands outside the Git port']
+   F DR6 crates/forge-check/src/exec/files.rs:156 Raw git argument vectors built in forge-check rather than port operations of GitRepo.
+   F DR6 crates/forge-check/src/exec/files.rs:156 Raw git argument vectors built in forge-check rather than port operations of GitRepo.
+## glob rules at every site | raw: ['glob rules at every site']
+   ROW 03.18 paths-files  p1/s27:117
+## hook decisions performing state writes | raw: ['hook decisions performing state writes']
+    fresh {'concept': 'hook decisions performing state writes', 'implementations': ['crates/forge-app/src/hook/decide/events.rs:60-62 session_env calls ports.launch_dirs', 'crates/forge-app/src/hook/runtime/mod
+## install marker written by packages | raw: ['install marker written by packages']
+   ROW 12.19 state-cache  p1/s27:925
+## kept answer of an ask way | raw: ['kept answer of an ask way']
+   ROW 03.68 state-cache `<state>/facts/`; never runs install/sync/lock p1/s27:156
+## kept index of file roles | raw: ['kept index of file roles']
+   ROW 03.64 state-cache incremental, same answers p1/s27:148
+## kept observations of a repository file | raw: ['file observation memory between commands', 'kept observations of a repository file']
+   ROW 03.65 state-cache identity: size, mtime, ctime, inode, mode; two-second racy window p1/s27:149
+   F ARCHGAP ARCHITECTURE.md forge-model: concept with no row in the Owns table nor in invariant 2: file observation memory between commands (memory.rs, 03.64-03.65).
+   F ARCHGAP ARCHITECTURE.md:42 forge-model: concept with no row in the Owns table nor in invariant 2: file observation memory between commands (memory.rs, 03.64-03.65).
+## kept version of an executable | raw: ['kept version of an executable']
+   ROW 06.12 state-cache identity path/size/mtime + resolved file; 200 entries (forge-tools versions.rs ENTRIES); a second file identity beside 03.65's p1/s27:412
+## keys comparison operations | raw: ['keys comparison operations']
+   ROW 04.51 git-change-turn  p1/s27:221
+## keys requirement operations | raw: ['keys requirement operations']
+   ROW 04.53 git-change-turn  p1/s27:223
+## literal segment reaching hidden path | raw: ['literal segment reaching hidden path']
+   ROW 03.16 paths-files  p1/s27:115
+## module dependency direction in forge-model | raw: ['module dependency direction in forge-model::(root)']
+   F DR2 crates/forge-model/src/memory.rs:15 Sibling modules of forge-model::(root) depend on each other in a cycle: {memory, ports}; two-way pairs: memory<->ports. Neither module owns 
+   F DR2 crates/forge-model/src/eval.rs:20 Sibling modules of forge-model::(root) depend on each other in a cycle: {eval, facts}; two-way pairs: eval<->facts. Neither module owns the 
+## pair needs | raw: ['pair needs']
+   ROW 04.58 paths-files  p1/s27:229
+## pattern match attribution | raw: ['pattern match attribution']
+   ROW 08.41 git-change-turn in-changed-file p1/s27:638
+## pinned release unpack and lock | raw: ['pinned release unpack and lock']
+   ROW 12.32 state-cache same lock pattern as tool installs p1/s27:941
+## prose files skipped by grep | raw: ['prose files skipped by grep']
+   ROW 04.32 paths-files  p1/s27:201
+## pull-request change | raw: ['pull-request change']
+   ROW 08.9 git-change-turn no merge base message p1/s27:606
+## ratchet over a change | raw: ['ratchet count over a change']
+   ROW 04.24 git-change-turn deleted files at base copy p1/s27:193
+## record complete for remove | raw: ['record complete for remove']
+   ROW 10.57 state-cache  p1/s27:839
+## record content | raw: ['record content']
+   ROW 10.52 state-cache  p1/s27:834
+## records of this machine | raw: ['records of this machine']
+   F DR9 crates/forge-app/src/remove.rs:40 remove enumerates the state root and builds `<repo>/record.toml` by hand, a second knowledge of the state-root layout that Home owns (machin
+## repo id | raw: ['repo id']
+   ROW 12.45 state-cache  p1/s27:955
+## repository path of a finding | raw: ['repository path of a finding']
+   ROW 06.77 paths-files  p1/s27:489
+## run policy table | raw: ['run policy table']
+   ROW 08.6 git-change-turn one cell per behaviour; code forge-check policy.rs (CAP 15, budgets 45/300/1800, ACTION_TIMEOUT 300) p1/s27:603
+   F DUP docs/src/content/docs/lifecycle/index.mdx Abridged copy of spec 08.6 (budgets, advice, fixes, downloads) plus copies in commit-ci.mdx and stop.mdx.
+   F DOC docs/src/content/docs/lifecycle/commit-ci.mdx:53 The docs copy run-policy cells from 08.6, and commit-ci's copy contradicts the spec: the full report lists ratchet matches as advice, while 
+   F DUP docs/src/content/docs/lifecycle/index.mdx:30 Abridged copy of spec 08.6 (budgets, advice, fixes, downloads) plus copies in commit-ci.mdx and stop.mdx.
+## same findings across triggers | raw: ['same findings across triggers']
+   ROW 01.31 git-change-turn only run policy differs p1/s27:31
+   F GAP crates/forge-check/src/run.rs:1 01.31: no test asserts that the same rules give the same findings on the same change in a session, at commit and in CI (only the run policy 
+## server logs | raw: ['server logs']
+   ROW 06.122 state-cache  p1/s27:534
+## session snapshots and the outside mirror | raw: ['session snapshots and the outside mirror']
+   F ARCHGAP ARCHITECTURE.md forge-app: concept with no row in the Owns table nor in invariant 2: session snapshots and the outside mirror (hook/snapshot.rs, hook/store.
+   F ARCHGAP ARCHITECTURE.md:42 forge-app: concept with no row in the Owns table nor in invariant 2: session snapshots and the outside mirror (hook/snapshot.rs, hook/store.
+   F ARCHGAP ARCHITECTURE.md:42 forge-app: concept with no row in the Owns table nor in invariant 2: session snapshots and the outside mirror (hook/snapshot.rs, hook/store.
+## session store items | raw: ['session store items']
+   ROW 09.106 state-cache DR9 p1/s27:772
+## session store permissions and atomic writes | raw: ['session store permissions and atomic writes']
+   ROW 09.104 state-cache  p1/s27:770
+## shared record machine independent | raw: ['shared record machine independent']
+   ROW 10.53 state-cache  p1/s27:835
+## snapshot before a shell call | raw: ['snapshot before a shell call']
+   ROW 09.52 git-change-turn  p1/s27:718
+## staged content of a commit run | raw: ['staged content of a commit run']
+   ROW 08.36 git-change-turn `.git/forge-unstaged.patch` p1/s27:634
+## stop on an already failed tree | raw: ['stop on an already failed tree']
+   ROW 09.72 git-change-turn  p1/s27:738
+## stop on an already passed tree | raw: ['stop on an already passed tree']
+   ROW 09.71 git-change-turn  p1/s27:737
+## stop with unchanged tree | raw: ['stop with unchanged tree']
+   ROW 09.70 git-change-turn  p1/s27:736
+## storage of consent and key | raw: ['storage of consent and key']
+   ROW 05.40 state-cache `<state>/user/selector/` 0700/0600 p1/s27:335
+## sweep of snapshots and stores | raw: ['sweep of snapshots and stores']
+   ROW 09.31 state-cache  p1/s27:697
+## temporary files written into the working tree | raw: ['temporary files written into the working tree']
+    fresh {'concept': 'temporary files written into the working tree', 'implementations': ['crates/forge-app/src/audit.rs:234-249 forge_audit_<pid>_<n><ext> written in the unit directory, removed after the run'
+## turn continued by a prompt | raw: ['turn continued by a prompt']
+   ROW 09.34 git-change-turn  p1/s27:700
+## turn request size | raw: ['turn request size']
+   ROW 09.38 git-change-turn prompt budget 8000; same number as 05.29 digest p1/s27:704
+## turn reset on open | raw: ['turn reset on open']
+   ROW 09.37 git-change-turn  p1/s27:703
+## turn snapshot failure | raw: ['turn snapshot failure']
+   ROW 09.36 git-change-turn  p1/s27:702
+## turn transitions | raw: ["the turn's transitions", 'transition of the turn', 'turn transition']
+   F DR10 crates/forge-app/src/hook/turn.rs:269 Turn is a state enum, but it changes in on_person_prompt, on_stop and three with_* mutators: there is no one transition function.
+   F DR10 crates/forge-app/src/hook/turn.rs:269 Turn changes through two transition functions (on_person_prompt, on_stop) plus three with_* mutators performed as separate effects, not one 
+    fresh {'concept': "the turn's transitions", 'implementations': ['crates/forge-app/src/hook/turn.rs:269 on_person_prompt (owner)', 'crates/forge-app/src/hook/turn.rs:363 on_stop (owner)', 'crates/forge-app/s
+## turn-end change | raw: ['turn-end change']
+   ROW 08.7 git-change-turn  p1/s27:604
+## unique scratch name in this process | raw: ["this process's id", 'unique scratch name in this process']
+   F INV3 crates/forge-check/src/run.rs:169 The process id is read with std::process::id() in 10 places across 5 library crates, outside the World; clippy.toml's disallowed-methods doe
+    fresh {'concept': 'unique scratch name in this process', 'implementations': ['crates/forge-check/src/run.rs:169 `{pid}-{nanos}` run id', 'crates/forge-app/src/audit.rs:160 and :234 `forge_audit_{pid}_{n}`',
+## unlocated failure | raw: ['unlocated failure']
+   ROW 08.46 git-change-turn  p1/s27:643
+## unparseable record | raw: ['unparseable record']
+   ROW 10.55 state-cache  p1/s27:837
+## unresolved imports as machine state | raw: ['unresolved imports as machine state']
+   ROW 08.45 git-change-turn  p1/s27:642
+## user record paths | raw: ['user record paths']
+   ROW 10.71 state-cache  p1/s27:859
+## what deleting a root loses | raw: ['what deleting a root loses']
+   ROW 12.48 state-cache  p1/s27:958
+## what the repository holds of Forge | raw: ['what the repository holds of Forge']
+   ROW 01.24 state-cache  p1/s27:24
+## whole-project origin | raw: ['whole-project origin']
+   ROW 08.49 git-change-turn  p1/s27:646
+## why a comparison could not be made | raw: ['outcome of a failed base comparison', 'why a comparison could not be made']
+   F DR7 crates/forge-check/src/base_tree.rs:149 Failures are prose Strings: the base tree, branch_change, EntryReader::new, Skip::{CouldNotStart, DoesNotCompile, ByAction, Unserved} and Ch
+   F DUP crates/forge-check/src/run/base.rs:146 compare_keyed always notes 'all of it counts'; compare_with_base says 'only those in the changed files count' for Diagnostics phases (08.44 
+   F DR7 crates/forge-check/src/base_tree.rs:149 Failures are prose Strings: the base tree, branch_change, EntryReader::new, Skip::{CouldNotStart, DoesNotCompile, ByAction, Unserved} and Ch
+   F DUP crates/forge-check/src/run/base.rs:146 compare_keyed always notes 'all of it counts'; compare_with_base says 'only those in the changed files count' for Diagnostics phases (08.44 
+## working directory of a hook call | raw: ["session directory from Claude Code's input"]
+    fresh {'concept': "session directory from Claude Code's input", 'implementations': ['crates/forge-app/src/host/wire.rs:223 Envelope cwd = input.cwd if absolute (owner, host module)', 'crates/forge-app/src/h
+85

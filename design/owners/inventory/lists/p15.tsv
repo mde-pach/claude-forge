@@ -1,0 +1,194 @@
+id	file	line	end	label	role	vis	code_lines	in_callers	uncalled
+3786	crates/forge-services/src/child.rs	35	43	Stderr::writer	product		9	1	false
+3787	crates/forge-services/src/child.rs	48	57	Framing::read	product		10	0	false
+3788	crates/forge-services/src/child.rs	69	81	Input::send	product	pub	13	0	false
+3789	crates/forge-services/src/child.rs	83	87	Input::close	product		5	0	false
+3790	crates/forge-services/src/child.rs	115	143	Child::start	product	pub	29	2	false
+3791	crates/forge-services/src/child.rs	146	148	Child::exited	product	pub	3	2	false
+3792	crates/forge-services/src/child.rs	151	163	Child::end	product	pub	13	0	false
+3793	crates/forge-services/src/control.rs	44	51	ping	product	pub	8	3	false
+3794	crates/forge-services/src/control.rs	54	58	stop	product	pub	5	1	false
+3795	crates/forge-services/src/control.rs	61	66	wait_gone	product	pub(crate)	6	2	false
+3796	crates/forge-services/src/error.rs	87	93	ServiceError::refused	product	pub	7	1	false
+3797	crates/forge-services/src/error.rs	95	97	ServiceError::state	product	pub(crate)	3	3	false
+3798	crates/forge-services/src/launch.rs	41	57	Resolution::choose	product	pub	17	1	false
+3799	crates/forge-services/src/launch.rs	61	78	command_of	product	pub	18	1	false
+3800	crates/forge-services/src/launch.rs	81	87	path_of	product	pub	7	1	false
+3801	crates/forge-services/src/launch.rs	91	99	unavailable	product	pub	9	1	false
+3802	crates/forge-services/src/launch.rs	102	104	fill	product	pub(crate)	3	1	false
+3803	crates/forge-services/src/lifecycle.rs	119	121	millis	product		3	2	false
+3804	crates/forge-services/src/lifecycle.rs	125	127	Supervisor::new	product	pub	3	4	false
+3805	crates/forge-services/src/lifecycle.rs	131	179	Supervisor::step	product	pub	46	0	false
+3806	crates/forge-services/src/lifecycle.rs	183	205	Supervisor::drive	product	pub	23	4	false
+3807	crates/forge-services/src/lifecycle.rs	208	210	Supervisor::notes	product	pub	3	0	false
+3808	crates/forge-services/src/lifecycle.rs	213	231	Supervisor::restart	product		19	0	false
+3809	crates/forge-services/src/lifecycle.rs	234	236	Supervisor::label	product	pub	3	0	false
+3810	crates/forge-services/src/lock.rs	19	39	StartLock::take	product	pub	21	2	false
+3811	crates/forge-services/src/mcp/mod.rs	60	62	tool_for	product	pub	3	1	false
+3812	crates/forge-services/src/mcp/mod.rs	65	67	mcp_of	product	pub	3	3	false
+3813	crates/forge-services/src/mcp/mod.rs	86	137	prepare	product	pub	52	1	false
+3814	crates/forge-services/src/mcp/mod.rs	142	163	settings_text	product	pub	22	1	false
+3815	crates/forge-services/src/mcp/mod.rs	166	177	without_section	product		12	1	false
+3816	crates/forge-services/src/mcp/mod.rs	180	190	write_settings	product		11	1	false
+3817	crates/forge-services/src/mcp/proxy.rs	55	85	Proxy::spawn	product		31	0	false
+3818	crates/forge-services/src/mcp/proxy.rs	87	91	Proxy::stop	product		5	0	false
+3819	crates/forge-services/src/mcp/proxy.rs	93	95	Proxy::note	product		3	0	false
+3820	crates/forge-services/src/mcp/proxy.rs	98	100	send	product		3	2	false
+3821	crates/forge-services/src/mcp/proxy.rs	103	109	ended	product		7	2	false
+3822	crates/forge-services/src/mcp/proxy.rs	112	122	read_stdin	product		11	1	false
+3823	crates/forge-services/src/mcp/proxy.rs	125	128	answer_id	product		4	1	false
+3824	crates/forge-services/src/mcp/proxy.rs	140	152	Session::client_line	product		13	1	false
+3825	crates/forge-services/src/mcp/proxy.rs	155	164	Session::passes	product		10	1	false
+3826	crates/forge-services/src/mcp/proxy.rs	167	175	Session::replay	product		9	1	false
+3827	crates/forge-services/src/mcp/proxy.rs	180	203	restart	product		24	1	false
+3828	crates/forge-services/src/mcp/proxy.rs	207	253	run	product	pub	46	1	false
+3829	crates/forge-services/src/rpc.rs	23	46	read_body	product	pub	24	2	false
+3830	crates/forge-services/src/rpc.rs	50	52	read_frame	product	pub	3	1	false
+3831	crates/forge-services/src/rpc.rs	55	60	write_frame	product	pub	6	1	false
+3832	crates/forge-services/src/rpc.rs	63	68	write_line	product	pub	6	3	false
+3833	crates/forge-services/src/rpc.rs	100	161	Connection::start	product	pub	62	1	false
+3834	crates/forge-services/src/rpc.rs	164	175	Connection::send	product		12	0	false
+3835	crates/forge-services/src/rpc.rs	179	181	Connection::alive	product		3	0	false
+3836	crates/forge-services/src/rpc.rs	183	185	Connection::stop	product		3	0	false
+3837	crates/forge-services/src/rpc.rs	187	196	Connection::request	product		10	0	false
+3838	crates/forge-services/src/rpc.rs	198	200	Connection::notify	product		3	0	false
+3839	crates/forge-services/src/rpc.rs	202	206	Connection::listen	product		5	0	false
+3840	crates/forge-services/src/rpc.rs	214	216	Clients::start	product		3	0	false
+3841	crates/forge-services/src/serve.rs	41	49	ServeTarget::parse	product	pub	9	1	false
+3842	crates/forge-services/src/serve.rs	78	80	ServeWorld::starter	product	pub	3	1	false
+3843	crates/forge-services/src/serve.rs	83	85	ServeWorld::place	product	pub	3	0	false
+3844	crates/forge-services/src/serve.rs	89	120	serve	product	pub	32	0	false
+3845	crates/forge-services/src/server.rs	35	40	ServerName::stem	product	pub	6	0	false
+3846	crates/forge-services/src/server.rs	43	50	ServerName::serve_args	product	pub	8	2	false
+3847	crates/forge-services/src/server.rs	54	56	ServerName::fmt	product		3	0	false
+3848	crates/forge-services/src/server.rs	77	93	Place::of	product	pub	17	7	false
+3849	crates/forge-services/src/server.rs	104	110	Fingerprint::of	product	pub	7	4	false
+3850	crates/forge-services/src/server.rs	113	115	Fingerprint::as_str	product	pub	3	0	false
+3851	crates/forge-services/src/server.rs	119	121	Fingerprint::fmt	product		3	0	false
+3852	crates/forge-services/src/server.rs	125	130	append	product	pub	6	2	false
+3853	crates/forge-services/src/server.rs	138	140	Log::open	product	pub	3	2	false
+3854	crates/forge-services/src/server.rs	143	149	Log::line	product	pub	7	0	false
+3855	crates/forge-services/src/socket.rs	22	28	address	product	pub	7	1	false
+3856	crates/forge-services/src/socket.rs	31	42	link	product	pub	12	0	false
+3857	crates/forge-services/src/socket.rs	45	47	identity	product		3	2	false
+3858	crates/forge-services/src/socket.rs	58	73	Bound::bind	product	pub	16	1	false
+3859	crates/forge-services/src/socket.rs	76	78	Bound::still_ours	product	pub	3	2	false
+3860	crates/forge-services/src/socket.rs	82	88	Bound::kept	product	pub	7	0	false
+3861	crates/forge-services/src/socket.rs	91	96	Bound::release	product	pub	6	0	false
+3862	crates/forge-services/src/socket.rs	99	101	Bound::path	product	pub	3	0	false
+3863	crates/forge-services/src/socket.rs	105	107	call	product	pub	3	4	false
+3864	crates/forge-services/src/socket.rs	111	137	call_while	product	pub	27	1	false
+3865	crates/forge-services/src/socket.rs	140	164	opened	product	pub	25	2	false
+3866	crates/forge-services/src/socket.rs	168	199	serve_lines	product	pub	32	0	true
+3867	crates/forge-services/src/start.rs	59	64	load_record	product	pub	6	2	false
+3868	crates/forge-services/src/start.rs	67	73	save_record	product	pub	7	2	false
+3869	crates/forge-services/src/start.rs	76	78	save_ended	product	pub	3	1	false
+3870	crates/forge-services/src/start.rs	91	93	Starting::spawn	product		3	0	false
+3871	crates/forge-services/src/start.rs	95	98	Starting::stop	product		4	0	false
+3872	crates/forge-services/src/start.rs	100	102	Starting::note	product		3	0	false
+3873	crates/forge-services/src/start.rs	107	116	Starter::of	product	pub	10	3	false
+3874	crates/forge-services/src/start.rs	119	160	Starter::ensure	product	pub	42	0	false
+3875	crates/forge-services/src/start.rs	163	194	Starter::spawn	product		31	0	false
+3876	crates/forge-services/src/start.rs	197	215	Starter::status	product	pub	19	0	false
+3877	crates/forge-services/src/types/client.rs	48	58	TypesError::note	product	pub	11	0	false
+3878	crates/forge-services/src/types/client.rs	62	69	TypesError::from	product		8	0	false
+3879	crates/forge-services/src/types/client.rs	98	100	TypesClient::new	product	pub	3	11	false
+3880	crates/forge-services/src/types/client.rs	102	104	TypesClient::addressed	product		3	4	false
+3881	crates/forge-services/src/types/client.rs	107	118	TypesClient::ask	product	pub	12	0	false
+3882	crates/forge-services/src/types/client.rs	120	122	TypesClient::checked	product		3	8	false
+3883	crates/forge-services/src/types/client.rs	124	134	TypesClient::failure	product		11	1	false
+3884	crates/forge-services/src/types/client.rs	138	141	TypesClient::load	product	pub	4	0	false
+3885	crates/forge-services/src/types/client.rs	144	146	TypesClient::ping	product	pub	3	6	false
+3886	crates/forge-services/src/types/client.rs	149	152	TypesClient::register	product	pub	4	1	false
+3887	crates/forge-services/src/types/client.rs	156	160	TypesClient::hold	product	pub	5	0	false
+3888	crates/forge-services/src/types/client.rs	163	166	TypesClient::unregister	product	pub	4	1	false
+3889	crates/forge-services/src/types/client.rs	169	171	TypesClient::changed	product	pub	3	0	false
+3890	crates/forge-services/src/types/client.rs	175	198	TypesClient::types	product	pub	24	2	false
+3891	crates/forge-services/src/types/client.rs	201	204	TypesClient::diagnostics	product	pub	4	0	false
+3892	crates/forge-services/src/types/client.rs	207	210	TypesClient::served	product	pub	4	0	false
+3893	crates/forge-services/src/types/client.rs	213	215	TypesClient::restart	product	pub	3	0	false
+3894	crates/forge-services/src/types/client.rs	218	222	TypesClient::stop	product	pub	5	0	false
+3895	crates/forge-services/src/types/client.rs	224	232	TypesClient::loading_aware	product		9	2	false
+3896	crates/forge-services/src/types/client.rs	237	249	question	product	pub	13	1	false
+3897	crates/forge-services/src/types/client.rs	252	254	label	product	pub	3	6	false
+3898	crates/forge-services/src/types/client.rs	260	274	ensure	product	pub	15	1	false
+3899	crates/forge-services/src/types/client.rs	278	298	relay	product	pub	21	1	false
+3900	crates/forge-services/src/types/client.rs	301	313	pump	product		13	1	false
+3901	crates/forge-services/src/types/config.rs	122	195	language	product		70	1	false
+3902	crates/forge-services/src/types/config.rs	200	227	render	product		28	2	false
+3903	crates/forge-services/src/types/config.rs	230	232	lone_placeholder	product		3	0	false
+3904	crates/forge-services/src/types/config.rs	235	281	prepare	product	pub	46	0	false
+3905	crates/forge-services/src/types/config.rs	286	298	TypesConfig::instance	product	pub	13	1	false
+3906	crates/forge-services/src/types/diag.rs	8	14	counts	product		7	2	false
+3907	crates/forge-services/src/types/diag.rs	17	19	key	product		3	1	false
+3908	crates/forge-services/src/types/diag.rs	23	40	added	product	pub	18	1	false
+3909	crates/forge-services/src/types/mod.rs	178	180	Response::failed	product	pub(crate)	3	9	false
+3910	crates/forge-services/src/types/running.rs	28	33	Running::new	product	pub	6	2	false
+3911	crates/forge-services/src/types/running.rs	36	39	Running::socket	product	pub	4	3	false
+3912	crates/forge-services/src/types/running.rs	41	48	Running::look_up	product		8	1	false
+3913	crates/forge-services/src/types/running.rs	52	54	Running::root	product		3	0	false
+3914	crates/forge-services/src/types/running.rs	56	58	Running::serving	product		3	0	false
+3915	crates/forge-services/src/types/running.rs	60	66	Running::served	product		7	0	false
+3916	crates/forge-services/src/types/service/connections.rs	83	87	Shared::touch	product	pub(super)	5	5	false
+3917	crates/forge-services/src/types/service/connections.rs	90	124	Shared::status	product	pub(super)	34	0	false
+3918	crates/forge-services/src/types/service/connections.rs	128	142	accept	product	pub(super)	15	1	false
+3919	crates/forge-services/src/types/service/connections.rs	145	180	serve	product		35	1	false
+3920	crates/forge-services/src/types/service/connections.rs	184	214	relay	product		31	1	false
+3921	crates/forge-services/src/types/service/connections.rs	217	221	closed	product		5	0	false
+3922	crates/forge-services/src/types/service/connections.rs	225	271	answer	product		47	2	false
+3923	crates/forge-services/src/types/service/docs.rs	19	27	Docs::open	product	pub(super)	9	0	false
+3924	crates/forge-services/src/types/service/docs.rs	30	37	Docs::change	product	pub(super)	8	1	false
+3925	crates/forge-services/src/types/service/docs.rs	40	50	Docs::release	product	pub(super)	11	0	false
+3926	crates/forge-services/src/types/service/docs.rs	53	55	Docs::of	product	pub(super)	3	0	false
+3927	crates/forge-services/src/types/service/docs.rs	58	60	Docs::all	product	pub(super)	3	0	false
+3928	crates/forge-services/src/types/service/docs.rs	65	78	Doc::apply	product		14	0	false
+3929	crates/forge-services/src/types/service/docs.rs	83	104	offset	product		22	1	false
+3930	crates/forge-services/src/types/service/host.rs	46	48	fingerprint	product	pub	3	3	false
+3931	crates/forge-services/src/types/service/host.rs	53	99	serve	product	pub	47	0	false
+3932	crates/forge-services/src/types/service/host.rs	122	134	Host::run	product		13	0	false
+3933	crates/forge-services/src/types/service/host.rs	138	151	Host::check	product		14	0	false
+3934	crates/forge-services/src/types/service/host.rs	154	204	Host::on_job	product		51	0	false
+3935	crates/forge-services/src/types/service/host.rs	208	254	Host::route	product		47	1	false
+3936	crates/forge-services/src/types/service/host.rs	256	258	Host::label	product		3	0	false
+3937	crates/forge-services/src/types/service/host.rs	261	267	Host::config	product		7	0	false
+3938	crates/forge-services/src/types/service/host.rs	270	272	Host::keys	product		3	0	false
+3939	crates/forge-services/src/types/service/host.rs	275	277	Host::send	product		3	0	false
+3940	crates/forge-services/src/types/service/host.rs	281	309	Host::load	product		29	0	false
+3941	crates/forge-services/src/types/service/host.rs	312	358	Host::sync	product		47	0	false
+3942	crates/forge-services/src/types/service/host.rs	361	386	Host::spawn	product		26	0	false
+3943	crates/forge-services/src/types/service/host.rs	390	405	Host::changed	product		16	0	false
+3944	crates/forge-services/src/types/service/host.rs	408	425	Host::stop_all	product		18	0	false
+3945	crates/forge-services/src/types/service/mod.rs	72	77	Slot::failure	product		6	0	false
+3946	crates/forge-services/src/types/service/mod.rs	94	96	Service::now	product		3	0	false
+3947	crates/forge-services/src/types/service/mod.rs	99	114	Service::run	product		15	0	false
+3948	crates/forge-services/src/types/service/mod.rs	117	156	Service::on_job	product		40	0	false
+3949	crates/forge-services/src/types/service/mod.rs	159	170	Service::start_all	product		12	3	false
+3950	crates/forge-services/src/types/service/mod.rs	172	182	Service::publish	product		11	3	false
+3951	crates/forge-services/src/types/service/mod.rs	184	189	Service::note	product		6	0	false
+3952	crates/forge-services/src/types/service/mod.rs	192	210	Service::server	product		19	0	false
+3953	crates/forge-services/src/types/service/mod.rs	214	238	Service::supervise	product		24	1	false
+3954	crates/forge-services/src/types/service/mod.rs	241	289	Service::start	product		49	0	false
+3955	crates/forge-services/src/types/service/mod.rs	291	298	Service::stop	product		8	0	false
+3956	crates/forge-services/src/types/service/mod.rs	300	310	Service::stop_all	product		11	0	false
+3957	crates/forge-services/src/types/service/mod.rs	312	324	Service::preload_one	product		13	1	false
+3958	crates/forge-services/src/types/service/mod.rs	326	376	Service::handle	product		51	1	false
+3959	crates/forge-services/src/types/service/mod.rs	379	386	Service::not_by	product		8	1	false
+3960	crates/forge-services/src/types/service/mod.rs	388	394	Service::unavailable	product		7	1	false
+3961	crates/forge-services/src/types/service/mod.rs	398	419	Service::changed	product		22	0	false
+3962	crates/forge-services/src/types/service/mod.rs	429	431	SlotRun::spawn	product		3	0	false
+3963	crates/forge-services/src/types/service/mod.rs	433	435	SlotRun::stop	product		3	0	false
+3964	crates/forge-services/src/types/service/mod.rs	437	439	SlotRun::note	product		3	0	false
+3965	crates/forge-services/src/types/service/mod.rs	444	457	asked	product		14	1	false
+3966	crates/forge-services/src/types/service/mod.rs	461	493	types_by_file	product		33	1	false
+3967	crates/forge-services/src/types/service/mod.rs	495	500	server_failure	product		6	1	false
+3968	crates/forge-services/src/types/service/relay.rs	41	43	send	product		3	3	false
+3969	crates/forge-services/src/types/service/relay.rs	46	50	listen	product		5	2	false
+3970	crates/forge-services/src/types/service/relay.rs	54	56	Service::relay_open	product	pub(super)	3	1	false
+3971	crates/forge-services/src/types/service/relay.rs	59	71	Service::relay_gone	product	pub(super)	13	1	false
+3972	crates/forge-services/src/types/service/relay.rs	74	124	Service::relay	product	pub(super)	50	0	false
+3973	crates/forge-services/src/types/service/relay.rs	128	145	Service::initialize	product		18	1	false
+3974	crates/forge-services/src/types/service/relay.rs	148	166	Service::relay_restarted	product	pub(super)	19	1	false
+3975	crates/forge-services/src/types/service/relay.rs	169	171	Service::relayed	product	pub(super)	3	1	false
+3976	crates/forge-services/src/types/service/relay.rs	174	178	Service::show	product		5	0	false
+3977	crates/forge-services/src/types/service/relay.rs	181	183	Service::running	product		3	2	false
+3978	crates/forge-services/src/types/service/relay.rs	186	188	Service::lsp_of	product		3	2	false

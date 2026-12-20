@@ -1,0 +1,249 @@
+{
+ "verdicts": [
+  {
+   "claim": "F0 RACE defect: post-tool/post-tool-types/stop/session-start decide unlocked and replace not_enforced/told/turn from a stale read",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/event.rs:67 `!matches!(self, EventName::PostTool | EventName::PostToolTypes | EventName::Stop | EventName::SessionStart)`; crates/forge-app/src/hook/decide/post.rs:131 `let mut now = told.clone();`; crates/forge-app/src/hook/store.rs:270 `self.write(Item::NotEnforced, told)`",
+   "why": "now is computed from ctx.state (loaded unlocked at hook/mod.rs:126) and written whole with write(), not update(); two concurrent post-tool hooks lose one set. Violates spec 09.107."
+  },
+  {
+   "claim": "F1 RACE defect: notes/hooks.json unlocked read-modify-write; take() read then remove",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/notes.rs:85 `let mut all = self.stored().unwrap_or_default();` ... notes.rs:57 `let notes = self.read(); let _ = std::fs::remove_file(&self.file);`",
+   "why": "No lock anywhere in NoteStore; record is called at hook/mod.rs:105 after answer() returned and the store lock was dropped."
+  },
+  {
+   "claim": "F2 DUP defect: SessionStart starts the type service outside Starter::ensure / Supervisor",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/runtime/types.rs:97-100 `let lock = StartLock::take(...)...; world.proc.spawn_detached(&inv)`; crates/forge-services/src/lifecycle.rs:140 `(State::GaveUp { why }, Event::StartRequested) => ... Effect::Refuse`",
+   "why": "The hook never loads the supervision record, so the GaveUp refusal of the one transition function is bypassed."
+  },
+  {
+   "claim": "F3 RACE defect: supervision record load-step-save without lock; server resets it on exit",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-services/src/start.rs:127 `let mut sup = load_record(place, label);` ... :147 `save_record(place, &sup)?`; crates/forge-services/src/types/service/host.rs:97 `save_ended(place, ...)`",
+   "why": "StartLock is taken only inside spawn (start.rs:163); save_ended writes a fresh Supervisor unconditionally after the socket is released."
+  },
+  {
+   "claim": "F4 RACE defect: PlanCache::store fingerprints inputs re-read at store time",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/cache.rs:432 `plan.key = fingerprint(inputs, &plan.files());` and fingerprint() at :364 reads root files via add_file",
+   "why": "Plan built at planning.rs:198 from earlier reads; key taken later from current files, so a plan of old inputs is keyed fresh on new inputs."
+  },
+  {
+   "claim": "F5 RACE defect: test-projects/<hash> install guarded by an in-process Mutex only",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/pack/install.rs:131-135 `self.installs.lock()...; if !marker.is_file() { ... std::fs::remove_dir_all(&project);`; crates/forge-core/src/world/home.rs:222 `self.cache.join(\"test-projects\")`",
+   "why": "Machine-wide cache dir, no flock; a second forge pack test process deletes and reinstalls concurrently."
+  },
+  {
+   "claim": "F6 RACE defect: run launcher bin/<unit>/<tool> rewritten by truncating fs::write in parallel jobs",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/exec/shell.rs:245 `std::fs::write(path, text)?;`; crates/forge-check/src/run/steps.rs:131 `.par_iter()`",
+   "why": "Only fixes/rewriting/alone-phase jobs run alone (steps.rs:105); other shell jobs of one unit share the launcher path and truncate it while another may exec it."
+  },
+  {
+   "claim": "F7 RACE defect: Unstaged::set_aside exists-then-write of .git/<PATCH>",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/writes.rs:36 `if path.exists() { return Err(left_behind()); }` ... :43 `std::fs::write(&path, &patch)`",
+   "why": "Check-then-act with no create_new or lock; concurrent staged runs overwrite one patch."
+  },
+  {
+   "claim": "F8 RACE defect: machine-wide <cache>/path pruned to the current catalog's pins",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/provision/path.rs:25 `prune_path_root(&self.home.path_root(), &keep);` and :78 `fs::remove_dir_all(&p)`; called at provision.rs:669 after every install pass",
+   "why": "Catalog depends on the Forge version and the project's packs; another repository's links are relinked/removed. Spec 06.100 states the prune but not across repositories."
+  },
+  {
+   "claim": "F9 RACE defect: MCP server home settings per tool machine-wide, rewritten with this project's languages",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/servers.rs:222 `home: self.world.home.server_home(&tool.id)`; crates/forge-services/src/mcp/mod.rs:181 `let before = std::fs::read_to_string(path)...; write_atomic(path, ...)`",
+   "why": "Settings section holds the languages holding in one project (servers.rs:215) but the file is shared by all repositories' sessions."
+  },
+  {
+   "claim": "F13 DRIFT: state file paths named where used, not in Home",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/exec.rs:44 `repo_state_dir(&repo).join(\"launch.json\")`; crates/forge-app/src/activate.rs:109 `.join(\"activation.json\")`; crates/forge-services/src/server.rs:91 `state.join(format!(\"{stem}.supervision.json\"))`; crates/forge-tools/src/provision.rs:408",
+   "why": "ARCHITECTURE.md:44 gives forge-core 'the cache and state paths'; Home has accessors for others (verdicts_log, memory_file) but not these."
+  },
+  {
+   "claim": "F14 DR9 drift: exec::plan_key second reader of the plan cache file",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/exec.rs:67-69 `plan_cache_dir(Some(repo)).join(\"project.json\"); let plan: serde_json::Value = read_json(&file)...; plan.get(\"key\")`",
+   "why": "PlanCache::in_dir (cache.rs:406) owns the name and type; DR9 line 88 'one reader per on-disk format'."
+  },
+  {
+   "claim": "F15 DUP drift: MemoryFile::keep re-implements write_atomic; symlink atomic replacement twice",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-model/src/ports.rs:110 `dir.join(format!(\".memory.{}\", std::process::id()))` ... `std::fs::rename(&aside, &self.path)`; crates/forge-services/src/socket.rs:39 `at.with_extension(format!(\"link-{}\", ...))`; crates/forge-tools/src/provision/path.rs:44 `tempfile::Builder::new().make_in(...)`",
+   "why": "Same question (replace a file/link atomically) answered three ways; write_atomic at crates/forge-core/src/fs.rs:34."
+  },
+  {
+   "claim": "F16 RACE defect: forge.yaml rewritten with truncating fs::write; served formats and action restores too",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/forge_yaml.rs:138 `std::fs::write(path, text)`; crates/forge-tools/src/served.rs:130 `std::fs::write(path, text).ok()?`; crates/forge-check/src/exec/action.rs:238 `let _ = std::fs::write(root.join(path), b);`",
+   "why": "forge.yaml is read by every hook (cache fingerprint, configs); a reader during truncate+write sees an empty/partial file."
+  },
+  {
+   "claim": "F19 DUP drift: three holders of Mutex<ToolTable> around bind",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/tools.rs:53 `table: Mutex<ToolTable>`; crates/forge-app/src/pipeline.rs:242 `pub(crate) table: Mutex<ToolTable>` with :251 lock+bind; crates/forge-app/src/audit.rs:70 `table: Mutex<ToolTable>`",
+   "why": "Same lock-then-bind wrapper in three structs."
+  },
+  {
+   "claim": "F20 DR10 drift: ReviewState built inline at four sites",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/decide/agents.rs:53 `ReviewState::Closing { agent: agent.clone() }`, :68, :123; crates/forge-app/src/hook/decide/ask.rs:89 `ReviewState::Waiting { since: ctx.fixed.now }`",
+   "why": "ARCHITECTURE.md:89 DR10 names Review explicitly; no transition fn exists on ReviewState."
+  },
+  {
+   "claim": "F21 DR10 drift: Run lifecycle procedural; runs/ never swept",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/scratch.rs:16 `repo_state.join(\"runs\").join(id)`, :28 Drop removes only own dir; `grep '\"runs\"'` finds only scratch.rs",
+   "why": "No Run state enum (only `pub enum Run {}` in packs condition, unrelated); a killed run leaks its scratch."
+  },
+  {
+   "claim": "F22 DUP drift: three install lifecycles",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/provision.rs:473 `lock.lock()`; crates/forge-launcher/src/download.rs:78 `lock.lock()`/:87 try_lock; crates/forge-app/src/pack/install.rs:131 in-process mutex + marker",
+   "why": "Three disciplines for complete-or-absent install; InstallState (provision.rs:97) is only observed."
+  },
+  {
+   "claim": "F25 DUP drift: four append helpers with differing mode",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/runtime/effects.rs:29 `OpenOptions::new().create(true).append(true).open(path)` + writeln per line; crates/forge-capabilities/src/log.rs:91 `.append(true).mode(FILE_MODE)` one write_all; crates/forge-services/src/server.rs:125; crates/forge-core/src/world/debug.rs:16",
+   "why": "Difference stated holds: verdicts.log gets umask mode, capability log 0600."
+  },
+  {
+   "claim": "F12 RACE smell: launch.json/activation.json unlocked RMW",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/exec.rs:45 `let mut kept: Launches = read_json(&file)...` :61 `write_json(&file, &kept)`",
+   "why": "launch.json is a map RMW; activation.json is a whole-value replace (activate.rs:116), so only launch.json loses entries; smell stands."
+  },
+  {
+   "claim": "F18 RACE smell: SessionStart sweep removes other stores without their lock",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/runtime/effects.rs:125-129 `last_touched(&p)... let _ = std::fs::remove_dir_all(&p);`",
+   "why": "No StoreLock taken on p."
+  },
+  {
+   "claim": "F24 RACE smell: call_dir name not injective",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/exec/action/tool.rs:96 `format!(\"{owner}-{}-{}-{}\", job.unit.dir.replace('/', \"-\"), call.tool, call.op)`",
+   "why": "ts/eslint + unit react-app and ts/eslint-react + unit app both yield ts-eslint-react-app-eslint-lint; the companion name at code.rs:140 has the same scheme."
+  },
+  {
+   "claim": "F10 RACE smell: tool-versions.json written whole without lock",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/versions.rs:137-144 `let Ok(st) = self.stored.lock() else { return }; ... let _ = write_atomic(&self.file, &bytes);`",
+   "why": "Mutex is in-process only; no re-read before write."
+  },
+  {
+   "claim": "item 31 fine: <cache>/launch/<tool> launchers",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/exec.rs:102-106 identical content skipped, `write_atomic_mode(..., Mode::Set(0o755))`",
+   "why": "Scripts embed ctx.exe which can differ by Forge version, but every binary runs the version launcher first (crates/forge-launcher/src/lib.rs:1), so the pinned version is reached anyway."
+  },
+  {
+   "claim": "item 18/103 fine: tools/failures.json under .failures.lock",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/provision.rs:423-437 `File::create(dir.join(\".failures.lock\"))`, `lock.lock()`, re-read `self.failures()` under it, write_atomic",
+   "why": "Locked RMW with re-read."
+  },
+  {
+   "claim": "item 28 fine: tool cache install under per-version flock",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/provision.rs:471-477 `lock.lock()...; if let Some(exe) = self.complete(pin, &dir) { return Ok(exe); }`",
+   "why": "Cross-process lock with re-check."
+  },
+  {
+   "claim": "item 25 fine: facts/git-exe",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/world/git.rs:90 `let _ = write_atomic(&self.0.fact, ...)`",
+   "why": "Idempotent atomic cache."
+  },
+  {
+   "claim": "item 9 fine: capabilities.log",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-capabilities/src/log.rs:91-93 `.append(true).mode(FILE_MODE)` one `write_all(text)`",
+   "why": "O_APPEND single write per batch."
+  },
+  {
+   "claim": "item 2 fine: turn base copies",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/event.rs:67 prompt is a locking event",
+   "why": "Written while the store lock is held."
+  },
+  {
+   "claim": "item 46 fine: self-update binary replacement",
+   "verdict": "refuted",
+   "evidence": "crates/forge-app/src/self_update.rs:85-87 `let temp = installed.with_extension(\"update\"); std::fs::copy(&binary, &temp)...; std::fs::rename(&temp, &installed)`",
+   "why": "The copy+rename happens after background_download returned and its release lock was dropped; the temp name is fixed, so two concurrent `forge self update` runs (second finds the release already installed) truncate/write the same temp and one may rename a partial copy over the installed binary. Missed RACE smell (below)."
+  },
+  {
+   "claim": "items 1/16/102/103 fine individually: lock files",
+   "verdict": "refuted",
+   "evidence": "crates/forge-core/src/release.rs:41 `pub fn lock_file`; crates/forge-services/src/lock.rs:23 `File::options().create(true).truncate(false).write(true).open(path)`; crates/forge-app/src/hook/store.rs:185 same; crates/forge-tools/src/provision.rs:423 `File::create(...)`",
+   "why": "Each lock is sound, but opening a lock file is implemented four times beside the owner release::lock_file: missed DUP drift (below)."
+  },
+  {
+   "claim": "items 53/55/56 fine: proc threads",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/world/proc.rs:405 `thread::spawn(move || { let _ = child.wait(); })`; :330 stdin writer",
+   "why": "Thread-local ownership of child/pipe; nothing shared."
+  },
+  {
+   "claim": "items 79/80/97/91/72 fine: process-local primitives",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-cli/src/terminal.rs:15 `static HELD: Mutex<Option<Vec<Held>>>`; crates/forge-core/src/glob.rs:77 COMPILED; crates/forge-tools/src/resolve.rs:270 per_run; crates/forge-services/src/types/running.rs:23 units; crates/forge-app/src/pack/mod.rs:143 gate RwLock",
+   "why": "In-process memo/caches, no on-disk state; a second process having its own is correct."
+  },
+  {
+   "claim": "item 69 fine: audit names AtomicUsize",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/audit.rs:234 `format!(\"forge_audit_{}_{}{ext}\", std::process::id(), self.names.fetch_add(1, Ordering::Relaxed))`",
+   "why": "pid + counter is unique across processes."
+  },
+  {
+   "claim": "missed items (no verdict in closer list): runs/<id>/base-tree, Job::Ask gone AtomicBool, Live triggers OnceCell, BaseTreeCell OnceCell, new_deps EMPTY LazyLock",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/base_tree.rs:150 `std::fs::remove_dir_all(dest)` with dest = exec.scratch.join(\"base-tree\") (run/base.rs:126); crates/forge-services/src/types/service/connections.rs:254 `let gone = Arc::new(AtomicBool::new(false))`; crates/forge-app/src/hook/runtime/mod.rs:76 `triggers: OnceCell<...>`; crates/forge-extensions/src/supply_chain/new_deps/mod.rs:182 `static EMPTY: LazyLock<Map>`",
+   "why": "Judged fine: base-tree is per-run scratch built once through a non-Sync OnceCell (compiler forbids parallel use); gone is an in-process cancel flag; the others are process-local memos."
+  }
+ ],
+ "missed": [
+  {
+   "code": "RACE",
+   "family": "apply-writing",
+   "concept": "replacing the installed forge binary",
+   "at": "crates/forge-app/src/self_update.rs:85",
+   "others": [
+    "crates/forge-core/src/fs.rs:34",
+    "crates/forge-launcher/src/download.rs:87"
+   ],
+   "what": "forge self update copies the release to a fixed temp name <exe>.update with a truncating fs::copy and renames it, outside the release lock (released when background_download returns) and not through write_atomic; two concurrent self updates write the same temp and one can rename a partial copy over the installed binary.",
+   "evidence": "let temp = installed.with_extension(\"update\"); std::fs::copy(&binary, &temp)...; std::fs::rename(&temp, &installed)",
+   "severity": "smell",
+   "input": "Two terminals run `forge self update` to an already-downloaded version: both get Fetched::Installed, A's copy is truncated by B's copy mid-write and A renames the partial file over the installed binary.",
+   "verdict": "confirmed",
+   "gap": "G12"
+  },
+  {
+   "code": "DUP",
+   "family": "paths-files",
+   "concept": "lock file opened for flock",
+   "at": "crates/forge-services/src/lock.rs:23",
+   "others": [
+    "crates/forge-core/src/release.rs:41",
+    "crates/forge-app/src/hook/store.rs:185",
+    "crates/forge-tools/src/provision.rs:423"
+   ],
+   "what": "Opening a lock file (create dir, create without truncate, write) is implemented four times beside the owner forge_core::release::lock_file; the failure-memory one uses File::create (truncating). Same answer today for locking purposes, nothing keeps them so.",
+   "evidence": "File::options().create(true).truncate(false).write(true).open(path)  /  OpenOptions::new().create(true).truncate(false).write(true).open(path)  /  File::create(dir.join(\".failures.lock\"))",
+   "severity": "drift",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G12"
+  }
+ ]
+}

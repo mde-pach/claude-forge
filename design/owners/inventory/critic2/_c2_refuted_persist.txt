@@ -1,0 +1,57 @@
+refuted F claims 24 records still sourced from them 9
+== g01 F73 | F73 DUP defect catalogue::dir_of without trailing-slash trim
+   WHY The copy is real (drift), but no file path ends with '/', so dir_of("src/lib/") is not a product input and nothing observable goes wrong: drift, not a defect.
+   REC directory of a relative path
+     F ('DUP', 'drift', 'crates/forge-check/src/catalogue.rs:67', "forge-check's catalogue::dir_of copies forge-core relpath::dir_of without the trailing-slash trim. forge-app i")
+     F ('DUP', 'drift', 'crates/forge-core/src/relpath.rs:69', 'Four more functions or inline expressions decide the directory of a repository path. None of them trims a trai')
+     F ('DUP', 'drift', 'crates/forge-model/src/files.rs:231', "Three dirname functions; relpath::dir_of ignores a trailing '/', the other two do not.")
+== g01 F106 | F106 DUP defect served normal drops a leading '..'
+   WHY normal() is only given cwd.join(f), an absolute path, where popping at '/' is what normalize_lexically does too. The function-level copy is real (drift), but no input shows a defect.
+   REC lexical normal form of a path
+     F ('DUP', 'defect', 'crates/forge-core/src/relpath.rs:50', 'served.rs normal() re-implements lexical normalisation and pops on `..` even when there is nothing to pop, so ')
+     F ('DUP', 'drift', 'crates/forge-tools/src/served.rs:138', 'served::normal is a copy of relpath::normalize_lexically, and `in_repo` (normal + strip_prefix) of relpath::re')
+== g01 F187 | F187 DUP defect 'under' predicate in six places, equal answered differently
+   WHY Two questions are merged (at-or-under vs strictly-below), and Units::of_path takes file paths while unit_of takes directories. No input shows a wrong answer: drift within each question, not a defect.
+   REC whether a path is at or under a directory
+     F ('DUP', 'drift', 'crates/forge-guard/src/decider/discard.rs:56', "Four inline copies of 'path is dir or below it'; forge-core relpath has no owner.")
+     F ('DUP', 'drift', 'crates/forge-tools/src/served.rs:153', 'The same `d.is_empty() || p.starts_with(d/)` predicate is written in six places with no owner in forge-core re')
+     F ('DUP', 'smell', 'crates/forge-apply/src/place.rs:74', "The 'at or under' test is written in at least six places across crates; forge-core relpath has no owner for it")
+== g02 F21 | F21 input: setup.cfg `xfail_strict = yes ` with a trailing space -> key_true off
+   WHY INI values are trimmed by forge-core's Ini, so key_true sees "yes" -> on. The difference needs a TOML string (`xfail_strict = " yes"`), or a TOML integer 1 (truthy off, key_true on).
+   REC whether a value reads as on
+     F ('DUP', 'drift', 'crates/forge-check/src/exec/keys/doc.rs:38', "Same truthy word list in an extension. | Two truthy readers with the same word set; the engine's trims and acc")
+     F ('DUP', 'drift', 'crates/forge-extensions/src/python/pytest_settings/file.rs:74', "Two truthy readers with the same word set; the engine's trims and accepts JSON booleans, key_true does neither")
+== g02 F34 | F34 input: shell {setting.timeout} of settings {timeout: 30.0} gives "30.0"
+   WHY A YAML 30.0 is the integer 30, so shell.rs prints "30", the same as keypath::text. Only a float from TOML/JSON (not a forge.yaml setting) shows the difference.
+   REC text of a JSON value
+     F ('DUP', 'defect', 'crates/forge-core/src/keypath.rs:11', 'Five other functions decide the text of a JSON value and give different answers. keys.rs setup_values turns th')
+     F ('VIS', 'smell', 'crates/forge-tools/src/read/json.rs:26', '`text` is pub but has no caller outside forge-tools (workspace grep); pub(crate) suffices (unreachable_pub, DR')
+     F ('DUP', 'smell', 'crates/forge-tools/src/config/dialect.rs:333', 'JSON text of a value written four ways with three error fallbacks ("", compact text, Unwritable).')
+     F ('ERR', 'smell', 'crates/forge-tools/src/config/dialect.rs:333', 'json_text turns a serialisation error into an empty string written as an include value.')
+     F ('DUP', 'drift', 'crates/forge-apply/src/setup/edit.rs:135', 'Copies of \'a JSON value as text\'. forge-core keypath::text renders null as "" and whole floats without fractio')
+     F ('DUP', 'smell', 'crates/forge-check/src/exec/pattern.rs:24', 'Identical function in forge-tools.')
+     F ('VIS', 'smell', 'crates/forge-check/src/exec/keys/doc.rs:19', 'value as the agent reads it')
+     F ('DUP', 'drift', 'crates/forge-check/src/exec/keys/ops.rs:137', "A value's texts are taken three ways: Object -> its keys (has_any), -> nothing (names_of), -> its JSON (fill).")
+     F ('DUP', 'drift', 'crates/forge-check/src/exec/keys.rs:166', 'keypath::text is the owner; local closures and scalar() re-do it with different number and null handling.')
+     F ('DUP', 'drift', 'crates/forge-ecosystems/src/lsp.rs:307', 'as_array is a byte-for-byte copy of forge_sdk::lsp::list (doc comment included), although the crate already im')
+     F ('DUP', 'drift', 'crates/forge-tools/src/read/json.rs:26', 'read::json::text and keypath::text answer the same question differently.')
+     F ('DUP', 'drift', 'crates/forge-apply/src/setup/edit.rs:55', 'A JSON value is written as YAML/JSON text by serde_json in several writers with different error fallbacks (to_')
+     F ('DUP', 'defect', 'crates/forge-model/src/roles/source.rs:62', "roles::source items() is a further copy of 'text of a JSON value': it renders numbers with serde's to_string, ")
+== g02 F40 | F40 input: CRLF continuation gives one record for nonroot, two for the engine
+   WHY str::lines strips the \r before a \n, so `\\[ \t]*$` matches; both give one record.
+   REC logical records of a Dockerfile
+     F ('DOC', 'smell', 'crates/forge-extensions/src/docker/nonroot.rs:108', 'Correction to the p09 row: CRLF does not make the two record readers differ (str::lines strips the trailing \\r')
+     F ('DUP', 'drift', 'crates/forge-extensions/src/docker/nonroot.rs:108', 'docker-nonroot re-reads Dockerfile records (continuations, comments, FROM stages) with its own regexes while t')
+== g02 F58 | F58 input: comment line `// import from ./.forge/tools/eslint.config.mjs` is dropped
+   WHY A trimmed `// import ...` does not start with "import " and has no require(, so imports() is false for it.
+   REC include paths a config names
+     F ('DUP', 'drift', 'crates/forge-tools/src/config/dialect.rs:711', 'imports() decides by text (starts_with import / contains require( and the path) while import_paths uses the sy')
+     F ('ERR', 'smell', 'crates/forge-tools/src/config/mod.rs:596', 'Dialect errors become an empty include list / no replaced-key warning.')
+     F ('DEAD', 'smell', 'crates/forge-tools/src/config/mod.rs:588', 'forge_tools::config::includes_of is pub and called by nothing in the workspace (no caller in any crate, tests ')
+== g02 F37 | F37 DEAD Ini::get only called by forge-core tests
+   WHY Ini::get has two product callers.
+   REC value of an ini key
+     F ('DEAD', 'smell', 'crates/forge-core/src/ini.rs:91', "Ini::get is called only by forge-core's own tests.")
+== g02 F93 | F93 VIS config::holds no caller outside forge-tools
+   WHY It has an outside caller; pub is needed.
+   REC whether a config value holds what Forge recorded

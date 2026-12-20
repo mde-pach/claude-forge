@@ -1,0 +1,166 @@
+{
+ "verdicts": [
+  {
+   "claim": "Completeness: every top-level pub item (fn/struct/enum/trait/type/const/static/mod/use) of the 15 library crates has a verdict row",
+   "verdict": "confirmed",
+   "evidence": "scripts c08v_enum2.py/c08v_enum3.py over crates/*/src (non-test code): 1837 rows; every top-level pub item resolved to a row by file:line, intermediate re-export or root re-export, except 5",
+   "why": "The 5 unlisted are pub types in private modules reachable only through public fields, never nameable: crates/forge-app/src/hook/review.rs:87 `pub enum Attendance` (via Settings.attendance), crates/forge-check/src/policy.rs:22 `pub enum Judged` and :32 `pub enum TestEdits` (via RunPolicy.judged/test_edits; RunPolicy itself unused outside), crates/forge-guard/src/decider/package.rs:40 `pub enum Source` (via Install.source), crates/forge-model/src/plan.rs:141 `pub struct SpanMiss` (via Inactivity::OutsideSpan). Judged myself: each follows its container (no own finding)."
+  },
+  {
+   "claim": "Completeness: associated items (pub methods/consts of pub types) are in the surface",
+   "verdict": "refuted",
+   "evidence": "awk count of `^    pub (const )?fn` in non-test src: forge-core 214, forge-packs 168, forge-model 139, forge-tools 87, forge-sdk 74, forge-apply 53, forge-services 48, forge-capabilities 40, forge-check 33, forge-guard 33, forge-app 20, forge-launcher 5, forge-tests 255",
+   "why": "About 1,170 pub methods were never given rows. The task item is 'pub items of pub modules reachable'; methods of a used type are reachable and several are the actual VIS cause (see missed): crates/forge-capabilities/src/triggers.rs:206 `pub fn fire(...) -> Fired` is called only at crates/forge-capabilities/src/session.rs:125; crates/forge-packs/src/model/support.rs:532 `pub fn code_places` only at crates/forge-packs/src/load/items/enforce.rs:124."
+  },
+  {
+   "claim": "unused / unused-reexport verdicts (399 items) hold",
+   "verdict": "confirmed",
+   "evidence": "c08v_grep.py: name hits in crates that mention the defining crate for 119 of them; c08v_use.py resolved each hit (use trees, qualified paths, module aliases)",
+   "why": "Every hit was another item with the same name (e.g. forge-cli/src/terminal.rs:6 imports forge_app::port::Terminal, not hook::Terminal; forge-check sets.rs:8 imports model::files::Content, not source::Content; forge-app/src/wiring.rs:16 imports model::environment::Installed) or the module path of a root re-export (forge-model/src/eval.rs:15 `use forge_packs::model::condition::{Atom, Condition, EvalTime, Node, Time}`). Glob imports (forge_tests::fixtures::*, gg::*, report::*) were checked: the 30 forge_tests unused names occur in no test file. Exceptions below for items needed by public fields."
+  },
+  {
+   "claim": "used / signature-only verdicts, sample of 358 (1 in 4, seed 8)",
+   "verdict": "confirmed",
+   "evidence": "script: example user file named in `why` contains the name, or via re-export; signature-only container has verdict used/signature-only",
+   "why": "0 wrong verdicts; 1 wrong example file (forge_tests::record cites s09_session/start.rs, real users crates/forge-tests/tests/forge/s10_apply.rs:21 `use forge_tests::record::{record_entries, record_table, recorded_files};`)."
+  },
+  {
+   "claim": "VIS crates/forge-packs/src/model/files.rs:193: model::files::Block and model::files::Names are named by no other crate and should be pub(crate)",
+   "verdict": "refuted",
+   "evidence": "crates/forge-packs/src/model/files.rs:431 `pub names: Names,` (in Related, used by forge-check); crates/forge-check/src/exec/files/related.rs:68 `let names = t.names.names(&now, base.as_deref());`; crates/forge-packs/src/model/files.rs:171 `pub blocks: Option<Vec<Block>>,` (Compare); crates/forge-check/src/exec/files/sets.rs:135 `match c.blocks.iter().flatten().find(|b| b.from.is_match(l))`",
+   "why": "Both types are used by forge-check through fields and methods of used types without being named; they must stay pub. The closer's own row for NameSource says 'exposed through the public signature of `Names`, which other crates use', contradicting its 'unused' for Names."
+  },
+  {
+   "claim": "VIS crates/forge-packs/src/model/data.rs:44: Comments, Installed, TestBlock should be pub(crate)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/data.rs:207 macro `pub $field: BTreeMap<String, $ty>` gives EngineData `comments: ... Comments` and `test_blocks: ... Vec<TestBlock>`; data.rs:69 `pub installed: Installed,` in HookManager",
+   "why": "No other crate reads those fields (grep test_blocks/.comments/.installed outside forge-packs: only forge-check's own Comments type), so the finding holds, but the fix must also make EngineData.comments, EngineData.test_blocks and HookManager.installed pub(crate), otherwise private_interfaces fires. The closer's signature scan missed the macro-generated fields."
+  },
+  {
+   "claim": "VIS crates/forge-capabilities/src/triggers.rs:42: DotPath, Request, TriggerMemory, Fired should be pub(crate)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-capabilities/src/triggers.rs:206 `pub fn fire(&self, call: &HookCall<'_>, memory: &TriggerMemory) -> Fired {`; only caller crates/forge-capabilities/src/session.rs:125",
+   "why": "Holds, but Triggers (used by forge-app) exposes them through the pub method fire; fire must become pub(crate) first."
+  },
+  {
+   "claim": "VIS crates/forge-sdk/src/action.rs:22 (CheckFn), ecosystem.rs:37 (FormFn, LockReaderFn, PrepareFn, ProbeFn, WriteDepsFn), sandbox.rs:27 (SandboxValueFn), setup.rs:85 (SetupActionFn) should be pub(crate)",
+   "verdict": "refuted",
+   "evidence": "crates/forge-sdk/src/registry.rs:71 `contracts!( Check => CheckFn, Form => FormFn, ...` makes each the `Contract::Code` of a public kind; registry.rs:179 `pub fn add<K: Contract>(&mut self, name: &str, code: K::Code)`; crates/forge-sdk/src/lib.rs:8 doc table `| check | [action::CheckFn]: ...`",
+   "why": "These aliases are the documented per-kind contract of the SDK that pack code (forge-extensions, forge-ecosystems) writes against (INV5); extensions pass closures that coerce to K::Code, so they need not name them. Narrowing them breaks the lib.rs doc table links and hides the contract from pack authors. Not a VIS defect. (action::schemas in the same finding is a separate item and stays confirmed.)"
+  },
+  {
+   "claim": "VIS crates/forge-packs/src/lib.rs:24: root re-exports FileRef, Atom, Condition, EvalTime, Node, Plan, Run, Site unused",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-model/src/eval.rs:15 `use forge_packs::model::condition::{Atom, Condition, EvalTime, Node, Time};`; crates/forge-model/src/lib.rs:11 doc `[`Condition`](forge_packs::Condition)`",
+   "why": "Every user takes the module path; the only use of the root path is an intra-doc link, which must change with the fix."
+  },
+  {
+   "claim": "VIS other smells (sample of the 108, every one cross-checked by the unused grep above)",
+   "verdict": "confirmed",
+   "evidence": "see unused/unused-reexport claim",
+   "why": "Spot-read: crates/forge-app/src/check.rs:56 agent_may_run, crates/forge-services/src/socket.rs:22, crates/forge-tests/src/paths.rs:31, crates/forge-ecosystems/src/lib.rs:18, crates/forge-launcher/src/lib.rs:28: no external user."
+  },
+  {
+   "claim": "DEAD crates/forge-tools/src/config/mod.rs:588 includes_of",
+   "verdict": "confirmed",
+   "evidence": "grep -rnw includes_of crates: only the definition and the private method crates/forge-apply/src/diff/includes.rs:33",
+   "why": "No caller."
+  },
+  {
+   "claim": "NAME `Area`: different items exported under the same name across crates",
+   "verdict": "refuted",
+   "evidence": "crates/forge-check/src/policy.rs:9 `pub use forge_sdk::action::{Area, Downloads, Trigger};`",
+   "why": "forge_check/forge_app's `Area` is a re-export of the very item it is compared with; the tool could not resolve re-exports from private modules ('outside the public modules'). For Level, forge-cli renames it (`Level as HookLevel`, crates/forge-cli/src/main.rs:20) because of its own crate::cli::Level, a bin-local type, not a second export."
+  },
+  {
+   "claim": "NAME `Downloads`: different items exported under the same name across crates",
+   "verdict": "refuted",
+   "evidence": "crates/forge-check/src/policy.rs:9 `pub use forge_sdk::action::{Area, Downloads, Trigger};`",
+   "why": "forge_check/forge_app's `Downloads` is a re-export of the very item it is compared with; the tool could not resolve re-exports from private modules ('outside the public modules'). For Level, forge-cli renames it (`Level as HookLevel`, crates/forge-cli/src/main.rs:20) because of its own crate::cli::Level, a bin-local type, not a second export."
+  },
+  {
+   "claim": "NAME `Level`: different items exported under the same name across crates",
+   "verdict": "refuted",
+   "evidence": "crates/forge-app/src/hook/scope.rs:11 `pub use forge_packs::model::items::Level;`",
+   "why": "forge_check/forge_app's `Level` is a re-export of the very item it is compared with; the tool could not resolve re-exports from private modules ('outside the public modules'). For Level, forge-cli renames it (`Level as HookLevel`, crates/forge-cli/src/main.rs:20) because of its own crate::cli::Level, a bin-local type, not a second export."
+  },
+  {
+   "claim": "NAME `Step`: different items exported under the same name across crates",
+   "verdict": "refuted",
+   "evidence": "crates/forge-check/src/policy.rs:8 `pub use forge_packs::model::items::Step;`",
+   "why": "forge_check/forge_app's `Step` is a re-export of the very item it is compared with; the tool could not resolve re-exports from private modules ('outside the public modules'). For Step, the remaining pair items::Step vs role_config::Step is inside forge-packs only, not across crates."
+  },
+  {
+   "claim": "NAME `Base` across crates",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/change.rs:10 `pub use forge_sdk::action::{Base, Change};`",
+   "why": "forge_check::Base is forge_sdk::action::Base; forge_packs::model::environment::Base (struct) stays a different item, so the finding holds with 2 crates, not 3. The finding's text overcounts."
+  },
+  {
+   "claim": "NAME `Change` across crates",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/change.rs:10 `pub use forge_sdk::action::{Base, Change};`",
+   "why": "forge_check::Change = forge_sdk Change; forge_apply::change::Change is different: holds with 2 crates, not 3. The finding's text overcounts."
+  },
+  {
+   "claim": "NAME `Trigger` across crates",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/policy.rs:9",
+   "why": "forge_check::Trigger = forge_sdk Trigger; forge_capabilities::triggers::Trigger differs: holds with 2 crates. The finding's text overcounts."
+  },
+  {
+   "claim": "NAME `Decision` across crates",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-guard/src/answer.rs:7 `pub use forge_packs::model::items::Decision;`",
+   "why": "forge_guard::Decision = forge_packs items::Decision; capabilities/launcher/packs project::Decision still differ: holds, 4 crates, not 5. The finding's text overcounts."
+  }
+ ],
+ "missed": [
+  {
+   "code": "VIS",
+   "family": "capabilities",
+   "concept": "public surface of forge-capabilities",
+   "at": "crates/forge-capabilities/src/triggers.rs:206",
+   "others": [
+    "crates/forge-capabilities/src/session.rs:125"
+   ],
+   "what": "Triggers::fire is pub on a type other crates use but is called only inside forge-capabilities; it is what keeps TriggerMemory and Fired public. The pub methods (~1,170) of the public surface were never inventoried by c08.",
+   "evidence": "pub fn fire(&self, call: &HookCall<'_>, memory: &TriggerMemory) -> Fired {",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G8"
+  },
+  {
+   "code": "VIS",
+   "family": "packs-loading-model",
+   "concept": "public surface of forge-packs",
+   "at": "crates/forge-packs/src/model/support.rs:532",
+   "others": [
+    "crates/forge-packs/src/load/items/enforce.rs:124"
+   ],
+   "what": "Tool::code_places is pub but called only inside forge-packs; it is what keeps CodePlaces public (the c08 VIS finding at support.rs:313 cannot be applied without it).",
+   "evidence": "pub fn code_places(&self) -> CodePlaces {",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G8"
+  },
+  {
+   "code": "VIS",
+   "family": "packs-loading-model",
+   "concept": "public surface of forge-packs",
+   "at": "crates/forge-packs/src/model/data.rs:207",
+   "others": [
+    "crates/forge-packs/src/model/data.rs:69",
+    "crates/forge-packs/src/model/data.rs:262"
+   ],
+   "what": "EngineData's macro-generated pub fields comments and test_blocks, and HookManager.installed, are read by no other crate (other crates use comment_prefixes); they force Comments, TestBlock and data::Installed to stay pub.",
+   "evidence": "$($(#[$doc])* pub $field: BTreeMap<String, $ty>,)+",
+   "severity": "smell",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G8"
+  }
+ ]
+}

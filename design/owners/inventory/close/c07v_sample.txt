@@ -1,0 +1,66 @@
+crates/forge-cli/src/main.rs:275 || stdin unreadable -> empty input -> hook::run parses no envelope and answers NoOpinion (hook/mod.rs:90): the hook contract is fail-open, so this is the intended 
+crates/forge-cli/src/internal.rs:48 || any error locating the repository (no git, no cwd, not in a repository) -> bundled packs only; forge internal is documented to work outside a repository
+crates/forge-cli/src/tour.rs:408 || position/max/first fallback on an empty or no-match search: the documented answer for 'none found', not an error
+crates/forge-cli/src/tour.rs:709 || best-effort terminal/stdout/stderr write or terminal mode restore: nothing to report a failed write to
+crates/forge-cli/src/terminal.rs:73 || best-effort terminal/stdout/stderr write or terminal mode restore: nothing to report a failed write to
+crates/forge-cli/src/terminal.rs:153 || tcsetattr best effort around a secret prompt: tcgetattr succeeded on the same tty just before; a failure only leaves echo on
+crates/forge-check/src/run.rs:225 || the branch coverage Err is not dropped: run.rs:236-239 turns it into branch_stood_in's note 'compared with ... instead of the branch's start: {why}'
+crates/forge-check/src/exec/filter.rs:34 || documented contract of format_copy (filter.rs:1-3, 08.13): a filter that cannot run gives None and the plain comparison applies
+crates/forge-check/src/exec/files/related.rs:58 || optional wire/model field or map entry absent: the default is the documented meaning of absence, not an error
+crates/forge-check/src/exec/files/related.rs:114 || flatten of Option/iterator of Option/Result-free collections: absence contributes nothing; no error is involved
+crates/forge-check/src/exec/files/forbidden.rs:103 || no metadata (file gone) -> no size -> not over the limit; legit
+crates/forge-check/src/exec/keys/ops/requirements.rs:32 || Regex::new of a constant pattern cannot fail; .ok()? is unreachable (the per-call compile is a PERF smell, recorded separately)
+crates/forge-check/src/exec/keys/ops/requirements.rs:84 || a string that is not a number: with durations read as a duration, else no value; documented
+crates/forge-capabilities/src/triggers.rs:181 || flatten of Option/iterator of Option/Result-free collections: absence contributes nothing; no error is involved; triggers.rs:181 is inside a load check that err
+crates/forge-check/src/exec/shell.rs:118 || constant regexes (location_line/file_line): compile and match errors are unreachable for these fixed patterns
+crates/forge-check/src/exec/shell.rs:142 || optional wire/model field or map entry absent: the default is the documented meaning of absence, not an error
+crates/forge-check/src/exec/astgrep.rs:89 || split/strip/rsplit fallback: the iterator always yields a first item or the unstripped text is the intended value; no error is possible; integer conversion that
+crates/forge-check/src/exec/action/tool.rs:78 || position/max/first fallback on an empty or no-match search: the documented answer for 'none found', not an error
+crates/forge-check/src/exec/action/tool.rs:218 || flatten of Option/iterator of Option/Result-free collections: absence contributes nothing; no error is involved
+crates/forge-capabilities/src/select.rs:79 || flatten of Option/iterator of Option/Result-free collections: absence contributes nothing; no error is involved
+crates/forge-check/src/exec/files/pair.rs:140 || optional wire/model field or map entry absent: the default is the documented meaning of absence, not an error
+crates/forge-check/src/exec/files.rs:45 || optional wire/model field or map entry absent: the default is the documented meaning of absence, not an error
+crates/forge-check/src/exec/action/code.rs:63 || a panicking extension becomes Ended::Failed 'the extension ... broke'; surfaced
+crates/forge-check/src/exec/action/code.rs:165 || optional wire/model field or map entry absent: the default is the documented meaning of absence, not an error
+crates/forge-check/src/exec/keys/ops.rs:156 || capture index beyond the groups -> empty; template fill
+crates/forge-check/src/exec/action/once.rs:148 || no exit code (killed by a signal) -> status -1; a failing status
+crates/forge-check/src/exec/files/sets.rs:131 || optional wire/model field or map entry absent: the default is the documented meaning of absence, not an error
+crates/forge-check/src/exec/action.rs:160 || retain with a parallel keep iterator of the same length: unwrap_or is never reached
+crates/forge-check/src/exec/action.rs:229 || None = file absent before/after; the comparison of snapshots is the intended change test
+crates/forge-check/src/exec/keys/ops/entries.rs:145 || position/max/first fallback on an empty or no-match search: the documented answer for 'none found', not an error
+crates/forge-check/src/functions/locks.rs:119 || slice range beyond lines -> empty; legit
+crates/forge-ecosystems/src/python/mod.rs:66 || absent section/field in a manifest/lock read as empty; the parse error itself is returned as Unreadable (mod.rs:189)
+crates/forge-check/src/functions/tests.rs:195 || anonymous scope/test name -> '' in the block key; legit
+crates/forge-ecosystems/src/python/environment.rs:76 || directory listing/read of an optional place (venv lib, site-packages, dist-info, socket dir): absence or an unreadable entry means nothing there
+crates/forge-check/src/exec/keys/doc.rs:67 || line locator: the name is escaped (fancy_regex::escape) so compile cannot fail; a backtrack error only loses the line; best effort
+crates/forge-check/src/run/added.rs:32 || documented 08.13: a filter that is missing or fails leaves the plain comparison (added.rs:13-15, 21-22)
+crates/forge-ecosystems/src/typescript/tsserver.rs:53 || tolerant reading of an external tool's JSON/text output (tsserver, LSP, lockfiles, pip metadata): an absent field reads as empty/default by design
+crates/forge-ecosystems/src/typescript/tsserver.rs:219 || tolerant reading of an external tool's JSON/text output (tsserver, LSP, lockfiles, pip metadata): an absent field reads as empty/default by design
+crates/forge-check/src/exec/keys/ops/versions.rs:124 || split/strip/rsplit fallback: the iterator always yields a first item or the unstripped text is the intended value; no error is possible
+crates/forge-check/src/run/steps.rs:265 || documented: None when it cannot be resolved there (steps.rs:257-258)
+crates/forge-ecosystems/src/docker/mod.rs:72 || split/strip/rsplit fallback: the iterator always yields a first item or the unstripped text is the intended value; no error is possible
+crates/forge-ecosystems/src/docker/mod.rs:127 || documented: else the first present one (docker/mod.rs:118-119)
+crates/forge-ecosystems/src/python/types.rs:189 || optional wire/model field or map entry absent: the default is the documented meaning of absence, not an error
+crates/forge-ecosystems/src/python/types.rs:363 || split/strip/rsplit fallback: the iterator always yields a first item or the unstripped text is the intended value; no error is possible
+crates/forge-ecosystems/src/python/types.rs:414 || tolerant reading of an external tool's JSON/text output (tsserver, LSP, lockfiles, pip metadata): an absent field reads as empty/default by design
+crates/forge-ecosystems/src/python/modules.rs:46 || directory listing/read of an optional place (venv lib, site-packages, dist-info, socket dir): absence or an unreadable entry means nothing there; pip metadata f
+crates/forge-ecosystems/src/python/modules.rs:69 || percent-decoding: a malformed escape is kept literally; legit
+crates/forge-extensions/src/python/pinned_requirements.rs:24 || split/strip/rsplit fallback: the iterator always yields a first item or the unstripped text is the intended value; no error is possible
+crates/forge-ecosystems/src/typescript/types.rs:118 || tolerant reading of an external tool's JSON/text output (tsserver, LSP, lockfiles, pip metadata): an absent field reads as empty/default by design
+crates/forge-ecosystems/src/typescript/types.rs:294 || split/strip/rsplit fallback: the iterator always yields a first item or the unstripped text is the intended value; no error is possible
+crates/forge-ecosystems/src/typescript/mod.rs:78 || tolerant reading of an external tool's JSON/text output (tsserver, LSP, lockfiles, pip metadata): an absent field reads as empty/default by design
+crates/forge-ecosystems/src/typescript/mod.rs:147 || tolerant reading of an external tool's JSON/text output (tsserver, LSP, lockfiles, pip metadata): an absent field reads as empty/default by design
+crates/forge-ecosystems/src/lsp.rs:160 || tolerant reading of an external tool's JSON/text output (tsserver, LSP, lockfiles, pip metadata): an absent field reads as empty/default by design
+crates/forge-ecosystems/src/lsp.rs:328 || tolerant reading of an external tool's JSON/text output (tsserver, LSP, lockfiles, pip metadata): an absent field reads as empty/default by design
+crates/forge-extensions/src/python/pytest_settings/file.rs:270 || pyproject that does not parse or edit -> None; caller documents 'a file it cannot edit: only the plugins that need no setting' (pytest_settings/mod.rs:215)
+crates/forge-ecosystems/src/python/requirements.rs:58 || documented: None for what it cannot read (requirements.rs:18-21, 54)
+crates/forge-extensions/src/docker/nonroot.rs:86 || split/strip/rsplit fallback: the iterator always yields a first item or the unstripped text is the intended value; no error is possible; Dockerfile parse
+crates/forge-extensions/src/docker/nonroot.rs:112 || split/strip/rsplit fallback: the iterator always yields a first item or the unstripped text is the intended value; no error is possible; Dockerfile parse
+crates/forge-extensions/src/docker/compose/services.rs:203 || split/strip/rsplit fallback: the iterator always yields a first item or the unstripped text is the intended value; no error is possible
+crates/forge-extensions/src/python/public_api.rs:136 || split/strip/rsplit fallback: the iterator always yields a first item or the unstripped text is the intended value; no error is possible
+crates/forge-extensions/src/python/public_api.rs:197 || split/strip/rsplit fallback: the iterator always yields a first item or the unstripped text is the intended value; no error is possible
+crates/forge-extensions/src/python/condor.rs:241 || condor output always names a file; line 0 -> not in a class body; legit
+crates/forge-extensions/src/python/pytest_settings/mod.rs:212 || call.read propagates errors; absent file -> empty, then written fresh
+crates/forge-extensions/src/python/drf_permissions.rs:275 || flatten of Option/iterator of Option/Result-free collections: absence contributes nothing; no error is involved
+crates/forge-extensions/src/typescript/public_api.rs:187 || call.read propagates errors; absent -> no JSDoc
+crates/forge-extensions/src/python/import_linter.rs:33 || place.read None -> '' on both sides compares equal; INI unparsable -> whole text compared; legit

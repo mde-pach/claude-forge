@@ -1,0 +1,30 @@
+6 | cache and state roots | home g01 | groups g01,g09,g10,g12 | cache root; default state root; layout of the state and cache roots; state root; state root paths
+6 | sha256 checksum | home g01 | groups g01,g04,g05,g08,g10,g12 | hash of bytes as hex; sha256 checksum text; sha256 hex of bytes; sha256 hex of bytes or a file; whether a text is a sha256
+6 | test edits approved this turn | home g07 | groups g01,g07,g12 | approved test edits; test edit approved; test edits approved by a call that ran; test-edit gate of an edit call; whether a test edit was approved
+6 | whether the project configures a tool | home g03 | groups g02,g03,g04,g08,g11 | units the project configures each named tool for; where a tool is configured; where the project configures a tool; whether a tool is configured for a unit; whether the project configures a tool for a directory
+5 | Forge version a repository pins | home g02 | groups g01,g02,g08,g10,g12 | Forge version a record pins; Forge version pinned by forge.lock; Forge version pinned in a lock; Forge version pinned in the record
+5 | forge block markers | home g08 | groups g08,g10 | block found by its markers; block lines as written with markers; block markers; forge block marker lines; forge block markers in a text
+5 | launcher note | home g04 | groups g04,g06,g07,g09,g12 | launcher note as a note; launcher note at SessionStart; launcher note at sessionstart; note of the Forge launcher
+5 | pin directory of a tool release | home g01 | groups g01,g04,g10,g12 | directory of a tool release; install directory of a pin; path directory of a pin; pin directory of a tool version in the cache
+5 | type-service code entry | home g05 | groups g04,g05,g12 | code entry a type service asks; type service port of pack code; type-service code; type-service code entry of a types section
+5 | verdict of a condition in a unit | home g03 | groups g03,g10 | a condition is judged per unit; verdict in one unit; verdict of an item's condition in a unit; verdicts of a condition per unit
+5 | {name} template filling | home g02 | groups g02,g04,g09,g10,g12 | `{name}` template filling; filling of template arguments; placeholder filling of a template; template fill; template filled
+4 | key path as written | home g08 | groups g02,g06,g08 | key path; key path of pack data; key path written in a pack
+4 | on-demand line of a capability | home g07 | groups g07,g10,g12 | heading of on-demand lines; on-demand heading; on-demand line
+4 | pack dump | home g08 | groups g08,g09,g10,g12 | bundled packs as dumped; bundled packs as pack dump shows them; forge pack dump
+4 | pack.yaml fields | home g08 | groups g08,g10,g11,g12 | pack yaml; pack.yaml as written; pack.yaml field set
+4 | packs forge.yaml adds and removes | home g03 | groups g02,g03,g12 | packs added in forge.yaml; packs forge.yaml adds; packs removed in forge.yaml
+4 | placeholders of a template | home g02 | groups g02,g06,g08,g10 | placeholder names of a template; template placeholders; {name} placeholders of a template
+4 | records grep | home g04 | groups g04,g07,g08,g12 | grep over logical records; logical records of a grep; what a records grep asks
+4 | reviewer definition | home g07 | groups g07,g08,g10,g12 | reviewer agent name and definition path; reviewer definition file; reviewer definition path
+4 | selection threshold of a capability | home g07 | groups g07,g10,g12 | default capability threshold; default selection threshold; selection by threshold; threshold of a capability
+4 | session plan cache key | home g01 | groups g01,g07,g12 | inputs of the plan cache; key of the session plan; key of the session plan cache
+4 | session store location | home g01 | groups g01,g07,g12 | layout of a session store; session store; session store directory
+4 | shell quoting of a word | home g01 | groups g04,g05,g06,g07,g09 | command text shown in a finding (shell quoting of command words); export lines of the agent's shell (shell quoting of a word); shell quoting of words
+4 | test cases pack test runs | home g04 | groups g04,g09,g10,g12 | pack test cases as trials; what pack test runs; which test cases pack test runs
+4 | text of a JSON value | home g02 | groups g02,g05,g06 | JSON text of a value; texts of a value; value as text
+4 | time a condition is judged at | home g03 | groups g03 | latest time a condition is judged at; time an atom is judged at; time of a condition site
+4 | what the type service is told | home g05 | groups g05,g07 | files told to the type service at a turn; type service as the session uses it; type service told of a session
+4 | whether a version is in a range | home g09 | groups g03,g09,g10 | version range contains; version range excludes; whether a version range holds a version (prerelease excluded)
+4 | whether the project type-checks with ty | home g11 | groups g10,g11 | Python project type-checked with ty (fixture); project type-checks; python project type-checked with ty
+3 | Bash pre-tool fails closed | home g07 | groups g07,g10,g12 | bash pre-tool fails closed; the Bash pre-tool entry fails closed

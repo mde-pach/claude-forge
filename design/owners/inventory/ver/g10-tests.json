@@ -1,0 +1,588 @@
+{
+ "verdicts": [
+  {
+   "claim": "F0 DUP defect pack_test.rs:30 CASE_KEYS lacks `fails`: rule fails cases never become trials",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/pack_test.rs:30 `const CASE_KEYS: &[&str] = &[\"match\", \"no_match\"];` vs crates/forge-app/src/pack/rules.rs:55 `matching.chain(not).chain(fails)`; packs/python/pytest/rules/run.yaml:13 `fails:`",
+   "why": "names() only counts tests.match/no_match from the dump's raw YAML value; pack test runs and prints expect 'fails' (Expect strum snake_case). No reconciliation of printed lines against listed trials, so a failing fails case is silent."
+  },
+  {
+   "claim": "F1 DUP defect pack_test.rs:62 catalogue `tests` is a list, so catalogue cases are missing from the trials",
+   "verdict": "confirmed",
+   "evidence": "pack_test.rs:62 `item[\"value\"][\"tests\"][*key].as_array()`; packs/python/catalogues/helpers.yaml `tests:\\n  - files:`; crates/forge-app/src/pack/catalogue.rs:56 `CaseLine { ..., expect: Expect::Match, ...}`",
+   "why": "dump's value is the parsed file (pack/mod.rs file_json); a list indexed by \"match\" is Null, so zero trials while pack test prints python/helpers::match[0]."
+  },
+  {
+   "claim": "F5 DOC defect paths.rs:7 module table says FORGE_BIN default <target>/debug/claude-forge",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/paths.rs:7 `| FORGE_BIN | <target>/debug/claude-forge |` vs paths.rs:65 `target_dir().join(BUILD_PROFILE).join(\"claude-forge\")` with BUILD_PROFILE=\"forge-test\"",
+   "why": "Doc contradicts code. Severity is closer to drift/smell (a misleading doc; the error message at paths.rs:74 names the right build command)."
+  },
+  {
+   "claim": "F6 DOC defect run.rs:418 parse_json_lines promises 'or one JSON array'",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/run.rs:418 `/// JSON lines, or one JSON array, as values.` then `text.lines().filter(..).map(|l| serde_json::from_str(l)...)`",
+   "why": "A pretty-printed array errors per line; a one-line array yields one Array value, not its items."
+  },
+  {
+   "claim": "F8 ERR defect http.rs:236 any 4xx (incl. 429/403) cached forever as `status`",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/http.rs:236 `if (400..500).contains(&code) { let _ = fs::write(dir.join(\"status\"), code.to_string()); return Err(code); }` and http.rs:216 reads `status` before fetching",
+   "why": "The shared cache persists across runs (target/forge-test-cache); a transient 429/403 is replayed until wiped."
+  },
+  {
+   "claim": "F9 DUP defect fixtures.rs:236 on_path sets PATH from scratch",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/fixtures.rs:236 `p.env(\"PATH\", &format!(\"{}:{}:{}\", bin.display(), p.sandbox_bin().display(), paths::base_path()));`",
+   "why": "Mechanism confirmed, but latent: every caller (resolution.rs:123,150,178,197,224; setups.rs:44) calls on_path once per project, so no current test observes it; severity should be drift."
+  },
+  {
+   "claim": "F30 NAME defect refusals.rs:203 s02_16_a pins 02.14",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-cli/tests/refusals.rs:203 `fn s02_16_a_packs_atom_naming_the_pack_itself_or_its_subtree_is_refused()`; spec/02-packs.md:51 02.14 '...or a pack naming itself or a pack of its own subtree, is rejected'; activation.rs:174 `// naming itself or its own subtree: crates/forge-cli/tests/refusals.rs`; activation.rs:178 s02_16_status...",
+   "why": "Filtering on s02_14_ misses it; s02_16 filter runs an unrelated behaviour."
+  },
+  {
+   "claim": "F98 DUP defect policies.rs:17 guard()/decider_policy() hard-code tests whatever command/decider",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/tests/forge/s04_rules/policies.rs:21 `\"tests\": {\"match\": [\"deploy prod\"], \"no_match\": [\"true\"]}` used by guards.rs:53 for `{\"name\": [\"prisma\"], \"sub\": [\"migrate\", \"reset\"]}`; policies.rs:39 `\"npx cowsay\"` for decider package-add (guards.rs:202)",
+   "why": "The fixture packs carry false match cases; only observable when `forge pack test` is run on them (no test does), so it is a fixture contract violation more than an observed failure. Same pattern in crates/forge-guard/tests/guard.rs:123 (placeholder tests patched in)."
+  },
+  {
+   "claim": "F137 DUP defect steps.rs:527 pid file read differently; s08_38_b/s08_68 pass vacuously on an empty pid file",
+   "verdict": "refuted",
+   "evidence": "steps.rs:538 action `echo $$ > {w} && mv {w} {s} && exec sleep 300`; steps.rs:544 `running.wait_for_file(&started, 120)`; process.rs:189 wait_for_file panics when the file never appears",
+   "why": "The DUP (4 copies, 3 with unwrap_or_default) is real, but the stated input cannot happen: `started` only appears through `mv` after echo succeeded, so it always holds the pid when wait_for_file returns; if echo fails the file never appears and wait_for_file fails the test. The unwrap_or_default is an ERR smell, not a defect."
+  },
+  {
+   "claim": "F230 DUP defect npm.rs:29 harness asset key has no libc; musl Linux gets glibc Bun",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/npm.rs:29-39 `format!(\"{os}-{arch}\")` vs crates/forge-tools/src/provision.rs:45 `Libc::Musl => vec![format!(\"{base}-musl\"), base]`; packs/typescript/bun/tools/bun.yaml:96-97 has Linux-x86_64 and Linux-x86_64-musl",
+   "why": "On Alpine with no Forge-cached Bun, the harness unpacks the glibc baseline zip. Same in uv.rs:17."
+  },
+  {
+   "claim": "F236 DUP defect fixtures.rs:467 hook_event_of vs session.rs:455 forge_hook_of disagree",
+   "verdict": "confirmed",
+   "evidence": "fixtures.rs:467 `command.rfind(\"exec claude-forge hook \")` ... `Some((false, rest.to_string()))` vs session.rs:455 `command.rfind(\"claude-forge hook \")` ... `rest.split_whitespace().next()`; product writer crates/forge-app/src/host/hooks.rs:136 always `exec {PROGRAM} {call}`",
+   "why": "Two parsers, different answers for 'claude-forge hook stop' (no exec) and 'exec claude-forge hook pre-tool x'. Neither input is written by Forge today, so severity is drift rather than defect."
+  },
+  {
+   "claim": "F250 DUP defect state.rs:16 harness repo id hashes display() and falls back to the unresolved path",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/state.rs:17-18 `root.canonicalize().unwrap_or_else(|_| root.to_path_buf()); sha256_hex(physical.display().to_string())[..16]` vs crates/forge-core/src/world/home.rs:33 `Sha256::digest(path.as_os_str().as_encoded_bytes())` and home.rs:28 `root.canonicalize()?`",
+   "why": "Non-UTF-8 root bytes give U+FFFD in display(): different id. Reachable only with FORGE_TEST_TMPDIR under a non-UTF-8 dir."
+  },
+  {
+   "claim": "F272 ERR defect steps.rs:572 empty pid file parses to 0; s08_38_b/s08_68/s06_126_d pass vacuously",
+   "verdict": "refuted",
+   "evidence": "steps.rs:572/594 and servers.rs:255 read `started` only after wait_for_file(&started,120); the action creates `started` by `mv` after `echo $$` succeeded",
+   "why": "Same as F137: unreachable input; keep as ERR smell (unwrap_or_default on a value that is always present)."
+  },
+  {
+   "claim": "F10 LIT drift forge-t.rs:42 profile literal beside paths::BUILD_PROFILE",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/bin/forge-t.rs:42 `step(&[\"build\", \"--profile\", \"forge-test\", ...` vs paths.rs:59 `pub const BUILD_PROFILE: &str = \"forge-test\";` and paths.rs:76 message",
+   "why": "Three spellings of one profile name."
+  },
+  {
+   "claim": "F13 NAME drift yaml.rs:7 Doc is used for every pack file and dedents",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/pack.rs:68 `pub fn file(mut self, rel: &str, doc: impl Into<Doc>)`; yaml.rs:16 `Doc(dedent(text))` vs project.rs:202 `pub fn file(&self, rel: &str, content: &str)` writes as is",
+   "why": "Pack::file('setups/s/t.py','  x = 1\\n') writes 'x = 1\\n' (dedent) while Project::file keeps it; 'one YAML document' misnames non-YAML files."
+  },
+  {
+   "claim": "F26 INV8 drift forge-ecosystems python/mod.rs:228 cfg(test) module never runs",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/python/mod.rs:228 `#[cfg(test)] mod tests`; crates/forge-ecosystems/Cargo.toml `[lib] test = false`",
+   "why": "Dead test code in a library crate."
+  },
+  {
+   "claim": "F28 INV8 drift forge-model tests/conditions.rs + rstest dev-dep",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-model/tests/conditions.rs exists; crates/forge-model/Cargo.toml `[dev-dependencies] rstest.workspace = true`; ARCHITECTURE.md:73 INV8",
+   "why": "Library crate test target."
+  },
+  {
+   "claim": "F31 DUP drift refusals.rs:107 assert_refused_at verbatim copy of Project",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-cli/tests/refusals.rs vs crates/forge-tests/src/state.rs:140: identical find/panic bodies",
+   "why": "Bodies byte-identical apart from the issue source."
+  },
+  {
+   "claim": "F32 DUP drift refusals.rs:94 assert_refused verbatim copy of Project",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-cli/tests/refusals.rs vs crates/forge-tests/src/state.rs:127: identical find/panic bodies",
+   "why": "Bodies byte-identical apart from the issue source."
+  },
+  {
+   "claim": "F33 DUP drift refusals.rs:121 assert_refused_saying verbatim copy of Project",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-cli/tests/refusals.rs vs crates/forge-tests/src/state.rs:154: identical find/panic bodies",
+   "why": "Bodies byte-identical apart from the issue source."
+  },
+  {
+   "claim": "F34 DUP drift refusals.rs:78 load failure decided by Catalog::load Err vs pack validate exit 1",
+   "verdict": "confirmed",
+   "evidence": "refusals.rs:80 `assert!(failed && !issues.is_empty(), \"the packs load\")` vs state.rs:120 `run.exit(1); run.load_issues()`",
+   "why": "Two definitions of 'the load failed'."
+  },
+  {
+   "claim": "F35 DUP drift refusals.rs:17 REGISTRY re-composes forge-cli code.rs registry()",
+   "verdict": "confirmed",
+   "evidence": "refusals.rs:17-23 vs crates/forge-cli/src/code.rs:7-14: same four lines",
+   "why": "code.rs registry is pub(crate) so the test copies it; nothing ties them."
+  },
+  {
+   "claim": "F36 DUP drift refusals.rs:57 Load::issues re-implements pack validate (Trusted vs Full, no severity)",
+   "verdict": "confirmed",
+   "evidence": "refusals.rs:61 `bundled_checks: BundledChecks::Trusted` vs crates/forge-packs/src/source.rs:178 with_project `BundledChecks::Full`; refusals.rs:70 json without severity vs crates/forge-app/src/pack/mod.rs:42 with severity",
+   "why": "A refusal raised only under Full checks of bundled packs is missed by Load::issues."
+  },
+  {
+   "claim": "F38 DUP drift refusals.rs:45 Load::items via files() includes children, write_items does not",
+   "verdict": "confirmed",
+   "evidence": "refusals.rs:46 `items.files().into_iter().skip(1)...` vs crates/forge-tests/src/pack.rs:148 write_items iterates self.files only; pack.rs:141 files() recurses children",
+   "why": "Latent: items() is only called with child-less Pack::new(\"\")."
+  },
+  {
+   "claim": "F39-F50 DUP drift refusals.rs helpers copied verbatim from the behaviour suite (sampled 39, 43, 49, 50)",
+   "verdict": "confirmed",
+   "evidence": "refusals.rs:234 replacing == s02_packs/items.rs:8; refusals.rs:795 files_rule == files_run.rs:9; refusals.rs:1300-1307 TODO/ranged == versions.rs:14-22; refusals.rs:911 SED_FIX == fix_tests.rs:20",
+   "why": "Byte-identical bodies."
+  },
+  {
+   "claim": "F55 INV8 drift library crates carry tests/ targets",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/tests/core.rs, crates/forge-guard/tests/guard.rs, crates/forge-model/tests/conditions.rs, crates/forge-packs/tests/schemas.rs; ARCHITECTURE.md:73",
+   "why": "INV8 and the layout disagree."
+  },
+  {
+   "claim": "F57 DUP drift guard.rs:149 bundled_commands second reader of commands/*.yaml",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-guard/tests/guard.rs:149-171 walk + `forge_core::yaml::parse_strict` + `serde_json::from_value` over ../../packs",
+   "why": "Bypasses Catalog::load and FileTree::bundled."
+  },
+  {
+   "claim": "F59 DUP drift three in-memory catalog loads disagree on bundled tree/checks",
+   "verdict": "confirmed",
+   "evidence": "guard.rs:134 `bundled: FileTree::empty(), ... BundledChecks::Full`; conditions.rs:68 same; refusals.rs:59 `FileTree::bundled()`, `BundledChecks::Trusted`",
+   "why": "Note: conditions.rs uses FileTree::empty, not bundled (multi #52 says refusals/conditions use bundled: conditions.rs does not)."
+  },
+  {
+   "claim": "F67 DOC drift main.rs:34 MAP lists forge-hooks and layers for launcher/tests",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/tests/forge/main.rs:48 `(\"forge-hooks\", 5)`, :36 `(\"forge-launcher\", 1)`, :51 `(\"forge-tests\", 7)`; ARCHITECTURE.md:56-58 `| \u2014 | forge-launcher` / `| \u2014 | forge-tests`; crates/ has no forge-hooks",
+   "why": ""
+  },
+  {
+   "claim": "F70 DUP drift managers.rs:47 path_with drops the sandbox bin",
+   "verdict": "confirmed",
+   "evidence": "s03_conditions/managers.rs:47 `format!(\"{}:{}\", bin.display(), forge_tests::paths::base_path())` vs project.rs:171 `format!(\"{}:{}\", self.sandbox_bin().display(), paths::base_path())`",
+   "why": ""
+  },
+  {
+   "claim": "F73 DUP drift s10_apply.rs:63 key_path splits the TOML array on ','",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/tests/forge/s10_apply.rs:65-66 `inner.split(',').map(|s| s.trim().trim_matches('\"'))`",
+   "why": "path = [\"a,b\", \"c\"] gives a.b.c."
+  },
+  {
+   "claim": "F129/F232 DUP drift four ways to get a pinned tool executable; pinned_uv/pinned_bun ignore FORGE_TEST_TOOL_CACHE",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/uv.rs:34 `paths::shared_cache_root().join(\"tools/uv\")` only; fixtures.rs:221 `paths::readonly_tool_cache().into_iter().chain([paths::shared_cache_root()])`",
+   "why": ""
+  },
+  {
+   "claim": "F133/F271 INV8/DUP drift s04_96..s04_115 tested in forge-guard tests and the behaviour suite under the same names",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-guard/tests/guard.rs:251 `fn s04_99_the_guard_follows_what_runs` and crates/forge-tests/tests/forge/s04_rules/policies/guards.rs:42 same name",
+   "why": ""
+  },
+  {
+   "claim": "F134 DOC drift s06_tools.rs:21 lists 06.123/126/133/137 as untested",
+   "verdict": "unsure",
+   "evidence": "crates/forge-tests/tests/forge/s06_tools.rs:21 list vs servers.rs tests s06_124/126/133/137",
+   "why": "Not re-read line by line; servers.rs does define s06_126_c/d, s06_133_a, s06_137 (seen at servers.rs:233,262,579,606)."
+  },
+  {
+   "claim": "F148/F183/F237 DUP drift agent Bash run four ways; only agent_bash sources CLAUDE_ENV_FILE and sets CLAUDE_PROJECT_DIR",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/session.rs:421 bash_through `self.project.program(\"/bin/sh\").args([\"-c\", command]).from_agent().run()` vs session.rs:392 agent_bash sourcing the env file",
+   "why": ""
+  },
+  {
+   "claim": "F158 DUP drift versions.rs:22 TODO/FIXME consts copy gg()/gg2() templates",
+   "verdict": "confirmed",
+   "evidence": "versions.rs:22 `const TODO: &[&str] = &[\"grep\", \"--no-index\", \"-n\", \"-e\", \"TODO\", \"--\", \"{files}\"];` (also refusals.rs:1300)",
+   "why": ""
+  },
+  {
+   "claim": "F184 DUP drift post_tool.rs:270 wake() decides a wake as exit 2 by hand",
+   "verdict": "confirmed",
+   "evidence": "s09_session/post_tool.rs:270 `let woke = r.run.code == 2;` vs session.rs:661 wakes `self.run.code != 2 || !self.run.stderr.contains(text)`",
+   "why": ""
+  },
+  {
+   "claim": "F231 DUP drift uv.rs:17/npm.rs:29 two identical asset_key copies",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/uv.rs:17-25 and npm.rs:29-39",
+   "why": "Same mapping, one with if, one with match."
+  },
+  {
+   "claim": "F235 DUP drift uv.rs UV_* env built five times; tool_bin/python312 inherit the developer environment",
+   "verdict": "confirmed",
+   "evidence": "uv.rs:113 `let mut cmd = Command::new(pinned_uv());` with .env(UV_*) and no env_clear; uv.rs:79 Project::uv uses program() (sandbox env)",
+   "why": "A developer UV_INDEX_URL or UV_PYTHON_PREFERENCE leaks into tool_bin/python312."
+  },
+  {
+   "claim": "F238 DUP drift terminal.rs 50x200 in start() and screen()",
+   "verdict": "confirmed",
+   "evidence": "terminal.rs:49 `PtySize { rows: 50, cols: 200, ...}` vs terminal.rs:121 `NonZeroU16::MIN.saturating_add(49) ... (199)`",
+   "why": ""
+  },
+  {
+   "claim": "F239 DUP drift Terminal::finish exit code vs exit_code 128+signal",
+   "verdict": "confirmed",
+   "evidence": "terminal.rs:215 `i32::try_from(status.exit_code()).unwrap_or(i32::MAX)` vs run.rs:173 `status.code().unwrap_or_else(|| 128 + status.signal().unwrap_or(0))`",
+   "why": ""
+  },
+  {
+   "claim": "F240 DUP drift three recursive walks; files_below/find_named follow symlinked dirs",
+   "verdict": "confirmed",
+   "evidence": "files.rs:28 `if path.is_dir() { out.extend(files_below(&path)); }` vs files.rs:62 `fs::symlink_metadata(&path)`",
+   "why": ""
+  },
+  {
+   "claim": "F241 DUP drift harness PATH lookups accept any regular file, product needs exec bit",
+   "verdict": "confirmed",
+   "evidence": "paths.rs:229 `.find(|p| p.is_file())` vs crates/forge-app/src/exec.rs:120 `.find(|p| is_executable(p))`",
+   "why": ""
+  },
+  {
+   "claim": "F243 DUP drift harness ANSI regex lacks ':' in CSI params",
+   "verdict": "confirmed",
+   "evidence": "terminal.rs:262 `\\x1b\\[[0-9;?<=>]*[ -/]*[@-~]` vs crates/forge-tools/src/output.rs:13 `\\x1b\\[[0-?]*[ -/]*[@-~]`",
+   "why": "ESC[38:5:1m stays in the harness transcript."
+  },
+  {
+   "claim": "F244 DUP drift lsp.rs:44 frame reader differs from product (case, blank line, non-JSON)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/lsp.rs:53-56 `if line.is_empty() { break; } if let Some(v) = line.strip_prefix(\"Content-Length:\")` and :61 `serde_json::from_slice(&body).ok()` vs crates/forge-services/src/rpc.rs:31-39,47",
+   "why": "All three differences hold."
+  },
+  {
+   "claim": "F251 DUP drift types_socket long-path fallback returns any forge-<16hex>.sock",
+   "verdict": "confirmed",
+   "evidence": "state.rs:88-95 `.find(|path| ... re.is_match(n))` vs crates/forge-services/src/socket.rs:22-27 hash of this path",
+   "why": ""
+  },
+  {
+   "claim": "F253 DR9 drift record.rs second record reader; pin_version_at replaces the first forge = line anywhere",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/record.rs:56-60 `if !done && line.trim_start().starts_with(\"forge = \")` vs crates/forge-launcher/src/pin.rs:93-101 read_pin returns on the first non-comment line",
+   "why": ""
+  },
+  {
+   "claim": "F254 DR9 drift selector.rs:34 shipped() reads the product config file by line",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/selector.rs:38-40 `line.strip_prefix(&format!(\"{field}:\")).map(|v| v.trim().trim_matches('\"')...)`",
+   "why": "'model: x # comment' yields 'x # comment'."
+  },
+  {
+   "claim": "F268 DUP drift policies.rs:62 OS oracle from std::env::consts::OS",
+   "verdict": "confirmed",
+   "evidence": "s04_rules/policies.rs:63 `let here = std::env::consts::OS;` vs crates/forge-app/src/pipeline.rs:108-112 this_os `_ => Os::Linux`",
+   "why": "Differs only on unsupported OSes (freebsd)."
+  },
+  {
+   "claim": "M3 exit code of an ended process: Terminal::finish vs exit_code",
+   "verdict": "confirmed",
+   "evidence": "terminal.rs:215 vs run.rs:173",
+   "why": "Same as F239."
+  },
+  {
+   "claim": "M6 terminal escape sequences removed: ':' difference and CR normalisation",
+   "verdict": "confirmed",
+   "evidence": "terminal.rs:262-265 `.replace(\"\\r\\n\", \"\\n\").replace('\\r', \"\")` vs output.rs:8-19 (no CR handling)",
+   "why": "Same question: text with escapes removed."
+  },
+  {
+   "claim": "M7 Content-Length framed message: three differences",
+   "verdict": "confirmed",
+   "evidence": "lsp.rs:44-62 vs rpc.rs:23-48",
+   "why": ""
+  },
+  {
+   "claim": "M8 ask_socket uses START_SECS as per-answer read timeout",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/serve.rs:77 `stream.set_read_timeout(Some(Duration::from_secs(START_SECS)))`",
+   "why": ""
+  },
+  {
+   "claim": "M9 difference: 'unreadable entry: ... files_below panics'",
+   "verdict": "refuted",
+   "evidence": "files.rs:23-35 files_below never reads file contents and drops read_dir errors (`if let Ok(entries)` / `.flatten()`)",
+   "why": "files_below cannot panic on an unreadable entry; the symlink-following difference in the same concept is confirmed."
+  },
+  {
+   "claim": "M10 JSON of a project file: json_file Null vs read_json panic on absent",
+   "verdict": "confirmed",
+   "evidence": "policies.rs:54-58 `if !p.exists(rel) { return Value::Null; }` vs fixtures.rs:390 read_json panics",
+   "why": ""
+  },
+  {
+   "claim": "M12 'text of a project file, empty when absent' owned by Project::read",
+   "verdict": "refuted",
+   "evidence": "project.rs:222-224 `fs::read_to_string(self.path(rel)).unwrap_or_else(|e| panic!(...))`",
+   "why": "Project::read answers 'text of a file that must exist' (panics on absence); it is not the owner of 'empty when absent'. file_or_empty and the inline unwrap_or_default copies are copies of each other; the owner row is wrong."
+  },
+  {
+   "claim": "M13 mtimes reads every file's bytes to list keys",
+   "verdict": "confirmed",
+   "evidence": "files.rs:76-84 `tree(dir, skip).into_keys()` and tree reads `fs::read(&path)`",
+   "why": ""
+  },
+  {
+   "claim": "M17 type service socket: three differences",
+   "verdict": "confirmed",
+   "evidence": "state.rs:83-95, servers.rs:138-149 `n.starts_with(\"forge-\")`, servers.rs:114 literal 103 vs socket.rs SUN_PATH_MAX",
+   "why": ""
+  },
+  {
+   "claim": "M19 clear_old_runs skips locked runs; pack_test prune skips only .lock and current dir",
+   "verdict": "confirmed",
+   "evidence": "paths.rs:180-185 try_lock; pack_test.rs:199-204",
+   "why": ""
+  },
+  {
+   "claim": "M20 user level settings ignore CLAUDE_CONFIG_DIR",
+   "verdict": "confirmed",
+   "evidence": "project.rs:113 `self.home().join(\".claude\")` vs crates/forge-core/src/world/env.rs:170 `absolute_path(\"CLAUDE_CONFIG_DIR\").or_else(...)`",
+   "why": "Agrees today (sandbox never sets it)."
+  },
+  {
+   "claim": "M22 asset key on musl",
+   "verdict": "confirmed",
+   "evidence": "see F230",
+   "why": ""
+  },
+  {
+   "claim": "M26 first file named X on a PATH: is_file vs executable",
+   "verdict": "confirmed",
+   "evidence": "see F241",
+   "why": ""
+  },
+  {
+   "claim": "M34 capability_status searches deep with find_id",
+   "verdict": "confirmed",
+   "evidence": "s05_norms_capabilities_setups/capabilities.rs:70-73 `find_id(&report[\"capabilities\"], id)`",
+   "why": ""
+  },
+  {
+   "claim": "M36 audits_after_apply doc promises the audits section as text, returns whole status",
+   "verdict": "confirmed",
+   "evidence": "s06_tools/audit.rs:22-26 `/// The audits section of forge status --json, as text` ... `p.status_json()`",
+   "why": "DOC smell."
+  },
+  {
+   "claim": "M38 hook event of a wrapper command: two differences",
+   "verdict": "confirmed",
+   "evidence": "see F236",
+   "why": ""
+  },
+  {
+   "claim": "M41 wake re-decided as code==2",
+   "verdict": "confirmed",
+   "evidence": "see F184",
+   "why": ""
+  },
+  {
+   "claim": "M50 Load::issues vs validate: Trusted, no severity",
+   "verdict": "confirmed",
+   "evidence": "see F36",
+   "why": ""
+  },
+  {
+   "claim": "M51 REGISTRY copy",
+   "verdict": "confirmed",
+   "evidence": "see F35",
+   "why": ""
+  },
+  {
+   "claim": "M52 difference 'refusals/conditions FileTree::bundled'",
+   "verdict": "refuted",
+   "evidence": "crates/forge-model/tests/conditions.rs:68 `bundled: FileTree::empty()`",
+   "why": "conditions.rs uses an empty bundled tree like guard.rs; only refusals.rs uses FileTree::bundled(). The DUP itself stands."
+  },
+  {
+   "claim": "M53 NoCode builtins differ (guard returns forge_guard builtins, conditions none)",
+   "verdict": "confirmed",
+   "evidence": "guard.rs:37 builtins via forge_guard::builtins(); conditions.rs:25 Vec::new() (per ledger evidence; guard.rs:30-50 read)",
+   "why": ""
+  },
+  {
+   "claim": "M57 pack test cases as trials: fails and catalogue missing",
+   "verdict": "confirmed",
+   "evidence": "see F0, F1",
+   "why": ""
+  },
+  {
+   "claim": "M59 cargo profile of the binary under test",
+   "verdict": "confirmed",
+   "evidence": "see F5, F10",
+   "why": ""
+  },
+  {
+   "claim": "M70 policy item: guard()/decider_policy() hard-coded tests",
+   "verdict": "confirmed",
+   "evidence": "see F98",
+   "why": ""
+  },
+  {
+   "claim": "M83 selector timeout 500 ms vs 3000 ms",
+   "verdict": "confirmed",
+   "evidence": "capabilities.rs:49 `write_selector_config(p, endpoint, KEY_VARIABLE, 500)` vs selector.rs:186 `..., 3000)`",
+   "why": ""
+  },
+  {
+   "claim": "M84 shipped selector config: trailing comment kept",
+   "verdict": "confirmed",
+   "evidence": "see F254",
+   "why": ""
+  },
+  {
+   "claim": "M87 forge block markers: unmarked drops any '# forge:' line, product keeps it",
+   "verdict": "unsure",
+   "evidence": "s10_apply.rs:48 `text.lines().filter(|l| !l.contains(\"# forge:\"))` vs crates/forge-apply/src/edit/block.rs:35 `l.trim() == BEGIN`",
+   "why": "Different questions: unmarked is an oracle that strips marker lines from a file for comparison; block::find locates the block. The stated difference is real for a user line containing '# forge:' but they are not the same function; a loose copy at best."
+  },
+  {
+   "claim": "M88 record entries: key_path splits on ','",
+   "verdict": "confirmed",
+   "evidence": "see F73",
+   "why": ""
+  },
+  {
+   "claim": "M89 pin_version_at vs launcher first key",
+   "verdict": "confirmed",
+   "evidence": "see F253",
+   "why": ""
+  },
+  {
+   "claim": "M96 background pid: s08_38_b/s08_68/s06_126_d pass vacuously on an empty pid file",
+   "verdict": "refuted",
+   "evidence": "see F137/F272",
+   "why": "The empty-file input is unreachable (atomic mv + wait_for_file)."
+  },
+  {
+   "claim": "M99 OS name oracle",
+   "verdict": "confirmed",
+   "evidence": "see F268",
+   "why": ""
+  },
+  {
+   "claim": "M101 crate layer map",
+   "verdict": "confirmed",
+   "evidence": "see F67",
+   "why": ""
+  },
+  {
+   "claim": "M105 Pack::file dedents, Project::file does not",
+   "verdict": "confirmed",
+   "evidence": "yaml.rs:35-47 dedent; pack.rs:68; project.rs:202",
+   "why": ""
+  },
+  {
+   "claim": "M107 refusal test numbered under another spec item",
+   "verdict": "confirmed",
+   "evidence": "see F30",
+   "why": ""
+  },
+  {
+   "claim": "M117 s06_28 asserts the same uncovered note as s06_36",
+   "verdict": "unsure",
+   "evidence": "resolution.rs:293 and versions.rs:59 per ledger evidence",
+   "why": "Not re-read in full."
+  },
+  {
+   "claim": "S3 DEAD terminal.rs answer/answer_each/interrupt, Project::assert_refused have no caller",
+   "verdict": "confirmed",
+   "evidence": "grep: `.answer(` only in terminal.rs:25 doc example; answer_each only in README.md:164; Project::assert_refused callers are all Load::assert_refused in refusals.rs",
+   "why": ""
+  },
+  {
+   "claim": "S24 ERR http.rs:101 files() joins the request path without the '..' check",
+   "verdict": "confirmed",
+   "evidence": "http.rs:101 `fs::read(root.join(r.path.trim_start_matches('/')))` vs http.rs:209 `if rest.split('/').any(|s| s == \"..\")`",
+   "why": ""
+  },
+  {
+   "claim": "S51 DUP refusals.rs drop_field defined three times",
+   "verdict": "confirmed",
+   "evidence": "refusals.rs:712, 914, 968",
+   "why": ""
+  },
+  {
+   "claim": "S66 DUP schemas.rs walk",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/tests/schemas.rs:8-18",
+   "why": ""
+  },
+  {
+   "claim": "S72 ERR s05_norms_capabilities_setups.rs:23 read failures become empty",
+   "verdict": "confirmed",
+   "evidence": "s05_norms_capabilities_setups.rs:23-30 `fs::read_dir(&dir).map(...)...unwrap_or_default()`",
+   "why": ""
+  },
+  {
+   "claim": "S81 DUP environments.rs:14 RULE repeats fixtures::RULE",
+   "verdict": "confirmed",
+   "evidence": "s03_conditions/environments.rs:14 and fixtures.rs:173 `\"t/no-todo\"`",
+   "why": ""
+  },
+  {
+   "claim": "S84 LIT s11_33 hook event list hand copy",
+   "verdict": "confirmed",
+   "evidence": "s11_outputs_cli.rs:608 literal list vs crates/forge-app/src/hook/event.rs enum (PostToolTypes, BatchEnd, Permission, SubagentStart, ...)",
+   "why": ""
+  },
+  {
+   "claim": "S99 DUP policies.rs json_file vs read_json",
+   "verdict": "confirmed",
+   "evidence": "see M10",
+   "why": ""
+  },
+  {
+   "claim": "S117 DR7 selector_notes filter on text 'selector'",
+   "verdict": "confirmed",
+   "evidence": "capabilities.rs:76-78",
+   "why": ""
+  },
+  {
+   "claim": "S123 ERR catalogues.rs:313 any non-zero validate exit passes",
+   "verdict": "confirmed",
+   "evidence": "s05_norms_capabilities_setups/catalogues.rs:315 `assert_ne!(run.code, 0, ...)`",
+   "why": ""
+  },
+  {
+   "claim": "S15 VIS pub items unused by test binaries (sample: BUILD_PROFILE)",
+   "verdict": "unsure",
+   "evidence": "paths.rs:59 pub const BUILD_PROFILE used only in paths.rs",
+   "why": "Plausible; not every listed item grepped."
+  },
+  {
+   "claim": "S12 NAME run.rs:24 builder named Forge runs any program",
+   "verdict": "confirmed",
+   "evidence": "uv.rs:79 `self.program(pinned_uv())` returns Forge<'_>",
+   "why": ""
+  }
+ ],
+ "missed": [
+  "crates/forge-tests/src/pack_test.rs:93 outcome()/ensure(): lines that `pack test --json` prints for a case with no listed trial are stored and never reported, and the run's exit code is never a trial; this unreconciled gap is what makes F0 (fails cases) and F1 (catalogue cases) silent. One trial (or a check in ensure) comparing printed line names to names() would catch any future case kind (drift, test-harness).",
+  "crates/forge-tests/src/http.rs:207-213 upstream(): the mirror cache key is the URL only (`<shared cache>/mirror/<rest>/body`) while the doc says the Accept header is passed to 'index servers that answer by it'; the first Accept wins for every later client (e.g. PyPI simple JSON vs HTML, npm abbreviated vs full metadata), so a client asking another format gets the cached one (drift, test-harness).",
+  "crates/forge-packs/tests/schemas.rs:37-43: the test deletes and rewrites the committed `schemas/` directory of the checkout when it differs (remove_dir_all on the source tree), a test with side effects on the repository; and the file layout `<name>.schema.json` with pretty JSON + newline is decided only in this test (smell, tests).",
+  "crates/forge-app/src/pack/mod.rs:67 pack::schemas() has no caller (forge-cli has no `pack schemas` command) yet crates/forge-app/src/lib.rs:15 lists it; the only consumer of forge_packs::schemas() writing files is the library test above (dead, outside these families, noted while checking).",
+  "crates/forge-guard/tests/guard.rs:123: Acme::guard patches placeholder tests {match: ['deploy prod']} into every policy lacking tests, the same false-case pattern as F98, in the forge-guard test binary (drift, tests).",
+  "crates/forge-tests/src/uv.rs:129 python312(): unlike tool_bin it does not set UV_PYTHON_PREFERENCE=only-managed for the find, and runs a raw Command with the developer's environment, so a developer's UV_PYTHON_PREFERENCE/UV_PYTHON changes which interpreter the test gets (drift, test-harness)."
+ ]
+}

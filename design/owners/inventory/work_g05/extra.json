@@ -1,0 +1,3849 @@
+[
+{
+"id": 1873,
+"label": "Home::types_socket",
+"file": "crates/forge-core/src/world/home.rs",
+"line": 212,
+"concept": "socket of the type service",
+"family": "state-cache",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/socket.rs:21"
+],
+"rules": [],
+"note": "socket.rs address decides the too-long fallback",
+"_src": "p07.jsonl"
+},
+{
+"id": 1874,
+"label": "Home::server_home",
+"file": "crates/forge-core/src/world/home.rs",
+"line": 217,
+"concept": "home of a tool server",
+"family": "state-cache",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p07.jsonl"
+},
+{
+"id": 1885,
+"label": "Home::server_log",
+"file": "crates/forge-core/src/world/home.rs",
+"line": 274,
+"concept": "server log of a repository",
+"family": "state-cache",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p07.jsonl"
+},
+{
+"type": "Runtime",
+"file": "crates/forge-apply/src/artifact.rs",
+"line": 157,
+"concept": "server runtime directory",
+"family": "apply-writing",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p03.jsonl"
+},
+{
+"id": 141,
+"label": "fingerprint",
+"file": "crates/forge-app/src/hook/cache.rs",
+"line": 364,
+"concept": "fingerprint of a session plan's inputs",
+"family": "state-cache",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/types/service/host.rs:46"
+],
+"rules": [
+"LIT"
+],
+"note": "'.forge' and OUTPUT_DIRS literals; 'machine record'/'user record' labels",
+"_src": "p01.jsonl"
+},
+{
+"id": 317,
+"label": "label_of",
+"file": "crates/forge-app/src/hook/runtime/types.rs",
+"line": 124,
+"concept": "type service label capitalised",
+"family": "notes-text-output",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p01.jsonl"
+},
+{
+"type": "ServeArgs",
+"file": "crates/forge-cli/src/cli.rs",
+"line": 253,
+"concept": "forge serve words",
+"family": "cli-composition",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p06.jsonl"
+},
+{
+"id": 4044,
+"label": "HttpServer::serve",
+"file": "crates/forge-tests/src/http.rs",
+"line": 77,
+"concept": "loopback HTTP server recording requests",
+"family": "test-harness",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "thread per connection; write errors ignored",
+"_src": "h17.jsonl"
+},
+{
+"id": 4045,
+"label": "HttpServer::files",
+"file": "crates/forge-tests/src/http.rs",
+"line": 100,
+"concept": "loopback server of the files below a directory",
+"family": "test-harness",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "no \"..\" check (upstream has one): GET /../x reads outside root",
+"_src": "h17.jsonl"
+},
+{
+"id": 4046,
+"label": "HttpServer::requests",
+"file": "crates/forge-tests/src/http.rs",
+"line": 108,
+"concept": "requests a loopback server got",
+"family": "test-harness",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "h17.jsonl"
+},
+{
+"id": 4047,
+"label": "HttpServer::paths",
+"file": "crates/forge-tests/src/http.rs",
+"line": 113,
+"concept": "paths requested of a loopback server",
+"family": "test-harness",
+"kind": "delegate",
+"same_as": [
+"crates/forge-tests/src/http.rs:108"
+],
+"rules": [],
+"note": "",
+"_src": "h17.jsonl"
+},
+{
+"id": 4057,
+"label": "Forge::lsp",
+"file": "crates/forge-tests/src/lsp.rs",
+"line": 25,
+"concept": "LSP client of a Forge command",
+"family": "test-harness",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "h17.jsonl"
+},
+{
+"type": "Request",
+"file": "crates/forge-tests/src/http.rs",
+"line": 25,
+"concept": "request a loopback server got",
+"family": "test-harness",
+"kind": "test",
+"same_as": [],
+"note": "user_agent duplicates headers",
+"_src": "h17.jsonl"
+},
+{
+"type": "Reply",
+"file": "crates/forge-tests/src/http.rs",
+"line": 47,
+"concept": "loopback server reply",
+"family": "test-harness",
+"kind": "test",
+"same_as": [],
+"note": "",
+"_src": "h17.jsonl"
+},
+{
+"type": "HttpServer",
+"file": "crates/forge-tests/src/http.rs",
+"line": 69,
+"concept": "loopback HTTP server",
+"family": "test-harness",
+"kind": "test",
+"same_as": [],
+"note": "",
+"_src": "h17.jsonl"
+},
+{
+"id": 20,
+"label": "provision",
+"file": "crates/forge-app/src/apply/mod.rs",
+"line": 202,
+"concept": "installing pins of tools active rules and MCP servers need",
+"family": "tool-resolution-provision",
+"kind": "owner",
+"same_as": [
+"crates/forge-app/src/self_update.rs:69"
+],
+"rules": [
+"LIT"
+],
+"note": "downloads-off told as a Note naming FORGE_NO_DOWNLOAD; self_update says it differently",
+"_src": "p00.jsonl"
+},
+{
+"id": 76,
+"label": "Checker::run_unserved",
+"file": "crates/forge-app/src/check.rs",
+"line": 228,
+"concept": "one run with every operation unserved",
+"family": "report-status",
+"kind": "delegate",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p00.jsonl"
+},
+{
+"id": 618,
+"label": "ProjectServers::ecosystem",
+"file": "crates/forge-app/src/servers.rs",
+"line": 329,
+"concept": "ecosystem by id",
+"family": "packs-loading-model",
+"kind": "copy",
+"same_as": [
+"crates/forge-app/src/activate.rs:45"
+],
+"rules": [
+"DUP",
+"DR1"
+],
+"note": "EcosystemId::parse at use",
+"_src": "p00.jsonl"
+},
+{
+"id": 619,
+"label": "ProjectServers::up",
+"file": "crates/forge-app/src/servers.rs",
+"line": 335,
+"concept": "directories from a directory up to the root",
+"family": "paths-files",
+"kind": "copy",
+"same_as": [
+"crates/forge-core/src/relpath.rs:74"
+],
+"rules": [
+"DUP"
+],
+"note": "same output as relpath::ancestors",
+"_src": "p00.jsonl"
+},
+{
+"id": 642,
+"label": "FactsUnit::manifest_version",
+"file": "crates/forge-app/src/wiring.rs",
+"line": 113,
+"concept": "version of the installed package holding an executable",
+"family": "tool-resolution-provision",
+"kind": "copy",
+"same_as": [
+"crates/forge-app/src/servers.rs:365"
+],
+"rules": [
+"DUP"
+],
+"note": "Version::parse: '1.2.3.post1' or '2.0' -> None; servers coerces",
+"_src": "p00.jsonl"
+},
+{
+"item": "02.35",
+"concept": "non-reserved subdirectory without pack.yaml",
+"family": "spec",
+"topic": "packs-loading-model",
+"same_as": [
+"02.34"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "04.97",
+"concept": "tool server reads and edits as Read and Edit",
+"family": "spec",
+"topic": "guard-commands",
+"same_as": [
+"09.29"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.4",
+"concept": "project tool without provision or serve",
+"family": "spec",
+"topic": "packs-loading-model",
+"same_as": [
+"01.16",
+"06.84"
+],
+"note": "message text given",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.152",
+"concept": "server configuration templates",
+"family": "spec",
+"topic": "servers",
+"same_as": [
+"06.150",
+"06.121"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.114",
+"concept": "supervision lifecycle",
+"family": "spec",
+"topic": "servers",
+"same_as": [
+"06.117"
+],
+"note": "DR10",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.115",
+"concept": "start lock of a server",
+"family": "spec",
+"topic": "servers",
+"same_as": [
+"06.86"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.116",
+"concept": "server with another fingerprint",
+"family": "spec",
+"topic": "servers",
+"same_as": [
+"06.114"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.117",
+"concept": "supervision numbers",
+"family": "spec",
+"topic": "servers",
+"same_as": [
+"06.114"
+],
+"note": "code forge-services policy.rs",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.118",
+"concept": "server notes",
+"family": "spec",
+"topic": "servers",
+"same_as": [],
+"note": "newest ten",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.119",
+"concept": "servers switched off",
+"family": "spec",
+"topic": "servers",
+"same_as": [],
+"note": "FORGE_SERVERS=off",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.120",
+"concept": "server executables resolution",
+"family": "spec",
+"topic": "servers",
+"same_as": [
+"06.11",
+"06.123"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.121",
+"concept": "server fingerprint",
+"family": "spec",
+"topic": "servers",
+"same_as": [
+"06.152"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.122",
+"concept": "server logs",
+"family": "spec",
+"topic": "state-cache",
+"same_as": [],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.124",
+"concept": "type service instances per folder",
+"family": "spec",
+"topic": "servers",
+"same_as": [
+"06.157"
+],
+"note": "SIZE; socket 103-byte fallback",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.125",
+"concept": "server of a language",
+"family": "spec",
+"topic": "servers",
+"same_as": [],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.126",
+"concept": "who starts the type service",
+"family": "spec",
+"topic": "servers",
+"same_as": [
+"06.129"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.127",
+"concept": "type service wire format",
+"family": "spec",
+"topic": "servers",
+"same_as": [],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.128",
+"concept": "type environment change restarts servers",
+"family": "spec",
+"topic": "servers",
+"same_as": [
+"03.51"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.129",
+"concept": "type service stops with last session",
+"family": "spec",
+"topic": "servers",
+"same_as": [
+"06.126"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.155",
+"concept": "served operation",
+"family": "spec",
+"topic": "servers",
+"same_as": [
+"06.43",
+"06.160",
+"06.156"
+],
+"note": "SIZE: the longest item; diagnostics, formatting, json and line output",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.157",
+"concept": "slot of a unit's server",
+"family": "spec",
+"topic": "servers",
+"same_as": [
+"06.124"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.156",
+"concept": "served operation at the base",
+"family": "spec",
+"topic": "servers",
+"same_as": [
+"08.44"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.133",
+"concept": "LSP client relay",
+"family": "spec",
+"topic": "servers",
+"same_as": [
+"06.134",
+"06.135"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.137",
+"concept": "relayed server restart",
+"family": "spec",
+"topic": "servers",
+"same_as": [
+"06.114"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.138",
+"concept": "MCP server start",
+"family": "spec",
+"topic": "servers",
+"same_as": [],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.139",
+"concept": "MCP server settings file",
+"family": "spec",
+"topic": "servers",
+"same_as": [],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.140",
+"concept": "MCP passthrough and restart",
+"family": "spec",
+"topic": "servers",
+"same_as": [
+"06.114"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.141",
+"concept": "languages of an MCP server",
+"family": "spec",
+"topic": "servers",
+"same_as": [],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "06.142",
+"concept": "pointer to MCP apply and hooks",
+"family": "spec",
+"topic": "servers",
+"same_as": [
+"10.32",
+"09.29"
+],
+"note": "states nothing itself",
+"_src": "s27.jsonl"
+},
+{
+"item": "09.3",
+"concept": "server tool calls reach kind entries",
+"family": "spec",
+"topic": "hooks-session",
+"same_as": [
+"09.2"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "09.29",
+"concept": "type service registration at SessionStart",
+"family": "spec",
+"topic": "servers",
+"same_as": [
+"06.126",
+"06.115"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "09.39",
+"concept": "type service told of changes at turn open",
+"family": "spec",
+"topic": "servers",
+"same_as": [
+"06.128"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "09.49",
+"concept": "server tool refused by its facet",
+"family": "spec",
+"topic": "guard-commands",
+"same_as": [],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "10.32",
+"concept": "MCP server entries",
+"family": "spec",
+"topic": "apply-writing",
+"same_as": [
+"06.141",
+"06.142"
+],
+"note": "SIZE",
+"_src": "s27.jsonl"
+},
+{
+"item": "10.33",
+"concept": "server project files and runtime",
+"family": "spec",
+"topic": "apply-writing",
+"same_as": [],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"item": "10.34",
+"concept": "no MCP entry with settings-local",
+"family": "spec",
+"topic": "apply-writing",
+"same_as": [
+"10.20"
+],
+"note": "",
+"_src": "s27.jsonl"
+},
+{
+"id": 415,
+"label": "server_tool",
+"file": "crates/forge-app/src/host/wire.rs",
+"line": 74,
+"concept": "server and tool of an MCP tool name",
+"family": "hooks-session",
+"kind": "owner",
+"same_as": [
+"crates/forge-app/src/host/hooks.rs:95",
+"crates/forge-guard/src/permission.rs:139",
+"crates/forge-apply/src/desired/mod.rs:334"
+],
+"rules": [
+"DUP",
+"INV7"
+],
+"note": "inverse of hooks.rs names(); forge-guard re-parses mcp__ prefixes itself",
+"_src": "p02.jsonl"
+},
+{
+"id": 448,
+"label": "RuleCases::run_case",
+"file": "crates/forge-app/src/pack/judge.rs",
+"line": 175,
+"concept": "a rule case's run with retries and the served comparison",
+"family": "packs-loading-model",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"LIT"
+],
+"note": "retry count 0..2 bare",
+"_src": "p02.jsonl"
+},
+{
+"id": 449,
+"label": "served",
+"file": "crates/forge-app/src/pack/judge.rs",
+"line": 227,
+"concept": "whether a rule calls a served operation",
+"family": "packs-loading-model",
+"kind": "delegate",
+"same_as": [
+"crates/forge-model/src/plan.rs:242"
+],
+"rules": [],
+"note": "plan counts only enforcements in effect; this counts every enforcement",
+"_src": "p02.jsonl"
+},
+{
+"id": 596,
+"label": "ServerLine::text",
+"file": "crates/forge-app/src/report/text.rs",
+"line": 130,
+"concept": "server line as text",
+"family": "report-status",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p02.jsonl"
+},
+{
+"type": "ServerLine",
+"file": "crates/forge-app/src/report/mod.rs",
+"line": 261,
+"concept": "server line",
+"family": "report-status",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p02.jsonl"
+},
+{
+"id": 3798,
+"label": "Resolution::choose",
+"file": "crates/forge-services/src/launch.rs",
+"line": 41,
+"concept": "first available launch candidate of a server",
+"family": "tool-resolution-provision",
+"kind": "delegate",
+"same_as": [
+"crates/forge-tools/src/serve.rs:90"
+],
+"rules": [],
+"note": "rebuilds LaunchContext from Resolution, a near-identical struct",
+"_src": "p15.jsonl"
+},
+{
+"id": 3799,
+"label": "command_of",
+"file": "crates/forge-services/src/launch.rs",
+"line": 61,
+"concept": "command line of an available launch candidate",
+"family": "tool-resolution-provision",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/mcp/mod.rs:86",
+"crates/forge-app/src/servers.rs:388"
+],
+"rules": [
+"VIS"
+],
+"note": "mcp::prepare builds an MCP server's command from resolved.argv itself; pub but crate-only",
+"_src": "p15.jsonl"
+},
+{
+"id": 3810,
+"label": "StartLock::take",
+"file": "crates/forge-services/src/lock.rs",
+"line": 19,
+"concept": "taking a server's start lock",
+"family": "state-cache",
+"kind": "copy",
+"same_as": [
+"crates/forge-core/src/release.rs:41",
+"crates/forge-launcher/src/download.rs:87"
+],
+"rules": [
+"DUP"
+],
+"note": "open-with-dir part is release::lock_file verbatim; wait loop is its own poll loop",
+"_src": "p15.jsonl"
+},
+{
+"id": 3814,
+"label": "settings_text",
+"file": "crates/forge-services/src/mcp/mod.rs",
+"line": 142,
+"concept": "text of an MCP server's settings file",
+"family": "documents-config",
+"kind": "owner",
+"same_as": [
+"crates/forge-core/src/yaml.rs:118"
+],
+"rules": [
+"VIS",
+"ERR"
+],
+"note": "YAML edited as text lines; to_string error -> 'null'; pub but crate-only",
+"_src": "p15.jsonl"
+},
+{
+"id": 3816,
+"label": "write_settings",
+"file": "crates/forge-services/src/mcp/mod.rs",
+"line": 180,
+"concept": "writing an MCP server's settings file",
+"family": "documents-config",
+"kind": "owner",
+"same_as": [
+"crates/forge-core/src/fs.rs:34"
+],
+"rules": [
+"ERR"
+],
+"note": "unreadable file read as empty; create_dir_all redundant with write_atomic",
+"_src": "p15.jsonl"
+},
+{
+"id": 3841,
+"label": "ServeTarget::parse",
+"file": "crates/forge-services/src/serve.rs",
+"line": 41,
+"concept": "target of forge serve words",
+"family": "cli-composition",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/server.rs:43",
+"crates/forge-services/src/mcp/mod.rs:122",
+"crates/forge-app/src/servers.rs:413"
+],
+"rules": [
+"DUP"
+],
+"note": "the inverse words are built in three other places",
+"_src": "p15.jsonl"
+},
+{
+"id": 3848,
+"label": "Place::of",
+"file": "crates/forge-services/src/server.rs",
+"line": 77,
+"concept": "place of a server on disk",
+"family": "paths-files",
+"kind": "owner",
+"same_as": [
+"crates/forge-core/src/world/home.rs:274",
+"crates/forge-core/src/world/home.rs:212"
+],
+"rules": [
+"DUP",
+"DR9"
+],
+"note": "Home owns log and socket paths but the .starting and .supervision.json paths are decided here",
+"_src": "p15.jsonl"
+},
+{
+"id": 3855,
+"label": "address",
+"file": "crates/forge-services/src/socket.rs",
+"line": 22,
+"concept": "address of a server socket",
+"family": "paths-files",
+"kind": "owner",
+"same_as": [
+"crates/forge-core/src/world/home.rs:33"
+],
+"rules": [
+"DUP"
+],
+"note": "16-hex sha256 of a path computed exactly as RepoId::of_physical_path",
+"_src": "p15.jsonl"
+},
+{
+"id": 3856,
+"label": "link",
+"file": "crates/forge-services/src/socket.rs",
+"line": 31,
+"concept": "link to a socket",
+"family": "paths-files",
+"kind": "dead",
+"same_as": [
+"crates/forge-check/src/base_tree.rs:92"
+],
+"rules": [
+"DEAD"
+],
+"note": "no caller anywhere",
+"_src": "p15.jsonl"
+},
+{
+"id": 3867,
+"label": "load_record",
+"file": "crates/forge-services/src/start.rs",
+"line": 59,
+"concept": "a server's supervision record",
+"family": "state-cache",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"ERR"
+],
+"note": "unreadable record silently = never started",
+"_src": "p15.jsonl"
+},
+{
+"id": 3868,
+"label": "save_record",
+"file": "crates/forge-services/src/start.rs",
+"line": 67,
+"concept": "writing a server's supervision record",
+"family": "state-cache",
+"kind": "owner",
+"same_as": [
+"crates/forge-core/src/fs.rs:34"
+],
+"rules": [],
+"note": "create_dir_all redundant with write_atomic",
+"_src": "p15.jsonl"
+},
+{
+"id": 3869,
+"label": "save_ended",
+"file": "crates/forge-services/src/start.rs",
+"line": 76,
+"concept": "recording a server ended on its own",
+"family": "state-cache",
+"kind": "delegate",
+"same_as": [],
+"rules": [
+"ERR"
+],
+"note": "write error dropped",
+"_src": "p15.jsonl"
+},
+{
+"id": 3876,
+"label": "Starter::status",
+"file": "crates/forge-services/src/start.rs",
+"line": 197,
+"concept": "state forge status reports for a server",
+"family": "report-status",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "MCP servers never have a record, so always absent",
+"_src": "p15.jsonl"
+},
+{
+"id": 3897,
+"label": "label",
+"file": "crates/forge-services/src/types/client.rs",
+"line": 252,
+"concept": "how notes name the type service",
+"family": "notes-text-output",
+"kind": "owner",
+"same_as": [
+"crates/forge-app/src/hook/runtime/types.rs:124"
+],
+"rules": [
+"NAME",
+"LIT"
+],
+"note": "a function returning a constant; app capitalises it itself",
+"_src": "p15.jsonl"
+},
+{
+"type": "Resolution",
+"file": "crates/forge-services/src/launch.rs",
+"line": 15,
+"concept": "how tools and packages are found for a server",
+"family": "tool-resolution-provision",
+"kind": "copy",
+"same_as": [
+"crates/forge-tools/src/serve.rs:38"
+],
+"note": "same fields as LaunchContext except package_dir as a function",
+"_src": "p15.jsonl"
+},
+{
+"type": "Package",
+"file": "crates/forge-services/src/launch.rs",
+"line": 32,
+"concept": "package a server's candidates are relative to",
+"family": "tool-resolution-provision",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "ServeTarget",
+"file": "crates/forge-services/src/serve.rs",
+"line": 24,
+"concept": "what forge serve runs",
+"family": "cli-composition",
+"kind": "owner",
+"same_as": [
+"crates/forge-services/src/server.rs:20"
+],
+"note": "parallel to ServerName, which lacks the lsp relay",
+"_src": "p15.jsonl"
+},
+{
+"type": "Place",
+"file": "crates/forge-services/src/server.rs",
+"line": 61,
+"concept": "where a server lives on disk",
+"family": "paths-files",
+"kind": "owner",
+"same_as": [
+"crates/forge-core/src/world/home.rs:274"
+],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"type": "ServerStatus",
+"file": "crates/forge-services/src/start.rs",
+"line": 51,
+"concept": "a server as forge status shows it",
+"family": "report-status",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p15.jsonl"
+},
+{
+"file": "packs/typescript/react-email/capabilities/email-preview.yaml",
+"kind": "other",
+"concept": "capability email-preview (react-email): Previewing React Email templates in the dev server, or rendering one to HTML and plain text, to see what the email shows.",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k23.jsonl"
+},
+{
+"file": "packs/typescript/redis/rules/no-keys.yaml",
+"kind": "rule",
+"concept": "rule typescript/redis/no-keys: No KEYS command on a Redis client (client.keys(pattern) / client.KEYS(\u2026)): it walks the whole keyspace in O(N) and blocks the server; iterate with\u2026",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k23.jsonl"
+},
+{
+"file": "packs/typescript/resend/rules/server-only.yaml",
+"kind": "rule",
+"concept": "rule typescript/resend/server-only: A 'use client' module does not import resend: the Resend API refuses browser requests (no CORS) and the API key would ship in the bundle. Send from\u2026",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k23.jsonl"
+},
+{
+"file": "packs/typescript/svelte/kit/rules/load-returns-serializable.yaml",
+"kind": "rule",
+"concept": "rule typescript/svelte/kit/load-returns-serializable: A server load (+page.server.ts, +layout.server.ts) returns data devalue can serialize: no functions and no class instances (Date, Map, Set, URL,\u2026",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k23.jsonl"
+},
+{
+"file": "packs/typescript/svelte/kit/rules/no-module-state-from-request.yaml",
+"kind": "rule",
+"concept": "rule typescript/svelte/kit/no-module-state-from-request: Server code does not keep per-request data (cookies, locals, the user, the session) in a module-level variable: a server module is shared by every\u2026",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k23.jsonl"
+},
+{
+"file": "packs/typescript/svelte/kit/rules/no-shared-module-state.yaml",
+"kind": "rule",
+"concept": "rule typescript/svelte/kit/no-shared-module-state: A shared module (src/lib) does not export mutable module-level state (export let, or a $state object) that components write per user: on the server\u2026",
+"family": "pack-data",
+"same_as": [
+"packs/typescript/vue/nuxt/rules/no-shared-module-state.yaml"
+],
+"note": "",
+"_src": "k23.jsonl"
+},
+{
+"file": "packs/typescript/tools/typescript-language-server.yaml",
+"kind": "tool",
+"concept": "tool typescript-language-server: TypeScript's language server for Serena, through Forge's type service",
+"family": "pack-data",
+"same_as": [
+"packs/typescript/tools/tsc.yaml",
+"packs/typescript/tools/typescript-native.yaml"
+],
+"note": "LSP languages map repeated from tsc.yaml",
+"_src": "k23.jsonl"
+},
+{
+"file": "packs/typescript/tools/typescript-native.yaml",
+"kind": "tool",
+"concept": "tool typescript-native: TypeScript 7, the native compiler, and its language server",
+"family": "pack-data",
+"same_as": [
+"packs/typescript/tools/tsc.yaml",
+"packs/typescript/tools/typescript-language-server.yaml",
+"packs/typescript/tools/typescript.yaml"
+],
+"note": "LSP languages map repeated from tsc.yaml",
+"_src": "k23.jsonl"
+},
+{
+"file": "packs/typescript/tools/typescript.yaml",
+"kind": "tool",
+"concept": "tool typescript: The last TypeScript with tsserver",
+"family": "pack-data",
+"same_as": [
+"packs/typescript/tools/tsc.yaml",
+"packs/typescript/tools/typescript-native.yaml"
+],
+"note": "",
+"_src": "k23.jsonl"
+},
+{
+"file": "packs/typescript/trpc/rules/trpc-error.yaml",
+"kind": "rule",
+"concept": "rule typescript/trpc/trpc-error: A procedure resolver (the function passed to .query(), .mutation() or .subscription(), in a file importing @trpc/server or taking tRPC's { ctx,\u2026",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k23.jsonl"
+},
+{
+"file": "packs/typescript/vite/pack.yaml",
+"kind": "pack",
+"concept": "pack typescript/vite: Vite builds and serves the app.",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k23.jsonl"
+},
+{
+"file": "packs/typescript/vite/rules/no-define-process-env.yaml",
+"kind": "rule",
+"concept": "rule typescript/vite/no-define-process-env: define in vite.config.* does not inline the whole process.env (\\\"process.env\\\": process.env or JSON.stringify(process.env)): every server variable,\u2026",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k23.jsonl"
+},
+{
+"file": "packs/typescript/vite/rules/no-open-dev-host.yaml",
+"kind": "rule",
+"concept": "rule typescript/vite/no-open-dev-host: No server.allowedHosts: true or preview.allowedHosts: true in vite.config.*; it lets any site reach the dev server through DNS rebinding. List the\u2026",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k23.jsonl"
+},
+{
+"file": "packs/typescript/vue/nuxt/pack.yaml",
+"kind": "pack",
+"concept": "pack typescript/vue/nuxt: Nuxt server routes and runtime config.",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k23.jsonl"
+},
+{
+"file": "packs/typescript/vue/nuxt/rules/no-process-flags.yaml",
+"kind": "rule",
+"concept": "rule typescript/vue/nuxt/no-process-flags: In .vue files, use import.meta.client, .server, .browser and .dev, not process.client, process.server, process.browser or process.dev (deprecated in\u2026",
+"family": "pack-data",
+"same_as": [],
+"note": "grep rule carrying tools: [tsc] (about tsc's deprecation)",
+"_src": "k23.jsonl"
+},
+{
+"file": "packs/typescript/vue/nuxt/rules/no-shared-module-state.yaml",
+"kind": "rule",
+"concept": "rule typescript/vue/nuxt/no-shared-module-state: No ref(), reactive(), shallowRef() or shallowReactive() at module level in composables/ or utils/: on the server it is shared by every request (one\u2026",
+"family": "pack-data",
+"same_as": [
+"packs/typescript/svelte/kit/rules/no-shared-module-state.yaml"
+],
+"note": "",
+"_src": "k23.jsonl"
+},
+{
+"file": "packs/typescript/vue/nuxt/rules/server-validate.yaml",
+"kind": "rule",
+"concept": "rule typescript/vue/nuxt/server-validate: Nuxt server handlers read input with readValidatedBody, getValidatedQuery or getValidatedRouterParams and a schema, or pass the read straight to a\u2026",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k23.jsonl"
+},
+{
+"id": 4893,
+"label": "s06_110_b_an_audit_asks_the_running_server_its_cases",
+"file": "crates/forge-tests/tests/forge/s06_tools/audit.rs",
+"line": 171,
+"concept": "06.110.b audit asks the running server its cases",
+"family": "tests",
+"kind": "test",
+"same_as": [
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:420",
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:472",
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:491",
+"crates/forge-tests/tests/forge/s08_runs/steps.rs:304"
+],
+"rules": [
+"DUP",
+"LIT"
+],
+"note": "debug-log 'ran' line grep re-written (4 copies in servers.rs, 2 in steps.rs); couples to ruff arg text --stdin-filename",
+"_src": "t20.jsonl"
+},
+{
+"id": 4967,
+"label": "s06_99_apply_installs_the_pins_active_rules_and_mcp_servers_run_on",
+"file": "crates/forge-tests/tests/forge/s06_tools/provisioning.rs",
+"line": 318,
+"concept": "06.99 apply installs pins of active rules and MCP servers",
+"family": "tests",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "t20.jsonl"
+},
+{
+"id": 5038,
+"label": "s06_151_c_ty_resolves_modules_an_editable_installs_import_hook_serves",
+"file": "crates/forge-tests/tests/forge/s06_tools/resolution.rs",
+"line": 438,
+"concept": "06.151.c ty resolves modules an editable import hook serves",
+"family": "tests",
+"kind": "test",
+"same_as": [
+"crates/forge-tests/tests/forge/s06_tools/provisioning.rs:418"
+],
+"rules": [
+"DUP"
+],
+"note": "re-writes provisioning editable_project inline",
+"_src": "t20.jsonl"
+},
+{
+"id": 5042,
+"label": "typed_project",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 13,
+"concept": "python project asking the type service (no-str-upper)",
+"family": "test-harness",
+"kind": "local",
+"same_as": [
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:641"
+],
+"rules": [
+"DUP"
+],
+"note": "rule JSON re-typed inline in s06_124_d",
+"_src": "t20.jsonl"
+},
+{
+"id": 5043,
+"label": "s06_123_b_a_type_server_whose_package_is_not_installed_says_so_once_for_its_rules",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 37,
+"concept": "06.123.b type server whose package is not installed says so once",
+"family": "tests",
+"kind": "test",
+"same_as": [
+"crates/forge-tests/tests/forge/s06_tools.rs:21"
+],
+"rules": [
+"DOC"
+],
+"note": "module doc lists 06.123 as untested",
+"_src": "t20.jsonl"
+},
+{
+"id": 5044,
+"label": "s06_119_servers_off_starts_no_server_and_status_says_disabled",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 76,
+"concept": "06.119 FORGE_SERVERS=off starts no server; status says disabled",
+"family": "tests",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "t20.jsonl"
+},
+{
+"id": 5045,
+"label": "s06_122_a_server_logs_under_the_state_root_and_writes_nothing_in_the_repository",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 89,
+"concept": "06.122 server logs under state root, nothing in repo",
+"family": "tests",
+"kind": "test",
+"same_as": [
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:662",
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:942",
+"crates/forge-core/src/world/home.rs:274"
+],
+"rules": [
+"DUP"
+],
+"note": "third reader of the server log location (also s06_124_d, s06_124_f)",
+"_src": "t20.jsonl"
+},
+{
+"id": 5046,
+"label": "socket_with_cache",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 107,
+"concept": "type socket with XDG cache at a given dir",
+"family": "test-harness",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "t20.jsonl"
+},
+{
+"id": 5047,
+"label": "s06_124_a_the_socket_is_below_the_cache_when_its_path_fits",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 114,
+"concept": "06.124.a socket below the cache when path fits",
+"family": "tests",
+"kind": "test",
+"same_as": [
+"crates/forge-services/src/socket.rs:22"
+],
+"rules": [
+"LIT"
+],
+"note": "bare 103 duplicates product SUN_PATH_MAX",
+"_src": "t20.jsonl"
+},
+{
+"id": 5048,
+"label": "s06_124_b_the_socket_is_in_tmpdir_when_the_cache_path_is_too_long",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 127,
+"concept": "06.124.b socket in TMPDIR when cache path too long",
+"family": "tests",
+"kind": "test",
+"same_as": [
+"crates/forge-tests/src/state.rs:83",
+"crates/forge-services/src/socket.rs:22"
+],
+"rules": [
+"DUP"
+],
+"note": "regex forge-<16hex>.sock re-typed (also state.rs types_socket)",
+"_src": "t20.jsonl"
+},
+{
+"id": 5049,
+"label": "type_sockets",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 138,
+"concept": "repository's type service sockets",
+"family": "test-harness",
+"kind": "copy",
+"same_as": [
+"crates/forge-tests/src/state.rs:83",
+"crates/forge-core/src/world/home.rs:212",
+"crates/forge-services/src/socket.rs:22"
+],
+"rules": [
+"DUP"
+],
+"note": "copy of Project::types_socket returning all; tmp filter is looser (`forge-*.sock`) than its regex `^forge-[0-9a-f]{16}\\.sock$`",
+"_src": "t20.jsonl"
+},
+{
+"id": 5050,
+"label": "running_servers",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 152,
+"concept": "servers the type service runs (ping)",
+"family": "test-harness",
+"kind": "local",
+"same_as": [
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:579"
+],
+"rules": [
+"DUP"
+],
+"note": "parsing re-typed inline in s06_133_a",
+"_src": "t20.jsonl"
+},
+{
+"id": 5051,
+"label": "workspace_project",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 158,
+"concept": "uv workspace of root and two members asking type service",
+"family": "test-harness",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "t20.jsonl"
+},
+{
+"id": 5052,
+"label": "s06_124_c_the_members_of_a_workspace_with_one_environment_share_one_server",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 174,
+"concept": "06.124.c workspace members with one environment share one server",
+"family": "tests",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "wait_until result ignored (assert follows)",
+"_src": "t20.jsonl"
+},
+{
+"id": 5054,
+"label": "s06_126_b_a_check_leaves_no_type_service_running_that_no_session_uses",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 217,
+"concept": "06.126.b check leaves no unused type service running",
+"family": "tests",
+"kind": "test",
+"same_as": [
+"crates/forge-tests/src/process.rs:64",
+"crates/forge-tests/src/files.rs:94",
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:233"
+],
+"rules": [
+"DUP",
+"LIT",
+"DOC"
+],
+"note": "hand-rolled 200ms sleep loop = process::poll / files::wait_until; bare 30s; module doc lists 06.126 as untested",
+"_src": "t20.jsonl"
+},
+{
+"id": 5055,
+"label": "s06_126_d_a_killed_check_leaves_no_type_service_running_that_no_session_uses",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 233,
+"concept": "06.126.d killed check leaves no unused type service running",
+"family": "tests",
+"kind": "test",
+"same_as": [
+"crates/forge-tests/tests/forge/s08_runs/steps.rs:527",
+"crates/forge-tests/tests/forge/s08_runs/steps.rs:572",
+"crates/forge-tests/tests/forge/s08_runs/steps.rs:594",
+"crates/forge-tests/src/process.rs:64"
+],
+"rules": [
+"DUP",
+"ERR",
+"LIT"
+],
+"note": "pid-action setup copied (steps s08_38/38_b/68); sleep loop copy of poll; pid unwrap_or_default -> 0 makes the cleanup a no-op",
+"_src": "t20.jsonl"
+},
+{
+"id": 5057,
+"label": "s06_127_the_type_service_answers_one_json_line_per_request",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 273,
+"concept": "06.127 type service answers one JSON line per request",
+"family": "tests",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "t20.jsonl"
+},
+{
+"id": 5058,
+"label": "s06_129_the_last_session_to_leave_stops_the_type_service",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 285,
+"concept": "06.129 last session to leave stops the type service",
+"family": "tests",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "t20.jsonl"
+},
+{
+"id": 5059,
+"label": "served_project",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 300,
+"concept": "project running ty typecheck (served) over files",
+"family": "test-harness",
+"kind": "copy",
+"same_as": [
+"crates/forge-tests/tests/forge/s06_tools/provisioning.rs:22",
+"crates/forge-tests/tests/forge/s08_runs/steps.rs:677",
+"crates/forge-tests/src/uv.rs:88"
+],
+"rules": [
+"DUP"
+],
+"note": "= provisioning ty_project / s08_45 inline / uv six_project shape",
+"_src": "t20.jsonl"
+},
+{
+"id": 5061,
+"label": "s06_155_c_the_server_and_the_command_line_give_the_same_findings_levels_included",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 342,
+"concept": "06.155.c server and command line give same findings, levels included",
+"family": "tests",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "t20.jsonl"
+},
+{
+"id": 5063,
+"label": "ruff_project",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 389,
+"concept": "applied python project linting with ruff via its server",
+"family": "test-harness",
+"kind": "local",
+"same_as": [
+"crates/forge-tests/tests/forge/s06_tools/invocation.rs:125"
+],
+"rules": [
+"NAME"
+],
+"note": "same name as invocation ruff_project (other concept)",
+"_src": "t20.jsonl"
+},
+{
+"id": 5064,
+"label": "s06_155_b_a_run_given_files_asks_its_server_of_those_files_beside_the_type_checker_s",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 404,
+"concept": "06.155.b run given files asks its server of those files",
+"family": "tests",
+"kind": "test",
+"same_as": [
+"crates/forge-tests/src/run.rs:385"
+],
+"rules": [],
+"note": "finding_tuples paths mapped by hand",
+"_src": "t20.jsonl"
+},
+{
+"id": 5065,
+"label": "s06_155_d_a_whole_run_given_its_folder_asks_its_server_of_the_files_the_tool_names",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 416,
+"concept": "06.155.d whole run given its folder asks its server",
+"family": "tests",
+"kind": "test",
+"same_as": [
+"crates/forge-tests/tests/forge/s06_tools/audit.rs:171",
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:467"
+],
+"rules": [
+"DUP",
+"LIT"
+],
+"note": "debug-log ran-line grep copy; couples to ruff arg text \"--no-fix\",\"--output-format\"",
+"_src": "t20.jsonl"
+},
+{
+"id": 5066,
+"label": "s06_155_e_an_option_given_to_an_operation_its_server_answers_is_refused_at_load",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 435,
+"concept": "06.155.e option given to a served operation refused at load",
+"family": "tests",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "t20.jsonl"
+},
+{
+"id": 5067,
+"label": "s06_51_a_a_shell_command_naming_an_operation_its_server_answers_is_refused_at_load",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 451,
+"concept": "06.51.a shell command naming a served operation refused at load",
+"family": "tests",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "t20.jsonl"
+},
+{
+"id": 5068,
+"label": "s06_126_e_a_check_of_a_tool_enforcement_alone_starts_the_server_of_the_run_it_is_lent",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 467,
+"concept": "06.126.e check of a lent tool enforcement starts its server",
+"family": "tests",
+"kind": "test",
+"same_as": [
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:416"
+],
+"rules": [
+"DUP",
+"LIT"
+],
+"note": "debug-log ran-line grep copied verbatim from s06_155_d",
+"_src": "t20.jsonl"
+},
+{
+"id": 5069,
+"label": "s06_155_f_formatting_is_asked_of_the_server",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 486,
+"concept": "06.155.f formatting is asked of the server",
+"family": "tests",
+"kind": "test",
+"same_as": [
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:416"
+],
+"rules": [
+"DUP"
+],
+"note": "debug-log grep copy",
+"_src": "t20.jsonl"
+},
+{
+"id": 5070,
+"label": "s06_155_g_a_file_s_formatting_is_its_text_as_the_server_formats_it",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 507,
+"concept": "06.155.g file formatting is its text as server formats it",
+"family": "tests",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "t20.jsonl"
+},
+{
+"id": 5071,
+"label": "s06_152_a_a_server_is_given_the_personal_layer_its_command_line_is",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 535,
+"concept": "06.152.a server given the personal layer its command line is",
+"family": "tests",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "t20.jsonl"
+},
+{
+"id": 5072,
+"label": "s06_156_a_an_unchanged_file_a_change_breaks_is_found_against_the_base_its_server_is_shown",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 547,
+"concept": "06.156.a unchanged file a change breaks found against base",
+"family": "tests",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "t20.jsonl"
+},
+{
+"id": 5075,
+"label": "s06_133_a_an_lsp_client_is_answered_by_the_server_the_type_service_runs_for_the_rules",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 579,
+"concept": "06.133.a LSP client answered by the type service's server",
+"family": "tests",
+"kind": "test",
+"same_as": [
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:606",
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:152"
+],
+"rules": [
+"DUP",
+"DOC"
+],
+"note": "LSP open+diagnostic+codes setup copied in s06_137; ping servers parsing = running_servers; module doc lists 06.133 untested",
+"_src": "t20.jsonl"
+},
+{
+"id": 5076,
+"label": "s06_137_a_restarted_server_is_shown_the_documents_its_clients_have_open",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 606,
+"concept": "06.137 restarted server shown the documents clients have open",
+"family": "tests",
+"kind": "test",
+"same_as": [
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:579"
+],
+"rules": [
+"DUP",
+"DOC"
+],
+"note": "copy of s06_133_a LSP setup; module doc lists 06.137 untested",
+"_src": "t20.jsonl"
+},
+{
+"id": 5077,
+"label": "s06_133_b_an_lsp_client_starts_the_root_unit_s_type_service_when_none_answers",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 629,
+"concept": "06.133.b LSP client starts root unit's service when none answers",
+"family": "tests",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "t20.jsonl"
+},
+{
+"id": 5078,
+"label": "s06_124_d_a_projects_servers_open_its_folder_not_the_repository",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 641,
+"concept": "06.124.d project's servers open its folder, not the repository",
+"family": "tests",
+"kind": "test",
+"same_as": [
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:13",
+"crates/forge-tests/tests/forge/s06_tools/servers.rs:89"
+],
+"rules": [
+"DUP"
+],
+"note": "typed rule JSON copy of typed_project; reads server log by prefix (another log reader)",
+"_src": "t20.jsonl"
+},
+{
+"id": 5082,
+"label": "s06_164_b_a_package_the_server_cannot_import_is_not_checked_said_once_never_answered_no",
+"file": "crates/forge-tests/tests/forge/s06_tools/servers.rs",
+"line": 838,
+"concept": "06.164.b package server cannot import: not checked, said once",
+"family": "tests",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "t20.jsonl"
+},
+{
+"id": 2021,
+"label": "docker_socket",
+"file": "crates/forge-ecosystems/src/docker/mod.rs",
+"line": 62,
+"concept": "docker socket sandbox value",
+"family": "other",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "Found(paths) or Missing(data.missing); calls socket and sandbox_paths",
+"_src": "p08.jsonl"
+},
+{
+"id": 2023,
+"label": "candidates",
+"file": "crates/forge-ecosystems/src/docker/mod.rs",
+"line": 88,
+"concept": "docker socket candidate paths",
+"family": "other",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"DEAD"
+],
+"note": "returns (path, runtime) but both callers drop runtime: Candidate.runtime and template::fill of {name} are computed for nothing",
+"_src": "p08.jsonl"
+},
+{
+"id": 2024,
+"label": "socket",
+"file": "crates/forge-ecosystems/src/docker/mod.rs",
+"line": 121,
+"concept": "docker socket of this machine",
+"family": "other",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"DOC"
+],
+"note": "DOCKER_HOST=tcp://\u2026 returns None (missing) instead of falling through to candidates as the module doc reads",
+"_src": "p08.jsonl"
+},
+{
+"id": 2025,
+"label": "sandbox_paths",
+"file": "crates/forge-ecosystems/src/docker/mod.rs",
+"line": 132,
+"concept": "sandbox paths of the docker socket",
+"family": "other",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "socket, its real path, and candidates canonicalising to it",
+"_src": "p08.jsonl"
+},
+{
+"id": 2026,
+"label": "unix_socket",
+"file": "crates/forge-ecosystems/src/docker/socket.rs",
+"line": 29,
+"concept": "socket path of a docker endpoint",
+"family": "other",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "unix:// prefix only",
+"_src": "p08.jsonl"
+},
+{
+"id": 2027,
+"label": "host_socket",
+"file": "crates/forge-ecosystems/src/docker/socket.rs",
+"line": 34,
+"concept": "socket named by DOCKER_HOST",
+"family": "other",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"DR4"
+],
+"note": "Option<Option<PathBuf>> carries meaning (unset vs other scheme)",
+"_src": "p08.jsonl"
+},
+{
+"id": 2029,
+"label": "is_socket",
+"file": "crates/forge-ecosystems/src/docker/socket.rs",
+"line": 71,
+"concept": "whether a path is a unix socket",
+"family": "paths-files",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "cfg(unix) metadata file_type",
+"_src": "p08.jsonl"
+},
+{
+"id": 2030,
+"label": "answers",
+"file": "crates/forge-ecosystems/src/docker/socket.rs",
+"line": 86,
+"concept": "whether a docker daemon answers ping",
+"family": "other",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"INV3",
+"DR6",
+"LIT"
+],
+"note": "raw HTTP over UnixStream in pack code, outside the Http port; 400ms PING_TIMEOUT and 16-byte read are literals",
+"_src": "p08.jsonl"
+},
+{
+"id": 2031,
+"label": "answers",
+"file": "crates/forge-ecosystems/src/docker/socket.rs",
+"line": 110,
+"concept": "whether a docker daemon answers ping",
+"family": "other",
+"kind": "local",
+"same_as": [
+"crates/forge-ecosystems/src/docker/socket.rs:86"
+],
+"rules": [],
+"note": "non-unix stub: always false",
+"_src": "p08.jsonl"
+},
+{
+"id": 2062,
+"label": "last_word",
+"file": "crates/forge-ecosystems/src/lsp.rs",
+"line": 294,
+"concept": "trailing identifier of an expression",
+"family": "other",
+"kind": "owner",
+"same_as": [
+"crates/forge-ecosystems/src/python/types.rs:436"
+],
+"rules": [
+"DUP"
+],
+"note": "ASCII: `caf\u00e9` gives None, while python last_name accepts it",
+"_src": "p08.jsonl"
+},
+{
+"id": 2094,
+"label": "unescape",
+"file": "crates/forge-ecosystems/src/python/modules.rs",
+"line": 61,
+"concept": "path of a file URL",
+"family": "paths-files",
+"kind": "copy",
+"same_as": [
+"crates/forge-core/src/file_uri.rs:19"
+],
+"rules": [
+"DUP"
+],
+"note": "own percent decoder: lossy UTF-8 (non-UTF-8 bytes become U+FFFD) and from_str_radix accepts '%+1'; path_of keeps raw bytes",
+"_src": "p08.jsonl"
+},
+{
+"id": 2099,
+"label": "Reach::new",
+"file": "crates/forge-ecosystems/src/python/reach.rs",
+"line": 45,
+"concept": "reach of a type service",
+"family": "ecosystems",
+"kind": "local",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p08.jsonl"
+},
+{
+"id": 2209,
+"label": "name_at",
+"file": "crates/forge-ecosystems/src/typescript/tsscan/names.rs",
+"line": 86,
+"concept": "declared name at an offset (TypeScript)",
+"family": "ecosystems",
+"kind": "owner",
+"same_as": [
+"crates/forge-ecosystems/src/python/types.rs:459"
+],
+"rules": [],
+"note": "per language",
+"_src": "p08.jsonl"
+},
+{
+"type": "DockerSocket",
+"file": "crates/forge-ecosystems/src/docker/mod.rs",
+"line": 37,
+"concept": "docker-socket data entry",
+"family": "other",
+"kind": "owner",
+"same_as": [],
+"note": "pub (VIS)",
+"_src": "p08.jsonl"
+},
+{
+"type": "Candidate",
+"file": "crates/forge-ecosystems/src/docker/mod.rs",
+"line": 48,
+"concept": "well-known docker socket",
+"family": "other",
+"kind": "owner",
+"same_as": [],
+"note": "runtime field is read by no decision (DEAD); under/path/context: Options+bool encode a choice of variants (DR4)",
+"_src": "p08.jsonl"
+},
+{
+"type": "PING_TIMEOUT",
+"file": "crates/forge-ecosystems/src/docker/socket.rs",
+"line": 17,
+"concept": "how long a daemon has to answer ping",
+"family": "other",
+"kind": "owner",
+"same_as": [],
+"note": "400ms in code, not pack data (LIT)",
+"_src": "p08.jsonl"
+},
+{
+"file": "docs/src/content/docs/contributing/tools.mdx",
+"kind": "doc",
+"concept": "how-to: tool files (source, versions, ops, codes, config, audit, read, provision, serve, served ops)",
+"family": "docs-ci",
+"note": "Long reference page; mirrors spec 06; mirror via ~/.config/forge/downloads.yaml matches forge-core Home::downloads.",
+"_src": "d28.jsonl"
+},
+{
+"file": ".github/workflows/release.yml",
+"kind": "ci",
+"concept": "release build, GitHub release, PyPI and npm publish",
+"family": "docs-ci",
+"note": "musl build/apt steps duplicated with e2e-claude.yml; tag check reads forge-cli version.",
+"_src": "d28.jsonl"
+},
+{
+"id": 4621,
+"label": "s04_97_a_tool_servers_reads_and_edits_are_matched_on_their_paths",
+"file": "crates/forge-tests/tests/forge/s04_rules/policies/permissions.rs",
+"line": 101,
+"concept": "04.97 a tool server's reads and edits are matched on their paths",
+"family": "tests",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "t19.jsonl"
+},
+{
+"id": 4679,
+"label": "s04_28_where_without_the_type_service_is_skipped_with_a_note",
+"file": "crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs",
+"line": 111,
+"concept": "04.28 where without the type service is skipped with a note",
+"family": "tests",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "t19.jsonl"
+},
+{
+"id": 2942,
+"label": "RepoFiles::drop",
+"file": "crates/forge-model/src/files.rs",
+"line": 39,
+"concept": "keeping what was observed when the files are dropped",
+"family": "state-cache",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"DR12"
+],
+"note": "writes the memory through the port inside Drop: a hidden effect in a pure crate",
+"_src": "p11.jsonl"
+},
+{
+"id": 2953,
+"label": "RepoFiles::observed",
+"file": "crates/forge-model/src/files.rs",
+"line": 138,
+"concept": "what this command read of the files",
+"family": "state-cache",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p11.jsonl"
+},
+{
+"type": "Seen",
+"file": "crates/forge-model/src/eval.rs",
+"line": 110,
+"concept": "what an atom observed",
+"family": "conditions-plan",
+"kind": "owner",
+"same_as": [],
+"note": "same name as memory.rs Seen (NAME)",
+"_src": "p11.jsonl"
+},
+{
+"type": "Seen",
+"file": "crates/forge-model/src/memory.rs",
+"line": 62,
+"concept": "a file as observed",
+"family": "state-cache",
+"kind": "owner",
+"same_as": [],
+"note": "same name as eval::Seen (NAME); #[serde(default)] lines on a FORGE_VERSION-keyed file (COMPAT)",
+"_src": "p11.jsonl"
+},
+{
+"file": "packs/python/redis/capabilities/diagnose.yaml",
+"kind": "other",
+"concept": "procedure to diagnose a redis server",
+"family": "pack-data",
+"same_as": [],
+"note": "file kind: capabilitie",
+"_src": "k25.jsonl"
+},
+{
+"file": "packs/python/roles/python-type-environment.yaml",
+"kind": "other",
+"concept": "files a change of which restarts the python type service",
+"family": "pack-data",
+"same_as": [
+"packs/python/roles/python-packaging-files.yaml"
+],
+"note": "file kind: role; overlapping Python manifest/lock file lists (root-only vs **/)",
+"_src": "k25.jsonl"
+},
+{
+"file": "packs/python/rules/no-dev-server-in-image.yaml",
+"kind": "rule",
+"concept": "development server in Dockerfile/Procfile",
+"family": "pack-data",
+"same_as": [],
+"note": "Procfile case written as Dockerfile; @procfile untested",
+"_src": "k25.jsonl"
+},
+{
+"file": "packs/python/rules/ssrf-user-url.yaml",
+"kind": "rule",
+"concept": "server-side request to a user-supplied url",
+"family": "pack-data",
+"same_as": [
+"packs/python/redis/rules/client-per-request.yaml",
+"packs/python/rules/boolean-trap.yaml",
+"packs/python/rules/path-traversal.yaml"
+],
+"note": "own route-decorator regex (different HTTP method sets)",
+"_src": "k25.jsonl"
+},
+{
+"file": "packs/python/tools/ruff.yaml",
+"kind": "tool",
+"concept": "ruff as a tool: ops, served ops, codes, config, audit, provision, server",
+"family": "pack-data",
+"same_as": [
+"packs/python/policies/config-files.yaml",
+"packs/python/roles/python-formatter-configs.yaml",
+"packs/python/rules/config-ratchet.yaml",
+"packs/python/rules/format.yaml",
+"packs/python/rules/lint.yaml",
+"packs/python/rules/no-ruff-overlap.yaml",
+"packs/python/rules/ruff-config-current.yaml",
+"packs/python/setups/ruff-config/setup.yaml"
+],
+"note": "condition 'the project uses ruff' restated; ruff config file names restated outside ruff's config.locations; lint-json op declared in every range, referenced nowhere (DEAD); comment line 309 sits under provision.path; provision 0.17.1 vs verified 0.17.3",
+"_src": "k25.jsonl"
+},
+{
+"file": "packs/python/tools/ty.yaml",
+"kind": "tool",
+"concept": "ty as a tool: ops, served op, reader, config, audit, provision, type service",
+"family": "pack-data",
+"same_as": [
+"packs/python/rules/ty.yaml",
+"packs/python/rules/typecheck.yaml",
+"packs/python/setups/type-checker/setup.yaml"
+],
+"note": "condition 'the project type-checks with ty' restated; comment names stale engine fn forge_do; comment at 124-126 describes diagnostics.unresolved but sits above serve.lsp",
+"_src": "k25.jsonl"
+},
+{
+"file": "packs/python/uvicorn/rules/no-legacy-ws-impl.yaml",
+"kind": "rule",
+"concept": "legacy uvicorn websockets implementation",
+"family": "pack-data",
+"same_as": [],
+"note": "every case file named Dockerfile; procfile/compose/py scope untested",
+"_src": "k25.jsonl"
+},
+{
+"file": "packs/python/websockets/pack.yaml",
+"kind": "pack",
+"concept": "websockets pack activation and 14 migration",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k25.jsonl"
+},
+{
+"file": "packs/python/websockets/rules/banned-api.yaml",
+"kind": "rule",
+"concept": "import of websockets.legacy",
+"family": "pack-data",
+"same_as": [
+"packs/python/prefect/rules/no-removed-v2-api.yaml",
+"packs/python/pycrypto/rules/no-pycrypto-import.yaml",
+"packs/python/pydantic/rules/banned-api.yaml",
+"packs/python/pydantic/settings/rules/banned-api.yaml",
+"packs/python/pypdf2/rules/no-pypdf2-import.yaml",
+"packs/python/redis/rules/banned-api.yaml",
+"packs/python/rules/banned-api.yaml",
+"packs/python/sentry/rules/no-deprecated-scope-api.yaml",
+"packs/python/sentry/rules/no-removed-v3-api.yaml"
+],
+"note": "same ruff TID251 flake8-tidy-imports banned-api block as 9 other files (PACKDUP)",
+"_src": "k25.jsonl"
+},
+{
+"type": "Names (files)",
+"file": "crates/forge-packs/src/model/files.rs",
+"line": 447,
+"concept": "how a file's names are read",
+"family": "documents-config",
+"kind": "owner",
+"same_as": [
+"crates/forge-packs/src/model/tool_serve.rs:59"
+],
+"note": "NAME clash with tool_serve::Names",
+"_src": "p13.jsonl"
+},
+{
+"file": "packs/typescript/apollo/pack.yaml",
+"kind": "pack",
+"concept": "Apollo Server and Apollo Client (CSRF prevention, error responses, imports, client lifetime).",
+"family": "pack-data",
+"same_as": [],
+"note": "legacy package list repeated 3 times; when {\"dep\": {\"ecosystem\": \"npm\", \"name\": [\"@apollo/server\", \"@apollo/client\", \"apollo-server\", \"apollo-s; norms 1; migrations 6",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/apollo/rules/client-not-in-render.yaml",
+"kind": "rule",
+"concept": "An ApolloClient is created once, at module scope (or once per request on the server), not inside a component or a useState / useMemo / useRef initializer: a client made while rendering is rebuilt on r",
+"family": "pack-data",
+"same_as": [],
+"note": "enforce: ast-grep; tests 2 match/3 no_match; when {\"dep\": {\"ecosystem\": \"npm\", \"name\": \"@apollo/client\", \"version\": \">=3.0.0\"}}",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/apollo/rules/csrf-prevention.yaml",
+"kind": "rule",
+"concept": "No csrfPrevention: false in new ApolloServer({...}): it re-opens CSRF through simple GET and POST requests that browsers send cross-site without a preflight.",
+"family": "pack-data",
+"same_as": [],
+"note": "enforce: ast-grep; tests 1 match/2 no_match",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/apollo/rules/graphql-error.yaml",
+"kind": "rule",
+"concept": "A resolver reports an error meant for the client with GraphQLError and an extensions.code (BAD_USER_INPUT, UNAUTHENTICATED, FORBIDDEN, NOT_FOUND): a plain Error reaches the client as INTERNAL_SERVER_E",
+"family": "pack-data",
+"same_as": [],
+"note": "enforce: ast-grep; tests 2 match/2 no_match",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/apollo/rules/no-legacy-server-imports.yaml",
+"kind": "rule",
+"concept": "Apollo Server 5 code imports from @apollo/server, not from the legacy apollo-server / apollo-server-* packages or @apollo/server/express4 (removed in v5): the Express middleware comes from @as-integra",
+"family": "pack-data",
+"same_as": [
+"packs/typescript/express/rules/no-async-errors.yaml",
+"packs/typescript/express/rules/no-async-handler.yaml",
+"packs/typescript/faker/rules/no-faker-import.yaml",
+"packs/typescript/nextjs/rules/no-next-router.yaml",
+"packs/typescript/nextjs/rules/no-next-head-in-app.yaml",
+"packs/typescript/mcp/rules/no-new-v1-sdk.yaml",
+"packs/typescript/langchain/rules/no-legacy-chains.yaml"
+],
+"note": "groups: import-of-a-module ban; enforce: ast-grep; tests 3 match/2 no_match; when {\"dep\": {\"ecosystem\": \"npm\", \"name\": \"@apollo/server\", \"version\": \">=5.0.0\"}}",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/apollo/rules/no-stacktrace.yaml",
+"kind": "rule",
+"concept": "No literal includeStacktraceInErrorResponses: true in new ApolloServer({...}): error responses then carry server stack traces in every environment, production included.",
+"family": "pack-data",
+"same_as": [],
+"note": "enforce: ast-grep; tests 1 match/2 no_match",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/astro/rules/server-island-fallback.yaml",
+"kind": "rule",
+"concept": "A server island (server:defer) with no children renders nothing until it loads, so the page jumps. Give it placeholder content: <Component server:defer><div slot=\"fallback\">\u2026</div></Component>.",
+"family": "pack-data",
+"same_as": [],
+"note": "enforce: grep; tests 2 match/2 no_match",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/astro/rules/use-astro-env.yaml",
+"kind": "rule",
+"concept": "Astro 5 reads environment variables through astro:env: declare each one in env.schema in astro.config with envField, then import it from astro:env/server (or astro:env/client), so it is typed and vali",
+"family": "pack-data",
+"same_as": [
+"packs/typescript/nextjs/rules/no-public-secret-env.yaml",
+"packs/typescript/nextjs/react/rules/client-env-public-only.yaml",
+"packs/typescript/astro/rules/no-secret-in-client-script.yaml"
+],
+"note": "groups: secrets reaching the browser; enforce: ast-grep; tests 2 match/2 no_match; when {\"dep\": {\"ecosystem\": \"npm\", \"name\": \"astro\", \"version\": \">=5.0.0\"}}",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/better-auth/pack.yaml",
+"kind": "pack",
+"concept": "Better Auth server configuration (CSRF, cookies, trusted origins).",
+"family": "pack-data",
+"same_as": [],
+"note": "when {\"dep\": {\"ecosystem\": \"npm\", \"name\": [\"better-auth\", \"@better-auth/cli\"]}}; norms 1; migrations 5",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/catalogues/helpers.yaml",
+"kind": "other",
+"concept": "Exported helper functions, each in the helper module of the directory it serves; reuse one before writing another.",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/eslint/tools/eslint-server.yaml",
+"kind": "tool",
+"concept": "ESLint's language server, which lints with the project's ESLint",
+"family": "pack-data",
+"same_as": [],
+"note": "ops: ; 0 version ranges",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/express/rules/types-match.yaml",
+"kind": "rule",
+"concept": "@types/express (and @types/express-serve-static-core) has the major version of express in the same package.json: v4 types on Express 5 hide every Express 5 change from the typecheck.",
+"family": "pack-data",
+"same_as": [],
+"note": "enforce: keys; tests 2 match/3 no_match",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/fastify/rules/plugin-style.yaml",
+"kind": "rule",
+"concept": "A Fastify plugin is either async (instance, opts) or (instance, opts, done), never an async function with a third parameter: Fastify 5 rejects it at ready() (FST_ERR_PLUGIN_INVALID_ASYNC_HANDLER), whi",
+"family": "pack-data",
+"same_as": [
+"packs/typescript/aws-cdk/rules/nag-suppressions.yaml",
+"packs/typescript/aws-lambda/rules/no-callback-handler.yaml",
+"packs/typescript/aws-s3/rules/no-public-acl.yaml",
+"packs/typescript/bcrypt/rules/no-sync-hash-in-async.yaml",
+"packs/typescript/better-auth/rules/no-csrf-disable.yaml",
+"packs/typescript/better-auth/rules/trusted-origins.yaml",
+"packs/typescript/effect/rules/no-run-inside-gen.yaml",
+"packs/typescript/effect/rules/no-throw-in-gen.yaml",
+"packs/typescript/fastify/rules/no-permissive-trust-proxy.yaml",
+"packs/typescript/graphql-yoga/rules/masked-errors.yaml",
+"packs/typescript/hono/rules/no-raw-interpolation.yaml",
+"packs/typescript/jsonwebtoken/rules/no-decode-trust.yaml",
+"packs/typescript/jsonwebtoken/rules/verify-algorithms.yaml",
+"packs/typescript/mikro-orm/rules/no-global-context.yaml",
+"packs/typescript/nestjs/rules/dto-is-class.yaml",
+"packs/typescript/nestjs/rules/dto-not-type-import.yaml",
+"packs/typescript/nestjs/rules/http-exception.yaml",
+"packs/typescript/nestjs/rules/validate-nested-type.yaml",
+"packs/typescript/drizzle/rules/no-sql-raw.yaml",
+"packs/typescript/bun/rules/no-mock-increase.yaml",
+"packs/typescript/express/rules/session-cookie-flags.yaml",
+"packs/typescript/nextjs/rules/update-tag-actions-only.yaml"
+],
+"note": "groups: hand-rolled import alias resolution instead of where: declared; enforce: ast-grep; tests 3 match/2 no_match; when {\"dep\": {\"ecosystem\": \"npm\", \"name\": \"fastify\", \"version\": \">=5.0.0\"}}",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/graphql-yoga/pack.yaml",
+"kind": "pack",
+"concept": "GraphQL Yoga servers (error masking).",
+"family": "pack-data",
+"same_as": [],
+"note": "when {\"dep\": {\"ecosystem\": \"npm\", \"name\": \"graphql-yoga\"}}; norms 1",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/inngest/capabilities/inngest-dev-server.yaml",
+"kind": "other",
+"concept": "Running Inngest functions on the local dev server, sending them events and reading their runs, steps and outputs.",
+"family": "pack-data",
+"same_as": [
+"packs/typescript/nextjs/capabilities/dev-check.yaml",
+"packs/typescript/mastra/capabilities/mastra-dev-studio.yaml",
+"packs/typescript/astro/capabilities/verify.yaml",
+"packs/typescript/electron/capabilities/electron-cdp-drive.yaml"
+],
+"note": "groups: dev server capability (start, curl, stop)",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/mastra/capabilities/mastra-dev-studio.yaml",
+"kind": "other",
+"concept": "Running Mastra agents and workflows locally, through the dev server's API and Studio or a short script, and reading their results.",
+"family": "pack-data",
+"same_as": [
+"packs/typescript/nextjs/capabilities/dev-check.yaml",
+"packs/typescript/inngest/capabilities/inngest-dev-server.yaml",
+"packs/typescript/astro/capabilities/verify.yaml",
+"packs/typescript/electron/capabilities/electron-cdp-drive.yaml"
+],
+"note": "groups: dev server capability (start, curl, stop)",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/mcp/capabilities/sdk-v2-codemod.yaml",
+"kind": "other",
+"concept": "Moving code from the MCP TypeScript SDK 1 to 2 with its codemod, then finishing what it marks.",
+"family": "pack-data",
+"same_as": [
+"packs/typescript/expo/capabilities/expo-sdk-bump.yaml",
+"packs/typescript/nextjs/capabilities/cache-components-adoption.yaml"
+],
+"note": "duplicates the mcp-sdk-2 migration guide; groups: codemod capability ending with search-again paragraph",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/mcp/pack.yaml",
+"kind": "pack",
+"concept": "Model Context Protocol servers (TypeScript SDK).",
+"family": "pack-data",
+"same_as": [],
+"note": "when {\"dep\": {\"ecosystem\": \"npm\", \"name\": [\"@modelcontextprotocol/sdk\", \"@modelcontextprotocol/server\"]}}; norms 1; migrations 1",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/mcp/rules/no-new-v1-sdk.yaml",
+"kind": "rule",
+"concept": "A package that starts using the MCP TypeScript SDK depends on the v2 packages (@modelcontextprotocol/server, @modelcontextprotocol/client), not on the v1 @modelcontextprotocol/sdk; packages already on",
+"family": "pack-data",
+"same_as": [
+"packs/typescript/express/rules/no-async-errors.yaml",
+"packs/typescript/express/rules/no-async-handler.yaml",
+"packs/typescript/faker/rules/no-faker-import.yaml",
+"packs/typescript/nextjs/rules/no-next-router.yaml",
+"packs/typescript/nextjs/rules/no-next-head-in-app.yaml",
+"packs/typescript/langchain/rules/no-legacy-chains.yaml",
+"packs/typescript/apollo/rules/no-legacy-server-imports.yaml"
+],
+"note": "groups: import-of-a-module ban; enforce: keys; tests 2 match/2 no_match; no deps",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/mcp/rules/stdio-no-stdout.yaml",
+"kind": "rule",
+"concept": "A file that imports StdioServerTransport (@modelcontextprotocol/sdk/server/stdio.js or @modelcontextprotocol/server) writes nothing to stdout: no console.log / info / debug, no process.stdout.write; s",
+"family": "pack-data",
+"same_as": [],
+"note": "enforce: ast-grep; tests 2 match/2 no_match",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/mongoose/pack.yaml",
+"kind": "pack",
+"concept": "Mongoose models and queries (operator injection, server-side JavaScript).",
+"family": "pack-data",
+"same_as": [],
+"note": "when {\"dep\": {\"ecosystem\": \"npm\", \"name\": \"mongoose\"}}; norms 3; migrations 3",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/mongoose/rules/no-where-operator.yaml",
+"kind": "rule",
+"concept": "No $where in a query passed to a Mongoose model or query, and no .$where(): it runs JavaScript on the database server (injection, denial of service) and is deprecated in MongoDB 8; use query operators",
+"family": "pack-data",
+"same_as": [],
+"note": "enforce: ast-grep; tests 2 match/2 no_match",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/mssql/pack.yaml",
+"kind": "pack",
+"concept": "The JS/TS code uses SQL Server, through a client it declares.",
+"family": "pack-data",
+"same_as": [
+"packs/typescript/cassandra/pack.yaml",
+"packs/typescript/clickhouse/pack.yaml",
+"packs/typescript/elasticsearch/pack.yaml",
+"packs/typescript/kafka/pack.yaml",
+"packs/typescript/localstack/pack.yaml",
+"packs/typescript/mariadb/pack.yaml",
+"packs/typescript/memcached/pack.yaml",
+"packs/typescript/minio/pack.yaml",
+"packs/typescript/mongodb/pack.yaml",
+"packs/typescript/mysql/pack.yaml",
+"packs/typescript/nats/pack.yaml",
+"packs/typescript/neo4j/pack.yaml"
+],
+"note": "groups: service pack (when only); when {\"dep\": {\"ecosystem\": \"npm\", \"name\": [\"mssql\", \"tedious\"]}}",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/msw/rules/unhandled-error.yaml",
+"kind": "rule",
+"concept": "An msw server is started with onUnhandledRequest: \"error\" (onUnhandledFrame from MSW 3, or a function deciding it), so a request no handler covers fails the test instead of passing through to the netw",
+"family": "pack-data",
+"same_as": [],
+"note": "enforce: ast-grep; tests 2 match/3 no_match",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/nestjs/rules/same-major.yaml",
+"kind": "rule",
+"concept": "The NestJS core packages (@nestjs/common, core, testing, microservices, websockets and the platform-* adapters) in one package.json are on the same major version: mixed majors load two copies of the D",
+"family": "pack-data",
+"same_as": [],
+"note": "the only nestjs rule whose deps pin @nestjs/core 11.x; enforce: keys; tests 2 match/2 no_match",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/nextjs/capabilities/dev-check.yaml",
+"kind": "other",
+"concept": "Asking a running next dev server for its compile errors, runtime errors, logs and routes through /_next/mcp.",
+"family": "pack-data",
+"same_as": [
+"packs/typescript/inngest/capabilities/inngest-dev-server.yaml",
+"packs/typescript/mastra/capabilities/mastra-dev-studio.yaml",
+"packs/typescript/astro/capabilities/verify.yaml",
+"packs/typescript/electron/capabilities/electron-cdp-drive.yaml"
+],
+"note": "groups: dev server capability (start, curl, stop)",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/nextjs/react/pack.yaml",
+"kind": "pack",
+"concept": "React Server and Client Components in the App Router.",
+"family": "pack-data",
+"same_as": [],
+"note": "when {\"dep\": {\"ecosystem\": \"npm\", \"name\": \"react\", \"version\": \">=19.0.0\"}}; norms 3",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/nextjs/react/rules/client-env-public-only.yaml",
+"kind": "rule",
+"concept": "A 'use client' file reads only NEXT_PUBLIC_ variables and NODE_ENV from process.env; any other variable is undefined in the browser. Read it in a Server Component and pass the value down.",
+"family": "pack-data",
+"same_as": [
+"packs/typescript/nextjs/rules/no-public-secret-env.yaml",
+"packs/typescript/astro/rules/no-secret-in-client-script.yaml",
+"packs/typescript/astro/rules/use-astro-env.yaml",
+"packs/typescript/nextjs/react/rules/client-hooks.yaml",
+"packs/typescript/nextjs/react/rules/no-server-in-client.yaml",
+"packs/typescript/nextjs/react/rules/no-ssr-false-in-server.yaml",
+"packs/typescript/nextjs/rules/error-boundary-client.yaml",
+"packs/typescript/nextjs/rules/dal-server-only.yaml"
+],
+"note": "groups: secrets reaching the browser | use client first-statement directive; enforce: ast-grep; tests 2 match/2 no_match",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/nextjs/react/rules/no-server-in-client.yaml",
+"kind": "rule",
+"concept": "Client Components do not import server-only modules (server-only, node built-ins, next/headers, next/root-params, the Prisma client).",
+"family": "pack-data",
+"same_as": [
+"packs/typescript/nextjs/react/rules/client-env-public-only.yaml",
+"packs/typescript/nextjs/react/rules/client-hooks.yaml",
+"packs/typescript/nextjs/react/rules/no-ssr-false-in-server.yaml",
+"packs/typescript/nextjs/rules/error-boundary-client.yaml",
+"packs/typescript/nextjs/rules/dal-server-only.yaml"
+],
+"note": "groups: use client first-statement directive; enforce: ast-grep; tests 3 match/2 no_match",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/nextjs/react/rules/no-ssr-false-in-server.yaml",
+"kind": "rule",
+"concept": "dynamic(..., { ssr: false }) from next/dynamic is used only in a 'use client' file; in a Server Component it is a build error. Wrap it in a Client Component.",
+"family": "pack-data",
+"same_as": [
+"packs/typescript/nextjs/react/rules/client-env-public-only.yaml",
+"packs/typescript/nextjs/react/rules/client-hooks.yaml",
+"packs/typescript/nextjs/react/rules/no-server-in-client.yaml",
+"packs/typescript/nextjs/rules/error-boundary-client.yaml",
+"packs/typescript/nextjs/rules/dal-server-only.yaml"
+],
+"note": "groups: use client first-statement directive; enforce: ast-grep; tests 1 match/2 no_match",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/nextjs/react/rules/server-functions-async.yaml",
+"kind": "rule",
+"concept": "A 'use server' file exports only async functions (and types): no sync function, class, or literal value such as export const LIMIT = 10 (a build error). Move constants to another module.",
+"family": "pack-data",
+"same_as": [],
+"note": "enforce: ast-grep; tests 4 match/2 no_match",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/nextjs/roles/nextjs-public-endpoints.yaml",
+"kind": "other",
+"concept": "public Server Actions and route handlers",
+"family": "pack-data",
+"same_as": [],
+"note": "role with only a description: files come from the project's forge.yaml",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/nextjs/rules/cookies-set-in-render.yaml",
+"kind": "rule",
+"concept": "cookies().set() and .delete() are not called while rendering a page, layout, template or default (Next.js throws: cookies can only be modified in a Server Action or route handler); move them into a 'u",
+"family": "pack-data",
+"same_as": [
+"packs/typescript/nextjs/rules/cookie-flags.yaml",
+"packs/typescript/express/rules/session-cookie-flags.yaml"
+],
+"note": "groups: cookie store detection; enforce: ast-grep; tests 2 match/2 no_match",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/nextjs/rules/dal-server-only.yaml",
+"kind": "rule",
+"concept": "A module that imports a database client (Prisma, a Drizzle driver, Kysely, pg, postgres, mysql2, Neon, libsql, better-sqlite3, mongodb, mongoose) starts with import \"server-only\", so a Client Componen",
+"family": "pack-data",
+"same_as": [
+"packs/typescript/nextjs/react/rules/client-env-public-only.yaml",
+"packs/typescript/nextjs/react/rules/client-hooks.yaml",
+"packs/typescript/nextjs/react/rules/no-server-in-client.yaml",
+"packs/typescript/nextjs/react/rules/no-ssr-false-in-server.yaml",
+"packs/typescript/nextjs/rules/error-boundary-client.yaml"
+],
+"note": "regex hard-codes other packs' DB driver package names; groups: use client first-statement directive; enforce: ast-grep; tests 5 match/5 no_match",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/nextjs/rules/mutation-revalidates.yaml",
+"kind": "rule",
+"concept": "A Server Action that writes through Prisma or Drizzle also refreshes what the user sees: without updateTag(), revalidateTag(), revalidatePath(), refresh() or a redirect(), cached pages keep showing th",
+"family": "pack-data",
+"same_as": [
+"packs/typescript/nextjs/rules/rate-limit-sensitive-actions.yaml",
+"packs/typescript/nextjs/rules/server-action-auth.yaml",
+"packs/typescript/nextjs/rules/server-action-return-dto.yaml",
+"packs/typescript/nextjs/rules/server-action-validate-input.yaml"
+],
+"note": "groups: Server Action detection (use-server-file/exported-async-function/action utils); enforce: ast-grep; tests 2 match/3 no_match",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/nextjs/rules/no-inline-action-secret-closure.yaml",
+"kind": "rule",
+"concept": "An inline 'use server' function does not use a token, secret, API key or password from the component around it: the values a Server Action closes over are sent to the browser (encrypted) and back with",
+"family": "pack-data",
+"same_as": [],
+"note": "enforce: ast-grep; tests 2 match/3 no_match",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/nextjs/rules/no-pages-data.yaml",
+"kind": "rule",
+"concept": "No getServerSideProps or getStaticProps in the App Router. Fetch in Server Components.",
+"family": "pack-data",
+"same_as": [],
+"note": "enforce: ast-grep; tests 2 match/1 no_match",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/nextjs/rules/no-search-params-authz.yaml",
+"kind": "rule",
+"concept": "An access decision is not read from the URL: searchParams / params values such as isAdmin, admin, authorized, loggedIn or skipAuth are set by whoever writes the link. Decide from the server-side sessi",
+"family": "pack-data",
+"same_as": [
+"packs/typescript/nextjs/rules/open-redirect.yaml"
+],
+"note": "groups: url-params util; enforce: ast-grep; tests 3 match/2 no_match",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/nextjs/rules/rate-limit-sensitive-actions.yaml",
+"kind": "rule",
+"concept": "A login, sign-up, password-reset, verification or email-sending Server Action is rate limited (by IP or account), or it can be brute-forced or used to spam. Check a limiter before the work (const { su",
+"family": "pack-data",
+"same_as": [
+"packs/typescript/nextjs/rules/mutation-revalidates.yaml",
+"packs/typescript/nextjs/rules/server-action-auth.yaml",
+"packs/typescript/nextjs/rules/server-action-return-dto.yaml",
+"packs/typescript/nextjs/rules/server-action-validate-input.yaml"
+],
+"note": "action util copy lacks the exported async arrow branch; groups: Server Action detection (use-server-file/exported-async-function/action utils); enforce: ast-grep; tests 2 match/3 no_match",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/nextjs/rules/revalidate-tag-profile.yaml",
+"kind": "rule",
+"concept": "revalidateTag takes a cacheLife profile (revalidateTag(tag, \"max\")); use updateTag(tag) in Server Actions for read-your-writes.",
+"family": "pack-data",
+"same_as": [],
+"note": "enforce: ast-grep; tests 2 match/2 no_match; when {\"dep\": {\"ecosystem\": \"npm\", \"name\": \"next\", \"version\": \">=16.0.0\"}}",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/nextjs/rules/server-action-auth.yaml",
+"kind": "rule",
+"concept": "A Server Action (an exported async function of a 'use server' file, or an inline 'use server' function) is a public endpoint anyone can POST to directly; a page's or proxy's auth check does not cover ",
+"family": "pack-data",
+"same_as": [
+"packs/typescript/nextjs/rules/mutation-revalidates.yaml",
+"packs/typescript/nextjs/rules/rate-limit-sensitive-actions.yaml",
+"packs/typescript/nextjs/rules/server-action-return-dto.yaml",
+"packs/typescript/nextjs/rules/server-action-validate-input.yaml",
+"packs/typescript/nextjs/rules/route-handler-auth.yaml"
+],
+"note": "groups: Server Action detection (use-server-file/exported-async-function/action utils) | auth-call name heuristics; enforce: ast-grep; tests 4 match/6 no_match",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/nextjs/rules/server-action-return-dto.yaml",
+"kind": "rule",
+"concept": "A Server Action does not return a database row straight from Prisma (create, update, upsert, delete, find\u2026) or Drizzle (.returning(), select(), query.\u2026.findFirst/findMany): the return value is seriali",
+"family": "pack-data",
+"same_as": [
+"packs/typescript/nextjs/rules/mutation-revalidates.yaml",
+"packs/typescript/nextjs/rules/rate-limit-sensitive-actions.yaml",
+"packs/typescript/nextjs/rules/server-action-auth.yaml",
+"packs/typescript/nextjs/rules/server-action-validate-input.yaml"
+],
+"note": "action util copy lacks the function-kind restriction on the inline branch; groups: Server Action detection (use-server-file/exported-async-function/action utils); enforce: ast-grep; tests 4 match/5 no_match",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/nextjs/rules/server-action-validate-input.yaml",
+"kind": "rule",
+"concept": "A Server Action's FormData or object argument comes straight from the client (anyone can POST any value; TypeScript types do not exist at runtime), and this action parses nothing. Validate it with a s",
+"family": "pack-data",
+"same_as": [
+"packs/typescript/nextjs/rules/mutation-revalidates.yaml",
+"packs/typescript/nextjs/rules/rate-limit-sensitive-actions.yaml",
+"packs/typescript/nextjs/rules/server-action-auth.yaml",
+"packs/typescript/nextjs/rules/server-action-return-dto.yaml",
+"packs/typescript/nextjs/rules/route-handler-validate.yaml"
+],
+"note": "groups: Server Action detection (use-server-file/exported-async-function/action utils) | schema-parse name heuristics; enforce: ast-grep; tests 3 match/6 no_match",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/nextjs/rules/update-tag-actions-only.yaml",
+"kind": "rule",
+"concept": "updateTag() and refresh() from next/cache work only in a Server Action; called while rendering a page or layout, in a route handler or in the proxy, they throw. Call them in a 'use server' function; a",
+"family": "pack-data",
+"same_as": [
+"packs/typescript/aws-cdk/rules/nag-suppressions.yaml",
+"packs/typescript/aws-lambda/rules/no-callback-handler.yaml",
+"packs/typescript/aws-s3/rules/no-public-acl.yaml",
+"packs/typescript/bcrypt/rules/no-sync-hash-in-async.yaml",
+"packs/typescript/better-auth/rules/no-csrf-disable.yaml",
+"packs/typescript/better-auth/rules/trusted-origins.yaml",
+"packs/typescript/effect/rules/no-run-inside-gen.yaml",
+"packs/typescript/effect/rules/no-throw-in-gen.yaml",
+"packs/typescript/fastify/rules/no-permissive-trust-proxy.yaml",
+"packs/typescript/graphql-yoga/rules/masked-errors.yaml",
+"packs/typescript/hono/rules/no-raw-interpolation.yaml",
+"packs/typescript/jsonwebtoken/rules/no-decode-trust.yaml",
+"packs/typescript/jsonwebtoken/rules/verify-algorithms.yaml",
+"packs/typescript/mikro-orm/rules/no-global-context.yaml",
+"packs/typescript/nestjs/rules/dto-is-class.yaml",
+"packs/typescript/nestjs/rules/dto-not-type-import.yaml",
+"packs/typescript/nestjs/rules/http-exception.yaml",
+"packs/typescript/nestjs/rules/validate-nested-type.yaml",
+"packs/typescript/drizzle/rules/no-sql-raw.yaml",
+"packs/typescript/bun/rules/no-mock-increase.yaml",
+"packs/typescript/express/rules/session-cookie-flags.yaml",
+"packs/typescript/fastify/rules/plugin-style.yaml"
+],
+"note": "when version '>=16' and deps version '16' unlike siblings' 16.0.0; groups: hand-rolled import alias resolution instead of where: declared; enforce: ast-grep; tests 2 match/3 no_match; when {\"dep\": {\"ecosystem\": \"npm\", \"name\": \"next\", \"version\": \">=16\"}}",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/node/rules/fetch-timeout.yaml",
+"kind": "rule",
+"concept": "fetch() gets a signal (signal AbortSignal.timeout(ms)); the platform fetch has no overall timeout, so a stalled server hangs the request forever.",
+"family": "pack-data",
+"same_as": [],
+"note": "enforce: ast-grep; tests 2 match/4 no_match",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/node/rules/ssrf-user-url.yaml",
+"kind": "rule",
+"concept": "A server-side request (fetch, axios, got, ky, http.request) does not go to a URL taken from the request (query, body, params, form data) unless the host is checked first: otherwise a caller can reach ",
+"family": "pack-data",
+"same_as": [
+"packs/typescript/node/rules/path-traversal.yaml"
+],
+"note": "groups: request-input util; enforce: ast-grep; tests 4 match/3 no_match",
+"_src": "k22.jsonl"
+},
+{
+"file": "packs/typescript/npm/rules/no-exotic-deps.yaml",
+"kind": "rule",
+"concept": "No dependency added (or changed) with a git, GitHub, GitLab, Bitbucket or tarball URL spec (git+\u2026, github:\u2026, user/repo, https://\u2026): they bypass the registry, its release-age checks and --ignore-script",
+"family": "pack-data",
+"same_as": [
+"packs/typescript/npm/policies/no-exotic-sources-command.yaml",
+"packs/typescript/npm/rules/no-exotic-sources.yaml"
+],
+"note": "groups: no git/remote dependency sources; enforce: keys; tests 3 match/2 no_match; no deps",
+"_src": "k22.jsonl"
+},
+{
+"id": 3763,
+"label": "satisfies",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 170,
+"concept": "whether a type spec holds of what a server found",
+"family": "sdk",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"type": "Findings",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 148,
+"concept": "what a server found per metavariable",
+"family": "sdk",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"type": "Found",
+"file": "crates/forge-sdk/src/types.rs",
+"line": 152,
+"concept": "what a server found for one metavariable",
+"family": "sdk",
+"kind": "owner",
+"same_as": [],
+"note": "",
+"_src": "p14.jsonl"
+},
+{
+"id": 5274,
+"label": "s09_3_a_server_tool_reaches_the_entries_of_its_kind",
+"file": "crates/forge-tests/tests/forge/s09_session/entries.rs",
+"line": 113,
+"concept": "09.3 a server tool reaches the hook entries of its kind",
+"family": "tests",
+"kind": "test",
+"same_as": [
+"crates/forge-tests/tests/forge/s09_session/support.rs:57",
+"crates/forge-tests/src/fixtures.rs:343"
+],
+"rules": [],
+"note": "hand-written python 'shop' project setup (15 suite-wide, no light harness helper); splits the matcher inline instead of support::matcher_names",
+"_src": "t21.jsonl"
+},
+{
+"id": 5306,
+"label": "s09_66_the_type_check_wakes_the_agent_on_new_errors",
+"file": "crates/forge-tests/tests/forge/s09_session/post_tool.rs",
+"line": 280,
+"concept": "09.66 the type check wakes the agent on new errors",
+"family": "tests",
+"kind": "test",
+"same_as": [
+"crates/forge-tests/tests/forge/s09_session/start.rs:121",
+"crates/forge-tests/src/serve.rs:17"
+],
+"rules": [
+"LIT"
+],
+"note": "waits 180 s for the service (harness START_SECS 60, s09_29 120, s09_66_b 30); <= 21 stderr lines literal",
+"_src": "t21.jsonl"
+},
+{
+"id": 5309,
+"label": "s09_67_the_type_check_never_starts_the_service",
+"file": "crates/forge-tests/tests/forge/s09_session/post_tool.rs",
+"line": 332,
+"concept": "09.67 the type check never starts the type service",
+"family": "tests",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "negative check over a 2 s wait: a service that starts after 2 s passes falsely",
+"_src": "t21.jsonl"
+},
+{
+"id": 5325,
+"label": "s09_49_a_refused_server_tool_is_denied_with_the_facets_reason",
+"file": "crates/forge-tests/tests/forge/s09_session/pre_tool.rs",
+"line": 138,
+"concept": "09.49 a refused server tool is denied with the facet's reason",
+"family": "tests",
+"kind": "test",
+"same_as": [
+"packs/code/tools/serena.yaml:110"
+],
+"rules": [],
+"note": "asserts pack data texts of the serena tool file",
+"_src": "t21.jsonl"
+},
+{
+"id": 5357,
+"label": "s09_29_the_type_service_is_started_once_and_never_with_servers_off",
+"file": "crates/forge-tests/tests/forge/s09_session/start.rs",
+"line": 121,
+"concept": "09.29 the type service is started once and never with servers off",
+"family": "tests",
+"kind": "test",
+"same_as": [
+"crates/forge-tests/tests/forge/s09_session/post_tool.rs:280"
+],
+"rules": [
+"LIT"
+],
+"note": "waits 120 s / 3 s literals; s09_66 waits 180, harness START_SECS 60",
+"_src": "t21.jsonl"
+},
+{
+"id": 5490,
+"label": "s10_32_a_server_is_added_to_mcp_json_and_allowed",
+"file": "crates/forge-tests/tests/forge/s10_apply/tools.rs",
+"line": 58,
+"concept": "10.32 a server is added to .mcp.json and allowed",
+"family": "tests",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "t21.jsonl"
+},
+{
+"id": 5491,
+"label": "s10_33_server_files_are_owned_and_its_state_is_runtime",
+"file": "crates/forge-tests/tests/forge/s10_apply/tools.rs",
+"line": 70,
+"concept": "10.33 server files are owned and its state is runtime",
+"family": "tests",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "t21.jsonl"
+},
+{
+"id": 5492,
+"label": "s10_34_settings_local_sets_up_no_server",
+"file": "crates/forge-tests/tests/forge/s10_apply/tools.rs",
+"line": 79,
+"concept": "10.34 --settings-local sets up no server",
+"family": "tests",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "t21.jsonl"
+},
+{
+"id": 5572,
+"label": "release",
+"file": "crates/forge-tests/tests/forge/s12_distribution/install.rs",
+"line": 38,
+"concept": "a local release served over loopback",
+"family": "test-harness",
+"kind": "copy",
+"same_as": [
+"crates/forge-tests/tests/forge/s12_distribution/launcher.rs:74",
+"crates/forge-tests/tests/forge/s12_distribution/update.rs:25"
+],
+"rules": [
+"DUP"
+],
+"note": "three helpers wrap HttpServer::files(release_dir(..)) in this chapter",
+"_src": "t21.jsonl"
+},
+{
+"id": 5589,
+"label": "release_server",
+"file": "crates/forge-tests/tests/forge/s12_distribution/launcher.rs",
+"line": 74,
+"concept": "a local release served over loopback",
+"family": "test-harness",
+"kind": "copy",
+"same_as": [
+"crates/forge-tests/tests/forge/s12_distribution/install.rs:38",
+"crates/forge-tests/tests/forge/s12_distribution/update.rs:25"
+],
+"rules": [
+"DUP"
+],
+"note": "",
+"_src": "t21.jsonl"
+},
+{
+"type": "Release",
+"file": "crates/forge-tests/tests/forge/s12_distribution/install.rs",
+"line": 33,
+"concept": "a served release and its install dir",
+"family": "test-harness",
+"kind": "test",
+"same_as": [],
+"note": "local",
+"_src": "t21.jsonl"
+},
+{
+"id": 5776,
+"label": "Provisioner::install_package",
+"file": "crates/forge-tools/src/provision.rs",
+"line": 528,
+"concept": "install of a package pin",
+"family": "tool-resolution-provision",
+"kind": "owner",
+"same_as": [
+"crates/forge-core/src/failure.rs:11",
+"crates/forge-check/src/exec/shell.rs:243",
+"crates/forge-app/src/exec.rs:92",
+"crates/forge-app/src/servers.rs:388"
+],
+"rules": [
+"SIZE",
+"DUP",
+"LIT"
+],
+"note": "96 lines; last stderr line by position (failure::reason owns it); writes its own sh launcher script (3 copies); 0o755 literal",
+"_src": "p16.jsonl"
+},
+{
+"id": 5782,
+"label": "package_vars",
+"file": "crates/forge-tools/src/provision.rs",
+"line": 704,
+"concept": "placeholder values of a package install",
+"family": "tool-resolution-provision",
+"kind": "owner",
+"same_as": [
+"crates/forge-app/src/servers.rs:388"
+],
+"rules": [
+"DUP"
+],
+"note": "forge-app servers.rs mcp_entry recomputes package/version/runtime vars with its own replace-based fill",
+"_src": "p16.jsonl"
+},
+{
+"id": 5804,
+"label": "annotation",
+"file": "crates/forge-tools/src/read/lines.rs",
+"line": 29,
+"concept": "fields of a GitHub annotation line",
+"family": "tool-run",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p16.jsonl"
+},
+{
+"id": 5869,
+"label": "ToolRunner::servers",
+"file": "crates/forge-tools/src/runner.rs",
+"line": 105,
+"concept": "servers a runner asks",
+"family": "tool-run",
+"kind": "glue",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p16.jsonl"
+},
+{
+"id": 5870,
+"label": "ToolRunner::unserved",
+"file": "crates/forge-tools/src/runner.rs",
+"line": 111,
+"concept": "runner asking no server",
+"family": "tool-run",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p16.jsonl"
+},
+{
+"id": 5897,
+"label": "ToolSpecs::from_catalog",
+"file": "crates/forge-tools/src/spec.rs",
+"line": 19,
+"concept": "tool specs of a catalog",
+"family": "packs-loading-model",
+"kind": "copy",
+"same_as": [
+"crates/forge-packs/src/catalog.rs:84"
+],
+"rules": [
+"DUP"
+],
+"note": "second by-id index of the Catalog's tools, each Tool cloned into an Arc",
+"_src": "p16.jsonl"
+},
+{
+"id": 5898,
+"label": "ToolSpecs::from_tools",
+"file": "crates/forge-tools/src/spec.rs",
+"line": 24,
+"concept": "tool specs of given tools",
+"family": "packs-loading-model",
+"kind": "local",
+"same_as": [],
+"rules": [
+"VIS"
+],
+"note": "only from_catalog calls it",
+"_src": "p16.jsonl"
+},
+{
+"id": 5899,
+"label": "ToolSpecs::get",
+"file": "crates/forge-tools/src/spec.rs",
+"line": 29,
+"concept": "tool by id",
+"family": "packs-loading-model",
+"kind": "copy",
+"same_as": [
+"crates/forge-packs/src/catalog.rs:84"
+],
+"rules": [
+"DUP"
+],
+"note": "Catalog::tool answers the same",
+"_src": "p16.jsonl"
+},
+{
+"id": 5900,
+"label": "ToolSpecs::iter",
+"file": "crates/forge-tools/src/spec.rs",
+"line": 34,
+"concept": "every tool spec",
+"family": "packs-loading-model",
+"kind": "copy",
+"same_as": [
+"crates/forge-packs/src/catalog.rs:86"
+],
+"rules": [
+"DUP"
+],
+"note": "Catalog::tools answers the same",
+"_src": "p16.jsonl"
+},
+{
+"id": 5901,
+"label": "ToolSpecs::installer",
+"file": "crates/forge-tools/src/spec.rs",
+"line": 39,
+"concept": "installer of an ecosystem's packages",
+"family": "tool-resolution-provision",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p16.jsonl"
+},
+{
+"id": 3297,
+"label": "ItemKind::of_dir",
+"file": "crates/forge-packs/src/load/layout.rs",
+"line": 69,
+"concept": "item kind of a reserved directory name",
+"family": "packs-loading-model",
+"kind": "copy",
+"same_as": [
+"crates/forge-packs/src/load/layout.rs:13",
+"crates/forge-packs/src/source.rs:21"
+],
+"rules": [
+"DUP"
+],
+"note": "directory names of item kinds listed three times: of_dir, RESERVED (with setups), PROJECT_DIRS (with packs, without tools)",
+"_src": "p12.jsonl"
+},
+{
+"id": 3319,
+"label": "Placing::reserved_file",
+"file": "crates/forge-packs/src/load/layout/tree.rs",
+"line": 147,
+"concept": "file under a reserved directory",
+"family": "packs-loading-model",
+"kind": "owner",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "p12.jsonl"
+},
+{
+"id": 3351,
+"label": "project_sections",
+"file": "crates/forge-packs/src/load/support/tool.rs",
+"line": 79,
+"concept": "project tool file holds no provision or serve",
+"family": "tool-resolution-provision",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"ERR"
+],
+"note": "parses the YAML a third time into a throwaway Issues::default(): parse issues dropped here (reported by read_raw)",
+"_src": "p12.jsonl"
+},
+{
+"type": "RESERVED",
+"file": "crates/forge-packs/src/load/layout.rs",
+"line": 13,
+"concept": "reserved directory names of a pack",
+"family": "packs-loading-model",
+"kind": "copy",
+"same_as": [
+"crates/forge-packs/src/source.rs:21",
+"crates/forge-packs/src/load/layout.rs:69"
+],
+"note": "",
+"_src": "p12.jsonl"
+},
+{
+"file": "packs/python/huggingface/capabilities/hub-inspect.yaml",
+"kind": "other",
+"concept": "python/huggingface capability: procedure 'hub inspect'",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k24.jsonl"
+},
+{
+"file": "packs/python/mcp/pack.yaml",
+"kind": "pack",
+"concept": "python/mcp: pack activation, norms and migrations",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k24.jsonl"
+},
+{
+"file": "packs/python/mcp/rules/dns-rebinding-protection.yaml",
+"kind": "rule",
+"concept": "python/mcp rule: dns rebinding protection",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k24.jsonl"
+},
+{
+"file": "packs/python/mcp/rules/no-fastmcp.yaml",
+"kind": "rule",
+"concept": "python/mcp rule: no fastmcp",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k24.jsonl"
+},
+{
+"file": "packs/python/mcp/rules/no-mcperror-in-tool.yaml",
+"kind": "rule",
+"concept": "python/mcp rule: no mcperror in tool",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k24.jsonl"
+},
+{
+"file": "packs/python/pack.yaml",
+"kind": "pack",
+"concept": "Python projects: activation, norms, python-level migrations, untyped-packages setting, python code entries (forms, lock readers, probe, prepare, modules, names, type service, write-deps, checks condor/env-example-py)",
+"family": "pack-data",
+"same_as": [],
+"note": "comment at :30 about forge.yaml python section sits above migrations, describes settings at :86; :142 names a non-existent import-names.yaml",
+"_src": "k24.jsonl"
+},
+{
+"id": 1509,
+"label": "s02_35_subdirectories_are_child_packs_with_unreserved_names",
+"file": "crates/forge-cli/tests/refusals.rs",
+"line": 310,
+"concept": "02.35 subdirectories are child packs with unreserved names",
+"family": "tests",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "t18.jsonl"
+},
+{
+"id": 1569,
+"label": "s06_4_a_project_tool_with_provision_or_serve_is_refused",
+"file": "crates/forge-cli/tests/refusals.rs",
+"line": 1244,
+"concept": "06.4 a project tool with provision or serve is refused",
+"family": "tests",
+"kind": "test",
+"same_as": [],
+"rules": [],
+"note": "",
+"_src": "t18.jsonl"
+},
+{
+"id": 5417,
+"label": "served",
+"file": "crates/forge-tests/tests/forge/s10_apply.rs",
+"line": 77,
+"concept": "committed project with python and normed",
+"family": "test-harness",
+"kind": "local",
+"same_as": [
+"crates/forge-tests/tests/forge/s10_apply.rs:29"
+],
+"rules": [],
+"note": "re-writes fresh() plus two files instead of calling it",
+"_src": "t18.jsonl"
+},
+{
+"id": 2456,
+"label": "private",
+"file": "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs",
+"line": 61,
+"concept": "names a private index or non-index source serves",
+"family": "ecosystems",
+"kind": "owner",
+"same_as": [],
+"rules": [
+"LIT"
+],
+"note": "source keys path/git/url/workspace inline",
+"_src": "p09.jsonl"
+},
+{
+"id": 2549,
+"label": "Js::resolve",
+"file": "crates/forge-extensions/src/typescript/public_api.rs",
+"line": 131,
+"concept": "module a relative specifier names",
+"family": "ecosystems",
+"kind": "owner",
+"same_as": [
+"crates/forge-extensions/src/typescript/snapshot_stale.rs:102",
+"crates/forge-extensions/src/typescript/public_api.rs:208",
+"crates/forge-extensions/src/typescript/public_api.rs:137",
+"crates/forge-ecosystems/src/typescript/types.rs:292"
+],
+"rules": [
+"DUP"
+],
+"note": "strips only .js/.jsx/.mjs/.cjs: `./impl.ts` resolves to nothing",
+"_src": "p09.jsonl"
+},
+{
+"id": 2554,
+"label": "sources_of",
+"file": "crates/forge-extensions/src/typescript/public_api.rs",
+"line": 207,
+"concept": "source files a built entry point may come from",
+"family": "ecosystems",
+"kind": "copy",
+"same_as": [
+"crates/forge-extensions/src/typescript/snapshot_stale.rs:102",
+"crates/forge-extensions/src/typescript/public_api.rs:208",
+"crates/forge-extensions/src/typescript/public_api.rs:137",
+"crates/forge-ecosystems/src/typescript/types.rs:292"
+],
+"rules": [
+"DUP",
+"LIT"
+],
+"note": "build dir names inline",
+"_src": "p09.jsonl"
+},
+{
+"id": 2564,
+"label": "stem",
+"file": "crates/forge-extensions/src/typescript/snapshot_stale.rs",
+"line": 102,
+"concept": "module path without its extension",
+"family": "ecosystems",
+"kind": "copy",
+"same_as": [
+"crates/forge-extensions/src/typescript/snapshot_stale.rs:102",
+"crates/forge-extensions/src/typescript/public_api.rs:208",
+"crates/forge-extensions/src/typescript/public_api.rs:137",
+"crates/forge-ecosystems/src/typescript/types.rs:292"
+],
+"rules": [
+"DUP"
+],
+"note": "",
+"_src": "p09.jsonl"
+},
+{
+"file": "packs/ai-models/ollama/capabilities/ollama-check.yaml",
+"kind": "other",
+"concept": "ai-models/ollama capability ollama-check: Checking code that calls a local Ollama server against the running server, with the ollama CLI and curl.",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/ai-models/ollama/pack.yaml",
+"kind": "pack",
+"concept": "ai-models/ollama pack: activation \u2014 Code that calls a local Ollama server (its Python or JavaScript client).",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/ai-models/pack.yaml",
+"kind": "pack",
+"concept": "ai-models pack: activation \u2014 Code that calls AI models (Anthropic, OpenAI, the SDKs and frameworks built on them, and a local Ollama server).",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/ai-models/rules/deprecated-model-ids.yaml",
+"kind": "rule",
+"concept": "ai-models rule deprecated-model-ids: A quoted model id that its provider deprecated (still served until its retirement date: claude-sonnet-4-5, gpt-5, o3, gpt-image-1.5, ...)\u2026",
+"family": "pack-data",
+"same_as": [
+"packs/ai-models/rules/model-ids.yaml",
+"packs/supply-chain/rules/no-tls-disable.yaml"
+],
+"note": "same quoted-model-id regex pattern and same prose exclusions; prose exclusions also in supply-chain/no-tls-disable and docs role prose",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/code/capabilities/pr-review-comments.yaml",
+"kind": "other",
+"concept": "code capability pr-review-comments: Reading the unresolved review comments of the branch's GitHub pull request with gh, to address them.",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/code/capabilities/variant-analysis.yaml",
+"kind": "other",
+"concept": "code capability variant-analysis: Finding the other places where a known bug or vulnerability occurs, from one instance.",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/code/roles/serena-code.yaml",
+"kind": "other",
+"concept": "code role serena-code: the source files of the languages Serena serves here (.serena/project.yml as forge apply writes it), whose reads count towards\u2026",
+"family": "pack-data",
+"same_as": [
+"packs/code/tools/serena.yaml"
+],
+"note": "serena-code role repeats the language/extension list of serena's mcp.languages (comment admits it)",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/code/tools/serena.yaml",
+"kind": "tool",
+"concept": "code tool serena: Serena, the code-navigation MCP server",
+"family": "pack-data",
+"same_as": [
+"packs/code/roles/serena-code.yaml"
+],
+"note": "serena-code role repeats the language/extension list of serena's mcp.languages (comment admits it)",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/docker/compose/rules/no-docker-sock.yaml",
+"kind": "rule",
+"concept": "docker/compose rule no-docker-sock: No service mounts the Docker socket; it gives the container root on the host.",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/github-actions/capabilities/ci-failure-logs.yaml",
+"kind": "other",
+"concept": "github-actions capability ci-failure-logs: Reading the failing GitHub Actions job's logs with gh and reproducing the failing step locally.",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/github-actions/pack.yaml",
+"kind": "pack",
+"concept": "github-actions pack: activation \u2014 GitHub Actions workflows, audited with zizmor.",
+"family": "pack-data",
+"same_as": [
+"packs/github-actions/rules/actionlint.yaml",
+"packs/github-actions/rules/ai-action-dangerous-sandbox.yaml",
+"packs/github-actions/rules/ai-action-wildcard-users.yaml",
+"packs/github-actions/rules/no-removed-jobs.yaml",
+"packs/github-actions/rules/no-retired-artifact-actions.yaml",
+"packs/github-actions/rules/node24-actions.yaml",
+"packs/github-actions/rules/zizmor.yaml",
+"packs/github-actions/rules/zizmor-advice.yaml",
+"packs/github-actions/rules/ci-ratchet.yaml"
+],
+"note": "workflow file globs repeated, sets differ per rule (root action.yml, .github/actions/**)",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/github-actions/rules/actionlint.yaml",
+"kind": "rule",
+"concept": "github-actions rule actionlint: Workflows pass actionlint: expression type errors, unknown with: inputs of known actions, deprecated set-output / save-state / set-env\u2026",
+"family": "pack-data",
+"same_as": [
+"packs/github-actions/pack.yaml",
+"packs/github-actions/rules/ai-action-dangerous-sandbox.yaml",
+"packs/github-actions/rules/ai-action-wildcard-users.yaml",
+"packs/github-actions/rules/no-removed-jobs.yaml",
+"packs/github-actions/rules/no-retired-artifact-actions.yaml",
+"packs/github-actions/rules/node24-actions.yaml",
+"packs/github-actions/rules/zizmor.yaml",
+"packs/github-actions/rules/zizmor-advice.yaml",
+"packs/github-actions/rules/ci-ratchet.yaml"
+],
+"note": "workflow file globs repeated, sets differ per rule (root action.yml, .github/actions/**)",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/github-actions/rules/ai-action-dangerous-sandbox.yaml",
+"kind": "rule",
+"concept": "github-actions rule ai-action-dangerous-sandbox: A workflow does not run an AI coding agent (claude-code-action, codex, gemini-cli) with its sandbox or permission checks off\u2026",
+"family": "pack-data",
+"same_as": [
+"packs/github-actions/pack.yaml",
+"packs/github-actions/rules/actionlint.yaml",
+"packs/github-actions/rules/ai-action-wildcard-users.yaml",
+"packs/github-actions/rules/no-removed-jobs.yaml",
+"packs/github-actions/rules/no-retired-artifact-actions.yaml",
+"packs/github-actions/rules/node24-actions.yaml",
+"packs/github-actions/rules/zizmor.yaml",
+"packs/github-actions/rules/zizmor-advice.yaml",
+"packs/github-actions/rules/ci-ratchet.yaml"
+],
+"note": "workflow file globs repeated, sets differ per rule (root action.yml, .github/actions/**)",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/github-actions/rules/ai-action-wildcard-users.yaml",
+"kind": "rule",
+"concept": "github-actions rule ai-action-wildcard-users: An AI agent action does not let any GitHub user trigger it (allowed_non_write_users: \\\"*\\\", allow-users: \\\"*\\\"): anyone can then steer it\u2026",
+"family": "pack-data",
+"same_as": [
+"packs/github-actions/pack.yaml",
+"packs/github-actions/rules/actionlint.yaml",
+"packs/github-actions/rules/ai-action-dangerous-sandbox.yaml",
+"packs/github-actions/rules/no-removed-jobs.yaml",
+"packs/github-actions/rules/no-retired-artifact-actions.yaml",
+"packs/github-actions/rules/node24-actions.yaml",
+"packs/github-actions/rules/zizmor.yaml",
+"packs/github-actions/rules/zizmor-advice.yaml",
+"packs/github-actions/rules/ci-ratchet.yaml"
+],
+"note": "workflow file globs repeated, sets differ per rule (root action.yml, .github/actions/**)",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/github-actions/rules/ci-ratchet.yaml",
+"kind": "rule",
+"concept": "github-actions rule ci-ratchet: Workflow changes do not switch checks off: a changed workflow may not have more continue-on-error: true, run lines ending in || true / ||\u2026",
+"family": "pack-data",
+"same_as": [
+"packs/gitlab-ci/rules/ci-ratchet.yaml",
+"packs/github-actions/pack.yaml",
+"packs/github-actions/rules/actionlint.yaml",
+"packs/github-actions/rules/ai-action-dangerous-sandbox.yaml",
+"packs/github-actions/rules/ai-action-wildcard-users.yaml",
+"packs/github-actions/rules/no-removed-jobs.yaml",
+"packs/github-actions/rules/no-retired-artifact-actions.yaml",
+"packs/github-actions/rules/node24-actions.yaml",
+"packs/github-actions/rules/zizmor.yaml",
+"packs/github-actions/rules/zizmor-advice.yaml"
+],
+"note": "same '|| true / exit 0' ratchet regex; workflow file globs repeated, sets differ per rule (root action.yml, .github/actions/**)",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/github-actions/rules/dependabot-schema.yaml",
+"kind": "rule",
+"concept": "github-actions rule dependabot-schema: dependabot.yml follows Dependabot's schema (check-jsonschema's vendored vendor.dependabot).",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/github-actions/rules/no-removed-jobs.yaml",
+"kind": "rule",
+"concept": "github-actions rule no-removed-jobs: A job removed from a workflow that runs on push or pull_request (the whole workflow deleted included; one moved to another such workflow,\u2026",
+"family": "pack-data",
+"same_as": [
+"packs/github-actions/pack.yaml",
+"packs/github-actions/rules/actionlint.yaml",
+"packs/github-actions/rules/ai-action-dangerous-sandbox.yaml",
+"packs/github-actions/rules/ai-action-wildcard-users.yaml",
+"packs/github-actions/rules/no-retired-artifact-actions.yaml",
+"packs/github-actions/rules/node24-actions.yaml",
+"packs/github-actions/rules/zizmor.yaml",
+"packs/github-actions/rules/zizmor-advice.yaml",
+"packs/github-actions/rules/ci-ratchet.yaml"
+],
+"note": "workflow file globs repeated, sets differ per rule (root action.yml, .github/actions/**)",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/github-actions/rules/no-retired-artifact-actions.yaml",
+"kind": "rule",
+"concept": "github-actions rule no-retired-artifact-actions: Workflows use actions/upload-artifact and actions/download-artifact v4 or later: v1 and v2 fail since June 30th, 2024 and v3 since January\u2026",
+"family": "pack-data",
+"same_as": [
+"packs/github-actions/pack.yaml",
+"packs/github-actions/rules/actionlint.yaml",
+"packs/github-actions/rules/ai-action-dangerous-sandbox.yaml",
+"packs/github-actions/rules/ai-action-wildcard-users.yaml",
+"packs/github-actions/rules/no-removed-jobs.yaml",
+"packs/github-actions/rules/node24-actions.yaml",
+"packs/github-actions/rules/zizmor.yaml",
+"packs/github-actions/rules/zizmor-advice.yaml",
+"packs/github-actions/rules/ci-ratchet.yaml"
+],
+"note": "workflow file globs repeated, sets differ per rule (root action.yml, .github/actions/**)",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/github-actions/rules/node24-actions.yaml",
+"kind": "rule",
+"concept": "github-actions rule node24-actions: Workflows use the majors of GitHub's own actions that run on Node 24: checkout, setup-node, setup-java and cache v5+, setup-python and\u2026",
+"family": "pack-data",
+"same_as": [
+"packs/github-actions/pack.yaml",
+"packs/github-actions/rules/actionlint.yaml",
+"packs/github-actions/rules/ai-action-dangerous-sandbox.yaml",
+"packs/github-actions/rules/ai-action-wildcard-users.yaml",
+"packs/github-actions/rules/no-removed-jobs.yaml",
+"packs/github-actions/rules/no-retired-artifact-actions.yaml",
+"packs/github-actions/rules/zizmor.yaml",
+"packs/github-actions/rules/zizmor-advice.yaml",
+"packs/github-actions/rules/ci-ratchet.yaml"
+],
+"note": "workflow file globs repeated, sets differ per rule (root action.yml, .github/actions/**)",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/github-actions/rules/zizmor-advice.yaml",
+"kind": "rule",
+"concept": "github-actions rule zizmor-advice: zizmor's adhoc-packages (packages installed in run: steps outside a lock file), unpinned-tools and superfluous-actions (actions that\u2026",
+"family": "pack-data",
+"same_as": [
+"packs/github-actions/pack.yaml",
+"packs/github-actions/rules/actionlint.yaml",
+"packs/github-actions/rules/ai-action-dangerous-sandbox.yaml",
+"packs/github-actions/rules/ai-action-wildcard-users.yaml",
+"packs/github-actions/rules/no-removed-jobs.yaml",
+"packs/github-actions/rules/no-retired-artifact-actions.yaml",
+"packs/github-actions/rules/node24-actions.yaml",
+"packs/github-actions/rules/zizmor.yaml",
+"packs/github-actions/rules/ci-ratchet.yaml"
+],
+"note": "workflow file globs repeated, sets differ per rule (root action.yml, .github/actions/**)",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/github-actions/rules/zizmor.yaml",
+"kind": "rule",
+"concept": "github-actions rule zizmor: Workflows, actions and dependabot.yml pass zizmor's unpinned-uses (actions pinned to a commit SHA, cf. the tj-actions/changed-files\u2026",
+"family": "pack-data",
+"same_as": [
+"packs/github-actions/pack.yaml",
+"packs/github-actions/rules/actionlint.yaml",
+"packs/github-actions/rules/ai-action-dangerous-sandbox.yaml",
+"packs/github-actions/rules/ai-action-wildcard-users.yaml",
+"packs/github-actions/rules/no-removed-jobs.yaml",
+"packs/github-actions/rules/no-retired-artifact-actions.yaml",
+"packs/github-actions/rules/node24-actions.yaml",
+"packs/github-actions/rules/zizmor-advice.yaml",
+"packs/github-actions/rules/ci-ratchet.yaml"
+],
+"note": "workflow file globs repeated, sets differ per rule (root action.yml, .github/actions/**)",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/github-actions/setups/dependabot-cooldown/setup.yaml",
+"kind": "other",
+"concept": "github-actions setup dependabot-cooldown",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/github-actions/tools/actionlint.yaml",
+"kind": "tool",
+"concept": "github-actions tool actionlint: actionlint, Forge's own pinned GitHub Actions workflow checker",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/github-actions/tools/zizmor.yaml",
+"kind": "tool",
+"concept": "github-actions tool zizmor: zizmor, Forge's own pinned GitHub Actions auditor",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/go/go-swagger/pack.yaml",
+"kind": "pack",
+"concept": "go/go-swagger pack: activation \u2014 Go servers and clients generated from a Swagger 2.0 spec with go-swagger.",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/go/gqlgen/pack.yaml",
+"kind": "pack",
+"concept": "go/gqlgen pack: activation \u2014 GraphQL servers generated with gqlgen.",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/go/grpc/pack.yaml",
+"kind": "pack",
+"concept": "go/grpc pack: activation \u2014 gRPC servers and clients in Go.",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/grafana/capabilities/dashboard-roundtrip.yaml",
+"kind": "other",
+"concept": "grafana capability dashboard-roundtrip: Loading a dashboard's JSON into a Grafana instance through its HTTP API and reading it back, to see that Grafana accepts and renders it.",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/graphql/apollo-mcp-server/capabilities/mcp-run.yaml",
+"kind": "other",
+"concept": "graphql/apollo-mcp-server capability mcp-run: Running Apollo MCP Server from its config and calling its tools, to see which tools the GraphQL operations become and what they return.",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/graphql/apollo-mcp-server/pack.yaml",
+"kind": "pack",
+"concept": "graphql/apollo-mcp-server pack: activation \u2014 Apollo MCP Server, exposing GraphQL operations as MCP tools.",
+"family": "pack-data",
+"same_as": [
+"packs/docker/compose/pack.yaml",
+"packs/docker/compose/roles/compose.yaml",
+"packs/docker/compose/rules/no-links.yaml",
+"packs/docker/compose/rules/config-valid.yaml",
+"packs/docker/pack.yaml",
+"packs/grafana/pack.yaml",
+"packs/graphql/apollo-router/pack.yaml"
+],
+"note": "compose file list repeated (pack when, migration when, role, rules, other packs' when)",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/graphql/pack.yaml",
+"kind": "pack",
+"concept": "graphql pack: activation \u2014 GraphQL schemas and operations, and the Apollo GraphOS tooling around them (Rover, Router, MCP Server).",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/hyperframes/capabilities/hyperframes-preview-render.yaml",
+"kind": "other",
+"concept": "hyperframes capability hyperframes-preview-render: Seeing what a HyperFrames composition shows, with the CLI's checks, frame snapshots, preview server and draft render.",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/kubernetes/argocd/capabilities/cluster-crds.yaml",
+"kind": "other",
+"concept": "kubernetes/argocd capability cluster-crds: Reading which Argo CD and Argo Rollouts kinds, versions and fields the target cluster really serves, before writing manifests for it.",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/mcp/capabilities/inspect.yaml",
+"kind": "other",
+"concept": "mcp capability inspect: Calling an MCP server's tools, resources and prompts the way a client would, with the MCP Inspector's command-line mode, and reading its\u2026",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/mcp/pack.yaml",
+"kind": "pack",
+"concept": "mcp pack: activation \u2014 Model Context Protocol servers, in any language with an MCP SDK.",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/neon/pack.yaml",
+"kind": "pack",
+"concept": "neon pack: activation \u2014 Neon serverless Postgres, its branches and its CLI.",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/openapi/pack.yaml",
+"kind": "pack",
+"concept": "openapi pack: activation \u2014 OpenAPI documents, whatever the language that serves them.",
+"family": "pack-data",
+"same_as": [
+"packs/openapi/rules/config-ratchet.yaml",
+"packs/openapi/tools/redocly.yaml",
+"packs/openapi/tools/spectral.yaml"
+],
+"note": "linter config file sets differ (pack when, ratchet, tool expose, extension constants)",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/safety/policies/cloud-destructive.yaml",
+"kind": "policy",
+"concept": "safety policy cloud-destructive: Claude asks before a cloud CLI deletes resources: aws delete-*, terminate-instances, deregister-*, s3 rb and s3 rm --recursive; gcloud, az\u2026",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/supply-chain/policies/insecure-download.yaml",
+"kind": "policy",
+"concept": "supply-chain policy insecure-download: Claude asks before downloading without certificate checks (curl -k / --insecure, wget --no-check-certificate); fine for a local server\u2026",
+"family": "pack-data",
+"same_as": [],
+"note": "curl value_flags list inlined in the policy, not a curl command model",
+"_src": "k26.jsonl"
+},
+{
+"file": "packs/testcontainers/pack.yaml",
+"kind": "pack",
+"concept": "testcontainers pack: activation \u2014 Tests that start the services they need with Testcontainers, so they need a Docker daemon.",
+"family": "pack-data",
+"same_as": [],
+"note": "",
+"_src": "k26.jsonl"
+}
+]

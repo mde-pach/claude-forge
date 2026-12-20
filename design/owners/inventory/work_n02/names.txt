@@ -1,0 +1,613 @@
+0-based line of a byte offset
+07.27 flow-style decisions mapping printed, not edited
+a case project's forge.yaml
+a command's arguments read through its option vocabulary
+a configuration value rendered with values
+a declined setup's default reason
+A JSON(C) object document edited in place: each edit changes one span of the positional parse, so comments, key order an
+a level's bases and repository id
+a match of a key path (captures, keys, value)
+a source of names
+a string or an array's strings
+a tool's config places
+a tool's config places and where its config is
+accept entry
+accept entry as written
+an MCP server's .mcp.json entry
+an MCP server's project files
+answer confirmed in focus
+answer of a pack with inheritance
+answer of a tour pack with inheritance
+answer of a tour rule
+asks protecting Forge's files
+assertion ready to judge
+at-least parameters
+at-least requirement on a duration
+bind of a choice
+binding of an item (nearest deciding entry)
+blanks and comments skipped
+block a hook manager's file gets
+block of its text form
+block of lines
+both sides' settings of a compared file
+by selection
+capture of a pattern (first group else match)
+capture of a pattern (first group else match, trimmed)
+catalogue reading place (Here assembly)
+change read by a files job
+change to a role's patterns
+changed file compared with both settings
+changed file that no longer parses, said once
+changed files a comparison reads
+codes a reader's keep entry names
+comment line prefixes of a path
+comment prefixes of a path
+comments engine data for a comparison
+comments engine data when read
+compare reading of a file
+comparison dispatch with preconditions
+comparison of changed files with their base copy
+comparison with base
+compose service mapping with YAML merge keys applied
+compose services a language's code uses (service pack active)
+config and dialect of a tool
+config dialect
+config dialect a file name implies
+config dialect editing
+Config dialects: how Forge reads and edits one config format by its syntax tree, never by searching the text
+config entry naming nothing loaded
+config file a tool run is given
+config files each directory edits
+config format read and edited
+config location
+config location found
+config location of a tool for a directory
+config location of its file form
+config note line of an unknown id
+config place a tool reads and whether a file holds it
+config place of a code
+config places of a tool for pack code
+config render error
+config spread line
+config write apply should make
+contains-any requirement
+content of Forge's layer
+content of the personal layer
+content test of a file set
+content test result on a text
+contracts of a config place as compared text
+coverage-by-prefix comparison
+data entries by key
+data entry <data>.<key>
+data entry <data>.<key> of a reader
+data file values checked against their schema
+data format a file name implies
+data format Forge reads
+decidable id lookup with a not-loaded note
+decidable item a forge.yaml id names
+decision entry as a YAML line
+decisions added to forge.yaml
+decisions added to forge.yaml text
+decisions checked against setups
+decisions key
+decisions of a level
+decisions recorded into a file
+decisions recorded into forge.yaml and the personal file
+declined setup's default reason
+deep merge of JSON values
+default answers of the rest of a stage
+default reason of an off answer
+depth of a block opened at a line
+dialect error
+dialect of a config file
+dialect of a tool's config files
+direction of stays-on/stays-off
+display of a configuration origin
+display of a decidable
+display of a key path
+Dockerfile build stage
+document an in-set or satisfies requirement reads
+document with owned keys set
+documents an in-set set reads
+dot path into hook input
+dotted key of a JSON pointer
+double-quoted string of a text
+double-quoted string of a text for YAML
+duration text in seconds
+duration units in seconds
+edit of a config for an include
+effect of a key in the tour
+empty JSON object for a missing table
+empty personal config
+empty project config
+end of a YAML key's block
+end offset of a jsonc node
+enforcement as Forge's layer receives it
+entries a value holds as written
+entries of a data name
+entries of a value as the assertion reads them
+entries one side has and the other has not
+entries patterns capture (first group else match)
+entry as matching keeps it
+entry of a value
+error at the parser position
+ESLint flat config as JSON
+ESLint flat config dialect
+ESLint flat config made to include a path
+ESLint flat config text of a value
+ESLint flat config with an include taken out
+ESLint flat config with owned keys set
+every match of key paths in a document
+exported config array span of a module
+file a keys enforcement reads
+file holding tool settings
+file name of a tool's layers
+file of a place read on a side
+file of owned keys alone
+file pick: first reads on a side
+file read on one side
+files a glob place may match
+files a keys enforcement reads
+files keys assertions read
+files written for an audit test
+filling {name} placeholders
+finding about two files placed where the change touched
+finding of a keys hit
+first alternative of the first key path
+Forge version a repository pins
+Forge's layer and the include lines of a tool
+Forge's layers directory
+Forge's tool layers directory
+forge.yaml and personal file of a level
+forge.yaml and personal file of a project
+forge.yaml as read
+forge.yaml as written
+forge.yaml decisions key
+forge.yaml decisions writer
+forge.yaml entry shape
+forge.yaml packs section as written
+forge.yaml path
+forge.yaml read
+forge.yaml read against the catalog
+forge.yaml removing every bundled pack
+forge.yaml written
+format of a config file by its name
+format of a file by its name
+format of a file by the config-formats data
+hit of a key match
+hit of a named unset key
+hit of a new or removed match
+hit of a same-major mismatch
+hit of an entry
+hit with one more variable
+how a block of lines ends
+how a file's names are read
+how a missing file is read
+how a text value splits
+how a TOML table holds settings
+how entries of a value are read
+how Forge settings reach a tool
+id a decision entry decides
+id of a decidable as written in forge.yaml
+implementation of a config dialect
+implementation of a config dialect kind
+implementation of a dialect kind
+import paths of a module
+in-set requirement
+include edits of each config location
+include layering
+include list form
+include list form of a list flag
+include paths a config text names
+include paths a project config names
+include paths of a value
+include paths of an ESLint flat config
+include removal input
+include value of a path in a list form
+indentation of a YAML key's children
+indentation width of a line
+inherited value at keys
+ini default section name
+INI default section name
+ini document
+ini document as json
+ini document of a text
+INI files as Python's `configparser` reads them (no interpolation): the one INI reader
+ini key line read
+ini reader state
+ini section being read
+ini section header read
+INI section location and keys
+INI sections and keys of a text
+ini text invalid
+INI text with keys added
+ini value being read
+item a forge.yaml decision applies to
+items of a value
+items of an ini section
+JSON config made to include a path
+JSON config with an include taken out
+JSON config with keys set
+JSON config with owned keys set
+JSON dialect
+json number of a whole float
+JSON number of a whole float
+JSON of key=value lines
+JSON pointer with one escaped segment
+JSON text of a value
+JSON text of a value (pretty)
+json value of a jsonc node
+json value of a jsonc text
+json value of a plain yaml scalar
+JSON value of a plain YAML scalar
+json value of a strict yaml text
+JSON value of a text in a data format
+json value of a toml text
+JSON value of a TOML text
+json value of a toml value
+json values of a lenient yaml text
+JSON with comments and trailing commas (`tsconfig.json`, `.vscode/settings.json`, Claude Code's settings), read by one p
+jsonc array parsed
+JSONC document as JSON
+JSONC max nesting depth
+jsonc nesting limit
+jsonc node with span
+jsonc object member
+jsonc object parsed
+jsonc parse problem
+jsonc parser state
+jsonc scalar parsed
+jsonc string parsed
+jsonc text invalid
+jsonc tree of a text
+jsonc value parsed
+key atom with its file format
+key path
+key path as written
+key path filter
+key path in a configuration file, as written
+key path into a structured file as segments
+key path of a table location
+key path of a text
+key path of pack data, parsed
+key path segment
+key path segment of a text
+key path selector
+key path text
+key path under the table a config is found in
+key paths of keys assertions
+key paths parsed from pack data
+key presence requirement
+keys and values a file-editing setup step writes
+keys assertion
+keys doc helpers
+keys enforcement
+keys enforcement run
+keys finding before it is written
+keys of a project config that replace Forge's settings
+keys of an INI section with their line spans
+keys operation
+largest exact integer float
+largest exact integer in f64
+leaf key paths of a JSON object
+line of a key in a config text
+line of a YAML key at an indentation
+line ranges a block spans
+line ranges of a block
+line ranges of a block's occurrences
+line span of an INI section
+lines of a file that count for compare
+lines of a YAML key's block
+loaded rule an accept entry names
+logical records and stages of a Dockerfile
+logical records of a Dockerfile (continuations joined, comments dropped)
+lowest version a range names
+manual removal text of a key
+match extended by one key
+matches a filter keeps
+matches a key path reaches
+matches of both sides paired
+matches of both sides paired by path and wildcards
+matches of key path segments
+matches of one key path step
+matches through a segment filter
+member of a jsonc object
+name a within block declares
+name of a lone placeholder
+name of a yaml tag
+name of the shipped configuration
+names a base copy had
+names a file declares, new ones only
+names a match of a set key gives
+names a name source captures in lines
+names an in-set holds entries to
+names of a set and their label
+names of an in-set set
+new config document holding only an include
+new config document holding only the include
+new ESLint flat config holding only an include
+new YAML document holding only an include
+next code offset past whitespace and comments
+no-loosen comparison
+no-loosen parameters
+no-new-entries parameters
+no-removed-entries comparison
+not ini
+not jsonc
+not toml
+note of a config entry naming nothing loaded
+number from a value or a text
+number of a plain yaml scalar
+number of radix digits
+object at a key or empty
+object with fields set over it (shallow merge)
+object with properties takes only type: object and description
+occurrences of a character in a line
+on/off reading of a value
+one accept entry
+one ast-grep match
+one decision to record
+one forge.yaml decision
+one key of a settings Shape
+one key=value line
+one keys enforcement run
+one pack's settings section
+one role change
+optional user YAML configuration file
+origin of a configuration text
+owned key edits of each config location
+owned-keys layering
+packs added and removed by forge.yaml
+packs forge.yaml adds
+parse of a dot path
+parse of the selector configuration
+part of a file a location is
+partial version newest part
+path of a machine input
+path of Forge's include layer of a tool
+path of Forge's layer of a tool
+path of Forge's own layer of a tool
+path of the personal layer for a directory
+permission asks protecting Forge's files
+personal decision word
+personal directory
+personal file path
+personal file read
+personal file read against the catalog
+personal file written
+personal forge.yaml as written
+personal layer applying to a run
+personal layer reach
+personal layers directory
+personal tool layers directory
+pieces of a template
+pin line of the shared record
+pinned key of the shared record
+place of a keys files entry
+place of settings
+placeholder filled in a test file text
+placeholder names of a template
+placeholders filled in a JSON test file
+placeholders of a template
+places of a keys enforcement
+places of the rule's earlier keys enforcements
+platform names with release names
+pointer template filled with a code
+precondition on a document
+presence row test
+present requirement
+present requirement (required/forbidden)
+project condor config
+project config refused
+project file being parsed
+project file name
+project YAML read with empty as absent
+project's condor config
+project's condor config (paths, exclude)
+project's decision on an item as forge.yaml writes it
+rank of a value on loosen levels
+raw entry text and value
+reading of one ini line
+record selector test
+record syntax a data gives
+record syntax of a data's entries
+refused input file as an error
+refusing unknown ids
+release mirror configuration file (downloads.yaml)
+removal of an include
+rendering of a load issue line
+requirement asked now and at base
+requirement dispatch
+requirement of each side
+rest of the jsonc input
+role change as written
+role placeholders of a shell script
+root personal layers that exist
+rules stage of the tour
+same-major among the key's matches
+same-major requirement with with
+satisfies requirement
+seconds of a duration unit
+section names of an ini document
+segments of a dotted key
+segments of a dotted key path
+segments of a JSON pointer
+segments of a TOML table path
+segments of a tool file key path
+selector configuration
+selector configuration file shape
+selector configuration file written
+selector configuration in effect
+session plan from cache or planned
+settings a config place's text holds
+settings file not editable json
+settings of a table or section as read
+settings Shape subset
+setup action's value of each key
+setup action's value of each key it writes
+shape of a pack's settings section
+shipped selector configuration
+shipped selector configuration text
+split of a key path at top level
+spread line the ESLint dialect adds
+stages of a Dockerfile (image, name, user)
+start offset of a jsonc node
+stays-on / stays-off comparison
+strings at a dotted JSON path
+syntax tree of a JS module
+table holding the settings at a dotted path
+table/setting at a dotted path
+taking an include out of a config
+template filled by a fallible lookup
+template filled by a lookup
+template filled by pairs
+template filled with every value combination
+template lines repeated per value
+template piece
+text as an entry
+text at a dot path
+text before an include was added
+text entry split on each
+text of a JSON scalar
+text of a json value
+text of a JSON value
+text of an MCP server's settings file
+text split as the assertion splits
+text without a top-level YAML section
+text without comment-only lines
+text without its comment-only lines
+texts a module had before its include
+texts of a value
+The one key-path language over a document read as a value: dot-separated segments, each a name, `"a quoted.name"`, `*`,
+the settings section Forge owns
+TOML config made to include a path
+TOML config with an include taken out
+TOML config with owned keys set
+TOML dialect
+TOML document as JSON
+TOML key or include path removed
+TOML one-string list collapsed to the string
+TOML read as JSON values, so every configuration format is navigated the same way; and the one walk of a TOML document b
+TOML table at a dotted path
+TOML table at a key path
+TOML table filled from a JSON map
+TOML table with keys set
+toml text invalid
+TOML text of a value
+TOML value of a JSON value
+tool config artifacts of a plan
+tool config section
+tool config set by hand
+tool config text invalid
+tool config value unwritable
+tool settings as the project has them
+tool settings from the first config place holding them
+top-level null keys read as absent
+top-level YAML blocks kept by key
+tour stage decisions in the edge
+unchanged comparison
+unit of a bare duration number
+unknown ids of forge.yaml and personal file
+value a key path reaches
+value as a list
+value at a dot path
+value at a key of an ESLint flat config
+value at a key path
+value at a key path of a config text
+value at a key path of a document
+value at a key path of a file, format by its extension
+value at a source's keys
+value at a table path of a document
+value of a data entry <data>.<key>
+value of a forge = "<v>" line
+value of a shell placeholder
+value of an ini key
+value put at a JSON pointer
+value read at the assertion's object_key
+values a key path gives
+values a test project is filled with
+values at a dotted key with * wildcards
+version a partial text names
+version a version-at-least holds values to
+version from a partial text (newest of its line)
+version-at-least parameters
+version-at-least requirement
+what a keys assertion checks
+what a permission, guard or behaviour decides
+what a pointer does at its end
+what a requirement found failing
+what counts as a change of a file
+what fails on a side
+what judging keys gave
+what recording decisions did
+what the lock pins
+where an include goes
+Where the project configures a tool and how Forge's settings reach it: config locations found by one function, Forge's l
+whether a config text holds a location's part
+whether a config value holds a recorded value
+whether a data record passes row tests
+whether a file holds a config place
+whether a file holds a place for pick: first
+whether a key holds one of the if values
+whether a key path ends in a wildcard
+whether a key path has a wildcard
+whether a key path segment is a wildcard
+whether a line closes an open block
+whether a line is inside an open block
+whether a module imports a path
+whether a module line imports a path
+whether a path or its file name matches name globs
+whether a place is a literal path
+whether a place matches a unit-relative path
+whether a setting reads as on
+whether a settings Shape uses the allowed subset
+whether a setup is decided off
+whether a slash opens a regex segment
+whether a tool counts as configured for a directory
+whether a value is not empty
+whether a value is of a kind
+whether a value is on (switch)
+whether a value reads as on
+whether an assertion compares matches
+whether an assertion's if holds on a document
+whether an entry counts (by)
+whether an ini section exists
+whether entries are a value's wildcard matches
+whether Forge gives its runs its own layer
+whether forge.yaml decides a setup off
+whether one need holds for a group
+whether text is a core-schema float
+whether the project configures a tool for a directory
+which numbers are stricter
+which places a keys enforcement reads
+who an answer binds
+who an item binds
+who an item binds as forge.yaml writes it
+whole repository file parsed on a side
+whole unit-relative file parsed on a side
+why decisions cannot apply
+why the lock's pin cannot be read
+words of a text with value flags kept with their value
+writing an MCP server's settings file
+yaml anchor and tag check
+yaml anchor remembered
+YAML block of a key
+yaml collection being built
+yaml collection opened
+YAML config made to include a path
+YAML config with an include taken out
+YAML config with owned keys set
+YAML dialect
+YAML document as JSON
+yaml documents of a text
+yaml event built into values
+YAML merge keys
+yaml node attached
+yaml problem
+yaml problem in strict mode
+YAML read into JSON values, by one reader in two modes
+yaml refused
+yaml text invalid
+YAML text of a value
+yaml value builder
+YAML value of a text, blank as null

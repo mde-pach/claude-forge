@@ -1,0 +1,158 @@
+id	file	line	end	label	role	vis	code_lines	in_callers	uncalled
+3626	crates/forge-packs/src/wire/condition.rs	62	75	Condition::walk	product	pub(crate)	14	5	false
+3627	crates/forge-packs/src/wire/condition.rs	63	71	go	product		9	2	false
+3628	crates/forge-packs/src/wire/condition.rs	78	84	Condition::packs_named	product	pub(crate)	7	2	false
+3629	crates/forge-packs/src/wire/mod.rs	44	49	OneOrMany::into_vec	product	pub(crate)	6	0	false
+3630	crates/forge-packs/src/wire/mod.rs	54	56	one_or_many	product	pub(crate)	3	0	false
+3631	crates/forge-packs/src/wire/mod.rs	60	62	marker	product	pub(crate)	3	0	false
+3632	crates/forge-packs/src/wire/mod.rs	65	67	marker_unit	product	pub(crate)	3	0	false
+3633	crates/forge-packs/src/wire/mod.rs	71	81	words	product	pub(crate)	11	0	false
+3634	crates/forge-packs/src/wire/mod.rs	88	93	True::deserialize	product		6	3	false
+3635	crates/forge-packs/src/wire/mod.rs	97	99	True::schema_name	product		3	0	false
+3636	crates/forge-packs/src/wire/mod.rs	101	103	True::inline_schema	product		3	0	false
+3637	crates/forge-packs/src/wire/mod.rs	105	109	True::json_schema	product		5	0	false
+3638	crates/forge-packs/src/wire/mod.rs	133	151	Kind::schema	product	pub(crate)	19	0	false
+3639	crates/forge-packs/src/wire/mod.rs	134	136	of	product		3	1	false
+3640	crates/forge-packs/src/wire/mod.rs	161	182	schema_errors	product	pub(crate)	22	3	false
+3641	crates/forge-packs/src/wire/mod.rs	193	209	leaves	product		17	2	false
+3642	crates/forge-packs/src/wire/mod.rs	212	214	undefined_field	product	pub(crate)	3	1	false
+3643	crates/forge-packs/src/wire/mod.rs	229	232	parse	product		4	5	false
+3644	crates/forge-packs/src/wire/mod.rs	236	238	Reader::new	product	pub(crate)	3	1	false
+3645	crates/forge-packs/src/wire/mod.rs	241	243	Reader::trusts_bundled	product	pub(crate)	3	1	false
+3646	crates/forge-packs/src/wire/mod.rs	246	248	Reader::yaml	product	pub(crate)	3	2	false
+3647	crates/forge-packs/src/wire/mod.rs	250	260	Reader::reported	product		11	2	false
+3648	crates/forge-packs/src/wire/mod.rs	264	272	Reader::prepare	product	pub(crate)	9	1	false
+3649	crates/forge-packs/src/wire/mod.rs	275	281	Reader::yaml_of	product	pub(crate)	7	3	false
+3650	crates/forge-packs/src/wire/mod.rs	284	293	Reader::read	product	pub(crate)	10	0	false
+3651	crates/forge-packs/src/wire/mod.rs	296	306	Reader::read_raw	product	pub(crate)	11	1	false
+3652	crates/forge-packs/src/wire/mod.rs	309	338	Reader::value	product	pub(crate)	30	0	false
+3653	crates/forge-packs/src/wire/tool.rs	74	76	present	product		3	0	false
+3657	crates/forge-sdk/src/action.rs	35	40	Severity::from	product		6	0	false
+3658	crates/forge-sdk/src/action.rs	117	127	Base::label	product	pub	11	0	false
+3659	crates/forge-sdk/src/action.rs	154	156	Change::base_copy	product	pub	3	7	false
+3660	crates/forge-sdk/src/action.rs	159	161	Change::is_changed	product	pub	3	0	false
+3661	crates/forge-sdk/src/action.rs	164	166	Change::deleted	product	pub	3	5	false
+3662	crates/forge-sdk/src/action.rs	170	185	Change::in_unit	product	pub	16	0	false
+3663	crates/forge-sdk/src/action.rs	188	190	Change::is_added	product	pub	3	2	false
+3664	crates/forge-sdk/src/action.rs	204	206	Coverage::from	product		3	0	false
+3665	crates/forge-sdk/src/action.rs	210	215	Option::from	product		6	0	false
+3666	crates/forge-sdk/src/action.rs	259	274	ConfigPlace::read	product	pub	16	0	false
+3667	crates/forge-sdk/src/action.rs	323	325	UnitRequest::unit_dir	product	pub	3	4	false
+3668	crates/forge-sdk/src/action.rs	328	333	UnitRequest::role	product	pub	6	0	false
+3669	crates/forge-sdk/src/action.rs	336	339	UnitRequest::settings	product	pub	4	0	false
+3670	crates/forge-sdk/src/action.rs	342	347	UnitRequest::fact	product	pub	6	0	false
+3671	crates/forge-sdk/src/action.rs	350	355	UnitRequest::config	product	pub	6	3	false
+3672	crates/forge-sdk/src/action.rs	358	366	UnitRequest::tool	product	pub	9	2	false
+3673	crates/forge-sdk/src/action.rs	397	399	ActionRequest::deref	product		3	0	false
+3674	crates/forge-sdk/src/action.rs	404	407	ActionRequest::listed	product	pub	4	0	false
+3675	crates/forge-sdk/src/action.rs	410	413	ActionRequest::with	product	pub	4	1	false
+3676	crates/forge-sdk/src/action.rs	503	512	NoteKind::from	product		10	0	false
+3677	crates/forge-sdk/src/action.rs	539	541	ActionResponse::ran	product	pub	3	26	false
+3678	crates/forge-sdk/src/action.rs	544	551	ActionResponse::skipped	product	pub	8	3	false
+3679	crates/forge-sdk/src/action.rs	554	557	ActionResponse::failure	product	pub	4	1	false
+3680	crates/forge-sdk/src/action.rs	560	563	ActionResponse::with_note	product	pub	4	8	false
+3681	crates/forge-sdk/src/action.rs	567	572	schemas	product	pub	6	0	false
+3682	crates/forge-sdk/src/data.rs	19	21	DataSet::new	product	pub	3	2	false
+3683	crates/forge-sdk/src/data.rs	24	27	DataSet::get	product	pub	4	0	false
+3684	crates/forge-sdk/src/ecosystem.rs	82	84	NamesCode::normalise	product	pub	3	0	false
+3685	crates/forge-sdk/src/ecosystem.rs	87	89	NamesCode::wildcard	product	pub	3	0	false
+3686	crates/forge-sdk/src/ecosystem.rs	210	215	declared	product		6	1	false
+3687	crates/forge-sdk/src/ecosystem.rs	218	237	Registry::read_form	product		20	0	false
+3688	crates/forge-sdk/src/ecosystem.rs	239	254	Registry::read_lock	product		16	0	false
+3689	crates/forge-sdk/src/ecosystem.rs	256	258	Registry::normalise	product		3	0	false
+3690	crates/forge-sdk/src/files.rs	36	38	FileView::new	product	pub	3	4	false
+3691	crates/forge-sdk/src/files.rs	41	43	FileView::root	product	pub	3	0	false
+3692	crates/forge-sdk/src/files.rs	46	52	FileView::path	product	pub	7	9	false
+3693	crates/forge-sdk/src/files.rs	55	62	FileView::read_text	product	pub	8	0	false
+3694	crates/forge-sdk/src/files.rs	65	67	FileView::is_file	product	pub	3	0	false
+3695	crates/forge-sdk/src/files.rs	70	95	FileView::entries	product	pub	26	0	false
+3696	crates/forge-sdk/src/lsp.rs	33	58	Lsp::start	product	pub	26	1	false
+3697	crates/forge-sdk/src/lsp.rs	61	63	Lsp::request	product	pub	3	6	false
+3698	crates/forge-sdk/src/lsp.rs	66	68	Lsp::notify	product	pub	3	8	false
+3699	crates/forge-sdk/src/lsp.rs	71	73	Lsp::listen	product	pub	3	0	false
+3700	crates/forge-sdk/src/lsp.rs	76	78	Lsp::info	product	pub	3	2	false
+3701	crates/forge-sdk/src/lsp.rs	81	86	Lsp::describe	product	pub	6	0	false
+3702	crates/forge-sdk/src/lsp.rs	89	91	Lsp::alive	product	pub	3	0	false
+3703	crates/forge-sdk/src/lsp.rs	94	100	Lsp::stop	product	pub	7	0	false
+3704	crates/forge-sdk/src/lsp.rs	103	119	Lsp::show	product	pub	17	0	false
+3705	crates/forge-sdk/src/lsp.rs	122	127	Lsp::close	product	pub	6	2	false
+3706	crates/forge-sdk/src/lsp.rs	131	138	Lsp::sync	product	pub	8	2	false
+3707	crates/forge-sdk/src/lsp.rs	141	143	Lsp::is_open	product	pub	3	2	false
+3708	crates/forge-sdk/src/lsp.rs	146	149	Lsp::changed_on_disk	product	pub	4	1	false
+3709	crates/forge-sdk/src/lsp.rs	155	186	Lsp::diagnostics	product	pub	31	1	false
+3710	crates/forge-sdk/src/lsp.rs	189	201	Lsp::workspace	product		11	1	false
+3711	crates/forge-sdk/src/lsp.rs	204	213	Lsp::asked	product		10	1	false
+3712	crates/forge-sdk/src/lsp.rs	217	245	Lsp::formatted	product		29	1	false
+3713	crates/forge-sdk/src/lsp.rs	250	285	edited	product		33	1	false
+3714	crates/forge-sdk/src/lsp.rs	288	293	hash	product		6	2	false
+3715	crates/forge-sdk/src/lsp.rs	297	299	Lsp::describe	product		3	0	false
+3716	crates/forge-sdk/src/lsp.rs	301	303	Lsp::alive	product		3	0	false
+3717	crates/forge-sdk/src/lsp.rs	305	307	Lsp::stop	product		3	0	false
+3718	crates/forge-sdk/src/lsp.rs	309	317	Lsp::changed	product		9	0	false
+3719	crates/forge-sdk/src/lsp.rs	319	321	Lsp::find	product		3	0	false
+3720	crates/forge-sdk/src/lsp.rs	323	325	Lsp::diagnose	product		3	1	false
+3721	crates/forge-sdk/src/lsp.rs	327	330	Lsp::served	product		4	0	false
+3722	crates/forge-sdk/src/lsp.rs	332	334	Lsp::module_separator	product		3	1	false
+3723	crates/forge-sdk/src/lsp.rs	336	336	Lsp::warm	product		1	1	false
+3724	crates/forge-sdk/src/lsp.rs	338	340	Lsp::relay	product		3	0	false
+3725	crates/forge-sdk/src/lsp.rs	344	347	absolute	product	pub	4	2	false
+3726	crates/forge-sdk/src/lsp.rs	350	353	language_id	product	pub	4	1	false
+3727	crates/forge-sdk/src/lsp.rs	356	362	list	product	pub	7	3	false
+3728	crates/forge-sdk/src/ports.rs	30	32	Ports::of	product	pub	3	8	false
+3729	crates/forge-sdk/src/ports.rs	35	37	Ports::var	product	pub	3	4	false
+3730	crates/forge-sdk/src/registry.rs	47	51	Code::kind	product	pub	5	0	false
+3731	crates/forge-sdk/src/registry.rs	57	59	wrap	product		3	1	false
+3732	crates/forge-sdk/src/registry.rs	60	65	unwrap	product		6	0	false
+3733	crates/forge-sdk/src/registry.rs	86	88	Code::fmt	product		3	0	false
+3734	crates/forge-sdk/src/registry.rs	174	176	Registry::new	product	pub	3	1	false
+3735	crates/forge-sdk/src/registry.rs	179	190	Registry::add	product	pub	12	0	false
+3736	crates/forge-sdk/src/registry.rs	195	208	Registry::data	product	pub	14	0	false
+3737	crates/forge-sdk/src/registry.rs	212	215	Registry::builtins	product	pub	4	0	false
+3738	crates/forge-sdk/src/registry.rs	218	220	Registry::get	product	pub	3	0	false
+3739	crates/forge-sdk/src/registry.rs	224	229	Registry::named	product	pub	6	0	false
+3740	crates/forge-sdk/src/registry.rs	232	234	Registry::entries	product	pub	3	0	false
+3741	crates/forge-sdk/src/registry.rs	237	239	Registry::data_schema	product	pub	3	0	false
+3742	crates/forge-sdk/src/registry.rs	243	258	Registry::check	product	pub	15	0	false
+3743	crates/forge-sdk/src/registry.rs	262	280	Registry::entry_issues	product		19	1	false
+3744	crates/forge-sdk/src/registry.rs	302	304	Built::code	product		3	0	false
+3745	crates/forge-sdk/src/registry.rs	306	308	Built::builtins	product		3	0	false
+3746	crates/forge-sdk/src/registry.rs	310	312	Built::grammars	product		3	1	false
+3747	crates/forge-sdk/src/registry.rs	314	316	Built::data_schema	product		3	0	false
+3748	crates/forge-sdk/src/registry.rs	318	320	Built::check_ast_grep	product		3	1	false
+3749	crates/forge-sdk/src/setup.rs	25	27	SetupRequest::deref	product		3	0	false
+3750	crates/forge-sdk/src/setup.rs	32	35	SetupRequest::value	product	pub	4	0	false
+3751	crates/forge-sdk/src/tools.rs	46	56	ToolCall::new	product	pub	11	9	false
+3752	crates/forge-sdk/src/tools.rs	59	62	ToolCall::args	product	pub	4	0	false
+3753	crates/forge-sdk/src/tools.rs	65	68	ToolCall::codes	product	pub	4	1	false
+3754	crates/forge-sdk/src/tools.rs	71	74	ToolCall::files	product	pub	4	0	false
+3755	crates/forge-sdk/src/tools.rs	77	80	ToolCall::base	product	pub	4	0	false
+3756	crates/forge-sdk/src/tools.rs	83	86	ToolCall::dir	product	pub	4	0	false
+3757	crates/forge-sdk/src/tools.rs	110	112	ToolFinding::field	product	pub	3	18	false
+3758	crates/forge-sdk/src/tools.rs	131	133	Passed::exited_with	product	pub	3	5	false
+3759	crates/forge-sdk/src/tools.rs	136	138	Passed::failure	product	pub	3	0	false
+3760	crates/forge-sdk/src/tools.rs	164	166	NoTools::call	product		3	2	false
+3761	crates/forge-sdk/src/types.rs	29	34	OneOrMany::as_slice	product	pub	6	0	false
+3762	crates/forge-sdk/src/types.rs	76	82	Question::asks	product	pub	7	1	false
+3763	crates/forge-sdk/src/types.rs	170	188	satisfies	product	pub	18	1	false
+3764	crates/forge-sdk/src/types.rs	191	196	holds	product	pub	6	1	false
+3765	crates/forge-sdk/src/types.rs	199	231	verdicts	product	pub	32	1	false
+3766	crates/forge-sdk/src/types.rs	306	306	TypeServer::asking	product		1	1	false
+3767	crates/forge-sdk/src/types.rs	313	316	TypeServer::served	product		4	0	false
+3768	crates/forge-sdk/src/types.rs	320	322	TypeServer::preload	product		3	1	false
+3769	crates/forge-sdk/src/types.rs	326	328	TypeServer::relay	product		3	0	false
+3770	crates/forge-sdk/src/types.rs	417	419	Pending::fmt	product		3	0	false
+3771	crates/forge-sdk/src/types.rs	424	426	Pending::new	product	pub	3	1	false
+3772	crates/forge-sdk/src/types.rs	429	431	Pending::wait	product	pub	3	0	false
+3773	crates/forge-sdk/src/types.rs	451	453	Wire::lines	product		3	0	false
+3774	crates/forge-sdk/src/types.rs	473	476	JsonRpc::folder	product	pub	4	2	false
+3775	crates/forge-sdk/src/types.rs	479	492	JsonRpc::answer	product	pub	14	1	false
+3776	crates/forge-sdk/src/types.rs	495	497	JsonRpc::error	product	pub	3	3	false
+3777	crates/forge-sdk/src/types.rs	501	507	JsonRpc::message	product		7	2	false
+3778	crates/forge-sdk/src/types.rs	509	528	JsonRpc::incoming	product		20	2	false
+3779	crates/forge-sdk/src/types.rs	542	544	LanguageConnection::listen	product		3	0	false
+3780	crates/forge-sdk/src/version.rs	22	27	DepVersion::coerce	product	pub	6	8	false
+3781	crates/forge-sdk/src/version.rs	30	32	DepVersion::npm_lowest	product	pub	3	4	false
+3782	crates/forge-sdk/src/version.rs	35	40	DepVersion::satisfies	product	pub	6	0	false
+3783	crates/forge-sdk/src/version.rs	44	49	DepVersion::fmt	product		6	0	false
+3784	crates/forge-sdk/src/version.rs	54	59	DepVersion::serialize	product		6	0	false
+3785	crates/forge-sdk/src/version.rs	63	69	DepVersion::deserialize	product		7	0	false

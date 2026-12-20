@@ -1,0 +1,209 @@
+crates/forge-packs/src/wire/capability.rs:12:pub(crate) struct CapabilityFile {
+crates/forge-packs/src/wire/catalogue.rs:15:pub(crate) struct CatalogueFile {
+crates/forge-packs/src/wire/catalogue.rs:30:pub(crate) struct Scope {
+crates/forge-packs/src/wire/catalogue.rs:38:pub(crate) struct Entry {
+crates/forge-packs/src/wire/catalogue.rs:49:pub(crate) struct Case {
+crates/forge-packs/src/wire/condition.rs:16:pub(crate) struct Condition {
+crates/forge-packs/src/wire/condition.rs:90:pub(crate) enum FilesAtom {
+crates/forge-packs/src/wire/condition.rs:97:pub(crate) struct FilesIn {
+crates/forge-packs/src/wire/condition.rs:106:pub(crate) struct ContentAtom {
+crates/forge-packs/src/wire/condition.rs:115:pub(crate) struct KeyAtom {
+crates/forge-packs/src/wire/condition.rs:132:pub(crate) struct DepAtom {
+crates/forge-packs/src/wire/condition.rs:145:pub(crate) struct EnvAtom {
+crates/forge-packs/src/wire/condition.rs:152:pub(crate) struct LocalFileAtom {
+crates/forge-packs/src/wire/ecosystem.rs:18:pub(crate) struct EcosystemFile {
+crates/forge-packs/src/wire/ecosystem.rs:33:pub(crate) struct Ecosystem {
+crates/forge-packs/src/wire/ecosystem.rs:49:pub(crate) struct Fact {
+crates/forge-packs/src/wire/ecosystem.rs:57:pub(crate) struct Signal {
+crates/forge-packs/src/wire/ecosystem.rs:68:pub(crate) struct DepSource {
+crates/forge-packs/src/wire/ecosystem.rs:82:pub(crate) struct DepRead {
+crates/forge-packs/src/wire/ecosystem.rs:90:pub(crate) struct Lock {
+crates/forge-packs/src/wire/ecosystem.rs:99:pub(crate) struct EnvEntry {
+crates/forge-packs/src/wire/ecosystem.rs:114:pub(crate) struct Workspaces {
+crates/forge-packs/src/wire/ecosystem.rs:122:pub(crate) struct Library {
+crates/forge-packs/src/wire/ecosystem.rs:130:pub(crate) struct Publish {
+crates/forge-packs/src/wire/ecosystem.rs:139:pub(crate) struct Language {
+crates/forge-packs/src/wire/ecosystem.rs:153:pub(crate) struct Types {
+crates/forge-packs/src/wire/mod.rs:38:pub(crate) enum OneOrMany<T> {
+crates/forge-packs/src/wire/mod.rs:85:pub struct True;
+crates/forge-packs/src/wire/mod.rs:116:pub(crate) enum Kind {
+crates/forge-packs/src/wire/mod.rs:185:struct Leaf {
+crates/forge-packs/src/wire/mod.rs:220:pub(crate) struct Reader {
+crates/forge-packs/src/wire/pack.rs:13:pub(crate) struct PackFile {
+crates/forge-packs/src/wire/pack.rs:34:pub(crate) struct Migration {
+crates/forge-packs/src/wire/pack.rs:55:pub(crate) struct Norm {
+crates/forge-packs/src/wire/pack.rs:66:pub(crate) struct CodeEntry {
+crates/forge-packs/src/wire/pack.rs:85:pub(crate) struct ToolOff {
+crates/forge-packs/src/wire/policy.rs:15:pub(crate) struct PolicyFile {
+crates/forge-packs/src/wire/policy.rs:32:pub(crate) struct Guard {
+crates/forge-packs/src/wire/policy.rs:44:pub(crate) struct SandboxEntry {
+crates/forge-packs/src/wire/project.rs:11:pub(crate) struct ProjectFile {
+crates/forge-packs/src/wire/project.rs:23:pub(crate) struct Packs {
+crates/forge-packs/src/wire/project.rs:31:pub(crate) struct Accept {
+crates/forge-packs/src/wire/project.rs:43:pub(crate) struct RoleChange {
+crates/forge-packs/src/wire/project.rs:53:pub(crate) struct PersonalFile {
+crates/forge-packs/src/wire/project.rs:59:pub(crate) enum PersonalWord {
+crates/forge-packs/src/wire/role.rs:14:pub(crate) struct RoleFile {
+crates/forge-packs/src/wire/rule.rs:18:pub(crate) struct RuleFile {
+crates/forge-packs/src/wire/rule.rs:47:pub(crate) struct Scope {
+crates/forge-packs/src/wire/rule.rs:60:pub(crate) enum Enforcement {
+crates/forge-packs/src/wire/rule.rs:71:pub(crate) struct AstGrep {
+crates/forge-packs/src/wire/rule.rs:84:pub(crate) struct Need {
+crates/forge-packs/src/wire/rule.rs:91:pub(crate) struct Grep {
+crates/forge-packs/src/wire/rule.rs:106:pub(crate) struct ToolEnforcement {
+crates/forge-packs/src/wire/rule.rs:116:pub(crate) struct Keys {
+crates/forge-packs/src/wire/rule.rs:128:pub(crate) struct KeysSetup {
+crates/forge-packs/src/wire/rule.rs:137:pub(crate) struct Assert {
+crates/forge-packs/src/wire/rule.rs:180:pub(crate) struct KeyRef {
+crates/forge-packs/src/wire/rule.rs:187:pub(crate) struct Run {
+crates/forge-packs/src/wire/rule.rs:204:pub(crate) enum FilesVia {
+crates/forge-packs/src/wire/rule.rs:211:pub(crate) struct FilesViaData {
+crates/forge-packs/src/wire/rule.rs:217:pub(crate) enum FilesViaTool {
+crates/forge-packs/src/wire/rule.rs:225:pub(crate) enum Action {
+crates/forge-packs/src/wire/rule.rs:234:pub(crate) struct ToolAction {
+crates/forge-packs/src/wire/rule.rs:242:pub(crate) struct FunctionAction {
+crates/forge-packs/src/wire/rule.rs:249:pub(crate) struct ExtensionAction {
+crates/forge-packs/src/wire/rule.rs:256:pub(crate) struct ShellAction {
+crates/forge-packs/src/wire/rule.rs:264:pub(crate) struct Fix {
+crates/forge-packs/src/wire/rule.rs:271:pub(crate) struct RuleTests {
+crates/forge-packs/src/wire/rule.rs:282:pub(crate) struct FailCase {
+crates/forge-packs/src/wire/rule.rs:293:pub(crate) enum Case {
+crates/forge-packs/src/wire/rule.rs:300:pub(crate) struct Fixture {
+crates/forge-packs/src/wire/rule.rs:308:pub(crate) struct TestDep {
+crates/forge-packs/src/wire/setup.rs:13:pub(crate) struct SetupFile {
+crates/forge-packs/src/wire/setup.rs:29:pub(crate) struct Needs {
+crates/forge-packs/src/wire/setup.rs:42:pub(crate) struct Action {
+crates/forge-packs/src/wire/setup.rs:68:pub(crate) struct Add {
+crates/forge-packs/src/wire/setup.rs:77:pub(crate) struct TemplateFile {
+crates/forge-packs/src/wire/setup.rs:84:pub(crate) struct Operation {
+crates/forge-packs/src/wire/setup.rs:92:pub(crate) struct Extension {
+crates/forge-packs/src/wire/tool.rs:21:pub(crate) struct ToolFile {
+crates/forge-packs/src/wire/tool.rs:57:pub(crate) struct Preferred {
+crates/forge-packs/src/wire/tool.rs:67:pub(crate) struct Need {
+crates/forge-packs/src/wire/tool.rs:80:pub(crate) enum SourceKind {
+crates/forge-packs/src/wire/tool.rs:89:pub(crate) enum SourceEntry {
+crates/forge-packs/src/wire/tool.rs:97:pub(crate) struct ProjectEntry {
+crates/forge-packs/src/wire/tool.rs:103:pub(crate) struct ProjectOptions {
+crates/forge-packs/src/wire/tool.rs:110:pub(crate) struct PathEntry {
+crates/forge-packs/src/wire/tool.rs:116:pub(crate) struct PathOptions {
+crates/forge-packs/src/wire/tool.rs:123:pub(crate) struct Substitute {
+crates/forge-packs/src/wire/tool.rs:131:pub(crate) struct Versions {
+crates/forge-packs/src/wire/tool.rs:142:pub(crate) struct Range {
+crates/forge-packs/src/wire/tool.rs:159:pub(crate) struct Errors {
+crates/forge-packs/src/wire/tool.rs:166:pub(crate) struct Usage {
+crates/forge-packs/src/wire/tool.rs:174:pub(crate) struct Codes {
+crates/forge-packs/src/wire/tool.rs:183:pub(crate) struct CodeSince {
+crates/forge-packs/src/wire/tool.rs:189:pub(crate) struct Rename {
+crates/forge-sdk/src/action.rs:22:pub type CheckFn = fn(&ActionRequest, &Ports<'_>) -> ActionResponse;
+crates/forge-sdk/src/action.rs:27:pub enum Severity {
+crates/forge-sdk/src/action.rs:45:pub struct RuleRef {
+crates/forge-sdk/src/action.rs:58:pub enum Area {
+crates/forge-sdk/src/action.rs:70:pub enum Trigger {
+crates/forge-sdk/src/action.rs:89:pub enum Base {
+crates/forge-sdk/src/action.rs:132:pub struct LineRange(pub u32, pub u32);
+crates/forge-sdk/src/action.rs:137:pub struct Change {
+crates/forge-sdk/src/action.rs:196:pub enum Coverage {
+crates/forge-sdk/src/action.rs:221:pub enum ToolSlot {
+crates/forge-sdk/src/action.rs:233:pub struct ResolvedTool {
+crates/forge-sdk/src/action.rs:244:pub struct ConfigPlace {
+crates/forge-sdk/src/action.rs:280:pub enum Downloads {
+crates/forge-sdk/src/action.rs:290:pub struct UnitRequest {
+crates/forge-sdk/src/action.rs:372:pub struct ActionRequest {
+crates/forge-sdk/src/action.rs:395:    type Target = UnitRequest;
+crates/forge-sdk/src/action.rs:419:pub enum Outcome {
+crates/forge-sdk/src/action.rs:429:pub enum Location {
+crates/forge-sdk/src/action.rs:454:pub enum Nowhere {
+crates/forge-sdk/src/action.rs:461:pub struct Candidate {
+crates/forge-sdk/src/action.rs:476:pub enum Attribution {
+crates/forge-sdk/src/action.rs:487:pub enum NoteKind {
+crates/forge-sdk/src/action.rs:517:pub struct Note {
+crates/forge-sdk/src/action.rs:526:pub struct ActionResponse {
+crates/forge-sdk/src/data.rs:15:pub struct DataSet(BTreeMap<String, Value>);
+crates/forge-sdk/src/ecosystem.rs:19:pub struct FormInput<'a> {
+crates/forge-sdk/src/ecosystem.rs:26:pub struct Declared {
+crates/forge-sdk/src/ecosystem.rs:37:pub type FormFn = fn(&FormInput<'_>) -> Vec<Declared>;
+crates/forge-sdk/src/ecosystem.rs:41:pub struct Locked {
+crates/forge-sdk/src/ecosystem.rs:51:pub struct Unreadable(pub String);
+crates/forge-sdk/src/ecosystem.rs:54:pub type LockReaderFn = fn(&str) -> Result<Vec<Locked>, Unreadable>;
+crates/forge-sdk/src/ecosystem.rs:58:pub enum InstallLayout {
+crates/forge-sdk/src/ecosystem.rs:67:pub struct NamesCode {
+crates/forge-sdk/src/ecosystem.rs:78:    pub const AS_WRITTEN: NamesCode =
+crates/forge-sdk/src/ecosystem.rs:93:pub type ImportNames = BTreeMap<String, Vec<String>>;
+crates/forge-sdk/src/ecosystem.rs:96:pub type InstalledModules = BTreeMap<String, BTreeSet<String>>;
+crates/forge-sdk/src/ecosystem.rs:100:pub struct ModulesCode {
+crates/forge-sdk/src/ecosystem.rs:114:pub struct Holding {
+crates/forge-sdk/src/ecosystem.rs:123:pub struct PrepareInput<'a> {
+crates/forge-sdk/src/ecosystem.rs:134:pub struct EnvVar {
+crates/forge-sdk/src/ecosystem.rs:144:pub struct NotIsolated(pub String);
+crates/forge-sdk/src/ecosystem.rs:147:pub type PrepareFn = fn(&PrepareInput<'_>, &Ports<'_>) -> Result<Vec<EnvVar>, NotIsolated>;
+crates/forge-sdk/src/ecosystem.rs:151:pub struct ProbeInput<'a> {
+crates/forge-sdk/src/ecosystem.rs:158:pub struct Probed {
+crates/forge-sdk/src/ecosystem.rs:166:pub type ProbeFn = fn(&ProbeInput<'_>, &Ports<'_>) -> Option<Probed>;
+crates/forge-sdk/src/ecosystem.rs:170:pub struct TestPackage {
+crates/forge-sdk/src/ecosystem.rs:180:pub struct WriteDepsInput<'a> {
+crates/forge-sdk/src/ecosystem.rs:189:pub struct WrittenFile {
+crates/forge-sdk/src/ecosystem.rs:200:pub struct Unwritable(pub String);
+crates/forge-sdk/src/ecosystem.rs:204:pub type WriteDepsFn = fn(&WriteDepsInput<'_>) -> Result<Vec<WrittenFile>, Unwritable>;
+crates/forge-sdk/src/error.rs:9:pub enum Slot {
+crates/forge-sdk/src/error.rs:22:pub enum SdkError {
+crates/forge-sdk/src/files.rs:10:pub enum EntryKind {
+crates/forge-sdk/src/files.rs:21:pub struct Entry {
+crates/forge-sdk/src/files.rs:30:pub struct FileView {
+crates/forge-sdk/src/lsp.rs:20:pub struct Lsp {
+crates/forge-sdk/src/ports.rs:15:pub struct Ports<'a> {
+crates/forge-sdk/src/registry.rs:24:pub trait Contract: Kind {
+crates/forge-sdk/src/registry.rs:26:    type Code: Copy;
+crates/forge-sdk/src/registry.rs:38:        pub enum Code {
+crates/forge-sdk/src/registry.rs:56:                type Code = $code;
+crates/forge-sdk/src/registry.rs:94:pub enum RegistryIssue {
+crates/forge-sdk/src/registry.rs:160:pub struct Registry {
+crates/forge-sdk/src/registry.rs:285:pub trait Grammars: Sync {
+crates/forge-sdk/src/registry.rs:294:pub struct Built<'a> {
+crates/forge-sdk/src/sandbox.rs:12:pub struct SandboxRequest {
+crates/forge-sdk/src/sandbox.rs:19:pub enum SandboxValue {
+crates/forge-sdk/src/sandbox.rs:27:pub type SandboxValueFn = fn(&SandboxRequest, &Ports<'_>) -> Result<SandboxValue, SdkError>;
+crates/forge-sdk/src/setup.rs:14:pub struct SetupRequest {
+crates/forge-sdk/src/setup.rs:23:    type Target = UnitRequest;
+crates/forge-sdk/src/setup.rs:41:pub enum FileEdit {
+crates/forge-sdk/src/setup.rs:58:pub struct DevPackage {
+crates/forge-sdk/src/setup.rs:68:pub enum SetupResponse {
+crates/forge-sdk/src/setup.rs:85:pub type SetupActionFn = fn(&SetupRequest, &Ports<'_>) -> SetupResponse;
+crates/forge-sdk/src/tools.rs:17:pub enum RunDir {
+crates/forge-sdk/src/tools.rs:27:pub struct ToolCall {
+crates/forge-sdk/src/tools.rs:91:pub struct ToolFinding {
+crates/forge-sdk/src/tools.rs:118:pub struct Passed {
+crates/forge-sdk/src/tools.rs:143:pub enum ToolAnswer {
+crates/forge-sdk/src/tools.rs:154:pub trait Tools: fmt::Debug {
+crates/forge-sdk/src/tools.rs:161:pub struct NoTools;
+crates/forge-sdk/src/types.rs:20:pub enum OneOrMany<T> {
+crates/forge-sdk/src/types.rs:39:pub struct Spec {
+crates/forge-sdk/src/types.rs:54:pub enum Question {
+crates/forge-sdk/src/types.rs:65:pub enum Ask {
+crates/forge-sdk/src/types.rs:87:pub struct Binding {
+crates/forge-sdk/src/types.rs:98:pub struct Match {
+crates/forge-sdk/src/types.rs:115:pub enum Verdict {
+crates/forge-sdk/src/types.rs:129:pub struct Decl {
+crates/forge-sdk/src/types.rs:140:pub enum Known {
+crates/forge-sdk/src/types.rs:148:pub type Findings = HashMap<(usize, String), Found>;
+crates/forge-sdk/src/types.rs:152:pub enum Found {
+crates/forge-sdk/src/types.rs:235:pub struct DiagFile {
+crates/forge-sdk/src/types.rs:246:pub enum DiagSeverity {
+crates/forge-sdk/src/types.rs:257:pub struct Diagnostic {
+crates/forge-sdk/src/types.rs:275:pub struct FileDiagnostics {
+crates/forge-sdk/src/types.rs:286:pub enum ServerError {
+crates/forge-sdk/src/types.rs:296:pub trait TypeServer: Send {
+crates/forge-sdk/src/types.rs:333:pub struct Overlaid {
+crates/forge-sdk/src/types.rs:342:pub struct Asked {
+crates/forge-sdk/src/types.rs:356:pub struct ServedFile {
+crates/forge-sdk/src/types.rs:369:pub trait Servers: Send + Sync + std::fmt::Debug {
+crates/forge-sdk/src/types.rs:389:pub struct ServerLaunch {
+crates/forge-sdk/src/types.rs:414:pub struct Pending(Box<dyn FnOnce() -> Result<Value, ServerError> + Send>);
+crates/forge-sdk/src/types.rs:436:pub enum Incoming {
+crates/forge-sdk/src/types.rs:449:pub trait Wire: Send + Sync {
+crates/forge-sdk/src/types.rs:464:pub struct JsonRpc {
+crates/forge-sdk/src/types.rs:532:pub trait LanguageConnection: Send {
+crates/forge-sdk/src/types.rs:548:pub type Listener = Box<dyn Fn(&str, &Value) -> bool + Send>;
+crates/forge-sdk/src/types.rs:552:pub trait LanguageClients {
+crates/forge-sdk/src/types.rs:558:pub type StartFn = fn(&ServerLaunch, &dyn LanguageClients, &Ports<'_>) -> Result<Box<dyn TypeServer>, ServerError>;
+crates/forge-sdk/src/types.rs:562:pub struct TypeServiceCode {
+crates/forge-sdk/src/version.rs:12:pub enum DepVersion {

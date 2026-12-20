@@ -1,0 +1,289 @@
+### F0 DEAD defect crates/forge-packs/src/model/data.rs:69 others=['crates/forge-apply/src/desired/commit.rs:68', 'spec/03-conditions-and-facts.md:176']
+  WHAT HookManager.installed (Installed/Hook/HooksPath), .install and .name are read from pack data and validated, but nothing reads them: apply's commit check (the only consumer) uses rank, detect, file and block. Spec 03.60 says the manager's install command is said to the person and `installed` tells it is installed in this clone.
+  EV commit.rs uses m.rank, m.detect, m.file, m.block only; grep `hooks_path`/`.installed` on HookManager: no reader
+  IN a clone with .pre-commit-config.yaml where `pre-commit install` was never run: Forge adds its block and never says `pre-commit install`, so the commit check never runs
+### F1 DEAD defect crates/forge-packs/src/model/items.rs:519 others=['crates/forge-packs/src/model/items.rs:237', 'crates/forge-packs/src/load/items/enforce.rs:40', 'crates/forge-model/src/plan.rs:122']
+  WHAT Enforcement::needs has no caller and AstGrep.needs is never read after load; spec 04.86 says an enforcement is not in effect where the type service lacks its `needs`, and plan.rs says it is decided at run time, but no run-time code reads it.
+  EV pub fn needs(&self) -> &[Need] { match self { Enforcement::AstGrep(a) => &a.needs, _ => &[] } }  (grep `needs()` finds no caller)
+  IN an ast-grep rule with `where:` and `needs: [{ecosystem: pypi, name: django-stubs}]` in a unit without django-stubs installed: the enforcement stays in effect and judges with unresolved types instead of being reported not in effect (04.86)
+### F9 DOC defect crates/forge-app/src/apply/ask.rs:41 others=[]
+  WHAT Comment says 12.6 refuses a missing claude, code accepts it; a claude present with unreadable version is refused as 'not found'; an unparsable CLAUDE_CODE_MIN accepts everything.
+  EV // No `claude` on the search path: 12.6 refuses it, but nothing to compare here yet ... return Ok(());  let Ok(minimum) = Version::parse(CLAUDE_CODE_MIN) else { return Ok(()); }
+  IN PATH without claude: forge apply proceeds; claude whose --version exits non-zero: refused with 'Claude Code not found'
+### F10 DOC defect crates/forge-apply/src/setup/mod.rs:128 others=['crates/forge-apply/src/setup/propose.rs:349', 'crates/forge-apply/src/setup/propose.rs:246', 'crates/forge-apply/src/setup/mod.rs:97']
+  WHAT SetupFailure.failed is documented as the failing action's text, and proposal-time failures use the failing action's text, but accept uses the proposal's `failed`, which is the FIRST action that has a failed text whatever fails.
+  EV failed: setup.actions.iter().find_map(|a| a.failed.clone()),  /  failed: p.failed.clone().unwrap_or_else(|| p.what.join(", "))
+  IN setup with action A {what: add config, failed: could not add config} and action B {operation: lock, failed: lock failed}; B's command fails → `<title>: could not add config (...)`
+### F50 DR5 drift crates/forge-app/src/pack/mod.rs:34 others=['crates/forge-app/src/capability.rs:31', 'crates/forge-cli/src/internal.rs:47']
+  WHAT Three different answers to 'which repository errors mean outside a repository': pack commands NotInRepository|NoGit, use only NotInRepository, forge-cli internal call every error.
+  EV Err(AppError::NotInRepository | AppError::NoGit) / Err(AppError::NotInRepository) / Err(_)
+  IN git missing: pack validate works, forge use fails
+### F69 DR9 drift crates/forge-tests/src/record.rs:14 others=['crates/forge-apply/src/record.rs:406', 'crates/forge-launcher/src/pin.rs:64']
+  WHAT A second reader of the record format (line based); only \" is unescaped. pin_version_at replaces the first "forge = " line anywhere, the launcher requires it as the first key.
+  EV out[i].1.insert(k.trim().to_string(), v.replace("\\\"", "\""));
+  IN a record value "a\\b" reads as a\\b (doubled), the product reads a\b
+### F73 DUP defect crates/forge-app/src/hook/cache.rs:291 others=['crates/forge-apply/src/desired/norms.rs:111']
+  WHAT The session plan recomputes each pack's holding norms without the cross-pack dedupe forge-apply's by_file applies when it writes the norms files; the norm updates (decide/norms.rs:15) then compare two different answers.
+  EV holding: plan.norms().iter().filter(|n| n.pack.id == pack.id && n.placement.at().is_some()).map(|n| n.norm.text.trim().to_owned())  vs  if text.is_empty() || !seen.insert(text.clone()) { continue; }
+  IN two active packs A and B that both hold the norm 'Use X.': apply writes it only in forge-A*.md; every new session tells the agent 'This project now uses B:\nUse X.' although nothing changed
+### F74 DUP defect crates/forge-apply/src/desired/norms.rs:124 others=['crates/forge-app/src/hook/cache.rs:291']
+  WHAT Two selections of a pack's holding norms. by_file drops a text already written for an earlier pack (`seen`); forge-app pack_norms keeps it in every pack. The session then sees the second pack's norm as holding but unwritten; spec 05.5 sides with by_file, so the forge-app copy is the wrong one.
+  EV if text.is_empty() || !seen.insert(text.clone()) { continue; }
+  IN packs a and b both carry the norm text `Pin versions.`: b's files hold nothing, pack_norms(b).holding=[`Pin versions.`], so every session tells `This project now uses b: Pin versions.`
+### F75 DUP defect crates/forge-apply/src/desired/norms.rs:21 others=['crates/forge-app/src/pack/catalogue.rs:43', 'crates/forge-app/src/pack/policy.rs:180', 'crates/forge-apply/src/desired/norms.rs:46', 'crates/forge-check/src/exec/action/code.rs:142', 'crates/forge-check/src/exec/action/tool.rs:96', 'crates/forge-check/src/exec/shell.rs:233']
+  WHAT Ids and unit dirs are flattened with replace('/', "-") in 8 places; the mapping is not injective, so distinct ids share a name (pinned in this batch by norms.rs is_unit_set_file / s05_3's 'a child's / becomes -'). | Norms file stem replaces '/' by '-': root pack 'a-b' and child pack 'a/b' share forge-a-b.md (one overwrites the other) and texts_of('a-b') reads the other pack's file.
+  EV format!("forge-{}", pack.replace('/', "-"))
+  IN a project pack `github` with child `actions` beside the bundled `github-actions`, both with norms: both write .claude/rules/forge-github-actions.md (unless the loader refuses it; no such check found)
+### F76 DUP defect crates/forge-apply/src/desired/norms.rs:65 others=['crates/forge-apply/src/desired/norms.rs:93', 'crates/forge-app/src/hook/decide/norms.rs:19', 'crates/forge-app/src/hook/cache.rs:302']
+  WHAT render joins a pack's norm texts with blank lines; texts_of reads them back by splitting on blank lines. A norm whose text holds a blank line comes back as two texts, neither equal to the holding text, so the session tells the agent the norm no longer applies.
+  EV body.split("\n\n").map(str::trim).filter(|t| !t.is_empty() && *t != DEFAULTS)
+  IN a pack norm `text: "Use X.\n\nNever Y."`: after apply, every session reports `This no longer applies: Use X.` and `This no longer applies: Never Y.`
+### F77 DUP defect crates/forge-apply/src/diff/blocks.rs:10 others=['crates/forge-app/src/apply/round.rs:87', 'crates/forge-app/src/apply/tour.rs:151', 'crates/forge-apply/src/desired/commit.rs:12', 'crates/forge-apply/src/desired/commit.rs:19', 'crates/forge-core/src/lib.rs:38', 'crates/forge-core/src/lib.rs:41']
+  WHAT The check command and the program name are literals in four forge-apply places and two forge-app messages; forge-core PROGRAM is unused for them. CHECK_COMMAND must stay a substring of CHECK by hand. | CHECK_COMMAND tests a manager file for the substring 'claude-forge check'; is_forge says 'forge' is also Forge's name: a file already running `forge check --changed` gets a second block proposed, and any mention of 'claude-forge check' suppresses it.
+  EV const CHECK_COMMAND: &str = "claude-forge check";
+  IN .pre-commit-config.yaml with entry: forge check --changed -> apply proposes the block
+### F78 DUP defect crates/forge-apply/src/setup/edit.rs:143 others=['crates/forge-check/src/exec/keys.rs:153']
+  WHAT Two listings of a file-editing step's keys and values: forge-apply lacking covers toml, ini, json and yaml; forge-check setup_values covers toml, ini, json and returns nothing for yaml. A `keys` enforcement naming a yaml action gets no values from forge-check.
+  EV SetupStep::Json(e) => BTreeMap::from([(e.key(), as_text(&e.value))]),
+        _ => BTreeMap::new(),
+  IN a keys enforcement whose setup action is `yaml: {key: x, value: 1}`: forge-check's expected values are empty while write_action reports `x = 1`
+### F79 DUP defect crates/forge-apply/src/setup/edit.rs:153 others=['crates/forge-apply/src/setup/edit.rs:15', 'crates/forge-apply/src/setup/mod.rs:214']
+  WHAT lacking checks only whether a top-level key of a TOML step exists; toml_add merges nested tables deeply. write_action returns Ok(None) without writing when lacking() is empty, so a nested key the step would add is never written (05.81 says deeply).
+  EV .filter(|(k, _)| !table.is_some_and(|t| t.contains_key(k)))
+  IN toml step keys {tool: {a: 1}} on a file `[tool]\nb = 2`: lacking → [] so write_action writes nothing; the overlay proposal (file_edit) adds `a = 1`
+### F80 DUP defect crates/forge-cli/src/internal.rs:46 others=['crates/forge-app/src/project.rs:108', 'crates/forge-app/src/pack/mod.rs:30', 'crates/forge-app/src/hook/runtime/planning.rs:73']
+  WHAT forge-cli re-implements forge_app::project::catalog (layer 6 'no logic of its own') and turns every repository() error into 'bundled packs only'; pack/mod.rs falls back only on NotInRepository|NoGit.
+  EV Err(_) => Inputs::bundled_only(),
+  IN `forge internal <function>` in a repository whose git lookup fails with an I/O error: the call silently loads only bundled packs, so a project pack's extension answers 'no such function' instead of the real error.
+### F81 DUP defect crates/forge-packs/src/load/items/enforce.rs:91 others=['crates/forge-packs/src/load/checks.rs:173', 'crates/forge-packs/src/model/values.rs:240']
+  WHAT A table grep pattern skips its load-time compile when placeholders() finds any {..}, but a regex quantifier {6} counts as a placeholder there while checks.rs fields_named excludes it: a broken regex holding a quantifier is never compiled at load.
+  EV if table.is_some() && !placeholders(text).is_empty() { continue; }  vs  fields_named filters digits/commas
+  IN grep with table: t and pattern '^\d{6}(' : load passes, the run fails to compile the pattern
+### F82 DUP defect crates/forge-packs/src/model/setup.rs:43 others=['crates/forge-apply/src/setup/edit.rs:37']
+  WHAT JsonEdit::key turns a pointer into a dotted key without unescaping ~1/~0, while the edit (pointer_path) unescapes: the advice and forge-check's asserted key differ from the key written.
+  EV self.pointer.trim_start_matches('/').replace('/', ".")
+  IN pointer /paths/@app~1* writes key '@app/*', advice says paths.@app~1*
+### F83 DUP drift crates/forge-app/src/apply/ask.rs:119 others=['crates/forge-app/src/apply/tour.rs:58']
+  WHAT review_new_rules and rules_stage each decide 'new since the last apply' (recorded non-empty, id absent, decided by its pack).
+  EV !recorded.contains_key(id.as_str()) ... ProjectSays::Project(Decidable::Pack(p))  vs  recorded.is_some_and(|r| !r.contains_key(id.as_str())) && matches!(by(says), Some(Decidable::Pack(_)))
+  IN 
+### F84 DUP drift crates/forge-app/src/hook/runtime/planning.rs:71 others=['crates/forge-app/src/project.rs:108']
+  WHAT The hook re-implements project::catalog; it also cuts load errors to 3 while the CLI reports all.
+  EV HookError::Packs(issues.errors().take(3).map(ToString::to_string).collect::<Vec<_>>().join("; "))
+  IN 
+### F85 DUP drift crates/forge-app/src/hook/runtime/planning.rs:96 others=['crates/forge-app/src/project.rs:154']
+  WHAT Planning re-implements Loaded::project's forge.yaml/personal file loading; config errors render as HookError::Config(issues.to_string()) here and as one line per issue in the CLI.
+  EV ProjectConfig::parse(...).map_err(|i| HookError::Config(i.to_string()))
+  IN forge.yaml with two invalid ids
+### F86 DUP drift crates/forge-app/src/pack/mod.rs:30 others=['crates/forge-app/src/project.rs:108', 'crates/forge-app/src/capability.rs:30', 'crates/forge-app/src/status.rs:132']
+  WHAT Building Inputs (with_project / bundled_only, io error at .forge) and Catalog::load is done here and in project::catalog; they differ: catalog() adds .trusting_bundled(), and here NoGit counts as 'outside a repository' while capability/status treat only NotInRepository so.
+  EV Err(AppError::NotInRepository | AppError::NoGit) => Ok((Inputs::bundled_only(), None)),
+... .trusting_bundled();
+  IN 
+### F87 DUP drift crates/forge-app/src/pack/project.rs:75 others=['crates/forge-packs/src/model/items.rs:499']
+  WHAT pack test's tools_run adds code-entry tools and tools parsed from `{op:tool/op}` shell text; Enforcement::tools (used by the plan and runs) does not: a case provisions tools the run itself does not declare.
+  EV script.split("{op:").skip(1)...
+  IN shell run '{op:ruff/lint}' without tools: [ruff]
+### F88 DUP drift crates/forge-app/src/pack/test.rs:42 others=['crates/forge-app/src/report/mod.rs:467', 'crates/forge-app/src/report/mod.rs:387']
+  WHAT Same 'id equals or is under pack n/' test written in pack test and Report::about; no id method owns it.
+  EV ids.iter().any(|n| id == n || id.starts_with(&format!("{n}/")))
+let is = |id: &str| id == item || id.starts_with(&pack_prefix);
+  IN 
+### F89 DUP drift crates/forge-app/src/project.rs:108 others=['crates/forge-app/src/hook/runtime/planning.rs:71', 'crates/forge-app/src/hook/runtime/planning.rs:85', 'crates/forge-app/src/hook/runtime/planning.rs:108', 'crates/forge-app/src/hook/runtime/planning.rs:119', 'crates/forge-app/src/hook/runtime/planning.rs:142', 'crates/forge-app/src/hook/runtime/planning.rs:244', 'crates/forge-app/src/pack/mod.rs:30', 'crates/forge-cli/src/internal.rs:46']
+  WHAT The level pipeline exists twice (Loaded for commands, Planning for hooks) plus catalog loading in pack and in forge-cli; wiring::ToolsConfigured and hook's ToolsConfigured are two structs; pack-load errors are rendered differently.
+  EV Catalog::load(&inputs, &ctx.inventory()).map_err(|issues| AppError::Packs(issues.into_vec()))  vs  HookError::Packs(issues.errors().take(3)...join("; "))
+  IN a project with 5 pack load issues: `forge check` shows 5, a hook shows 3
+### F90 DUP drift crates/forge-apply/src/artifact.rs:67 others=['crates/forge-app/src/report/sources/machine.rs:221']
+  WHAT forge-app recognises git's hook by FileMode::Executable instead of Consent::Proposal(GitHook) or a typed field: any future executable owned file would read as the commit check.
+  EV f.mode == forge_apply::artifact::FileMode::Executable
+  IN 
+### F91 DUP drift crates/forge-apply/src/desired/commit.rs:81 others=['crates/forge-apply/src/record.rs:235']
+  WHAT "pre-commit" is spelled in the builder and again as record.rs COMMIT_HOOK.
+  EV path: ArtifactPath::base(&format!("{dir}/pre-commit")).ok()?,
+  IN 
+### F92 DUP drift crates/forge-apply/src/desired/mod.rs:116 others=['crates/forge-apply/src/place.rs:225', 'crates/forge-app/src/project.rs:24', 'crates/forge-apply/src/write.rs:114', 'crates/forge-apply/src/desired/norms.rs:21', 'crates/forge-apply/src/desired/norms.rs:11']
+  WHAT PROJECT_ASKS re-spells forge.yaml, forge.lock (SHARED_RECORD), .forge (FORGE_DIR) and the norms glob (RULES_DIR + stem) as literals.
+  EV &["Edit(forge.yaml)", "Edit(forge.lock)", "Edit(.forge/**)", "Edit(.claude/rules/forge-*.md)"];
+  IN 
+### F93 DUP drift crates/forge-apply/src/desired/mod.rs:122 others=['crates/forge-app/src/host/mod.rs:81', 'crates/forge-tests/tests/forge/s10_apply/tools.rs:115', 'crates/forge-tests/tests/forge/s10_apply/apply.rs:201', 'crates/forge-tests/tests/forge/s10_apply/remove.rs:158']
+  WHAT Claude Code's reviewer name is written twice in the product: host::REVIEWER and forge-apply's REVIEWER_FILE literal (outside the host module, INV7). Nothing ties them; the tests inline the path 3 more times.
+  EV pub const REVIEWER_FILE: &str = "agents/quality-reviewer.md";  /  pub(crate) const REVIEWER: &str = "quality-reviewer";
+  IN 
+### F94 DUP drift crates/forge-apply/src/place.rs:215 others=['crates/forge-app/src/pipeline.rs:145']
+  WHAT forge-app joins `settings.json` to Claude's directory to read user plugins instead of asking Bases::settings.
+  EV (Level::User, _) => "settings.json",
+  IN 
+### F95 DUP drift crates/forge-apply/src/record.rs:237 others=['crates/forge-core/src/hash.rs:33']
+  WHAT Second sha256 check; Sha256Hex::parse accepts uppercase (normalising), is_hash refuses it. The record keeps hashes as String instead of Sha256Hex.
+  EV s.len() == 64 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+  IN hash `ABC…` (64 uppercase hex): Sha256Hex::parse Ok, record refuses it
+### F96 DUP drift crates/forge-apply/src/record.rs:277 others=['crates/forge-apply/src/desired/mod.rs:189', 'crates/forge-apply/src/desired/mod.rs:198', 'crates/forge-apply/src/desired/mod.rs:330', 'crates/forge-apply/src/desired/mod.rs:343']
+  WHAT The record reader re-states which settings files hold which audience; the builder decides it in shared_target/machine_target/servers. Nothing keeps them in step.
+  EV (Level::Project, Audience::Shared) => {
+                vec![self.bases.settings(SettingsFile::Settings), self.bases.settings(SettingsFile::Mcp)]
+  IN 
+### F97 DUP drift crates/forge-apply/src/record.rs:289 others=['crates/forge-apply/src/desired/mod.rs:336']
+  WHAT The record reader re-derives where owned files may be (dot dir, pre-commit, Claude dir) instead of checking a recorded origin; a server facet file at the base outside a dot directory is written then refused on the next read.
+  EV in_dot_dir = rel.starts_with('.') && rel.contains('/')
+  IN serve facet file 'pyrightconfig.json'
+### F98 DUP drift crates/forge-apply/src/setup/propose.rs:52 others=['crates/forge-apply/src/diff/mod.rs:98']
+  WHAT Overlay::changes repeats Differ::formatted (format bytes, fall back to the input on non-UTF-8 output).
+  EV String::from_utf8(format.format(t.as_bytes(), rel)).unwrap_or_else(|_| t.clone())
+  IN 
+### F99 DUP drift crates/forge-apply/src/write.rs:114 others=['crates/forge-model/src/files.rs:15', 'crates/forge-app/src/hook/cache.rs:372', 'crates/forge-app/src/pack/mod.rs:35', 'crates/forge-apply/src/desired/tools.rs:347', 'crates/forge-tools/src/config/mod.rs:19', 'crates/forge-tools/src/config/mod.rs:21', 'crates/forge-app/src/project.rs:24']
+  WHAT `.forge` and `.forge/personal` are spelled in at least four crates; no single owner of the layout.
+  EV const FORGE_DIR: &str = ".forge";  /  const PERSONAL_IGNORE: &str = ".forge/personal/.gitignore";
+  IN 
+### F100 DUP drift crates/forge-apply/src/write.rs:36 others=['crates/forge-app/src/writing.rs:93']
+  WHAT WriteError::Stopped's text is re-spelled by forge-app instead of rendering the error.
+  EV #[error("forge: stopped. Re-run with --force to overwrite, or move the files away.")]
+  IN 
+### F101 DUP drift crates/forge-apply/src/write.rs:71 others=['crates/forge-apply/src/actual.rs:39', 'crates/forge-apply/src/setup/mod.rs:138', 'crates/forge-app/src/apply/round.rs:232', 'crates/forge-app/src/hook/runtime/mod.rs:301']
+  WHAT Several readers of 'the file as it is': Actual::text errors on non-UTF-8, write::current reads lossy, setup accept and forge-app is_stale read non-UTF-8 as absent.
+  EV Ok(b) => Ok(Some(String::from_utf8_lossy(&b).into_owned())),
+  IN a file with bytes FF FE: Actual::text → Err, current → Some("\u{FFFD}\u{FFFD}"), accept snapshot → None
+### F102 DUP drift crates/forge-check/src/run/unit_data.rs:122 others=['crates/forge-packs/src/model/mod.rs:47']
+  WHAT Identical re-implementation of Owner::pack().
+  EV match &rule.provenance.owner { Owner::Pack(p) => Some(p), Owner::Project => None }
+  IN 
+### F103 DUP drift crates/forge-core/src/ids.rs:131 others=['crates/forge-packs/src/ids.rs:55', 'crates/forge-packs/src/ids.rs:62']
+  WHAT forge-packs keeps a second identifier machinery: a verbatim is_segment and a name_type! macro (Arc<str>, parse, Display, AsRef, Borrow) with NameKind/NameError beside forge-core id_type!/IdKind/IdError.
+  EV forge-packs ids.rs: `pub(crate) fn is_segment(s: &str) -> bool { ... b[0].is_ascii_lowercase() && b.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'-') }`
+  IN 
+### F104 DUP drift crates/forge-core/src/toml_doc.rs:8 others=['crates/forge-ecosystems/src/python/mod.rs:209', 'crates/forge-tools/src/config/dialect.rs:690']
+  WHAT TOML tables are walked or created by hand elsewhere. The comment in toml_doc says it is "the one walk".
+  EV ecosystems: `.entry("project").or_insert_with(|| toml_edit::Item::Table(toml_edit::Table::new()))` (not implicit)
+  IN 
+### F105 DUP drift crates/forge-extensions/src/docs/mentions.rs:49 others=['packs/python/ecosystem.yaml:121', 'packs/typescript/ecosystem.yaml:86']
+  WHAT Extension → language tables duplicated in pack code while the packs declare languages' files.
+  EV "py" | "pyi" => Some(Lang::Python), "ts" | "tsx" | ...
+  IN 
+### F106 DUP drift crates/forge-extensions/src/python/pytest_settings/file.rs:240 others=['crates/forge-apply/src/setup/edit.rs:97', 'crates/forge-core/src/ini.rs:51']
+  WHAT Two INI editors: ini_add looks keys up through forge_core::ini (lowercased) and appends at the section end; ini_with looks them up with its own case-sensitive regex and inserts after the header.
+  EV ini.get(section, &k.to_lowercase())  vs  regex ^([A-Za-z0-9_.-]+)\s*[=:]
+  IN [pytest] Timeout = 5, adding timeout: the extension adds a second key
+### F107 DUP drift crates/forge-extensions/src/python/pytest_settings/file.rs:268 others=['crates/forge-apply/src/setup/edit.rs:12', 'crates/forge-apply/src/setup/edit.rs:31', 'crates/forge-extensions/src/python/pytest_settings/file.rs:168', 'crates/forge-extensions/src/typescript/test_runners/edit.rs:111', 'crates/forge-tools/src/config/dialect.rs:299']
+  WHAT Three TOML key-adding editors (pytest settings, test runners, forge-apply's setup step, plus the TOML dialect's set). | toml_with inserts (overwrites) keys; forge-apply toml_add adds only absent keys: the same 'settings added to a TOML table' question answered with two policies.
+  EV let mut t: &mut Table = forge_core::toml_doc::table_mut(doc.as_table_mut(), table.split('.'))?;
+  IN existing timeout = 5, setting 10: extension writes 10, setup keeps 5
+### F108 DUP drift crates/forge-extensions/src/typescript/test_runners/edit.rs:140 others=['crates/forge-core/src/json_edit.rs:170', 'crates/forge-core/src/json_edit.rs:188', 'crates/forge-extensions/src/typescript/test_runners/edit.rs:193', 'crates/forge-extensions/src/typescript/test_runners/edit.rs:235']
+  WHAT test-runners edits JSON text by regex (single_end) and bracket insertion, then verifies by reparse, while forge-core's JsonDoc edits spans of the JSONC parse tree. It reads strict JSON only and gives up when a key name occurs twice in the text.
+  EV let at = single_end(&format!(r#"{}\s*:\s*\["#, regex::escape(&quoted(key))), &out)?;
+  IN package.json with `"jest": {"setupFiles": ["a.js"]}` and another object also holding a `"setupFiles": [...]` key: no edit is proposed (single_end sees two matches)
+### F109 DUP drift crates/forge-packs/src/ids.rs:55 others=['crates/forge-core/src/ids.rs:93', 'crates/forge-packs/src/load/layout.rs:183']
+  WHAT The segment rule [a-z][a-z0-9-]* is implemented twice (forge-core private, forge-packs copy) and aliased a third time by layout::segment_ok.
+  EV pub(crate) fn is_segment(s: &str) -> bool { ... b[0].is_ascii_lowercase() && b.iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'-')
+  IN 
+### F110 DUP drift crates/forge-packs/src/ids.rs:62 others=['crates/forge-core/src/ids.rs:131']
+  WHAT name_type! is a second id macro beside forge-core id_type! with its own error type (NameError/NameKind vs IdError/IdKind); FactName etc. could be id_type! instances with a dotted check.
+  EV macro_rules! name_type { ... pub fn parse(s: &str) -> Result<Self, NameError>
+  IN 
+### F111 DUP drift crates/forge-packs/src/load/items.rs:205 others=['crates/forge-packs/src/load/mod.rs:131']
+  WHAT The composition test is written inline twice; only Ctx::code_ref exempts project packs. | Composition decided twice with different exemptions: code_ref lets a project pack use any pack's code, check_replaces refuses a project pack replacing an item of a pack it does not compose.
+  EV !ctx.composes.get(p).is_some_and(|s| s.contains(q))
+  IN project pack replacing a bundled rule of an uncomposed pack: refused; naming its code entry: accepted
+### F112 DUP drift crates/forge-packs/src/load/layout.rs:13 others=['crates/forge-packs/src/load/layout.rs:69', 'crates/forge-packs/src/source.rs:21']
+  WHAT Directory names of item kinds are listed three times (RESERVED, ItemKind::of_dir, PROJECT_DIRS) with different members; adding a kind needs three edits.
+  EV const RESERVED: &[&str] = &["rules", "policies", ... "data"];  /  const PROJECT_DIRS: &[&str] = &["packs", "rules", ...]
+  IN 
+### F113 DUP drift crates/forge-packs/src/load/layout.rs:188 others=['crates/forge-packs/build.rs:62', 'crates/forge-packs/build.rs:71', 'crates/forge-packs/src/source.rs:203', 'crates/forge-packs/src/source.rs:62']
+  WHAT source.rs and build.rs take .yml as YAML (parsed and embedded); the layout's stem_of takes only .yaml. A .yml file is parsed (and given JSON in the binary) and then refused. | The bundled build walker (build.rs walk) skips symlinked files (is_file only) while source.rs read_dir reads them: one pack tree loads differently bundled and as a project pack.
+  EV name.strip_suffix(".yaml")  /  path.ends_with(".yaml") || path.ends_with(".yml")
+  IN `.forge/rules/x.yml`: parsed by Reader::prepare, then refused '.forge/rules/ holds only .yaml files'
+### F114 DUP drift crates/forge-packs/src/model/code.rs:165 others=['crates/forge-sdk/src/action.rs:70', 'crates/forge-check/src/exec/action/code.rs:70']
+  WHAT RunsAt repeats forge-sdk's Trigger (minus the area) and forge-check maps one to the other by hand.
+  EV enum RunsAt { AfterEdit, TurnEnd, Commit, PullRequest, FullReport }  vs  enum Trigger { AfterEdit{area}, TurnEnd, Commit, PullRequest, FullReport }
+  IN 
+### F115 DUP drift crates/forge-packs/src/model/data.rs:174 others=['crates/forge-packs/src/load/items/enforce.rs:24', 'crates/forge-packs/src/load/items/catalogue.rs:36']
+  WHAT Three places assemble the ast-grep rule object; the catalogue one drops `utils`.
+  EV o.insert("rule".into(), ...); for (k, v) in [("constraints", ...), ("utils", ...)]  (data.rs and enforce.rs)  vs  catalogue.rs: rule + constraints only
+  IN 
+### F116 DUP drift crates/forge-packs/src/model/data.rs:22 others=['crates/forge-packs/src/model/ecosystem.rs:139', 'packs/python/uv/data/locks.yaml', 'packs/python/uv/ecosystem.yaml']
+  WHAT Lock file names live in two models fed by two pack files: engine data `locks.<manager>.files/default` (lock-sync, lock-updated) and ecosystem `locks[].lock` (lock readers). Both say `uv.lock` for uv; nothing keeps them equal.
+  EV data/locks.yaml uv: {files: [uv.lock], default: uv.lock}  and  ecosystem.yaml locks: [{lock: uv.lock, reader: toml-packages}]
+  IN 
+### F117 DUP drift crates/forge-packs/src/model/files.rs:98 others=['crates/forge-packs/src/model/data.rs:53', 'crates/forge-core/src/glob.rs:199', 'crates/forge-packs/src/load/globs.rs:17']
+  WHAT Matching and data globs compile Vec<Glob> without '!' exclusion while Globs::new and load::globs split polarity; load::globs::globs_in is itself a copy of Globs::new.
+  EV Vec::<String>::deserialize(d)?.iter().map(|g| Glob::new(g, Dialect::FILES))
+  IN matching: ['!*.lock'] compiles a literal glob '!*.lock'
+### F118 DUP drift crates/forge-packs/src/model/guard.rs:227 others=['crates/forge-packs/src/load/globs.rs:48']
+  WHAT Guard call matcher files split @role themselves and never check the role is loaded; load::globs::patterns refuses an unknown role.
+  EV Some(r) => roles.push(RoleName::parse(r)...)
+  IN files: ['@nosuchrole'] in a guard loads and never matches
+### F119 DUP drift crates/forge-packs/src/model/guard.rs:49 others=['crates/forge-packs/src/model/values.rs:22', 'crates/forge-packs/src/model/command.rs:46']
+  WHAT Three regex compilers for pack fields: Pattern (fancy_regex, lookaround, backtrack limit), command models (regex crate) and guards (regex crate with (?s)).
+  EV fancy_regex::Regex::new / Regex::new(&s) / Regex::new(&format!("(?s){pattern}"))
+  IN '(?=x)y' accepted in a rule grep, refused in a command model's spec and a guard pattern
+### F120 DUP drift crates/forge-packs/src/model/role_config.rs:187 others=['crates/forge-packs/src/wire/mod.rs:54', 'crates/forge-packs/src/model/data.rs:154']
+  WHAT role_config::one_or_many is wire::one_or_many specialised to String; data::one_or_many adds Option+default. Three copies of one serde helper.
+  EV OneOrMany::deserialize(d).map(OneOrMany::into_vec)
+  IN 
+### F121 DUP drift crates/forge-packs/src/model/tool_reader.rs:18 others=['crates/forge-packs/src/wire/mod.rs:60', 'crates/forge-packs/src/model/command.rs:38']
+  WHAT Three deserializers answer 'a field that may only be true, read as bool': wire::marker, tool_reader::flag (identical body) and command::marker (Option<True>).
+  EV tool_reader.rs: True::deserialize(d).map(|_| true)  ==  wire/mod.rs:60 True::deserialize(d).map(|_| true)
+  IN 
+### F122 DUP drift crates/forge-packs/src/model/tool_reader.rs:23 others=['crates/forge-packs/src/model/values.rs:51', 'crates/forge-packs/src/model/tool_reader.rs:28', 'crates/forge-packs/src/model/tool_reader.rs:33']
+  WHAT pattern/patterns/pattern_opt re-implement Pattern's own Deserialize (same body, same error); Vec<Pattern>/Option<Pattern> deserialise natively and Pattern's JsonSchema is already String, so every deserialize_with/schemars(with) pair using them is redundant.
+  EV Pattern::new(&String::deserialize(d)?).map_err(serde::de::Error::custom)  (both places)
+  IN 
+### F123 DUP drift crates/forge-packs/src/wire/condition.rs:78 others=['crates/forge-app/src/pack/project.rs:27', 'crates/forge-packs/src/model/condition.rs:100']
+  WHAT The packs a condition names positively are found on the wire tree (packs_named, for composition) and again on the compiled tree in forge-app (affirmed_atoms + Atom::Packs, for rule-test configs). packs_named also takes `positive: bool` (DR4).
+  EV wire: `.filter(|(_, under_not)| !(positive && *under_not)).flat_map(|(c, _)| c.packs.iter().flatten())`; app: `w.affirmed_atoms()).filter_map(|a| match a { Atom::Packs(named) => ...`
+  IN 
+### F124 DUP drift crates/forge-packs/src/wire/mod.rs:54 others=['crates/forge-packs/src/model/data.rs:154', 'crates/forge-packs/src/model/role_config.rs:187']
+  WHAT The one-or-many deserializer exists three times. wire::one_or_many and role_config's refuse null; data.rs's reads null as []. The Option<OneOrMany> schema these fields declare admits null, so the schema passes and serde fails on the wire copy.
+  EV wire: `OneOrMany::deserialize(d).map(OneOrMany::into_vec)`; data.rs: `Option::<OneOrMany<String>>::deserialize(d).map(|o| o.map(OneOrMany::into_vec).unwrap_or_default())`
+  IN rule `where: {$X: {type: {package: null}}}` is refused with an untagged-enum serde error at the file root, while a data entry `unless: null` is accepted as empty
+### F125 DUP drift crates/forge-packs/src/wire/mod.rs:60 others=['crates/forge-packs/src/model/command.rs:38']
+  WHAT Two marker deserializers: wire::marker refuses null (True::deserialize wants a bool), command.rs's reads Option<True> so null is false; both fields declare an Option<True> schema that admits null.
+  EV wire: `True::deserialize(d).map(|_| true)`; command.rs: `Option::<True>::deserialize(d).map(|t| t.is_some())`
+  IN operation `formats: null` in a tool file is refused by serde; `executable: null` in a command model is read as false
+### F126 DUP drift crates/forge-tests/src/fixtures.rs:260 others=['crates/forge-tests/src/fixtures.rs:251', 'crates/forge-tests/src/fixtures.rs:272', 'crates/forge-tests/src/fixtures.rs:286', 'crates/forge-tests/src/fixtures.rs:173', 'crates/forge-tests/src/gg.rs:174']
+  WHAT TODO_MSG, NOTE_MSG and SHIPIT_REASON copy text out of TODO_RULE, NOTE_RULE and SHIPIT_DENY; RULE ("t/no-todo") restates gg_project's separate "t" and "no-todo".
+  EV pub const TODO_MSG: &str = "No TODO left in code.";  vs  description: No TODO left in code.
+  IN 
+### F154 ERR defect crates/forge-apply/src/desired/commit.rs:76 others=['crates/forge-apply/src/desired/commit.rs:51']
+  WHAT An unreadable manager file, or a manager YAML that does not parse, returns None from artifact(): no block, no git hook and no word to the person.
+  EV let text = actual.text(&path).ok()?;
+        let (form, lines) = block_of(&m.block, text.as_deref())?;
+  IN a repository with a `.pre-commit-config.yaml` holding a YAML syntax error: apply proposes no commit check and says nothing
+### F155 ERR defect crates/forge-apply/src/setup/mod.rs:149 others=['crates/forge-apply/src/setup/mod.rs:138', 'crates/forge-apply/src/setup/mod.rs:143', 'crates/forge-apply/src/write.rs:71']
+  WHAT put_back discards perform_all's error, and snapshots files with read_to_string().ok(): a non-UTF-8 file reads as absent both before and after, so it is never restored, and when the undo's before (read_to_string) disagrees with write::current (lossy) the undo stops with Changed, silently. accept then reports only the original failure, claiming everything is back.
+  EV let _ = perform_all(undo.iter(), bases);
+  IN a declared lock/manifest containing a Latin-1 byte changed by a failing setup operation stays changed while the error says it was put back
+### F156 ERR drift crates/forge-apply/src/diff/includes.rs:53 others=['crates/forge-apply/src/diff/entries.rs:53']
+  WHAT With edits pending but the resulting text equal to the original, includes_of returns without settling the record ops; entries_of settles them in the same situation.
+  EV (false, Some(t)) if Some(&t) == c.text.as_ref() => return Ok(()),
+  IN a dialect remove_include returning the same text as Removal::Text: the recorded include is never removed from the record
+### F157 ERR drift crates/forge-packs/src/wire/mod.rs:320 others=['crates/forge-packs/src/load/data.rs:97', 'crates/forge-packs/src/model/project.rs:227']
+  WHAT A schema that does not compile silently disables validation in Reader::value and in data files; forge.yaml settings report the same failure as an issue.
+  EV `jsonschema::validator_for(&kind.schema()).ok()`; data.rs `schema.and_then(|s| jsonschema::validator_for(&s).ok()) else { return }`; project.rs `Err(e) => ... "the pack's settings shape does not compile"`
+  IN 
+### F195 INV1 drift crates/forge-packs/src/wire/mod.rs:85 others=['crates/forge-packs/src/model/values.rs:13', 'crates/forge-packs/src/wire/mod.rs:146', 'crates/forge-packs/src/load/support.rs:80']
+  WHAT Wire types leak: True is `pub` and re-exported by the pub model::values though only used in-crate (VIS); the command file kind is read straight into the pub model type crate::model::command::Command, and many wire structs embed model types that derive Deserialize/JsonSchema (Environment, Way, Behaviour, KeyAssert parts, setup edits...), so domain types are wire types.
+  EV `pub struct True;` / `pub use crate::wire::True;` / `Kind::Command => of::<crate::model::command::Command>()`
+  IN 
+### F197 INV6 drift crates/forge-app/src/forge_yaml.rs:138 others=['crates/forge-app/src/apply/mod.rs:176', 'crates/forge-apply/src/write.rs', 'crates/forge-core/src/fs.rs:29']
+  WHAT Apply writes forge.yaml and the personal file with std::fs::write, outside the ChangeSet, without Ownership or atomic write.
+  EV std::fs::write(path, text).map_err(|e| AppError::io(path, e))?;
+  IN 
+### F198 INV6 drift crates/forge-app/src/pack/judge.rs:62 others=['crates/forge-apply/src/write.rs:168']
+  WHAT pack test writes the desired tool configs and include edits itself with write_files, not through apply's one writer; whatever the writer adds (modes, record) is not what the case runs against.
+  EV write_files(loaded.base(), &written).map_err(|e| e.to_string())?;
+  IN 
+### F200 INV7 drift crates/forge-apply/src/desired/mod.rs:122 others=['crates/forge-app/src/host/mod.rs:81']
+  WHAT The reviewer agent's name is spelled in forge-apply as a path and in host as REVIEWER; Claude Code agent files are host knowledge.
+  EV pub const REVIEWER_FILE: &str = "agents/quality-reviewer.md";
+  IN 
+### F207 LIT drift crates/forge-app/src/remove.rs:40 others=['crates/forge-core/src/world/home.rs:250']
+  WHAT Machine record file name re-derived instead of Home::machine_record; a fake '/' root stands in for the project.
+  EV let record = d.path().join("record.toml"); ... Bases::project(PathBuf::from("/"), ...)
+  IN 
+### F208 LIT drift crates/forge-packs/src/wire/pack.rs:15 others=['crates/forge-packs/src/ids.rs:55', 'crates/forge-core/src/ids.rs:93', 'crates/forge-packs/src/wire/policy.rs:35', 'crates/forge-packs/src/wire/setup.rs:43', 'crates/forge-packs/src/model/guard.rs:290']
+  WHAT The one-line pattern r"^[^\n\t]+$" is written 29 times (24 in wire/); the id-segment grammar is a schema regex literal in 4 places and code in two is_segment functions.
+  EV `#[schemars(regex(pattern = r"^[^\n\t]+$"))]` x29; `#[schemars(regex(pattern = r"^[a-z][a-z0-9-]*$"))]` x4
+  IN 
+### F229 NAME defect crates/forge-apply/src/setup/edit.rs:55 others=['crates/forge-apply/src/setup/edit.rs:46']
+  WHAT yaml_add returns None when the list is missing or not a list of mappings, and toml_edit_text when a table path crosses a non-table; both are reported as the file not being YAML/TOML.
+  EV .ok_or_else(|| "it is not YAML".to_owned())
+  IN yaml step with list `repos` on a valid YAML file without `repos`: the setup fails with `<file>: it is not YAML`

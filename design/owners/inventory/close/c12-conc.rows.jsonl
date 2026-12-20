@@ -1,0 +1,1 @@
+{"type": "NEXT", "file": "crates/forge-services/src/types/service/connections.rs", "line": 191, "concept": "relayed client's number", "family": "servers", "kind": "local", "same_as": [], "note": "function-local static AtomicU64 numbering relay clients within one service process; a second process has its own, which is fine: numbers are only keys inside the host"}

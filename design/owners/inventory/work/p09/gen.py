@@ -1,0 +1,625 @@
+import json, csv, sys
+
+E = "crates/forge-extensions/src/"
+def e(p): return E + p
+
+# references outside the batch
+R = dict(
+    records="crates/forge-check/src/exec/records.rs:17",
+    dockerdata="packs/docker/data/dockerfile.yaml:1",
+    library="crates/forge-model/src/facts.rs:279",
+    libpack="packs/python/ecosystem.yaml:100",
+    pep503="crates/forge-ecosystems/src/python/mod.rs:48",
+    req="crates/forge-ecosystems/src/python/requirements.rs:91",
+    reqlines="crates/forge-ecosystems/src/python/requirements.rs:107",
+    scope="crates/forge-ecosystems/src/typescript/mod.rs:36",
+    noext="crates/forge-ecosystems/src/typescript/types.rs:292",
+    truthy="crates/forge-check/src/exec/keys/doc.rs:38",
+    locate="crates/forge-check/src/exec/keys/doc.rs:47",
+    hasword="crates/forge-check/src/exec/files/related.rs:44",
+    isword="crates/forge-ecosystems/src/lsp.rs:264",
+    iniadd="crates/forge-apply/src/setup/edit.rs:97",
+    tomladd="crates/forge-apply/src/setup/edit.rs:31",
+    tomldialect="crates/forge-tools/src/config/dialect.rs:299",
+    jsondialect="crates/forge-tools/src/config/dialect.rs:380",
+    jsonset="crates/forge-core/src/json_edit.rs:188",
+    jsonappend="crates/forge-core/src/json_edit.rs:170",
+    keypath="crates/forge-core/src/keypath.rs:100",
+    isadded="crates/forge-sdk/src/action.rs:188",
+    attr="crates/forge-check/src/exec/action/check.rs:157",
+    dropseen="crates/forge-check/src/exec/mod.rs:413",
+    basetree="crates/forge-check/src/base_tree.rs:149",
+    fnbase="crates/forge-check/src/functions/mod.rs:109",
+    reach="crates/forge-ecosystems/src/python/reach.rs:148",
+    reachpf="crates/forge-ecosystems/src/python/reach.rs:131",
+    unitof="crates/forge-model/src/units.rs:189",
+    scopenear="crates/forge-app/src/hook/scope.rs:95",
+    k8spack="packs/kubernetes/pack.yaml:2",
+    pydeps="packs/python/ecosystem.yaml:71",
+    tsdeps="packs/typescript/ecosystem.yaml:40",
+    poetry="packs/python/poetry/ecosystem.yaml:13",
+    uv="packs/python/uv/ecosystem.yaml:21",
+    never="crates/forge-model/src/files.rs:15",
+    snapshot="crates/forge-app/src/hook/snapshot.rs:20",
+    locks="crates/forge-check/src/functions/locks.rs:88",
+    tsgroup="crates/forge-ecosystems/src/typescript/tsscan/mod.rs:86",
+    pyimports="crates/forge-ecosystems/src/python/imports.rs:15",
+    pylang="packs/python/ecosystem.yaml:121",
+    tslang="packs/typescript/ecosystem.yaml:86",
+    lineno1="crates/forge-packs/src/model/files.rs:492",
+    lineno2="crates/forge-check/src/exec/records.rs:21",
+    lineno3="crates/forge-check/src/exec/pattern.rs:130",
+    lineno4="crates/forge-tools/src/read/lines.rs:57",
+    removed="crates/forge-core/src/lines.rs:18",
+    relancestors="crates/forge-core/src/relpath.rs:74",
+    normrel="crates/forge-core/src/relpath.rs:16",
+    templatefill="crates/forge-core/src/template.rs:83",
+    yamllenient="crates/forge-core/src/yaml.rs:100",
+    tomltable="crates/forge-core/src/toml_doc.rs:8",
+    iniparse="crates/forge-core/src/ini.rs:51",
+    sdkrole="crates/forge-sdk/src/action.rs:328",
+    sdkbasecopy="crates/forge-sdk/src/action.rs:154",
+    sdkischanged="crates/forge-sdk/src/action.rs:159",
+    sdkdeleted="crates/forge-sdk/src/action.rs:164",
+    sdkread="crates/forge-sdk/src/files.rs:55",
+    sdktools="crates/forge-tools/src/sdk.rs:68",
+    depsdeclares="crates/forge-model/src/deps.rs:16",
+    npmlowest="crates/forge-sdk/src/version.rs:30",
+    fswrite="crates/forge-core/src/fs.rs:29",
+)
+
+LINENO = [R["lineno1"], R["lineno2"], R["lineno3"], R["lineno4"]]
+NEAREST = [e("support/env_template.rs:74"), e("kubernetes/helm/lint.rs:49"), e("kubernetes/manifests.rs:87"), e("terraform/tflint.rs:115"), R["unitof"], R["scopenear"]]
+TMPWRITE = [e("kubernetes/helm/lint.rs:78"), e("python/alembic/squawk.rs:60"), e("python/condor.rs:221"), e("python/whole.rs:116"), e("openapi/specs.rs:148"), e("terraform/tflint.rs:155"), R["fswrite"]]
+STEMS = [e("typescript/snapshot_stale.rs:102"), e("typescript/public_api.rs:208"), e("typescript/public_api.rs:137"), R["noext"]]
+
+F = {}
+def f(i, concept, family, kind, same=(), rules=(), note=""):
+    F[i] = dict(concept=concept, family=family, kind=kind, same_as=list(same), rules=list(rules), note=note[:200])
+
+# ---------------- docker/compose/advice.rs
+f(2258, "candidates of testcontainers-advice", "extensions", "owner", [], ["DR4"], "collects services from @compose files (dedup by name) then per language; setup.rs:57 reads compose.files instead and does not dedup")
+f(2259, "candidate at the first run file else nowhere", "notes-text-output", "local", [], [], "")
+f(2260, "whether a language's test suite uses Testcontainers", "extensions", "owner", [R["depsdeclares"]], ["DUP","DR4"], "reads req.dependencies directly (Setup::depends_on owns this for setups); by_line bool picks the match mode; regex compiled per call")
+f(2261, "name of a data image entry", "extensions", "local", [], [], "")
+f(2262, "contains-text of a data image entry", "extensions", "local", [], [], "")
+f(2263, "whether an image reference is a data image entry", "extensions", "owner", [], [], "")
+f(2264, "whether a dependency name matches a declares entry (scope wildcard @scope/*)", "ecosystems", "copy", [R["scope"]], ["DUP"], "same scope-wildcard rule as NamesCode::wildcard/scope_prefix; no name normalisation of `declares`")
+f(2265, "third-party services of a compose file", "extensions", "owner", [], ["ERR"], "a compose text that does not parse gives no services silently")
+f(2266, "compose services a language's code uses (service pack active)", "extensions", "owner", [R["templatefill"]], [], "branches on active_packs strings filled from data template")
+f(2267, "testcontainers module of an image", "extensions", "owner", [], [], "")
+f(2268, "repository of an image reference (no registry, tag, digest)", "extensions", "owner", [], [], "only image reference parser in the repo")
+f(2269, "compose service mapping with YAML merge keys applied", "documents-config", "local", [R["yamllenient"]], ["DR9"], "YAML `<<` merge semantics live here, not in forge-core's lenient YAML reader")
+# ---------------- docker/compose/setup.rs
+f(2270, "packages proposed for compose services' testcontainers modules", "extensions", "owner", [e("docker/compose/advice.rs:29")], ["DR5"], "service gathering re-done (compose.files, no dedup by name, unlike advice); extras and package templates may both be set")
+# ---------------- docker/nonroot.rs
+f(2271, "candidates of docker-nonroot", "extensions", "owner", [], [], "")
+f(2272, "whether a Dockerfile's final stage runs as root", "extensions", "owner", [], ["LIT"], "MAX_HOPS 50 cycle guard; root regex inline")
+f(2273, "stages of a Dockerfile (image, name, user)", "documents-config", "copy", [R["records"], R["dockerdata"]], ["DUP"], "the engine's records grep reads the same stages from data dockerfile.yaml (stage: FROM, head regex)")
+f(2274, "logical records of a Dockerfile (continuations joined, comments dropped)", "documents-config", "copy", [R["records"], R["dockerdata"]], ["DUP"], "strips \\r before testing continuation; engine's records() with continued '\\\\[ \\t]*$' does not, so CRLF continuations differ")
+# ---------------- docs/mentions.rs
+f(2275, "language of a path by extension", "packs-loading-model", "copy", [R["pylang"], R["tslang"]], ["DUP","LIT"], "extension lists duplicate the packs' languages.files")
+f(2276, "definitions on one changed line by language", "extensions", "local", [], [], "")
+f(2277, "candidate of docs-mentions", "extensions", "owner", [], [], "")
+f(2278, "doc lines mentioning a changed identifier", "extensions", "owner", [], [], "")
+f(2279, "docs-mentions message (first hits and count)", "notes-text-output", "local", [], ["LIT"], "SHOWN=5")
+f(2280, "lines of a doc mentioning changed ids (fence-aware)", "extensions", "local", [], [], "")
+f(2281, "whether a doc line mentions an id as code", "extensions", "local", [], [], "")
+f(2282, "record a definition by side", "extensions", "local", [], [], "")
+f(2283, "record a parameter by side", "extensions", "local", [], [], "")
+f(2284, "identifiers whose definitions the change removed or changed", "extensions", "owner", [e("python/condor.rs:102"), e("python/public_api.rs:68")], ["DUP"], "keep(): private = leading '_' (dunders private too), unlike condor Hit::private")
+f(2285, "definitions on a Python line (text)", "extensions", "local", [e("support/pyast.rs:54")], [], "regex read of Python while the crate has a syntax-tree reader")
+f(2286, "name a non-def Python line defines", "extensions", "local", [], [], "")
+f(2287, "definitions on a JS/TS line (text)", "extensions", "local", [], [], "")
+f(2288, "identifier at the start of a text", "notes-text-output", "local", [R["isword"]], [], "")
+f(2289, "whether id is dot-qualified in a text", "extensions", "local", [], [], "")
+f(2290, "whether a parameter is used as code in a line", "extensions", "local", [], [], "")
+f(2291, "parts of a line inside or outside backticks", "notes-text-output", "local", [], [], "")
+# ---------------- kubernetes/helm/lint.rs
+f(2292, "chart-level candidate", "extensions", "local", [], [], "")
+f(2293, "candidates and notes of helm", "extensions", "owner", [], [], "")
+f(2294, "nearest chart directory holding a path", "paths-files", "copy", NEAREST, ["DUP"], "")
+f(2295, "helm lint, template and kubeconform on one chart", "extensions", "owner", TMPWRITE, ["DUP"], "writes rendered YAML and cache dir with std::fs inline")
+f(2296, "what a kubeconform resource result becomes", "extensions", "owner", [], ["DR8","LIT"], "matches kubeconform message prefixes and status strings and a '.k8s.io' group heuristic in Rust, not tool data")
+# ---------------- kubernetes/manifests.rs
+f(2297, "candidates of kube-manifests", "extensions", "owner", [], ["DR4"], "With.op has one variant (Op::Lint) bound with `let Op::Lint =`")
+f(2298, "whether a YAML file is a Kubernetes manifest", "project-facts", "copy", [R["k8spack"]], ["DUP"], "any first doc with top-level apiVersion+kind; the pack's when excludes Backstage/Tekton/Argo by kind/group list")
+# ---------------- lib.rs
+f(2299, "registry table of the crate's extensions", "extensions", "glue", [], [], "")
+# ---------------- openapi/specs.rs
+f(2300, "candidates of openapi-specs", "extensions", "owner", [], [], "")
+f(2301, "whether a file is an OpenAPI/Swagger document", "project-facts", "owner", [], ["LIT"], "HEAD_BYTES 4096; reads every listed file in breaking")
+f(2302, "openapi lint candidates on added lines", "extensions", "owner", [], [], "")
+f(2303, "candidates of a lint operation at their lines", "extensions", "local", [e("kubernetes/manifests.rs:69"), e("terraform/tflint.rs:104")], [], "ToolFinding to Candidate mapping repeated in three checks")
+f(2304, "whether a candidate is on an added line", "git-change-turn", "delegate", [R["isadded"]], [], "")
+f(2305, "oasdiff breaking candidates against the base", "extensions", "owner", [R["basetree"], e("python/whole.rs:105")], ["DUP"], "writes its own base tree of the closure under tmp")
+f(2306, "files a document $refs, now or at base", "extensions", "local", [], [], "")
+f(2307, "relative $ref targets of a document", "extensions", "local", [R["normrel"]], [], "")
+# ---------------- python/alembic/fk_index.rs
+f(2308, "candidates of alembic-fk-index", "extensions", "owner", [], [], "")
+f(2309, "foreign key columns no index leads", "extensions", "owner", [], [], "")
+f(2310, "record a foreign key column", "extensions", "local", [], [], "")
+f(2311, "what one SQLAlchemy/Alembic call says of columns", "extensions", "local", [], [], "")
+f(2312, "columns CREATE INDEX statements lead with", "extensions", "local", [], [], "")
+f(2313, "quoted strings of a text", "notes-text-output", "copy", [e("python/alembic/mod.rs:15")], ["DUP"], "keeps empty strings; quoted_ids drops them")
+f(2314, "position of the closing bracket (strings skipped)", "notes-text-output", "copy", [R["pyimports"], R["tsgroup"]], ["DUP"], "")
+f(2315, "first bracketed list of a text", "notes-text-output", "local", [], [], "")
+f(2316, "body of a top-level Python function (text)", "extensions", "copy", [e("support/pyast.rs:54")], ["DUP"], "ends the body at any column-0 line, including the inside of a triple-quoted string")
+# ---------------- python/alembic/mod.rs
+f(2317, "quoted ids of a value", "notes-text-output", "copy", [e("python/alembic/fk_index.rs:115")], ["DUP"], "drops empty strings")
+f(2318, "revision id of an Alembic revision file", "extensions", "owner", [], [], "")
+f(2319, "down_revision value of a revision file", "extensions", "owner", [], [], "")
+f(2320, "revision files a run examines", "extensions", "owner", [], [], "")
+f(2321, "head revision files", "extensions", "owner", [], [], "")
+# ---------------- python/alembic/squawk.rs
+f(2322, "candidates of squawk-alembic", "extensions", "owner", TMPWRITE, [], "")
+f(2323, "revision range a revision's upgrade covers", "extensions", "owner", [], [], "any tuple/list down_revision is taken as a merge, a one-element tuple too")
+# ---------------- python/condor.rs
+f(2324, "whether a Python name is private", "extensions", "copy", [e("python/public_api.rs:68"), e("docs/mentions.rs:183")], ["DUP"], "dunders are public here, private in public_api and docs-mentions")
+f(2325, "whether a condor finding blocks", "extensions", "owner", [], ["DR3"], "condor kind names branched in code while kinds/left_to are data")
+f(2326, "agent text of a condor finding", "notes-text-output", "local", [], [], "")
+f(2327, "file of a condor finding", "extensions", "local", [], [], "")
+f(2328, "identity of a condor finding across runs", "extensions", "local", [], [], "")
+f(2329, "line of a condor finding", "extensions", "local", [], [], "")
+f(2330, "candidates of condor", "extensions", "owner", [R["attr"]], ["DUP"], "base run + counted() re-decides attribution the engine owns for keyed runs")
+f(2331, "whether a condor finding's file is judged", "extensions", "owner", [], [], "")
+f(2332, "whether a file is a Python source or pyproject", "extensions", "local", [], [], "")
+f(2333, "shadow-file arguments of the base tree", "extensions", "owner", [e("support/mod.rs:191")], ["DUP"], "`skipped` closure copies listed_where's")
+f(2334, "condor findings of one run", "extensions", "owner", [], [], "")
+f(2335, "project's condor config (paths, exclude)", "documents-config", "owner", [R["keypath"]], ["ERR","DUP"], "dotted table walk by try_fold, not keypath; a pyproject that does not parse reads as no config")
+f(2336, "condor exclude arguments", "extensions", "owner", [R["never"], R["snapshot"]], ["DUP","INV7"], "hard-codes .git, .claude/worktrees, .forge; engine's never-sources are .forge, .git, .claude")
+f(2337, "whether a definition is in a class body (text indentation)", "extensions", "local", [e("support/pyast.rs:54")], [], "text indentation scan while pyast exists")
+f(2338, "whether a unit publishes a Python library", "project-facts", "copy", [R["library"], R["libpack"]], ["DUP","INV2"], "manage.py only at unit top; requires classifiers; pack: **/manage.py anywhere, published:pypi OR classifiers")
+f(2339, "whether a pyproject names a published project", "project-facts", "copy", [R["library"], R["libpack"]], ["DUP"], "see library()")
+# ---------------- python/drf_permissions.rs
+f(2340, "candidates of drf-permissions", "extensions", "owner", [e("python/public_api.rs:36")], ["LIT","DUP"], "`(^|/)migrations/` path literal repeated in public_api")
+f(2341, "what a DRF view lacks", "extensions", "local", [], [], "")
+f(2342, "parsed project Python files", "extensions", "local", [e("python/public_api.rs:81")], [], "")
+f(2343, "parsed tree of a path", "extensions", "local", [], [], "")
+f(2344, "settings modules Django runs with", "extensions", "owner", [], [], "")
+f(2345, "candidate settings files of an entry point", "extensions", "owner", [], [], "")
+f(2346, "module DJANGO_SETTINGS_MODULE is set to", "extensions", "local", [], [], "")
+f(2347, "files of a dotted Python module", "ecosystems", "copy", [e("python/import_linter.rs:236"), R["reach"]], ["DUP"], "")
+f(2348, "modules a settings module star-imports", "extensions", "local", [], [], "")
+f(2349, "files a `from m import *` may read", "ecosystems", "copy", [R["reachpf"], e("python/import_linter.rs:236")], ["DUP"], "absolute import matched by ends_with without a path boundary")
+f(2350, "whether settings restrict DEFAULT_PERMISSION_CLASSES", "extensions", "owner", [], [], "takes the last value in breadth-first order, not source order")
+f(2351, "DEFAULT_PERMISSION_CLASSES values a node sets", "extensions", "local", [], [], "")
+f(2352, "whether a permission value restricts", "extensions", "local", [], [], "")
+f(2353, "items of a list or tuple display", "extensions", "local", [e("support/pyast.rs:253")], [], "")
+f(2354, "what a class says of its permissions", "extensions", "local", [], [], "")
+f(2355, "project classes by name", "extensions", "local", [], [], "")
+f(2356, "whether a class is a DRF view and gets permissions", "extensions", "owner", [], ["LIT"], "DRF base class names as an inline regex")
+# ---------------- python/env_example.rs
+f(2357, "candidates of env-example-py", "extensions", "delegate", [e("support/env_template.rs:48")], [], "")
+f(2358, "fields of pydantic-settings classes (text)", "extensions", "owner", [], [], "regex read of Python while pyast exists")
+f(2359, "body lines of settings classes", "extensions", "local", [], [], "")
+f(2360, "whether a pydantic field has a default", "extensions", "local", [], [], "")
+# ---------------- python/import_linter.rs
+f(2361, "contracts of a config place as compared text", "documents-config", "local", [R["iniparse"]], [], "")
+f(2362, "text of an import chain", "notes-text-output", "local", [], [], "")
+f(2363, "agent message of a broken chain", "notes-text-output", "local", [], [], "")
+f(2364, "file a placed chain is reported in", "extensions", "local", [], [], "")
+f(2365, "files a placed chain is about", "extensions", "local", [], [], "")
+f(2366, "identity of a chain across runs", "extensions", "local", [], [], "")
+f(2367, "line of a placed chain", "extensions", "local", [], [], "")
+f(2368, "candidates of import-linter", "extensions", "owner", [R["attr"]], ["DUP"], "")
+f(2369, "lint-imports run on a tree", "extensions", "local", [], [], "")
+f(2370, "broken contracts of a report", "extensions", "local", [], [], "")
+f(2371, "no-import entries of the base tree's run", "extensions", "owner", [R["basetree"]], ["DUP"], "builds its own base tree (whole::base_tree)")
+f(2372, "candidate of a placed chain", "extensions", "local", [], [], "")
+f(2373, "chain placed at its module files", "extensions", "local", [], [], "")
+f(2374, "whether the change edited the contracts", "extensions", "owner", [], [], "")
+f(2375, "file of a dotted Python module", "ecosystems", "copy", [e("python/drf_permissions.rs:137"), R["reach"]], ["DUP"], "shortest matching path")
+f(2376, "package dependency entry without import count", "extensions", "local", [], [], "")
+f(2377, "line numbers of a link", "extensions", "local", [], [], "")
+f(2378, "broken contracts read from lint-imports' report text", "extensions", "owner", [], ["DR8","SIZE"], "prose report parsed in Rust (51 lines, state machine)")
+# ---------------- python/pinned_requirements.rs
+f(2379, "candidates of pinned-requirements", "extensions", "owner", [], [], "")
+f(2380, "whether a requirements line is unpinned", "ecosystems", "copy", [R["req"], R["reqlines"]], ["DUP"], "requirements line syntax re-read by regex; ecosystem reader owns requirement lines")
+f(2381, "how a requirements file pins its entries", "ecosystems", "copy", [R["reqlines"]], ["DUP"], "own entry filter (# and - lines) vs requirements_lines (also URLs, ' #' comments)")
+# ---------------- python/public_api.rs
+f(2382, "candidates of public-api-py", "extensions", "owner", [e("python/drf_permissions.rs:30")], ["LIT","DUP"], "`(^|/)migrations/` literal repeated")
+f(2383, "candidate of a deleted module with public names", "extensions", "local", [e("python/condor.rs:102")], ["DUP"], "public = no leading '_' (dunders private)")
+f(2384, "parsed trees of the unit's Python files", "extensions", "local", [e("python/drf_permissions.rs:78")], [], "")
+f(2385, "tree and __all__ of a module", "extensions", "local", [], [], "")
+f(2386, "literal names of __all__", "extensions", "owner", [], [], "")
+f(2387, "names __all__.append/extend adds", "extensions", "local", [], [], "")
+f(2388, "last segment of a dotted name", "extensions", "local", [e("support/pyast.rs:142")], [], "")
+f(2389, "deprecation categories and warners of the project", "extensions", "owner", [], [], "")
+f(2390, "whether a node names a deprecation category", "extensions", "local", [], [], "")
+f(2391, "whether a decorator deprecates", "extensions", "local", [], ["LIT"], "decorator names inline")
+f(2392, "whether a call warns or wraps with a deprecation", "extensions", "local", [], ["LIT"], "warn function names inline")
+f(2393, "whether a warn call's category is a deprecation", "extensions", "local", [], [], "")
+f(2394, "whether a node warns with a deprecation", "extensions", "owner", [], [], "")
+f(2395, "whether a def or class is decorated with a deprecation", "extensions", "local", [], [], "")
+f(2396, "whether a string constant below a node is a name", "extensions", "local", [], [], "")
+f(2397, "whether a module keeps a name importable with a warning", "extensions", "owner", [], [], "")
+f(2398, "value of a plain assignment to a target", "extensions", "local", [], [], "")
+f(2399, "unit's Python files", "paths-files", "delegate", [e("support/mod.rs:190")], ["NAME"], "shared helper placed in public_api, used by drf_permissions")
+# ---------------- python/pytest_settings/file.rs
+f(2400, "file of a settings place", "extensions", "local", [], [], "")
+f(2401, "whether options have a name", "extensions", "local", [], [], "")
+f(2402, "whether options turn a plugin off", "extensions", "local", [], [], "")
+f(2403, "whether a settings key is set", "extensions", "local", [], [], "")
+f(2404, "whether a setting reads as on", "documents-config", "copy", [R["truthy"]], ["DUP"], "same word set; truthy trims and accepts a bool, key_true does not trim")
+f(2405, "whether the project has a setting in one of its forms", "extensions", "local", [], [], "")
+f(2406, "tool settings from the first config place holding them", "documents-config", "owner", [], [], "")
+f(2407, "settings a config place's text holds", "documents-config", "local", [], ["ERR"], "TOML that does not parse ends the search with None (nothing done) silently")
+f(2408, "settings of a table or section as read", "documents-config", "local", [], [], "")
+f(2409, "TOML table with options added", "apply-writing", "copy", [R["tomladd"], R["tomldialect"]], ["DUP"], "")
+f(2410, "line span of an INI section", "documents-config", "copy", [R["iniadd"], R["iniparse"]], ["DUP","DR9"], "same `l.trim()==[section]` / starts_with('[') as forge-apply ini_add; second INI reader")
+f(2411, "keys of an INI section with their line spans", "documents-config", "copy", [R["iniparse"]], ["DUP","DR9"], "keys case-sensitive and col-0 only; forge-core Ini lowercases keys")
+f(2412, "settings file text with settings added", "apply-writing", "owner", [], [], "")
+f(2413, "INI text with settings added", "apply-writing", "copy", [R["iniadd"]], ["DUP"], "rewrites every line ending to LF (lines() + '\\n'), as ini_add")
+f(2414, "TOML text with settings added", "apply-writing", "copy", [R["tomladd"], R["tomldialect"], e("typescript/test_runners/edit.rs:111")], ["DUP"], "")
+# ---------------- python/pytest_settings/mod.rs
+f(2415, "setting value of a JSON value", "extensions", "local", [], [], "")
+f(2416, "text of a setting value", "extensions", "local", [], [], "")
+f(2417, "whether nothing is wanted", "extensions", "local", [], [], "")
+f(2418, "settings a plugin brings", "extensions", "local", [], [], "")
+f(2419, "names of the settings added", "extensions", "local", [], [], "")
+f(2420, "whether the project has a plugin's settings", "extensions", "local", [], [], "")
+f(2421, "whether a plugin brings settings", "extensions", "local", [], [], "")
+f(2422, "proposal of the pytest settings setup action", "extensions", "owner", [], [], "")
+f(2423, "setup response of packages and an edit", "extensions", "local", [], [], "")
+# ---------------- python/whole.rs
+f(2424, "other files a finding is about (default none)", "extensions", "local", [], [], "")
+f(2425, "whether a finding is in or about a changed file", "git-change-turn", "local", [], [], "")
+f(2426, "findings the change caused against a base run, by key", "git-change-turn", "copy", [R["attr"], R["dropseen"]], ["DUP","INV2","DR2"], "attribution against a base rerun by key is the engine's (06.83); here plus moved-code matching for deleted files")
+f(2427, "findings beyond the base's count per file and key", "git-change-turn", "copy", [R["dropseen"]], ["DUP"], "")
+f(2428, "top-most directories of roles' files", "paths-files", "local", [], [], "")
+f(2429, "tree as it was at the base, written under a directory", "git-change-turn", "copy", [R["basetree"], e("openapi/specs.rs:142")], ["DUP"], "copies only listed files + deleted; engine base tree has untracked files and environments")
+# ---------------- supply_chain/new_deps/mod.rs
+f(2430, "registry JSON document of a URL", "extensions", "local", [], [], "")
+f(2431, "lookup of a dependency on its registry", "extensions", "owner", [], [], "")
+f(2432, "whether a time is within the cooldown", "extensions", "local", [], [], "")
+f(2433, "candidates of new-deps", "extensions", "owner", [], ["KNOB"], "registry URL replaced by a data-named env var 'for the tests' that no test sets")
+f(2434, "run files of a given name, node_modules aside", "paths-files", "local", [], ["LIT"], "node_modules literal")
+f(2435, "line of the first matching line", "notes-text-output", "copy", [R["locate"]], ["DUP"], "npm caller locates a JSON key by any line containing \"name\"; locate requires `\"name\"\\s*:`")
+f(2436, "object at a key or empty", "documents-config", "local", [], [], "")
+f(2437, "whole days of seconds, half to even", "notes-text-output", "copy", [e("supply_chain/new_deps/mod.rs:199")], ["DUP"], "PyPI rounds half to even, npm half up: same cooldown, different day counts")
+f(2438, "whole days of seconds, half up", "notes-text-output", "copy", [e("supply_chain/new_deps/mod.rs:189")], ["DUP"], "")
+f(2439, "seconds since epoch of an ISO 8601 time", "other", "owner", [], ["LIT"], "86_400 inline though DAY exists; calendar code in pack code")
+f(2440, "UTC date of epoch seconds", "other", "owner", [], [], "")
+f(2441, "days since epoch of a civil date", "other", "owner", [], [], "")
+f(2442, "civil date of days since epoch", "other", "owner", [], [], "")
+# ---------------- npm.rs
+f(2443, "dependencies of a package.json", "ecosystems", "copy", [R["tsdeps"]], ["DUP"], "section list duplicates the typescript ecosystem's dependencies read")
+f(2444, "registry name and range of an npm spec", "ecosystems", "owner", [], [], "only npm spec classifier; DepVersion::Unknown documents the same specs as unreadable")
+f(2445, "registries .npmrc names (package dir, then repository)", "extensions", "owner", [], ["DOC"], "reads the repository root's .npmrc outside the unit view (support docs say never outside)")
+f(2446, "whether a name is looked up at npm's public registry", "extensions", "local", [], [], "")
+f(2447, "whether a registry URL is npm's public one", "extensions", "local", [], ["LIT"], "")
+f(2448, "facts of an npm package document", "extensions", "local", [], [], "")
+f(2449, "newest version a range allows", "ecosystems", "owner", [], ["ERR"], "an unparsable range is None, reported as 'no published version matches'")
+f(2450, "npm lookups of a change", "extensions", "owner", [], [], "")
+f(2451, "findings of npm facts", "extensions", "local", [], [], "")
+# ---------------- pypi.rs
+f(2452, "PEP 503 normal form of a name", "ecosystems", "copy", [R["pep503"]], ["DUP"], "same answer")
+f(2453, "values at a dotted key with * wildcards", "documents-config", "copy", [R["keypath"]], ["DUP"], "keypath reads a name on a list per item; at_key does not")
+f(2454, "value as a list", "documents-config", "local", [], [], "")
+f(2455, "Poetry constraint tables of a pyproject", "ecosystems", "copy", [R["poetry"]], ["DUP"], "")
+f(2456, "names a private index or non-index source serves", "ecosystems", "owner", [], ["LIT"], "source keys path/git/url/workspace inline")
+f(2457, "dependency names of a pyproject", "ecosystems", "copy", [R["pydeps"], R["poetry"], R["uv"]], ["DUP"], "keys duplicate the python/poetry/uv ecosystem data")
+f(2458, "a string or an array's strings", "documents-config", "local", [], [], "")
+f(2459, "name a PEP 508 requirement names", "ecosystems", "copy", [R["req"]], ["DUP"], "None for any '@' (URL); Requirement::parse keeps the name")
+f(2460, "facts of a PyPI project document", "extensions", "local", [], [], "")
+f(2461, "PyPI lookups of a change", "extensions", "owner", [], [], "")
+f(2462, "findings of PyPI facts", "extensions", "local", [], [], "")
+# ---------------- support/env_template.rs
+f(2463, "candidates of env-example checks", "extensions", "owner", [], [], "")
+f(2464, "templates of the nearest directory holding one", "paths-files", "copy", NEAREST, ["DUP"], "")
+f(2465, "fields a template leaves out", "extensions", "local", [], [], "")
+# ---------------- support/mod.rs
+f(2466, "response of an extension's failure", "report-status", "owner", [R["locks"]], ["DUP"], "tool Skipped -> ran+note; engine function maps ToolAnswer::Skipped to ActionResponse::skipped")
+f(2467, "check response of a check's code", "extensions", "glue", [], [], "")
+f(2468, "setup response of a setup action's code", "extensions", "glue", [], [], "")
+f(2469, "call of a check with its views", "extensions", "glue", [], [], "")
+f(2470, "unit view of a call", "extensions", "local", [], [], "")
+f(2471, "run files of a call", "extensions", "delegate", [], [], "")
+f(2472, "change of a call", "git-change-turn", "delegate", [], [], "")
+f(2473, "whether a path is changed", "git-change-turn", "delegate", [R["sdkischanged"]], [], "")
+f(2474, "text of a unit file now", "paths-files", "delegate", [R["sdkread"]], [], "")
+f(2475, "text of a file at the base", "git-change-turn", "copy", [R["fnbase"], R["sdkbasecopy"]], ["DUP"], "unchanged file: current text here, None in forge-check functions' base()")
+f(2476, "added lines of a file", "git-change-turn", "delegate", [R["isadded"]], [], "")
+f(2477, "removed lines of a file", "git-change-turn", "delegate", [R["removed"]], [], "")
+f(2478, "change required by a change-only check", "git-change-turn", "local", [], [], "")
+f(2479, "unit's listed files kept and outside skipped dirs", "paths-files", "owner", [e("python/condor.rs:212")], ["DUP"], "")
+f(2480, "base view of a call", "git-change-turn", "local", [], [], "")
+f(2481, "files of a declared role", "units-placement", "delegate", [R["sdkrole"]], [], "")
+f(2482, "whether a file is of a declared role", "units-placement", "local", [], [], "")
+f(2483, "declared data read as a type", "extensions", "delegate", [], [], "")
+f(2484, "action's with read as a type", "extensions", "delegate", [], [], "")
+f(2485, "rule severity of a call", "extensions", "delegate", [], [], "")
+f(2486, "candidate at a line of a file", "notes-text-output", "owner", [], [], "")
+f(2487, "candidate about a file", "notes-text-output", "owner", [], [], "")
+f(2488, "candidate at a location", "notes-text-output", "owner", [], [], "")
+f(2489, "note of a kind", "notes-text-output", "owner", [], [], "")
+f(2490, "call of a setup action", "extensions", "glue", [], [], "")
+f(2491, "unit view of a setup", "extensions", "local", [], [], "")
+f(2492, "text of a unit file (setup)", "paths-files", "delegate", [R["sdkread"]], [], "")
+f(2493, "setup action value read as a type", "extensions", "delegate", [], [], "")
+f(2494, "declared data read as a type (setup)", "extensions", "delegate", [], [], "")
+f(2495, "unit's dependencies of an ecosystem", "ecosystems", "delegate", [], [], "")
+f(2496, "whether the unit declares a dependency", "ecosystems", "delegate", [R["depsdeclares"]], [], "")
+# ---------------- support/pyast.rs
+f(2497, "syntax tree of a Python module", "extensions", "owner", [], [], "")
+f(2498, "1-based line of a node", "extensions", "local", [], [], "")
+f(2499, "named nodes below a node breadth first", "extensions", "owner", [], [], "")
+f(2500, "statement of a body as Python sees it", "extensions", "local", [], ["VIS"], "pub(crate) but used only in pyast")
+f(2501, "statements of a module or body", "extensions", "owner", [], [], "")
+f(2502, "whether a node is a function definition", "extensions", "local", [], [], "")
+f(2503, "whether a node is a class definition", "extensions", "local", [], [], "")
+f(2504, "whether a definition is async", "extensions", "local", [], [], "")
+f(2505, "name of a definition", "extensions", "local", [], [], "")
+f(2506, "decorator expressions of a definition", "extensions", "local", [], [], "")
+f(2507, "node as an assignment", "extensions", "owner", [], ["DR4"], "Assign.aug bool")
+f(2508, "identifier's name", "extensions", "local", [], [], "")
+f(2509, "dotted name of a name chain", "extensions", "local", [], [], "")
+f(2510, "last name of an expression", "extensions", "local", [e("python/public_api.rs:135")], [], "")
+f(2511, "positional and keyword arguments of a call", "extensions", "local", [], [], "")
+f(2512, "positional bases of a class", "extensions", "local", [], [], "")
+f(2513, "value of a string constant", "extensions", "owner", [], [], "")
+f(2514, "value of one string literal", "extensions", "local", [], [], "")
+f(2515, "the one node of an iterator", "extensions", "local", [], [], "")
+f(2516, "Python escape sequences decoded", "extensions", "local", [], [], "")
+f(2517, "items of a list, tuple or set display", "extensions", "local", [], [], "")
+f(2518, "string items of a display", "extensions", "local", [], [], "")
+# ---------------- support/text.rs
+f(2519, "whether a char is part of an identifier", "notes-text-output", "copy", [R["isword"], R["hasword"]], ["DUP"], "includes '$'; forge-check related::has_word does not")
+f(2520, "offsets of a whole word in a text", "notes-text-output", "copy", [R["hasword"]], ["DUP"], "")
+f(2521, "whether a whole word occurs in a text", "notes-text-output", "copy", [R["hasword"]], ["DUP"], "'$foo' holds 'foo' for forge-check, not here")
+f(2522, "1-based line number of an index", "notes-text-output", "copy", LINENO + [e("supply_chain/new_deps/mod.rs:176")], ["DUP"], "")
+f(2523, "list joined for a person (a, b and c)", "notes-text-output", "owner", [], [], "")
+# ---------------- support/tools.rs
+f(2524, "findings of a declared tool operation with a reader", "tool-run", "delegate", [R["sdktools"]], [], "")
+f(2525, "output of a declared tool operation without a reader", "tool-run", "delegate", [R["sdktools"]], [], "")
+# ---------------- terraform/tflint.rs
+f(2526, "template filled with a ruleset's name, provider, version", "extensions", "local", [R["templatefill"]], [], "")
+f(2527, "candidates of tflint", "extensions", "owner", TMPWRITE, ["DUP"], "plugin layout by symlink and config file written inline with std::fs")
+f(2528, "lock files of directories or nearest ancestors", "paths-files", "copy", NEAREST, ["DUP"], "")
+f(2529, "rulesets a lock file lists", "extensions", "owner", [], [], "")
+f(2530, "directory and parents created", "paths-files", "copy", TMPWRITE, ["DUP"], "the only named helper of six create_dir_all+map_err copies")
+# ---------------- typescript/env_example.rs
+f(2531, "candidates of env-example-ts", "extensions", "delegate", [e("support/env_template.rs:48")], [], "")
+f(2532, "keys of a Zod env schema (text)", "extensions", "owner", [], [], "")
+# ---------------- typescript/prisma_drops.rs
+f(2533, "candidates of prisma-drops", "extensions", "owner", [], [], "")
+f(2534, "report a drop of a reported migration", "extensions", "local", [], [], "")
+f(2535, "statements of one migration read", "extensions", "local", [], [], "")
+f(2536, "what one SQL statement does to tables", "extensions", "local", [], [], "")
+f(2537, "what an ALTER TABLE does to columns", "extensions", "local", [], ["SIZE"], "49 lines")
+f(2538, "SQL statements of a migration, comments out", "extensions", "owner", [], [], "only SQL statement splitter")
+f(2539, "part of a line outside SQL comments", "extensions", "local", [], [], "")
+f(2540, "identifier without quotes", "extensions", "local", [], [], "")
+f(2541, "name after a prefix", "extensions", "local", [], [], "")
+f(2542, "column names of a CREATE TABLE", "extensions", "local", [], [], "")
+# ---------------- typescript/public_api.rs
+f(2543, "candidates of public-api-ts", "extensions", "owner", [], ["ERR"], "package.json that does not parse: no findings silently; base that does not parse falls back to now")
+f(2544, "whether an export aliases another", "extensions", "local", [], [], "")
+f(2545, "whether a unit file exists", "paths-files", "delegate", [], [], "")
+f(2546, "text of a file now or at base", "git-change-turn", "delegate", [e("support/mod.rs:149")], [], "")
+f(2547, "source files of a package's entry points", "extensions", "owner", [], [], "")
+f(2548, "string targets of an exports value", "extensions", "local", [], [], "")
+f(2549, "module a relative specifier names", "ecosystems", "owner", STEMS, ["DUP"], "strips only .js/.jsx/.mjs/.cjs: `./impl.ts` resolves to nothing")
+f(2550, "exports of a module", "extensions", "owner", [], [], "")
+f(2551, "whether an export carries @deprecated", "extensions", "local", [], [], "")
+f(2552, "whether a JSDoc before an offset has @deprecated", "extensions", "local", [], [], "")
+f(2553, "export added once", "extensions", "local", [], [], "")
+f(2554, "source files a built entry point may come from", "ecosystems", "copy", STEMS, ["DUP","LIT"], "build dir names inline")
+f(2555, "export at an offset", "extensions", "local", [], [], "")
+f(2556, "declared exports of a module", "extensions", "local", [], [], "")
+f(2557, "default exports of a module", "extensions", "local", [], [], "")
+f(2558, "listed exports of a module", "extensions", "local", [], [], "")
+f(2559, "namespace re-exports of a module", "extensions", "local", [], [], "")
+f(2560, "0-based line of a byte offset", "notes-text-output", "copy", [e("python/alembic/fk_index.rs:37"), R["locate"]], ["DUP"], "")
+f(2561, "JS text with comments blanked", "extensions", "owner", [], [], "")
+# ---------------- typescript/snapshot_stale.rs
+f(2562, "candidates of snapshot-stale", "extensions", "owner", [], ["LIT"], "snapshot path regex inline")
+f(2563, "sources a snapshot test imports", "extensions", "local", [], ["DUP"], "two near-identical regexes `uses` / `uses_files`")
+f(2564, "module path without its extension", "ecosystems", "copy", STEMS, ["DUP"], "")
+f(2565, "whether added lines hold an output value", "extensions", "owner", [R["isadded"]], ["DUP"], "added-line test re-implemented on LineRange instead of Change::is_added")
+# ---------------- typescript/test_runners/edit.rs
+f(2566, "load of an optional setup file", "extensions", "local", [], [], "")
+f(2567, "order kept where already set", "extensions", "local", [], [], "")
+f(2568, "runner config edit by kind", "apply-writing", "owner", [], [], "")
+f(2569, "code member of a dotted key path", "apply-writing", "local", [], [], "")
+f(2570, "members to add and what they do", "apply-writing", "local", [], [], "")
+f(2571, "JS config code edit (text)", "apply-writing", "copy", ["crates/forge-tools/src/config/dialect.rs:1"], ["DUP","DR9"], "edits code by regex on text; dialects say syntax tree, never text search")
+f(2572, "TOML runner config edit", "apply-writing", "copy", [R["tomladd"], R["tomldialect"], e("python/pytest_settings/file.rs:268")], ["DUP"], "")
+f(2573, "JSON runner config edit", "apply-writing", "copy", [R["jsonset"], R["jsonappend"], R["jsondialect"]], ["DUP","SIZE"], "strict JSON; JsonDoc reads JSONC; 49 lines")
+f(2574, "JSON text with keys and a first item inserted", "apply-writing", "copy", [R["jsonset"], R["jsonappend"]], ["DUP"], "locates keys by a text regex that must match once")
+f(2575, "JSON string literal", "apply-writing", "local", [], [], "")
+f(2576, "end of the single match of a pattern", "apply-writing", "local", [], [], "")
+f(2577, "members inserted after an opening bracket", "apply-writing", "copy", [R["jsonappend"]], ["DUP"], "JsonDoc::insert_child appends formatted children")
+# ---------------- typescript/test_runners/mod.rs
+f(2578, "proposal of the test-runners setup action", "extensions", "owner", [], [], "")
+f(2579, "words of a planned runner edit", "notes-text-output", "local", [], [], "")
+f(2580, "planned edit of a runner's config", "extensions", "owner", [], ["DR4"], "Runner.create bool")
+f(2581, "first existing config of a runner", "paths-files", "local", [], [], "reads each file to test existence")
+f(2582, "version of a package the project runs", "ecosystems", "owner", [R["npmlowest"]], ["LIT"], "node_modules/<name>/package.json path inline")
+f(2583, "whether a version is in a range", "ecosystems", "delegate", [], [], "")
+
+# ---------------- types
+T = []
+def t(name, path, concept, family, kind, same=(), note=""):
+    p, l = path.rsplit(":", 1)
+    T.append(dict(type=name, file=e(p), line=int(l), concept=concept, family=family, kind=kind, same_as=list(same), note=note[:200]))
+
+t("check!", "lib.rs:68", "check fn as the registry takes it", "extensions", "glue")
+t("regex!", "support/mod.rs:24", "regex compiled once", "notes-text-output", "owner", ["crates/forge-ecosystems/src/python/mod.rs:49"], "other crates write LazyLock<Regex> by hand")
+t("COMPOSE", "docker/compose/advice.rs:16", "role of compose files", "extensions", "local")
+t("Use", "docker/compose/advice.rs:20", "whether a language's tests use Testcontainers", "extensions", "local")
+t("DATA", "docker/compose/services.rs:17", "data name compose-services", "extensions", "local")
+t("Data", "docker/compose/services.rs:22", "compose-services data schema", "extensions", "owner")
+t("Compose", "docker/compose/services.rs:35", "Compose default files", "extensions", "local")
+t("Image", "docker/compose/services.rs:45", "image of a testcontainers module", "extensions", "local")
+t("Testcontainers", "docker/compose/services.rs:83", "testcontainers modules and languages", "extensions", "local")
+t("TestLanguage", "docker/compose/services.rs:95", "language whose tests use Testcontainers", "extensions", "local", [], "by_line: bool (DR4)")
+t("ComposeService", "docker/compose/services.rs:133", "third-party compose service", "extensions", "local")
+t("Settings", "docker/compose/services.rs:143", "docker/compose pack settings", "extensions", "local", [], "no deny_unknown_fields: a misspelt setting is ignored")
+t("Value", "docker/compose/setup.rs:20", "compose-services action value", "extensions", "local", [], "name shadows serde_json::Value")
+t("Modules", "docker/compose/setup.rs:32", "how modules become packages", "extensions", "local", [], "extras and package Options both settable (DR5)")
+t("DATA", "docker/nonroot.rs:13", "data name docker", "extensions", "local")
+t("DOCKERFILE", "docker/nonroot.rs:16", "role of Dockerfiles", "extensions", "local")
+t("MAX_HOPS", "docker/nonroot.rs:19", "stage links followed", "extensions", "local", [], "LIT")
+t("DockerData", "docker/nonroot.rs:24", "docker data schema", "extensions", "owner")
+t("Stage", "docker/nonroot.rs:30", "Dockerfile build stage", "documents-config", "copy", [R["records"]])
+t("DATA", "docs/mentions.rs:17", "data name docs-mentions", "extensions", "local")
+t("TESTS", "docs/mentions.rs:20", "role test-files", "extensions", "copy", [e("python/drf_permissions.rs:23"), e("python/public_api.rs:20"), e("typescript/public_api.rs:15")])
+t("DOCS", "docs/mentions.rs:23", "role docs", "extensions", "local")
+t("SHOWN", "docs/mentions.rs:26", "mentions listed", "extensions", "local", [], "LIT")
+t("MIN_LEN", "docs/mentions.rs:29", "shortest identifier looked for", "extensions", "local", [], "LIT")
+t("Data", "docs/mentions.rs:34", "docs-mentions data schema", "extensions", "owner")
+t("Lang", "docs/mentions.rs:42", "language of a changed file", "extensions", "local")
+t("Side", "docs/mentions.rs:71", "side of a change", "git-change-turn", "local")
+t("ChangedIds", "docs/mentions.rs:136", "changed identifiers", "extensions", "local")
+t("Defs", "docs/mentions.rs:154", "definitions by side", "extensions", "local")
+t("CHARTS", "kubernetes/helm/lint.rs:14", "role helm-charts", "extensions", "copy", [e("kubernetes/manifests.rs:20")])
+t("HELM", "kubernetes/helm/lint.rs:17", "tool id helm", "extensions", "local")
+t("KUBECONFORM", "kubernetes/helm/lint.rs:18", "tool id kubeconform", "extensions", "local")
+t("Found", "kubernetes/helm/lint.rs:22", "candidates and notes of charts", "extensions", "local")
+t("KUBE_LINTER", "kubernetes/manifests.rs:17", "tool id kube-linter", "extensions", "local")
+t("CHARTS", "kubernetes/manifests.rs:20", "role helm-charts", "extensions", "copy", [e("kubernetes/helm/lint.rs:14")])
+t("TEMPLATES", "kubernetes/manifests.rs:21", "role helm-templates", "extensions", "local")
+t("With", "kubernetes/manifests.rs:26", "kube-manifests with", "extensions", "local")
+t("Op", "kubernetes/manifests.rs:36", "kube-linter operation", "extensions", "local", [], "single variant: a with key that cannot vary")
+t("REDOCLY", "openapi/specs.rs:23", "tool id redocly", "extensions", "local")
+t("SPECTRAL", "openapi/specs.rs:24", "tool id spectral", "extensions", "local")
+t("OASDIFF", "openapi/specs.rs:25", "tool id oasdiff", "extensions", "local")
+t("REDOCLY_CONFIG", "openapi/specs.rs:28", "redocly config file", "extensions", "local", [], "tool config place known in code, not the tool file")
+t("SPECTRAL_RULESETS", "openapi/specs.rs:29", "spectral ruleset files", "extensions", "local", [], "tool config places known in code, not the tool file")
+t("HEAD_BYTES", "openapi/specs.rs:32", "bytes searched for the OpenAPI version", "extensions", "local", [], "LIT")
+t("With", "openapi/specs.rs:37", "openapi-specs with", "extensions", "local")
+t("Check", "openapi/specs.rs:45", "openapi check kind", "extensions", "local")
+t("Columns", "python/alembic/fk_index.rs:57", "foreign key and covered columns", "extensions", "local")
+t("Strings", "python/alembic/fk_index.rs:107", "which quoted strings", "extensions", "local")
+t("MIGRATIONS", "python/alembic/mod.rs:12", "role alembic-migrations", "extensions", "local")
+t("DATA", "python/alembic/squawk.rs:16", "data name squawk", "extensions", "local")
+t("ALEMBIC", "python/alembic/squawk.rs:19", "tool id alembic", "extensions", "local")
+t("SQUAWK", "python/alembic/squawk.rs:20", "tool id squawk", "extensions", "local")
+t("SquawkData", "python/alembic/squawk.rs:25", "squawk data schema", "extensions", "owner", [], "field never read (expect dead_code): schema only")
+t("With", "python/alembic/squawk.rs:37", "squawk-alembic with", "extensions", "local")
+t("Revisions", "python/alembic/squawk.rs:46", "which revisions are linted", "extensions", "local")
+t("DATA", "python/condor.rs:37", "data name condor", "extensions", "local")
+t("CONDOR", "python/condor.rs:40", "tool id condor", "extensions", "local")
+t("UNUSED_HINT", "python/condor.rs:43", "agent hint for unused code", "notes-text-output", "local")
+t("CondorData", "python/condor.rs:48", "condor data schema", "extensions", "owner")
+t("LeftTo", "python/condor.rs:64", "kinds another rule reports", "extensions", "local")
+t("Use", "python/condor.rs:73", "application or library", "project-facts", "copy", [R["library"]])
+t("Nesting", "python/condor.rs:82", "class nesting", "extensions", "local")
+t("Hit", "python/condor.rs:91", "condor finding", "extensions", "local")
+t("Config", "python/condor.rs:253", "project condor config", "documents-config", "local")
+t("TEST_FILES", "python/drf_permissions.rs:23", "role test-files", "extensions", "copy", [e("docs/mentions.rs:20")])
+t("HINT", "python/drf_permissions.rs:26", "drf hint text", "notes-text-output", "local")
+t("OPEN", "python/drf_permissions.rs:60", "drf open-view text", "notes-text-output", "local")
+t("Parsed", "python/drf_permissions.rs:72", "parsed project files", "extensions", "local")
+t("Resolved", "python/drf_permissions.rs:224", "DRF view resolution", "extensions", "local", [], "two bools (DR4)")
+t("Classes", "python/drf_permissions.rs:243", "project classes by name", "extensions", "local")
+t("SETTINGS", "python/env_example.rs:15", "pydantic-settings reader", "extensions", "local")
+t("BodyLine", "python/env_example.rs:18", "settings class body line", "extensions", "local")
+t("TOOL", "python/import_linter.rs:20", "tool id lint-imports", "extensions", "local")
+t("TOOL_CACHES", "python/import_linter.rs:23", "role tool-caches", "extensions", "copy", ["crates/forge-check/src/run/base.rs:115"], "engine's base tree leaves tool caches out by RoleMarker::ToolCache")
+t("EXIT_KEPT", "python/import_linter.rs:26", "lint-imports exit kept", "tool-run", "local", [], "exit codes belong in the tool file")
+t("EXIT_BROKEN", "python/import_linter.rs:27", "lint-imports exit broken", "tool-run", "local", [], "exit codes belong in the tool file")
+t("Link", "python/import_linter.rs:48", "import of a chain", "extensions", "local")
+t("Chain", "python/import_linter.rs:56", "import chain breaking a contract", "extensions", "local")
+t("Broken", "python/import_linter.rs:87", "broken contracts", "extensions", "local")
+t("PlacedChain", "python/import_linter.rs:95", "chain with its files", "extensions", "local")
+t("Pinning", "python/pinned_requirements.rs:44", "how a requirements file pins", "ecosystems", "local")
+t("TEST_FILES", "python/public_api.rs:20", "role test-files", "extensions", "copy", [e("docs/mentions.rs:20")])
+t("MAJOR", "python/public_api.rs:23", "major-version hint text", "notes-text-output", "copy", [e("typescript/public_api.rs:18")])
+t("CATEGORIES", "python/public_api.rs:26", "deprecation warning classes", "extensions", "local")
+t("Index", "python/public_api.rs:140", "what warns in the project", "extensions", "local")
+t("HOOKS", "python/public_api.rs:220", "class creation hooks", "extensions", "local")
+t("SettingsFile", "python/pytest_settings/file.rs:14", "file holding tool settings", "documents-config", "local")
+t("TomlForm", "python/pytest_settings/file.rs:25", "how a TOML table holds settings", "documents-config", "local")
+t("Settings", "python/pytest_settings/file.rs:44", "tool settings as the project has them", "documents-config", "local")
+t("ECOSYSTEM", "python/pytest_settings/mod.rs:24", "ecosystem pypi", "extensions", "local")
+t("SettingsValue", "python/pytest_settings/mod.rs:28", "pytest settings action value", "extensions", "local")
+t("Layout", "python/pytest_settings/mod.rs:49", "how a tool keeps settings", "extensions", "local")
+t("PluginOff", "python/pytest_settings/mod.rs:60", "option switching a plugin off", "extensions", "local")
+t("Plugin", "python/pytest_settings/mod.rs:69", "plugin offered", "extensions", "local")
+t("Strict", "python/pytest_settings/mod.rs:91", "setting in several forms", "extensions", "local")
+t("Forms", "python/pytest_settings/mod.rs:101", "forms of a setting", "extensions", "local")
+t("Setting", "python/pytest_settings/mod.rs:112", "setting value added", "extensions", "local")
+t("Want", "python/pytest_settings/mod.rs:132", "settings to add", "extensions", "local")
+t("Brings", "python/pytest_settings/mod.rs:177", "whether a plugin brings settings", "extensions", "local")
+t("Located", "python/whole.rs:20", "finding as base attribution sees it", "git-change-turn", "copy", [R["attr"]])
+t("DATA", "supply_chain/new_deps/mod.rs:31", "data name new-deps", "extensions", "local")
+t("BODY_LIMIT", "supply_chain/new_deps/mod.rs:34", "largest registry document", "extensions", "local", [], "LIT")
+t("DAY", "supply_chain/new_deps/mod.rs:37", "seconds in a day", "other", "local", [], "86_400 repeated inline at :210")
+t("Data", "supply_chain/new_deps/mod.rs:42", "new-deps data schema", "extensions", "owner")
+t("RegistryData", "supply_chain/new_deps/mod.rs:50", "registry URL and replacing env var", "extensions", "local", [], "env: KNOB documented for tests")
+t("Ecosystem", "supply_chain/new_deps/mod.rs:62", "ecosystem asked", "extensions", "local")
+t("With", "supply_chain/new_deps/mod.rs:70", "new-deps with", "extensions", "local")
+t("Lookup", "supply_chain/new_deps/mod.rs:79", "registry lookup result", "extensions", "local")
+t("Run", "supply_chain/new_deps/mod.rs:87", "lookup run state", "extensions", "local")
+t("NPM_SECTIONS", "supply_chain/new_deps/npm.rs:12", "package.json dependency sections", "ecosystems", "copy", [R["tsdeps"]])
+t("NpmRegistries", "supply_chain/new_deps/npm.rs:53", "registries .npmrc names", "extensions", "local")
+t("NpmFacts", "supply_chain/new_deps/npm.rs:98", "npm package facts", "extensions", "local")
+t("REQUIREMENT_KEYS", "supply_chain/new_deps/pypi.rs:11", "pyproject requirement keys", "ecosystems", "copy", [R["pydeps"], R["uv"]])
+t("CONSTRAINT_KEYS", "supply_chain/new_deps/pypi.rs:15", "pyproject Poetry constraint keys", "ecosystems", "copy", [R["poetry"]])
+t("NOT_PACKAGES", "supply_chain/new_deps/pypi.rs:19", "constraint names that are no package", "ecosystems", "copy", [R["poetry"]], "poetry ecosystem's skip: [python]")
+t("PypiFacts", "supply_chain/new_deps/pypi.rs:134", "PyPI project facts", "extensions", "local")
+t("TEMPLATES", "support/env_template.rs:14", "role env-template", "extensions", "local")
+t("Default", "support/env_template.rs:18", "whether a settings field has a default", "extensions", "local", [], "NAME: shadows the prelude Default trait where imported")
+t("Field", "support/env_template.rs:27", "settings field", "extensions", "local")
+t("Settings", "support/env_template.rs:39", "language settings reader", "extensions", "local")
+t("ExtError", "support/mod.rs:36", "extension failures", "extensions", "owner")
+t("Answer", "support/mod.rs:84", "check code result", "extensions", "local")
+t("Call", "support/mod.rs:100", "one check call", "extensions", "owner")
+t("Setup", "support/mod.rs:251", "one setup action call", "extensions", "owner")
+t("Root", "support/pyast.rs:12", "parsed Python module", "extensions", "local")
+t("N", "support/pyast.rs:14", "Python node", "extensions", "local")
+t("Assign", "support/pyast.rs:95", "assignment statement", "extensions", "local", [], "aug: bool (DR4)")
+t("Args", "support/pyast.rs:153", "call arguments", "extensions", "local")
+t("DATA", "terraform/tflint.rs:21", "data name tflint", "extensions", "local")
+t("TFLINT", "terraform/tflint.rs:24", "tool id tflint", "extensions", "local")
+t("LOCK", "terraform/tflint.rs:27", "Terraform lock file name", "extensions", "local")
+t("TflintData", "terraform/tflint.rs:32", "tflint data schema", "extensions", "owner")
+t("Plugin", "terraform/tflint.rs:47", "tflint plugin layout", "extensions", "local")
+t("Ruleset", "terraform/tflint.rs:55", "ruleset in use", "extensions", "local")
+t("SETTINGS", "typescript/env_example.rs:13", "Zod env reader", "extensions", "local")
+t("MIGRATION_SQL", "typescript/prisma_drops.rs:15", "role prisma-migration-sql", "extensions", "local")
+t("Cols", "typescript/prisma_drops.rs:18", "table columns", "extensions", "local")
+t("Target", "typescript/prisma_drops.rs:22", "reported or history migration", "extensions", "local")
+t("Dropped", "typescript/prisma_drops.rs:30", "table dropped for redefinition", "extensions", "local")
+t("Reader", "typescript/prisma_drops.rs:50", "migration reader state", "extensions", "local")
+t("Statement", "typescript/prisma_drops.rs:56", "SQL statement", "extensions", "local")
+t("File", "typescript/prisma_drops.rs:63", "migration file being read", "extensions", "local")
+t("TEST_FILES", "typescript/public_api.rs:15", "role test-files", "extensions", "copy", [e("docs/mentions.rs:20")])
+t("MAJOR", "typescript/public_api.rs:18", "major-version hint text", "notes-text-output", "copy", [e("python/public_api.rs:23")])
+t("SOURCE", "typescript/public_api.rs:21", "JS/TS source extensions", "ecosystems", "copy", ["crates/forge-ecosystems/src/typescript/types.rs:293"], "no .cjs here; forge-ecosystems list has it")
+t("When", "typescript/public_api.rs:63", "now or base", "git-change-turn", "local")
+t("Export", "typescript/public_api.rs:73", "exported name", "extensions", "local")
+t("Js", "typescript/public_api.rs:90", "package modules reader", "extensions", "local")
+t("Module", "typescript/public_api.rs:220", "module text", "extensions", "local")
+t("HINT", "typescript/snapshot_stale.rs:16", "snapshot hint text", "notes-text-output", "local")
+t("MAX_SHOWN", "typescript/snapshot_stale.rs:19", "stale files shown", "extensions", "local", [], "LIT")
+t("TESTS", "typescript/snapshot_stale.rs:22", "role js-test-files", "extensions", "local")
+t("TYPE_CONTEXT", "typescript/snapshot_stale.rs:25", "type-only syntax kinds", "extensions", "local")
+t("Load", "typescript/test_runners/edit.rs:11", "whether an edit loads the setup file", "extensions", "local")
+t("Order", "typescript/test_runners/edit.rs:20", "whether an edit shuffles", "extensions", "local")
+t("RunnerEdit", "typescript/test_runners/edit.rs:29", "runner config edit", "apply-writing", "local")
+t("RunnersValue", "typescript/test_runners/mod.rs:28", "test-runners action value", "extensions", "local")
+t("Network", "typescript/test_runners/mod.rs:41", "setup file package", "extensions", "local")
+t("Package", "typescript/test_runners/mod.rs:49", "package and spec", "extensions", "local")
+t("Runner", "typescript/test_runners/mod.rs:57", "test runner", "extensions", "local", [], "create: bool (DR4)")
+t("Edits", "typescript/test_runners/mod.rs:77", "where settings go per config kind", "extensions", "local", [], "Options by config kind (DR5)")
+t("SetupFile", "typescript/test_runners/mod.rs:94", "setup file and its name", "extensions", "local")
+t("RunnerVersion", "typescript/test_runners/mod.rs:102", "runner versions", "extensions", "local")
+t("Texts", "typescript/test_runners/mod.rs:110", "words of settings", "extensions", "local")
+t("Planned", "typescript/test_runners/mod.rs:145", "planned runner edit", "extensions", "local")
+
+rows = list(csv.reader(open(sys.argv[1]), delimiter="\t"))[1:]
+out = open(sys.argv[2], "w")
+missing = []
+for r in rows:
+    i = int(r[0])
+    d = F.get(i)
+    if d is None:
+        missing.append(i); continue
+    out.write(json.dumps(dict(id=i, label=r[4], file=r[1], line=int(r[2]), **d)) + "\n")
+for x in T:
+    out.write(json.dumps(x) + "\n")
+print("missing", missing, "extra", sorted(set(F) - {int(r[0]) for r in rows}), "types", len(T))

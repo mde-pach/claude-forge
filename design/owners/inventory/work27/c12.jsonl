@@ -1,0 +1,54 @@
+{"item": "12.1", "concept": "release assets", "family": "spec", "topic": "docs-ci", "same_as": ["12.31"], "note": ""}
+{"item": "12.2", "concept": "release version from the workspace", "family": "spec", "topic": "docs-ci", "same_as": ["12.17"], "note": ""}
+{"item": "12.3", "concept": "static Linux binaries", "family": "spec", "topic": "docs-ci", "same_as": [], "note": ""}
+{"item": "12.4", "concept": "platforms built from source", "family": "spec", "topic": "docs-ci", "same_as": ["12.9", "12.38"], "note": ""}
+{"item": "12.5", "concept": "two program names in an install", "family": "spec", "topic": "docs-ci", "same_as": ["11.34"], "note": ""}
+{"item": "12.6", "concept": "Claude Code minimum version", "family": "spec", "topic": "cli-composition", "same_as": ["11.31"], "note": ""}
+{"item": "12.7", "concept": "git required", "family": "spec", "topic": "cli-composition", "same_as": ["11.36"], "note": ""}
+{"item": "12.53", "concept": "minimum supported Rust version", "family": "spec", "topic": "docs-ci", "same_as": [], "note": "Cargo.toml rust-version 1.89; README says it is tested in the crate that owns it, against INV8"}
+{"item": "12.8", "concept": "install.sh version", "family": "spec", "topic": "docs-ci", "same_as": [], "note": ""}
+{"item": "12.9", "concept": "install.sh platform", "family": "spec", "topic": "docs-ci", "same_as": ["12.4"], "note": ""}
+{"item": "12.10", "concept": "install.sh download source", "family": "spec", "topic": "docs-ci", "same_as": ["12.31", "12.35"], "note": ""}
+{"item": "12.11", "concept": "install.sh checksum", "family": "spec", "topic": "docs-ci", "same_as": ["12.31"], "note": ""}
+{"item": "12.12", "concept": "install.sh placement and forge symlink", "family": "spec", "topic": "docs-ci", "same_as": ["12.19"], "note": ""}
+{"item": "12.13", "concept": "install.sh PATH warning", "family": "spec", "topic": "docs-ci", "same_as": [], "note": ""}
+{"item": "12.14", "concept": "install.sh output prefix", "family": "spec", "topic": "docs-ci", "same_as": ["11.13"], "note": "`claude-forge: ` vs Forge's `forge: `"}
+{"item": "12.15", "concept": "npm package", "family": "spec", "topic": "docs-ci", "same_as": ["12.16"], "note": ""}
+{"item": "12.16", "concept": "npm without platform package", "family": "spec", "topic": "docs-ci", "same_as": ["12.15"], "note": ""}
+{"item": "12.17", "concept": "npm dist tags", "family": "spec", "topic": "docs-ci", "same_as": ["12.2"], "note": ""}
+{"item": "12.18", "concept": "PyPI wheels", "family": "spec", "topic": "docs-ci", "same_as": [], "note": ""}
+{"item": "12.19", "concept": "install marker written by packages", "family": "spec", "topic": "state-cache", "same_as": ["12.12", "12.38"], "note": ""}
+{"item": "12.20", "concept": "repository found by the launcher", "family": "spec", "topic": "cli-composition", "same_as": ["12.52"], "note": "same rule as 09 'Project of a call' (lock else yaml up to git root)"}
+{"item": "12.21", "concept": "launcher reads the lock's first key", "family": "spec", "topic": "cli-composition", "same_as": [], "note": ""}
+{"item": "12.22", "concept": "lock pins the running version", "family": "spec", "topic": "cli-composition", "same_as": ["12.23"], "note": ""}
+{"item": "12.23", "concept": "launcher execs the pinned binary", "family": "spec", "topic": "cli-composition", "same_as": ["12.22"], "note": ""}
+{"item": "12.24", "concept": "launched binary never relaunches", "family": "spec", "topic": "cli-composition", "same_as": [], "note": ""}
+{"item": "12.25", "concept": "pinned version not cached", "family": "spec", "topic": "cli-composition", "same_as": ["12.26", "06.96"], "note": ""}
+{"item": "12.26", "concept": "installed-instead note", "family": "spec", "topic": "notes-text-output", "same_as": ["09.30"], "note": ""}
+{"item": "12.27", "concept": "cached binary with wrong version", "family": "spec", "topic": "notes-text-output", "same_as": [], "note": ""}
+{"item": "12.28", "concept": "cached binary that cannot start", "family": "spec", "topic": "notes-text-output", "same_as": [], "note": ""}
+{"item": "12.29", "concept": "unreadable lock in the launcher", "family": "spec", "topic": "notes-text-output", "same_as": ["10.55"], "note": ""}
+{"item": "12.30", "concept": "user lock pins nothing", "family": "spec", "topic": "cli-composition", "same_as": ["10.72", "12.51"], "note": "restates 10.72"}
+{"item": "12.50", "concept": "self commands never launched", "family": "spec", "topic": "cli-composition", "same_as": ["11.35"], "note": ""}
+{"item": "12.51", "concept": "user commands run the installed Forge", "family": "spec", "topic": "cli-composition", "same_as": ["11.35", "12.30"], "note": ""}
+{"item": "12.52", "concept": "launcher outside a project", "family": "spec", "topic": "cli-composition", "same_as": ["12.20"], "note": ""}
+{"item": "12.31", "concept": "release download and check", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["12.11", "06.87"], "note": ""}
+{"item": "12.32", "concept": "pinned release unpack and lock", "family": "spec", "topic": "state-cache", "same_as": ["06.86"], "note": "same lock pattern as tool installs"}
+{"item": "12.33", "concept": "detached download process", "family": "spec", "topic": "tool-run", "same_as": ["08.68"], "note": ""}
+{"item": "12.34", "concept": "downloads turned off for releases", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.96", "06.98"], "note": ""}
+{"item": "12.35", "concept": "download transport", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.95"], "note": "restates 06.95 (HTTPS, proxies); adds the user agent"}
+{"item": "12.54", "concept": "download mirror", "family": "spec", "topic": "tool-resolution-provision", "same_as": ["06.95"], "note": ""}
+{"item": "12.36", "concept": "self update", "family": "spec", "topic": "cli-composition", "same_as": ["12.31"], "note": ""}
+{"item": "12.37", "concept": "self update up to date", "family": "spec", "topic": "cli-composition", "same_as": [], "note": "code forge-app self_update.rs:78"}
+{"item": "12.38", "concept": "self update by install method", "family": "spec", "topic": "cli-composition", "same_as": ["12.4"], "note": ""}
+{"item": "12.39", "concept": "self update keeps pins", "family": "spec", "topic": "cli-composition", "same_as": [], "note": ""}
+{"item": "12.40", "concept": "apply --upgrade", "family": "spec", "topic": "cli-composition", "same_as": [], "note": "code forge-launcher Refusal::PinNewerThanInstalled"}
+{"item": "12.41", "concept": "cache root", "family": "spec", "topic": "state-cache", "same_as": ["12.43"], "note": "code forge-core world/home.rs"}
+{"item": "12.42", "concept": "state root", "family": "spec", "topic": "state-cache", "same_as": ["12.43"], "note": ""}
+{"item": "12.43", "concept": "no root found", "family": "spec", "topic": "state-cache", "same_as": ["12.49"], "note": ""}
+{"item": "12.44", "concept": "roots layout", "family": "spec", "topic": "state-cache", "same_as": [], "note": "Formats tables omit launch/, <repo-id>/memory, <repo-id>/activation.json"}
+{"item": "12.45", "concept": "repo id", "family": "spec", "topic": "state-cache", "same_as": [], "note": ""}
+{"item": "12.46", "concept": "safe path component", "family": "spec", "topic": "paths-files", "same_as": ["06.85", "09.105"], "note": "09.105 sanitises session ids by replacement, 12.46 accepts only valid ones"}
+{"item": "12.47", "concept": "read-only tool cache", "family": "spec", "topic": "state-cache", "same_as": [], "note": ""}
+{"item": "12.48", "concept": "what deleting a root loses", "family": "spec", "topic": "state-cache", "same_as": [], "note": ""}
+{"item": "12.49", "concept": "config root", "family": "spec", "topic": "state-cache", "same_as": ["05.47", "12.54"], "note": ""}

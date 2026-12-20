@@ -1,0 +1,562 @@
+9   name: .husky
+10   file: .husky/pre-commit
+11   installed: {hooks_path: [.husky, .husky/_]}
+12   install: "npx husky (Husky sets core.hooksPath; usually run by the prepare script on install)"
+13   block: shell
+#### packs/typescript/data/test-blocks.yaml
+1 # Test blocks (§10.5): Vitest/Jest/Playwright/node:test `test` / `it` calls and the `describe`
+2 # calls around them; test support code: top-level declarations, `vi.mock` / `jest.mock` calls.
+3 # Each block's name is what `$NAME` captures: a test's or a scope's title, a declaration's name
+4 # (its first variable's), the module a mock replaces; a block without one is named by its text.
+5 typescript:
+6 # Test blocks (§10.5): Vitest/Jest/Playwright/node:test `test` / `it` calls and the `describe`
+7 # calls around them; test support code: top-level declarations, `vi.mock` / `jest.mock` calls.
+8 # Each block's name is what `$NAME` captures: a test's or a scope's title, a declaration's name
+9 # (its first variable's), the module a mock replaces; a block without one is named by its text.
+10   - id: forge-test-support
+11     utils:
+12       declaration:
+13         all:
+14           - any: [kind: function_declaration, kind: class_declaration, kind: lexical_declaration, kind: variable_declaration]
+15           - any: [inside: {kind: program, stopBy: neighbor}, inside: {kind: export_statement, stopBy: neighbor, inside: {kind: program, stopBy: neighbor}}]
+16       mock: {kind: expression_statement, regex: '^(vi|jest)[.](do)?[mM]ock[(]', inside: {kind: program, stopBy: neighbor}}
+17     rule:
+18       any:
+19         - all: [matches: declaration, has: {field: name, pattern: $NAME}]
+20         - all: [matches: declaration, has: {kind: variable_declarator, has: {field: name, kind: identifier, pattern: $NAME}}]
+21         - matches: declaration
+22         - all: [matches: mock, has: {kind: call_expression, has: {field: arguments, has: {nthChild: 1, pattern: $NAME}}}]
+23         - matches: mock
+24   - id: forge-test
+25     rule: {pattern: '$F($NAME, $$$REST)'}
+26     constraints:
+27       F: {all: [regex: '^(test|it)([.(]|$)', not: {regex: '^test[.](describe|step|use|extend|info|beforeEach|afterEach|beforeAll|afterAll)'}]}
+28       NAME: {any: [kind: string, kind: template_string]}
+29   - id: forge-test-scope
+30     rule: {pattern: '$F($NAME, $$$REST)'}
+31     constraints:
+32       F: {regex: '^(describe|suite|test[.]describe)([.(]|$)'}
+33       NAME: {any: [kind: string, kind: template_string]}
+#### packs/typescript/dependency-cruiser/pack.yaml
+1 description: The project's own dependency-cruiser rules (which modules may import which), as its config declares them.
+2 when:
+3   files: [.dependency-cruiser.js, .dependency-cruiser.cjs, .dependency-cruiser.mjs, .dependency-cruiser.json]
+4 norms:
+5   - text: |
+6       The project's dependency-cruiser config (`.dependency-cruiser.*`) declares which modules may import which: read its `forbidden` rules before adding an import across folders.
+#### packs/typescript/dependency-cruiser/rules/rules.yaml
+1 description: "The change keeps the import rules the project's dependency-cruiser config declares: a rule of `error` severity it breaks (an import the rule forbids, a cycle, an orphan it leaves) fails, one of `warn` severity is advice. Chang
+2 scope: {files: ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts", "**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs", "**/*.vue", "**/*.svelte", "**/package.json", "**/tsconfig*.json", ".dependency-cruiser.js", ".dependency-cruiser.cjs", ".dependen
+3 enforce:
+4   - run:
+5       phase: lint
+6       whole: {tool: depcruise, op: cruise-json}
+7 tests:
+8   fails:
+9     - head: {"package.json": "{\n  \"name\": \"app\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"devDependencies\": {\n    \"dependency-cruiser\": \"18.7.2\",\n    \"typescript\": \"5.9.3\"\n  }\n}\n", ".dependency-cruiser.cjs": "m
+10       files: {"src/ui/page.ts": "export function render(): string {\n  return \"\";\n}\n"}
+11       says: "ERROR: Unexpected end of input"
+12   match:
+13     # a UI module now imports the database client, which the project's rule forbids
+14     - head:
+15         package.json: "{\n  \"name\": \"app\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"devDependencies\": {\n    \"dependency-cruiser\": \"18.7.2\",\n    \"typescript\": \"5.9.3\"\n  }\n}\n"
+16         .dependency-cruiser.cjs: "module.exports = {\n  forbidden: [\n    {\n      name: \"ui-not-to-db\",\n      severity: \"error\",\n      comment: \"The UI reads data through the services, never the database client.\",\n      from: { pa
+17         tsconfig.json: "{\"compilerOptions\": {\"strict\": true, \"module\": \"esnext\", \"moduleResolution\": \"bundler\", \"target\": \"es2022\"}, \"include\": [\"src\"]}\n"
+18         src/db/client.ts: "export const db = { query: (sql: string): string[] => [sql] };\n"
+19         src/services/users.ts: "import { db } from \"../db/client\";\n\nexport function users(): string[] {\n  return db.query(\"select name from users\");\n}\n"
+20         src/ui/page.ts: "import { users } from \"../services/users\";\n\nexport function render(): string {\n  return users().join(\", \");\n}\n"
+21       files:
+22         src/ui/page.ts: "import { db } from \"../db/client\";\n\nexport function render(): string {\n  return db.query(\"select name from users\").join(\", \");\n}\n"
+23     # a new UI module importing the database client
+24     - head:
+25         package.json: "{\n  \"name\": \"app\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"devDependencies\": {\n    \"dependency-cruiser\": \"18.7.2\",\n    \"typescript\": \"5.9.3\"\n  }\n}\n"
+26         .dependency-cruiser.cjs: "module.exports = {\n  forbidden: [\n    {\n      name: \"ui-not-to-db\",\n      severity: \"error\",\n      comment: \"The UI reads data through the services, never the database client.\",\n      from: { pa
+27         tsconfig.json: "{\"compilerOptions\": {\"strict\": true, \"module\": \"esnext\", \"moduleResolution\": \"bundler\", \"target\": \"es2022\"}, \"include\": [\"src\"]}\n"
+28         src/db/client.ts: "export const db = { query: (sql: string): string[] => [sql] };\n"
+29         src/services/users.ts: "import { db } from \"../db/client\";\n\nexport function users(): string[] {\n  return db.query(\"select name from users\");\n}\n"
+30         src/ui/page.ts: "import { users } from \"../services/users\";\n\nexport function render(): string {\n  return users().join(\", \");\n}\n"
+31       files:
+32         src/ui/admin.ts: "import { db } from \"../db/client\";\n\nexport function wipe(): string[] {\n  return db.query(\"delete from users\");\n}\n"
+33   no_match:
+34     # a UI module importing through the services, as the rule allows
+35     - head:
+36         package.json: "{\n  \"name\": \"app\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"devDependencies\": {\n    \"dependency-cruiser\": \"18.7.2\",\n    \"typescript\": \"5.9.3\"\n  }\n}\n"
+37         .dependency-cruiser.cjs: "module.exports = {\n  forbidden: [\n    {\n      name: \"ui-not-to-db\",\n      severity: \"error\",\n      comment: \"The UI reads data through the services, never the database client.\",\n      from: { pa
+38         tsconfig.json: "{\"compilerOptions\": {\"strict\": true, \"module\": \"esnext\", \"moduleResolution\": \"bundler\", \"target\": \"es2022\"}, \"include\": [\"src\"]}\n"
+39         src/db/client.ts: "export const db = { query: (sql: string): string[] => [sql] };\n"
+40         src/services/users.ts: "import { db } from \"../db/client\";\n\nexport function users(): string[] {\n  return db.query(\"select name from users\");\n}\n"
+41         src/ui/page.ts: "import { users } from \"../services/users\";\n\nexport function render(): string {\n  return users().join(\", \");\n}\n"
+42       files:
+43         src/ui/list.ts: "import { users } from \"../services/users\";\n\nexport function count(): number {\n  return users().length;\n}\n"
+44     # a forbidden import the base already had, in a file the change did not touch
+45     - head:
+46         package.json: "{\n  \"name\": \"app\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"devDependencies\": {\n    \"dependency-cruiser\": \"18.7.2\",\n    \"typescript\": \"5.9.3\"\n  }\n}\n"
+47         .dependency-cruiser.cjs: "module.exports = {\n  forbidden: [\n    {\n      name: \"ui-not-to-db\",\n      severity: \"error\",\n      comment: \"The UI reads data through the services, never the database client.\",\n      from: { pa
+48         tsconfig.json: "{\"compilerOptions\": {\"strict\": true, \"module\": \"esnext\", \"moduleResolution\": \"bundler\", \"target\": \"es2022\"}, \"include\": [\"src\"]}\n"
+49         src/db/client.ts: "export const db = { query: (sql: string): string[] => [sql] };\n"
+50         src/services/users.ts: "import { db } from \"../db/client\";\n\nexport function users(): string[] {\n  return db.query(\"select name from users\");\n}\n"
+51         src/ui/page.ts: "import { users } from \"../services/users\";\n\nexport function render(): string {\n  return users().join(\", \");\n}\n"
+52         src/ui/legacy.ts: "import { db } from \"../db/client\";\n\nexport const legacy = db;\n"
+53       files:
+54         src/services/users.ts: "import { db } from \"../db/client\";\n\nexport function users(): string[] {\n  return db.query(\"select name from users order by name\");\n}\n"
+55   deps: [{ecosystem: npm, name: typescript, version: 5.9.3}, {ecosystem: npm, name: dependency-cruiser, version: 18.7.2}]
+#### packs/typescript/dependency-cruiser/tools/depcruise.yaml
+1 # dependency-cruiser (`depcruise`), the project's own (§16). What changed between its releases,
+2 # for what Forge asks of it (typescript/dependency-cruiser/rules: `depcruise --output-type json
+3 # <paths> --config`, which reads the project's `.dependency-cruiser.{json,js,cjs,mjs}`, read as
+4 # the JSON result: `summary.violations` (`from`, `to`, `rule.name`, `rule.severity`, `cycle`,
+5 # `via`, `unresolvedTo`) and `summary.ruleSetUsed.{forbidden,allowed,required}.*.comment`):
+6 #
+7 # - The oldest covered release is 16.0.0; 16.0.0, 16.10.4, 17.0.0, 17.3.10 and 18.7.2 print the
+8 #   same violations for the same project (verified). Releases before 16.10 do not start on
+9 #   Node.js 24 or later (`node:fs` has no `R_OK` export, a crash: exit 1, not JSON), which
+10 #   Forge reports as a run that failed; on an older Node.js, and under Bun, they run (16.0.0
+11 #   verified under Bun).
+12 # - `--config` without a file name reads the first of `.dependency-cruiser.json`, `.js`, `.cjs`,
+13 #   `.mjs` there is (18.x adds `.ts`, `.cts`, `.mts`; verified 16.0.0 under Bun, 18.7.2); it is
+14 #   the last word, or it would take the next one for a file name.
+15 # - With `--output-type json` the exit status is 0 whatever the violations (the severities are
+16 #   in the JSON); 1 is a crash, a configuration it cannot open (`ERROR: Can't open config file`)
+17 #   or a usage error: commander's `error: unknown option '--x'`.
+19 description: dependency-cruiser, the project's own
+20 source:
+21   - project
+22 packages: {npm: "dependency-cruiser"}
+23 versions:
+24   verified: "18.7.2"
+25   ranges:
+26     - from: "16.0.0"
+27       source: "dependency-cruiser 16.0.0, 16.10.4, 17.0.0, 17.3.10, 18.7.2 (same JSON violations); 16.10 runs on Node.js 24"
+28       ops:
+29         "cruise-json": [--output-type, json, '{files}', --config]
+30 operations:
+31   "cruise-json": {rest: true, files: many}
+32 usage: {exit: [1], pattern: "^error: (unknown option|too many arguments|option .* argument missing|missing required argument)"}
+33 errors: {stream: stderr}
+34 read:
+35   cruise-json:
+36     files: top
+37     names: ["*.js", "*.cjs", "*.mjs", "*.jsx", "*.ts", "*.cts", "*.mts", "*.tsx", "*.vue", "*.svelte"]
+38     when:
+39       files: [.dependency-cruiser.json, .dependency-cruiser.js, .dependency-cruiser.cjs, .dependency-cruiser.mjs]
+40     fails: "not checked: dependency-cruiser could not run (exit {status}: {why})"
+41     format: json
+42     json:
+43       items: "summary.violations.*"
+44       fields:
+45         path: from
+46         to: {at: [to], except: path}
+47         rule: rule.name
+48         level: rule.severity
+49         type: type
+50         through: {at: ["cycle.*.name", "cycle.*", "via.*.name", "via.*"], join: " -> "}
+51         specifier: unresolvedTo
+52         line: {quoted: specifier}
+53         comment: {lookup: {list: "summary.ruleSetUsed.*.*", by: name, is: rule, take: comment}}
+54     severity: {error: [error], advice: [warn]}
+55     base: {tree: true}
+56     attribute:
+57       key: "{rule}\t{type}\t{to}\t{through}"
+58       rerun: true
+59     lines:
+60       - {on: "{comment}", pattern: '^\s*(?P<c>\S.*?)\.?\s*$', role: adds, sets: {why: " ({c})"}}
+61       - on: "{type}"
+62         pattern: '^cycle$'
+63         says: "is in an import cycle ({path} -> {through}), which the project's dependency-cruiser rule `{rule}`{why} forbids: break the cycle. The rules are the project's: change them only if the user asks."
+64       - on: "{type}\t{to}"
+65         pattern: '^(dependency)?\t.'
+66         says: "imports {to}, which the project's dependency-cruiser rule `{rule}`{why} forbids: import what the rule allows instead. The rules are the project's: change them only if the user asks."
+67       - on: "{to}"
+68         pattern: '.'
+69         says: "-> {to} breaks the project's dependency-cruiser rule `{rule}`{why}: change the code so it holds. The rules are the project's: change them only if the user asks."
+70       - on: ""
+71         pattern: ''
+72         says: "breaks the project's dependency-cruiser rule `{rule}`{why}: change the code so it holds. The rules are the project's: change them only if the user asks."
+#### packs/typescript/drizzle/commands/drizzle-kit.yaml
+1 options:
+2   value: [--config]
+#### packs/typescript/drizzle/ecosystem.yaml
+1 # What detection knows of Drizzle projects (§5.3, §5.4): drizzle.config's dialect, a source of
+2 # sql.dialect (packs/sql/ecosystem.yaml), read from its text (a code config is never run).
+3 signals:
+4   sql.dialect:
+5     - rank: 50
+6       value: postgresql
+7       when:
+8         content: {files: [drizzle.config.ts, drizzle.config.mts, drizzle.config.cts, drizzle.config.js, drizzle.config.mjs, drizzle.config.cjs, drizzle.config.json], pattern: "^[ \\t]*[\"']?dialect[\"']?[ \\t]*:[ \\t]*[\"'`]postgresql[\"'`]
+9     - rank: 51
+10       value: sqlite
+11       when:
+12         content: {files: [drizzle.config.ts, drizzle.config.mts, drizzle.config.cts, drizzle.config.js, drizzle.config.mjs, drizzle.config.cjs, drizzle.config.json], pattern: "^[ \\t]*[\"']?dialect[\"']?[ \\t]*:[ \\t]*[\"'`](sqlite|turso)[\
+13     - rank: 52
+14       value: mysql
+15       when:
+16         content: {files: [drizzle.config.ts, drizzle.config.mts, drizzle.config.cts, drizzle.config.js, drizzle.config.mjs, drizzle.config.cjs, drizzle.config.json], pattern: "^[ \\t]*[\"']?dialect[\"']?[ \\t]*:[ \\t]*[\"'`]mysql[\"'`]", in
+17     - rank: 53
+18       value: other
+19       when:
+20         files: {globs: [drizzle.config.ts, drizzle.config.mts, drizzle.config.cts, drizzle.config.js, drizzle.config.mjs, drizzle.config.cjs, drizzle.config.json], in: [unit, project]}
+#### packs/typescript/drizzle/pack.yaml
+1 description: Drizzle ORM schema, drizzle-kit migrations and raw SQL.
+2 when:
+3   any:
+4     - files: ["drizzle.config.*"]
+5     - dep: {ecosystem: npm, name: [drizzle-orm, drizzle-kit]}
+6 norms:
+7   - text: |
+8       Drizzle: drizzle.config.* names the schema files (`schema`), the migrations folder (`out`, default `./drizzle`) and the `dialect`.
+9   - text: |
+10       A schema change is followed by `drizzle-kit generate`; the SQL and the metadata it writes are committed together, never written by hand.
+11   - text: |
+12       A migration that exists in the base is not modified or deleted; a change goes in a new migration. `drizzle-kit push` needs confirmation; `push --force` is refused.
+13   - text: |
+14       Values reach SQL through the `sql` template tag, which binds them; `sql.raw()` is not given a template or concatenation (or a variable built from one).
+15   - text: |
+16       `db.delete(t)` and `db.update(t).set(…)` are chained with `.where(…)`.
+#### packs/typescript/drizzle/policies/meta-files.yaml
+1 description: The migration journal and snapshots (meta/_journal.json, meta/*_snapshot.json) are written by drizzle-kit generate, never edited by hand.
+2 permissions:
+3   - {decision: deny, rule: "Edit(**/meta/_journal.json)", via: hook}
+4   - {decision: deny, rule: "Edit(**/meta/*_snapshot.json)", via: hook}
+5 tests:
+6   match: ["Edit(drizzle/meta/_journal.json)", "Edit(src/db/migrations/meta/0003_snapshot.json)"]
+7   no_match: ["Edit(drizzle/0003_add_phone.sql)", "Edit(src/db/schema.ts)"]
+#### packs/typescript/drizzle/policies/no-push-force.yaml
+1 description: No drizzle-kit push --force; it auto-approves the data-loss statements push would otherwise ask about.
+2 guards:
+3   - decision: deny
+4     command: {name: drizzle-kit, sub: [push], flags_any: [--force]}
+5 tests:
+6   match: ["npx drizzle-kit push --force", "bunx drizzle-kit push --strict --force", "drizzle-kit push --force && bun dev"]
+7   no_match: ["bunx drizzle-kit push", "bunx drizzle-kit generate --force", "drizzle-kit push; git push --force", "bunx drizzle-kit push --forceful"]
+#### packs/typescript/drizzle/policies/no-push.yaml
+1 description: "drizzle-kit push changes the database without a migration; it needs confirmation (it is for prototyping, never for a shared or production database); push --force is refused."
+2 guards:
+3   - decision: ask
+4     command: {name: drizzle-kit, sub: [push]}
+5 tests:
+6   match: ["bunx drizzle-kit push", "npx drizzle-kit push --strict", "drizzle-kit push && bun dev"]
+7   no_match: ["bunx drizzle-kit generate", "bunx drizzle-kit migrate", "bunx drizzle-kit studio"]
+#### packs/typescript/drizzle/roles/drizzle-migrations.yaml
+1 description: "Drizzle migrations: drizzle-kit's out folder"
+2 files: ["drizzle/**"]
+3 config:
+4   # drizzle.config.*'s out (default ./drizzle), read from the text: a code config is never run
+5   - from:
+6       - {file: drizzle.config.ts, format: text}
+7       - {file: drizzle.config.mts, format: text}
+8       - {file: drizzle.config.cts, format: text}
+9       - {file: drizzle.config.js, format: text}
+10       - {file: drizzle.config.mjs, format: text}
+11       - {file: drizzle.config.cjs, format: text}
+12       - {file: drizzle.config.json, format: text}
+13     values:
+14       out: {steps: [{capture: '(?m)^[ \t]*["'']?out["'']?[ \t]*:[ \t]*["''`]([^"''`]*)["''`]'}], path: repo, default: drizzle}
+15     patterns: ["{out}/**"]
+#### packs/typescript/drizzle/roles/drizzle-schema.yaml
+1 description: "Drizzle schema files: drizzle.config's schema (files, globs or directories)"
+2 config:
+3   # drizzle.config.*'s schema: a path or a list of them, read from the text; the migrations
+4   # table's own schema (a database schema name, no path) is left out
+5   - from:
+6       - {file: drizzle.config.ts, format: text}
+7       - {file: drizzle.config.mts, format: text}
+8       - {file: drizzle.config.cts, format: text}
+9       - {file: drizzle.config.js, format: text}
+10       - {file: drizzle.config.mjs, format: text}
+11       - {file: drizzle.config.cjs, format: text}
+12       - {file: drizzle.config.json, format: text}
+13     values:
+14       schema:
+15         steps:
+16           - capture: '(?m)^[ \t]*["'']?schema["'']?[ \t]*:[ \t]*(\[[^\]]*\]|"[^"]*"|''[^'']*''|`[^`]*`)'
+17           - capture: '["''`]([^"''`]+)["''`]'
+18           - keep: '[./*]'
+19         path: repo
+20     patterns: ["{schema}", "{schema}/**"]
+#### packs/typescript/drizzle/rules/applied-migrations.yaml
+1 description: Migrations already on the default branch (SQL and snapshots in the drizzle.config out folder) are not modified or deleted; a change goes in a new migration. A migration this branch added and that is not merged yet may still be 
+2 enforce:
+3   - files:
+4       immutable:
+5         files: ["@drizzle-migrations"]
+6         matching: ["**/*.sql", "**/meta/*_snapshot.json", "**/snapshot.json"]
+7       phase: migration
+8       base: branch
+9       says: "an existing migration was {what}; generate a new migration instead (drizzle-kit generate)"
+10 tests:
+11   match:
+12     - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: \"./drizzle\",\n  dbCredentials: { url: process.env.DATAB
+13       files: {drizzle/0000_init.sql: "CREATE TABLE \"users\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"email\" text NOT NULL,\n\t\"phone\" text\n);\n"}
+14     - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: \"./src/db/migrations\",\n});\n", src/db/migrations/0000_
+15       files: {src/db/migrations/0000_init.sql: "CREATE TABLE \"users\" (\"id\" serial PRIMARY KEY NOT NULL, \"phone\" text);\n"}
+16   no_match:
+17     - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: \"./drizzle\",\n  dbCredentials: { url: process.env.DATAB
+18       files: {src/db/schema.ts: "import { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nexport const users = pgTable(\"users\", {\n  id: serial(\"id\").primaryKey(),\n  email: text(\"email\").notNull(),\n  phone: text(\"phone\"),
+19     - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: \"./src/db/migrations\",\n});\n", src/db/migrations/0000_
+20       files: {src/db/migrations/0001_phone.sql: "ALTER TABLE \"users\" ADD COLUMN \"phone\" text;\n", src/db/migrations/meta/_journal.json: "{\"version\": \"7\", \"entries\": [{\"idx\": 0, \"tag\": \"0000_init\"}, {\"idx\": 1, \"tag\": \"00
+#### packs/typescript/drizzle/rules/migration-lint.yaml
+1 description: With the postgresql dialect, new migrations in the out folder do not break the running app during a deploy (no column or table renames, type changes, new required columns or DROP DATABASE); Squawk lints the SQL.
+2 scope: {files: ['@drizzle-migrations', '!**/*.json']}
+3 # Squawk lints Postgres only
+4 when:
+5   facts: {sql.dialect: postgresql}
+6 enforce:
+7   - run:
+8       phase: migration
+9       whole:
+10         shell: |
+11           sql=$(printf '%s\n' {role:drizzle-migrations} | grep '\.sql$' | LC_ALL=C sort | tail -n 1)
+12           [ -z "$sql" ] || {op:squawk/lint} "$sql"
+13       files: {tool: squawk, op: lint}
+14       when_changed: ["**/*.sql"]
+15 tests:
+16   match:
+17     - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: \"./drizzle\",\n  dbCredentials: { url: process.env.DATAB
+18       files: {drizzle/0001_rename.sql: "ALTER TABLE \"users\" RENAME COLUMN \"email\" TO \"mail\";\n"}
+19   no_match:
+20     - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: \"./drizzle\",\n  dbCredentials: { url: process.env.DATAB
+21       files: {drizzle/0001_phone.sql: "ALTER TABLE \"users\" ADD COLUMN \"phone\" text;\n"}
+#### packs/typescript/drizzle/rules/migration-present.yaml
+1 description: A change to the Drizzle schema files (drizzle.config schema) that reaches the database comes with a generated migration in the out folder, with its meta/_journal.json and snapshot (drizzle-kit 1.x, <name>/migration.sql with sna
+2 hint: "Generate it (drizzle-kit generate) and commit everything it writes; never write migrations by hand."
+3 enforce:
+4   - files:
+5       pair:
+6         changed:
+7           files: ["@drizzle-schema"]
+8           deleted: true
+9       # what reaches the database: not comments, imports, type exports or relations
+10           compare:
+11             indent: true
+12             skip: ['^[ \t]*//', '^[ \t]*(import[ \t{*]|export[ \t]+(type|interface)[ \t]|export[ \t]*\*)']
+13             blocks:
+14               - {from: '^[ \t]*/\*', through: '\*/'}
+15               - {from: '(^|[^A-Za-z0-9_$])(defineRelations|relations)[ \t]*\(', balance: "()"}
+16     # drizzle-kit 0.x: the SQL, meta/_journal.json and a meta snapshot; 1.x: <name>/migration.sql and snapshot.json
+17         needs:
+18           - {files: ["@drizzle-migrations"], matching: ["**/*.sql"]}
+19           - {files: ["@drizzle-migrations"], matching: ["**/meta/_journal.json", "**/migration.sql"]}
+20           - {files: ["@drizzle-migrations"], matching: ["**/meta/*_snapshot.json", "**/snapshot.json"]}
+21       phase: migration
+22       says: "the Drizzle schema changed, but the migrations folder has no new generated migration (its SQL, meta/_journal.json entry and snapshot; with drizzle-kit 1.x, <name>/migration.sql and snapshot.json)"
+23 tests:
+24   match:
+25     - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: \"./drizzle\",\n  dbCredentials: { url: process.env.DATAB
+26       files: {src/db/schema.ts: "import { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nexport const users = pgTable(\"users\", {\n  id: serial(\"id\").primaryKey(),\n  email: text(\"email\").notNull(),\n  phone: text(\"phone\"),
+27     - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: \"./drizzle\",\n  dbCredentials: { url: process.env.DATAB
+28       files: {src/db/schema.ts: "import { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nexport const users = pgTable(\"users\", {\n  id: serial(\"id\").primaryKey(),\n  email: text(\"email\").notNull(),\n  phone: text(\"phone\"),
+29   no_match:
+30     - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: \"./drizzle\",\n  dbCredentials: { url: process.env.DATAB
+31       files: {src/db/schema.ts: "import { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nexport const users = pgTable(\"users\", {\n  id: serial(\"id\").primaryKey(),\n  email: text(\"email\").notNull(),\n  phone: text(\"phone\"),
+32     - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: \"./drizzle\",\n  dbCredentials: { url: process.env.DATAB
+33       files: {src/db/schema.ts: "import { relations } from \"drizzle-orm\";\nimport { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nexport const users = pgTable(\"users\", {\n  id: serial(\"id\").primaryKey(),\n  email: text(\"em
+34     - head: {drizzle.config.ts: "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  dialect: \"postgresql\",\n  schema: \"./src/db/schema.ts\",\n  out: \"./drizzle\",\n  dbCredentials: { url: process.env.DATAB
+35       files: {src/db/schema.ts: "import { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nexport const users = pgTable(\"users\", {\n  id: serial(\"id\").primaryKey(),\n  email: text(\"email\").notNull(),\n  phone: text(\"phone\"),
+#### packs/typescript/drizzle/rules/no-float-money.yaml
+1 description: "A Drizzle column holding money (named price, amount, total, subtotal, tax, fee, balance or cost) is not a real, doublePrecision, double or float column: a binary float cannot store most cents exactly, so sums drift. Use numeri
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: pair
+7         all:
+8           - has: {field: key, regex: "^[\"']?([a-z][A-Za-z0-9]*(Price|Amount|Subtotal|Total|Tax|Fee|Balance|Cost)s?|([A-Za-z][A-Za-z0-9]*_)?(price|amount|subtotal|total|tax|fee|balance|cost)s?)[\"']?$"}
+9         # the column builder at the start of the chain: real("price").notNull()
+10           - has:
+11               field: value
+12               kind: call_expression
+13               any:
+14                 - has: {field: function, kind: identifier, pattern: $F}
+15                 - has: {stopBy: end, kind: call_expression, has: {field: function, kind: identifier, pattern: $F}}
+16     # drizzle's own float column builders, whatever they are imported as
+17       where:
+18         F: {declared: {package: drizzle-orm, name: [real, doublePrecision, double, float]}}
+19 tests:
+20   match:
+21     - files:
+22         example.ts: "import { pgTable, real, serial, text } from \"drizzle-orm/pg-core\";\n\nexport const products = pgTable(\"products\", {\n  id: serial(\"id\").primaryKey(),\n  name: text(\"name\").notNull(),\n  price: real(\"price\").no
+23     - files:
+24         example.ts: "import { doublePrecision, pgTable, serial } from \"drizzle-orm/pg-core\";\n\nexport const orders = pgTable(\"orders\", {\n  id: serial(\"id\").primaryKey(),\n  totalAmount: doublePrecision(\"total_amount\"),\n});\n"
+25     - files:
+26         example.ts: "import { real, sqliteTable, integer } from \"drizzle-orm/sqlite-core\";\n\nexport const accounts = sqliteTable(\"accounts\", {\n  id: integer(\"id\").primaryKey(),\n  balance: real(\"balance\").default(0),\n});\n"
+27   no_match:
+28     - files:
+29         example.ts: "import { integer, numeric, pgTable, serial } from \"drizzle-orm/pg-core\";\n\nexport const products = pgTable(\"products\", {\n  id: serial(\"id\").primaryKey(),\n  price: numeric(\"price\", { precision: 10, scale: 2 })
+30     - files:
+31         example.ts: "import { pgTable, real, serial } from \"drizzle-orm/pg-core\";\n\nexport const ratings = pgTable(\"ratings\", {\n  id: serial(\"id\").primaryKey(),\n  taxRate: real(\"tax_rate\"),\n  totalScore: real(\"total_score\"),\n
+32     - files:
+33         example.ts: "const real = (n: string) => ({ n });\n\nexport const shape = { price: real(\"price\") };\n"
+34   deps: [{ecosystem: npm, name: drizzle-orm, version: "0.45.4"}]
+#### packs/typescript/drizzle/rules/no-query-in-loop.yaml
+1 description: "A Drizzle query (a QueryPromise: select, insert, update, delete, db.query.*.findMany / findFirst) is not awaited inside a loop body (for, for…of, for…in, while, do) or an async .map / .forEach / .flatMap callback; one query pe
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         pattern: "await $Q"
+8         any:
+9           - inside: {stopBy: end, field: body, any: [kind: for_statement, kind: for_in_statement, kind: while_statement, kind: do_statement]}
+10           - inside:
+11               stopBy: end
+12               any: [kind: arrow_function, kind: function_expression]
+13               inside: {kind: arguments, inside: {kind: call_expression, has: {field: function, kind: member_expression, has: {field: property, regex: "^(map|forEach|flatMap)$"}}}}
+14     # the awaited value is a Drizzle query, by its type (§15.1)
+15       where:
+16         Q: {type: {package: drizzle-orm, name: QueryPromise}}
+17 tests:
+18   match:
+19     - files:
+20         example.ts: "import { eq } from \"drizzle-orm\";\nimport { drizzle } from \"drizzle-orm/node-postgres\";\nimport { integer, pgTable, serial } from \"drizzle-orm/pg-core\";\n\nconst posts = pgTable(\"posts\", { id: serial(\"id\").pri
+21     - files:
+22         example.ts: "import { drizzle } from \"drizzle-orm/node-postgres\";\nimport { integer, pgTable, serial } from \"drizzle-orm/pg-core\";\n\nconst posts = pgTable(\"posts\", { id: serial(\"id\").primaryKey(), authorId: integer(\"author
+23   no_match:
+24     - files:
+25         example.ts: "import { inArray } from \"drizzle-orm\";\nimport { drizzle } from \"drizzle-orm/node-postgres\";\nimport { integer, pgTable, serial } from \"drizzle-orm/pg-core\";\n\nconst posts = pgTable(\"posts\", { id: serial(\"id\"
+26     - files:
+27         example.ts: "export async function fetchAll(urls: string[]): Promise<number> {\n  let n = 0;\n  for (const url of urls) {\n    const res = await fetch(url);\n    n += res.status;\n  }\n  return n;\n}\n"
+28   deps: [{ecosystem: npm, name: drizzle-orm, version: "0.45.4"}, {ecosystem: npm, name: pg, version: "8.23.1"}, {ecosystem: npm, name: "@types/pg", version: "8.23.1"}]
+#### packs/typescript/drizzle/rules/no-sql-raw.yaml
+1 description: "No sql.raw() (also under an import alias of drizzle-orm's sql) built from a template with ${} or a concatenation, directly or through a variable declared from one in the same function or module; the sql`...` tag binds values a
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - any:
+9               - has: {field: function, regex: "^sql\\.raw$"}
+10               - all:
+11                   - has: {field: function, kind: member_expression, all: [has: {field: object, kind: identifier, pattern: $S}, has: {field: property, regex: "^raw$"}]}
+12                   - inside:
+13                       kind: program
+14                       stopBy: end
+15                       has:
+16                         kind: import_statement
+17                         all:
+18                           - has: {field: source, regex: "^[\"']drizzle-orm(/[^\"']*)?[\"']$"}
+19                           - has: {stopBy: end, kind: import_specifier, all: [has: {field: name, regex: "^sql$"}, has: {field: alias, pattern: $S}]}
+20           - has:
+21               field: arguments
+22               has:
+23                 nthChild: 1
+24                 any:
+25                   - {kind: template_string, has: {kind: template_substitution}}
+26                   - {kind: binary_expression, regex: "\\+"}
+27                   - all:
+28                       - {kind: identifier, pattern: $Q}
+29                       - inside:
+30                           stopBy: end
+31                           any: [kind: statement_block, kind: program]
+32                           has:
+33                             stopBy: end
+34                             kind: variable_declarator
+35                             all:
+36                               - has: {field: name, pattern: $Q}
+37                               - has: {field: value, any: [{kind: template_string, has: {kind: template_substitution}}, {kind: binary_expression, regex: "\\+"}]}
+38 tests:
+39   match:
+40     - {files: {example.ts: "await db.execute(sql.raw(`SELECT * FROM users WHERE email = '${email}'`));"}}
+41     - {files: {example.ts: "const order = sql.raw(\"ORDER BY \" + column);"}}
+42     - files:
+43         example.ts: "export async function find(email: string) {\n  const q = `SELECT * FROM u WHERE e = '${email}'`;\n  return db.execute(sql.raw(q));\n}\n"
+44     - files:
+45         example.ts: "import { sql as s } from \"drizzle-orm\";\n\nawait db.execute(s.raw(`DELETE FROM ${table}`));\n"
+46   no_match:
+47     - {files: {example.ts: "await db.execute(sql`SELECT * FROM users WHERE email = ${email}`);"}}
+48     - {files: {example.ts: "const now = sql.raw(\"now()\");"}}
+49     - {files: {example.ts: "const by = sql`ORDER BY ${sql.identifier(column)}`;"}}
+50     - files:
+51         example.ts: "const NOW = \"now()\";\nconst now = sql.raw(NOW);\n"
+52     - files:
+53         example.ts: "import { sql as s } from \"drizzle-orm\";\n\nconst cache = { raw: (x: string) => x };\nconst v = cache.raw(`k:${id}`);\n"
+#### packs/typescript/drizzle/rules/ownership-scope.yaml
+1 description: "A Drizzle query selects, updates or deletes by .where(eq(table.id, id)) with an id taken from the request (route params, searchParams, form data), without the owner in the condition and without comparing the record's owner aft
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       utils:
+7       # a read of the request's route or query values, or of submitted form data
+8         route-input-read:
+9           any:
+10             - {kind: identifier, regex: "^(params|searchParams)$"}
+11             - kind: member_expression
+12               has: {field: property, regex: "^(params|query|searchParams)$"}
+13             - kind: call_expression
+14               has: {field: function, kind: member_expression, all: [has: {field: property, regex: "^get$"}, has: {field: object, pattern: $G}]}
+15         route-input-expr:
+16           any:
+17             - matches: route-input-read
+18             - has: {stopBy: end, matches: route-input-read}
+19       # route input, or a variable (or destructured name) declared from it in the same file
+20         route-input:
+21           any:
+22             - matches: route-input-expr
+23             - matches: route-input-var
+24             - has: {stopBy: end, matches: route-input-var}
+25         route-input-var:
+26           all:
+27             - kind: identifier
+28             - pattern: $I
+29             - inside:
+30                 stopBy: end
+31                 kind: program
+32                 has:
+33                   stopBy: end
+34                   kind: variable_declarator
+35                   all:
+36                     - has: {field: name, any: [pattern: $I, has: {stopBy: end, kind: shorthand_property_identifier_pattern, pattern: $I}]}
+37                     - has: {field: value, matches: route-input-expr}
+38         owner-word:
+39           regex: "(?i)(user|owner|author|org|tenant|account|team|workspace|creat|member|customer)"
+40       rule:
+41         kind: call_expression
+42         all:
+43         # eq(table.id, <route input>) as the whole condition, not inside and(…)
+44           - has: {field: function, kind: identifier, pattern: $EQ}
+45           - has:
+46               field: arguments
+47               all:
+48                 - has: {nthChild: 1, kind: member_expression, has: {field: property, regex: "^id$"}}
+49                 - has: {nthChild: 2, matches: route-input}
+50           - any:
+51               - inside:
+52                   kind: arguments
+53                   inside:
+54                     kind: call_expression
+55                     has: {field: function, kind: member_expression, has: {field: property, regex: "^where$"}}
+56               - inside:
+57                   kind: pair
+58                   has: {field: key, regex: "^[\"']?where[\"']?$"}
+59         # no ownership check in the enclosing code: row.userId !== me.id, assertOwner(row)
+60           - not:
+61               inside:
+62                 stopBy: end
+63                 kind: statement_block
+64                 has:
+65                   stopBy: end
+66                   any:
+67                     - kind: binary_expression
+68                       all: [has: {field: operator, regex: "^[!=]==?$"}, matches: owner-word]
+69                     - kind: call_expression
+70                       has: {field: function, regex: "(?i)(owner|owns|authoriz|permission|policy|ability)"}
+71     # drizzle's eq, whatever it is imported as; x.get(…) is read from a FormData or URLSearchParams
+72       where:
+73         EQ: {declared: {package: drizzle-orm, name: eq}}
+74         G: {type: {package: [typescript, undici-types], name: [FormData, URLSearchParams]}}
+75 tests:
+76   match:
+77     - files:
+78         example.ts: "import { eq } from \"drizzle-orm\";\nimport { drizzle } from \"drizzle-orm/node-postgres\";\nimport { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nconst invoices = pgTable(\"invoices\", { id: serial(\"id\").
+79     - files:
+80         example.ts: "\"use server\";\n\nimport { eq } from \"drizzle-orm\";\nimport { drizzle } from \"drizzle-orm/node-postgres\";\nimport { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nconst posts = pgTable(\"posts\", { id: se
+81   no_match:
+82     - files:
+83         example.ts: "import { and, eq } from \"drizzle-orm\";\nimport { drizzle } from \"drizzle-orm/node-postgres\";\nimport { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nconst invoices = pgTable(\"invoices\", { id: serial(\"i
+84     - files:
+85         example.ts: "import { eq } from \"drizzle-orm\";\nimport { drizzle } from \"drizzle-orm/node-postgres\";\nimport { pgTable, serial, text } from \"drizzle-orm/pg-core\";\n\nconst posts = pgTable(\"posts\", { id: serial(\"id\").primar
+86     - files:
+87         example.ts: "const eq = (a: unknown, b: unknown) => a === b;\nconst t = { id: 1 };\n\nexport function GET(searchParams: URLSearchParams) {\n  return [t].filter(() => eq(t.id, searchParams.get(\"id\")));\n}\n"
+88   deps: [{ecosystem: npm, name: drizzle-orm, version: "0.45.4"}, {ecosystem: npm, name: pg, version: "8.23.1"}, {ecosystem: npm, name: "@types/pg", version: "8.23.1"}, {ecosystem: npm, name: "@types/node", version: "24.10.1"}]

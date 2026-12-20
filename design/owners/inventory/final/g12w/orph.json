@@ -1,0 +1,22 @@
+[
+ [
+  "ver/g12:missed0",
+  "DUP/difference (docs-ci manifest, report family): crates/forge-app/Cargo.toml depends on imara-diff and crates/forge-app/src/report/unified.rs:10 computes its own line diff with `Diff::compute(Algorithm::Histogram, &input)` while forge-core/src/lines.rs:10 (08.12, 'the one diff that says which lines a change added or removed', 'git's Myers') uses Algorithm::Myers. For texts where Histogram and Myers pick different hunks (e.g. moved/repeated lines), `forge diff`'s displayed hunks differ from the lines the runs judge as added/removed. The ledger only notes 'imara-diff ... directly' in the forge-app manifest concept, with no finding."
+ ],
+ [
+  "ver/g12:missed1",
+  "DUP (docs-ci): scripts/ci/schema_usage.py:13 KINDS is a fourth copy of the pack kind directories (forge-packs/src/load/layout.rs:14, codemap areas.py:10, schemas.astro TITLE); finding 89 mentions it but the multi[2] differences omit that schema_usage KINDS lacks `data` while layout.rs has it (data files are skipped by the schema-usage criterion, though their schemas are published)."
+ ],
+ [
+  "ver/g12:missed2",
+  "DOC drift: docs/src/content/docs/contributing/writing-packs.mdx field table (line ~77-85) and the CapabilityFile wire (crates/forge-packs/src/wire/capability.rs) - spec 05 Formats lists `tests.selected` while docs say 'Capabilities have no cases' (writing-packs.mdx:145): docs agree with code, spec Formats is the odd one; ledger finding 129 covers spec only."
+ ],
+ [
+  "ver/g12:missed3",
+  "ARCH drift: crates/forge-sdk/Cargo.toml depends on forge-model and forge-packs; ARCHITECTURE Owns row for forge-sdk ('the contract pack code is written against') and INV1 ('wire types only inside forge-packs, downstream works on the Catalog') do not state that the pack-code contract crate exposes Catalog/model types to layer-3 pack code; ledger concept note calls it 'consistent' without checking what forge-sdk re-exports."
+ ],
+ [
+  "ver/g12:missed4",
+  "ERR/LIT (docs-ci): crates/forge-app/src/host/wire.rs:61 `take(120)` is a bare length limit that differs from spec 12.46's 128 bytes and from ids.rs:125 `b.len() <= 128`; listed only as a side remark in multi[37], no LIT finding."
+ ]
+]

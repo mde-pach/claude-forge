@@ -1,0 +1,264 @@
+f2-split-a:1 INTO[.forge directories the loader reads] FROM[".forge directories that are Forge's outputs",".forge output directories excluded from plan inputs"]
+  One partition of .forge/: crates/forge-packs/src/source.rs:21 `const PROJECT_DIRS: &[&str] = &["packs", "rules", ...]` lists the inputs the loader reads (doc: '`.forge/tools/` and `.forge/personal/` are Forge's own outputs and are not read'), crates/forge-app/src/hook/cache.rs:26 `const OUTPUT_DIRS: &[&str] = &["tools", "personal"];` is its complement, used at cache.rs:377 to drop those from the plan-cache inputs. Two records for one fact (which .forge subdirectories are pack-layer inputs); owner should be source.rs:21 exported, the cache filtering by it instead of a complement list.
+
+f2-split-a:4 INTO[permission for the use command] FROM["Claude Code permission rules"]
+  Both records are single and own only crates/forge-apply/src/desired/mod.rs:119 `const USE_ALLOW: &str = "Bash(claude-forge use *)";` (doc '/// The permission a capability's on-demand command needs (10.24)'); no other Bash(...) permission rule is written by Forge (grep 'Bash(' in crates finds only Effect::Bash variants). One concept.
+
+f2-split-a:8 INTO[machine record path of a repository] FROM["whether the machine record lies under a state root"]
+  state.rs:35 `pub fn machine_record(&self) -> PathBuf { self.repo_state().join("record.toml") }` decides nothing about 'lying under a state root'; that record's other site crates/forge-tests/tests/forge/s12_distribution/roots.rs:22 `fn record_under(state: &Path, p: &Project) -> bool { state.join(p.repo_id()).join("record.toml").is_file() }` re-spells the machine record path of crates/forge-core/src/world/home.rs:249 `self.repo_state_dir(repo).join("record.toml")`. Same concept: where a repository's machine record is.
+
+f2-split-a:11 INTO[record] FROM["records of a level","record complete for remove","entries of a record file"]
+  record.rs:406 `pub fn read(bases: &Bases) -> Result<(Record, Stores), RecordError>` is the one reader of the record: it returns the record and `Stores` (record.rs:392 `pub enum Stores` = 'records of a level'), refuses an incomplete one through Reader::read problems (record.rs:339, = 'record complete for remove', delegated by crates/forge-app/src/project.rs:67), and the harness reader crates/forge-tests/src/record.rs:14 `pub fn record_entries(text: &str)` ('entries of a record file', whose owner_now was this same site) re-reads the same [[table]] format. Facets of one concept owned by record.rs.
+
+f2-split-a:16 INTO[paths that are Forge's, git's or Claude Code's own] FROM["Forge, git and Claude directories never sources","directories never scanned as project sources","directories that are never units"]
+  Named cluster 'excluded directories'. All four records own files.rs:15 `const NEVER_SOURCES: [&str; 3] = [".forge", ".git", ".claude"];` used only by files.rs:19 `pub fn is_forges_own(path: &str) -> bool { path.split('/').rev().skip(1).any(|dir| NEVER_SOURCES.contains(&dir)) }` (doc: 'never a project source, never part of a change, never collected after an edit (03.52, 08.5, 08.30, 09.57)'). The copies crates/forge-app/src/hook/snapshot.rs:20 `path.starts_with(".git/") || path.starts_with(".claude/worktrees/")` and crates/forge-extensions/src/python/condor.rs:278 `anchored(".git")...anchored(".claude/worktrees")` re-decide the same set differently. One concept.
+
+f2-split-a:19 INTO[Forge's release repository] FROM["download url of Forge releases","install.sh download source"]
+  Named cluster 'release URL'. crates/forge-core/src/world/env.rs:15 `pub const DEFAULT_DOWNLOAD_URL: &str = "https://github.com/mde-pach/claude-forge/releases/download";` with env.rs:209 `self.get("FORGE_DOWNLOAD_URL").unwrap_or(DEFAULT_DOWNLOAD_URL)`, install.sh:21 `base=${FORGE_DOWNLOAD_URL:-https://github.com/mde-pach/claude-forge/releases/download}` (same variable, same default), and the repository slug in crates/forge-app/src/self_update.rs:14 CARGO_INSTALL and hooks.rs:119 INSTALL: one fact, where Forge's releases are. Owner should be env.rs:15; install.sh is a shell copy that cannot import it.
+
+f2-split-a:25 INTO[JSON pointer of key segments] FROM["key segments of a JSON pointer"]
+  Mirror records: both list the same sites (crates/forge-tools/src/config/mod.rs:306/:352, crates/forge-apply/src/setup/edit.rs:37-38, crates/forge-packs/src/model/support.rs:544). issues.rs:172 `pub(crate) fn ptr(base: &str, segment: impl fmt::Display) -> String { let s = segment.to_string().replace('~', "~0").replace('/', "~1");` is the escaping half of RFC 6901 and the other sites the unescaping half: one codec, one concept (the pointer <-> key segments).
+
+f2-split-a:32 INTO[JSON value of a plain YAML scalar] FROM["YAML 1.2 scalar resolution"]
+  'YAML 1.2 scalar resolution' already has owner_now yaml.rs:295 `pub fn resolve_plain(s: &str) -> Value` ('A plain scalar under the YAML 1.2 core schema, as JSON'), and its only other site scripts/ci/schema_usage.py:110 `def yaml_loader(yaml): """A YAML loader with YAML 1.2 booleans, as the packs' reader"""` is the same copy the other record lists at schema_usage.py:123. One concept.
+
+f2-split-a:37 INTO[LSP position] FROM["byte offset of an LSP position"]
+  'byte offset of an LSP position' (owner none) is the conversion half of 'LSP position' (line + UTF-16 character); its site crates/forge-ecosystems/src/lsp.rs:213 `pub(crate) fn index_of(text: &str, pos: Pos) -> usize` sits beside that record's owners in the same module (lsp.rs:203 builds Pos from a byte index). crates/forge-sdk/src/lsp.rs:250 `fn edited` recomputes it (`units = units.saturating_sub(c.len_utf16()); at += c.len_utf8();`) and docs.rs:83 again. One concept, owned by forge-ecosystems/src/lsp.rs.
+
+f2-split-a:43 INTO[agent text of a TODO finding] FROM["test TODO message"]
+  fixtures.rs:260 `pub const TODO_MSG: &str = "No TODO left in code.";` ('The agent text of a TODO finding') is both records' subject; TODO_RULE at fixtures.rs:251 repeats it in `description: No TODO left in code.`. The declared text owns it, the rule fixture copies it, so fixtures.rs:251 owns only 'TODO rule fixture'.
+
+f2-split-a:45 INTO[agent text of a NOTE finding] FROM["test NOTE message"]
+  fixtures.rs:272 `pub const NOTE_MSG: &str = "Notes are better kept in the tracker.";` ('The agent text of a NOTE finding') and NOTE_RULE fixtures.rs:263 `description: Notes are better kept in the tracker.`: one text; the declared constant owns it, the rule copies it.
+
+f2-split-a:50 INTO[config text with keys set] FROM["TOML text with keys added"]
+  'TOML text with keys added' (owner none) is the TOML case of 'config text with keys set' (owner none): every TOML site edit.rs:12/:31, pytest_settings/file.rs:168/:268, test_runners/edit.rs:111, config/dialect.rs:299 is already in or of the same kind as the latter's list. edit.rs:12 `fn toml_add(t: &mut Table, keys: &Map<String, Value>)` with `(Some(_), _) => {}` re-implements it and owns only 'project value never changed'.
+
+f2-split-a:58 INTO[display of a deferred condition] FROM["a rule's condition left to the run, as a line"]
+  Both own only rules.rs:164 `fn deferred(&self, r: &PlannedRule<'c>) -> Option<String>` ('A rule's condition left to the run (03.13): its deferred atoms'), the spec's display of a deferred condition. One concept.
+
+f2-split-a:62 INTO[accept entry suggestion] FROM["accept entry suggested for a finding"]
+  Both own check.rs:412 `fn accept_suggestion(r: &RunResult, with_heading: bool) -> String` ('11.29: the accept entries that would set aside each blocking finding'). One concept.
+
+f2-split-a:65 INTO[activation of a child pack] FROM["activation of a pack without when","no inheritance from parent pack"]
+  activation.rs:156 `fn by_condition(&self, when, parent_at: Where)` decides in one place: no when -> `PackState::Active { at: parent_at, cause: Cause::Unconditional }` (a pack without when), else `per_unit.holding().and_then(|h| h.intersect(&parent_at))` — the parent's units are the only thing taken from the parent (no inheritance). Three spec items of one concept.
+
+f2-split-a:68 INTO[units where a condition places something] FROM["units an item applies in"]
+  'units an item applies in' (the units from a condition, the root meaning every unit) is decided in crates/forge-model/src/eval.rs:289 eval_units (`03.3: holding in the root unit is every unit`, `let spreads = ...`) and eval.rs:405 not_false; activation.rs:156 only calls it `judge.eval_units(when, &Where::Units(judged))` then `per_unit.holding()`: a delegate. Same concept as 'units where a condition places something'.
+
+f2-split-a:72 INTO[lines changed between two texts] FROM["added lines of a changed file"]
+  'added lines of a changed file' has owner_now lines.rs:10 `pub fn hunks(before: &str, now: &str)` (Myers line diff) and one other site, crates/forge-check/src/functions/locks.rs:109 `fn changed_lines(before: &str, now: &str)` ('The lines added or removed between two texts'), already a copy in 'lines changed between two texts'. Same concept.
+
+f2-split-a:74 INTO[test-edits engine function] FROM["advice texts of test-edits"]
+  Both single, both own only tests.rs:226 `pub(super) fn test_edits(...)`; the advice texts are literals inside it (`advised(tests, "These tests existed before this turn and were changed without approval..."`). One concept.
+
+f2-split-a:76 INTO[whether a path is a file of a marked role] FROM["test file a test-edits rule judges"]
+  'test file a test-edits rule judges' has the same owner crates/forge-model/src/facts.rs:324 `pub fn is_marked(&self, marker: RoleMarker, path: &str)` and the same copies (crates/forge-app/src/hook/runtime/mod.rs:312, tests.rs:226 `tests_roles.iter().any(|r| request.roles.get(..)... || r.files.is_match(path))`) as this record: the tests marker is one case of it.
+
+f2-split-a:81 INTO[whether a rule judges a path] FROM["anchored scope glob and outside files","scope by file globs and roles"]
+  scope.rs:132 `pub fn contains(&self, facts, path: ScopePath<'_>) -> bool` ('Whether the rule judges `path` in this unit (04.5–04.8)') decides scope by globs and roles (04.7) and anchored globs/outside files (`ScopePath::Outside(p) => (p.trim_start_matches('/'), true)`, 04.8) in one place: the two spec-item records are facets of 'whether a rule judges a path'. crates/forge-check/src/change.rs:214 `fn judged(&self, path) -> bool { !forge_model::is_forges_own(path) && !(self.excluded)(path) }` never looks at a rule's scope; it is removed here (it already delegates in "paths that are Forge's, git's or Claude Code's own").
+
+f2-split-a:86 INTO[platform of this machine and its asset keys] FROM["asset key of this machine in a tool pin"]
+  provision.rs:45 `pub fn platform_keys(platform: Platform) -> Vec<String> { let base = format!("{}-{}", platform.os_name(), platform.arch_name()); ... Libc::Musl => vec![format!("{base}-musl"), base]` composes the release asset keys `<os>-<arch>[-musl]` that 'platform of this machine and its asset keys' defines, from crates/forge-core/src/platform.rs:75 os_name/arch_name; the harness copies crates/forge-tests/src/npm.rs:29 and crates/forge-tests/src/uv.rs:17 `fn asset_key()` re-derive it. One concept; owner should be forge-core's platform module with platform_keys beside os_name.
+
+f2-split-a:88 INTO[copy of a file with texts replaced] FROM["text of a file with neutralised texts"]
+  Both own fs.rs:64 `pub fn copy_replacing<'t>(src, dst, texts)` ('Copies `src` to `dst` with each `from` of `texts` replaced by its `to`') and both list crates/forge-tools/src/ops.rs:153 as the copy. One concept (neutralising is its use).
+
+f2-split-a:92 INTO[atoms a condition affirms] FROM["packs a condition names outside a not"]
+  The packs a condition names outside a not are its affirmed Packs atoms: pack/project.rs:27-29 `conditions.flat_map(|w| w.affirmed_atoms()).filter_map(|a| match a { Atom::Packs(named) => ...` calls crates/forge-packs/src/model/condition.rs:157 affirmed_atoms (`Node::Not(_) => {}`), and crates/forge-packs/src/wire/condition.rs:78 `packs_named(positive)` re-derives the same on the wire form through walk (wire/condition.rs:62, `under_not`). One concept; pack/project.rs:27 is a delegate.
+
+f2-split-a:96 INTO[text cut to a character cap] FROM["text cut to the audit excerpt length"]
+  audit.rs:95 `if one.chars().count() <= 60 { one } else { format!("{}...", one.chars().take(57)...` is one more character cap with its own limit, the same mechanism the record 'text cut to a character cap' (owner crates/forge-app/src/hook/budgets.rs:17) lists in its copies (audit.rs:95 already a copy there). The audit-excerpt record is that cap's parameter, not a separate concept.
+
+f2-split-a:98 INTO[whether a path has a role] FROM["base a role glob is matched against"]
+  roles.rs:96 `pub fn matches(&self, files, units, path) -> bool` ('a unit-relative glob is matched against the path within the deepest unit holding it (03.62)') is one of the owners of 'whether a path has a role'; the base the glob is matched against (`let within = if dir.is_empty() { path } else { &path[dir.len() + 1..] }`) is a facet of that decision, not a second concept.
+
+f2-split-a:110 INTO[candidate built by pack code] FROM["candidate at a location"]
+  A candidate is crates/forge-sdk/src/action.rs:459 `pub struct Candidate { location, message, code, severity }` at an action.rs:429 `pub enum Location`; 'candidate at a location' is only builders of it: crates/forge-extensions/src/support/mod.rs:241 `pub(crate) fn candidate(location, message, severity) -> Candidate { Candidate { location, message: message.into(), code: None, severity } }`, :226 at_line, :235 at_file — the same builders crates/forge-check/src/functions/mod.rs:134 `fn at_file` and :139 `fn nowhere` duplicate. One concept owned by the SDK type; the builders are copies.
+
+f2-split-a:116 INTO[capability path at a trigger] FROM["hooks never read key from environment"]
+  05.42 holds because the one place a hook gets the selector key is capabilities_at (runtime/mod.rs:140): `let state = config.as_ref().map(|c| SelectorStore::new(&world.home).state(&c.disclosure()));` then `(Some(c), Some(Ok(SelectorState::On(key)))) => ModelSelector::new(c, key, &world.http)` — no environment read. It is a property of the capability path, not a second concept at the same site.
+
+f2-split-a:121 INTO[catalog of a level] FROM["loading a level (catalog, configs, decisions, facts, plan)"]
+  'loading a level (...)' has no owner and its two sites, project.rs:108 `pub(crate) fn catalog(ctx, root: Option<&Path>) -> Result<Catalog, AppError>` and crates/forge-app/src/hook/runtime/planning.rs:71, are both already in 'catalog of a level' (owner project.rs:108, planning.rs:71 copy). Same concept.
+
+f2-split-a:127 INTO[state of an enforcement in a unit] FROM["codes an active pack switches off","codes of a tool enforcement switched on in a unit"]
+  plan.rs:741 `fn effect(&self, e, dir, unit, empty) -> Effect<'c>` computes in one pass the codes active packs switch off (`p.tool_off.iter()...filter(|(_, o)| o.tool == t.tool && t.codes.contains(&o.code))`), the codes left on (`let on: Vec<&'c str> = t.codes.iter()...filter(|c| !off.iter().any(|o| o.code == *c))`) and the resulting state (InEffect / SomeCodes{on, off} / NotInEffect). crates/forge-model/src/plan.rs:206 codes_on only reads that Effect. Three records of one decision.
+
+f2-split-a:130 INTO[cold cache of a sandbox run] FROM["command with a cold cache"]
+  Same two sites, same subject: state.rs:101 `pub fn cold<I, S>(&self, args: I) -> Forge<'_>` ('with an empty cache of this test's own and no read-only tool cache') and crates/forge-tests/src/session.rs:76 `pub fn cold(self) -> Self { self.project.private_cache(); self.env_remove("FORGE_TOOL_CACHE") }`.
+
+f2-split-a:134 INTO[command class as the launcher sees it] FROM["self commands never launched"]
+  The launcher's classes are decided by command.rs:38 `pub fn classify(args: &[OsString]) -> Command` (`Some("exec" | "internal" | "serve" | "types" | "self") => Command::Exempt`, `Some("hook") if ... SESSION_START`, `Some("apply") if ... "--upgrade"`); 'self commands never launched' is its `self` arm. crates/forge-cli/src/cli.rs:24 `pub(crate) enum Command` is clap's command line, which the launcher re-spells: it is the copy, not the owner, of the launcher's classes.
+
+f2-split-a:145 INTO[comparison with a base rerun] FROM["diagnostics a change added"]
+  One mechanism: what a change caused is now less base, one for one by key. exec/mod.rs:413 `pub(crate) fn drop_seen` (`*was.entry(k).or_default() += 1; ... if let Some(n) = ... { *n -= 1; return false; }`) is it; crates/forge-services/src/types/diag.rs:23 `pub fn added(file, warnings)` ('one counts only as many times as the file now has more of it than its base': `*left.entry(key(d)).or_default() += 1`) re-implements the same multiset difference for type diagnostics. The callers crates/forge-check/src/run/base.rs:42 (line 76 `exec::drop_seen(cands, ...)`), base.rs:134 and crates/forge-check/src/exec/action/check.rs:157 (`crate::exec::drop_seen(`) delegate.
+
+f2-split-a:159 INTO[consent at apply --user] FROM["consent to the capability selector"]
+  Both own only ask.rs:80 `pub(super) fn selector_consent(ctx, flags)` ('05.37–05.39: consent to the capability selector's disclosure, then its key'). One concept.
+
+f2-split-a:167 INTO[order and cycles of pack conditions naming packs] FROM["packs' whens name no own subtree and form no cycle"]
+  02.14 is one rule: packs.rs:124 `fn check_whens` refuses a when naming its own subtree (`a pack's when cannot name itself or a pack of its own subtree ... (02.14)`) and a cycle (`the packs' whens form a cycle: ... (02.14)`), and crates/forge-model/src/activation.rs:174 `fn order` evaluates packs after those their when names, relying on it ('the loader refused cycles'). The refusal decides; the order consumes it.
+
+f2-split-a:169 INTO[data files checked against their consumer's schema] FROM["data file values checked against their schema","unused or ill-shaped data name"]
+  02.38 is decided by data.rs:65 `pub(super) fn check_data` ('02.38: every data name has a consumer, and each file matches the consumer's schema'): the consumer test `if !ctx.data_consumed.contains(name) { ... (02.38)` and the schema test via data.rs:96 `fn check_schema` (`jsonschema::validator_for(&s)` + `wire::schema_errors`). The three records are this one check. crates/forge-packs/src/wire/mod.rs:309 `pub(crate) fn value` validates a pack file against its kind's wire schema (`self.validators.entry(kind)`), not a data file against its consumer: it re-implements the validation pattern (copy), it does not own 02.38.
+
+f2-split-a:176 INTO[dependencies a manifest text declares] FROM["manifest reader of a run"]
+  'manifest reader of a run' lists facts.rs:247 `pub fn declared_in(&self, path, text)` and crates/forge-check/src/manifest.rs:17 `pub(crate) struct Manifests` — the same two readers 'dependencies a manifest text declares' lists, with the same recorded difference (packageManager 'pnpm@9'). Both filter sources by `reads_file`, `source.format.parse(text)` and read entries through crates/forge-model/src/deps.rs:297 `pub fn declarations(`, which is the owner; the readers are differing copies.
+
+f2-split-a:180 INTO[every file below a directory] FROM["files below a directory"]
+  Same concept, same sites: source.rs:203 `fn read_dir(dir, prefix, sink)` (recursive, sorted, desktop litter skipped), crates/forge-packs/build.rs:71, crates/forge-packs/tests/schemas.rs:8, crates/forge-tests/src/files.rs:23/:51, crates/forge-tests/src/fixtures.rs:202, s09_session/support.rs:133 are in both records. The product walk owns it.
+
+f2-split-a:185 INTO[limits of the digest] FROM["numbers of the capability path (digest limits vs session budgets)"]
+  Both define the limits of 05.29/05.30 ('The limits of 05.29 and 05.30, the ones the disclosure names' is digest.rs:26's doc of STANDARD). digest.rs:27 STANDARD is their value, digest.rs:14 `pub struct DigestLimits` their shape. crates/forge-app/src/hook/budgets.rs:106 `pub const SPEC: Budgets` holds the delivery budget `capability_chars: 8000` (05.55, crates/forge-capabilities/src/deliver.rs:21 DeliveryBudget), a different number: it is not an implementation of the digest's limits.
+
+f2-split-a:188 INTO[directories at and above a directory] FROM["nearest directory at or above holding something","nearest directory at or above holding a file of a set"]
+  crates/forge-core/src/relpath.rs:74 `pub fn ancestors(dir: &str)` is documented as '`dir` and each directory above it, the top (`""`) last: where "the nearest X at or above" looks', and 'nearest directory at or above holding something' already names it (relpath.rs:75) as owner: the walk and the nearest-holding search are one concept. 'nearest directory at or above holding a file of a set' (owner none) lists the same hand-rolled walks: scope.rs:95 `start.ancestors().take_while(|d| d.starts_with(top)).find(|d| d.join(f).is_file())`, crates/forge-guard/src/decider/ephemeral.rs:107 `loop { ... if d == ctx.root || ctx.world.exists(&d.join(".git")) || !d.pop()`, crates/forge-launcher/src/pin.rs:74/:81, tree.rs:142, pair.rs:112, related.rs:19, tflint.rs:115, helm/lint.rs:49, manifests.rs:87, env_template.rs:74, units.rs:189.
+
+f2-split-a:193 INTO[first file matching a segment-glob path] FROM["entries of a directory matching a one-name glob"]
+  crates/forge-tools/src/serve.rs:67 `fn first_match(base, pattern)` is a segment-by-segment match where each step lists a directory's entries whose name matches a one-segment `Glob::new(seg, Dialect { hidden: Hidden::Matched })`; 'entries of a directory matching a one-name glob' (owner none) is that step, re-done at environments.rs:221 (`Glob::new(path, Dialect { hidden: Hidden::Matched })` + `std::fs::read_dir(&d)`), crates/forge-tools/src/launch.rs:136/:141, crates/forge-ecosystems/src/docker/mod.rs:71. One concept: files a hidden-matching segment glob names under a directory.
+
+f2-split-a:198 INTO[selector state of this machine] FROM["new disclosure asks consent again"]
+  05.38 is decided where the state is read: crates/forge-capabilities/src/store.rs:86 `let hash = Sha256Hex::of_bytes(disclosure.as_bytes()); if consent.lines().next().map(str::trim) != Some(hash.as_str()) { return Ok(SelectorState::Off(OffReason::DisclosureChanged)); }` — DisclosureChanged is one of the machine's selector states. config.rs:105 only produces the text ('A changed endpoint is a changed disclosure, so consent is asked again'); store.rs:99/:50 delegate.
+
+f2-split-a:203 INTO[program name] FROM["program name in output text","program name in messages to the person"]
+  All three own lib.rs:38 `pub const PROGRAM: &str = "claude-forge";` ('Forge's program: its release binary, and the name the agent runs it by (05.51, 05.57)') with lib.rs:41 `pub fn is_forge`; their copies (crates/forge-app/src/apply/round.rs:87, tour.rs:151, catalogue.rs:158, self_update.rs:78/:89, machine.rs:248, servers.rs:413, crates/forge-capabilities/src/error.rs:111, store.rs:52, crates/forge-apply/src/desired/mod.rs:119, desired/commit.rs:12) spell the same name in output, messages and generated files. One concept.
+
+f2-split-a:205 INTO[ecosystems with publishing evidence] FROM["published atom"]
+  Both own only facts.rs:356 `fn published(catalog, files) -> BTreeSet<EcosystemId>` ('The ecosystems with publishing evidence (03.38): a CI file holding a matching line, or one of the files'), which is what the published atom holds on. One concept.
+
+f2-split-a:210 INTO[every file below a directory] FROM["files named reviews.json below a directory"]
+  files.rs:23 `pub fn files_below(dir: &Path) -> Vec<PathBuf>` ('Every file below `dir`, recursively') knows nothing of reviews.json; the record's other site crates/forge-tests/tests/forge/s09_session/support.rs:133 is a hand walk already listed as a copy in 'every file below a directory'. The reviews.json filter is a use of that listing, not a concept.
+
+f2-split-a:224 INTO[file I/O error at a path] FROM["io failure at a path"]
+  'io failure at a path' (owner none, three 'owner' sites: exit.rs:78 `Io { path: PathBuf, #[source] source: std::io::Error }`, crates/forge-apply/src/write.rs:51, crates/forge-check/src/error.rs:14) is the same shape 'file I/O error at a path' records with owner crates/forge-core/src/fs.rs:11 and copies in forge-apply, forge-capabilities, forge-launcher, http.rs. Each crate's Io variant is a copy of it.
+
+f2-split-a:226 INTO[file text read lossily] FROM["text of a file now"]
+  change.rs:147 `pub(crate) fn text(path: &Path) -> Option<String> { std::fs::read(path).ok().map(|b| String::from_utf8_lossy(&b).into_owned()) }` ('A file's text (bytes read lossily)') is the lossy read the record 'file text read lossily' (owner none, 13 hand copies such as crates/forge-check/src/functions/mod.rs:129 `std::fs::read(path).ok().map(|b| String::from_utf8_lossy(&b).into_owned())`) describes; 'text of a file now' is its only owner. One concept, owned here.
+
+f2-split-a:233 INTO[file-pattern list with roles] FROM["file-pattern list of a files check"]
+  'file-pattern list of a files check' has the same owner crates/forge-packs/src/load/globs.rs:48 and its only other site sets.rs:40 `pub(super) fn new(tree, patterns: &[String]) -> Result<Globs, String> { ... match p.strip_prefix('!')` is already in 'file-pattern list with roles'. sets.rs:40 re-parses the compiled list's `!` exclusions at run time: a copy, not a second owner.
+
+f2-split-a:243 INTO[word text without its quotes] FROM["single-quote removal","double-quoted escapes removed","unquoted word escapes removed","ANSI-C quoted escapes removed"]
+  Named cluster 'quote removal'. crates/forge-guard/src/line/walk/word.rs is one module ('A word's text without its quotes, and the command substitutions in it'): word_parts (word.rs:16) dispatches by node kind — `"word" | ... => (false, unescape_bare(t))`, `"raw_string" => (true, strip(t, 1, 1).to_owned())` (single quotes), and the double-quoted / ANSI-C arms through unescape_dquoted (word.rs:96) and unescape_ansi (word.rs:119). The tokenizer crates/forge-guard/src/line/lex.rs:105 single_quoted, :115 double_quoted, :129 re-does each part (recorded differences: backslash-newline, no $'…'). Five records of one concept.
+
+f2-split-a:245 INTO[lock file opened for a lock] FROM["exclusive lock on a test project install"]
+  Named cluster 'lock files'. crates/forge-core/src/release.rs:41 `pub fn lock_file(path: &Path) -> io::Result<File> { ... OpenOptions::new().create(true).truncate(false).write(true).open(path) }` is the one opener. 'exclusive lock on a test project install' is the place that should use it and does not: crates/forge-app/src/pack/install.rs:131 `let lock = self.installs.lock().map(|mut m| m.entry(name.to_string()).or_default().clone()).ok();` (an in-process Mutex, crates/forge-app/src/pack/mod.rs:129) over the machine-wide crates/forge-core/src/world/home.rs:222 test-projects dir — the difference and RACE finding both records carry. release.rs:41 was only 'local' there by name. crates/forge-launcher/src/download.rs:95 `release::lock_file(&lock_path)` calls the owner (delegate); crates/forge-services/src/lock.rs:13 is the StartLock struct, whose opening copy is lock.rs:19.
+
+f2-split-b:2 INTO[unresolved imports of declared dependencies] FROM["unresolved imports as machine state","root package of an unresolved module"]
+  crates/forge-check/src/exec/action/tool.rs:120-149 is one decision: `/// 08.45: a type check's unresolved import (06.82) of a module a declared dependency of its ecosystem provides is the machine's state: it is dropped`; the root package (`let root = module.split('.').next()...` line 144) is the key that matches the import to a declared dependency, and 'machine state' is the same drop. Three records for one decision; the site is owner of the merged concept only.
+
+f2-split-b:12 INTO[formatter scopes left out of unformatted rules] FROM["scope of unformatted files"]
+  Both records are spec 04.132: crates/forge-model/src/plan.rs:800 `/// 04.132: an unformatted rule's scope in a unit leaves out the files of each formatter rule` (leave_formatted) and plan/scope.rs:106 `/// Leaves out the files these formatter scopes hold (04.132)`. 'scope of unformatted files' (single impl plan.rs:802) and 'formatter scopes left out of unformatted rules' (owner scope.rs:107, copy plan.rs:802) are one concept.
+
+f2-split-b:17 INTO[repository the working directory is in] FROM["repository path of the hook's working directory","repository a command works in","starting directory of a command"]
+  One resolution written four times: crates/forge-app/src/project.rs:57 `world.env.claude_project_dir().or_else(|| world.env.cwd()...)` then `world.git.toplevel(&cwd)`; crates/forge-app/src/hook/scope.rs:108-115 `cwd.or_else(|| world.env.claude_project_dir()).or_else(|| world.env.cwd()...)` then `world.git.toplevel(&cwd)` and canonical forms; crates/forge-launcher/src/lib.rs:72 `match (world.env.claude_project_dir(), world.env.cwd())`. The four records (start directory, repository, repository path of the cwd, repository a command works in) are the parts of that one answer, and their owner_should already name one function (`forge_core ... workspace(env, git): start directory, toplevel, project root`).
+
+f2-split-b:23 INTO[grep rule fixture with match and no_match cases] FROM["grep rule over .txt files with a grep entry"]
+  Same test fixture: crates/forge-tests/src/fixtures.rs:87 `grep_rule_at` builds `{description, scope: {files}, enforce: [{grep: {pattern}}], tests: {match, no_match}}`; crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs:20 `grep_entry_rule` builds `{description, scope: {files: ["**/*.txt"]}, enforce: [{grep: grep}], tests: {match: [...]}}` and crates/forge-cli/tests/refusals.rs:975 writes the same function again. One grep-rule fixture taking a whole grep entry would serve all three.
+
+f2-split-b:25 INTO[guard fixture denying shipit] FROM["test shipit reason"]
+  crates/forge-tests/src/fixtures.rs:286 `pub const SHIPIT_REASON: &str = "Shipping is done by the release pipeline, not by hand.";` restates line 280 of SHIPIT_DENY (`reason: Shipping is done by the release pipeline, not by hand.`): the reason is part of that guard fixture, written twice.
+
+f2-split-b:30 INTO[launcher PATH for exposed tools] FROM["how the session's commands reach exposed tools and personal layers"]
+  The umbrella record is the doc line of crates/forge-app/src/hook/decide/events.rs:58-60 `/// How the session's commands reach the exposed tools and the personal layers (09.26, 09.27)` fn session_env; its parts already have records: 09.26 'launcher PATH for exposed tools' (line 62 `export PATH={}:$PATH`), 09.27 'personal layers given to the session' (events.rs:60 delegate, lines 70-73), 09.28 'variables without claude_env_file'. Folded into the launcher record.
+
+f2-split-b:31 INTO[state writes performed while a hook decides] FROM["hook decisions performing state writes"]
+  Same concept: 'hook decisions performing state writes' (copies events.rs:60/148, runtime/mod.rs:274/506; INV7 finding 'two ports the decision code calls write files (launchers under the cache, base copies in the session store)') and 'state writes performed while a hook decides' (def 'state written by port questions during decision instead of returned as effects', locals at the same events.rs:148/62 and runtime/mod.rs:274/506). events.rs:62 is `ctx.ports.launch_dirs(&plan.exposed)` which writes launchers.
+
+f2-split-b:38 INTO[identity of a kept file answer] FROM["whether two paths are the same file"]
+  Every difference and finding of 'whether two paths are the same file' is about file identity for kept answers, not about two paths naming one file: 'uv.lock rewritten twice within one second ... memory Identity changed', 'versions Identity unchanged (old version kept)', DUP 'Three file identities: launch uses mtime with nanoseconds; Identity::of and the environment ask inputs use whole seconds'. Its owners are crates/forge-model/src/memory.rs:20 `pub struct Identity { len, modified_ns, changed_ns, inode, mode }`, ports.rs:56 `fn identity(&self, path) -> Option<crate::Identity>`, crates/forge-tools/src/versions.rs:22 `pub struct Identity(String)` — the very sites of 'identity of a kept file answer'.
+
+f2-split-b:48 INTO[lifecycle of an install] FROM["install state of a pin"]
+  crates/forge-tools/src/provision.rs:96-98 `/// The state of one pin in the tool cache (spec 06 "Install state"). pub enum InstallState { Absent, Incomplete, Installed {..}, ... }` is the state type of the install lifecycle; `pub fn state(&self, pin) -> InstallState` (provision.rs:442) reads it. The lifecycle record's findings are about exactly this enum (DR10 'InstallState is recomputed from disk ... with no transition function'; DUP 'the launcher's release download and pack test's project install each decide completeness again'). One concept.
+
+f2-split-b:53 INTO[whether a run-time condition holds in a unit] FROM["whether a deferred condition holds on this machine"]
+  Same decision: crates/forge-check/src/run/plan.rs:150-155 `match &ru.gate { Gate::Holds => None, Gate::Deferred(_) if judge.eval(&rule.when, ru.unit).holds() => None, ...}` and crates/forge-app/src/report/sources/rules.rs:257-259 `r.units.iter().filter(|ru| matches!(ru.gate, Gate::Deferred(_)))... judge.eval(&r.rule.when, ru.unit)).find(|v| !v.holds())` (judge = `self.plan.judge_at_run(self.machine)`). Both records name plan.rs:151 as owner and rules.rs:222 as copy.
+
+f2-split-b:59 INTO[kind of a server's tool] FROM["server as the hooks see it"]
+  crates/forge-apply/src/desired/mod.rs:42-44 `/// A server's tools by kind, from its tool's serve.mcp.tools (09.3). pub struct ServerTools { server, read, edit }` and crates/forge-app/src/hook/cache.rs:73-75 `/// A tool's server, as the hooks see it: its tools by kind and its refusals (serve.mcp.tools). pub(crate) struct Server { tool, server, read, edit, ... }` are the server's tools split by kind; both records have owner_should forge_packs::model::tool_serve and share cache.rs:75.
+
+f2-split-b:73 INTO[this machine's other records] FROM["records of this machine"]
+  crates/forge-app/src/remove.rs:40 (`let record = d.path().join("record.toml");` over `std::fs::read_dir(world.home.state_root())`) is a line inside `fn other_records(world, bases)` at remove.rs:31 (`/// The records of this machine other than bases' own: the user record, and every repository's machine record.`): one function, one concept, two records.
+
+f2-split-b:81 INTO[rules stage of apply's tour] FROM["rules listed under a pack in the tour"]
+  10.81 ('Space on a pack lists its rules under it in the sidebar') is the content of the Rules stage: crates/forge-app/src/apply/tour.rs:50-52 `/// 10.80, 10.81: the Rules stage's packs, a parent before its children` fn rules_stage builds each TourPack with its rules, and crates/forge-app/src/port.rs:115-117 `/// A rule of a TourPack (10.81). pub struct TourRule`. The 10.81 record's 'owner' crates/forge-app/src/apply/ask.rs:119 is the non-tour path (`/// 10.77, 10.78: ... listed once (the tour marks them instead, 10.81)`).
+
+f2-split-b:85 INTO[note] FROM["note for the person"]
+  crates/forge-sdk/src/action.rs:515-517 `/// A note for the person. pub struct Note { kind: NoteKind, text: String }` is the SDK's second Note type; the 'note' record (owner crates/forge-core/src/output.rs:273) already holds action.rs:517 as copy and its owner_should is 'forge_core::output (Note; forge_sdk re-exports it)'. 'note for the person' is that same type seen from the SDK.
+
+f2-split-b:91 INTO[optional user configuration file (absent means default)] FROM["optional user YAML configuration file"]
+  Both records describe crates/forge-capabilities/src/config.rs:67-75 `match std::fs::read_to_string(file) { Ok(text) => ..., Err(e) if e.kind() == std::io::ErrorKind::NotFound => SelectorConfig::shipped(), Err(source) => Err(ConfigError::Read {..}) }` and share its copies (crates/forge-capabilities/src/triggers.rs:170, crates/forge-core/src/world/http.rs:154); both owner_should name one forge-core optional read.
+
+f2-split-b:93 INTO[selector configuration in effect] FROM["selector configuration override"]
+  crates/forge-capabilities/src/config.rs:65-67 `/// The configuration at file (the config root's selector.yaml), else the shipped one when there is no such file or no config root (05.47, 12.49). pub fn load(file)` is both: the override rule (05.47) is the definition of the configuration in effect ('shipped default, the person's file'). One concept, one owner.
+
+f2-split-b:94 INTO[step of a check run] FROM["order of the steps of a run"]
+  The order is declared once in crates/forge-packs/src/model/items.rs:561-572 `/// Every step, in run order (08.19). pub const ORDER: [Step; 8] = [Step::Ratchets, Step::Patterns, Step::Phase(Phase::Format), ...]` (with `#[derive(..., PartialOrd, Ord)] pub enum Step` at 552); forge-check only runs it (crates/forge-check/src/run/steps.rs:24 `/// Runs the steps in order`) and ranks by it (crates/forge-check/src/run/jobs.rs:96 `.min_by_key(|st| Step::ORDER.iter().position(|o| o == st))`). 'order of the steps of a run' marked the declaration a copy of its users.
+
+f2-split-b:96 INTO[version read from a written text] FROM["version coerced from a text","version a partial text names","version in a tool's --version text"]
+  Four records for one reading, all anchored on crates/forge-core/src/version.rs:31-33 `/// The first N[.N[.N]] in text as a version (v1.2 → 1.2.0, ruff 0.4.1 → 0.4.1) ... pub fn coerce(text) -> Option<Version>`: 'coerced from a text' (Version::coerce itself), 'a partial text names' (missing parts filled), 'in a tool's --version text' (crates/forge-tools/src/versions.rs:149-150 `/// The first x.y or x.y.z in text ... pub fn version_in` — the same first-number reading, done again with a regex), 'read from a written text' (exact semver else coerced). Their differences are one family (`v2.16`, `22`, `1.2.3-rc.1`, `Claude Code 2.1`, `ruff 0.4`) and their owner_should all name forge_core::version constructors.
+
+f2-split-b:105 INTO[permission entries in settings] FROM["settings entries of policies"]
+  'settings entries of policies' ('the settings entries permission and sandbox policies give') is the union of 'permission entries in settings' (10.22) and 'sandbox entries' (10.23), both at crates/forge-apply/src/desired/mod.rs:258-259 `/// Permission and sandbox policies (10.22, 10.23, 10.25). fn policies(&mut self)`; its sandbox half already has its record. Folded into the permission record.
+
+f2-split-b:113 INTO[what a path is to Forge's internals] FROM["whether a path is inside Forge's roots"]
+  crates/forge-core/src/world/home.rs:156-157 `/// Whether path (absolute) is inside the cache or the state root, lexically or once symbolic links are resolved. pub fn contains(&self, path)` is the Root part of the internals classification, and the internals record's owner_should is literally 'forge_core::world::home (Home::contains, physical, with the PATH and launch roots as Home locations)'. One concept.
+
+f2-split-b:119 INTO[this machine's operating system] FROM["this machine's OS as policies name it"]
+  Same concept, same text: "this machine's operating system" is defined 'this machine's OS, as policies name it' and lists crates/forge-app/src/pipeline.rs:108 as copy; "this machine's OS as policies name it" is that site (`/// This machine's OS, as policies name it. fn this_os() -> Os { match Platform::current().map(|p| p.os) { Some(PlatformOs::Darwin) => Os::Macos, _ => Os::Linux } }`). Both owner_should 'forge_core::platform (one Os enum policies name)'.
+
+f2-split-b:121 INTO[where an item applies] FROM["policy activation and decision","rule activation by pack and when","rule activation from a plan-time judgement"]
+  All four records are one function, crates/forge-model/src/plan.rs:639-641 `/// An item's placement: its owner's units where its condition is not false (03.9; holding at the root counts for every unit, 03.3). fn place<T: Time>(&self, owner, when, judge) -> Placement`: the pack part (`let pack_at = match self.owner_at(owner)`, 04.11/04.88), the when part (`judge.eval_units(when, ...)`, 03.9), for rules and policies alike. Each of the three spec records has this single site.
+
+f2-split-b:123 INTO[session store permissions and atomic writes] FROM["private directory created"]
+  'private directory created' (single, its only site crates/forge-app/src/hook/store.rs:133 marked copy) is the first half of 'session store permissions and atomic writes' (09.104): store.rs:132-133 `/// Creates dir and its missing parents readable by the user only (09.104). pub(crate) fn private_dir` with `DirBuilder::new().recursive(true).mode(PRIVATE_DIR)`.
+
+f2-split-b:131 INTO[run of a bound tool operation with its reader] FROM["reading of a tool operation run"]
+  Same concept: 'reading of a tool operation run' ('how an operation's run is read for a reader or pack code (placeholders, writes, report, keep)', owner_should 'forge_tools (one reader-run builder ...)') and 'run of a bound tool operation with its reader' ('... placeholders, files written, copies, report, then its reader's reading and the codes kept', owner_should 'forge-tools: one OpRun ... used by forge-check's actions and by PackTools'); they share crates/forge-check/src/exec/action/once.rs:36/92 and tool.rs:21.
+
+f2-split-b:142 INTO[short id of a physical path] FROM["repo id of a repository root"]
+  'repo id of a repository root' is defined as 'at crates/forge-core/src/world/home.rs:28 owner RepoId::of_root' and 'short id of a physical path' lists home.rs:24/28/33 as owners: crates/forge-core/src/world/home.rs:28-35 `pub fn of_root(root) -> io::Result<RepoId> { Ok(RepoId::of_physical_path(&root.canonicalize()?)) }` and `pub fn of_physical_path(path) -> RepoId { let digest = Sha256::digest(...); RepoId(hex(&digest[..8])) }`. One id, one concept; the harness copies (crates/forge-tests/src/state.rs:16/25, s12 roots.rs:82) join it.
+
+f2-split-b:146 INTO[repository files] FROM["repository files of the whole project"]
+  crates/forge-model/src/files.rs:26-28 `/// The repository's files, read once per command: tracked files and untracked files git does not ignore (03.14) ... pub struct RepoFiles` is the one list 'repository files' defines ('the one list of repository files every site matches, read once per command'); 'repository files of the whole project' names the same struct.
+
+f2-split-b:149 INTO[what a job of a unit is handed] FROM["request about a unit"]
+  Same concept: 'request about a unit' ('what a request holds about its unit, handed to pack code (UnitRequest)', owner_should 'one builder of UnitRequest from the plan, a unit and a code entry') and 'what a job of a unit is handed' (owner crates/forge-check/src/run/unit_data.rs:16 `/// What the job of a unit is handed: its listing, facts and roles when the rule reads them`, owner_should 'forge_model::plan (one UnitRequest builder ...)'); they share crates/forge-app/src/pipeline.rs:299 and unit_data.rs:16.
+
+f2-split-b:154 INTO[rule fixture running a shell command] FROM["rule running one shell command as its whole action"]
+  'rule running one shell command as its whole action' is defined by crates/forge-tests/src/gg.rs:147 shell_rule and its twin crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:18 shell_rule; 'rule fixture running a shell command' is the same gg.rs:147 (`/// A rule running a shell action in phase ... "enforce": [{"run": {"phase": phase, "whole": {"shell": shell}}}]`).
+
+f2-split-b:156 INTO[rule item with one enforcement and a match case] FROM["rule item with one files enforcement and a match case"]
+  crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs:9 `fn files_rule(description, files) -> Value { json!({"description": .., "enforce": [{"files": files}], "tests": {"match": [..]}}) }` is the generic one-enforcement rule fixture with the kind fixed to files; both records list crates/forge-cli/tests/refusals.rs:795 as copy. One concept (no owner yet, owner_should forge_tests::fixtures).
+
+f2-split-b:158 INTO[whether a rule run counts as checked] FROM["rules that did not run"]
+  crates/forge-app/src/check.rs:285-286 `/// The rules whose enforcements ran (11.27). fn ran(r) -> BTreeSet<&RuleId> { r.rule_runs.iter().filter(|x| matches!(x.run, RuleRun::Ran(_)))... }` restates which rule runs count as checked (owner crates/forge-check/src/outcome.rs:114); both records have owner_should 'forge_check (RunResult.checked)'.
+
+f2-split-b:164 INTO[whether a rule calls a served operation] FROM["tools whose server answers an enforcement's operations"]
+  crates/forge-packs/src/model/items.rs:482-484 `/// The tools of catalog whose server answers an operation it runs (06.155) ... pub fn served_tools(&self, catalog)` is the one place an enforcement's served operations are found; whether a rule calls one is that set being non-empty. 'tools whose server answers...' has only this site; both records have owner_should forge_packs::model::items.
+
+f2-split-b:168 INTO[session id as a path component] FROM["session id"]
+  crates/forge-core/src/ids.rs:322-326 `id_type!(/// A Claude Code session id, safe as a directory name (spec 12: no .). SessionId, IdKind::Session, |s| check_component(IdKind::Session, s, false))` is the session id and its path-component safety in one type; 'session id' (its only owner) and 'session id as a path component' (copy there, beside crates/forge-app/src/host/wire.rs:59) are one concept.
+
+f2-split-b:172 INTO[settings a config place's text holds] FROM["whether a file holds a config location's part"]
+  crates/forge-tools/src/config/mod.rs:52-54 `/// Whether text, the content of file, holds the part of it a location names: a table read in the file's own dialect ... fn holds_part(` is the owner of both records; the settings record's DUP finding is this very question ('Whether/what a config location's table holds is decided twice. forge-tools reads the table in the file's dialect ...; ConfigPlace::read reads .toml as TOML and every other file as strict JSON').
+
+f2-split-b:175 INTO[socket of a server] FROM["type service socket of a repository"]
+  'socket of a server' is defined 'the socket path of a server or the type service of a repository'; 'type service socket of a repository' is its second half, with the same owner crates/forge-services/src/socket.rs:22 `pub fn address(path, tmpdir) -> PathBuf` and the same harness copy crates/forge-tests/src/state.rs:83.
+
+f2-split-b:185 INTO[starting the type service under its lifecycle] FROM["starting a server detached under its lock"]
+  crates/forge-services/src/start.rs:162-163 `/// Starts the server under the start lock (06.115) and waits for its ready check: the event that ends starting. fn spawn(` is the start step of the lifecycle whose owner is start.rs:119 ensure (`/// Makes sure name answers on its socket with fingerprint, starting it (or replacing a stale one) when needed.`); the hook's copy crates/forge-app/src/hook/runtime/types.rs:91 repeats exactly that step (`StartLock::take(&service.place.lock, until, &HOOK_WAITS)`, `world.proc.spawn_detached(&inv)`).
+
+f2-split-b:188 INTO[test edits of a file] FROM["tests a change of a test file edits"]
+  Both records are crates/forge-app/src/hook/runtime/mod.rs:312 `fn test_edits(&self, path, text, base) -> Result<Option<TestEdits>, HookError>`; the port doc crates/forge-app/src/hook/decide/mod.rs:61-64 ('The tests of a repository file that existed at the turn's base ... None when no active rule running test-edits judges the file (09.50, 09.51)') is the definition of 'tests a change of a test file edits' and the TestEdits struct (decide/mod.rs:190 `/// The test edits of one file, and the rule that judges them.`) that of 'test edits of a file'.
+
+f2-split-b:192 INTO[text of a refusal or an unavailable tool] FROM["what keeps a tool release from an operation (text)"]
+  Both records are owned by crates/forge-tools/src/ops.rs:95 and want the same fix ('Display plus a head() without the not enforced:/skipped: prefix' vs 'one Display and a prefix-free reason() for the report'); they share the copies crates/forge-app/src/report/sources/tools.rs:70/90.
+
+f2-split-b:194 INTO[trigger of a run] FROM["trigger a check extension runs at"]
+  crates/forge-packs/src/model/code.rs:161-165 `/// A trigger a check entry's runs names (spec 08 "Triggers"). pub enum RunsAt { AfterEdit, TurnEnd, Commit, PullRequest, FullReport }` and crates/forge-sdk/src/action.rs:67-70 `/// What the run is started for (spec 08 Definitions). pub enum Trigger { AfterEdit { area }, TurnEnd, Commit, ...}` are the same trigger kinds; 'trigger of a run' already names RunsAt the one enum ('Trigger carries its area beside it'), and both records hold both sites.
+
+f2-split-b:208 INTO[whether a path matches a glob list] FROM["whether a path matches a file-pattern list"]
+  One include/exclude rule over a pattern list, decided several ways: the two records share the sites crates/forge-check/src/run/jobs.rs:274 (matches_patterns, 'last match wins'), crates/forge-model/src/plan/scope.rs:132/146, crates/forge-model/src/facts.rs:356/363, crates/forge-model/src/roles.rs:96/100, crates/forge-model/src/eval/atoms.rs:25/28, and crates/forge-core/src/glob.rs:224 `pub fn is_match(&self, path) -> bool { hit(Polarity::Include) && !hit(Polarity::Exclude) }`; their differences are the same polarity disagreement (`when_changed ['!gen/**','gen/**']` vs `["!a/*", "a/b"]`).
+

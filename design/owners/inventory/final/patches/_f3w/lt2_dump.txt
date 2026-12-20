@@ -1,0 +1,152 @@
+== HTTP request read from a stream | multi-differ | HTTP request read from a stream — at ft/src/http.rs:131 read_request
+   impl [('crates/forge-tests/src/http.rs:131', 'local')]
+   diffs [{"input": "a request with \"User-Agent: Forge/1.0\"", "answers": ["crates/forge-tests/src/http.rs:148 Request.user_agent: \"forge/1.0\" (lowercased)", "crates/forge-tests/src/http.rs:40 Request::header(\"user-agent\"): \"Forge/1.0\""]}]
+   find [('DUP', 'crates/forge-tests/src/http.rs:148', ['crates/forge-tests/src/http.rs:40'], 'Request.user_agent stores the User-Agent a second time (lowercased) beside headers.')]
+== behaviour policy item of a test | multi-same | behaviour policy item of a test — at ft/tests/forge/s04_rules/policies.rs:44; ft/tests/forge/s04_rules/policies.rs:44 be
+   impl [('crates/forge-tests/tests/forge/s04_rules/policies.rs:44', 'local')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s04_rules/policies.rs:44', ['crates/forge-tests/tests/forge/s04_rules/policies/behaviours.rs:121', 'crates/forge-tests/tests/forge/s04_rules/policies/behaviours.rs:158', 'crates/forge-tests/tests/forge/s04_rules/policies/behaviours.rs:271'], 'behaviour_policy fixes `tests`, so three tests re-write the whole policy (same description string) to change them.')]
+== bundled-only sections of a tool file | multi-same | the sections only a bundled tool file holds, and the tool without them
+   impl [('crates/forge-tests/tests/forge/s06_tools/support.rs:28', 'owner')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s06_tools/support.rs:28', ['crates/forge-packs/src/load/support/tool.rs:277'], 'bundled_without_provision hard-codes which tool sections only bundled packs may hold (provision, serve, operations.*.served). If the loader refuses another key ')]
+== committed project with python and normed | multi-same | committed project with python and normed — at ft/tests/forge/s10_apply.rs:77 served
+   impl [('crates/forge-tests/tests/forge/s10_apply.rs:77', 'local')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s10_apply.rs:77', ['crates/forge-tests/tests/forge/s10_apply.rs:29'], "served() re-writes fresh()'s body (README, normed pack, commit) plus two Python files instead of calling it.")]
+== content lint of Advice-prefixed text | multi-differ | the content lint of a description or message starting with Advice
+   impl [('crates/forge-packs/src/load/items.rs:216', 'copy')]
+   diffs [{"input": "a grep enforcement with `says: \"Advice: x\"` in an advice rule", "answers": ["crates/forge-packs/src/load/items.rs:216 lint: reads descriptions only, no warning (04.17 asks for messages too)", "crates/forge-core/src/output.rs:130 agent_text: the agent reads 'Advice: Advice: x'"]}]
+   find [('DRIFT', 'spec/04-rules-and-policies.md:98', ['crates/forge-packs/src/load/items.rs:216'], "04.17: 'a `description` or message that starts with `Advice` is reported by the content lints'; the lint checks only rule descriptions, never messages (`says`, ")]
+== gg configured with gg.toml layering and audit | multi-same | gg configured with gg.toml layering and audit — at ft/tests/forge/s06_tools/config.rs:319 configured_gg; ft/tests/forge/
+   impl [('crates/forge-tests/tests/forge/s06_tools/config.rs:319', 'local')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s06_tools/config.rs:319', ['crates/forge-tests/src/gg.rs:53'], 'gg configured with gg.toml layering and audit: 23 lines; audit report pattern copies gg read.lint pattern')]
+== nothing active at user level | multi-same | no pack, policy, decision or item is active at user level
+   impl [('crates/forge-model/src/decisions.rs:104', 'owner')]
+   diffs []
+   find [('DUP', 'spec/07-decisions.md (07.5)', ['spec/02-packs.md (02.17)', 'spec/04-rules-and-policies.md (04.89)', 'spec/05-norms-capabilities-setups.md (05.10)'], "'No pack/policy/item is active at user level' is stated five times in four chapters.")]
+== project with ty unresolved-reference rule | multi-same | project with ty unresolved-reference rule — at ft/tests/forge/s06_tools/config.rs:17 ty_rule_project
+   impl [('crates/forge-tests/tests/forge/s06_tools/config.rs:17', 'owner')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s06_tools/config.rs:17', ['crates/forge-tests/tests/forge/s06_tools/config.rs:138', 'crates/forge-tests/tests/forge/s06_tools/config.rs:181', 'crates/forge-tests/tests/forge/s06_tools/config.rs:296'], 'The same ty rule JSON is typed 4 times in config.rs, once inside ty_rule_project and 3 times inline.')]
+== pyproject configuring ruff | multi-same | a pyproject (or requirements) configuring and declaring ruff
+   impl [('crates/forge-tests/tests/forge/s10_apply/tools.rs:27', 'test')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s10_apply/tools.rs:27', ['crates/forge-tests/tests/forge/s10_apply/remove.rs:61', 'crates/forge-tests/tests/forge/s10_apply/tour.rs:145', 'crates/forge-tests/tests/forge/s10_apply/tools.rs:19'], "PYPROJECT_RUFF and python(None)'s requirements text are re-inlined in remove.rs and tour.rs.")]
+== python project asking the type service (no-str-upper) | multi-same | python project asking the type service (no-str-upper) — at ft/tests/forge/s06_tools/servers.rs:13 typed_project; ft/test
+   impl [('crates/forge-tests/tests/forge/s06_tools/servers.rs:13', 'local')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s06_tools/servers.rs:13', ['crates/forge-tests/tests/forge/s06_tools/servers.rs:641'], 'python project asking the type service (no-str-upper): rule JSON re-typed inline in s06_124_d')]
+== rule running ruff lint whole and files | multi-same | rule running ruff lint whole and files — at ft/tests/forge/s06_tools/servers.rs:376 ruff_lint_rule; ft/tests/forge/s06_t
+   impl [('crates/forge-tests/tests/forge/s06_tools/servers.rs:376', 'local')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s06_tools/servers.rs:376', ['crates/forge-tests/tests/forge/s06_tools/servers.rs:435', 'crates/forge-tests/tests/forge/s06_tools/servers.rs:451'], 'rule running ruff lint whole and files: ruff lint rule JSON re-typed twice in s06_155_e / s06_51_a')]
+== sandbox without git | multi-same | sandbox without git — at ft/src/project.rs:64 Project::without_git
+   impl [('crates/forge-tests/src/project.rs:64', 'owner')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/src/project.rs:64', ['crates/forge-tests/src/state.rs:77'], 'sandbox without git: writes the mirror config at config/forge, which state::config_root restates')]
+== servers the type service runs (ping) | multi-same | servers the type service runs (ping) — at ft/tests/forge/s06_tools/servers.rs:152 running_servers; ft/tests/forge/s06_to
+   impl [('crates/forge-tests/tests/forge/s06_tools/servers.rs:152', 'local')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s06_tools/servers.rs:152', ['crates/forge-tests/tests/forge/s06_tools/servers.rs:579'], 'servers the type service runs (ping): parsing re-typed inline in s06_133_a')]
+== terminal process finished | multi-differ | terminal process finished — at ft/src/terminal.rs:207 Terminal::finish
+   impl [('crates/forge-tests/src/terminal.rs:207', 'owner')]
+   diffs [{"input": "a run killed by SIGINT", "answers": ["crates/forge-tests/src/run.rs:150 run_command / crates/forge-tests/src/process.rs:125 Running: code 130 (128 + signal)", "crates/forge-tests/src/terminal.rs:207 Terminal::finish: portable_pty exit_code, not 130"]}]
+   find [('DUP', 'crates/forge-tests/src/terminal.rs:215', ['crates/forge-tests/src/run.rs:173'], "Run.code is 128 + signal for a signal death (run_command, Running); Terminal::finish takes portable_pty's exit_code, which reports a signal death differently, s")]
+== test TODO message | multi-same | test TODO message — at : crates/forge-tests/src/fixtures.rs:260 TODO_MSG
+   impl [('crates/forge-tests/src/fixtures.rs:260', 'owner')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/src/fixtures.rs:260', ['crates/forge-tests/src/fixtures.rs:251', 'crates/forge-tests/src/fixtures.rs:272', 'crates/forge-tests/src/fixtures.rs:286'], 'TODO_MSG, NOTE_MSG and SHIPIT_REASON copy text out of TODO_RULE, NOTE_RULE and SHIPIT_DENY; RULE ("t/no-todo") restates gg_project\'s separate "t" and "no-todo".')]
+== test of spec 05.48 | multi-same | the test(s) holding spec item 05.48: Each selector decision is one line in the capability log: the time, the session, th
+   impl [('crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:456', 'test')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:465', ['crates/forge-tests/src/selector.rs:242', 'crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:363'], 'The capability log is parsed by tab columns in three places of the suite (selector::decisions, s05_48, s05_60): one on-disk format, three readers (DR9 in the ha')]
+== test of spec 06.104 | multi-same | the test(s) holding spec item 06.104: An audit runs for each `tool` enforcement in effect, only in `forge apply`, `forge
+   impl [('crates/forge-tests/tests/forge/s06_tools/audit.rs:45', 'test')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s06_tools/audit.rs:45', ['crates/forge-tests/tests/forge/s06_tools/audit.rs:113'], 's06_104 asserts only a subset of what s06_111_a asserts, on the same project.')]
+== test of spec 06.110 | multi-same | the test(s) holding spec item 06.110: The audit's output is read by `audit.report`, a reader's line and severity parts (
+   impl [('crates/forge-tests/tests/forge/s06_tools/audit.rs:171', 'test')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s06_tools/audit.rs:171', ['crates/forge-tests/tests/forge/s06_tools/servers.rs:420', 'crates/forge-tests/tests/forge/s06_tools/servers.rs:472', 'crates/forge-tests/tests/forge/s06_tools/servers.rs:491'], "06.110.b audit asks the running server its cases: debug-log 'ran' line grep re-written (4 copies in servers.rs, 2 in steps.rs); couples to ruff arg text --stdin"), ('LIT', 'crates/forge-tests/tests/forge/s06_tools/audit.rs:171', ['crates/forge-tests/tests/forge/s06_tools/servers.rs:420', 'crates/forge-tests/tests/forge/s06_tools/servers.rs:472', 'crates/forge-tests/tests/forge/s06_tools/servers.rs:491'], "06.110.b audit asks the running server its cases: debug-log 'ran' line grep re-written (4 copies in servers.rs, 2 in steps.rs); couples to ruff arg text --stdin")]
+== test of spec 06.122 | multi-same | the test(s) holding spec item 06.122: Servers write their logs to `<state>/<repo-id>/<server>.log`. They write nothing i
+   impl [('crates/forge-tests/tests/forge/s06_tools/servers.rs:89', 'test')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s06_tools/servers.rs:94', ['crates/forge-tests/tests/forge/s06_tools/servers.rs:662', 'crates/forge-tests/tests/forge/s06_tools/servers.rs:942', 'crates/forge-core/src/world/home.rs:274'], "Three tests find the type service log three ways: any *.log under repo_state, files starting 'types' under state_root/repo_id, and repo_state/types.log.")]
+== test of spec 06.137 | multi-same | the test(s) holding spec item 06.137: A server that stops while clients are relayed to it (it exited, or its type enviro
+   impl [('crates/forge-tests/tests/forge/s06_tools/servers.rs:606', 'test')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s06_tools/servers.rs:606', ['crates/forge-tests/tests/forge/s06_tools/servers.rs:579'], '06.137 restarted server shown the documents clients have open: copy of s06_133_a LSP setup; module doc lists 06.137 untested')]
+== test of spec 06.27 | multi-same | the test(s) holding spec item 06.27: A resolved tool carries the id that actually runs after substitution (`tofu`). Note
+   impl [('crates/forge-tests/tests/forge/s06_tools/resolution.rs:276', 'test')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s06_tools/resolution.rs:276', ['crates/forge-tests/tests/forge/s06_tools/resolution.rs:8'], '06.27 notes name the substitute that runs: inline gg setup')]
+== test of spec 06.28 | multi-same | the test(s) holding spec item 06.28: A tool whose `version.uncovered` is `absent` resolves to `not-covered` when no rang
+   impl [('crates/forge-tests/tests/forge/s06_tools/resolution.rs:293', 'test')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s06_tools/resolution.rs:293', ['crates/forge-tests/tests/forge/s06_tools/versions.rs:59'], 's06_28 sets version.uncovered: absent and asserts the very note s06_36 asserts without that setting, so nothing shows the option has any effect. Two tests pin o')]
+== test of spec 06.44 | multi-same | the test(s) holding spec item 06.44: An invocation runs with `NO_COLOR=1`. Its environment also sets the variables in th
+   impl [('crates/forge-tests/tests/forge/s06_tools/invocation.rs:8', 'test')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s06_tools/invocation.rs:8', ['crates/forge-tests/tests/forge/s06_tools/resolution.rs:8', 'crates/forge-tests/tests/forge/s06_tools/versions.rs:8', 'crates/forge-tests/tests/forge/s06_tools/support.rs:93'], "06.44 invocation gets NO_COLOR and tool env: re-writes 'project with gg tool + t/no-todo calling out' (no helper takes a tool)")]
+== test of spec 06.47 | multi-same | the test(s) holding spec item 06.47: An exit status that matches `usage.exit`, together with a line that matches `usage.
+   impl [('crates/forge-tests/tests/forge/s06_tools/invocation.rs:59', 'test')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s06_tools/invocation.rs:59', ['crates/forge-tests/tests/forge/s06_tools/resolution.rs:8'], '06.47 usage error is a note and no finding: same pack setup re-written inline')]
+== test of spec 06.48 | multi-same | the test(s) holding spec item 06.48: The output of an operation declared with `stdin: true` is never read as a usage err
+   impl [('crates/forge-tests/tests/forge/s06_tools/invocation.rs:79', 'test')]
+   diffs []
+   find [('ERR', 'crates/forge-tests/tests/forge/s06_tools/invocation.rs:79', ['crates/forge-tests/tests/forge/s06_tools/resolution.rs:8'], '06.48 stdin operation is never a usage error: asserts only an absence, no exit/success: vacuous if the run fails otherwise'), ('DUP', 'crates/forge-tests/tests/forge/s06_tools/invocation.rs:79', ['crates/forge-tests/tests/forge/s06_tools/resolution.rs:8'], '06.48 stdin operation is never a usage error: asserts only an absence, no exit/success: vacuous if the run fails otherwise')]
+== test of spec 06.72 | multi-same | the test(s) holding spec item 06.72: A reader with `shared: true` runs once per run for the same invocation. Every enfor
+   impl [('crates/forge-tests/tests/forge/s06_tools/reading.rs:33', 'test')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s06_tools/reading.rs:33', ['crates/forge-tests/tests/forge/s06_tools/resolution.rs:8', 'crates/forge-tests/src/gg.rs:108'], '06.72 shared reader runs once, once pattern reported once: inline gg+rules setup; path:line:message regex re-typed')]
+== test of spec 06.74 | multi-same | the test(s) holding spec item 06.74: Output that matches `skips` on a status other than `ok` gives the `machine` note `s
+   impl [('crates/forge-tests/tests/forge/s06_tools/reading.rs:140', 'test')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s06_tools/reading.rs:140', ['crates/forge-tests/src/run.rs:353'], '06.74 output matching skips is a machine note: note_texts(..).any(contains) = Run::has_note_with')]
+== test of spec 06.83 | multi-same | the test(s) holding spec item 06.83: A whole-project reader's `attribute` decides which of its findings belong to the ch
+   impl [('crates/forge-tests/tests/forge/s06_tools/reading.rs:340', 'test')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s06_tools/reading.rs:340', ['crates/forge-tests/tests/forge/s06_tools/resolution.rs:8'], '06.83 rerun attribution drops what base had by key: inline gg+rule setup')]
+== test of spec 06.86 | multi-same | the test(s) holding spec item 06.86: Every install holds the lock file `<cache>/tools/<tool>/.<version>.lock`. Once it h
+   impl [('crates/forge-tests/tests/forge/s06_tools/provisioning.rs:91', 'test')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s06_tools/provisioning.rs:91', ['crates/forge-tests/tests/forge/s06_tools/provisioning.rs:125'], '06.86 concurrent processes install a pin once: tool-dir listing minus .{pin}.lock re-written in s06_88')]
+== test of spec 08.17 | multi-same | the test(s) holding spec item 08.17: A finding of a `base: branch` enforcement about a file the run itself did not chang
+   impl [('crates/forge-tests/tests/forge/s08_runs/change.rs:441', 'test')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s08_runs/change.rs:441', ['crates/forge-tests/src/run.rs:385'], '08.17 branch finding about a file the run did not change dropped: map f.0 = finding_paths')]
+== test of spec 08.23 | multi-same | the test(s) holding spec item 08.23: In a change, a due `run` enforcement with a `files` action runs it on its changed f
+   impl [('crates/forge-tests/tests/forge/s08_runs/steps.rs:133', 'test')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s08_runs/steps.rs:133', ['crates/forge-tests/src/run.rs:385'], '08.23 files action gets changed files in scope: map f.0 = finding_paths')]
+== test of spec 08.4 | multi-same | the test(s) holding spec item 08.4: `forge check` selects rules as apply would (chapter 10) and needs no record.
+   impl [('crates/forge-tests/tests/forge/s08_runs/change.rs:73', 'test')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s08_runs/change.rs:73', ['crates/forge-tests/tests/forge/s08_runs/steps.rs:722'], 's08_4 and s08_49 build the same project and both assert exit 1 with a finding at app.txt. s08_49 adds a commit, s08_4 adds forge.lock being absent.')]
+== test of spec 09.111 | multi-same | the test(s) holding spec item 09.111: The `pre-tool` entry for Bash fails closed (`onFailure: block`): only a hook proce
+   impl [('crates/forge-tests/tests/forge/s09_session/state.rs:139', 'test')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s09_session/state.rs:139', ['crates/forge-tests/tests/forge/s09_session/entries.rs:51'], "s09_1's exact table already pins onFailure: block only on the Bash pre-tool entry.")]
+== test of spec 09.37 | multi-same | the test(s) holding spec item 09.37: Opening a turn resets the stop record, the turn's capabilities, the approved test e
+   impl [('crates/forge-tests/tests/forge/s09_session/turn.rs:48', 'test')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s09_session/turn.rs:51', ['crates/forge-tests/tests/forge/s09_session/stop.rs:85'], 's09_37 drives the 3-blocks-then-through budget that s09_73 pins.')]
+== test of spec 10.27 | multi-same | the test(s) holding spec item 10.27: Each command is the hook wrapper (Formats) for its hook event, with its timeout and
+   impl [('crates/forge-tests/tests/forge/s10_apply/entries.rs:229', 'test')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s10_apply/entries.rs:236', ['crates/forge-app/src/host/hooks.rs:122', 'crates/forge-tests/tests/forge/s10_apply/entries.rs:221'], "s10_27 computes the expected session-start wrapper with the product's own escaping chain, so an escaping defect in the product is reproduced in the expectation ")]
+== test of spec 10.72 | multi-same | the test(s) holding spec item 10.72: The launcher never reads the user record.
+   impl [('crates/forge-tests/tests/forge/s10_apply/remove.rs:204', 'test')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s10_apply/remove.rs:204', ['crates/forge-tests/tests/forge/s12_distribution/launcher.rs:147'], '10.72 and 12.30 pin the same behaviour, one by text absence, one by the launcher stub.')]
+== three python units with gg out logging run dirs | multi-same | three python units with gg out logging run dirs — at ft/tests/forge/s08_runs/steps.rs:190 units_project; ft/tests/forge/
+   impl [('crates/forge-tests/tests/forge/s08_runs/steps.rs:190', 'local')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s08_runs/steps.rs:190', ['crates/forge-tests/src/gg.rs:53', 'crates/forge-tests/tests/forge/s08_runs/steps.rs:265'], 'three python units with gg out logging run dirs: 30 lines; `files: bool` switch; reader re-types gg read.lint (exit ok 1/found 0 + path:line regex)'), ('SIZE', 'crates/forge-tests/tests/forge/s08_runs/steps.rs:190', ['crates/forge-tests/src/gg.rs:53', 'crates/forge-tests/tests/forge/s08_runs/steps.rs:265'], 'three python units with gg out logging run dirs: 30 lines; `files: bool` switch; reader re-types gg read.lint (exit ok 1/found 0 + path:line regex)')]
+== whether a rule's first enforcement is in effect | multi-same | whether a rule's first enforcement is in effect — at ft/tests/forge/s04_rules/rules/tool_keys.rs:27; ft/tests/forge/s04_
+   impl [('crates/forge-tests/tests/forge/s04_rules/rules/tool_keys.rs:27', 'local')]
+   diffs []
+   find [('DUP', 'crates/forge-tests/tests/forge/s04_rules/rules/tool_keys.rs:27', ['crates/forge-tests/tests/forge/s04_rules/rules/fix_tests.rs:133'], 'first_enforced is local to tool_keys while s04_86 reads the same status path inline.')]

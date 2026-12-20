@@ -1,0 +1,2024 @@
+{
+ "verdicts": [
+  {
+   "claim": "M0 repository path of an absolute path: all 12 implementations answer the same question (abs path -> repo-relative)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/relpath.rs:7 `rest.strip_prefix(normalize_lexically(root))`; crates/forge-check/src/exec/action.rs:179 `p.strip_prefix(root)`; crates/forge-app/src/exec.rs:51 `cwd.strip_prefix(&root)...unwrap_or_default()`; crates/forge-app/src/capability.rs:15 canonicalize both; crates/forge-app/src/activate.rs:56 `env.strip_prefix(root).unwrap_or(env)`; crates/forge-app/src/pipeline.rs:137 `path.strip_prefix(root)`",
+   "why": "Each takes an absolute path and a root and returns the path under the root; they are copies whatever their contracts say."
+  },
+  {
+   "claim": "M0 D1 /repo/a/../b.py: relative_to -> b.py; action::repo_path and exec.rs -> a/../b.py",
+   "verdict": "confirmed",
+   "evidence": "relpath.rs:8 `normalize_lexically(path)` vs action.rs:182 `p.strip_prefix(root)` (no normalisation) and exec.rs:51",
+   "why": "Path::strip_prefix keeps the `..` component."
+  },
+  {
+   "claim": "M0 D2 root /tmp/r vs printed /private/tmp/r/a.py: ReadContext -> a.py; action::repo_path keeps the absolute path",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/read/mod.rs:207 `let canonical = std::fs::canonicalize(p)` adds the physical prefix; action.rs:181 `for root in [exec.root, exec.repo]` as given",
+   "why": "Holds whenever exec.root is not physical; roots from git toplevel are physical, so reach depends on the caller (tool printing a non-physical path)."
+  },
+  {
+   "claim": "M0 D3 shell action printing $PWD/src/a.py keeps absolute path",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/exec/shell.rs:134 `job.unit.repo_path(path.trim_start_matches(\"./\"))`; exec/mod.rs:188 `if self.dir.is_empty() || Path::new(path).is_absolute() { path.to_owned() }`",
+   "why": "UnitData::repo_path returns an absolute path unchanged, action::repo_path strips the root."
+  },
+  {
+   "claim": "M0 D4 cwd reached through a symlink: exec.rs rel '' while reach_dir 'pkg'",
+   "verdict": "refuted",
+   "evidence": "crates/forge-core/src/world/env.rs:75 `let cwd = std::env::current_dir().ok();`; crates/forge-app/src/project.rs:45 `world.git.toplevel(&cwd)`",
+   "why": "current_dir() is getcwd(), which returns the physical path, and git --show-toplevel prints the real path; both sides are physical, so the stated symlink input cannot occur through the product's Env (only via Env::from_vars)."
+  },
+  {
+   "claim": "M0 D5 path outside the root: relative_to None; exec.rs ''; activate absolute text; action::repo_path absolute kept",
+   "verdict": "confirmed",
+   "evidence": "exec.rs:51 `.unwrap_or_default()`; activate.rs:56 `.unwrap_or(env)`; action.rs:187 `return path.to_owned();`",
+   "why": "Four different answers for the same outside path; exec.rs takes cwd outside the repo (CLAUDE_PROJECT_DIR chosen first, project.rs:43) as the root unit."
+  },
+  {
+   "claim": "M0 D6 non-UTF-8 name: relative_to None; reach_dir/served/project_rel lossy U+FFFD",
+   "verdict": "confirmed",
+   "evidence": "relpath.rs:10 `rest.to_str()?`; capability.rs:22 `to_string_lossy()`; served.rs:35 `to_string_lossy()`; python/types.rs:397 `to_string_lossy()`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M1 absolute path of a path a call names: Context::absolute, pre::absolute, events::absolute_path, package::inside, resolve are one question",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-guard/src/context.rs:74-77; crates/forge-app/src/hook/decide/pre.rs:41-44 (resolve, fallback events::absolute_path); events.rs:169-172",
+   "why": "pre::absolute is Context::absolute line for line (its fallback is the same normalize(cwd.join))."
+  },
+  {
+   "claim": "M1 D1 Edit '~/notes.md': events::absolute_path -> <cwd>/~/notes.md, repo_path None, mirror copies a non-existent file",
+   "verdict": "refuted",
+   "evidence": "events.rs:170-171 `normalize_lexically(&if p.is_absolute() { p } else { ctx.scope.cwd.join(p) })`; events.rs:176 `relative_to(root, &absolute_path(..))`; pre.rs:254 mirror only when `repo_path(..).is_none()`",
+   "why": "With the call's cwd inside the repository (the usual case) <cwd>/~/notes.md IS under the root: repo_path gives Some(\"~/notes.md\") (a bogus repository path), not None, and nothing is mirrored. The two readings do differ, but not as stated (see missed)."
+  },
+  {
+   "claim": "M1 D2 Edit ~/proj/pyproject.toml, root /home/u/proj: matchers see pyproject.toml; repo_path None",
+   "verdict": "refuted",
+   "evidence": "context.rs:75 resolve expands `~`; events.rs:176 relative_to(root, <cwd>/~/proj/pyproject.toml)",
+   "why": "With cwd /home/u/proj the forge-app side gives \"~/proj/pyproject.toml\", not None; the difference exists but the stated answer is wrong."
+  },
+  {
+   "claim": "M1 D3 relative 'a.txt' with cwd /r/sub: permission path_matches joins to the root",
+   "verdict": "refuted",
+   "evidence": "crates/forge-guard/src/permission.rs:158-159 `if p.is_absolute() {..} else { root.join(p) }`; only caller crates/forge-guard/src/guard.rs:261 `PermissionCall::File(*tool, &abs.to_string_lossy())`",
+   "why": "path_matches is only ever reached with an absolute path; the relative branch is dead, so no input produces the difference (the ledger's own F23 says so)."
+  },
+  {
+   "claim": "M1 D4 '$X/a': Context::absolute -> <cwd>/$X/a; package::inside -> unknown, taken as inside",
+   "verdict": "confirmed",
+   "evidence": "relpath.rs:41 `None if word.contains('$') => return None`; context.rs:76 `.unwrap_or_else(|| normalize_lexically(&self.cwd.join(path)))`; package.rs:140 `.is_none_or(|p| p.starts_with(ctx.root))`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M2 lexical normal form: served::normal is a copy of normalize_lexically",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/served.rs:138-150 `ParentDir => { out.pop(); }` vs relpath.rs:55-61",
+   "why": "Same question."
+  },
+  {
+   "claim": "M2 D '../a': normalize_lexically -> ../a; served::normal -> a",
+   "verdict": "confirmed",
+   "evidence": "served.rs:144 `out.pop()` on an empty PathBuf; relpath.rs:60 `_ => out.push(c)`",
+   "why": "Function-level difference; only reached with cwd.join(f) (absolute) at served.rs:35, where both agree, as the ledger says."
+  },
+  {
+   "claim": "M3 clean relative path under a root: normalize_rel, FileView::path and place::check answer one question",
+   "verdict": "confirmed",
+   "evidence": "relpath.rs:16; crates/forge-sdk/src/files.rs:46-52; crates/forge-apply/src/place.rs:43-54",
+   "why": "All decide whether a relative path stays under its root; normalize_rel also normalises."
+  },
+  {
+   "claim": "M3 D './a'",
+   "verdict": "confirmed",
+   "evidence": "files.rs:48 `!matches!(c, Component::Normal(_) | Component::CurDir)`; place.rs:47-51",
+   "why": "normalize_rel a; FileView accepts (CurDir allowed); place::check refuses ('.' segment)"
+  },
+  {
+   "claim": "M3 D 'a//b'",
+   "verdict": "confirmed",
+   "evidence": "files.rs:48 `!matches!(c, Component::Normal(_) | Component::CurDir)`; place.rs:47-51",
+   "why": "Path::components collapses '//' so FileView accepts; place::check refuses the empty segment"
+  },
+  {
+   "claim": "M3 D 'a/../b'",
+   "verdict": "confirmed",
+   "evidence": "files.rs:48 `!matches!(c, Component::Normal(_) | Component::CurDir)`; place.rs:47-51",
+   "why": "FileView refuses ParentDir; place::check refuses '..'; normalize_rel gives b"
+  },
+  {
+   "claim": "M3 D 'a\\\\b'",
+   "verdict": "confirmed",
+   "evidence": "files.rs:48 `!matches!(c, Component::Normal(_) | Component::CurDir)`; place.rs:47-51",
+   "why": "place.rs:47 refuses a backslash; FileView and normalize_rel accept"
+  },
+  {
+   "claim": "M4 directory of a relative path: five implementations",
+   "verdict": "confirmed",
+   "evidence": "relpath.rs:69-71; crates/forge-check/src/catalogue.rs:67 `path.rsplit_once('/').map_or(\"\", |(d, _)| d)`; crates/forge-model/src/files.rs:231 `path.rfind('/')`; crates/forge-tools/src/config/mod.rs:45 parent; crates/forge-apply/src/desired/tools.rs:109 inline",
+   "why": "Same question."
+  },
+  {
+   "claim": "M4 D1 'a/b/': relpath a; the copies a/b",
+   "verdict": "confirmed",
+   "evidence": "relpath.rs:70 `path.trim_end_matches('/')`; catalogue.rs:68 no trim",
+   "why": "Function-level; repository file paths never end in '/', so no product input today (see F73)."
+  },
+  {
+   "claim": "M4 D2 '': dir_of ''; config::parent None",
+   "verdict": "confirmed",
+   "evidence": "config/mod.rs:46-48 `if dir.is_empty() { return None; }`",
+   "why": "parent is used as the walk's stop; same question, different answer."
+  },
+  {
+   "claim": "M4 D3 forge-check exec uses core dir_of while forge-app catalogues use catalogue::dir_of",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/exec/files/sets.rs:14 `pub(super) use forge_core::relpath::{dir_of, join}`; crates/forge-app/src/catalogue.rs:7, pack/catalogue.rs:3, hook/runtime/catalogues.rs:6 `use forge_check::catalogue::dir_of`",
+   "why": "Two owners in one run; they disagree only for a trailing '/', which no file path has."
+  },
+  {
+   "claim": "M5 file name of a path: drift, all agree",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/exec/files/sets.rs:17 `p.rsplit_once('/').map_or(p, |(_, n)| n)`; crates/forge-guard/src/line/mod.rs:250 `s.rsplit('/').next().unwrap_or(s)`; place.rs:79",
+   "why": "Same answers for every input; basename has no caller outside forge-guard."
+  },
+  {
+   "claim": "M6 directories at and above: same question across the listed walks",
+   "verdict": "confirmed",
+   "evidence": "relpath.rs:74; crates/forge-model/src/units.rs:242; crates/forge-check/src/exec/files/forbidden.rs:161; crates/forge-app/src/servers.rs:335; crates/forge-app/src/environments.rs:272; crates/forge-guard/src/decider/ephemeral.rs:107; crates/forge-launcher/src/pin.rs:74",
+   "why": "All enumerate a directory's ancestors; catalogue::in_reach (catalogue.rs:77) is an 'is X at or above Y' test, a different question (it belongs with M9), not an ancestor list."
+  },
+  {
+   "claim": "M6 D1 'a/b/c': relpath [a/b/c,a/b,a,'']; units.rs [a/b,a,'']; forbidden [a,a/b]",
+   "verdict": "confirmed",
+   "evidence": "units.rs:243 `dir.match_indices('/')...rev().chain(once(\"\"))`; forbidden.rs:162-163",
+   "why": "Code read."
+  },
+  {
+   "claim": "M6 D2 units.rs ancestors('') -> ['']",
+   "verdict": "confirmed",
+   "evidence": "units.rs:243 match_indices empty, chain(once(\"\"))",
+   "why": "Code read."
+  },
+  {
+   "claim": "M6 D3 'a/b/': relpath [a/b/,a,'']; servers::up [a/b/,a/b,a,'']",
+   "verdict": "confirmed",
+   "evidence": "servers.rs:336 `successors(Some(dir), |d| d.rsplit_once('/')...)`",
+   "why": "rsplit_once on 'a/b/' gives 'a/b'."
+  },
+  {
+   "claim": "M6 D4 stop rules differ (ctx.root or .git; .git; git toplevel)",
+   "verdict": "confirmed",
+   "evidence": "ephemeral.rs:118 `if d == ctx.root || ctx.world.exists(&d.join(\".git\")) || !d.pop()`; pin.rs:81 `if dir.join(\".git\").exists()`; scope.rs:97 `take_while(|d| d.starts_with(top))`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M7 D1 scope::nearest prefers forge.lock over every ancestor before forge.yaml",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/scope.rs:96-97 `PROJECT_FILES.iter().find_map(|f| start.ancestors()...find(|d| d.join(f).is_file()))`",
+   "why": "Preference first, distance second: /r/forge.lock wins over /r/sub/forge.yaml."
+  },
+  {
+   "claim": "M7 D2 launcher find_lock returns None when no .git is met",
+   "verdict": "confirmed",
+   "evidence": "pin.rs:74-86 `return found` only inside `if dir.join(\".git\").exists()`, else `None`",
+   "why": "Spec'd (12.20 'outside a git repository nothing is pinned') but still a third stop rule."
+  },
+  {
+   "claim": "M8 repository of the working directory decided three ways",
+   "verdict": "confirmed",
+   "evidence": "project.rs:55-58; scope.rs:107-123; crates/forge-launcher/src/lib.rs:72-76",
+   "why": "Same question."
+  },
+  {
+   "claim": "M8 D1 forge.yaml only in /r/sub: hooks root /r/sub, CLI root /r",
+   "verdict": "confirmed",
+   "evidence": "scope.rs:115 `let root = nearest(&start, &top)?;` vs project.rs:58 `world.git.toplevel(&cwd)`",
+   "why": "Different RepoIds, so different state for the same repository."
+  },
+  {
+   "claim": "M8 D2 CLAUDE_PROJECT_DIR=/a, envelope cwd /a/nested: hooks /a/nested, exec/activate /a",
+   "verdict": "confirmed",
+   "evidence": "scope.rs:108-109 `cwd.or_else(|| world.env.claude_project_dir())` vs project.rs:56 `claude_project_dir().or_else(|| world.env.cwd()..)`",
+   "why": "Opposite precedence."
+  },
+  {
+   "claim": "M8 D3 relative CLAUDE_PROJECT_DIR and no cwd: launcher no start; forge-app passes it raw",
+   "verdict": "confirmed",
+   "evidence": "lib.rs:75 `(Some(dir), None) => Some(dir).filter(|d| d.is_absolute())`; env.rs:159-160 `self.path_var(\"CLAUDE_PROJECT_DIR\")` (no absolute filter, unlike home_dir)",
+   "why": "Code read."
+  },
+  {
+   "claim": "M9 whether a path is at or under a directory: all 15 are one question",
+   "verdict": "refuted",
+   "evidence": "place.rs:74 / cache.rs:50 / discard.rs:56 / launch.rs:175 / exec/mod.rs:293 (equal counts) vs steps.rs:153 `d != top && ..`, propose.rs:324, units.rs:122, facts.rs:344, parts.rs:109, keys/tree.rs:97 (strictly below)",
+   "why": "Two questions are merged: 'at or under' and 'strictly below' (units under a unit, a member below a selected one). Within each group they are copies; the 'equal' difference is between the two questions, not a drift."
+  },
+  {
+   "claim": "M9 D1 dir '' and path 'a': cache/discard/served/launch/exec true; place is_under false; condor/support skipped false",
+   "verdict": "confirmed",
+   "evidence": "place.rs:75 `self.rel == dir || self.rel.strip_prefix(dir).is_some_and(|r| r.starts_with('/'))` ('' -> 'a' not '/'); condor.rs:212 `f.starts_with(&format!(\"{d}/\"))`; served.rs:153 `d.is_empty() ||`",
+   "why": "Same question ('at or under'), different answers for the root."
+  },
+  {
+   "claim": "M9 D2 path equal to dir: Units::of_path('pkg') root unit while Launches::unit_of('pkg') 'pkg'",
+   "verdict": "confirmed",
+   "evidence": "units.rs:124 `!u.dir.is_empty() && path.strip_prefix(u.dir.as_str()).is_some_and(|r| r.starts_with('/'))`; launch.rs:175 `rel == d.as_str() ||`",
+   "why": "Answers as stated, but of_path takes a file path and unit_of a directory; a file path never equals a unit directory, so this is not an observable defect."
+  },
+  {
+   "claim": "M10 repository path of a unit-relative path: 16 joins are one question",
+   "verdict": "confirmed",
+   "evidence": "relpath.rs:84; exec/mod.rs:188; forge-model/src/files.rs:220; forge-apply/src/setup/mod.rs:103; config/mod.rs:37; pipeline.rs:291; keys/tree.rs:136,145; functions/tests.rs:243; locks.rs:187",
+   "why": "Same question; the absolute ones (pipeline.rs:205, audit.rs:148,231) are the absolute form of the same join."
+  },
+  {
+   "claim": "M10 D1 ('pkg',''): relpath pkg; repo_path and setup::join 'pkg/'; files::join and config::join pkg",
+   "verdict": "confirmed",
+   "evidence": "exec/mod.rs:192 `format!(\"{}/{path}\", self.dir)`; setup/mod.rs:104 `format!(\"{dir}/{rel}\")`; files.rs:224 `else if rel.is_empty() { base.to_owned() }`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M10 D2 ('','./uv.lock'): relpath uv.lock; files::join ./uv.lock",
+   "verdict": "confirmed",
+   "evidence": "files.rs:221-222 `if base.is_empty() { rel.to_owned() }`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M10 D3 ('pkg','./ruff.toml'): config::join pkg/./ruff.toml",
+   "verdict": "confirmed",
+   "evidence": "config/mod.rs:27 `(false, false) => format!(\"{dir}/{name}\")`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M10 D4 ('pkg','/abs/x'): relpath pkg/abs/x; repo_path /abs/x; files::join pkg//abs/x",
+   "verdict": "confirmed",
+   "evidence": "relpath.rs:85 filter empty segments; exec/mod.rs:189 absolute kept; files.rs:226",
+   "why": "Code read."
+  },
+  {
+   "claim": "M11 unit-relative path of a repository path: 8 implementations, one question",
+   "verdict": "confirmed",
+   "evidence": "exec/mod.rs:180; exec/files.rs:52 rel_of; sdk action.rs:171 in_unit; jobs.rs:275; once.rs:39; hook/runtime/mod.rs:307; steps.rs:203; units.rs:190",
+   "why": "Same question."
+  },
+  {
+   "claim": "M11 D1 dir pkg, path other/a.py: relative/in_unit/jobs keep 'other/a.py'; rel_of None",
+   "verdict": "confirmed",
+   "evidence": "exec/mod.rs:184 `.map_or_else(|| path.to_owned(), ..)`; files.rs:59 `.map(str::to_owned)`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M11 D2 dir pkg, path /abs/a: relative -> /abs/a; rel_of None",
+   "verdict": "confirmed",
+   "evidence": "exec/mod.rs:181 absolute kept; files.rs:53 `if path.starts_with('/') { return None; }`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M11 D3 unit app, root file lib/a.py changed: in_unit keeps lib/a.py, is_changed true for app/lib/a.py",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-sdk/src/action.rs:171-174 `Some(r) if !dir.is_empty() && !p.starts_with('/') => r.to_owned(), _ => p.clone()`; caller crates/forge-check/src/exec/action/code.rs:138 `c.in_unit(&unit.dir)`",
+   "why": "The extension's Change mixes repository paths with unit paths of the same text."
+  },
+  {
+   "claim": "M12 path shown relative to the repository: four renderers",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-guard/src/context.rs:65; crates/forge-capabilities/src/digest.rs:89; forge-apply/src/desired/mod.rs:244; activate.rs:56",
+   "why": "Same question."
+  },
+  {
+   "claim": "M12 D1 root itself: shown 'the repository root'; Places::show '.'",
+   "verdict": "confirmed",
+   "evidence": "context.rs:67 `Ok(r) if r.as_os_str().is_empty() => \"the repository root\"`; digest.rs:93 `if r.is_empty() { \".\" }`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M12 D2 /repo/a/../../etc/hosts: Places::show a/../../etc/hosts",
+   "verdict": "confirmed",
+   "evidence": "digest.rs:92 `p.strip_prefix(self.root)` without normalisation",
+   "why": "Code read."
+  },
+  {
+   "claim": "M12 D3 path under $HOME outside the repo: Places::show ~/x; Context::shown absolute",
+   "verdict": "confirmed",
+   "evidence": "digest.rs:96-97 `format!(\"~/{}\", ..)`; context.rs:69 `Err(_) => p.display()`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M13 physical form of a path that may not exist: canonical_parent copies Home::physically",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/runtime/mod.rs:61-66; crates/forge-core/src/world/home.rs:311-327",
+   "why": "Same question; one level vs deepest existing ancestor."
+  },
+  {
+   "claim": "M13 D /var/folders/x/new/sub/f two levels under a symlinked temp dir: outside_area Elsewhere for a Scratch file",
+   "verdict": "confirmed",
+   "evidence": "mod.rs:406-409 `path.starts_with(dir) || dir.canonicalize().is_ok_and(|d| path.starts_with(&d) || canonical_parent(path).starts_with(&d))`",
+   "why": "Holds with the temp dir given physically (TMPDIR=/private/var/folders/x) and the path written through the link (/var/folders/x/new/sub/f): the lexical test fails, canonical_parent cannot resolve new/sub and returns the path. With the stated orientation (temp dir /var/..., path /var/...) the lexical starts_with already answers Scratch."
+  },
+  {
+   "claim": "M14 is_executable: three verbatim copies",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/fs.rs:58-60; crates/forge-app/src/exec.rs:123-126; crates/forge-guard/src/context.rs:30-33",
+   "why": "Identical bodies `std::fs::metadata(p).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)`."
+  },
+  {
+   "claim": "M15 first executable on the search path: copies",
+   "verdict": "confirmed",
+   "evidence": "env.rs:128; crates/forge-tools/src/runner.rs:36; exec.rs:112; wiring.rs:300; crates/forge-app/src/apply/ask.rs:40",
+   "why": "Same question."
+  },
+  {
+   "claim": "M15 D1 non-executable 'claude' earlier on PATH: ask.rs picks it, then 'Claude Code not found'",
+   "verdict": "confirmed",
+   "evidence": "ask.rs:40 `.find(|p| p.is_file())`; ask.rs:44-48 `.ok().filter(|o| o.status.success())` then `None => Err(\"Claude Code not found ..\")`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M15 D2 'bin/x': find_executable joins; SearchPath::find None",
+   "verdict": "confirmed",
+   "evidence": "env.rs:129 `d.join(name)`; runner.rs:37 `if name.contains('/') { return None; }`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M15 D3 launch root on PATH: Env::find_executable returns Forge's launcher",
+   "verdict": "confirmed",
+   "evidence": "env.rs:129 no filter; exec.rs:117 and wiring.rs:300 `!d.starts_with(&launchers)`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M16 bytes of a file, none when absent: copies",
+   "verdict": "confirmed",
+   "evidence": "project.rs:252; hook/store.rs:145; forge-capabilities/src/store.rs:128; log.rs:98; config.rs:71; forge-sdk/src/files.rs:55; forge-apply/src/write.rs:71; record.rs:370",
+   "why": "Same 'NotFound -> None' question."
+  },
+  {
+   "claim": "M16 D1 path is a directory: write.rs current Ok(None), others error",
+   "verdict": "confirmed",
+   "evidence": "write.rs:74 `matches!(e.kind(), NotFound | IsADirectory) => Ok(None)`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M16 D2 invalid UTF-8: write.rs lossy; capabilities/sdk/record InvalidData; project.rs bytes",
+   "verdict": "confirmed",
+   "evidence": "write.rs:73 from_utf8_lossy; store.rs:129 read_to_string; record.rs:371 read_to_string; project.rs:253 std::fs::read",
+   "why": "Code read."
+  },
+  {
+   "claim": "M17 D1 invalid UTF-8: change::text/ecosystems/sdk sync lossy; FileView and lsp formatting error; overlay left out",
+   "verdict": "confirmed",
+   "evidence": "change.rs:147-149; crates/forge-ecosystems/src/lsp.rs:254; crates/forge-sdk/src/lsp.rs:132-133 lossy; lsp.rs:238 `std::fs::read_to_string(f)`; files.rs:57; run/base.rs:213 `read_to_string(..).ok()?`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M17 D2 EACCES: change::text None; FileView and sync error",
+   "verdict": "confirmed",
+   "evidence": "change.rs:148 `.ok()`; files.rs:60 `Err(source) => Err(SdkError::Io ..)`; lsp.rs:132 map_err",
+   "why": "Code read."
+  },
+  {
+   "claim": "M18 D1 verdicts log created with the umask while it holds tool inputs; capability log 0600",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/runtime/effects.rs:29 `OpenOptions::new().create(true).append(true).open(path)` (no mode); verdict line crates/forge-app/src/hook/decide/agents.rs:44-51 includes `review.input`; forge-capabilities/src/log.rs:82 `.mode(FILE_MODE)`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M18 D2 missing parent: debug.rs drops; server.rs ignores create error then None; effects/log error",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/world/debug.rs:16; crates/forge-services/src/server.rs:126-129 `let _ = std::fs::create_dir_all(dir);` .. `.ok()`",
+   "why": "Code read (effects and log.rs create the dir first, then error)."
+  },
+  {
+   "claim": "M18 D3 two hooks appending at once: effects::append interleaves lines of a batch",
+   "verdict": "refuted",
+   "evidence": "effects.rs:74-75 `Effect::LogVerdict(line) => append(.., &[line])`; :86-88 Export appends to CLAUDE_ENV_FILE",
+   "why": "The verdicts log is always appended one line per call, so nothing interleaves there; only CLAUDE_ENV_FILE gets several lines, and that is Claude Code's file, not a shared Forge log."
+  },
+  {
+   "claim": "M19 atomic write of a file: copies",
+   "verdict": "confirmed",
+   "evidence": "fs.rs:34; crates/forge-model/src/ports.rs:108-115; crates/forge-app/src/self_update.rs:86-88; http.rs:275-296; socket.rs:31; provision/path.rs:45",
+   "why": "Same question (write aside then rename)."
+  },
+  {
+   "claim": "M19 D1 failed memory write dropped silently",
+   "verdict": "confirmed",
+   "evidence": "ports.rs:113 `if written.and_then(..rename..).is_err() { let _ = std::fs::remove_file(&aside); }`",
+   "why": "Code read; documented best-effort."
+  },
+  {
+   "claim": "M19 D2 two threads keeping the memory share .memory.<pid>",
+   "verdict": "confirmed",
+   "evidence": "ports.rs:111 `dir.join(format!(\".memory.{}\", std::process::id()))`",
+   "why": "Code-level; whether one process keeps twice concurrently was not traced."
+  },
+  {
+   "claim": "M19 D3 downloaded asset 0600 vs write_atomic Keep 0666-umask",
+   "verdict": "confirmed",
+   "evidence": "http.rs:282 `tempfile::NamedTempFile::new_in(dir)` (0600) then persist; fs.rs:44 `bits.unwrap_or(0o666)`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M20 D an existing entry: base_tree::link EEXIST; socket::link and provision replace",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/base_tree.rs:92-96 `std::os::unix::fs::symlink(to, at)`; socket.rs:38-41 temp + rename; provision/path.rs:44-46 persist",
+   "why": "socket::link has no caller (dead)."
+  },
+  {
+   "claim": "M21 file written with directories made: drift",
+   "verdict": "confirmed",
+   "evidence": "tflint.rs:155; change.rs:108-112 create_dir_all + std::fs::write; fs.rs:64-77",
+   "why": "Same question; only write_atomic is atomic."
+  },
+  {
+   "claim": "M22 D <state>/user created 0755, only selector 0700",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-capabilities/src/store.rs:110-111 `create_dir_all(&self.dir)` then `set_permissions(&self.dir, ..DIR_MODE)`; hook/store.rs:134 `DirBuilder::new().recursive(true).mode(PRIVATE_DIR)`; home.rs:289-290 selector_dir = user/selector",
+   "why": "Code read."
+  },
+  {
+   "claim": "M23 lock file opened for a lock: same OpenOptions in three places",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-services/src/lock.rs:19-23 `File::options().create(true).truncate(false).write(true)`; hook/store.rs:184-190 same; crates/forge-core/src/release.rs:41",
+   "why": "Drift as stated (a fourth opener was missed, see missed)."
+  },
+  {
+   "claim": "M24 D a store entry that is a link: effects::modified uses the link's time",
+   "verdict": "confirmed",
+   "evidence": "effects.rs:100-104 `std::fs::symlink_metadata(path)`; ports.rs:57 `std::fs::metadata`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M25 identity of a file: five definitions",
+   "verdict": "confirmed",
+   "evidence": "memory.rs:20 + ports.rs:56 (len, mtime ns, ctime ns, inode, mode); versions.rs:26 (whole-second mtime); launch.rs:126 (mtime s.ns); environments.rs:298 `format!(\"{}:{}\", m.size(), m.mtime())`; reach.rs:15",
+   "why": "Same question."
+  },
+  {
+   "claim": "M25 D1 uv.lock rewritten twice within a second, same size: environments inputs unchanged",
+   "verdict": "confirmed",
+   "evidence": "environments.rs:300 `m.mtime()` (seconds)",
+   "why": "Code read."
+  },
+  {
+   "claim": "M25 D2 executable replaced, same size, same second: versions Identity unchanged",
+   "verdict": "confirmed",
+   "evidence": "versions.rs:33-37 `link.mtime()` .. `real.mtime()` (seconds)",
+   "why": "Code read."
+  },
+  {
+   "claim": "M25 D3 dist reinstalled in place: reach's directory stamp may not change",
+   "verdict": "unsure",
+   "evidence": "crates/forge-ecosystems/src/python/reach.rs:15 `(m.len(), m.modified().ok())`",
+   "why": "Depends on how the installer rewrites the dist-info directory; not shown to happen."
+  },
+  {
+   "claim": "M26 D 64 uppercase hex: Sha256Hex::parse Ok; record is_hash refused",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-apply/src/record.rs:237-238 `(b'a'..=b'f').contains(&b)`; hash.rs:33 ascii_hexdigit then lowercased",
+   "why": "Code read."
+  },
+  {
+   "claim": "M27 D1 non-UTF-8 repository path: harness hashes lossy display()",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/state.rs:16-17 `sha256_hex(physical.display().to_string())`; home.rs:34 `as_encoded_bytes()`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M27 D2 root that cannot be canonicalised: harness hashes the given path",
+   "verdict": "confirmed",
+   "evidence": "state.rs:16 `root.canonicalize().unwrap_or_else(|_| root.to_path_buf())`; home.rs:29 `root.canonicalize()?`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M27 D3 two forge-*.sock in TMPDIR: harness takes the first",
+   "verdict": "confirmed",
+   "evidence": "state.rs:92-97 `.find(|path| .. re.is_match(n))`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M28 paths never part of a change: snapshot left_out and condor copy is_forges_own",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-model/src/files.rs:15-20; crates/forge-app/src/hook/snapshot.rs:19-21; condor.rs:278-286",
+   "why": "Same family of question; left_out is the snapshot's exclusion (09.35), a narrower rule."
+  },
+  {
+   "claim": "M28 D1 uncommitted .forge/rules/x.yaml: never part of a change, yet copied into the turn base and tree hash",
+   "verdict": "confirmed",
+   "evidence": "snapshot.rs:20 `path.starts_with(\".git/\") || path.starts_with(\".claude/worktrees/\")`; files.rs:20",
+   "why": "Code read."
+  },
+  {
+   "claim": "M28 D2 .claude/agents/hook.py: condor scans it",
+   "verdict": "confirmed",
+   "evidence": "condor.rs:281-286 anchors .git, .claude/worktrees, .forge only",
+   "why": "Code read."
+  },
+  {
+   "claim": "M28 D3 a/b/.forge/x.py scanned by condor",
+   "verdict": "unsure",
+   "evidence": "condor.rs:280 `[format!(\"{r}/{d}/*\"), format!(\"{r}/*/{d}/*\")]`",
+   "why": "Whether condor's `*` crosses '/' decides it; condor's glob dialect was not checked."
+  },
+  {
+   "claim": "M29 D OUTPUT_DIRS not tied to FORGE_LAYERS/PERSONAL_LAYERS",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/cache.rs:26 `const OUTPUT_DIRS: &[&str] = &[\"tools\", \"personal\"];`; config/mod.rs:19,21",
+   "why": "Drift as stated."
+  },
+  {
+   "claim": "M30 D1 rule state keeps '/' (nested) while calls flatten",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/exec/shell.rs:204 `exec.rules_state.join(job.rule.id.as_str())`; tool.rs:96 `.replace('/', \"-\")`",
+   "why": "Code read; worse than two encodings, see missed (a rule's state directory holds another rule's)."
+  },
+  {
+   "claim": "M30 D2 spec 12.44 Formats omits launch/<tool>/, <repo-id>/memory, <repo-id>/activation.json",
+   "verdict": "confirmed",
+   "evidence": "spec/12-distribution.md:185-227 (no launch/, memory or activation.json rows); home.rs:200,234; activate.rs:109",
+   "why": "Code and spec read; launch.json is missing too (see missed)."
+  },
+  {
+   "claim": "M31 D plan_key re-derives project.json and reads 'key' untyped",
+   "verdict": "confirmed",
+   "evidence": "exec.rs:67-70 `plan_cache_dir(Some(repo)).join(\"project.json\")` .. `plan.get(\"key\")`; cache.rs:406 `dir.join(format!(\"{level}.json\"))`",
+   "why": "Drift as stated."
+  },
+  {
+   "claim": "M32 D remove.rs takes <state>/<any dir>/record.toml with a fake '/' root",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/remove.rs:38-42 `d.path().join(\"record.toml\")` .. `Bases::project(PathBuf::from(\"/\"), ..)`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M33 D shared record literal twice; 'applied' decided by existence in the hook scope",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-launcher/src/pin.rs:13 `const LOCK_FILE: &str = \"forge.lock\";`; place.rs:225; scope.rs:117 `root.join(SHARED_RECORD).is_file() ||`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M34 D1 forge.lock with claude_code_min before forge: forge-apply reads it, launcher NoPin",
+   "verdict": "confirmed",
+   "evidence": "pin.rs:97-100 first non-comment line must be `forge = ..`; record.rs:378 `toml::from_str`",
+   "why": "Code read; the launcher follows 12.21's 'first key' rule, forge-apply does not enforce it."
+  },
+  {
+   "claim": "M34 D2 escaped backslash: harness unescapes only \\\"",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/record.rs:28 `v.replace(\"\\\\\\\"\", \"\\\"\")`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M35 D split_nul drops empty records; BashTrees::changed keeps them",
+   "verdict": "confirmed",
+   "evidence": "git.rs:158-160 `.filter(|s| !s.is_empty())`; snapshot.rs:237-245 `.chunks(2)`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M36 D1 modified submodule: status_paths lists it; scan leaves it out",
+   "verdict": "confirmed",
+   "evidence": "git.rs:211 no --ignore-submodules; snapshot.rs:56 `\"--ignore-submodules=all\"`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M36 D2 uncommitted name with a newline: scan drops it",
+   "verdict": "confirmed",
+   "evidence": "snapshot.rs:75 `paths.retain(|p| !left_out(p) && !p.contains('\\n'))`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M36 D3 .git/x or .claude/worktrees/x: scan drops, status_paths keeps",
+   "verdict": "refuted",
+   "evidence": "snapshot.rs:20; git.rs:211",
+   "why": "git status never lists paths inside .git, so the '.git/x' half has no input; only the .claude/worktrees/ half holds."
+  },
+  {
+   "claim": "M37 D BashTrees::invocation repeats the -c flags and GIT_OPTIONAL_LOCKS",
+   "verdict": "confirmed",
+   "evidence": "snapshot.rs:187-191 `.args([\"-c\", \"core.quotePath=false\", \"-c\", \"maintenance.auto=false\"])` .. `.env(\"GIT_OPTIONAL_LOCKS\", \"0\")`; git.rs:97-102",
+   "why": "Code read."
+  },
+  {
+   "claim": "M38 D raw rev-parse HEAD in judge.rs",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/pack/judge.rs:166 `git.run(&[\"rev-parse\", \"HEAD\"])`; git.rs:226 head()",
+   "why": "Drift; reached only after a commit."
+  },
+  {
+   "claim": "M39 D linked worktree: recovery message names .git/forge-unstaged.patch, patch is under the worktree's git dir",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/writes.rs:19-23 `rev-parse --git-dir` .. `dir.join(PATCH)`; writes.rs:28 `\"unstaged edits are kept in .git/{PATCH}; put them back with `git apply .git/{PATCH}`\"`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M40 D place_ignored trims '/' itself",
+   "verdict": "confirmed",
+   "evidence": "base_tree.rs:195 `String::from_utf8_lossy(f).trim_end_matches('/')`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M41 lines changed between two texts: locks.rs copies lines::hunks",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/lines.rs:10-15; crates/forge-check/src/functions/locks.rs:109-112",
+   "why": "Same algorithm and postprocess."
+  },
+  {
+   "claim": "M42 is_added: snapshot_stale copy",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-extensions/src/typescript/snapshot_stale.rs:109 `added.iter().any(|r| r.0 <= l && l <= r.1)`; action.rs:188",
+   "why": "Agree today."
+  },
+  {
+   "claim": "M43 D outside-repository path /tmp/x.py: Moments::base joins to itself",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/functions/mod.rs:109-110 `read(&c.base_copies.join(path))`; action.rs:155 `trim_start_matches('/')`",
+   "why": "Path::join with an absolute path replaces the base; reachability (an engine function on an outside change) not traced."
+  },
+  {
+   "claim": "M44 D1 unchanged a.py: text_at_base and Call::before give its text; engine base() None",
+   "verdict": "confirmed",
+   "evidence": "functions/mod.rs:108-110; change.rs:184-188; support/mod.rs:149-154",
+   "why": "Function-level difference; no engine function calls base() on an unchanged path today (tests.rs:250, locks.rs:151,156 pass changed paths), see F90."
+  },
+  {
+   "claim": "M44 D2 base copy with invalid UTF-8: text_at_base lossy; Call::before error; overlay left out",
+   "verdict": "confirmed",
+   "evidence": "change.rs:147-149 lossy; files.rs:57 read_to_string; run/base.rs:213 `read_to_string(..).ok()?`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M45 whether the base had a path: Moments::existed copy",
+   "verdict": "confirmed",
+   "evidence": "functions/mod.rs:113-119; change.rs:192-197",
+   "why": "Agree today."
+  },
+  {
+   "claim": "M46 D unsorted changed: is_changed binary search misses",
+   "verdict": "confirmed",
+   "evidence": "action.rs:160 `self.changed.binary_search_by(..)`; functions/mod.rs:124 linear",
+   "why": "Product always sorts (change.rs:368,127; action.rs:176); reached by hand-built Changes only."
+  },
+  {
+   "claim": "M47 D a changed file a fix deleted: Change.existing still lists it, Tree::existing not",
+   "verdict": "unsure",
+   "evidence": "files.rs:110 `self.changed.iter().filter(|p| self.exists(p))`; change.rs:136-139 take_in removes from existing on a read error",
+   "why": "A fix's deletion taken in through take_rewrites updates Change.existing; the stated gap needs a deletion that is not recorded in `rewrote`, not shown."
+  },
+  {
+   "claim": "M48 two Coverage types and three 'whole' predicates",
+   "verdict": "confirmed",
+   "evidence": "change.rs:153 Coverage {Whole(files), Change}; action.rs:196 Coverage {Whole, Change}; files.rs:72 `self.change.is_none()`",
+   "why": "Agree today."
+  },
+  {
+   "claim": "M49 D import-linter with a module generated into an untracked, non-ignored file: engine base tree has it, extension's does not",
+   "verdict": "refuted",
+   "evidence": "crates/forge-extensions/src/python/whole.rs:105-121 writes `files` (the unit listing) via call.before; base_tree.rs:176-180 copies ls-files tracked+untracked",
+   "why": "An untracked, non-ignored file is a repository file (03.14) and so in the unit's listing the extension copies. The copies do differ, but for ignored files (generated into an ignored dir, environments) and excluded/outside-unit files (see missed)."
+  },
+  {
+   "claim": "M50 D1 whole.rs counts the base's findings in deleted files ('moved code'); the engine has no such rule",
+   "verdict": "confirmed",
+   "evidence": "whole.rs:51-63 `moved` map over `gone(path)`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M50 D2 base tree cannot be built: compare_keyed 'all of it counts'; compare_with_base 'only those in the changed files count' for Diagnostics",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/run/base.rs:146 `not_compared(change, job, &why, \"all of it counts\")`; base.rs:89-93",
+   "why": "Code read."
+  },
+  {
+   "claim": "M51 D take_in skips Ground::judged",
+   "verdict": "confirmed",
+   "evidence": "change.rs:121-129 no judged(); change.rs:214 judged() used by coverage()",
+   "why": "Code read."
+  },
+  {
+   "claim": "M52 D1 rule a/b in unit c and rule a in unit b/c share calls/a-b-c-<tool>-<op>",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/exec/action/tool.rs:96-97 `job.rule.id.as_str().replace('/', \"-\")` .. `job.unit.dir.replace('/', \"-\")`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M52 D2 code.rs gives calls/x-y-z to both",
+   "verdict": "confirmed",
+   "evidence": "code.rs:140-144",
+   "why": "Code read."
+  },
+  {
+   "claim": "M53 D1 pack github/actions and bundled github-actions write the same norms file",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-apply/src/desired/norms.rs:21 `format!(\"forge-{}\", pack.replace('/', \"-\"))`",
+   "why": "No load-time collision check found."
+  },
+  {
+   "claim": "M53 D2 session id 'a/b': host sanitises, PathComponent refuses",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/host/wire.rs:59-63 safe; crates/forge-core/src/ids.rs:122-128 check_component",
+   "why": "Code read."
+  },
+  {
+   "claim": "M54 D version cache get repeats answer",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/versions.rs:91-99 vs :107-115",
+   "why": "Same body."
+  },
+  {
+   "claim": "M55 D1 kept_by {environment.packages}/.*.pth: launch identities (hidden skipped) match nothing",
+   "verdict": "refuted",
+   "evidence": "crates/forge-core/src/glob.rs:23 `A wildcard never matches a segment starting with '.'; such a segment must be written literally` and :255 the guard only `if seg_start && self.dialect.hidden == Hidden::Skipped`; launch.rs:141 `Glob::new(name, Dialect::FILES)`",
+   "why": "'.*.pth' starts with a literal '.', so no guard applies and Dialect::FILES matches '.x.pth'. The dialects do differ, but not for this input."
+  },
+  {
+   "claim": "M55 D2 docker pattern a*b*: matching takes the second '*' literally",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/docker/mod.rs:71-80 `pattern.split_once('*')` then ends_with(post)",
+   "why": "Code read."
+  },
+  {
+   "claim": "M56 D1 '{.venv,venv}': has_wildcard true; is_pattern false",
+   "verdict": "confirmed",
+   "evidence": "glob.rs:168 `['*', '?', '[', '{']`; crates/forge-packs/src/model/environment.rs:77 `['*', '?', '[']`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M56 D2 'cfg/{a,b}.yml' kept by a launch: one literal path",
+   "verdict": "confirmed",
+   "evidence": "launch.rs:136 `name.contains(['*', '?', '['])`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M57 polarity prefix: drift",
+   "verdict": "confirmed",
+   "evidence": "glob.rs:204; crates/forge-packs/src/load/globs.rs:10-15; crates/forge-check/src/exec/files/sets.rs:43-46",
+   "why": "Agree today."
+  },
+  {
+   "claim": "M58 D matching ['*.py','!test_*.py'] excludes nothing",
+   "verdict": "refuted",
+   "evidence": "spec/04-rules-and-policies.md:230,635 `matching` (globs) vs `files` (globs, `@role`, `!`); crates/forge-packs/src/model/files.rs:98-105",
+   "why": "`matching` is specified as plain globs, without '!'; it is not the same list language as Globs::new. What is true is that a '!' entry is accepted silently instead of refused at load (see missed)."
+  },
+  {
+   "claim": "M59 D1 call matcher files ['@no-such-role'] loads and never matches; patterns() refuses",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/guard.rs:227-236 RoleName::parse only; globs.rs:53-56 `no role {role} is loaded`",
+   "why": "No role check for call-matcher files found in forge-packs/src/load."
+  },
+  {
+   "claim": "M59 D2 '!@r': guard Files -> exclude glob for literal '@r'",
+   "verdict": "confirmed",
+   "evidence": "guard.rs:230 `f.strip_prefix('@')` before any '!' handling, then Globs::new splits '!'",
+   "why": "Code read."
+  },
+  {
+   "claim": "M60 D1 ci globs ['*.yml','!ci.yml']: published() true",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-model/src/facts.rs:363 `p.ci.entries().iter().any(|e| files.hits(&e.glob, \"\", f))` (polarity ignored)",
+   "why": "Code read."
+  },
+  {
+   "claim": "M60 D2 when_changed ['!a/*','a/b'], path a/b: is_match false; matches_patterns true",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-check/src/run/jobs.rs:288-290 `if m { hit = polarity == Polarity::Include; }`",
+   "why": "Code read; '!' in when_changed is parsed by patterns() though 04.76 lists only globs and @role."
+  },
+  {
+   "claim": "M61 name globs: comment_prefixes copies Matching::is_match",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/data.rs:260-264; files.rs:91-94",
+   "why": "Agree today."
+  },
+  {
+   "claim": "M62 D1 symlinked pack file: build.rs leaves it out, source.rs reads it",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/build.rs:83 `else if kind.is_file()`; source.rs:215 `kind.is_file() || kind.is_symlink() && entry.path().is_file()`",
+   "why": "Code read."
+  },
+  {
+   "claim": "M62 D2 symlink loop: files_below and find_named recurse forever",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/files.rs:27 `if path.is_dir() { out.extend(files_below(&path)); }`; fixtures.rs:208",
+   "why": "Path::is_dir follows links."
+  },
+  {
+   "claim": "M63 D cd \"$HOME/$P\" -> Known(<home>/$P)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-guard/src/line/mod.rs:224 `if target.dynamic && !(s.starts_with(\"$HOME\") ..)`; relpath.rs:37-40 strip '$HOME/' then `home?.join(rest)` with no '$' check",
+   "why": "Code read."
+  },
+  {
+   "claim": "M64 whether a directory holds an entry: activate.rs copies holds_entry",
+   "verdict": "refuted",
+   "evidence": "spec/03-conditions-and-facts.md:150-151 03.71 `an environment found whose root holds the file holds`; crates/forge-packs/src/model/environment.rs:61 `The file a root holds when it can be activated`; holds_entry serves the `dir` way's `holds` (03.67: file, folder or pattern)",
+   "why": "Different fields with different specified meanings: activate.holds is a file by spec, so is_file answers it; no copy and no defect."
+  },
+  {
+   "claim": "M65 D HOME=relative/dir: docker reads relative/dir/.docker",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/docker/socket.rs:44 `ports.var(\"HOME\").map(|h| Path::new(h).join(\".docker\"))`; env.rs:164 home_dir absolute only",
+   "why": "Code read."
+  },
+  {
+   "claim": "M66 D non-UTF-8 file: Copies::text None",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tools/src/ops.rs:153 `std::fs::read_to_string(file).ok()?`; fs.rs:64-76 on bytes",
+   "why": "Code read."
+  },
+  {
+   "claim": "M67 D install marker existence alone means installed",
+   "verdict": "unsure",
+   "evidence": "crates/forge-app/src/pack/install.rs:130-133 `if !marker.is_file()`; directory named by a 64-bit hash prefix (:128)",
+   "why": "The literal copy is real; the stated failure needs a 64-bit prefix collision, not a realistic input."
+  },
+  {
+   "claim": "M68 D bad source-file glob: parts notes it, deps silently none",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-model/src/deps.rs:193-198 `glob.map(hits).unwrap_or_default()`; roles/parts.rs:80-85 notes.push",
+   "why": "Code read."
+  },
+  {
+   "claim": "M69 settings files of a store: drift",
+   "verdict": "confirmed",
+   "evidence": "desired/mod.rs:189-203; record.rs:277-285",
+   "why": "Agree today."
+  },
+  {
+   "claim": "M70 D serve.mcp files {serena.yml}: written then refused by the record reader",
+   "verdict": "confirmed",
+   "evidence": "desired/mod.rs:335-336 `self.owned(ArtifactPath::base(path)?, ..)`; record.rs:289-297 `in_dot_dir = rel.starts_with('.') && rel.contains('/')` -> `Forge writes no owned file there`",
+   "why": "No load check found on McpServe.files paths (crates/forge-packs/src/model/tool_serve.rs:384-386)."
+  },
+  {
+   "claim": "M71 cold-cache command written twice in the harness",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-tests/src/state.rs:101-108; crates/forge-tests/src/session.rs:76-79",
+   "why": "Same two calls."
+  },
+  {
+   "claim": "F13 DOC defect writes.rs:26 recovery text names .git/forge-unstaged.patch",
+   "verdict": "confirmed",
+   "evidence": "writes.rs:19-23 `rev-parse --git-dir`; writes.rs:26-29 literal `.git/{PATCH}`",
+   "why": "In a linked worktree --git-dir is <main>/.git/worktrees/<name>."
+  },
+  {
+   "claim": "F25 DR5 drift is_changed binary search on an unenforced sorted pub Vec",
+   "verdict": "confirmed",
+   "evidence": "action.rs:160; functions/mod.rs:124 `c.changed.iter().any(|p| p == path)`",
+   "why": "Code read."
+  },
+  {
+   "claim": "F26 DR5 defect in_unit keeps outside paths repo-relative; base_copies re-rooted",
+   "verdict": "confirmed",
+   "evidence": "action.rs:171-185 `base_copies: self.base_copies.join(dir)`; support/mod.rs:149-154 before() -> base.read_text(rel)",
+   "why": "Unit 'app', root lib/a.py changed: is_changed(\"lib/a.py\") true and before() reads base_copies/app/lib/a.py (absent) -> None."
+  },
+  {
+   "claim": "F28 DR7 drift refused vs unreadable by TOML message text",
+   "verdict": "confirmed",
+   "evidence": "record.rs:380 `if message.starts_with(\"unknown field\")`",
+   "why": "Code read."
+  },
+  {
+   "claim": "F31 DR9 drift exec.rs plan_key second reader of the plan cache",
+   "verdict": "confirmed",
+   "evidence": "exec.rs:67-70",
+   "why": "Code read."
+  },
+  {
+   "claim": "F35 DR9 drift launcher's own forge.lock reader; '\"forge\" = \"1.2.3\"' NoPin",
+   "verdict": "confirmed",
+   "evidence": "pin.rs:108 `line.strip_prefix(PIN_KEY)?` fails on a quoted key",
+   "why": "Valid TOML for forge-apply, NoPin for the launcher."
+  },
+  {
+   "claim": "F36 DR9 drift harness record reader unescapes only \\\"",
+   "verdict": "confirmed",
+   "evidence": "forge-tests/src/record.rs:28",
+   "why": "Code read."
+  },
+  {
+   "claim": "F38 DUP defect activate checks holds with is_file",
+   "verdict": "refuted",
+   "evidence": "spec 03.71 (spec/03-conditions-and-facts.md:150-151) `holds the file holds`; environment.rs:61",
+   "why": "activate.holds is a file by spec; holds_entry answers the dir way's holds (03.67). Different question, no defect."
+  },
+  {
+   "claim": "F39 DUP defect claude_code_refusal walks PATH with is_file",
+   "verdict": "confirmed",
+   "evidence": "ask.rs:40 `.find(|p| p.is_file())`",
+   "why": "A non-executable 'claude' first on PATH: its run fails, the refusal says 'Claude Code not found'."
+  },
+  {
+   "claim": "F40 DUP drift four strip_prefix conversions in forge-app",
+   "verdict": "confirmed",
+   "evidence": "capability.rs:15-22; exec.rs:51; pipeline.rs:137; activate.rs:56",
+   "why": "The copies are real; the stated symlinked-cwd input cannot occur (getcwd and git toplevel are both physical), see M0 D4."
+  },
+  {
+   "claim": "F41 DUP drift ask-input identity whole seconds",
+   "verdict": "confirmed",
+   "evidence": "environments.rs:300 `format!(\"{}:{}\", m.size(), m.mtime())`",
+   "why": "Code read."
+  },
+  {
+   "claim": "F43 DUP drift exec.rs is_executable identical copy",
+   "verdict": "confirmed",
+   "evidence": "exec.rs:123-126 = fs.rs:58-60",
+   "why": "Identical."
+  },
+  {
+   "claim": "F44 DUP defect forge exec cwd through a symlink falls to ''",
+   "verdict": "refuted",
+   "evidence": "env.rs:75 `std::env::current_dir()`; project.rs:58 git toplevel",
+   "why": "Both are physical paths on macOS and Linux, so the symlink case does not arise. What is real: a cwd outside the root (CLAUDE_PROJECT_DIR chosen first) silently becomes the root unit ''."
+  },
+  {
+   "claim": "F45 DUP defect '~/notes.md': repo_path and mirror use <cwd>/~/notes.md",
+   "verdict": "confirmed",
+   "evidence": "events.rs:169-177; pre.rs:41-44",
+   "why": "The two readings in one hook do differ. Correction: with the cwd in the repository, repo_path gives the bogus repository path '~/notes.md' (not an outside file), and the mirror is not used."
+  },
+  {
+   "claim": "F47 DUP defect verdicts log appended without a private mode",
+   "verdict": "confirmed",
+   "evidence": "effects.rs:29; agents.rs:44-51 line holds review.input; log.rs:82 `.mode(FILE_MODE)`",
+   "why": "The mode part holds. The claim that 'batch lines interleave' does not: the verdicts log gets one line per append (effects.rs:75)."
+  },
+  {
+   "claim": "F49 DUP defect three ways to find the working repository",
+   "verdict": "confirmed",
+   "evidence": "scope.rs:107-123; project.rs:55-58; lib.rs:72-76",
+   "why": "forge.yaml only in /r/sub: hooks root /r/sub, CLI root /r."
+  },
+  {
+   "claim": "F50 DUP defect snapshot exclusion differs from is_forges_own",
+   "verdict": "unsure",
+   "evidence": "snapshot.rs:19-21; files.rs:15-20",
+   "why": "The difference holds. A wrong verdict was not shown: changes built from the snapshot are filtered by Ground::judged / post.rs is_forges_own afterwards, so the effect seen is extra copying and tree-hash churn."
+  },
+  {
+   "claim": "F51 DUP drift second git-status parser",
+   "verdict": "confirmed",
+   "evidence": "snapshot.rs:48-79; git.rs:210-213",
+   "why": "Code read."
+  },
+  {
+   "claim": "F56 DUP defect command root vs hook root precedence",
+   "verdict": "confirmed",
+   "evidence": "project.rs:56; scope.rs:108-111",
+   "why": "Code read."
+  },
+  {
+   "claim": "F58 DUP defect ids flattened by replace('/','-') collide",
+   "verdict": "confirmed",
+   "evidence": "norms.rs:21; tool.rs:96-97; code.rs:140-144; shell.rs:233; policy.rs:180; catalogue.rs:43",
+   "why": "Not injective; no load check found."
+  },
+  {
+   "claim": "F59 DUP drift forge-app joins SHARED_RECORD and decides applied by existence",
+   "verdict": "confirmed",
+   "evidence": "scope.rs:117; remove.rs:40",
+   "why": "Code read."
+  },
+  {
+   "claim": "F61 DUP drift second sha256 check",
+   "verdict": "confirmed",
+   "evidence": "record.rs:237-238",
+   "why": "Code read."
+  },
+  {
+   "claim": "F62 DUP drift owned file outside a dot dir written then refused",
+   "verdict": "confirmed",
+   "evidence": "desired/mod.rs:335-336; record.rs:289-297",
+   "why": "Code read."
+  },
+  {
+   "claim": "F64 DUP drift five joins",
+   "verdict": "confirmed",
+   "evidence": "setup/mod.rs:103-105",
+   "why": "Code read."
+  },
+  {
+   "claim": "F65 DUP drift .forge spelled in several crates",
+   "verdict": "confirmed",
+   "evidence": "write.rs:114; files.rs:15; cache.rs:26,372; project.rs:24; config/mod.rs:19,21; desired/mod.rs:116",
+   "why": "Code read."
+  },
+  {
+   "claim": "F67 DUP drift private modes declared three times, two ways",
+   "verdict": "confirmed",
+   "evidence": "store.rs:20-22,110-111; hook/store.rs:129-135; log.rs:17",
+   "why": "Code read."
+  },
+  {
+   "claim": "F68 DUP defect <state>/user made with the umask",
+   "verdict": "confirmed",
+   "evidence": "store.rs:110 `std::fs::create_dir_all(&self.dir)`",
+   "why": "Fresh state root, consent stored first: <state>/user 0755."
+  },
+  {
+   "claim": "F69 DUP drift NotFound->None in each crate; IsADirectory differs",
+   "verdict": "confirmed",
+   "evidence": "write.rs:74 vs store.rs:122",
+   "why": "Code read."
+  },
+  {
+   "claim": "F73 DUP defect catalogue::dir_of without trailing-slash trim",
+   "verdict": "refuted",
+   "evidence": "catalogue.rs:67-69; callers pass catalogue entry and edited file paths",
+   "why": "The copy is real (drift), but no file path ends with '/', so dir_of(\"src/lib/\") is not a product input and nothing observable goes wrong: drift, not a defect."
+  },
+  {
+   "claim": "F75 DUP drift keep_base recomputes the base copy path",
+   "verdict": "confirmed",
+   "evidence": "change.rs:109 `change.base_copies.join(path.trim_start_matches('/'))`; action.rs:155",
+   "why": "Identical rule written twice."
+  },
+  {
+   "claim": "F77 DUP drift lossy read one-liner in four places",
+   "verdict": "confirmed",
+   "evidence": "change.rs:147-149; functions/mod.rs:129-131; ecosystems lsp.rs:254-256; hook/runtime/mod.rs:343",
+   "why": "Identical."
+  },
+  {
+   "claim": "F78 DUP drift engine functions re-implement text_at_base/existed/is_changed",
+   "verdict": "confirmed",
+   "evidence": "functions/mod.rs:107-126",
+   "why": "Code read; the base() difference is not reached by today's callers."
+  },
+  {
+   "claim": "F80 DUP defect three call-directory name schemes",
+   "verdict": "confirmed",
+   "evidence": "tool.rs:96-97; code.rs:140-144; sdk.rs:74",
+   "why": "Rule a/b in unit c and rule a in unit b/c share one directory."
+  },
+  {
+   "claim": "F81 DUP drift Tree::existing re-reads disk",
+   "verdict": "confirmed",
+   "evidence": "files.rs:110-112",
+   "why": "Code read; take_in keeps Change.existing current for fixes that are taken in."
+  },
+  {
+   "claim": "F84 DUP drift files_via fills placeholders itself without {module}",
+   "verdict": "confirmed",
+   "evidence": "related.rs:192-196 vs template() related.rs:34-39",
+   "why": "Code read."
+  },
+  {
+   "claim": "F87 DUP drift seven unit-relative implementations",
+   "verdict": "confirmed",
+   "evidence": "exec/mod.rs:180-185; files.rs:52-60",
+   "why": "Code read."
+  },
+  {
+   "claim": "F88 DUP defect shell output keeps absolute paths",
+   "verdict": "confirmed",
+   "evidence": "shell.rs:134 and exec/mod.rs:188-193",
+   "why": "'$PWD/src/a.py:3: bad' -> location '/abs/repo/src/a.py', not in the change's paths."
+  },
+  {
+   "claim": "F89 DUP drift locks.rs diff on imara_diff",
+   "verdict": "confirmed",
+   "evidence": "locks.rs:109-112; lines.rs:10-15",
+   "why": "Same algorithm."
+  },
+  {
+   "claim": "F90 DUP defect Moments::base None for an unchanged file",
+   "verdict": "refuted",
+   "evidence": "functions/mod.rs:107-110; callers tests.rs:250 (change.changed), locks.rs:151 (change.existing), locks.rs:156 (only when m.changed(&lock_path))",
+   "why": "No engine function asks base() of an unchanged path, so nothing observable goes wrong today. It is a drift (a latent copy with another contract), not a defect."
+  },
+  {
+   "claim": "F91 DUP drift functions read = change::text",
+   "verdict": "confirmed",
+   "evidence": "functions/mod.rs:129-131",
+   "why": "Identical."
+  },
+  {
+   "claim": "F93 DUP drift compare_keyed note text vs compare_with_base",
+   "verdict": "confirmed",
+   "evidence": "run/base.rs:146; :89-93",
+   "why": "Code read."
+  },
+  {
+   "claim": "F95 DUP drift 'under' predicate rewritten",
+   "verdict": "confirmed",
+   "evidence": "steps.rs:153",
+   "why": "Holds, but steps' predicate is 'strictly below', a different question from the at-or-under copies (see M9)."
+  },
+  {
+   "claim": "F97 DUP drift run scratch subpaths named ad hoc",
+   "verdict": "confirmed",
+   "evidence": "scratch.rs:16; run.rs:205; change.rs:349-351; run/base.rs:127",
+   "why": "Code read."
+  },
+  {
+   "claim": "F98 DUP drift three raw rev-parse git-dir/git-path calls",
+   "verdict": "confirmed",
+   "evidence": "writes.rs:20; snapshot.rs:177; pipeline.rs:132",
+   "why": "Code read."
+  },
+  {
+   "claim": "F99 DUP drift modules.rs re-implements file:// decoding",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-ecosystems/src/python/modules.rs:53,61-80 unescape; crates/forge-core/src/file_uri.rs:19-24 path_of",
+   "why": "Code read."
+  },
+  {
+   "claim": "F100 DUP drift write aside and rename by hand",
+   "verdict": "confirmed",
+   "evidence": "ports.rs:110-115; self_update.rs:86-88; http.rs:282-294; socket.rs:38-41; provision/path.rs:44-46",
+   "why": "Code read."
+  },
+  {
+   "claim": "F101 DUP drift two verbatim is_executable copies",
+   "verdict": "confirmed",
+   "evidence": "exec.rs:123; context.rs:30",
+   "why": "Identical."
+  },
+  {
+   "claim": "F102 DUP defect wildcard tests without '{'",
+   "verdict": "confirmed",
+   "evidence": "environment.rs:77; launch.rs:136; glob.rs:168",
+   "why": "Reachable through pack data: kept_by 'cfg/*.{yml,yaml}' is taken as one literal path; dir path '{.venv,venv}' as a literal directory."
+  },
+  {
+   "claim": "F103 DUP drift record is_hash vs Sha256Hex",
+   "verdict": "confirmed",
+   "evidence": "record.rs:237-238",
+   "why": "Code read."
+  },
+  {
+   "claim": "F105 DUP drift lock opening in three places",
+   "verdict": "confirmed",
+   "evidence": "lock.rs:19-23; hook/store.rs:184-190",
+   "why": "Code read (a fourth was missed)."
+  },
+  {
+   "claim": "F106 DUP defect served normal drops a leading '..'",
+   "verdict": "refuted",
+   "evidence": "served.rs:35 `normal(&cwd.join(f))`, served.rs:144",
+   "why": "normal() is only given cwd.join(f), an absolute path, where popping at '/' is what normalize_lexically does too. The function-level copy is real (drift), but no input shows a defect."
+  },
+  {
+   "claim": "F107 DUP drift four more dir-of functions",
+   "verdict": "confirmed",
+   "evidence": "catalogue.rs:67; files.rs:231; config/mod.rs:45; desired/tools.rs:109",
+   "why": "Code read."
+  },
+  {
+   "claim": "F108 DUP drift two private ancestor walks",
+   "verdict": "confirmed",
+   "evidence": "units.rs:242-244; forbidden.rs:161-164",
+   "why": "Code read."
+  },
+  {
+   "claim": "F110 DUP drift on_path repeats the PATH walk",
+   "verdict": "confirmed",
+   "evidence": "exec.rs:112-121",
+   "why": "Code read."
+  },
+  {
+   "claim": "F111 DUP drift NUL split in four other places",
+   "verdict": "confirmed",
+   "evidence": "snapshot.rs:60,237; base_tree.rs:195; files.rs:168",
+   "why": "Code read."
+  },
+  {
+   "claim": "F112 DUP drift snapshot status v2 with --ignore-submodules",
+   "verdict": "confirmed",
+   "evidence": "snapshot.rs:49-57",
+   "why": "Code read."
+  },
+  {
+   "claim": "F114 DUP drift snapshot repeats Git's flags",
+   "verdict": "confirmed",
+   "evidence": "snapshot.rs:186-191",
+   "why": "Code read."
+  },
+  {
+   "claim": "F115 DUP drift outside_area copy of contains, one-level canonical_parent",
+   "verdict": "confirmed",
+   "evidence": "mod.rs:61-66,404-410",
+   "why": "Holds (input orientation corrected in M13 D)."
+  },
+  {
+   "claim": "F118 DUP defect docker ~/.docker from ports.var(HOME)",
+   "verdict": "confirmed",
+   "evidence": "docker/socket.rs:44",
+   "why": "HOME=relative/dir reads relative/dir/.docker."
+  },
+  {
+   "claim": "F120 DUP defect modules.rs own percent decoder",
+   "verdict": "confirmed",
+   "evidence": "modules.rs:61-80 `u8::from_str_radix(h, 16)` (accepts '+1'); output turned into a String",
+   "why": "'%FF' becomes U+FFFD; '%+1' decodes to 0x01."
+  },
+  {
+   "claim": "F121 DUP drift reach (len, mtime) stamp of a directory",
+   "verdict": "unsure",
+   "evidence": "reach.rs:15",
+   "why": "The copy is real; whether a reinstall leaves the directory mtime unchanged was not shown."
+  },
+  {
+   "claim": "F122 DUP drift canonicalize + strip_prefix in both languages",
+   "verdict": "confirmed",
+   "evidence": "python/types.rs:395-399; typescript/types.rs:315-316",
+   "why": "Code read."
+  },
+  {
+   "claim": "F124 DUP drift extension base trees differ from the engine's",
+   "verdict": "confirmed",
+   "evidence": "whole.rs:105-121; base_tree.rs:149-200",
+   "why": "The two copies are real. The stated input (an untracked, non-ignored generated file) is wrong, because that file is in the unit listing. The real difference is ignored files and excluded or outside-unit files (see missed)."
+  },
+  {
+   "claim": "F126 DUP drift Call::before vs Moments::base",
+   "verdict": "confirmed",
+   "evidence": "support/mod.rs:149-154; functions/mod.rs:107-110",
+   "why": "Code read."
+  },
+  {
+   "claim": "F128 DUP drift snapshot_stale re-implements is_added",
+   "verdict": "confirmed",
+   "evidence": "snapshot_stale.rs:109",
+   "why": "Code read."
+  },
+  {
+   "claim": "F129 DUP drift Context::absolute = pre::absolute; events::absolute_path no ~",
+   "verdict": "confirmed",
+   "evidence": "context.rs:74-77; pre.rs:41-44; events.rs:169-172",
+   "why": "The copies hold. The stated input's answer is wrong: repo_path gives '~/proj/pyproject.toml', not None (see M1 D2)."
+  },
+  {
+   "claim": "F130 DUP drift four 'dir or below' copies",
+   "verdict": "confirmed",
+   "evidence": "discard.rs:56-58; cache.rs:47-52; units.rs:122-127; place.rs:74-76",
+   "why": "units.rs is strictly below (another question)."
+  },
+  {
+   "claim": "F132 DUP defect cd \"$HOME/$P\" known as <home>/$P",
+   "verdict": "confirmed",
+   "evidence": "line/mod.rs:224; relpath.rs:37-40",
+   "why": "Code read."
+  },
+  {
+   "claim": "F135 DUP drift CLAUDE_PROJECT_DIR-else-cwd three times",
+   "verdict": "confirmed",
+   "evidence": "lib.rs:73-76; project.rs:56; scope.rs:108-111",
+   "why": "Code read."
+  },
+  {
+   "claim": "F136 DUP drift launcher walks to .git with std::fs",
+   "verdict": "confirmed",
+   "evidence": "pin.rs:74-86",
+   "why": "Code read."
+  },
+  {
+   "claim": "F137 DUP defect read_pin needs forge as first key",
+   "verdict": "confirmed",
+   "evidence": "pin.rs:97-101",
+   "why": "forge.lock with claude_code_min first: launcher NoPin, forge-apply pinned. 12.21 states the first-key rule, so forge-apply is the lenient side."
+  },
+  {
+   "claim": "F138 DUP drift include/no-exclude rule rewritten",
+   "verdict": "confirmed",
+   "evidence": "atoms.rs:28; scope.rs:146; roles.rs:100; facts.rs:363",
+   "why": "Code read."
+  },
+  {
+   "claim": "F140 DUP defect files::join keeps './'",
+   "verdict": "unsure",
+   "evidence": "files.rs:220-229; units.rs:84 path_of",
+   "why": "The difference holds. No product caller was found passing a './' path (unit files and dependency sources are clean), so the defect input is not shown."
+  },
+  {
+   "claim": "F141 DUP drift three dirname functions",
+   "verdict": "confirmed",
+   "evidence": "files.rs:231-233",
+   "why": "Code read."
+  },
+  {
+   "claim": "F142 DUP defect ConditionInputs misses catalogues', libraries' (and guides') when",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-model/src/inputs.rs:23-62 iterates packs, norms, rules, policies, capabilities, setups; Catalogue when crates/forge-packs/src/model/items.rs:1031 and Library when ecosystem.rs:177 are Condition<Plan>; `_ => {}` at :40",
+   "why": "A catalogue with when {files: '*.proto'} is not an input of the session plan cache."
+  },
+  {
+   "claim": "F143 DUP drift MemoryFile::keep re-implements write_atomic",
+   "verdict": "confirmed",
+   "evidence": "ports.rs:108-115",
+   "why": "Code read."
+  },
+  {
+   "claim": "F145 DUP defect build.rs ignores symlinked files",
+   "verdict": "confirmed",
+   "evidence": "build.rs:83; source.rs:215",
+   "why": "Code read."
+  },
+  {
+   "claim": "F146 DUP drift '!' prefix in seven places",
+   "verdict": "confirmed",
+   "evidence": "globs.rs:10; sets.rs:43; glob.rs:204",
+   "why": "Code read."
+  },
+  {
+   "claim": "F147 DUP drift globs_in = Globs::new",
+   "verdict": "confirmed",
+   "evidence": "globs.rs:17-25; glob.rs:199-211",
+   "why": "Line for line."
+  },
+  {
+   "claim": "F148 DUP drift file-pattern syntax parsed twice",
+   "verdict": "confirmed",
+   "evidence": "globs.rs:48-67; sets.rs:40-50",
+   "why": "Code read."
+  },
+  {
+   "claim": "F149 DUP drift comment_prefixes re-implements Matching::is_match",
+   "verdict": "confirmed",
+   "evidence": "data.rs:260-264; files.rs:91-94",
+   "why": "Code read."
+  },
+  {
+   "claim": "F150 DUP defect matching compiles '!' literally",
+   "verdict": "refuted",
+   "evidence": "spec/04-rules-and-policies.md:230,635 (`matching` (globs)); files.rs:98-105",
+   "why": "`matching` is specified without '!'. It is not a copy of the exclusion-list language. The gap is that '!' is not refused at load (see missed)."
+  },
+  {
+   "claim": "F151 DUP drift call-matcher files split @role on their own",
+   "verdict": "confirmed",
+   "evidence": "guard.rs:227-236",
+   "why": "Code read."
+  },
+  {
+   "claim": "F153 DUP drift Moments::base without the '/' trim",
+   "verdict": "confirmed",
+   "evidence": "functions/mod.rs:110; action.rs:155",
+   "why": "Code-level; an engine function on an outside change was not traced."
+  },
+  {
+   "claim": "F154 DUP drift in_unit rel vs UnitData::relative",
+   "verdict": "confirmed",
+   "evidence": "action.rs:171-174; exec/mod.rs:180-185",
+   "why": "Same mapping."
+  },
+  {
+   "claim": "F159 DUP drift forge-services hashes with its own sha2",
+   "verdict": "confirmed",
+   "evidence": "socket.rs:14,26; server.rs:105-110",
+   "why": "Code read."
+  },
+  {
+   "claim": "F160 DUP drift lock opening verbatim",
+   "verdict": "confirmed",
+   "evidence": "lock.rs:19-23",
+   "why": "Code read."
+  },
+  {
+   "claim": "F163 DUP drift .starting and .supervision.json named in forge-services",
+   "verdict": "confirmed",
+   "evidence": "server.rs:90-91",
+   "why": "Code read."
+  },
+  {
+   "claim": "F164 DUP drift socket address = RepoId digest",
+   "verdict": "confirmed",
+   "evidence": "socket.rs:26-27; home.rs:34-35",
+   "why": "Identical computation."
+  },
+  {
+   "claim": "F166 DUP drift three recursive walks in the harness; loop overflow",
+   "verdict": "confirmed",
+   "evidence": "forge-tests/src/files.rs:23-31; fixtures.rs:202-215",
+   "why": "Code read."
+  },
+  {
+   "claim": "F167 DUP drift harness PATH lookups accept any file",
+   "verdict": "confirmed",
+   "evidence": "forge-tests/src/gg.rs:17-21 `.find(|p| p.is_file())`",
+   "why": "Code read."
+  },
+  {
+   "claim": "F169 DUP drift cold written twice",
+   "verdict": "confirmed",
+   "evidence": "state.rs:101-108; session.rs:76-79",
+   "why": "Code read."
+  },
+  {
+   "claim": "F170 DUP drift harness repo id hashes display()",
+   "verdict": "confirmed",
+   "evidence": "state.rs:15-18",
+   "why": "Code read."
+  },
+  {
+   "claim": "F171 DUP drift harness restates Home layout",
+   "verdict": "confirmed",
+   "evidence": "state.rs:30-83",
+   "why": "Sampled repo_state/types_socket; consistent with the claim."
+  },
+  {
+   "claim": "F172 DUP drift config/forge written twice",
+   "verdict": "confirmed",
+   "evidence": "project.rs:78; state.rs:78",
+   "why": "Code read."
+  },
+  {
+   "claim": "F173 DUP drift types_socket fallback takes any forge-<16hex>.sock",
+   "verdict": "confirmed",
+   "evidence": "state.rs:92-97",
+   "why": "Code read."
+  },
+  {
+   "claim": "F175 DUP drift type_sockets looser filter",
+   "verdict": "confirmed",
+   "evidence": "tests/forge/s06_tools/servers.rs:138-145 `n.starts_with(\"forge-\")`",
+   "why": "Code read."
+  },
+  {
+   "claim": "F178 DUP drift record_under re-writes the layout",
+   "verdict": "confirmed",
+   "evidence": "tests/forge/s12_distribution/roots.rs:22-24",
+   "why": "Code read."
+  },
+  {
+   "claim": "F179 DUP drift config::join/parent/location loop",
+   "verdict": "confirmed",
+   "evidence": "config/mod.rs:37-49,57-58",
+   "why": "Code read."
+  },
+  {
+   "claim": "F180 DUP defect three file identities with different time precision",
+   "verdict": "confirmed",
+   "evidence": "launch.rs:129; versions.rs:33-37; environments.rs:300",
+   "why": "An executable replaced by one of equal size within one second keeps the cached version."
+  },
+  {
+   "claim": "F181 DUP defect launch identities: hidden skipped and no '{'",
+   "verdict": "confirmed",
+   "evidence": "launch.rs:136-141",
+   "why": "The '{' half holds ('cfg/*.{yml,yaml}' is one literal path). The '.*.pth' half does not: a literal leading '.' is matched under Dialect::FILES (glob.rs:23,255)."
+  },
+  {
+   "claim": "F182 DUP defect Copies::text strict UTF-8",
+   "verdict": "confirmed",
+   "evidence": "ops.rs:153-155; served.rs:46 `c.text(&root.join(f))?`",
+   "why": "A non-UTF-8 file is copied with replacements for the command line and left out of the server overlay."
+  },
+  {
+   "claim": "F183 DUP drift failures.json, launch.json, activation.json joined outside Home",
+   "verdict": "confirmed",
+   "evidence": "provision.rs:408-410; exec.rs:44; activate.rs:109",
+   "why": "Code read."
+  },
+  {
+   "claim": "F184 DUP defect ReadContext strips canonical root; action::repo_path not",
+   "verdict": "confirmed",
+   "evidence": "read/mod.rs:207-215; action.rs:181-185",
+   "why": "Holds when exec.root is non-physical; the roots Forge passes are physical (git toplevel / canonicalised), so a tool printing the physical path matches both. The difference needs a tool printing a path through another spelling."
+  },
+  {
+   "claim": "F185 DUP drift sorted read_dir + one-name glob three times, dialects differ",
+   "verdict": "confirmed",
+   "evidence": "serve.rs:67-80; launch.rs:136-150; environments.rs:221-230",
+   "why": "The copies and the dialect difference hold; the stated '.*.pth' input does not (see M55 D1)."
+  },
+  {
+   "claim": "F186 DUP drift served::normal / in_repo copies",
+   "verdict": "confirmed",
+   "evidence": "served.rs:35,138-150",
+   "why": "Code read."
+  },
+  {
+   "claim": "F187 DUP defect 'under' predicate in six places, equal answered differently",
+   "verdict": "refuted",
+   "evidence": "served.rs:153; steps.rs:153; cache.rs:50; parts.rs:109; propose.rs:324; launch.rs:175; units.rs:122",
+   "why": "Two questions are merged (at-or-under vs strictly-below), and Units::of_path takes file paths while unit_of takes directories. No input shows a wrong answer: drift within each question, not a defect."
+  },
+  {
+   "claim": "F190 ERR defect unreadable base copy read as absent",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-app/src/hook/runtime/mod.rs:124 `std::fs::read(..).ok()`",
+   "why": "Code read."
+  },
+  {
+   "claim": "F199 ERR defect overlay drops unreadable/non-UTF-8 base copies",
+   "verdict": "confirmed",
+   "evidence": "run/base.rs:213 `std::fs::read_to_string(change.base_copy(path)?).ok()?`",
+   "why": "Code read."
+  },
+  {
+   "claim": "F210 INV2 drift pack code re-implements attribution against a base rerun",
+   "verdict": "confirmed",
+   "evidence": "whole.rs:20-90",
+   "why": "Code read."
+  },
+  {
+   "claim": "F212 INV3 drift Surroundings defaults read the file system in forge-guard",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-guard/src/context.rs:25-33",
+   "why": "Code read."
+  },
+  {
+   "claim": "F213 INV3 drift forge-model does real I/O",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-model/src/ports.rs:51-73",
+   "why": "Code read."
+  },
+  {
+   "claim": "F216 INV7 drift condor hard-codes .claude/worktrees and .forge",
+   "verdict": "confirmed",
+   "evidence": "condor.rs:281-286",
+   "why": "Code read."
+  },
+  {
+   "claim": "F217 INV7 drift '.claude' and '.forge' literals outside host",
+   "verdict": "confirmed",
+   "evidence": "files.rs:15; write.rs:114",
+   "why": "Code read."
+  },
+  {
+   "claim": "F222 LIT drift remove.rs re-derives record.toml with a fake '/' root",
+   "verdict": "confirmed",
+   "evidence": "remove.rs:39-42",
+   "why": "Code read."
+  },
+  {
+   "claim": "F225 LIT drift launcher LOCK_FILE literal",
+   "verdict": "confirmed",
+   "evidence": "pin.rs:13",
+   "why": "Code read."
+  },
+  {
+   "claim": "F235 SPECCODE drift state-root entries joined outside Home",
+   "verdict": "confirmed",
+   "evidence": "run.rs:205; scratch.rs:16; activate.rs:109; server.rs:90-91; provision.rs:408-410",
+   "why": "Code read."
+  },
+  {
+   "claim": "F236 SPECCONFLICT defect session id sanitised then refused",
+   "verdict": "confirmed",
+   "evidence": "wire.rs:59-63 safe; wire.rs:68-71 `SessionId::parse(&id).ok()`; wire.rs:222 `session: session(..)?`; ids.rs:126 `b[0].is_ascii_alphanumeric()`",
+   "why": "session_id '-1' or '(x)' gives no envelope."
+  },
+  {
+   "claim": "F237 SPECDUP drift two identity definitions",
+   "verdict": "confirmed",
+   "evidence": "memory.rs:20; versions.rs:22-38",
+   "why": "Code read."
+  },
+  {
+   "claim": "F238 SPECGAP drift Formats omits launch/<tool>/, memory, activation.json",
+   "verdict": "confirmed",
+   "evidence": "spec/12-distribution.md:185-227; home.rs:200,234; activate.rs:109",
+   "why": "Spec read."
+  },
+  {
+   "claim": "F8 DEAD Record::is_empty no caller",
+   "verdict": "confirmed",
+   "evidence": "record.rs:439",
+   "why": "No caller found in crates/."
+  },
+  {
+   "claim": "F9 DEAD Home::cache_root no product caller",
+   "verdict": "confirmed",
+   "evidence": "home.rs:147",
+   "why": "Only forge-tests' own Project::cache_root is used."
+  },
+  {
+   "claim": "F10 DEAD socket::link no caller",
+   "verdict": "confirmed",
+   "evidence": "socket.rs:31",
+   "why": "No caller in crates/."
+  },
+  {
+   "claim": "F12 DOC Record::stores does not exist",
+   "verdict": "confirmed",
+   "evidence": "record.rs:405",
+   "why": "No fn stores in record.rs."
+  },
+  {
+   "claim": "F14 DOC git.rs 'NUL-separated output is parsed here, nowhere else'",
+   "verdict": "confirmed",
+   "evidence": "git.rs:4; snapshot.rs:60,237; base_tree.rs:195; files.rs:168",
+   "why": "Contradicted by four other splitters."
+  },
+  {
+   "claim": "F15 DOC layout.rs:260 doc describes another function",
+   "verdict": "confirmed",
+   "evidence": "layout.rs:259-262 `/// A file as the source of an item: its reference and bytes.` on `fn hash`",
+   "why": "Code read."
+  },
+  {
+   "claim": "F16 DR1 sets.rs parses patterns per job",
+   "verdict": "confirmed",
+   "evidence": "sets.rs:40-50",
+   "why": "Code read."
+  },
+  {
+   "claim": "F19 DR4 PlanCache::in_dir level as text",
+   "verdict": "confirmed",
+   "evidence": "cache.rs:406",
+   "why": "Code read."
+  },
+  {
+   "claim": "F22 DR5 catch-all picks the scratch subfolder",
+   "verdict": "confirmed",
+   "evidence": "change.rs:349-352",
+   "why": "Code read."
+  },
+  {
+   "claim": "F23 DR5 path_matches relative branch unreachable",
+   "verdict": "confirmed",
+   "evidence": "permission.rs:158-159; guard.rs:261",
+   "why": "Code read."
+  },
+  {
+   "claim": "F24 DR5 catch-all over Atom",
+   "verdict": "confirmed",
+   "evidence": "inputs.rs:40",
+   "why": "Code read."
+  },
+  {
+   "claim": "F27 DR6 raw git argv in forge-check",
+   "verdict": "confirmed",
+   "evidence": "files.rs:156",
+   "why": "Code read."
+  },
+  {
+   "claim": "F33 DR9 marker existence means installed",
+   "verdict": "confirmed",
+   "evidence": "install.rs:130-133",
+   "why": "Code read."
+  },
+  {
+   "claim": "F34 DR9 patch existence refuses every commit run",
+   "verdict": "confirmed",
+   "evidence": "writes.rs:36-38",
+   "why": "Code read."
+  },
+  {
+   "claim": "F42 DUP launcher PATH filter twice",
+   "verdict": "confirmed",
+   "evidence": "exec.rs:117; wiring.rs:300",
+   "why": "Code read."
+  },
+  {
+   "claim": "F48 DUP one-level copy of physically()",
+   "verdict": "confirmed",
+   "evidence": "mod.rs:61-66",
+   "why": "Code read."
+  },
+  {
+   "claim": "F52 DUP is_file filter before hash_objects, which filters again",
+   "verdict": "confirmed",
+   "evidence": "snapshot.rs:84; git.rs:277",
+   "why": "Code read."
+  },
+  {
+   "claim": "F53 DUP 0700 directory creation in two crates",
+   "verdict": "confirmed",
+   "evidence": "hook/store.rs:133-136; capabilities store.rs:110-111",
+   "why": "Code read."
+  },
+  {
+   "claim": "F54 DUP unit/f join by hand",
+   "verdict": "confirmed",
+   "evidence": "pipeline.rs:291-293",
+   "why": "Code read."
+  },
+  {
+   "claim": "F55 DUP NotFound->None",
+   "verdict": "confirmed",
+   "evidence": "project.rs:252-258",
+   "why": "Code read."
+  },
+  {
+   "claim": "F57 DUP ProjectServers::up is relpath::ancestors",
+   "verdict": "confirmed",
+   "evidence": "servers.rs:335-342",
+   "why": "Not identical: for 'a/b/' it adds 'a/b' (M6 D3)."
+  },
+  {
+   "claim": "F60 DUP at-or-under in six places",
+   "verdict": "confirmed",
+   "evidence": "place.rs:74-76",
+   "why": "Code read."
+  },
+  {
+   "claim": "F66 DUP Places::show without normalisation",
+   "verdict": "confirmed",
+   "evidence": "digest.rs:89-100",
+   "why": "Code read."
+  },
+  {
+   "claim": "F70 DUP copy_seen linear membership",
+   "verdict": "confirmed",
+   "evidence": "base_tree.rs:176",
+   "why": "Code read."
+  },
+  {
+   "claim": "F71 DUP place_ignored raw ls-files",
+   "verdict": "confirmed",
+   "evidence": "base_tree.rs:191-195",
+   "why": "Code read."
+  },
+  {
+   "claim": "F72 DUP three symlink helpers",
+   "verdict": "confirmed",
+   "evidence": "base_tree.rs:92-96; socket.rs:31-42; provision/path.rs:44-46",
+   "why": "Code read."
+  },
+  {
+   "claim": "F74 DUP in_reach re-derives ancestors",
+   "verdict": "confirmed",
+   "evidence": "catalogue.rs:77-84",
+   "why": "In substance an 'at or above' test (M9's question), not an ancestor list; still a hand copy."
+  },
+  {
+   "claim": "F76 DUP take_in repeats Ground::change",
+   "verdict": "confirmed",
+   "evidence": "change.rs:121-145; :364-389",
+   "why": "Code read."
+  },
+  {
+   "claim": "F79 DUP TurnStart HEAD by raw rev-parse",
+   "verdict": "confirmed",
+   "evidence": "judge.rs:166",
+   "why": "Content holds, but the anchor change.rs:28 is wrong (it is the TurnStart struct); the raw call is judge.rs:166, the same as F113."
+  },
+  {
+   "claim": "F82 DUP three 'whole' predicates",
+   "verdict": "confirmed",
+   "evidence": "files.rs:72",
+   "why": "Code read."
+  },
+  {
+   "claim": "F83 DUP hand walks up the tree",
+   "verdict": "confirmed",
+   "evidence": "forbidden.rs:161-164",
+   "why": "Code read."
+  },
+  {
+   "claim": "F85 DUP name_of with inline copies",
+   "verdict": "confirmed",
+   "evidence": "sets.rs:17-19",
+   "why": "Code read."
+  },
+  {
+   "claim": "F86 DUP hand join in keys/tree.rs",
+   "verdict": "confirmed",
+   "evidence": "keys/tree.rs:136",
+   "why": "Code read."
+  },
+  {
+   "claim": "F92 DUP tests.rs repo_path closure",
+   "verdict": "confirmed",
+   "evidence": "functions/tests.rs:243-245",
+   "why": "Code read."
+  },
+  {
+   "claim": "F94 DUP linear scans in only_the_runs",
+   "verdict": "confirmed",
+   "evidence": "run/base.rs:233",
+   "why": "Code read."
+  },
+  {
+   "claim": "F104 DUP streamed sha256 twice",
+   "verdict": "confirmed",
+   "evidence": "hash.rs:51-63; http.rs:283-288,299-310",
+   "why": "Code read."
+  },
+  {
+   "claim": "F109 DUP four log appenders",
+   "verdict": "confirmed",
+   "evidence": "debug.rs:16; effects.rs:25; log.rs:84; server.rs:125",
+   "why": "Code read."
+  },
+  {
+   "claim": "F113 DUP judge.rs rev-parse HEAD",
+   "verdict": "confirmed",
+   "evidence": "judge.rs:166",
+   "why": "Code read."
+  },
+  {
+   "claim": "F116 DUP short sha256 of a path twice",
+   "verdict": "confirmed",
+   "evidence": "socket.rs:26-27; home.rs:34-35",
+   "why": "Code read."
+  },
+  {
+   "claim": "F117 DUP one-star match",
+   "verdict": "confirmed",
+   "evidence": "docker/mod.rs:71-80",
+   "why": "Code read."
+  },
+  {
+   "claim": "F119 DUP lossy read in several crates",
+   "verdict": "confirmed",
+   "evidence": "ecosystems lsp.rs:254",
+   "why": "Code read."
+  },
+  {
+   "claim": "F123 DUP condor skipped = listed_where's",
+   "verdict": "confirmed",
+   "evidence": "condor.rs:212; support/mod.rs:190",
+   "why": "Code read."
+  },
+  {
+   "claim": "F127 DUP create_dir_all + ExtError::Write",
+   "verdict": "confirmed",
+   "evidence": "tflint.rs:155-157",
+   "why": "Code read."
+  },
+  {
+   "claim": "F131 DUP ephemeral upward walk",
+   "verdict": "confirmed",
+   "evidence": "ephemeral.rs:107-122",
+   "why": "Code read."
+  },
+  {
+   "claim": "F133 DUP basename",
+   "verdict": "confirmed",
+   "evidence": "line/mod.rs:250-252",
+   "why": "Code read."
+  },
+  {
+   "claim": "F134 DUP cd alone goes home twice",
+   "verdict": "confirmed",
+   "evidence": "run.rs:100 `None => self.home.clone()..`; line/mod.rs:231 `if s.is_empty() { \"~\" }`",
+   "why": "Code read."
+  },
+  {
+   "claim": "F139 DUP inlined under test in facts.rs",
+   "verdict": "confirmed",
+   "evidence": "facts.rs:344",
+   "why": "Code read."
+  },
+  {
+   "claim": "F144 DUP second ancestors in units.rs",
+   "verdict": "confirmed",
+   "evidence": "units.rs:242-244",
+   "why": "Code read."
+  },
+  {
+   "claim": "F155 DUP two Coverage enums",
+   "verdict": "confirmed",
+   "evidence": "action.rs:196; change.rs:153",
+   "why": "Code read."
+  },
+  {
+   "claim": "F156 DUP FileView vs place containment",
+   "verdict": "confirmed",
+   "evidence": "files.rs:46-52; place.rs:43-54",
+   "why": "Code read."
+  },
+  {
+   "claim": "F157 DUP lsp lossy sync vs strict formatting",
+   "verdict": "confirmed",
+   "evidence": "sdk lsp.rs:132-133,238",
+   "why": "Code read."
+  },
+  {
+   "claim": "F161 DUP Fingerprint hand-rolled sha256",
+   "verdict": "confirmed",
+   "evidence": "server.rs:105-110",
+   "why": "Code read."
+  },
+  {
+   "claim": "F162 DUP server append drops errors",
+   "verdict": "confirmed",
+   "evidence": "server.rs:125-130",
+   "why": "Code read."
+  },
+  {
+   "claim": "F165 DUP create_dir_all before write_atomic",
+   "verdict": "confirmed",
+   "evidence": "start.rs:69-71; fs.rs:37",
+   "why": "Code read."
+  },
+  {
+   "claim": "F188 DUP get repeats answer",
+   "verdict": "confirmed",
+   "evidence": "versions.rs:91-99",
+   "why": "Code read."
+  },
+  {
+   "claim": "F197 ERR create_dir_all swallowed",
+   "verdict": "confirmed",
+   "evidence": "code.rs:146",
+   "why": "Code read."
+  },
+  {
+   "claim": "F198 ERR check-attr chunk skipped",
+   "verdict": "confirmed",
+   "evidence": "files.rs:167",
+   "why": "Code read."
+  },
+  {
+   "claim": "F203 ERR glob dropped silently",
+   "verdict": "confirmed",
+   "evidence": "inputs.rs:68",
+   "why": "Code read."
+  },
+  {
+   "claim": "F208 ERR failure memory errors ignored",
+   "verdict": "confirmed",
+   "evidence": "provision.rs:418-427",
+   "why": "Code read."
+  },
+  {
+   "claim": "F211 INV3 .git/info/exclude written directly",
+   "verdict": "confirmed",
+   "evidence": "install.rs:41-46",
+   "why": "Code read."
+  },
+  {
+   "claim": "F214 INV7 decision reads the file system",
+   "verdict": "confirmed",
+   "evidence": "post.rs:50 `.filter(|f| root.join(f).is_file())`",
+   "why": "Code read."
+  },
+  {
+   "claim": "F215 INV7 .claude/worktrees outside host",
+   "verdict": "confirmed",
+   "evidence": "snapshot.rs:20",
+   "why": "Code read."
+  },
+  {
+   "claim": "F218 LIT OUTPUT_DIRS",
+   "verdict": "confirmed",
+   "evidence": "cache.rs:26",
+   "why": "Code read."
+  },
+  {
+   "claim": "F220 LIT bare 30 s",
+   "verdict": "confirmed",
+   "evidence": "snapshot.rs:236 `Duration::from_secs(30)`",
+   "why": "Code read."
+  },
+  {
+   "claim": "F223 LIT bare 200",
+   "verdict": "confirmed",
+   "evidence": "files.rs:163",
+   "why": "Code read."
+  },
+  {
+   "claim": "F226 LIT ENTRIES 200",
+   "verdict": "confirmed",
+   "evidence": "versions.rs:57",
+   "why": "Code read."
+  },
+  {
+   "claim": "F230 NAME VersionCache keeps non-version answers",
+   "verdict": "confirmed",
+   "evidence": "versions.rs:105-118 answer/keep",
+   "why": "Code read."
+  },
+  {
+   "claim": "F239 VIS VersionCache::put",
+   "verdict": "confirmed",
+   "evidence": "versions.rs:102",
+   "why": "No caller outside forge-tools."
+  },
+  {
+   "claim": "F240 VIS VersionCache::save",
+   "verdict": "confirmed",
+   "evidence": "versions.rs:137",
+   "why": "No caller outside forge-tools."
+  },
+  {
+   "claim": "F241 VIS version_in",
+   "verdict": "confirmed",
+   "evidence": "versions.rs:150",
+   "why": "No caller outside forge-tools."
+  },
+  {
+   "claim": "F242 VIS VersionCache::get",
+   "verdict": "confirmed",
+   "evidence": "versions.rs:91",
+   "why": "No caller outside forge-tools."
+  }
+ ],
+ "missed": [
+  "DUP defect (corrects M1 D1/D2, F45, F129): events::absolute_path (crates/forge-app/src/hook/decide/events.rs:169-177) does not expand '~'. An Edit/Write file_path '~/notes.md' with the call's cwd inside the repository gives repo_path Some(\"~/notes.md\"), a repository path that does not exist. post.rs:31,78,284 and pre.rs:173,186 then treat it as a repository file, while pre::absolute (pre.rs:41) and forge-guard Context::absolute (context.rs:74) see $HOME/notes.md.",
+  "DUP drift (M23 lock opened for a lock): a fourth opener. crates/forge-tools/src/provision.rs:423 `File::create(dir.join(\".failures.lock\"))` truncates, unlike release::lock_file / services lock.rs / hook store.rs (truncate(false)). The lock path `<repo-id>/tools/.failures.lock` is not in Home and not in spec 12 Formats.",
+  "DUP drift (M53 file-system-safe name): crates/forge-extensions/src/kubernetes/helm/lint.rs:79 `chart.replace('/', \"_\")` is another encoder of a path into one name, with '_' where the rest use '-'. crates/forge-tests/src/pack_test.rs:132 percent-encodes item ids ('%2F'), a third scheme (test).",
+  "DUP drift (outside these families, noted while reading): JSON-pointer segment escaping `replace('~', \"~0\").replace('/', \"~1\")` is written twice, crates/forge-packs/src/issues.rs:173 and crates/forge-tools/src/config/mod.rs:353.",
+  "defect (M30 state layout): rule state directories keep the rule id's '/' (crates/forge-check/src/exec/shell.rs:204 `exec.rules_state.join(job.rule.id.as_str())`). Rule 'a''s {state_dir} <repo-id>/rules/a therefore holds rule 'a/b''s directory <repo-id>/rules/a/b, so one rule's state directory contains another rule's state. Input: rules a and a/b both with shell actions using {state_dir}.",
+  "SPECGAP drift (M30): spec/12-distribution.md State root table (lines 207-227) has no row for `<repo-id>/launch.json` (written by crates/forge-app/src/exec.rs:44) nor for `<repo-id>/memory`'s aside `.memory.<pid>` (crates/forge-model/src/ports.rs:111). The ledger's F238 lists activation.json and memory but not launch.json.",
+  "ERR smell (M32): crates/forge-app/src/remove.rs:42 builds `Bases::project(PathBuf::from(\"/\"), ..)` for every other machine record. Record::read(&b) (remove.rs:52) therefore also reads `/forge.lock` at the file-system root as that record's shared record (place.rs:201 `self.base.join(SHARED_RECORD)`). A stray /forge.lock is read, or refuses the record.",
+  "DUP drift (M68 repository files a glob reaches): crates/forge-model/src/roles/parts.rs:81 matches `glob.is_match(f) && files.reaches(entry, f)`, while RepoFiles::hits (crates/forge-model/src/files.rs:213-216) uses `glob.matches_dir_of(rel)`. A glob ending in '/' (spec 03 Formats: matches a directory holding the file) matches in hits and not in parts' glob_files.",
+  "DUP drift (paths-files, file URI): crates/forge-core/src/file_uri.rs:13-15 `uri()` encodes `real.to_string_lossy()`, so a non-UTF-8 path becomes U+FFFD in its URI, while path_of (:19-24) decodes bytes. The owner's encoder and decoder do not round-trip, beside the modules.rs copy (F99/F120).",
+  "DUP defect, corrected input (M49/F124): the extension base tree (crates/forge-extensions/src/python/whole.rs:105-121, openapi/specs.rs:142) writes only the unit's listed files (excluded files left out) plus deleted ones. The engine's (crates/forge-check/src/base_tree.rs:149-200) also places ignored files and environments and every unit's files. Input: import-linter whose package imports a module generated into a git-ignored file, or one under an excluded role. The engine's base tree has it, the extension's does not.",
+  "load gap (M58/F150 corrected): `matching` (crates/forge-packs/src/model/files.rs:98-105, model/data.rs:53-58) accepts an entry starting with '!' and compiles it as a literal-'!' glob that never matches. Spec 04.57 makes `matching` plain globs, so the entry should be refused at load, not silently kept. The same holds for when_changed, which 04.76 lists as globs and @role while patterns() (load/globs.rs:48) accepts '!' there.",
+  "DUP drift (M0): crates/forge-app/src/exec.rs:51 turns a cwd outside the repository (possible because project.rs:43 picks CLAUDE_PROJECT_DIR before the cwd) into rel '' and so the root unit's launch. relative_to answers None there. This is the real difference behind the refuted F44.",
+  "DUP drift (M9 split): the ledger's M9 should be two concepts. 'at or under a directory' has place.rs:74, cache.rs:50, discard.rs:56, launch.rs:175, exec/mod.rs:293, served.rs:153 ('' counts, equal does not: served differs from the rest on equality). 'strictly below a directory' has steps.rs:153, propose.rs:324, units.rs:122,192, facts.rs:344, parts.rs:109, keys/tree.rs:97. served.rs:153 `under` excludes the folder itself, unlike the other at-or-under copies, for a selected folder named exactly as a file (not reachable: folders vs files).",
+  "ERR smell: crates/forge-tools/src/versions.rs:77-80 load() turns an unreadable or unparsable tool-versions.json into an empty cache with no note, and a poisoned mutex skips the load. The ledger has no ERR finding for this."
+ ]
+}

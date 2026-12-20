@@ -1,0 +1,123 @@
+crates/forge-app/src/check.rs:64:    let statusline = words.first().is_some_and(|w| w.as_ref() == "statusline");
+crates/forge-app/src/host/hooks.rs:127:    let missing = if hook == "session-start" {
+crates/forge-app/src/host/hooks.rs:141:        "session-start" => Some("forge: preparing the session"),
+crates/forge-app/src/host/hooks.rs:142:        "pre-tool" => Some("forge: checking the call"),
+crates/forge-app/src/host/hooks.rs:143:        "post-tool" => Some("forge: checking the change"),
+crates/forge-app/src/host/hooks.rs:144:        "stop" => Some("forge: checking the turn's change"),
+crates/forge-app/src/report/sources/mod.rs:274:    let open_moves = moves.iter().filter(|m| m.state == "open").count();
+crates/forge-app/src/report/sources/mod.rs:275:    let unsatisfied = audits.iter().filter(|a| a.status == "unsatisfied").count();
+crates/forge-app/src/hook/snapshot.rs:71:        } else if rec.starts_with("u ") {
+crates/forge-app/src/hook/snapshot.rs:242:                [status, path] if !path.is_empty() && (status == "A" || status == "M") => Some(path.clone()),
+crates/forge-model/src/roles/parts.rs:114:        templates.iter().partition(|t| !vars_of(t, &|v| v == "dir").is_empty());
+crates/forge-core/src/yaml.rs:298:        "" | "~" | "null" | "Null" | "NULL" | ".nan" | ".NaN" | ".NAN" => Value::Null,
+crates/forge-core/src/yaml.rs:300:        "true" | "True" | "TRUE" => Value::Bool(true),
+crates/forge-core/src/yaml.rs:301:        "false" | "False" | "FALSE" => Value::Bool(false),
+crates/forge-core/src/platform.rs:105:        .is_ok_and(|rd| rd.filter_map(Result::ok).any(|e| e.file_name().to_string_lossy().starts_with("ld-musl-")))
+crates/forge-core/src/archive.rs:27:        if asset_name.ends_with(".tar.gz") || asset_name.ends_with(".tgz") {
+crates/forge-core/src/archive.rs:29:        } else if asset_name.ends_with(".zip") {
+crates/forge-core/src/world/http.rs:86:    if url.starts_with("https://") {
+crates/forge-core/src/world/http.rs:95:    matches!(host, "localhost" | "127.0.0.1" | "::1").then_some(Transport::Loopback)
+crates/forge-packs/src/wire/mod.rs:78:        map.extend(rest.iter().filter(|(k, _)| *k != "oneOf").map(|(k, v)| (k.clone(), v.clone())));
+crates/forge-core/src/failure.rs:36:        let is_error = |l: &str| l.starts_with("error:");
+crates/forge-packs/src/load/code.rs:143:        "properties" | "description" => false,
+crates/forge-packs/src/load/code.rs:144:        "type" => v.as_str() != Some("object"),
+crates/forge-core/src/world/git.rs:266:                if kind == "blob" {
+crates/forge-packs/src/load/layout.rs:71:            "rules" => ItemKind::Rule,
+crates/forge-packs/src/load/layout.rs:72:            "policies" => ItemKind::Policy,
+crates/forge-packs/src/load/layout.rs:73:            "capabilities" => ItemKind::Capability,
+crates/forge-packs/src/load/layout.rs:74:            "catalogues" => ItemKind::Catalogue,
+crates/forge-packs/src/load/layout.rs:75:            "roles" => ItemKind::Role,
+crates/forge-packs/src/load/layout.rs:76:            "tools" => ItemKind::Tool,
+crates/forge-packs/src/load/layout.rs:77:            "commands" => ItemKind::Command,
+crates/forge-packs/src/load/layout.rs:78:            "data" => ItemKind::Data,
+crates/forge-packs/src/load/layout.rs:197:        if dir == "setups" {
+crates/forge-packs/src/load/layout.rs:238:        2 => segs[1] == "setup.yaml",
+crates/forge-packs/src/load/layout.rs:239:        n => nested && n > 2 && segs[n - 1] == "setup.yaml",
+crates/forge-packs/build.rs:62:    if !(rel.ends_with(".yaml") || rel.ends_with(".yml")) {
+crates/forge-packs/src/source.rs:62:        self.files.iter().filter(|(path, _)| path.ends_with(".yaml") || path.ends_with(".yml")).map(|(_, f)| f)
+crates/forge-packs/src/model/keys.rs:468:            "words" => Split::Words,
+crates/forge-packs/src/model/keys.rs:469:            "lines" => Split::Lines,
+crates/forge-packs/src/load/layout/tree.rs:79:        let dir = path.strip_suffix("/pack.yaml").or_else(|| (path == "pack.yaml").then_some(""))?;
+crates/forge-packs/src/model/data.rs:236:    locks: "locks" => Lock,
+crates/forge-packs/src/model/data.rs:238:    comments: "comments" => Comments,
+crates/forge-packs/src/model/data.rs:240:    config_formats: "config-formats" => DataFormat,
+crates/forge-packs/src/model/data.rs:242:    hook_managers: "hook-managers" => HookManager,
+crates/forge-packs/src/model/data.rs:244:    test_blocks: "test-blocks" => Vec<TestBlock>,
+crates/forge-packs/src/load/support/versions.rs:190:        .filter(|n| !n.starts_with("environment.") && !provided.contains(n))
+crates/forge-packs/src/load/support/versions.rs:216:        "args" => decl.rest,
+crates/forge-packs/src/load/support/versions.rs:217:        "file" => decl.files == OpFiles::One,
+crates/forge-packs/src/load/support/versions.rs:218:        "files" => decl.files == OpFiles::Many,
+crates/forge-packs/src/load/support/versions.rs:219:        "base" => decl.base,
+crates/forge-packs/src/load/support/versions.rs:220:        "report" => reader.is_some_and(|r| r.report != ReportFile::Output),
+crates/forge-packs/src/load/support/versions.rs:222:        "state_dir" => true,
+crates/forge-packs/src/load/checks.rs:160:    let unknown = |name: &str| name != "key" && fields.as_ref().is_some_and(|f| !f.contains(name));
+crates/forge-packs/src/model/project.rs:129:                Ok(id) if field == "add" => {
+crates/forge-packs/src/model/project.rs:297:            for key in map.keys().filter(|k| *k != "decisions") {
+crates/forge-packs/src/model/tool_config.rs:43:            "toml" => Some(DialectKind::Toml),
+crates/forge-packs/src/model/tool_config.rs:44:            "json" | "jsonc" => Some(DialectKind::Json),
+crates/forge-packs/src/model/tool_config.rs:45:            "yaml" | "yml" => Some(DialectKind::Yaml),
+crates/forge-packs/src/model/tool_config.rs:55:            matches!(ext, "js" | "mjs" | "cjs" | "ts" | "mts" | "cts").then_some(DialectKind::EslintFlat)
+crates/forge-cli/src/main.rs:49:    args.iter().skip(1).find(|a| !a.as_encoded_bytes().starts_with(b"-")).is_some_and(|a| a == "hook")
+crates/forge-check/src/exec/shell.rs:175:        "files" => Some(quoted_list(files.iter().map(|f| unit.relative(f)))),
+crates/forge-check/src/exec/shell.rs:176:        "file" => files.first().map(|f| quote(&unit.relative(f))),
+crates/forge-check/src/exec/shell.rs:177:        "base" => exec.coverage.change().map(|c| quote(&c.base_copies.join(&unit.dir).to_string_lossy())),
+crates/forge-check/src/exec/shell.rs:178:        "tmp" => Some(quote(&exec.scratch.to_string_lossy())),
+crates/forge-check/src/exec/shell.rs:179:        "state_dir" => Some(quote(&state_dir(exec, job)?.to_string_lossy())),
+crates/forge-packs/src/model/values.rs:318:            "toml" => DataFormat::Toml,
+crates/forge-packs/src/model/values.rs:319:            "json" => DataFormat::Json,
+crates/forge-packs/src/model/values.rs:320:            "jsonc" => DataFormat::Jsonc,
+crates/forge-packs/src/model/values.rs:321:            "yaml" | "yml" => DataFormat::Yaml,
+crates/forge-packs/src/model/values.rs:322:            "ini" | "cfg" => DataFormat::Ini,
+crates/forge-check/src/exec/action/once.rs:190:            "path" | "file" => Some(hit.path.clone().unwrap_or_default()),
+crates/forge-check/src/exec/action/once.rs:191:            "code" => Some(hit.code.clone().unwrap_or_default()),
+crates/forge-check/src/exec/action/once.rs:192:            "message" => Some(hit.message.clone()),
+crates/forge-check/src/exec/keys/ops/requirements.rs:36:            "ms" => 0.001,
+crates/forge-check/src/exec/keys/ops/requirements.rs:37:            "s" => 1.0,
+crates/forge-check/src/exec/keys/ops/requirements.rs:38:            "m" => 60.0,
+crates/forge-check/src/exec/keys/ops/requirements.rs:39:            "h" => 3600.0,
+crates/forge-check/src/exec/keys/ops/requirements.rs:40:            "d" => 86_400.0,
+crates/forge-launcher/src/command.rs:41:            Some("exec" | "internal" | "serve" | "types" | "self") => Command::Exempt,
+crates/forge-cli/src/terminal.rs:113:                    "y" | "yes" => Reply::Yes,
+crates/forge-sdk/src/action.rs:265:            let doc = if self.file.ends_with(".toml") {
+crates/forge-check/src/exec/pattern.rs:45:        if n == "key" {
+crates/forge-check/src/exec/files.rs:172:                    && !matches!(value.as_str(), "unspecified" | "unset" | "")
+crates/forge-check/src/exec/action/tool.rs:71:            let sub = extra.as_ref().filter(|(k, d)| *k == "dir" && !d.is_empty()).map(|(_, d)| d.clone());
+crates/forge-check/src/exec/files/forbidden.rs:156:        (None, Some(v)) => v != "false",
+crates/forge-tools/src/served.rs:119:                    template::render(template, |n| (n == "path").then(|| path.clone())) + "\n"
+crates/forge-tools/src/served.rs:210:                    Some(file) => vec![filled(file, &|n| (n == "path").then(|| path.clone()), &diagnostics)],
+crates/forge-tools/src/served.rs:234:            "path" => self.path.clone(),
+crates/forge-tools/src/served.rs:235:            "line" => self.line.to_string(),
+crates/forge-tools/src/served.rs:236:            "column" => self.column.to_string(),
+crates/forge-tools/src/served.rs:237:            "level" => self.level.clone(),
+crates/forge-tools/src/served.rs:238:            "code" => self.code.clone(),
+crates/forge-tools/src/served.rs:239:            "message" => self.message.clone(),
+crates/forge-tools/src/ops.rs:322:        if !name.starts_with("environment.") && !self.spec.provided.contains_key(name) {
+crates/forge-tools/src/ops.rs:335:            "args" => Some(rest.join(" ")),
+crates/forge-tools/src/ops.rs:336:            "file" => inputs.files.first().cloned(),
+crates/forge-tools/src/ops.rs:337:            "files" => Some(inputs.files.join(" ")),
+crates/forge-tools/src/ops.rs:338:            "base" => inputs.base.clone(),
+crates/forge-tools/src/config/dialect.rs:516:        "export_statement" => n.field("value"),
+crates/forge-tools/src/config/dialect.rs:517:        "assignment_expression" if n.field("left").is_some_and(|l| l.text() == "module.exports") => n.field("right"),
+crates/forge-tools/src/config/dialect.rs:521:        "array" => exported,
+crates/forge-tools/src/config/dialect.rs:522:        "call_expression" => {
+crates/forge-tools/src/config/dialect.rs:524:            let array = args.children().find(|c| c.kind() == "array");
+crates/forge-tools/src/config/dialect.rs:539:            "import_statement" => n.field("source"),
+crates/forge-tools/src/config/dialect.rs:540:            "call_expression" if n.field("function").is_some_and(|f| f.text() == "require") => {
+crates/forge-tools/src/config/dialect.rs:541:                n.field("arguments")?.children().find(|c| c.kind() == "string")
+crates/forge-tools/src/config/dialect.rs:585:        let last_import = lines.iter().rposition(|l| l.starts_with("import ") || (cjs && l.contains("require(")));
+crates/forge-tools/src/config/dialect.rs:713:    (t.starts_with("import ") || t.contains("require(")) && t.contains(path.trim_start_matches("./"))
+crates/forge-tools/src/read/lines.rs:32:    if !matches!(level, "error" | "warning" | "notice") {
+crates/forge-tools/src/read/lines.rs:169:        for (_, v) in fields.iter_mut().filter(|(k, _)| *k != "path") {
+crates/forge-check/src/exec/records.rs:205:            "command" => Some(command.to_owned()),
+crates/forge-guard/src/guard.rs:220:                    g.commands.is_none() && g.decider.as_ref().is_some_and(|d| d.decider.as_str() == "package-add")
+crates/forge-services/src/serve.rs:44:            [kind] if kind == "types" => Ok(ServeTarget::Types),
+crates/forge-services/src/serve.rs:45:            [kind, language] if kind == "lsp" => Ok(ServeTarget::LspProxy { language: name(language)? }),
+crates/forge-services/src/serve.rs:46:            [kind, server] if kind == "mcp" => Ok(ServeTarget::Mcp { server: name(server)? }),
+crates/forge-check/src/exec/keys/doc.rs:41:        Value::String(s) => matches!(s.trim().to_lowercase().as_str(), "true" | "1" | "yes" | "on"),
+crates/forge-services/src/types/service/relay.rs:87:            ("" | "initialized" | "exit" | "$/cancelRequest", _) => {}
+crates/forge-services/src/types/service/relay.rs:93:                let utf8 = self.running(&slot).is_some_and(|l| l.info()["capabilities"]["positionEncoding"] == "utf-8");
+crates/forge-tools/src/launch.rs:117:    if !name.starts_with("environment.") && !spec.provided.contains_key(name) {
+crates/forge-tools/src/read/mod.rs:199:            "tool" => Some(tool.clone()),
+crates/forge-apply/src/desired/norms.rs:37:                (name.starts_with("forge-") && name.ends_with(".md"))
+crates/forge-apply/src/diff/mod.rs:107:        let json = matches!(path.name().rsplit_once('.'), Some((_, "json" | "jsonc")));
+crates/forge-apply/src/record.rs:380:        if message.starts_with("unknown field") {

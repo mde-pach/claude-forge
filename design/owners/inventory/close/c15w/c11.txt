@@ -1,0 +1,469 @@
+#### packs/typescript/yarn/pack.yaml
+1 description: Yarn is the package manager (Berry, 2 and later, gets the checks; Yarn 1 is pointed to Berry).
+2 when:
+3   # any Yarn: Yarn 1 (classic) gets the norm and the move to Berry
+4   facts: {js.pm: yarn}
+5 norms:
+6   - text: |
+7       Yarn (Berry) is the package manager: `yarn add`, `yarn install`; npm, pnpm and bun installs ask.
+8     when:
+9       facts: {js.yarn: berry}
+10   - text: |
+11       Yarn 1 (classic) is the package manager: `yarn add`, `yarn install`; npm, pnpm and bun installs ask.
+12     when:
+13       facts: {js.yarn: classic}
+14 migrations:
+15   - name: yarn-berry
+16     from: Yarn 1 (classic)
+17     to: Yarn Berry (Yarn 4)
+18     when:
+19       facts: {js.yarn: classic}
+20     guide: |
+21       Yarn 1 only gets security fixes. With Node 18+, once for the whole project: `corepack enable`,
+22       `yarn set version berry`, convert `.npmrc`/`.yarnrc` into `.yarnrc.yml`, then `yarn install` (migrates the lock).
+23       - `.yarnrc.yml` is the only config read (not `.npmrc`): registry `npmRegistryServer`, token `npmAuthToken`;
+24         `nodeLinker: node-modules` keeps a node_modules install (Plug'n'Play is the default).
+25       - CI: `--frozen-lockfile` is `--immutable`.
+26       - Custom `pre*`/`post*` scripts no longer run: call them (`"start": "yarn prestart && …"`).
+27       - `yarn global` is gone (use `yarn dlx`); `nohoist` becomes `nmHoistingLimits` in `.yarnrc.yml`; drop `bundleDependencies`.
+28     sources:
+29       - "https://yarnpkg.com/migration/guide"
+30       - "https://github.com/yarnpkg/yarn"
+#### packs/typescript/yarn/rules/lock-sync.yaml
+1 description: "yarn.lock matches the package.json files; a stale lock is updated with yarn install --mode=update-lockfile, Yarn 3 and later (checked with yarn 
+2 # a workspace member's lock is its project root's (03.23): judged there, with the members' manifests
+3 when:
+4   facts: {js.yarn: berry}
+5   not: {unit: member}
+6 enforce:
+7   # Forge keeps the lock in sync (forge_lock relocks a stale one; §10.5), after the lint
+8   # stage's new-dependency checks
+9   - run:
+10       phase: codegen
+11       whole: {function: lock-sync, with: {tool: yarn}}
+12       when_changed: ["**/package.json", "yarn.lock", ".yarnrc.yml"]
+13 tests:
+14   # a stale lock needs the package manager: crates/forge-cli/tests/check.rs::the_js_lock_is_kept_in_sync
+15   no_match:
+16     - head:
+20       files:
+22     # a lock the project never had is setup (forge apply), not the change's
+23     - head:
+26       files:
+28     - head:
+32       files:
+34   match:
+35     - head:
+39       files:
+#### packs/typescript/yarn/rules/release-age.yaml
+1 description: "Yarn installs only versions published at least 3 days ago (.yarnrc.yml npmMinimalAgeGate, in minutes, 4320 or more, or a duration such as 3d fro
+2 when:
+3   facts: {js.yarn: berry}
+4 enforce:
+5   - keys:
+6       files: [file: .yarnrc.yml]
+7       assert:
+8       # a duration such as 7d from Yarn 4.11
+9         - {key: npmMinimalAgeGate, op: at-least, at_least: cooldown, unit: minutes, durations: true, says: "{key} is {value}; set {key}: {want} (minutes, {dur
+10         - file: package.json
+11           key: ["devEngines.packageManager[name=yarn].version", packageManager]
+12           op: version-at-least
+13           version: "4.10.0"
+14           pattern: '^(?:yarn@)?([^a-z+][^+]*)'
+15           says: "yarn is required as {pins}; require yarn >= 4.10 (packageManager \"yarn@4.10.0\" or later): older Yarn does not read npmMinimalAgeGate."
+16 tests:
+17   match:
+23   no_match:
+26     # already missing before the change: the project's setup, not the change's
+#### packs/typescript/yarn/rules/scripts-ratchet.yaml
+1 description: "Install scripts stay a decision of the user: .yarnrc.yml enableScripts is not turned on (Yarn 4 defaults it to false), and no package.json depen
+2 hint: Restore it, or ask the user to accept this change.
+3 when:
+4   facts: {js.yarn: berry}
+5 enforce:
+6   - keys:
+7       files: [file: .yarnrc.yml]
+8       absent: empty
+9       assert:
+10         - {key: enableScripts, op: stays-off, value: true, says: "enableScripts: true runs every dependency's install scripts; the user approves it, not Clau
+11   - keys:
+12       files: [file: "**/package.json"]
+13       absent: empty
+14       assert:
+15         - {key: "dependenciesMeta.*.built", op: stays-off, value: true, says: "dependenciesMeta lets {1} build (built: true runs its install scripts); the us
+16 tests:
+17   match:
+22   no_match:
+#### packs/typescript/yarn/setups/environment/setup.yaml
+1 # The project's environment, made from its lock by yarn's sync (which never changes the lock) where this
+2 # machine has none: the type checks run only in it (python/typecheck, typescript/typecheck), and the project's
+3 # own tools come from it. A workspace has one lock, at its root. Without a lock nothing is proposed: forge status
+4 # says no environment was found and which rules do not run. Yarn 1 (classic) is no release yarn's tool file
+5 # drives: nothing is proposed there (its move to Berry is).
+6 title: yarn environment
+7 order: 5
+8 when:
+9   facts: {js.yarn: berry}
+10   files: {globs: [yarn.lock], in: [unit, project]}
+11   not: {environment: npm}
+12 actions:
+13   - operation: {tool: yarn, op: sync}
+14     what: create the project's environment from its lock
+15     why: the type checks and the project's own tools run in it
+16     failed: install the project's dependencies from its lock with yarn yourself
+#### packs/typescript/yarn/setups/setup/setup.yaml
+1 # Yarn's cooldown (typescript/yarn/release-age: .yarnrc.yml's npmMinimalAgeGate, in minutes),
+2 # only where package.json pins Yarn 4.10 or later: an older Yarn rejects a setting it does not
+3 # know. A yarn.lock where there is none (typescript/yarn/lock-sync).
+4 title: yarn
+5 order: 20
+6 actions:
+7   - when:
+8       rules: [typescript/yarn/release-age]
+9       dep: {source: package-manager, name: yarn, version: ">=4.10.0"}
+10     yaml: {file: .yarnrc.yml, key: npmMinimalAgeGate, value: 10080}
+11     what: add yarn's cooldown to {files}
+12     why: yarn then installs only versions published at least 7 days ago
+13   - when:
+14       rules: [typescript/yarn/lock-sync]
+15       files: [package.json]
+16       not:
+17         files: [yarn.lock]
+18     operation: {tool: yarn, op: lock}
+19     what: create yarn.lock with `yarn install --mode=update-lockfile`
+20     failed: run it yourself once package.json resolves
+#### packs/typescript/yarn/tools/yarn.yaml
+1 # Yarn (Berry, 2 and later), the project's package manager, found on PATH (§16). Yarn 1 is
+2 # another tool: forge_has_tool treats it as absent, so no range
+3 # covers 0.x/1.x. Forge asks two things of it, for `typescript/yarn/lock-sync`: is yarn.lock in
+4 # sync with the package.json files (`lock-check`), and bring it in sync (`lock`), without running
+5 # the packages' build scripts; and `sync`: make the install what yarn.lock says, never changing
+6 # the lock. The
+7 # scripts-ratchet check reads files (a keys target) and never runs Yarn. What changed between
+8 # releases, for that (yarnpkg/berry CHANGELOG.md):
+9 #
+10 # - 2.0.0: `--immutable` (the new name of `--frozen-lockfile`) fails when the install would
+11 #   change the lock file ("will now properly report when the lockfile would be changed because
+12 #   of entry removals"). But there is no way to skip build scripts: `install --immutable` alone
+13 #   runs every dependency's postinstall, so 2.0.0 to 2.3.x cannot lock-check (2.3.3:
+14 #   `Unknown Syntax Error: Unsupported option name ("--skip-builds").`).
+15 # - 2.4.0 added `--skip-builds` ("A new `--skip-builds` option on `yarn install` will let you
+16 #   skip the build scripts without impacting the generated Yarn artifacts").
+17 # - 3.0.0 renamed it ("The `--skip-builds` flag from `yarn install` got renamed into
+18 #   `--mode=skip-build`"): 2.4.x rejects `--mode=skip-build` (`Invalid option name`), 3.0.0
+19 #   rejects `--skip-builds` (`Unsupported option name`).
+20 # - `lock`: `install --mode=update-lockfile` (3.0.0: "skip the link step altogether, and only
+21 #   fetch packages that are missing from the lockfile") writes yarn.lock and links nothing, so no
+22 #   build script runs. Verified with @yarnpkg/cli-dist 3.0.0 and 4.12.0 (an added dependency
+23 #   lands in the lock, no node_modules, no postinstall); 2.4.2 rejects it (prints the usage).
+24 # - `sync`: `install --immutable` on every covered release (2.0.0, above; `yarn install --help`:
+25 #   "Yarn will abort with an error exit code if the lockfile was to be modified"). It is a real
+26 #   install: build scripts run. Yarn 1's equivalent, `install --frozen-lockfile`, is not here: no
+27 #   range covers Yarn 1 (see the top).
+28 # - Nothing since changes the invocation (4.0.0, 4.18.1 verified).
+29 #
+30 # Usage error: exit 1 and clipanion's `Unknown Syntax Error: …` (unknown option, which 3.x/4.x
+31 # report as `Command not found; did you mean one of:`) or `Usage Error: …` (bad value: `Invalid
+32 # value for --mode`). Yarn colours these even when piped (`ESC[31mESC[1mUnknown Syntax
+33 # ErrorESC[22mESC[39m:`), so the pattern is not anchored and stops before the colon.
+35 description: Yarn, the project's package manager, from PATH, else Forge's pin
+36 label: "yarn 2 or later"
+37 source:
+38   - path
+39   - pinned
+40 provision:
+41   # on the agent's PATH only where the project uses it itself (06.101): the project's package manager
+42   expose:
+43     when: {facts: {js.pm: yarn}}
+44   version: 4.18.1
+45   package:
+46     from: npm
+47     name: '@yarnpkg/cli-dist'
+48     binary: yarn
+49 version: {uncovered: absent}
+50 versions:
+51   verified: "4.18.1"
+52   ranges:
+53     - from: "2.0.0"
+54       to: "2.4.0"
+55       source: "yarnpkg/berry CHANGELOG.md 2.4.0 (--skip-builds is new: before, an immutable install runs build scripts)"
+56       ops:
+57         "lock":
+58         "lock-check":
+59         "sync": [install, --immutable]
+60     - from: "2.4.0"
+61       to: "3.0.0"
+62       source: "yarnpkg/berry CHANGELOG.md 2.4.0 (new --skip-builds option on yarn install)"
+63       ops:
+64         "lock":
+65         "lock-check": [install, --immutable, --skip-builds]
+66         "sync": [install, --immutable]
+67     - from: "3.0.0"
+68       source: "yarnpkg/berry CHANGELOG.md 3.0.0 (--skip-builds renamed into --mode=skip-build; --mode=update-lockfile); @yarnpkg/cli-dist 3.0.0 and 4.12.0 bi
+69       ops:
+70         "lock": [install, --mode=update-lockfile]
+71         "lock-check": [install, --immutable, --mode=skip-build]
+72         "sync": [install, --immutable]
+73 operations:
+74   "lock": {rest: true}
+75   "lock-check": {rest: true}
+76   "sync": {rest: true}
+77 usage: {exit: [1], pattern: "(Unknown Syntax Error|Usage Error)"}
+78 errors: {stream: stdout, lines: '(Usage Error|YN[0-9]{4}.*Error|Internal Error)'}
+#### packs/typescript/zod/pack.yaml
+1 description: Zod validation at boundaries.
+2 when:
+3   dep: {ecosystem: npm, name: zod}
+4 norms:
+5   - text: |
+6       Zod validates untrusted input at boundaries; types derive from schemas with `z.infer<typeof Schema>`.
+7   - text: |
+8       Zod 4: string formats are top-level (`z.email()`, `z.uuid()`, `z.url()`, `z.iso.datetime()`), not `z.string().email()` and the like.
+9     when:
+10       dep: {ecosystem: npm, name: zod, version: '>=4.0.0'}
+11   - text: |
+12       Zod 4: custom messages use the single `error` parameter (not `message`, `required_error`, `invalid_type_error` or `errorMap`).
+13     when:
+14       dep: {ecosystem: npm, name: zod, version: '>=4.0.0'}
+15   - text: |
+16       Zod 4: object strictness is `z.strictObject()` and `z.looseObject()`; errors are read with `error.issues`, `z.treeifyError()`, `z.flattenError()`.
+17     when:
+18       dep: {ecosystem: npm, name: zod, version: '>=4.0.0'}
+#### packs/typescript/zod/rules/error-param.yaml
+1 description: Zod 4 custom messages use the single error parameter ({ error }), not message, required_error, invalid_type_error or errorMap.
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: pair
+7         has: {field: key, regex: "^[\"']?(message|required_error|invalid_type_error|errorMap)[\"']?$"}
+8         inside:
+9           kind: object
+10           inside:
+11             kind: arguments
+12             inside:
+13               kind: call_expression
+14               has: {field: function, regex: "^z\\."}
+15 when:
+16   dep: {ecosystem: npm, name: zod, version: '>=4.0.0'}
+17 tests:
+18   match: [files: {example.ts: "const S = z.string().min(5, { message: \"too short\" });"}, files: {example.ts: "const E = z.email({ message: \"bad email\" })
+19   no_match: [files: {example.ts: "const S = z.string().min(5, { error: \"too short\" });"}, files: {example.ts: "const S = z.string().min(5, \"too short\");"
+20   deps: [{ecosystem: npm, name: zod, version: 4.0.0}]
+#### packs/typescript/zod/rules/function-input-output.yaml
+1 description: "Zod 4 function schemas take their arguments and result in one call, z.function({ input: [z.string()], output: z.number() }), then .implement(fn)
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         has:
+8           field: function
+9           kind: member_expression
+10           all:
+11             - has: {field: property, regex: "^(args|returns)$"}
+12             - has: {field: object, pattern: $F}
+13     # the receiver is a Zod 4 function schema
+14       where:
+15         F: {type: {module: zod/v4, name: ZodFunction}}
+16 when:
+17   dep: {ecosystem: npm, name: zod, version: '>=4.0.0'}
+18 tests:
+19   match:
+20     - files:
+22     - files:
+24   no_match:
+25     - files:
+27     - files:
+29   deps: [{ecosystem: npm, name: zod, version: "4.1.12"}]
+#### packs/typescript/zod/rules/no-coerce-boolean.yaml
+1 description: "No z.coerce.boolean(): it applies Boolean(), so every non-empty string, \"false\" and \"0\" included, parses as true (an env var or a query flag
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - pattern: $CALL
+9           - has:
+10               field: function
+11               kind: member_expression
+12               all:
+13                 - has: {field: property, regex: "^boolean$"}
+14                 - has: {field: object, kind: member_expression, has: {field: property, regex: "^coerce$"}}
+15     # the call builds a Zod schema (Zod 3's ZodBoolean, Zod 4's ZodCoercedBoolean), not a
+16     # project helper that happens to be called coerce.boolean()
+17       where:
+18         CALL: {type: {package: zod}}
+19 tests:
+20   match:
+21     - files:
+23     - files:
+25   no_match:
+26     - files:
+28     - files:
+30     - files:
+32   deps: [{ecosystem: npm, name: zod, version: "4.1.12"}]
+#### packs/typescript/zod/rules/no-deep-partial.yaml
+1 description: Zod 4 has no .deepPartial(). Make the nested fields optional where they are declared, or apply .partial() to each nested object schema.
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         has:
+8           field: function
+9           kind: member_expression
+10           all:
+11             - has: {field: property, regex: "^deepPartial$"}
+12             - has: {field: object, pattern: $S}
+13     # the receiver is a Zod 4 object schema, not a project helper with a deepPartial() method
+14       where:
+15         S: {type: {module: zod/v4, name: ZodObject}}
+16 when:
+17   dep: {ecosystem: npm, name: zod, version: '>=4.0.0'}
+18 tests:
+19   match:
+20     - files:
+22     - files:
+24   no_match:
+25     - files:
+27     - files:
+29   deps: [{ecosystem: npm, name: zod, version: "4.1.12"}]
+#### packs/typescript/zod/rules/no-loose-request-schema.yaml
+1 description: "A Zod schema that parses request input (a JSON or form body, search params) keeps unknown keys (.passthrough(), z.looseObject() or .catchall(…))
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       utils:
+7       # a read of the request: await req.json() / req.formData() (of a Request, not a fetch Response), x.body, x.query, x.searchParams
+8         request-read:
+9           any:
+10             - kind: await_expression
+11               has: {kind: call_expression, has: {field: function, kind: member_expression, all: [has: {field: property, regex: "^(json|formData)$"}, has: {fi
+12             - kind: member_expression
+13               has: {field: property, regex: "^(body|query|searchParams)$"}
+14             - {kind: identifier, regex: "^searchParams$"}
+15           # Object.fromEntries(formData): bound only there, since a binding is type-checked after the match
+16             - kind: call_expression
+17               all:
+18                 - has: {field: function, regex: "^Object\\.fromEntries$"}
+19                 - has: {field: arguments, has: {nthChild: 1, kind: identifier, pattern: $FD}}
+20       # request input, or a variable declared from it in the same file
+21         from-request:
+22           any:
+23             - matches: request-read
+24             - has: {stopBy: end, matches: request-read}
+25             - kind: identifier
+26               pattern: $I
+27               inside:
+28                 stopBy: end
+29                 kind: program
+30                 has:
+31                   stopBy: end
+32                   kind: variable_declarator
+33                   all:
+34                     - has: {field: name, kind: identifier, pattern: $I}
+35                     - has: {field: value, any: [matches: request-read, has: {stopBy: end, matches: request-read}]}
+36       # schema.parse(<request input>), and the safe / async forms
+37         parses-request:
+38           kind: call_expression
+39           all:
+40             - has: {field: function, kind: member_expression, has: {field: property, regex: "^(parse|safeParse|parseAsync|safeParseAsync|spa)$"}}
+41             - has: {field: arguments, has: {nthChild: 1, matches: from-request}}
+42       rule:
+43         kind: call_expression
+44         all:
+45           - pattern: $CALL
+46           - has:
+47               field: function
+48               kind: member_expression
+49               has: {field: property, regex: "^(passthrough|catchall|looseObject)$"}
+50           - any:
+51             # z.object({…}).passthrough().parse(await req.json())
+52               - inside: {stopBy: end, matches: parses-request}
+53             # const Body = z.looseObject({…}); … Body.parse(await req.json())
+54               - inside:
+55                   stopBy: end
+56                   kind: variable_declarator
+57                   all:
+58                     - has: {field: name, kind: identifier, pattern: $N}
+59                     - inside:
+60                         stopBy: end
+61                         kind: program
+62                         has:
+63                           stopBy: end
+64                           matches: parses-request
+65                           has: {field: function, has: {field: object, pattern: $N}}
+66     # the call builds a Zod schema; Request and FormData are the platform's
+67       where:
+68         CALL: {type: {package: zod}}
+69         R: {type: {package: [typescript, undici-types], name: Request}}
+70         FD: {type: {package: [typescript, undici-types], name: FormData}}
+71 tests:
+72   match:
+73     - files:
+75     - files:
+77     - files:
+79   no_match:
+80     - files:
+82     - files:
+84     - files:
+86     - files:
+88   deps: [{ecosystem: npm, name: zod, version: "4.1.12"}, {ecosystem: npm, name: "@types/node", version: "24.10.1"}]
+#### packs/typescript/zod/rules/record-key-value.yaml
+1 description: "Zod 4's z.record() takes the key schema and the value schema, z.record(z.string(), z.number()); the one-argument form is gone. Use z.partialReco
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - has: {field: function, pattern: $F}
+9           - has: {field: arguments, kind: arguments, not: {has: {nthChild: 2}}}
+10     # the callee is Zod 4's record(), however it was imported
+11       where:
+12         F: {declared: {module: zod/v4, name: record}}
+13 when:
+14   dep: {ecosystem: npm, name: zod, version: '>=4.0.0'}
+15 tests:
+16   match:
+17     - files:
+19     - files:
+21   no_match:
+22     - files:
+24     - files:
+26     - files:
+28   deps: [{ecosystem: npm, name: zod, version: "4.1.12"}]
+#### packs/typescript/zod/rules/v4-string-formats.yaml
+1 description: Zod 4 string formats are top-level (z.email(), z.uuid(), z.iso.datetime()), not z.string().email().
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         has:
+8           field: function
+9           kind: member_expression
+10           all:
+11             - has: {field: property, regex: "^(email|uuid|guid|url|cuid|cuid2|ulid|ipv4|ipv6|ip|datetime|date|time|duration|base64|base64url|nanoid|emoji|jwt
+12             - has: {field: object, pattern: $S}
+13     # The receiver is a Zod 4 string schema by its type (§15.1), however it was built or
+14     # imported (z, a namespace import, a variable, a parameter); not an object of the
+15     # project's with an email() method, nor Zod 3's ZodString.
+16       where:
+17         S: {type: {module: zod/v4, name: ZodString}}
+18 tests:
+19   match:
+20     - files:
+22     - files:
+24     - files:
+26     - files:
+28   no_match:
+29     - files:
+31     - files:
+33     - files:
+35     - files:
+37     - files:
+39   deps: [{ecosystem: npm, name: zod, version: "4.1.12"}]

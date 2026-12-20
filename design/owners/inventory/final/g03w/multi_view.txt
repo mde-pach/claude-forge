@@ -1,0 +1,719 @@
+## 1 a manager's answer to where its environment is  [raws:wait for a manager's environment answer] multi=0 finds=0
+   local crates/forge-app/src/environments.rs:29 ASK_LIMIT :: priv const
+  crates/forge-app/src/environments.rs:279 owner Finder::ask :: ASK_LIMIT 20s local constant
+## 2 a role's config patterns  [raws:A role's config parts: the patterns each part that applies gives, its templates filled with the values read from its sou | a role's patterns from its config parts | part of a role's config patterns] multi=0 finds=0
+  crates/forge-model/src/roles/parts.rs:1 owner  :: module, 188 lines (c14 module map)
+  crates/forge-model/src/roles/parts.rs:23 owner from_config :: 
+  crates/forge-packs/src/model/role_config.rs:17 owner Part :: 
+## 3 a rule's scope in one unit  [raws:A rule's scope in one unit, compiled: its globs anchored at the unit, its roles' files there | a scope compiled in a unit | rule scope compiled in a unit] multi=0 finds=0
+  crates/forge-model/src/plan/scope.rs:1 owner  :: module, 180 lines (c14 module map)
+  crates/forge-model/src/plan/scope.rs:97 owner UnitScope::compile :: 
+  crates/forge-model/src/plan/scope.rs:112 delegate UnitScope::of :: 
+  crates/forge-model/src/plan/scope.rs:86 owner UnitScope :: 
+## 4 absent condition  [raws:absent condition holds | condition that always holds | whether a condition is the absent when] multi=0 finds=0
+  crates/forge-packs/src/model/condition.rs:73 owner Condition::always :: empty All / empty All
+  crates/forge-packs/src/model/condition.rs:78 owner Condition::is_always :: 
+  spec/03.2 spec  :: 
+  spec local 03.2 :: 
+## 5 an active rule in one unit  [raws:a rule in one unit as its jobs are prepared] multi=0 finds=0
+  crates/forge-check/src/run/jobs.rs:302 owner UnitJobs :: gate: Option<Skip> / gate: Option<Skip>
+  crates/forge-model/src/plan.rs:218 owner RuleInUnit :: 
+## 6 an atom judged only when it runs  [raws:deferred atom judgement] multi=0 finds=0
+   local crates/forge-model/src/eval/atoms.rs:227 DEFERRED :: priv const
+  crates/forge-model/src/eval/atoms.rs:227 local DEFERRED :: 
+## 7 an item a role value cannot use  [raws:invalid item of a fail value] multi=0 finds=0
+  crates/forge-model/src/roles/source.rs:96 owner invalid :: 
+  crates/forge-model/src/roles/source.rs:66 local Failed :: 
+## 8 atoms a condition affirms  [raws:atoms affirmed by a condition | atoms under no not in a condition tree] multi=1 finds=2
+  crates/forge-packs/src/model/condition.rs:100 delegate Condition::affirmed_atoms :: 
+  crates/forge-packs/src/model/condition.rs:157 owner Node::collect_affirmed :: wire Condition::walk(under_not)+packs_named(true) decide the same for pack composes on wire conditions / wire Condition::walk(under_not)+packs_named(true) decide the same for pack composes on wire conditions / [multi] crates/forge-packs/src/model/condition.rs:
+  crates/forge-packs/src/wire/condition.rs:62   :: [multi] crates/forge-packs/src/wire/condition.rs:62 Condition::walk (wire, under_not)
+  crates/forge-packs/src/wire/condition.rs:78   :: [multi] crates/forge-packs/src/wire/condition.rs:78 Condition::packs_named(positive: bool)
+  crates/forge-app/src/pack/project.rs:27   :: [multi] crates/forge-app/src/pack/project.rs:27 case_config (affirmed_atoms + Atom::Packs)
+## 9 atoms of a condition  [raws:atoms of a condition tree] multi=0 finds=0
+  crates/forge-packs/src/model/condition.rs:93 delegate Condition::atoms :: 
+  crates/forge-packs/src/model/condition.rs:149 owner Node::collect_atoms :: 
+## 10 atoms that decided a verdict  [raws:deciding atoms collected depth first | deciding atoms of a verdict in one line] multi=0 finds=0
+  crates/forge-app/src/report/sources/mod.rs:47 owner because :: 
+  crates/forge-model/src/eval.rs:89 owner Verdict::deciding :: 
+  crates/forge-model/src/eval.rs:95 local Verdict::collect_deciding :: 
+## 11 audience of an item  [raws:whom an item binds] multi=0 finds=0
+  crates/forge-model/src/decisions.rs:64 owner Binding::audience :: 
+  crates/forge-model/src/decisions.rs:53 owner Audience :: 
+## 12 codes an active pack switches off  [raws:a code a pack switches off | a tool_off entry where its pack is active | tool_off entries of active packs] multi=0 finds=4
+  crates/forge-model/src/plan.rs:580 dead Plan::tool_off :: no caller in crates/; Placer::effect rescans packs instead / no caller in crates/; Placer::effect rescans packs instead
+  crates/forge-model/src/plan.rs:111 owner SwitchedOff :: 
+  crates/forge-model/src/plan.rs:342 owner PlannedToolOff :: the plan's list has no reader (Plan::tool_off dead) / the plan's list has no reader (Plan::tool_off dead)
+## 13 codes of a tool enforcement switched on in a unit  [raws:codes a rule's tool enforcements switch on | codes of a tool enforcement switched on here | codes scratch rules' tool enforcements switch on] multi=1 finds=7
+  crates/forge-check/src/exec/action/tool.rs:210 copy rule_codes :: raw t.codes; the plan's Effect::SomeCodes removes codes an active pack's tool_off switches off / raw t.codes; the plan's Effect::SomeCodes removes codes an active pack's tool_off switches off / [multi] crates/forge-check/src/exec/action/tool.rs:210 rule_codes 
+  crates/forge-check/src/run/plan.rs:76 copy,owner Check::scratch_codes :: uses declared t.codes, not codes_on (tool_off of active packs ignored) although doc says 'switch on' / uses declared t.codes, not codes_on (tool_off of active packs ignored) although doc says 'switch on' / [multi] crates/forge-check/src/run/plan.rs:76 Check::s
+  crates/forge-model/src/plan.rs:206 owner EnforcementHere::codes_on :: [multi] crates/forge-model/src/plan.rs:206 EnforcementHere::codes_on (owner)
+  crates/forge-model/src/plan.rs:741 owner Placer::effect :: switched-off codes rescanned from catalog packs + is_active per enforcement, beside the plan's tool_off list / [multi] crates/forge-model/src/plan.rs:741 Placer::effect (rescans packs' tool_off with is_active)
+  crates/forge-model/src/plan.rs:432 dead  :: [multi] crates/forge-model/src/plan.rs:432 Plan::build tool_off list + :580 Plan::tool_off (dead)
+  crates/forge-apply/src/desired/tools.rs:43 copy  :: [multi] crates/forge-apply/src/desired/tools.rs:43 layer_entry (copy, extra NotConfigured arm)
+## 14 compiled plan  [raws:The compiled Plan: for one level and one repository, where every pack, rule, policy, norm, capability, setup and tool sw] multi=0 finds=2
+   local  :: 
+  crates/forge-model/src/plan.rs:1 owner  :: module, 943 lines (c14 module map)
+  crates/forge-model/src/plan.rs:372 owner Plan::build :: 112 lines; four near-identical Item/placements/zip blocks per item kind / 112 lines; four near-identical Item/placements/zip blocks per item kind
+  crates/forge-model/src/plan.rs:353 owner Plan :: 
+## 15 condition site  [raws:place a condition is written | seal of the condition site types | where a condition is compiled] multi=0 finds=1
+  crates/forge-packs/src/model/condition.rs:30 local Sealed :: standard sealed-trait pattern
+  crates/forge-packs/src/load/cond.rs:125 local At :: 
+  crates/forge-packs/src/model/condition.rs:384 owner Site :: 
+## 16 condition tree from a wire condition  [raws:trees of an all/any list] multi=0 finds=0
+  crates/forge-packs/src/load/cond.rs:198 owner node :: 46 lines; one add() per atom field / 46 lines; one add() per atom field
+  crates/forge-packs/src/load/cond.rs:246 local nodes :: 
+## 17 condition tree node  [raws:condition leaf | tree of a condition] multi=0 finds=0
+  crates/forge-packs/src/model/condition.rs:83 local Condition::node :: accessor / accessor
+  crates/forge-packs/src/model/condition.rs:128 owner Node :: 
+  crates/forge-packs/src/model/condition.rs:224 owner Atom :: Rules doc says setup sites only; Site::allows allows Norm too / Rules doc says setup sites only; Site::allows allows Norm too
+## 18 content atom as written  [raws:content atom] multi=0 finds=0
+  crates/forge-packs/src/load/cond.rs:269 owner content_atom :: 
+  crates/forge-packs/src/wire/condition.rs:106 owner ContentAtom :: 
+## 19 decidable item as planning places it  [raws:] multi=0 finds=0
+  crates/forge-model/src/plan.rs:618 local Item::new :: 
+  crates/forge-model/src/plan.rs:603 local Item :: 
+## 20 decisions of a level  [raws:forge.yaml and personal decisions] multi=1 finds=4
+  crates/forge-app/src/project.rs:199 copy,owner Loaded::decisions :: [multi] crates/forge-app/src/project.rs:199 (owner)
+  crates/forge-app/src/hook/runtime/planning.rs:108 copy Planning::decisions :: [multi] crates/forge-app/src/hook/runtime/planning.rs:108 (copy)
+  crates/forge-model/src/decisions.rs:85 owner Decisions :: 
+## 21 dep atom as written  [raws:dep atom] multi=0 finds=0
+  crates/forge-packs/src/load/cond.rs:275 owner dep_atom :: 
+  crates/forge-packs/src/wire/condition.rs:132 owner DepAtom :: 
+## 22 dependencies a manifest text declares  [raws:The dependencies a manifest's text declares, read by forge-model's one reader of dependency sources | dependencies a manifest entry declares | dependencies one manifest declares | packages a manifest text declares] multi=1 finds=6
+  crates/forge-check/src/manifest.rs:1 owner  :: module, 67 lines (c14 module map)
+  crates/forge-check/src/manifest.rs:41 copy Manifests::declared :: three readers: this drops pin-shaped entries and returns None if any matching source fails to parse; declared_in keeps pins and skips failing sources; DepReader merges per unit / three readers: this drops pin-shaped entries and returns None if any matching sou
+  crates/forge-model/src/deps.rs:175 owner DepReader::file_deps :: [multi] crates/forge-model/src/deps.rs:175 DepReader::file_deps
+  crates/forge-model/src/facts.rs:247 copy,owner ProjectFacts::declared_in :: forge-check Manifests::declared re-reads: drops Pin shapes and returns None when any source fails to parse; this keeps pins and skips the failing source / forge-check Manifests::declared re-reads: drops Pin shapes and returns None when any source fails to pars
+  crates/forge-sdk/src/ecosystem.rs:218 glue Registry::read_form :: adapter to forge-model port; section comment says 'no adapter in between' / adapter to forge-model port; section comment says 'no adapter in between'
+  crates/forge-check/src/manifest.rs:17 copy  :: [multi] crates/forge-check/src/manifest.rs:17 Manifests (second manifest reader type)
+  crates/forge-model/src/deps.rs:146 owner DepReader::read :: 'first source stays unless a later replaces' rule written again in forge-check Manifests::declared / [multi] crates/forge-model/src/deps.rs:146 DepReader::read (owner for facts; merge: first source stays unless replaces)
+## 23 dependencies of a unit  [raws:A unit's dependencies: read from its dependency sources in rank order through the ecosystems' `form` code, versions reso | a unit's dependencies | declared dependencies of a unit by ecosystem | dependencies of one ecosystem in a unit | every ecosystem's dependencies in a unit] multi=0 finds=3
+  crates/forge-model/src/deps.rs:1 owner  :: module, 347 lines (c14 module map)
+  crates/forge-check/src/run/unit_data.rs:49 copy Check::dependencies :: identical map built in forge-app setup extension
+  crates/forge-model/src/deps.rs:108 glue UnitDeps::of :: 
+  crates/forge-model/src/deps.rs:113 glue UnitDeps::all :: used by forge-app pipeline.rs:273 / used by forge-app pipeline.rs:273
+  crates/forge-model/src/deps.rs:146 owner DepReader::read :: 'first source stays unless a later replaces' rule written again in forge-check Manifests::declared
+  crates/forge-model/src/facts.rs:224 glue ProjectFacts::deps :: 
+  crates/forge-model/src/deps.rs:101 owner UnitDeps :: 
+  spec/03.24 spec  :: rank order; last in file wins; first across sources unless replaces
+  spec local 03.24 :: rank order; last in file wins; first across sources unless replaces
+## 24 directories that are never units  [raws:directories never project sources] multi=0 finds=0
+   copy crates/forge-model/src/files.rs:15 NEVER_SOURCES :: priv const; findings F7
+  spec/03.21 spec  :: char class `[A-Za-z0-9._@+/-]`
+  spec local 03.21 :: char class `[A-Za-z0-9._@+/-]`
+## 25 ecosystems with publishing evidence  [raws:] multi=1 finds=2
+  crates/forge-model/src/facts.rs:229 glue ProjectFacts::published :: 
+  crates/forge-model/src/facts.rs:356 owner published :: ci globs matched ignoring polarity: a '!' entry includes instead of excluding / ci globs matched ignoring polarity: a '!' entry includes instead of excluding / [multi] crates/forge-model/src/facts.rs:356 published (polarity ignored)
+  crates/forge-core/src/glob.rs:224   :: [multi] crates/forge-core/src/glob.rs:224 Globs::is_match (include/exclude owner)
+## 26 effective patterns of a role  [raws:File roles' effective patterns: each role's tool-config parts that apply (else its default files), then the roles `part_ | an effective role pattern | effective patterns of every role | effective roles | every role's effective patterns | role effective patterns] multi=0 finds=1
+  crates/forge-model/src/roles.rs:1 owner  :: module, 230 lines (c14 module map)
+  crates/forge-model/src/facts.rs:185 glue ProjectFacts::roles :: 
+  crates/forge-model/src/roles.rs:85 glue EffectiveRole::patterns :: 
+  crates/forge-model/src/roles.rs:150 owner Roles::compute :: 55 lines / 55 lines
+  crates/forge-model/src/roles.rs:52 owner RolePattern :: 
+  crates/forge-model/src/roles.rs:124 owner Roles :: 
+  spec/03.43 spec  :: 
+  spec local 03.43 :: 
+## 27 effective role  [raws:a role | a role as this repository has it] multi=0 finds=0
+  crates/forge-model/src/roles.rs:130 glue Roles::get :: 
+  crates/forge-model/src/roles.rs:66 owner EffectiveRole :: 
+## 28 empty plan state  [raws:] multi=0 finds=0
+   local crates/forge-model/src/eval.rs:249 NO_STATE :: priv static
+  crates/forge-model/src/eval.rs:249 local NO_STATE :: 
+## 29 evaluation order of packs  [raws:depth-first visit of a pack's prerequisites] multi=0 finds=0
+  crates/forge-model/src/activation.rs:174 owner order :: nested fn visit / nested fn visit
+  crates/forge-model/src/activation.rs:178 local visit :: 
+## 30 every unit  [raws:units] multi=0 finds=0
+  crates/forge-model/src/facts.rs:219 glue ProjectFacts::units :: 
+  crates/forge-model/src/units.rs:103 glue Units::all :: 
+  crates/forge-model/src/units.rs:97 owner Units :: 
+## 31 file set ready to judge  [raws:file set of files and content test] multi=0 finds=0
+  crates/forge-check/src/exec/files/sets.rs:176 glue Sel::new :: 
+  crates/forge-check/src/exec/files/sets.rs:185 local Sel::of :: 
+  crates/forge-check/src/exec/files/sets.rs:166 owner Sel :: 
+## 32 files of a role in a unit  [raws:Which repository files each role holds: computed once per role definition, kept between commands, and read by every site | a role's files in the unit | files of a declared role | files of a role] multi=1 finds=4
+  crates/forge-model/src/roles/index.rs:1 owner  :: module, 172 lines (c14 module map)
+  crates/forge-apply/src/setup/propose.rs:193 copy role_files :: Re-matches role patterns over u.files() instead of ProjectFacts::role_files_in (index); an invalid role name reads as no file. / Re-matches role patterns over u.files() instead of ProjectFacts::role_files_in (index); an invalid role name reads as no file. / [m
+  crates/forge-check/src/exec/files.rs:136 local Tree::role :: 
+  crates/forge-extensions/src/support/mod.rs:201 delegate Call::role :: 
+  crates/forge-model/src/facts.rs:204 owner ProjectFacts::role_files :: 
+  crates/forge-model/src/facts.rs:209 owner ProjectFacts::role_files_in :: forge-apply role_files re-matches EffectiveRole on the unit's files instead of reading the index / forge-apply role_files re-matches EffectiveRole on the unit's files instead of reading the index / [multi] crates/forge-model/src/facts.rs:209 ProjectFacts::role
+  crates/forge-model/src/roles/index.rs:116 glue RoleIndex::members :: 
+  crates/forge-sdk/src/action.rs:328 delegate,owner UnitRequest::role :: [multi] crates/forge-sdk/src/action.rs:328 UnitRequest::role / crates/forge-extensions/src/support/mod.rs:201 Call::role (delegates over request data)
+  crates/forge-check/src/run/unit_data.rs:86 owner Check::roles_for :: extension roles also built in setup request; role lookups by string compare instead of roles().get / [multi] crates/forge-check/src/run/unit_data.rs:86 Check::roles_for (role found by string compare over roles().all())
+  crates/forge-app/src/pipeline.rs:308   :: [multi] crates/forge-app/src/pipeline.rs:308 AppSetupRunner::extension (roles for setup code, repository-relative)
+## 33 files of the user level  [raws:reader of no files] multi=0 finds=0
+  crates/forge-model/src/facts.rs:79 local NoFiles::read :: 
+  crates/forge-model/src/facts.rs:76 local NoFiles :: 
+## 34 first bracketed list of a text  [raws:bracketed list text] multi=0 finds=0
+  crates/forge-app/src/report/sources/mod.rs:70 local list :: 
+  crates/forge-extensions/src/python/alembic/fk_index.rs:156 local first_list :: 
+## 35 first line a pattern matches in a file  [raws:first line a pattern matches in a machine file | first line a pattern matches in a repository file | first line a pattern matches in a unit's files] multi=1 finds=2
+  crates/forge-model/src/eval/atoms.rs:100 owner Judge::content :: 
+  crates/forge-model/src/eval/atoms.rs:160 copy Judge::local_file :: no CONTENT_LIMIT: a local file over 1 MiB is matched; RepoFiles::first_line calls it unreadable / no CONTENT_LIMIT: a local file over 1 MiB is matched; RepoFiles::first_line calls it unreadable / [multi] crates/forge-model/src/eval/atoms.rs:160 Judge::local_fi
+  crates/forge-model/src/files.rs:117 owner RepoFiles::first_line :: [multi] crates/forge-model/src/files.rs:117 RepoFiles::first_line (owner, CONTENT_LIMIT)
+  crates/forge-model/src/files.rs:107 owner RepoFiles::text :: no size limit (first_line has CONTENT_LIMIT) / [multi] crates/forge-model/src/files.rs:107 RepoFiles::text (no limit; key atoms, workspaces)
+## 36 formatter scopes left out of unformatted rules  [raws:formatter rule in a unit | formatter scopes left out] multi=1 finds=2
+  crates/forge-model/src/plan.rs:802 copy leave_formatted :: formatter = Run enforcement of phase Format in effect; forge-apply's formatter = a called tool op with formats:true / formatter = Run enforcement of phase Format in effect; forge-apply's formatter = a called tool op with formats:true / [multi] crates/forge-mod
+  crates/forge-model/src/plan/scope.rs:107 glue UnitScope::leave_formatted :: 
+  crates/forge-apply/src/desired/formatters.rs:40   :: [multi] crates/forge-apply/src/desired/formatters.rs:40 formatters
+  crates/forge-tools/src/format.rs:39   :: [multi] crates/forge-tools/src/format.rs:39/:51 (active formatter covering paths)
+## 37 items a role step gives  [raws:items a value gives through role steps | items one role step gives] multi=0 finds=2
+  crates/forge-packs/src/model/role_config.rs:141 owner Step::run :: 
+  crates/forge-packs/src/model/role_config.rs:149 local Step::apply :: Replace error keeps item; Capture drops failing matches silently / Replace error keeps item; Capture drops failing matches silently
+## 38 items a role value reads  [raws:how a role value is read] multi=0 finds=0
+  crates/forge-model/src/roles/source.rs:69 owner read_value :: 
+  crates/forge-packs/src/model/role_config.rs:102 owner RoleValue :: 
+## 39 job of an enforcement in a unit  [raws:job of a files enforcement | job of a grep enforcement | job of a keys enforcement | job of a run enforcement | job of a tool enforcement in a unit | job of an ast-grep enforcement | job of one enforcement in a unit] multi=0 finds=2
+  crates/forge-check/src/run/jobs.rs:25 owner Check::tool_job :: 04.48/04.84: lent run of the first rule running the tool; 'runs tool here' predicate written twice inline (runs, lent) / 04.48/04.84: lent run of the first rule running the tool; 'runs tool here' predicate written twice inline (runs, lent)
+  crates/forge-check/src/run/jobs.rs:106 owner Check::enforcement_job :: catch arm Enforcement::Tool(_) => return None for a kind that cannot be there / catch arm Enforcement::Tool(_) => return None for a kind that cannot be there
+  crates/forge-check/src/run/jobs.rs:139 owner Check::grep_job :: mode != Forbid re-decides Enforcement::compares_with_base (ratchet -> deleted files counted) / mode != Forbid re-decides Enforcement::compares_with_base (ratchet -> deleted files counted)
+  crates/forge-check/src/run/jobs.rs:148 owner Check::ast_grep_job :: same ratchet/deleted rule as grep_job; types language lookup via catalog / same ratchet/deleted rule as grep_job; types language lookup via catalog
+  crates/forge-check/src/run/jobs.rs:166 owner Check::run_job :: when gate, when_changed filtering for unscoped rules, files_via mapping, reader when / when gate, when_changed filtering for unscoped rules, files_via mapping, reader when
+  crates/forge-check/src/run/jobs.rs:209 owner Check::files_job :: on_branch: bool for which change it judges
+  crates/forge-check/src/run/jobs.rs:296 owner keys_job :: not due when a change touches no file in scope
+## 40 judge over facts at a moment  [raws:judge over these facts] multi=0 finds=0
+  crates/forge-model/src/eval.rs:268 glue Judge::new :: 
+  crates/forge-model/src/facts.rs:273 glue ProjectFacts::judge :: 
+## 41 key atom as written  [raws:atom key as written | condition atom noun (macro impl) | condition atom noun (trait) | key atom | key of an atom as written | text of an atom key] multi=0 finds=0
+   local,owner crates/forge-packs/src/load/cond.rs:43 NOUN,crates/forge-pac :: priv const / priv const
+  crates/forge-packs/src/model/condition.rs:312 owner Atom::kind :: exhaustive / exhaustive
+  crates/forge-packs/src/model/condition.rs:377 local AtomKind::as_str :: strum snake_case; used by forge-app report / strum snake_case; used by forge-app report
+  crates/forge-packs/src/model/condition.rs:200 owner KeyAtom :: at is a string KeyPath, parsed downstream / at is a string KeyPath, parsed downstream
+  crates/forge-packs/src/model/condition.rs:338 owner AtomKind :: 
+  crates/forge-packs/src/wire/condition.rs:115 owner KeyAtom :: 
+## 42 language of a file  [raws:language of a file by its name] multi=1 finds=2
+  crates/forge-check/src/functions/tests.rs:136 copy TestBlocks::language :: first language whose globs match the name; no model owner for 'language of a path' / first language whose globs match the name; no model owner for 'language of a path' / [multi] crates/forge-check/src/functions/tests.rs:136 TestBlocks::language (first language
+  crates/forge-model/src/plan/scope.rs:140   :: [multi] crates/forge-model/src/plan/scope.rs:140 UnitScope::contains (scope's language by name)
+## 43 local file a run atom reads  [raws:machine local file] multi=0 finds=0
+  crates/forge-model/src/ports.rs:149 owner ports.rs:149 read_local :: ThisMachine::read_local is the same read as WorkTree::read; caller eval/atoms.rs:170
+  crates/forge-app/src/wiring.rs:353 delegate WithEnvironments::read_local :: 
+## 44 locked version of a dependency  [raws:a package a lock resolves | dependency with its locked version | packages a lock resolves] multi=1 finds=2
+  crates/forge-model/src/deps.rs:249 owner resolved :: an uncoercible locked version becomes Unreadable: in every range / an uncoercible locked version becomes Unreadable: in every range / [multi] crates/forge-model/src/deps.rs:249 resolved (Version::coerce of the text: drops pre-release)
+  crates/forge-model/src/ports.rs:225 owner Locked :: [multi] crates/forge-model/src/ports.rs:225 Locked { version: String }
+  crates/forge-sdk/src/ecosystem.rs:239 glue Registry::read_lock :: drops DepVersion::Unknown entries; Known(v) sent as text that forge-model re-coerces, dropping pre-release / drops DepVersion::Unknown entries; Known(v) sent as text that forge-model re-coerces, dropping pre-release / [multi] crates/forge-sdk/src/ecosystem.rs:
+  crates/forge-sdk/src/version.rs:22   :: [multi] crates/forge-sdk/src/version.rs:22 DepVersion::coerce (exact parse first: keeps pre-release)
+## 45 lowest version a range admits  [raws:lowest version a range names | lowest version an npm range admits | lowest version of a range | version of a declaration without a lock] multi=2 finds=4
+  crates/forge-check/src/exec/keys/ops/versions.rs:16 copy lowest :: filters 0.0.0 by string compare: '*' or '<5' -> None here, Known(0.0.0) in DepVersion::npm_lowest / [multi] crates/forge-check/src/exec/keys/ops/versions.rs:16 (copy, drops 0.0.0 by string compare) / [multi] crates/forge-check/src/exec/keys/ops/versions.rs:16 
+  crates/forge-core/src/version.rs:117 owner VersionRange::lowest :: versions.rs lowest filters 0.0.0 itself / versions.rs lowest filters 0.0.0 itself / [multi] crates/forge-core/src/version.rs:117 (owner) / [multi] crates/forge-core/src/version.rs:117 VersionRange::lowest (owner)
+  crates/forge-model/src/deps.rs:340 delegate,owner lowest :: [multi] crates/forge-model/src/deps.rs:340 (delegate) / [multi] crates/forge-model/src/deps.rs:340 lowest (Declared -> DepVersion)
+  crates/forge-sdk/src/version.rs:30 delegate,owner DepVersion::npm_lowest :: versions.rs copy filters out 0.0.0 / [multi] crates/forge-sdk/src/version.rs:30 (delegate, npm_lowest) / [multi] crates/forge-sdk/src/version.rs:30 DepVersion::npm_lowest
+## 46 machine fact marking  [raws:marking of a machine fact value | spec: marking of a machine fact value | whether a fact is read on this machine] multi=2 finds=3
+  spec/01.9 spec  :: activation never depends on a machine fact; run that uses one says so
+  spec/03.34 spec  :: `(this machine)`
+  spec local 01.9 :: activation never depends on a machine fact; run that uses one says so
+  crates/forge-model/src/eval.rs:339 owner Judge::fact :: machine-vs-repo fact decided from decl.time here and again in repo_fact / [multi] crates/forge-model/src/eval.rs:339 Judge::fact (decl.time)
+  crates/forge-model/src/facts.rs:302 owner ProjectFacts::repo_fact :: [multi] crates/forge-model/src/facts.rs:302 ProjectFacts::repo_fact (decl.time again; unknown fact -> machine)
+  crates/forge-packs/src/model/condition.rs:303 owner Atom::time :: catch-all `_ => EvalTime::Plan`: a new run-time atom kind is silently plan-time / [multi] crates/forge-packs/src/model/condition.rs:303 Atom::time (owner; catch-all _ => Plan)
+  crates/forge-packs/src/load/eco.rs:54   :: [multi] crates/forge-packs/src/load/eco.rs:54 FactSeen::see (reads_machine from wire env/local_file)
+  spec/01-principles.md:49   :: [multi] spec/01-principles.md:49 (01.9)
+  spec/03-conditions-and-facts.md:82   :: [multi] spec/03-conditions-and-facts.md:82 (03.32)
+  spec/03-conditions-and-facts.md:84   :: [multi] spec/03-conditions-and-facts.md:84 (03.34)
+  spec/03-conditions-and-facts.md:44   :: [multi] spec/03-conditions-and-facts.md:44 (03.5)
+## 47 most bytes a content atom reads  [raws:content atom read limit] multi=0 finds=1
+   local crates/forge-model/src/files.rs:24 CONTENT_LIMIT :: pub(crate) const; findings F34
+  crates/forge-model/src/files.rs:24 owner CONTENT_LIMIT :: not applied by local_file or text() / not applied by local_file or text()
+## 48 nearest manifests selecting a dir  [raws:directories a nearest-manifest part selects] multi=0 finds=0
+  crates/forge-model/src/roles/parts.rs:96 owner nearest :: path-under-dir test inlined / path-under-dir test inlined
+  crates/forge-packs/src/model/role_config.rs:59 owner Nearest :: 
+## 49 no part_of cycle among roles  [raws:no cycle among named items | roles compiled with no part_of cycle] multi=1 finds=1
+  crates/forge-packs/src/load/support.rs:17 owner compile_roles :: 52 lines; cycle pattern repeated / 52 lines; cycle pattern repeated / [multi] crates/forge-packs/src/load/support.rs:17 compile_roles (part_of)
+  crates/forge-packs/src/load/eco.rs:160   :: [multi] crates/forge-packs/src/load/eco.rs:160 check_fact_cycles
+  crates/forge-packs/src/load/packs.rs:124   :: [multi] crates/forge-packs/src/load/packs.rs:124 pack whens
+## 50 normalised package name  [raws:normalised package name by ecosystem name] multi=1 finds=2
+  crates/forge-check/src/manifest.rs:30 copy Manifests::normalise :: string ecosystem looked up by scanning keys; ProjectFacts::depends_on parses EcosystemId instead / string ecosystem looked up by scanning keys; ProjectFacts::depends_on parses EcosystemId instead / [multi] crates/forge-check/src/manifest.rs:30 Manifests::norma
+  crates/forge-model/src/deps.rs:259 owner normalise :: forge-check wrapper takes a &str ecosystem and returns the raw name for an unknown one / forge-check wrapper takes a &str ecosystem and returns the raw name for an unknown one / [multi] crates/forge-model/src/deps.rs:259 normalise (owner)
+  crates/forge-model/src/facts.rs:240 delegate ProjectFacts::normalise :: [multi] crates/forge-model/src/facts.rs:240 ProjectFacts::normalise (delegate)
+  crates/forge-model/tests/conditions.rs:51 test NoCode::normalise :: stub: identity
+  crates/forge-sdk/src/ecosystem.rs:256 delegate  :: [multi] crates/forge-sdk/src/ecosystem.rs:256 Registry::normalise (delegate to names code; unregistered code -> name as written)
+## 51 nothing active at user level  [raws:no decisions at user level | no policy at user level] multi=1 finds=2
+  spec/04.89 spec  :: consequence of 02.17
+  spec/07.5 spec  :: fourth statement of 'nothing is active at user level'
+  spec local 04.89,07.5 :: consequence of 02.17 / fourth statement of 'nothing is active at user level'
+## 52 packages an edit adds to a manifest  [raws:packages a proposed edit adds to a manifest | packages an edit adds to a manifest (gate)] multi=0 finds=1
+  crates/forge-app/src/hook/decide/mod.rs:72 delegate mod.rs:72 manifest_adds :: Live::manifest_adds -> ProjectFacts::declared_in before/after; caller pre.rs:176
+  crates/forge-app/src/hook/decide/pre.rs:169 delegate manifest_adds :: 
+  crates/forge-app/src/hook/runtime/mod.rs:300 owner Live::manifest_adds :: any read error of the file -> treated as absent / any read error of the file -> treated as absent
+## 53 packages an enforcement needs installed  [raws:dependency an enforcement needs installed | package an enforcement needs installed] multi=0 finds=3
+  crates/forge-packs/src/model/items.rs:220 dead Need,Need (enforcement) :: never read after load; NAME clash with support::Need
+  crates/forge-packs/src/model/items.rs:519 dead Enforcement::needs :: no caller; AstGrep.needs never read anywhere: 04.86 'type service lacks its needs' is not implemented
+## 54 packs a condition names outside a not  [raws:] multi=1 finds=4
+  crates/forge-packs/src/wire/condition.rs:78 copy Condition::packs_named :: same question answered on the compiled Condition (affirmed_atoms + Atom::Packs) in forge-app; `positive: bool` selects meaning (DR4)
+  crates/forge-packs/src/wire/condition.rs:62   :: [multi] crates/forge-packs/src/wire/condition.rs:62 walk / :78 packs_named (wire, positive: bool)
+  crates/forge-packs/src/model/condition.rs:100   :: [multi] crates/forge-packs/src/model/condition.rs:100 affirmed_atoms / :157 collect_affirmed (compiled)
+  crates/forge-app/src/pack/project.rs:27 delegate  :: [multi] crates/forge-app/src/pack/project.rs:27 case_config (delegate on compiled tree + Atom::Packs)
+## 55 packs forge.yaml adds and removes  [raws:packs added and removed by forge.yaml | packs added in forge.yaml | packs forge.yaml adds | packs removed in forge.yaml] multi=0 finds=3
+  crates/forge-model/src/decisions.rs:155 dead Decisions::added :: no caller in crates/
+  crates/forge-packs/src/model/project.rs:120 owner Parsing::packs :: 
+  spec/07.6 spec  :: code report/sources/mod.rs:289 cause text
+  spec/07.7 spec  :: 
+  spec local 07.6,07.7 :: code report/sources/mod.rs:289 cause text
+## 56 patterns one config part gives  [raws:patterns an each part gives] multi=0 finds=0
+  crates/forge-model/src/roles/parts.rs:38 owner read_part :: 
+  crates/forge-model/src/roles/parts.rs:55 owner each_file :: 
+## 57 place of an environment for notes  [raws:] multi=1 finds=2
+  crates/forge-tools/src/unit.rs:37 owner EnvironmentRecord::place :: activate.rs:56 renders an env's place as root only, no launch words / activate.rs:56 renders an env's place as root only, no launch words / [multi] crates/forge-tools/src/unit.rs:37 EnvironmentRecord::place
+  crates/forge-app/src/activate.rs:56   :: [multi] crates/forge-app/src/activate.rs:56 (root only, strip_prefix)
+## 58 placements with replacements applied  [raws:placement less where replacing items are] multi=0 finds=0
+  crates/forge-model/src/plan.rs:660 owner Placer::placements :: 
+  crates/forge-model/src/plan.rs:688 owner Placer::replace :: 
+## 59 places an atom looks in  [raws:default places | places in order | places looked in | places of an atom, default unit | units an atom looks in | where an atom is looked for] multi=0 finds=0
+  crates/forge-model/src/eval.rs:323 owner Judge::places :: 
+  crates/forge-packs/src/model/values.rs:187 owner Places::new :: Option<&Vec> meaning 'default' / Option<&Vec> meaning 'default'
+  crates/forge-packs/src/model/values.rs:195 local Places::iter :: 
+  crates/forge-packs/src/model/values.rs:201 local Places::default :: 
+  crates/forge-packs/src/model/values.rs:175 owner Place :: 
+  crates/forge-packs/src/model/values.rs:184 owner Places :: 
+## 60 plan state the packs/rules/configured atoms read  [raws:plan state packs/rules/configured atoms read | plan state the packs/rules atoms read] multi=0 finds=0
+  crates/forge-model/src/plan.rs:585 glue Plan::state :: 
+  crates/forge-model/src/eval.rs:240 owner PlanState :: packs map is a clone of Activation.active (DR9) / packs map is a clone of Activation.active (DR9)
+## 61 plan-time condition compiled at its site  [raws:plan condition of a built node | plan condition of a compiled tree | plan condition of a tree | plan-time condition at a load site] multi=1 finds=2
+  crates/forge-packs/src/load/cond.rs:139 owner plan :: try_from_node failure turns into Condition::always silently (same swallow as migrations.rs plan) / try_from_node failure turns into Condition::always silently (same swallow as migrations.rs plan) / [multi] crates/forge-packs/src/load/cond.rs:139 plan (unwrap_o
+  crates/forge-packs/src/load/migrations.rs:42 copy plan :: try_from_node(..).unwrap_or_else(always): same silent fallback as cond.rs plan / try_from_node(..).unwrap_or_else(always): same silent fallback as cond.rs plan / [multi] crates/forge-packs/src/load/migrations.rs:42 plan (unwrap_or_else(always))
+  crates/forge-packs/src/load/mod.rs:183 delegate Ctx::plan :: 
+  crates/forge-packs/src/model/condition.rs:114 owner Condition::try_from_node :: refuses a tree judged at run time / refuses a tree judged at run time / [multi] crates/forge-packs/src/model/condition.rs:114 Condition::try_from_node (owner)
+  crates/forge-packs/src/model/condition.rs:109 dead Condition::into_run :: no caller in the repository; the module doc names it / [multi] crates/forge-packs/src/model/condition.rs:109 Condition::into_run (dead)
+## 62 planned capability  [raws:a capability in the plan | a planned capability | every planned capability] multi=0 finds=0
+  crates/forge-model/src/plan.rs:560 glue Plan::capabilities :: 
+  crates/forge-model/src/plan.rs:565 glue Plan::capability :: 
+  crates/forge-model/src/plan.rs:309 owner PlannedCapability :: 
+## 63 planned catalogue  [raws:a catalogue in the plan | every planned catalogue] multi=0 finds=0
+  crates/forge-model/src/plan.rs:570 glue Plan::catalogues :: 
+  crates/forge-model/src/plan.rs:320 owner PlannedCatalogue :: 
+## 64 planned norm  [raws:a norm in the plan | every planned norm] multi=0 finds=0
+  crates/forge-model/src/plan.rs:555 glue Plan::norms :: 
+  crates/forge-model/src/plan.rs:296 owner PlannedNorm :: 
+## 65 planned policy  [raws:a planned policy | a policy in the plan | every planned policy] multi=0 finds=0
+  crates/forge-model/src/plan.rs:545 glue Plan::policies :: 
+  crates/forge-model/src/plan.rs:550 glue Plan::policy :: 
+  crates/forge-model/src/plan.rs:278 owner PlannedPolicy :: 
+## 66 planned rule  [raws:a planned rule | a rule in the plan | every planned rule] multi=0 finds=0
+  crates/forge-model/src/plan.rs:515 glue Plan::rules :: 
+  crates/forge-model/src/plan.rs:540 glue Plan::rule :: 
+  crates/forge-model/src/plan.rs:251 owner PlannedRule :: 
+## 67 planned setup  [raws:a setup in the plan | every planned setup] multi=0 finds=0
+  crates/forge-model/src/plan.rs:575 glue Plan::setups :: 
+  crates/forge-model/src/plan.rs:331 owner PlannedSetup :: 
+## 68 project facts not gathered  [raws:] multi=0 finds=1
+  crates/forge-app/src/exit.rs:72 copy AppError.Facts :: error variant/type (G9): project.rs:221 AppError::Facts(e.to_string()) of FactsError; HookError::Facts keeps #[from] FactsError
+  crates/forge-app/src/hook/error.rs:39 owner HookError.Facts :: error variant/type (G9): #[from] FactsError but planning.rs:49-50 kept() turns it into HookError::Plan(String) for every caller
+## 69 project facts of a level  [raws:Project facts: what Forge reads from the repository to decide what applies where — files, units, dependencies, roles, li | project facts | project facts of a repository] multi=0 finds=3
+  crates/forge-model/src/facts.rs:1 owner  :: module, 371 lines (c14 module map)
+  crates/forge-app/src/project.rs:209 copy Loaded::facts :: 
+  crates/forge-app/src/hook/runtime/planning.rs:119 copy Planning::facts :: 
+  crates/forge-model/src/facts.rs:110 owner ProjectFacts::gather :: 
+  crates/forge-model/src/facts.rs:85 owner ProjectFacts :: three Mutex caches; poison recovered at each lock / three Mutex caches; poison recovered at each lock
+## 70 project facts, decisions and plan of a level  [raws:] multi=1 finds=0
+  crates/forge-app/src/wiring.rs:364 copy  :: hook planning defines its own struct of the same name / [multi] crates/forge-app/src/wiring.rs:364 ToolsConfigured + :371 new + :377 configured + :381 project_configures
+  crates/forge-model/src/ports.rs:130 owner  :: [multi] crates/forge-model/src/ports.rs:130 EveryToolConfigured (third answer type)
+  crates/forge-app/src/project.rs:199   :: [multi] crates/forge-app/src/project.rs:199 Loaded::decisions / :209 Loaded::facts / :219 repo files / :227 Loaded::plan
+  crates/forge-app/src/hook/runtime/planning.rs:108   :: [multi] crates/forge-app/src/hook/runtime/planning.rs:108 decisions / :119 Planning::facts / :131 repo_files / :142 Planning::plan (copies; plan adds recording of tool answers)
+  crates/forge-app/src/hook/runtime/planning.rs:244   :: [multi] crates/forge-app/src/hook/runtime/planning.rs:244 ToolsConfigured + :251 configured + :264 project_configures (copies with 'asked' recording)
+## 71 project root of a unit  [raws:project root] multi=0 finds=0
+  crates/forge-tests/src/project.rs:99 test Project::root :: 
+  crates/forge-model/src/units.rs:70 owner Unit::project_root :: 
+## 72 public surface of forge-model  [raws:Layer 2 of Forge: what applies where, as values | crate root of the model] multi=0 finds=3
+  crates/forge-model/src/lib.rs glue  :: re-exports ports
+  crates/forge-model/src/lib.rs:1 glue ,forge_model crate root :: 1 pub mod, 77 root pub use names; verdict per item in close/c08-api.items.jsonl / module, 56 lines (c14 module map)
+## 73 range as written  [raws:] multi=0 finds=0
+  crates/forge-core/src/version.rs:133 owner VersionRange::as_str :: 
+  crates/forge-core/src/version.rs:140 glue VersionRange::serialize :: 
+  crates/forge-core/src/version.rs:153 glue VersionRange::fmt :: 
+## 74 referenced name resolved at a condition site  [raws:referenced names resolved at a condition site] multi=0 finds=0
+  crates/forge-packs/src/load/cond.rs:93 delegate Names::at :: 
+  crates/forge-packs/src/load/cond.rs:98 delegate Names::all_at :: 
+## 75 regex pattern compiled with its load issue  [raws:regex pattern compiled with its issue] multi=1 finds=1
+  crates/forge-packs/src/load/cond.rs:156 local pattern :: Pattern::new + issue at pointer, repeated inline at the listed sites / Pattern::new + issue at pointer, repeated inline at the listed sites / [multi] crates/forge-packs/src/load/cond.rs:156 pattern
+  crates/forge-packs/src/load/eco.rs:442   :: [multi] crates/forge-packs/src/load/eco.rs:442
+  crates/forge-packs/src/load/items/enforce.rs:95   :: [multi] crates/forge-packs/src/load/items/enforce.rs:95
+  crates/forge-packs/src/load/support/tool.rs:267   :: [multi] crates/forge-packs/src/load/support/tool.rs:267
+## 76 related files of a file  [raws:mention of a file in its related files] multi=0 finds=0
+   local  :: 
+  crates/forge-check/src/exec/files/related.rs:112 owner Check::related_of :: 
+  crates/forge-check/src/exec/files/related.rs:122 owner Check::mention :: 
+  crates/forge-packs/src/model/files.rs:472 owner RelatedFiles :: 
+## 77 repository files  [raws:Repository files: the one list of files every site matches, the one glob reach rule, and the one place file content is r | every repository file | repository file list | repository files of a level | repository files read once] multi=0 finds=0
+  crates/forge-model/src/files.rs:1 owner  :: module, 234 lines (c14 module map)
+  crates/forge-app/src/hook/runtime/planning.rs:131 copy Planning::repo_files :: 
+  crates/forge-model/src/facts.rs:180 glue ProjectFacts::files :: 
+  crates/forge-model/src/files.rs:56 owner RepoFiles::new :: 
+  crates/forge-model/src/files.rs:81 glue RepoFiles::paths :: 
+  crates/forge-model/src/files.rs:28 owner RepoFiles :: Drop writes the memory / Drop writes the memory
+## 78 repository root of a unit view  [raws:repository root as resolution sees it] multi=0 finds=0
+  crates/forge-tools/src/unit.rs:50 owner unit.rs:50 root :: UnitView impl FactsUnit (crates/forge-app/src/wiring.rs:90)
+  crates/forge-app/src/wiring.rs:91 local FactsUnit::root :: 
+## 79 role name  [raws:] multi=0 finds=0
+  crates/forge-core/src/ids.rs:310 owner RoleName :: 
+  crates/forge-model/src/roles.rs:75 glue EffectiveRole::name :: 
+## 80 roles of every repository file  [raws:roles of every file] multi=0 finds=0
+  crates/forge-model/src/roles/index.rs:62 owner RoleIndex::build :: 
+  crates/forge-model/src/roles/index.rs:49 owner RoleIndex :: 
+## 81 root pack  [raws:activation of a root pack | whether a pack is a root pack] multi=0 finds=0
+  crates/forge-core/src/ids.rs:237 owner PackId::is_root :: 
+  spec/02.9 spec  :: holding in root unit makes it active everywhere
+  spec local 02.9 :: holding in root unit makes it active everywhere
+## 82 root unit  [raws:root unit id | the root unit id] multi=0 finds=0
+   owner crates/forge-model/src/units.rs:21 ROOT :: pub const
+  crates/forge-model/src/units.rs:114 glue Units::root :: 
+  crates/forge-model/src/units.rs:21 owner ROOT :: 
+## 83 rule skipped at run time and its skip note  [raws:rule when read at run time and its skip note | skipped rule run and its notes | unmet without run-time when] multi=1 finds=6
+  spec/04.12 spec  :: `skipped: <unmet>` else silent; 03.10 says the skip note carries the reason tree; code checks EvalTime::Run, not 'reads a machine fact'
+  spec/04.13 spec  :: code load/checks.rs:57 accepts any run-time when (env, local_file, environment atoms), spec says machine fact
+  spec/08.29 spec  :: code forge-check outcome.rs Skip::note, run/finish.rs:67
+  spec local 04.12 :: `skipped: <unmet>` else silent; 03.10 says the skip note carries the reason tree; code checks EvalTime::Run, not 'reads a machine fact'
+  08.29   :: 
+  crates/forge-check/src/outcome.rs:64   :: [multi] crates/forge-check/src/outcome.rs:64
+  crates/forge-packs/src/load/checks.rs:57   :: [multi] crates/forge-packs/src/load/checks.rs:57
+## 84 run-time condition compiled at its site  [raws:run-time condition at a load site] multi=0 finds=0
+  crates/forge-packs/src/load/cond.rs:149 owner run :: 
+  crates/forge-packs/src/load/mod.rs:194 delegate Ctx::run :: 
+## 85 scope as repository globs  [raws:role patterns as globs | role's effective patterns as globs | scope as repository globs for a tool | scope pattern as repository globs] multi=1 finds=4
+  crates/forge-apply/src/desired/meta.rs:71 copy role_globs :: Same '!'-prefix rendering of a role's patterns as forge-model ScopeEntry globs; missing role reads as no pattern. / Same '!'-prefix rendering of a role's patterns as forge-model ScopeEntry globs; missing role reads as no pattern. / [multi] crates/forge-apply/s
+  crates/forge-model/src/plan/scope.rs:69 dead ScopeEntry::globs :: only caller is UnitScope::globs, itself uncalled / only caller is UnitScope::globs, itself uncalled / [multi] crates/forge-model/src/plan/scope.rs:69 ScopeEntry::globs (dead)
+  crates/forge-model/src/plan/scope.rs:157 dead UnitScope::globs :: no caller; would also differ from contains (no language filter, no formatter scopes) / no caller; would also differ from contains (no language filter, no formatter scopes) / [multi] crates/forge-model/src/plan/scope.rs:157 UnitScope::globs (dead)
+## 86 scope by language  [raws:language a scope judges] multi=0 finds=0
+  crates/forge-model/src/plan/scope.rs:122 glue UnitScope::language :: 
+  spec/04.6 spec  :: 
+  spec local 04.6 :: 
+## 87 scope pattern in a unit  [raws:] multi=0 finds=0
+  crates/forge-model/src/plan/scope.rs:38 owner ScopeEntry::of :: 
+  crates/forge-model/src/plan/scope.rs:22 local ScopeEntry :: 
+## 88 semver range  [raws:version range of a text] multi=0 finds=0
+  crates/forge-core/src/version.rs:103 owner VersionRange::parse :: 
+  crates/forge-core/src/version.rs:146 delegate VersionRange::deserialize :: 
+  crates/forge-core/src/version.rs:96 owner VersionRange :: 
+## 89 semver version  [raws:semver version of a text] multi=0 finds=0
+  crates/forge-core/src/version.rs:27 owner Version::parse :: 
+  crates/forge-core/src/version.rs:73 delegate Version::deserialize :: 
+  crates/forge-core/src/version.rs:23 owner Version :: 
+## 90 sites an atom is allowed at  [raws:condition sites | condition sites and the atoms each allows | sites the rules atom is allowed at] multi=1 finds=9
+  crates/forge-packs/src/model/condition.rs:396   :: [multi] crates/forge-packs/src/model/condition.rs:396,458
+## 91 state of a pack  [raws:a pack's state | every pack's state | state of one pack] multi=0 finds=2
+  crates/forge-model/src/activation.rs:84 dead Activation::state :: no caller in crates/ / no caller in crates/
+  crates/forge-model/src/activation.rs:89 glue Activation::states :: 
+  crates/forge-model/src/activation.rs:120 owner Activator::decide :: 
+  crates/forge-model/src/activation.rs:46 owner PackState :: 
+## 92 state of an enforcement in a unit  [raws:an enforcement's state in a unit] multi=0 finds=0
+  crates/forge-model/src/plan.rs:741 owner Placer::effect :: switched-off codes rescanned from catalog packs + is_active per enforcement, beside the plan's tool_off list
+  crates/forge-model/src/plan.rs:176 owner Effect :: 
+## 93 text of a repository file  [raws:text of a file read once per command | text of a repository file by repository path | text of a repository file, traced] multi=0 finds=4
+  crates/forge-apply/src/actual.rs:69 delegate Actual::read_rel :: Delegates to text(); an invalid path or an unreadable/non-UTF-8 file reads as absent. pub, used only in crate (tools.rs:237, propose.rs:29).
+  crates/forge-model/src/files.rs:107 owner RepoFiles::text :: no size limit (first_line has CONTENT_LIMIT)
+  crates/forge-model/src/files.rs:186 owner RepoFiles::read_text :: 
+## 94 the one condition evaluator  [raws:The one condition evaluator: Kleene logic over Truth, each evaluation recorded as a Verdict whose Reason tree says, for ] multi=0 finds=0
+  crates/forge-model/src/eval.rs:1 owner  :: module, 431 lines (c14 module map)
+  crates/forge-model/src/eval.rs:253 owner Judge :: INV2 Condition::eval owner / INV2 Condition::eval owner
+## 95 this machine  [raws:port: what run atoms read on this machine | this machine for run-time conditions | this machine with units' environments] multi=0 finds=0
+  crates/forge-app/src/wiring.rs:338 glue machine :: 
+  crates/forge-app/src/wiring.rs:343 owner WithEnvironments :: 
+  crates/forge-model/src/ports.rs:167 glue ThisMachine::new :: 
+  crates/forge-model/src/ports.rs:143 owner Machine :: 
+  crates/forge-model/src/ports.rs:160 owner ThisMachine :: read_local uses std::fs (INV3) / read_local uses std::fs (INV3)
+## 96 three-valued truth of a condition  [raws:three-valued truth] multi=0 finds=0
+  crates/forge-model/src/eval.rs:26 owner Truth :: 
+  spec/03.4 spec  :: Kleene
+  spec local 03.4 :: Kleene
+## 97 time a condition is judged at  [raws:condition time as a type | latest eval time of a condition kind (trait) | latest eval time: plan | latest eval time: run | latest time a condition is judged at | latest time a condition tree is judged at | moment a judge judges at | plan-time marker | run-time marker | seal of condition time types |] multi=0 finds=7
+   local,owner crates/forge-packs/src/model/condition.rs:36 LATEST,crates/f :: priv const / priv const / priv const
+  crates/forge-model/src/eval.rs:278 dead Judge::moment :: no caller in crates/ / no caller in crates/
+  crates/forge-model/src/eval.rs:221 owner Moment :: 
+  crates/forge-packs/src/model/condition.rs:88 delegate Condition::time :: delegates to Node::time / delegates to Node::time
+  crates/forge-packs/src/model/condition.rs:141 owner Node::time :: max of atom times, empty -> Plan / max of atom times, empty -> Plan
+  crates/forge-packs/src/model/condition.rs:303 owner Atom::time :: catch-all `_ => EvalTime::Plan`: a new run-time atom kind is silently plan-time
+  crates/forge-packs/src/model/condition.rs:434 owner Site::time :: exhaustive table / exhaustive table
+  crates/forge-packs/src/model/condition.rs:22 owner EvalTime :: 
+  crates/forge-packs/src/model/condition.rs:30 local Sealed (time) :: 
+  crates/forge-packs/src/model/condition.rs:34 owner Time :: 
+  crates/forge-packs/src/model/condition.rs:41 owner Plan :: 
+  crates/forge-packs/src/model/condition.rs:45 owner Run :: 
+## 98 tool enforcement in effect  [raws:tool enforcement in effect / not in effect] multi=1 finds=0
+  spec/04.47 spec  :: 
+  spec local 04.47 :: 
+  spec/04-rules-and-policies.md:177   :: [multi] spec/04-rules-and-policies.md:177 (04.47)
+  spec/04-rules-and-policies.md:365   :: [multi] spec/04-rules-and-policies.md:365 (04.86)
+## 99 truth and observation of an atom  [raws:What each atom observes: the project's files and dependencies, the plan state, the facts and, at run time, the machine] multi=0 finds=0
+  crates/forge-model/src/eval/atoms.rs:1 owner  :: module, 259 lines (c14 module map)
+  crates/forge-model/src/eval/atoms.rs:50 owner Judge::atom :: Environment atom at run time is Unknown while the machine answers None / Environment atom at run time is Unknown while the machine answers None
+## 100 unit  [raws:a unit | one unit] multi=0 finds=0
+  crates/forge-model/src/units.rs:108 glue Units::get :: 
+  crates/forge-model/src/units.rs:46 owner Unit :: 
+## 101 unit directory  [raws:absolute directory of a unit | directory of a unit view | unit directory as resolution sees it | unit directory in the tree] multi=1 finds=1
+  crates/forge-tools/src/unit.rs:53 owner unit.rs:53 dir :: impl FactsUnit
+  crates/forge-app/src/wiring.rs:95 local FactsUnit::dir :: 
+  crates/forge-check/src/exec/mod.rs:126 owner Exec::unit_dir :: [multi] crates/forge-check/src/exec/mod.rs:126 Exec::unit_dir
+  crates/forge-model/src/units.rs:60 glue Unit::dir :: 
+  crates/forge-sdk/src/action.rs:323 owner UnitRequest::unit_dir :: forge-check copy avoids the trailing separator root.join("") gives / forge-check copy avoids the trailing separator root.join("") gives / [multi] crates/forge-sdk/src/action.rs:323 UnitRequest::unit_dir
+  p05.jsonl:224   :: 
+## 102 unit holding a path  [raws:unit at a directory | unit holding a directory | unit holding a path (deepest) | unit holding a repository path | unit of a directory, else the root | unit of a setup's directory | unit view at a directory | whether a path is in the unit] multi=1 finds=14
+  crates/forge-app/src/catalogue.rs:46 delegate Here::unit_of_dir :: of_path(dir+'/'): deepest containing unit; owning/at give exact-dir-else-root / of_path(dir+'/'): deepest containing unit; owning/at give exact-dir-else-root / [multi] crates/forge-app/src/catalogue.rs:46 Here::unit_of_dir (delegate: of_path(dir+'/'))
+  crates/forge-app/src/pipeline.rs:246 delegate AppSetupRunner::unit :: [multi] crates/forge-app/src/pipeline.rs:246 AppSetupRunner::unit (delegate to owning)
+  crates/forge-app/src/wiring.rs:232 copy FactsUnits::at :: exact dir else root (silent); pub though crate-only / exact dir else root (silent); pub though crate-only / [multi] crates/forge-app/src/wiring.rs:232 FactsUnits::at (copy of owning, silent root fallback)
+  crates/forge-app/src/wiring.rs:238 delegate FactsUnits::unit :: 
+  crates/forge-app/src/hook/cache.rs:47 copy Placed::covers :: prefix test over the placement's dirs, not the deepest unit: a path in a nested unit outside the placement is covered / prefix test over the placement's dirs, not the deepest unit: a path in a nested unit outside the placement is covered / [multi] crates/forge
+  crates/forge-check/src/exec/keys/tree.rs:97 copy Tree::in_unit :: prefix test only: a file of a nested unit counts as in the outer unit (of_path says the nested one) / prefix test only: a file of a nested unit counts as in the outer unit (of_path says the nested one) / [multi] crates/forge-check/src/exec/keys/tree.rs:97 Tree
+  crates/forge-check/src/exec/mod.rs:292 copy SharedRun::owner :: same deepest-prefix rule; adds 'apart' units / same deepest-prefix rule; adds 'apart' units / [multi] crates/forge-check/src/exec/mod.rs:292 SharedRun::owner (copy, adds apart units)
+  crates/forge-model/src/units.rs:119 owner Units::of_path :: of_path("pkg") (pkg a unit dir) = root; Launches::unit_of("pkg") and SharedRun::owner("pkg") = pkg / of_path("pkg") (pkg a unit dir) = root; Launches::unit_of("pkg") and SharedRun::owner("pkg") = pkg / [multi] crates/forge-model/src/units.rs:119 Units::of_path
+  crates/forge-model/src/units.rs:133 copy Units::owning :: owning("pkg/src") = root, while unit_of_dir/unit_of give pkg; forge-app exec.rs:81 passes the cwd / owning("pkg/src") = root, while unit_of_dir/unit_of give pkg; forge-app exec.rs:81 passes the cwd / [multi] crates/forge-model/src/units.rs:133 Units::owning (e
+  crates/forge-tools/src/launch.rs:172 copy Launches::unit_of :: path equal to a unit dir ('packages/a') is that unit here and in SharedRun::owner; Units::of_path gives the root / path equal to a unit dir ('packages/a') is that unit here and in SharedRun::owner; Units::of_path gives the root / [multi] crates/forge-tools/src
+  crates/forge-model/src/units.rs:128 owner Units::of_dir :: [multi] crates/forge-model/src/units.rs:128 Units::of_dir (exact dir)
+  crates/forge-model/src/units.rs:138 dead Units::parent :: no caller in crates/ / [multi] crates/forge-model/src/units.rs:138 Units::parent (dead)
+  crates/forge-app/src/exec.rs:81   :: [multi] crates/forge-app/src/exec.rs:81 make (uses owning for a cwd)
+  crates/forge-check/src/run/steps.rs:151   :: [multi] crates/forge-check/src/run/steps.rs:151 Check::share_runs (own 'under' predicate)
+  crates/forge-check/src/run/jobs.rs:247   :: [multi] crates/forge-check/src/run/jobs.rs:247 run_mode in_unit (of_path == owning(unit_dir))
+## 103 unit id  [raws:a unit id] multi=0 finds=0
+  crates/forge-model/src/units.rs:55 glue Unit::id :: 
+  crates/forge-model/src/units.rs:17 owner UnitId :: 
+## 104 unit kind  [raws:kind of unit an atom holds in | what a unit is | whether a unit is of a kind] multi=0 finds=2
+  crates/forge-model/src/eval/atoms.rs:236 owner unit_is :: line 234 'Whether something was found.' belongs to found() / line 234 'Whether something was found.' belongs to found()
+  crates/forge-model/src/units.rs:65 glue Unit::kind :: 
+  crates/forge-model/src/units.rs:31 owner UnitKind :: 
+  crates/forge-packs/src/model/values.rs:152 owner UnitIs :: 
+## 105 units of a repository  [raws:Units: the repository's root and its workspace packages, each with its project root and its own files; and Where, the un | every unit as forge-tools sees them] multi=0 finds=2
+  crates/forge-model/src/units.rs:1 owner  :: module, 354 lines (c14 module map)
+  crates/forge-app/src/wiring.rs:132 owner FactsUnits :: pub though crate-only; doc says forge-cli hands it the session (it does not) / pub though crate-only; doc says forge-cli hands it the session (it does not)
+  crates/forge-model/src/units.rs:156 owner Units::discover :: unit-relative path by slicing, as EffectiveRole::matches / unit-relative path by slicing, as EffectiveRole::matches
+  spec/03.19 spec  :: 
+  spec local 03.19 :: 
+## 106 units of a where  [raws:directories of a where | unit directories of a placement | units where an item is active as unit directories | where an item is active, as unit dirs | whether a unit is in a where] multi=1 finds=0
+  crates/forge-app/src/hook/cache.rs:39 delegate Placed::of :: Where -> Placed via Where::dirs / Where -> Placed via Where::dirs
+  crates/forge-app/src/hook/cache.rs:31 copy Placed :: Where flattened; loses nested-unit exclusion / Where flattened; loses nested-unit exclusion / [multi] crates/forge-app/src/hook/cache.rs:31 Placed + :39 Placed::of (flattened Where)
+  crates/forge-model/src/units.rs:315 owner Where::contains :: 
+  crates/forge-model/src/units.rs:343 owner Where::units :: 
+  crates/forge-model/src/units.rs:348 owner Where::dirs :: [multi] crates/forge-model/src/units.rs:348 Where::dirs (owner)
+## 107 units where a condition places something  [raws:units an item applies in from its condition | units where a condition is not false | units where a condition places something under its parent] multi=1 finds=5
+  crates/forge-model/src/activation.rs:156 copy Activator::by_condition :: uses holding() (true only); Placer::place uses not_false() (unknown counts): a pack when Unknown at plan time is inactive, an item with the same when is active / uses holding() (true only); Placer::place uses not_false() (unknown counts): a pack when Unknown a
+  crates/forge-model/src/eval.rs:405 owner PerUnit::not_false :: spreads only when the root is True; returns Units holding ROOT otherwise, against Where's doc / spreads only when the root is True; returns Units holding ROOT otherwise, against Where's doc / [multi] crates/forge-model/src/eval.rs:405 PerUnit::not_false / :415
+  spec/03.3 spec  :: root-unit-means-every-unit, except `unit` and `facts` atoms; same rule restated in 02.9/02.10 without the exceptions
+  spec local 03.3 :: root-unit-means-every-unit, except `unit` and `facts` atoms; same rule restated in 02.9/02.10 without the exceptions
+  crates/forge-model/src/plan.rs:641 owner Placer::place :: same judged-units + eval_units + intersect shape as Activator::by_condition, with not_false instead of holding / [multi] crates/forge-model/src/plan.rs:641 Placer::place (not_false)
+  crates/forge-model/src/units.rs:304 owner Where::of_units :: [multi] crates/forge-model/src/units.rs:304 Where::of_units
+## 108 units where a tool is outside its span  [raws:a unit's tool version outside the span | placement less units where a tool is outside its span | span miss of a tool in a unit] multi=1 finds=2
+  crates/forge-model/src/plan.rs:817 owner within_spans :: its doc sits above configured_tools; tail repeated in within_codes / its doc sits above configured_tools; tail repeated in within_codes / [multi] crates/forge-model/src/plan.rs:817 within_spans
+  crates/forge-model/src/plan.rs:141 owner SpanMiss :: 
+  crates/forge-model/src/plan.rs:868 owner within_codes :: minus/inactive tail copied from within_spans / [multi] crates/forge-model/src/plan.rs:868 within_codes (tail copied)
+  crates/forge-model/src/plan.rs:834   :: [multi] crates/forge-model/src/plan.rs:834 outside_span
+  crates/forge-model/src/plan.rs:928   :: [multi] crates/forge-model/src/plan.rs:928 from_on (range built as text and parsed; also migrations.rs:106, python/mod.rs:130)
+## 109 value a config part's source gives  [raws:A config part's sources and values: the file a part reads, and the items each of its values takes from it | a source as read] multi=0 finds=0
+  crates/forge-model/src/roles/source.rs:1 owner  :: module, 126 lines (c14 module map)
+  crates/forge-model/src/roles/source.rs:18 owner read_source :: 
+  crates/forge-model/src/roles/source.rs:12 local Doc :: 
+## 110 value of a fact in a unit  [raws:a fact of the unit | a fact's value in a unit | fact value at a moment | repo fact value of a unit] multi=0 finds=2
+  crates/forge-check/src/exec/files.rs:146 local Tree::fact :: 
+  crates/forge-model/src/eval.rs:339 owner Judge::fact :: machine-vs-repo fact decided from decl.time here and again in repo_fact
+  crates/forge-model/src/facts.rs:302 owner ProjectFacts::repo_fact :: 
+  crates/forge-model/src/facts.rs:64 owner FactValue :: 
+  spec/03.30 spec  :: first holding signal by rank else otherwise
+  spec local 03.30 :: first holding signal by rank else otherwise
+## 111 values a fact can take  [raws:facts atom with values the fact can take] multi=1 finds=2
+  crates/forge-packs/src/load/cond.rs:289 owner fact_atom :: 03.8 / 03.8
+  crates/forge-packs/src/model/ecosystem.rs:66 owner Fact::values :: loader FactSeen::see recomputes otherwise+signal values from wire for the same answer / loader FactSeen::see recomputes otherwise+signal values from wire for the same answer / [multi] crates/forge-packs/src/model/ecosystem.rs:66 Fact::values (owner)
+  crates/forge-packs/src/load/eco.rs:54 copy  :: [multi] crates/forge-packs/src/load/eco.rs:54 FactSeen::see values (copy on wire)
+## 112 vendored directories  [raws:vendored directories set | whether a directory is vendored] multi=0 finds=0
+  crates/forge-model/src/facts.rs:333 owner vendored_dirs :: path-under-directory test inlined (also roles/parts.rs:109, units.rs:192) / path-under-directory test inlined (also roles/parts.rs:109, units.rs:192)
+  crates/forge-model/src/files.rs:91 glue RepoFiles::vendored :: 
+  crates/forge-model/src/files.rs:95 glue RepoFiles::set_vendored :: 
+  crates/forge-model/src/files.rs:100 glue RepoFiles::is_vendored :: 
+## 113 verdict of a condition in a unit  [raws:Kleene evaluation of a condition node | a condition is judged per unit | a condition's verdicts per unit | each unit's verdict | verdict in one unit | verdict of an item's condition in a unit | verdicts of a condition per unit and whether root holding spreads] multi=1 finds=2
+  crates/forge-model/src/eval.rs:283 owner Judge::eval :: Condition::eval owner (INV2) / Condition::eval owner (INV2)
+  crates/forge-model/src/eval.rs:289 owner Judge::eval_units :: doc says only a unit atom stops spreading; code also stops on fact atoms / doc says only a unit atom stops spreading; code also stops on fact atoms
+  crates/forge-model/src/eval.rs:299 owner Judge::node :: 
+  crates/forge-model/src/eval.rs:399 glue PerUnit::verdicts :: 
+  crates/forge-model/src/eval.rs:422 glue PerUnit::of :: 
+  crates/forge-model/src/plan.rs:91 local Placement::verdict :: 
+  crates/forge-model/src/eval.rs:391 owner PerUnit :: 
+  crates/forge-tests/tests/forge/s02_packs/activation.rs:68   :: [multi] crates/forge-tests/tests/forge/s02_packs/activation.rs:68 test s02_9
+  crates/forge-tests/tests/forge/s03_conditions/conditions.rs:42   :: [multi] crates/forge-tests/tests/forge/s03_conditions/conditions.rs:42 test s03_3
+## 114 version coerced from a text  [raws:] multi=1 finds=2
+  crates/forge-core/src/version.rs:33 owner Version::coerce :: versions.rs full_version reads v?N[.N[.N]] with 9999 for missing parts; packs versions accepts dotted then coerces / versions.rs full_version reads v?N[.N[.N]] with 9999 for missing parts; packs versions accepts dotted then coerces / [multi] crates/forge-core/
+  crates/forge-core/src/version.rs:160 copy compare_dotted :: second ordering beside Version::coerce+cmp: "v1.2" vs "1.0" is Less here (v1 reads 0), Greater by coerce / [multi] crates/forge-core/src/version.rs:160 compare_dotted (second ordering of version texts)
+  crates/forge-sdk/src/version.rs:22   :: [multi] crates/forge-sdk/src/version.rs:22 DepVersion::coerce (exact first, else coerce)
+  crates/forge-packs/src/load/support/versions.rs:15   :: [multi] crates/forge-packs/src/load/support/versions.rs:15 version (exact, else coerce only all-digit dotted)
+  crates/forge-check/src/exec/keys/ops/versions.rs:65   :: [multi] crates/forge-check/src/exec/keys/ops/versions.rs:65 full_version (regex, missing parts 9999)
+  crates/forge-app/src/apply/ask.rs:23   :: [multi] crates/forge-app/src/apply/ask.rs:23 first_version (needs three parts)
+## 115 version range from bounds  [raws:version range of a migration bound] multi=1 finds=7
+  crates/forge-model/src/plan.rs:933 copy from_on :: built as text and re-parsed; a parse failure gives no miss, silently / [multi] crates/forge-model/src/plan.rs:933 copy (from_on)
+  crates/forge-packs/src/load/migrations.rs:47 local range :: parse failure becomes None = any version, widening the migration's when to every version
+  crates/forge-packs/src/load/migrations.rs:106   :: [multi] crates/forge-packs/src/load/migrations.rs:106 copy
+  crates/forge-ecosystems/src/python/mod.rs:130   :: [multi] crates/forge-ecosystems/src/python/mod.rs:130 copy
+## 116 versions a project root's locks resolve  [raws:entries of one lock | locks a unit's versions come from] multi=0 finds=0
+  crates/forge-model/src/deps.rs:219 owner DepReader::locked :: 
+  crates/forge-model/src/deps.rs:241 owner DepReader::lock_entries :: 
+  crates/forge-model/src/deps.rs:133 local Resolved :: tuple (lock path, version) as strings / tuple (lock path, version) as strings
+  spec/03.23 spec  :: project root's locks
+  spec local 03.23 :: project root's locks
+## 117 what a job of a unit is handed  [raws:What a job of a unit is handed: its listing, facts, roles, settings and dependencies, when its rule reads them | data a unit's job is handed] multi=1 finds=6
+  crates/forge-check/src/run/unit_data.rs:1 owner  :: module, 138 lines (c14 module map)
+  crates/forge-check/src/run/unit_data.rs:16 owner Check::unit_data :: setup extension request rebuilds roles, facts, dependencies, active rules/packs inline / setup extension request rebuilds roles, facts, dependencies, active rules/packs inline / [multi] crates/forge-check/src/run/unit_data.rs:16 Check::unit_data
+  crates/forge-check/src/run/plan.rs:22 owner Check::prepare :: active_rules/active_packs per unit also built in setup extension request; active_rules here filtered by --rules/advice/scratch/gate / [multi] crates/forge-check/src/run/plan.rs:22 Check::prepare (active_rules/active_packs)
+  crates/forge-check/src/run/unit_data.rs:49 copy Check::dependencies :: identical map built in forge-app setup extension / [multi] crates/forge-check/src/run/unit_data.rs:49 Check::dependencies
+  crates/forge-check/src/run/unit_data.rs:68 copy Check::unit_listing :: known-facts map copied 3x; '_ => None' catch-all where FactValue has one other variant / [multi] crates/forge-check/src/run/unit_data.rs:68 Check::unit_listing (known facts, `_ => None`)
+  crates/forge-app/src/pipeline.rs:299   :: [multi] crates/forge-app/src/pipeline.rs:299 AppSetupRunner::extension (roles, facts, deps, active rules/packs inline)
+  crates/forge-app/src/hook/cache.rs:218   :: [multi] crates/forge-app/src/hook/cache.rs:218 SessionPlan::of root_facts (known facts again)
+## 118 what was read and could not be used  [raws:something read that could not be used] multi=0 finds=4
+  crates/forge-model/src/facts.rs:235 dead ProjectFacts::notes :: no caller: FactNotes (unparsable manifest outside the strict root, refused lock) are said nowhere / no caller: FactNotes (unparsable manifest outside the strict root, refused lock) are said nowhere
+  crates/forge-model/src/deps.rs:125 dead FactNote :: collected but ProjectFacts::notes has no caller: never shown / collected but ProjectFacts::notes has no caller: never shown
+## 119 where a pack is active  [raws:Activation: where each pack is active and why, computed once | activation being computed | activation of a plan | active packs with their units | units where a pack is active | where each pack is active] multi=0 finds=2
+   local  :: 
+  crates/forge-model/src/activation.rs:1 owner  :: module, 205 lines (c14 module map)
+  crates/forge-model/src/activation.rs:68 owner Activation::compute :: Activation owner (INV2) / Activation owner (INV2)
+  crates/forge-model/src/activation.rs:94 glue Activation::at :: 
+  crates/forge-model/src/activation.rs:104 glue Activation::active :: same map cloned into PlanState.packs by Plan::build / same map cloned into PlanState.packs by Plan::build
+  crates/forge-model/src/plan.rs:510 glue Plan::activation :: 
+  crates/forge-model/src/activation.rs:60 owner Activation :: active map duplicated in PlanState.packs (cloned) / active map duplicated in PlanState.packs (cloned)
+  crates/forge-model/src/activation.rs:110 local Activator :: 
+## 120 where an item applies  [raws:placement of an item | units where an item is active] multi=0 finds=0
+  crates/forge-model/src/plan.rs:77 glue Placement::at :: 
+  crates/forge-model/src/plan.rs:641 owner Placer::place :: same judged-units + eval_units + intersect shape as Activator::by_condition, with not_false instead of holding
+  crates/forge-model/src/plan.rs:61 owner Placement :: 
+## 121 where something applies  [raws:units something applies in | where from the units a condition held in] multi=0 finds=4
+  crates/forge-model/src/units.rs:304 owner Where::of_units :: 
+  crates/forge-model/src/units.rs:294 owner Where :: Everywhere and Units(all units) both say every unit; intersect keeps the second (DR5) / Everywhere and Units(all units) both say every unit; intersect keeps the second (DR5)
+## 122 whether --rules takes a rule  [raws:] multi=1 finds=2
+  crates/forge-check/src/run/plan.rs:71 owner Check::selected :: only.is_none_or(contains) also written in forge-app check for type units / only.is_none_or(contains) also written in forge-app check for type units / [multi] crates/forge-check/src/run/plan.rs:71 Check::selected
+  crates/forge-app/src/check.rs:93   :: [multi] crates/forge-app/src/check.rs:93 (same predicate for type units)
+## 123 whether a YAML file is a Kubernetes manifest  [raws:] multi=2 finds=3
+  crates/forge-extensions/src/kubernetes/manifests.rs:83 copy is_manifest :: any first doc with top-level apiVersion+kind; the pack's when excludes Backstage/Tekton/Argo by kind/group list / any first doc with top-level apiVersion+kind; the pack's when excludes Backstage/Tekton/Argo by kind/group list / [multi] crates/forge-extensions/
+  packs/kubernetes/pack.yaml:2   :: [multi] packs/kubernetes/pack.yaml:2 when / [multi] packs/kubernetes/pack.yaml:2-7
+## 124 whether a changed file's change counts  [raws:whether a changed file's change counts (compare)] multi=1 finds=2
+  crates/forge-check/src/exec/files/sets.rs:221 owner Sel::differs :: [multi] crates/forge-check/src/exec/files/sets.rs:221 Sel::differs
+  crates/forge-check/src/exec/files/immutable.rs:12   :: [multi] crates/forge-check/src/exec/files/immutable.rs:12 same closure
+## 125 whether a deferred condition holds on this machine  [raws:] multi=1 finds=2
+  crates/forge-check/src/run/plan.rs:151   :: [multi] crates/forge-check/src/run/plan.rs:151 gate
+  crates/forge-app/src/report/sources/rules.rs:222   :: [multi] crates/forge-app/src/report/sources/rules.rs:222/259 not_applicable
+  crates/forge-app/src/report/sources/rules.rs:172   :: [multi] crates/forge-app/src/report/sources/rules.rs:172 deferred
+## 126 whether a job is due  [raws:action, voice, files and due of a run enforcement | kind job not due without files] multi=1 finds=2
+  crates/forge-check/src/run/jobs.rs:234 owner Check::run_mode :: inline PhaseMode::AfterEdit branches; triggered matches every changed path, not only the unit's / inline PhaseMode::AfterEdit branches; triggered matches every changed path, not only the unit's / [multi] crates/forge-check/src/run/jobs.rs:234 run_mode (files, 
+  crates/forge-check/src/run/jobs.rs:365 owner KindJob::due_with :: not due when files empty even for Whole coverage; keys/files jobs only when a change / not due when files empty even for Whole coverage; keys/files jobs only when a change / [multi] crates/forge-check/src/run/jobs.rs:365 KindJob::due_with (no files)
+  crates/forge-check/src/run/jobs.rs:81 owner Check::fix_job :: earliest step via Step::ORDER position although Step derives Ord in the same order; due rule differs from due_with / [multi] crates/forge-check/src/run/jobs.rs:81 fix_job (no files and not whole)
+  crates/forge-check/src/run/jobs.rs:209 owner Check::files_job :: on_branch: bool for which change it judges / [multi] crates/forge-check/src/run/jobs.rs:209 files_job (no files AND change, or after-edit across files)
+  crates/forge-check/src/run/jobs.rs:296 owner keys_job :: not due when a change touches no file in scope / [multi] crates/forge-check/src/run/jobs.rs:296 keys_job (no files AND a change)
+## 127 whether a name is one of a source's manifests  [raws:whether a unit-relative name is one of a source's manifests] multi=1 finds=3
+  crates/forge-model/src/deps.rs:283 copy reads_file :: a literal source file matches any path with that base name (sub/package.json) while manifests() reads only <unit>/package.json; globs matched without reach / a literal source file matches any path with that base name (sub/package.json) while manifests() reads 
+  crates/forge-model/src/deps.rs:191 owner DepReader::manifests :: a source glob that does not compile reads nothing, silently (parts.rs notes it); glob compiled per unit at use / [multi] crates/forge-model/src/deps.rs:191 DepReader::manifests (literal read only at unit root; glob compiled per unit, failure -> nothing)
+## 128 whether a path has a role  [raws:role membership for a detached record (nothing known) | whether a file has a role | whether a file is of a declared role | whether a path has a role (guard) | whether a path has a role here | whether a path has a role, for a guard | whether a path is a file of a role] multi=0 finds=0
+  crates/forge-guard/src/context.rs:39 owner context.rs:39 has_role :: impls delegate to ProjectFacts::has_role (Around, CaseSurroundings); Detached false
+  crates/forge-app/src/hook/runtime/mod.rs:196 delegate Around::has_role :: facts failure -> false
+  crates/forge-app/src/pack/policy.rs:41 delegate CaseSurroundings::has_role :: 
+  crates/forge-check/src/exec/records.rs:135 local Detached::has_role :: 
+  crates/forge-extensions/src/support/mod.rs:206 local Call::in_role :: 
+  crates/forge-model/src/facts.rs:191 owner ProjectFacts::has_role :: index-else-match pattern repeated in is_marked
+  crates/forge-model/src/roles.rs:96 owner EffectiveRole::matches :: unit anchoring by slicing and format!("{dir}/{glob}") instead of Glob::anchored; include/exclude written again
+  crates/forge-model/src/roles/index.rs:104 glue RoleIndex::has :: 
+  crates/forge-guard/tests/guard.rs:85 test World::has_role :: test double: always false
+## 129 whether a path is a file of a marked role  [raws:whether a file has a marked role] multi=1 finds=2
+  crates/forge-model/src/facts.rs:324 owner ProjectFacts::is_marked :: [multi] crates/forge-model/src/facts.rs:324 ProjectFacts::is_marked (owner)
+  crates/forge-model/src/roles.rs:145 delegate Roles::is_marked :: [multi] crates/forge-model/src/roles.rs:145 Roles::is_marked (delegate for non-listed paths)
+  crates/forge-model/src/roles/index.rs:110 glue RoleIndex::is_marked :: 
+  crates/forge-model/src/facts.rs:191 owner ProjectFacts::has_role :: index-else-match pattern repeated in is_marked / [multi] crates/forge-model/src/facts.rs:191 ProjectFacts::has_role (same index-else-match shape)
+  crates/forge-check/src/functions/tests.rs:226 copy  :: [multi] crates/forge-check/src/functions/tests.rs:226 test_edits in_tests_role (copy: request roles OR the role's default globs r.files)
+  crates/forge-app/src/hook/runtime/mod.rs:312   :: [multi] crates/forge-app/src/hook/runtime/mod.rs:312 Live::test_edits (uses is_marked)
+## 130 whether a path is excluded from collection  [raws:whether a path is never collected after an edit] multi=0 finds=3
+  crates/forge-app/src/hook/decide/mod.rs:88 delegate mod.rs:88 excluded :: Live::excluded -> facts.is_marked(Excluded); caller post.rs:68
+  crates/forge-app/src/hook/runtime/mod.rs:459 delegate Live::excluded :: facts failure -> not excluded / facts failure -> not excluded
+## 131 whether a path matches a file-pattern list  [raws:whether a path matches a file-pattern list in a unit] multi=1 finds=4
+  crates/forge-check/src/run/jobs.rs:274 copy matches_patterns :: last match wins (others: include && !exclude); no files().reaches; path outside unit matched as repo path against unit-anchored globs / last match wins (others: include && !exclude); no files().reaches; path outside unit matched as repo path against unit-ancho
+  crates/forge-model/src/eval/atoms.rs:25 owner Judge::first_file :: include/exclude rule of Globs::is_match written again, with reach / [multi] crates/forge-model/src/eval/atoms.rs:25 Judge::first_file (re-written with reach)
+  crates/forge-model/src/roles.rs:96 owner EffectiveRole::matches :: unit anchoring by slicing and format!("{dir}/{glob}") instead of Glob::anchored; include/exclude written again / [multi] crates/forge-model/src/roles.rs:96 EffectiveRole::matches (re-written with unit anchoring by slicing)
+  crates/forge-core/src/glob.rs:224 owner  :: [multi] crates/forge-core/src/glob.rs:224 Globs::is_match (owner for globs)
+  crates/forge-model/src/plan/scope.rs:132   :: [multi] crates/forge-model/src/plan/scope.rs:132 UnitScope::contains (include/exclude re-written over ScopeEntry)
+  crates/forge-model/src/facts.rs:356   :: [multi] crates/forge-model/src/facts.rs:356 published (polarity ignored)
+## 132 whether a run-time condition holds in a unit  [raws:gate of a rule's jobs in a unit | whether a rule's deferred condition holds in a unit] multi=1 finds=3
+  crates/forge-tools/src/unit.rs:62 owner unit.rs:62 holds :: impl FactsUnit; caller resolve.rs:339 only (doc also names a reader's when)
+  crates/forge-app/src/wiring.rs:107 local FactsUnit::holds :: keyed by Debug text; an unprecomputed condition answers false / keyed by Debug text; an unprecomputed condition answers false / [multi] crates/forge-app/src/wiring.rs:107 FactsUnit::holds + :254 substitutes_hold (substitute run conditions keyed by Debug text)
+  crates/forge-check/src/run/plan.rs:151 delegate,owner gate :: Gate::Deferred judged by judge.eval (Condition owner) / Gate::Deferred judged by judge.eval (Condition owner) / [multi] crates/forge-check/src/run/plan.rs:151 gate (owner today)
+  crates/forge-app/src/report/sources/rules.rs:164 owner Sources::deferred :: re-judges deferred atoms at run / [multi] crates/forge-app/src/report/sources/rules.rs:164 Sources::deferred (re-judges deferred atoms)
+  crates/forge-app/src/report/sources/rules.rs:222   :: [multi] crates/forge-app/src/report/sources/rules.rs:222 Sources::not_applicable (re-judges Deferred && !holds)
+## 133 whether a unit depends on a package  [raws:packages a unit does not declare | unit's dependency on a named package] multi=1 finds=7
+  crates/forge-app/src/pipeline.rs:268 copy AppSetupRunner::missing_packages :: unit only; wiring::declared also looks at the project root / unit only; wiring::declared also looks at the project root / [multi] crates/forge-app/src/pipeline.rs:268 AppSetupRunner::missing_packages (copy, every ecosystem, unit only)
+  crates/forge-model/src/facts.rs:267 owner ProjectFacts::depends_on :: ecosystem passed as &str and parsed; unknown ecosystem: false, silently / ecosystem passed as &str and parsed; unknown ecosystem: false, silently / [multi] crates/forge-model/src/facts.rs:267 ProjectFacts::depends_on (owner, &str ecosystem)
+  crates/forge-model/src/plan.rs:923 copy dep_of :: same lookup as depends_on but returns the Dependency / same lookup as depends_on but returns the Dependency / [multi] crates/forge-model/src/plan.rs:923 dep_of (copy, returns Dependency)
+  crates/forge-app/src/wiring.rs:263 copy declared :: adds the project root's deps; missing_packages does not / [multi] crates/forge-app/src/wiring.rs:263 declared (copy, unit + project root)
+  crates/forge-model/src/eval/atoms.rs:135 copy Judge::named :: ecosystem lookup + normalise + get repeated at each site / [multi] crates/forge-model/src/eval/atoms.rs:135 Judge::named (copy per DepOf)
+  crates/forge-model/src/plan.rs:914 copy tool_dep :: wiring::declared also looks in the project root's deps; this looks only in the unit / [multi] crates/forge-model/src/plan.rs:914 tool_dep (copy over tool packages, unit only)
+  crates/forge-app/src/servers.rs:377 copy  :: [multi] crates/forge-app/src/servers.rs:377 ProjectServers::installed (copy of dep_of)
+  crates/forge-app/src/environments.rs:198 copy  :: [multi] crates/forge-app/src/environments.rs:198 Finder::holds_project (copy)
+  crates/forge-app/src/audit.rs:96 delegate  :: [multi] crates/forge-app/src/audit.rs:96 Auditor::applies (delegate)
+  crates/forge-extensions/src/support/mod.rs:288 delegate  :: [multi] crates/forge-extensions/src/support/mod.rs:288 Setup::depends_on (delegate over request data)
+## 134 whether a unit depends on a tool's package  [raws:tools whose package a unit declares | unit depends on one of a tool's packages in a range | unit's dependency on a tool's package | whether a unit declares a tool | whether a unit declares a tool's package] multi=0 finds=0
+  crates/forge-tools/src/unit.rs:59 owner unit.rs:59 declares :: impl FactsUnit (declared set); callers resolve.rs:479, 515
+  crates/forge-app/src/wiring.rs:103 local FactsUnit::declares :: 
+  crates/forge-app/src/wiring.rs:263 copy declared :: adds the project root's deps; missing_packages does not
+  crates/forge-model/src/plan.rs:914 copy tool_dep :: wiring::declared also looks in the project root's deps; this looks only in the unit
+  crates/forge-packs/src/load/migrations.rs:26 owner uses :: builds a Dep atom tree directly in the model (no wire) / builds a Dep atom tree directly in the model (no wire)
+## 135 whether a unit has an environment  [raws:whether a unit has an environment here | whether a unit has an environment of an ecosystem] multi=0 finds=0
+  crates/forge-app/src/wiring.rs:357 owner WithEnvironments::environment :: 
+  crates/forge-model/src/ports.rs:153 local Machine::environment :: default None: not known / default None: not known
+## 136 whether a unit publishes a library  [raws:application or library | unit publishes a library | whether a Python unit publishes a library | whether a pyproject names a published project | whether a unit publishes a Python library | whether a unit publishes a library to an ecosystem] multi=2 finds=5
+  crates/forge-extensions/src/python/condor.rs:334 copy library :: manage.py only at unit top; requires classifiers; pack: **/manage.py anywhere, published:pypi OR classifiers / manage.py only at unit top; requires classifiers; pack: **/manage.py anywhere, published:pypi OR classifiers / [multi] crates/forge-extensions/src/py
+  crates/forge-extensions/src/python/condor.rs:341 copy publishes :: see library() / see library() / [multi] crates/forge-extensions/src/python/condor.rs:341 publishes (copy) / [multi] crates/forge-extensions/src/python/condor.rs:341 (publishes)
+  crates/forge-extensions/src/python/condor.rs:73 copy Use :: 
+  crates/forge-model/src/facts.rs:279 owner ProjectFacts::library :: [multi] crates/forge-model/src/facts.rs:279 ProjectFacts::library (owner) / [multi] crates/forge-model/src/facts.rs:279
+  spec/03.37 spec  :: 
+  spec local 03.37 :: 
+  packs/python/ecosystem.yaml:100   :: [multi] packs/python/ecosystem.yaml:100 libraries entry (pack data)
+  packs/python/ecosystem.yaml:97   :: [multi] packs/python/ecosystem.yaml:97-120
+  packs/python/library/pack.yaml:3   :: [multi] packs/python/library/pack.yaml:3
+## 137 whether an atom may be written at a site  [raws:atom allowed at its site and time | run atom at a plan-time site rejected | whether an atom kind may be written at a site] multi=0 finds=0
+  crates/forge-packs/src/load/cond.rs:175 delegate push :: uses Site::allows and Atom::time (owners) / uses Site::allows and Atom::time (owners)
+  crates/forge-packs/src/model/condition.rs:455 owner Site::allows :: `_ => true` catch-all; Atom::Rules doc says setup sites only but Norm is allowed / `_ => true` catch-all; Atom::Rules doc says setup sites only but Norm is allowed
+  spec/03.6 spec  :: load check
+  spec local 03.6 :: load check
+## 138 whether an enforcement is in effect in a unit  [raws:whether an enforcement is in effect here] multi=1 finds=2
+  crates/forge-model/src/plan.rs:201 owner EnforcementHere::in_effect :: [multi] crates/forge-model/src/plan.rs:201 EnforcementHere::in_effect (owner)
+  crates/forge-app/src/hook/runtime/mod.rs:328   :: [multi] crates/forge-app/src/hook/runtime/mod.rs:328 Live::test_edits (inline !matches!(NotInEffect))
+  crates/forge-check/src/run/added.rs:39   :: [multi] crates/forge-check/src/run/added.rs:39 Check::format_filters (reads pr.rule.enforce, ignores effect, gate and --rules)
+  crates/forge-packs/src/model/items.rs:519 dead  :: [multi] crates/forge-packs/src/model/items.rs:519 Enforcement::needs (dead: 04.86 needs-not-installed never decided)
+## 139 whether an enforcement reads unit data  [raws:whether a rule reads unit data] multi=0 finds=0
+  crates/forge-check/src/run/unit_data.rs:135 owner needs_unit_data :: non-tool action or reads_unit_data / non-tool action or reads_unit_data
+  crates/forge-packs/src/model/items.rs:545 owner Enforcement::reads_unit_data :: 
+## 140 whether an item is active somewhere  [raws:] multi=1 finds=2
+  crates/forge-model/src/plan.rs:265 copy PlannedRule::is_active :: identical body in PlannedPolicy::is_active / identical body in PlannedPolicy::is_active / [multi] crates/forge-model/src/plan.rs:265 PlannedRule::is_active
+  crates/forge-model/src/plan.rs:289 copy PlannedPolicy::is_active :: identical body in PlannedRule::is_active / identical body in PlannedRule::is_active / [multi] crates/forge-model/src/plan.rs:289 PlannedPolicy::is_active (identical body)
+  crates/forge-apply/src/desired/meta.rs:21   :: [multi] crates/forge-apply/src/desired/meta.rs:21 placement.at().is_some()
+  crates/forge-apply/src/desired/mod.rs:262   :: [multi] crates/forge-apply/src/desired/mod.rs:262, :311 placement.at().is_some()
+  crates/forge-app/src/report/sources/mod.rs:146   :: [multi] crates/forge-app/src/report/sources/mod.rs:146 Sources::decided (mixes is_active and placement.at())
+  crates/forge-app/src/hook/cache.rs:205   :: [multi] crates/forge-app/src/hook/cache.rs:205 SessionPlan::of (Audience::Nobody re-filtered; plan already empties units)
+## 141 whether scratch files are judged  [raws:outside and scratch files judged | whether a rule judges scratch files] multi=0 finds=2
+  crates/forge-model/src/plan/scope.rs:127 dead UnitScope::scratch :: no caller in crates/ / no caller in crates/
+  crates/forge-packs/src/model/items.rs:138 owner Scratch :: 
+  spec/09.60 spec  :: 
+## 142 whether the project configures a tool  [raws:Where the project configures a tool and how Forge's settings reach it | every tool configured | every tool configured by the project | jscpd activation | port: whether a tool is configured for a unit | tool table answers to the plan | tool table's answer to configured | tools-configured answer | uni] multi=2 finds=7
+  crates/forge-model/src/ports.rs:122 owner ports.rs:122 configured :: impls EveryToolConfigured, wiring ToolsConfigured, planning ToolsConfigured; forge-check Tools::configured answers differently and is never called
+  crates/forge-model/src/ports.rs:125 owner ports.rs:125 project_configures :: caller plan.rs:794
+  crates/forge-check/src/tools.rs:31 dead tools.rs:31 configured :: no caller anywhere; unknown tool answers false where the plan's ToolConfigs answers true
+  crates/forge-packs/src/model/tool_config.rs:1 owner  :: module, 201 lines (c14 module map)
+  crates/forge-app/src/wiring.rs:371 copy ToolsConfigured::new :: hook has its own ToolsConfigured with 'asked' / hook has its own ToolsConfigured with 'asked'
+  crates/forge-app/src/wiring.rs:377 copy ToolsConfigured::configured :: same body minus recording / same body minus recording / [multi] crates/forge-app/src/wiring.rs:377 owner (configured)
+  crates/forge-app/src/wiring.rs:381 copy ToolsConfigured::project_configures :: identical body / identical body / [multi] crates/forge-app/src/wiring.rs:381 owner (project_configures)
+  crates/forge-app/src/wiring.rs:364 copy ToolsConfigured :: hook planning defines its own struct of the same name / [multi] crates/forge-app/src/wiring.rs:364 owner
+  crates/forge-app/src/hook/runtime/planning.rs:252 copy ToolsConfigured::configured :: same answer, plus records it / [multi] crates/forge-app/src/hook/runtime/planning.rs:252 copy (configured + recording)
+  crates/forge-app/src/hook/runtime/planning.rs:264 copy ToolsConfigured::project_configures :: identical / [multi] crates/forge-app/src/hook/runtime/planning.rs:264 copy (project_configures, identical)
+  crates/forge-app/src/hook/runtime/planning.rs:244 copy ToolsConfigured :: same type name and answers as wiring::ToolsConfigured / [multi] crates/forge-app/src/hook/runtime/planning.rs:244 copy
+  crates/forge-check/src/tools.rs:104 delegate ToolBench::configured :: forge_tools::config::configured / [multi] crates/forge-check/src/tools.rs:104 delegate (ToolBench::configured)
+  crates/forge-model/src/plan.rs:775 owner configured_tools :: lines 772-773 are within_spans' doc, left above this function / lines 772-773 are within_spans' doc, left above this function
+  crates/forge-model/src/ports.rs:133 local EveryToolConfigured::configured :: 
+  crates/forge-model/src/ports.rs:137 local EveryToolConfigured::project_configures :: 
+  crates/forge-model/src/ports.rs:120 owner ToolConfigs :: 
+  crates/forge-model/src/ports.rs:130 owner EveryToolConfigured :: 
+  crates/forge-tools/src/config/mod.rs:113 owner configured :: 
+  crates/forge-tools/src/config/mod.rs:124 owner project_configures :: 
+  packs/code/jscpd/pack.yaml:2   :: [multi] packs/code/jscpd/pack.yaml:2
+  packs/code/jscpd/tools/jscpd.yaml:14   :: [multi] packs/code/jscpd/tools/jscpd.yaml:14
+## 143 why a fact has its value  [raws:whose value a fact is] multi=0 finds=0
+  crates/forge-model/src/facts.rs:55 glue FactCause::origin :: 
+  crates/forge-model/src/facts.rs:25 owner FactOrigin :: 
+  crates/forge-model/src/facts.rs:34 owner FactCause :: 
+## 144 why a pack is active  [raws:why an active pack is active] multi=0 finds=0
+  crates/forge-app/src/report/sources/mod.rs:287 owner active_reasons :: also apply tour's
+  crates/forge-model/src/activation.rs:18 owner Cause :: 
+## 145 why project facts could not be read  [raws:forge-model's failures, typed until rendered at the edge] multi=0 finds=0
+  crates/forge-model/src/error.rs:1 owner  :: module, 26 lines (c14 module map)
+  crates/forge-model/src/error.rs:7 owner FactsError :: message: String (DR7 typed failures) / message: String (DR7 typed failures)
+## 146 work of an enforcement  [raws:what an enforcement kind runs] multi=0 finds=0
+  crates/forge-check/src/run/jobs.rs:377 local work_of :: AstGrep/Tool map to Work::Decided / AstGrep/Tool map to Work::Decided
+  crates/forge-check/src/run/jobs.rs:356 local KindJob :: on_branch: bool for meaning (DR4) / on_branch: bool for meaning (DR4)
+## 147 workspace a project root declares  [raws:a project root's declared packages | workspace declaration] multi=0 finds=2
+  crates/forge-model/src/units.rs:262 owner declared :: a declaring manifest that does not parse is skipped silently (no FactNote, no error) / a declaring manifest that does not parse is skipped silently (no FactNote, no error)
+  crates/forge-model/src/units.rs:248 local Declared :: same name as ports::Declared (NAME) / same name as ports::Declared (NAME)
+  crates/forge-packs/src/model/workspace.rs:12 owner Members :: exclude: bool with serde default (DR4) / exclude: bool with serde default (DR4)

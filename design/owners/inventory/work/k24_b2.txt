@@ -1,0 +1,1035 @@
+=== packs/python/cx-oracle/pack.yaml
+     1	description: cx_Oracle, obsolete and renamed to python-oracledb.
+     2	when:
+     3	  dep: {ecosystem: pypi, name: cx-oracle}
+     4	migrations:
+     5	  - name: oracledb
+     6	    from: cx_Oracle 8.3
+     7	    to: python-oracledb
+     8	    when:
+     9	      dep: {ecosystem: pypi, name: cx-oracle}
+    10	    guide: |
+    11	      python-oracledb is the renamed successor to cx_Oracle, which is obsolete. Both can be installed during the move.
+    12	      - `uv add oracledb`; `import cx_Oracle` becomes `import oracledb` (or `import oracledb as cx_Oracle` for a minimal diff).
+    13	        It runs in Thin mode (no Oracle Client libraries) by default; Thick mode equals cx_Oracle.
+    14	      - Connection and pool calls take keyword arguments: `oracledb.connect(user=..., password=..., dsn=...)`
+    15	        (`"un/pw@cs"` alone still works).
+    16	      - Remove `encoding`/`nencoding` (UTF-8 only) and `threaded`; replace `Cursor.fetchraw()` and
+    17	        `Cursor.executemanyprepared()`; use `oracledb.create_pool()` over `SessionPool()`, whose `getmode` now waits by default.
+    18	      - IS JSON VARCHAR2/LOB columns now come back as Python objects, and connection errors are DPY-* codes (DPY-1001,
+    19	        DPY-4011, DPY-4024): update the error handling.
+    20	    sources:
+    21	      - "https://python-oracledb.readthedocs.io/en/latest/user_guide/appendix_c.html"
+=== packs/python/dagster/capabilities/dg-defs.yaml
+     1	# Procedure after dagster-expert, https://github.com/dagster-io/skills
+     2	# (plugins/dagster/skills/dagster-expert), Apache License 2.0: the dg CLI's listing and launching.
+     3	description: Listing the Dagster project's definitions and materializing an asset locally with the dg CLI.
+     4	relevant:
+     5	  - The task adds or changes a Dagster asset, job, schedule, sensor or resource.
+     6	  - The task debugs a Dagster asset or job that fails or produces wrong data.
+     7	deliver: on-demand
+     8	text: |
+     9	  Ask Dagster what it loads and run what changed, locally. Run `dg` through the project's environment (`uv run dg ...` in a uv project).
+    10	
+    11	  1. `uv run dg check defs`: the definitions load, or the error that stops them.
+    12	  2. `uv run dg list defs --json`: the assets, jobs, schedules, sensors and resources Dagster sees, with their keys, groups and dependencies. A new definition missing here is not wired into the `Definitions`.
+    13	  3. Materialize: `uv run dg launch --assets <asset key>` (a selection works too: `--assets "key:orders*"`, `--assets "+<key>"` with its upstream), or `uv run dg launch --job <job>`; add `--partition <key>` for a partitioned asset. Read the run's log for the step that failed and the asset's output.
+    14	  4. Look at the result where the asset writes it (the table, the file), and run the project's tests.
+    15	
+    16	  `uv run dg dev` starts the local UI on http://localhost:3000 when run history or the asset graph is needed; run it in the background and stop it after.
+=== packs/python/dagster/pack.yaml
+     1	description: Dagster data pipelines, their assets, jobs and schedules.
+     2	when:
+     3	  dep: {ecosystem: pypi, name: [dagster, dagster-dg-cli]}
+=== packs/python/data/comments.yaml
+     1	# Python's line comments (§6.4): the files they are in and what starts a line that is only a
+     2	# comment, for a file target's `compare: {comments: true}` (§6.2). A project's
+     3	# .forge/builtins/comments.yaml replaces a key.
+     4	python:
+     5	  files: ["*.py", "*.pyi"]
+     6	  prefixes: ["#"]
+=== packs/python/data/condor.yaml
+     1	# What forge_condor reads (python/no-dead-code, §6.4). A project's .forge/builtins/condor.yaml
+     2	# replaces a key.
+     3	
+     4	# condor's kinds (0.2.0, 0.3.0) that are code; `whitelist_entry` (a whitelist line naming
+     5	# nothing) is the project's own file.
+     6	kinds: [function, class, method, property, attribute, variable, import, unreachable_code]
+     7	
+     8	# The file roles condor does not scan: installed dependencies and Python environments.
+     9	excluded_roles: [installed-dependencies, python-environments]
+    10	
+    11	# The pyproject.toml tables condor reads its config from: a key comes from the first that has it.
+    12	config_tables: [tool.condor, tool.vulture]
+    13	
+    14	# Function names a framework calls by name (pytest's hooks, in conftest.py and plugins).
+    15	called_by_name: [pytest_]
+    16	
+    17	# Unused imports are ruff's F401 when the run also lints with ruff (one finding, not two).
+    18	left_to:
+    19	  - {rule: python/lint, tool: ruff, op: lint, kinds: [import]}
+=== packs/python/databricks-cli/pack.yaml
+     1	description: The legacy Databricks CLI package (databricks-cli), archived.
+     2	when:
+     3	  dep: {ecosystem: pypi, name: databricks-cli}
+     4	migrations:
+     5	  - name: databricks-sdk
+     6	    from: databricks-cli (legacy CLI 0.17 and below, also used as a Python API)
+     7	    to: databricks-sdk for Python code, the new Databricks CLI (0.200+) for the command line
+     8	    when:
+     9	      dep: {ecosystem: pypi, name: databricks-cli}
+    10	    guide: |
+    11	      Databricks recommends the new Databricks CLI (0.200 and above, github.com/databricks/cli) over this legacy package.
+    12	      Code that imported `databricks_cli` as a Python SDK should move to the `databricks-sdk` package
+    13	      (`uv add databricks-sdk`, `uv remove databricks-cli`).
+    14	    sources:
+    15	      - "https://github.com/databricks/databricks-cli#readme"
+=== packs/python/django/catalogues/models.yaml
+     1	description: "Django models: extend or relate to an existing model before defining a new one for the same data."
+     2	scope: {language: python, files: ["**/models.py", "**/models/*.py"]}
+     3	entry:
+     4	  rule:
+     5	    kind: class_definition
+     6	    has: {field: name, pattern: $NAME}
+     7	    any:
+     8	      - has: {field: superclasses, has: {pattern: models.Model}}
+     9	      - has: {field: superclasses, has: {pattern: Model}}
+    10	  name: NAME
+    11	reach: project
+    12	tests:
+    13	  - files:
+    14	      shop/models.py: "from django.db import models\n\n\nclass Order(models.Model):\n    total = models.IntegerField()\n\n\nclass Meta:\n    pass\n"
+    15	      accounts/models/user.py: "from django.db.models import Model\n\n\nclass Profile(Model):\n    pass\n"
+    16	      shop/views.py: "def index(request):\n    return None\n"
+    17	    at: shop/views.py
+    18	    lists: [Order, Profile]
+=== packs/python/django/drf/pack.yaml
+     1	description: Django REST framework serializers and permissions.
+     2	when:
+     3	  dep: {ecosystem: pypi, name: djangorestframework}
+     4	norms:
+     5	  - text: |
+     6	      Django REST framework. A `ModelSerializer`'s `Meta.fields` lists the fields (not `fields = "__all__"`). Fields the client must not set are in `read_only_fields`.
+     7	  - text: |
+     8	      Views inheriting a DRF view or viewset get a non-empty `permission_classes` (from the class or a project base or mixin) unless the settings Django runs with set a non-`AllowAny` `DEFAULT_PERMISSION_CLASSES` (DRF's default is `AllowAny`); `permission_classes = []` is not set there; `AllowAny` on a write endpoint, or as the default, is the user's decision: ask them first.
+     9	  - text: |
+    10	      Querysets behind list endpoints and nested serializers use `select_related()` / `prefetch_related()`.
+    11	code:
+    12	  - kind: check
+    13	    name: drf-permissions
+    14	    description: "DRF views set permission_classes unless the settings Django runs with set a restrictive default (the settings module resolved)."
+    15	    roles: [test-files]
+=== packs/python/django/drf/rules/no-allowany-write.yaml
+     1	description: "AllowAny is not set on an endpoint that writes (a ModelViewSet, a Create/Update/Destroy view or mixin, a view with post/put/patch/delete, an @api_view accepting POST/PUT/PATCH/DELETE) nor made the DEFAULT_PERMISSION_CLASSES: opening a write endpoint to anonymous callers is the user's decision. Ask them first."
+     2	scope: {language: python, files: ['**', "!**/tests/**", "!**/test_*.py"]}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        any:
+     7	          - kind: expression_statement
+     8	            has: {kind: assignment, all: [has: {field: left, regex: "^permission_classes$"}, has: {field: right, regex: "\\bAllowAny\\b"}]}
+     9	            inside:
+    10	              stopBy: neighbor
+    11	              kind: block
+    12	              inside:
+    13	                kind: class_definition
+    14	                any:
+    15	                  - has: {field: superclasses, regex: "(^|[^A-Za-z])(ModelViewSet|(Create|Update|Destroy|ListCreate|RetrieveUpdate|RetrieveDestroy|RetrieveUpdateDestroy)APIView|(Create|Update|Destroy)ModelMixin)\\b"}
+    16	                  - has: {field: body, has: {kind: function_definition, has: {field: name, regex: "^(post|put|patch|delete|create|update|partial_update|destroy)$"}}}
+    17	                  - has: {field: body, has: {kind: decorated_definition, has: {kind: function_definition, has: {field: name, regex: "^(post|put|patch|delete|create|update|partial_update|destroy)$"}}}}
+    18	          - kind: decorator
+    19	            regex: "^@([A-Za-z_.]*\\.)?permission_classes\\(.*\\bAllowAny\\b"
+    20	            inside:
+    21	              kind: decorated_definition
+    22	              has: {kind: decorator, regex: "^@([A-Za-z_.]*\\.)?api_view\\(.*[\"'](POST|PUT|PATCH|DELETE)[\"']"}
+    23	          - kind: pair
+    24	            all:
+    25	              - has: {field: key, regex: "^[\"']DEFAULT_PERMISSION_CLASSES[\"']$"}
+    26	              - has: {field: value, regex: "AllowAny"}
+    27	tests:
+    28	  match:
+    29	    - files:
+    30	        example.py: "from rest_framework import permissions, viewsets\n\n\nclass OrderViewSet(viewsets.ModelViewSet):\n    queryset = Order.objects.all()\n    permission_classes = [permissions.AllowAny]\n"
+    31	    - files:
+    32	        example.py: "from rest_framework.permissions import AllowAny\nfrom rest_framework.views import APIView\n\n\nclass Signup(APIView):\n    permission_classes = (AllowAny,)\n\n    def post(self, request):\n        return Response(status=201)\n"
+    33	    - files:
+    34	        example.py: "@api_view([\"GET\", \"POST\"])\n@permission_classes([AllowAny])\ndef comments(request):\n    return Response()\n"
+    35	    - files:
+    36	        example.py: "REST_FRAMEWORK = {\n    \"DEFAULT_PERMISSION_CLASSES\": [\"rest_framework.permissions.AllowAny\"],\n}\n"
+    37	  no_match:
+    38	    - files:
+    39	        example.py: "from rest_framework import permissions, viewsets\n\n\nclass ProductViewSet(viewsets.ReadOnlyModelViewSet):\n    queryset = Product.objects.all()\n    permission_classes = [permissions.AllowAny]\n"
+    40	    - files:
+    41	        example.py: "class Health(APIView):\n    permission_classes = [AllowAny]\n\n    def get(self, request):\n        return Response({\"ok\": True})\n"
+    42	    - files:
+    43	        example.py: "@api_view([\"GET\"])\n@permission_classes([AllowAny])\ndef status(request):\n    return Response()\n"
+    44	    - files:
+    45	        example.py: "class OrderViewSet(viewsets.ModelViewSet):\n    permission_classes = [IsAuthenticated]\n"
+    46	  deps: [{ecosystem: pypi, name: djangorestframework, version: 3.18.3}]
+=== packs/python/django/drf/rules/no-csrf-exempt-session-auth.yaml
+     1	description: "No SessionAuthentication subclass that overrides enforce_csrf (the \"CsrfExemptSessionAuthentication\" snippet): it turns off CSRF protection for cookie-authenticated API calls. Send the CSRF token from the client, or authenticate the client with tokens instead of the session."
+     2	scope: {language: python}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        kind: class_definition
+     7	        has: {field: superclasses, has: {pattern: $B}}
+     8	        all:
+     9	          - has: {field: body, has: {kind: function_definition, has: {field: name, regex: "^enforce_csrf$"}}}
+    10	    # DRF's SessionAuthentication or a subclass of it, whatever the import is called
+    11	      where:
+    12	        B: {type: {package: rest_framework, name: SessionAuthentication}}
+    13	tests:
+    14	  match:
+    15	    - files:
+    16	        example.py: "from rest_framework.authentication import SessionAuthentication\n\n\nclass CsrfExemptSessionAuthentication(SessionAuthentication):\n    def enforce_csrf(self, request):\n        return None\n"
+    17	    - files:
+    18	        example.py: "from rest_framework import authentication\n\n\nclass NoCsrf(authentication.SessionAuthentication):\n    def enforce_csrf(self, request):\n        pass\n"
+    19	  no_match:
+    20	    - files:
+    21	        example.py: "class SessionAuthentication:\n    def enforce_csrf(self, request):\n        return None\n\n\nclass Relaxed(SessionAuthentication):\n    def enforce_csrf(self, request):\n        return None\n"
+    22	    - files:
+    23	        example.py: "from rest_framework.authentication import SessionAuthentication\n\n\nclass AuditedSession(SessionAuthentication):\n    def authenticate(self, request):\n        return super().authenticate(request)\n"
+    24	  deps: [{ecosystem: pypi, name: django, version: "6.1.2"}, {ecosystem: pypi, name: djangorestframework, version: "3.18.3"}]
+=== packs/python/django/drf/rules/permission-classes.yaml
+     1	description: "Unless the settings Django runs with (DJANGO_SETTINGS_MODULE from manage.py, wsgi.py or asgi.py, star imports followed) set REST_FRAMEWORK DEFAULT_PERMISSION_CLASSES to a non-empty list without AllowAny (DRF's default is AllowAny), a class inheriting a DRF APIView, generic view or viewset, directly or through the project's own classes and mixins, gets a non-empty permission_classes (or get_permissions) from itself or a project ancestor, and an @api_view function has @permission_classes. permission_classes = [] declares nothing."
+     2	scope: {language: python, files: ['**', "!@django-migrations", "!**/tests/**", "!**/test_*.py"]}
+     3	enforce:
+     4	  - run:
+     5	      phase: lint
+     6	      whole: {extension: drf-permissions}
+     7	      files: {extension: drf-permissions}
+     8	tests:
+     9	  match:
+    10	    - files: {shop/views.py: "from rest_framework import viewsets\nfrom rest_framework.decorators import api_view\nfrom rest_framework.response import Response\n\nfrom .models import Order\nfrom .serializers import OrderSerializer\n\n\nclass OrderViewSet(viewsets.ModelViewSet):\n    queryset = Order.objects.all()\n    serializer_class = OrderSerializer\n\n\n@api_view([\"POST\"])\ndef refund(request, pk):\n    return Response(status=204)\n"}
+    11	    - files: {shop/views.py: "from rest_framework import viewsets\n\n\nclass LoggingMixin:\n    def initial(self, request, *args, **kwargs):\n        super().initial(request, *args, **kwargs)\n\n\nclass OrderViewSet(LoggingMixin, viewsets.ModelViewSet):\n    queryset = Order.objects.all()\n"}
+    12	    - files: {shop/views.py: "from rest_framework import viewsets\n\n\nclass OrderViewSet(viewsets.ModelViewSet):\n    queryset = Order.objects.all()\n    permission_classes = []\n"}
+    13	    - files:
+    14	        manage.py: "import os\nimport sys\n\nif __name__ == \"__main__\":\n    os.environ.setdefault(\"DJANGO_SETTINGS_MODULE\", \"proj.settings\")\n    from django.core.management import execute_from_command_line\n\n    execute_from_command_line(sys.argv)\n"
+    15	        proj/settings.py: "INSTALLED_APPS = [\"rest_framework\"]\n"
+    16	        tests/settings_test.py: "REST_FRAMEWORK = {\"DEFAULT_PERMISSION_CLASSES\": [\"rest_framework.permissions.IsAuthenticated\"]}\n"
+    17	        shop/views.py: "from rest_framework import viewsets\n\nfrom .models import Order\n\n\nclass OrderViewSet(viewsets.ModelViewSet):\n    queryset = Order.objects.all()\n"
+    18	    - files:
+    19	        core/views.py: "from rest_framework import viewsets\n\n\nclass TenantViewSet(viewsets.ModelViewSet):\n    def get_queryset(self):\n        return super().get_queryset().filter(tenant=self.request.tenant)\n"
+    20	        shop/views.py: "from core.views import TenantViewSet\n\n\nclass OrderViewSet(TenantViewSet):\n    queryset = Order.objects.all()\n"
+    21	  no_match:
+    22	    - files: {shop/views.py: "from rest_framework import permissions, viewsets\nfrom rest_framework.decorators import api_view, permission_classes\nfrom rest_framework.response import Response\n\nfrom .models import Order\nfrom .serializers import OrderSerializer\n\n\nclass OrderViewSet(viewsets.ModelViewSet):\n    queryset = Order.objects.all()\n    serializer_class = OrderSerializer\n    permission_classes = [permissions.IsAuthenticated]\n\n\n@api_view([\"POST\"])\n@permission_classes([permissions.IsAdminUser])\ndef refund(request, pk):\n    return Response(status=204)\n"}
+    23	    - files:
+    24	        proj/settings.py: "REST_FRAMEWORK = {\n    \"DEFAULT_PERMISSION_CLASSES\": [\"rest_framework.permissions.IsAuthenticated\"],\n}\n"
+    25	        shop/views.py: "from rest_framework import viewsets\n\nfrom .models import Order\nfrom .serializers import OrderSerializer\n\n\nclass OrderViewSet(viewsets.ModelViewSet):\n    queryset = Order.objects.all()\n    serializer_class = OrderSerializer\n"
+    26	    - files: {shop/views.py: "from rest_framework import viewsets\n\nfrom core.views import TenantViewSet\n\nfrom .models import Order\n\n\nclass OrderViewSet(TenantViewSet):\n    queryset = Order.objects.all()\n"}
+    27	    - files: {shop/views.py: "from rest_framework import viewsets\nfrom rest_framework.permissions import IsAuthenticated\n\n\nclass AuthMixin:\n    permission_classes = [IsAuthenticated]\n\n\nclass OrderViewSet(AuthMixin, viewsets.ModelViewSet):\n    queryset = Order.objects.all()\n"}
+    28	    - files:
+    29	        manage.py: "import os\nimport sys\n\nif __name__ == \"__main__\":\n    os.environ.setdefault(\"DJANGO_SETTINGS_MODULE\", \"proj.settings.dev\")\n    from django.core.management import execute_from_command_line\n\n    execute_from_command_line(sys.argv)\n"
+    30	        proj/settings/__init__.py: ""
+    31	        proj/settings/base.py: "REST_FRAMEWORK = {\"DEFAULT_PERMISSION_CLASSES\": [\"rest_framework.permissions.IsAuthenticated\"]}\n"
+    32	        proj/settings/dev.py: "from .base import *  # noqa: F403\n\nDEBUG = True\n"
+    33	        shop/views.py: "from rest_framework import viewsets\n\nfrom .models import Order\n\n\nclass OrderViewSet(viewsets.ModelViewSet):\n    queryset = Order.objects.all()\n"
+    34	  deps: [{ecosystem: pypi, name: djangorestframework, version: 3.18.3}]
+=== packs/python/django/drf/rules/serializer-fields.yaml
+     1	description: "A ModelSerializer's Meta lists its fields: fields = \"__all__\" and exclude = [...] would expose (and, unless read-only, accept) every column added to the model later, such as a password hash or an is_staff flag."
+     2	scope: {language: python, files: ['**', "!**/tests/**", "!**/test_*.py"]}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        kind: expression_statement
+     7	        has:
+     8	          kind: assignment
+     9	          any:
+    10	            - all: [has: {field: left, regex: "^fields$"}, has: {field: right, regex: "^[\"']__all__[\"']$"}]
+    11	            - has: {field: left, regex: "^exclude$"}
+    12	        inside:
+    13	          stopBy: neighbor
+    14	          kind: block
+    15	          inside:
+    16	            kind: class_definition
+    17	            has: {field: name, regex: "^Meta$"}
+    18	            inside:
+    19	              stopBy: end
+    20	              kind: class_definition
+    21	              has: {field: superclasses, regex: "Serializer"}
+    22	tests:
+    23	  match:
+    24	    - files:
+    25	        example.py: "from rest_framework import serializers\n\n\nclass UserSerializer(serializers.ModelSerializer):\n    class Meta:\n        model = User\n        fields = \"__all__\"\n"
+    26	    - files:
+    27	        example.py: "class OrderSerializer(HyperlinkedModelSerializer):\n    class Meta:\n        model = Order\n        fields = '__all__'\n        read_only_fields = [\"id\"]\n"
+    28	    - files:
+    29	        example.py: "from rest_framework import serializers\n\n\nclass UserSerializer(serializers.ModelSerializer):\n    class Meta:\n        model = User\n        exclude = [\"password\"]\n"
+    30	  no_match:
+    31	    - files:
+    32	        example.py: "from rest_framework import serializers\n\n\nclass UserSerializer(serializers.ModelSerializer):\n    class Meta:\n        model = User\n        fields = [\"id\", \"username\", \"email\"]\n"
+    33	    - files:
+    34	        example.py: "class FilterSet(django_filters.FilterSet):\n    class Meta:\n        model = Order\n        fields = \"__all__\"\n"
+    35	    - files:
+    36	        example.py: "class OrderFilter(django_filters.FilterSet):\n    class Meta:\n        model = Order\n        exclude = [\"secret\"]\n"
+    37	  deps: [{ecosystem: pypi, name: djangorestframework, version: 3.18.3}]
+=== packs/python/django/ninja/pack.yaml
+     1	description: Django Ninja schemas.
+     2	when:
+     3	  dep: {ecosystem: pypi, name: django-ninja}
+=== packs/python/django/ninja/rules/schema-fields.yaml
+     1	description: "A ModelSchema's Meta lists its fields: fields = \"__all__\" and exclude = [...] would expose every column added to the model later, such as a password hash or an is_staff flag."
+     2	scope: {language: python}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        kind: class_definition
+     7	        has: {field: superclasses, has: {pattern: $B}}
+     8	        all:
+     9	          - has:
+    10	              field: body
+    11	              has:
+    12	                kind: class_definition
+    13	                all:
+    14	                  - has: {field: name, regex: "^Meta$"}
+    15	                  - has:
+    16	                      field: body
+    17	                      has:
+    18	                        kind: expression_statement
+    19	                        has:
+    20	                          kind: assignment
+    21	                          any:
+    22	                            - all: [has: {field: left, regex: "^fields$"}, has: {field: right, regex: "^[\"']__all__[\"']$"}]
+    23	                            - has: {field: left, regex: "^exclude$"}
+    24	    # Ninja's ModelSchema or a subclass of it
+    25	      where:
+    26	        B: {type: {package: ninja, name: ModelSchema}}
+    27	tests:
+    28	  match:
+    29	    - files:
+    30	        example.py: "from django.contrib.auth.models import User\nfrom ninja import ModelSchema\n\n\nclass UserOut(ModelSchema):\n    class Meta:\n        model = User\n        fields = \"__all__\"\n"
+    31	    - files:
+    32	        example.py: "from django.contrib.auth.models import User\nfrom ninja import ModelSchema\n\n\nclass UserOut(ModelSchema):\n    class Meta:\n        model = User\n        exclude = [\"password\"]\n"
+    33	  no_match:
+    34	    - files:
+    35	        example.py: "from django.contrib.auth.models import User\nfrom ninja import ModelSchema\n\n\nclass UserOut(ModelSchema):\n    class Meta:\n        model = User\n        fields = [\"id\", \"username\"]\n"
+    36	    - files:
+    37	        example.py: "class Base:\n    pass\n\n\nclass Filters(Base):\n    class Meta:\n        fields = \"__all__\"\n"
+    38	  deps: [{ecosystem: pypi, name: django, version: "6.1.2"}, {ecosystem: pypi, name: django-ninja, version: "1.7.1"}]
+=== packs/python/django/pack.yaml
+     1	description: Django models, migrations and ORM queries.
+     2	when:
+     3	  any:
+     4	    - files: [manage.py, "*/manage.py"]
+     5	    - dep: {ecosystem: pypi, name: django}
+     6	norms:
+     7	  - text: |
+     8	      Django. A model change comes with its migration: `python manage.py makemigrations`, then review and commit the file; `makemigrations --check --dry-run` finds nothing left to generate. Committed migrations are not edited.
+     9	  - text: |
+    10	      SQL in `.raw()`, `cursor.execute()` and `RawSQL()` takes `%s` placeholders and a params list: SQL is not built with an f-string, `.format()`, `%` or `+`, and `RawSQL()` and `QuerySet.extra()` take only literal SQL.
+    11	  - text: |
+    12	      List views, serializers and templates that touch related objects load them with `select_related()` (foreign keys, one-to-one) or `prefetch_related()` (many-to-many, reverse relations); a query per row (N+1) is the usual slowdown.
+    13	  - text: |
+    14	      Several writes that must succeed or fail together run inside `transaction.atomic()`; work that must see the committed rows (tasks, emails) goes in `transaction.on_commit()`.
+    15	  - text: |
+    16	      HTML built in Python goes through `format_html()` (`mark_safe()` only on constant text). `@csrf_exempt` is the user's decision: ask before adding it.
+    17	  - text: |
+    18	      Tests that assert what a `transaction.on_commit()` callback does run it with `django_capture_on_commit_callbacks(execute=True)` (pytest-django) or `TestCase.captureOnCommitCallbacks(execute=True)`, not with `django_db(transaction=True)` / `TransactionTestCase` for that alone.
+    19	  - text: |
+    20	      In `async def` code the ORM is used through its async API (`aget()`, `acount()`, `asave()`, `async for`); async code makes no sync ORM calls and no `transaction.atomic`: put transactional work in a sync function called through `sync_to_async`.
+    21	migrations:
+    22	  - name: django-6-1
+    23	    from: a Django older than 6.1
+    24	    to: Django 6.1
+    25	    when:
+    26	      dep: {ecosystem: pypi, name: django, version: '<6.1.0'}
+    27	    guide: |
+    28	      Upgrade one feature release at a time, or LTS to LTS (4.2 -> 5.2, then 6.1; 6.2 is the next LTS), reading
+    29	      each release's notes on the way.
+    30	      - Before each step, run the tests with deprecation warnings shown (`python -Wa manage.py test`) and fix
+    31	        every warning: what is deprecated in one release is removed two releases later.
+    32	      - Check the third-party packages support the target release before moving.
+    33	      - Set `DEFAULT_AUTO_FIELD` explicitly before upgrading: a changed default otherwise creates migrations for
+    34	        every model.
+    35	      - Run `python manage.py makemigrations --check` after each step.
+    36	    sources:
+    37	      - "https://docs.djangoproject.com/en/stable/howto/upgrade-version/"
+    38	      - "https://docs.djangoproject.com/en/6.1/releases/6.1/"
+    39	      - "https://docs.djangoproject.com/en/stable/releases/"
+    40	  - name: dj-rest-auth
+    41	    from: django-rest-auth
+    42	    to: dj-rest-auth
+    43	    when:
+    44	      dep: {ecosystem: pypi, name: django-rest-auth}
+    45	    guide: |
+    46	      django-rest-auth is deprecated and unmaintained; its maintainers point to dj-rest-auth. `uv add dj-rest-auth`,
+    47	      `uv remove django-rest-auth`; in settings `rest_auth` becomes `dj_rest_auth` (and `rest_auth.registration` becomes
+    48	      `dj_rest_auth.registration`); the URL includes become `dj_rest_auth.urls` and `dj_rest_auth.registration.urls`.
+    49	    sources:
+    50	      - "https://github.com/Tivix/django-rest-auth#readme"
+    51	      - "https://github.com/iMerica/dj-rest-auth#readme"
+    52	  - name: drf-yasg-from-django-rest-swagger
+    53	    from: django-rest-swagger
+    54	    to: drf-yasg
+    55	    when:
+    56	      dep: {ecosystem: pypi, name: django-rest-swagger}
+    57	    guide: |
+    58	      django-rest-swagger is deprecated (2019) and no longer maintained; its author names drf-yasg as the successor.
+    59	      Replace the schema view with drf-yasg's and remove django-rest-swagger.
+    60	    sources:
+    61	      - "https://github.com/marcgibbons/django-rest-swagger#readme"
+=== packs/python/django/policies/migrate-guard.yaml
+     1	description: "manage.py or django-admin migrate --fake, migrate <app> zero, flush, reset_db and sqlflush piped to a shell reset data or the database's migration state; confirm them."
+     2	review: Is the user aware that this resets data or the migration state of the target database, and does the request ask for it?
+     3	guards:
+     4	  - decision: ask
+     5	    command:
+     6	      - {name: [manage.py, django-admin], sub: [migrate], flags_any: [--fake]}
+     7	      - {name: [manage.py, django-admin], sub: [migrate], args_any: [zero]}
+     8	      - {name: [manage.py, django-admin], sub: ['flush|reset_db']}
+     9	      - {name: [manage.py, django-admin], sub: [sqlflush], pipe_to: ['*']}
+    10	tests:
+    11	  match: ["python manage.py migrate --fake", "python manage.py migrate shop zero", "uv run python manage.py flush --no-input", "django-admin sqlflush | python manage.py dbshell", "./manage.py reset_db"]
+    12	  no_match: ["python manage.py migrate", "python manage.py migrate shop 0003", "python manage.py makemigrations", "python manage.py migrate --fake-initial", "python manage.py sqlflush"]
+=== packs/python/django/roles/django-migrations.yaml
+     1	description: "Django migration modules"
+     2	files: ["**/migrations/[0-9]*.py"]
+=== packs/python/django/roles/django-settings.yaml
+     1	description: Django settings modules
+     2	files: ["**/settings.py", "**/settings/*.py"]
+     3	config:
+     4	  # pytest-django's DJANGO_SETTINGS_MODULE in the pytest options
+     5	  - from:
+     6	      - {file: pytest.ini, format: ini, key: pytest, even_empty: true}
+     7	      - {file: pyproject.toml, format: toml, key: [tool.pytest.ini_options, tool.pytest]}
+     8	      - {file: tox.ini, format: ini, key: pytest}
+     9	      - {file: setup.cfg, format: ini, key: "tool:pytest"}
+    10	    values:
+    11	      module: {key: DJANGO_SETTINGS_MODULE, steps: [{keep: '^[A-Za-z_][\w.]*$'}, {replace: ['\.', '/']}], invalid: fail}
+    12	    patterns: ["{module}.py", "{module}/*.py"]
+=== packs/python/django/roles/django-templates.yaml
+     1	description: "Django templates"
+     2	files: ["**/templates/**/*.html", "**/templates/**/*.txt"]
+=== packs/python/django/rules/allowed-hosts-wildcard.yaml
+     1	description: "ALLOWED_HOSTS does not contain \"*\" outside development and test settings: it turns off Django's Host header check, which keeps forged hosts out of password-reset links and cache keys. List the domains the site serves (a DisallowedHost error means one is missing)."
+     2	scope: {language: python, files: ["@django-settings", "!**/settings/dev*.py", "!**/settings/local*.py", "!**/settings/test*.py", "!**/settings_dev*.py", "!**/settings_local*.py", "!**/settings_test*.py"]}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        any: [kind: assignment, kind: augmented_assignment]
+     7	        all:
+     8	          - has: {field: left, kind: identifier, regex: "^ALLOWED_HOSTS$"}
+     9	          - has: {field: right, any: [kind: list, kind: tuple], has: {kind: string, regex: "^[rRuU]?[\"']\\*[\"']$"}}
+    10	tests:
+    11	  match:
+    12	    - files:
+    13	        settings.py: "DEBUG = False\nALLOWED_HOSTS = [\"*\"]\n"
+    14	    - files:
+    15	        settings.py: "ALLOWED_HOSTS = [\"shop.example.com\"]\nALLOWED_HOSTS += ['*']\n"
+    16	  no_match:
+    17	    - files:
+    18	        settings.py: "ALLOWED_HOSTS = [\"shop.example.com\", \".shop.example.com\"]\n"
+    19	    - files:
+    20	        settings.py: "import os\n\nALLOWED_HOSTS = os.environ[\"ALLOWED_HOSTS\"].split(\",\")\n"
+    21	    - files:
+    22	        settings.py: "CSP_IMG_SRC = [\"*\"]\n"
+=== packs/python/django/rules/applied-migrations.yaml
+     1	description: Django migrations already on the default branch (file role @django-migrations) are not modified or deleted; they may already be applied, so a change goes in a new migration (makemigrations). A migration this branch added and that is not merged yet may still be edited.
+     2	enforce:
+     3	  - files:
+     4	      immutable:
+     5	        files: ["@django-migrations"]
+     6	      phase: migration
+     7	      base: branch
+     8	      says: "an existing migration was {what}; it may already be applied somewhere, so write a new migration instead"
+     9	tests:
+    10	  match:
+    11	    - head: {shop/migrations/__init__.py: "", shop/migrations/0001_initial.py: "from django.db import migrations, models\n\n\nclass Migration(migrations.Migration):\n    initial = True\n    operations = [migrations.CreateModel(\"Order\", [(\"id\", models.BigAutoField(primary_key=True))])]\n"}
+    12	      files: {shop/migrations/0001_initial.py: "from django.db import migrations, models\n\n\nclass Migration(migrations.Migration):\n    initial = True\n    operations = [migrations.CreateModel(\"Order\", [(\"id\", models.BigAutoField(primary_key=True)), (\"paid\", models.BooleanField(default=False))])]\n"}
+    13	  no_match:
+    14	    - head: {shop/migrations/__init__.py: "", shop/migrations/0001_initial.py: "from django.db import migrations, models\n\n\nclass Migration(migrations.Migration):\n    initial = True\n    operations = [migrations.CreateModel(\"Order\", [(\"id\", models.BigAutoField(primary_key=True))])]\n"}
+    15	      files: {shop/migrations/0002_order_paid.py: "from django.db import migrations, models\n\n\nclass Migration(migrations.Migration):\n    dependencies = [(\"shop\", \"0001_initial\")]\n    operations = [migrations.AddField(\"order\", \"paid\", models.BooleanField(default=False))]\n", shop/migrations/__init__.py: "# migrations\n"}
+=== packs/python/django/rules/async-orm.yaml
+     1	description: "Inside an async def, the ORM is used through its async API: asave() / adelete() / arefresh_from_db() on a model, aget() / afirst() / acount() / aexists() / acreate() / aupdate() / … on a QuerySet or manager, async for over a QuerySet. The sync calls raise SynchronousOnlyOperation when they run; wrap sync code in sync_to_async."
+     2	scope: {language: python}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        all:
+     7	        # the innermost function is an async def (a lambda or a sync def inside it runs elsewhere)
+     8	          - inside: {kind: function_definition, regex: "^async\\s", stopBy: {any: [kind: function_definition, kind: lambda]}}
+     9	          - any:
+    10	              - {kind: call, pattern: "$R.$METHOD($$$)"}
+    11	              - {kind: for_statement, pattern: "for $X in $R: $$$B", not: {regex: "^async\\s"}}
+    12	      constraints:
+    13	        METHOD: {regex: "^(save|delete|refresh_from_db|full_clean|get|first|last|count|exists|create|get_or_create|update_or_create|update|aggregate|in_bulk|bulk_create|bulk_update|earliest|latest|contains|iterator)$"}
+    14	    # the receiver is a Django model, QuerySet or manager by its type (§15.1), which ty sees
+    15	    # through django-stubs
+    16	      where:
+    17	        R: {type: {package: django, name: [Model, QuerySet, BaseManager]}}
+    18	      needs: [{ecosystem: pypi, name: django-stubs}]
+    19	tests:
+    20	  match:
+    21	    - files:
+    22	        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\nasync def rename(pk: int, title: str) -> None:\n    article = await Article.objects.aget(pk=pk)\n    article.title = title\n    article.save()\n"
+    23	    - files:
+    24	        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\nasync def count_titled(title: str) -> int:\n    return Article.objects.filter(title=title).count()\n"
+    25	    - files:
+    26	        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\nasync def titles() -> list[str]:\n    out = []\n    for article in Article.objects.all():\n        out.append(article.title)\n    return out\n"
+    27	  no_match:
+    28	    - files:
+    29	        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\nasync def rename(pk: int, title: str) -> int:\n    article = await Article.objects.aget(pk=pk)\n    article.title = title\n    await article.asave()\n    out = [a.title async for a in Article.objects.all()]\n    async for a in Article.objects.filter(title=title):\n        out.append(a.title)\n    return await Article.objects.filter(title=title).acount() + len(out)\n"
+    30	    - files:
+    31	        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\ndef count_titled(title: str) -> int:\n    return Article.objects.filter(title=title).count()\n\n\nasync def lookup(cache: dict[str, int], key: str) -> int | None:\n    def sync_count() -> int:\n        return Article.objects.count()\n\n    print(sync_count)\n    return cache.get(key)\n"
+    32	  deps: [{ecosystem: pypi, name: django, version: "6.1.2"}, {ecosystem: pypi, name: django-stubs, version: "6.1.2"}]
+=== packs/python/django/rules/cors-allow-all.yaml
+     1	description: "django-cors-headers does not allow every origin (CORS_ALLOW_ALL_ORIGINS = True, CORS_ORIGIN_ALLOW_ALL = True) outside development and test settings: any website can then read the API's responses from a visitor's browser. List the origins in CORS_ALLOWED_ORIGINS (or CORS_ALLOWED_ORIGIN_REGEXES)."
+     2	scope: {language: python, files: ["@django-settings", "!**/settings/dev*.py", "!**/settings/local*.py", "!**/settings/test*.py", "!**/settings_dev*.py", "!**/settings_local*.py", "!**/settings_test*.py"]}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        kind: assignment
+     7	        all:
+     8	          - has: {field: left, kind: identifier, regex: "^(CORS_ALLOW_ALL_ORIGINS|CORS_ORIGIN_ALLOW_ALL)$"}
+     9	          - has: {field: right, kind: "true"}
+    10	tests:
+    11	  match:
+    12	    - files:
+    13	        settings.py: "CORS_ALLOW_ALL_ORIGINS = True\n"
+    14	    - files:
+    15	        settings.py: "CORS_ORIGIN_ALLOW_ALL = True\n"
+    16	  no_match:
+    17	    - files:
+    18	        settings.py: "CORS_ALLOWED_ORIGINS = [\"https://shop.example.com\"]\nCORS_ALLOW_ALL_ORIGINS = False\n"
+    19	    - files:
+    20	        settings.py: "import os\n\nCORS_ALLOW_ALL_ORIGINS = os.environ.get(\"CORS_ALLOW_ALL\") == \"1\"\n"
+=== packs/python/django/rules/csrf-exempt.yaml
+     1	description: "No @csrf_exempt and no csrf_exempt(view): turning off CSRF protection is the user's decision. Ask them (is the endpoint authenticated by something other than cookies, such as a signed webhook?)."
+     2	scope: {language: python}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        any:
+     7	          - {kind: decorator, regex: "^@([A-Za-z_][A-Za-z0-9_]*\\.)*csrf_exempt$"}
+     8	          - {kind: call, has: {field: function, regex: "^([A-Za-z_][A-Za-z0-9_]*\\.)*csrf_exempt$"}}
+     9	        # passed to a decorator factory: @method_decorator(csrf_exempt, name="dispatch")
+    10	          - {any: [kind: identifier, kind: attribute], regex: "^([A-Za-z_][A-Za-z0-9_]*\\.)*csrf_exempt$", inside: {kind: argument_list}}
+    11	tests:
+    12	  match:
+    13	    - files:
+    14	        example.py: "from django.http import HttpResponse\nfrom django.views.decorators.csrf import csrf_exempt\n\n\n@csrf_exempt\ndef hook(request):\n    return HttpResponse()\n"
+    15	    - files:
+    16	        example.py: "from django.urls import path\nfrom django.views.decorators.csrf import csrf_exempt\n\nfrom .views import Hook\n\nurlpatterns = [path(\"hook/\", csrf_exempt(Hook.as_view()))]\n"
+    17	    - files:
+    18	        example.py: "from django.utils.decorators import method_decorator\nfrom django.views import View\nfrom django.views.decorators import csrf\n\n\n@method_decorator(csrf.csrf_exempt, name=\"dispatch\")\nclass Hook(View):\n    pass\n"
+    19	  no_match:
+    20	    - files:
+    21	        example.py: "from django.http import HttpResponse\nfrom django.views.decorators.csrf import csrf_protect\n\n\n@csrf_protect\ndef form(request):\n    return HttpResponse()\n"
+    22	    - files:
+    23	        example.py: "def is_csrf_exempt(view) -> bool:\n    return getattr(view, \"csrf_exempt\", False)\n"
+=== packs/python/django/rules/mailers-setting.yaml
+     1	description: "From Django 6.1, the email backend is configured in MAILERS, not the EMAIL_BACKEND / EMAIL_HOST / EMAIL_PORT / EMAIL_HOST_USER / EMAIL_HOST_PASSWORD / EMAIL_USE_TLS / EMAIL_USE_SSL / EMAIL_TIMEOUT / EMAIL_FILE_PATH / EMAIL_SSL_CERTFILE / EMAIL_SSL_KEYFILE settings, which are deprecated."
+     2	scope: {language: python, files: ["@django-settings"]}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        kind: assignment
+     7	        has: {field: left, kind: identifier, regex: "^EMAIL_(BACKEND|HOST|PORT|HOST_USER|HOST_PASSWORD|USE_TLS|USE_SSL|TIMEOUT|FILE_PATH|SSL_CERTFILE|SSL_KEYFILE)$"}
+     8	        inside: {kind: expression_statement, stopBy: neighbor, inside: {kind: module, stopBy: neighbor}}
+     9	when:
+    10	  dep: {ecosystem: pypi, name: django, version: '>=6.1'}
+    11	tests:
+    12	  match:
+    13	    - files:
+    14	        settings.py: "EMAIL_BACKEND = \"django.core.mail.backends.smtp.EmailBackend\"\nEMAIL_HOST = \"smtp.example.com\"\n"
+    15	  no_match:
+    16	    - files:
+    17	        settings.py: "EMAIL_SUBJECT_PREFIX = \"[shop] \"\nDEFAULT_FROM_EMAIL = \"shop@example.com\"\n"
+    18	  deps: [{ecosystem: pypi, name: django, version: '6.1'}]
+=== packs/python/django/rules/makemigrations.yaml
+     1	description: "Model changes come with their migration: python manage.py makemigrations --check --dry-run finds nothing to generate (run makemigrations and commit the new file). No database is needed; when manage.py cannot run here (settings that need an environment variable, a missing module), the check is skipped and says why."
+     2	scope: {language: python}
+     3	enforce:
+     4	  - run:
+     5	      phase: migration
+     6	      whole:
+     7	        tools: [python]
+     8	        shell: |
+     9	          m=$(git ls-files -co --exclude-standard manage.py '*/manage.py' | awk '{ print gsub("/", "/") "\t" $0 }' | sort -n | head -n 1 | cut -f 2)
+    10	          if [ -z "$m" ]; then echo 'no manage.py in the repository'; exit 77; fi
+    11	          python "$m" makemigrations --check --dry-run --no-input > {tmp}/makemigrations 2>&1 && exit 0
+    12	          if grep -q "^Migrations for '" {tmp}/makemigrations; then
+    13	            grep -v 'RuntimeWarning\|warnings.warn\|consistent migration history' {tmp}/makemigrations
+    14	            printf 'Generate them: python %s makemigrations (then review and commit the new files)\n' "$m"
+    15	            exit 1
+    16	          fi
+    17	          printf 'python %s makemigrations could not run: %s\n' "$m" "$(grep . {tmp}/makemigrations | tail -n 1)"
+    18	          exit 77
+    19	      when_changed: ["**/models.py", "**/models/**", "@django-migrations", "@django-settings"]
+    20	      timeout: 120
+    21	tests:
+    22	  match:
+    23	    - head:
+    24	        manage.py: "import os\nimport sys\n\nif __name__ == \"__main__\":\n    os.environ.setdefault(\"DJANGO_SETTINGS_MODULE\", \"shop.settings\")\n    from django.core.management import execute_from_command_line\n\n    execute_from_command_line(sys.argv)\n"
+    25	        shop/__init__.py: ''
+    26	        shop/settings.py: "SECRET_KEY = \"test\"\nINSTALLED_APPS = [\"orders\"]\nDATABASES = {\"default\": {\"ENGINE\": \"django.db.backends.sqlite3\", \"NAME\": \"db.sqlite3\"}}\n"
+    27	        orders/__init__.py: ''
+    28	        orders/migrations/__init__.py: ''
+    29	      files:
+    30	        orders/models.py: "from django.db import models\n\n\nclass Order(models.Model):\n    total = models.IntegerField()\n"
+    31	  no_match:
+    32	    - head:
+    33	        manage.py: "import os\nimport sys\n\nif __name__ == \"__main__\":\n    os.environ.setdefault(\"DJANGO_SETTINGS_MODULE\", \"shop.settings\")\n    from django.core.management import execute_from_command_line\n\n    execute_from_command_line(sys.argv)\n"
+    34	        shop/__init__.py: ''
+    35	        shop/settings.py: "SECRET_KEY = \"test\"\nINSTALLED_APPS = [\"orders\"]\nDATABASES = {\"default\": {\"ENGINE\": \"django.db.backends.sqlite3\", \"NAME\": \"db.sqlite3\"}}\n"
+    36	        orders/__init__.py: ''
+    37	        orders/migrations/__init__.py: ''
+    38	      files:
+    39	        orders/models.py: "from django.db import models\n"
+    40	  deps:
+    41	    - ecosystem: pypi
+    42	      name: django
+    43	      version: 5.2.0
+=== packs/python/django/rules/migration-imports-models.yaml
+     1	description: Migrations do not import the project's models modules (they would run against today's models, not the schema at that migration); RunPython code gets models with apps.get_model("app", "Model").
+     2	scope: {language: python, files: ["@django-migrations"]}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        any:
+     7	          - kind: import_from_statement
+     8	            has: {field: module_name, regex: '(^|\.)models$', not: {regex: '^django\.'}}
+     9	          - kind: import_from_statement
+    10	            has: {field: name, regex: '^models(\s+as\s+\w+)?$'}
+    11	            not: {has: {field: module_name, regex: '^django(\.|$)'}}
+    12	tests:
+    13	  match:
+    14	    - files:
+    15	        migrations/0example.py: "from django.db import migrations\n\nfrom shop.models import Order\n\n\ndef forwards(apps, schema_editor):\n    Order.objects.update(paid=True)\n\n\nclass Migration(migrations.Migration):\n    operations = [migrations.RunPython(forwards, migrations.RunPython.noop)]\n"
+    16	    - files:
+    17	        migrations/0example.py: "from django.db import migrations\n\nfrom ..models import Order\n"
+    18	    - files:
+    19	        migrations/0example.py: "from django.db import migrations\n\nfrom shop import models\n"
+    20	    - files:
+    21	        migrations/0example.py: "from django.db import migrations\n\nfrom . import models as shop_models\n"
+    22	  no_match:
+    23	    - files:
+    24	        migrations/0example.py: "from django.db import migrations, models\n\n\ndef forwards(apps, schema_editor):\n    Order = apps.get_model(\"shop\", \"Order\")\n    Order.objects.update(paid=True)\n\n\nclass Migration(migrations.Migration):\n    operations = [\n        migrations.AddField(\"order\", \"paid\", models.BooleanField(default=False)),\n        migrations.RunPython(forwards, migrations.RunPython.noop),\n    ]\n"
+    25	    - files:
+    26	        migrations/0example.py: "import django.db.models\nfrom django.db.models import Q\n"
+    27	    - files:
+    28	        migrations/0example.py: "from shop.models_utils import slugify\n"
+=== packs/python/django/rules/migration-reversible.yaml
+     1	description: migrations.RunPython() has a reverse (reverse_code=, or migrations.RunPython.noop when there is nothing to undo) and migrations.RunSQL() a reverse_sql=, so the migration can be rolled back.
+     2	scope: {language: python, files: ["@django-migrations"]}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        any:
+     7	          - all:
+     8	              - pattern: migrations.RunPython($$$)
+     9	              - not: {has: {field: arguments, has: {kind: keyword_argument, regex: '^reverse_code\b'}}}
+    10	          - all:
+    11	              - pattern: migrations.RunSQL($$$)
+    12	              - not: {has: {field: arguments, has: {kind: keyword_argument, regex: '^reverse_sql\b'}}}
+    13	        not: {has: {field: arguments, has: {nthChild: {position: 2, ofRule: {not: {kind: comment}}}, not: {kind: keyword_argument}}}}
+    14	tests:
+    15	  match:
+    16	    - files:
+    17	        migrations/0example.py: "from django.db import migrations\n\n\ndef forwards(apps, schema_editor):\n    pass\n\n\nclass Migration(migrations.Migration):\n    operations = [migrations.RunPython(forwards)]\n"
+    18	    - files:
+    19	        migrations/0example.py: "from django.db import migrations\n\n\ndef forwards(apps, schema_editor):\n    pass\n\n\nclass Migration(migrations.Migration):\n    operations = [migrations.RunPython(forwards, elidable=True)]\n"
+    20	    - files:
+    21	        migrations/0example.py: "from django.db import migrations\n\n\nclass Migration(migrations.Migration):\n    operations = [migrations.RunSQL(\"UPDATE shop_order SET paid = true\")]\n"
+    22	  no_match:
+    23	    - files:
+    24	        migrations/0example.py: "from django.db import migrations\n\n\ndef forwards(apps, schema_editor):\n    pass\n\n\ndef backwards(apps, schema_editor):\n    pass\n\n\nclass Migration(migrations.Migration):\n    operations = [migrations.RunPython(forwards, backwards)]\n"
+    25	    - files:
+    26	        migrations/0example.py: "from django.db import migrations\n\n\ndef forwards(apps, schema_editor):\n    pass\n\n\nclass Migration(migrations.Migration):\n    operations = [migrations.RunPython(forwards, reverse_code=migrations.RunPython.noop)]\n"
+    27	    - files:
+    28	        migrations/0example.py: "from django.db import migrations\n\n\nclass Migration(migrations.Migration):\n    operations = [\n        migrations.RunSQL(\"CREATE INDEX i ON t (a)\", reverse_sql=\"DROP INDEX i\"),\n        migrations.RunSQL(\"CREATE INDEX j ON t (b)\", \"DROP INDEX j\"),\n    ]\n"
+=== packs/python/django/rules/no-atomic-in-async.yaml
+     1	description: "No transaction.atomic in or on an async def (with transaction.atomic(), @transaction.atomic): Django has no async transactions, so the block does not do what it says. Put the transactional work in a sync function and call it through sync_to_async."
+     2	scope: {language: python}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        any:
+     7	        # with transaction.atomic(…): in an async def
+     8	          - kind: call
+     9	            pattern: $C
+    10	            inside: {kind: with_item, stopBy: end, inside: {kind: function_definition, regex: "^async\\s", stopBy: {any: [kind: function_definition, kind: lambda]}}}
+    11	        # @transaction.atomic(…) or @transaction.atomic on an async def
+    12	          - kind: decorator
+    13	            has: {any: [{kind: call, has: {field: function, pattern: $F}}, pattern: $F]}
+    14	            inside: {kind: decorated_definition, stopBy: neighbor, has: {field: definition, kind: function_definition, regex: "^async\\s"}}
+    15	    # Django's Atomic context manager (§15.1) and the atomic function (§15.6), whatever the
+    16	    # imports call them; ty sees them through django-stubs
+    17	      where:
+    18	        C: {type: {package: django, module: django.db.transaction, name: Atomic}}
+    19	        F: {declared: {package: django, module: django.db.transaction, name: atomic}}
+    20	      needs: [{ecosystem: pypi, name: django-stubs}]
+    21	tests:
+    22	  match:
+    23	    - files:
+    24	        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\nfrom django.db import transaction\n\n\nasync def publish(pk: int) -> None:\n    with transaction.atomic():\n        print(pk)\n"
+    25	    - files:
+    26	        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\nfrom django.db.transaction import atomic\n\n\n@atomic\nasync def publish(pk: int) -> None:\n    print(pk)\n"
+    27	    - files:
+    28	        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\nfrom django.db import transaction\n\n\n@transaction.atomic(using=\"default\")\nasync def publish(pk: int) -> None:\n    print(pk)\n"
+    29	  no_match:
+    30	    - files:
+    31	        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\nimport contextlib\n\nfrom asgiref.sync import sync_to_async\nfrom django.db import transaction\n\n\n@transaction.atomic\ndef publish_sync(pk: int) -> None:\n    with transaction.atomic():\n        print(pk)\n\n\nasync def publish(pk: int) -> None:\n    with contextlib.suppress(KeyError):\n        await sync_to_async(publish_sync)(pk)\n"
+    32	  deps: [{ecosystem: pypi, name: django, version: "6.1.2"}, {ecosystem: pypi, name: django-stubs, version: "6.1.2"}]
+=== packs/python/django/rules/no-deprecated-api.yaml
+     1	description: "From Django 6.1, select_related() names the relations it follows, and values_list(flat=True) names its one field: both forms without arguments are deprecated (and select_related() with none follows every non-null foreign key)."
+     2	scope: {language: python}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        kind: call
+     7	        any:
+     8	          - pattern: "$Q.select_related()"
+     9	          - all:
+    10	              - pattern: "$Q.values_list($$$)"
+    11	              - has:
+    12	                  field: arguments
+    13	                  all:
+    14	                    - has: {kind: keyword_argument, regex: "^flat\\s*=\\s*True$"}
+    15	                    - not: {has: {nthChild: 1, not: {kind: keyword_argument}}}
+    16	    # the receiver is a Django QuerySet or manager by its type (§15.1), which ty sees through
+    17	    # django-stubs
+    18	      where:
+    19	        Q: {type: {package: django, name: [QuerySet, BaseManager]}}
+    20	      needs: [{ecosystem: pypi, name: django-stubs}]
+    21	when:
+    22	  dep: {ecosystem: pypi, name: django, version: '>=6.1'}
+    23	tests:
+    24	  match:
+    25	    - files:
+    26	        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\ndef everything() -> list[Article]:\n    return list(Article.objects.select_related())\n"
+    27	    - files:
+    28	        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\ndef ids() -> list[int]:\n    return list(Article.objects.filter(title=\"a\").values_list(flat=True))\n"
+    29	  no_match:
+    30	    - files:
+    31	        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\ndef everything() -> list[Article]:\n    return list(Article.objects.select_related(\"author\"))\n\n\ndef titles() -> list[str]:\n    return list(Article.objects.values_list(\"title\", flat=True))\n"
+    32	  deps: [{ecosystem: pypi, name: django, version: "6.1.2"}, {ecosystem: pypi, name: django-stubs, version: "6.1.2"}]
+=== packs/python/django/rules/no-index-together.yaml
+     1	description: "A model's Meta lists its indexes in indexes = [models.Index(fields=[…])], not index_together: Django 5.1 removed index_together and ignores it in silence, so the index is never created."
+     2	scope: {language: python}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        kind: assignment
+     7	        has: {field: left, regex: "^index_together$"}
+     8	        inside:
+     9	          kind: class_definition
+    10	          stopBy: end
+    11	          has: {field: name, regex: "^Meta$"}
+    12	          inside:
+    13	            kind: class_definition
+    14	            stopBy: end
+    15	          # the last base: a model's mixins come before its model base
+    16	            has: {field: superclasses, has: {nthChild: {position: 1, reverse: true}, pattern: $B}}
+    17	    # the class is a Django model: its base is (a subclass of) Model, by its type (§15.1)
+    18	      where:
+    19	        B: {type: {package: django, name: Model}}
+    20	      needs: [{ecosystem: pypi, name: django-stubs}]
+    21	tests:
+    22	  match:
+    23	    - files:
+    24	        example.py: "from django.db import models\n\n\nclass Stamped(models.Model):\n    created = models.DateTimeField()\n\n    class Meta:\n        abstract = True\n\n\nclass Article(Stamped):\n    title = models.CharField(max_length=100)\n\n    class Meta:\n        index_together = [(\"title\", \"created\")]\n"
+    25	  no_match:
+    26	    - files:
+    27	        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n    class Meta:\n        indexes = [models.Index(fields=[\"title\"])]\n"
+    28	    - files:
+    29	        example.py: "class Table:\n    class Meta:\n        index_together = [(\"a\", \"b\")]\n"
+    30	  deps: [{ecosystem: pypi, name: django, version: "6.1.2"}, {ecosystem: pypi, name: django-stubs, version: "6.1.2"}]
+=== packs/python/django/rules/no-template-unescape.yaml
+     1	description: "No |safe or |safeseq filter and no {% autoescape off %} in a Django template: the value is printed unescaped, so user input in it is cross-site scripting. Build the HTML in Python with format_html(), or keep autoescaping."
+     2	scope: {files: ["@django-templates"]}
+     3	severity: advice
+     4	enforce:
+     5	  - grep:
+     6	      pattern: '\|\s*safe(seq)?([^A-Za-z_]|$)|\{%-?\s*autoescape\s+off'
+     7	tests:
+     8	  match:
+     9	    - files:
+    10	        templates/example.html: "<div class=\"bio\">{{ profile.bio|safe }}</div>\n"
+    11	    - files:
+    12	        templates/example.html: "<ul>{{ items|safeseq|join:\", \" }}</ul>\n"
+    13	    - files:
+    14	        templates/example.html: "{% autoescape off %}\n{{ body }}\n{% endautoescape %}\n"
+    15	  no_match:
+    16	    - files:
+    17	        templates/example.html: "<div class=\"bio\">{{ profile.bio }}</div>\n"
+    18	    - files:
+    19	        templates/example.html: "{% autoescape on %}\n{{ body }}\n{% endautoescape %}\n"
+    20	    - files:
+    21	        templates/example.html: "<p>{{ total|floatformat:2 }} {{ name|safe_label }}</p>\n"
+=== packs/python/django/rules/production-settings.yaml
+     1	description: "Production settings modules (settings/prod*.py, settings_prod*.py) never set DEBUG = True, which shows tracebacks, settings and SQL to any visitor, nor an empty ALLOWED_HOSTS, with which every request fails with 400 once DEBUG is off. Read DEBUG from the environment with a False default, and list the served domains."
+     2	scope: {language: python, files: ["**/settings/prod*.py", "**/settings_prod*.py", "**/prod_settings.py", "**/production_settings.py"]}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        kind: assignment
+     7	        inside: {kind: expression_statement, stopBy: neighbor, inside: {kind: module, stopBy: neighbor}}
+     8	        any:
+     9	          - all:
+    10	              - has: {field: left, kind: identifier, regex: "^DEBUG$"}
+    11	              - has: {field: right, kind: "true"}
+    12	          - all:
+    13	              - has: {field: left, kind: identifier, regex: "^ALLOWED_HOSTS$"}
+    14	              - has: {field: right, any: [{kind: list, regex: "^\\[\\s*\\]$"}, {kind: tuple, regex: "^\\(\\s*\\)$"}]}
+    15	tests:
+    16	  match:
+    17	    - files: {shop/settings/production.py: "from .base import *  # noqa: F403\n\nDEBUG = True\nALLOWED_HOSTS = [\"shop.example.com\"]\n"}
+    18	    - files: {shop/settings/prod.py: "from .base import *  # noqa: F403\n\nDEBUG = False\nALLOWED_HOSTS = []\n"}
+    19	  no_match:
+    20	    - files: {shop/settings/production.py: "import os\n\nfrom .base import *  # noqa: F403\n\nDEBUG = os.environ.get(\"DJANGO_DEBUG\") == \"1\"\nALLOWED_HOSTS = [\"shop.example.com\"]\n"}
+    21	    - files: {shop/settings/dev.py: "from .base import *  # noqa: F403\n\nDEBUG = True\nALLOWED_HOSTS = []\n"}
+=== packs/python/django/rules/queryset-len.yaml
+     1	description: "len(queryset) loads every row to count them; when the rows are not used afterwards, queryset.count() asks the database for the number (a SELECT COUNT(*))."
+     2	scope: {language: python}
+     3	severity: advice
+     4	enforce:
+     5	  - ast-grep:
+     6	      rule: {kind: call, pattern: "len($Q)"}
+     7	    # the argument is a Django QuerySet by its type (§15.1), which ty sees through django-stubs
+     8	      where:
+     9	        Q: {type: {package: django, name: QuerySet}}
+    10	      needs: [{ecosystem: pypi, name: django-stubs}]
+    11	tests:
+    12	  match:
+    13	    - files:
+    14	        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\ndef how_many(title: str) -> int:\n    return len(Article.objects.filter(title=title))\n"
+    15	  no_match:
+    16	    - files:
+    17	        example.py: "from django.db import models\n\n\nclass Article(models.Model):\n    title = models.CharField(max_length=100)\n\n\ndef how_many(title: str) -> int:\n    titles = [a.title for a in Article.objects.filter(title=title)]\n    return Article.objects.filter(title=title).count() + len(titles)\n"
+    18	  deps: [{ecosystem: pypi, name: django, version: "6.1.2"}, {ecosystem: pypi, name: django-stubs, version: "6.1.2"}]
+=== packs/python/django/rules/ruff.yaml
+     1	description: "The ruff checks switched on in django code report as errors: fix what ruff says."
+     2	scope: {"language": "python"}
+     3	enforce:
+     4	  # ruff's flake8-django checks: no null=True on string fields (DJ001), no locals() as template context (DJ003), ModelForm lists its fields instead of exclude or "__all__" (DJ006, DJ007: new model fields would become editable), @receiver is the outermost decorator (DJ013: otherwise the handler is not connected).
+     5	  - tool: {tool: ruff, codes: [DJ001, DJ003, DJ006, DJ007, DJ013, S308, S610, S611]}
+=== packs/python/django/rules/storages-setting.yaml
+     1	description: "File and static storage backends are set in STORAGES ({\"default\": {…}, \"staticfiles\": {…}}), not DEFAULT_FILE_STORAGE or STATICFILES_STORAGE: Django 5.1 removed those settings and ignores them in silence, so uploads and collectstatic fall back to the local file system."
+     2	scope: {language: python, files: ["@django-settings"]}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        kind: assignment
+     7	        has: {field: left, kind: identifier, regex: "^(DEFAULT_FILE_STORAGE|STATICFILES_STORAGE)$"}
+     8	        inside: {kind: expression_statement, stopBy: neighbor, inside: {kind: module, stopBy: neighbor}}
+     9	when:
+    10	  dep: {ecosystem: pypi, name: django, version: '>=4.2'}
+    11	tests:
+    12	  match:
+    13	    - files:
+    14	        settings.py: "DEFAULT_FILE_STORAGE = \"storages.backends.s3.S3Storage\"\n"
+    15	    - files:
+    16	        settings.py: "STATICFILES_STORAGE = \"whitenoise.storage.CompressedManifestStaticFilesStorage\"\n"
+    17	  no_match:
+    18	    - files:
+    19	        settings.py: "STORAGES = {\n    \"default\": {\"BACKEND\": \"storages.backends.s3.S3Storage\"},\n    \"staticfiles\": {\"BACKEND\": \"whitenoise.storage.CompressedManifestStaticFilesStorage\"},\n}\n"
+    20	  deps: [{ecosystem: pypi, name: django, version: '4.2'}]
+=== packs/python/django/rules/user-model-ref.yaml
+     1	description: Relations to users name settings.AUTH_USER_MODEL, not django.contrib.auth.models.User nor the string "auth.User" (a hard-coded User breaks once the project has a custom user model).
+     2	scope: {language: python}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        kind: call
+     7	        pattern: "$F($$$)"
+     8	        has:
+     9	          field: arguments
+    10	          has:
+    11	            nthChild: 1
+    12	          # the string first: a match's metavariables are those of the first branch that matches
+    13	            any:
+    14	              - {kind: string, regex: "^[\"']auth\\.User[\"']$"}
+    15	              - {pattern: $U}
+    16	    # The field class and the User class by what the names refer to (§15.6), whatever
+    17	    # the imports call them.
+    18	      where:
+    19	        F: {declared: {package: django, name: [ForeignKey, OneToOneField, ManyToManyField]}}
+    20	        U: {declared: {package: django, module: django.contrib.auth.models, name: User}}
+    21	tests:
+    22	  match:
+    23	    - files:
+    24	        example.py: "from django.contrib.auth.models import User\nfrom django.db import models\n\n\nclass Order(models.Model):\n    buyer = models.ForeignKey(User, on_delete=models.CASCADE)\n"
+    25	    - files:
+    26	        example.py: "from django.db import models\n\n\nclass Profile(models.Model):\n    user = models.OneToOneField(\"auth.User\", on_delete=models.CASCADE)\n"
+    27	    - files:
+    28	        example.py: "from django.contrib.auth import models as auth\nfrom django.db.models import ManyToManyField, Model\n\n\nclass Team(Model):\n    members = ManyToManyField(auth.User)\n"
+    29	  no_match:
+    30	    - files:
+    31	        example.py: "from django.conf import settings\nfrom django.db import models\n\n\nclass Order(models.Model):\n    buyer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)\n"
+    32	    - files:
+    33	        example.py: "from django.db import models\n\n\nclass User(models.Model):\n    name = models.CharField(max_length=50)\n\n\nclass Order(models.Model):\n    buyer = models.ForeignKey(User, on_delete=models.CASCADE)\n"
+    34	    - files:
+    35	        example.py: "from django.contrib.auth.models import User\n\n\ndef ForeignKey(model: object) -> object:\n    return model\n\n\nref = ForeignKey(User)\n"
+    36	    - files:
+    37	        example.py: "from django.db import models\n\n\nclass Tag(models.Model):\n    owner = models.ForeignKey(\"shop.User\", on_delete=models.CASCADE)\n"
+    38	  deps: [{ecosystem: pypi, name: django, version: "6.1.2"}]
+=== packs/python/django/setups/type-checker/setup.yaml
+     1	# A type checker for a Django project that declares none: mypy with django-stubs, whose plugin types
+     2	# models, managers and querysets (ty has no Django plugin). It comes before the python pack's ty
+     3	# recommendation; both are shown, and declaring any type checker closes them.
+     4	title: type checker (Django)
+     5	order: 20
+     6	when:
+     7	  not:
+     8	    any:
+     9	      - dep: {ecosystem: pypi, name: [ty, mypy, pyright, basedpyright, pyre-check, pytype], in: [unit, project]}
+    10	      - packs: [python/mypy]
+    11	      - files: {globs: [ty.toml, pyrightconfig.json], in: [unit, project]}
+    12	      - key: {file: pyproject.toml, at: tool.ty}
+    13	      - key: {file: pyproject.toml, at: tool.pyright}
+    14	needs: {ecosystem: pypi, role: dev}
+    15	actions:
+    16	  - add: {tool: mypy}
+    17	    what: add mypy as a development dependency
+    18	    why: "Django's models, managers and querysets are typed through django-stubs' mypy plugin"
+    19	  - add: {package: django-stubs}
+    20	    what: add django-stubs as a development dependency
+=== packs/python/duckduckgo-search/pack.yaml
+     1	description: duckduckgo_search, renamed to ddgs.
+     2	when:
+     3	  dep: {ecosystem: pypi, name: duckduckgo-search}
+     4	migrations:
+     5	  - name: ddgs
+     6	    from: duckduckgo-search
+     7	    to: ddgs
+     8	    when:
+     9	      dep: {ecosystem: pypi, name: duckduckgo-search}
+    10	    guide: |
+    11	      The package was renamed to ddgs. `uv add ddgs`, `uv remove duckduckgo-search`;
+    12	      `from duckduckgo_search import DDGS` becomes `from ddgs import DDGS` (for example `DDGS().text(query, max_results=5)`).
+    13	      AI chat moved to the separate `duckai` package.
+    14	    sources:
+    15	      - "https://pypi.org/project/duckduckgo-search/"
+    16	      - "https://github.com/deedy5/ddgs#readme"
+=== packs/python/ecosystem.yaml
+     1	# What detection knows of Python projects (§5.3, §5.4). The package managers' own marks are
+     2	# their packs' (python/uv, python/poetry, python/pdm, python/pipenv, python/pip).
+     3	ecosystems:
+     4	  pypi:
+     5	    description: "Python packages"
+     6	    label: PyPI
+     7	    names: pep503
+     8	    manager: python.pm
+     9	    # the python pack's code (crates/forge-ecosystems/src/python): what reads the entries of
+    10	    # its manifests and its locks; versions as PEP 440 and Poetry write them
+    11	    modules: python-modules
+    12	    import_names:
+    13	      beautifulsoup4: [bs4]
+    14	      pyyaml: [yaml]
+    15	      pillow: [PIL]
+    16	      scikit-learn: [sklearn]
+    17	      scikit-image: [skimage]
+    18	      python-dateutil: [dateutil]
+    19	      opencv-python: [cv2]
+    20	      opencv-python-headless: [cv2]
+    21	      opencv-contrib-python: [cv2]
+    22	      python-dotenv: [dotenv]
+    23	      pyjwt: [jwt]
+    24	      psycopg2-binary: [psycopg2]
+    25	      protobuf: [google]
+    26	      attrs: [attr, attrs]
+    27	      python-multipart: [multipart, python_multipart]
+    28	      pymupdf: [fitz, pymupdf]
+    29	      pycryptodome: [Crypto]
+    30	    environment:
+    31	      # where no package manager says otherwise (03.66): the active virtual environment, any
+    32	      # virtual environment in the project (a folder holding pyvenv.cfg, PEP 405, whatever its
+    33	      # name), then an activated conda environment. Each counts only where the project, or a
+    34	      # package it declares, is installed in it: an unrelated activated environment or a stale
+    35	      # venv beside the current one is passed over. A global Python (the system's, pyenv's, a
+    36	      # container image's) is never the project's environment, even with its packages installed:
+    37	      # a project runs in its own environment.
+    38	      find:
+    39	        - var: {name: VIRTUAL_ENV}
+    40	        - dir: {path: "*", holds: pyvenv.cfg}
+    41	        - var: {name: CONDA_PREFIX}
+    42	      holds_project: true
+    43	      bin: bin
+    44	      # asks the interpreter its prefix, package directories and version
+    45	      probe: python-sysconfig
+    46	      base: {as: link, prepare: python-paths}
+    47	      # a virtual environment (PEP 405, whatever made it: venv, virtualenv, uv, Poetry, PDM,
+    48	      # Pipenv) is activated in the agent's shell the way `source bin/activate` does; a conda
+    49	      # prefix never is
+    50	      activate: {var: VIRTUAL_ENV, holds: pyvenv.cfg}
+    51	    # an example project's install, with Forge's uv and the Python uv manages at the runtime's
+    52	    # version above: never a system one older than the case's packages need, nor one newer than
+    53	    # their wheels (resolution 225)
+    54	    install: {run: [uv, sync, --quiet, --managed-python, --python, "3.12"], into: .venv}
+    55	    write_deps: pyproject-deps
+    56	facts:
+    57	  python.pm:
+    58	    description: "The place's Python package manager, by its packaging files: the first signal that holds, by rank."
+    59	    otherwise: none
+    60	signals:
+    61	  python.pm:
+    62	    # a pyproject.toml that declares the project, no manager's mark: any installer's (`pip install -e .`)
+    63	    - rank: 70
+    64	      value: pyproject
+    65	      when:
+    66	        any:
+    67	          - key: {file: pyproject.toml, at: project, is: table}
+    68	          - key: {file: pyproject.toml, at: dependency-groups}
+    69	dependencies:
+    70	  # PEP 621 and PEP 735
+    71	  - rank: 10
+    72	    ecosystem: pypi
+    73	    files: pyproject.toml
+    74	    format: toml
+    75	    strict: true
+    76	    read:
+    77	      - {key: project.dependencies, form: requirements}
+    78	      - {key: "project.optional-dependencies.*", form: requirements}
+    79	      - {key: "dependency-groups.*", form: requirements}
+    80	      # the language, as the dependency `python` at the lowest version the project runs on (06.158)
+    81	      - {key: project.requires-python, form: python-requires}
+    82	      - {key: project.classifiers, form: python-classifiers}
+    83	  - rank: 11
+    84	    ecosystem: pypi
+    85	    files: setup.cfg
+    86	    format: ini
+    87	    read:
+    88	      - {key: options.python_requires, form: python-requires}
+    89	      - {key: metadata.classifiers, form: python-classifiers}
+    90	  - rank: 12
+    91	    ecosystem: pypi
+    92	    files: setup.py
+    93	    format: text
+    94	    read:
+    95	      - {form: setup-py-python}
+    96	workspaces:
+    97	  packages: [pyproject.toml]
+    98	  # test data: the sample projects a project's tests build or install are no units
+    99	  skip: [test, tests, testdata, fixtures]
+   100	libraries:
+   101	  # a named project with a build backend, no scripts, not private, not a Django site, and
+   102	  # evidence it is published (classifiers, or CI that uploads)
+   103	  - ecosystem: pypi
+   104	    file: pyproject.toml
+   105	    when:
+   106	      all:
+   107	        - key: {at: project, is: table}
+   108	        - key: {at: project.name, is: string}
+   109	        - key: {at: build-system}
+   110	        - not:
+   111	            key: {at: project.scripts}
+   112	        - not:
+   113	            key: {at: project.gui-scripts}
+   114	        - not:
+   115	            files: ["**/manage.py"]
+   116	        - not:
+   117	            key: {at: project.classifiers, matches: "^Private ::"}
+   118	        - any:
+   119	            - published: pypi
+   120	            - key: {at: project.classifiers, nonempty: true}
+   121	languages:
+   122	  python:
+   123	    description: "Python sources and stubs"
+   124	    files: ["*.py", "*.pyi"]
+   125	    grammar: python
+   126	    parses: [py, py3, pyi, bzl, bazel]
+   127	    example: py
+   128	    ecosystem: pypi
+   129	    types: {tool: ty, edits: [py, pyi]}

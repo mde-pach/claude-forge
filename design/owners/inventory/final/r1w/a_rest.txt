@@ -1,0 +1,257 @@
+===== a17 DUP drift the 'no capability named' refusal | crates/forge-app/src/capability.rs:39 ['crates/forge-capabilities/src/use_cmd.rs:8', 'crates/forge-app/src/capability.rs:50']
+   WHAT: use_capability returns the typed NotAvailable with this exact text; forge use discards it (`if let Ok`) and tells a hand-written copy.
+  [10.0] #6097 text of a capability for forge use (multi-same)
+       F DUP drift crates/forge-capabilities/src/use_cmd.rs:8 | The typed NotAvailable error is never rendered: forge-app throws it away with `if let Ok` and prints its own copy of the same sent
+       F DR7 smell crates/forge-capabilities/src/use_cmd.rs:15 | text of a capability for forge use: NotAvailable error discarded by forge-app (if let Ok) which prints its own copy of the same me
+  [9.4] #6564 use command output (single)
+       F DUP smell crates/forge-app/src/capability.rs:61 | Here::active_in + Here{...} + fs read closure assembled by hand in three places.
+       F DUP drift crates/forge-capabilities/src/use_cmd.rs:8 | The typed NotAvailable error is never rendered: forge-app throws it away with `if let Ok` and prints its own copy of the same sent
+  [6.0] #502 agent name of an active item (multi-differ)
+       F DUP drift crates/forge-capabilities/src/gates.rs:71 | The name-or-id lookup is re-implemented for catalogues in forge-app.
+       F DUP defect crates/forge-capabilities/src/gates.rs:51 | Short names are made unique per kind only: a capability and a catalogue with the same last segment both get the short name, and `u
+===== a18 DUP defect the name the agent uses for a capability | crates/forge-app/src/report/text.rs:176 ['crates/forge-capabilities/src/gates.rs:51', 'crates/forge-app/src/catalogue.rs:26']
+   WHAT: The Moves line prints `claude-forge use <last id segment>`; the name `forge use` accepts is the last segment only when unique among active capabilities, else the full id (gates.rs).
+   IN: active capabilities a/move-x (a move) and b/move-x: status says `claude-forge use move-x`; `forge use move-x` prints `No capability named "move-x" is 
+  [9.3] #502 agent name of an active item (multi-differ)
+       F DUP drift crates/forge-app/src/catalogue.rs:18 | catalogue::active copies Capabilities::gather's filter and unique-last-segment naming; gather sorts by pack id, active keeps plan 
+       F DUP drift crates/forge-capabilities/src/gates.rs:40 | 'Active item and the name the agent calls it' is decided twice: capabilities in Capabilities::gather, catalogues in forge-app cata
+       F DUP drift crates/forge-capabilities/src/gates.rs:71 | The name-or-id lookup is re-implemented for catalogues in forge-app.
+       F DUP defect crates/forge-capabilities/src/gates.rs:51 | Short names are made unique per kind only: a capability and a catalogue with the same last segment both get the short name, and `u
+  [5.0] #2783 name a capability is used by (multi-differ)
+       F DUP defect crates/forge-app/src/report/text.rs:176 | The Moves line tells the agent/person `claude-forge use <last id segment>` while the name `use` answers to is decided in Capabilit
+  [3.3] #1090 command line that loads a capability or catalogue (multi-same)
+       F DUP drift crates/forge-app/src/catalogue.rs:158 | `claude-forge use <name>` is spelt literally in three places while deliver.rs builds it from forge_core::PROGRAM and USE.
+       F LIT drift crates/forge-packs/src/load/migrations.rs:168 | `claude-forge use <name>` is written as a literal in four crates although PROGRAM exists; no owner renders it. desugar (119-176) i
+===== a19 DUP defect short names of capabilities and catalogues | crates/forge-app/src/catalogue.rs:26 ['crates/forge-capabilities/src/gates.rs:51', 'crates/forge-app/src/capability.rs:50', 'crates/forge-app/src/catalogue.rs:158', 'crates/f
+   WHAT: Uniqueness of a short name is computed per kind; `forge use <name>` tries capabilities first. A capability and a catalogue sharing a last segment are both advertised as that name and the catalogue's is unreachable.
+   IN: active capability p/models and active catalogue q/models: the catalogue's line `(3 more: claude-forge use models src)` prints the capability's text.
+  [12.8] #502 agent name of an active item (multi-differ)
+       F DUP drift crates/forge-app/src/catalogue.rs:18 | catalogue::active copies Capabilities::gather's filter and unique-last-segment naming; gather sorts by pack id, active keeps plan 
+       F DUP drift crates/forge-capabilities/src/gates.rs:40 | 'Active item and the name the agent calls it' is decided twice: capabilities in Capabilities::gather, catalogues in forge-app cata
+       F DUP drift crates/forge-capabilities/src/gates.rs:71 | The name-or-id lookup is re-implemented for catalogues in forge-app.
+       F DUP defect crates/forge-capabilities/src/gates.rs:51 | Short names are made unique per kind only: a capability and a catalogue with the same last segment both get the short name, and `u
+  [6.3] #1090 command line that loads a capability or catalogue (multi-same)
+       F DUP drift crates/forge-app/src/catalogue.rs:158 | `claude-forge use <name>` is spelt literally in three places while deliver.rs builds it from forge_core::PROGRAM and USE.
+       F LIT drift crates/forge-packs/src/load/migrations.rs:168 | `claude-forge use <name>` is written as a literal in four crates although PROGRAM exists; no owner renders it. desugar (119-176) i
+  [4.3] #3856 public surface of forge-capabilities (single)
+       F VIS smell crates/forge-capabilities/src/deliver.rs:17 | 2 pub item(s) of forge_capabilities named by no other crate: deliver::USE, deliver::on_demand_line. They should be pub(crate) or p
+       F VIS smell crates/forge-capabilities/src/lib.rs:32 | 41 item(s) of forge_capabilities are public at two paths, the crate-root `pub use` and their `pub mod`: forge_capabilities::Select
+===== a20 DUP drift line of an id forge.yaml names that names nothing | crates/forge-app/src/project.rs:186 ['crates/forge-app/src/hook/runtime/planning.rs:201']
+   WHAT: The `<file>: <pointer>: <message>` lines of 07.13 are formatted twice, for commands and for the session plan's config notes.
+  [5.0] #2889 note of a config entry naming nothing loaded (multi-same)
+       F DUP drift crates/forge-app/src/hook/runtime/planning.rs:201 | Line format of 07.13 notes written twice.
+  [4.3] #4890 session plan cache freshness (single)
+       F RACE defect crates/forge-app/src/hook/cache.rs:432 | PlanCache::store computes the cache key by re-reading forge.yaml, the personal file, the records and .forge/ at store time, not fr
+       F DRIFT drift crates/forge-app/src/hook/runtime/planning.rs:183 | On a project-level cache hit, tools_same calls self.catalog() (a full Catalog::load of the bundled and project packs) and clones e
+       F DUP drift crates/forge-app/src/hook/runtime/planning.rs:201 | Line format of 07.13 notes written twice.
+  [2.2] #1401 decisions of a level (multi-same)
+       F DUP drift crates/forge-app/src/hook/runtime/planning.rs:108 | Copy of Loaded::decisions.
+===== a21 DUP drift notes a command shows besides its run's | crates/forge-app/src/status.rs:44 ['crates/forge-app/src/report/sources/mod.rs:217', 'crates/forge-app/src/apply/mod.rs:233']
+   WHAT: Assembled three times: status's extra_notes (launcher, hook notes, unknown ids, setup notes, OS notes), the report build (adds desired warnings and declined-include notes, dedups per 11.10), apply's print_notes (hook notes, desired
+  [4.0] #5074 state directory of a level (multi-differ)
+       F DUP defect crates/forge-core/src/world/home.rs:239 | DUP with DIFFERENCE (defect): two answers to where the user level keeps its state. Hooks outside a project record notes in <state>
+  [3.0] #2890 note of a provision error (multi-differ)
+       F DUP defect crates/forge-app/src/apply/mod.rs:228 | forge apply prints every ensure_all failure as a `machine` note; the kind 06.93 assigns (ProvisionError::note_kind) is decided in 
+       F DEAD smell crates/forge-tools/src/provision.rs:261 | ProvisionError::note has no caller (apply builds its own note).
+  [2.2] #7040 whether an invocation may download (multi-differ)
+       F INV2 drift crates/forge-app/src/exec.rs:78 | Each command picks its NetPolicy inline; forge exec (run on the agent's every call) uses Allowed while other hot-path commands are
+       F DUP smell crates/forge-app/src/apply/mod.rs:203 | forge apply branches on env.downloads()==Off again instead of the NetPolicy fixed once (06.96).
+===== a22 DUP defect a hook-manager block whose markers are gone | crates/forge-apply/src/diff/blocks.rs:83 ['crates/forge-apply/src/change.rs:229', 'crates/forge-app/src/writing.rs:68', 'crates/forge-app/src/apply/round.rs:301']
+   WHAT: stale_block pushes both a drift and a notice for the same file; apply's write round says the drift then the notice, so the person reads two differently worded lines for one fact.
+   IN: the record holds a block no longer wanted whose markers were deleted; `forge apply` prints `F: forge's block markers are gone; remove its lines by han
+  [2.4] #992 catch-all arms (no-owner)
+       F DR5 smell crates/forge-app/src/apply/round.rs:98 | Catch-all arms over Consent, ProjectSays, Reply, FactValue, SubstituteWhen, AppError, Decidable, Proposal, RoleAnchor.
+  [2.1] #7082 whether the person accepts at the terminal (multi-differ)
+       F DUP smell crates/forge-app/src/writing.rs:31 | confirm and propose each split Attended/Absent and yes; 'cancelled; nothing written' literal twice.
+       F DR5 smell crates/forge-app/src/apply/round.rs:47 | asking to accept a setup with a decline reason: `_ => DECLINED` over Reply
+       F DR5 smell crates/forge-app/src/apply/round.rs:70 | whether the person accepts a change's proposal: `_ => true` over Consent; pre_commit+GitHook/Block test duplicated in file_steps; 
+       F DR5 smell crates/forge-app/src/apply/round.rs:98 | Catch-all arms over Consent, ProjectSays, Reply, FactValue, SubstituteWhen, AppError, Decidable, Proposal, RoleAnchor.
+       F LIT smell crates/forge-app/src/apply/round.rs:70 | whether the person accepts a change's proposal: `_ => true` over Consent; pre_commit+GitHook/Block test duplicated in file_steps; 
+  [2.0] #4047 removal of an unwanted recorded artifact (single)
+       F DR5 smell crates/forge-apply/src/diff/files.rs:72 | Each stale_* takes a Recorded and returns Ok for kinds its caller already filtered out: the impossible case is representable.
+===== a23 DUP smell the stopped-write message | crates/forge-apply/src/write.rs:36 ['crates/forge-app/src/writing.rs:94']
+   WHAT: WriteError::Stopped's Display carries its own `forge: ` prefix and is never shown; writing.rs tells a copy without it. Shown through tell it would read `forge: forge: stopped…`.
+  [5.0] #7141 why a write stopped (multi-same)
+       F DUP drift crates/forge-apply/src/write.rs:36 | WriteError::Stopped's text is re-spelled by forge-app instead of rendering the error.
+  [4.0] #5118 stopped write message (multi-same)
+       F DUP drift crates/forge-apply/src/write.rs:34 | WriteError::Stopped's text is re-spelled by forge-app instead of rendering the error.
+  [3.0] #6742 what apply refuses or asks before it plans (single)
+       F DUP drift crates/forge-apply/src/write.rs:36 | WriteError::Stopped's #[error] text is never displayed. Its only consumer matches the variant and prints a hand-written copy of th
+===== a24 DRIFT defect help printed for a missing subcommand | crates/forge-cli/src/main.rs:161 []
+   WHAT: DisplayHelpOnMissingArgumentOrSubcommand goes to stderr in clap 4.6 (stream() is Stderr for every kind but DisplayHelp/DisplayVersion); e.print() writes the help there without `forge: ` (11.13).
+   IN: `forge pack` (or bare `forge`): the full help on stderr, no line prefixed `forge: `, exit 2.
+  [4.1] #1742 exit of a use case (multi-differ)
+       F LIT smell crates/forge-cli/src/main.rs:163 | Bare exit code 2 where Exit::CouldNotRun owns it; other bare 0 returns in command().
+       F DUP smell crates/forge-cli/src/main.rs:178 | StdoutClosed -> exit mapping repeated before AppError::exit(), to skip telling.
+       F DR8 smell crates/forge-cli/src/main.rs:158 | exit and text of a clap error: literal exit 2 instead of Exit::CouldNotRun; strips 'error: ' from clap's prose
+===== a25 DUP smell which forge command an argv names | crates/forge-app/src/check.rs:56 ['crates/forge-cli/src/main.rs:48', 'crates/forge-cli/src/main.rs:122', 'crates/forge-launcher/src/command.rs:38', 'crates/forge-app/src/hook/decide/pr
+   WHAT: Four classifiers: clap, main::is_hook (first non-flag word), the launcher's classify (skips flags), agent_may_run (first word, flags not skipped). The agent refusal differs by entry point: the CLI refuses only parsed commands and l
+   IN: `forge --version` from the agent: the hook denies it with the 11.30 text; run with CLAUDECODE set outside the hook it prints the version, exit 0. `for
+  [10.9] #1080 command class as the launcher sees it (multi-differ)
+       F DUP drift crates/forge-cli/src/main.rs:48 | The command is classified by clap, by is_hook (first non-flag word), by the launcher's Command::classify and by agent_may_run (fir
+       F DUP drift crates/forge-launcher/src/command.rs:38 | The launcher re-classifies argv by literal command names that clap already parsed in forge-cli; nothing ties the two lists, so a r
+       F DOC smell crates/forge-launcher/src/command.rs:12 | Exempt's doc lists internal, serve, types and self but classify also exempts exec.
+       F DOC defect crates/forge-launcher/src/command.rs:41 | The launcher exempts `serve` from launching (Command::Exempt), while spec 11.35 says every command runs the version launcher, `ser
+       F DR2 smell crates/forge-launcher/src/command.rs:38 | command class of an argument list: re-classifies argv by literal command names clap already parsed (exec/internal/serve/types/self
+  [5.0] #1982 forge commands the agent may run (multi-differ)
+       F DR3 smell crates/forge-app/src/check.rs:64 | The statusline exception is an inline string comparison on the raw first word, beside the AGENT_COMMANDS list that holds every oth
+       F VIS smell crates/forge-app/src/check.rs:56 | agent_may_run, Target::level/settings, claude_dir, PROJECT_FILE, PERSONAL_FILE, Exit::no_when are pub but used only inside forge-a
+  [4.0] #1190 command-line refusal (multi-differ)
+       F DOC drift crates/forge-cli/README.md:16 | The README gives the one list of the agent's commands as hook, internal, serve, types, use, pack; the list (AGENT_COMMANDS) also h
+       F LIT smell crates/forge-app/src/check.rs:63 | refusing a command the agent runs: 'statusline' inline literal beside AGENT_COMMANDS table
+===== a26 DOC defect forge serve's arguments | crates/forge-services/src/serve.rs:42 ['crates/forge-cli/src/cli.rs:56', 'crates/forge-cli/src/cli.rs:254']
+   WHAT: The help says `types [<unit>]`, `lsp <language> [--hub]`; the hand parser accepts exactly `types`, `lsp <language>`, `mcp <server>` and answers anything else with its own usage line (not clap's, not named as invoked, 11.15).
+   IN: `forge serve types pkg` -> `forge: usage: forge serve types | lsp <language> | mcp <server>`, exit 2, though its help lists it.
+  [10.6] #1085 command line of Forge (multi-differ)
+       F DEAD smell crates/forge-cli/src/cli.rs:176 | CheckArgs.all is parsed (for the ArgGroup) but never read; Scope::All is the fallthrough.
+       F DOC defect crates/forge-cli/src/cli.rs:254 | forge serve's help says `types [<unit>]` and `lsp <language> [--hub]`; ServeTarget::parse accepts only [types], [lsp, <language>] 
+       F DUP smell crates/forge-app/src/check.rs:53 | The agent's allowed commands are matched by first word against a string list that restates clap's subcommand names (and the launch
+       F DR4 smell crates/forge-cli/src/cli.rs:87 | Two bools for one three-way choice, rebuilt for explain; KindJob/Planned.on_branch is a bool for which change a job judges.
+  [3.4] #1080 command class as the launcher sees it (multi-differ)
+       F DUP drift crates/forge-cli/src/main.rs:48 | The command is classified by clap, by is_hook (first non-flag word), by the launcher's Command::classify and by agent_may_run (fir
+       F DUP drift crates/forge-launcher/src/command.rs:38 | The launcher re-classifies argv by literal command names that clap already parsed in forge-cli; nothing ties the two lists, so a r
+       F DR2 smell crates/forge-launcher/src/command.rs:38 | command class of an argument list: re-classifies argv by literal command names clap already parsed (exec/internal/serve/types/self
+  [3.3] #1999 forge serve words of a server (multi-same)
+       F DUP drift crates/forge-services/src/server.rs:43 | The words of `forge serve ...` are decided in four places: ServerName::serve_args (no lsp variant), ServeTarget::parse, mcp::prepa
+===== a27 ERR smell forge internal's exit code | crates/forge-cli/src/internal.rs:22 ['crates/forge-cli/src/internal.rs:26']
+   WHAT: Documented `exit 0 with its answer, 2 when it could not answer`; download-forge's failure exits 1; an empty function name exits 2 with no line, and clap's external_subcommand always gives a word, so that arm is dead.
+  [10.2] #1990 forge internal entry (single)
+       F DOC smell crates/forge-cli/src/internal.rs:17 | Doc says exit 2 when it could not answer; download-forge returns 1 on failure; literal exit codes instead of Exit.
+       F ERR smell crates/forge-cli/src/internal.rs:32 | A failed write of the response to stdout is ignored and the entry exits 0.
+       F ERR smell crates/forge-cli/src/internal.rs:18 | run of an internal entry: doc 'exit 2 when it could not answer' but download error exits 1; write_all error ignored; literal 0/2 e
+       F LIT smell crates/forge-cli/src/internal.rs:18 | run of an internal entry: doc 'exit 2 when it could not answer' but download error exits 1; write_all error ignored; literal 0/2 e
+  [2.0] #1742 exit of a use case (multi-differ)
+===== a28 DUP smell git not installed | crates/forge-app/src/pack/mod.rs:36 ['crates/forge-app/src/status.rs:132', 'crates/forge-app/src/capability.rs:30']
+   WHAT: pack commands treat NoGit like outside a repository (bundled packs); explain and use treat only NotInRepository so, and stop with `git is not installed`, exit 2.
+   IN: no git on PATH: `forge pack test python/ruff` runs; `forge explain python/ruff` exits 2.
+  [10.0] #969 catalog of a level (multi-differ)
+       F DUP drift crates/forge-app/src/pack/mod.rs:30 | Building Inputs (with_project / bundled_only, io error at .forge) and Catalog::load is done here and in project::catalog; they dif
+       F DUP defect crates/forge-cli/src/internal.rs:46 | forge-cli re-implements forge_app::project::catalog (layer 6 'no logic of its own') and turns every repository() error into 'bundl
+       F DR5 drift crates/forge-app/src/pack/mod.rs:34 | Three different answers to 'which repository errors mean outside a repository': pack commands NotInRepository|NoGit, use only NotI
+       F DUP drift crates/forge-app/src/project.rs:108 | The level pipeline exists twice (Loaded for commands, Planning for hooks) plus catalog loading in pack and in forge-cli; wiring::T
+       F ERR smell crates/forge-cli/src/internal.rs:44 | call of an engine function over the repository's packs: copies project::catalog in forge-cli; Err(_) from repository() of any kind
+  [6.0] #2572 load issues a pack validate run reports (multi-differ)
+       F DUP drift crates/forge-cli/tests/refusals.rs:57 | Load::issues re-implements `forge pack validate`: Catalog::load, keep Error-level issues, render {file,pointer,message}. It differ
+       F DOC smell crates/forge-cli/tests/refusals.rs:1 | The header says the cases see "what `forge pack validate` reports"; the loader runs with BundledChecks::Trusted, which validate ne
+       F DOC smell crates/forge-cli/tests/refusals.rs:57 | load issues of the packs as forge pack validate --json prints them: re-does validate: Catalog::load + Error filter + issue json; d
+  [3.0] #4101 repository the working directory is in (multi-differ)
+       F ERR defect crates/forge-core/src/world/git.rs:119 | Git::toplevel turns every failed `git rev-parse --show-toplevel` into NotARepository, and repository() then maps any GitError (spa
+===== a29 GAP defect Claude Code missing for forge apply | crates/forge-app/src/apply/ask.rs:40 ['crates/forge-app/src/apply/ask.rs:55', 'spec/11-outputs-and-cli.md:11.31']
+   WHAT: 12.6/11.31: Claude Code missing refuses apply with exit 2. With no `claude` on PATH the check returns Ok and apply proceeds; only a `claude` whose --version is unreadable gets `Claude Code not found`.
+   IN: PATH without claude: `forge apply` writes everything and exits 0.
+  [8.4] #7100 whether this Claude Code is new enough (single)
+       F DOC defect crates/forge-app/src/apply/ask.rs:41 | Comment says 12.6 refuses a missing claude, code accepts it; a claude present with unreadable version is refused as 'not found'; a
+       F INV7 smell crates/forge-app/src/apply/ask.rs:40 | Claude Code's executable name and version output are known outside the host module.
+       F DR1 smell crates/forge-apply/src/desired/mod.rs:31 | A version constant kept as text and parsed at use with an error branch.
+       F ERR smell crates/forge-app/src/apply/ask.rs:35 | whether this Claude Code is new enough: own PATH lookup with is_file (find_executable needs exec bit); unparsable CLAUDE_CODE_MIN 
+       F INV7 smell crates/forge-app/src/apply/ask.rs:35 | whether this Claude Code is new enough: own PATH lookup with is_file (find_executable needs exec bit); unparsable CLAUDE_CODE_MIN 
+  [4.4] #3983 refusal of apply --upgrade with a newer pin (multi-differ)
+       F DUP drift crates/forge-launcher/src/lib.rs:175 | The pin-newer-than-installed check and its exact message are decided twice: in the launcher and again in forge-app's upgrade_refus
+       F DEAD smell crates/forge-app/src/apply/ask.rs:60 | upgrade_refusal re-decides the launcher's refusal; every non-user `apply --upgrade` passes the launcher first, which already refus
+       F ERR smell crates/forge-app/src/apply/ask.rs:60 | whether the installed Forge is older than the pinned one: LockState::Unreadable treated as unpinned
+  [4.0] #87 Claude Code's executable (single)
+       F INV7 drift crates/forge-app/src/apply/ask.rs:40 | Claude Code's executable name and version output are known in apply/ask.rs, outside host.
+===== a30 DR7 smell the setup-progress counts | crates/forge-app/src/report/sources/mod.rs:274 ['crates/forge-app/src/report/sources/mod.rs:275']
+   WHAT: The named states count open moves and unsatisfied audits by comparing the rendered strings of other sections.
+  [6.0] #3767 progress states (single)
+       F DR2 smell crates/forge-app/src/report/sources/mod.rs:274 | Progress counts by matching the text of other lines' state fields; MoveLine.state and AuditLine.status are &'static str, not enums
+       F DR7 drift crates/forge-app/src/report/sources/mod.rs:266 | Progress counts by the produced text of other lines ('open', 'unsatisfied').
+  [2.0] #679 audit status text (multi-same)
+  [2.0] #3944 recommended setup states (single)
+===== a31 DUP smell stdout of a use case | crates/forge-app/src/activate.rs:124 ['crates/forge-app/src/port.rs:1']
+   WHAT: forge-app's port doc says a use case never prints any other way than Out; activate writes stdout directly.
+  [6.1] #2424 kept launch and activation state (multi-same)
+       F DRIFT drift crates/forge-app/src/exec.rs:44 | ARCHITECTURE gives forge-core 'the cache and state paths' (Home), yet a dozen state files are named where they are used: launch.js
+       F DUP smell crates/forge-app/src/activate.rs:109 | activation.json and launch.json: two hand-rolled 'kept while the plan key and identities hold' stores, file names as literals in e
+       F ERR smell crates/forge-app/src/exec.rs:47 | [state-cache] ERR: an unreadable launch.json / activation.json is read as default and a failed write is dropped (`let _ = write_js
+       F RACE smell crates/forge-app/src/exec.rs:44 | launch.json (forge exec) and activation.json (forge activate) are unlocked read-modify-write caches: concurrent `forge exec` calls
+  [4.0] #755 cache and state roots (multi-differ)
+       F DOC drift spec/12-distribution.md:17 | 12.44 says the layout is the Formats table; the table omits `launch/<tool>/` (launchers, 06 Definitions/06.101), `<repo-id>/memory
+       F DRIFT drift spec/12-distribution.md:17 | The state-root layout of 12 Formats is owned by forge-core's Home per ARCHITECTURE, but `<repo-id>/rules/`, `<repo-id>/runs/`, `<r
+       F DUP drift crates/forge-tools/src/provision.rs:408 | ARCHITECTURE gives forge-core the cache and state paths (Home has memory_file, notes_dir, capability_log, server_log and others), 
+  [3.0] #1041 closed stdout (multi-same)
+       F DUP smell crates/forge-app/src/exit.rs:45 | Two error types for one failure with the same message, bridged by a From impl.
+       F DUP smell crates/forge-app/src/exit.rs:44 | Two error types carry the same 'stdout is closed' meaning and text; AppError does not wrap port::StdoutClosed (From drops the valu
+===== a32 DUP smell servers switched off | crates/forge-services/src/serve.rs:90 ['crates/forge-services/src/start.rs:30', 'crates/forge-services/src/types/service/mod.rs:235', 'crates/forge-services/src/error.rs:13']
+   WHAT: FORGE_SERVERS=off is checked by serve() and by the starter's lifecycle refusal, said two ways (`servers are switched off` / `… (FORGE_SERVERS=off)`).
+  [6.2] #5073 starting the type service under its lifecycle (multi-differ)
+       F DUP defect crates/forge-app/src/hook/runtime/types.rs:91 | SessionStart starts the type service with its own lock/spawn/poll loop instead of forge-services' one lifecycle (Starter): no fing
+       F DR10 defect crates/forge-app/src/hook/runtime/types.rs:91 | The SessionStart hook never reads the supervision record, and lifecycle.rs:139 `(_, Event::Answering(..)) => Ready` turns a GaveUp
+       F DR7 smell crates/forge-services/src/types/client.rs:272 | Typed failures (TypesError, PrepareError, ServiceError) are turned into Strings before the edge.
+       F DR5 smell crates/forge-services/src/start.rs:126 | A server without a socket is reported with ServiceError::Unknown, whose text is 'no bundled tool serves …'.
+       F DUP drift crates/forge-services/src/start.rs:149 | State/Refusal -> error is decided four times; Service::supervise renders Disabled as 'servers are switched off' while ServiceError
+       F DUP drift crates/forge-services/src/serve.rs:102 | `forge serve lsp` (LspProxy) re-does types::client::ensure (Starter::ensure + TypesClient::new + load mapped to ServiceError::Unav
+       F ERR smell crates/forge-services/src/start.rs:130 | Starter::ensure steps the supervisor with Event::SwitchedOff and drops the returned effects; for a Ready/Starting record the trans
+  [5.0] #7135 why a server could not start or be reached (single)
+       F DR7 smell crates/forge-services/src/error.rs:95 | ServiceError::State, Repository and Name hold `why: String` made from io::Error, serde_json::Error and IdError with to_string().
+       F DR7 smell crates/forge-services/src/socket.rs:63 | ServiceError::Bind.why is a stringified io::Error, the same pattern finding 13 records for State, Repository and Name.
+  [4.4] #1506 did-not-start text of a language server (multi-differ)
+       F DR2 drift crates/forge-services/src/mcp/proxy.rs:222 | drive() returns the Refusal (the decision's reason); the MCP proxy discards it and re-derives the reason from the supervisor state
+       F DUP drift crates/forge-sdk/src/lsp.rs:52 | The same closure, which wraps a typed ServerError into ServerError::Failed(String) (DR7), is written twice. ServiceError::Failed c
+       F DUP defect crates/forge-services/src/types/service/mod.rs:199 | Service::server re-types ServiceError::Failed's text as a String and wraps a reason that already carries the SDK's own `did not st
+===== a33 DUP smell default reason of an off decision at apply | crates/forge-cli/src/tour.rs:30 ['crates/forge-app/src/forge_yaml.rs:13']
+   WHAT: The default off reason for rules and packs is a literal in the composition root (tour), the setup one in forge-app; forge-cli is meant to hold no logic.
+  [7.8] #573 apply's tour (multi-same)
+       F SIZE smell crates/forge-cli/src/tour.rs:430 | 99 code lines.
+       F SIZE smell crates/forge-cli/src/tour.rs:530 | 99 code lines.
+       F DR5 smell crates/forge-cli/src/tour.rs:597 | Catch-all arms over Row; main()'s `_ =>` stands for the Tools stage implicitly.
+       F LIT smell crates/forge-cli/src/tour.rs:373 | Accent Rgb(251,146,60) written 8 times; answer_col 9 and layout numbers inline.
+       F DUP smell crates/forge-cli/src/tour.rs:110 | Pack depth recomputed by walking parent indices; pack names shortened by rsplit('/') on string ids.
+       F ERR smell crates/forge-cli/src/tour.rs:89 | A terminal that cannot be set up (raw mode, alternate screen, Terminal::new) or an event read error is turned into the person quit
+       F DR5 smell crates/forge-cli/src/tour.rs:530 | main panel of the tour: 99 lines; '_ =>' arm stands for Tools; diff line colouring inline
+       F ERR smell crates/forge-cli/src/tour.rs:338 | tour loop until a stage is answered: event read error -> false (treated as the person quitting)
+       F ERR smell crates/forge-cli/src/tour.rs:356 | draw of the tour: draw error ignored
+       F ERR smell crates/forge-cli/src/tour.rs:707 | terminal restored when the tour ends: restore errors ignored
+       F ERR smell crates/forge-cli/src/tour.rs:86 | tour screen opened on the terminal: terminal setup errors -> term None, run() returns false (apply ends as if quit)
+       F LIT smell crates/forge-cli/src/tour.rs:430 | line of a sidebar row: 99 lines; answer_col 9 and colours inline; last id segment via rsplit
+       F ERR defect crates/forge-cli/src/tour.rs:88 | Screen::open enables raw mode first and keeps the terminal only if EnterAlternateScreen and Terminal::new also succeed; Drop resto
+       F DOC smell crates/forge-app/src/apply/round.rs:58 | round.rs repeats forge_yaml's DECLINED text ("declined at forge apply") as a literal inside the prompt instead of using the consta
+  [4.4] #1436 default reason of an off decision (multi-same)
+       F DUP drift crates/forge-cli/src/tour.rs:285 | The OFF default reason is applied twice in tour.rs (key and bind_of); the sibling default for a skipped setup (DECLINED) lives in 
+       F DUP smell crates/forge-app/src/apply/round.rs:58 | The decline prompt repeats the DECLINED text as a literal ("empty: declined at forge apply") beside the const it defaults to.
+  [3.9] #1026 choices of a tour step (multi-same)
+       F DUP smell crates/forge-cli/src/tour.rs:300 | Choice count (2 or 3) in key() is separate from the label arrays main() draws; choices() picks WRITES by labels.len()==3.
+       F LIT smell crates/forge-cli/src/tour.rs:630 | choice buttons of a step: WRITES shown when labels.len()==3 (meaning from array length)
+===== a34 LIT smell Forge's repository URL | crates/forge-app/src/host/hooks.rs:119 ['crates/forge-core/src/world/env.rs:15', 'crates/forge-app/src/self_update.rs:14']
+   WHAT: Three literals of the repository URL; the not-installed install line ignores FORGE_DOWNLOAD_URL.
+  [6.0] #126 Forge's release repository (multi-same)
+       F DUP drift crates/forge-core/src/world/env.rs:15 | github.com/mde-pach/claude-forge is spelled in three product constants (download base, cargo line, install line); a move of the re
+  [5.2] #2339 install method of this Forge (single)
+       F INV4 smell crates/forge-app/src/self_update.rs:60 | forge-app names uv and pipx (a command model of this batch) and PyPI in its self-update text
+       F ERR smell crates/forge-app/src/self_update.rs:28 | Unreadable install.toml becomes 'built from source'; an unreadable forge.lock is treated as unpinned by --upgrade.
+  [5.0] #2359 installer command line (single)
+       F DUP drift crates/forge-app/src/host/hooks.rs:119 | The installer command line hard-codes the GitHub owner/repository (mde-pach/claude-forge) that forge-core's release repository con
+===== a35 DR7 smell config note of a declined include setup | crates/forge-app/src/report/sources/machine.rs:131 ['crates/forge-app/src/report/mod.rs:401']
+   WHAT: The note names its setup and its kind in the text (`<setup>: declined, … (config)`) with no subject; explain finds it by text prefix.
+  [2.8] #4071 report entries about an item (single)
+       F DUP defect crates/forge-app/src/report/mod.rs:401 | Section::about keeps setup notes by bare prefix, without the `/` boundary every other 'about this id' test uses, so `forge explain
+       F ERR smell crates/forge-app/src/report/mod.rs:409 | Emptiness is decided by serialising the section and a serialisation error becomes Null; Report::json drops a section that fails to
+       F ERR smell crates/forge-app/src/report/mod.rs:385 | a section's entries about an item: emptiness decided by serialising itself; setup notes kept by bare starts_with(item), no / bound
+       F DR8 smell crates/forge-app/src/report/mod.rs:385 | a section's entries about an item: emptiness decided by serialising itself; setup notes kept by bare starts_with(item), no / bound
+  [2.5] #3854 public surface of forge-app (single)
+       F VIS smell crates/forge-app/src/report/mod.rs:17 | 25 pub item(s) of forge_app named by no other crate: report::ForgeLine, report::Counts, report::PackLine, report::EnforcementLine,
+  [2.1] #7036 whether an id is within an item (subtree) (multi-differ)
+===== a36 DUP smell which item a rule run's note is about | crates/forge-check/src/run/finish.rs:46 ['crates/forge-check/src/exec/action.rs:174', 'crates/forge-check/src/exec/astgrep.rs:191', 'crates/forge-check/src/exec/shell.rs:100', 'cra
+   WHAT: finish overwrites every rule-run note's subject with its rule; each executor also sets it.
+  [4.1] #2009 forge-failure note (multi-differ)
+       F DUP drift crates/forge-check/src/exec/shell.rs:96 | Rule-run failure notes are built by hand beside action::failure(job, text). Their texts differ in form: the hand-built ones start 
+  [3.2] #4094 repository path of an absolute path (multi-differ)
+       F DUP defect crates/forge-check/src/exec/shell.rs:134 | Shell output paths go through UnitData::repo_path, which keeps absolute paths; function/extension responses and plain diagnostics 
+       F DUP defect crates/forge-tools/src/read/mod.rs:240 | ReadContext strips the root, its canonical form, the copies and scratch, and every './'; forge-check action::repo_path strips only
+  [3.2] #1929 findings of a tool's plain output (multi-differ)
+       F DUP drift crates/forge-check/src/exec/shell.rs:107 | Two regexes for the same location form: shell's allows any path without dot or with spaces; diagnostics' requires `name.ext` and n
+       F DUP defect crates/forge-tools/src/read/diagnostics.rs:16 | Two regexes for `path:line[:column] message`. diagnostics requires a dotted path without spaces; shell.rs accepts any path without
+===== a37 DUP smell the packs did not load, as said | crates/forge-app/src/hook/runtime/planning.rs:79 ['crates/forge-app/src/exit.rs:57', 'crates/forge-cli/src/internal.rs:52']
+   WHAT: Three renderings: commands every issue a line, hooks the first three joined by `; ` under `the packs do not load:`, internal every issue joined by newlines.
+  [11.4] #969 catalog of a level (multi-differ)
+       F DUP drift crates/forge-app/src/hook/runtime/planning.rs:71 | The hook re-implements project::catalog; it also cuts load errors to 3 while the CLI reports all.
+       F DUP defect crates/forge-cli/src/internal.rs:46 | forge-cli re-implements forge_app::project::catalog (layer 6 'no logic of its own') and turns every repository() error into 'bundl
+       F DR5 drift crates/forge-app/src/pack/mod.rs:34 | Three different answers to 'which repository errors mean outside a repository': pack commands NotInRepository|NoGit, use only NotI
+       F DUP drift crates/forge-app/src/project.rs:108 | The level pipeline exists twice (Loaded for commands, Planning for hooks) plus catalog loading in pack and in forge-cli; wiring::T
+       F ERR smell crates/forge-cli/src/internal.rs:44 | call of an engine function over the repository's packs: copies project::catalog in forge-cli; Err(_) from repository() of any kind
+       F LIT smell crates/forge-app/src/hook/runtime/planning.rs:71 | catalog of a level: errors truncated to 3 here (take(3)); project::catalog keeps all
+  [4.4] #2576 loading a level (catalog, configs, decisions, facts, plan) (multi-differ)
+       F DUP drift crates/forge-app/src/project.rs:108 | The level pipeline exists twice (Loaded for commands, Planning for hooks) plus catalog loading in pack and in forge-cli; wiring::T
+  [4.0] #2066 git not installed (multi-same)
+       F DUP drift crates/forge-app/src/exit.rs:54 | AppError::NoGit has the same message as GitError::NotInstalled and is made by dropping that typed error with `|_|`.
+       F DUP smell crates/forge-core/src/world/git.rs:16 | DUP + ERR: AppError restates GitError's message and project.rs maps any executable() error to NoGit instead of wrapping it with #[

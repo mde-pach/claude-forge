@@ -1,0 +1,519 @@
+#450 tests skipped or focused [pack-dat,differ] o=packs/python/pytest/rules/no-new-skip.yaml
+  S: typescript/no-focused-tests
+  E: Remove $X.only from vitest/no-new-skip
+   own packs/python/pytest/rules/no-new-skip.yaml:1 description: Tests are not skipped, marked xfail or made to skip on a missing im
+   own packs/typescript/bun/rules/no-new-skip.yaml:1 description: Tests that import from bun:test are not skipped, made conditional, 
+   own packs/typescript/jest/rules/no-new-skip.yaml:1 description: Jest tests are not skipped (.skip, xit, xtest, xdescribe), left as 
+   own packs/typescript/node-test/rules/no-new-skip.yaml:1 description: "Tests that import from node:test are not skipped, left as todo or 
+  A: \$X\.only 2/7 h1
+#451 text as the project's formatter leaves it [apply-wr,differ] o=crates/forge-apply/src/diff
+  S: forge_apply::diff
+  E: One free fn formatted(format, path, text) in diff/mod.rs used by both, the file filter passed explicitly
+   loc forge-apply/diff/mod.rs:106 fn written(&self, path: &ArtifactPath, audience: Audience, text: String) -> Stri
+   own forge-apply/diff/mod.rs:98 fn formatted(&self, path: &ArtifactPath, text: String) -> String {
+   cop forge-apply/setup/propose.rs:50 fn changes(&self, format: &dyn Format) -> Vec<Change> {
+  A: \bString::from_utf8\s*\( 1/1 h3
+#452* text naming a remote launch spec [pack-dat,er] o=None
+  S: pack data only (exec.remote required where remote launches exist)
+  E: Make exec.remote required in the Catalog type (DR4: no Option for meaning) and delete the fallback literal
+   loc forge-guard/decider/ephemeral.rs:203 let what = exec.remote.as_deref().unwrap_or("a version or source");
+   loc packs/python/commands/uvx.yaml:5 exec: {installed: [{path: ".venv/bin/{name}", executable: true}], remote: "a ver
+   loc packs/python/uv/commands/uv.yaml:50 exec: {installed: [{path: ".venv/bin/{name}", executable: true}], remote: "a ver
+  A: a\ version\ or\ source 3/3 h3
+#453* text of a capability for forge use [cli-comp,same] o=crates/forge-capabilities/src
+  S: forge_capabilities (NotAvailable rendered at the edge)
+  E: forge-app renders the typed error (no `if let Ok`)
+   cop forge-app/capability.rs:39 ctx.out.tell(&format!("No capability named \"{name}\" is available here."));
+   own forge-capabilities/use_cmd.rs:15 pub fn use_capability(capabilities: &Capabilities<'_>, name: &str) -> Result<Str
+   own forge-capabilities/use_cmd.rs:9 pub struct NotAvailable {
+  A: s\ text,\ or\ the\ catalogue 1/1 h2
+#454 text of a file on a side of a change [git-chan,same] o=crates/forge-sdk/src/action
+  S: forge_sdk::action
+  E: One Side enum and reader on forge-sdk Change (before/now); engine and extensions use it.
+   own forge-check/exec/keys/tree.rs:54 pub(super) enum Side {
+   loc forge-extensions/docs/mentions.rs:71 enum Side {
+   loc forge-extensions/typescript/public_api.rs:63 enum When {
+   del forge-check/exec/keys/tree.rs:77 pub(super) fn read(&self, side: Side, path: &str) -> Option<String> {
+#455* text of a server not ready in time [servers,differ] o=crates/forge-services/src/error
+  S: forge_services::error
+  E: Starter::spawn returns a typed StartFailed(NotReady{secs, log}) rendered only by ServiceError's Display
+   own forge-services/error.rs:46 #[error("{label} was not ready within {secs} s; see {log}")]
+   cop forge-services/start.rs:189 Event::StartFailed(format!(
+  A: not\ ready\ within\ \{\}\ s;\ see\ \{\} 1/1 h1
+#456 text of a version [notes-te,differ] o=crates/forge-sdk/src/version
+  S: forge_sdk::version (DepVersion, used by forge-model)
+  E: one DepVersion type (forge-sdk) with one Display; forge-model uses it
+   glu forge-core/version.rs:67 fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+   glu forge-core/version.rs:80 fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+   cop forge-model/deps.rs:39 fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+   del forge-model/deps.rs:58 pub fn shown(&self) -> String {
+  A: an\ unreadable\ version 2/4 h4
+#457* text of an open include setup [report-s,same] o=crates/forge-apply/src/setup
+  S: forge_apply::setup (the proposal's question text)
+  E: the include setup carries its text; report and apply print it
+   cop forge-app/report/sources/machine.rs:120 open.push(WhyLine { id: setup.to_string(), why: format!("add forge's include to 
+   cop forge-app/apply/round.rs:91 let what = format!("add forge's include to {}", c.path);
+  A: add\ forge's\ include\ to\ \{\} 2/2 h2
+#458 text restated across pack items [pack-dat,er] o=None
+  S: the rule; norm by reference
+  E: Norm placeholders
+   loc forge-tests/fixtures.rs:251 pub const TODO_RULE: &str = r#"
+   loc forge-tests/fixtures.rs:260 pub const TODO_MSG: &str = "No TODO left in code.";
+   loc forge-tests/fixtures.rs:263 pub const NOTE_RULE: &str = r#"
+   loc forge-tests/fixtures.rs:272 pub const NOTE_MSG: &str = "Notes are better kept in the tracker.";
+  A: \bShipping\b 4/16 h7
+#459 text without comment-only lines [document,same] o=crates/forge-check/src/exec/files/sets
+  S: forge-check::exec::files::sets (Comments::is_comment used by strip and Lines::read)
+  E: one private is_comment fn
+   own forge-check/exec/files/sets.rs:94 pub(super) fn strip(&self, path: &str, text: &str) -> String {
+   glu forge-check/exec/files/sets.rs:114 pub(super) fn new(tree: &Tree<'a>, compare: &'a Compare) -> Lines<'a> {
+   loc forge-check/exec/files/sets.rs:120 pub(super) fn read(&self, path: &str, text: Option<&str>) -> Vec<String> {
+   cop forge-check/exec/files/sets.rs:122 let comment = |l: &str| {
+#460 tflint rulesets [extensio,differ] o=packs/terraform/data/tflint.yaml
+  S: pack data rulesets; the tools generated per entry
+  E: a load-time check that every data ruleset has a tool in code.tools
+   own forge-extensions/terraform/tflint.rs:134 fn used<'d>(call: &Call<'_>, data: &'d TflintData, locks: &[String]) -> Result<V
+   loc forge-extensions/terraform/tflint.rs:27 const LOCK: &str = ".terraform.lock.hcl";
+   loc forge-extensions/terraform/tflint.rs:47 struct Plugin {
+   loc forge-extensions/terraform/tflint.rs:55 struct Ruleset<'a> {
+  A: //github\.com/terraform\-linters/tflint\-ruleset\-azurerm/releases/dow 2/12 h1
+#461 third-party services of a compose file [extensio,differ] o=crates/forge-extensions/src/docker/compose/services
+  S: forge_extensions::docker::compose::services (Data::services(call))
+  E: advice and setup both call services(call)
+   cop forge-extensions/docker/compose/advice.rs:29 pub(crate) fn check(call: &Call<'_>) -> Answer {
+   own forge-extensions/docker/compose/services.rs:133 pub(super) struct ComposeService {
+   loc forge-extensions/docker/compose/services.rs:143 pub(super) struct Settings {
+   loc forge-extensions/docker/compose/services.rs:152 pub(super) fn third_party_services(&self, text: &str, settings: &Settings) -> Ve
+#462 this machine's OS as policies name it [other,differ] o=crates/forge-core/src/platform
+  S: forge_core::platform (one Os enum policies name)
+  E: test oracle reads Platform::current through the product's mapping (no std::env::consts::OS)
+   own forge-app/pipeline.rs:108 fn this_os() -> Os {
+   cop forge-tests/tests/forge/s04_rules/policies.rs:62 fn here_and_other() -> (&'static str, &'static str) {
+#463* this machine's record file [packs-lo,same] o=crates/forge-core/src/world/home
+  S: forge_core::world::home
+  E: Home::machine_records() iterator in forge-core; no "record.toml" literal outside it
+   cop forge-app/remove.rs:31 fn other_records(world: &World, bases: &Bases) -> Vec<(Record, Bases)> {
+   own forge-core/world/home.rs:249 pub fn machine_record(&self, repo: &RepoId) -> PathBuf {
+  A: \bstate_root\s*\( 1/1 h1
+#464* timeout of a hook entry [hooks-se,same] o=crates/forge-app/src/host/hooks
+  S: forge_app::host::hooks (ROWS timeouts, read by Budgets)
+  E: Budgets derives review and post_tool_wait from the ROWS timeouts (one const per entry used by both)
+   cop forge-app/hook/budgets.rs:91 const PRE_TOOL_TIMEOUT: Duration = Duration::from_secs(180);
+   cop forge-app/hook/budgets.rs:93 const POST_TOOL_TIMEOUT: Duration = Duration::from_secs(60);
+   own forge-app/host/hooks.rs:51 const ROWS: &[Row] = &[
+   own forge-app/host/hooks.rs:84 const TRIGGER_TIMEOUT: u32 = 10;
+  A: \bPOST_TOOL_TIMEOUT\b 2/2 h2
+#465* timeout of the test selector configuration [tests,differ] o=crates/forge-tests/src/selector
+  S: forge_tests::selector
+  E: Named const
+   own forge-tests/selector.rs:185 pub fn configure(&self, p: &Project) -> &Self {
+   cop forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:49 fn selector_config(p: &Project, endpoint: &str) {
+  A: \bwrite_selector_config\s*\( 1/1 h1
+#466* tool and specifier of a Tool(specifier) text [guard-co,differ] o=crates/forge-guard/src/permission
+  S: forge_guard::permission (PermissionRule::parse, or its load-time successor)
+  E: pack cases parse Tool(specifier) with PermissionRule::parse
+   cop forge-app/pack/policy.rs:71 fn text_call(t: &str) -> CaseCall {
+   own forge-guard/permission.rs:78 pub(crate) fn parse(at: &str, rule: &str) -> Result<PermissionRule, Problem> {
+  A: \)\ \&\&\ tool\.chars\(\)\.all\(\|c\|\ c\.is_ascii_alphanumeric\(\)\ \ 1/1 h1
+#467 tool by id [packs-lo,same] o=crates/forge-packs/src/catalog
+  S: forge_packs::catalog
+  E: ToolSpecs wraps &Catalog (or is deleted and installer() moves to Catalog); no clone of Tool
+   own forge-packs/catalog.rs:84 tool,
+   cop forge-tools/spec.rs:13 pub struct ToolSpecs {
+   dea forge-tools/spec.rs:24 pub fn from_tools<'a>(tools: impl IntoIterator<Item = &'a Tool>) -> ToolSpecs {
+   cop forge-tools/spec.rs:29 pub fn get(&self, id: &ToolId) -> Option<&Arc<Tool>> {
+#468 tool call carried through the hooks [tests,differ] o=crates/forge-tests/src/session
+  S: forge_tests::session
+  E: Add Session::writes_through(&[..])
+   own forge-tests/session.rs:408 pub fn write_through(&self, rel: &str, content: &str) -> Cycle {
+   cop forge-tests/tests/forge/s09_session/post_tool.rs:165 fn s09_61_a_call_with_an_id_holds_its_findings_for_the_batch() {
+   cop forge-tests/tests/forge/s09_session/post_tool.rs:228 fn s09_64_the_batch_gives_the_last_run_per_file_within_the_lines_budget() {
+   cop forge-tests/tests/forge/s09_session/post_tool.rs:364 fn s09_107_concurrent_hooks_never_lose_each_others_updates() {
+  A: \bpost_tool\s*\( 3/5 h14
+#469 tool id an extension runs [extensio,er] o=crates/forge-extensions/src/support
+  S: the code entry's declared tools (pack data); one const per name in forge_extensions::support
+  E: load-time check that every Call::tool name is declared by the code entry
+   loc forge-extensions/kubernetes/helm/lint.rs:17 const HELM: &str = "helm";
+   loc forge-extensions/kubernetes/helm/lint.rs:18 const KUBECONFORM: &str = "kubeconform";
+   loc forge-extensions/kubernetes/manifests.rs:17 const KUBE_LINTER: &str = "kube-linter";
+   loc forge-extensions/openapi/specs.rs:23 const REDOCLY: &str = "redocly";
+  A: s\ config,\ and\ Spectral 3/11 h1
+#470 tool names of a hook matcher [test-har,differ] o=crates/forge-app/src/host/hooks
+  S: forge_app::host::hooks
+  E: One harness fn
+   own forge-app/host/hooks.rs:113 Some(all.join("|"))
+   cop forge-tests/session.rs:445 fn matcher_matches(matcher: Option<&str>, tool: Option<&str>) -> bool {
+   cop forge-tests/tests/forge/s09_session/entries.rs:128 assert!(pre.split('|').any(|m| m.starts_with("mcp__serena__")), "no Serena tool 
+   cop forge-tests/tests/forge/s09_session/support.rs:57 pub(crate) fn matcher_names(matcher: &str) -> Vec<String> {
+#471 tool settings as the project has them [document,differ] o=crates/forge-sdk/src
+  S: forge-sdk (the tool's settings from forge-tools config::location, read through the forge-core format readers and handed 
+  E: pack code gets settings from the SDK (ConfigPlace from forge-tools, format from the catalog); no toml_doc::par
+   cop forge-extensions/python/condor.rs:260 fn read(pyproject: Option<String>, tables: &[String]) -> Config {
+   del forge-extensions/python/import_linter.rs:31 fn contracts(place: &ConfigPlace, text: &str) -> String {
+   own forge-extensions/python/pytest_settings/file.rs:88 pub(super) fn read_settings(setup: &Setup<'_>, tool: &str, layout: &Layout) -> R
+   loc forge-extensions/python/pytest_settings/file.rs:140 fn settings(opts: &serde_json::Map<String, serde_json::Value>, file: SettingsFil
+  A: \bTomlForm\b 2/7 h12
+#472 tool version ranges restating the whole ops table [pack-dat,er] o=None
+  S: op deltas per range
+  E: Range inheritance (engine, say first)
+   loc packs/python/isort/tools/isort.yaml:36 ops:
+   loc packs/python/mypy/tools/mypy.yaml:46 migration:
+   loc packs/typescript/biome/tools/biome.yaml:38 - from: "1.1.0"
+   loc packs/typescript/eslint/tools/eslint.yaml:56 ranges:
+#473* tool's pack is the item's pack or above it [packs-lo,same] o=crates/forge-core/src/ids
+  S: forge_core::ids
+  E: unnamed_tools asks PackId::is_within
+   own forge-core/ids.rs:253 pub fn is_within(&self, other: &PackId) -> bool {
+   cop forge-packs/load/checks.rs:364 let of_pack = |t: &Tool| t.provenance.owner.pack().is_some_and(|tp| pack.starts_
+  A: \.pack\(\)\.is_some_and\( 1/1 h1
+#474 tools an action calls [packs-lo,same] o=crates/forge-packs/src/model/items
+  S: forge_packs::model::items
+  E: Enforcement::op_calls() -> impl Iterator<Item=(&ToolId,&OpName,&Args)>; delete the filter_maps
+   cop forge-app/report/sources/tools.rs:50 let calls = r.rule.enforce.iter().flat_map(|e| e.actions()).filter_map(|a| match
+   cop forge-apply/desired/formatters.rs:30 fn called(e: &Enforcement) -> Vec<(&ToolId, &OpName)> {
+   loc forge-packs/model/items.rs:333 /// The tools it calls: a tool operation's tool, a shell command's tools.
+   own forge-packs/model/items.rs:334 pub fn tools(&self) -> &[ToolId] {
+  A: \.actions\( 2/2 h10
+#475 top-level modules of installed distributions [ecosyste,differ] o=crates/forge-ecosystems/src/python/modules
+  S: forge_ecosystems::python::modules (ModulesCode.installed over FileView), used by reach
+  E: reach calls modules::installed
+   own forge-ecosystems/python/modules.rs:22 fn installed(dirs: &[FileView], names: &NamesCode) -> InstalledModules {
+   loc forge-ecosystems/python/modules.rs:29 let dist = names.normalise(stem.split('-').next().unwrap_or(stem));
+   own forge-ecosystems/python/modules.rs:43 fn holding(dirs: &[FileView]) -> Holding {
+   loc forge-ecosystems/python/modules.rs:50 out.names.push(stem.split('-').next().unwrap_or(stem).to_owned());
+  A: \bnormalized\s*\( 2/6 h3
+#476 torch weights_only protection [pack-dat,same] o=packs/python/torch/rules/load-weights-only.yaml
+  S: packs/python/torch: one rule per construct (load call, env var, unsafe load)
+  E: tests at real paths for non-.py scope globs
+   own packs/python/torch/rules/load-weights-only.yaml:1 description: "Before torch 2.6, torch.load() unpickles the file (weights_only de
+   own packs/python/torch/rules/no-unsafe-load-env.yaml:1 description: "TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD is not set (Python, .env files, D
+   own packs/python/torch/rules/no-unsafe-load.yaml:1 description: "No weights_only=False (torch.load, and the libraries that pass it 
+#477* transcript record of the session [tests,same] o=crates/forge-tests/src/session
+  S: forge_tests::session
+  E: Move record builders to session.rs
+   own forge-tests/session.rs:283 pub fn write_transcript(&self, records: &[Value]) -> &Self {
+   cop forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:102 fn assistant_text(text: &str) -> Value {
+   cop forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:107 fn tool_use(id: &str, name: &str, input: Value) -> Value {
+   cop forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:112 fn tool_result(id: &str, output: &str) -> Value {
+  A: isSidechain 4/4 h5
+#478 trial name of a pack test case [tests,same] o=crates/forge-tests/src/pack_test
+  S: forge_tests::pack_test
+  E: -
+   own forge-app/pack/test.rs:28 fn json(&self) -> Value {
+   del forge-tests/pack_test.rs:125 fn line_name(line: &Value) -> Option<String> {
+   own forge-tests/pack_test.rs:40 fn trial_name(item: &str, expect: &str, case: &Value) -> String {
+#479 trigger a check extension runs at [packs-lo,same] o=crates/forge-core/src
+  S: forge_core
+  E: One Trigger enum in forge-core re-exported by forge-sdk and forge-packs; the hand mapping deleted
+   glu forge-check/exec/action/code.rs:70 Trigger::AfterEdit { .. } => RunsAt::AfterEdit,
+   cop forge-packs/model/code.rs:165 pub enum RunsAt {
+   own forge-sdk/action.rs:70 pub enum Trigger {
+  A: \bTurnEnd\b 3/3 h14
+#480 trigger of a run [sdk,same] o=crates/forge-packs/src/model/code
+  S: forge_packs::model::code (RunsAt as the one trigger-kind enum; Trigger carries its area beside it)
+  E: Request (forge-check change.rs) the one request model; SDK Trigger projected from it
+   cop forge-app/check.rs:32 pub enum Scope {
+   cop forge-app/hook/decide/mod.rs:172 pub(crate) enum OutsideArea {
+   cop forge-app/hook/runtime/checks.rs:19 pub(crate) enum Asked<'a> {
+   own forge-check/change.rs:65 pub enum Request {
+  A: \bAfterEdit\b 4/6 h17
+#481 turn snapshot as a run reads it [git-chan,differ] o=crates/forge-check/src/change
+  S: forge_check::change
+  E: One type: forge-check TurnStart with a TooLarge (base unknown) variant; the session stores it as is.
+   own forge-app/hook/decide/mod.rs:150 pub(crate) struct TurnView<'a> {
+   own forge-app/hook/turn.rs:50 pub(crate) struct TurnBase {
+   own forge-check/change.rs:27 pub struct TurnStart {
+   cop forge-check/change.rs:28 /// HEAD when the turn opened; `None` before the first commit.
+#482 two sandbox entries at one depth conflict [guard-co,differ] o=crates/forge-packs/src/load/items/policy
+  S: forge_packs::load::items::policy (one merge rule decided at load; apply uses the merged value)
+  E: load produces the merged sandbox per level; forge-apply writes it without merging
+   cop forge-apply/desired/mod.rs:259 fn policies(&mut self) {
+   cop forge-apply/desired/mod.rs:285 fn sandbox_entry(&mut self, policy: &RuleId, s: &SandboxEntry) {
+   cop forge-packs/load/items/policy.rs:147 pub(super) fn check_sandbox_keys(policies: &BTreeMap<RuleId, Policy>, ctx: &mut 
+#483* type checker proposed where none is declared [pack-dat,same] o=packs/python/setups/type-checker/setup.yaml
+  S: packs/python/setups/type-checker/setup.yaml; the django setup extends it (only its tool differs)
+  E: one `any type checker declared` condition (a named condition or fact) both setups reference
+   loc packs/python/django/setups/type-checker/setup.yaml:1 # A type checker for a Django project that declares none: mypy with django-stubs
+   loc packs/python/setups/type-checker/setup.yaml:1 # A type checker, where the project declares none: no type check runs until it d
+  A: python/mypy 1/1 h1
+#484 type question of an ast-grep metavariable [packs-lo,same] o=crates/forge-packs/src/model/items
+  S: forge_packs::model::items
+  E: Serialise the model types through forge-sdk; delete the Spec/Question mirror
+   glu forge-check/exec/astgrep.rs:99 let part = |v: &[String]| (!v.is_empty()).then(|| OneOrMany::Many(v.to_vec()));
+   own forge-packs/model/items.rs:184 pub enum TypeTest {
+   own forge-packs/model/items.rs:203 pub struct TypeSpec {
+   cop forge-sdk/types.rs:39 pub struct Spec {
+#485 unescaped HTML sink [pack-dat,same] o=packs/python/django/rules/no-template-unescape.yaml
+  S: per framework
+  E: Keep per framework
+   own packs/python/django/rules/no-template-unescape.yaml:1 description: "No |safe or |safeseq filter and no {% autoescape off %} in a Djang
+   own packs/typescript/astro/rules/no-set-html.yaml:1 description: No set:html in .astro files; it injects unescaped HTML. Render the 
+   own packs/typescript/hono/rules/no-raw-interpolation.yaml:1 description: "No raw() from hono/html (also under an import alias) given a templ
+   own packs/typescript/react/rules/no-dangerous-html.yaml:1 description: No dangerouslySetInnerHTML. Render text as children, or a sanitizin
+#486 units of a where [units-pl,differ] o=crates/forge-model/src/units
+  S: forge_model::units
+  E: Delete Placed; cache stores Where (unit ids) and the hook resolves paths with Units::of_path.
+   own forge-model/units.rs:348 pub fn dirs(&self, units: &Units) -> Vec<String> {
+   cop forge-app/hook/cache.rs:31 pub(crate) enum Placed {
+   del forge-app/hook/cache.rs:39 fn of(w: &Where, plan: &Plan<'_, '_>) -> Placed {
+   cop forge-model/units.rs:315 pub fn contains(&self, unit: UnitId) -> bool {
+  A: \bEverywhere\b 1/1 h8
+#487 unpinned container image reference [pack-dat,same] o=packs/docker/compose/rules/pinned-images.yaml
+  S: one data regex
+  E: Shared data
+   own packs/docker/compose/rules/pinned-images.yaml:1 description: "Images name a version tag (or a digest), never latest or nothing, 
+   loc packs/docker/compose/rules/pinned-images.yaml:9 - has: {field: value, any: [regex: ":latest[\"']?$", regex: "^[\"']?([^/\"'$]*/)
+   own packs/docker/rules/pin-base-image.yaml:1 description: "Base images name a version tag (or a digest), never latest or noth
+   own packs/gitlab-ci/rules/pinned-images.yaml:1 description: "image: and services: entries name a version tag (or a digest), nev
+#488* unquoted word escapes removed [guard-co,differ] o=crates/forge-guard/src/line/walk/word
+  S: forge_guard::line::walk::word
+  E: the fallback tokenizer calls the walk unescaping
+   cop forge-guard/line/lex.rs:129 fn plain(&mut self) {
+   own forge-guard/line/walk/word.rs:79 fn unescape_bare(s: &str) -> String {
+  A: \ \&\&\ nx\ !=\  1/1 h2
+#489 unresolved imports of declared dependencies [ecosyste,differ] o=crates/forge-packs/src/model/tool_diagnostics
+  S: forge_packs::model::tool_diagnostics (Diagnostics::unresolved over one rendered line)
+  E: one renderer of the diagnostic line next to Diagnostics::unresolved; python types ask it
+   own forge-check/exec/action/tool.rs:122 fn drop_uninstalled(
+   cop forge-ecosystems/python/types.rs:97 let unresolved = |(line, package): (u32, &String)| {
+   own forge-packs/model/tool_diagnostics.rs:111 pub fn unresolved(&self, line: &str) -> Option<(String, &str)> {
+#490 user level settings.json [hooks-se,differ] o=crates/forge-core/src/world/env
+  S: forge_core::world::env
+  E: the harness derives the user settings path the product way (CLAUDE_CONFIG_DIR honoured)
+   own forge-core/world/env.rs:170 self.absolute_path("CLAUDE_CONFIG_DIR").or_else(|| self.home_dir().map(|h| h.joi
+   tes forge-tests/fixtures.rs:397 pub fn user_settings(p: &Project) -> Value {
+   tes forge-tests/project.rs:114 pub fn user_claude_dir(&self) -> PathBuf {
+#491* user record paths [state-ca,same] o=crates/forge-apply/src/place
+  S: forge_apply::place
+  E: ArtifactPath::recorded is the only recorded form.
+   own forge-apply/place.rs:84 pub fn recorded(&self) -> String {
+   cop forge-app/hook/scope.rs:125 Some(d) if d.join(USER_RECORD).is_file() => Applied::Yes,
+   cop forge-app/hook/runtime/planning.rs:170 (PlanCache::in_dir(&home.plan_cache_dir(None), "user"), config.join(USER_RECORD)
+   cop forge-app/hook/runtime/mod.rs:475 records.push(c.join(forge_apply::place::USER_RECORD));
+  A: \bUSER_RECORD\b 3/3 h6
+#492* value at a dot path of a hook's input [document,same] o=crates/forge-core/src/keypath
+  S: forge-core::keypath (KeyPath parsed at load of the triggers)
+  E: DotPath removed; triggers hold forge_core KeyPath
+   cop forge-capabilities/triggers.rs:57 fn get<'v>(&self, v: &'v Value) -> Option<&'v Value> {
+   cop forge-capabilities/triggers.rs:42 pub struct DotPath(Vec<String>);
+   cop forge-capabilities/triggers.rs:47 fn try_from(s: String) -> Result<DotPath, String> {
+   own forge-core/keypath.rs:56 pub struct KeyPath {
+  A: \bDotPath\s*\( 2/3 h2
+#493 value of an environment variable [cli-comp,same] o=crates/forge-core/src/world/env
+  S: forge_core::world::env (Env::get)
+  E: Ports::var and environments call Env::get without re-filtering
+   cop forge-app/environments.rs:246 let value = env.get(name).filter(|v| !v.is_empty())?;
+   del forge-app/wiring.rs:349 fn env(&self, var: &str) -> Option<String> {
+   loc forge-core/world/env.rs:111 fn path_var(&self, name: &str) -> Option<PathBuf> {
+   own forge-core/world/env.rs:116 pub fn absolute_path(&self, name: &str) -> Option<PathBuf> {
+#494 value put at a JSON pointer [document,same] o=crates/forge-core/src/json_edit
+  S: forge-core::json_edit (JsonDoc::set at a JsonPointer)
+  E: forge-tools uses JsonDoc/JsonPointer; no hand pointer walk
+   cop forge-tools/config/mod.rs:305 fn put(doc: &mut Value, pointer: &str, value: Value) -> Option<()> {
+   loc forge-tools/config/mod.rs:295 enum Put {
+   own forge-core/json_edit.rs:193 pub fn set(&mut self, key: &[String], value: &Value) -> Result<(), JsonEditError
+  A: \bAppend\b 2/2 h10
+#495 value read from the URL [pack-dat,er] o=None
+  S: one util
+  E: Pack-level utils
+   loc packs/typescript/nextjs/rules/no-search-params-authz.yaml:30 url-params:
+   loc packs/typescript/nextjs/rules/open-redirect.yaml:47 url-params:
+#496 values a fact can take [conditio,same] o=crates/forge-packs/src/model/ecosystem
+  S: forge_packs::model::ecosystem
+  E: Delete FactSeen.values; fact_atom checks against the compiled Fact.
+   own forge-packs/model/ecosystem.rs:66 pub fn values(&self) -> Vec<&str> {
+   cop forge-packs/load/cond.rs:289 fn fact_atom(
+   cop forge-packs/load/eco.rs:54 fn see(&mut self, s: &w::Signal) {
+#497* variable naming the launched version [other,same] o=crates/forge-core/src
+  S: forge_core (one const used by the writer (launcher) and the reader (Env))
+  E: one const in forge-core
+   cop forge-core/world/env.rs:214 pub fn launched_version(&self) -> Option<&str> {
+   cop forge-launcher/lib.rs:34 pub const LAUNCHED_VERSION_VAR: &str = "FORGE_LAUNCHED_VERSION";
+  A: \bLAUNCHED_VERSION_VAR\b 1/1 h2
+#498 variables a declaration command sets [guard-co,same] o=crates/forge-guard/src/line/walk
+  S: forge_guard::line::walk (Line.variables / SimpleCommand.assigns)
+  E: matchers read the assignments the walk recorded; no re-split of words on "="; one NAME(+)=value reader
+   cop forge-guard/line/mod.rs:239 pub(crate) fn is_assignment(s: &str) -> bool {
+   own forge-guard/line/walk.rs:214 fn declaration(&mut self, n: Node, src: &[u8]) {
+   cop forge-guard/matcher.rs:83 fn exports_any(m: &CommandMatcher, cmd: &SimpleCommand) -> bool {
+#499 venv with the project installed editable [test-har,differ] o=crates/forge-tests/src/tests/forge/s06_tools/resolution
+  S: forge_tests::tests::forge::s06_tools::resolution
+  E: Harness helper
+   cop forge-tests/tests/forge/s06_tools/invocation.rs:208 fn s06_52_d_the_config_forge_writes_for_each_bundled_ruff_code_is_one_older_ruff
+   cop forge-tests/tests/forge/s06_tools/invocation.rs:242 fn s06_52_g_the_config_forge_writes_for_each_bundled_ty_code_is_one_older_ty_rel
+   cop forge-tests/tests/forge/s06_tools/provisioning.rs:418 fn editable_project() -> Project {
+   cop forge-tests/tests/forge/s06_tools/resolution.rs:116 fn s06_20_b_a_declared_tool_its_environment_lacks_runs_from_the_next_entry_with_
+  A: \-\-python 4/10 h24
+#500 version a partial text names [document,differ] o=crates/forge-core/src/version
+  S: forge-core::version (one reader with a typed fill: Lowest 0, Newest of its line)
+  E: Version::coerce(text, Fill) the only partial-version reader; 9999 literal removed
+   cop forge-check/exec/keys/ops/versions.rs:65 fn full_version(raw: &str) -> Option<Version> {
+   own forge-core/version.rs:33 pub fn coerce(text: &str) -> Option<Version> {
+   del forge-sdk/version.rs:22 pub fn coerce(text: &str) -> DepVersion {
+   cop forge-packs/load/support/versions.rs:15 pub(super) fn version(s: &str, file: &crate::issues::FileRef, pointer: String, c
+  A: \bVersion::parse\s*\( 2/2 h11
+#501 version of a dependency [ecosyste,differ] o=crates/forge-core/src/version
+  S: forge_core::version (one DepVersion), re-exported by forge-model and forge-sdk
+  E: one DepVersion in forge-core
+   cop forge-check/exec/keys/ops/versions.rs:16 fn lowest(range: &str) -> Option<Version> {
+   cop forge-check/exec/keys/ops/versions.rs:65 fn full_version(raw: &str) -> Option<Version> {
+   loc forge-core/version.rs:33 pub fn coerce(text: &str) -> Option<Version> {
+   cop forge-model/deps.rs:21 pub enum DepVersion {
+  A: \bKnown\b 15/19 h46
+#502* version of a package the project runs [ecosyste,differ] o=crates/forge-packs/src/model/environment
+  S: forge_packs::model::environment (Installed::version over the ecosystem's installed data), handed to pack code
+  E: pack code receives installed versions through the request
+   del forge-app/wiring.rs:121 if let Some(v) = i.version(&text, pkg) {
+   cop forge-extensions/typescript/test_runners/mod.rs:205 fn version(setup: &Setup<'_>, eco: &str, name: &str) -> Result<DepVersion, ExtEr
+   own forge-packs/model/environment.rs:25 pub fn version(&self, text: &str, name: &str) -> Option<String> {
+  A: node_modules/\{name\}/package\.json 1/1 h1
+#503 what a Python name refers to [pack-dat,er] o=None
+  S: the engine's where:
+  E: Same
+   loc packs/python/pydantic/settings/rules/no-scattered-getenv.yaml:12 inside: {kind: module, stopBy: end, has: {kind: import_from_statement, all: [has
+   loc packs/python/pyjwt/rules/jwt-verify.yaml:1 description: "jwt.decode() names the accepted algorithms (algorithms=[...], neve
+   loc packs/python/pytest/rules/no-mock-increase.yaml:11 regex: "^(((unittest\\.)?mock\\.)?(patch(\\.object|\\.dict|\\.multiple)?|Mock|Ma
+   loc packs/python/rules/no-swallowed-cancel.yaml:10 - regex: "^asyncio\\.CancelledError(\\s+as\\s+\\w+)?$"
+#504 what a changed file does to the type service's servers [servers,differ] o=crates/forge-services/src/types/service/host
+  S: forge_services::types::service::host
+  E: delete the branch and the instance's environment field
+   loc forge-services/types/config.rs:286 pub fn instance(&self, slot: &str) -> Option<TypesConfig> {
+   own forge-services/types/service/host.rs:390 fn changed(&mut self, paths: &[String]) {
+   cop forge-services/types/service/mod.rs:398 fn changed(&mut self, paths: &[String]) {
+#505 what a command or subcommand does [guard-co,differ] o=crates/forge-guard/src/line/call
+  S: forge_guard::line::call (Call::does reads Does through the model, options skipped)
+  E: Command::does_with deleted; Does read only through Call
+   cop forge-packs/model/command.rs:523 pub fn does_with<S: AsRef<str>>(&self, args: &[S]) -> Option<Does> {
+   own forge-packs/model/command.rs:56 pub enum Does {
+#506 what a form reads [project-,differ] o=crates/forge-sdk/src/ecosystem
+  S: forge_sdk::ecosystem (one FormInput with Value | Text, re-used by forge-model)
+  E: one FormInput type in forge-sdk
+   del forge-model/deps.rs:329 fn read_inputs(read: &DepRead, value: &Value) -> Vec<Value> {
+   own forge-model/ports.rs:184 pub enum FormInput<'a> {
+   loc forge-model/ports.rs:214 pub struct FormEntry {
+   loc forge-model/ports.rs:244 fn read_form(&self, form: &CodeRef<kind::Form>, input: FormInput<'_>) -> Result<
+  A: \bFormEntry\b 2/4 h4
+#507 what a glob is anchored at [paths-fi,same] o=crates/forge-packs/src
+  S: forge_packs
+  E: Delete RoleAnchor.
+   own forge-core/glob.rs:115 pub fn anchored(&self, dir: &str) -> Glob {
+   own forge-packs/model/support.rs:71 pub enum RoleAnchor {
+   own forge-packs/model/values.rs:88 pub enum Anchor {
+   tes forge-core/tests/core.rs:187 fn glob_anchored_and_directory_globs() {
+  A: \banchored\s*\( 2/2 h6
+#508 what a path is to Forge's internals [hooks-se,differ] o=crates/forge-core/src/world/home
+  S: forge_core::world::home (Home::contains, physical, with the PATH and launch roots as Home locations)
+  E: one physical classification in forge-core Home; Live::internal asks it once
+   own forge-app/hook/decide/mod.rs:219 pub(crate) enum Internal {
+   own forge-app/hook/decide/mod.rs:94 fn internal(&self, path: &Path) -> Internal;
+   own forge-app/hook/runtime/mod.rs:463 fn internal(&self, path: &Path) -> Internal {
+   loc forge-app/hook/runtime/mod.rs:61 fn canonical_parent(path: &Path) -> PathBuf {
+  A: \binternal\s*\( 2/4 h3
+#509 what a run judges as the change [git-chan,same] o=crates/forge-sdk/src/files
+  S: forge_sdk::files
+  E: One Coverage type in forge-sdk with a whole() method
+   own forge-check/change.rs:153 pub enum Coverage {
+   own forge-check/change.rs:228 pub(crate) fn coverage(&self, request: &Request) -> Result<Coverage, CheckError>
+   own forge-check/exec/mod.rs:131 pub(crate) fn whole(&self) -> bool {
+   own forge-check/policy.rs:22 pub enum Judged {
+  A: \bWhole\b 6/9 h33
+#510 what a server message is [servers,differ] o=crates/forge-sdk/src/types
+  S: forge_sdk::types
+  E: one classify(msg) -> Incoming in forge-sdk used by proxy and relay
+   own forge-ecosystems/typescript/tsserver.rs:29 fn incoming(&self, msg: &Value) -> Incoming {
+   own forge-sdk/types.rs:436 pub enum Incoming {
+   own forge-sdk/types.rs:457 fn incoming(&self, msg: &Value) -> Incoming;
+   own forge-sdk/types.rs:509 fn incoming(&self, msg: &Value) -> Incoming {
+  A: \.cloned\(\)\.unwrap_or\( 2/5 h6
+#511 what one SQL statement does to tables [extensio,same] o=crates/forge-extensions/src/support
+  S: forge_extensions::support (one SQL statement reader for Alembic and Prisma migrations)
+  E: one SQL reader in support
+   cop forge-extensions/python/alembic/fk_index.rs:93 fn sql_indexed(s: &str) -> Vec<String> {
+   loc forge-extensions/typescript/prisma_drops.rs:111 fn alter(&mut self, file: &mut File<'_>, s: &Statement, u: &str) {
+   loc forge-extensions/typescript/prisma_drops.rs:18 type Cols = Vec<(String, String)>;
+   loc forge-extensions/typescript/prisma_drops.rs:204 fn name_after(stmt: &str, prefix: &regex::Regex) -> String {
+  A: \bname_after\s*\( 3/7 h7
+#512 what the repository holds of Forge [state-ca,er] o=crates/forge-apply/src/place
+  S: forge_apply::place
+  E: A property (01.24) held by forge-apply being the only writer of files Forge owns (INV6); no per-site code.
+#513 where a file outside the repository is [paths-fi,same] o=crates/forge-check/src
+  S: forge_check
+  E: forge-app uses forge_check::Area directly; OutsideArea goes.
+   own forge-app/hook/decide/mod.rs:82 fn outside_area(&self, path: &Path) -> OutsideArea;
+   own forge-app/hook/runtime/mod.rs:404 fn outside_area(&self, path: &Path) -> OutsideArea {
+   cop forge-app/hook/decide/mod.rs:172 pub(crate) enum OutsideArea {
+  A: \bOutsideArea\b 3/3 h9
+#514 where a finding is (location) [notes-te,same] o=crates/forge-core/src/output
+  S: forge_core::output (Location); the SDK candidate location stays a wire shape converted once
+  E: Location built only by finding_at/Location::line|file; files.rs and keys.rs call finding_at
+   cop forge-check/exec/files.rs:219 fn located(tree: &Tree<'_>, said: Said) -> Finding {
+   own forge-check/exec/mod.rs:361 pub(crate) fn finding_at(rule: &RuleId, severity: Severity, path: &str, line: Op
+   loc forge-check/exec/files.rs:184 pub(super) struct Said {
+   own forge-core/output.rs:45 pub fn file(path: impl Into<String>) -> Location {
+  A: \bLocation::line\s*\( 2/6 h4
+#515 where the Django project's manage.py is [pack-dat,er] o=packs/python/django
+  S: a fact/role django-manage in packs/python/django, read by condor through forge-sdk
+  E: One role; condor via sdk
+   loc forge-extensions/python/condor.rs:336 let published = doc.as_ref().is_some_and(publishes) && !unit.is_file("manage.py"
+   loc packs/python/django/pack.yaml:4 - files: [manage.py, "*/manage.py"]
+   loc packs/python/django/rules/makemigrations.yaml:9 m=$(git ls-files -co --exclude-standard manage.py '*/manage.py' | awk '{ print g
+   loc packs/python/ecosystem.yaml:115 files: ["**/manage.py"]
+#516 whether a Python name is private [extensio,differ] o=crates/forge-extensions/src/support
+  S: forge_extensions::support (one fn) or the python pack data
+  E: one helper in support
+   cop forge-extensions/docs/mentions.rs:183 let keep = |id: &str| id.len() >= MIN_LEN && !id.starts_with('_') && !common.con
+   cop forge-extensions/python/condor.rs:102 fn private(&self) -> bool {
+   cop forge-extensions/python/public_api.rs:67 fn deleted(call: &Call<'_>, path: &str, base_all: &BTreeSet<String>) -> Option<C
+  A: \bdeleted\s*\( 2/3 h10
+#517 whether a YAML file is a Kubernetes manifest [project-,differ] o=crates/forge-extensions/src/kubernetes
+  S: forge_extensions::kubernetes (reading a pack-declared role)
+  E: Role declared in the pack, extension reads request roles; is_manifest deleted.
+   own packs/kubernetes/pack.yaml:2 when:
+   cop forge-extensions/kubernetes/manifests.rs:83 fn is_manifest(call: &Call<'_>, charts: &[&str], path: &str) -> Result<bool, Ext
+#518 whether a changed file's change counts [units-pl,same] o=crates/forge-check/src/exec/files/sets
+  S: forge_check::exec::files::sets
+  E: immutable calls Sel::differs.
+   own forge-check/exec/files/sets.rs:221 pub(super) fn differs(&self, tree: &Tree<'_>, path: &str) -> bool {
+   cop forge-check/exec/files/immutable.rs:12 let same = |f: &str, was: &str, now: &str| match &sel.compare {
+  A: \.changed\(\)\.iter\( 1/1 h2
+#519 whether a command only reads [guard-co,differ] o=crates/forge-guard/src/line/call
+  S: forge_guard::line::call (Call::does == Read)
+  E: Live::only_reads asks Call::does
+   del forge-app/hook/decide/mod.rs:96 fn only_reads(&self, command: &forge_guard::SimpleCommand) -> bool;
+   cop forge-app/hook/runtime/mod.rs:242 fn only_reads(&self, command: &forge_guard::SimpleCommand) -> bool {
+   own forge-guard/line/call.rs:87 pub fn does(&self) -> Option<Does> {
+  A: \.models\( 1/1 h4
+#520 whether a condition reads the machine [cli-comp,differ] o=crates/forge-packs/src/model/condition
+  S: forge_packs::model::condition (Atom::time on the compiled condition)
+  E: FactSeen asks Atom::time
+   cop forge-packs/load/eco.rs:54 fn see(&mut self, s: &w::Signal) {
+   own forge-packs/model/condition.rs:303 pub fn time(&self) -> EvalTime {
+   loc forge-packs/model/ecosystem.rs:66 pub fn values(&self) -> Vec<&str> {
+#521 whether a deferred condition holds on this machine [report-s,same] o=crates/forge-model/src/plan
+  S: forge_model::plan
+  E: Expose the run gate's evaluation from forge-model/forge-check; report reads it
+   own forge-check/run/plan.rs:151 fn gate<'c>(judge: &Judge<'_, 'c>, rule: &'c Rule, ru: &RuleInUnit<'c>) -> Optio
+   cop forge-app/report/sources/rules.rs:172 seen_atoms(&self.plan.judge_at_run(self.machine).eval(&r.rule.when, ru.unit), &m
+   cop forge-app/report/sources/rules.rs:222 pub(super) fn not_applicable(&self) -> Vec<WhyLine> {
+  A: \bjudge_at_run\s*\( 2/3 h6
+#522 whether a diagnostic counts [servers,differ] o=crates/forge-services/src/types/diag
+  S: forge_services::types::diag
+  E: ecosystems returns all diagnostics; only diag::counts filters
+   cop forge-ecosystems/lsp.rs:130 fn diagnostics(&self, file: &Path, rel: &str) -> Result<Vec<Diagnostic>, ServerE
+   cop forge-ecosystems/typescript/tsserver.rs:153 fn diagnostics(&self, file: &Path, rel: &str) -> Result<Vec<Diagnostic>, ServerE
+   own forge-services/types/diag.rs:8 fn counts(d: &Diagnostic, warnings: bool) -> bool {
+   own forge-tools/ops.rs:499 pub fn canonical_code(spec: &Tool, reported: &str, version: &Version) -> String 
+  A: \bas_u64\s*\( 2/4 h11
+#523 whether a file exists [paths-fi,same] o=crates/forge-sdk/src/files
+  S: forge_sdk::files
+  E: Each view answers through its port; forge-guard's default method goes (INV3).
+   loc forge-check/exec/files.rs:76 pub(super) fn exists(&self, rel: &str) -> bool {
+   loc forge-guard/context.rs:25 fn exists(&self, path: &Path) -> bool {
+   loc forge-sdk/files.rs:65 pub fn is_file(&self, rel: &str) -> bool {
+   del forge-extensions/typescript/public_api.rs:95 fn exists(&self, p: &str) -> bool {
+#524 whether a finding's path is in its rule's scope [report-s,differ] o=crates/forge-model/src/plan
+  S: forge_model::plan (one in_scope(rule, path))
+  E: settle and run plan call the plan's in_scope
+   cop forge-check/run/steps.rs:224 pub(super) fn settle(&self, policy: &RunPolicy, runs: Vec<RunCandidates>) -> Set
+   cop forge-check/run/plan.rs:93 pub(super) fn files_in_scope(&self, ru: &RuleInUnit<'c>, coverage: &Coverage) ->
+   del forge-model/plan.rs:270 pub fn at_path(&self, facts: &ProjectFacts<'c>, path: &str) -> Option<&RuleInUni

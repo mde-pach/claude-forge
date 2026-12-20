@@ -1,0 +1,104 @@
+crates/forge-core/tests/core.rs:74:        "tool": {"ruff": {"line-length": 100, "select": ["E", "F"]}, "a.b": 1},
+crates/forge-core/tests/core.rs:76:        "deps": {"requests": "2", "pytest": "8"},
+crates/forge-core/tests/core.rs:81:#[case::name("tool.ruff.line-length", Some(json!(100)))]
+crates/forge-core/tests/core.rs:86:#[case::first_alternative_there("tool.black|tool.ruff.select", Some(json!(["E", "F"])))]
+crates/forge-core/tests/core.rs:229:#[case::in_text("ruff 0.4.1", "0.4.1")]
+crates/forge-core/tests/core.rs:360:    let v = toml_doc::parse("[tool.ruff]\nline-length = 100\nx = 1.5\nwhen = 1979-05-27\n").expect("TOML");
+crates/forge-core/tests/core.rs:361:    assert_eq!(v, json!({"tool": {"ruff": {"line-length": 100, "x": 1.5, "when": "1979-05-27"}}}));
+crates/forge-core/tests/core.rs:373:    let t = toml_doc::table_mut(d.as_table_mut(), ["tool", "ruff"]).expect("a table");
+crates/forge-core/tests/core.rs:377:    assert!(text.contains("[tool.ruff]\nline-length = 100") && !text.contains("[tool]\n"), "{text}");
+crates/forge-core/tests/core.rs:442:const SETUP_CFG: &str = "[DEFAULT]\nroot = .\n\n# a comment\n[flake8]\nMax-Line-Length = 100\nexclude =\n    build\n    dist\n; another\n[mypy]\nstrict = true\n";
+crates/forge-core/tests/core.rs:447:    assert_eq!(ini.sections().collect::<Vec<_>>(), ["flake8", "mypy"]);
+crates/forge-core/tests/core.rs:451:    assert_eq!(ini.get("mypy", "root").as_deref(), Some("."));
+crates/forge-core/tests/core.rs:452:    assert_eq!(ini.to_json()["mypy"]["strict"], "true");
+crates/forge-packs/src/model/tool_config.rs:35:    EslintFlat,
+crates/forge-packs/src/model/tool_config.rs:55:            matches!(ext, "js" | "mjs" | "cjs" | "ts" | "mts" | "cts").then_some(DialectKind::EslintFlat)
+crates/forge-model/tests/conditions.rs:87:    ("pyproject.toml", "[project]\nname = \"app\"\n\n[tool.ruff]\nline-length = 100\nselect = [\"E\"]\n"),
+crates/forge-model/tests/conditions.rs:88:    ("package.json", "{\"name\": \"app\", \"private\": true}\n"),
+crates/forge-model/tests/conditions.rs:99:#[case::key_holds(json!({"key": {"file": "pyproject.toml", "at": "tool.ruff"}}), Truth::True)]
+crates/forge-model/tests/conditions.rs:100:#[case::key_missing(json!({"key": {"file": "pyproject.toml", "at": "tool.black"}}), Truth::False)]
+crates/forge-model/tests/conditions.rs:101:#[case::key_equals(json!({"key": {"file": "pyproject.toml", "at": "tool.ruff.line-length", "equals": 100}}), Truth::True)]
+crates/forge-model/tests/conditions.rs:102:#[case::key_is(json!({"key": {"file": "package.json", "at": "private", "is": "bool"}}), Truth::True)]
+crates/forge-model/tests/conditions.rs:103:#[case::key_is_other(json!({"key": {"file": "package.json", "at": "name", "is": "list"}}), Truth::False)]
+crates/forge-model/tests/conditions.rs:104:#[case::key_matches(json!({"key": {"file": "pyproject.toml", "at": "tool.ruff.select", "matches": "^E$"}}), Truth::True)]
+crates/forge-model/tests/conditions.rs:105:#[case::key_file_parses(json!({"key": {"file": "package.json", "at": ""}}), Truth::True)]
+crates/forge-model/tests/conditions.rs:106:#[case::key_file_absent(json!({"key": {"file": "setup.cfg", "at": ""}}), Truth::False)]
+crates/forge-packs/src/model/command.rs:99:    Requirements,
+crates/forge-packs/src/model/command.rs:139:                | OptionClass::Requirements
+crates/forge-packs/src/model/command.rs:211:    requirements: Option<Vec<String>>,
+crates/forge-packs/src/model/command.rs:231:            (OptionClass::Requirements, w.requirements),
+crates/forge-packs/src/model/command.rs:400:    pub requirements: Option<String>,
+crates/forge-guard/README.md:16:| `line` | `Line::parse`: tree-sitter-bash, then a walk that follows lists, pipelines, subshells, substitutions, compound bodies, and from the models: wrappers (`sudo`, `env`, `xargs`, …) and runners (`npx`, `uv run`, `python -m`) as command positions, and the command lines a model `runs` (script options `sh -c` / `env -S`, its input, its arguments `eval`, nested words `find -exec … ;`), `cd`; a plain tokenizer when the tree has a syntax error, or when a `{` is followed (after digits, or a `1..` range start) by a character past U+00FF, which tree-sitter-bash 0.25.1's scanner reads out of bounds (tree-sitter-bash#361). `args`: the one reading of a command's options, over its model's vocabulary (wrapper, shell and stdin options are classes of it). `Call` reads one command position through its model. |
+crates/forge-guard/src/decider/package.rs:29:    pub requirements: Vec<&'a str>,
+crates/forge-guard/src/decider/package.rs:104:    let mut requirements = Vec::new();
+crates/forge-guard/src/decider/package.rs:107:            Some(v) if opts.is(OptionClass::Requirements, o) => requirements.push(v),
+crates/forge-guard/src/decider/package.rs:126:    Some(Install { call, does, packages, requirements, options, source, elsewhere })
+crates/forge-guard/src/decider/package.rs:168:fn manager_detail(m: &Manager, requirements: &[&str], names: &[String]) -> String {
+crates/forge-guard/src/decider/package.rs:171:    if names.is_empty() && requirements.is_empty() {
+crates/forge-guard/src/decider/package.rs:174:    if requirements.is_empty() || m.requirements.is_some() {
+crates/forge-guard/src/decider/package.rs:176:        for r in requirements {
+crates/forge-guard/src/decider/package.rs:178:            c.push_str(m.requirements.as_deref().unwrap_or_default());
+crates/forge-guard/src/decider/package.rs:188:    let files = list(requirements);
+crates/forge-guard/src/decider/package.rs:225:            let named = !i.packages.is_empty() || !i.requirements.is_empty() || i.source == Source::Local;
+crates/forge-guard/src/decider/package.rs:234:                    _ => manager_detail(m, &i.requirements, &names),
+crates/forge-sdk/README.md:46:  semver range admits. An ecosystem's own notations (PEP 440, PEP 508, Poetry) are its pack code's.
+crates/forge-sdk/README.md:53:  socket only in the docker pack's socket lookup (forge-ecosystems `docker/socket.rs`, resolution 82). It runs a declared tool only through `Ports::tools`: never an argv of its
+crates/forge-guard/tests/guard.rs:256:#[case::wrappers_and_runners("sudo -u bob nice -n 5 npx prisma migrate reset", true)]
+crates/forge-guard/tests/guard.rs:276:#[case::cd("cd web && npx cowsay hi", false)]
+crates/forge-guard/tests/guard.rs:277:#[case::pushd("pushd web && npx cowsay hi", false)]
+crates/forge-guard/tests/guard.rs:278:#[case::chdir_option("env -C web npx cowsay hi", false)]
+crates/forge-guard/tests/guard.rs:279:#[case::chdir_attached("env -Cweb npx cowsay hi", false)]
+crates/forge-guard/tests/guard.rs:280:#[case::chdir_long("env --chdir=web npx cowsay hi", false)]
+crates/forge-guard/tests/guard.rs:281:#[case::from_the_root("npx cowsay hi", true)]
+crates/forge-guard/tests/guard.rs:282:#[case::variable("cd $APP && npx cowsay hi", true)]
+crates/forge-guard/tests/guard.rs:283:#[case::glob("cd web/* && npx cowsay hi", true)]
+crates/forge-guard/tests/guard.rs:284:#[case::back("cd web && cd - && npx cowsay hi", true)]
+crates/forge-guard/tests/guard.rs:285:#[case::popd("pushd web && popd && npx cowsay hi", true)]
+crates/forge-guard/tests/guard.rs:286:#[case::subshell_cd_stays_inside("(cd web) && npx cowsay hi", true)]
+crates/forge-guard/tests/guard.rs:288:    let world = World::with_files(&["web/node_modules/.bin/cowsay"]);
+crates/forge-guard/tests/guard.rs:366:    let world = World::with_files(&["web/node_modules/.bin/cowsay"]);
+crates/forge-guard/tests/guard.rs:392:    let world = World::with_files(&["web/node_modules/.bin/cowsay"]);
+crates/forge-guard/tests/guard.rs:393:    on_line(&ephemeral().guard(), &world, "eval cd web; npx cowsay hi", None);
+crates/forge-guard/tests/guard.rs:394:    on_line(&ephemeral().guard(), &world, "sh -c 'cd web'; npx cowsay hi", Some(Decision::Ask));
+crates/forge-guard/tests/guard.rs:442:#[case::other_launcher("npx cowsay", None)]
+crates/forge-guard/tests/guard.rs:461:#[case::wildcard("terraform apply", Some("Terraform is applied by the pipeline."))]
+crates/forge-guard/tests/guard.rs:462:#[case::values_match_whole("terraform applying", None)]
+crates/forge-guard/tests/guard.rs:469:            guard("Terraform is applied by the pipeline.", "deny", json!({"name": ["terra*"], "sub": ["apply"]})),
+crates/forge-guard/tests/guard.rs:492:#[case::package_option("npx --package=cowsay cowsay hi", true)]
+crates/forge-guard/tests/guard.rs:494:#[case::versioned_spec("npx cowsay@1.6.0 hi", true)]
+crates/forge-guard/tests/guard.rs:495:#[case::not_installed("npx some-unknown-tool", true)]
+crates/forge-guard/tests/guard.rs:497:#[case::template("bun create user/repo", true)]
+crates/forge-guard/tests/guard.rs:498:#[case::unknown_directory("cd $APP && npx cowsay hi", true)]
+crates/forge-guard/tests/guard.rs:499:#[case::name_in_a_variable("N=npx; $N cowsay hi", true)]
+crates/forge-guard/tests/guard.rs:500:#[case::module_fetched("deno run npm:cowsay", true)]
+crates/forge-guard/tests/guard.rs:501:#[case::module_after_value_option("deno run --config deno.json npm:cowsay", true)]
+crates/forge-guard/tests/guard.rs:502:#[case::installed("npx cowsay hi", false)]
+crates/forge-guard/tests/guard.rs:504:#[case::local_path("npx ./bin/tool", false)]
+crates/forge-guard/tests/guard.rs:505:#[case::local_module("deno run main.ts", false)]
+crates/forge-guard/tests/guard.rs:507:    let world = World::with_files(&["node_modules/.bin/cowsay", "node_modules/.bin/create-vite"]);
+crates/forge-guard/tests/guard.rs:513:#[case::pip("pip install requests", true)]
+crates/forge-guard/tests/guard.rs:514:#[case::uv("uv add httpx", true)]
+crates/forge-guard/tests/guard.rs:515:#[case::requirements_and_name("pip install -r requirements.txt flask", true)]
+crates/forge-guard/tests/guard.rs:517:#[case::requirements_only("pip install -r requirements.txt", false)]
+crates/forge-guard/tests/guard.rs:518:#[case::editable("pip install -e ./pkg", false)]
+crates/forge-guard/tests/guard.rs:519:#[case::local("pip install .", false)]
+crates/forge-guard/tests/guard.rs:520:#[case::dry_run("pip install --dry-run requests", false)]
+crates/forge-guard/tests/guard.rs:527:#[case::around_the_manager("pip install requests", true)]
+crates/forge-guard/tests/guard.rs:528:#[case::the_manager("uv add httpx", false)]
+crates/forge-guard/tests/guard.rs:529:#[case::elsewhere("pip install --target /tmp/vendor requests", false)]
+crates/forge-guard/tests/guard.rs:540:    let world = World { facts: BTreeMap::from([("python.pm".to_owned(), "uv".to_owned())]), ..World::default() };
+crates/forge-guard/tests/guard.rs:543:        assert!(reason.unwrap_or_default().contains("uv"), "{line:?}");
+crates/forge-guard/tests/guard.rs:624:        text in r#"(sh|env|sudo|xargs|eval|find|npx|cd|echo|[a-z]{1,3}|[ ;&|()<>$`'"\\{}\[\]=*!#~\n-]){0,40}"#,
+crates/forge-tools/src/config/dialect.rs:27:            DialectKind::EslintFlat => &EslintFlatDialect,
+crates/forge-tools/src/config/dialect.rs:504:pub struct EslintFlatDialect;
+crates/forge-tools/src/config/dialect.rs:549:impl Dialect for EslintFlatDialect {
+crates/forge-services/README.md:36:- **forge-tools**: `serve::choose` checks candidate files literally, but `typescript-native`'s candidates use `*` segments (`node_modules/@typescript/*/lib/tsc`).
+crates/forge-check/src/exec/records.rs:173:        (InstallsWhich::Any, Does::Sync | Does::Add | Does::Install) if !inst.requirements.is_empty() => {
+crates/forge-check/src/exec/records.rs:174:            says(i, "requirements", command, &[])
+crates/forge-check/src/exec/keys/ops.rs:5:mod requirements;
+crates/forge-check/src/exec/keys/ops.rs:18:pub(crate) use self::requirements::{at_least, contains_any, in_set, presence, set_names};
+crates/forge-app/src/self_update.rs:60:            "installed from PyPI; update it with: uv tool upgrade claude-forge (or pipx upgrade claude-forge)"
+crates/forge-apply/README.md:45:- Include lines and owned keys are taken out by the config's dialect (forge-tools' `Dialect::remove_include`, every dialect, YAML included). When the include reshaped the file (a string made into a list, a reflowed ESLint export), the dialect gives back the text its include reproduces exactly, so `remove` gives back the file byte for byte.
+crates/forge-app/src/pack/project.rs:52:    requirements: String,
+crates/forge-app/src/pack/project.rs:57:        t.replace("{requirements}", &self.requirements)
+crates/forge-app/src/pack/project.rs:163:            requirements: mine

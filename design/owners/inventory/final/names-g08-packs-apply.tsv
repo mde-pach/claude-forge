@@ -1,0 +1,1338 @@
+.forge directories the loader reads	.forge directories the loader reads	which directories of a repository's .forge/ the loader reads as pack layer
+05.107: a move to what Forge prefers	tool Forge prefers	the tool Forge prefers over one the project uses, and the move to it with its migration guide and condition
+`capabilities/<name>.yaml`	capability file as written	the wire shape of a capability file
+`catalogues/<name>.yaml`	catalogue file as written	the wire shape of a catalogue file
+`ecosystem.yaml`	ecosystem file as written	the wire shape of an ecosystem.yaml
+`ecosystem.yaml`s: read whether their pack is active or not, merged, ranked, compiled	merged ecosystem declarations	the merged ecosystem.yaml files of every loaded pack: ecosystems, facts and ranked signals, dependency sources, locks, languages
+`forge apply`: decisions asked, the change set written with consent, setups proposed in rounds, the plan's tools provisi	forge apply	`forge apply`: decisions asked, the change set written with consent, setups proposed in rounds, the plan's tools provisioned
+`forge pack test`: every case run, each line reported as its case ends, the type services started stopped	forge pack test	`forge pack test`: every case run, each line reported as its case ends, the type services started and stopped
+`forge pack validate | test | dump` and the published schemas	forge pack commands	`forge pack validate | test | dump` and the published schemas
+`forge remove`: the change set of the empty desired state, read from the record and the disk alone, never the packs	forge remove	`forge remove`: the change set of the empty desired state, read from the record and the disk alone, never the packs
+`forge.yaml` and `.forge/personal/forge.yaml`	forge.yaml and the personal file	the project's forge.yaml and .forge/personal/forge.yaml as pack-format files
+`pack.yaml`	pack.yaml as written	the wire shape of a pack.yaml
+`policies/<name>.yaml`	policy file as written	the wire shape of a policy file
+`roles/<name>.yaml`	role file as written	the wire shape of a role file
+`rules/<name>.yaml`	rule file as written	the wire shape of a rule file
+`setups/<name>/setup.yaml`	setup file as written	the wire shape of a setup file
+`tools/<tool>.yaml`	tool file as written	the wire shape of a tool file
+A `files` enforcement: its one form and the file sets it reads, as the rule file writes them, every regular expression a	files enforcement	a files enforcement: its one form (pair, forbidden, related, copy) and the file sets it reads
+A `grep` enforcement: line patterns, written directly or rendered for each record of a data table, or read over logical	grep enforcement	a grep enforcement: line patterns written or rendered per data record, its shape and table placeholders
+A `keys` enforcement: the configuration files it reads and its assertions, each operation with only the parameters it ta	keys enforcement	a keys enforcement: the configuration files it reads and its assertions
+A case repository's files: written, and what the previous case left removed	case repository	a case repository several rule cases share: its files written, what the previous case left removed, how many cases it runs
+a case's head, change and installs	case repository	a case repository several rule cases share: its files written, what the previous case left removed, how many cases it runs
+A catalogue's cases: the case's files written to a directory, the entries in reach of `at` listed	catalogue cases	a catalogue's cases: the case's files written to a directory, the entries in reach of `at` listed, as case lines
+a decision as the tour shows it	decision entries from the tour's answers	the forge.yaml decision entries the tour's answers give, the entry deciding each decision and the files it goes to
+a file's parsed YAML value, prepared or parsed now	reader of pack files	the reader that turns pack file bytes into parsed values once, and caches them
+a file's parsed yaml value, prepared or parsed now	reader of pack files	the reader that turns pack file bytes into parsed values once, and caches them
+a level's bases and repository id	level loaded before its plan	what a command loads for a level before planning: catalog, forge.yaml, personal file, decisions, facts, places
+a pack file as its wire type	pack file as its wire type	a parsed pack file as its wire type, checked against its JSON schema
+a pack file as its wire type with its JSON	pack file as its wire type	a parsed pack file as its wire type, checked against its JSON schema
+a pack file as its wire type with its json	pack file as its wire type	a parsed pack file as its wire type, checked against its JSON schema
+a parsed value as its wire type, schema-checked	pack file as its wire type	a parsed pack file as its wire type, checked against its JSON schema
+A policy file: a behaviour, or permissions, guards and sandbox entries; and the sandbox keys policies set together	policy	a compiled policy: a behaviour, or permissions, guards and sandbox entries
+A policy's cases: its decider alone, run from a directory holding the case's files	policy cases	a policy's cases: its decider alone, run from a directory holding the case's files, and call-list cases
+a pool worker's job	rule cases of pack test	the rule cases of `forge pack test`: each prepared, grouped into the repositories they share, run on a pool of workers
+A role's patterns read from tools' configuration: the file format and the model are one type, its expressions compiled a	model types that are their wire format	model types that are the file shape itself, deserialised directly instead of built by the loader
+A rule case judged as `forge check` judges a change, and its verdict	rule case judged	a rule case judged as `forge check` judges a change, the findings its run reported, and its verdict
+A rule case's declared packages (`tests.deps`, 04.83): declared in its manifests, installed once per set of manifests un	rule case declared packages	a rule case's tests.deps declared in its manifests, installed once per set of manifests
+a rule case's run with retries and the served comparison	rule case judged	a rule case judged as `forge check` judges a change, the findings its run reported, and its verdict
+A rule file: its scope, actions, enforcements, fix and tests	rule	a compiled rule: scope, actions, enforcements, fix and tests
+A rule's cross-field checks: what one field allows depends on another, or on the tools and data the rule names	cross-field checks of a rule file	a rule's checks where one field's allowed values depend on another or on the tools and data it names
+A rule's enforcements by kind: `ast-grep`, `grep`, `tool`, `keys` and `run`	enforcement	one enforcement of a rule by kind: ast-grep, grep, tool, keys, run, files; as written and compiled
+a setup's actions in one unit	setups proposed	what Forge proposes to change in the project's own files: each open setup's actions run on an overlay in each unit it is active in
+a setup's proposal so far	setups proposed	what Forge proposes to change in the project's own files: each open setup's actions run on an overlay in each unit it is active in
+a setup's tool operation run	setup runner port	what runs setups: the port running a setup's tool operations and setup-action extensions
+a setup's unrecorded write as a change	accepted setup	an accepted setup written and run, put back on failure
+a setup-action extension called	setup runner port	what runs setups: the port running a setup's tool operations and setup-action extensions
+a step's answer	Your files stage	the tour's Your files stage: its steps and how each is answered
+a tool operation or extension call as written	rule action	an action a rule, enforcement or fix runs: a tool operation, an extension or an engine function
+A tool's audit: whether the project's tool, as configured, reports what a rule expects	tool audit	whether the project's tool, as configured, reports what a rule expects
+A tool's diagnostics forms: how its plain output names files, locations, summaries, fixes and unresolved imports	tool diagnostics forms	how a tool's plain output names files, locations, summaries, fixes and unresolved imports
+A tool's operations and version ranges, and the templates the ranges give	operations of a tool	a tool's operations and version ranges, and the templates the ranges give, and references to them
+A tool's readers: how one operation's output becomes findings	tool readers	how one operation's output becomes findings
+a Your files step	Your files stage	the tour's Your files stage: its steps and how each is answered
+a your files step	Your files stage	the tour's Your files stage: its steps and how each is answered
+absent or null field read as default	absent or null field	how a wire field absent, null or given is told apart and defaulted
+accepted setup put back on failure	accepted setup	an accepted setup written and run, put back on failure
+accepted setup that failed	accepted setup that failed	the failure of an accepted setup and its text
+accepted setup written and run, put back on failure	accepted setup	an accepted setup written and run, put back on failure
+action a run uses on changed files	run enforcement	a run enforcement: its actions, phase and the files action it uses
+actions a rule runs	rule action	an action a rule, enforcement or fix runs: a tool operation, an extension or an engine function
+actions an enforcement runs	rule action	an action a rule, enforcement or fix runs: a tool operation, an extension or an engine function
+actions of a fix	rule action	an action a rule, enforcement or fix runs: a tool operation, an extension or an engine function
+actions of a run enforcement	rule action	an action a rule, enforcement or fix runs: a tool operation, an extension or an engine function
+active rules and policies new since the last apply	rules and policies new since the last apply	the active rules and policies the record does not yet hold
+actual state of a level	actual state of a level	the files as they are on disk, read once each, lazily, by path
+an action's line in the proposal	setup proposal	one setup's proposal: its file changes, question and failure
+An ecosystem's installed packages and environment: the file format and the model are one type	model types that are their wire format	model types that are the file shape itself, deserialised directly instead of built by the loader
+ancestor packs of a pack	pack and every pack enclosing it	a pack's parent, ancestors and root pack
+apply plan-write-setup rounds	one apply round	one round of apply: proposals, consent, the write, the setups, provisioning, the notes; how it ended and how many rounds
+apply stopped on unowned files	what apply refuses or asks before it plans	the gates before apply plans: Claude Code's and Forge's versions, the selector's consent, undecided rules
+apply's tour	apply's tour	apply's tour at a terminal: the Rules stage built from the plan, the Your files stage, and its answers
+Apply's tour at a terminal: the Rules stage built from the plan and its answers turned into entries; the Your files stag	apply's tour	apply's tour at a terminal: the Rules stage built from the plan, the Your files stage, and its answers
+artifact change	artifact change	one artifact change: what it does to its file and what it leaves at its path
+artifact path invalid	artifact path invalid	the refusal of an artifact path that is not a clean relative path
+artifacts of tool config facets	artifacts of tool config facets	the artifacts a tool config's include lines and owned keys give
+asking a yes/no at the terminal	whether the person accepts at the terminal	the yes/no asking policy at a terminal, attended or not, and the decline reason of a setup
+asking a yes/no proposal at the terminal	whether the person accepts at the terminal	the yes/no asking policy at a terminal, attended or not, and the decline reason of a setup
+asking to accept a setup with a decline reason	whether the person accepts at the terminal	the yes/no asking policy at a terminal, attended or not, and the decline reason of a setup
+asks protecting Forge's files	permission asks protecting Forge's files	the permission asks Forge writes so Claude Code asks before touching Forge's files
+assertion a load issue at a pointer	assertion about load issues	test assertions that packs load, or that a load issue is at a pointer, in a file or says a text
+assertion a load issue in a file saying a text	assertion about load issues	test assertions that packs load, or that a load issue is at a pointer, in a file or says a text
+assertion a load issue saying a text	assertion about load issues	test assertions that packs load, or that a load issue is at a pointer, in a file or says a text
+assertion the packs load	assertion about load issues	test assertions that packs load, or that a load issue is at a pointer, in a file or says a text
+ast-grep enforcement	ast-grep enforcement	an ast-grep enforcement and its rule object (rule, constraints, utils)
+ast-grep enforcement as written	ast-grep enforcement	an ast-grep enforcement and its rule object (rule, constraints, utils)
+ast-grep grammars an inventory knows (trait declaration)	pack extensions compiled into this Forge	the inventory of pack extensions and built-ins compiled into the binary and what each declares
+ast-grep rule check an inventory offers (trait declaration)	pack extensions compiled into this Forge	the inventory of pack extensions and built-ins compiled into the binary and what each declares
+ast-grep rule naming a catalogue entry, as written	ast-grep rule naming a catalogue entry, as written	the ast-grep rule a catalogue uses to name its entries
+ast-grep rule naming a test block	ast-grep rule naming a test block	the test-block data: the ast-grep rule that names a test block and what it matches
+ast-grep rule object (rule, constraints, utils)	ast-grep enforcement	an ast-grep enforcement and its rule object (rule, constraints, utils)
+ast-grep rule object of rule, constraints and utils	ast-grep enforcement	an ast-grep enforcement and its rule object (rule, constraints, utils)
+ast-grep rule to compile at load	ast-grep rules compile	the load check that every ast-grep rule compiles for its grammar
+ast-grep rules compile	ast-grep rules compile	the load check that every ast-grep rule compiles for its grammar
+at most one ast-grep, grep and tool enforcement per tool in a rule	at most one ast-grep, grep and tool enforcement per tool in a rule	the load check limiting a rule to one enforcement of each kind per tool
+base an enforcement compares against	base a check compares against	the base (head, branch) an enforcement compares against
+base directory of a level	places Forge writes owned files	where artifacts live: a level's base, Claude Code's configuration directory, and the places Forge writes owned files
+base: branch excludes a rule fix	base: branch excludes a rule fix	the check that a rule comparing with the branch base has no fix
+block a hook manager's file gets	hook manager block form	the block a hook manager's file gets: shell word, YAML wrapper and where it goes
+block begin marker	block markers	the begin and end marker lines of a Forge-managed block
+block end marker	block markers	the begin and end marker lines of a Forge-managed block
+block found by its markers	block found by its markers	a Forge block located in a text by its markers
+block lines as written with markers	block lines as written with markers	a block's lines rendered between its markers
+booleans for meaning in apply	meaning carried by booleans and options in wire types	wire and apply types where bools or nested options carry meaning an enum should name
+Building a level's desired state from its plan, its decisions and this machine's facts	desired state of a level	every artifact a level wants, each with its ownership and audience, built from its plan, decisions and this machine's facts
+built-in function or decider by name	engine built-in	an engine function or decider compiled into Forge: its declaration and a reference to it
+built-in reference	engine built-in	an engine function or decider compiled into Forge: its declaration and a reference to it
+built-ins compiled into this Forge	pack extensions compiled into this Forge	the inventory of pack extensions and built-ins compiled into the binary and what each declares
+builtins an inventory holds (trait declaration)	pack extensions compiled into this Forge	the inventory of pack extensions and built-ins compiled into the binary and what each declares
+bundled pack directory holding only child packs	bundled pack directory holding only child packs	a bundled pack directory that holds child packs and no pack.yaml
+bundled pack files embedded into the binary with their JSON	bundled pack files	the repository's packs/ directory embedded into the binary as a table of files with their JSON
+bundled pack files embedded into the binary with their json	bundled pack files	the repository's packs/ directory embedded into the binary as a table of files with their JSON
+bundled pack tree from the binary	bundled pack files	the repository's packs/ directory embedded into the binary as a table of files with their JSON
+bundled packs as pack dump shows them	bundled packs as dumped	the bundled packs as `forge pack dump` shows them
+bundled tool named after a pack is in that pack	home pack of a bundled tool	the check that a bundled tool named after a pack lives in that pack
+bytes of a pack file	bytes and text of a pack file	the bytes or text of one pack file
+bytes of a tree file by path	tree of pack directories	one tree of pack directories (packs/ or .forge/packs/): its packs and where each of its files goes
+call of an engine function over the repository's packs	catalog of a level	the Catalog a command or hook loads for a level: bundled packs plus the repository's .forge/, and what happens to its issues
+Capabilities and setups	capability and setup files compiled	the loader module compiling capability and setup files
+capability file as written	capability file as written	the wire shape of a capability file
+capability id	pack-declared identifier	a validated name of one kind that packs declare (pack, rule, policy, tool, setup, capability, catalogue, role, command model...): its parse, display and borrow
+case line as JSON	case line	one line of pack test output for a case, as text or JSON, counted, including a case that did not run
+case line as json	case line	one line of pack test output for a case, as text or JSON, counted, including a case that did not run
+case line of a case that did not run	case line	one line of pack test output for a case, as text or JSON, counted, including a case that did not run
+case line printed and counted	case line	one line of pack test output for a case, as text or JSON, counted, including a case that did not run
+case lines of a catalogue	catalogue cases	a catalogue's cases: the case's files written to a directory, the entries in reach of `at` listed, as case lines
+case repositories of prepared cases	case repository	a case repository several rule cases share: its files written, what the previous case left removed, how many cases it runs
+case repository shared by cases	case repository	a case repository several rule cases share: its files written, what the previous case left removed, how many cases it runs
+cases of one repository run	case repository	a case repository several rule cases share: its files written, what the previous case left removed, how many cases it runs
+cases one case repository runs	case repository	a case repository several rule cases share: its files written, what the previous case left removed, how many cases it runs
+cases per pack-test repository	case repository	a case repository several rule cases share: its files written, what the previous case left removed, how many cases it runs
+cases reported so far	case line	one line of pack test output for a case, as text or JSON, counted, including a case that did not run
+catalog loaded from inputs	catalog loaded from pack inputs	the loader: inputs to Catalog in one pass that collects every issue
+catalog loaded from pack files	catalog loaded from pack inputs	the loader: inputs to Catalog in one pass that collects every issue
+catalog of a level	catalog of a level	the Catalog a command or hook loads for a level: bundled packs plus the repository's .forge/, and what happens to its issues
+catalog of a level (bundled packs plus the project's .forge/)	catalog of a level	the Catalog a command or hook loads for a level: bundled packs plus the repository's .forge/, and what happens to its issues
+catalog of a level (pack inputs of a command and their load)	catalog of a level	the Catalog a command or hook loads for a level: bundled packs plus the repository's .forge/, and what happens to its issues
+catalog of the repository's packs	catalog of a level	the Catalog a command or hook loads for a level: bundled packs plus the repository's .forge/, and what happens to its issues
+catalogue compiled	catalogue	a compiled catalogue: scope, entry rule, reach and tests
+catalogue entry	catalogue entry	one entry a catalogue lists from the project, and the order of entries
+catalogue entry reader	catalogue entry reader	how a catalogue reads its entries out of a project file
+catalogue file as written	catalogue file as written	the wire shape of a catalogue file
+catalogue id	pack-declared identifier	a validated name of one kind that packs declare (pack, rule, policy, tool, setup, capability, catalogue, role, command model...): its parse, display and borrow
+catalogue test case, as written	catalogue test case, as written	a catalogue's test case as written
+Catalogues: scope, entry rule, reach, tests	catalogue	a compiled catalogue: scope, entry rule, reach and tests
+catch-all arms	catch-all arms	match arms `_ =>` over enums the code should match exhaustively
+change and drift of a wanted block	blocks diffed	the diff of hook manager blocks: change and drift of a wanted block, removal of a stale one, whether remove leaves one in place
+change and drift of a wanted owned file	owned files and runtime directories diffed	the diff of owned files and runtime directories, wanted and stale
+change asked on its own	consent a change needs	the consent an artifact change needs before it is written
+change of one settings file	settings entries diffed	the diff of settings entries by settings file: wanted entries added, unwanted recorded ones removed
+change of one tool config for includes	includes diffed	the diff of tool config includes by config file: wanted include written as its setup proposes, stale one removed, whether keys hold
+change set of a desired state	the one diff	a desired state against the actual state and the record gives the change set
+change set of a level	change set of a level	the change set a command computes for a level
+change set without unaccepted proposals	change set without unaccepted proposals	the change set kept after the person's answers
+change set written	the one writer	it performs a change set's changes, each atomically and in order, then writes the record
+changes kept by the person's answers	change set without unaccepted proposals	the change set kept after the person's answers
+changes of a change set	change set	the changes one diff found, the drift, notices and the record that results
+changes of includes by config file	includes diffed	the diff of tool config includes by config file: wanted include written as its setup proposes, stale one removed, whether keys hold
+changes of settings entries by file	settings entries diffed	the diff of settings entries by settings file: wanted entries added, unwanted recorded ones removed
+changes of wanted and stale blocks	blocks diffed	the diff of hook manager blocks: change and drift of a wanted block, removal of a stale one, whether remove leaves one in place
+changes of wanted and stale owned files	owned files and runtime directories diffed	the diff of owned files and runtime directories, wanted and stale
+changes performed in order	the one writer	it performs a change set's changes, each atomically and in order, then writes the record
+changes released to another record	this machine's other records	the records of this machine's other repositories, and the files they keep that remove must leave
+changes, drift and resulting record of one diff	change set	the changes one diff found, the drift, notices and the record that results
+check-run step of an enforcement	check-run step of an enforcement	the step of a check run an enforcement is, and the run order of the steps
+child pack id	pack-declared identifier	a validated name of one kind that packs declare (pack, rule, policy, tool, setup, capability, catalogue, role, command model...): its parse, display and borrow
+child pack lineage check	child packs of each pack	the child packs a pack directory holds, and their lineage check
+child pack's root and parent are loaded	child packs of each pack	the child packs a pack directory holds, and their lineage check
+child packs of each pack	child packs of each pack	the child packs a pack directory holds, and their lineage check
+Claude Code config dir prefix in records	Claude Code config dir prefix in records	the prefix the record writes for paths under Claude Code's configuration directory
+Claude Code minimum version	whether this Claude Code is new enough	the minimum Claude Code version and whether the running one meets it
+Claude Code permission rules	Claude Code permission rules	Claude Code's tool names and permission-rule syntax as Forge writes them, including the on-demand capability command
+Claude Code rules directory	Claude Code settings layout	Claude Code's settings files and keys (hooks, permissions, sandbox, MCP servers, plugins) and its rules directory
+claude code rules directory	Claude Code settings layout	Claude Code's settings files and keys (hooks, permissions, sandbox, MCP servers, plugins) and its rules directory
+Claude Code settings files and keys	Claude Code settings layout	Claude Code's settings files and keys (hooks, permissions, sandbox, MCP servers, plugins) and its rules directory
+Claude Code settings layout	Claude Code settings layout	Claude Code's settings files and keys (hooks, permissions, sandbox, MCP servers, plugins) and its rules directory
+Claude Code's MCP entry	Claude Code settings layout	Claude Code's settings files and keys (hooks, permissions, sandbox, MCP servers, plugins) and its rules directory
+clone of a code reference	typed reference to pack extension code	a reference of kind K to an extension, with its pack, name, kind, equality, clone and debug text
+code entries an inventory holds (trait declaration)	pack extensions compiled into this Forge	the inventory of pack extensions and built-ins compiled into the binary and what each declares
+Code entries and the settings Shape	pack-code boundary	code entries binding pack extensions compiled into Forge to packs, and items referencing them through typed references
+code entries declared by pack.yaml files	code entry	a pack.yaml `code:` entry binding a compiled extension to the pack, declared once, with its data, roles and tools
+code entry by kind and name	code entry by kind and name	a loaded code entry looked up by its kind and name, and the list of all of them
+code entry compiled into forge	code entry compiled into Forge	the check that a code entry names an extension compiled in, and that every compiled extension is declared by a bundled entry
+code entry data, roles and tools exist	code entry data, roles and tools resolved	the check that a code entry's data names, roles and tools exist
+code entry data, roles and tools resolved	code entry data, roles and tools resolved	the check that a code entry's data names, roles and tools exist
+code entry declared once	code entry	a pack.yaml `code:` entry binding a compiled extension to the pack, declared once, with its data, roles and tools
+code entry's raw references awaiting names	code entry	a pack.yaml `code:` entry binding a compiled extension to the pack, declared once, with its data, roles and tools
+code kind (macro impl)	kinds of pack extension code	the kinds of extension code (check, action, setup action, sandbox value...) as marker types, sealed
+code kind (trait)	kinds of pack extension code	the kinds of extension code (check, action, setup action, sandbox value...) as marker types, sealed
+code kind as a type	kinds of pack extension code	the kinds of extension code (check, action, setup action, sandbox value...) as marker types, sealed
+code member of a dotted key path	key path of pack data	a key path a pack writes, as segments: built, extended, joined and shown with dots
+code reference of kind K	typed reference to pack extension code	a reference of kind K to an extension, with its pack, name, kind, equality, clone and debug text
+code reference of kind k	typed reference to pack extension code	a reference of kind K to an extension, with its pack, name, kind, equality, clone and debug text
+code rename as written	code rename as written	a tool code's rename across versions as written
+code since as written	code since as written	a tool code's first version as written
+code: entry as written	code entry	a pack.yaml `code:` entry binding a compiled extension to the pack, declared once, with its data, roles and tools
+command a manager block runs	commit-time check command	the command the commit-time check runs, in a manager block or git's hook, and the marker that a file already checks commits
+command an accepted setup runs	command an accepted setup runs	the command an accepted setup runs and the files it may change
+command guard	command guard	a policy's command guard: command, decider or fact, as written and compiled
+command guard as written	command guard	a policy's command guard: command, decider or fact, as written and compiled
+command model (wire to domain)	command model	what the guard knows about a command beyond the shell grammar: its options, subcommands and what each interprets; wire to domain
+command model id	pack-declared identifier	a validated name of one kind that packs declare (pack, rule, policy, tool, setup, capability, catalogue, role, command model...): its parse, display and borrow
+Command models: what the guard knows about a command beyond the shell grammar — its options, its subcommands and what ea	command model	what the guard knows about a command beyond the shell grammar: its options, subcommands and what each interprets; wire to domain
+command test case among files	policy tests	a policy's test cases, command cases among files
+command that marks a file already checking commits	commit-time check command	the command the commit-time check runs, in a manager block or git's hook, and the marker that a file already checks commits
+command the commit-time check runs	commit-time check command	the command the commit-time check runs, in a manager block or git's hook, and the marker that a file already checks commits
+comment-line prefixes of a language's files	comment-line prefixes of a language's files	the comment line prefixes per language in test-block data
+commit check unless	commit-time check	git's pre-commit hook where the project uses no hook manager, else a block in the first hook manager's file
+commit-time check artifact	commit-time check	git's pre-commit hook where the project uses no hook manager, else a block in the first hook manager's file
+commit-time check artifact of a repository	commit-time check	git's pre-commit hook where the project uses no hook manager, else a block in the first hook manager's file
+commit-time check block	commit-time check block	the commit-time check's marked block in a hook manager's file, added between Forge's markers and recorded with its hash
+commit-time check command	commit-time check command	the command the commit-time check runs, in a manager block or git's hook, and the marker that a file already checks commits
+commit-time check command and git hook file name	commit-time check command	the command the commit-time check runs, in a manager block or git's hook, and the marker that a file already checks commits
+commit-time check command marker in manager files	commit-time check command	the command the commit-time check runs, in a manager block or git's hook, and the marker that a file already checks commits
+commit-time check command of a manager block	commit-time check command	the command the commit-time check runs, in a manager block or git's hook, and the marker that a file already checks commits
+committed applied project	committed applied project	a test fixture: a project committed, applied and committed again
+compiled extension declared by a bundled entry	code entry compiled into Forge	the check that a code entry names an extension compiled in, and that every compiled extension is declared by a bundled entry
+compiled items	item compiled at load	an item file being compiled into its model, and the compiled items
+compiled optional pattern field	pack regular expression compiled at load	a regular expression a pack field writes, compiled once at load (deserialise and compile)
+compiled pattern field	pack regular expression compiled at load	a regular expression a pack field writes, compiled once at load (deserialise and compile)
+compiled pattern list field	pack regular expression compiled at load	a regular expression a pack field writes, compiled once at load (deserialise and compile)
+Compiling a wire condition at its site: every reference resolved, every pattern and range compiled, every atom checked a	when condition	the one Condition: a tree of all/any/not over atoms, one wire type for every site, compiled once at load and typed by when it may be judged
+Compiling glob lists and file-pattern lists	glob list of written patterns	a list of glob patterns as written, `!` entries excluding
+conditions nested in a wire condition, with whether each is under a not	conditions nested in a wire condition	the conditions under a wire condition, with whether each is under a not
+confirmation of changes needing a yes	confirmation of changes needing a yes	the yes the person gives to shared changes before they are written
+consent a change needs	consent a change needs	the consent an artifact change needs before it is written
+consent a settings entry change needs	consent a change needs	the consent an artifact change needs before it is written
+content atom as written	content atom as written	the wire form of a content condition atom
+content lints of items	content lints of items	advice-level lints over an item's texts, such as naming tools it does not list
+content of a norms file	norms files	one norms file per active pack for the norms holding in all its units, one per distinct narrower unit set, and their content
+context of a pack test's cases	context of a pack test's cases	what every case of a pack test shares: catalog, places, installs
+copy name and original	copy name and original	the copy form of a files enforcement: a copy's name and its original
+core.hooksPath values of a manager	hook manager Forge adds its commit check to	a hook manager in engine data: its files, how it is seen installed, its hooks path and pre-commit pattern
+core.hookspath values of a manager	hook manager Forge adds its commit check to	a hook manager in engine data: its files, how it is seen installed, its hooks path and pre-commit pattern
+crate root of the loader	forge-packs crate root	the lib.rs of forge-packs: what the loader crate exports
+crate root of the one writer	forge-apply crate root	the lib.rs of forge-apply: what the writer crate exports
+crate-internal helpers exported pub	public surface of forge-packs	what forge-packs exports, and items exported pub but used only inside it
+cross-field checks of a rule file	cross-field checks of a rule file	a rule's checks where one field's allowed values depend on another or on the tools and data it names
+current text of a file apply touches	current text of a file	the text of a file apply touches as it is now, before a write
+current text of a file before a write	current text of a file	the text of a file apply touches as it is now, before a write
+cycle detection over item references	cycle in a named graph	a cycle among named nodes (packs' whens, item references) and its rendering
+cycle in a named graph, with its rendering	cycle in a named graph	a cycle among named nodes (packs' whens, item references) and its rendering
+data entries merged by top-level key	merged pack data	data files read and merged by top-level key into entries by data name
+data entry <data>.<key> read by an item	data entry <data>.<key>	a `<data>.<key>` reference an item reads, validated at load and split again at run
+data files by name as read	merged pack data	data files read and merged by top-level key into entries by data name
+data files checked against their consumer's schema	data files checked against their consumer's schema	every data entry checked against the schema of the code or engine that reads it, and every data name has a consumer
+Data files: read and merged by top-level key, then checked against their consumers	merged pack data	data files read and merged by top-level key into entries by data name
+data name read by an item	data name read by an item	a data name an item reads, marked consumed at load
+debug text of a code reference	typed reference to pack extension code	a reference of kind K to an extension, with its pack, name, kind, equality, clone and debug text
+decision entries from the tour's answers	decision entries from the tour's answers	the forge.yaml decision entries the tour's answers give, the entry deciding each decision and the files it goes to
+decision entry and the files it goes to	decision entries from the tour's answers	the forge.yaml decision entries the tour's answers give, the entry deciding each decision and the files it goes to
+decision of an item as forge.yaml writes it	decision of an item as forge.yaml writes it	the decision vocabulary forge.yaml writes for an item (project, personal, off with a reason)
+decisions recorded into a file	decisions recorded into forge.yaml	decision entries added to the block-style decisions mapping of forge.yaml and the personal file
+decisions recorded into forge.yaml and the personal file	decisions recorded into forge.yaml	decision entries added to the block-style decisions mapping of forge.yaml and the personal file
+declaration of a built-in reference	engine built-in	an engine function or decider compiled into Forge: its declaration and a reference to it
+dedupe push of a list item	entry added once	a list item pushed only when not already present
+deepest existing object on a key path	JSON document edited in place	a JSON/JSONC document edited keeping its formatting: parse, tree, get, set, put, insert, remove, prune, text
+default run enforcement timeout	default run enforcement timeout	the timeout a run enforcement gets when it writes none
+dep atom as written	dep atom as written	the wire form of a dependency condition atom
+dependencies a setup needs	setup needs	the dependencies and packages a setup needs, as written and compiled
+dependency a rule's tests install	dependency a rule's tests install	a package a rule's test cases install (tests.deps)
+dependency an enforcement needs, as written	dependency an enforcement needs	the packages an enforcement needs installed, as written
+dependency source as written	dependency source as written	a dependency source and its read steps as written
+dependency source read step as written	dependency source as written	a dependency source and its read steps as written
+depth of an item's owner	depth of an item's owner	how many packs deep an item's owner sits
+desired state and change set	desired state and change set	a command's desired state and the change set it gives
+desired state not built	desired state that cannot be built	the failure of building a desired state
+desired state of a level	desired state of a level	every artifact a level wants, each with its ownership and audience, built from its plan, decisions and this machine's facts
+desired state that cannot be built	desired state that cannot be built	the failure of building a desired state
+desired state under construction	desired state of a level	every artifact a level wants, each with its ownership and audience, built from its plan, decisions and this machine's facts
+desired state with warnings	desired state of a level	every artifact a level wants, each with its ownership and audience, built from its plan, decisions and this machine's facts
+desktop litter file names	desktop litter file names	files a desktop leaves in directories that are never part of a pack, shared by the build walk and the loader
+diff in progress	the one diff	a desired state against the actual state and the record gives the change set
+diff that cannot be computed	diff that cannot be computed	the failure of the diff
+difference between actual state and record	difference between actual state and record	the drift: how the actual state departs from the record, and why a block counts as modified
+diffs of a change set	forge diff text of a change set	the unified diffs of a change set as `forge diff` shows them
+directories of .forge/ the loader reads	.forge directories the loader reads	which directories of a repository's .forge/ the loader reads as pack layer
+directory names of item kinds in a pack and in .forge/	item kind directory names	the directory name of each item kind in a pack and in .forge/, and the reserved names
+directory read as .forge/packs/	.forge directories the loader reads	which directories of a repository's .forge/ the loader reads as pack layer
+display of a pack file	pack file as shown	a pack file as displayed to the person (path, origin)
+display of a pack name	pack-declared identifier	a validated name of one kind that packs declare (pack, rule, policy, tool, setup, capability, catalogue, role, command model...): its parse, display and borrow
+domain names in engine crates	domain names in engine crates	tool, operation and language names written as literals in engine crates
+drift of a change set	change set	the changes one diff found, the drift, notices and the record that results
+ecosystem by id	ecosystem by id	an ecosystem declaration looked up by id
+ecosystem entry as written	ecosystem entry as written	an ecosystem entry of ecosystem.yaml as written
+ecosystem file as written	ecosystem file as written	the wire shape of an ecosystem.yaml
+edit of a file-editing setup step	edit of a file-editing setup step	what a toml, json, yaml or ini setup step adds to a file: only what it lacks
+edits and record ops of one change	record ops of a change	the record additions and removals a change carries, and the record items they give
+Embeds the repository's `packs/` directory into the binary as a table of files	bundled pack files	the repository's packs/ directory embedded into the binary as a table of files with their JSON
+emptied .forge directories removed	emptied .forge directories removed	the writer's pruning of .forge directories a deletion emptied
+empty desired state	empty desired state	the desired state with nothing in it, which remove applies
+empty pack directory	tree of pack directories	one tree of pack directories (packs/ or .forge/packs/): its packs and where each of its files goes
+empty project tree	tree of pack directories	one tree of pack directories (packs/ or .forge/packs/): its packs and where each of its files goes
+end of the single match of a pattern	match of a pack regular expression	whether and where a pack regular expression matches a text, with the backtracking-limit policy (error counts as no match)
+enforcement as written	enforcement	one enforcement of a rule by kind: ast-grep, grep, tool, keys, run, files; as written and compiled
+engine built-in declaration	engine built-in	an engine function or decider compiled into Forge: its declaration and a reference to it
+engine data by name	engine data	the data names the engine itself reads, each read once at load into its type, with their schemas
+engine data of the catalog	engine data	the data names the engine itself reads, each read once at load into its type, with their schemas
+engine data of the merged data	engine data	the data names the engine itself reads, each read once at load into its type, with their schemas
+engine decider a guard names	engine decider a guard names	the engine decider a policy guard calls by name
+engine function and decider declaration	engine built-in	an engine function or decider compiled into Forge: its declaration and a reference to it
+engine function call as written	engine function call as written	the wire form of a rule action calling an engine function
+entries of a file	catalogue entry reader	how a catalogue reads its entries out of a project file
+entries of a record file	record	what the last apply put in place, in one format and two stores (the shared forge.lock, this machine's record.toml): its tables and entries
+entries of one record table	record	what the last apply put in place, in one format and two stores (the shared forge.lock, this machine's record.toml): its tables and entries
+entries target by whom an item binds	settings entry	one entry Forge puts into a Claude Code settings file, and how it is put there (set if absent, append item)
+entry added once	entry added once	a list item pushed only when not already present
+entry deciding a decision	decision entries from the tour's answers	the forge.yaml decision entries the tour's answers give, the entry deciding each decision and the files it goes to
+entry names a catalogue case lists	entry names a catalogue case lists	the entry names in reach of a catalogue case's `at`
+entry reader of a catalogue	catalogue entry reader	how a catalogue reads its entries out of a project file
+env atom as written	env atom as written	the wire form of an environment condition atom
+environment entry as written	environment entry as written	an ecosystem environment entry as written
+equality of code references	typed reference to pack extension code	a reference of kind K to an extension, with its pack, name, kind, equality, clone and debug text
+error type of a file-form conversion	exactly-one-of file forms	a wire value written in exactly one of several forms, and the refusal of two
+every code entry	code entry by kind and name	a loaded code entry looked up by its kind and name, and the list of all of them
+every data name has a consumer and matches its schema	data files checked against their consumer's schema	every data entry checked against the schema of the code or engine that reads it, and every data name has a consumer
+every issue of one load	load issues	every problem found while loading packs or forge.yaml, each with file, JSON pointer, message and severity; the list and its accessors
+every load issue	load issues	every problem found while loading packs or forge.yaml, each with file, JSON pointer, message and severity; the list and its accessors
+every loaded pack and item, checked	catalog	every loaded pack and item, validated and resolved, by id (the Catalog)
+every name an item may reference	every name an item may reference	the set of names an item may reference in its conditions
+every pack directory and the layer	pack layout	which file of a pack tree is which (pack directory, item file, layer file) before any is read
+every referenced name of a list resolved	name an item references	a reference by name from an item to a role, tool, data, code entry or other item, parsed and resolved against what is loaded
+every tool spec	tool by id	a loaded tool looked up by id, and every tool (Catalog and the tool specs index)
+everything a level wants	desired state of a level	every artifact a level wants, each with its ownership and audience, built from its plan, decisions and this machine's facts
+exactly-one-of file forms	exactly-one-of file forms	a wire value written in exactly one of several forms, and the refusal of two
+extension call as written	rule action	an action a rule, enforcement or fix runs: a tool operation, an extension or an engine function
+fact declaration as written	fact declaration as written	a fact declaration and its signals as written
+fact signal as written	fact declaration as written	a fact declaration and its signals as written
+failing rule test case as written	rule tests	a rule's test cases (match, no_match, failing), their fixtures and dependencies, as written and compiled
+failure of a library function	failure of a library function	library functions that return Result<_, String> instead of a typed error
+failure text of an accepted setup	accepted setup that failed	the failure of an accepted setup and its text
+field given even as null	absent or null field	how a wire field absent, null or given is told apart and defaulted
+fields of a bundled tool file	fields of a bundled tool file	a test fixture building a bundled tool file
+file a fix rewrote with its bytes before	file a fix rewrote with its bytes before	a file a rule fix rewrote, with its bytes before, to put back
+file a setup action edits	file a setup step edits	the file a setup action's step edits
+file a setup step edits	file a setup step edits	the file a setup action's step edits
+file an id comes from	origin of a pack file	where a pack file comes from: the bundled packs in the binary or the repository's .forge/ layer
+file apply cannot read	file apply cannot read	the failure of reading a file apply touches
+file changed by an action	one setup step on the overlay	one setup action's step performed on the overlay and the files it changes
+file changed while writing	why a write stopped	why the writer stopped (a file changed while writing) and its text
+file directly in a pack directory	pack layout	which file of a pack tree is which (pack directory, item file, layer file) before any is read
+file edit a setup action proposes	file edit a setup action proposes	the file edit a setup-action extension returns
+file kind of a pack file	file kind of a pack file	which kind of file a pack file is (pack, rule, policy, tool, role, capability, catalogue, setup, ecosystem, forge.yaml), named by schema, directory and replaces class
+file kind with a schema	file kind of a pack file	which kind of file a pack file is (pack, rule, policy, tool, role, capability, catalogue, setup, ecosystem, forge.yaml), named by schema, directory and replaces class
+file name stem of a pack's norms files	norms file name	the file name of a pack's norms file and of its unit-set variant: prefix, stem and hash suffix
+file set of a pair	pair form	the pair form of a files enforcement: groups, companion, file set and how it reports
+file set on the overlay	overlay of the repository	the repository as earlier setup actions left it: texts, existence and files set on the overlay
+file set selection	file set selection	which files a file set covers
+file shape of a behaviour	file shape of a behaviour	the wire shape of behaviour as a support file writes it
+file shape of a block	file shape of a block	the wire shape of block as a support file writes it
+file shape of a call matcher	file shape of a call matcher	the wire shape of call matcher as a support file writes it
+file shape of a candidate	file shape of a candidate	the wire shape of candidate as a support file writes it
+file shape of a command matcher	file shape of a command matcher	the wire shape of command matcher as a support file writes it
+file shape of a command model	file shape of a command model	the wire shape of command model as a support file writes it
+file shape of a field	file shape of a field	the wire shape of field as a support file writes it
+file shape of a files enforcement	file shape of a files enforcement	the wire shape of files enforcement as a support file writes it
+file shape of a JSON field	file shape of a JSON field	the wire shape of JSON field as a support file writes it
+file shape of a json field	file shape of a JSON field	the wire shape of JSON field as a support file writes it
+file shape of a location	file shape of a location	the wire shape of location as a support file writes it
+file shape of a package pin	file shape of a package pin	the wire shape of package pin as a support file writes it
+file shape of a release pin	file shape of a release pin	the wire shape of release pin as a support file writes it
+file shape of a shell script option	file shape of a shell script option	the wire shape of shell script option as a support file writes it
+file shape of a wrapper	file shape of a wrapper	the wire shape of wrapper as a support file writes it
+file shape of a written file	file shape of a written file	the wire shape of written file as a support file writes it
+file shape of an example	file shape of an example	the wire shape of example as a support file writes it
+file shape of base copy	file shape of base copy	the wire shape of base copy as a support file writes it
+file shape of example config	file shape of example config	the wire shape of example config as a support file writes it
+file shape of example config entry	file shape of example config entry	the wire shape of example config entry as a support file writes it
+file shape of example word	file shape of example word	the wire shape of example word as a support file writes it
+file shape of expose	file shape of expose	the wire shape of expose as a support file writes it
+file shape of json read	file shape of json read	the wire shape of json read as a support file writes it
+file shape of kept blocks	file shape of kept blocks	the wire shape of kept blocks as a support file writes it
+file shape of native candidate	file shape of native candidate	the wire shape of native candidate as a support file writes it
+file shape of nested commands	file shape of nested commands	the wire shape of nested commands as a support file writes it
+file shape of option classes	file shape of option classes	the wire shape of option classes as a support file writes it
+file shape of platform names	file shape of platform names	the wire shape of platform names as a support file writes it
+file shape of project candidate	file shape of project candidate	the wire shape of project candidate as a support file writes it
+file shape of provision	file shape of provision	the wire shape of provision as a support file writes it
+file shape of quiet	file shape of quiet	the wire shape of quiet as a support file writes it
+file shape of report	file shape of report	the wire shape of report as a support file writes it
+file shape of script candidate	file shape of script candidate	the wire shape of script candidate as a support file writes it
+file shape of stdin reading	file shape of stdin reading	the wire shape of stdin reading as a support file writes it
+file shape of tool candidate	file shape of tool candidate	the wire shape of tool candidate as a support file writes it
+file shape of what a command interprets	file shape of what a command interprets	the wire shape of what a command interprets as a support file writes it
+file stem of an item id	file stem of an item id	the file name stem an item id is written under
+file under a reserved directory	pack layout	which file of a pack tree is which (pack directory, item file, layer file) before any is read
+file unreadable at a path	file apply cannot read	the failure of reading a file apply touches
+file-pattern list of an item with its issue	file pattern list with roles	a file list mixing globs and @role entries, roles checked as loaded, as a rule scope or guard reads it
+files a catalogue reads, as written	files a catalogue reads, as written	a catalogue's file scope as written
+Files a desktop leaves in directories, never part of a pack: shared by the build script's walk and the loader's	desktop litter file names	files a desktop leaves in directories that are never part of a pack, shared by the build walk and the loader
+files a file set covers	file set selection	which files a file set covers
+files a rule judges, as written	rule scope	which files a rule judges, as written and compiled
+files a run's files action gets	whether a files action can receive files	whether a run's files action can be handed the changed files
+files a setup command may change	command an accepted setup runs	the command an accepted setup runs and the files it may change
+files a setup in a unit touches	files a setup in a unit touches	the repository paths a setup touches in one unit
+files a setup proposal changes	setup proposal	one setup's proposal: its file changes, question and failure
+files another record keeps	this machine's other records	the records of this machine's other repositories, and the files they keep that remove must leave
+files apply would write in a case project	tool configs written in a case project	the tool configs and include edits apply would write, written into a case project
+files atom as written	files atom as written	the wire form of a files condition atom, with or without places
+files atom with places, as written	files atom as written	the wire form of a files condition atom, with or without places
+files below a pack directory (walk skipping desktop litter)	desktop litter file names	files a desktop leaves in directories that are never part of a pack, shared by the build walk and the loader
+files by path	tree of pack directories	one tree of pack directories (packs/ or .forge/packs/): its packs and where each of its files goes
+files enforcement	files enforcement	a files enforcement: its one form (pair, forbidden, related, copy) and the file sets it reads
+files enforcement of its text form	files enforcement	a files enforcement: its one form (pair, forbidden, related, copy) and the file sets it reads
+files enforcements of a rule share phase and base	files enforcements of a rule share phase and base	the load check that a rule's files enforcements agree on phase and base
+files kept because another record lists them	this machine's other records	the records of this machine's other repositories, and the files they keep that remove must leave
+files of a kind among items and setups	pack layout	which file of a pack tree is which (pack directory, item file, layer file) before any is read
+files of a kind of a pack directory	pack layout	which file of a pack tree is which (pack directory, item file, layer file) before any is read
+files of a kind of the project layer	pack layout	which file of a pack tree is which (pack directory, item file, layer file) before any is read
+files of a role a setup names	files of a role a setup names	the files of a role a setup names, parsed at proposal time
+files of a tree	tree of pack directories	one tree of pack directories (packs/ or .forge/packs/): its packs and where each of its files goes
+files of wanted and recorded artifacts	the one diff	a desired state against the actual state and the record gives the change set
+files_via as written	files_via as written	the wire form of files_via: a data key or a tool word
+files_via data key as written	files_via as written	the wire form of files_via: a data key or a tool word
+files_via data related key	related-file rules of files_via data	the related-file rules a files_via data names, keyed in data, and the files related to a file
+files_via tool word	files_via as written	the wire form of files_via: a data key or a tool word
+FileTree accessors	tree of pack directories	one tree of pack directories (packs/ or .forge/packs/): its packs and where each of its files goes
+findings a case's run reported	rule case judged	a rule case judged as `forge check` judges a change, the findings its run reported, and its verdict
+fix as written	rule fix	a rule's fix: its actions, as written and compiled
+forbidden form	forbidden form	the forbidden form of a files enforcement and where its finding is placed
+forge apply command	forge apply	`forge apply`: decisions asked, the change set written with consent, setups proposed in rounds, the plan's tools provisioned
+forge diff text of a change set	forge diff text of a change set	the unified diffs of a change set as `forge diff` shows them
+forge pack dump	forge pack dump	`forge pack dump`: the loaded packs and items with each file's provenance as JSON
+forge pack test	forge pack test	`forge pack test`: every case run, each line reported as its case ends, the type services started and stopped
+forge pack validate	forge pack validate	`forge pack validate`: load the packs and report every issue, as text or JSON
+forge pack validate --json run	forge pack validate	`forge pack validate`: load the packs and report every issue, as text or JSON
+forge remove command	forge remove	`forge remove`: the change set of the empty desired state, read from the record and the disk alone, never the packs
+Forge version pinned in a lock	Forge version pinned in the record	the Forge version a project's record pins (first key of forge.lock)
+Forge version pinned in the project lock	Forge version pinned in the record	the Forge version a project's record pins (first key of forge.lock)
+forge version pinned in the project lock	Forge version pinned in the record	the Forge version a project's record pins (first key of forge.lock)
+Forge version pinned in the record	Forge version pinned in the record	the Forge version a project's record pins (first key of forge.lock)
+Forge's directory in a repository	Forge's own file names	the names of Forge's own files in a project (forge.yaml, forge.lock, .forge, the norms glob)
+Forge's include layer path of a tool	Forge's layer of a tool	the path of Forge's own layer file of a tool, and its include lines
+Forge's layer and the include lines of a tool	Forge's layer of a tool	the path of Forge's own layer file of a tool, and its include lines
+Forge's own file names	Forge's own file names	the names of Forge's own files in a project (forge.yaml, forge.lock, .forge, the norms glob)
+Forge's own layer of an owned-keys tool	Forge's layer of a tool	the path of Forge's own layer file of a tool, and its include lines
+forge's own layer of an owned-keys tool	Forge's layer of a tool	the path of Forge's own layer file of a tool, and its include lines
+Forge's own pin of a tool: the single release of a tool that Forge supplies	Forge's own pin of a tool	the single release of a tool that Forge supplies, and its provision
+forge-apply inputs of a machine side	this machine's side of the desired state	the machine facts a desired state is built with (home, host, sandbox values, reviewer settings)
+form of a files enforcement	files enforcement	a files enforcement: its one form (pair, forbidden, related, copy) and the file sets it reads
+git commit hook file name	git pre-commit hook	the git pre-commit hook file: its name, its script, and where git runs hooks
+git commit hook name	git pre-commit hook	the git pre-commit hook file: its name, its script, and where git runs hooks
+git pre-commit hook script	git pre-commit hook	the git pre-commit hook file: its name, its script, and where git runs hooks
+git pre-commit hook text	git pre-commit hook	the git pre-commit hook file: its name, its script, and where git runs hooks
+glob list of written patterns (with ! exclusion)	glob list of written patterns	a list of glob patterns as written, `!` entries excluding
+globs and @role entries of a file list	file pattern list with roles	a file list mixing globs and @role entries, roles checked as loaded, as a rule scope or guard reads it
+grammars this Forge parses sources with	grammars this Forge parses sources with	the ast-grep grammars compiled into the binary
+grep enforcement	grep enforcement	a grep enforcement: line patterns written or rendered per data record, its shape and table placeholders
+grep enforcement as written	grep enforcement	a grep enforcement: line patterns written or rendered per data record, its shape and table placeholders
+grep enforcement shape and table placeholders	grep enforcement	a grep enforcement: line patterns written or rendered per data record, its shape and table placeholders
+grep entry unless	grep enforcement	a grep enforcement: line patterns written or rendered per data record, its shape and table placeholders
+grep patterns entry	grep enforcement	a grep enforcement: line patterns written or rendered per data record, its shape and table placeholders
+grep rule fixture with match and no_match cases	rule fixture of the test suite	test-suite fixtures building a rule or policy item
+guard files vs scope patterns	file pattern list with roles	a file list mixing globs and @role entries, roles checked as loaded, as a rule scope or guard reads it
+hash a block gets once written	hash of a block's lines	the hash of a block's lines, and the hash it gets once written
+hash of a block's lines	hash of a block's lines	the hash of a block's lines, and the hash it gets once written
+hex digits of a unit-set suffix	norms file name	the file name of a pack's norms file and of its unit-set variant: prefix, stem and hash suffix
+home pack of a bundled tool	home pack of a bundled tool	the check that a bundled tool named after a pack lives in that pack
+homonym types inside forge-packs	homonym type names inside forge-packs	types of one crate sharing a name with different meanings (Installed, Lock, Reader, Written...)
+hook entries in settings	hook entries in settings	the hooks.<event> entries Forge writes into Claude Code settings
+hook manager block form	hook manager block form	the block a hook manager's file gets: shell word, YAML wrapper and where it goes
+hook manager block lines of the commit-time check	commit-time check block	the commit-time check's marked block in a hook manager's file, added between Forge's markers and recorded with its hash
+hook manager engine data	hook manager engine data	the hook-managers engine data: a manager's files, block form, install signs, hooks path
+hook manager Forge adds its commit check to	hook manager Forge adds its commit check to	a hook manager in engine data: its files, how it is seen installed, its hooks path and pre-commit pattern
+hook manager forge adds its commit check to	hook manager Forge adds its commit check to	a hook manager in engine data: its files, how it is seen installed, its hooks path and pre-commit pattern
+Hook managers' blocks	blocks diffed	the diff of hook manager blocks: change and drift of a wanted block, removal of a stale one, whether remove leaves one in place
+how a hook manager is seen installed	hook manager Forge adds its commit check to	a hook manager in engine data: its files, how it is seen installed, its hooks path and pre-commit pattern
+how a pair reports	pair form	the pair form of a files enforcement: groups, companion, file set and how it reports
+how a permission reaches Claude Code	how a permission reaches Claude Code	whether a policy's permission becomes a settings entry or a guard
+how a permission reaches claude code	how a permission reaches Claude Code	whether a policy's permission becomes a settings entry or a guard
+how a step is answered	Your files stage	the tour's Your files stage: its steps and how each is answered
+how a tool's failure reads	how a tool's failure reads	the error lines of a tool's output, as written and compiled
+How a tool's version is read	how a tool's version is read	the way a tool's version is read from its output
+how a write ended	writing a change set	a change set written as apply and remove both do: consent for shared changes, stuck changes, the write and how it ended
+how an apply round ended	one apply round	one round of apply: proposals, consent, the write, the setups, provisioning, the notes; how it ended and how many rounds
+how an entry is put into its file	settings entry	one entry Forge puts into a Claude Code settings file, and how it is put there (set if absent, append item)
+how bad a rule's finding is	how bad a rule's finding is	a rule's severity
+how deep an item's owner sits	depth of an item's owner	how many packs deep an item's owner sits
+how ids of a kind are gathered	item files found	item files found in the layout before they are read: their ids, owners and which of two files with one id stands
+how two files of one id of a kind are gathered	item files found	item files found in the layout before they are read: their ids, owners and which of two files with one id stands
+id as written	pack-declared identifier	a validated name of one kind that packs declare (pack, rule, policy, tool, setup, capability, catalogue, role, command model...): its parse, display and borrow
+id of a text	pack-declared identifier	a validated name of one kind that packs declare (pack, rule, policy, tool, setup, capability, catalogue, role, command model...): its parse, display and borrow
+id parse error	refusal of an identifier	why a text is refused as an identifier of a kind, and its message
+identifier newtype of a pack-declared name (parse, display, borrow)	pack-declared identifier	a validated name of one kind that packs declare (pack, rule, policy, tool, setup, capability, catalogue, role, command model...): its parse, display and borrow
+identifier refused	refusal of an identifier	why a text is refused as an identifier of a kind, and its message
+ignore file with patterns added	ignore file with patterns added	an ignore file with the patterns it lacks added, and which ignore files an edit reaches
+ignore files of an ignore edit	ignore file with patterns added	an ignore file with the patterns it lacks added, and which ignore files an edit reaches
+ignore patterns an ignore file lacks, added	ignore file with patterns added	an ignore file with the patterns it lacks added, and which ignore files an edit reaches
+ignore setup edit	file-editing setup step	a setup step editing one file format (toml, json, yaml, ini) or an ignore file, as compiled
+Include lines and owned keys in the project's tool configs, by config file	tool configs apply writes	Forge's layer .forge/tools/<file> and, at each location, the include line or owned keys in the project's tool config
+include of keys in a project's config	include of keys in a project's config	the include line Forge proposes in a project's config for a tool
+include setup id of a tool	include setup of a tool	the setup that proposes a tool's include line, and its id
+include setup of a tool	include setup of a tool	the setup that proposes a tool's include line, and its id
+indentation of a line	indentation of a text	a line's indentation and a text's indentation unit
+indentation unit of a text	indentation of a text	a line's indentation and a text's indentation unit
+ini setup edit	file-editing setup step	a setup step editing one file format (toml, json, yaml, ini) or an ignore file, as compiled
+INI text with settings added	INI text with keys added	an INI text with the keys a section lacks added
+INI with the keys a section lacks	INI text with keys added	an INI text with the keys a section lacks added
+inputs of bundled packs and a repository	pack inputs of a load	what a load reads: bundled packs alone or with a repository's .forge/, and whether bundled files are trusted
+inputs of the bundled packs alone	pack inputs of a load	what a load reads: bundled packs alone or with a repository's .forge/, and whether bundled files are trusted
+inputs trusting the bundled files	pack inputs of a load	what a load reads: bundled packs alone or with a repository's .forge/, and whether bundled files are trusted
+insertion of a child in a json container	JSON document edited in place	a JSON/JSONC document edited keeping its formatting: parse, tree, get, set, put, insert, remove, prune, text
+installed environment of case packages	rule case declared packages	a rule case's tests.deps declared in its manifests, installed once per set of manifests
+installs reporting of a records grep	records grep	a grep over data records and which installs it reports
+io failure at a path	file apply cannot read	the failure of reading a file apply touches
+issue of a file under a graft-only directory	issue of a file under a graft-only directory	the load issue for a file placed where only grafted packs may stand
+issue reported once per directory	issue reported once per directory	a layout issue reported once for its directory rather than per file
+issue text of an item naming tools it does not list	content lints of items	advice-level lints over an item's texts, such as naming tools it does not list
+item being compiled	item compiled at load	an item file being compiled into its model, and the compiled items
+item file found before it is read	item files found	item files found in the layout before they are read: their ids, owners and which of two files with one id stands
+item file of a pack	item files found	item files found in the layout before they are read: their ids, owners and which of two files with one id stands
+item file with replaces	what an item file replaces	the ids an item file replaces, read with the file
+item files found	item files found	item files found in the layout before they are read: their ids, owners and which of two files with one id stands
+Item files found in the layout, before they are read: their ids, owners, and which of two files with one id stands	item files found	item files found in the layout before they are read: their ids, owners and which of two files with one id stands
+item files of a kind	pack layout	which file of a pack tree is which (pack directory, item file, layer file) before any is read
+item files of a kind with ids, owners and winners	item files found	item files found in the layout before they are read: their ids, owners and which of two files with one id stands
+item files read with their replaces noted	what an item file replaces	the ids an item file replaces, read with the file
+item kind directory names	item kind directory names	the directory name of each item kind in a pack and in .forge/, and the reserved names
+item kind of a pack file	file kind of a pack file	which kind of file a pack file is (pack, rule, policy, tool, role, capability, catalogue, setup, ecosystem, forge.yaml), named by schema, directory and replaces class
+item kind of a reserved directory name	item kind directory names	the directory name of each item kind in a pack and in .forge/, and the reserved names
+item kinds listed for dump and provenance	item kinds listed	the item kinds a dump or provenance listing goes through
+item type of the issue list iterator	load issues	every problem found while loading packs or forge.yaml, each with file, JSON pointer, message and severity; the list and its accessors
+items of a pack by kind	items of a pack by kind	the items one pack holds, grouped by kind
+iteration over load issues	load issues	every problem found while loading packs or forge.yaml, each with file, JSON pointer, message and severity; the list and its accessors
+iterator type of the issue list	load issues	every problem found while loading packs or forge.yaml, each with file, JSON pointer, message and severity; the list and its accessors
+JS config code edit (text)	test runner config edit	a test runner's config file edited by kind: JSON, TOML or JS code
+js config code edit (text)	test runner config edit	a test runner's config file edited by kind: JSON, TOML or JS code
+JS config edited	test runner config edit	a test runner's config file edited by kind: JSON, TOML or JS code
+json array append	JSON array item added or removed	an item appended to a JSON array, removed from it, or a member removed by value
+json array item removal	JSON array item added or removed	an item appended to a JSON array, removed from it, or a member removed by value
+json document edited in place	JSON document edited in place	a JSON/JSONC document edited keeping its formatting: parse, tree, get, set, put, insert, remove, prune, text
+JSON document edited in place keeping its formatting	JSON document edited in place	a JSON/JSONC document edited keeping its formatting: parse, tree, get, set, put, insert, remove, prune, text
+json edit failure	JSON edit failure	the failure of a JSON structural edit
+json member removal by value	JSON array item added or removed	an item appended to a JSON array, removed from it, or a member removed by value
+json object document of a text	JSON document edited in place	a JSON/JSONC document edited keeping its formatting: parse, tree, get, set, put, insert, remove, prune, text
+JSON of a bundled YAML file the loader's reader accepts	bundled pack files	the repository's packs/ directory embedded into the binary as a table of files with their JSON
+JSON pointer of a wire field	JSON pointer of a wire field	the JSON pointer into a pack file a load issue is placed at
+JSON pointer segments / dotted key of a pointer	JSON pointer of a wire field	the JSON pointer into a pack file a load issue is placed at
+JSON runner config edit	test runner config edit	a test runner's config file edited by kind: JSON, TOML or JS code
+JSON schema keys accepted for code input	JSON schema accepted for code input	the JSON schema keys and types a code entry's input schema may use
+JSON Schema of a data name from compiled code	pack extensions compiled into this Forge	the inventory of pack extensions and built-ins compiled into the binary and what each declares
+JSON schema of a file kind	JSON schemas of the file kinds	the JSON schemas of every file kind and engine data, generated from the wire types and published
+json schema of a file kind	JSON schemas of the file kinds	the JSON schemas of every file kind and engine data, generated from the wire types and published
+json schema of a name glob list	schema of a name glob list	the JSON schema and its name for a list of name globs
+json schema of a pattern	schema of a pattern	the JSON schema and its name for a pack regular expression
+json schema of a template	schema of a template	the JSON schema and its name for a {name} template
+JSON schema types accepted for code input	JSON schema accepted for code input	the JSON schema keys and types a code entry's input schema may use
+JSON schemas of every file kind and engine data	JSON schemas of the file kinds	the JSON schemas of every file kind and engine data, generated from the wire types and published
+json schemas of every file kind and engine data	JSON schemas of the file kinds	the JSON schemas of every file kind and engine data, generated from the wire types and published
+json setup edit	file-editing setup step	a setup step editing one file format (toml, json, yaml, ini) or an ignore file, as compiled
+JSON string literal	JSON string literal	a text written as a JSON string literal
+json string literal	JSON string literal	a text written as a JSON string literal
+json text of a value	JSON document edited in place	a JSON/JSONC document edited keeping its formatting: parse, tree, get, set, put, insert, remove, prune, text
+JSON text with keys and a first item inserted	JSON text with keys inserted	JSON text with keys (and a first array item) inserted after an opening bracket
+json text with keys and a first item inserted	JSON text with keys inserted	JSON text with keys (and a first array item) inserted after an opening bracket
+JSON text with keys inserted	JSON text with keys inserted	JSON text with keys (and a first array item) inserted after an opening bracket
+json value put at an absent path	JSON document edited in place	a JSON/JSONC document edited keeping its formatting: parse, tree, get, set, put, insert, remove, prune, text
+json value set	JSON value set	a JSON value set at a key path, always or only when absent
+json value set when absent	JSON value set	a JSON value set at a key path, always or only when absent
+jsonc tree of a text for editing	JSON document edited in place	a JSON/JSONC document edited keeping its formatting: parse, tree, get, set, put, insert, remove, prune, text
+jsonc tree of an edited document	JSON document edited in place	a JSON/JSONC document edited keeping its formatting: parse, tree, get, set, put, insert, remove, prune, text
+key atom as written	key atom as written	the wire form of a key condition atom
+key of related-file rules in data	related-file rules of files_via data	the related-file rules a files_via data names, keyed in data, and the files related to a file
+key path from segments	key path of pack data	a key path a pack writes, as segments: built, extended, joined and shown with dots
+key path into a structured file as segments	key path of pack data	a key path a pack writes, as segments: built, extended, joined and shown with dots
+key path joined for display	key path of pack data	a key path a pack writes, as segments: built, extended, joined and shown with dots
+key path of pack data	key path of pack data	a key path a pack writes, as segments: built, extended, joined and shown with dots
+key path shown with dots	key path of pack data	a key path a pack writes, as segments: built, extended, joined and shown with dots
+key path with one more segment	key path of pack data	a key path a pack writes, as segments: built, extended, joined and shown with dots
+key reference as written	keys setup reference	a keys enforcement's reference to a setup action's keys, as written, and the check that it exists
+keys a setup step's file lacks	edit of a file-editing setup step	what a toml, json, yaml or ini setup step adds to a file: only what it lacks
+keys and values a file-editing setup step adds	edit of a file-editing setup step	what a toml, json, yaml or ini setup step adds to a file: only what it lacks
+keys assertion as written	keys enforcement	a keys enforcement: the configuration files it reads and its assertions
+keys assertion of its file form	keys enforcement	a keys enforcement: the configuration files it reads and its assertions
+keys enforcement	keys enforcement	a keys enforcement: the configuration files it reads and its assertions
+keys enforcement as written	keys enforcement	a keys enforcement: the configuration files it reads and its assertions
+keys enforcement of an enforcement	keys enforcement	a keys enforcement: the configuration files it reads and its assertions
+keys enforcement setup references exist	keys setup reference	a keys enforcement's reference to a setup action's keys, as written, and the check that it exists
+keys setup reference as written	keys setup reference	a keys enforcement's reference to a setup action's keys, as written, and the check that it exists
+keys setup reference to check	keys setup reference	a keys enforcement's reference to a setup action's keys, as written, and the check that it exists
+kind and id path of a layer file	pack layout	which file of a pack tree is which (pack directory, item file, layer file) before any is read
+kind of a code reference	typed reference to pack extension code	a reference of kind K to an extension, with its pack, name, kind, equality, clone and debug text
+kind of a pack file	file kind of a pack file	which kind of file a pack file is (pack, rule, policy, tool, role, capability, catalogue, setup, ecosystem, forge.yaml), named by schema, directory and replaces class
+kind of a pack name that failed	kind of identifier	which kind of name an identifier is (pack, rule, tool...), used in its messages and schema
+kind of identifier	kind of identifier	which kind of name an identifier is (pack, rule, tool...), used in its messages and schema
+kinds of pack extension code	kinds of pack extension code	the kinds of extension code (check, action, setup action, sandbox value...) as marker types, sealed
+language declaration as written	language declaration as written	a language declaration and its type-tool binding as written
+language of a path by extension	language of a path by its extension	a source file's language decided by its extension
+language of a path by its extension	language of a path by its extension	a source file's language decided by its extension
+language type-tool binding as written	language declaration as written	a language declaration and its type-tool binding as written
+last segment of an id	last segment of an id	the last segment of an id path (a pack's short name, the tool of a setup id)
+last segment of an id (pack's short name, tool of a setup id)	last segment of an id	the last segment of an id path (a pack's short name, the tool of a setup id)
+last segment of an id path	last segment of an id	the last segment of an id path (a pack's short name, the tool of a setup id)
+Layer 1 of Forge: pack files (the bundled packs built into the binary, and the repository's `.forge/`) into one validate	catalog	every loaded pack and item, validated and resolved, by id (the Catalog)
+Layer 4 of Forge: the only writer of the files Forge owns	the one writer	it performs a change set's changes, each atomically and in order, then writes the record
+layout of bundled and project trees	pack layout	which file of a pack tree is which (pack directory, item file, layer file) before any is read
+level a setup command works on	level a setup command works on	the level (project or user) a setup command works on
+level of a change set	change set	the changes one diff found, the drift, notices and the record that results
+library evidence as written	evidence of a library as written	the library and publishing evidence an ecosystem writes
+lines of a yaml list item	lines of a yaml list item	the lines of a YAML list item and of the items of a top-level list
+lines of the items of a top-level yaml list	lines of a yaml list item	the lines of a YAML list item and of the items of a top-level list
+list of a one-or-many value	one-or-many field	a wire field written as one value or a list of them, read as a list
+list of one string	one-or-many field	a wire field written as one value or a list of them, read as a list
+load error recorded at a file pointer	one load issue	one load problem in one file at a JSON pointer, recorded as error or warning
+load errors among issues	whether an issue stops a command	whether a load issue is an error that stops the command or a warning
+load issue accessors	load issues	every problem found while loading packs or forge.yaml, each with file, JSON pointer, message and severity; the list and its accessors
+load issue as JSON	load issue as JSON	a load issue written as JSON for `forge pack validate --json`
+load issue as json	load issue as JSON	a load issue written as JSON for `forge pack validate --json`
+load issue recorded	one load issue	one load problem in one file at a JSON pointer, recorded as error or warning
+load issues of a pack validate run	forge pack validate	`forge pack validate`: load the packs and report every issue, as text or JSON
+load issues of pack and config files	load issues	every problem found while loading packs or forge.yaml, each with file, JSON pointer, message and severity; the list and its accessors
+load issues owned	load issues	every problem found while loading packs or forge.yaml, each with file, JSON pointer, message and severity; the list and its accessors
+load issues sorted and deduplicated	load issues sorted and deduplicated	the issue list put in order with duplicates dropped
+load issues that make validate exit 1	assertion about load issues	test assertions that packs load, or that a load issue is at a pointer, in a file or says a text
+Load issues: every problem found while loading packs or `forge.yaml`, with its file, a JSON pointer into it and a messag	load issues	every problem found while loading packs or forge.yaml, each with file, JSON pointer, message and severity; the list and its accessors
+load warning recorded at a file pointer	one load issue	one load problem in one file at a JSON pointer, recorded as error or warning
+load warnings among issues	whether an issue stops a command	whether a load issue is an error that stops the command or a warning
+loading a level	level loaded before its plan	what a command loads for a level before planning: catalog, forge.yaml, personal file, decisions, facts, places
+loading a level (catalog, configs, decisions, facts, plan)	level loaded before its plan	what a command loads for a level before planning: catalog, forge.yaml, personal file, decisions, facts, places
+local_file atom as written	local_file atom as written	the wire form of a local_file condition atom
+lock declaration as written	lock files of a package manager	the lock files of a package manager (engine data locks and ecosystem locks)
+lock files of a package manager	lock files of a package manager	the lock files of a package manager (engine data locks and ecosystem locks)
+managed block closing line	block markers	the begin and end marker lines of a Forge-managed block
+managed block opening line	block markers	the begin and end marker lines of a Forge-managed block
+marker field read as a bool	only-true marker	a wire field that may only be written `true`, read as a bool, and its schema
+marker field read as a unit variant	only-true marker	a wire field that may only be written `true`, read as a bool, and its schema
+marker field read as bool	only-true marker	a wire field that may only be written `true`, read as a bool, and its schema
+marker fields of pack files	only-true marker	a wire field that may only be written `true`, read as a bool, and its schema
+match of a pack regular expression	match of a pack regular expression	whether and where a pack regular expression matches a text, with the backtracking-limit policy (error counts as no match)
+meaning carried by booleans and nested options in wire	meaning carried by booleans and options in wire types	wire and apply types where bools or nested options carry meaning an enum should name
+members inserted after an opening bracket	JSON text with keys inserted	JSON text with keys (and a first array item) inserted after an opening bracket
+members to add and what they do	test runner config edit	a test runner's config file edited by kind: JSON, TOML or JS code
+merged data entries by name	merged pack data	data files read and merged by top-level key into entries by data name
+merged data name	merged pack data	data files read and merged by top-level key into entries by data name
+merged ecosystem declarations of the catalog	merged ecosystem declarations	the merged ecosystem.yaml files of every loaded pack: ecosystems, facts and ranked signals, dependency sources, locks, languages
+merged entries of a data name	merged pack data	data files read and merged by top-level key into entries by data name
+message of an id problem	refusal of an identifier	why a text is refused as an identifier of a kind, and its message
+message of an undefined field	message of an undefined field	the load message for a field the wire type does not define
+migration as written	tool Forge prefers	the tool Forge prefers over one the project uses, and the move to it with its migration guide and condition
+migration guide	tool Forge prefers	the tool Forge prefers over one the project uses, and the move to it with its migration guide and condition
+migration move condition	tool Forge prefers	the tool Forge prefers over one the project uses, and the move to it with its migration guide and condition
+minimum Claude Code version	whether this Claude Code is new enough	the minimum Claude Code version and whether the running one meets it
+model type names	homonym type names inside forge-packs	types of one crate sharing a name with different meanings (Installed, Lock, Reader, Written...)
+model types that are their wire format	model types that are their wire format	model types that are the file shape itself, deserialised directly instead of built by the loader
+module dependency direction in forge-app::apply	module dependency direction in forge-app::apply	which modules of forge-app::apply depend on which
+module dependency direction in forge-apply::(root)	module dependency direction in forge-apply::(root)	which modules of forge-apply::(root) depend on which
+module dependency direction in forge-packs::(root)	module dependency direction in forge-packs::(root)	which modules of forge-packs::(root) depend on which
+module dependency direction in forge-packs::load::items	module dependency direction in forge-packs::load::items	which modules of forge-packs::load::items depend on which
+module dependency direction in forge-packs::model	module dependency direction in forge-packs::model	which modules of forge-packs::model depend on which
+most apply rounds	one apply round	one round of apply: proposals, consent, the write, the setups, provisioning, the notes; how it ended and how many rounds
+move to what Forge prefers	tool Forge prefers	the tool Forge prefers over one the project uses, and the move to it with its migration guide and condition
+move to what forge prefers	tool Forge prefers	the tool Forge prefers over one the project uses, and the move to it with its migration guide and condition
+name `Audience` across crates	type name `Audience` across crates	what the type name Audience means in each crate that declares it
+name `Block` across crates	type name `Block` across crates	what the type name Block means in each crate that declares it
+name `Built` across crates	type name `Built` across crates	what the type name Built means in each crate that declares it
+name `Change` across crates	type name `Change` across crates	what the type name Change means in each crate that declares it
+name `Codes` across crates	type name `Codes` across crates	what the type name Codes means in each crate that declares it
+name `Command` across crates	type name `Command` across crates	what the type name Command means in each crate that declares it
+name `Copies` across crates	type name `Copies` across crates	what the type name Copies means in each crate that declares it
+name `Entry` across crates	type name `Entry` across crates	what the type name Entry means in each crate that declares it
+name `Format` across crates	type name `Format` across crates	what the type name Format means in each crate that declares it
+name `Include` across crates	type name `Include` across crates	what the type name Include means in each crate that declares it
+name `Inputs` across crates	type name `Inputs` across crates	what the type name Inputs means in each crate that declares it
+name `KeyPath` across crates	type name `KeyPath` across crates	what the type name KeyPath means in each crate that declares it
+name `Language` across crates	type name `Language` across crates	what the type name Language means in each crate that declares it
+name `Pack` across crates	type name `Pack` across crates	what the type name Pack means in each crate that declares it
+name `Package` across crates	type name `Package` across crates	what the type name Package means in each crate that declares it
+name `Place` across crates	type name `Place` across crates	what the type name Place means in each crate that declares it
+name `Provenance` across crates	type name `Provenance` across crates	what the type name Provenance means in each crate that declares it
+name `Run` across crates	type name `Run` across crates	what the type name Run means in each crate that declares it
+name `Runtime` across crates	type name `Runtime` across crates	what the type name Runtime means in each crate that declares it
+name `SandboxValue` across crates	type name `SandboxValue` across crates	what the type name SandboxValue means in each crate that declares it
+name `SandboxValues` across crates	type name `SandboxValues` across crates	what the type name SandboxValues means in each crate that declares it
+name `Served` across crates	type name `Served` across crates	what the type name Served means in each crate that declares it
+name `Signal` across crates	type name `Signal` across crates	what the type name Signal means in each crate that declares it
+name `WriteError` across crates	type name `WriteError` across crates	what the type name WriteError means in each crate that declares it
+name `Written` across crates	type name `Written` across crates	what the type name Written means in each crate that declares it
+name an item references	name an item references	a reference by name from an item to a role, tool, data, code entry or other item, parsed and resolved against what is loaded
+name an item references, parsed	name an item references	a reference by name from an item to a role, tool, data, code entry or other item, parsed and resolved against what is loaded
+name as written	pack-declared identifier	a validated name of one kind that packs declare (pack, rule, policy, tool, setup, capability, catalogue, role, command model...): its parse, display and borrow
+name of a built-in reference	engine built-in	an engine function or decider compiled into Forge: its declaration and a reference to it
+name of a code reference	typed reference to pack extension code	a reference of kind K to an extension, with its pack, name, kind, equality, clone and debug text
+name of a referenced item parsed	name an item references	a reference by name from an item to a role, tool, data, code entry or other item, parsed and resolved against what is loaded
+name of an item kind parsed from text (trait declaration)	name of an item kind parsed from text	an item kind's name parsed from a reference's text
+name resolved in the load context	shared state of a load	the load context: what is loaded so far, its issues and name resolution
+namespace a replaces target lives in	replaces targets exist and are composed	the check that a replaces target exists in a pack the replacing pack composes, and its namespace
+node at a key path of a jsonc tree	JSON document edited in place	a JSON/JSONC document edited keeping its formatting: parse, tree, get, set, put, insert, remove, prune, text
+norm as written	norm of a pack	a norm text a pack declares, as written and compiled
+norm text of a pack	norm of a pack	a norm text a pack declares, as written and compiled
+norm texts a pack's written files hold	norms files as written in a repository	the norms files found in the repository and the norm texts a pack's files hold
+norms defaults line	norms files	one norms file per active pack for the norms holding in all its units, one per distinct narrower unit set, and their content
+norms file name	norms file name	the file name of a pack's norms file and of its unit-set variant: prefix, stem and hash suffix
+norms file name of a pack (and its unit-set variant)	norms file name	the file name of a pack's norms file and of its unit-set variant: prefix, stem and hash suffix
+norms file name prefix	norms file name	the file name of a pack's norms file and of its unit-set variant: prefix, stem and hash suffix
+norms file unit-set hash length	norms file name	the file name of a pack's norms file and of its unit-set variant: prefix, stem and hash suffix
+norms files as written	norms files as written in a repository	the norms files found in the repository and the norm texts a pack's files hold
+norms files as written in a repository	norms files as written in a repository	the norms files found in the repository and the norm texts a pack's files hold
+norms files of a project plan	norms files	one norms file per active pack for the norms holding in all its units, one per distinct narrower unit set, and their content
+Norms files: one file per active pack for the norms holding in all of its units, one per distinct narrower unit set, wit	norms files	one norms file per active pack for the norms holding in all its units, one per distinct narrower unit set, and their content
+norms of a plan by file	norms that hold per pack	the norms of a plan that hold for each pack, by norms file
+norms that hold per pack	norms that hold per pack	the norms of a plan that hold for each pack, by norms file
+notices of a change set	change set	the changes one diff found, the drift, notices and the record that results
+number of load issues	load issues	every problem found while loading packs or forge.yaml, each with file, JSON pointer, message and severity; the list and its accessors
+one [[table]] entry of a record	record	what the last apply put in place, in one format and two stores (the shared forge.lock, this machine's record.toml): its tables and entries
+one action's edit of the overlay	one setup step on the overlay	one setup action's step performed on the overlay and the files it changes
+one apply round	one apply round	one round of apply: proposals, consent, the write, the setups, provisioning, the notes; how it ended and how many rounds
+one artifact change	artifact change	one artifact change: what it does to its file and what it leaves at its path
+one call of a call-list case	policy cases	a policy's cases: its decider alone, run from a directory holding the case's files, and call-list cases
+one case's result	case line	one line of pack test output for a case, as text or JSON, counted, including a case that did not run
+one change's after performed	the one writer	it performs a change set's changes, each atomically and in order, then writes the record
+one code entry declared once	code entry	a pack.yaml `code:` entry binding a compiled extension to the pack, declared once, with its data, roles and tools
+one config file during the include diff	includes diffed	the diff of tool config includes by config file: wanted include written as its setup proposes, stale one removed, whether keys hold
+one data file's name and entries	merged pack data	data files read and merged by top-level key into entries by data name
+one enforcement by its kind	enforcement	one enforcement of a rule by kind: ast-grep, grep, tool, keys, run, files; as written and compiled
+one enforcement of a rule	enforcement	one enforcement of a rule by kind: ast-grep, grep, tool, keys, run, files; as written and compiled
+one file placed in the layout	pack layout	which file of a pack tree is which (pack directory, item file, layer file) before any is read
+one literal path a rule scope names	one literal path a rule scope names	the single literal path a rule scope names, if it names one
+one load problem in one file	one load issue	one load problem in one file at a JSON pointer, recorded as error or warning
+one norms file	norms files	one norms file per active pack for the norms holding in all its units, one per distinct narrower unit set, and their content
+one open setup	setups proposed	what Forge proposes to change in the project's own files: each open setup's actions run on an overlay in each unit it is active in
+one pack compiled	pack	a compiled pack: composition, condition, norms, settings shape, tool_off
+one pack directory's files	tree of pack directories	one tree of pack directories (packs/ or .forge/packs/): its packs and where each of its files goes
+one pack file as shown	pack file as shown	a pack file as displayed to the person (path, origin)
+One round of apply: the change set's proposals, consent, the write, the setups, provisioning, the notes	one apply round	one round of apply: proposals, consent, the write, the setups, provisioning, the notes; how it ended and how many rounds
+one schema error to report	schema errors of a value	a value's JSON-schema errors as pointer and message
+one settings entry	settings entry	one entry Forge puts into a Claude Code settings file, and how it is put there (set if absent, append item)
+one settings file during the entry diff	settings entries diffed	the diff of settings entries by settings file: wanted entries added, unwanted recorded ones removed
+one setup action with unique id and earlier after	setup action	one setup action: its step kind, unique id and ordering after earlier actions; as written and compiled
+one setup action's edit written	setup action's file edit written	one setup action's file edit written to disk now
+one setup action's file edit written now	setup action's file edit written	one setup action's file edit written to disk now
+one setup proposed again	setup proposed again on current files	a setup proposed again on the files as they are now, before it is accepted
+one setup step on the overlay	one setup step on the overlay	one setup action's step performed on the overlay and the files it changes
+one tool at the repository	artifacts of tool config facets	the artifacts a tool config's include lines and owned keys give
+one tree file with its JSON	bundled pack files	the repository's packs/ directory embedded into the binary as a table of files with their JSON
+one tree file with its json	bundled pack files	the repository's packs/ directory embedded into the binary as a table of files with their JSON
+One tree of pack directories (`packs/` or `.forge/packs/`): its packs, and where each of its files goes	tree of pack directories	one tree of pack directories (packs/ or .forge/packs/): its packs and where each of its files goes
+one tree of pack directories read	tree of pack directories	one tree of pack directories (packs/ or .forge/packs/): its packs and where each of its files goes
+one tree of pack files	tree of pack directories	one tree of pack directories (packs/ or .forge/packs/): its packs and where each of its files goes
+one value or a list of them	one-or-many field	a wire field written as one value or a list of them, read as a list
+one value or a list, as written	one-or-many field	a wire field written as one value or a list of them, read as a list
+one-or-many field read as a list	one-or-many field	a wire field written as one value or a list of them, read as a list
+one-or-many field read as list	one-or-many field	a wire field written as one value or a list of them, read as a list
+one-or-many field read as present list	one-or-many field	a wire field written as one value or a list of them, read as a list
+one-string json list collapsed	one-or-many field	a wire field written as one value or a list of them, read as a list
+only-true marker	only-true marker	a wire field that may only be written `true`, read as a bool, and its schema
+only-true marker / model types as wire types	model types that are their wire format	model types that are the file shape itself, deserialised directly instead of built by the loader
+only-true marker value	only-true marker	a wire field that may only be written `true`, read as a bool, and its schema
+open setups of a project plan	setups proposed	what Forge proposes to change in the project's own files: each open setup's actions run on an overlay in each unit it is active in
+operating system of a sandbox entry	operating system of a sandbox entry	the OS a sandbox entry applies to (none: every OS), and a policy's OS note
+operation reference in a tool file	operations of a tool	a tool's operations and version ranges, and the templates the ranges give, and references to them
+order of catalogue entries	catalogue entry	one entry a catalogue lists from the project, and the order of entries
+origin of a file tree	origin of a pack file	where a pack file comes from: the bundled packs in the binary or the repository's .forge/ layer
+origin of a pack file	origin of a pack file	where a pack file comes from: the bundled packs in the binary or the repository's .forge/ layer
+OS a sandbox entry applies to	operating system of a sandbox entry	the OS a sandbox entry applies to (none: every OS), and a policy's OS note
+OS note of a policy	operating system of a sandbox entry	the OS a sandbox entry applies to (none: every OS), and a policy's OS note
+os note of a policy	operating system of a sandbox entry	the OS a sandbox entry applies to (none: every OS), and a policy's OS note
+overlay edits as changes	overlay edits as changes	the overlay's edits turned into proposed changes
+owned file pushed to the desired state	whole file Forge owns	an owned file artifact Forge writes whole
+owned files a record lists	owned files a record lists	a test helper listing the owned files a record holds
+Owned files and runtime directories	owned files and runtime directories diffed	the diff of owned files and runtime directories, wanted and stale
+owned keys in a project's config	owned keys in a project's config	the keys Forge owns in a project's config for a tool
+owner of a project-layer item from its id path	owner of a project-layer item	whether a project-layer item belongs to a pack or the project, read from its id path
+owning pack of an item	pack of an item id	the pack that owns an item, read from the item's id
+pack	pack	a compiled pack: composition, condition, norms, settings shape, tool_off
+pack and every pack enclosing it	pack and every pack enclosing it	a pack's parent, ancestors and root pack
+pack and every pack enclosing it (ancestors, parent, root)	pack and every pack enclosing it	a pack's parent, ancestors and root pack
+pack binding a code reference	typed reference to pack extension code	a reference of kind K to an extension, with its pack, name, kind, equality, clone and debug text
+pack composes another pack	packs each pack composes	the packs one pack composes (code and replaces), and whether it composes another
+pack directories of a tree	tree of pack directories	one tree of pack directories (packs/ or .forge/packs/): its packs and where each of its files goes
+pack directories of one tree	tree of pack directories	one tree of pack directories (packs/ or .forge/packs/): its packs and where each of its files goes
+pack extension bound to a pack	code entry	a pack.yaml `code:` entry binding a compiled extension to the pack, declared once, with its data, roles and tools
+pack extensions compiled into this Forge	pack extensions compiled into this Forge	the inventory of pack extensions and built-ins compiled into the binary and what each declares
+pack file as shown to the person	pack file as shown	a pack file as displayed to the person (path, origin)
+pack file reference	pack file as shown	a pack file as displayed to the person (path, origin)
+pack file shape as serde types	wire types of pack files	one serde + schemars type per file kind, exactly the YAML of the spec's formats, every struct closed
+pack id	pack-declared identifier	a validated name of one kind that packs declare (pack, rule, policy, tool, setup, capability, catalogue, role, command model...): its parse, display and borrow
+pack name as str reference	pack-declared identifier	a validated name of one kind that packs declare (pack, rule, policy, tool, setup, capability, catalogue, role, command model...): its parse, display and borrow
+pack name borrowed as str	pack-declared identifier	a validated name of one kind that packs declare (pack, rule, policy, tool, setup, capability, catalogue, role, command model...): its parse, display and borrow
+pack name parsed and validated	pack-declared identifier	a validated name of one kind that packs declare (pack, rule, policy, tool, setup, capability, catalogue, role, command model...): its parse, display and borrow
+pack norm appended whole	norm of a pack	a norm text a pack declares, as written and compiled
+pack of an item id	pack of an item id	the pack that owns an item, read from the item's id
+pack of an item id, as text	pack of an item id	the pack that owns an item, read from the item's id
+pack of the extension an action runs	pack of the extension an action runs	the pack whose extension an action runs
+pack of the Rules stage	Rules stage	the tour's Rules stage: its packs, their rules and what each answer binds
+pack of the rules stage	Rules stage	the tour's Rules stage: its packs, their rules and what each answer binds
+pack owning a rule	pack of an item id	the pack that owns an item, read from the item's id
+pack owning an item	pack of an item id	the pack that owns an item, read from the item's id
+pack settings schema	pack settings shape	the settings shape a pack declares, as JSON schema, and the settings handed to its extensions
+pack's short name	last segment of an id	the last segment of an id path (a pack's short name, the tool of a setup id)
+pack, rule/policy and capability/catalogue ids never collide	ids never collide across kinds	pack, rule/policy and capability/catalogue ids never collide
+pack-declared name of one kind	pack-declared identifier	a validated name of one kind that packs declare (pack, rule, policy, tool, setup, capability, catalogue, role, command model...): its parse, display and borrow
+pack-test case package install timeout	rule case declared packages	a rule case's tests.deps declared in its manifests, installed once per set of manifests
+pack.yaml as written	pack.yaml as written	the wire shape of a pack.yaml
+package add: {tool} needs	packages a setup action needs	the packages a setup action waits for and a unit does not declare yet, and the add command they need
+package an enforcement needs installed	dependency an enforcement needs	the packages an enforcement needs installed, as written
+package manager lock files and command	lock files of a package manager	the lock files of a package manager (engine data locks and ecosystem locks)
+packages a unit does not declare yet	packages a setup action needs	the packages a setup action waits for and a unit does not declare yet, and the add command they need
+packages an action waits for	packages a setup action needs	the packages a setup action waits for and a unit does not declare yet, and the add command they need
+packages an enforcement needs installed	dependency an enforcement needs	the packages an enforcement needs installed, as written
+packs a condition names outside a not	packs a condition names outside a not	the packs a when condition names affirmatively (not under a not), on the wire and compiled forms
+packs a pack command loads	catalog of a level	the Catalog a command or hook loads for a level: bundled packs plus the repository's .forge/, and what happens to its issues
+packs and the items they hold	packs and the items they hold	packs and the items they hold that the plan decides: rules, policies, capabilities, setups (model/items.rs)
+Packs and the items they hold that the plan decides: rules, policies, capabilities, setups	packs and the items they hold	packs and the items they hold that the plan decides: rules, policies, capabilities, setups (model/items.rs)
+packs compiled	pack	a compiled pack: composition, condition, norms, settings shape, tool_off
+Packs compiled from their `pack.yaml`s: composition, condition, norms, settings shape, tool_off, and the whens' cycles	pack	a compiled pack: composition, condition, norms, settings shape, tool_off
+packs directory loaded beside bundled packs	.forge directories the loader reads	which directories of a repository's .forge/ the loader reads as pack layer
+packs do not load	packs do not load	the failure a command or hook gives when the packs do not load, and which issues it prints
+packs each pack composes	packs each pack composes	the packs one pack composes (code and replaces), and whether it composes another
+packs of the tour's Rules stage	Rules stage	the tour's Rules stage: its packs, their rules and what each answer binds
+packs' whens name no own subtree and form no cycle	packs' whens name no own subtree and form no cycle	the check that a pack's when names no pack of its own subtree and whens form no cycle
+pair companion	pair form	the pair form of a files enforcement: groups, companion, file set and how it reports
+pair form	pair form	the pair form of a files enforcement: groups, companion, file set and how it reports
+pair groups	pair form	the pair form of a files enforcement: groups, companion, file set and how it reports
+parent pack of a pack	pack and every pack enclosing it	a pack's parent, ancestors and root pack
+parse problems as load issues	strict YAML of a pack file	a pack file's bytes parsed as strict YAML, its problems as load issues
+parsed values of every file beforehand	reader of pack files	the reader that turns pack file bytes into parsed values once, and caches them
+path of a pack's norms file for a unit set	norms file name	the file name of a pack's norms file and of its unit-set variant: prefix, stem and hash suffix
+path source entry as written	tool source	where a tool comes from (a word, path or project source) as written
+path source options as written	tool source	where a tool comes from (a word, path or project source) as written
+pattern deserialised and compiled	pack regular expression compiled at load	a regular expression a pack field writes, compiled once at load (deserialise and compile)
+pattern field compiled at load	pack regular expression compiled at load	a regular expression a pack field writes, compiled once at load (deserialise and compile)
+permission asks protecting Forge's files	permission asks protecting Forge's files	the permission asks Forge writes so Claude Code asks before touching Forge's files
+permission asks protecting forge's files	permission asks protecting Forge's files	the permission asks Forge writes so Claude Code asks before touching Forge's files
+permission for capability on-demand command	Claude Code permission rules	Claude Code's tool names and permission-rule syntax as Forge writes them, including the on-demand capability command
+permission rule	permission rule	a policy's permission rule for Claude Code
+permissions of an owned file	permissions of an owned file	the file mode an owned file is written with
+personal directory ignore file	personal directory ignore file	the ignore file Forge writes in .forge/personal
+personal layers of a tool	personal layers of a tool	a tool's personal config layers
+phase of a run or file check	phase of a run or file check	the phase (lint, test...) a run or files enforcement belongs to, and whether an enforcement runs in a phase
+placeholders a companion template accepts	{name} placeholders of a template	the {name} placeholders a template holds, and which a companion template accepts
+placeholders of a table pattern (regex quantifiers excluded)	placeholders of a table pattern	the {field} placeholders of a grep table pattern, regex quantifiers excluded
+places Forge writes owned files	places Forge writes owned files	where artifacts live: a level's base, Claude Code's configuration directory, and the places Forge writes owned files
+places of the actual state	places Forge writes owned files	where artifacts live: a level's base, Claude Code's configuration directory, and the places Forge writes owned files
+placing one tree's files	pack layout	which file of a pack tree is which (pack directory, item file, layer file) before any is read
+plan level of a target	plan level	whether a plan is the project's or the user's, and the level and settings target of a command target
+plugins the person's user settings enable	plugins the person's user settings enable	the Claude Code plugins enabled in the user's settings, read to switch off a conflicting one
+policy	policy	a compiled policy: a behaviour, or permissions, guards and sandbox entries
+policy file as written	policy file as written	the wire shape of a policy file
+policy fixture denying rm	rule fixture of the test suite	test-suite fixtures building a rule or policy item
+policy test case	policy tests	a policy's test cases, command cases among files
+policy tests	policy tests	a policy's test cases, command cases among files
+poll interval of a pack test's type wait	rule case project	what a rule case's project holds besides the case: its forge.yaml, the type service's test project, the ecosystems and tools it names
+pre-commit hook pattern of a manager	hook manager Forge adds its commit check to	a hook manager in engine data: its files, how it is seen installed, its hooks path and pre-commit pattern
+preferred tool as written	tool Forge prefers	the tool Forge prefers over one the project uses, and the move to it with its migration guide and condition
+project file names Forge protects (forge.yaml, forge.lock, .forge, norms glob)	Forge's own file names	the names of Forge's own files in a project (forge.yaml, forge.lock, .forge, the norms glob)
+project items written into .forge/	project items written into .forge/	a test fixture writing project items into .forge/
+project layer files	pack layout	which file of a pack tree is which (pack directory, item file, layer file) before any is read
+project layer files placed by kind and id path	pack layout	which file of a pack tree is which (pack directory, item file, layer file) before any is read
+project or user plan level	plan level	whether a plan is the project's or the user's, and the level and settings target of a command target
+project source entry as written	tool source	where a tool comes from (a word, path or project source) as written
+project source options as written	tool source	where a tool comes from (a word, path or project source) as written
+project tool include needs a pack	tool config apply cannot plan	the failure of planning a tool config: not rendered, or a project tool include without a pack
+project tree from files in memory	project tree from in-memory files	a project pack tree built from files held in memory
+project tree from in-memory files	project tree from in-memory files	a project pack tree built from files held in memory
+project tree split into packs and layer	pack layout	which file of a pack tree is which (pack directory, item file, layer file) before any is read
+project's norms files as written	norms files as written in a repository	the norms files found in the repository and the norm texts a pack's files hold
+project-level asks always written	permission asks protecting Forge's files	the permission asks Forge writes so Claude Code asks before touching Forge's files
+proposal question of a setup	setup proposal	one setup's proposal: its file changes, question and failure
+Proposing setups: each one's actions run on an overlay of the repository, in each unit it is active in	setups proposed	what Forge proposes to change in the project's own files: each open setup's actions run on an overlay in each unit it is active in
+provenance file as JSON	forge pack dump	`forge pack dump`: the loaded packs and items with each file's provenance as JSON
+provenance file as json	forge pack dump	`forge pack dump`: the loaded packs and items with each file's provenance as JSON
+provenance of a found item	origin of a pack file	where a pack file comes from: the bundled packs in the binary or the repository's .forge/ layer
+pruning emptied directories	emptied .forge directories removed	the writer's pruning of .forge directories a deletion emptied
+pub items used only in forge-apply	public surface of forge-apply	what forge-apply exports, the paths its items are reachable at, and pub items used only inside it
+public path of an item of forge-apply	public surface of forge-apply	what forge-apply exports, the paths its items are reachable at, and pub items used only inside it
+public path of an item of forge-packs	public surface of forge-packs	what forge-packs exports, and items exported pub but used only inside it
+public surface of forge-apply	public surface of forge-apply	what forge-apply exports, the paths its items are reachable at, and pub items used only inside it
+public surface of forge-apply edits	public surface of forge-apply	what forge-apply exports, the paths its items are reachable at, and pub items used only inside it
+public surface of forge-packs	public surface of forge-packs	what forge-packs exports, and items exported pub but used only inside it
+published pack JSON schemas	JSON schemas of the file kinds	the JSON schemas of every file kind and engine data, generated from the wire types and published
+published pack json schemas	JSON schemas of the file kinds	the JSON schemas of every file kind and engine data, generated from the wire types and published
+publishing evidence as written	evidence of a library as written	the library and publishing evidence an ecosystem writes
+reader of pack files	reader of pack files	the reader that turns pack file bytes into parsed values once, and caches them
+reader placeholder names	{name} placeholders of a template	the {name} placeholders a template holds, and which a companion template accepts
+reason an identifier is refused	refusal of an identifier	why a text is refused as an identifier of a kind, and its message
+record after the changes done	record after the changes done	the record a change set gives once its done changes are applied to the record before it
+record before a change set	record after the changes done	the record a change set gives once its done changes are applied to the record before it
+record change carried by a change	record ops of a change	the record additions and removals a change carries, and the record items they give
+record entries (reader of forge.lock / record.toml)	record	what the last apply put in place, in one format and two stores (the shared forge.lock, this machine's record.toml): its tables and entries
+record file refused or unreadable	record unreadable or refused	the failure of reading a record: unreadable, or refused with its problems
+record items after record ops	record ops of a change	the record additions and removals a change carries, and the record items they give
+record not written	record stores written	the shared and machine record stores written after the changes
+record once every change is written	record after the changes done	the record a change set gives once its done changes are applied to the record before it
+record ops replacing a recorded artifact	record ops of a change	the record additions and removals a change carries, and the record items they give
+record refused	record unreadable or refused	the failure of reading a record: unreadable, or refused with its problems
+record stores written	record stores written	the shared and machine record stores written after the changes
+record unreadable	record unreadable or refused	the failure of reading a record: unreadable, or refused with its problems
+record update	record after the changes done	the record a change set gives once its done changes are applied to the record before it
+record version keys and plan fingerprint	record version keys and plan fingerprint	the record's Forge version key and the fingerprint of the plan it was written for
+recorded artifacts a predicate keeps	recorded artifacts	the recorded artifacts with their audience, filtered by a predicate
+recorded artifacts with audience	recorded artifacts	the recorded artifacts with their audience, filtered by a predicate
+Recording decisions in `forge.yaml` and the personal file: entries are added to the block-style `decisions` mapping in p	decisions recorded into forge.yaml	decision entries added to the block-style decisions mapping of forge.yaml and the personal file
+records counted after a record	records counted after a record	how many data records a grep table pattern counts after one record
+records grep	records grep	a grep over data records and which installs it reports
+reference to an engine built-in	engine built-in	an engine function or decider compiled into Forge: its declaration and a reference to it
+referenced name resolved against what is loaded	name an item references	a reference by name from an item to a role, tool, data, code entry or other item, parsed and resolved against what is loaded
+refused pack name	refusal of an identifier	why a text is refused as an identifier of a kind, and its message
+regex captures with an engine error counted as no match	match of a pack regular expression	whether and where a pack regular expression matches a text, with the backtracking-limit policy (error counts as no match)
+regular expression of a pack field compiled at load	pack regular expression compiled at load	a regular expression a pack field writes, compiled once at load (deserialise and compile)
+related entries of a files_via data are related-file rules	related-file rules of files_via data	the related-file rules a files_via data names, keyed in data, and the files related to a file
+related files of a file	related-file rules of files_via data	the related-file rules a files_via data names, keyed in data, and the files related to a file
+related form	related form	the related form of a files enforcement
+related-file rule of files_via data	related-file rules of files_via data	the related-file rules a files_via data names, keyed in data, and the files related to a file
+related-file rules of a data	related-file rules of files_via data	the related-file rules a files_via data names, keyed in data, and the files related to a file
+related-file rules of a files_via data	related-file rules of files_via data	the related-file rules a files_via data names, keyed in data, and the files related to a file
+related-file rules of files_via data	related-file rules of files_via data	the related-file rules a files_via data names, keyed in data, and the files related to a file
+removal of a json container child	JSON document edited in place	a JSON/JSONC document edited keeping its formatting: parse, tree, get, set, put, insert, remove, prune, text
+removal of an unwanted owned file	owned files and runtime directories diffed	the diff of owned files and runtime directories, wanted and stale
+removal of an unwanted recorded artifact	removal of an unwanted recorded artifact	the removal of a recorded artifact the desired state no longer wants
+removal of an unwanted recorded block	blocks diffed	the diff of hook manager blocks: change and drift of a wanted block, removal of a stale one, whether remove leaves one in place
+removal of emptied json containers	JSON document edited in place	a JSON/JSONC document edited keeping its formatting: parse, tree, get, set, put, insert, remove, prune, text
+removal tolerant of absence	the one writer	it performs a change set's changes, each atomically and in order, then writes the record
+replaced ids of an item (trait declaration)	what an item file replaces	the ids an item file replaces, read with the file
+replaces of a capability file	what an item file replaces	the ids an item file replaces, read with the file
+replaces of a catalogue file	what an item file replaces	the ids an item file replaces, read with the file
+replaces of a policy file	what an item file replaces	the ids an item file replaces, read with the file
+replaces of a rule file	what an item file replaces	the ids an item file replaces, read with the file
+replaces of a setup file	what an item file replaces	the ids an item file replaces, read with the file
+replaces targets exist and are composed	replaces targets exist and are composed	the check that a replaces target exists in a pack the replacing pack composes, and its namespace
+replaces to check	replaces targets exist and are composed	the check that a replaces target exists in a pack the replacing pack composes, and its namespace
+replacing the installed forge binary	replacing the installed forge binary	the self-update that replaces the installed binary while other processes run it
+reports needs a lint files run	reports needs a lint files run	the load check that `reports` comes with a lint files run
+repository .forge/ tree	repository .forge/ tree	the repository's .forge/ tree read as pack files
+repository path of a unit-relative path	repository path of a unit-relative path	a unit-relative path joined onto its unit into a repository path
+repository with earlier actions' edits	overlay of the repository	the repository as earlier setup actions left it: texts, existence and files set on the overlay
+reserved directory names of a pack	item kind directory names	the directory name of each item kind in a pack and in .forge/, and the reserved names
+reserved pack directories	item kind directory names	the directory name of each item kind in a pack and in .forge/, and the reserved names
+reviewer definition file	reviewer definition file	the Claude Code agent file defining Forge's reviewer, and its path
+reviewer definition path	reviewer definition file	the Claude Code agent file defining Forge's reviewer, and its path
+rewrite of a file other processes read	rewrite of a file other processes read	a project file rewritten non-atomically while other processes read it
+role file as written	role file as written	the wire shape of a role file
+role name	pack-declared identifier	a validated name of one kind that packs declare (pack, rule, policy, tool, setup, capability, catalogue, role, command model...): its parse, display and borrow
+Roles, tools and command models	what items stand on	the support items rules and setups use: file roles, tools, command models and pack data, loaded and resolved
+root pack of a pack id	pack and every pack enclosing it	a pack's parent, ancestors and root pack
+round end with declined entries	tour answers of a round	what the person answered in a round, ended with declined entries
+rule	rule	a compiled rule: scope, actions, enforcements, fix and tests
+rule action	rule action	an action a rule, enforcement or fix runs: a tool operation, an extension or an engine function
+rule activity re-derived from placement	whether a plan item is active	whether a rule or policy is active in the plan (placement), re-derived in apply
+rule being cross-checked	cross-field checks of a rule file	a rule's checks where one field's allowed values depend on another or on the tools and data it names
+rule case judged as forge check judges	rule case judged	a rule case judged as `forge check` judges a change, the findings its run reported, and its verdict
+rule case made ready to run	rule cases of pack test	the rule cases of `forge pack test`: each prepared, grouped into the repositories they share, run on a pool of workers
+rule cases run on a pool	rule cases of pack test	the rule cases of `forge pack test`: each prepared, grouped into the repositories they share, run on a pool of workers
+rule compiled	rule	a compiled rule: scope, actions, enforcements, fix and tests
+rule file as written	rule file as written	the wire shape of a rule file
+rule fix	rule fix	a rule's fix: its actions, as written and compiled
+rule of a tour pack	Rules stage	the tour's Rules stage: its packs, their rules and what each answer binds
+rule or policy id	pack-declared identifier	a validated name of one kind that packs declare (pack, rule, policy, tool, setup, capability, catalogue, role, command model...): its parse, display and borrow
+rule scope	rule scope	which files a rule judges, as written and compiled
+rule test case	rule tests	a rule's test cases (match, no_match, failing), their fixtures and dependencies, as written and compiled
+rule test case as written	rule tests	a rule's test cases (match, no_match, failing), their fixtures and dependencies, as written and compiled
+rule test cases	rule tests	a rule's test cases (match, no_match, failing), their fixtures and dependencies, as written and compiled
+rule test dependency as written	dependency a rule's tests install	a package a rule's test cases install (tests.deps)
+rule test fixture as written	rule tests	a rule's test cases (match, no_match, failing), their fixtures and dependencies, as written and compiled
+rule tests	rule tests	a rule's test cases (match, no_match, failing), their fixtures and dependencies, as written and compiled
+rule tests as written	rule tests	a rule's test cases (match, no_match, failing), their fixtures and dependencies, as written and compiled
+rule tests requirement exception	whether a rule needs match test cases	whether a rule must carry match test cases, and the exemption for run-time whens
+rules and policies new since the last apply	rules and policies new since the last apply	the active rules and policies the record does not yet hold
+Rules and policies, capabilities and setups: compiled, then checked against each other (replaces 02.20–02.22, `keys` set	item compiled at load	an item file being compiled into its model, and the compiled items
+Rules stage answers	Rules stage	the tour's Rules stage: its packs, their rules and what each answer binds
+rules stage answers	Rules stage	the tour's Rules stage: its packs, their rules and what each answer binds
+rules, policies, capabilities, catalogues and setups compiled	item compiled at load	an item file being compiled into its model, and the compiled items
+run enforcement	run enforcement	a run enforcement: its actions, phase and the files action it uses
+run enforcement as written	run enforcement	a run enforcement: its actions, phase and the files action it uses
+run enforcement of an enforcement	run enforcement	a run enforcement: its actions, phase and the files action it uses
+run order of check steps	check-run step of an enforcement	the step of a check run an enforcement is, and the run order of the steps
+run-time condition of an enforcement	run-time condition of an enforcement	the condition an enforcement is judged under at run time
+run/fix action as written	rule action	an action a rule, enforcement or fix runs: a tool operation, an extension or an engine function
+runner config edit	test runner config edit	a test runner's config file edited by kind: JSON, TOML or JS code
+runner config edit by kind	test runner config edit	a test runner's config file edited by kind: JSON, TOML or JS code
+runtime directory changes	owned files and runtime directories diffed	the diff of owned files and runtime directories, wanted and stale
+sandbox entry as written	sandbox setting	a policy's sandbox setting: key, value, and the sandbox keys policies set together
+sandbox setting	sandbox setting	a policy's sandbox setting: key, value, and the sandbox keys policies set together
+sandbox setting entry of a policy	settings entries of policies	the settings entries permission and sandbox policies give
+sandbox setting value	sandbox setting	a policy's sandbox setting: key, value, and the sandbox keys policies set together
+sandbox value port	this machine's sandbox values	the sandbox values pack code finds on this machine, through the sandbox value port
+sandbox values found by pack code	this machine's sandbox values	the sandbox values pack code finds on this machine, through the sandbox value port
+schema errors of a value, as pointer and message	schema errors of a value	a value's JSON-schema errors as pointer and message
+schema name of a name glob list	schema of a name glob list	the JSON schema and its name for a list of name globs
+schema name of a pattern	schema of a pattern	the JSON schema and its name for a pack regular expression
+schema name of a template	schema of a template	the JSON schema and its name for a {name} template
+schema of a data name an inventory knows (trait declaration)	pack extensions compiled into this Forge	the inventory of pack extensions and built-ins compiled into the binary and what each declares
+schema of a marker field without default	only-true marker	a wire field that may only be written `true`, read as a bool, and its schema
+schema of a name glob list	schema of a name glob list	the JSON schema and its name for a list of name globs
+schema of a pattern	schema of a pattern	the JSON schema and its name for a pack regular expression
+schema of a template	schema of a template	the JSON schema and its name for a {name} template
+schema of an enum of documented words	schema of an enum of documented words	the JSON schema of an enum whose words each carry documentation
+schema of the only-true marker	only-true marker	a wire field that may only be written `true`, read as a bool, and its schema
+schema pattern of one-line text and of an id segment	schema pattern of one-line text and of an id segment	the regular expressions the published schemas give one-line text and an id segment
+schemas of the engine data names	engine data	the data names the engine itself reads, each read once at load into its type, with their schemas
+seal of code kind marker types	kinds of pack extension code	the kinds of extension code (check, action, setup action, sandbox value...) as marker types, sealed
+seal of the code-kind types	kinds of pack extension code	the kinds of extension code (check, action, setup action, sandbox value...) as marker types, sealed
+segments of a dotted key / TOML table path	key path of pack data	a key path a pack writes, as segments: built, extended, joined and shown with dots
+segments of a key path	key path of pack data	a key path a pack writes, as segments: built, extended, joined and shown with dots
+segments of an id path	segments of an id path	the segments of a slash-separated id path
+server runtime directory	server runtime directory	the runtime directory a server artifact gets
+session word of quiet	session word of quiet	the session word of a guard's quiet setting
+settings entries of a value	settings entry	one entry Forge puts into a Claude Code settings file, and how it is put there (set if absent, append item)
+settings entries of permission and sandbox policies	settings entries of policies	the settings entries permission and sandbox policies give
+Settings entries, by settings file	settings entries diffed	the diff of settings entries by settings file: wanted entries added, unwanted recorded ones removed
+settings error of a file	settings file not editable	the failure of a settings file that is not editable JSON
+settings file and audience of an item's entries (and its inverse in the record)	settings file of an audience at a level	which Claude Code settings file holds an item's entries for an audience at a level, and its inverse in the record
+settings file and audience of shared entries	settings file of an audience at a level	which Claude Code settings file holds an item's entries for an audience at a level, and its inverse in the record
+settings file not editable json	settings file not editable	the failure of a settings file that is not editable JSON
+settings file of a level	settings file of an audience at a level	which Claude Code settings file holds an item's entries for an audience at a level, and its inverse in the record
+settings file of an audience at a level	settings file of an audience at a level	which Claude Code settings file holds an item's entries for an audience at a level, and its inverse in the record
+settings file of this machine's entries	settings file of an audience at a level	which Claude Code settings file holds an item's entries for an audience at a level, and its inverse in the record
+settings file text with settings added	settings file text with settings added	a test tool's settings file with Forge's settings added, by format
+settings shape as JSON Schema	pack settings shape	the settings shape a pack declares, as JSON schema, and the settings handed to its extensions
+settings shape as json schema	pack settings shape	the settings shape a pack declares, as JSON schema, and the settings handed to its extensions
+settings shape of a pack	pack settings shape	the settings shape a pack declares, as JSON schema, and the settings handed to its extensions
+settings target of a target	plan level	whether a plan is the project's or the user's, and the level and settings target of a command target
+setup	setup	a compiled setup: its needs and actions
+setup action	setup action	one setup action: its step kind, unique id and ordering after earlier actions; as written and compiled
+setup action as written	setup action	one setup action: its step kind, unique id and ordering after earlier actions; as written and compiled
+setup action by id	setup action by id	a setup's action looked up by its id
+setup action ordering	setup action	one setup action: its step kind, unique id and ordering after earlier actions; as written and compiled
+setup action's value of each key	edit of a file-editing setup step	what a toml, json, yaml or ini setup step adds to a file: only what it lacks
+setup actions keys enforcements name	keys setup reference	a keys enforcement's reference to a setup action's keys, as written, and the check that it exists
+setup add action as written	setup action	one setup action: its step kind, unique id and ordering after earlier actions; as written and compiled
+setup compiled	setup	a compiled setup: its needs and actions
+setup directories and their templates	setup directory with templates	a setup's directory and the template files it holds
+setup directory with templates	setup directory with templates	a setup's directory and the template files it holds
+setup edit of a file that does not parse	edit of a file-editing setup step	what a toml, json, yaml or ini setup step adds to a file: only what it lacks
+setup edits before a run	setup edits before a run	setup edits made before a hook's run
+setup extension call as written	setup action	one setup action: its step kind, unique id and ordering after earlier actions; as written and compiled
+setup file as written	setup file as written	the wire shape of a setup file
+setup id	pack-declared identifier	a validated name of one kind that packs declare (pack, rule, policy, tool, setup, capability, catalogue, role, command model...): its parse, display and borrow
+setup needs as written	setup needs	the dependencies and packages a setup needs, as written and compiled
+setup proposal	setup proposal	one setup's proposal: its file changes, question and failure
+setup proposal failed	setup proposal	one setup's proposal: its file changes, question and failure
+setup proposals of a plan	setups proposed	what Forge proposes to change in the project's own files: each open setup's actions run on an overlay in each unit it is active in
+setup proposed again on current files	setup proposed again on current files	a setup proposed again on the files as they are now, before it is accepted
+setup runner port	setup runner port	what runs setups: the port running a setup's tool operations and setup-action extensions
+setup template action as written	setup action	one setup action: its step kind, unique id and ordering after earlier actions; as written and compiled
+setup tool operation as written	setup action	one setup action: its step kind, unique id and ordering after earlier actions; as written and compiled
+setups proposed and accepted in a round	setups proposed and accepted in a round	the setups apply proposes and the person accepts in one round
+Setups: what Forge proposes to change in the project's own files	setups proposed	what Forge proposes to change in the project's own files: each open setup's actions run on an overlay in each unit it is active in
+sha256 checksum text	sha256 checksum text	a sha256 hex text: parsed, checked, computed of a text
+sha256 hex of a text	sha256 checksum text	a sha256 hex text: parsed, checked, computed of a text
+shape and table references of a grep enforcement	grep enforcement	a grep enforcement: line patterns written or rendered per data record, its shape and table placeholders
+shape error of a code entry	shape error of a code entry	the refusal of a code entry whose settings shape does not hold
+shared record file name	shared record file name	the file name of the shared record (forge.lock) and its header line
+shared record header line	shared record file name	the file name of the shared record (forge.lock) and its header line
+shared state of a load	shared state of a load	the load context: what is loaded so far, its issues and name resolution
+shell action as written	rule action	an action a rule, enforcement or fix runs: a tool operation, an extension or an engine function
+shell hook block word	hook manager block form	the block a hook manager's file gets: shell word, YAML wrapper and where it goes
+small validated values	small validated values shared by item kinds	the module of small validated values every item kind uses: regular expressions, glob lists, file patterns, places, templates
+Small validated values shared by every item kind: regular expressions, glob lists, file patterns with roles, places, tem	small validated values shared by item kinds	the module of small validated values every item kind uses: regular expressions, glob lists, file patterns, places, templates
+spans of a container children	JSON document edited in place	a JSON/JSONC document edited keeping its formatting: parse, tree, get, set, put, insert, remove, prune, text
+stand_in needs a tool enforcement	whether an enforcement is a stand-in	whether an enforcement stands in for a tool, and the check that stand_in needs a tool enforcement
+stem of a .yaml file name	whether a pack file name is YAML	whether a pack file name ends in .yaml, and its stem
+step kind of a setup action	setup action	one setup action: its step kind, unique id and ordering after earlier actions; as written and compiled
+step of a check run	check-run step of an enforcement	the step of a check run an enforcement is, and the run order of the steps
+step run order	check-run step of an enforcement	the step of a check run an enforcement is, and the run order of the steps
+steps of the tour's Your files stage	Your files stage	the tour's Your files stage: its steps and how each is answered
+strict YAML of a pack file as load issues	strict YAML of a pack file	a pack file's bytes parsed as strict YAML, its problems as load issues
+strict yaml of a pack file as load issues	strict YAML of a pack file	a pack file's bytes parsed as strict YAML, its problems as load issues
+strict YAML of a pack file's bytes	strict YAML of a pack file	a pack file's bytes parsed as strict YAML, its problems as load issues
+strict yaml of a pack file's bytes	strict YAML of a pack file	a pack file's bytes parsed as strict YAML, its problems as load issues
+string refused as an identifier	refusal of an identifier	why a text is refused as an identifier of a kind, and its message
+structural edits of hook managers' files	structural edits of hook managers' files	the edits of hook managers' files apply shares with the project
+Structural edits of the hook managers' files apply shares with the project (tool configs are edited by forge-tools' dial	structural edits of hook managers' files	the edits of hook managers' files apply shares with the project
+stuck change and created flags	stuck change	a change that drift stops from being written, how a drift makes it stuck, and whether stuck changes are written
+stuck changes of a change set	stuck change	a change that drift stops from being written, how a drift makes it stuck, and whether stuck changes are written
+summary line of an apply	what an apply wrote and was told	the summary of an apply: what it wrote and the notes, and its summary line
+test project hash length	rule case project	what a rule case's project holds besides the case: its forge.yaml, the type service's test project, the ecosystems and tools it names
+test project install-complete marker	rule case project	what a rule case's project holds besides the case: its forge.yaml, the type service's test project, the ecosystems and tools it names
+text a change leaves	artifact change	one artifact change: what it does to its file and what it leaves at its path
+text as the project's formatter leaves it	text as the project's formatter leaves it	a written text run through the project's formatter, and whether it gets formatted
+text of a file on the overlay	overlay of the repository	the repository as earlier setup actions left it: texts, existence and files set on the overlay
+text of a pack file	bytes and text of a pack file	the bytes or text of one pack file
+text of a repository file by repository path	text of a repository file by repository path	the current text of a repository file read by its repository path
+text of an edited json document	JSON document edited in place	a JSON/JSONC document edited keeping its formatting: parse, tree, get, set, put, insert, remove, prune, text
+text of an edited key path shown with dots	key path of pack data	a key path a pack writes, as segments: built, extended, joined and shown with dots
+text with the block added	text with the block added	a text with a block inserted, replaced or removed
+text with the found block replaced	text with the block added	a text with a block inserted, replaced or removed
+text without the found block	text with the block added	a text with a block inserted, replaced or removed
+texts restated from their fixtures	rule fixture of the test suite	test-suite fixtures building a rule or policy item
+The `when:` Condition, one wire type for every site	when condition	the one Condition: a tree of all/any/not over atoms, one wire type for every site, compiled once at load and typed by when it may be judged
+The actual state: the files as they are on disk, read once each, lazily, by path	actual state of a level	the files as they are on disk, read once each, lazily, by path
+the bundled command models	command model	what the guard knows about a command beyond the shell grammar: its options, subcommands and what each interprets; wire to domain
+The Catalog: every loaded pack and item, validated and resolved, by id	catalog	every loaded pack and item, validated and resolved, by id (the Catalog)
+The change set: the changes one diff found, the drift, and the record that results	change set	the changes one diff found, the drift, notices and the record that results
+The commit-time check's marked block in a hook manager's file: added between Forge's markers, recorded with the hash of	commit-time check block	the commit-time check's marked block in a hook manager's file, added between Forge's markers and recorded with its hash
+The commit-time check: git's pre-commit hook where the project uses no hook manager, else a block in the first hook mana	commit-time check	git's pre-commit hook where the project uses no hook manager, else a block in the first hook manager's file
+The desired state of a level: every artifact it wants, each with its ownership and audience	desired state of a level	every artifact a level wants, each with its ownership and audience, built from its plan, decisions and this machine's facts
+The domain: what the loader produces from the wire types, once (ARCHITECTURE.md design rule 1)	domain built from the wire types	what the loader produces from the wire types, once (design rule 1)
+The engine data: the data names the engine itself reads, each read once at load into its type	engine data	the data names the engine itself reads, each read once at load into its type, with their schemas
+The file edits of setup actions: the same types are the file's schema and the model	model types that are their wire format	model types that are the file shape itself, deserialised directly instead of built by the loader
+The JSON Schemas of every file kind, generated from the wire types the loader reads	JSON schemas of the file kinds	the JSON schemas of every file kind and engine data, generated from the wire types and published
+The launch candidates of a tool's `serve` section: one way each to obtain a file or command a server needs, checked when	launch candidates of a tool's serve section	one way each to obtain a file or command a server needs, checked when the tool file is loaded
+The loader: inputs → Catalog, in one pass that collects every issue	catalog loaded from pack inputs	the loader: inputs to Catalog in one pass that collects every issue
+The merged `ecosystem.yaml`s of every loaded pack: ecosystems, facts and their ranked signals, dependency sources, locks	merged ecosystem declarations	the merged ecosystem.yaml files of every loaded pack: ecosystems, facts and ranked signals, dependency sources, locks, languages
+The names packs give that forge-core does not define: facts, ecosystems, languages, data, code entries, tool operations,	pack-declared identifier	a validated name of one kind that packs declare (pack, rule, policy, tool, setup, capability, catalogue, role, command model...): its parse, display and borrow
+The one Condition: a tree of `all`, `any` and `not` over atoms, compiled once at load and typed by the time it may be ju	when condition	the one Condition: a tree of all/any/not over atoms, one wire type for every site, compiled once at load and typed by when it may be judged
+The one diff: a desired state against the actual state and the record gives the change set	the one diff	a desired state against the actual state and the record gives the change set
+The one writer (design rule 11, ARCHITECTURE.md): it performs a change set's changes, each atomically, then writes the r	the one writer	it performs a change set's changes, each atomically and in order, then writes the record
+The pack layout: which file is which, before any is read	pack layout	which file of a pack tree is which (pack directory, item file, layer file) before any is read
+The pack ↔ code boundary: code entries bind pack extensions compiled into Forge to packs, and items reference them throu	pack-code boundary	code entries binding pack extensions compiled into Forge to packs, and items referencing them through typed references
+The project's active formatters: a tool's formatting operation (`formats: true`, 06.148) that a rule binding everyone ca	project's active formatters	a tool's formatting operation a rule binding everyone calls, run over what apply writes
+The project's inputs: `forge.yaml` and `.forge/personal/forge.yaml`, read against a Catalog	level loaded before its plan	what a command loads for a level before planning: catalog, forge.yaml, personal file, decisions, facts, places
+The record's version keys and tables	record	what the last apply put in place, in one format and two stores (the shared forge.lock, this machine's record.toml): its tables and entries
+The record: what the last apply put in place, in one format and two stores — the shared record (`forge.lock`, or the use	record	what the last apply put in place, in one format and two stores (the shared forge.lock, this machine's record.toml): its tables and entries
+The rule cases of `forge pack test`: each prepared, grouped into the repositories they share, run on a pool of workers	rule cases of pack test	the rule cases of `forge pack test`: each prepared, grouped into the repositories they share, run on a pool of workers
+The wire types: one serde + schemars type per file kind, exactly the YAML of the spec's Formats, every struct closed (`d	wire types of pack files	one serde + schemars type per file kind, exactly the YAML of the spec's formats, every struct closed
+this machine's other records	this machine's other records	the records of this machine's other repositories, and the files they keep that remove must leave
+this machine's record file of a repository	this machine's record file	the user record file name and this machine's record file of a repository
+this machine's sandbox values	this machine's sandbox values	the sandbox values pack code finds on this machine, through the sandbox value port
+this machine's side of the desired state	this machine's side of the desired state	the machine facts a desired state is built with (home, host, sandbox values, reviewer settings)
+TOML runner config edit	test runner config edit	a test runner's config file edited by kind: JSON, TOML or JS code
+toml setup edit	file-editing setup step	a setup step editing one file format (toml, json, yaml, ini) or an ignore file, as compiled
+toml table at a dotted path	TOML table at a dotted path	the TOML table a dotted path reaches, created on the way
+TOML table with keys added	TOML text with keys added	a TOML text with the keys it lacks added (setup steps, pytest settings, runner configs)
+TOML table with options added	TOML text with keys added	a TOML text with the keys it lacks added (setup steps, pytest settings, runner configs)
+TOML table with the keys it lacks added	TOML text with keys added	a TOML text with the keys it lacks added (setup steps, pytest settings, runner configs)
+TOML text with a step's keys added	TOML text with keys added	a TOML text with the keys it lacks added (setup steps, pytest settings, runner configs)
+toml text with a step's keys added	TOML text with keys added	a TOML text with the keys it lacks added (setup steps, pytest settings, runner configs)
+TOML text with settings added	TOML text with keys added	a TOML text with the keys it lacks added (setup steps, pytest settings, runner configs)
+toml value of a json value	TOML value of a JSON value	a JSON value converted to a TOML value
+tool by id	tool by id	a loaded tool looked up by id, and every tool (Catalog and the tool specs index)
+tool by id (tool specs of a catalog)	tool by id	a loaded tool looked up by id, and every tool (Catalog and the tool specs index)
+tool codes as written	tool codes as written	a tool file's diagnostic codes as written
+tool config apply cannot plan	tool config apply cannot plan	the failure of planning a tool config: not rendered, or a project tool include without a pack
+tool config artifacts of a plan	tool configs apply writes	Forge's layer .forge/tools/<file> and, at each location, the include line or owned keys in the project's tool config
+tool config not rendered	tool config apply cannot plan	the failure of planning a tool config: not rendered, or a project tool include without a pack
+tool configs apply writes, written in a case project	tool configs written in a case project	the tool configs and include edits apply would write, written into a case project
+tool configs of one rule	tool configs apply writes	Forge's layer .forge/tools/<file> and, at each location, the include line or owned keys in the project's tool config
+tool configs written in a case project	tool configs written in a case project	the tool configs and include edits apply would write, written into a case project
+Tool configs: Forge's layer `.forge/tools/<file>`, each location's include line or owned keys (proposed as the tool's in	tool configs apply writes	Forge's layer .forge/tools/<file> and, at each location, the include line or owned keys in the project's tool config
+tool diagnostic a pack switches off	tool_off entry	a pack's tool diagnostic switched off, as written and compiled
+tool enforcement	tool enforcement	a tool enforcement of a rule
+tool enforcement as written	tool enforcement	a tool enforcement of a rule
+tool enforcement of an enforcement	tool enforcement	a tool enforcement of a rule
+tool error lines as written	how a tool's failure reads	the error lines of a tool's output, as written and compiled
+tool file as written	tool file as written	the wire shape of a tool file
+tool file placement in its pack	home pack of a bundled tool	the check that a bundled tool named after a pack lives in that pack
+tool Forge prefers	tool Forge prefers	the tool Forge prefers over one the project uses, and the move to it with its migration guide and condition
+tool forge prefers	tool Forge prefers	the tool Forge prefers over one the project uses, and the move to it with its migration guide and condition
+tool id	pack-declared identifier	a validated name of one kind that packs declare (pack, rule, policy, tool, setup, capability, catalogue, role, command model...): its parse, display and borrow
+tool include line or owned keys	tool configs apply writes	Forge's layer .forge/tools/<file> and, at each location, the include line or owned keys in the project's tool config
+tool operation call as written	rule action	an action a rule, enforcement or fix runs: a tool operation, an extension or an engine function
+tool operations an enforcement's actions call	tools an action calls	the tools a rule's actions and enforcements call or are about
+tool source entry as written	tool source	where a tool comes from (a word, path or project source) as written
+tool source word	tool source	where a tool comes from (a word, path or project source) as written
+tool specs of a catalog	tool by id	a loaded tool looked up by id, and every tool (Catalog and the tool specs index)
+tool specs of given tools	tool by id	a loaded tool looked up by id, and every tool (Catalog and the tool specs index)
+tool substitute as written	tool substitute as written	a tool's substitute as written
+tool usage signature as written	tool usage signature as written	a tool's usage signature as written
+tool version range as written	operations of a tool	a tool's operations and version ranges, and the templates the ranges give, and references to them
+tool versions as written	operations of a tool	a tool's operations and version ranges, and the templates the ranges give, and references to them
+tool's needed dependency as written	tool's needed dependency as written	a dependency a tool needs, as written
+tool's pack is the item's pack or above it	tool's pack is the item's pack or above it	the check that an item's tools belong to its pack or an enclosing one
+tool_off entry as written	tool_off entry	a pack's tool diagnostic switched off, as written and compiled
+tools a rule runs or is about	tools an action calls	the tools a rule's actions and enforcements call or are about
+tools a rule's enforcements run	tools an action calls	the tools a rule's actions and enforcements call or are about
+tools a setup adds or runs	tools a setup adds or runs	the tools a setup adds or runs
+tools an action calls	tools an action calls	the tools a rule's actions and enforcements call or are about
+tools an enforcement calls	tools an action calls	the tools a rule's actions and enforcements call or are about
+tools an item's text talks about without naming	content lints of items	advice-level lints over an item's texts, such as naming tools it does not list
+tools and ecosystems a pack case names	rule case project	what a rule case's project holds besides the case: its forge.yaml, the type service's test project, the ecosystems and tools it names
+tools by id	tool by id	a loaded tool looked up by id, and every tool (Catalog and the tool specs index)
+Tools: a tool file's sections, its readers and its provision	tool	a compiled tool file: its sections, readers and provision
+tour answers of a round	tour answers of a round	what the person answered in a round, ended with declined entries
+tour binding answer effects text	Rules stage	the tour's Rules stage: its packs, their rules and what each answer binds
+tour binding answers	Rules stage	the tour's Rules stage: its packs, their rules and what each answer binds
+tour off answer default reason	Rules stage	the tour's Rules stage: its packs, their rules and what each answer binds
+tour sidebar width	apply's tour	apply's tour at a terminal: the Rules stage built from the plan, the Your files stage, and its answers
+trigger a check extension runs at	trigger a check extension runs at	the triggers a code check runs at
+triggers a check runs at	trigger a check extension runs at	the triggers a code check runs at
+triggers a code check runs at	trigger a check extension runs at	the triggers a code check runs at
+two packs nest two names in opposite orders	two packs nest two names in opposite orders	the check refusing a/b and b/a style nestings
+two types named Written	homonym type names inside forge-packs	types of one crate sharing a name with different meanings (Installed, Lock, Reader, Written...)
+type a where test names	type question of an ast-grep metavariable	the type a where test asks of an ast-grep metavariable
+type question of an ast-grep metavariable	type question of an ast-grep metavariable	the type a where test asks of an ast-grep metavariable
+typed entries of one engine data name	engine data	the data names the engine itself reads, each read once at load into its type, with their schemas
+typed reference to pack extension code	typed reference to pack extension code	a reference of kind K to an extension, with its pack, name, kind, equality, clone and debug text
+unwanted recorded include removed	includes diffed	the diff of tool config includes by config file: wanted include written as its setup proposes, stale one removed, whether keys hold
+unwanted recorded settings entry removed	settings entries diffed	the diff of settings entries by settings file: wanted entries added, unwanted recorded ones removed
+user plugins	plugins the person's user settings enable	the Claude Code plugins enabled in the user's settings, read to switch off a conflicting one
+user record file name	this machine's record file	the user record file name and this machine's record file of a repository
+user settings file	settings file of an audience at a level	which Claude Code settings file holds an item's entries for an audience at a level, and its inverse in the record
+validity of a path component	validity of a path component	whether a text is a valid bare path component of an id
+validity of an id path	validity of an id path	whether a slash-separated text is a valid id path of segments
+validity of an id segment	whether a text is one id segment	whether a text is one id segment [a-z][a-z0-9-]*
+value a sandbox-value extension finds	this machine's sandbox values	the sandbox values pack code finds on this machine, through the sandbox value port
+value at a key path	value at a key path of a document	the value a key path reaches in a JSON document
+value at a key path of a json document	value at a key path of a document	the value a key path reaches in a JSON document
+value of a data entry <data>.<key>	data entry <data>.<key>	a `<data>.<key>` reference an item reads, validated at load and split again at run
+variant accessors of an enforcement or setup step	enforcement	one enforcement of a rule by kind: ast-grep, grep, tool, keys, run, files; as written and compiled
+verdict of a rule case	rule case judged	a rule case judged as `forge check` judges a change, the findings its run reported, and its verdict
+wait for type services to load in a case	rule case project	what a rule case's project holds besides the case: its forge.yaml, the type service's test project, the ecosystems and tools it names
+wanted include written as its setup proposes	includes diffed	the diff of tool config includes by config file: wanted include written as its setup proposes, stale one removed, whether keys hold
+wanted settings entry added	settings entries diffed	the diff of settings entries by settings file: wanted entries added, unwanted recorded ones removed
+warnings of a load	whether an issue stops a command	whether a load issue is an error that stops the command or a warning
+what a change does to its file	artifact change	one artifact change: what it does to its file and what it leaves at its path
+what a change leaves at its path	artifact change	one artifact change: what it does to its file and what it leaves at its path
+what a change set says besides changes	change set	the changes one diff found, the drift, notices and the record that results
+what a check compares against	base a check compares against	the base (head, branch) an enforcement compares against
+what a command loaded before its plan	level loaded before its plan	what a command loads for a level before planning: catalog, forge.yaml, personal file, decisions, facts, places
+what a command loaded before its plan (catalog, forge.yaml, personal file, places)	level loaded before its plan	what a command loads for a level before planning: catalog, forge.yaml, personal file, decisions, facts, places
+what a desired state is built from	desired state of a level	every artifact a level wants, each with its ownership and audience, built from its plan, decisions and this machine's facts
+What a file-editing setup step (`toml`, `json`, `yaml`, `ini`) adds to a file: only what it lacks	edit of a file-editing setup step	what a toml, json, yaml or ini setup step adds to a file: only what it lacks
+what a load reads	pack inputs of a load	what a load reads: bundled packs alone or with a repository's .forge/, and whether bundled files are trusted
+what a pattern enforcement counts	what a pattern enforcement counts	whether a pattern enforcement counts matches, lines or files
+what a permission, guard or behaviour decides	what a permission, guard or behaviour decides	the decision (allow, ask, deny) a permission, guard or behaviour gives
+what a policy holds	policy	a compiled policy: a behaviour, or permissions, guards and sandbox entries
+What a policy's command guards and behaviours match: command matchers, call matchers and behaviours, read once with thei	command and call matchers of a guard	what a policy's command guards and behaviours match: command matchers, call matchers and behaviours, read once
+What a rule case's project holds besides the case: its `forge.yaml`, the type service's test project, and the ecosystems	rule case project	what a rule case's project holds besides the case: its forge.yaml, the type service's test project, the ecosystems and tools it names
+what a run or fix executes	rule action	an action a rule, enforcement or fix runs: a tool operation, an extension or an engine function
+what a setup's packages are	setup needs	the dependencies and packages a setup needs, as written and compiled
+what a test block rule matches	ast-grep rule naming a test block	the test-block data: the ast-grep rule that names a test block and what it matches
+what a tour step stands for	Your files stage	the tour's Your files stage: its steps and how each is answered
+what a write did	what a write did	what one write performed and why it stopped
+what an apply wrote and was told	what an apply wrote and was told	the summary of an apply: what it wrote and the notes, and its summary line
+what an item file replaces	what an item file replaces	the ids an item file replaces, read with the file
+What apply refuses or asks before it plans: Claude Code's and Forge's versions, the selector's consent, the undecided ru	what apply refuses or asks before it plans	the gates before apply plans: Claude Code's and Forge's versions, the selector's consent, undecided rules
+what apply writes for a rule's tool configs	tool configs apply writes	Forge's layer .forge/tools/<file> and, at each location, the include line or owned keys in the project's tool config
+what forge apply was asked	forge apply	`forge apply`: decisions asked, the change set written with consent, setups proposed in rounds, the plan's tools provisioned
+what Forge may do to an artifact	what Forge may do to an artifact	one thing Forge places (owned file, block, settings entry, include, runtime directory) with what Forge may do to it and who it is for
+what forge may do to an artifact	what Forge may do to an artifact	one thing Forge places (owned file, block, settings entry, include, runtime directory) with what Forge may do to it and who it is for
+what forge remove was asked	forge remove	`forge remove`: the change set of the empty desired state, read from the record and the disk alone, never the packs
+what items stand on	what items stand on	the support items rules and setups use: file roles, tools, command models and pack data, loaded and resolved
+What items stand on: file roles, tools, command models, and pack data	what items stand on	the support items rules and setups use: file roles, tools, command models and pack data, loaded and resolved
+what one setup action does	what one setup action does	the effect of one setup action
+what proposing setups reads	setups proposed	what Forge proposes to change in the project's own files: each open setup's actions run on an overlay in each unit it is active in
+what remove keeps	forge remove	`forge remove`: the change set of the empty desired state, read from the record and the disk alone, never the packs
+what rule checks need from elsewhere	what items stand on	the support items rules and setups use: file roles, tools, command models and pack data, loaded and resolved
+what runs setups	setup runner port	what runs setups: the port running a setup's tool operations and setup-action extensions
+what the person answered in a round	tour answers of a round	what the person answered in a round, ended with declined entries
+what the running Forge is built with	what the running Forge is built with	the build facts of the running Forge (version, grammars) the loader checks against
+what the running forge is built with	what the running Forge is built with	the build facts of the running Forge (version, grammars) the loader checks against
+when: condition as written	when condition	the one Condition: a tree of all/any/not over atoms, one wire type for every site, compiled once at load and typed by when it may be judged
+where a forbidden finding is placed	forbidden form	the forbidden form of a files enforcement and where its finding is placed
+where a hook manager block goes	hook manager block form	the block a hook manager's file gets: shell word, YAML wrapper and where it goes
+where a pack file comes from	origin of a pack file	where a pack file comes from: the bundled packs in the binary or the repository's .forge/ layer
+Where a project root's declaration lists its packages: the file format and the model are one type	model types that are their wire format	model types that are the file shape itself, deserialised directly instead of built by the loader
+where a YAML hook block goes	hook manager block form	the block a hook manager's file gets: shell word, YAML wrapper and where it goes
+where a yaml hook block goes	hook manager block form	the block a hook manager's file gets: shell word, YAML wrapper and where it goes
+where an item was read	origin of a pack file	where a pack file comes from: the bundled packs in the binary or the repository's .forge/ layer
+Where artifacts live: a level's base (the repository root, or Claude Code's configuration directory at user level), and	places Forge writes owned files	where artifacts live: a level's base, Claude Code's configuration directory, and the places Forge writes owned files
+where git runs hooks	git pre-commit hook	the git pre-commit hook file: its name, its script, and where git runs hooks
+Where pack files come from: the bundled packs built into the binary, and the repository's `.forge/` layer (project packs	origin of a pack file	where a pack file comes from: the bundled packs in the binary or the repository's .forge/ layer
+where shared settings entries go	settings file of an audience at a level	which Claude Code settings file holds an item's entries for an audience at a level, and its inverse in the record
+Where the project configures a tool and how Forge's settings reach it	where the project configures a tool	where the project configures a tool and how Forge's settings reach it (pack model)
+where/needs/mode combinations of an ast-grep enforcement	where/needs/mode combinations of an ast-grep enforcement	the load check of which where, needs and mode an ast-grep enforcement may combine
+whether a binding binds everyone	whether a binding binds everyone	whether an item's binding binds the whole project
+whether a change set has nothing to write	whether a change set has nothing to write	whether a change set is up to date
+whether a directory exists at an artifact path	whether anything exists at an artifact path	whether a file or a directory exists at an artifact path
+whether a drift makes its change stuck	stuck change	a change that drift stops from being written, how a drift makes it stuck, and whether stuck changes are written
+whether a file exists on the overlay	overlay of the repository	the repository as earlier setup actions left it: texts, existence and files set on the overlay
+whether a file tree is empty	tree of pack directories	one tree of pack directories (packs/ or .forge/packs/): its packs and where each of its files goes
+whether a files action can receive files	whether a files action can receive files	whether a run's files action can be handed the changed files
+whether a files form compares with its base	whether an enforcement compares with its base	whether an enforcement or files form compares with its base
+whether a files form judges across files	whether a files form judges across files	whether a files form judges several files together
+whether a json array holds an item	whether a JSON array holds an item	whether a JSON array already holds an item
+whether a json object is empty	whether a JSON object is empty	whether a JSON object at a path is empty
+whether a keys enforcement compares with its base	whether an enforcement compares with its base	whether an enforcement or files form compares with its base
+whether a load found an error	whether an issue stops a command	whether a load issue is an error that stops the command or a warning
+whether a load found nothing	load issues	every problem found while loading packs or forge.yaml, each with file, JSON pointer, message and severity; the list and its accessors
+whether a metavariable is written in an ast-grep rule	whether a metavariable is written in an ast-grep rule	whether an ast-grep rule text writes a given metavariable
+whether a named item is loaded (trait declaration)	whether a referenced name is loaded	whether a name an item references is loaded, and the sentence when it is not
+whether a named role is loaded	whether a referenced name is loaded	whether a name an item references is loaded, and the sentence when it is not
+whether a norms file is scoped	norms files	one norms file per active pack for the norms holding in all its units, one per distinct narrower unit set, and their content
+whether a pack composes another (code and replaces)	packs each pack composes	the packs one pack composes (code and replaces), and whether it composes another
+whether a pack file is YAML	whether a pack file name is YAML	whether a pack file name ends in .yaml, and its stem
+whether a pack file name is YAML (and its stem)	whether a pack file name is YAML	whether a pack file name ends in .yaml, and its stem
+whether a pack is a root pack	whether a pack is a root pack	whether a pack has no enclosing pack
+whether a pack is within another	whether an id is within a pack	whether an id is a pack or names something inside it
+whether a path is at or under a directory	whether a path is at or under a directory	whether a relative path is a directory or lies below it
+whether a pattern matches a text	match of a pack regular expression	whether and where a pack regular expression matches a text, with the backtracking-limit policy (error counts as no match)
+whether a plan item is active	whether a plan item is active	whether a rule or policy is active in the plan (placement), re-derived in apply
+whether a project directory is a bundled pack's	whether a project directory is a bundled pack's	whether a .forge pack directory shadows a bundled pack
+whether a proposal's files changed since it was made	whether a proposal's files changed since it was made	whether files a proposal changes moved since it was shown
+whether a referenced name is loaded	whether a referenced name is loaded	whether a name an item references is loaded, and the sentence when it is not
+whether a referenced name is loaded (02.54)	whether a referenced name is loaded	whether a name an item references is loaded, and the sentence when it is not
+whether a rule calls a served operation	whether a rule calls a served operation	whether a rule's enforcements call an operation a server answers
+whether a rule judges scratch files	whether a rule judges scratch files	whether a rule also judges untracked scratch files
+whether a rule needs match test cases	whether a rule needs match test cases	whether a rule must carry match test cases, and the exemption for run-time whens
+whether a rule's review rests on a review function	whether a rule's review rests on a review function	the load check that a rule reviewing edits uses a review function
+whether a string is one id segment	whether a text is one id segment	whether a text is one id segment [a-z][a-z0-9-]*
+whether a string is one id segment [a-z][a-z0-9-]*	whether a text is one id segment	whether a text is one id segment [a-z][a-z0-9-]*
+whether a text is an id segment	whether a text is one id segment	whether a text is one id segment [a-z][a-z0-9-]*
+whether a text is one id segment [a-z][a-z0-9-]*	whether a text is one id segment	whether a text is one id segment [a-z][a-z0-9-]*
+whether a written text is formatted	text as the project's formatter leaves it	a written text run through the project's formatter, and whether it gets formatted
+whether an ast-grep rule compiles for a grammar	ast-grep rules compile	the load check that every ast-grep rule compiles for its grammar
+whether an enforcement compares with its base	whether an enforcement compares with its base	whether an enforcement or files form compares with its base
+whether an enforcement is a run of a phase	phase of a run or file check	the phase (lint, test...) a run or files enforcement belongs to, and whether an enforcement runs in a phase
+whether an enforcement is a stand-in	whether an enforcement is a stand-in	whether an enforcement stands in for a tool, and the check that stand_in needs a tool enforcement
+whether an enforcement reads every role	whether an enforcement reads every role	whether an enforcement reads every file role
+whether an enforcement reads unit data	whether an enforcement reads unit data	whether an enforcement reads its unit's data
+whether an id is a pack or within it	whether an id is within a pack	whether an id is a pack or names something inside it
+whether an id names an item or its pack	whether an id is within a pack	whether an id is a pack or names something inside it
+whether an include's keys hold	includes diffed	the diff of tool config includes by config file: wanted include written as its setup proposes, stale one removed, whether keys hold
+whether an issue stops a command	whether an issue stops a command	whether a load issue is an error that stops the command or a warning
+whether an item binds the project	whether a binding binds everyone	whether an item's binding binds the whole project
+whether anything exists at an artifact path	whether anything exists at an artifact path	whether a file or a directory exists at an artifact path
+whether apply asks the person	whether apply asks the person	whether apply asks questions or runs unattended
+whether bundled files get load-only checks	whether bundled files skip the load-issue checks	whether the bundled files are trusted and get only load-only checks
+whether bundled files skip the load-issue checks	whether bundled files skip the load-issue checks	whether the bundled files are trusted and get only load-only checks
+whether files may stand under a directory	whether files may stand under a directory	whether a directory of a pack tree may hold files directly
+whether remove leaves a block in place	blocks diffed	the diff of hook manager blocks: change and drift of a wanted block, removal of a stale one, whether remove leaves one in place
+whether stuck changes are written	stuck change	a change that drift stops from being written, how a drift makes it stuck, and whether stuck changes are written
+whether the commit check is git's hook	whether the commit check is git's hook	whether a commit-time check artifact is git's hook rather than a manager block
+whether the person accepts a change's proposal	whether the person accepts at the terminal	the yes/no asking policy at a terminal, attended or not, and the decline reason of a setup
+whether the person accepts at the terminal (yes/no asking policy)	whether the person accepts at the terminal	the yes/no asking policy at a terminal, attended or not, and the decline reason of a setup
+whether the record's bytes change	whether the record's bytes change	whether writing the change set would change the record's bytes
+whether this Claude Code is new enough	whether this Claude Code is new enough	the minimum Claude Code version and whether the running one meets it
+whether tool settings write where codes are configured	whether tool settings write where codes are configured	the load check that a tool's settings go where its codes are configured
+which files a rule judges	rule scope	which files a rule judges, as written and compiled
+which installs a records grep reports	records grep	a grep over data records and which installs it reports
+which of two pack files with one id stands	item files found	item files found in the layout before they are read: their ids, owners and which of two files with one id stands
+who an answer binds	who an answer binds	who an answer or binding binds (the project, everyone, the person)
+who an artifact is for	who an artifact is for	the audience of an artifact (shared or this machine)
+who owns an item	pack of an item id	the pack that owns an item, read from the item's id
+whole file Forge owns	whole file Forge owns	an owned file artifact Forge writes whole
+whole file forge owns	whole file Forge owns	an owned file artifact Forge writes whole
+whole file of Forge's	whole file Forge owns	an owned file artifact Forge writes whole
+whole file of forge's	whole file Forge owns	an owned file artifact Forge writes whole
+why a block counts as modified	difference between actual state and record	the drift: how the actual state departs from the record, and why a block counts as modified
+why a write stopped	why a write stopped	why the writer stopped (a file changed while writing) and its text
+why a write stopped (text)	why a write stopped	why the writer stopped (a file changed while writing) and its text
+why an engine data entry does not read as its type	why an engine data entry does not read as its type	the message for an engine data entry that does not deserialise
+wire form of a pack file kind	model types that are their wire format	model types that are the file shape itself, deserialised directly instead of built by the loader
+wire value `true`	only-true marker	a wire field that may only be written `true`, read as a bool, and its schema
+work items run on rayon, lines emitted here	rule cases of pack test	the rule cases of `forge pack test`: each prepared, grouped into the repositories they share, run on a pool of workers
+workspaces section as written	workspaces section as written	an ecosystem workspaces section as written
+writing a change set	writing a change set	a change set written as apply and remove both do: consent for shared changes, stuck changes, the write and how it ended
+Writing a change set as apply and remove both do: consent for shared changes, stuck changes, the write itself and how it	writing a change set	a change set written as apply and remove both do: consent for shared changes, stuck changes, the write and how it ended
+writing a confirmed change set in a round	writing a change set	a change set written as apply and remove both do: consent for shared changes, stuck changes, the write and how it ended
+writing forge.yaml's decisions	decisions recorded into forge.yaml	decision entries added to the block-style decisions mapping of forge.yaml and the personal file
+written name of an enforcement kind	enforcement	one enforcement of a rule by kind: ast-grep, grep, tool, keys, run, files; as written and compiled
+YAML files of a tree	tree of pack directories	one tree of pack directories (packs/ or .forge/packs/): its packs and where each of its files goes
+YAML hook block wrapper	hook manager block form	the block a hook manager's file gets: shell word, YAML wrapper and where it goes
+yaml hook block wrapper	hook manager block form	the block a hook manager's file gets: shell word, YAML wrapper and where it goes
+YAML read with its JSON	reader of pack files	the reader that turns pack file bytes into parsed values once, and caches them
+yaml setup edit	file-editing setup step	a setup step editing one file format (toml, json, yaml, ini) or an ignore file, as compiled
+YAML with a key added at the top or per list item	YAML text with a key added	a YAML text with a key added at the top or per list item
+yaml with a key added at the top or per list item	YAML text with a key added	a YAML text with a key added at the top or per list item
+{name} placeholders of a template	{name} placeholders of a template	the {name} placeholders a template holds, and which a companion template accepts

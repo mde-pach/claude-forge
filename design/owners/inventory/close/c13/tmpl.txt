@@ -1,0 +1,68 @@
+crates/forge-guard/src/decider/package.rs:216:    let reason = forge_core::template::fill(&m.reason, &[("other", &call.name)]);
+crates/forge-guard/src/decider/package.rs:218:        Some(d) => forge_core::template::fill(d, &[("command", &call.typed), ("other", &call.name)]),
+crates/forge-guard/src/decider/package.rs:269:    forge_core::template::fill(
+crates/forge-guard/src/decider/ephemeral.rs:55:    let first = places.first().map(|i| forge_core::template::fill(&i.path, &[("name", &name)])).unwrap_or_default();
+crates/forge-guard/src/decider/ephemeral.rs:112:            let p = d.join(forge_core::template::fill(&i.path, &[("name", name)]));
+crates/forge-services/src/launch.rs:96:            forge_core::template::fill(missing, &[("version", &version.map(ToString::to_string).unwrap_or_default())])
+crates/forge-services/src/launch.rs:103:    forge_core::template::render(template, |n| values.iter().find(|(k, _)| k == n).map(|(_, v)| v.clone()))
+crates/forge-tools/src/provision.rs:392:                Ok(dir.join(forge_core::template::fill(&i.bin, &package_vars(pin, p, i, &d, &t))))
+crates/forge-tools/src/provision.rs:508:        let url = format!("{}{}", forge_core::template::fill(&r.url, &v), forge_core::template::fill(&asset.file, &v));
+crates/forge-tools/src/provision.rs:540:            fs::write(dir.join(&m.file), forge_core::template::fill(&m.text, &vars))
+crates/forge-tools/src/provision.rs:545:            .args(i.args.iter().map(|a| forge_core::template::fill(a, &vars)))
+crates/forge-tools/src/provision.rs:549:            inv = inv.env(k, forge_core::template::fill(v, &vars));
+crates/forge-tools/src/provision.rs:566:        let built = dir.join(forge_core::template::fill(&i.bin, &vars));
+crates/forge-tools/src/provision.rs:589:                    words.iter().map(|w| forge_core::shell::quote(&forge_core::template::fill(w, &vars))).collect();
+crates/forge-tools/src/ops.rs:298:                    if template::placeholders(w).contains(&"args") {
+crates/forge-tools/src/ops.rs:333:        template::render(word, |name| match name {
+crates/forge-services/src/types/config.rs:204:            let text = forge_core::template::render(s, |name| match values.get(name) {
+crates/forge-packs/src/model/command.rs:278:        let fill = forge_core::template::fill;
+crates/forge-packs/src/model/values.rs:240:pub(crate) fn placeholders(text: &str) -> Vec<&str> {
+crates/forge-tools/src/read/lines.rs:167:            p.sets.iter().map(|(k, t)| (k.clone(), forge_core::template::render(t, plain(fields)))).collect();
+crates/forge-tools/src/read/lines.rs:187:        let on = forge_core::template::render(p.on.as_deref().unwrap_or("{message}"), plain(&fields));
+crates/forge-tools/src/read/lines.rs:194:            got.insert(k.clone(), forge_core::template::render(t, plain(&both)));
+crates/forge-tools/src/read/mod.rs:198:        forge_core::template::render(template, |n| match n {
+crates/forge-model/src/roles/parts.rs:129:    for name in forge_core::template::placeholders(template).into_iter().filter(|n| known(n)) {
+crates/forge-model/src/roles/parts.rs:156:    combos.into_iter().map(|c| collapse(forge_core::template::fill(template, &c))).collect()
+crates/forge-model/src/roles/source.rs:100:        notes.push(forge_core::template::fill(n, &vars));
+crates/forge-tools/src/resolve.rs:517:                let words = launch.iter().map(|w| forge_core::template::fill(w, &[("tool", &names[0])])).collect();
+crates/forge-tools/src/sdk.rs:178:            WrittenFrom::Text(t) => forge_core::template::per_value(t, "code", &call.codes),
+crates/forge-tools/src/audit.rs:17:    report.skip_for(|on| forge_core::template::render(on, |n| Some(hit.fields.get(n).cloned().unwrap_or_default())))
+crates/forge-packs/src/load/items/enforce.rs:92:        if table.is_some() && !crate::model::values::placeholders(text).is_empty() {
+crates/forge-packs/src/load/support/versions.rs:188:        .flat_map(|x| forge_core::template::placeholders(x))
+crates/forge-tools/src/served.rs:119:                    template::render(template, |n| (n == "path").then(|| path.clone())) + "\n"
+crates/forge-tools/src/served.rs:204:            .flat_map(|(_, ds)| ds.iter().map(|v| template::render(template, |n| v.get(n)) + "\n"))
+crates/forge-tools/src/served.rs:253:                None => Value::String(template::render(s, value)),
+crates/forge-tools/src/provided.rs:96:    if template::placeholders(word).iter().any(|n| values.get(*n).is_none_or(Vec::is_empty)) {
+crates/forge-tools/src/provided.rs:99:    Some(template::render(word, |n| values.get(n).and_then(|v| v.first().cloned())))
+crates/forge-tools/src/provided.rs:104:    match template::placeholders(glob).first() {
+crates/forge-tools/src/serve.rs:137:    first_match(cx.package_dir?, &forge_core::template::fill(native, &[("platform", platform), ("arch", arch)]))
+crates/forge-packs/src/load/checks.rs:117:        for name in placeholders(text).into_iter().filter(|n| !["file", "dir"].contains(n)) {
+crates/forge-packs/src/load/checks.rs:174:    placeholders(pattern).into_iter().filter(|n| !n.chars().all(|c| c.is_ascii_digit() || c == ',')).collect()
+crates/forge-packs/src/load/checks.rs:235:        wr::Action::Shell(sh) => placeholders(&sh.shell).contains(&"files"),
+crates/forge-packs/src/load/checks.rs:275:            for named in placeholders(&sh.shell).into_iter().filter_map(|n| n.strip_prefix("op:")) {
+crates/forge-extensions/src/typescript/test_runners/mod.rs:158:            .then(|| forge_core::template::fill(&r.texts.setup, &[("setup", &r.setup.named)]));
+crates/forge-extensions/src/typescript/test_runners/mod.rs:162:        forge_core::template::fill(template, &[("added", &and_list(&parts)), ("file", &self.file)])
+crates/forge-extensions/src/python/pytest_settings/file.rs:63:        let value = forge_core::template::fill(&off.value, &[("plugin", plugin)]);
+crates/forge-extensions/src/python/pytest_settings/mod.rs:219:        let what = forge_core::template::fill(&value.what, &[("settings", &and_list(&want.names())), ("file", &file)]);
+crates/forge-extensions/src/terraform/tflint.rs:64:        forge_core::template::fill(
+crates/forge-extensions/src/terraform/tflint.rs:137:        let source = forge_core::template::fill(&data.used, &[("provider", provider)]);
+crates/forge-extensions/src/docker/compose/setup.rs:76:        *first = forge_core::template::fill(t, &[("package", first), ("modules", &joined)]);
+crates/forge-extensions/src/docker/compose/setup.rs:79:        packages.extend(modules.iter().map(|m| forge_core::template::fill(t, &[("module", m)])));
+crates/forge-extensions/src/docker/compose/services.rs:185:                let pack = forge_core::template::fill(&lang.service_pack, &[("module", module)]);
+crates/forge-check/src/exec/pattern.rs:40:    forge_core::template::render(text, |n| {
+crates/forge-check/src/exec/keys/ops.rs:151:    forge_core::template::render(says, |n| fill(n, vars, caps, entry))
+crates/forge-check/src/exec/files/sets.rs:192:            Some(d) => fs.iter().map(|f| join("", &forge_core::template::fill(f, &[("dir", d)]))).collect(),
+crates/forge-check/src/exec/files/sets.rs:241:    forge_core::template::render(text, |inner| {
+crates/forge-check/src/exec/records.rs:107:            let message = forge_core::template::fill(&message(c, &caps, asks.description), &[("key", key)]);
+crates/forge-check/src/exec/records.rs:204:        forge_core::template::render(t, |n| match n {
+crates/forge-check/src/exec/shell.rs:165:    forge_core::template::try_render(text, |name| value(exec, job, name, files))
+crates/forge-check/src/exec/files/forbidden.rs:32:        let message = forge_core::template::fill(says, &refs);
+crates/forge-ecosystems/src/docker/mod.rs:95:                out.push((p, forge_core::template::fill(&c.runtime, &[("name", &ctx.name)])));
+crates/forge-check/src/exec/files/pair.rs:5:use forge_core::template::fill;
+crates/forge-check/src/exec/action/once.rs:188:    forge_core::template::render(template, |n| {
+crates/forge-check/src/exec/files/immutable.rs:26:        let message = forge_core::template::fill(says, &[("file", f), ("what", what)]);
+crates/forge-check/src/exec/action/tool.rs:201:            let text = forge_core::template::fill(says, &[("file", &job.unit.relative(f))]);
+crates/forge-check/src/exec/action/tool.rs:232:            WrittenFrom::Text(t) => forge_core::template::per_value(t, "code", codes),
+crates/forge-check/src/exec/files/related.rs:36:    let filled = forge_core::template::fill(
+crates/forge-check/src/exec/files/related.rs:170:        forge_core::template::fill(self.says, &vars)
+crates/forge-check/src/exec/files/related.rs:194:                &forge_core::template::fill(

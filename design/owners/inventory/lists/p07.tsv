@@ -1,0 +1,394 @@
+id	file	line	end	label	role	vis	code_lines	in_callers	uncalled
+1578	crates/forge-core/src/archive.rs	26	34	ArchiveKind::of	product	pub	9	1	false
+1579	crates/forge-core/src/archive.rs	55	79	extract	product	pub	24	1	false
+1580	crates/forge-core/src/archive.rs	84	97	tar_files	product		14	1	false
+1581	crates/forge-core/src/archive.rs	99	109	zip_files	product		11	1	false
+1582	crates/forge-core/src/archive.rs	111	115	write_member	product		5	1	false
+1583	crates/forge-core/src/failure.rs	11	28	reason	product	pub	18	4	false
+1584	crates/forge-core/src/failure.rs	35	38	declared_lines_win_wherever_they_are	test		4	0	false
+1585	crates/forge-core/src/failure.rs	41	45	otherwise_the_tail_of_the_errors_stream_then_of_the_other	test		5	0	false
+1586	crates/forge-core/src/file_uri.rs	13	16	uri	product	pub	4	13	false
+1587	crates/forge-core/src/file_uri.rs	19	24	path_of	product	pub	6	10	false
+1588	crates/forge-core/src/fs.rs	29	31	write_atomic	product	pub	3	7	false
+1589	crates/forge-core/src/fs.rs	34	55	write_atomic_mode	product	pub	20	6	false
+1590	crates/forge-core/src/fs.rs	58	60	is_executable	product	pub	3	7	false
+1591	crates/forge-core/src/fs.rs	64	77	copy_replacing	product	pub	14	2	false
+1592	crates/forge-core/src/fs.rs	80	96	replace_bytes	product		17	1	false
+1593	crates/forge-core/src/glob.rs	76	88	Glob::new	product	pub	13	29	false
+1594	crates/forge-core/src/glob.rs	90	112	Glob::compile	product		22	1	false
+1595	crates/forge-core/src/glob.rs	115	123	Glob::anchored	product	pub	9	2	false
+1596	crates/forge-core/src/glob.rs	126	139	Glob::is_match	product	pub	14	0	false
+1597	crates/forge-core/src/glob.rs	142	144	Glob::as_str	product	pub	3	0	false
+1598	crates/forge-core/src/glob.rs	147	149	Glob::is_literal	product	pub	3	1	false
+1599	crates/forge-core/src/glob.rs	153	159	Glob::matches_dir_of	product	pub	7	3	false
+1600	crates/forge-core/src/glob.rs	163	165	has_hidden_segment	product		3	1	false
+1601	crates/forge-core/src/glob.rs	168	170	has_wildcard	product	pub	3	7	false
+1602	crates/forge-core/src/glob.rs	199	211	Globs::new	product	pub	13	4	false
+1603	crates/forge-core/src/glob.rs	214	216	Globs::from_entries	product	pub	3	1	false
+1604	crates/forge-core/src/glob.rs	219	221	Globs::entries	product	pub	3	1	false
+1605	crates/forge-core/src/glob.rs	224	227	Globs::is_match	product	pub	4	0	false
+1606	crates/forge-core/src/glob.rs	230	232	Globs::is_empty	product	pub	3	0	false
+1607	crates/forge-core/src/glob.rs	235	240	Globs::patterns	product	pub	6	0	false
+1608	crates/forge-core/src/glob.rs	254	256	Compiler::guard	product		3	4	false
+1609	crates/forge-core/src/glob.rs	259	261	Compiler::any_segment	product		3	1	false
+1610	crates/forge-core/src/glob.rs	264	281	Compiler::source	product		18	2	false
+1611	crates/forge-core/src/glob.rs	285	292	Compiler::stars	product		8	1	false
+1612	crates/forge-core/src/glob.rs	295	310	Compiler::class	product		16	1	false
+1613	crates/forge-core/src/glob.rs	314	336	Compiler::alternatives	product		23	1	false
+1614	crates/forge-core/src/glob.rs	344	347	literal	product		4	1	false
+1615	crates/forge-core/src/hash.rs	11	19	hex	product	pub	9	4	false
+1616	crates/forge-core/src/hash.rs	33	39	Sha256Hex::parse	product	pub	7	3	false
+1617	crates/forge-core/src/hash.rs	41	43	Sha256Hex::from_digest	product	pub(crate)	3	3	false
+1618	crates/forge-core/src/hash.rs	46	48	Sha256Hex::of_bytes	product	pub	3	16	false
+1619	crates/forge-core/src/hash.rs	51	64	Sha256Hex::of_file	product	pub	14	1	false
+1620	crates/forge-core/src/hash.rs	67	69	Sha256Hex::as_str	product	pub	3	0	false
+1621	crates/forge-core/src/hash.rs	73	75	Sha256Hex::fmt	product		3	0	false
+1622	crates/forge-core/src/ids.rs	70	78	IdProblem::fmt	product		9	0	false
+1623	crates/forge-core/src/ids.rs	93	98	is_segment	product		6	1	false
+1624	crates/forge-core/src/ids.rs	100	106	check_path	product		7	0	true
+1625	crates/forge-core/src/ids.rs	108	119	check_segment	product		12	0	true
+1626	crates/forge-core/src/ids.rs	122	129	check_component	product		8	1	false
+1627	crates/forge-core/src/ids.rs	140	144	$name::parse	product	pub	5	2	false
+1628	crates/forge-core/src/ids.rs	147	149	$name::as_str	product	pub	3	0	false
+1629	crates/forge-core/src/ids.rs	153	155	$name::fmt	product		3	0	false
+1630	crates/forge-core/src/ids.rs	159	161	$name::as_ref	product		3	0	false
+1631	crates/forge-core/src/ids.rs	165	167	$name::borrow	product		3	0	false
+1632	crates/forge-core/src/ids.rs	172	174	$name::try_from	product		3	0	false
+1633	crates/forge-core/src/ids.rs	179	181	$name::from_str	product		3	0	false
+1634	crates/forge-core/src/ids.rs	185	187	$name::serialize	product		3	0	false
+1635	crates/forge-core/src/ids.rs	197	199	$name::segments	product	pub	3	3	false
+1636	crates/forge-core/src/ids.rs	202	204	$name::last	product	pub	3	0	false
+1637	crates/forge-core/src/ids.rs	214	217	$name::pack	product	pub	4	0	false
+1638	crates/forge-core/src/ids.rs	220	222	$name::stem	product	pub	3	0	false
+1639	crates/forge-core/src/ids.rs	237	239	PackId::is_root	product	pub	3	1	false
+1640	crates/forge-core/src/ids.rs	242	245	PackId::parent	product	pub	4	0	false
+1641	crates/forge-core/src/ids.rs	248	250	PackId::ancestors	product	pub	3	8	false
+1642	crates/forge-core/src/ids.rs	253	257	PackId::is_within	product	pub	5	2	false
+1643	crates/forge-core/src/ids.rs	260	262	PackId::child	product	pub	3	6	false
+1644	crates/forge-core/src/ids.rs	337	343	ReleaseVersion::parse	product	pub	7	6	false
+1645	crates/forge-core/src/ids.rs	346	348	ReleaseVersion::as_str	product	pub	3	0	false
+1646	crates/forge-core/src/ids.rs	351	353	ReleaseVersion::version	product	pub	3	1	false
+1647	crates/forge-core/src/ids.rs	357	359	ReleaseVersion::fmt	product		3	0	false
+1648	crates/forge-core/src/ids.rs	364	366	ReleaseVersion::try_from	product		3	0	false
+1649	crates/forge-core/src/ids.rs	370	372	ReleaseVersion::serialize	product		3	0	false
+1650	crates/forge-core/src/ini.rs	51	62	Ini::parse	product	pub	12	7	false
+1651	crates/forge-core/src/ini.rs	65	67	Ini::sections	product	pub	3	3	false
+1652	crates/forge-core/src/ini.rs	70	72	Ini::has_section	product	pub	3	3	false
+1653	crates/forge-core/src/ini.rs	76	88	Ini::items	product	pub	13	4	false
+1654	crates/forge-core/src/ini.rs	91	93	Ini::get	product	pub	3	0	false
+1655	crates/forge-core/src/ini.rs	96	102	Ini::to_json	product	pub	7	2	false
+1656	crates/forge-core/src/ini.rs	117	138	Reader::line	product		21	3	false
+1657	crates/forge-core/src/ini.rs	141	143	Reader::value	product		3	0	false
+1658	crates/forge-core/src/ini.rs	145	157	Reader::section	product		13	1	false
+1659	crates/forge-core/src/ini.rs	159	171	Reader::entry	product		13	0	false
+1660	crates/forge-core/src/json_edit.rs	25	27	parse	product		3	2	false
+1661	crates/forge-core/src/json_edit.rs	29	31	node_at	product		3	8	false
+1662	crates/forge-core/src/json_edit.rs	34	39	line_indent	product		6	2	false
+1663	crates/forge-core/src/json_edit.rs	42	49	unit	product		8	2	false
+1664	crates/forge-core/src/json_edit.rs	52	60	value_text	product		9	3	false
+1665	crates/forge-core/src/json_edit.rs	63	69	children	product		7	2	false
+1666	crates/forge-core/src/json_edit.rs	73	80	JsonDoc::parse	product	pub	8	14	false
+1667	crates/forge-core/src/json_edit.rs	83	85	JsonDoc::text	product	pub	3	0	false
+1668	crates/forge-core/src/json_edit.rs	87	89	JsonDoc::tree	product		3	10	false
+1669	crates/forge-core/src/json_edit.rs	92	95	JsonDoc::get	product	pub	4	0	false
+1670	crates/forge-core/src/json_edit.rs	98	100	JsonDoc::has_item	product	pub	3	2	false
+1671	crates/forge-core/src/json_edit.rs	103	105	JsonDoc::is_empty	product	pub	3	0	false
+1672	crates/forge-core/src/json_edit.rs	108	130	JsonDoc::insert_child	product		23	2	false
+1673	crates/forge-core/src/json_edit.rs	133	147	JsonDoc::deepest	product		15	1	false
+1674	crates/forge-core/src/json_edit.rs	150	167	JsonDoc::put	product		18	3	false
+1675	crates/forge-core/src/json_edit.rs	170	185	JsonDoc::append	product	pub	16	0	false
+1676	crates/forge-core/src/json_edit.rs	188	190	JsonDoc::set_absent	product	pub	3	4	false
+1677	crates/forge-core/src/json_edit.rs	193	204	JsonDoc::set	product	pub	12	0	false
+1678	crates/forge-core/src/json_edit.rs	207	234	JsonDoc::remove_child	product		28	3	false
+1679	crates/forge-core/src/json_edit.rs	237	259	JsonDoc::prune	product		23	2	false
+1680	crates/forge-core/src/json_edit.rs	262	272	JsonDoc::remove_item	product	pub	11	4	false
+1681	crates/forge-core/src/json_edit.rs	275	291	JsonDoc::remove_value	product	pub	17	3	false
+1682	crates/forge-core/src/json_edit.rs	294	305	JsonDoc::collapse	product	pub	12	2	false
+1683	crates/forge-core/src/jsonc.rs	52	56	Node::start	product	pub	5	0	false
+1684	crates/forge-core/src/jsonc.rs	59	63	Node::end	product	pub	5	15	false
+1685	crates/forge-core/src/jsonc.rs	66	78	Node::to_value	product	pub	13	11	false
+1686	crates/forge-core/src/jsonc.rs	81	86	Node::get	product	pub	6	0	false
+1687	crates/forge-core/src/jsonc.rs	126	135	parse_tree	product	pub	10	3	false
+1688	crates/forge-core/src/jsonc.rs	138	140	parse	product	pub	3	4	false
+1689	crates/forge-core/src/jsonc.rs	151	153	Parser::err	product		3	0	false
+1690	crates/forge-core/src/jsonc.rs	155	157	Parser::rest	product		3	1	false
+1691	crates/forge-core/src/jsonc.rs	160	180	Parser::skip	product		21	0	false
+1692	crates/forge-core/src/jsonc.rs	182	197	Parser::value	product		16	0	false
+1693	crates/forge-core/src/jsonc.rs	199	231	Parser::object	product		33	1	false
+1694	crates/forge-core/src/jsonc.rs	233	251	Parser::array	product		19	1	false
+1695	crates/forge-core/src/jsonc.rs	254	266	Parser::scalar	product		13	1	false
+1696	crates/forge-core/src/jsonc.rs	269	285	Parser::string	product		17	2	false
+1697	crates/forge-core/src/keypath.rs	11	21	text	product	pub	11	23	false
+1698	crates/forge-core/src/keypath.rs	49	51	Seg::wild	product		3	0	false
+1699	crates/forge-core/src/keypath.rs	73	80	KeyPath::parse	product	pub	8	12	false
+1700	crates/forge-core/src/keypath.rs	83	85	KeyPath::ends_wild	product	pub	3	3	false
+1701	crates/forge-core/src/keypath.rs	88	90	KeyPath::is_wild	product	pub	3	3	false
+1702	crates/forge-core/src/keypath.rs	94	97	KeyPath::value	product	pub	4	0	false
+1703	crates/forge-core/src/keypath.rs	100	108	KeyPath::matches	product	pub	9	0	false
+1704	crates/forge-core/src/keypath.rs	112	133	split_top	product		22	1	false
+1705	crates/forge-core/src/keypath.rs	136	138	at_segment_start	product		3	1	false
+1706	crates/forge-core/src/keypath.rs	140	169	seg	product		30	1	false
+1707	crates/forge-core/src/keypath.rs	171	177	walk	product		7	1	false
+1708	crates/forge-core/src/keypath.rs	179	187	with	product		9	2	false
+1709	crates/forge-core/src/keypath.rs	189	214	step	product		26	1	false
+1710	crates/forge-core/src/keypath.rs	218	227	filter	product		10	1	false
+1711	crates/forge-core/src/keypath.rs	231	255	Filter::keep	product		25	1	false
+1712	crates/forge-core/src/keypath.rs	258	268	inherited	product	pub	11	2	false
+1713	crates/forge-core/src/lib.rs	41	43	is_forge	product	pub	3	3	false
+1714	crates/forge-core/src/lines.rs	10	15	hunks	product	pub	6	4	false
+1715	crates/forge-core/src/lines.rs	18	26	removed	product	pub	9	3	false
+1716	crates/forge-core/src/output.rs	45	47	Location::file	product	pub	3	7	false
+1717	crates/forge-core/src/output.rs	50	52	Location::line	product	pub	3	4	false
+1718	crates/forge-core/src/output.rs	57	63	Location::fmt	product		7	0	false
+1719	crates/forge-core/src/output.rs	68	77	Location::serialize	product		10	0	false
+1720	crates/forge-core/src/output.rs	100	102	Finding::new	product	pub	3	11	false
+1721	crates/forge-core/src/output.rs	105	108	Finding::at	product	pub	4	0	false
+1722	crates/forge-core/src/output.rs	111	114	Finding::also	product	pub	4	1	false
+1723	crates/forge-core/src/output.rs	117	119	Finding::paths	product	pub	3	0	false
+1724	crates/forge-core/src/output.rs	122	125	Finding::with_code	product	pub	4	2	false
+1725	crates/forge-core/src/output.rs	130	147	Finding::agent_text	product	pub	18	4	false
+1726	crates/forge-core/src/output.rs	150	152	Finding::person_text	product	pub	3	2	false
+1727	crates/forge-core/src/output.rs	158	182	Finding::serialize	product		25	0	false
+1728	crates/forge-core/src/output.rs	221	228	NoteSubject::as_str	product	pub	8	0	false
+1729	crates/forge-core/src/output.rs	232	234	NoteSubject::fmt	product		3	0	false
+1730	crates/forge-core/src/output.rs	238	240	NoteSubject::serialize	product		3	0	false
+1731	crates/forge-core/src/output.rs	263	268	NextStep::fmt	product		6	0	false
+1732	crates/forge-core/src/output.rs	288	290	Note::new	product	pub	3	54	false
+1733	crates/forge-core/src/output.rs	293	296	Note::next	product	pub	4	0	false
+1734	crates/forge-core/src/output.rs	299	302	Note::about	product	pub	4	21	false
+1735	crates/forge-core/src/output.rs	306	308	Note::identity	product	pub	3	1	false
+1736	crates/forge-core/src/output.rs	313	318	Note::fmt	product		6	0	false
+1737	crates/forge-core/src/output.rs	332	334	Output::finding	product	pub	3	0	false
+1738	crates/forge-core/src/output.rs	337	342	Output::note	product	pub	6	1	false
+1739	crates/forge-core/src/output.rs	345	350	Output::extend	product	pub	6	0	false
+1740	crates/forge-core/src/output.rs	353	355	Output::has_errors	product	pub	3	0	false
+1741	crates/forge-core/src/output.rs	358	360	Output::is_empty	product	pub	3	0	false
+1742	crates/forge-core/src/platform.rs	45	62	Platform::current	product	pub	18	5	false
+1743	crates/forge-core/src/platform.rs	65	72	Platform::forge_triple	product	pub	8	1	false
+1744	crates/forge-core/src/platform.rs	75	80	Platform::os_name	product	pub	6	3	false
+1745	crates/forge-core/src/platform.rs	83	89	Platform::arch_name	product	pub	7	3	false
+1746	crates/forge-core/src/platform.rs	93	99	Platform::fmt	product		7	0	false
+1747	crates/forge-core/src/platform.rs	103	106	linux_is_musl	product		4	1	false
+1748	crates/forge-core/src/release.rs	41	46	lock_file	product	pub	6	2	false
+1749	crates/forge-core/src/release.rs	51	66	fetch	product	pub	16	2	false
+1750	crates/forge-core/src/relpath.rs	7	12	relative_to	product	pub	6	3	false
+1751	crates/forge-core/src/relpath.rs	16	28	normalize_rel	product	pub	13	5	false
+1752	crates/forge-core/src/relpath.rs	33	46	resolve	product	pub	14	4	false
+1753	crates/forge-core/src/relpath.rs	50	66	normalize_lexically	product	pub	17	9	false
+1754	crates/forge-core/src/relpath.rs	69	71	dir_of	product	pub	3	2	false
+1755	crates/forge-core/src/relpath.rs	74	81	ancestors	product	pub	8	0	false
+1756	crates/forge-core/src/relpath.rs	84	86	join	product	pub	3	0	false
+1757	crates/forge-core/src/shell.rs	4	11	quote	product	pub	8	7	false
+1758	crates/forge-core/src/shell.rs	14	16	join	product	pub	3	3	false
+1759	crates/forge-core/src/template.rs	16	42	parts	product	pub	27	4	false
+1760	crates/forge-core/src/template.rs	45	53	placeholders	product	pub	9	8	false
+1761	crates/forge-core/src/template.rs	56	72	try_render	product	pub	17	3	false
+1762	crates/forge-core/src/template.rs	75	80	render	product	pub	6	19	false
+1763	crates/forge-core/src/template.rs	83	85	fill	product	pub	3	35	false
+1764	crates/forge-core/src/template.rs	89	99	per_value	product	pub	11	3	false
+1765	crates/forge-core/src/toml_doc.rs	8	21	table_mut	product	pub	14	5	false
+1766	crates/forge-core/src/toml_doc.rs	24	26	value_of	product	pub	3	3	false
+1767	crates/forge-core/src/toml_doc.rs	39	43	parse	product	pub	5	12	false
+1768	crates/forge-core/src/toml_doc.rs	46	56	to_json	product	pub	11	2	false
+1769	crates/forge-core/src/version.rs	27	29	Version::parse	product	pub	3	16	false
+1770	crates/forge-core/src/version.rs	33	52	Version::coerce	product	pub	20	8	false
+1771	crates/forge-core/src/version.rs	55	57	Version::major	product	pub	3	8	false
+1772	crates/forge-core/src/version.rs	60	62	Version::minor	product	pub	3	4	false
+1773	crates/forge-core/src/version.rs	67	69	Version::serialize	product		3	0	false
+1774	crates/forge-core/src/version.rs	73	76	Version::deserialize	product		4	0	false
+1775	crates/forge-core/src/version.rs	80	82	Version::fmt	product		3	0	false
+1776	crates/forge-core/src/version.rs	103	106	VersionRange::parse	product	pub	4	15	false
+1777	crates/forge-core/src/version.rs	109	114	VersionRange::contains	product	pub	6	0	false
+1778	crates/forge-core/src/version.rs	117	119	VersionRange::lowest	product	pub	3	3	false
+1779	crates/forge-core/src/version.rs	123	125	VersionRange::within	product	pub	3	0	false
+1780	crates/forge-core/src/version.rs	128	130	VersionRange::allows_any	product	pub	3	2	false
+1781	crates/forge-core/src/version.rs	133	135	VersionRange::as_str	product	pub	3	0	false
+1782	crates/forge-core/src/version.rs	140	142	VersionRange::serialize	product		3	0	false
+1783	crates/forge-core/src/version.rs	146	149	VersionRange::deserialize	product		4	0	false
+1784	crates/forge-core/src/version.rs	153	155	VersionRange::fmt	product		3	0	false
+1785	crates/forge-core/src/version.rs	160	170	compare_dotted	product	pub	11	3	false
+1786	crates/forge-core/src/world/clock.rs	12	15	Clock::now	product	pub	4	1	false
+1787	crates/forge-core/src/world/clock.rs	18	20	Clock::since_epoch	product	pub	3	9	false
+1788	crates/forge-core/src/world/debug.rs	9	21	log	product	pub	12	2	false
+1789	crates/forge-core/src/world/env.rs	73	78	Env::from_process	product	pub	6	1	false
+1790	crates/forge-core/src/world/env.rs	81	83	Env::from_vars	product	pub	3	0	true
+1791	crates/forge-core/src/world/env.rs	87	89	Env::current_exe	product	pub	3	2	false
+1792	crates/forge-core/src/world/env.rs	92	94	Env::get_os	product	pub	3	4	false
+1793	crates/forge-core/src/world/env.rs	97	99	Env::get	product	pub	3	0	false
+1794	crates/forge-core/src/world/env.rs	102	104	Env::vars	product	pub	3	2	false
+1795	crates/forge-core/src/world/env.rs	107	109	Env::cwd	product	pub	3	0	false
+1796	crates/forge-core/src/world/env.rs	111	113	Env::path_var	product		3	3	false
+1797	crates/forge-core/src/world/env.rs	116	118	Env::absolute_path	product	pub	3	10	false
+1798	crates/forge-core/src/world/env.rs	121	125	Env::path_dirs	product	pub	5	1	false
+1799	crates/forge-core/src/world/env.rs	128	130	Env::find_executable	product	pub	3	1	false
+1800	crates/forge-core/src/world/env.rs	133	135	Env::caller	product	pub	3	1	false
+1801	crates/forge-core/src/world/env.rs	139	141	Env::claude_code_entrypoint	product	pub	3	1	false
+1802	crates/forge-core/src/world/env.rs	144	146	Env::temp_dirs	product	pub	3	1	false
+1803	crates/forge-core/src/world/env.rs	149	151	Env::tmpdir	product	pub	3	8	false
+1804	crates/forge-core/src/world/env.rs	154	156	Env::term_program	product	pub	3	1	false
+1805	crates/forge-core/src/world/env.rs	159	161	Env::claude_project_dir	product	pub	3	3	false
+1806	crates/forge-core/src/world/env.rs	164	166	Env::home_dir	product	pub	3	2	false
+1807	crates/forge-core/src/world/env.rs	169	171	Env::claude_config_dir	product	pub	3	5	false
+1808	crates/forge-core/src/world/env.rs	174	176	Env::claude_env_file	product	pub	3	2	false
+1809	crates/forge-core/src/world/env.rs	179	181	Env::forge_home	product	pub	3	1	false
+1810	crates/forge-core/src/world/env.rs	184	186	Env::xdg_cache_home	product	pub	3	1	false
+1811	crates/forge-core/src/world/env.rs	189	191	Env::xdg_config_home	product	pub	3	2	false
+1812	crates/forge-core/src/world/env.rs	194	196	Env::xdg_state_home	product	pub	3	1	false
+1813	crates/forge-core/src/world/env.rs	199	201	Env::tool_cache	product	pub	3	1	false
+1814	crates/forge-core/src/world/env.rs	204	206	Env::downloads	product	pub	3	4	false
+1815	crates/forge-core/src/world/env.rs	209	211	Env::download_url	product	pub	3	2	false
+1816	crates/forge-core/src/world/env.rs	214	216	Env::launched_version	product	pub	3	1	false
+1817	crates/forge-core/src/world/env.rs	218	220	Env::switch	product		3	2	false
+1818	crates/forge-core/src/world/env.rs	223	225	Env::capabilities	product	pub	3	0	false
+1819	crates/forge-core/src/world/env.rs	228	230	Env::servers	product	pub	3	0	false
+1820	crates/forge-core/src/world/env.rs	233	235	Env::review_model	product	pub	3	1	false
+1821	crates/forge-core/src/world/env.rs	238	240	Env::review_effort	product	pub	3	1	false
+1822	crates/forge-core/src/world/env.rs	242	249	Env::forced	product		8	2	false
+1823	crates/forge-core/src/world/env.rs	252	254	Env::ask_review	product	pub	3	1	false
+1824	crates/forge-core/src/world/env.rs	257	259	Env::edit_typecheck	product	pub	3	1	false
+1825	crates/forge-core/src/world/env.rs	262	271	Env::snapshot_timeout	product	pub	10	1	false
+1826	crates/forge-core/src/world/env.rs	274	276	Env::https_proxy	product	pub	3	1	false
+1827	crates/forge-core/src/world/env.rs	279	285	Env::no_proxy	product	pub	7	2	false
+1828	crates/forge-core/src/world/git.rs	53	60	Git::new	product	pub	8	1	false
+1829	crates/forge-core/src/world/git.rs	64	66	Git::executable	product	pub	3	3	false
+1830	crates/forge-core/src/world/git.rs	68	95	Git::resolve	product		26	1	false
+1831	crates/forge-core/src/world/git.rs	97	103	Git::invocation	product		7	3	false
+1832	crates/forge-core/src/world/git.rs	105	112	Git::output	product		8	0	false
+1833	crates/forge-core/src/world/git.rs	115	122	Git::toplevel	product	pub	8	2	false
+1834	crates/forge-core/src/world/git.rs	125	127	Git::repo	product	pub	3	0	false
+1835	crates/forge-core/src/world/git.rs	158	160	split_nul	product		3	3	false
+1836	crates/forge-core/src/world/git.rs	164	166	GitRepo::root	product	pub	3	0	false
+1837	crates/forge-core/src/world/git.rs	169	171	GitRepo::run	product	pub	3	0	false
+1838	crates/forge-core/src/world/git.rs	174	176	GitRepo::run_with_input	product	pub	3	2	false
+1839	crates/forge-core/src/world/git.rs	179	196	GitRepo::ls_files	product	pub	18	6	false
+1840	crates/forge-core/src/world/git.rs	199	207	GitRepo::diff_names	product	pub	9	3	false
+1841	crates/forge-core/src/world/git.rs	210	213	GitRepo::status_paths	product	pub	4	1	false
+1842	crates/forge-core/src/world/git.rs	216	223	GitRepo::rev_parse	product	pub	8	2	false
+1843	crates/forge-core/src/world/git.rs	226	228	GitRepo::head	product	pub	3	4	false
+1844	crates/forge-core/src/world/git.rs	231	237	GitRepo::merge_base	product	pub	7	2	false
+1845	crates/forge-core/src/world/git.rs	240	247	GitRepo::show	product	pub	8	0	false
+1846	crates/forge-core/src/world/git.rs	250	273	GitRepo::show_many	product	pub	23	2	false
+1847	crates/forge-core/src/world/git.rs	276	285	GitRepo::hash_objects	product	pub	10	1	false
+1848	crates/forge-core/src/world/git.rs	288	294	GitRepo::on_branch	product	pub	7	1	false
+1849	crates/forge-core/src/world/git.rs	298	312	GitRepo::default_branch	product	pub	15	2	false
+1850	crates/forge-core/src/world/home.rs	28	30	RepoId::of_root	product	pub	3	9	false
+1851	crates/forge-core/src/world/home.rs	33	36	RepoId::of_physical_path	product	pub	4	3	false
+1852	crates/forge-core/src/world/home.rs	39	41	RepoId::as_str	product	pub	3	0	false
+1853	crates/forge-core/src/world/home.rs	45	47	RepoId::fmt	product		3	0	false
+1854	crates/forge-core/src/world/home.rs	68	70	ToolCacheLayer::root	product	pub	3	0	false
+1855	crates/forge-core/src/world/home.rs	73	75	ToolCacheLayer::access	product	pub	3	1	false
+1856	crates/forge-core/src/world/home.rs	78	80	ToolCacheLayer::tool_dir	product	pub	3	3	false
+1857	crates/forge-core/src/world/home.rs	83	85	ToolCacheLayer::tool_lock	product	pub	3	1	false
+1858	crates/forge-core/src/world/home.rs	88	90	ToolCacheLayer::forge_binary	product	pub	3	2	false
+1859	crates/forge-core/src/world/home.rs	93	95	ToolCacheLayer::forge_lock	product	pub	3	1	false
+1860	crates/forge-core/src/world/home.rs	111	130	Home::from_env	product	pub	19	1	false
+1861	crates/forge-core/src/world/home.rs	132	139	Home::with_roots	product		8	1	false
+1862	crates/forge-core/src/world/home.rs	142	144	Home::config_root	product	pub	3	2	false
+1863	crates/forge-core/src/world/home.rs	147	149	Home::cache_root	product	pub	3	0	false
+1864	crates/forge-core/src/world/home.rs	152	154	Home::state_root	product	pub	3	1	false
+1865	crates/forge-core/src/world/home.rs	157	165	Home::contains	product	pub	9	0	false
+1866	crates/forge-core/src/world/home.rs	170	177	Home::tool_cache_layers	product	pub	8	3	false
+1867	crates/forge-core/src/world/home.rs	180	182	Home::writable_tool_cache	product	pub	3	4	false
+1868	crates/forge-core/src/world/home.rs	185	187	Home::tool_shared_dir	product	pub	3	1	false
+1869	crates/forge-core/src/world/home.rs	190	192	Home::path_root	product	pub	3	4	false
+1870	crates/forge-core/src/world/home.rs	195	197	Home::path_dir	product	pub	3	2	false
+1871	crates/forge-core/src/world/home.rs	200	202	Home::launch_root	product	pub	3	4	false
+1872	crates/forge-core/src/world/home.rs	206	208	Home::launch_dir	product	pub	3	1	false
+1873	crates/forge-core/src/world/home.rs	212	214	Home::types_socket	product	pub	3	1	false
+1874	crates/forge-core/src/world/home.rs	217	219	Home::server_home	product	pub	3	1	false
+1875	crates/forge-core/src/world/home.rs	222	224	Home::test_project_dir	product	pub	3	1	false
+1876	crates/forge-core/src/world/home.rs	229	231	Home::repo_state_dir	product	pub	3	12	false
+1877	crates/forge-core/src/world/home.rs	234	236	Home::memory_file	product	pub	3	2	false
+1878	crates/forge-core/src/world/home.rs	239	241	Home::level_state_dir	product	pub	3	4	false
+1879	crates/forge-core/src/world/home.rs	244	246	Home::notes_dir	product	pub	3	1	false
+1880	crates/forge-core/src/world/home.rs	249	251	Home::machine_record	product	pub	3	0	false
+1881	crates/forge-core/src/world/home.rs	254	256	Home::plan_cache_dir	product	pub	3	2	false
+1882	crates/forge-core/src/world/home.rs	259	261	Home::verdicts_log	product	pub	3	1	false
+1883	crates/forge-core/src/world/home.rs	264	266	Home::session_dir	product	pub	3	1	false
+1884	crates/forge-core/src/world/home.rs	269	271	Home::capability_log	product	pub	3	2	false
+1885	crates/forge-core/src/world/home.rs	274	276	Home::server_log	product	pub	3	1	false
+1886	crates/forge-core/src/world/home.rs	279	281	Home::facts_dir	product	pub	3	2	false
+1887	crates/forge-core/src/world/home.rs	284	286	Home::user_state_dir	product	pub	3	2	false
+1888	crates/forge-core/src/world/home.rs	289	291	Home::selector_dir	product	pub	3	1	false
+1889	crates/forge-core/src/world/home.rs	294	296	Home::selector_configuration	product	pub	3	3	false
+1890	crates/forge-core/src/world/home.rs	299	301	Home::downloads_configuration	product	pub	3	1	false
+1891	crates/forge-core/src/world/home.rs	304	306	Home::install_marker	product	pub	3	1	false
+1892	crates/forge-core/src/world/home.rs	311	326	physically	product		16	1	false
+1893	crates/forge-core/src/world/http.rs	61	66	HttpError::from	product		6	1	false
+1894	crates/forge-core/src/world/http.rs	85	96	transport	product		12	3	false
+1895	crates/forge-core/src/world/http.rs	142	151	Http::new	product	pub	10	1	false
+1896	crates/forge-core/src/world/http.rs	154	175	Http::mirror	product		22	1	false
+1897	crates/forge-core/src/world/http.rs	178	183	Http::release_url	product		6	1	false
+1898	crates/forge-core/src/world/http.rs	185	198	Http::proxy	product		14	1	false
+1899	crates/forge-core/src/world/http.rs	200	223	Http::agent	product		23	2	false
+1900	crates/forge-core/src/world/http.rs	225	230	Http::reader	product		6	4	false
+1901	crates/forge-core/src/world/http.rs	234	260	Http::post_json	product	pub	27	1	false
+1902	crates/forge-core/src/world/http.rs	263	271	Http::get_bytes	product	pub	9	3	false
+1903	crates/forge-core/src/world/http.rs	275	296	Http::download_verified	product	pub	22	1	false
+1904	crates/forge-core/src/world/http.rs	299	326	copy_limited	product		27	3	false
+1905	crates/forge-core/src/world/interrupt.rs	34	50	flags	product		17	3	false
+1906	crates/forge-core/src/world/interrupt.rs	53	55	requested	product	pub	3	3	false
+1907	crates/forge-core/src/world/interrupt.rs	81	83	Hold::start	product	pub	3	1	false
+1908	crates/forge-core/src/world/interrupt.rs	88	90	Guard::start	product	pub	3	1	false
+1909	crates/forge-core/src/world/interrupt.rs	92	123	Guard::watch	product		31	2	false
+1910	crates/forge-core/src/world/interrupt.rs	127	138	Guard::drop	product		12	0	false
+1911	crates/forge-core/src/world/mod.rs	41	43	World::from_process	product	pub	3	1	false
+1912	crates/forge-core/src/world/mod.rs	46	52	World::new	product	pub	7	1	false
+1913	crates/forge-core/src/world/proc.rs	77	88	Invocation::new	product	pub	12	19	false
+1914	crates/forge-core/src/world/proc.rs	91	94	Invocation::arg	product	pub	4	7	false
+1915	crates/forge-core/src/world/proc.rs	97	104	Invocation::args	product	pub	8	4	false
+1916	crates/forge-core/src/world/proc.rs	107	110	Invocation::cwd	product	pub	4	0	false
+1917	crates/forge-core/src/world/proc.rs	113	118	Invocation::env	product	pub	6	3	false
+1918	crates/forge-core/src/world/proc.rs	121	126	Invocation::env_remove	product	pub	6	2	false
+1919	crates/forge-core/src/world/proc.rs	129	132	Invocation::stdin	product	pub	4	0	false
+1920	crates/forge-core/src/world/proc.rs	135	138	Invocation::timeout	product	pub	4	4	false
+1921	crates/forge-core/src/world/proc.rs	141	144	Invocation::colour	product	pub	4	2	false
+1922	crates/forge-core/src/world/proc.rs	147	149	Invocation::program	product	pub	3	1	false
+1923	crates/forge-core/src/world/proc.rs	152	158	Invocation::display	product	pub	7	0	false
+1924	crates/forge-core/src/world/proc.rs	174	176	ExitStatus::success	product	pub	3	9	false
+1925	crates/forge-core/src/world/proc.rs	194	196	ProcOutput::stdout_text	product	pub	3	9	false
+1926	crates/forge-core/src/world/proc.rs	199	201	ProcOutput::stderr_text	product	pub	3	5	false
+1927	crates/forge-core/src/world/proc.rs	227	247	Capture::start	product		21	1	false
+1928	crates/forge-core/src/world/proc.rs	249	251	Capture::take	product		3	0	false
+1929	crates/forge-core/src/world/proc.rs	256	258	Proc::new	product	pub	3	1	false
+1930	crates/forge-core/src/world/proc.rs	261	265	Proc::kill_running	product	pub	5	1	false
+1931	crates/forge-core/src/world/proc.rs	267	295	Proc::command	product		29	4	false
+1932	crates/forge-core/src/world/proc.rs	297	299	Proc::spawn_error	product		3	2	false
+1933	crates/forge-core/src/world/proc.rs	303	314	Proc::spawn	product		12	3	false
+1934	crates/forge-core/src/world/proc.rs	317	395	Proc::run	product	pub	76	0	false
+1935	crates/forge-core/src/world/proc.rs	399	409	Proc::spawn_detached	product	pub	10	3	false
+1936	crates/forge-core/src/world/proc.rs	414	427	Proc::spawn_piped	product	pub	14	1	false
+1937	crates/forge-core/src/world/proc.rs	431	436	Proc::exec	product	pub	5	2	false
+1938	crates/forge-core/src/world/proc.rs	455	457	PipedChild::id	product	pub	3	5	false
+1939	crates/forge-core/src/world/proc.rs	460	462	PipedChild::take_stdin	product	pub	3	1	false
+1940	crates/forge-core/src/world/proc.rs	465	467	PipedChild::take_stdout	product	pub	3	1	false
+1941	crates/forge-core/src/world/proc.rs	470	472	PipedChild::take_stderr	product	pub	3	1	false
+1942	crates/forge-core/src/world/proc.rs	475	484	PipedChild::try_wait	product	pub	10	3	false
+1943	crates/forge-core/src/world/proc.rs	487	492	PipedChild::kill	product	pub	6	0	false
+1944	crates/forge-core/src/world/proc.rs	496	498	PipedChild::drop	product		3	0	false
+1945	crates/forge-core/src/world/proc.rs	502	506	kill_group	product	pub	5	1	false
+1946	crates/forge-core/src/world/proc.rs	509	513	end	product		5	2	false
+1947	crates/forge-core/src/world/proc.rs	516	532	wait	product		17	1	false
+1948	crates/forge-core/src/world/proc.rs	534	541	status_of	product		8	2	false
+1949	crates/forge-core/src/world/proc.rs	563	565	watch_groups	product	pub	3	1	false
+1950	crates/forge-core/src/world/proc.rs	569	579	Watcher::tell	product		11	20	false
+1951	crates/forge-core/src/world/proc.rs	583	601	Watcher::start	product		19	0	false
+1952	crates/forge-core/src/world/proc.rs	609	614	Watched::new	product		6	2	false
+1953	crates/forge-core/src/world/proc.rs	618	622	Watched::drop	product		5	0	false
+1954	crates/forge-core/src/world/proc.rs	627	643	reap	product	pub	17	1	false
+1955	crates/forge-core/src/yaml.rs	94	96	parse_strict	product	pub	3	15	false
+1956	crates/forge-core/src/yaml.rs	100	102	parse_lenient	product	pub	3	2	false
+1957	crates/forge-core/src/yaml.rs	118	160	top_list_items	product	pub	40	1	false
+1958	crates/forge-core/src/yaml.rs	162	184	parse	product		23	2	false
+1959	crates/forge-core/src/yaml.rs	186	191	tag_name	product		6	1	false
+1960	crates/forge-core/src/yaml.rs	194	231	Builder::event	product		38	1	false
+1961	crates/forge-core/src/yaml.rs	234	238	Builder::refuse	product		5	4	false
+1962	crates/forge-core/src/yaml.rs	241	245	Builder::anchor	product		5	1	false
+1963	crates/forge-core/src/yaml.rs	248	255	Builder::open	product		8	4	false
+1964	crates/forge-core/src/yaml.rs	257	264	Builder::check_anchor_and_tag	product		8	2	false
+1965	crates/forge-core/src/yaml.rs	267	291	Builder::attach	product		25	1	false
+1966	crates/forge-core/src/yaml.rs	295	304	resolve_plain	product	pub	10	1	false
+1967	crates/forge-core/src/yaml.rs	307	331	number	product		25	2	false
+1968	crates/forge-core/src/yaml.rs	333	348	is_core_float	product		16	1	false
+1969	crates/forge-core/src/yaml.rs	350	357	radix	product		8	1	false
+1970	crates/forge-core/src/yaml.rs	360	369	float	product		10	2	false

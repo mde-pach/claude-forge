@@ -1,0 +1,62 @@
+525|c{tests}[crates/forge-tests/src/session.rs]:fn wake\(s: &Session
+526|a:Work||e:one table of due-ness per enforcement kind (DR3) read by run_mode (crates/forge-check/src/run/jobs.rs:234); scripts/ci/architecture.py counts `fn \w+_job\(` that compute due-ness themselves in jobs.rs, target 0 (today files_job :209, keys_job :296)||C{product}[crates/forge-check/src/run/jobs.rs]:fn run_mode\(
+527|a:Line||c{product}[]:fn names_launcher\(|inputs\.text\.split
+528|a:Majors||e:scripts/ci/architecture.py criterion count_lines(r"pub fn holds\(&self", ["crates/forge-packs/src/model/tool_serve.rs"]) target 1 (today :35 PackageVersion::holds and :253 Majors::holds); PackageVersion keeps `#[serde(flatten)] majors: Majors`
+529|a:NamesCode||c{product}[crates/forge-sdk/src/ecosystem.rs]:fn (scope_prefix|is_testcontainers)\(
+530|c{product}[crates/forge-packs/src/source.rs]:ends_with\("\.ya?ml"\)|fn stem_of\(
+531|a:Within||c{product}[crates/forge-core/src/relpath.rs]:starts_with\(&format!\("\{\w+\}/"\)\)|as_bytes\(\)\.get\(\w+\.len\(\)\) ==
+532|a:FilePatterns||c{product}[crates/forge-core/src/glob.rs,crates/forge-packs/src/model/values.rs]:fn matches_patterns\(|let hit = \|rel: &str, polarity
+533|a:Matching||A
+534|a:Attendance||c{product}[crates/forge-app/src/hook/review.rs]:"sdk-cli"
+535|c{tests}[crates/forge-tests/src/fixtures.rs]:fn (pack_active|active_at_root)\(|let active = \|p: &Project\|
+536|c{product}[crates/forge-app/src/host]:is_claude_code_message|CLAUDE_CODE_MESSAGES
+537|A
+538|a:Named||c{product}[crates/forge-packs/src/load/cond.rs]:RoleName::parse\(name\)
+539|A
+540|a:Operation||c{product}[crates/forge-packs/src/model/items.rs]:fn served\(c: &Checker
+541|a:ScopePath||c{product}[crates/forge-model/src]:fn (judged|holds)\(&self, (path|catalogue)
+542|c{tests}[crates/forge-tests/src/release.rs]:starts_with\("launched"\)
+543|a:Candidates||c{product}[crates/forge-check/src/run/finish.rs]:Origin::InUnchangedFile\)
+544|a:RuleInUnit||c{product}[crates/forge-model/src/plan,crates/forge-check/src/run/plan.rs]:judge_at_run\(
+545|a:Trigger||c{product}[crates/forge-capabilities/src/triggers.rs]:fn trigger\(&self, call: &HookCall
+546|a:UnitRequest||c{product}[crates/forge-model/src/facts.rs]:fn (library|publishes)\(
+547|c{product}[crates/forge-core/src/keypath]:fn (truthy|key_true)\(
+548|a:VersionRange||c{product}[crates/forge-core/src/version.rs]:fn satisfies\(
+549|c{product}[crates/forge-guard/src/decider/package.rs]:starts_with\(\['\.', '/', '~'\]\)
+550|a:Call||c{product}[crates/forge-guard/src/line/call.rs]:fn subcommand\(w: &Word
+551|a:Accept||A
+552|a:PackId||c{product}[crates/forge-core/src/ids.rs]:fn named\(ids|starts_with\(&format!\("\{\w+\}/"\)
+553|a:Install||c{product}[crates/forge-guard/src/decider/package.rs]:has\(OptionClass::DryRun\)
+554|a:FileMode||c{product}[crates/forge-apply/src]:FileMode::Executable
+555|a:Consent||c{product}[crates/forge-app/src/writing.rs]:fn (propose|setup|proposal)\(
+556|c{product}[]:type_units\.is_empty\(\)
+557|d:a dependency-extras fact (`deps: {name: sqlalchemy, extras: [asyncio]}`, crates/forge-model/src/deps.rs reading extras from the ecosystem dependency sources); crates/forge-packs/src/load/checks.rs::files_action refuses a run.shell that greps manifests for a dependency (`git grep` over pyproject/requirements)||c{packs}[]:git grep -q --untracked -E
+558|c{tests}[crates/forge-tests/src/fixtures.rs]:fn (ty_rule_project|six_project)\(|ty's unresolved references block
+559|a:SelectorHere||A
+560|a:Scope||c{product}[crates/forge-app/src/hook/scope.rs]:fn keeps_state\(
+561|a:Scope||c{product}[crates/forge-app/src/hook/scope.rs]:fn (keeps_state|applied_project)\(
+562|e:.config/nextest.toml groups select by module path (`test(/^s06_tools::provisioning::/)`); scripts/ci counts `test\(/s\d\d_\(` spec-id regex filters in .config/nextest.toml, target 0||C{other}[]:s06_\(8
+563|a:Decision||c{product}[crates/forge-packs/src/model/project.rs]:pub enum Bind\b|enum Entry \{
+564|e:scripts/ci/architecture.py criterion count_lines(r"fn days_half_(even|up)\(", crates/forge-extensions/src/supply_chain/new_deps) target 0: one `days(secs)` in new_deps/mod.rs used by both messages (today mod.rs:189 and :199 round differently)||C{product}[]:fn days_half_(even|up)\(
+565|a:BaseTree||x:(b) crates/forge-extensions/clippy.toml (clippy reads a crate-local clippy.toml) disallowed-methods += std::fs::write, std::fs::create_dir_all, std::fs::copy: extensions receive the engine base tree (forge_check::base_tree, base_tree.rs:149) and write no trees; today tflint.rs:92/97/156, alembic/squawk.rs:60/75, condor.rs:221, whole.rs:116/119, openapi/specs.rs:148/150
+566|a:BaseFailure||A
+567|a:CallError||c{product}[crates/forge-services/src/error.rs]:^\s*(NotRunning|Timeout|Unreadable)(\(|,)
+568|a:WriteError||A
+569|a:NotInEffect||c{product}[crates/forge-model/src/plan.rs]:fn (not_in_effect|why_not_in|tools_run)\(
+570|a:Word||c{product}[crates/forge-guard/src/line/walk/word.rs]:fn (single_quoted|double_quoted|plain)\(&mut self\)
+571|a:SimpleCommand||c{product}[crates/forge-guard/src/line]:fn (touched|command_names_file)\(
+572|c{product}[crates/forge-app/src/host]:serde_json::from_slice\(input\)
+573|c{tests}[crates/forge-tests/src/fixtures.rs]:"workspaces":
+574|c{tests}[crates/forge-tests/src/fixtures.rs]:"workspaces":
+575|same
+576|a:Vars||c{product}[crates/forge-check/src/exec/files.rs]:\("file", f\)
+577|d:the shared test-data directory names live once as a role in packs/code (packs/code/roles/test-data-dirs.yaml) that each ecosystem.yaml `skip:` references (`skip: [@test-data-dirs, node_modules]`); crates/forge-packs/src/load/eco.rs resolves the reference||c{packs}[packs/code/roles]:skip: \[.*testdata, fixtures
+578|c{product}[crates/forge-app/src/pack/mod.rs]:fn decides\(&self, dir
+579|a:Report||c{product}[crates/forge-app/src/status.rs]:fn renders_a_report\(
+580|a:NoteSubject||c{product}[crates/forge-check/src/run/finish.rs]:\.about\(NoteSubject::Rule\(
+581|c{product}[crates/forge-app/src/host/wire.rs]:"systemMessage"
+582|a:Switch||c{docs}[spec/11-outputs-cli.md]:\b(on|off|1|0)\b.{0,30}(any other value|switch)
+583|a:Slot||c{product}[crates/forge-services/src/types/service/host.rs]:fn server\(&mut self, lang: &str\)
+584|a:SetupStep||A
+585|a:CaseLine||c{product}[crates/forge-app/src/pack/test.rs]:CaseLine \{ item
+586|a:PathComponent||c{product}[crates/forge-check/src/scratch.rs]:join\("calls"\)

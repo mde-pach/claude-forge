@@ -1,0 +1,116 @@
+{
+ "verdicts": [
+  {
+   "claim": "completeness: 286 sites in gaps/err-00.txt, each has one item",
+   "verdict": "confirmed",
+   "evidence": "python set compare of gaps/err-00.txt lines vs items[].item: 286/286, missing 0",
+   "why": "every site has a verdict (271 legit, 10 defaulted, 3 swallowed, 2 duplicate); each non-legit item maps to one of the 9 findings"
+  },
+  {
+   "claim": "DUP manifest that does not parse: source.rs:25, parts.rs:102, units.rs:270 drop it silently vs deps.rs:211 FactNote vs atoms.rs:192 Unparsable",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-model/src/roles/source.rs:25 `.parse(&files.text(file)?).ok()?`; roles/parts.rs:102 `n.format.parse(&t).ok()`; units.rs:270 `let Ok(value) = m.format.parse(&text) else { continue; }`; deps.rs:211 `Err(message) => self.notes.push(FactNote { file: path, message })`; eval/atoms.rs:192 `Err(e) => KeyFound::Unparsable(e)`",
+   "why": "same fallible read, three silent drops and two shown answers; no note reaches the role/unit/nearest answers"
+  },
+  {
+   "claim": "DR1 key paths kept as String and parsed at each use, failure handled differently, nothing refuses at load",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/values.rs:259 `pub struct KeyPath(String);` new() stores text; load/cond.rs:339 `at: KeyPath::new(k.at.clone())`; no forge_core::keypath use in forge-packs (grep empty); model/doc.rs:11 `KeyPath::parse(key).ok()?`; deps.rs:335 `Err(_) => Vec::new()`; forge-check exec/keys.rs:66 `Err(e) => return Done::skipped(Skip::DoesNotCompile(e))`; forge-core keypath.rs:164 `return Err(\"an empty segment\".into())`",
+   "why": "input tool..ruff parses to an empty segment error; condition silently false, keys enforcement skipped at run"
+  },
+  {
+   "claim": "ERR contains_any without values defaults to [] instead of being refused at load",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/keys.rs:447 `Requirement::ContainsAny(a.values.clone().unwrap_or_default())` vs :450 `ok_or_else(|| fail(\"satisfies needs of\"...))` and :458 `in-set needs set`; forge-check exec/keys/ops/requirements.rs:115 `values.iter().any(..)` then returns a Failing",
+   "why": "empty values: any() false for every entry, every checked file fails; spec 04 table says contains-any takes `values`"
+  },
+  {
+   "claim": "ERR unreadable HTTPS proxy setting turned into no proxy",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/world/http.rs:186 `let p = ureq::Proxy::new(self.proxy.as_deref()?).ok()?;` and :197 `b.build().ok()`; :144 proxy from env.https_proxy()",
+   "why": "Err is mapped to None with no message; agent then built with proxy None (:208-209)"
+  },
+  {
+   "claim": "DUP toml value of a json value: value_of None for any serialisation error; edit.rs skips silently, dialect.rs reports Unwritable",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-core/src/toml_doc.rs:25 `serde::Serialize::serialize(v, toml_edit::ser::ValueSerializer::new()).ok()` doc says 'None for null'; forge-apply setup/edit.rs:23 `if let Some(x) = forge_core::toml_doc::value_of(v) { t.insert(..) }`; forge-tools config/dialect.rs:205 `.ok_or_else(|| DialectError::Unwritable(..))`",
+   "why": "same None answered two ways: silent skip vs error"
+  },
+  {
+   "claim": "smell ERR ReadFile/Machine ports turn every read error into None",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-model/src/ports.rs:53 `std::fs::read(self.root.join(path)).ok()`; :178 same for read_local",
+   "why": "io error kind not inspected; EACCES equals NotFound"
+  },
+  {
+   "claim": "smell DR5 Manager add/sync/detail all optional: empty command quoted",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/command.rs:393-397 `pub detail: Option<String>, pub add: Option<String>, pub sync: Option<String>`; forge-guard decider/package.rs:169-172 `let add = m.add.as_deref().unwrap_or_default(); ... format!(\"`{sync}` installs the project itself\")`",
+   "why": "representable empty manager; bundled packs give add/sync"
+  },
+  {
+   "claim": "smell ERR fancy_regex runtime error is no match (values.rs:35)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/values.rs:35 `self.0.is_match(text).unwrap_or(false)`",
+   "why": "Err from backtrack limit is read as false; fail-open, as stated"
+  },
+  {
+   "claim": "smell ERR ephemeral launcher with no installed places names an empty place",
+   "verdict": "unsure",
+   "evidence": "crates/forge-guard/src/decider/ephemeral.rs:55 `places.first().map(..).unwrap_or_default()`",
+   "why": "not re-read beyond the line (1-in-3 smell sample satisfied by the three above); the line itself matches the claim"
+  },
+  {
+   "claim": "sampled 68 of 271 legit items (every 4th): all fine",
+   "verdict": "confirmed",
+   "evidence": "/private/tmp/claude-503/s/086674814698/scratchpad/inv/close/_c07v_sample.txt; e.g. ports.rs:59 identity mtime 0 fallback: memory.rs:130 trust also needs ctime/inode/size id equality; enforce.rs:31 None arm reports 'an ast-grep enforcement needs scope.language with a grammar'; items.rs:183 unparsable replaces target reported at :201",
+   "why": "each sampled default was unreachable, documented absence, a cache, or reported elsewhere"
+  },
+  {
+   "claim": "legit item facts.rs:252: 'documented: an unparsable candidate declares nothing'",
+   "verdict": "refuted",
+   "evidence": "crates/forge-model/src/facts.rs:252 `.filter_map(|source| Some((source, source.format.parse(text).ok()?)))`; forge-app hook/runtime/mod.rs:308-309 `let had = before.map(|b| facts.declared_in(within, &b)).unwrap_or_default(); Ok(facts.declared_in(within, &after).into_iter().filter(|d| !had.contains(d))...)`; forge-guard guard.rs:222 `if let (Some(g), false) = (adding, call.adds.is_empty())`",
+   "why": "documented at the function, but at its one caller an unparsable 'before' reads as no declarations, so every dependency of the fixed manifest counts as added and the package-add policy fires: a defaulted error (missed finding below)"
+  },
+  {
+   "claim": "legit items package.rs:170 and :221 (sync of a manager)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-guard/src/decider/package.rs:170 `m.sync.as_deref().unwrap_or(add)` (add = m.add.unwrap_or_default()) and :221 `m.sync.as_deref().or(m.add.as_deref()).unwrap_or_default()`",
+   "why": "both answer the same; the closer's DR5 smell covers the emptiness; the two copies are a within-file DUP (missed below)"
+  }
+ ],
+ "missed": [
+  {
+   "code": "ERR",
+   "family": "guard-commands",
+   "concept": "packages an edit adds to a dependency manifest",
+   "at": "crates/forge-model/src/facts.rs:252",
+   "others": [
+    "crates/forge-app/src/hook/runtime/mod.rs:301",
+    "crates/forge-app/src/hook/runtime/mod.rs:308",
+    "crates/forge-guard/src/guard.rs:222"
+   ],
+   "what": "declared_in answers 'declares nothing' for a manifest text that does not parse; manifest_adds diffs after against before, so an unparsable before makes every declared dependency of after an add, and an unparsable after hides real adds. read_to_string(..).ok() also turns an unreadable before into an absent file.",
+   "evidence": "facts.rs:252 `.filter_map(|source| Some((source, source.format.parse(text).ok()?)))`; runtime/mod.rs:308 `let had = before.map(|b| facts.declared_in(within, &b)).unwrap_or_default();`",
+   "severity": "defect",
+   "input": "pyproject.toml with a TOML syntax error and dependencies [\"requests\"]; the agent's Edit fixes only the syntax: adds = [requests], and a package-add policy asks/denies 'it adds requests' although nothing was added",
+   "verdict": "confirmed",
+   "gap": "G7"
+  },
+  {
+   "code": "DUP",
+   "family": "guard-commands",
+   "concept": "manager command that installs the project",
+   "at": "crates/forge-guard/src/decider/package.rs:170",
+   "others": [
+    "crates/forge-guard/src/decider/package.rs:221"
+   ],
+   "what": "The manager's sync command (sync, else add, else empty) is computed twice in the same file with two expressions.",
+   "evidence": "`let add = m.add.as_deref().unwrap_or_default(); let sync = m.sync.as_deref().unwrap_or(add);` vs `let sync = m.sync.as_deref().or(m.add.as_deref()).unwrap_or_default();`",
+   "severity": "drift",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G7"
+  }
+ ]
+}

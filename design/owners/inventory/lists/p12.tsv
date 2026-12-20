@@ -1,0 +1,255 @@
+id	file	line	end	label	role	vis	code_lines	in_callers	uncalled
+3131	crates/forge-packs/build.rs	21	58	main	product		33	0	false
+3132	crates/forge-packs/build.rs	61	68	as_json	product		8	1	false
+3133	crates/forge-packs/build.rs	71	90	walk	product		20	2	false
+3134	crates/forge-packs/src/catalog.rs	97	99	Catalog::load	product	pub	3	9	false
+3135	crates/forge-packs/src/catalog.rs	102	104	Catalog::warnings	product	pub	3	0	false
+3136	crates/forge-packs/src/catalog.rs	107	109	Catalog::ecosystems	product	pub	3	16	false
+3137	crates/forge-packs/src/catalog.rs	112	114	Catalog::data	product	pub	3	0	false
+3138	crates/forge-packs/src/catalog.rs	117	119	Catalog::engine	product	pub	3	6	false
+3139	crates/forge-packs/src/catalog.rs	122	124	Catalog::code_entry	product	pub	3	6	false
+3140	crates/forge-packs/src/catalog.rs	127	129	Catalog::code_entries	product	pub	3	1	false
+3141	crates/forge-packs/src/catalog.rs	133	159	Catalog::decidable	product	pub	27	4	false
+3142	crates/forge-packs/src/ids.rs	55	60	is_segment	product	pub(crate)	6	1	false
+3143	crates/forge-packs/src/ids.rs	70	77	$name::parse	product	pub	8	0	false
+3144	crates/forge-packs/src/ids.rs	80	82	$name::as_str	product	pub	3	0	false
+3145	crates/forge-packs/src/ids.rs	86	88	$name::fmt	product		3	0	false
+3146	crates/forge-packs/src/ids.rs	92	94	$name::as_ref	product		3	0	false
+3147	crates/forge-packs/src/ids.rs	98	100	$name::borrow	product		3	0	false
+3148	crates/forge-packs/src/ids.rs	172	180	Decidable::as_str	product	pub	9	0	false
+3149	crates/forge-packs/src/ids.rs	184	186	Decidable::fmt	product		3	0	false
+3150	crates/forge-packs/src/issues.rs	27	29	FileRef::new	product	pub(crate)	3	7	false
+3151	crates/forge-packs/src/issues.rs	32	34	FileRef::origin	product	pub	3	0	false
+3152	crates/forge-packs/src/issues.rs	37	39	FileRef::shown	product	pub	3	3	false
+3153	crates/forge-packs/src/issues.rs	43	45	FileRef::fmt	product		3	0	false
+3154	crates/forge-packs/src/issues.rs	73	79	Issue::fmt	product		7	0	false
+3155	crates/forge-packs/src/issues.rs	90	92	Issues::has_errors	product	pub	3	0	false
+3156	crates/forge-packs/src/issues.rs	95	97	Issues::is_empty	product	pub	3	0	false
+3157	crates/forge-packs/src/issues.rs	100	102	Issues::len	product	pub	3	0	false
+3158	crates/forge-packs/src/issues.rs	105	107	Issues::iter	product	pub	3	0	false
+3159	crates/forge-packs/src/issues.rs	110	112	Issues::errors	product	pub	3	2	false
+3160	crates/forge-packs/src/issues.rs	115	117	Issues::warnings	product	pub	3	0	false
+3161	crates/forge-packs/src/issues.rs	120	122	Issues::into_vec	product	pub	3	0	false
+3162	crates/forge-packs/src/issues.rs	124	132	Issues::push	product	pub(crate)	9	0	false
+3163	crates/forge-packs/src/issues.rs	134	136	Issues::error	product	pub(crate)	3	111	false
+3164	crates/forge-packs/src/issues.rs	138	140	Issues::warn	product	pub(crate)	3	1	false
+3165	crates/forge-packs/src/issues.rs	143	146	Issues::settle	product	pub(crate)	4	1	false
+3166	crates/forge-packs/src/issues.rs	150	158	Issues::fmt	product		9	0	false
+3167	crates/forge-packs/src/issues.rs	166	168	Issues::into_iter	product		3	0	false
+3168	crates/forge-packs/src/issues.rs	172	175	ptr	product	pub(crate)	4	74	false
+3169	crates/forge-packs/src/load/checks.rs	27	61	rule	product	pub(crate)	35	1	false
+3170	crates/forge-packs/src/load/checks.rs	64	81	one_per_kind	product		18	1	false
+3171	crates/forge-packs/src/load/checks.rs	84	105	files_agree	product		22	1	false
+3172	crates/forge-packs/src/load/checks.rs	108	125	companion	product		18	1	false
+3173	crates/forge-packs/src/load/checks.rs	128	136	ast_grep	product		9	1	false
+3174	crates/forge-packs/src/load/checks.rs	139	170	grep	product		32	1	false
+3175	crates/forge-packs/src/load/checks.rs	173	175	fields_named	product		3	1	false
+3176	crates/forge-packs/src/load/checks.rs	178	194	tool_settings	product		17	1	false
+3177	crates/forge-packs/src/load/checks.rs	196	205	leaf_paths	product		10	2	false
+3178	crates/forge-packs/src/load/checks.rs	209	224	keys_formats	product		16	1	false
+3179	crates/forge-packs/src/load/checks.rs	227	252	files_action	product		24	1	false
+3180	crates/forge-packs/src/load/checks.rs	256	287	served_ops	product		32	1	false
+3181	crates/forge-packs/src/load/checks.rs	290	295	branch_and_fix	product		6	1	false
+3182	crates/forge-packs/src/load/checks.rs	298	309	reports	product		12	1	false
+3183	crates/forge-packs/src/load/checks.rs	312	333	review	product		22	1	false
+3184	crates/forge-packs/src/load/checks.rs	337	352	tests	product		16	1	false
+3185	crates/forge-packs/src/load/checks.rs	357	378	unnamed_tools	product	pub(crate)	22	2	false
+3186	crates/forge-packs/src/load/checks.rs	381	387	unnamed_issue	product	pub(crate)	7	2	false
+3187	crates/forge-packs/src/load/code.rs	18	27	shape_error	product		10	1	false
+3188	crates/forge-packs/src/load/code.rs	30	45	code_entries	product	pub(super)	16	1	false
+3189	crates/forge-packs/src/load/code.rs	48	74	declare	product		27	1	false
+3190	crates/forge-packs/src/load/code.rs	77	93	check_compiled	product		17	1	false
+3191	crates/forge-packs/src/load/code.rs	96	108	check_code_entries	product	pub(super)	13	1	false
+3192	crates/forge-packs/src/load/code.rs	111	118	check_shape	product	pub(super)	8	2	false
+3193	crates/forge-packs/src/load/code.rs	121	138	check_key	product		18	1	false
+3194	crates/forge-packs/src/load/code.rs	141	153	properties_alone	product		13	1	false
+3195	crates/forge-packs/src/load/cond.rs	52	54	parse_name	product		3	0	true
+3196	crates/forge-packs/src/load/cond.rs	55	58	is_loaded	product		4	1	false
+3197	crates/forge-packs/src/load/cond.rs	78	90	Names::resolve	product	pub(crate)	13	0	false
+3198	crates/forge-packs/src/load/cond.rs	93	95	Names::at	product		3	0	false
+3199	crates/forge-packs/src/load/cond.rs	98	100	Names::all_at	product		3	1	false
+3200	crates/forge-packs/src/load/cond.rs	103	121	Names::resolve_all	product	pub(crate)	19	1	false
+3201	crates/forge-packs/src/load/cond.rs	134	136	At::sub	product		3	5	false
+3202	crates/forge-packs/src/load/cond.rs	139	147	plan	product	pub(crate)	7	2	false
+3203	crates/forge-packs/src/load/cond.rs	149	154	run	product	pub(crate)	6	1	false
+3204	crates/forge-packs/src/load/cond.rs	156	158	pattern	product		3	3	false
+3205	crates/forge-packs/src/load/cond.rs	161	163	optional_pattern	product		3	1	false
+3206	crates/forge-packs/src/load/cond.rs	165	172	range	product		8	1	false
+3207	crates/forge-packs/src/load/cond.rs	175	194	push	product		20	4	false
+3208	crates/forge-packs/src/load/cond.rs	198	243	node	product		46	4	false
+3209	crates/forge-packs/src/load/cond.rs	246	248	nodes	product		3	1	false
+3210	crates/forge-packs/src/load/cond.rs	251	255	add	product		5	3	false
+3211	crates/forge-packs/src/load/cond.rs	257	259	globs_at	product		3	3	false
+3212	crates/forge-packs/src/load/cond.rs	261	267	files_atom	product		7	1	false
+3213	crates/forge-packs/src/load/cond.rs	269	273	content_atom	product		5	1	false
+3214	crates/forge-packs/src/load/cond.rs	275	286	dep_atom	product		12	1	false
+3215	crates/forge-packs/src/load/cond.rs	289	307	fact_atom	product		19	1	false
+3216	crates/forge-packs/src/load/cond.rs	309	340	key_atom	product		32	1	false
+3217	crates/forge-packs/src/load/data.rs	24	46	read_data	product	pub(super)	23	1	false
+3218	crates/forge-packs/src/load/data.rs	49	62	read_file	product		14	1	false
+3219	crates/forge-packs/src/load/data.rs	65	83	check_data	product	pub(super)	18	1	false
+3220	crates/forge-packs/src/load/data.rs	86	92	check_related	product		7	1	false
+3221	crates/forge-packs/src/load/data.rs	96	109	check_schema	product		14	1	false
+3222	crates/forge-packs/src/load/eco.rs	31	39	read	product	pub(crate)	9	1	false
+3223	crates/forge-packs/src/load/eco.rs	54	62	FactSeen::see	product		9	1	false
+3224	crates/forge-packs/src/load/eco.rs	67	82	parsed	product		16	1	false
+3225	crates/forge-packs/src/load/eco.rs	96	116	Declared::file	product		21	0	false
+3226	crates/forge-packs/src/load/eco.rs	120	127	again	product		8	1	false
+3227	crates/forge-packs/src/load/eco.rs	129	146	names	product	pub(crate)	18	1	false
+3228	crates/forge-packs/src/load/eco.rs	149	157	see_signals	product		9	1	false
+3229	crates/forge-packs/src/load/eco.rs	160	172	check_fact_cycles	product		13	1	false
+3230	crates/forge-packs/src/load/eco.rs	175	187	machine_facts	product		13	1	false
+3231	crates/forge-packs/src/load/eco.rs	199	201	Ranked::of	product		3	3	false
+3232	crates/forge-packs/src/load/eco.rs	205	222	ranked	product		18	2	false
+3233	crates/forge-packs/src/load/eco.rs	225	240	per_ecosystem	product		15	1	false
+3234	crates/forge-packs/src/load/eco.rs	244	289	compile	product	pub(crate)	46	1	false
+3235	crates/forge-packs/src/load/eco.rs	293	298	valid	product		6	2	false
+3236	crates/forge-packs/src/load/eco.rs	301	303	each	product		3	1	false
+3237	crates/forge-packs/src/load/eco.rs	306	343	ecosystem	product		38	2	false
+3238	crates/forge-packs/src/load/eco.rs	346	359	signal	product		14	1	false
+3239	crates/forge-packs/src/load/eco.rs	362	390	dep_source	product		29	1	false
+3240	crates/forge-packs/src/load/eco.rs	393	398	lock	product		6	1	false
+3241	crates/forge-packs/src/load/eco.rs	402	415	env_entry	product		14	1	false
+3242	crates/forge-packs/src/load/eco.rs	418	428	check_managers	product		11	1	false
+3243	crates/forge-packs/src/load/eco.rs	431	436	library	product		6	1	false
+3244	crates/forge-packs/src/load/eco.rs	439	444	publish	product		6	1	false
+3245	crates/forge-packs/src/load/eco.rs	448	472	language	product		25	1	false
+3246	crates/forge-packs/src/load/found.rs	13	36	gather	product	pub(super)	24	0	false
+3247	crates/forge-packs/src/load/found.rs	40	48	winner	product		9	1	false
+3248	crates/forge-packs/src/load/found.rs	51	63	layer_owner	product		13	1	false
+3249	crates/forge-packs/src/load/found.rs	67	80	check_id_collisions	product	pub(super)	14	1	false
+3250	crates/forge-packs/src/load/globs.rs	10	15	split	product		6	3	false
+3251	crates/forge-packs/src/load/globs.rs	17	25	globs_in	product		9	2	false
+3252	crates/forge-packs/src/load/globs.rs	28	30	files	product	pub(crate)	3	5	false
+3253	crates/forge-packs/src/load/globs.rs	34	36	names	product	pub(crate)	3	1	false
+3254	crates/forge-packs/src/load/globs.rs	39	44	role_files	product	pub(crate)	6	1	false
+3255	crates/forge-packs/src/load/globs.rs	48	68	patterns	product	pub(crate)	21	1	false
+3256	crates/forge-packs/src/load/items.rs	56	92	compile	product	pub(crate)	37	1	false
+3257	crates/forge-packs/src/load/items.rs	100	102	RuleFile::replaces	product		3	0	false
+3258	crates/forge-packs/src/load/items.rs	106	108	PolicyFile::replaces	product		3	0	false
+3259	crates/forge-packs/src/load/items.rs	112	114	CapabilityFile::replaces	product		3	0	false
+3260	crates/forge-packs/src/load/items.rs	118	120	CatalogueFile::replaces	product		3	0	false
+3261	crates/forge-packs/src/load/items.rs	124	126	SetupFile::replaces	product		3	0	false
+3262	crates/forge-packs/src/load/items.rs	133	148	read	product		16	1	false
+3263	crates/forge-packs/src/load/items.rs	151	167	check_setup_refs	product		17	1	false
+3264	crates/forge-packs/src/load/items.rs	178	211	check_replaces	product		34	1	false
+3265	crates/forge-packs/src/load/items.rs	215	237	lint	product		23	1	false
+3266	crates/forge-packs/src/load/items.rs	239	247	patterns	product		9	0	false
+3267	crates/forge-packs/src/load/items/catalogue.rs	14	19	names_metavariable	product		6	1	false
+3268	crates/forge-packs/src/load/items/catalogue.rs	21	68	catalogue	product	pub(super)	48	1	false
+3269	crates/forge-packs/src/load/items/enforce.rs	22	57	ast_grep	product	pub(super)	36	0	false
+3270	crates/forge-packs/src/load/items/enforce.rs	61	108	grep	product	pub(super)	47	0	false
+3271	crates/forge-packs/src/load/items/enforce.rs	112	152	tool_check	product	pub(super)	41	1	false
+3272	crates/forge-packs/src/load/items/enforce.rs	155	188	keys	product	pub(super)	34	1	false
+3273	crates/forge-packs/src/load/items/enforce.rs	191	212	run_check	product	pub(super)	22	1	false
+3274	crates/forge-packs/src/load/items/enforce.rs	216	246	files_via	product		31	1	false
+3275	crates/forge-packs/src/load/items/policy.rs	16	60	policy	product	pub(super)	45	1	false
+3276	crates/forge-packs/src/load/items/policy.rs	63	71	asks	product		9	1	false
+3277	crates/forge-packs/src/load/items/policy.rs	74	98	controls	product		25	1	false
+3278	crates/forge-packs/src/load/items/policy.rs	101	112	guard	product		12	1	false
+3279	crates/forge-packs/src/load/items/policy.rs	115	131	decider	product		17	1	false
+3280	crates/forge-packs/src/load/items/policy.rs	134	142	sandbox_entry	product		9	1	false
+3281	crates/forge-packs/src/load/items/policy.rs	147	177	check_sandbox_keys	product	pub(super)	31	1	false
+3282	crates/forge-packs/src/load/items/rule.rs	14	41	action	product	pub(super)	28	2	false
+3283	crates/forge-packs/src/load/items/rule.rs	44	67	op	product	pub(super)	23	2	false
+3284	crates/forge-packs/src/load/items/rule.rs	71	119	rule	product	pub(super)	49	1	false
+3285	crates/forge-packs/src/load/items/rule.rs	122	131	scope	product		10	1	false
+3286	crates/forge-packs/src/load/items/rule.rs	134	149	enforcement	product		16	1	false
+3287	crates/forge-packs/src/load/items/rule.rs	152	163	stand_ins_stand_in	product		12	1	false
+3288	crates/forge-packs/src/load/items/rule.rs	166	169	fix	product		4	1	false
+3289	crates/forge-packs/src/load/items/rule.rs	173	184	literal_path	product		12	1	false
+3290	crates/forge-packs/src/load/items/rule.rs	186	229	rule_tests	product		44	1	false
+3291	crates/forge-packs/src/load/items/setup.rs	15	35	capability	product	pub(super)	21	1	false
+3292	crates/forge-packs/src/load/items/setup.rs	37	72	setup	product	pub(super)	36	1	false
+3293	crates/forge-packs/src/load/items/setup.rs	75	105	setup_action	product		31	1	false
+3294	crates/forge-packs/src/load/items/setup.rs	108	155	setup_step	product		48	1	false
+3295	crates/forge-packs/src/load/layout.rs	41	50	ItemKind::gathering	product	pub(crate)	10	2	false
+3296	crates/forge-packs/src/load/layout.rs	57	66	files_of	product		10	2	false
+3297	crates/forge-packs/src/load/layout.rs	69	81	ItemKind::of_dir	product		13	2	false
+3298	crates/forge-packs/src/load/layout.rs	104	106	PackDir::new	product		3	2	false
+3299	crates/forge-packs/src/load/layout.rs	109	111	PackDir::files	product	pub(crate)	3	0	false
+3300	crates/forge-packs/src/load/layout.rs	125	127	Layer::files	product	pub(crate)	3	0	false
+3301	crates/forge-packs/src/load/layout.rs	138	149	Layout::read	product	pub(crate)	12	1	false
+3302	crates/forge-packs/src/load/layout.rs	153	167	tools_in_their_packs	product		15	1	false
+3303	crates/forge-packs/src/load/layout.rs	169	181	split_project	product		13	1	false
+3304	crates/forge-packs/src/load/layout.rs	183	185	segment_ok	product		3	3	false
+3305	crates/forge-packs/src/load/layout.rs	187	189	stem_of	product		3	2	false
+3306	crates/forge-packs/src/load/layout.rs	192	207	read_layer	product		16	1	false
+3307	crates/forge-packs/src/load/layout.rs	210	226	layer_item	product		17	1	false
+3308	crates/forge-packs/src/load/layout.rs	231	258	place_setups	product		28	2	false
+3309	crates/forge-packs/src/load/layout.rs	261	263	hash	product	pub(crate)	3	2	false
+3310	crates/forge-packs/src/load/layout/tree.rs	20	22	PackDirs::is_graft	product		3	3	false
+3311	crates/forge-packs/src/load/layout/tree.rs	25	27	PackDirs::holds	product		3	0	false
+3312	crates/forge-packs/src/load/layout/tree.rs	30	32	PackDirs::graft_only	product		3	2	false
+3313	crates/forge-packs/src/load/layout/tree.rs	46	74	read_packs	product	pub(super)	29	1	false
+3314	crates/forge-packs/src/load/layout/tree.rs	77	95	pack_dirs	product		19	1	false
+3315	crates/forge-packs/src/load/layout/tree.rs	98	100	graft_message	product		3	2	false
+3316	crates/forge-packs/src/load/layout/tree.rs	105	124	Placing::place_file	product		20	1	false
+3317	crates/forge-packs/src/load/layout/tree.rs	127	131	Placing::once	product		5	2	false
+3318	crates/forge-packs/src/load/layout/tree.rs	134	143	Placing::own_file	product		10	1	false
+3319	crates/forge-packs/src/load/layout/tree.rs	147	159	Placing::reserved_file	product		13	1	false
+3320	crates/forge-packs/src/load/layout/tree.rs	162	180	Placing::place_item	product		18	1	false
+3321	crates/forge-packs/src/load/migrations.rs	26	40	uses	product		15	1	false
+3322	crates/forge-packs/src/load/migrations.rs	42	45	plan	product		3	1	false
+3323	crates/forge-packs/src/load/migrations.rs	47	49	range	product		3	1	false
+3324	crates/forge-packs/src/load/migrations.rs	52	111	of_tool	product		57	1	false
+3325	crates/forge-packs/src/load/migrations.rs	114	116	label	product		3	1	false
+3326	crates/forge-packs/src/load/migrations.rs	119	176	desugar	product	pub(crate)	58	1	false
+3327	crates/forge-packs/src/load/mod.rs	53	60	Found::provenance	product	pub(crate)	8	8	false
+3328	crates/forge-packs/src/load/mod.rs	95	107	check_ast_grep	product		13	1	false
+3329	crates/forge-packs/src/load/mod.rs	111	145	Ctx::code_ref	product	pub(crate)	35	7	false
+3330	crates/forge-packs/src/load/mod.rs	148	154	Ctx::builtin	product	pub(crate)	7	0	false
+3331	crates/forge-packs/src/load/mod.rs	157	159	Ctx::resolve	product	pub(crate)	3	0	false
+3332	crates/forge-packs/src/load/mod.rs	162	166	Ctx::data_name	product	pub(crate)	5	3	false
+3333	crates/forge-packs/src/load/mod.rs	169	180	Ctx::data_entry	product	pub(crate)	12	2	false
+3334	crates/forge-packs/src/load/mod.rs	183	191	Ctx::plan	product	pub(crate)	9	5	false
+3335	crates/forge-packs/src/load/mod.rs	194	202	Ctx::run	product	pub(crate)	9	0	false
+3336	crates/forge-packs/src/load/mod.rs	205	322	load	product	pub(crate)	108	1	false
+3337	crates/forge-packs/src/load/mod.rs	325	342	check_host_pairs	product		18	1	false
+3338	crates/forge-packs/src/load/mod.rs	345	371	find_cycle	product	pub(crate)	27	4	false
+3339	crates/forge-packs/src/load/packs.rs	17	24	composes	product	pub(super)	8	1	false
+3340	crates/forge-packs/src/load/packs.rs	27	40	compile_packs	product	pub(super)	14	1	false
+3341	crates/forge-packs/src/load/packs.rs	43	50	link_children	product	pub(super)	8	1	false
+3342	crates/forge-packs/src/load/packs.rs	53	55	root_of	product		3	1	false
+3343	crates/forge-packs/src/load/packs.rs	58	68	check_lineage	product		11	1	false
+3344	crates/forge-packs/src/load/packs.rs	71	121	compile_pack	product		51	1	false
+3345	crates/forge-packs/src/load/packs.rs	124	148	check_whens	product		25	1	false
+3346	crates/forge-packs/src/load/support.rs	17	69	compile_roles	product	pub(crate)	52	1	false
+3347	crates/forge-packs/src/load/support.rs	73	100	compile_commands	product	pub(crate)	28	1	false
+3348	crates/forge-packs/src/load/support/tool.rs	30	40	compile_tools	product	pub(crate)	10	1	false
+3349	crates/forge-packs/src/load/support/tool.rs	43	56	check_providers	product		14	1	false
+3350	crates/forge-packs/src/load/support/tool.rs	59	75	read_tool	product		15	1	false
+3351	crates/forge-packs/src/load/support/tool.rs	79	89	project_sections	product		11	1	false
+3352	crates/forge-packs/src/load/support/tool.rs	92	175	tool	product		83	1	false
+3353	crates/forge-packs/src/load/support/tool.rs	179	219	check_served	product		41	1	false
+3354	crates/forge-packs/src/load/support/tool.rs	222	246	source	product		25	1	false
+3355	crates/forge-packs/src/load/support/tool.rs	249	260	substitute	product		12	1	false
+3356	crates/forge-packs/src/load/support/tool.rs	263	275	usage	product		13	1	false
+3357	crates/forge-packs/src/load/support/tool.rs	278	295	codes	product		18	1	false
+3358	crates/forge-packs/src/load/support/tool.rs	298	328	reader	product		31	1	false
+3359	crates/forge-packs/src/load/support/tool.rs	330	350	compile_provision	product		21	2	false
+3360	crates/forge-packs/src/load/support/versions.rs	15	25	version	product	pub(super)	11	5	false
+3361	crates/forge-packs/src/load/support/versions.rs	29	53	operations	product	pub(super)	25	1	false
+3362	crates/forge-packs/src/load/support/versions.rs	57	74	versions	product	pub(super)	18	1	false
+3363	crates/forge-packs/src/load/support/versions.rs	77	110	version_span	product		34	1	false
+3364	crates/forge-packs/src/load/support/versions.rs	118	157	check_ranges	product		40	1	false
+3365	crates/forge-packs/src/load/support/versions.rs	161	174	check_templates	product	pub(super)	14	1	false
+3366	crates/forge-packs/src/load/support/versions.rs	178	211	template_problems	product		33	1	false
+3367	crates/forge-packs/src/load/support/versions.rs	214	228	declares	product		14	2	false
+3609	crates/forge-packs/src/schemas.rs	12	21	schemas	product	pub	10	2	false
+3610	crates/forge-packs/src/source.rs	35	40	Content::as_bytes	product	pub	6	0	false
+3611	crates/forge-packs/src/source.rs	61	63	FileTree::yaml_files	product	pub(crate)	3	1	false
+3612	crates/forge-packs/src/source.rs	67	76	FileTree::bundled	product	pub	10	3	false
+3613	crates/forge-packs/src/source.rs	79	81	FileTree::empty	product	pub	3	3	false
+3614	crates/forge-packs/src/source.rs	85	98	FileTree::project	product	pub	14	1	false
+3615	crates/forge-packs/src/source.rs	102	110	FileTree::packs_dir	product	pub	9	1	false
+3616	crates/forge-packs/src/source.rs	114	123	FileTree::project_from_files	product	pub	10	3	false
+3617	crates/forge-packs/src/source.rs	126	128	FileTree::origin	product	pub	3	0	false
+3618	crates/forge-packs/src/source.rs	131	133	FileTree::is_empty	product	pub	3	0	false
+3619	crates/forge-packs/src/source.rs	136	138	FileTree::get	product	pub	3	0	false
+3620	crates/forge-packs/src/source.rs	140	142	FileTree::files	product	pub(crate)	3	0	false
+3621	crates/forge-packs/src/source.rs	169	171	Inputs::bundled_only	product	pub	3	4	false
+3622	crates/forge-packs/src/source.rs	174	180	Inputs::with_project	product	pub	7	4	false
+3623	crates/forge-packs/src/source.rs	183	185	Inputs::trusting_bundled	product	pub	3	3	false
+3624	crates/forge-packs/src/source.rs	191	200	FileRef::read	product	pub	10	0	false
+3625	crates/forge-packs/src/source.rs	203	220	read_dir	product		18	3	false

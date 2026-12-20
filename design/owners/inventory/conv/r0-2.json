@@ -1,0 +1,633 @@
+{
+  "modality": "standard-library shapes: std::fs, Path/PathBuf manipulation, split/trim/strip_prefix on paths and keys, format! building paths or keys, Duration literals, process spawns, serde_json/toml parsing outside their owners",
+  "candidates": [
+    {
+      "concept": "unit holding a path",
+      "implementations": [
+        "crates/forge-model/src/units.rs:119 Units::of_path — owner (deepest unit strictly above the path; a path equal to a unit dir goes to its parent)",
+        "crates/forge-model/src/units.rs:133 Units::owning — owner of 'unit of a directory' (exact dir match else ROOT)",
+        "crates/forge-check/src/exec/mod.rs:292 SharedRun::owner — copy, same_as Units::of_path (includes path == unit dir)",
+        "crates/forge-tools/src/launch.rs:172 Launches::unit_of — copy, same_as Units::of_path (includes path == unit dir)",
+        "crates/forge-app/src/exec.rs:80 make — delegate to Units::owning used where Units::of_path is meant",
+        "crates/forge-app/src/catalogue.rs:47 — delegate with a trick: of_path(&format!(\"{dir}/\")) to work around of_path's exclusion of the dir itself"
+      ],
+      "what": "DUP + DIFFERENCE + defect. Four answers to 'which unit holds this repository path'. Units::of_path('pkg') gives ROOT while Launches::unit_of('pkg') and SharedRun::owner give 'pkg'. In forge exec (app/exec.rs) the launch is made with units.owning(rel), an exact-directory match: from cwd <repo>/pkg/src where pkg is a unit, make() resolves the tool in the ROOT unit (spec 06.102 says the unit of the working directory) and stores the launch under key 'tool ' (root), while the next call looks it up with kept.unit_of('pkg/src') = 'pkg', misses, and plans again every call. Input: unit pkg, cwd pkg/src, any launched tool.",
+      "severity": "defect"
+    },
+    {
+      "concept": "whether a repository path is in a directory",
+      "implementations": [
+        "crates/forge-app/src/hook/cache.rs:50 Placed::covers — copy (\"\" = all, path == d counts)",
+        "crates/forge-check/src/exec/mod.rs:293 — copy (closure under)",
+        "crates/forge-check/src/exec/keys/tree.rs:97 Tree::in_unit — copy (path == dir does not count)",
+        "crates/forge-check/src/run/steps.rs:153 share_runs under — copy (strictly below)",
+        "crates/forge-tools/src/served.rs:153 under — copy",
+        "crates/forge-tools/src/launch.rs:175 — copy",
+        "crates/forge-model/src/roles/parts.rs:109 below_selected — copy",
+        "crates/forge-model/src/units.rs:192 inside_member — copy",
+        "crates/forge-apply/src/setup/propose.rs:324 — copy",
+        "crates/forge-extensions/src/python/condor.rs:212 skipped — copy (\"\" matches nothing)",
+        "crates/forge-extensions/src/support/mod.rs:191 skipped — copy (\"\" matches nothing)",
+        "crates/forge-guard/src/decider/discard.rs:~56 'path is spec or below it (\"\" is everything)' — copy",
+        "crates/forge-core/src/ids.rs:253 PackId::is_within — owner for pack ids only; no owner for repository paths in forge-core::relpath"
+      ],
+      "what": "DUP: no owner in forge-core::relpath; at least 12 inline `d.is_empty() || p == d || p.starts_with(&format!(\"{d}/\"))` decisions with three different contracts: \"\" means everything in most, nothing in condor.rs/support/mod.rs (skip dir \"\" never skips), and path == dir counts in some but not keys/tree.rs. Drift: nothing keeps them aligned.",
+      "severity": "drift"
+    },
+    {
+      "concept": "path relative to its unit",
+      "implementations": [
+        "crates/forge-check/src/exec/mod.rs:180 UnitData::relative — owner (absolute kept; outside the unit kept as is)",
+        "crates/forge-check/src/exec/files.rs:52 Tree::rel_of — copy, same_as UnitData::relative (None outside, None for absolute)",
+        "crates/forge-sdk/src/action.rs:170 Change::in_unit rel — copy, same_as UnitData::relative",
+        "crates/forge-check/src/run/jobs.rs:275 matches_patterns — copy",
+        "crates/forge-check/src/exec/action/once.rs:39 in_sub — copy (relative to the each:dir sub)",
+        "crates/forge-app/src/hook/runtime/mod.rs:307 manifest_adds within — copy via raw string strip_prefix(unit.dir()) then trim '/'",
+        "crates/forge-model/src/units.rs:190 below — copy",
+        "crates/forge-check/src/run/steps.rs:203 below — copy"
+      ],
+      "what": "DUP: the unit-relative form of a repository path is decided in 8 places; contracts differ for paths outside the unit (kept vs None) and for absolute paths. hook/runtime/mod.rs:307 strips the unit dir as a plain string prefix (would turn 'ab/x' into 'b/x' for unit 'a' if of_path ever returned a non-ancestor); safe today only because of_path is called just before.",
+      "severity": "drift"
+    },
+    {
+      "concept": "repository path of an absolute path",
+      "implementations": [
+        "crates/forge-core/src/relpath.rs:7 relative_to — owner (lexically normalised, None when not UTF-8)",
+        "crates/forge-app/src/exec.rs:51 — copy (to_string_lossy, no normalisation, unwrap_or_default: outside → root)",
+        "crates/forge-app/src/capability.rs:20 reach_dir — copy (canonicalised, replace('\\\\','/'))",
+        "crates/forge-app/src/pipeline.rs:137 hooks_dir — copy",
+        "crates/forge-check/src/exec/action.rs:183 repo_path — copy",
+        "crates/forge-guard/src/permission.rs:161 — copy",
+        "crates/forge-guard/src/decider/discard.rs:49 — copy",
+        "crates/forge-tools/src/served.rs:35 in_repo and :84 kept — copy (with its own normaliser)",
+        "crates/forge-capabilities/src/digest.rs:92 — copy",
+        "crates/forge-ecosystems/src/python/types.rs:397 — copy (canonicalised)",
+        "crates/forge-ecosystems/src/typescript/types.rs:316 — copy (canonicalised)",
+        "crates/forge-ecosystems/src/python/environment.rs:54 — copy"
+      ],
+      "what": "DUP: forge-core owns it but 11 sites re-decide it with strip_prefix + to_string_lossy/display. Differences: non-UTF-8 path → U+FFFD text in the copies vs None in the owner; '..' segments not normalised in exec.rs/discard; exec.rs turns a cwd outside the root into \"\" (the root unit) instead of 'outside'.",
+      "severity": "drift"
+    },
+    {
+      "concept": "lexical normalisation of a path",
+      "implementations": [
+        "crates/forge-core/src/relpath.rs:50 normalize_lexically — owner ('..' above root kept as '../x' when relative, dropped at '/')",
+        "crates/forge-tools/src/served.rs:138 normal — copy, same_as normalize_lexically"
+      ],
+      "what": "DUP + DIFFERENCE: served.rs `normal` pops on '..' unconditionally: normal('../x') = 'x' while normalize_lexically('../x') = '../x'; normal('a/../../b') = 'b' vs '../b'. A served operation given a path argument climbing out of cwd would be asked about the wrong file.",
+      "severity": "defect"
+    },
+    {
+      "concept": "directory of a repository path",
+      "implementations": [
+        "crates/forge-core/src/relpath.rs:69 dir_of — owner (trailing '/' trimmed first)",
+        "crates/forge-check/src/catalogue.rs:67 dir_of — copy, pub (no trailing-slash trim); re-exported to forge-app catalogue.rs, pack/catalogue.rs, hook/runtime/catalogues.rs",
+        "crates/forge-model/src/files.rs:231 dirname — copy",
+        "crates/forge-tools/src/config/mod.rs:45 parent — copy",
+        "crates/forge-check/src/exec/action/tool.rs:111 — inline copy",
+        "crates/forge-apply/src/desired/tools.rs:109 — inline copy",
+        "crates/forge-apply/src/setup/propose.rs:117 — inline copy (with trailing '/')",
+        "crates/forge-check/src/exec/keys/tree.rs:152 — inline copy"
+      ],
+      "what": "DUP + DIFFERENCE: check::catalogue::dir_of('a/b/') = 'a/b' while relpath::dir_of('a/b/') = 'a'. Seven re-implementations of the owner, one of them public API of forge-check used by forge-app.",
+      "severity": "drift"
+    },
+    {
+      "concept": "directories at and above a directory",
+      "implementations": [
+        "crates/forge-core/src/relpath.rs:74 ancestors — owner (dir itself first, then up, \"\" last)",
+        "crates/forge-model/src/units.rs:242 ancestors — copy (dir itself excluded)",
+        "crates/forge-app/src/servers.rs:335 up — copy",
+        "crates/forge-check/src/exec/files/forbidden.rs:161 ancestors — copy (shallowest first, self and \"\" excluded)",
+        "crates/forge-check/src/exec/keys/tree.rs:142 enclosing_document loop — copy",
+        "crates/forge-app/src/apply/tour.rs:40 with_parents — copy of PackId::ancestors (crates/forge-core/src/ids.rs:248) on pack id strings"
+      ],
+      "what": "DUP: five hand-rolled walks up a '/'-separated path beside the owner, each with its own inclusion/order contract; apply/tour.rs re-derives pack ancestry from strings instead of PackId::ancestors.",
+      "severity": "drift"
+    },
+    {
+      "concept": "last segment of a pack or item id",
+      "implementations": [
+        "crates/forge-core/src/ids.rs:203 last / stem — owner",
+        "crates/forge-app/src/hook/decide/norms.rs:10 shown — copy on &str",
+        "crates/forge-app/src/report/text.rs:176 — copy",
+        "crates/forge-cli/src/tour.rs:473 and :494 — copy",
+        "crates/forge-app/src/apply/tour.rs:158 — copy",
+        "crates/forge-app/src/apply/tour.rs:35 pack_of — copy of RuleId::pack as String"
+      ],
+      "what": "DUP: ids are typed with last()/pack(), but callers carry them as &str/String and re-split on '/'.",
+      "severity": "smell"
+    },
+    {
+      "concept": "whether an id is a pack or inside it",
+      "implementations": [
+        "crates/forge-core/src/ids.rs:253 PackId::is_within — owner",
+        "crates/forge-app/src/pack/test.rs:42 named — copy",
+        "crates/forge-app/src/report/mod.rs:387 and :466 about — copy",
+        "crates/forge-packs/src/load/checks.rs:363 of_pack — copy"
+      ],
+      "what": "DUP: string prefix tests `id.starts_with(&format!(\"{n}/\"))` re-decide pack containment.",
+      "severity": "smell"
+    },
+    {
+      "concept": "first executable on the search path",
+      "implementations": [
+        "crates/forge-core/src/world/env.rs:128 Env::find_executable — owner",
+        "crates/forge-app/src/exec.rs:112 on_path — copy (with launcher filter)",
+        "crates/forge-app/src/apply/ask.rs:40 — copy (is_file, not executable)",
+        "crates/forge-tools/src/resolve.rs:436 on_path via SearchPath::find — delegate to the tool search path"
+      ],
+      "what": "DUP + DIFFERENCE: apply/ask.rs finds `claude` with is_file(): a non-executable file named claude earlier on PATH is chosen, run, fails, and Forge reports 'Claude Code not found' although an executable claude follows.",
+      "severity": "defect"
+    },
+    {
+      "concept": "search path without Forge's launchers",
+      "implementations": [
+        "crates/forge-app/src/wiring.rs:300 — copy",
+        "crates/forge-app/src/exec.rs:113 on_path — copy"
+      ],
+      "what": "DUP: `path_dirs().filter(|d| !d.starts_with(launch_root()))` decided twice in forge-app; no owner.",
+      "severity": "drift"
+    },
+    {
+      "concept": "whether a path is an executable file",
+      "implementations": [
+        "crates/forge-core/src/fs.rs:58 is_executable — owner",
+        "crates/forge-app/src/exec.rs:123 is_executable — copy, same_as forge_core::fs::is_executable",
+        "crates/forge-guard/src/context.rs:30 Surroundings::is_executable default — copy, same_as forge_core::fs::is_executable"
+      ],
+      "what": "DUP: identical 0o111 metadata test written three times (LIT 0o111 twice outside core).",
+      "severity": "drift"
+    },
+    {
+      "concept": "shell quoting of a word",
+      "implementations": [
+        "crates/forge-core/src/shell.rs:4 quote — owner (safe set @%+=:,./_-)",
+        "crates/forge-app/src/servers.rs:441 shell_word — copy (safe set without '%')",
+        "crates/forge-app/src/exec.rs:93 quoted — copy (always quotes)",
+        "crates/forge-app/src/activate.rs:171 quoted — copy (always quotes)",
+        "crates/forge-guard/src/line/mod.rs:150 Line::text_from — partial copy (wraps in '' without escaping inner quotes)",
+        "crates/forge-app/src/host/hooks.rs:130 wrapper — local escaping of JSON inside sh -c"
+      ],
+      "what": "DUP + DIFFERENCE: '50%' is left bare by shell::quote and quoted by servers::shell_word; guard text_from shows \"a b'c\" as 'a b'c' (unbalanced). Four writers of single-quote escaping.",
+      "severity": "drift"
+    },
+    {
+      "concept": "launcher script of a command",
+      "implementations": [
+        "crates/forge-app/src/exec.rs:92 write_launchers — copy (own quoting, atomic write, 0o755)",
+        "crates/forge-check/src/exec/shell.rs:242 launcher — copy (shell::join, fs::write then chmod, non-atomic)",
+        "crates/forge-tools/src/provision.rs:589 install launch script — copy (shell::quote per word, fs::write then chmod)"
+      ],
+      "what": "DUP: three writers of '#!/bin/sh\\nexec <quoted argv> \"$@\"' with 0o755 (LIT), two non-atomic (a concurrent reader can exec a half-written script).",
+      "severity": "drift"
+    },
+    {
+      "concept": "file identity (whether a file changed since it was read)",
+      "implementations": [
+        "crates/forge-model/src/ports.rs:56 WorkTree::identity — owner of repository file identity (len, mtime ns, ctime ns, inode, mode)",
+        "crates/forge-tools/src/versions.rs:26 Identity::of — copy (path, size, mtime seconds of link and target)",
+        "crates/forge-tools/src/launch.rs:126 identities — copy (size, mtime.nsec)",
+        "crates/forge-app/src/environments.rs:299 inputs id — copy (size:mtime seconds)",
+        "crates/forge-ecosystems/src/python/reach.rs:15 stamp — copy (len, SystemTime)",
+        "crates/forge-app/src/hook/runtime/effects.rs:100 modified — local (mtime as Duration for sweeps)"
+      ],
+      "what": "DUP + DIFFERENCE: five definitions of 'same file as before'. versions.rs and environments.rs use whole-second mtimes: an executable or an ask input rewritten within the same second with the same size keeps its cached version/answer (forge-model's identity, with ns and ctime, would see the change). Input: `uv` replaced by a same-size build within one second.",
+      "severity": "defect"
+    },
+    {
+      "concept": "atomic write of a file",
+      "implementations": [
+        "crates/forge-core/src/fs.rs:29 write_atomic / write_atomic_mode — owner",
+        "crates/forge-model/src/ports.rs:109 MemoryFile::keep — copy (aside file '.memory.<pid>' + rename, no fsync, no mode)",
+        "crates/forge-app/src/forge_yaml.rs:138 record — non-atomic fs::write of forge.yaml / the personal file",
+        "crates/forge-app/src/hook/runtime/types.rs:160 Copies::write — non-atomic",
+        "crates/forge-tools/src/served.rs:130 formatting — non-atomic fs::write of repository files",
+        "crates/forge-check/src/exec/action.rs:238 restore — non-atomic, error dropped",
+        "crates/forge-app/src/pack/install.rs:46 and :159 — non-atomic (.git/info/exclude, install marker)"
+      ],
+      "what": "DUP: forge-model re-implements the atomic write (forge-model may use forge-core). The repository files Forge writes itself (forge.yaml decisions, served formatting, restored files) go through plain fs::write, so a reader (another hook, the agent's editor) can see a truncated file.",
+      "severity": "drift"
+    },
+    {
+      "concept": "private state directory and file modes",
+      "implementations": [
+        "crates/forge-app/src/hook/store.rs:129 PRIVATE_DIR/PRIVATE_FILE, private_dir, write_json — owner for session state",
+        "crates/forge-capabilities/src/store.rs:20 DIR_MODE/FILE_MODE and write — copy",
+        "crates/forge-capabilities/src/log.rs:17 FILE_MODE — copy",
+        "crates/forge-app/src/hook/snapshot.rs:100 — delegate (private_dir)"
+      ],
+      "what": "DUP + LIT: 0o700/0o600 and the create-dir-then-chmod sequence are decided in two crates; spec 09.104/05.40 privacy depends on both staying equal. No owner in forge-core::fs (it only has Mode::Set).",
+      "severity": "drift"
+    },
+    {
+      "concept": "exclusive lock file",
+      "implementations": [
+        "crates/forge-core/src/release.rs:41 lock_file — owner (create dir, open without truncate)",
+        "crates/forge-app/src/hook/store.rs:182 SessionStore::lock — copy",
+        "crates/forge-services/src/lock.rs:19 StartLock::take — copy (with a wait loop)",
+        "crates/forge-tools/src/provision.rs:423 remember — copy via File::create (truncates; failure swallowed)",
+        "crates/forge-app/src/pack/install.rs:131 install — in-process Mutex only"
+      ],
+      "what": "DUP + defect: four lock-file openings. pack/install.rs serialises test-project installs with an in-process mutex only: two `forge pack test` processes installing the same manifests both see no marker, and one runs remove_dir_all(project) while the other installs into it. provision.rs:423 returns silently when the lock cannot be taken, so the failure memory is not written (ERR).",
+      "severity": "defect"
+    },
+    {
+      "concept": "state root layout",
+      "implementations": [
+        "crates/forge-core/src/world/home.rs:236 Home (repo_state_dir, machine_record, plan_cache_dir, session_dir, …) — owner",
+        "crates/forge-app/src/exec.rs:44 '<repo>/launch.json' — copy outside Home",
+        "crates/forge-app/src/activate.rs:109 '<repo>/activation.json' — copy outside Home",
+        "crates/forge-app/src/exec.rs:68 '<plan>/project.json' — copy of PlanCache's file name",
+        "crates/forge-tools/src/provision.rs:408 '<repo>/tools/failures.json' and '.failures.lock' — copy outside Home",
+        "crates/forge-check/src/run.rs:205 '<repo>/rules' — copy outside Home",
+        "crates/forge-check/src/scratch.rs:16 '<repo>/runs/<id>' — copy outside Home",
+        "crates/forge-app/src/remove.rs:40 '<state>/*/record.toml' — copy of Home::machine_record's name",
+        "crates/forge-app/src/hook/store.rs:168 bases/mirror/bash/lock — copy (session store layout)",
+        "crates/forge-app/src/hook/cache.rs:406 PlanCache::in_dir '<level>.json' with level as &str ('project'/'user')",
+        "crates/forge-tools/src/versions.rs:18 'tool-versions.json' — copy under facts_dir",
+        "crates/forge-core/src/world/git.rs:57 'git-exe' — copy under facts_dir"
+      ],
+      "what": "DUP: home.rs says spec 12's layout is laid out there, but at least 11 file and directory names of the state root are joined elsewhere. remove.rs re-derives the machine record name 'record.toml' by listing the state root instead of Home::machine_record.",
+      "severity": "drift"
+    },
+    {
+      "concept": "plan cache file format",
+      "implementations": [
+        "crates/forge-app/src/hook/cache.rs:406 PlanCache (in_dir, fresh, SessionPlan) — owner",
+        "crates/forge-app/src/exec.rs:67 plan_key — copy: reads '<plan>/project.json' as untyped serde_json::Value and takes .key"
+      ],
+      "what": "DR9 + DUP: a second reader of the session plan's on-disk format (one reader per on-disk format). A rename of the level file or the key field silently gives \"\" and every exec/activate re-plans.",
+      "severity": "drift"
+    },
+    {
+      "concept": "record files of a level",
+      "implementations": [
+        "crates/forge-apply/src/place.rs:196 Bases::shared_record / machine_record — owner",
+        "crates/forge-app/src/hook/scope.rs:116 and :124 — copy (root.join(SHARED_RECORD), claude.join(USER_RECORD))",
+        "crates/forge-app/src/hook/runtime/mod.rs:470 internal — copy",
+        "crates/forge-app/src/hook/runtime/planning.rs:170 — copy (config.join(USER_RECORD))",
+        "crates/forge-app/src/hook/cache.rs:367 fingerprint — copy",
+        "crates/forge-launcher/src/pin.rs:13 LOCK_FILE = \"forge.lock\" — copy of SHARED_RECORD"
+      ],
+      "what": "DUP: where each level's record lives is re-joined in five places outside Bases; hook/scope.rs decides 'applied' from the record file's existence alone (DR9: a file's existence never carries meaning by itself).",
+      "severity": "drift"
+    },
+    {
+      "concept": "the shared record's Forge pin",
+      "implementations": [
+        "crates/forge-apply/src/record.rs:378 read_store (toml::from_str of Wire) — owner of the record format",
+        "crates/forge-launcher/src/pin.rs:89 read_pin / pin_value — copy: hand-written line reader of `forge = \"<v>\"`"
+      ],
+      "what": "DR9 + DUP: a second reader of forge.lock's format, justified in the module doc as 'deliberately not forge-apply's record reader'. DIFFERENCE: `forge = '''1.2.3'''` (a TOML literal string) or a record whose `forge` key is not the first key is read by forge-apply and refused by the launcher (NoPin / empty version); the first-key order is kept only by Record::render's field order; nothing tests the two readers against each other.",
+      "severity": "drift"
+    },
+    {
+      "concept": "project root of a directory",
+      "implementations": [
+        "crates/forge-app/src/hook/scope.rs:95 nearest — owner for hooks (nearest forge.lock, else forge.yaml, under git top)",
+        "crates/forge-app/src/project.rs:52 repository — copy for commands (git toplevel)",
+        "crates/forge-launcher/src/pin.rs:74 find_lock — copy (nearest forge.lock, stops at a .git entry)",
+        "crates/forge-guard/src/decider/ephemeral.rs:118 — local (.git entry as a repository boundary)"
+      ],
+      "what": "DUP + DIFFERENCE: in a monorepo with forge.yaml in sub/, hooks run with root sub/ while `forge exec` and `forge activate` (project::repository) use the git toplevel, so their state (RepoId, launch.json, activation.json, plan_key) is keyed by a different repository id than the hooks' plan cache: plan_key always misses.",
+      "severity": "defect"
+    },
+    {
+      "concept": "directories never a project's own",
+      "implementations": [
+        "crates/forge-model/src/files.rs:15 NEVER_SOURCES / is_forges_own — owner (.forge, .git, .claude at any depth)",
+        "crates/forge-app/src/hook/snapshot.rs:19 left_out — copy (only top-level .git/ and .claude/worktrees/)",
+        "crates/forge-app/src/hook/snapshot.rs:215 git add pathspec ':(exclude).claude/worktrees' — copy",
+        "crates/forge-extensions/src/python/condor.rs:282 args — copy (.git, .claude/worktrees, .forge)"
+      ],
+      "what": "DUP + DIFFERENCE: a turn snapshot keeps '.forge/rules/x.yaml' and '.claude/settings.json' while the change model treats them as never part of a change; condor excludes .claude/worktrees but not .claude. '.claude/worktrees' is Claude Code knowledge outside forge-app's host module (INV7).",
+      "severity": "drift"
+    },
+    {
+      "concept": ".forge directories that are plan inputs",
+      "implementations": [
+        "crates/forge-packs/src/source.rs:21 PROJECT_DIRS — owner (positive list read by the loader)",
+        "crates/forge-app/src/hook/cache.rs:26 OUTPUT_DIRS — copy as a negative list (fingerprint walks every other .forge entry)",
+        "crates/forge-apply/src/write.rs:114 FORGE_DIR and app project.rs:110, pack/mod.rs:35, hook/runtime/planning.rs:74, hook/cache.rs:372, packs/source.rs:86 — '.forge' literal six times"
+      ],
+      "what": "DUP: the plan-cache fingerprint and the loader decide independently which .forge content is input. A new output directory under .forge (not in OUTPUT_DIRS) makes every session plan stale on each write; a new input directory added to PROJECT_DIRS is covered only by accident.",
+      "severity": "drift"
+    },
+    {
+      "concept": "format of a config file by its name",
+      "implementations": [
+        "packs/code/data/config-formats.yaml + crates/forge-check/src/exec/keys/tree.rs:102 format_of — owner by pack data (03.59: *.json → jsonc)",
+        "crates/forge-packs/src/model/values.rs:315 DataFormat::from_extension — copy as engine table (json → strict Json; no json5)",
+        "crates/forge-packs/src/load/cond.rs:322 — delegate to from_extension for key atoms",
+        "crates/forge-check/src/exec/files/sets.rs:255 key_value — delegate to from_extension then patches Json → Jsonc",
+        "crates/forge-packs/src/load/checks.rs:210 keys_formats known — copy of format_of's lookup",
+        "crates/forge-sdk/src/action.rs:265 ConfigPlace::read — copy ('.toml' else strict JSON, no JSONC/YAML)",
+        "crates/forge-extensions/src/typescript/test_runners/edit.rs:57 — copy",
+        "crates/forge-tools/src/config/dialect.rs — tool config dialects (third table)"
+      ],
+      "what": "DUP + DIFFERENCE + defect: a condition `key` atom on tsconfig.json containing a comment fails to parse (from_extension gives strict Json) while a keys enforcement on the same file reads it (config-formats gives jsonc) and files/sets.rs key_value reads it too; a key atom on '.eslintrc.json5' is refused at load ('not implied by its extension') though config-formats knows *.json5. ConfigPlace::read returns None for a JSONC config with a comment, i.e. 'part not there'. INV4: file extensions as engine literals.",
+      "severity": "defect"
+    },
+    {
+      "concept": "value at a dotted key of a document",
+      "implementations": [
+        "crates/forge-core/src/keypath.rs KeyPath — owner (quoted names, lists, wildcards)",
+        "crates/forge-check/src/exec/keys/doc.rs:15 table — copy (split('.') fold)",
+        "crates/forge-check/src/exec/shell.rs:187 setting.<key> — copy",
+        "crates/forge-sdk/src/action.rs:270 ConfigPlace::read — copy",
+        "crates/forge-tools/src/config/mod.rs:574 replaced_keys — copy",
+        "crates/forge-extensions/src/python/condor.rs:264 — copy",
+        "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:27 at_key — copy (with '*')",
+        "crates/forge-packs/src/model/tool_config.rs:18 split — copy (drops empty segments)",
+        "crates/forge-packs/src/model/setup.rs:25 — copy"
+      ],
+      "what": "DUP + DIFFERENCE: forge-core's module doc says 'the one key-path language … conditions, roles, keys enforcements and tool readers all walk documents with it', but eight sites split on '.' and fold with get(). A table named `tool.\"my.tool\"` or a key that crosses a list is found by KeyPath and missed by the copies.",
+      "severity": "drift"
+    },
+    {
+      "concept": "TOML table at a path, created when missing",
+      "implementations": [
+        "crates/forge-core/src/toml_doc.rs:7 table_mut — owner (implicit tables)",
+        "crates/forge-tools/src/config/dialect.rs:224 table_mut — delegate",
+        "crates/forge-ecosystems/src/python/mod.rs:208 pyproject_deps — copy (explicit Table::new, not implicit)",
+        "crates/forge-app/src/self_update.rs:30 method — toml::from_str outside toml_doc::parse"
+      ],
+      "what": "DUP: the [project] table is created by hand in pack code with a different (explicit) layout than the owner gives; install.toml is parsed with toml::from_str directly.",
+      "severity": "smell"
+    },
+    {
+      "concept": "PEP 503 name of a Python distribution",
+      "implementations": [
+        "crates/forge-ecosystems/src/python/mod.rs:48 pep503 — owner (registered NamesCode)",
+        "crates/forge-ecosystems/src/python/reach.rs:273 normalized — copy",
+        "crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:22 norm — copy, same_as pep503"
+      ],
+      "what": "DUP + DIFFERENCE: reach.rs drops leading and trailing separators: normalized('_foo') = 'foo', pep503('_foo') = '-foo'; normalized('foo_') = 'foo', pep503 = 'foo-'. A distribution whose Requires-Dist names such a package is not matched in the reach walk.",
+      "severity": "drift"
+    },
+    {
+      "concept": "distribution name of a .dist-info directory",
+      "implementations": [
+        "crates/forge-ecosystems/src/python/reach.rs:177 — copy (split('-').next() then normalized)",
+        "crates/forge-ecosystems/src/python/modules.rs:50 holding — copy (split('-').next(), not normalised)"
+      ],
+      "what": "DUP + DIFFERENCE: the same dist-info stem gives 'my_pkg' in modules.rs and 'my-pkg' in reach.rs.",
+      "severity": "drift"
+    },
+    {
+      "concept": "interpreter of a Python environment",
+      "implementations": [
+        "crates/forge-ecosystems/src/python/probe.rs:52 interpreter — owner (bin/python3, bin/python, Scripts/python.exe)",
+        "crates/forge-ecosystems/src/python/environment.rs:118 check_isolated — copy (bin/python only)",
+        "crates/forge-ecosystems/src/python/reach.rs:265 site_packages — inverse copy (assumes <env>/bin/python)"
+      ],
+      "what": "DUP + DIFFERENCE + ERR: a venv holding only bin/python3 is found by the probe, but check_isolated returns Ok(()) when bin/python is absent, so the isolation check of python-paths is silently skipped for it.",
+      "severity": "defect"
+    },
+    {
+      "concept": "package directories of a Python environment",
+      "implementations": [
+        "crates/forge-ecosystems/src/python/probe.rs:16 PY_PATHS (sysconfig purelib/platlib) — owner (the interpreter's own answer)",
+        "crates/forge-ecosystems/src/python/reach.rs:265 site_packages — copy (first lib/*/site-packages, else Lib/site-packages)",
+        "crates/forge-ecosystems/src/python/environment.rs:72 site_files — copy (lib and lib64 /*/site-packages)",
+        "crates/forge-ecosystems/src/python/types.rs:372 — copy ('/site-packages/' or '/dist-packages/' markers)"
+      ],
+      "what": "DUP + DIFFERENCE: reach.rs ignores lib64 and platlib, takes whichever lib/<python> read_dir lists first (two pythons in one venv → arbitrary), and never consults the probed `packages` value; environment.rs reads lib64 too.",
+      "severity": "drift"
+    },
+    {
+      "concept": "path of a file:// URI",
+      "implementations": [
+        "crates/forge-core/src/file_uri.rs:19 path_of — owner (exact bytes)",
+        "crates/forge-ecosystems/src/python/modules.rs:52 strip_prefix(\"file://\") + unescape:61 — copy (lossy String)"
+      ],
+      "what": "DUP + DIFFERENCE: a direct_url.json pointing at a folder whose name is not UTF-8 is decoded lossily by modules.rs and exactly by path_of.",
+      "severity": "smell"
+    },
+    {
+      "concept": "physical path of a path",
+      "implementations": [
+        "crates/forge-core/src/world/home.rs:310 physically — owner (deepest existing ancestor resolved, rest appended)",
+        "crates/forge-app/src/hook/runtime/mod.rs:61 canonical_parent — copy (parent only)",
+        "crates/forge-core/src/file_uri.rs:14, forge-app capability.rs:18, environments.rs:193, hook/scope.rs:113, ecosystems type_server.rs:89, python/types.rs:396, typescript/types.rs:315, python/environment.rs:122, tools resolve.rs:416/:597, tools read/mod.rs:210 — copies `canonicalize().unwrap_or(p)`"
+      ],
+      "what": "DUP + DIFFERENCE: for a path that does not exist yet under a symlinked directory (macOS /tmp → /private/tmp), physically('/tmp/new') = '/private/tmp/new' while the inline copies return '/tmp/new' unchanged; comparisons between the two forms (type_server inside-root, capability reach_dir) disagree.",
+      "severity": "drift"
+    },
+    {
+      "concept": "version in a tool's output text",
+      "implementations": [
+        "crates/forge-core/src/version.rs:33 Version::coerce — owner (first N[.N[.N]])",
+        "crates/forge-tools/src/versions.rs:150 version_in — copy (needs x.y)",
+        "crates/forge-app/src/apply/ask.rs:23 first_version — copy (needs x.y.z)"
+      ],
+      "what": "DUP + DIFFERENCE: 'Python 3.12' → coerce 3.12.0, version_in 3.12.0, first_version None; 'tool 2' → coerce 2.0.0, others None; 'build 7, version 1.2.3' → coerce 7.0.0, version_in 1.2.3.",
+      "severity": "drift"
+    },
+    {
+      "concept": "invocation of a shell action",
+      "implementations": [
+        "crates/forge-check/src/exec/shell.rs:45 run — owner (sh -c, unit dir, PATH, exec.env applied)",
+        "crates/forge-check/src/exec/filter.rs:36 format_copy — copy (sh -c, unit dir, PATH, stdin; exec.env NOT applied)"
+      ],
+      "what": "DUP + DIFFERENCE + defect: a shell `format_stdin` filter runs without the run's prepared environment variables (exec.env, e.g. PYTHONPATH from python-paths), so the base copy is formatted with a different environment than the file under check; the plain comparison then reports formatting differences that are not the change's.",
+      "severity": "defect"
+    },
+    {
+      "concept": "git invocation with Forge's fixed options",
+      "implementations": [
+        "crates/forge-core/src/world/git.rs:97 Git::invocation — owner",
+        "crates/forge-app/src/hook/snapshot.rs:186 BashTrees::invocation — copy (same -c flags and GIT_OPTIONAL_LOCKS, own Invocation)"
+      ],
+      "what": "DUP: a second builder of git command lines outside the Git port; the shared flags can drift.",
+      "severity": "drift"
+    },
+    {
+      "concept": "a git path of a repository (rev-parse --git-path/--git-dir)",
+      "implementations": [
+        "crates/forge-app/src/pipeline.rs:131 hooks_dir — copy (parses stdout, joins relative)",
+        "crates/forge-app/src/hook/snapshot.rs:176 git_paths — copy",
+        "crates/forge-check/src/writes.rs:19 patch_path — copy",
+        "crates/forge-core/src/world/git.rs — owner missing (Git port has no git_path)"
+      ],
+      "what": "DUP: three parsers of rev-parse path output with the relative-to-root join each. writes.rs DOC defect: the message says 'kept in .git/forge-unstaged.patch; git apply .git/forge-unstaged.patch' while the patch is written in --git-dir, which in a linked worktree is .git/worktrees/<name>/ (and .git is a file): the instruction given to the person is wrong.",
+      "severity": "defect"
+    },
+    {
+      "concept": "starting a server under its start lock",
+      "implementations": [
+        "crates/forge-services/src/start.rs:163 Starter::spawn — owner (lock, ping, spawn_detached, poll until ready)",
+        "crates/forge-app/src/hook/runtime/types.rs:91 start — copy (lock, ping, spawn_detached, poll register)"
+      ],
+      "what": "DUP: SessionStart re-implements the server start sequence with its own waits (HOOK_WAITS) instead of asking forge-services; 'one lifecycle for every server' (forge-services boundary) is broken.",
+      "severity": "drift"
+    },
+    {
+      "concept": "timeout of a run enforcement's action",
+      "implementations": [
+        "crates/forge-check/src/policy.rs:249 ACTION_TIMEOUT → RunPolicy::default_timeout — owner (08.6)",
+        "crates/forge-packs/src/load/items/enforce.rs:249 DEFAULT_TIMEOUT_SECS filled into RunCheck.timeout:207 — copy",
+        "crates/forge-check/src/exec/action/check.rs:37 (uses check.timeout) vs action/fix.rs:17 and filter.rs:13 (use policy.default_timeout)"
+      ],
+      "what": "DUP: the default timeout (300 s) is decided by the loader and by the run policy; a check uses the loader's, its fix and filter the policy's. Changing the policy number does not change the check's.",
+      "severity": "drift"
+    },
+    {
+      "concept": "timeout of a hook entry",
+      "implementations": [
+        "crates/forge-app/src/host/hooks.rs:54-74 rows (pre-tool 180, post-tool 60, stop 600) — owner of the written entries",
+        "crates/forge-app/src/hook/budgets.rs:91 PRE_TOOL_TIMEOUT 180 / :93 POST_TOOL_TIMEOUT 60 — copy (budgets derive review and post_tool_wait from them)"
+      ],
+      "what": "DUP + LIT: budgets.rs says coupled numbers are derived from each other, yet the entry timeouts are literals in two files; changing a row's timeout leaves the review budget computed from the old one.",
+      "severity": "drift"
+    },
+    {
+      "concept": "durations of waits and timeouts (policy numbers)",
+      "implementations": [
+        "crates/forge-services/src/policy.rs WAITS/SUPERVISION — owner for servers ('logic never writes a bare duration')",
+        "crates/forge-app/src/hook/budgets.rs Budgets::SPEC — owner for the session",
+        "crates/forge-check/src/policy.rs — owner for runs",
+        "crates/forge-services/src/types/service/connections.rs:259 200 ms — LIT",
+        "crates/forge-app/src/hook/runtime/types.rs:30 HOOK_WAITS ping 300 ms / question 2 s — LIT override in forge-app",
+        "crates/forge-app/src/hook/runtime/mod.rs:52 COLLECT_POLL 50 ms, :58 PS_TIMEOUT 2 s — LIT outside Budgets",
+        "crates/forge-app/src/hook/snapshot.rs:236 Duration::from_secs(30) — LIT inline",
+        "crates/forge-app/src/pack/judge.rs:31 TYPES_LOADED_WAIT 180 s, :100 sleep 500 ms — LIT",
+        "crates/forge-app/src/environments.rs:29 ASK_LIMIT 20 s — LIT",
+        "crates/forge-tools/src/served.rs:19 ASK_LIMIT 60 s, provided.rs:17 LIMIT 60 s, resolve.rs:224 VERSION_TIMEOUT 30 s, provision.rs:85 INSTALL_TIMEOUT 15 min — LIT",
+        "crates/forge-app/src/pack/install.rs:21 INSTALL_TIMEOUT 600 s — LIT (second install timeout, differs from provision's 900 s)",
+        "crates/forge-ecosystems/src/python/probe.rs:28 LIMIT 10 s, docker/socket.rs:17 PING_TIMEOUT 400 ms — LIT in pack code",
+        "crates/forge-core/src/world/proc.rs:309 sleep 10*tries ms, :520 200 µs..10 ms — LIT",
+        "crates/forge-core/src/world/interrupt.rs:21 POLL 50 ms — LIT",
+        "crates/forge-check/src/exec/keys.rs:31 COOLDOWN_SECONDS 3*86_400, crates/forge-extensions/src/supply_chain/new_deps/mod.rs:37 DAY, budgets.rs:96 HOUR/DAY — LIT (seconds-per-day defined three times)"
+      ],
+      "what": "DR13/LIT: about twenty duration constants outside the three policy tables, two of them (HOOK_WAITS, connections 200 ms) inside the very areas whose policy says logic never writes a bare duration; two different install timeouts and two different 'ask' limits for the same kind of wait.",
+      "severity": "smell"
+    },
+    {
+      "concept": "a reader's written files and scratch layout",
+      "implementations": [
+        "crates/forge-check/src/exec/action/tool.rs:223 write_files, :93 call_dir, :34 work/report — copy",
+        "crates/forge-tools/src/sdk.rs:169 write_files, :84 work/copies, :97 work/report — copy",
+        "crates/forge-check/src/exec/action/tool.rs data_entry and crates/forge-tools/src/sdk.rs:199 data_entry — copy",
+        "crates/forge-check/src/exec/action/once.rs:53 w.join(\"copies\") — copy"
+      ],
+      "what": "DUP: a reader's `writes`, its report placeholder, its copies directory and data entries are decided by forge-check for rules and again by forge-tools for pack code (06 'Runs'); they already differ for WrittenFrom::Blocks (check writes kept blocks, sdk refuses).",
+      "severity": "drift"
+    },
+    {
+      "concept": "scratch directory name of a call",
+      "implementations": [
+        "crates/forge-check/src/exec/action/tool.rs:96 call_dir — local",
+        "crates/forge-check/src/exec/action/code.rs:140 — copy",
+        "crates/forge-check/src/exec/shell.rs:233 bin dir — copy",
+        "crates/forge-app/src/pack/policy.rs:180, crates/forge-app/src/pack/catalogue.rs:43 — copy",
+        "crates/forge-apply/src/desired/norms.rs:20 stem — copy"
+      ],
+      "what": "DUP + defect: ids and unit dirs flattened with replace('/', \"-\") are not injective: rule 'p/x-y' in unit 'a' and rule 'p/x' in unit 'y-a' both get calls/p-x-y-a-<tool>-<op>, so two jobs of one run share a work dir and a report file (one overwrites the other's report).",
+      "severity": "defect"
+    },
+    {
+      "concept": "install-complete marker",
+      "implementations": [
+        "crates/forge-tools/src/provision.rs:39 MARKER — owner",
+        "crates/forge-app/src/pack/install.rs:27 INSTALLED_MARKER — copy, same_as MARKER"
+      ],
+      "what": "DUP + DR9: the same '.forge-installed' name and the same 'existence means complete' meaning, defined twice.",
+      "severity": "drift"
+    },
+    {
+      "concept": "whether a type service watches a path",
+      "implementations": [
+        "crates/forge-check/src/run/base.rs:201 watched — copy (empty watch list = nothing)",
+        "crates/forge-tools/src/served.rs:52 watched — copy, same_as check/run/base.rs (empty = nothing)",
+        "crates/forge-services/src/types/service/mod.rs:411 watched — copy (empty = everything)"
+      ],
+      "what": "DUP + DIFFERENCE + defect: the model (crates/forge-packs/src/model/tool_serve.rs:195) documents an empty `watch` as 'any' and makes it the serde default. With a types entry that gives no `watch`, the service passes every changed path to the server while served.rs filters every overlay and stdin file out (and returns None for a stdin operation): the same configuration means 'all files' in one place and 'none' in two.",
+      "severity": "defect"
+    },
+    {
+      "concept": "home directory and per-user config directory of a machine path",
+      "implementations": [
+        "crates/forge-core/src/relpath.rs:33 resolve — owner of '~', $HOME expansion",
+        "crates/forge-core/src/world/home.rs:116 config root — owner of XDG config resolution",
+        "crates/forge-app/src/environments.rs:332 machine_path — copy ('~/' strip, own {config_dir}: macOS Library/Application Support else XDG_CONFIG_HOME or ~/.config)",
+        "crates/forge-ecosystems/src/docker/socket.rs:44 — copy (ports.var(\"HOME\") joined '.docker', relative HOME accepted)",
+        "crates/forge-guard/src/permission.rs:92 — local (permission rule '~/' anchor)"
+      ],
+      "what": "DUP + DIFFERENCE: environments.rs expands '~/' itself (a bare '~' is not expanded; relpath::resolve expands it) and decides the per-user config directory per OS in forge-app; docker/socket.rs reads HOME raw where Env::home_dir requires it absolute (HOME=relative → relative .docker path used).",
+      "severity": "drift"
+    },
+    {
+      "concept": "Forge's release download base",
+      "implementations": [
+        "crates/forge-core/src/world/env.rs:15 DEFAULT_DOWNLOAD_URL / download_url — owner",
+        "crates/forge-app/src/host/hooks.rs:119 INSTALL — copy (hard-coded github URL, ignores FORGE_DOWNLOAD_URL)",
+        "crates/forge-app/src/self_update.rs:14 CARGO_INSTALL — copy (repository URL literal)"
+      ],
+      "what": "DUP + LIT: the not-installed message points at github even when the person's downloads go to a mirror (FORGE_DOWNLOAD_URL / downloads.yaml).",
+      "severity": "drift"
+    },
+    {
+      "concept": "Claude Code's user settings file",
+      "implementations": [
+        "crates/forge-apply/src/place.rs:212 Bases::settings — owner ('settings.json' at user level)",
+        "crates/forge-app/src/pipeline.rs:144 user_plugins — copy (claude.join(\"settings.json\")) outside forge-app's host module"
+      ],
+      "what": "DUP + INV7: Claude Code's settings layout and its `enabledPlugins` key are read outside the host module; a parse failure silently means 'no plugins' (ERR).",
+      "severity": "drift"
+    },
+    {
+      "concept": "process ancestry of the hook",
+      "implementations": [
+        "crates/forge-app/src/hook/runtime/mod.rs:384 streaming_input — local (std::os::unix::process::parent_id(), runs `ps -o ppid=,args=` and parses its text)"
+      ],
+      "what": "DR6/DR8: the parent pid is read from the process directly instead of the World, and `ps` output (prose) is re-parsed in forge-app; PS and PS_TIMEOUT are literals outside Budgets.",
+      "severity": "smell"
+    },
+    {
+      "concept": "direct file system access in pack code",
+      "implementations": [
+        "crates/forge-sdk/src/files.rs FileView — owner (the SDK's file access)",
+        "crates/forge-ecosystems/src/python/reach.rs:16,124,172,178,241,251,268 — std::fs directly",
+        "crates/forge-ecosystems/src/docker/socket.rs:48,55,56,75 and docker/mod.rs:73,134 — std::fs directly",
+        "crates/forge-ecosystems/src/lsp.rs:247,255, type_server.rs:89,116,298 — std::fs directly",
+        "crates/forge-extensions/src/terraform/tflint.rs:90-97,156, python/alembic/squawk.rs:60,75, python/condor.rs:221, python/whole.rs:116-119, openapi/specs.rs:148-150, kubernetes/helm/lint.rs:78-80 — std::fs writes directly"
+      ],
+      "what": "INV5: 'pack code talks to the engine only through forge-sdk', yet ecosystems/extensions read and write the file system with std::fs beside FileView, each with its own error mapping; FileView's escape check (no '..', no absolute) is bypassed.",
+      "severity": "smell"
+    },
+    {
+      "concept": "an earlier layout's leftovers",
+      "implementations": [
+        "crates/forge-tools/src/provision/path.rs:35 link_path_dir — 'a link or a file an earlier layout left gives way to it'"
+      ],
+      "what": "COMPAT: code exists to clean up what a previous on-disk layout left at <cache>/path/<tool>; forbidden by INV8 / no-backward-compat.",
+      "severity": "smell"
+    },
+    {
+      "concept": "errors of state reads turned into defaults",
+      "implementations": [
+        "crates/forge-tools/src/provision.rs:413 failures — unreadable failures.json → none remembered",
+        "crates/forge-tools/src/versions.rs:79 load — unreadable cache → empty",
+        "crates/forge-app/src/exec.rs:47 and :69 read_json(..).unwrap_or_default() — unreadable launch.json/plan → default",
+        "crates/forge-app/src/activate.rs:111 read_json(..).ok() — unreadable activation.json → none",
+        "crates/forge-app/src/hook/statusline.rs:17 from_slice(..).unwrap_or_default()",
+        "crates/forge-app/src/remove.rs:37 read_dir of the state root failing → no other records (then keep_shared deletes shared files another record lists)"
+      ],
+      "what": "ERR: state and input read failures become empty defaults without a note. remove.rs is the sharpest: if the state root cannot be listed, other repositories' machine records are not seen and `forge remove` deletes the machine-wide reviewer they still use.",
+      "severity": "drift"
+    },
+    {
+      "concept": "test harness re-derivation of Forge's on-disk layout",
+      "implementations": [
+        "crates/forge-tests/src/state.rs:15 repo_id, :30-84 repo_state, machine_record, session_store, user_session_store, rule_state, capability_log_path, facts_dir, selector_dir, types_socket — test (copies of Home, by design: 'computed as spec 12 says, never asked of Forge')",
+        "crates/forge-tests/src/release.rs:65 'bin/forge-<v>' — test copy of ToolCacheLayer::forge_binary",
+        "crates/forge-tests/src/npm.rs:90, uv.rs:34 'tools/<tool>/<version>/<bin>' — test copy of ToolCacheLayer::tool_dir",
+        "crates/forge-tests/src/paths.rs:224 machine_docker_config — test copy of the docker config dir lookup (ignores DOCKER_CONFIG)"
+      ],
+      "what": "DUP (test, by design for black-box tests): the harness keeps a second statement of spec 12's layout; it must change with Home in the same commit. Listed so the rework decides whether the spec table or Home is the single source the harness checks against.",
+      "severity": "smell"
+    }
+  ]
+}

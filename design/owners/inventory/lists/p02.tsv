@@ -1,0 +1,161 @@
+id	file	line	end	label	role	vis	code_lines	in_callers	uncalled
+395	crates/forge-app/src/host/hooks.rs	44	46	row	product		3	0	false
+396	crates/forge-app/src/host/hooks.rs	86	98	names	product		13	1	false
+397	crates/forge-app/src/host/hooks.rs	100	116	expand	product		17	1	false
+398	crates/forge-app/src/host/hooks.rs	122	136	wrapper	product		15	1	false
+399	crates/forge-app/src/host/hooks.rs	139	147	spinner	product		9	1	false
+400	crates/forge-app/src/host/hooks.rs	149	172	group	product		24	1	false
+401	crates/forge-app/src/host/hooks.rs	176	209	groups	product	pub(crate)	34	1	false
+402	crates/forge-app/src/host/mod.rs	45	47	file_kind	product		3	2	false
+403	crates/forge-app/src/host/mod.rs	50	55	kind_of	product	pub(crate)	6	0	false
+404	crates/forge-app/src/host/mod.rs	58	62	tools_of	product	pub(crate)	5	1	false
+405	crates/forge-app/src/host/mod.rs	71	73	command	product	pub(crate)	3	2	false
+406	crates/forge-app/src/host/mod.rs	76	78	paths	product	pub(crate)	3	3	false
+407	crates/forge-app/src/host/mod.rs	84	88	reviewer_definition	product	pub(crate)	5	1	false
+408	crates/forge-app/src/host/transcript.rs	7	12	raw_target	product		6	1	false
+409	crates/forge-app/src/host/transcript.rs	15	32	person_prompt	product		18	1	false
+410	crates/forge-app/src/host/transcript.rs	47	60	Reading::tool_use	product		14	1	false
+411	crates/forge-app/src/host/transcript.rs	63	76	Reading::assistant	product		14	1	false
+412	crates/forge-app/src/host/transcript.rs	80	100	last_turn	product	pub(crate)	21	1	false
+413	crates/forge-app/src/host/wire.rs	59	63	safe	product		5	0	false
+414	crates/forge-app/src/host/wire.rs	68	71	session	product	pub(crate)	4	2	false
+415	crates/forge-app/src/host/wire.rs	74	78	server_tool	product		5	1	false
+416	crates/forge-app/src/host/wire.rs	80	82	text	product		3	4	false
+417	crates/forge-app/src/host/wire.rs	85	87	claude_paths	product		3	1	false
+418	crates/forge-app/src/host/wire.rs	89	112	tool_of	product		24	1	false
+419	crates/forge-app/src/host/wire.rs	115	121	replacement	product		7	1	false
+420	crates/forge-app/src/host/wire.rs	124	133	edit_change	product		10	1	false
+421	crates/forge-app/src/host/wire.rs	135	137	call	product		3	2	false
+422	crates/forge-app/src/host/wire.rs	140	143	batch_call	product		4	0	false
+423	crates/forge-app/src/host/wire.rs	145	149	call_from	product		5	2	false
+424	crates/forge-app/src/host/wire.rs	151	153	call_of	product		3	0	false
+425	crates/forge-app/src/host/wire.rs	160	163	streams_input	product	pub(crate)	4	1	false
+426	crates/forge-app/src/host/wire.rs	166	168	agent_kind	product		3	2	false
+427	crates/forge-app/src/host/wire.rs	170	205	event	product		36	1	false
+428	crates/forge-app/src/host/wire.rs	208	234	parse	product	pub(crate)	27	0	false
+429	crates/forge-app/src/host/wire.rs	238	246	reviewer_input	product	pub(crate)	9	1	false
+430	crates/forge-app/src/host/wire.rs	248	250	json_out	product		3	1	false
+431	crates/forge-app/src/host/wire.rs	253	303	render	product	pub(crate)	51	1	false
+432	crates/forge-app/src/pack/catalogue.rs	16	33	names	product		17	1	false
+433	crates/forge-app/src/pack/catalogue.rs	36	56	catalogue_cases	product	pub(super)	21	1	false
+434	crates/forge-app/src/pack/files.rs	9	22	write_files	product	pub(super)	13	5	false
+435	crates/forge-app/src/pack/files.rs	26	52	prune	product		27	2	false
+436	crates/forge-app/src/pack/files.rs	59	76	RuleCases::clear	product	pub(super)	18	0	false
+437	crates/forge-app/src/pack/install.rs	31	49	link_environments	product	pub(super)	19	1	false
+438	crates/forge-app/src/pack/install.rs	55	102	RuleCases::declare_deps	product	pub(super)	48	1	false
+439	crates/forge-app/src/pack/install.rs	106	162	RuleCases::install	product		57	0	false
+440	crates/forge-app/src/pack/judge.rs	36	47	inactive	product		12	1	false
+441	crates/forge-app/src/pack/judge.rs	50	58	commit	product		8	2	false
+442	crates/forge-app/src/pack/judge.rs	62	82	tool_configs	product		21	1	false
+443	crates/forge-app/src/pack/judge.rs	86	91	RuleCases::types_socket	product	pub(super)	6	0	false
+444	crates/forge-app/src/pack/judge.rs	94	103	RuleCases::wait_loaded	product		10	1	false
+445	crates/forge-app/src/pack/judge.rs	107	130	RuleCases::commit_head	product		21	1	false
+446	crates/forge-app/src/pack/judge.rs	134	142	RuleCases::tell_changed	product		9	1	false
+447	crates/forge-app/src/pack/judge.rs	146	171	RuleCases::judge	product	pub(super)	25	0	false
+448	crates/forge-app/src/pack/judge.rs	175	223	RuleCases::run_case	product		44	1	false
+449	crates/forge-app/src/pack/judge.rs	227	230	served	product		4	1	false
+450	crates/forge-app/src/pack/judge.rs	234	241	skipped	product		8	1	false
+451	crates/forge-app/src/pack/judge.rs	245	261	found	product		17	2	false
+452	crates/forge-app/src/pack/judge.rs	266	291	verdict	product		25	1	false
+453	crates/forge-app/src/pack/mod.rs	30	39	inputs	product		10	3	false
+454	crates/forge-app/src/pack/mod.rs	41	43	issue_json	product		3	1	false
+455	crates/forge-app/src/pack/mod.rs	46	64	validate	product	pub	19	1	false
+456	crates/forge-app/src/pack/mod.rs	67	69	schemas	product	pub	3	0	false
+457	crates/forge-app/src/pack/mod.rs	71	75	file_json	product		5	1	false
+458	crates/forge-app/src/pack/mod.rs	79	110	dump	product	pub	32	1	false
+459	crates/forge-app/src/pack/policy.rs	30	35	CaseSurroundings::fact	product		6	0	false
+460	crates/forge-app/src/pack/policy.rs	37	39	CaseSurroundings::turn_changes	product		3	0	false
+461	crates/forge-app/src/pack/policy.rs	41	43	CaseSurroundings::has_role	product		3	0	false
+462	crates/forge-app/src/pack/policy.rs	45	47	CaseSurroundings::role_is_empty	product		3	0	false
+463	crates/forge-app/src/pack/policy.rs	53	55	NoCounts::state	product		3	0	false
+464	crates/forge-app/src/pack/policy.rs	66	68	shell	product		3	2	false
+465	crates/forge-app/src/pack/policy.rs	71	83	text_call	product		13	1	false
+466	crates/forge-app/src/pack/policy.rs	86	107	calls_of	product		22	1	false
+467	crates/forge-app/src/pack/policy.rs	111	119	write_case	product		9	1	false
+468	crates/forge-app/src/pack/policy.rs	131	158	PolicyRun::decides	product		28	1	false
+469	crates/forge-app/src/pack/policy.rs	163	193	policy_cases	product	pub(super)	31	1	false
+470	crates/forge-app/src/pack/project.rs	21	46	case_config	product	pub(super)	26	1	false
+471	crates/forge-app/src/pack/project.rs	56	58	Fill::text	product		3	0	false
+472	crates/forge-app/src/pack/project.rs	60	69	Fill::json	product		10	0	false
+473	crates/forge-app/src/pack/project.rs	75	98	RuleCases::tools_run	product		24	1	false
+474	crates/forge-app/src/pack/project.rs	103	117	RuleCases::read_ecosystems	product	pub(super)	15	1	false
+475	crates/forge-app/src/pack/project.rs	123	180	RuleCases::type_project	product	pub(super)	58	1	false
+476	crates/forge-app/src/pack/rules.rs	22	42	shards	product		21	1	false
+477	crates/forge-app/src/pack/rules.rs	49	80	RuleCases::run	product	pub(super)	31	0	false
+478	crates/forge-app/src/pack/rules.rs	83	111	RuleCases::prepare	product		29	0	false
+479	crates/forge-app/src/pack/rules.rs	115	135	RuleCases::run_group	product		20	1	false
+480	crates/forge-app/src/pack/test.rs	24	26	CaseLine::failed	product	pub(super)	3	2	false
+481	crates/forge-app/src/pack/test.rs	28	37	CaseLine::json	product		10	0	false
+482	crates/forge-app/src/pack/test.rs	41	43	named	product		3	1	false
+483	crates/forge-app/src/pack/test.rs	47	104	test	product	pub	54	1	false
+484	crates/forge-app/src/pack/test.rs	115	131	Tally::emit	product		17	0	false
+485	crates/forge-app/src/pack/test.rs	136	149	Started::starting	product	pub(super)	14	1	false
+486	crates/forge-app/src/pack/test.rs	152	154	Started::closed	product	pub(super)	3	1	false
+487	crates/forge-app/src/pack/test.rs	156	161	Started::stop	product	pub(super)	6	0	false
+488	crates/forge-app/src/pack/test.rs	164	172	Started::close	product		9	0	false
+489	crates/forge-app/src/pack/test.rs	176	178	Started::drop	product		3	0	false
+490	crates/forge-app/src/pack/test.rs	186	200	pool	product	pub(super)	15	1	false
+536	crates/forge-app/src/report/mod.rs	63	67	PackLine::id	product		5	0	false
+537	crates/forge-app/src/report/mod.rs	378	380	keep	product		3	2	false
+538	crates/forge-app/src/report/mod.rs	385	415	Section::about	product		30	0	false
+539	crates/forge-app/src/report/mod.rs	420	428	Report::not_enforced	product	pub	9	1	false
+540	crates/forge-app/src/report/mod.rs	431	435	Report::text	product	pub	5	0	false
+541	crates/forge-app/src/report/mod.rs	438	446	Report::json	product	pub	9	0	false
+542	crates/forge-app/src/report/mod.rs	449	451	Report::diff	product	pub	3	1	false
+543	crates/forge-app/src/report/mod.rs	454	461	Report::for_status	product	pub	8	1	false
+544	crates/forge-app/src/report/mod.rs	465	469	Report::about	product	pub	5	0	false
+545	crates/forge-app/src/report/sources/machine.rs	23	40	Sources::catalogues	product	pub(super)	18	0	false
+546	crates/forge-app/src/report/sources/machine.rs	43	57	Sources::moves	product	pub(super)	15	1	false
+547	crates/forge-app/src/report/sources/machine.rs	59	110	Sources::capabilities	product	pub(super)	52	0	false
+548	crates/forge-app/src/report/sources/machine.rs	112	138	Sources::setups	product	pub(super)	26	0	false
+549	crates/forge-app/src/report/sources/machine.rs	140	165	Sources::roles	product	pub(super)	26	0	false
+550	crates/forge-app/src/report/sources/machine.rs	167	210	Sources::servers	product	pub(super)	42	0	false
+551	crates/forge-app/src/report/sources/machine.rs	212	240	Sources::commit_check	product	pub(super)	29	1	false
+552	crates/forge-app/src/report/sources/machine.rs	242	249	Sources::ci	product	pub(super)	8	1	false
+553	crates/forge-app/src/report/sources/mod.rs	47	57	because	product	pub(crate)	11	2	false
+554	crates/forge-app/src/report/sources/mod.rs	60	66	seen_atoms	product		7	2	false
+555	crates/forge-app/src/report/sources/mod.rs	69	100	atom_text	product	pub(crate)	32	2	false
+556	crates/forge-app/src/report/sources/mod.rs	70	72	list	product		3	1	false
+557	crates/forge-app/src/report/sources/mod.rs	73	75	range	product		3	1	false
+558	crates/forge-app/src/report/sources/mod.rs	103	105	Sources::level	product		3	0	false
+559	crates/forge-app/src/report/sources/mod.rs	107	143	Sources::packs	product		35	0	false
+560	crates/forge-app/src/report/sources/mod.rs	146	173	Sources::decided	product		28	1	false
+561	crates/forge-app/src/report/sources/mod.rs	177	195	change_lines	product	pub(crate)	18	5	false
+562	crates/forge-app/src/report/sources/mod.rs	198	263	build	product	pub(crate)	64	1	false
+563	crates/forge-app/src/report/sources/mod.rs	266	284	progress	product		19	1	false
+564	crates/forge-app/src/report/sources/mod.rs	287	299	active_reasons	product	pub(crate)	13	2	false
+565	crates/forge-app/src/report/sources/rules.rs	18	21	Counts::add	product		4	0	false
+566	crates/forge-app/src/report/sources/rules.rs	24	32	decision	product		9	2	false
+567	crates/forge-app/src/report/sources/rules.rs	34	39	kind_of	product		6	1	false
+568	crates/forge-app/src/report/sources/rules.rs	41	55	not_in_effect	product		15	1	false
+569	crates/forge-app/src/report/sources/rules.rs	57	64	replaced_by	product		8	2	false
+570	crates/forge-app/src/report/sources/rules.rs	66	68	overridden	product		3	2	false
+571	crates/forge-app/src/report/sources/rules.rs	73	83	Sources::why_not_in	product		11	1	false
+572	crates/forge-app/src/report/sources/rules.rs	86	110	Sources::enforcement	product		24	1	false
+573	crates/forge-app/src/report/sources/rules.rs	113	143	Sources::rules	product	pub(super)	31	0	false
+574	crates/forge-app/src/report/sources/rules.rs	146	160	Sources::policy_line	product		15	1	false
+575	crates/forge-app/src/report/sources/rules.rs	164	192	Sources::deferred	product		28	1	false
+576	crates/forge-app/src/report/sources/rules.rs	195	203	Sources::audit	product		9	2	false
+577	crates/forge-app/src/report/sources/rules.rs	205	218	Sources::audits	product	pub(super)	14	1	false
+578	crates/forge-app/src/report/sources/rules.rs	222	264	Sources::not_applicable	product	pub(super)	40	1	false
+579	crates/forge-app/src/report/sources/tools.rs	15	42	Sources::tools	product	pub(super)	28	0	false
+580	crates/forge-app/src/report/sources/tools.rs	46	66	Sources::unenforced_by_version	product		21	1	false
+581	crates/forge-app/src/report/sources/tools.rs	70	87	Sources::cannot	product		18	1	false
+582	crates/forge-app/src/report/sources/tools.rs	90	99	covered_line	product		10	1	false
+583	crates/forge-app/src/report/text.rs	10	23	heading_list	product	pub(super)	14	3	false
+584	crates/forge-app/src/report/text.rs	27	31	diff_text	product	pub(crate)	5	2	false
+585	crates/forge-app/src/report/text.rs	33	35	why_lines	product		3	1	false
+586	crates/forge-app/src/report/text.rs	38	40	with_notes	product		3	3	false
+587	crates/forge-app/src/report/text.rs	43	51	ForgeLine::text	product		9	0	false
+588	crates/forge-app/src/report/text.rs	55	60	PackLine::text	product		6	0	false
+589	crates/forge-app/src/report/text.rs	64	68	EnforcementLine::text	product		5	0	false
+590	crates/forge-app/src/report/text.rs	72	88	RuleLine::text	product		17	0	false
+591	crates/forge-app/src/report/text.rs	92	97	CapabilityLine::text	product		6	0	false
+592	crates/forge-app/src/report/text.rs	101	105	RoleLine::text	product		5	0	false
+593	crates/forge-app/src/report/text.rs	109	112	AuditLine::text	product		4	0	false
+594	crates/forge-app/src/report/text.rs	116	119	MissingTool::text	product		4	0	false
+595	crates/forge-app/src/report/text.rs	123	126	PinLine::text	product		4	0	false
+596	crates/forge-app/src/report/text.rs	130	133	ServerLine::text	product		4	0	false
+597	crates/forge-app/src/report/text.rs	137	150	ToolsSection::text	product		14	0	false
+598	crates/forge-app/src/report/text.rs	155	230	Section::text	product	pub(super)	76	0	false
+599	crates/forge-app/src/report/unified.rs	6	15	unified	product	pub(crate)	10	2	false

@@ -1,0 +1,239 @@
+id	file	line	end	label	role	vis	code_lines	in_callers	uncalled
+2020	crates/forge-ecosystems/src/docker/mod.rs	22	24	register	product	pub	3	1	false
+2021	crates/forge-ecosystems/src/docker/mod.rs	62	68	docker_socket	product		7	0	false
+2022	crates/forge-ecosystems/src/docker/mod.rs	71	85	matching	product		15	1	false
+2023	crates/forge-ecosystems/src/docker/mod.rs	88	117	candidates	product		30	2	false
+2024	crates/forge-ecosystems/src/docker/mod.rs	121	129	socket	product		9	1	false
+2025	crates/forge-ecosystems/src/docker/mod.rs	132	146	sandbox_paths	product		15	1	false
+2026	crates/forge-ecosystems/src/docker/socket.rs	29	31	unix_socket	product	pub(super)	3	1	false
+2027	crates/forge-ecosystems/src/docker/socket.rs	34	36	host_socket	product	pub(super)	3	1	false
+2028	crates/forge-ecosystems/src/docker/socket.rs	40	68	context	product	pub(super)	29	1	false
+2029	crates/forge-ecosystems/src/docker/socket.rs	71	82	is_socket	product	pub(super)	12	1	false
+2030	crates/forge-ecosystems/src/docker/socket.rs	86	106	answers	product	pub(super)	21	0	false
+2031	crates/forge-ecosystems/src/docker/socket.rs	110	112	answers	product	pub(super)	3	0	false
+2032	crates/forge-ecosystems/src/lib.rs	27	31	register	product	pub	5	0	false
+2033	crates/forge-ecosystems/src/lsp.rs	43	51	Protocol::served	product		9	0	false
+2034	crates/forge-ecosystems/src/lsp.rs	53	55	Protocol::relay	product		3	0	false
+2035	crates/forge-ecosystems/src/lsp.rs	68	74	Lsp::start	product	pub(crate)	7	2	false
+2036	crates/forge-ecosystems/src/lsp.rs	77	79	Lsp::request	product	pub(crate)	3	0	false
+2037	crates/forge-ecosystems/src/lsp.rs	82	84	Lsp::report	product	pub(crate)	3	3	false
+2038	crates/forge-ecosystems/src/lsp.rs	87	89	Lsp::at	product	pub(crate)	3	0	false
+2039	crates/forge-ecosystems/src/lsp.rs	93	95	Lsp::describe	product		3	0	false
+2040	crates/forge-ecosystems/src/lsp.rs	97	99	Lsp::alive	product		3	0	false
+2041	crates/forge-ecosystems/src/lsp.rs	101	103	Lsp::stop	product		3	0	false
+2042	crates/forge-ecosystems/src/lsp.rs	105	107	Lsp::show	product		3	0	false
+2043	crates/forge-ecosystems/src/lsp.rs	109	111	Lsp::is_open	product		3	0	false
+2044	crates/forge-ecosystems/src/lsp.rs	113	120	Lsp::served	product		8	0	false
+2045	crates/forge-ecosystems/src/lsp.rs	122	124	Lsp::relay	product		3	0	false
+2046	crates/forge-ecosystems/src/lsp.rs	126	128	Lsp::changed_on_disk	product		3	0	false
+2047	crates/forge-ecosystems/src/lsp.rs	130	137	Lsp::diagnostics	product		8	0	false
+2048	crates/forge-ecosystems/src/lsp.rs	139	148	Lsp::syntax_errors	product		10	0	false
+2049	crates/forge-ecosystems/src/lsp.rs	150	166	Lsp::locations	product		17	0	false
+2050	crates/forge-ecosystems/src/lsp.rs	180	182	Pos::json	product	pub(crate)	3	3	false
+2051	crates/forge-ecosystems/src/lsp.rs	185	190	Pos::from_json	product	pub(crate)	6	4	false
+2052	crates/forge-ecosystems/src/lsp.rs	203	210	position	product	pub(crate)	8	9	false
+2053	crates/forge-ecosystems/src/lsp.rs	213	229	index_of	product	pub(crate)	17	10	false
+2054	crates/forge-ecosystems/src/lsp.rs	232	234	utf16_index	product	pub(crate)	3	1	false
+2055	crates/forge-ecosystems/src/lsp.rs	237	242	floor_char	product	pub(crate)	6	2	false
+2056	crates/forge-ecosystems/src/lsp.rs	245	251	same_file	product	pub(crate)	7	2	false
+2057	crates/forge-ecosystems/src/lsp.rs	254	256	read_text	product	pub(crate)	3	6	false
+2058	crates/forge-ecosystems/src/lsp.rs	259	261	is_word_start	product	pub(crate)	3	3	false
+2059	crates/forge-ecosystems/src/lsp.rs	264	266	is_word	product	pub(crate)	3	6	false
+2060	crates/forge-ecosystems/src/lsp.rs	269	279	word_at_index	product	pub(crate)	11	7	false
+2061	crates/forge-ecosystems/src/lsp.rs	282	291	next_word	product	pub(crate)	10	1	false
+2062	crates/forge-ecosystems/src/lsp.rs	294	304	last_word	product	pub(crate)	11	1	false
+2063	crates/forge-ecosystems/src/lsp.rs	307	313	as_array	product	pub(crate)	7	11	false
+2064	crates/forge-ecosystems/src/lsp.rs	316	331	diagnostic	product	pub(crate)	16	1	false
+2065	crates/forge-ecosystems/src/python/environment.rs	49	69	python_paths	product	pub(super)	21	0	false
+2066	crates/forge-ecosystems/src/python/environment.rs	72	83	site_files	product		12	1	false
+2067	crates/forge-ecosystems/src/python/environment.rs	87	103	file_paths	product		17	1	false
+2068	crates/forge-ecosystems/src/python/environment.rs	106	109	added_paths	product		4	1	false
+2069	crates/forge-ecosystems/src/python/environment.rs	112	140	check_isolated	product		29	1	false
+2070	crates/forge-ecosystems/src/python/imports.rs	4	11	skip_string	product		8	1	false
+2071	crates/forge-ecosystems/src/python/imports.rs	15	32	line_end	product	pub(super)	18	2	false
+2072	crates/forge-ecosystems/src/python/imports.rs	36	53	import_spans	product	pub(super)	18	2	false
+2073	crates/forge-ecosystems/src/python/mod.rs	28	43	register	product	pub	16	1	false
+2074	crates/forge-ecosystems/src/python/mod.rs	48	51	pep503	product		4	1	false
+2075	crates/forge-ecosystems/src/python/mod.rs	53	56	declared	product		4	0	false
+2076	crates/forge-ecosystems/src/python/mod.rs	59	62	requirements	product		4	0	false
+2077	crates/forge-ecosystems/src/python/mod.rs	65	67	requirements_file	product		3	0	false
+2078	crates/forge-ecosystems/src/python/mod.rs	74	77	python_requires	product		4	0	false
+2079	crates/forge-ecosystems/src/python/mod.rs	80	86	language	product		7	2	false
+2080	crates/forge-ecosystems/src/python/mod.rs	90	97	python_classifiers	product		8	0	false
+2081	crates/forge-ecosystems/src/python/mod.rs	101	112	setup_py_python	product		12	0	false
+2082	crates/forge-ecosystems/src/python/mod.rs	116	132	lowest_named	product		17	2	false
+2083	crates/forge-ecosystems/src/python/mod.rs	135	147	constraints	product		13	0	false
+2084	crates/forge-ecosystems/src/python/mod.rs	150	157	table_constraint	product		8	1	false
+2085	crates/forge-ecosystems/src/python/mod.rs	161	168	table_spec	product		8	1	false
+2086	crates/forge-ecosystems/src/python/mod.rs	171	185	toml_packages	product		15	0	false
+2087	crates/forge-ecosystems/src/python/mod.rs	188	199	pipfile_lock	product		12	0	false
+2088	crates/forge-ecosystems/src/python/mod.rs	206	226	pyproject_deps	product	pub	20	0	false
+2089	crates/forge-ecosystems/src/python/mod.rs	234	236	python	test-support		3	1	false
+2090	crates/forge-ecosystems/src/python/mod.rs	239	251	the_language_is_read_from_requires_python_classifiers_and_setup_py	test		13	0	false
+2091	crates/forge-ecosystems/src/python/modules.rs	14	19	guess	product		6	0	false
+2092	crates/forge-ecosystems/src/python/modules.rs	22	40	installed	product		19	0	false
+2093	crates/forge-ecosystems/src/python/modules.rs	43	58	holding	product		16	0	false
+2094	crates/forge-ecosystems/src/python/modules.rs	61	82	unescape	product		22	0	false
+2095	crates/forge-ecosystems/src/python/modules.rs	85	103	record_module	product		19	0	false
+2096	crates/forge-ecosystems/src/python/probe.rs	31	50	python_sysconfig	product	pub(super)	20	0	false
+2097	crates/forge-ecosystems/src/python/probe.rs	53	58	interpreter	product		6	1	false
+2098	crates/forge-ecosystems/src/python/reach.rs	15	17	stamp	product		3	3	false
+2099	crates/forge-ecosystems/src/python/reach.rs	45	47	Reach::new	product	pub(super)	3	1	false
+2100	crates/forge-ecosystems/src/python/reach.rs	50	52	Reach::has_environment	product	pub(super)	3	1	false
+2101	crates/forge-ecosystems/src/python/reach.rs	55	62	Reach::asking	product	pub(super)	8	0	false
+2102	crates/forge-ecosystems/src/python/reach.rs	65	81	Reach::reaches	product	pub(super)	15	0	false
+2103	crates/forge-ecosystems/src/python/reach.rs	83	114	Reach::walk	product		31	0	false
+2104	crates/forge-ecosystems/src/python/reach.rs	117	127	Reach::imports_of	product		11	1	false
+2105	crates/forge-ecosystems/src/python/reach.rs	131	144	Reach::project_files	product		14	1	false
+2106	crates/forge-ecosystems/src/python/reach.rs	148	166	resolve	product		18	1	false
+2107	crates/forge-ecosystems/src/python/reach.rs	170	195	Dists::of	product		26	1	false
+2108	crates/forge-ecosystems/src/python/reach.rs	198	210	Dists::requires_any	product		13	1	false
+2109	crates/forge-ecosystems/src/python/reach.rs	214	237	imported	product		24	1	false
+2110	crates/forge-ecosystems/src/python/reach.rs	240	262	tops_of	product		23	1	false
+2111	crates/forge-ecosystems/src/python/reach.rs	265	270	site_packages	product		6	0	false
+2112	crates/forge-ecosystems/src/python/reach.rs	273	288	normalized	product		16	1	false
+2113	crates/forge-ecosystems/src/python/requirements.rs	12	16	pep440_lowest	product	pub(super)	5	3	false
+2114	crates/forge-ecosystems/src/python/requirements.rs	21	51	pep440_range	product	pub(super)	31	3	false
+2115	crates/forge-ecosystems/src/python/requirements.rs	55	64	poetry_range	product	pub(super)	10	0	false
+2116	crates/forge-ecosystems/src/python/requirements.rs	67	78	poetry_lowest	product	pub(super)	12	0	false
+2117	crates/forge-ecosystems/src/python/requirements.rs	91	97	Requirement::parse	product	pub(super)	7	2	false
+2118	crates/forge-ecosystems/src/python/requirements.rs	100	102	Requirement::lowest	product	pub(super)	3	0	false
+2119	crates/forge-ecosystems/src/python/requirements.rs	107	119	requirements_lines	product	pub(super)	13	0	false
+2120	crates/forge-ecosystems/src/python/types.rs	23	41	start	product		16	0	false
+2121	crates/forge-ecosystems/src/python/types.rs	60	69	Python::decl	product		9	0	false
+2122	crates/forge-ecosystems/src/python/types.rs	71	73	Python::in_import	product		3	0	false
+2123	crates/forge-ecosystems/src/python/types.rs	75	78	Python::asking	product		4	0	false
+2124	crates/forge-ecosystems/src/python/types.rs	80	82	Python::reaches	product		3	0	false
+2125	crates/forge-ecosystems/src/python/types.rs	86	114	Python::unimportable	product		29	0	false
+2126	crates/forge-ecosystems/src/python/types.rs	118	200	Python::check	product		78	0	false
+2127	crates/forge-ecosystems/src/python/types.rs	202	204	Python::hierarchy	product		3	0	false
+2128	crates/forge-ecosystems/src/python/types.rs	207	210	Python::says_nothing	product		4	0	false
+2129	crates/forge-ecosystems/src/python/types.rs	219	238	ask_types	product		20	1	false
+2130	crates/forge-ecosystems/src/python/types.rs	244	285	probed	product		41	1	false
+2131	crates/forge-ecosystems/src/python/types.rs	289	321	probe	product		33	1	false
+2132	crates/forge-ecosystems/src/python/types.rs	324	327	errors_of	product		4	2	false
+2133	crates/forge-ecosystems/src/python/types.rs	330	344	unparsable	product		15	1	false
+2134	crates/forge-ecosystems/src/python/types.rs	347	349	declared_in	product		3	2	false
+2135	crates/forge-ecosystems/src/python/types.rs	352	366	module_of	product		15	1	false
+2136	crates/forge-ecosystems/src/python/types.rs	370	382	library_rel	product		13	1	false
+2137	crates/forge-ecosystems/src/python/types.rs	384	392	typeshed_rel	product		9	1	false
+2138	crates/forge-ecosystems/src/python/types.rs	395	399	project_rel	product		5	1	false
+2139	crates/forge-ecosystems/src/python/types.rs	402	424	hierarchy	product		23	1	false
+2140	crates/forge-ecosystems/src/python/types.rs	428	430	bind	product		3	1	false
+2141	crates/forge-ecosystems/src/python/types.rs	436	456	last_name	product		21	1	false
+2142	crates/forge-ecosystems/src/python/types.rs	459	468	word_at	product		10	2	false
+2143	crates/forge-ecosystems/src/type_server.rs	35	35	Language::asking	product		1	0	false
+2144	crates/forge-ecosystems/src/type_server.rs	37	39	Language::reaches	product		3	0	false
+2145	crates/forge-ecosystems/src/type_server.rs	42	44	Language::unimportable	product		3	0	false
+2146	crates/forge-ecosystems/src/type_server.rs	47	49	Language::called	product		3	0	false
+2147	crates/forge-ecosystems/src/type_server.rs	60	62	Language::says_nothing	product		3	0	false
+2148	crates/forge-ecosystems/src/type_server.rs	64	66	Language::deprecated	product		3	0	false
+2149	crates/forge-ecosystems/src/type_server.rs	68	70	Language::warm	product		3	0	false
+2150	crates/forge-ecosystems/src/type_server.rs	88	91	TypeService::new	product	pub(crate)	4	2	false
+2151	crates/forge-ecosystems/src/type_server.rs	94	101	TypeService::sync	product	pub(crate)	8	0	false
+2152	crates/forge-ecosystems/src/type_server.rs	104	107	TypeService::show	product	pub(crate)	4	0	false
+2153	crates/forge-ecosystems/src/type_server.rs	111	121	TypeService::hierarchy	product		11	1	false
+2154	crates/forge-ecosystems/src/type_server.rs	125	144	TypeService::types_found	product	pub(crate)	20	2	false
+2155	crates/forge-ecosystems/src/type_server.rs	147	157	TypeService::named_by	product		10	1	false
+2156	crates/forge-ecosystems/src/type_server.rs	161	197	TypeService::declared	product	pub(crate)	36	2	false
+2157	crates/forge-ecosystems/src/type_server.rs	201	204	decls_found	product		4	4	false
+2158	crates/forge-ecosystems/src/type_server.rs	207	209	failed	product	pub(crate)	3	1	false
+2159	crates/forge-ecosystems/src/type_server.rs	212	216	push_new	product	pub(crate)	5	4	false
+2160	crates/forge-ecosystems/src/type_server.rs	219	232	slots	product	pub(crate)	14	2	false
+2161	crates/forge-ecosystems/src/type_server.rs	248	277	overlay	product	pub(crate)	30	2	false
+2162	crates/forge-ecosystems/src/type_server.rs	280	282	TypeService::describe	product		3	0	false
+2163	crates/forge-ecosystems/src/type_server.rs	284	286	TypeService::alive	product		3	0	false
+2164	crates/forge-ecosystems/src/type_server.rs	288	290	TypeService::stop	product		3	0	false
+2165	crates/forge-ecosystems/src/type_server.rs	292	294	TypeService::asking	product		3	0	false
+2166	crates/forge-ecosystems/src/type_server.rs	296	304	TypeService::changed	product		9	0	false
+2167	crates/forge-ecosystems/src/type_server.rs	306	347	TypeService::find	product		41	0	false
+2168	crates/forge-ecosystems/src/type_server.rs	349	368	TypeService::diagnose	product		20	0	false
+2169	crates/forge-ecosystems/src/type_server.rs	370	373	TypeService::served	product		4	0	false
+2170	crates/forge-ecosystems/src/type_server.rs	375	377	TypeService::relay	product		3	0	false
+2171	crates/forge-ecosystems/src/type_server.rs	379	381	TypeService::module_separator	product		3	0	false
+2172	crates/forge-ecosystems/src/type_server.rs	383	385	TypeService::preload	product		3	0	false
+2173	crates/forge-ecosystems/src/type_server.rs	387	389	TypeService::warm	product		3	0	false
+2174	crates/forge-ecosystems/src/type_server.rs	393	403	packages_of	product		11	1	false
+2175	crates/forge-ecosystems/src/typescript/mod.rs	21	31	register	product	pub	11	1	false
+2176	crates/forge-ecosystems/src/typescript/mod.rs	36	38	scope_prefix	product		3	0	false
+2177	crates/forge-ecosystems/src/typescript/mod.rs	41	55	ranges	product		15	0	false
+2178	crates/forge-ecosystems/src/typescript/mod.rs	59	70	pin	product		12	0	false
+2179	crates/forge-ecosystems/src/typescript/mod.rs	72	84	read_pin	product		13	1	false
+2180	crates/forge-ecosystems/src/typescript/mod.rs	86	88	locked	product		3	4	false
+2181	crates/forge-ecosystems/src/typescript/mod.rs	91	104	bun_lock	product		14	0	false
+2182	crates/forge-ecosystems/src/typescript/mod.rs	107	130	npm_lock	product		24	0	false
+2183	crates/forge-ecosystems/src/typescript/mod.rs	134	160	pnpm_lock	product		27	0	false
+2184	crates/forge-ecosystems/src/typescript/mod.rs	163	188	yarn_lock	product		26	0	false
+2185	crates/forge-ecosystems/src/typescript/mod.rs	195	218	package_json_deps	product	pub	23	0	false
+2186	crates/forge-ecosystems/src/typescript/tsscan/members.rs	35	42	member	product		8	1	false
+2187	crates/forge-ecosystems/src/typescript/tsscan/members.rs	46	58	reference	product		13	2	false
+2188	crates/forge-ecosystems/src/typescript/tsscan/members.rs	61	64	past_type_args	product		4	1	false
+2189	crates/forge-ecosystems/src/typescript/tsscan/members.rs	67	96	top_level_names	product	pub(crate)	30	2	false
+2190	crates/forge-ecosystems/src/typescript/tsscan/members.rs	99	110	type_params	product		12	1	false
+2191	crates/forge-ecosystems/src/typescript/tsscan/members.rs	113	117	ends_line	product		5	1	false
+2192	crates/forge-ecosystems/src/typescript/tsscan/members.rs	120	137	body_end	product		18	1	false
+2193	crates/forge-ecosystems/src/typescript/tsscan/members.rs	141	153	alias_members	product	pub(crate)	13	1	false
+2194	crates/forge-ecosystems/src/typescript/tsscan/members.rs	156	181	heritage	product	pub(crate)	26	1	false
+2195	crates/forge-ecosystems/src/typescript/tsscan/mod.rs	11	13	at	product		3	14	false
+2196	crates/forge-ecosystems/src/typescript/tsscan/mod.rs	15	17	is_quote	product		3	2	false
+2197	crates/forge-ecosystems/src/typescript/tsscan/mod.rs	20	22	arrow_at	product		3	4	false
+2198	crates/forge-ecosystems/src/typescript/tsscan/mod.rs	25	39	skip_trivia	product	pub(crate)	15	12	false
+2199	crates/forge-ecosystems/src/typescript/tsscan/mod.rs	42	55	skip_string	product		14	2	false
+2200	crates/forge-ecosystems/src/typescript/tsscan/mod.rs	66	68	Code::new	product		3	4	false
+2201	crates/forge-ecosystems/src/typescript/tsscan/mod.rs	74	82	Code::next	product		9	0	false
+2202	crates/forge-ecosystems/src/typescript/tsscan/mod.rs	86	102	skip_group	product		17	6	false
+2203	crates/forge-ecosystems/src/typescript/tsscan/mod.rs	105	111	skip_one	product		7	2	false
+2204	crates/forge-ecosystems/src/typescript/tsscan/mod.rs	114	117	rfind_from	product		4	2	false
+2205	crates/forge-ecosystems/src/typescript/tsscan/names.rs	25	36	type_heads	product		12	1	false
+2206	crates/forge-ecosystems/src/typescript/tsscan/names.rs	39	53	ends_before	product		15	1	false
+2207	crates/forge-ecosystems/src/typescript/tsscan/names.rs	56	65	enclosing_alias	product		10	1	false
+2208	crates/forge-ecosystems/src/typescript/tsscan/names.rs	77	83	preceded_by_type	product		7	1	false
+2209	crates/forge-ecosystems/src/typescript/tsscan/names.rs	86	104	name_at	product	pub(crate)	19	2	false
+2210	crates/forge-ecosystems/src/typescript/tsscan/names.rs	107	122	in_import	product	pub(crate)	15	1	false
+2211	crates/forge-ecosystems/src/typescript/tsscan/names.rs	125	133	code_before	product		9	1	false
+2212	crates/forge-ecosystems/src/typescript/tsscan/names.rs	136	146	key_position	product	pub(crate)	11	1	false
+2213	crates/forge-ecosystems/src/typescript/tsserver.rs	21	23	TsserverFraming::lines	product		3	0	false
+2214	crates/forge-ecosystems/src/typescript/tsserver.rs	25	27	TsserverFraming::message	product		3	0	false
+2215	crates/forge-ecosystems/src/typescript/tsserver.rs	29	39	TsserverFraming::incoming	product		11	0	false
+2216	crates/forge-ecosystems/src/typescript/tsserver.rs	52	55	ts_pos	product		4	5	false
+2217	crates/forge-ecosystems/src/typescript/tsserver.rs	57	59	ts_at	product		3	2	false
+2218	crates/forge-ecosystems/src/typescript/tsserver.rs	61	63	ts_loc	product		3	0	false
+2219	crates/forge-ecosystems/src/typescript/tsserver.rs	67	80	TsServer::start	product	pub(super)	14	1	false
+2220	crates/forge-ecosystems/src/typescript/tsserver.rs	82	84	TsServer::ask	product		3	3	false
+2221	crates/forge-ecosystems/src/typescript/tsserver.rs	88	91	line_offset	product		4	1	false
+2222	crates/forge-ecosystems/src/typescript/tsserver.rs	94	96	TsServer::describe	product		3	0	false
+2223	crates/forge-ecosystems/src/typescript/tsserver.rs	98	100	TsServer::alive	product		3	0	false
+2224	crates/forge-ecosystems/src/typescript/tsserver.rs	102	104	TsServer::stop	product		3	0	false
+2225	crates/forge-ecosystems/src/typescript/tsserver.rs	107	138	TsServer::show	product		32	0	false
+2226	crates/forge-ecosystems/src/typescript/tsserver.rs	140	142	TsServer::is_open	product		3	0	false
+2227	crates/forge-ecosystems/src/typescript/tsserver.rs	145	151	TsServer::changed_on_disk	product		7	0	false
+2228	crates/forge-ecosystems/src/typescript/tsserver.rs	153	174	TsServer::diagnostics	product		22	0	false
+2229	crates/forge-ecosystems/src/typescript/tsserver.rs	176	179	TsServer::syntax_errors	product		4	0	false
+2230	crates/forge-ecosystems/src/typescript/tsserver.rs	181	184	TsServer::locations	product		4	0	false
+2231	crates/forge-ecosystems/src/typescript/tsserver.rs	188	206	TsServer::inlay_hints	product		19	0	false
+2232	crates/forge-ecosystems/src/typescript/tsserver.rs	208	215	TsServer::deprecated_ranges	product		8	0	false
+2233	crates/forge-ecosystems/src/typescript/tsserver.rs	217	220	TsServer::deprecated_at	product		4	0	false
+2234	crates/forge-ecosystems/src/typescript/tsserver.rs	224	228	TsServer::adopt	product		5	0	false
+2235	crates/forge-ecosystems/src/typescript/types.rs	27	43	start	product		15	0	false
+2236	crates/forge-ecosystems/src/typescript/types.rs	46	63	preload	product		18	1	false
+2237	crates/forge-ecosystems/src/typescript/types.rs	80	80	TsProtocol::adopt	product		1	0	false
+2238	crates/forge-ecosystems/src/typescript/types.rs	84	111	Lsp::inlay_hints	product		28	0	false
+2239	crates/forge-ecosystems/src/typescript/types.rs	113	123	Lsp::deprecated_ranges	product		11	0	false
+2240	crates/forge-ecosystems/src/typescript/types.rs	125	138	Lsp::deprecated_at	product		14	0	false
+2241	crates/forge-ecosystems/src/typescript/types.rs	152	155	TypeScript::decl	product		4	0	false
+2242	crates/forge-ecosystems/src/typescript/types.rs	157	159	TypeScript::in_import	product		3	0	false
+2243	crates/forge-ecosystems/src/typescript/types.rs	161	163	TypeScript::called	product		3	0	false
+2244	crates/forge-ecosystems/src/typescript/types.rs	165	194	TypeScript::check	product		28	0	false
+2245	crates/forge-ecosystems/src/typescript/types.rs	196	198	TypeScript::hierarchy	product		3	0	false
+2246	crates/forge-ecosystems/src/typescript/types.rs	201	222	TypeScript::deprecated	product		21	0	false
+2247	crates/forge-ecosystems/src/typescript/types.rs	224	228	TypeScript::warm	product		5	0	false
+2248	crates/forge-ecosystems/src/typescript/types.rs	232	234	wrapping	product		3	1	false
+2249	crates/forge-ecosystems/src/typescript/types.rs	237	239	anchor	product		3	1	false
+2250	crates/forge-ecosystems/src/typescript/types.rs	243	267	type_definitions	product		25	1	false
+2251	crates/forge-ecosystems/src/typescript/types.rs	270	289	first_unbound	product		20	1	false
+2252	crates/forge-ecosystems/src/typescript/types.rs	292	295	without_ext	product		4	1	false
+2253	crates/forge-ecosystems/src/typescript/types.rs	299	309	lib_file	product		11	1	false
+2254	crates/forge-ecosystems/src/typescript/types.rs	312	331	declared_in	product		19	2	false
+2255	crates/forge-ecosystems/src/typescript/types.rs	334	340	bases	product		7	1	false
+2256	crates/forge-ecosystems/src/typescript/types.rs	343	368	hierarchy	product		26	1	false
+2257	crates/forge-ecosystems/src/typescript/types.rs	372	396	type_of_intersection	product		25	1	false

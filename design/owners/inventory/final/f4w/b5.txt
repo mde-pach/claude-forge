@@ -1,0 +1,516 @@
+#375 rule template copied across rules [pack-dat,er] o=None
+  S: one shared util
+  E: Shared utils
+   loc packs/docker/compose/rules/no-links.yaml:6 kind: block_mapping_pair
+   loc packs/docker/rules/copy-not-add.yaml:1 description: "COPY, not ADD, for files and folders (hadolint DL3020)."
+   loc packs/docker/rules/exec-form.yaml:1 description: "CMD and ENTRYPOINT use the JSON (exec) form, so signals reach the 
+   loc packs/docker/rules/hadolint-correctness.yaml:1 description: "Dockerfiles avoid build-breaking and wrong-behaviour mistakes hado
+  A: @dockerfile 7/17 h27
+#376 rules and policies new since the last apply [apply-wr,same] o=crates/forge-app/src/apply
+  S: forge_app::apply
+  E: One fn new_rules(plan, recorded) in forge-app apply; ask.rs and tour.rs call it
+   cop forge-app/apply/ask.rs:119 pub(super) fn review_new_rules(
+   cop forge-app/apply/tour.rs:52 pub(super) fn rules_stage(plan: &Plan<'_, '_>, recorded: Option<&BTreeMap<String
+#377 rules stage of apply's tour [apply-wr,differ] o=crates/forge-app/src/apply/tour
+  S: forge_app::apply::tour
+  E: forge-cli renders the tour only; every answer default decided in forge-app apply::tour (INV2)
+   own forge-app/apply/tour.rs:52 pub(super) fn rules_stage(plan: &Plan<'_, '_>, recorded: Option<&BTreeMap<String
+   own forge-app/port.rs:100 pub struct TourPack {
+   own forge-app/port.rs:117 pub struct TourRule {
+   own forge-app/port.rs:130 pub struct RulesAnswers {
+  A: \bRulesAnswers\b 3/10 h6
+#378 run policy table (budgets, advice, fixes, downloads per trigger) [docs-ci,differ] o=crates/forge-check/src/policy
+  S: forge_check::policy (RunPolicy); docs render the spec table
+  E: Docs render the spec table (as the spec pages already do) instead of copies; or link.
+   own forge-check/policy.rs:1 //! The run policy (spec 08.6) and the phase traits (08.24): every power a run h
+   cop docs/content/docs/lifecycle/commit-ci.mdx:50 |---|---|---|
+   cop docs/content/docs/lifecycle/index.mdx:30 | fixes | applied | applied | a finding says what to run | a finding says what t
+   cop docs/content/docs/lifecycle/stop.mdx:1 ---
+#379 run status [report-s,differ] o=crates/forge-check/src/policy
+  S: forge_check::policy (RunStatus)
+  E: the session keeps RunStatus (no RunVerdict); Stop matches RunStatus exhaustively
+   own forge-check/policy.rs:236 pub fn ends(&self, status: RunStatus) -> RunStatus {
+   del forge-check/settle.rs:112 pub fn status(&self) -> RunStatus {
+   own forge-check/policy.rs:162 pub enum RunStatus {
+   cop forge-app/hook/turn.rs:302 pub(crate) enum RunVerdict {
+  A: \bAdvises\b 1/1 h3
+#380 running version of Forge in the launcher [cli-comp,differ] o=crates/forge-launcher/src
+  S: forge_launcher (Situation.running)
+  E: FORGE_VERSION read once into Situation::read; decide paths take Situation
+   loc forge-launcher/lib.rs:230 fn not_downloaded(pinned: ReleaseVersion, download: Download) -> LauncherNote {
+   cop forge-launcher/lib.rs:231 LauncherNote::NotDownloaded { pinned, running: FORGE_VERSION, download }
+   own forge-launcher/lib.rs:95 running: FORGE_VERSION,
+#381 sample projects [tests,er] o=None
+  S: fixtures/samples (delete) 
+  E: delete fixtures/samples or reference it from a test; CI scan for unreferenced fixture files
+   loc fixtures/samples/astro-app/package.json:1 {
+   loc fixtures/samples/docker-app/pyproject.toml:1 [project]
+   loc fixtures/samples/eslint-app/package.json:1 {
+   loc fixtures/samples/fastapi-app/pyproject.toml:1 [project]
+  A: private 4/6 h2
+#382 sandbox value contract [sdk,same] o=crates/forge-sdk/src/sandbox
+  S: forge_sdk::sandbox (one Result<Vec<PathBuf>, Missing> type through to forge-apply)
+  E: forge-apply SandboxValues::find returns the SDK result type
+   glu forge-app/wiring.rs:59 impl forge_apply::desired::SandboxValues for RegistrySandbox<'_> {
+   cop forge-apply/desired/mod.rs:71 pub trait SandboxValues {
+   own forge-sdk/sandbox.rs:1 //! The contract of a `sandbox-value` (spec 04.117): a value of this machine a s
+   own forge-sdk/sandbox.rs:12 pub struct SandboxRequest {
+  A: \bSandboxValues\b 2/2 h8
+#383 schema push/update without migration (guard) [pack-dat,same] o=packs/sql/atlas/versioned/policies/no-schema-apply.yaml
+  S: one policy template
+  E: None needed beyond a shared description; keep per tool
+   own packs/sql/atlas/versioned/policies/no-schema-apply.yaml:1 description: "This project changes its database schema through versioned migrati
+   own packs/typescript/drizzle/policies/no-push-force.yaml:1 description: No drizzle-kit push --force; it auto-approves the data-loss stateme
+   own packs/typescript/drizzle/policies/no-push.yaml:1 description: "drizzle-kit push changes the database without a migration; it need
+   loc packs/typescript/mikro-orm/policies/schema-guard.yaml:1 description: Claude asks before mikro-orm schema:drop --run or schema:fresh --ru
+#384 scope as repository globs [units-pl,same] o=crates/forge-model/src/roles
+  S: forge_model::roles
+  E: One Display on RolePattern in forge-model; delete the dead scope globs.
+   cop forge-apply/desired/meta.rs:71 fn role_globs(facts: &ProjectFacts<'_>, role: &RoleName) -> Vec<String> {
+   dea forge-model/plan/scope.rs:157 pub fn globs(&self, facts: &ProjectFacts<'c>) -> Vec<String> {
+   dea forge-model/plan/scope.rs:69 fn globs(&self, facts: &ProjectFacts<'c>) -> Vec<String> {
+  A: \.roles\(\)\.get\( 2/3 h4
+#385* script install of a release [other,same] o=crates/forge-core/src
+  S: install.sh (one installer); the curl line built from forge_core REPOSITORY
+  E: the curl line is one const in forge-core; the npm launcher text generated by stage.mjs from it
+   cop forge-app/host/hooks.rs:119 const INSTALL: &str = "curl -LsSf https://github.com/mde-pach/claude-forge/relea
+   own install.sh:0 #!/bin/sh
+   cop npm/claude-forge/bin/claude-forge.js:14 const INSTALL = "curl -LsSf https://github.com/mde-pach/claude-forge/releases/la
+  A: \bINSTALL\b 2/3 h4
+#386* scripts directories [pack-dat,er] o=packs/<pack>/roles/python-scripts.yaml
+  S: a role python-scripts
+  E: Role; ruff per-file-ignores generated from it
+   loc packs/python/pydantic/settings/rules/no-scattered-getenv.yaml:2 scope: {language: python, files: ['**', "!**/settings.py", "!**/settings/**", "!
+   loc packs/python/rules/no-localhost-in-src.yaml:2 scope: {language: python, files: ["**/*", "!@python-tests", "!**/tests/**", "!**
+   loc packs/python/rules/ruff.yaml:11 scripts/**:
+  A: !\*\*/settings/\*\* 2/3 h2
+#387 seconds per day [other,same] o=crates/forge-core/src
+  S: forge_core (time::DAY)
+  E: one forge-core DAY; the cooldown is one pack data value the rules and setups read
+   cop forge-app/hook/budgets.rs:97 const DAY: u64 = 24 * HOUR;
+   cop forge-check/exec/keys.rs:31 const COOLDOWN_SECONDS: u64 = 3 * 86_400;
+   cop forge-check/exec/keys/ops/requirements.rs:18 if secs.is_multiple_of(86_400) {
+   cop forge-extensions/supply_chain/new_deps/mod.rs:37 const DAY: u64 = 86_400;
+#388 secret dotenv files [pack-dat,er] o=packs/code/roles/env-files.yaml
+  S: packs/code/roles/env-files.yaml (minus @env-template), used by both safety policies
+  E: Policies match files: [@env-files] (Read permission and Bash guard both from the role)
+   loc packs/code/roles/env-files.yaml:1 description: "dotenv files"
+   loc packs/safety/policies/secret-files.yaml:3 - {decision: deny, rule: "Read(**/.env)"}
+   loc packs/safety/policies/secret-read-bash.yaml:5 - {name: [cat, less, more, head, tail, cp, source, '.', grep, base64], arg_regex
+#389* secret written in a file [pack-dat,differ] o=packs/secrets/rules/gitleaks.yaml
+  S: packs/secrets/rules/gitleaks.yaml for provider secrets in any file; biome noSecrets stays a linter code of the biome pac
+  E: two detectors by design; their scope difference (tests excluded by biome only) written in both descriptions
+   own packs/secrets/rules/gitleaks.yaml:1 description: "No file the change touches holds a secret gitleaks recognises (its
+   own packs/typescript/rules/biome-secrets.yaml:1 description: "No secret (an API key, a token, a private key) written in source c
+  A: \*\*/generated/\*\* 1/1 h1
+#390 section of status as text [test-har,same] o=crates/forge-tests/src/report
+  S: forge_tests::report
+  E: Delete setups_json
+   own forge-tests/report.rs:50 pub fn section_has(value: &Value, key: &str, text: &str) {
+   cop forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:29 fn setups_json(p: &Project) -> String {
+   cop forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:722 assert!(before["setups"].to_string().contains("python/uv/environment"), "{:#}", 
+   cop forge-tests/tests/forge/s06_tools/versions.rs:344 assert!(!project("0.9.0").status_json()["setups"].to_string().contains("t/run-gg
+#391* selector configuration file [state-ca,same] o=crates/forge-core/src/world/home
+  S: forge_core::world::home
+  E: Messages name Home::selector_configuration().file_name(); SHIPPED_NAME goes.
+   own forge-core/world/home.rs:294 pub fn selector_configuration(&self) -> Option<PathBuf> {
+   own forge-core/world/home.rs:295 self.config_root().map(|c| c.join("selector.yaml"))
+   cop forge-capabilities/config.rs:15 const SHIPPED: &str = include_str!("../data/selector.yaml");
+  A: \.\./data/selector\.yaml 1/1 h1
+#392* selector configuration shape [capabili,differ] o=crates/forge-capabilities/src/config
+  S: forge_capabilities::config
+  E: DR9: the harness asks the binary (or deserializes with the product type); no line-match reader of selector.yam
+   own forge-capabilities/config.rs:78 fn parse(text: &str, origin: Origin) -> Result<SelectorConfig, ConfigError> {
+   cop forge-tests/selector.rs:34 pub fn shipped(field: &str) -> String {
+  A: cannot\ read\ the\ shipped\ selector\ configuration\ \{\}:\ \{e\} 1/1 h1
+#393* selector directory [state-ca,same] o=crates/forge-core/src/world/home
+  S: forge_core::world::home
+  E: Home::selector_dir only; harness copy is the test oracle.
+   own forge-core/world/home.rs:289 pub fn selector_dir(&self) -> PathBuf {
+   cop forge-tests/state.rs:70 pub fn selector_dir(&self) -> PathBuf {
+  A: user/selector 1/1 h2
+#394 selector limits [hooks-se,same] o=crates/forge-capabilities/src/config
+  S: forge_capabilities::config (a policy value in SelectorConfig, DR13)
+  E: DR13: behaviour numbers in a policy type, not module constants
+   own forge-capabilities/select.rs:11 pub const DEFAULT_THRESHOLD: f64 = 0.7;
+   own forge-capabilities/selector.rs:20 const REPLY_LIMIT: u64 = 1 << 20;
+#395* selector state of this machine [capabili,differ] o=crates/forge-capabilities/src/store
+  S: forge_capabilities::store
+  E: one function composes load + state; callers render its typed errors
+   cop forge-app/apply/ask.rs:80 pub(super) fn selector_consent(ctx: &Context<'_>, flags: ApplyFlags) -> Result<(
+   cop forge-app/hook/runtime/mod.rs:140 fn capabilities_at(
+   cop forge-app/report/sources/machine.rs:59 pub(super) fn capabilities(&self) -> CapabilitiesSection {
+   own forge-capabilities/store.rs:66 pub enum SelectorState {
+  A: \.selector_configuration\(\)\.as_deref\( 2/3 h3
+#396 serializer/schema Meta exposing every field [pack-dat,differ] o=packs/python/django/drf/rules/serializer-fields.yaml
+  S: one util
+  E: Shared utils
+   own packs/python/django/drf/rules/serializer-fields.yaml:1 description: "A ModelSerializer's Meta lists its fields: fields = \"__all__\" an
+   loc packs/python/django/drf/rules/serializer-fields.yaml:5 rule:
+   own packs/python/django/ninja/rules/schema-fields.yaml:1 description: "A ModelSchema's Meta lists its fields: fields = \"__all__\" and ex
+   loc packs/python/django/ninja/rules/schema-fields.yaml:5 rule:
+#397 server as the hooks see it [servers,differ] o=crates/forge-packs/src/model/tool_serve
+  S: forge_packs::model::tool_serve
+  E: one projection of serve.mcp.tools (McpTools::kind_of) in forge-packs; apply and hooks consume it
+   cop forge-app/hook/cache.rs:75 pub(crate) struct Server {
+   own forge-apply/desired/mod.rs:44 pub struct ServerTools {
+#398 server failure of an unreadable file [servers,same] o=crates/forge-ecosystems/src/type_server
+  S: forge_ecosystems::type_server
+  E: check takes the text sync read
+   own forge-ecosystems/type_server.rs:207 pub(crate) fn failed(e: impl std::fmt::Display) -> ServerError {
+   cop forge-ecosystems/typescript/types.rs:165 fn check(
+  A: cannot\ read\ \{\} 1/1 h5
+#399* server told a file changed on disk [servers,differ] o=crates/forge-sdk/src/lsp
+  S: forge_sdk::lsp
+  E: one changed() on the Protocol trait in forge-sdk; type_server.rs calls it
+   del forge-ecosystems/lsp.rs:126 fn changed_on_disk(&self, file: &Path) {
+   own forge-ecosystems/lsp.rs:33 fn changed_on_disk(&self, file: &Path);
+   cop forge-ecosystems/type_server.rs:296 fn changed(&mut self, file: &Path) {
+   own forge-ecosystems/typescript/tsserver.rs:145 fn changed_on_disk(&self, file: &Path) {
+  A: \bchanged_on_disk\s*\( 3/3 h5
+#400 service pack [pack-dat,er] o=None
+  S: one table module -> client packages per ecosystem (compose-services data), packs derived or referenced
+  E: Table-driven service activation; pack ids never built from strings
+   loc packs/python/cassandra/pack.yaml:1 # A service pack: the Python code talks to Cassandra or ScyllaDB (Testcontainers
+   loc packs/python/clickhouse/pack.yaml:1 # A service pack: the Python code talks to ClickHouse (Testcontainers' clickhous
+   loc packs/python/elasticsearch/pack.yaml:1 # A service pack: the Python code talks to Elasticsearch (Testcontainers' elasti
+   loc packs/python/kafka/pack.yaml:1 # A service pack: the Python code talks to Kafka (Testcontainers' kafka module,
+#401* session id as a path component [paths-fi,differ] o=crates/forge-core/src
+  S: forge_core
+  E: SessionId::from_outside(raw) in forge-core that sanitises to a valid id; wire.rs calls only it.
+   cop forge-app/host/wire.rs:59 fn safe(s: &str) -> Option<String> {
+   cop forge-core/ids.rs:324 SessionId,
+  A: \ \{\ c\ \}\ else\ \{\  1/1 h1
+#402* session line [hooks-se,same] o=crates/forge-app/src/hook/decide/events
+  S: forge_app::hook::decide::events
+  E: one function (session_line); spec 09.113 and 11.42 state it twice: keep 11.42 and make 09.113 a reference
+   own forge-app/hook/decide/events.rs:93 fn session_line(notes: Vec<forge_core::output::Note>) -> Option<String> {
+   tes forge-tests/tests/forge/s09_session/start.rs:177 fn s09_113_the_session_start_message_holds_the_session_line() {
+   tes forge-tests/tests/forge/s11_outputs_cli.rs:742 fn s11_42_the_session_line_names_two_notes_then_how_many_more() {
+  A: \bunchecked\s*\( 2/2 h7
+#403* session plan cache [state-ca,same] o=crates/forge-app/src/hook/cache
+  S: forge_app::hook::cache
+  E: PlanCache::read(level) the only reader; exec.rs asks it; capabilities read the cached session plan.
+   own forge-app/hook/cache.rs:400 pub(crate) struct PlanCache {
+   own forge-app/hook/cache.rs:406 pub(crate) fn in_dir(dir: &Path, level: &str) -> PlanCache {
+   own forge-app/hook/runtime/planning.rs:158 pub(crate) fn session(&self) -> Result<&'a SessionPlan, HookError> {
+   own forge-core/world/home.rs:254 pub fn plan_cache_dir(&self, repo: Option<&RepoId>) -> PathBuf {
+  A: \bplan_cache_dir\s*\( 3/4 h4
+#404 session store item update [hooks-se,er] o=crates/forge-app/src/hook/store
+  S: forge_app::hook::store (a read-modify-write under the store lock for every event, or Effects that are deltas)
+  E: every event that writes the session state decides under the store lock, or every Effect is a delta applied by 
+   loc forge-app/hook/decide/stop.rs:38 effects.push(Effect::SetTurn(step.turn));
+   loc forge-app/hook/event.rs:67 !matches!(self, EventName::PostTool | EventName::PostToolTypes | EventName::Stop
+   loc forge-app/hook/mod.rs:120 if stateful && envelope.name.locks_while_deciding() {
+   loc forge-app/hook/runtime/effects.rs:43 Effect::SetTurn(turn) => store.set_turn(&turn)?,
+  A: \bEffect::SetTurn\s*\( 2/4 h5
+#405* session-start hook name [hooks-se,same] o=crates/forge-app/src/host/hooks
+  S: forge_app::host::hooks (the hook word table)
+  E: one constant for each hook word (EventName as_str); the launcher shares it through forge-core or is checked by
+   cop forge-app/host/hooks.rs:127 let missing = if hook == "session-start" {
+   cop forge-app/host/hooks.rs:141 "session-start" => Some("forge: preparing the session"),
+   own forge-app/host/hooks.rs:52 row("SessionStart", Matcher::Fixed("startup|resume|clear|compact"), "session-sta
+   cop forge-launcher/command.rs:7 const SESSION_START: &str = "session-start";
+  A: \bSESSION_START\b 1/1 h2
+#406 setting in several forms [extensio,er] o=crates/forge-extensions/src/support
+  S: forge_extensions::support (one setting-forms reader shared by pytest-settings and test-runners)
+  E: one helper in support
+   loc forge-extensions/python/pytest_settings/file.rs:70 pub(super) fn has_key(&self, key: &str) -> bool {
+   loc forge-extensions/python/pytest_settings/file.rs:79 pub(super) fn has(&self, set: &Forms) -> bool {
+   loc forge-extensions/python/pytest_settings/mod.rs:101 struct Forms {
+   loc forge-extensions/python/pytest_settings/mod.rs:91 struct Strict {
+  A: \bForms\b 3/5 h4
+#407 settings file of an audience at a level [apply-wr,same] o=crates/forge-apply/src/place
+  S: forge_apply::place
+  E: One fn entry_file(level, audience, target) -> SettingsFile in place.rs used by builder, record reader and forg
+   cop forge-app/pipeline.rs:144 fn user_plugins(claude: &Path) -> BTreeSet<String> {
+   own forge-apply/desired/mod.rs:189 fn shared_target(&self) -> (ArtifactPath, Audience) {
+   cop forge-apply/desired/mod.rs:198 fn machine_target(&self) -> (ArtifactPath, Audience) {
+   loc forge-apply/desired/mod.rs:330 let mcp = (self.bases.settings(SettingsFile::Mcp), Audience::Shared);
+  A: \bSettingsFile\b 4/6 h23
+#408 setup action request [sdk,differ] o=crates/forge-check/src
+  S: forge_check (one UnitRequest builder; SetupRequest adds its fields)
+  E: one builder in forge-check used by forge-app pipeline
+   cop forge-app/pipeline.rs:299 fn extension(&self, code: &CodeRef<kind::SetupAction>, unit: &str, value: &Value
+   cop forge-check/exec/action/code.rs:98 fn request(
+   del forge-extensions/support/mod.rs:251 pub(crate) struct Setup<'a> {
+   glu forge-extensions/support/mod.rs:258 fn new(req: &'a SetupRequest) -> Setup<'a> {
+  A: \bUnitRequest\b 3/5 h11
+#409 setup proposed again on current files [apply-wr,same] o=crates/forge-app/src/analysis
+  S: forge_app::analysis
+  E: one fn proposer(&self) in analysis
+   own forge-app/analysis.rs:55 pub(crate) fn propose_again(&self, setup: &SetupId) -> Option<SetupProposal> {
+   cop forge-app/analysis.rs:99 let judge = plan.judge_at_run(c.machine);
+   del forge-apply/setup/propose.rs:294 pub fn propose_again(by: &Proposer<'_, '_, '_>, setup: &SetupId, actual: &Actual
+#410 setup statements [guard-co,same] o=crates/forge-guard/src/line/builtins
+  S: forge_guard::line::builtins (SETUP derived from CHDIR, POPD, DECLARE)
+  E: SETUP built by concatenating the other builtin lists (const fn), never restated
+   own forge-guard/line/mod.rs:32 pub(crate) const CHDIR: &[&str] = &["cd", "pushd"];
+   own forge-guard/line/mod.rs:34 pub(crate) const POPD: &str = "popd";
+   own forge-guard/line/mod.rs:38 pub(crate) const DECLARE: &[&str] = &["export", "declare", "typeset", "readonly"
+   own forge-guard/line/mod.rs:40 pub const SETUP: &[&str] = &[
+  A: typeset 4/4 h3
+#411 severity of a finding [report-s,same] o=crates/forge-core/src/output
+  S: forge_core::output (Severity, re-exported by forge_sdk; rule severity mapped in one function)
+  E: forge_sdk re-exports forge_core Severity; delete the mirror and the three hand conversions
+   loc forge-check/exec/mod.rs:370 pub(crate) fn rule_severity(rule: &Rule) -> Severity {
+   own forge-core/output.rs:17 pub enum Severity {
+   cop forge-sdk/action.rs:27 pub enum Severity {
+   glu forge-check/exec/action/code.rs:170 severity: match crate::exec::rule_severity(job.rule) {
+#412 shell lines moving PATH and variables from before to now [hooks-se,differ] o=crates/forge-app/src/activate
+  S: forge_app::activate
+  E: Activated::exports calls the quoted line writer (lines); one shell quoting through forge-core shell words
+   own forge-app/activate.rs:152 fn lines(world: &World, before: &[Activated], now: &[Activated]) -> Vec<String> 
+   cop forge-app/activate.rs:37 pub(crate) fn exports(&self) -> Vec<String> {
+#413* shipped selector configuration [capabili,differ] o=crates/forge-capabilities/src/config
+  S: forge_capabilities::config
+  E: DR9: the harness reads selector.yaml with the product type (or asks the binary)
+   own forge-capabilities/data/selector.yaml:0 # The capability selector configuration Forge ships (spec 05 Formats, "Selector 
+   own forge-capabilities/config.rs:15 const SHIPPED: &str = include_str!("../data/selector.yaml");
+   own forge-capabilities/config.rs:61 pub fn shipped() -> Result<SelectorConfig, ConfigError> {
+   own forge-capabilities/config.rs:78 fn parse(text: &str, origin: Origin) -> Result<SelectorConfig, ConfigError> {
+  A: \bshipped_config_path\s*\( 2/3 h2
+#414 short id of a physical path [state-ca,differ] o=crates/forge-core/src/world/home
+  S: forge_core::world::home
+  E: short_id in forge-core used by socket::address; the harness keeps its own oracle by design but must hash bytes
+   own forge-core/world/home.rs:24 pub struct RepoId(String);
+   own forge-core/world/home.rs:28 pub fn of_root(root: &Path) -> io::Result<RepoId> {
+   own forge-core/world/home.rs:33 pub fn of_physical_path(path: &Path) -> RepoId {
+   own forge-core/world/home.rs:39 pub fn as_str(&self) -> &str {
+  A: \brepo_id\s*\( 2/3 h11
+#415 signals of a fact [ecosyste,differ] o=crates/forge-packs/src/model
+  S: forge_packs::model (Atom::time on the compiled condition)
+  E: FactSeen asks Atom::time of the compiled condition
+   own forge-packs/load/eco.rs:149 fn see_signals(files: &[EcoFile], facts: &mut BTreeMap<FactName, FactSeen>, ctx:
+   loc forge-packs/load/eco.rs:160 fn check_fact_cycles(files: &[EcoFile], facts: &BTreeMap<FactName, FactSeen>, ct
+   own forge-packs/load/eco.rs:346 fn signal(s: &w::Signal, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Option<Ra
+   loc forge-packs/load/eco.rs:43 struct FactSeen {
+  A: \bFactSeen\b 3/5 h9
+#416* single-quote removal [guard-co,same] o=crates/forge-guard/src/line/walk/word
+  S: forge_guard::line::walk::word
+  E: the fallback tokenizer delegates quote removal to walk::word
+   cop forge-guard/line/lex.rs:105 fn single_quoted(&mut self) {
+   own forge-guard/line/walk/word.rs:16 fn word_parts(&mut self, n: Node, src: &[u8], w: &mut Word) {
+  A: \bsingle_quoted\s*\( 1/1 h2
+#417 site base path [docs-ci,same] o=docs/astro.config.ts
+  S: docs/astro.config.ts (check-pages reads it)
+  E: the file docs/astro.config.ts is the one place; CI runs it
+   own docs/astro.config.ts:105 base: process.env.DOCS_BASE ?? "/claude-forge",
+   cop docs/scripts/check-pages.ts:11 const BASE = (process.env.DOCS_BASE ?? "/claude-forge").replace(/\/$/, "");
+#418 snapshot of a directory tree [paths-fi,differ] o=crates/forge-tests/src/files
+  S: forge_tests::files
+  E: tree returns Result/panics on read errors; plan tests share one helper
+   cop forge-tests/files.rs:45 pub fn tree(dir: &Path, skip: &[&str]) -> BTreeMap<String, Vec<u8>> {
+   cop forge-tests/files.rs:76 pub fn mtimes(dir: &Path, skip: &[&str]) -> BTreeMap<String, SystemTime> {
+   cop forge-tests/tests/forge/s09_session/plan.rs:40 fn s09_20_the_plan_is_rebuilt_only_when_an_input_changed() {
+   cop forge-tests/tests/forge/s09_session/plan.rs:60 fn s09_20_b_an_edit_that_changes_no_answer_leaves_the_plan() {
+  A: \bSHIPIT_REASON\b 2/2 h11
+#419 socket of a server [servers,same] o=crates/forge-core/src/world/home
+  S: forge_core::world::home
+  E: Home::types_socket(tmpdir) returns the final address
+   own forge-core/world/home.rs:212 pub fn types_socket(&self, repo: &RepoId) -> PathBuf {
+   own forge-services/socket.rs:19 const SUN_PATH_MAX: usize = 103;
+   own forge-services/socket.rs:22 pub fn address(path: &Path, tmpdir: &Path) -> PathBuf {
+   cop forge-tests/state.rs:83 pub fn types_socket(&self) -> Option<PathBuf> {
+  A: \.as_os_str\(\)\.len\( 2/7 h1
+#420* socket path limit [tests,er] o=crates/forge-services/src/socket
+  S: forge_services::socket
+  E: the test reads the limit from the product (forge output) or derives the long path from the harness state.rs, n
+   loc forge-services/socket.rs:22 pub fn address(path: &Path, tmpdir: &Path) -> PathBuf {
+   loc forge-tests/tests/forge/s06_tools/servers.rs:123 assert!(sock.display().to_string().len() <= 103, "{}", sock.display());
+  A: \bs06_124_b_the_socket_is_in_tmpdir_when_the_cache_path_is_too_long\s* 1/1 h1
+#421* spec item a test pins [tests,er] o=crates/forge-tests/src/tests/forge
+  S: forge_tests::tests::forge
+  E: the CI spec-to-test map (spec item id -> test-name prefix) checks that a test sits in the chapter of the item 
+   loc forge-tests/tests/forge/s06_tools/provisioning.rs:417 /// which ty finds only with the folder pep660-static gives it (06.151).
+   loc forge-tests/tests/forge/s06_tools/resolution.rs:463 fn s06_151_d_a_global_python_the_project_is_installed_in_is_no_environment() {
+   loc forge-tests/tests/forge/s06_tools/resolution.rs:484 fn s06_151_e_a_python_on_path_the_project_is_not_installed_in_is_no_environment(
+  A: thing\ =\ 1\\n 3/3 h4
+#422 spread line the ESLint dialect adds [document,same] o=crates/forge-tools/src/config/dialect
+  S: forge-tools::config::dialect (one const; with the ESLint dialect moved to pack code, INV4)
+  E: one const used by include and remove_include
+   own forge-tools/config/dialect.rs:741 const SPREAD: &str = "\n  ...forge,\n";
+   cop forge-tools/config/dialect.rs:578 let body = format!("{head}{sep}\n  ...forge,\n{}", &text[close..]);
+   cop forge-tools/config/dialect.rs:637 let kept: Vec<&str> = text.lines().filter(|l| !names_path(l) && l.trim() != "...
+#423 start of a language's type server [servers,differ] o=crates/forge-sdk/src/lsp
+  S: forge_sdk::lsp
+  E: pub fns in forge_sdk::lsp used by tsserver
+   del forge-ecosystems/lsp.rs:60 pub(crate) struct Lsp {
+   del forge-ecosystems/lsp.rs:68 pub(crate) fn start(
+   own forge-ecosystems/python/types.rs:23 fn start(
+   cop forge-ecosystems/typescript/tsserver.rs:67 pub(super) fn start(launch: &ServerLaunch, clients: &dyn LanguageClients) -> Res
+  A: \bServerLaunch\b 3/5 h16
+#424 starting a supervised child [servers,differ] o=crates/forge-services/src/child
+  S: forge_services::child
+  E: Spawn::of_argv(argv, cwd, env) the only builder
+   own forge-services/child.rs:115 pub fn start(
+   own forge-services/child.rs:91 pub struct Spawn<'a> {
+   cop forge-services/mcp/proxy.rs:55 fn spawn(&mut self) -> Option<Life> {
+   cop forge-services/rpc.rs:100 pub fn start(
+  A: \bsplit_first\s*\( 2/2 h7
+#425 state directory of a level [state-ca,differ] o=crates/forge-core/src/world/home
+  S: forge_core::world::home
+  E: Loaded::load(User) asks Home::level_state_dir(None); RepoId never computed for ~/.claude.
+   own forge-core/world/home.rs:229 pub fn repo_state_dir(&self, repo: &RepoId) -> PathBuf {
+   own forge-core/world/home.rs:239 pub fn level_state_dir(&self, repo: Option<&RepoId>) -> PathBuf {
+   own forge-core/world/home.rs:284 pub fn user_state_dir(&self) -> PathBuf {
+   cop forge-app/project.rs:70 match target {
+#426 state writes performed while a hook decides [hooks-se,er] o=crates/forge-app/src/hook/runtime/effects
+  S: forge_app::hook::runtime::effects (writes are Effects performed after decide, DR12/INV7)
+  E: Ports methods are read-only (&self with no writer); launch_dirs, snapshot and bash_tree return what to write a
+   loc forge-app/exec.rs:92 pub(crate) fn write_launchers(dir: &Path, forge: &Path, tool: &str, names: &[Str
+   loc forge-app/hook/decide/events.rs:148 match on_person_prompt(ctx.state.turn.clone(), text, ctx.fixed.budgets, || ctx.p
+   loc forge-app/hook/decide/events.rs:62 ctx.ports.launch_dirs(&plan.exposed).iter().map(|d| format!("export PATH={}:$PAT
+   loc forge-app/hook/decide/mod.rs:100 fn launch_dirs(&self, tools: &[crate::hook::cache::Exposed]) -> Vec<std::path::P
+  A: \bbash_tree\s*\( 4/12 h4
+#427 state-file error of a path [hooks-se,same] o=crates/forge-core/src/fs
+  S: forge_core::fs
+  E: one typed io-at-a-path error in forge-core (path + io::Error source) that HookError and ServiceError wrap with
+   loc forge-app/hook/error.rs:67 pub(crate) fn state(path: impl Into<PathBuf>, source: std::io::Error) -> HookErr
+   loc forge-services/error.rs:95 pub(crate) fn state(path: &std::path::Path, why: impl ToString) -> ServiceError 
+#428 static Linux binaries [spec,same] o=.github/workflows/release.yml
+  S: .github/workflows/release.yml
+  E: one reusable build step (composite action) for the musl build used by release.yml and e2e-claude.yml
+   cop .github/workflows/e2e-claude.yml:37 - name: Build claude-forge (static, x86_64 musl)
+   own .github/workflows/release.yml:56 # Static musl binaries: the release archive and the musllinux wheel.
+#429 stopped write message [notes-te,same] o=crates/forge-apply/src/write
+  S: forge_apply::write (WriteError::Stopped Display, without the 'forge: ' prefix the edge adds)
+  E: forge-app renders the WriteError instead of re-spelling it
+   tes forge-tests/fixtures.rs:246 pub const STOPPED: &str = "forge: stopped. Re-run with --force to overwrite, or 
+   loc forge-apply/write.rs:34 pub enum WriteError {
+   cop forge-app/writing.rs:93 ctx.out.print(&text)?;
+#430* strings at a JSON path [tests,same] o=crates/forge-tests/src/fixtures
+  S: forge_tests::fixtures
+  E: Delete strings; strings_at panics on an absent path
+   own forge-tests/fixtures.rs:402 pub fn strings_at(value: &Value, path: &str) -> Vec<String> {
+   cop forge-tests/tests/forge/s04_rules/policies.rs:68 fn strings(value: &Value) -> Vec<String> {
+  A: \.as_array\(\)\.map\( 1/1 h1
+#431* stuck change [apply-wr,same] o=crates/forge-apply/src/change
+  S: forge_apply::change
+  E: Differ sets Change.stuck = drift.is_stuck(), or is_stuck deleted
+   dea forge-apply/change.rs:198 pub fn is_stuck(&self) -> bool {
+   own forge-apply/change.rs:340 pub fn stuck(&self) -> impl Iterator<Item = &Change> {
+   own forge-apply/write.rs:16 pub enum Force {
+  A: \boverwritten\s*\( 1/1 h1
+#432 supervision record update [servers,differ] o=crates/forge-services/src/lifecycle
+  S: forge_services::lifecycle
+  E: every record write is Supervisor::step under one record lock (forge-core lock_file); save_ended steps Event::E
+   own forge-services/lifecycle.rs:131 pub fn step(&mut self, event: Event, now: Duration, policy: &Supervision) -> Vec
+   cop forge-services/start.rs:204 let state = match running {
+   cop forge-services/start.rs:76 pub fn save_ended(place: &Place, label: &str) {
+   del forge-services/types/service/host.rs:97 save_ended(place, &super::super::client::label());
+  A: \bStarting\b 2/2 h7
+#433* syntax error positions of a file [servers,same] o=crates/forge-ecosystems/src/type_server
+  S: forge_ecosystems::type_server
+  E: one method on TypeService
+   own forge-ecosystems/lsp.rs:139 fn syntax_errors(&self, file: &Path) -> Later<Vec<Pos>> {
+   own forge-ecosystems/lsp.rs:37 fn syntax_errors(&self, file: &Path) -> Later<Vec<Pos>>;
+   cop forge-ecosystems/python/types.rs:232 let errors: Vec<usize> = syntax()?.into_iter().map(|p| index_of(&shown.text, p))
+   cop forge-ecosystems/python/types.rs:261 let errors: Vec<usize> = syntax()?.into_iter().map(|p| index_of(&shown, p)).coll
+  A: \bsyntax_errors\s*\( 5/7 h7
+#434 t3-env env files [pack-dat,same] o=packs/<pack>/roles/t3-env-files.yaml
+  S: a role t3-env-files (env.ts, env.mjs, env.js) read by the biome and oxlint rules and their descriptions
+  E: rules name @t3-env-files
+   loc packs/typescript/t3-env/rules/biome.yaml:17 - '**/env.js'
+   loc packs/typescript/t3-env/rules/biome.yaml:8 # No process.env outside the env module (env.ts, env.mjs) and tool config files;
+   loc packs/typescript/t3-env/rules/oxlint.yaml:18 - '**/env.js'
+   loc packs/typescript/t3-env/rules/oxlint.yaml:4 # No process.env outside the env module (env.ts, env.mjs) and tool config files;
+  A: \*\*/env\.js 2/4 h2
+#435 task argument is an ORM instance [pack-dat,same] o=packs/python/celery/rules/no-model-args.yaml
+  S: one rule with a type list
+  E: where: type any-of
+   own packs/python/celery/rules/no-model-args.yaml:1 description: "A task's arguments (.delay(…), .s(…), .si(…), apply_async(args=…, 
+   loc packs/python/celery/rules/no-model-args.yaml:4 - ast-grep:
+   own packs/python/celery/rules/no-sqlalchemy-model-args.yaml:1 description: "A task's arguments (.delay(…), .s(…), .si(…), apply_async(args=…, 
+   loc packs/python/celery/rules/no-sqlalchemy-model-args.yaml:4 - ast-grep:
+#436 temporary files written into the working tree [paths-fi,same] o=crates/forge-check/src/scratch
+  S: forge_check::scratch
+  E: The audit writes into a run Scratch; nothing writes forge_audit_* into the repository.
+   own forge-check/scratch.rs:15 pub(crate) fn create(repo_state: &Path, id: &str) -> Result<Scratch, CheckError>
+   cop forge-app/audit.rs:234 let name = format!("forge_audit_{}_{}{ext}", std::process::id(), self.names.fetc
+   cop forge-app/audit.rs:264 }
+#437 terminal screen contents [test-har,differ] o=crates/forge-tests/src/terminal
+  S: forge_tests::terminal
+  E: one const SIZE (rows, cols) in terminal.rs used by start() and screen()
+   cop forge-tests/terminal.rs:120 pub fn screen(&self) -> String {
+   own forge-tests/terminal.rs:41 pub(crate) fn start(
+#438 terminal size of a pty run [tests,differ] o=crates/forge-tests/src/terminal
+  S: forge_tests::terminal
+  E: One const (rows, cols) used by both
+   cop forge-tests/terminal.rs:120 pub fn screen(&self) -> String {
+   own forge-tests/terminal.rs:41 pub(crate) fn start(
+#439 test binaries of the suite [docs-ci,differ] o=crates/forge-tests/Cargo.toml
+  S: the Cargo manifests (test targets); docs and CI comments name no count
+  E: Docs link to `cargo test --workspace` list; remove counts.
+   cop CONTRIBUTING.md:83 - **Two test binaries.** `forge` (`tests/forge/`): one module per spec chapter (
+   own forge-tests/Cargo.toml:1 [package]
+   cop forge-tests/README.md:31 There are two test binaries:
+#440 test edits approved this turn [hooks-se,same] o=crates/forge-check/src/functions/tests
+  S: forge_check::functions::tests (ApprovedTests, Serialize, stored as is in the turn)
+  E: DR9: the turn stores ApprovedTests itself (one type for one state); no raw BTreeSet<(String,String)>
+   loc forge-app/hook/decide/post.rs:74 fn approvals(ctx: &Ctx<'_>, root: &Path, call: &Call, ended: Ended) -> Vec<Effec
+   loc forge-app/hook/decide/pre.rs:182 fn test_edit_ask(ctx: &Ctx<'_>, call: &Call) -> Result<Option<Verdict>, HookErro
+   loc forge-app/hook/runtime/mod.rs:323 let Some(rule) = plan.rules().find(|r| {
+   cop forge-app/hook/turn.rs:209 pub(crate) fn approved(&self) -> ApprovedTests {
+  A: \.covers\( 2/6 h6
+#441 test edits of a file [hooks-se,differ] o=crates/forge-check/src/functions/tests
+  S: forge_check::functions::tests (the test-edits function decides test files; the hook asks it)
+  E: one decision of "a test file the rule judges" in forge-check, over the model roles (INV2)
+   own forge-app/hook/decide/mod.rs:190 pub(crate) struct TestEdits {
+   own forge-app/hook/runtime/mod.rs:312 fn test_edits(
+  A: \bTestEdits\b 2/2 h10
+#442 test file a test-edits rule judges [hooks-se,differ] o=crates/forge-model/src/facts
+  S: forge_model::facts (role membership) asked by forge_check::functions::tests
+  E: INV2: role membership is decided by forge-model facts only; forge-check never matches role globs itself
+   cop forge-app/hook/runtime/mod.rs:312 fn test_edits(
+   cop forge-check/functions/tests.rs:226 pub(super) fn test_edits(engine: &Engine<'_>, request: &ActionRequest, _: &forge
+   own forge-model/facts.rs:324 pub fn is_marked(&self, marker: RoleMarker, path: &str) -> bool {
+  A: \bTestEdits\b 2/2 h12
+#443* test file text with common indentation removed [test-har,differ] o=crates/forge-tests/src/project
+  S: forge_tests::project
+  E: Name the dedenting form
+   cop forge-tests/pack.rs:68 pub fn file(mut self, rel: &str, doc: impl Into<Doc>) -> Self {
+   own forge-tests/project.rs:202 pub fn file(&self, rel: &str, content: &str) -> &Self {
+   loc forge-tests/yaml.rs:17 fn from(text: &str) -> Self {
+   loc forge-tests/yaml.rs:23 fn from(text: String) -> Self {
+  A: \bdedent\s*\( 3/5 h3
+#444 test harness failure [tests,er] o=crates/forge-tests/src
+  S: forge_tests (a thiserror enum, DR16)
+  E: a HarnessError thiserror enum in forge-tests; pub fns return it, not String
+   loc forge-tests/Cargo.toml:11 [lib]
+   loc forge-tests/pack_test.rs:93 pub fn outcome(name: &str) -> Result<(), String> {
+   loc forge-tests/paths.rs:70 pub fn forge_bin() -> Result<PathBuf, String> {
+#445 test-runner setup template [pack-dat,er] o=None
+  S: the setup's template names, referenced by role
+  E: Role written by the setup (setup `provides_role`)
+   loc packs/typescript/rules/no-network-setup.yaml:2 scope: {files: ["**/test/no-network.ts", "**/test/no-network.cjs"]}
+   loc packs/typescript/setups/test-runner/no-network.cjs:1 // Tests reach no host but this machine: a request to any other fails, so a test
+   loc packs/typescript/setups/test-runner/no-network.ts:1 // Tests reach no host but this machine: a request to any other fails, so a test
+   loc packs/typescript/setups/test-runner/setup.yaml:1 # The JavaScript test runners' setup (typescript/vitest/run, typescript/bun/test
+  A: \.disableNetConnect\( 2/5 h2
+#446 testcontainers setup [pack-dat,er] o=None
+  S: keep per language (different packages); shared description
+  E: None
+   loc packs/docker/compose/setups/python-testcontainers/setup.yaml:1 # Testcontainers for the Python tests, where the root's Compose files run a serv
+   loc packs/docker/compose/setups/typescript-testcontainers/setup.yaml:1 # Testcontainers for the JavaScript tests, as for Python's: npm's testcontainers
+#447 tests pass [pack-dat,differ] o=packs/python/pytest/rules/run.yaml
+  S: a dep condition on the enforcement (04.76 when)
+  E: Enforcement `when: dep pytest-testmon`
+   own packs/python/pytest/rules/run.yaml:1 description: Tests pass.
+   loc packs/python/pytest/rules/run.yaml:9 if grep -qi pytest-testmon pyproject.toml uv.lock 2>/dev/null; then {op:pytest/t
+   loc packs/python/pytest/tools/pytest.yaml:13 # - `--testmon` is pytest-testmon's (a plugin, its own release line: 2.2.0 requi
+   own packs/typescript/bun/rules/test.yaml:1 description: Tests that import from bun:test pass (bun test on those files).
+#448 tests required of a rule [spec,differ] o=crates/forge-packs/src/load/checks
+  S: forge_packs::load::checks
+  E: Docs cite 04.82 instead of restating; 02.60 drops the clause.
+   tes forge-cli/tests/refusals.rs:935 fn s04_82_tests_are_required_but_for_tool_only_rules() {
+   own forge-packs/load/checks.rs:337 fn tests(w: &wr::RuleFile, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
+   del forge-packs/load/items.rs:215 fn lint(items: &Items, ctx: &mut Ctx<'_>) {
+   cop docs/content/docs/contributing/rules.mdx:1 ---
+#449 tests sharing the launch directory [tests,er] o=crates/forge-core/src/world/home
+  S: forge_core::world::home (launch/ keyed by the Forge that wrote it) or forge_tests::project (a private launch dir per san
+  E: one launch directory per Forge binary or per sandbox, so no nextest group is needed; the group is deleted from
+   loc .config/nextest.toml:26 filter = "test(/s06_10[12]_/)"
+   loc forge-core/world/home.rs:201 self.cache.join("launch")
+   loc forge-tests/project.rs:151 set.unwrap_or_else(|| if self.private_cache.get() { self.base.join("cache") } el
+   loc forge-tests/tests/forge/s09_session/start.rs:64 fn s09_26_each_exposed_tool_dir_is_added_to_the_path_in_the_env_file() {

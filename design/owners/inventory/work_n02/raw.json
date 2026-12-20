@@ -1,0 +1,2355 @@
+{
+"forge.yaml removing every bundled pack": [
+"fam:concepts",
+"h17.jsonl"
+],
+"strings at a dotted JSON path": [
+"h17.jsonl"
+],
+"release mirror configuration file (downloads.yaml)": [
+"fam:concepts",
+"h17.jsonl"
+],
+"object with fields set over it (shallow merge)": [
+"fam:concepts",
+"h17.jsonl"
+],
+"forge.yaml written": [
+"fam:concepts",
+"h17.jsonl"
+],
+"personal file written": [
+"h17.jsonl"
+],
+"decisions added to forge.yaml": [
+"fam:concepts",
+"fam:multi",
+"p00.findings.jsonl"
+],
+"decisions added to forge.yaml text": [
+"p00.findings.jsonl",
+"p00.jsonl"
+],
+"double-quoted string of a text": [
+"fam:concepts",
+"fam:multi",
+"p00.findings.jsonl"
+],
+"filling {name} placeholders": [
+"p00.findings.jsonl"
+],
+"whether a setup is decided off": [
+"p00.findings.jsonl"
+],
+"double-quoted string of a text for YAML": [
+"p00.jsonl"
+],
+"id a decision entry decides": [
+"fam:concepts",
+"p00.jsonl"
+],
+"decision entry as a YAML line": [
+"fam:concepts",
+"p00.jsonl"
+],
+"decisions recorded into a file": [
+"fam:concepts",
+"p00.jsonl"
+],
+"refused input file as an error": [
+"fam:concepts",
+"p00.jsonl"
+],
+"forge.yaml and personal file of a project": [
+"p00.jsonl"
+],
+"unknown ids of forge.yaml and personal file": [
+"p00.jsonl"
+],
+"refusing unknown ids": [
+"fam:concepts",
+"p00.jsonl"
+],
+"decisions of a level": [
+"fam:concepts",
+"fam:multi",
+"p00.jsonl",
+"p01.findings.jsonl",
+"p01.jsonl"
+],
+"whether forge.yaml decides a setup off": [
+"p00.jsonl"
+],
+"decisions key": [
+"fam:concepts",
+"p00.jsonl"
+],
+"a declined setup's default reason": [
+"p00.jsonl"
+],
+"one decision to record": [
+"fam:concepts",
+"p00.jsonl"
+],
+"what recording decisions did": [
+"fam:concepts",
+"p00.jsonl"
+],
+"forge.yaml path": [
+"fam:concepts",
+"p00.jsonl"
+],
+"personal file path": [
+"c06-consts.rows.jsonl",
+"p00.jsonl"
+],
+"forge.yaml and personal file of a level": [
+"fam:concepts",
+"fam:multi",
+"p01.findings.jsonl",
+"p01.jsonl"
+],
+"config note line of an unknown id": [
+"fam:concepts",
+"fam:multi",
+"p01.findings.jsonl"
+],
+"a case project's forge.yaml": [
+"p02.findings.jsonl",
+"p02.jsonl"
+],
+"placeholder filled in a test file text": [
+"fam:concepts",
+"p02.findings.jsonl",
+"p02.jsonl"
+],
+"placeholders filled in a JSON test file": [
+"fam:concepts",
+"p02.jsonl"
+],
+"values a test project is filled with": [
+"fam:concepts",
+"p02.jsonl"
+],
+"segments of a JSON pointer": [
+"fam:concepts",
+"fam:multi",
+"p03.findings.jsonl",
+"p03.jsonl",
+"p13.findings.jsonl",
+"p16.findings.jsonl"
+],
+"YAML block of a key": [
+"p03.findings.jsonl"
+],
+"indentation width of a line": [
+"fam:concepts",
+"fam:multi",
+"p03.jsonl"
+],
+"end of a YAML key's block": [
+"p03.jsonl"
+],
+"line of a YAML key at an indentation": [
+"fam:concepts",
+"p03.jsonl"
+],
+"indentation of a YAML key's children": [
+"fam:concepts",
+"p03.jsonl"
+],
+"YAML value of a text, blank as null": [
+"fam:concepts",
+"p03.jsonl"
+],
+"parse of the selector configuration": [
+"fam:concepts",
+"p04.findings.jsonl",
+"p04.jsonl"
+],
+"optional user YAML configuration file": [
+"fam:concepts",
+"fam:multi",
+"p04.findings.jsonl"
+],
+"shipped selector configuration": [
+"fam:concepts",
+"p04.jsonl"
+],
+"selector configuration in effect": [
+"p04.jsonl"
+],
+"display of a configuration origin": [
+"fam:concepts",
+"p04.jsonl"
+],
+"parse of a dot path": [
+"fam:concepts",
+"p04.jsonl"
+],
+"value at a dot path": [
+"fam:concepts",
+"p04.jsonl"
+],
+"text at a dot path": [
+"fam:concepts",
+"p04.jsonl"
+],
+"shipped selector configuration text": [
+"fam:concepts",
+"p04.jsonl"
+],
+"name of the shipped configuration": [
+"fam:concepts",
+"p04.jsonl"
+],
+"selector configuration file shape": [
+"fam:concepts",
+"p04.jsonl"
+],
+"selector configuration": [
+"fam:concepts",
+"p04.jsonl"
+],
+"origin of a configuration text": [
+"fam:concepts",
+"p04.jsonl"
+],
+"dot path into hook input": [
+"fam:concepts",
+"p04.jsonl"
+],
+"format of a file by its name": [
+"fam:concepts",
+"fam:multi",
+"p05.findings.jsonl"
+],
+"a tool's config places and where its config is": [
+"p05.findings.jsonl"
+],
+"lowest version a range names": [
+"fam:concepts",
+"fam:multi",
+"p05.findings.jsonl",
+"p05.jsonl"
+],
+"first alternative of the first key path": [
+"fam:concepts",
+"fam:multi",
+"p05.findings.jsonl",
+"p05.jsonl"
+],
+"capture of a pattern (first group else match, trimmed)": [
+"p05.findings.jsonl"
+],
+"texts of a value": [
+"fam:concepts",
+"fam:multi",
+"p05.findings.jsonl"
+],
+"table/setting at a dotted path": [
+"p05.findings.jsonl"
+],
+"whether a file holds a config place": [
+"p05.findings.jsonl"
+],
+"text without comment-only lines": [
+"fam:concepts",
+"fam:multi",
+"p05.findings.jsonl"
+],
+"whether a value reads as on": [
+"fam:concepts",
+"fam:multi",
+"p05.findings.jsonl",
+"p05.jsonl"
+],
+"duration units in seconds": [
+"p05.findings.jsonl"
+],
+"key paths of keys assertions": [
+"p05.findings.jsonl"
+],
+"data entry <data>.<key>": [
+"fam:concepts",
+"fam:multi",
+"p05.findings.jsonl"
+],
+"present requirement": [
+"p05.findings.jsonl"
+],
+"setup action's value of each key": [
+"p05.findings.jsonl"
+],
+"partial version newest part": [
+"p05.findings.jsonl"
+],
+"top-level YAML blocks kept by key": [
+"p05.findings.jsonl",
+"p05.jsonl"
+],
+"keys doc helpers": [
+"p05.findings.jsonl"
+],
+"value of a data entry <data>.<key>": [
+"c07-err-3.findings.jsonl",
+"p05.jsonl"
+],
+"codes a reader's keep entry names": [
+"p05.jsonl"
+],
+"entries of a data name": [
+"fam:concepts",
+"p05.jsonl"
+],
+"comments engine data for a comparison": [
+"fam:concepts",
+"p05.jsonl"
+],
+"comment prefixes of a path": [
+"fam:concepts",
+"p05.jsonl"
+],
+"text without its comment-only lines": [
+"p05.jsonl"
+],
+"compare reading of a file": [
+"fam:concepts",
+"p05.jsonl"
+],
+"lines of a file that count for compare": [
+"fam:concepts",
+"p05.jsonl"
+],
+"whether a line is inside an open block": [
+"p05.jsonl"
+],
+"value at a key path of a file, format by its extension": [
+"p05.jsonl"
+],
+"whether an assertion's if holds on a document": [
+"fam:concepts",
+"p05.jsonl"
+],
+"keys enforcement run": [
+"p05.jsonl"
+],
+"places of a keys enforcement": [
+"fam:concepts",
+"p05.jsonl"
+],
+"places of the rule's earlier keys enforcements": [
+"fam:concepts",
+"p05.jsonl"
+],
+"a tool's config places": [
+"p05.jsonl"
+],
+"setup action's value of each key it writes": [
+"p05.jsonl"
+],
+"files a keys enforcement reads": [
+"fam:concepts",
+"p05.jsonl"
+],
+"file pick: first reads on a side": [
+"p05.jsonl"
+],
+"changed file that no longer parses, said once": [
+"fam:concepts",
+"p05.jsonl"
+],
+"finding of a keys hit": [
+"fam:concepts",
+"p05.jsonl"
+],
+"comparison of changed files with their base copy": [
+"fam:concepts",
+"p05.jsonl"
+],
+"changed files a comparison reads": [
+"fam:concepts",
+"p05.jsonl"
+],
+"both sides' settings of a compared file": [
+"fam:concepts",
+"p05.jsonl"
+],
+"no-removed-entries comparison": [
+"fam:concepts",
+"p05.jsonl"
+],
+"comparison dispatch with preconditions": [
+"fam:concepts",
+"p05.jsonl"
+],
+"table holding the settings at a dotted path": [
+"p05.jsonl"
+],
+"number from a value or a text": [
+"fam:concepts",
+"p05.jsonl"
+],
+"line of a key in a config text": [
+"fam:concepts",
+"fam:multi",
+"p05.jsonl"
+],
+"hit of a key match": [
+"fam:concepts",
+"p05.jsonl"
+],
+"hit of a named unset key": [
+"fam:concepts",
+"p05.jsonl"
+],
+"hit with one more variable": [
+"fam:concepts",
+"p05.jsonl"
+],
+"hit of an entry": [
+"fam:concepts",
+"p05.jsonl"
+],
+"key paths parsed from pack data": [
+"c07-err-2.findings.jsonl",
+"p05.jsonl"
+],
+"every match of key paths in a document": [
+"fam:concepts",
+"p05.jsonl"
+],
+"value read at the assertion's object_key": [
+"fam:concepts",
+"p05.jsonl"
+],
+"matches of both sides paired by path and wildcards": [
+"fam:concepts",
+"p05.jsonl"
+],
+"whether a key holds one of the if values": [
+"p05.jsonl"
+],
+"text as an entry": [
+"fam:concepts",
+"p05.jsonl"
+],
+"words of a text with value flags kept with their value": [
+"fam:concepts",
+"p05.jsonl"
+],
+"text split as the assertion splits": [
+"fam:concepts",
+"p05.jsonl"
+],
+"entries a value holds as written": [
+"fam:concepts",
+"p05.jsonl"
+],
+"entries patterns capture (first group else match)": [
+"p05.jsonl"
+],
+"entry as matching keeps it": [
+"fam:concepts",
+"p05.jsonl"
+],
+"text entry split on each": [
+"fam:concepts",
+"p05.jsonl"
+],
+"entries of a value as the assertion reads them": [
+"fam:concepts",
+"p05.jsonl"
+],
+"whether an assertion compares matches": [
+"fam:concepts",
+"p05.jsonl"
+],
+"whether an entry counts (by)": [
+"fam:concepts",
+"p05.jsonl"
+],
+"hit of a new or removed match": [
+"fam:concepts",
+"p05.jsonl"
+],
+"entries one side has and the other has not": [
+"fam:concepts",
+"p05.jsonl"
+],
+"coverage-by-prefix comparison": [
+"fam:concepts",
+"p05.jsonl"
+],
+"duration text in seconds": [
+"c07-err-2.findings.jsonl",
+"p05.jsonl"
+],
+"at-least requirement on a duration": [
+"fam:concepts",
+"p05.jsonl"
+],
+"contains-any requirement": [
+"fam:concepts",
+"p05.jsonl"
+],
+"present requirement (required/forbidden)": [
+"fam:concepts",
+"p05.jsonl"
+],
+"names of an in-set set": [
+"p05.jsonl"
+],
+"names a match of a set key gives": [
+"p05.jsonl"
+],
+"in-set requirement": [
+"fam:concepts",
+"p05.jsonl"
+],
+"whether a value is on (switch)": [
+"p05.jsonl"
+],
+"stays-on / stays-off comparison": [
+"fam:concepts",
+"p05.jsonl"
+],
+"unchanged comparison": [
+"fam:concepts",
+"p05.jsonl"
+],
+"rank of a value on loosen levels": [
+"fam:concepts",
+"p05.jsonl"
+],
+"no-loosen comparison": [
+"fam:concepts",
+"p05.jsonl"
+],
+"version-at-least requirement": [
+"fam:concepts",
+"p05.jsonl"
+],
+"version from a partial text (newest of its line)": [
+"p05.jsonl"
+],
+"satisfies requirement": [
+"fam:concepts",
+"p05.jsonl"
+],
+"same-major requirement with with": [
+"p05.jsonl"
+],
+"same-major among the key's matches": [
+"p05.jsonl"
+],
+"requirement asked now and at base": [
+"fam:concepts",
+"p05.jsonl"
+],
+"what fails on a side": [
+"fam:concepts",
+"p05.jsonl"
+],
+"requirement dispatch": [
+"fam:concepts",
+"p05.jsonl"
+],
+"finding about two files placed where the change touched": [
+"fam:concepts",
+"p05.jsonl"
+],
+"version a version-at-least holds values to": [
+"fam:concepts",
+"p05.jsonl"
+],
+"place of a keys files entry": [
+"fam:concepts",
+"p05.jsonl"
+],
+"whether a place is a literal path": [
+"fam:concepts",
+"p05.jsonl"
+],
+"whether a place matches a unit-relative path": [
+"fam:concepts",
+"p05.jsonl"
+],
+"files a glob place may match": [
+"fam:concepts",
+"p05.jsonl"
+],
+"format of a file by the config-formats data": [
+"p05.jsonl"
+],
+"file of a place read on a side": [
+"fam:concepts",
+"p05.jsonl"
+],
+"whole unit-relative file parsed on a side": [
+"fam:concepts",
+"p05.jsonl"
+],
+"whole repository file parsed on a side": [
+"fam:concepts",
+"p05.jsonl"
+],
+"documents an in-set set reads": [
+"fam:concepts",
+"p05.jsonl"
+],
+"whether a file holds a place for pick: first": [
+"p05.jsonl"
+],
+"comments engine data when read": [
+"fam:concepts",
+"p05.jsonl"
+],
+"what counts as a change of a file": [
+"fam:concepts",
+"p05.jsonl",
+"p13.jsonl"
+],
+"data entries by key": [
+"fam:concepts",
+"p05.jsonl"
+],
+"what judging keys gave": [
+"fam:concepts",
+"p05.jsonl"
+],
+"one keys enforcement run": [
+"fam:concepts",
+"p05.jsonl"
+],
+"changed file compared with both settings": [
+"fam:concepts",
+"p05.jsonl"
+],
+"assertion ready to judge": [
+"fam:concepts",
+"p05.jsonl"
+],
+"file read on one side": [
+"fam:concepts",
+"p05.jsonl"
+],
+"keys finding before it is written": [
+"fam:concepts",
+"p05.jsonl"
+],
+"what a requirement found failing": [
+"fam:concepts",
+"p05.jsonl"
+],
+"matches of both sides paired": [
+"fam:concepts",
+"p05.jsonl"
+],
+"entry of a value": [
+"fam:concepts",
+"p05.jsonl"
+],
+"raw entry text and value": [
+"fam:concepts",
+"p05.jsonl"
+],
+"direction of stays-on/stays-off": [
+"fam:concepts",
+"p05.jsonl"
+],
+"place of settings": [
+"fam:concepts",
+"p05.jsonl"
+],
+"files keys assertions read": [
+"fam:concepts",
+"p05.jsonl"
+],
+"role placeholders of a shell script": [
+"p06.findings.jsonl",
+"p06.jsonl"
+],
+"answer of a pack with inheritance": [
+"p06.findings.jsonl"
+],
+"tour stage decisions in the edge": [
+"p06.findings.jsonl"
+],
+"default reason of an off answer": [
+"fam:concepts",
+"fam:multi",
+"p06.findings.jsonl",
+"p06.jsonl"
+],
+"answer of a tour pack with inheritance": [
+"p06.jsonl"
+],
+"answer of a tour rule": [
+"p06.jsonl"
+],
+"answer confirmed in focus": [
+"p06.jsonl"
+],
+"default answers of the rest of a stage": [
+"fam:concepts",
+"p06.jsonl"
+],
+"rules stage of the tour": [
+"fam:concepts",
+"p06.jsonl"
+],
+"bind of a choice": [
+"p06.jsonl"
+],
+"text of a json value": [
+"p07.findings.jsonl",
+"p07.jsonl"
+],
+"template filled by pairs": [
+"fam:concepts",
+"fam:multi",
+"p07.findings.jsonl",
+"p07.jsonl"
+],
+"placeholder names of a template": [
+"fam:concepts",
+"fam:multi",
+"p07.findings.jsonl",
+"p07.jsonl"
+],
+"json number of a whole float": [
+"p07.findings.jsonl",
+"p07.jsonl"
+],
+"json value of a toml text": [
+"p07.findings.jsonl",
+"p07.jsonl"
+],
+"value of an ini key": [
+"fam:concepts",
+"p07.findings.jsonl",
+"p07.jsonl"
+],
+"key path segment of a text": [
+"fam:concepts",
+"p07.findings.jsonl",
+"p07.jsonl"
+],
+"blanks and comments skipped": [
+"fam:concepts",
+"p07.findings.jsonl",
+"p07.jsonl"
+],
+"ini document of a text": [
+"p07.jsonl"
+],
+"section names of an ini document": [
+"fam:concepts",
+"p07.jsonl"
+],
+"whether an ini section exists": [
+"fam:concepts",
+"p07.jsonl"
+],
+"items of an ini section": [
+"fam:concepts",
+"p07.jsonl"
+],
+"ini document as json": [
+"fam:concepts",
+"p07.jsonl"
+],
+"reading of one ini line": [
+"fam:concepts",
+"p07.jsonl"
+],
+"ini value being read": [
+"fam:concepts",
+"p07.jsonl"
+],
+"ini section header read": [
+"fam:concepts",
+"p07.jsonl"
+],
+"ini key line read": [
+"fam:concepts",
+"p07.jsonl"
+],
+"start offset of a jsonc node": [
+"fam:concepts",
+"p07.jsonl"
+],
+"end offset of a jsonc node": [
+"fam:concepts",
+"p07.jsonl"
+],
+"json value of a jsonc node": [
+"fam:concepts",
+"p07.jsonl"
+],
+"member of a jsonc object": [
+"fam:concepts",
+"p07.jsonl"
+],
+"jsonc tree of a text": [
+"fam:concepts",
+"p07.jsonl"
+],
+"json value of a jsonc text": [
+"fam:concepts",
+"p07.jsonl"
+],
+"error at the parser position": [
+"fam:concepts",
+"p07.jsonl"
+],
+"rest of the jsonc input": [
+"fam:concepts",
+"p07.jsonl"
+],
+"jsonc value parsed": [
+"fam:concepts",
+"p07.jsonl"
+],
+"jsonc object parsed": [
+"fam:concepts",
+"p07.jsonl"
+],
+"jsonc array parsed": [
+"fam:concepts",
+"p07.jsonl"
+],
+"jsonc scalar parsed": [
+"p07.jsonl"
+],
+"jsonc string parsed": [
+"fam:concepts",
+"p07.jsonl"
+],
+"whether a key path segment is a wildcard": [
+"fam:concepts",
+"p07.jsonl"
+],
+"key path of a text": [
+"p07.jsonl"
+],
+"whether a key path ends in a wildcard": [
+"fam:concepts",
+"p07.jsonl"
+],
+"whether a key path has a wildcard": [
+"fam:concepts",
+"p07.jsonl"
+],
+"value a key path reaches": [
+"fam:concepts",
+"p07.jsonl"
+],
+"matches a key path reaches": [
+"p07.jsonl"
+],
+"split of a key path at top level": [
+"fam:concepts",
+"p07.jsonl"
+],
+"whether a slash opens a regex segment": [
+"fam:concepts",
+"p07.jsonl"
+],
+"matches of key path segments": [
+"fam:concepts",
+"p07.jsonl"
+],
+"match extended by one key": [
+"fam:concepts",
+"p07.jsonl"
+],
+"matches of one key path step": [
+"fam:concepts",
+"p07.jsonl"
+],
+"matches through a segment filter": [
+"fam:concepts",
+"p07.jsonl"
+],
+"matches a filter keeps": [
+"fam:concepts",
+"p07.jsonl"
+],
+"inherited value at keys": [
+"fam:concepts",
+"p07.jsonl"
+],
+"pieces of a template": [
+"fam:concepts",
+"p07.jsonl"
+],
+"template filled by a fallible lookup": [
+"fam:concepts",
+"p07.jsonl"
+],
+"template filled by a lookup": [
+"fam:concepts",
+"p07.jsonl"
+],
+"template lines repeated per value": [
+"fam:concepts",
+"p07.jsonl"
+],
+"json value of a toml value": [
+"fam:concepts",
+"p07.jsonl"
+],
+"json value of a strict yaml text": [
+"fam:concepts",
+"p07.jsonl"
+],
+"json values of a lenient yaml text": [
+"fam:concepts",
+"p07.jsonl"
+],
+"yaml documents of a text": [
+"fam:concepts",
+"p07.jsonl"
+],
+"name of a yaml tag": [
+"fam:concepts",
+"p07.jsonl"
+],
+"yaml event built into values": [
+"fam:concepts",
+"p07.jsonl"
+],
+"yaml problem in strict mode": [
+"fam:concepts",
+"p07.jsonl"
+],
+"yaml anchor remembered": [
+"fam:concepts",
+"p07.jsonl"
+],
+"yaml collection opened": [
+"fam:concepts",
+"p07.jsonl"
+],
+"yaml anchor and tag check": [
+"fam:concepts",
+"p07.jsonl"
+],
+"yaml node attached": [
+"fam:concepts",
+"p07.jsonl"
+],
+"json value of a plain yaml scalar": [
+"p07.jsonl"
+],
+"number of a plain yaml scalar": [
+"fam:concepts",
+"p07.jsonl"
+],
+"whether text is a core-schema float": [
+"fam:concepts",
+"p07.jsonl"
+],
+"number of radix digits": [
+"fam:concepts",
+"p07.jsonl"
+],
+"not ini": [
+"fam:concepts",
+"p07.jsonl"
+],
+"ini document": [
+"fam:concepts",
+"p07.jsonl"
+],
+"ini default section name": [
+"fam:concepts",
+"p07.jsonl"
+],
+"ini section being read": [
+"fam:concepts",
+"p07.jsonl"
+],
+"ini reader state": [
+"fam:concepts",
+"p07.jsonl"
+],
+"jsonc node with span": [
+"fam:concepts",
+"p07.jsonl"
+],
+"jsonc object member": [
+"fam:concepts",
+"p07.jsonl"
+],
+"jsonc parse problem": [
+"fam:concepts",
+"p07.jsonl"
+],
+"not jsonc": [
+"fam:concepts",
+"p07.jsonl"
+],
+"jsonc nesting limit": [
+"fam:concepts",
+"p07.jsonl"
+],
+"jsonc parser state": [
+"fam:concepts",
+"p07.jsonl"
+],
+"key path selector": [
+"fam:concepts",
+"p07.jsonl"
+],
+"key path filter": [
+"fam:concepts",
+"p07.jsonl"
+],
+"key path segment": [
+"fam:concepts",
+"p07.jsonl"
+],
+"key path": [
+"fam:concepts",
+"p07.jsonl"
+],
+"template piece": [
+"fam:concepts",
+"p07.jsonl"
+],
+"not toml": [
+"fam:concepts",
+"p07.jsonl"
+],
+"yaml problem": [
+"fam:concepts",
+"p07.jsonl"
+],
+"yaml refused": [
+"fam:concepts",
+"p07.jsonl"
+],
+"yaml collection being built": [
+"fam:concepts",
+"p07.jsonl"
+],
+"yaml value builder": [
+"fam:concepts",
+"p07.jsonl"
+],
+"largest exact integer float": [
+"fam:concepts",
+"p07.jsonl"
+],
+"logical records and stages of a Dockerfile": [
+"fam:concepts",
+"fam:multi",
+"p09.findings.jsonl"
+],
+"whether a setting reads as on": [
+"p09.findings.jsonl",
+"p09.jsonl"
+],
+"INI section location and keys": [
+"p09.findings.jsonl"
+],
+"project's condor config": [
+"p09.findings.jsonl"
+],
+"values at a dotted key with * wildcards": [
+"p09.findings.jsonl",
+"p09.jsonl"
+],
+"YAML merge keys": [
+"p09.findings.jsonl"
+],
+"compose service mapping with YAML merge keys applied": [
+"fam:concepts",
+"p09.jsonl"
+],
+"stages of a Dockerfile (image, name, user)": [
+"p09.jsonl"
+],
+"logical records of a Dockerfile (continuations joined, comments dropped)": [
+"p09.jsonl"
+],
+"project's condor config (paths, exclude)": [
+"fam:concepts",
+"p09.jsonl"
+],
+"contracts of a config place as compared text": [
+"fam:concepts",
+"p09.jsonl"
+],
+"tool settings from the first config place holding them": [
+"fam:concepts",
+"p09.jsonl"
+],
+"settings a config place's text holds": [
+"fam:concepts",
+"p09.jsonl"
+],
+"settings of a table or section as read": [
+"fam:concepts",
+"p09.jsonl"
+],
+"line span of an INI section": [
+"p09.jsonl"
+],
+"keys of an INI section with their line spans": [
+"p09.jsonl"
+],
+"object at a key or empty": [
+"fam:concepts",
+"p09.jsonl"
+],
+"value as a list": [
+"fam:concepts",
+"p09.jsonl"
+],
+"a string or an array's strings": [
+"fam:concepts",
+"p09.jsonl"
+],
+"Dockerfile build stage": [
+"fam:concepts",
+"p09.jsonl"
+],
+"project condor config": [
+"fam:concepts",
+"p09.jsonl"
+],
+"file holding tool settings": [
+"fam:concepts",
+"p09.jsonl"
+],
+"how a TOML table holds settings": [
+"fam:concepts",
+"p09.jsonl"
+],
+"tool settings as the project has them": [
+"fam:concepts",
+"p09.jsonl"
+],
+"Forge version a repository pins": [
+"fam:concepts",
+"fam:multi",
+"p11.findings.jsonl",
+"p11.jsonl"
+],
+"packs forge.yaml adds": [
+"fam:concepts",
+"p11.findings.jsonl",
+"p11.jsonl"
+],
+"pin line of the shared record": [
+"p11.jsonl"
+],
+"value of a forge = \"<v>\" line": [
+"fam:concepts",
+"p11.jsonl"
+],
+"decisions checked against setups": [
+"fam:concepts",
+"p11.jsonl"
+],
+"forge.yaml as read": [
+"fam:concepts",
+"p11.jsonl"
+],
+"value at a key path": [
+"p11.jsonl"
+],
+"whether a value is of a kind": [
+"fam:concepts",
+"p11.jsonl"
+],
+"whether a value is not empty": [
+"fam:concepts",
+"p11.jsonl"
+],
+"placeholders of a template": [
+"p11.jsonl"
+],
+"template filled with every value combination": [
+"fam:concepts",
+"p11.jsonl"
+],
+"value at a source's keys": [
+"p11.jsonl"
+],
+"items of a value": [
+"p11.jsonl"
+],
+"pinned key of the shared record": [
+"fam:concepts",
+"p11.jsonl"
+],
+"why the lock's pin cannot be read": [
+"fam:concepts",
+"p11.jsonl"
+],
+"what the lock pins": [
+"fam:concepts",
+"p11.jsonl"
+],
+"why decisions cannot apply": [
+"fam:concepts",
+"p11.jsonl"
+],
+"format of a config file by its name": [
+"p12.findings.jsonl",
+"p12.jsonl"
+],
+"data file values checked against their schema": [
+"fam:concepts",
+"p12.findings.jsonl",
+"p12.jsonl"
+],
+"JSON pointer with one escaped segment": [
+"p12.findings.jsonl",
+"p12.jsonl"
+],
+"decidable item a forge.yaml id names": [
+"fam:concepts",
+"p12.findings.jsonl",
+"p12.jsonl"
+],
+"id of a decidable as written in forge.yaml": [
+"fam:concepts",
+"p12.jsonl"
+],
+"display of a decidable": [
+"fam:concepts",
+"p12.jsonl"
+],
+"leaf key paths of a JSON object": [
+"fam:concepts",
+"p12.jsonl"
+],
+"whether a settings Shape uses the allowed subset": [
+"fam:concepts",
+"p12.jsonl"
+],
+"one key of a settings Shape": [
+"fam:concepts",
+"p12.jsonl"
+],
+"object with properties takes only type: object and description": [
+"fam:concepts",
+"p12.jsonl"
+],
+"item a forge.yaml decision applies to": [
+"fam:concepts",
+"p12.jsonl"
+],
+"settings Shape subset": [
+"fam:concepts",
+"p12.jsonl"
+],
+"data format a file name implies": [
+"p13.findings.jsonl",
+"p13.jsonl"
+],
+"line ranges a block spans": [
+"p13.findings.jsonl"
+],
+"segments of a dotted key path": [
+"fam:concepts",
+"fam:multi",
+"p13.findings.jsonl"
+],
+"seconds of a duration unit": [
+"fam:concepts",
+"fam:multi",
+"p13.findings.jsonl",
+"p13.jsonl"
+],
+"decidable id lookup with a not-loaded note": [
+"fam:concepts",
+"fam:multi",
+"p13.findings.jsonl"
+],
+"personal file read against the catalog": [
+"fam:concepts",
+"p13.findings.jsonl",
+"p13.jsonl"
+],
+"one pack's settings section": [
+"fam:concepts",
+"p13.findings.jsonl",
+"p13.jsonl"
+],
+"dialect of a config file": [
+"p13.findings.jsonl",
+"p13.jsonl"
+],
+"key path as written": [
+"fam:concepts",
+"p13.findings.jsonl",
+"p13.jsonl"
+],
+"how a text value splits": [
+"fam:concepts",
+"p13.findings.jsonl",
+"p13.jsonl"
+],
+"comment line prefixes of a path": [
+"p13.jsonl"
+],
+"content test result on a text": [
+"fam:concepts",
+"p13.jsonl"
+],
+"block of its text form": [
+"fam:concepts",
+"p13.jsonl"
+],
+"occurrences of a character in a line": [
+"fam:concepts",
+"p13.jsonl"
+],
+"depth of a block opened at a line": [
+"p13.jsonl"
+],
+"whether a line closes an open block": [
+"p13.jsonl"
+],
+"line ranges of a block's occurrences": [
+"p13.jsonl"
+],
+"names a name source captures in lines": [
+"fam:concepts",
+"p13.jsonl"
+],
+"name a within block declares": [
+"fam:concepts",
+"p13.jsonl"
+],
+"names a file declares, new ones only": [
+"fam:concepts",
+"p13.jsonl"
+],
+"names a base copy had": [
+"fam:concepts",
+"p13.jsonl"
+],
+"whether a data record passes row tests": [
+"fam:concepts",
+"p13.jsonl"
+],
+"record syntax of a data's entries": [
+"fam:concepts",
+"p13.jsonl"
+],
+"whether entries are a value's wildcard matches": [
+"fam:concepts",
+"p13.jsonl"
+],
+"project YAML read with empty as absent": [
+"fam:concepts",
+"p13.jsonl"
+],
+"top-level null keys read as absent": [
+"fam:concepts",
+"p13.jsonl"
+],
+"note of a config entry naming nothing loaded": [
+"fam:concepts",
+"p13.jsonl"
+],
+"packs added and removed by forge.yaml": [
+"fam:concepts",
+"p13.jsonl"
+],
+"one forge.yaml decision": [
+"p13.jsonl"
+],
+"one accept entry": [
+"fam:concepts",
+"p13.jsonl"
+],
+"loaded rule an accept entry names": [
+"fam:concepts",
+"p13.jsonl"
+],
+"one role change": [
+"fam:concepts",
+"p13.jsonl"
+],
+"forge.yaml read against the catalog": [
+"fam:concepts",
+"p13.jsonl"
+],
+"segments of a TOML table path": [
+"p13.jsonl"
+],
+"dotted key of a JSON pointer": [
+"p13.jsonl"
+],
+"segments of a tool file key path": [
+"fam:concepts",
+"p13.jsonl"
+],
+"segments of a dotted key": [
+"p13.jsonl"
+],
+"config dialect a file name implies": [
+"p13.jsonl"
+],
+"key path of a table location": [
+"p13.jsonl"
+],
+"config location of its file form": [
+"fam:concepts",
+"p13.jsonl"
+],
+"dialect of a tool's config files": [
+"fam:concepts",
+"p13.jsonl"
+],
+"key path text": [
+"fam:concepts",
+"p13.jsonl"
+],
+"display of a key path": [
+"fam:concepts",
+"p13.jsonl"
+],
+"JSON value of a text in a data format": [
+"fam:concepts",
+"p13.jsonl"
+],
+"one key=value line": [
+"fam:concepts",
+"p13.jsonl"
+],
+"JSON of key=value lines": [
+"fam:concepts",
+"p13.jsonl"
+],
+"content test of a file set": [
+"fam:concepts",
+"p13.jsonl"
+],
+"how a block of lines ends": [
+"fam:concepts",
+"p13.jsonl"
+],
+"block of lines": [
+"fam:concepts",
+"p13.jsonl"
+],
+"how a file's names are read": [
+"fam:concepts",
+"p13.jsonl"
+],
+"a source of names": [
+"fam:concepts",
+"p13.jsonl"
+],
+"record selector test": [
+"fam:concepts",
+"p13.jsonl"
+],
+"presence row test": [
+"fam:concepts",
+"p13.jsonl"
+],
+"record syntax a data gives": [
+"fam:concepts",
+"p13.jsonl"
+],
+"keys enforcement": [
+"fam:concepts",
+"p13.jsonl"
+],
+"file a keys enforcement reads": [
+"fam:concepts",
+"p13.jsonl"
+],
+"which places a keys enforcement reads": [
+"fam:concepts",
+"p13.jsonl"
+],
+"how a missing file is read": [
+"fam:concepts",
+"p13.jsonl"
+],
+"keys operation": [
+"fam:concepts",
+"p13.jsonl"
+],
+"key presence requirement": [
+"fam:concepts",
+"p13.jsonl"
+],
+"which numbers are stricter": [
+"fam:concepts",
+"p13.jsonl"
+],
+"unit of a bare duration number": [
+"fam:concepts",
+"p13.jsonl"
+],
+"precondition on a document": [
+"fam:concepts",
+"p13.jsonl"
+],
+"names an in-set holds entries to": [
+"fam:concepts",
+"p13.jsonl"
+],
+"names of a set and their label": [
+"fam:concepts",
+"p13.jsonl"
+],
+"how entries of a value are read": [
+"fam:concepts",
+"p13.jsonl"
+],
+"by selection": [
+"fam:concepts",
+"p13.jsonl"
+],
+"on/off reading of a value": [
+"fam:concepts",
+"p13.jsonl"
+],
+"no-new-entries parameters": [
+"fam:concepts",
+"p13.jsonl"
+],
+"no-loosen parameters": [
+"fam:concepts",
+"p13.jsonl"
+],
+"at-least parameters": [
+"fam:concepts",
+"p13.jsonl"
+],
+"version-at-least parameters": [
+"fam:concepts",
+"p13.jsonl"
+],
+"comparison with base": [
+"fam:concepts",
+"p13.jsonl"
+],
+"requirement of each side": [
+"fam:concepts",
+"p13.jsonl"
+],
+"what a keys assertion checks": [
+"fam:concepts",
+"p13.jsonl"
+],
+"keys assertion": [
+"fam:concepts",
+"p13.jsonl"
+],
+"who an item binds": [
+"c06-items.findings.jsonl",
+"fam:concepts",
+"p13.jsonl"
+],
+"accept entry": [
+"fam:concepts",
+"p13.jsonl"
+],
+"change to a role's patterns": [
+"fam:concepts",
+"p13.jsonl"
+],
+"config entry naming nothing loaded": [
+"fam:concepts",
+"p13.jsonl"
+],
+"forge.yaml read": [
+"fam:concepts",
+"p13.jsonl"
+],
+"personal file read": [
+"fam:concepts",
+"p13.jsonl"
+],
+"project file being parsed": [
+"fam:concepts",
+"p13.jsonl"
+],
+"config dialect": [
+"fam:concepts",
+"p13.jsonl"
+],
+"part of a file a location is": [
+"fam:concepts",
+"p13.jsonl"
+],
+"config location": [
+"fam:concepts",
+"p13.jsonl"
+],
+"include layering": [
+"fam:concepts",
+"p13.jsonl"
+],
+"owned-keys layering": [
+"fam:concepts",
+"p13.jsonl"
+],
+"how Forge settings reach a tool": [
+"fam:concepts",
+"p13.jsonl"
+],
+"personal layer reach": [
+"fam:concepts",
+"p13.jsonl"
+],
+"tool config section": [
+"fam:concepts",
+"p13.jsonl"
+],
+"data format Forge reads": [
+"fam:concepts",
+"p13.jsonl"
+],
+"forge.yaml as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"forge.yaml packs section as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"accept entry as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"role change as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"personal forge.yaml as written": [
+"fam:concepts",
+"p14.jsonl"
+],
+"personal decision word": [
+"fam:concepts",
+"p14.jsonl"
+],
+"text of an MCP server's settings file": [
+"fam:concepts",
+"p15.jsonl"
+],
+"text without a top-level YAML section": [
+"p15.jsonl"
+],
+"writing an MCP server's settings file": [
+"c07-err-3.findings.jsonl",
+"fam:concepts",
+"p15.jsonl"
+],
+"a configuration value rendered with values": [
+"fam:concepts",
+"p15.jsonl"
+],
+"name of a lone placeholder": [
+"p15.jsonl"
+],
+"the settings section Forge owns": [
+"fam:concepts",
+"p15.jsonl"
+],
+"path of Forge's layer of a tool": [
+"fam:concepts",
+"fam:multi",
+"p16.findings.jsonl"
+],
+"text of a JSON scalar": [
+"p16.findings.jsonl",
+"p16.jsonl"
+],
+"whether a module imports a path": [
+"fam:concepts",
+"fam:multi",
+"p16.findings.jsonl"
+],
+"value at a key path of a document": [
+"fam:concepts",
+"fam:multi",
+"p16.findings.jsonl"
+],
+"ESLint flat config dialect": [
+"fam:concepts",
+"p16.findings.jsonl",
+"p16.jsonl"
+],
+"config dialect editing": [
+"p16.findings.jsonl"
+],
+"content of the personal layer": [
+"fam:concepts",
+"p16.findings.jsonl",
+"p16.jsonl"
+],
+"values a key path gives": [
+"p16.findings.jsonl",
+"p16.jsonl"
+],
+"include list form": [
+"fam:concepts",
+"p16.findings.jsonl",
+"p16.jsonl"
+],
+"config location found": [
+"fam:concepts",
+"p16.findings.jsonl",
+"p16.jsonl"
+],
+"config location of a tool for a directory": [
+"p16.findings.jsonl",
+"p16.jsonl"
+],
+"include paths a project config names": [
+"c08-api.findings.jsonl",
+"fam:concepts",
+"p16.findings.jsonl",
+"p16.jsonl"
+],
+"new config document holding only an include": [
+"fam:concepts",
+"p16.findings.jsonl",
+"p16.jsonl"
+],
+"implementation of a config dialect kind": [
+"fam:concepts",
+"p16.jsonl"
+],
+"include list form of a list flag": [
+"fam:concepts",
+"p16.jsonl"
+],
+"value at a key path of a config text": [
+"p16.jsonl"
+],
+"include paths a config text names": [
+"fam:concepts",
+"p16.jsonl"
+],
+"manual removal text of a key": [
+"fam:concepts",
+"p16.jsonl"
+],
+"text before an include was added": [
+"fam:concepts",
+"p16.jsonl"
+],
+"include value of a path in a list form": [
+"fam:concepts",
+"p16.jsonl"
+],
+"include paths of a value": [
+"fam:concepts",
+"p16.jsonl"
+],
+"value at a table path of a document": [
+"p16.jsonl"
+],
+"TOML value of a JSON value": [
+"fam:concepts",
+"p16.jsonl"
+],
+"TOML table filled from a JSON map": [
+"fam:concepts",
+"p16.jsonl"
+],
+"TOML table at a key path": [
+"fam:concepts",
+"p16.jsonl"
+],
+"TOML document as JSON": [
+"fam:concepts",
+"p16.jsonl"
+],
+"TOML text of a value": [
+"fam:concepts",
+"p16.jsonl"
+],
+"TOML config made to include a path": [
+"fam:concepts",
+"p16.jsonl"
+],
+"TOML config with owned keys set": [
+"p16.jsonl"
+],
+"TOML config with an include taken out": [
+"fam:concepts",
+"p16.jsonl"
+],
+"JSON text of a value": [
+"fam:concepts",
+"fam:multi",
+"p16.jsonl"
+],
+"JSONC document as JSON": [
+"fam:concepts",
+"p16.jsonl"
+],
+"JSON text of a value (pretty)": [
+"p16.jsonl"
+],
+"JSON config made to include a path": [
+"fam:concepts",
+"p16.jsonl"
+],
+"JSON config with owned keys set": [
+"p16.jsonl"
+],
+"JSON config with an include taken out": [
+"fam:concepts",
+"p16.jsonl"
+],
+"YAML document as JSON": [
+"fam:concepts",
+"p16.jsonl"
+],
+"YAML text of a value": [
+"fam:concepts",
+"p16.jsonl"
+],
+"YAML config made to include a path": [
+"fam:concepts",
+"p16.jsonl"
+],
+"new YAML document holding only an include": [
+"fam:concepts",
+"p16.jsonl"
+],
+"YAML config with owned keys set": [
+"fam:concepts",
+"p16.jsonl"
+],
+"YAML config with an include taken out": [
+"fam:concepts",
+"p16.jsonl"
+],
+"syntax tree of a JS module": [
+"fam:concepts",
+"p16.jsonl"
+],
+"exported config array span of a module": [
+"fam:concepts",
+"p16.jsonl"
+],
+"import paths of a module": [
+"p16.jsonl"
+],
+"ESLint flat config as JSON": [
+"fam:concepts",
+"p16.jsonl"
+],
+"ESLint flat config text of a value": [
+"p16.jsonl"
+],
+"include paths of an ESLint flat config": [
+"fam:concepts",
+"p16.jsonl"
+],
+"ESLint flat config made to include a path": [
+"fam:concepts",
+"p16.jsonl"
+],
+"new ESLint flat config holding only an include": [
+"fam:concepts",
+"p16.jsonl"
+],
+"ESLint flat config with owned keys set": [
+"fam:concepts",
+"p16.jsonl"
+],
+"value at a key of an ESLint flat config": [
+"fam:concepts",
+"p16.jsonl"
+],
+"ESLint flat config with an include taken out": [
+"fam:concepts",
+"p16.jsonl"
+],
+"TOML one-string list collapsed to the string": [
+"fam:concepts",
+"p16.jsonl"
+],
+"TOML key or include path removed": [
+"p16.jsonl"
+],
+"whether a module line imports a path": [
+"p16.jsonl"
+],
+"texts a module had before its include": [
+"fam:concepts",
+"p16.jsonl"
+],
+"whether a config text holds a location's part": [
+"p16.jsonl"
+],
+"config places of a tool for pack code": [
+"p16.jsonl"
+],
+"whether a tool counts as configured for a directory": [
+"fam:concepts",
+"p16.jsonl"
+],
+"whether the project configures a tool for a directory": [
+"fam:concepts",
+"p16.jsonl"
+],
+"whether Forge gives its runs its own layer": [
+"fam:concepts",
+"p16.jsonl"
+],
+"path of Forge's own layer of a tool": [
+"p16.jsonl"
+],
+"config file a tool run is given": [
+"fam:concepts",
+"p16.jsonl"
+],
+"file name of a tool's layers": [
+"fam:concepts",
+"p16.jsonl"
+],
+"path of Forge's include layer of a tool": [
+"p16.jsonl"
+],
+"path of the personal layer for a directory": [
+"fam:concepts",
+"p16.jsonl"
+],
+"personal layer applying to a run": [
+"fam:concepts",
+"p16.jsonl"
+],
+"whether a config value holds a recorded value": [
+"fam:concepts",
+"p16.jsonl"
+],
+"deep merge of JSON values": [
+"fam:concepts",
+"p16.jsonl"
+],
+"value put at a JSON pointer": [
+"fam:concepts",
+"p16.jsonl"
+],
+"pointer template filled with a code": [
+"p16.jsonl"
+],
+"config place of a code": [
+"fam:concepts",
+"p16.jsonl"
+],
+"config and dialect of a tool": [
+"fam:concepts",
+"p16.jsonl"
+],
+"config files each directory edits": [
+"p16.jsonl"
+],
+"content of Forge's layer": [
+"fam:concepts",
+"p16.jsonl"
+],
+"include edits of each config location": [
+"fam:concepts",
+"p16.jsonl"
+],
+"file of owned keys alone": [
+"fam:concepts",
+"p16.jsonl"
+],
+"owned key edits of each config location": [
+"fam:concepts",
+"p16.jsonl"
+],
+"keys of a project config that replace Forge's settings": [
+"fam:concepts",
+"p16.jsonl"
+],
+"implementation of a dialect kind": [
+"fam:concepts",
+"p16.jsonl"
+],
+"dialect error": [
+"fam:concepts",
+"p16.jsonl"
+],
+"where an include goes": [
+"fam:concepts",
+"p16.jsonl"
+],
+"edit of a config for an include": [
+"fam:concepts",
+"p16.jsonl"
+],
+"removal of an include": [
+"fam:concepts",
+"p16.jsonl"
+],
+"config format read and edited": [
+"fam:concepts",
+"p16.jsonl"
+],
+"include removal input": [
+"fam:concepts",
+"p16.jsonl"
+],
+"TOML dialect": [
+"fam:concepts",
+"p16.jsonl"
+],
+"JSON dialect": [
+"fam:concepts",
+"p16.jsonl"
+],
+"YAML dialect": [
+"fam:concepts",
+"p16.jsonl"
+],
+"spread line the ESLint dialect adds": [
+"fam:concepts",
+"fam:multi",
+"p16.jsonl"
+],
+"Forge's layers directory": [
+"fam:concepts",
+"p16.jsonl"
+],
+"personal layers directory": [
+"p16.jsonl"
+],
+"enforcement as Forge's layer receives it": [
+"fam:concepts",
+"p16.jsonl"
+],
+"config write apply should make": [
+"fam:concepts",
+"p16.jsonl"
+],
+"config render error": [
+"fam:concepts",
+"p16.jsonl"
+],
+"what a pointer does at its end": [
+"fam:concepts",
+"p16.jsonl"
+],
+"a match of a key path (captures, keys, value)": [
+"c04-pairs.rows.jsonl"
+],
+"project's decision on an item as forge.yaml writes it": [
+"c04-pairs.rows.jsonl"
+],
+"forge.yaml decisions key": [
+"c06-consts.rows.jsonl"
+],
+"declined setup's default reason": [
+"c06-consts.rows.jsonl"
+],
+"project file name": [
+"c06-consts.rows.jsonl"
+],
+"INI default section name": [
+"c06-consts.rows.jsonl"
+],
+"JSONC max nesting depth": [
+"c06-consts.rows.jsonl"
+],
+"largest exact integer in f64": [
+"c06-consts.rows.jsonl"
+],
+"empty project config": [
+"c06-consts.rows.jsonl"
+],
+"empty personal config": [
+"c06-consts.rows.jsonl"
+],
+"config spread line": [
+"c06-consts.rows.jsonl"
+],
+"Forge's tool layers directory": [
+"c06-consts.rows.jsonl"
+],
+"personal tool layers directory": [
+"c06-consts.rows.jsonl"
+],
+"root personal layers that exist": [
+"c06-items.rows.jsonl",
+"fam:concepts"
+],
+"implementation of a config dialect": [
+"c06-items.rows.jsonl"
+],
+"document with owned keys set": [
+"c06-items.rows.jsonl"
+],
+"who an item binds as forge.yaml writes it": [
+"c06-items.rows.jsonl"
+],
+"key path in a configuration file, as written": [
+"c06-items.rows.jsonl"
+],
+"ini text invalid": [
+"c09-errtypes.rows.jsonl"
+],
+"settings file not editable json": [
+"c09-errtypes.rows.jsonl"
+],
+"jsonc text invalid": [
+"c09-errtypes.rows.jsonl"
+],
+"toml text invalid": [
+"c09-errtypes.rows.jsonl"
+],
+"yaml text invalid": [
+"c09-errtypes.rows.jsonl"
+],
+"tool config text invalid": [
+"c09-errtypes.findings.jsonl",
+"c09-errtypes.rows.jsonl"
+],
+"tool config set by hand": [
+"c09-errtypes.rows.jsonl"
+],
+"tool config value unwritable": [
+"c09-errtypes.rows.jsonl"
+],
+"INI files as Python's `configparser` reads them (no interpolation): the one INI reader": [
+"c14-modules.rows.jsonl"
+],
+"A JSON(C) object document edited in place: each edit changes one span of the positional parse, so comments, key order an": [
+"c14-modules.rows.jsonl"
+],
+"JSON with comments and trailing commas (`tsconfig.json`, `.vscode/settings.json`, Claude Code's settings), read by one p": [
+"c14-modules.rows.jsonl"
+],
+"The one key-path language over a document read as a value: dot-separated segments, each a name, `\"a quoted.name\"`, `*`,": [
+"c14-modules.rows.jsonl"
+],
+"TOML read as JSON values, so every configuration format is navigated the same way; and the one walk of a TOML document b": [
+"c14-modules.rows.jsonl"
+],
+"YAML read into JSON values, by one reader in two modes": [
+"c14-modules.rows.jsonl"
+],
+"Config dialects: how Forge reads and edits one config format by its syntax tree, never by searching the text": [
+"c14-modules.rows.jsonl"
+],
+"Where the project configures a tool and how Forge's settings reach it: config locations found by one function, Forge's l": [
+"c14-modules.rows.jsonl"
+],
+"empty JSON object for a missing table": [
+"c15-ext.rows.jsonl"
+],
+"catalogue reading place (Here assembly)": [
+"c05-unsure-a.findings.jsonl"
+],
+"binding of an item (nearest deciding entry)": [
+"c05-unsure-b.findings.jsonl",
+"fam:concepts",
+"fam:multi"
+],
+"forge.yaml decisions writer": [
+"c06-consts.findings.jsonl"
+],
+"document an in-set or satisfies requirement reads": [
+"c07-err-2.findings.jsonl"
+],
+"new config document holding only the include": [
+"c07-err-3.findings.jsonl"
+],
+"project config refused": [
+"c09-errtypes.findings.jsonl"
+],
+"forge.yaml entry shape": [
+"c10-inv.findings.jsonl"
+],
+"taking an include out of a config": [
+"c11-spec.findings.jsonl"
+],
+"shape of a pack's settings section": [
+"c15-ext.findings.jsonl"
+],
+"personal directory": [
+"fam:concepts",
+"fam:multi"
+],
+"lines of a YAML key's block": [
+"fam:concepts",
+"fam:multi"
+],
+"line ranges of a block": [
+"fam:concepts",
+"fam:multi"
+],
+"key path of pack data, parsed": [
+"fam:concepts",
+"fam:multi"
+],
+"config place a tool reads and whether a file holds it": [
+"fam:concepts",
+"fam:multi"
+],
+"keys and values a file-editing setup step writes": [
+"fam:concepts",
+"fam:multi"
+],
+"capture of a pattern (first group else match)": [
+"fam:concepts",
+"fam:multi"
+],
+"version a partial text names": [
+"fam:concepts",
+"fam:multi"
+],
+"hit of a same-major mismatch": [
+"fam:concepts",
+"fam:multi"
+],
+"INI sections and keys of a text": [
+"fam:concepts",
+"fam:multi"
+],
+"JSON number of a whole float": [
+"fam:concepts",
+"fam:multi"
+],
+"text of a JSON value": [
+"fam:concepts",
+"fam:multi"
+],
+"JSON value of a TOML text": [
+"fam:concepts",
+"fam:multi"
+],
+"JSON value of a plain YAML scalar": [
+"fam:concepts",
+"fam:multi"
+],
+"whether a path or its file name matches name globs": [
+"fam:concepts",
+"fam:multi"
+],
+"key path under the table a config is found in": [
+"fam:concepts",
+"fam:multi"
+],
+"TOML table with keys set": [
+"fam:concepts",
+"fam:multi"
+],
+"JSON config with keys set": [
+"fam:concepts",
+"fam:multi"
+],
+"TOML table at a dotted path": [
+"fam:concepts",
+"fam:multi"
+],
+"selector configuration file written": [
+"fam:concepts"
+],
+"decisions recorded into forge.yaml and the personal file": [
+"fam:concepts"
+],
+"files written for an audit test": [
+"fam:concepts"
+],
+"path of a machine input": [
+"fam:concepts"
+],
+"a level's bases and repository id": [
+"fam:concepts"
+],
+"an MCP server's .mcp.json entry": [
+"fam:concepts"
+],
+"an MCP server's project files": [
+"fam:concepts"
+],
+"who an answer binds": [
+"fam:concepts"
+],
+"session plan from cache or planned": [
+"fam:concepts"
+],
+"permission asks protecting Forge's files": [
+"fam:concepts"
+],
+"Forge's layer and the include lines of a tool": [
+"fam:concepts"
+],
+"tool config artifacts of a plan": [
+"fam:concepts"
+],
+"asks protecting Forge's files": [
+"fam:concepts"
+],
+"key path into a structured file as segments": [
+"fam:concepts"
+],
+"whether one need holds for a group": [
+"fam:concepts"
+],
+"value of a shell placeholder": [
+"fam:concepts"
+],
+"one ast-grep match": [
+"fam:concepts"
+],
+"change read by a files job": [
+"fam:concepts"
+],
+"effect of a key in the tour": [
+"fam:concepts"
+],
+"next code offset past whitespace and comments": [
+"fam:concepts"
+],
+"compose services a language's code uses (service pack active)": [
+"fam:concepts"
+],
+"0-based line of a byte offset": [
+"fam:concepts"
+],
+"a command's arguments read through its option vocabulary": [
+"fam:concepts"
+],
+"key atom with its file format": [
+"fam:concepts"
+],
+"block a hook manager's file gets": [
+"fam:concepts"
+],
+"what a permission, guard or behaviour decides": [
+"fam:concepts"
+],
+"platform names with release names": [
+"fam:concepts"
+],
+"07.27 flow-style decisions mapping printed, not edited": [
+"fam:concepts"
+],
+"INI text with keys added": [
+"fam:concepts",
+"fam:multi"
+],
+"data entry <data>.<key> of a reader": [
+"c07-err-3.ver.json:missed"
+],
+"rendering of a load issue line": [
+"c09-errtypes.ver.json:missed"
+]
+}

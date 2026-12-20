@@ -1,0 +1,155 @@
+{
+ "verdicts": [
+  {
+   "claim": "completeness: 700 items, one per file of packs/typescript",
+   "verdict": "confirmed",
+   "evidence": "find packs/typescript -type f | wc -l = 700; script: 0 files without an item, 0 items outside the tree",
+   "why": "Every file has a verdict (684 agree, 16 correct). The evidence quotes match line 1 of each file; the 8 mismatches are only JSON escaping of quotes."
+  },
+  {
+   "claim": "F1 DUP drift: one install value-option list pasted into 11 subcommands of npm/pnpm/yarn/bun",
+   "verdict": "confirmed",
+   "evidence": "bun/commands/bun.yaml:16, npm/commands/npm.yaml:14,19, pnpm/commands/pnpm.yaml:14,19,25,30, yarn/commands/yarn.yaml:15,20,26,31: \"value: [-w, --workspace, --prefix, --registry, --save-prefix, --tag, --omit, --include, --min-release-age, --cache, -F, --filter, -C, --dir, --cwd, --reporter, --network-concurrency, --allow-scripts, --install-strategy]\"",
+   "why": "The 11 lines are byte-identical. pnpm.yaml:22 [update, up, remove, rm] and yarn.yaml:23 [up, upgrade, remove] carry it, so remove gets --save-prefix and --min-release-age. The same copying also affects the exec and create lists (see missed)."
+  },
+  {
+   "claim": "F2 DUP drift: request input read by 9 hand-written utils under 5 names; stripe misses bare searchParams that zod treats as a read",
+   "verdict": "confirmed",
+   "evidence": "stripe/rules/no-client-price.yaml:12-13 \"kind: member_expression / has: {field: property, regex: \\\"^(body|query|searchParams)$\\\"}\" (no bare identifier); zod/rules/no-loose-request-schema.yaml:14 \"{kind: identifier, regex: \\\"^searchParams$\\\"}\"; prisma/rules/no-raw-input-data.yaml:10-12 json/body only; prisma/rules/ownership-scope.yaml:8-37 == drizzle/rules/ownership-scope.yaml:8-37; node/rules/path-traversal.yaml:9 text regex",
+   "why": "Read all cited utils. The stripe/zod difference holds. prisma and drizzle ownership-scope are verbatim copies (identical JSON of route-input-read/-expr/-var/owner-word)."
+  },
+  {
+   "claim": "F3 DRIFT defect: no-hardcoded-session-secret and mikro-orm/no-global-context exclude tests by literal globs (!e2e/**), so tests/e2e/** is in scope there and not in rules scoped !@e2e-tests",
+   "verdict": "confirmed",
+   "evidence": "rules/no-hardcoded-session-secret.yaml:2 \"files: ['**', \\\"!**/*.test.*\\\", \\\"!**/*.spec.*\\\", \\\"!**/__tests__/**\\\", \\\"!e2e/**\\\"]\"; mikro-orm/rules/no-global-context.yaml:2 identical; roles/e2e-tests.yaml:2 \"files: [\\\"e2e/**\\\", \\\"tests/e2e/**\\\"]\"",
+   "why": "tests/e2e/login.ts matches none of the literal negations, so it is in scope. It is excluded by !@e2e-tests elsewhere. The count of about 33 is roughly right: 27 rules use the '**'/!@ts-tests form, plus the literal ones."
+  },
+  {
+   "claim": "F4 DR3 drift: better-auth/schema-check re-derives the db.host==local gate in shell; it is the only {fact:db.*} in packs",
+   "verdict": "confirmed",
+   "evidence": "better-auth/rules/schema-check.yaml:10 \"if ! grep -Eq '...adapters...' \\\"$cfg\\\" && [ {fact:db.host} != local ]; then\"; prisma/rules/migration-present.yaml:7-8 \"facts: {db.host: local}\" / \"unmet: no local database\"; grep '{fact:db' packs -> 1 hit",
+   "why": "The shell re-decides a gate that the siblings state as data, so the finding is confirmed. One correction: its fix does not work as written. The proposed `content: {files: [...]}` atom compiles its files with globs::files (crates/forge-packs/src/load/cond.rs:269-270), which takes no @role, and the config file here is the role @better-auth-config. Expressing the gate as data therefore needs a content atom that accepts a role."
+  },
+  {
+   "claim": "F5 DUP smell: jest policy and rule share one description that claims both surfaces",
+   "verdict": "confirmed",
+   "evidence": "jest/policies/no-test-path-pattern-command.yaml:1 == jest/rules/no-test-path-pattern.yaml:1",
+   "why": "A scan of every policy and rule description in packs/typescript finds exactly the three pairs named (node/no-ts-node, npm/no-exotic-sources, jest/no-test-path-pattern)."
+  },
+  {
+   "claim": "F6 DUP smell: the 16 TS service packs are one template; mariadb/minio/mongodb say 'through' twice",
+   "verdict": "confirmed",
+   "evidence": "grep -l compose-services */pack.yaml -> 16; mariadb/pack.yaml:3 \"…through a MariaDB or MySQL client, through a client it declares.\"",
+   "why": "Read all 16 descriptions."
+  },
+  {
+   "claim": "F7 DRIFT defect: eslint/ts-version when_changed names 4 locks; npm-shrinkwrap.json and bun.lockb are missing",
+   "verdict": "confirmed",
+   "evidence": "eslint/rules/ts-version.yaml:7 \"when_changed: [\\\"**/package.json\\\", \\\"pnpm-lock.yaml\\\", \\\"package-lock.json\\\", \\\"yarn.lock\\\", \\\"bun.lock\\\"]\"; npm/data/locks.yaml:9 \"files: [npm-shrinkwrap.json, package-lock.json]\"; bun/data/locks.yaml \"files: [bun.lock, bun.lockb]\"",
+   "why": "An update that changes only npm-shrinkwrap.json or bun.lockb does not match. @js-type-environment's own lack of shrinkwrap is already in the ledgers (g11)."
+  },
+  {
+   "claim": "F8 DUP smell: apollo csrf-prevention and no-stacktrace are one rule differing only in key and literal",
+   "verdict": "confirmed",
+   "evidence": "diff apollo/rules/csrf-prevention.yaml apollo/rules/no-stacktrace.yaml -> only lines 1, 9, 15, 18, 20 differ",
+   "why": "Checked with diff."
+  },
+  {
+   "claim": "F9 DRIFT defect: the biome-config setup writes a Biome-2-only biome.json without a Biome version condition",
+   "verdict": "confirmed",
+   "evidence": "biome/setups/biome-config/setup.yaml:3-10 (rules + not files only); biome.json:2 schema 2.6.4, :6 \"assist\"; biome/pack.yaml:6-9 \"dep … <2.0.0 … on Biome 1 only `biome ci` runs\"; biome/rules/format-lint.yaml has no when; tools/biome.yaml ranges from 1.1.0",
+   "why": "format-lint stays active on Biome 1, so the setup is proposed there."
+  },
+  {
+   "claim": "16 'correct' items (apollo x2, biome x2, bun/npm/pnpm/yarn commands, drizzle/prisma/stripe/zod request readers, ts-version, mikro-orm, session-secret)",
+   "verdict": "confirmed",
+   "evidence": "see F1-F9 evidence",
+   "why": "Each correction restates a confirmed finding."
+  },
+  {
+   "claim": "1-in-4 check of 'agree' items: 176 random items; their note claims (test counts, enforce kind) checked by script against the YAML",
+   "verdict": "confirmed",
+   "evidence": "c15v/sample.txt; script found 0 mismatches",
+   "why": "The note facts hold. About 30 of the files were also read by hand."
+  },
+  {
+   "claim": "agree: jest/rules/no-matcher-override.yaml, no-exit-zero, no-tautological-expect, no-conditional-expect, jest/policies/config-file.yaml and their vitest twins (p1 same_as links jest only to bun/node-test and vitest only to playwright, or is empty)",
+   "verdict": "refuted",
+   "evidence": "diff jest/rules/no-matcher-override.yaml vitest/rules/no-matcher-override.yaml: same ast-grep apart from receiver detection (jest regex ^expect\\.extend$ vs vitest type ExpectStatic); difflib ratio 0.91-0.95 for 5 pairs; diff jest/policies/config-file.yaml vitest/policies/config-file.yaml: only the names differ",
+   "why": "The p1 same_as lists are incomplete and c15 agreed with them. The cross-runner DUP is already in the ledgers as conv's 'test integrity rules of a test runner' (~45 files), so no new finding is filed."
+  },
+  {
+   "claim": "agree: bun/setups/environment/setup.yaml (p1 same_as [])",
+   "verdict": "refuted",
+   "evidence": "bun/setups/environment/setup.yaml vs npm/pnpm/yarn setups/environment/setup.yaml: same comment, title pattern, not:{environment: npm}, and operation sync with only manager and lock names substituted",
+   "why": "bun is the fourth copy of the per-manager environment setup that p1 grouped for npm, pnpm and yarn only. The lock-name restating is already in the ledgers."
+  },
+  {
+   "claim": "agree: react/rules/passive-listeners.yaml (no note)",
+   "verdict": "refuted",
+   "evidence": "react/rules/passive-listeners.yaml:1 \"A touchstart, touchmove or wheel listener that does not call preventDefault() …\" vs :12-13 only \"has: {nthChild: 1, … touchstart|touchmove|wheel|mousewheel}\" and \"not: {has: {nthChild: 3}}\"",
+   "why": "The rule never looks at the handler, so a listener that calls preventDefault is reported. See missed."
+  },
+  {
+   "claim": "agree: typescript/data/test-blocks.yaml, data/hook-managers.yaml, data/comments.yaml, npm/data/config-formats.yaml (not dead)",
+   "verdict": "confirmed",
+   "evidence": "crates/forge-packs/src/model/data.rs:238-244 (comments, config_formats, hook_managers, test_blocks); readers in crates/forge-check/src/functions/tests.rs:113, crates/forge-apply/src/desired/commit.rs:68, crates/forge-check/src/exec/keys.rs:71",
+   "why": "All four have engine readers."
+  },
+  {
+   "claim": "agree: typeorm ts-node-esm/commonjs tools and commands",
+   "verdict": "confirmed",
+   "evidence": "p1 k2x PACKDUP 'TypeORM CLI tool' and ENGINE 'one package exposing several binaries' cover them",
+   "why": "Already reported."
+  },
+  {
+   "claim": "agree: nextjs server-action utils (use-server-file x5, exported-async-function x4, action x4), no-query-in-loop x3, no-conditional-expect vitest/playwright",
+   "verdict": "confirmed",
+   "evidence": "script hash of ast-grep utils across packs/typescript (c15v/utils.txt); p1 findings 'Server Action utils', 'query in loop', 'test-integrity rules for a JS test runner'",
+   "why": "Every identical util block across files is covered by a p1 or c15 finding."
+  }
+ ],
+ "missed": [
+  {
+   "code": "DUP",
+   "family": "pack-data",
+   "concept": "package manager exec and create option model",
+   "at": "packs/typescript/npm/commands/npm.yaml:24",
+   "others": [
+    "packs/typescript/npm/commands/npx.yaml:3",
+    "packs/typescript/bun/commands/bun.yaml:22",
+    "packs/typescript/bun/commands/bunx.yaml:3",
+    "packs/typescript/pnpm/commands/pnpm.yaml:36",
+    "packs/typescript/pnpm/commands/pnpm.yaml:41",
+    "packs/typescript/pnpm/commands/pnpx.yaml:3",
+    "packs/typescript/yarn/commands/yarn.yaml:37",
+    "packs/typescript/yarn/commands/yarn.yaml:42",
+    "packs/typescript/npm/commands/npm.yaml:30",
+    "packs/typescript/bun/commands/bun.yaml:28",
+    "packs/typescript/pnpm/commands/pnpm.yaml:47",
+    "packs/typescript/yarn/commands/yarn.yaml:48"
+   ],
+   "what": "F1 has the same copying beside it. One exec value list is pasted into 9 places across the four managers: npm exec, npx, bun x, bunx, pnpm exec, pnpm dlx, pnpx, yarn exec and yarn dlx. One create value list is pasted into 4: npm, bun, pnpm and yarn create. The ledgers link copies only inside one manager (npx with npm exec, bunx with bun x, pnpx with pnpm and yarn). Nothing links npm's list to pnpm's or bun's. Every manager gets npm's --userconfig and --init-module, and pnpm/yarn exec get -c/--call as package options, whatever the manager takes.",
+   "evidence": "npm/commands/npm.yaml:24, bun/commands/bun.yaml:22, pnpm/commands/pnpm.yaml:36 and :41, yarn/commands/yarn.yaml:37 and :42, npx.yaml:3, bunx.yaml:3, pnpx.yaml:3 all \"value: [-w, --workspace, --prefix, --registry, --cache, --userconfig, --allow-scripts, --loglevel]\"; npm.yaml:30, bun.yaml:28, pnpm.yaml:47, yarn.yaml:48 all \"value: [-w, --workspace, --scope, --init-module]\"",
+   "severity": "drift",
+   "input": "",
+   "verdict": "confirmed",
+   "gap": "G15"
+  },
+  {
+   "code": "DOC",
+   "family": "pack-data",
+   "concept": "passive scroll listener",
+   "at": "packs/typescript/react/rules/passive-listeners.yaml:12",
+   "others": [
+    "packs/typescript/react/rules/passive-listeners.yaml:1"
+   ],
+   "what": "The description scopes the rule to a listener that does not call preventDefault(). The ast-grep never looks at the handler: it reports any 2-argument addEventListener for touchstart, touchmove, wheel or mousewheel. A handler that must call preventDefault (custom scroll or pinch) is told to add { passive: true }. A passive listener's preventDefault is ignored by the browser, so following the advice breaks the handler. No test covers a 2-argument listener that calls preventDefault.",
+   "evidence": "passive-listeners.yaml:1 \"description: \\\"A touchstart, touchmove or wheel listener that does not call preventDefault() is registered with { passive: true }…\\\"\"; :12-13 \"- has: {nthChild: 1, kind: string, regex: \\\"^[\\\\\\\"'](touchstart|touchmove|wheel|mousewheel)[\\\\\\\"']$\\\"}\" / \"- not: {has: {nthChild: 3}}\"",
+   "severity": "defect",
+   "input": "el.addEventListener(\"touchmove\", (e) => { e.preventDefault(); pan(e); }) is reported; the advice ({ passive: true }) makes the browser ignore that preventDefault",
+   "verdict": "confirmed",
+   "gap": "G15"
+  }
+ ]
+}

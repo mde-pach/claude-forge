@@ -1,0 +1,806 @@
+## Forge's layer written only by apply
+   06.60 Forge's layer is written, and recorded with its hash, by apply (chapter 10). It is never written by a run or a hook.
+   I crates/forge-tests/tests/forge/s06_tools/config.rs:96 test
+## POSIX hook wrapper
+   10.29 The wrapper is POSIX, uses only builtins when Forge is missing, and holds no single quote or backslash pair.
+   I crates/forge-tests/tests/forge/s10_apply/entries.rs:304 test
+## PyPI wheels
+   12.18 PyPI: `claude-forge` ships platform wheels holding both executables (musllinux, manylinux and macOS); `uv tool install claude-forge` and `pipx install claude-forge` install it.
+     [claude-forge] crates/forge-app/src/apply/round.rs:87:                    || propose(ctx, flags, hook, &format!("Check commits with claude-forge check --changed {at}?"))
+     [claude-forge] crates/forge-app/src/apply/tour.rs:151:            "Your own commits are checked too, with claude-forge check --changed (git's pre-commit hook).".to_owned(),
+     [claude-forge] crates/forge-app/src/apply/tour.rs:155:            format!("Your own commits are checked too, with claude-forge check --changed, in {path}."),
+     [claude-forge] crates/forge-app/src/capability.rs:1://! `claude-forge use <name> [<path>]` (05.57–05.59, 05.99, 05.100): an active capability's text, else an active
+## SessionStart context holds repository facts only
+   09.25 The SessionStart context holds repository facts only, besides the lines of 09.27–09.28 and 09.114: no pack, rule, tool or Forge state.
+   I crates/forge-tests/tests/forge/s09_session/start.rs:53 test
+## accepted include line recorded as included
+   05.89 An accepted include setup's line is recorded as `included` (chapter 10): `forge remove` takes it out, and nothing else of the project's configs.
+     [forge remove] crates/forge-app/src/lib.rs:9://! | `forge remove` | [`remove::remove`] |
+     [forge remove] crates/forge-app/src/project.rs:67:/// A level's places, without its packs: what `forge remove` reads (10.57).
+     [forge remove] crates/forge-app/src/remove.rs:1://! `forge remove` (10.57–10.68): the change set of the empty desired state, read from the record and the disk
+     [forge remove] crates/forge-app/src/remove.rs:16:/// What `forge remove` was asked.
+     [included] crates/forge-app/src/capability.rs:26:/// `No capability named "<name>" is available here.`, exit 1, outside a project included (05.59).
+     [included] crates/forge-app/src/check.rs:71:/// `forge check`: exit 0 on `pass` (advice only included), 1 on a blocking finding, 2 on `not-run` (08.62).
+     [included] crates/forge-apply/src/edit/block.rs:41:/// The block's lines as written at `indent`, markers included.
+     [included] crates/forge-apply/src/write.rs:99:/// The directories under `.forge/` a deletion emptied, deepest first, `.forge` itself included (10.14).
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:538 test
+## accepted setup proposed again
+   05.79 An accepted setup is proposed again only when its `when` holds and an action has something to do again.
+     [when] crates/forge-app/src/activate.rs:25:    /// Where it is, from the repository root when inside it.
+     [when] crates/forge-app/src/activate.rs:84:    /// Their identities when it was found.
+     [when] crates/forge-app/src/apply/ask.rs:88:        // 05.37 (171): the disclosure is shown whenever consent is sought; only the question needs a terminal.
+     [when] crates/forge-app/src/apply/mod.rs:52:/// `forge apply`: exit 0 when written or up to date; 1 on a stuck change, a refused consent, a failed write, or a
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:353 test
+## advice-in-turn severity per trigger
+   04.16 A rule of severity `advice-in-turn` gives advice in after-edit and turn-end runs and errors in every other run (chapter 08).
+     [advice-in-turn] crates/forge-check/src/policy.rs:95:/// What an error becomes in this run (08.6 `errors`) and what `advice-in-turn` gives.
+     [advice-in-turn] crates/forge-check/src/policy.rs:207:    /// What `advice-in-turn` gives.
+   I crates/forge-tests/tests/forge/s04_rules/rules/file_scope.rs:266 test
+## agent form of a finding
+   01.3 A finding never carries a rule id; the agent reads `path:line message` (chapter 11).
+   04.17 The agent reads an advice finding as `<location> Advice: <message>`; a `description` or message that starts with `Advice` is reported by the content lints (chapter 02).
+     [description] crates/forge-app/src/apply/ask.rs:135:    let rules = plan.rules().filter(|r| r.is_active()).map(|r| (&r.rule.id, &r.binding.project, &r.rule.description));
+     [description] crates/forge-app/src/apply/ask.rs:137:        plan.policies().filter(|p| p.is_active()).map(|p| (&p.policy.id, &p.binding.project, &p.policy.description));
+     [description] crates/forge-app/src/apply/ask.rs:141:        .filter_map(|(id, says, description)| {
+     [description] crates/forge-app/src/apply/ask.rs:142:            by_pack(says).map(|(pack, decision)| (id.clone(), pack, decision, description.clone()))
+     [Advice] crates/forge-app/src/check.rs:9:    AdviceLedger, ApprovedTests, Check, CheckError, Disposition, Engine, Request, RuleRun, RunResult, RunStatus, Step,
+     [Advice] crates/forge-app/src/check.rs:119:        RunStatus::Pass | RunStatus::AdviceOnly => Exit::Done,
+     [Advice] crates/forge-app/src/check.rs:223:        self.run_in(request, only, &ApprovedTests::new(), &AdviceLedger::new())
+     [Advice] crates/forge-app/src/check.rs:233:        self.running(request, only, (&ApprovedTests::new(), &AdviceLedger::new()), self.resolver.runner().unserved())
+   11.1 The agent reads a finding as `<path>:<line> <message>`; `<path> <message>` when it has no line; the message alone when it has no path. Paths are repository-relative. A finding has at most one primary location; the other places it is about (its related locations) follow the message as ` (also <path>:
+     [ (also <path>:<line>, <path>)] crates/forge-core/src/output.rs:128:    /// message alone without a path; related locations follow as ` (also <path>:<line>, <path>)`. Never the rule
+   11.2 The agent reads advice as `<path>:<line> Advice: <message>`, with the same forms as 11.1.
+   11.3 A finding's agent text never holds its rule id, and no agent text names Forge's internals (01.25).
+   I crates/forge-packs/src/load/items.rs:213 delegate
+   I crates/forge-packs/src/load/items.rs:215 owner
+   I crates/forge-tests/tests/forge/s04_rules/rules/file_scope.rs:283 test
+   I crates/forge-tests/tests/forge/s11_outputs_cli.rs:106 test
+   I crates/forge-tests/tests/forge/s11_outputs_cli.rs:71 test
+   I crates/forge-tests/tests/forge/s11_outputs_cli.rs:98 test
+## apply summary line
+   10.74 An apply that wrote changes or accepted setups ends with one line, `forge: applied <n> change(s)`, where `<n>` counts the change set's changes written; when accepted setups changed project files, the line goes on with `; to commit: <file>, <file>…`, those files repository-relative, sorted, each once
+## artifacts Forge owns and remove takes out
+   01.21 Every other file Forge writes is its own: the files it owns whole (the lock, norms files, its tool configuration files), the entries it appends to Claude Code settings, its marked block in a hook manager's file, and the include line of each accepted include setup. `forge remove` takes out exactly th
+     [forge remove] crates/forge-app/src/lib.rs:9://! | `forge remove` | [`remove::remove`] |
+     [forge remove] crates/forge-app/src/project.rs:67:/// A level's places, without its packs: what `forge remove` reads (10.57).
+     [forge remove] crates/forge-app/src/remove.rs:1://! `forge remove` (10.57–10.68): the change set of the empty desired state, read from the record and the disk
+     [forge remove] crates/forge-app/src/remove.rs:16:/// What `forge remove` was asked.
+## binding of a metavariable for a type question
+   06.163 A code question asks the type of the expression a metavariable binds where the expression is. Where the language allows no binding there (Python: a comprehension's first iterable, an annotation), the expression is bound to a probe name on a line of its own just before its statement, which the enclos
+     [unchecked] crates/forge-app/src/hook/statusline.rs:33:    let unchecked: BTreeSet<String> = notes
+     [unchecked] crates/forge-app/src/hook/statusline.rs:42:        LastStop::Clear if !unchecked.is_empty() => format!("forge ◐ {} not checked here", unchecked.len()),
+     [unchecked] crates/forge-ecosystems/src/python/types.rs:142:        let mut unchecked: HashSet<usize> = HashSet::new();
+     [unchecked] crates/forge-ecosystems/src/python/types.rs:146:            let active: Vec<usize> = rest().filter(|n| !unchecked.contains(n)).collect();
+   I crates/forge-tests/tests/forge/s06_tools/servers.rs:724 test
+   I crates/forge-tests/tests/forge/s06_tools/servers.rs:878 test
+## capability reaches the agent as context
+   05.50 The selected capabilities are the hook's additional context: the injected ones' texts in pack-id order separated by one blank line, then the on-demand ones under the line `Available if the task turns out to need them:`.
+     [Available if the task turns out to need them:] crates/forge-capabilities/src/deliver.rs:15:pub const ON_DEMAND_HEADING: &str = "Available if the task turns out to need them:";
+   11.11 A capability reaches the agent only as added context at a trigger (chapter 05): its text (`inject`), or one line naming `claude-forge use <name>` (`on-demand`).
+     [claude-forge use <name>] crates/forge-app/src/capability.rs:1://! `claude-forge use <name> [<path>]` (05.57–05.59, 05.99, 05.100): an active capability's text, else an active
+     [claude-forge use <name>] crates/forge-app/src/capability.rs:25:/// `claude-forge use <name> [<path>]`: the capability's text, or the catalogue's listing, on stdout, exit 0; else
+     [claude-forge use <name>] crates/forge-capabilities/src/session.rs:172:/// The loads a Bash call the guard let through makes: one per `claude-forge use <name>` naming an active
+     [claude-forge use <name>] crates/forge-capabilities/src/use_cmd.rs:1://! `claude-forge use <name>` (05.57–05.59): the text of an active capability, selected or not. Writes
+     [inject] crates/forge-app/src/report/mod.rs:135:    /// `inject` or `on-demand`.
+     [inject] crates/forge-capabilities/src/deliver.rs:44:    /// The injected texts given (for the turn's memory, 05.54).
+     [inject] crates/forge-capabilities/src/deliver.rs:94:    let (inject, on_demand): (Vec<_>, Vec<_>) =
+     [inject] crates/forge-capabilities/src/deliver.rs:106:    for c in inject {
+     [on-demand] crates/forge-app/src/report/mod.rs:135:    /// `inject` or `on-demand`.
+     [on-demand] crates/forge-apply/src/desired/mod.rs:118:/// The permission a capability's on-demand command needs (10.24).
+     [on-demand] crates/forge-capabilities/src/deliver.rs:2://! their text; on-demand ones are one line each under a heading, naming the command that prints the text. The
+     [on-demand] crates/forge-capabilities/src/deliver.rs:14:/// The heading of the on-demand lines (05.50).
+   I crates/forge-capabilities/src/deliver.rs:1 delegate
+   I crates/forge-capabilities/src/gates.rs:40 owner
+   I crates/forge-capabilities/src/lib.rs:1 delegate
+   I crates/forge-capabilities/src/session.rs:110 delegate
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs:486 test
+   I crates/forge-tests/tests/forge/s11_outputs_cli.rs:213 test
+## capability recorded with definition hash
+   05.16 Each active capability is recorded in the shared record with the hash of its definition (chapter 10).
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:119 test
+## case with unavailable tool fails
+   02.65 A case whose tool is unavailable fails with the tool's reason; no case is skipped.
+   I crates/forge-tests/tests/forge/s02_packs/validation.rs:215 test
+## declared inputs of an action
+   02.45 A code entry's `data`, `roles` and `tools` name existing data names, roles and tools, else it is rejected; at run time the code reads only what it declares.
+     [roles] crates/forge-app/src/hook/cache.rs:4://! of roles marked `packaging` by their bytes (the fingerprint); the repository files by what the plan read of them
+     [roles] crates/forge-app/src/hook/cache.rs:140:    /// The files of roles marked `packaging`, an input of the fingerprint.
+     [roles] crates/forge-app/src/pack/mod.rs:102:            "roles": of(catalog.roles().map(|r| (r.name.as_str(), &r.provenance)).collect()),
+     [roles] crates/forge-app/src/pipeline.rs:308:        let mut roles = BTreeMap::new();
+     [tools] crates/forge-app/src/activate.rs:100:        format!("{}|{}", forge_tools::launch::identities(&self.paths), vars.join(","))
+     [tools] crates/forge-app/src/analysis.rs:1://! One pass over a loaded level: its facts and plan, the tools of the plan, this machine's side of the desired
+     [tools] crates/forge-app/src/analysis.rs:12:use forge_tools::format::Formatters;
+     [tools] crates/forge-app/src/analysis.rs:13:use forge_tools::provision::NetPolicy;
+     [data] crates/forge-app/src/environments.rs:10:use std::os::unix::fs::MetadataExt;
+     [data] crates/forge-app/src/environments.rs:300:            |p: &Path| std::fs::metadata(p).map_or_else(|_| "-".to_owned(), |m| format!("{}:{}", m.size(), m.mtime()));
+     [data] crates/forge-app/src/exec.rs:125:    std::fs::metadata(p).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+     [data] crates/forge-app/src/hook/event.rs:337:    /// The whole input, as given: only the capability triggers read it, by the dot paths of their data.
+   08.57 An action request holds only the roles, facts, data and tools the action declared (its code entry, chapter 02); a pack extension asking for another gets a `forge-failure` note and nothing.
+     [forge-failure] crates/forge-app/src/hook/decide/mod.rs:464:/// A failure becomes a `forge-failure` note and no opinion (09.108).
+     [forge-failure] crates/forge-app/src/hook/error.rs:1://! The session's failures, typed until they become a `forge-failure` note (09.108): a failure inside Forge never
+     [forge-failure] crates/forge-app/src/hook/mod.rs:7://! `forge-failure` note and no opinion: it never denies, asks or blocks (09.108).
+     [forge-failure] crates/forge-capabilities/src/error.rs:59:    /// The one note for the person: a `config` note for their file, a `forge-failure` for Forge's own data.
+   I crates/forge-check/src/exec/action/code.rs:1 delegate
+   I crates/forge-check/src/exec/action/code.rs:96 delegate
+   I crates/forge-extensions/src/support/mod.rs:1 delegate
+   I crates/forge-packs/src/load/code.rs:1 delegate
+   I crates/forge-packs/src/load/code.rs:29 delegate
+   I crates/forge-packs/src/load/code.rs:95 delegate
+   I crates/forge-packs/src/load/mod.rs:64 delegate
+   I crates/forge-packs/src/model/code.rs:180 delegate
+   I crates/forge-sdk/src/action.rs:288 delegate
+   I crates/forge-sdk/src/data.rs:19 delegate
+   I crates/forge-sdk/src/error.rs:1 delegate
+   I crates/forge-sdk/src/error.rs:22 delegate
+   I crates/forge-sdk/src/registry.rs:179 owner
+   I crates/forge-sdk/src/registry.rs:94 delegate
+## default severity of a rule
+   04.14 Without `severity`, a rule's severity is `error`.
+     [error] crates/forge-app/src/audit.rs:213:            errors: None,
+     [error] crates/forge-app/src/check.rs:318:/// One rule's findings in the full report: its errors, advice and files.
+     [error] crates/forge-app/src/check.rs:321:    errors: usize,
+     [error] crates/forge-app/src/check.rs:329:        *(if blocking { &mut self.errors } else { &mut self.advice }) += 1;
+     [severity] crates/forge-app/src/hook/runtime/checks.rs:91:    findings.sort_by_key(|f| f.severity);
+     [severity] crates/forge-app/src/hook/runtime/checks.rs:106:        if f.severity == Severity::Advice {
+     [severity] crates/forge-app/src/pack/mod.rs:42:    json!({"file": i.file, "pointer": i.pointer, "severity": <&str>::from(i.level), "message": i.message})
+     [severity] crates/forge-check/src/exec/action/check.rs:173:                c.finding.severity = Severity::Advice;
+   I crates/forge-tests/tests/forge/s04_rules/rules/file_scope.rs:241 test
+   I docs/src/pages/packs/rules.astro:18 copy
+## defaults line placement
+   05.7 The first norms file in path order without `paths:` frontmatter starts with the defaults line and a blank line; when every norms file has frontmatter, each starts with it after the frontmatter.
+     [paths:] crates/forge-app/src/activate.rs:81:    paths: Vec<String>,
+     [paths:] crates/forge-app/src/activate.rs:140:        let mut paths: BTreeSet<PathBuf> = read.paths;
+     [paths:] crates/forge-app/src/environments.rs:51:    pub(crate) paths: BTreeSet<PathBuf>,
+     [paths:] crates/forge-app/src/hook/budgets.rs:75:    pub start_paths: usize,
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/norms.rs:139 test
+## drift lines
+   10.73 Each drift is one line, in these words (`<path>` repository- or level-relative as recorded, `<key>` the entry's key path, its segments joined by `.`, values as JSON):
+     [<key>] crates/forge-apply/src/change.rs:91:    /// What the change does, as reports name it (`add <key>`, `remove <tool> include`).
+     [<key>] crates/forge-apply/src/setup/mod.rs:188:    /// The advice the agent reads (04.54): `<file>: added <key> = <value>, ….`
+     [<key>] crates/forge-capabilities/src/config.rs:23:    /// One HTTPS POST with one probability question per statement; the answer's `answers.<key>.noul` is the value
+     [<key>] crates/forge-check/src/exec/action.rs:203:/// The data entry `<data>.<key>`.
+     [<path>] crates/forge-app/src/capability.rs:1://! `claude-forge use <name> [<path>]` (05.57–05.59, 05.99, 05.100): an active capability's text, else an active
+     [<path>] crates/forge-app/src/capability.rs:25:/// `claude-forge use <name> [<path>]`: the capability's text, or the catalogue's listing, on stdout, exit 0; else
+     [<path>] crates/forge-app/src/capability.rs:45:/// What `use <name> [<path>]` prints: the capability's text, or the catalogue's entries in reach of `path`;
+     [<path>] crates/forge-app/src/catalogue.rs:2://! agent is given after an edit adds an entry, and `claude-forge use <catalogue> [<path>]`. The entries are read by
+## duplicate norm text left out
+   05.5 A norm whose text, trimmed, equals the text of a norm already written by a pack earlier in pack-id order is left out.
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/norms.rs:115 test
+## enforcements match structure not prose
+   01.10 Enforcements match structure, never prose: code structure, parsed commands or scoped configuration files. A word in a comment, a commit message, a heredoc body or a quoted argument never triggers a rule.
+## entry drift
+   10.48 A recorded entry gone from its file is entry-missing drift; a recorded scalar entry with another value is entry-overridden drift.
+   I crates/forge-tests/tests/forge/s10_apply/drift.rs:48 test
+## example activation of nested framework packs
+   02.13 `react` installed in a project activates `typescript/react`; Astro activates `typescript/astro`; React inside an Astro project activates `typescript/react`, `typescript/astro` and `typescript/astro/react`.
+     [react] crates/forge-core/src/world/env.rs:3://! Every variable Forge reacts to has a typed accessor here; nothing else in Forge reads the environment. Pack data
+   I crates/forge-tests/tests/forge/s02_packs/activation.rs:131 test
+## exit codes
+   08.62 The exit code of `forge check` is its run status's, after 08.6's last row: `pass` 0, `fail` 1, `not-run` 2 (chapter 11).
+     [pass] crates/forge-app/src/analysis.rs:1://! One pass over a loaded level: its facts and plan, the tools of the plan, this machine's side of the desired
+     [pass] crates/forge-app/src/check.rs:71:/// `forge check`: exit 0 on `pass` (advice only included), 1 on a blocking finding, 2 on `not-run` (08.62).
+     [pass] crates/forge-app/src/check.rs:389:    let passed: Vec<&str> = ran.iter().filter(|id| !rules.contains(*id)).map(|id| id.as_str()).collect();
+     [pass] crates/forge-app/src/check.rs:390:    let _ = writeln!(out, "Ran: {} rules, {} passed: {}", ran.len(), passed.len(), passed.join(", "));
+     [fail] crates/forge-app/src/apply/mod.rs:52:/// `forge apply`: exit 0 when written or up to date; 1 on a stuck change, a refused consent, a failed write, or a
+     [fail] crates/forge-app/src/apply/mod.rs:227:    for (tool, e) in &report.failures {
+     [fail] crates/forge-app/src/audit.rs:195:    /// failed, its output cannot be read, or a hit says to skip the audit.
+     [fail] crates/forge-app/src/check.rs:435:        RunStatus::Fail => "fail",
+     [not-run] crates/forge-app/src/check.rs:71:/// `forge check`: exit 0 on `pass` (advice only included), 1 on a blocking finding, 2 on `not-run` (08.62).
+     [not-run] crates/forge-app/src/check.rs:436:        RunStatus::NotRun => "not-run",
+     [not-run] crates/forge-check/src/error.rs:1://! Why a run could not run (run status `not-run`, 08.3, 08.9, 08.37). Everything else a run meets is a rule run's
+     [not-run] crates/forge-check/src/run.rs:107:    /// The result of a run that could not run: `not-run`, the reason as its note.
+     [forge check] crates/forge-app/src/apply/ask.rs:154:    ctx.out.tell(&format!("forge check --all --rules {} shows what they find", ids.join(",")));
+     [forge check] crates/forge-app/src/apply/round.rs:87:                    || propose(ctx, flags, hook, &format!("Check commits with claude-forge check --changed {at}?"))
+     [forge check] crates/forge-app/src/apply/tour.rs:151:            "Your own commits are checked too, with claude-forge check --changed (git's pre-commit hook).".to_owned(),
+     [forge check] crates/forge-app/src/apply/tour.rs:155:            format!("Your own commits are checked too, with claude-forge check --changed, in {path}."),
+   11.31 Every command ends with one of these codes:
+   I crates/forge-app/src/apply/mod.rs:53 delegate
+   I crates/forge-app/src/apply/round.rs:21 delegate
+   I crates/forge-app/src/check.rs:71 delegate
+   I crates/forge-app/src/exit.rs:1 delegate
+   I crates/forge-app/src/exit.rs:103 owner
+   I crates/forge-app/src/lib.rs:1 delegate
+   I crates/forge-check/src/policy.rs:173 delegate
+   I crates/forge-check/src/run.rs:101 delegate
+   I crates/forge-tests/tests/forge/s08_runs/steps.rs:791 test
+   I crates/forge-tests/tests/forge/s11_outputs_cli.rs:570 test
+## explain's reason tree
+   03.12 `forge explain <id>` prints the whole reason tree of the pack's or item's condition, per unit, each atom with what it observed.
+     [forge explain <id>] crates/forge-app/src/lib.rs:11://! | `forge explain <id>` | [`status::explain`] |
+     [forge explain <id>] crates/forge-app/src/status.rs:128:/// `forge explain <id>`: the item's file, then every section's entries about it (11.21). An id that names nothing
+     [forge explain <id>] crates/forge-cli/src/cli.rs:133:/// `forge explain <id>`.
+     [forge explain <id>] crates/forge-tests/src/state.rs:180:    /// `forge explain <id> --json`, which must exit 0.
+   11.21 `forge explain <id>` takes a pack, rule, policy, capability or setup id. It prints the item's file, then every section's entries about that item: for a rule, its decision, the units it is active in, each enforcement enforced here or why not, and its audit; for a capability, its decision, delivery, a
+     [forge explain <id>] crates/forge-app/src/lib.rs:11://! | `forge explain <id>` | [`status::explain`] |
+     [forge explain <id>] crates/forge-app/src/status.rs:128:/// `forge explain <id>`: the item's file, then every section's entries about it (11.21). An id that names nothing
+     [forge explain <id>] crates/forge-cli/src/cli.rs:133:/// `forge explain <id>`.
+     [forge explain <id>] crates/forge-tests/src/state.rs:180:    /// `forge explain <id> --json`, which must exit 0.
+   I crates/forge-app/src/report/mod.rs:382 delegate
+   I crates/forge-app/src/report/mod.rs:454 owner
+   I crates/forge-app/src/status.rs:128 delegate
+   I crates/forge-tests/tests/forge/s03_conditions/conditions.rs:180 test
+   I crates/forge-tests/tests/forge/s11_outputs_cli.rs:402 test
+## file-only accept entry
+   07.33 An entry with only `file` holds every finding of its rule in those files until it is removed; a rule to set aside everywhere is decided `off` instead.
+     [file] crates/forge-app/src/activate.rs:51:        if !env.join(&a.holds).is_file() {
+     [file] crates/forge-app/src/activate.rs:109:    let file = world.home.repo_state_dir(&repo).join("activation.json");
+     [file] crates/forge-app/src/activate.rs:111:    let kept: Option<Kept> = read_json(&file).ok();
+     [file] crates/forge-app/src/activate.rs:117:            let _ = write_json(&file, &found);
+   I crates/forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:296 test
+## finding outside rule scope
+   04.10 A finding about a file out of the rule's scope is dropped (chapter 08, disposition `out-of-scope`).
+   I crates/forge-check/src/settle.rs:124 owner
+   I crates/forge-tests/tests/forge/s04_rules/rules/file_scope.rs:167 test
+## forge.yaml written only for answers
+   07.4 `forge.yaml` is an input. Forge writes it only to record the person's answers in `decisions` (07.25); it keeps the rest of the file, comments and formatting included.
+     [forge.yaml] crates/forge-app/src/apply/mod.rs:174:/// Records the entries in forge.yaml, and those of each person in the personal file too; a file whose decisions are
+     [forge.yaml] crates/forge-app/src/exit.rs:58:    /// `forge.yaml` or the personal file was refused (07.3, 07.20).
+     [forge.yaml] crates/forge-app/src/exit.rs:61:    /// Ids in `forge.yaml` that name nothing loaded (07.13): apply, diff and check stop.
+     [forge.yaml] crates/forge-app/src/forge_yaml.rs:1://! Recording decisions in `forge.yaml` and the personal file (07.26, 07.27, 05.77): entries are added to the
+     [decisions] crates/forge-app/src/apply/mod.rs:1://! `forge apply` (chapter 10, 05.66–05.90, 07.25–07.28, 12.40): decisions asked, the change set written with
+     [decisions] crates/forge-app/src/apply/mod.rs:101:                record_decisions(ctx, &loaded, &entries)?;
+     [decisions] crates/forge-app/src/apply/mod.rs:104:                record_decisions(ctx, &loaded, &declined)?;
+     [decisions] crates/forge-app/src/apply/mod.rs:109:                record_decisions(ctx, &loaded, &declined)?;
+   I crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:57 test
+## hook wrapper without Forge
+   10.28 With `claude-forge` not on PATH, the wrapper exits 0 silently, except for `session-start`, whose wrapper prints the not-installed message (Formats) and exits 0; it runs alike under `sh`, `dash` and `bash --posix`.
+     [session-start] crates/forge-app/src/hook/event.rs:17:    /// `session-start`.
+     [session-start] crates/forge-app/src/host/hooks.rs:52:    row("SessionStart", Matcher::Fixed("startup|resume|clear|compact"), "session-start", Levels::Project, 10),
+     [session-start] crates/forge-app/src/host/hooks.rs:127:    let missing = if hook == "session-start" {
+     [session-start] crates/forge-app/src/host/hooks.rs:141:        "session-start" => Some("forge: preparing the session"),
+     [claude-forge] crates/forge-app/src/apply/round.rs:87:                    || propose(ctx, flags, hook, &format!("Check commits with claude-forge check --changed {at}?"))
+     [claude-forge] crates/forge-app/src/apply/tour.rs:151:            "Your own commits are checked too, with claude-forge check --changed (git's pre-commit hook).".to_owned(),
+     [claude-forge] crates/forge-app/src/apply/tour.rs:155:            format!("Your own commits are checked too, with claude-forge check --changed, in {path}."),
+     [claude-forge] crates/forge-app/src/capability.rs:1://! `claude-forge use <name> [<path>]` (05.57–05.59, 05.99, 05.100): an active capability's text, else an active
+     [dash] crates/forge-capabilities/src/digest.rs:160:/// A word that reads as a subcommand: plain, lowercase letters, digits and dashes.
+     [dash] crates/forge-ecosystems/src/python/reach.rs:275:    let mut dash = false;
+     [dash] crates/forge-ecosystems/src/python/reach.rs:278:            dash = true;
+     [dash] crates/forge-ecosystems/src/python/reach.rs:280:            if dash && !out.is_empty() {
+   I crates/forge-tests/tests/forge/s10_apply/entries.rs:268 test
+## identity of a pack item by path
+   01.17 A pack's identity is its path: pack id `python/django`, rule id `python/django/no-raw-sql`, tool id the file stem. No file repeats its id in a field.
+     [python/django/no-raw-sql] crates/forge-core/src/ids.rs:3://! Two shapes come from the pack layout (spec 02): an id **path** (`python/django`, `python/django/no-raw-sql`)
+     [python/django/no-raw-sql] crates/forge-core/src/ids.rs:266:    /// A rule's or policy's id (`python/django/no-raw-sql`); rules and policies share this namespace (spec 02).
+     [python/django] crates/forge-core/src/ids.rs:3://! Two shapes come from the pack layout (spec 02): an id **path** (`python/django`, `python/django/no-raw-sql`)
+     [python/django] crates/forge-core/src/ids.rs:228:    /// A pack's id: its directory path under `packs/` or `.forge/packs/` (`python/django`, spec 02).
+     [python/django] crates/forge-core/src/ids.rs:266:    /// A rule's or policy's id (`python/django/no-raw-sql`); rules and policies share this namespace (spec 02).
+     [python/django] crates/forge-extensions/src/python/drf_permissions.rs:1://! `drf-permissions` (pack `python/django/drf`): Django REST framework views declare who may call them.
+   02.2 A pack's id is its directory path relative to `packs/` (bundled) or `.forge/packs/` (project); `pack.yaml` has no `id` field.
+     [.forge/packs/] crates/forge-core/src/ids.rs:228:    /// A pack's id: its directory path under `packs/` or `.forge/packs/` (`python/django`, spec 02).
+     [.forge/packs/] crates/forge-packs/src/load/layout/tree.rs:1://! One tree of pack directories (`packs/` or `.forge/packs/`): its packs, and where each of its files goes (02.6–02.8,
+     [.forge/packs/] crates/forge-packs/src/source.rs:2://! layer (project packs and project items), or a directory `forge pack validate <dir>` reads as `.forge/packs/`.
+     [.forge/packs/] crates/forge-packs/src/source.rs:100:    /// A directory laid out as `.forge/packs/` (`forge pack validate <dir>`, 02.59), each file shown as
+     [pack.yaml] crates/forge-ecosystems/src/lib.rs:3://! One module per pack that binds the code in its `pack.yaml` `code:` list, each registering its own functions:
+     [pack.yaml] crates/forge-packs/src/load/layout/tree.rs:29:    /// Whether `dir` is a bundled pack's directory with no pack.yaml here: it holds only child packs (02.8).
+     [pack.yaml] crates/forge-packs/src/load/layout/tree.rs:76:/// Pack directories: those holding a pack.yaml outside a reserved directory, named as 02.6 says.
+     [pack.yaml] crates/forge-packs/src/load/layout/tree.rs:79:        let dir = path.strip_suffix("/pack.yaml").or_else(|| (path == "pack.yaml").then_some(""))?;
+     [packs/] crates/forge-core/src/ids.rs:228:    /// A pack's id: its directory path under `packs/` or `.forge/packs/` (`python/django`, spec 02).
+     [packs/] crates/forge-ecosystems/src/lib.rs:5://! - [`python`] (`packs/python`): forms `requirements`, `requirements-file`, `constraints`; lock readers
+     [packs/] crates/forge-ecosystems/src/lib.rs:8://! - [`typescript`] (`packs/typescript`): forms `ranges`, `pin`; lock readers `npm-lock`, `pnpm-lock`, `yarn-lock`,
+     [packs/] crates/forge-ecosystems/src/lib.rs:11://! - [`docker`] (`packs/docker`): sandbox value `docker-socket`.
+   02.3 A rule's id is `<pack id>/<file stem>` of `rules/<stem>.yaml`; the same holds for `policies/`, `capabilities/`, `catalogues/`, and `setups/<stem>/setup.yaml`.
+     [policies/] crates/forge-packs/src/wire/policy.rs:1://! `policies/<name>.yaml` (spec 04 Formats).
+     [policies/] crates/forge-tests/src/pack.rs:78:    /// `policies/<name>.yaml`.
+     [policies/] crates/forge-tests/src/pack.rs:80:        self.file(&format!("policies/{name}.yaml"), doc)
+     [policies/] crates/forge-tests/src/project.rs:264:    /// A project policy, `.forge/policies/<rel>.yaml`.
+     [<pack id>/<file stem>] crates/forge-core/src/ids.rs:209:/// Methods of the item ids: `<pack id>/<file stem>`, or a bare name for a project-owned item (spec 02).
+     [<pack id>/<file stem>] crates/forge-core/src/ids.rs:275:    /// A capability's id (`<pack id>/<file stem>`).
+     [<pack id>/<file stem>] crates/forge-core/src/ids.rs:284:    /// A catalogue's id (`<pack id>/<file stem>`).
+     [<pack id>/<file stem>] crates/forge-packs/src/wire/policy.rs:12:/// A policy: permissions, command guards, sandbox entries, or a behaviour. Its id is `<pack id>/<file stem>`.
+     [capabilities/] crates/forge-packs/src/wire/capability.rs:1://! `capabilities/<name>.yaml` (spec 05 Formats).
+     [capabilities/] crates/forge-tests/src/pack.rs:83:    /// `capabilities/<name>.yaml`.
+     [capabilities/] crates/forge-tests/src/pack.rs:85:        self.file(&format!("capabilities/{name}.yaml"), doc)
+     [capabilities/] crates/forge-tests/src/project.rs:269:    /// A project capability, `.forge/capabilities/<rel>.yaml`.
+     [catalogues/] crates/forge-packs/src/wire/catalogue.rs:1://! `catalogues/<name>.yaml` (spec 05 Formats).
+     [catalogues/] crates/forge-tests/src/pack.rs:88:    /// `catalogues/<name>.yaml`.
+     [catalogues/] crates/forge-tests/src/pack.rs:90:        self.file(&format!("catalogues/{name}.yaml"), doc)
+   04.1 A rule's id is its pack's id, `/`, and its file stem; a rule file holding an `id`, `name` or `pack` field is refused at load.
+     [pack] crates/forge-app/src/activate.rs:12:use forge_packs::Catalog;
+     [pack] crates/forge-app/src/apply/ask.rs:117:/// 10.77, 10.78: the active rules and policies the record does not hold, bound by their pack's entry, listed once
+     [pack] crates/forge-app/src/apply/ask.rs:127:    let by_pack = |says: &ProjectSays| match says {
+     [pack] crates/forge-app/src/apply/ask.rs:128:        ProjectSays::Project(forge_packs::ids::Decidable::Pack(p)) => Some((p.to_string(), "project".to_owned())),
+     [name] crates/forge-app/src/analysis.rs:82:        // 06.54: the release each tool resolves to at the root, so codes are written under the names it uses.
+     [name] crates/forge-app/src/audit.rs:3://! to its config, under names unique to this audit, and removed afterwards; forge-tools' `audit::judge` decides.
+     [name] crates/forge-app/src/audit.rs:40:        names: AtomicUsize::new(0),
+     [name] crates/forge-app/src/audit.rs:72:    names: AtomicUsize,
+   06.1 A tool's id is its file stem. A tool file that contains an `id`, `name` or `tool` field is refused when it loads.
+     [tool] crates/forge-app/src/activate.rs:100:        format!("{}|{}", forge_tools::launch::identities(&self.paths), vars.join(","))
+     [tool] crates/forge-app/src/analysis.rs:1://! One pass over a loaded level: its facts and plan, the tools of the plan, this machine's side of the desired
+     [tool] crates/forge-app/src/analysis.rs:12:use forge_tools::format::Formatters;
+     [tool] crates/forge-app/src/analysis.rs:13:use forge_tools::provision::NetPolicy;
+     [name] crates/forge-app/src/analysis.rs:82:        // 06.54: the release each tool resolves to at the root, so codes are written under the names it uses.
+     [name] crates/forge-app/src/audit.rs:3://! to its config, under names unique to this audit, and removed afterwards; forge-tools' `audit::judge` decides.
+     [name] crates/forge-app/src/audit.rs:40:        names: AtomicUsize::new(0),
+     [name] crates/forge-app/src/audit.rs:72:    names: AtomicUsize,
+   I crates/forge-cli/tests/refusals.rs:1235 test
+   I crates/forge-packs/src/load/found.rs:1 delegate
+   I crates/forge-packs/src/load/layout.rs:31 owner
+   I crates/forge-tests/tests/forge/s02_packs/activation.rs:23 test
+   I crates/forge-tests/tests/forge/s02_packs/activation.rs:35 test
+   I crates/forge-tests/tests/forge/s04_rules/rules/file_scope.rs:11 test
+## include taken out by the dialect
+   06.149 Taking the include (or an owned key) out of a config is the same dialect's operation, from the recorded key path and value alone, for every dialect (`yaml` included): the include path leaves the key's list, or the key goes, and the tables or objects it leaves empty go too. Where the dialect's own in
+     [yaml] crates/forge-app/src/apply/mod.rs:18:use crate::forge_yaml::{Entry, Recorded, record};
+     [yaml] crates/forge-app/src/apply/mod.rs:174:/// Records the entries in forge.yaml, and those of each person in the personal file too; a file whose decisions are
+     [yaml] crates/forge-app/src/apply/round.rs:14:use crate::forge_yaml::{DECLINED, Entry};
+     [yaml] crates/forge-app/src/apply/tour.rs:13:use crate::forge_yaml::Entry;
+     [config] crates/forge-app/src/apply/ask.rs:82:    let config = SelectorConfig::load(world.home.selector_configuration().as_deref())
+     [config] crates/forge-app/src/apply/ask.rs:85:    let disclosure = config.disclosure();
+     [config] crates/forge-app/src/apply/ask.rs:99:    let from_env = world.env.get(&config.key_variable).and_then(SelectorKey::new);
+     [config] crates/forge-app/src/apply/ask.rs:104:            match ctx.prompt.ask(&Question::Secret(&format!("The selector's key ({}):", config.key_variable))) {
+## install.sh PATH warning
+   12.13 The script says when the directory is not on the PATH.
+   I crates/forge-tests/tests/forge/s12_distribution/install.rs:163 test
+## install.sh output prefix
+   12.14 The script prints only on stderr, each line starting with `claude-forge: `.
+   I crates/forge-tests/tests/forge/s12_distribution/install.rs:178 test
+## install.sh placement and forge symlink
+   12.12 `claude-forge` is installed into `FORGE_INSTALL_DIR` (default `~/.local/bin`) through a temporary file and a rename; `forge` is a symlink to it, unless another program named `forge` is on the PATH or in that directory: then the script warns and leaves `forge` alone. It writes the install marker with
+     [forge] crates/forge-app/src/activate.rs:1://! `forge activate` (hidden, 09.115): the shell lines that activate the project's environments (09.114), run by
+     [forge] crates/forge-app/src/activate.rs:9:use forge_apply::desired::SettingsTarget;
+     [forge] crates/forge-app/src/activate.rs:10:use forge_core::world::World;
+     [forge] crates/forge-app/src/activate.rs:11:use forge_core::world::home::RepoId;
+     [claude-forge] crates/forge-app/src/apply/round.rs:87:                    || propose(ctx, flags, hook, &format!("Check commits with claude-forge check --changed {at}?"))
+     [claude-forge] crates/forge-app/src/apply/tour.rs:151:            "Your own commits are checked too, with claude-forge check --changed (git's pre-commit hook).".to_owned(),
+     [claude-forge] crates/forge-app/src/apply/tour.rs:155:            format!("Your own commits are checked too, with claude-forge check --changed, in {path}."),
+     [claude-forge] crates/forge-app/src/capability.rs:1://! `claude-forge use <name> [<path>]` (05.57–05.59, 05.99, 05.100): an active capability's text, else an active
+   I crates/forge-tests/tests/forge/s12_distribution/install.rs:143 test
+## install.sh version
+   12.8 `curl -LsSf https://github.com/mde-pach/claude-forge/releases/latest/download/install.sh | sh` installs the release the script came from, or `FORGE_VERSION`. A version with a character outside `0-9A-Za-z.+-` is refused; a script without a filled-in version asks for `FORGE_VERSION`.
+   I .github/workflows/release.yml:156 copy
+   I crates/forge-tests/tests/forge/s12_distribution/install.rs:19 local
+   I crates/forge-tests/tests/forge/s12_distribution/install.rs:22 copy
+   I crates/forge-tests/tests/forge/s12_distribution/install.rs:79 test
+   I install.sh:19 copy
+## invalid tool file stops commands
+   02.53 A command that loads packs and finds a load issue does nothing else and exits 2 (chapter 11), except `forge pack validate` (02.58).
+     [forge pack validate] crates/forge-app/src/lib.rs:15://! | `forge pack validate / test / dump` | [`pack::validate`], [`pack::test`], [`pack::dump`] ([`pack::schemas`]) |
+     [forge pack validate] crates/forge-app/src/pack/mod.rs:1://! `forge pack validate | test | dump` (02.58–02.67, 11.38) and the published schemas.
+     [forge pack validate] crates/forge-app/src/pack/mod.rs:45:/// `forge pack validate [<dir>] [--json]`: every load issue and warning; exit 1 iff a load issue exists (02.58).
+     [forge pack validate] crates/forge-packs/src/issues.rs:8:/// `forge pack validate`, laid out like it).
+   06.7 A tool file that does not parse, or that the tool schema refuses, stops every command that loads packs. The message names the file and the field.
+   I crates/forge-app/src/exit.rs:42 owner
+   I crates/forge-packs/src/issues.rs:51 delegate
+   I crates/forge-tests/tests/forge/s02_packs/validation.rs:58 test
+   I crates/forge-tests/tests/forge/s06_tools/files.rs:44 test
+## label of a missing tool
+   06.31 A tool's `label` is the name used for it in notes when it is missing (`yarn 2 or later`). It defaults to the tool id after substitution.
+     [label] crates/forge-app/src/activate.rs:43:/// found: id and label (09.114).
+     [label] crates/forge-app/src/activate.rs:65:        .map(|id| (id.to_owned(), ecosystem(id).map_or_else(|| id.to_owned(), |e| e.label.clone())))
+     [label] crates/forge-app/src/hook/decide/mod.rs:115:    /// The ecosystems the root unit uses, with an activatable environment, and none found: id and label.
+     [label] crates/forge-app/src/hook/decide/mod.rs:138:        for (_, label) in &self.missing {
+   I crates/forge-tests/tests/forge/s06_tools/resolution.rs:350 test
+## launcher outside a project
+   12.52 Outside a project (no `forge.lock` or `forge.yaml` up to the git root, or no git repository), the launcher runs the installed Forge in this process; a note a hook gives outside a project (09.30) is that Forge's.
+     [forge.yaml] crates/forge-app/src/apply/mod.rs:174:/// Records the entries in forge.yaml, and those of each person in the personal file too; a file whose decisions are
+     [forge.yaml] crates/forge-app/src/exit.rs:58:    /// `forge.yaml` or the personal file was refused (07.3, 07.20).
+     [forge.yaml] crates/forge-app/src/exit.rs:61:    /// Ids in `forge.yaml` that name nothing loaded (07.13): apply, diff and check stop.
+     [forge.yaml] crates/forge-app/src/forge_yaml.rs:1://! Recording decisions in `forge.yaml` and the personal file (07.26, 07.27, 05.77): entries are added to the
+     [forge.lock] crates/forge-app/src/hook/decide/mod.rs:224:    /// A record file (`forge.lock`, the user lock): readable, never changed.
+     [forge.lock] crates/forge-app/src/hook/decide/pre.rs:62:        // Every argument word may name a path (`rm forge.lock`); it changes what it names unless the command only
+     [forge.lock] crates/forge-apply/src/desired/mod.rs:116:    &["Edit(forge.yaml)", "Edit(forge.lock)", "Edit(.forge/**)", "Edit(.claude/rules/forge-*.md)"];
+     [forge.lock] crates/forge-apply/src/place.rs:199:    /// The shared record (`forge.lock`) at project level, the user record (`~/.claude/forge-user.lock`) at user level.
+   I crates/forge-tests/tests/forge/s12_distribution/launcher.rs:230 test
+## machine artifact never drift elsewhere
+   10.51 A machine artifact never appears as drift on another clone or machine.
+   I crates/forge-tests/tests/forge/s10_apply/drift.rs:131 test
+## machine independence of committed artifacts
+   01.28 Everything Forge commits (norms files, `forge.lock`, settings entries, its tool configuration files) depends only on the repository's content and decisions, never on the machine: two machines applying the same commit write the same bytes.
+     [forge.lock] crates/forge-app/src/hook/decide/mod.rs:224:    /// A record file (`forge.lock`, the user lock): readable, never changed.
+     [forge.lock] crates/forge-app/src/hook/decide/pre.rs:62:        // Every argument word may name a path (`rm forge.lock`); it changes what it names unless the command only
+     [forge.lock] crates/forge-apply/src/desired/mod.rs:116:    &["Edit(forge.yaml)", "Edit(forge.lock)", "Edit(.forge/**)", "Edit(.claude/rules/forge-*.md)"];
+     [forge.lock] crates/forge-apply/src/place.rs:199:    /// The shared record (`forge.lock`) at project level, the user record (`~/.claude/forge-user.lock`) at user level.
+   05.8 Two machines with the same committed files and different installed tools, environments or ignored files write byte-identical norms files.
+   10.4 Shared artifacts depend only on the repository's content: two clones with the same commit and the same decisions get byte-identical shared artifacts and shared records.
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/norms.rs:151 test
+   I crates/forge-tests/tests/forge/s10_apply/apply.rs:70 test
+## marker field form
+   02.68 A marker field (a field whose only value is `true`, such as `prose`, `stand_in`, `on_file`) is written `true` or left out; absent means not marked, and `false` is rejected.
+     [false] crates/forge-app/src/apply/mod.rs:65:    let mut rules_asked = false;
+     [false] crates/forge-app/src/apply/mod.rs:93:        first = false;
+     [false] crates/forge-app/src/apply/mod.rs:180:    for (file, personal) in [(PROJECT_FILE, false), (PERSONAL_FILE, true)] {
+     [false] crates/forge-app/src/apply/round.rs:57:            Some(false) => {
+     [stand_in] crates/forge-model/src/plan.rs:731:                for h in enforcements.iter_mut().filter(|h| h.enforcement.stand_in() && h.in_effect()) {
+     [stand_in] crates/forge-packs/src/load/items/enforce.rs:55:        stand_in: a.stand_in.is_some(),
+     [stand_in] crates/forge-packs/src/load/items/rule.rs:89:    stand_ins_stand_in(&w.enforce, file, ctx);
+     [stand_in] crates/forge-packs/src/load/items/rule.rs:152:fn stand_ins_stand_in(enforce: &[wr::Enforcement], file: &FileRef, ctx: &mut Ctx<'_>) {
+     [true] crates/forge-app/src/apply/mod.rs:66:    let mut first = true;
+     [true] crates/forge-app/src/apply/mod.rs:75:                rules_asked = true;
+     [true] crates/forge-app/src/apply/mod.rs:180:    for (file, personal) in [(PROJECT_FILE, false), (PERSONAL_FILE, true)] {
+     [true] crates/forge-app/src/apply/round.rs:54:        let answer = propose(ctx, flags, true, question);
+     [on_file] crates/forge-app/src/hook/cache.rs:146:    pub condition_files: Vec<String>,
+     [on_file] crates/forge-app/src/hook/cache.rs:285:            condition_files: plan.condition_inputs().matched().iter().cloned().collect(),
+     [on_file] crates/forge-app/src/hook/cache.rs:426:        let same = now.iter().eq(cached.condition_files.iter()) && files.still(&cached.trace);
+     [on_file] crates/forge-app/src/hook/runtime/edits.rs:3:use forge_apply::setup::{ActionWritten, action_file, write_action};
+     [prose] crates/forge-check/src/run/jobs.rs:138:    /// A `grep`: the files in scope (prose only when it reads prose), deleted ones too when it counts.
+     [prose] crates/forge-check/src/run/jobs.rs:140:        let mut files = self.without_prose(&unit.files, g.prose);
+     [prose] crates/forge-check/src/run/jobs.rs:224:    /// Files of roles marked `prose` are left out unless the grep reads prose (04.32).
+     [prose] crates/forge-check/src/run/jobs.rs:225:    fn without_prose(&self, files: &[String], prose: bool) -> Vec<String> {
+   I crates/forge-cli/tests/refusals.rs:404 test
+## minimum supported Rust version
+   12.53 Forge builds with Rust 1.89 or later, workspace-wide (the minimum supported Rust version).
+## missing recorded artifacts rewritten
+   10.10 A missing recorded owned file and a missing recorded entry are written again without stopping.
+   I crates/forge-tests/tests/forge/s10_apply/apply.rs:155 test
+## modified drift
+   10.46 A recorded owned file whose content no longer has its recorded hash is modified drift.
+   I crates/forge-tests/tests/forge/s10_apply/drift.rs:26 test
+## no MCP entry with settings-local
+   10.34 With `--settings-local`, no `.mcp.json` entry is written, and apply says the server is not set up.
+     [.mcp.json] crates/forge-app/src/servers.rs:286:    /// The MCP servers of the active tools with a server facet (10.32): their `.mcp.json` entry, files, tools and
+     [.mcp.json] crates/forge-app/src/servers.rs:385:/// A server's `.mcp.json` entry (10.32): Forge's `serve mcp` where Forge is installed, else the pinned server run
+     [.mcp.json] crates/forge-apply/src/desired/mod.rs:60:    /// Its `.mcp.json` value (`mcpServers.<server>`).
+     [.mcp.json] crates/forge-apply/src/place.rs:146:    /// `.mcp.json` (project only).
+   I crates/forge-tests/tests/forge/s10_apply/tools.rs:79 test
+## no code binding through text
+   02.46 No item binds to code through text: a shell string mentioning a code name is not a reference.
+   I crates/forge-tests/tests/forge/s02_packs/items.rs:246 test
+## no domain names in engine code
+   01.14 The engine names kinds, never things: no tool, language, framework, package manager, file role, command or behaviour is named in engine code. Everything about a technology is pack data.
+## no inheritance from parent pack
+   02.12 A child pack inherits no rule, policy, norm, capability, setup, role, tool, condition or setting from its parent; each item applies only through the pack that holds it.
+   I crates/forge-tests/tests/forge/s02_packs/activation.rs:116 test
+## no norms file at user level
+   05.10 The user level writes no norms file.
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/norms.rs:186 test
+## norm content limits
+   01.29 A norm states what is true in the project; it never claims that something enforces it. Machine state (installed tools, versions) goes to `forge status`, never to a norm.
+     [forge status] crates/forge-app/src/apply/mod.rs:148:                next.push_str(&format!("; {} are not enforced here (forge status says why)", self.not_enforced));
+     [forge status] crates/forge-app/src/audit.rs:1://! Audits (06.104–06.113), run by `forge status` and `forge explain` at project level: whether each active rule's
+     [forge status] crates/forge-app/src/environments.rs:4://! (tool resolution, servers, base copies, installed versions, `forge status`).
+     [forge status] crates/forge-app/src/hook/decide/events.rs:104:        lines.push(format!("Forge: and {} more (forge status)", waiting.len() - 2));
+## norm update for norms no longer holding
+   05.12 When a norm the session's norms file holds no longer holds, the agent is told once per session `This no longer applies: <norm text>`; when the file's pack is no longer active, `This project no longer uses <last segment of the pack id>.`
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/norms.rs:224 test
+## not-Forge's drift
+   10.47 A file at a path the desired state claims as owned, not in the record, is not-Forge's drift.
+   I crates/forge-tests/tests/forge/s10_apply/drift.rs:37 test
+## note never reaches the agent
+   01.2 A note never reaches the agent: no hook response, deny or ask reason, Stop reason, capability or catalogue holds a note's text.
+   11.7 A note never reaches the agent (01.2), never fails a run and never denies a command.
+   I crates/forge-tests/tests/forge/s11_outputs_cli.rs:157 test
+## npm dist tags
+   12.17 A pre-release is published on npm under the tag `next`, a release under `latest`.
+     [latest] crates/forge-app/src/host/hooks.rs:119:const INSTALL: &str = "curl -LsSf https://github.com/mde-pach/claude-forge/releases/latest/download/install.sh | sh";
+     [latest] crates/forge-app/src/self_update.rs:15:/// The largest `latest` file read.
+     [latest] crates/forge-app/src/self_update.rs:34:/// The latest release's version: the one line of the text file `<download base>/latest` (12.36, resolution 159).
+     [latest] crates/forge-app/src/self_update.rs:35:fn latest(ctx: &Context<'_>) -> Result<String, AppError> {
+     [next] crates/forge-app/src/apply/ask.rs:31:        .next()
+     [next] crates/forge-app/src/apply/mod.rs:144:        // 10.76: at a terminal, what comes next.
+     [next] crates/forge-app/src/apply/mod.rs:146:            let mut next = "next: sessions started from now on use these rules".to_owned();
+     [next] crates/forge-app/src/apply/mod.rs:148:                next.push_str(&format!("; {} are not enforced here (forge status says why)", self.not_enforced));
+## npm package
+   12.15 npm: `@maximedepachtere/claude-forge` provides `claude-forge` and `forge` as one Node script (Node 18 or later) that runs the platform package's binary with the same arguments, stdio and exit status. Each platform package (`-darwin-arm64`, `-darwin-x64`, `-linux-arm64`, `-linux-x64`) holds one binar
+     [forge] crates/forge-app/src/activate.rs:1://! `forge activate` (hidden, 09.115): the shell lines that activate the project's environments (09.114), run by
+     [forge] crates/forge-app/src/activate.rs:9:use forge_apply::desired::SettingsTarget;
+     [forge] crates/forge-app/src/activate.rs:10:use forge_core::world::World;
+     [forge] crates/forge-app/src/activate.rs:11:use forge_core::world::home::RepoId;
+     [@maximedepachtere/claude-forge] crates/forge-app/src/self_update.rs:57:            Some("installed with npm; update it with: npm install -g @maximedepachtere/claude-forge@latest".to_owned())
+## npm without platform package
+   12.16 On a platform without a package, or an install that left optional dependencies out, the npm commands fail with one line naming the fix.
+## one function for a tool's config location
+   06.57 Every consumer of "where does the project configure tool T for directory D" gets the same answer from one function: setups, audits, readers, the session's personal layer, and pack extensions.
+   I crates/forge-tools/src/config/mod.rs:65 owner
+## operation action
+   05.86 `operation` runs a tool operation (chapter 06); with `creates:`, it has nothing to do when that file exists.
+     [operation] crates/forge-app/src/audit.rs:141:            return Err(AuditStatus::Unavailable(format!("{} has no operation {}", t.tool, audit.op)));
+     [operation] crates/forge-app/src/audit.rs:162:        // wrote, the operation's argument, 06.109); the tool then runs on every case at once, and each run is read
+     [operation] crates/forge-app/src/audit.rs:225:    /// file of the unit (06.108); `None` when the tool file gives no such operation.
+     [operation] crates/forge-app/src/audit.rs:269:    /// The operation's arguments: a `config` example's config file.
+     [creates:] crates/forge-apply/src/desired/tools.rs:79:    creates: &dyn Fn(UnitId) -> bool,
+     [creates:] crates/forge-apply/src/setup/propose.rs:157:            SetupStep::Operation { creates: Some(c), .. } if self.overlay.exists(&join(unit, c)) => {}
+     [creates:] crates/forge-packs/src/load/items/setup.rs:146:        return Some(SetupStep::Operation { tool, op, creates: o.creates.clone() });
+     [creates:] crates/forge-packs/src/model/items.rs:1077:        creates: Option<String>,
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:493 test
+## options of codes
+   04.127 `options: {<code>: <value>}` gives the options of codes that take some (ESLint, oxlint, Biome rules): apply writes the code switched on at a blocking level and its value, as given, where the tool file's `audit.effective.at` entry placing the code says (06.146; ESLint and oxlint `[<level>, <value>]`,
+     [options] crates/forge-app/src/hook/decide/events.rs:69:    let mut options = Vec::new();
+     [options] crates/forge-app/src/hook/decide/events.rs:73:            PersonalLayer::Option(tool, arg, path) => options.push(format!("run {tool} with {arg} {path}")),
+     [options] crates/forge-app/src/hook/decide/events.rs:76:    let options = join([said, (!options.is_empty()).then(|| options.join("\n"))]);
+     [options] crates/forge-app/src/hook/decide/events.rs:78:        _ if exports.is_empty() => options,
+     [settings] crates/forge-app/src/analysis.rs:88:        let inputs = side.inputs(&tools.specs, loaded.target.settings(), &sandbox, &versions);
+     [settings] crates/forge-app/src/apply/tour.rs:160:                title.map_or_else(|| format!("{tool} settings"), str::to_owned),
+     [settings] crates/forge-app/src/apply/tour.rs:161:                format!("Forge's {tool} settings reach {tool}: its include is added to {path}."),
+     [settings] crates/forge-app/src/check.rs:133:    settings: &'a BTreeMap<PackId, Value>,
+     [codes] crates/forge-app/src/analysis.rs:82:        // 06.54: the release each tool resolves to at the root, so codes are written under the names it uses.
+     [codes] crates/forge-app/src/audit.rs:14:use forge_tools::audit::{Audit, AuditStatus, Example, Expect, Expected, TestRun, codes_in_text, judge, not_on};
+     [codes] crates/forge-app/src/audit.rs:130:        let expects = s.t.codes.join(", ");
+     [codes] crates/forge-app/src/audit.rs:131:        judge(&Expected { tool: &s.t.tool, text: &expects, codes: &s.t.codes }, effective, &runs)
+   06.146 A code's options (04.127) go where the `options` of the `audit.effective.at` entry that placed the code says: a pointer filled with `{code}` and that entry's named groups (ESLint `/rules/{rule}/1`, Biome `/linter/rules/{group}/{name}/options`). Apply writes the options there as the rule gives them, 
+     [{code}] crates/forge-app/src/hook/runtime/types.rs:138:    format!("{}:{}:{}: {}{code}", d.path, d.line, d.column, d.message)
+     [{code}] crates/forge-extensions/src/kubernetes/manifests.rs:66:    // `lint`: its reader writes the config enabling exactly these checks (`{code}`) and keeps the findings in the
+     [{code}] crates/forge-packs/src/load/items/enforce.rs:136:            format!("{code} is not one of the enforcement's codes (04.127)"),
+     [{code}] crates/forge-packs/src/load/support/tool.rs:282:        .filter_map(|(code, s)| Some((code.clone(), version(&s.since, file, format!("/codes/{code}/since"), ctx)?)))
+     [options] crates/forge-app/src/hook/decide/events.rs:69:    let mut options = Vec::new();
+     [options] crates/forge-app/src/hook/decide/events.rs:73:            PersonalLayer::Option(tool, arg, path) => options.push(format!("run {tool} with {arg} {path}")),
+     [options] crates/forge-app/src/hook/decide/events.rs:76:    let options = join([said, (!options.is_empty()).then(|| options.join("\n"))]);
+     [options] crates/forge-app/src/hook/decide/events.rs:78:        _ if exports.is_empty() => options,
+   I crates/forge-cli/tests/refusals.rs:1148 test
+   I crates/forge-cli/tests/refusals.rs:1212 test
+   I crates/forge-packs/src/load/items/enforce.rs:111 delegate
+   I crates/forge-packs/src/load/items/enforce.rs:112 owner
+   I crates/forge-packs/src/model/support.rs:311 delegate
+   I crates/forge-packs/src/model/tool_audit.rs:115 delegate
+   I crates/forge-tools/src/config/mod.rs:216 delegate
+   I crates/forge-tools/src/config/mod.rs:236 delegate
+   I crates/forge-tools/src/config/mod.rs:362 delegate
+## pack both added and removed
+   07.8 A pack in both `add` and `remove` is refused (07.3).
+     [ and ] crates/forge-app/src/activate.rs:3://! what finding the environments read (`<state>/<repo-id>/activation.json`): while none of it changed, and the
+     [ and ] crates/forge-app/src/activate.rs:42:/// The root unit's environments that can be activated (03.71), and the ecosystems it uses that can be, with none
+     [ and ] crates/forge-app/src/activate.rs:43:/// found: id and label (09.114).
+     [ and ] crates/forge-app/src/activate.rs:75:/// What was found, and what finding it read.
+   I crates/forge-tests/tests/forge/s07_decisions/file_and_decisions.rs:115 test
+## paths frontmatter of a norms file
+   05.6 A norms file whose units do not include the root unit starts with `paths:` frontmatter, one `"<unit dir>/**"` entry per unit, in path order (Formats).
+     [paths:] crates/forge-app/src/activate.rs:81:    paths: Vec<String>,
+     [paths:] crates/forge-app/src/activate.rs:140:        let mut paths: BTreeSet<PathBuf> = read.paths;
+     [paths:] crates/forge-app/src/environments.rs:51:    pub(crate) paths: BTreeSet<PathBuf>,
+     [paths:] crates/forge-app/src/hook/budgets.rs:75:    pub start_paths: usize,
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/norms.rs:128 test
+## permission entries in settings
+   04.94 A permission `via: settings` (default) is an entry under `permissions.<decision>` of the settings file of its level (chapter 10); it holds where Forge's hooks do not run and gives no reason. Where Forge judges it (its tests), `Bash(<prefix>:*)` holds for a command line one of whose simple commands, 
+     [<prefix>] crates/forge-core/src/world/git.rs:81:                    // <prefix>/libexec/git-core → <prefix>/bin/git
+   10.22 Each permission policy decided by settings (chapter 04) adds its `permissions.deny` or `permissions.ask` entry; one decided by the hook adds none.
+   I crates/forge-apply/src/desired/mod.rs:238 owner
+   I crates/forge-guard/src/guard.rs:24 delegate
+   I crates/forge-guard/src/permission.rs:1 delegate
+   I crates/forge-tests/tests/forge/s04_rules/policies/permissions.rs:8 test
+   I crates/forge-tests/tests/forge/s10_apply/entries.rs:143 test
+## person form of a finding
+   11.5 A person reads a finding with its rule id first: `<rule id> <path>:<line> <message>`; the full report (11.28) groups findings by rule and then by place instead.
+   I crates/forge-tests/tests/forge/s11_outputs_cli.rs:136 test
+## pointer to MCP apply and hooks
+   06.142 What apply writes for an MCP server (its `.mcp.json` entry, `files`, settings, plugin conflicts) and how hooks treat its tools (`tools`, `edits`, `paths`) are in 10 and 09. The data comes from `serve.mcp`.
+     [paths] crates/forge-app/src/activate.rs:80:    /// The paths the lookup read.
+     [paths] crates/forge-app/src/activate.rs:81:    paths: Vec<String>,
+     [paths] crates/forge-app/src/activate.rs:100:        format!("{}|{}", forge_tools::launch::identities(&self.paths), vars.join(","))
+     [paths] crates/forge-app/src/activate.rs:140:        let mut paths: BTreeSet<PathBuf> = read.paths;
+     [files] crates/forge-app/src/analysis.rs:47:    /// What formats the files setups write.
+     [files] crates/forge-app/src/analysis.rs:54:    /// `setup` proposed again on the files as they are now, after an accepted setup changed them (05.74).
+     [files] crates/forge-app/src/apply/mod.rs:36:    /// `--force`: overwrite drifted and not-Forge's files (10.6).
+     [files] crates/forge-app/src/apply/round.rs:30:/// The Your files stage's answers of one round.
+     [serve.mcp] crates/forge-app/src/hook/cache.rs:73:/// A tool's server, as the hooks see it: its tools by kind and its refusals (`serve.mcp.tools`).
+     [serve.mcp] crates/forge-app/src/hook/cache.rs:316:/// The server part of a tool's `serve` section (spec 06 Formats, `serve.mcp`).
+     [serve.mcp] crates/forge-apply/src/desired/mod.rs:42:/// A server's tools by kind, from its tool's `serve.mcp.tools` (09.3).
+     [serve.mcp] crates/forge-apply/src/desired/mod.rs:53:/// A server of an active tool, as forge-services renders its `serve.mcp` facet for this project (10.32–10.36).
+     [edits] crates/forge-app/src/apply/round.rs:183:        // 05.74: a setup accepted before this one changed files it edits: it is proposed again on them as they are
+     [edits] crates/forge-app/src/check.rs:236:    /// One run on `request`, given the test edits approved and the advice shown this turn (a session's, 09).
+     [edits] crates/forge-app/src/hook/cache.rs:104:    /// It edits.
+     [edits] crates/forge-app/src/hook/cache.rs:134:    /// The active rules that run the engine function `test-edits`: the test-edit ask's (09.50).
+     [.mcp.json] crates/forge-app/src/servers.rs:286:    /// The MCP servers of the active tools with a server facet (10.32): their `.mcp.json` entry, files, tools and
+     [.mcp.json] crates/forge-app/src/servers.rs:385:/// A server's `.mcp.json` entry (10.32): Forge's `serve mcp` where Forge is installed, else the pinned server run
+     [.mcp.json] crates/forge-apply/src/desired/mod.rs:60:    /// Its `.mcp.json` value (`mcpServers.<server>`).
+     [.mcp.json] crates/forge-apply/src/place.rs:146:    /// `.mcp.json` (project only).
+## project layer kinds following rule behaviour
+   02.28 Behaviours 02.24–02.27 hold alike for `.forge/policies/`, `.forge/capabilities/`, `.forge/catalogues/` and `.forge/setups/<path>/setup.yaml`.
+     [.forge/capabilities/] crates/forge-tests/src/project.rs:269:    /// A project capability, `.forge/capabilities/<rel>.yaml`.
+     [.forge/policies/] crates/forge-tests/src/project.rs:264:    /// A project policy, `.forge/policies/<rel>.yaml`.
+   I crates/forge-tests/tests/forge/s02_packs/items.rs:116 test
+## project override of a pack item
+   02.26 A project rule with a pack rule's id overrides it whole wherever that pack is active; `forge status` shows it as `overridden by .forge/rules/<path>`.
+     [forge status] crates/forge-app/src/apply/mod.rs:148:                next.push_str(&format!("; {} are not enforced here (forge status says why)", self.not_enforced));
+     [forge status] crates/forge-app/src/audit.rs:1://! Audits (06.104–06.113), run by `forge status` and `forge explain` at project level: whether each active rule's
+     [forge status] crates/forge-app/src/environments.rs:4://! (tool resolution, servers, base copies, installed versions, `forge status`).
+     [forge status] crates/forge-app/src/hook/decide/events.rs:104:        lines.push(format!("Forge: and {} more (forge status)", waiting.len() - 2));
+   I crates/forge-tests/tests/forge/s02_packs/items.rs:84 test
+## project value never changed
+   01.22 A value the project set is never changed by Forge, in a setup or anywhere else.
+   05.81 An edit action adds only what the file lacks: a key, value or item the project set is never changed, and the file's formatting and comments outside the edit are kept.
+   I crates/forge-apply/src/setup/edit.rs:1 owner
+   I crates/forge-apply/src/setup/edit.rs:41 delegate
+   I crates/forge-packs/src/model/setup.rs:1 delegate
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:393 test
+## regex dialect of pack data
+   03.61 Every regular expression a pack or `forge.yaml` writes (atoms, signals, grep patterns, ast-grep `regex`, key paths, readers, command matchers) is in the Rust `regex` syntax, with look-around and backreferences (`fancy-regex`). POSIX bracket classes are not written: `\s` for `[[:space:]]`, `[A-Za-z0-
+     [forge.yaml] crates/forge-app/src/apply/mod.rs:174:/// Records the entries in forge.yaml, and those of each person in the personal file too; a file whose decisions are
+     [forge.yaml] crates/forge-app/src/exit.rs:58:    /// `forge.yaml` or the personal file was refused (07.3, 07.20).
+     [forge.yaml] crates/forge-app/src/exit.rs:61:    /// Ids in `forge.yaml` that name nothing loaded (07.13): apply, diff and check stop.
+     [forge.yaml] crates/forge-app/src/forge_yaml.rs:1://! Recording decisions in `forge.yaml` and the personal file (07.26, 07.27, 05.77): entries are added to the
+     [[A-Za-z0-9]] crates/forge-ecosystems/src/python/requirements.rs:93:            Regex::new(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\])?\s*(.*)$").expect("a valid regex")
+     [[A-Za-z0-9]] crates/forge-extensions/src/python/pinned_requirements.rs:25:            let name = regex!(r"^[A-Za-z0-9][A-Za-z0-9._-]*(\[[^\]]*\])?").find(entry).map_or(entry, |m| m.as
+     [[A-Za-z0-9]] crates/forge-extensions/src/python/pinned_requirements.rs:39:    regex!(r"^\s*[A-Za-z0-9][A-Za-z0-9._-]*(\[[^\]]*\])?\s*($|[;#<>!~])").is_match(line)
+     [[A-Za-z0-9]] crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:130:    regex!(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)").captures(s).map(|c| c[1].to_owned())
+     [ for ] crates/forge-app/src/activate.rs:36:    /// Its export lines, for a shell that runs them once.
+     [ for ] crates/forge-app/src/activate.rs:49:    for r in found {
+     [ for ] crates/forge-app/src/activate.rs:162:    for b in before.iter().filter(|b| now.iter().all(|a| a.var != b.var)) {
+     [ for ] crates/forge-app/src/activate.rs:170:/// `path` in single quotes for a POSIX shell.
+     [ and a leading ] crates/forge-tests/src/yaml.rs:34:/// Removes the indentation every non-blank line shares, and a leading newline, so a test can indent a raw string
+   I crates/forge-tests/tests/forge/s03_conditions/ecosystem_data.rs:161 test
+## release version from the workspace
+   12.2 A release's version is the workspace's; a tag `v<version>` that differs from it publishes nothing. A version holding `-` is published as a pre-release.
+     [v<version>] crates/forge-tests/src/release.rs:33:/// A release directory `<sandbox>/releases/`: for each `(version, payload)`, `v<version>/` with this platform's
+## remove without machine record
+   10.67 Without the machine record, the machine artifacts are left in place and remove says so: `forge: note: this machine has no record of what forge added here; <files> are left as they are`.
+   I crates/forge-tests/tests/forge/s10_apply/remove.rs:122 test
+## reviewer definition released
+   10.39 `forge remove` deletes the definition only when no other level applied on this machine still records it, as read from the user record and every machine record under the state root. When another record keeps it, the file stays and its entry leaves this level's record (it is released); a record left e
+     [forge remove] crates/forge-app/src/lib.rs:9://! | `forge remove` | [`remove::remove`] |
+     [forge remove] crates/forge-app/src/project.rs:67:/// A level's places, without its packs: what `forge remove` reads (10.57).
+     [forge remove] crates/forge-app/src/remove.rs:1://! `forge remove` (10.57–10.68): the change set of the empty desired state, read from the record and the disk
+     [forge remove] crates/forge-app/src/remove.rs:16:/// What `forge remove` was asked.
+   I crates/forge-tests/tests/forge/s10_apply/tools.rs:154 test
+## reviewer lifecycle duty
+   09.15 With the user level applied, the reviewer's calls, start and stop are handled by the user level only; the project level reads the verdict of a review it asked for.
+   I crates/forge-tests/tests/forge/s09_session/entries.rs:262 test
+## rule as one data file
+   01.18 Rules are data: one YAML file per rule, with tests that are its examples; adding a rule is adding a file.
+## rule without enforcement
+   04.3 A rule has at least one enforcement; a rule file with an empty or missing `enforce` is refused.
+     [enforce] crates/forge-app/src/apply/mod.rs:126:    /// Active rules not enforced here, as the last round planned them (10.76).
+     [enforce] crates/forge-app/src/apply/mod.rs:127:    not_enforced: usize,
+     [enforce] crates/forge-app/src/apply/mod.rs:147:            if self.not_enforced > 0 {
+     [enforce] crates/forge-app/src/apply/mod.rs:148:                next.push_str(&format!("; {} are not enforced here (forge status says why)", self.not_enforced));
+   I crates/forge-cli/tests/refusals.rs:719 test
+## sandbox entries
+   04.116 A sandbox entry `{key, value, os}` is written under `sandbox.<key>` of the settings file of its level (chapter 10), only where Claude Code's sandbox runs on `os` when given. Two entries setting one key (for one `os`) merge when both values are lists; otherwise the entry of the deeper pack wins (the 
+     [/sandbox] crates/forge-ecosystems/src/docker/mod.rs:3://! (`data/sandbox-values.yaml`, `docker-socket`); Docker's own lookup (`DOCKER_HOST`, the CLI's context, the
+     [/sandbox] crates/forge-ecosystems/src/docker/mod.rs:26:/// `data/sandbox-values.yaml`: each sandbox value's entry, by name.
+     [/sandbox] crates/forge-packs/src/load/items/policy.rs:96:    let sandbox = sandbox.filter_map(|(i, s)| sandbox_entry(s, ptr("/sandbox", i), f, ctx)).collect();
+     [/sandbox] crates/forge-packs/src/load/items/policy.rs:168:                    "/sandbox",
+     [enabled] crates/forge-app/src/pipeline.rs:143:/// The plugins the person's user settings enable (`enabledPlugins`, 10.35).
+     [enabled] crates/forge-app/src/pipeline.rs:151:    match tree.to_value().get("enabledPlugins") {
+     [enabled] crates/forge-apply/src/desired/mod.rs:4://! sandbox values, the person's enabled plugins and the git hooks directory.
+     [enabled] crates/forge-apply/src/desired/mod.rs:333:            self.entry(target.clone(), KeyPath::new(["enabledMcpjsonServers"]), one(name));
+   10.23 Sandbox policies add their entries to `.claude/settings.local.json` as machine entries, whatever `--settings-local` says.
+     [.claude/settings.local.json] crates/forge-app/src/project.rs:29:    /// The repository's level; settings entries in `.claude/settings.json`, or `.claude/settings.local.json` with
+     [.claude/settings.local.json] crates/forge-apply/src/desired/mod.rs:38:    /// `.claude/settings.local.json`, this machine's (`--settings-local`).
+     [.claude/settings.local.json] crates/forge-apply/src/place.rs:144:    /// `.claude/settings.local.json` (project only).
+     [.claude/settings.local.json] crates/forge-apply/src/place.rs:217:            (Level::Project, SettingsFile::Local) => ".claude/settings.local.json",
+   I crates/forge-apply/src/desired/mod.rs:238 owner
+   I crates/forge-apply/src/place.rs:139 delegate
+   I crates/forge-tests/tests/forge/s04_rules/policies/behaviours.rs:28 test
+   I crates/forge-tests/tests/forge/s04_rules/policies/behaviours.rs:40 test
+   I crates/forge-tests/tests/forge/s10_apply/entries.rs:156 test
+## self commands never launched
+   12.50 `forge self …` is never launched by a pin: it always runs in the installed Forge, which manages the install itself.
+     [forge self …] crates/forge-cli/src/cli.rs:217:/// `forge self …`.
+   I crates/forge-tests/tests/forge/s12_distribution/launcher.rs:214 test
+## self update by install method
+   12.38 `forge self update` recognises the install by its install marker. An install npm or PyPI made is not replaced: it prints the package manager's command (`npm install -g @maximedepachtere/claude-forge@latest`, `uv tool upgrade claude-forge`, `pipx upgrade claude-forge`) and exits 1; with no marker, or
+     [uv tool upgrade claude-forge] crates/forge-app/src/self_update.rs:60:            "installed from PyPI; update it with: uv tool upgrade claude-forge (or pipx upgrade claude-forge)"
+     [cargo] crates/forge-app/src/self_update.rs:13:/// The `cargo install` line of 12.4.
+     [cargo] crates/forge-app/src/self_update.rs:14:const CARGO_INSTALL: &str = "cargo install --git https://github.com/mde-pach/claude-forge forge-cli";
+     [cargo] crates/forge-app/src/self_update.rs:51:/// PyPI or cargo install, no marker, `FORGE_NO_DOWNLOAD`).
+     [cargo] crates/forge-tests/src/bin/forge-t.rs:1://! `cargo t [nextest args…]`: the one way to run Forge's tests. Builds the binary under test (`forge-cli`, with the
+     [cargo install] crates/forge-app/src/self_update.rs:13:/// The `cargo install` line of 12.4.
+     [cargo install] crates/forge-app/src/self_update.rs:14:const CARGO_INSTALL: &str = "cargo install --git https://github.com/mde-pach/claude-forge forge-cli";
+     [cargo install] crates/forge-app/src/self_update.rs:51:/// PyPI or cargo install, no marker, `FORGE_NO_DOWNLOAD`).
+     [pipx upgrade claude-forge] crates/forge-app/src/self_update.rs:60:            "installed from PyPI; update it with: uv tool upgrade claude-forge (or pipx upgrade claude-forge)"
+     [forge self update] crates/forge-app/src/apply/ask.rs:72:            "this project pins Forge {pinned}, newer than the installed {FORGE_VERSION}; update Forge first (forge self update)"
+     [forge self update] crates/forge-app/src/context.rs:28:    /// This Forge's executable: what starts `forge serve …` and what `forge self update` replaces.
+     [forge self update] crates/forge-app/src/lib.rs:18://! | `forge self update` | [`self_update::self_update`] |
+     [forge self update] crates/forge-app/src/self_update.rs:1://! `forge self update [--version <v>]` (12.36–12.39): replaces the installed binary with a release, verified as the
+   I crates/forge-tests/tests/forge/s12_distribution/update.rs:70 test
+## settings of a pack without shape
+   07.36 A section for a pack that declares no settings is refused (07.3). A section is read whether its pack is active or not.
+   I crates/forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:379 test
+   I crates/forge-tests/tests/forge/s07_decisions/personal_accept_settings.rs:389 test
+## slot of a unit's server
+   06.157 A unit's server runs in a slot of its own: its language's when its `serve.types` has code (the language's code questions go to it), else its tool's; so a language's type checker and its linters each run their server.
+     [serve.types] crates/forge-app/src/hook/runtime/types.rs:130:/// The language name a type-service tool serves (`serve.types.language`): what its service is asked with.
+     [serve.types] crates/forge-app/src/pack/project.rs:119:    /// A rule that asks its language's type service runs in the project its type-service tool's `serve.types.tests`
+     [serve.types] crates/forge-app/src/servers.rs:156:    /// A unit's type service: the tools whose `serve.types` its active rules ask, the packages their questions
+     [serve.types] crates/forge-check/src/exec/mod.rs:231:    /// (`serve.types.language`; `None`: no tool serves its types).
+## static Linux binaries
+   12.3 Linux archives hold a static (musl) binary.
+## status of replaced and replacing items
+   02.23 `forge status` lists a replaced item as `replaced by <id>` in its units and the replacing item as `replaces <id>`.
+     [forge status] crates/forge-app/src/apply/mod.rs:148:                next.push_str(&format!("; {} are not enforced here (forge status says why)", self.not_enforced));
+     [forge status] crates/forge-app/src/audit.rs:1://! Audits (06.104–06.113), run by `forge status` and `forge explain` at project level: whether each active rule's
+     [forge status] crates/forge-app/src/environments.rs:4://! (tool resolution, servers, base copies, installed versions, `forge status`).
+     [forge status] crates/forge-app/src/hook/decide/events.rs:104:        lines.push(format!("Forge: and {} more (forge status)", waiting.len() - 2));
+   I crates/forge-tests/tests/forge/s02_packs/items.rs:60 test
+## template action
+   05.85 `template` creates its file from the template beside `setup.yaml` only when no file exists at that path.
+     [template] crates/forge-apply/src/setup/propose.rs:153:            SetupStep::Template { file, template } => {
+     [template] crates/forge-apply/src/setup/propose.rs:154:                let content = setup.templates.get(template).ok_or(format!("no template {template}"))?;
+     [template] crates/forge-apply/src/setup/propose.rs:183:fn rendered_why(template: Option<&str>, whys: &[String]) -> Option<String> {
+     [template] crates/forge-apply/src/setup/propose.rs:185:    match template {
+     [setup.yaml] crates/forge-packs/src/load/layout.rs:16:/// The item kinds of a pack: one file each, a setup a directory (`setups/<name>/setup.yaml` and its templates).
+     [setup.yaml] crates/forge-packs/src/load/layout.rs:84:/// A setup's directory: its `setup.yaml` and its templates.
+     [setup.yaml] crates/forge-packs/src/load/layout.rs:229:/// holding a `setup.yaml`: one segment in a pack, an id path in the project layer (`nested`). Every other file is
+     [setup.yaml] crates/forge-packs/src/load/layout.rs:238:        2 => segs[1] == "setup.yaml",
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs:473 test
+## tool config read as data for a role
+   03.46 A role's tool config is read as data (INI, TOML, JSON, YAML, text); a code config gives only what its text, through steps, gives.
+   I crates/forge-tests/tests/forge/s03_conditions/roles.rs:129 test
+## tool serving a language's types
+   03.42 A language names at most one tool serving its types (chapter 06).
+## tools known regardless of activation
+   06.6 Every tool of every pack is known whether or not its pack is active. Activation (chapter 03) decides which rules call a tool, not whether the tool exists.
+   I crates/forge-tests/tests/forge/s06_tools/files.rs:29 test
+## trigger of a forge check
+   08.1 `forge check --changed` is a `commit` run, `forge check --since <ref>` a `pull-request` run, `forge check --all` (and `forge check` alone) a `full-report` run; two of these options together are refused (chapter 11).
+     [commit] crates/forge-app/src/apply/mod.rs:38:    /// `--pre-commit`: consent to the commit check.
+     [commit] crates/forge-app/src/apply/mod.rs:39:    pub pre_commit: bool,
+     [commit] crates/forge-app/src/apply/mod.rs:123:    to_commit: Vec<String>,
+     [commit] crates/forge-app/src/apply/mod.rs:134:        self.to_commit.sort();
+     [forge check --all] crates/forge-app/src/apply/ask.rs:154:    ctx.out.tell(&format!("forge check --all --rules {} shows what they find", ids.join(",")));
+     [forge check --all] crates/forge-app/src/report/sources/machine.rs:248:        vec![format!("claude-forge check --since origin/{branch}"), "claude-forge check --all".to_owned()]
+     [forge check --all] crates/forge-tests/src/project.rs:446:    /// `forge check --all --json`.
+     [pull-request] crates/forge-check/src/error.rs:21:    /// A pull-request run whose reference has no merge base with HEAD (08.9).
+     [forge check --changed] crates/forge-app/src/apply/round.rs:87:                    || propose(ctx, flags, hook, &format!("Check commits with claude-forge check --changed {at}?"))
+     [forge check --changed] crates/forge-app/src/apply/tour.rs:151:            "Your own commits are checked too, with claude-forge check --changed (git's pre-commit hook).".to_owned(),
+     [forge check --changed] crates/forge-app/src/apply/tour.rs:155:            format!("Your own commits are checked too, with claude-forge check --changed, in {path}."),
+     [forge check --changed] crates/forge-apply/src/desired/commit.rs:12:pub const CHECK: &str = "sh -c '[ -z \"$CLAUDECODE\" ] || exit 0; command -v claude-forge >/dev/null 2>&1 || exit 0; exec clau
+   I crates/forge-tests/tests/forge/s08_runs/change.rs:18 test
+   I crates/forge-tests/tests/forge/s08_runs/change.rs:8 test
+## typed values in a config
+   06.147 Values Forge writes into a config (owned keys' `level`, levels, options, settings) keep their own types in the file's dialect: a YAML number or boolean is a TOML or JSON number or boolean, never a quoted string.
+     [level] crates/forge-app/src/analysis.rs:1://! One pass over a loaded level: its facts and plan, the tools of the plan, this machine's side of the desired
+     [level] crates/forge-app/src/analysis.rs:2://! state, the change set and the open setups. Every setup command reads its level through [`analyse`].
+     [level] crates/forge-app/src/analysis.rs:23:/// A level, read once.
+     [level] crates/forge-app/src/analysis.rs:27:    /// The level as loaded.
+   I crates/forge-tests/tests/forge/s06_tools/config.rs:229 test
+## unknown field refused
+   02.49 A field that a file kind's schema does not define is rejected, `id`, `name` and `tool` included; its load issue points at the field itself (`/<field>`).
+     [tool] crates/forge-app/src/activate.rs:100:        format!("{}|{}", forge_tools::launch::identities(&self.paths), vars.join(","))
+     [tool] crates/forge-app/src/analysis.rs:1://! One pass over a loaded level: its facts and plan, the tools of the plan, this machine's side of the desired
+     [tool] crates/forge-app/src/analysis.rs:12:use forge_tools::format::Formatters;
+     [tool] crates/forge-app/src/analysis.rs:13:use forge_tools::provision::NetPolicy;
+     [name] crates/forge-app/src/analysis.rs:82:        // 06.54: the release each tool resolves to at the root, so codes are written under the names it uses.
+     [name] crates/forge-app/src/audit.rs:3://! to its config, under names unique to this audit, and removed afterwards; forge-tools' `audit::judge` decides.
+     [name] crates/forge-app/src/audit.rs:40:        names: AtomicUsize::new(0),
+     [name] crates/forge-app/src/audit.rs:72:    names: AtomicUsize,
+   04.4 An enforcement entry is a map with exactly one kind key (`ast-grep`, `grep`, `tool`, `keys`, `files`, `run`); an entry with none or two is refused, and an unknown field anywhere in a rule is refused.
+     [tool] crates/forge-app/src/activate.rs:100:        format!("{}|{}", forge_tools::launch::identities(&self.paths), vars.join(","))
+     [tool] crates/forge-app/src/analysis.rs:1://! One pass over a loaded level: its facts and plan, the tools of the plan, this machine's side of the desired
+     [tool] crates/forge-app/src/analysis.rs:12:use forge_tools::format::Formatters;
+     [tool] crates/forge-app/src/analysis.rs:13:use forge_tools::provision::NetPolicy;
+     [grep] crates/forge-app/src/report/mod.rs:73:    /// Its kind (`grep`, `tool ruff`, `run`, …).
+     [grep] crates/forge-check/src/catalogue.rs:6:use ast_grep_config::RuleConfig;
+     [grep] crates/forge-check/src/catalogue.rs:7:use ast_grep_language::SupportLang;
+     [grep] crates/forge-check/src/catalogue.rs:10:use crate::exec::astgrep::{compile, grammar, hits};
+     [files] crates/forge-app/src/analysis.rs:47:    /// What formats the files setups write.
+     [files] crates/forge-app/src/analysis.rs:54:    /// `setup` proposed again on the files as they are now, after an accepted setup changed them (05.74).
+     [files] crates/forge-app/src/apply/mod.rs:36:    /// `--force`: overwrite drifted and not-Forge's files (10.6).
+     [files] crates/forge-app/src/apply/round.rs:30:/// The Your files stage's answers of one round.
+     [ast-grep] crates/forge-check/src/exec/astgrep.rs:1://! `ast-grep` enforcements (04.21–04.29), with ast-grep linked as a library: the rule object compiled in memory for
+     [ast-grep] crates/forge-check/src/exec/astgrep.rs:2://! its language's grammar, each judged file parsed, suppression comments applied as ast-grep applies them.
+     [ast-grep] crates/forge-check/src/exec/astgrep.rs:26:/// The rule object as an ast-grep rule configuration.
+     [ast-grep] crates/forge-check/src/exec/astgrep.rs:40:/// The grammars this build parses sources with and the check of an ast-grep rule against one: what the composition
+     [keys] crates/forge-app/src/apply/round.rs:149:/// Writes the change set once confirmed (a record-only change, its version keys (12.40), too); the exit when the
+     [keys] crates/forge-app/src/audit.rs:155:                RuleCase::Fixture { files, .. } => files.keys().next(),
+     [keys] crates/forge-app/src/hook/cache.rs:86:    /// The input keys its tools name paths with (`paths`, 04.97).
+     [keys] crates/forge-app/src/hook/cache.rs:177:    /// The paths a server's tool input names: its fields under the server's `paths` keys, the empty ones left out.
+   I crates/forge-cli/tests/refusals.rs:476 test
+   I crates/forge-cli/tests/refusals.rs:734 test
+   I crates/forge-packs/src/wire/mod.rs:155 delegate
+   I crates/forge-packs/src/wire/mod.rs:211 delegate
+   I crates/forge-packs/src/wire/mod.rs:212 owner
+## unrecorded entry never changed
+   10.17 An entry already present before Forge added it is neither recorded nor ever removed.
+   10.18 Apply never changes or removes an entry it did not record.
+   10.63 `forge remove` never removes an entry, key or line it did not record.
+     [forge remove] crates/forge-app/src/lib.rs:9://! | `forge remove` | [`remove::remove`] |
+     [forge remove] crates/forge-app/src/project.rs:67:/// A level's places, without its packs: what `forge remove` reads (10.57).
+     [forge remove] crates/forge-app/src/remove.rs:1://! `forge remove` (10.57–10.68): the change set of the empty desired state, read from the record and the disk
+     [forge remove] crates/forge-app/src/remove.rs:16:/// What `forge remove` was asked.
+   I crates/forge-tests/tests/forge/s10_apply/entries.rs:64 test
+   I crates/forge-tests/tests/forge/s10_apply/entries.rs:76 test
+   I crates/forge-tests/tests/forge/s10_apply/remove.rs:70 test
+## unrecorded reviewer file
+   10.38 A file of that name Forge did not record is not Forge's: apply stops on it (10.5).
+   I crates/forge-tests/tests/forge/s10_apply/tools.rs:146 test
+## use writes and downloads nothing
+   05.58 `claude-forge use` writes nothing, downloads nothing, and finds the project from the working directory.
+     [claude-forge use] crates/forge-app/src/capability.rs:1://! `claude-forge use <name> [<path>]` (05.57–05.59, 05.99, 05.100): an active capability's text, else an active
+     [claude-forge use] crates/forge-app/src/capability.rs:25:/// `claude-forge use <name> [<path>]`: the capability's text, or the catalogue's listing, on stdout, exit 0; else
+     [claude-forge use] crates/forge-app/src/catalogue.rs:2://! agent is given after an edit adds an entry, and `claude-forge use <catalogue> [<path>]`. The entries are read by
+     [claude-forge use] crates/forge-app/src/catalogue.rs:158:        lines.push(format!("({} more: claude-forge use {} {at})", others.len() - cap, cat.name));
+   I crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs:321 test
+## user commands run the installed Forge
+   12.30 The user-level lock pins nothing: the launcher never reads it.
+   12.51 A `--user` command and a user-level hook (`forge hook --user <event>`) run the installed Forge, never a project's pin, whatever the directory they run in.
+     [forge hook --user <event>] crates/forge-tests/src/session.rs:92:    /// The hooks of the user level (`claude-forge hook --user <event>`).
+   I crates/forge-cli/src/cli.rs:271 delegate
+   I crates/forge-cli/src/main.rs:93 owner
+   I crates/forge-launcher/src/lib.rs:66 delegate
+   I crates/forge-tests/tests/forge/s12_distribution/launcher.rs:147 test
+   I crates/forge-tests/tests/forge/s12_distribution/launcher.rs:221 test
+## ways Forge writes project files
+   01.20 Forge writes the project's files only through an include line it owns or a setup the person accepts.
+## what the user level never writes
+   10.70 The user level writes no norms file, tool config, include, block, server, permission or sandbox entry.
+   I crates/forge-tests/tests/forge/s10_apply/remove.rs:163 test

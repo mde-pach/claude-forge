@@ -1,0 +1,84 @@
+crates/forge-app/src/servers.rs:244:                .any(|g| Glob::new(g, Dialect::FILES).is_ok_and(|g| root_files.iter().any(|f| g.is_match(f))));
+crates/forge-app/src/wiring.rs:122:                    return Version::parse(&v).ok();
+crates/forge-app/src/environments.rs:221:                let Ok(glob) = Glob::new(path, Dialect { hidden: Hidden::Matched }) else { return Vec::new() };
+crates/forge-app/src/environments.rs:375:    let Ok(glob) = Glob::new(holds, Dialect::FILES) else { return false };
+crates/forge-app/src/apply/ask.rs:28:                .then(|| Version::parse(&parts[..3].join(".")).ok())
+crates/forge-app/src/apply/ask.rs:37:    let Ok(minimum) = Version::parse(CLAUDE_CODE_MIN) else {
+crates/forge-app/src/apply/ask.rs:66:        (read_lock_state(&root), forge_core::ids::ReleaseVersion::parse(FORGE_VERSION))
+crates/forge-check/src/exec/pattern.rs:64:    RegexBuilder::new(pattern).case_insensitive(ignore_case).build().map_err(|e| e.to_string())
+crates/forge-check/src/exec/shell.rs:110:        Regex::new(r"^(?P<path>[^:\s][^:]*?):(?P<line>[0-9]+)(?::(?P<column>[0-9]+))?:?\s*(?P<message>.*)$").ok()
+crates/forge-check/src/exec/shell.rs:118:    RE.get_or_init(|| Regex::new(r"^(?P<path>[^:\s][^:]*?): (?P<message>.*)$").ok()).as_ref()
+crates/forge-check/src/exec/files/related.rs:200:                if let Ok(g) = Glob::new(&filled, Dialect::FILES) {
+crates/forge-check/src/exec/keys/tree.rs:39:        Glob::new(&self.file, Dialect::FILES).is_ok_and(|g| g.is_match(unit_relative))
+crates/forge-check/src/exec/files/sets.rs:50:                Entry::Anchored(Glob::new(anchored, Dialect::FILES).map_err(|e| e.to_string())?)
+crates/forge-check/src/exec/files/sets.rs:52:                Entry::Glob(Glob::new(p, Dialect::FILES).map_err(|e| e.to_string())?)
+crates/forge-check/src/exec/keys/ops/requirements.rs:32:    let short = Regex::new(r"^([0-9]+(?:\.[0-9]+)?)(ms|s|m|h|d|w)$").ok()?;
+crates/forge-check/src/exec/keys/ops/requirements.rs:45:    let iso = Regex::new(r"^p(?:([0-9]+)w)?(?:([0-9]+)d)?(?:t(?:([0-9]+)h)?(?:([0-9]+)m)?(?:([0-9]+)s)?)?$").ok()?;
+crates/forge-check/src/exec/keys/ops/requirements.rs:53:    let words = Regex::new(r"^([0-9]+)[ \t]*(weeks?|days?|hours?|minutes?|seconds?)$").ok()?;
+crates/forge-check/src/exec/keys/ops/versions.rs:17:    VersionRange::parse(range.trim()).ok()?.lowest().filter(|v| v.to_string() != "0.0.0")
+crates/forge-check/src/exec/keys/ops/versions.rs:66:    let re = Regex::new(r"^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?$").ok()?;
+crates/forge-check/src/exec/keys/ops/versions.rs:69:    Version::parse(&format!("{}.{}.{}", part(1), part(2), part(3))).ok()
+crates/forge-check/src/exec/keys/ops/versions.rs:91:            .is_some_and(|v| VersionRange::parse(&range).is_ok_and(|rg| rg.contains(v, Prerelease::Excluded)));
+crates/forge-core/src/ids.rs:339:        match Version::parse(s) {
+crates/forge-core/src/glob.rs:95:            let plain = regex::Regex::new(&format!("^{plain}$")).map_err(|e| error(e.to_string()))?;
+crates/forge-core/src/glob.rs:98:                Some(fancy_regex::Regex::new(&format!("^{guarded}$")).map_err(|e| error(e.to_string()))?)
+crates/forge-core/src/glob.rs:205:                    Some(x) => GlobEntry { polarity: Polarity::Exclude, glob: Glob::new(x, dialect)? },
+crates/forge-core/src/glob.rs:206:                    None => GlobEntry { polarity: Polarity::Include, glob: Glob::new(p, dialect)? },
+crates/forge-core/src/keypath.rs:158:        Sel::Re(Regex::new(re).map_err(|e| format!("/{re}/: {e}"))?)
+crates/forge-ecosystems/src/python/mod.rs:49:    static RUN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[-_.]+").expect("a valid regex"));
+crates/forge-ecosystems/src/python/mod.rs:103:        LazyLock::new(|| Regex::new(r#"python_requires\s*=\s*['"]([^'"]+)['"]"#).expect("a valid regex"));
+crates/forge-ecosystems/src/python/mod.rs:105:        Regex::new(r#"['"]Programming Language :: Python :: ([0-9][0-9.]*)['"]"#).expect("a valid regex")
+crates/forge-ecosystems/src/python/mod.rs:130:    let range = forge_core::version::VersionRange::parse(&format!(">={low} <{below}")).ok();
+crates/forge-ecosystems/src/python/environment.rs:88:    static MAPPING: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"'(/[^']+)'|"(/[^"]+)""#).expect("a valid regex"));
+crates/forge-ecosystems/src/python/types.rs:38:    let unresolved = launch.unresolved.as_deref().and_then(|p| regex::Regex::new(p).ok());
+crates/forge-extensions/src/terraform/tflint.rs:138:        let used = Regex::new(&source).map_err(|e| ExtError::Unusable {
+crates/forge-ecosystems/src/python/requirements.rs:14:        LazyLock::new(|| Regex::new(r"(?:===|==|>=|~=)\s*([0-9][0-9A-Za-z.]*)").expect("a valid regex"));
+crates/forge-ecosystems/src/python/requirements.rs:50:    VersionRange::parse(&parts.join(" ")).ok()
+crates/forge-ecosystems/src/python/requirements.rs:58:        VersionRange::parse(s).ok()
+crates/forge-ecosystems/src/python/requirements.rs:93:            Regex::new(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\])?\s*(.*)$").expect("a valid regex")
+crates/forge-check/src/exec/keys/doc.rs:67:    let re = Regex::new(&format!("(?m){pattern}")).ok()?;
+crates/forge-extensions/src/docker/nonroot.rs:38:    let exempt = Regex::new(&data.nonroot_images)
+crates/forge-extensions/src/docker/compose/advice.rs:78:    let imports = Regex::new(&lang.imports).map_err(|e| ExtError::Unusable {
+crates/forge-ecosystems/src/typescript/mod.rs:51:                range: VersionRange::parse(range).ok(),
+crates/forge-ecosystems/src/typescript/mod.rs:73:    static SPEC: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(@?[^@\s]+)@([^+\s]*)").expect("a valid regex"));
+crates/forge-extensions/src/typescript/test_runners/edit.rs:99:    let word = |w: &str| Regex::new(&format!(r"\b{}\b", regex::escape(w))).is_ok_and(|r| r.is_match(t));
+crates/forge-extensions/src/typescript/test_runners/edit.rs:226:    let re = Regex::new(pattern).ok()?;
+crates/forge-extensions/src/typescript/test_runners/mod.rs:221:    let r = VersionRange::parse(range)
+crates/forge-extensions/src/supply_chain/new_deps/npm.rs:119:    let range = VersionRange::parse(range).ok()?;
+crates/forge-extensions/src/supply_chain/new_deps/npm.rs:123:            .filter_map(|(v, _)| Some((Version::parse(v).ok()?, v.as_str())))
+crates/forge-core/src/version.rs:28:        nodejs_semver::Version::parse(s).map(Version).map_err(|_| VersionError::Version(s.to_owned()))
+crates/forge-core/src/version.rs:51:        Version::parse(&format!("{}.{}.{}", parts[0], parts[1], parts[2])).ok()
+crates/forge-core/src/version.rs:75:        Version::parse(&s).map_err(serde::de::Error::custom)
+crates/forge-core/src/version.rs:148:        VersionRange::parse(&text).map_err(serde::de::Error::custom)
+crates/forge-extensions/src/support/mod.rs:27:            std::sync::LazyLock::new(|| regex::Regex::new($src).expect("a valid regex"));
+crates/forge-extensions/src/supply_chain/new_deps/pypi.rs:176:            let pat = regex::Regex::new(&format!(r#"(?i)(^|["'\s]){}(["'\s\[<>=!~;,]|$)"#, regex::escape(&name)))
+crates/forge-guard/src/permission.rs:101:                    let glob = Glob::new(glob, PATHS).map_err(|source| Problem::Glob { at: at.to_owned(), source })?;
+crates/forge-model/src/units.rs:283:            let glob = Glob::new(&text, Dialect::FILES)
+crates/forge-launcher/src/download.rs:85:    let pin = ReleaseVersion::parse(version)?;
+crates/forge-model/src/deps.rs:193:            let glob = forge_core::glob::Glob::new(f, forge_core::glob::Dialect::FILES);
+crates/forge-model/src/deps.rs:287:            forge_core::glob::Glob::new(f, forge_core::glob::Dialect::FILES).is_ok_and(|g| g.is_match(name))
+crates/forge-launcher/src/lib.rs:177:        ReleaseVersion::parse(running).is_ok_and(|running| pin.version().cmp(running.version()) == Ordering::Greater);
+crates/forge-model/src/roles.rs:199:                    let compiled = Glob::new(&glob, Dialect::FILES).map_err(|e| notes.push(e.to_string())).ok()?;
+crates/forge-model/src/roles/parts.rs:80:    match Glob::new(entry, Dialect::FILES) {
+crates/forge-model/src/plan.rs:941:    forge_core::version::VersionRange::parse(&text).ok()
+crates/forge-model/src/inputs.rs:68:            globs: globs.into_iter().filter_map(|g| Glob::new(&g, Dialect::FILES).ok()).collect(),
+crates/forge-launcher/src/pin.rs:101:        return ReleaseVersion::parse(value).map_err(|source| LockError::NotExact { path: path.to_path_buf(), source });
+crates/forge-packs/src/model/values.rs:23:        fancy_regex::Regex::new(source)
+crates/forge-packs/src/model/command.rs:48:        .map(|s| Regex::new(&s).map_err(|e| serde::de::Error::custom(format!("{s:?} does not compile: {e}"))))
+crates/forge-packs/src/model/tool_provision.rs:131:    ReleaseVersion::parse(&String::deserialize(d)?).map_err(serde::de::Error::custom)
+crates/forge-packs/src/model/files.rs:101:            .map(|g| Glob::new(g, Dialect::FILES).map_err(serde::de::Error::custom))
+crates/forge-packs/src/model/data.rs:56:        .map(|g| Glob::new(g, Dialect::FILES).map_err(serde::de::Error::custom))
+crates/forge-packs/src/model/guard.rs:50:    Regex::new(&format!("(?s){pattern}"))
+crates/forge-sdk/src/action.rs:405:        let g = Glob::new(glob, Dialect::FILES).map_err(SdkError::Glob)?;
+crates/forge-packs/src/model/keys.rs:434:                        VersionRange::parse(v)
+crates/forge-packs/src/model/tool_audit.rs:187:        let globbed = |g: &str| Glob::new(g, Dialect::FILES).is_ok_and(|g| files.iter().any(|f| g.is_match(f)));
+crates/forge-sdk/src/version.rs:23:        Version::parse(text.trim())
+crates/forge-sdk/src/version.rs:31:        VersionRange::parse(range).ok().and_then(|r| r.lowest()).map_or(DepVersion::Unknown, DepVersion::Known)
+crates/forge-sdk/src/version.rs:66:            Some(t) => Version::parse(&t).map(DepVersion::Known).map_err(serde::de::Error::custom),
+crates/forge-tools/src/serve.rs:71:        let glob = Glob::new(seg, dialect).ok()?;
+crates/forge-tools/src/versions.rs:98:        Version::parse(&e.version).ok()
+crates/forge-tools/src/versions.rs:152:    let re = RE.get_or_init(|| regex::Regex::new(r"(\d+)\.(\d+)(?:\.(\d+))?").ok()).as_ref()?;
+crates/forge-tools/src/versions.rs:155:    Version::parse(&format!("{}.{}.{}", n(1), n(2), n(3))).ok()
+crates/forge-tools/src/output.rs:12:            regex::Regex::new(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]").ok()
+crates/forge-tools/src/launch.rs:141:        let Ok(glob) = Glob::new(name, Dialect::FILES) else { continue };
+crates/forge-tools/src/read/diagnostics.rs:16:        Regex::new(r"^(?P<path>[^\s:]+\.[^\s:]+):(?P<line>[0-9]+)(?::(?P<column>[0-9]+))?:?\s*(?P<message>.*)$").ok()

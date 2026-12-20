@@ -1,0 +1,28 @@
+from lib import *
+S='crates/forge-packs/src/issues.rs:172'
+merge(S,'JSON pointer of key segments',['key segments of a JSON pointer'],
+ "Mirror records: both list the same sites (crates/forge-tools/src/config/mod.rs:306/:352, crates/forge-apply/src/setup/edit.rs:37-38, crates/forge-packs/src/model/support.rs:544). issues.rs:172 `pub(crate) fn ptr(base: &str, segment: impl fmt::Display) -> String { let s = segment.to_string().replace('~', \"~0\").replace('/', \"~1\");` is the escaping half of RFC 6901 and the other sites the unescaping half: one codec, one concept (the pointer <-> key segments).",
+ kinds={S:'owner'},extra={"definition":"a JSON pointer and its key segments, both ways (RFC 6901 escaping, or the dotted form)","owner_should":"crates/forge-packs/src/issues.rs:172","status":"multi-differ"})
+for s,c in [('crates/forge-app/src/hook/store.rs:145',"read_json (store.rs:145) owns 'JSON state file read and written' and re-implements the absent-file rule `Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(T::default())` instead of the 'file text, none when absent' owner crates/forge-app/src/project.rs:252: a real copy. Owner of one concept."),
+ ('crates/forge-services/src/start.rs:67',"save_record (start.rs:67) owns \"a server's supervision record\" (write half) and re-implements the JSON state write `serde_json::to_vec(supervisor)` + `forge_core::fs::write_atomic(&place.record, &bytes)` without crates/forge-app/src/hook/store.rs:139: real copy. Owner of one."),
+ ('crates/forge-tools/src/versions.rs:137',"VersionCache::save (versions.rs:137) owns 'version cache' and writes its JSON itself `serde_json::to_vec(&*st)` with no lock across processes: real copies of 'JSON state file read and written' and 'concurrent update of a shared state file'. Owner of one."),
+ ('crates/forge-tools/src/versions.rs:77',"VersionCache::load (versions.rs:77) owns 'version cache' and reads JSON itself `fs::read(&self.file).ok().and_then(|b| serde_json::from_slice(&b).ok())` (a corrupt file silently empty, unlike store.rs:145 which errors): real copy. Owner of one.")]:
+    none(s,c)
+S='crates/forge-tools/src/served.rs:247'
+setkinds(S,'template with named values filled',{S:'delegate'},
+ "served.rs:247 `fn filled(...)` renders each string by calling the owner: `None => Value::String(template::render(s, value))` (served.rs:253) — a delegate of crates/forge-core/src/template.rs:83, not a copy. It stays owner of 'JSON template filled' only.")
+S='crates/forge-core/src/yaml.rs:295'
+merge(S,'JSON value of a plain YAML scalar',['YAML 1.2 scalar resolution'],
+ "'YAML 1.2 scalar resolution' already has owner_now yaml.rs:295 `pub fn resolve_plain(s: &str) -> Value` ('A plain scalar under the YAML 1.2 core schema, as JSON'), and its only other site scripts/ci/schema_usage.py:110 `def yaml_loader(yaml): \"\"\"A YAML loader with YAML 1.2 booleans, as the packs' reader\"\"\"` is the same copy the other record lists at schema_usage.py:123. One concept.",
+ kinds={S:'owner','scripts/ci/schema_usage.py:110':'copy'})
+for S in ['crates/forge-services/src/types/service/relay.rs:128','crates/forge-services/src/types/service/relay.rs:74']:
+    setkinds(S,'JSON-RPC error answer',{S:'delegate'},
+     f"{S} builds its error answers by calling the owner, e.g. relay.rs:132 `send(out, &JsonRpc::error(id, &why));` and relay.rs:101 `send(&out, &JsonRpc::error(&id, \"the language server is not running\"));` — crates/forge-sdk/src/types.rs:495 `pub fn error(id: &Value, message: &str) -> Value`. Delegate, not copy; the site owns only its relay concept.")
+none('crates/forge-services/src/types/service/relay.rs:74#kind',"relay.rs:74 stays copy in 'what a server message is': it classifies a message itself `match (method.as_str(), msg.get(\"id\").cloned()) { (\"initialize\", Some(id)) => ... (_, Some(id)) =>` beside crates/forge-sdk/src/types.rs:509.")
+S='crates/forge-sdk/src/lsp.rs:250'
+merge(S,'LSP position',['byte offset of an LSP position'],
+ "'byte offset of an LSP position' (owner none) is the conversion half of 'LSP position' (line + UTF-16 character); its site crates/forge-ecosystems/src/lsp.rs:213 `pub(crate) fn index_of(text: &str, pos: Pos) -> usize` sits beside that record's owners in the same module (lsp.rs:203 builds Pos from a byte index). crates/forge-sdk/src/lsp.rs:250 `fn edited` recomputes it (`units = units.saturating_sub(c.len_utf16()); at += c.len_utf8();`) and docs.rs:83 again. One concept, owned by forge-ecosystems/src/lsp.rs.",
+ kinds={'crates/forge-ecosystems/src/lsp.rs:213':'owner',S:'copy'},extra={"owner_should":"crates/forge-ecosystems/src/lsp.rs","status":"multi-differ"})
+none('crates/forge-extensions/src/python/alembic/fk_index.rs:124',"Legit: `fn close_of(s: &[u8], p: usize) -> usize` owns 'position of the bracket closing an opening one' and is, by scanning bytes `let c = s[i];` of Python source, a copy in 'Python source structure read by text' (owner crates/forge-extensions/src/support/pyast.rs:54). Owner of one.")
+none('crates/forge-tools/src/served.rs:172',"Legit: `pub fn output(served: &Served, files: &[ServedFile], run_dir: &Path) -> ToolOutput` owns the command-line output and re-reads LSP fields itself (`let code = match &d[\"code\"] { Value::String(s) => ..., Value::Number(n) => ...`, message `.lines().next()`) like crates/forge-ecosystems/src/lsp.rs:316 `pub(crate) fn diagnostic` (which joins lines): real copy in 'SDK diagnostic of a server diagnostic'. Owner of one.")
+none('crates/forge-tools/src/served.rs:272',"Legit: `fn level(served: &Served, d: &Value)` owns the level word and re-reads severity `d[\"severity\"].as_u64().unwrap_or(1)` as crates/forge-ecosystems/src/lsp.rs:316 does (`_ => DiagSeverity::Error`): real copy. Owner of one.")

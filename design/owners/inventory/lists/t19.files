@@ -1,0 +1,17 @@
+crates/forge-tests/tests/forge/s04_rules/policies.rs	70
+crates/forge-tests/tests/forge/s04_rules/policies/behaviours.rs	305
+crates/forge-tests/tests/forge/s04_rules/policies/file.rs	185
+crates/forge-tests/tests/forge/s04_rules/policies/guards.rs	285
+crates/forge-tests/tests/forge/s04_rules/policies/permissions.rs	127
+crates/forge-tests/tests/forge/s04_rules/rules.rs	49
+crates/forge-tests/tests/forge/s04_rules/rules/file_scope.rs	320
+crates/forge-tests/tests/forge/s04_rules/rules/files_run.rs	462
+crates/forge-tests/tests/forge/s04_rules/rules/fix_tests.rs	138
+crates/forge-tests/tests/forge/s04_rules/rules/patterns.rs	356
+crates/forge-tests/tests/forge/s04_rules/rules/tool_keys.rs	304
+crates/forge-tests/tests/forge/s05_norms_capabilities_setups/capabilities.rs	410
+crates/forge-tests/tests/forge/s05_norms_capabilities_setups/catalogues.rs	315
+crates/forge-tests/tests/forge/s05_norms_capabilities_setups/migrations.rs	486
+crates/forge-tests/tests/forge/s05_norms_capabilities_setups/norms.rs	282
+crates/forge-tests/tests/forge/s05_norms_capabilities_setups/selection.rs	608
+crates/forge-tests/tests/forge/s05_norms_capabilities_setups/setups.rs	804

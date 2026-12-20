@@ -1,0 +1,257 @@
+JSON reading of output                            |single|forge-tools/src/read/lines.rs:185 fn matched(patterns: &[LinePattern], mut fields: Fields) -> Option<(Fields, Option<&LinePa
+MCP server entries                                |single|forge-app/src/servers.rs:258 fn mcp_holding(&self) -> Vec<(&'c Tool, &'c McpServe, Vec<String>)> {
+SessionStart git context text                     |single|forge-app/src/hook/snapshot.rs:138 pub(crate) fn summary(git: &GitRepo, budgets: &Budgets) -> Result<RepoSummary, HookError> 
+YAML 1.2 scalar resolution                        |multi-|forge-core/src/yaml.rs:295 pub fn resolve_plain(s: &str) -> Value {
+accept entry suggestion                           |single|forge-app/src/check.rs:412 fn accept_suggestion(r: &RunResult, with_heading: bool) -> String {
+accept of multi-file findings                     |single|forge-model/src/decisions.rs:174 pub fn holding(&self, finding: &Finding) -> Option<&'a Accept> {
+accepted setup files are the project's            |single|forge-apply/src/setup/mod.rs:108 fn setup_written(path: ArtifactPath, before: Option<String>, after: Option<String>) -> Cha
+accepted setup runs actions in order              |single|forge-app/src/analysis.rs:55 pub(crate) fn propose_again(&self, setup: &SetupId) -> Option<SetupProposal> {
+action request and response contract              |single|forge-sdk/src/action.rs:567 pub fn schemas() -> Vec<(&'static str, Value)> {
+action that cannot work                           |single|forge-sdk/src/action.rs:554 pub fn failure(error: &impl std::fmt::Display) -> ActionResponse {
+activatable environment                           |single|forge-app/src/activate.rs:44 pub(crate) fn of(catalog: &Catalog, root: &Path, units: &FactsUnits) -> (Vec<Activated>, V
+after-edit run of collected files                 |single|forge-app/src/hook/decide/post.rs:95 fn give(
+agent text names no Forge internals               |multi-|forge-app/src/hook/decide/pre.rs:1 //! PreToolUse (09.41–09.54): the reviewer lifecycle first, then the internals refusal and
+allow entry for claude-forge use                  |multi-|forge-apply/src/desired/mod.rs:309 fn capabilities(&mut self) {
+allowed replacement targets                       |single|forge-packs/src/wire/condition.rs:78 pub(crate) fn packs_named(&self, positive: bool) -> Vec<&String> {
+always-written ask entries                        |single|forge-apply/src/desired/mod.rs:78 pub struct Inputs<'a> {
+answering no                                      |single|forge-app/src/writing.rs:31 pub(crate) fn confirm(ctx: &Context<'_>, cs: &ChangeSet, yes: bool, verb: &str) -> Result<
+apply --upgrade                                   |single|forge-launcher/src/lib.rs:153 pub fn decide(s: Situation) -> Decision {
+apply dry-run                                     |single|forge-app/src/apply/round.rs:236 pub(super) fn round(
+apply then remove restores files                  |single|forge-tools/src/config/dialect.rs:137 fn remove_include(&self, text: &str, key: &[String], value: &Value, created: bool) -> Remo
+apply with nothing changed                        |single|forge-apply/src/change.rs:335 pub fn is_up_to_date(&self) -> bool {
+ask route                                         |single|forge-app/src/hook/review.rs:106 pub(crate) fn of(forced: Forced, attendance: Attendance, mode: PermissionMode) -> AskPolic
+ast-grep enforcement needs a grammar              |single|forge-check/src/exec/astgrep.rs:1 //! `ast-grep` enforcements (04.21–04.29), with ast-grep linked as a library: the rule obj
+ast-grep rule objects compiled at load            |single|forge-packs/src/load/mod.rs:95 fn check_ast_grep(ctx: &mut Ctx<'_>) {
+audit statuses                                    |single|forge-tools/src/audit.rs:95 pub fn cut(text: &str) -> String {
+block drift                                       |single|forge-app/src/apply/mod.rs:195 fn say_drift(ctx: &Context<'_>, cs: &ChangeSet) {
+bundled packs load clean                          |single|forge-packs/src/source.rs:159 pub enum BundledChecks {
+call matcher files                                |single|forge-guard/src/behaviour.rs:94 fn inert(files: &Files, ctx: &Context<'_>) -> bool {
+candidate fields kept                             |single|forge-check/src/exec/action/code.rs:186 fn response(exec: &Exec<'_>, job: &Job<'_>, r: ActionResponse) -> Performed {
+cap message                                       |single|forge-check/src/settle.rs:210 fn count_beyond(run: &mut [Settled]) {
+capability given once per session                 |single|forge-capabilities/src/session.rs:37 pub fn given(&self) -> &BTreeSet<CapabilityId> {
+capability load logged from a guarded command     |single|forge-app/src/hook/decide/post.rs:169 pub(super) fn post_tool(ctx: &Ctx<'_>, call: &Call, ended: Ended) -> Decision {
+cargo install recipe                              |multi-|forge-launcher/src/download.rs:22 pub enum DownloadError {
+catalogue given once per turn                     |single|forge-app/src/hook/turn.rs:235 pub(crate) fn catalogues(&self) -> BTreeSet<String> {
+catalogue lines budget                            |multi-|forge-app/src/hook/budgets.rs:106 capability_chars: 8000,
+catalogue rule and name validated at load         |single|forge-packs/src/load/items/catalogue.rs:14 fn names_metavariable(rule: &serde_json::Map<String, Value>, name: &str) -> bool {
+code a pack item may reference                    |multi-|forge-packs/src/load/mod.rs:111 pub(crate) fn code_ref<K: kind::Kind>(
+code entry binding to compiled extension          |single|forge-packs/src/load/code.rs:30 pub(super) fn code_entries(layout: &Layout, packs: &BTreeMap<PackId, wire::pack::PackFile>
+collect every load issue                          |single|forge-packs/src/catalog.rs:97 pub fn load(inputs: &Inputs, inventory: &dyn Inventory) -> Result<Catalog, Issues> {
+command model fact references                     |single|forge-packs/src/load/support.rs:73 pub(crate) fn compile_commands(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<CommandId
+comments engine data                              |single|forge-packs/src/model/data.rs:44 pub struct Comments {
+commit check bypass                               |single|forge-packs/src/model/data.rs:63 pub struct HookManager {
+commit check not proposed                         |single|forge-apply/src/desired/commit.rs:64 pub(crate) fn artifact(catalog: &Catalog, actual: &Actual, hooks: &HooksDir) -> Option<Com
+commit check proposal                             |single|forge-app/src/apply/tour.rs:221 pub(super) enum Stands {
+config described per release                      |single|forge-packs/src/model/support.rs:487 pub fn at_release(&self, release: Option<&Version>) -> std::borrow::Cow<'_, Tool> {
+config-formats engine data                        |single|forge-packs/src/load/checks.rs:209 fn keys_formats(k: &wr::Keys, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) {
+conflicting plugins disabled                      |single|forge-app/src/pipeline.rs:144 fn user_plugins(claude: &Path) -> BTreeSet<String> {
+consent at apply --user                           |single|forge-app/src/apply/ask.rs:80 pub(super) fn selector_consent(ctx: &Context<'_>, flags: ApplyFlags) -> Result<(), AppErro
+consent for remove                                |single|forge-app/src/writing.rs:1 //! Writing a change set as apply and remove both do: consent for shared changes (10.7, 10
+content lint of Advice-prefixed text              |multi-|forge-packs/src/load/items.rs:216 for r in items.rules.values() {
+content of the personal file                      |single|forge-packs/src/model/project.rs:282 pub fn parse(catalog: &Catalog, shown: &str, bytes: &[u8]) -> Result<PersonalConfig, Issue
+crate users named in READMEs                      |single|forge-capabilities/README.md:28 - **forge-hooks**: with `FORGE_CAPABILITIES=off` calls nothing (05.34); else builds `Capab
+created include config deleted                    |single|forge-apply/src/edit/block.rs:168 pub(crate) fn remove(text: &str, found: &Found, created: bool) -> Option<String> {
+data entry placeholder by fact                    |single|forge-check/src/exec/files/sets.rs:240 pub(super) fn fact_data(tree: &Tree<'_>, text: &str) -> String {
+dead code allowed in product                      |single|forge-services/src/types/client.rs:75 #[allow(dead_code, reason = "held open: closing it leaves the service")] std::os::unix::ne
+decision naming no known id                       |single|forge-app/src/project.rs:186 pub(crate) fn unknown_ids(&self) -> Vec<String> {
+decisions not editable in place                   |single|forge-app/src/forge_yaml.rs:46 pub(crate) enum Recorded {
+default order of a setup                          |multi-|forge-packs/src/load/items/setup.rs:64 order: w.order.unwrap_or(0),
+desired state determinism                         |single|forge-apply/src/artifact.rs:164 pub struct Desired {
+dialect result per location                       |single|forge-tools/src/config/mod.rs:449 pub fn include_edits(
+diff exit code                                    |single|forge-app/src/status.rs:100 pub fn diff(ctx: &Context<'_>, target: Target, render: Render) -> Result<Exit, AppError> {
+diff rendering                                    |single|forge-app/src/writing.rs:25 pub(crate) fn diff_text(cs: &ChangeSet) -> String {
+digest of a trigger                               |single|forge-capabilities/src/digest.rs:27 pub const STANDARD: DigestLimits =
+directory a command runs in                       |single|forge-guard/src/line/mod.rs:219 pub fn chdir(base: &Dir, target: &Word, home: Option<&Path>) -> Dir {
+disposition order                                 |single|forge-check/src/settle.rs:144 pub fn settle(&self, runs: Vec<RunCandidates>) -> Settlement {
+duplicate bundled tool or command id              |multi-|forge-packs/src/load/support/tool.rs:30 pub(crate) fn compile_tools(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<ToolId, Tool
+duplicate relevant statement lint                 |single|forge-packs/src/load/items.rs:215 fn lint(items: &Items, ctx: &mut Ctx<'_>) {
+ecosystem id declared once                        |single|forge-packs/src/load/eco.rs:96 fn file(&mut self, f: &EcoFile, issues: &mut Issues) {
+ecosystems' type service inputs                   |single|forge-ecosystems/README.md:23 project's settings in `ConfigureInput`.
+emptied directories deleted                       |single|forge-apply/src/write.rs:100 fn prune_forge_dirs(bases: &Bases, deleted: &ArtifactPath) {
+empty forge.yaml and empty values                 |single|forge-packs/src/model/project.rs:91 fn read_value(file: &FileRef, bytes: &[u8], issues: &mut Issues) -> Option<Value> {
+entries of a catalogue                            |single|forge-app/src/catalogue.rs:52 fn scope_files(&self, catalogue: &'c Catalogue, dir: &str, also: &[String]) -> Vec<String>
+every extension declared exactly once             |single|forge-packs/src/load/code.rs:30 pub(super) fn code_entries(layout: &Layout, packs: &BTreeMap<PackId, wire::pack::PackFile>
+failed setup action rollback                      |single|forge-apply/src/setup/mod.rs:125 pub fn accept(p: &SetupProposal, bases: &Bases, runner: &dyn SetupRunner) -> Result<Vec<Ar
+failed write recorded                             |single|forge-apply/src/write.rs:34 pub enum WriteError {
+files a pack directory may hold                   |multi-|forge-packs/src/load/layout.rs:13 const RESERVED: &[&str] =
+files judged per call                             |single|forge-app/src/hook/decide/post.rs:66 fn judged(ctx: &Ctx<'_>, files: Vec<String>) -> Vec<String> {
+files of a setup directory                        |single|forge-packs/src/load/layout.rs:231 fn place_setups(
+force overwrite                                   |single|forge-app/src/apply/mod.rs:29 pub struct ApplyFlags {
+forge-check's API example                         |single|forge-check/README.md:11 let check = Check { plan, decisions, settings, tools, registry, functions: &functions, cod
+forge-services' open needs                        |single|forge-services/README.md:36 - **forge-tools**: `serve::choose` checks candidate files literally, but `typescript-nativ
+forge-tests' description of the harness           |single|forge-tests/README.md:60 - Every test runs Forge with `XDG_CACHE_HOME=<target>/forge-test-cache`. Forge's cache roo
+formatter of files Forge writes                   |single|forge-apply/src/diff/mod.rs:68 pub fn diff(desired: &Desired, actual: &Actual, record: &Record, format: &dyn Format) -> R
+git required                                      |single|forge-app/src/project.rs:55 pub fn repository(world: &World) -> Result<PathBuf, AppError> {
+grammars built into Forge                         |multi-|forge-check/src/exec/astgrep.rs:19 const LINKED: [SupportLang; 4] = [SupportLang::Python, SupportLang::Tsx, SupportLang::Type
+granularity of a tool-config rule                 |multi-|forge-packs/src/load/checks.rs:64 fn one_per_kind(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
+grep patterns rendered from a data table          |single|forge-packs/src/load/checks.rs:139 fn grep(g: &wr::Grep, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) {
+hook command and status message                   |single|forge-app/src/host/hooks.rs:139 fn spinner(hook: &str) -> Option<&'static str> {
+hook exit status                                  |multi-|forge-app/src/host/wire.rs:49 pub struct Emitted {
+hook input parsing                                |single|forge-app/src/hook/mod.rs:84 pub fn run(ctx: Context<'_>, level: Level, event: &str, stdin: &[u8]) -> Emitted {
+ignore setup action                               |single|forge-apply/src/setup/propose.rs:111 fn ignore_files(&self, e: &IgnoreEdit) -> Vec<String> {
+include detection by the dialect                  |single|forge-tools/src/config/mod.rs:185 pub fn relative(from: &str, target: &str, dot: bool) -> String {
+include drift                                     |single|forge-apply/src/change.rs:147 pub enum Drift {
+include line and created config                   |multi-|forge-tools/src/config/mod.rs:113 pub fn configured(spec: &Tool, root: &Path, dir: &str) -> bool {
+include setup the dialect cannot make             |single|forge-apply/src/change.rs:242 pub enum Notice {
+inherited reach                                   |single|forge-app/src/catalogue.rs:81 pub(crate) fn listing(
+installed-instead note                            |single|forge-launcher/src/note.rs:18 pub enum LauncherNote {
+installs read from records                        |single|forge-check/src/exec/records.rs:145 fn installs(asks: &Asks<'_>, rec: &Record, at: usize, i: &Installs) -> Vec<(u32, String)> 
+internals path matching                           |single|forge-app/src/hook/decide/pre.rs:41 fn absolute(ctx: &Ctx<'_>, written: &str, home: Option<&Path>) -> PathBuf {
+invalid forge.yaml                                |single|forge-app/src/project.rs:103 fn refused(issues: &forge_packs::Issues) -> AppError {
+invalid regex or version range rejected           |single|forge-packs/src/model/tool_reader.rs:23 pub(crate) fn pattern<'de, D: Deserializer<'de>>(d: D) -> Result<Pattern, D::Error> {
+keys enforcement formats                          |single|forge-packs/src/model/keys.rs:1 //! A `keys` enforcement (spec 04.49–04.55, 04.128): the configuration files it reads and 
+kinds of form and reader references               |single|forge-packs/src/load/eco.rs:393 fn lock(l: &w::Lock, f: &EcoFile, p: String, ctx: &mut Ctx<'_>) -> Option<Ranked<Lock>> {
+launch candidates                                 |single|forge-services/src/types/config.rs:122 fn language(
+launched binary never relaunches                  |single|forge-launcher/src/lib.rs:1 //! The version launcher (spec 12 "The version launcher"): before any command, the binary 
+launcher execs the pinned binary                  |single|forge-launcher/src/lib.rs:205 pub fn perform(world: &World, decision: Decision, args: &[OsString]) -> Outcome {
+launcher's install location                       |single|forge-launcher/README.md:15 are checksum-verified against `SHA256SUMS` and installed under `bin/.forge-<version>.lock`
+loading answer of a question                      |single|forge-services/src/types/client.rs:48 pub fn note(&self) -> Note {
+lock pins the running version                     |single|forge-launcher/src/pin.rs:51 pub enum LockState {
+machine changes need no consent                   |multi-|forge-apply/src/diff/mod.rs:131 fn consent_for(&self, audience: Audience) -> Consent {
+matchers generated from tool kinds                |single|forge-app/src/host/hooks.rs:1 //! The hook entries Forge registers (spec 09 Formats, "Hook entries") and the hook wrappe
+merging of data files                             |single|forge-packs/src/load/data.rs:24 pub(super) fn read_data(layout: &Layout, ctx: &mut Ctx<'_>) -> (DataSet, DataFiles) {
+message of a grep finding                         |single|forge-check/src/exec/pattern.rs:110 pub(crate) fn message(c: &Compiled, caps: &Captures<'_, str>, description: &str) -> String
+mirrored pack nesting rejected                    |single|forge-packs/src/load/mod.rs:325 fn check_host_pairs(layout: &Layout, issues: &mut Issues) {
+module map of a crate                             |single|forge-app/README.md:135 (`NeedsTypeService`): it asks no service yet.
+name of a catalogue and use resolution            |single|forge-packs/src/load/found.rs:67 pub(super) fn check_id_collisions(layout: &Layout, items: [&Vec<Found>; 5], issues: &mut I
+nested command lines                              |single|forge-guard/src/line/walk/run.rs:105 fn runs(&self, words: &[Word], e: usize, input: Option<&str>, stage: Option<Stage>) -> Vec
+new disclosure asks consent again                 |single|forge-capabilities/src/config.rs:105 pub fn disclosure(&self) -> String {
+new rules listed not asked                        |single|forge-app/src/apply/ask.rs:119 pub(super) fn review_new_rules(
+next step never sent to the agent                 |single|forge-core/src/output.rs:255 pub struct NextStep {
+no asking without terminal                        |single|forge-app/src/apply/mod.rs:1 //! `forge apply` (chapter 10, 05.66–05.90, 07.25–07.28, 12.40): decisions asked, the chan
+no exit 3 or 4                                    |single|forge-app/src/exit.rs:11 pub enum Exit {
+non-reserved subdirectory without pack.yaml       |single|forge-packs/src/load/layout/tree.rs:105 fn place_file(&mut self, path: &str, file: &TreeFile) {
+norm update for a newly active pack               |single|forge-app/src/hook/cache.rs:125 pub(crate) struct SessionPlan {
+not-applicable in the full report                 |single|forge-check/src/run/finish.rs:146 fn not_applicable(records: &[RuleRunRecord]) -> BTreeSet<RuleId> {
+not-enforced rules told to the agent              |single|forge-app/src/hook/decide/post.rs:130 fn not_enforced(told: &BTreeMap<String, String>, run: &RunSummary) -> (Option<String>, Opt
+one drift computation                             |single|forge-app/src/pipeline.rs:158 pub(crate) struct Prepared {
+one grep enforcement per rule and its pattern fiel|single|forge-packs/src/load/checks.rs:64 fn one_per_kind(w: &wr::RuleFile, file: &FileRef, ctx: &mut Ctx<'_>) {
+one loader for bundled and project packs          |single|forge-packs/build.rs:1 //! Embeds the repository's `packs/` directory into the binary as a table of files (spec 0
+one report model                                  |single|forge-app/src/report/mod.rs:376 pub struct Report(pub Vec<Section>);
+one selector call per trigger                     |single|forge-capabilities/src/selector.rs:56 pub struct SelectorCall {
+open document texts                               |single|forge-services/src/types/service/docs.rs:1 //! The documents relayed clients have open (06.136): one text per document, open while an
+open setup in a unit                              |single|forge-apply/src/setup/propose.rs:298 fn proposals(by: &Proposer<'_, '_, '_>, actual: &Actual, only: Option<&SetupId>) -> (Vec<S
+operation call naming an unknown operation        |single|forge-tools/src/ops.rs:419 pub fn bind(
+operation call with too few arguments             |single|forge-packs/src/load/support/tool.rs:43 fn check_providers(read: &[ReadTool], ctx: &mut Ctx<'_>) {
+option word-taking                                |single|forge-packs/src/model/command.rs:134 pub fn takes_value(self) -> bool {
+order of PreToolUse decisions                     |single|forge-app/src/hook/decide/mod.rs:42 fn guard(&self, call: &ToolCall<'_>, counts: &dyn BehaviourCounts, now: Moment) -> Result<
+order of entries in reach                         |single|forge-app/src/catalogue.rs:81 pub(crate) fn listing(
+order of norm updates                             |single|forge-app/src/hook/decide/stop.rs:10 pub(super) fn stop(ctx: &Ctx<'_>, continuing: Continuing) -> Decision {
+os notes of a policy                              |single|forge-app/src/pipeline.rs:116 pub(crate) fn os_notes(plan: &Plan<'_, '_>) -> Vec<Note> {
+overridden entry left as set                      |single|forge-app/src/apply/mod.rs:195 fn say_drift(ctx: &Context<'_>, cs: &ChangeSet) {
+owned keys layering                               |single|forge-app/src/pack/judge.rs:62 fn tool_configs(loaded: &Loaded<'_>, rule: &RuleId, world: &World) -> Result<Files, String
+owner and id of a project rule                    |single|forge-packs/src/load/found.rs:51 fn layer_owner(id: &str, layout: &Layout, file: &FileRef, issues: &mut Issues) -> Option<O
+pack id colliding with an item id                 |single|forge-packs/src/load/found.rs:67 pub(super) fn check_id_collisions(layout: &Layout, items: [&Vec<Found>; 5], issues: &mut I
+pack placement of a tool file                     |single|forge-packs/src/load/layout.rs:153 fn tools_in_their_packs(layout: &mut Layout, issues: &mut Issues) {
+pack test JSON output                             |multi-|forge-app/src/pack/test.rs:47 pub fn test(ctx: &Context<'_>, ids: &[String], json: bool) -> Result<Exit, AppError> {
+pack test text output and exit                    |single|forge-app/src/pack/test.rs:107 struct Tally {
+pack validate exit and output                     |single|forge-app/src/pack/mod.rs:46 pub fn validate(ctx: &Context<'_>, dir: Option<&Path>, json: bool) -> Result<Exit, AppErro
+package name comparison                           |single|forge-model/src/ports.rs:250 fn normalise(&self, names: &CodeRef<kind::Names>, name: &str) -> String;
+packs loaded per command                          |single|forge-packs/build.rs:1 //! Embeds the repository's `packs/` directory into the binary as a table of files (spec 0
+pair report forms and placeholders                |single|forge-check/src/exec/files/pair.rs:15 pub(super) fn pair(tree: &Tree<'_>, p: &Pair, says: &str) -> Result<Vec<Said>, String> {
+permission request answer                         |single|forge-app/src/hook/decide/agents.rs:145 pub(super) fn permission(ctx: &Ctx<'_>, call: &Call) -> Decision {
+personal directory git-ignored                    |single|forge-apply/src/desired/tools.rs:229 pub(crate) fn artifacts<'s>(
+personal layer kept while needed                  |single|forge-apply/src/desired/tools.rs:210 fn personal_layers(
+personal rule entries                             |single|forge-apply/src/desired/mod.rs:206 fn target_of(&self, binds: Binds) -> Option<(ArtifactPath, Audience)> {
+pinned tool with a different copy on PATH         |single|forge-tools/src/resolve.rs:561 fn pin_search(&self, spec: &Tool, pin: &Provision, pin_missing: &mut Option<Unavailable>) 
+pins recorded in the lock                         |single|forge-tools/src/provision.rs:1 //! Provisioning (spec 06.84–06.103): Forge's pinned releases installed into the tool cach
+plugin entry removed                              |single|forge-apply/src/desired/mod.rs:325 fn servers(&mut self) -> Result<(), PathError> {
+policy test case forms                            |single|forge-app/src/pack/policy.rs:86 fn calls_of(case: &PolicyCase) -> (Vec<CaseCall>, BTreeMap<String, String>) {
+precedence of policy decisions                    |single|forge-guard/src/answer.rs:95 pub fn precedence(verdicts: impl IntoIterator<Item = Verdict>) -> Answer {
+presence check                                    |single|forge-check/src/exec/keys/ops/requirements.rs:127 pub(crate) fn presence(a: &Assertion<'_>, required: bool, doc: &Value, l: &Loaded) -> Vec<
+probe of a found environment                      |single|forge-app/src/wiring.rs:144 pub(crate) fn of(
+program name in help and version                  |single|forge-cli/src/main.rs:40 fn program(args: &[OsString]) -> String {
+project children of a bundled pack                |single|forge-packs/src/load/layout/tree.rs:20 fn is_graft(&self, dir: &str) -> bool {
+project command outside git                       |single|forge-app/src/project.rs:55 pub fn repository(world: &World) -> Result<PathBuf, AppError> {
+project data key override                         |single|forge-packs/src/load/data.rs:24 pub(super) fn read_data(layout: &Layout, ctx: &mut Ctx<'_>) -> (DataSet, DataFiles) {
+project key replacing Forge's layer               |single|forge-tools/src/config/mod.rs:560 pub fn replaced_keys(spec: &Tool, found: &FoundConfig, text: &str) -> Vec<String> {
+project override of tools, roles and command model|multi-|forge-packs/src/load/found.rs:40 fn winner(prev: Option<Found>, found: Found, kind: ItemKind, issues: &mut Issues) -> Found
+project pack colliding with a bundled pack id     |single|forge-packs/src/load/layout/tree.rs:46 pub(super) fn read_packs(
+project rule naming no pack                       |single|forge-packs/src/load/found.rs:51 fn layer_owner(id: &str, layout: &Layout, file: &FileRef, issues: &mut Issues) -> Option<O
+relayed client initialize                         |single|forge-services/src/types/service/relay.rs:1 //! LSP clients relayed to a slot's server (06.133–06.137): an editor's or an MCP server's
+relayed requests and notifications                |single|forge-sdk/src/types.rs:464 pub struct JsonRpc {
+relayed server restart                            |single|forge-services/src/types/service/relay.rs:148 pub(super) fn relay_restarted(&mut self, slot: &str) {
+remove dry-run                                    |single|forge-app/src/remove.rs:19 pub struct RemoveFlags {
+remove per level                                  |single|forge-app/src/remove.rs:1 //! `forge remove` (10.57–10.68): the change set of the empty desired state, read from the
+remove without shared record                      |single|forge-app/src/remove.rs:75 pub fn remove(ctx: &Context<'_>, flags: RemoveFlags) -> Result<Exit, AppError> {
+replacement of unknown or other-kind item         |single|forge-packs/src/load/items.rs:178 fn check_replaces(list: Vec<Replaces>, items: &Items, ctx: &mut Ctx<'_>) {
+repository found by the launcher                  |single|forge-launcher/src/lib.rs:70 pub fn read(world: &World, args: &[OsString]) -> Situation {
+requirement of an add action                      |single|forge-apply/src/setup/mod.rs:37 fn tool_package(&self, ecosystem: &EcosystemId, tool: &ToolId) -> Option<DevPackage>;
+resolution of a code reference                    |single|forge-packs/src/load/mod.rs:111 pub(crate) fn code_ref<K: kind::Kind>(
+result of a ran rule run                          |single|forge-model/src/files.rs:19 pub fn is_forges_own(path: &str) -> bool {
+review question of a policy                       |single|forge-packs/src/load/items/policy.rs:16 pub(super) fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, ctx: &mut Ctx<'_>) -> Optio
+reviewer answer validation                        |single|forge-app/src/hook/decide/agents.rs:38 fn answer(ctx: &Ctx<'_>, review: &Review, text: &str, how: Reply) -> Decision {
+reviewer hand-back                                |single|forge-app/src/hook/decide/agents.rs:38 fn answer(ctx: &Ctx<'_>, review: &Review, text: &str, how: Reply) -> Decision {
+rewrites kept                                     |single|forge-check/src/run/steps.rs:27 pub(super) fn steps(
+rewrites restored with a finding                  |single|forge-check/src/exec/action.rs:215 pub(crate) fn command_line(unit: &str, line: &str) -> String {
+row selection of a data table                     |single|forge-packs/src/model/grep.rs:69 pub fn selects(rows: &IndexMap<String, RowTest>, fields: &Value) -> bool {
+rule enforced by its tool                         |single|forge-app/src/report/sources/rules.rs:86 fn enforcement(&self, r: &PlannedRule<'c>, i: usize, e: &Enforcement) -> EnforcementLine {
+rules counted as checked                          |single|forge-check/src/outcome.rs:114 pub fn counts_as_checked(&self) -> bool {
+rules listed under a pack in the tour             |single|forge-app/src/apply/ask.rs:119 pub(super) fn review_new_rules(
+sandbox value from extension                      |single|forge-app/src/wiring.rs:53 pub(crate) struct RegistrySandbox<'a> {
+sections as text and JSON                         |single|forge-app/src/report/mod.rs:1 //! The one report model behind `forge status`, `forge explain` and `forge diff` (11.17–11
+selector asked only with consent and key          |single|forge-capabilities/src/store.rs:50 pub enum OffReason {
+selector configuration override                   |single|forge-capabilities/src/config.rs:67 pub fn load(file: Option<&Path>) -> Result<SelectorConfig, ConfigError> {
+self update keeps pins                            |single|forge-app/src/self_update.rs:1 //! `forge self update [--version <v>]` (12.36–12.39): replaces the installed binary with 
+self update up to date                            |single|forge-app/src/self_update.rs:52 pub fn self_update(ctx: &Context<'_>, version: Option<&str>) -> Result<Exit, AppError> {
+served operation at the base                      |single|forge-check/src/run/base.rs:153 fn rerun_at_base(
+server notes                                      |single|forge-services/src/lifecycle.rs:116 fn note(&mut self, note: Note);
+server project files and runtime                  |single|forge-app/src/servers.rs:288 pub(crate) fn mcp_servers(&self, specs: &ToolSpecs) -> Vec<Server> {
+settings edited in place                          |single|forge-apply/src/diff/mod.rs:23 pub enum DiffError {
+settings entry array or scalar                    |single|forge-core/src/json_edit.rs:170 pub fn append(&mut self, key: &[String], item: &Value) -> Result<(), JsonEditError> {
+settings file of shared entries                   |single|forge-apply/src/desired/mod.rs:189 fn shared_target(&self) -> (ArtifactPath, Audience) {
+settings never switch codes on                    |single|forge-packs/src/load/checks.rs:178 fn tool_settings(t: &wr::ToolEnforcement, p: &str, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
+setup decisions                                   |single|forge-model/src/decisions.rs:78 pub fn proposes(&self) -> bool {
+setup edit applied before keys assert             |single|forge-apply/src/setup/mod.rs:189 pub fn advice(&self) -> String {
+setup files in to-commit line                     |single|forge-apply/src/setup/mod.rs:86 pub fn files(&self) -> Vec<&ArtifactPath> {
+setup without terminal or --yes                   |single|forge-app/src/apply/round.rs:47 fn setup(
+severity of a read finding                        |single|forge-tools/src/read/lines.rs:62 pub fn read_items(
+severity of findings of advice and error rules    |single|forge-check/src/exec/mod.rs:370 pub(crate) fn rule_severity(rule: &Rule) -> Severity {
+shared namespace of rules and policies            |single|forge-packs/src/load/found.rs:67 pub(super) fn check_id_collisions(layout: &Layout, items: [&Vec<Found>; 5], issues: &mut I
+size budget of capabilities at a trigger          |single|forge-capabilities/src/deliver.rs:58 pub fn notes(&self) -> Vec<Note> {
+stale norms file deleted                          |single|forge-apply/src/desired/norms.rs:1 //! Norms files (spec 05.3–05.9): one file per active pack for the norms holding in all of
+status of capabilities                            |single|forge-capabilities/src/log.rs:60 pub struct Counts {
+status of catalogues                              |single|forge-app/src/catalogue.rs:99 pub(crate) fn count(&self, catalogue: &'c Catalogue, read: Read<'_>) -> Result<usize, Stri
+status of open setups                             |single|forge-app/src/report/sources/machine.rs:112 pub(super) fn setups(&self) -> SetupsSection {
+status of roles                                   |single|forge-model/src/roles.rs:28 pub enum PatternSource {
+status of taken items                             |single|forge-app/src/report/sources/mod.rs:146 fn decided(&self) -> Vec<(Decidable, &Binding)> {
+status renders every section                      |single|forge-app/src/status.rs:90 pub fn status(ctx: &Context<'_>, target: Target, render: Render) -> Result<Exit, AppError>
+statusLine setting never written                  |single|forge-app/src/hook/statusline.rs:1 //! `forge statusline` (11.43, 11.44): the person's status line segment, from the session 
+stderr line prefix                                |single|forge-app/src/port.rs:23 fn tell(&self, line: &str);
+strict YAML subset                                |single|forge-packs/src/wire/mod.rs:229 fn parse(bytes: &[u8]) -> Result<Value, Vec<String>> {
+stuck changes stop apply                          |single|forge-app/src/writing.rs:76 pub(crate) fn write_changes(
+stuck changes stop remove                         |single|forge-app/src/remove.rs:75 pub fn remove(ctx: &Context<'_>, flags: RemoveFlags) -> Result<Exit, AppError> {
+syntax error fallback                             |single|forge-guard/src/line/mod.rs:202 pub fn parse(text: &str, models: &CommandModels, start: &Start) -> Line {
+table validation and content hash                 |single|forge-packs/src/load/checks.rs:139 fn grep(g: &wr::Grep, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) {
+tests required of a policy                        |single|forge-packs/src/load/items/policy.rs:16 pub(super) fn policy(id: RuleId, f: &Found, w: wp::PolicyFile, ctx: &mut Ctx<'_>) -> Optio
+tests required of a rule                          |multi-|forge-packs/src/load/checks.rs:337 fn tests(w: &wr::RuleFile, s: &Subject<'_>, ctx: &mut Ctx<'_>) {
+tool configured where it runs                     |single|forge-tools/src/config/mod.rs:113 pub fn configured(spec: &Tool, root: &Path, dir: &str) -> bool {
+tour answers recorded                             |single|forge-app/src/forge_yaml.rs:54 fn edit(text: Option<&str>, entries: &[Entry]) -> Result<String, Vec<String>> {
+transcript records left out of the digest         |single|forge-app/src/host/transcript.rs:35 const SKIPPED_RECORDS: &[&str] = &["isSidechain", "isMeta", "isCompactSummary"];
+two program names                                 |single|forge-core/src/lib.rs:41 pub fn is_forge(name: &str) -> bool {
+type check never starts the service               |single|forge-app/src/hook/decide/mod.rs:78 fn type_errors(&self, files: &[String], base: Option<&TurnBase>) -> TypeAnswer;
+type environment change restarts servers          |single|forge-app/src/servers.rs:158 pub(crate) fn types(&self, table: &mut ToolTable, unit: &str) -> Result<TypesConfig, Servi
+type question of a pattern match                  |single|forge-packs/src/load/checks.rs:128 fn ast_grep(a: &wr::AstGrep, p: &str, file: &FileRef, ctx: &mut Ctx<'_>) {
+type service instances per folder                 |single|forge-services/src/types/config.rs:286 pub fn instance(&self, slot: &str) -> Option<TypesConfig> {
+type service registration at SessionStart         |single|forge-app/src/hook/runtime/types.rs:91 fn start(live: &Live<'_>, service: &Service, session: &str) -> Option<Note> {
+type service stops with last session              |single|forge-services/src/types/client.rs:156 pub fn hold(&self, session: &str) -> Result<Held, TypesError> {
+type service told of changes at turn open         |single|forge-app/src/hook/decide/mod.rs:289 pub(crate) enum TypesEffect {
+type service wire format                          |single|forge-services/src/types/mod.rs:111 pub enum Failure {
+unavailable tool never a finding                  |single|forge-check/src/run/finish.rs:19 pub(super) fn finish(
+uniqueness of code names                          |single|forge-packs/src/load/code.rs:48 fn declare(pack: &PackId, file: &FileRef, pointer: String, e: &wire::pack::CodeEntry, ctx:
+uniqueness of role, tool and command model ids    |single|forge-packs/src/load/found.rs:40 fn winner(prev: Option<Found>, found: Found, kind: ItemKind, issues: &mut Issues) -> Found
+unknown reference rejected                        |single|forge-packs/src/load/eco.rs:149 fn see_signals(files: &[EcoFile], facts: &mut BTreeMap<FactName, FactSeen>, ctx: &mut Ctx<
+unused or ill-shaped data name                    |single|forge-packs/src/load/mod.rs:162 pub(crate) fn data_name(&mut self, s: &str, file: &FileRef, pointer: String) -> Option<Dat
+unwanted recorded entry removed                   |single|forge-core/src/json_edit.rs:237 fn prune(&mut self, segs: &[String]) -> Result<(), JsonEditError> {
+use prints a catalogue listing                    |single|forge-app/src/catalogue.rs:165 pub(crate) fn use_text(cat: &ActiveCatalogue<'_>, entries: &[Entry]) -> String {
+user and settings-local exclusive                 |single|forge-app/src/project.rs:28 pub enum Target {
+user level apply                                  |single|forge-model/src/activation.rs:120 fn decide(&self, pack: &'c Pack) -> PackState<'c> {
+valid id segment                                  |single|forge-packs/src/load/layout/tree.rs:77 fn pack_dirs(files: &BTreeMap<String, TreeFile>, issues: &mut Issues) -> BTreeMap<String, 
+verdict recorded and review closing               |single|forge-app/src/hook/decide/agents.rs:130 pub(super) fn subagent_stop(ctx: &Ctx<'_>, text: &str) -> Decision {
+waiting for code answers                          |single|forge-services/src/types/service/connections.rs:225 fn answer(
+warning never stops a command                     |single|forge-packs/src/load/items.rs:215 fn lint(items: &Items, ctx: &mut Ctx<'_>) {
+ways an environment is found                      |single|forge-app/src/environments.rs:172 fn first(&self, unit: UnitId, ways: &[Way], takes: impl Fn(&Path) -> bool) -> (Option<Path
+where JSON schemas are generated                  |multi-|forge-packs/src/schemas.rs:1 //! The JSON Schemas of every file kind (02.50), generated from the wire types the loader 
+where a command prints its notes                  |single|forge-cli/src/main.rs:93 fn run_in(world: &World, args: &[OsString]) -> u8 {
+where enforcement without type answers            |single|forge-check/src/exec/astgrep.rs:136 fn typed(
+who starts the type service                       |single|forge-app/src/servers.rs:110 pub(crate) fn ensure_types(&self, units: &[String], holder: Option<&str>) -> (Vec<Note>, O

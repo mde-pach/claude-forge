@@ -1,0 +1,1007 @@
+1	.forge directories that are Forge's outputs [3]	crates/forge-app/src/hook/cache.rs:26|'tools','personal' literals; forge-apply owns where those outputs go
+2	.forge directories that are plan inputs [1]	crates/forge-app/src/hook/cache.rs:26|Which `.forge/` subdirectories are inputs is answered twice, different
+3	a call's snapshot as the store keeps it [1]	mod.rs:52 bash|Live::bash (runtime/mod.rs:355) -> store.bash; callers post.rs:36, 277
+4	a call's snapshot record [2]	crates/forge-app/src/hook/store.rs:36|
+5	a change as a unit reads it [3]	crates/forge-sdk/src/action.rs:170:|A changed path outside the unit is kept repository-relative inside a u
+6	A commit run judges the staged content: unstaged edits of tracked files are saved as a patch, the files get their index [1]	None|module, 60 lines (c14 module map)
+7	A copy of the base tree, where an action runs again to tell what the change caused from what was already there [1]	None|module, 225 lines (c14 module map)
+8	a file as observed [6]	crates/forge-model/src/memory.rs:62|same name as eval::Seen (NAME); #[serde(default)] lines on a FORGE_VER
+9	a file opened for appending with its directory made [3]	crates/forge-services/src/server.rs:125|create_dir_all error dropped, open error to None
+10	a file's bytes or none when absent [3]	crates/forge-app/src/project.rs:252|same NotFound->None match elsewhere
+11	a file's modification time since the epoch [2]	crates/forge-app/src/hook/runtime/effects.rs:100 modified|symlink_metadata vs metadata
+12	a file's observation state in this process [2]	crates/forge-model/src/memory.rs:89|doc lists 'none' but there are two variants
+13	a held start lock [1]	crates/forge-services/src/lock.rs:13|
+14	a pack's norms in the session plan [2]	crates/forge-app/src/hook/cache.rs:162|
+15	a path taken into the change [2]	forge-check Ground::change (crates/forge-check/src/change.rs:364)|
+16	a repository path as a unit's code sees it [2]	crates/forge-sdk/src/action.rs:171:|Change::in_unit's rel closure and forge-check UnitData::relative decid
+17	a rewritten path taken into the change [4]	crates/forge-check/src/change.rs:121|re-does existing/added bookkeeping of Ground::change; any read error (
+18	a server's supervision record [4]	crates/forge-services/src/start.rs:59|unreadable record silently = never started
+19	absolute path of a path a call names [8]	crates/forge-app/src/hook/decide/events.rs:169|no ~/$HOME expansion here, pre::absolute expands: two answers for '~/x
+20	absolute path of a path a call names (from cwd, ~ and $HOME expanded) [1]	crates/forge-guard/src/context.rs:74|forge-app pre.rs:41 is the identical function; events.rs:169 omits ~; 
+21	absolute path of a unit-relative path [2]	crates/forge-check/src/exec/files.rs:67|
+22	absolute path of an artifact path [2]	crates/forge-apply/src/place.rs:182|
+23	access of a tool cache layer [2]	crates/forge-core/src/world/home.rs:73|
+24	action request scratch directory [1]	crates/forge-check/src/exec/action/code.rs:146|
+25	activation kept with what finding read [1]	crates/forge-app/src/activate.rs:77|activation.json; same kept-per-plan shape as Launches (launch.json)
+26	active policy or test-edit rule in the session plan [2]	crates/forge-app/src/hook/cache.rs:57|id as String, re-parsed later
+27	added line range alias [2]	crates/forge-check/src/change.rs:105|
+28	added lines against a formatted base copy [2]	crates/forge-check/src/run/added.rs:1|08.13: no test pins that a line counts as added only when added agains
+29	added lines of a change [1]	crates/forge-check/src/change.rs:105|forge-check has a pub alias Lines = LineRange (added lines) and a pub(
+30	added lines of a change against formatted base copies [2]	crates/forge-check/src/run/added.rs:16|08.13 owner; delegates to change::added_lines/intersect and exec::filt
+31	added lines of a changed file [1]	s27.jsonl:608 08.12: []|
+32	added lines of a file [1]	crates/forge-extensions/src/support/mod.rs:158|
+33	added lines of a text against its base [2]	crates/forge-check/src/change.rs:396|
+34	added lines of one file against its formatted base copy [2]	crates/forge-check/src/run/added.rs:23|read errors of base copy or file -> None silently (documented as plain
+35	address of a server socket [3]	crates/forge-services/src/socket.rs:22|16-hex sha256 of a path computed exactly as RepoId::of_physical_path
+36	advice shown this turn [2]	crates/forge-app/src/hook/turn.rs:204|
+37	an earlier layout's entry at a PATH directory [1]	crates/forge-tests/tests/forge/s06_tools/provisioning.rs:336|
+38	ancestors of a path [1]	crates/forge-check/src/exec/files/forbidden.rs:161|shallowest first, without '' and the path itself; relpath::ancestors i
+39	ancestors of a path / nearest directory holding a file [2]	crates/forge-check/src/exec/files/forbidden.rs:161:|Four hand-written walks up the directory tree; forge-core has relpath:
+40	answer kept per session plan [2]	crates/forge-app/src/activate.rs:109:|activation.json and launch.json: two hand-rolled 'kept while the plan 
+41	answer kept under a key [3]	crates/forge-tools/src/versions.rs:107|
+42	answer kept under a key in the version cache [2]	forge-tools VersionCache::answer / keep (crates/forge-tools/src/versions.rs:107, :118)|
+43	answer kept under a key stored [1]	crates/forge-tools/src/versions.rs:118|ENTRIES 200 const
+44	append to the capability log [1]	crates/forge-capabilities/src/log.rs:82|private file mode 0o600 re-declared (also store.rs, forge-app hook/sto
+45	area of a file outside the repository [1]	crates/forge-app/src/hook/runtime/mod.rs:404|
+46	artifact path from its recorded form [2]	crates/forge-apply/src/place.rs:92|
+47	artifact path of a record entry [2]	crates/forge-apply/src/record.rs:249|
+48	artifact path shown [2]	crates/forge-apply/src/place.rs:104|
+49	artifact path under Claude Code's directory [2]	crates/forge-apply/src/place.rs:190|
+50	artifact path under the base [2]	crates/forge-apply/src/place.rs:58|
+51	atomic replacement of a file [1]	crates/forge-model/src/ports.rs:108|MemoryFile::keep re-implements write-aside-then-rename (temp name .mem
+52	atomic write of a file [6]	crates/forge-core/src/fs.rs:29|Mode::Keep over write_atomic_mode
+53	atomic write of a state file [3]	crates/forge-model/src/ports.rs:108|aside+rename re-implemented with std::process::id(); every error dropp
+54	attribution of files findings [1]	s27.jsonl:236 04.66: []|
+55	attribution of whole-project findings [1]	s27.jsonl:494 06.83: []|
+56	base comparison of keyed candidates (06.83) [1]	crates/forge-check/src/exec/action/check.rs:157|delegates matching to drop_seen
+57	base comparison one for one by key [1]	crates/forge-check/src/exec/mod.rs:413|
+58	base copies of one type check [2]	crates/forge-app/src/hook/runtime/types.rs:142|
+59	base copies removed after a check [2]	crates/forge-app/src/hook/runtime/types.rs:147|cleanup errors ignored (fine)
+60	base copy of a changed file [1]	s27.jsonl:607 08.11: []|
+61	base copy of a path [2]	crates/forge-app/src/hook/turn.rs:63|
+62	base copy of a path in a change [3]	crates/forge-check/src/change.rs:108|re-computes base_copies.join(path.trim_start_matches('/')) that Change
+63	base copy path of a changed path [5]	crates/forge-sdk/src/action.rs:154:|Engine functions re-decide the base copy path without trimming a leadi
+64	base copy written for a check [2]	crates/forge-app/src/hook/runtime/types.rs:157|write failure -> no base: every error then counts as new
+65	base directory of a level [2]	crates/forge-apply/src/place.rs:177|
+66	base of a turn-end change [1]	crates/forge-check/src/change.rs:77|Option<TurnStart> where None means 'every uncommitted change': a base 
+67	base run attribution [1]	s27.jsonl:639 08.43: []|
+68	base texts of a change's files [1]	crates/forge-check/src/run/base.rs:213|
+69	base tree copy [5]	crates/forge-check/src/base_tree.rs:149|Result<_, String>; `let _ = remove_dir_all(dest)`
+70	base tree ignored-files copy limit [1]	crates/forge-check/src/base_tree.rs:23 COPY_LIMIT_BYTES|priv const
+71	base tree made once per run [1]	crates/forge-check/src/run/base.rs:284|OnceCell<Result<BaseTree,String>>: String error (DR7); base_tree spell
+72	base tree written for a rerun [2]	forge-check base_tree::Ground::build (crates/forge-check/src/base_tree.rs:149)|
+73	base view of a call [2]	crates/forge-extensions/src/support/mod.rs:196|
+74	Bash snapshot budget [1]	s27.jsonl:718 09.53: []|
+75	Bash snapshot forgotten [2]	crates/forge-app/src/hook/store.rs:363|remove errors ignored
+76	Bash snapshot record file [2]	crates/forge-app/src/hook/store.rs:311|
+77	Bash snapshot record port [2]	crates/forge-app/src/hook/runtime/mod.rs:355|
+78	Bash snapshot record read [2]	crates/forge-app/src/hook/store.rs:316|
+79	Bash snapshot record written [2]	crates/forge-app/src/hook/store.rs:321|
+80	Bash snapshot tree port [2]	crates/forge-app/src/hook/runtime/mod.rs:280|Fresh turned back into a bool for BashTrees::tree
+81	Bash snapshot trees of the session [2]	crates/forge-app/src/hook/runtime/mod.rs:102|
+82	Bash snapshots directory [1]	crates/forge-app/src/hook/store.rs:177|
+83	Bash snapshots of a session [2]	crates/forge-app/src/hook/snapshot.rs:164|
+84	behaviour counts per agent [2]	crates/forge-app/src/hook/store.rs:67|same name as the forge_guard::BehaviourCounts trait
+85	behaviour state recorded [2]	crates/forge-app/src/hook/store.rs:287|
+86	binary file skipped by grep [1]	s27.jsonl:199 04.31: []|
+87	blob ids of working tree files [2]	crates/forge-core/src/world/git.rs:276|
+88	block count reset [1]	s27.jsonl:734 09.69: []|
+89	blocked stop keeps the turn [1]	s27.jsonl:741 09.76: []|
+90	branch base enforcement in turn-end and commit [1]	s27.jsonl:611 08.15: []|
+91	branch base fallback [1]	s27.jsonl:614 08.18: []|
+92	branch base finding outside the run's change [1]	s27.jsonl:613 08.17: []|
+93	branch base forbids fix [1]	s27.jsonl:246 04.77: []|
+94	build dist env reachable by wildcards [1]	s27.jsonl:115 03.17: []|
+95	byte replacement in a buffer [2]	crates/forge-core/src/fs.rs:80|
+96	bytes and identity of checkout and state files [2]	crates/forge-model/src/ports.rs:51:|Layer-2 forge-model ('Pure: facts in, plan out') implements real I/O: 
+97	bytes of a checkout file [3]	crates/forge-model/src/ports.rs:52|std::fs read in layer-2 forge-model (ARCHITECTURE: pure)
+98	bytes of a file, none when absent [2]	forge-app project::read_optional (crates/forge-app/src/project.rs:252)|
+99	bytes of a local file [2]	crates/forge-model/src/ports.rs:177|std::fs read in forge-model
+100	bytes of a repository file [1]	ports.rs:29 read|ReadFile impls WorkTree (ports.rs:51), NoFiles (facts.rs:78), test Fil
+101	cache and state roots [2]	crates/forge-core/src/world/home.rs:100|
+102	cache and state roots normalised [2]	crates/forge-core/src/world/home.rs:132|
+103	cache and state roots of the environment [2]	crates/forge-core/src/world/home.rs:111|only World::new calls it; environments.rs decides another per-user con
+104	cache key header [1]	|
+105	cache root [4]	crates/forge-core/src/world/home.rs:147|no product caller
+106	cached Forge release path [1]	crates/forge-tests/src/release.rs:64|<cache>/bin/forge-<version> restated
+107	capability log [2]	crates/forge-capabilities/src/log.rs:71|
+108	capability log decision line [1]	s27.jsonl:342 05.48: []|
+109	capability log of a repository [3]	crates/forge-core/src/world/home.rs:269|
+110	capability log path [1]	crates/forge-tests/src/state.rs:55|pub, used only by capability_log
+111	capability log text [2]	crates/forge-tests/src/state.rs:60|absent or unreadable gives empty
+112	capability memory replaced [2]	crates/forge-app/src/hook/store.rs:282|
+113	case files written under a directory [1]	crates/forge-app/src/pack/files.rs:9|skips files already holding the text
+114	case head commit [3]	crates/forge-app/src/pack/judge.rs:50|commit identity forge/forge@localhost inline
+115	case head committed and change written [2]	crates/forge-app/src/pack/judge.rs:107|
+116	case packages installed once per manifest set [2]	crates/forge-app/src/pack/install.rs:133:|The marker's existence alone means 'installed'; its key is written but
+117	case repository and run state cleared [4]	crates/forge-app/src/pack/files.rs:59|knows the repo state dir layout (TYPES_STEM prefix) outside forge-core
+118	catalogues given this turn [2]	crates/forge-app/src/hook/turn.rs:235|
+119	cd with no target goes home [2]	crates/forge-guard/src/line/walk/run.rs:100:|Both moves_to and chdir decide that `cd` alone goes home.
+120	change against HEAD [2]	crates/forge-check/src/change.rs:308|
+121	change of a call [2]	crates/forge-extensions/src/support/mod.rs:130|
+122	change of a coverage [2]	crates/forge-check/src/change.rs:170|
+123	change of paths against base contents [3]	crates/forge-check/src/change.rs:342|base copies dir chosen by `match base { BranchStart => "branch-base", 
+124	change read by a files job [2]	crates/forge-check/src/exec/files.rs:25|NAME: two Tree types in sibling modules
+125	change required by a change-only check [2]	crates/forge-extensions/src/support/mod.rs:181|
+126	change since a revision [2]	crates/forge-check/src/change.rs:282|
+127	change since the branch's start [2]	crates/forge-check/src/change.rs:295|Result<Result<Change, String>>: prose reason later formatted into a no
+128	change since the turn snapshot [2]	crates/forge-check/src/change.rs:326|
+129	change that base: branch enforcements judge [4]	crates/forge-check/src/run/base.rs:18|returns Result<Option<Result<Coverage,String>>>: Option and String for
+130	changed files there now [6]	crates/forge-check/src/exec/files.rs:110|re-derives from disk (is_file) what Change.existing already records
+131	changed line hunks of two texts [1]	crates/forge-core/src/lines.rs:10|change.rs added_lines delegates; report/unified.rs runs imara_diff its
+132	changed paths in the unit [2]	crates/forge-check/src/exec/files.rs:105|
+133	changed paths of the working tree [3]	crates/forge-core/src/world/git.rs:210|snapshot.rs reads status --porcelain=v2 -z itself with other flags (--
+134	changed paths of the working tree (git status) [2]	forge-core GitRepo::status_paths (crates/forge-core/src/world/git.rs:210)|
+135	checkout files read from disk [2]	crates/forge-model/src/ports.rs:40|real I/O implementation in layer 2 (INV3)
+136	checkout reader [2]	crates/forge-model/src/ports.rs:46|
+137	CI command lines [1]	crates/forge-app/src/report/sources/machine.rs:246|
+138	Claude Code directory as records write it [2]	crates/forge-apply/src/place.rs:11|pub, crate-only use.
+139	clean relative path under a root (refused when it escapes) [2]	none (three deciders)|
+140	cleanup of run and rule state directories [1]	|
+141	cold-cache command in the harness [2]	forge-tests Project::cold (crates/forge-tests/src/state.rs:101)|
+142	command with a cold cache [3]	crates/forge-tests/src/state.rs:101:|private_cache + env_remove("FORGE_TOOL_CACHE") written for commands an
+143	commit change [1]	s27.jsonl:604 08.8: []|
+144	commit during the turn [1]	s27.jsonl:744 09.79: []|
+145	comparison key of a candidate with a base run's [2]	crates/forge-check/src/run/base.rs:267|08.43: digits stripped from agent_text (Lines), code+message (Diagnost
+146	comparison of only-elsewhere diagnostics with a base rerun [1]	crates/forge-check/src/run/base.rs:42|63 lines; 'only elsewhere' predicate repeated in finish::elsewhere; fa
+147	comparison with a base rerun [2]	crates/forge-check/src/run/base.rs:42:|63 code lines.
+148	Comparisons with a base: the branch's change for `base: branch` enforcements, and a `run` whose findings are only in unc [1]	None|module, 297 lines (c14 module map)
+149	compiled condition globs [4]	crates/forge-model/src/inputs.rs:66|a glob that does not compile is dropped silently
+150	compiled file glob list [2]	crates/forge-packs/src/model/files.rs:98:|Matching::deserialize and data::globs compile glob lists with the same
+151	compiled file glob list of a data entry [1]	crates/forge-packs/src/model/data.rs:53|same body as Matching::deserialize; neither reads `!` as exclude like 
+152	compiled glob [2]	crates/forge-core/src/glob.rs:64|
+153	compiled glob cache [1]	crates/forge-core/src/glob.rs:77 COMPILED|priv static
+154	compiled glob of a pattern [3]	crates/forge-core/src/glob.rs:76|process-wide cache; poisoned mutex silently skips the cache
+155	compiled glob piece [2]	crates/forge-core/src/glob.rs:341|
+156	compiled name glob list [1]	crates/forge-packs/src/model/files.rs:98|`!x` compiled as a literal glob, no exclusion (load::globs splits pola
+157	concurrent hook updates [1]	s27.jsonl:772 09.107: []|
+158	concurrent update of a shared state file [1]	|
+159	condition globs as written [2]	crates/forge-model/src/inputs.rs:79|
+160	condition inputs with their matched files [2]	crates/forge-model/src/inputs.rs:73|
+161	config ratchet [1]	s27.jsonl:221 04.52: []|
+162	config root [2]	crates/forge-core/src/world/home.rs:142|
+163	config root of the sandbox [3]	crates/forge-tests/src/state.rs:77:|config/forge is written in Project::without_git (mirror config) and ag
+164	content hash of a pack file [4]	crates/forge-packs/src/load/layout.rs:260:|Doc comment describes a different function.
+165	contents at a revision [2]	crates/forge-check/src/change.rs:314|
+166	contents at the turn [2]	crates/forge-check/src/change.rs:321|TurnStart::contents
+167	contents at the turn's start [2]	crates/forge-check/src/change.rs:37|
+168	contents of the turn snapshot [1]	crates/forge-app/src/hook/snapshot.rs:18|09.35: no test pins that the snapshot leaves out ignored files, `.git/
+169	copy of a file with texts replaced [3]	crates/forge-core/src/fs.rs:64|only forge-tools ops.rs calls it; non-atomic fs::write
+170	copy of the base tree for a run [1]	crates/forge-check/src/run/base.rs:107|lazily built per run; spells out OnceCell<Result<BaseTree,String>> ins
+171	coverage of a request [4]	crates/forge-check/src/change.rs:228|51 lines; outside-repo previous copy read errors dropped silently (`le
+172	cross-run answer cache [4]	crates/forge-tools/src/versions.rs:61|NAME: keeps env asks/probes and provided values too
+173	current bytes of a path [2]	crates/forge-check/src/change.rs:218|read error -> None (treated as deleted)
+174	debug log line appended [1]	crates/forge-core/src/world/debug.rs:16|
+175	debug text of the memory [2]	crates/forge-model/src/memory.rs:103|
+176	default branch [1]	s27.jsonl:612 08.16: []|
+177	default branch of a repository [2]	crates/forge-core/src/world/git.rs:298|main/master/origin literals
+178	deleted paths of a change [1]	crates/forge-sdk/src/action.rs:164|
+179	delivered prompt [1]	s27.jsonl:697 09.32: []|
+180	diagnostic attribution by file [1]	s27.jsonl:638 08.42: []|
+181	direct file system access in pack code [1]	|
+182	directories above a path [3]	crates/forge-model/src/units.rs:242|relpath::ancestors includes the dir itself; this starts one above
+183	directories at and above a directory [5]	crates/forge-core/src/relpath.rs:74|units.rs omits dir itself (nearest first); forbidden.rs gives shallowe
+184	directories condor never scans [2]	crates/forge-extensions/src/python/condor.rs:282:|Pack code hard-codes Claude Code's `.claude/worktrees` and Forge's `.f
+185	directories from a directory up to the root [1]	crates/forge-app/src/servers.rs:335|same output as relpath::ancestors
+186	directories from a unit up to the root [1]	crates/forge-app/src/environments.rs:272|absolute PathBuf walk; relpath::ancestors on strings
+187	directories never the project's [1]	crates/forge-model/src/files.rs:15|'.claude' Claude Code name outside forge-app host (INV7); '.forge' als
+188	directories up to the root [2]	crates/forge-app/src/servers.rs:335:|ProjectServers::up is relpath::ancestors; environments walks paths and
+189	directory a cd, pushd or popd moves to [1]	crates/forge-guard/src/line/walk/run.rs:90|
+190	directory a view reads [2]	crates/forge-sdk/src/files.rs:41|getter
+191	directory after cd [2]	forge-guard line::chdir (crates/forge-guard/src/line/mod.rs:219) over relpath::resolve|
+192	directory after cd <target> [3]	crates/forge-guard/src/line/mod.rs:224:|chdir lets any dynamic word starting with $HOME through, and relpath::
+193	directory and parents created [1]	crates/forge-extensions/src/terraform/tflint.rs:155|the only named helper of six create_dir_all+map_err copies
+194	directory entry [2]	crates/forge-sdk/src/files.rs:21|
+195	directory of a Dir when known [2]	crates/forge-guard/src/line/mod.rs:57|
+196	directory of a relative path [5]	crates/forge-core/src/relpath.rs:69|copies do not trim a trailing /: "a/b/" is "a/b" there, "a" here
+197	directory of a repository path [6]	crates/forge-check/src/catalogue.rs:67|copy of relpath::dir_of without trailing-'/' trim: 'a/b/' -> 'a/b' her
+198	directory of a test project [2]	crates/forge-core/src/world/home.rs:222|
+199	directory of a tool release [2]	crates/forge-core/src/world/home.rs:78|
+200	directory removed when its holder ends [1]	|
+201	display form of a path [2]	crates/forge-capabilities/src/digest.rs:89:|Places::show re-derives the repository-relative form without relpath's
+202	display form of a path for the selector [1]	crates/forge-capabilities/src/digest.rs:89|root-relative else ~/-relative; not lexically normalised unlike relpat
+203	distance between a directory and a file [2]	crates/forge-check/src/catalogue.rs:89|
+204	downloads configuration file [2]	crates/forge-core/src/world/home.rs:299|
+205	empty turn [2]	crates/forge-app/src/hook/turn.rs:164|
+206	entries of a directory matching a one-name glob [2]	none|
+207	entries of a directory matching a one-segment glob [2]	crates/forge-tools/src/serve.rs:74:|Sorted read_dir filtered by a one-name glob written three times, with 
+208	entries of a directory matching a one-star pattern [1]	crates/forge-ecosystems/src/docker/mod.rs:71|hand-rolled single-* name match beside forge-core's Glob; a second * i
+209	entries of a directory matching a pattern [2]	crates/forge-ecosystems/src/docker/mod.rs:71:|A hand-rolled one-star match beside forge-core's globs
+210	entries of a directory, by name [2]	crates/forge-sdk/src/files.rs:70|rd.flatten() drops unreadable entries silently
+211	entries of a file pattern list [2]	crates/forge-packs/src/model/values.rs:130|
+212	entries of a glob list [2]	crates/forge-core/src/glob.rs:219|
+213	entries of a record file [1]	crates/forge-tests/src/record.rs:14|
+214	entries the version cache keeps [2]	crates/forge-tools/src/versions.rs:57|bare 200
+215	entry of the version cache [2]	crates/forge-tools/src/versions.rs:43|field `version` holds any kept answer text
+216	error for a left-behind patch [4]	crates/forge-check/src/writes.rs:26|message hard-codes .git/<patch>; in a linked worktree the patch is und
+217	errors of state reads turned into defaults [1]	|
+218	every file below a directory [3]	crates/forge-tests/src/files.rs:23:|Three recursive walks. files_below and find_named follow symlinked dir
+219	everything recorded at one level [2]	crates/forge-apply/src/record.rs:128|
+220	everything the session remembers [2]	crates/forge-app/src/hook/store.rs:71|
+221	excluding paths from git's listing [1]	crates/forge-app/src/pack/install.rs:41|forge-app writes git's own file .git/info/exclude (git's layout) direc
+222	exclusive lock on a cache directory (pack test projects) [1]	|
+223	executable named on PATH [1]	crates/forge-core/src/world/env.rs:128|
+224	executable named X below a directory [1]	crates/forge-tests/src/fixtures.rs:202|another recursive walk; follows symlinked directories like files_below
+225	facts directory [2]	crates/forge-core/src/world/home.rs:279|
+226	failed Bash call collected [1]	s27.jsonl:721 09.56: []|
+227	failure memory of installs [1]	s27.jsonl:505 06.94: []|
+228	fields of Forge's own stored files [1]	crates/forge-app/src/hook/cache.rs:153|#[serde(default)] without skip_serializing_if on fields Forge always w
+229	file a recorded artifact is in [2]	crates/forge-apply/src/record.rs:118|
+230	file a tool changed [2]	crates/forge-check/src/change.rs:56|
+231	file bytes or none [1]	crates/forge-app/src/hook/runtime/planning.rs:53|
+232	file content at a revision [4]	crates/forge-core/src/world/git.rs:240|any git failure reads as file absent at rev
+233	file contents at a revision [2]	crates/forge-core/src/world/git.rs:250|unparsable size read as 0
+234	file I/O error with path [1]	|
+235	file identity [1]	crates/forge-model/src/memory.rs:20|
+236	file identity by default [2]	crates/forge-model/src/ports.rs:33|
+237	file modification time set to the past [1]	crates/forge-tests/src/files.rs:88|spawns `touch -t 202001010000`; std File::set_modified does it without
+238	file name of a path [6]	crates/forge-check/src/exec/files/sets.rs:17|no forge-core owner (relpath has dir_of/join but no name_of); ~15 inli
+239	file name without its last extension [2]	crates/forge-check/src/exec/files/related.rs:12|ext split repeated in keys format_of
+240	file names never part of a pack [2]	crates/forge-packs/src/litter.rs:4|const table shared by build.rs and source.rs
+241	file of a store item [2]	crates/forge-app/src/hook/store.rs:195|
+242	file of the version cache [1]	crates/forge-tools/src/versions.rs:18|
+243	file or directory apply touches [2]	crates/forge-apply/src/place.rs:38|
+244	file outside the repository mirrored [4]	crates/forge-app/src/hook/store.rs:334|copy failure silently NotCopied
+245	file pattern list of entries [2]	crates/forge-packs/src/model/values.rs:125|
+246	file set and compare [1]	s27.jsonl:227 04.57: []|
+247	file system reads in a pure layer [1]	crates/forge-model/src/ports.rs:51|forge-model ('Pure: facts in, plan out') implements real I/O: WorkTree
+248	file text at the turn's base [4]	crates/forge-app/src/hook/runtime/mod.rs:117|unreadable base copy -> None, read as 'base did not have it'
+249	file text read lossily [7]	crates/forge-check/src/functions/mod.rs:129|identical body
+250	file text, none when absent [3]	crates/forge-capabilities/src/store.rs:128|NotFound->None reader re-written per crate; apply's also maps IsADirec
+251	file unreadable at a path [1]	crates/forge-apply/src/actual.rs:12|Four crates each declare 'cannot read {path}: {source}' (forge-sdk: 'c
+252	file unwritable at a path [2]	None|error variant/type (G9): owner of 'cannot write {path}: {source}'; cop
+253	file URI percent-encoded set [1]	crates/forge-core/src/file_uri.rs:10 ENCODED|priv const
+254	file write failure [2]	crates/forge-core/src/fs.rs:11|
+255	File writes that readers never see half-done: a temporary sibling, then a rename; copies with texts replaced [1]	None|module, 97 lines (c14 module map)
+256	file written with its directories [1]	crates/forge-tests/src/pack.rs:156|
+257	file written with its directories made [2]	forge-core fs::write_atomic (makes the directory)|
+258	file-pattern list compiled (@role, /anchor, !exclude) [5]	crates/forge-packs/src/load/globs.rs:48:|The file-pattern syntax is parsed at load into FilePatterns and parsed
+259	file-system-safe name of an id or a unit path [2]	forge-core ids PathComponent (crates/forge-core/src/ids.rs:377) checks; no encoder|
+260	file-system-safe name of an id or unit path [2]	crates/forge-apply/src/desired/norms.rs:21:|Ids and unit dirs are flattened with replace('/', "-") in 8 places; th
+261	files a call changed [4]	crates/forge-app/src/hook/decide/post.rs:28|decision code reads the file system (root.join(f).is_file())
+262	files a call changed recorded [2]	crates/forge-app/src/hook/store.rs:327|index remove error ignored
+263	files a rule may be given [1]	crates/forge-check/src/change.rs:162|
+264	files added or modified between trees [4]	crates/forge-app/src/hook/snapshot.rs:233|Duration::from_secs(30) bare
+265	files below a directory [3]	forge-packs source::read_dir (crates/forge-packs/src/source.rs:203) for packs; none for the harness|
+266	files below a directory by relative path [1]	crates/forge-packs/tests/schemas.rs:8|
+267	files below a directory, skipping desktop litter [1]	crates/forge-packs/src/source.rs:203|follows symlinked files (build.rs walk does not)
+268	files below a pack directory, skipping desktop litter [3]	crates/forge-packs/build.rs:71:|Two walkers of a pack tree; build.rs ignores a symlinked file (file_ty
+269	files changed between trees port [2]	crates/forge-app/src/hook/runtime/mod.rs:284|
+270	files changed between two trees [1]	mod.rs:54 changed|Live::changed -> BashSnapshots::changed; caller post.rs:49
+271	files git sees with the change undone [2]	crates/forge-check/src/base_tree.rs:170|`change.changed.iter().any(
+272	files ls-files lists [2]	crates/forge-core/src/world/git.rs:132|
+273	files never collected [1]	s27.jsonl:722 09.57: []|
+274	files never part of a change [1]	s27.jsonl:601 08.5: []|
+275	files that make a directory a project [1]	crates/forge-app/src/hook/scope.rs:18|
+276	files the condition globs matched [2]	crates/forge-model/src/inputs.rs:84|
+277	files the plan's conditions read [2]	crates/forge-model/src/plan.rs:495|
+278	files the turn created and changed [4]	crates/forge-app/src/hook/decide/ask.rs:11|status failure silently gives empty lists to the reviewer prompt
+279	files tree of a job [2]	crates/forge-check/src/exec/files.rs:38|
+280	finding as base attribution sees it [1]	crates/forge-extensions/src/python/whole.rs:20|
+281	findings beyond the base's count per file and key [1]	crates/forge-extensions/src/python/whole.rs:70|
+282	findings held for a batch [3]	crates/forge-app/src/hook/store.rs:299|
+283	findings the change caused against a base run, by key [5]	crates/forge-extensions/src/python/whole.rs:40:|Pack code re-implements attribution against a base rerun by key (06.83
+284	fingerprint line of a file [2]	crates/forge-app/src/hook/cache.rs:340|read error of any kind becomes 'absent'
+285	fingerprint lines of a directory tree [2]	crates/forge-app/src/hook/cache.rs:346|unreadable directory silently skipped
+286	fingerprint of a server configuration [1]	crates/forge-services/src/server.rs:105|
+287	fingerprint of a session plan's inputs [2]	crates/forge-app/src/hook/cache.rs:364|'.forge' and OUTPUT_DIRS literals; 'machine record'/'user record' labe
+288	first executable named on the search path [2]	forge-core Env::find_executable (crates/forge-core/src/world/env.rs:128) and forge-tools SearchPath::find (crates/forge-tools/src/runner.rs:36)|
+289	first executable named X on a PATH [1]	crates/forge-tests/src/gg.rs:17|
+290	first executable on PATH [2]	crates/forge-app/src/apply/ask.rs:40:|claude_code_refusal walks PATH itself with is_file instead of Env::fin
+291	first executable on PATH outside Forge's launchers [1]	crates/forge-app/src/exec.rs:112|find_executable plus the launcher filter ToolBase also applies
+292	first existing config of a runner [2]	crates/forge-extensions/src/typescript/test_runners/mod.rs:194|reads each file to test existence
+293	forbidden files [1]	s27.jsonl:232 04.62: []|
+294	Forge cache root inside the shared cache [1]	crates/forge-tests/src/paths.rs:107|$XDG_CACHE_HOME/forge restated
+295	Forge cache root of the sandbox [1]	crates/forge-tests/src/project.rs:124|
+296	forge home of the environment [2]	crates/forge-core/src/world/env.rs:179|only Home::from_env reads it
+297	Forge state root of the sandbox [1]	crates/forge-tests/src/project.rs:119|$XDG_STATE_HOME/forge restated
+298	Forge version a repository pins [1]	crates/forge-launcher/src/pin.rs:89|
+299	Forge version the lock pins [1]	crates/forge-app/src/apply/ask.rs:66|ADR 0025 / DR9: one reader per on-disk format. apply's --upgrade check
+300	Forge version the shared record pins [1]	crates/forge-apply/src/record.rs:434|
+301	Forge's directory in a repository [4]	crates/forge-apply/src/write.rs:114|`.forge` has no single owner.
+302	Forge's directory layout in a repository (.forge and its outputs) [2]	none (.forge spelled in forge-apply, forge-app, forge-packs, forge-tools)|
+303	Forge's per-user directories: the cache root of re-downloadable files and the state root of per-repository and per-sessi [1]	None|module, 327 lines (c14 module map)
+304	Forge, git and Claude directories never sources [1]	s27.jsonl:152 03.52: []|
+305	formatted base copies kept with the snapshot [1]	s27.jsonl:610 08.14: []|
+306	forms of a files enforcement [1]	s27.jsonl:226 04.56: []|
+307	freshness stamp of a file [5]	crates/forge-ecosystems/src/python/reach.rs:15|(len, mtime) only; forge-model Identity adds ctime and inode
+308	git attribute test spec (name, name=value, !) [2]	crates/forge-check/src/exec/files/forbidden.rs:149|
+309	git attribute values / ignored paths [2]	crates/forge-check/src/exec/files.rs:167:|A failing git check-attr chunk is skipped; a failing check-ignore read
+310	git attribute values of paths [2]	crates/forge-check/src/exec/files.rs:160|chunks(200) bare number; a failing chunk is skipped (continue); git pa
+311	git check-attr batch size [2]	crates/forge-check/src/exec/files.rs:163:|Bare 200.
+312	git command failed [1]	None|error variant/type (G9): typed status and stderr
+313	git commands outside the Git port [2]	crates/forge-check/src/exec/files.rs:156:|Raw git argument vectors built in forge-check rather than port operati
+314	git executable [2]	crates/forge-core/src/world/git.rs:64|
+315	git failure [2]	crates/forge-core/src/world/git.rs:16|
+316	git failure in a run [1]	crates/forge-check/src/error.rs:10|
+317	git invocation of a Bash snapshot [1]	crates/forge-app/src/hook/snapshot.rs:186|
+318	git invocation with forge flags [3]	crates/forge-core/src/world/git.rs:97|snapshot.rs repeats -c core.quotePath=false -c maintenance.auto=false 
+319	git invocation with Forge's flags [2]	forge-core Git::invocation (crates/forge-core/src/world/git.rs:97, private)|
+320	git not installed [2]	None|error variant/type (G9): AppError::NoGit repeats the message
+321	git not installed error [1]	|
+322	git object and index paths [1]	crates/forge-app/src/hook/snapshot.rs:176|
+323	git port [2]	crates/forge-core/src/world/git.rs:48|
+324	git port of the environment [2]	crates/forge-core/src/world/git.rs:53|
+325	git port state [2]	crates/forge-core/src/world/git.rs:39|
+326	git repository handle of the tree [2]	crates/forge-check/src/exec/files.rs:150|
+327	Git, through Proc: the real git binary resolved once, and the repository operations the spec needs [1]	None|module, 314 lines (c14 module map)
+328	glob anchored under a directory [2]	crates/forge-core/src/glob.rs:115|
+329	glob and role list [2]	crates/forge-packs/src/model/values.rs:120|
+330	glob as written [2]	crates/forge-core/src/glob.rs:142|
+331	glob compile failure [2]	crates/forge-core/src/glob.rs:44|
+332	glob dialect [2]	crates/forge-core/src/glob.rs:31|FILES is the only const; Hidden::Matched used only for the plain regex
+333	glob invalid [1]	None|error variant/type (G9): third-party reason text at the parse boundary
+334	glob list compiled in a dialect [3]	crates/forge-packs/src/load/globs.rs:17:|globs_in re-implements forge_core::glob::Globs::new line for line (spl
+335	glob list compiled with exclusions [2]	forge-core Globs::new (crates/forge-core/src/glob.rs:199)|
+336	glob list of entries [2]	crates/forge-core/src/glob.rs:214|
+337	glob list prefixes [2]	crates/forge-check/src/exec/files/sets.rs:40:|'!', '@role' and '/anchor' are parsed on every job; FilePatterns parse
+338	glob list with @roles, /anchors and ! exclusions [1]	crates/forge-check/src/exec/files/sets.rs:40|'!','@','/' prefixes parsed at run time; FilePatterns of the model par
+339	glob list with exclusions [2]	crates/forge-core/src/glob.rs:193|
+340	glob list with exclusions of patterns [1]	crates/forge-core/src/glob.rs:199|
+341	glob list with roles, anchors and exclusions [1]	crates/forge-check/src/exec/files/sets.rs:34|
+342	glob matcher [2]	crates/forge-core/src/glob.rs:52|
+343	glob or role entry [2]	crates/forge-packs/src/model/values.rs:98|
+344	glob rules at every site [1]	s27.jsonl:116 03.18: []|
+345	glob to regex compiler [2]	crates/forge-core/src/glob.rs:246|
+346	globs and roles of a call matcher [1]	crates/forge-packs/src/model/guard.rs:217|FilePatterns already models globs+@roles with roles checked
+347	globs and roles of a call matcher's files [1]	crates/forge-packs/src/model/guard.rs:227|splits `@role` from globs itself and does not check the role is loaded
+348	globs and roles of a file list [2]	crates/forge-packs/src/model/guard.rs:227:|Call-matcher files split `@role` entries from globs on their own; load
+349	globs matching repository files [2]	crates/forge-packs/src/load/globs.rs:28|
+350	globs of file names (hidden names matched) [2]	crates/forge-packs/src/load/globs.rs:34|
+351	globs the plan's conditions read [6]	crates/forge-model/src/inputs.rs:23|catch-all '_ => {}' over Atom; catalogues', setup actions', fact signa
+352	hash digits of a test project dir [2]	crates/forge-app/src/pack/install.rs:24|
+353	hash of a file from its observation [2]	crates/forge-model/src/memory.rs:149|
+354	hash of a file's text [2]	crates/forge-model/src/files.rs:166|
+355	head commit [3]	crates/forge-core/src/world/git.rs:226|
+356	HEAD commit [2]	forge-core GitRepo::head (crates/forge-core/src/world/git.rs:226)|
+357	HEAD of the repository [2]	crates/forge-check/src/change.rs:28:|forge-app builds a TurnStart with HEAD read by a raw `git rev-parse HE
+358	held findings released [2]	crates/forge-app/src/hook/store.rs:307|
+359	hex digits [1]	crates/forge-core/src/hash.rs:12 DIGITS|priv const
+360	hidden segment guard pattern [1]	crates/forge-core/src/glob.rs:244 GUARD|priv const
+361	hidden segment guard regex [2]	crates/forge-core/src/glob.rs:244|
+362	hidden-segment guard of a wildcard [2]	crates/forge-core/src/glob.rs:254|
+363	hierarchy declarations cached when they cannot change [2]	crates/forge-ecosystems/src/type_server.rs:111|
+364	home directory [4]	crates/forge-core/src/world/env.rs:164|
+365	home directory and per-user config directory of a machine path [1]	|
+366	home directory error message [1]	|
+367	home directory not found [2]	None|error variant/type (G9): AppError::NoHome holds the identical message
+368	home of a tool server [2]	crates/forge-core/src/world/home.rs:217|
+369	hook decisions performing state writes [1]	|
+370	how a Stop run went [2]	crates/forge-app/src/hook/turn.rs:302|1:1 re-mapping of RunStatus
+371	how the last stop went [3]	crates/forge-app/src/hook/turn.rs:171|
+372	identities of an ask's inputs [1]	crates/forge-app/src/environments.rs:298|size:mtime seconds only; launch::identities adds nsec; a same-size rew
+373	identities of kept paths and globs [1]	crates/forge-tools/src/launch.rs:126|path:size:mtime.nsec; Identity::of and environments inputs use whole-s
+374	identity hash of a text [1]	crates/forge-sdk/src/lsp.rs:288|
+375	identity of a file [5]	crates/forge-app/src/environments.rs:300:|Ask-input identity uses size and whole-second mtime; launch::identitie
+376	identity of a file (changed without reading it) [2]	forge-model Identity (crates/forge-model/src/memory.rs:20, ports.rs:56) for repository files; forge-tools versions Identity for executables|
+377	identity of a kept file answer [1]	spec/06-tools.md (06.12)|
+378	identity of a whole-project finding across runs [1]	None|trait method; the engine's rerun keys (forge-check drop_seen) answer t
+379	identity of an executable [2]	crates/forge-tools/src/versions.rs:26|whole-second mtime (no nsec) unlike launch::identities; environments.r
+380	ignored files of the repository [4]	crates/forge-check/src/base_tree.rs:191:|place_ignored calls raw `git ls-files --ignored` and splits the NUL ou
+381	immutable files [1]	s27.jsonl:231 04.61: []|
+382	include or exclude entry [2]	crates/forge-core/src/glob.rs:174|
+383	include path of a file as a config names it [2]	crates/forge-tools/src/config/mod.rs:185|
+384	include/exclude match of a glob list [2]	crates/forge-model/src/eval/atoms.rs:28:|Globs::is_match's 'an include and no exclude' rule is rewritten in fir
+385	inputs of a session plan by level [2]	crates/forge-app/src/hook/cache.rs:325|same name as forge_packs::Inputs (imported as CacheInputs)
+386	inputs of a Stop decision [2]	crates/forge-app/src/hook/turn.rs:352|
+387	install directory of a pin [1]	s27.jsonl:496 06.85: []|
+388	install failure remembered [2]	crates/forge-tools/src/provision.rs:417:|Every directory, lock and write error of the failure memory is ignored
+389	install failure remembered or forgotten [2]	crates/forge-tools/src/provision.rs:417|every IO/lock/write error ignored silently
+390	install lifecycle of a cache directory [1]	|
+391	install marker file [2]	crates/forge-core/src/world/home.rs:304|
+392	install marker written by packages [1]	s27.jsonl:924 12.19: []|
+393	install-complete marker of a package install [2]	forge-tools provision::MARKER (crates/forge-tools/src/provision.rs:39)|
+394	installed environments linked into a case repository [4]	crates/forge-app/src/pack/install.rs:31|writes .git/info/exclude directly (git layout outside the Git port); u
+395	intersection of line ranges [2]	crates/forge-check/src/change.rs:380|
+396	io error of a run [2]	crates/forge-check/src/error.rs:42|constructor
+397	io failure at a path [1]	crates/forge-app/src/exit.rs:78|The bare '{path}: {source}' io failure is declared three times.
+398	item as a repository path [2]	crates/forge-model/src/roles/source.rs:107|
+399	item file discovery [1]	crates/forge-packs/src/source.rs:213|read_dir follows file symlinks but skips symlinked directories silentl
+400	items of the session store [1]	crates/forge-app/src/hook/store.rs:4|09.106: no test pins that the store holds exactly the Formats table's 
+401	job's files in scope [2]	crates/forge-check/src/exec/files.rs:122|
+402	join of relative paths [1]	crates/forge-core/src/relpath.rs:84|
+403	JSON file read, default when absent [1]	crates/forge-app/src/hook/store.rs:145|
+404	JSON state file read and written [1]	|
+405	JSON value of a recorded value [4]	crates/forge-apply/src/record.rs:56|unwrap_or(Value::Null) on text the reader already checked; Json keeps 
+406	keeping a pattern's answer [2]	crates/forge-model/src/memory.rs:173|
+407	keeping formatted base copies [1]	crates/forge-check/src/change.rs:379|08.14: no test pins that formatted base copies are dropped when the fo
+408	keeping the files' roles [2]	crates/forge-model/src/files.rs:159|
+409	keeping the roles [2]	crates/forge-model/src/memory.rs:186|
+410	keeping what was observed [2]	crates/forge-model/src/files.rs:38:|Dropping RepoFiles writes the memory through its port: an effect hidde
+411	keeping what was observed when the files are dropped [2]	crates/forge-model/src/files.rs:39|writes the memory through the port inside Drop: a hidden effect in a p
+412	kept answer of a pattern over a file [2]	crates/forge-model/src/memory.rs:159|
+413	kept answer of an ask way [1]	s27.jsonl:155 03.68: []|
+414	kept index of file roles [1]	s27.jsonl:147 03.64: []|
+415	kept launch and activation state read and written [1]	|
+416	kept observations of a repository file [1]	s27.jsonl:148 03.65: []|
+417	kept version cache [2]	crates/forge-app/src/wiring.rs:307|
+418	kept version of an executable [1]	s27.jsonl:411 06.12: []|
+419	key of a kept answer of a command [1]	|
+420	key of a pin in the failure memory [2]	crates/forge-tools/src/provision.rs:700|
+421	key of a version answer [2]	crates/forge-tools/src/versions.rs:86|
+422	key of the role index [2]	crates/forge-model/src/roles/index.rs:156|
+423	key of the session plan [3]	forge-app hook::cache PlanCache (crates/forge-app/src/hook/cache.rs:406, :432)|
+424	keyed comparison of a run with its base rerun [1]	crates/forge-check/src/run/base.rs:134|failure note always 'all of it counts' even for typecheck, where compa
+425	keys comparison operations [1]	s27.jsonl:220 04.51: []|
+426	keys requirement operations [1]	s27.jsonl:222 04.53: []|
+427	largest ignored copy [4]	crates/forge-check/src/base_tree.rs:23|DR13: number outside RunPolicy
+428	last outcome at Stop [2]	crates/forge-app/src/hook/turn.rs:98:|StopOutcome::Failed.shown is written and never read.
+429	last outcome at Stop for a tree [2]	crates/forge-app/src/hook/turn.rs:92|Failed.shown written, never read
+430	last path component [2]	crates/forge-guard/src/line/mod.rs:250:|basename is one of many inline rsplit('/') copies; forge-core relpath 
+431	last path component of a command name [1]	crates/forge-guard/src/line/mod.rs:250|forge-core relpath has dir_of but no name_of; ~15 inline copies; pub w
+432	launcher directory of a tool [2]	crates/forge-core/src/world/home.rs:206|
+433	launcher never reads the user record [1]	s27.jsonl:859 10.72: []|
+434	launches of a repository [2]	crates/forge-tools/src/launch.rs:156|
+435	layout of a session store [1]	|
+436	level of the places [2]	crates/forge-apply/src/place.rs:172|
+437	lexical normal form of a path [5]	crates/forge-core/src/relpath.rs:50|served.rs normal pops on .. with nothing to pop: "../a" gives "a" ther
+438	line appended to a log file [1]	crates/forge-app/src/hook/runtime/effects.rs:25|Four implementations of 'make the directory, open create+append, write
+439	Line diffs: git's Myers diff with its line heuristics, the one diff that says which lines a change added or removed [1]	None|module, 27 lines (c14 module map)
+440	lines a change removed [1]	crates/forge-core/src/lines.rs:18|
+441	lines appended to a file [3]	crates/forge-app/src/hook/runtime/effects.rs:25|no private mode here; log.rs sets FILE_MODE
+442	lines appended to a log file [2]	none|
+443	lines changed between two texts [5]	crates/forge-check/src/functions/locks.rs:109|imara_diff Myers+postprocess re-implemented; forge_core::lines::hunks/
+444	link to a socket [3]	crates/forge-services/src/socket.rs:31|no caller anywhere
+445	literal segment reaching hidden path [1]	s27.jsonl:114 03.16: []|
+446	lock file of a release [1]	crates/forge-core/src/release.rs:41|
+447	lock file opened for a lock [2]	forge-core release::lock_file (crates/forge-core/src/release.rs:41)|
+448	lock file opened for flock [1]	crates/forge-services/src/lock.rs:23|
+449	lock files of directories or nearest ancestors [1]	crates/forge-extensions/src/terraform/tflint.rs:115|
+450	lock of a forge release [2]	crates/forge-core/src/world/home.rs:93|
+451	lock of a tool release [2]	crates/forge-core/src/world/home.rs:83|
+452	log file of a repository's server [1]	crates/forge-tests/tests/forge/s06_tools/servers.rs:94|
+453	lossy text of a file [3]	crates/forge-ecosystems/src/lsp.rs:254|identical std::fs::read + from_utf8_lossy in 4 crates; pack code also 
+454	machine record of a repository [1]	crates/forge-core/src/world/home.rs:249|
+455	machine record path [2]	crates/forge-tests/src/state.rs:35|
+456	machine record path of a level [1]	crates/forge-apply/src/place.rs:208|Given by the caller (Home::machine_record); forge-app remove.rs re-spe
+457	machine record path of a repository [2]	forge-core Home::machine_record (crates/forge-core/src/world/home.rs:249)|
+458	machine record path under a state root [1]	crates/forge-tests/tests/forge/s12_distribution/roots.rs:22|
+459	marker of a completed install [1]	crates/forge-app/src/pack/install.rs:27|existence carries meaning
+460	memory bytes and their time [2]	crates/forge-model/src/ports.rs:101|std::fs read in forge-model
+461	memory file [2]	crates/forge-model/src/ports.rs:95|
+462	memory file of a repository [2]	crates/forge-core/src/world/home.rs:234|
+463	memory kept by this Forge [2]	crates/forge-model/src/memory.rs:110|
+464	memory kept in a state file [2]	crates/forge-model/src/ports.rs:89|atomic write re-implemented (INV3)
+465	memory lock [2]	crates/forge-model/src/files.rs:177|
+466	memory of one command [2]	crates/forge-model/src/memory.rs:95|
+467	merge base of two revisions [2]	crates/forge-core/src/world/git.rs:231|
+468	modification time of a path [5]	crates/forge-app/src/hook/runtime/effects.rs:100|
+469	modification times of every file below a directory [1]	crates/forge-tests/src/files.rs:76|calls tree(), reading every file's bytes, only to list the keys
+470	module dependency direction in forge-model::(root) [1]	crates/forge-model/src/memory.rs:15|Sibling modules of forge-model::(root) depend on each other in a cycle
+471	module path below package markers [1]	crates/forge-check/src/exec/files/related.rs:19|walks dir_of by hand
+472	name globs of a file set [2]	crates/forge-packs/src/model/files.rs:87|no `!` exclusion
+473	name of the selector configuration file [1]	|
+474	name used as a path component [1]	crates/forge-core/src/ids.rs:377|
+475	nearest ancestor directory holding a file of a set [2]	crates/forge-extensions/src/support/env_template.rs:74:|The same ancestors(dir_of(f)).find(...) lookup written four times in t
+476	nearest chart directory holding a path [1]	crates/forge-extensions/src/kubernetes/helm/lint.rs:49|
+477	nearest directory at or above holding a file of a set [2]	none|
+478	nearest directory holding a marker [1]	crates/forge-check/src/exec/files/pair.rs:112|hand loop over dir_of instead of relpath::ancestors
+479	nearest file at or above the unit [1]	crates/forge-check/src/exec/keys/tree.rs:142|walks rsplit_once by hand
+480	nearest forge.lock up to the git root [1]	crates/forge-launcher/src/pin.rs:74|git root by '.git' existence instead of the Git port's toplevel used b
+481	nearest project directory [1]	crates/forge-app/src/hook/scope.rs:95|nearest forge.lock/forge.yaml below the git top, the CLI uses the git 
+482	no cache root [2]	crates/forge-core/src/world/home.rs:20|
+483	no root found [1]	s27.jsonl:952 12.43: []|
+484	norm updates recorded as told [2]	crates/forge-app/src/hook/store.rs:275|
+485	normal form of a relative path [1]	crates/forge-core/src/relpath.rs:16|
+486	not-enforced rules recorded [2]	crates/forge-app/src/hook/store.rs:270|
+487	notes directory of a level [2]	crates/forge-core/src/world/home.rs:244|
+488	notes file name [1]	crates/forge-app/src/hook/notes.rs:16|state path outside forge-core Home
+489	notes file of a level [3]	crates/forge-app/src/hook/notes.rs:45|'hooks.json' state path decided outside forge-core Home
+490	now or base [2]	crates/forge-extensions/src/typescript/public_api.rs:63|
+491	object id a revision names [2]	crates/forge-core/src/world/git.rs:216|any failure is None; judge.rs runs rev-parse HEAD itself
+492	old test leftovers pruned by age [2]	crates/forge-tests/src/pack_test.rs:199:|Two loops removing directory entries older than an age (KEEP_OLD, TEST
+493	old test runs and test projects removed [1]	crates/forge-tests/src/paths.rs:177|second age-based pruning loop; test-projects path restated
+494	one entry of a glob list [2]	crates/forge-check/src/exec/files/sets.rs:23|Role(BTreeSet,bool) bool for meaning (DR4)
+495	one glob of a list [2]	crates/forge-core/src/glob.rs:183|
+496	one record store read [3]	crates/forge-apply/src/record.rs:370|Branches on the TOML error text `starts_with("unknown field")` to pick
+497	one recorded artifact [2]	crates/forge-apply/src/record.rs:66|file_created/created bools; hashes String.
+498	one session's store [2]	crates/forge-app/src/hook/store.rs:125|
+499	one store as read [2]	crates/forge-apply/src/record.rs:368|
+500	one store item and its file [2]	crates/forge-app/src/hook/store.rs:97|
+501	one store's parse [2]	crates/forge-apply/src/record.rs:242|
+502	one store's text [2]	crates/forge-apply/src/record.rs:469|52 lines; field-by-field copy mirrored by Reader::read.
+503	one uncommitted path of the base [2]	crates/forge-app/src/hook/turn.rs:40|
+504	outcome of a failed base comparison [2]	crates/forge-check/src/run/base.rs:146:|compare_keyed always notes 'all of it counts'; compare_with_base says 
+505	outside mirror directory [1]	crates/forge-app/src/hook/store.rs:172|
+506	outside mirror emptied [2]	crates/forge-app/src/hook/store.rs:357|
+507	pair companion [1]	s27.jsonl:229 04.59: []|
+508	pair needs [1]	s27.jsonl:228 04.58: []|
+509	parent of a repository-relative directory [1]	crates/forge-tools/src/config/mod.rs:45|location() loop with parent() re-implements relpath::ancestors
+510	path a shell word names [2]	crates/forge-core/src/relpath.rs:33|
+511	path at turn start [2]	crates/forge-check/src/change.rs:18|
+512	path directory of a pin [1]	s27.jsonl:511 06.100: []|
+513	PATH directory of a pin linked [1]	crates/forge-tools/src/provision/path.rs:34|
+514	path directory of a tool [2]	crates/forge-core/src/world/home.rs:195|
+515	path inside the git directory [4]	crates/forge-check/src/writes.rs:19:|Three places resolve a path in the git directory with raw rev-parse ca
+516	path joined to a directory [2]	crates/forge-check/src/exec/keys/tree.rs:136:|Hand `if d.is_empty() {x} else {format!("{d}/{x}")}` where relpath::jo
+517	Path normalisation, lexical only (symbolic links are never followed here) [1]	None|module, 87 lines (c14 module map)
+518	path of a file uri [1]	crates/forge-core/src/file_uri.rs:19|
+519	path of a file URL [4]	crates/forge-ecosystems/src/python/modules.rs:61|own percent decoder: lossy UTF-8 (non-UTF-8 bytes become U+FFFD) and f
+520	path of a forge release binary [2]	crates/forge-core/src/world/home.rs:88|
+521	path of a machine input [3]	crates/forge-app/src/environments.rs:332|~/ expanded by hand; {config_dir} by replace; OS by cfg!(target_os) no
+522	path of a relative path under a root, refused when it escapes [3]	crates/forge-sdk/src/files.rs:46:|Containment of a relative path is decided differently: FileView accept
+523	path of a repository's machine record [1]	crates/forge-app/src/remove.rs:40|ADR 0024 / DR9: the machine record's location is Home::machine_record'
+524	path of a state or cache file [1]	crates/forge-app/src/exec.rs:44|ARCHITECTURE gives forge-core 'the cache and state paths' (Home), yet 
+525	path of the install failure memory [1]	crates/forge-tools/src/provision.rs:407|
+526	path of the run scratch directory [2]	crates/forge-check/src/scratch.rs:22|
+527	path of the unstaged patch [1]	crates/forge-check/src/writes.rs:19|git dir path resolved by raw rev-parse in three places; no GitRepo por
+528	path prefixes a tool prints [2]	crates/forge-tools/src/read/mod.rs:207|
+529	path refused as an artifact path [2]	crates/forge-apply/src/place.rs:24|
+530	path shown relative to the repository [2]	none|
+531	path template as a glob [2]	crates/forge-check/src/exec/files/pair.rs:172|
+532	path template filled from a path [4]	crates/forge-check/src/exec/files/related.rs:34|files_via fills the same {file},{dir},{name},{stem} itself (without {m
+533	path with . and .. resolved [3]	crates/forge-tools/src/served.rs:138|'../x' gives 'x' here, kept '../x' by normalize_lexically
+534	PATH without Forge's launchers [2]	crates/forge-app/src/exec.rs:118:|Launcher filtering of PATH and executable lookup decided twice.
+535	paths a condition glob may match from some unit [2]	crates/forge-model/src/inputs.rs:91|
+536	paths a diff changes [2]	crates/forge-core/src/world/git.rs:199|
+537	paths a snapshot leaves out [5]	crates/forge-app/src/hook/snapshot.rs:19|only top-level .git/ and .claude/worktrees/; is_forges_own drops .forg
+538	paths git status reports [3]	crates/forge-app/src/hook/snapshot.rs:48|porcelain v2 with --ignore-submodules=all; core's v1 lists submodules
+539	paths never part of a change (Forge's, git's and Claude Code's own) [2]	forge-model is_forges_own (crates/forge-model/src/files.rs:19)|
+540	paths of NUL-separated git output [2]	forge-core git split_nul (crates/forge-core/src/world/git.rs:158, private)|
+541	paths of nul-separated output [5]	crates/forge-core/src/world/git.rs:158|module doc says NUL output is parsed here and nowhere else
+542	paths of the state and cache roots' layout [2]	forge-core Home (crates/forge-core/src/world/home.rs) for most; several files named elsewhere|
+543	paths that differ from the base [2]	crates/forge-sdk/src/action.rs:137|changed must be sorted (is_changed) but is a pub Vec
+544	paths with uncommitted changes from before the turn [1]	context.rs:36 turn_changes|Surroundings impls Around, CaseSurroundings, Detached, test World
+545	pattern match attribution [1]	s27.jsonl:637 08.41: []|
+546	patterns of a glob list as written [2]	crates/forge-core/src/glob.rs:235|
+547	permissions of a written file [2]	crates/forge-core/src/fs.rs:21|
+548	personal directory ignore file [1]	crates/forge-apply/src/desired/tools.rs:347|Third spelling of `.forge/personal`.
+549	phase and base of a files enforcement [1]	s27.jsonl:235 04.65: []|
+550	physical form of a path [1]	crates/forge-core/src/world/home.rs:311|canonical_parent resolves only the direct parent: a path under a missi
+551	physical form of a path that may not exist [2]	forge-core Home physically (private, crates/forge-core/src/world/home.rs:311) via Home::contains|
+552	physical path of a maybe-missing file [3]	crates/forge-app/src/hook/runtime/mod.rs:61|one level only; home::physically walks every missing ancestor
+553	pin directory of a tool release [1]	crates/forge-tests/tests/forge/s06_tools/provisioning.rs:12|
+554	pinned release unpack and lock [1]	s27.jsonl:940 12.32: []|
+555	place of a server on disk [3]	crates/forge-services/src/server.rs:77|Home owns log and socket paths but the .starting and .supervision.json
+556	placement of ignored files in the base tree [1]	crates/forge-check/src/base_tree.rs:187|raw `git ls-files --ignored` bypasses GitRepo::ls_files/Listed and re-
+557	places Forge writes owned files [5]	crates/forge-apply/src/record.rs:289|Re-states where the builder writes (dot dirs, commit hook name, Claude
+558	places of one level [2]	crates/forge-apply/src/place.rs:152|
+559	places of the project level [2]	crates/forge-apply/src/place.rs:162|
+560	places of the user level [2]	crates/forge-apply/src/place.rs:167|
+561	plan cache directory of a level [2]	crates/forge-core/src/world/home.rs:254|
+562	plan cache file of a level [4]	crates/forge-app/src/hook/cache.rs:406|level passed as &str ('project'/'user') instead of Level; path decided
+563	polarity of a glob pattern (! prefix) [5]	crates/forge-packs/src/load/globs.rs:10:|The '!' exclusion prefix is decided in seven places.
+564	policy case files written executable [2]	crates/forge-app/src/pack/policy.rs:111|
+565	port keeping the memory [2]	crates/forge-model/src/ports.rs:78|
+566	port reading repository files [2]	crates/forge-model/src/ports.rs:26|
+567	previous case files pruned [2]	crates/forge-app/src/pack/files.rs:26|
+568	previous copy of an outside file [2]	crates/forge-app/src/hook/store.rs:54|
+569	private dir mode [1]	crates/forge-app/src/hook/store.rs:129|
+570	private directory and private file modes [4]	crates/forge-capabilities/src/store.rs:114:|Private 0700/0600 modes are declared three times. The private director
+571	private directory created [3]	crates/forge-app/src/hook/store.rs:133|0o700 dir creation twice
+572	private file and directory mode [1]	crates/forge-app/src/hook/store.rs:129|The user-only modes are defined three times (twice inside forge-capabi
+573	private file mode [2]	crates/forge-app/src/hook/store.rs:130|
+574	private JSON file written [1]	crates/forge-app/src/hook/store.rs:139|
+575	private modes [1]	crates/forge-capabilities/src/store.rs:20|
+576	private write into the selector directory [1]	crates/forge-capabilities/src/store.rs:114|private dir+atomic 0600 write; forge-app private_dir creates all paren
+577	process cache of compiled globs [2]	crates/forge-core/src/glob.rs:77|
+578	process failure [1]	None|error variant/type (G9): #[from] ProcError
+579	prose files skipped by grep [1]	s27.jsonl:200 04.32: []|
+580	pull-request change [1]	s27.jsonl:605 08.9: []|
+581	racily-clean window [2]	crates/forge-model/src/memory.rs:35|
+582	racy modification time window [1]	crates/forge-model/src/memory.rs:35 RACY_NS|priv const
+583	range of added lines [2]	crates/forge-sdk/src/action.rs:132|aliased as Lines
+584	ratchet count over a change [1]	s27.jsonl:192 04.24: []|
+585	reach caches invalidated at a question [2]	crates/forge-ecosystems/src/python/reach.rs:55|dists dropped when site-packages dir stamp changes (dir mtime misses i
+586	read-only tool cache [2]	crates/forge-core/src/world/env.rs:199|
+587	read-only view of a directory [2]	crates/forge-sdk/src/files.rs:30|
+588	reader of the record format (forge.lock, machine record) [2]	forge-apply record (crates/forge-apply/src/record.rs:339, :370, :406)|
+589	real git behind the macos shim [2]	crates/forge-core/src/world/git.rs:68|cfg!(target_os) and /usr/bin/git literals; fact write error ignored (d
+590	record complete for remove [1]	s27.jsonl:838 10.57: []|
+591	record content [1]	s27.jsonl:833 10.52: []|
+592	record meta on the wire [2]	crates/forge-apply/src/record.rs:474:|Meta↔Wire is copied field by field in render_store and in Reader::re
+593	record store as TOML holds it [4]	crates/forge-apply/src/record.rs:160|A serde wire type outside forge-packs (INV1 by the letter); private.
+594	record store from its wire [3]	crates/forge-apply/src/record.rs:339|Missing claude_code_min/plan read as ""; Meta↔Wire copied field by f
+595	record that cannot be used [2]	crates/forge-apply/src/record.rs:137|
+596	record version keys and tables [2]	crates/forge-apply/src/record.rs:20|Versions and hashes as String (DR1).
+597	record written after changes [1]	s27.jsonl:835 10.54: []|
+598	record's first line [2]	crates/forge-apply/src/record.rs:16|pub, crate-only use.
+599	recorded block on the wire [2]	crates/forge-apply/src/record.rs:208|
+600	recorded block read [2]	crates/forge-apply/src/record.rs:327|
+601	recorded entry on the wire [2]	crates/forge-apply/src/record.rs:196|
+602	recorded file on the wire [2]	crates/forge-apply/src/record.rs:189|
+603	recorded form of a JSON value [2]	crates/forge-apply/src/record.rs:48|
+604	recorded form of an artifact path [2]	crates/forge-apply/src/place.rs:84|
+605	recorded include on the wire [2]	crates/forge-apply/src/record.rs:217|
+606	recorded include read [2]	crates/forge-apply/src/record.rs:333|
+607	recorded owned file read [2]	crates/forge-apply/src/record.rs:307|
+608	recorded runtime on the wire [2]	crates/forge-apply/src/record.rs:230|
+609	recorded settings entry read [2]	crates/forge-apply/src/record.rs:317|
+610	recorded value [2]	crates/forge-apply/src/record.rs:39|Json keeps text, re-parsed with unwrap_or(Null).
+611	recorded value from its value/json keys [2]	crates/forge-apply/src/record.rs:259|
+612	recording a server ended on its own [2]	crates/forge-services/src/start.rs:76|write error dropped
+613	records of a level [3]	crates/forge-apply/src/record.rs:406|Doc names [`Record::stores`], which does not exist (the stores come ba
+614	records of this machine [1]	crates/forge-app/src/remove.rs:40|remove enumerates the state root and builds `<repo>/record.toml` by ha
+615	recursive copy of a tree [3]	crates/forge-check/src/base_tree.rs:74|only recursive copy in crates/
+616	recursive walk filling a tree snapshot [1]	crates/forge-tests/src/files.rs:51|an unreadable file or link becomes empty bytes / "-> " (unwrap_or_defa
+617	refusal of a malformed hash [2]	crates/forge-apply/src/record.rs:301|
+618	refused record [1]	s27.jsonl:837 10.56: []|
+619	regex of a character class [2]	crates/forge-core/src/glob.rs:295|
+620	regex of a literal character [2]	crates/forge-core/src/glob.rs:344|
+621	regex of a non-hidden segment [2]	crates/forge-core/src/glob.rs:259|
+622	regex of a star run [2]	crates/forge-core/src/glob.rs:285|
+623	regex of brace alternatives [2]	crates/forge-core/src/glob.rs:314|a "," inside a [class] within braces splits the alternative
+624	regex source of a glob [2]	crates/forge-core/src/glob.rs:264|
+625	related file text without comment lines [2]	crates/forge-check/src/exec/files/related.rs:107|
+626	related files naming [1]	s27.jsonl:233 04.63: []|
+627	related template filled for a path [2]	crates/forge-check/src/exec/files/related.rs:95|
+628	relative path of an artifact path [2]	crates/forge-apply/src/place.rs:69|
+629	remembered install failures [2]	crates/forge-tools/src/provision.rs:412|unreadable file -> none (documented)
+630	removal of the run scratch directory [2]	crates/forge-check/src/scratch.rs:28|removal failure ignored (documented)
+631	removed lines of a file [2]	crates/forge-extensions/src/support/mod.rs:171|
+632	repo id [1]	s27.jsonl:954 12.45: []|
+633	repo id of a repository root [3]	crates/forge-tests/src/state.rs:16:|The harness computes the repo id itself (by design, "never asked of Fo
+634	repo id of the project [1]	crates/forge-tests/src/state.rs:25|
+635	repository [2]	crates/forge-core/src/world/git.rs:153|
+636	repository by its root [2]	crates/forge-core/src/world/git.rs:125|
+637	repository file glob dialect [1]	crates/forge-core/src/glob.rs:38 FILES|pub const
+638	repository file listing [1]	s27.jsonl:112 03.14: []|
+639	repository files a glob reaches [3]	crates/forge-model/src/roles/parts.rs:79|notes a bad glob; DepReader::manifests swallows it
+640	repository files a session plan fingerprints by bytes [2]	crates/forge-app/src/hook/cache.rs:173|packaging files as a set
+641	repository files listed by git [2]	crates/forge-core/src/world/git.rs:179|
+642	repository files with a memory [2]	crates/forge-model/src/files.rs:75|
+643	repository id [2]	crates/forge-core/src/world/home.rs:24|
+644	repository id as text [3]	crates/forge-core/src/world/home.rs:39|
+645	repository id of a physical path [3]	crates/forge-core/src/world/home.rs:33|socket.rs hashes a path the same way (sha256, 8 bytes hex) for its soc
+646	repository id of a root [1]	crates/forge-core/src/world/home.rs:28|
+647	repository of the working directory when git cannot run [1]	|
+648	repository path of a config path [2]	crates/forge-model/src/roles/source.rs:118|delegates normalisation to forge-core relpath::normalize_rel
+649	repository path of a finding [1]	s27.jsonl:488 06.77: []|
+650	repository path of a name under a directory [3]	crates/forge-tools/src/config/mod.rs:37|differs: keeps '.' and repeated '/' segments; relpath::join('a','./x')
+651	repository path of a path a call names [1]	crates/forge-app/src/hook/decide/events.rs:175|
+652	repository path of a path a tool printed [6]	crates/forge-check/src/exec/action.rs:179|no lexical normalisation (relative_to does); ignores copies dirs (read
+653	repository path of a unit file [1]	crates/forge-model/src/units.rs:84|
+654	repository path of a unit-relative path [16]	crates/forge-check/src/exec/files.rs:63|
+655	repository path of an absolute path [6]	crates/forge-core/src/relpath.rs:7|exec UnitData::relative strips a unit dir prefix (unit-relative, other
+656	repository path of the hook's working directory [1]	|
+657	repository root and nearest project file [2]	crates/forge-launcher/src/pin.rs:74:|The launcher finds the repository by walking up to a '.git' entry with
+658	repository root holding a directory [1]	crates/forge-launcher/src/pin.rs:81|The launcher decides where the repository ends by the existence of a `
+659	repository root of a directory [2]	crates/forge-core/src/world/git.rs:115|any git failure (dubious ownership, corrupt repo) becomes NotAReposito
+660	repository root or session directory [1]	crates/forge-app/src/hook/scope.rs:89|
+661	repository state directory [1]	crates/forge-tests/src/state.rs:30|
+662	repository summary port [2]	crates/forge-app/src/hook/runtime/mod.rs:266|
+663	repository the working directory is in [7]	crates/forge-app/src/project.rs:55|CLAUDE_PROJECT_DIR before cwd; hook scope prefers cwd, canonicalizes a
+664	repository-relative directory a path names [1]	crates/forge-app/src/capability.rs:15|canonicalizes both sides (others lexical strip_prefix)
+665	repository-relative form of a path [2]	crates/forge-app/src/capability.rs:15:|Four local strip_prefix conversions beside relpath::relative_to; reach
+666	rerun of a job at the base [2]	crates/forge-check/src/run/base.rs:153|served overlay first, then base tree copy; errors as String prose
+667	reviewer recorded [2]	crates/forge-app/src/hook/store.rs:263|
+668	reviews updated [2]	crates/forge-app/src/hook/store.rs:250|
+669	rewrites taken into the change [2]	crates/forge-check/src/run/steps.rs:280|08.34 via change::take_in
+670	role's own globs never naming a role [2]	crates/forge-packs/src/load/globs.rs:39|03.44
+671	roles a file pattern list names [2]	crates/forge-packs/src/model/values.rs:135|
+672	roles as kept in memory [4]	crates/forge-model/src/roles/index.rs:121|a role position over u16::MAX saturates silently
+673	roles kept in memory [2]	crates/forge-model/src/memory.rs:71|
+674	roles kept under a key [3]	crates/forge-model/src/files.rs:154|
+675	roles recalled from memory [2]	crates/forge-model/src/roles/index.rs:139|
+676	root of a repository [2]	crates/forge-core/src/world/git.rs:164|
+677	root of a tool cache layer [2]	crates/forge-core/src/world/home.rs:68|
+678	root of an artifact path [2]	crates/forge-apply/src/place.rs:64|pub, used only in crate.
+679	root of launcher directories [2]	crates/forge-core/src/world/home.rs:200|
+680	root of path directories [2]	crates/forge-core/src/world/home.rs:190|
+681	roots layout [2]	spec/12-distribution.md (Formats: Cache root, State root)|
+682	rule state directory [1]	crates/forge-tests/src/state.rs:50|product decides it in forge-check, not Home
+683	rule's state directory, created [1]	crates/forge-check/src/exec/shell.rs:203|
+684	run files of a given name [2]	crates/forge-extensions/src/supply_chain/new_deps/mod.rs:172:|`node_modules` literal in pack code; installed-package directories are
+685	run files of a given name, node_modules aside [2]	crates/forge-extensions/src/supply_chain/new_deps/mod.rs:169|node_modules literal
+686	run policy table [1]	s27.jsonl:602 08.6: []|
+687	run scratch directory [3]	crates/forge-check/src/scratch.rs:15|<repo_state>/runs/<id> path decided here although Home owns the state 
+688	run scratch directory layout [2]	crates/forge-check/src/scratch.rs:16:|Home owns state paths, but `<repo_state>/runs/<id>`, `<repo_state>/rul
+689	run's files mapped through related rules (04.129) [2]	crates/forge-check/src/exec/files/related.rs:178|template fill copy; a bad wildcard Glob is skipped silently
+690	safe path component [1]	s27.jsonl:955 12.46: []|
+691	same findings across triggers [1]	s27.jsonl:30 01.31: []|
+692	scope of a hook process [2]	crates/forge-app/src/hook/scope.rs:107:|Three ways to find the working repository: hooks (input cwd > CLAUDE_P
+693	scratch work directory of a call [5]	crates/forge-check/src/exec/action/tool.rs:95|three name schemes for the same calls/ directory
+694	segments of a directory [2]	crates/forge-check/src/catalogue.rs:71|
+695	selector configuration file [2]	crates/forge-core/src/world/home.rs:294|
+696	selector consent directory [1]	crates/forge-tests/src/state.rs:70|
+697	selector consent store of the user [2]	crates/forge-capabilities/src/store.rs:81|Home::selector_dir
+698	selector directory [2]	crates/forge-core/src/world/home.rs:289|
+699	selector store [2]	crates/forge-capabilities/src/store.rs:75|
+700	selector store file names [2]	crates/forge-capabilities/src/store.rs:16|
+701	self-attributed candidates [1]	s27.jsonl:644 08.48: []|
+702	server log of a repository [2]	crates/forge-core/src/world/home.rs:274|
+703	server logs [1]	s27.jsonl:533 06.122: []|
+704	session directory [2]	crates/forge-core/src/world/home.rs:264|
+705	session directory from Claude Code's input [1]	|
+706	session id as a path component [1]	spec/09-session.md (09.105)|
+707	session id sanitising [1]	s27.jsonl:770 09.105: []|
+708	session plan cache key [1]	s27.jsonl:681 09.20: []|
+709	session plan from cache or planned [4]	crates/forge-app/src/hook/runtime/planning.rs:158|config note line format copied from Loaded::unknown_ids; 'project'/'us
+710	session plan read this process [2]	crates/forge-app/src/hook/runtime/planning.rs:216|
+711	session plan summary of a plan [4]	crates/forge-app/src/hook/cache.rs:205|80 lines; re-filters audience Nobody though PlannedRule.units is alrea
+712	session snapshots and the outside mirror [1]	ARCHITECTURE.md:42|
+713	session state loaded [2]	crates/forge-app/src/hook/store.rs:219|
+714	session store at a directory [2]	crates/forge-app/src/hook/store.rs:157|
+715	session store directory [2]	crates/forge-app/src/hook/store.rs:162|
+716	session store items [1]	s27.jsonl:771 09.106: []|
+717	session store location [1]	s27.jsonl:768 09.103: []|
+718	session store lock [1]	crates/forge-app/src/hook/store.rs:182|
+719	session store permissions and atomic writes [1]	s27.jsonl:769 09.104: []|
+720	session with a cold cache [1]	crates/forge-tests/src/session.rs:76|private_cache + remove FORGE_TOOL_CACHE, as Project::cold
+721	SessionStart repository facts [2]	crates/forge-app/src/hook/snapshot.rs:128|
+722	SessionStart repository summary [2]	crates/forge-app/src/hook/snapshot.rs:138|take(7) short hash
+723	SessionStart sweep [2]	crates/forge-app/src/hook/runtime/effects.rs:118|removal errors ignored
+724	settings files an entry of a store may be in [3]	crates/forge-apply/src/record.rs:277|Inverse of the builder's targets, kept by hand.
+725	SHA-256 as lowercase hex: checksums of downloads and pins, and content keys [1]	None|module, 77 lines (c14 module map)
+726	sha256 checksum of a file [1]	crates/forge-core/src/hash.rs:51|
+727	sha256 checksum of a text [1]	crates/forge-core/src/hash.rs:33|
+728	sha256 hashing [1]	crates/forge-services/Cargo.toml:22|
+729	sha256 hex of a file [1]	crates/forge-tests/src/files.rs:18|reads whole file then sha256_hex; product streams
+730	sha256 hex of bytes [1]	crates/forge-tests/src/files.rs:12|harness may not import forge_*; per-byte format! hex; agrees with hash
+731	sha256 of bytes, of a file, and whether a text is one [2]	forge-core hash Sha256Hex (crates/forge-core/src/hash.rs:29-51)|
+732	shared directory of an installer tool [2]	crates/forge-core/src/world/home.rs:185|
+733	shared record file name [4]	crates/forge-apply/src/place.rs:225|
+734	shared record file name and what its presence means [2]	forge-apply place::SHARED_RECORD (crates/forge-apply/src/place.rs:225)|
+735	shared record machine independent [1]	s27.jsonl:834 10.53: []|
+736	shared record path of a level [3]	crates/forge-apply/src/place.rs:200|forge-app joins SHARED_RECORD to the root itself instead of asking Bas
+737	short id of a physical path (repository id, socket name) [2]	forge-core RepoId::of_physical_path (crates/forge-core/src/world/home.rs:33)|
+738	side of a change [2]	crates/forge-extensions/src/docs/mentions.rs:71|
+739	side of a change a file is read on [2]	crates/forge-check/src/exec/keys/tree.rs:54|
+740	size of a tree [2]	crates/forge-check/src/base_tree.rs:99|unreadable entries count 0
+741	snapshot before a shell call [1]	s27.jsonl:717 09.52: []|
+742	snapshot of a directory tree [2]	crates/forge-tests/src/files.rs:70:|An unreadable file becomes empty bytes and an unreadable link "-> ", s
+743	snapshot of a directory tree (relative path to bytes) [1]	crates/forge-tests/src/files.rs:45|
+744	socket of the type service [2]	crates/forge-core/src/world/home.rs:212|socket.rs address decides the too-long fallback
+745	staged content of a commit run [1]	s27.jsonl:633 08.36: []|
+746	starting directory of a command [1]	crates/forge-launcher/src/lib.rs:72|
+747	state and cache paths restated [2]	crates/forge-tests/src/state.rs:30:|repo_state, machine_record, session_store, user_session_store, capabil
+748	state directory of a level [2]	crates/forge-core/src/world/home.rs:239|Option<&RepoId> None means user level
+749	state directory of a repository [1]	crates/forge-core/src/world/home.rs:229|
+750	state directory of the user level [1]	|
+751	state file path [1]	crates/forge-app/src/hook/notes.rs:16|
+752	state paths of a repository [2]	crates/forge-tools/src/provision.rs:408:|ARCHITECTURE gives forge-core the cache and state paths (Home has memo
+753	state root [2]	crates/forge-core/src/world/home.rs:152|
+754	state root paths owned by one place [1]	spec/12-distribution.md (Formats, State root)|
+755	status paths only [2]	crates/forge-app/src/hook/snapshot.rs:92|
+756	stdout of a git command fed input [2]	crates/forge-core/src/world/git.rs:174|
+757	stdout of a git command in a repository [2]	crates/forge-core/src/world/git.rs:169|
+758	stdout of a git run [2]	crates/forge-core/src/world/git.rs:105|
+759	stop blocks budget [1]	s27.jsonl:738 09.73: []|
+760	Stop judges only the repository [1]	s27.jsonl:743 09.78: []|
+761	stop on an already failed tree [1]	s27.jsonl:737 09.72: []|
+762	stop on an already passed tree [1]	s27.jsonl:736 09.71: []|
+763	stop record [2]	crates/forge-app/src/hook/turn.rs:119|#[serde(default)] last: compat
+764	Stop run outcome [1]	s27.jsonl:739 09.74: []|
+765	Stop run that cannot run [1]	s27.jsonl:740 09.75: []|
+766	stop with unchanged tree [1]	s27.jsonl:735 09.70: []|
+767	Stop without snapshot [1]	s27.jsonl:742 09.77: []|
+768	storage of consent and key [1]	s27.jsonl:334 05.40: []|
+769	store failure [2]	crates/forge-capabilities/src/error.rs:74|
+770	store item read [2]	crates/forge-app/src/hook/store.rs:199|
+771	store item updated [2]	crates/forge-app/src/hook/store.rs:208|
+772	store item written [2]	crates/forge-app/src/hook/store.rs:203|
+773	store lock [2]	crates/forge-app/src/hook/store.rs:113|
+774	store lock released [2]	crates/forge-app/src/hook/store.rs:118|
+775	stored version cache [2]	crates/forge-tools/src/versions.rs:51|
+776	storing a session plan with its key [1]	crates/forge-app/src/hook/cache.rs:432|
+777	sweep of snapshots and stores [1]	s27.jsonl:696 09.31: []|
+778	symbolic link at a path with parents [3]	crates/forge-check/src/base_tree.rs:92|create parents + symlink; services version replaces atomically, this f
+779	symbolic link made at a path [2]	none|
+780	taking a server's start lock [3]	crates/forge-services/src/lock.rs:19|open-with-dir part is release::lock_file verbatim; wait loop is its ow
+781	templates of the nearest directory holding one [1]	crates/forge-extensions/src/support/env_template.rs:74|
+782	temporary file of a call written [2]	crates/forge-extensions/src/terraform/tflint.rs:155:|create_dir_all/write + map_err to ExtError::Write repeated in six plac
+783	temporary files written into the working tree [1]	|
+784	test edits approved this turn [2]	crates/forge-app/src/hook/turn.rs:209|
+785	text of a file [4]	crates/forge-sdk/src/lsp.rs:132:|Within lsp.rs a file is read lossily for sync and strictly for formatt
+786	text of a file at the base [6]	crates/forge-check/src/exec/files.rs:86|
+787	text of a file now [1]	crates/forge-check/src/exec/files.rs:81|
+788	text of a file now or at base [1]	crates/forge-extensions/src/typescript/public_api.rs:99|
+789	text of a file on a side [2]	crates/forge-check/src/exec/keys/tree.rs:77|
+790	text of a file with neutralised texts [1]	crates/forge-tools/src/ops.rs:153|
+791	text of a file, none when absent [1]	crates/forge-sdk/src/files.rs:55|strict UTF-8 (Io error); the others read lossily and swallow errors
+792	text of a path at the base [1]	crates/forge-check/src/change.rs:184|functions/mod.rs base() differs: unchanged file -> None there, current
+793	text of a path at the base / whether the base had a path [2]	crates/forge-check/src/change.rs:184:|The engine functions re-implement Coverage::text_at_base, existed and 
+794	text of a unit file (setup) [1]	crates/forge-extensions/src/support/mod.rs:268|
+795	text of a unit file now [1]	crates/forge-extensions/src/support/mod.rs:143|
+796	texts of the record stores [2]	crates/forge-apply/src/record.rs:445|pub, used only by change.rs and write.rs.
+797	The lines a change added, against its base copies as their formatters write them [1]	None|module, 65 lines (c14 module map)
+798	The one glob dialect: `**/` zero or more directories, `*` a run of characters, `?` one character, `[0-9]` / `[!x]` one c [1]	None|module, 348 lines (c14 module map)
+799	the person's home directory [1]	mod.rs:98 home_dir|Live::home_dir; caller pre.rs:273
+800	the turn's transitions [1]	|
+801	this machine's other records [1]	crates/forge-app/src/remove.rs:40|
+802	this process's id [1]	crates/forge-check/src/run.rs:169|The process id is read with std::process::id() in 10 places across 5 l
+803	tool cache layer [2]	crates/forge-core/src/world/home.rs:61|
+804	tool cache layer access [2]	crates/forge-core/src/world/home.rs:52|
+805	tool cache layers in lookup order [2]	crates/forge-core/src/world/home.rs:170|
+806	tool table answer recorded for the cache [2]	crates/forge-app/src/hook/cache.rs:114|
+807	top-most directories of roles' files [2]	crates/forge-extensions/src/python/whole.rs:91|
+808	trace lock [2]	crates/forge-model/src/files.rs:181|
+809	tracked paths uncommitted at turn start [2]	crates/forge-app/src/hook/turn.rs:82|
+810	transition of the turn [1]	crates/forge-app/src/hook/turn.rs:269|Turn is a state enum, but it changes in on_person_prompt, on_stop and 
+811	tree as it was at the base [2]	crates/forge-extensions/src/python/whole.rs:105:|Two extension copies write a base tree (whole::base_tree for import-li
+812	tree as it was at the base, written under a directory [1]	crates/forge-extensions/src/python/whole.rs:105|copies only listed files + deleted; engine base tree has untracked fil
+813	tree hash of the uncommitted state [2]	crates/forge-app/src/hook/snapshot.rs:38|
+814	trigger of a request [2]	crates/forge-check/src/change.rs:93|parallel enums Request/Trigger
+815	turn base [2]	crates/forge-app/src/hook/turn.rs:194|
+816	turn base as a run reads it [2]	crates/forge-app/src/hook/turn.rs:68|
+817	turn base written with copies [4]	crates/forge-app/src/hook/snapshot.rs:97|ARCHITECTURE puts turn snapshots in forge-check; take(16)
+818	turn bases directory [1]	crates/forge-app/src/hook/store.rs:167|
+819	turn continued by a prompt [1]	s27.jsonl:699 09.34: []|
+820	turn data [3]	crates/forge-app/src/hook/turn.rs:179|
+821	turn data mutable [2]	crates/forge-app/src/hook/turn.rs:186|
+822	turn held in the session store while a hook decides [1]	|
+823	turn lifecycle state [4]	crates/forge-app/src/hook/turn.rs:151|
+824	turn opened by a person's prompt [1]	s27.jsonl:698 09.33: []|
+825	turn replaced [2]	crates/forge-app/src/hook/store.rs:239|
+826	turn request [2]	crates/forge-app/src/hook/turn.rs:199|
+827	turn request size [1]	s27.jsonl:703 09.38: []|
+828	turn reset on open [1]	s27.jsonl:702 09.37: []|
+829	turn snapshot [2]	crates/forge-app/src/hook/turn.rs:50|converted to forge_check::TurnStart
+830	turn snapshot as a run reads it [3]	crates/forge-check/src/change.rs:27|
+831	turn snapshot content [1]	s27.jsonl:700 09.35: []|
+832	turn snapshot failure [1]	s27.jsonl:701 09.36: []|
+833	turn snapshot port [2]	crates/forge-app/src/hook/runtime/mod.rs:274|
+834	turn snapshot taken at a prompt [1]	mod.rs:48 snapshot|Live::snapshot (runtime/mod.rs:274) writes the base copies under bases
+835	turn transition [1]	crates/forge-app/src/hook/turn.rs:269|Turn changes through two transition functions (on_person_prompt, on_st
+836	turn transition at a person's prompt [2]	crates/forge-app/src/hook/turn.rs:269|
+837	turn transition at Stop [6]	crates/forge-app/src/hook/turn.rs:363|76 lines; Option<Option<String>> for settled
+838	turn updated [2]	crates/forge-app/src/hook/store.rs:244|
+839	turn with advice added [2]	crates/forge-app/src/hook/turn.rs:227|
+840	turn with catalogues given [2]	crates/forge-app/src/hook/turn.rs:240|
+841	turn with test edits approved [2]	crates/forge-app/src/hook/turn.rs:219|
+842	turn-end change [1]	s27.jsonl:603 08.7: []|
+843	type check copies directory name [1]	crates/forge-app/src/hook/runtime/types.rs:33|
+844	type service socket of the repository [1]	crates/forge-tests/src/state.rs:83|
+845	type service sockets of a repository [1]	crates/forge-tests/tests/forge/s06_tools/servers.rs:138|
+846	uncommitted state [1]	crates/forge-app/src/hook/snapshot.rs:25|
+847	uncommitted state now [1]	mod.rs:46 status|Live::status -> snapshot::status; callers ask.rs:12, stop.rs:14
+848	uncommitted state port [2]	crates/forge-app/src/hook/runtime/mod.rs:270|
+849	uncommitted state with blobs [4]	crates/forge-app/src/hook/snapshot.rs:82|is_file filter repeated inside hash_objects
+850	unique scratch name in this process [1]	|
+851	unit directory in the tree [2]	crates/forge-check/src/exec/mod.rs:126|
+852	unit files outside skipped directories [2]	crates/forge-extensions/src/python/condor.rs:212:|condor's `skipped` closure is a copy of Call::listed_where's.
+853	unit's files with the change's files [2]	crates/forge-check/src/exec/files.rs:115|
+854	unit's listed files kept and outside skipped dirs [1]	crates/forge-extensions/src/support/mod.rs:190|
+855	unit's Python files [4]	crates/forge-extensions/src/python/public_api.rs:270:|A helper shared by drf_permissions lives in public_api; its home is th
+856	unit-relative path of a repository path [8]	crates/forge-check/src/exec/files.rs:52|returns None outside the unit / absolute; UnitData::relative returns t
+857	unlocated failure [1]	s27.jsonl:642 08.46: []|
+858	unparseable record [1]	s27.jsonl:836 10.55: []|
+859	unresolved imports as machine state [1]	s27.jsonl:641 08.45: []|
+860	unstaged edits put back [4]	crates/forge-check/src/writes.rs:49|git apply error swallowed into the generic left-behind message
+861	unstaged edits set aside [6]	crates/forge-check/src/writes.rs:34|existence of the patch file alone refuses the run
+862	unstaged patch file name [1]	crates/forge-check/src/writes.rs:11 PATCH|priv const
+863	unstaged patch name [2]	crates/forge-check/src/writes.rs:11|
+864	unstaged patch put back [1]	s27.jsonl:634 08.37: []|
+865	untracked files [2]	crates/forge-check/src/change.rs:223|GitRepo::ls_files
+866	user record file name [2]	crates/forge-apply/src/place.rs:227|
+867	user record paths [1]	s27.jsonl:858 10.71: []|
+868	user state directory [2]	crates/forge-core/src/world/home.rs:284|
+869	user-level session store directory [1]	crates/forge-tests/src/state.rs:45|
+870	value without Forge's directories [2]	crates/forge-tools/src/read/mod.rs:230|
+871	value/json keys of a recorded value [2]	crates/forge-apply/src/record.rs:462|
+872	verdict log [1]	s27.jsonl:762 09.97: []|
+873	verdict recorded [2]	crates/forge-app/src/hook/store.rs:255|
+874	verdicts log of a level [2]	crates/forge-core/src/world/home.rs:259|
+875	version cache by executable identity [1]	ARCHITECTURE.md:42|
+876	version cache loaded [2]	crates/forge-tools/src/versions.rs:77|unreadable file -> empty (documented)
+877	version cache of a home [2]	crates/forge-tools/src/versions.rs:69|also keeps environments' and providers' answers, not only versions
+878	version cache size [1]	crates/forge-tools/src/versions.rs:57|
+879	version cache written [2]	crates/forge-tools/src/versions.rs:137|write errors ignored (documented)
+880	version cache written back [2]	crates/forge-tools/src/resolve.rs:635|
+881	version kept for an identity [1]	crates/forge-tools/src/versions.rs:91|same body as answer() plus Version::parse
+882	version kept for an identity stored [1]	crates/forge-tools/src/versions.rs:102|
+883	version_in [1]	crates/forge-tools/src/versions.rs:150|
+884	VersionCache::get [1]	crates/forge-tools/src/versions.rs:91|
+885	VersionCache::put [1]	crates/forge-tools/src/versions.rs:102|
+886	VersionCache::save [1]	crates/forge-tools/src/versions.rs:137|
+887	view of a directory's files [2]	crates/forge-sdk/src/files.rs:36|
+888	what a change is compared with [2]	crates/forge-sdk/src/action.rs:89|
+889	what a computation read [2]	crates/forge-model/src/memory.rs:53|
+890	what a directory entry is [2]	crates/forge-sdk/src/files.rs:10|
+891	what a name-only diff compares [2]	crates/forge-core/src/world/git.rs:144|
+892	what a path is relative to [2]	crates/forge-apply/src/place.rs:15|
+893	what a path is to Forge's internals [1]	mod.rs:94 internal|Live::internal (runtime/mod.rs:463); caller pre.rs:89
+894	what a prompt did to the turn [2]	crates/forge-app/src/hook/turn.rs:250|
+895	what a run is asked to judge [2]	crates/forge-check/src/change.rs:65|
+896	what a run judges [4]	crates/forge-check/src/change.rs:153|sdk has its own Coverage (Whole without files) and functions/mod.rs re
+897	what a run judges (coverage) [2]	two types: forge-check change::Coverage (crates/forge-check/src/change.rs:153) and forge-sdk action::Coverage (crates/forge-sdk/src/action.rs:196)|
+898	What a run judges: the request that starts it, the change against its base (or the whole project), each changed file's b [1]	None|module, 411 lines (c14 module map)
+899	what a run reads its files from [2]	crates/forge-check/src/base_tree.rs:40:|Two crate-private structs are both called Ground, for different concep
+900	what a run reads of the turn [2]	crates/forge-app/src/hook/decide/mod.rs:150|
+901	what an uncommitted path was [2]	crates/forge-app/src/hook/turn.rs:29|
+902	what building a base tree reads [2]	crates/forge-check/src/base_tree.rs:40|same name as change::Ground, different concept
+903	what building a base-tree copy reads [1]	None|crate-private
+904	what deleting a root loses [1]	s27.jsonl:957 12.48: []|
+905	what finding environments read [2]	crates/forge-app/src/environments.rs:49|
+906	what Forge observed of the files, kept [1]	ports.rs:84 keep|MemoryFile::keep; caller memory.rs:199
+907	what Forge observed of the files, recalled [1]	ports.rs:81 recall|RepoMemory impl MemoryFile; caller memory.rs:112
+908	What Forge observed of the repository's files, kept between commands: each file's identity and hash, the answers its tex [1]	None|module, 204 lines (c14 module map)
+909	what Stop decided [2]	crates/forge-app/src/hook/turn.rs:332|
+910	what the hooks read of a session plan [2]	crates/forge-app/src/hook/cache.rs:125|#[serde(default)] on trace/tool_configs: compat for older cache files
+911	what the memory keeps [2]	crates/forge-model/src/memory.rs:79|
+912	what the plan's conditions read [2]	crates/forge-model/src/inputs.rs:16|
+913	what the repository holds of Forge [1]	s27.jsonl:23 01.24: []|
+914	what this command read of the files [2]	crates/forge-model/src/files.rs:138|
+915	when a session store was last touched [2]	crates/forge-app/src/hook/runtime/effects.rs:112|
+916	where a file outside the repository is [1]	mod.rs:82 outside_area|Live::outside_area via env.temp_dirs; caller post.rs:158
+917	where a run reads and keeps its files [1]	None|crate-private
+918	where a run reads its files [2]	crates/forge-check/src/change.rs:206|
+919	where a scope glob is anchored [2]	crates/forge-packs/src/model/values.rs:88|same Unit/Repository split as RoleAnchor
+920	where a server lives on disk [1]	crates/forge-services/src/server.rs:61|
+921	where git runs hooks [1]	crates/forge-app/src/pipeline.rs:131|strip_prefix + backslash replace instead of relative_to; git error -> 
+922	whether a Bash snapshot starts from the index [2]	crates/forge-app/src/hook/decide/mod.rs:210|turned back into bool for BashTrees::tree
+923	whether a cached session plan is still valid [2]	crates/forge-app/src/hook/cache.rs:413|unreadable cache treated as absent (fine) but corrupt JSON silently re
+924	whether a candidate is on an added line [1]	crates/forge-extensions/src/openapi/specs.rs:111|
+925	whether a change holds a path [5]	crates/forge-sdk/src/action.rs:160:|is_changed binary-searches `changed`, a pub Vec documented as sorted t
+926	whether a command is installed from its dir up to the repository [1]	crates/forge-guard/src/decider/ephemeral.rs:118|
+927	whether a coverage holds a path [1]	crates/forge-check/src/change.rs:178|Change::is_changed
+928	whether a directory holds an entry [5]	crates/forge-app/src/environments.rs:371|activate::of checks holds with is_file only
+929	whether a directory holds links [2]	crates/forge-check/src/base_tree.rs:143|read error -> false
+930	whether a directory is at or above another [2]	crates/forge-check/src/catalogue.rs:77:|Inherited reach ('the file's directory is `from` or one above it') re-
+931	whether a directory is under another [2]	crates/forge-check/src/run/steps.rs:153:|'under' predicate re-written; no shared helper in forge-core relpath.
+932	whether a file exists now [2]	crates/forge-check/src/exec/files.rs:76|
+933	whether a file is in scope [2]	crates/forge-check/src/exec/files.rs:126|
+934	whether a file pattern list is empty [2]	crates/forge-packs/src/model/values.rs:143|
+935	whether a file's observation is valid now [2]	crates/forge-model/src/memory.rs:121|
+936	whether a finding is about a file Forge owns [2]	crates/forge-check/src/exec/action/check.rs:187|forge_model::is_forges_own
+937	whether a finding is in or about a changed file [2]	crates/forge-extensions/src/python/whole.rs:34|
+938	whether a glob list can hold anything here [2]	crates/forge-check/src/exec/files/sets.rs:69|
+939	whether a glob list has an including entry [2]	crates/forge-core/src/glob.rs:230|
+940	whether a glob matches a directory holding a path [2]	crates/forge-core/src/glob.rs:153|
+941	whether a glob matches and reaches a unit path [2]	crates/forge-model/src/files.rs:213|
+942	whether a glob names one path [2]	crates/forge-core/src/glob.rs:147|Matcher::Literal iff !has_wildcard
+943	whether a glob reaches a path under the vendored rule [2]	crates/forge-model/src/files.rs:199|
+944	whether a job is of a base: branch enforcement [2]	crates/forge-check/src/run/base.rs:220|reads Enforcement::base(); only caller branch_stood_in
+945	whether a line is one the change added [3]	crates/forge-sdk/src/action.rs:188|
+946	whether a line of a file is one the change added [2]	crates/forge-extensions/src/typescript/snapshot_stale.rs:109:|snapshot-stale re-implements Change::is_added over the LineRanges it f
+947	whether a path exists or is executable [2]	crates/forge-guard/src/context.rs:25:|Surroundings' default methods read the file system from forge-guard, a
+948	whether a path exists, read on the file system by default [1]	crates/forge-guard/src/context.rs:25|default trait method reads the file system in a crate documented 'Pure
+949	whether a path has a hidden segment [2]	crates/forge-core/src/glob.rs:163|
+950	whether a path is a unix socket [2]	crates/forge-ecosystems/src/docker/socket.rs:71|cfg(unix) metadata file_type
+951	whether a path is an executable file [9]	crates/forge-core/src/fs.rs:58|two verbatim copies (metadata is_file && mode & 0o111)
+952	whether a path is at or under a directory [5]	crates/forge-apply/src/place.rs:74|Same `== dir 
+953	whether a path is changed [1]	crates/forge-extensions/src/support/mod.rs:138|
+954	whether a path is Forge's, git's or Claude Code's own [3]	crates/forge-model/src/files.rs:19|'.claude' (Claude Code) literal outside forge-app host; '.forge' liter
+955	whether a path is in a catalogue's reach [2]	crates/forge-check/src/catalogue.rs:77|Inherited = dir_of(path) is one of ancestors(from); re-derived with se
+956	whether a path is inside forge roots [3]	crates/forge-core/src/world/home.rs:157|outside_area re-decides lexical-or-physical containment for temp dirs
+957	whether a path is judged [2]	crates/forge-check/src/change.rs:214|not Forge's own, not excluded
+958	whether a path is older than an age [2]	crates/forge-app/src/hook/runtime/effects.rs:107|
+959	whether a path is under a directory [2]	crates/forge-model/src/facts.rs:344:|The under-directory test is inlined at each site.
+960	whether a path is under a folder [3]	crates/forge-tools/src/served.rs:153|same d.is_empty()
+961	whether a path matches a glob [4]	crates/forge-core/src/glob.rs:126|fancy-regex backtrack-limit error counted as no match (documented)
+962	whether a path matches a glob list [2]	crates/forge-check/src/exec/files/sets.rs:74|
+963	whether a path matches a glob list (an including entry and no excluding one) [2]	forge-core Globs::is_match (crates/forge-core/src/glob.rs:224)|
+964	whether a path matches a permission path pattern [4]	crates/forge-guard/src/permission.rs:158:|path_matches joins a relative path to the root, but permission_holds a
+965	whether a path or its file name matches globs [2]	crates/forge-packs/src/model/data.rs:260:|EngineData::comment_prefixes re-implements Matching::is_match (file na
+966	whether a path or its file name matches name globs [3]	crates/forge-packs/src/model/files.rs:91|comment_prefixes re-decides path-or-name matching inline
+967	whether a path written from a directory is inside the repository [2]	crates/forge-guard/src/decider/package.rs:135|resolves itself and tests starts_with(root) instead of Context::absolu
+968	whether a pattern has a wildcard [5]	crates/forge-core/src/glob.rs:168|copies test only * ? [ (no {): "{a,b}" is a literal there but alternat
+969	whether a record lists no artifact [4]	crates/forge-apply/src/record.rs:439|No caller in any crate.
+970	whether a relative path is a clean artifact path [1]	crates/forge-apply/src/place.rs:43|Refuses where forge-core normalize_rel normalises; related, not identi
+971	whether a relative path is a file [2]	crates/forge-sdk/src/files.rs:65|
+972	whether a repository path is at or under another [3]	crates/forge-guard/src/decider/discard.rs:56:|Four inline copies of 'path is dir or below it'; forge-core relpath ha
+973	whether a text is a lowercase sha256 [1]	crates/forge-apply/src/record.rs:237|Sha256Hex::parse accepts uppercase and normalises; this refuses upperc
+974	whether a text is a sha256 [2]	crates/forge-apply/src/record.rs:237:|Second sha256 check; Sha256Hex::parse accepts uppercase (normalising),
+975	whether a trace still holds [2]	crates/forge-model/src/files.rs:144|
+976	whether a unit file exists [2]	crates/forge-extensions/src/typescript/public_api.rs:95|
+977	whether an absolute path is in the repository [2]	crates/forge-guard/src/context.rs:60|package::inside re-does p.starts_with(ctx.root) instead of calling thi
+978	whether an edited file is judged [1]	|
+979	whether an entry matches a path [2]	crates/forge-check/src/exec/files/sets.rs:59|
+980	whether bytes read as binary [2]	crates/forge-check/src/exec/mod.rs:380|
+981	whether git ignores a path [2]	crates/forge-check/src/exec/files.rs:155|raw git args built in forge-check instead of a GitRepo port method; a 
+982	whether git tracked a path [2]	crates/forge-app/src/hook/turn.rs:19|
+983	whether head is on a branch [2]	crates/forge-core/src/world/git.rs:288|git failure is false
+984	whether some file below a directory contains a text [2]	crates/forge-tests/src/files.rs:39|read errors count as not containing
+985	whether the base had a file [1]	crates/forge-check/src/exec/files.rs:95|
+986	whether the base had a path [3]	crates/forge-check/src/change.rs:192|functions/mod.rs existed() is a copy over the sdk Coverage with linear
+987	whether the change created a file [2]	crates/forge-check/src/exec/files.rs:100|
+988	whether the change created a path [2]	crates/forge-check/src/change.rs:200|
+989	whether the change holds a path [5]	crates/forge-check/src/exec/files.rs:90|
+990	whether the run judges the whole project [5]	crates/forge-check/src/exec/files.rs:72|change.is_none() vs matches!(Coverage::Whole)
+991	whether two include paths name the same file [2]	crates/forge-tools/src/config/mod.rs:195|only dialect.rs uses it
+992	whether two paths are the same file [2]	crates/forge-ecosystems/src/lsp.rs:245|canonicalize both
+993	whether wildcards reach hidden segments [2]	crates/forge-core/src/glob.rs:22|
+994	which records exist on disk [2]	crates/forge-apply/src/record.rs:392|
+995	whole project files [1]	s27.jsonl:606 08.10: []|
+996	whole-project origin [1]	s27.jsonl:645 08.49: []|
+997	why a comparison could not be made [2]	crates/forge-check/src/base_tree.rs:149:|Failures are prose Strings: the base tree, branch_change, EntryReader:
+998	wildcard reach into hidden and vendored paths [1]	s27.jsonl:113 03.15: []|
+999	working tree as a git tree [4]	crates/forge-app/src/hook/snapshot.rs:203|fresh: bool; remove_file error ignored
+1000	working tree as a git tree for a call's snapshot [1]	mod.rs:50 bash_tree|Live::bash_tree -> BashSnapshots::tree; callers pre.rs:241, post.rs:49
+1001	writable tool cache layer [2]	crates/forge-core/src/world/home.rs:180|
+1002	writing a file atomically with its directory [2]	crates/forge-services/src/start.rs:69:|create_dir_all before write_atomic, which already creates the director
+1003	writing a server's supervision record [1]	crates/forge-services/src/start.rs:67|create_dir_all redundant with write_atomic
+1004	writing the memory [4]	crates/forge-model/src/memory.rs:192|serialisation failure ignored; changed is reset anyway
+1005	xdg cache home [2]	crates/forge-core/src/world/env.rs:184|
+1006	xdg config home [2]	crates/forge-core/src/world/env.rs:189|
+1007	xdg state home [2]	crates/forge-core/src/world/env.rs:194|

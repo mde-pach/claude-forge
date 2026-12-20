@@ -1,0 +1,865 @@
+=== packs/python/langchain/rules/no-dangerous-flags.yaml
+     1	description: "allow_dangerous_deserialization=True, allow_dangerous_code=True and allow_dangerous_requests=True opt in to unpickling, running model-written code and requests to any URL. Keep them for data and tools the project controls (an index it wrote itself), and say so."
+     2	scope: {language: python}
+     3	severity: advice
+     4	enforce:
+     5	  - ast-grep:
+     6	      rule: {kind: keyword_argument, regex: "^allow_dangerous_(deserialization|code|requests)\\s*=\\s*True$"}
+     7	tests:
+     8	  match: [files: {example.py: "from langchain_community.vectorstores import FAISS\n\n\ndef load(embeddings: object) -> object:\n    return FAISS.load_local(\"index\", embeddings, allow_dangerous_deserialization=True)\n"}]
+     9	  no_match: [files: {example.py: "from langchain_community.vectorstores import FAISS\n\n\ndef load(embeddings: object) -> object:\n    return FAISS.load_local(\"index\", embeddings)\n"}, files: {example.py: "agent = build(allow_dangerous_code=False)\n"}]
+    10	  deps: [{ecosystem: pypi, name: langchain-core, version: 1.9.1}]
+=== packs/python/langchain/rules/safe-load.yaml
+     1	description: "langchain_core.load's loads() and load() never take allowed_objects=\"all\" or secrets_from_env=True: deserializing a manifest could then build any class and read the process's secrets (CVE-2025-68664). List the allowed objects; pass secrets_map= for the secrets it needs."
+     2	scope: {language: python}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule: {kind: keyword_argument, regex: "^(allowed_objects\\s*=\\s*[\"']all[\"']|secrets_from_env\\s*=\\s*True)$"}
+     6	tests:
+     7	  match: [files: {example.py: "from langchain_core.load import loads\n\n\ndef restore(text: str) -> object:\n    return loads(text, allowed_objects=\"all\")\n"}, files: {example.py: "from langchain_core.load import loads\n\n\ndef restore(text: str) -> object:\n    return loads(text, secrets_from_env=True)\n"}]
+     8	  no_match: [files: {example.py: "from langchain_core.load import loads\n\n\ndef restore(text: str) -> object:\n    return loads(text, allowed_objects=\"messages\")\n"}]
+     9	  deps: [{ecosystem: pypi, name: langchain-core, version: 1.9.1}]
+=== packs/python/library/pack.yaml
+     1	description: A Python library's public API (__all__, deprecations).
+     2	when:
+     3	  library: pypi
+     4	norms:
+     5	  - text: |
+     6	      This project is a library: its public API is what `__all__` lists in its public modules (and what `__init__.py` re-exports).
+     7	  - text: |
+     8	      A new public function or class in a module with `__all__` is added to `__all__` (the unlisted public names do not grow), or named with a leading underscore.
+     9	  - text: |
+    10	      A public name is not removed or renamed outright: it stays importable and warns (`warnings.warn(..., DeprecationWarning, stacklevel=2)`, `typing_extensions.deprecated`); removing it, even in a major version, is the user's decision: ask them. A name leaves `__all__` only with such a warning call or decorator (a docstring saying "deprecated" is not one).
+    11	  - text: |
+    12	      `pyproject.toml`: `license` is an SPDX string with `license-files` (PEP 639; the build backend must support it: setuptools >= 77, hatchling >= 1.27, flit-core >= 3.12, pdm-backend >= 2.4, uv_build) and there are no `License ::` classifiers; `requires-python` has no upper bound.
+    13	  - text: |
+    14	      Library code never configures logging (`logging.basicConfig()`, handlers on the root logger); it logs through `logging.getLogger(__name__)`.
+    15	code:
+    16	  - kind: check
+    17	    name: public-api-py
+    18	    runs: [after-edit, turn-end, commit, pull-request]
+    19	    description: "Names that leave a module's __all__ stay importable with a deprecation warning (read from the syntax tree)."
+    20	    roles: [test-files]
+=== packs/python/library/rules/all-exports.yaml
+     1	description: "In a module that defines __all__, a new public top-level function or class (a name without a leading underscore) is listed in __all__, or named with a leading underscore if it is internal. Counted per module: more unlisted public names than in the base fails."
+     2	scope: {language: python, files: ['**', "!**/tests/**", "!@python-tests", "!**/__main__.py"]}
+     3	enforce:
+     4	  - ast-grep:
+     5	      mode: no-increase
+     6	      rule:
+     7	        kind: identifier
+     8	        pattern: $N
+     9	        all:
+    10	          - any:
+    11	              - inside: {field: name, kind: function_definition, stopBy: neighbor, inside: {kind: module, stopBy: neighbor}}
+    12	              - inside: {field: name, kind: class_definition, stopBy: neighbor, inside: {kind: module, stopBy: neighbor}}
+    13	              - inside: {field: name, kind: function_definition, stopBy: neighbor, inside: {kind: decorated_definition, stopBy: neighbor, inside: {kind: module, stopBy: neighbor}}}
+    14	              - inside: {field: name, kind: class_definition, stopBy: neighbor, inside: {kind: decorated_definition, stopBy: neighbor, inside: {kind: module, stopBy: neighbor}}}
+    15	          - inside:
+    16	              kind: module
+    17	              stopBy: end
+    18	              has: {kind: expression_statement, has: {kind: assignment, has: {field: left, regex: "^__all__$"}}}
+    19	          - not:
+    20	              inside:
+    21	                kind: module
+    22	                stopBy: end
+    23	                has:
+    24	                  kind: expression_statement
+    25	                  has:
+    26	                    any:
+    27	                      - {kind: assignment, all: [has: {field: left, regex: "^__all__$"}, has: {field: right, has: {kind: string, has: {kind: string_content, pattern: $N}}}]}
+    28	                      - {kind: augmented_assignment, all: [has: {field: left, regex: "^__all__$"}, has: {field: right, has: {kind: string, has: {kind: string_content, pattern: $N}}}]}
+    29	      constraints:
+    30	        N: {regex: "^[^_]"}
+    31	tests:
+    32	  match:
+    33	    - files:
+    34	        example.py: "__all__ = [\"Client\", \"connect\"]\n\n\nclass Client:\n    pass\n\n\ndef connect() -> Client:\n    return Client()\n\n\ndef disconnect(client: Client) -> None:\n    pass\n"
+    35	    - files:
+    36	        example.py: "__all__ = (\"parse\",)\n\n\ndef parse(text: str) -> dict:\n    return {}\n\n\n@dataclass\nclass ParseOptions:\n    strict: bool = False\n"
+    37	  no_match:
+    38	    - files:
+    39	        example.py: "__all__ = [\"Client\", \"connect\", \"disconnect\"]\n\n\nclass Client:\n    pass\n\n\ndef connect() -> Client:\n    return Client()\n\n\ndef disconnect(client: Client) -> None:\n    pass\n"
+    40	    - files:
+    41	        example.py: "__all__ = [\"connect\"]\n\n\ndef connect() -> None:\n    _handshake()\n\n\ndef _handshake() -> None:\n    def inner() -> None:\n        pass\n"
+    42	    - files:
+    43	        example.py: "def helper() -> None:\n    pass\n"
+    44	    - files:
+    45	        example.py: "__all__ = [\"connect\"]\n__all__ += [\"disconnect\"]\n\n\ndef connect() -> None:\n    pass\n\n\ndef disconnect() -> None:\n    pass\n"
+=== packs/python/library/rules/deprecation-shim.yaml
+     1	description: "A name that a module's __all__ listed in the base and no longer lists (removed or renamed), or a deleted module that had __all__, keeps working with a deprecation, read from the syntax tree: a def or class of that name decorated with @deprecated (typing_extensions, warnings) or calling warnings.warn with DeprecationWarning, FutureWarning, PendingDeprecationWarning or a subclass (directly or through a project function that does), an alias wrapped in deprecated(...)(...), or a module __getattr__ that names it and warns that way. The word \"deprecated\" in a docstring or comment does not count. A major version bump does not allow a removal by itself: removing a name is the user's decision: ask them."
+     2	scope: {language: python, files: ['**', "!**/tests/**", "!**/test_*.py", "!**/conftest.py"]}
+     3	enforce:
+     4	  - run:
+     5	      phase: lint
+     6	      whole: {extension: public-api-py}
+     7	      when_changed: ["**/*.py", "pyproject.toml"]
+     8	tests:
+     9	  match:
+    10	    - head: {src/acme/client.py: "__all__ = [\"connect\", \"Client\"]\n\n\nclass Client:\n    pass\n\n\ndef connect() -> Client:\n    return Client()\n"}
+    11	      files: {src/acme/client.py: "__all__ = [\"open_client\", \"Client\"]\n\n\nclass Client:\n    pass\n\n\ndef open_client() -> Client:\n    return Client()\n"}
+    12	    - head: {src/acme/client.py: "__all__ = [\"connect\"]\n\n\ndef connect() -> None:\n    pass\n"}
+    13	      files: {src/acme/client.py: "__all__ = [\"open_client\"]\n\n\ndef open_client() -> None:\n    pass\n\n\ndef connect() -> None:\n    \"\"\"This is deprecated.\"\"\"\n    return open_client()\n"}
+    14	    - head: {src/acme/client.py: "__all__ = [\"connect\"]\n\n\ndef connect() -> None:\n    pass\n"}
+    15	      files: {src/acme/client.py: "import warnings\n\n__all__ = [\"open_client\"]\n\n\ndef open_client() -> None:\n    pass\n\n\ndef connect() -> None:\n    # DeprecationWarning: use open_client\n    warnings.warn(\"connect is going away\", UserWarning, stacklevel=2)\n    return open_client()\n"}
+    16	    - head: {src/acme/client.py: "__all__ = [\"connect\"]\n\n\ndef connect() -> None:\n    pass\n"}
+    17	      files: {src/acme/client.py: "__all__ = [\"open_client\"]\n\n\ndef open_client() -> None:\n    pass\n\n\ndef __getattr__(name: str) -> object:\n    if name == \"connect\":  # deprecated alias\n        return open_client\n    raise AttributeError(name)\n"}
+    18	    - head: {pyproject.toml: "[project]\nname = \"acme\"\nversion = \"1.4.0\"\n", src/acme/client.py: "__all__ = [\"connect\"]\n\n\ndef connect() -> None:\n    pass\n"}
+    19	      files: {pyproject.toml: "[project]\nname = \"acme\"\nversion = \"2.0.0\"\n", src/acme/client.py: "__all__ = [\"open_client\"]\n\n\ndef open_client() -> None:\n    pass\n"}
+    20	  no_match:
+    21	    - head: {src/acme/client.py: "__all__ = [\"connect\", \"Client\"]\n\n\nclass Client:\n    pass\n\n\ndef connect() -> Client:\n    return Client()\n"}
+    22	      files: {src/acme/client.py: "import warnings\n\n__all__ = [\"open_client\", \"Client\"]\n\n\nclass Client:\n    pass\n\n\ndef open_client() -> Client:\n    return Client()\n\n\ndef __getattr__(name: str) -> object:\n    if name == \"connect\":\n        warnings.warn(\"connect() is deprecated, use open_client()\", DeprecationWarning, stacklevel=2)\n        return open_client\n    raise AttributeError(name)\n"}
+    23	    - head: {src/acme/client.py: "__all__ = [\"connect\"]\n\n\ndef connect() -> None:\n    pass\n"}
+    24	      files: {src/acme/client.py: "from typing_extensions import deprecated\n\n__all__ = [\"open_client\"]\n\n\ndef open_client() -> None:\n    pass\n\n\n@deprecated(\"Use open_client()\")\ndef connect() -> None:\n    open_client()\n"}
+    25	    - head: {src/acme/client.py: "__all__ = [\"connect\"]\n\n\ndef connect() -> None:\n    pass\n"}
+    26	      files: {src/acme/_compat.py: "import warnings\n\n\nclass AcmeDeprecationWarning(DeprecationWarning):\n    pass\n\n\ndef warn_renamed(old: str, new: str) -> None:\n    warnings.warn(f\"{old} is deprecated, use {new}\", AcmeDeprecationWarning, stacklevel=3)\n", src/acme/client.py: "from acme._compat import warn_renamed\n\n__all__ = [\"open_client\"]\n\n\ndef open_client() -> None:\n    pass\n\n\ndef connect() -> None:\n    warn_renamed(\"connect\", \"open_client\")\n    open_client()\n"}
+    27	    - head: {src/acme/client.py: "__all__ = [\"connect\"]\n\n\ndef connect() -> None:\n    pass\n"}
+    28	      files: {src/acme/client.py: "from typing_extensions import deprecated\n\n__all__ = [\"open_client\"]\n\n\ndef open_client() -> None:\n    pass\n\n\nconnect = deprecated(\"Use open_client()\")(open_client)\n"}
+    29	    - head: {src/acme/client.py: "__all__ = [\"Client\"]\n\n\nclass Client:\n    pass\n"}
+    30	      files: {src/acme/client.py: "import warnings\n\n__all__ = [\"AcmeClient\"]\n\n\nclass AcmeClient:\n    pass\n\n\nclass Client(AcmeClient):\n    def __init__(self) -> None:\n        warnings.warn(\"Client is renamed AcmeClient\", category=FutureWarning, stacklevel=2)\n        super().__init__()\n"}
+    31	    - head: {src/acme/client.py: "__all__ = [\"connect\"]\n\n\ndef connect() -> None:\n    pass\n"}
+    32	      files: {forge.yaml: "accept:\n- rule: python/library/deprecation-shim\n  reason: removed in 2.0\n  file: src/acme/client.py\n", src/acme/client.py: "__all__ = [\"open_client\"]\n\n\ndef open_client() -> None:\n    pass\n"}
+=== packs/python/library/rules/no-logging-config.yaml
+     1	description: "Library code does not configure logging (no logging.basicConfig(), no handler on the root logger): the application that imports it decides; a library logs through logging.getLogger(__name__)."
+     2	scope: {language: python, files: ['**', "!**/tests/**", "!**/test_*.py", "!**/*_test.py", "!**/conftest.py", "!**/__main__.py"]}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        any:
+     7	          - {pattern: "logging.basicConfig($$$)"}
+     8	          - {pattern: "logging.getLogger().addHandler($$$)"}
+     9	          - {pattern: "logging.root.addHandler($$$)"}
+    10	tests:
+    11	  match:
+    12	    - files:
+    13	        example.py: "import logging\n\nlogging.basicConfig(level=logging.INFO)\n"
+    14	    - files:
+    15	        example.py: "import logging\n\nlogging.getLogger().addHandler(logging.StreamHandler())\n"
+    16	    - files:
+    17	        example.py: "import logging\n\nlogging.root.addHandler(logging.StreamHandler())\n"
+    18	  no_match:
+    19	    - files:
+    20	        example.py: "import logging\n\nlog = logging.getLogger(__name__)\nlog.addHandler(logging.NullHandler())\n"
+    21	    - files:
+    22	        example.py: "import logging\n\nlogging.getLogger(\"mylib\").addHandler(logging.NullHandler())\n"
+=== packs/python/library/rules/no-python-cap.yaml
+     1	description: "requires-python has a lower bound only (>=3.12): an upper bound (<4, ~=, ==) makes resolvers pick old releases or fail for users on a newer Python."
+     2	scope: {files: ["**/pyproject.toml"]}
+     3	enforce:
+     4	  - grep:
+     5	      pattern: "^\\s*requires-python\\s*=.*(<|~=|==)"
+     6	tests:
+     7	  match:
+     8	    - files:
+     9	        pyproject.toml: "[project]\nrequires-python = \">=3.10,<4\"\n"
+    10	    - files:
+    11	        pyproject.toml: "[project]\nrequires-python = \"~=3.12\"\n"
+    12	    - files:
+    13	        pyproject.toml: "[project]\nrequires-python = \"==3.12.*\"\n"
+    14	  no_match:
+    15	    - files:
+    16	        pyproject.toml: "[project]\nrequires-python = \">=3.10\"\n"
+    17	    - files:
+    18	        pyproject.toml: "[project]\nrequires-python = \">=3.10,!=3.11.0\"\n"
+=== packs/python/library/rules/py-typed.yaml
+     1	description: "The library's wheel ships py.typed in each of its packages (PEP 561): without it, type checkers ignore the library's annotations and its users see Any. Checked on a wheel built with uv build when pyproject.toml or a py.typed file changes."
+     2	scope: {files: ["**/pyproject.toml", "**/py.typed"]}
+     3	enforce:
+     4	  - run:
+     5	      phase: lint
+     6	      whole:
+     7	        shell: |
+     8	          {op:uv/build-wheel} {tmp}/wheel > {tmp}/wheel.log 2>&1 || { printf 'uv build --wheel failed: %s\n' "$(grep . {tmp}/wheel.log | tail -n 1)"; exit 77; }
+     9	          {op:uv/run-python} '
+    10	          import os, sys, zipfile
+    11	          bad = 0
+    12	          for wheel in sorted(w for w in os.listdir(sys.argv[1]) if w.endswith(".whl")):
+    13	              names = set(zipfile.ZipFile(os.path.join(sys.argv[1], wheel)).namelist())
+    14	              tops = sorted({n.split("/")[0] for n in names if n.endswith(".py") and "/" in n and not n.split("/")[0].endswith((".dist-info", ".data"))})
+    15	              for top in tops:
+    16	                  if top + "/py.typed" not in names:
+    17	                      bad = 1
+    18	                      print(f"{wheel}: package {top} has no py.typed: add an empty py.typed file next to its __init__.py (PEP 561), included in the wheel")
+    19	          sys.exit(bad)
+    20	          ' {tmp}/wheel
+    21	      when_changed: ["pyproject.toml", "**/py.typed"]
+    22	tests:
+    23	  match:
+    24	    - files:
+    25	        pyproject.toml: "[project]\nname = \"geo\"\nversion = \"0.1.0\"\nrequires-python = \">=3.12\"\n\n[build-system]\nrequires = [\"uv_build>=0.8,<1\"]\nbuild-backend = \"uv_build\"\n"
+    26	        src/geo/__init__.py: "def area(width: float, height: float) -> float:\n    return width * height\n"
+    27	  no_match:
+    28	    - files:
+    29	        pyproject.toml: "[project]\nname = \"geo\"\nversion = \"0.1.0\"\nrequires-python = \">=3.12\"\n\n[build-system]\nrequires = [\"uv_build>=0.8,<1\"]\nbuild-backend = \"uv_build\"\n"
+    30	        src/geo/__init__.py: "def area(width: float, height: float) -> float:\n    return width * height\n"
+    31	        src/geo/py.typed: ""
+=== packs/python/library/rules/spdx-license.yaml
+     1	description: "[project] license is an SPDX expression string (PEP 639: license = \"MIT\", with license-files), not a {text = ...} / {file = ...} table, and there is no License :: classifier."
+     2	scope: {files: ["**/pyproject.toml"]}
+     3	enforce:
+     4	  - grep:
+     5	      pattern: "^\\s*license\\s*=\\s*\\{|\"License ::"
+     6	tests:
+     7	  match:
+     8	    - files:
+     9	        pyproject.toml: "[project]\nname = \"lib\"\nlicense = {text = \"MIT\"}\n"
+    10	    - files:
+    11	        pyproject.toml: "[project]\nname = \"lib\"\nlicense = { file = \"LICENSE\" }\n"
+    12	    - files:
+    13	        pyproject.toml: "[project]\nclassifiers = [\n  \"License :: OSI Approved :: MIT License\",\n]\n"
+    14	  no_match:
+    15	    - files:
+    16	        pyproject.toml: "[project]\nname = \"lib\"\nlicense = \"MIT\"\nlicense-files = [\"LICENSE\"]\nclassifiers = [\"Programming Language :: Python :: 3\"]\n"
+=== packs/python/litestar/pack.yaml
+     1	description: Litestar route handlers and application settings.
+     2	when:
+     3	  dep: {ecosystem: pypi, name: litestar}
+     4	norms:
+     5	  - text: |
+     6	      Litestar. A sync `def` route handler states `sync_to_thread=True` when it blocks (database drivers, file I/O) and `sync_to_thread=False` when it does not; async handlers use async clients. `Litestar(debug=True)` is used only in tests.
+=== packs/python/litestar/rules/no-debug-true.yaml
+     1	description: "No Litestar(debug=True) outside tests: debug mode returns tracebacks (code, settings, local values) to any client that triggers an error."
+     2	scope: {language: python, files: ['**', "!**/tests/**", "!**/test_*.py", "!**/*_test.py", "!**/conftest.py"]}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        kind: call
+     7	        pattern: $C
+     8	        has: {field: arguments, has: {kind: keyword_argument, regex: "^debug\\s*=\\s*True$"}}
+     9	      where:
+    10	        C: {type: {package: litestar, name: Litestar}}
+    11	tests:
+    12	  match:
+    13	    - files:
+    14	        example.py: "from litestar import Litestar\n\napp = Litestar(route_handlers=[], debug=True)\n"
+    15	  no_match:
+    16	    - files:
+    17	        example.py: "import os\n\nfrom litestar import Litestar\n\napp = Litestar(route_handlers=[], debug=os.environ.get(\"DEBUG\") == \"1\")\n"
+    18	    - files:
+    19	        example.py: "def configure(debug: bool) -> None:\n    pass\n\n\nconfigure(debug=True)\n"
+    20	  deps: [{ecosystem: pypi, name: litestar, version: "2.25.0"}]
+=== packs/python/litestar/rules/sync-to-thread.yaml
+     1	description: "A sync def route handler (@get, @post, @put, @patch, @delete, @route, …) states sync_to_thread=True (it blocks: run it in a thread) or sync_to_thread=False (it does not): otherwise Litestar warns at startup, and a blocking handler run on the event loop stalls every request."
+     2	scope: {language: python}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        kind: decorated_definition
+     7	        has:
+     8	          kind: decorator
+     9	          has:
+    10	            kind: call
+    11	            pattern: $D
+    12	            not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^sync_to_thread\\s*="}}}
+    13	        not: {has: {kind: function_definition, regex: "^async\\s"}}
+    14	    # the decorator call returns a Litestar route handler (get, post, … are HTTPRouteHandler subclasses)
+    15	      where:
+    16	        D: {type: {package: litestar, name: HTTPRouteHandler}}
+    17	tests:
+    18	  match:
+    19	    - files:
+    20	        example.py: "from litestar import get\n\n\n@get(\"/health\")\ndef health() -> str:\n    return \"ok\"\n"
+    21	    - files:
+    22	        example.py: "from litestar import Controller, post\n\n\nclass Orders(Controller):\n    path = \"/orders\"\n\n    @post()\n    def create(self, data: dict[str, int]) -> dict[str, int]:\n        return data\n"
+    23	  no_match:
+    24	    - files:
+    25	        example.py: "from litestar import get\n\n\n@get(\"/health\")\nasync def health() -> str:\n    return \"ok\"\n"
+    26	    - files:
+    27	        example.py: "from litestar import get\n\n\n@get(\"/report\", sync_to_thread=True)\ndef report() -> str:\n    return open(\"report.txt\").read()\n"
+    28	    - files:
+    29	        example.py: "import functools\n\n\n@functools.lru_cache(maxsize=1)\ndef settings() -> str:\n    return \"x\"\n"
+    30	  deps: [{ecosystem: pypi, name: litestar, version: "2.25.0"}]
+=== packs/python/llamaindex/pack.yaml
+     1	description: LlamaIndex applications.
+     2	when:
+     3	  dep: {ecosystem: pypi, name: llama-index-core}
+=== packs/python/llamaindex/rules/banned-api.yaml
+     1	description: "No import or call of the APIs banned here in llamaindex code: use the replacement ruff's message names."
+     2	scope: {"language": "python"}
+     3	enforce:
+     4	  # No llama_index.experimental (PandasQueryEngine, PolarsQueryEngine, JSONalyzeQueryEngine): the package is deprecated and unmaintained, and its pandas and polars engines eval model-written code.
+     5	  # No ServiceContext or set_global_service_context: LlamaIndex removed them (constructing one raises). Configure llama_index.core.Settings, or pass llm= / embed_model= to the component.
+     6	  - tool:
+     7	      tool: ruff
+     8	      codes: [TID251]
+     9	      settings:
+    10	        lint:
+    11	          flake8-tidy-imports:
+    12	            banned-api:
+    13	              llama_index.experimental:
+    14	                msg: deprecated and unmaintained (its query engines eval model-written code)
+    15	              llama_index.core.ServiceContext:
+    16	                msg: removed; use llama_index.core.Settings
+    17	              llama_index.core.service_context.ServiceContext:
+    18	                msg: removed; use llama_index.core.Settings
+    19	              llama_index.core.set_global_service_context:
+    20	                msg: removed; set llama_index.core.Settings.llm / .embed_model
+    21	tests:
+    22	  match:
+    23	    - files:
+    24	        example.py: "from llama_index.experimental.query_engine import PandasQueryEngine\n\nengine = PandasQueryEngine(df=df)\n"
+    25	    - files:
+    26	        example.py: "from llama_index.core import ServiceContext, set_global_service_context\n\nset_global_service_context(ServiceContext.from_defaults(llm=llm))\n"
+    27	    - files:
+    28	        example.py: "from llama_index.core.service_context import ServiceContext\n\nctx = ServiceContext.from_defaults(chunk_size=512)\n"
+    29	  no_match:
+    30	    - files:
+    31	        example.py: "from llama_index.core.query_engine import RetrieverQueryEngine\n\nengine = RetrieverQueryEngine.from_args(retriever)\n"
+    32	    - files:
+    33	        example.py: "from llama_index.core import Settings\n\nSettings.llm = llm\nSettings.chunk_size = 512\n"
+    34	  deps: [{ecosystem: pypi, name: llama-index-core, version: 0.14.26}]
+=== packs/python/localstack/pack.yaml
+     1	# A service pack: the Python code talks to AWS services (Testcontainers' localstack module,
+     2	# packs/testcontainers/data/compose-services.yaml).
+     3	description: The Python code uses AWS services, which LocalStack emulates where the project's Compose files run it, through a client it declares.
+     4	when:
+     5	  dep: {ecosystem: pypi, name: [boto3, aioboto3, aiobotocore]}
+=== packs/python/loguru/pack.yaml
+     1	description: loguru logging.
+     2	when:
+     3	  dep: {ecosystem: pypi, name: loguru}
+     4	norms:
+     5	  - text: |
+     6	      loguru. A message is either an f-string or a `{}` format string with arguments (`logger.info("order {} paid", order_id)`), never an f-string plus arguments.
+=== packs/python/loguru/rules/no-fstring-with-args.yaml
+     1	description: "With loguru, a message is either an f-string or a format string with arguments, never both: logger.info(f\"{x} {}\", y) formats the f-string's braces a second time (KeyError, IndexError or a garbled message)."
+     2	scope: {language: python}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        pattern: "$L.$M($$$)"
+     7	        has:
+     8	          field: arguments
+     9	          all:
+    10	            - has: {nthChild: 1, kind: string, regex: "^[rRbBuU]?[fF]"}
+    11	            - has: {nthChild: 2}
+    12	      constraints:
+    13	        M: {regex: "^(trace|debug|info|success|warning|error|exception|critical|log)$"}
+    14	    # loguru's Logger by its type (§15.1): from loguru import logger, logger.bind(...), logger.opt(...)
+    15	      where:
+    16	        L: {type: {package: loguru, name: Logger}}
+    17	tests:
+    18	  match:
+    19	    - files:
+    20	        example.py: "from loguru import logger\n\n\ndef paid(order_id: int, amount: float) -> None:\n    logger.info(f\"order {order_id} paid {{}}\", amount)\n"
+    21	    - files:
+    22	        example.py: "from loguru import logger\n\nlog = logger.bind(service=\"billing\")\n\n\ndef paid(order_id: int) -> None:\n    log.warning(f\"order {order_id} paid\", order=order_id)\n"
+    23	  no_match:
+    24	    - files:
+    25	        example.py: "from loguru import logger\n\n\ndef paid(order_id: int, amount: float) -> None:\n    logger.info(f\"order {order_id} paid {amount}\")\n    logger.info(\"order {} paid {}\", order_id, amount)\n"
+    26	    - files:
+    27	        example.py: "import logging\n\nlog = logging.getLogger(__name__)\n\n\ndef paid(order_id: int) -> None:\n    log.info(f\"order {order_id} paid\", extra={\"id\": order_id})\n"
+    28	  deps: [{ecosystem: pypi, name: loguru, version: "0.7.3"}]
+=== packs/python/mariadb/pack.yaml
+     1	# A service pack: the Python code talks to MariaDB (Testcontainers' mariadb module,
+     2	# packs/testcontainers/data/compose-services.yaml).
+     3	description: The Python code uses MariaDB, through a MariaDB or MySQL client, through a client it declares.
+     4	when:
+     5	  dep: {ecosystem: pypi, name: [mariadb, pymysql, mysqlclient, mysql-connector-python, aiomysql, asyncmy]}
+=== packs/python/marshmallow/pack.yaml
+     1	description: marshmallow schemas (the move to marshmallow 4).
+     2	when:
+     3	  dep: {ecosystem: pypi, name: marshmallow}
+     4	migrations:
+     5	  - name: marshmallow-4
+     6	    from: marshmallow 3
+     7	    to: marshmallow 4
+     8	    when:
+     9	      dep: {ecosystem: pypi, name: marshmallow, version: "<4.0.0"}
+    10	    guide: |
+    11	      First upgrade to the latest 3.x and fix its deprecation warnings: 4.0 removes the APIs deprecated in 3.x.
+    12	      - `default=`/`missing=` on fields are gone: use `dump_default=`/`load_default=`; field metadata goes in `metadata={...}`.
+    13	      - `Schema.context` is removed: pass context with `contextvars.ContextVar` (or `marshmallow.experimental.context.Context`).
+    14	      - Implicit fields are removed: declare every field (`class Meta: fields`/`additional` no longer create them).
+    15	      - Custom validators must raise `ValidationError`; returning `False` is no longer supported.
+    16	      - `pass_many=` becomes `pass_collection=` on `pre_load`/`post_load`/`pre_dump`/`post_dump`; the `ordered` Meta option
+    17	        is removed (order is preserved); `fields.Number` cannot be used as a schema field.
+    18	      - `marshmallow.utils` date helpers (`from_iso_*`, `isoformat`, `rfcformat`, …) are removed: use the standard library.
+    19	    sources:
+    20	      - "https://marshmallow.readthedocs.io/en/latest/upgrading.html"
+    21	      - "https://github.com/marshmallow-code/marshmallow/blob/dev/CHANGELOG.rst"
+=== packs/python/mcp/pack.yaml
+     1	description: MCP Python SDK servers.
+     2	when:
+     3	  dep: {ecosystem: pypi, name: mcp}
+     4	migrations:
+     5	  - name: mcp-2
+     6	    from: the MCP Python SDK 1
+     7	    to: the MCP Python SDK 2
+     8	    when:
+     9	      dep: {ecosystem: pypi, name: mcp, version: "<2.0.0"}
+    10	    guide: |
+    11	      - `FastMCP` is `MCPServer`, imported from `mcp.server.mcpserver` (`mcp.server.fastmcp` no longer exists).
+    12	      - Transport parameters move from the server's constructor to `run()` and the app methods; `mount_path` is removed.
+    13	      - Protocol type fields are snake_case (`model_dump(by_alias=True)` gives the wire form); the types live in the
+    14	        `mcp-types` package (`mcp.types` still imports them).
+    15	      - `McpError` is `MCPError`; `httpx2` replaces `httpx` and `httpx-sse`; `streamablehttp_client` is removed.
+    16	    sources: ["https://py.sdk.modelcontextprotocol.io/v2/migration/"]
+=== packs/python/mcp/rules/dns-rebinding-protection.yaml
+     1	description: "An MCP HTTP server keeps DNS rebinding protection: no TransportSecuritySettings(enable_dns_rebinding_protection=False), which lets any web page the user opens reach a local server. List allowed_hosts and allowed_origins instead."
+     2	scope: {language: python}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        kind: call
+     7	        pattern: $CALL
+     8	        has: {field: arguments, has: {kind: keyword_argument, regex: "^enable_dns_rebinding_protection\\s*=\\s*False$"}}
+     9	      where:
+    10	        CALL: {type: {package: mcp, name: TransportSecuritySettings}}
+    11	tests:
+    12	  match:
+    13	    - files:
+    14	        example.py: "from mcp.server.transport_security import TransportSecuritySettings\n\nsecurity = TransportSecuritySettings(enable_dns_rebinding_protection=False)\n"
+    15	  no_match:
+    16	    - files:
+    17	        example.py: "from mcp.server.transport_security import TransportSecuritySettings\n\nsecurity = TransportSecuritySettings(allowed_hosts=[\"localhost:8000\"])\n"
+    18	    - files:
+    19	        example.py: "def settings(enable_dns_rebinding_protection: bool) -> None:\n    pass\n\n\nsettings(enable_dns_rebinding_protection=False)\n"
+    20	  deps: [{ecosystem: pypi, name: mcp, version: "2.3.0"}]
+=== packs/python/mcp/rules/no-fastmcp.yaml
+     1	description: "mcp 2 has no mcp.server.fastmcp (importing it raises ModuleNotFoundError): FastMCP is now MCPServer, from mcp.server.mcpserver import MCPServer."
+     2	scope: {language: python}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        any:
+     7	          - {kind: import_from_statement, has: {field: module_name, regex: "^mcp\\.server\\.fastmcp(\\.|$)"}}
+     8	          - {kind: import_from_statement, all: [has: {field: module_name, regex: "^mcp\\.server$"}, has: {field: name, regex: "^fastmcp($|\\s)"}]}
+     9	          - {kind: import_statement, has: {field: name, regex: "^mcp\\.server\\.fastmcp(\\.|$|\\s)"}}
+    10	when:
+    11	  dep: {ecosystem: pypi, name: mcp, version: '>=2.0.0'}
+    12	tests:
+    13	  match:
+    14	    - files:
+    15	        example.py: "from mcp.server.fastmcp import FastMCP\n\nmcp = FastMCP(\"shop\")\n"
+    16	    - files:
+    17	        example.py: "from mcp.server.fastmcp.prompts import base\n"
+    18	    - files:
+    19	        example.py: "from mcp.server import fastmcp\n"
+    20	    - files:
+    21	        example.py: "import mcp.server.fastmcp as fm\n"
+    22	  no_match:
+    23	    - files:
+    24	        example.py: "from mcp.server.mcpserver import MCPServer\n\nmcp = MCPServer(\"shop\")\n"
+    25	    - files:
+    26	        example.py: "from fastmcp import FastMCP\n\nmcp = FastMCP(\"shop\")\n"
+    27	  deps: [{ecosystem: pypi, name: mcp, version: 2.0.0}]
+=== packs/python/mcp/rules/no-mcperror-in-tool.yaml
+     1	description: "An MCPServer tool reports a failure it expects by raising ToolError (from mcp.server.mcpserver.exceptions), not MCPError: MCPError is a protocol error, so the client gets a JSON-RPC error instead of a tool result with is_error=True that the model can read and act on."
+     2	scope: {language: python}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        kind: raise_statement
+     7	        has: {kind: call, has: {field: function, pattern: $E}}
+     8	        inside:
+     9	          kind: decorated_definition
+    10	          stopBy: end
+    11	          has:
+    12	            kind: decorator
+    13	            has:
+    14	              stopBy: end
+    15	              kind: attribute
+    16	              regex: "\\.tool$"
+    17	              has: {field: object, pattern: $S}
+    18	      where:
+    19	        E: {declared: {package: mcp, name: MCPError}}
+    20	        S: {type: {package: mcp, name: MCPServer}}
+    21	when:
+    22	  dep: {ecosystem: pypi, name: mcp, version: '>=2.0.0'}
+    23	tests:
+    24	  match:
+    25	    - files:
+    26	        example.py: |
+    27	          from mcp import MCPError
+    28	          from mcp.server.mcpserver import MCPServer
+    29	
+    30	          server = MCPServer("shop")
+    31	
+    32	
+    33	          @server.tool()
+    34	          def order(order_id: int) -> str:
+    35	              if order_id < 0:
+    36	                  raise MCPError(-32602, "order_id must be positive")
+    37	              return str(order_id)
+    38	    - files:
+    39	        example.py: |
+    40	          from mcp.server.mcpserver import MCPServer
+    41	          from mcp.shared.exceptions import MCPError as ProtocolError
+    42	
+    43	          app = MCPServer("shop")
+    44	
+    45	
+    46	          @app.tool(name="refund")
+    47	          async def refund(order_id: int) -> str:
+    48	              raise ProtocolError(-32603, "refunds are closed")
+    49	  no_match:
+    50	    - files:
+    51	        example.py: |
+    52	          from mcp.server.mcpserver import MCPServer
+    53	          from mcp.server.mcpserver.exceptions import ToolError
+    54	
+    55	          server = MCPServer("shop")
+    56	
+    57	
+    58	          @server.tool()
+    59	          def order(order_id: int) -> str:
+    60	              if order_id < 0:
+    61	                  raise ToolError("order_id must be positive")
+    62	              return str(order_id)
+    63	    - # a subclass the SDK passes on to the client on purpose
+    64	      files:
+    65	        example.py: |
+    66	          from mcp import MCPError
+    67	
+    68	
+    69	          def check(code: int) -> None:
+    70	              if code:
+    71	                  raise MCPError(code, "failed")
+    72	    - files:
+    73	        example.py: |
+    74	          from mcp.server.mcpserver import MCPServer
+    75	          from mcp.shared.exceptions import UrlElicitationRequiredError
+    76	
+    77	          server = MCPServer("shop")
+    78	
+    79	
+    80	          @server.tool()
+    81	          def pay(order_id: int) -> str:
+    82	              raise UrlElicitationRequiredError([])
+    83	  deps: [{ecosystem: pypi, name: mcp, version: "2.3.0"}]
+=== packs/python/memcached/pack.yaml
+     1	# A service pack: the Python code talks to Memcached (Testcontainers' memcached module,
+     2	# packs/testcontainers/data/compose-services.yaml).
+     3	description: The Python code uses Memcached, through a client it declares.
+     4	when:
+     5	  dep: {ecosystem: pypi, name: [pymemcache, python-memcached, pylibmc, aiomcache]}
+=== packs/python/minio/pack.yaml
+     1	# A service pack: the Python code talks to MinIO (Testcontainers' minio module,
+     2	# packs/testcontainers/data/compose-services.yaml).
+     3	description: The Python code uses MinIO, through MinIO's client, through a client it declares.
+     4	when:
+     5	  dep: {ecosystem: pypi, name: [minio]}
+=== packs/python/mongodb/pack.yaml
+     1	# A service pack: the Python code talks to MongoDB (Testcontainers' mongodb module,
+     2	# packs/testcontainers/data/compose-services.yaml).
+     3	description: The Python code uses MongoDB, through a driver or an ODM, through a client it declares.
+     4	when:
+     5	  dep: {ecosystem: pypi, name: [pymongo, motor, mongoengine, beanie, odmantic]}
+     6	migrations:
+     7	  - name: pymongo-async
+     8	    from: Motor
+     9	    to: PyMongo's async API (AsyncMongoClient)
+    10	    when:
+    11	      dep: {ecosystem: pypi, name: motor}
+    12	    guide: |
+    13	      Motor is deprecated in favour of PyMongo's async API (stable from pymongo 4.13); it gets only critical fixes
+    14	      until support ends on 2027-05-14.
+    15	      - Depend on `pymongo>=4.13` instead of motor; `from motor.motor_asyncio import AsyncIOMotorClient` becomes
+    16	        `from pymongo import AsyncMongoClient`.
+    17	      - `AsyncMongoClient()` takes no `io_loop`; `cursor.each()` and `MotorGridOut.stream_to_handler()` do not exist;
+    18	        `to_list(0)` becomes `to_list(None)`.
+    19	      - `find()` is synchronous and returns an `AsyncCursor`: iterate it with `async for`.
+    20	      - An `AsyncMongoClient` is not thread-safe: one client per event loop, never shared across threads or loops.
+    21	    sources: ["https://www.mongodb.com/docs/languages/python/pymongo-driver/current/reference/migration/", "https://github.com/mongodb/motor#readme"]
+=== packs/python/msgspec/pack.yaml
+     1	description: msgspec decoding.
+     2	when:
+     3	  dep: {ecosystem: pypi, name: msgspec}
+     4	norms:
+     5	  - text: |
+     6	      msgspec. Decoding validates against a type: `msgspec.json.decode(raw, type=Model)` (or a typed `msgspec.json.Decoder(Model)`), never an untyped `decode(raw)`.
+=== packs/python/msgspec/rules/typed-decode.yaml
+     1	description: "msgspec.json / msgpack / yaml / toml .decode() passes type= (a Struct or another type) so the input is validated; without it the result is untyped Any."
+     2	scope: {language: python}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        pattern: "msgspec.$F.decode($$$)"
+     7	        not: {has: {field: arguments, has: {kind: keyword_argument, regex: "^type\\s*="}}}
+     8	      constraints:
+     9	        F: {regex: "^(json|msgpack|yaml|toml)$"}
+    10	tests:
+    11	  match:
+    12	    - files:
+    13	        example.py: "import msgspec\n\n\ndef load(raw: bytes) -> object:\n    return msgspec.json.decode(raw)\n"
+    14	    - files:
+    15	        example.py: "import msgspec\n\n\ndef load(raw: bytes) -> object:\n    return msgspec.msgpack.decode(raw, strict=False)\n"
+    16	  no_match:
+    17	    - files:
+    18	        example.py: "import msgspec\n\n\nclass User(msgspec.Struct):\n    name: str\n\n\ndef load(raw: bytes) -> User:\n    return msgspec.json.decode(raw, type=User)\n"
+    19	    - files:
+    20	        example.py: "import msgspec\n\n\ndef load(raw: bytes) -> str:\n    return msgspec.json.encode({\"a\": 1}).decode()\n"
+    21	  deps: [{ecosystem: pypi, name: msgspec, version: 0.23.0}]
+=== packs/python/mssql/pack.yaml
+     1	# A service pack: the Python code talks to SQL Server (Testcontainers' mssql module,
+     2	# packs/testcontainers/data/compose-services.yaml).
+     3	description: The Python code uses SQL Server, through a client it declares.
+     4	when:
+     5	  dep: {ecosystem: pypi, name: [pyodbc, pymssql, aioodbc]}
+=== packs/python/mypy/pack.yaml
+     1	description: The project type-checks with its own mypy; Forge prefers ty, and the move is a guide.
+     2	# Where the project type-checks with mypy: its settings ([tool.mypy], mypy.ini, .mypy.ini, setup.cfg
+     3	# [mypy]), its pre-commit hook, or a declared mypy. Its mypy checks the code in place of ty
+     4	# (python/typecheck, python/ty); mypy's `preferred` gives the move to ty (05.107).
+     5	when:
+     6	  any:
+     7	    - key: {file: pyproject.toml, at: tool.mypy}
+     8	    - files: [mypy.ini, .mypy.ini]
+     9	    - content: {files: [setup.cfg], pattern: '^\[mypy\]'}
+    10	    - content: {files: [.pre-commit-config.yaml], pattern: 'repo:\s*https://github\.com/pre-commit/mirrors-mypy(\.git)?\s*$'}
+    11	    - dep: {ecosystem: pypi, name: mypy}
+    12	norms:
+    13	  - tools: [mypy]
+    14	    text: |
+    15	      Python is type-checked with mypy and the project's mypy settings: a change type-checks clean under mypy.
+=== packs/python/mypy/rules/typecheck.yaml
+     1	description: "The project passes mypy, with the project's environment and its mypy config."
+     2	scope: {language: python}
+     3	replaces: [python/typecheck, python/ty]
+     4	# no environment, no type check: what the code imports is not there (forge status says so, forge apply
+     5	# proposes the manager's sync from its lock)
+     6	when: {environment: pypi}
+     7	enforce:
+     8	  - run:
+     9	      phase: typecheck
+    10	      whole: {tool: mypy, op: typecheck}
+    11	tests:
+    12	  match:
+    13	    - files: {example.py: "x: int = \"one\"\n"}
+    14	    # the project's presentation settings do not change what Forge reads: it passes their inverses
+    15	    - head: {pyproject.toml: "[project]\nname = \"x\"\nversion = \"0\"\n\n[tool.mypy]\npretty = true\nshow_column_numbers = true\nshow_error_end = true\nshow_error_context = true\nhide_error_codes = true\n"}
+    16	      files: {example.py: "def f() -> None:\n    x: int = \"one\"\n"}
+    17	  no_match: [files: {example.py: "x: int = 1\n"}]
+    18	  # an environment to check with
+    19	  deps: [{ecosystem: pypi, name: pytest, version: 9.2.0}]
+=== packs/python/mypy/tools/mypy.yaml
+     1	# mypy, the project's own, else Forge's pin. What Forge asks of it (`mypy --python-executable <env> .`):
+     2	#
+     3	# - The output is read the same whatever the project's presentation settings: each op passes their
+     4	#   inverses (`--no-pretty`, `--hide-error-context`, `--hide-column-numbers`, `--hide-error-end`,
+     5	#   `--show-error-codes`, `--hide-absolute-path`, `--no-color-output`), which override the config
+     6	#   file (verified 1.0.0 and 2.4.1 against `pretty`, `show_column_numbers`, `show_error_end`,
+     7	#   `show_error_context`, `hide_error_codes`).
+     8	# - 1.0.0 is the oldest covered: error codes are shown by default from 0.990, and the line format
+     9	#   `<path>:<line>: error: <message>  [<code>]`, the summary `Found <n> errors in <m> files (checked
+    10	#   <k> source files)` / `Success: no issues found in <k> source files` and exit 1 on errors are
+    11	#   alike from 1.0.0 to 2.4.1 (verified 1.0.0, 1.5.1, 2.4.1 on Python 3.11).
+    12	# - An unknown option is argparse's usage error: `mypy: error: unrecognized arguments: ...` on
+    13	#   stderr, exit 2; so is a run with no target.
+    14	# - From 1.16 each op passes `--exclude-gitignore`, so the walk of `.` leaves out what .gitignore
+    15	#   ignores (a venv, build output); 1.0 to 1.15 have no such flag and walk every directory.
+    16	# - A mypy older than the interpreter it runs on falls back to typed_ast and fails to start: that is
+    17	#   the project's environment's matter, not a flag change.
+    18	
+    19	description: mypy, the project's own
+    20	source:
+    21	  - {project: {declared: true}}
+    22	  - pinned
+    23	packages: {pypi: mypy}
+    24	preferred:
+    25	  tool: ty
+    26	  guide: |
+    27	    ty is Astral's type checker; it reads [tool.ty] in pyproject.toml or ty.toml.
+    28	    - Settings: mypy's `disable_error_code = ["<code>"]` becomes `<rule> = "ignore"` under `[tool.ty.rules]`;
+    29	      the official page has the table from mypy error codes (and pyright diagnostics) to ty rules.
+    30	    - Suppressions: `# type: ignore[<mypy-code>]` comments are not read as ty's; review each one, remove it,
+    31	      and add `# ty: ignore[<rule>]` only on the lines ty still reports.
+    32	    - `check_untyped_defs` has no ty rule: ty always checks unannotated function bodies.
+    33	    - `--strict` has no single ty switch: turn on the stricter rules the page lists (for example
+    34	      missing-type-argument) and Ruff's ANN and PYI rules for required annotations.
+    35	    - Some mypy settings have no ty rule (for example `implicit_reexport = false`): say so in the change.
+    36	    - Swap mypy for ty in the dev dependencies, pre-commit and CI together, then remove the mypy settings.
+    37	  sources: ["https://docs.astral.sh/ty/coming-from-mypy-or-pyright/"]
+    38	versions:
+    39	  verified: "2.4.1"
+    40	  ranges:
+    41	    - from: "1.0.0"
+    42	      to: "1.16.0"
+    43	      source: "mypy 1.0.0 (error codes shown by default since 0.990); verified 1.0.0, 1.5.1"
+    44	      ops:
+    45	        "typecheck": [--no-pretty, --hide-error-context, --hide-column-numbers, --hide-error-end, --show-error-codes, --hide-absolute-path, --no-color-output, '{environment.interpreter:--python-executable}', '.']
+    46	      migration:
+    47	        guide: |
+    48	          mypy 2.0 changes defaults; expect new errors on the first run.
+    49	          - `--local-partial-types` is on: a partial type is no longer inferred from assignments in another scope.
+    50	          - `--strict-bytes` is on (PEP 688): `bytearray` and `memoryview` are no longer accepted as `bytes`.
+    51	          - `--allow-redefinition` now behaves like 1.x's `--allow-redefinition-new`; `--allow-redefinition-old`
+    52	            keeps the old behaviour.
+    53	          - `--python-version 3.9` is no longer supported: target 3.10 or newer.
+    54	          - `--ignore-missing-imports` now applies to every package.
+    55	          - Assigning `None` to a non-Optional class variable declared with a type comment is an error.
+    56	        sources: ["https://mypy-lang.blogspot.com/2026/05/mypy-20-relased.html"]
+    57	    - from: "1.16.0"
+    58	      to: "2.0.0"
+    59	      source: "mypy 1.16 release notes, Option to Exclude Everything in .gitignore: `--exclude-gitignore` (PR 18696): https://mypy.readthedocs.io/en/stable/changelog.html"
+    60	      ops:
+    61	        "typecheck": [--no-pretty, --hide-error-context, --hide-column-numbers, --hide-error-end, --show-error-codes, --hide-absolute-path, --no-color-output, --exclude-gitignore, '{environment.interpreter:--python-executable}', '.']
+    62	      migration:
+    63	        guide: |
+    64	          mypy 2.0 changes defaults; expect new errors on the first run.
+    65	          - `--local-partial-types` is on: a partial type is no longer inferred from assignments in another scope.
+    66	          - `--strict-bytes` is on (PEP 688): `bytearray` and `memoryview` are no longer accepted as `bytes`.
+    67	          - `--allow-redefinition` now behaves like 1.x's `--allow-redefinition-new`; `--allow-redefinition-old`
+    68	            keeps the old behaviour.
+    69	          - `--python-version 3.9` is no longer supported: target 3.10 or newer.
+    70	          - `--ignore-missing-imports` now applies to every package.
+    71	          - Assigning `None` to a non-Optional class variable declared with a type comment is an error.
+    72	        sources: ["https://mypy-lang.blogspot.com/2026/05/mypy-20-relased.html"]
+    73	    - from: "2.0.0"
+    74	      source: "mypy 2.0.0 (defaults changed, output format unchanged; `--exclude-gitignore` also reads .git/info/exclude, PR 21286); verified 2.4.1"
+    75	      ops:
+    76	        "typecheck": [--no-pretty, --hide-error-context, --hide-column-numbers, --hide-error-end, --show-error-codes, --hide-absolute-path, --no-color-output, --exclude-gitignore, '{environment.interpreter:--python-executable}', '.']
+    77	operations:
+    78	  "typecheck": {rest: true}
+    79	usage: {exit: [2], pattern: "^mypy: error: "}
+    80	errors: {stream: stderr, lines: '^mypy: error: '}
+    81	# it parses Python 3 only: a Python 2 project is outside it (06.158)
+    82	needs: [{ecosystem: pypi, name: python, from: "3.0.0"}]
+    83	diagnostics:
+    84	  # lines about the whole run, not one finding: dropped from the findings
+    85	  summary:
+    86	    - '^Found [0-9]+ errors? in [0-9]+ files? \(checked [0-9]+ source files?\)$'
+    87	    - '^Success: no issues found in [0-9]+ source files?$'
+    88	    - '^[^:]+:[0-9]+: note: '
+    89	  lines:
+    90	    - {pattern: '^(?P<path>[^\s:][^:]*):(?P<line>[0-9]+): error: (?P<message>.*?)(?:  \[(?P<code>[a-z0-9-]+)\])?$'}
+    91	provision:
+    92	  version: "2.4.1"
+    93	  package:
+    94	    from: pypi
+    95	    name: "mypy"
+    96	  # on the agent's PATH where the project declares mypy (06.101); Forge's pin stands in when its environment has none
+    97	  path: [mypy]
+=== packs/python/mysql/pack.yaml
+     1	# A service pack: the Python code talks to MySQL (Testcontainers' mysql module,
+     2	# packs/testcontainers/data/compose-services.yaml).
+     3	description: The Python code uses MySQL, through a client it declares.
+     4	when:
+     5	  dep: {ecosystem: pypi, name: [pymysql, mysqlclient, mysql-connector-python, aiomysql, asyncmy]}
+=== packs/python/nats/pack.yaml
+     1	# A service pack: the Python code talks to NATS (Testcontainers' nats module,
+     2	# packs/testcontainers/data/compose-services.yaml).
+     3	description: The Python code uses NATS, through a client it declares.
+     4	when:
+     5	  dep: {ecosystem: pypi, name: [nats-py]}
+=== packs/python/neo4j/pack.yaml
+     1	# A service pack: the Python code talks to Neo4j (Testcontainers' neo4j module,
+     2	# packs/testcontainers/data/compose-services.yaml).
+     3	description: The Python code uses Neo4j, through a client it declares.
+     4	when:
+     5	  dep: {ecosystem: pypi, name: [neo4j, neo4j-driver, neomodel, py2neo]}
+     6	migrations:
+     7	  - name: neo4j-from-neo4j-driver
+     8	    from: neo4j-driver
+     9	    to: neo4j
+    10	    when:
+    11	      dep: {ecosystem: pypi, name: neo4j-driver}
+    12	    guide: |
+    13	      `neo4j-driver` is the deprecated old name of the official driver and gets no updates from 6.0.0. Depend on `neo4j`
+    14	      instead (a drop-in alias, same `import neo4j`); then upgrade across majors with the driver's changelog.
+    15	    sources:
+    16	      - "https://pypi.org/project/neo4j-driver/"
+    17	  - name: neo4j-from-py2neo
+    18	    from: py2neo
+    19	    to: the official neo4j driver
+    20	    when:
+    21	      dep: {ecosystem: pypi, name: py2neo}
+    22	    guide: |
+    23	      py2neo is end of life with no more updates; its maintainers recommend the official Neo4j drivers. Rewrite
+    24	      `Graph`/OGM calls as Cypher run through `neo4j.GraphDatabase.driver(...)` sessions (or neomodel for an OGM), then
+    25	      remove py2neo.
+    26	    sources:
+    27	      - "https://pypi.org/project/py2neo/"
+=== packs/python/nose/pack.yaml
+     1	description: nose, in maintenance mode for years (pytest dropped nose support in 8.0).
+     2	when:
+     3	  dep: {ecosystem: pypi, name: nose}
+     4	migrations:
+     5	  - name: pytest-from-nose
+     6	    from: nose
+     7	    to: pytest (or nose2, or plain unittest)
+     8	    when:
+     9	      dep: {ecosystem: pypi, name: nose}
+    10	    guide: |
+    11	      nose has been in maintenance mode for years; its docs point new projects to nose2, pytest or unittest. pytest 8 no
+    12	      longer runs nose-specific tests.
+    13	      - Move to pytest: run `pytest`, then fix what was nose-only. Yield-based test generators become
+    14	        `@pytest.mark.parametrize`. Plain `setup`/`teardown` methods are not pytest-native (use `setup_method`/`teardown_method`
+    15	        or fixtures).
+    16	      - Drop `nose` and its plugins from the test dependencies.
+    17	    sources:
+    18	      - "https://nose.readthedocs.io/en/latest/"
+    19	      - "https://docs.pytest.org/en/stable/deprecations.html"
+=== packs/python/numpy/pack.yaml
+     1	description: NumPy random generators, arrays and files.
+     2	when:
+     3	  dep: {ecosystem: pypi, name: numpy}
+     4	migrations:
+     5	  - name: numpy-2
+     6	    from: NumPy 1
+     7	    to: NumPy 2
+     8	    when:
+     9	      dep: {ecosystem: pypi, name: numpy, version: "<2.0.0"}
+    10	    guide: |
+    11	      1. Run ruff's NumPy 2 rule on the code while still on 1.x: `ruff check --select NPY201 .` (ruff 0.4.8 or later);
+    12	         it rewrites most removed names.
+    13	      2. About 100 members of the main namespace were removed (for example `np.NaN` → `np.nan`); `np.core` is
+    14	         private (`np._core`): use the main namespace.
+    15	      3. `np.array(x, copy=False)` becomes `np.asarray(x)`; an `__array__` method takes `dtype=None, copy=None`.
+    16	      4. Promotion follows NEP 50: scalar precision is kept (`np.float32(3) + 3.` is float32); cast explicitly, or
+    17	         use Python scalars, where precision matters.
+    18	      5. The default integer is 64-bit on Windows too. Packages built against the NumPy C API need rebuilding for 2.0.
+    19	    sources: ["https://numpy.org/devdocs/numpy_2_0_migration_guide.html"]
+=== packs/python/numpy/rules/no-allow-pickle.yaml
+     1	description: No numpy.load(..., allow_pickle=True). Loading a pickled object array runs code from the file; store plain arrays.
+     2	scope: {language: python}
+     3	enforce:
+     4	  - ast-grep:
+     5	      rule:
+     6	        kind: call
+     7	        pattern: "$F($$$)"
+     8	        has: {field: arguments, has: {kind: keyword_argument, regex: "^allow_pickle\\s*=\\s*True$"}}
+     9	    # The function called is NumPy's load (§15.6), whatever the import calls it:
+    10	    # np.save(allow_pickle=True) writes and is not matched.
+    11	      where:
+    12	        F: {declared: {package: numpy, name: load}}
+    13	tests:
+    14	  match:
+    15	    - files:
+    16	        example.py: "import numpy as np\n\narr = np.load(\"data.npy\", allow_pickle=True)\n"
+    17	    - files:
+    18	        example.py: "from numpy import load as read\n\narr = read(\"data.npz\", mmap_mode=None, allow_pickle=True)\n"
+    19	  no_match:
+    20	    - files:
+    21	        example.py: "import numpy as np\n\narr = np.load(\"data.npy\")\n"
+    22	    - files:
+    23	        example.py: "import numpy as np\n\nnp.save(\"data.npy\", np.zeros(3), allow_pickle=True)\n"
+    24	    - files:
+    25	        example.py: "def load(path: str, allow_pickle: bool = False) -> str:\n    return path\n\n\ntext = load(\"a\", allow_pickle=True)\n"
+    26	  deps: [{ecosystem: pypi, name: numpy, version: "2.5.4"}]
+=== packs/python/numpy/rules/ruff.yaml
+     1	description: "The ruff checks switched on in numpy code report as errors: fix what ruff says."
+     2	scope: {"language": "python"}
+     3	enforce:
+     4	  # Random numbers come from a Generator (rng = np.random.default_rng(seed); rng.random()), not the legacy global RandomState functions (np.random.seed, np.random.rand, ...; ruff NPY002): global state is shared by every library and thread, so results are not reproducible.
+     5	  - tool: {tool: ruff, codes: [NPY002]}
+=== packs/python/oauth2client/pack.yaml
+     1	description: oauth2client, deprecated by Google in favour of google-auth.
+     2	when:
+     3	  dep: {ecosystem: pypi, name: oauth2client}
+     4	migrations:
+     5	  - name: google-auth
+     6	    from: oauth2client
+     7	    to: google-auth (and google-auth-oauthlib for user OAuth flows)
+     8	    when:
+     9	      dep: {ecosystem: pypi, name: oauth2client}
+    10	    guide: |
+    11	      oauth2client is deprecated; its long-term replacement is google-auth, owned by the Cloud client library teams.
+    12	      - `uv add google-auth`, remove oauth2client; service-account and default credentials come from
+    13	        `google.oauth2.service_account` and `google.auth.default()`.
+    14	      - google-auth is transport-agnostic (requests, urllib3, gRPC) and keeps legacy httplib2 support only to ease
+    15	        migration: move HTTP calls to an authorized requests session.
+    16	    sources:
+    17	      - "https://google-auth.readthedocs.io/en/latest/oauth2client-deprecation.html"
+    18	      - "https://pypi.org/project/oauth2client/"

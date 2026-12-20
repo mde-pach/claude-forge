@@ -1,0 +1,180 @@
+##### r2-3#0 [project root of a working directory] nrefs=4
+  CAND: DUP/INV2/DR2 family paths-files, modality entry points. Three entry points (CLI commands, hooks, launcher) decide the repository root differently. DIFFERENCE input: repo /r with no /r/forge.ya
+   -> g01.multi8 hits=3 s=3.1 :: {"concept": "repository the working directory is in", "owner_now": "split: forge-app project::repository (commands), forge-app hook:
+   -> g01.find136 hits=3 s=3.0 :: {"code": "DUP", "at": "crates/forge-launcher/src/pin.rs:74", "others": ["crates/forge-app/src/hook/scope.rs:95", "crates/forge-app/
+   -> g01.find49 hits=2 s=2.1 :: {"code": "DUP", "at": "crates/forge-app/src/hook/scope.rs:107", "others": ["crates/forge-app/src/project.rs:55", "crates/forge-launc
+   -> g01.find56 hits=2 s=2.1 :: {"code": "DUP", "at": "crates/forge-app/src/project.rs:55", "others": ["crates/forge-app/src/hook/scope.rs:106", "crates/forge-launc
+##### r2-3#1 [packs loaded for the working repository (catalog of a command)] nrefs=6
+  CAND: DUP/DR2 family packs-loading-model; also forge-cli 'No logic of its own' broken by internal.rs. Six entry points each decide 'which packs load here, and what outside a repository means'. DIFFE
+   -> g08.multi6 hits=5 s=5.0 :: {"concept": "catalog of a level (pack inputs of a command and their load)", "owner_now": "forge-app project::catalog (but four build
+   -> g08.conc6 hits=5 s=5.0 :: {"concept": "catalog of a level (pack inputs of a command and their load)", "implementations": ["crates/forge-app/src/project.rs:108
+   -> g03.find44 hits=4 s=4.0 :: {"code": "DUP", "at": "crates/forge-app/src/project.rs:108", "others": ["crates/forge-app/src/hook/runtime/planning.rs:71", "crates/
+   -> g08.find80 hits=4 s=4.0 :: {"code": "DUP", "at": "crates/forge-cli/src/internal.rs:46", "others": ["crates/forge-app/src/project.rs:108", "crates/forge-app/src
+##### r2-3#2 [forge.yaml and personal file of a level, parsed with their config notes] nrefs=4
+  CAND: DUP family documents-config: commands and hooks read forge.yaml/personal file, build Decisions, facts (ls_files TrackedAndUntracked + MemoryFile) and the Plan through two parallel code paths (
+   -> g02.multi10 hits=2 s=2.3 :: {"concept": "forge.yaml and personal file of a level", "owner_now": "forge-app Loaded::project (crates/forge-app/src/project.rs:154
+   -> g02.multi12 hits=2 s=2.3 :: {"concept": "config note line of an unknown id", "owner_now": "forge-app Loaded::unknown_ids (crates/forge-app/src/project.rs:186)"
+   -> g02.find5 hits=2 s=2.3 :: {"code": "DUP", "at": "crates/forge-app/src/hook/runtime/planning.rs:85", "others": ["crates/forge-app/src/project.rs:154"], "what":
+   -> g02.find7 hits=2 s=2.3 :: {"code": "DUP", "at": "crates/forge-app/src/hook/runtime/planning.rs:201", "others": ["crates/forge-app/src/project.rs:186"], "what":
+##### r2-3#3 [whether a tool is configured for a unit (ToolConfigs port)] nrefs=2
+  CAND: DUP/NAME family tool-resolution-provision: two structs with the same name and the same two answers (`specs.get(tool).is_none_or(config::configured)` / `is_some_and(project_configures)`). Same
+   -> g03.multi14 hits=2 s=2.0 :: {"concept": "project facts, decisions and plan of a level", "owner_now": "none: forge-app Loaded (project.rs) for commands, hook Pl
+   -> g04.multi14 hits=2 s=2.0 :: {"concept": "whether a tool is configured for a unit (the plan's ToolConfigs port)", "owner_now": "crates/forge-app/src/wiring.rs:3
+   -> g04.conc779 hits=2 s=2.0 :: {"concept": "whether a tool is configured for a unit (the plan's ToolConfigs port)", "rows": ["crates/forge-app/src/hook/runtime/pl
+   -> g07.multi50 hits=2 s=2.0 :: {"concept": "lazy planning of one hook process (catalog, configs, decisions, facts, plan of a level)", "owner_now": "forge-app proj
+##### r2-3#4 [rules new since the last apply (bound by their pack's decision)] nrefs=2
+  CAND: DUP family apply-writing: apply with the tour and apply without it decide 'new rule' twice: recorded non-empty, id not in record.meta.rules, ProjectSays decided by a Decidable::Pack. Same answ
+   -> g08.multi52 hits=2 s=2.0 :: {"concept": "rules and policies new since the last apply", "owner_now": "none", "owner_should": "forge-app apply (one fn new_rules(
+   -> g08.find51 hits=2 s=2.0 :: {"code": "DR5", "at": "crates/forge-app/src/apply/ask.rs:119", "others": ["crates/forge-app/src/apply/tour.rs:52"], "what": "active
+   -> g08.conc52 hits=2 s=2.0 :: {"concept": "rules and policies new since the last apply", "implementations": ["crates/forge-app/src/apply/ask.rs:119 review_new_rul
+   -> g08.find83 hits=1 s=1.1 :: {"code": "DUP", "at": "crates/forge-app/src/apply/ask.rs:119", "others": ["crates/forge-app/src/apply/tour.rs:58"], "what": "review_
+##### r2-3#5 [default reason of a declined/off answer at apply] nrefs=2
+  CAND: DUP/LIT family apply-writing: the text recorded in forge.yaml when the person gives no reason is decided in forge-cli for rules and in forge-app for setups; forge-cli holds apply logic (defaul
+   -> g02.multi19 hits=2 s=2.0 :: {"concept": "default reason of an off answer", "owner_now": "forge-cli OFF const (crates/forge-cli/src/tour.rs:30), applied twice",
+   -> g02.conc18 hits=2 s=2.0 :: {"concept": "default reason of an off answer", "implementations": ["crates/forge-app/src/forge_yaml.rs:13 (owner)", "crates/forge-cl
+   -> g02.find33 hits=1 s=1.1 :: {"code": "DUP", "at": "crates/forge-cli/src/tour.rs:285", "others": ["crates/forge-cli/src/tour.rs:739", "crates/forge-app/src/forge
+   -> v09.verd198 hits=0 s=0.3 :: {"claim": "F202 [smell] LIT crates/forge-cli/src/tour.rs:373: Accent Rgb(251,146,60) written 8 times; answer_col 9 and layout numbe
+##### r2-3#6 [refusal of apply --upgrade when the pin is newer than the installed Forge] nrefs=2
+  CAND: DUP family cli-composition: the launcher already refuses this before apply runs (main.rs:130 launch for non-user commands), so the app copy is reached only when the launcher read a different l
+   -> g09.multi13 hits=2 s=2.0 :: {"concept": "refusal of apply --upgrade when the pin is newer than the installed Forge", "owner_now": "forge-launcher upgrade/Refus
+   -> g09.find4 hits=2 s=2.0 :: {"code": "DEAD", "at": "crates/forge-app/src/apply/ask.rs:60", "others": ["crates/forge-launcher/src/lib.rs:175"], "what": "upgrade_r
+   -> g09.find120 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-launcher/src/lib.rs:175", "others": ["crates/forge-app/src/apply/ask.rs:60"], "what": "The pin-
+   -> g09.conc13 hits=2 s=2.0 :: {"concept": "refusal of apply --upgrade when the pin is newer than the installed Forge", "implementations": ["crates/forge-launcher/
+##### r2-3#7 [command named by an argument list] nrefs=4
+  CAND: DUP family cli-composition: the launcher re-parses argv instead of receiving the parsed Command; the exempt list is a second list of hidden commands that can drift from cli.rs (e.g. 'activate'
+   -> g09.multi8 hits=4 s=4.0 :: {"concept": "which command an argument list runs", "owner_now": "forge-cli clap (cli.rs Command); re-classified by forge-launcher Co
+   -> g09.find66 hits=4 s=4.0 :: {"code": "DUP", "at": "crates/forge-cli/src/main.rs:48", "others": ["crates/forge-launcher/src/command.rs:39", "crates/forge-app/src
+   -> g09.conc8 hits=4 s=4.0 :: {"concept": "which command an argument list runs", "implementations": ["crates/forge-cli/src/cli.rs:24 Command (owner)", "crates/forg
+   -> g09.find32 hits=2 s=2.1 :: {"code": "DR2", "at": "crates/forge-launcher/src/command.rs:38", "others": ["crates/forge-cli/src/cli.rs:24", "crates/forge-cli/src/
+##### r2-3#8 [exit code of a run status] nrefs=3
+  CAND: DUP family report-status: `forge check` maps the status to its process exit itself while its JSON 'exit' field uses r.exit_code(); same values today, drift.
+   -> g06.find3 hits=3 s=3.0 :: {"code": "DUP", "at": "crates/forge-app/src/check.rs:118", "others": ["crates/forge-check/src/policy.rs:175", "crates/forge-app/src/c
+   -> g06.find47 hits=3 s=3.0 :: {"code": "DUP", "at": "crates/forge-check/src/policy.rs:175", "others": ["crates/forge-app/src/check.rs:118", "crates/forge-app/src/
+   -> g06.multi0 hits=2 s=2.1 :: {"concept": "exit code of a run status", "owner_now": "none (two owners: forge-check RunStatus::exit_code and forge-app check's own
+   -> g06.conc0 hits=2 s=2.1 :: {"concept": "exit code of a run status", "implementations": ["crates/forge-check/src/policy.rs:175 RunStatus::exit_code (owner, i32,
+##### r2-3#9 [executable of a name on PATH] nrefs=6
+  CAND: DUP/INV2/INV4 family paths-files/tool-resolution: 'which binary runs' decided outside ToolResolver; the 'claude' tool name is a literal in forge-app outside host (INV7/INV4). DIFFERENCE input:
+   -> g01.multi15 hits=4 s=4.0 :: {"concept": "first executable named on the search path", "owner_now": "forge-core Env::find_executable (crates/forge-core/src/world
+   -> g01.find39 hits=3 s=3.0 :: {"code": "DUP", "at": "crates/forge-app/src/apply/ask.rs:40", "others": ["crates/forge-core/src/world/env.rs:128", "crates/forge-app
+   -> g01.multi14 hits=2 s=2.1 :: {"concept": "whether a path is an executable file", "owner_now": "forge-core fs::is_executable (crates/forge-core/src/fs.rs:58)", "
+   -> g01.find42 hits=2 s=2.1 :: {"code": "DUP", "at": "crates/forge-app/src/exec.rs:118", "others": ["crates/forge-app/src/wiring.rs:300", "crates/forge-core/src/wo
+##### r2-3#10 [version in a tool's --version output] nrefs=3
+  CAND: DUP family tool-run: three parsers of a version in text. DIFFERENCE input 'Claude Code 2.1 (build 2.1.30)': first_version -> 2.1.30, version_in -> 2.1.0, coerce -> 2.1.0. The Claude Code minim
+   -> g04.multi3 hits=3 s=3.0 :: {"concept": "version in a tool's output text", "owner_now": "crates/forge-tools/src/versions.rs:150 (version_in, spec 06 Version)",
+   -> g04.find9 hits=3 s=3.0 :: {"code": "DUP", "at": "crates/forge-app/src/apply/ask.rs:23", "others": ["crates/forge-tools/src/versions.rs:150", "crates/forge-core
+   -> v04.verd3 hits=3 s=3.0 :: {"claim": "concept: version in a tool's output text", "verdict": "confirmed", "evidence": "crates/forge-tools/src/versions.rs:150 reg
+   -> g03.multi8 hits=2 s=2.0 :: {"concept": "version coerced from a text", "owner_now": "forge-core Version::coerce (crates/forge-core/src/version.rs:33)", "owner_s
+##### r2-3#11 [shell quoting of a word] nrefs=5
+  CAND: DUP family notes-text-output: five quoters. DIFFERENCE inputs: '50%' -> core keeps it, servers.rs quotes it; "it's a" -> guard text_from prints 'it's a' (broken quoting, shown to the agent as
+   -> g04.multi0 hits=5 s=5.0 :: {"concept": "shell quoting of a word", "owner_now": "crates/forge-core/src/shell.rs:4 (quote; join at :14)", "owner_should": "forge-
+   -> g06.multi35 hits=5 s=5.0 :: {"concept": "shell quoting of words", "owner_now": "forge-core shell::quote / shell::join", "owner_should": "forge-core shell", "im
+   -> g06.conc35 hits=5 s=5.0 :: {"concept": "shell quoting of words", "implementations": ["crates/forge-core/src/shell.rs:4 quote / :14 join (owner)", "crates/forge
+   -> v04.verd0 hits=4 s=4.2 :: {"claim": "concept: shell quoting of a word", "verdict": "confirmed", "evidence": "crates/forge-core/src/shell.rs:5 `\"@%+=:,./_-\".c
+##### r2-3#12 [shell export lines for the session (PATH and variables)] nrefs=4
+  CAND: DUP family hooks-session: SessionStart (env file / told lines) and `forge activate` write the same export lines through different code. DIFFERENCE input: HOME or FORGE_HOME with a space ('/Use
+   -> g07.multi52 hits=2 s=2.3 :: {"concept": "export lines of the agent's shell (shell quoting of a word)", "owner_now": "forge-core shell::quote (owner) ; three ha
+   -> g07.conc52 hits=2 s=2.3 :: {"concept": "export lines of the agent's shell (shell quoting of a word)", "owner_now": "forge-core shell::quote (owner) ; three han
+   -> g06.multi35 hits=1 s=1.4 :: {"concept": "shell quoting of words", "owner_now": "forge-core shell::quote / shell::join", "owner_should": "forge-core shell", "im
+   -> g06.find6 hits=1 s=1.4 :: {"code": "DUP", "at": "crates/forge-app/src/hook/decide/events.rs:62", "others": ["crates/forge-core/src/shell.rs:4", "crates/forge-a
+##### r2-3#13 [unit holding a working directory (forge exec)] nrefs=4
+  CAND: DUP/defect family units-placement. DIFFERENCE input: unit 'pkg', agent runs a tool from cwd <root>/pkg/src: first call make() resolves in owning('pkg/src') = ROOT unit and stores key 'tool ';
+   -> g03.multi0 hits=4 s=4.0 :: {"concept": "unit holding a path", "owner_now": "forge-model Units::of_path (crates/forge-model/src/units.rs:119)", "owner_should":
+   -> g01.multi9 hits=3 s=3.0 :: {"concept": "whether a path is at or under a directory", "owner_now": "none", "owner_should": "forge-core relpath: `within(dir, path
+   -> g03.find33 hits=3 s=3.0 :: {"code": "DUP", "at": "crates/forge-app/src/exec.rs:81", "others": ["crates/forge-tools/src/launch.rs:172", "crates/forge-model/src/
+   -> g03.find35 hits=3 s=3.0 :: {"code": "DUP", "at": "crates/forge-app/src/hook/cache.rs:47", "others": ["crates/forge-model/src/units.rs:119", "crates/forge-check
+##### r2-3#14 [repository path of the working directory] nrefs=4
+  CAND: DUP family paths-files. DIFFERENCE input (macOS): repo at /tmp/r (symlink to /private/tmp/r), cwd /tmp/r/sub: git toplevel gives /private/tmp/r; exec.rs -> '' (root unit), use -> 'sub', hook g
+   -> g01.multi0 hits=3 s=3.0 :: {"concept": "repository path of an absolute path", "owner_now": "forge-core relpath::relative_to (crates/forge-core/src/relpath.rs:7
+   -> g01.find40 hits=3 s=3.0 :: {"code": "DUP", "at": "crates/forge-app/src/capability.rs:15", "others": ["crates/forge-app/src/exec.rs:51", "crates/forge-app/src/p
+   -> g07.find19 hits=3 s=3.0 :: {"code": "DUP", "at": "crates/forge-app/src/capability.rs:15", "others": ["crates/forge-app/src/exec.rs:51", "crates/forge-app/src/p
+   -> v01.verd0 hits=3 s=3.0 :: {"claim": "M0 repository path of an absolute path: all 12 implementations answer the same question (abs path -> repo-relative)", "ver
+##### r2-3#15 [reading the session plan cache key] nrefs=2
+  CAND: DUP/DR9 family state-cache: a second reader of the plan cache format, used by `forge exec` and `forge activate` (activate.rs:110). Renaming the level file or the key field breaks exec/activate
+   -> g01.multi31 hits=2 s=2.0 :: {"concept": "key of the session plan", "owner_now": "forge-app hook::cache PlanCache (crates/forge-app/src/hook/cache.rs:406, :432)
+   -> g01.find31 hits=2 s=2.0 :: {"code": "DR9", "at": "crates/forge-app/src/exec.rs:67", "others": ["crates/forge-app/src/hook/cache.rs:406", "crates/forge-app/src/
+   -> g07.multi51 hits=2 s=2.0 :: {"concept": "key of the session plan", "owner_now": "forge-app hook::cache PlanCache", "owner_should": "forge-app hook::cache (fn k
+   -> g07.find14 hits=2 s=2.0 :: {"code": "DR9", "at": "crates/forge-app/src/exec.rs:67", "others": ["crates/forge-app/src/hook/cache.rs:406", "crates/forge-app/src/
+##### r2-3#16 [starting the type service when none answers] nrefs=3
+  CAND: DUP/DR10/INV2 family servers: SessionStart starts the type service outside the one lifecycle: no supervision record read or written, no fingerprint check, FORGE_SERVERS re-checked locally. DIF
+   -> g05.multi0 hits=2 s=2.1 :: {"concept": "starting the type service under its lifecycle", "owner_now": "crates/forge-services/src/start.rs:119 (Starter::ensure,
+   -> g05.find39 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-app/src/hook/runtime/types.rs:91", "others": ["crates/forge-services/src/start.rs:119", "crates/
+   -> g05.multi1 hits=1 s=1.3 :: {"concept": "whether servers are switched off", "owner_now": "none (Env::servers reads FORGE_SERVERS; four call sites decide what it
+   -> g05.multi33 hits=1 s=1.1 :: {"concept": "how notes name a server", "owner_now": "none", "owner_should": "forge-packs (serve.mcp.label, serve.types.label) throu
+##### r2-3#17 [Claude Code hook event word and its Claude Code event] nrefs=3
+  CAND: DUP family hooks-session: the entries apply writes (host/hooks.rs) and the dispatcher (EventName) name the same events through separate string tables; nothing checks that a ROWS hook word pars
+   -> g07.multi37 hits=2 s=2.0 :: {"concept": "Claude Code event of a hook word", "owner_now": "none (host ROWS and EventName strum props)", "owner_should": "forge-a
+   -> g07.find28 hits=2 s=2.0 :: {"code": "INV7", "at": "crates/forge-app/src/hook/event.rs:18", "others": ["crates/forge-app/src/host/hooks.rs:51"], "what": "Claude
+   -> g07.find86 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-app/src/host/hooks.rs:51", "others": ["crates/forge-app/src/hook/event.rs:29", "crates/forge-app
+   -> g07.conc37 hits=2 s=2.0 :: {"concept": "Claude Code event of a hook word", "owner_now": "none (host ROWS and EventName strum props)", "owner_should": "forge-ap
+##### r2-3#18 [whether a capability trigger listens to a hook call] nrefs=2
+  CAND: DUP family capabilities: identical predicate copied because the owner is private; drift.
+   -> g07.find41 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-app/src/hook/runtime/mod.rs:420", "others": ["crates/forge-capabilities/src/triggers.rs:221"], "
+   -> g07.find257 hits=2 s=2.0 :: {"code": "DR4", "at": "crates/forge-capabilities/src/triggers.rs:221", "others": ["crates/forge-app/src/hook/runtime/mod.rs:420"],
+   -> g07.multi66 hits=1 s=1.1 :: {"concept": "whether a trigger reads a hook call", "owner_now": "forge-capabilities Trigger::listens_to (private)", "owner_should":
+   -> g07.conc66 hits=1 s=1.1 :: {"concept": "whether a trigger reads a hook call", "owner_now": "forge-capabilities Trigger::listens_to (private)", "owner_should":
+##### r2-3#19 [session directory from Claude Code's input] nrefs=2
+  CAND: DUP/INV7 family hooks-session: statusline parses Claude Code JSON outside the host module and with a different precedence (workspace.current_dir first). Input with both fields differing: statu
+   -> g06.find9 hits=1 s=1.1 :: {"code": "INV7", "at": "crates/forge-app/src/hook/statusline.rs:18", "others": ["crates/forge-app/src/host/wire.rs:208"], "what": "Cl
+   -> g01.find236 hits=1 s=1.0 :: {"code": "SPECCONFLICT", "at": "spec/09-session.md (09.105)", "others": ["spec/12-distribution.md (12.46)", "crates/forge-app/src/h
+   -> g06.multi16 hits=1 s=1.0 :: {"concept": "notes the person is told are waiting", "owner_now": "none", "owner_should": "forge-app hook::notes (one `Waiting` summ
+   -> g06.find120 hits=1 s=1.0 :: {"code": "DR7", "at": "crates/forge-app/src/hook/statusline.rs:16", "others": ["crates/forge-app/src/hook/decide/events.rs:93"], "w
+##### r2-3#20 [MCP tool name of a server (mcp__<server>)] nrefs=4
+  CAND: INV7/DUP family hooks-session: Claude Code's tool naming known in forge-apply and forge-guard. Drift.
+   -> g05.find96 hits=4 s=4.0 :: {"code": "INV7", "at": "crates/forge-apply/src/desired/mod.rs:334", "others": ["crates/forge-app/src/host/hooks.rs:95", "crates/forg
+   -> g05.multi58 hits=3 s=3.1 :: {"concept": "MCP tool name of a server tool", "owner_now": "crates/forge-app/src/host (hooks.rs:95 compose, wire.rs:74 parse) per I
+   -> g05.find129 hits=3 s=3.1 :: {"code": "DUP", "at": "crates/forge-app/src/host/hooks.rs:95", "others": ["crates/forge-app/src/host/wire.rs:75", "crates/forge-app
+   -> g07.multi45 hits=3 s=3.1 :: {"concept": "MCP tool name of a server tool (mcp__<server>__<tool>)", "owner_now": "none (four places, two crates outside host)", "
+##### r2-3#21 [pack code call made through `forge internal` vs inside a run] nrefs=2
+  CAND: DUP family extensions/cli-composition: internal.rs doc says 'as a run calls it' (DOC). DIFFERENCE inputs: an extension declaring a tool gets an Unavailable slot through internal but the resolv
+   -> fresh-r0.25 hits=2 s=2.0 :: {"concept": "calling an engine function or pack check by name", "implementations": ["crates/forge-check/src/exec/action/code.rs:22
+   -> g03.find44 hits=1 s=1.0 :: {"code": "DUP", "at": "crates/forge-app/src/project.rs:108", "others": ["crates/forge-app/src/hook/runtime/planning.rs:71", "crates/
+   -> g08.multi6 hits=1 s=1.0 :: {"concept": "catalog of a level (pack inputs of a command and their load)", "owner_now": "forge-app project::catalog (but four build
+   -> g08.find50 hits=1 s=1.0 :: {"code": "DR5", "at": "crates/forge-app/src/pack/mod.rs:34", "others": ["crates/forge-app/src/capability.rs:31", "crates/forge-cli/s
+##### r2-3#22 [unit request given to pack code (UnitRequest)] nrefs=3
+  CAND: DUP family sdk: two builders of the SDK UnitRequest. DIFFERENCE input: setup action in unit 'pkg' declaring role r with file pkg/x.py: setup request roles {r:["pkg/x.py"]} (repository-relative
+   -> g09.multi1 hits=2 s=2.0 :: {"concept": "action request about a unit handed to pack code (UnitRequest)", "owner_now": "none: built by forge-check (exec/action/c
+   -> g09.conc1 hits=2 s=2.0 :: {"concept": "action request about a unit handed to pack code (UnitRequest)", "implementations": ["crates/forge-check/src/exec/action/
+   -> g03.find42 hits=1 s=1.1 :: {"code": "DUP", "at": "crates/forge-app/src/pipeline.rs:299", "others": ["crates/forge-check/src/exec/action/code.rs:148", "crates/f
+   -> g09.multi2 hits=1 s=1.1 :: {"concept": "data a code entry declares", "owner_now": "none: forge-app wiring.rs declared_data and forge-check exec/action/code.rs
+##### r2-3#23 [whether a planned item binds someone here] nrefs=3
+  CAND: DUP/DR2 family units-placement: the plan says no run/hook/report needs to filter again, yet seven places re-derive it (and policies/catalogues/capabilities carry no pre-filtered form, so every
+   -> g03.find20 hits=1 s=1.1 :: {"code": "DR2", "at": "crates/forge-app/src/hook/cache.rs:222", "others": ["crates/forge-app/src/hook/runtime/mod.rs:324", "crates/f
+   -> g07.multi63 hits=1 s=1.0 :: {"concept": "active items and the name the agent uses for them", "owner_now": "none (forge-capabilities gather, forge-app catalogue
+   -> g07.find12 hits=1 s=1.0 :: {"code": "DUP", "at": "crates/forge-app/src/catalogue.rs:18", "others": ["crates/forge-capabilities/src/gates.rs:40"], "what": "cata
+   -> g07.conc63 hits=1 s=1.0 :: {"concept": "active items and the name the agent uses for them", "owner_now": "none (forge-capabilities gather, forge-app catalogue:
+##### r2-3#24 [where a level's record is, and whether a level is applied] nrefs=6
+  CAND: DUP/DR9 family state-cache: record paths re-joined outside Bases, and 'applied' decided by file existence differently per entry point. DIFFERENCE input: forge.lock absent (branch without it) b
+   -> g01.multi32 hits=3 s=3.1 :: {"concept": "machine record path of a repository", "owner_now": "forge-core Home::machine_record (crates/forge-core/src/world/home.
+   -> g01.find59 hits=3 s=3.0 :: {"code": "DUP", "at": "crates/forge-apply/src/place.rs:200", "others": ["crates/forge-app/src/hook/scope.rs:117", "crates/forge-app/
+   -> g01.multi33 hits=2 s=2.0 :: {"concept": "shared record file name and what its presence means", "owner_now": "forge-apply place::SHARED_RECORD (crates/forge-app
+   -> g01.find222 hits=2 s=2.0 :: {"code": "LIT", "at": "crates/forge-app/src/remove.rs:40", "others": ["crates/forge-core/src/world/home.rs:250"], "what": "Machine
+##### r2-3#25 [program name in generated commands] nrefs=6
+  CAND: LIT/DUP family notes-text-output: generated entry points (mcp entry, pre-commit hook, settings allow, notes) hard-code the name instead of PROGRAM; activate/launchers use ctx.exe instead. Drif
+   -> g09.multi9 hits=6 s=6.0 :: {"concept": "program name of Forge in messages and generated files", "owner_now": "forge-core PROGRAM (crates/forge-core/src/lib.rs:
+   -> g09.conc9 hits=6 s=6.0 :: {"concept": "program name of Forge in messages and generated files", "implementations": ["crates/forge-core/src/lib.rs:38 PROGRAM (ow
+   -> g06.multi55 hits=3 s=3.0 :: {"concept": "program name in output text", "owner_now": "forge-core PROGRAM", "owner_should": "forge-core PROGRAM", "implementation
+   -> g06.conc55 hits=3 s=3.0 :: {"concept": "program name in output text", "implementations": ["crates/forge-core/src/lib.rs:38 PROGRAM (owner)", "crates/forge-app/
+##### r2-3#26 [shared record pin read (forge.lock first key)] nrefs=2
+  CAND: DUP/DR9 family state-cache: two readers and two constants for forge.lock; the comment defends it as deliberate (the bar says no excuses). Drift.
+   -> g02.multi41 hits=1 s=1.3 :: {"concept": "Forge version a repository pins", "owner_now": "forge-launcher read_pin (crates/forge-launcher/src/pin.rs:89) beside f
+   -> g02.conc235 hits=1 s=1.3 :: {"concept": "Forge version a repository pins", "implementations": ["crates/forge-launcher/src/pin.rs:64 (owner)", "crates/forge-lau
+   -> g01.multi33 hits=1 s=1.0 :: {"concept": "shared record file name and what its presence means", "owner_now": "forge-apply place::SHARED_RECORD (crates/forge-app
+   -> g01.find225 hits=1 s=1.0 :: {"code": "LIT", "at": "crates/forge-launcher/src/pin.rs:13", "others": ["crates/forge-apply/src/place.rs:225"], "what": "'forge.loc
+##### r2-3#27 [launcher script of a tool] nrefs=2
+  CAND: DUP family tool-run: two writers of '#!/bin/sh exec ...' tool launchers; the agent's call goes through Launch::call (op value words, 06.150) while a rule's shell action runs resolved.argv only
+   -> g04.multi1 hits=2 s=2.0 :: {"concept": "launcher script running a tool's argv", "owner_now": "none (three writers)", "owner_should": "forge-core (shell + fs::w
+   -> g04.find11 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-app/src/exec.rs:92", "others": ["crates/forge-check/src/exec/shell.rs:243"], "what": "Two writer
+   -> g04.find41 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-check/src/exec/shell.rs:243", "others": ["crates/forge-tools/src/provision.rs:591", "crates/forg
+   -> g04.find105 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-tools/src/provision.rs:591", "others": ["crates/forge-check/src/exec/shell.rs:243", "crates/for
+##### r2-3#28 [notes meaning a rule is not covered here] nrefs=2
+  CAND: DUP family report-status: the full report and the status line group note kinds separately. Drift.
+   -> g06.find2 hits=1 s=1.0 :: {"code": "DR7", "at": "crates/forge-app/src/check.rs:391", "others": ["crates/forge-core/src/output.rs"], "what": "The full report cl
+   -> g06.find7 hits=1 s=1.0 :: {"code": "DR9", "at": "crates/forge-app/src/hook/notes.rs:70", "others": ["crates/forge-app/src/hook/statusline.rs:36", "crates/forge
+   -> g06.find15 hits=1 s=1.0 :: {"code": "DR7", "at": "crates/forge-app/src/hook/statusline.rs:35", "others": [], "what": "Matches note kinds to compute the status.
+   -> g12.multi15 hits=0 s=0.3 :: {"concept": "agent refusal exceptions (commands an agent may run)", "owner_now": "crates/forge-app/src/check.rs (refusal) per spec
+##### r2-3#29 [hook event of a hook wrapper command (test harness)] nrefs=2
+  CAND: DUP family test-harness. DIFFERENCE input: command ending 'claude-forge hook stop extra': session.rs -> 'stop', fixtures.rs -> 'stop extra'.
+   -> g07.multi41 hits=2 s=2.0 :: {"concept": "hook event of a Forge hook wrapper command (test harness)", "owner_now": "none (two parsers in forge-tests)", "owner_s
+   -> g07.find1 hits=2 s=2.0 :: {"code": "DUP", "at": "crates/forge-tests/src/fixtures.rs:467", "others": ["crates/forge-tests/src/session.rs:455", "crates/forge-app
+   -> g07.conc41 hits=2 s=2.0 :: {"concept": "hook event of a Forge hook wrapper command (test harness)", "owner_now": "none (two parsers in forge-tests)", "owner_sh
+   -> g10.multi38 hits=2 s=2.0 :: {"concept": "hook event of a Forge hook wrapper command", "owner_now": "crates/forge-app/src/host/hooks.rs:122 (product writer)", "

@@ -1,0 +1,9 @@
+crates/forge-apply/src/record.rs:519:    let body = toml::to_string(&w).expect("a record's strings, lists and tables serialize as TOML");
+crates/forge-ecosystems/src/python/mod.rs:49:    static RUN: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[-_.]+").expect("a valid regex"));
+crates/forge-ecosystems/src/python/mod.rs:103:        LazyLock::new(|| Regex::new(r#"python_requires\s*=\s*['"]([^'"]+)['"]"#).expect("a valid regex"));
+crates/forge-ecosystems/src/python/mod.rs:105:        Regex::new(r#"['"]Programming Language :: Python :: ([0-9][0-9.]*)['"]"#).expect("a valid regex")
+crates/forge-ecosystems/src/python/environment.rs:88:    static MAPPING: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"'(/[^']+)'|"(/[^"]+)""#).expect("a valid regex"));
+crates/forge-ecosystems/src/typescript/mod.rs:73:    static SPEC: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(@?[^@\s]+)@([^+\s]*)").expect("a valid regex"));
+crates/forge-ecosystems/src/python/requirements.rs:14:        LazyLock::new(|| Regex::new(r"(?:===|==|>=|~=)\s*([0-9][0-9A-Za-z.]*)").expect("a valid regex"));
+crates/forge-ecosystems/src/python/requirements.rs:93:            Regex::new(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:\[[^\]]*\])?\s*(.*)$").expect("a valid regex")
+crates/forge-extensions/src/support/mod.rs:27:            std::sync::LazyLock::new(|| regex::Regex::new($src).expect("a valid regex"));

@@ -1,0 +1,1314 @@
+#### 9   name: .husky
+10   file: .husky/pre-commit
+11   installed: {hooks_path: [.husky, .husky/_]}
+12   install: "npx husky (Husky sets core.hooksPath; usually run by the prepare script on install)"
+13   block: shell
+#### packs/typescript/data/test-blocks.yaml
+1 # Test blocks (§10.5): Vitest/Jest/Playwright/node:test `test` / `it` calls and the `describe`
+2 # calls around them; test support code: top-level declarations, `vi.mock` / `jest.mock` calls.
+3 # Each block's name is what `$NAME` captures: a test's or a scope's title, a declaration's name
+4 # (its first variable's), the module a mock replaces; a block without one is named by its text.
+5 typescript:
+6 # Test blocks (§10.5): Vitest/Jest/Playwright/node:test `test` / `it` calls and the `describe`
+7 # calls around them; test support code: top-level declarations, `vi.mock` / `jest.mock` calls.
+8 # Each block's name is what `$NAME` captures: a test's or a scope's title, a declaration's name
+9 # (its first variable's), the module a mock replaces; a block without one is named by its text.
+10   - id: forge-test-support
+11     utils:
+12       declaration:
+13         all:
+14           - any: [kind: function_declaration, kind: class_declaration, kind: lexical_declaration, kind: variable_declaration]
+15           - any: [inside: {kind: program, stopBy: neighbor}, inside: {kind: export_statement, stopBy: neighbor, inside: {kind: program, stopBy: neighbor}}]
+16       mock: {kind: expression_statement, regex: '^(vi|jest)[.](do)?[mM]ock[(]', inside: {kind: program, stopBy: neighbor}}
+17     rule:
+18       any:
+19         - all: [matches: declaration, has: {field: name, pattern: $NAME}]
+20         - all: [matches: declaration, has: {kind: variable_declarator, has: {field: name, kind: identifier, pattern: $NAME}}]
+21         - matches: declaration
+22         - all: [matches: mock, has: {kind: call_expression, has: {field: arguments, has: {nthChild: 1, pattern: $NAME}}}]
+23         - matches: mock
+24   - id: forge-test
+25     rule: {pattern: '$F($NAME, $$$REST)'}
+26     constraints:
+27       F: {all: [regex: '^(test|it)([.(]|$)', not: {regex: '^test[.](describe|step|use|extend|info|beforeEach|afterEach|beforeAll|afterAll)'}]}
+28       NAME: {any: [kind: string, kind: template_string]}
+29   - id: forge-test-scope
+30     rule: {pattern: '$F($NAME, $$$REST)'}
+31     constraints:
+32       F: {regex: '^(describe|suite|test[.]describe)([.(]|$)'}
+33       NAME: {any: [kind: string, kind: template_string]}
+#### packs/typescript/dependency-cruiser/pack.yaml
+1 description: The project's own dependency-cruiser rules (which modules may import which), as its config declares them.
+2 when:
+3   files: [.dependency-cruiser.js, .dependency-cruiser.cjs, .dependency-cruiser.mjs, .dependency-cruiser.json]
+4 norms:
+5   - text: |
+6       The project's dependency-cruiser config (`.dependency-cruiser.*`) declares which modules may import which: read its `forbidden` rules before adding an i
+#### packs/typescript/dependency-cruiser/rules/rules.yaml
+1 description: "The change keeps the import rules the project's dependency-cruiser config declares: a rule of `error` severity it breaks (an import the rule for
+2 scope: {files: ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts", "**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs", "**/*.vue", "**/*.svelte", "**/package.json", "*
+3 enforce:
+4   - run:
+5       phase: lint
+6       whole: {tool: depcruise, op: cruise-json}
+7 tests:
+8   fails:
+11       says: "ERROR: Unexpected end of input"
+12   match:
+13     # a UI module now imports the database client, which the project's rule forbids
+14     - head:
+21       files:
+23     # a new UI module importing the database client
+24     - head:
+31       files:
+33   no_match:
+34     # a UI module importing through the services, as the rule allows
+35     - head:
+42       files:
+44     # a forbidden import the base already had, in a file the change did not touch
+45     - head:
+53       files:
+55   deps: [{ecosystem: npm, name: typescript, version: 5.9.3}, {ecosystem: npm, name: dependency-cruiser, version: 18.7.2}]
+#### packs/typescript/dependency-cruiser/tools/depcruise.yaml
+1 # dependency-cruiser (`depcruise`), the project's own (§16). What changed between its releases,
+2 # for what Forge asks of it (typescript/dependency-cruiser/rules: `depcruise --output-type json
+3 # <paths> --config`, which reads the project's `.dependency-cruiser.{json,js,cjs,mjs}`, read as
+4 # the JSON result: `summary.violations` (`from`, `to`, `rule.name`, `rule.severity`, `cycle`,
+5 # `via`, `unresolvedTo`) and `summary.ruleSetUsed.{forbidden,allowed,required}.*.comment`):
+6 #
+7 # - The oldest covered release is 16.0.0; 16.0.0, 16.10.4, 17.0.0, 17.3.10 and 18.7.2 print the
+8 #   same violations for the same project (verified). Releases before 16.10 do not start on
+9 #   Node.js 24 or later (`node:fs` has no `R_OK` export, a crash: exit 1, not JSON), which
+10 #   Forge reports as a run that failed; on an older Node.js, and under Bun, they run (16.0.0
+11 #   verified under Bun).
+12 # - `--config` without a file name reads the first of `.dependency-cruiser.json`, `.js`, `.cjs`,
+13 #   `.mjs` there is (18.x adds `.ts`, `.cts`, `.mts`; verified 16.0.0 under Bun, 18.7.2); it is
+14 #   the last word, or it would take the next one for a file name.
+15 # - With `--output-type json` the exit status is 0 whatever the violations (the severities are
+16 #   in the JSON); 1 is a crash, a configuration it cannot open (`ERROR: Can't open config file`)
+17 #   or a usage error: commander's `error: unknown option '--x'`.
+19 description: dependency-cruiser, the project's own
+20 source:
+21   - project
+22 packages: {npm: "dependency-cruiser"}
+23 versions:
+24   verified: "18.7.2"
+25   ranges:
+26     - from: "16.0.0"
+27       source: "dependency-cruiser 16.0.0, 16.10.4, 17.0.0, 17.3.10, 18.7.2 (same JSON violations); 16.10 runs on Node.js 24"
+28       ops:
+29         "cruise-json": [--output-type, json, '{files}', --config]
+30 operations:
+31   "cruise-json": {rest: true, files: many}
+32 usage: {exit: [1], pattern: "^error: (unknown option|too many arguments|option .* argument missing|missing required argument)"}
+33 errors: {stream: stderr}
+34 read:
+35   cruise-json:
+36     files: top
+37     names: ["*.js", "*.cjs", "*.mjs", "*.jsx", "*.ts", "*.cts", "*.mts", "*.tsx", "*.vue", "*.svelte"]
+38     when:
+39       files: [.dependency-cruiser.json, .dependency-cruiser.js, .dependency-cruiser.cjs, .dependency-cruiser.mjs]
+40     fails: "not checked: dependency-cruiser could not run (exit {status}: {why})"
+41     format: json
+42     json:
+43       items: "summary.violations.*"
+44       fields:
+45         path: from
+46         to: {at: [to], except: path}
+47         rule: rule.name
+48         level: rule.severity
+49         type: type
+50         through: {at: ["cycle.*.name", "cycle.*", "via.*.name", "via.*"], join: " -> "}
+51         specifier: unresolvedTo
+52         line: {quoted: specifier}
+53         comment: {lookup: {list: "summary.ruleSetUsed.*.*", by: name, is: rule, take: comment}}
+54     severity: {error: [error], advice: [warn]}
+55     base: {tree: true}
+56     attribute:
+57       key: "{rule}\t{type}\t{to}\t{through}"
+58       rerun: true
+59     lines:
+60       - {on: "{comment}", pattern: '^\s*(?P<c>\S.*?)\.?\s*$', role: adds, sets: {why: " ({c})"}}
+61       - on: "{type}"
+62         pattern: '^cycle$'
+63         says: "is in an import cycle ({path} -> {through}), which the project's dependency-cruiser rule `{rule}`{why} forbids: break the cycle. The rules are
+64       - on: "{type}\t{to}"
+65         pattern: '^(dependency)?\t.'
+66         says: "imports {to}, which the project's dependency-cruiser rule `{rule}`{why} forbids: import what the rule allows instead. The rules are the projec
+67       - on: "{to}"
+68         pattern: '.'
+69         says: "-> {to} breaks the project's dependency-cruiser rule `{rule}`{why}: change the code so it holds. The rules are the project's: change them only
+70       - on: ""
+71         pattern: ''
+72         says: "breaks the project's dependency-cruiser rule `{rule}`{why}: change the code so it holds. The rules are the project's: change them only if the 
+#### packs/typescript/drizzle/commands/drizzle-kit.yaml
+1 options:
+2   value: [--config]
+#### packs/typescript/drizzle/ecosystem.yaml
+1 # What detection knows of Drizzle projects (§5.3, §5.4): drizzle.config's dialect, a source of
+2 # sql.dialect (packs/sql/ecosystem.yaml), read from its text (a code config is never run).
+3 signals:
+4   sql.dialect:
+5     - rank: 50
+6       value: postgresql
+7       when:
+8         content: {files: [drizzle.config.ts, drizzle.config.mts, drizzle.config.cts, drizzle.config.js, drizzle.config.mjs, drizzle.config.cjs, drizzle.config
+9     - rank: 51
+10       value: sqlite
+11       when:
+12         content: {files: [drizzle.config.ts, drizzle.config.mts, drizzle.config.cts, drizzle.config.js, drizzle.config.mjs, drizzle.config.cjs, drizzle.confi
+13     - rank: 52
+14       value: mysql
+15       when:
+16         content: {files: [drizzle.config.ts, drizzle.config.mts, drizzle.config.cts, drizzle.config.js, drizzle.config.mjs, drizzle.config.cjs, drizzle.confi
+17     - rank: 53
+18       value: other
+19       when:
+20         files: {globs: [drizzle.config.ts, drizzle.config.mts, drizzle.config.cts, drizzle.config.js, drizzle.config.mjs, drizzle.config.cjs, drizzle.config.
+#### packs/typescript/drizzle/pack.yaml
+1 description: Drizzle ORM schema, drizzle-kit migrations and raw SQL.
+2 when:
+3   any:
+4     - files: ["drizzle.config.*"]
+5     - dep: {ecosystem: npm, name: [drizzle-orm, drizzle-kit]}
+6 norms:
+7   - text: |
+8       Drizzle: drizzle.config.* names the schema files (`schema`), the migrations folder (`out`, default `./drizzle`) and the `dialect`.
+9   - text: |
+10       A schema change is followed by `drizzle-kit generate`; the SQL and the metadata it writes are committed together, never written by hand.
+11   - text: |
+12       A migration that exists in the base is not modified or deleted; a change goes in a new migration. `drizzle-kit push` needs confirmation; `push --force`
+13   - text: |
+14       Values reach SQL through the `sql` template tag, which binds them; `sql.raw()` is not given a template or concatenation (or a variable built from one).
+15   - text: |
+16       `db.delete(t)` and `db.update(t).set(…)` are chained with `.where(…)`.
+#### packs/typescript/drizzle/policies/meta-files.yaml
+1 description: The migration journal and snapshots (meta/_journal.json, meta/*_snapshot.json) are written by drizzle-kit generate, never edited by hand.
+2 permissions:
+3   - {decision: deny, rule: "Edit(**/meta/_journal.json)", via: hook}
+4   - {decision: deny, rule: "Edit(**/meta/*_snapshot.json)", via: hook}
+5 tests:
+6   match: ["Edit(drizzle/meta/_journal.json)", "Edit(src/db/migrations/meta/0003_snapshot.json)"]
+7   no_match: ["Edit(drizzle/0003_add_phone.sql)", "Edit(src/db/schema.ts)"]
+#### packs/typescript/drizzle/policies/no-push-force.yaml
+1 description: No drizzle-kit push --force; it auto-approves the data-loss statements push would otherwise ask about.
+2 guards:
+3   - decision: deny
+4     command: {name: drizzle-kit, sub: [push], flags_any: [--force]}
+5 tests:
+6   match: ["npx drizzle-kit push --force", "bunx drizzle-kit push --strict --force", "drizzle-kit push --force && bun dev"]
+7   no_match: ["bunx drizzle-kit push", "bunx drizzle-kit generate --force", "drizzle-kit push; git push --force", "bunx drizzle-kit push --forceful"]
+#### packs/typescript/drizzle/policies/no-push.yaml
+1 description: "drizzle-kit push changes the database without a migration; it needs confirmation (it is for prototyping, never for a shared or production databa
+2 guards:
+3   - decision: ask
+4     command: {name: drizzle-kit, sub: [push]}
+5 tests:
+6   match: ["bunx drizzle-kit push", "npx drizzle-kit push --strict", "drizzle-kit push && bun dev"]
+7   no_match: ["bunx drizzle-kit generate", "bunx drizzle-kit migrate", "bunx drizzle-kit studio"]
+#### packs/typescript/drizzle/roles/drizzle-migrations.yaml
+1 description: "Drizzle migrations: drizzle-kit's out folder"
+2 files: ["drizzle/**"]
+3 config:
+4   # drizzle.config.*'s out (default ./drizzle), read from the text: a code config is never run
+5   - from:
+6       - {file: drizzle.config.ts, format: text}
+7       - {file: drizzle.config.mts, format: text}
+8       - {file: drizzle.config.cts, format: text}
+9       - {file: drizzle.config.js, format: text}
+10       - {file: drizzle.config.mjs, format: text}
+11       - {file: drizzle.config.cjs, format: text}
+12       - {file: drizzle.config.json, format: text}
+13     values:
+14       out: {steps: [{capture: '(?m)^[ \t]*["'']?out["'']?[ \t]*:[ \t]*["''`]([^"''`]*)["''`]'}], path: repo, default: drizzle}
+15     patterns: ["{out}/**"]
+#### packs/typescript/drizzle/roles/drizzle-schema.yaml
+1 description: "Drizzle schema files: drizzle.config's schema (files, globs or directories)"
+2 config:
+3   # drizzle.config.*'s schema: a path or a list of them, read from the text; the migrations
+4   # table's own schema (a database schema name, no path) is left out
+5   - from:
+6       - {file: drizzle.config.ts, format: text}
+7       - {file: drizzle.config.mts, format: text}
+8       - {file: drizzle.config.cts, format: text}
+9       - {file: drizzle.config.js, format: text}
+10       - {file: drizzle.config.mjs, format: text}
+11       - {file: drizzle.config.cjs, format: text}
+12       - {file: drizzle.config.json, format: text}
+13     values:
+14       schema:
+15         steps:
+16           - capture: '(?m)^[ \t]*["'']?schema["'']?[ \t]*:[ \t]*(\[[^\]]*\]|"[^"]*"|''[^'']*''|`[^`]*`)'
+17           - capture: '["''`]([^"''`]+)["''`]'
+18           - keep: '[./*]'
+19         path: repo
+20     patterns: ["{schema}", "{schema}/**"]
+#### packs/typescript/drizzle/rules/applied-migrations.yaml
+1 description: Migrations already on the default branch (SQL and snapshots in the drizzle.config out folder) are not modified or deleted; a change goes in a new
+2 enforce:
+3   - files:
+4       immutable:
+5         files: ["@drizzle-migrations"]
+6         matching: ["**/*.sql", "**/meta/*_snapshot.json", "**/snapshot.json"]
+7       phase: migration
+8       base: branch
+9       says: "an existing migration was {what}; generate a new migration instead (drizzle-kit generate)"
+10 tests:
+11   match:
+16   no_match:
+#### packs/typescript/drizzle/rules/migration-lint.yaml
+1 description: With the postgresql dialect, new migrations in the out folder do not break the running app during a deploy (no column or table renames, type chan
+2 scope: {files: ['@drizzle-migrations', '!**/*.json']}
+3 # Squawk lints Postgres only
+4 when:
+5   facts: {sql.dialect: postgresql}
+6 enforce:
+7   - run:
+8       phase: migration
+9       whole:
+10         shell: |
+12           [ -z "$sql" ] || {op:squawk/lint} "$sql"
+13       files: {tool: squawk, op: lint}
+14       when_changed: ["**/*.sql"]
+15 tests:
+16   match:
+19   no_match:
+#### packs/typescript/drizzle/rules/migration-present.yaml
+1 description: A change to the Drizzle schema files (drizzle.config schema) that reaches the database comes with a generated migration in the out folder, with i
+2 hint: "Generate it (drizzle-kit generate) and commit everything it writes; never write migrations by hand."
+3 enforce:
+4   - files:
+5       pair:
+6         changed:
+7           files: ["@drizzle-schema"]
+8           deleted: true
+9       # what reaches the database: not comments, imports, type exports or relations
+10           compare:
+11             indent: true
+12             skip: ['^[ \t]*//', '^[ \t]*(import[ \t{*]|export[ \t]+(type|interface)[ \t]|export[ \t]*\*)']
+13             blocks:
+14               - {from: '^[ \t]*/\*', through: '\*/'}
+15               - {from: '(^|[^A-Za-z0-9_$])(defineRelations|relations)[ \t]*\(', balance: "()"}
+16     # drizzle-kit 0.x: the SQL, meta/_journal.json and a meta snapshot; 1.x: <name>/migration.sql and snapshot.json
+17         needs:
+18           - {files: ["@drizzle-migrations"], matching: ["**/*.sql"]}
+19           - {files: ["@drizzle-migrations"], matching: ["**/meta/_journal.json", "**/migration.sql"]}
+20           - {files: ["@drizzle-migrations"], matching: ["**/meta/*_snapshot.json", "**/snapshot.json"]}
+21       phase: migration
+22       says: "the Drizzle schema changed, but the migrations folder has no new generated migration (its SQL, meta/_journal.json entry and snapshot; with drizz
+23 tests:
+24   match:
+29   no_match:
+#### packs/typescript/drizzle/rules/no-float-money.yaml
+1 description: "A Drizzle column holding money (named price, amount, total, subtotal, tax, fee, balance or cost) is not a real, doublePrecision, double or float
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: pair
+7         all:
+8           - has: {field: key, regex: "^[\"']?([a-z][A-Za-z0-9]*(Price|Amount|Subtotal|Total|Tax|Fee|Balance|Cost)s?|([A-Za-z][A-Za-z0-9]*_)?(price|amount|subt
+9         # the column builder at the start of the chain: real("price").notNull()
+10           - has:
+11               field: value
+12               kind: call_expression
+13               any:
+14                 - has: {field: function, kind: identifier, pattern: $F}
+15                 - has: {stopBy: end, kind: call_expression, has: {field: function, kind: identifier, pattern: $F}}
+16     # drizzle's own float column builders, whatever they are imported as
+17       where:
+18         F: {declared: {package: drizzle-orm, name: [real, doublePrecision, double, float]}}
+19 tests:
+20   match:
+21     - files:
+23     - files:
+25     - files:
+27   no_match:
+28     - files:
+30     - files:
+32     - files:
+34   deps: [{ecosystem: npm, name: drizzle-orm, version: "0.45.4"}]
+#### packs/typescript/drizzle/rules/no-query-in-loop.yaml
+1 description: "A Drizzle query (a QueryPromise: select, insert, update, delete, db.query.*.findMany / findFirst) is not awaited inside a loop body (for, for…of
+2 scope: {language: typescript}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       rule:
+7         pattern: "await $Q"
+8         any:
+9           - inside: {stopBy: end, field: body, any: [kind: for_statement, kind: for_in_statement, kind: while_statement, kind: do_statement]}
+10           - inside:
+11               stopBy: end
+12               any: [kind: arrow_function, kind: function_expression]
+13               inside: {kind: arguments, inside: {kind: call_expression, has: {field: function, kind: member_expression, has: {field: property, regex: "^(map|
+14     # the awaited value is a Drizzle query, by its type (§15.1)
+15       where:
+16         Q: {type: {package: drizzle-orm, name: QueryPromise}}
+17 tests:
+18   match:
+19     - files:
+21     - files:
+23   no_match:
+24     - files:
+26     - files:
+28   deps: [{ecosystem: npm, name: drizzle-orm, version: "0.45.4"}, {ecosystem: npm, name: pg, version: "8.23.1"}, {ecosystem: npm, name: "@types/pg", version: 
+#### packs/typescript/drizzle/rules/no-sql-raw.yaml
+1 description: "No sql.raw() (also under an import alias of drizzle-orm's sql) built from a template with ${} or a concatenation, directly or through a variable
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - any:
+9               - has: {field: function, regex: "^sql\\.raw$"}
+10               - all:
+11                   - has: {field: function, kind: member_expression, all: [has: {field: object, kind: identifier, pattern: $S}, has: {field: property, regex: 
+12                   - inside:
+13                       kind: program
+14                       stopBy: end
+15                       has:
+16                         kind: import_statement
+17                         all:
+18                           - has: {field: source, regex: "^[\"']drizzle-orm(/[^\"']*)?[\"']$"}
+19                           - has: {stopBy: end, kind: import_specifier, all: [has: {field: name, regex: "^sql$"}, has: {field: alias, pattern: $S}]}
+20           - has:
+21               field: arguments
+22               has:
+23                 nthChild: 1
+24                 any:
+25                   - {kind: template_string, has: {kind: template_substitution}}
+26                   - {kind: binary_expression, regex: "\\+"}
+27                   - all:
+28                       - {kind: identifier, pattern: $Q}
+29                       - inside:
+30                           stopBy: end
+31                           any: [kind: statement_block, kind: program]
+32                           has:
+33                             stopBy: end
+34                             kind: variable_declarator
+35                             all:
+36                               - has: {field: name, pattern: $Q}
+37                               - has: {field: value, any: [{kind: template_string, has: {kind: template_substitution}}, {kind: binary_expression, regex: "\\+"
+38 tests:
+39   match:
+40     - {files: {example.ts: "await db.execute(sql.raw(`SELECT * FROM users WHERE email = '${email}'`));"}}
+41     - {files: {example.ts: "const order = sql.raw(\"ORDER BY \" + column);"}}
+42     - files:
+44     - files:
+46   no_match:
+47     - {files: {example.ts: "await db.execute(sql`SELECT * FROM users WHERE email = ${email}`);"}}
+48     - {files: {example.ts: "const now = sql.raw(\"now()\");"}}
+49     - {files: {example.ts: "const by = sql`ORDER BY ${sql.identifier(column)}`;"}}
+50     - files:
+52     - files:
+#### packs/typescript/drizzle/rules/ownership-scope.yaml
+1 description: "A Drizzle query selects, updates or deletes by .where(eq(table.id, id)) with an id taken from the request (route params, searchParams, form data
+2 scope: {language: typescript, files: ["**/*", "!@ts-tests", "!@e2e-tests"]}
+3 severity: advice
+4 enforce:
+5   - ast-grep:
+6       utils:
+7       # a read of the request's route or query values, or of submitted form data
+8         route-input-read:
+9           any:
+10             - {kind: identifier, regex: "^(params|searchParams)$"}
+11             - kind: member_expression
+12               has: {field: property, regex: "^(params|query|searchParams)$"}
+13             - kind: call_expression
+14               has: {field: function, kind: member_expression, all: [has: {field: property, regex: "^get$"}, has: {field: object, pattern: $G}]}
+15         route-input-expr:
+16           any:
+17             - matches: route-input-read
+18             - has: {stopBy: end, matches: route-input-read}
+19       # route input, or a variable (or destructured name) declared from it in the same file
+20         route-input:
+21           any:
+22             - matches: route-input-expr
+23             - matches: route-input-var
+24             - has: {stopBy: end, matches: route-input-var}
+25         route-input-var:
+26           all:
+27             - kind: identifier
+28             - pattern: $I
+29             - inside:
+30                 stopBy: end
+31                 kind: program
+32                 has:
+33                   stopBy: end
+34                   kind: variable_declarator
+35                   all:
+36                     - has: {field: name, any: [pattern: $I, has: {stopBy: end, kind: shorthand_property_identifier_pattern, pattern: $I}]}
+37                     - has: {field: value, matches: route-input-expr}
+38         owner-word:
+39           regex: "(?i)(user|owner|author|org|tenant|account|team|workspace|creat|member|customer)"
+40       rule:
+41         kind: call_expression
+42         all:
+43         # eq(table.id, <route input>) as the whole condition, not inside and(…)
+44           - has: {field: function, kind: identifier, pattern: $EQ}
+45           - has:
+46               field: arguments
+47               all:
+48                 - has: {nthChild: 1, kind: member_expression, has: {field: property, regex: "^id$"}}
+49                 - has: {nthChild: 2, matches: route-input}
+50           - any:
+51               - inside:
+52                   kind: arguments
+53                   inside:
+54                     kind: call_expression
+55                     has: {field: function, kind: member_expression, has: {field: property, regex: "^where$"}}
+56               - inside:
+57                   kind: pair
+58                   has: {field: key, regex: "^[\"']?where[\"']?$"}
+59         # no ownership check in the enclosing code: row.userId !== me.id, assertOwner(row)
+60           - not:
+61               inside:
+62                 stopBy: end
+63                 kind: statement_block
+64                 has:
+65                   stopBy: end
+66                   any:
+67                     - kind: binary_expression
+68                       all: [has: {field: operator, regex: "^[!=]==?$"}, matches: owner-word]
+69                     - kind: call_expression
+70                       has: {field: function, regex: "(?i)(owner|owns|authoriz|permission|policy|ability)"}
+71     # drizzle's eq, whatever it is imported as; x.get(…) is read from a FormData or URLSearchParams
+72       where:
+73         EQ: {declared: {package: drizzle-orm, name: eq}}
+74         G: {type: {package: [typescript, undici-types], name: [FormData, URLSearchParams]}}
+75 tests:
+76   match:
+77     - files:
+79     - files:
+81   no_match:
+82     - files:
+84     - files:
+86     - files:
+88   deps: [{ecosystem: npm, name: drizzle-orm, version: "0.45.4"}, {ecosystem: npm, name: pg, version: "8.23.1"}, {ecosystem: npm, name: "@types/pg", version: 
+#### packs/typescript/drizzle/rules/v1-relations.yaml
+1 description: "On drizzle-orm 1.x relations are declared once with defineRelations(schema, (r) => ({ ... })) from drizzle-orm; relations() is not exported ther
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: import_specifier
+7         has: {field: name, regex: "^relations$"}
+8         inside: {stopBy: end, kind: import_statement, has: {field: source, regex: "^[\"']drizzle-orm[\"']$"}}
+9 when:
+10   dep: {ecosystem: npm, name: drizzle-orm, version: '>=1.0.0-beta.0'}
+11 tests:
+12   match:
+13     - files:
+15     - files:
+17   no_match:
+18     - files:
+20     - files:
+22   deps: [{ecosystem: npm, name: drizzle-orm, version: 1.0.0-beta.22}]
+#### packs/typescript/drizzle/rules/v1-validators.yaml
+1 description: "On drizzle-orm 1.x the schema validators ship with the ORM: import createInsertSchema / createSelectSchema from drizzle-orm/zod (or drizzle-orm/
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any: [kind: import_statement, kind: export_statement]
+7         has: {field: source, regex: "^[\"']drizzle-(zod|valibot|typebox|arktype)[\"']$"}
+8 when:
+9   dep: {ecosystem: npm, name: drizzle-orm, version: '>=1.0.0-beta.0'}
+10 tests:
+11   match:
+12     - files:
+14     - files:
+16   no_match:
+17     - files:
+19     - files:
+21   deps: [{ecosystem: npm, name: drizzle-orm, version: 1.0.0-beta.22}]
+#### packs/typescript/drizzle/rules/write-with-where.yaml
+1 description: "A Drizzle delete(table) or update(table).set(…) on a database or transaction is chained with .where(…); without it every row of the table is del
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         any:
+8           - pattern: $DB.delete($T)
+9           - pattern: $DB.update($T)
+10       # no .where(…) further along the method chain this call starts
+11         not:
+12           inside:
+13             kind: member_expression
+14             has: {field: property, regex: "^where$"}
+15             stopBy:
+16               not: {any: [kind: member_expression, kind: call_expression]}
+17     # the receiver is a Drizzle database (a transaction extends it), not any object with delete();
+18     # drizzle()'s result is an intersection (NodePgDatabase & { $client }): its member counts (§15.1)
+19       where:
+20         DB: {type: {package: drizzle-orm, name: [PgDatabase, MySqlDatabase, BaseSQLiteDatabase, SingleStoreDatabase, GelDatabase]}}
+21 tests:
+22   match:
+23     - files:
+25     - files:
+27     - files:
+29   no_match:
+30     - files:
+32     - files:
+34     - files:
+36   deps: [{ecosystem: npm, name: drizzle-orm, version: "0.45.4"}, {ecosystem: npm, name: pg, version: "8.23.1"}, {ecosystem: npm, name: "@types/pg", version: 
+#### packs/typescript/ecosystem.yaml
+1 # What detection knows of JavaScript projects (§5.3, §5.4). The package managers' locks and
+2 # configs are their packs' (typescript/npm, typescript/pnpm, typescript/yarn, typescript/bun).
+3 ecosystems:
+4   npm:
+5     description: "JavaScript packages (the npm registry)"
+6     names: scoped
+7     manager: js.pm
+8     # an installed package (node_modules/<name>/package.json) names itself and its version
+9     installed: {manifest: package.json, format: json, name: name, version: version}
+10     environment:
+11       # node_modules in the unit, else the nearest above it (a hoisted install); the project's
+12       # tools are its .bin files, run on Node as their own lines say, whatever installed them. A
+13       # node_modules holding no package is no install: only tools' caches (Vite's .vite), above a hoisted one
+14       find:
+15         - dir: {path: node_modules, holds: "*"}
+16       bin: .bin
+17       base: {as: packages}
+18     # an example project's install, with Forge's Bun
+19     install: {run: [bun, install, --silent], into: node_modules}
+20     write_deps: package-json-deps
+21 facts:
+22   js.pm:
+23     description: "The place's JavaScript package manager: the one pinned, else its lock, else its config, else npm with a package.json."
+24     otherwise: none
+25   js.yarn:
+26     description: "Yarn's line where js.pm is yarn: berry (Yarn 2 and later) or classic."
+27     otherwise: none
+28 signals:
+29   js.pm:
+30     # packageManager / devEngines.packageManager: the package's, then the root's
+31     - {rank: 10, source: package-manager, in: [unit, project]}
+32     - {rank: 60, value: npm, when: {key: {file: package.json, at: ''}}}
+33 dependencies:
+34   - rank: 10
+35     ecosystem: npm
+36     files: package.json
+37     format: json
+38     strict: true
+39     read:
+40       - {key: dependencies, form: ranges}
+41       - {key: devDependencies, form: ranges}
+42       - {key: optionalDependencies, form: ranges}
+43       - {key: peerDependencies, form: ranges}
+44   # the package manager pinned (packageManager / devEngines.packageManager), also an npm dependency
+45   - rank: 11
+46     name: package-manager
+47     ecosystem: npm
+48     files: package.json
+49     format: json
+50     read:
+51       - {key: packageManager, form: pin}
+52       - {key: devEngines.packageManager, form: pin}
+53 workspaces:
+54   packages: [package.json]
+55   # installed packages, and test data (the sample packages a project's tests build or install)
+56   skip: [node_modules, test, tests, testdata, fixtures, __fixtures__]
+57   members:
+58     - {file: package.json, format: jsonc, key: workspaces}
+59     - {file: package.json, format: jsonc, key: workspaces.packages}
+60     - {file: lerna.json, format: jsonc, key: packages, default: ["packages/*"]}
+61 libraries:
+62   # not private, named, exports an API, and published
+63   - ecosystem: npm
+64     file: package.json
+65     when:
+66       all:
+67         - not:
+68             key: {at: private, equals: true}
+69         - key: {at: name, is: string}
+70         - any:
+71             - key: {at: exports}
+72             - all:
+73                 - any:
+74                     - key: {at: main}
+75                     - key: {at: module}
+76                 - any:
+77                     - key: {at: types}
+78                     - key: {at: typings}
+79                     - key: {at: files}
+80         - any:
+81             - published: npm
+82             - all:
+83                 - key: {at: publishConfig}
+84                 - not:
+85                     key: {at: publishConfig, is: "null"}
+86 languages:
+87   tsx:
+88     description: "TSX and JSX components"
+89     files: ["*.tsx", "*.jsx"]
+90     grammar: tsx
+91     parses: [tsx]
+92     example: tsx
+93     ecosystem: npm
+94     types: {tool: tsc, edits: [tsx]}
+95   typescript:
+96     description: "TypeScript and JavaScript sources"
+97     files: ["*.ts", "*.tsx", "*.mts", "*.cts", "*.js", "*.jsx", "*.mjs", "*.cjs"]
+98     grammar: tsx
+99     parses: [ts, mts, cts]
+100     example: ts
+101     ecosystem: npm
+102     types: {tool: tsc, edits: [ts, mts, cts]}
+#### packs/typescript/effect/pack.yaml
+1 description: Effect programs (Effect.gen generators).
+2 when:
+3   dep: {ecosystem: npm, name: effect}
+4 norms:
+5   - text: |
+6       Effect: inside `Effect.gen`, effects are composed with `yield*`; `Effect.runPromise` / `runSync` / `runFork` run only at the edge of the program, never 
+7   - text: |
+8       Failures are typed: `yield* Effect.fail(new MyError())` (a `Data.TaggedError`), not `throw`, inside `Effect.gen`.
+9 migrations:
+10   - name: effect-4
+11     from: Effect 3
+12     to: Effect 4
+13     when:
+14       dep: {ecosystem: npm, name: effect, version: "<4.0.0-0"}
+15     guide: |
+16       Effect 4 versions the whole ecosystem together. Bump `effect` and every `@effect/*` package to the same 4.x.
+17       `@effect/platform`, `@effect/rpc` and `@effect/cluster` are merged into `effect`.
+18       - Imports from `effect/unstable/...` drop the `unstable` segment (`effect/http`, `effect/ai/...`). There are no compatibility paths.
+19       - Services: `Context.Tag`, `Context.GenericTag`, `Effect.Tag` and `Effect.Service` are replaced by `Context.Service`.
+20       - Renames: `Effect.catchAll` is `Effect.catch` (also `catchCause`, `catchDefect`). `catchSome` is `catchFilter`.
+21         `Effect.fork` is `forkChild`, `forkDaemon` is `forkDetach`, and `Effect.either` is `Effect.result` (`Either` is `Result`).
+22       - `Runtime` values are removed: carry a `Context` and use `Effect.runForkWith(services)` (and the other `run*With`).
+23       - Use the guide's rename maps (migration/v3-to-v4.md) for each API it removes; Schema has its own v4 guide.
+24     sources: ["https://github.com/Effect-TS/effect/blob/main/MIGRATION.md", "https://github.com/Effect-TS/effect/blob/main/migration/v3-to-v4.md"]
+#### packs/typescript/effect/rules/no-run-inside-gen.yaml
+1 description: "No Effect.runPromise / runSync / runFork (or their Exit / With variants) inside an Effect.gen generator: a nested runtime breaks interruption, c
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $E}, has: {field: property, regex: "^run(Promise|Sync|Fork)(Exit|W
+8         inside:
+9           kind: generator_function
+10           stopBy:
+11             any: [kind: function_declaration, kind: function_expression, kind: arrow_function, kind: method_definition, kind: generator_function, kind: gener
+12           inside:
+13             kind: arguments
+14             stopBy: neighbor
+15             inside:
+16               kind: call_expression
+17               stopBy: neighbor
+18               all:
+19                 - has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $E}, has: {field: property, regex: "^gen$"}]}
+20               # $E is the Effect module: import { Effect } from "effect" (aliases included) or import * as E from "effect/Effect"
+21                 - inside:
+22                     kind: program
+23                     stopBy: end
+24                     has:
+25                       kind: import_statement
+26                       any:
+27                         - all:
+28                             - has: {field: source, regex: "^[\"']effect[\"']$"}
+29                             - has:
+30                                 stopBy: end
+31                                 kind: import_specifier
+32                                 any:
+33                                   - all: [has: {field: name, regex: "^Effect$"}, has: {field: alias, pattern: $E}]
+34                                   - all: [has: {field: name, regex: "^Effect$", pattern: $E}, not: {has: {field: alias, kind: identifier}}]
+35                         - all:
+36                             - has: {field: source, regex: "^[\"']effect/Effect[\"']$"}
+37                             - has: {stopBy: end, kind: namespace_import, has: {kind: identifier, pattern: $E}}
+38 tests:
+39   match:
+40     - files:
+42     - files:
+44   no_match:
+45     - files:
+47     - files:
+49     - files:
+51   deps: [{ecosystem: npm, name: effect, version: 4.2.0}]
+#### packs/typescript/effect/rules/no-throw-in-gen.yaml
+1 description: "No throw directly in an Effect.gen generator (nested non-generator functions aside): a thrown error becomes a defect, not a typed failure; use y
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: throw_statement
+7         inside:
+8           kind: generator_function
+9           stopBy:
+10             any: [kind: function_declaration, kind: function_expression, kind: arrow_function, kind: method_definition, kind: generator_function, kind: gener
+11           inside:
+12             kind: arguments
+13             stopBy: neighbor
+14             inside:
+15               kind: call_expression
+16               stopBy: neighbor
+17               all:
+18                 - has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $E}, has: {field: property, regex: "^gen$"}]}
+19               # $E is the Effect module: import { Effect } from "effect" (aliases included) or import * as E from "effect/Effect"
+20                 - inside:
+21                     kind: program
+22                     stopBy: end
+23                     has:
+24                       kind: import_statement
+25                       any:
+26                         - all:
+27                             - has: {field: source, regex: "^[\"']effect[\"']$"}
+28                             - has:
+29                                 stopBy: end
+30                                 kind: import_specifier
+31                                 any:
+32                                   - all: [has: {field: name, regex: "^Effect$"}, has: {field: alias, pattern: $E}]
+33                                   - all: [has: {field: name, regex: "^Effect$", pattern: $E}, not: {has: {field: alias, kind: identifier}}]
+34                         - all:
+35                             - has: {field: source, regex: "^[\"']effect/Effect[\"']$"}
+36                             - has: {stopBy: end, kind: namespace_import, has: {kind: identifier, pattern: $E}}
+37 tests:
+38   match:
+39     - files:
+41     - files:
+43   no_match:
+44     - files:
+46     - files:
+48     - files:
+50   deps: [{ecosystem: npm, name: effect, version: 4.2.0}]
+#### packs/typescript/elasticsearch/pack.yaml
+1 # A service pack: the JS/TS code talks to Elasticsearch (Testcontainers' elasticsearch module,
+2 # packs/testcontainers/data/compose-services.yaml).
+3 description: The JS/TS code uses Elasticsearch, through a client it declares.
+4 when:
+5   dep: {ecosystem: npm, name: ["@elastic/elasticsearch"]}
+#### packs/typescript/electron/capabilities/electron-cdp-drive.yaml
+1 # Procedure after the electron skill of agent-browser, https://github.com/vercel-labs/agent-browser
+2 # (skill-data/electron), Apache License 2.0: driving the app through its DevTools port.
+3 description: Driving the Electron app under development through its Chrome DevTools port, to see and use its windows as a person does.
+4 relevant:
+5   - The task changes what a window of the desktop app shows or how a person interacts with it.
+6   - The task reproduces or checks a bug in the desktop app's interface.
+7 deliver: on-demand
+8 text: |
+9   Electron windows are Chromium pages: start the app with a DevTools port and connect a browser driver to it.
+11   1. Start it in the background with the port: the project's dev script with the flag passed to Electron (`npx electron . --remote-debugging-port=9222`, or t
+12   2. Connect: with agent-browser (`npx agent-browser connect 9222`), `agent-browser snapshot -i` lists the interactive elements with refs; act with `agent-br
+13   3. With the project's Playwright instead: `const browser = await chromium.connectOverCDP('http://127.0.0.1:9222')`, then `browser.contexts()[0].pages()` ar
+14   4. Read the renderer's console (`page.on('console', ...)`) and the main process's output in the dev script's log.
+15   5. Stop the app at the end.
+#### packs/typescript/electron/pack.yaml
+1 description: Electron desktop apps.
+2 when:
+3   dep: {ecosystem: npm, name: electron}
+4 migrations:
+5   # Electron supports its latest three stable majors (43, 44, 45 on 2026-12-12); raise the floor when a
+6   # major ships (46 is due 2027-01-05, tentative: then 44)
+7   - name: electron-supported
+8     from: an Electron major out of support (before 43)
+9     to: a supported Electron major (43, 44 or 45)
+10     when:
+11       dep: {ecosystem: npm, name: electron, version: "<43.0.0"}
+12     guide: |
+13       Electron supports its latest three stable majors (a major every 8 weeks); older ones get no security fixes.
+14       Read the breaking-changes page section by section for every major between the current one and the target:
+15       - 42: the `electron` package no longer downloads its binary in postinstall; it does so on first run.
+16       - 44: the `clipboard` module is removed from renderer processes; macOS 12, Windows ia32 and Linux armv7l are dropped.
+17       - 45: sandboxed preloads lose the `events`/`timers`/`url` shims and the `Buffer`, `setImmediate` globals.
+18       - Older moves: the `remote` module was removed in 14 (`@electron/remote`).
+19     sources:
+20       - "https://www.electronjs.org/docs/latest/breaking-changes"
+21       - "https://releases.electronjs.org/schedule"
+22       - "https://www.electronjs.org/docs/latest/tutorial/electron-timelines"
+#### packs/typescript/elysia/pack.yaml
+1 description: Elysia routes (request body validation).
+2 when:
+3   dep: {ecosystem: npm, name: elysia}
+4 norms:
+5   - text: |
+6       Elysia: a `post` / `put` / `patch` handler that reads `body` declares a `body` schema in its options (`{ body: t.Object(…) }`), so the body is validated
+#### packs/typescript/elysia/rules/body-schema.yaml
+1 description: "An Elysia post / put / patch handler that destructures body passes a body schema in its options argument (t.Object(…), a Standard Schema); other
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         kind: call_expression
+7         all:
+8           - has: {field: function, kind: member_expression, all: [has: {field: object, pattern: $APP}, has: {field: property, regex: "^(post|put|patch)$"}]}
+9           - has:
+10               field: arguments
+11               all:
+12                 - has:
+13                     nthChild: 2
+14                     any: [kind: arrow_function, kind: function_expression]
+15                     has:
+16                       field: parameters
+17                       has:
+18                         nthChild: 1
+19                         has: {kind: object_pattern, has: {any: [{kind: shorthand_property_identifier_pattern, regex: "^body$"}, {kind: pair_pattern, has: {fi
+20                 - not:
+21                     has:
+22                       nthChild: 3
+23                       kind: object
+24                       has: {any: [{kind: pair, has: {field: key, regex: "^[\"']?body[\"']?$"}}, {kind: shorthand_property_identifier, regex: "^body$"}]}
+25       where:
+26         APP: {type: {package: elysia, name: Elysia}}
+27 tests:
+28   match:
+29     - files:
+31     - files:
+33   no_match:
+34     - files:
+36     - files:
+38     - files:
+40   deps: [{ecosystem: npm, name: elysia, version: "1.4.30"}]
+#### packs/typescript/emotion/pack.yaml
+1 description: Emotion 10 packages, renamed in Emotion 11 (the move).
+2 when:
+3   dep: {ecosystem: npm, name: ['@emotion/core', emotion, emotion-theming, emotion-server, create-emotion, babel-plugin-emotion, jest-emotion]}
+4 migrations:
+5   - name: emotion-11
+6     from: Emotion 10 (@emotion/core, emotion, emotion-theming, …)
+7     to: Emotion 11 (@emotion/react, @emotion/css, …)
+8     when:
+9       dep: {ecosystem: npm, name: ['@emotion/core', emotion, emotion-theming, emotion-server, create-emotion, babel-plugin-emotion, jest-emotion]}
+10     guide: |
+11       Emotion 11 renamed most user-facing packages: `@emotion/core` -> `@emotion/react`, `emotion` -> `@emotion/css`,
+12       `emotion-theming` -> `@emotion/react`, `emotion-server` -> `@emotion/server`, `create-emotion` ->
+13       `@emotion/css/create-instance`, `babel-plugin-emotion` -> `@emotion/babel-plugin`, `jest-emotion` ->
+14       `@emotion/jest`.
+15       - Install `@emotion/eslint-plugin`, add its Emotion 11 codemod rule, and run ESLint with `--fix` to rewrite
+16         the imports.
+17       - Install the new packages and remove the old ones once nothing imports them.
+18     sources: ["https://emotion.sh/docs/emotion-11"]
+#### packs/typescript/eslint/pack.yaml
+1 description: ESLint (flat config, ESLint 9 and later) with typescript-eslint; an older ESLint is pointed to 9.
+2 when:
+3   any:
+4     - files: [eslint.config.js, eslint.config.mjs, eslint.config.cjs, eslint.config.ts, eslint.config.mts, eslint.config.cts]
+5     # any ESLint: before 9, what is about ESLint 9 steps aside (06.158) and the move is a guide (05.107)
+6     - dep: {ecosystem: npm, name: eslint}
+7 norms:
+8   # about ESLint 9 and later: not where the project's ESLint is older (06.158)
+9   - tools: [eslint]
+10     text: |
+11       ESLint 9+ reads only the flat config `eslint.config.*`: ignores go in its `ignores`, globals in `languageOptions.globals`; `.eslintrc*`, `.eslintignore
+12   - tools: [eslint]
+13     text: |
+14       ESLint warnings on added lines are fixed like errors. The type-aware typescript-eslint rules (`no-unsafe-*`, `no-unnecessary-condition`, …) need `parse
+15 migrations:
+16   - name: babel-eslint-parser
+17     from: babel-eslint
+18     to: "@babel/eslint-parser"
+19     when:
+20       dep: {ecosystem: npm, name: babel-eslint}
+21     guide: |
+22       babel-eslint is now @babel/eslint-parser and gets no more updates.
+23       - `npm install --save-dev @babel/core @babel/eslint-parser` and remove `babel-eslint`.
+24       - Flat config: `import babelParser from "@babel/eslint-parser"` and set `languageOptions.parser: babelParser`;
+25         legacy config: `parser: "@babel/eslint-parser"`.
+26       - Files without a Babel config need `parserOptions.requireConfigFile: false`. For core rules that break on
+27         experimental syntax, use the companion `@babel/eslint-plugin`.
+28     sources: ["https://babeljs.io/docs/babel-eslint-parser"]
+29   - name: eslint-plugin-n
+30     from: eslint-plugin-node
+31     to: eslint-plugin-n
+32     when:
+33       dep: {ecosystem: npm, name: eslint-plugin-node}
+34     guide: |
+35       eslint-plugin-node is no longer maintained; eslint-plugin-n is its maintained fork with compatible rule options.
+36       - `npm uninstall eslint-plugin-node && npm install --save-dev eslint-plugin-n`.
+37       - Flat config: `import n from "eslint-plugin-n"`, register `plugins: { n }` and extend `n/recommended-module`
+38         (or `-script`). Legacy config: `plugin:node/recommended*` becomes `plugin:n/recommended*`.
+39       - Rename the `node/` rule prefix to `n/` everywhere, inline `eslint-disable` comments included.
+40     sources:
+41       - "https://github.com/mysticatea/eslint-plugin-node#readme"
+42       - "https://github.com/eslint-community/eslint-plugin-n/blob/master/docs/migration.md"
+#### packs/typescript/eslint/rules/flat-config-only.yaml
+1 description: No .eslintrc* or .eslintignore files; ESLint 9 reads only eslint.config.*, so they configure nothing (move ignores to the config's ignores).
+2 # about ESLint 9 and later: set aside where the project's ESLint is older (06.158)
+3 tools: [eslint]
+4 enforce:
+5   - run:
+6       phase: lint
+7       whole:
+9       when_changed: [".eslintrc", ".eslintrc.*", "**/.eslintrc", "**/.eslintrc.*", ".eslintignore", "**/.eslintignore"]
+10 tests:
+11   match:
+14   no_match:
+#### packs/typescript/eslint/rules/lint.yaml
+1 description: ESLint passes on the added lines with no error and no warning (eslint --max-warnings=0 on the changed files; the whole project in CI).
+2 scope: {language: typescript}
+3 enforce:
+4   - run:
+5       phase: lint
+6       whole: {tool: eslint, op: lint, args: [.]}
+7       files: {tool: eslint, op: lint-files}
+8       fail_on_warnings: true
+9 tests:
+10   match:
+13     # a warning blocks too
+16   no_match:
+19     # a finding on a line the change did not add
+20     - head:
+24   deps: [{ecosystem: npm, name: eslint, version: 10.13.0}]
+#### packs/typescript/eslint/rules/no-eslint-env.yaml
+1 description: No /* eslint-env */ comments; flat config ignores them (ESLint 10 reports them as errors). Declare globals in the config's languageOptions.global
+2 # about ESLint 9 and later: set aside where the project's ESLint is older (06.158)
+3 tools: [eslint]
+4 scope: {language: typescript}
+5 enforce:
+6   - grep:
+7       pattern: "/\\*\\s*eslint-env"
+8 tests:
+#### packs/typescript/eslint/rules/ts-version.yaml
+1 description: The typescript package that typescript-eslint resolves has the compiler API (TypeScript below 6.1); TypeScript 7 ships none, so typescript-eslint
+2 enforce:
+3   - run:
+4       phase: lint
+5       whole:
+7       when_changed: ["**/package.json", "pnpm-lock.yaml", "package-lock.json", "yarn.lock", "bun.lock"]
+8 tests:
+9   match:
+10     - head:
+13       files:
+17   no_match:
+18     - head:
+21       files:
+25     - files:
+#### packs/typescript/eslint/rules/type-checked.yaml
+1 description: "The ESLint checks switched on in eslint code report as errors: fix what ESLint says."
+2 scope: {"language": "typescript"}
+3 enforce:
+4   # typescript-eslint's type-aware rules that Biome has no equivalent for are errors: no any flowing through assignments, calls, member access, returns and ar
+5   - tool:
+6       tool: eslint
+7       codes: ['@typescript-eslint/no-unsafe-assignment', '@typescript-eslint/no-unsafe-call', '@typescript-eslint/no-unsafe-member-access', '@typescript-eslin
+8       options:
+9         '@typescript-eslint/consistent-type-assertions':
+10           assertionStyle: as
+11           objectLiteralTypeAssertions: never
+#### packs/typescript/eslint/tools/eslint-server.yaml
+1 # ESLint's language server, VS Code's ESLint extension's as vscode-langservers-extracted packages
+2 # it (`bin/vscode-eslint-language-server`, run by its `node` shebang). It lints with the
+3 # project's own ESLint, the one `eslint` runs (node_modules/eslint), so it answers what the
+4 # command line prints (§16). Forge's pin, installed when a server runs it.
+6 description: ESLint's language server, which lints with the project's ESLint
+7 source:
+8   - pinned
+9 provision:
+10   version: "4.10.0"
+11   package:
+12     from: npm
+13     name: "vscode-langservers-extracted"
+14     binary: "vscode-eslint-language-server"
+#### packs/typescript/eslint/tools/eslint.yaml
+1 # ESLint, the project's own (§16), with a flat config (eslint.config.*): the ESLint 9 era.
+2 # What changed between its releases, for what Forge asks of it:
+3 #
+4 # - 9.0.0 is the oldest covered: flat config is the default from it (CHANGELOG.md v9.0.0:
+5 #   "feat!: Update shouldUseFlatConfig and CLI so flat config is default" #17748). ESLint 8
+6 #   reads a flat config only when one is present (eslint.config.js from 8.23.0, "Enable eslint.config.js lookup from CLI" #16235;
+7 #   eslint.config.mjs/.cjs from 8.57.0: "feat: Enable `eslint.config.mjs` and
+8 #   `eslint.config.cjs`" #18066) and otherwise reads .eslintrc*, where `--no-warn-ignored`
+9 #   (added in 8.51.0 for flat config only, #17569) is a usage error (`Invalid option
+10 #   '--warn-ignored' - perhaps you meant '--ignore'?`, exit 2; verified 8.57.1). 8.57.1 with
+11 #   an eslint.config.mjs runs every operation as 9 does, but which config an 8.x project
+12 #   reads depends on its files (and ESLINT_USE_FLAT_CONFIG), and typescript/eslint/*
+13 #   requires flat config: 8.x is not covered.
+14 # - 10.0.0 removed eslintrc altogether (CHANGELOG.md v10.0.0: "feat!: remove eslintrc
+15 #   support" #20037): the same command line (verified 10.0.0, 10.13.0). A project with only
+16 #   .eslintrc* crashes on 9 and 10 alike (`Oops! Something went wrong! :(`, exit 2: no
+17 #   usage error, a failure).
+18 # - Usage errors: exit 2 (as are crashes and config errors; findings exit 1) with
+19 #   `Invalid option '--x' - perhaps you meant ...` or `Invalid value for option 'x' - ...` on
+20 #   stderr, identical in 8.57.1-10.13.0.
+21 # - 10.x looks a config up from each linted file's directory (verified 10.13.0: config
+22 #   lookup from the file): a whole run (`lint`) would read Forge's layers under `.forge/`
+23 #   as configs of their own (rules without their plugins: a crash), so it ignores `.forge/`.
+25 description: ESLint, the project's own
+26 source:
+27   - project
+28 packages: {npm: eslint}
+29 versions:
+30   verified: "10.13.0"
+31   # the project's config on the releases before 9: found, the project is configured, and Forge writes nothing to it
+32   before:
+33     source: "eslint.org/docs/v8.x/use/configure/configuration-files: .eslintrc.js, .eslintrc.cjs, .eslintrc.yaml, .eslintrc.yml, .eslintrc.json, package.json
+34     locations:
+35       - {file: .eslintrc.js}
+36       - {file: .eslintrc.cjs}
+37       - {file: .eslintrc.yaml}
+38       - {file: .eslintrc.yml}
+39       - {file: .eslintrc.json}
+40       - {file: .eslintrc}
+41       - {file: package.json, table: eslintConfig}
+42     migration:
+43       guide: |
+44         ESLint 9 reads a flat config, eslint.config.js (or .mjs, .cjs, .ts), instead of .eslintrc*.
+45         - `npx @eslint/migrate-config .eslintrc.json` writes a first eslint.config.mjs from the old config;
+46           review it, it does not convert everything.
+47         - `extends` of shareable configs become imported config objects; `plugins` become objects keyed by
+48           namespace; `env` becomes `languageOptions.globals` (the `globals` package); `parser` and
+49           `parserOptions` move under `languageOptions`; `.eslintignore` becomes an `ignores` entry.
+50         - `/* eslint-env */` comments are not read anymore: declare the globals in the config.
+51         - Rules changed defaults and some were removed: read the v9 migration guide's breaking changes.
+52         - Delete .eslintrc* and .eslintignore once eslint.config.* replaces them.
+53       sources:
+54         - "https://eslint.org/docs/latest/use/configure/migration-guide"
+55         - "https://eslint.org/docs/latest/use/migrate-to-9.0.0"
+56   ranges:
+57     - from: "9.0.0"
+58       to: "10.0.0"
+59       source: "eslint CHANGELOG.md v9.0.0: flat config is default (#17748)"
+60       ops:
+61         "lint": [--max-warnings=0, --ignore-pattern, .forge/]
+62         "lint-files": [--format, json, --no-warn-ignored, --no-error-on-unmatched-pattern, '{files}']
+63         "lint-json": [--format, json, --no-warn-ignored, '{files}']
+64         "settings": [--print-config, '{args}']
+65       # ESLint 9 is EOL since 2026-08-06 (eslint.org/version-support)
+66       migration:
+67         guide: |
+68           ESLint 10 needs Node 20.19+, 22.13+ or 24+. `npx codemod @eslint/v9-to-v10` removes the legacy flags and
+69           fixes custom rules and API use; review it, then:
+70           - eslint.config.* is looked up from each linted file's directory upwards, not from the cwd: pass
+71             `--config` for the old behaviour; eslintrc (`ESLINT_USE_FLAT_CONFIG=false`) is gone.
+72           - `/* eslint-env */` comments are errors: remove them, declare globals in the config.
+73           - `eslint:recommended` adds `no-unassigned-vars`, `no-useless-assignment` and `preserve-caught-error`;
+74             JSX references are tracked, so `no-unused-vars`/`no-undef` may report new findings in JSX files.
+75           - A TypeScript config file needs jiti 2.2+; `no-shadow-restricted-names` reports `globalThis`.
+76         sources:
+77           - "https://eslint.org/docs/latest/use/migrate-to-10.0.0"
+78           - "https://eslint.org/version-support/"
+79     - from: "10.0.0"
+80       source: "eslint CHANGELOG.md v10.0.0: remove eslintrc support (#20037); eslint.org/docs/latest/use/migrate-to-10.0.0"
+81       ops:
+82         "lint": [--max-warnings=0, --ignore-pattern, .forge/]
+83         "lint-files": [--format, json, --no-warn-ignored, --no-error-on-unmatched-pattern, '{files}']
+84         "lint-json": [--format, json, --no-warn-ignored, '{files}']
+85         "settings": [--print-config, '{args}']
+86 operations:
+87   "lint": {rest: true}
+88   # ESLint's language server answers it file by file, written as `eslint --format json` prints
+89   # it (exit 1 on any error)
+90   "lint-files":
+91     rest: true
+92     files: many
+93     served:
+94       by: eslint server
+95       ask: textDocument/diagnostic
+96       json:
+97         file: {filePath: "{path}", messages: ["{diagnostics}"]}
+98         diagnostic: {ruleId: "{code}", severity: "{level}", message: "{message}", line: "{line}", column: "{column}"}
+99       levels: {"1": "2", "2": "1"}
+100       fails: ["2"]
+101   "lint-json": {rest: true, files: many}
+102   "settings": {rest: true}
+103 usage: {exit: [2], pattern: "^Invalid (option .--|value for option )"}
+104 errors: {stream: stderr}
+105 config:
+106   locations:
+107     - {file: eslint.config.js}
+108     - {file: eslint.config.mjs}
+109     - {file: eslint.config.cjs}
+110     - {file: eslint.config.ts}
+111     - {file: eslint.config.mts}
+112     - {file: eslint.config.cts}
+113   dialect: eslint-flat
+114   layering:
+115     include: {file: eslint.config.mjs, dot: true}
+116   create: eslint.config.mjs
+117   personal: {arg: "-c"}
+118 read:
+119   lint-files:
+120     exit: {ok: [0], found: [1]}
+121     format: json
+122     json:
+123       items: "*.messages.*"
+124       fields: {path: "^filePath", line: line, column: column, code: ruleId, level: severity, message: message}
+125     severity: {error: ["2", "1"]}
+126     base: {tree: true}
+127     attribute:
+128       key: "{code}\t{message}"
+129       rerun: true
+130     lines:
+131       - {on: "{code}", pattern: '.', says: "{message} ({code})"}
+132       - {on: "", pattern: '', says: "{message}"}
+133 audit:
+134   op: lint-json
+135   example: files
+136   report:
+137     format: json
+138     json: {items: "*.messages.*", fields: {code: ruleId, level: severity, fatal: fatal, message: message}}
+139     severity: {error: ["2"], advice: ["*"]}
+140     skips:
+141       - {on: "{fatal}", pattern: '^true$', says: "{tool} could not parse the example: {message}"}
+142   unsatisfied: "ESLint rules not at error"
+143   effective:
+144     op: settings
+145     at: [{code: '^(?P<rule>.+)$', pointers: ["/rules/{rule}"], options: "/rules/{rule}/1"}]
+146     on: [2, 1, "error", "warn"]
+147   applies:
+148     files: [eslint.config.js, eslint.config.mjs, eslint.config.cjs, eslint.config.ts, eslint.config.mts, eslint.config.cts]
+149     deps: {npm: eslint}
+150 diagnostics:
+151   # lines about the whole run, not one finding: dropped from the findings
+152   summary:
+153     - '^✖ [0-9]+ problems? \('
+154     - '^[0-9]+ errors? and [0-9]+ warnings? potentially fixable'
+155   lines:
+156     - header: '^(?P<path>/\S*)$'
+157       pattern: '^\s+(?P<line>[0-9]+):(?P<column>[0-9]+)\s+(error|warning)\s+(?P<message>.*?)(\s{2,}(?P<code>[@a-z0-9][@a-z0-9/-]*))?$'
+158 serve:
+159   types:
+160     language: typescript
+161     label: ESLint
+162     watch: [ts, tsx, mts, cts, js, jsx, mjs, cjs]
+163     servers:
+164       - name: eslint server
+165         run:
+166           - {tool: eslint-server}
+167         args: [--stdio]
+168         languages: {ts: typescript, mts: typescript, cts: typescript, tsx: typescriptreact, jsx: javascriptreact, "*": javascript}
+169         capabilities: {diagnostic: {}}
+170         # the settings VS Code's ESLint extension sends (its server reads them all); `options` are
+171         # the ESLint class's, `overrideConfigFile` the personal layer `-c` gives the command line
+172         configuration:
+173           "":
+174             validate: "on"
+175             packageManager: npm
+176             # ESLint 9's and 10's `ESLint` class reads the flat config; the server's flat-config
+177             # switch looks for 8.x's `FlatESLint`, which 10 no longer exports (verified 10.13.0)
+178             useESLintClass: true
+179             experimental: {useFlatConfig: false}
+180             codeAction: {disableRuleComment: {enable: false, location: separateLine}, showDocumentation: {enable: false}}
+181             codeActionOnSave: {mode: all}
+182             format: false
+183             quiet: false
+184             onIgnoredFiles: "off"
+185             options: {overrideConfigFile: "{personal_layer}"}
+186             rulesCustomizations: []
+187             run: onType
+188             problems: {shortenToSingleLine: false}
+189             nodePath: null
+190             workingDirectory: {mode: location}
+#### packs/typescript/expo/capabilities/agent-cli.yaml
+1 # Adapted from expo-overview and expo-native-ui, https://github.com/expo/skills
+2 # (plugins/expo/skills/expo-overview, plugins/expo/skills/expo-native-ui), MIT License, Copyright (c) 2025-present 650 Industries, Inc.:
+3 # reading the project's SDK state and SDK-versioned docs with Expo's agent CLI, and running the app in Expo Go first.
+4 description: Reading an Expo project's SDK state and its SDK-versioned docs with Expo's agent CLI, and running the app, in Expo Go when it can.
+5 relevant:
+6   - The task adds or changes screens, navigation, native modules or packages of an Expo app.
+7   - The task uses an Expo SDK API or library whose behaviour depends on the SDK version.
+8 deliver: on-demand
+9 text: |
+10   Use Expo's agent CLI (`npx --yes @expo/agent-cli@latest <command>`; `--help` lists its commands, and the "Expo CLI" group takes `npx expo` commands unchang
+12   1. Project state: `npx --yes @expo/agent-cli@latest status` gives the SDK version, whether the project runs in Expo Go, and whether a change needs a native
+13   2. Docs for this SDK, not `latest`: `npx --yes @expo/agent-cli@latest docs:search "<query>"`; on the web, the version-pinned pages (`https://docs.expo.dev/
+14   3. Packages: `npx --yes @expo/agent-cli@latest install <pkg>` picks the version that matches the SDK.
+15   4. Run it: in Expo Go first, `npx --yes @expo/agent-cli@latest start` (in the background); `npx --yes @expo/agent-cli@latest navigate /<route>` opens a rou
+16   5. Read the dev server's output for bundling and runtime errors, and stop it at the end (`dev:stop`).
+17   If the agent CLI itself fails, run the same `npx expo` command directly.
+#### packs/typescript/expo/capabilities/expo-sdk-bump.yaml
+1 # Procedure after expo-upgrade, https://github.com/expo/skills (plugins/expo/skills/expo-upgrade),
+2 # MIT License, Copyright (c) 2025-present 650 Industries, Inc. (aka Expo): upgrading through the
+3 # Expo CLI and reading what it changed.
+4 description: Upgrading the Expo SDK with the Expo CLI, then reading which packages it changed and checking the project with expo-doctor.
+5 relevant:
+6   - The task upgrades the Expo SDK, or the React Native version an Expo app uses.
+7 deliver: on-demand
+8 text: |
+9   Let Expo choose the versions: each SDK pins React Native and its own packages.
+11   1. Note the current state: `npx expo --version`, the `expo` version in `package.json`, and a clean `git status`.
+12   2. Upgrade: `npx expo install expo@^<target>.0.0` (or `expo@latest`), then `npx expo install --fix` to move every Expo-managed package to the version the n
+13   3. Read what changed: `git diff package.json` (`react-native`, `react`, the `expo-*` packages, and packages it moved across a major version) and the lock f
+14   4. Check: `npx expo-doctor` and fix what it reports; then the SDK's release notes for removed or moved APIs used in the code (`grep` for each).
+15   5. With `ios/` or `android/` in the repository (no Continuous Native Generation), regenerate them: `npx expo prebuild --clean`, and read the native diff.
+16   6. Clear caches and start the app: `npx expo start --clear` in the background, and run the tests.
+18   After the codemod or tool finishes, search the repository again for every old API, import and option it targets. The upgrade is done when none remain excep
+#### packs/typescript/expo/pack.yaml
+1 description: Expo apps (React Native with the Expo SDK).
+2 when:
+3   dep: {ecosystem: npm, name: expo}
+4 migrations:
+5   # the floor is the latest SDK: raise it (and the name) when expo's npm `latest` moves to 59
+6   - name: expo-sdk-58
+7     from: an Expo SDK before 58
+8     to: Expo SDK 58
+9     when:
+10       dep: {ecosystem: npm, name: expo, version: "<58.0.0"}
+11     guide: |
+12       Upgrade one SDK at a time (SDK N to N+1), each a working app before the next (the expo-sdk-bump capability
+13       holds the full procedure):
+14       - Install the next SDK with the project's package manager (`npm install expo@^<N+1>.0.0`), then
+15         `npx expo install --fix` to align the Expo-managed packages, then `npx expo-doctor`.
+16       - With Continuous Native Generation, delete the generated `android` and `ios` directories; without it,
+17         `npx pod-install` and apply the native upgrade helper's changes.
+18       - Read that SDK's release notes (expo.dev/changelog/sdk-<N+1>), "Upgrading your app" included.
+19       - SDK 55 and later run only on the New Architecture: an app with `newArchEnabled: false` moves to it on SDK 54 first.
+20       - SDK 58 tooling needs Node 22.13+, 24.3+ or 26+ (odd lines are not supported).
+21     sources:
+22       - "https://docs.expo.dev/workflow/upgrading-expo-sdk-walkthrough/"
+23       - "https://docs.expo.dev/guides/new-architecture/"
+24       - "https://expo.dev/changelog/sdk-58"
+#### packs/typescript/express/pack.yaml
+1 description: Express applications (sessions).
+2 when:
+3   dep: {ecosystem: npm, name: express}
+4 norms:
+5   - text: |
+6       Express sessions: `express-session` cookie options and `cookie-session` options never set `secure: false` or `httpOnly: false` literally (an environment
+7   - text: |
+8       Behind a proxy, `trust proxy` (Express) is a hop count, the proxy subnets or a function, not `true`.
+9   - text: |
+10       Express 5 (path-to-regexp 8): a wildcard is named (`/*splat`, `/{*splat}`), an optional segment is `{...}`; no `?`, `+`, `(…)` in paths.
+11     when:
+12       dep: {ecosystem: npm, name: express, version: '>=5.0.0'}
+13   - text: |
+14       Express 5: `req.query` is a getter (keep parsed input in `res.locals`); async handlers need no wrapper (not `express-async-errors`); `res.sendStatus(n)
+15     when:
+16       dep: {ecosystem: npm, name: express, version: '>=5.0.0'}
+17 migrations:
+18   - name: express-5
+19     from: Express 4
+20     to: Express 5
+21     when:
+22       dep: {ecosystem: npm, name: express, version: "<5.0.0"}
+23     guide: |
+24       Express 4 is maintained until December 2027. Express 5 needs Node 18; `npx codemod@latest @expressjs/v5-migration-recipe`
+25       runs the official codemods, then review:
+26       - Route path syntax changed (path-to-regexp 8): wildcards are named (`/*splat`), optional segments use braces.
+27       - A rejected promise from a handler goes to the error middleware (`next(err)`).
+28       - Removed: `res.send(status)` (`res.sendStatus`), `res.json(obj, status)` and `res.redirect(url, status)` forms,
+29         `res.redirect("back")`, `app.del`, `req.param()`.
+30       - `req.query` is a read-only getter with the "simple" parser; `req.body` is undefined until a parser runs;
+31         `express.urlencoded` defaults to `extended: false`.
+32     sources: ["https://expressjs.com/en/guide/migrating-5"]
+33   - name: graphql-http-from-express-graphql
+34     from: express-graphql
+35     to: graphql-http
+36     when:
+37       dep: {ecosystem: npm, name: express-graphql}
+38     guide: |
+39       express-graphql is no longer maintained; the GraphQL foundation recommends graphql-http.
+40       - `graphqlHTTP({ schema })` from `express-graphql` becomes `createHandler({ schema })` from
+41         `graphql-http/lib/use/express`.
+42       - Per-request context: `createHandler({ schema, context: async (req) => ... })`; returning
+43         `[null, { status: 401, statusText: 'Unauthorized' }]` rejects the request.
+44       - graphql-http serves no GraphiQL; its README serves GraphiQL with ruru instead of `graphiql: true`.
+45     sources:
+46       - "https://github.com/graphql/graphql-http#migrating-express-grpahql"
+#### packs/typescript/express/rules/no-async-errors.yaml
+1 description: "No express-async-errors with Express 5: it patches Express 4's router, which Express 5 no longer has, and Express 5 already passes a rejected pr
+2 scope: {language: typescript}
+3 enforce:
+4   - ast-grep:
+5       rule:
+6         any:
+7           - {kind: import_statement, has: {field: source, regex: "^[\"']express-async-errors[\"']$"}}
+8           - {kind: call_expression, all: [has: {field: function, regex: "^require$"}, has: {field: arguments, has: {kind: string, regex: "^[\"']express-async-
+9 when:
+10   dep: {ecosystem: npm, name: express, version: '>=5.0.0'}
+11 tests:
+14   deps: [{ecosystem: npm, name: express, version: 5.0.0}]
